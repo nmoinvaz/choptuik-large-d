@@ -68,7 +68,6 @@ def constants(blk, xf, d2, theirs, iterf):
     bN = up(H["bN"] + ad * e_N)
     ch, cp = theirs["c_omega_harm"], theirs["c_omega_pow"]
     c = hyp(H["c"] + e_c, T["c_harm"][0], T["c_pow"][0], ch, cp)
-    if MUT == "bigc": c = up(1.4 * c)
     tN = hyp(H["dN"] + e_d, T["d_harm"][0], T["d_pow"][0])
     d2v = arb(next(r["bound"] for r in d2["rows"] if r["J0"] == 90 and r["quantity"] == "D2_sqrtCR_nu1_169"))
     dH = cert("Lemma_C_far_Op", 0.0)
@@ -115,18 +114,112 @@ def show(t, theirs):
     print(f"{'':8s}{'mine':>16s}{'the join':>16s}{'rel diff':>11s}")
     for key in KEYS:
         if key not in t: continue
-        mine = float(t[key]); other = theirs.get({"KZ2": "KZ2"}.get(key, key)); rel = (mine - other) / other if other else float("nan")
+        mine = float(t[key]); other = theirs.get(key); rel = (mine - other) / other
         print(f"{key:8s}{mine:16.9g}{other:16.9g}{rel:11.2e}")
     print("CLOSES" if t["ok"] else f"DOES NOT CLOSE {t.get('why', '')}")
 
 
-def run_period(raw, delta_csv):
-    blk, xf, d2, theirs = load(raw)
-    z = np.load(os.path.join(raw, "dh610", "c90_73r_90_100.npz")); om = arb(float(z["omega"]) if "omega" in z.files else float(z["x"][-1]))
-    t = run_join(raw)[0]; r = t["radius"]
-    P = 2 * arb.pi() / om; dP = up(2 * arb.pi() / (om - r) - P)
-    with open(delta_csv) as f: rows = list(csv.DictReader(f))
-    return om, P, dP, r, rows
+TOL = dict(a=1e-6, b=1e-6, a_dag=1e-6, c=1e-6, d=1e-6, xf=1e-6, rest=1e-6, Z=1e-3, G2=1e-3, margin=0.02)
+
+
+def agrees(t, theirs):
+    """my constants against the join's: the block's, the defect's and D2's constants to 1e-6 (they are one arithmetic on the same inputs), Z, G^2 and the margin to what the
+    best lambda and my own K Z2~ (from the S = 0.01 row, 1% larger) move"""
+    bad = [k for k, tol in TOL.items() if k in t and abs(float(t[k]) / theirs[k] - 1) > tol]
+    if bad: print("DISAGREES with the join on", ", ".join(bad))
+    return not bad
+
+
+def run_period(raw, delta_csv, t):
+    """2 pi/omega of the center in balls, the largest change |d omega| <= radius allows (omega is in the block's norm with weight 1), and the CSV's decimal at D = 100.0"""
+    z = np.load(os.path.join(raw, "dh610", "c90_73r_90_100.npz")); om = arb(float(z["x"][-1])); r = t["radius"]
+    assert float(om - r) > 0
+    P = 2 * arb.pi() / om; hi = 2 * arb.pi() / (om - r); lo = 2 * arb.pi() / (om + r); dP = up(max(float(hi - P), float(P - lo)))
+    with open(delta_csv) as f: row = next(x for x in csv.DictReader(f) if x["D"] == "100.0")
+    from decimal import Decimal
+    dec = arb(row["Delta"]); diff = up(abs(dec - P)); return om, P, dP, diff, row
+
+
+# ------------------------------------------------------------------------------------------------------------------------ the light cone of the zero
+import pickle  # noqa: E402
+
+
+class _Stub:
+    pass
+
+
+class _Pk(pickle.Unpickler):
+    """reads the enclosure pickle of the center's fields without the producing program: a field is re, im (python ints, units of 2^-256) and e, its remainder in the norm
+    sum |f| X^p e^(sigma |mu|)"""
+    def find_class(self, module, name):
+        return _Stub if name == "Fx" else super().find_class(module, name)
+
+
+def field(f):
+    sc = 2.0 ** -256
+    return (np.array([[float(v) for v in row] for row in f.re]) + 1j * np.array([[float(v) for v in row] for row in f.im])) * sc
+
+
+def center_norms(raw):
+    o = _Pk(open(os.path.join(raw, "f90r.pkl"), "rb")).load(); L = o["L"]; assert o["center_sha256"] == SHA; mu = np.abs(np.arange(-L, L + 1))[None, :]; sg = o["SG"]
+    infl = 1 + 1e-9; tail = 1 / (sg * math.e); out = {}
+    for k in "YZEPc":
+        A = field(o[k]); rem = o[k].e
+        out["n" + k] = up(arb(float(np.abs(A).sum()) * infl) + rem); out["m" + k] = up(arb(float((np.abs(A) * mu).sum()) * infl) + tail * rem)
+    return out, o, field(o["Y"]), L
+
+
+def sums_w(J0=90, J=90, M=33, N0=40000):
+    """S_B^2 = sum over the block (p <= J, odd |mu| <= M, both signs) and S_tot^2 = sum over all (p >= 0, odd mu) of w^-4, w = (1 + (p + |mu|)/J0)^2: arb, with the tail of S_tot^2
+    from n = N0 + 1 by an integral (the summand (n + 1)(1 + n/J0)^-4 decreases for n >= 29)"""
+    t = lambda n: (1 + arb(n) / J0) ** -4
+    SB = arb(0)
+    for p in range(J + 1):
+        for m in range(1, M + 1, 2): SB += 2 * t(p + m)
+    S = arb(0)
+    for n in range(1, N0 + 1): S += 2 * ((n + 1) // 2) * t(n)
+    t0 = 1 + arb(N0) / J0; tail = J0 * (J0 * t0 ** -2 / 2 - (J0 - 1) * t0 ** -3 / 3)
+    return SB, up(S + tail)
+
+
+def rows(n, rt, eps, rho=arb(1) / 25, e=arb(1) / 98):
+    """the four rows at ||dY|| + |d omega| <= rt, ||dE|| <= eps (n: the center's norms): a, z, p, f(eps) (the image of the ball) and q(eps) (a Lipschitz constant of E -> Phi_x(E) on it)"""
+    e1 = e / (1 - e); a = n["nc"] * ((rho * eps / 2).exp() - 1)
+    z = (a * (n["nY"] + rt) + n["nc"] * rt) / rho + rt / (2 * rho) * (n["mc"] * n["nY"] + n["nc"] * n["mY"])
+    p = (rt * (2 * n["nY"] + rt) + e * rho * z * (2 * n["nZ"] + z)) / 2
+    f = p * (1 + e1 * rho * n["nE"]) + e1 * rho * eps * (n["nP"] + p + 2 * n["nE"]) + e1 * rho * eps ** 2
+    Lc = (n["nc"] + a) * (rho / 2) * (rho * eps).exp(); Lz = Lc * (n["nY"] + rt) / rho; Lp = e * rho * (n["nZ"] + z) * Lz
+    q = Lp + e1 * rho * ((n["nP"] + p + n["nE"] + eps) + (n["nE"] + eps) * (Lp + 1))
+    return dict(a=up(a), z=up(z), p=up(p), f=up(f), q=up(q))
+
+
+def cone_of(n, rt):
+    """the least fixed point of eps -> f(eps), then a slightly larger eps with f(eps) <= eps and q < 1 checked in balls; returns eps, m = nc + a, e m^2"""
+    eps = arb(0)
+    for _ in range(200):
+        nxt = rows(n, rt, eps)["f"]
+        if abs(float(nxt - eps)) <= 1e-12 * float(nxt): break
+        eps = nxt
+        if eps > 5: return None
+    eb = up(eps * (1 + arb(10) ** -6) + arb(10) ** -300); r = rows(n, rt, eb)
+    if not (r["f"] < eb and r["q"] < 1): return None
+    m = up(n["nc"] + r["a"]); return dict(eps=eb, a=r["a"], m=m, q=r["q"], cone=up(arb(1) / 98 * m * m))
+
+
+def run_cone(raw, t):
+    n, o, Y, L = center_norms(raw); SB, ST = sums_w(); SF = up((ST - SB.lower()).sqrt()); SBr = up(SB.sqrt()); lam, r = t["lam"], t["radius"]
+    rt = up(r * (SBr ** 2 + 1).sqrt() + SF * r / lam)
+    res = cone_of(n, rt); y01 = abs(Y[0, L + 1]); out = dict(n, SB=SBr, SF=SF, rt=rt, y01=y01)
+    if res is None: return dict(out, ok=False)
+    if MUT == "cone1.4": res = dict(res, m=up(1.4 * res["m"]), cone=up(arb(1) / 98 * (1.4 * res["m"]) ** 2))
+    out.update(res); out["ok"] = bool(res["cone"] < arb(1) / 25 and y01 - float(rt) > 0)
+    lo, hi = 1.0, 1e18   # the largest factor on the radius for which the rows still close
+    for _ in range(80):
+        mid = math.sqrt(lo * hi); rr = cone_of(n, up(rt * mid))
+        if rr is not None and rr["cone"] < arb(1) / 25: lo = mid
+        else: hi = mid
+    out["kappa"] = lo
+    return out
 
 
 def main():
@@ -134,7 +227,18 @@ def main():
     if len(POS) < 2: print(__doc__); return 2
     cmd, raw = POS[0], POS[1]
     if cmd == "join":
-        t, theirs = run_join(raw); show(t, theirs); return 0 if t["ok"] else 1
+        t, theirs = run_join(raw); show(t, theirs); same = agrees(t, theirs); return 0 if t["ok"] and same else 1
+    if cmd == "period":
+        t, _ = run_join(raw); om, P, dP, diff, row = run_period(raw, POS[2], t)
+        print(f"omega {float(om)!r}; 2 pi/omega {P.str(25, radius=False)}; |d omega| <= {float(t['radius']):.4e} moves it by at most {float(dP):.4e}")
+        print(f"delta_all.csv D 100.0 ({row['kind']}, M {row['M']}, err {row['err']}): {row['Delta'][:40]}; |difference| {float(diff):.3e} ({float(diff / dP):.3f} of the error)")
+        return 0 if diff <= dP else 1
+    if cmd == "cone":
+        t, _ = run_join(raw); c = run_cone(raw, t)
+        for k in ("nY", "nZ", "nE", "nP", "nc", "mY", "mc", "SB", "SF", "rt", "eps", "a", "q", "m", "cone", "y01", "kappa"):
+            if k in c: print(f"{k:6s}{float(c[k]):.8g}")
+        print(f"e m^2 {float(c['cone']):.6g} against rho 0.04; |Y(0,1)| {c['y01']:.6g}; the radius could be {c['kappa']:.3g} times larger" if "cone" in c else "the rows do not close")
+        return 0 if c["ok"] and t["ok"] else 1
     print(__doc__); return 2
 
 
