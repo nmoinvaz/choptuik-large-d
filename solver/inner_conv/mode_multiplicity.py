@@ -94,5 +94,7 @@ def planted(rng):
 if __name__ == "__main__":
     J, M = (int(x) for x in kw.get("box", "22:17").split(":")); rng = np.random.default_rng(361); m = P.Modes([a for a in sys.argv[1:] if not a.startswith("--")][0], J, M, float(kw.get("rho", 0.04)), int(kw.get("dL", 12)))
     L11, L12, L21, L22, D1 = pencil_blocks(m); n = len(D1); L = np.block([[L11, L12], [L21, L22]]); print(f"D {1 / m.e + 2:.6g}: e {m.e:.3e}, h and k {n} unknowns each (j <= {J + 1}), d {len(m.jv)}, omega {m.w:.8f}", flush=True)
-    identity(m, L, n, D1, rng); linearize(m, L, n, rng); modes(m, L, n, D1, rng); planted(rng)
+    identity(m, L, n, D1, rng); linearize(m, L, n, rng)
+    if not bad: modes(m, L, n, D1, rng)
+    planted(rng)
     print("all ok" if not bad else f"{bad} checks failed"); sys.exit(1 if bad else 0)
