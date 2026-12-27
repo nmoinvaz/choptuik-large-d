@@ -8,7 +8,7 @@
     near_tuned.py bisect --data=base.npz --lo=P --hi=P --dir=OUT [--pair=a|b] [--E=1e-3] [--procs=11] [--tol=1e-14]
                          [--x0=1.15]
     near_tuned.py scan --data=base.npz --lo=P --hi=P --dir=OUT [--n=17] [--E=1e-3] [--procs=11]
-    near_tuned.py scan --data=base.npz --like=DIR --dir=OUT   (every p of DIR's runs)
+    near_tuned.py scan --data=base.npz --like=DIR --dir=OUT   (every p of DIR's runs; or --ps=P1,P2,.. added to OUT)
     near_tuned.py mend --ref=R.npz --floor=F.npz TEST.npz ... [--mutate=shift]   (the bar for a mended end; runs
                       made with --at; exit 1 on a missed time)
     near_tuned.py ends DIR --out=FILE.csv            (how each stored run of DIR ended, sorted by p)
@@ -447,20 +447,23 @@ def scanned(folder):
         return json.load(g)["runs"]
 
 
-def scan(base, lo, hi, n, folder, procs, kw, like=""):
-    """runs at n values of p from lo to hi, or at every p of the runs in the folder like, into folder, and
-    folder/scan.json; prints where the label changes"""
+def scan(base, lo, hi, n, folder, procs, kw, like="", at=()):
+    """runs at n values of p from lo to hi, at every p of the runs in the folder like, or at the values at, into
+    folder, and folder/scan.json, which keeps the runs it already lists; prints where the label changes among these"""
     from concurrent.futures import ProcessPoolExecutor
     os.makedirs(folder, exist_ok=True)
     t0 = time.time()
-    if like:
+    if at:
+        ps = sorted(at)
+    elif like:
         ps = sorted({float(os.path.basename(f)[4:-4]) for f in glob.glob(os.path.join(like, "run_*.npz"))})
     else:
         ps = [lo + (hi - lo) * k / (n - 1) for k in range(n)]
     with ProcessPoolExecutor(max_workers=procs) as pool:
         got = list(pool.map(one, [(base, p, os.path.join(folder, f"run_{p!r}.npz"), kw) for p in ps]))
+    runs = sorted({v[0]: v for v in scanned(folder) + [list(v) for v in got]}.values())
     with open(os.path.join(folder, "scan.json"), "w", newline="\n") as f:
-        json.dump(dict(base=os.path.basename(base), settings=kw, runs=got, seconds=round(time.time() - t0)), f, indent=1)
+        json.dump(dict(base=os.path.basename(base), settings=kw, runs=runs, seconds=round(time.time() - t0)), f, indent=1)
     for v in got:
         print(f"  p {v[0]!r}: {v[1]} {v[11]}, t {v[3]:.6f}, {v[2]} zeros, deep 2m/r {v[6]:.4f}")
     turns = [(a[0], b[0]) for a, b in zip(got, got[1:]) if side_of(a[1]) != side_of(b[1])]
@@ -504,15 +507,23 @@ def relabel(folder, mutate=""):
 def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
     """multisection: procs points between lo and hi at a time, keeping the first neighbours whose outcomes differ,
     until hi - lo < tol, or until a run is undecided: then the interval is the last lo side before the first such p and
-    the first hi side after it. Writes folder/bisect.json after every round"""
+    the first hi side after it. Writes folder/bisect.json after every round, keeping the runs an earlier bisection with
+    the same settings listed there"""
     from concurrent.futures import ProcessPoolExecutor
     os.makedirs(folder, exist_ok=True)
     t0, log, name = time.time(), [], lambda p: os.path.join(folder, f"run_{p!r}.npz")
 
+    earlier = os.path.join(folder, "bisect.json")
+    if os.path.exists(earlier):
+        with open(earlier) as f:
+            E = json.load(f)
+        if E["settings"] == kw and E["base"] == os.path.basename(base):
+            log = E["runs"]
+
     def write(side, undecided=()):
         with open(os.path.join(folder, "bisect.json"), "w", newline="\n") as f:
             json.dump(dict(base=os.path.basename(base), lo=lo, hi=hi, lo_outcome=side[0], hi_outcome=side[1],
-                           undecided=list(undecided), settings=kw, runs=log, seconds=round(time.time() - t0)), f,
+                           undecided=list(undecided), settings=kw, runs=list({v[0]: v for v in log}.values()), seconds=round(time.time() - t0)), f,
                       indent=1)
 
     with ProcessPoolExecutor(max_workers=procs) as pool:
@@ -1314,7 +1325,8 @@ def main():
         more = dict(pair=kw.get("pair", "a"), E=float(kw.get("E", 1e-3)), zeros=int(kw.get("zeros", 40)),
                     **end_kw(kw))
         return scan(kw["data"], float(kw.get("lo", 0)), float(kw.get("hi", 0)), int(kw.get("n", 17)), kw["dir"],
-                    int(kw.get("procs", 11)), more, kw.get("like", ""))
+                    int(kw.get("procs", 11)), more, kw.get("like", ""),
+                    [float(v) for v in kw["ps"].split(",")] if "ps" in kw else ())
     if pos[:1] == ["mend"]:
         return 1 if mend(kw["ref"], kw["floor"], pos[1:], kw.get("mutate", "")) else 0
     if pos[:1] == ["ends"]:
