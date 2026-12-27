@@ -1,10 +1,11 @@
 # A_all_modes_smooth: is a smooth growing mode analytic? (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed. Works through a five-step argument (a
-monodromy on a smooth space F and on an analytic space E, then Theorem 2 of [A_all_modes_disc.md](A_all_modes_disc.md)).
-Status words as in [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_smooth_check.py`, tables
-`data/mode_smooth.csv`, `data/mode_smooth_disc.csv`. Notation of [A_all_modes_box.md](A_all_modes_box.md): e = 1/n, n =
-D − 2, u = e x², τ = −ln(−t).
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Sections 1 and 2 are reviewed in
+[A_all_modes_energy_review.md](A_all_modes_energy_review.md); the rest is not reviewed. Works through a five-step
+argument (a monodromy on a smooth space F and on an analytic space E, then Theorem 2 of
+[A_all_modes_disc.md](A_all_modes_disc.md)). Status words as in [AGENTS.md](../AGENTS.md). Code
+`solver/inner_conv/mode_smooth_check.py`, tables `data/mode_smooth.csv`, `data/mode_smooth_disc.csv`. Notation of
+[A_all_modes_box.md](A_all_modes_box.md): e = 1/n, n = D − 2, u = e x², τ = −ln(−t).
 
 **Since closed.** [A_all_modes_energy.md](A_all_modes_energy.md) proves the hypothesis (HF) below for every real D ≥
 10026/13, in the space F_k of its section 5 and for k ≥ k1(D) (1060 at D = 2002, where the sharp threshold here is
@@ -25,7 +26,7 @@ The smooth half fails in two places as written and needs a hypothesis that is no
 - **Step 3 holds, as a compactness.** M is compact on E, and Theorem 2's condition e‖c‖_r² < r is exactly "the backward
   flow maps the disc |x| < √(r/e) into itself" (Theorem A, section 2). *Proved* from the certified numbers.
 - **Steps 4 and 5 hold** (Lemma B, section 2). *Proved.*
-- **Result** (section 5): under (HF), for every D ≥ 2002 and every k ≥ k_S(D) (1004 at D = 2002) the count of
+- **Result** (section 5): under (HF), for every D ≥ 10026/13 and every k ≥ k_S(D) (1004 at D = 2002) the count of
   A_all_modes_box.md covers every perturbation that is C^k on the segment. *Conditional* on (HF). D = ∞ is not covered.
 
 ## 1. The linearized equations as one transport equation
@@ -48,13 +49,14 @@ The family whose backward flow contracts toward the cone is x − c, the ingoing
 of Lemma C of A_all_spacetime_review.md. On [−X, X] the two families are one.
 
 **Where the segment ends.** A ray leaves through X always (v = X + c > 0) and through −X when c(eX², θ) < X. The
-certified bound is sup|c| ≤ m = 1.5376 (A_finite_D.md 6, data/cone_range.csv box 1, D ≥ 2002), so **X = 1.6** serves: e
-X² = 1.28×10⁻³ at D = 2002 and the fields are analytic on |u| < ρ = 0.04 (Lemma H′ of A_all_spacetime_review.md 3). The
-cone x_h lies in 1.0016 to 1.0021 (D = 2002, the stored state), well inside. Backward, every ray stays in [−X, X] and
-tends to the orbit −x_h(τ), the periodic solution of x′ = x + c at x < 0 (Lemma C of A_all_spacetime_review.md 3). That
-every ray leaves through ±X is *proved* from m < X. That the backward flow contracts everywhere on the segment rests on
-max c_x < 1 there, which is *numerical evidence*: `cone` finds the largest slope of the backward flow over half a period
-0.4404 at D = 2002, against the bound 0.4422 from max c_x, and c(eX², θ) ≤ 1.0084 < X. Theorem A below does not use it.
+certified bound is sup|c| ≤ m = 1.5376 (A_finite_D.md 6, data/cone_range.csv boxes 1 and 2, D ≥ 10026/13: m_upper
+1.53757 and 1.53590), so **X = 1.6** serves: e X² = 1.28×10⁻³ at D = 2002 and the fields are analytic on |u| < ρ = 0.04
+(Lemma H′ of A_all_spacetime_review.md 3). The cone x_h lies in 1.0016 to 1.0021 (D = 2002, the stored state), well
+inside. Backward, every ray stays in [−X, X] and tends to the orbit −x_h(τ), the periodic solution of x′ = x + c at x <
+0 (Lemma C of A_all_spacetime_review.md 3). That every ray leaves through ±X is *proved* from m < X. That the backward
+flow contracts everywhere on the segment rests on max c_x < 1 there, which is *numerical evidence*: `cone` finds the
+largest slope of the backward flow over half a period 0.4404 at D = 2002, against the bound 0.4422 from max c_x, and
+c(eX², θ) ≤ 1.0084 < X. Theorem A below does not use it.
 
 **The monodromy.** The fields satisfy (Y, Z)(τ + T) = −(Y, Z)(τ), T = π/ω, and c, E are T-periodic. The equation is
 invariant under (Y, Z) → −(Y, Z). So with S = −1 on W, **M = S∘U(τ₀ + T, τ₀)**, and a perturbation e^{λτ}v, v(τ + T) =
@@ -66,8 +68,8 @@ Let r ∈ (e m², ρ], R = √(r/e), E = the functions on |x| ≤ R continuous a
 (polynomials are dense; the ℓ¹ norm of the count is not needed). For r = 4em², R = 2m = 3.07 > X (r ≤ ρ from D = 239
 up).
 
-**Theorem A** (*proved*, from the certified numbers of A_all_modes_disc.md 4.3, which hold for D ≥ 200). For D ≥ 2002
-and r as above, the solution operator U(τ, τ₀) of section 1 is bounded on E, and **M is compact on E.**
+**Theorem A** (*proved*, from the certified numbers of A_all_modes_disc.md 4.3, which hold for D ≥ 200). For D ≥
+10026/13 and r as above, the solution operator U(τ, τ₀) of section 1 is bounded on E, and **M is compact on E.**
 
 *Proof.* (1) The disc is invariant. With c's sup on |u| = r at most ‖c‖_r < R (this is e‖c‖_r² < r), Re(x̄(x + c)) ≥ R(R
 − ‖c‖_r) > 0 on |x| = R. So the backward flow x′ = −(x + c) maps the closed disc into the open disc, and for every time
@@ -149,11 +151,11 @@ energy estimate with the weight x^n, and (iii) needs the compactness of the refl
 bounded by their absolute values (∫ c/(2ex) dτ diverges along a ray through the center).
 
 ## 5. The theorem, and what it leaves
-**Theorem S** (*conditional* on (HF)). Let D ≥ 2002 and k ≥ k_S(D) = ⌊(n/2 + 0.1)/λ_g + ½⌋, so k > (n/2 + 0.1)/λ_g − ½:
-1004 at D = 2002, and k0 + 1 at each D of the table. Among perturbations e^{λτ}v of the certified solution, with v(τ +
-π/ω) = ±v(τ) and v ∈ C^k on [−X, X] (so in H^k), exactly three have Re λ > −0.1: λ = 0, λ = 1 and one real λ > 1.5; and
-each lies in 𝒜(ρ). *Proof.* Lemma B with j, M_E, M_F of sections 1 and 2 and r_ess(M_F) < e^{−0.1T} by (iii); the chain
-of section 2. ∎ The A_all_modes_box.md count (three, *certified*) covers every one of them.
+**Theorem S** (*conditional* on (HF)). Let D ≥ 10026/13 and k ≥ k_S(D) = ⌊(n/2 + 0.1)/λ_g + ½⌋, so k > (n/2 + 0.1)/λ_g −
+½: 1004 at D = 2002, and k0 + 1 at each D of the table. Among perturbations e^{λτ}v of the certified solution, with v(τ
++ π/ω) = ±v(τ) and v ∈ C^k on [−X, X] (so in H^k), exactly three have Re λ > −0.1: λ = 0, λ = 1 and one real λ > 1.5;
+and each lies in 𝒜(ρ). *Proof.* Lemma B with j, M_E, M_F of sections 1 and 2 and r_ess(M_F) < e^{−0.1T} by (iii); the
+chain of section 2. ∎ The A_all_modes_box.md count (three, *certified*) covers every one of them.
 
 Not covered. (a) D = ∞: the cone is the center, k0 = ∞ and the free harmonic of A_all_modes_disc.md 3 is a smooth,
 non-analytic mode of the model. (b) Non-spherical modes. (c) Completeness of the modes: a perturbation is not shown to

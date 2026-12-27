@@ -110,7 +110,7 @@ counts.
 ## 3. Tensor-type gravitational waves on the higher solutions
 
 A tensor mode of angular number l ≥ 2 has the rate λ − 2 − l. The spherical rates are those of
-`solver/inner_conv/data/modes_by_solution.csv` and, for solutions 6 and 7, `mode_field.csv` beside it; the last column
+`solver/inner_conv/data/modes_by_solution.csv` and, for solutions 6 to 10, `mode_field.csv` beside it; the last column
 is for l = 2, the slowest to decay.
 
 | solution | fastest spherical rate | its test field | gravitational wave, l = 2 |
@@ -122,14 +122,18 @@ is for l = 2, the slowest to decay.
 | 5 | 3.8145 | 1.8145 | −0.1855 |
 | 6 | 4.3319 | 2.3319 | 0.3319 |
 | 7 | 4.8439 | 2.8439 | 0.8439 |
+| 8 | 5.3518 | 3.3518 | 1.3518 |
+| 9 | 5.8561 | 3.8561 | 1.8561 |
+| 10 | 6.3576 | 4.3576 | 2.3576 |
 
 - **Solution 1** (*certified*, from the count of its spherical modes in [A_all_modes.md](A_all_modes.md)).
   Those right of −0.1 are 0, 1 and 2, none right of 2. So at D = ∞ no wave of angular number l has a rate right of −l.
 - **Solutions 1 to 5** (*numerical evidence*): every tensor-type wave with l ≥ 2 decays at D = ∞. Waves of vector type
   and of scalar type were not studied.
-- **Solutions 6 and 7** (*numerical evidence*, [MODES_6_7.md](../notes/MODES_6_7.md)): a tensor-type wave with l = 2
-  grows. The forecast, written before the modes were computed, was a fastest rate near 4.33 for solution 6 and a wave
-  growing at a rate near 0.33. The values are 4.3319 and 0.3319.
+- **Solutions 6 to 10** (*numerical evidence*, [MODES_6_7.md](../notes/MODES_6_7.md); solutions 8 to 10 rest on one
+  program): a tensor-type wave with l = 2 grows. Solution n has 2n − 1 growing spherical modes for n = 1 to 10 (F1140).
+  The forecast for solution 6, written before its modes were computed, was a fastest rate near 4.33 and a wave growing
+  at a rate near 0.33. The values are 4.3319 and 0.3319.
 
 ## 4. What is not shown
 
@@ -138,8 +142,8 @@ is for l = 2, the slowest to decay.
   6).
 - The proposition is about modes on the series' own domain. That every smooth mode is among them is
   [A_all_modes_disc.md](A_all_modes_disc.md)'s result for the spherical modes of solution 1.
-- Whether the count 1, 3, 5, 7, 9, 11, 13 follows from the heat equation is open. It is now a question about one linear
-  equation.
+- Whether the count 1, 3, 5, …, 19 (n = 1 to 10) follows from the heat equation is open. It is now a question about one
+  linear equation.
 
 ## 5. Checks (from `solver/inner_conv`)
 
