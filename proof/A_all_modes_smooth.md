@@ -95,9 +95,13 @@ Then P_F j = j P_E. If μ ∉ σ(M_E), P_E = 0, so P_F = 0 on the dense j(E): fa
 finite dimensional and j(P_E E) = P_F(j E) is dense in it, but a finite-dimensional space is closed, so it is all of it.
 ∎
 
-*Chain to the count.* An eigenvector of M_F with |μ| > e^{−0.1T} lies in E: analytic for |u| < r, bounded in θ, so by
-the Cauchy bound |h_{j,μ}| ≤ C r′^{−j} (A_all_modes_disc.md 1.3) and by Theorem 2 (with r′ < r, both conditions hold on
-(e m², ρ]) it is in 𝒜(ρ). Generalized eigenvectors are the chains of 1.3. So they are among the three the count finds.
+*Chain to the count.* An eigenvector of M_F with |μ| > e^{−0.1T} lies in E: analytic for |u| < r, bounded in θ. Its
+orbit V, with the factor e^{λτ} taken off, is then in 𝒜(r′) for every r′ < r. For on |x| ≤ √(r″/e), r′ < r″ < r,
+Cauchy's estimate bounds V_x, so the equation of section 1 bounds V_τ, and the coefficient V_j(θ) of u^j and its
+derivative are both at most C r″^{−j}. By Cauchy–Schwarz Σ_{μ≠0} |V_{j,μ}| ≤ (Σ_{μ≠0} μ^{−2})^{1/2} (Σ
+μ²|V_{j,μ}|²)^{1/2} ≤ C′ r″^{−j}, which is summable against r′^j. By Theorem 2 (both conditions hold on (e m², ρ], so
+take r′ > e m²) V is in 𝒜(ρ). Generalized eigenvectors are the chains of 1.3. So they are among the three the count
+finds.
 
 ## 3. The cone: why k0 grows with D
 Along the repelling orbit x* = −x_h the zero-order coefficient of W's equation is α = −1 + c_x + c/(2e x_h), and
