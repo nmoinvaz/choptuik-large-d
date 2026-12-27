@@ -203,7 +203,7 @@ def cmd_diffs():
         P1.invert(); rec["a_dag"] = opn(P1.W.Xw); rec["c"], rec["d"] = W1.c_norm(), W1.d_norm(); out["ph"].append(rec); print(json.dumps(rec), flush=True); del P1, W1
     fs = list(dMs); out["second"] = []
     for i in range(1, len(fs), 2):
-        if i + 1 >= len(fs): break
+        if i >= len(fs): break
         (d1, A1), (d2, A2) = dMs[fs[i - 1]], dMs[fs[i]]; (g1, B1), (g2, B2) = dGs[fs[i - 1]], dGs[fs[i]]; h = abs(d1)
         rec = dict(h=h, asym=abs(d1 + d2) / h, dA2=opn(A1 + A2), dA2_per_e2=opn(A1 + A2) / h ** 2, dB2=opn(B1 + B2), dB2_per_e2=opn(B1 + B2) / h ** 2); out["second"].append(rec); print(json.dumps(rec), flush=True)
     if "out" in KW:
@@ -354,8 +354,12 @@ def box_run(KW, say=print):
     pc.run(sink); nodes_ = [BoxData(nf[i][0], J, M, dims) for i in range(N)]; held_ = [BoxData(hf[i][0], J, M, dims) for i in sorted(hf)]; n = nodes_[0].Mw.shape[0] - 1; wB = nodes_[0].wB
     desc = lambda L: L[::-1]                                          # nodes are stored ascending in e; cheb_coeffs wants s_i = cos((2i+1) pi / 2N), descending in e
     CX = cheb_coeffs(desc([b.X for b in nodes_])); Cx = cheb_coeffs(desc([b.xv for b in nodes_])); xn = [float(np.linalg.norm(c)) for c in Cx]
-    ratio = [xn[k + 1] / xn[k] for k in range(len(xn) - 1) if xn[k + 1] > 3e-12]; q = float(np.exp(np.mean(np.log(ratio[len(ratio) // 2:])))) if len(ratio) > 3 else 0.5
-    T = lambda s_, K: np.polynomial.chebyshev.chebvander(np.array([s_]), K - 1)[0]; sh = lambda e: 2 * (e - ea) / (eb - ea) - 1; out = dict(ea=ea, eb=eb, N=N, J=J, M=M, Jc=Jc, Mc=Mc, M2q=M2q, cap=cap, xcoef=xn, q_fit=q, K=[])
+    floor = float(np.median(xn[-3:])); clean = [k for k in range(len(xn)) if xn[k] > 5 * floor]; ks = max(clean) if clean else 0               # the float64 solves of the centre carry noise of this size in x
+    rat = [xn[k + 1] / xn[k] for k in range(1, ks)] or [0.1]; q = float(np.exp(np.mean(np.log(rat[-3:]))))
+    def x_tail(Kc):
+        """what a centre series cut after Kc terms leaves: the clean coefficients from Kc on, then the geometric continuation of the last clean one (the noise floor is not counted)"""
+        s_ = sum(xn[k] for k in range(Kc, ks + 1)); return s_ + (xn[ks] * q / (1 - q) if Kc <= ks else xn[ks] * q ** (Kc - ks) / (1 - q))
+    T = lambda s_, K: np.polynomial.chebyshev.chebvander(np.array([s_]), K - 1)[0]; sh = lambda e: 2 * (e - ea) / (eb - ea) - 1; out = dict(ea=ea, eb=eb, N=N, J=J, M=M, Jc=Jc, Mc=Mc, M2q=M2q, cap=cap, xcoef=xn, q_fit=q, x_floor=floor, K=[])
     for K in Ks:
         XK = lambda e: sum(T(sh(e), K)[k] * CX[k] for k in range(K)); per = []; fa, fb, fc, fd = [], [], [], []
         for bd in nodes_:
@@ -371,7 +375,7 @@ def box_run(KW, say=print):
         bQ = max(bq) * ez_factor(K - 1, N); adag = sup["a_dag"]
         a = sup["a"] + (adag * 4.06e-10 if loss else 0.0); bN = sup["bN"] + (adag * 3.93e-10 if loss else 0.0); dN = sup["dN"] + (LOSS["d_add"] if loss else 0.0)
         b = float(np.hypot(bN, bQ)); d = float(np.sqrt(dN ** 2 + d2 ** 2 + dH ** 2)); lt = ztest(a, b, sup["c"], d); Z = lt["Zmax"]; lam = lt["lam_max"]; al = allowed(Z, lam, adag, kz2)
-        Kc = K if Kx is None else Kx; tail = sum(xn[Kc:]) + (xn[-1] * q / (1 - q) if q < 1 else np.inf)
+        Kc = K if Kx is None else Kx; tail = x_tail(Kc)
         if "xpp" in KW: tail = ((eb - ea) / 2) ** 2 / 4 * float(KW["xpp"])                         # a centre linear in e: the T_2 coefficient of a quadratic is w^2 x'' / 4; the nodes' own coefficients are below the float64 floor of x
         R = tail + R_NODE + lam * R_REST
         rec = dict(K=K, a=a, a_dag=adag, bN=bN, bQ=bQ, c=sup["c"], dN=dN, dH=dH, d2=d2, b=b, d=d, Z=Z, lam=lam, kz2=kz2, G2=G2_OF(lam), allowed=al, R=R, R_tail=tail, room=al / R if R > 0 else np.inf, closes=bool(Z < 1 and al > R and lt["ok"]), ell=info)
@@ -578,12 +582,29 @@ def cmd_fftbench():
     return 0
 
 
+def cmd_decay():
+    """--escan=escan.jsonl: per piece, the rate rho of the Chebyshev coefficients of X', the block, X'V_N and the centre (log-linear fit above the float64 floor), the degree for a <= 0.05 predicted
+    from the tail of X' (a ~ |M_0| sum_{k > d} |X_k|) and the degree measured at the held-out points; prints them and returns 0"""
+    rows = []
+    for o in load_jsonl(KW["escan"]):
+        h = (o["eb"] - o["ea"]) / 2; nm = o["norms"]; rec = dict(pieces=round(4.4237e-3 / (2 * h)), N=o["N"], ea=o["ea"], eb=o["eb"], D_lo=2 + 1 / o["eb"], D_hi=2 + 1 / o["ea"])
+        for k, v in nm.items():
+            floor = np.median(v[-3:]) * 5; ks = [i for i in range(len(v)) if v[i] > floor]; i1 = max(ks) if ks else 1; lo = 1
+            slope = np.polyfit(np.arange(lo, i1 + 1), np.log(np.array(v[lo:i1 + 1])), 1)[0] if i1 > lo + 1 else np.nan; rec[f"rho_{k}"] = float(np.exp(-slope))
+        X = nm["X"]; M0 = nm["Mw"][0]; pred = next((d for d in range(1, len(X)) if M0 * sum(X[d + 1:]) <= 0.05), None)
+        meas = max(next((hh["deg"][i] for i, v in enumerate(hh["a"]) if v <= 0.05), np.nan) for hh in o["held"]); mc = max(next((hh["deg"][i] for i, v in enumerate(hh["dx"]) if v <= 1e-12), np.nan) for hh in o["held"])
+        rec.update(deg_a_pred=pred, deg_a_meas=meas, deg_x_1e12=mc, adag=X[0], x1_over_h=nm["x"][1] / h, xpp=4 * nm["x"][2] / h ** 2); rows.append(rec)
+        print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in rec.items()})
+    return rows
+
+
 def main():
     cmd = POS[0] if POS else "ellipse"
     if cmd == "ellipse": return cmd_ellipse()
     if cmd == "constants": return cmd_constants()
     if cmd == "diffs": return cmd_diffs()
     if cmd == "escan": return cmd_escan()
+    if cmd == "decay": cmd_decay(); return 0
     if cmd == "fftbench": return cmd_fftbench()
     if cmd == "plan": return cmd_plan()
     if cmd == "near": return cmd_near()
