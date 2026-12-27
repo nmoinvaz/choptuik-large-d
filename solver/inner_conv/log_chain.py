@@ -9,6 +9,8 @@ the columns of the light cone and w are refined to double-double together, kept 
 A step is judged by the residual of the whole system without the shifts.
 
     log_chain.py solve STATE D M:N:UEND:U0[:BEND:CUT] ...  as log_colloc.py, with N such as 8x16+72, and [--dir=FOLDER]
+    log_chain.py walk OUT D,D,... STATE.npz,... [--aim=1e-6] [--harm=9.5] [--fill=1] [--cut=0.7] [--uend=1.2] [--order=6] [--dir=FOLDER]     down in D as log_colloc.py's, with M,
+        N and the pieces set from the period (grids)
     log_chain.py check STATE_AT_D12 [--mutate=lnc]     the tangent against differences of the residual
     log_chain.py compare STATE D M:N:UEND:U0[:BEND:CUT] [--dir=FOLDER] [--plant=PIECE[+PIECE]] [--mutate=lnc|noshift]     the step against that of one dense matrix
 --plant makes the blocks of those pieces singular by rank-one changes of the tangent; with --mutate=noshift that must fail; --mutate=lnc drops ln c at the cuts and must fail"""
@@ -312,6 +314,16 @@ class Elim:
         return x
 
 
+def grids(kw):
+    """the walk's grid: M = harm periods, and N points so that a piece inside has 24 to 28 and the one at the cone 17 + 4.8 for each period and unit of ln(U + u0): fitted at
+    D 7.5, M 57, where 52 over 0.4..1.3, 40 over 0.6..1.3 and 32 over 0.7..1.2 were within 5e-10; the second factor, 3.65 for the pieces inside, is 28 points in 3x28+52"""
+    cut = float(kw.setdefault("cut", "0.7")); kw.setdefault("uend", "1.2"); fill, harm = float(kw.get("fill", 1)), float(kw.get("harm", 9.5)); wide = lambda u0, ue: (4.8 * np.log((float(ue) + float(u0)) / (cut + float(u0))), 3.65 * np.log1p(cut / float(u0)))
+
+    def grid(P, u0, ue): a, b = wide(u0, ue); N = round(17 + fill * P * (a + b)); return 4 * round(harm * P / 4) + 1, N, max(12, round(N / 12))
+    def layout(N, u0, ue): a, b = wide(u0, ue); c = round(17 + (N - 17) * a / (a + b)); q = max(1, round((N - c) / 26)); return "+".join(str((N - c) // q + (i < (N - c) % q)) for i in range(q)) + f"+{c}"
+    kw["grid"], kw["layout"] = grid, layout
+
+
 def check(path, mutate):
     """the tangent in pieces against central differences, M 9; --mutate=lnc must fail"""
     s = Pieces("12", 9, "3x5+6", "1.3", "0.08", "n1"); x = lc.start(s, path); s.bends(np.r_[0.02, 0.3, -0.2, 0.1, np.zeros(s.L - 4)]); s.join(x); s.mutate2 = mutate; J = s.res(x, True)[1]; v = np.random.default_rng(0).normal(size=s.size + 1); eps = 1e-9
@@ -334,4 +346,5 @@ if __name__ == "__main__":
     if a[:1] == ["compare"]: sys.exit(not compare(a[1], a[2], a[3], kw))
     Pieces.folder = kw.get("dir"); kw["make"] = Pieces
     if a[:1] == ["solve"]: first = a[1].split(","); sys.exit(lc.solve(a[2], a[3:], first if len(first) > 1 else first[0], kw.get("out"), kw))
+    if a[:1] == ["walk"]: grids(kw); kw.setdefault("aim", "1e-6"); sys.exit(lc.walk(a[1], a[2].split(","), a[3].split(","), None, None, kw))
     sys.exit(__doc__)

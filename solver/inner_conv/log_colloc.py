@@ -402,11 +402,15 @@ def scale(q):
     return float(np.exp(q["h"][4 * ((int(q["M"]) + 1) // 2) * (int(q["N"]) + 1)]))
 
 
+def period(path): q = np.load(path); return float(2 * np.pi / q["h"][-1])
+
+
 def predict(s, paths):
     """the polynomial in ln(D - 3) through the states of the paths, taken to this D point by point of the grid, u0 times the cone's radius held fixed"""
     mp.mp.dps = 50; Q = [np.load(p) for p in paths]; w = weights([var(q["D"]) for q in Q], var(s.D)); r = DD(np.zeros(s.size + 1)); u = float(s.u0) * float(np.exp(sum(float(a) * np.log(scale(q)) for a, q in zip(w, Q))))
-    gam = 0
-    for a, p, q in zip(w, paths, Q): t = type(s)(str(q["D"]), s.M, s.degrees, s.uend, f"{u / scale(q):.6g}", s.bend, cut=s.cut); r = r + start(t, p) * dd([a]); gam = gam + float(a) * t.gam
+    gam = 0; ue = mp.mpf(s.uend)
+    for a, p, q in zip(w, paths, Q):                                                                                                 # the pieces end at the same fractions of the logarithm at every D, or the sum has kinks at the cuts
+        v = f"{u / scale(q):.6g}"; c = mp.nstr(mp.mpf(v) * mp.expm1(s.parts[-1][1] * mp.log1p(ue / mp.mpf(v))), 30) if len(s.deg) > 1 else s.cut; t = type(s)(str(q["D"]), s.M, s.degrees, s.uend, v, s.bend, cut=c); r = r + start(t, p) * dd([a]); gam = gam + float(a) * t.gam
     s.bends(gam); return r
 
 
@@ -458,12 +462,13 @@ def solve(D, specs, first, out, kw):
 
 def walk(out, Ds, known, M, N, kw):
     """down in D: each start is the polynomial through the nearest solved states, then 8 more harmonics and dN more points until both changes are below aim"""
-    ue, bend, center, order, dN, aim = kw.get("uend", "1.3"), kw.get("bend", "n1"), float(kw.get("center", CENTER)), int(kw.get("order", 6)), int(kw.get("dN", 12)), float(kw.get("aim", 1e-8)); have = []; share = [float(v) for v in kw.get("share", "1").split("+")]; deg = lambda N: "+".join(str(round(N * v / sum(share))) for v in share)
+    ue, bend, center, order, dN, aim = kw.get("uend", "1.3"), kw.get("bend", "n1"), float(kw.get("center", CENTER)), int(kw.get("order", 6)), int(kw.get("dN", 12)), float(kw.get("aim", 1e-8)); have = []; share = [float(v) for v in kw.get("share", "1").split("+")]; deg = kw.get("layout") or (lambda N, *_: "+".join(str(round(N * v / sum(share))) for v in share))
     for p in known: q = np.load(p); have.append((float(q["D"]), p, scale(q)))
     todo = [(D, True) for D in Ds]; failed = 0
     while todo:
         D, full = todo[0]; x = var(D); near = sorted(have, key=lambda v: abs(var(v[0]) - x))[:order]; X = [var(v[0]) for v in near]
-        u0 = f"{center / np.exp(sum(np.log(v[2]) * float(a) for v, a in zip(near, weights(X, x)))):.3g}"; run = lambda M, N, path, last=None: one(D, f"{M}:{deg(N)}:{ue}:{u0}:{bend}:{kw.get('cut', CUT)}", path, out, kw, last)
+        W = [float(a) for a in weights(X, x)]; u0 = f"{center / np.exp(sum(np.log(v[2]) * a for v, a in zip(near, W))):.3g}"; run = lambda M, N, path, last=None: one(D, f"{M}:{deg(N, u0, ue)}:{ue}:{u0}:{bend}:{kw.get('cut', CUT)}", path, out, kw, last)
+        if "grid" in kw: M, N, dN = kw["grid"](sum(a * period(v[1]) for v, a in zip(near, W)), u0, ue)
         t = time.time(); r = run(max(M - 16, 25), max(N - 16, 48), [v[1] for v in near]); d0 = None if r is None else -r[0]["moved"]       # the long way from the start on a coarser grid
         if r and full: r = run(M, N, r[1], float(r[0]["Delta"]))
         if r is None:                                                         # halfway back, without the steps in M and N
