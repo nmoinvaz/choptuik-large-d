@@ -4,7 +4,7 @@ sources of the five-box files, with the generator of the leanmap files (`make_mu
 
 For every theorem of `NKFiveChain`, `NKFiveNums`, `NKFiveCert` and `NKFiveFinal` it emits `wrong_<name>`: the same binders, the
 conclusion `P` replaced by `¬ (P)`, and the proof script of the true theorem, so each copy must fail. The theorems that
-`gen_nk_numbers.py` and `gen_nk_centers.py` add for box 5 (`STORED`, `CENTERS`) are broken by hand: a Z too large, a larger
+`gen_nk_numbers.py`, `gen_nk_centers.py` and `gen_nk_box5_numbers.py` add for box 5 (`STORED`, `CENTERS`, `PARTIAL`) are broken by hand: a Z too large, a larger
 distance, a wrong claim. The error count of the file is read off a run (`ERRORS`).
 
     python3 review/make_mustfail_leanbox5.py            write the files
@@ -20,8 +20,8 @@ mfm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mfm)
 
 FILES = ["NKFiveChain", "NKFiveNums", "NKFiveCert", "NKFiveFinal"]
-ERRORS = {"MustFail_leanbox5": 27}
-IMPORTS = ["import DSS.NKFiveFinal", "import DSS.NKCenterData", "import DSS.NKStored", ""]
+ERRORS = {"MustFail_leanbox5": 31}
+IMPORTS = ["import DSS.NKFiveFinal", "import DSS.NKCenterData", "import DSS.NKStored", "import DSS.NKBoxNumbers5", ""]
 
 # (theorem of NKStored, the break: a statement that is false)
 STORED = [
@@ -39,7 +39,13 @@ CENTERS = [
     ("control_gap45_not", "¬ (¬ (-(gap45 / 10) ≤ atRight omega4 - atLeft omega5 ∧ atRight omega4 - atLeft omega5 ≤ gap45 / 10))"),
     ("yBudget45_pos", "¬ (0 < yBudget45)"),
 ]
-STORED_NS, CENTERS_NS = "DSS.NKStored", "DSS.NKCenterData"
+PARTIAL = [
+    ("b5_Zm_lt", "¬ (b5_Zm < box5.Z) := by decide +kernel"),
+    ("b5_high_le", "¬ (b5_high ≤ box5.Z) := by decide +kernel"),
+    ("b5_wide_le", "¬ (b5_wide ≤ box5.Z) := by decide +kernel"),
+    ("b5_R_room", "¬ ((9 / 5 : ℚ) * box5.R < b5_Rmax) := by decide +kernel"),
+]
+STORED_NS, CENTERS_NS, PARTIAL_NS = "DSS.NKStored", "DSS.NKCenterData", "DSS.NKBoxNumbers5"
 
 
 def sections(emit_wrong, emit_stored):
@@ -59,7 +65,7 @@ def sections(emit_wrong, emit_stored):
                 out.append(emit_wrong(w))
                 count += 1
         out.append("")
-    for ns, rows, extra in ((STORED_NS, STORED, "open DSS.NKNumbers"), (CENTERS_NS, CENTERS, "")):
+    for ns, rows, extra in ((STORED_NS, STORED, "open DSS.NKNumbers"), (CENTERS_NS, CENTERS, ""), (PARTIAL_NS, PARTIAL, "open DSS.NKStored")):
         out.append(f"-- {ns} (box 5)")
         out.append(f"namespace {ns}")
         if extra:
@@ -74,7 +80,7 @@ def sections(emit_wrong, emit_stored):
 
 def build_axioms():
     out = IMPORTS + ["/-!", "Axioms of the theorems of " + ", ".join(f"`DSS/{f}.lean`" for f in FILES)
-                     + " and of the box 5 theorems of `NKStored.lean` and `NKCenterData.lean` (#1329, leanbox5, proof/FORMAL.md rows 106 to 108).",
+                     + " and of the box 5 theorems of `NKStored.lean`, `NKCenterData.lean` and `NKBoxNumbers5.lean` (#1329, leanbox5, proof/FORMAL.md rows 106 to 108).",
                      "Run from `lean/` after `lake build`:", "", "    lake env lean review/Axioms_leanbox5.lean", "",
                      "Every theorem must list only propext, Classical.choice and Quot.sound (`decide +kernel` adds none).",
                      "Made by `review/make_mustfail_leanbox5.py` from the sources.", "-/", ""]
@@ -87,10 +93,12 @@ def build_mustfail():
                      "#1329 (leanbox5, proof/FORMAL.md rows 106 to 108): for every theorem of " + ", ".join(f"`DSS/{f}.lean`" for f in FILES)
                      + ", a copy `wrong_<name>` whose",
                      "conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem; for the box 5 theorems of the generated files",
-                     "`NKStored.lean` and `NKCenterData.lean`, a false statement. This file must NOT compile.",
+                     "`NKStored.lean`, `NKCenterData.lean` and `NKBoxNumbers5.lean`, a false statement. This file must NOT compile.",
                      "From `lean/`:", "", f"    lake env lean review/MustFail_leanbox5.lean     -- exit 1, with {ERRORS['MustFail_leanbox5']} errors", "",
                      "Made by `review/make_mustfail_leanbox5.py` from the sources.", "-/", ""]
     def stored(ns, name, stmt):
+        if stmt.endswith("by decide +kernel"):
+            return f"theorem wrong_{name} : {stmt}"
         return f"theorem wrong_{name} : {stmt} := by decide +kernel"
     body, n = sections(lambda w: w[1], stored)
     return "\n".join(out + body) + "\n", n
