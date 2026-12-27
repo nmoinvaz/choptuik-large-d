@@ -15,8 +15,8 @@ last table) have a second review ([A_finite_D_close_review.md](A_finite_D_close_
 
 - At each of the four dimensions two programs prove that a discretely self-similar solution exists, and it is the same
   solution. Its period Δ is enclosed, and our stored Δ lies inside.
-- The same holds as one family for every real D ≥ 200 (both programs; section 7 of [A_all.md](A_all.md)).
-- For every real D ≥ 200 every solution in the certified balls meets the cone condition, e m² ≤ 0.0117 < ρ, and has
+- The same holds as one family for every real D ≥ 175 (section 7 of [A_all.md](A_all.md)), for D ≥ 200 by both programs.
+- For every real D ≥ 175 every solution in the certified balls meets the cone condition, e m² ≤ 0.0133 < ρ, and has
   |Y(0, 1)| ≥ 2.7 (section 6, `cone_range.py`, *certified*). So the theorem of [A_all_spacetime.md](A_all_spacetime.md)
   5 applies to the whole family. For D ≥ 299.6 the balls are those of later, sharper runs than the records in `data/`.
 - This does not close Corollary C. #89 asked for a D near 40 to 60, inside the basin of Theorem B's construction.
@@ -186,7 +186,7 @@ double-double value. What the issue still lacks:
 2. **Theorem B for these equations** with an explicit n₀. It is *certified* only for the one-harmonic model, which the
    solution certified here does not solve.
 3. **n₀ ≤ n at the certified D.** n₀ = e^{62.5} for M = 1, against n = 298 here.
-4. **A certified finite-D solution:** this note, at D = 300 to 10⁵, and as one family at every real D ≥ 200
+4. **A certified finite-D solution:** this note, at D = 300 to 10⁵, and as one family at every real D ≥ 175
    ([A_all.md](A_all.md) 7), with the reviews of section 3 and the gaps above.
 5. **The solution lies in Theorem B's uniqueness class** at that n. Not started.
 6. **Theorem B's solutions form one branch in n.** Not stated.
@@ -197,15 +197,15 @@ double-double value. What the issue still lacks:
 9. "Critical" means one growing mode. The count is *certified* at D = ∞ and at every real D ≥ 10026/13
    ([A_all_modes_box.md](A_all_modes_box.md)).
 
-## 6. The cone condition over the whole range D ≥ 200 (#89, P10 and P12)
+## 6. The cone condition over the whole range D ≥ 175 (#89, P10 and P12)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Code `solver/inner_conv/cone_range.py`
 (reviewed in [A_finite_D_cone_review.md](A_finite_D_cone_review.md)), data `data/cone_range.csv` and
 `data/cone_range_nodes.csv`.
 
-**Verdict.** For every real e in (0, 1/198], that is every real D ≥ 200, and every solution in the ball of its box
-(table), sup |c| ≤ m ≤ 1.5376 and e m² ≤ 0.011661 < ρ = 41/1024 = 0.040039 (ρ/(e m²) ≥ 3.43), and |Y(0, 1)| ≥ 2.719. So
-the theorem of [A_all_spacetime.md](A_all_spacetime.md) 5 applies to the whole family D ≥ 200, *conditional* on (H) and
+**Verdict.** For every real e in (0, 1/173], that is every real D ≥ 175, and every solution in the ball of its box
+(table), sup |c| ≤ m ≤ 1.5376 and e m² ≤ 0.013274 < ρ = 41/1024 = 0.040039 (ρ/(e m²) ≥ 3.01), and |Y(0, 1)| ≥ 2.719. So
+the theorem of [A_all_spacetime.md](A_all_spacetime.md) 5 applies to the whole family D ≥ 175, *conditional* on (H) and
 (H₂) there. The numbers are *certified*: each bound is a python-flint ball (0.9.0, FLINT 3.6.0, 100 bits). Trusted:
 `cone_range.py` and the four rows of [A_finite_D_review.md](A_finite_D_review.md) 3 (*proved* by hand).
 
@@ -215,9 +215,11 @@ the theorem of [A_all_spacetime.md](A_all_spacetime.md) 5 applies to the whole f
 | 2 | [1/2000, 13/10000] | 771.2 to 2002 | 1.31×10⁻¹⁴ | 1.53590 | 3.0537×10⁻³ | 13.11 | 2.7205 | 0.27 |
 | 3 | [13/10000, 21/6250] | 299.6 to 771.2 | 2.71×10⁻¹³ | 1.53450 | 7.8296×10⁻³ | 5.114 | 2.7224 | 0.10 |
 | 4 | [21/6250, 1/198] | 200 to 299.6 | 7.11×10⁻¹³ | 1.52558 | 1.16603×10⁻² | 3.434 | 2.7274 | 0.058 |
+| 5 | [1/198, 1/173] | 175 to 200 | 6.03×10⁻¹³ | 1.51783 | 1.32731×10⁻² | 3.016 | 2.7314 | 0.047 |
 
 **Which ball.** Boxes 1 to 3 are the later runs (radii of their join logs; the program takes 1.01 r), not the older
-records `data/nk_box1.json` to `nk_box3.json` (6.14×10⁻¹³, 3.35×10⁻¹¹, 2.45×10⁻¹²); box 4 is `nk_box4.json`. The test
+records `data/nk_box1.json` to `nk_box3.json` (6.14×10⁻¹³, 3.35×10⁻¹¹, 2.45×10⁻¹²); boxes 4 and 5 are `nk_box4.json` and
+`nk_box5.json`. The test
 holds up to the last column, so any solution within that distance of these centers is covered. That the two runs hold
 one solution is not checked.
 
@@ -239,22 +241,23 @@ one solution is not checked.
 - |Y(0, 1)| ≥ |Ȳ(0, 1)| − r, from the ball of Ȳ(0, 1) over the interval.
 
 **e → 0, and which D.** e m² ≤ 2.365 e on every box, so ρ/(e m²) ≥ 0.01693 (D − 2). The theorem claims nothing at e = 0:
-the cases are every real D ≥ 200 and none at D = ∞. For integer D the theorem gives a spacetime of dimension D. For real
+the cases are every real D ≥ 175 and none at D = ∞. For integer D the theorem gives a spacetime of dimension D. For real
 D that is not an integer there is no manifold: the result is a solution of the equations of spherical symmetry
 (Hamiltonian, slicing, momentum and wave, [A_all_spacetime.md](A_all_spacetime.md) 1) with n = D − 2 a real parameter,
 on Ω_ρ, with the properties 1 to 4 of its theorem.
 
-**Checks.** `nodes`: at all 190 nodes my ‖c‖ + a is below the samples' n[1] (ratio 0.9988 to 0.99995; theirs is raised
-for the neighborhood), and ‖Y‖, ‖Z‖, ‖E‖ too. `planted`: `c_change_89.py`'s float64 FFT solver at e = 1/200 (D 202)
-gives ‖c‖ = 1.516985483, mine 1.516985483 (1.9×10⁻¹⁰ above), and at r′ = 10⁶ r every |Δc| is at most 0.07 of my a. The
-defect of Y = A(cZ) at 3 points per box is below 6.1×10⁻¹². Controls, each exit 1: `--mutate=cone`, `dropsub`,
-`wrongbox` (defect 0.086), `nodes --mutate=cone`, `planted --mutate=nochange`.
+**Checks.** Of boxes 1 to 4; box 5 was run by its reviewer, who also ran `review_cone_range.py` on its first and last
+interval ([A_all_box5_review.md](A_all_box5_review.md)). `nodes`: at all 190 nodes my ‖c‖ + a is below the samples' n[1]
+(ratio 0.9988 to 0.99995; theirs is raised for the neighborhood), and ‖Y‖, ‖Z‖, ‖E‖ too. `planted`: `c_change_89.py`'s
+float64 FFT solver at e = 1/200 (D 202) gives ‖c‖ = 1.516985483, mine 1.516985483 (1.9×10⁻¹⁰ above), and at r′ = 10⁶ r
+every |Δc| is at most 0.07 of my a. The defect of Y = A(cZ) at 3 points per box is below 6.1×10⁻¹². Controls, each exit
+1: `--mutate=cone`, `dropsub`, `wrongbox` (defect 0.086), `nodes --mutate=cone`, `planted --mutate=nochange`.
 
 **How low could it go** (*numerical evidence*). Polynomials in e (degrees 2 to 4, residual 8×10⁻⁶ to 5×10⁻⁹) through ‖c‖
 at the 190 nodes meet e‖c‖² = ρ at D = 56.4 to 56.8 (spread over the degree; at e = 0, n = ‖c‖²/ρ = 59.0, D = 61.0). It
-is a 3.6-fold extrapolation in e of a bound of sup c, and no claim below D = 200.
+is a 3.6-fold extrapolation in e of a bound of sup c, and no claim below D = 175.
 
 **Commands**, from `solver/inner_conv`, IN holding each box's `poly.json`, join log and samples:
 `python3 cone_range.py run --sub=32 --csv=data/cone_range.csv --box=1,0,1/2000,IN/box1/poly.json,IN/box1/join33.log ...`
-(boxes 2 to 4 alike; 6 minutes), `nodes --csv=data/cone_range_nodes.csv` with `--box=...,IN/box1/samples,33` (12
+(boxes 2 to 5 alike; 6 minutes), `nodes --csv=data/cone_range_nodes.csv` with `--box=...,IN/box1/samples,33` (12
 minutes), `fit --csv=data/cone_range_nodes.csv`.

@@ -5301,7 +5301,7 @@ def rt_low_d(shift="0"):
 @check
 def all_harmonics_proof(half_width=None):
     """README "What is proved, and how": the enclosure of Delta at D = infinity (the certificate of radius 1.37e-18 in
-    solver/inner_conv/data/nk_certificates.csv), the lowest D of the boxes nk_box1.json to nk_box4.json that close, and the
+    solver/inner_conv/data/nk_certificates.csv), the lowest D of the boxes nk_box1.json to nk_box5.json that close, and the
     lowest D of the mode count (the end 13/10000 of the fourth box of proof/A_all_modes_box.md; the tables of the second to
     fourth box must hold their pieces). half_width replaces the certificate's: --selftest reruns this check with ten times it"""
     import csv
@@ -5309,7 +5309,7 @@ def all_harmonics_proof(half_width=None):
     data = os.path.join(ROOT, "solver", "inner_conv", "data")
     rows = lambda f: list(csv.DictReader(open(os.path.join(data, f))))  # noqa: E731
     c = next(r for r in rows("nk_certificates.csv") if r["D"] == "inf" and r["r"] == "1.37e-18")
-    box = [json.load(open(os.path.join(data, f"nk_box{i}.json"))) for i in (1, 2, 3, 4)]
+    box = [json.load(open(os.path.join(data, f"nk_box{i}.json"))) for i in (1, 2, 3, 4, 5)]
     ends = [[Q(v) for v in b["box"]] for b in box]
     joined = ends[0][0] == 0 and all(a[1] == b[0] for a, b in zip(ends, ends[1:])) and all(b["closes"] for b in box)
     pieces = [r for i in (2, 3, 4) for s in ("left", "right") for r in rows(f"mode_box{i}_{s}.csv")]
@@ -5321,7 +5321,7 @@ def all_harmonics_proof(half_width=None):
     return [("Delta_inf's digits past 1.643893745125357", float(Q(c["Delta"]) - Q("1.643893745125357")), 5.14e-16, 1e-18, q),
             ("its half width, rounded up", 1e-20 * math.ceil(float(half_width or c["half_width"]) * 1e20), 8.7e-19, 1e-20, q),
             ("the boxes that close join up from D = infinity", int(joined), 1, 1, []),
-            ("the lowest D they reach", float(2 + 1 / ends[-1][1]), 200, 1, [("README.md", "for every real D ≥ 200 and at D = ∞")]),
+            ("the lowest D they reach", float(2 + 1 / ends[-1][1]), 175, 1, [("README.md", "for every real D ≥ 175 and at D = ∞")]),
             ("the lowest D of the mode count", float(2 + Q(10000, 13)), 771.2, 0.1, m),
             ("its pieces, both lines, boxes 2 to 4", len(pieces), 225, 1, m),
             ("the largest column norm of its pieces", max(float(r[k]) for r in pieces for k in ("near", "high", "wide")), 0.9680, 1e-4, m)]

@@ -9,7 +9,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewe
 
 1. **`A_all.md` is a different theorem from every row of the old plan, and it settles few of them.** It proves, with
    every power and every harmonic and no Stokes multiplier, that near an explicit center the equations of its section 1
-   have exactly one zero at D = ∞, at D = 200, 300, 500, 1000, and (closes) at every real D ≥ 200. Of the 49
+   have exactly one zero at D = ∞, at D = 200, 300, 500, 1000, and (closes) at every real D ≥ 175. Of the 49
    rows below: 2 are *settled by A_all.md*, 23 are *no longer needed for existence but still a statement of its own*,
    13 are *still needed* and 11 are *not comparable* (`map_rows.py` counts them). The seven links of P7 are one row
    there and are taken apart in section 6, where L4 and L6 are closed in the new reading.
@@ -30,7 +30,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewe
    second radius ρ′ > ρ; the D = ∞ certificate at ρ′ = 46/1024 exists, the finite-e box does not.
 5. **(d) Of the seven links of `P7_scope.md`** L4 and L6 are closed in the new reading, L3 and L2 are closed for the new
    class only, L1 for the new selection condition at D = ∞, L5 is open, L7 is not used (section 6). The D range: every
-   real D ≥ 200 (boxes, by two programs, both reviewed). There is no certificate below 200.
+   real D ≥ 175 (boxes, reviewed; for D ≥ 200 by two programs), and D = 150 alone.
 6. **Are the computed solutions the certified ones?** At D = 2231, a stored full-solver state against the center of a
    single-D run that closes here (J 60, M 31, Z = 0.557, r = 3.07×10⁻¹², exit 0): ω agrees to 8.5×10⁻¹⁸ and to
    1.6×10⁻¹⁸ against the box polynomial; Y(0, ·) agrees to 1.7×10⁻¹⁶ in harmonics 1 to 19 and to 2.6×10⁻¹³ over all
@@ -54,8 +54,8 @@ said.
   at 10⁴ and 10⁵ used float weighted norms and are being repeated, so they are not counted.
 - **T3 (the box, section 7).** For every real e in [0, 1/2000] there is exactly one zero of F_e within r = 6.14×10⁻¹³
   of an explicit polynomial center x̄(e) (degree 11, `data/nk_box1.json`), with Z = 0.7009, C = 3.31×10⁸ and
-  R = 9.17×10⁻¹⁴ valid for all e of the box. This box covers D = ∞ and every real D ≥ 2002. Three more boxes reach
-  every real D ≥ 200 (`A_all.md` 7), and a second program closes on the same range. `nk_box.py` exits 0; its
+  R = 9.17×10⁻¹⁴ valid for all e of the box. This box covers D = ∞ and every real D ≥ 2002. Four more boxes reach
+  every real D ≥ 175 (`A_all.md` 7), and a second program closes for D ≥ 200. `nk_box.py` exits 0; its
   controls (`--mutate=center`, `inverse0`) fail with Z = 1278 and 19299.
 - **T4 (Lemma 1).** A real zero gives a solution of the four equations of section 1, a power series in u convergent for
   |u| < ρ and smooth in θ, with y odd under a half period.
@@ -87,7 +87,7 @@ is "the center series converges" and R-S is "S₁ = 0 (with the tuned harmonics'
 |---|---|---|---|---|
 | A0 | Conjecture 1: ω∞ = 2π/Δ∞ is selected by the vanishing of the Stokes multipliers of the n-free inner problem | T3 at e = 0 gives ω∞ = 3.8221359049580501 ± 6.1×10⁻¹³ as the frequency of the one solution with a convergent series | NEEDED | R-conv is proved to select; R-S is the conjecture, and the equivalence is link (a) of section 3 |
 | A1 | Theorem A: for the M-harmonic model there is a box with S_ν = 0 for odd \|ν\| ≥ 3 and S₁ has exactly one zero, simple. *Certified* for M = 1, 3, 5, 7 assuming Braaksma | T1 has all harmonics and no S. Its D = ∞ zero is not a zero of any S₁^(M) | STANDS | A(M)'s zero (M = 7: ω/ω∞ = 1.0000255632 by `conv.py`) is not T1's (1.0000000030): they differ by the truncation. A(M) is the only rigorous statement about multipliers, and T1 neither implies nor uses it |
-| A2a | Theorem B, existence: for all large n there is a DSS solution, regular at the center, analytic across the light cone | T3 and T5: for every real D ≥ 200 a solution of the exact equations, analytic in \|u\| < ρ and across the cone | SETTLED | Section 2.5, argument 1. Conditional on T5's (H), (H₂); n ≥ 198 |
+| A2a | Theorem B, existence: for all large n there is a DSS solution, regular at the center, analytic across the light cone | T3 and T5: for every real D ≥ 175 a solution of the exact equations, analytic in \|u\| < ρ and across the cone | SETTLED | Section 2.5, argument 1. Conditional on T5's (H), (H₂); n ≥ 173 |
 | A2b | Theorem B: F_n → F(A*, ω*) | Proposition C1: Y_n → Y_∞ in ‖·‖ as n → ∞ | SETTLED for F_∞ := T1's center; NEEDED for F_∞ = F(A*, ω*) | Section 2.5, argument 2. Whether T1's center is the profile of a zero of S₁ is link (a) |
 | A2c | Theorem B: ω_n = ω* + O(1/n) | the box alone gives a rate with a floor (verdict item 4) | NEEDED | The O(1/n) with a constant needs the box at ρ′ > ρ (Proposition C3, an argument) |
 | A2d | Theorem B: uniqueness of the branch near (A*, ω*), in the class 𝒦_h of Lemma LC | T3: one zero in a ball in 𝒜₁ | NC | The classes differ. 𝒦_h is a neighborhood of the formal 1/n series in B8's weighted norms. The ball of T3 is a neighborhood of a center series in ‖·‖. Neither contains the other as far as anything shows |
@@ -332,11 +332,11 @@ reading R-conv replaces R-S and the class is T3's ball. "Closed" below is *close
 | link | old meaning | closed now? | for which D | by what |
 |---|---|---|---|---|
 | L1 | A(∞): the untruncated S₁ has one simple zero in a box containing ω∞ | R-conv: yes. R-S: no | D = ∞ | T1: one zero of F, within 2.56×10⁻¹¹ (ρ = 37/1024) of the center, with \|1 − X′F′\| ≤ Z < 1, so F′ is invertible and the zero is simple once the last component of F has removed the shift of θ. R-S is A(∞) with gap (b) (P5 conditional) |
-| L2 | Theorem B for the solvers' equations, every harmonic, with an explicit n₀ | for the class of T3: yes. For B's statements (characterization, converse, rate): no | single D: 200, 300, 500, 1000, 2231; every real D ≥ 200 (n ≥ 198) | T2, T3, T5 and the boxes of `A_all.md` 7. Not covered: D < 200 |
+| L2 | Theorem B for the solvers' equations, every harmonic, with an explicit n₀ | for the class of T3: yes. For B's statements (characterization, converse, rate): no | single D: 200, 300, 500, 1000, 2231; every real D ≥ 175 (n ≥ 173) | T2, T3, T5 and the boxes of `A_all.md` 7. Not covered: D < 175 but D = 150 |
 | L3 | n₀ ≤ n_c for a D_c that a solver reaches | closed for the boxes' n₀ = 198 | the ladder records of `I1098-mac-a` hold states from D = 250 to 32000 and beyond, so 2231 to 10⁴ are stored | T3. For B's own n₀ (e^{62.5}) still open |
-| L4 | a certified solution z_c of the full equations at D_c | yes | 200, 300, 500, 1000, 2231 (this run, r = 3.07×10⁻¹²), every real D ≥ 200 | T2, T3, section 7. "Certified" read as *closes* |
+| L4 | a certified solution z_c of the full equations at D_c | yes | 200, 300, 500, 1000, 2231 (this run, r = 3.07×10⁻¹²), every real D ≥ 175 | T2, T3, section 7. "Certified" read as *closes* |
 | L5 | z_c lies in Theorem B's uniqueness class at n_c | open | none | Section 7: the first row agrees to 2.6×10⁻¹³, the rows j ≥ 1 are not data, and the class of B is another class (A2d) |
-| L6 | Theorem B's solutions form one branch in n | yes for the T3 branch, which the boxes of `A_all.md` 7 join | every real D ≥ 200 and D = ∞ | Proposition C1 |
+| L6 | Theorem B's solutions form one branch in n | yes for the T3 branch, which the boxes of `A_all.md` 7 join | every real D ≥ 175 and D = ∞ | Proposition C1 |
 | L7 | Braaksma's theorem | not used by T1 to T3 | | needed only for R-S (section 3) |
 
 **Corollary C in the new reading** (*conditional* on the status of T3; and L5): the certified family has a limit
@@ -347,7 +347,7 @@ the box's enclosure of Δ(D) to 2.7×10⁻¹⁸ (`nk_box_compare.py`, in `A_all.
 
 **#89.** The issue asks for a reviewed enclosure of the solution and of Δ at one D of 40 to 60, inside the basin of
 Theorem B's construction. For the exact equations with every harmonic that is **met only at larger D**, in the sense of
-L4: every real D ≥ 200 (T2) and D = 175 and 150 one by one. D 40 to 60 is not reached
+L4: every real D ≥ 175 (T2) and D = 150 alone. D 40 to 60 is not reached
 ([A_FINITE_D_LOW.md](A_FINITE_D_LOW.md)), and "inside the basin" is L5, which is **not met**
 ([OLD_ISSUES.md](OLD_ISSUES.md) §5). The count of growing modes at D = ∞ is
 `A_all_modes.md` (reviewed in `A_all_modes_review.md`). The count at finite D is `A_all_modes_box.md` (reviewed in
