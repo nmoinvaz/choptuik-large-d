@@ -18,6 +18,7 @@ Fields of proof/A_all.md section 1 in float64, at a real e, written from the equ
                                                     data/q_ball_arb_box1.csv (BOX 1, nodes 0,12), data/q_ball_arb_box1_24.csv (1, 24), data/q_ball_arb_box2p.csv (2p, 0,12),
                                                     data/q_ball_arb_box3.csv (3, 0,30,60) and data/q_ball_arb_box1p_24.csv (1p, 24): q_ball.py arb CENTERS 1 0,12 data/q_ball_arb_box1.csv ...
     q_ball.py centers CENTERS data/q_ball_centers.csv [--mutate=scale]   the distance of box1p, box3p from box1, box3 (exit 1 above 7e-17)
+    q_ball.py stored KEEPDIR data/q_ball_stored.csv [--mutate=eps100]   the lemma from the norms the program stored at the 111 nodes of boxes 1 to 3 (raw I361-boxnum-mm5/keep): uses none of my fields
     q_ball.py program FOLDER BOX NODE --Jc=130 --Mc=71 --M2=101      nk_point.py's own State at one node (needs nk_box.py; about 3 minutes a weight)
 CENTERS holds box1.poly.json (raw I361-modebox-mm5/first/poly_box1.json.xz), box1p, box2p, box3p (raw I89-cone-sprite/centers) and box3 (raw I361-box4-mm5/centers), unpacked.
 No 80-bit longdouble is used.
@@ -318,3 +319,19 @@ def run_centers(argv):
 
 
 if __name__ == "__main__" and sys.argv[1] == "centers": sys.exit(run_centers(sys.argv[2:]))
+
+
+def run_stored(argv):
+    """q_ball.py stored KEEPDIR OUT.csv: the lemma at weight (0, 1) and eps = 1e-2 from the norms the program stored at every node of boxes 1, 2 and 3 (raw
+    I361-boxnum-mm5/keep/box<b>_<i>.json, key n: raised to hold up to the neighbors): theta = |W|/|Z|, and X >= 2|E| - |P|. It uses none of my fields."""
+    a = [v for v in argv if not v.startswith("--")]; rows = []; spec = {"1": ("1", 25), "2": ("2p", 25), "3": ("3", 61)}
+    for b, (box, N) in spec.items():
+        lo, hi = Fraction(BOXES[box][1]), Fraction(BOXES[box][2]); c, h = (lo + hi) / 2, (hi - lo) / 2
+        for i in range(N):
+            n = {k: float(v) for k, v in json.load(open(os.path.join(a[0], f"box{b}_{i}.json")))["row"]["n"].items()}; e = float(c + h * node(i, N)); e1 = e / (1 - e); r = RHO; t, aa = e1 * r, e * r
+            X = 2 * n["E"] - n["P"]; eps = 1e-2 * (100 if mutate == "eps100" else 1); L = lemma(X, n["E"], n["Z"], n["W"], t, aa, r, eps); rows.append([b, i, f"{e:.9e}", f"{X:.5g}", f"{n['W'] / n['Z']:.5f}", f"{L:.9f}"])
+    with open(a[1], "w", newline="") as f: w = csv.writer(f); w.writerow(["box", "node", "e", "X_lower", "theta", "lemma_at_1e-2"]); w.writerows(rows)
+    worst = max(float(r[5]) for r in rows); ok = worst <= 1.02; print(f"{'PASS' if ok else 'FAIL'}: {len(rows)} nodes, the lemma's bound at eps 1e-2 is at most {worst:.9f}, 1.02 allowed; theta at most {max(float(r[4]) for r in rows):.4f}"); return 0 if ok else 1
+
+
+if __name__ == "__main__" and sys.argv[1] == "stored": sys.exit(run_stored(sys.argv[2:]))
