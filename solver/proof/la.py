@@ -430,7 +430,12 @@ def lstsq(a, b, cov=True, rtol=RTOL, noise="raise", max_steps=10):
     _check_noise(noise)
     md = multidouble()
     a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
-    r = md.dd_lstsq(a, b, cov=bool(cov), max_steps=max_steps)
+    try:
+        r = md.dd_lstsq(a, b, cov=bool(cov), max_steps=max_steps)
+    except ValueError as e:
+        if "depends on the columns before it" not in str(e):
+            raise
+        raise IllConditioned(f"la.lstsq: this {a.shape[0]} x {a.shape[1]} matrix has no unique least-squares solution: {e}") from e
     n = a.shape[1]
     Rinv = md.dd_inv(r.r, max_steps=0).x
     c = cond1(_once(r.r), _once(Rinv))
