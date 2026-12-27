@@ -12,6 +12,7 @@ Op = |c|^2/rho + d0 (|c||W| + rho|G|)/2, d0 = (|Y1| + |Z1||c|/rho)/(1 - q), q = 
     nk_point.py START D J M [--rho=41/1024] [--Jc=J --Mc=M] [--M2=...] [--save=FILE.json] [--centre=1] [--cut=M] [--mutate=...] [--trace=1] [--fresh=1] [--damp=N]      START: conv.py state or saved centre; D = inf allowed; --centre=1 stops once the centre is saved;
 --cut=M (odd M, D = inf): the M-harmonic system of proof/A_all_truncation.md in place of the full one: every product keeps |mu| <= M + 1, c solves its projected equation, the block's M and the centre's Mc are
 cut to M, and the box of the matrices ends at M + 1; the bounds of what leaves the box are then 0 and the linearized exponential is bounded by its propagator exp(rho |E| / 2) (Norms); the output states the cut.
+--errv=weighted at a finite D: the same, column by column (nk_point_errv_check.py); the default there is one norm, enough where |X'A| is small (the first solution)
 --chain=1 with --cut: the rounding of the matrices is bounded column by column (weighted, gamma) as without --cut, not by one norm; needed where |X'A| is large (the second solution and the later ones).
 F_M restricts to the harmonics |mu| <= M, which hold its zeros, so the columns above M are not needed: with --M2 >= M the matrices hold every column of that subspace and the bound of the columns beyond M2 is 0. The pilot and the commands: proof/A_all_truncation.md section 9"""
 import hashlib
@@ -93,7 +94,7 @@ class State:
 
 class Matrices:
     """the derivative dK on the box j <= N1 + 1, |mu| <= Lm for the unit columns j <= J + 1, 0 < mu <= M2 and for w, by float64 products"""
-    dt = complex
+    dt = complex; lo = 0                                                             # the products take and give the rows j >= lo of an array
     def __init__(s, st, J, M2, Lm, N1, tol):
         if CUT: Lm = min(Lm, CUT + 1)                                                    # the M-system has no harmonics above CUT + 1; columns above CUT stay: they have rows at most CUT + 1
         s.st, s.N1, s.Lm = st, N1, Lm; mu = lambda l, p: (lambda v: v[v % 2 == p])(np.arange(-l, l + 1)); s.o, s.v = mu(Lm, 1), mu(Lm, 0); s.mi = mu(M2, 1); s.mi = s.mi[s.mi > 0]; s.J1 = J + 1
@@ -107,30 +108,31 @@ class Matrices:
         s.sweep(put); s.V = V.reshape((N1 + 1) * len(s.o), nc)
         s.jr, s.mr = np.repeat(np.arange(N1 + 1), len(s.o)), np.tile(s.o, N1 + 1); s.ar = np.abs(s.a[:N1 + 1]).ravel()
     def sweep(s, put):
-        """the columns in pieces of powers, then w's: the pieces are independent and the largest array is one piece's; put(first column, count, rows) takes each piece"""
+        """the columns in pieces of powers, then w's: the pieces are independent and the largest array is one piece's; put(first column, count, rows) takes each piece. Only B lowers a power, by one,
+        so a piece whose columns start at power j0 has zeros in the rows below j0 - 1: its arrays start there"""
         N1, e, w, j, step, c0 = s.N1, s.e0, s.w0, np.arange(s.N1 + 2)[:, None], int(kw.get("chunk", 12)), 0
         for j0 in list(range(0, s.J1 + 1, step)) + [None]:                                      # the columns in pieces of step powers, then w's: the pieces are independent and the largest array is one piece's
-            j1 = None if j0 is None else min(j0 + step, s.J1 + 1); nk = 1 if j0 is None else (j1 - j0) * len(s.mi); S_Z = np.zeros((N1 + 2, len(s.o), nk), s.dt); S_Y = np.zeros((N1 + 2, len(s.v), nk), s.dt)
+            j1 = None if j0 is None else min(j0 + step, s.J1 + 1); nk = 1 if j0 is None else (j1 - j0) * len(s.mi); s.lo = max((j0 or 0) - 1, 0) if mutate != "low" else j0 or 0; lo = s.lo; S_Z = np.zeros((N1 + 2 - lo, len(s.o), nk), s.dt); S_Y = np.zeros((N1 + 2 - lo, len(s.v), nk), s.dt)
             if j0 is None:
                 zf = s.box(s.f["Z"], s.o); fz = -1j * s.o[None] / (2 * j + 2 + 1j * s.o[None] * w); S_Z[:, :, -1] = zf * (np.abs(fz) if s.ab else fz); S_Z[N1 + 1] = 0
             else: S_Z = s.B(s.unit("c", s.o, j0, j1)); S_Y = s.unit("Y1", s.v, j0, j1)
-            H = s.h[:, :, None]; d = H * S_Y; m_it = 0
+            H = s.h[lo:, :, None]; d = H * S_Y; m_it = 0
             def rest(d):
                 if s.pro: dc = s.propagate(d); return dc, S_Z + s.B(s.mul("Y", s.o, s.v, dc))                    # delta c of the projected equation, not c times an integral
                 k = s.I(d); return k, S_Z + s.B(s.mul("W", s.o, s.v, k))
-            while e and not s.ab:                                                                         # what is left after the last step is at most q/(1 - q) times that step
+            while e:                                                                                      # what is left after the last step is at most q/(1 - q) times that step
                 k, dZ = rest(d); new = H * (S_Y + s.mul("Z1", s.v, s.o, dZ) + s.mul("R1", s.v, s.v, d)); rem = float(np.abs(new - d).sum((0, 1)).max()) * s.q / (1 - s.q) * 1.001 if s.q < 1 else np.inf; d = new; m_it += 1
-                if rem < s.tol or m_it >= 12: break
-            k, dZ = rest(d); P = s.mul("Z" if s.pro else "G", s.o, s.v, k) + s.mul("c", s.o, s.o, dZ); P *= s.a[:, :, None]
+                if (m_it >= s.m_it if s.ab else rem < s.tol or m_it >= 12): break            # on the moduli (weighted): as many steps as the chain took
+            k, dZ = rest(d); P = s.mul("Z" if s.pro else "G", s.o, s.v, k) + s.mul("c", s.o, s.o, dZ); P *= s.a[lo:, :, None]
             if j0 is None: gf = s.box(s.f["G"], s.o); fg = -1j * s.o[None] / (2 * j + 1 + 1j * s.o[None] * w); P[:, :, -1] += (np.abs(fg) if s.ab else fg) * s.a * gf
-            put(c0, nk, P[:N1 + 1]); c0 += nk
+            full = np.zeros((N1 + 1, len(s.o), nk), P.dtype); full[lo:] = P[:N1 + 1 - lo]; s.lo = 0; put(c0, nk, full); c0 += nk
             if not s.ab: s.m_it = max(s.m_it, m_it); s.rem = max(s.rem, rem if e else 0.0)
     def weighted(s, wt):
-        """the column sums of wt (one weight per row) times the entries of the same chain on the moduli of every operand: what bounds the rounding of V's entries, which is relative to the moduli of the terms summed (D = infinity)"""
-        assert s.e0 == 0 and (not CUT or s.pro); keep = s.f, s.b, s.a; s.f, s.b, s.a, s.ab = {k: np.abs(f) for k, f in s.f.items()}, np.abs(s.b), np.abs(s.a), True; t = np.zeros(s.nc); wt = np.asarray(wt)[:, None]
+        """the column sums of wt (one weight per row) times the entries of the same chain on the moduli of every operand: what bounds the rounding of V's entries, which is relative to the moduli of the terms summed. At e > 0 only with --errv=weighted"""
+        assert not CUT or s.pro; keep = s.f, s.b, s.a, s.dt; s.f, s.b, s.a, s.dt, s.ab = {k: np.abs(f) for k, f in s.f.items()}, np.abs(s.b), np.abs(s.a), np.zeros(1, s.dt).real.dtype.type, True; t = np.zeros(s.nc); wt = np.asarray(wt)[:, None]
         def put(c0, nk, P): t[c0:c0 + nk] = (wt * P.real.reshape(len(wt), nk)).sum(0)
         try: s.sweep(put)
-        finally: s.f, s.b, s.a, s.ab = keep + (False,)
+        finally: s.f, s.b, s.a, s.dt, s.ab = keep + (False,)
         return t
     def gamma(s):
         """what weighted is multiplied by to bound the rounding of V. Without --cut every path of the chain has at most 12 + 2 m_it products of sums. With --cut a path that takes p steps of propagate
@@ -139,11 +141,11 @@ class Matrices:
     def propagate(s, d):
         """delta c = I(pi(delta c E + c d)) for the columns d = delta E: the equation is solved power by power (exact, no iteration left over), the term c d for all powers at once"""
         cd = s.mul("c", s.v, s.v, d); TE = s.toep("E", s.v, s.v); dc = np.zeros_like(d)
-        for m in range(1, s.N1 + 2):
+        for m in range(1, len(d)):
             acc = cd[m - 1].copy()
             for l in range(1, m):
                 if m - 1 - l < len(TE): acc += TE[m - 1 - l] @ dc[l]
-            dc[m] = acc * (s.rf / 2 / m * (1 + RISE if s.ab else 1))
+            dc[m] = acc * (s.rf / 2 / (m + s.lo) * (1 + RISE if s.ab else 1))
         return dc
     def box(s, f, r):
         h = f.shape[1] // 2; out = np.zeros((s.N1 + 2, len(r)), s.dt); n = min(s.N1 + 2, len(f)); ok = abs(r) <= h; out[:n, ok] = f[:n][:, r[ok] + h]; return out
@@ -151,17 +153,17 @@ class Matrices:
         f = s.f[name]; h = f.shape[1] // 2; m = ra[:, None] - rb[None]; ok = abs(m) <= h; n = min(s.N1 + 2, len(f)); return [np.where(ok, f[d][np.clip(m + h, 0, 2 * h)], 0) for d in range(n)]
     def unit(s, name, ra, j0=0, j1=None):
         """the products with the unit columns of powers j0 to j1 - 1"""
-        j1 = s.J1 + 1 if j1 is None else j1; T = s.toep(name, ra, s.mi); out = np.zeros((s.N1 + 2, len(ra), j1 - j0, len(s.mi)), s.dt)
+        j1 = s.J1 + 1 if j1 is None else j1; T = s.toep(name, ra, s.mi); out = np.zeros((s.N1 + 2 - s.lo, len(ra), j1 - j0, len(s.mi)), s.dt)
         for j in range(j0, j1):
-            for d in range(min(len(T), s.N1 + 2 - j)): out[j + d, :, j - j0] = T[d]
-        return out.reshape(s.N1 + 2, len(ra), -1)
+            for d in range(max(s.lo - j, 0), min(len(T), s.N1 + 2 - j)): out[j + d - s.lo, :, j - j0] = T[d]
+        return out.reshape(len(out), len(ra), -1)
     def mul(s, name, ra, rb, X):
-        T = s.toep(name, ra, rb); out = np.zeros((s.N1 + 2, len(ra), X.shape[2]), s.dt)
-        for d, t in enumerate(T):
-            if t.any(): out[d:] += np.matmul(t, X[:s.N1 + 2 - d])
+        T = s.toep(name, ra, rb); n = len(X); out = np.zeros((n, len(ra), X.shape[2]), s.dt)
+        for d, t in enumerate(T[:n]):
+            if t.any(): out[d:] += np.matmul(t, X[:n - d])
         return out
-    def B(s, X): out = np.zeros_like(X); out[:-1] = s.b[:-1, :, None] * X[1:]; return out
-    def I(s, X): out = np.zeros_like(X); out[1:] = X[:-1] * (s.rf / 2 / np.arange(1, s.N1 + 2))[:, None, None]; return out
+    def B(s, X): out = np.zeros_like(X); out[:-1] = s.b[s.lo:-1, :, None] * X[1:]; return out
+    def I(s, X): out = np.zeros_like(X); out[1:] = X[:-1] * (s.rf / 2 / np.arange(s.lo + 1, s.N1 + 2))[:, None, None]; return out
 
 
 def grow(n, r, e, de=0.0, y1=0.0, k=1.0, dE=0.0, gH=1.0):
@@ -201,6 +203,12 @@ class Exact:
                     if k == "E": row = A.sum(1) * (1 + 1e-10)
                 s.memo[sg, x] = n, row, f * (st.out + 2 * st.eps)
         return s.memo[sg, x]
+
+
+def remainder_warning(mt, XA):
+    """why errf may be too large to close: at e > 0 the iteration for E's derivative stops at --tol (or after 12 steps), and errf multiplies what is left by |X'A|"""
+    if not mt.rem * XA > 1e-3: return None
+    return f"WARNING: {mt.rem:.1e} is left of E's derivative after {mt.m_it} steps, and |X'A| {XA:.1e} times it is {mt.rem * XA:.1e}, in every column; give --tol={1e-4 / XA:.0e}"
 
 
 class Norms:
@@ -321,13 +329,13 @@ class Point:
         out = up(sum((abs(v) for j, p in enumerate(s.r) for i, v in enumerate(p) if j > Jc or abs(i - L) > Mc), arb(0)) + sum((abs(v) for j, p in enumerate(s.big) for i, v in enumerate(p) if j > J or abs(i - Mc) > M), arb(0)))
         mt = s.mt = Matrices(st, J, M2, Lm, N1, s.tol); X = s.inverse(mt) if X is None else X; X = X * 2.1 if mutate == "inverse" else X; jj, mc = mt.cols; inside = (jj <= J) & (mc <= M); inb = (mt.jr <= J) & (abs(mt.mr) <= M); s.X, s.inside = X, inside
         ex = s.exact = Exact(st); col = np.abs(X).sum(0) * (1 + 1e-10); Xn = top(1.0, col.max()); R = float((col[:n] * np.array([up(abs(z)) for z in s.inblock()])).sum()) * 1.001 + out + st.AG.e * Xn
-        wt = np.ones(len(mt.jr)); wt[inb] = col[:n]; w0, e0 = mt.w0, mt.e0; Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; XA = top(Amax, (wt * mt.ar).max()) * (1 + 1e-12); b0 = Norms(mt); o.update(R=R, out=out, Xn=Xn, XA=XA, b0=b0, w0=w0, e0=e0)
+        wt = np.ones(len(mt.jr)); wt[inb] = col[:n]; w0, e0 = mt.w0, mt.e0; Amax = 1 / np.sqrt(1 + (w0 * 0.999999) ** 2) + e0; XA = top(Amax, (wt * mt.ar).max()) * (1 + 1e-12); late = remainder_warning(mt, XA); late and s.say(late); b0 = Norms(mt); o.update(R=R, out=out, Xn=Xn, XA=XA, b0=b0, w0=w0, e0=e0)
         V = mt.V; Vin = -V[inb]; idx = np.array([half[(int(x), int(y))] for x, y in zip(jj[inside], mc[inside])]); ci = np.nonzero(inside)[0]; Vin[idx, ci] += 1; H = X[:, :n] @ Vin; H[:, np.nonzero((jj == 0) & (mc == 1))[0]] += X[:, n:n + 1]; H[idx, ci] -= 1; H[n, -1] -= 1
         Zc = np.abs(H).sum(0) + np.concatenate([np.abs(V[:, c:c + 800][~inb]).sum(0) for c in range(0, V.shape[1], 800)]) + g4(n + 2) * ((col[:n] @ np.abs(Vin)) + col[n]) + 1e-14; big_ = Norms(mt, extra=True); far = Norms(mt, extra=True, near=near)
         gam = g4(len(mt.o) + N1 + 2) * (2 * mt.m_it + 12); errf = XA * (abs(big_.op - b0.op) + b0.op * (1e-13 + 2 * up(w - arb(w0)) / w0) + mt.rem * b0.back)
         columns = bool(CUT) and kw.get("chain") == "1"                                                      # the rounding of every column, w's too, from weighted
         if CUT and not columns: errV = XA * b0.op * g4(len(mt.jr)) * (2 * mt.m_it + 6) * np.ones(mt.nc); gam = g4(len(mt.jr)) * (2 * mt.m_it + 6)          # propagate's recursion is as deep as the powers
-        else: gV = mt.gamma(); Tc = mt.weighted(np.ones_like(wt) if mutate == "wt_one" else wt) if e0 == 0 and mutate != "norm" else XA * b0.op * np.ones(mt.nc); errV = gV * Tc * (0 if mutate == "gam_drop" else 1)
+        else: gV = mt.gamma(); Tc = mt.weighted(np.ones_like(wt) if mutate == "wt_one" else wt) if (e0 == 0 or kw.get("errv") == "weighted") and mutate != "norm" else XA * b0.op * np.ones(mt.nc); errV = gV * Tc * (0 if mutate == "gam_drop" else 1)
         err = errf + errV.max()
         sg = np.arange(0.05, 0.9, 0.05); xs = np.arange(1.05, 1.75, 0.05); size = lambda b, f: b.op * f if b.q < 1 else np.inf; aN = 1 / (2 * N1 + 3) + e0
         fs, fx = [Norms(mt, sigma=g) for g in sg], [Norms(mt, x=x) for x in xs]; enclosed = lambda ws, i, at, ok=None: next((ws[k] for k in range(int(i), -1, -1) if (ok(ws[k]) if ok else ex(*at(ws[k])) is not None)), ws[0])

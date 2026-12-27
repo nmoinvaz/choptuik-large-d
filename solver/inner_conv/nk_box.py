@@ -12,13 +12,23 @@ The factor H has poles at e1 = -1/(2j + 2), so f uses H with the powers above N 
     nk_box.py poly a b K DIR J M                  DIR/poly.json, DIR/X.npy
     nk_box.py sample a b K DIR J M N i            DIR/s<N>_<i>.npz; the middle i = (N - 1)/2 (N odd) also bounds B on the ellipses
     nk_box.py join a b K DIR J M N                the verdict: exit 0 if it closes
+    nk_box.py run a b K DIR J M N i,j,...         inverse (all K) and poly with X' kept in memory (no X*.npy: K times 16 (n+1)^2 bytes), then the samples not yet in DIR,
+                                                  then join once all N are there; the same numbers and the same tag as the four commands above make
     nk_box.py margin a b K DIR J M N [--procs=8]  at every node and weight: the contraction constant of E on its whole ball against the one used; exit 0 if none is above (--mutate=tight: without the 2%, exits 1)
-the options of nk_point.py (--rho --Jc --Mc --M2 --dm --d1 --dN --dL) must be the same in every call; --mutate=center (xbar(e) = xbar(e_c)) or inverse0 (X'(e) = X'(e_c)) in sample must not close"""
+the options of nk_point.py (--rho --Jc --Mc --M2 --dm --d1 --dN --dL) must be the same in every call;
+--ell=R,... (in sample and join alike): the ellipses of the middle sample, default 3 to 20; a short box allows larger ones, and ellipse() refuses those that reach the poles.
+--xsum=small (in sample and join alike): X'(e) is summed with X_0 last, and tau takes the rounding bound of that order instead of 20 K times the sum of |X_k|,
+which is above 1 at the second solution (|X'| 6e10, far.op 486); nk_box_xsum_check.py checks the bound against exact sums.
+--M2inv=: the window of the matrices the inverse is formed from, default M2. The block needs no column above M, and any X' is allowed; at the second
+solution M2 = 161 is 6 GB of matrices an inverse, and 55 gives the block the same columns.
+--mutate=center (xbar(e) = xbar(e_c)) or inverse0 (X'(e) = X'(e_c)) in sample must not close"""
 import hashlib
 import json
+import os
 import sys
 import time
 from fractions import Fraction
+from types import SimpleNamespace
 
 import numpy as np
 from flint import acb, arb, arb_mat
@@ -28,9 +38,24 @@ import nk_point
 from nk_fixed import Fld, Z0, top, up
 from nk_point import Matrices, Norms, Point, grow, kw, pack, unpacked
 
-mutate = kw.get("mutate"); ELL = (3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 17.0, 20.0)
+mutate = kw.get("mutate"); ELL = tuple(float(v) for v in kw.get("ell", "3,4,5,6,8,10,12,14,17,20").split(",")); assert min(ELL) > 1, ELL
 node = lambda k, K: Fraction(round(np.cos(np.pi * (2 * k + 1) / (2 * K)) * 2 ** 30), 2 ** 30)
 ball = lambda f: arb(f.numerator) / f.denominator
+SMALL = kw.get("xsum") == "small"; assert kw.get("xsum") in (None, "small")
+
+
+def Xsum(X, t):
+    """X'(e) = sum t_k X_k in float64; with --xsum=small the terms k >= 1 first and X_0, whose factor is exactly 1, last"""
+    if SMALL: return sum(c * v for c, v in zip(X[:0:-1], t[:0:-1])) + X[0] * t[0]
+    return sum(c * v for c, v in zip(X, t))
+
+
+def Xround(nX):
+    """a bound of what Xsum is off by, in the norm that nX holds for each X_k (K of them). With --xsum=small, u = 2^-53, per real part: t_0 = 1 exactly, so X_0 takes only the
+    last addition, u |X_0|. A term k >= 1, with |T_k| <= 1, takes the rounding of t_k to float64 (2 u if not to nearest), of the product (u), of at most K - 2 additions among
+    these terms and of the last one: (K + 2) u |X_k|. A complex modulus keeps both bounds (Minkowski). 2.3e-16 is over 2 u."""
+    if SMALL: return 2.3e-16 * (nX[0] + (len(nX) + 2) * nX[1:].sum())
+    return 20 * len(nX) * 2.3e-16 * nX.sum()
 
 
 def cheb(s, K):
@@ -42,7 +67,7 @@ def cheb(s, K):
 
 class Box:
     def __init__(s, a, b, K, folder, J, M):
-        s.a, s.b, s.K, s.dir, s.J, s.M = a, b, K, folder, J, M; s.c, s.h = (a + b) / 2, (b - a) / 2; s.fr = Fraction(kw.get("rho", "41/1024"))
+        s.a, s.b, s.K, s.dir, s.J, s.M = a, b, K, folder, J, M; s.c, s.h = (a + b) / 2, (b - a) / 2; s.fr = Fraction(kw.get("rho", "41/1024")); s.inv = s.X = None          # the K inverses and X' where `run` keeps them in memory
     def point(s, x): t0 = time.time(); return Point(ball(s.c + s.h * x), s.fr, s.J, s.M, lambda *v: print(f"[{time.time() - t0:5.0f} s]", *v, flush=True))
 
     def tag(s):
@@ -50,6 +75,7 @@ class Box:
         if not hasattr(s, "seal"):
             h = hashlib.sha256(repr(sorted(v for v in kw.items() if v[0] != "mutate")).encode())
             for f in (f"{s.dir}/poly.json", f"{s.dir}/X.npy", __file__, nk_point.__file__, nk_fixed.__file__):
+                if s.X is not None and f.endswith("/X.npy"): np.save(SimpleNamespace(write=h.update), s.X); continue          # the bytes the file would hold
                 with open(f, "rb") as b:
                     while part := b.read(1 << 24): h.update(part)
             s.seal = h.hexdigest()[:16]
@@ -61,8 +87,13 @@ class Box:
         for k in range(K): p = s.point(node(k, K)); pts.append(p.load(f"{s.dir}/c{k}.json"))
         mix = lambda vals, m: sum((v * T[m, k] for k, v in enumerate(vals)), Z0).mid(); rows = lambda get, m: [[mix(v, m) for v in zip(*r)] for r in zip(*[get(q) for q in pts])]
         out = dict(rho=str(s.fr), w=[sum((q[1] * T[m, k] for k, q in enumerate(pts)), arb(0)).mid().str(45, radius=False) for m in range(K)], Y=[pack(rows(lambda q: q[0], m), p.Mc) for m in range(K)], Eh=[pack(rows(lambda q: q[2].rows(), m), p.L) for m in range(K)])
-        json.dump(out, open(f"{s.dir}/poly.json", "w")); X = np.stack([np.load(f"{s.dir}/X{k}.npy") for k in range(K)]); Tf = np.array([[float(T[m, k].mid()) for k in range(K)] for m in range(K)]); C = np.tensordot(Tf, X, 1); np.save(f"{s.dir}/X.npy", C)
+        json.dump(out, open(f"{s.dir}/poly.json", "w")); X = np.stack(s.inv if s.inv else [np.load(f"{s.dir}/X{k}.npy") for k in range(K)]); Tf = np.array([[float(T[m, k].mid()) for k in range(K)] for m in range(K)]); C = np.tensordot(Tf, X, 1)
+        if s.inv: s.X, s.inv = C, None
+        else: np.save(f"{s.dir}/X.npy", C)
         print("Chebyshev coefficients: w", " ".join(f"{abs(float(arb(v))):.1e}" for v in out["w"])); print("|Y_m|", " ".join(f"{sum(abs(complex(v[2], v[3])) for v in y):.1e}" for y in out["Y"])); print("|X_m|", " ".join(f"{np.abs(c).sum(0).max():.1e}" for c in C), flush=True)
+
+    def inverse(s, k):
+        p = s.point(node(k, s.K)); full, w, Eh = p.load(f"{s.dir}/c{k}.json"); p.defect(p.real(full), w, Eh); p.st.derivative_fields(); X = p.inverse(Matrices(p.st, p.J, int(kw.get("M2inv", p.M2)), p.Lm, p.N1, p.tol)); p.say("inverse", k); return X
 
     def read(s, p):
         """xbar's coefficients as rows and their float64 moduli"""
@@ -75,13 +106,13 @@ class Box:
             r = [[Z0] * (2 * p.L + 1) for _ in range(p.N + 1)]
             for v in y: r[v[0]][v[1] + p.L] = acb(v[2], v[3])
             s.Eh.append(r)
-        s.aY = np.array([[[abs(complex(v)) for v in q] for q in r] for r in s.Y]) * (1 + 1e-12); s.aw = np.array([abs(float(v)) for v in s.w]) * (1 + 1e-12); s.Xm = np.load(f"{s.dir}/X.npy", mmap_mode="r"); s.nX = np.array([np.abs(c).sum(0).max() for c in s.Xm]) * (1 + 1e-9)
+        s.aY = np.array([[[abs(complex(v)) for v in q] for q in r] for r in s.Y]) * (1 + 1e-12); s.aw = np.array([abs(float(v)) for v in s.w]) * (1 + 1e-12); s.Xm = s.X if s.X is not None else np.load(f"{s.dir}/X.npy", mmap_mode="r"); s.nX = np.array([np.abs(c).sum(0).max() for c in s.Xm]) * (1 + 1e-9)
     def normY(s, sigma=0.0, x=1.0): L = s.aY.shape[2] // 2; return (s.aY * (x ** np.arange(s.aY.shape[1]))[None, :, None] * np.exp(sigma * abs(np.arange(-L, L + 1)))[None, None]).sum((1, 2))
 
     def at(s, p, x, m=None):
         """the fields at xbar(e), e = e_c + h x, and X'(e)"""
         t = cheb(ball(x), s.K); t = t[:1] + [v * 0 for v in t[1:]] if m == "center" else t; add = lambda C: [[sum((v * c for v, c in zip(q, t)), Z0) for q in zip(*r)] for r in zip(*C)]; p.defect(add(s.Y), sum((v * c for v, c in zip(s.w, t)), arb(0)), Fld.of([[v.mid() for v in r] for r in add(s.Eh)], p.L), True, 5)
-        tf = [float(v.mid()) for v in cheb(ball(x), s.K)]; tf = tf[:1] + [0.0] * (s.K - 1) if m == "inverse0" else tf; return sum(c * v for c, v in zip(s.Xm, tf))
+        tf = [float(v.mid()) for v in cheb(ball(x), s.K)]; tf = tf[:1] + [0.0] * (s.K - 1) if m == "inverse0" else tf; return Xsum(s.Xm, tf)
 
     def change(s, ex, mt, de, y1, w1, sigma, x, low, gH=1.0):
         """nk_point.grow from the exact fields around the state's e to every e' with |e' - e| <= de, Re e' >= low; there |H'/H - 1| = m|e' - e|/((1 - e)|1 + e'(m - 1)|), m = 2j + 2"""
@@ -108,7 +139,7 @@ class Box:
             Td = min(Td, q ** -float(p.N - p.J) * (u["Y1"] + arg(u["c"] / rx, v.d0))); zs = u["Z"] * k / o["w0"]; Tw = min(Tw, q ** -float(p.N + 1) * arg(zs, u["Z1"] * zs / (1 - v.q)))
         q, d0 = far.q, top(far.d0, f["Z1"] * f["Z"] * k / o["w0"] / (1 - far.q)); src = top(f["c"] / rf, f["Z"] * k / o["w0"]); tE = 1.01 * TE / (1 - q); assert q < 0.9 and tE < 1e-6, (q, tE); dc = 1.01 * f["c"] * rf * tE / 2; dW = dc * f["Y"]; dZ = 1.01 * k * dW / rf; ds = top(dc / rf, dZ * k / o["w0"]); dG = 1.01 * (dc * f["Z"] + f["c"] * dZ); dP = 1.01 * b * rf * f["Z"] * dZ
         dd = (top(Td, Tw) + t * rf * tE * f["Y"] + 1.01 * b * rf * ((1 + t * rf * f["E"]) * dZ + t * rf * tE * f["Z"]) * (f["W"] * d0 / 2 + src) + f["Z1"] * (dW * d0 / 2 + ds) + t * rf * (dP + 2 * tE) * d0) / (1 - q) * 1.01
-        tV = 1.01 * XA * (rf * f["G"] * dd / 2 + dG * rf * d0 / 2 + dc * (f["W"] * d0 / 2 + src) + f["c"] * (dW * d0 / 2 + f["W"] * dd / 2 + ds) + dG * k / o["w0"]) + 20 * s.K * 2.3e-16 * s.nX.sum() * (2 + far.op); tF = 1.01 * XA * dG + 20 * s.K * 2.3e-16 * s.nX.sum() * up(sum((abs(z) for z in p.inblock()), arb(0)))
+        tV = 1.01 * XA * (rf * f["G"] * dd / 2 + dG * rf * d0 / 2 + dc * (f["W"] * d0 / 2 + src) + f["c"] * (dW * d0 / 2 + f["W"] * dd / 2 + ds) + dG * k / o["w0"]) + Xround(s.nX) * (2 + far.op); tF = 1.01 * XA * dG + Xround(s.nX) * up(sum((abs(z) for z in p.inblock()), arb(0)))
         res = dict(z=o["z"], zw=o["zw"], high=o["high"], wide=o["wide"], R=o["R"], tV=tV, tF=tF, XA=XA, w0=o["w0"] / k, e=b, n=np.array([f[v] for v in ("Y", "c", "W", "Z", "G", "E", "P", "Y1", "Z1", "R1")]), N=N, i=i, box=np.array(s.tag()), own=top(o["z"].max(), o["zw"]))
         if 2 * i == N - 1: res["B"] = np.array([s.ellipse(p.exact, mt, v) for v in ELL])
         np.savez(f"{s.dir}/s{N}_{i}{mutate or str()}.npz", **res); print(f"node {i}/{N}: e {e:.4e} (up to {de:.1e} away) near columns {o['z'].max():.4f}, w {o['zw']:.1e}, high {o['high']:.4f}, wide {o['wide']:.4f}; R {o['R']:.2e}; |X'A| {XA0:.2e} (box {XA:.2e}); tau {tV:.1e}, {tF:.1e}", flush=True)
@@ -156,16 +187,21 @@ def main():
         return 0
     s = Box(lo, hi, K, a[4], int(a[5]), int(a[6]))
     if a[0] == "inverse":
-        k = int(a[7]); p = s.point(node(k, K)); full, w, Eh = p.load(f"{s.dir}/c{k}.json"); p.defect(p.real(full), w, Eh); p.st.derivative_fields(); np.save(f"{s.dir}/X{k}.npy", p.inverse(Matrices(p.st, p.J, p.M2, p.Lm, p.N1, p.tol))); p.say("inverse", k)
+        k = int(a[7]); np.save(f"{s.dir}/X{k}.npy", s.inverse(k))
     elif a[0] == "poly": s.poly()
     elif a[0] == "sample": s.sample(int(a[7]), int(a[8]))
     elif a[0] == "join": return s.join(int(a[7]))
+    elif a[0] == "run":
+        N = int(a[7]); out = lambda i: f"{s.dir}/s{N}_{i}{mutate or str()}.npz"; todo = [int(v) for v in a[8].split(",") if not os.path.exists(out(int(v)))]
+        s.inv = [s.inverse(k) for k in range(K)]; s.poly()
+        for i in todo: s.sample(N, i)
+        return s.join(N) if all(os.path.exists(out(i)) for i in range(N)) else 0
     elif a[0] == "margin":
         import multiprocessing as mp; N = int(a[7]); worst = 0.0; cap = 1.0 if mutate == "tight" else 1.02; fewest = 99
         with mp.get_context("spawn").Pool(int(kw.get("procs", 8))) as pool:
             for i, e, got, n, (r, eps, q) in pool.imap_unordered(margin, [(s, N, i) for i in range(N)]): worst = max(worst, r); fewest = min(fewest, n); print(f"node {i}: e {e:.4e}, {got} weights enclosed, {n} balls; largest rise {r:.8f} at radius {eps:.1e}, constant {q:.3f}", flush=True)
         ok = worst <= cap and fewest > 0; print(f"{'PASS' if ok else 'FAIL'}: {N} nodes, the constant rises by a factor of at most {worst:.8f} on its ball, {cap} allowed"); return 0 if ok else 1
-    else: sys.exit("nodes, inverse, poly, sample, join or margin")
+    else: sys.exit("nodes, inverse, poly, sample, join, run or margin")
     return 0
 
 
