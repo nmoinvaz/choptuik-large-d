@@ -4,6 +4,7 @@
     python3 solver/rt/rt_low_end.py [TABLE.csv] [--M=128] [--below=0.0027]     solver/rt/rt_low_end.csv by default
     python3 solver/rt/rt_low_end.py --exact [--M=192]                          from the exact slopes alone
     python3 solver/rt/rt_low_end.py --selftest                                 planted curves and a control
+    python3 solver/rt/rt_low_end.py --add=RUN STATE.rts LOG [STATE.rts LOG ...]    add states solved by rtshoot newton --slope=1 to the table
     python3 solver/rt/rt_low_end.py --plot[=FILE.svg]                          Delta at every D, and enlarged toward D = 3
 
 No law is fitted. eps(Delta) is differentiated twice through the 7, 9 and 11 nearest solved points; the spread is that of
@@ -20,6 +21,8 @@ formed), F (max|F| at the end) and run.
 """
 import csv
 import os
+import re
+import struct
 import sys
 
 from mpmath import mp, mpf
@@ -212,12 +215,36 @@ def plot(path, dest):
         f.write(svg.finish(out))
 
 
+def add(run, files, path):
+    """rows of the table from states and their logs: D, mu and M to all digits from the state, the rest from the log"""
+    T = list(csv.DictReader(open(path)))
+    head = list(T[0])
+    for state, log in zip(files[::2], files[1::2], strict=True):
+        lines, text = open(state).read().split("\n"), open(log).read()
+        D = mp.fsum(mpf(float(v)) for v in lines[1].split()[1:3])
+        mu = mp.fsum(mpf(struct.unpack(">d", bytes.fromhex(v))[0]) for v in [v for v in lines if v][-1].split())
+        delta, M, constraint, top = re.findall(r"SOLVED D \S+ Delta (\S+) M (\d+); constraint (\S+), top quarter of harmonics (\S+),", text)[-1]
+        slope = re.findall(r"deps/dDelta (\S+),", text)[-1]
+        size = re.findall(r"Newton \|F\| (.*?); .*?unknowns, (\S+) s", text)[-1]
+        e = mp.sqrt(D - 3)
+        T = [r for r in T if (r["M"], mp.nstr(mpf(r["eps"]), 15)) != (M, mp.nstr(e, 15))]
+        T.append(dict(zip(head, [M, mp.nstr(e, 17), mp.nstr(D, 33), delta, mp.nstr(mu, 30), constraint, top, slope, size[0].split()[-1], run, size[1]], strict=True)))
+    T.sort(key=lambda r: (int(r["M"]), -mpf(r["eps"])))
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, head, lineterminator="\n")
+        w.writeheader()
+        w.writerows(T)
+    print(len(T), "rows")
+
+
 def main():
     kw = dict(a[2:].split("=") for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     if "--selftest" in sys.argv:
         sys.exit(1 if selftest() else 0)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     path = args[0] if args else os.path.join(HERE, "rt_low_end.csv")
+    if "add" in kw:
+        return add(kw["add"], args, os.path.join(HERE, "rt_low_end.csv"))
     if "--plot" in sys.argv or "plot" in kw:
         return plot(path, kw.get("plot", os.path.join(HERE, "rt_low_end.svg")))
     T = [r for r in csv.DictReader(open(path)) if r["M"] == kw.get("M", "128")]

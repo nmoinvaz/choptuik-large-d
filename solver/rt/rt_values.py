@@ -1,7 +1,7 @@
 """The table of Delta solved by rtshoot: read from its logs, compared with our own form's values (#1328).
 
     python3 solver/rt/rt_values.py collect SOLUTION=LOG ... [-o solver/rt/data/rt_values.csv] [--known=CSV] [--mutate=keep]
-    python3 solver/rt/rt_values.py check [-o CSV] [--bar=1e-13] [--mutate]      exit 1 when a row at 48 points or more misses its known value
+    python3 solver/rt/rt_values.py check [-o CSV] [--bar=1e-13] [--mutate[=grid]]      exit 1 when a row at 48 points or more misses its known value
 
 The solver does not impose RT's constraint, so a root of its equations need not solve Einstein's. A row whose constraint exceeds 1e-3
 is a false root: collect prints it and leaves it out (--mutate=keep writes it), and check fails on one.
@@ -13,6 +13,9 @@ settings.
 SOLUTION counts from 1, as in notes/SECOND_SOLUTION.md. Rows are kept by (solution, D, M); a later log replaces an earlier row.
 The known values: hp/data/delta_all.csv for the first solution; for the second a file with the columns D, Delta, from (--known).
 Seconds are wall times of one Newton run on 3 or 4 threads of busy machines (macbook-air-m3, dh610).
+grid_change is the change of Delta from the next smaller M at the same D, empty where there is none: an estimate of the error of the
+smaller M, not a bound, and at least 1e-25, where Delta's printed digits end. Where the two solves stand at slightly different D_solved (rt_low_end.csv's, at one mu), the slope of Delta in D takes
+that part out. --mutate=grid of check scales one Delta by 1 + 1e-11 and must exit 1.
 D is rounded to 12 decimals. D_solved is the double the solver used, as the log prints it: walks that add up their steps stand at
 3.067500000000008, not 3.0675, and Delta is the value there (up to 1e-13 from the value at D).
 """
@@ -27,7 +30,7 @@ getcontext().prec = 50
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "rt_values.csv")
 FIRST = os.path.join(HERE, "..", "..", "hp", "data", "delta_all.csv")
-HEAD = ["solution", "D", "D_solved", "M", "Delta", "constraint", "top_harmonics", "seconds", "known", "known_err", "known_from", "difference"]
+HEAD = ["solution", "D", "D_solved", "M", "Delta", "constraint", "top_harmonics", "seconds", "known", "known_err", "known_from", "difference", "grid_change"]
 SOLVED = re.compile(r"SOLVED D (\S+) Delta (\S+)(?: start error \S+)?;? ?(?:M (\d+))?;? ?constraint (\S+), top quarter of harmonics (\S+),")
 NEWTON = re.compile(r"Newton .*; (\d+) unknowns, (\S+) s")
 FALSE_ROOT = Decimal("1e-3")
@@ -139,6 +142,35 @@ def compare(r, ref):
     r["difference"] = f"{abs(Decimal(r['Delta']) - Decimal(v[0])):.1e}" if v else ""
 
 
+def grid_changes(T):
+    """grid_change of every row of T"""
+    best = {}
+    for (sol, D, M), r in sorted(T.items()):
+        best.setdefault(sol, {})[D] = (Decimal(r["D_solved"]), Decimal(r["Delta"]))
+        r["grid_change"] = ""
+        a = max((m for s, d, m in T if (s, d) == (sol, D) and m < M), default=None)
+        if a:
+            r["_from"] = T[sol, D, a]
+    for (sol, D, M), r in T.items():
+        a = r.pop("_from", None)
+        if a:
+            d = Decimal(r["D_solved"]) - Decimal(a["D_solved"])
+            slope = 0
+            if d:
+                near = sorted(best[sol])
+                i = near.index(D)
+                lo, hi = best[sol][near[max(i - 1, 0)]], best[sol][near[min(i + 1, len(near) - 1)]]
+                slope = (hi[1] - lo[1]) / (hi[0] - lo[0])
+            r["grid_change"] = f"{max(abs(Decimal(r['Delta']) - Decimal(a['Delta']) - slope * d), Decimal('1e-25')):.1e}"
+
+
+def same_state(r, T):
+    """A log prints D's leading double only: a row at the double of a stored row of the same D takes that row's digits"""
+    for (sol, D, _), t in T.items():
+        if (sol, D) == (r["solution"], Decimal(r["D"])) and len(r["D_solved"]) < len(t["D_solved"]) and float(t["D_solved"]) == float(r["D_solved"]):
+            r["D_solved"] = t["D_solved"]
+
+
 def false_root(r):
     return Decimal(r["constraint"]) > FALSE_ROOT
 
@@ -158,11 +190,13 @@ def collect():
                     print(f"false root left out: solution {sol} D {r['D']} M {r['M']} Delta {r['Delta']} constraint {r['constraint']}")
                     if kw.get("mutate") != "keep":
                         continue
+                same_state(r, T)
                 T[int(sol), Decimal(r["D"]), r["M"]] = r
     ref = {1: known(FIRST), 2: known(kw["known"]) if "known" in kw else None}
     for (sol, _, _), r in T.items():
         if ref.get(sol) is not None:
             compare(r, ref[sol])
+    grid_changes(T)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", newline="") as f:
         w = csv.DictWriter(f, HEAD, lineterminator="\n")
@@ -174,6 +208,16 @@ def collect():
 
 def check():
     bar, bad, n = Decimal(kw.get("bar", "1e-13")), 0, 0
+    T = rows(target())
+    stored = {k: r["grid_change"] for k, r in T.items()}
+    if kw.get("mutate") == "grid":
+        k = next(k for k, v in stored.items() if v)
+        T[k]["Delta"] = str(Decimal(T[k]["Delta"]) * (1 + Decimal("1e-11")))
+    grid_changes(T)
+    for k, r in T.items():
+        if r["grid_change"] != stored[k]:
+            bad += 1
+            print(f"solution {k[0]} D {k[1]} M {k[2]}: grid_change {stored[k]} stored, {r['grid_change']} from the rows FAIL")
     for (sol, D, M), r in sorted(rows(target()).items()):
         if false_root(r):
             bad += 1
@@ -181,7 +225,7 @@ def check():
             continue
         if not r["known"] or M < 48:
             continue
-        v = Decimal(r["Delta"]) * (1 + Decimal("1e-11") if "mutate" in kw else 1)
+        v = Decimal(r["Delta"]) * (1 + Decimal("1e-11") if kw.get("mutate") == "" else 1)
         d = abs(v - Decimal(r["known"]))
         lim = max(bar, 10 * Decimal(r["known_err"] or 0))
         n += 1

@@ -6,15 +6,14 @@
 Panels over one axis, log(D - 3): the echo period, the critical exponent, the error of each period, and the ranges of the solvers, formulas and proofs.
 Below them the distances of both quantities from their limits, on logarithmic axes from D = 10 up.
 Reads solutions_all_D.csv (solution 1, best = 1), gamma_all.csv (the row with most harmonics at each D) and, below its lowest D, rt_modes.csv.
-A point of rt_values.csv without an error gets the change of its period between its two finest grids in time.  Dots of one color on the same half
-pixel are drawn once.  The colored background is the range of published values: published_table3_eegj.csv, published_delta.csv, published_lowD_table.csv,
+The errors are solutions_all_D.csv's: for Reiterer and Trubowitz's equations the change of the period between the two finest grids in time.  Dots of
+one color on the same half pixel are drawn once.  The outlined ranges are those of the published values: published_table3_eegj.csv, published_delta.csv, published_lowD_table.csv,
 published_gamma_eegj.csv and gamma_published_compare.csv.
 Prints the numbers it labels.  Standard library only."""
 import csv
 import math
 import os
 import sys
-from decimal import Decimal
 
 HP = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HP)
@@ -39,22 +38,12 @@ SLOPE = {"Delta": 10.37, "gamma": 0.758}
 def X(d): return INF if d == math.inf else X0 + WIDE * (math.log10(d - 3) - LO) / (HI - LO)
 
 
-def grid_steps():
-    """D as printed in the table: the change of the period between the two finest grids of the Reiterer-Trubowitz solver"""
-    runs = {}
-    with open(os.path.join(HP, "..", "solver", "rt", "data", "rt_values.csv"), encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r["solution"] == "1": runs.setdefault(float(r["D"]), {})[int(r["M"])] = Decimal(r["Delta"])
-    return {d: float(abs(v[max(v)] - v[sorted(v)[-2]])) for d, v in runs.items() if len(v) > 1}
-
-
 def read():
-    steps = grid_steps()
     with open(os.path.join(HP, "data", "solutions_all_D.csv"), encoding="utf-8") as f: rows = [r for r in csv.DictReader(f) if r["solution"] == "1" and r["best"] == "1"]
     period = []
     for r in rows:
         if r["D"] == "inf" or r["method"] == "fit": continue
-        period.append((float(r["D"]), float(r["Delta"]), r["method"].split()[0], float(r["error"]) if r["error"] else steps.get(float(r["D"])), r["grade"] == "solved"))
+        period.append((float(r["D"]), float(r["Delta"]), r["method"].split()[0], float(r["error"]) if r["error"] else None, r["grade"] == "solved"))
     best = {}
     with open(os.path.join(HP, "data", "gamma_all.csv"), encoding="utf-8") as f:
         for r in csv.DictReader(f):

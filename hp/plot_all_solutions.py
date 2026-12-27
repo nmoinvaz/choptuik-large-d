@@ -23,7 +23,9 @@ there (published_delta.csv, published_delta_enclosures.csv and published_lowD_ta
 Solutions 12 and up are solved at infinite D only and stay in solver/inner_conv/data/ladder_law_solutions.csv.
 table exits 1 when two solved values differ by more than 1e-12 and than ten times either's error, or when a solved point is missing; --mutate=shift moves one of each pair by 1e-9 and
 --mutate=drop leaves one point out, and each must exit 1 (they write nothing). A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384
-estimated for it, where the source gives one; without that estimate the row is preliminary. An RT row with a constraint above 1e-4 is preliminary. RT's error from D 15 up is the largest
+estimated for it, where the source gives one; without that estimate the row is preliminary. An RT row with a constraint above 1e-4 is preliminary. Where RT has the same D
+and its own error is a hundred times smaller, a tilted row's error is at least its distance from RT's value. Below D 15 RT's error is its change from the next smaller grid (grid_change of
+rt_values.csv, an estimate and not a bound), or its distance from delta_all.csv where one grid was solved. RT's error from D 15 up is the largest
 of its constraint, its spread over the cuts, what the directions left out could move and, at D 140, its
 distance from delta_all.csv (solver/rt/data/rt_large_D.csv).
 grade: solved; preliminary (too few grid points or released harmonics; a series row whose last step in the number of harmonics is 1e-6 or more); not resolved (solution 7 on 32 points, up to 0.01 from the series; not drawn); estimate (a limit whose fit has not passed its checks or states no error); or digits lost (Choptuik's
@@ -91,7 +93,11 @@ def table(*flags):
     for r in read(f"{d}/solutions_newest.csv"):
         put(NAMES[int(r["solution"]) - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (10,), r["source"], r["method"], r["M"], r["grade"], r["error"])
     for r in read(rt):
-        put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], "preliminary" if float(r["constraint"]) > 1e-4 or int(r["solution"]) > 2 else "solved", secs=r["seconds"])      # solutions 3 and up count from points_rt_*.csv, by rt_low.py's rules
+        put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], "preliminary" if float(r["constraint"]) > 1e-4 or int(r["solution"]) > 2 else "solved", r["grid_change"] or r["difference"], r["seconds"])      # solutions 3 and up count from points_rt_*.csv, by rt_low.py's rules
+    low = sorted((D, m) for i, D, m in out if i == 0 and m == "Choptuik tilted" and (0, D, "RT") in out)
+    for D, m in low:
+        v, w = out[0, D, m], out[0, D, "RT"]; off = abs(Decimal(v[1]) - Decimal(w[1]))
+        if w[6] == "solved" and off > 100 * Decimal(w[2] or 1): out[0, D, m] = (*v[:2], f"{max(off, Decimal(v[2] or 0)):.2e}", *v[3:])
     far = {r["log"]: r for r in read(os.path.join(os.path.dirname(rt), "rt_large_D.csv"))}
     for n, r in far.items():
         if re.fullmatch(r"n_[\d.]+(_low)?_qd|n_140_c1_strong", n) and n != "n_140_qd" and r["stage_ends"] == "done":
