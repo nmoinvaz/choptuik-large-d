@@ -108,12 +108,16 @@ def eqs():
                     for E in range(4): s += G1[A][A][E] * G0[E][B][D] + G0[A][A][E] * G1[E][B][D] - G1[A][D][E] * G0[E][B][A] - G0[A][D][E] * G1[E][B][A]
                 return s + m / w * sum(G1[A][B][D] * sp.diff(w, X[A]) for A in range(4))
             Lm = sp.expand(Lam(l, n))
+            sg0 = al * a * r ** 2 * s_; sgm = sg0 * (1 + eps * sum(g0i[A, B] * h[A, B] for A in range(4) for B in range(4)) / 2)
+            lap = sum(sp.diff(sgm * gi[A, B] * sp.diff(w, X[B]), X[A]) for A in range(4) for B in range(4)) / sgm
+            Sfib = sp.diff((m - 1) - w * lap - (m - 1) * sum(gi[A, B] * sp.diff(w, X[A]) * sp.diff(w, X[B]) for A in range(4) for B in range(4)), eps).subs(eps, 0)
             E, ET = EaET(n, Lm, [ft, fr]); Rthth = ((m + 1) * (a ** 2 - 1) - r * (sp.diff(al, r) / al - sp.diff(a, r) / a)) / (r ** 2 * a ** 2)
             res = []
             for i, F, comp in ((0, ft, 0), (1, fr, 1)):
                 for V, j in ((Vp, 3), (Vt, 2)):
                     if V == 0: continue
                     res.append((f"l = {l}: delta R_{'tr'[i]}{'th' if j == 2 else 'ph'} = -r V E_{'tr'[i]} / 2 + r V R^th_th F_{'tr'[i]}", tidy(dR(i, j) + r * V * E[i] / 2 - r * V * Rthth * F)))
+            res.append((f"l = {l}: the fibre block, delta R_ij = g_S S1 with S1 = -r^2 E_T sin cos V_th, the same E_T as in delta R_th,ph", tidy(sp.simplify((Sfib + r ** 2 * ET * s_ * c_ * Vt).rewrite(sp.cos)))))
             if l > 1:
                 S = sp.diff(Vp, th) + sp.diff(Vt, ph) - 2 * c_ / s_ * Vp
                 res.append((f"l = {l}: delta R_th,ph = r^2 E_T (D_th V_ph + D_ph V_th) / 2", tidy(dR(2, 3) - r ** 2 / 2 * ET * S)))

@@ -13,8 +13,9 @@ delta phi = chi Y. Regge-Wheeler gauge is J0 = J1 = G = 0. The equations are E_m
                                                             4. the constraints: no second time derivative in the Einstein-form tt, tr, t th combinations; the traceless equation is algebraic
     scalar_modes_eqs.py translation [--mutate=gauge]         3 above
     scalar_modes_eqs.py constraints                          4 above, and the exponents at the centre of a flat background
+    scalar_modes_eqs.py selfsim                              the equations of `show` in tau, x: the factor e^tau (e^2tau) cancels from every term
     scalar_modes_eqs.py show                                 the equations in Regge-Wheeler gauge for symbolic l
-Mutations (exit 1): coupling drops kappa d(delta phi) d phi0 from E_mn (check); angular replaces L = l (l + q) by l^2 (check); gauge puts xi^r = cos(th) instead of cos(th) / a^2 (translation)."""
+Mutations (exit 1): coupling drops kappa d(delta phi) d phi0 from E_mn (check); angular replaces L = l (l + q) by l^2 (check); gauge puts xi^r = cos(th) instead of cos(th) / a^2 (translation); coord drops e^tau from d_r (selfsim)."""
 import os
 import sys
 import time
@@ -23,7 +24,7 @@ import sympy as sp
 
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 mutate = kw.get("mutate")
-assert mutate in (None, "coupling", "angular", "gauge"), mutate
+assert mutate in (None, "coupling", "angular", "gauge", "coord"), mutate
 T0 = time.time()
 say = lambda *v: print(f"[{time.time() - T0:5.0f} s]", *v, flush=True)
 
@@ -239,8 +240,46 @@ def constraints():
 l_ = sp.Symbol("l", positive=True)
 
 
+def show():
+    """the first-order equations in Regge-Wheeler gauge for symbolic l, with H0 = H2 + (q - 1) K from the traceless one, one line per perturbation term"""
+    c = coeffs(); sub = {H0: H2 + (q - 1) * K}; funcs = (H1, H2, K, chi)
+    names = {"tth": "E_t,th = 0  (coefficient of Y')", "rth": "E_r,th = 0  (coefficient of Y')", "tr": "E_t,r = 0  (coefficient of Y)", "W": "box phi = 0  (coefficient of Y; delta of the wave operator)", "Gtt": "G_tt - kappa T_tt = 0  (Hamiltonian constraint, coefficient of Y)"}
+    print(f"q = n - 1, L = l (l + n - 1), n = D - 2; traceless: H0 = H2 + (q - 1) K  [{c['traceless']} = 0]")
+    for k in ("tth", "rth", "tr", "Gtt", "W"):
+        e = sp.expand(c[k].subs(sub).doit()); atoms = sorted({d for d in e.atoms(sp.Derivative) if d.expr in funcs} | set(funcs), key=lambda z: (str(z).count(","), str(z)))
+        print(f"\n{names[k]}"); rest = e
+        for at_ in atoms:
+            co = sp.simplify(e.coeff(at_)); rest = rest - co * at_
+            if co != 0: print(f"    + [{str(co).replace('(t, r)', '')}] * {str(at_).replace('(t, r)', '')}")
+        rest = sp.simplify(rest)
+        if rest != 0: print(f"    + rest {rest}")
+
+
+def selfsim(verbose=True):
+    """the equations of `show` in tau = -ln(-t), x = r / (-t): d_t -> e^tau (d_tau + x d_x), d_r -> e^tau d_x; every term of E_t,th and E_r,th is e^tau times a function of (tau, x), of E_t,r, G_tt and W e^(2 tau) times one"""
+    tau, x = sp.symbols("tau x", positive=True)
+    c = coeffs(); sub = {H0: H2 + (q - 1) * K}; names = ("al", "a", "ph0", "H1", "H2", "K", "chi"); fs = {k: sp.Function(k + "s")(tau, x) for k in names}
+    Dt = lambda f: sp.exp(tau) * (sp.diff(f, tau) + x * sp.diff(f, x)); Dr = lambda f: (1 if mutate == "coord" else sp.exp(tau)) * sp.diff(f, x)
+    out = {}
+    for k, p_ in (("tth", 1), ("rth", 1), ("tr", 2), ("Gtt", 2), ("W", 2)):
+        e = sp.expand(c[k].subs(sub).doit()); rep = {}
+        for d in e.atoms(sp.Derivative):
+            f = fs[str(d.expr.func)]
+            for v, n_ in d.variable_count:
+                for _ in range(n_): f = Dt(f) if v == t else Dr(f)
+            rep[d] = f
+        e = e.xreplace(rep); e = e.xreplace({F(k_): fs[k_] for k_ in names}).subs({t: -sp.exp(-tau), r: x * sp.exp(-tau)})
+        e = sp.simplify(sp.expand(e * sp.exp(-p_ * tau)))
+        ok = not e.has(sp.exp)
+        print(f"  [{'ok' if ok else 'FAIL'}] {k}: the e^({p_} tau) factor cancels from every term", flush=True)
+        out[k] = (e, ok)
+    return out
+
+
 if __name__ == "__main__":
     a_ = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a_[0] == "check": sys.exit(int(bool(check())))
+    if a_[0] == "selfsim": sys.exit(int(not all(v[1] for v in selfsim().values())))
+    if a_[0] == "show": show(); sys.exit(0)
     if a_[0] == "translation": sys.exit(int(bool(translation())))
     if a_[0] == "constraints": sys.exit(int(bool(constraints())))
