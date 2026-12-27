@@ -213,10 +213,10 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         mu = float(en.mu[:en.n].max())
         at = float(en.r[int(en.mu[:en.n].argmax())])
         inside = int(np.searchsorted(en.r[:en.n], en.edge))      # the margin's cells lie beyond the end
+        mumax = max(mumax, float(en.mu[:inside].max()) if inside else 0.0)
         if status == 1 or mu >= BH_MU:
             outcome = "bh" if inside and float(en.mu[:inside].max()) >= BH_MU else "disperse"
             break
-        mumax = max(mumax, mu)
         M = norm(en.s, en.r, min(4 * smin, en.edge))
         if status == 4:
             outcome = "disperse"
