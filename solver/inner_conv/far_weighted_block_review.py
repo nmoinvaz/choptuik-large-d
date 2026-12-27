@@ -8,6 +8,7 @@
 Run from solver/inner_conv with ~/venv/bin/python (python-flint 0.9.0). No 80-bit type is used."""
 import os
 import sys
+import time
 import types
 
 import numpy as np
@@ -145,6 +146,225 @@ def check_lemma_R(fl, bad, verbose=True):
         for o in lemma_R_planted(fl, J0, 10, 12, mutate=MUTATE): ok(f"R kernel planted sparse fields J0 {J0} sigma {o['sigma']} x {o['x']}", max(o["col"], o["row"]) <= o["op1"] * tol and o["colw"] <= o["colw_bound"] * tol, (round(max(o["col"], o["row"]), 3), round(o["op1"], 3)))
 
 
+# ----------------------------------------------------------------------------------------------------------------- the linearization from its definition (float64 finite differences)
+def _conv(f, g, Pn, Ln):
+    """product of two fields given as arrays [p, mu + Ln], cut to p <= Pn, |mu| <= Ln"""
+    from scipy.signal import convolve2d
+    full = convolve2d(f, g, mode="full"); return full[:Pn + 1, Ln:3 * Ln + 1]
+
+
+class Model:
+    """the equations of nk_point.py's docstring written again for float64 arrays: F(Y, w) = Y - A_e(c B(c Y)), c = exp(I E), E = H(P + e1 u E (P - E)), P = (Y^2 + e u Z^2)/2, Z = B(c Y)
+    on the box p <= Pn, |mu| <= Ln, every product cut to the box; the derivative along h is formed from the definition by central differences"""
+    def __init__(s, e, r, w, Pn, Ln):
+        s.e, s.r, s.w, s.Pn, s.Ln = e, r, w, Pn, Ln; s.e1 = e / (1 - e); p = np.arange(Pn + 1)[:, None]; mu = np.arange(-Ln, Ln + 1)[None, :]
+        s.b = 2 * (p + 1) / (2 * p + 2 + 1j * mu * w) / r; s.a = (1 + e * (2 * p + 1)) / (2 * p + 1 + 1j * mu * w); s.h = 1 / (1 + s.e1 * (2 * p + 2))
+    def mul(s, f, g): return _conv(f, g, s.Pn, s.Ln)
+    def u(s, f): o = np.zeros_like(f); o[1:] = s.r * f[:-1]; return o
+    def I(s, f): o = np.zeros_like(f); o[1:] = f[:-1] * (s.r / 2 / np.arange(1, s.Pn + 1))[:, None]; return o
+    def B(s, f, b=None): o = np.zeros_like(f); o[:-1] = (s.b if b is None else b)[:-1] * f[1:]; return o
+    def fields(s, Y, iters=60):
+        E = s.h * s.mul(Y, Y) / 2
+        for _ in range(iters):
+            c = s.exp(s.I(E)); Z = s.B(s.mul(c, Y)); P = (s.mul(Y, Y) + s.e * s.u(s.mul(Z, Z))) / 2
+            E = s.h * (P + s.e1 * s.u(s.mul(E, P - E)))
+        c = s.exp(s.I(E)); Z = s.B(s.mul(c, Y)); P = (s.mul(Y, Y) + s.e * s.u(s.mul(Z, Z))) / 2
+        return dict(Y=Y, E=E, c=c, Z=Z, P=P)
+    def exp(s, g):
+        out = np.zeros_like(g); out[0, s.Ln] = 1; term = out.copy()
+        for k in range(1, s.Pn + 2): term = s.mul(term, g) / k; out = out + term
+        return out
+    def phi(s, Y, w=None):
+        if w is not None and w != s.w: s2 = Model(s.e, s.r, w, s.Pn, s.Ln); return s2.phi(Y)
+        f = s.fields(Y); return s.a * s.mul(f["c"], f["Z"])
+    def dphi_formula(s, Y, h, iters=60):
+        """d Phi along h by the formulas d = H(Y1 h + Z1 dZ + R1 d), dZ = B(W I d + c h), dPhi = A(G I d + c dZ)"""
+        f = s.fields(Y); c, Z, E, P = f["c"], f["Z"], f["E"], f["P"]; W = s.mul(c, Y); G = s.mul(c, Z); one = lambda g: g + s.e1 * s.u(s.mul(E, g))
+        Y1 = one(Y); Z1 = s.e * s.u(one(Z)); R1 = s.e1 * s.u(P - 2 * E); d = np.zeros_like(Y)
+        for _ in range(iters):
+            k = s.I(d); dZ = s.B(s.mul(W, k) + s.mul(c, h)); d = s.h * (s.mul(Y1, h) + s.mul(Z1, dZ) + s.mul(R1, d))
+        k = s.I(d); dZ = s.B(s.mul(W, k) + s.mul(c, h)); return s.a * (s.mul(G, k) + s.mul(c, dZ))
+    def dphi_fd(s, Y, h, eps=1e-6): return (s.phi(Y + eps * h) - s.phi(Y - eps * h)) / (2 * eps)
+    def dphi_w_formula(s, Y, iters=60):
+        """d Phi / d omega: d Z gets (d b/d w)(c Y) = fz Z, d Phi gets (d a/d w)(c Z) = fg a (c Z)"""
+        f = s.fields(Y); c, Z, E, P = f["c"], f["Z"], f["E"], f["P"]; W = s.mul(c, Y); G = s.mul(c, Z); one = lambda g: g + s.e1 * s.u(s.mul(E, g))
+        Z1 = s.e * s.u(one(Z)); R1 = s.e1 * s.u(P - 2 * E); mu = np.arange(-s.Ln, s.Ln + 1)[None, :]; p = np.arange(s.Pn + 1)[:, None]
+        fz = -1j * mu / (2 * p + 2 + 1j * mu * s.w); fg = -1j * mu / (2 * p + 1 + 1j * mu * s.w); d = np.zeros_like(Y); SZ = fz * Z
+        for _ in range(iters): k = s.I(d); dZ = SZ + s.B(s.mul(W, k)); d = s.h * (s.mul(Z1, dZ) + s.mul(R1, d))
+        k = s.I(d); dZ = SZ + s.B(s.mul(W, k)); return s.a * (s.mul(G, k) + s.mul(c, dZ)) + fg * s.a * G
+    def dphi_w_fd(s, Y, eps=1e-6): return (s.phi(Y, s.w + eps) - s.phi(Y, s.w - eps)) / (2 * eps)
+
+
+def fd_check(fl, bad, Pn=16, Ln=25, mutate=None):
+    """the formulas of the linearization against central differences of the nonlinear map, on the centre cut to the box, for a unit column and for omega; --mutate=dZ drops W I d from dZ,
+    --mutate=omega puts the wrong sign on d b/d omega"""
+    def ok(name, cond, val):
+        print(f"{'ok  ' if cond else 'FAIL'} {name}: {val}", flush=True)
+        if not cond: bad.append(name)
+    Y = np.asarray(fl.arr["Y"])[:Pn + 1, fl.L - Ln:fl.L + Ln + 1].astype(complex); m = Model(float(fl.e), float(fl.r), float(fl.omega), Pn, Ln)
+    if mutate == "fdmodel": m.e1 *= 1.01
+    h = np.zeros_like(Y); h[2, Ln + 3] = 1.0; h[0, Ln + 1] = 0.5j; fdv = m.dphi_fd(Y, h); fm = m.dphi_formula(Y, h)
+    if mutate == "fdformula": m2 = Model(float(fl.e), float(fl.r), float(fl.omega), Pn, Ln); m2.e1 *= 1.01; fm = m2.dphi_formula(Y, h)
+    rows = (slice(0, Pn - 2), slice(Ln - 20, Ln + 21)); err = np.abs(fdv - fm)[rows].max(); scale = np.abs(fdv)[rows].max()
+    ok("linearization: d Phi along a unit column from the formulas equals the central difference of the nonlinear map", err < 1e-7 * scale, (err, scale))
+    fw_ = m.dphi_w_fd(Y); fwf = m.dphi_w_formula(Y); err = np.abs(fw_ - fwf)[rows].max(); scale = np.abs(fw_)[rows].max()
+    ok("linearization: d Phi / d omega from the formulas equals the central difference", err < 1e-7 * scale, (err, scale))
+    return m, Y
+
+
+# ----------------------------------------------------------------------------------------------------------------- the exact section in balls
+class Ball:
+    """the section of d Phi at the enclosed centre in balls (python-flint), written from the definition of the linearization (Model.dphi_formula), power by power: with Z1 and R1 on p >= 1
+    the equation for d is triangular in the power, so d, dZ and the output follow by one forward sweep, with no iteration. All columns at once: acb_mat products with Toeplitz matrices of the
+    fields. Rows: odd mu with |mu| <= Lm, powers 0..N1; columns: the units (q, nu), q <= J + 1, nu odd in 1..M2, then omega (the columns of -nu follow from the reflection)"""
+    def __init__(s, res, J, M2, Lm, N1, prec=160, verbose=True):
+        ctx.prec = prec; s.res, s.J, s.M2, s.Lm, s.N1 = res, J, M2, Lm, N1; s.L = res["L"]; s.verbose = verbose; t0 = time.time()
+        import far_weighted_cert as fc_; fc_.setup(res["N"], res["L"], res["X"], res["SG"]); fc = fc_
+        r = arb(1) / 25; e = arb(1) / 98; e1 = e / (1 - e); s.r, s.e, s.e1 = r, e, e1; w = arb(res["omega"]); s.w = w; s.rf, s.ef, s.wf = 0.04, 1 / 98, float(res["omega"])
+        c, Y, Z, E, P = (res[k] for k in "cYZEP"); up = lambda f: fc.fx_up(f, r)
+        fx = dict(c=c, Y=Y, Z=Z, W=fc.fx_mul(c, Y), G=fc.fx_mul(c, Z), Y1=fc.fx_add(Y, fc.fx_scale(up(fc.fx_mul(E, Y)), e1)), Z1=fc.fx_scale(up(fc.fx_add(Z, fc.fx_scale(up(fc.fx_mul(E, Z)), e1))), e), R1=fc.fx_scale(up(fc.fx_add(P, E, 1, -2)), e1))
+        s.fx = fx; s.rem = {k: float(v.e) for k, v in fx.items()}
+        Q = arb(2) ** (-fc.PB); P1 = N1 + 2
+        s.arr = {k: [[acb(arb(int(v.re[p, i])) * Q, arb(int(v.im[p, i])) * Q) for i in range(2 * s.L + 1)] for p in range(P1)] for k, v in fx.items()}
+        s.o = np.array([m for m in range(-Lm, Lm + 1) if m % 2]); s.v = np.array([m for m in range(-Lm, Lm + 1) if m % 2 == 0]); s.mi = np.array([m for m in range(1, M2 + 1, 2)])
+        s.nc = (J + 2) * len(s.mi) + 1; s.cols = (np.repeat(np.arange(J + 2), len(s.mi)), np.tile(s.mi, J + 2))
+        if verbose: print(f"  fields in balls {time.time() - t0:.1f} s", flush=True)
+        s.sweep(); 
+    def toep(s, name, ra, rb, a):
+        """Toeplitz matrix of the field `name` at power shift a: rows harmonics ra, columns rb, entry f[a][ra_i - rb_j]"""
+        vals = s.arr[name][a]; L = s.L; z = acb(0); idx = ra[:, None] - rb[None, :]
+        return acb_mat(len(ra), len(rb), [vals[m + L] if abs(m) <= L else z for m in idx.ravel().tolist()])
+    def rowscale(s, Mx, fac):
+        """Mx (acb_mat, rows x ncols) with row i multiplied by the acb fac[i]"""
+        n, m = Mx.nrows(), Mx.ncols(); ent = Mx.entries(); return acb_mat(n, m, [ent[i * m + j] * fac[i] for i in range(n) for j in range(m)])
+    def sweep(s):
+        t0 = time.time(); N1, o, v, mi, nc = s.N1, s.o, s.v, s.mi, s.nc; P1 = N1 + 2; w, r, e, e1 = s.w, s.r, s.e, s.e1; no, nv = len(o), len(v); I = lambda k: acb(k)
+        T = {}
+        def tp(name, ra, rb, a, key):
+            if (name, key, a) not in T: T[name, key, a] = s.toep(name, ra, rb, a)
+            return T[name, key, a]
+        zero_v = acb_mat(nv, nc); zero_o = acb_mat(no, nc)
+        bfac = [[acb(2 * (j + 1)) / (acb(2 * j + 2, 0) + acb(0, int(m)) * w) / r for m in o] for j in range(P1)]
+        afac = [[(1 + e * (2 * j + 1)) / (acb(2 * j + 1, 0) + acb(0, int(m)) * w) for m in o] for j in range(P1)]
+        hfac = [[1 / (1 + e1 * (2 * m + 2))] * nv for m in range(P1)]
+        d = [None] * P1; dZ = [None] * (N1 + 1); k = [None] * (P1 + 1)
+        def inject(name, ra, m):
+            """the unit columns' part of (name h)[m]: for the column (q, nu) the vector name[m - q][ra - nu]; zero for omega"""
+            out = [[acb(0)] * nc for _ in range(len(ra))]
+            for q in range(min(s.J + 1, m) + 1):
+                Tq = tp(name, ra, mi, m - q, "mi" + str(len(ra))); ent = Tq.entries(); nm = len(mi)
+                for i in range(len(ra)):
+                    for jj in range(nm): out[i][q * nm + jj] = ent[i * nm + jj]
+            return acb_mat(len(ra), nc, [x for row in out for x in row])
+        SYs = {}; SCs = {}
+        for m in range(P1):                                                           # forward sweep over the power of d
+            acc = inject("Y1", v, m)
+            for a in range(1, m + 1):
+                if dZ[m - a] is not None: acc = acc + tp("Z1", v, o, a, "vo") * dZ[m - a]
+                acc = acc + tp("R1", v, v, a, "vv") * d[m - a]
+            d[m] = s.rowscale(acc, hfac[m]); k[m + 1] = d[m] * (r / (2 * (m + 1)))                  # k[l] = I d: r d[l-1]/(2 l)
+            j = m                                                                      # dZ[j] needs (c h)[j+1] and (W k)[j+1], k up to j + 1 = m + 1 (just formed)
+            if j <= N1:
+                acc = inject("c", o, j + 1)
+                for a in range(0, j + 1):
+                    if k[j + 1 - a] is not None: acc = acc + tp("W", o, v, a, "ov") * k[j + 1 - a]
+                dZ[j] = s.rowscale(acc, bfac[j])
+                if j == 0 or True:
+                    pass
+            if s.verbose and m % 8 == 0: print(f"  power {m}/{P1 - 1} {time.time() - t0:.0f} s", flush=True)
+        # the omega column: the same sweep with the source fz Z in dZ and no unit injection; rerun on the single column to keep the code of the h columns clean
+        s.d, s.dZ, s.k = d, dZ, k
+        out = []
+        for j in range(N1 + 1):
+            acc = acb_mat(no, nc)
+            for a in range(0, j):
+                acc = acc + tp("G", o, v, a, "ov") * k[j - a]
+            for a in range(0, j + 1): acc = acc + tp("c", o, o, a, "oo") * dZ[j - a]
+            out.append(s.rowscale(acc, afac[j]))
+        s.out = out
+        if s.verbose: print(f"  unit columns {time.time() - t0:.0f} s", flush=True)
+        s.omega_col(T, tp)
+    def omega_col(s, T, tp):
+        """the omega column: dZ[j] = fz_j Z[j] + b_j (W k)[j+1], d from the same triangular recursion with no injection, output A (G k + c dZ) + fg A G"""
+        N1, o, v, w, r, e, e1 = s.N1, s.o, s.v, s.w, s.r, s.e, s.e1; P1 = N1 + 2; no, nv = len(o), len(v); L = s.L
+        bfac = [[acb(2 * (j + 1)) / (acb(2 * j + 2, 0) + acb(0, int(m)) * w) / r for m in o] for j in range(P1)]
+        afac = [[(1 + e * (2 * j + 1)) / (acb(2 * j + 1, 0) + acb(0, int(m)) * w) for m in o] for j in range(P1)]
+        fz = [[acb(0, -int(m)) / (acb(2 * j + 2, 0) + acb(0, int(m)) * w) for m in o] for j in range(P1)]; fg = [[acb(0, -int(m)) / (acb(2 * j + 1, 0) + acb(0, int(m)) * w) for m in o] for j in range(P1)]
+        zv = lambda name, j, ra: acb_mat(len(ra), 1, [s.arr[name][j][int(m) + L] if abs(int(m)) <= L else acb(0) for m in ra])
+        d = [None] * P1; dZ = [None] * (N1 + 1); k = [None] * (P1 + 1); out = []
+        for m in range(P1):
+            acc = acb_mat(len(v), 1)
+            for a in range(1, m + 1):
+                acc = acc + tp("Z1", v, o, a, "vo") * dZ[m - a] + tp("R1", v, v, a, "vv") * d[m - a]
+            d[m] = s.rowscale(acc, [1 / (1 + s.e1 * (2 * m + 2))] * len(v)); k[m + 1] = d[m] * (r / (2 * (m + 1)))
+            if m <= N1:
+                acc = zv("Z", m, o); acc = s.rowscale(acc, fz[m])
+                acc2 = acb_mat(len(o), 1)
+                for a in range(0, m + 1):
+                    if k[m + 1 - a] is not None: acc2 = acc2 + tp("W", o, v, a, "ov") * k[m + 1 - a]
+                dZ[m] = acc + s.rowscale(acc2, bfac[m])
+        for j in range(N1 + 1):
+            acc = acb_mat(len(o), 1)
+            for a in range(0, j): acc = acc + tp("G", o, v, a, "ov") * k[j - a]
+            for a in range(0, j + 1): acc = acc + tp("c", o, o, a, "oo") * dZ[j - a]
+            g = zv("G", j, o); acc = acc + s.rowscale(g, [fg[j][i] for i in range(no)]); out.append(s.rowscale(acc, afac[j]))
+        s.out_w = out
+    def matrix(s):
+        """V[(j, mu_i), column] as an acb_mat with the rows ordered as nk_point.Matrices (power major, harmonic minor) and omega last"""
+        no, nc = len(s.o), s.nc; rows = []
+        for j in range(s.N1 + 1):
+            A = s.out[j].entries(); B = s.out_w[j].entries()
+            for i in range(no): rows += A[i * nc:(i + 1) * nc][:nc - 1] + [B[i]]
+        return acb_mat((s.N1 + 1) * no, nc, rows)
+
+
+# ----------------------------------------------------------------------------------------------------------------- norms of ball matrices by exact Cholesky in balls
+def pd_ball(H, t):
+    """True when every Hermitian matrix inside the ball matrix t I - H (lower triangle used) is positive definite: Cholesky in ball arithmetic with every pivot's real part certainly positive"""
+    n = H.nrows(); ent = H.entries(); A = [[None] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(i + 1):
+            x = -ent[i * n + j]; A[i][j] = x + t if i == j else x
+    for k in range(n):
+        pk = A[k][k].real
+        if not (pk > 0): return False
+        lk = pk.sqrt(); Ak = A[k]
+        for i in range(k + 1, n): A[i][k] = A[i][k] / lk
+        for j in range(k + 1, n):
+            cj = A[j][k].conjugate()
+            for i in range(j, n): A[i][j] = A[i][j] - A[i][k] * cj
+    return True
+
+
+def to_np(Mb):
+    e = Mb.entries(); return np.array([complex(float(z.real.mid()), float(z.imag.mid())) for z in e]).reshape(Mb.nrows(), Mb.ncols())
+
+
+def ball_norm(Mb, rel=1e-9, mutate=None):
+    """[lower, upper] of the 2-norm of the ball matrix Mb, both rigorous: the lower by a Rayleigh quotient of H = M^H M (or M M^H) at the float top eigenvector, in balls; the upper by bisection
+    on t with pd_ball(t I - H). No floating-point Cholesky and no backward-error theorem. Returns (lower, upper, n of the Gram)"""
+    n, m = Mb.nrows(), Mb.ncols(); Mh = Mb.conjugate().transpose(); H = Mh * Mb if n >= m else Mb * Mh; k = H.nrows(); Hm = to_np(H); Hm = (Hm + Hm.conj().T) / 2
+    ev, U = np.linalg.eigh(Hm); lam = float(ev[-1]); v = U[:, -1]; vb = acb_mat(k, 1, [acb(float(z.real), float(z.imag)) for z in v])
+    num = ((vb.conjugate().transpose() * H) * vb).entries()[0].real; den = (vb.conjugate().transpose() * vb).entries()[0].real; lo = float((num / den).lower())
+    hi = lam * (1 + 1e-9); step = 1e-9
+    while not pd_ball(H, arb(hi)): step *= 4; hi = lam * (1 + step)
+    lo2 = lo
+    while hi / lo2 > 1 + rel:
+        mid = float(np.sqrt(lo2 * hi))
+        if mid <= lo2 or mid >= hi: break
+        if pd_ball(H, arb(mid)): hi = mid
+        else: lo2 = mid
+    return float(np.sqrt(lo)), float(np.sqrt(hi * (1 + 1e-15))), k
+
+
+def wt_arb(J0, p, m): return (arb(J0 + int(p) + abs(int(m))) / arb(J0)) ** 2
+
+
+def wscale(Mb, wr, wc):
+    """Mb with entry (i, j) times wr[i] / wc[j] (arb weights)"""
+    n, m = Mb.nrows(), Mb.ncols(); e = Mb.entries(); iw = [1 / x for x in wc]; return acb_mat(n, m, [e[i * m + j] * wr[i] * iw[j] for i in range(n) for j in range(m)])
+
+
 def sum_norm(X, n, wB):
     """the norm of the weighted block inverse X' from (Y, omega) with the norm |Y|_H + |omega| to the same norm (extreme points of the unit ball: a unit Y, or omega alone), against the l2 sum
     norm; X = [[X_YY, x_Yw], [x_wY, x_ww]] with n Y-coordinates (both signs) and the omega coordinate last, the weights wB. Returns (a2, a_s upper, a_s lower, parts)"""
@@ -193,6 +413,50 @@ def cmd_complexreal():
     return 0
 
 
+def cmd_second():
+    """item 7: the exact section in balls (class Ball) for J 12, M 5, M2 11 beside the float section of nk_point.Matrices, and the constants a, a_dag, b_N, c, d_N from it with norm bounds by
+    exact Cholesky in balls. Usage: second FIELDS.pkl CENTER-unused --J= --M= --M2= --Lm= --N1= --J0= --out=JSON"""
+    path = POS[1]; J, M, M2, Lm, N1, J0 = (int(KW.get(k, d)) for k, d in (("J", 12), ("M", 5), ("M2", 11), ("Lm", 81), ("N1", 40), ("J0", 45))); t0 = time.time()
+    res = fb._Unpickler(open(path, "rb")).load(); fl = fb.load_fields(path)
+    mt = fb.section(fl, J, M, M2, Lm, N1); wf = fb.fwh.wfun("H", 2.0, float(J0)); Wh = fb.fwh.Whole(mt, J, M, wf); dag_f, a_f = Wh.block(); n = Wh.n; X = Wh.X; wB = Wh.wB
+    print(f"author's float section {time.time() - t0:.0f} s; n {n}, rows {len(mt.jr)}, columns {mt.nc}", flush=True)
+    B = Ball(res, J, M2, Lm, N1); V = B.matrix(); Ve = V.entries(); nc = mt.nc; print(f"ball section {time.time() - t0:.0f} s", flush=True)
+    Vm = to_np(V); rad = max(float(z.real.rad()) + float(z.imag.rad()) for z in Ve)
+    out = dict(J=J, M=M, M2=M2, Lm=Lm, N1=N1, J0=J0, n=n, ball_radius=rad, entry_max_diff=float(np.abs(Vm - mt.V).max()), entry_max=float(np.abs(mt.V).max()))
+    wrow = wf(mt.jr, mt.mr); wcol = np.append(wf(*mt.cols), 1.0); D = (Vm - mt.V) * wrow[:, None] / wcol[None, :]; out["section_diff_2norm_weighted"] = float(np.linalg.norm(D, 2))
+    print(out, flush=True)
+    wb = {}
+    wR = lambda rows: [wt_arb(J0, mt.jr[r], mt.mr[r]) for r in rows]; wC = lambda idx: [wt_arb(J0, mt.cols[0][c], mt.cols[1][c]) for c in idx]
+    rb, rf, flip = Wh.rb, Wh.rf, Wh.flip; one = arb(1)
+    def colblock(rows, idx, sign): return acb_mat(len(rows), len(idx), [Ve[(r if sign > 0 else flip[r]) * nc + c] if sign > 0 else Ve[flip[r] * nc + c].conjugate() for r in rows for c in idx])
+    cid = Wh.cid; jr, mr = mt.jr[rb], mt.mr[rb]
+    Mx = [[acb(0)] * (n + 1) for _ in range(n + 1)]
+    for k in range(n):
+        Mx[k][k] = acb(1); col = cid[(int(jr[k]), abs(int(mr[k])))]
+        for i in range(n): Mx[i][k] = Mx[i][k] - (Ve[rb[i] * nc + col] if mr[k] > 0 else Ve[flip[rb[i]] * nc + col].conjugate())
+    for i in range(n): Mx[i][n] = -Ve[rb[i] * nc + nc - 1]
+    for k in np.nonzero((jr == 0) & (np.abs(mr) == 1))[0]: Mx[n][int(k)] = acb(1)
+    MxB = acb_mat(n + 1, n + 1, [z for row in Mx for z in row]); XB = acb_mat(n + 1, n + 1, [acb(float(z.real), float(z.imag)) for z in X.ravel()])
+    print(f"Mx exact (mine) against the float Mx of the author: {np.abs(to_np(MxB) - Wh.Mx).max():.3e}", flush=True)
+    wBa = [wt_arb(J0, jr[k], mr[k]) for k in range(n)] + [one]
+    res_ = {}
+    t1 = time.time(); lo, hi, kk = ball_norm(wscale(XB, wBa, wBa)); res_["a_dag"] = (lo, hi, kk, dag_f); print("a_dag", lo, hi, dag_f, f"{time.time() - t1:.0f} s", flush=True)
+    Rb = acb_mat(n + 1, n + 1, [(one if i == j else acb(0)) for i in range(n + 1) for j in range(n + 1)]) - XB * MxB
+    lo, hi, kk = ball_norm(wscale(Rb, wBa, wBa)); res_["a"] = (lo, hi, kk, a_f); print("a", lo, hi, a_f, flush=True)
+    idx = Wh.cx[Wh.cx < nc - 1]; Vp = colblock(rb, idx, 1); Vn = colblock(rb, idx, -1); VN = acb_mat(n, 2 * len(idx), [z for i in range(n) for z in (Vp.entries()[i * len(idx):(i + 1) * len(idx)] + Vn.entries()[i * len(idx):(i + 1) * len(idx)])])
+    G0 = XB[:, :n] * VN if False else acb_mat(n + 1, n, [XB.entries()[i * (n + 1) + j] for i in range(n + 1) for j in range(n)]) * VN
+    wcN = wC(list(idx) + list(idx)); lo, hi, kk = ball_norm(wscale(G0, wBa, wcN)); res_["bN"] = (lo, hi, kk, Wh.b_N()); print("bN", lo, hi, res_["bN"][3], flush=True)
+    cb = Wh.cb[Wh.cb < nc - 1]; Cp = colblock(rf, cb, 1); Cn = colblock(rf, cb, -1); om = [Ve[r * nc + nc - 1] for r in rf]; nr, nb = len(rf), len(cb)
+    Cm = acb_mat(nr, 2 * nb + 1, [z for i in range(nr) for z in (Cp.entries()[i * nb:(i + 1) * nb] + Cn.entries()[i * nb:(i + 1) * nb] + [om[i]])])
+    lo, hi, kk = ball_norm(wscale(Cm, wR(rf), wC(list(cb) + list(cb)) + [one])); res_["c"] = (lo, hi, kk, Wh.c_norm()); print("c", lo, hi, res_["c"][3], flush=True)
+    Dp = colblock(rf, idx, 1); Dn = colblock(rf, idx, -1); ni = len(idx)
+    Dm = acb_mat(nr, 2 * ni, [z for i in range(nr) for z in (Dp.entries()[i * ni:(i + 1) * ni] + Dn.entries()[i * ni:(i + 1) * ni])])
+    lo, hi, kk = ball_norm(wscale(Dm, wR(rf), wC(list(idx) + list(idx)))); res_["dN"] = (lo, hi, kk, Wh.d_norm()); print("dN", lo, hi, res_["dN"][3], flush=True)
+    out["constants"] = {k: dict(lower=v[0], upper=v[1], gram=v[2], author_float=v[3]) for k, v in res_.items()}; out["seconds"] = time.time() - t0
+    if "out" in KW: import json; json.dump(out, open(KW["out"], "w"), indent=1, default=float)
+    return 0
+
+
 def cmd_lemmaR():
     fl = fb.load_fields(POS[1]); J0 = float(KW.get("J0", 45)); Pf, Lf, Pt, Hm = (int(KW.get(k, d)) for k, d in (("Pf", 10), ("Lf", 9), ("Pt", 26), ("Hm", 30)))
     print(f"Lemma R, J0 {J0}, fields cut to p <= {Pf}, |mu| <= {Lf}; box p <= {Pt}, |mu| <= {Hm}")
@@ -205,10 +469,10 @@ def cmd_lemmaR():
 
 def check():
     bad = []; fl = fb.load_fields(POS[1]) if len(POS) > 1 else fb.load_fields(KW["fields"])
-    check_lemma_R(fl, bad)
+    check_lemma_R(fl, bad); fd_check(fl, bad, mutate=MUTATE)
     print("exit", 1 if bad else 0); return 1 if bad else 0
 
 
 if __name__ == "__main__":
     cmd = POS[0] if POS else "check"
-    sys.exit({"lemmaR": cmd_lemmaR, "check": check, "complexreal": cmd_complexreal}[cmd]())
+    sys.exit({"lemmaR": cmd_lemmaR, "check": check, "complexreal": cmd_complexreal, "second": cmd_second}[cmd]())
