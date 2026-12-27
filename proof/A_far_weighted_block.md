@@ -169,6 +169,15 @@ must never be above it. Where only the norm factor counts, the margin is 400.3 a
 of section 3 and the review's factor 2 on the iteration. Its check `check_bound` compares the remainder with what more
 harmonics add, the rows with another iteration, and the section's error with a larger section; four controls fail.
 
+The bounds, for every X′ with |1 − X′A| ≤ 0.02
+([far_weighted_defect_ball.csv](../solver/inner_conv/data/far_weighted_defect_ball.csv); *certified*, no independent
+review yet):
+
+| centre | \|X′PF\| ≤ | ‖(1 − P)F‖_w ≤ |
+|---|---|---|
+| refined, c90_73r | 1.868×10⁻¹⁶ | 3.430×10⁻¹⁶ |
+| stored, c90_73 | 4.838×10⁻¹³ | not computed |
+
 **Forecast.** The centre's own constants are certified and equal those of c90_73 to every printed digit (K, M_s, dH in
 [far_weighted_cert.csv](../solver/inner_conv/data/far_weighted_cert.csv); D2 beyond harmonic 169 is 0.0752). With the
 certified-size terms of section 5 for the block, a 0.02, |X′PF| 1.9×10⁻¹⁶ and ‖(1 − P)F‖ 3.4×10⁻¹⁶:
