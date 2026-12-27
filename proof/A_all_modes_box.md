@@ -163,7 +163,8 @@ Of the review's repairs, those of the text are made above. Three are not made, a
   (sha256 ac5c21eabd5c and 6fe8b216c208) differ in `fields` alone (review, section 7).
 - `nk_box.py margin` was not run on the second field file's box (`nk/box1p`), whose samples come from code older than
   83eee7bdd. On the center of the same box it found a rise of 1.0000313 at the 8 nodes of largest e, of 1.02 allowed
-  (`nk/margin1.log`) (review, section 7).
+  (`nk/margin1.log`) (review, section 7). [A_all_q_ball.md](A_all_q_ball.md) 5 covers this box: its rise is at most
+  1.00094 for every ε the program accepts, given that section's computed ‖W‖/‖Z‖.
 
 **The left line, joined.** `mode_path.py` and the review's `mode_box_review.py cover` both accept the 43 records: they
 cover 0 ≤ Im λ ≤ 3.830 without a gap, and ω(e) is at most 3.822136. The two field files belong to centers 8.4e-15 apart,

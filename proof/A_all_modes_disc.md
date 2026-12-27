@@ -147,10 +147,11 @@ ex_h². r_∞ is the least r with e‖c‖_r²/r < 1, q < 1 (e‖c²‖_r/r move
 
 At D = 200, ‖c‖_{r_∞} = 1.043, q = 0.003, d₀ = 6.5. The certified e m² is 2.2 times the cone because m bounds ‖c‖ at the
 radius ρ. As ‖c‖_r ≤ ‖c‖_ρ ≤ m and q(r) ≤ q(ρ) < 0.95, the certified numbers give Theorem 2's conditions for every r in
-(e m², ρ] at every D ≥ 200. J grows like 1/e: (e + 1/(2J))C(r) < 1 needs 2J > 1/(1/C − e). `columns` tests Lemma 3 on
-K(1) of `mode_pilot.py` (block j ≤ 44, |μ| ≤ 9, columns j > 20, r = 1.045e times 1, 2, 4; rows above 44 not counted):
-largest 5.703, 3.084, 1.816 against bounds 6.107, 3.351, 2.076 at D = 200; 23.29, 11.83, 6.098 against 24.77, 12.60,
-6.518 at D = 1000.
+(e m², ρ] at every D ≥ 200. The bound q(ρ) < 0.95 follows from the refusal at 0.9 in `cone_range.py`, times 20/19
+([A_all_q_ball.md](A_all_q_ball.md) 6). J grows like 1/e: (e + 1/(2J))C(r) < 1 needs 2J > 1/(1/C − e). `columns` tests
+Lemma 3 on K(1) of `mode_pilot.py` (block j ≤ 44, |μ| ≤ 9, columns j > 20, r = 1.045e times 1, 2, 4; rows above 44 not
+counted): largest 5.703, 3.084, 1.816 against bounds 6.107, 3.351, 2.076 at D = 200; 23.29, 11.83, 6.098 against 24.77,
+12.60, 6.518 at D = 1000.
 
 **4.4 Theorem M** (A_all_spacetime_review.md 5). Gained: the modes counted in 𝒜_ρ (D = ∞: A_all_modes.md and, for
 solution 2, A_all_modes_cut.md 15; D ≥ 10026/13: A_all_modes_box.md) are all the modes whose series at u = 0 has radius

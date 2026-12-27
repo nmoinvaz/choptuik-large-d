@@ -1,6 +1,7 @@
 # A_all_q_ball: the 2% on E's contraction constant, q(r) < 0.95, and "7e-17 apart" (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction; nobody else has read it. Code
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The lemma of section 2 was derived again by hand in a
+second reading on 2026-12-27, which found it right; no expert has read it. Code
 `solver/inner_conv/q_ball.py`; tables `data/q_ball_rows.csv`, `q_ball_arb_*.csv`, `q_ball_stored.csv`,
 `q_ball_centers.csv`. Notation of [A_all.md](A_all.md) 1 and 7.
 
@@ -77,7 +78,7 @@ not a proof for every e. The lemma holds up to the "smallest ε" column (0.208),
 ## 5. The second field file's box (A_all_modes_box.md line 164)
 
 The lemma covers it: the acceptance lines are the same in the code older than 83eee7bdd, and the `box1p` rows are in the
-table (51 points by float64, node 24 by python-flint). `margin` on box1p is not needed; REPORT.md has the text.
+table (51 points by float64, node 24 by python-flint).
 
 ## 6. q(r) ≤ q(ρ) < 0.95 (A_all_modes_disc.md 4.3)
 

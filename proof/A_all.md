@@ -424,8 +424,11 @@ the entries of the factors, Op·10⁻¹³. With k below 10⁴ and m ≤ 12 the s
 a radius ε. The 2% has to cover q on the whole ball. There ‖W‖ is at most e^(ρε/2)‖W‖, because c changes by the factor
 e^(I·δE), and ‖Z‖ rises by at most ‖W‖(e^(ρε/2) − 1)/ρ. The largest rise at the nodes is measured by `nk_box.py margin`:
 1.00039987 on the range D 299.6 to 771 (61 nodes), 1.00008032 on D 771 to 2002 (25 nodes) and 1.00003128 on D ≥ 2002 (25
-nodes), against 1.02 allowed. At each node it tries 32 weights and encloses E for 17 to 19 of them. The others are not
-used by the certificate either. The control `--mutate=tight`, which allows a rise of 1.0, fails.
+nodes), against 1.02 allowed. A second bound does not run the program: [A_all_q_ball.md](A_all_q_ball.md) proves that
+the rise is at most 1.02 for every ε the program accepts if ‖W‖ ≤ 3.9‖Z‖. The computed fields have ‖W‖ ≤ 0.150‖Z‖ and a
+rise of at most 1.00096 (*numerical evidence* at the nodes, not enclosures at every weight). At each node it tries 32
+weights and encloses E for 17 to 19 of them. The others are not used by the certificate either. The control
+`--mutate=tight`, which allows a rise of 1.0, fails.
 
 The ranges D 200 to 299.6 and 175 to 200 need no such run. The version of nk_point.py that made them (127a62bd8) bounds
 the constant on the whole ball each time it encloses E, and stops if that bound is above the constant it used. The

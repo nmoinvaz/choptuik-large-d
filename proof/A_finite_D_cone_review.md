@@ -108,12 +108,13 @@ exit 1. `planted` tests r ↦ a at the r it is given, so a wrong r cannot show t
 ## 5. The gap between runs
 
 The claim covers every solution within `reach` of the later centers (mine: at least 3.6×10⁻⁴). Main's earlier records
-have r = 6.14×10⁻¹³ (box 1), 3.35×10⁻¹¹ (2) and 2.45×10⁻¹² (3). *Boxes 1 and 3:* t5 measured the two runs' centers
-7×10⁻¹⁷ apart in unweighted coefficients, which bounds the weighted norm; I could not check it. The records' ω
+have r = 6.14×10⁻¹³ (box 1), 3.35×10⁻¹¹ (2) and 2.45×10⁻¹² (3). *Boxes 1 and 3:* I was told that the two runs' centers
+are 7×10⁻¹⁷ apart in unweighted coefficients, which bounds the weighted norm, and could not check it. Computed since: at
+most 4.7×10⁻¹⁷ (box 1) and 6.0×10⁻¹⁷ (box 3) over the whole box ([A_all_q_ball.md](A_all_q_ball.md) 7). The records' ω
 polynomials are within 7×10⁻¹⁸ of the later ones at 9 e per box (`review_cone_join.py omega`, exit 0). So the earlier
 solution is within 6.14×10⁻¹³ + 7×10⁻¹⁷ of the later center, inside `reach`: the claim holds for the records' solutions,
-*given t5's number*. *Box 2:* the Y part of the earlier polynomial is missing. A chain closes it. At e = 1/2000 main's
-join has the earlier boxes 1 and 2 6.3×10⁻¹⁹ apart (A_finite_D_review.md 4, not rerun); t5's 7×10⁻¹⁷ links earlier and
+given that distance. *Box 2:* the Y part of the earlier polynomial is missing. A chain closes it. At e = 1/2000 main's
+join has the earlier boxes 1 and 2 6.3×10⁻¹⁹ apart (A_finite_D_review.md 4, not rerun); the 7×10⁻¹⁷ links earlier and
 later box 1; I find the later boxes 1 and 2 9.8×10⁻²² apart (`review_cone_join.py join`, exit 0; `--mutate=shift` by
 10⁻⁹ exits 1). Each sum is below the uniqueness radii ((1 − Z)/C: 8.9×10⁻¹⁰ earlier 1, 1.06×10⁻⁹ later 1, 5.2×10⁻¹⁰
 later 2), so the zeros at 1/2000 coincide. Each run's zero is a continuous branch in e (Z < 1: F′ invertible), and two
