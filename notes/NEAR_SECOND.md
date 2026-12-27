@@ -528,6 +528,21 @@ The forecast is untested, and E = 0 was not run. These ends are far from tuned (
 nothing about solution 2's echo. With E = 1e-3 and with E = 1e-5, the side of solution 2's data that does not collapse
 halts at the end before it can disperse. Going on needs the end treated differently.
 
+**The label changed, written before the runs below.** A bisection needs one answer per run: does a black hole form deep
+inside? A run whose arrays halt at the end first, with little deep inside, answers no. The two sides had not raced
+there: the black hole at p = −0.008 came at t = 0.562, the halts at 0.651 and 0.661.
+
+- **No deep collapse:** dispersed, or halted at the end with under 0.5 at every cell 32 or more inside. A halt is a
+  non-finite value or a trapped surface in the arrays; it is at the end when its first cell, found by taking the last
+  16 steps again one at a time, is within 32 cells of the end or beyond.
+- **Undecided**, which still stops a bisection: everything else that is neither a black hole nor no deep collapse.
+- **What could go wrong:** at the boundary the black hole's time could climb to the halt time. That is a race, not a
+  threshold, and it keeps a finite size. The check calls a threshold only if on both sides the smallest scale of the ten
+  runs closest to p* is under a tenth of that of the runs 1e4 times farther from it. The scale is the one seen 32 or
+  more cells inside the end: in a halted run the largest field sits in the last cell.
+- **Planted race:** solution 1's bisection with the end started nearer, so that the end arrives before the black hole.
+  The check must call it a race.
+
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
 
