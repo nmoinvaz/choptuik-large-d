@@ -3,7 +3,7 @@
 //!   cargo run --release --example conv_bench -- [g=88] [j=2000] [reps=3]
 
 use ladder::kern;
-use ladder::num::{DoubleDouble, Double, Num, W};
+use ladder::num::{Double, DoubleDouble, Num, W};
 use multidouble::real::Real;
 use std::time::Instant;
 
@@ -32,7 +32,7 @@ fn run<N: Num>(name: &str, g: usize, j: usize, reps: usize) {
         let mut check = N::T::ZERO;
         let t = Instant::now();
         for k in 0..=j {
-            kern::conv::<N>(&mut out, &x, &y, s, 0, k);
+            kern::conv::<N>(&mut out, s, k, &[(&x, &y, 0)]);
             check = check + N::get(&out[0], 1);
         }
         let sec = t.elapsed().as_secs_f64();

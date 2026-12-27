@@ -3,13 +3,18 @@ name = "ladder"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Newton solver for the convergent centre series, on multidouble"
+description = "Newton solver for the convergent center series, on multidouble"
 
 [workspace]
 
 [dependencies]
 multidouble = "=10.7.0"
-rayon = "1.10"
+
+[features]
+# one error each, for the checks to catch
+mutate_equation = []
+mutate_sum = []
+mutate_nan = []
 
 [profile.release]
 opt-level = 3
