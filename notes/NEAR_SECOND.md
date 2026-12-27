@@ -465,6 +465,21 @@ they are in the raw folder.
 
 Halving h changes the inside by 1.0e-4 there.
 
+**The control: solution 1, p bisected between a black hole and dispersal** (pair a, E = 1e-3, both runs shared to 13
+zeros):
+
+| h | p* | five full echoes | one echo per factor in \|p − p*\| | p off by ±1e-3 |
+|---|---|---|---|---|
+| 1/512 | −0.0090614375826 | 2.38901 to 2.39068 | 170 | no two echoes near 2.389 |
+| 1/1024 | −0.0090249210068 | 2.38913 to 2.39079 | 173 | no two echoes near 2.389 |
+
+- A full echo here is the five-zero value, ln((z3 − z1)/(z5 − z3)). Solution 1's period is 2.389189.
+- The factor is e^(2.389189/b), b the slope of the leaving time −ln(T* − t) against ln(1/\|p − p*\|). Its critical
+  exponent 0.4614056 gives 177.
+- The fields at the zeros are within 0.006 of solution 1 up to the last zero before leaving.
+- At 1/1024 one run of the last round reached the scale floor s = 1e-9 with neither outcome, at a bracket 4.5e-15 wide,
+  and the bisection stopped there.
+
 **Solution 2's side, with E = 1e-3: the bisection did not start: p = 0 undecided.** At h = 1/512 with pair a,
 p = −0.008 is a black hole (2m/r = 0.5 at t = 0.602613, 84 cells inside
 the end) and p = 0 is undecided: the arrays halt at t = 0.637983, at 0.877 of the end's radius, with 2m/r at most 0.077
@@ -487,3 +502,17 @@ the runs stayed on a solution (distance to solution 1 / to solution 2, at h = 1/
 - The grid's own error is a push too (an inference). The run with nothing added goes from 0.003 at zero 2 to 0.152 at
   zero 3, about 50 per half echo, and the fastest mode grows by 59. At h = 1/512 that is like a push of a few 1e-5, so
   a smaller E means nothing on that grid.
+
+Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
+its README):
+
+```
+python3 near_tuned.py data --state=STATE.npz --like=S.npz --K=512 --out=base.npz
+python3 near_tuned.py bisect --data=base.npz --lo=-0.02 --hi=0 --dir=RAW/bis/s1_K512_a
+python3 near_tuned.py table RAW --out=data/near_tuned.csv
+python3 near_tuned.py check
+python3 near_tuned.py check --part=control
+```
+
+`check` grades every bar and exits 1: solution 2's are missed. `--part=control` leaves out solution 2's tuned runs and
+passes; `--mutate=two`, `stretch`, `off`, `label` and `target` each make it exit 1.
