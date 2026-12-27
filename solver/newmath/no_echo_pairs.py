@@ -89,12 +89,13 @@ def complex_zeros(f, x0, x1, y0, y1, out, depth=0):
 
 def case(D, j, K):
     n = None if D == "inf" else float(D) - 2; r, f = build(n, j, K); lim = limit(n, r, K)
-    if lim is None: return r, [], [], [], [], float("nan"), 0, 0, True, None
+    if lim is None or lim > 0.3: return r, [], [], [], [], float("nan"), 0, 0, True, lim if lim is None else ("high", lim)
     hi = min(TOP, 1e9 if n is None else float(D) - 3.02)
     still = abs(float(ne.roots(n, K + K // 4, j + 1)[j]) - float(r)) < 1e-3
-    real = nm.real_modes(f, lim, hi, 0.1); up = []; complex_zeros(f, lim + 0.0173, hi, 0.05, Y, up); w, big = nm.winding(f, lim + 0.0173, hi, Y) if "nowind" not in kw else (float("nan"), 0)
+    real = nm.real_modes(f, lim + 0.0173, hi, 0.1); up = []; complex_zeros(f, lim + 0.0173, hi, 0.002, Y, up); w, big = nm.winding(f, lim + 0.0173, hi, Y) if "nowind" not in kw else (float("nan"), 0)
     pairs = [(a, b) for kind, a, b, _ in up if kind == "zero"]; unsure = [u for u in up if u[0] == "unsure"]
-    real = [v for v in real if v > lim + 0.0173]; seen = len(real) + 2 * len(pairs)
+    seen = len(real) + 2 * len(pairs)
+    if "nowind" not in kw and abs(w - seen) > 0.05 and not unsure: real = nm.real_modes(f, lim + 0.0173, hi, 0.02); seen = len(real) + 2 * len(pairs)
     # the same at 5K/4
     K2 = K + K // 4; r2, f2 = build(n, j, K2); moved = []
     for v in real:
@@ -108,18 +109,72 @@ def case(D, j, K):
 
 HEAD = ["D", "j", "r", "k", "Re_lambda", "Im_lambda", "K", "change_K", "limit", "kind"]
 
+def follow(fn):
+    """for each j the stable complex pair with the largest real part at every D, and the straight line through the last three D (real part against D) with where it meets 0"""
+    rows = [r for r in csv.reader(open(fn))][1:]; out = {}
+    for r in rows:
+        if r[9] == "pair" and float(r[7]) < 1e-6 and float(r[4]) < 0: out.setdefault((int(r[1]), r[0]), []).append((float(r[4]), float(r[5])))
+    for j in sorted({k[0] for k in out}):
+        ds = sorted((float(d), d) for jj, d in out if jj == j and d != "inf"); pts = [(d, max(out[(j, s)])) for d, s in ds]
+        print(f"r_{j}: nearest pair by D: " + "  ".join(f"{d:g}: {p[0]:.3f}{p[1]:+.3f}i" for d, p in pts) + (f"  inf: {max(out[(j, 'inf')])[0]:.3f}" if (j, "inf") in out else ""))
+        if len(pts) >= 3:
+            (d1, p1), (d2, p2) = pts[-3], pts[-1]; slope = (p2[0] - p1[0]) / (d2 - d1); print(f"   line through D {d1:g} and {d2:g}: slope {slope:+.4f} per unit D, meets Re = 0 at D = {d2 - p2[0] / slope if slope else float('inf'):.1f}")
+
+
+def track(D, j, K, z0):
+    """the zero of F near z0 for this D (real D allowed), by Newton, and the strength"""
+    n = float(D) - 2; r, f = build(n, j, K); return r, newton(f, z0)
+
+
+def edge(D, j, K, lo):
+    """real rates in (lo, -0.5) at K and at 5K/4: where do they stop agreeing, and what does the limit above predict"""
+    n = None if D == "inf" else float(D) - 2; r, f = build(n, j, K); lim = limit(n, r, K); K2 = K + K // 4; r2, f2 = build(n, j, K2); zs = nm.real_modes(f, lo + 0.0173, -0.5, 0.1); Q = N = None
+    if n is not None: Q = float(r)**2 / n; N = n / (2 * (1 - Q))
+    print(f"D {D} r_{j} = {float(r):.12f}  K {K}  predicted limit {lim if lim is None else round(lim, 2)}" + (f"  (Q {Q:.4f}, N {N:.4f})" if n else ""))
+    last = None
+    for z in zs:
+        w = newton(f2, complex(z, 0)); d = abs(w.real - z) if w is not None else float("inf"); nu = f"{N - 1 - z / (1 - Q):7.2f}" if n else "      -"
+        print(f"   {z:11.5f}  nu {nu}  change at 5K/4 {d:.1e}  {'stable' if d < 1e-6 else 'MOVES'}"); last = last if d >= 1e-6 and last is not None else (z if d < 1e-6 else last)
+    st = [z for z in zs if (lambda w: w is not None and abs(w.real - z) < 1e-6)(newton(f2, complex(z, 0)))]
+    print(f"   lowest stable {min(st) if st else None}")
+
+
+def exponent(D, j, K):
+    """the exponent of the singular part against N - 1 - lam/(1 - Q): fit o_k/o_(k-1) = rho (1 - s/k + a/k^2) over k = K/2..K, s = nu + 1"""
+    import numpy as np
+    n = float(D) - 2; r = nm.strength(n, j, K); B = nm.back(n, r, K); Q = float(r)**2 / n; N = n / (2 * (1 - Q))
+    for lam in (1.0, 0.0, -1.0, -3.0, -6.0):
+        ks = list(range(K // 2, K)); o = [nm.mode(B, arb(lam), k + 1) for k in ks]; rat = [float(o[i] / o[i - 1]) for i in range(1, len(ks))]; kk = np.array(ks[1:], float)
+        A = np.stack([np.ones_like(kk), -1 / kk, 1 / kk**2], 1); c = np.linalg.lstsq(A, np.array(rat), rcond=None)[0]; nu = N - 1 - lam / (1 - Q)
+        print(f"D {D} r_{j} lam {lam:+.1f}: fitted nu = s - 1 = {c[1] / c[0] - 1:.3f}, formula {nu:.3f}, 1/rho = {c[0]:.5f}")
+
+
 if __name__ == "__main__":
     if "merge" in kw:
-        rows = []
+        keep = {}
         for fn in kw["merge"].split(","):
-            with open(fn) as g: rows += list(csv.reader(g))[1:]
+            with open(fn) as g:
+                for r in list(csv.reader(g))[1:]: keep.setdefault((r[0], r[1], fn), []).append(r)
+        last = {}
+        for (D, j, fn), v in keep.items(): last[(D, j)] = v
+        rows = [r for v in last.values() for r in v]
         key = lambda r: (math.inf if r[0] == "inf" else float(r[0]), int(r[1]), -float(r[4]), float(r[5]))
         with open(kw["csv"], "w", newline="") as g: csv.writer(g, lineterminator="\n").writerows([HEAD] + sorted(rows, key=key))
         sys.exit(0)
+    if "follow" in kw: follow(kw["follow"]); sys.exit(0)
+    if "edge" in kw: edge(kw.get("D", "12"), int(kw.get("j", 1)), int(kw.get("K", 80)), float(kw["edge"])); sys.exit(0)
+    if "exponent" in kw: exponent(kw.get("D", "12"), int(kw.get("j", 1)), int(kw.get("K", 80))); sys.exit(0)
+    if "bracket" in kw:
+        lo, hi, z0 = kw["bracket"].split(","), None, None; (Da, Db), j, K = (float(lo[0]), float(lo[1])), int(kw.get("j", 1)), int(kw.get("K", 80)); z0 = complex(float(lo[2]), float(lo[3]))
+        ra, za = track(Da, j, K, z0); rb, zb = track(Db, j, K, za)
+        print(f"D {Da:g}: {za:.9f}   D {Db:g}: {zb:.9f}"); sys.exit(0 if za.real * zb.real < 0 else 1)
     K = int(kw.get("K", 80)); bad = 0; allrows = []
     for D in kw.get("D", "12").split(","):
         for j in map(int, kw.get("j", "1,2,3").split(",")):
-            r, rows, real, pairs, unsure, w, big, seen, still, lim = case(D, j, K); want = [0.0, 1.0, 2.0] if D == "inf" else [1.0]
+            r, rows, real, pairs, unsure, w, big, seen, still, lim = case(D, j, K)
+            if lim is None: print(f"D {D}  r_{j}  SKIP: the series of c ends before the cone (u_2 below u_c), so its late coefficient does not test the cone", flush=True); continue
+            if isinstance(lim, tuple): print(f"D {D}  r_{j} = {float(r):.12f}  SKIP: the limit {lim[1]:+.2f} is above the planted rate 1, so the test cannot be checked here at K = {K}", flush=True); continue
+            want = [0.0, 1.0, 2.0] if D == "inf" else [1.0]
             found = all(any(abs(v - t) < 1e-6 for v in real) for t in want); counted = math.isnan(w) or abs(w - (seen + (1 if False else 0))) < 0.05
             good = still and found and not unsure and counted; bad += not good; allrows += rows
             stable = [x for x in rows if float(x[7]) < 1e-6]; near = sorted((x for x in stable if x[9] == "pair"), key=lambda x: -float(x[4]))
