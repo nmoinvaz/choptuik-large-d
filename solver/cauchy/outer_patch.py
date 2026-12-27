@@ -323,7 +323,8 @@ def compare(path, kw):
     """both loops with the same options, then the step sizes and the end state side by side. The fast loop works in whole 64-bit
     limbs, so both run at bits rounded up to a multiple of 64. A step size is a double from the logs of tail coefficients, and
     a run's last digits are noise: with --noise the Python path also runs at 64 more bits, and the differences between those two
-    runs are the floor under every comparison. x and eps must stay within the bar either way."""
+    runs are the floor under every comparison: the fast loop must be no further from the wider run than three times the Python path is,
+    in its step sizes and in x. x and eps must also stay within the bar of the same-width Python run."""
     bits = -(-int(kw.get("bits", 160)) // 64) * 64
     opts = (int(kw.get("J", 40)), int(kw.get("Jc", 80)), float(kw.get("s0", 0.1)), float(kw.get("send", 40)), float(kw.get("tol", 1e-30)))
     mut = kw.get("mutate")
@@ -353,14 +354,14 @@ def compare(path, kw):
         eu, ev = u.eps(u.final[0], u.final[3]), v.eps(v.final[0], v.final[3])
         return float(abs(eu[0] - ev[0]) / abs(eu[0]))
     n, dmax, first = dhs(a, b)
+    ok = ra["steps"] == rb["steps"] and not n
     floor = ""
     if len(out) == 3:
         c = out[2][0]
-        fn, fmax, _ = dhs(a, c)
-        floor = f"; python at {bits} against {bits + 64} bits: {fn} differ, by at most {fmax:.1e}, x differs by {xdiff(a, c):.1e}"
-        ok = ra["steps"] == rb["steps"] and dmax <= 3 * fmax
-    else:
-        ok = ra["steps"] == rb["steps"] and not n
+        fa, fb = dhs(c, a), dhs(c, b)
+        floor = (f"; against python at {bits + 64} bits: python {fa[0]} differ by at most {fa[1]:.1e} (x {xdiff(c, a):.1e}), "
+                 f"fast {fb[0]} differ by at most {fb[1]:.1e} (x {xdiff(c, b):.1e})")
+        ok = ra["steps"] == rb["steps"] and fb[1] <= 3 * fa[1] and xdiff(c, b) <= 3 * xdiff(c, a)
     say(ok, f"{ra['steps']} steps and {rb['steps']} steps, {n} step sizes differ, by at most {dmax:.1e} of the step (first at step {first}){floor}")
     ea, eb = a.eps(a.final[0], a.final[3]), b.eps(b.final[0], b.final[3])
     for name, u, v in (("2<p^2>", ea[0], eb[0]), ("mean g", ea[1], eb[1]), ("eps", ea[2], eb[2])):
