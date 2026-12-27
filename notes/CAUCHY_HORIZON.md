@@ -27,9 +27,13 @@ program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON
   curvature scalar with it. The change of sign is at D = 4 − 2x, so within 3×10⁻⁶ of D = 4 for solution 1. The field
   itself and the mass stay finite, since the square of the slope is still integrable for D > 3.
 - The wave that runs along the horizon is a nearly pure tone in ln r: its third harmonic is below 0.3% of the first. Its
-  size is √x. At low D it is the larger the higher the solution. For solutions 2 to 5 it nearly vanishes between D 26
-  and 31 (1.2×10⁻⁵ to 2.1×10⁻⁵ at the lowest dimension solved) and then levels off. We do not know why, or whether it is
-  zero at one real D.
+  size is √x. At low D it is the larger the higher the solution, because its echo is longer: above Δ = 2.5 the size is
+  0.437 exp(−2π²/Δ) for every solution, −23% to +15%, over 81 dimensions (solution 1 below D 4 left out). The factor is
+  the median, a fit; the exponential is what a free wave of the echo's frequency loses around a light cone
+  (BEYOND_LIGHT_CONE.md 7).
+- Two things leave that curve. Solution 1 falls below it toward D = 3 (at D 3.075 to 0.21 of it). For echoes shorter
+  than about 2.4 the size of solutions 2 to 5 nearly vanishes between D 26 and 31 (1.2×10⁻⁵ to 2.1×10⁻⁵ at the lowest
+  dimension solved) and then levels off. We do not know why, or whether it is zero at one real D.
 
 ![The exponent at the Cauchy horizon, and the size of the wave that runs along it](../solver/cauchy/data/cauchy_horizon.svg)
 
@@ -111,8 +115,8 @@ Taylor steps in s then lead to s = 36 or 40, where 1/K is below 10⁻¹⁵.
 
 - The approach to D = 3 (solution 1 at D 3.05 did not finish in 4 hours on 480 points), and solutions 4 and up near
   their lowest D, where the runs lose more than 150 digits.
-- What sets the size of the wave on the horizon. It is not exp(−2π²/Δ), the factor a free wave of the echo's frequency
-  picks up around a light cone (BEYOND_LIGHT_CONE.md 7): the ratio drifts from 0.2 at D 3.3 to 1.5 at D 74.
+- What sets the size of the wave on the horizon beyond the factor exp(−2π²/Δ): for solution 1 the ratio to it goes from
+  0.09 at D 3.075 over 0.50 at D 6 to 2.5 at D 150.
 - What lies past the horizon. The solution is not unique there [1].
 
 ## 5. Commands

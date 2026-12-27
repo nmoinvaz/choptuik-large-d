@@ -272,7 +272,7 @@ A solve ends at the past light cone of the singular point. From there we followe
 light cone, the Cauchy horizon, past which the equations no longer fix what happens (numerical evidence,
 [notes/CAUCHY_HORIZON.md](notes/CAUCHY_HORIZON.md)).
 
-[![The Cauchy horizon: how smooth the field is there against the dimension, and the size of the wave along it for solutions 1 to 11](solver/cauchy/data/cauchy_horizon_small.svg)](solver/cauchy/data/cauchy_horizon.svg)
+[![The Cauchy horizon: how smooth the field is there against the dimension, and the size of the wave along it for solutions 1 to 11, against the dimension and against the length of the echo](solver/cauchy/data/cauchy_horizon_small.svg)](solver/cauchy/data/cauchy_horizon.svg)
 
 Near the horizon the field is a smooth part plus a part that goes like (distance to the horizon) to the power 1 + ε,
 with
@@ -286,6 +286,8 @@ are Martín-García and Gundlach's[^3], and solution 1 repeats their ε.
 
 - From D = 4 up the field crosses the horizon with a finite slope, and more smoothly the higher D is.
 - Below D = 4 − 2x the slope grows without bound at the horizon, and so does the curvature. The largest x is 0.011.
+- The wave's size follows the length of the echo, Δ: for Δ above 2.5 it is 0.44 exp(−2π²/Δ), within 23%, for all 11
+  solutions. Solution 1 leaves this curve below D = 4.
 - For solutions 2 to 5 the wave nearly vanishes between D = 26 and 31, then levels off.
 
 A filled dot was solved on two grids that agree, a hollow one on one grid so far.
