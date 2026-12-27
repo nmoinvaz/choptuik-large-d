@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
-Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, lines (one column of a line), pieces (a line one piece short), nine (one count of the reviews missing), rate, stored, join, smooth (Theorem E from a higher D), energy (a larger slope of c), range (a second place that says 2002), digit (a digit of the text), extra (an uncovered number in the text).
+Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, fifth (the last range ends elsewhere), reach (the light cone's bound stops at D = 200), lines (one column of a line), pieces (a line one piece short), nine (one count of the reviews missing), rate, stored, join, smooth (Theorem E from a higher D), energy (a larger slope of c), range (a second place that says 2002), digit (a digit of the text), extra (an uncovered number in the text).
 Not checked here: the certificates themselves (Table IV names their programs) and the bibliography."""
 import csv
 import json
@@ -44,19 +44,20 @@ def has(label, *texts, ok=True):
 say(tex.count("D\\ge2002") == 1, "D >= 2002 is the range of the rate alone: the mode count holds from 772 up")
 pi2 = Decimal("6.283185307179586476925286766559005768"); D8 = Decimal("1.643893745125357514")
 # Table I and the constants C
-box = [json.load(open(DATA / f"nk_box{i}.json")) for i in (1, 2, 3, 4)]
+box = [json.load(open(DATA / f"nk_box{i}.json")) for i in (1, 2, 3, 4, 5)]
 if mut == "box": box[2]["Z"] = "0.8825"
-lab = ["$2002$ to $\\infty$", "$771.2$ to $2002$", "$299.6$ to $771.2$", "$200$ to $299.6$"]; low = ["2002", "10026/13", "6292/21", "200"]
-say([float(f"{float(Fr(v)):.1f}") for v in low] == [2002, 771.2, 299.6, 200], "lower ends of the ranges")
+if mut == "fifth": box[4]["box"][1] = "1/174"
+lab = ["$2002$ to $\\infty$", "$771.2$ to $2002$", "$299.6$ to $771.2$", "$200$ to $299.6$", "$175$ to $200$"]; low = ["2002", "10026/13", "6292/21", "200", "175"]
+say([float(f"{float(Fr(v)):.1f}") for v in low] == [2002, 771.2, 299.6, 200, 175], "lower ends of the ranges")
 for b, l, d in zip(box, lab, low):
     v, r = min((x["Delta"][d].split(" +/- ") for x in box if d in x["Delta"]), key=lambda t: float(t[1])); w = v.rstrip("0"); one = Decimal(1).scaleb(Decimal(w).as_tuple().exponent)
     has(f"range {l}: closes, kappa {b['Z']}, radius {b['radius']}, Delta {w} +- {r}", f"{l} & ${b['Z']}$ & ${sci(b['radius'], 3)}$ & ${w}(1)$", ok=b["closes"] and Decimal(r) <= one)
 has("the constants C", *(f"${sci(b['C'], 3)}$" for b in box)); has("nodes 25 to 61", "at 25 to 61 values of $e$", ok=min(b["nodes"] for b in box) == 25 and max(b["nodes"] for b in box) == 61)
 has("norm radius rho", "\\tfrac{41}{1024}", ok=all(b["rho"] == "41/1024" for b in box)); has("rho in decimals", "0.04003\\ldots", ok=str(Decimal(41) / 1024).startswith("0.04003"))
-ends = [Fr(v) for b in box for v in b["box"]]; has("ends of e", "\\Bigl[0,\\tfrac1{2000}\\Bigr],\\ \\Bigl[\\tfrac1{2000},\\tfrac{13}{10000}\\Bigr],\\ \\Bigl[\\tfrac{13}{10000},\\tfrac{21}{6250}\\Bigr],\\ \\Bigl[\\tfrac{21}{6250},\\tfrac1{198}\\Bigr]",
-                                                     ok=ends == [0, Fr(1, 2000), Fr(1, 2000), Fr(13, 10000), Fr(13, 10000), Fr(21, 6250), Fr(21, 6250), Fr(1, 198)])
+ends = [Fr(v) for b in box for v in b["box"]]; has("ends of e", "\\Bigl[0,\\tfrac1{2000}\\Bigr],\\ \\Bigl[\\tfrac1{2000},\\tfrac{13}{10000}\\Bigr],\\ \\Bigl[\\tfrac{13}{10000},\\tfrac{21}{6250}\\Bigr],\\\\ \\Bigl[\\tfrac{21}{6250},\\tfrac1{198}\\Bigr],\\ \\Bigl[\\tfrac1{198},\\tfrac1{173}\\Bigr]",
+                                                     ok=ends == [0, Fr(1, 2000), Fr(1, 2000), Fr(13, 10000), Fr(13, 10000), Fr(21, 6250), Fr(21, 6250), Fr(1, 198), Fr(1, 198), Fr(1, 173)])
 wide = max(float(b["radius"]) * 2 * 3.1415927 / 3.7 ** 2 for b in box); has(f"figure caption: Delta to at most {wide:.1e}", "at most $5\\times10^{-11}$", ok=wide < 5e-11)
-j = [float(r["center_distance"]) for r in rows(DATA / "nk_box_joins.csv")]; has(f"joins {j}", "$6.3\\times10^{-19}$, $1.4\\times10^{-17}$ and $1.5\\times10^{-17}$ apart", ok=all(x <= y for x, y in zip(j, (6.3e-19, 1.4e-17, 1.5e-17))))
+j = [float(r["center_distance"]) for r in rows(DATA / "nk_box_joins.csv")]; has(f"joins {j}", "$6.3\\times10^{-19}$, $1.4\\times10^{-17}$, $1.5\\times10^{-17}$ and $4.2\\times10^{-25}$ apart", ok=len(j) == 4 and all(x <= y for x, y in zip(j, (6.3e-19, 1.4e-17, 1.5e-17, 4.2e-25))))
 # the limit
 c = next(r for r in rows(DATA / "nk_certificates.csv") if r["D"] == "inf" and r["r"] == "1.37e-18"); c["Delta"] = c["Delta"].replace("514", "515") if mut == "limit" else c["Delta"]
 has(f"limit {c['Delta']} +- {c['half_width']}", f"{c['Delta']}\\pm{sci(c['half_width'], 2)}", f"$\\infty$ & ${c['Delta']}$ & ${sci(c['half_width'], 2)}$", "\\delta=1.4\\times10^{-18}", "$1.4\\times10^{-18}$", f"\\kappa={c['Z']}$ and")
@@ -74,8 +75,8 @@ for D, t, h in (("300", "300", "1.9\\times10^{-13}"), ("1000", "1000", "5.1\\tim
     r = pt[D]; v = Decimal(r["Delta"]) + (Decimal("1e-13") if mut == "single" else 0); s = str(v.quantize(Decimal("1e-16"))); err = Decimal(r["Delta_rad"]) + abs(Decimal(s) - v)
     has(f"D = {D}: {s}, true radius with rounding {err:.2e}", f"${t}$ & ${s}$ & ${h}$", ok=err <= Decimal(h.replace("\\times10^{", "e").rstrip("}")) and r["Delta_balls_overlap"] == "yes")
 far = max(abs(Decimal(r["stored_minus_Delta"])) for r in pt.values()); has(f"direct solves within {far:.2e}", "$1.3\\times10^{-22}$", ok=far <= Decimal("1.3e-22"))
-st = [r for r in rows(ROOT / "hp/data/delta_all.csv") if 200 <= D_exact(r) <= Fr(6292, 21)]; st = st[1:] if mut == "stored" else st
-has(f"{len(st)} stored solutions of the separate solver", f"{len(st)} stored solutions for $200\\le D\\le299.6$")
+st = [r for r in rows(ROOT / "hp/data/delta_all.csv") if 175 <= D_exact(r) <= Fr(6292, 21)]; st = st[1:] if mut == "stored" else st
+has(f"{len(st)} stored solutions of the separate solver", f"{len(st)} stored solutions for $175\\le D\\le299.6$")
 # the rate, from the polynomial of the first range: Delta' = -2 pi w'/w^2 at e = 0 .. 1/2000
 w = [Decimal(v) for v in box[0]["w"]]; T = [[Decimal(1)], [Decimal(0), Decimal(1)]]
 while len(T) < len(w): T.append([(2 * (T[-1][i - 1] if 0 < i <= len(T[-1]) else 0)) - (T[-2][i] if i < len(T[-2]) else 0) for i in range(len(T[-1]) + 1)])
@@ -94,7 +95,8 @@ has(f"figure: {n} points", f"{n[0]} for the first and {n[1]} for the second"); m
 f4 = [float(r["Delta"]) for r in al if r["solution"] == "1" and r["best"] == "1" and float(r["D"]) == 4]; has(f"D = 4: {f4}", "\\Delta\\approx3.445$", ok=abs(f4[0] - 3.445) < 6e-4)
 # the light cone
 m, em, y = max(float(r["m_upper"]) for r in cone), max(float(r["e_m2_upper"]) for r in cone), min(float(r["Y01_lower"]) for r in cone); m += 1 if mut == "cone" else 0
-has(f"cone: c <= {m}, e c^2 <= {em}, |Y01| >= {y}", "x_h\\le1.5376", "m\\le1.5376", "em^2\\le0.01167", "|Y_{0,1}|\\ge2.719", "in 128 intervals that cover all $e$", ok=m <= 1.5376 and em <= 0.01167 and y >= 2.719 and sum(int(r["intervals"]) for r in cone if r["end"] == "all") == 128 and all(r["ok"] == "1" for r in cone))
+if mut == "reach": cone = [r for r in cone if r["box"] != "5"]
+has(f"cone: c <= {m}, e c^2 <= {em}, |Y01| >= {y}", "x_h\\le1.5376", "m\\le1.5376", "em^2\\le0.01328", "|Y_{0,1}|\\ge2.719", "in 160 intervals that cover all $e$", ok=m <= 1.5376 and em <= 0.01328 and y >= 2.719 and sum(int(r["intervals"]) for r in cone if r["end"] == "all") == 160 and max(Fr(r["e_hi"]) for r in cone) == Fr(1, 173) and all(r["ok"] == "1" for r in cone))
 # the modes
 mc = [r for r in rows(DATA / "mode_cert.csv") if re.fullmatch(r"right|top\d|left\d", r["contour"])]; big = lambda v: max(float(r[k]) for r in v for k in ("near", "high", "wide"))
 ph = sum(float(r["phase_over_pi"]) for r in mc); er = sum(float(r["error_over_pi"]) for r in mc); er += 1 if mut == "modes" else 0
@@ -127,10 +129,10 @@ has("one simple zero in a box, M = 1, 3, 5, 7: half-widths from the notes", "$M=
 t2 = " ".join(note("A_all_truncation2.md").split()); has("Theorem on every odd M >= 135 (A_all_truncation2.md 6)", "$M\\ge135$", "$M=135$", "M\\ge137$", "$1.08\\times10^{-14}$", "$6\\times10^{-15}$", "\\sigma=0.425", "$0.3841$", "$0.5204$", "$0.7433$", "0.9045$", "\\delta=1.08\\times10^{-14}",
     "e^{-\\sigma(M-101)}", "$|\\mu|\\le101$", "$|\\mu|>101$", ok=all(v in t2 for v in ("Let M ≥ M₀′ = 135 be odd", "r₁₃₅ = 1.078×10⁻¹⁴", "≤ 1.30×10⁻¹⁴ at M = 135", "0.5204 + 0.3841", "0.7433", "Z_M = 0.9045", "(0.425, 1, 101, 0.425, 35)")) and 0.4301 * 1.30e-14 < 6e-15)
 has("second programs", "\\pm8.93\\times10^{-15}", "\\pm4.7\\times10^{-20}", ok="8.93×10⁻¹⁵" in s2 and "4.7e-20" in (ROOT / "findings.csv").read_text())
-b2 = rows(DATA / "nk_box_second.csv"); b3 = rows(DATA / "nk_box_second_wide.csv"); has("second program to D 200", "\\file{nk_box.py} & \\file{nk_box_second.py} &", ok=max(Fr(r["e_hi"]) for r in b2) == min(Fr(r["e_lo"]) for r in b3) and max(Fr(r["e_hi"]) for r in b3) == Fr(1, 198))
-has("single certificates below 200", "$D=175$ and at $150$", ok=all(t in a for t in ("| 175 | 76, 31", "| 150 | 84, 31")))
+b2 = rows(DATA / "nk_box_second.csv"); b3 = rows(DATA / "nk_box_second_wide.csv"); has("second program to D 200", "\\file{nk_box.py} & \\file{nk_box_second.py}, $D\\ge200$ &", ok=max(Fr(r["e_hi"]) for r in b2) == min(Fr(r["e_lo"]) for r in b3) and max(Fr(r["e_hi"]) for r in b3) == Fr(1, 198))
+has("single certificate below 175", "one program, at $D=150$", ok="| 150 | 84, 31" in a)
 has("Ecker et al.: the fit, D up to 200 (notes/REF_CHECK.md)", "$\\Delta\\approx1.6439+10.37/D$", ok="Δ ≈ 1.6439 + 10.37/D − O(1/D²)" in (ROOT / "notes/REF_CHECK.md").read_text(encoding="utf-8"))
-FREE = {"200": "the range of the theorem", "772": "the range of the mode count, 2 + 10000/13 = 771.2 rounded up", "2000": "1/2000 = 1/(2002 - 2)", "198": "1/198 = 1/(200 - 2)"}
+FREE = {"175": "the range of the theorem", "200": "the range of the second program and of the Lean proof", "173": "1/173 = 1/(175 - 2)", "772": "the range of the mode count, 2 + 10000/13 = 771.2 rounded up", "2000": "1/2000 = 1/(2002 - 2)", "198": "1/198 = 1/(200 - 2)"}
 rest = [x for x in re.findall(r"(?<![\w.{])\d[\d.]*\d|\d", re.sub(r"\\(label|ref|eqref|cite|file)(\[[^]]*\])?\{[^}]*\}", " ", left)) if len(x.replace(".", "").lstrip("0")) >= 3 and x not in FREE]
 say(not rest, f"numbers of three or more digits without a check: {rest}")
 print("PASS" if not bad else "FAIL"); sys.exit(bad > 0)

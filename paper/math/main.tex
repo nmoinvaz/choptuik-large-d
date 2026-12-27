@@ -1,4 +1,4 @@
-% The echoing solution of critical collapse at D >= 200 and at D = infinity. Build: see Makefile (tectonic).
+% The echoing solution of critical collapse at D >= 175 and at D = infinity. Build: see Makefile (tectonic).
 % Every number printed here is compared with its file by check_paper.py.
 \documentclass[aps,prd,twocolumn,superscriptaddress,nofootinbib,10pt]{revtex4-2}
 \usepackage{amsmath,amssymb,amsthm}
@@ -20,7 +20,7 @@
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 % the lowest dimension with a certificate; Table I, the ranges of e and Figure 1 follow it by hand
-\newcommand{\Dlow}{200}
+\newcommand{\Dlow}{175}
 \newcommand{\Dinf}{\Delta_\infty}
 \newcommand{\A}{\mathcal{A}}
 \newcommand{\dth}{\partial_\theta}
@@ -172,7 +172,7 @@ form one curve, continuous in $1/(D-2)$ down to and including $0$. At its end
 \end{theorem}
 
 \begin{table}
-\caption{The four ranges of $D$ in the proof of Theorem~\ref{th:branch}. In each, one computation covers every real $D$.
+\caption{The five ranges of $D$ in the proof of Theorem~\ref{th:branch}. In each, one computation covers every real $D$.
 Column $\kappa$ bounds the contraction factor at the center of the ball (Lemma~\ref{lem:contraction}); it must be below
 $1$. The last column is the period at the lower end of the range, with the radius of its enclosure.}
 \label{tab:boxes}
@@ -183,7 +183,8 @@ $D$ & $\kappa$ & radius & $\Delta$ at the lower end\\
 $2002$ to $\infty$ & $0.7009$ & $6.14\times10^{-13}$ & $1.649069145382(1)$\\
 $771.2$ to $2002$ & $0.8577$ & $3.35\times10^{-11}$ & $1.65729938601(1)$\\
 $299.6$ to $771.2$ & $0.8824$ & $2.45\times10^{-12}$ & $1.678214217364(1)$\\
-$\Dlow$ to $299.6$ & $0.9589$ & $7.11\times10^{-13}$ & $1.695088752462(1)$\\
+$200$ to $299.6$ & $0.9589$ & $7.11\times10^{-13}$ & $1.695088752462(1)$\\
+$\Dlow$ to $200$ & $0.9626$ & $6.03\times10^{-13}$ & $1.702296195606(1)$\\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
@@ -400,8 +401,8 @@ known from the stability of viscous shocks~\cite{BarkerZumbrun2016}.
 
 The theorems leave the following open.
 \begin{itemize}
-\item For $3<D<\Dlow$ there is a proof only at $D=4$~\cite{ReitererTrubowitz2019} and, by one program, at $D=175$ and
-at $150$. The computed solution continues there without a gap~\cite{companion}.
+\item For $3<D<\Dlow$ there is a proof only at $D=4$~\cite{ReitererTrubowitz2019} and, by one program, at
+$D=150$. The computed solution continues there without a gap~\cite{companion}.
 \item The mode count has no certificate for $D<772$. For $D\ge772$ it covers every spherical mode that is smooth across
 the past light cone, and at $D=\infty$ every one that is analytic at the center. Modes at $D=\infty$ that are smooth but
 not analytic, and non-spherical modes, are not covered.
@@ -423,18 +424,20 @@ reviewed the work.
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
 \item \emph{One program only.} The mode count of Theorem~\ref{th:modes} rests on one program, and so do the harmonic
-systems with $27\le M\le133$. For the count of modes, \file{mode_box_review.py} in ordinary double
+systems with $27\le M\le133$ and Theorem~\ref{th:branch} for $\Dlow\le D<200$. There an agent derived again the far columns and
+the step from the nodes to the range, but took from the program $C$, $Q$ and the node values that need $V$
+(Appendix~\ref{app:boxes}). For the count of modes, \file{mode_box_review.py} in ordinary double
 precision finds the same numbers at nine values of $e$ from $0$ to $13/10^4$.
 \item \emph{Mutations.} The programs are also run on input broken on purpose, such as a shifted center or a dropped error
 term, and must then fail.
 \item \emph{Comparison with direct solves.} A separate solver, which imposes regularity at the center and at the light
-cone and shares only the equations, has 224 stored solutions for $200\le D\le299.6$. All lie inside the enclosures. At the
+cone and shares only the equations, has 254 stored solutions for $\Dlow\le D\le299.6$. All lie inside the enclosures. At the
 four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times10^{-22}$ of the midpoint.
 \item \emph{Formal proof.} The step from the bounds to the branch is proved in Lean~4 with Mathlib, without
 \file{sorry}: \file{lean/DSS/NKCertificate.lean}, theorems \file{certificate} and \file{certificate_inf}. Its hypotheses
-are the bounds $R$, $\kappa$ and $C$ on the four ranges, that $F$ is differentiable in the ball and continuous in $e$, that
+are the bounds $R$, $\kappa$ and $C$ on the first four ranges ($D\ge200$), that $F$ is differentiable in the ball and continuous in $e$, that
 the center and $V$ are continuous in $e$ and $V$ is the identity plus an operator of finite rank, and the three distances
-at the joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
+at their joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
 \item \emph{This text.} \file{paper/math/check_paper.py} compares every printed number of three or more
 digits with the stored output or, for the runs at $D=\infty$ and Theorem~\ref{th:trunc}, with the note that records it.
 \end{itemize}
@@ -550,11 +553,11 @@ Theorem~\ref{th:second}. Its $\omega$ differs from the first by $0.378$, so the 
 \section{Every real dimension at once}
 \label{app:boxes}
 
-Let $[a,b]$ be one of the four ranges of $e$:
-\[
- \Bigl[0,\tfrac1{2000}\Bigr],\ \Bigl[\tfrac1{2000},\tfrac{13}{10000}\Bigr],\
- \Bigl[\tfrac{13}{10000},\tfrac{21}{6250}\Bigr],\ \Bigl[\tfrac{21}{6250},\tfrac1{198}\Bigr].
-\]
+Let $[a,b]$ be one of the five ranges of $e$:
+\begin{gather*}
+ \Bigl[0,\tfrac1{2000}\Bigr],\ \Bigl[\tfrac1{2000},\tfrac{13}{10000}\Bigr],\ \Bigl[\tfrac{13}{10000},\tfrac{21}{6250}\Bigr],\\
+ \Bigl[\tfrac{21}{6250},\tfrac1{198}\Bigr],\ \Bigl[\tfrac1{198},\tfrac1{173}\Bigr].
+\end{gather*}
 Map it to $-1\le s\le1$. The center $x_0(e)$ and the matrix $V(e)$ are polynomials in $s$, obtained by interpolation at
 Chebyshev nodes. They need no error bound, since Lemma~\ref{lem:contraction} allows any choice.
 
@@ -575,11 +578,11 @@ replaced by an operator that agrees with it for $j\le N_0$ and is constant in $j
 $\operatorname{Re}e>-1/(2N_0+1)$. The error it makes for real $e$ is a tail in the power, and is added.
 
 \emph{Results.} Table~\ref{tab:boxes} gives $\kappa$ and the radii. The constants $C$ are $3.31\times10^8$,
-$5.49\times10^8$, $1.94\times10^9$ and $5.66\times10^9$.
+$5.49\times10^8$, $1.94\times10^9$, $5.66\times10^9$ and $9.01\times10^9$.
 
 \emph{One curve.} In each range $x_0$, $V$ and $F$ are continuous in $e$, so the zero is. (At $e=0$ the operator $H$ is not
-continuous in norm. It enters $F$ only through $IH$ and in terms with a factor $e$, and $\norm{I(1-H)}\le\rho e_1$.) At the three common ends the two
-centers are $6.3\times10^{-19}$, $1.4\times10^{-17}$ and $1.5\times10^{-17}$ apart. The smaller ball then lies in the
+continuous in norm. It enters $F$ only through $IH$ and in terms with a factor $e$, and $\norm{I(1-H)}\le\rho e_1$.) At the four common ends the two
+centers are $6.3\times10^{-19}$, $1.4\times10^{-17}$, $1.5\times10^{-17}$ and $4.2\times10^{-25}$ apart. The smaller ball then lies in the
 larger, and both hold the same zero. At $e=0$ the center of the first range is $1.05\times10^{-15}$ from that of the
 run at $D=\infty$. So that run's ball, of radius $1.4\times10^{-18}$, lies in the ball of radius $6.14\times10^{-13}$, and
 the curve ends at the solution of Eq.~\eqref{eq:Dinf}. This proves
@@ -631,9 +634,9 @@ them is again periodic, and it is the past light cone of that point in $\Omega$.
 
 For the numbers we use, on the first three ranges, later runs with the smaller radii $8.35\times10^{-15}$,
 $1.33\times10^{-14}$ and $2.74\times10^{-13}$. At every $e$ their centers are at most $7.0\times10^{-17}$ from those of
-Table~\ref{tab:boxes}, so their balls lie inside and hold the same solutions. Interval arithmetic over these balls and that
-of the fourth range, in 128 intervals that cover all $e$ in $[0,1/198]$, gives
-$m\le1.5376$ and $em^2\le0.01167$, against $\rho=0.04003\ldots$ So the lemma applies at every $D\ge\Dlow$. The same run gives
+Table~\ref{tab:boxes}, so their balls lie inside and hold the same solutions. Interval arithmetic over these balls and those
+of the last two ranges, in 160 intervals that cover all $e$ in $[0,1/173]$, gives
+$m\le1.5376$ and $em^2\le0.01328$, against $\rho=0.04003\ldots$ So the lemma applies at every $D\ge\Dlow$. The same run gives
 $|Y_{0,1}|\ge2.719$. The curvature at the center follows from $R=2n(\partial\phi)^2$. This proves
 Theorem~\ref{th:spacetime}.
 
@@ -765,7 +768,7 @@ statement & program & second program & note\\
 \hline
 Theorem~\ref{th:branch}, $D=\infty$ & \file{nk_cert.py} & \file{nk_second.py}, to $\pm8.93\times10^{-15}$ &
 \file{A_all.md}, \file{A_all_second.md}\\
-Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk_box.py} & \file{nk_box_second.py} &
+Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk_box.py} & \file{nk_box_second.py}, $D\ge200$ &
 \file{A_all.md}, \file{A_all_box_second.md}\\
 Table~\ref{tab:single}, finite $D$ & \file{nk_box_second.py} & \file{nk_point.py} & \file{A_finite_D.md}\\
 Eq.~\eqref{eq:rate} & \file{box_rate.py} & \file{paper_review_math_rate.py} & \file{A_all.md}\\
