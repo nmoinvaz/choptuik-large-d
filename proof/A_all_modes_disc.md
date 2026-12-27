@@ -158,7 +158,8 @@ solution 2, A_all_modes_cut.md 15; D ≥ 10026/13: A_all_modes_box.md) are all t
 through the cone, with a complex singularity nearer to 0 than r_∞ (item 6 of A_all_spacetime_review.md 7, narrowed to
 this; excluded since for D ≥ 10026/13: [A_all_modes_smooth.md](A_all_modes_smooth.md) and Theorem E of
 [A_all_modes_energy.md](A_all_modes_energy.md) show that a C^∞ mode there is one of the counted ones); (b) modes smooth
-but not analytic at D = ∞ (section 3), neither counted nor excluded; (c) non-spherical modes; (d) a value of N₁.
+but not analytic at D = ∞ (section 3), neither counted nor excluded; (c) non-spherical modes; (d) a value of N₁ (given
+since: every real D ≥ 10026/13, A_all_modes_box.md).
 
 ## 5. Commands and controls
 From `solver/inner_conv`. `ST` holds `st_17_46_D.npz` from `conv.py zero first 46 0.05 3,7,13,17 --out=inf17.npz` and
