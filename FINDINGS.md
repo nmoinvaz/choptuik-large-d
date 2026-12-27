@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 739 result · 100 negative · 127 correction · 8 retraction · 70 superseded
+61 discovery · 741 result · 100 negative · 127 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -74,6 +74,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1190"></a>F1190 | 2026-12-27 | The nonlinear flow near solution 1 keeps the energy estimate of its linearization at top order: for k <= 4 every term with k + 1 derivatives of the perturbation is one factor times the principal operator, the same in both equations. But the difference from the linear flow loses a derivative, so a flow that is C1 in the energy space with no loss is not supported. | checked symbolically | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) |
+| <a id="f1189"></a>F1189 | 2026-12-27 | A second reader rederives how a shift of the blow-up time and of the echo phase acts on data near solution 1 and finds no error in the formulas. One sign is corrected. Two gaps stay open in what the formula is used for: the mode functionals are not defined on the shorter interval where the data land, and the correction of given data is a different equation. | proved | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) |
 | <a id="f1188"></a>F1188 | 2026-12-27 | The blow-up time and the echo phase of solution 1 act on data by an exact formula, and their derivatives are the modes with rates 1 and 0. In the energy space the action is continuous but costs one derivative in the blow-up time. So it serves an existence proof of the threshold by a continuous map, not a unique Lipschitz manifold. | proved | stability mode count | [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) |
 | <a id="f1187"></a>F1187 | 2026-12-27 | A second reader finds no error that changes a statement of the proof that each counted mode of solution 1 is simple at D of 772 and up. One wrong justification and three gaps are repaired. A toy problem with double and triple modes, which shares no code with the proof's program, reproduces its formulas, and four planted errors are caught. | proved | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) |
 | <a id="f1186"></a>F1186 | 2026-12-27 | multidouble's Python package goes from 7.2.0 to 10.7.0 and no stored bit of the solver changes: the reference files ref, scaled, lu and jets match on Linux, macOS and Windows. One fit routine had to change: 10.7.0 solves an exactly dependent system that 7.2.0 refused, so la.lstsq now refuses it by name. | measured | numerics method | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
