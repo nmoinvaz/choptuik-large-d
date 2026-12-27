@@ -18,7 +18,7 @@ the same for all initial data and depend on D.
 [![Choptuik's solution over the whole range of dimensions: echo period, critical exponent, error, and the ranges of the solvers, formulas and proofs](hp/data/whole_range_small.svg)](hp/data/whole_range.svg)
 
 The echo period and the critical exponent of Choptuik's solution at every D solved, the error of each period, and the
-range of each solver, formula and proof. The shaded ranges were published by others.
+range of each solver, formula and proof. The outlined ranges were published by others.
 [METHODS.md](METHODS.md#the-points-of-the-detailed-figure) shows the fit up to D = 79 in detail.
 
 Papers (PDF drafts, not reviewed outside this project):

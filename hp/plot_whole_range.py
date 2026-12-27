@@ -24,7 +24,8 @@ COLOR = {"Choptuik": SERIES[0], "Gundlach": SERIES[1], "RT": SERIES[2]}
 NAME = {"Choptuik": "Choptuik's equations", "Gundlach": "Gundlach's equations", "RT": "Reiterer and Trubowitz's equations"}
 FIT = SERIES[3]
 PROOF = SERIES[6]
-THEIRS = INK
+THEIRS = "#17a2b8"                                          # teal, which no other entry of the legend uses
+TINT = 0.055
 TICKS = [(3.00001, "3.00001"), (3.0001, "3.0001"), (3.001, "3.001"), (3.01, "3.01"), (3.1, "3.1"), (4, "4"), (6, "6"), (10, "10"), (30, "30"),
          (100, "100"), (1000, "1,000"), (10000, "10,000"), (100000, "100,000")]
 AREAS = [("close to D = 3", 3.0000040, 3.01), ("the peak", 3.01, 10), ("the fall", 10, 100), ("large D", 100, 160000)]
@@ -93,8 +94,19 @@ def dashed(svg, x1, y1, x2, y2, color=INK_SOFT): svg.add(f'<line x1="{x1:.1f}" y
 
 
 def band(svg, top, bottom, pts):
-    """the range of D of published values, as a background color"""
-    a, b = X(pts[0][0]), X(pts[-1][0]); svg.add(f'<rect x="{a:.1f}" y="{top}" width="{b - a:.1f}" height="{bottom - top}" fill="{THEIRS}" fill-opacity="0.055"/>')
+    """the range of D of published values, as a light background"""
+    a, b = X(pts[0][0]), X(pts[-1][0]); svg.add(f'<rect x="{a:.1f}" y="{top}" width="{b - a:.1f}" height="{bottom - top}" fill="{INK}" fill-opacity="{TINT}"/>')
+
+
+def outline(svg, pts, at, lines, dx, dy):
+    """a line around the published part of a curve, pts in the picture's units, and at its point nearest `at` the names of who published it"""
+    keep = [pts[0]]
+    for q in pts[1:]:
+        if math.hypot(q[0] - keep[-1][0], q[1] - keep[-1][1]) > 3: keep.append(q)
+    path = " L".join(f"{x:.1f},{y:.1f}" for x, y in keep)
+    for color, width, op in ((THEIRS, 15, 1), (SURFACE, 12, 1), (INK, 12, TINT)): svg.add(f'<path d="M{path}" fill="none" stroke="{color}" stroke-width="{width}" stroke-opacity="{op}" stroke-linecap="round" stroke-linejoin="round"/>')
+    x, y = min(keep, key=lambda q: abs(q[0] - at)); svg.add(f'<line x1="{x + 7:.1f}" y1="{y + math.copysign(3, dy):.1f}" x2="{x + dx - 5:.1f}" y2="{y + dy - 4:.1f}" stroke="{THEIRS}" stroke-width="1.5"/>')
+    for k, (who, text) in enumerate(lines): svg.add(f'<text x="{x + dx:.1f}" y="{y + dy + 16 * k:.1f}" font-size="12" fill="{INK}"><tspan font-weight="bold">{who}:</tspan> {text}</text>')
 
 
 def upright(svg, y, text): svg.add(f'<text x="18" y="{y:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 18 {y:.0f})">{text}</text>')
@@ -142,25 +154,26 @@ def main(argv):
     svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="4" fill="{SURFACE}" stroke="{INK_SOFT}" stroke-width="1.3"/>'); svg.text(cx + 10, y + 6, "not final", size=12, fill=INK)
     y += 22; cx = 24
     for c, label in ((PROOF, "proved"), (FIT, "fitted formula")): svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="5" fill="{c}"/>'); svg.text(cx + 10, y + 6, label, size=12, fill=INK); cx += 34 + 6.3 * len(label)
-    svg.add(f'<rect x="{cx - 5}" y="{y - 4}" width="18" height="12" fill="{THEIRS}" fill-opacity="0.1"/>'); svg.text(cx + 18, y + 6, "range published by others", size=12, fill=INK)
+    svg.add(f'<rect x="{cx - 5}" y="{y - 4}" width="24" height="12" rx="6" fill="none" stroke="{THEIRS}" stroke-width="1.5"/>'); svg.text(cx + 25, y + 6, "published earlier", size=12, fill=INK)
 
     theirs, ecker, bland = published(); exponents = sorted(ecker + bland); top, h = y + 46, 220; Y = lambda v: top + h * (3.75 - v) / (3.75 - 1.5)  # noqa: E731
     band(svg, top, top + h, theirs); areas(svg, top, top + h, True); frame(svg, top, top + h, (1.5, 2, 2.5, 3, 3.5), Y, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "echo period Δ")
+    outline(svg, [(X(d), Y(v)) for d, v, *_ in period if theirs[0][0] <= d <= theirs[-1][0]], X(10), [("Ecker et al. 2026", f"D = {theirs[0][0]:g} to {theirs[-1][0]:g}")], 40, -36)
     dashed(svg, X(80), Y(LIMIT["Delta"]), INF, Y(LIMIT["Delta"]))
     for d, v, m, e, ok in sorted(period, key=lambda p: (p[2] == "RT", p[0])): dot(svg, X(d), Y(v), COLOR[m], f"D {d:.10g}: {v:.10g}" + ("" if ok else " (not final)"), ok)
     dot(svg, INF, Y(LIMIT["Delta"]), PROOF, "D = ∞: 1.643893745125357514 (proved)", True, 4)
     print("published:", ", ".join(f"{n} {len(v)} values, D {v[0][0]:g} to {v[-1][0]:g}" for n, v in (("period, Ecker et al. 2026", theirs), ("exponent, Ecker et al. 2026", ecker), ("exponent, Bland 2007", bland))))
-    svg.text(X(240), Y(2.75), "published by others:", size=12, fill=INK); svg.text(X(240), Y(2.75) + 16, f"D = {theirs[0][0]:g} to {theirs[-1][0]:g} (Ecker et al. 2026)", size=12, fill=INK)
     small = min((p for p in period if p[0] < 3.1), key=lambda p: p[1]); high = max(period, key=lambda p: p[1]); assert abs(small[1] - 1.917) < 1e-3 and abs(small[0] - 3.0011) < 3e-4; four = next(p for p in period if p[0] == 4)
-    svg.text(X(high[0]) - 8, Y(high[1]) - 8, f"highest: {high[1]:.3f} at D = {high[0]:.2f}", size=12, fill=INK, anchor="end"); svg.text(X(four[0]) + 12, Y(four[1]) + 4, f"D = 4: {four[1]:.4f}", size=12, fill=INK, weight="bold")
+    svg.text(X(high[0]) - 14, Y(high[1]) - 9, f"highest: {high[1]:.3f} at D = {high[0]:.2f}", size=12, fill=INK, anchor="end"); svg.text(X(four[0]) + 22, Y(four[1]) + 1, f"D = 4: {four[1]:.4f}", size=12, fill=INK, weight="bold")
     svg.text(X(small[0]), Y(small[1]) + 22, "1.917 near D = 3.0011", size=12, fill=INK, anchor="middle"); svg.text(INF, Y(LIMIT["Delta"]) - 14, "limit 1.6439", size=12, fill=INK, anchor="end")
     svg.text(X(period[0][0]) + 12, Y(period[0][1]) + 4, f"{period[0][1]:.3f}", size=12, fill=INK)
 
     top, h = top + h + 22, 150; G = lambda v: top + h * (0.55 - v) / 0.5  # noqa: E731
     band(svg, top, top + h, exponents); areas(svg, top, top + h, False); frame(svg, top, top + h, (0.1, 0.2, 0.3, 0.4, 0.5), G, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "critical exponent γ"); dashed(svg, X(80), G(0.5), INF, G(0.5))
+    outline(svg, [(X(d), G(v)) for d, v, _ in gamma if exponents[0][0] <= d <= exponents[-1][0]], X(5.5),
+            [("Bland 2007", f"D = {bland[0][0]:g} to {bland[-1][0]:g}"), ("Ecker et al. 2026", f"D = {ecker[0][0]:g} to {ecker[-1][0]:g}")], 34, 50)
     for d, v, m in gamma: dot(svg, X(d), G(v), COLOR[m], f"D {d:.10g}: {v:.8g}")
-    svg.text(X(115), G(0.29), "published by others:", size=12, fill=INK); svg.text(X(115), G(0.29) + 16, f"D = {bland[0][0]:g} to {bland[-1][0]:g} (Bland 2007), {ecker[0][0]:g} to {ecker[-1][0]:g}", size=12, fill=INK); svg.text(X(115), G(0.29) + 32, "(Ecker et al. 2026)", size=12, fill=INK)
-    dot(svg, INF, G(0.5), PROOF, "D = ∞: 1/2", True, 4); g4 = next(v for d, v, m in gamma if d == 4); svg.text(X(4) + 12, G(g4) + 6, f"D = 4: {g4:.4f}", size=12, fill=INK, weight="bold"); svg.text(INF, G(0.5) + 19, "limit 1/2", size=12, fill=INK, anchor="end")
+    dot(svg, INF, G(0.5), PROOF, "D = ∞: 1/2", True, 4); g4 = next(v for d, v, m in gamma if d == 4); svg.text(X(4) - 16, G(g4) - 6, f"D = 4: {g4:.4f}", size=12, fill=INK, anchor="end", weight="bold"); svg.text(INF, G(0.5) + 19, "limit 1/2", size=12, fill=INK, anchor="end")
     svg.text(X(gamma[0][0]) - 10, G(gamma[0][1]) - 4, f"{gamma[0][1]:.3f} at D = {gamma[0][0]:.4f}", size=12, fill=INK, anchor="end")
 
     top, h = top + h + 22, 130; E = lambda v: top + h * (-8 - max(math.log10(v), -28)) / 20  # noqa: E731
