@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""far_box_bn.py: b_N by a float64 product with a proved bound of its rounding, in place of the exact product X' V_N (#89, proof/A_far_box.md section 1).
+
+    far_box_bn.py estimate --center=C --fields=F --J= --M= --M2= --Lm= --N1= --J0= [--out=OUT.json]    what the bound adds to b_N on one case: actual error, bound, norms
+    far_box_bn.py check --center=C --fields=F [--mutate=nobound|modulus|single]                     controls, exit 1 when one fails
+
+For the float matrix product G = fl(X V) of complex matrices (X: m x k, V: k x q) the standard algorithm gives, for each entry, |fl(G) - G| <= sqrt(2) gamma_{2k} (|X||V|) with
+gamma_n = n u/(1 - n u) (Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., Lemma 3.1 for the real inner product of length 2k, any order of summation, also with
+fused multiply-add): the real part of an entry is sum (xr vr - xi vi), a real inner product of length 2k whose absolute sum is at most sum |x||v| (|xr vr| + |xi vi| <= |x||v|), and
+likewise the imaginary part sum (xr vi + xi vr). The assumption is that the library's complex matmul is the standard algorithm (OpenBLAS zgemm is; a 3M algorithm is not), tested by `check`.
+The weighted 2-norm of the error is at most the Schur norm (or Frobenius norm) of the weighted bound matrix. Python-flint 0.9.0 (exact product in balls for the control), numpy.
+No 80-bit type is used (ARM Macs run it)."""
+import json
+import os
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+KW = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
+POS = [v for v in sys.argv[1:] if not v.startswith("--")]
+MUTATE = KW.get("mutate")
+_argv = sys.argv; sys.argv = sys.argv[:1]
+import far_weighted_block as fb  # noqa: E402
+sys.argv = _argv
+
+MARG = fb.MARG
+
+
+def gam_u(k, u):
+    return k * u / (1 - k * u) * 1.01
+
+
+def product_bound(X, V, u=fb.U, mutate=None):
+    """the entrywise bound of the rounding of fl(X V) in the unweighted entries: sqrt(2) gamma_{2k} (|X||V|), the nonnegative product itself in float with the margin of its own
+    rounding (relative gamma_{k+2} u-scaled, taken as the same gamma_{2k} again)"""
+    k = X.shape[1]; A = np.abs(X); B = np.abs(V)
+    if mutate == "modulus": A = np.abs(X @ V); B = None
+    P = A if B is None else A @ B
+    c = np.sqrt(2.0) * gam_u(2 * k, u) * (1 + gam_u(2 * k, u)) * MARG
+    if mutate == "nobound": c = 0.0
+    if mutate == "single": c = np.sqrt(2.0) * gam_u(2, u) * MARG
+    return c * P
+
+
+def norm_upper(Bw):
+    """an upper bound of the 2-norm of a nonnegative matrix: min of Schur and Frobenius, with the margin of the float sums"""
+    return min(fb.schur_upper(Bw), float(np.linalg.norm(Bw)) * MARG)
+
+
+def product_float(X, V, wB, wc, u=fb.U, dt=complex, mutate=None):
+    """W_B X V W_c^-1 with the product X V in float (dtype dt, rounding unit u): returns (float matrix, bound of the weighted error in 2-norm). The exact entries of X and V are the
+    float numbers given, the weights are applied in float (fb.wround for them)"""
+    G = (X.astype(dt) @ V.astype(dt)).astype(complex)
+    Bw = product_bound(X, V, u, mutate) * wB[:, None] / wc[None, :]; Gw = G * wB[:, None] / wc[None, :]
+    return Gw, norm_upper(Bw) + fb.wround(Gw), Bw
+
+
+def b_parts(W, mt):
+    """the blocks of b_N's matrix as in far_weighted_block.block_constants: [(X[:, :n], Vb_sign, wc)] for both signs"""
+    n = W.n; idx = W.cx[W.cx < mt.nc - 1]; return [(W.X[:, :n], W.cols(idx, sg, W.rb), W.wc[idx]) for sg in (1, -1)], idx
+
+
+def estimate(center, fields, J, M, M2, Lm, N1, J0, sw=2.0):
+    t0 = time.time(); fl = fb.load_fields(fields); mt = fb.section(fl, J, M, M2, Lm, N1); t_sec = time.time() - t0
+    wf = fb.fwh.wfun("H", sw, float(J0)); W = fb.fwh.Whole(mt, J, M, wf); dag, a = W.block(); n = W.n; wB = W.wB
+    parts, idx = b_parts(W, mt); out = dict(J=J, M=M, M2=M2, Lm=Lm, N1=N1, J0=J0, n=n, ncols=2 * len(idx), a_dag=dag, t_section=t_sec)
+    exact, flt, bnd = [], [], []; act = 0.0; t1 = time.time(); ex_t = 0.0; fl_t = 0.0
+    for X, Vb, wc in parts:
+        t2 = time.time(); mid, rad, _ = fb.exact_matmul(X, Vb); ex_t += time.time() - t2
+        Gx = mid * wB[:, None] / wc[None, :]; exact.append(Gx)
+        t2 = time.time(); Gf, bd, Bw = product_float(X, Vb, wB, wc, mutate=MUTATE if MUTATE in ("nobound", "modulus", "single") else None); fl_t += time.time() - t2; flt.append(Gf); bnd.append(Bw)
+        act = max(act, float(np.linalg.norm(Gf - Gx, 2)))
+    Ge = np.concatenate(exact, axis=1); Gf = np.concatenate(flt, axis=1); Bw = np.concatenate(bnd, axis=1)
+    bN_exact, _ = fb.op_upper(Ge); bN_float, _ = fb.op_upper(Gf)
+    out.update(bN_exact=bN_exact, bN_float_product=bN_float, err_actual=float(np.linalg.norm(Gf - Ge, 2)), bound_schur=fb.schur_upper(Bw), bound_frob=float(np.linalg.norm(Bw)) * MARG,
+               bound_used=norm_upper(Bw) + fb.wround(Gf), t_exact=ex_t, t_float=fl_t, abs_prod_norm=fb.schur_upper(Bw) / (np.sqrt(2.0) * gam_u(2 * n, fb.U)), added=norm_upper(Bw) + fb.wround(Gf), added_over_bN=(norm_upper(Bw) + fb.wround(Gf)) / bN_exact)
+    print(json.dumps(out), flush=True)
+    if "out" in KW: json.dump(out, open(KW["out"], "w"), indent=1, default=float)
+    return out
+
+
+def check():
+    bad = []; mut = MUTATE
+    def ok(name, cond, val):
+        print(f"{'ok  ' if cond else 'FAIL'} {name}: {val}", flush=True)
+        if not cond: bad.append(name)
+    rng = np.random.default_rng(11); m, k, q = 40, 300, 50
+    X = (rng.standard_normal((m, k)) + 1j * rng.standard_normal((m, k))) * 10.0 ** rng.uniform(-3, 6, (m, k)); V = (rng.standard_normal((k, q)) + 1j * rng.standard_normal((k, q))) * 10.0 ** rng.uniform(-3, 3, (k, q))
+    X[:, 1::2] = -X[:, ::2][:, :X[:, 1::2].shape[1]] * (1 + 1e-9 * rng.standard_normal((m, X[:, 1::2].shape[1])))
+    V[1::2] = V[::2][:V[1::2].shape[0]] * (1 + 1e-9 * rng.standard_normal((V[1::2].shape[0], q)))               # cancelling pairs: |X||V| >> |X V|
+    one = np.ones(m); onec = np.ones(q)
+    mid, rad, _ = fb.exact_matmul(X, V)
+    for name, dt, u in (("complex128", complex, fb.U), ("complex64 (u 2^-24, bound x 2^29 of the 64-bit one)", np.complex64, 2.0 ** -24)):
+        Xr = X.astype(dt).astype(complex); Vr = V.astype(dt).astype(complex); midr, radr, _ = fb.exact_matmul(Xr, Vr)
+        G, bd, Bw = product_float(Xr, Vr, one, onec, u, dt, mut if mut in ("nobound", "modulus", "single") else None)
+        err = float(np.linalg.norm(G - midr, 2))
+        ok(f"{name}: the product's rounding is below the bound", err <= bd, (err, bd)); ok(f"{name}: the bound is within 1e5 of the rounding made", bd <= 1e5 * max(err, 1e-300), (bd, err))
+    k = 300; d = 0.6 * 2.0 ** -23; Xp = np.tile(np.concatenate([[1.0], np.full(k - 1, d)]).astype(np.complex64), (8, 1)).astype(complex); Vp = np.ones((k, 8), complex)
+    midp, _, _ = fb.exact_matmul(Xp, Vp); G, bd, _ = product_float(Xp, Vp, np.ones(8), np.ones(8), 2.0 ** -24, np.complex64, mut if mut in ("nobound", "modulus", "single") else None)
+    err = float(np.linalg.norm(G - midp, 2)); ok("planted complex64 sum of 1 and 299 half-ulp-and-more terms: the rounding is below the bound and the bound is within 20x of it", err <= bd <= 20 * err, (err, bd))
+    if "fields" in KW:
+        o = estimate(KW["center"], KW["fields"], 8, 5, 11, 40, 20, 45)
+        ok("small case: the float product's error against the exact product is below the bound", o["err_actual"] <= o["bound_used"], (o["err_actual"], o["bound_used"]))
+        ok("small case: the certified b_N with the float product (norm of the float matrix + bound) is above the exact product's and within 1e-6 of it", o["bN_exact"] * (1 - 1e-9) <= o["bN_float_product"] + o["bound_used"] <= o["bN_exact"] * (1 + 1e-6), (o["bN_float_product"] + o["bound_used"], o["bN_exact"]))
+    print("exit", 1 if bad else 0); return 1 if bad else 0
+
+
+def main():
+    cmd = POS[0] if POS else "check"
+    if cmd == "estimate":
+        return 0 if estimate(KW["center"], KW["fields"], *(int(KW[k]) for k in ("J", "M", "M2", "Lm", "N1", "J0"))) else 1
+    if cmd == "check": return check()
+    print(__doc__); return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
