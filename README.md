@@ -15,7 +15,10 @@ the same for all initial data and depend on D.
   of them exists for every real D ≥ 10,002 and at D = ∞ (certified, computer-assisted).
 - **There are smooth solutions without an echo**, infinitely many at every real D > 3 (computer-assisted proof).
 
-![Two panels by dimension D from 3 to 1000: the echo period rises to 3.47 near D = 4 and falls to its limit 1.6439; the critical exponent rises from 0.13 to its limit 1/2](hp/data/first_graph.svg)
+<p align="center">
+<img src="hp/data/first_period.svg" width="330" alt="Echo period by dimension D from 3 to 1000: it peaks at 3.47 near D = 4 and falls to its limit 1.6439">
+<img src="hp/data/first_exponent.svg" width="330" alt="Critical exponent by dimension D from 3 to 1000: it rises from 0.10 to its limit 1/2">
+</p>
 
 The echo period and the critical exponent of Choptuik's solution by dimension. The curves join solved points, and the
 dashed lines are the limits at D = ∞. [The detailed figure](METHODS.md#the-points-of-the-detailed-figure) shows every
@@ -228,7 +231,7 @@ As D falls from 4, Δ rises to 3.4668 near D = 3.76. Δ has a minimum, 1.917, ne
 at the lowest solved point, D = 3.0000056 (numerical evidence). Whether Δ has a limit at D = 3 is open. No law we tried
 follows the points down to there ([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)).
 
-![The first solution's echo period at every D, then D = 3 to 4, then D = 3 to 3.1 stretched toward D = 3](solver/rt/rt_low_end.svg)
+[![The first solution's echo period at every D, then D = 3 to 4, then D = 3 to 3.1 stretched toward D = 3](solver/rt/rt_low_end_small.svg)](solver/rt/rt_low_end.svg)
 
 The first solution over the whole range, then enlarged twice toward D = 3.
 
@@ -253,7 +256,7 @@ In the logarithmic time τ every field of the solution repeats after τ advances
 D ≈ 45 up the field at the center is close to a single harmonic, which holds 99.2–99.4% of the power. Near D = 3 it is a
 narrow pulse (numerical evidence, [table](LARGE_D.md#the-shape-of-the-echo)).
 
-![The echo itself: the center field over one period at D = 3.044, 4, 8, 16.76, 45.05, 60.96 and 73.27, each scaled to its peak, with a pure first harmonic as the limit shape](hp/echo_shapes.svg)
+[![The echo itself: the center field over one period at D = 3.044, 4, 8, 16.76, 45.05, 60.96 and 73.27, each scaled to its peak, with a pure first harmonic as the limit shape](hp/echo_shapes_small.svg)](hp/echo_shapes.svg)
 
 The field at the center over one period, each curve divided by its peak. In physical terms:
 
@@ -268,7 +271,7 @@ The field at the center over one period, each curve divided by its peak. In phys
 The equations have more than one echoing solution. Solution 1 is Choptuik's, and ten more are solved (numerical
 evidence). Solution 2 is also certified, for every real D ≥ 10,002 and at D = ∞.
 
-![Every echoing solution found so far: the echo period by dimension](hp/data/solutions_all_D.svg)
+[![Every echoing solution found so far: the echo period by dimension](hp/data/solutions_all_D_small.svg)](hp/data/solutions_all_D.svg)
 
 The echo period of solutions 1 to 11. For each of solutions 2 to 11 one polynomial in 1/(D − 2) gives the period from
 the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
@@ -286,7 +289,7 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 | 10 | 27 | 56 |
 | 11 | 30 | 56 |
 
-![Every solved point of the 11 solutions by dimension, colored by the method that solved it, with one lane per solution](hp/data/solutions_by_method.svg)
+[![Every solved point of the 11 solutions by dimension, colored by the method that solved it, with one lane per solution](hp/data/solutions_by_method_small.svg)](hp/data/solutions_by_method.svg)
 
 Every point of the 11 solutions, colored by the method that solved it (`python3 hp/plot_methods.py`). Near D = 3 the
 points come from the equations of Reiterer and Trubowitz, at large D from Gundlach's, and for solutions 4 to 11 mostly
@@ -314,7 +317,7 @@ In these smooth solutions the field keeps its shape while it shrinks, and the sc
 are infinitely many at every real D > 3 ([paper](paper/echofree/echofree.pdf), computer-assisted). Numbered by the drift
 rate r, smallest first, number 1 has r² = (D − 2)/(D − 1).
 
-![Drift rate of the echo-free solutions 1 to 8 by dimension: solved points on the lines of one formula](solver/newmath/no_echo_every_D_formula.svg)
+[![Drift rate of the echo-free solutions 1 to 8 by dimension: solved points on the lines of one formula](solver/newmath/no_echo_every_D_formula_small.svg)](solver/newmath/no_echo_every_D_formula.svg)
 
 The drift rates of numbers 1 to 8. From number 3 up one formula gives r in every dimension (numerical evidence). With
 
