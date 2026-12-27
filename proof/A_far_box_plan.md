@@ -3,8 +3,7 @@
 Status word of every number: *numerical evidence* (float64, no balls). Code:
 [far_box_plan.py](../solver/inner_conv/far_box_plan.py), table
 [far_box_plan.csv](../solver/inner_conv/data/far_box_plan.csv). It imports `far_weighted`, `far_weighted_whole`,
-`far_weighted_quad` and `conv.py` and edits none of them. Notation of
-[A_far_weighted_block.md](A_far_weighted_block.md).
+`far_weighted_quad` and `conv.py` and edits none of them.
 
 ## Verdict
 **Do it, as one box over e in [1/173, 1/98] (D 100 to 175), after two repairs of the block program.** As it stands the
@@ -26,8 +25,7 @@ once per box 73 h; a float product with a bound for b_N 65 h; FFT products in th
 Centres at M 33, J 90 by `conv.py` from the stored D 100 centre. a, a†, b_N, c, d_N: `far_weighted_whole` on a section
 with M2 = M + 24; dH, D2 (ν₁ = M2 + 2), K Z̃₂ (K sharp 89.96): from the state; b_Q: Lemma D1. **S**: the certified strip
 (σ ≤ 0.19) with the losses of the D 100 run (a + a†·4.06×10⁻¹⁰, b_N + a†·3.93×10⁻¹⁰, d_N + 0.0103); **F**: the float64
-strip (σ ≤ 0.6). A row is the cheapest (J, M, M2) with Z ≤ 0.8 of a grid (J 45 to 90, M 17 to 33; D 175: J ≤ 75, M ≤
-25).
+strip (σ ≤ 0.6). A row: the cheapest (J, M, M2) with Z ≤ 0.8 of a grid (J 45 to 90, M 17 to 33; D 175: J ≤ 75, M ≤ 25).
 
 | D | J, M, M2 (S) | a† | b = (b_N, b_Q) | c | d = (d_N, D2, dH) | λ | Z | K Z̃₂ | allowed R | M2 (F) |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -41,7 +39,7 @@ Allowed R = (1 − Z)²/(2 a† K Z̃₂ G²). **Check at D 100** (`check100`, e
 8.9002035×10⁷, b_N 0.5447284, c 0.0706996, d_N 0.3523992; blk_full3.json `float` (M2 167) differs by −1.6×10⁻¹⁰,
 +6×10⁻¹⁴, −3.3×10⁻⁷, −6×10⁻¹². `a` is the float product's rounding (2.4×10⁻⁷ against 2.1×10⁻⁷). `--mutate=noweight`
 exits 1. J is set by b_N (D 100: J 75 gives b_N 0.61, J 60 gives 1.83) and dH (0.611 at J 90); M by d_N (0.38 at M 29,
-0.47 at M 17); M2 by b_Q, that is by σ. From D 150 λ > 1 and Z = λc + d binds.
+0.47 at M 17); M2 by b_Q, that is by σ. From D 150 λ > 1, so b may exceed 1.
 
 ## 2. How wide a box can be (`diffs`, `width`, `escan`, `decay`)
 Differences in e (block J 60, M 21; X′ the inverse at the centre; the first is linear from Δe 10⁻⁹ to 10⁻⁵):
@@ -61,7 +59,7 @@ fit above the float64 floor of the centre, 10⁻¹³):
 | pieces | N | terms of X′ | terms of centre (tail ≤ 10⁻¹⁴) | ρ of X′ | ρ of X′V_N | ρ of centre |
 |---|---|---|---|---|---|---|
 | 1 | 17 | 12 | 9 | 7.3 | 4.6 | 63 |
-| 2 | 11 | 9 | 7 to 9 | 11 to 13 | 5.2 to 5.5 | 79 to 129 |
+| 2 | 11 | 9 | 7 | 11 to 13 | 5.2 to 5.5 | 79 to 129 |
 | 4 | 9 | 7 | 7 | 20 to 24 | 7.9 to 8.7 | 257 to 269 |
 
 The coefficients of X′ fall by 0.14 per degree on one piece. With block J 60, M 21 on a centre J 60, M 25 one piece
@@ -74,7 +72,7 @@ again needs 12 terms (ρ of X′ 7.2).
 | b_N: exact product X′V_N, Gram test | 2532 | 14.9 | yes | float product with a bound: about 1/25 |
 | d_N (Gram test) and c | 883 | 5.2 | degree 2 in e: about 8 nodes of 41 | 1/5 |
 | a (exact 3095³ product), float norms, a†, tails | 721 | 4.2 | yes (a† amplifies rounding); tails once | once |
-| not in the 4.7 h: D2 2937, x 1.2 1629, x 1.02 (assumed 1629), refine 732, defect 280 | 7200 | | D2 and x 1.2 once | |
+| not in the 4.7 h: D2 2937, x 1.2 1629, x 1.02 and centre constants (assumed 1629, 600), refine 732, defect 280 | 7800 | | D2, x 1.2, constants once | |
 
 The section is compute bound: about 30 products of 3×10¹³ flops at 7×10¹⁰ flop/s. One product by a 2-D FFT instead
 (141 powers, 226 harmonics, 48 columns, one thread, numpy; three runs) takes 1.15 to 1.27 s against 4.9 to 5.0 s; its
@@ -110,14 +108,15 @@ coefficient norms of 1 − X′A, X′V_N, c, d_N. R: the centre's tail (clean c
 | 5 | 0.011 | 2.01e7 | .461 | 1.50 | .0690 | .400 | .8045 | 1.98 | 6.9e-14 | 2.1e-15 | 33 |
 | 6 | 0.009 | 2.16e7 | .462 | 1.61 | .0690 | .400 | .8122 | 2.09 | 6.0e-14 | 9.1e-16 | **66** |
 
-**It closes from K 5; at K 6 the room is 66 on R and 0.19 on Z.** K 3 fails (a 25.8, R 1.8×10⁻⁹): the control. The
-ellipse factor 1/cos(π(K−1)/2N) on a† is 1.13, 1.22, 1.34 at K 5, 6, 7, so K 7 leaves less (52); b_N, c, d_N need degree
-2 (1.03).
+**It closes from K 5; at K 6 the room is 66 on R and 0.19 on Z.** K 3 fails (a 25.8, R 1.8×10⁻⁹); `--mutate=inverse0`
+and `center` exit 1. The ellipse factor 1/cos(π(K−1)/2N) on a† is 1.13, 1.22, 1.34 at K 5, 6, 7, so K 7 leaves less
+(52); b_N, c, d_N need degree 2 (1.03).
 
 ## 6. The plan (20 threads, 62 GB; N = ⌈π(K − 1)/(2 arccos(1/1.1))⌉ keeps a† within 10 %)
 K is the larger of the terms of X′ and of the centre (section 2). A box uses the sizes of the grid D at its lower end
-(S). Hours = nodes × node + once per box. Memory: V, the dense rows of d_N, the Gram embedding, scaled to 41.9 GiB at
-the run.
+(S). Hours = nodes × node + once per box. Check of the rule on the upper half, D 127.1 to 175 (`box`, N 30, J 60, M 21,
+M2q 144): K 9 closes with Z 0.825 and room 35 on R, K 8 with room 30; memory is V, the dense rows of d_N and the Gram
+embedding, scaled to 41.9 GiB at the run.
 
 | boxes | D | K, N each | J, M, M2, Lm, N1 | GiB | as run | tails once | + float b_N + FFT | strip 0.32, all |
 |---|---|---|---|---|---|---|---|---|
@@ -126,5 +125,6 @@ the run.
 | 4 | 100 to 112, 112 to 127, 127 to 147, 147 to 175 | 7, 22 | 90, 29, 158 and J 60 for the rest | 37 | 144 | 99 | 48 | 33 |
 | 1 | 130 to 175 | 9, 30 | 60, 21, 144, 202, 110 | 15 | 41 | 26 | 14 | 10 |
 
-Not done: the box test in balls; the centre at M 73 at each node; R in float64; full-size sections (b_N,
-d_N, a† at M2 = M + 24 equal them to 10⁻⁹ at D 100); the two repairs.
+Not done: the box test in balls; the centre at M 73 at each node; R in float64; full-size sections (b_N, d_N, a† at M2 =
+M + 24 equal them to 10⁻⁹ at D 100); the repairs. Box 5 of A_all.md used 61 nodes at K 10, this rule gives 33: with
+bounds as loose, every hour above is 1.5 to 1.8 times larger.
