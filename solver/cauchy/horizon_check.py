@@ -18,7 +18,7 @@ Stage 3: from that slice the field is carried along the outgoing rays in sigma (
 xi = 0 on the attracting outgoing ray, the horizon), until it is periodic in sigma.  The slope on the horizon is
 p = q e^z / k, and x is the mean of 2 p^2 in ln r.
 
-    horizon_check.py run SOLUTION:D [options]     one state; --mutate=coef|reverse, --scale=S for the controls
+    horizon_check.py run SOLUTION:D [options]     one state; --mutate=coef|reverse|c2, --scale=S for the controls
     horizon_check.py table                        the states of #1332, two grids each, against data/cauchy_horizon.csv;
                                                   writes solver/cauchy/data/horizon_check.csv (--out=FILE); exit code 1
                                                   when a state disagrees; --only=1:4,1:5 and --mutate=coef|reverse for
@@ -348,6 +348,17 @@ def horizon_numbers(rec, ns):
 
 
 def run_state(sol, D, M, grid, g1=0.05, nper=7, mutate=None, scale=1.0, keep=False):
+    global C2
+    saved = C2
+    if mutate == "c2":
+        C2 = 1.05 * C2
+    try:
+        return _run_state(sol, D, M, grid, g1, nper, mutate, scale, keep)
+    finally:
+        C2 = saved
+
+
+def _run_state(sol, D, M, grid, g1, nper, mutate, scale, keep):
     n = D - 2
     Delta, m = load_cone(sol, D, M)
     m = m[::int(grid["stride"])]
@@ -440,12 +451,13 @@ def table(out_path, mutate=None, only=None):
 
 
 def controls():
-    """a wrong coefficient (1% on (n-1)/2 in the k equation), the cone data in the wrong direction and the cone
-    field scaled by 1.001 must all move the results; the last by the amount the slope at 0.99 and 1.01 predicts"""
+    """a wrong coefficient (1% on (n-1)/2 in the k equation), 5% on the normalization of the field (the 2 in 2 m^2), the
+    cone data in the wrong direction and the cone field scaled by 1.001 must all move the results; the last by the amount
+    the slope at 0.99 and 1.01 predicts"""
     sol, D, M, ga, _ = STATES[0]
     ref = float(ref_row(sol, D)["two_p2"])
-    jobs = dict(base=(None, 1.0), coef=("coef", 1.0), reverse=("reverse", 1.0), up=(None, 1.001), up2=(None, 1.01),
-                lo2=(None, 0.99))
+    jobs = dict(base=(None, 1.0), coef=("coef", 1.0), reverse=("reverse", 1.0), c2=("c2", 1.0), up=(None, 1.001),
+                up2=(None, 1.01), lo2=(None, 0.99))
     with ProcessPoolExecutor(4) as ex:
         futs = {k: ex.submit(run_state, sol, D, M, ga, 0.05, 7, mu, sc) for k, (mu, sc) in jobs.items()}
         r = {k: f.result() for k, f in futs.items()}
@@ -459,6 +471,7 @@ def controls():
           f"measured {shift:+.2e}")
     seen = {"coef": abs((r["coef"]["x"] - ref) / ref) > TOL and r["coef"]["constraint"] > 1e-4 > r["base"]["constraint"],
             "reverse": abs((r["reverse"]["x"] - ref) / ref) > TOL,
+            "c2": abs((r["c2"]["x"] - ref) / ref) > TOL and abs(r["c2"]["pmax"] / r["base"]["pmax"] - 1) > TOL,
             "scale": abs(shift - slope * 1e-3) < 0.1 * abs(slope * 1e-3) and abs(shift) > 2e-5}
     for k, v in seen.items():
         print(f"  control {k}: {'seen' if v else 'NOT seen'}")
@@ -502,14 +515,20 @@ def epsfit(sol, D):
     x = np.cos(np.pi * np.arange(N + 1) / N)
     Vi = np.linalg.inv(np.polynomial.chebyshev.chebvander(x, N))
     env = np.sqrt(np.mean([(Vi @ Y[:-1]) ** 2 for Y in mar.snap], axis=0))
-    ps = []
-    for k0 in (10, 12, 14, 16, 20):
-        kk = np.arange(k0, N)
-        slope = np.linalg.lstsq(np.vstack([np.ones(len(kk)), np.log(kk)]).T, np.log(env[kk]), rcond=None)[0][1]
-        ps.append((-slope - 1) / 2)
-    ps = np.array(ps)
-    print(f"  Chebyshev tail, |c_k| ~ k^-(2p+1) over k0..{N - 1} (k0 = 10, 12, 14, 16, 20): p = "
-          f"{', '.join(f'{p:.4f}' for p in ps)}; median {np.median(ps):.4f} +- {(ps.max() - ps.min()) / 2:.4f} (half range)")
+    res = {}
+    for name, extra in (("k^-(2p+1)", False), ("k^-(2p+1) (1 + b/k)", True)):
+        ps = []
+        for k0 in (10, 12, 14, 16, 20):
+            kk = np.arange(k0, N)
+            cols = [np.ones(len(kk)), np.log(kk)] + ([1 / kk] if extra else [])
+            slope = np.linalg.lstsq(np.vstack(cols).T, np.log(env[kk]), rcond=None)[0][1]
+            ps.append((-slope - 1) / 2)
+        ps = np.array(ps)
+        res[extra] = np.median(ps)
+        print(f"  Chebyshev tail |c_k| ~ {name} over k0..{N - 1}, k0 = 10, 12, 14, 16, 20: p = "
+              f"{', '.join(f'{q:.4f}' for q in ps)}; median {np.median(ps):.4f} (half range {(ps.max() - ps.min()) / 2:.4f})")
+    print(f"  p = {(res[False] + res[True]) / 2:.4f} +- {abs(res[True] - res[False]) / 2:.4f} (midpoint of the two medians, "
+          f"half their difference); formula {p_formula:.4f}")
     return 0
 
 
