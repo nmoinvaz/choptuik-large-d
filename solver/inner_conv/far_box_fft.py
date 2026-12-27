@@ -213,11 +213,33 @@ def chunk():
     return 0
 
 
+def compare():
+    fl = fb.load_fields(KW["fields"]); J, M, M2, Lm, N1, J0 = (int(KW[k]) for k in ("J", "M", "M2", "Lm", "N1", "J0")); FFTMats.group = int(KW.get("group", 24)); FFTMats.pow2 = KW.get("pow2") == "1"
+    t0 = time.time(); ref = fb.section(fl, J, M, M2, Lm, N1, 1e-15); t_ref = time.time() - t0; t0 = time.time(); fm = FFTMats(fb.FloatFields(fl, N1), J, M2, Lm, N1, tol=1e-15); t_fft = time.time() - t0
+    wf, wc, inb = weights(fm, J, M, J0); wr = wf(fm.jr, fm.mr); keep = np.ones(fm.nc, bool); wrow = float(wr.max()); wrow_blk = float(wr[(fm.jr <= J) & (np.abs(fm.mr) <= M)].max())
+    err = float(np.linalg.norm((fm.V - ref.V) * wr[:, None] / wc[None, :]) * np.sqrt(2.0)); bound, res = fm.rounding(wrow, wc, keep); bblk, _ = fm.rounding(wrow_blk, wc, keep)
+    out = dict(J=J, M=M, M2=M2, Lm=Lm, N1=N1, P=fm.P, Q=fm.Q, nc=fm.nc, t_matmul=t_ref, t_fft=t_fft, fft_over_matmul=t_fft / t_ref, err=err, bound_allrows=bound, bound_blockrows=bblk, m_it=fm.m_it)
+    print(json.dumps(out)); return 0
+
+
+def piece():
+    """the FFT sweep of the first columns only (J small), at the sizes of a case: the time and the rounding bound from the logged norms, and what the bound adds to a and b_N if every piece's columns had the
+    first piece's per-column bound (the pieces' norms differ little: they start from unit columns of the same fields)"""
+    fl = fb.load_fields(KW["fields"]); J, M2, Lm, N1, J0 = (int(KW[k]) for k in ("J", "M2", "Lm", "N1", "J0")); FFTMats.group = int(KW.get("group", 24)); JF = int(KW.get("JF", 90))
+    t0 = time.time(); fm = FFTMats(fb.FloatFields(fl, N1), J, M2, Lm, N1, tol=1e-15); t_fft = time.time() - t0
+    wf = fb.fwh.wfun("H", 2.0, float(J0)); wrow = float(wf(JF, 29)); mi = np.arange(1, M2 + 1, 2); jj, mm = np.repeat(np.arange(JF + 2), len(mi)), np.tile(mi, JF + 2); S = float(np.sqrt(2.0 * (1.0 / wf(jj, mm) ** 2).sum() + 2.0))
+    wc = np.append(wf(*fm.cols), 1.0); bound, res = fm.rounding(wrow, wc, np.ones(fm.nc, bool)); e_col = max(r["e_col"] for r in res); full = wrow * e_col * S
+    print(json.dumps(dict(J=J, M2=M2, Lm=Lm, N1=N1, P=fm.P, Q=fm.Q, nc=fm.nc, t_fft=t_fft, m_it=fm.m_it, e_col=[r["e_col"] for r in res], err_weighted_full=full, adds_to_a_and_bN=full * float(KW.get("a_dag", 8.9002e7)), rem=fm.rem)))
+    return 0
+
+
 def main():
     cmd = POS[0] if POS else ""
     if cmd == "estimate": return estimate()
     if cmd == "check": return check()
     if cmd == "chunk": return chunk()
+    if cmd == "compare": return compare()
+    if cmd == "piece": return piece()
     print(__doc__); return 2
 
 
