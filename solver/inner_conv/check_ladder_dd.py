@@ -34,9 +34,9 @@ CRATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ladder")
 
 def build(out, *features):
     subprocess.run(["cargo", "build", "--release", "--locked", "--quiet", "--bin", "ladder", "--manifest-path", f"{CRATE}/Cargo.toml", "--target-dir",
-                    f"{CRATE}/target", *(["--features", ",".join(features)] if features else [])], check=True,
+                    f"{CRATE}/target/check", *(["--features", ",".join(features)] if features else [])], check=True,
                    env={**os.environ, "RUSTFLAGS": "-C target-cpu=native"})
-    shutil.copy(f"{CRATE}/target/release/ladder", out)
+    shutil.copy(f"{CRATE}/target/check/release/ladder", out)
 
 
 def read(path):
