@@ -668,6 +668,18 @@ so does A's end reaching the centre. 2m/r next to the end moves with the step to
 not reproduce its own inside from one step to another: at t = 0.602, before it ends at 0.608, the steps 0.3 and 0.25
 differ by 1.1e-2 at the centre. Solution 1's control was not tested against this.
 
+**Does the change of label depend on the step?** Rules set at 04:32 UTC on 27 December 2026, before the runs.
+The end is not mended further, and the labels are unchanged.
+
+1. First solution 1's bisection at step 0.15 (h = 1/512, from 1.15). It must give a threshold, s falling tenfold on both
+   sides, with p* within 1e-5 of -0.0090614. If not, solution 2's table says nothing.
+2. Solution 2, E = 1e-5, h = 1/1024, step 0.15: the p of the step 0.3 runs around 0.00018611, at least 8 on each side,
+   and down to |p - p*| of 1e-8.
+3. It does not depend on the step if all three hold: exactly one change of label, within 1e-5 of the old p*; the
+   smallest s within 20 % of 4.10e-4 on both sides; the deep 2m/r passing 0.5 with no two neighbours more than 0.1
+   apart.
+4. If any fails, the result is "not decided".
+
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
 
