@@ -3,8 +3,9 @@
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 Scripts: `solver/newmath/winding_equations.py` (section 1), `no_echo_pairs.py` (section 2). No sentence here claims that
 a result is new. The question comes from Ecker, Ecker, Grumiller and Jechtl (arXiv:2602.10185, Sec. 8.3, "Winding
-modes"), as quoted in the issue; their text was not read for this note. The related 2 + 1 cases are Garfinkle
-(gr-qc/0008023) and Pretorius and Choptuik (gr-qc/0007008), cited only as the issue cites them.
+modes"), as quoted in the issue; their text was not read for this note. Logs of the runs are in the raw-data repository,
+folder `I1333-sprite1/` (named below by file). The related 2 + 1 cases are Garfinkle (gr-qc/0008023) and Pretorius and
+Choptuik (gr-qc/0007008), cited only as the issue cites them.
 
 ## 1. Which equations change
 
@@ -301,12 +302,12 @@ wall time for the whole list, the runs at larger $`K`$ included; the pairs are a
 and $`-0.5`$ as I expected for the nearest, and there are none above $`-1.58`$.
 
 *What ran.* 34 of the 52 cases $`(D, j)`$ with $`D = 4, 4.5, 5, 5.5, 6, 7, 8, 10, 12, 16, 22, 40, \infty`$ and
-$`j = 1 \dots 4`$ (the log lines are in the report). The rest were skipped, for one of two reasons, each printed by the
-script: the series of $`c`$ ends before the cone ($`u_2 \le u_c`$, no $`K`$ helps), D 4 for $`j \ge 2`$ at $`K = 80`$
-and the higher $`j`$ at $`D \le 7`$; or no $`K`$ up to 320 puts the limit below $`-4`$. D 4, $`r_1`$ was run at
-$`K = 240`$ (the strength is $`1.0734356`$, as in `NEW_MATH.md`; at $`K = 80`$ the root search returns another number)
-and is *not* in the table: the box ends at $`D - 3.02 = 0.98`$, below the planted rate 1 (the test is blind above
-$`D - 3`$, and 1 is $`D - 3`$ at $`D = 4`$), and the winding number is 3 against 1 real rate found.
+$`j = 1 \dots 4`$ (the log lines are in `final/` of the raw folder). The rest were skipped, for one of two reasons, each
+printed by the script: the series of $`c`$ ends before the cone ($`u_2 \le u_c`$, no $`K`$ helps), D 4 for $`j \ge 2`$
+at $`K = 80`$ and the higher $`j`$ at $`D \le 7`$; or no $`K`$ up to 320 puts the limit below $`-4`$. D 4, $`r_1`$ was
+run at $`K = 240`$ (the strength is $`1.0734356`$, as in `NEW_MATH.md`; at $`K = 80`$ the root search returns another
+number) and is *not* in the table: the box ends at $`D - 3.02 = 0.98`$, below the planted rate 1 (the test is blind
+above $`D - 3`$, and 1 is $`D - 3`$ at $`D = 4`$), and the winding number is 3 against 1 real rate found.
 
 ### 2.3 Result
 
@@ -380,9 +381,12 @@ rises toward zero as $`D`$ falls, by 0.29 per unit $`D`$ at $`D = 4.5`$ to 5, bu
 $`\mathrm{Re} = 0`$ only at $`D = 2.1`$ (outside $`D > 3`$), and meets $`\mathrm{Im} = 0`$ earlier, at $`D = 2.7`$: the
 pair would reach the real axis and split into two real decaying rates before it reached the imaginary axis. For $`r_3`$
 and $`r_4`$ the three smallest $`D`$ are 12 to 40 and the line is no guide (the identity of the pair is not followed
-between $`D`$ with a smooth $`\mathrm{Im}`$). **No pair crosses, and no bracket in $`D`$ was needed.** Had one crossed,
-its period would be $`2\pi/\mathrm{Im}\,\lambda`$: with $`\mathrm{Im}\,\lambda`$ between 0.2 and 0.56 for every stable
-pair, 16 to 33 in $`\tau`$, ten times the 1.6 to 3 of an echo.
+between $`D`$ with a smooth $`\mathrm{Im}`$). **No pair crosses, and no bracket in $`D`$ was needed.** (The bracket
+mode, `--bracket=Da,Db,Re,Im --level=L`, was only tested: on the pair of $`r_1`$ from $`D = 12`$ to 16 it finds
+$`\mathrm{Re}\,\lambda = -2.6`$ at $`D = 13.8188`$, period 17.171, exit 0, and for the level 0 it reports no sign
+change, exit 1; `bracket_*.log`.) Had one crossed, its period would be $`2\pi/\mathrm{Im}\,\lambda`$: with
+$`\mathrm{Im}\,\lambda`$ between 0.2 and 0.56 for every stable pair, 16 to 33 in $`\tau`$, ten times the 1.6 to 3 of an
+echo.
 
 ### 2.4 Verdict
 
