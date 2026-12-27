@@ -12,6 +12,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [BIAS.md](BIAS.md) | The held harmonics' bias |
 | [BOOTLOOPS.md](BOOTLOOPS.md) | BootLoops: what it is, and what it offers this project |
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
+| [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | Solution 1 from its past light cone to its future one (the Cauchy horizon) |
 | [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
 | [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
@@ -164,5 +165,6 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |
 | [TEN_ALL_D.md](TEN_ALL_D.md) | Solutions 10 and 11 at every D from 56 up: a polynomial in 1/(D - 2) each (#1326) |
 | [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md) | The third echoing solution below D 45 (#1326, #1328) |
+| [THRESHOLD_THEOREM.md](THRESHOLD_THEOREM.md) | Threshold of collapse: what a theorem for solution 1 would need (#1334) |
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |
 | [YANG_MILLS_AI.md](YANG_MILLS_AI.md) | Yang–Mills results made with AI, 2024–2026, and what they mean for this project |
