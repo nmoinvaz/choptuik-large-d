@@ -178,8 +178,8 @@ first left open. They were read once more, line by line, before this note was me
 
 **Limits.** The commutator coefficients are checked symbolically for k ≤ 4 only; Lemma 1 proves them for all k by hand.
 k1(D) in the table uses the nodes' norms (*numerical evidence*), but the theorem needs only that C_nl is finite and does
-not grow with k, which is *proved*. Not covered: D = ∞, non-spherical modes, completeness of the modes, the algebraic
-multiplicities (e) of smooth section 5.
+not grow with k, which is *proved*. Not covered: D = ∞, non-spherical modes, completeness of the modes.
+The three modes are simple for M_E and M_F ([A_all_modes_multiplicity.md](A_all_modes_multiplicity.md)).
 
 ## 8. Commands and controls
 From `solver/inner_conv` (70 s, exit 0; 67 checks):

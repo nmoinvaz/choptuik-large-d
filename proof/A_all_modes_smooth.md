@@ -164,8 +164,8 @@ chain of section 2. ∎ The A_all_modes_box.md count (three, *certified*) covers
 Not covered. (a) D = ∞: the cone is the center, k0 = ∞ and the free harmonic of A_all_modes_disc.md 3 is a smooth,
 non-analytic mode of the model. (b) Non-spherical modes. (c) Completeness of the modes: a perturbation is not shown to
 be a sum of eigenmodes; only eigenvectors and their chains are. (d) The region past the cone beyond X, and the
-solution's own extension. (e) The identification of M's algebraic multiplicities with the orders of the zeros of 1 −
-K(λ) (A_all_modes_cut.md 13 does it at D = ∞). (f) (HF).
+solution's own extension. (e) Closed: M's algebraic multiplicities are the orders of the zeros of 1 − K(λ), at finite D
+in [A_all_modes_multiplicity.md](A_all_modes_multiplicity.md) and at D = ∞ in A_all_modes_cut.md 13. (f) (HF).
 
 ## 6. Commands and controls
 From `solver/inner_conv`; the states are `conv.py zero first 46 0.05 3,7,13,17 --out=inf17.npz`, then

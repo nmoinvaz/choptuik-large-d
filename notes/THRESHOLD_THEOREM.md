@@ -21,9 +21,9 @@ were read; the long estimates were not.
 2. Known elsewhere: none in the form needed. The nearest are GHW Lemma 4.3 and MRRS Lemma 3.6. Both correct the data
    along the growing modes, for a flow in continuous time. The proofs show that corrected data exist (a continuous map
    of a ball to itself, Brouwer's theorem). Neither shows that they are unique or form a Lipschitz manifold.
-3. In hand: 4 (L1 to L4), for spherical data at finite D ≥ 10026/13 = 771.2. At D = ∞ only L1 and a count in analytic
+3. In hand: 5 (L1 to L5), for spherical data at finite D ≥ 10026/13 = 771.2. At D = ∞ only L1 and a count in analytic
    series.
-4. Open: 5 (L5 to L9). Hardest: L9, that one side collapses and the other disperses; out of reach (section 6). Hardest
+4. Open: 4 (L6 to L9). Hardest: L9, that one side collapses and the other disperses; out of reach (section 6). Hardest
    of the local part: L6, the nonlinear map in a space with k ≥ k1(D) derivatives, 1060 of them at D = 2002.
 5. Do finite D first. D = ∞ is a different problem (parabolic, cone = center, no energy space, selection conjectural).
 
@@ -50,16 +50,17 @@ L1 solution ─ L2 space + flow ─ L3 modes ─ L4 count ─┐
 | L2 | a space F ∋ solution 1, smooth data, the cone, on which the flow over one echo M is bounded with essential radius < e^(−0.1T) | proved here with certified inputs, D ≥ 772, spherical: Thm E ([A_all_modes_energy.md](../proof/A_all_modes_energy.md)), Thm A ([A_all_modes_smooth.md](../proof/A_all_modes_smooth.md)); reviewed once. D ∈ [175, 772) and D = ∞ not covered | rerun `mode_energy_check.py all` with the certified sup\|c\| and q of `cone_range.csv` below 772: minutes; fails if k1(D) is not finite or the flux at X changes sign |
 | L3 | a mode of M_F with \|ν\| > e^(−0.1T) is analytic, so counted in E | certified here, D ≥ 772 (Lemma B, Thm E; the sum over the harmonics is in section 2 of [A_all_modes_smooth.md](../proof/A_all_modes_smooth.md)) | none beyond L2 |
 | L4 | exactly 3 eigenvalues outside: λ = 0, 1 and one growing, which is real and above 1.5 (the number g = 1 is used by L5, L7, L8; the last two facts by L8) | certified here: D ≥ 772 ([A_all_modes_box.md](../proof/A_all_modes_box.md)), D = ∞ ([A_all_modes.md](../proof/A_all_modes.md)) | a fifth box at D ∈ [175, 772): hours per box (not estimated); a crossing ends the plan there |
-| L5 | M = P ⊕ M(1−P), rank P = 3, ‖M^m(1−P)‖ ≤ C r^m for every r > spectral radius | plan: Riesz projection + Gelfand from L2 to L4. L4 counts eigenvalues, so it gives rank P ≥ 3; rank 3 needs step S1. C is large: \|M\|₂ = 350.7 for solution 1 at D = ∞, J = 40 ([A_all_modes_second.md](../proof/A_all_modes_second.md) 5) | the norms of M^m on the non-growing part for m ≤ 5, from the monodromy of `mode_second.py floquet`: 7 min, 1 core, x86-64 (80-bit); C sets the size of the neighbourhood |
+| L5 | M = P ⊕ M(1−P), rank P = 3, ‖M^m(1−P)‖ ≤ C r^m for every r > spectral radius | proved here for D ≥ 772 with r = e^(−0.1T): the Corollary in [A_all_modes_multiplicity.md](../proof/A_all_modes_multiplicity.md) 5, from L2 to L4 and step S1; not yet reviewed. C is large: \|M\|₂ = 350.7 for solution 1 at D = ∞, J = 40 ([A_all_modes_second.md](../proof/A_all_modes_second.md) 5) | the norms of M^m on the non-growing part for m ≤ 5, from the monodromy of `mode_second.py floquet`: 7 min, 1 core, x86-64 (80-bit); C sets the size of the neighbourhood |
 | L6 | the nonlinear map is C¹ on F_k with no loss: c = exp(½∫E) nonlocal, the Einstein–scalar equations in the gauge of [A_all.md](../proof/A_all.md) 1 (c = 1 at the center), domain of dependence, k > (n−1)/2 | plan. The linear commutators are proved ([A_all_modes_energy.md](../proof/A_all_modes_energy.md) 3); the pointwise lemma gives the algebra | sympy: the level-k quadratic remainder for k ≤ 4 has no term with k + 1 derivatives of the perturbation; the size of `closure` (the whole linear check is 70 s), ulimit 3 GB |
 | L7 | a unique Lipschitz manifold of data converging to the orbit of solution 1 (parameters T, phase), co-dimension = growing modes besides the two shifts | plan, in two parts. Existence of corrected data: GHW Lemmas 4.2, 4.3 and MRRS Lemma 3.6, in continuous time. The unique Lipschitz graph: neither paper; the stable manifold theorem for a map (Hadamard–Perron) would give it from L5 and L6. Here: the echo map on F_k, or the extended system with θ as a state (a periodic orbit) | none cheap; the test is section 5 |
 | L8 | off the manifold the orbit leaves along ± the growing eigenfunction (cone field) | plan: from L4, L5 and L6 by invariant cones, since the growing rate is above those of the two shifts; L7 only names the two sides. Neither paper has it | none cheap |
 | L9 | one side forms a trapped surface, the other disperses | open; section 6 | none small |
 
-Three smaller steps, all open:
-- **S1, multiplicity.** L4 counts zeros of 1 − K(λ, e). At finite D it is not shown that a zero's order is the dimension
-  of M's root space there ([A_all_modes_smooth.md](../proof/A_all_modes_smooth.md) 5 (e)); at D = ∞ it is
-  ([A_all_modes_cut.md](../proof/A_all_modes_cut.md) 13).
+Three smaller steps, S1 done and S2, S3 open:
+- **S1, multiplicity** (*proved*, D ≥ 10026/13, not yet reviewed). The order of each counted zero of 1 − K(λ, e) is the
+  dimension of M's root space there, so rank P = 3 and the three modes are simple, on E and on F_k
+  ([A_all_modes_multiplicity.md](../proof/A_all_modes_multiplicity.md)). At D = ∞ it is section 13 of
+  [A_all_modes_cut.md](../proof/A_all_modes_cut.md).
 - **S2, the two shifts in the data.** GHW Lemma 4.3 writes the data as a function of T and c whose derivatives are the
   two symmetry modes. The modes are exact here at every D; the map into F_k is not built, and a change of T costs a
   derivative there.
@@ -181,9 +182,8 @@ H^k, whose solutions blow up with the profile of solution 1, with the two sides 
 ## 7. What the chain leaves out
 - Non-spherical data. The ℓ = 2 mode is marginal at D = ∞ and stable at large D (c₂ = −3.0324 in λ₂ = c₂/n,
   *conditional*, [L2_MODE.md](L2_MODE.md) 9). The theorem here is for spherical data, as the issue says.
-- Completeness (that M_F has no spectrum outside the circle besides the counted modes) is Lemma B plus L4; the
-  multiplicities (S1), with the Jordan structure of λ = 0 and 1, are not stated for F_k
-  ([A_all_modes_energy.md](../proof/A_all_modes_energy.md) 7).
+- Completeness (that M_F has no spectrum outside the circle besides the counted modes) is Lemma B plus L4, and
+  each of the three modes is simple there (S1). What M_F does inside the circle is not described.
 - Whether the data near solution 1 on a slice of a physical spacetime reach the F_k ball: the neighbourhood is of data
   on a ball of radius X|t0|, which fixes the interior only (domain of dependence, outflow at X).
 
