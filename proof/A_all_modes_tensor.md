@@ -1,7 +1,9 @@
 # A_all_modes_tensor: do tensor-type perturbations of the echoing solution decay? (#361, P13)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
-`solver/inner_conv/mode_tensor.py`, table `solver/inner_conv/data/mode_tensor.csv`. Not reviewed.
+`solver/inner_conv/mode_tensor.py`, table `solver/inner_conv/data/mode_tensor.csv`. The equation of section 1 and the D = ∞ rule are
+reviewed in [A_all_modes_shift_review.md](A_all_modes_shift_review.md) (section 6); the table and the finite-D runs are
+not.
 
 **Verdict.** No tensor mode grows, in the cases computed. For the first solution the rightmost growth rate is λ = −l to
 within 5×10⁻⁴ at D = ∞, 10000, 2002, 1114, 500 and 200, for l = 2, 3, 4, 6, 10, 20 (and l = 40, 100 where the truncation
@@ -98,7 +100,7 @@ second solution the test field has a growing pair λ_t = 0.2070 ± 1.187i (and 0
 only (8, with 9 eigenvalues of the block in the window, more than `modes` finds at M = 21) and is not used.
 
 Later: at D = ∞ each λ_t is a spherical rate of the same solution minus 2, so the tensor rates follow from the
-spherical ones ([A_all_modes_shift.md](A_all_modes_shift.md), *proved* there, with a table for solutions 1 to 5).
+spherical ones ([A_all_modes_shift.md](A_all_modes_shift.md), *proved* there, with a table for solutions 1 to 10).
 
 **Not proved.** (a) Any statement at finite D for all l: the table has l ≤ 20 (and 40, 100) and the program's truncation
 does not converge for l ≳ n/2 (l = 100 at D = 200: changes of 1 with J − 8 and M − 4), so it says nothing there. (b)
@@ -113,7 +115,7 @@ must use the profile, not only the sign of the potential. (d) The real exponent 
 falling D (−0.13 at l = 6, D = 200; about −1.4 at l = 10, D = 200 and l = 20, D = 500): it is not the rightmost there.
 
 ## 5. Forecast and its score
-Forecast (written after the first D = ∞ runs, `~/outtensor/forecast.md`): every rightmost λ within 0.05 of −l, largest
+Forecast (written after the first D = ∞ runs, `forecast.md` of raw folder `I361-tensor-sprite`): every rightmost λ within 0.05 of −l, largest
 Re λ below −1.9, none right of 0. Score: right for the first solution (largest shift 5e-4), wrong for the second
 (−1.793, shift 0.207). The task's own forecast, a shift of order one with l = 2 the case to watch, was wrong: the shift
 is 0 at D = ∞ by Proposition 1 and below 5e-4 at D ≥ 200.
@@ -167,7 +169,7 @@ solution with the light-cone condition would), the pair solved by shooting in x 
 harmonics in θ, and their stated decay rate, which was not read here (only the abstract; LIT_REVIEW.md L2122 records the
 source read in part).
 
-## 8. Commands (from `solver/inner_conv`, exit codes in `~/outtensor/REPORT.md`)
+## 8. Commands (from `solver/inner_conv`, exit codes in `REPORT.md` of raw folder `I361-tensor-sprite`)
 
     conv.py zero first 46 0.05 3,7,13,17 --out=first_inf.npz;  conv.py go first_inf.npz 17:46:0.05:D --out=st   (D = 10000, 2002, 1114, 500, 200)
     conv.py zero second 46 0.0361 5,7,9,11,13,15,17,19,21 --out=second_inf.npz

@@ -4,7 +4,7 @@ Reviewed: `nk_point.py` at `1b30b671c` against `b58842676` (rows left out, `c055
 `40933f462`), the bound of the second derivative of `1dde7ce1c`, and `nk_box_join_curv.py` (`b1c6f0733`) with
 [A_all_second_box.md](A_all_second_box.md). Not reviewed: the method ([A_all.md](A_all.md)). My code is
 `solver/inner_conv/box_code_review.py`; `selftest` runs every check below and its mutation. Numbers are from the logs
-of raw folder `I361-box-code-review-t5` (`selftest.log`, `diffs.log`).
+of raw folder `I361-box-code-review-sprite` (`selftest.log`, `diffs.log`).
 
 ## 1. Verdict
 
@@ -19,7 +19,7 @@ of raw folder `I361-box-code-review-t5` (`selftest.log`, `diffs.log`).
 | 5 | wording | A_all_second_box.md §7 | the planted box of the row for `nk_box_join_curv.py` is in no committed script (point 8) |
 | 6 | wording | A_all.md §3 and §4 | C_note 1.001e12 is below S″ 1.8e12; both are bounds (point 6) |
 
-Findings 1 and 3 cost one command each, no new samples; no finding changes a number of a run. Diffs are in REPORT.md.
+Findings 1 and 3 cost one command each, no new samples; no finding changes a number of a run. Diffs are in `REPORT.md` of that raw folder.
 Not done: `nk_curvature_check.py` (it needs a raw state I do not have), a run at D = 20002, a real X′ (`reflect` runs
 on random matrices).
 

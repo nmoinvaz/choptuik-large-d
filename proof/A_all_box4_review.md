@@ -22,7 +22,7 @@ Findings, ranked (none is a wrong bound; none changes the verdict):
 |---|---|---|
 | 1 | gap in the argument | The join at e = 21/6250 uses the third range's polynomial rebuilt from recomputed centers. Its ω coefficients differ from the certified ones in `nk_box3.json` by up to 2.3×10⁻¹⁸, and Y of the certified one is not stored. The join has room for 6.0×10⁻¹¹; the difference is not bounded from files. |
 | 2 | wording | A_all.md section 7 says the 2% margin on q "is measured by `nk_box.py margin` (running; no result yet)". There is no margin log for range 4. The code asserts that E's ball has radius below 10⁻⁹ (`nk_point.py` line 73; line 184 allows 10⁻² in the moved frames), and q rises by less than 0.1% on such a ball (below), so the 2% is ample. |
-| 3 | wording | Section 7 has no paragraph for range 4 (text proposed in REPORT.md). |
+| 3 | wording | Section 7 has no paragraph for range 4 (text proposed in `REPORT.md` of raw folder `I361-box4-review-sprite`). |
 
 ## The join, written from section 7 before nk_box.py's join was opened
 
