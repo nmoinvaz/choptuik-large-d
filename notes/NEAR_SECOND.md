@@ -11,7 +11,8 @@
   needs about 2.6e4 cells across the first slice: 43 minutes per double-double run (*assumed* cost model).
 - **Step 3 is run at D = 12, not near D = 20** (sections 8 to 10). Each of solution 2's growing modes can be added alone
   (section 9). With one tuned parameter, data near solution 1 reach its echo. Data near solution 2 hold one echo of
-  theirs, and whether they then reach solution 1 depends on the time step, so it is not decided (section 10).
+  theirs and, at smaller time steps, then reach solution 1. That is not decided: at step 0.1 the error at the moving end
+  makes other black holes near the change of label (section 10).
 - **Step 4 (search in three parameters) is not worth doing with this code.** The three modes grow at about 226 per echo
   (D 20, extrapolated). A fixed grid resolves 2.9 echoes only at 1e5 cells (10 hours per run), and a three-parameter
   search needs many runs. It needs a grid that follows the echo: a regrid by e^(−Δ) after each echo (new code).
@@ -413,11 +414,11 @@ python3 rt_shape.py check data/near_start_modes.csv
 ## 10. One parameter tuned at D = 12: solution 1 reached; solution 2's side not decided
 
 **Data near solution 1, tuned in one parameter, echo with its period and sit on a threshold. Which solution data near
-solution 2 end on is not decided: it depends on the time step.** At step 0.3, the step of every other run here, their
-change of label is where the moving end stops a run, and it is no threshold. At step 0.15 it is a threshold, and the
-runs at it hold solution 2's first echo and then echo with solution 1's period. Numerical evidence. Code:
-`solver/matter/near_tuned.py`; numbers: `solver/matter/data/near_tuned.csv` and `I1331-tuned-win2` of
-choptuik-large-d-raw2.
+solution 2 end on is not decided.** At step 0.3, the step of every other run here, their change of label is where the
+moving end stops a run. At steps 0.15 and 0.1 the runs next to p* hold solution 2's first echo and then echo with
+solution 1's period, but at step 0.1 two runs farther off are black holes from next to the end, which fails a condition
+fixed before them. Numerical evidence. Code: `solver/matter/near_tuned.py`; numbers: `solver/matter/data/near_tuned.csv`
+and `I1331-tuned-win2` of choptuik-large-d-raw2.
 
 **Data.** The slice of a stored state (section 9) with S (E g + p h) added to Π̃. S is the largest of |X|, |Π̃| on r ≤ 1
 (0.612 for solution 1, 1.259 for solution 2), E is fixed (1e-3, and 1e-5 in the second test) and p is the only tuned
@@ -751,6 +752,21 @@ nearer than that. If A and B pass all of it, the result is: numerical evidence, 
 tuned near solution 2 leads to solution 1, and the change of label is a threshold. If A fails, it is not decided, step
 0.15 is not converged, and B is not run. If only B fails, the failed condition is the result, with no further tries.
 
+**A does not pass, so it is not decided, and B was not run.** By the conditions above, step 0.15 is not converged. What
+fails is condition 1: five changes of label among 84 runs. One is at p* = 0.000187404858 +- 3.4e-12, as at step 0.15.
+The other four come from two runs, 5.1e-6 and 8.4e-6 above p*, among runs that halt at the end: they are black holes
+because 2m/r reaches 1.00000 at 0.94 and 0.92 of the end's radius. Conditions 2 to 4 pass.
+
+| Solution 2, E = 1e-5 | step 0.3 | step 0.15 | step 0.1 | h = 1/2048, step 0.15 |
+| :-- | :-- | :-- | :-- | :-- |
+| change of label at p | 0.000186112532 | 0.000187492966 | 0.000187404858 | not run |
+| changes of label | 5, within 8e-10 | 1 of 182 runs | 5 of 84 runs | not run |
+| smallest s: black hole, other side | 4.10e-4, 4.11e-4 | 2.4e-7, 2.1e-6 | 1.3e-6, 1.0e-5 | not run |
+| periods after solution 2's two near 2.89 and 2.84 | 2.235, no more | 2.379, 2.391, 2.389 | 2.379, 2.391 | not run |
+
+p* moves by 8.8e-8 from step 0.15 to 0.1, after 1.4e-6 from 0.3 to 0.15. The grid moves it more: a run timed at h =
+1/2048 and step 0.15, at p* - 1e-5, disperses where h = 1/1024 gives a black hole. That is one run, in no batch.
+
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
 
@@ -771,4 +787,6 @@ python3 near_tuned.py check --part=step
 passes; `--mutate=two`, `stretch`, `off`, `label`, `target`, `race`, `shallow`, `second` and `rounding` each make it
 exit 1. `--part=step` is the test at step 0.15 alone: it misses the bars on s and on 2m/r, and `--mutate=step` misses
 all seven. The mended ends are the `run` line with `--x0=1.00` and one of `--speed=1.10`, `--margin=32` or `--fill`, the
-floor with `--chunk=8`, and the other steps with `--cfl=0.25`.
+floor with `--chunk=8`, and the other steps with `--cfl=0.25`. The last two runs' conditions are graded by
+`near_tuned.py ab --a=DIR [--b=DIR]`, or `check --part=ab`, which exits 1 on A's condition 1 and the absent B;
+`--mutate=ab` misses all four of A's. The script that made them is `ab.sh` in the raw folder.
