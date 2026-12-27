@@ -168,7 +168,7 @@ def cone():
 
 
 def pairs(lo=5.5, hi=13.0, kmin=3):
-    """(D, k, step, F, dmin of k and k + 1) for consecutive solutions k >= kmin at the same D of solutions_all_D.csv with a plateau row"""
+    """(D, k, step, Delta of k) for consecutive solutions k >= kmin at the same D of solutions_all_D.csv with a plateau row"""
     sol = {}
     for r in csv.DictReader(open(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv"))):
         if r["best"] == "1":
@@ -176,86 +176,94 @@ def pairs(lo=5.5, hi=13.0, kmin=3):
     out = []
     for (D, k), Dl in sorted(sol.items()):
         if lo <= D <= hi and k >= kmin and (D, k + 1) in sol:
-            out.append((D, k, sol[(D, k + 1)] - Dl))
+            out.append((D, k, sol[(D, k + 1)] - Dl, Dl))
     return out
 
 
 def modes():
-    print("   D      n  Lam_min (gamma>0)  Lam at gamma 0 |  largest growth for real gamma Lam = sqrt(n(8-n))")
+    print("   D     n  Lam_min for gamma > 0 (sqrt(8n))  largest real Lam with oscillating r-profile sqrt(n(8-n))  lambda at alpha = 0  pole n/2")
     for D in (5.5, 6, 7, 8, 8.5, 9, 10, 11, 12, 13):
         n = D - 2
-        print(f"{D:5.1f} {n:5.1f}  {math.sqrt(8 * n):8.3f} {'':10s} {math.sqrt(8 * n):8.3f}   | {math.sqrt(n * (8 - n)) if n < 8 else float('nan'):8.3f}")
+        print(f"{D:5.1f} {n:5.1f} {math.sqrt(8 * n):22.3f} {math.sqrt(n * (8 - n)) if n < 8 else float('nan'):40.3f} {4.0:20.1f} {n / 2:8.2f}")
+
+
+def judge(name, rows, f, ctl, quiet=False):
+    """the share of D at which f gives the step of every pair within 2%, and the same for the control; True when 8 or more D pass and
+    the control fails at 8 or more"""
+    errs = [(r["D"], f(r) / r["step"] - 1) for r in rows]
+    good = {D for D, e in errs if abs(e) <= 0.02 and all(abs(e2) <= 0.02 for D2, e2 in errs if D2 == D)}
+    cgood = {D for D, e in [(r["D"], ctl(r) / r["step"] - 1) for r in rows] if abs(e) <= 0.02}
+    worst = max(abs(e) for _, e in errs)
+    verdict = len(good) >= 8 and len(cgood) < 8
+    if not quiet:
+        w = f"{100 * worst:.1f}%" if worst < 10 else "more than 1000%"
+        print(("PASS " if verdict else "fail ") + f"{name}: {len(errs)} pairs, {len(good)} of {len({D for D, _ in errs})} D within 2% for every pair, "
+              f"largest |error| {w}; control (rate of D + 2): {len(cgood)} D within 2%")
+    return verdict
 
 
 def explain():
     """the explanations of notes/EVEN_SPACING.md section 3 against the steps of solutions k >= 3 at D 5.5 to 13"""
     import statistics
     plat = {(int(r["solution"]), r["D"]): r for r in read_plateau()}
-    prs = pairs()
-    rows = []
-    for D, k, st in prs:
+    rows, rowsF = [], []
+    for D, k, st, Dl in pairs():
+        r = dict(D=D, n=D - 2, k=k, step=st, Delta=Dl)
+        rows.append(r)
         a, b = plat.get((k, D)), plat.get((k + 1, D))
-        if a is None or b is None:
-            continue
-        rows.append(dict(D=D, n=D - 2, k=k, step=st, F=a["dmin"] / b["dmin"], dmin=b["dmin"], ra=b["rate_a_0.1"], rl=b["rate_l_0.1"],
-                         Delta=b["Delta"]))
-    print(f"{len(prs)} consecutive pairs k >= 3 at D 5.5 to 13, {len(rows)} with a plateau row for both; D values: {sorted({r['D'] for r in rows})}")
-    ok_pairs = lambda f: [(r, f(r)) for r in rows]  # noqa: E731
-
-    def judge(name, f, ctl=None):
-        errs = [(r["D"], f(r) / r["step"] - 1) for r in rows if f(r) == f(r)]
-        good = {D for D, e in errs if abs(e) <= 0.02}
-        allgood = {D for D in good if all(abs(e) <= 0.02 for D2, e in errs if D2 == D)}
-        worst = max((abs(e) for _, e in errs), default=float("nan"))
-        txt = f"{name}: {len(errs)} pairs, {len(allgood)} D within 2% for every pair, largest |error| {100 * worst:.1f}%"
-        verdict = len(allgood) >= 8
-        if ctl is not None:
-            cerr = [(r["D"], ctl(r) / r["step"] - 1) for r in rows if ctl(r) == ctl(r)]
-            cg = {D for D, e in cerr if abs(e) <= 0.02}
-            txt += f"; control (rate of D + 2): {len(cg)} D within 2%"
-            verdict = verdict and len(cg) < 8
-        say(not verdict if mutate == "invert" else True, ("PASS " if verdict else "fail ") + txt)
-        return verdict
-
-    # (a) a fixed factor between the least d of successive solutions
-    Fs = {}
-    for r in rows:
-        Fs.setdefault(r["D"], []).append(r["F"])
-    spread = [max(v) / min(v) - 1 for v in Fs.values() if len(v) > 1]
-    print(f"(a) factor F = dmin_k/dmin_(k+1): at one D it varies by up to {100 * max(spread):.0f}% over solutions k = 3, 4, 5; "
-          f"over D it runs from {min(r['F'] for r in rows):.2f} to {max(r['F'] for r in rows):.2f}")
-    for nm, rate in (("4 (alpha = 0)", lambda n: 4.0), ("n/2 (the pole)", lambda n: n / 2)):
-        judge(f"(a) step = 2 ln F / {nm}, F measured", lambda r, rate=rate: 2 * math.log(r["F"]) / rate(r["n"]),
-              lambda r, rate=rate: 2 * math.log(r["F"]) / rate(r["n"] + 2))
-    # (b) a half turn
-    def b_formulas():
-        k0 = lambda n: math.sqrt(2 * n - n * n / 4) if n < 8 else float("nan")
-        sig = lambda r: 2 * math.pi / r["Delta"]
-        kk = lambda r, n: math.sqrt(max(sig(r) ** 2 / 4 + 2 * n - n * n / 4, 0.0))
-        return [("(b1) pi / Im(lambda) at Lam = 0, Im = sqrt(2n - n^2/4)", lambda r: math.pi / k0(r["n"]), lambda r: math.pi / k0(r["n"] + 2)),
-                ("(b2) pi / Im(alpha) at Lam = i 2 pi/Delta, Im alpha = sigma/2 + k", lambda r: math.pi / (sig(r) / 2 + kk(r, r["n"])),
-                 lambda r: math.pi / (sig(r) / 2 + kk(r, r["n"] + 2))),
-                ("(b3) pi / Im(lambda) at Lam = i 2 pi/Delta, Im lambda = sigma/2 - k", lambda r: math.pi / abs(sig(r) / 2 - kk(r, r["n"])),
-                 lambda r: math.pi / abs(sig(r) / 2 - kk(r, r["n"] + 2)))]
-    for nm, f, c in b_formulas():
-        judge(nm, f, c)
-    # (c) a null round trip across the static cone
-    st = [r["step"] * r["n"] ** 1.5 for r in rows]
-    big = max(r["step"] for r in rows)
-    sm = min(r["step"] for r in rows)
-    print(f"(c) a null round trip across a static region of fixed extent takes a time without n in it; step runs from {sm:.3f} to {big:.3f} "
-          f"({big / sm:.1f}-fold); the best constant leaves {100 * max(abs(r['step'] / statistics.median(r2['step'] for r2 in rows) - 1) for r in rows):.0f}% error")
-    judge("(c) step = median step (a constant, the best case, a fitted one)", lambda r: statistics.median(r2["step"] for r2 in rows),
-          lambda r: statistics.median(r2["step"] for r2 in rows))
-    # (d) what step 1 suggests: the plateau is the hyperbolic pair of the relation
-    lam_l = [(r["D"], r["rl"], r["ra"]) for r in rows if r["rl"] == r["rl"] and r["ra"] == r["ra"] and r["dmin"] < 0.02]
-    print("(d) the plateau as a pair of modes of the relation: rates of the deep plateaus (d_min < 0.02) at d = 0.1")
-    print("    D     n   lam_leave  lam_arrive   Lam = l - a   gamma = -(l + a)/2   Lam^2/4 - (gamma^2 + n gamma + 2n)   step n^1.5")
-    for r in rows:
-        if r["rl"] == r["rl"] and r["ra"] == r["ra"] and r["dmin"] < 0.02:
+        if a is not None and b is not None:
+            rowsF.append(dict(r, F=a["dmin"] / b["dmin"], dmin=b["dmin"], ra=b["rate_a_0.1"], rl=b["rate_l_0.1"]))
+    print(f"{len(rows)} consecutive pairs k >= 3 at D 5.5 to 13 ({len({r['D'] for r in rows})} D), {len(rowsF)} of them ({len({r['D'] for r in rowsF})} D) "
+          "with a plateau row for both solutions")
+    nn = lambda r, d=0: r["n"] + (2 if mutate != "ctl" else 0) * d  # noqa: E731  the control moves n by 2 (--mutate=ctl does not)
+    sig = lambda r: 2 * math.pi / r["Delta"]
+    kk = lambda r, n: math.sqrt(max(sig(r) ** 2 / 4 + 2 * n - n * n / 4, 0.0))
+    nan = float("nan")
+    sq = lambda x: math.sqrt(x) if x > 0 else nan
+    cands = [(rows, "(b1) pi / Im(lambda) at Lam = 0, Im = sqrt(2n - n^2/4) (n < 8 only)", lambda r, d=0: math.pi / sq(2 * nn(r, d) - nn(r, d) ** 2 / 4)),
+             (rows, "(b2) pi / Im(alpha) at Lam = i 2 pi/Delta, Im alpha = sigma/2 + k", lambda r, d=0: math.pi / (sig(r) / 2 + kk(r, nn(r, d)))),
+             (rows, "(b3) pi / Im(lambda) at Lam = i 2 pi/Delta, Im lambda = sigma/2 - k", lambda r, d=0: math.pi / abs(sig(r) / 2 - kk(r, nn(r, d)) + 1e-300)),
+             (rows, "(b4) 2 pi / sigma_c, the frequency where gamma turns real, sigma_c = sqrt(n(n - 8)) (n > 8 only)",
+              lambda r, d=0: 2 * math.pi / sq(nn(r, d) * (nn(r, d) - 8))),
+             (rowsF, "(a) step = 2 ln F / 4, F measured, rate 4 (alpha = 0)", lambda r, d=0: 2 * math.log(r["F"]) / 4.0),
+             (rowsF, "(a) step = 2 ln F / (n/2), F measured, rate n/2 (the pole)", lambda r, d=0: 2 * math.log(r["F"]) / (nn(r, d) / 2)),
+             (rowsF, "(a) step = 2 ln F / sqrt(n(8-n)), F measured, the largest real Lam", lambda r, d=0: 2 * math.log(r["F"]) / sq(nn(r, d) * (8 - nn(r, d))))]
+    for rs, name, f in cands:
+        judge(name, rs, f, lambda r, f=f: f(r, 1))
+    F = {}
+    for r in rowsF:
+        F.setdefault(r["D"], []).append(r["F"])
+    print(f"(a) premise: F = dmin_k/dmin_(k+1) at one D varies by up to {100 * max(max(v) / min(v) - 1 for v in F.values() if len(v) > 1):.0f}% over "
+          f"k = 3, 4, 5; over D it runs from {min(r['F'] for r in rowsF):.2f} to {max(r['F'] for r in rowsF):.2f}")
+    lo, hi = min(r["step"] for r in rows), max(r["step"] for r in rows)
+    med = statistics.median(r["step"] for r in rows)
+    print(f"(c) a null round trip across a static region of fixed extent has no n in it. The steps run from {lo:.3f} to {hi:.3f} ({hi / lo:.1f}-fold); "
+          f"the best constant (the median {med:.3f}) is off by up to {100 * max(abs(r['step'] / med - 1) for r in rows):.0f}%")
+    c = 2 * math.pi * math.sqrt(6)
+    judge("numerology, 2 pi sqrt 6 / n^1.5 (the constant picked after the data were seen, so it counts as fitted)", rows, lambda r, d=0: c / (nn(r, d) ** 1.5),
+          lambda r: c / (nn(r, 1) ** 1.5))
+    print("(d) the plateau as a time-reversed pair of the relation: rates of the deep plateaus (d_min < 0.02) at d = 0.1")
+    print("    D      n  lam_leave lam_arrive  Lam = l - a  gamma = -(l + a)/2  2 ln F/step  saddle rate a l/(a + l)  step n^1.5")
+    for r in rowsF:
+        if r["dmin"] < 0.02 and r["rl"] == r["rl"] and r["ra"] == r["ra"]:
             Lam, gam = r["rl"] + r["ra"], (r["ra"] - r["rl"]) / 2
-            print(f"{r['D']:6.2f} {r['n']:5.2f} {r['rl']:9.2f} {-r['ra']:11.2f} {Lam:12.2f} {gam:14.2f} {Lam ** 2 / 4 - (gam ** 2 + r['n'] * gam + 2 * r['n']):22.2f}"
-                  f" {r['step'] * r['n'] ** 1.5:18.2f}")
+            sad = r["ra"] * r["rl"] / (r["ra"] + r["rl"])
+            print(f"{r['D']:6.2f} {r['n']:5.2f} {r['rl']:9.2f} {-r['ra']:10.2f} {Lam:12.2f} {gam:17.2f} {2 * math.log(r['F']) / r['step']:12.2f} {sad:22.2f} "
+                  f"{r['step'] * r['n'] ** 1.5:12.2f}")
+    D2 = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "cone_data.csv"))):
+        D2.setdefault(float(r["D"]), {})[int(r["solution"])] = float(r["Delta"])
+    print("(e) where the steps stop being even: steps of solutions k >= 5 from cone_data.csv and their change from one k to the next")
+    for D in sorted(D2):
+        d = D2[D]
+        st = [(k, d[k + 1] - d[k]) for k in sorted(d) if k >= 5 and k + 1 in d]
+        if D >= 13 and len(st) >= 3 and D != 13.1111:
+            print(f"  D {D:7.3f}: steps {', '.join(f'{x:.4f}' for _, x in st)}; change {', '.join(f'{st[i + 1][1] - st[i][1]:+.4f}' for i in range(len(st) - 1))}")
+    if "--planted" in sys.argv:
+        planted = [dict(r, step=2 * math.log(r["F"]) / (r["n"] / 2)) for r in rowsF]
+        ok = judge("planted: steps made from 2 ln F/(n/2)", planted, lambda r, d=0: 2 * math.log(r["F"]) / (nn(r, d) / 2), lambda r: 2 * math.log(r["F"]) / (nn(r, 1) / 2))
+        other = judge("planted: the n^1.5 numerology on those steps", planted, lambda r, d=0: c / nn(r, d) ** 1.5, lambda r: c / nn(r, 1) ** 1.5, quiet=True)
+        say(ok and not other, "planted explanation found (control fails at D + 2) and a wrong one rejected")
 
 
 if __name__ == "__main__":
