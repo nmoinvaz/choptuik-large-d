@@ -4,6 +4,7 @@
     near_tuned.py run --data=base.npz --p=P --out=run.npz [--pair=a|b] [--E=1e-3] [--zeros=16] [--no-regrid]     (needs numba)
                       [--mutate=two|stretch|shallow] [--bh=0.5] [--chunk=16] [--poke=1] [--at=T1,T2]
                       [--x0=1.15] [--speed=1.02] [--margin=8] [--fill]     (the end; scan and bisect take these too)
+                      [--cap=S] [--until=T]   (a run stops itself after S seconds or at the clock time T)
                       [--cfl=0.3]     (the step over the fastest cell's crossing time)
     near_tuned.py bisect --data=base.npz --lo=P --hi=P --dir=OUT [--pair=a|b] [--E=1e-3] [--procs=11] [--tol=1e-14]
                          [--x0=1.15]
@@ -11,6 +12,7 @@
     near_tuned.py scan --data=base.npz --like=DIR --dir=OUT   (every p of DIR's runs; or --ps=P1,P2,.. added to OUT)
     near_tuned.py mend --ref=R.npz --floor=F.npz TEST.npz ... [--mutate=shift]   (the bar for a mended end; runs
                       made with --at; exit 1 on a missed time)
+    near_tuned.py ab --a=DIR [--b=DIR] [--mutate=ab]   (the conditions on the last two runs; exit 1 on a miss)
     near_tuned.py ends DIR --out=FILE.csv            (how each stored run of DIR ended, sorted by p)
     near_tuned.py relabel DIR ... [--mutate=bh]      (the stored runs labelled again; exit 1 if a label differs)
     near_tuned.py analyze DIR [OFF.npz ...]          (writes DIR/analysis.json; OFF: runs with p off p*)
@@ -275,10 +277,10 @@ STALL_T, STALL_LOOKS = 1e-9, 500   # a run whose t gains less than STALL_T in ST
 
 def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None, bh=BH_MU, chunk=CHUNK, poke=1.0,
            at=(), x0=X0, speed=SPEED, margin=MARGIN, fill=False,
-           cfl=0.3):
+           cfl=0.3, cap=0.0, until=0.0):
     """one run. Only the cells up to the end can end it. bh: the 2m/r^(D-3) that ends it as a black hole. poke: the
     margin's fields are multiplied by this after every chunk (a test). at: times at which the fields up to the end are
-    kept, the run stepping onto each"""
+    kept, the run stepping onto each. cap: seconds, and until: the clock time, after which it stops as undecided"""
     t0 = time.time()
     d = np.load(base)
     info = json.loads(str(d["meta"]))
@@ -367,6 +369,8 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
                 outcome, why = "no deep collapse", "dispersed"
         if not outcome and len(hist) > STALL_LOOKS and th - hist[-1 - STALL_LOOKS][0] < STALL_T:
             outcome, why = "undecided", "clock stopped by the margin"      # its lapse sets the step for every cell
+        if not outcome and (cap and time.time() - t0 > cap or until and time.time() > until):
+            outcome, why = "undecided", "time cap"
         if outcome:
             break
         if len(fixed) < len(at) and status == 0:
@@ -396,7 +400,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     if shallow is not None and outcome in ("long", "time"):
         outcome, why = "undecided", "shallow"
     meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate, bh=bh,
-                poke=poke, x0=x0, speed=speed, margin=margin, fill=fill, cfl=cfl,
+                poke=poke, x0=x0, speed=speed, margin=margin, fill=fill, cfl=cfl, cap=cap, until=until,
                 halt_depth=halt_depth, outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin,
                 smin_deep=sdeep,
                 M0=M0, max_mu=mumax, max_mu_at=mumax_at, deep_mu=deep, deep_mu_at=deep_at, end_mu=endmu,
@@ -517,7 +521,8 @@ def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
     if os.path.exists(earlier):
         with open(earlier) as f:
             E = json.load(f)
-        if E["settings"] == kw and E["base"] == os.path.basename(base):
+        same = lambda v: {k: w for k, w in v.items() if k not in ("cap", "until")}
+        if same(E["settings"]) == same(kw) and E["base"] == os.path.basename(base):
             log = E["runs"]
 
     def write(side, undecided=()):
@@ -535,8 +540,9 @@ def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
             return 1
         write(side)
         for r in range(rounds):
-            if abs(hi - lo) < tol:
+            if abs(hi - lo) < tol or (kw.get("until") and time.time() > kw["until"]):
                 break
+            was_lo, was_hi = lo, hi
             ps = [lo + (hi - lo) * k / (procs + 1) for k in range(1, procs + 1)]
             ps = sorted(set(ps) - {lo, hi}, reverse=hi < lo)
             if not ps:
@@ -557,6 +563,9 @@ def bisect(base, lo, hi, folder, procs, tol, kw, rounds=40):
                 elif not seen:
                     lo = p
             write(side, odd)
+            if (lo, hi) == (was_lo, was_hi):                    # no progress: the same points would come again
+                print("no progress; stopped", flush=True)
+                break
             print(f"round {r}: lo {lo!r} ({side[0]}) hi {hi!r} ({side[1]}) zeros {[g[2] for g in got]} "
                   f"{time.time() - t0:.0f} s", flush=True)
             if odd:
@@ -1014,6 +1023,127 @@ def zero_rows(run, zeros, dist_file=None, **head):
     return out
 
 
+def folder_rows(folder):
+    """the table's rows from one folder of a bisection or a scan, [] if it is not one"""
+    rows = []
+    name = re.fullmatch(r"s([12])_K(\d+)_([ab])(?:_E(0|1e-5))?(_race)?(?:_cfl(0\.15|0\.1))?",
+                        os.path.basename(folder))
+    if not name or not os.path.isdir(folder):     # logs, and runs set aside (_oldtest, _stopped)
+        return rows
+    head = dict(sol=int(name[1]), K=int(name[2]), pair=name[3], E=name[4] or "1e-3",
+                planted="race" if name[5] else "", cfl=name[6] or "0.3")
+    scan = scanned(folder)
+    if not os.path.exists(os.path.join(folder, "bisect.json")) and scan:        # scanned, not yet bracketed
+        rows += [run_row(meta_of(os.path.join(folder, f"run_{v[0]!r}.npz")), row="run", mode="scan", **head)
+                 for v in scan]
+        return rows
+    if not os.path.exists(os.path.join(folder, "bisect.json")):     # its two ends did not bracket
+        for f in sorted(glob.glob(os.path.join(folder, "run_*.npz"))):
+            run = load(f)
+            rows.append(run_row(run["meta"], row="end", mode="no bracket", **head))
+            rows += zero_rows(run, run["zeros"], f[:-4] + ".dist.json", mode=f"end p={run['meta']['p']!r}", **head)
+        return rows
+    with open(os.path.join(folder, "bisect.json")) as f:
+        B = json.load(f)
+    with open(os.path.join(folder, "analysis.json")) as f:
+        A = json.load(f)
+    before = []                                 # the labels under the first test and under the one before this
+    for other in ("_oldtest", "_prevlabel"):
+        f = os.path.join(folder + other, "bisect.json")
+        if os.path.exists(f):
+            with open(f) as g:
+                before.append({v[0]: v[1] for v in json.load(g)["runs"]})
+        else:
+            before.append({})
+    factor = math.exp(DELTA[1] / A["gamma_fit"]) if A["gamma_fit"] > 0 else float("nan")
+    rows.append(dict(head, row="bisection", mode="tuned", p=repr(A["pstar"]), width=f"{A['width']:.2e}",
+                     tstar=repr(A["tstar"]), zeros=len(A["zeros"]), factor_per_echo=f"{factor:.2f}"))
+    lo = os.path.join(folder, f"run_{B['lo']!r}")
+    rows += zero_rows(load(lo + ".npz"), np.array(A["zeros"]), lo + ".dist.json", mode="tuned", **head)
+    for mode, file in (("off+", "off_plus"), ("off-", "off_minus")):
+        if os.path.exists(os.path.join(folder, file + ".npz")):     # the planted race has none
+            run = load(os.path.join(folder, file + ".npz"))
+            rows += zero_rows(run, run["zeros"], mode=mode, **head)
+    for p, *_ in B["runs"]:
+        m = meta_of(os.path.join(folder, f"run_{p!r}.npz"))
+        rows.append(dict(run_row(m, row="run", mode="bisection", **head),
+                         **{k: old.get(p, "-") if old else "" for k, old in zip(("label_before", "label_prev"), before)}))
+    rows += [run_row(meta_of(os.path.join(folder, f"run_{v[0]!r}.npz")), row="run", mode="scan", **head)
+             for v in scan if v[0] not in {w[0] for w in B["runs"]}]
+    if head["sol"] == 2 and head["cfl"] != "0.3":       # each of the two runs next to p*, on its own zeros
+        for end in ("lo", "hi"):
+            file = os.path.join(folder, f"run_{B[end]!r}")
+            run = load(file + ".npz")
+            rows += zero_rows(run, run["zeros"], file + ".dist.json", mode="path_" + end, **head)
+    return rows
+
+
+def ab_grade(rows, mutate=""):
+    """the conditions fixed before the last two runs, A at step 0.1 and B on h = 1/2048, from the table's rows: {batch:
+    the conditions it misses}, for the batches the rows hold. --mutate=ab breaks what each condition looks at"""
+    rows = [{k: str(v.get(k, "")) for k in COLUMNS} for v in rows]
+
+    def pick(**want):
+        return [v for v in rows if all(v[k] == str(w) for k, w in want.items())]
+
+    out, broken = {}, mutate == "ab"
+    ref = AB_P + (3 * AB_SHIFT if broken else 0.0)
+    later_delta = DELTA[2] if broken else DELTA[1]
+    for batch, K, cfl in (("A", 1024, "0.1"), ("B", 2048, "0.15")):
+        head = dict(sol=2, K=K, pair="a", E="1e-5", planted="", cfl=cfl)
+        tuned = pick(row="bisection", **head)
+        if not tuned:
+            continue
+        missed = out[batch] = []
+
+        def bar(n, ok, text):
+            print("PASS" if ok else "FAIL", f"{batch}{n}: {text}")
+            if not ok:
+                missed.append(n)
+
+        pstar = float(tuned[0]["p"])
+        runs = {float(v["p"]): dict(v) for v in pick(row="run", **head)}
+        if broken:
+            far = max(runs, key=lambda p: abs(p - pstar))
+            runs[far]["outcome"] = "bh" if side_of(runs[far]["outcome"]) != "bh" else "no deep collapse"
+            for v in runs.values():
+                v["smin_deep"] = str(1000 * float(v["smin_deep"])) if v["smin_deep"] else ""
+        ended = {p: v for p, v in runs.items() if side_of(v["outcome"]) in ("bh", "no deep collapse")}
+        turns = changes([(p, v["outcome"]) for p, v in ended.items()], pstar)
+        bar(1, len(turns) == 1, f"{len(turns)} changes of label among the {len(ended)} runs that ended "
+            f"({len(runs) - len(ended)} did not), p* = {pstar!r} +- {0.5 * float(tuned[0]['width']):.1e}")
+        if batch == "A":
+            bar(2, abs(pstar - ref) <= AB_SHIFT, f"p* is {abs(pstar - ref):.2e} from step 0.15's (at most {AB_SHIFT})")
+        else:
+            print(f"     B: p* moves by {pstar - AB_P:+.2e} from h = 1/1024")
+        small = {k: min((float(v["smin_deep"]) for v in ended.values() if side_of(v["outcome"]) == k and v["smin_deep"]),
+                        default=float("inf")) for k in ("bh", "no deep collapse")}
+        bar(3, max(small.values()) < AB_S,
+            "smallest s " + ", ".join(f"{v:.2e} ({k})" for k, v in small.items()) + f", under {AB_S}")
+        fine = True
+        for end in ("path_lo", "path_hi"):
+            z = [v for v in pick(row="zero", mode=end, **head) if v["index"] != "0"]
+            half, d1, d2 = ([float(v[k]) if v[k] else float("nan") for v in z] for k in ("half_period", "d1", "d2"))
+            first = bool(half) and abs(half[0] / DELTA[2] - 1) <= 0.01 and all(v <= AB_D for v in d2[:3])
+            later = [(k + 1, half[k]) for k in range(1, len(z) - 2)
+                     if abs(half[k] / later_delta - 1) <= 0.01 and all(v <= AB_D for v in d1[k:k + 3])]
+            print(f"     {batch} {end[5:]}: first echo {half[:1]} with distance to solution 2 up to "
+                  f"{max(d2[:3], default=float('nan')):.4f}; later periods within 1 % at distance to solution 1 <= "
+                  f"{AB_D}: " + (", ".join(f"{v:.4f} from zero {k}" for k, v in later) or "none"))
+            fine = fine and first and len(later) >= 2
+        bar(4, fine, "both runs next to p* go from solution 2's echo to two periods of solution 1's")
+    if out.get("A") == [] and out.get("B") == []:
+        print("RESULT: numerical evidence, two grids and two steps: one parameter tuned near solution 2 leads to "
+              "solution 1, and the change of label is a threshold")
+    elif out.get("A"):
+        print("RESULT: not decided, step 0.15 is not converged")
+    elif out.get("B"):
+        print(f"RESULT: A passes; B fails condition {out['B']}")
+    else:
+        print("RESULT: A passes; B not graded")
+    return out
+
+
 def table(raw, out):
     import csv
     import glob
@@ -1024,50 +1154,7 @@ def table(raw, out):
         mode = {"off": "fixed", "on": "regrid"}.get(name.split("_")[0], name)
         rows += zero_rows(run, run["zeros"], path[:-4] + ".dist.json", sol=1, K=run["meta"]["K"], pair="-", mode=mode)
     for folder in sorted(glob.glob(os.path.join(raw, "bis", "s[12]_K*"))):
-        name = re.fullmatch(r"s([12])_K(\d+)_([ab])(?:_E(0|1e-5))?(_race)?(?:_cfl(0\.15))?",
-                            os.path.basename(folder))
-        if not name or not os.path.isdir(folder):     # logs, and runs set aside (_oldtest, _stopped)
-            continue
-        head = dict(sol=int(name[1]), K=int(name[2]), pair=name[3], E=name[4] or "1e-3",
-                    planted="race" if name[5] else "", cfl=name[6] or "0.3")
-        scan = scanned(folder)
-        if not os.path.exists(os.path.join(folder, "bisect.json")) and scan:        # scanned, not yet bracketed
-            rows += [run_row(meta_of(os.path.join(folder, f"run_{v[0]!r}.npz")), row="run", mode="scan", **head)
-                     for v in scan]
-            continue
-        if not os.path.exists(os.path.join(folder, "bisect.json")):     # its two ends did not bracket
-            for f in sorted(glob.glob(os.path.join(folder, "run_*.npz"))):
-                run = load(f)
-                rows.append(run_row(run["meta"], row="end", mode="no bracket", **head))
-                rows += zero_rows(run, run["zeros"], f[:-4] + ".dist.json", mode=f"end p={run['meta']['p']!r}", **head)
-            continue
-        with open(os.path.join(folder, "bisect.json")) as f:
-            B = json.load(f)
-        with open(os.path.join(folder, "analysis.json")) as f:
-            A = json.load(f)
-        before = []                                 # the labels under the first test and under the one before this
-        for other in ("_oldtest", "_prevlabel"):
-            f = os.path.join(folder + other, "bisect.json")
-            if os.path.exists(f):
-                with open(f) as g:
-                    before.append({v[0]: v[1] for v in json.load(g)["runs"]})
-            else:
-                before.append({})
-        factor = math.exp(DELTA[1] / A["gamma_fit"]) if A["gamma_fit"] > 0 else float("nan")
-        rows.append(dict(head, row="bisection", mode="tuned", p=repr(A["pstar"]), width=f"{A['width']:.2e}",
-                         tstar=repr(A["tstar"]), zeros=len(A["zeros"]), factor_per_echo=f"{factor:.2f}"))
-        lo = os.path.join(folder, f"run_{B['lo']!r}")
-        rows += zero_rows(load(lo + ".npz"), np.array(A["zeros"]), lo + ".dist.json", mode="tuned", **head)
-        for mode, file in (("off+", "off_plus"), ("off-", "off_minus")):
-            if os.path.exists(os.path.join(folder, file + ".npz")):     # the planted race has none
-                run = load(os.path.join(folder, file + ".npz"))
-                rows += zero_rows(run, run["zeros"], mode=mode, **head)
-        for p, *_ in B["runs"]:
-            m = meta_of(os.path.join(folder, f"run_{p!r}.npz"))
-            rows.append(dict(run_row(m, row="run", mode="bisection", **head),
-                             **{k: old.get(p, "-") if old else "" for k, old in zip(("label_before", "label_prev"), before)}))
-        rows += [run_row(meta_of(os.path.join(folder, f"run_{v[0]!r}.npz")), row="run", mode="scan", **head)
-                 for v in scan if v[0] not in {w[0] for w in B["runs"]}]
+        rows += folder_rows(folder)
     for f in sorted(glob.glob(os.path.join(raw, "labels", "*.npz"))):        # the controls of the shallow crossing
         mode = os.path.basename(f).split("_")[0]
         m = meta_of(f)
@@ -1081,10 +1168,12 @@ def table(raw, out):
     print(len(rows), "rows ->", out)
 
 
-MUTATIONS = ("two", "stretch", "off", "label", "target", "race", "shallow", "second", "rounding", "step")
+MUTATIONS = ("two", "stretch", "off", "label", "target", "race", "shallow", "second", "rounding", "step", "ab")
 # the test at step 0.15: how far p* may move, how near it the runs must come, the smallest s, and p*
 STEP_SHIFT, STEP_CLOSE, STEP_S, STEP_AT = 1e-5, 1e-8, 4.10e-4, 0.00018611
 STEP_AROUND = 1e-6      # at least 8 runs on each side within this of p*
+# the last two runs: p* at step 0.15, how far A's may be from it, s on both sides, the distance that counts as near
+AB_P, AB_SHIFT, AB_S, AB_D = 0.00018749296588274633, 1.4e-6, 4.1e-5, 0.01
 
 
 def check(path, mutate="", part=""):
@@ -1289,6 +1378,11 @@ def check(path, mutate="", part=""):
               f"{judged(**dict(head, cfl='0.3'))[0]}); changes: {len(turns)}, within {spread:.1e} of {STEP_AT}; "
               f"s {'passes' if small_ok else 'fails'}; 2m/r {'passes' if jump_ok else 'fails'}")
 
+    if part == "ab":
+        out = ab_grade(rows, mutate)
+        n = sum(len(v) for v in out.values()) + 2 - len(out)
+        print(f"{n} conditions missed or batches absent" + (f" (mutated: {mutate})" if mutate else ""))
+        return n
     if part == "step":
         missed.clear()
         step_test()
@@ -1296,6 +1390,7 @@ def check(path, mutate="", part=""):
         return len(missed)
     if part != "control":
         step_test()
+        missed += [f"{k}{n}" for k, v in ab_grade(rows, mutate).items() for n in v]
         for v in pick(row="end", sol=2):
             if v["outcome"] == "undecided":
                 bar(False, f"solution 2, K = {v['K']}, pair {v['pair']}: no bisection, the end p = {v['p']} is undecided "
@@ -1311,7 +1406,8 @@ def check(path, mutate="", part=""):
 def end_kw(kw):
     """the end's settings from the command line"""
     return dict(x0=float(kw.get("x0", X0)), speed=float(kw.get("speed", SPEED)), margin=int(kw.get("margin", MARGIN)),
-                fill="fill" in kw, cfl=float(kw.get("cfl", 0.3)))
+                fill="fill" in kw, cfl=float(kw.get("cfl", 0.3)),
+                cap=float(kw.get("cap", 0)), until=float(kw.get("until", 0)))
 
 
 def main():
@@ -1344,6 +1440,10 @@ def main():
         return scan(kw["data"], float(kw.get("lo", 0)), float(kw.get("hi", 0)), int(kw.get("n", 17)), kw["dir"],
                     int(kw.get("procs", 11)), more, kw.get("like", ""),
                     [float(v) for v in kw["ps"].split(",")] if "ps" in kw else ())
+    if pos[:1] == ["ab"]:
+        rows = folder_rows(kw["a"]) + (folder_rows(kw["b"]) if "b" in kw else [])
+        out = ab_grade(rows, kw.get("mutate", ""))
+        return 1 if not out or any(out.values()) else 0
     if pos[:1] == ["mend"]:
         return 1 if mend(kw["ref"], kw["floor"], pos[1:], kw.get("mutate", "")) else 0
     if pos[:1] == ["ends"]:
