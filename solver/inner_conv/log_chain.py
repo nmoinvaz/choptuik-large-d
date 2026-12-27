@@ -9,7 +9,7 @@ the columns of the light cone and w are refined to double-double together, kept 
 A step is judged by the residual of the whole system without the shifts, and repeated on it.
 
     log_chain.py solve STATE D M:N:UEND:U0[:BEND:CUT] ...  as log_colloc.py, with N such as 8x16+72, and [--dir=FOLDER]
-    log_chain.py walk OUT D,D,... STATE.npz,... [--aim=1e-6] [--harm=9.5] [--fill=1] [--cut=0.7] [--uend=1.2] [--order=6] [--dir=FOLDER]     down in D as log_colloc.py's, with M,
+    log_chain.py walk OUT D,D,... STATE.npz,... [--aim=1e-6] [--harm=9.5] [--fill=1] [--even] [--cut=0.7] [--uend=1.2] [--order=6] [--dir=FOLDER]     down in D as log_colloc.py's, with M,
         N and the pieces set from the period (grids)
     log_chain.py check STATE_AT_D12 [--mutate=lnc]     the tangent against differences of the residual
     log_chain.py fine STATE_AT_D12 [--mutate=short]     the residual in quad-double (--fine of solve and walk)
@@ -44,13 +44,14 @@ def stack(*a): return DD(np.concatenate([v.h for v in a]), np.concatenate([v.l f
 
 
 class Pieces(Log):
-    """the radius in pieces, 3x24@73+2x24@57+44@45: how many points each has and, after the @, its own M, not larger than that of the piece before.  The harmonics beyond it
+    """the radius in pieces, 3x24@73+2x24@57+44@45: how many points each has and, after the @, its own M (or with a point its share
+    of M, 24@0.8), not larger than that of the piece before.  The harmonics beyond it
     are 0 there.  At a cut to a smaller M the outer piece starts from the shared values without them, and for them the condition is that nothing comes in"""
     folder = mutate2 = plant = None
 
     def __init__(s, *a, **k):
         super().__init__(*a, dense=False, **k); u0, S, u = s.radii; s.loc = []; own = []
-        for v in s.degrees.split("+"): v, _, m = v.partition("@"); own += [(int(m or s.M) + 1) // 2 * 2] * (int(v.split("x")[0]) if "x" in v else 1)
+        for v in s.degrees.split("+"): v, _, m = v.partition("@"); m = s.M * float(m) if "." in m else int(m or s.M); own += [(round(m) + 1) // 2 * 2] * (int(v.split("x")[0]) if "x" in v else 1)
         s.own = own; assert own[0] == 2 * s.K and all(a >= b for a, b in zip(own, own[1:])), "M may only fall from the center out"
         if k.get("points"): return                                                                                                    # only to read a state there
         for k, (o, a, b, _) in zip(s.deg, s.parts):
@@ -369,11 +370,16 @@ class Elim:
 
 def grids(kw):
     """the walk's grid: M = harm periods, and N points so that a piece inside has 24 to 28 and the one at the cone 17 + 4.8 for each period and unit of ln(U + u0): fitted at
-    D 7.5, M 57, where 52 over 0.4..1.3, 40 over 0.6..1.3 and 32 over 0.7..1.2 were within 5e-10; the second factor, 3.65 for the pieces inside, is 28 points in 3x28+52"""
+    D 7.5, M 57, where 52 over 0.4..1.3, 40 over 0.6..1.3 and 32 over 0.7..1.2 were within 5e-10; the second factor, 3.65 for the pieces inside, is 28 points in 3x28+52.
+    The harmonics beyond a tenth of the largest top harmonic end at 0.84, 0.72, 0.65 and 0.55 of M where s is 0.15, 0.3, 0.45 and more of its range (solution 4, D 6); each piece gets a
+    little more than its inner end needs, 0.58 + 0.42 exp(-t / 0.28) of M; --even gives all of them M"""
     cut = float(kw.setdefault("cut", "0.7")); kw.setdefault("uend", "1.2"); fill, harm = float(kw.get("fill", 1)), float(kw.get("harm", 9.5)); wide = lambda u0, ue: (4.8 * np.log((float(ue) + float(u0)) / (cut + float(u0))), 3.65 * np.log1p(cut / float(u0)))
 
     def grid(P, u0, ue): a, b = wide(u0, ue); N = round(17 + fill * P * (a + b)); return 4 * round(harm * P / 4) + 1, N, max(12, round(N / 12))
-    def layout(N, u0, ue): a, b = wide(u0, ue); c = round(17 + (N - 17) * a / (a + b)); q = max(1, round((N - c) / 26)); return "+".join(str((N - c) // q + (i < (N - c) % q)) for i in range(q)) + f"+{c}"
+
+    def layout(N, u0, ue):
+        a, b = wide(u0, ue); c = round(17 + (N - 17) * a / (a + b)); q = max(1, round((N - c) / 26)); v = [(N - c) // q + (i < (N - c) % q) for i in range(q)] + [c]; part = np.log1p(cut / float(u0)) / q / np.log1p(float(ue) / float(u0))
+        return "+".join(str(n) + (f"@{0.58 + 0.42 * np.exp(-i * part / 0.28):.3f}" if i and "even" not in kw else "") for i, n in enumerate(v))
     kw["grid"], kw["layout"] = grid, layout
 
 

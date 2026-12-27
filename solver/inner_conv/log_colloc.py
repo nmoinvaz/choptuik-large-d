@@ -220,7 +220,7 @@ def cheb(N):
 
 def split(text):
     """the degrees of the pieces: 8x16+72 is eight pieces of degree 16 and one of 72; what follows an @ is for log_chain.py"""
-    return [int(q.split("x")[-1]) for q in re.sub("@[0-9]+", "", str(text)).split("+") for _ in range(int(q.split("x")[0]) if "x" in q else 1)]
+    return [int(q.split("x")[-1]) for q in re.sub("@[0-9.]+", "", str(text)).split("+") for _ in range(int(q.split("x")[0]) if "x" in q else 1)]
 
 
 def lay(degrees, breaks):
