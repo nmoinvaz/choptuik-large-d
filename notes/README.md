@@ -165,5 +165,6 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [TEN_ALL_D.md](TEN_ALL_D.md) | Solutions 10 and 11 at every D from 56 up: a polynomial in 1/(D - 2) each (#1326) |
 | [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md) | The third echoing solution below D 45 (#1326, #1328) |
 | [THRESHOLD_THEOREM.md](THRESHOLD_THEOREM.md) | Threshold of collapse: what a theorem for solution 1 would need (#1334) |
+| [THRESHOLD_THEOREM_REVIEW.md](THRESHOLD_THEOREM_REVIEW.md) | Review of THRESHOLD_THEOREM.md against the three papers (#1334) |
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |
 | [YANG_MILLS_AI.md](YANG_MILLS_AI.md) | Yang–Mills results made with AI, 2024–2026, and what they mean for this project |
