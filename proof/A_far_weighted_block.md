@@ -7,7 +7,8 @@ Status words as in [AGENTS.md](../AGENTS.md). Code: [far_weighted_block.py](../s
 [A_far_weighted.md](A_far_weighted.md), [A_far_d100.md](A_far_d100.md) and
 [A_far_weighted_cert.md](A_far_weighted_cert.md). Sections 1 to 6 and the code are reviewed in
 [A_far_weighted_block_review.md](A_far_weighted_block_review.md); section 7 and the code it adds
-(`far_weighted_block_join.py`, `far_weighted_defect.py bound`) are not. The D 100 result is not certified.
+(`far_weighted_block_join.py`, `far_weighted_defect.py bound`) in
+[A_far_weighted_join_review.md](A_far_weighted_join_review.md). The D 100 result is not certified.
 
 ## Verdict
 
@@ -161,17 +162,19 @@ the repairs F1 and F2 of the review. K Z̃₂ is taken at the ball's own radius,
 **Its check** plants maps in three variables (the block's part, ω, the rest) with the largest linear and quadratic parts
 the constants allow, and finds by iteration the factor on the defect at which the fixed point is lost. The test's margin
 must never be above it. Where only the norm factor counts, the margin is 400.3 and the true factor 401.0. The controls
-`norm` (1 + 1/λ² in place of G²), `noD2`, `nodH`, `nobQ`, `norest` and `smallball` fail.
+`norm` (1 + 1/λ² in place of G²), `noD2`, `nodH`, `nobQ`, `norest`, `smallball` and `ball` (K Z̃₂ on the ball of radius
+2R/(1 − Z), without G) fail.
 
 **The defect** (`far_weighted_defect.py bound`) is bounded in balls. The fields are enclosed modulo the powers above J +
 1, which the rows p ≤ J of F never read, so nothing is lost at high powers. With X″ the float inverse of the block A,
 |X′PF| ≤ (1 + a)/(1 − a″) |X″PF| for every X′ with |1 − X′A| ≤ a, where a″ bounds |1 − X″A| with the section's errors
 of section 3 and the review's factor 2 on the iteration. Its check `check_bound` compares the remainder with what more
-harmonics add, the rows with another iteration, and the section's error with a larger section; four controls fail.
+harmonics add, the rows with another iteration, the section's error with a larger section, and the weight of the
+remainder in the rows with single entries; five controls fail.
 
 The bounds, for every X′ with |1 − X′A| ≤ 0.02
-([far_weighted_defect_ball.csv](../solver/inner_conv/data/far_weighted_defect_ball.csv); *certified*, no independent
-review yet):
+([far_weighted_defect_ball.csv](../solver/inner_conv/data/far_weighted_defect_ball.csv); *certified*,
+reviewed in [A_far_weighted_join_review.md](A_far_weighted_join_review.md)):
 
 | centre | \|X′PF\| ≤ | ‖(1 − P)F‖_w ≤ |
 |---|---|---|

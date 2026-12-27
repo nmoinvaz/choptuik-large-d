@@ -52,9 +52,9 @@ The first three columns are measured by
 
 **The contraction closes at D 100, in H with J₀ 90, with a block of 33 harmonics, columns computed to harmonic M2 = 127,
 rows to 141, powers to 102, on a centre of 73 harmonics and 90 powers (ρ 0.04, s 2).** Lemma E gives Z = 0.774 (λ 0.70).
-The quadratic test then allows ‖X′F‖ up to 3.08×10⁻¹⁴ (with the review's factor 1.22 on a†; 3.75×10⁻¹⁴ without it),
-which the stored centre does not meet (see the correction). J₀ 45 has Z 0.780 and allows 4.47×10⁻¹⁴. The run took 58 min
-on one thread beside a load of about 20, with a peak of 4.6 GB.
+The quadratic test in this section's form allows ‖X′F‖ up to 3.75×10⁻¹⁴, which the stored centre does not meet. J₀ 45
+has Z 0.780 and allows 5.45×10⁻¹⁴. The correction gives the test in the right norm, which allows less. The run took 58
+min on one thread beside a load of about 20, with a peak of 4.6 GB.
 
 **One number decides: bQ**, the cut of the far harmonics (ν > M2) in the block rows (Lemma D1), times a† ≈ 10⁸. It falls
 by e^−0.32 per harmonic of distance k = M2 + 1 − M, which is the decay of the centre at the strip width σ 0.32 where the
