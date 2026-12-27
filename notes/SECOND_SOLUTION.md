@@ -4,9 +4,9 @@
 period is shorter than the known one's above D 44.4 and longer below. As D grows it tends to the second zero of the
 selection rule: its amplitude and its period, read at D = ∞ from the finite-D solves alone, are A = 3.6685113 and ω/ω∞ =
 1.0988427, and the rule's zero is at 3.66853 ± 10⁻⁴ and 1.09884 (1.09873 to 1.09894). *Numerical evidence*, no bound.
-The full solves and the rule share the field equations and nothing else past the start. This note's own solves run
-from D 7 to 8000. `hp/data/solutions_all_D.csv` has the second solution from D 3.00005
-([ECHO_LADDER.md](ECHO_LADDER.md) 1).
+From D = 10002 up its existence is *certified* ([A_all_second_box.md](../proof/A_all_second_box.md)). The full solves
+and the rule share the field equations and nothing else past the start. This note's own solves run from D 7 to 8000.
+`hp/data/solutions_all_D.csv` has the second solution from D 3.00005 ([ECHO_LADDER.md](ECHO_LADDER.md) 1).
 
 ![The two solutions at D 1291, and their echo periods against D](../hp/data/two_solutions.svg)
 

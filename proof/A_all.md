@@ -11,6 +11,7 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 | exactly one growing physical mode at D = ∞ ([A_all_modes.md](A_all_modes.md), [A_all_spacetime_review.md](A_all_spacetime_review.md)) | the count is *certified*; at finite D Theorem M is *proved* and gives every D ≥ some N₁ with no value | `mode_cert.py`, `nk_point.py`, `nk_fixed.py` | [A_all_modes_review.md](A_all_modes_review.md) |
 | the growing modes at every D ≥ 772 ([A_all_modes_box.md](A_all_modes_box.md)) | exactly one growing physical mode (three right of Re λ = −0.1, one of them right of Re λ = 1.5): *certified* | `mode_box.py`, `nk_box.py` | [A_all_modes_box_review.md](A_all_modes_box_review.md) and, for D 1114 to 2002, [A_all_modes_box2_review.md](A_all_modes_box2_review.md) |
 | a second solution at D = ∞, one zero near its own center (section 8) | *certified* | `nk_point.py`, `nk_fixed.py` | [A_all_second_review.md](A_all_second_review.md); a second program, `nk_second.py --dd`, closes on the same zero ([A_all_second_nk.md](A_all_second_nk.md) section 8), reviewed in [A_all_second_nk_review.md](A_all_second_nk_review.md) |
+| the second solution at every real D ≥ 10002 and at D = ∞, one zero near its own center ([A_all_second_box.md](A_all_second_box.md)) | *certified* | `nk_box.py`, `nk_box_tau.py`, `nk_point.py`, `nk_fixed.py` | [A_all_box_code_review.md](A_all_box_code_review.md), [A_all_second_box_tau_review.md](A_all_second_box_tau_review.md); no second program |
 | a third solution at D = ∞, one zero near its own center, at ρ = 1/56 | *certified* | `nk_second.py --dd` through `third_361_run.py` ([A_all_third.md](A_all_third.md)) | [A_all_third_review.md](A_all_third_review.md) |
 | exactly three growing modes of the second solution at D = ∞ besides the two shifts, among the modes whose series converges for \|u\| < ρ ([A_all_modes_cut.md](A_all_modes_cut.md) sections 13 to 15) | the two counts are *certified*, the step from multipliers to modes is *proved* | `mode_cut_ball.py`, `mode_tail.py`, `nk_point.py` | [A_all_modes_ball_review.md](A_all_modes_ball_review.md), [A_all_modes_cut_review2.md](A_all_modes_cut_review2.md), [A_all_modes_cut_review3.md](A_all_modes_cut_review3.md) |
 
@@ -287,7 +288,7 @@ S''(r) \le \frac{2\,(S(t) - S(0) - t\,S'(0))}{(t-r)^2}\qquad\text{for every } t 
 The program takes S(t) from `grow` (an upper bound), S(0) = |X′A|‖G‖ and S′(0) in closed form (`slope`), and the least
 value over 50 values of t. `nk_curvature_check.py` compares it with second differences of K formed by another program
 (exit 0; `--mutate=slope` and `--mutate=C_low` exit 1). The runs below and the boxes of
-[A_all_box.md](A_all_box.md) were made with Cauchy's estimate in s and t of K(x + sh + tk) on two circles of radius
+section 7 were made with Cauchy's estimate in s and t of K(x + sh + tk) on two circles of radius
 (t−r)/2, which gives the larger 4S(t)/(t−r)². It is still what `--cut` uses.
 
 **Fixed point.** The fields are stored by `nk_fixed.py` as integers times 2⁻¹²⁸ with one bound of the norm of all that
@@ -343,7 +344,9 @@ The program uses this for the columns of 1 − X′F′ with j ≤ J+1, |μ| ≤
 X′F. It takes the best d and ϱ. The nodes are rounded to multiples of 2⁻³⁰, which lowers the cosine by at most dN·2⁻³⁰.
 
 **H has poles.** H = (1−e)/(1+e(m−1)), m = 2j+2, has a pole at e = −1/(m−1), and these poles accumulate at 0. So f is
-built with H̃, which equals H for j ≤ N₀ and keeps the value of j = N₀ above. H̃ has no pole for Re e > −1/(2N₀+1), and
+built with H̃, which equals H for j ≤ N₀ and keeps the value of j = N₀ above. N₀ must be at least the window's last
+power J_c + dN: only then do the stored norms, taken over E's ball, hold for the fields with H̃ too. H̃ has no pole for
+Re e > −1/(2N₀+1), and
 |H̃| ≤ (1+|e|)/(1 − (2N₀+1)·max(0, −Re e)). At real e the two differ by at most 1 in modulus and only above the power
 N₀. With the weight x^j the terms above N₀ are at most x^(−N₀−1) times their weighted norm. This gives a bound τ_E of
 the change of E, then of every field, of the derivative, and at last τ of a column and τ_F of X′F. They are added at the
