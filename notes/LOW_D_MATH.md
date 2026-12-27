@@ -1,12 +1,13 @@
 # A cheaper method for solutions 4 to 11 at low D (#1326)
 
-*Numerical evidence* throughout. Tool: [`log_colloc.py`](../solver/inner_conv/log_colloc.py). Solved rows:
-[`points_log_s4.csv`](../hp/data/points_log_s4.csv). Every solve quoted: [`log_colloc_solves.csv`](../hp/data/log_colloc_solves.csv).
-Laws and forecast: `python3 solver/inner_conv/log_colloc_forecast.py table` (or `laws --leave`, `memory`).
+*Numerical evidence* throughout. Tools: [`log_colloc.py`](../solver/inner_conv/log_colloc.py), one dense matrix, and
+[`log_chain.py`](../solver/inner_conv/log_chain.py), the radius in pieces. Solved rows: [`points_log_s4.csv`](../hp/data/points_log_s4.csv). Every solve
+quoted: [`log_colloc_solves.csv`](../hp/data/log_colloc_solves.csv) and [`log_chain_solves.csv`](../hp/data/log_chain_solves.csv).
+Laws and forecast: `python3 solver/inner_conv/log_colloc_forecast.py laws --leave` and `... pieces`.
 
 ## Verdict
 
-**Collocation in ln(1 + U/u0) replaces the power series in u at low D.** The power series pays for the distance from the center to the light cone: its
+**1. Collocation in ln(1 + U/u0) replaces the power series in u at low D.** The power series pays for the distance from the center to the light cone: its
 number of powers J grows like that distance, which explodes toward D 3. In a logarithmic radius the distance costs only its logarithm.
 
 | solution 4, D | series, s | this method, s | change | period here | minus the series |
@@ -14,10 +15,35 @@ number of powers J grows like that distance, which explodes toward D 3. In a log
 | 8 | 5734 | 57 | -99.0% | 5.843296296477 | -1.7e-10 |
 | 7.5 | 8329 | 92 | -98.9% | 6.321292761727 | +3.3e-07 (series at M 49 only) |
 
-The times are of the last solve, 6 threads on a Mac mini. A finished point takes three to five solves: 228 s at D 7.5.
+The times are of the last solve, 6 threads on a Mac mini. A finished point takes three to five solves.
 
-**It does not reach D 3 as it stands.** The matrix is dense. At 31 GB it ends near D 4.5 for solution 3 and near D 5.5 for solution 4 (forecast
-below). Going on needs the radius cut in pieces that are eliminated one after the other.
+**2. The radius in pieces removes the memory wall.** One dense matrix needs memory like N^2 and ends near D 5.5 for solution 4 at 31 GB. In pieces,
+eliminated from the center to the light cone, it goes like N. At D 7, M 73 to 81: 2.2 GB in place of 8.1. Forecast for solution 4: 24 GB at D 4, about
+190 GB at D 3.1, or 160 GB on disk and 19 GB of memory.
+
+## For the runners: a walk in pieces
+
+    python3 solver/inner_conv/log_chain.py walk st/p4 5.5,5.1,4.75,4.45,4.2,4 STATE.npz,STATE.npz,...
+
+- **States:** the best state of each of the nearest four to six solved D, from this program or from `log_colloc.py`. **Steps** of at most 0.2 in
+  ln(D - 3). A failed start goes back halfway by itself.
+- **Sizes are set by the program:** M = 9.5 periods (`--harm`), pieces of 24 to 28 points inside, one piece from U = 0.7 to 1.2 at the light cone.
+  Solution 5: add `--fill=1.4`, not tested yet.
+- **Checks, all four:** (1) `M_step` and `N_step` of the POINT line below 1e-6. The second is a second layout: more points and other cuts. (2) `leave` in
+  `st/p4.jsonl` holds only positive numbers. (3) "residual of the whole system" below 1e-6; the program stops above it. (4) The start was off by at least
+  1e-5 and came back.
+- **1/condition of each piece** is printed. A piece below 1e-12 gets a random shift, and the small system that takes the shifts out has its condition
+  printed with its bound. Both bounds stop the solve by themselves.
+- **Too little memory:** `--dir=FOLDER` keeps the factors and columns in files. Tested at M 9 only.
+
+| solution 4, D | M | points | GB, all in memory | hours a point, 6 threads of the Mac mini |
+|---|---|---|---|---|
+| 5.5 | 92 | 272 | 4.5 | 0.2 |
+| 5 | 106 | 354 | 7.4 | 0.4 |
+| 4.5 | 122 | 479 | 13 | 0.8 |
+| 4 | 142 | 698 | 24 | 1.9 |
+
+These are estimates. At D 7 the memory law gives 1.66 GB and 2.19 GB was measured, so allow 1.5 times. The hours come from one solve at D 7.
 
 ## Method
 
@@ -72,117 +98,85 @@ Solution 3 agrees with its independent table (RT solver) to 4e-11 at D 12, 1.2e-
 | 6 | **not solved** at D 11 with M 65, N 88: Newton takes steps of order 1. Too few points by rule 7 is the first suspect |
 | 7, 8, 9 | not tried |
 
-**Why it gets harder with the number.** Past the cone the equations have irregular solutions |U - 1|^p, and the radial error is about the tail of the
-Chebyshev series times N^p. For solution 3, p is 5.9 at D 6 and 5.3 at D 5.4. For solution 4 it is 12.3 at D 12, 9.1 at D 7.5 and 8.7 at D 7. For
-solution 5 at D 10 it is 13.0, which with N = 112 uses up double-double. So p falls toward D 3, which helps, and grows with the number and with D.
+**Why it gets harder with the number.** Past the cone the equations have irregular solutions |U - 1|^p, with the real part of p equal to
+(D/2 - 2 + g)/(1 - g) and g the mean over the cone of gamma u E (formula from the run on solution 6, which gives back the three values here). The
+radial error is about the tail of the Chebyshev series times N^p.
 
-## Memory
+| solution | p at D |
+|---|---|
+| 3 | 5.9 at 6, 5.3 at 5.4 |
+| 4 | 12.3 at 12, 9.1 at 7.5, 8.7 at 7 |
+| 5 | 13.0 at 10 |
+| 6 | 21.5 at 20, 16.4 at 12, 15.8 at 11 (from the run on solution 6) |
 
-The assembly in place (commit 0c23ec11d) changes no digit of the 13 printed.
+N^p beyond double-double's 1e32 is too much, but a small N^p is not enough: solution 6 at D 11 with 48 points has 3e26, like cases that work, and fails.
+There the first Newton step is 1.3 to 17.5 from a good start. With 64 and 88 points it landed on solution 4, with the same period both times. So compare
+with the stored period before calling a point solved.
 
-| size | before, GB | now, GB | change |
+## The radius in pieces
+
+Pieces inside, of equal length in s, and one that holds the light cone, from U = `cut` to uend.
+
+**What crosses a cut.** Outward: Y and Z at the shared point (2M numbers), and F (E's own first-order equation) and ln c, both integrated from the
+center (2M lines of the angle each). Inward: only the characteristic that travels inward, 2M equations. The light cone ln h and w are M + 3 columns seen
+by every piece. So one elimination runs from the center to the cone, with one dense block of 2M k unknowns for each piece.
+
+**The rule at a cut.** Two equations hold at the shared point. The one for the characteristic that comes from the cone uses the derivatives of the
+outer piece alone, the other those of the inner piece alone. A first version mixed both and failed: a residual at the cone changes the period 1e15 to
+1e19 times itself, one inside at most 1e9 times, so the inner piece's error must not reach the cone's equations.
+
+**Nearly singular pieces.** A piece whose 1/condition is below 1e-12 gets a random shift of rank 8, doubled until it passes. The bound is chosen: float64
+then leaves at most 1e-4 in each pass of the refinement. The piece at the cone always gets M + 31. All shifts come out in one small double-double
+system, refused when its condition times the refinement's error passes 1e-6. The step is judged by the residual of the full system without shifts.
+
+| check, `log_chain.py` | result |
+|---|---|
+| `check`: the tangent against central differences, M 9 | 1.9e-13; `--mutate=lnc` (ln c dropped at the cuts) 1.6, fails |
+| `compare`: the step against one dense matrix of the same equations, D 7.5, M 57, 3x24+44 | 2.4e-12 |
+| `compare --plant=1+2`: two neighboring pieces made singular, M 9 | 1.0e-23; without shifts (`--mutate=noshift`) it stops, as it must |
+| `compare --mutate=lnc`, M 9 | 1.0, fails, as it must |
+
+**Layouts at D 7.5, M 57** against one piece of 160 points, 6.3212924413130. 3x24+44 means three pieces of 24 and one of 44 at the cone.
+
+| pieces | cut, uend | points | off by |
 |---|---|---|---|
-| D 10, M 49, N 88 | 3.8 | 1.1 | -71% |
-| D 7.5, M 57, N 116 | 9.7 | 2.3 | -76% |
-| M 73, N 148 (D 7 before, D 7.5 now) | 21.8 | 5.5 | -75% |
+| 3x24+44 | 0.4, 1.3 | 116 | +6.3e-07 |
+| 3x32+44 | 0.4, 1.3 | 140 | +6.2e-07 |
+| 3x24+52 | 0.4, 1.3 | 124 | +2.1e-09 |
+| 3x28+52 | 0.4, 1.3 | 136 | -2.8e-10 |
+| 4x28+40 | 0.6, 1.3 | 152 | +2.6e-10 |
+| 4x28+32 | 0.7, 1.2 | 144 | -4.5e-10 |
 
-Expected peak of one solve to 1e-6 in GB, with M and N. This is an estimate: periods from equal spacing (below), the factor of N for solutions 6 and 7
-guessed at 6.5 and 7.7.
-
-| D | solution 4 | solution 5 | solution 6 | solution 7 |
-|---|---|---|---|---|
-| 7 | 3 (59, 136) | 15 (70, 254) | 50 (82, 402) | 141 (93, 595) |
-| 6 | 10 (73, 205) | 54 (88, 389) | 192 (104, 622) | 565 (120, 930) |
-| 5 | 50 (95, 347) | 281 (117, 669) | 1036 (139, 1082) | 3159 (162, 1630) |
-| 4 | 365 (127, 704) | 2125 (158, 1368) | 7996 (189, 2223) | 24737 (220, 3363) |
+- **Pieces of 16 points are too short.** At M 41, 6x16+48 is 1.5e-6 off and 3x16+56 2.1e-4. An earlier table here for 8 and 16 points is withdrawn.
+- **The piece at the cone** needs about 17 + 4.8 points for each period and unit of ln U. It may shrink toward the cone, so its size grows slowly.
+- **Solution 3** agrees with its table: +6e-11 from one piece at D 6 (M 57, 4x24+52), +3.6e-9 from the RT solver at D 5.4 (M 73, 4x28+64). At D 5.4
+  M 57 is 1.4e-5 off with the two finest layouts: too few harmonics there, 7.4 periods.
+- **Solution 4 at D 7** by the walk: 6.908310119031 at M 73, M step +1.3e-7, step in layout -5.1e-10, 154 s for all four solves, 2.2 GB. The row
+  above, at M 81, is 3.7e-9 higher.
 
 ## Forecast to D 3
-
-Three laws, fitted on the solves above:
 
 1. **Distance.** L = ln(radius of the light cone / 0.054) = 12.39/sqrt(D - 3) - 1.95 for solution 3 (D 12 to 5.4, largest miss 0.02) and
    14.35/sqrt(D - 3) - 2.24 for solution 4 (D 12 to 7, largest miss below 0.01). Fitted without the lowest two D, the misses there are at most 0.01.
 2. **Harmonics.** The fall of the amplitudes per harmonic, times the period, stays at 1.6 to 1.8 for both solutions from D 12 to 5.4. So M is
    proportional to the period.
-3. **Points** for 1e-6 are 2.8 to 3.5 (solution 3) or 3.8 (solution 4) times the period times ln(1 + uend/u0).
+3. **Points** in one piece for 1e-6 are 2.8 to 3.5 (solution 3), 3.8 (solution 4) or 5.3 (solution 5) times the period times ln(1 + uend/u0).
 
-Solution 4's period below D 7 is taken as twice solution 3's minus solution 2's. That is within 2.3e-3 (relative) from D 12 to 7.5. Nothing tests it
-below. The rows with (e) rest on it.
+Solution 4's period below D 7 is taken as twice solution 3's minus solution 2's, within 2.3e-3 (relative) from D 12 to 7.5. The same spacing is assumed
+for solutions 5 and 6, and 6.5 for the points of solution 6. So those rows are weaker. GB for the walk above:
 
-| solution | D | period | M | N | unknowns | peak, GB, dense | hours per solve |
-|---|---|---|---|---|---|---|---|
-| 3 | 5.4 | 7.70 | 65 | 168 | 22492 | 6 | 0.03 |
-| 3 | 4.5 | 9.79 | 83 | 286 | 48277 | 26 | 0.13 |
-| 3 | 4.16 | 10.79 | 92 | 367 | 68191 | 52 | 0.27 |
-| 3 | 3.55 | 13.08 | 111 | 680 | 152723 | 261 | 1.6 |
-| 3 | 3.037 | 14.92 | 127 | 3237 | 827897 | 7677 | 98 |
-| 4 | 6 | 8.54 (e) | 73 | 204 | 30123 | 10 | 0.05 |
-| 4 | 5.5 | 9.71 (e) | 83 | 261 | 43718 | 21 | 0.11 |
-| 4 | 5 | 11.16 (e) | 95 | 345 | 66288 | 49 | 0.26 |
-| 4 | 4 | 14.96 (e) | 127 | 699 | 179542 | 361 | 2.3 |
-| 4 | 3.1 | 20.87 (e) | 177 | 3422 | 1221488 | 16711 | 279 |
-
-- **Memory is the limit**, not time. It is 1.4 times 8 (2 (M + 1)(N + 1))^2 bytes. Both factors grow, N the most.
-- **M 57 is enough** for 1e-6 at D 7.5 (3.2e-7 off the M 73 value) and at D 6 for solution 3 (2.3e-8 from M 65).
-- **Below the dense limit:** with pieces of k points the memory goes like N k instead of N^2. Pieces also ease the loss N^p, since only the points of the
-  piece at the cone count in it. The first test at D 7.5 (72 + 28 points, cut at U = 0.6) was worse than one piece of 100: 3.1e-5 against 1.3e-6 off
-  the value at 132 points. It gave the piece at the cone too few points; the next test gives it more.
-- **What could break near D 3.** The period turns over near D 3.07 for solution 3. A walk in D passes that, but its steps in ln(D - 3) must shrink
-  if the state changes faster than the period. The field at the cone, u E, stays below 1 (0.9818 at D 6, 0.9846 at D 5.4), so no sonic point
-  closes there so far.
-
-## The radius in pieces: what couples, memory and time
-
-**Status:** a design with its cost. The elimination is not written yet.
-
-The radius is cut in pieces of k points, N/k of them, and one longer piece of about 72 points holds the light cone. M is the top harmonic. Each point has
-2M unknowns, Y and Z on M odd harmonic parts each. Counts below keep the leading power of M.
-
-**What crosses a cut**, from the center outward:
-
-| what | numbers | why |
-|---|---|---|
-| Y and Z at the shared point | 2M | the two characteristics; the inner one takes the equation of the inner piece, the outer one that of the next piece |
-| E's own first-order equation | 2M | it is integrated from the center, one value on each of 2M lines of the angle |
-| ln c | 2M | the same, an integral from the center |
-| the shift's running sum | M | the M + 31 weak directions have their equations at the cone and their unknowns inside it |
-
-Against the direction, from the next piece, comes only the characteristic that travels inward: 2M equations at the shared point. The light cone ln h and w
-are M + 3 unknowns. They are seen by every piece as known columns, and their own equations use the cone's piece only.
-
-**So the elimination runs from the center to the cone.** Each piece has one dense block of 2Mk unknowns, 7M columns to the left, 2M rows to the right
-and M border columns. Per piece that is 4 M^2 k (k + 5) numbers.
-
-- **Factors:** 32 M^2 N (k + 5) bytes, against 32 M^2 N^2 for one piece.
-- **The rest:** 128 M^2 N bytes for the solutions of the shift in double-double, 128 M N k for the tangent.
-- **Time:** M^3 N (5.3 k^2 + 24 k + 42) operations for the factors. The refinement in double-double, about 100 M^3 N operations, takes longer.
-
-GB per solve to 1e-6 with 20 % more points than one piece needs, from `log_colloc_forecast.py pieces`. M, N and the caveats are those of the forecast
-above; solutions 5 to 7 rest on it more weakly.
-
-| D | solution | M | N | one piece | factors, k = 8 | factors, k = 16 | the rest | hours |
+| solution | D | M | points | one piece | factors | all in memory | on disk, then in memory | hours a point |
 |---|---|---|---|---|---|---|---|---|
-| 5 | 4 | 95 | 416 | 48 | 2.9 | 3.7 | 2.1 | 0.05 |
-| 5 | 5 | 117 | 803 | 275 | 6.6 | 9.2 | 3.9 | 0.2 |
-| 5 | 6 | 139 | 1298 | 1020 | 13 | 20 | 6.9 | 0.4 |
-| 5 | 7 | 162 | 1956 | 3117 | 25 | 38 | 12 | 1 |
-| 3.55 | 3 | 111 | 825 | 262 | 6.1 | 8.5 | 3.6 | 0.2 |
-| 3.55 | 4 | 149 | 1390 | 1335 | 16 | 24 | 8.1 | 0.6 |
-| 3.55 | 5 | 187 | 2727 | 8083 | 45 | 69 | 19 | 2 |
-| 3.55 | 6 | 225 | 4458 | 31255 | 101 | 158 | 39 | 6 |
-| 3.55 | 7 | 263 | 6776 | 98566 | 205 | 323 | 75 | 13 |
-| 3.1 | 3 | 127 | 2353 | 2779 | 18 | 28 | 8.2 | 0.6 |
-| 3.1 | 4 | 177 | 4132 | 16715 | 59 | 91 | 24 | 3 |
-| 3.1 | 5 | 228 | 8307 | 111401 | 187 | 296 | 68 | 11 |
-| 3.1 | 6 | 278 | 13801 | 458547 | 456 | 728 | 158 | 32 |
-| 3.1 | 7 | 329 | 21212 | 1511244 | 969 | 1550 | 325 | 78 |
+| 4 | 4 | 142 | 698 | 359 | 14 | 24 | 17, 6 | 1.9 |
+| 4 | 3.55 | 167 | 1135 | 1335 | 32 | 51 | 37, 10 | 5.1 |
+| 4 | 3.1 | 198 | 3331 | 16715 | 130 | 190 | 160, 19 | 32 |
+| 5 | 5 | 131 | 666 | 275 | 12 | 23 | 14, 8 | 1.4 |
+| 5 | 3.55 | 209 | 2209 | 8083 | 100 | 170 | 120, 39 | 21 |
+| 6 | 5 | 156 | 1065 | 1020 | 29 | 55 | 34, 19 | 3.9 |
+| 6 | 3.55 | 251 | 3601 | 31255 | 250 | 420 | 290, 110 | 65 |
 
-- **Solution 4 fits at D 3.1:** 82 GB in memory with k = 8. The factors are read only in order, so they can lie on the disk: then it is 24 GB of memory
-  and 91 GB of disk with k = 16.
-- **Solutions 6 and 7 do not fit at D 3.1**, even so. For them the harmonics are the next target: memory goes like M^2, and M grows with the period.
-- **Not counted, and in favor:** the points inside need only about 1e-9 of accuracy, not the 1e-20 that the loss N^p asks of the piece at the cone. They
-  may be fewer than here.
-- **The risk:** a block of the elimination may be nearly singular by itself. The choice of side at each cut was made against that.
+**What could break near D 3.** The period turns over near D 3.07 for solution 3. A walk in D passes that, but its steps in ln(D - 3) must shrink if the
+state changes faster than the period. The field at the cone, u E, stays below 1 (0.9818 at D 6, 0.9846 at D 5.4), so no sonic point closes there so far.
 
 ## The failed starts at D 7 and D 5.4
 

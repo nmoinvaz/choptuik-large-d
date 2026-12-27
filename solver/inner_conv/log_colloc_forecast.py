@@ -2,11 +2,11 @@
 """
 What log_colloc.py will need at lower D (#1326).
 
-  log_colloc_forecast.py collect CSV SOLUTION:MACHINE:FILE.jsonl ...    all solves of the records in one table
+  log_colloc_forecast.py collect CSV SOLUTION:MACHINE:FILE.jsonl ...    all solves of the records in one table (hp/data/log_colloc_solves.csv, and log_chain_solves.csv for pieces)
   log_colloc_forecast.py laws [--leave]                                 the three laws and their misses; --leave: each fitted without the lowest two D and tested there
   log_colloc_forecast.py table                                          radial points, harmonics, unknowns, memory and time against D for solutions 3 and 4
   log_colloc_forecast.py memory                                         peak memory at D 7, 6, 5 and 4 for solutions 4 to 7, an estimate
-  log_colloc_forecast.py pieces                                         the same with the radius in pieces, for solutions 3 to 7
+  log_colloc_forecast.py pieces                                         memory and hours with the radius in pieces, for solutions 4 to 6
 """
 import csv, json, sys
 from pathlib import Path
@@ -21,9 +21,9 @@ def collect(out, files):
     for f in files:
         k, m, f = f.split(":")
         for r in map(json.loads, open(f)):
-            if r["ok"]: got.append([k, r["D"], r["M"], r["N"], r["uend"], r["u0"], r.get("bend", "0"), r["Delta"]] + [f"{r[q]:.4g}" if r.get(q) else "" for q in ("scale", "tail_N", "tail_M")] + [r["steps"], r.get("factorings", ""), r["seconds"], r.get("GB", ""), m, r["utc"]])
+            if r["ok"]: got.append([k, r["D"], r["M"], r["N"], r["uend"], r["u0"], r.get("bend", "0"), r["Delta"]] + [f"{r[q]:.4g}" if r.get(q) else "" for q in ("scale", "tail_N", "tail_M")] + [r["steps"], r.get("factorings", ""), r["seconds"], r.get("GB", ""), m, r["utc"]] + [r[q] for q in ("degrees", "cut") if "chain" in out])
     got.sort(key=lambda r: (int(r[0]), -float(r[1]), r[-1]))
-    with open(out, "w", newline="") as h: csv.writer(h, lineterminator="\n").writerows([COLS] + got)
+    with open(out, "w", newline="") as h: csv.writer(h, lineterminator="\n").writerows([COLS + (["pieces", "cut"] if "chain" in out else [])] + got)
     print(len(got), "solves")
 
 
@@ -89,22 +89,20 @@ def memory():
         r = [sizes(k, D, out, t) for k in (4, 5, 6, 7)]; print(f"| {D:g} | " + " | ".join(f"{1.4 * 8e-9 * (2 * (M + 1) * (N + 1)) ** 2:.0f} (M {M:.0f}, {N:.0f})" for _, M, N in r) + " |")
 
 
-INSIDE, AT_CONE = 3.13, 7.1                                                                    # points per period and per unit of ln(1 + U/u0) of 3x24+52 at D 7.5, M 57, which is 2e-9 off
-
-
-def chain(k, D, out, t, deg=24, cone=52):
-    """solution k in pieces of `deg` points and `cone` points at the light cone: period, M, points inside and at the cone, columns, GB of the factors, GB of one array of columns
-    in double-double, GB of the largest block.  Points per wave as at D 7.5, times the ratio of the one-piece factors for other solutions.  The piece at the cone keeps its
-    points and gets shorter toward D 3, down to 0.9 to 1.2.  One shift of 8 per piece"""
-    P, M, N = sizes(k, D, out, t); f = {3: 3.5, 4: 3.8, 5: 5.3, 6: 6.5, 7: 7.7}[k] / 3.8; s = N / (3.8 * f * P); wide = max(cone / (AT_CONE * f * P), np.log(1.2 / 0.9)); c = max(cone, AT_CONE * f * P * wide)
-    a = INSIDE * f * P * (s - wide); n = 32e-9 * (M + 1) ** 2; cols = 2 * M + 35 + 8 * a / deg; return P, M, a, c, cols, n * (a * (deg + 1.5) + c * (c + 1)), 32e-9 * (M + 1) * (a + c) * cols, n * c * c
+def chain(k, D, out, t, M=None):
+    """solution k by log_chain.py walk: period, M = 9.5 periods, points inside and at the cone by its rule (cut 0.7, uend 1.2, pieces of 28, times the ratio of the one-piece
+    factors for other solutions), columns with one shift of 8 for every four pieces; then GB of the factors, of the columns in double-double and of the largest block"""
+    P, _, N = sizes(k, D, out, t); dens = {3: 3.5, 4: 3.8, 5: 5.3, 6: 6.5, 7: 7.7}[k]; M = M or 9.5 * P; far = np.expm1(N / dens / P) / UEND; f = max(dens / 3.8, 1); c = 17 + 4.8 * f * P * np.log(1.2 / 0.7); a = 3.65 * f * P * np.log1p(0.7 * far)
+    n = 32e-9 * (M + 1) ** 2; cols = 2 * M + 35 + 2 * a / 28; return P, M, a, c, cols, n * (a * 29.5 + c * (c + 1)), 32e-9 * (M + 1) * (a + c) * cols, n * c * c
 
 
 def pieces():
-    """in memory: factors, 3 arrays of columns and 3 of the largest block; on disk: factors and 2 arrays of columns, with 3 of the largest block in memory"""
-    out, t = quiet(); print("| solution | D | period | M | points inside + at the cone | one piece, GB | factors, GB | all in memory, GB | on disk, GB | then in memory, GB |\n|---|---|---|---|---|---|---|---|---|---|")
-    for k, Ds in (4, (7.5, 5, 4, 3.55, 3.1)), (5, (5, 3.55, 3.1)), (6, (5, 3.55, 3.1)):
-        for D in Ds: P, M, a, c, _, fac, X, top = chain(k, D, out, t); _, _, N = sizes(k, D, out, t); print(f"| {k} | {D:g} | {P:.2f} | {M:.0f} | {a:.0f} + {c:.0f} | {1.4 * 32e-9 * (M * N) ** 2:.0f} | {fac:.2g} | {fac + 3 * X + 3 * top:.3g} | {fac + 2 * X:.3g} | {3 * top:.2g} |")
+    """all in memory: factors, 3 arrays of columns and 3 of the largest block; on disk: factors and 2 arrays of columns, with 3 of the largest block in memory.  Hours: the
+    refinement, M^2 N times the columns, from 22.2 s at D 7, M 73, 162 points, 188 columns, 6 threads of macmini-m5-pro, 1.2 times that with the LU; a point takes about 8"""
+    out, t = quiet(); print("| solution | D | period | M | points inside + at the cone | one piece, GB | factors, GB | all in memory, GB | on disk, GB | then in memory, GB | hours a point |\n|---|---|---|---|---|---|---|---|---|---|---|")
+    for k, Ds in (4, (7, 6, 5.5, 5, 4.5, 4, 3.55, 3.1)), (5, (7, 6, 5, 4, 3.55, 3.1)), (6, (7, 5, 3.55, 3.1)):
+        for D in Ds: P, M, a, c, cols, fac, X, top = chain(k, D, out, t); _, m, N = sizes(k, D, out, t); h = 8 * 1.2 * 22.2 / 3600 * (M / 73) ** 2 * (a + c) / 162 * cols / 188; print(f"| {k} | {D:g} | {P:.2f} | {M:.0f} | {a:.0f} + {c:.0f} | {1.4 * 32e-9 * (m * N) ** 2:.0f} | {fac:.2g} | {fac + 3 * X + 3 * top:.2g} | {fac + 2 * X:.2g} | {3 * top:.2g} | {h:.2g} |")
+    _, _, a, c, _, fac, X, top = chain(4, 7, out, t, 73); print(f"check at D 7, M 73: points {a + c:.0f}, factors {fac:.2f} GB, all {fac + 3 * X + 3 * top:.2f} GB; measured 162, 0.83 and 2.19")
 
 
 if __name__ == "__main__":
