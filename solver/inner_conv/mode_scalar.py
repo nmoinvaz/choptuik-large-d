@@ -197,7 +197,8 @@ def load_eqs():
 def equation_terms(name, s_extra=0.0):
     """name -> list of (field, a, b, expr) with expr the coefficient of d_t^a d_r^b field, for the equation `name` of coeffs with H0 = H2 + (q - 1 + s_extra) K"""
     Q = load_eqs(); sp, se = Q["sp"], Q["se"]
-    e = Q["c"][name].subs({se.H0: se.H2 + (se.q - 1 + s_extra) * se.K}).doit()
+    base = Q["c"]["thth"] - se.q / 2 * Q["c"]["traceless"] if name == "thth1" else Q["c"][name]
+    e = base.subs({se.H0: se.H2 + (se.q - 1 + s_extra) * se.K}).doit()
     e = sp.expand(Q["tosym"](e)); out = []
     ps = {}
     for fld in ("H1", "H2", "K", "chi"):
@@ -335,18 +336,40 @@ def pencil(S):
     return A
 
 
-def eig_pencil(S, A):
-    """finite eigenvalues and the eigenvectors (rows of the unknowns) of (A0 + lam A1 + lam^2 A2) v = 0 by the companion form with zeta = lam chi"""
-    import scipy.linalg as sl
+def companion(S, A):
+    """G, B (scaled by rows and columns) and the column scale cs of G v = lam B v, v = (unknowns, zeta = lam chi)"""
     N = S.N; o0, o1 = S.cols["chi"][:2]; nz = o1 - o0
     assert np.abs(np.delete(A[2], np.s_[o0:o1], axis=1)).max() < 1e-12 * max(1, np.abs(A[2]).max()), "lam^2 outside chi"
     G = np.zeros((N + nz, N + nz), complex); Bm = np.zeros_like(G)
     G[:N, :N] = A[0]; G[N:, N:] = np.eye(nz); Bm[:N, :N] = -A[1]; Bm[:N, N:] = -A[2][:, o0:o1]; Bm[N:, o0:o1] = np.eye(nz)
     rs = np.maximum(np.abs(G).max(1), np.abs(Bm).max(1)); rs[rs == 0] = 1; G /= rs[:, None]; Bm /= rs[:, None]
     cs = np.maximum(np.abs(G).max(0), np.abs(Bm).max(0)); cs[cs == 0] = 1; G /= cs[None, :]; Bm /= cs[None, :]
-    w, V = sl.eig(G, Bm)
+    return G, Bm, cs
+
+
+def eig_pencil(S, A):
+    """all finite eigenvalues and eigenvectors (columns, unknowns only) of (A0 + lam A1 + lam^2 A2) v = 0 by the companion form with zeta = lam chi"""
+    import scipy.linalg as sl
+    G, Bm, cs = companion(S, A); w, V = sl.eig(G, Bm)
     fin = np.isfinite(w) & (np.abs(w) < 1e6); V = V[:, fin] / cs[:, None]
-    return w[fin], V[:N]
+    return w[fin], V[:S.N]
+
+
+def eig_shift(S, A, shifts, nev=8, tol=1e-12):
+    """the nev eigenvalues nearest each shift, by Arnoldi on (G - shift B)^-1 B (one dense LU per shift)"""
+    import scipy.linalg as sl
+    import scipy.sparse.linalg as sla
+    G, Bm, cs = companion(S, A); n = G.shape[0]; out_w, out_v = [], []
+    for sg in shifts:
+        lu = sl.lu_factor(G - sg * Bm, check_finite=False)
+        op = sla.LinearOperator((n, n), matvec=lambda x: sl.lu_solve(lu, Bm @ x, check_finite=False), dtype=complex)
+        mu, V = sla.eigs(op, k=nev, which="LM", tol=tol, ncv=max(3 * nev, 24), v0=np.random.default_rng(1).normal(size=n) + 0j)
+        out_w.append(sg + 1 / mu); out_v.append(V / cs[:, None])
+    w = np.concatenate(out_w); V = np.concatenate(out_v, axis=1)[:S.N]
+    keep = []
+    for i in np.argsort(-w.real):
+        if all(abs(w[i] - w[j]) > 1e-8 for j in keep): keep.append(i)
+    return w[keep], V[:, keep]
 
 
 # ------------------------------------------------------------------------------------------------ 5b. the equations not solved for
@@ -356,18 +379,19 @@ UNUSED = (("Gtt", None), ("rr", None), ("thth", None), ("rth", None))
 def unused_blocks(S, jlast):
     """blocks of E_tt-Hamiltonian, E_rr, the trace of E_th,th and E_r,th at its own lowest power (rows j = 0..jlast), each as (A0, A1, A2)"""
     out = {}
-    for name, al in (("Gtt", None), ("rr", None), ("thth", None), ("rth", S.l - 1.0)):
+    for name, al in (("Gtt", None), ("rr", None), ("thth1" if S.l == 1 else "thth", None), ("rth", S.l - 1.0)):
         bl, P0 = S.eq(name, 0, jlast, "A", align=al); nr = next(iter(bl.values())).shape[0]
-        out[name] = [bl.get(k, np.zeros((nr, S.N), complex)) for k in range(3)]
+        out["thth" if name == "thth1" else name] = [bl.get(k, np.zeros((nr, S.N), complex)) for k in range(3)]
     return out
 
 
-def constraint_residuals(S, U, lam, v, jmax):
+def constraint_residuals(S, U, lam, v, jmax, mcut=3):
     """relative residual |(A0 + lam A1 + lam^2 A2) v| / (|A0| + |lam| |A1| + |lam|^2 |A2|)|v| of each unused equation, the largest over rows j <= jmax"""
     res = {}
     for name, A in U.items():
         r = A[0] @ v + lam * (A[1] @ v) + lam ** 2 * (A[2] @ v); size = (np.abs(A[0]) + abs(lam) * np.abs(A[1]) + abs(lam) ** 2 * np.abs(A[2])) @ np.abs(v)
-        nm = len(S.mset["H1"]); rows = slice(0, (jmax + 1) * nm); res[name] = float(np.max(np.abs(r[rows]) / np.maximum(size[rows], 1e-12 * size[rows].max())))
+        mm = np.tile(S.mset["H1"], jmax + 1); sel = np.abs(mm) <= mcut; nm = len(S.mset["H1"]); rows = slice(0, (jmax + 1) * nm)
+        res[name] = float(np.max((np.abs(r[rows]) / np.maximum(size[rows], 1e-12 * size[rows].max()))[sel]))
     return res
 
 
