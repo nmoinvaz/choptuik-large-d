@@ -89,7 +89,13 @@ gf = next(r for r in rows("hp/data/gamma_form_s_fit.csv") if r["points"] == "all
 has(f"rate: {gf['points']}, {len(gr)} readings, a1 {a1}, a2 {a2}, -a1/4 = {-a1 / 4:.10f}, constant {gf['lam_inf_minus_2']}", "3.0324521676", "34.381300", "0.7581130419/n", "at 21 dimensions from $250$ to $32\\,000$", "within $10^{-23}$",
     ok=f"{a1:.10f}" == "3.0324521676" and f"{-a2:.6f}" == "34.381300" and f"{a1 / 4:.10f}" == "0.7581130419" and len(gr) == 21 and abs(float(gf["lam_inf_minus_2"])) < 1e-23 and min(float(r["D"]) for r in gr) == 250 and max(float(r["D"]) for r in gr) == 32000)
 rt = [r for r in rows("solver/rt/data/rt_modes.csv") if r["kind"] == "physical"]; g3 = [float(r["gamma"]) for r in rt if r["solution"] == "1" and r["D"].startswith("3.0030000")]
-has(f"gamma(3.003) = {g3}", "$\\gamma=0.0934$ at $D=3.003$", "from $D=3.003$ to $32\\,000$", ok=len(g3) >= 2 and all(f"{v:.4f}" == "0.0934" for v in g3))
+has(f"gamma(3.003) = {g3}", "$\\gamma=0.0934$ at $D=3.003$", ok=len(g3) >= 2 and all(f"{v:.4f}" == "0.0934" for v in g3))
+gl = {}
+for r in rt:
+    if r["solution"] == "1" and r["gamma"] and float(r["D"]) < 3.0002 and int(r["M"]) >= gl.get(float(r["D"]), (0,))[0]: gl[float(r["D"])] = (int(r["M"]), float(r["gamma"]))
+gd = min(gl, key=lambda d: gl[d][1])
+has(f"gamma lowest {gl[gd][1]:.7f} at D {gd:.8f}, last D {min(gl):.8f}", "falls to $0.0681$ near $D=3.0000111$", "$D=3.0000097$, the lowest dimension where we have it", "from $D=3.00001$ to $32\\,000$",
+    ok=f"{gl[gd][1]:.4f}" == "0.0681" and min(gl) < gd < 3.0000125 and f"{min(gl):.7f}" == "3.0000097" and gl[min(gl)][1] > gl[gd][1] + 5e-5)
 # formula
 c = json.load(open(ROOT / "solver/data/formula_coefficients.json"))
 if mut == "formula": c["a"][3] = "206.74"
