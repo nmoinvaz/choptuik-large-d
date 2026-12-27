@@ -8,7 +8,7 @@ Status words as in [AGENTS.md](../AGENTS.md). Code: [far_weighted_block.py](../s
 [A_far_weighted_cert.md](A_far_weighted_cert.md). Sections 1 to 6 and the code are reviewed in
 [A_far_weighted_block_review.md](A_far_weighted_block_review.md); section 7 and the code it adds
 (`far_weighted_block_join.py`, `far_weighted_defect.py bound`) in
-[A_far_weighted_join_review.md](A_far_weighted_join_review.md). The D 100 result is not certified.
+[A_far_weighted_join_review.md](A_far_weighted_join_review.md). Section 8 has the run at D 100, which closes.
 
 ## Verdict
 
@@ -153,7 +153,7 @@ full run, D2/dH/Z̃₂ for the new boxes, a second implementation of the full ca
 ## 7. The closing test at the refined centre, written before the block's run
 
 The block's constants are being computed at the refined centre c90_73r with M 33, M2 167, Lm 225, N1 140, J₀ 90. This
-section was written before that run ended.
+section was written before that run ended; section 8 has its result.
 
 **The test** (`far_weighted_block_join.py join`) is Lemma 2 of [A_all.md](A_all.md) in the norm
 |x|_* = max(|x_B|, λ‖x_F‖_w) of the first section of [A_far_d100.md](A_far_d100.md): R < (1 − Z)²/(2 a† K Z̃₂ G²), with
@@ -192,3 +192,33 @@ certified-size terms of section 5 for the block, a 0.02, |X′PF| 1.9×10⁻¹�
 
 *Numerical evidence* for b_N, c and d_N, which are float64 values at this centre's predecessor. If the run gives them
 within 5 %, the test closes.
+
+## 8. The run at D 100: the test closes
+
+`far_weighted_block.py bounds` at the refined centre c90_73r with M 33, M2 167, Lm 225, N1 140, J₀ 90 ran 4 h 43 min on
+dh610 (peak 41.9 GiB) and exits 0. With its constants `far_weighted_block_join.py join` prints CLOSES
+([far_weighted_join.csv](../solver/inner_conv/data/far_weighted_join.csv)):
+
+| | forecast (section 7) | bound |
+|---|---|---|
+| a | 0.02 | 0.0365 |
+| Z, λ | 0.772, 0.77 | 0.7635, 0.80 |
+| R | | 2.744×10⁻¹⁶ |
+| allowed / R | 30 | 32.7 |
+| radius 2R/(1 − Z) in \|·\|_* | | 2.32×10⁻¹⁵ |
+
+**So the equations at D = 100 have exactly one zero within 2.32×10⁻¹⁵ of the centre in |·|_*, it is real, and its period
+is Δ(100) = 1.7450264844328232 ± 1.2×10⁻¹⁵.** Status: *certified* by one program, given Lemma R, the strip lemmas,
+Higham's theorem *(unverified)*, LAPACK's Cholesky and python-flint. The block's bounds, the constants of the centre and
+the closing test are each reviewed ([block](A_far_weighted_block_review.md), [constants](A_far_weighted_cert_review.md),
+[test and defect](A_far_weighted_join_review.md)). The full run has no second implementation. The direct solve's Δ,
+1.74502648443282311 (delta_all.csv), lies 5.2×10⁻¹⁷ from the centre's.
+
+- a is larger than the 0.02 that the defect's bound was stored for. The join multiplies |X′PF| by (1 + a)/1.02, which
+  gives 1.899×10⁻¹⁶.
+- The review asked for an assertion that the iteration's factor in the defect's bound is large enough: 1.986 times the
+  block program's term is needed and 2 is taken. The first version compared 2.98 with 2, counting the factor 1.5 twice,
+  and stopped this run's join. It now compares 1.986 with 2, and fires when the factor is made larger than 2.
+- **Light cone.** The centre has e‖c‖² ≤ 0.02294 in the ℓ¹ norm at ρ = 0.04, below ρ by the factor 1.74. The change of c
+  between the centre and the zero is not bounded in that norm, so for the zero itself this is *numerical evidence*.
+- One dimension: nothing is certified between D = 100 and 150, or between 150 and 175.

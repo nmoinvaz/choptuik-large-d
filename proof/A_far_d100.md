@@ -7,6 +7,9 @@ Status word for every number: *numerical evidence* (float64, no interval arithme
 repository, folder `I89-d100-dh170`. Notation of [A_far_weighted.md](A_far_weighted.md) and
 [A_far_weighted_lemmas.md](A_far_weighted_lemmas.md).
 
+**The certificate at D 100 exists since:** section 8 of [A_far_weighted_block.md](A_far_weighted_block.md) has it, at
+the refined centre and with a larger block. This note is the float64 forecast that led to it.
+
 ## Correction (27 December 2026)
 
 The first version of this note compared the centre's defect ‖F‖ = 2.1×10⁻¹⁵ with the allowance and found a margin of

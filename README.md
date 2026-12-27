@@ -59,7 +59,7 @@ it is.
 
 | Result | What it says | Status |
 |---|---|---|
-| The echoing solution exists | for every real D ≥ 175 and at D = ∞, exactly one in an explicit small ball ([proof](proof/A_all.md)) | certified |
+| The echoing solution exists | for every real D ≥ 175 and at D = ∞, exactly one in an explicit small ball; also at D = 150 and D = 100 alone ([proof](proof/A_all.md)) | certified |
 | A second echoing solution exists | for every real D ≥ 10,002 and at D = ∞, exactly one in a small ball of its own ([proof](proof/A_all_second_box.md)) | certified |
 | The first has one growing mode | exactly one growing spherical mode for every real D ≥ 772 and at D = ∞ ([proof](proof/A_all_modes_box.md)) | certified |
 | Proposition 1 | no order in 1/D fixes the period ([proof](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period)) | proved; checked symbolically |
