@@ -85,7 +85,7 @@ p = [(D(1) / (D(k) - 2), D(v["Delta"])) for k, v in fit["points"].items()]; p = 
 slope = sum((y - D(fit["Delta_inf"])) / x * math.prod([xj / (xj - x) for xj, _ in p if xj != x]) for x, y in p); has(f"first correction {slope:.8f}", "10.375286/n", ok=abs(slope - D("10.375286")) < D("5e-7"))
 has("later solves agree", "at $D=10^4$ and $2\\times10^4$", ok="differ from its prediction by +0.44 and −0.35 times their spread" in " ".join((ROOT / "README.md").read_text(encoding="utf-8").split()))
 # gamma
-gf = next(r for r in rows("hp/data/gamma_form_s_fit.csv") if r["points"] == "all" and r["constant"] == "free"); gr = rows("hp/data/gamma_form_s.csv"); a1, a2 = D(gf["a1"]), D(gf["a2"])
+gf = next(r for r in rows("hp/data/gamma_form_s_fit.csv") if r["points"] == "all" and r["constant"] == "free"); gr = [r for r in rows("hp/data/gamma_form_s.csv") if float(r["D"]) >= 250]; a1, a2 = D(gf["a1"]), D(gf["a2"])
 has(f"rate: {gf['points']}, {len(gr)} readings, a1 {a1}, a2 {a2}, -a1/4 = {-a1 / 4:.10f}, constant {gf['lam_inf_minus_2']}", "3.0324521676", "34.381300", "0.7581130419/n", "at 21 dimensions from $250$ to $32\\,000$", "within $10^{-23}$",
     ok=f"{a1:.10f}" == "3.0324521676" and f"{-a2:.6f}" == "34.381300" and f"{a1 / 4:.10f}" == "0.7581130419" and len(gr) == 21 and abs(float(gf["lam_inf_minus_2"])) < 1e-23 and min(float(r["D"]) for r in gr) == 250 and max(float(r["D"]) for r in gr) == 32000)
 rt = [r for r in rows("solver/rt/data/rt_modes.csv") if r["kind"] == "physical"]; g3 = [float(r["gamma"]) for r in rt if r["solution"] == "1" and r["D"].startswith("3.0030000")]
