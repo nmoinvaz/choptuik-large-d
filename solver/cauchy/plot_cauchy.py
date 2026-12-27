@@ -45,7 +45,7 @@ y2 += 18
 lo, hi = math.log10(1e-5), math.log10(3e-3)
 X2 = lambda D: x0 + w * math.log((D - 2) / 1.05) / math.log(230 / 1.05)  # noqa: E731
 Y2 = lambda v: y2 + h * (hi - math.log10(v)) / (hi - lo)  # noqa: E731
-for D in (3.3, 4, 5, 6, 8, 10, 20, 50, 100, 200):
+for D in (3.1, 3.5, 4, 5, 6, 8, 10, 20, 50, 100, 200):
     svg.line(X2(D), y2, X2(D), y2 + h, GRID)
     svg.text(X2(D), y2 + h + 17, f"{D:g}", size=11, anchor="middle", tabular=True)
 for k, lab in ((1e-5, "10⁻⁵"), (3e-5, "3×10⁻⁵"), (1e-4, "10⁻⁴"), (3e-4, "3×10⁻⁴"), (1e-3, "10⁻³"), (3e-3, "3×10⁻³")):

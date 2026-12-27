@@ -8,10 +8,11 @@ and infinite on the future one (equations.py checks these against the covariant 
 Data: m and Delta on the past light cone (b there solves -b_tau = b (2 m^2 - g)). p is the solution smooth at K = 1, by its
 power series in s, then Taylor steps in s. Left as a check at every step: b_s - K (b_tau + b_s) = b (2 m^2 - g).
 
-usage: outer_patch.py run D:M|STATE.npz ... [--bits=160] [--J=40] [--Jc=80] [--s0=0.1] [--send=40] [--tol=1e-30] [--csv=FILE]
+usage: outer_patch.py run D:M|D:M:SOLUTION|STATE.npz ... [--bits=160] [--J=40] [--Jc=80] [--s0=0.1] [--send=40] [--tol=1e-30] [--csv=FILE]
            [--points=N]                    N points of the half period instead of M: the pulse is steeper at large D
                                            [--mutate=delta|half|sign]   data/cauchy_horizon.csv holds the options of each row
-       outer_patch.py cone STATE.npz ...   writes the data on the cone, data/cone_data.csv, that `run D:M` starts from
+                                           [--solution=1]   the number written into the row of a STATE.npz
+       outer_patch.py cone STATE.npz ... [--solution=1]   puts the data on the cone into data/cone_data.csv, for `run D:M:SOLUTION`
        outer_patch.py table FILE.csv ...   puts the rows of --csv files together as data/cauchy_horizon.csv
        outer_patch.py check [--mutate=delta|half|sign]   D 4 (10 s) against the published exponent, and D 10 from two starts
 Mutations: delta, the period off by 1e-3; half, n/2 in m's equation off by 1e-6; sign, p started 1e-6 off the smooth solution."""
@@ -96,24 +97,26 @@ def from_state(path):
 
 
 def from_cone(name):
-    D, M = name.split(":")
-    r = [r for r in csv.DictReader(open(CONE)) if r["D"] == D and r["M"] == M]
+    D, M, sol = (name + ":1").split(":")[:3]
+    r = [r for r in csv.DictReader(open(CONE)) if (r["solution"], r["D"], r["M"]) == (sol, D, M)]
     if len(r) != int(M):
-        raise SystemExit(f"{CONE} has no data for D {D}, M {M}")
+        raise SystemExit(f"{CONE} has no data for solution {sol}, D {D}, M {M}")
     return mp(D), int(M), mp(r[0]["Delta"]), np.array([mp(v["m"]) for v in r], dtype=object), None
 
 
-def write_cone(paths):
+def write_cone(paths, sol):
     gmpy2.get_context().precision = 200
     out = []
     for p in paths:
         D, M, Delta, m, _ = from_state(p)
         D = f"{D:.6f}".rstrip("0").rstrip(".")
-        out += [(float(D), M, k, [D, M, f"{Delta:.32f}", k, f"{v:.32f}"]) for k, v in enumerate(m)]
+        out += [[sol, D, str(M), f"{Delta:.32f}", str(k), f"{v:.32f}"] for k, v in enumerate(m)]
+    new = {tuple(r[:3]) for r in out}
+    out += [r for r in list(csv.reader(open(CONE)))[1:] if tuple(r[:3]) not in new] if os.path.exists(CONE) else []
     with open(CONE, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["D", "M", "Delta", "k", "m"])
-        w.writerows(r[-1] for r in sorted(out, key=lambda r: r[:3]))
+        w.writerow(["solution", "D", "M", "Delta", "k", "m"])
+        w.writerows(sorted(out, key=lambda r: (int(r[0]), float(r[1]), int(r[2]), int(r[4]))))
     print(len(paths), "states,", len(out), "rows")
     return 0
 
@@ -221,11 +224,11 @@ class Outer:
 
 
 def table(paths):
-    rows = [r for p in paths for r in csv.DictReader(open(p))]
+    rows = [{"solution": "1", **r} for p in paths for r in csv.DictReader(open(p))]
     with open(os.path.join(HERE, "data", "cauchy_horizon.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
         w.writeheader()
-        w.writerows(sorted(rows, key=lambda r: (float(r["D"]), int(r["M"]))))
+        w.writerows(sorted(rows, key=lambda r: (int(r["solution"]), float(r["D"]), int(r["M"]))))
     print(len(rows), "rows, the largest constraint", max(float(r["constraint"]) for r in rows))
     return 0
 
@@ -257,7 +260,7 @@ def main(a):
     kw = dict(v[2:].split("=", 1) for v in a if v.startswith("--"))
     cmd, args = a[0], [v for v in a[1:] if not v.startswith("--")]
     if cmd == "cone":
-        return write_cone(args)
+        return write_cone(args, kw.get("solution", "1"))
     if cmd == "table":
         return table(args)
     if cmd == "check":
@@ -265,6 +268,7 @@ def main(a):
     for path in args:
         o = Outer(path, int(kw.get("bits", 160)), kw.get("mutate"), int(kw.get("points", 0)))
         row = o.run(int(kw.get("J", 40)), int(kw.get("Jc", 80)), float(kw.get("s0", 0.1)), float(kw.get("send", 40)), float(kw.get("tol", 1e-30)))
+        row = {"solution": (path + ":1").split(":")[2] if ":" in path else kw.get("solution", "1"), **row}
         print("ROW", json.dumps(row), flush=True)
         if "csv" in kw:
             new = not os.path.exists(kw["csv"])

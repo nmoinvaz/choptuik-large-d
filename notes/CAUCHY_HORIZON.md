@@ -15,7 +15,7 @@ light cone, the Cauchy horizon, for 3.3 ≤ D ≤ DTOP. Status of every number b
 ```
 
 - Here x is the mean of 2p² on the horizon, and p is the slope r dφ/dr of the field along it. In flat space x = 0. In every
-  D computed x is below 1.6×10⁻⁶, so ε is (D − 4)/2 almost exactly.
+  D computed x is below 1.6×10⁻⁶, so ε is (D − 4)/2 almost exactly. The table gives what is left over.
 - **D ≥ 4: the field's slope stays finite at the horizon**, and the field is smoother there the higher D is. At D = 4 this
   rests on x alone: ε = 1.471043997×10⁻⁶. Martín-García and Gundlach [1] found 1.4710439(8)×10⁻⁶.
 - **D < 4: the slope across the horizon grows without bound**, like $`y^{\varepsilon}`$ with −1/2 < ε < 0, and the
@@ -61,7 +61,8 @@ steps in s then lead to s = 36 or 40, where 1/K is below 10⁻¹⁵.
 
 - A part of p that is not smooth at the past cone grows by a factor of about 10³⁶ at D 73. So the arithmetic needs 160 to
   720 bits, and in 64-bit arithmetic the run fails from about D 70 on.
-- The pulse gets steeper in τ as D grows. D 150 and D 200 fail the check at 48 points of half a period. HIGHD
+- The pulse gets steeper in τ as D grows. From D 150 on the 48 points of the stored states are too few: the equation left
+  out fails by 10⁻⁴ and more. The data on the cone are smooth, so they are carried on more points there (`--points`).
 
 **Checks.**
 - `outer_patch.py check` (10 s): D 4 against [1], and D 10 from two starting points of the Taylor steps. The equation left
