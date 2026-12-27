@@ -398,8 +398,8 @@ Parts of each image in solution 2's three shapes, fitted together, and what is l
 | 2.8109 | 4096 | 0.0014 | 0.0004 | 0.999 | 0.0002 |
 | 2.8109 | 8192 | 0.0007 | 0.0003 | 1.000 | 0.0002 |
 
-The rest of the smallest mode's image, 0.6%, sits mostly at x < 0.5 and does not fall with the grid. Its source is not found.
-It is not the shape's truncation: the shapes from 32 and 48 points in t agree to 4×10⁻⁸.
+The rest of the smallest mode's image, 0.6%, sits mostly at x < 0.5 and does not fall with the grid. Its source is not
+found. It is not the shape's truncation: the shapes from 32 and 48 points in t agree to 4×10⁻⁸.
 
 **Controls, both fail the angle test.** The mode of 2.0489 continued at the rate 2.3: 69°. The same mode with Π̃'s sign
 changed: 61°.
