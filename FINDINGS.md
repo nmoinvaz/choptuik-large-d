@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 734 result · 100 negative · 126 correction · 8 retraction · 70 superseded
+61 discovery · 734 result · 100 negative · 127 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -918,6 +918,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1183"></a>F1183 | 2026-12-27 | A second reader checked the plan for a threshold theorem against its papers: 11 findings, none ends it. The papers show that corrected data exist, not that they are unique. At finite D it is open whether each counted mode is simple, so "exactly one direction" needs one more lemma. A missing estimate in the count's proof (the sum over harmonics) is now written out. | measured | literature | [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) |
 | <a id="f1180"></a>F1180 | 2026-12-27 | Chebyshev tables of 50 digits, cached by their number of points and reused in a 64-digit solve, moved solution 11 at D 25 by 5.3e-4 and solution 9 at D 20 by 1.3e-5. New factors, known vectors and an independent review missed it, since each used the same tables or a solution too stiff to show it. The step in points showed it. Solutions 6, 7 and 8 stand. | correction | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1165"></a>F1165 | 2026-12-27 | The float64 sums of the D2 bound at D = 100 stopped at output power 100 and were up to 0.4% low. With powers to 130 they are 0.2168 and 0.2187 at harmonic 91 (J 90 and 45), the values certified in F1146. An audit of the all-harmonics notes against the data files read 281 statements, found 87 out of date and corrected 74. It found no wrong argument. | measured | Krawczyk certificates | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
 | <a id="f1159"></a>F1159 | 2026-12-27 | The closing test at D = 100 of F1145, F1152 and F1156 was wrong twice: it used the center's defect F where Lemma 2 needs the inverse applied to F, and it left out a norm factor. Corrected, the stored center misses the bound 59 times (float64). After one Newton step with F in 200 bits it has room 26, if the other constants hold there; they must be computed again. | correction | Krawczyk certificates | [#89](https://github.com/nmoinvaz/choptuik-large-d/issues/89) |
