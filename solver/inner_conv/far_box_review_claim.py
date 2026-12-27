@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """far_box_review_claim.py: an independent check of the Claim of proof/A_far_box_plan.md section 4 and of the ellipse tail (#89, proof/A_far_box_review.md section 2).
 
-    far_box_review_claim.py run [--out=OUT.json] [--mutate=nofactor|halfdegree|noeps]    exit 1 when a check fails
+    far_box_review_claim.py run [--out=OUT.json] [--mutate=nofactor|halfdegree|noeps|interpB]    exit 1 when a check fails
 
 Shares no code with far_box_plan.py or nk_box.py (numpy, scipy.optimize.linprog only).
 Claim: P(s) = sum_{k<=d} A_k T_k(s) with complex matrices, s_i the N zeros of T_N, d < N: max_{|s|<=1} |P(s)|_2 <= max_i |P(s_i)|_2 / cos(pi d / (2 N)).
@@ -80,6 +80,7 @@ def run():
         f = lambda s: Q @ np.diag([1 / (s0 - s), 1 / (s1 - s), 0.3]) @ Q.conj().T
         true = 1 / (s0 - 1); nm = max(np.linalg.norm(f(s), 2) for s in nodes(N)); best = (np.inf,); viol = 0; tight = 0.0
         for rho in np.linspace(1.2, rho0 * 0.95, 12):
+            B = 1 / (s0 - (rho + 1 / rho) / 2)
             for d in range(1, N):
                 eps = 2 * B * rho ** -float(d) / (rho - 1) * (0.0 if MUT == "noeps" else 1.0); val = (nm + eps) * factor(d, N) + eps; viol += val < true * (1 - 1e-12); best = min(best, (val, rho, d))
         check(f"analytic planted f (pole at s0 {s0:.4f}, N {N}): every (rho, d) gives a bound >= the true max {true:.6f}; best {best[0]:.6f} at rho {best[1]:.2f}, d {best[2]}", viol == 0, f"{viol} violations")
@@ -87,6 +88,17 @@ def run():
         th = (np.arange(4000) + 0.5) * np.pi / 4000; vals = np.array([f(np.cos(t)) for t in th]); okc = True; rho = rho0 * 0.8; B = 1 / (s0 - (rho + 1 / rho) / 2)
         for k in range(1, 30): fk = 2 / 4000 * np.tensordot(np.cos(k * th), vals, 1); okc &= np.linalg.norm(fk, 2) <= 2 * B * rho ** -k * (1 + 1e-9) + 1e-13
         check(f"Chebyshev coefficients of the operator-valued f obey |f_k| <= 2 B rho^-k (rho {rho:.2f}, k < 30, to 1e-13 absolute)", okc, "")
+    # 4. B must bound f on the ellipse; the coefficient norms of the N-node interpolant do not (aliasing). f = exp(-((s - s*)/w)^2), s* halfway between two nodes, w below the node spacing
+    for N, w in ((13, 0.02), (41, 0.005)):
+        s = nodes(N); ss = (s[N // 2] + s[N // 2 + 1]) / 2; f = lambda x: np.exp(-((x - ss) / w) ** 2); V = np.polynomial.chebyshev.chebvander(s, N - 1); c = 2.0 / N * (V.T @ f(s)); c[0] /= 2
+        true = np.abs(f(fine)).max(); most = np.abs(f(s)).max(); th = np.linspace(0, 2 * np.pi, 4001); safe = unsafe = np.inf
+        for rho in np.geomspace(1.05, 40, 60):
+            Btrue = np.abs(f((rho * np.exp(1j * th) + np.exp(-1j * th) / rho) / 2)).max(); Bint = sum(abs(ck) * (rho ** k + rho ** -k) / 2 for k, ck in enumerate(c))
+            for d in range(1, N):
+                mk = lambda B: ((most + 2 * B * rho ** -float(d) / (rho - 1)) * factor(d, N) + 2 * B * rho ** -float(d) / (rho - 1))
+                safe = min(safe, mk(Btrue)); unsafe = min(unsafe, mk(Bint))
+        used = unsafe if MUT == "interpB" else safe
+        check(f"planted bump, N {N}, width {w}: true max {true:.3f}, node max {most:.2g}; the bound with B from the ellipse is {safe:.3g} (>= true), the bound with B from the interpolant's coefficients is {unsafe:.3g}", used >= true and unsafe < true, "the interpolant version is below the true maximum")
     if "out" in KW: json.dump(res, open(KW["out"], "w"), indent=1)
     print("exit", 1 if bad else 0); return 1 if bad else 0
 
