@@ -15,8 +15,10 @@
     near_tuned.py relabel DIR ... [--mutate=bh]      (the stored runs labelled again; exit 1 if a label differs)
     near_tuned.py analyze DIR [OFF.npz ...]          (writes DIR/analysis.json; OFF: runs with p off p*)
     near_tuned.py table RAW [--out=data/near_tuned.csv]    (RAW: the raw folder with regrid/ and bis/)
-    near_tuned.py check [--part=control] [--mutate=two|stretch|off|label|target|race|shallow|second|rounding]
-                      (exit 1 on a missed bar; --part=control leaves out solution 2's tuned runs)
+    near_tuned.py check [--csv=data/near_tuned.csv] [--part=control|step]
+                      [--mutate=two|stretch|off|label|target|race|shallow|second|rounding|step]
+                      (exit 1 on a missed bar; --part=control leaves out solution 2's tuned runs and the test at step
+                      0.15; --part=step is that test alone)
     near_tuned.py dist --s1=SERIES.npz --s2=SERIES.npz [--like=S.npz] run.npz ...        (needs multidouble, scipy)
 
 The data are near_start.py's slice of a series state (j0 = 53, D = 12) with S (E g + p h) added to Pt, S the largest of
@@ -693,7 +695,7 @@ def verdict(runs, pstar, rounding=ROUNDING):
             far = sorted(v[10:], key=lambda w: abs(math.log(w[0]) - at))[:10]
             fall[side] = float(np.median([w for _, w in far]) / np.median([w for _, w in near]))
     decide = changes(far_runs, pstar)
-    within = [w for w in changes(runs, pstar) if w[0] <= rounding]
+    within = [w for w in changes(runs, pstar) if w[0] <= rounding and w not in decide]
     if len(decide) > 1:
         call = "not a threshold"
     elif not decide or len(fall) < 2:
@@ -1073,7 +1075,8 @@ STEP_SHIFT, STEP_CLOSE, STEP_S, STEP_AT = 1e-5, 1e-8, 4.10e-4, 0.00018611
 
 
 def check(path, mutate="", part=""):
-    """the bars, from the table alone; returns the number missed. part "control": without solution 2's tuned runs"""
+    """the bars, from the table alone; returns the number missed. part "control": without solution 2's tuned runs and
+    the test at step 0.15; part "step": that test alone"""
     import csv
     assert mutate in ("",) + MUTATIONS, mutate
     with open(path, newline="") as f:
@@ -1120,7 +1123,7 @@ def check(path, mutate="", part=""):
                    for w in sel]
             sel.append(dict(v, p=repr(float(v["p"]) + (1e-6 if float(v["p"]) > pstar else -1e-6))))
         runs = [(float(v["p"]), v["outcome"], float(v["smin_deep"]) if v["smin_deep"] else None) for v in sel]
-        call, fall, decide, within = verdict(runs, pstar, 0.0 if mutate == "rounding" else ROUNDING)
+        call, fall, decide, within = verdict(runs, pstar, -1.0 if mutate == "rounding" else ROUNDING)   # -1: the run at p* too
         return call, f"{said(decide, within)}; the smallest scale falls towards p* by " + ", ".join(
             f"{v:.3g} ({k})" for k, v in fall.items())
 
@@ -1200,7 +1203,8 @@ def check(path, mutate="", part=""):
             if any(v[k] for v in runs))
         bar(not wrong, f"{name}: {len(runs)} labels ({len(halted)} halted) agree with the stored 2m/r ({len(wrong)} do not)"
             + changed)
-        call, why = judged(**(dict(head, planted="race") if mutate == "race" and sol == 1 else head))
+        swapped = mutate == "race" and sol == 1 and pick(row="bisection", planted="race", K=K, pair=pair)
+        call, why = judged(**(dict(head, planted="race") if swapped else head))
         bar(call == "threshold", f"{name}: {call}: {why}")
     def step_test():
         """is the change of label at step 0.3 also there, the same, at step 0.15"""
@@ -1234,10 +1238,10 @@ def check(path, mutate="", part=""):
         nearest = [abs(v[0] - pstar) if v else float("inf") for v in side.values()]
         bar(min(counts) >= 8 and max(nearest) <= STEP_CLOSE,
             f"step 0.15, solution 2: {counts} runs on the two sides, the nearest of each within {max(nearest):.1e} of p*")
-        turns = changes([(p, v["outcome"]) for p, v in runs.items()], pstar)
-        far = [w for w in turns if w[0] > ROUNDING]
-        near_ = [w for w in turns if w[0] <= ROUNDING]
-        bar(len(far) == 1, f"step 0.15, solution 2: {said(far, near_)}")
+        points = [(p, v["outcome"], float(v["smin_deep"]) if v["smin_deep"] else None) for p, v in runs.items()]
+        _, _, decide, within = verdict(points, pstar)
+        turns = decide + within
+        bar(len(decide) == 1, f"step 0.15, solution 2: {said(decide, within)}")
         bar(abs(pstar - before) <= STEP_SHIFT,
             f"step 0.15, solution 2: p* = {pstar!r}, {abs(pstar - before):.1e} from the one at step 0.3 "
             f"(at most {STEP_SHIFT:.0e})")
@@ -1262,8 +1266,8 @@ def check(path, mutate="", part=""):
         step_test()
         print(f"{len(missed)} bars of the step test missed" + (f" (mutated: {mutate})" if mutate else ""))
         return len(missed)
-    step_test()
     if part != "control":
+        step_test()
         for v in pick(row="end", sol=2):
             if v["outcome"] == "undecided":
                 bar(False, f"solution 2, K = {v['K']}, pair {v['pair']}: no bisection, the end p = {v['p']} is undecided "
