@@ -16,8 +16,10 @@ usage: outer_patch.py run D:M|D:M:SOLUTION|STATE.npz ... [--bits=160] [--J=40] [
        outer_patch.py cone STATE.npz ... [--solution=1]   puts the data on the cone into data/cone_data.csv, for `run D:M:SOLUTION`
        outer_patch.py table FILE.csv ...   puts the rows of --csv files together as data/cauchy_horizon.csv
        outer_patch.py check [--mutate=delta|half|sign] [--fast]   D 4 (10 s) against the published exponent, and D 10 from two starts
-       outer_patch.py compare D:M:SOLUTION [run's options] [--mutate=fast]   both loops with the same options: the step sizes and
-                                           x, eps, the harmonics and the left-out equation of the end state against the bar of notes/CAUCHY_HORIZON.md
+       outer_patch.py compare D:M:SOLUTION [run's options] [--noise] [--mutate=fast]   both loops with the same options: the step sizes and
+                                           x, eps, the harmonics and the left-out equation of the end state against the bar of notes/CAUCHY_HORIZON.md;
+                                           --noise also runs the Python loop 64 bits wider and judges the step sizes against that
+OUTER_CONE=FILE reads the data on the cone from FILE, OUTER_FAST=FILE runs that outer_fast.
 Mutations: delta, the period off by 1e-3; half, n/2 in m's equation off by 1e-6; sign, p started 1e-6 off the smooth solution;
 fast (with --fast), one coefficient of one product in outer_fast off by 1e-40."""
 import csv
