@@ -10,7 +10,7 @@ macro_rules! dispatch {
                 run::<$k>(&cfg, $out);
                 Ok(())
             })*
-            n => Err(format!("{n} limbs: supported are 4 to 15")),
+            n => Err(format!("{n} limbs: supported are 2 to 15")),
         }
     };
 }
@@ -33,7 +33,7 @@ fn go() -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     pool.install(|| {
         let mut out = BufWriter::new(std::io::stdout());
-        let r = dispatch!(n, &map, &mut out, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+        let r = dispatch!(n, &map, &mut out, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
         out.flush().map_err(|e| e.to_string())?;
         r
     })
