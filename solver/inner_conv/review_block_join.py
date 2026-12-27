@@ -146,16 +146,21 @@ def cmd_check():
     for lam in (0.05, 0.3, 0.7, 1.0, 1.4, 3.0, 20.0):
         f, g = float(g2_formula(lam)), g2_brute(lam); ok(f"G^2 at lam {lam} equals the brute-force maximum", abs(f - g) <= 1e-8 * g, (f, g))
     worst, nclose, nbad, _ = cmd_sets(int(KW.get("sets", 300)), int(KW.get("seed", 1)))
+    check_march(ok)
     ok("random sets: the margin is never above the worst map's factor", nbad == 0 and worst <= 1 + 1e-6, (worst, nbad))
     ok("random sets: at least 60 of them close", nclose >= 60, nclose)
     # the aligned map reaches the margin where only the norm and the quadratic term count: no b, c, a, d, R = |X'PF| only
     a, b, c, d, xf, rest = 0.0, 0.0, 0.0, 0.0, 1e-15, 0.0; t = my_test(a, b, c, d, xf, rest, 1e8, 7000.0); w = worst_factor(a, b, c, d, xf, rest, 1e8, 7000.0)[0]
     ok("a = b = c = d = 0, no outside defect: the margin is within a factor 2.5 of the worst map", 0.4 * w <= t["margin"] <= w * (1 + 1e-9), (t["margin"], w))
-    # the worst map at the margin keeps its fixed point, inside the radius of the test, and loses it above the worst factor
-    a, b, c, d, xf, rest, adag, kz = random_sets(1, 11)[0]; t = my_test(a, b, c, d, xf, rest, adag, kz); w, ph, ps = worst_factor(a, b, c, d, xf, rest, adag, kz)
-    if t["margin"] > 0:
-        f, nv, it = fixed_point_in_ball(a, b, c, d, xf, rest, adag, kz, 0.999 * t["margin"], t["lam"], ph, ps, t["radius"] * 0.999 / 1)
-        ok("a map with the defects scaled to 0.999 of the margin has its fixed point inside the radius 2R/(1 - Z)", f and nv <= t["radius"] * 0.999 * (1 + 1e-9), (f, nv, t["radius"]))
+    # the worst map at the margin keeps its fixed point, inside the radius of the test
+    badfp = 0; nfp = 0; rng = np.random.default_rng(5)
+    for a, b, c, d, xf, rest, adag, kz in random_sets(80, 11):
+        t = my_test(a, b, c, d, xf, rest, adag, kz)
+        if t["margin"] <= 1.0: continue
+        w, ph, ps = worst_factor(a, b, c, d, xf, rest, adag, kz); tt = 0.999 * t["margin"]
+        for phi, psi in ((ph, ps), *rng.uniform(0, np.pi / 2, (3, 2))):
+            f, nv, it = fixed_point_in_ball(a, b, c, d, xf, rest, adag, kz, tt, t["lam"], phi, psi, tt * t["radius"]); nfp += 1; badfp += not (f and nv <= tt * t["radius"] * (1 + 1e-9))
+    ok("maps of the family with the defects scaled to 0.999 of the margin keep a fixed point inside the radius 2R/(1 - Z) (R scaled too)", badfp == 0 and nfp > 40, (badfp, nfp))
     f, nv, it = fixed_point_in_ball(0.02, 0.5, 0.1, 0.4, 1e-15, 1e-16, 1e8, 7000.0, 1.0, 1.0, 0.5, 0.5, 1e-6); f2, nv2, it2 = fixed_point_in_ball(0.02, 0.5, 0.1, 0.4, 1e-15, 1e-16, 1e8, 7000.0, 1e3, 1.0, 0.5, 0.5, 1e-6)
     ok("the iteration finds a fixed point at a small defect and none at a huge one", f and not f2, (f, f2))
     print("exit", 1 if bad else 0); return 1 if bad else 0
@@ -387,6 +392,21 @@ def cmd_fields():
             mine = rows_float(rows, p, L); other = arr[p]; sl = slice(L - Lc, L + Lc + 1), slice(Lf - Lc, Lf + Lc + 1); d = max(d, float(np.abs(mine[sl[0]] - other[sl[1]]).max()))
         worst[k] = d; print(f"  {k}: largest difference over rows 0..{top} and harmonics to {Lc}: {d:.3e} (largest entry {np.abs(arr[:top + 1]).max():.3e})")
     ok = max(worst.values()) < 1e-14; print("ok" if ok else "FAIL"); return 0 if ok else 1
+
+
+def check_march(ok):
+    """the marching on the refined center cut to 30 powers (needs --center=C.npz, else skipped): F small, rows independent of the harmonic cut, a planted wrong equation (--mutate=noinner) large;
+    and the weighted solve against a planted system of condition 1e9"""
+    rng = np.random.default_rng(2); n = 60; U, _ = np.linalg.qr(rng.standard_normal((n, n)) + 1j * rng.standard_normal((n, n))); V, _ = np.linalg.qr(rng.standard_normal((n, n)) + 1j * rng.standard_normal((n, n)))
+    A = U @ np.diag(np.geomspace(1, 1e-9, n)) @ V.conj().T; x = rng.standard_normal(n) + 1j * rng.standard_normal(n); w = np.geomspace(1, 50, n); xs = solve_weighted(A, w, A @ x)
+    ok("weighted solve of a planted system (cond 1e9) to 1e-5", np.linalg.norm((xs - x) * w) <= 1e-5 * np.linalg.norm(x * w), np.linalg.norm((xs - x) * w) / np.linalg.norm(x * w))
+    if "center" not in KW: print("skip: marching controls need --center=C.npz"); return
+    out = []
+    for L in (90, 130):
+        Y, omega, Jc, Mc, rho0 = load_center(KW["center"], L); F, _ = march(Y, omega, 30, L, mutate=MUTATE or None); out.append(F)
+    n0 = wl2(out[1], 90.0); d = float(np.abs(out[0] - out[1][:, 130 - 90:130 + 91]).max())
+    ok("marching: ||F||_w over 30 powers is below 2e-15 (a solution of the equations)", n0 < 2e-15, n0)
+    ok("marching: harmonics to 90 or 130 give the same rows to 1e-17", d < 1e-17, d)
 
 
 if __name__ == "__main__":
