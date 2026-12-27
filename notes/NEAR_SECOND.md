@@ -9,8 +9,9 @@
   stored, and F411 reads the evolved critical solution as DSS there. Growth over one echo is e^(Δ/γ) = 86.16 (two stored
   sources agree to 1e-12): the added amplitude must stay below 1.2e-3 and above the truncation error. One echo at 1%
   needs about 2.6e4 cells across the first slice: 43 minutes per double-double run (*assumed* cost model).
-- **Step 3 (solution 2) waits for its growing modes near D = 20.** They are computed at D 55 and 65 (a count) and D 50
-  and 80 (roots), not at D ≤ 30 where evolutions work (F397, F411). "Not known at finite D" is wrong above D 50.
+- **Step 3 is run at D = 12, not near D = 20** (sections 8 to 10). Each of solution 2's growing modes can be added alone
+  (section 9). With one tuned parameter, data near solution 1 reach its echo; data near solution 2 leave it before one
+  half echo, so which solution they end on is not decided (section 10).
 - **Step 4 (search in three parameters) is not worth doing with this code.** The three modes grow at about 226 per echo
   (D 20, extrapolated). A fixed grid resolves 2.9 echoes only at 1e5 cells (10 hours per run), and a three-parameter
   search needs many runs. It needs a grid that follows the echo: a regrid by e^(−Δ) after each echo (new code).
@@ -408,3 +409,77 @@ python3 rt_shape.py check data/near_start_modes.csv
 ```
 
 `check` holds the CSV to the bars; `--mutate=control`, `expected` and `linear` each exit 1.
+
+## 10. One parameter tuned at D = 12: solution 1 reached; solution 2's side not decided
+
+**Data near solution 1, tuned in one parameter, echo with its period. Data near solution 2 leave it before one half
+echo can be measured, and their bisection did not start.** Numerical evidence. Code: `solver/matter/near_tuned.py`;
+numbers: `solver/matter/data/near_tuned.csv` and `I1331-tuned-win2` of choptuik-large-d-raw2.
+
+**Data.** The slice of a stored state (section 9) with S (E g + p h) added to Π̃. S is the largest of |X|, |Π̃| on
+r ≤ 1 (0.612 for solution 1, 1.259 for solution 2), E = 1e-3 is fixed and p is the only tuned parameter. The bumps,
+fixed before any run: g = e^(−((r−0.4)/0.15)²) + e^(−((r+0.4)/0.15)²), h = e^(−(r/0.3)²). The task's second pair was
+not run.
+
+**A grid that follows the echo.** r = sinh(x/L) L with x = i h. L and h are halved each time the field's scale halves,
+and the fields go onto the new grid by 8-point interpolation in double-double. The arrays end on a surface that starts at
+r = 1.15 and moves inward at 1.02 times the run's own light speed. With the outer region kept instead, solution 1 with
+nothing added reaches 2m/r = 0.5 at t = 0.496, at h = 1/256 and 1/1024: the tapered data beyond the solution's cone
+collapse. The moving end needs no T*.
+
+| solution 1, nothing added | half-echo periods from the zeros of Π̃(0) | distance to solution 1 at the zeros |
+|---|---|---|
+| regridded, h = 1/512 | 2.38908, 2.38884 | at most 0.001 |
+| regridded, h = 1/1024 | 2.38916, 2.38910 | under 0.0005 |
+| fixed grid, h = 1/1024 | 2.39053, 2.40218 | up to 0.030 |
+| 2-point interpolation (`--mutate=two`) | 10.287, −4.722 | up to 0.42 |
+| new radii wrong by 1% (`--mutate=stretch`) | black hole after two zeros | up to 0.099 |
+
+**The test for a black hole**, in its last form:
+
+- Only cells up to the end can end a run. Eight cells of margin lie beyond it.
+- Black hole: 2m/r^(D−3) reaches 0.5 at a cell at least 32 cells inside the end.
+- Dispersed: M, the largest of √(X² + Π̃²) near the center, falls under 1/10 of its peak, or the end reaches the
+  center first.
+- Undecided: the first cells to reach 0.5 are closer to the end than 32, or the arrays halt at a non-finite value. A
+  bisection stops at such a run.
+
+It was corrected twice. The first form asked for the horizon inside half the end's radius, and called solution 2's black
+holes, which form farther out, dispersed. The second let a margin cell stop a run: in solution 2's bisection 131 of 134
+runs were stopped that way, and both sides of its "threshold" were the same run. No period is taken from those runs;
+they are in the raw folder.
+
+**Why 0.5, and why 32 cells.**
+
+- With nothing added, over one echo, the largest 2m/r up to the end is 0.0545 for solution 1 and 0.0777 for solution 2.
+- Six black holes were continued to 0.8. Solution 1's three reach it and never fall back under 0.5 (lowest 0.516).
+  Solution 2's three rise from 0.5 to 0.59–0.63, never under 0.520, and then halt on a non-finite value. Their 0.5 is
+  first reached 84, 95 and 108 cells inside the end.
+- In one of them, the step before the halt, margin cells 5 to 8 past the end hold 2m/r = 1 and fields of 10³⁰ to 10⁶⁷.
+- With the margin's fields multiplied by 1.01 after every step (solution 2, nothing added), X and Π̃ inside change as
+  below, over the field's size. The change stays at the end and does not spread with time.
+
+| cells from the end (t = 0.19) | 1–8 | 9–16 | 17–32 | beyond 32 |
+|---|---|---|---|---|
+| change | 0.35 | 1.6e-3 | 3.7e-6 | at most 8e-12 |
+
+Halving h changes the inside by 1.0e-4 there.
+
+**Solution 2's side.** At h = 1/512 with pair a, p = −0.008 is a black hole (2m/r = 0.5 at t = 0.602613, 84 cells inside
+the end) and p = 0 is undecided: the arrays halt at t = 0.637983, at 0.877 of the end's radius, with 2m/r at most 0.077
+deep inside. No other ends were tried, so there is no p*. The zeros of Π̃(0) and the fields just after them show how far
+the runs stayed on a solution (distance to solution 1 / to solution 2, at h = 1/512):
+
+| run | zero 1 | zero 2 | zero 3 | zero 4 | half-echo periods from the zeros |
+|---|---|---|---|---|---|
+| solution 2, nothing added | 0.030/0.000 | 0.030/0.003 | 0.125/0.152 | | 2.9187 (2.9067 at 1/1024) |
+| p = 0 | 0.028/0.001 | 0.127/0.101 | 0.112/0.146 | 0.523/0.605 | 2.3875, 2.3210 |
+| p = −0.008 | 0.028/0.002 | 0.099/0.074 | 0.196/0.232 | | 2.4902 |
+
+- The measurement works on solution 2 itself: with nothing added the half-echo period is near 2.902559.
+- With E = 1e-3 the runs are on solution 2 at the first zero and have left it by the second. No half echo of it is clean.
+- They are not shown to be on solution 1 either. The 2.3875 of p = 0 is not solution 1's echo: its fields are 0.10 to
+  0.52 from solution 1.
+- Likely reason (an inference, not tested): solution 2's modes of 1.3643, 2.0489 and 2.8109 (section 9) grow by about
+  52, 380 and 3500 per echo, and one parameter cancels at most one. E = 1e-3 is then of order 1 within an echo. Seeing
+  the first echo would need E near 1e-5, and the side that does not collapse would need the end treated differently.
