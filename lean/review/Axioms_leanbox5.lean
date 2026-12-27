@@ -1,10 +1,9 @@
 import DSS.NKFiveFinal
 import DSS.NKCenterData
 import DSS.NKStored
-import DSS.NKBoxNumbers5
 
 /-!
-Axioms of the theorems of `DSS/NKFiveChain.lean`, `DSS/NKFiveNums.lean`, `DSS/NKFiveCert.lean`, `DSS/NKFiveFinal.lean` and of the box 5 theorems of `NKStored.lean`, `NKCenterData.lean` and `NKBoxNumbers5.lean` (#1329, leanbox5, proof/FORMAL.md rows 106 to 108).
+Axioms of the theorems of `DSS/NKFiveChain.lean`, `DSS/NKFiveNums.lean`, `DSS/NKFiveCert.lean`, `DSS/NKFiveFinal.lean` and of the box 5 theorems of `NKStored.lean` and `NKCenterData.lean` (#1329, leanbox5, proof/FORMAL.md rows 106 to 108).
 Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanbox5.lean
@@ -71,13 +70,4 @@ namespace DSS.NKCenterData
 #print axioms DSS.NKCenterData.control_gap45_not
 #print axioms DSS.NKCenterData.yBudget45_pos
 end DSS.NKCenterData
-
--- DSS.NKBoxNumbers5 (box 5)
-namespace DSS.NKBoxNumbers5
-open DSS.NKStored
-#print axioms DSS.NKBoxNumbers5.b5_Zm_lt
-#print axioms DSS.NKBoxNumbers5.b5_high_le
-#print axioms DSS.NKBoxNumbers5.b5_wide_le
-#print axioms DSS.NKBoxNumbers5.b5_R_room
-end DSS.NKBoxNumbers5
 

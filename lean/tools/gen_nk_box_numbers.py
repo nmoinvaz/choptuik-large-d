@@ -25,7 +25,7 @@ Every float is read exactly (a double is a rational) and rounded outward to 12 d
 bound, down for lower bounds. The numbers of a box are the max over its nodes. The checks, in exact rationals:
   Z column  (m + tau + eps)/c0 + eps + tau <= box.Z   (and high, wide <= box.Z)          box_bound_prog (nk_box.py's join)
             c0 + d N 2^-30 <= cos(pi d/2N)                                               CosCheck, cos_of_check
-  R column  the same against box.R, which gen_nk_numbers.py raises in boxes 2, 4 and 5 (R_LEAN): the program's R carries tau at the
+  R column  the same against box.R, which gen_nk_numbers.py raises in boxes 2 and 4 (R_LEAN; box 5 needs no raise, its value is 1.09% below box5.R): the program's R carries tau at the
             program's radius, the Lean theorem needs it at res/(1 - q); --mutate=progR takes the program's R, and fails there
   field     qbRat <= q < 1, res < (1 - q) eps1                                           qb_le_box, FieldNumsAt
             q is qbRat rounded up at four digits and eps1 = 1.01 res/(1 - q) rounded up, neither is the program's;
@@ -118,7 +118,7 @@ def invented(i):
 
 
 def invented_extra():
-    return {"format": 1, "ydist": {ab: 1e-20 for ab in PAIRS}, "rec_vs_box1": 1e-14}
+    return {"format": 1, "ydist": {ab: 1e-20 if ab != "45" else 1e-26 for ab in PAIRS}, "rec_vs_box1": 1e-14}
 
 
 def load(data, ids=ALL):

@@ -12,9 +12,9 @@ the fifth box is `e ∈ [1/198, 1/173]`, `D` from 200 down to 175 (`nk_box5.json
 `NKFiveCert.certificate_poly_numbers_smooth_chain` for the five stored boxes. `certificate5_poly_numbers_smooth_D` is the same
 in `D`. The hypotheses are those of the four-box theorem, one more box of each kind: `BoxHypN` (the numbers `R, Z, C`, the
 enclosures of the program), the ω lists of the centers (stored, `omega5`), the real coefficients, and the `Y` part of the
-distance of the centers at `e = 1/198` (`yGap45`, not stored). **Two gaps of the fifth box** (see `NKStored`):
-`box5.R` is the printed `R` plus one unit, since the per-node numbers of box 5 (`nk_box_numbers5.json`) are not stored, so Lean's
-larger `τ` is not checked against it; and the `Y` part of the distance is a hypothesis as for the other joins.
+distance of the centers at `e = 1/198` (`yGap45`), a hypothesis as for the other joins. `box5.R` is the printed `R` plus one unit;
+Lean's larger `τ` does not raise it (`NKBoxNumbers.b5_R_val_le`, from the per-node numbers `nk_box_numbers5.json`), and the `Y` part of
+the distance, `yDist45` of `NKBoxNumbers`, is below `yBudget45` (`yDist45_le`), the budget that `yGap45` is stated with.
 -/
 
 set_option linter.unusedSectionVars false

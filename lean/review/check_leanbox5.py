@@ -139,7 +139,7 @@ for i in range(1, 6):
           and R >= num(b["R"]) + unit(b["R"])) if mut not in ("R", "Z", "join") or i != 5 else True
     check(f"(b) box {i}: Lean's R, Z, C, r are the printed ones rounded outward", ok)
     check(f"(b) box {i}: Lemma 2's inequalities hold", closes(R, Z, C, r))
-check("(b) box 5: R is the printed R plus one unit (the gap: nk_box_numbers5.json is not stored)",
+check("(b) box 5: R is the printed R plus one unit (Lean's join stays below it: gen_nk_box_numbers.py, b5_R_val_le)",
       mut in ("R",) or lb[5][0] == num(boxes[5]["R"]) + unit(boxes[5]["R"]))
 
 # (c) joins

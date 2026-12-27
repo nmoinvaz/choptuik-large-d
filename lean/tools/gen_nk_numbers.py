@@ -19,7 +19,8 @@ it rounded. R, Z and C go up by that unit, r goes down by it (the ball is then i
 bound C holds on it), and so does each stored distance up. Every rho must be 41/1024: the boxes and the D = infinity
 record are then one map F. R of boxes 2 and 4 is larger still (R_LEAN): Lean takes tau at the radius res/(1 - q),
 above the program's, so the program's R does not hold there (lean/tools/gen_nk_box_numbers.py). Box 5 has no entry in
-R_LEAN: its per-node numbers (nk_box_numbers5.json) are not stored, so gen_nk_box_numbers.py cannot decide it (gap).
+R_LEAN: gen_nk_box_numbers.py takes its per-node numbers (nk_box_numbers5.json) and finds that Lean's join (the value of
+b5_R_val_le) is below the printed R, so the printed R plus one unit holds at Lean's tau.
 """
 import csv
 import json
@@ -97,7 +98,7 @@ def render(table=R_LEAN):
     w("takes τ at the radius res/(1 − q), above the program's. Each `Nums` is checked by the kernel, and each control (a Z, an R")
     w("or an r that the program refused) is decided false. The distances `deltaIJ` are the stored distances of the centers of")
     w("boxes I and J at their shared end, rounded up (the note and the printed text are named in the generator). Box 5 has the")
-    w("printed R plus one unit: whether Lean's larger τ raises it needs the per-node numbers of box 5, which are not stored.\n-/\n")
+    w("printed R plus one unit: Lean's larger τ does not raise it (`b5_R_val_le` in `NKBoxNumbers.lean`).\n-/\n")
     w("namespace DSS.NKStored\n\nopen DSS.NKNumbers\n")
     names = ["inf", "box1", "box2", "box3", "box4", "box5"]
     for n in names:

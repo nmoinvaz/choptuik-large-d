@@ -7,7 +7,7 @@ last printed digit, r is the printed value minus one; R of boxes 2 and 4 is larg
 takes τ at the radius res/(1 − q), above the program's. Each `Nums` is checked by the kernel, and each control (a Z, an R
 or an r that the program refused) is decided false. The distances `deltaIJ` are the stored distances of the centers of
 boxes I and J at their shared end, rounded up (the note and the printed text are named in the generator). Box 5 has the
-printed R plus one unit: whether Lean's larger τ raises it needs the per-node numbers of box 5, which are not stored.
+printed R plus one unit: Lean's larger τ does not raise it (`b5_R_val_le` in `NKBoxNumbers.lean`).
 -/
 
 namespace DSS.NKStored

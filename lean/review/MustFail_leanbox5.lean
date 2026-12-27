@@ -1,15 +1,14 @@
 import DSS.NKFiveFinal
 import DSS.NKCenterData
 import DSS.NKStored
-import DSS.NKBoxNumbers5
 
 /-!
 #1329 (leanbox5, proof/FORMAL.md rows 106 to 108): for every theorem of `DSS/NKFiveChain.lean`, `DSS/NKFiveNums.lean`, `DSS/NKFiveCert.lean`, `DSS/NKFiveFinal.lean`, a copy `wrong_<name>` whose
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem; for the box 5 theorems of the generated files
-`NKStored.lean`, `NKCenterData.lean` and `NKBoxNumbers5.lean`, a false statement. This file must NOT compile.
+`NKStored.lean` and `NKCenterData.lean`, a false statement. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanbox5.lean     -- exit 1, with 31 errors
+    lake env lean review/MustFail_leanbox5.lean     -- exit 1, with 27 errors
 
 Made by `review/make_mustfail_leanbox5.py` from the sources.
 -/
@@ -275,13 +274,4 @@ theorem wrong_omega_gap45 : ¬ (-gap45 ≤ atRight omega4 - atLeft omega5 ∧ at
 theorem wrong_control_gap45_not : ¬ (¬ (-(gap45 / 10) ≤ atRight omega4 - atLeft omega5 ∧ atRight omega4 - atLeft omega5 ≤ gap45 / 10)) := by decide +kernel
 theorem wrong_yBudget45_pos : ¬ (0 < yBudget45) := by decide +kernel
 end DSS.NKCenterData
-
--- DSS.NKBoxNumbers5 (box 5)
-namespace DSS.NKBoxNumbers5
-open DSS.NKStored
-theorem wrong_b5_Zm_lt : ¬ (b5_Zm < box5.Z) := by decide +kernel
-theorem wrong_b5_high_le : ¬ (b5_high ≤ box5.Z) := by decide +kernel
-theorem wrong_b5_wide_le : ¬ (b5_wide ≤ box5.Z) := by decide +kernel
-theorem wrong_b5_R_room : ¬ ((9 / 5 : ℚ) * box5.R < b5_Rmax) := by decide +kernel
-end DSS.NKBoxNumbers5
 
