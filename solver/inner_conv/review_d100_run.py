@@ -7,6 +7,7 @@
 RAW is a copy of the raw folder I89-d100-block (dh610/blk_full3.json, mm5/xf3_90_33_J90.json, mm5/d2r_90_169.json, c90_73r_90_100.npz).
 python-flint balls at 200 bits; float64 only to pick lambda.  Exit 1 when the test does not close (also under every --mutate)."""
 import csv
+import time
 import hashlib
 import json
 import math
@@ -74,7 +75,7 @@ def constants(blk, xf, d2, theirs, iterf):
     b = hyp(bN, blk["bQ_cert"][0]); d = hyp(tN, d2v, dH)
     block = arb(xf["block"]) if MUT != "wrongcenter" else arb("4.837e-13") * (1 + a) / (1 + arb(xf["a"]))
     xfv = up(block * ((1 + a) / (1 + arb(xf["a"])) if a > xf["a"] else 1)) if MUT != "wrongcenter" else block
-    return dict(a=a, a_dag=ad, b=b, c=c, d=d, xf=xfv, rest=arb(xf["rest"]), bN=bN, tN=tN, D2=d2v, dH=dH, e_bb=e_bb, e_N=e_N, e_c=e_c, e_d=e_d)
+    return dict(a=a, a_dag=ad, b=b, c=c, d=d, xf=xfv, rest=arb(xf["rest"]), bN=bN, tN=tN, D2=d2v, dH=dH, e_bb=e_bb, e_N=e_N, e_c=e_c, e_d=e_d, c_sec=up(H["c"] + e_c), d_sec=up(H["dN"] + e_d))
 
 
 def kz2(s):
@@ -329,6 +330,126 @@ def run_cone(raw, t):
     out["kappa"] = lo
     return out
 
+# ------------------------------------------------------------------------------------------------------------------------ the block's constants: lower bounds from my own columns
+NO = 226                      # odd harmonics -225..225
+NROW = 141                    # powers 0..140
+J_, M_, J0_ = 90, 33, 90.0
+
+
+def col_task(args):
+    fl_args, om, p0, nus, work, tag = args
+    fl = fl_args; out = dphi_columns(fl, om, p0, nus, NROW + 1, 225)[:, :, 0::2]       # odd harmonics (index 0 is mu = -225)
+    np.save(os.path.join(work, f"{tag}_{p0}.npy"), out); return p0
+
+
+def run_cols(raw, work, numax, procs=4):
+    """writes the columns of d Phi: tag B (harmonics 1..33, powers 0..91), N (35..numax, powers 0..91) and the column of omega, as [column, power, odd harmonic]"""
+    import multiprocessing as mp
+    os.makedirs(work, exist_ok=True); fl, om = center_grid(raw, NROW + 1); tasks = []
+    for p0 in range(92):
+        tasks.append((fl, om, p0, list(range(1, M_ + 1, 2)), work, "B")); tasks.append((fl, om, p0, list(range(M_ + 2, numax + 1, 2)), work, "N"))
+    om_col = dphi_columns(fl, om, 0, [0], NROW + 1, 225, omega_col=True)[:, :, 0::2]; np.save(os.path.join(work, "W.npy"), om_col)
+    with mp.get_context("fork").Pool(procs) as pool:
+        for k, _ in enumerate(pool.imap_unordered(col_task, tasks)):
+            if k % 20 == 0: print(f"{k}/{len(tasks)} {time.strftime('%H:%M:%S', time.gmtime())}", flush=True)
+    return 0
+
+
+def weights_rows():
+    p = np.repeat(np.arange(NROW), NO); mu = np.tile(np.arange(-225, 226, 2), NROW); return p, mu, (1 + (p + np.abs(mu)) / J0_) ** 2
+
+
+def load_cols(work, tag, ncol):
+    """[row = power * 226 + odd harmonic index, column = power-of-input * ncol + harmonic] of the positive columns"""
+    A = np.empty((NROW * NO, 92 * ncol), complex)
+    for p0 in range(92):
+        c = np.load(os.path.join(work, f"{tag}_{p0}.npy")); A[:, p0 * ncol:(p0 + 1) * ncol] = c.reshape(ncol, NROW * NO).T
+    return A
+
+
+def sym_cols(A, rows, idx, sign):
+    """the rows `rows` of the columns idx of both signs: the minus column is the conjugate of the plus column with the harmonics of the rows reflected"""
+    return A[np.ix_(rows, idx)] if sign > 0 else np.conj(A[np.ix_(FLIP[rows], idx)])
+
+
+FLIP = np.arange(NROW * NO).reshape(NROW, NO)[:, ::-1].ravel()
+
+
+def top_eig_gram(chunks, n):
+    from scipy.linalg import eigh
+    Gm = np.zeros((n, n), complex)
+    for C in chunks: Gm += C.conj().T @ C
+    return float(np.sqrt(eigh(Gm, eigvals_only=True, subset_by_index=[n - 1, n - 1])[0]))
+
+
+def run_bounds(raw, work, numax, theirs, t):
+    p, mu, w = weights_rows(); blk = (p <= J_) & (np.abs(mu) <= M_); rb = np.nonzero(blk)[0]; rf = np.nonzero(~blk)[0]; n = len(rb); out = {}
+    nB, nN = len(range(1, M_ + 1, 2)), len(range(M_ + 2, numax + 1, 2))
+    VB = load_cols(work, "B", nB); VN = load_cols(work, "N", nN); Wc = np.load(os.path.join(work, "W.npy"))[0].reshape(-1)
+    # the block: columns (p0 <= 90, nu = +-1..33) in the order of the block rows
+    col_of = lambda pp, m: pp * nB + (abs(m) - 1) // 2; bp, bm = p[rb], mu[rb]; cols = np.array([col_of(a, b) for a, b in zip(bp, bm)]); sg = np.where(bm > 0, 1, -1)
+    VBB = np.where(sg[None, :] > 0, VB[np.ix_(rb, cols)], np.conj(VB[np.ix_(FLIP[rb], cols)]))
+    Mx = np.zeros((n + 1, n + 1), complex); Mx[:n, :n] = np.eye(n) - VBB; Mx[:n, n] = -Wc[rb]; Mx[n, np.nonzero((bp == 0) & (np.abs(bm) == 1))[0]] = 1
+    wB = np.append(w[rb], 1.0); X = np.linalg.inv(Mx); sv = lambda A: float(np.linalg.svd(A, compute_uv=False)[0]); sc = wB[:, None] / wB[None, :]
+    out["a_dag"] = sv(X * sc); out["a"] = sv((np.eye(n + 1) - X @ Mx) * sc); print(f"a_dag {out['a_dag']:.6e}   a (my own inverse) {out['a']:.3e}", flush=True)
+    # b: the block rows of the columns outside the block (p0 <= 91, nu in N, and p0 = 91 with nu <= 33), both signs, through X'
+    def outside_cols():
+        for sign in (1, -1):
+            for A, ncol, nus, p0s in ((VN, nN, range(M_ + 2, numax + 1, 2), range(92)), (VB, nB, range(1, M_ + 1, 2), [91])):
+                for p0 in p0s:
+                    for k, nu in enumerate(nus): yield A, p0 * ncol + k, sign, p0, nu
+    cl = list(outside_cols()); wcols = np.array([(1 + (p0 + nu) / J0_) ** 2 for _, _, _, p0, nu in cl]); print(len(cl), "columns outside the block", flush=True)
+    Mb = np.empty((n + 1, len(cl)), complex); Xr = (X * sc)[:, :n]
+    for s0 in range(0, len(cl), 512):
+        part = cl[s0:s0 + 512]; Vb = np.stack([sym_cols(A, rb, [i], sg_)[:, 0] for A, i, sg_, _, _ in part], axis=1) * w[rb][:, None]; Mb[:, s0:s0 + 512] = Xr @ Vb / wcols[None, s0:s0 + 512]
+    from scipy.linalg import eigh
+    out["b"] = float(np.sqrt(eigh(Mb @ Mb.conj().T, eigvals_only=True, subset_by_index=[n, n])[0])); del Mb; print(f"b {out['b']:.6f}", flush=True)
+    # c: rows outside the block, the block's columns and omega
+    blkcols = [(A, i, sg_) for (A, i, sg_) in ((VB, cols[k], sg[k]) for k in range(n))]
+    def chunks_c():
+        for r0 in range(0, len(rf), 1500):
+            rr = rf[r0:r0 + 1500]; C = np.empty((len(rr), n + 1), complex)
+            for k in range(n): C[:, k] = sym_cols(VB, rr, [cols[k]], sg[k])[:, 0] / wB[k]
+            C[:, n] = Wc[rr]; yield C * w[rr][:, None]
+    out["c"] = top_eig_gram(chunks_c(), n + 1); print(f"c {out['c']:.6f}", flush=True)
+    def chunks_d():
+        for r0 in range(0, len(rf), 1500):
+            rr = rf[r0:r0 + 1500]; C = np.empty((len(rr), len(cl)), complex)
+            for k, (A, i, sg_, _, _) in enumerate(cl): C[:, k] = sym_cols(A, rr, [i], sg_)[:, 0] / wcols[k]
+            yield C * w[rr][:, None]
+    out["d"] = top_eig_gram(chunks_d(), len(cl)); print(f"d {out['d']:.6f}", flush=True)
+    return out
+
+
+def lower_checks(o, t):
+    """each lower bound against the bound the join used for the same section: a (X' of my own, so a_dag is compared to the program's instead), b_N, the block's columns in the rows outside (c, without the tails beyond the box), d_N (without the tails)"""
+    if MUT == "col": o = dict(o, b=1.2 * o["b"])
+    rows = []
+    for name, low, bound in (("a", o["a"], t["a"]), ("b_N", o["b"], t["bN"]), ("c", o["c"], t["c_sec"]), ("d_N", o["d"], t["d_sec"])):
+        rows.append((name, low, float(bound), low <= float(bound)))
+    return rows
+
+
+def run_all(raw):
+    out = KW.get("csv"); t, theirs = run_join(raw); ok = t["ok"] and agrees(t, theirs); rows = []
+    for k in KEYS:
+        if k in t: rows.append(("join", k, float(t[k]), theirs[k], "equal to 1e-6" if k in ("a", "b", "a_dag", "c", "d", "xf", "rest") else "see TOL"))
+    c = run_cone(raw, t); ok &= c["ok"]
+    for k in ("nc", "SB", "SF", "rt", "eps", "a", "q", "m", "cone", "y01", "kappa"): rows.append(("cone", k, float(c[k]), "", "e m^2 < 0.04, |Y(0,1)| > rt" if k in ("cone", "y01") else ""))
+    om, P, dP, diff, row = run_period(raw, POS[2], t); ok &= bool(diff <= dP)
+    rows += [("period", "2pi/omega", P.str(20, radius=False), row["Delta"][:25], f"error {float(dP):.4e}, difference {float(diff):.3e}")]
+    if "lower" in KW:
+        o = json.load(open(KW["lower"])); lc = lower_checks(o, t)
+        rows.append(("block", "a_dag mine", o["a_dag"], float(t["a_dag"]), "relative difference %.2e" % (o["a_dag"] / float(t["a_dag"]) - 1)))
+        for name, low, bound, good in lc:
+            ok &= good; rows.append(("block", name + " lower bound", low, bound, f"below its bound by the factor {bound / low:.4g}" if good else "ABOVE ITS BOUND"))
+    if out:
+        with open(out, "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n"); w.writerow(["check", "quantity", "mine", "reference", "note"])
+            for r in rows: w.writerow([r[0], r[1], r[2] if isinstance(r[2], str) else repr(r[2]), r[3] if isinstance(r[3], str) else repr(r[3]), r[4]])
+    for r in rows: print(*r, sep="  ")
+    return 0 if ok else 1
+
 
 def main():
     ctx.prec = 200
@@ -336,6 +457,14 @@ def main():
     cmd, raw = POS[0], POS[1]
     if cmd == "join":
         t, theirs = run_join(raw); show(t, theirs); same = agrees(t, theirs); return 0 if t["ok"] and same else 1
+    if cmd == "cols":
+        return run_cols(raw, POS[2], int(KW.get("numax", 83)), int(KW.get("procs", 4)))
+    if cmd == "bounds":
+        t, theirs = run_join(raw); o = run_bounds(raw, POS[2], int(KW.get("numax", 83)), theirs, t); print(json.dumps(o))
+        if "out" in KW: json.dump(o, open(KW["out"], "w"))
+        return 0
+    if cmd == "all":
+        return run_all(raw)
     if cmd == "fields":
         d, Fw = check_fields(raw); return 0 if max(v for k, v in d.items() if k != "fd_bad") < 1e-12 and Fw < 1e-13 and not d["fd_bad"] else 1
     if cmd == "period":
