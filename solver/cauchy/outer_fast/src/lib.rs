@@ -27,7 +27,7 @@ pub struct Cfg<const N: usize> {
     pub m0: Vec<Big<N>>,
 }
 
-pub fn pow10(x: f64) -> f64 {
+fn pow10(x: f64) -> f64 {
     std::hint::black_box(10.0f64).powf(x)
 }
 
@@ -130,7 +130,7 @@ fn sq<const N: usize>(p: &[Big<N>], k: usize) -> Big<N> {
         acc.add_prod(&p[j].ldexp(1), &p[k - j]);
         j += 1;
     }
-    if k % 2 == 0 {
+    if k.is_multiple_of(2) {
         acc.add_prod(&p[k / 2], &p[k / 2]);
     }
     acc.finish()
@@ -307,11 +307,13 @@ pub fn run<const N: usize>(c: &Cfg<N>, out: &mut dyn Write) {
     for _ in 0..c.jc {
         sj = sj * s;
     }
-    let last = pow10(
-        cone.iter()
-            .map(|f| lg(max_abs(at(f, c.jc).map(|x| x * sj))))
-            .fold(f64::NEG_INFINITY, |a, b| if b > a { b } else { a }),
-    );
+    let last = pow10(cone.iter().map(|f| lg(max_abs(at(f, c.jc).map(|x| x * sj)))).fold(f64::NEG_INFINITY, |a, b| {
+        if b > a {
+            b
+        } else {
+            a
+        }
+    }));
     let maxp = big_f64(at(&cone[3], 0));
     let _ = writeln!(out, "CONE last={last:?} maxp={maxp:?}");
     let mut st = state_of(&cone, s);

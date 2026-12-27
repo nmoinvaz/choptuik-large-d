@@ -45,7 +45,8 @@ fn solve_matches_the_planted_solution() {
 fn numbers_round_trip_through_text() {
     let mut s = 7u64;
     for _ in 0..200 {
-        let x = B::from_f64(rng(&mut s)) / B::from_f64(rng(&mut s) + 0.7) * B::from_f64(1e-300).ldexp(1000 * (s % 5) as i64);
+        let x = B::from_f64(rng(&mut s)) / B::from_f64(rng(&mut s) + 0.7)
+            * B::from_f64(1e-300).ldexp(1000 * (s % 5) as i64);
         let t = io::fmt_big(x);
         assert_eq!(io::parse_big::<9>(&t).unwrap(), x, "{t}");
         let mut bad = t.clone();

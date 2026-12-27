@@ -24,13 +24,11 @@ fn go() -> Result<(), String> {
         .map_or(Ok(1), |t| t.parse::<usize>().map_err(|e| format!("--threads: {e}")))?;
     let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
     let map = io::lines(&text);
-    let bits: usize = map.get("bits").and_then(|v| v.first()).ok_or("missing bits")?.parse().map_err(|e| format!("bits: {e}"))?;
+    let bits: usize =
+        map.get("bits").and_then(|v| v.first()).ok_or("missing bits")?.parse().map_err(|e| format!("bits: {e}"))?;
     let n = bits.div_ceil(64);
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .stack_size(64 << 20)
-        .build()
-        .map_err(|e| e.to_string())?;
+    let pool =
+        rayon::ThreadPoolBuilder::new().num_threads(threads).stack_size(64 << 20).build().map_err(|e| e.to_string())?;
     pool.install(|| {
         let mut out = BufWriter::new(std::io::stdout());
         let r = dispatch!(n, &map, &mut out, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
