@@ -1,0 +1,23 @@
+[package]
+name = "outerfast"
+version = "0.1.0"
+edition = "2021"
+description = "The run of outer_patch.py from the past light cone to the Cauchy horizon, on multidouble's Big<N>"
+
+[workspace]
+
+[dependencies]
+# the branch's commit until the release
+multidouble = { git = "https://github.com/nmoinvaz/multidouble", rev = "3beca1ccd2ebc7bfe41b0f87f1e4d5333a2795c6" }
+rayon = "1.10"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+strip = false
+
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
