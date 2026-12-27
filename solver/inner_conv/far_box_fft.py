@@ -233,6 +233,22 @@ def piece():
     return 0
 
 
+def table():
+    """the CSV of the step 2 numbers from the JSON files of the commands (--rate, --chunk, --compare, --est, --piece, --out)"""
+    import csv
+    rows = []
+    for l in open(KW["rate"]):
+        d = json.loads(l)
+        for k in ("dgemm_gflops", "section_mul_gflops", "regrouped_gflops"): rows.append(dict(source="rate", case=f"threads {d['threads']}", quantity=k, value=d[k]["mean"], note=f"best {d[k]['best']:.4g} worst {d[k]['worst']:.4g}; n {d['n']} nc {d['nc']}"))
+    c = json.load(open(KW["chunk"])); rows += [dict(source="chunk", case=f"nc {c['nc']} one thread", quantity=k, value=c[k], note="D 100 fields, P 288 Q 600") for k in ("t_fft", "t_matmul", "fft_over_matmul", "diff")]
+    c = json.load(open(KW["compare"])); rows += [dict(source="compare", case="J 24 M 9 M2 21", quantity=k, value=c[k], note="whole section, one thread") for k in ("t_matmul", "t_fft", "fft_over_matmul", "err", "bound_allrows", "bound_blockrows")]
+    c = json.load(open(KW["est"])); rows += [dict(source="estimate", case="D 100 a priori", quantity=k, value=c[k], note="from the fields' norms, mu 2u") for k in ("e_P_col", "err_weighted", "adds")]
+    c = json.load(open(KW["piece"])); rows += [dict(source="piece", case="D 100 J 11 columns", quantity=k, value=c[k], note="logged norms, one thread, extended to the other powers by the largest per-column bound") for k in ("t_fft", "nc", "err_weighted_full", "adds_to_a_and_bN")]
+    with open(KW["out"], "w", newline="") as fh:
+        w = csv.DictWriter(fh, ["source", "case", "quantity", "value", "note"], lineterminator="\n"); w.writeheader(); [w.writerow({k: (repr(v) if isinstance(v, float) else v) for k, v in r.items()}) for r in rows]
+    print("wrote", KW["out"], len(rows), "rows"); return 0
+
+
 def main():
     cmd = POS[0] if POS else ""
     if cmd == "estimate": return estimate()
@@ -240,6 +256,7 @@ def main():
     if cmd == "chunk": return chunk()
     if cmd == "compare": return compare()
     if cmd == "piece": return piece()
+    if cmd == "table": return table()
     print(__doc__); return 2
 
 

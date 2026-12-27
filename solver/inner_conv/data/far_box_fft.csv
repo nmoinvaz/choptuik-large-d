@@ -1,0 +1,27 @@
+source,case,quantity,value,note
+rate,threads 1,dgemm_gflops,31.579451910961215,best 30.45 worst 33.75; n 24 nc 948
+rate,threads 1,section_mul_gflops,25.905439942119262,best 24.34 worst 28.68; n 24 nc 948
+rate,threads 1,regrouped_gflops,23.85063275944393,best 21.24 worst 26.46; n 24 nc 948
+rate,threads 2,dgemm_gflops,60.1709677022065,best 50.01 worst 65.3; n 24 nc 948
+rate,threads 2,section_mul_gflops,43.28734475563169,best 39.32 worst 49.64; n 24 nc 948
+rate,threads 2,regrouped_gflops,40.04430398617515,best 35.91 worst 44.6; n 24 nc 948
+rate,threads 4,dgemm_gflops,95.99979876338965,best 95.68 worst 96.53; n 24 nc 948
+rate,threads 4,section_mul_gflops,64.50137715432002,best 62.31 worst 65.76; n 24 nc 948
+rate,threads 4,regrouped_gflops,61.779289036758634,best 55.35 worst 65.79; n 24 nc 948
+chunk,nc 96 one thread,t_fft,1.3321974277496338,"D 100 fields, P 288 Q 600"
+chunk,nc 96 one thread,t_matmul,17.983493328094482,"D 100 fields, P 288 Q 600"
+chunk,nc 96 one thread,fft_over_matmul,0.07407890132605245,"D 100 fields, P 288 Q 600"
+chunk,nc 96 one thread,diff,2.848430738093266e-14,"D 100 fields, P 288 Q 600"
+compare,J 24 M 9 M2 21,t_matmul,18.718770265579224,"whole section, one thread"
+compare,J 24 M 9 M2 21,t_fft,19.08379626274109,"whole section, one thread"
+compare,J 24 M 9 M2 21,fft_over_matmul,1.0195005329935103,"whole section, one thread"
+compare,J 24 M 9 M2 21,err,4.9170640101335434e-15,"whole section, one thread"
+compare,J 24 M 9 M2 21,bound_allrows,6.206534145648262e-11,"whole section, one thread"
+compare,J 24 M 9 M2 21,bound_blockrows,1.4039468226548196e-11,"whole section, one thread"
+estimate,D 100 a priori,e_P_col,7.984488777514353e-13,"from the fields' norms, mu 2u"
+estimate,D 100 a priori,err_weighted,1.3280772785528316e-10,"from the fields' norms, mu 2u"
+estimate,D 100 a priori,adds,0.011820153394575912,"from the fields' norms, mu 2u"
+piece,D 100 J 11 columns,t_fft,393.272465467453,"logged norms, one thread, extended to the other powers by the largest per-column bound"
+piece,D 100 J 11 columns,nc,1028,"logged norms, one thread, extended to the other powers by the largest per-column bound"
+piece,D 100 J 11 columns,err_weighted_full,9.117229440473092e-11,"logged norms, one thread, extended to the other powers by the largest per-column bound"
+piece,D 100 J 11 columns,adds_to_a_and_bN,0.00811451654660986,"logged norms, one thread, extended to the other powers by the largest per-column bound"
