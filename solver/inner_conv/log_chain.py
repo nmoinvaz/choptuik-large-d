@@ -6,7 +6,7 @@ z = (Y, Z at the shared point; F, g there), what enters from outside is the slow
 of one dense block S_e and W_e = S_e^-1 (that equation) are kept, in files when a folder is given: a pass reads the first once and the second once.
 A block whose condition estimate is below BOUND, and always the one that holds the cone, gets a random shift U_e V_e^T of its own.  The solutions for all shifts and for
 the columns of the light cone and w are refined to double-double together, kept by piece like the factors, and one small double-double system puts in the cone's own equations and takes the shifts out.
-A step is judged by the residual of the whole system without the shifts.
+A step is judged by the residual of the whole system without the shifts, and repeated on it.
 
     log_chain.py solve STATE D M:N:UEND:U0[:BEND:CUT] ...  as log_colloc.py, with N such as 8x16+72, and [--dir=FOLDER]
     log_chain.py walk OUT D,D,... STATE.npz,... [--aim=1e-6] [--harm=9.5] [--fill=1] [--cut=0.7] [--uend=1.2] [--order=6] [--dir=FOLDER]     down in D as log_colloc.py's, with M,
@@ -28,7 +28,7 @@ import log_colloc as lc
 from log_colloc import DD, Factors, Log, Weak, bmm, binv, low, wide
 
 BOUND = 1e-12                                                                                 # chosen: a pass leaves about 1e-16 / (1/condition of the worst block), so at least four digits a pass
-FULL = 1e-6                                                                                   # largest residual of the whole system over the right side, and error allowed to the small system
+FULL, SMALL = 1e-6, 1e-2                                                                      # largest residual of the whole system over the right side; error allowed to the small system: each sweep of `solve` gains at least that factor
 
 
 def move(a, *n): return DD(a.h.transpose(*n), a.l.transpose(*n))
@@ -238,7 +238,7 @@ class Elim:
             if n in first: u = s.sh[n][0]; B.h[:, first[n]:first[n] + u.shape[1]] = u
             return B
         s.X = Cols(s.st, "X"); passes, now = s.refine(rhs, s.X, m); C = DD(np.zeros((m, m))); v = s.dot(s.X, m); lo = J.low(s.X, m); C[:nr, :nr], C[:nr, nr:], C[nr:, :nr], C[nr:, nr:] = np.eye(nr) - v[:, :nr], v[:, nr:], lo[:, :nr], J.end - lo[:, nr:]; s.C = C
-        sv = np.linalg.svd(C.h / np.abs(C.h).max(1)[:, None], compute_uv=False); cn, bound = sv[0] / sv[-1], FULL / max(now, m * 1e-32)
+        sv = np.linalg.svd(C.h / np.abs(C.h).max(1)[:, None], compute_uv=False); cn, bound = sv[0] / sv[-1], SMALL / max(now, m * 1e-32)
         s.info = s.base = f"factors {t1 - t0:.1f} s (LU {lu_s:.1f}), {s.st.GB('SW'):.2f} GB and {s.st.GB('X'):.2f} of columns, {passes} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {m} with condition {cn:.0e} (bound {bound:.0e})"
         if not cn < bound: raise Weak(f"the small system has condition {cn:.0e}, above {bound:.0e}")
 
@@ -310,10 +310,20 @@ class Elim:
         """V^T X"""
         r = [DD(s.sh[n][1]) @ X.get(n).reshape(-1, c) for n in s.V]; return stack(*r) if r else DD(np.zeros((0, c)))
 
-    def solve(s, f):
+    def once(s, f):
+        """the whole system's solution through the shifts and the small system"""
         J, nf = s.J, s.q.nf; F = Whole(J, f[:nf, None]); x = Cols(s.mem, "x"); s.refine(lambda n: F.get(n).reshape(-1, 1), x, 1); b = stack(s.dot(x, 1), f[nf:, None] - J.low(x, 1))[:, 0]; t = DD(*md.dd_solve(s.C.h, s.C.l, b.h, b.l)[:2]); e = t[s.r:]; w = stack(t[:s.r], -e)[:, None]; r = DD(np.zeros((2, 2 * s.q.K, s.q.N + 1, 1)))
         for n in range(len(s.q.loc)): v = x.get(n); r[:, :, J.new(n)] = v + (s.X.get(n).reshape(-1, len(w.h)) @ w).reshape(*v.shape)
-        x = stack(r.reshape(-1), e); s.full = (J @ x[:, None] - f[:, None]).max() / f.max(); s.info = f"{s.base}, residual of the whole system {s.full:.0e}"
+        return stack(r.reshape(-1), e)
+
+    def solve(s, f):
+        """`once`, repeated on what is left of the right side"""
+        x = s.once(f); left = np.inf
+        for n in range(6):
+            r = f - (s.J @ x[:, None])[:, 0]; s.full = r.max() / f.max()
+            if s.full < 1e-12 or not s.full < 0.5 * left: break
+            left = s.full; x = x + s.once(r)
+        s.info = f"{s.base}, residual of the whole system {s.full:.0e} after {n} more"
         if not s.full < FULL: raise Weak(f"the residual of the whole system is {s.full:.0e} of the right side")
         return x
 
