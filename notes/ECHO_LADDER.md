@@ -299,8 +299,8 @@ The 32-point value of solution 7 it rests on is 1.5×10⁻³ low.
 | solution | growing modes besides the gauge modes | where, and how |
 |---|---|---|
 | 1 | one | every D counted (README, "The echo") |
-| 2 | three: a real rate and a complex pair | D 55 and 65 by a count of det M's zeros (1.95126 and 2.23685 ± 0.76369i at D 55); at D = ∞, M = 3: 1.978 and 2.438 ± 1.175i, and the pair at M = 7: 2.2101 ± 1.1835i |
-| 3 | five | at D = ∞, seven roots less the two gauge ones, in double-double on three blocks ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
+| 2 | three: at D = ∞ and D 55 a real rate and a complex pair, at D 4.13125, 8 and 12 three real rates | the low D with the RT solver, 4.13125 and 8 by a count, 12 found ([SECOND_SOLUTION.md](SECOND_SOLUTION.md) 7, [RT_FORMULATION.md](RT_FORMULATION.md) 17); D 55 and 65 by a count of det M's zeros (1.95126 and 2.23685 ± 0.76369i at D 55); at D = ∞, M = 3: 1.978 and 2.438 ± 1.175i, and the pair at M = 7: 2.2101 ± 1.1835i |
+| 3 | five | at D = ∞, seven roots less the two gauge ones, in double-double on three blocks ([A_all_modes_second.md](../proof/A_all_modes_second.md)); at D 4 five real ones found, complex ones not searched ([SECOND_SOLUTION.md](SECOND_SOLUTION.md) 7) |
 | 4 | seven | at D = ∞, by two programs ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 | 5 | nine | at D = ∞, by two programs ([A_all_modes_second.md](../proof/A_all_modes_second.md)) |
 | 6 | eleven | at D = ∞, by two programs ([MODES_6_7.md](MODES_6_7.md)) |

@@ -247,7 +247,19 @@ gauge shift of u (λ = 0.3416), three are physical and two violate the constrain
 physical zeros keep their rates to 1.2×10⁻⁹ and their constraint falls from 1–2×10⁻³ to 5–10×10⁻⁶; the zero at 0.115 +
 0.164i does not persist, the one at 0.304 + 0.5i persists and still violates. M 48 has no box: its rows are "found".
 
+Solution 3 has five real physical zeros at D 4, the number the rule 2n − 1 of D = ∞ gives
+([ECHO_LADDER.md](ECHO_LADDER.md) section 8). They were found on thin ellipses about the real axis at M 64, not counted:
+no box was run (over 10 h), and no complex zero was searched for, so five is the least number. The ellipses cover the
+real rates 0.19 to 4.55.
+
+- From 1.35 up the ellipses separate the zeros they hold from the rest by 10⁹ and more.
+- On 0.19–0.69, 0.15–1.05 and 1.0–1.4 they do so only by 3 to 8 times. There det M was also evaluated in steps of 0.05
+  from 0.25 to 1.4: it changes sign twice, at 0.6–0.7 and 0.95–1.05, where the zeros 0.6422 and 1.0161 lie.
+- At M 96 the zeros 1.0161 and 1.5134 keep their rates to 3×10⁻¹², and their constraint falls 700 and 1400 times. The
+  other three have M 64 only.
+
 | solution | D | growing modes | rates λ | basis | M |
 |---|---|---|---|---|---|
 | 1 | 4 | 1 | 2.6740777 | counted | 16, 24 |
 | 2 | 4.13125 | 3 | 1.1091290851, 1.7532817046, 2.8512381166 | counted | 32, 48 (found) |
+| 3 | 4 | at least 5 (real) | 0.7126207, 1.1275299, 1.6793395, 2.1906314, 3.0925268 | found | 64 (96 for two) |
