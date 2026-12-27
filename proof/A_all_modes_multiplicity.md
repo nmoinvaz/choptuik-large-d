@@ -1,7 +1,8 @@
 # A_all_modes_multiplicity: at finite D a counted mode's order is its multiplicity (#361, S1)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed. Status words as in
-[AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_multiplicity.py`. Notation of
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed once: no error that changes a statement, and
+this text includes the four repairs ([A_all_modes_multiplicity_review.md](A_all_modes_multiplicity_review.md)). Status
+words as in [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_multiplicity.py`. Notation of
 [A_all_modes_box.md](A_all_modes_box.md) 1 and [A_all_modes_smooth.md](A_all_modes_smooth.md) 1, 2: e = 1/n, n = D − 2,
 e₁ = e/(1 − e), I f = ½∫₀^u f, u = e x², τ = −ln(−t), and **T = π/ω** the time of one echo (the Euler operator is
 written u∂_u, never T).
@@ -113,14 +114,16 @@ a chain are exactly (λ − L_e)v(λ) = O(ε^m) coefficientwise, and for a chain
 and the first row gives Σh = r₁ − P₁₂P₂₂⁻¹r₂. With Proposition 1(b) this is Ξφ = ε^m[(λ + D₁)⁻¹(v_m)_h + A(c +
 GId_k)P₂₂⁻¹(v_m)_k]: bounded operators applied to elements of 𝒜, so Ξφ = O(ε^m) in 𝒜. φ(λ₀) = h₁ ≠ 0: if h₁ = 0 then
 P₂₂k₁ = 0, so k₁ = 0 and v₁ = 0. (b) (λ − L_e)v = (Σφ, 0) = ((λ + D₁)Ξφ, 0) = O(ε^m) coefficientwise, so the first m
-equations hold. (c) By (a) and (b), a chain of length m starting at x ∈ ker N is the same as a root function of order ≥
-m with φ(λ₀) = h(x); x ↦ h(x) is a bijection ker N → ker Ξ(λ₀) (its inverse is h ↦ (h, −P₂₂⁻¹P₂₁h)). Let V_s = {x ∈ ker
-N: a chain of length s starts at x} = ker N ∩ N^{s−1}𝒢. Chains have length ≤ p, so N^p = 0 on 𝒢. Put G_s = {v ∈ 𝒢: N^sv
-= 0}; N maps G_s into G_{s−1} with kernel ker N, which is finite dimensional (≅ ker Ξ(λ₀), Fredholm), so dim 𝒢 = dim G_p
-≤ p·dim ker N < ∞. x ∈ V_s iff x = N^{s−1}y for some y ∈ 𝒢 (then y, Ny, …, N^{s−1}y is a chain). The canonical system
-picks, one after the other, vectors of largest index in the decreasing filtration V₁ ⊃ V₂ ⊃ …, outside the span of the
-earlier ones; a vector of V_s is chosen until those span V_s, so #{j: κ_j ≥ s} = dim V_s. A Jordan block of size b
-contributes one dimension to V_s for each s ≤ b. So the κ_j are the block sizes and Σκ_j = Σ_s dim V_s = dim 𝒢. ∎
+equations hold. The v_i are in 𝒫: Ξ(λ₀)h_i = −Σ_{l≥1}Ξ^{(l)}(λ₀)h_{i−l}/l! is in 𝒜(ρ) when h₁, …, h_{i−1} are, so Lemma
+4.1 gives h_i ∈ 𝒜(ρ), and then k_i ∈ 𝒜(ρ) by Proposition 1(a). (c) By (a) and (b), a chain of length m starting at x ∈
+ker N is the same as a root function of order ≥ m with φ(λ₀) = h(x); x ↦ h(x) is a bijection ker N → ker Ξ(λ₀) (its
+inverse is h ↦ (h, −P₂₂⁻¹P₂₁h)). Let V_s = {x ∈ ker N: a chain of length s starts at x} = ker N ∩ N^{s−1}𝒢. Chains have
+length ≤ p, so N^p = 0 on 𝒢. Put G_s = {v ∈ 𝒢: N^sv = 0}; N maps G_s into G_{s−1} with kernel ker N, which is finite
+dimensional (≅ ker Ξ(λ₀), Fredholm), so dim 𝒢 = dim G_p ≤ p·dim ker N < ∞. x ∈ V_s iff x = N^{s−1}y for some y ∈ 𝒢 (then
+y, Ny, …, N^{s−1}y is a chain). The canonical system picks, one after the other, vectors of largest index in the
+decreasing filtration V₁ ⊃ V₂ ⊃ …, outside the span of the earlier ones; a vector of V_s is chosen until those span V_s,
+so #{j: κ_j ≥ s} = dim V_s. A Jordan block of size b contributes one dimension to V_s for each s ≤ b. So the κ_j are the
+block sizes and Σκ_j = Σ_s dim V_s = dim 𝒢. ∎
 
 This is part 1 of the Theorem. It is the direct proof the task asked for. It uses only the linearity of λ − L_e in λ and
 Proposition 1; the Gohberg–Sigal theory enters through the definition of M and the count of box.md.
@@ -141,11 +144,12 @@ disc for y ∈ E (the integrand is continuous along the ray, and R_x is jointly 
 
 **The map Θ.** Let v ∈ 𝒢(λ₀), Re λ₀ ≥ −0.1, and define δ_v(τ) = e^{λ₀τ}(e^{τN}v)(·, ωτ), a function of (τ, u), |u| ≤ ρ.
 Since v ∈ 𝒫, its two components are continuous in θ with values in 𝒜(ρ) ⊂ E. The equation of a chain is (D₁ + λ₀)h_i =
-a[GId + ck]_i − h_{i−1}, whose right side is in 𝒜(ρ), and |D₁ + λ₀| ≥ max(2j + 1 + Re λ₀, |μω + Im λ₀|), so Σ(j +
-|μ|)|h_{i,jμ}|ρ^j < ∞, and the same for k_i. So h_i and k_i are C¹ in θ and u∂_u h_i ∈ 𝒜(ρ), and δ_v is a classical
-solution of the linearized equations: for a chain vector v_i, the product rule gives ∂_τ[e^{λ₀τ}p_i(τ)v_i] =
-e^{λ₀τ}[(λ₀p_i + p_i′)v_i + ωp_i∂_θv_i] and the equations give L_ev_i = λ₀v_i + v_{i−1}, so the equation holds iff p_i′
-= p_{i+1}, p_m′ = 0, which is p_i = τ^{m−i}/(m − i)! = the coefficient of e^{τN}. Put Θv = δ_v(0) = v(·, 0) ∈ E.
+a[GId + ck]_i − h_{i−1}, whose right side is in 𝒜(r′) for every r′ < ρ (a grows with j, so not in 𝒜(ρ)), and |D₁ + λ₀| ≥
+max(2j + 1 + Re λ₀, |μω + Im λ₀|), so Σ(j + |μ|)|h_{i,jμ}|r′^j < ∞, and the same for k_i. So h_i and k_i are C¹ in θ and
+in u for |u| < ρ, and δ_v is a classical solution of the linearized equations on |u| < ρ: for a chain vector v_i, the
+product rule gives ∂_τ[e^{λ₀τ}p_i(τ)v_i] = e^{λ₀τ}[(λ₀p_i + p_i′)v_i + ωp_i∂_θv_i] and the equations give L_ev_i = λ₀v_i
++ v_{i−1}, so the equation holds iff p_i′ = p_{i+1}, p_m′ = 0, which is p_i = τ^{m−i}/(m − i)! = the coefficient of
+e^{τN}. Put Θv = δ_v(0) = v(·, 0) ∈ E.
 
 **Proposition 3** (*proved*, with Theorem A). (a) δ_v(τ) = U(τ, 0)Θv for τ ≥ 0, and M_EΘ = μ₀ΘE_N on 𝒢(λ₀) with μ₀ =
 e^{λ₀T} and E_N = e^{TN}. Hence Θ𝒢 ⊂ V_E(μ₀), the generalized eigenspace, and (M_E − μ₀) = μ₀(E_N − 1) there, with the
@@ -194,14 +198,15 @@ terms of smooth 1 are bounded on E (Theorem A step 2). So by w_z′ = 𝔏w_z �
 antiperiodicity). So v_z is Lipschitz in θ there, and Lemma 4.2 gives v_z ∈ 𝒜(r′)² for every r′ < r″. **The later
 vectors of a chain are covered**: the term −T⁻¹w_{S₀z} is one more bounded term, and S₀z ∈ V. (Smooth 2 writes the
 argument for an eigenvector and cites the chains of disc 1.3. For a later vector the bound of V_τ has this extra term,
-and the last step is Lemma 4.1 in place of Theorem 2. Both are a line.) Now take r′ ∈ (e m², ρ) and induct on the
-nilpotency index of S₀ on z. If S₀z = 0, v_z satisfies L_ev_z = λ₀v_z in 𝒜(r′)² (the equation holds coefficientwise
-because the coefficients of v_z are summable, and the Fourier coefficient of the Lipschitz v_z is as above), hence
-Ξ(λ₀)h = 0 for its h-part, and Theorem 2 (or Lemma 4.1 with f = 0) gives h ∈ 𝒜(ρ); then k = −P₂₂⁻¹P₂₁h ∈ 𝒜(ρ) by
-Proposition 1(a) and the uniqueness of the coefficientwise solution. In general (L_e − λ₀)v_z = v_{S′z} ∈ 𝒫 (induction),
-so (λ₀ − L_e)v_z = −v_{S′z} =: r. By Proposition 1(b) Ξ(λ₀)h = (λ₀ + D₁)⁻¹(r₁ − P₁₂P₂₂⁻¹r₂) =: f ∈ 𝒜(ρ), because (λ₀ +
-D₁)⁻¹ and (λ₀ + D₁)⁻¹P₁₂ = −A(c + GId_k) are bounded on 𝒜(ρ), as is P₂₂⁻¹. Lemma 4.1 gives h ∈ 𝒜(ρ), and k = P₂₂⁻¹(r₂ −
-P₂₁h) ∈ 𝒜(ρ) the same way. So v_z ∈ 𝒫. The step of smooth 2 is right as written for an eigenvector.
+and the last step is Lemma 4.1 in place of Theorem 2. Both are a line.) Now take e m² < r′ < r″ < r < ρ, with r the
+radius of E, and induct on the nilpotency index of S₀ on z. If S₀z = 0, v_z satisfies L_ev_z = λ₀v_z in 𝒜(r′)² (the
+equation holds coefficientwise because the coefficients of v_z are summable, and the Fourier coefficient of the
+Lipschitz v_z is as above), hence Ξ(λ₀)h = 0 for its h-part, and Theorem 2 (or Lemma 4.1 with f = 0) gives h ∈ 𝒜(ρ);
+then k = −P₂₂⁻¹P₂₁h ∈ 𝒜(ρ) by Proposition 1(a) and the uniqueness of the coefficientwise solution. In general (L_e −
+λ₀)v_z = v_{S′z} ∈ 𝒫 (induction), so (λ₀ − L_e)v_z = −v_{S′z} =: r. By Proposition 1(b) Ξ(λ₀)h = (λ₀ + D₁)⁻¹(r₁ −
+P₁₂P₂₂⁻¹r₂) =: f ∈ 𝒜(ρ), because (λ₀ + D₁)⁻¹ and (λ₀ + D₁)⁻¹P₁₂ = −A(c + GId_k) are bounded on 𝒜(ρ), as is P₂₂⁻¹. Lemma
+4.1 gives h ∈ 𝒜(ρ), and k = P₂₂⁻¹(r₂ − P₂₁h) ∈ 𝒜(ρ) the same way. So v_z ∈ 𝒫. The step of smooth 2 is right as written
+for an eigenvector.
 
 ## 5. The conclusion (step 5)
 
@@ -219,16 +224,18 @@ distinct, each has multiplicity ≥ 1 and the sum is 3, so each is 1. By 2 the t
 have algebraic multiplicity 1: the eigenvalue is simple, its eigenspace is one-dimensional, and there is no Jordan
 block. ∎
 
-**The space F.** Let F be the energy space of [A_all_modes_energy.md](A_all_modes_energy.md) 5 with k ≥ k1(D), so that
-M_F is bounded and r_ess(M_F) < e^{−0.1T} (Theorem E there, *proved*, quoted here). With r_ess(M_E) = 0 the region Ω of
-Lemma B of smooth contains |μ| ≥ e^{−0.1T}, so M_F has the same eigenvalues there as M_E, with the same algebraic
-multiplicities, and j maps the root spaces onto each other. So rank P_F = 3 and each of the three is simple in F too.
+**The space F.** Take r ∈ (eX², ρ], X = 1.6, so that R = √(r/e) > X and the restriction E → F is defined; eX² ≤
+3.33×10⁻³ < ρ = 41/1024. Let F be the energy space of [A_all_modes_energy.md](A_all_modes_energy.md) 5 with k ≥ k1(D),
+so that M_F is bounded and r_ess(M_F) < e^{−0.1T} (Theorem E there, *proved*, quoted here). With r_ess(M_E) = 0 the
+region Ω of Lemma B of smooth contains |μ| ≥ e^{−0.1T}, so M_F has the same eigenvalues there as M_E, with the same
+algebraic multiplicities, and j maps the root spaces onto each other. So rank P_F = 3 and each of the three is simple in
+F too.
 
 **Corollary** (the splitting, *proved* from the Theorem, Theorem E and Lemma B). For D ≥ 10026/13 and k ≥ k1(D) there is
-a constant C(D, k) with ‖M_F^m(1 − P_F)‖ ≤ C e^{−0.1Tm} for every m ≥ 0, and P_F has rank 3 and commutes with M_F.
-*Proof.* r_ess(M_F) < e^{−0.1T}, so the points of σ(M_F) with |μ| ≥ e^{−0.1T} are finitely many eigenvalues. By Lemma B
-and part 2 none is on the circle, and those outside are the three. So the rest of the spectrum is a closed set inside
-the open disc
+a constant C(D, k) with ‖M_F^m(1 − P_F)‖ ≤ C e^{−0.1Tm} for every m ≥ 0, and P_F has rank 3 and commutes with M_F. C is
+not computed, and nothing here is uniform in D. *Proof.* r_ess(M_F) < e^{−0.1T}, so the points of σ(M_F) with |μ| ≥
+e^{−0.1T} are finitely many eigenvalues. By Lemma B and part 2 none is on the circle, and those outside are the three.
+So the rest of the spectrum is a closed set inside the open disc
 |μ| < e^{−0.1T}, and the spectral radius of M_F(1 − P_F) is below e^{−0.1T}. Gelfand's formula gives the bound. ∎ C is not
 computed.
 
@@ -244,7 +251,7 @@ compute that dimension, and the count does not separate the cases.
 
 *Rests on.* (1) The box count of box.md: three zeros with Re λ > −0.1 in the strip, 1 − K invertible on the line, each
 of the three boxes of its table (*certified*). (2) Theorem 2 of disc.md and its certified numbers, q(s) < 1 and e‖c‖_s²
-< s for s = r, ρ, every r ∈ (e m², ρ] and every D ≥ 200 (*certified* inputs, *proved* theorem). The box count is a count
+< s for s = r, ρ, every r ∈ (e m², ρ] and every D ≥ 200 (*certified* inputs, *proved* theorem). It also needs the fields in 𝒜(ρ₁) for a ρ₁ > ρ (Lemma H′ of [A_all_spacetime_review.md](A_all_spacetime_review.md) 3), and its proof holds for Re λ ≥ −0.1. The box count is a count
 in 𝒜(s) for one s ∈ [r, ρ]; by Lemma 4.1 and Proposition 2 the root spaces, hence the multiplicities, are the same for
 every such s. (3) Theorem A of smooth: U bounded on E, M_E compact, from the same numbers (*proved* there; sections 1
 and 2 of smooth are reviewed in A_all_modes_energy_review.md). (4) The transport equation of smooth 1 as the linearized
