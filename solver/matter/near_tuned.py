@@ -13,8 +13,8 @@ on the grid r = L sinh(x / L), x = i h, with L = 1 and h = 1/K at the start. The
 that end moves inward at 1.02 times the run's own light speed, so that nothing enters through it. The scale is s = M0 / M,
 M the largest of sqrt(X^2 + Pt^2) on r <= 4 s: each time it has fallen by 2 since the last change, L and h are halved
 and the fields go onto the new grid by 8-point Lagrange interpolation in double-double (parity at r = 0). A run ends as
-a black hole (2m/r^(D-3) over 0.5 inside half the end's radius), as dispersed (M under 1/10 of its largest, or the end
-reaches the centre with no horizon; a trapped cell at the end itself is the end's and counts as that), or after --zeros
+a black hole (2m/r^(D-3) over 0.5 inside the end), as dispersed (M under 1/10 of its largest, or the end
+reaches the centre with no horizon; a trapped cell of the margin beyond the end is the end's and counts as that), or after --zeros
 zeros of Pt(0) ("long"). Saved: Pt(0) at every step, its zeros, the fields just after each, and how it ended.
 --mutate=two interpolates with 2 points; --mutate=stretch puts the fields on radii 1% off the ones it evolves on.
 """
@@ -212,8 +212,9 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
             centre.append((t, pt))
         mu = float(en.mu[:en.n].max())
         at = float(en.r[int(en.mu[:en.n].argmax())])
+        inside = int(np.searchsorted(en.r[:en.n], en.edge))      # the margin's cells lie beyond the end
         if status == 1 or mu >= BH_MU:
-            outcome = "bh" if at < 0.5 * en.edge else "disperse"
+            outcome = "bh" if inside and float(en.mu[:inside].max()) >= BH_MU else "disperse"
             break
         mumax = max(mumax, mu)
         M = norm(en.s, en.r, min(4 * smin, en.edge))
