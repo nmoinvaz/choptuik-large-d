@@ -2,7 +2,7 @@
 
     near_tuned.py data --state=SERIES.npz [--like=S.npz] [--K=512] --out=base.npz     (needs multidouble)
     near_tuned.py run --data=base.npz --p=P --out=run.npz [--pair=a|b] [--E=1e-3] [--zeros=16] [--no-regrid]
-                      [--mutate=two|stretch]                                          (needs numba)
+                      [--mutate=two|stretch] [--bh=0.5] [--chunk=16] [--poke=1] [--at=T1,T2]     (needs numba)
     near_tuned.py bisect --data=base.npz --lo=P --hi=P --dir=OUT [--pair=a|b] [--procs=11] [--tol=1e-14]
     near_tuned.py analyze DIR [OFF.npz ...]          (writes DIR/analysis.json; OFF: runs with p off p*)
     near_tuned.py table RAW [--out=data/near_tuned.csv]    (RAW: the raw folder with regrid/ and bis/)
@@ -14,10 +14,13 @@ The data are near_start.py's slice of a series state (j0 = 53, D = 12) with S (E
 on the grid r = L sinh(x / L), x = i h, with L = 1 and h = 1/K at the start. The arrays end at r = 1.15 at first, and
 that end moves inward at 1.02 times the run's own light speed, so that nothing enters through it. The scale is s = M0 / M,
 M the largest of sqrt(X^2 + Pt^2) on r <= 4 s: each time it has fallen by 2 since the last change, L and h are halved
-and the fields go onto the new grid by 8-point Lagrange interpolation in double-double (parity at r = 0). A run ends as
-a black hole (2m/r^(D-3) over 0.5 inside the end), as dispersed (M under 1/10 of its largest, or the end
-reaches the centre with no horizon; a trapped cell of the margin beyond the end is the end's and counts as that), or after --zeros
-zeros of Pt(0) ("long"). Saved: Pt(0) at every step, its zeros, the fields just after each, and how it ended.
+and the fields go onto the new grid by 8-point Lagrange interpolation in double-double (parity at r = 0).
+
+The test. Only cells up to the end can end a run: 8 cells of margin lie beyond it, which the exact equations cannot
+feel inside, and nothing they hold counts. A run is a black hole when 2m/r^(D-3) reaches 0.5 up to the end (or a cell
+there is trapped); it has dispersed when M, taken up to the end, is under 1/10 of its largest, or when the end reaches
+the centre with no horizon. It also stops after --zeros zeros of Pt(0) ("long"), and as "halt" at a non-finite value.
+Saved: Pt(0) at every step, its zeros, the fields just after each, and how it ended.
 --mutate=two interpolates with 2 points; --mutate=stretch puts the fields on radii 1% off the ones it evolves on.
 """
 import json
@@ -150,12 +153,16 @@ class Engine:
         self.work = (np.zeros((2, N)), np.zeros((2, N))) + tuple(np.zeros_like(self.s) for _ in range(5))
         ec._solve_inside(self.s[:, :self.n], *self.metric, *self.grid, self.n - 1)
 
-    def advance(self, th, tl):
-        """up to CHUNK steps from t = th + tl: t, the rows (t hi, lo, Pt(0) hi, lo, ...), the status (1 trapped, 3 not
-        finite, 4 the end is at the centre)"""
-        rec = np.zeros((CHUNK, 8))
+    def inside(self):
+        """the number of cells up to the end; the rest are the margin"""
+        return int(np.searchsorted(self.r[:self.n], self.edge, side="right"))
+
+    def advance(self, th, tl, chunk, stop=1e30):
+        """up to chunk steps from t = th + tl towards t = stop: t, the rows (t hi, lo, Pt(0) hi, lo, ...), the status
+        (0 stop reached, 1 trapped inside the end, 3 not finite, 4 the end is at the centre)"""
+        rec = np.zeros((chunk, 8))
         th, tl, m, status, self.edge, self.n = ec._advance(
-            self.s, th, tl, 1e30, 0.0, 0.3, rec, 0, self.edge, self.n, MARGIN, *self.n_hl, *self.metric, *self.work,
+            self.s, th, tl, stop, 0.0, 0.3, rec, 0, self.edge, self.n, MARGIN, *self.n_hl, *self.metric, *self.work,
             *self.grid, self.consts.copy(), self.ar, GHOSTS, SPEED, 2, np.zeros((0, 3)))
         return th, tl, rec[:m], status
 
@@ -182,7 +189,11 @@ def data(state, like, K, out):
     print(json.dumps(dict(out=os.path.basename(out), cells=r.size, size=size)))
 
 
-def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None):
+def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None, bh=BH_MU, chunk=CHUNK, poke=1.0,
+           at=()):
+    """one run. Only the cells up to the end can end it. bh: the 2m/r^(D-3) that ends it as a black hole. poke: the
+    margin's fields are multiplied by this after every chunk (a test). at: times at which the fields up to the end are
+    kept, the run stepping onto each"""
     t0 = time.time()
     d = np.load(base)
     info = json.loads(str(d["meta"]))
@@ -198,11 +209,14 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     peak, smin, stage = M0, 1.0, 1.0
     th = tl = 0.0
     t_last, pt_last = 0.0, float(en.s[4, 0])
-    zs, snaps = [], [(0.0, 1.0, en.r[:en.n].copy(), en.s[2, :en.n].copy(), en.s[4, :en.n].copy())]
+    zs, snaps = [], [(0.0, 1.0, en.r[:en.inside()].copy(), en.s[2, :en.inside()].copy(), en.s[4, :en.inside()].copy())]
     outcome, steps, mumax, mumax_at, endmu, endmu_at, regrids = "", 0, 0.0, 0.0, 0.0, 0.0, 0
+    crossed, back, halt = None, None, None
+    at, fixed = sorted(at), []
     hist, centre = [], [(0.0, pt_last)]
     while not outcome:
-        th, tl, rows, status = en.advance(th, tl)
+        stop = at[len(fixed)] if len(fixed) < len(at) else 1e30
+        th, tl, rows, status = en.advance(th, tl, chunk, stop)
         steps += len(rows)
         found = False
         for row in rows:
@@ -212,33 +226,41 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
                 found = True
             t_last, pt_last = t, pt
             centre.append((t, pt))
-        mu = float(en.mu[:en.n].max())
-        at = float(en.r[int(en.mu[:en.n].argmax())])
-        inside = int(np.searchsorted(en.r[:en.n], en.edge))      # the margin's cells lie beyond the end
+        inside = en.inside()
+        j = int(en.mu[:inside].argmax())
+        muin, rmu = float(en.mu[j]), float(en.r[j])
         # for a reader to check the label: the largest 2m/r and its radius as a fraction of the end's
-        if inside and float(en.mu[:inside].max()) > mumax:
-            j = int(en.mu[:inside].argmax())
-            mumax, mumax_at = float(en.mu[j]), float(en.r[j]) / en.edge
-        endmu, endmu_at = mu, at / en.edge
-        if status == 1 or mu >= BH_MU:
-            outcome = "bh" if inside and float(en.mu[:inside].max()) >= BH_MU else "disperse"
-            break
-        M = norm(en.s, en.r, min(4 * smin, en.edge))
-        if status == 4:
+        if muin > mumax:
+            mumax, mumax_at = muin, rmu / en.edge
+        if crossed is None and muin >= 0.5:
+            crossed = th
+        elif crossed is not None:
+            back = muin if back is None else min(back, muin)
+        k = int(en.mu[:en.n].argmax())
+        endmu, endmu_at = float(en.mu[k]), float(en.r[k]) / en.edge
+        bad = np.nonzero(~np.isfinite(en.s[:, :en.n]).all(axis=0))[0]
+        M = norm(en.s[:, :inside], en.r[:inside], min(4 * smin, en.edge))
+        if np.isfinite(M):
+            peak = max(peak, M)
+            smin = min(smin, M0 / M)
+        hist.append((th, M, muin, rmu, en.edge, smin, peak))
+        if status == 1 or muin >= bh:
+            outcome = "bh"
+        elif bad.size or status == 3 or not np.isfinite(th):
+            outcome = "halt"
+            halt = (th, float(en.r[bad[0]]) / en.edge if bad.size else None)
+        elif status == 4:
             outcome = "disperse"
+        if outcome:
             break
-        if not np.isfinite(M) or status == 3 or len(rows) == 0:
-            outcome = "nan"
-            break
-        peak = max(peak, M)
-        smin = min(smin, M0 / M)
-        hist.append((th, M, mu, at, en.edge, smin, peak))
+        if len(fixed) < len(at) and status == 0:
+            fixed.append((th, en.r[:inside].copy(), en.s[:, :inside].copy()))
         if found:
-            j = min(int(np.searchsorted(en.r, 8 * smin)) + 1, en.n)
-            snaps.append((t_last, smin, en.r[:j].copy(), en.s[2, :j].copy(), en.s[4, :j].copy()))
+            n = min(int(np.searchsorted(en.r, 8 * smin)) + 1, inside)
+            snaps.append((t_last, smin, en.r[:n].copy(), en.s[2, :n].copy(), en.s[4, :n].copy()))
         if M < peak / FALL:
             outcome = "disperse"
-        elif len(zs) >= zeros or smin < S_FLOOR:
+        elif len(zs) >= zeros or smin < S_FLOOR or (at and len(fixed) == len(at)):
             outcome = "long"
         elif th > T_MAX:
             outcome = "time"
@@ -252,15 +274,19 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
             en = Engine(new, fields_, nd, en.edge)
             if log:
                 log(f"regrid {regrids}: s {smin:.3e} t {th:.9f} cells {en.n} end {en.edge:.4f}")
-    meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate,
-                outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin, M0=M0,
-                max_mu=mumax, max_mu_at=mumax_at, end_mu=endmu, end_mu_at=endmu_at, zeros=len(zs), end=en.edge,
-                wall=round(time.time() - t0, 1))
-    return meta, np.array(zs), snaps, np.array(hist), np.array(centre)
+        if poke != 1.0:
+            en.s[:, en.inside():en.n] *= poke
+    meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate, bh=bh,
+                poke=poke, outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin,
+                M0=M0, max_mu=mumax, max_mu_at=mumax_at, end_mu=endmu, end_mu_at=endmu_at, crossed=crossed,
+                back=back, halt=halt, zeros=len(zs), end=en.edge, wall=round(time.time() - t0, 1))
+    return meta, np.array(zs), snaps, np.array(hist), np.array(centre), fixed
 
 
-def save(path, meta, zs, snaps, hist, centre):
+def save(path, meta, zs, snaps, hist, centre, fixed=()):
     keys = {}
+    for i, (t, r, f) in enumerate(fixed):
+        keys[f"at{i}_t"], keys[f"at{i}_r"], keys[f"at{i}_s"] = t, r, f
     for i, (t, smin, r, X, Pt) in enumerate(snaps):
         keys[f"snap{i}"] = np.stack([r, X, Pt])
     np.savez_compressed(path, meta=json.dumps(meta), zeros=zs, hist=hist, centre=centre, snap_t=np.array([v[0] for v in snaps]),
@@ -281,8 +307,8 @@ RUN = ("p", "outcome", "zeros", "t_end", "max_mu", "max_mu_at", "end_mu", "end_m
 def one(job):
     """one run of the bisection, in a worker: saved as DIR/<name>.npz; returns RUN's values"""
     base, p, path, kw = job
-    meta, zs, snaps, hist, centre = evolve(base, p, **kw)
-    save(path, meta, zs, snaps, hist, centre)
+    meta, zs, snaps, hist, centre, fixed = evolve(base, p, **kw)
+    save(path, meta, zs, snaps, hist, centre, fixed)
     return tuple(meta[k] for k in RUN)
 
 
@@ -619,10 +645,12 @@ def main():
         data(kw["state"], kw.get("like"), int(kw.get("K", 512)), kw["out"])
         return 0
     if pos[:1] == ["run"]:
-        meta, zs, snaps, hist, centre = evolve(kw["data"], float(kw["p"]), kw.get("pair", "a"), float(kw.get("E", 1e-3)),
-                                 int(kw.get("zeros", 16)), "no-regrid" not in kw, kw.get("mutate", ""),
-                                 log=lambda m: print(m, flush=True))
-        save(kw["out"], meta, zs, snaps, hist, centre)
+        meta, zs, snaps, hist, centre, fixed = evolve(
+            kw["data"], float(kw["p"]), kw.get("pair", "a"), float(kw.get("E", 1e-3)), int(kw.get("zeros", 16)),
+            "no-regrid" not in kw, kw.get("mutate", ""), log=lambda m: print(m, flush=True),
+            bh=float(kw.get("bh", BH_MU)), chunk=int(kw.get("chunk", CHUNK)), poke=float(kw.get("poke", 1.0)),
+            at=[float(v) for v in kw["at"].split(",")] if "at" in kw else ())
+        save(kw["out"], meta, zs, snaps, hist, centre, fixed)
         print(json.dumps(meta))
         print("zeros", " ".join(f"{z:.10f}" for z in zs))
         if len(zs) > 2:
