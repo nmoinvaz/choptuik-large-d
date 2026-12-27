@@ -536,7 +536,7 @@ def walk(out, Ds, known, M, N, kw):
         D, full = todo[0]; x = var(D); near = sorted(have, key=lambda v: abs(var(v[0]) - x))[:order]; X = [var(v[0]) for v in near]
         W = [float(a) for a in weights(X, x)]; u0 = f"{center / np.exp(sum(np.log(v[2]) * a for v, a in zip(near, W))):.3g}"; run = lambda M, N, path, last=None: one(D, f"{M}:{deg(N, u0, ue)}:{ue}:{u0}:{bend}:{kw.get('cut', CUT)}", path, out, kw, last)
         if "grid" in kw: M, N, dN = kw["grid"](sum(a * period(v[1]) for v, a in zip(near, W)), u0, ue)
-        t = time.time(); r = run(max(M - 16, 25), max(N - 16, 48), [v[1] for v in near]); d0 = None if r is None else -r[0]["moved"]       # the long way from the start on a coarser grid
+        had = max(int(np.load(v[1])["M"]) for v in near); M = max(M, had); t = time.time(); r = run(max(M - 16, had), max(N - 16, 48), [v[1] for v in near]); d0 = None if r is None else -r[0]["moved"]       # the long way from the start on a coarser grid, but never without harmonics that a state has
         if r and full: r = run(M, N, r[1], float(r[0]["Delta"]))
         if r is None:                                                         # halfway back, without the steps in M and N
             failed += 1; mid = mp.nstr(3 + mp.exp((X[0] + x) / 2), 5)

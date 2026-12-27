@@ -9,7 +9,7 @@ the columns of the light cone and w are refined to double-double together, kept 
 A step is judged by the residual of the whole system without the shifts, and repeated on it.
 
     log_chain.py solve STATE D M:N:UEND:U0[:BEND:CUT] ...  as log_colloc.py, with N such as 8x16+72, and [--dir=FOLDER]
-    log_chain.py walk OUT D,D,... STATE.npz,... [--aim=1e-6] [--harm=9.5] [--fill=1] [--even] [--cut=0.7] [--uend=1.2] [--order=6] [--dir=FOLDER]     down in D as log_colloc.py's, with M,
+    log_chain.py walk OUT D,D,... STATE.npz,... [--aim=1e-6] [--harm=12] [--fill=1] [--even] [--cut=0.7] [--uend=1.2] [--order=6] [--dir=FOLDER]     down in D as log_colloc.py's, with M,
         N and the pieces set from the period (grids)
     log_chain.py check STATE_AT_D12 [--mutate=lnc]     the tangent against differences of the residual
     log_chain.py fine STATE_AT_D12 [--mutate=short]     the residual in quad-double (--fine of solve and walk)
@@ -350,7 +350,7 @@ class Elim:
 
     def once(s, f):
         """the whole system's solution through the shifts and the small system"""
-        J, nf = s.J, s.q.nf; F = Whole(J, f[:nf, None]); x = Cols(s.mem, "x"); s.refine(lambda n: J.flat(n, F.get(n)), x, 1); b = stack(s.dot(x, 1), f[nf:, None] - J.low(x, 1))[:, 0]; t = DD(*md.dd_solve(s.C.h, s.C.l, b.h, b.l)[:2]); e = t[s.r:]; w = stack(t[:s.r], -e)[:, None]; r = DD(np.zeros((2, 2 * s.q.K, s.q.N + 1, 1)))
+        J, q = s.J, s.q; nf = q.nf; F = Whole(J, f[:nf, None]); x = Cols(s.mem, "x"); s.refine(lambda n: J.flat(n, F.get(n)), x, 1); b = stack(s.dot(x, 1), f[nf:, None] - J.low(x, 1))[:, 0]; t = DD(*md.dd_solve(s.C.h, s.C.l, b.h, b.l)[:2]); t = t * float(q.mutate2 != "nosmall"); e = t[s.r:]; w = stack(t[:s.r], -e)[:, None]; r = DD(np.zeros((2, 2 * s.q.K, s.q.N + 1, 1)))
         for n in range(len(s.q.loc)): v = x.get(n); r[:, :, J.new(n)] = v + (s.X.get(n).reshape(-1, len(w.h)) @ w).reshape(*v.shape)
         return stack(r.reshape(-1), e)
 
@@ -373,7 +373,7 @@ def grids(kw):
     D 7.5, M 57, where 52 over 0.4..1.3, 40 over 0.6..1.3 and 32 over 0.7..1.2 were within 5e-10; the second factor, 3.65 for the pieces inside, is 28 points in 3x28+52.
     The harmonics beyond a tenth of the largest top harmonic end at 0.84, 0.72, 0.65 and 0.55 of M where s is 0.15, 0.3, 0.45 and more of its range (solution 4, D 6); each piece gets a
     little more than its inner end needs, 0.58 + 0.42 exp(-t / 0.28) of M; --even gives all of them M"""
-    cut = float(kw.setdefault("cut", "0.7")); kw.setdefault("uend", "1.2"); fill, harm = float(kw.get("fill", 1)), float(kw.get("harm", 9.5)); wide = lambda u0, ue: (4.8 * np.log((float(ue) + float(u0)) / (cut + float(u0))), 3.65 * np.log1p(cut / float(u0)))
+    cut = float(kw.setdefault("cut", "0.7")); kw.setdefault("uend", "1.2"); fill, harm = float(kw.get("fill", 1)), float(kw.get("harm", 12)); wide = lambda u0, ue: (4.8 * np.log((float(ue) + float(u0)) / (cut + float(u0))), 3.65 * np.log1p(cut / float(u0)))
 
     def grid(P, u0, ue): a, b = wide(u0, ue); N = round(17 + fill * P * (a + b)); return 4 * round(harm * P / 4) + 1, N, max(12, round(N / 12))
 
