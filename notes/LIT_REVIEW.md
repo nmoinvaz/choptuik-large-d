@@ -4214,3 +4214,27 @@ through a page summarizer, so their abstracts are paraphrased here.
   discrete family are ours, and he does not say them.
 - **Real scalar with gravity.** Brady (continuous family, all κ) and Hirschmann–Eardley (one complex solution, no
   list) are the nearest. Neither lists drift rates or counts them.
+
+## Addendum (2026-12-27): what the recent papers name as open
+
+Twelve papers of September 2025 to December 2026, from arXiv searches on critical collapse, discrete self-similarity,
+naked singularities and large D; the sections named are what was read. This says which questions others ask, not what
+is new here.
+
+| Question | Who asks it, where | What we have |
+|---|---|---|
+| Does Δ → 0 as D → 3⁺? | EEGJ, arXiv:2602.10185, Sec. 8.2, conjecture 4; EEG, arXiv:2611.07007, outlook ("substantially higher spectral resolution") | Δ falls to 1.917 near D 3.00115, then rises to 2.966 at D 3.0000055853 ([LOW_D_LIMIT.md](LOW_D_LIMIT.md)); the limit is not known |
+| Does γ → 0 as D → 3⁺, and how fast? | EEGJ, Sec. 8.2, conjecture 5; their lowest D is 3.05 | γ down to D 3.003 in `solver/rt/data/rt_modes.csv`, still falling |
+| Does γ → 1/2 at large D? | EEGJ, conjecture 2; EEG: "has not yet been verified by human analysis" | γ to D 32,000 ([GAMMA.md](../GAMMA.md)); the growing mode at D = ∞ is certified |
+| Δ∞ and the other large-D numbers "from first principles" | EEG, outlook: "an outstanding analytical challenge"; they expect corrections e^(−1/ε) | Δ∞ certified to 8.7×10⁻¹⁹; no closed form found ([README](../README.md#closed-forms-tested-and-excluded)) |
+| The solution between the past light cone and the Cauchy horizon, and its smoothness there | EEG, outlook (D = 4: C¹, not C²); EEGJ, Sec. 8.3 ("straightforward numerically") | nothing past a small neighborhood of the past light cone; the equations there are in [BEYOND_LIGHT_CONE.md](BEYOND_LIGHT_CONE.md) 2 |
+| Solutions whose scalar field also grows by a constant per echo (winding) | EEGJ, Sec. 8.3 | not solved |
+| Is the critical solution the threshold, as a theorem? | Gundlach, Hilditch, Martín-García, arXiv:2507.07636, Sec. VII; Cicortas, Rodnianski, arXiv:2612.15843, Fig. 7: a codimension-1 threshold as a conjectural picture, 2 + 1 dimensions with Λ < 0 | the count of growing spherical modes ([MODE_COUNT.md](MODE_COUNT.md)); linear only |
+| One critical solution or several without spherical symmetry (vacuum) | Baumgarte, Gundlach, Hilditch, arXiv:2606.27431: "no evidence for a unique critical solution" | nothing |
+
+- **Nearest to our data:** the first four. The fifth starts from states that are stored here, since a solve ends at the
+  past light cone and the exterior is an evolution from it.
+- **Several solutions of the scalar field in one D** are not asked about in these papers' outlooks.
+- Also read for their outlooks: Pretorius, arXiv:2612.21206; Dias, Gundlach, Santos, Way, arXiv:2610.22475; Wu,
+  arXiv:2610.20705 and arXiv:2606.17135; Bambague et al., arXiv:2610.01964; Redondo-Yuste, Aurrekoetxea,
+  arXiv:2607.27343; Clark, Pimentel, arXiv:2612.11898. Not read in full: arXiv:2612.15843.
