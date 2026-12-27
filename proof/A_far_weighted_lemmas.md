@@ -104,8 +104,10 @@ sum is the operator norm.
   halved), so the matrix is dominated by a convolution in the harmonic. The weighted Schur test then gives ‖·‖_w ≤
   √(CR), C and R the column and row sums of Φ^abs(p′; p, s)(1 + (\|p−p′\| + \|s\|)/(J₀+ν₁))^s (the input has \|n\|₁ ≥
   ν₁). The row sums need every input power p′ ≤ J+1, which the ℓ¹ program runs already. *Proved.* At D 100 (M 13 centre,
-  J₀ 90 and 45): √(CR) = 0.216 and 0.218 for ν₁ 91, 0.72 and 0.74 for ν₁ 27 (ℓ¹ column sum 0.212 and 0.69). The sup norm
-  of the centre is lost (T(\|f\|) = ‖f‖₁): harmless at p ≤ J+1.
+  J₀ 90 and 45): √(CR) = 0.216 and 0.218 for ν₁ 91, 0.72 and 0.74 for ν₁ 27 (ℓ¹ column sum 0.212 and 0.69). These sums
+  stop at output power 100. With `--N=130` the four are 0.2168, 0.2187, 0.7228 and 0.7409, up to 0.4% higher, and the
+  first two are then the certified values of [A_far_weighted_cert.md](A_far_weighted_cert.md). The sup norm of the
+  centre is lost (T(\|f\|) = ‖f‖₁): harmless at p ≤ J+1.
 - **D3 (tails), D4 (centre cut).** Harmonics above L and powers above J_w: Lemma 3 of section 1 with the dropped terms
   as sources, ‖·‖ at radius ρ′ as in Lemma 6; the slaved fields' errors: Lemma 3a with K‖Δ‖_w. *Proved.*
 - **E′ (the rest to the rest), *proved* as a reduction.** Lemma E's d is an operator norm on H of T_FF = (1 − P)dΦ on
