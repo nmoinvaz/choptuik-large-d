@@ -48,6 +48,7 @@ class Pieces(Log):
 
     def __init__(s, *a, **k):
         super().__init__(*a, dense=False, **k); u0, S, u = s.radii; s.loc = []
+        if k.get("points"): return                                                                                                    # only to read a state there
         for k, (o, a, b, _) in zip(s.deg, s.parts):
             _, De, Ie, _ = lc.cheb(k); w = b - a; f = [1 / (S * w * (v + u0)) for v in u[o:o + k + 1]]; R = range(k + 1)
             s.loc.append((o, k, s.num([[u[o + i] * f[i] * De[i][j] for j in R] for i in R]), s.num([[f[i] * De[i][j] for j in R] for i in R]), s.num([[Ie[i][j] * w * S * (u[o + j] + u0) / 2 for j in R] for i in R])))

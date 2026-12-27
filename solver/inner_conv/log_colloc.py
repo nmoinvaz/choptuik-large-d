@@ -245,10 +245,10 @@ class Log:
     bend: a number b has beta = (1 + b) U/(U + b), gam = 0; "mb" the same beta, and gam(theta), a fixed function made from the start (gamma), lets the
     slower characteristics part from the cone at the same rate at every theta, so that they all leave at uend; "nb" beta = 1 - ((1 - U)/(1 + U/b))^2."""
 
-    def __init__(s, D, M, N, uend, u0="0.05", bend="0", G=None, mutate=None, cut=None, dense=True, num=None):
+    def __init__(s, D, M, N, uend, u0="0.05", bend="0", G=None, mutate=None, cut=None, dense=True, num=None, points=None):
         num = s.num = num or dd; s.arr = QD if num is qd else DD
         s.degrees = str(N); d = s.deg = split(N); N = sum(d); mp.mp.dps = 50 if num is dd else 75; s.D, s.M, s.N, s.uend, s.u0, s.bend, s.mutate = str(D), M, N, str(uend), str(u0), str(bend), mutate; n = mp.mpf(s.D) - 2; u0 = mp.mpf(s.u0); s.K = (M + 1) // 2; s.G = G = G or 2 * M; s.n = float(n)
-        s.e = num([1 / n]); s.e1 = num([1 / (n - 1)]); s.nd = num([n]); S = mp.log1p(mp.mpf(s.uend) / u0); s.cut = str(cut or CUT); b = mp.log1p(mp.mpf(s.cut) / u0) / S; q = len(d) - 1; x, s.parts = lay(d, [b * i / q for i in range(q)] + [b, mp.mpf(1)] if q else [mp.mpf(0), mp.mpf(1)]); u = [u0 * mp.expm1(S * q) for q in x]; s.S = float(S)
+        s.e = num([1 / n]); s.e1 = num([1 / (n - 1)]); s.nd = num([n]); S = mp.log1p(mp.mpf(s.uend) / u0); s.cut = str(cut or CUT); b = mp.log1p(mp.mpf(s.cut) / u0) / S; q = len(d) - 1; x, s.parts = lay(d, [b * i / q for i in range(q)] + [b, mp.mpf(1)] if q else [mp.mpf(0), mp.mpf(1)]); u = points or [u0 * mp.expm1(S * q) for q in x]; s.S = float(S)
         s.radii = u0, S, u; s.u = num(u); s.A = [num(v[3]) for v in s.parts]
         assert not dense or len(d) == 1, "pieces are for log_chain.py"
         if dense:                                                                                                                     # d/dU, U d/dU, half the integral over U
@@ -467,11 +467,14 @@ def period(path): q = np.load(path); return float(2 * np.pi / q["h"][-1])
 
 
 def predict(s, paths):
-    """the polynomial in ln(D - 3) through the states of the paths, taken to this D point by point of the grid, u0 times the cone's radius held fixed"""
+    """the polynomial in ln(D - 3) through the states of the paths, taken to this D point by point of the grid, u0 times the cone's radius held fixed.  Each point is followed
+    through D by s = ln(1 + U/u0) at the center, and by U at the last cut and at uend, with a quadratic in s between: smooth, and it keeps a state's own last cut, where its
+    derivative jumps a little, out of the piece that holds the cone"""
     mp.mp.dps = 50; Q = [np.load(p) for p in paths]; w = weights([var(q["D"]) for q in Q], var(s.D)); r = DD(np.zeros(s.size + 1)); u = float(s.u0) * float(np.exp(sum(float(a) * np.log(scale(q)) for a, q in zip(w, Q))))
-    gam = 0; ue = mp.mpf(s.uend)
-    for a, p, q in zip(w, paths, Q):                                                                                                 # the pieces end at the same fractions of the logarithm at every D, or the sum has kinks at the cuts
-        v = f"{u / scale(q):.6g}"; c = mp.nstr(mp.mpf(v) * mp.expm1(s.parts[-1][1] * mp.log1p(ue / mp.mpf(v))), 30) if len(s.deg) > 1 else s.cut; t = type(s)(str(q["D"]), s.M, s.degrees, s.uend, v, s.bend, cut=c); r = r + start(t, p) * dd([a]); gam = gam + float(a) * t.gam
+    gam = 0; u0, S, U = s.radii; c, e = mp.mpf(s.cut if len(s.deg) > 1 else "0.5"), mp.mpf(s.uend); sc = mp.log1p(c / u0)
+    for a, p, q in zip(w, paths, Q):
+        name = f"{u / scale(q):.6g}"; v = mp.mpf(name); f, g = mp.log1p(c / v) / sc, mp.log1p(e / v) / S; b = (g - f) / (S - sc); at = [v * mp.expm1(l * (f + b * (l - sc))) for l in (mp.log1p(x / u0) for x in U)]
+        t = type(s)(str(q["D"]), s.M, s.degrees, s.uend, name, s.bend, cut=s.cut, points=at); r = r + start(t, p) * dd([a]); gam = gam + float(a) * t.gam
     s.bends(gam); return r
 
 
