@@ -226,3 +226,6 @@ I1323-win2/g19_D10000.jsonl,export_gamma_form_s,reading,0,#1323,"growth rate at 
 I1323-win2/g19_D20000.jsonl,export_gamma_form_s,reading,0,#1323,"growth rate at large D from form S, harmonics above 19 frozen"
 I1323-win2/g19_D32000.jsonl,export_gamma_form_s,reading,0,#1323,"growth rate at large D from form S, harmonics above 19 frozen"
 I1323-win2/r3214_kf19.jsonl,export_gamma_form_s,reading,0,#1323,"growth rate at large D from form S, harmonics above 19 frozen"
+I1274-win2-gap/g_A.jsonl,export_gamma_form_s,reading,1,#1274,growth rates between D 74 and 215 from form S (form_s_gamma.py)
+I1274-win2-gap/g_B.jsonl,export_gamma_form_s,reading,1,#1274,growth rates between D 74 and 215 from form S (form_s_gamma.py)
+I1274-win2-gap/g_C.jsonl,export_gamma_form_s,reading,1,#1274,growth rates between D 74 and 215 from form S (form_s_gamma.py)

@@ -89,13 +89,13 @@ Drawn by `hp/plot_gamma_cut_refit.py`.
 The stored large-D solutions behind Δ's values also give γ. They are in form S
 ([notes/LARGE_D_FACTORED.md](notes/LARGE_D_FACTORED.md)), which solves for the field B at every step in x.
 `hp/form_s_gamma.py` carries the growth rate λ through those solves and finds the zero of the growth-mode determinant in
-quad-double arithmetic. `hp/data/gamma_form_s.csv` holds the readings, 21 values from D 250 to 32000. All of this is
+quad-double arithmetic. `hp/data/gamma_form_s.csv` holds the readings, 35 values from D 74 to 32000. All of this is
 *numerical evidence*. The mode's harmonics above 23 are left out, since at these D they add only rounding: raising that
 cut from 19 to 23 moves λ at D 250 by 2.7×10⁻²⁵ (raw I1323-win2). At D 3214 the rounding of the harmonics 21 and 23
 reaches 10⁻²⁴, so the reading there and the five above D 4000 stop at 19.
 
-**The readings met forecasts made before them, with one miss.** `hp/data/gamma_form_s_forecast.csv` holds 20 forecasts
-for 16 of the 21 readings, each written with its bar before the run started, and 19 fell inside the bar. Eleven of the
+**The readings met forecasts made before them, with one miss.** `hp/data/gamma_form_s_forecast.csv` holds 21 forecasts
+for 17 of the 35 readings, each written with its bar before the run started, and 20 fell inside the bar. Eleven of the
 bars were 10⁻¹⁵, and the largest miss against them was 4.8×10⁻¹⁸. An earlier forecast for D 2000, from two readings
 only, had missed by 1.2 times its bar, and a later one replaced it.
 
@@ -104,11 +104,18 @@ multiplied its error by 139, which its bar left out. An error of 2.1×10⁻²⁶
 afterwards, so it was tested on forecasts made without D 3214, before the last two runs had a result. Both hit: by
 4.8×10⁻²⁵ at D 20000 (bar 7.1×10⁻²⁵) and by 7.2×10⁻²⁵ at D 32000 (bar 1.1×10⁻²⁴).
 
+**From D 74 to 215** the readings (raw I1274-win2-gap) join those of the double-double points below D 61 to those above
+D 250. Each one from D 114 to 300 lies on the polynomial in 1/n through its 14 nearest neighbors to 8.9×10⁻²² or better
+(`cd hp && python3 gamma_form_s_fit.py neighbors`). The same test found one bad reading, at D 170, 3.4×10⁻¹⁶ off. It is
+the only one from a state with 64 points in τ, its determinant is 10⁷ times noisier than the others', and the table
+leaves it out. To test that, the value at D 169 was forecast from the readings without D 170 before it was run. It came
+out 4.5×10⁻²³ away.
+
 ![1/2 − γ falling as 1/n from D 8 to 32000, and the misses of the forecasts against their bars](hp/gamma_form_s.svg)
 
-**The limit.** The polynomial in 1/n through all the readings, with its constant free, gives λ∞ − 2 = 2.0×10⁻²⁴.
-Leaving out the lowest D, the highest, or both moves it by at most 5.1×10⁻²⁴ (`hp/data/gamma_form_s_fit.csv`). That is
-a spread over fit choices, not a bound.
+**The limit.** The polynomial in 1/n through the 21 readings at D 250 and up, with its constant free,
+gives λ∞ − 2 = 2.0×10⁻²⁴. Leaving out the lowest D, the highest, or both moves it by at most 5.1×10⁻²⁴
+(`hp/data/gamma_form_s_fit.csv`). That is a spread over fit choices, not a bound.
 
 **It assumes a series in 1/n, and the readings test that.** A term outside the series, such as log(n)/n² or n^(−3/2),
 would make the four fits disagree. Their agreement leaves room for a log(n)/n² of size 3×10⁻¹⁴ at most, and for

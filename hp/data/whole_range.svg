@@ -702,6 +702,20 @@
 <circle cx="566.5" cy="400.5" r="2.6" fill="#2a78d6" stroke="#2a78d6" stroke-width="0.2"><title>D 59.767567: 0.48915471</title></circle>
 <circle cx="566.5" cy="400" r="2.6" fill="#2a78d6" stroke="#2a78d6" stroke-width="0.2"><title>D 60.001952: 0.48919137</title></circle>
 <circle cx="567" cy="400" r="2.6" fill="#2a78d6" stroke="#2a78d6" stroke-width="0.2"><title>D 60.96093: 0.48933878</title></circle>
+<circle cx="573" cy="399.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 74: 0.49100364</title></circle>
+<circle cx="576" cy="399.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 82: 0.49178859</title></circle>
+<circle cx="579" cy="399.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 90: 0.49244682</title></circle>
+<circle cx="581.5" cy="399" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 98: 0.49300689</title></circle>
+<circle cx="584" cy="399" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 106: 0.49348932</title></circle>
+<circle cx="586.5" cy="399" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 114: 0.49390926</title></circle>
+<circle cx="588.5" cy="398.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 122: 0.49427815</title></circle>
+<circle cx="591" cy="398.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 134: 0.49475449</title></circle>
+<circle cx="594" cy="398.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 146: 0.49515745</title></circle>
+<circle cx="596" cy="398.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 158: 0.49550281</title></circle>
+<circle cx="598" cy="398.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 169: 0.49577871</title></circle>
+<circle cx="601" cy="398" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 184: 0.49610453</title></circle>
+<circle cx="603.5" cy="398" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 200: 0.49640078</title></circle>
+<circle cx="605.5" cy="398" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 215: 0.49664029</title></circle>
 <circle cx="610" cy="398" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 250: 0.49709175</title></circle>
 <circle cx="615.5" cy="397.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 300: 0.49756003</title></circle>
 <circle cx="621" cy="397.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 360: 0.49795508</title></circle>
@@ -1728,6 +1742,20 @@
 <circle cx="586" cy="1050.5" r="2.6" fill="#2a78d6" stroke="#2a78d6" stroke-width="0.2"><title>D 59.7676: 0.01085 from the limit</title></circle>
 <circle cx="586.5" cy="1051" r="2.6" fill="#2a78d6" stroke="#2a78d6" stroke-width="0.2"><title>D 60.9609: 0.01066 from the limit</title></circle>
 <circle cx="587" cy="1051" r="2.6" fill="#2a78d6" stroke="#2a78d6" stroke-width="0.2"><title>D 61.0211: 0.01065 from the limit</title></circle>
+<circle cx="594" cy="1053.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 74: 0.008996 from the limit</title></circle>
+<circle cx="597.5" cy="1055.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 82: 0.008211 from the limit</title></circle>
+<circle cx="601" cy="1056.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 90: 0.007553 from the limit</title></circle>
+<circle cx="604.5" cy="1058" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 98: 0.006993 from the limit</title></circle>
+<circle cx="607" cy="1059" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 106: 0.006511 from the limit</title></circle>
+<circle cx="610" cy="1060" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 114: 0.006091 from the limit</title></circle>
+<circle cx="612.5" cy="1061" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 122: 0.005722 from the limit</title></circle>
+<circle cx="616" cy="1062.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 134: 0.005246 from the limit</title></circle>
+<circle cx="619" cy="1064" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 146: 0.004843 from the limit</title></circle>
+<circle cx="622" cy="1065" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 158: 0.004497 from the limit</title></circle>
+<circle cx="624.5" cy="1066" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 169: 0.004221 from the limit</title></circle>
+<circle cx="627.5" cy="1067.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 184: 0.003895 from the limit</title></circle>
+<circle cx="630.5" cy="1069" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 200: 0.003599 from the limit</title></circle>
+<circle cx="633.5" cy="1070" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 215: 0.00336 from the limit</title></circle>
 <circle cx="639" cy="1072.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 250: 0.002908 from the limit</title></circle>
 <circle cx="645.5" cy="1075.5" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 300: 0.00244 from the limit</title></circle>
 <circle cx="652.5" cy="1078" r="2.6" fill="#eb6834" stroke="#eb6834" stroke-width="0.2"><title>D 360: 0.002045 from the limit</title></circle>

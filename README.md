@@ -46,7 +46,7 @@ it is.
 | [Limit of Δ, fitted](#the-limit-d--) | two fits of the points agree with it | conditional on Δ analytic in 1/D |
 | [Limit of γ](#the-critical-exponent) | 1/2 | certified for 1/λ; γ = 1/λ is the standard scaling argument[^2] |
 | [Δ(D)](#values) | solved from D = 3.0000056 to 10⁵ | numerical evidence |
-| [γ(D)](#the-critical-exponent) | solved at D = 4 to 61 and 250 to 32,000 | numerical evidence |
+| [γ(D)](#the-critical-exponent) | solved at D = 4 to 61 and 74 to 32,000 | numerical evidence |
 | [One formula](#the-formula) | a ratio of polynomials in 1/(D − 2), D ≥ 4 | numerical evidence (a fit) |
 | [Toward D = 3](#below-d--4-and-the-limit-d--3) | Δ has a minimum near D = 3.0011 and rises below it | numerical evidence; the limit is open |
 | [Further echoing solutions](#further-echoing-solutions) | ten more, each at every D from 56 up | numerical evidence |
@@ -197,10 +197,13 @@ D = 60.1 to 6×10⁻¹³ ([notes/DINF_FITS.md](notes/DINF_FITS.md#is-the-period-
 <a id="unstable-modes"></a>
 
 γ is 1/λ, with λ the growth rate of the one growing mode[^2]. It is solved at 67 points, D = 8.25–61, good to about
-10⁻¹² for D = 16–58 (the change from 32 to 48 points in τ), and at 21 points, D = 250–32,000 (numerical evidence):
+10⁻¹² for D = 16–58 (the change from 32 to 48 points in τ), and at 35 points, D = 74–32,000 (numerical evidence):
 
 | D | γ |
 |---|---|
+| 74 | 0.491003641148712942 |
+| 106 | 0.493489318627400805 |
+| 158 | 0.495502814639995038 |
 | 250 | 0.497091748583586883 |
 | 300 | 0.497560029999994974 |
 | 519 | 0.498568971778188292 |
@@ -212,8 +215,9 @@ D = 60.1 to 6×10⁻¹³ ([notes/DINF_FITS.md](notes/DINF_FITS.md#is-the-period-
 | 20,000 | 0.499962114903925607 |
 | 32,000 | 0.499976316999391567 |
 
-At large D, λ = 2 + 3.0324521676/n − 34.381300/n² + … , with n = D − 2. The points give γ∞ = 1/2 to about 3×10⁻²⁴, a
-spread over fit choices and not a bound (numerical evidence). That assumes λ is a series in 1/n.
+At large D, λ = 2 + 3.0324521676/n − 34.381300/n² + … , with n = D − 2. The points from D = 250 up
+give γ∞ = 1/2 to about 3×10⁻²⁴, a spread over fit choices and not a bound (numerical evidence). That assumes λ is a
+series in 1/n.
 
 Why 1/2: at D = ∞ a shift of r² is an exact mode with λ = 2
 ([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact), proved). No other spherical mode
