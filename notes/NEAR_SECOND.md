@@ -543,6 +543,21 @@ there: the black hole at p = −0.008 came at t = 0.562, the halts at 0.651 and 
 - **Planted race:** solution 1's bisection with the end started nearer, so that the end arrives before the black hole.
   The check must call it a race.
 
+**A shallow crossing no longer ends a run.** This rule was fixed after the planted race showed four undecided runs under
+the label above, and before any run of solution 2 was read under it. It was chosen knowing that the two halted ends of
+the second test had reached 0.48 and 0.50 next to the end.
+
+- **What showed it.** With the end started at r = 1.075, the first round of the planted race had four runs that reached
+  0.50 to 0.51 next to the end, under 0.5 deep, alternating along p with halted runs. Taken further, all four halt at
+  the end within 3×10⁻⁷ in t. 2m/r there climbs just before a halt, and a look every 16 steps sometimes catches it.
+- **The rule.** A crossing seen only closer to the end than 32 cells ends nothing. A deep cell at 0.5 later makes the run
+  a black hole. A halt at the end or a dispersal with under 0.5 at every cell 32 or more inside is no deep collapse.
+  Anything else after a shallow crossing is undecided.
+- **Controls.** The four runs read undecided with the change switched off (`--mutate=shallow`) and no deep collapse with
+  it. At p = −0.2 with the end from r = 1.05, a run crosses 29 cells inside the end and then deep: black hole with the
+  change, undecided without.
+- **The control on solution 1 is unchanged by it.** None of its 134 runs was undecided, so none had a shallow crossing.
+
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
 
