@@ -1,18 +1,27 @@
 #!/usr/bin/env python3
 """review_log_colloc.py: an independent residual of the states of log_colloc.py (#1326 review).
 
-Shares nothing with log_colloc.py except the layout of its npz (a state: h + l is the double-double vector y, z, ln h harmonics, w).  Needs an 80-bit
+Shares nothing with log_colloc.py except the layout of its npz (a state: h + l is the double-double vector y, z, ln h harmonics, w), apart from the two commands that
+run the program (`translate`: its Jacobian as a linear map; `irregular`: its Newton iteration).  Needs an 80-bit
 np.longdouble (x86-64 Linux or Windows; an ARM Mac has 64 bits and the script stops there).  The state is evaluated on its own Chebyshev series in the radius and its
 harmonics in the angle, on a grid of Gauss-Legendre points in x = ln(1 + U/u0)/S (at least 1.7 times the points) and at angles off the program's
 lattice (at least 2 times its number); E and c are solved on that grid by a different method; and the residual of the equations of the docstring of
 log_colloc.py in (u, theta) is formed, with u = U H(U, theta) derived here (sympy check: `eqs`).
 
-    review_log_colloc.py eqs                       sympy: docstring against proof/A_all.md section 1, the change of variables
-    review_log_colloc.py resid STATE.npz... --out=CSV [--mutate=NAME] [--tol=X]     residuals; exit 1 above --tol (default 3e-8)
-    review_log_colloc.py ends STATE.npz...         characteristic speeds at the outer end and the cone
-    review_log_colloc.py tails STATE.npz...        Chebyshev tails and harmonic tails, and a fit of an algebraic part at the cone
-    review_log_colloc.py faults STATE.npz          the planted faults: every one must raise the residual above --tol (exit 1 if one is missed)
-mutations: tau (no d_theta ln H term), hprime (h' = 0), rho (rho = 1), dim (D + 1e-6), harm (one harmonic of Y + 1e-6), period (Delta + 1e-7), e1, y2u (Y_u without 2)"""
+    review_log_colloc.py eqs [--mutate=e|hprime]    sympy: docstring against proof/A_all.md section 1, the change of variables, the shape functions (exit 1 on a failure)
+    review_log_colloc.py resid STATE.npz... --out=CSV [--mutate=NAME] [--tol=1e-8]    residuals of the five equations, by band and harmonics; exit 1 above --tol
+        python3 solver/inner_conv/review_log_colloc.py resid STATES/*.npz --out=solver/inner_conv/data/review_log_colloc_resid.csv      (the seven states of the review)
+    review_log_colloc.py center STATE.npz...        the Z row at the center node in mpmath, projected as the program does (compare the program's own residual)
+    review_log_colloc.py constraint STATE.npz...    the momentum constraint K, which log_colloc.py does not impose
+    review_log_colloc.py ends STATE.npz... [--mutate=flip]    speeds on both characteristics at the outer end and the cone, the exponent p of |U - 1|^p, the count of unknowns and rows; exit 1 if one enters
+    review_log_colloc.py tails STATE.npz... [--p=P]    Chebyshev tails and harmonics (longdouble), and with --p the 40-digit tail and the fit of alpha (U - 1)_+^p
+    review_log_colloc.py translate STATE.npz...     my rows at the program's nodes through its Jacobian (a linear map only): the first-order change of the period (needs RAM like a solve)
+    review_log_colloc.py irregular STATE.npz [--eps=1e-3]    plants a part of (U - 1)_+^p in the state and runs the program's Newton on it
+    review_log_colloc.py faults STATE.npz [--tol=1e-9]    the planted faults: every one must raise the residual above --tol (exit 1 if one is missed)
+    review_log_colloc.py runs CSV OUT.jsonl...      the solves of log_colloc.py made for the review, one row each
+        python3 solver/inner_conv/review_log_colloc.py runs solver/inner_conv/data/review_log_colloc_runs.csv RUNS/b85N.jsonl RUNS/b85M.jsonl RUNS/d725.jsonl RUNS/d7.jsonl
+mutations of resid: tau (no d_theta ln H term), hprime (h' = 0), rho (rho = 1), dim (D + 1e-6), harm (one harmonic of Y + 1e-6), period (Delta + 1e-7), e1 (1/n for 1/(n - 1)), y2u (Y_u
+without the 2), flip (w -> -w, with `ends`)"""
 import os
 import sys
 import time
@@ -95,7 +104,7 @@ class Grid:
     def __init__(s, st, rN=1.8, rG=2.2, mutate=None, lattice=False, around=0.0, nodes=False):
         s.st = st; M, N, K, L = st["M"], st["N"], st["K"], st["L"]; s.mut = mutate or ""; D = LD(st["D"]) + (LD("1e-6") if s.mut == "dim" else 0); n = D - 2; s.e = 1 / n; s.e1 = 1 / (n - 1); s.n = n
         if s.mut == "e1": s.e1 = 1 / n
-        s.u0 = LD(st["u0"]); s.S = np.log1p(LD(st["uend"]) / s.u0); s.w = st["w"] if s.mut != "period" else 2 * PI / (2 * PI / st["w"] + LD("1e-7"))
+        s.u0 = LD(st["u0"]); s.S = np.log1p(LD(st["uend"]) / s.u0); s.w = (-st["w"] if s.mut == "flip" else st["w"]) if s.mut != "period" else 2 * PI / (2 * PI / st["w"] + LD("1e-7"))
         s.G = 2 * M; s.Gp = s.G if lattice else int(np.ceil(rG * s.G)) | 1; s.Np = int(np.ceil(rN * N)) + 3
         y = st["y"].copy()
         if s.mut == "harm": y[10] += LD("1e-6")
@@ -191,9 +200,10 @@ def speeds(g):
     return rho * r["U"] * qs / g.w, rho * r["U"] * qf / g.w, qs, rho, x, tau
 
 
-def ends(path, mean=np.mean):
+def ends(path, mutate=None):
     """the characteristic speeds at the outer end and over U > 1; the exponent p of the irregular solutions |U - 1|^p at the cone"""
-    st = load(path); g = Grid(st, around=2e-3); g.residual(); r, q = g.r, g.q; Np = g.Np; out = {}
+    st = load(path); g = Grid(st, around=2e-3, mutate=mutate); g.residual(); r, q = g.r, g.q; Np = g.Np; out = {}
+    K, N, L = st["K"], st["N"], st["L"]; out["unknowns"] = 4 * K * (N + 1) + L + 1; out["equations"] = 2 * (2 * K * (N + 1)) + L + 1
     slow, fast, qs, rho, x, tau = speeds(g); U = r["U"][0]
     out["end_slow_min"], out["end_fast_min"] = float(slow[:, Np + 1].min()), float(fast[:, Np + 1].min())
     out["end_slow_max"], out["end_fast_max"] = float(slow[:, Np + 1].max()), float(fast[:, Np + 1].max())
@@ -273,6 +283,77 @@ def eqs(mutate=None):
     return bad
 
 
+def planted_irregular(path, kw):
+    """does the program's Newton remove a planted part A(theta) (U - 1)_+^p of the slow characteristic mode (Y = v Z, v = sqrt(e u)) from its state?
+    The part, with the largest |dY| = --eps (default 1e-3) at the outer end, is added to the stored state, and Newton's iteration of the program is run on it.
+    Prints the change of the period and of the state after the run (should be at the level of the program's own steps, 1e-10)"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import log_colloc as L
+    eps = float(kw.get("eps", "1e-3")); st = load(path); p = ends(path)["p"]; s, x0 = L.load(path); s.join(x0); y, z, l, w = s.unpack(x0); U = np.array([float(v) for v in s.u.h]); n = s.n
+    f = np.where(U > 1, np.maximum(U - 1, 0) ** p, 0.0); f = f / f.max(); X = np.sqrt(np.maximum(U, 1e-300) * np.exp(l.h[0]) * n)                    # x = sqrt(n u), u ~ U h0
+    dy = np.zeros(y.shape); dz = np.zeros(z.shape); dy[0] = eps * f; dz[0] = eps * f * n / X * (U > 1)
+    x = x0 + L.DD(np.r_[dy.ravel(), dz.ravel(), np.zeros(len(l.h)), 0.0]); d0 = s.period(x0)
+    if kw.get("mutate") == "nonewton": print("start off by", s.period(x) - d0); return 1
+    s.join(x); x1 = s.newton(x, 10, 1e-12, show=True); back = float(np.abs((x1 - x0).h).max()); print(f"planted p {p:.2f}, eps {eps:g}: period after Newton - stored {s.period(x1) - d0:+.2e}, largest change of the state {back:.2e} (the plant was {eps:g})")
+    return 0 if back < 1e-8 else 1
+
+
+def runs(out, files):
+    """the solves of log_colloc.py made for this review, one row each, from its jsonl records"""
+    import json
+    rows = [json.loads(l) for f in files for l in open(f)]
+    with open(out, "w") as h:
+        h.write("D,M,N,uend,u0,bend,Delta,newton_step,steps,seconds,GB,start_off\n")
+        for r in rows: h.write(f"{r['D']},{r['M']},{r['N']},{r['uend']},{r['u0']},{r['bend']},{r['Delta']},{r['newton_step']:.1e},{r['steps']},{r['seconds']},{r['GB']},{r['moved']:+.2e}\n")
+    print(len(rows), "solves"); return 0
+
+
+def tails_mp(path, p, parts=(0, 1, 2, 4, 10, 30)):
+    """at 40 digits (mpmath): the largest Chebyshev coefficient at the last degrees over the sampled parts of y and z (the state's own double-double values), and a least-squares
+    fit of alpha (U - 1)_+^p to the coefficients of the last quarter: alpha_fit, and alpha_max, the alpha whose coefficients' rms equals that of the data"""
+    import mpmath as mp
+    mp.mp.dps = 40; q = np.load(path); N = int(q["N"]); K = (int(q["M"]) + 1) // 2; nf = 2 * K * (N + 1); u0 = mp.mpf(str(q["u0"])); S = mp.log(1 + mp.mpf(str(q["uend"])) / u0)
+    val = lambda i: mp.mpf(float(q["h"][i])) + mp.mpf(float(q["l"][i]))
+
+    def dct(v, n, ms):
+        a = []
+        for m in ms:
+            c = sum(v[j] * mp.cos(m * mp.pi * (n - j) / n) * (mp.mpf(1) / 2 if j in (0, n) else 1) for j in range(n + 1)) * 2 / n; a.append(c / 2 if m in (0, n) else c)
+        return a
+    nb = 700; xs = [(1 + mp.cos(mp.pi * (nb - j) / nb)) / 2 for j in range(nb + 1)]; k0 = int(0.75 * N); ks = list(range(k0, N - 3))
+    g = dct([max(u0 * mp.expm1(S * x) - 1, 0) ** mp.mpf(p) for x in xs], nb, ks); last = [N - 6, N - 4, N - 2, N - 1, N]; out = {"tail": {k: mp.mpf(0) for k in last}, "alpha_fit": 0, "alpha_max": 0}
+    for nm, off in (("y", 0), ("z", nf)):
+        for part in parts:
+            v = [val(off + part * (N + 1) + j) for j in range(N + 1)]; a = dct(v, N, ks); al = sum(x * y for x, y in zip(a, g)) / sum(y * y for y in g)
+            rms = lambda t: mp.sqrt(sum(x * x for x in t) / len(ks)); out["alpha_fit"] = max(out["alpha_fit"], abs(al)); out["alpha_max"] = max(out["alpha_max"], rms(a) / rms(g))
+            for k, c in zip(last, dct(v, N, last)): out["tail"][k] = max(out["tail"][k], abs(c))
+    return {"tail_last_coefficients": {k: float(v) for k, v in out["tail"].items()}, "p": p, "alpha_fit_max_over_parts": float(out["alpha_fit"]), "alpha_max": float(out["alpha_max"]), "field_at_uend_max": float(out["alpha_max"] * (mp.mpf(str(q["uend"])) - 1) ** mp.mpf(p))}
+
+
+def center_mp(path, dps=45):
+    """the Z equation at the center node (U = 0, where E = Y^2/(2 (1 + 2 e1)), c = 1, delta = 0) in mpmath with the state's own double-double values, projected on the
+    program's harmonics at its angles: the program's own row there, which it solves to 1e-21 or below.  The longdouble residual at this end is only good to 1e-11 (the radial
+    derivative of the series has weight N^2).  Returns the largest projected row and the largest unprojected value"""
+    import mpmath as mp
+    mp.mp.dps = dps; q = np.load(path); D = mp.mpf(str(q["D"])); N = int(q["N"]); M = int(q["M"]); K = (M + 1) // 2; nf = 2 * K * (N + 1); u0 = mp.mpf(str(q["u0"])); S = mp.log(1 + mp.mpf(str(q["uend"])) / u0)
+    n = D - 2; e1 = 1 / (n - 1); val = lambda i: mp.mpf(float(q["h"][i])) + mp.mpf(float(q["l"][i])); w = val(len(q["h"]) - 1); h0 = mp.exp(val(2 * nf)); G = 2 * M
+    Tm = [[mp.cos(m * mp.pi * (N - j) / N) for j in range(N + 1)] for m in range(N + 1)]
+
+    def dx0(v):
+        a = []
+        for m in range(N + 1):
+            c = sum(v[j] * Tm[m][j] * (mp.mpf(1) / 2 if j in (0, N) else 1) for j in range(N + 1)) * 2 / N; a.append(c / 2 if m in (0, N) else c)
+        return 2 * sum(a[m] * (-1) ** (m + 1) * m * m for m in range(N + 1))
+    y0 = [val(p * (N + 1)) for p in range(2 * K)]; z0 = [val(nf + p * (N + 1)) for p in range(2 * K)]; dy = [dx0([val(p * (N + 1) + j) for j in range(N + 1)]) for p in range(2 * K)]
+    f = lambda c, t, d=0: sum((c[2 * k] * mp.cos((2 * k + 1) * t) - c[2 * k + 1] * mp.sin((2 * k + 1) * t)) if d == 0 else (-(2 * k + 1) * c[2 * k] * mp.sin((2 * k + 1) * t) - (2 * k + 1) * c[2 * k + 1] * mp.cos((2 * k + 1) * t)) for k in range(K))
+    th = [mp.pi * g / G for g in range(G)]; r = []
+    for t in th:
+        Y, Z = f(y0, t), f(z0, t); r.append(2 * Z + w * f(z0, t, 1) - (2 * f(dy, t) / (S * u0 * h0) + (Y * Y / 2) / (1 + 2 * e1) * Y))
+    amp = []
+    for k in range(K):
+        m = 2 * k + 1; amp += [sum(r[g] * mp.cos(m * th[g]) for g in range(G)) * 2 / G, -sum(r[g] * mp.sin(m * th[g]) for g in range(G)) * 2 / G]
+    return {"projected_row_at_center": float(max(abs(a) for a in amp)), "unprojected_max": float(max(abs(x) for x in r))}
+
+
 def _lu(A):
     import scipy.linalg as sl; return sl.lu_factor(A)
 
@@ -295,7 +376,7 @@ def stats(res, g, name, csv):
         if k == "r5":
             csv.append([name, k, "cone total", float(v.max()), float(np.sqrt((v ** 2).mean())), float(g.th[v.argmax()])])
             t = g.th.astype(float); mm = np.arange(2, g.Gp, 2); B = np.empty((g.Gp, 2 * len(mm) + 1)); B[:, 0] = 1; B[:, 1::2] = np.cos(np.outer(t, mm)); B[:, 2::2] = -np.sin(np.outer(t, mm))
-            C = np.linalg.lstsq(B, v.astype(float), rcond=None)[0]; amp = np.r_[abs(C[0]), np.hypot(C[1::2], C[2::2])]; hm = np.r_[0, mm]
+            C = np.linalg.lstsq(B, res[k].astype(float), rcond=None)[0]; amp = np.r_[abs(C[0]), np.hypot(C[1::2], C[2::2])]; hm = np.r_[0, mm]
             for nm, sel in (("cone harmonics<=M+1", hm <= M + 1), ("cone harmonics>M+1", hm > M + 1)): csv.append([name, k, nm, float(amp[sel].max()), float(np.sqrt((amp[sel] ** 2).sum())), 0.0])
             worst = max(worst, float(amp[hm <= M + 1].max())); continue
         parts = {b: v[:, msk] for b, msk in bands.items()}
@@ -353,12 +434,21 @@ if __name__ == "__main__":
     if cmd == "faults": sys.exit(faults(a[0], kw))
     if cmd == "ends":
         bad = 0
-        for p in a: o = ends(p); print(os.path.basename(p)); [print("   ", k, v) for k, v in o.items()]
+        for p in a:
+            o = ends(p, kw.get("mutate")); print(os.path.basename(p)); [print("   ", k, v) for k, v in o.items()]
+            ok = o["end_slow_min"] > 0 and o["end_fast_min"] > 0 and o["cone_speed_max"] < 1e-6 and o["unknowns"] == o["equations"]; bad += not ok; print("   ", "ok: every characteristic leaves at the outer end" if ok else "FAIL: a characteristic enters at the outer end, or the cone is not stationary, or the count differs")
+        sys.exit(1 if bad else 0)
     if cmd == "tails":
-        for p in a: print(os.path.basename(p)); [print("   ", k, v) for k, v in tails(p).items()]
+        for p in a:
+            print(os.path.basename(p)); [print("   ", k, v) for k, v in tails(p).items()]
+            if "p" in kw: [print("   mp", k, v) for k, v in tails_mp(p, float(kw["p"])).items()]
     if cmd == "translate":
         for p in a: print(os.path.basename(p)); [print("   ", k, v) for k, v in translate(p, kw).items()]
+    if cmd == "center":
+        for p in a: print(os.path.basename(p), center_mp(p))
+    if cmd == "runs": sys.exit(runs(a[0], a[1:]))
+    if cmd == "irregular": sys.exit(planted_irregular(a[0], kw))
     if cmd == "constraint":
         for p in a:
             K, sz, U = constraint(Grid(load(p))); K = np.abs(K).astype(float); print(f"{os.path.basename(p)}: max |K| {K.max():.2e}, terms {[f'{float(v):.1e}' for v in sz]}")
-    if cmd not in ("eqs", "resid", "faults", "ends", "tails", "translate", "constraint"): print(__doc__); sys.exit(2)
+    if cmd not in ("eqs", "resid", "faults", "ends", "tails", "translate", "constraint", "irregular", "runs", "center"): print(__doc__); sys.exit(2)
