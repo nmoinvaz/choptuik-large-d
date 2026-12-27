@@ -1,0 +1,356 @@
+"""near_tuned.py: which echoing solution a collapse reaches when one parameter is tuned (#1331; notes/NEAR_SECOND.md 10).
+
+    near_tuned.py data --state=SERIES.npz [--like=S.npz] [--K=512] --out=base.npz     (needs multidouble)
+    near_tuned.py run --data=base.npz --p=P --out=run.npz [--pair=a|b] [--E=1e-3] [--zeros=16] [--no-regrid]
+                      [--mutate=two|stretch]                                          (needs numba)
+    near_tuned.py dist --s1=SERIES.npz --s2=SERIES.npz [--like=S.npz] run.npz ...        (needs multidouble, scipy)
+
+The data are near_start.py's slice of a series state (j0 = 53, D = 12) with S (E g + p h) added to Pt, S the largest of
+|X|, |Pt| on r <= 1 and g, h the two even bumps of a pair (BUMPS). The evolution is ell_collapse_dd.py's, double-double,
+on the grid r = L sinh(x / L), x = i h, with L = 1 and h = 1/K at the start. The arrays end at r = 1.15 at first, and
+that end moves inward at 1.02 times the run's own light speed, so that nothing enters through it. The scale is s = M0 / M,
+M the largest of sqrt(X^2 + Pt^2) on r <= 4 s: each time it has fallen by 2 since the last change, L and h are halved
+and the fields go onto the new grid by 8-point Lagrange interpolation in double-double (parity at r = 0). A run ends as
+a black hole (2m/r^(D-3) over 0.5, or a trapped stage), as dispersed (M under 1/20 of its largest), or after --zeros
+zeros of Pt(0) ("long"). Saved: the zeros of Pt(0), the fields just after each, and how it ended.
+--mutate=two interpolates with 2 points; --mutate=stretch puts the fields on radii 1% off the ones it evolves on.
+"""
+import json
+import math
+import os
+import sys
+import time
+from decimal import Decimal
+
+os.environ.setdefault("NUMBA_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
+import numpy as np                      # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+try:
+    from numba import njit              # noqa: E402
+    import ell_collapse_dd as ec        # noqa: E402
+except ImportError:                     # data needs neither
+    ec = None
+
+    def njit(f):
+        return f
+
+D, J0, CUT, R_MAX = 12, 53, (1.2, 1.4), 1.5
+FACTOR = 2.0            # the scale's fall that halves L and h
+BH_MU, FALL = 0.5, 20.0
+X0, SPEED, MARGIN, GHOSTS = 1.15, 1.02, 8, 2   # the end: from r = X0 at SPEED times the ingoing light, margin, ghosts
+NPTS = 8
+CHUNK = 16              # steps between looks at the run
+S_FLOOR, T_MAX = 1e-9, 4.0
+_PROFILE = {}
+
+
+def even(x, c, w):
+    return np.exp(-((x - c) / w) ** 2) + np.exp(-((x + c) / w) ** 2)
+
+
+# the pairs (g, h) added to Pt, fixed before any run
+BUMPS = {"a": (lambda x: even(x, 0.4, 0.15), lambda x: np.exp(-(x / 0.3) ** 2)),
+         "b": (lambda x: (x / 0.35) ** 2 * np.exp(-(x / 0.35) ** 2), lambda x: even(x, 0.6, 0.2))}
+
+
+def grid(L, h):
+    n = int(math.floor(L / h * math.asinh(R_MAX / L)))
+    return np.array([L * math.sinh(i * h / L) for i in range(n + 1)])
+
+
+def slice_data(state, like, r):
+    """(6, N): chi = 0, X and Pt of the state's slice on the radii r, as near_start.py data, and the field's size"""
+    from multidouble import dd_add
+    import near_start as ns
+    truth = ns.SeriesProfile(state, like, 128)
+    s = np.zeros((6, r.size))
+    inside = r < CUT[1]
+    rin = r[inside]
+    fh, fl = truth(rin, [J0])
+    ph, pl, mh, ml = fh[:, 0, 0], fl[:, 0, 0], fh[:, 1, 0], fl[:, 1, 0]
+    nz = np.arange(1, rin.size)
+    for sign, row in ((1.0, 2), (-1.0, 4)):
+        h, l = dd_add(ph[nz], pl[nz], sign * mh[nz], sign * ml[nz])
+        s[row, nz], s[row + 1, nz] = ns.dd_over(h, l, 2 * rin[nz])
+    s[4, 0], s[5, 0] = truth.zh[J0], truth.zl[J0]
+    for i in np.nonzero((r > CUT[0]) & inside)[0]:
+        wh, wl = ns.window(float(r[i]), *CUT)
+        for row in (2, 4):
+            s[row, i], s[row + 1, i] = ns.dd_mul(s[row, i], s[row + 1, i], wh, wl)
+    size = float(np.abs(s[[2, 4]][:, r <= 1.0]).max())
+    return s, size
+
+
+@njit
+def interpolate(ro, so, rn, npts):
+    """the fields so (6, len ro) at the radii rn, by npts-point Lagrange in r, reflected at 0 with X odd"""
+    sn = np.zeros((6, rn.size))
+    xs = np.zeros(npts)
+    ks = np.zeros(npts, np.int64)
+    for i in range(rn.size):
+        x = rn[i]
+        lo = np.searchsorted(ro, x) - npts // 2
+        if lo + npts > ro.size:
+            lo = ro.size - npts
+        for a in range(npts):
+            k = lo + a
+            ks[a] = abs(k)
+            xs[a] = ro[k] if k >= 0 else -ro[-k]
+        h0 = h1 = h2 = l0 = l1 = l2 = 0.0
+        for a in range(npts):
+            wh, wl = 1.0, 0.0
+            for b in range(npts):
+                if b != a:
+                    nh, nl = ec.two_sum(x, -xs[b])
+                    dh, dl = ec.two_sum(xs[a], -xs[b])
+                    qh, ql = ec.div(nh, nl, dh, dl)
+                    wh, wl = ec.mul(wh, wl, qh, ql)
+            k = ks[a]
+            par = -1.0 if lo + a < 0 else 1.0
+            h, l = ec.mul(wh, wl, so[0, k], so[1, k])
+            h0, l0 = ec.add(h0, l0, h, l)
+            h, l = ec.mul(wh, wl, par * so[2, k], par * so[3, k])
+            h1, l1 = ec.add(h1, l1, h, l)
+            h, l = ec.mul(wh, wl, so[4, k], so[5, k])
+            h2, l2 = ec.add(h2, l2, h, l)
+        sn[0, i], sn[1, i] = h0, l0
+        sn[2, i], sn[3, i] = h1, l1
+        sn[4, i], sn[5, i] = h2, l2
+    sn[2, 0] = 0.0
+    sn[3, 0] = 0.0
+    return sn
+
+
+class Engine:
+    """ell_collapse_dd's stepper on the radii r; the arrays end MARGIN cells beyond the end at the radius edge, which
+    moves inward at SPEED times the run's own light speed"""
+
+    def __init__(self, r, s, nd, edge):
+        arr, self.consts = ec.coeffs_from([Decimal(float(v)) for v in r], nd, 0.5)
+        self.ar = np.ascontiguousarray(np.concatenate([arr["cX"], arr["cPp"], arr["cPm"], arr["sc"]]))
+        self.grid = arr["r"], arr["h"], arr["p0"], arr["rp0"], arr["qc"]
+        self.n_hl = ec.dd(nd)
+        self.r, self.s, self.edge = r, np.ascontiguousarray(s), edge
+        N = r.size
+        self.n = min(N, int(np.searchsorted(r, edge, side="right")) + MARGIN)
+        a, b, alpha, lnal = (np.zeros((2, N)) for _ in range(4))
+        a[0] = b[0] = alpha[0] = 1.0
+        self.mu = np.zeros(N)
+        self.metric = (a, b, alpha, self.mu, lnal, np.zeros((10, N)))
+        self.work = (np.zeros((2, N)), np.zeros((2, N))) + tuple(np.zeros_like(self.s) for _ in range(5))
+        ec._solve_inside(self.s[:, :self.n], *self.metric, *self.grid, self.n - 1)
+
+    def advance(self, th, tl):
+        """up to CHUNK steps from t = th + tl: t, the rows (t hi, lo, Pt(0) hi, lo, ...), the status (1 trapped, 3 not
+        finite, 4 the end is at the centre)"""
+        rec = np.zeros((CHUNK, 8))
+        th, tl, m, status, self.edge, self.n = ec._advance(
+            self.s, th, tl, 1e30, 0.0, 0.3, rec, 0, self.edge, self.n, MARGIN, *self.n_hl, *self.metric, *self.work,
+            *self.grid, self.consts.copy(), self.ar, GHOSTS, SPEED, 2, np.zeros((0, 3)))
+        return th, tl, rec[:m], status
+
+
+def norm(s, r, reach):
+    j = max(int(np.searchsorted(r, reach)), 16)
+    return float(np.sqrt((s[2, :j] ** 2 + s[4, :j] ** 2).max()))
+
+
+def add_dd(h, l, v):
+    """(h, l) + v, by two-sum"""
+    s = h + v
+    b = s - h
+    e = (h - (s - b)) + (v - b) + l
+    hi = s + e
+    return hi, e - (hi - s)
+
+
+def data(state, like, K, out):
+    r = grid(1.0, 1.0 / K)
+    s, size = slice_data(state, like, r)
+    np.savez(out, s=s, meta=json.dumps(dict(state=os.path.basename(state), K=K, D=D, j0=J0, cut=CUT, size=size,
+                                             cells=r.size)))
+    print(json.dumps(dict(out=os.path.basename(out), cells=r.size, size=size)))
+
+
+def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None):
+    t0 = time.time()
+    d = np.load(base)
+    info = json.loads(str(d["meta"]))
+    K, size = info["K"], info["size"]
+    L, h = 1.0, 1.0 / K
+    r = grid(L, h)
+    s = d["s"].copy()
+    g, hb = BUMPS[pair]
+    s[4], s[5] = add_dd(s[4], s[5], size * E * g(r) + size * p * hb(r))
+    nd = Decimal(D - 2)
+    en = Engine(r, s, nd, X0)
+    M0 = norm(en.s, r, X0)
+    peak, smin, stage = M0, 1.0, 1.0
+    th = tl = 0.0
+    t_last, pt_last = 0.0, float(en.s[4, 0])
+    zs, snaps = [], [(0.0, 1.0, en.r[:en.n].copy(), en.s[2, :en.n].copy(), en.s[4, :en.n].copy())]
+    outcome, steps, mumax, regrids = "", 0, 0.0, 0
+    while not outcome:
+        th, tl, rows, status = en.advance(th, tl)
+        steps += len(rows)
+        found = False
+        for row in rows:
+            t, pt = row[0] + row[1], row[2] + row[3]
+            if pt * pt_last < 0:
+                zs.append(t_last + (t - t_last) * pt_last / (pt_last - pt))
+                found = True
+            t_last, pt_last = t, pt
+        mu = float(en.mu[:en.n].max())
+        mumax = max(mumax, mu)
+        if status == 1 or mu >= BH_MU:
+            outcome = "bh"
+            break
+        M = norm(en.s, en.r, min(4 * smin, en.edge))
+        if status == 4:
+            outcome = "end"
+            break
+        if not np.isfinite(M) or status == 3 or len(rows) == 0:
+            outcome = "bh" if mumax > 0.3 else "nan"
+            break
+        peak = max(peak, M)
+        smin = min(smin, M0 / M)
+        if found:
+            j = min(int(np.searchsorted(en.r, 8 * smin)) + 1, en.n)
+            snaps.append((t_last, smin, en.r[:j].copy(), en.s[2, :j].copy(), en.s[4, :j].copy()))
+        if M < peak / FALL:
+            outcome = "disperse"
+        elif len(zs) >= zeros or smin < S_FLOOR:
+            outcome = "long"
+        elif th > T_MAX:
+            outcome = "time"
+        elif regrid and smin < stage / FACTOR:
+            L, h, stage, regrids = L / FACTOR, h / FACTOR, stage / FACTOR, regrids + 1
+            old, m = en.r[:en.n], en.n
+            new = grid(L, h)
+            new = new[new <= old[-1]]
+            on = new / 1.01 if mutate == "stretch" else new
+            fields_ = interpolate(old, np.ascontiguousarray(en.s[:, :m]), on, 2 if mutate == "two" else NPTS)
+            en = Engine(new, fields_, nd, en.edge)
+            if log:
+                log(f"regrid {regrids}: s {smin:.3e} t {th:.9f} cells {en.n} end {en.edge:.4f}")
+    meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate,
+                outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin, M0=M0,
+                max_mu=mumax, zeros=len(zs), end=en.edge, wall=round(time.time() - t0, 1))
+    return meta, np.array(zs), snaps
+
+
+def save(path, meta, zs, snaps):
+    keys = {}
+    for i, (t, smin, r, X, Pt) in enumerate(snaps):
+        keys[f"snap{i}"] = np.stack([r, X, Pt])
+    np.savez_compressed(path, meta=json.dumps(meta), zeros=zs, snap_t=np.array([v[0] for v in snaps]),
+                        snap_s=np.array([v[1] for v in snaps]), **keys)
+
+
+def half_periods(zs):
+    """Delta from each three zeros in a row, half a period apart"""
+    d = np.diff(zs)
+    return 2 * np.log(d[:-1] / d[1:])
+
+
+# ------------------------------------------------------------------ distances (needs multidouble and scipy)
+
+class Solution:
+    """a series state's p, m on x = j / 256 <= 1 at any phase u (u -> u + pi is half a period and turns their sign),
+    and the phase where Pt(0) vanishes"""
+
+    def __init__(self, state, like):
+        import near_start as ns
+        truth = ns.SeriesProfile(state, like, 128)
+        self.x = np.arange(257) / 256.0
+        F = sum(truth(self.x, range(128)))
+        self.u0, self.delta = float(truth.tp[0]), truth.delta
+        self.f = np.moveaxis(F[:, :2, :], 2, 0)                     # (phase, x, p or m)
+        k = np.fft.fftfreq(256, 1.0 / 256)
+        full = np.concatenate([self.f, -self.f])
+        G = np.fft.fft(full, axis=0) / 256
+        odd = np.abs(k) % 2 == 1
+        self.k, self.G = k[odd], G[odd].reshape(int(odd.sum()), -1)
+        us = self.u0 + np.pi * np.arange(257) / 256
+        p1 = truth.center(us)[0]
+        i = int(np.nonzero(np.sign(p1[1:]) != np.sign(p1[:-1]))[0][0])
+        self.uz = float(us[i] - p1[i] * (us[i + 1] - us[i]) / (p1[i + 1] - p1[i]))
+
+    def at(self, u):
+        v = (np.exp(1j * self.k * (u - self.u0)) @ self.G).real
+        return v.reshape(257, 2)
+
+
+def distance(S, r, X, Pt, scale, u_start=None):
+    """the smallest rms of (p, m)(lambda x) -+ the solution's (p, m)(u, x) over its own rms, x <= 1, over lambda, the
+    phase u near a zero of Pt(0) (or u_start) and the sign; and that lambda and u"""
+    from scipy.interpolate import CubicSpline
+    from scipy.optimize import least_squares
+    p, m = r * (X + Pt), r * (X - Pt)
+    # X is odd and Pt even in r, so p(-r) = m(r)
+    both = CubicSpline(np.r_[-r[3:0:-1], r], np.r_[np.stack([m, p], axis=1)[3:0:-1], np.stack([p, m], axis=1)])
+    u_guess = S.uz if u_start is None else u_start
+
+    def res(v):
+        lam, u = math.exp(v[0]), v[1]
+        want = S.at(u)
+        have = both(lam * S.x)
+        # the sign is the better of the two
+        d = [(have - sg * want).ravel() / np.linalg.norm(want) for sg in (1.0, -1.0)]
+        return min(d, key=np.linalg.norm)
+    starts = [(math.log(c), u_guess + du) for c in scale * 2.0 ** np.arange(-3, 4.1, 0.5) for du in (-0.15, 0.0, 0.15)
+              if c <= r[-1]]
+    best = min(starts, key=lambda v: np.linalg.norm(res(v)))
+    fit = least_squares(res, best, bounds=([math.log(scale / 16), u_guess - 0.4], [math.log(min(r[-1], 32 * scale)),
+                                                                                   u_guess + 0.4]))
+    return float(np.linalg.norm(fit.fun)), math.exp(fit.x[0]), float(fit.x[1])
+
+
+def dist(run, s1, s2, like, out):
+    d = np.load(run)
+    solutions = [Solution(s1, like), Solution(s2, like)]
+    rows = []
+    for i, (t, scale) in enumerate(zip(d["snap_t"], d["snap_s"])):
+        r, X, Pt = d[f"snap{i}"]
+        row = dict(t=float(t), s=float(scale))
+        for j, S in enumerate(solutions, 1):
+            start = S.u0 + math.pi * J0 / 128 if t == 0 else None
+            row[f"d{j}"], row[f"lam{j}"], row[f"u{j}"] = distance(S, r, X, Pt, scale if t else 1.0, start)
+        rows.append(row)
+    with open(out, "w", newline="\n") as f:
+        json.dump(dict(run=os.path.basename(run), meta=json.loads(str(d["meta"])), rows=rows,
+                       zeros=d["zeros"].tolist()), f, indent=1)
+    return rows
+
+
+def main():
+    pos = [a for a in sys.argv[1:] if not a.startswith("--")]
+    kw = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
+    if pos[:1] == ["data"]:
+        data(kw["state"], kw.get("like"), int(kw.get("K", 512)), kw["out"])
+        return 0
+    if pos[:1] == ["run"]:
+        meta, zs, snaps = evolve(kw["data"], float(kw["p"]), kw.get("pair", "a"), float(kw.get("E", 1e-3)),
+                                 int(kw.get("zeros", 16)), "no-regrid" not in kw, kw.get("mutate", ""),
+                                 log=lambda m: print(m, flush=True))
+        save(kw["out"], meta, zs, snaps)
+        print(json.dumps(meta))
+        print("zeros", " ".join(f"{z:.10f}" for z in zs))
+        if len(zs) > 2:
+            print("Delta", " ".join(f"{v:.5f}" for v in half_periods(zs)))
+        return 0
+    if pos[:1] == ["dist"]:
+        for p in pos[1:]:
+            rows = dist(p, kw["s1"], kw["s2"], kw.get("like"), p[:-4] + ".dist.json")
+            print(os.path.basename(p), " ".join(f"{r['d1']:.3f}/{r['d2']:.3f}" for r in rows))
+        return 0
+    sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
