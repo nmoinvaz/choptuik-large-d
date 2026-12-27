@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, modes, join, atinf, finite, counts, counts2, counts6, counts10, list6, rates5, again, more, formula, low, second, lean, proved, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, modes, join, atinf, finite, counts, counts2, counts6, counts10, recount, list6, rates5, again, more, formula, low, second, lean, proved, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -161,6 +161,9 @@ for r in rows("solver/inner_conv/data/mode_field.csv"):
 if mut == "counts10": field[10] = [z for z in field[10] if abs(z.real - max(v.real for v in field[10])) > 1e-6]
 grow = {n: [z for z in v if min(abs(z), abs(z - 1)) > 1e-5] for n, v in field.items()}; steady = {n: [z for z in v if abs(z.imag) < 1e-5] for n, v in grow.items()}
 has(f"the program of the linear equation: {[len(grow[n]) for n in sorted(grow)]}, one steady rate in each", "a program that solves an equivalent linear equation gives the same counts for solutions 1 to 7, and $15$, $17$ and $19$ for solutions 8 to 10", "each solution has one steady mode, a shift of $r^2$ with the rate $2$~\\cite{math}, and all others oscillate and come in pairs", ok=sorted(grow) == list(range(1, 11)) and all(len(grow[n]) == 2 * n - 1 and len(v) == 1 and abs(v[0] - 2) < 1e-5 and all(min(abs(z.conjugate() - y) for y in grow[n]) < 1e-7 for z in grow[n]) for n, v in steady.items()))
+redo = [(r["solution"], int(r["growing"]), r["left_over"], float(r["largest_distance"])) for r in rows("solver/inner_conv/data/mode_shift_recount.csv")]
+if mut == "recount": redo[-1] = ("10", 17) + redo[-1][2:]
+has(f"the second program of the linear equation: {redo}", "finds these three counts again, at two sizes each", "by two programs on the same solutions", ok=[(s, n) for s, n, *_ in redo] == [("8", 15)] * 2 + [("9", 17)] * 2 + [("10", 19)] * 2 and all(v[2] == "0" and v[3] < 1e-4 for v in redo))
 alone = {r["solution"]: r for r in rows("solver/newmath/paper_review_phys_modes_6_7.csv")}; lists = {s: [complex(z.replace("i", "j")) for z in r["eigenvalues"].split()] for s, r in alone.items()}
 if mut == "counts6": alone["6"]["winding"] = "15.000000"
 if mut == "list6": lists["6"].pop(0)

@@ -189,7 +189,7 @@ gives the finite dimensions; a dash means none. Several ranges end at preliminar
 \end{ruledtabular}
 \footnotetext[1]{Interpolated between solved dimensions.}
 \footnotetext[2]{Preliminary: a coarse grid, few harmonics or no second solve.}
-\footnotetext[3]{Counted by one program only.}
+\footnotetext[3]{Counted with an equivalent linear equation only, by two programs on the same solutions.}
 \end{table}
 
 The equations have more than one echoing solution that is regular at the center and at the light cone.
@@ -253,8 +253,9 @@ The counts at $D=\infty$ do not all rest on the same evidence:
 which only change the coordinates, and $13$ rates, searched near those of the program below. For solution 7 it finds the winding number $15$ at one resolution, and
 we have no list of rates from it.
 \item \emph{Solutions 8 to 10:} a program that solves an equivalent linear equation gives the same counts for
-solutions 1 to 7, and $15$, $17$ and $19$ for solutions 8 to 10 (\file{solver/inner_conv/mode_field.py}). These three have
-no second program.
+solutions 1 to 7, and $15$, $17$ and $19$ for solutions 8 to 10 (\file{solver/inner_conv/mode_field.py}). A second program
+for the same equation (\file{mode_shift_review2.py}) finds these three counts again, at two sizes each. It starts from the
+same solutions.
 \end{itemize}
 
 For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Both Gundlach

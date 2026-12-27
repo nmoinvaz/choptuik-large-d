@@ -92,7 +92,7 @@ mac("Dcross", f"{lo:.2f}")
 t = [(d, float(sol["2"][k]["Delta"])) for d, k in fin["2"]]; i = max(range(len(t)), key=lambda i: t[i][1]); (a0, b0), (a1, b1), (a2, b2) = t[i - 1:i + 2]
 q = ((b2 - b1) / (a2 - a1) - (b1 - b0) / (a1 - a0)) / (a2 - a0); top2 = (a0 + a1) / 2 - (b1 - b0) / (a1 - a0) / (2 * q); mac("Dpeak", f"{top2:.2f}"); mac("Deltapeak", f"{b1 - q * (top2 - a1) ** 2:.2f}")
 mac("Dtwolow", f"{t[0][0]:.5f}"); mac("Deltatwolow", f"{t[0][1]:.3f}")
-COUNTED = [str(s) for s in range(1, 11)]                 # 1 to 5 from modes_by_solution.csv, 6 to 10 from mode_field.csv; 8 to 10 rest on one program
+COUNTED = [str(s) for s in range(1, 11)]                 # 1 to 5 from modes_by_solution.csv, 6 to 10 from mode_field.csv; 8 to 10 from the linear equation only
 def growing():
     """solution -> growing modes at D = infinity, from its finest run, without the two at 0 and 1 that only change the coordinates"""
     run = {}
