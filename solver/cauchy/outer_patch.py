@@ -33,7 +33,7 @@ import gmpy2
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CONE = os.path.join(HERE, "data", "cone_data.csv")
+CONE = os.environ.get("OUTER_CONE") or os.path.join(HERE, "data", "cone_data.csv")
 MGG = (1.4710439e-6, 8e-13)  # Martin-Garcia and Gundlach, gr-qc/0304070, Eq. (63), at D = 4
 FAST = os.environ.get("OUTER_FAST") or os.path.join(HERE, "outer_fast", "target", "release", "outerfast")
 PARTS = ("zh", "zl", "z2", "z3", "z4", "z5", "z6", "z7")
