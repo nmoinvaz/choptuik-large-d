@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-61 discovery · 742 result · 100 negative · 127 correction · 8 retraction · 70 superseded
+61 discovery · 744 result · 100 negative · 127 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -74,6 +74,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1193"></a>F1193 | 2026-12-27 | The equations for scalar-type disturbances of a time-dependent scalar-field background, any D and l, in Regge-Wheeler gauge: one algebraic, three constraints, four free functions of r. Checked with sympy against explicit harmonics l = 1, 2, 3, against gauge changes, and on the l = 1 translation, which has rate 1. No rates computed. | checked symbolically | stability mode count | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
+| <a id="f1192"></a>F1192 | 2026-12-27 | Vector-type (rotational) disturbances of echoing solution 1 with l >= 2 decay in every case computed: rightmost rate 1 - l at D = infinity (l = 2, 3, 4, 6, 10) and -1.0100 at l = 2, D = 200; none grows from D 200 to 10^4. At D = infinity the vector rate is the tensor rate plus 1 (proved). Solution 2 at D = infinity, l = 2: -0.793. | numerical evidence | stability mode count | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1191"></a>F1191 | 2026-12-27 | The fifth echoing solution is solved to D 6.25 (period 9.818631; last steps 5.1e-8 in harmonics and 4.4e-8 in points, 181 points in time); D 6.6 (9.031752) is preliminary. Points in time per period rise from 15 at D 7 to 18 at D 6.25. The sixth's rows at D 9.4 and 8.5 return from starts 6e-5 off to 3e-13; at D 8 (7.927954) its last step is still 1.5e-6. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1190"></a>F1190 | 2026-12-27 | The nonlinear flow near solution 1 keeps the energy estimate of its linearization at top order: for k <= 4 every term with k + 1 derivatives of the perturbation is one factor times the principal operator, the same in both equations. But the difference from the linear flow loses a derivative, so a flow that is C1 in the energy space with no loss is not supported. | checked symbolically | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) |
 | <a id="f1189"></a>F1189 | 2026-12-27 | A second reader rederives how a shift of the blow-up time and of the echo phase acts on data near solution 1 and finds no error in the formulas. One sign is corrected. Two gaps stay open in what the formula is used for: the mode functionals are not defined on the shorter interval where the data land, and the correction of given data is a different equation. | proved | stability mode count | [#361](https://github.com/nmoinvaz/choptuik-large-d/issues/361) [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) |
