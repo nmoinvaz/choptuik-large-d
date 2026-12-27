@@ -12,9 +12,9 @@ direction, 2026-12-27. The reviewer had not seen the note before step 1 below. S
 
 **No error was found that changes the Theorem, the three simplicity statements or the Corollary.** The statements follow
 from the inputs the note names, with the repairs below. One justification is wrong as written and has no consequence
-(finding 1). Three gaps are one-line repairs (2, 3, 4). The note's own check (section 7) tests the identity of section 1 and
-the counts. Nothing runs Θ, v_z, Lemma 4.1 or Lemma 4.2 on the real operator, and the review's toy test covers only their
-logic in finite dimensions (finding 6).
+(finding 1). Three gaps are one-line repairs (2, 3, 4). The note's own check (section 7) tests the identity of section 1
+and the counts. Nothing runs Θ, v_z, Lemma 4.1 or Lemma 4.2 on the real operator, and the review's toy test covers only
+their logic in finite dimensions (finding 6).
 
 | # | rank | where | finding and repair |
 |---|---|---|---|
@@ -35,13 +35,13 @@ Perturbation e^{λτ}(h, k)(u, ωτ), so ∂_τ → λ + iμω on the coefficien
     Y₁ = (1 + e₁uE)Y, Z₁ = eu(1 + e₁uE)Z, R₁ = e₁u(P − 2E), H = 1/(1 + e₁(2j + 2)).
 
 With c = exp(½∫₀^u E), δc = c·Id. The first equation gives (2j + 1 + λ + iμω)h_j = a_j[G Id + ck]_j, a_j = 1 + e(2j +
-1). The second, at the coefficient of u^{j+1}, gives (2j + 2 + λ + iμω)k_j = 2(j + 1)[W Id + ch]_{j+1}. So (h, k) is a mode
-iff L_e(h, k) = λ(h, k) with L_e as in the note's section 1: **my formulas agree with the note's** (D₁, D₂, a, H, Y₁, Z₁, R₁, Q,
-and the position of λ). Elimination: d depends on k through Z₁, k on d through W Id, the loop raises the power of u by at
-least 1 (Z₁ and I raise by 1, Q lowers by 1, (1 − HR₁)⁻¹ does not lower), so the second block P₂₂ = λ + D₂ − QWId_k is
-invertible coefficientwise, and Σ = P₁₁ − P₁₂P₂₂⁻¹P₂₁ = (λ + D₁)(1 − K) with K of box.md 1, since A = a/(λ + D₁) and the
-pair (d, z) of box.md 1 is the solution of the second row. The factorization into triangular blocks and diag(Σ, P₂₂) is the
-note's.
+1). The second, at the coefficient of u^{j+1}, gives (2j + 2 + λ + iμω)k_j = 2(j + 1)[W Id + ch]_{j+1}. So (h, k) is a
+mode iff L_e(h, k) = λ(h, k) with L_e as in the note's section 1: **my formulas agree with the note's** (D₁, D₂, a, H,
+Y₁, Z₁, R₁, Q, and the position of λ). Elimination: d depends on k through Z₁, k on d through W Id, the loop raises the
+power of u by at least 1 (Z₁ and I raise by 1, Q lowers by 1, (1 − HR₁)⁻¹ does not lower), so the second block P₂₂ = λ +
+D₂ − QWId_k is invertible coefficientwise, and Σ = P₁₁ − P₁₂P₂₂⁻¹P₂₁ = (λ + D₁)(1 − K) with K of box.md 1, since A =
+a/(λ + D₁) and the pair (d, z) of box.md 1 is the solution of the second row. The factorization into triangular blocks
+and diag(Σ, P₂₂) is the note's.
 
 ## 2. Step 2: what each lemma needs and where it is proved
 
@@ -55,37 +55,37 @@ note's.
 | Prop 3 (c) | M_E compact; w_z′ = 𝔏w_z − T⁻¹w_{S₀z} in the open disc; v_z ∈ 𝒫 | smooth 2, Lemma 4.1, 4.2 | z ∈ V ⊂ E, so w_z is a finite sum of U(τ, 0)S₀^l z, each classical on the open disc; the Lipschitz bound uses Cauchy on \|x\| ≤ R″ < R and the bounded zero-order terms. |
 | Corollary | r_ess(M_F) < e^{−0.1T}; Lemma B; Gelfand | energy 5, 7; smooth 2 | E → F_k needs R > X (finding 3). Lemma B's circle \|μ\| = e^{−0.1T} lies in Ω since both essential spectra are in the disc of radius r_ess(M_F). |
 
-Rederived without the note: Lemma 3's constant κ_J (the factor of A: (1 + e(2p + 1))/(2p + 1 + σ) ≤ e + (1 − eσ)/(2p + 1 + σ),
-d₀, β_g, the 1/(j + 1) from I on a power ≥ j); the algebra of β_k < −0.1 ⇔ k(1 − m_x) > (n − 1)/2 + C0 + 0.1; the proof of
-Lemma B (P_F j = jP_E, density, finite-dimensional range closed); the filtration count in Prop 2 (c), Σ_s dim V_s = Σ block
-sizes and #{κ_j ≥ s} = dim V_s; the sign M_E = −U(T, 0) and the bijection of the strip with μ₀ = e^{λ₀T} (even harmonics
-at λ are odd ones at λ + iω, whose μ₀ is −e^{λT}); (M_E − μ₀) = μ₀TNφ(TN) with φ(x) = Σx^k/(k + 1)! invertible; the
-derivative w′ − 𝔏w = e^{λ₀τ}(λ₀ − L_e)v, giving (L_e − λ₀)v_z = T⁻¹v_{S₀z}; that v_z(T) = −v_z(0), so the extension is
-continuous. **Not rederived:** Theorem A step (4) (compactness), Theorem E (the energy estimate), the Gohberg–Sigal theory,
-the certified numbers, the transport equation of smooth 1.
+Rederived without the note: Lemma 3's constant κ_J (the factor of A: (1 + e(2p + 1))/(2p + 1 + σ) ≤ e + (1 − eσ)/(2p + 1
++ σ), d₀, β_g, the 1/(j + 1) from I on a power ≥ j); the algebra of β_k < −0.1 ⇔ k(1 − m_x) > (n − 1)/2 + C0 + 0.1; the
+proof of Lemma B (P_F j = jP_E, density, finite-dimensional range closed); the filtration count in Prop 2 (c), Σ_s dim
+V_s = Σ block sizes and #{κ_j ≥ s} = dim V_s; the sign M_E = −U(T, 0) and the bijection of the strip with μ₀ = e^{λ₀T}
+(even harmonics at λ are odd ones at λ + iω, whose μ₀ is −e^{λT}); (M_E − μ₀) = μ₀TNφ(TN) with φ(x) = Σx^k/(k + 1)!
+invertible; the derivative w′ − 𝔏w = e^{λ₀τ}(λ₀ − L_e)v, giving (L_e − λ₀)v_z = T⁻¹v_{S₀z}; that v_z(T) = −v_z(0), so
+the extension is continuous. **Not rederived:** Theorem A step (4) (compactness), Theorem E (the energy estimate), the
+Gohberg–Sigal theory, the certified numbers, the transport equation of smooth 1.
 
 ## 3. Step 3: attempts to break Prop 3 (c) and Lemma 4.1
 
 *A second vector of a chain (Prop 3 (c)).* The worry: for z in V but not an eigenvector, w_z(τ) = U(τ, 0)e^{−S₀τ/T}z may
 not be Lipschitz in τ, since U(τ, 0) does not smooth in τ for general data in E. It is, because the estimate is in the
-open disc on the u-variable: the equation gives ∂_τw in terms of w_x and the bounded terms, w_x is bounded on |x| ≤ R″ < R by
-Cauchy, and −T⁻¹w_{S₀z} is one more bounded term (S₀z ∈ V). The extra term is why S₀ appears; with the wrong sign of S₀
-the extension is not continuous (the toy test fails at once, `--mutate=sign`). The step after the Lipschitz bound for a
-later vector is Lemma 4.1 with f the right side built from v_{S′z} ∈ 𝒫 (induction on the nilpotency index), as the note
-says; I found no hole. For Jordan blocks of
-size 3 the logarithm of the unipotent part has the term −N²/2 (`--mutate=logterm` drops it and fails).
+open disc on the u-variable: the equation gives ∂_τw in terms of w_x and the bounded terms, w_x is bounded on |x| ≤ R″ <
+R by Cauchy, and −T⁻¹w_{S₀z} is one more bounded term (S₀z ∈ V). The extra term is why S₀ appears; with the wrong sign
+of S₀ the extension is not continuous (the toy test fails at once, `--mutate=sign`). The step after the Lipschitz bound
+for a later vector is Lemma 4.1 with f the right side built from v_{S′z} ∈ 𝒫 (induction on the nilpotency index), as the
+note says; I found no hole. For Jordan blocks of size 3 the logarithm of the unipotent part has the term −N²/2
+(`--mutate=logterm` drops it and fails).
 
 *Lemma 4.1.* The tail equation t = K_tt t + K_th h_h + P_tf has a solution in 𝒜(ρ) and is unique in 𝒜(r) because
-‖K_tt‖_r < 1. The same J and M must serve both s = r and s = ρ: Lemma 3 gives κ_J(s) → e‖c‖_s²/s < 1 for both and Lemma 4
-a high M for each, so the maximum of the two works. No gap. (Lemma 4 has no value for M; irrelevant for the proof.)
+‖K_tt‖_r < 1. The same J and M must serve both s = r and s = ρ: Lemma 3 gives κ_J(s) → e‖c‖_s²/s < 1 for both and Lemma
+4 a high M for each, so the maximum of the two works. No gap. (Lemma 4 has no value for M; irrelevant for the proof.)
 
 ## 4. The toy test (`review_multiplicity.py`, 7 s, exit 0)
 
-x′ = A(t)x of dimension 3, A = Q′Q⁻¹ + QBQ⁻¹, Q(t) = e^{iωt}(1 + ε S(t)) antiperiodic in T = π/ω, ω = 1.3, ε = 0.1,
-S with the harmonics 0, ±2ω (random, seed 7), a random unitary mixing of the components, B with a Jordan block at
-λ₀ = 0.35 + 0.4i (inside the strip). Three variants: `jordan2` (block of size 2 and a simple λ₁), `diag` (two independent
-vectors at λ₀), `jordan3` (one block of size 3). The flow U(t, 0) is from DOP853 (rtol 10⁻¹³), not from Q: it agrees with
-Q e^{BT}Q(0)⁻¹ to 2×10⁻¹³ (`flow` line of the log). L is the Hill matrix of odd harmonics |μ| ≤ 61. M = −U(T, 0).
+x′ = A(t)x of dimension 3, A = Q′Q⁻¹ + QBQ⁻¹, Q(t) = e^{iωt}(1 + ε S(t)) antiperiodic in T = π/ω, ω = 1.3, ε = 0.1, S
+with the harmonics 0, ±2ω (random, seed 7), a random unitary mixing of the components, B with a Jordan block at λ₀ =
+0.35 + 0.4i (inside the strip). Three variants: `jordan2` (block of size 2 and a simple λ₁), `diag` (two independent
+vectors at λ₀), `jordan3` (one block of size 3). The flow U(t, 0) is from DOP853 (rtol 10⁻¹³), not from Q: it agrees
+with Q e^{BT}Q(0)⁻¹ to 2×10⁻¹³ (`flow` line of the log). L is the Hill matrix of odd harmonics |μ| ≤ 61. M = −U(T, 0).
 Checks, each with its bound (log: `~/outmultirev/review_multiplicity.log`):
 
 | check | jordan2 | diag | jordan3 |
@@ -106,18 +106,18 @@ eigenvalue of L₂₂ at λ₀, which the note's Prop 1 excludes for L_e.) *Cont
 −N²/2; 5, at jordan3 only), `phi1` (the root function h₁ alone where order 2 is claimed; ‖Σφ‖/ε² = 4.4×10² at ε = 10⁻³).
 The unmutated run exits 0.
 
-**What this shows.** In finite dimension the statements of Prop 2 and Prop 3 are true with the note's formulas: the
-sign S = −1, the Jordan structure of N going to that of M, Θ onto V and injective, the v_z construction with S₀ = log of
-the unipotent part, and the order of the zero of the Schur complement equal to the root-space dimension. **What it does
-not show:** that the infinite-dimensional steps (boundedness of P₂₂⁻¹, Lemma 4.1, 4.2, the compactness of M_E) hold. They
+**What this shows.** In finite dimension the statements of Prop 2 and Prop 3 are true with the note's formulas: the sign
+S = −1, the Jordan structure of N going to that of M, Θ onto V and injective, the v_z construction with S₀ = log of the
+unipotent part, and the order of the zero of the Schur complement equal to the root-space dimension. **What it does not
+show:** that the infinite-dimensional steps (boundedness of P₂₂⁻¹, Lemma 4.1, 4.2, the compactness of M_E) hold. They
 are proved in the note and rederived above, not computed.
 
 ## 5. Proposed sentences for the note
 
 - §3, after "classical solution": "…so Σ(j + |μ|)|h_{i,jμ}|r′^j < ∞ for every r′ < ρ (a is not bounded on 𝒜(ρ)), and the
   equations hold on |u| < ρ."
-- Prop 2 (b), at the end: "The v_i are in 𝒫: Ξ(λ₀)h_i = −Σ_{l≥1}Ξ^{(l)}(λ₀)h_{i−l}/l! ∈ 𝒜(ρ) when h₁, …, h_{i−1} ∈ 𝒜(ρ), and
-  Lemma 4.1 gives h_i ∈ 𝒜(ρ); then k_i follows from Prop 1 (a)."
+- Prop 2 (b), at the end: "The v_i are in 𝒫: Ξ(λ₀)h_i = −Σ_{l≥1}Ξ^{(l)}(λ₀)h_{i−l}/l! ∈ 𝒜(ρ) when h₁, …, h_{i−1} ∈ 𝒜(ρ),
+  and Lemma 4.1 gives h_i ∈ 𝒜(ρ); then k_i follows from Prop 1 (a)."
 - "The space F": "Take r ∈ (eX², ρ], so that R = √(r/e) > X = 1.6 and the restriction E → F_k is defined."
-- §6 (2): add "the fields lie in 𝒜(ρ₁), ρ₁ > ρ (Lemma H′ of A_all_spacetime_review.md 3), and the proof of Theorem 2 holds
-  for Re λ ≥ −0.1".
+- §6 (2): add "the fields lie in 𝒜(ρ₁), ρ₁ > ρ (Lemma H′ of A_all_spacetime_review.md 3), and the proof of Theorem 2
+  holds for Re λ ≥ −0.1".
