@@ -124,8 +124,9 @@ def series_checks(Dn, J, L):
     check("N2 kappa = 0: the mean of phi_hat_tau is 0 at every order", (lambda v: np.abs(v[0]).max() < 1e-12 * np.abs(v[1]).max())(phit_mean(D, S, c, n, L)))
     dl = 0.05; D1 = D0.copy(); D1[L] = dl; D, S, c, et = forward(n, D1, om, J, L); km, sz = phit_mean(D, S, c, n, L); rel = (np.abs(km[1:]) / sz[1:]).max()
     check("N2 D_00 = d: the mean of phi_hat_tau is d/(2 sqrt n) at every order", abs(km[0] - dl / (2 * math.sqrt(n))) < 1e-14 and rel < 1e-12, f"order 0 {km[0].real:.12f} against {dl / (2 * math.sqrt(n)):.12f}, higher orders over the size of their terms {rel:.1e}")
-    print(f"     with d = {dl}: the wrong-parity parts are y_even {par(D, 0):.1e}, c_odd {par(c, 1):.1e}, eta_odd {par(et, 1):.1e}: all harmonics are needed", flush=True)
-    check("N2 d != 0 needs the even harmonics of y and the odd ones of c", par(D, 0) > 1e-4 and par(c, 1) > 1e-4)
+    mu = np.arange(-L, L + 1); ev, od = (mu % 2 == 0) & (mu != 0), mu % 2 != 0; o1 = (np.abs(D[1][ev]).max(), np.abs(c[1][od]).max(), np.abs(et[1][od]).max())
+    print(f"     with d = {dl}: the wrong-parity parts are y_even {par(D, 0):.1e}, c_odd {par(c, 1):.1e}, eta_odd {par(et, 1):.1e}; at order 1 in u: y_even (mu != 0) {o1[0]:.1e}, c_odd {o1[1]:.1e}, eta_odd {o1[2]:.1e}", flush=True)
+    check("N2 d != 0 needs the even harmonics of y and the odd ones of c, from the first order in u on", min(o1) > 1e-3)
 
 
 def stored_state():

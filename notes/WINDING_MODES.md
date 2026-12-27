@@ -91,8 +91,8 @@ which maps $`\kappa\to-\kappa`$: solutions come in pairs.
 | $`c`$, $`\eta`$ | even $`\mu`$ | every $`\mu`$ |
 | $`\hat\phi_\tau`$ | odd $`\mu`$ | every $`\mu`$; mean $`\hat\kappa`$ |
 
-Checked (`winding_equations.py` N2): with $`D_{0,0} = 0.05`$ the series of $`y`$ has even harmonics and those of $`c`$
-and $`\eta`$ have odd ones, from the first order in $`u`$ on; with $`D_{0,0} = 0` they stay at 0.0 exactly.
+Checked (`winding_equations.py` N2): with $`D_{0,0} = 0.05`$ the series of $`y`$ has even harmonics other than 0 (1.9e-1
+at order 1 in $`u`$) and those of $`c`$ and $`\eta`$ have odd ones (5.3e-2 and 1.1e-1), from the first order on; with $`D_{0,0} = 0` they stay at 0.0 exactly.
 
 ### 1.4 The count: is $`\kappa`$ isolated or free?
 
