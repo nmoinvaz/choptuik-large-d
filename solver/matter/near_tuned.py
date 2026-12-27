@@ -23,6 +23,8 @@ feel inside, and nothing they hold counts. A run is a black hole when 2m/r^(D-3)
 its largest, or when the end reaches the centre with no horizon. It is "undecided" when the first cells to reach 0.5 (or
 to be trapped) are all closer to the end than that, or when the arrays halt at a non-finite value first; the bisection
 stops at such a run. Looks are taken every 16 steps. It also stops after --zeros zeros of Pt(0) ("long").
+A full echo is one period, read from three zeros: 2 ln((z2 - z1) / (z3 - z2)) (half_period in the table); full_period is
+the value from five zeros, which spans two.
 Saved: Pt(0) at every step, its zeros, the fields just after each, and how it ended.
 --mutate=two interpolates with 2 points; --mutate=stretch puts the fields on radii 1% off the ones it evolves on.
 """
@@ -619,7 +621,7 @@ def zero_rows(run, zeros, dist_file=None, **head):
     near = []
     if dist_file and os.path.exists(dist_file):
         with open(dist_file) as f:
-            near = json.load(f)
+            near = json.load(f)["rows"]
     half = half_periods(zeros) if len(zeros) > 2 else []
     full = full_periods(zeros)
     out = []
@@ -723,8 +725,8 @@ def check(path, mutate="", part=""):
     for sol in (1, 2):
         for K in (512, 1024):
             half = values(pick(row="zero", mode="free", sol=sol, K=K), "half_period")
-            bar(bool(half) and abs(half[0] / delta[2 if sol == 1 else 1] - 1) < 0.01,
-                f"free solution {sol}, K = {K}: half-echo period {half[:1]} within 1 % of {delta[2 if sol == 1 else 1]}")
+            bar(bool(half) and abs(half[0] / delta[sol] - 1) < 0.01,
+                f"free solution {sol}, K = {K}: first full echo {half[:1]} within 1 % of {delta[sol]}")
             mu = values(pick(row="free", sol=sol, K=K), "max_mu")
             bar(bool(mu) and mu[0] < 0.4, f"free solution {sol}, K = {K}: largest 2m/r {mu} under 0.4")
     sets = sorted({(int(v["sol"]), int(v["K"]), v["pair"], v["E"]) for v in pick(row="bisection")
@@ -757,9 +759,12 @@ def check(path, mutate="", part=""):
             bar(len(full) >= 3 and all(abs(v / delta[1] - 1) < 0.01 for v in full[-2:]),
                 f"{name}: last two full echoes {full[-2:]} within 1 % of {delta[1]}")
         for mode in ("off+", "off-"):
-            other = values(pick(row="zero", mode=mode, **head), "full_period")
-            n = sum(abs(v / DELTA[1] - 1) < 0.01 for v in other)
-            bar(n < 2, f"{name}: p off by 1e-3 ({mode}) shows {n} echoes at {DELTA[1]}")
+            h = [float(v["half_period"]) if v["half_period"] else 0.0
+                 for v in pick(row="zero", mode=mode, **head) if v["index"] != "0"]
+            two = [(h[k], h[k + 2]) for k in range(len(h) - 2)
+                   if all(abs(h[j] / DELTA[1] - 1) < 0.01 for j in (k, k + 2))]
+            bar(len(h) >= 3 and not two, f"{name}: p off by 1e-3 ({mode}), periods {[v for v in h if v]}: no two echoes "
+                f"within 1 % of {DELTA[1]}")
         runs = pick(row="run", **head)
         if mutate == "label":
             pstar = float(pick(row="bisection", **head)[0]["p"])
