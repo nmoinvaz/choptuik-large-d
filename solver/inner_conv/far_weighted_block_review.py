@@ -145,6 +145,54 @@ def check_lemma_R(fl, bad, verbose=True):
         for o in lemma_R_planted(fl, J0, 10, 12, mutate=MUTATE): ok(f"R kernel planted sparse fields J0 {J0} sigma {o['sigma']} x {o['x']}", max(o["col"], o["row"]) <= o["op1"] * tol and o["colw"] <= o["colw_bound"] * tol, (round(max(o["col"], o["row"]), 3), round(o["op1"], 3)))
 
 
+def sum_norm(X, n, wB):
+    """the norm of the weighted block inverse X' from (Y, omega) with the norm |Y|_H + |omega| to the same norm (extreme points of the unit ball: a unit Y, or omega alone), against the l2 sum
+    norm; X = [[X_YY, x_Yw], [x_wY, x_ww]] with n Y-coordinates (both signs) and the omega coordinate last, the weights wB. Returns (a2, a_s upper, a_s lower, parts)"""
+    Xw = X * wB[:, None] / wB[None, :]; A, col, row, xww = Xw[:n, :n], Xw[:n, n], Xw[n, :n], Xw[n, n]
+    a2 = float(np.linalg.norm(Xw, 2)); sA = float(np.linalg.norm(A, 2)); sl = float(np.linalg.norm(row)); c_om = float(np.linalg.norm(col)) + abs(xww)
+    sup_y_upper = sA + sl                                                    # sup over unit y of |A y| + |row y|
+    sup_y_upper2 = float(np.sqrt(2) * np.linalg.norm(np.vstack([A, row[None, :]]), 2))
+    U, S, Vh = np.linalg.svd(np.vstack([A, row[None, :]]), full_matrices=False); best = 0.0
+    rng = np.random.default_rng(1); cands = [Vh[0].conj(), Vh[1].conj() if len(S) > 1 else Vh[0].conj()]
+    for _ in range(40):                                                       # ascent on y -> |A y| + |row y| over the unit sphere (power-type iteration)
+        y = rng.standard_normal(n) + 1j * rng.standard_normal(n); y /= np.linalg.norm(y)
+        for _ in range(200):
+            g = A.conj().T @ (A @ y) / max(np.linalg.norm(A @ y), 1e-300) + row.conj() * (row @ y) / max(abs(row @ y), 1e-300); y = g / np.linalg.norm(g)
+        best = max(best, float(np.linalg.norm(A @ y) + abs(row @ y)))
+    return dict(a2=a2, s_upper=max(min(sup_y_upper, sup_y_upper2), c_om), s_lower=max(best, c_om), sA=sA, row=sl, col=float(np.linalg.norm(col)), xww=abs(xww), omega_input=c_om)
+
+
+def cmd_complexreal():
+    """item 5: the S symmetry of the float block and of X', the complex norm against the real one, the sum norm against the l2 norm. Small case J 12, M 5, M2 11"""
+    fl = fb.load_fields(POS[1]); J, M, M2, Lm, N1, J0 = (int(KW.get(k, d)) for k, d in (("J", 12), ("M", 5), ("M2", 11), ("Lm", 61), ("N1", 30), ("J0", 45)))
+    mt = fb.section(fl, J, M, M2, Lm, N1); wf = fb.fwh.wfun("H", 2.0, float(J0)); W = fb.fwh.Whole(mt, J, M, wf); dag, a = W.block(); n = W.n
+    jr, mr = mt.jr[W.rb], mt.mr[W.rb]; perm = np.array([int(np.nonzero((jr == j) & (mr == -m))[0][0]) for j, m in zip(jr, mr)])
+    def symm(Mat):
+        """S M S for the complex-linear M on n Y-coordinates (S: reflect the harmonic, conjugate) and the omega coordinate (conjugate)"""
+        P = np.eye(n + 1)[np.append(perm, n)]; return P @ Mat.conj() @ P.T
+    out = {}; X = W.X; Mx = W.Mx
+    out["Mx asymmetry rel"] = float(np.linalg.norm(symm(Mx) - Mx) / np.linalg.norm(Mx)); out["X asymmetry rel"] = float(np.linalg.norm(symm(X) - X) / np.linalg.norm(X))
+    om = Mx[:n, n]; out["omega column asymmetry rel"] = float(np.linalg.norm(om[perm] - om.conj()) / np.linalg.norm(om)); out["cond (|X||Mx|)"] = float(np.linalg.norm(X, 2) * np.linalg.norm(Mx, 2))
+    out["a_dag complex"] = dag
+    sn = sum_norm(X, n, W.wB); out["sum norm"] = sn; out["ratio s_upper/a2"] = sn["s_upper"] / sn["a2"]; out["ratio s_lower/a2"] = sn["s_lower"] / sn["a2"]
+    D = np.append(np.ones(n), np.sqrt(2.0)); Xb = D[:, None] * (X * W.wB[:, None] / W.wB[None, :]) / D[None, :]
+    out["a_dag in the block_report norm (Y/sqrt 2, omega weight 1)"] = float(np.linalg.norm(Xb, 2)); out["ratio to complex"] = out["a_dag in the block_report norm (Y/sqrt 2, omega weight 1)"] / dag
+    pos = np.nonzero(mr > 0)[0]; m = len(pos); Xw = X * W.wB[:, None] / W.wB[None, :]
+    def real_matrix(Mat):
+        """the real-linear map of R (coordinates Re, Im of h on mu > 0, and omega) induced by the complex-linear Mat: its columns are Mat applied to the real basis vectors"""
+        cols = []
+        for k in range(2 * m + 1):
+            v = np.zeros(n + 1, complex)
+            if k < 2 * m: z = 1.0 if k < m else 1j; i = pos[k % m]; v[i] = z; v[perm[i]] = np.conj(z)
+            else: v[n] = 1.0
+            r = Mat @ v; cols.append(np.concatenate([r[pos].real, r[pos].imag, [r[n].real]]))
+        return np.array(cols).T
+    Rm = real_matrix(Xw); Dn = np.concatenate([np.full(2 * m, np.sqrt(2.0)), [1.0]]); Rn = float(np.linalg.norm(Rm * Dn[:, None] / Dn[None, :], 2))
+    out["a_dag on the real subspace R (norm sqrt 2 |Y(mu>0)| and omega)"] = Rn; out["real / complex"] = Rn / dag
+    for k, v in out.items(): print(k, v)
+    return 0
+
+
 def cmd_lemmaR():
     fl = fb.load_fields(POS[1]); J0 = float(KW.get("J0", 45)); Pf, Lf, Pt, Hm = (int(KW.get(k, d)) for k, d in (("Pf", 10), ("Lf", 9), ("Pt", 26), ("Hm", 30)))
     print(f"Lemma R, J0 {J0}, fields cut to p <= {Pf}, |mu| <= {Lf}; box p <= {Pt}, |mu| <= {Hm}")
@@ -163,4 +211,4 @@ def check():
 
 if __name__ == "__main__":
     cmd = POS[0] if POS else "check"
-    sys.exit({"lemmaR": cmd_lemmaR, "check": check}[cmd]())
+    sys.exit({"lemmaR": cmd_lemmaR, "check": check, "complexreal": cmd_complexreal}[cmd]())
