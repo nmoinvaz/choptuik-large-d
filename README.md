@@ -11,13 +11,15 @@ the same for all initial data and depend on D.
 - **Δ tends to a finite limit**, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure).
 - **γ tends to 1/2**, from an exact growth rate at D = ∞ and the standard relation γ = 1/λ[^2].
 - **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up (numerical evidence).
-- **There are more echoing solutions.** Ten more are solved, each at every D from 56 up (numerical evidence).
+- **There are more echoing solutions.** Ten more are solved, each at every D from 56 up (numerical evidence). The first
+  of them exists for every real D ≥ 10,002 and at D = ∞ (certified, computer-assisted).
 - **There are smooth solutions without an echo**, infinitely many at every real D > 3 (computer-assisted proof).
 
-![Echo period Δ(D) and critical exponent γ(D) with one rational formula for all D ≥ 4, and the double-double points from D = 3.045 to 73.3](solver/delta.svg)
+![Two panels by dimension D from 3 to 1000: the echo period rises to 3.47 near D = 4 and falls to its limit 1.6439; the critical exponent rises from 0.13 to its limit 1/2](hp/data/first_graph.svg)
 
-The echo period and the critical exponent by dimension, with one formula as dashed curves
-([symbols and shading](METHODS.md#the-points-of-the-first-figure)).
+The echo period and the critical exponent of Choptuik's solution by dimension. The curves join solved points, and the
+dashed lines are the limits at D = ∞. [The detailed figure](METHODS.md#the-points-of-the-detailed-figure) shows every
+point, its error and the fitted formula.
 
 Papers (PDF drafts, not reviewed outside this project):
 
@@ -263,8 +265,8 @@ The field at the center over one period, each curve divided by its peak. In phys
 ### Further echoing solutions
 <a id="more-than-one-solution"></a>
 
-The equations have more than one echoing solution (numerical evidence). Solution 1 is Choptuik's, and ten more are
-solved.
+The equations have more than one echoing solution. Solution 1 is Choptuik's, and ten more are solved (numerical
+evidence). Solution 2 is also certified, for every real D ≥ 10,002 and at D = ∞.
 
 ![Every echoing solution found so far: the echo period by dimension](hp/data/solutions_all_D.svg)
 
@@ -283,6 +285,12 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 | 9 | 19 | 56 |
 | 10 | 27 | 56 |
 | 11 | 30 | 56 |
+
+![Every solved point of the 11 solutions by dimension, colored by the method that solved it, with one lane per solution](hp/data/solutions_by_method.svg)
+
+Every point of the 11 solutions, colored by the method that solved it (`python3 hp/plot_methods.py`). Near D = 3 the
+points come from the equations of Reiterer and Trubowitz, at large D from Gundlach's, and for solutions 4 to 11 mostly
+from a power series around the center.
 
 The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are
 solved, and their periods fall to 0.4076 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),
