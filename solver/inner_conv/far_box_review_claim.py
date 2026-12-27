@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """far_box_review_claim.py: an independent check of the Claim of proof/A_far_box_plan.md section 4 and of the ellipse tail (#89, proof/A_far_box_review.md section 2).
 
-    far_box_review_claim.py run [--out=OUT.json] [--mutate=nofactor|halfdegree|noeps|interpB]    exit 1 when a check fails
+    far_box_review_claim.py run [--out=OUT.json] [--mutate=nofactor|halfdegree|noeps|interpB|noG]    exit 1 when a check fails
 
 Shares no code with far_box_plan.py or nk_box.py (numpy, scipy.optimize.linprog only).
 Claim: P(s) = sum_{k<=d} A_k T_k(s) with complex matrices, s_i the N zeros of T_N, d < N: max_{|s|<=1} |P(s)|_2 <= max_i |P(s_i)|_2 / cos(pi d / (2 N)).
@@ -99,6 +99,19 @@ def run():
                 safe = min(safe, mk(Btrue)); unsafe = min(unsafe, mk(Bint))
         used = unsafe if MUT == "interpB" else safe
         check(f"planted bump, N {N}, width {w}: true max {true:.3f}, node max {most:.2g}; the bound with B from the ellipse is {safe:.3g} (>= true), the bound with B from the interpolant's coefficients is {unsafe:.3g}", used >= true and unsafe < true, "the interpolant version is below the true maximum")
+    # 5. the closing test: G^2, the factor between ||Y||_w + |omega| and |x|_* = max(|x_B|, lam ||x_F||_w), and Lemma 2 at r = 2R/(1 - Z)
+    worstG = 0.0
+    for lam in np.geomspace(0.05, 20, 60):
+        y = np.linspace(0, 1, 200001); G2 = np.max((np.sqrt(y * y + 1 / lam ** 2) + np.sqrt(1 - y * y)) ** 2); form = (1 + 1 / lam) ** 2 if lam <= 1 else 2 * (1 + 1 / lam ** 2)
+        if MUT == "noG": form = 1 + 1 / lam ** 2
+        worstG = max(worstG, G2 / form)
+    check("G^2 = max over y of (sqrt(y^2 + 1/lam^2) + sqrt(1 - y^2))^2 equals (1 + 1/lam)^2 (lam <= 1) and 2 (1 + 1/lam^2) (lam > 1), 60 values of lam", worstG <= 1 + 1e-9, f"largest brute force / formula {worstG:.9f}")
+    okl = True; rr = np.random.default_rng(4)
+    for _ in range(2000):
+        Z = rr.uniform(0, 0.99); C = 10 ** rr.uniform(-3, 12); Rmax = (1 - Z) ** 2 / (2 * C); R = Rmax * rr.uniform(0.01, 0.999); r = 2 * R / (1 - Z)
+        okl &= (R + (Z - 1) * r + C * r * r / 2 < 0) and (Z + C * r < 1)
+        R = Rmax * 1.001; r = 2 * R / (1 - Z); okl &= not ((R + (Z - 1) * r + C * r * r / 2 < 0) and (Z + C * r < 1))
+    check("Lemma 2's two inequalities at r = 2R/(1 - Z) hold exactly when R < (1 - Z)^2/(2 C) (2000 random cases, and fail 0.1% above)", okl, "")
     if "out" in KW: json.dump(res, open(KW["out"], "w"), indent=1)
     print("exit", 1 if bad else 0); return 1 if bad else 0
 

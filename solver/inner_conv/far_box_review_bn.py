@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """far_box_review_bn.py: an independent check of the float complex product bound of far_box_bn.py (#89, proof/A_far_box_review.md section 3).
 
-    far_box_review_bn.py run [--out=OUT.json] [--seeds=N] [--mutate=quarter|nomodulus|nofma]   exit 1 when a check fails
+    far_box_review_bn.py run [--out=OUT.json] [--seeds=N] [--mutate=quarter|nomodulus|noradius|nofma]   exit 1 when a check fails
     far_box_review_bn.py blas                                                                           numpy's real product against arb, with the derived bound
     far_box_review_bn.py compare [--out=OUT.json]                                                      the same cases against far_box_bn.product_bound (the only import of its code)
 
@@ -166,6 +166,16 @@ def run():
             if ee[i][j] > bp[i][j]: failed_split += 1
             if bs[i][j] is not None and bs[i][j] > 0: worst = max(worst, float(ee[i][j] / bs[i][j]))
             if bp[i][j] > 0: worst_split = max(worst_split, float(ee[i][j] / bp[i][j]))
+    nb = 0; fb = 0; wb = 0.0
+    for tag in range(seeds):
+        p, k, m, q = 24, 40, 2, 2; X = randc(rng, p, -10 ** 6, -2, 2, m, k); V = randc(rng, p, -10 ** 6, -2, 2, k, q); mod = lambda z: mp.sqrt(mp.mpf(z[0].numerator) / z[0].denominator * (mp.mpf(z[0].numerator) / z[0].denominator) + (mp.mpf(z[1].numerator) / z[1].denominator) ** 2)
+        rX = [[mod(z) * mp.mpf("1e-3") for z in r] for r in X]; rV = [[mod(z) * mp.mpf("1e-3") for z in r] for r in V]; pert = lambda z, r: tuple(c + Fr(rng.uniform(-0.5, 0.5)) * Fr(float(r)) for c in z)
+        Xp = [[pert(z, rX[i][t]) for t, z in enumerate(r)] for i, r in enumerate(X)]; Vp = [[pert(z, rV[t][j]) for j, z in enumerate(r)] for t, r in enumerate(V)]
+        G, _ = cprod(X, V, p, -10 ** 6, rng); _, Ep = cprod(Xp, Vp, p, -10 ** 6, rng); P, Sr, Si = moduli(X, V); bs, _ = bound(P, Sr, Si, k, TWO ** -p, -10 ** 6, MUT, exact_modulus(Ep)); ee = errors(G, Ep)
+        for i, j in itertools.product(range(m), range(q)):
+            ball = sum(rX[i][t] * (mod(V[t][j]) + rV[t][j]) + mod(X[i][t]) * rV[t][j] for t in range(k)) if MUT != "noradius" else 0
+            nb += 1; fb += ee[i][j] > bs[i][j] + ball; wb = max(wb, float(ee[i][j] / (bs[i][j] + ball)))
+    check(f"balls of relative radius 1e-3 around X and V ({nb} entries): the exact product of random members minus the float product of the midpoints is within bound + rX (|V| + rV) + |X| rV", fb == 0, f"{fb} entries above; largest ratio {wb:.3f}")
     fu = 0; wu = 0.0; nu = 0
     for tag in range(seeds):
         p, emin, k, m, q = 53, -1074, 40, 2, 2; X = randc(rng, p, emin, -163, -158, m, k); V = randc(rng, p, emin, -163, -158, k, q)
