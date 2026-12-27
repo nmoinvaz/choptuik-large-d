@@ -201,7 +201,8 @@ double-double value. What the issue still lacks:
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Code `solver/inner_conv/cone_range.py`
 (reviewed in [A_finite_D_cone_review.md](A_finite_D_cone_review.md)), data `data/cone_range.csv` and
-`data/cone_range_nodes.csv`.
+`data/cone_range_nodes.csv`. The second solution's range, D ≥ 10002, is in
+[A_all_second_box.md](A_all_second_box.md) section 5.
 
 **Verdict.** For every real e in (0, 1/173], that is every real D ≥ 175, and every solution in the ball of its box
 (table), sup |c| ≤ m ≤ 1.5376 and e m² ≤ 0.013274 < ρ = 41/1024 = 0.040039 (ρ/(e m²) ≥ 3.01), and |Y(0, 1)| ≥ 2.719. So
