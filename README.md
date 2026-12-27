@@ -49,6 +49,7 @@ it is.
 | [γ(D)](#the-critical-exponent) | solved from D = 3.00001 to 32,000 | numerical evidence |
 | [One formula](#the-formula) | a ratio of polynomials in 1/(D − 2), D ≥ 4 | numerical evidence (a fit) |
 | [Toward D = 3](#below-d--4-and-the-limit-d--3) | Δ has a minimum near D = 3.0011 and rises below it | numerical evidence; the limit is open |
+| [At the Cauchy horizon](#past-the-light-cone) | the field's slope stays finite for D ≥ 4, not below | numerical evidence |
 | [Further echoing solutions](#further-echoing-solutions) | ten more, each at every D from 56 up | numerical evidence |
 | [Growing modes of solution n](#further-echoing-solutions) | 2n − 1 at D = ∞, for n = 1 to 10 | certified for n = 1 and 2; else numerical evidence |
 | [Solutions without an echo](#solutions-without-an-echo) | infinitely many at every real D > 3 | computer-assisted proof |
@@ -265,6 +266,30 @@ The field at the center over one period, each curve divided by its peak. In phys
 - Each echo is smaller than the last by e^Δ: 31 at D = 4, 12 at D = 10 and 5.2 at D = ∞.
 - One more echo costs Δ/(γ ln 10) digits of tuning: 4.0 at D = 4, 2.4 at D = 10 and 1.43 at D = ∞.
 
+### Past the light cone
+
+A solve ends at the past light cone of the singular point. From there we followed solutions 1 to 11 on to the future
+light cone, the Cauchy horizon, past which the equations no longer fix what happens (numerical evidence,
+[notes/CAUCHY_HORIZON.md](notes/CAUCHY_HORIZON.md)).
+
+[![The Cauchy horizon: how smooth the field is there against the dimension, and the size of the wave along it for solutions 1 to 11](solver/cauchy/data/cauchy_horizon_small.svg)](solver/cauchy/data/cauchy_horizon.svg)
+
+Near the horizon the field is a smooth part plus a part that goes like (distance to the horizon) to the power 1 + ε,
+with
+
+```math
+1+\varepsilon=\frac{D-2}{2\,(1-x)} .
+```
+
+Here x is the mean over an echo of the squared wave that runs along the horizon. At D = 4 the formula and its argument
+are Martín-García and Gundlach's[^3], and solution 1 repeats their ε.
+
+- From D = 4 up the field crosses the horizon with a finite slope, and more smoothly the higher D is.
+- Below D = 4 − 2x the slope grows without bound at the horizon, and so does the curvature. The largest x is 0.011.
+- For solutions 2 to 5 the wave nearly vanishes between D = 26 and 31, then levels off.
+
+A filled dot was solved on two grids that agree, a hollow one on one grid so far.
+
 ## Other solutions
 
 ### Further echoing solutions
@@ -395,6 +420,19 @@ Our values beside the published ones:
 They agree, with these exceptions. The published values at D = 5 are 5.8×10⁻⁵ and 9.3×10⁻⁵ high, a resolution effect in
 them. At D = 3.5 ours agrees with the first value only. The limits 0 and 5/2 are excluded.
 
+<a id="questions-in-print"></a>
+Questions that recent papers leave open, and what is found here:
+
+| Question | Answer here |
+|---|---|
+| Does Δ tend to 0 as D → 3?[^5] | Not down to D = 3.0000056: Δ [rises again](#below-d--4-and-the-limit-d--3) below D = 3.0011 |
+| Does γ tend to 0 as D → 3?[^5] | It stops falling: [lowest](#the-critical-exponent), 0.0681, near D = 3.0000111 |
+| Does γ tend to 1/2 at large D?[^5] | Yes: the growth rate at D = ∞ is [certified](#what-is-proved-and-how) |
+| Is the Cauchy horizon as smooth at large D as at D = 4?[^23] | Smoother: the power is about [(D − 2)/2](#past-the-light-cone) |
+
+Apart from the certified rate these answers are numerical evidence.
+[notes/LIT_REVIEW.md](notes/LIT_REVIEW.md) (addendum of 27 December 2026) says who asks what, and where.
+
 <a id="further-references"></a>
 [notes/PUBLISHED_WORK.md](notes/PUBLISHED_WORK.md) has the comparison point by point and further references. Every
 published value of Δ is set against ours in
@@ -411,8 +449,11 @@ published value of Δ is set against ours in
   the closest is 1.3×10⁻⁵ away ([notes/CLOSED_FORMS.md](notes/CLOSED_FORMS.md)).
 - The selection rule, our explanation of the value of Δ∞, is a conjecture. No computed value uses it
   ([SELECTION.md](SELECTION.md)).
-- Growing modes below D = 772 are counted at a few D only. Lower D with complex λ, Re λ > 6.6 and modes that are not
-  spherical are not covered ([notes/MODE_COUNT.md](notes/MODE_COUNT.md#summary)).
+- Growing modes below D = 772 are counted at a few D only. Lower D with complex λ and Re λ > 6.6
+  are not covered ([notes/MODE_COUNT.md](notes/MODE_COUNT.md#summary)).
+- Of the disturbances that are not spherical, the [rotational](proof/A_all_modes_vector.md) and the
+  [gravitational-wave](proof/A_all_modes_tensor.md) kinds die out in every case computed, D = 200 to ∞ (numerical
+  evidence). The third kind, which carries the scalar field with it, is open.
 - Collapses evolved above D = 14 ([#358](https://github.com/nmoinvaz/choptuik-large-d/issues/358)) decide nothing yet, so
   a continuously self-similar solution[^7] taking over the threshold is not excluded.
 
