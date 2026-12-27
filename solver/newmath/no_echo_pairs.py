@@ -136,6 +136,27 @@ def follow(fn):
                   f" Re reaches 0 at D = {hit(cr[::-1]):.2f}, Im reaches 0 at D = {hit(ci[::-1]):.2f}")
 
 
+def summary(fn):
+    """one line for each D and j of the table: K, the limit, the K-stable real rates and complex pairs, the stable pair nearest to zero and the real rate nearest to zero below 0"""
+    rows = [r for r in csv.reader(open(fn))][1:]; keys = []
+    for r in rows:
+        if (r[0], r[1]) not in keys: keys.append((r[0], r[1]))
+    print("| D | j | r_j | K | limit | stable real | stable pairs | moving | nearest pair | nearest real below 0 |\n|---|---|---|---|---|---|---|---|---|---|")
+    for D, j in keys:
+        rs = [r for r in rows if (r[0], r[1]) == (D, j)]; st = [r for r in rs if float(r[7]) < 1e-6]; pr = sorted((r for r in st if r[9] == "pair"), key=lambda r: -float(r[4])); re_ = sorted((r for r in st if r[9] == "real" and float(r[4]) < -1e-6), key=lambda r: -float(r[4]))
+        near = f"{float(pr[0][4]):.4f} ± {float(pr[0][5]):.4f}i" if pr else "none"; nr = f"{float(re_[0][4]):.4f}" if re_ else "-"
+        print(f"| {D} | {j} | {float(rs[0][2]):.6f} | {rs[0][6]} | {float(rs[0][8]):.1f} | {sum(r[9] == 'real' for r in st)} | {len(pr)} | {len(rs) - len(st)} | {near} | {nr} |")
+    ok = [r for r in rows if float(r[7]) < 1e-6]; pairs = [r for r in ok if r[9] == "pair"]; best = max(pairs, key=lambda r: float(r[4]))
+    print(f"\n{len(keys)} cases, {len(ok)} stable rates ({sum(r[9] == 'real' for r in ok)} real, {len(pairs)} complex pairs) and {len(rows) - len(ok)} that move; the pair nearest to zero is {float(best[4]):.4f} ± {float(best[5]):.4f}i "
+          f"(D {best[0]}, r_{best[1]}); the largest |Im| of a stable pair is {max(float(r[5]) for r in pairs):.4f}; stable pairs with Re >= 0: {sum(float(r[4]) >= 0 for r in pairs)}; "
+          f"the largest real part of a stable real rate other than 1 and the growing ones: {max(float(r[4]) for r in ok if r[9] == 'real' and float(r[4]) < 0):.4f}")
+
+
+def track(D, j, K, z0):
+    """the zero of F near z0 for this D (real D allowed), by Newton, and the strength"""
+    n = float(D) - 2; r, f = build(n, j, K); return r, newton(f, z0)
+
+
 def edge(D, j, K, lo):
     """real rates in (lo, -0.5) at K and at 5K/4: where do they stop agreeing, and what does the limit above predict"""
     n = None if D == "inf" else float(D) - 2; r, f = build(n, j, K); lim = limit(n, r, K); K2 = K + K // 4; r2, f2 = build(n, j, K2); zs = nm.real_modes(f, lo + 0.0173, -0.5, 0.1); Q = N = None
