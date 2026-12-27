@@ -425,8 +425,9 @@ not run.
 **A grid that follows the echo.** r = L sinh(x/L) with x = i h. L and h are halved each time the field's scale halves,
 and the fields go onto the new grid by 8-point interpolation in double-double. The arrays end on a surface that starts
 at r = 1.15 and moves inward at 1.02 times the run's own light speed. With the outer region kept instead, solution 1
-with nothing added reaches 2m/r = 0.5 at t = 0.496, at h = 1/256 and 1/1024: the tapered data beyond the solution's cone
-collapse. The moving end needs no T*.
+with nothing added reaches 2m/r = 0.5 at t = 0.496, at h = 1/256 and 1/1024: the tapered data beyond the solution's
+cone collapse (a run with no moving end, not tested against the errors found at the moving end below). The moving end
+needs no T*.
 
 Π̃(0) has one zero in each half echo, so three zeros in a row span one echo and give one period,
 2 ln((z2 − z1)/(z3 − z2)).
@@ -608,6 +609,33 @@ centre before either, x0 is too small and the work stops there. One x0 serves al
   times before t = 0.60, to 1e-8 of the field's size;
 - solution 1 (pair a, E = 1e-3, h = 1/512), bisected from 1e-6 on either side of p* = -0.0090614375826, gives the same
   p* to 1e-10, five-zero echoes within 1 % of 2.389189, and a threshold.
+
+**The moving end makes an error.** None of the five starts passed: each run halts when its end has come to r = 0.014 to
+0.015, sooner for a nearer start. Against the run from 1.15 at the same radii, X and Pt of the run from 1.00 differ by
+order 1 next to its end, 2m/r in its margin is 0.53 where the other has 0.06, and the halt moves with the grid (t =
+0.5857 at h = 1/512, 0.5947 at 1/1024). The exact equations allow no difference inside an end that moves faster than
+light, so this is numerical, and the outer horizon and stopped clock of the runs from 1.15 are in doubt with it.
+
+**The bar for a mended end.** Written at 04:02 UTC on 27 December 2026, before the first run of a mended end.
+Changed one at a time, in this order, at p = 0.000186112518, keeping the first that passes: A, the end's speed 1.10 then
+1.25 times light; B, a margin of 32 cells instead of 8; C, the margin's fields extrapolated from the last cells after
+every step instead of evolved. Against the run from 1.15, mended runs from r = 1.00 must show, at t = 0.55, 0.59,
+0.597, 0.602 and 0.606:
+
+1. X and Pt within 10 times the floor, at every cell 32 or more inside the new end. The floor is what one domain
+   reproduces: the run from 1.15 with 16 and with 8 steps between looks. Its largest difference sits at the centre or a
+   quarter of the way out, never within 64 cells of the end, so the floor over cells 64 or more inside is the same.
+2. 2m/r within 1 % of the run from 1.15 in the last 32 cells and the margin.
+3. A halt or label time at h = 1/512 within 0.0009 of that at 1/1024 (today 0.0090 apart).
+
+| t | 0.55 | 0.59 | 0.597 | 0.602 | 0.606 |
+| :-- | --: | --: | --: | --: | --: |
+| floor | 0 | 1.5e-6 | 3.0e-6 | 8.5e-6 | 3.6e-5 |
+
+At t = 0.55 the two floor runs had regridded at the same steps and agree exactly, so the floor of t = 0.59 serves there.
+The old end from r = 1.00 is the control that must fail bar 2: its margin is off by 22 % at t = 0.59. A mended end that
+passes then has to give solution 1 the same p* at h = 1/512 to 3.7e-6, a tenth of its change from h = 1/512 to 1/1024,
+with five-zero echoes within 1 % of 2.389189 and a threshold.
 
 Commands, from `solver/matter`, with RAW the folder `I1331-tuned-win2` of choptuik-large-d-raw2 (the states are named in
 its README):
