@@ -66,7 +66,7 @@ def grid(P0, Q0, u, fft, cap, pow2=False, mu_u=2.0):
 def conv_factor(Phi, d, eps, u):
     """the bound of the rounding of one FFT convolution, per unit of the 2-norm of its input (Lemma F): Phi the largest modulus of the stored kernel transform, d the largest distance of the
     stored transform to the exact one, eps the transform's relative error, kappa = sqrt2 gamma_2 the complex product's"""
-    kap = np.sqrt(2.0) * gam(2, u)
+    kap = np.sqrt(2.0) * gam(2, u) * (1 + np.sqrt(2.0) * u)
     return ((eps * (1 + kap) * (1 + eps) + kap * (1 + eps) + eps) * Phi + d) * (1 + 2 * u) * 1.001
 
 
@@ -140,22 +140,24 @@ def dft_axis(Z, radices, sign):
     return S.reshape(2, n, B)
 
 
-def stage_eta(r, u, first=False):
-    """the relative error of one stage in the Frobenius norm of its result: y = fl(T (F^ x)), F^ the stored DFT matrix (entries within u of the true), T^ the stored twiddles.
-    (1) |F^ - F| <= u entrywise, so |(F^ - F) x| <= u sum_j |x_j| and the array's norm grows by at most r: relative u sqrt(r) to |F x| = sqrt(r) |x|.
-    (2) the matrix product: each part is a sum of 2r products, error <= gamma_2r sum_j |F^_ij||x_j| (Cauchy-Schwarz on the part pair), the modulus is sqrt2 times that, and
-        |||F^| |x|||_F <= (1 + u) r |x|_F since |F^_ij| <= 1 + u: relative sqrt2 gamma_2r (1 + u) sqrt(r).
-    (3) the twiddle product: parts are fl(fl(a c) - fl(b d)), error <= gamma_2 (|a c| + |b d|) <= gamma_2 |x||w^|; both parts, relative sqrt2 gamma_2 (1 + u); and |w^ - w| <= u: relative u.
-    The last stage of a transform has no twiddle (a stage with m = 1 multiplies by 1)"""
-    e1 = (u + np.sqrt(2.0) * gam(2 * r, u) * (1 + u)) * np.sqrt(r)
-    return e1 if first else e1 * (1 + u) + (u + np.sqrt(2.0) * gam(2, u) * (1 + u)) * (1 + e1)
+def stage_eta(r, u, last=False):
+    """the relative error of one stage in the Euclidean norm of the whole array, relative to the exact stage output's norm sqrt(r)|x| (the proof is Lemma F2 of the note): y = fl(T^ fl(F^ x)),
+    F^ the stored DFT matrix and T^ the stored twiddles, each part within u of the true value, so each entry within sqrt2 u.
+    (a) |F^ - F|_F <= sqrt2 u r, relative to |F x| = sqrt(r)|x|: sqrt2 u sqrt(r).
+    (b) the matrix product: each part is a dot product of 2r products, error <= gamma_2r sum_j |F^_ij||x_j| (Cauchy-Schwarz pairs the two parts of a term), the entry's modulus sqrt2 times that, and
+        |F^_ij| <= 1 + sqrt2 u: relative sqrt2 gamma_2r (1 + sqrt2 u) sqrt(r).
+    (c) the twiddle product: fl(fl(ac) - fl(bd)) is within gamma_2 (|ac| + |bd|) <= gamma_2 |z||w^| per part, sqrt2 gamma_2 (1 + sqrt2 u) |z| for the entry; and |w^ - w| <= sqrt2 u.
+    The last stage of a transform has no twiddle product (m = 1)"""
+    s2 = np.sqrt(2.0); eF = s2 * np.sqrt(r) * (u + gam(2 * r, u) * (1 + s2 * u))
+    if last: return eF
+    tau = s2 * (u + gam(2, u) * (1 + s2 * u)); return eF + tau * (1 + eF)
 
 
 def own_eps_dim(radices, u):
-    """relative error of the transform of one axis (the scaled isometries compose: e_{s+1} <= e_s + eta_s (1 + e_s))"""
-    e = 0.0
-    for i, r in enumerate(radices): e = e + stage_eta(r, u, first=(i == len(radices) - 1)) * (1 + e)
-    return e
+    """relative error of the transform of one axis: the stages' normalized exact operators are isometries, so 1 + eps = prod(1 + eta_s)"""
+    e = 1.0
+    for i, r in enumerate(radices): e *= 1 + stage_eta(r, u, last=(i == len(radices) - 1))
+    return e - 1
 
 
 def own_eps(radP, radQ, u):
@@ -207,7 +209,7 @@ class FFTMats(fb.fwh.Mats):
         if not hasattr(s, "P"): s._setup()
         P, Q = s.P, s.Q; K = s._kernel(name); n, nb, nc = X.shape; dt = np.dtype(s.dt); out = np.zeros((n, len(ra), nc), dt); bi, ai = rb % Q, ra % Q; mx = 0.0
         for c0 in range(0, nc, s.group):
-            Xg = X[:, :, c0:c0 + s.group].astype(dt, copy=False); g = Xg.shape[2]; mx = max(mx, float(np.sqrt((np.abs(Xg.astype(complex)) ** 2).sum((0, 1))).max()))
+            Xg = X[:, :, c0:c0 + s.group].astype(dt, copy=False); g = Xg.shape[2]; mx = max(mx, float(np.sqrt((np.abs(Xg.astype(complex)) ** 2).sum((0, 1))).max())); assert mx < 1e100, "input norm too large: overflow is not excluded"
             if s.fft == "own": out[:, :, c0:c0 + g] = s._conv_own(K, Xg, n, bi, ai, g)
             else:
                 Xp = np.zeros((g, P, Q), dt); Xp[:, :n, bi] = Xg.transpose(2, 0, 1); Y = np.fft.fft2(Xp, axes=(1, 2)); Y *= K; Y = np.fft.ifft2(Y, axes=(1, 2))
