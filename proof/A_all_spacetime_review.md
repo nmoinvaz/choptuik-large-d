@@ -10,16 +10,17 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The checks he
 - **A spacetime?** Yes, if the certificate at the same finite D is right. Then the fields of [A_all.md](A_all.md) are an
   exact solution of Einstein's equations with a massless scalar field, regular at the center and real analytic through
   the past light cone. Such certificates close at D = 200, 300, 500, 1000, 10000 and 100000 (A_all.md 6) and for every
-  real D ≥ 279.78 (A_all.md 7, [A_all_box_second.md](A_all_box_second.md)). At D = ∞ itself there is no spacetime. But
-  the D = ∞ certificate alone gives one in every dimension above some bound (section 4), with a bound that is not made
-  explicit there.
+  real D ≥ 175 (A_all.md 7; the second program, [A_all_box_second.md](A_all_box_second.md), from D = 200). At D = ∞
+  itself there is no spacetime. But the D = ∞ certificate alone gives one in every dimension above some bound (section
+  4), with a bound that is not made explicit there.
 - **No wrong statement was found** in [A_all_spacetime.md](A_all_spacetime.md). One proof has a step to repair (section
   2, finding 1), one condition is stronger than needed (2), and three remarks are out of date or too cautious (3 to 5).
 - **The two small gaps close on paper** (section 3): smoothness in θ, and the uniqueness and place of the cone.
 - **"The critical solution"?** Its meaning in the literature is one growing mode. A float64 pilot (section 5) finds one
-  physical growing mode at D = ∞, 1000, 100 and 45, among spherical modes that are analytic at the cone. The count at
-  D = ∞ has since been *certified* ([A_all_modes.md](A_all_modes.md)). By Theorem M it serves every D above some bound,
-  which has no value yet. Modes that are not spherical are not covered.
+  physical growing mode at D = ∞, 1000, 100 and 45, among spherical modes that are analytic at the cone. The count at D
+  = ∞ has since been *certified* ([A_all_modes.md](A_all_modes.md)). By Theorem M it serves every D above some bound,
+  and [A_all_modes_box.md](A_all_modes_box.md) gives it, 10026/13 = 771.23…. Modes that are not spherical are not
+  covered.
 
 ## 2. The independent check
 
@@ -292,12 +293,12 @@ exists: every real D ≥ 200 by `nk_box.py` (A_all.md 7) and by `nk_box_second.p
 
 | rank | gap | value | effort |
 |---|---|---|---|
-| 1 | a second implementation of the D = ∞ certificate | everything rests on it | not mine to estimate. The independent review is done and did not break it (`proof/A_all_review.md` on wip/i361-nk-review, cd504f1a2) |
+| 1 | a second implementation of the D = ∞ certificate | everything rests on it | not mine to estimate. The independent review is done and did not break it (`proof/A_all_review.md` on wip/i361-nk-review, cd504f1a2). Done since: `nk_second.py` and `nk_box_second.py` are second programs ([A_all.md](A_all.md) table) |
 | 2 | (c) compare the stored solutions with each certified ball | ties the theorem to every number in the tables | minutes per D |
-| 3 | (a) the count at D = ∞ | with Theorem M: one growing mode and γ → 1/2 for every large D | 1.3 to 5 hours of computing, 15 with splitting, plus new code |
+| 3 | (a) the count at D = ∞ | with Theorem M: one growing mode and γ → 1/2 for every large D | 1.3 to 5 hours of computing, 15 with splitting, plus new code. Done: [A_all_modes.md](A_all_modes.md) |
 | 4 | (d) an explicit N₀ | "every large D" becomes "every D ≥ N₀ + 2" | `nk_box.py`; no box had closed by A_all.md 7 at 34fc5c69d. Done: every real D ≥ 200, see (c) |
-| 5 | (a) the count in boxes of 1/n | an explicit bound for one growing mode | the same count once per box |
-| 6 | (a)(i) smooth modes are analytic: *proved* for modes analytic at the center, which have the full radius ([A_all_modes_disc.md](A_all_modes_disc.md): Theorem 1 at D = ∞, Theorem 2 from D 200 up for a series that reaches past the cone). Open: smooth but not analytic modes at D = ∞, and at finite D a series that stops before the cone, reduced to the boundedness of the evolution over one period on a radial Sobolev space ([A_all_modes_smooth.md](A_all_modes_smooth.md), hypothesis (HF)) | closes the definition of a mode | on paper, with the two cited papers to read first |
+| 5 | (a) the count in boxes of 1/n | an explicit bound for one growing mode | the same count once per box. Done: [A_all_modes_box.md](A_all_modes_box.md), every real D ≥ 10026/13 |
+| 6 | (a)(i) smooth modes are analytic: *proved* for modes analytic at the center, which have the full radius ([A_all_modes_disc.md](A_all_modes_disc.md): Theorem 1 at D = ∞, Theorem 2 from D 200 up for a series that reaches past the cone). Open: smooth but not analytic modes at D = ∞, and, below D = 10026/13, a series that stops before the cone. From D = 10026/13 up the boundedness of the evolution over one period on a radial Sobolev space, hypothesis (HF) of [A_all_modes_smooth.md](A_all_modes_smooth.md), is *proved* ([A_all_modes_energy.md](A_all_modes_energy.md), Theorem E) | closes the definition of a mode | on paper, with the two cited papers to read first |
 | 7 | (b) the exterior | the naked singularity | a new solver, then a new certificate |
 | 8 | non-spherical modes, nonlinear stability | "critical" for collapse in general | open problems; no estimate |
 

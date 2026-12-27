@@ -7,6 +7,9 @@ Code: `solver/inner_conv/mode_n1.py`. Numbers: [mode_n1.csv](../solver/inner_con
 
 ## 1. Verdict
 
+*Since done:* the direct route below made the boxes of [A_all_modes_box.md](A_all_modes_box.md), which count the growing
+modes for every real D ≥ 10026/13 = 771.23… and at D = ∞. This note's N₁ is not needed.
+
 **Perturbation from D = ∞ does not give a useful N₁.** The program gives an explicit value and it is 2.6×10¹² on the
 five pieces made so far (*conditional* on the count at D = ∞ and on the drift of the center; the pieces are *numerical
 evidence*, see section 4). Three facts say why, and why no argument by norms can do much better:

@@ -416,13 +416,13 @@ r = 1.04×10⁻¹⁴, R + (Z − 1)r + Cr²/2 = −1.16×10⁻¹⁵ < 0 and Z + 
 trusted code of A_all.md, with the cut and its tests of this section). The 31-harmonic system has one zero within
 1.04×10⁻¹⁴ of a center whose Δ is 1.6438937451253575, the full center's to all printed digits; Δ_31 = 1.64389374512536 ±
 6.96×10⁻¹⁵, an interval that contains the full solution's Δ. So M = 31 is closed by the program; the log is
-`pilot_cut31_b.log` (to the raw-data repository by t5). My forecast was Z 0.95, 4 to 8 minutes and 1 GB; the run took
+`pilot_cut31_b.log` (raw folder I361-truncation-sprite). My forecast was Z 0.95, 4 to 8 minutes and 1 GB; the run took
 8.7 minutes and 0.81 GB, Z was 0.78. A block of M_b = 19 is enough here, and 126 runs of this kind (M = 9 to 259, this
 one among them) are the finite list.
 
 ### 9.2 Small M, and Theorem A's zeros
 
-Written by t5 after the runs of 2026-12-24 on dh170. Reviewed in
+Written after the runs of 2026-12-24 on dh170. Reviewed in
 [A_all_truncation_review2.md](A_all_truncation_review2.md): it stands, and its corrections are in the text.
 
 **The columns above M are not needed.** K_M maps every Y into the harmonics |μ| ≤ M, since its last product is cut
@@ -474,7 +474,7 @@ of the link.
 
 ### 9.3 The second echoing solution with 3, 5 and 7 harmonics
 
-Written by t5 after the runs of 2026-12-24 on dh170. Reviewed in
+Written after the runs of 2026-12-24 on dh170. Reviewed in
 [A_all_truncation_chain_review.md](A_all_truncation_chain_review.md): the closings stand, and its corrections are in the
 text.
 

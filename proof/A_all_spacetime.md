@@ -156,8 +156,8 @@ D = n + 2 there is a spherically symmetric solution (g, φ) of G_ab = 2n(∂_aφ
 5. the only one in the ball of the finite-n analog of Lemma 2 of A_all.md, with Δ ∈ 2π/[ω̄ − r, ω̄ + r] (ω̄ the center,
    r the radius).
 
-At D = ∞ the same ball gives Δ = 1.6438937451 ± 3.7×10⁻¹¹ (A_all.md 5, *conditional on its review*). The ± is the radius
-of the ball in which the zero is unique, a rigorous enclosure only if the certificate is.
+At D = ∞ the same ball gives Δ = 1.6438937451 ± 3.7×10⁻¹¹ (A_all.md 5; a second program closes on it too, A_all.md
+table). The ± is the radius of the ball in which the zero is unique, a rigorous enclosure only if the certificate is.
 
 **Missing before it is "the critical solution":**
 1. Exactly one growing mode: a statement about the linearization on the whole solution, not just Ω_ρ

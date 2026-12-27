@@ -3,8 +3,12 @@
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. It reviews section 9 of
 [A_all_modes_cut.md](A_all_modes_cut.md) and `solver/inner_conv/mode_cut_ball.py`, which I did not write. Code:
 `solver/inner_conv/review_mode_ball.py`, `review_mode_ball_faults.py`; data `…/data/review_mode_ball_*.csv`. I read
-section 9's lemma statements (not the code) before my paper derivations. t5's full run is not reviewed. Float64 unless
-balls.
+section 9's lemma statements (not the code) before my paper derivations. The full run is checked against its logs in
+[A_all_modes_cut_review3.md](A_all_modes_cut_review3.md) (14.2), not rerun. Float64 unless balls.
+
+**Since this review.** The ball run closed at J = 80, N = 101 and the count is *certified*, with the budget items F1 and
+F2 in the run ([A_all_modes_cut.md](A_all_modes_cut.md) 9 and 15; the third review is
+[A_all_modes_cut_review3.md](A_all_modes_cut_review3.md)).
 
 **Verdict.** The lemmas, the program and the head's ball arithmetic stand. My independent head (own matrices, remainder,
 step grid, product tree, count, resolvent bound) overlaps theirs at J 8, 20 and 30, with equal counts. Two budget items
