@@ -1,0 +1,134 @@
+# The echoing solutions from their past light cone to their future one (the Cauchy horizon)
+
+Issue #1332. Written by Claude (Anthropic) under Nathan Moinvaziri's direction.
+
+Our solvers stop at the past light cone of the singular point. This note carries solutions 1 to 11 on from there to the
+future light cone, the Cauchy horizon, for 3.075 ≤ D ≤ 150. Status of every number below: *numerical evidence*. A second
+program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md)).
+
+## 1. Result
+
+- Near the horizon the scalar field is a smooth part plus a part of size $`y^{1+\varepsilon}`$, where y is the distance
+  to the horizon, and
+
+```math
+1+\varepsilon=\frac{D-2}{2\,(1-x)} .
+```
+
+- Here x is the mean of 2p² over one echo in ln r on the horizon, and p is the slope r dφ/dr of the field along it. In
+  flat space x = 0. For solution 1 x is below 1.6×10⁻⁶ in every D, so ε is (D − 4)/2 almost exactly. The largest x is
+  0.0107 (solution 3, D 3.2).
+- **ε is the formula at the computed x.** Only the second program has read an exponent from the field itself: 1.4999 ±
+  0.0074 at D 5, where the formula gives 1.5000016, and 0.8053 ± 0.0067 at D 3.6, where it gives 0.8000007.
+- **D ≥ 4: the field's slope stays finite at the horizon**, and the field is smoother there the higher D is. At D = 4
+  this rests on x alone: ε = 1.47104399(1)×10⁻⁶, where the last digit is the difference of two stored states.
+  Martín-García and Gundlach [1] found 1.4710439(8)×10⁻⁶.
+- **D < 4: the slope across the horizon grows without bound**, like $`y^{\varepsilon}`$ with −1/2 < ε < 0, and the
+  curvature scalar with it. The change of sign is at D = 4 − 2x, so within 3×10⁻⁶ of D = 4 for solution 1. The field
+  itself and the mass stay finite, since the square of the slope is still integrable for D > 3.
+- The wave that runs along the horizon is a nearly pure tone in ln r: its third harmonic is below 0.3% of the first. Its
+  size is √x. At low D it is the larger the higher the solution. For solutions 2 to 5 it nearly vanishes between D 26
+  and 31 (1.2×10⁻⁵ to 2.1×10⁻⁵ at the lowest dimension solved) and then levels off. We do not know why, or whether it is
+  zero at one real D.
+
+![The exponent at the Cauchy horizon, and the size of the wave that runs along it](../solver/cauchy/data/cauchy_horizon.svg)
+
+| solution | D | dimensions | on two grids | smallest wave, at D | largest wave, at D |
+|---|---|---|---|---|---|
+| 1 | 3.075 to 150 | 28 | 25 | 2.24e-05, 60.3063 | 0.00123, 4.25 |
+| 2 | 3.1975 to 120 | 27 | 24 | 2.08e-05, 26 | 0.0406, 3.38125 |
+| 3 | 3.2 to 100 | 36 | 34 | 1.3e-05, 27.8642 | 0.104, 3.2 |
+| 4 | 8.5 to 46 | 17 | 9 | 1.16e-05, 28 | 0.0103, 8.5 |
+| 5 | 11 to 33.5 | 11 | 8 | 1.91e-05, 30.5 | 0.0057, 11 |
+| 6 | 13 to 46 | 7 | 1 | 3.25e-05, 31 | 0.00418, 13 |
+| 7 | 14.25 to 14.25 | 1 | 0 | 0.00392, 14.25 | 0.00392, 14.25 |
+| 8 | 21 to 46 | 7 | 2 | 7.66e-05, 40 | 0.00117, 21 |
+| 9 | 21 to 31 | 5 | 2 | 0.000189, 31 | 0.00146, 21 |
+| 10 | 25 to 47 | 5 | 3 | 5.1e-05, 38 | 0.000892, 25 |
+| 11 | 34 to 38 | 2 | 0 | 5.85e-05, 38 | 0.000174, 34 |
+
+More runs are under way. Most points of solutions 6 to 11 were solved on one grid so far.
+
+x agrees between two grids when their values differ by less than 10⁻³ of x. The column "left out" is the largest error
+of the one field equation that the program does not use (section 2).
+
+## 2. Equations
+
+Outgoing cones u = const, s = ln(r/(−u)), τ = −ln(−u), n = D − 2, b = a², g = (n − 1)(b − 1). p and m are r dφ along the
+outgoing and the ingoing ray, and K = r/(u ∂r/∂u) is 1 on the past light cone and infinite on the future one.
+
+```math
+b_s=b(2p^2-g),\quad m_s=m-gm-\tfrac n2(p+m),\quad K_s=K(1-g),\quad (1-K)\,p_s=K\,p_\tau+p-gp-\tfrac n2(p+m)
+```
+
+One equation is left over, (1 − K) b_s − K b_τ = b(2m² − g). It serves as a check at every step.
+[`equations.py`](../solver/cauchy/equations.py) derives all five from the Ricci tensor (*checked symbolically*: the
+tensor for n = 2, 3, 4 and the reduction for every n).
+
+**The exponent.** As K → ∞ the fourth equation gives p = P(τ − s), a function of r alone. The second has a periodic
+solution forced by P and a free part that falls like $`e^{-(n/2-1+\bar g)s}`$, and K grows like $`e^{(1-\bar g)s}`$. On
+the horizon the mean of g is x, by the mean of the first equation over a period. Before the horizon the two means
+differ, by up to 5×10⁻³ of x at the end of a run (solution 3, D 3.2), and the table's x is the mean of 2p². So the free
+part of m goes like $`K^{-\varepsilon}`$ with ε = (n/2 − 1 + x)/(1 − x), and the distance to the horizon goes like 1/K.
+At n = 2 this is Eq. (42) of [1], and the argument is theirs. For D < 4 it needs the free part to be there. It is: from
+K ≈ 10¹¹ to 10¹⁷ the largest |m| grows like K^0.3500 at D 3.3 and like K^0.2000 at D 3.6.
+
+**Curvature.** The curvature scalar is proportional to p m/(r² b). p and b tend to finite periodic functions, so it
+grows like m.
+
+## 3. Method
+
+[`outer_patch.py`](../solver/cauchy/outer_patch.py) starts from m and Δ on the past light cone, as the stored solves
+give them (`data/cone_data.csv`). On that cone p is the solution that is smooth across it, from its power series in s.
+Taylor steps in s then lead to s = 36 or 40, where 1/K is below 10⁻¹⁵.
+
+- **Digits.** On M points in τ the equations also have solutions that are not smooth at the past cone. They grow like
+  s^a, where a goes up to about (n/2)/min(1 − g), with the smallest value of 1 − g on that cone. From s = 0.12 to 1 this
+  loses about 0.92 a digits: 35 for solution 4 at D 23, 107 for solution 11 at D 31, 833 for solution 6 at D 8.5. So a
+  run needs 160 to 720 bits, and 64-bit arithmetic fails for solution 1 from about D 70 on.
+- **Points.** The number of points that a run needs grows like Δ (D − 2). For x to 10⁻⁵ of its value that is about 0.7
+  to 1.2 Δ (D − 2) for solutions 4 to 11, a fit to 14 pairs of runs: 110 for solution 10 at D 47. On 96 points that run
+  gives x = 8.00×10⁻⁹, on 112, 128 and 144 points 9.9954×10⁻⁹.
+- **The equation left out cannot show too few points.** On the 96 points above it holds to 4×10⁻²¹ although x is 20%
+  off, since it holds for any data on the cone, right or wrong. Only a second grid shows it. So a point counts as
+  confirmed when two grids agree, and a run of solutions 4 to 11 below the rule's number of points is left out unless
+  another grid agrees.
+- **Data on the cone.** `data/cone_data.csv` holds m at M points over half an echo, one row per solution, D, M and k:
+  the point is τ = kΔ/(2M), k = 0, …, M − 1, and τ grows toward the singular point. Over the other half m changes sign.
+  m is dφ/d ln r along the cone, with the field in the normalization R_ab = 2n ∂_aφ ∂_bφ.
+
+**Checks.**
+- `outer_patch.py check` (10 s): D 4 against [1], and D 10 from two starting points of the Taylor steps. The equation
+  left out must hold. It passes, and each of `--mutate=delta`, `half` and `sign` makes it fail.
+- States of 64 and 192 points at D 4 give the same ε to 1×10⁻⁸ of its value, and two other solves at D 5 and
+  D 20.04 agree with their partners in every digit shown.
+- [`horizon_check.py`](../solver/cauchy/horizon_check.py) is a second program with other coordinates, another form of
+  the equations and another expansion at the cone. It agrees on x to 2×10⁻⁴ for solution 1 at D 3.6, 4, 5, 6 and 10,
+  solution 2 at D 6.23125 and solution 3 at D 3.3. It works in 64-bit arithmetic, so it stops near D 10.
+- What all checks share: the field on the past light cone, from our own solvers.
+
+## 4. Open
+
+- The approach to D = 3 (solution 1 at D 3.05 did not finish in 4 hours on 480 points), and solutions 4 and up near
+  their lowest D, where the runs lose more than 150 digits.
+- What sets the size of the wave on the horizon. It is not exp(−2π²/Δ), the factor a free wave of the echo's frequency
+  picks up around a light cone (BEYOND_LIGHT_CONE.md 7): the ratio drifts from 0.2 at D 3.3 to 1.5 at D 74.
+- What lies past the horizon. The solution is not unique there [1].
+
+## 5. Commands
+
+From the root, with python-flint's or any other environment that has numpy, gmpy2 and sympy:
+
+```
+python solver/cauchy/equations.py
+python solver/cauchy/outer_patch.py check
+python solver/cauchy/outer_patch.py run 10:48 --s0=0.1
+python3 solver/cauchy/plot_cauchy.py
+```
+
+Raw output: folder I1332-horizon of the second raw-data repository, with the options of every run. It also holds the
+stored solutions of the 27 dimensions whose data on the cone are not in `data/cone_data.csv`.
+
+[1] J. M. Martín-García and C. Gundlach, *Global structure of Choptuik's critical solution in scalar field collapse*,
+Phys. Rev. D 68, 024011 (2003), arXiv:gr-qc/0304070, Eqs. (36), (42) and (63). Christian Ecker, Florian Ecker, Daniel
+Grumiller and Tobias Jechtl, arXiv:2602.10185, Sec. 8.3, pose the question for every D.
