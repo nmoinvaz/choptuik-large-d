@@ -146,7 +146,7 @@ def cmd_check():
     for lam in (0.05, 0.3, 0.7, 1.0, 1.4, 3.0, 20.0):
         f, g = float(g2_formula(lam)), g2_brute(lam); ok(f"G^2 at lam {lam} equals the brute-force maximum", abs(f - g) <= 1e-8 * g, (f, g))
     worst, nclose, nbad, _ = cmd_sets(int(KW.get("sets", 300)), int(KW.get("seed", 1)))
-    check_march(ok)
+    check_march(ok); check_lines(ok)
     ok("random sets: the margin is never above the worst map's factor", nbad == 0 and worst <= 1 + 1e-6, (worst, nbad))
     ok("random sets: at least 60 of them close", nclose >= 60, nclose)
     # the aligned map reaches the margin where only the norm and the quadratic term count: no b, c, a, d, R = |X'PF| only
@@ -407,6 +407,20 @@ def check_march(ok):
     n0 = wl2(out[1], 90.0); d = float(np.abs(out[0] - out[1][:, 130 - 90:130 + 91]).max())
     ok("marching: ||F||_w over 30 powers is below 2e-15 (a solution of the equations)", n0 < 2e-15, n0)
     ok("marching: harmonics to 90 or 130 give the same rows to 1e-17", d < 1e-17, d)
+
+
+def check_lines(ok):
+    """two lines of the argument on random data: the Cauchy constant (k (k - 1) t^(k-2) (1 - t)^2 <= 2 for 0 <= t < 1, k >= 2) and
+    |X'v| <= (1 + a)/(1 - a'') |X''v| for |1 - X'A| <= a, |1 - X''A| <= a'' (--mutate=cwrong takes (1 - a)/(1 + a''))"""
+    t = np.linspace(0, 1, 100001)[:-1]; top = max(float((k * (k - 1) * t ** (k - 2) * (1 - t) ** 2).max()) for k in list(range(2, 60)) + [100, 300, 1000])
+    ok("Cauchy constant: k (k - 1) t^(k-2) (1 - t)^2 <= 2 for k up to 1000", top <= 2.0 + 1e-12, top)
+    rng = np.random.default_rng(4); n = 30; A = rng.standard_normal((n, n)) + 1j * rng.standard_normal((n, n)) + 4 * np.eye(n); Ai = np.linalg.inv(A); worst = 0.0
+    for a, a2 in ((0.1, 0.05), (0.5, 0.3), (0.02, 0.9)):
+        for _ in range(200):
+            E1 = rng.standard_normal((n, n)) + 1j * rng.standard_normal((n, n)); E1 *= a / np.linalg.norm(E1, 2); E2 = rng.standard_normal((n, n)) + 1j * rng.standard_normal((n, n)); E2 *= a2 / np.linalg.norm(E2, 2)
+            X1 = (np.eye(n) - E1) @ Ai; X2 = (np.eye(n) - E2) @ Ai; v = rng.standard_normal(n) + 1j * rng.standard_normal(n); r = np.linalg.norm(X1 @ v) / np.linalg.norm(X2 @ v)
+            worst = max(worst, r / ((1 + a) / (1 - a2) if MUTATE != "cwrong" else (1 - a) / (1 + a2)))
+    ok("|X'v| <= (1 + a)/(1 - a'') |X''v| on 600 random pairs", worst <= 1.0, worst)
 
 
 if __name__ == "__main__":
