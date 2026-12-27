@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="882" viewBox="0 0 860 882" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="860" height="882" fill="#fcfcfb"/>
+<text x="16.0" y="28.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">How the scalar field meets the Cauchy horizon</text>
+<text x="16.0" y="44.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Its slope along rays that cross the horizon goes like (distance to the horizon) to the power ε.</text>
+<rect x="84" y="322.8" width="720" height="51.2" fill="#e7e6e2" fill-opacity="0.55"/>
+<line x1="84.0" y1="74.0" x2="84.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="181.3" y1="74.0" x2="181.3" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="181.3" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="278.6" y1="74.0" x2="278.6" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="278.6" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="375.9" y1="74.0" x2="375.9" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="375.9" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="473.2" y1="74.0" x2="473.2" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="473.2" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">7</text>
+<line x1="570.5" y1="74.0" x2="570.5" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="570.5" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="667.8" y1="74.0" x2="667.8" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="667.8" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">9</text>
+<line x1="765.1" y1="74.0" x2="765.1" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="765.1" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="84.0" y1="322.8" x2="804.0" y2="322.8" stroke="#52514e" stroke-width="1"/>
+<text x="76.0" y="326.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="84.0" y1="249.6" x2="804.0" y2="249.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="253.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="84.0" y1="176.4" x2="804.0" y2="176.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="180.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="84.0" y1="103.3" x2="804.0" y2="103.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="107.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<path d="M84.0 359.4L794.3 92.3" stroke="#7a7668" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
+<g><circle cx="113.2" cy="348.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.3: -0.349999858564</title></g>
+<g><circle cx="127.8" cy="342.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.45: -0.274999602404</title></g>
+<g><circle cx="142.4" cy="337.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.6: -0.199999278396</title></g>
+<g><circle cx="154.1" cy="333.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.72: -0.139999017434</title></g>
+<g><circle cx="159.9" cy="330.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.78: -0.109998895378</title></g>
+<g><circle cx="181.3" cy="322.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4: 0.000001471044</title></g>
+<g><circle cx="205.6" cy="313.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4.25: 0.125001710215</title></g>
+<g><circle cx="254.3" cy="295.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4.75: 0.375001740718</title></g>
+<g><circle cx="278.6" cy="286.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5: 0.500001626728</title></g>
+<g><circle cx="375.9" cy="249.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6: 1.000001005181</title></g>
+<g><circle cx="570.5" cy="176.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8: 2.000000309975</title></g>
+<g><circle cx="765.1" cy="103.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10: 3.000000112384</title></g>
+<text x="390.5" y="277.4" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">D ≥ 4: the slope stays finite</text>
+<text x="239.7" y="350.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">D &lt; 4: the slope grows without bound at the horizon</text>
+<text x="585.1" y="204.2" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">line: (D − 4)/2</text>
+<line x1="181.3" y1="313.8" x2="183.2" y2="224.9" stroke="#52514e" stroke-width="1"/>
+<text x="95.7" y="194.7" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 4: 1.47104 × 10⁻⁶</text>
+<text x="95.7" y="210.7" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">as Martín-García and Gundlach found in 2003</text>
+<text x="444.0" y="412.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension of spacetime D</text>
+<text x="30" y="224" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 30 224)">exponent ε</text>
+<text x="16.0" y="448.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The wave that runs along the horizon</text>
+<text x="16.0" y="464.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">The size of the field's slope along the horizon itself. It is a nearly pure tone in the logarithm of the radius.</text>
+<line x1="112.5" y1="492.0" x2="112.5" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="112.5" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.3</text>
+<line x1="170.1" y1="492.0" x2="170.1" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="170.1" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="224.3" y1="492.0" x2="224.3" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="224.3" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="262.7" y1="492.0" x2="262.7" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="262.7" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="316.9" y1="492.0" x2="316.9" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="316.9" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="355.3" y1="492.0" x2="355.3" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="355.3" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="463.6" y1="492.0" x2="463.6" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="463.6" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="594.7" y1="492.0" x2="594.7" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.7" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="690.0" y1="492.0" x2="690.0" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="690.0" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="784.0" y1="492.0" x2="784.0" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="784.0" y="809.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<line x1="84.0" y1="792.0" x2="804.0" y2="792.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="796.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">10⁻⁵</text>
+<line x1="84.0" y1="734.2" x2="804.0" y2="734.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="738.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">3×10⁻⁵</text>
+<line x1="84.0" y1="670.9" x2="804.0" y2="670.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="674.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">10⁻⁴</text>
+<line x1="84.0" y1="613.1" x2="804.0" y2="613.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="617.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">3×10⁻⁴</text>
+<line x1="84.0" y1="549.8" x2="804.0" y2="549.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="553.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">10⁻³</text>
+<line x1="84.0" y1="492.0" x2="804.0" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="496.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">3×10⁻³</text>
+<path d="M112.5 589.9L127.1 565.6L140.3 552.5L149.9 546.3L154.5 544.1L170.1 539.6L185.8 538.8L212.6 543.6L224.3 547.7L262.7 567.9L316.9 609.5L355.3 643.7L437.1 713.6L464.0 728.2L496.8 736.4L548.9 743.2L586.1 747.6L620.7 749.5L647.0 749.2L648.8 749.1" stroke="#52514e" stroke-width="1" fill="none"/>
+<g><circle cx="112.5" cy="589.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.3: 4.6647e-04</title></g>
+<g><circle cx="127.1" cy="565.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.45: 7.4055e-04</title></g>
+<g><circle cx="140.3" cy="552.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.6: 9.4974e-04</title></g>
+<g><circle cx="149.9" cy="546.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.72: 1.0689e-03</title></g>
+<g><circle cx="154.5" cy="544.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.78: 1.1141e-03</title></g>
+<g><circle cx="170.1" cy="539.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4: 1.2129e-03</title></g>
+<g><circle cx="185.8" cy="538.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4.25: 1.2330e-03</title></g>
+<g><circle cx="212.6" cy="543.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4.75: 1.1252e-03</title></g>
+<g><circle cx="224.3" cy="547.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5: 1.0414e-03</title></g>
+<g><circle cx="262.7" cy="567.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6: 7.0894e-04</title></g>
+<g><circle cx="316.9" cy="609.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8: 3.2144e-04</title></g>
+<g><circle cx="355.3" cy="643.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10: 1.6762e-04</title></g>
+<g><circle cx="437.1" cy="713.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 16.76: 4.4406e-05</title></g>
+<g><circle cx="464.0" cy="728.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 20.0437: 3.3619e-05</title></g>
+<g><circle cx="496.8" cy="736.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 25.0797: 2.8797e-05</title></g>
+<g><circle cx="548.9" cy="743.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 36.0732: 2.5312e-05</title></g>
+<g><circle cx="586.1" cy="747.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 47.0082: 2.3246e-05</title></g>
+<g><circle cx="620.7" cy="749.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 60.3063: 2.2424e-05</title></g>
+<g><circle cx="647.0" cy="749.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 73: 2.2584e-05</title></g>
+<g><circle cx="648.8" cy="749.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 74: 2.2614e-05</title></g>
+<text x="444.0" y="830.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension of spacetime D</text>
+<text x="30" y="642" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 30 642)">size of the wave</text>
+<text x="16.0" y="870.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/cauchy/data/cauchy_horizon.csv: 20 dimensions, solution 1</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="870" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

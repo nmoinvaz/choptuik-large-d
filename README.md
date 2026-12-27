@@ -264,6 +264,16 @@ The field at the center over one period, each curve divided by its peak. In phys
 - Each echo is smaller than the last by e^Δ: 31 at D = 4, 12 at D = 10 and 5.2 at D = ∞.
 - One more echo costs Δ/(γ ln 10) digits of tuning: 4.0 at D = 4, 2.4 at D = 10 and 1.43 at D = ∞.
 
+### Past the light cone
+
+A solve ends at the past light cone of the singular point. From there solution 1 can be followed on to the future light
+cone, the Cauchy horizon, past which the equations no longer fix what happens. We did so from D = 3.3 to TOPD (numerical
+evidence, [notes/CAUCHY_HORIZON.md](notes/CAUCHY_HORIZON.md)).
+
+- For D ≥ 4 the field crosses the horizon with a finite slope, and more smoothly the higher D is.
+- Below D = 4 its slope grows without bound at the horizon, and so does the curvature.
+- D = 4 is the borderline case. There the slope is only just finite, as Martín-García and Gundlach found[^3].
+
 ## Other solutions
 
 ### Further echoing solutions
