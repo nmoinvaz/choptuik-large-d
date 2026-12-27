@@ -204,21 +204,28 @@ dh610 (peak 41.9 GiB) and exits 0. With its constants `far_weighted_block_join.p
 | a | 0.02 | 0.0365 |
 | Z, λ | 0.772, 0.77 | 0.7635, 0.80 |
 | R | | 2.744×10⁻¹⁶ |
-| allowed / R | 30 | 32.7 |
+| allowed / R | 30 | 32.79 |
 | radius 2R/(1 − Z) in \|·\|_* | | 2.32×10⁻¹⁵ |
 
 **So the equations at D = 100 have exactly one zero within 2.32×10⁻¹⁵ of the centre in |·|_*, it is real, and its period
 is Δ(100) = 1.7450264844328232 ± 1.2×10⁻¹⁵.** Status: *certified* by one program, given Lemma R, the strip lemmas,
 Higham's theorem *(unverified)*, LAPACK's Cholesky and python-flint. The block's bounds, the constants of the centre and
 the closing test are each reviewed ([block](A_far_weighted_block_review.md), [constants](A_far_weighted_cert_review.md),
-[test and defect](A_far_weighted_join_review.md)). The full run has no second implementation. The direct solve's Δ,
-1.74502648443282311 (delta_all.csv), lies 5.2×10⁻¹⁷ from the centre's.
+[test and defect](A_far_weighted_join_review.md)), and so is the run ([run](A_far_d100_run_review.md)): another program
+joins its constants to the same result and finds its float64 block norms again. No second program bounds them. The
+direct solve's Δ, 1.74502648443282311 (delta_all.csv), lies 5.2×10⁻¹⁷ from the centre's.
 
 - a is larger than the 0.02 that the defect's bound was stored for. The join multiplies |X′PF| by (1 + a)/1.02, which
   gives 1.899×10⁻¹⁶.
 - The review asked for an assertion that the iteration's factor in the defect's bound is large enough: 1.986 times the
   block program's term is needed and 2 is taken. The first version compared 2.98 with 2, counting the factor 1.5 twice,
   and stopped this run's join. It now compares 1.986 with 2, and fires when the factor is made larger than 2.
-- **Light cone.** The centre has e‖c‖² ≤ 0.02294 in the ℓ¹ norm at ρ = 0.04, below ρ by the factor 1.74. The change of c
-  between the centre and the zero is not bounded in that norm, so for the zero itself this is *numerical evidence*.
+- **Light cone.** The zero's light cone lies inside the disc: |x − x₀|_* ≤ 2.32×10⁻¹⁵ gives ‖ΔY‖₁ + |Δω| ≤ 1.373×10⁻¹³
+  by Cauchy–Schwarz (Σ w⁻² ≤ 1364.92 over all coefficients, 550.07 over the block). The four rows of
+  [A_finite_D_review.md](A_finite_D_review.md) section 3 then give ‖Δc‖₁ ≤ 2.02×10⁻¹³ and e‖c‖₁² ≤ 0.022935 < ρ = 0.04,
+  and |Y(0, 1)| ≥ 2.743. *Certified* in balls from the centre's norms, which are float64 sums with their error added
+  ([A_far_d100_run_review.md](A_far_d100_run_review.md) section 5). So the
+  zero is a spacetime, smooth at the centre and across its past light cone: the theorem of
+  [A_all_spacetime.md](A_all_spacetime.md) section 5 applies. Its (H) is the zero, and its (H₂) follows from Lemma H of
+  the [review](A_all_spacetime_review.md), which needs the contraction constant of E's equation below 1 (0.369 here).
 - One dimension: nothing is certified between D = 100 and 150, or between 150 and 175.
