@@ -35,13 +35,14 @@ coarse and the count says nothing. signs puts the values of a log of --scan=a,b,
 check, exit 1 when one fails: a gauge row's rate is mu, to the bar at the largest M and to 1e-6 below it; the first
 solution's gamma at its largest M is hp/data/gamma_all.csv's, best row at that D, to that row's error or the bar,
 whichever is larger; the rates of the largest two M of a mode agree to 1e-6; and a mode's constraint falls by half or
-more from each M to the next. A zero that violates the constraint at both M is no mode and is not compared. Every box
+more from each M to the next. At one M its signed size can cross zero between two D, so it is compared with the largest at the
+smaller M within 10% of D - 3. A zero that violates the constraint at both M is no mode and is not compared. Every box
 closes, every row's basis is the one the boxes give, and every row has its state's residual. The signs change once at
 each D and M, between the rates next to 0 (the gauge zero), and are the same at every D of one M: an odd number of real
 zeros crossing a rate between two D would change one. An ellipse of rt_rings.csv counts the table's zeros and the gauge zeros 0
 and mu inside it, conjugates too, less the state's poles. A log made with --mutate=coef must fail the second; --mutate=drop
 takes a zero out of a closed box, basis calls a found row winding, sign turns one sign, ratio sets a box's to 0.6, and
-ring adds 1 to an ellipse's count: each must fail.
+ring adds 1 to an ellipse's count, and stays gives each mode the constraint it has at the next smaller M: each must fail.
 
 zeros takes FILE of `rtshoot modes STATE --beyn=re,im,a,b,points,columns --out=FILE`, the columns M(rate)^-1 V on an ellipse, and
 gives every zero of det M inside it with its vector, by the contour integrals of W.-J. Beyn (arXiv:1003.1580, Linear Algebra Appl.
@@ -228,8 +229,13 @@ def mutated(rows, boxes, rings, how):
         boxes[0]["ratio"] = "0.6"
     elif how == "ring":
         rings[0]["count"] = str(int(rings[0]["count"]) + 1)
+    elif how == "stays":
+        for r in modes(rows):
+            q = coarser(rows, r["solution"], float(r["D"]), int(r["M"]), complex(float(r["rate"]), float(r["rate_im"])))
+            if q and r["constraint"] and q["constraint"]:
+                r["constraint"] = q["constraint"]
     elif how:
-        sys.exit(f"--mutate={how}: drop, basis, sign, ratio or ring")
+        sys.exit(f"--mutate={how}: drop, basis, sign, ratio, ring or stays")
 
 
 def check_basis(rows, boxes):
@@ -312,7 +318,9 @@ def check(path, bar, how=None):
         q = coarser(rows, r["solution"], float(r["D"]), int(r["M"]), complex(float(r["rate"]), float(r["rate_im"])))
         true = r["kind"] not in ("violates", "unresolved")
         if q and r["constraint"] and q["constraint"] and q["kind"] != "violates" and (true or q["kind"] != "unresolved"):
-            line(r, f"rate {float(r['rate']):.4f} constraint over M {q['M']}'s", float(r["constraint"]) / float(q["constraint"]), 0.5)
+            near = max(float(w["constraint"]) for w in rows if w["constraint"] and all(w[c] == q[c] for c in ("solution", "M", "kind"))
+                       and abs(float(w["D"]) - float(r["D"])) <= 0.1 * (float(r["D"]) - 3) and abs(float(w["rate"]) - float(q["rate"])) < 0.05)
+            line(r, f"rate {float(r['rate']):.4f} constraint over M {q['M']}'s", float(r["constraint"]) / near, 0.5)
         if not true:
             continue
         if r["kind"] == "gauge: shift of u" and r["rate_im"] == "0":

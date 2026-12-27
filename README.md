@@ -46,7 +46,7 @@ it is.
 | [Limit of Δ, fitted](#the-limit-d--) | two fits of the points agree with it | conditional on Δ analytic in 1/D |
 | [Limit of γ](#the-critical-exponent) | 1/2 | certified for 1/λ; γ = 1/λ is the standard scaling argument[^2] |
 | [Δ(D)](#values) | solved from D = 3.0000056 to 10⁵ | numerical evidence |
-| [γ(D)](#the-critical-exponent) | solved at D = 4 to 61 and 74 to 32,000 | numerical evidence |
+| [γ(D)](#the-critical-exponent) | solved from D = 3.00001 to 32,000 | numerical evidence |
 | [One formula](#the-formula) | a ratio of polynomials in 1/(D − 2), D ≥ 4 | numerical evidence (a fit) |
 | [Toward D = 3](#below-d--4-and-the-limit-d--3) | Δ has a minimum near D = 3.0011 and rises below it | numerical evidence; the limit is open |
 | [Further echoing solutions](#further-echoing-solutions) | ten more, each at every D from 56 up | numerical evidence |
@@ -246,6 +246,7 @@ The maximum agrees with the published one within its error:
 - Three methods reach down: double-double solves to D = 3.04315, a tilted chart to 3.0062, and solves in Reiterer and
   Trubowitz's variables[^10] to 3.0000056 ([notes/LOW_D.md](notes/LOW_D.md),
   [notes/RT_LOW_END.md](notes/RT_LOW_END.md)).
+- The exponent γ falls to 0.0681 near D = 3.0000111 and rises below it ([GAMMA.md](GAMMA.md), section 1.4).
 - Ecker et al.[^5] fit their values to Δ ≈ 3.88 (D − 3)^0.15, which goes to 0 at D = 3. For that, Δ would have to turn
   down again below D = 3.0000056.
 - [notes/LOWD_FIGURES.md](notes/LOWD_FIGURES.md) compares that law, Bland's point at D = 3.02[^4] and our own fit for

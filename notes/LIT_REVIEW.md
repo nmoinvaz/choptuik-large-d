@@ -4224,7 +4224,7 @@ is new here.
 | Question | Who asks it, where | What we have |
 |---|---|---|
 | Does Δ → 0 as D → 3⁺? | EEGJ, arXiv:2602.10185, Sec. 8.2, conjecture 4; EEG, arXiv:2611.07007, outlook ("substantially higher spectral resolution") | Δ falls to 1.917 near D 3.00115, then rises to 2.966 at D 3.0000055853 ([LOW_D_LIMIT.md](LOW_D_LIMIT.md)); the limit is not known |
-| Does γ → 0 as D → 3⁺, and how fast? | EEGJ, Sec. 8.2, conjecture 5; their lowest D is 3.05 | γ down to D 3.003 in `solver/rt/data/rt_modes.csv`, still falling |
+| Does γ → 0 as D → 3⁺, and how fast? | EEGJ, Sec. 8.2, conjecture 5; their lowest D is 3.05 | γ down to D 3.0000097 in `solver/rt/data/rt_modes.csv`; it is lowest, 0.0681, near D 3.0000111 and rises below ([GAMMA.md](../GAMMA.md) 1.4) |
 | Does γ → 1/2 at large D? | EEGJ, conjecture 2; EEG: "has not yet been verified by human analysis" | γ to D 32,000 ([GAMMA.md](../GAMMA.md)); the growing mode at D = ∞ is certified |
 | Δ∞ and the other large-D numbers "from first principles" | EEG, outlook: "an outstanding analytical challenge"; they expect corrections e^(−1/ε) | Δ∞ certified to 8.7×10⁻¹⁹; no closed form found ([README](../README.md#closed-forms-tested-and-excluded)) |
 | The solution between the past light cone and the Cauchy horizon, and its smoothness there | EEG, outlook (D = 4: C¹, not C²); EEGJ, Sec. 8.3 ("straightforward numerically") | nothing past a small neighborhood of the past light cone; the equations there are in [BEYOND_LIGHT_CONE.md](BEYOND_LIGHT_CONE.md) 2 |

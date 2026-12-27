@@ -162,6 +162,34 @@ out), read by `hp/second_rates.py` at 12 values of λ from 0.1 to 12 in quad-dou
   2 as D grows, and here it is 0.00044 below. What sets this solution apart at D = ∞ is the pair beside it (section 6),
   which a scan of the real axis cannot see.
 
+### 1.4 Toward D = 3 the exponent has a minimum (#1274)
+
+Below D 3.003 the exponent comes from the solutions in Reiterer and Trubowitz's variables
+([notes/RT_FORMULATION.md](notes/RT_FORMULATION.md)), cut to 48, 64 or 96 points in time. `rtshoot modes` finds the
+growing rate there, and `solver/rt/data/rt_modes.csv` holds 25 values of D from 3.00276 down to 3.0000097
+(*numerical evidence*). The table shows nine of them, each at its largest number of points.
+
+| D | points | γ | change from fewer points |
+|---|---|---|---|
+| 3.002755859 | 64 | 0.092503187 | 4×10⁻¹³ |
+| 3.00125 | 64 | 0.085281751 | 4×10⁻¹³ |
+| 3.000359946 | 64 | 0.077926692 | 2×10⁻¹⁰ |
+| 3.000093553 | 64 | 0.072866856 | 1×10⁻⁹ |
+| 3.000023254 | 64 | 0.069124774 | – |
+| 3.00001461 | 96 | 0.068291763 | 1×10⁻⁸ |
+| 3.000011712 | 96 | 0.068105159 | 5×10⁻⁹ |
+| 3.000010708 | 96 | 0.068103027 | 6×10⁻⁹ |
+| 3.000009748 | 96 | 0.068170489 | 2×10⁻⁸ |
+
+**The exponent stops falling.** It reaches its lowest value, 0.0681, near D = 3.0000111 (the cubic in ln(D − 3)
+through the four values around it) and is 0.0682 again at D 3.0000097. The rise is 7×10⁻⁵, and going from 64 to
+96 points moves the values there by 2×10⁻⁸ at most. The linearized constraint of each growing mode holds to 2×10⁻³
+of its size or better.
+
+**Where it ends.** 48 points are too few below D 3.00004, where they differ from 64 points by more than 10⁻⁶ in the
+rate, so the table has none there. At D 3.0000072 the solve for the rate did not converge on 96 points, so how the
+exponent goes on toward D = 3 is open.
+
 ## 2. What the literature says
 
 - **Rozali and Way**, "Gravitating scalars and critical collapse in the large D limit", arXiv:1807.10283 (2018);
