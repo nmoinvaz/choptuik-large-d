@@ -21,6 +21,7 @@ import concurrent.futures
 import functools
 import json
 import os
+import re
 import resource
 import sys
 import time
@@ -218,8 +219,8 @@ def cheb(N):
 
 
 def split(text):
-    """the degrees of the pieces: 8x16+72 is eight pieces of degree 16 and one of 72"""
-    return [int(q.split("x")[-1]) for q in str(text).split("+") for _ in range(int(q.split("x")[0]) if "x" in q else 1)]
+    """the degrees of the pieces: 8x16+72 is eight pieces of degree 16 and one of 72; what follows an @ is for log_chain.py"""
+    return [int(q.split("x")[-1]) for q in re.sub("@[0-9]+", "", str(text)).split("+") for _ in range(int(q.split("x")[0]) if "x" in q else 1)]
 
 
 def lay(degrees, breaks):
@@ -284,8 +285,9 @@ class Log:
         return F
 
     def factors(s, J, rank): return Factors(J, rank)
-    def sides(s, Y, Z): return [(slice(None), s.delta(Y), s.delta(Z), s.ddU(Y) * 2)]                                                    # points, U dY/dU, U dZ/dU, 2 dY/dU there
-    def mix(s, rows): return rows[0]
+    def sides(s, Y, Z, y, z): return [(slice(None), s.delta(Y), s.delta(Z), s.ddU(Y) * 2)]                                                    # points, U dY/dU, U dZ/dU, 2 dY/dU there
+    def mix(s, rows, y=None, z=None): return rows[0]
+    def trim(s, x): return x
 
     def fields(s, y, z, l):
         """y, z: [harmonic part, point], l the harmonics of ln h -> values on the lines, and what the tangent needs"""
@@ -296,9 +298,9 @@ class Log:
     def res(s, x, tangent=False):
         y, z, l, w = s.unpack(x); Y, Z, Q, Li, A, F, E, c, h, u, g, h0, H, rho = s.fields(y, z, l); e, e1, N = s.e, s.e1, s.N; I = np.eye(N + 1); q = -1 if s.mutate == "kinetic" else 1; k, m, nf = 2 * s.K, N + 1, s.nf
         l1t = s.Ct @ l[:, None]; lt = h * (s.a1 * l1t + s.beta2 * s.gt) / H; Bty, Btz = s.Bt @ y, s.Bt @ z; sides = []
-        for i, dY0, dZ0, YU in s.sides(Y, Z): Zi, rh = Z[:, i], rho[:, i]; sides.append((i, dY0, dZ0, YU, Zi + e * (Zi + rh * dZ0 * (2 * q) + u[:, i] * E[:, i] * Zi), YU * rh / H[:, i] + E[:, i] * Y[:, i], Bty[:, i] - lt[:, i] * rh * dY0, Btz[:, i] - lt[:, i] * rh * dZ0))
+        for i, dY0, dZ0, YU in s.sides(Y, Z, y, z): Zi, rh = Z[:, i], rho[:, i]; sides.append((i, dY0, dZ0, YU, Zi + e * (Zi + rh * dZ0 * (2 * q) + u[:, i] * E[:, i] * Zi), YU * rh / H[:, i] + E[:, i] * Y[:, i], Bty[:, i] - lt[:, i] * rh * dY0, Btz[:, i] - lt[:, i] * rh * dZ0))
         xh = exp((s.C @ l[:, None] + ln(s.nd)) * 0.5); c1 = exp(g @ s.at1.T)
-        R = *s.mix([(s.P @ (Y[:, i] + rho[:, i] * dY0 * 2 + w * yt - c[:, i] * W), s.P @ (Z[:, i] * 2 + rho[:, i] * dZ0 * 2 + w * zt - c[:, i] * V)) for i, dY0, dZ0, YU, W, V, yt, zt in sides]), s.PC @ (c1 / xh - 1 + w * l1t * 0.5); f = s.arr(np.zeros(s.size + 1))
+        R = *s.mix([(s.P @ (Y[:, i] + rho[:, i] * dY0 * 2 + w * yt - c[:, i] * W), s.P @ (Z[:, i] * 2 + rho[:, i] * dZ0 * 2 + w * zt - c[:, i] * V)) for i, dY0, dZ0, YU, W, V, yt, zt in sides], y, z), s.PC @ (c1 / xh - 1 + w * l1t * 0.5); f = s.arr(np.zeros(s.size + 1))
         f[:nf // 2], f[nf // 2:nf], f[nf:-1], f[-1:] = R[0].reshape(-1), R[1].reshape(-1), R[2].reshape(-1), y[1, :1]
         if not tangent: return f
         J = s.lines(w, Y, Z, Li, A, E, c, u, H, rho, sides, lt, c1 / xh, q); iA, ch = 1 / (A * A), c1 / xh
@@ -336,6 +338,7 @@ class Log:
     def newton(s, x, it=8, tol=1e-12, show=True, near=5.0, rank=None, fine=None):
         """a step with the factors of an earlier state counts only if it is a tenth of the last one; else the factors are made anew.  fine: the same grid in
         quad-double; the state is then kept, and the residual formed, in quad-double"""
+        x = s.trim(x)
         if fine:
             s.join(x); fine.bends(s.gam); fine.k = [quad(v) for v in getattr(s, "k", [])]; x = quad(x); res = lambda v: low(fine.res(v))
         else: res = s.res
