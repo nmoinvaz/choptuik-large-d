@@ -31,7 +31,7 @@ of e; on each, with e a ball, this program computes by itself, in python-flint b
 The program prints, per box, the largest m, the largest e m^2, the least rho/(e m^2), the least |Y(0, 1)|, and the e where each is.  It also checks, at
 --defect points of each box, that the polynomial solves the selection equation Y = A(c Z) there (|defect| < 1e-5), which a polynomial read for another
 box does not.  `run` exits 0 when every interval has e m^2 < rho and |Y(0, 1)| > 0, E contracts on every ball, the defect is small and the intervals
-cover the box exactly (Fractions).  Controls, each exiting 1: --mutate=cone (m times 3); nochange (a left out of m: `planted --rscale=1e6` sees it, since
+cover the box exactly (Fractions).  Controls, each exiting 1: --mutate=cone (m times 3: it needs a box with rho/(e m^2) below 9); nochange (a left out of m: `planted --rscale=1e6` sees it, since
 the float64 solver's c at a point 1e6 r away is above it); dropsub (the last interval of a box left out); wrongbox (the polynomial of the box before
 the last read for the last: the defect); `nodes --mutate=cone`.  Exit 0 only when the cone holds and every check holds, 1 otherwise."""
 import argparse
@@ -424,7 +424,7 @@ def run(cfg):
         names = [b["name"] for b in boxes]
         polys[names[-1]] = polys[names[-2]]
     rows, ok = [], True
-    rho = Fraction(cfg.rho)
+    rhos = sorted({Fraction(json.load(open(f, encoding="utf-8"))["rho"]) for f in polys.values()})
     with mp.get_context("spawn").Pool(cfg.procs, initializer=worker_init, initargs=(polys,)) as pool:
         for b in boxes:
             parts = split(b["lo"], b["hi"], cfg.sub)
@@ -466,7 +466,7 @@ def run(cfg):
                 dd = lambda e: "inf" if e == 0 else str(2 + 1 / e)
                 w.writerow([r_["box"], r_["end"], r_["e_lo"], r_["e_hi"], dd(r_["e_hi"]), dd(r_["e_lo"]), f_(r_["m"], 12), f_(r_["e_m2"], 8), f_(r_["rho_over_e_m2"], 8), f_(r_["y01"], 10),
                             f_(r_["a"], 4), f"{r_['r']:.4e}", f_(r_["reach"], 3), r_["intervals"], r_["N"], r_["L"], int(r_["ok"])])
-    print("PASS" if ok else "FAIL", f"(rho = {rho}, every interval needs e m^2 < rho, |Y(0,1)| > 0, E's contraction on the ball, the selection defect small, and the intervals to cover the box)")
+    print("PASS" if ok else "FAIL", f"(rho = {', '.join(map(str, rhos))}, every interval needs e m^2 < rho, |Y(0,1)| > 0, E's contraction on the ball, the selection defect small, and the intervals to cover the box)")
     return 0 if ok else 1
 
 
@@ -534,8 +534,8 @@ def planted(cfg):
     """float64 fields of c_change_89.make_fields (an FFT solver that shares nothing with this program) at the center and at perturbed points, against this
     program's bounds at the radius r times --rscale: |c| of the center, then |c(x')| <= m and |c(x') - c(x)| <= a for each perturbation of size r'"""
     import numpy as np
-    b = parse_box(cfg.box[0]); e = Fraction(cfg.at[0]); mut = cfg.mutate; Pf, Lf = 40, 120
-    P = read_poly(b["poly"]); rho = P["rho"]; cheb = Cheb(b["lo"], b["hi"]); rp = b["r"] * Fraction(cfg.rscale)
+    b = parse_box(cfg.box[0]); e = Fraction(cfg.at[0]); mut = cfg.mutate; Pf = 40
+    P = read_poly(b["poly"]); Lf = max(120, max(P["lay"].mu) + 39); rho = P["rho"]; cheb = Cheb(b["lo"], b["hi"]); rp = b["r"] * Fraction(cfg.rscale)
     s = float(cheb.s_of(fq(e)).mid()); K = P["K"]; Tm = [math.cos(m * math.acos(s)) for m in range(K)]
     Y0 = np.zeros((Pf + 1, 2 * Lf + 1), complex)
     ly = P["lay"]
