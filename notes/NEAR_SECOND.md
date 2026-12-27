@@ -422,9 +422,9 @@ fixed before any run: g = e^(−((r−0.4)/0.15)²) + e^(−((r+0.4)/0.15)²), h
 not run.
 
 **A grid that follows the echo.** r = sinh(x/L) L with x = i h. L and h are halved each time the field's scale halves,
-and the fields go onto the new grid by 8-point interpolation in double-double. The arrays end on a surface that starts at
-r = 1.15 and moves inward at 1.02 times the run's own light speed. With the outer region kept instead, solution 1 with
-nothing added reaches 2m/r = 0.5 at t = 0.496, at h = 1/256 and 1/1024: the tapered data beyond the solution's cone
+and the fields go onto the new grid by 8-point interpolation in double-double. The arrays end on a surface that starts
+at r = 1.15 and moves inward at 1.02 times the run's own light speed. With the outer region kept instead, solution 1
+with nothing added reaches 2m/r = 0.5 at t = 0.496, at h = 1/256 and 1/1024: the tapered data beyond the solution's cone
 collapse. The moving end needs no T*.
 
 | solution 1, nothing added | half-echo periods from the zeros of Π̃(0) | distance to solution 1 at the zeros |
@@ -478,7 +478,8 @@ the runs stayed on a solution (distance to solution 1 / to solution 2, at h = 1/
 | p = −0.008 | 0.028/0.002 | 0.099/0.074 | 0.196/0.232 | | 2.4902 |
 
 - The measurement works on solution 2 itself: with nothing added the half-echo period is near 2.902559.
-- With E = 1e-3 the runs are on solution 2 at the first zero and have left it by the second. No half echo of it is clean.
+- With E = 1e-3 the runs are on solution 2 at the first zero and have left it by the second. No half echo of it is
+  clean.
 - They are not shown to be on solution 1 either: after zero 1 the fields of p = 0 are 0.11 to 0.52 from solution 1.
   Its 2.3875 is not an echo of solution 1.
 - Likely reason (an inference, not tested): solution 2's modes of 1.3643, 2.0489 and 2.8109 (section 9) grow by about
