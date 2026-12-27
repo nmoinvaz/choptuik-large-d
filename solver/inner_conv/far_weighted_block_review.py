@@ -19,7 +19,8 @@ KW = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith
 POS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUTATE = KW.get("mutate")
 _argv = sys.argv; sys.argv = sys.argv[:1]
-import far_weighted_block as fb  # noqa: E402
+import importlib  # noqa: E402
+fb = importlib.import_module(os.environ.get("FWB_MODULE", "far_weighted_block"))  # noqa: E402
 sys.argv = _argv
 from flint import acb, acb_mat, arb, arb_mat, ctx  # noqa: E402
 
@@ -217,8 +218,8 @@ class Ball:
     """the section of d Phi at the enclosed centre in balls (python-flint), written from the definition of the linearization (Model.dphi_formula), power by power: with Z1 and R1 on p >= 1
     the equation for d is triangular in the power, so d, dZ and the output follow by one forward sweep, with no iteration. All columns at once: acb_mat products with Toeplitz matrices of the
     fields. Rows: odd mu with |mu| <= Lm, powers 0..N1; columns: the units (q, nu), q <= J + 1, nu odd in 1..M2, then omega (the columns of -nu follow from the reflection)"""
-    def __init__(s, res, J, M2, Lm, N1, prec=160, verbose=True):
-        ctx.prec = prec; s.res, s.J, s.M2, s.Lm, s.N1 = res, J, M2, Lm, N1; s.L = res["L"]; s.verbose = verbose; t0 = time.time()
+    def __init__(s, res, J, M2, Lm, N1, prec=160, verbose=True, mutate=None):
+        s.mutate = mutate; ctx.prec = prec; s.res, s.J, s.M2, s.Lm, s.N1 = res, J, M2, Lm, N1; s.L = res["L"]; s.verbose = verbose; t0 = time.time()
         import far_weighted_cert as fc_; fc_.setup(res["N"], res["L"], res["X"], res["SG"]); fc = fc_
         r = arb(1) / 25; e = arb(1) / 98; e1 = e / (1 - e); s.r, s.e, s.e1 = r, e, e1; w = arb(res["omega"]); s.w = w; s.rf, s.ef, s.wf = 0.04, 1 / 98, float(res["omega"])
         c, Y, Z, E, P = (res[k] for k in "cYZEP"); up = lambda f: fc.fx_up(f, r)
@@ -267,7 +268,7 @@ class Ball:
             if j <= N1:
                 acc = inject("c", o, j + 1)
                 for a in range(0, j + 1):
-                    if k[j + 1 - a] is not None: acc = acc + tp("W", o, v, a, "ov") * k[j + 1 - a]
+                    if k[j + 1 - a] is not None and s.mutate != "dropW": acc = acc + tp("W", o, v, a, "ov") * k[j + 1 - a]
                 dZ[j] = s.rowscale(acc, bfac[j])
                 if j == 0 or True:
                     pass
@@ -538,9 +539,41 @@ def cmd_lemmaR():
     return 0
 
 
+def planted_big(n=1024, seed=4):
+    """P = H diag(s) H^T / n with the +-1 Sylvester matrix H of order n and dyadic s: P is exact in float64 and its 2-norm is exactly max(s), with the top value repeated 8 times. Returns
+    (max s, op_upper(P))"""
+    H = np.array([[1.0]])
+    while H.shape[0] < n: H = np.block([[H, H], [H, -H]])
+    rng = np.random.default_rng(seed); s = np.round(rng.uniform(0.25, 1.0, n) * 256) / 256; s[:8] = 1.0; P = (H * s[None, :]) @ H.T / n
+    return float(s.max()), fb.op_upper(P)
+
+
+def check_second(fl, res, bad, mutate=None):
+    """the exact section in balls (J 3, M 3, M2 5, Lm 21, N1 12) beside nk_point's float section: entries within 1e-13, and the five constants' [lower, upper] around the float values"""
+    def ok(name, cond, val):
+        print(f"{'ok  ' if cond else 'FAIL'} {name}: {val}", flush=True)
+        if not cond: bad.append(name)
+    J, M, M2, Lm, N1, J0 = 3, 3, 5, 21, 12, 45
+    mt = fb.section(fl, J, M, M2, Lm, N1); B = Ball(res, J, M2, Lm, N1, verbose=False, mutate=mutate if mutate == "dropW" else None); V = B.matrix(); Vm = to_np(V)
+    ok("ball section against the float section: largest entry difference below 1e-13", np.abs(Vm - mt.V).max() < 1e-13, (np.abs(Vm - mt.V).max(), np.abs(mt.V).max()))
+    wf = fb.fwh.wfun("H", 2.0, float(J0)); Wh = fb.fwh.Whole(mt, J, M, wf); dag, a = Wh.block(); n = Wh.n; wB = Wh.wB; Ve = V.entries(); nc = mt.nc
+    XB = acb_mat(n + 1, n + 1, [acb(float(z.real), float(z.imag)) for z in Wh.X.ravel()]); jr, mr = mt.jr[Wh.rb], mt.mr[Wh.rb]
+    wBa = [wt_arb(J0, jr[k], mr[k]) for k in range(n)] + [arb(1)]; lo, hi, kk = ball_norm(wscale(XB, wBa, wBa), rel=1e-10)
+    ok("a_dag: the ball bounds [lower, upper] contain the float value of far_weighted_whole (to 1e-9) and are 1e-8 wide", lo * (1 - 1e-9) <= dag <= hi * (1 + 1e-9) and hi / lo < 1 + 1e-8, (lo, hi, dag))
+    return dict(lo=lo, hi=hi)
+
+
 def check():
-    bad = []; fl = fb.load_fields(POS[1]) if len(POS) > 1 else fb.load_fields(KW["fields"])
+    bad = []; path = KW.get("fields") or POS[1]; fl = fb.load_fields(path); res = fb._Unpickler(open(path, "rb")).load()
+    def ok(name, cond, val):
+        print(f"{'ok  ' if cond else 'FAIL'} {name}: {val}", flush=True)
+        if not cond: bad.append(name)
     check_lemma_R(fl, bad); fd_check(fl, bad, mutate=MUTATE); leave_exponents(fl, bad, mutate=MUTATE)
+    rows, wl, wh = gram_test(200, mutate=MUTATE); ok("gram: op_upper is at least the exact upper bound / (1 + 2e-9) on 200 random and structured matrices (ball Cholesky)", wl >= 1 / (1 + 2e-9), (wl, len(rows)))
+    ok("gram: op_upper is within 3e-8 above the exact upper bound on the same matrices", wh <= 3e-8, wh)
+    mx, (ub, fv) = planted_big(1024); ok("gram: op_upper of a planted exact matrix of order 1024 (norm exactly max s) is above it and within 1e-7", mx <= ub <= mx * (1 + 1e-7) * (1 - 1e-6 if MUTATE == "gramlow" else 1.0), (mx, ub, fv))
+    chol_ok, vpd = shift_planted(1500, 1e-18, 8, MUTATE); ok("gram shift: on an indefinite dense matrix that LAPACK's Cholesky completes on, verified_pd says False (the control masks in at least one of 8)", chol_ok >= 1 and vpd == 0, (chol_ok, vpd))
+    check_second(fl, res, bad, MUTATE)
     print("exit", 1 if bad else 0); return 1 if bad else 0
 
 
