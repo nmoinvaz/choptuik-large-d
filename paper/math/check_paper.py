@@ -140,6 +140,7 @@ t2 = " ".join(note("A_all_truncation2.md").split()); has("Theorem on every odd M
 has("second programs", "\\pm8.93\\times10^{-15}", "\\pm4.7\\times10^{-20}", ok="8.93×10⁻¹⁵" in s2 and "4.7e-20" in (ROOT / "findings.csv").read_text())
 b2 = rows(DATA / "nk_box_second.csv"); b3 = rows(DATA / "nk_box_second_wide.csv"); has("second program to D 200", "\\file{nk_box.py} & \\file{nk_box_second.py}, $D\\ge200$ &", ok=max(Fr(r["e_hi"]) for r in b2) == min(Fr(r["e_lo"]) for r in b3) and max(Fr(r["e_hi"]) for r in b3) == Fr(1, 198))
 has("single certificate below 175", "one program, at $D=150$", ok="| 150 | 84, 31" in a)
+has("single certificate at 100", "in a weighted mean-square norm, at $D=100$", ok="| D = 100 alone, in a weighted mean-square norm" in a)
 has("Ecker et al.: the fit, D up to 200 (notes/REF_CHECK.md)", "$\\Delta\\approx1.6439+10.37/D$", ok="Δ ≈ 1.6439 + 10.37/D − O(1/D²)" in (ROOT / "notes/REF_CHECK.md").read_text(encoding="utf-8"))
 FREE = {"175": "the range of the theorem", "200": "the range of the second program and of the Lean proof", "173": "1/173 = 1/(175 - 2)", "772": "the range of the mode count, 2 + 10000/13 = 771.2 rounded up", "2000": "1/2000 = 1/(2002 - 2)", "198": "1/198 = 1/(200 - 2)"}
 rest = [x for x in re.findall(r"(?<![\w.{])\d[\d.]*\d|\d", re.sub(r"\\(label|ref|eqref|cite|file)(\[[^]]*\])?\{[^}]*\}", " ", left)) if len(x.replace(".", "").lstrip("0")) >= 3 and x not in FREE]

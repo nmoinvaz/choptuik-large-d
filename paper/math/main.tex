@@ -405,8 +405,8 @@ known from the stability of viscous shocks~\cite{BarkerZumbrun2016}.
 
 The theorems leave the following open.
 \begin{itemize}
-\item For $3<D<\Dlow$ there is a proof only at $D=4$~\cite{ReitererTrubowitz2019} and, by one program, at
-$D=150$. The computed solution continues there without a gap~\cite{companion}.
+\item For $3<D<\Dlow$ there is a proof only at $D=4$~\cite{ReitererTrubowitz2019} and, by one program, at $D=150$
+and, in a weighted mean-square norm, at $D=100$ (\file{proof/A_far_weighted_block.md}). The computed solution continues there without a gap~\cite{companion}.
 \item The mode count has no certificate for $D<772$. For $D\ge772$ it covers every spherical mode that is smooth across
 the past light cone, and at $D=\infty$ every one that is analytic at the center. Modes at $D=\infty$ that are smooth but
 not analytic, and non-spherical modes, are not covered.
@@ -438,10 +438,10 @@ term, and must then fail.
 cone and shares only the equations, has 254 stored solutions for $\Dlow\le D\le299.6$. All lie inside the enclosures. At the
 four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times10^{-22}$ of the midpoint.
 \item \emph{Formal proof.} The step from the bounds to the branch is proved in Lean~4 with Mathlib, without
-\file{sorry}: \file{lean/DSS/NKCertificate.lean}, theorems \file{certificate} and \file{certificate_inf}. Its hypotheses
-are the bounds $R$, $\kappa$ and $C$ on the first four ranges ($D\ge200$), that $F$ is differentiable in the ball and continuous in $e$, that
-the center and $V$ are continuous in $e$ and $V$ is the identity plus an operator of finite rank, and the three distances
-at their joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
+\file{sorry}, for every real $D\ge\Dlow$ and $D=\infty$: \file{lean/DSS/NKFiveFinal.lean}, theorem
+\file{certificate5_poly_numbers_smooth_D}. On each of the five ranges its hypotheses are the bounds $R$, $\kappa$ and $C$,
+the bounds that make Eq.~\eqref{eq:Efix} a contraction, and that $V$ is the identity plus an operator of finite rank. They also include
+the stored frequencies of the centers, that their coefficients are real, and their distances at the four joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
 \item \emph{This text.} \file{paper/math/check_paper.py} compares every printed number of three or more
 digits with the stored output or, for the runs at $D=\infty$ and Theorem~\ref{th:trunc}, with the note that records it.
 \end{itemize}
