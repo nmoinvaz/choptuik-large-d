@@ -147,6 +147,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RT_LOW_END.md](RT_LOW_END.md) | Δ of the first solution down to D 3.0000056 |
 | [RT_RESIDUAL_HP.md](RT_RESIDUAL_HP.md) | the RT shooting states in 45 digits (#1328, #1195) |
 | [RT_SHOOT_REVIEW.md](RT_SHOOT_REVIEW.md) | independent review of the RT shooting solver |
+| [SCALAR_MODES_EQS.md](SCALAR_MODES_EQS.md) | Scalar-type perturbations on a time-dependent scalar-field background: the equations (#1335) |
 | [SECOND_ORDER.md](SECOND_ORDER.md) | The 1/n² coefficients of Δ and γ from the inner problem, and EEG's NNLO |
 | [SECOND_PROGRAM.md](SECOND_PROGRAM.md) | The limits and the growing modes at D = infinity, by a second program |
 | [SECOND_SOLUTION.md](SECOND_SOLUTION.md) | The second echoing solution at finite D (#1326) |
