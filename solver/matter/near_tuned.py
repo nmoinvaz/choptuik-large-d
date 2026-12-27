@@ -1,11 +1,14 @@
 """near_tuned.py: which echoing solution a collapse reaches when one parameter is tuned (#1331; notes/NEAR_SECOND.md 10).
 
     near_tuned.py data --state=SERIES.npz [--like=S.npz] [--K=512] --out=base.npz     (needs multidouble)
-    near_tuned.py run --data=base.npz --p=P --out=run.npz [--pair=a|b] [--E=1e-3] [--zeros=16] [--no-regrid]
-                      [--mutate=two|stretch|shallow] [--bh=0.5] [--chunk=16] [--poke=1] [--at=T1,T2]     (needs numba)
+    near_tuned.py run --data=base.npz --p=P --out=run.npz [--pair=a|b] [--E=1e-3] [--zeros=16] [--no-regrid]     (needs numba)
+                      [--mutate=two|stretch|shallow] [--bh=0.5] [--chunk=16] [--poke=1] [--at=T1,T2]
+                      [--x0=1.15] [--speed=1.02] [--margin=8] [--fill]     (the end; scan and bisect take these too)
     near_tuned.py bisect --data=base.npz --lo=P --hi=P --dir=OUT [--pair=a|b] [--E=1e-3] [--procs=11] [--tol=1e-14]
                          [--x0=1.15]
     near_tuned.py scan --data=base.npz --lo=P --hi=P --dir=OUT [--n=17] [--E=1e-3] [--procs=11]
+    near_tuned.py mend --ref=R.npz --floor=F.npz TEST.npz ... [--mutate=shift]   (the bar for a mended end; runs
+                      made with --at; exit 1 on a missed time)
     near_tuned.py ends DIR --out=FILE.csv            (how each stored run of DIR ended, sorted by p)
     near_tuned.py relabel DIR ... [--mutate=bh]      (the stored runs labelled again; exit 1 if a label differs)
     near_tuned.py analyze DIR [OFF.npz ...]          (writes DIR/analysis.json; OFF: runs with p off p*)
@@ -160,17 +163,19 @@ def interpolate(ro, so, rn, npts):
 
 
 class Engine:
-    """ell_collapse_dd's stepper on the radii r; the arrays end MARGIN cells beyond the end at the radius edge, which
-    moves inward at SPEED times the run's own light speed"""
+    """ell_collapse_dd's stepper on the radii r; the arrays end margin cells beyond the end at the radius edge, which
+    moves inward at speed times the run's own light speed. fill: after every step the margin's fields are not the
+    evolved ones but the cubic through the last four cells up to the end"""
 
-    def __init__(self, r, s, nd, edge):
+    def __init__(self, r, s, nd, edge, speed=SPEED, margin=MARGIN, fill=False):
+        self.speed, self.margin, self.fill = speed, margin, fill
         arr, self.consts = ec.coeffs_from([Decimal(float(v)) for v in r], nd, 0.5)
         self.ar = np.ascontiguousarray(np.concatenate([arr["cX"], arr["cPp"], arr["cPm"], arr["sc"]]))
         self.grid = arr["r"], arr["h"], arr["p0"], arr["rp0"], arr["qc"]
         self.n_hl = ec.dd(nd)
         self.r, self.s, self.edge = r, np.ascontiguousarray(s), edge
         N = r.size
-        self.n = min(N, int(np.searchsorted(r, edge, side="right")) + MARGIN)
+        self.n = min(N, int(np.searchsorted(r, edge, side="right")) + margin)
         a, b, alpha, lnal = (np.zeros((2, N)) for _ in range(4))
         a[0] = b[0] = alpha[0] = 1.0
         self.mu = np.zeros(N)
@@ -209,10 +214,31 @@ class Engine:
         """up to chunk steps from t = th + tl towards t = stop: t, the rows (t hi, lo, Pt(0) hi, lo, ...), the status
         (0 stop reached, 1 trapped inside the end, 3 not finite, 4 the end is at the centre)"""
         rec = np.zeros((chunk, 8))
-        th, tl, m, status, self.edge, self.n = ec._advance(
-            self.s, th, tl, stop, 0.0, 0.3, rec, 0, self.edge, self.n, MARGIN, *self.n_hl, *self.metric, *self.work,
-            *self.grid, self.consts.copy(), self.ar, GHOSTS, SPEED, 2, np.zeros((0, 3)))
+        m, status = 0, 2
+        for i in range(chunk if self.fill else 1):
+            part = rec[:i + 1] if self.fill else rec
+            th, tl, m, status, self.edge, self.n = ec._advance(
+                self.s, th, tl, stop, 0.0, 0.3, part, m, self.edge, self.n, self.margin, *self.n_hl, *self.metric,
+                *self.work, *self.grid, self.consts.copy(), self.ar, GHOSTS, self.speed, 2, np.zeros((0, 3)))
+            if self.fill:
+                self.fill_margin()
+            if status != 2:
+                break
         return th, tl, rec[:m], status
+
+    def fill_margin(self):
+        """the margin's fields from the cubic in r through the last four cells up to the end, and the metric again"""
+        i = self.inside()
+        if i < 4 or i >= self.n:
+            return
+        r0 = self.r[i - 4:i]
+        for k in range(i, self.n):
+            w = [np.prod([(self.r[k] - r0[b]) / (r0[a] - r0[b]) for b in range(4) if b != a]) for a in range(4)]
+            for j in (0, 2, 4):
+                hi = sum(w[a] * self.s[j, i - 4 + a] for a in range(4))
+                lo = sum(w[a] * self.s[j + 1, i - 4 + a] for a in range(4))
+                self.s[j, k], self.s[j + 1, k] = ec.two_sum(hi, lo)
+        ec._solve_inside(self.s[:, :self.n], *self.metric, *self.grid, self.n - 1)
 
 
 def norm(s, r, reach):
@@ -241,7 +267,7 @@ STALL_T, STALL_LOOKS = 1e-9, 500   # a run whose t gains less than STALL_T in ST
 
 
 def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None, bh=BH_MU, chunk=CHUNK, poke=1.0,
-           at=(), x0=X0):
+           at=(), x0=X0, speed=SPEED, margin=MARGIN, fill=False):
     """one run. Only the cells up to the end can end it. bh: the 2m/r^(D-3) that ends it as a black hole. poke: the
     margin's fields are multiplied by this after every chunk (a test). at: times at which the fields up to the end are
     kept, the run stepping onto each"""
@@ -255,7 +281,8 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     g, hb = BUMPS[pair]
     s[4], s[5] = add_dd(s[4], s[5], size * E * g(r) + size * p * hb(r))
     nd = Decimal(D - 2)
-    en = Engine(r, s, nd, x0)
+    end = dict(speed=speed, margin=margin, fill=fill)
+    en = Engine(r, s, nd, x0, **end)
     M0 = norm(en.s, r, x0)
     peak, smin, stage = M0, 1.0, 1.0
     sdeep = 1.0             # the smallest scale seen BH_DEPTH or more inside the end; smin, which steps the grid, sees all
@@ -335,7 +362,8 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         if outcome:
             break
         if len(fixed) < len(at) and status == 0:
-            fixed.append((th, en.r[:inside].copy(), en.s[:, :inside].copy()))
+            fixed.append((th, en.r[:inside].copy(), en.s[:, :inside].copy(),          # then every cell, margin included
+                          en.r[:en.n].copy(), en.s[:, :en.n].copy(), en.mu[:en.n].copy()))
         if found:
             n = min(int(np.searchsorted(en.r, 8 * smin)) + 1, far)
             snaps.append((t_last, smin, en.r[:n].copy(), en.s[2, :n].copy(), en.s[4, :n].copy()))
@@ -352,7 +380,7 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
             new = new[new <= old[-1]]
             on = new / 1.01 if mutate == "stretch" else new
             fields_ = interpolate(old, np.ascontiguousarray(en.s[:, :m]), on, 2 if mutate == "two" else NPTS)
-            en = Engine(new, fields_, nd, en.edge)
+            en = Engine(new, fields_, nd, en.edge, **end)
             if log:
                 log(f"regrid {regrids}: s {smin:.3e} t {th:.9f} cells {en.n} end {en.edge:.4f}")
         if poke != 1.0:
@@ -360,7 +388,8 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
     if shallow is not None and outcome in ("long", "time"):
         outcome, why = "undecided", "shallow"
     meta = dict(state=info["state"], p=p, K=K, pair=pair, E=E, size=size, regrid=regrid, mutate=mutate, bh=bh,
-                poke=poke, x0=x0, halt_depth=halt_depth, outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin,
+                poke=poke, x0=x0, speed=speed, margin=margin, fill=fill,
+                halt_depth=halt_depth, outcome=outcome, t_end=th, steps=steps, regrids=regrids, cells_end=int(en.n), smin=smin,
                 smin_deep=sdeep,
                 M0=M0, max_mu=mumax, max_mu_at=mumax_at, deep_mu=deep, deep_mu_at=deep_at, end_mu=endmu,
                 end_mu_at=endmu_at, peak_depth=peak_depth, why=why, shallow=shallow,
@@ -372,8 +401,9 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
 
 def save(path, meta, zs, snaps, hist, centre, fixed=()):
     keys = {}
-    for i, (t, r, f) in enumerate(fixed):
+    for i, (t, r, f, all_r, all_s, all_mu) in enumerate(fixed):
         keys[f"at{i}_t"], keys[f"at{i}_r"], keys[f"at{i}_s"] = t, r, f
+        keys[f"at{i}_all_r"], keys[f"at{i}_all_s"], keys[f"at{i}_all_mu"] = all_r, all_s, all_mu
     for i, (t, smin, r, X, Pt) in enumerate(snaps):
         keys[f"snap{i}"] = np.stack([r, X, Pt])
     np.savez_compressed(path, meta=json.dumps(meta), zeros=zs, hist=hist, centre=centre, snap_t=np.array([v[0] for v in snaps]),
@@ -783,6 +813,77 @@ def endings(folder, out):
     return 0
 
 
+END_DEPTH, FLOOR_DEPTH, MU_REL = 32, 64, 0.01
+
+
+def kept(path):
+    """the fields a run kept with --at, every cell: {time: (r, s, 2m/r, cells up to the end)}"""
+    d = np.load(path)
+    out, i = {}, 0
+    while f"at{i}_all_r" in d.files:
+        out[round(float(d[f"at{i}_t"]), 9)] = (d[f"at{i}_all_r"], d[f"at{i}_all_s"], d[f"at{i}_all_mu"], len(d[f"at{i}_r"]))
+        i += 1
+    return out
+
+
+def against(ref, test):
+    """the test at its own radii against the reference, at cells END_DEPTH or more inside the REFERENCE's end: each
+    cell's number from the test's own end (negative: its margin), its radius, the difference of X and Pt over the field's
+    size, and the two 2m/r. The reference is interpolated where the two grids differ"""
+    rr, sr, mr, ir = ref
+    rt, st, mt, it = test
+    n = int(np.searchsorted(rt, rr[ir - 1 - END_DEPTH], side="right"))
+    if n <= len(rr) and np.array_equal(rr[:n], rt[:n]):
+        sa, ma = sr[:, :n], mr[:n]
+    else:
+        sa = interpolate(rr, np.ascontiguousarray(sr), rt[:n], NPTS)
+        even = np.zeros((6, len(rr)))
+        even[2] = mr                                        # a row with even parity at the centre
+        ma = interpolate(rr, even, rt[:n], NPTS)[2]
+    size = max(np.abs(sr[2, :it]).max(), np.abs(sr[4, :it]).max())
+    field = np.maximum(*(np.abs((st[j, :n] - sa[j]) + (st[j + 1, :n] - sa[j + 1])) for j in (2, 4))) / size
+    return it - 1 - np.arange(n), rt[:n], field, mt[:n], ma
+
+
+def mend(ref, floor, tests, mutate=""):
+    """the bar for a mended end: at each time of the reference, X and Pt within 10 times the floor at every cell
+    END_DEPTH or more inside the test's end, and 2m/r within 1 % of the reference's in the last END_DEPTH cells and the
+    margin. The floor is the difference between ref and floor, the same domain with other looks, at cells FLOOR_DEPTH or
+    more inside; where they agree exactly, the next time's. Returns the number of times missed.
+    --mutate=shift sets each test cell against the reference one cell out"""
+    R, F = kept(ref), kept(floor)
+    low = {}
+    for t in sorted(R):
+        depth, _, field, _, _ = against(R[t], F[t])
+        low[t] = float(field[depth >= FLOOR_DEPTH].max())
+    for t in sorted(low, reverse=True):
+        if not low[t]:
+            low[t] = low[min(v for v in low if v > t)]
+    missed = 0
+    for path in tests:
+        T = kept(path)
+        print(os.path.basename(path))
+        print(f"   {'t':>6s} {'floor':>8s} {'X, Pt 32 in':>11s} {'2m/r end':>9s} {'end r':>8s}")
+        for t in sorted(R):
+            if t not in T:
+                print(f"   {t:6.3f} {low[t]:8.1e}   not reached")
+                missed += 1
+                continue
+            if mutate == "shift":
+                rt, st, mt, it = T[t]
+                T[t] = (rt, np.roll(st, -1, axis=1), np.roll(mt, -1), it)
+            depth, r, field, mt, ma = against(R[t], T[t])
+            worst = float(np.nanmax(field[depth >= END_DEPTH])) if (depth >= END_DEPTH).any() else float("nan")
+            near = depth < END_DEPTH
+            rel = np.abs(mt[near] - ma[near]) / np.abs(ma[near])
+            rel = float(rel.max()) if near.any() and np.isfinite(rel).all() and np.isfinite(field).all() else float("inf")
+            ok = worst <= 10 * low[t] and rel <= MU_REL
+            missed += not ok
+            print(f"   {t:6.3f} {low[t]:8.1e} {worst:11.2e} {rel:9.2e} {r[depth >= 0].max():8.5f} {'PASS' if ok else 'FAIL'}")
+    print(f"{missed} times missed" + (f" (mutated: {mutate})" if mutate else ""))
+    return missed
+
+
 def margin_change(off, on):
     """at each kept time, the largest change of X and Pt in each of BINS cells from the end, over the field's size"""
     a, b = np.load(off), np.load(on)
@@ -1070,6 +1171,12 @@ def check(path, mutate="", part=""):
     return len(missed)
 
 
+def end_kw(kw):
+    """the end's settings from the command line"""
+    return dict(x0=float(kw.get("x0", X0)), speed=float(kw.get("speed", SPEED)), margin=int(kw.get("margin", MARGIN)),
+                fill="fill" in kw)
+
+
 def main():
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     kw = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
@@ -1081,7 +1188,7 @@ def main():
             kw["data"], float(kw["p"]), kw.get("pair", "a"), float(kw.get("E", 1e-3)), int(kw.get("zeros", 16)),
             "no-regrid" not in kw, kw.get("mutate", ""), log=lambda m: print(m, flush=True),
             bh=float(kw.get("bh", BH_MU)), chunk=int(kw.get("chunk", CHUNK)), poke=float(kw.get("poke", 1.0)),
-            x0=float(kw.get("x0", X0)),
+            **end_kw(kw),
             at=[float(v) for v in kw["at"].split(",")] if "at" in kw else ())
         save(kw["out"], meta, zs, snaps, hist, centre, fixed)
         print(json.dumps(meta))
@@ -1091,14 +1198,16 @@ def main():
         return 0
     if pos[:1] == ["bisect"]:
         more = dict(pair=kw.get("pair", "a"), E=float(kw.get("E", 1e-3)), zeros=int(kw.get("zeros", 40)),
-                    x0=float(kw.get("x0", X0)))
+                    **end_kw(kw))
         return bisect(kw["data"], float(kw["lo"]), float(kw["hi"]), kw["dir"], int(kw.get("procs", 11)),
                       float(kw.get("tol", 1e-14)), more)
     if pos[:1] == ["scan"]:
         more = dict(pair=kw.get("pair", "a"), E=float(kw.get("E", 1e-3)), zeros=int(kw.get("zeros", 40)),
-                    x0=float(kw.get("x0", X0)))
+                    **end_kw(kw))
         return scan(kw["data"], float(kw["lo"]), float(kw["hi"]), int(kw.get("n", 17)), kw["dir"],
                     int(kw.get("procs", 11)), more)
+    if pos[:1] == ["mend"]:
+        return 1 if mend(kw["ref"], kw["floor"], pos[1:], kw.get("mutate", "")) else 0
     if pos[:1] == ["ends"]:
         return endings(pos[1], kw["out"])
     if pos[:1] == ["relabel"]:
