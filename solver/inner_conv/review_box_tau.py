@@ -100,7 +100,7 @@ def tau(Nz, N0, XA, xr, mut=None):
         if mut == "x0": xx = B(1.0)
         d0 = (u["Y1"] + u["Z1"] * u["c"] / r) / (1 - qx); arg = lambda src, d: u["Z1"] * (u["W"] * d / 2 + src) + u["R1"] * d; pw = lambda e: xx ** (-int(e))
         te = pw(tail_exp(N0)) * (u["P"] + t * r * u["E"] * (u["P"] + u["E"])); td = pw(tail_exp(N0) - (J + 1)) * (u["Y1"] + arg(u["c"] / r, d0))
-        zs = u["Z"] * k / w0; dw = u["Z1"] * zs / (1 - qx); tw = pw(tail_exp(N0)) * arg(zs, dw); used.append(float(x))
+        zs = u["Z"] * k / w0; dw = u["Z1"] * zs / (1 - qx); tw = pw(tail_exp(N0)) * arg(zs, dw); used.append((float(x), float(qx.upper())))
         TE = te if TE is None or te < TE else TE; Td = td if Td is None or td < Td else Td; Tw = tw if Tw is None or tw < Tw else Tw
     if TE is None: return np.inf, np.inf
     dE = TE / (1 - q); dc = n["c"] * ((rho * dE / 2).exp() - 1); dW = dc * n["Y"]; dZ = dW / rho; dG = dc * n["Z"] + n["c"] * dZ + dc * dZ
@@ -125,13 +125,20 @@ def rounding_terms(Nz, tV_stored300):
 
 
 def tau_stage(argv):
-    Nz = load(argv[0]); i = int(Nz["i"]); a = load(argv[1]); b = load(argv[2]); xr = rounding_terms(Nz, b["tV"]); out = {}
+    Nz = load(argv[0]); i = int(Nz["i"]); a = load(argv[1]); b = load(argv[2]); xr = rounding_terms(Nz, b["tV"]); out = {}; ok = True
     for N0 in (210, 300) + tuple(int(v) for v in OWN.get("tail", "").split(",") if v):
         r = tau(Nz, N0, float(a["XA"]), xr[:2], MUT); out[N0] = r
-        print(f"sample {i}: N0 {N0}: my tV {r[0]:.6e}, tF {r[1]:.6e} (best weights {r[2]}); ", end="")
-        if N0 in (210, 300): s = a if N0 == 210 else b; print(f"stored tV {float(s['tV']):.6e}, tF {float(s['tF']):.6e}; ratios {r[0] / float(s['tV']):.4f}, {r[1] / float(s['tF']):.3f}", end="")
+        print(f"sample {i}: N0 {N0}: my tV {r[0]:.6e}, tF {r[1]:.6e} (weights {[x for x, _ in r[2]]}); ", end="")
+        if N0 in (210, 300): s = a if N0 == 210 else b; print(f"stored tV {float(s['tV']):.6e}, tF {float(s['tF']):.6e}; mine/stored {r[0] / float(s['tV']):.4f}, {r[1] / float(s['tF']):.3f}", end="")
         print(f"; TE, Td, Tw = {r[3][0]:.2e}, {r[3][1]:.2e}, {r[3][2]:.2e}", flush=True)
-    ok = out[210][0] >= float(a["tV"]) * 0.0 and out[210][1] > 0
+    bad = [(x, qx) for x, qx in out[300][2] if not qx < 1]
+    if bad: print("a weight is used where E's equation does not contract (q >= 1):", bad); ok = False
+    for N0, s in ((210, a), (300, b)):
+        for mine, st, what in ((out[N0][0], float(s["tV"]), "tV"), (out[N0][1], float(s["tF"]), "tF")):
+            if not 0.05 < mine / st < 50: print(f"my {what} at N0 {N0} is {mine / st:.3g} times the stored one: more than 20 times apart"); ok = False
+    f210, f300 = out[210][1] - xr[1], out[300][1] - xr[1]; xmax = max(x for x, _ in out[300][2]); rate = (f300 / f210) if f210 > 0 and f300 > 0 else 0.0
+    print(f"tF without the X' rounding term: {f210:.3e} at 210, {f300:.3e} at 300: falls by {f300 / f210 if f210 > 0 else float('nan'):.3e}; the weight {xmax} gives {xmax ** -90.0:.3e} (the rate a weight x gives is x^-90)")
+    if not (f210 > 0 and f300 <= 1e3 * xmax ** -90.0 * f210): print("it does not fall like the weight's power"); ok = False
     return 0 if ok else 1
 
 
@@ -189,7 +196,10 @@ class Dense:
     def __init__(s, N, G, rho, e, w, Y):
         s.N, s.G, s.rho, s.e, s.w = N, G, rho, e, w; s.e1 = e / (1 - e); s.Y = Y; s.mu = np.fft.fftfreq(G, 1.0 / G); j = np.arange(N + 1)[:, None]; s.jj = j
         s.Hv = 1 / (1 + s.e1 * (2 * np.arange(N + 1) + 2)); s.Ae = (1 + e * (2 * j + 1)) / (2 * j + 1 + 1j * s.mu[None] * w); s.Bf = 2 * (j + 1) / ((2 * j + 2 + 1j * s.mu[None] * w) * rho)
-    def frozen(s, N0): return s.Hv if N0 is None else s.Hv[np.minimum(np.arange(s.N + 1), N0)]
+    def frozen(s, N0, zero=False):
+        if N0 is None: return s.Hv
+        if zero: return np.where(np.arange(s.N + 1) <= N0, s.Hv, 0.0)
+        return s.Hv[np.minimum(np.arange(s.N + 1), N0)]
     def mul(s, f, g):
         out = np.empty_like(f)
         for n in range(s.N + 1): out[n] = np.einsum("mg,mg->g", f[:n + 1], g[n::-1])
@@ -257,8 +267,8 @@ def direct_stage(argv):
     cols = [(j, m) for j in range(0, J + 2) for m in range(1, M + 1, 2)]; ws = [1.02, 1.05, 1.1, 1.15, 1.2, 1.25, 1.27, 1.29, 1.31, 1.35]
     for e in [float(v) for v in OWN.get("e", "0.0005,0.002,0.008").split(",")]:
         D = Dense(N, G, rho, e, w, Y); f0 = D.fields(D.frozen(None)); XA = 1 + e
-        for N0 in (60, 68, 76, 84):
-            f1 = D.fields(D.frozen(N0)); T = tau_dense((f0, f1), ws, N0, rho, e, w)
+        for N0, zero in [(v, False) for v in (60, 68, 76, 84)] + [(v, True) for v in (60, 68, 76, 84)]:
+            f1 = D.fields(D.frozen(N0, zero)); T = tau_dense((f0, f1), ws, N0, rho, e, w)
             fn = lambda a: np.abs(np.fft.fft(a, axis=1) / G).sum(); dF = fn(D.A(f1["G"]) - D.A(f0["G"])); act = 0.0; actd = 0.0
             for (j, m) in cols:
                 h = np.zeros_like(Y); h[j] = np.exp(1j * m * th); K1, d1 = D.column(f1, h, False); K0, d0 = D.column(f0, h, False); act = max(act, fn(K1 - K0)); actd = max(actd, fn(d1 - d0))
@@ -267,10 +277,10 @@ def direct_stage(argv):
             bad = [k_ for k_, v_ in stage.items() if v_ > T[k_]]
             if bad: print("  a stage is above its bound:", {k_: (stage[k_], T[k_]) for k_ in bad}); ok = False
             bound, boundw, boundF = XA * T["kc"], XA * T["kw"], XA * T["dG"]; good = act <= bound and actw <= boundw and dF <= boundF
-            ok &= good; out.append((e, N0, act, bound, actw, boundw, dF, boundF))
-            print(f"e {e:.4f} N0 {N0}: change of the columns {act:.3e} (bound {bound:.3e}, x{bound / act if act else np.inf:.2g}), of omega's {actw:.3e} ({boundw:.3e}), of F {dF:.3e} ({boundF:.3e}); weights {T['used'][-1] if T['used'] else None}; {'ok' if good else 'VIOLATED'}", flush=True)
+            ok &= good; out.append((e, N0 + 1000 * zero, act, bound, actw, boundw, dF, boundF))
+            print(f"e {e:.4f} N0 {N0}{' (H = 0 above N0)' if zero else ''}: change of the columns {act:.3e} (bound {bound:.3e}, x{bound / act if act else np.inf:.2g}), of omega's {actw:.3e} ({boundw:.3e}), of F {dF:.3e} ({boundF:.3e}); weights {T['used'][-1] if T['used'] else None}; {'ok' if good else 'VIOLATED'}", flush=True)
     for e in sorted({v[0] for v in out}):
-        r = [v for v in out if v[0] == e]; print(f"e {e}: change of the columns falls by {r[0][2] / r[-1][2]:.3g} from N0 {r[0][1]} to {r[-1][1]}, the bound by {r[0][3] / r[-1][3]:.3g}; F: {r[0][6] / r[-1][6]:.3g} against {r[0][7] / r[-1][7]:.3g}")
+        r = [v for v in out if v[0] == e and v[1] < 1000]; print(f"e {e}: change of the columns falls by {r[0][2] / r[-1][2]:.3g} from N0 {r[0][1]} to {r[-1][1]}, the bound by {r[0][3] / r[-1][3]:.3g}; F: {r[0][6] / r[-1][6]:.3g} against {r[0][7] / r[-1][7]:.3g}")
     return 0 if ok else 1
 
 
@@ -343,6 +353,22 @@ def ez_check(N=27, ds=(8, 14, 20, 24), mut=None):
     return 0 if ok else 1
 
 
+# every control of this file, run as a process with the exit code it must give: selftest NORMS13 NORMS0 ELL13 DIR210 DIR300 (directories with the stored samples of both powers)
+def selftest(argv):
+    n13, n0, ell, d210, d300 = argv[:5]; me = os.path.abspath(__file__); opt = ["--rho=1/36", "--Jc=130", "--Mc=121", "--M2=161", "--dN=80", "--dL=130", "--xsum=small", "--ell=3,5,8,12,16,20,25,30,35", "--tol=1e-14", "--errv=weighted"]
+    runs = [(["exponent"], 0), (["exponent", "--mutate=highN0"], 1), (["ez"], 0), (["ez", "--mutate=cosine"], 1),
+            (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz"], 0), (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--mutate=dropdelta"], 1),
+            (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--mutate=nocontract"], 1), (["tau", n13, f"{d210}/s27_13.npz", f"{d300}/s27_13.npz", "--mutate=x0"], 1),
+            (["ellipse", ell, f"210={d210}/s27_13.npz", f"300={d300}/s27_13.npz"], 0), (["ellipse", ell, f"210={d210}/s27_13.npz", f"300={d300}/s27_13.npz", "--mutate=pole"], 1),
+            (["join", d300, "27", "0,1,2,6,13,23,26"] + opt, 0), (["join", d300, "27", "0,1,2,6,13,23,26", "--mutate=mixed"] + opt, 1), (["direct", "--e=0.0005"], 0)]
+    bad = 0
+    for args, want in runs:
+        r = subprocess.run([sys.executable, me] + args, capture_output=True, text=True); got = r.returncode; ok = got == want; bad += not ok
+        print(f"{'ok ' if ok else 'BAD'} exit {got} (must be {want}): {' '.join(os.path.basename(a) if os.sep in a else a for a in args[:1] + [a for a in args[1:] if a.startswith('--mutate')])}", flush=True)
+        if not ok: print(r.stdout[-600:], r.stderr[-600:])
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
     if ARGV and ARGV[0] == "norms": sys.exit(norms_stage(ARGV[1:-1], ARGV[-1]))
     elif ARGV and ARGV[0] == "ellnorms": sys.exit(ell_stage(ARGV[1:-1], ARGV[-1]))
@@ -352,3 +378,5 @@ if __name__ == "__main__":
     elif ARGV and ARGV[0] == "direct": sys.exit(direct_stage(ARGV[1:]))
     elif ARGV and ARGV[0] == "ez": sys.exit(ez_check(mut=MUT))
     elif ARGV and ARGV[0] == "exponent": sys.exit(0 if all(tail_unit(n0, tail_exp(n0) - 1) for n0 in (60, 210, 300)) else 1)
+    elif ARGV and ARGV[0] == "selftest": sys.exit(selftest(ARGV[1:]))
+    else: sys.exit(__doc__)
