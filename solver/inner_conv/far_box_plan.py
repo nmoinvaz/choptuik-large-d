@@ -1,10 +1,23 @@
 #!/usr/bin/env python3
 """far_box_plan.py: a measured plan for a certificate of every D in [100, 175] in the weighted norm (#89, proof/A_far_box_plan.md). *numerical evidence*, float64.
-No 80-bit type is used (ARM Macs run it). Imports from far_weighted.py (Fields), far_weighted_whole.py (Mats, Whole, lam_test, high_terms), far_weighted_quad.py (z2_star) and
-conv.py (the centre's continuation in D); the existing far_weighted files are not edited. Writes data/far_box_plan.csv (command `table`).
+No 80-bit type is used (ARM Macs run it). Imports from far_weighted.py (Fields), far_weighted_whole.py (Mats, Whole, lam_test), far_weighted_quad.py (z2_star, cmd_phiabs) and conv.py
+(the centre's continuation in D); the existing far_weighted files are not edited. Writes data/far_box_plan.csv (command `csv`). Run from solver/inner_conv; S is a conv.py state (.npz),
+OUT a jsonl file outside the repository (raw output goes to the raw-data repository). Memory 1 to 4 GB per command at these sizes.
 
-    far_box_plan.py ellipse [--mutate=nofactor|lowdeg]      the matrix-polynomial inequality of section 5 on planted polynomials; exit 1 when a check fails
-    (more commands are added below as the steps are done)"""
+    far_box_plan.py ellipse [--mutate=nofactor]                      section 4: |P(s)|_2 <= max_i |P(s_i)|_2 / cos(pi d / 2N) on random and planted matrix polynomials; exit 1 when a check fails
+    far_box_plan.py chain S --D=115,125,... --M=33 --prefix=P         the centre continued in D (conv.py Newton), P_<D>.npz
+    far_box_plan.py near S --h=1e-9,1e-7 [--M=25 --J=60] --prefix=P   states at e0 +- h
+    far_box_plan.py constants S --J= --M= --M2= --Lm= --N1= --out=OUT    a, a_dag, b_N, c, d_N, dH of one section (the grid of section 1 of the note: M2 = M + 24, Lm = M2 + 14, N1 = J + 12)
+    far_box_plan.py perstate S --nu1=91,161 --out=OUT                  K Z2~, dH and the strip operators per J, D2 (far_weighted_quad.cmd_phiabs, minutes)
+    far_box_plan.py check100 blk_full3.json C100.npz [--mutate=noweight]   the constants at D 100 against the `float` of blk_full3.json to 1 %; exit 1 when one fails (3 minutes)
+    far_box_plan.py table --grids=G1,G2,.. --perstate=OUT [--csv=..]   section 1: the cheapest (J, M, M2) with Z <= 0.8 per D, certified strip (S) and float strip (F)
+    far_box_plan.py diffs --states=C,P1,M1,P2,M2,.. --J=60 --M=21 --out=OUT   first and second differences of X' A(e) and X' V_N(e) in e
+    far_box_plan.py escan --ea= --eb= --N= --J= --M= --Jc= --Mc= --start=S --tmp=DIR --out=OUT   Chebyshev coefficients in e on one piece, degree for a <= 0.05 at held-out points
+    far_box_plan.py decay --escan=OUT                                  rates and degrees per piece
+    far_box_plan.py width --D=150 --w0=1e-11 --steps=13 --xpp=690 ...  step (i): constant X', centre linear in e, doubling half widths
+    far_box_plan.py box --ea= --eb= --N= --Ks=3,4,5 ...                the whole test on one piece (centre, X'_K, a, b_N, b_Q, c, d_N, Z, R, the ellipse); K too small must fail
+    far_box_plan.py cost --blk=blk_full3.json; fftbench [--out=OUT]; plan --blk= --grids= --perstate= --escan= --csv=      sections 3 and 6 (table takes --blk= too)
+    far_box_plan.py csv --grids= --perstate= --diffs= --escan= --widthlog= --box= --plan= --fft= --out=data/far_box_plan.csv"""
 import os
 import sys
 
@@ -130,7 +143,7 @@ def section_constants(state, J, M, M2, Lm, N1, J0, r=R_):
     """a, a_dag, b_N, c, d_N on the section (float64, far_weighted_whole.Mats and Whole) plus dH (Lemma C) and K Z2~ of the state; times of the steps"""
     import time
     fw, fq, fwh = import_fw(); t0 = time.time(); fl = fw.Fields(state, r, max(N1 + 8, 130), max(Lm, 80)); ff = fwh.FloatFields(fl, N1, fl.L); t1 = time.time()
-    mt = fwh.Mats(ff, J, M2, Lm, N1); t2 = time.time(); W = fwh.Whole(mt, J, M, fwh.wfun("H", 2.0, float(J0))); dag, a = W.block(); t3 = time.time()
+    mt = fwh.Mats(ff, J, M2, Lm, N1); t2 = time.time(); W = fwh.Whole(mt, J, M, fwh.wfun("H", 2.0, 1e12 if MUTATE == "noweight" else float(J0))); dag, a = W.block(); t3 = time.time()
     bN = W.b_N(); t4 = time.time(); c = W.c_norm(); dN = W.d_norm(); t5 = time.time()
     dH = fw.bound_high(fl, J, 2.0, float(J0))["Op"]
     return dict(D=fl.D, e=fl.e, J=J, M=M, M2=M2, Lm=Lm, N1=N1, J0=J0, n=W.n, a=a, a_dag=dag, bN=bN, bN_col=W.b_col, bN_top=str(W.b_top), c=c, dN=dN, dH=dH,
@@ -421,8 +434,20 @@ def section_units(J, M, M2, strip):
     gap, n1 = (GAP_S, N1_S) if strip == "S" else (GAP_F, N1_F); Lm = M2 + gap; N1 = J + n1; nc = (J + 2) * ((M2 + 1) // 2) + 1; return dict(Lm=Lm, N1=N1, nc=nc, rows=(N1 + 1) * (Lm + 1), n=(J + 1) * (M + 1) + 1, units=nc * N1 * (Lm + 1) ** 2)
 
 
+_BLK = {}
+
+
+def _blk():
+    """the JSON of the D 100 run (blk_full3.json of the raw folder I89-d100-block), from --blk="""
+    import json
+    if not _BLK:
+        if "blk" not in KW: raise SystemExit("pass --blk=PATH/blk_full3.json (raw folder I89-d100-block of choptuik-large-d-raw2)")
+        _BLK.update(json.load(open(KW["blk"])))
+    return _BLK
+
+
 def best_rows(grid, ps, zmax=0.8, strips=("F", "S"), M2s=range(30, 262, 2)):
-    """for each strip the (J, M, M2) of the grid with Z <= zmax that has the smallest section cost (cols x N1 x rows^2)"""
+    """for each strip the (J, M, M2) of the grid with Z <= zmax that has the smallest block cost (node_cost, the times of the D 100 run scaled by their cost laws)"""
     out = {}
     for st in strips:
         best = None
@@ -431,8 +456,8 @@ def best_rows(grid, ps, zmax=0.8, strips=("F", "S"), M2s=range(30, 262, 2)):
                 if M2 < g["M"] + 8: continue
                 r = z_model(g, ps, M2, st)
                 if r["Z"] <= zmax and r["ok"]:
-                    u = section_units(g["J"], g["M"], M2, st); r.update(u)
-                    if best is None or u["units"] < best["units"]: best = r
+                    u = section_units(g["J"], g["M"], M2, st); r.update(u); r["cost"] = node_cost(g["J"], g["M"], M2, u["Lm"], u["N1"], blk=_blk())["total"]
+                    if best is None or r["cost"] < best["cost"]: best = r
         out[st] = best
     return out
 
@@ -472,7 +497,7 @@ def cmd_width():
 
 # ---------------------------------------------------------------- step 4: the cost of a node, from the times of the D 100 run
 FULL = dict(J=90, M=33, M2=167, Lm=225, N1=140)
-FFT_GAIN = 3.7                  # fftbench: one product of the section's sweep, dense Toeplitz matmuls against a padded 2-D FFT, one thread, numpy
+FFT_GAIN = 3.8                  # fftbench: one product of the section's sweep, dense Toeplitz matmuls against a padded 2-D FFT, one thread, numpy
 THREADS_RUN, THREADS_TARGET, EFF = 6.0, 20.0, 0.8          # the run used about 5 of 6 threads (495 % CPU); the target machine has 20 threads; efficiency of the extra threads assumed
 NODE_SIDE_S = dict(refine=732.0, defect=280.0, fields_x12=1629.0, fields_main=1629.0, d2_cert=2937.0, centre_consts=600.0)   # mm5 and dh610 logs of I89-d100-block; fields_main and centre_consts are not logged: set equal to fields_x12 and 10 min
 
@@ -491,7 +516,7 @@ def node_cost(J, M, M2, Lm, N1, threads=THREADS_TARGET, blk=None, shared=("tails
     """seconds of one node's block program, step by step, from blk_full3.json's times scaled by the cost laws; `fast` may hold 'floatprod' (b_N from a float product with a bound: x 1/25),
     'fft' (section by FFT products: / FFT_GAIN, measured on one product only), 'dN_once' (c and d_N from one node per box). Peak memory from V, the dense rows of d_N and the Gram embedding"""
     import json
-    blk = json.load(open(blk or os.path.join(os.path.expanduser("~"), "ind100", "dh610", "blk_full3.json"))) if not isinstance(blk, dict) else blk
+    blk = _blk() if blk is None else blk
     u0 = step_units(dims(**FULL)); u1 = step_units(dims(J, M, M2, Lm, N1)); sp = THREADS_RUN / (threads * EFF) if threads != THREADS_RUN else 1.0; tm = {}
     for k in ("section", "a", "a_dag", "bN", "c", "dN", "float"): tm[k] = blk["time"][k] * u1[k] / u0[k] * sp
     tm["rest"] = blk["time"]["rest"] * sp
@@ -522,22 +547,31 @@ def cmd_near():
 
 
 # ---------------------------------------------------------------- step 7: the plan
-BANDS = {1: [(100, 175, 100)], 2: [(100, 127.1, 100), (127.1, 175, 130)], 4: [(100, 111.9, 100), (111.9, 127.1, 115), (127.1, 147.2, 130), (147.2, 175, 150)]}   # (D low, D high, grid D whose sizes it uses)
+BANDS = {1: [(100, 175, 100)], 2: [(100, 127.1, 100), (127.1, 175, 130)], 4: [(100, 111.9, 100), (111.9, 127.1, 115), (127.1, 147.2, 130), (147.2, 175, 150)],
+         "130+": [(130, 175, 130)]}   # (D low, D high, grid D whose sizes it uses)
 INFL = 1.10                                                                                                               # the ellipse factor 1/cos(pi d / 2N) allowed on the near columns
 
 
+def x_series_K(xn, target=1e-14):
+    """terms of the centre's Chebyshev series after which the tail is below target: the clean coefficients (above 5 times the float64 floor of the last three) as they are, then their geometric continuation"""
+    floor = float(np.median(xn[-3:])); ks = max([k for k in range(len(xn)) if xn[k] > 5 * floor] or [1]); rat = [xn[k + 1] / xn[k] for k in range(1, ks)] or [0.1]; q = float(np.exp(np.mean(np.log(rat[-3:]))))
+    for K in range(1, 60):
+        tail = sum(xn[k] for k in range(K, ks + 1)) + (xn[ks] * q / (1 - q) if K <= ks else xn[ks] * q ** (K - ks) / (1 - q))
+        if tail <= target: return K
+    return 60
+
+
 def pieces_K(escan, tol=0.05):
-    """per escan piece: terms of X' for a <= tol at every held-out point (largest over them), terms of the centre for its error <= 1e-12, and the node count of the run"""
+    """per escan piece: terms of X' for a <= tol at every held-out point (largest over them) and terms of the centre for a tail below 1e-14 (x_series_K)"""
     out = []
     for o in escan:
         kx = max(next((h["deg"][i] + 1 for i, v in enumerate(h["a"]) if v <= tol), len(h["a"]) + 1) for h in o["held"])
-        kc = max(next((h["deg"][i] + 1 for i, v in enumerate(h["dx"]) if v <= 1e-12), len(h["dx"]) + 1) for h in o["held"])
-        out.append(dict(ea=o["ea"], eb=o["eb"], N=o["N"], K_X=kx, K_x=kc))
+        out.append(dict(ea=o["ea"], eb=o["eb"], N=o["N"], K_X=kx, K_x=x_series_K(o["norms"]["x"])))
     return out
 
 
-def nodes_for(K, extra=2, infl=INFL):
-    """N for a test function of degree d = K - 1 + extra (the block matrix's own degree) so that 1/cos(pi d / 2N) <= infl"""
+def nodes_for(K, extra=0, infl=INFL):
+    """N for the polynomial X' of K terms (degree K - 1 + extra): 1/cos(pi d / 2N) <= infl on a_dag; the near columns b, c and d_N have degree 2 in the box test"""
     d = K - 1 + extra; return int(np.ceil(np.pi * d / (2 * np.arccos(1 / infl))))
 
 
@@ -552,7 +586,8 @@ def cmd_plan():
     for nb, bands in BANDS.items():
         for (dlo, dhi, gD) in bands:
             e_lo, e_hi = 1 / (dhi - 2), 1 / (dlo - 2); width = e_hi - e_lo
-            same = [p for p in esc if abs((p["eb"] - p["ea"]) - (4.4237e-3 / nb)) < 2e-4]; Kx = max(p["K_X"] for p in same); Kc = max(p["K_x"] for p in same); K = max(Kx, Kc + 1); N = nodes_for(K)
+            same = [p for p in esc if abs((p["eb"] - p["ea"]) - (4.4237e-3 / (2 if nb == "130+" else nb))) < 2e-4]; Kx = max(p["K_X"] for p in same); Kc = max(p["K_x"] for p in same); K = max(Kx, Kc); N = nodes_for(K)
+            if gD not in grids: print("no grid for D", gD, "- the configuration is skipped"); continue
             for strip in ("S", "F"):
                 b = best_rows(grids[gD], ps[gD], 0.8, (strip,))[strip]
                 if b is None: continue
@@ -582,7 +617,11 @@ def cmd_fftbench():
     return 0
 
 
-def cmd_decay():
+def cmd_decay_rows():
+    return cmd_decay(quiet=True)
+
+
+def cmd_decay(quiet=False):
     """--escan=escan.jsonl: per piece, the rate rho of the Chebyshev coefficients of X', the block, X'V_N and the centre (log-linear fit above the float64 floor), the degree for a <= 0.05 predicted
     from the tail of X' (a ~ |M_0| sum_{k > d} |X_k|) and the degree measured at the held-out points; prints them and returns 0"""
     rows = []
@@ -594,8 +633,82 @@ def cmd_decay():
         X = nm["X"]; M0 = nm["Mw"][0]; pred = next((d for d in range(1, len(X)) if M0 * sum(X[d + 1:]) <= 0.05), None)
         meas = max(next((hh["deg"][i] for i, v in enumerate(hh["a"]) if v <= 0.05), np.nan) for hh in o["held"]); mc = max(next((hh["deg"][i] for i, v in enumerate(hh["dx"]) if v <= 1e-12), np.nan) for hh in o["held"])
         rec.update(deg_a_pred=pred, deg_a_meas=meas, deg_x_1e12=mc, adag=X[0], x1_over_h=nm["x"][1] / h, xpp=4 * nm["x"][2] / h ** 2); rows.append(rec)
-        print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in rec.items()})
+        if not quiet: print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in rec.items()})
     return rows
+
+
+def cmd_check100():
+    """acceptance 1: the constants of section_constants at D 100 (the centre c90_73r of the certified run, J 90 M 33, a section with M2 57 and Lm 71) against the `float` entry of blk_full3.json
+    (M2 167, Lm 225) to 1 % for a_dag, b_N, c and d_N; `a` is the rounding of the float product and is only required to be below 1e-6 in both. Exit 1 when one fails; --mutate=noweight (no weights) must"""
+    import json
+    ref = json.load(open(POS[1]))["float"]; o = section_constants(POS[2], 90, 33, int(KW.get("M2", 57)), int(KW.get("Lm", 71)), int(KW.get("N1", 102)), 90); bad = 0
+    for k in ("a_dag", "bN", "c", "dN"):
+        r = o[k] / ref[k] - 1; ok = abs(r) < 0.01; bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} {k}: mine {o[k]:.10g} float of blk_full3 {ref[k]:.10g} ({r:+.1e})")
+    ok = o["a"] < 1e-6 and ref["a"] < 1e-6; bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} a: mine {o['a']:.3g}, blk_full3 {ref['a']:.3g} (rounding of the float product, below 1e-6 in both)")
+    if "out" in KW:
+        with open(KW["out"], "a") as fh: fh.write(json.dumps(dict(kind="check100", mine=o, ref=ref, mutate=MUTATE), default=float) + "\n")
+    print("exit", 1 if bad else 0); return 1 if bad else 0
+
+
+def ellipse_rows():
+    """the planted rows of section 5 for the CSV: the true maximum between nodes, the node maximum and the factor, per (d, N)"""
+    rng = np.random.default_rng(7); fine = np.linspace(-1, 1, 20001); rows = []
+    for d, N in ((5, 9), (11, 16), (14, 40), (20, 61), (60, 61)):
+        best = None
+        for s0 in np.linspace(0.0, 1.0, 241):
+            c = extremal_poly(d, N, s0); mx = np.abs(np.polynomial.chebyshev.chebval(fine, c)).max(); nm = np.abs(np.polynomial.chebyshev.chebval(nodes(N), c)).max()
+            if best is None or mx / nm > best[0]: best = (mx / nm, s0)
+        rows.append(("ellipse", d, N, best[0], ez_factor(d, N)))
+    return rows
+
+
+def cmd_csv():
+    """--grids= --perstate= --diffs= --escan= --widthlog= --box= --plan= --fft= --out=data/far_box_plan.csv: the long table (kind, D, J, M, M2, name, value) behind proof/A_far_box_plan.md"""
+    import csv
+    ps = {round(p["D"]): p for p in load_jsonl(KW["perstate"])}; R = []
+    add = lambda kind, D, J, M, M2, name, v: R.append([kind, "" if D is None else f"{D:.4f}", J, M, M2, name, f"{v:.6g}" if isinstance(v, (float, np.floating)) else v])
+    for f in KW["grids"].split(","):
+        for g in load_jsonl(f):
+            for k in ("a", "a_dag", "bN", "c", "dN", "dH", "t_section", "n"): add("grid", g["D"], g["J"], g["M"], g["M2"], k, g[k])
+    for D, p in ps.items():
+        add("state", p["D"], "", "", "", "KZ2_sharp", p["kz2"] * KSHARP)
+        for J, v in p["dH"].items(): add("state", p["D"], J, "", "", "dH", v)
+        for nu, v in p["d2"].items(): add("state", p["D"], "", "", nu, "D2", v)
+    for f in KW["grids"].split(","):
+        g = load_jsonl(f)
+        if g and round(g[0]["D"]) in ps:
+            for st, r in best_rows(g, ps[round(g[0]["D"])]).items():
+                if r:
+                    for k in ("a_dag", "bN", "bQ", "c", "d", "lam", "Z", "allowed", "Lm", "N1", "cost"): add(f"table_{st}", r["D"], r["J"], r["M"], r["M2"], k, r[k])
+    for o in load_jsonl(KW["diffs"]):
+        for p in o["ph"]:
+            if abs(abs(p["de"]) - 1e-7) < 1e-9 and p["de"] > 0:
+                add("diff", o["D"], o["J"], o["M"], "", "dA_per_e", p["dA_per_e"]); add("diff", o["D"], o["J"], o["M"], "", "dB_per_e", p["dB_per_e"])
+        for s in o["second"]:
+            if abs(s["h"] - 1e-5) < 1e-7: add("diff", o["D"], o["J"], o["M"], "", "d2A_per_e2", s["dA2_per_e2"]); add("diff", o["D"], o["J"], o["M"], "", "d2B_per_e2", s["dB2_per_e2"])
+        add("diff", o["D"], o["J"], o["M"], "", "a_dag", o["a_dag"])
+    for r in cmd_decay_rows(): 
+        for k in ("rho_X", "rho_G", "rho_Mw", "rho_x", "deg_a_pred", "deg_a_meas", "deg_x_1e12", "xpp"): add("decay", r["D_lo"], f"pieces={r['pieces']}", f"D_hi={r['D_hi']:.1f}", r["N"], k, r[k])
+    for f in [KW.get("widthlog", "")]:
+        if f and os.path.exists(f):
+            import json
+            for l in open(f):
+                if l.startswith("{"):
+                    o = json.loads(l); [add("width", None, 75, 17, "", k, o[k]) for k in ("w", "a", "Z", "lam", "allowed", "R", "closes")]
+    for f in [KW.get("box", "")]:
+        if f and os.path.exists(f):
+            for o in load_jsonl(f):
+                for r in o["K"]:
+                    for k in ("a", "a_dag", "bN", "bQ", "c", "dN", "dH", "Z", "lam", "allowed", "R", "room", "closes"): add(f"box_N{o['N']}", 2 + 1 / ((o["ea"] + o["eb"]) / 2), o["J"], o["M"], r["K"], k, r[k])
+                    add(f"box_N{o['N']}", 2 + 1 / ((o["ea"] + o["eb"]) / 2), o["J"], o["M"], r["K"], "factor_a", r["ell"]["a"]["factor"])
+    if os.path.exists(KW.get("fft", "")):
+        for o in load_jsonl(KW["fft"]): add("fftbench", None, "", "", "", "dense_s", o["dense_s"]); add("fftbench", None, "", "", "", "fft_s", o["fft_s"]); add("fftbench", None, "", "", "", "gain", o["gain"])
+    for r in ellipse_rows(): add("ellipse", None, r[1], "", r[2], "true_over_node_max", r[3]); add("ellipse", None, r[1], "", r[2], "bound_factor", r[4])
+    if "plan" in KW and os.path.exists(KW["plan"]):
+        for r in csv.DictReader(open(KW["plan"])):
+            for k in ("K", "N", "t_node_h", "hours", "mem_gib"): add(f"plan_{r['strip']}_{r['variant'].replace(' ', '_')}", float(r["D_lo"]), r["J"], r["M"], r["M2"], f"{r['boxes']}boxes_{k}", float(r[k]))
+    with open(KW["out"], "w", newline="") as fh: w = csv.writer(fh, lineterminator="\n"); w.writerow(["kind", "D", "J", "M", "M2", "name", "value"]); w.writerows(R)
+    print(len(R), "rows ->", KW["out"]); return 0
 
 
 def main():
@@ -604,6 +717,8 @@ def main():
     if cmd == "constants": return cmd_constants()
     if cmd == "diffs": return cmd_diffs()
     if cmd == "escan": return cmd_escan()
+    if cmd == "csv": return cmd_csv()
+    if cmd == "check100": return cmd_check100()
     if cmd == "decay": cmd_decay(); return 0
     if cmd == "fftbench": return cmd_fftbench()
     if cmd == "plan": return cmd_plan()
