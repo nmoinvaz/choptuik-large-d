@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """mode_scalar.py: modes of scalar type (coupled gravity and field) on the echoing solution (#1335, proof/A_all_modes_scalar.md).
 
-Regge-Wheeler gauge, fields H1, H2, K and chi (the field's perturbation times sqrt(kappa)); H0 = H2 + (q - 1) K from the traceless equation (l >= 2). The equations are those of
-notes/SCALAR_MODES_EQS.md (solver/inner_pert/scalar_modes_eqs.py, `coeffs`), taken as sympy expressions in (t, r) and evaluated in the self-similar variables tau = -ln(-t), x = r/(-t) on the
-background's own series: every coefficient is a series in x^2 and harmonics of omega tau (class Ser), so no equation is retyped here. A mode e^(lam tau) has K, H2, chi = x^l (series in x^2)
-and H1 = x^(l+1) (series). With d_t = e^tau (d_tau + x d_x + w) (w = the number of e^tau factors already in front) and d_r = e^tau d_x, the equations E_r,th, E_t,th (rows j = 0..J), E_t,r and the field
-equation (rows j = 1..J+1) are a quadratic pencil in lam; the rows of E_t,r and W at j = 0 are dependent on the others (at j = 0 the two constraints agree) and rows J+1 close the truncation. The
-Hamiltonian constraint, E_rr and the trace of E_th,th are not solved for and are evaluated on every eigenvector.
+Regge-Wheeler gauge, fields H1, H2, K and chi (the field's perturbation times sqrt(kappa)), H0 = H2 + (q - 1) K from the traceless equation (l >= 2; l = 1 uses H0 = H2 + q K, the relation of the translation). The equations
+are those of notes/SCALAR_MODES_EQS.md (solver/inner_pert/scalar_modes_eqs.py, `coeffs`), taken as sympy expressions in (t, r) and evaluated in tau = -ln(-t), x = r / (-t) on the background's own series: every coefficient is a series
+in x^2 and harmonics of omega tau (class Ser), so no equation is retyped here. The field is phi0_t = c Y / k, phi0_r = e x Z / k with k^2 = 2 (kappa = 1; fitted by `bgcheck` from E_tt, E_tr, E_rr, which agree to 1e-5).
+A mode e^(lam tau) has K, H2, chi = x^l (series in x^2) and H1 = x^(l+1) (series). With d_t = e^tau (d_tau + x d_x + w) (w = the number of e^tau factors already in front) and d_r = e^tau d_x, the equations E_r,th, E_t,th, E_t,r
+(three first-order ones) and the field equation (second order in t) are rows j = 0..J, each aligned at the power of its time-derivative term, so that the spatial derivatives of E_r,th and the field equation reach index j + 1 (as the
+Dd of mode_tensor.py) and the truncation is unknown_(J+1) = 0. That is a quadratic pencil (A0 + lam A1 + lam^2 A2) v = 0, linearized with zeta = lam chi. Three equations are not solved for: the Hamiltonian constraint, E_rr and the trace
+of E_th,th, and E_r,th at its own lowest power (H2_0 = K_0); each is evaluated on every eigenvector and an eigenvalue whose residual is above 3e-3 (the constraint-violating modes, residual 5e-2 to 1) is not counted.
 
-    mode_scalar.py bgcheck STATE [--J= --M=]                    the background equations (tt, tr, rr, th th, field) on a stored state, and the normalization k of the field against conv.py's Y
-    mode_scalar.py flat [--mutate=...]                          flat background: the rates -l - k of the test field and of the gravitational wave
-    mode_scalar.py translation L D --states=DIR                 l = 1: the closed form of the translation against the equations, and lam = 1 from the pencil
-    mode_scalar.py modes L D --states=DIR [--parity=even|odd|both --J= --M= --csv=FILE]
-    mode_scalar.py resid L D --states=DIR                       an eigenvector put into the covariant equations at points of the disc
-States: DIR/<solution>_<D>.npz as in mode_tensor.py. Float64 only; no 80-bit longdouble."""
+    mode_scalar.py bgcheck STATE [--J= --mutate=norm]            the background equations (tt, tr, rr, fibre, field, th th) on a stored state with k from the fit; --mutate=norm uses k = 1
+    mode_scalar.py flat [--mutate=angular]                       flat background: the rates -l - k of the test field and of the gravitational wave
+    mode_scalar.py translation D --states=DIR [--J= --M= --mutate=coupling|gauge]   l = 1: the closed form of the translation in every equation, lam = 1 as an eigenvalue, its eigenvector, at J, M, J - 8, M - 4
+    mode_scalar.py modes L D --states=DIR [--parity=even|odd|both --J= --M= --csv=FILE]   the first three distinct physical eigenvalues of each class at (J, M), (J - 8, M), (J, M - 4)
+    mode_scalar.py table --states=DIR --csv=data/mode_scalar.csv [--procs=3]   l = 2, 3, 4, 6 at D = 10000, 2002, 1114, 500, 200 (first solution)
+    mode_scalar.py resid L D --states=DIR [--J= --M= --lam= --parity= --points=]   an eigenvector and the background put into the seven equations as functions of (t, r) with mpmath derivatives
+    mode_scalar.py sizes L --states=DIR                          the size of each field of the eigenvector against chi at several D
+    mode_scalar.py md data/mode_scalar.csv                       the tables of the note, from the CSV, with the fit of lam (D - 2) at l = 2
+Mutations (exit 1): coupling drops kappa d(delta phi) d phi0 from every equation but the field equation (translation), angular puts L = l^2 (flat), gauge uses H0 = H2 + (q - 1) K at l = 1 (translation), norm puts k = 1 (bgcheck, translation).
+States: DIR/<solution>_<D>.npz as in mode_tensor.py (D finite only). Float64 only; no 80-bit longdouble."""
 import os
 import sys
 import time
@@ -23,7 +28,7 @@ import numpy as np
 mutate = None
 for v in list(sys.argv[1:]):
     if v.startswith("--mutate="): mutate = v[9:]; sys.argv.remove(v)
-assert mutate in (None, "coupling", "gauge", "angular", "mass"), mutate
+assert mutate in (None, "coupling", "angular", "norm", "gauge"), mutate
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "inner_pert"))
 import mode_tensor as mt  # noqa: E402
@@ -259,7 +264,7 @@ def bgcheck(path):
         A = r1[k].a - (r1[k].a - r2[k].a) * (1 / (1 - 0.25)); Bk = (r1[k].a - r2[k].a) / (1 - 0.25)    # r(kb) = A + Bk / kb^2
         j = slice(0, J - 6); num = -np.vdot(Bk[j], A[j]).real; den = np.vdot(Bk[j], Bk[j]).real; fit[k] = den / num if num else np.nan    # k^2 = Bk . Bk / (-Bk . A)
     say("k^2 fitted from tt, tr, rr:", fit); bad = 0; H = bg.H; jj = slice(0, J - 6)
-    r3, _ = bg_residuals(bg, np.sqrt(2.0), J, be)
+    r3, _ = bg_residuals(bg, KBAR, J, be)
     for k, v in r3.items():
         for lo, hi in ((0, 5), (0, 9), (0, 17)):
             cols = slice(H - hi, H + hi + 1); size = max(np.abs(r1[k].a[jj, cols]).max(), 1.0 if k in ("F", "W", "thth", "tth", "rth") else 1e-300); res = np.abs(v.a[jj, cols]).max()
@@ -269,7 +274,7 @@ def bgcheck(path):
 
 
 # ------------------------------------------------------------------------------------------------ 5. the pencil
-KBAR = np.sqrt(2.0)
+KBAR = 1.0 if mutate == "norm" else np.sqrt(2.0)
 FIELDS = ("H1", "H2", "K", "chi")
 
 
@@ -417,7 +422,7 @@ TOL_CONSTRAINT = 3e-3        # the physical eigenvectors are at 1e-5 or better; 
 
 
 def case(path, l, J, M, par):
-    bg = mt.Bg(path); B = Back(bg, kbar=KBAR, J=J); S = Sys(B, l, J, M, par, s_extra=1.0 if l == 1 else 0.0); return bg, B, S
+    bg = mt.Bg(path); B = Back(bg, kbar=KBAR, J=J); S = Sys(B, l, J, M, par, s_extra=(0.0 if mutate == "gauge" else 1.0) if l == 1 else 0.0); return bg, B, S
 
 
 def candidates(S, shifts=None, nev=36, tol=TOL_CONSTRAINT):
@@ -482,10 +487,20 @@ def job(a): return rows_for(*a)
 
 
 def table():
+    """every case of the table in a pool; each finished case is appended to the CSV at once (--resume skips the cases already in it)"""
+    import csv
     import multiprocessing as mp
     jobs = [("first", l, D, kw["states"]) for l in (2, 3, 4, 6) for D in ("10000", "2002", "1114", "500", "200")]
-    with mp.get_context("spawn").Pool(int(kw.get("procs", 3))) as pool: out = pool.map(job, jobs, chunksize=1)
-    rows = [r for o in out for r in o]; show(rows); write_rows(kw["csv"], rows); return 0
+    if "only" in kw: jobs = [j for j in jobs if f"{j[1]}:{j[2]}" in kw["only"].split(",")]
+    done = set()
+    if os.path.exists(kw["csv"]) and "resume" in kw: done = {(r["solution"], r["D"], int(r["l"])) for r in csv.DictReader(open(kw["csv"]))}
+    jobs = [j for j in jobs if (j[0], j[2], j[1]) not in done]
+    if not (os.path.exists(kw["csv"]) and "resume" in kw): write_rows(kw["csv"], [])
+    with mp.get_context("spawn").Pool(int(kw.get("procs", 3))) as pool:
+        for rows in pool.imap_unordered(job, jobs, chunksize=1):
+            show(rows)
+            with open(kw["csv"], "a", newline="") as h: csv.writer(h, lineterminator="\n").writerows(rows)
+    return 0
 
 
 # ------------------------------------------------------------------------------------------------ 7. flat and the translation
@@ -507,7 +522,7 @@ def flat():
 
 def translation(path):
     """l = 1: (1) the closed form of the translation (notes/SCALAR_MODES_EQS.md section 4, H0 = H2 + q K) in every equation at lam = 1, (2) lam = 1 as an eigenvalue of the pencil at J, M, J - 8, M - 4 with its eigenvector against the closed form"""
-    J, M = int(kw.get("J", 30)), int(kw.get("M", 13)); bad = 0; tol = float(kw.get("tol", 1e-6))
+    J, M = int(kw.get("J", 38)), int(kw.get("M", 15)); bad = 0; tol = float(kw.get("tol", 1e-6))
     for tag, J_, M_ in (("base", J, M), ("J-8", J - 8, M), ("M-4", J, M - 4)):
         bg, B, S = case(path, 1, J_, M_, "even"); A = pencil(S); U = unused_blocks(S, J_); v0 = to_vector(S, translation_fields(B)); r = A[0] @ v0 + A[1] @ v0 + A[2] @ v0
         mm = np.concatenate([np.tile(S.mset["H1"], J_ + 1)] * 3 + [np.tile(S.mset["chi"], J_ + 1)]); sz = (np.abs(A[0]) + np.abs(A[1]) + np.abs(A[2])) @ np.abs(v0)
@@ -516,7 +531,7 @@ def translation(path):
         w, V = eig_shift(S, A, [0.9 + 0.3j], nev=6); k = int(np.argmin(abs(w - 1.0))); v = V[:, k]; c = constraint_residuals(S, U, w[k], v, jmax, 3)
         low = np.concatenate([(np.abs(S.cols[f_][3]) <= 5) & (S.cols[f_][2] <= 10) for f_ in FIELDS]); a_, b_ = v0[low] / np.linalg.norm(v0[low]), v[low] / np.linalg.norm(v[low])
         d = np.linalg.norm(a_ - b_ * (np.vdot(b_, a_) / abs(np.vdot(b_, a_))))
-        lo = tag == "base"; ok = abs(w[k] - 1.0) < (tol if lo else 1e-3) and cf < (1e-5 if lo else 1e-3) and max(cu.values()) < (1e-5 if lo else 1e-3) and max(c.values()) < (1e-5 if lo else 1e-3) and d < (1e-5 if lo else 1e-3); bad += not ok
+        lo = tag == "base"; ok = abs(w[k] - 1.0) < (tol if lo else 1e-4) and cf < (1e-5 if lo else 1e-3) and max(cu.values()) < (1e-5 if lo else 1e-3) and max(c.values()) < (1e-5 if lo else 1e-3) and d < (1e-5 if lo else 1e-3); bad += not ok
         say(f"  [{'ok' if ok else 'FAIL'}] D {path.split('_')[-1][:-4]} {tag} (J {J_}, M {M_}): closed form in the four solved equations {cf:.1e}, in the unused ones {max(cu.values()):.1e}; eigenvalue nearest 1: {w[k]:.10f} (lam - 1 = {(w[k] - 1).real:+.1e}); eigenvector against the closed form (powers j <= 10, harmonics |m| <= 5): distance {d:.1e}; its unused constraints {max(c.values()):.1e}")
     return int(bad > 0)
 
@@ -566,6 +581,50 @@ def resid(l, D):
     say(f"{sol} D {D} l {l} {par}: eigenvalue {lam:.9f} (J {J}, M {M})  " + ("ok" if ok else "FAIL")); return int(not ok)
 
 
+# ------------------------------------------------------------------------------------------------ 9. the tables of the note
+def md(path):
+    """the tables of proof/A_all_modes_scalar.md from the CSV; the fit of lam (D - 2) at l = 2 goes through la.polyfit (double-double, #1167)"""
+    import csv
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
+    import la
+    rows = list(csv.DictReader(open(path))); Ds = ["10000", "2002", "1114", "500", "200"]; ls = sorted({int(r["l"]) for r in rows})
+    get = lambda l, D, cls, k: next((r for r in rows if int(r["l"]) == l and r["D"] == D and r["class"] == cls and int(r["rank"]) == k), None)
+    cell = lambda r: "" if r is None else f"{float(r['lambda_re']):.6f}" + (f" {float(r['lambda_im']):+.4f}i" if abs(float(r["lambda_im"])) > 1e-6 else "")
+    for cls in ("even", "odd"):
+        print(f"\n{cls} class, the first three distinct physical eigenvalues (Re, and Im when not real):\n\n| l | rank | " + " | ".join(f"D {d}" for d in Ds) + " |\n|---|---|" + "---|" * len(Ds))
+        for l in ls:
+            for k in (1, 2, 3): print(f"| {l} | {k} | " + " | ".join(cell(get(l, d, cls, k)) for d in Ds) + " |")
+    print("\nlargest of the changes under J - 8 and M - 4 among the rank 1 and 2 entries:", max(max(float(r["change_J"]), float(r["change_M"])) for r in rows if int(r["rank"]) <= 2 and abs(float(r["lambda_im"])) < 1e-6))
+    print("\nl = 2: lam (D - 2), the real eigenvalue of the even class (A) and of the odd class (B):\n\n| D | D - 2 | A | B | A at D = inf, fit | B |\n|---|---|---|---|---|---|")
+    ev = {}
+    for d in Ds:
+        n = float(d) - 2; A_ = [float(r["lambda_re"]) for r in rows if int(r["l"]) == 2 and r["D"] == d and r["class"] == "even" and abs(float(r["lambda_im"])) < 1e-6]
+        B_ = [float(r["lambda_re"]) for r in rows if int(r["l"]) == 2 and r["D"] == d and r["class"] == "odd" and abs(float(r["lambda_im"])) < 1e-6]
+        ev[d] = (n, A_[0] * n if A_ else np.nan, B_[0] * n if B_ else np.nan); print(f"| {d} | {n:.0f} | {ev[d][1]:.5f} | {ev[d][2]:.5f} | | |")
+    for nm, ix in (("A", 1), ("B", 2)):
+        eps = np.array([1 / ev[d][0] for d in Ds]); y = np.array([ev[d][ix] for d in Ds]); out = []
+        for deg, use in ((1, Ds[:3]), (1, Ds[:4]), (2, Ds), (2, Ds[:4]), (3, Ds), (1, Ds[:2])):
+            sel = [Ds.index(d) for d in use]
+            if len(sel) <= deg: continue
+            c = la.polyfit(eps[sel], y[sel], deg); out.append((deg, len(sel), c[-1]))
+        print(f"\nfamily {nm}: lam (D - 2) = c2 + c3 / (D - 2) + ... (la.polyfit), c2 by degree and number of points: " + ", ".join(f"deg {d} on {n_}: {c:.5f}" for d, n_, c in out) + f"; spread over these choices (not an error bar): {max(c for *_, c in out) - min(c for *_, c in out):.1e}")
+
+
+def sizes(l):
+    """the size of each field of the eigenvector of the real eigenvalue of the even class nearest -0.003 (l = 2) or 2 - l (l >= 3), at x^2 = 0.3 rho / e, tau = 0, in the normalization chi = 1 (what powers of n each field carries); J = 30, M = 13"""
+    out = []
+    for D in kw.get("Ds", "200,500,1114,2002,10000").split(","):
+        path = os.path.join(kw["states"], f"first_{D}.npz"); bg, B, S = case(path, l, 30, 13, "even"); A = pencil(S); lam0 = (-0.003 if l == 2 else 2.0 - l) * (1112 / (float(D) - 2) if l == 2 else 1)
+        w, V = eig_shift(S, A, [lam0 + 0.1], nev=6); k = int(np.argmin(abs(w - lam0))); v = V[:, k]; x = np.sqrt(0.3 * bg.rho / bg.e); val = {}
+        for f_ in FIELDS:
+            o0, o1, jc, mc = S.cols[f_]; val[f_] = abs(np.sum(v[o0:o1] * Ctx.Lam ** (-jc) * x ** (S.pF[f_] + 2 * jc)))
+        out.append((float(D) - 2, w[k], {f_: val[f_] / val["chi"] for f_ in FIELDS}))
+        say(f"D {D} (n = {float(D) - 2:.0f}): lam {w[k].real:.7f}; |H1| : |H2| : |K| : |chi| at xi^2 = 0.3 rho: " + " : ".join(f"{out[-1][2][f_]:.3e}" for f_ in FIELDS))
+    for f_ in FIELDS:
+        sl = np.log(out[-1][2][f_] / out[-2][2][f_]) / np.log(out[-1][0] / out[-2][0]); say(f"  {f_} / chi ~ n^({sl:+.2f}) between the last two D (the slope of the two points, not a fit)")
+    return 0
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "bgcheck": sys.exit(bgcheck(a[1]))
@@ -574,3 +633,5 @@ if __name__ == "__main__":
     if a[0] == "modes": sys.exit(modes(int(a[1]), a[2]))
     if a[0] == "table": sys.exit(table())
     if a[0] == "resid": sys.exit(resid(int(a[1]), a[2]))
+    if a[0] == "md": sys.exit(md(a[1]) or 0)
+    if a[0] == "sizes": sys.exit(sizes(int(a[1])))
