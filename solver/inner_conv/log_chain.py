@@ -320,9 +320,9 @@ class Elim:
     def solve(s, f):
         """`once`, repeated on what is left of the right side"""
         x = s.once(f); left = np.inf
-        for n in range(6):
+        for n in range(5):
             r = f - (s.J @ x[:, None])[:, 0]; s.full = r.max() / f.max()
-            if s.full < 1e-12 or not s.full < 0.5 * left: break
+            if s.full < 1e-30 or not s.full < 0.1 * left: break                                                                            # a singular value of 1e-28 (solution 6) needs all of it
             left = s.full; x = x + s.once(r)
         s.info = f"{s.base}, residual of the whole system {s.full:.0e} after {n} more"
         if not s.full < FULL: raise Weak(f"the residual of the whole system is {s.full:.0e} of the right side")
