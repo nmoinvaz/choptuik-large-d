@@ -2,6 +2,7 @@
 """far_box_bn.py: b_N by a float64 product with a proved bound of its rounding, in place of the exact product X' V_N (#89, proof/A_far_box.md section 1).
 
     far_box_bn.py estimate --center=C --fields=F --J= --M= --M2= --Lm= --N1= --J0= [--out=OUT.json]    what the bound adds to b_N on one case: actual error, bound, norms
+    far_box_bn.py table EST1.json EST2.json ... --csv=data/far_box_bn_estimate.csv                  the estimates of the cases and the extrapolation to D 100 (n 3094, a_dag 8.9002e7)
     far_box_bn.py check --center=C --fields=F [--mutate=nobound|modulus|single]                     controls, exit 1 when one fails
 
 For the float matrix product G = fl(X V) of complex matrices (X: m x k, V: k x q) the standard algorithm gives, for each entry, |fl(G) - G| <= sqrt(2) gamma_{2k} (|X||V|) with
@@ -108,10 +109,27 @@ def check():
     print("exit", 1 if bad else 0); return 1 if bad else 0
 
 
+def table():
+    """one row per estimate JSON, then the row of the D 100 extrapolation: added = c(n) r a_dag with r the largest observed ratio |||X||V|||_w / a_dag (an extrapolation, numerical
+    evidence; step 5 measures it at D 100)"""
+    rows = []; rmax = 0.0
+    for f in POS[1:]:
+        o = json.load(open(f)); r = o["abs_prod_norm"] / o["a_dag"]; rmax = max(rmax, r)
+        rows.append([f"J{o['J']}M{o['M']}", o["n"], o["ncols"], o["a_dag"], o["bN_exact"], o["err_actual"], o["bound_used"], r, o["t_exact"], o["t_float"]])
+    n = 3094; dag = 8.9002e7; c = np.sqrt(2.0) * gam_u(2 * n, fb.U) * (1 + gam_u(2 * n, fb.U)) * MARG
+    rows.append(["D100 extrapolated", n, "", dag, 0.54473, "", c * rmax * dag, rmax, 2532, ""])
+    head = "case,n,ncols,a_dag,bN_exact,err_actual,bound_added,abs_prod_over_a_dag,t_exact_s,t_float_s"
+    lines = [head] + [",".join(f"{v:.6g}" if isinstance(v, float) else str(v) for v in r) for r in rows]
+    print("\n".join(lines))
+    if "csv" in KW: open(KW["csv"], "w").write("\n".join(lines) + "\n")
+    return 0
+
+
 def main():
     cmd = POS[0] if POS else "check"
     if cmd == "estimate":
         return 0 if estimate(KW["center"], KW["fields"], *(int(KW[k]) for k in ("J", "M", "M2", "Lm", "N1", "J0"))) else 1
+    if cmd == "table": return table()
     if cmd == "check": return check()
     print(__doc__); return 2
 
