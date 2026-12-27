@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """review_d100_run.py: an independent check of the closing test at D = 100 in the weighted norm (#89, proof/A_far_d100_run_review.md).
 
-    review_d100_run.py join   RAW [--mutate=wrongcenter|noG2|nosection|nocut|bigc]  my own join of the block's, the defect's and D2's constants (no import of far_weighted_block_join)
-    review_d100_run.py period RAW DELTA_CSV                                           2 pi/omega with its error against delta_all.csv
-    review_d100_run.py all    RAW DELTA_CSV --csv=data/review_d100_run.csv            join and period, writes the table
+    review_d100_run.py fields  RAW                       my recursion for the center's fields against the pickle's, F(center), and d Phi against central differences
+    review_d100_run.py join    RAW                       my own join of the block's, the defect's and D2's constants (no import of far_weighted_block_join)
+    review_d100_run.py period  RAW DELTA_CSV             2 pi/omega with its error, against hp/data/delta_all.csv
+    review_d100_run.py cone    RAW                       the light cone of the zero: the four rows in the l1 norm, e |c|^2 < rho and Y(0, 1) != 0
+    review_d100_run.py planted RAW                       the four rows against my recursion on moved centers
+    review_d100_run.py cols    RAW WORK [--numax=83 --procs=4]     the columns of d Phi (about 2 min on 4 processes, 1.9 GB of files in WORK)
+    review_d100_run.py bounds  RAW WORK [--numax=83 --out=lower.json]   a_dag, a, b, c, d of the section from those columns (about 3 min, under 5 GB)
+    review_d100_run.py all     RAW DELTA_CSV --lower=lower.json --csv=data/review_d100_run.csv     join, cone, period and, with --lower, the block lower bounds; writes the table
+    --mutate=wrongcenter|noG2|nosectiona|nosection|iterf|sha|cone1.4|rows|col     each must exit 1 (join and all; cone; planted; all with --lower)
 RAW is a copy of the raw folder I89-d100-block (dh610/blk_full3.json, mm5/xf3_90_33_J90.json, mm5/d2r_90_169.json, c90_73r_90_100.npz).
-python-flint balls at 200 bits; float64 only to pick lambda.  Exit 1 when the test does not close (also under every --mutate)."""
+python-flint balls at 200 bits; float64 for lambda, the center's fields and the columns of d Phi.  No np.longdouble, so ARM Macs run it.  Exit 1 when the test does not close (also under every --mutate)."""
 import csv
 import time
 import hashlib
@@ -50,6 +56,7 @@ def load(raw):
     with open(os.path.join(raw, "mm5", "xf3_90_33_J90.json")) as f: xf = json.load(f)
     with open(os.path.join(raw, "mm5", "d2r_90_169.json")) as f: d2 = json.load(f)
     with open(os.path.join(raw, "join_full3.json")) as f: theirs = json.load(f)
+    if MUT == "sha": xf["center_sha256"] = xf["center_sha256"][:-1] + "0"
     for name, got in (("blk", blk["meta"]["center"]), ("xf", xf["center_sha256"]), ("d2", d2["center_sha256"]), ("join", theirs["center_sha256"])):
         assert got == SHA, f"{name} records another center: {got}"
     for p in ("dh610", "mm5"):
@@ -60,7 +67,10 @@ def load(raw):
 def constants(blk, xf, d2, theirs, iterf):
     """a, a_dag, b, c, d, |X'PF|, rest with the section's errors; iterf is the iteration's factor on the base term (2.979 in the run: 1.5 in the block's `errors`, times 1.986)"""
     H, E, T = blk["hat"], dict(blk["err"]), blk["tail"]
-    f2 = max(1.0, iterf / 1.5); E["iter"] *= f2; E["iter_omega"] *= f2
+    if MUT == "iterf": iterf *= 1.02
+    f2 = max(1.0, iterf / 1.5)
+    assert f2 <= 2, "the defect's section takes 2 times the block program's iteration term (which holds the factor 1.5 already), so f2 = iterf/1.5 must be at most 2"
+    E["iter"] *= f2; E["iter_omega"] *= f2
     if MUT == "nosection": E = {k: (0.0 if k.startswith(("round", "iter", "field", "leave")) and not k.endswith("sigma") else v) for k, v in E.items()}
     core = arb(E["round"]) + E["iter"] + E["field"]; om = arb(E["round_omega"]) + E["iter_omega"] + E["field_omega"]
     ad = arb(H["a_dag"])
@@ -137,7 +147,6 @@ def run_period(raw, delta_csv, t):
     assert float(om - r) > 0
     P = 2 * arb.pi() / om; hi = 2 * arb.pi() / (om - r); lo = 2 * arb.pi() / (om + r); dP = up(max(float(hi - P), float(P - lo)))
     with open(delta_csv) as f: row = next(x for x in csv.DictReader(f) if x["D"] == "100.0")
-    from decimal import Decimal
     dec = arb(row["Delta"]); diff = up(abs(dec - P)); return om, P, dP, diff, row
 
 
@@ -451,6 +460,36 @@ def run_all(raw):
     return 0 if ok else 1
 
 
+def l1_of(f, drop=0):
+    """sum of |coefficients| of a [power, theta] array (the norm with rho^p already in the coefficients)"""
+    return float(np.abs(np.fft.fft(f, axis=-1) / G_GRID).sum())
+
+
+def run_planted(raw, t, trials=6, seed=1):
+    """the four rows against the equations themselves: the center's Y and omega moved by dY, d omega with ||dY||_1 + |d omega| = rt, the fields c, Z, P, E made by my own recursion
+    (float64, powers < 142, so every norm is a lower bound of the true one), and the actual change of c, Z, P, E against the rows' bounds at the same rt"""
+    n, o, Y0, L = center_norms(raw); fl, om = center_grid(raw, NROW + 1); c0, Z0, P0, E0, W0, Yg = fl; rng = np.random.default_rng(seed); worst = {}; scale = 0.01 if MUT == "rows" else 1.0
+    for rt in (1e-10, 1e-7, 1e-4, 1e-2):
+        r = rows(n, up(arb(rt)), cone_of(n, up(arb(rt)))["eps"]); bound = dict(c=float(r["a"]), Z=float(r["z"]), P=float(r["p"]), E=float(cone_of(n, up(arb(rt)))["eps"]))
+        for tr in range(trials):
+            dY = np.zeros_like(Yg)
+            if tr == 0: dY[0] = np.exp(1j * 2 * np.pi * np.arange(G_GRID) / G_GRID) + np.exp(-1j * 2 * np.pi * np.arange(G_GRID) / G_GRID)
+            elif tr == 1: dY[3] = np.exp(3j * 2 * np.pi * np.arange(G_GRID) / G_GRID) + np.exp(-3j * 2 * np.pi * np.arange(G_GRID) / G_GRID)
+            elif tr == 2: pass
+            else:
+                S = np.zeros((NROW + 1, G_GRID), complex); mu = np.arange(-41, 42, 2); S[:60, mu % G_GRID] = rng.standard_normal((60, len(mu))) + 1j * rng.standard_normal((60, len(mu))); dY = np.fft.ifft(S, axis=-1) * G_GRID
+            l1 = l1_of(dY); share = 0.0 if tr == 2 else (1.0 if tr == 5 else 0.5)
+            if tr == 2: dom = rt
+            else: dY *= rt * (1 - share) / l1 if l1 > 0 else 0; dom = rt * share
+            c, Z, P, E, W = solve_fields(Yg + dY, om + dom, NROW + 1)
+            got = dict(c=l1_of(c - c0), Z=l1_of(Z[:NROW - 1] - Z0[:NROW - 1]), P=l1_of(P - P0), E=l1_of(E - E0))
+            for k in got: worst[(rt, k)] = max(worst.get((rt, k), 0), got[k] / (scale * bound[k]))
+    bad = 0
+    for rt in (1e-10, 1e-7, 1e-4, 1e-2):
+        line = "  ".join(f"{k} {worst[(rt, k)]:.3f}" for k in "cZPE"); ok = all(worst[(rt, k)] < 1 for k in "cZPE"); bad += not ok; print(f"{'ok  ' if ok else 'FAIL'} rt {rt:g}: actual change / bound  {line}")
+    return 1 if bad else 0
+
+
 def main():
     ctx.prec = 200
     if len(POS) < 2: print(__doc__); return 2
@@ -463,6 +502,8 @@ def main():
         t, theirs = run_join(raw); o = run_bounds(raw, POS[2], int(KW.get("numax", 83)), theirs, t); print(json.dumps(o))
         if "out" in KW: json.dump(o, open(KW["out"], "w"))
         return 0
+    if cmd == "planted":
+        t, _ = run_join(raw); return run_planted(raw, t)
     if cmd == "all":
         return run_all(raw)
     if cmd == "fields":
