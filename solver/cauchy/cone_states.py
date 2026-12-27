@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""cone_states.py: the field on the past light cone, for outer_patch.py, from states of the series and of the log-radius solver (#1332).
+"""cone_states.py: the field on the past light cone, for outer_patch.py, from states of the series, of the log-radius solver and of the shooting
+solver rtshoot (#1332).
 
     cone_states.py add SOLUTION:POINTS:STATE ...      adds rows to data/cone_data.csv; STATE is a .txt of ladder_newton_n (the center series in
-                                                      v = u/(u + a)) or an .npz of log_colloc.py; POINTS the points in half a period
+                                                      v = u/(u + a)), an .npz of log_colloc.py or an .rts of rtshoot;
+                                                      POINTS the points in half a period
     cone_states.py check SOLUTION:STATE ... [--mutate=norm|cone]     the harmonics of m against the row of cone_data.csv at the same solution and D
 
 Variables (log_colloc.py): u = x^2/n with x = r/(-t), n = D - 2, theta = w ln(1/(-t)), and Y, Z with r phi_r = u Z/(2 sqrt n) and
 r phi_t/c = sqrt(u) Y/2 in the normalization of outer_patch.py: the field equation of c there, 2 c_u = c E, makes u E its g, and the E equation then
 reads r b_r/b = u Q/2 - g, which is 2 (r phi_r)^2 + 2 (r phi_t/c)^2 - g.  The past light cone is u = h(theta) with w x' = x - c, x^2 = n h.  Along it
 r falls as t rises, so m = d phi/d ln r = r phi_r - r phi_t/c, and the time of outer_patch.py is -ln r = theta/w - ln x.
+In an .rts the cone is xi = 1, where D^- = -d/dt (solver/rt/gg_to_rt.py, delta_cone.py): -ln r grows at the rate mu - omega_2^-, by half a period
+while t goes round once, and m = omega_4^-/(sqrt 2 (mu - omega_2^-)).
 Needs gmpy2, numpy, scipy and, for an .npz, multidouble."""
 import csv
 import os
+import struct
 import sys
 
 import gmpy2
@@ -117,8 +122,42 @@ def from_series(path, D):
     return D, w, l, field
 
 
+def from_rts(path, points, mutate=None):
+    with open(path) as f:
+        L = f.read().split("\n")
+    D, M, nodes = sum(mp(v) for v in L[1].split()[1:]), int(L[2].split()[1]), len(L[3].split()) - 1
+    q = [sum((mp(struct.unpack(">d", bytes.fromhex(v))[0]) for v in r.split()), mp(0)) for r in L[6:] if r.strip()]
+    o, mu, pi = (3 + 7 * nodes) * M, q[-1], gmpy2.const_pi()
+    assert len(q) == o + 4 * M + 1, path
+    w2, w4 = np.array(q[o + M:o + 2 * M], dtype=object), np.array(q[o + 3 * M:o + 4 * M], dtype=object)
+    trig = lambda t, k: (gmpy2.cos(k * t), gmpy2.sin(k * t))
+    H = M // 2
+    grid = [2 * pi * j / M for j in range(M)]
+    a = [[2 * sum((w2[j] * trig(grid[j], k)[i] for j in range(M)), mp(0)) / M for i in (0, 1)] for k in range(H)]
+    b = [[2 * sum((w4[j] * trig(grid[j], k + mp("0.5"))[i] for j in range(M)), mp(0)) / M for i in (0, 1)] for k in range(H)]
+    mean = mu - a[0][0] / 2
+    Delta, m = 4 * pi * mean, []
+    for i in range(points):
+        want = mean * 2 * pi * i / points
+        t = 2 * pi * i / points
+        for _ in range(60):
+            cs = [trig(t, k) for k in range(1, H)]
+            s = mean * t - sum((a[k][0] * cs[k - 1][1] + a[k][1] * (1 - cs[k - 1][0])) / k for k in range(1, H))
+            rate = mean - sum(a[k][0] * cs[k - 1][0] + a[k][1] * cs[k - 1][1] for k in range(1, H))
+            dt = (s - want) / rate
+            t -= dt
+            if abs(dt) < mp(2) ** (-BITS + 30):
+                break
+        cs = [trig(t, k + mp("0.5")) for k in range(H)]
+        v = sum(b[k][0] * cs[k][0] + b[k][1] * cs[k][1] for k in range(H)) / (gmpy2.sqrt(mp(2)) * (rate if mutate != "cone" else mean))
+        m.append(v * (mp("1.001") if mutate == "norm" else 1))
+    return D, Delta, np.array(m, dtype=object)
+
+
 def field(path, points, mutate=None):
     """D, Delta and m at the points of half a period"""
+    if path.endswith(".rts"):
+        return from_rts(path, points, mutate)
     D, w, l, F = from_log(path) if path.endswith(".npz") else from_series(path, os.path.basename(path).split("_D")[1].split("_")[0])
     n, pi, m = D - 2, gmpy2.const_pi(), []
     zero = gmpy2.log(n) / 2 + wave(l, mp(0), True)[0] / 2
