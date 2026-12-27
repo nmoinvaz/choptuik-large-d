@@ -11,8 +11,10 @@ delta phi = chi Y. Regge-Wheeler gauge is J0 = J1 = G = 0. The equations are E_m
                                                             2. gauge invariance for l = 1, 2, 3: h = L_xi g, chi = xi.d phi0 gives delta E = L_xi E (E the background's field equations), off shell
                                                             3. l = 1: the translation of the background in space, in Regge-Wheeler gauge, has rate lambda = 1
                                                             4. the constraints: no second time derivative in the Einstein-form tt, tr, t th combinations; the traceless equation is algebraic
+    scalar_modes_eqs.py translation [--mutate=gauge]         3 above
+    scalar_modes_eqs.py constraints                          4 above, and the exponents at the centre of a flat background
     scalar_modes_eqs.py show                                 the equations in Regge-Wheeler gauge for symbolic l
-Mutations (exit 1): coupling drops kappa d(delta phi) d phi0 from E_mn; angular replaces L = l (l + q) by l^2."""
+Mutations (exit 1): coupling drops kappa d(delta phi) d phi0 from E_mn (check); angular replaces L = l (l + q) by l^2 (check); gauge puts xi^r = cos(th) instead of cos(th) / a^2 (translation)."""
 import os
 import sys
 import time
@@ -21,7 +23,7 @@ import sympy as sp
 
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 mutate = kw.get("mutate")
-assert mutate in (None, "coupling", "angular"), mutate
+assert mutate in (None, "coupling", "angular", "gauge"), mutate
 T0 = time.time()
 say = lambda *v: print(f"[{time.time() - T0:5.0f} s]", *v, flush=True)
 
@@ -92,8 +94,21 @@ def harmonic(l):
 PT = [{sp.sin(th): sp.Rational(3, 5), sp.cos(th): sp.Rational(4, 5)}, {sp.sin(th): sp.Rational(5, 13), sp.cos(th): sp.Rational(12, 13)}]
 
 
-def at(e, pt):
-    return sp.simplify(sp.expand(sp.expand_trig(sp.expand(e.doit()))).subs(pt))
+def fields(seed):
+    """explicit polynomial fields for every free function (rational coefficients), so that an identity is tested at a point in exact arithmetic"""
+    import random
+    rnd = random.Random(seed); out = {}
+    for k in ("al", "a", "ph0", "H0", "H1", "H2", "K", "chi", "J0", "J1", "G", "T", "R", "Z"):
+        c = lambda: sp.Rational(rnd.randint(-9, 9), rnd.randint(2, 7))
+        out[F(k)] = (3 if k in ("al", "a") else 0) + c() * t + c() * r + c() * t * r + c() * t ** 2 + c() * r ** 2 + c() * t ** 2 * r + c() * r ** 3 + c() * r * t ** 3
+    return out
+
+
+def at(e, pt, seed=1, qv=sp.Rational(7, 3)):
+    """the expression at (t, r) = (1/3, 2/5), th from pt, q = qv, with the free functions replaced by polynomials"""
+    e = e.subs(fields(seed)).doit().subs(q, qv)
+    e = sp.expand_trig(e).subs(pt).subs({t: sp.Rational(1, 3), r: sp.Rational(2, 5)})
+    return sp.simplify(e)
 
 
 def check():
@@ -140,6 +155,92 @@ def check():
     print("PASS" if not bad else f"{bad} FAILED"); return bad
 
 
+def lie(xi, g0):
+    return sp.Matrix(3, 3, lambda m_, n_: sum(xi[k] * sp.diff(g0[m_, n_], X[k]) + g0[k, n_] * sp.diff(xi[k], X[m_]) + g0[m_, k] * sp.diff(xi[k], X[n_]) for k in range(3)))
+
+
+def coeffs():
+    """the first-order equations for symbolic l in Regge-Wheeler gauge as coefficients of Y (and of Y' or cot Y'), H0 kept free"""
+    sym = lin(RW, Yf); red = {k: reduce_sym(v[1]) for k, v in sym.items()}
+    c = {}
+    c["tt"], c["tr"], c["rr"], c["W"] = (red[k].coeff(sY) for k in ("tt", "tr", "rr", "W"))
+    c["tth"], c["rth"] = (red[k].coeff(sYp) for k in ("tth", "rth"))
+    c["thth"] = red["thth"].coeff(sY); c["F"] = sp.simplify(red["F"].coeff(sY) / sp.sin(th) ** 2)
+    c["traceless"] = sp.simplify(red["thth"].coeff(sYp).coeff(cotS) * 2 / q)
+    c["traceless_F"] = sp.simplify(red["F"].coeff(sYp).coeff(cotS) * 2 / sp.sin(th) ** 2)
+    trace = -c["tt"] / al ** 2 + c["rr"] / a ** 2 + c["thth"] / r ** 2 + q * c["F"] / r ** 2
+    c["Gtt"] = sp.expand(c["tt"] + al ** 2 * trace / 2)
+    return c
+
+
+def d2t(e):
+    """does e contain a second time derivative of a perturbation function"""
+    return any(d.expr in (H0, H1, H2, K, chi) and sum(1 for v in d.variables if v == t) >= 2 for d in e.atoms(sp.Derivative))
+
+
+def translation():
+    bad = 0
+
+    def ck(label, ok, info=""):
+        nonlocal bad
+        bad += not ok; print(f"  [{'ok' if ok else 'FAIL'}] {label} {info}", flush=True)
+    Y = sp.cos(th); Yp = sp.diff(Y, th); g0 = sp.diag(-al ** 2, a ** 2, r ** 2)
+    xi = [0, Y / a ** 2 if mutate != "gauge" else Y, F("Z0") * 0 + r * Yp * 0 + (-sp.sin(th)) / r]
+    hh = lie(xi, g0)
+    ck("l = 1 translation xi = d_z with xi^r = cos(th) / a^2 (the gauge part of the Cartesian one removes h_r,th): h_t,th = h_r,th = 0, so it is in Regge-Wheeler gauge", sp.simplify(hh[0, 2]) == 0 and sp.simplify(hh[1, 2]) == 0)
+    P = dict(H0=sp.simplify(hh[0, 0] / (al ** 2 * Y)), H1=sp.simplify(hh[0, 1] / Y), H2=sp.simplify(hh[1, 1] / (a ** 2 * Y)), K=2 * (1 - a ** 2) / (r * a ** 2), G=0, J0=0, J1=0, chi=sp.diff(ph0, r) / a ** 2)
+    ck("fields: H0 = -2 al_r / (al a^2), H1 = -2 a_t / a, H2 = -2 a_r / a^3, K = 2 (1 - a^2) / (r a^2), delta phi = phi0_r Y / a^2", sp.simplify(P["H0"] + 2 * sp.diff(al, r) / (al * a ** 2)) == 0 and sp.simplify(P["H1"] + 2 * sp.diff(a, t) / a) == 0 and sp.simplify(P["H2"] + 2 * sp.diff(a, r) / a ** 3) == 0)
+    # rate: homogeneous background fields of tau, x
+    tau, x = -sp.log(-t), r / (-t)
+    sub = {al: (1 + x ** 2 / 3 + sp.sin(tau) * x ** 4 / 11) * (1 + x ** 2 * sp.cos(tau) / 5 + x ** 4 / 9), a: 1 + x ** 2 / 3 + sp.sin(tau) * x ** 4 / 11, ph0: sp.sin(tau) * x + x ** 3 * sp.cos(tau) / 7}
+    fl = {k: sp.simplify(v.subs(sub).doit()) if hasattr(v, "subs") else v for k, v in P.items() if k in ("H0", "H1", "H2", "K", "chi")}
+    pt = (sp.Rational(-7, 10), sp.Rational(2, 5)); s = sp.exp(2 * sp.pi)
+    for rate, want in ((1, True), (2, False)):
+        err = max(abs(sp.N((f.subs({t: pt[0] * s, r: pt[1] * s}) * s ** rate - f.subs({t: pt[0], r: pt[1]})), 30)) for f in fl.values())
+        ck(f"every field scales as e^(lambda tau) with lambda = {rate} (F(s t, s r) s^lambda = F(t, r) for s = e^(2 pi), the period of the sample background)" + ("" if want else ": control, must not hold"), (err < 1e-25) == want, f"(largest difference {float(err):.1e})")
+    # on shell: Tangherlini, phi0 = 0
+    for qv in (3, 4):
+        f = 1 - sp.Rational(1, 3) / r ** qv; sub2 = {al: sp.sqrt(f), a: 1 / sp.sqrt(f), ph0: 0}
+        ex = lin({k: (v if not hasattr(v, "subs") else v) for k, v in P.items()}, Y)
+        worst = 0
+        for nm in ex:
+            v0 = sp.N(ex[nm][0].subs(sub2).doit().subs(q, qv).subs({t: pt[0], r: pt[1]}).subs({sp.sin(th): sp.Rational(3, 5), sp.cos(th): sp.Rational(4, 5)}), 30); v1 = sp.N(ex[nm][1].subs(sub2).doit().subs(q, qv).subs({t: pt[0], r: pt[1]}).subs({sp.sin(th): sp.Rational(3, 5), sp.cos(th): sp.Rational(4, 5)}), 30)
+            worst = max(worst, abs(v0), abs(v1))
+        ck(f"on the exact solution al^2 = 1/a^2 = 1 - mu / r^q, phi0 = 0 (q = {qv}): the background E_mn, E_F, W and the first-order ones of the translation all vanish", worst < 1e-25, f"(largest {float(worst):.1e})")
+    print("PASS" if not bad else f"{bad} FAILED"); return bad
+
+
+def constraints():
+    bad = 0
+
+    def ck(label, ok, info=""):
+        nonlocal bad
+        bad += not ok; print(f"  [{'ok' if ok else 'FAIL'}] {label} {info}", flush=True)
+    c = coeffs(); sub = {H0: H2 + (q - 1) * K}
+    ck("the traceless angular parts of E_th,th and E_F agree: (q - 1) K + H2 - H0 = 0, algebraic", sp.simplify(c["traceless"] + c["traceless_F"]) == 0 and sp.simplify(c["traceless"] - ((q - 1) * K + H2 - H0)) == 0, f"({c['traceless']})")
+    G = {"Gtt": c["Gtt"], "tr": c["tr"], "tth": c["tth"], "rth": c["rth"], "rr": c["rr"], "thth": c["thth"], "W": c["W"], "tt(Ricci form)": c["tt"]}
+    for k, v in G.items():
+        ck(f"{k}: second time derivatives of the perturbation: {d2t(v.subs(sub).doit())}", d2t(v.subs(sub).doit()) == (k in ("rr", "thth", "W", "tt(Ricci form)")))
+    # the centre, flat background, static power: relations of the leading coefficients
+    s_, h0, h2, k0, c0 = sp.symbols("s h0 h2 k0 c0")
+    fl = {al: 1, a: 1, ph0: 0}
+    pw = {H0: h0 * r ** s_, H2: h2 * r ** s_, K: k0 * r ** s_, H1: 0, chi: c0 * r ** s_}
+    eqs = [c["traceless"], c["rth"], c["Gtt"]]
+    rows = [sp.simplify(e.subs(fl).subs(pw).doit() / r ** (s_ - 2)) for e in eqs]
+    M = sp.Matrix([[sp.diff(rw, v) for v in (h0, h2, k0)] for rw in rows])
+    dM = sp.factor(M.det().subs(L, l_ * (l_ + q)))
+    roots = sp.solve(dM, s_)
+    ck("flat background, static, power r^s: nontrivial (H0, H2, K) need s = l or s = -(l + q)", sp.simplify(dM.subs(s_, l_)) == 0 and sp.simplify(dM.subs(s_, -(l_ + q))) == 0, f"(det = {dM}; roots {roots})")
+    sol = sp.solve([rows[1].subs(s_, l_), rows[0]], [h0, h2], dict=True)[0]
+    ck("at s = l: H2 = K and H0 = q K (the regular solution, from E_r,th and the traceless equation)", sp.simplify(sol[h2] - k0) == 0 and sp.simplify(sol[h0] - q * k0) == 0, f"({sol})")
+    print("PASS" if not bad else f"{bad} FAILED"); return bad
+
+
+l_ = sp.Symbol("l", positive=True)
+
+
 if __name__ == "__main__":
     a_ = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a_[0] == "check": sys.exit(int(bool(check())))
+    if a_[0] == "translation": sys.exit(int(bool(translation())))
+    if a_[0] == "constraints": sys.exit(int(bool(constraints())))
