@@ -25,7 +25,7 @@ once per box 73 h; a float product with a bound for b_N 65 h; FFT products in th
 Centres at M 33, J 90 by `conv.py` from the stored D 100 centre. a, a†, b_N, c, d_N: `far_weighted_whole` on a section
 with M2 = M + 24; dH, D2 (ν₁ = M2 + 2), K Z̃₂ (K sharp 89.96): from the state; b_Q: Lemma D1. **S**: the certified strip
 (σ ≤ 0.19) with the losses of the D 100 run (a + a†·4.06×10⁻¹⁰, b_N + a†·3.93×10⁻¹⁰, d_N + 0.0103); **F**: the float64
-strip (σ ≤ 0.6). A row: the cheapest (J, M, M2) with Z ≤ 0.8 of a grid (J 45 to 90, M 17 to 33; D 175: J ≤ 75, M ≤ 25).
+strip (σ ≤ 0.6). A row: the cheapest (J, M, M2) with Z ≤ 0.8 of a grid (J 45 to 90, M 17 to 33; thin at D 100, 175).
 
 | D | J, M, M2 (S) | a† | b = (b_N, b_Q) | c | d = (d_N, D2, dH) | λ | Z | K Z̃₂ | allowed R | M2 (F) |
 |---|---|---|---|---|---|---|---|---|---|---|
