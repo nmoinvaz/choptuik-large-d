@@ -6,6 +6,7 @@
     near_tuned.py bisect --data=base.npz --lo=P --hi=P --dir=OUT [--pair=a|b] [--E=1e-3] [--procs=11] [--tol=1e-14]
                          [--x0=1.15]
     near_tuned.py scan --data=base.npz --lo=P --hi=P --dir=OUT [--n=17] [--E=1e-3] [--procs=11]
+    near_tuned.py ends DIR --out=FILE.csv            (how each stored run of DIR ended, sorted by p)
     near_tuned.py relabel DIR ... [--mutate=bh]      (the stored runs labelled again; exit 1 if a label differs)
     near_tuned.py analyze DIR [OFF.npz ...]          (writes DIR/analysis.json; OFF: runs with p off p*)
     near_tuned.py table RAW [--out=data/near_tuned.csv]    (RAW: the raw folder with regrid/ and bis/)
@@ -28,7 +29,9 @@ the arrays halt (a non-finite value or a trapped surface) with the halt starting
 under 0.5 everywhere 32 or more inside; where a halt starts is found by taking its last 16 steps again one at a time.
 A shallow crossing, 0.5 reached only closer to the end than
 32 cells, ends nothing: the run goes on. It is "undecided" when a halt starts 32 cells or more inside the end, or when a
-run with a shallow crossing stops at the zero or scale limit; the bisection stops at such a run. Looks are taken every 16 steps. It also stops after --zeros
+run with a shallow crossing stops at the zero or scale limit, or when the clock stops: t gains under 1e-9 in 500 looks.
+The step is set by every cell, the margin too, and a horizon forming there stops the clock of the whole run. The
+bisection stops at such a run. Looks are taken every 16 steps. It also stops after --zeros
 zeros of Pt(0), or when the scale has fallen to 1e-9 ("long"): the bisection stops at that too.
 
 Threshold or race, judged on the runs farther than 1e-13 from p*, the bracket's and the scan's; labels closer than that
@@ -234,6 +237,9 @@ def data(state, like, K, out):
     print(json.dumps(dict(out=os.path.basename(out), cells=r.size, size=size)))
 
 
+STALL_T, STALL_LOOKS = 1e-9, 500   # a run whose t gains less than STALL_T in STALL_LOOKS looks is stopped
+
+
 def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None, bh=BH_MU, chunk=CHUNK, poke=1.0,
            at=(), x0=X0):
     """one run. Only the cells up to the end can end it. bh: the 2m/r^(D-3) that ends it as a black hole. poke: the
@@ -324,6 +330,8 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
                 outcome, why = "undecided", "halt inside"
             elif status == 4:
                 outcome, why = "no deep collapse", "dispersed"
+        if not outcome and len(hist) > STALL_LOOKS and th - hist[-1 - STALL_LOOKS][0] < STALL_T:
+            outcome, why = "undecided", "clock stopped by the margin"      # its lapse sets the step for every cell
         if outcome:
             break
         if len(fixed) < len(at) and status == 0:
@@ -741,6 +749,40 @@ def run_row(m, **head):
     return row
 
 
+END_COLUMNS = ("p", "outcome", "why", "t_end", "deep_mu", "mu_last", "mu_last_at", "end_mu", "end_mu_at", "m_left",
+               "smin_deep")
+
+
+def ending(path):
+    """how a run ended, from its record. deep_mu: the largest 2m/r of the run 32 or more cells inside the end; mu_last and
+    mu_last_at: the largest up to the end at the last look and its radius over the end's; end_mu and end_mu_at: the same
+    over every cell, margin included; m_left: the last M over the largest; smin_deep: the smallest scale deep inside"""
+    with np.load(path) as d:
+        m, h = json.loads(str(d["meta"])), d["hist"]
+    last = h[np.isfinite(h[:, 2]) & np.isfinite(h[:, 1])][-1]
+    return dict(p=m["p"], outcome=side_of(m["outcome"]), why=m.get("why", ""), t_end=m["t_end"], deep_mu=m["deep_mu"],
+                mu_last=float(last[2]), mu_last_at=float(last[3] / last[4]), end_mu=m["end_mu"], end_mu_at=m["end_mu_at"],
+                m_left=float(last[1] / last[6]), smin_deep=m.get("smin_deep", m["smin"]))
+
+
+def endings(folder, out):
+    """every run stored in folder, sorted by p: a CSV in out, and printed"""
+    import csv
+    import glob
+    rows = sorted((ending(f) for f in glob.glob(os.path.join(folder, "run_*.npz"))), key=lambda v: v["p"])
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, END_COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{'p':>24s} {'label':16s} {'t_end':>10s} {'deep':>8s} {'last':>8s} {'at':>6s} {'all':>8s} {'at':>6s} "
+          f"{'M/max':>6s} {'s':>9s}")
+    for v in rows:
+        print(f"{v['p']!r:>24s} {v['outcome']:16s} {v['t_end']:10.7f} {v['deep_mu']:8.6f} {v['mu_last']:8.6f} "
+              f"{v['mu_last_at']:6.3f} {v['end_mu']:8.6f} {v['end_mu_at']:6.3f} {v['m_left']:6.3f} {v['smin_deep']:9.3e}")
+    print(len(rows), "runs ->", out)
+    return 0
+
+
 def margin_change(off, on):
     """at each kept time, the largest change of X and Pt in each of BINS cells from the end, over the field's size"""
     a, b = np.load(off), np.load(on)
@@ -1057,6 +1099,8 @@ def main():
                     x0=float(kw.get("x0", X0)))
         return scan(kw["data"], float(kw["lo"]), float(kw["hi"]), int(kw.get("n", 17)), kw["dir"],
                     int(kw.get("procs", 11)), more)
+    if pos[:1] == ["ends"]:
+        return endings(pos[1], kw["out"])
     if pos[:1] == ["relabel"]:
         return 1 if sum(relabel(d, kw.get("mutate", "")) for d in pos[1:]) else 0
     if pos[:1] == ["analyze"]:
