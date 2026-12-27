@@ -310,12 +310,12 @@ def evolve(base, p, pair="a", E=1e-3, zeros=16, regrid=True, mutate="", log=None
         if mudeep >= bh:
             outcome = "bh"
         else:
-            if halted:                                  # where it starts decides what it means
-                halt_depth, at_end = en.first_bad(kept, *was, len(rows))
-                halt = (th, at_end)
             if muin >= bh and shallow is None:          # recorded; the run goes on
                 shallow = inside - 1 - int(np.nonzero(en.mu[:inside] >= bh)[0][0])
                 shallow_t = th
+            if halted:                                  # where it starts decides what it means; this replaces en.mu
+                halt_depth, at_end = en.first_bad(kept, *was, len(rows))
+                halt = (th, at_end)
             if halted and halt_depth is not None and halt_depth < BH_DEPTH:
                 outcome, why = "no deep collapse", "halted"
             elif muin >= bh and mutate == "shallow":
