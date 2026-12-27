@@ -1083,6 +1083,7 @@ def table(raw, out):
 MUTATIONS = ("two", "stretch", "off", "label", "target", "race", "shallow", "second", "rounding", "step")
 # the test at step 0.15: how far p* may move, how near it the runs must come, the smallest s, and p*
 STEP_SHIFT, STEP_CLOSE, STEP_S, STEP_AT = 1e-5, 1e-8, 4.10e-4, 0.00018611
+STEP_AROUND = 1e-6      # at least 8 runs on each side within this of p*
 
 
 def check(path, mutate="", part=""):
@@ -1245,10 +1246,11 @@ def check(path, mutate="", part=""):
             runs[near]["smin_deep"] = str(2 * float(runs[near]["smin_deep"]))
             for k in side:
                 side[k] = [p for p in side[k] if abs(p - pstar) > STEP_CLOSE or p == near]
-        counts = [sum(abs(p - pstar) <= 1e-3 for p in v) for v in side.values()]
+        counts = [sum(abs(p - pstar) <= STEP_AROUND for p in v) for v in side.values()]
         nearest = [abs(v[0] - pstar) if v else float("inf") for v in side.values()]
         bar(min(counts) >= 8 and max(nearest) <= STEP_CLOSE,
-            f"step 0.15, solution 2: {counts} runs on the two sides, the nearest of each within {max(nearest):.1e} of p*")
+            f"step 0.15, solution 2: {counts} runs within {STEP_AROUND:.0e} of p* on the two sides, the nearest of each "
+            f"within {max(nearest):.1e}")
         points = [(p, v["outcome"], float(v["smin_deep"]) if v["smin_deep"] else None) for p, v in runs.items()]
         _, _, decide, within = verdict(points, pstar)
         turns = decide + within
