@@ -125,7 +125,7 @@ sum norm's 2.03e11; K is the sup over n ≤ 3J₀ + 40; over all n it is 89.96 (
 by 1.6 and 1.0%. The block's a† is in ℓ² on the real coordinates of μ > 0 with ω weighted 1, and K Z̃₂ in ‖Y‖_w + \|ω\|:
 in one norm the product is up to 1.22 times larger.
 
-| choice | K | K Z̃₂ (S 0.01) | K Z̃₂ (S → 0) | far D 100 / D 60 | a† | net (ratio) |
+| choice | K, n ≤ 3J₀ + 40 | K Z̃₂ (S 0.01) | K Z̃₂ (S → 0) | far D 100 / D 60 | a† | net (ratio) |
 |---|---|---|---|---|---|---|
 | sum norm ℓ¹ | 1 | 4.8e3 | 1.16e3 | 0.919 / 1.300 | 1.75e8 | 2.03e11 (1) |
 | H, J₀ 90 (A_far_weighted.md) | 88.6 | 3.04e4 | 7.54e3 | 0.611 / 0.886 | 9.75e7 | 7.35e11 (3.6) |

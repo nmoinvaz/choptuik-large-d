@@ -22,11 +22,11 @@ stays so until §6 is done.
 (float64 pipeline), against 1.57e-3 in the first version; the review's two missing items (the slack matrix, ω) are in,
 and H2 (σ-weighted sums, harmonics above 131, ω), H3 (the decay beyond the stored powers) and H1 (evolution family) are
 proved or reduced to named float64 code (§7). The certificate's norm carries no weight in μ and none in the power beyond
-ρ^j (§10.1); the budget needs none for the true solution. The count of five was *conditional* on t5's ball run and on
+ρ^j (§10.1); the budget needs none for the true solution. The count of five was *conditional* on the ball run and on
 the trusted float64 code at that time; the next paragraph is the present state.
 
 **State after the missing lemmas (sections 12 to 15 of this version; the paragraphs above describe the versions they
-follow).** t5's ball run at J = 80, N = 101 has closed: left side **3.154×10⁻³**, five multipliers outside the circle of
+follow).** The ball run at J = 80, N = 101 has closed: left side **3.154×10⁻³**, five multipliers outside the circle of
 radius e^(−0.1π/ω) = 0.927928 (§9). The second review ([A_all_modes_cut_review2.md](A_all_modes_cut_review2.md)) found
 every closing lemma true and listed what was missing; this version supplies it. §12 proves H1 by a Dyson series in the
 semigroup of D, with its constants and a moment argument for γ, and no cited theorem. §13 proves that the multipliers of
@@ -175,14 +175,14 @@ this section listed H1 to H4 as open or unchanged; they are now as follows.
 | item | status | rests on |
 |---|---|---|
 | Lemmas 1 to 6 (§2), T, Q, L (§9) | *proved*, exact arithmetic | nothing else |
-| the head's monodromy, Schur form, X₁, T₂₂ powers, column bounds, rows, η, cells of μ | *enclosed in balls* by `mode_cut_ball.py`; the full run at J = 80, N = 101 is t5's, not made here | FLINT 3.6.0, the float64 majorants below |
+| the head's monodromy, Schur form, X₁, T₂₂ powers, column bounds, rows, η, cells of μ | *enclosed in balls* by `mode_cut_ball.py`; the full run at J = 80, N = 101 was made in raw folder `I361-second-ball-dh610`, not here | FLINT 3.6.0, the float64 majorants below |
 | Lemma D (§10.2): only the certificate's plain per-power bound enters | *proved* | the norm of `nk_point.py` (§10.1) |
 | Lemma Ω (§10.3): ω in the budget (a_Ω) and in the log norm | *proved* | Lemma D, ω to 50 digits in the steps |
-| Lemma H2x (§10.4): a power weight for the true solution, powers ≥ 110 | *proved*; constants in float64 (`h2x`), *checked in balls* by the second review; not needed in float64 (§10.4), used by t5's ball run through its envelope | the centre's sums, §11 |
+| Lemma H2x (§10.4): a power weight for the true solution, powers ≥ 110 | *proved*; constants in float64 (`h2x`), *checked in balls* by the second review; not needed in float64 (§10.4), used by the ball run through its envelope | the centre's sums, §11 |
 | H3 (§11, Lemma E): the centre's fields beyond the stored powers | *proved*; its float64 values *checked in balls* (`majcheck`) | the centre only |
 | H1 (§12): evolution family, compactness, count | *proved* (Dyson series and moments, §12; no cited theorem) | the log norm of the profile |
 | float64 majorants of `mode_tail.py` (series, entries, d, Δ, allowances) | *trusted code*; series, entries and d checked in balls by the review, the extension, the slack series and the slack matrix here | python-flint for the checks |
-| the count of five multipliers outside the circle, solution 2, J ≥ 40 | ***certified*** with the trusted code of §15: t5's ball run closed at J = 80, N = 101 (3.154×10⁻³); the table of §15 is the final one | all of the above |
+| the count of five multipliers outside the circle, solution 2, J ≥ 40 | ***certified*** with the trusted code of §15: the ball run closed at J = 80, N = 101 (3.154×10⁻³); the table of §15 is the final one | all of the above |
 
 No hypothesis of the first version is left as a hypothesis: H2 (σ-weighted sums, harmonics above 131, ω) is replaced by
 Lemmas D, Ω and H2x, H3 by Lemma E, and H1 by §12. What remained was the arithmetic (the full run) and the trusted
@@ -205,8 +205,9 @@ a_om column and is not extended), `data/mode_cut_ball_radius.csv`. This section 
 ([A_all_modes_ball_review.md](A_all_modes_ball_review.md)) found two items missing from (★★) and after §10 to §12 closed
 the hypotheses. The states of the pieces are in §7. The planted system below is *proved* in balls with float64
 allowances (its `lipschitz_allow` takes SVD norms in float64 and adds 10⁻⁹, and its tails are float64): the first
-version's "certified end to end" was too strong. For solution 2 every stage has run in balls and the full run at
-J = 80, N = 101 with this budget closed (left side 3.154×10⁻³, t5's `go2.log`); the status is in §15.
+version's "certified end to end" was too strong. For solution 2 every stage has run in balls and the full run at J = 80,
+N = 101 with this budget closed (left side 3.154×10⁻³, `go2.log` of raw folder `I361-second-ball-dh610`); the status is
+in §15.
 
 **Lemma T (a Taylor step, proved).** A(θ₀ + t) = Σ a_l t^l, A = (Σ C_ν e^{iνθ} − D)/ω, ‖a_l‖ ≤ α_l = Σ_ν ‖C_ν‖|ν|^l/(l!
 ω) + [l = 0] max D/ω. Φ′ = AΦ gives (p + 1)Φ_{p+1} = Σ_{l ≤ p} a_l Φ_{p−l}, so ‖Φ_p‖ ≤ q_p, the coefficients of q = exp
@@ -241,7 +242,7 @@ The tail's Schur step uses B_ii/(1 + δ).
   beyond the stored ones by Lemma E, the power weight of the slack by Lemma H2x (`--h2env=147:1:0.2231`).
 
 **Numbers** (float64 pipeline, `mode_cut.py run`, K = 400, `data/mode_cut_h2plain.csv`; the ball run at the same (J, N)
-is the thing t5 makes and `compare` checks against):
+is what the ball run makes and `compare` checks against):
 
 | J | N | a₁ | a_Δ | a_dat | a_Ω | ε_th | left side | outside |
 |---|---|---|---|---|---|---|---|---|
@@ -316,7 +317,7 @@ numbers at or below the bounds at J = 30, 40):
 | `planted` β = 3 (bounds above the truth, counts agree) | `nosuper` (a₁ = 0); `dropcell` (a cell of μ) |
 
 
-**Reassembly of a finished run** (t5's run of J = 80, N = 101 with the first version's cache `cache_J80.npz` and its
+**Reassembly of a finished run** (the ball run of J = 80, N = 101 with the first version's cache `cache_J80.npz` and its
 steps `steps_J80_N101/`): the steps, `M.txt`, `rows.npz` and `cb_*.npz` do not depend on the profile, so they are kept;
 the profile (about 1.9 core hours at J = 80, 30 minutes on 4 processes) and `eta.npz` (0.4 core hours) are made again.
 
@@ -486,7 +487,7 @@ weight only over-counts the columns j′ ≤ J_M, which are in `Hm`/`Dl` with th
 dropped and r_t flat at every power, d is −16.2269 (with the weight and the envelope below: −16.1178; with the weight
 and the flat r_t: 3×10⁵⁰), and the whole float64 pipeline at J = 80, N = 101 gives the row of §9 to every printed digit
 (left side 2.463035×10⁻³, five outside, tail sound; `review_ball_close.py tailw`, `flatrun`). Lemma H2x is therefore not
-needed for the count in float64. It is kept, with its proof, because t5's ball run was made with the envelope it gives;
+needed for the count in float64. It is kept, with its proof, because the ball run was made with the envelope it gives;
 §10.5 says what the count cites. The first version also had a relative error 10⁻⁴ of the stored series, which at powers
 beyond 130 is 10⁻²⁵ and has no source.
 
@@ -595,7 +596,7 @@ Three statements of the same count exist:
 
 | | slack and weight | arithmetic | needs H2x | result |
 |---|---|---|---|---|
-| (1) t5's ball run | envelope `--h2env=147:1:0.2231`, weight kept | balls | **yes** (the envelope is valid for the true solution by Lemma H2x) | left side 3.154×10⁻³, five outside |
+| (1) the ball run | envelope `--h2env=147:1:0.2231`, weight kept | balls | **yes** (the envelope is valid for the true solution by Lemma H2x) | left side 3.154×10⁻³, five outside |
 | (2) the review's `flatrun` | the certificate's flat r_t at every power, weight dropped | float64 | no | left side 2.463035×10⁻³, five outside, tail sound: the author's row of §9 to every digit |
 | (3) a ball run in the configuration of (2) | as (2) | balls | no | **not made** |
 
@@ -1044,10 +1045,10 @@ when it does not close). Neither limit is a restriction of the lemmas.
 
 ### 14.2 What the run is
 
-`mode_cut_ball.py run … --circle=0.5 --want=4` (t5's branch wip/i361-ball-close, b3f89ff5b) on the stored steps of the J
-= 80, N = 101 run: the steps and M do not depend on r; the Schur form, `BallResolvent`, the column bounds and the
-assembly are made again with r₂. *Reviewed here:* the table of 14.1, not the program's `--circle` option nor its
-controls at r₂, for example `plant` with the multiplier moved across r₂.
+`mode_cut_ball.py run … --circle=0.5 --want=4` (branch wip/i361-ball-close, b3f89ff5b; raw folder
+`I361-second-ball-dh610`) on the stored steps of the J = 80, N = 101 run: the steps and M do not depend on r; the Schur
+form, `BallResolvent`, the column bounds and the assembly are made again with r₂. *Reviewed here:* the table of 14.1,
+not the program's `--circle` option nor its controls at r₂, for example `plant` with the multiplier moved across r₂.
 
 | quantity | r₁ (ball run, `go2.log`) | r₂ (ball run) | r₂ (float64 forecast) |
 |---|---|---|---|
@@ -1074,8 +1075,8 @@ N = 101, Magnus K = 200 and 256) gives sd = 4, K₀ = 50 and |R| = 6.5×10¹⁰ 
 ### 14.3 The conclusion from the two counts
 
 Let m(λ) be the algebraic multiplicity of ν(λ) = −e^(λπ/ω) as an eigenvalue of M, for λ in the strip −ω < Im λ ≤ ω; by
-Lemma I it is the multiplicity of the mode at λ. Suppose (★★) closes at r₁ with count 5 (§9, t5's run) and at r₂ with
-count 4 (§14.2). Then, with H1 (§12) for the true M:
+Lemma I it is the multiplicity of the mode at λ. Suppose (★★) closes at r₁ with count 5 (§9, the ball run) and at r₂
+with count 4 (§14.2). Then, with H1 (§12) for the true M:
 
 1. M has exactly 5 eigenvalues, with multiplicity, in |ν| > r₁ and exactly 4 in |ν| > r₂. So exactly one, with
    multiplicity, in r₁ < |ν| ≤ r₂, that is in −0.1 < Re λ ≤ 0.5.
@@ -1116,22 +1117,22 @@ second echoing solution at D = ∞, the centre `centre_36_m131.json`.
 |---|---|---|---|
 | Lemmas 1 to 6, T, Q, L | *proved* | exact arithmetic | §2, §9 |
 | Lemma D (the true fields enter only through the plain r_t), Lemma Ω | *proved* | the norm of `nk_point.py` (§10.1); input r_t = 1.37×10⁻²⁰ of [A_all_second_nk.md](A_all_second_nk.md) §8 and its join: *certified* there, the join not re-checked by the second review (its finding 8) | §10.2, §10.3 |
-| Lemma H2x (a power weight for the true solution) | *proved*; constants from float64 `mode_cut.py h2x`, *checked in balls* by the review (θ_hh, θ_low, s at five points, including x = 1.25, J = 110, the one used: s 9.2×10⁻⁷ against the note's 2.2×10⁻⁶) | used only by t5's ball run, through the envelope | §10.4 |
+| Lemma H2x (a power weight for the true solution) | *proved*; constants from float64 `mode_cut.py h2x`, *checked in balls* by the review (θ_hh, θ_low, s at five points, including x = 1.25, J = 110, the one used: s 9.2×10⁻⁷ against the note's 2.2×10⁻⁶) | used only by the ball run, through the envelope | §10.4 |
 | Lemma E (H3), the centre's fields beyond the stored powers | *proved*; its float64 values *checked in balls* (`majcheck`; the review's `lemmaE`) | the centre only | §11 |
 | the crop of the ball fields at \|μ\| = 215 | *proved* (Lemma Crop, §9: float64 sums of nonnegative terms, planted-checked); the review's `trunc` in balls confirms it (remainders 10⁻³² against 3×10⁻²⁵) | `TRUNC` = 1000 and the outward factors of the matrices | §9 |
 | H1: evolution family, M compact with M X ⊂ X_∞, the log-norm bound, the count of the Riesz projection | *proved* (Dyson series, Lemma Mom, Lemma γ); no cited theorem; constants *checked* by `ball_ident_check.py dyson`, `moments`, `weights` | the profile μ for the log norm (float64 code below) | §12 |
 | float64 majorants of `mode_tail.py` (series, entries, d, Δ, allowances; the factors 1 + 10⁻⁹, 1 + 10⁻¹²), numpy `eigvalsh` and SVD norms with their 10⁻⁹ margins | *trusted code*; series, entries and d checked in balls by the first review, the extension, the slack series and the slack matrix there and here | python-flint, FLINT 3.6.0 | §9 |
-| the ball run at r₁ = e^(−0.1π/ω), J = 80, N = 101: left side 3.154×10⁻³ < 1, 5 outside (5.2114 twice, 4.4639, 2.1128, 1.0) | run made by t5 (`go2.log`, sol2_cert) | the rows above | §9, [raw `go2.log`] |
+| the ball run at r₁ = e^(−0.1π/ω), J = 80, N = 101: left side 3.154×10⁻³ < 1, 5 outside (5.2114 twice, 4.4639, 2.1128, 1.0) | run in raw folder `I361-second-ball-dh610` (`go2.log`, sol2_cert) | the rows above | §9, [raw `go2.log`] |
 | **the count: exactly five eigenvalues of the monodromy M outside \|z\| = r₁, with multiplicity** | ***certified***, with the trusted code of the rows above; rests on Lemma H2x through the envelope of the run (see below) | the rows above | §9 to §12 |
 | Lemma I: eigenvalues of M ↔ modes in 𝒫, with multiplicity and Jordan structure | *proved* (M compact: §12; regularity Lemma R); checked by `ball_ident_check.py jordan` | none beyond H1 | §13 |
 | the exact modes λ = 0, 1, 2 | *proved* (symmetry, algebra on the equations: A_all_modes_second.md §2) and *checked* (residuals 7×10⁻¹³ at the centre; their values at θ = 0 are eigenvectors of the head's monodromy with ν = −e^(λπ/ω) to 7×10⁻¹⁰, `exactmodes`) | the centre | §13.4 |
 | **five modes in 𝒫 with Re λ > −0.1, with multiplicity (λ = 0, 1, 2 and two more)** | ***certified*** (the count, Lemma I) | as the count | §13 |
-| the count at r₂ = e^(0.5π/ω): exactly four outside | ***certified***: t5's run (`--circle=0.5 --want=4`), left side below 1.15×10⁻³; float64 forecast 4 outside, 8.4×10⁻⁴ | as the count | §14 |
+| the count at r₂ = e^(0.5π/ω): exactly four outside | ***certified***: the ball run (`--circle=0.5 --want=4`), left side below 1.15×10⁻³; float64 forecast 4 outside, 8.4×10⁻⁴ | as the count | §14 |
 | **three growing modes in 𝒫 (Re λ > 0) besides the two shifts, with multiplicity** | ***certified*** (the two counts, Lemma I, 14.3) | as the counts | §14.3 |
 | every mode analytic at u = 0 is in 𝒫, so the two counts are of all of these | *proved* | none beyond the fields' series | [A_all_modes_disc.md](A_all_modes_disc.md), Theorem 1 |
 | modes smooth but not analytic at u = 0 (A_all_modes_disc.md 3); completeness (the growing perturbations are spanned by the modes); Theorem M (D large) | not claimed here; Theorem M is *proved* conditional on the count at D = ∞ | A_all_spacetime_review.md | §13.4 |
 
-**What the count rests on besides the code.** t5's ball run used the slack of Lemma H2x, an envelope
+**What the count rests on besides the code.** The ball run used the slack of Lemma H2x, an envelope
 s_j = r_t min(1, e^(−0.2231(j − 147))) with the weight e^(a_f(a + 1)) of `ga` in the tail's Gershgorin bound. The
 certificate cites that run. Its envelope is valid for the true solution by Lemma H2x. §10.5 gives the other two ways to
 state the same count: the float64 run with the certificate's flat r_t and the unneeded weight dropped (the same count,
@@ -1141,7 +1142,7 @@ H2x from this table (it needs `tail_terms` without the weight, a change of `mode
 profile and η: 2.3 core hours with the stored steps). Until it is made, the count is *certified* given H2x, which is
 *proved* with its constants checked in balls.
 
-**What would change a status.** A failing check in `ball_ident_check.py` or a different count at r₂ in t5's run. The
+**What would change a status.** A failing check in `ball_ident_check.py` or a different count at r₂ in the ball run. The
 three exits of the report: sd ≠ 4 at r₂ contradicts the float64 spectrum (A_all_modes_second.md, the second solution);
 a left side ≥ 1 at r₂ leaves the count of five standing and the two multipliers unlocated.
 
@@ -1186,7 +1187,8 @@ and the energy bounds), `jordan` (§13.3: Lemma I's partitions), `moments` (§12
 centre), `weights` (§13.2: Peetre's inequality with constant 1), `exactmodes` (§13.4: the exact modes against the head's
 monodromy), `flatdom` (§10.5: the tail terms of the flat and the envelope configuration), `crop` (§9: Lemma Crop),
 `circle_pilot` and `circle_run` (§14.2: float64 forecasts at the two radii; the mutation uses r₁ twice, so the count 4
-at the second radius is not found). The ball run at the second radius is not among them: it is t5's (§14.2).
+at the second radius is not found). The ball run at the second radius is not among them: it is in raw folder
+`I361-second-ball-dh610` (§14.2).
 
 The numbers of §14.2's last column come from `circle_run` and `circle_pilot` above. `circle_run` on the reviewer's cache
 and on the cache made again here by `flatrun` give the same line to every printed digit (left side 2.4630×10⁻³ at r₁,

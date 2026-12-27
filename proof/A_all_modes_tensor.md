@@ -1,9 +1,9 @@
 # A_all_modes_tensor: do tensor-type perturbations of the echoing solution decay? (#361, P13)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
-`solver/inner_conv/mode_tensor.py`, table `solver/inner_conv/data/mode_tensor.csv`. The equation of section 1 and the D = ∞ rule are
-reviewed in [A_all_modes_shift_review.md](A_all_modes_shift_review.md) (section 6); the table and the finite-D runs are
-not.
+`solver/inner_conv/mode_tensor.py`, table `solver/inner_conv/data/mode_tensor.csv`. The equation of section 1 and the D
+= ∞ rule are reviewed in [A_all_modes_shift_review.md](A_all_modes_shift_review.md) (section 6); the table and the
+finite-D runs are not.
 
 **Verdict.** No tensor mode grows, in the cases computed. For the first solution the rightmost growth rate is λ = −l to
 within 5×10⁻⁴ at D = ∞, 10000, 2002, 1114, 500 and 200, for l = 2, 3, 4, 6, 10, 20 (and l = 40, 100 where the truncation
@@ -115,10 +115,10 @@ must use the profile, not only the sign of the potential. (d) The real exponent 
 falling D (−0.13 at l = 6, D = 200; about −1.4 at l = 10, D = 200 and l = 20, D = 500): it is not the rightmost there.
 
 ## 5. Forecast and its score
-Forecast (written after the first D = ∞ runs, `forecast.md` of raw folder `I361-tensor-sprite`): every rightmost λ within 0.05 of −l, largest
-Re λ below −1.9, none right of 0. Score: right for the first solution (largest shift 5e-4), wrong for the second
-(−1.793, shift 0.207). The task's own forecast, a shift of order one with l = 2 the case to watch, was wrong: the shift
-is 0 at D = ∞ by Proposition 1 and below 5e-4 at D ≥ 200.
+Forecast (written after the first D = ∞ runs, `forecast.md` of raw folder `I361-tensor-sprite`): every rightmost λ
+within 0.05 of −l, largest Re λ below −1.9, none right of 0. Score: right for the first solution (largest shift 5e-4),
+wrong for the second (−1.793, shift 0.207). The task's own forecast, a shift of order one with l = 2 the case to watch,
+was wrong: the shift is 0 at D = ∞ by Proposition 1 and below 5e-4 at D ≥ 200.
 
 ## 6. Table (*numerical evidence*)
 The rightmost λ of the even class (the odd class gives the same real parts), J = 46, M = 17. The error of an entry is

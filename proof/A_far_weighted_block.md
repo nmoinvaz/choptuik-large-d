@@ -5,13 +5,14 @@ Status words as in [AGENTS.md](../AGENTS.md). Code: [far_weighted_block.py](../s
 [data/far_weighted_block.csv](../solver/inner_conv/data/far_weighted_block.csv),
 [data/far_weighted_block_forecast.csv](../solver/inner_conv/data/far_weighted_block_forecast.csv). Notation of
 [A_far_weighted.md](A_far_weighted.md), [A_far_d100.md](A_far_d100.md) and
-[A_far_weighted_cert.md](A_far_weighted_cert.md). **No independent review has read this note or the code.** The D 100
-result is not certified.
+[A_far_weighted_cert.md](A_far_weighted_cert.md). Sections 1 to 6 and the code are reviewed in
+[A_far_weighted_block_review.md](A_far_weighted_block_review.md); section 7 and the code it adds
+(`far_weighted_block_join.py`, `far_weighted_defect.py bound`) are not. The D 100 result is not certified.
 
 ## Verdict
 
 **On the small case (centre c70_57, J 12 to 30, M 5 to 13, J₀ 45) a, a†, b_N, c, d_N, bQ, the rows outside the box and
-Y₀ are *certified* given the lemmas of section 2 (unreviewed): each lies above the float64 value of
+Y₀ are *certified* given the lemmas of section 2 (Lemma R is reviewed): each lies above the float64 value of
 far_weighted_whole.py on the same section, within 2.3×10⁻⁶ of it for a†, b_N, c, d_N (a: see section 4).** The forecast
 for the full case is *numerical evidence* from the enclosure of c90_73 and from the three runs: **it would close, with Z
 0.79 to 0.84 and a margin of 8 to 12 on the defect, but not with the box of the float64 run.** The strip σ ≤ 0.19, the
@@ -51,14 +52,14 @@ planted one. Why not A′ and σ_min: a† enters as ‖A′‖, so I bound ‖X
 
 ## 2. The errors of the float section (E), and why the ℓ¹ bounds carry to H
 
-Lemma R (*proved*, unreviewed). Let K be the abs-path kernel of dΦ: the sum over the paths of the series in the fields
-of the products of the moduli of the coefficients. The entries of Δ are bounded by γ K (rounding: the same chain depth
-as nk_point.py), by the paths that leave the box (strip), and by what the fields' remainders move. With w(n)/w(n′) ≤ (1
-+ |n − n′|₁/J₀)² for each factor, 1 + (a + b)/J₀ ≤ (1 + a/J₀)(1 + b/J₀), the weighted kernel W K W⁻¹ has column sums
-**and row sums** at most Op1, the series of nk_point.Norms with the field norms n_k = Σ|f(m)|(1 + |m|₁/J₀)² e^{σ|μ|}
-x^p, g₁ = (1 + 1/J₀)² on the integral, x on the powers. (A multiplication by f has the same weighted row and column
-sums; the diagonals and shifts are single entries; sums of products of ℓ¹ and ℓ^∞ norms follow.) By Schur, ‖W K W⁻¹‖₂ ≤
-√(col · row) ≤ Op1. Terms (code: `errors`):
+Lemma R (*proved*, reviewed in the review's section 1). Let K be the abs-path kernel of dΦ: the sum over the paths of
+the series in the fields of the products of the moduli of the coefficients. The entries of Δ are bounded by γ K
+(rounding: the same chain depth as nk_point.py), by the paths that leave the box (strip), and by what the fields'
+remainders move. With w(n)/w(n′) ≤ (1 + |n − n′|₁/J₀)² for each factor, 1 + (a + b)/J₀ ≤ (1 + a/J₀)(1 + b/J₀), the
+weighted kernel W K W⁻¹ has column sums **and row sums** at most Op1, the series of nk_point.Norms with the field norms
+n_k = Σ|f(m)|(1 + |m|₁/J₀)² e^{σ|μ|} x^p, g₁ = (1 + 1/J₀)² on the integral, x on the powers. (A multiplication by f has
+the same weighted row and column sums; the diagonals and shifts are single entries; sums of products of ℓ¹ and ℓ^∞ norms
+follow.) By Schur, ‖W K W⁻¹‖₂ ≤ √(col · row) ≤ Op1. Terms (code: `errors`):
 
 - *round* = γ Amax Op1, γ = g4(len o + N1 + 2)(2 m_it + 12) as nk_point.Matrices.gamma. *iter*: the last step of the
   iteration of d times √cols · wmax · 1.5 (tol 10⁻¹⁵). *field* = Op1(n + δ) − Op1(n), δ_k = κ_k × (the remainder of the
@@ -145,9 +146,8 @@ Gram's embedding 6.5 GiB), not 3 GB. Not formed: D2 and dH at these boxes (cert 
 
 *Certified* only on the small case and only given Lemma R, the strip lemmas, Higham's theorem *(unverified)* and
 LAPACK's Cholesky (blocked, assumed to obey it); the float sums carry a 10⁻⁹ margin as in the cert note. Not done: the
-full run, D2/dH/Z̃₂ for the new boxes, a second implementation, an independent review of Lemma R (the row sums and the
-path variation). Raw output: folder I89-farblock-sprite (JSON of the three cases, logs, the two enclosures) to be pushed
-by t5.
+full run, D2/dH/Z̃₂ for the new boxes, a second implementation of the full case. Raw output: folder I89-farblock-sprite
+(JSON of the three cases, logs, the two enclosures) of the second raw-data repository.
 
 ## 7. The closing test at the refined centre, written before the block's run
 
