@@ -329,9 +329,9 @@ def run_stored(argv):
         lo, hi = Fraction(BOXES[box][1]), Fraction(BOXES[box][2]); c, h = (lo + hi) / 2, (hi - lo) / 2
         for i in range(N):
             n = {k: float(v) for k, v in json.load(open(os.path.join(a[0], f"box{b}_{i}.json")))["row"]["n"].items()}; e = float(c + h * node(i, N)); e1 = e / (1 - e); r = RHO; t, aa = e1 * r, e * r
-            X = 2 * n["E"] - n["P"]; eps = 1e-2 * (100 if mutate == "eps100" else 1); L = lemma(X, n["E"], n["Z"], n["W"], t, aa, r, eps); rows.append([b, i, f"{e:.9e}", f"{X:.5g}", f"{n['W'] / n['Z']:.5f}", f"{L:.9f}"])
-    with open(a[1], "w", newline="") as f: w = csv.writer(f); w.writerow(["box", "node", "e", "X_lower", "theta", "lemma_at_1e-2"]); w.writerows(rows)
-    worst = max(float(r[5]) for r in rows); ok = worst <= 1.02; print(f"{'PASS' if ok else 'FAIL'}: {len(rows)} nodes, the lemma's bound at eps 1e-2 is at most {worst:.9f}, 1.02 allowed; theta at most {max(float(r[4]) for r in rows):.4f}"); return 0 if ok else 1
+            X = 2 * n["E"] - n["P"]; eps = 1e-2 * (100 if mutate == "eps100" else 1); L = lemma(X, n["E"], n["Z"], n["W"], t, aa, r, eps); rows.append([b, i, f"{e:.9e}", f"{X:.5g}", f"{n['W'] / n['Z']:.5f}", f"{L:.9f}", f"{eps_max(lambda v: lemma(X, n['E'], n['Z'], n['W'], t, aa, r, v)):.4g}"])
+    with open(a[1], "w", newline="") as f: w = csv.writer(f); w.writerow(["box", "node", "e", "X_lower", "theta", "lemma_at_1e-2", "eps_max"]); w.writerows(rows)
+    worst = max(float(r[5]) for r in rows); ok = worst <= 1.02; print(f"{'PASS' if ok else 'FAIL'}: {len(rows)} nodes, the lemma's bound at eps 1e-2 is at most {worst:.9f}, 1.02 allowed; theta at most {max(float(r[4]) for r in rows):.4f}, the bound holds up to eps {min(float(r[6]) for r in rows):.4g}"); return 0 if ok else 1
 
 
 if __name__ == "__main__" and sys.argv[1] == "stored": sys.exit(run_stored(sys.argv[2:]))
