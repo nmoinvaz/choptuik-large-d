@@ -4,6 +4,7 @@
     near_tuned.py run --data=base.npz --p=P --out=run.npz [--pair=a|b] [--E=1e-3] [--zeros=16] [--no-regrid]
                       [--mutate=two|stretch]                                          (needs numba)
     near_tuned.py bisect --data=base.npz --lo=P --hi=P --dir=OUT [--pair=a|b] [--procs=11] [--tol=1e-14]
+    near_tuned.py analyze DIR [OFF.npz ...]          (writes DIR/analysis.json; OFF: runs with p off p*)
     near_tuned.py dist --s1=SERIES.npz --s2=SERIES.npz [--like=S.npz] run.npz ...        (needs multidouble, scipy)
 
 The data are near_start.py's slice of a series state (j0 = 53, D = 12) with S (E g + p h) added to Pt, S the largest of
@@ -383,6 +384,84 @@ def dist(run, s1, s2, like, out):
     return rows
 
 
+# ------------------------------------------------------------------ what a bisection shows
+
+DELTA = {1: 2.389189, 2: 2.902559}      # the two solutions' periods at D = 12
+GAMMA1 = 0.4614056                      # solution 1's critical exponent at D = 12
+DEPART = 0.05                           # |Pt0 - reference| (T* - t) at which a run has left
+CLEAN = 1e-3                            # a zero counts while the two sides agree to this much of its spacing
+
+
+def load(path):
+    d = np.load(path)
+    return dict(meta=json.loads(str(d["meta"])), zeros=d["zeros"], centre=d["centre"])
+
+
+def common(a, b):
+    """the zeros the two runs share"""
+    n = 0
+    while n < min(len(a), len(b)) and abs(a[n] - b[n]) < CLEAN * (a[n] - (a[n - 1] if n else 0.0)):
+        n += 1
+    return n
+
+
+def full_periods(z):
+    """Delta from each two full echoes in a row: ln((z[k+2] - z[k]) / (z[k+4] - z[k+2])), k even"""
+    return [float(math.log((z[k + 2] - z[k]) / (z[k + 4] - z[k + 2]))) for k in range(0, len(z) - 4, 2)]
+
+
+def accumulation(z, delta):
+    """T* from the last two zeros, the next spacing being smaller by e^(-delta/2)"""
+    return float(z[-1] + (z[-1] - z[-2]) / (math.exp(delta / 2) - 1))
+
+
+def departure(run, ref, tstar):
+    """the time at which the run has left the reference, as -ln(T* - t)"""
+    t, v = run["centre"].T
+    keep = (t < tstar) & (t <= ref["centre"][-1, 0])
+    off = np.abs(v[keep] - np.interp(t[keep], *ref["centre"].T)) * (tstar - t[keep])
+    i = np.nonzero(off > DEPART)[0]
+    return float(-math.log(tstar - t[keep][i[0]])) if i.size else None
+
+
+def analyze(folder, controls=()):
+    with open(os.path.join(folder, "bisect.json")) as f:
+        B = json.load(f)
+    path = lambda p: os.path.join(folder, f"run_{p!r}.npz")
+    lo, hi = load(path(B["lo"])), load(path(B["hi"]))
+    pstar, width = 0.5 * (B["lo"] + B["hi"]), abs(B["hi"] - B["lo"])
+    n = common(lo["zeros"], hi["zeros"])
+    z = lo["zeros"][:n]
+    half = [float(v) for v in half_periods(z)]
+    delta_late = float(np.mean(half[-4:]))
+    tstar = accumulation(z, delta_late)
+    points = []
+    for p, outcome, _, _ in B["runs"]:
+        d = abs(p - pstar)
+        if d < 30 * width or p in (B["lo"], B["hi"]):
+            continue
+        td = departure(load(path(p)), lo, tstar)
+        if td is not None:
+            points.append((p, d, outcome, td))
+    fit = [(math.log(1 / d), td) for _, d, _, td in points if d < 3e-5]
+    slope, const = np.polyfit(*np.array(fit).T, 1) if len(fit) > 3 else (float("nan"), float("nan"))
+    spread = float(np.std([td - slope * a - const for a, td in fit])) if len(fit) > 3 else float("nan")
+    off = []
+    for c in controls:
+        run = load(c)
+        m = common(run["zeros"], z)
+        periods = full_periods(run["zeros"][:m])
+        off.append(dict(p=run["meta"]["p"], outcome=run["meta"]["outcome"], shared_zeros=m,
+                        full_periods=periods, at_solution_1=sum(abs(v / DELTA[1] - 1) < 0.01 for v in periods)))
+    out = dict(folder=os.path.basename(folder), K=lo["meta"]["K"], pair=lo["meta"]["pair"], state=lo["meta"]["state"],
+               E=lo["meta"]["E"], size=lo["meta"]["size"], pstar=pstar, width=width, zeros=z.tolist(), tstar=tstar,
+               half_periods=half, full_periods=full_periods(z), departure=points, gamma_fit=float(slope),
+               gamma_points=len(fit), gamma_spread=spread, controls=off)
+    with open(os.path.join(folder, "analysis.json"), "w", newline="\n") as f:
+        json.dump(out, f, indent=1)
+    return out
+
+
 def main():
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     kw = dict((a[2:].split("=", 1) + [""])[:2] for a in sys.argv[1:] if a.startswith("--"))
@@ -403,6 +482,17 @@ def main():
         more = dict(pair=kw.get("pair", "a"), E=float(kw.get("E", 1e-3)), zeros=int(kw.get("zeros", 40)))
         return bisect(kw["data"], float(kw["lo"]), float(kw["hi"]), kw["dir"], int(kw.get("procs", 11)),
                       float(kw.get("tol", 1e-14)), more)
+    if pos[:1] == ["analyze"]:
+        o = analyze(pos[1], pos[2:])
+        print(f"{o['folder']}: p* {o['pstar']!r} +- {o['width'] / 2:.1e}, {len(o['zeros'])} shared zeros, T* {o['tstar']:.10f}")
+        print("  half-echo periods", " ".join(f"{v:.5f}" for v in o["half_periods"]))
+        print("  full-echo periods", " ".join(f"{v:.5f}" for v in o["full_periods"]))
+        print(f"  departure: -ln(T* - t) = c + {o['gamma_fit']:.4f} ln(1/|p - p*|), {o['gamma_points']} runs, "
+              f"rms {o['gamma_spread']:.3f}")
+        for c in o["controls"]:
+            print(f"  off by {c['p'] - o['pstar']:+.1e}: {c['outcome']}, {c['shared_zeros']} shared zeros, periods "
+                  + " ".join(f"{v:.4f}" for v in c["full_periods"]))
+        return 0
     if pos[:1] == ["dist"]:
         for p in pos[1:]:
             rows = dist(p, kw["s1"], kw["s2"], kw.get("like"), p[:-4] + ".dist.json")
