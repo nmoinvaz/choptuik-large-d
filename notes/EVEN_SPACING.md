@@ -135,6 +135,8 @@ in the entries of 2026-12-24 and 2026-12-26. No claim of priority.
 
 ## 5. Open
 
+- The limit of the step for high solutions at one D. [STEP_FIXED_D.md](STEP_FIXED_D.md) reads it from the periods at D
+  11 to 20 only, and finds that the core of the plateau is a drifting self-similar solution, not a static one.
 - The radial condition at the core: with it, γ and Λ (and the step) would follow from n alone.
 - The drift of the limit step with D above D 10, from section 7's terms at low solution numbers.
 - The convex k-dependence of the periods from D 22 on.
@@ -233,23 +235,28 @@ D = ∞ and carried to finite D unchanged, which is *assumed*. No period at a fi
   (`limit_next.py table`).
 
 **A blind test.** Forecasts for solutions 15 to 50 were stored before their solves. The rival is a fit of F and two
-corrections to the solved periods of solutions 3 to 11. Misses in percent (`limit_next.py scores`):
+corrections to the solved periods of solutions 3 to 11. The last column adds the center's own correction
+([LIMIT_CURVE_CENTER.md](LIMIT_CURVE_CENTER.md)) to the law. Misses in percent (`limit_next.py scores`):
 
-| solution | D | the law | the fit |
-|---|---|---|---|
-| 15 | 302 | −0.07 | −0.05 |
-| 15 | 152 | −0.03 | −0.01 |
-| 15 | 77 | +0.22 | +0.04 |
-| 20 | 402 | +0.01 | −0.10 |
-| 20 | 202 | +0.07 | −0.02 |
-| 30 | 602 | +0.09 | −0.15 |
-| 30 | 302 | +0.16 | −0.01 |
-| 40 | 802 | +0.12 | −0.18 |
+| solution | D | the law | the fit | law with the center's correction |
+|---|---|---|---|---|
+| 15 | 302 | −0.07 | −0.05 | |
+| 15 | 152 | −0.03 | −0.01 | |
+| 15 | 77 | +0.22 | +0.04 | |
+| 20 | 402 | +0.01 | −0.10 | |
+| 20 | 202 | +0.07 | −0.02 | |
+| 20 | 102 | +0.27 | +0.09 | |
+| 30 | 602 | +0.09 | −0.15 | +0.13 |
+| 30 | 302 | +0.16 | −0.01 | +0.20 |
+| 40 | 802 | +0.12 | −0.18 | +0.15 |
+| 50 | 1002 | +0.12 | −0.21 | +0.15 |
 
-Neither wins: root mean square 0.12% for the law and 0.09% for the fit. At k/n = 0.05 the law is closer from solution 20
+Neither wins: root mean square 0.14% for the law and 0.11% for the fit. At k/n = 0.05 the law is closer from solution 20
 on, and at 0.1 and 0.2 the fit is. The law's miss grows with the solution's number at a fixed k/n, so a small term is
-still missing.
+still missing. The center's correction is not that term: it brings all solutions 3 to 11 closer where ν ≤ 0.17, and
+takes the four scored forecasts of solutions 30 to 50 further off.
 
 **Open.** The two numbers left over at D = ∞ are not derived, and neither is their change with D.
-[LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) splits them into terms: the largest unknown one is the center's own
-correction of relative size 1/n. A bound on any of the neglected terms is missing.
+[LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) splits them into terms. The center's own correction, the largest, is derived
+outside the wave's sharp turn (LIMIT_CURVE_CENTER.md). Left are the center near that turn, the wave's shape on the cone
+at order 1/ω², and the amplitude at order ω⁰. A bound on any of the neglected terms is missing.

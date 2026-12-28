@@ -73,7 +73,8 @@ Sizes below are at the 16 states of `measured.txt`; gap = what `limit_meas.py` p
   gives 0.0171 → −0.0706 turns (k = 10, n = 298) and 0.0449 → −0.3976 (n = 65): 4 to 9 times worse. The shape terms of
   C² must cancel most of it (inferred from the gap, not computed). No single center term can be added: only their sum is
   small.
-- **The shape beyond S = 0.12 is not measurable as a 1/n term.** Define g = −n times the change of (C² − 1) of the state
+- **The shape beyond S = 0.12 is not a 1/n term alone.** It is one part in 1/ω² and one in 1/n, derived since in
+  [LIMIT_CURVE_CENTER.md](LIMIT_CURVE_CENTER.md). Define g = −n times the change of (C² − 1) of the state
   against the closed form with the D = ∞ slope law. At S = 0.02, 0.05, 0.12: g = 1.63, 1.30, 0.94 for n = 150 and 1.58,
   1.18, 0.81 for n = 300: a 1/n law to 15%, falling from the slope law's 2. From S = 0.4 g grows with n (0.93 → 1.20 at
   S = 0.4, 1.31 → 2.20 at 0.8), so there it is the D = ∞ deviation of the center from the closed form (order 1/ω²,

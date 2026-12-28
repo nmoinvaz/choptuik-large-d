@@ -10,7 +10,8 @@ part: all 32 rows with ν ≤ 0.17 get closer (k/n ≤ 0.15: 0.470% → 0.357%) 
 barely move, and 27 rows (25 above k/n 0.4) have no corrected period. **Not derived:** the O(1/ω²) shape of the data
 (with the true C²(S) of a state the same integrals leave a phase gap of 0.002 to 0.003 turns at three of four states, so
 this free function is the rest of the phase gap), the center at S < 0 (it is not a small correction near the zigzag),
-and the amplitude at order ω⁰. At D = ∞ the correction moves a_k by +0.10 to +0.34 and b by 0.
+and the amplitude at order ω⁰. In the blind test at solutions 30 to 50 the corrected law is worse at all four periods
+solved so far. At D = ∞ the correction moves a_k by +0.10 to +0.34 and b by 0.
 
 Code: `solver/inner_conv/limit_center.py` (`derive`, `check`, `hier`, `compare`, `zigzag`, `law ...`; its docstring
 names each CSV and the command that writes it). States of the checks: solutions 8, 12, 16 (`I1326-law-mm5`,
@@ -137,8 +138,18 @@ and raises six size gaps is at best a partial success. The true C²(S ≥ 0) of 
 the phase is the center's shape at S ≥ 0, the size the S < 0 part.
 
 **Blind test:** `data/limit_curve_forecast3.csv` has solutions 30, 40, 50 at the D of forecast2, with limit_next's two
-orders beside the center law. The center law is +0.04% at k/n 0.05 and +1.2 to +1.9% at k/n 0.4 above limit_next, and I
-expect it to be worse at 0.4 (the table above). `data/limit_walk_points.csv` was not opened.
+orders beside the center law. The center law is +0.02% to +0.04% above limit_next at k/n 0.05 and +1.2 to +1.9% at 0.4.
+The file was written before `data/limit_walk_points.csv` was opened. Scored since (`limit_next.py scores`), in percent:
+
+| solution | D | k/n | limit_next | with the center |
+|---|---|---|---|---|
+| 30 | 602 | 0.05 | +0.09 | +0.13 |
+| 30 | 302 | 0.1 | +0.16 | +0.20 |
+| 40 | 802 | 0.05 | +0.12 | +0.15 |
+| 50 | 1002 | 0.05 | +0.12 | +0.15 |
+
+All four get worse, at ν from 0.09 to 0.14. The correction raises every period. Solutions 3 to 11 lie above limit_next's
+law there and solutions 30 to 50 below it, so the gain of the table above does not carry over.
 
 ## Open, and wrong in the notes
 
