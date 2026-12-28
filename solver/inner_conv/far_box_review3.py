@@ -17,6 +17,10 @@ KW = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith
 POS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUTATE = KW.get("mutate")
 
+def mut(name):
+    return MUTATE == name
+
+
 # ---------------------------------------------------------------------------------------------- the closing test, written out again
 E_LO, E_HI = 1 / 173, 1 / 98
 H_BOX = (E_HI - E_LO) / 2
@@ -286,7 +290,7 @@ def strict_nodes(nodes, plan, n_expected, pinned, off=()):
     to given hashes (blobs of a commit). A rule in `off` is skipped (the controls). Returns None or the first error"""
     from fractions import Fraction
     if "size" not in off and (len(plan["nodes"]) != n_expected or plan["nodes"] != [f"n{k}" for k in range(n_expected)]): return f"the plan names {len(plan['nodes'])} nodes, the box needs n0..n{n_expected - 1}"
-    if "cheb" not in off and [str(Fraction(v)) for v in (plan["e"][i] for i in plan["nodes"])] != cheb_es(n_expected): return "the plan's e are not the box's Chebyshev nodes"
+    if "cheb" not in off and any(str(Fraction(plan["e"][i])) != cheb_es(n_expected)[int(i[1:])] for i in plan["nodes"]): return "the plan's e are not the box's Chebyshev nodes"
     for n in nodes:
         i = n["job"]["spec"]["id"]
         if "body" not in off and n.get("body_sha256") != body_hash(n): return f"node {i}: its content hash does not match (an edited file)"
@@ -303,6 +307,7 @@ def strict_record(plan, close, defects, poly_terms, nodes_bq, off=()):
     if "plain" not in off and not (defects.get("commit") and defects.get("hosts") and defects.get("code")): return "the DEFECTS file is a plain (unjoined) one"
     if "kc" not in off and close.get("Kc") != poly_terms: return f"the closing's Kc {close.get('Kc')} is not the polynomial's {poly_terms} terms"
     if "bq" not in off and close["bQ"] < nodes_bq: return f"bQ {close['bQ']} is below the nodes' bQ_cert {nodes_bq}"
+    if "bg" not in off and not (close.get("Bg") and close.get("rhog") and close.get("Nsim", 0) >= 41): return "the closing does not say which B (Bg, rhog, Nsim) its sup step used, or used the interpolant's"
     return None
 
 
@@ -335,6 +340,8 @@ def merge_faults():
     for nm, key, val in (("one number changed: dN lowered to 1e-4 after the run", "dN", 1e-4), ("one number changed: a_dag divided by 10", "a_dag", 9e6), ("a NaN bound", "bN", float("nan")), ("a +inf bound", "bN", float("inf")),
                          ("a -inf bound", "bN", float("-inf")), ("a negative bound", "bN", -1.0), ("a null bound", "bN", None)):
         w = good(); w[0]["cert"][key] = val; run(nm, w)
+    for nm, key, val in (("a -inf bound written by the run itself (content hash valid)", "bN", float("-inf")), ("a negative bound written by the run itself (content hash valid)", "bN", -1.0), ("a zero bound written by the run itself", "dN", 0.0)):
+        w = good(); w[0]["cert"][key] = val; w[0]["body_sha256"] = body_hash(w[0]); run(nm, w)
     w = good(); w[0]["cert"].pop("c"); run("a bound missing from the cert", w)
     w = [fj.fake(i, es[i], cs[i], base) for i in es]
     for n in w: n["meta"]["sources"] = {"m": "stale"}; n["body_sha256"] = body_hash(n)
@@ -346,7 +353,7 @@ def merge_faults():
     run("five nodes that all sit at e = 1/98 (the plan says so too)", w, odd)
     # the record
     d = tempfile.mkdtemp(); table = {k: max(n["cert"][k] for n in good()) for k in fj.QUANTITIES}; mg = dict(largest=table); pf = os.path.join(d, "poly.json"); open(pf, "w").write("{}")
-    close = dict(a=0.051, adag=9.1e7, bN=0.6, c=0.071, dN=0.4, d2=0.16, dH=0.64, bQ=0.5, kz2=7000.0, closes=True, R_unmeasured=False, defects_sha256="d" * 64, K=12, Kc=12,
+    close = dict(a=0.051, adag=9.1e7, bN=0.6, c=0.071, dN=0.4, d2=0.16, dH=0.64, bQ=0.5, kz2=7000.0, closes=True, R_unmeasured=False, defects_sha256="d" * 64, K=12, Kc=12, Bg=1e4, rhog=3.0, Nsim=41,
                  test=dict(lam=0.8, Z=0.7, C=1.0e9, R=1.0e-17, radius=6.7e-17, margin=2.0, ok=True))
     cd = tempfile.mkdtemp()
     for k in range(n_): np.savez(os.path.join(cd, f"r{k}.npz"), M=3, J=2, rho=0.05, e=float(__import__("fractions").Fraction(es_l[k])), x=np.full(3, float(k)))
@@ -364,6 +371,7 @@ def merge_faults():
     rec("record: planted defects (1e-25) joined by --plain=1 (no commit, code or hosts)", defects=dplain, cl=dict(close, defects_sha256=sha_plain))
     rec("record: a closing with bQ 0.001 (the nodes' bQ_cert is 0.49)", cl=dict(close, bQ=0.001))
     rec("record: a closing whose Kc is not the polynomial file's terms", poly_terms=7)
+    rec("record: a closing run without --Bg (the sup step took B from the interpolant)", cl=dict({k: v for k, v in close.items() if k not in ("Bg", "rhog", "Nsim")}))
     rec("record: a closing with dH 0.01 and d2 0.001 (no node carries them)", cl=dict(close, dH=0.01, d2=0.001))
     return rows
 
@@ -405,6 +413,49 @@ def sens():
 
 
 
+# ---------------------------------------------------------------------------------------------- tau of the real centre files, imports no far_box_* file
+def star_parts(x, J, M, J0, weighted=True):
+    """the centre vector x of a conv state file (Y(p, mu = 2i + 1) = a + i b stored as x[:-1].reshape(J + 1, K, 2), omega last, already scaled to r = 0.04) as its two star-norm parts: the block
+    (p <= J, mu <= M, both signs, and omega) and the rest, each weighted by (1 + (p + |mu|)/J0)^2; returns the two vectors"""
+    LD = np.longdouble; K = (len(x) - 1) // (2 * (J + 1)); Y = np.asarray(x[:-1], dtype=LD).reshape(J + 1, K, 2); p = np.arange(J + 1)[:, None]; mu = 2 * np.arange(K)[None, :] + 1
+    w = (1 + (p + mu) / LD(J0)) ** 2 if weighted else np.ones((J + 1, K), dtype=LD); blk = np.broadcast_to((mu <= M) & (p <= J), (J + 1, K)); Yw = Y * w[:, :, None] * np.sqrt(LD(2))
+    return np.concatenate([Yw[blk].ravel(), np.asarray([x[-1]], dtype=LD)]), Yw[~blk].ravel()
+
+
+def tau_files(xs, J, M, J0, kc, weighted=True):
+    """tau for the centre vectors xs (float64 arrays of conv states scaled to r = 0.04, ascending in e), in the star norm at lambda 1 (the larger of the block and rest parts): BoxR's model tau (the
+    terms above 5 x the floor of the later ones measured, then a geometric continuation), the measured |x_bar_i - x_i| for the coefficients formed in float64 sums (as bar_vectors forms them) and for the
+    exact ones rounded once to float64, and the sum of the dropped terms' norms. Needs an np.longdouble with a 64-bit significand"""
+    if np.finfo(np.longdouble).eps > 2e-19: raise SystemExit("this command needs an 80-bit np.longdouble (x86-64); this machine's has eps " + str(np.finfo(np.longdouble).eps))
+    N = len(xs); LD = np.longdouble; th = (2 * np.arange(N) + 1) * (LD(np.pi) if mut("pidouble") else np.arccos(LD(-1))) / (2 * N); T = np.cos(np.arange(N)[None, :] * th[:, None]); xd = [np.asarray(x, dtype=LD) for x in xs[::-1]]    # row i: s descending
+    nrm = lambda v: float(np.sqrt((v * v).sum())); star = lambda v: max(nrm(a) for a in star_parts(v, J, M, J0, weighted))
+    Cx = [(LD(2) / N) * sum(T[i, k] * xd[i] for i in range(N)) / (2 if k == 0 else 1) for k in range(N)]
+    nB = np.array([nrm(star_parts(c, J, M, J0, weighted)[0]) for c in Cx]); nF = np.array([nrm(star_parts(c, J, M, J0, weighted)[1]) for c in Cx]); xn = np.hypot(nB, nF)
+    floor = float(np.median(xn[N // 2:])); clean = [k for k in range(N) if xn[k] > 5 * floor]; ks = max(clean) if clean else 0; rat = [xn[k + 1] / xn[k] for k in range(1, ks)] or [0.1]; q = float(np.exp(np.mean(np.log(rat[-3:]))))
+    mod = list(np.maximum(nB, nF)[:ks + 1]); mod += [mod[-1] * q ** j for j in range(1, 200 - ks)]
+    Tf = np.polynomial.chebyshev.chebvander(np.cos(np.pi * (2 * np.arange(N) + 1) / (2 * N)), N - 1); Cf = [2.0 / N * sum(Tf[i, k] * np.asarray(xs[::-1][i], dtype=np.float64) for i in range(N)) for k in range(kc)]; Cf[0] = Cf[0] / 2
+    Cr = [np.asarray(c, dtype=np.float64) for c in Cx[:kc]]
+    def tau(C): return max(star(sum(T[i, k] * np.asarray(C[k], dtype=LD) for k in range(kc)) - xd[i]) for i in range(N))
+    return dict(model=float(sum(mod[kc:N])), float=tau(Cf), rounded=tau(Cr), dropped=float(sum(np.maximum(nB, nF)[kc:N])), ks=ks, q=q, floor=floor)
+
+
+def tau_cmd():
+    import os
+    d = os.path.expanduser(KW["dir"]); pre = KW.get("prefix", "r"); N = int(KW.get("N", 41)); J, M, J0, kc = int(KW.get("J", 90)), int(KW.get("M", 37)), int(KW.get("J0", 90)), int(KW.get("kc", 12))
+    zs = [np.load(os.path.join(d, f"{pre}{k}.npz")) for k in range(N)]; es = [float(z["e"]) for z in zs]
+    if not all(a > b for a, b in zip(es, es[1:])): raise SystemExit("the files' e are not descending in k")
+    sc = lambda z: (0.04 / float(z["rho"])) ** np.arange(int(z["J"]) + 1)[:, None, None]
+    xs = [np.append((z["x"][:-1].reshape(int(z["J"]) + 1, -1, 2) * sc(z))[:J + 1].ravel(), z["x"][-1]) for z in zs][::-1]
+    r = tau_files(xs, J, M, J0, kc)
+    print(f"kc {kc}: tau of BoxR's model {r['model']:.3e}; measured |x_bar_i - x_i|: float64 coefficients {r['float']:.3e}, exact coefficients rounded once {r['rounded']:.3e}; sum of the dropped terms {r['dropped']:.3e}; ks {r['ks']}, floor {r['floor']:.2e}")
+    if "n0" in KW:
+        for bq in ("stand-in", "node"):
+            for dx in (1.0, 1.05):
+                q, f, v = inputs(os.path.expanduser(KW["n0"]), os.path.expanduser(KW["n40"]), bq, dx); rn, rr = float(KW.get("rn", 2.7198e-16)), float(KW.get("rr", 3.4286e-16))
+                print(f"   margin, bQ {bq}, dH x{dx}: tau 0 {margin_of(q, rn, rr):.3f}, tau float64 {margin_of(q, rn, rr, tau_extra=r['float']):.3f}, tau exact {margin_of(q, rn, rr, tau_extra=r['rounded']):.3f}")
+    return 0
+
+
 # ---------------------------------------------------------------------------------------------- reporting
 FINDINGS = []; FAILS = []
 
@@ -418,17 +469,13 @@ def finding(tag, msg):
     print(f"FINDING {tag}: {msg}", flush=True); FINDINGS.append((tag, msg))
 
 
-def mut(name):
-    return MUTATE == name
-
-
 # ---------------------------------------------------------------------------------------------- Lemma 2, G^2 (item 1): right
 def check_lemma2():
     """margin > 1 (Z < 1 and 2 C R < (1 - Z)^2) holds exactly when some r has R + (Z - 1) r + C r^2 / 2 < 0 and Z + C r < 1; r = 2R / (1 - Z) is one of them"""
     rng = np.random.default_rng(1); bad = 0; n = 20000
     for _ in range(n):
         Z = rng.uniform(0, 1.2); C = 10 ** rng.uniform(-3, 3); R = 10 ** rng.uniform(-6, 0); m = Z < 1 and 2 * C * R < (1 - Z) ** 2
-        rs = np.concatenate([[2 * R / (1 - Z)] if Z < 1 else [], np.geomspace(1e-9, 1e3, 4000)]); okr = (R + (Z - 1) * rs + C * rs ** 2 / 2 < 0) & (Z + C * rs < (1.0 if not mut("oneside") else 9.0))
+        rs = np.concatenate([[(1.0 if mut("halfr") else 2.0) * R / (1 - Z)] if Z < 1 else [], np.geomspace(1e-9, 1e3, 4000)]); okr = (R + (Z - 1) * rs + C * rs ** 2 / 2 < 0) & (Z + C * rs < 1)
         bad += bool(okr.any()) != bool(m)
         if m and not okr[0]: bad += 1
     say(bad == 0, f"Lemma 2's two inequalities have a solution r exactly when Z < 1 and 2CR < (1 - Z)^2, and r = 2R/(1 - Z) is one ({n} random cases, {bad} wrong)")
@@ -521,6 +568,14 @@ def check_lean():
     say(all(a == b for a, b in zip(old, new)), "the lean routine returns the old routine's number to the bit on the four cases")
 
 
+def check_tau_cmd():
+    """the `tau` command's longdouble arithmetic against the mpmath evaluation of the same planted nodes (weights off, 33 components)"""
+    xs, ex, nz = planted_nodes(0, nvec=33); worst = 0.0
+    for kc in (12, 16):
+        t = tau_files(xs, 3, 7, 90, kc, weighted=False); a = t["rounded"] / math.sqrt(2); b = max(tau_exact(xs, kc, "rounded")[0]); c = t["float"] / math.sqrt(2); d = max(tau_exact(xs, kc, "float")[0]); worst = max(worst, abs(a / b - 1), abs(c / d - 1))
+    say(worst < 0.03, f"tau_files (longdouble) against the mpmath evaluation of the same planted nodes, kc 12 and 16: worst relative difference {worst:.1e}")
+
+
 def check_poly():
     """the polynomial of the box: far_box_ends.mkcheb and far_box_close.bar_vectors give the same coefficients to the bit from the same files in the same order; mkcheb does not look at the order of
     the files or at their e; the record holds neither K nor Kc"""
@@ -531,12 +586,11 @@ def check_poly():
     finally: sys.argv = _a
     d = tempfile.mkdtemp(); rng = np.random.default_rng(1); N = 41; xs = [rng.normal(size=33) * 5 for _ in range(N)]; fl = []
     for i, x in enumerate(xs): f = os.path.join(d, f"c{i}.npz"); np.savez(f, M=3, J=2, rho=0.05, e=1 / 173 + i * 1e-4, x=x); fl.append(f)
-    out = os.path.join(d, "C.npz"); fe.mkcheb(out, "1/173,1/98", 12, fl); C = np.load(out)["C"]; bars, C2 = fc.bar_vectors(xs, 12); eq = np.array_equal(C, np.array(C2[:12]))
-    say(eq or mut("nopoly"), "mkcheb's coefficients equal bar_vectors' to the bit for the same files in the same order")
+    out = os.path.join(d, "C.npz"); fe.mkcheb(out, "1/173,1/98", 12, fl[::-1] if mut("nopoly") else fl); C = np.load(out)["C"]; bars, C2 = fc.bar_vectors(xs, 12); eq = np.array_equal(C, np.array(C2[:12]))
+    say(eq, "mkcheb's coefficients equal bar_vectors' to the bit for the same files in the same order")
     out2 = os.path.join(d, "C2.npz"); fe.mkcheb(out2, "1/173,1/98", 12, fl[::-1]); C3 = np.load(out2)["C"]
     if not np.array_equal(C, C3): finding("P", "mkcheb takes the files in the order given and does not read their e: the files in descending e make a mirrored polynomial without a word")
     if "K" not in fr.FIELDS and "Kc" not in fr.FIELDS: finding("P", "the box record holds neither K (terms of X') nor Kc (terms of the centre), so nothing ties POLY.json's term count to the closing that ran")
-    say(not mut("nopoly") or eq, "(control) the planted files are read")
 
 
 def main_check():
@@ -546,7 +600,7 @@ def main_check():
     print("== item 2: the defect statement"); check_defect_statement()
     print("== R: the centre's tail"); check_tail(n0, n40); check_hg(n0, n40)
     print("== the constants the closing carries or is given"); check_losses(n0, n40); check_bq_d2(n0, n40)
-    print("== item 3: constants of the chain, the polynomial"); check_constants(); check_h_sup(); check_poly()
+    print("== item 3: constants of the chain, the polynomial"); check_constants(); check_h_sup(); check_poly(); check_tau_cmd()
     print("== item 4: the merge")
     for name, o, txt, o2, why in merge_faults():
         fault = "control" not in name
@@ -561,5 +615,6 @@ if __name__ == "__main__":
     cmd = POS[0] if POS else "check"
     if cmd == "margins": margins(); sys.exit(0)
     if cmd == "sens": sens(); sys.exit(0)
+    if cmd == "tau": sys.exit(tau_cmd())
     if cmd == "check": sys.exit(main_check())
     print(__doc__); sys.exit(2)
