@@ -5,6 +5,7 @@ n = D - 2, x the mean over an echo (in ln r) of 2 (dphi/d ln r)^2 along the cone
 the cone like (distance)^(nu + 1) with nu + 1 = (n/2 - lam)/(1 - x).  N = n/(2(1 - x)) is its value at lam = 0 and J = N - n/2 = (n/2) x/(1 - x).
 
   exponent [--mutate=mean|sign]     the lemma: symbolic, then against the linearized equations at the cone of 12 stored echoing solutions (cone_data.csv)
+  d3 [--mutate=sign]                the same exponent against the published solutions and rates at D = 3
   table [--csv=FILE] [--mutate=half]  J of every echoing solution in cone_data.csv and at D = infinity (cone_law_J.csv); two grids of one solution must agree
   phase [--csv=FILE] [--mutate=turn]   the phase and size conditions of the period law with J measured instead of solved for
   shuffle [--times=20]              the same with the measured x of another case: how often a number comes back by chance
@@ -70,6 +71,19 @@ def exponent():
         shown.append(f"{key[0]}@{float(key[1]):g}")
     bad += say(worst < 1e-6, f"eigenvalues of the linearized equations at the cone, harmonics 1, 3, 5 of solutions@D {', '.join(shown)}: worst relative miss {worst:.1e} (bar 1e-6)")
     xs = sp.symbols("xs"); bad += say(sp.simplify((n / 2) / (1 - xs) - n / (2 * (1 - xs))) == 0 and "n / (2 * (1 - x))" in open(os.path.join(ROOT, "lean/DSS/HorizonExponent.lean")).read(), "lam = 0 is the horizon's 1 + eps = n/(2 (1 - x)) of lean/DSS/HorizonExponent.lean (one_add_eps)")
+    return bad
+
+
+def d3():
+    """D = 3: Garfinkle and Gundlach, gr-qc/0205107, their background, its equations (their 4 pi) and their list of rates k = m/(2q), q the number of the solution"""
+    import sympy as sp
+    q, m, u, w = sp.symbols("q m u w", positive=True); U = u; y = w**q / sp.sqrt(U); T = -sp.log(U); bad = 0                             # u stands for their -u
+    c2 = (2 * q - 1) / (8 * sp.pi * q); B = sp.exp(-T) * (1 - y**2) / 2; ph = T - 2 * sp.log((1 + y) / 2); A = sp.log(q) / 2 + (1 - 1 / (2 * q)) * (-T / 2 + 2 * sp.log((1 + y) / 2)); d = sp.diff
+    e1 = 2 * d(B, w) * d(A, w) - d(B, w, 2) - 4 * sp.pi * B * c2 * d(ph, w)**2; e2 = 2 * B * d(ph, u, w) + d(B, u) * d(ph, w) + d(B, w) * d(ph, u)
+    num = lambda e: max(abs(sp.N(e.subs({q: a, u: sp.Rational(7, 5), w: sp.Rational(3, 7)}), 30)) for a in (1, 2, 4)); bad += say(num(e1) < 1e-25 and num(e2) < 1e-25, "D = 3: the published background solves its equations at solutions 1, 2, 4")
+    k = 4 * sp.pi if MUT != "sign" else 8 * sp.pi; slope = sp.simplify((u * d(ph, u)).subs(w, 0) / (u * d(B, u) / B).subs(w, 0))       # dphi/d ln r along the cone w = 0, over c
+    x = sp.simplify(2 * (k / 2) * c2 * slope**2); bad += say(sp.simplify(1 - x - 1 / (2 * q)) == 0, f"D = 3: R_ab = 4 pi d_a phi d_b phi gives 1 - x = {sp.factor(1 - x)} on the past light cone")
+    z = sp.simplify((sp.Rational(1, 2) - m / (2 * q)) / (1 - x)); bad += say(sp.simplify(z - (q - m)) == 0, f"D = 3: (n/2 - lam)/(1 - x) at lam = m/(2q) is {z}, the power of their rough part; so their rates are the whole multiples m (1 - x)")
     return bad
 
 
@@ -145,5 +159,5 @@ def shuffle():
 
 
 if __name__ == "__main__":
-    todo = [a for a in sys.argv[1:] if not a.startswith("--")] or ["exponent", "table", "phase", "shuffle"]; bad = sum({"exponent": exponent, "table": table, "phase": phase, "shuffle": shuffle}[t]() for t in todo)
+    todo = [a for a in sys.argv[1:] if not a.startswith("--")] or ["exponent", "d3", "table", "phase", "shuffle"]; bad = sum({"exponent": exponent, "d3": d3, "table": table, "phase": phase, "shuffle": shuffle}[t]() for t in todo)
     print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)

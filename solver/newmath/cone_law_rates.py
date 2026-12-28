@@ -12,7 +12,7 @@ rates of its modes are lam = 1 and lam = p (1 - Q), p = 2, 3, ... and -1, -2, ..
 
   derive [--mutate=tip|focus]       the algebra of the derivation, symbolic
   shift [--mutate=late]             the continuation against the exact mode lam = 1 (a shift of t)
-  rates [--csv=FILE] [--mutate=al]  rates of the members of MEMBERS against p (1 - Q); --mutate=al drops the factor 1 - Q
+  rates [--only=0..3] [--csv=FILE] [--mutate=al]  rates of the members of MEMBERS against p (1 - Q), one member with --only; --mutate=al drops the factor 1 - Q
   stored [--mutate=al]              the same on the rates of no_echo_pairs.csv (made before the law)
   trial [--csv=FILE] [--mutate=quarter]   trial r between two members: the ratio above; --mutate=quarter puts 1/4 for 3/4
   converge [--csv=FILE] [--mutate=quarter]   the miss at Q = 0.3 as J doubles from 20 to 320
@@ -125,7 +125,7 @@ def shift():
 
 def rates():
     bad, rows = 0, []
-    for n, j, K in MEMBERS:
+    for n, j, K in MEMBERS[int(KW["only"]):][:1] if "only" in KW else MEMBERS:
         r = nm.strength(arb(str(n)), j, K); Q = float(r)**2 / n; al = 1 - Q; B = nm.back(arb(str(n)), r, K); f = lambda l: nm.mode(B, arb(l), K); got = []
         for p in (-2, -1, 2, 3, 4):
             z = secant(f, p * al); unit = 1 if MUT == "al" else al; got.append(z / unit); rows.append([n, j, f"{float(r):.10f}", f"{Q:.6f}", p, f"{z:.9f}", f"{z / al:.6f}", K])
@@ -140,11 +140,13 @@ def stored():
     by = {}
     for r in csv.DictReader(open(os.path.join(HERE, "no_echo_pairs.csv"))):
         if r["kind"] == "real" and float(r["change_K"]) < 1e-6: by.setdefault((r["D"], int(r["j"]), float(r["r"])), []).append(float(r["Re_lambda"]))
-    miss, bad = [], 0
-    for (D, j, r), v in by.items():
-        if D == "inf" or r * r < 3: continue
-        al = 1 - r * r / (float(D) - 2); w = sorted((l for l in v if l > 1.02 * al and abs(l - 1) > 1e-6), key=lambda l: l)
-        for p, l in zip((2, 3), w): miss.append((abs(l / (al if MUT != "al" else 1) - p), D, j, p))
+    sets = [(D, j, 1 - r * r / (float(D) - 2), sorted(l for l in v if abs(l - 1) > 1e-6)) for (D, j, r), v in by.items() if D != "inf" and r * r >= 3]; rng = np.random.default_rng(1326); bad = hit = tot = 0
+    miss = [(abs(l / (al if MUT != "al" else 1) - p), D, j, p) for D, j, al, v in sets for p, l in zip((2, 3), [l for l in v if l > 1.02 * al])]
+    for _ in range(200):
+        for (D, j, al, v), i in zip(sets, rng.permutation(len(sets))):
+            w = [l for l in v if l > 1.02 * al][:2]; o = sets[i][2]
+            if len(w) == 2 and abs(o / al - 1) > 0.02: tot += 1; hit += abs(w[0] / o - 2) < 0.12 and abs(w[1] / o - 3) < 0.25
+    bad += say(hit / tot < 0.2, f"control: with another member's 1 - Q the first two rates pass both bars in {hit} of {tot} ({100 * hit / tot:.0f}%)")
     m2 = sorted(m for m, _, _, p in miss if p == 2); m3 = sorted(m for m, _, _, p in miss if p == 3)
     bad += say(len(m2) > 10 and m2[-1] < 0.12 and m3[-1] < 0.25, f"stored rates, r^2 > 3: second multiple {len(m2)} cases, median miss {m2[len(m2) // 2]:.4f}, worst {m2[-1]:.4f} (bar 0.12); third {len(m3)} cases, median {m3[len(m3) // 2]:.4f}, worst {m3[-1]:.4f} (bar 0.25)")
     return bad
