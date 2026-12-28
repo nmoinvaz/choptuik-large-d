@@ -2,8 +2,8 @@
 
 Verdict: form S follows solution 2 at M 96 from D 8.125 to D 7.5 resolved (M 96 minus M 80 at most 2.4e-15 in Delta, p1
 top harmonic at most 1.2e-8), with one unconverged M 96 point at D 7.4375 (|F| 1.7e-19, Delta 3.98725349883504602 +-
-3e-17) and one at D 7.00390625 started from another run's form A state (Delta 4.19403345289123 +- 1.5e-14, iterates, not an
-enclosure; the RT solve gives 4.194033452891234806). Below D 7.5 the M 64 rows are preliminary: p1's top harmonic
+3e-17) and one at D 7.00390625 started from another run's form A state (Delta 4.19403345289123 +- 1.5e-14, iterates, not
+an enclosure; the RT solve gives 4.194033452891234806). Below D 7.5 the M 64 rows are preliminary: p1's top harmonic
 passes the bar 1e-5 at D 7.0 and the M 64 grid has a wall at D 6.85 (p1 truncation). No fold from D 12 to 8.5 (fold
 watch); the Delta slope stays smooth to D 7 (about -0.52 per unit D).
 
