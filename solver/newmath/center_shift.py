@@ -496,7 +496,7 @@ def chain_cmd():
     print("sol  omega   dots  slope per dot: Im T meas, Im T limit, Im sum  | Re T meas, Re T limit | |Im lim|/|Im meas| - 1   per-dot phase of the limit (1 wanted)")
     out = {}
     for k in sorted(data):
-        if k < 5 or k > 11:
+        if k < 5:
             continue
         w, th, dots = data[k]
         _, _, g = CB.pieces_at(w, th)
@@ -534,7 +534,9 @@ def chain_cmd():
             w_ = csv.writer(f, lineterminator="\n")
             w_.writerow("m L_re L_im ln_rho_re turns_ln_rho T_limit_re T_limit_im".split())
             w_.writerows(prow)
-    s7 = [out[k] for k in range(7, 12)]
+    s7 = [out[k] for k in (7, 8, 9, 10, 11)]
+    s12 = [out[k] for k in (12, 15)]
+    bad += say(all(d["mi"] < 0 < d["li"] and abs(d["si"]) < 0.1 * abs(d["mi"]) for d in s12), "the same for solutions 12 and 15 (looked at last; the 15's pair 7 is taken once, at the first of its two rates): sign wrong, sum flat")
     bad += say(all(d["mi"] < 0 < d["li"] for d in s7), "Im T falls along the stored chains and rises along the limit's: the sign is wrong, solutions 7 to 11 (the finding; a limit with the right sign fails this line)")
     bad += say(all(abs(abs(d["li"] / d["mi"]) - 1) < 0.2 for d in s7), "but the size is right: |slope of Im T limit| within 20% of the measured one, solutions 7 to 11 (bar written before the run: 20%)")
     bad += say(all(abs(d["si"]) < 0.1 * abs(d["mi"]) for d in s7), "and Im T measured + Im T limit is flat along the chain: its slope is under 10% of the measured one, solutions 7 to 11")
