@@ -154,6 +154,14 @@ and λ (a connection coefficient). The cone's geometry gives only the exponent a
 - With an echo size and phase both count, and a_k and b(ω) are their unexplained parts (*conjecture*: the same function,
   with λ replaced by the harmonic iω). The size is the part to derive first (section 2).
 
+![How the wave misses at the light cone: one setting without an echo, two with an echo](../solver/inner_conv/data/miss_map.svg)
+
+*Drawn by `solver/inner_conv/plot_miss_map.py`. Below, each of 4,949 solves holds the center's frequency and strength
+fixed and leaves one complex number (`miss_map.py`, `data/miss_map.csv`, M 13, J 44); the color is its angle.
+`miss_map.py check` finds the five points where all angles meet, turning −1 each, at solutions 1 to 5 and nowhere else
+on the map. The axes are the two conditions of LADDER_LAW.md's tail form, set to the solved solutions, so the map does
+not predict where the points sit.*
+
 **The smallest computation that could refute this:** the growing modes of echoing solution 11 at D = ∞, one run of
 `mode_field.py` on a stored state. If one smooth phase counts the modes, solution 11 has 10 pairs in one even chain. The
 forecast, by a parabola in 1/ω through solutions 8 to 10, is 2.050 + 1.067i to 6.857 + 10.484i in steps of 0.534 +
