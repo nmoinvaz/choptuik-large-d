@@ -7,6 +7,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.Normed.Algebra.Exponential
+import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # The sharper bound of the second derivative (`nk_point.py` `curvature`, `grow`, `slope`; #1329, leancurv2, rows 118 and on)
@@ -595,6 +596,50 @@ theorem hasMaj_pow [NormOneClass A] {f : V → A} {x₀ : V} {t : ℝ} {s : ℕ 
     have := hasMaj_mul hf ih h1 (hasSum_cpow h1 n).summable
     simp only [pow_succ']
     exact this
+
+
+/-- The coefficients of `exp F` for `F = Σ sₖ tᵏ`: `Σₙ (s^{*n})ₖ / n!`. -/
+noncomputable def expMaj (s : ℕ → ℝ) (k : ℕ) : ℝ := ∑' n : ℕ, ((n.factorial : ℝ))⁻¹ * cpow s n k
+
+theorem expMaj_summable {s : ℕ → ℝ} (hs : ∀ k, 0 ≤ s k) {t : ℝ} (ht : 0 ≤ t) (h1 : Summable (fun k => s k * t ^ k)) :
+    Summable (fun nk : ℕ × ℕ => ((nk.1.factorial : ℝ))⁻¹ * cpow s nk.1 nk.2 * t ^ nk.2) := by
+  have hrow : ∀ n : ℕ, HasSum (fun k => ((n.factorial : ℝ))⁻¹ * cpow s n k * t ^ k) (((n.factorial : ℝ))⁻¹ * (∑' k, s k * t ^ k) ^ n) := by
+    intro n
+    have := (hasSum_cpow h1 n).mul_left (((n.factorial : ℝ))⁻¹)
+    simpa only [mul_assoc] using this
+  have hnn : ∀ nk : ℕ × ℕ, 0 ≤ ((nk.1.factorial : ℝ))⁻¹ * cpow s nk.1 nk.2 * t ^ nk.2 := fun nk =>
+    mul_nonneg (mul_nonneg (by positivity) (cpow_nonneg hs _ _)) (pow_nonneg ht _)
+  refine (summable_prod_of_nonneg hnn).2 ⟨fun n => (hrow n).summable, ?_⟩
+  have := Real.summable_pow_div_factorial (∑' k, s k * t ^ k)
+  refine this.congr fun n => ?_
+  rw [(hrow n).tsum_eq]; ring
+
+/-- `Σₖ (expMaj s)ₖ tᵏ = exp (Σₖ sₖ tᵏ)`. -/
+theorem hasSum_expMaj {s : ℕ → ℝ} (hs : ∀ k, 0 ≤ s k) {t : ℝ} (ht : 0 ≤ t) (h1 : Summable (fun k => s k * t ^ k)) :
+    HasSum (fun k => expMaj s k * t ^ k) (Real.exp (∑' k, s k * t ^ k)) := by
+  have hsa := expMaj_summable hs ht h1
+  have hrow : ∀ n : ℕ, HasSum (fun k => ((n.factorial : ℝ))⁻¹ * cpow s n k * t ^ k) (((n.factorial : ℝ))⁻¹ * (∑' k, s k * t ^ k) ^ n) := by
+    intro n
+    have := (hasSum_cpow h1 n).mul_left (((n.factorial : ℝ))⁻¹)
+    simpa only [mul_assoc] using this
+  have hswap : Summable (fun kn : ℕ × ℕ => ((kn.2.factorial : ℝ))⁻¹ * cpow s kn.2 kn.1 * t ^ kn.1) := (Equiv.prodComm ℕ ℕ).summable_iff.2 hsa
+  have hT : ∑' kn : ℕ × ℕ, ((kn.2.factorial : ℝ))⁻¹ * cpow s kn.2 kn.1 * t ^ kn.1 = ∑' nk : ℕ × ℕ, ((nk.1.factorial : ℝ))⁻¹ * cpow s nk.1 nk.2 * t ^ nk.2 :=
+    (Equiv.prodComm ℕ ℕ).tsum_eq (fun nk : ℕ × ℕ => ((nk.1.factorial : ℝ))⁻¹ * cpow s nk.1 nk.2 * t ^ nk.2)
+  have h1' : HasSum (fun k => ∑' n, ((n.factorial : ℝ))⁻¹ * cpow s n k * t ^ k) (∑' nk : ℕ × ℕ, ((nk.1.factorial : ℝ))⁻¹ * cpow s nk.1 nk.2 * t ^ nk.2) := by
+    rw [← hT]
+    exact hswap.hasSum.prod_fiberwise (fun k => (hswap.prod_factor k).hasSum)
+  have h2 : HasSum (fun n => ((n.factorial : ℝ))⁻¹ * (∑' k, s k * t ^ k) ^ n) (∑' nk : ℕ × ℕ, ((nk.1.factorial : ℝ))⁻¹ * cpow s nk.1 nk.2 * t ^ nk.2) :=
+    hsa.hasSum.prod_fiberwise (fun n => hrow n)
+  have h3 : HasSum (fun n => (∑' k, s k * t ^ k) ^ n / (n.factorial : ℝ)) (Real.exp (∑' k, s k * t ^ k)) := by
+    rw [Real.exp_eq_exp_ℝ]; exact NormedSpace.expSeries_div_hasSum_exp (∑' k, s k * t ^ k)
+  have h4 : Real.exp (∑' k, s k * t ^ k) = ∑' nk : ℕ × ℕ, ((nk.1.factorial : ℝ))⁻¹ * cpow s nk.1 nk.2 * t ^ nk.2 := by
+    rw [← h3.tsum_eq, ← h2.tsum_eq]
+    exact tsum_congr fun n => by ring
+  rw [h4]
+  convert h1' using 1
+  funext k
+  unfold expMaj
+  rw [← tsum_mul_right]
 
 end Maj
 
