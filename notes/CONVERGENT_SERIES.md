@@ -287,9 +287,9 @@ the states of the raw-data folder `I1326-ninth-mm5`; the command with its state 
 
 ## 8. Finite D by the recursion Newton (#1326)
 
-Verdict: `solver/inner_conv/ladder_newton_n.cpp` solves conv_v.py's equations at any D and agrees with a full grid solve
-to 1e-12 where both are converged. The numbers here are numerical evidence. The C++ files named in this section are
-those of 645e0ec79.
+Verdict: the recursion Newton, `solver/inner_conv/ladder`, solves conv_v.py's equations at any D and agrees with a full
+grid solve to 1e-12 where both are converged. The numbers here are numerical evidence. They were made with the C++
+programs that the crate replaced; the C++ files named in this section are those of 645e0ec79.
 
 With n = D − 2, e = 1/n, e₁ = e/(1 − e), u = a v/(1 − v) and δ = u d/du, the terms that `ladder_newton.cpp` (D = ∞)
 does not have are
@@ -304,8 +304,8 @@ E + 2 e_1 (1+\delta) E = Q/2 + e_1\, u E\,(Q/2 - E),
 
 where W replaces Z on the right of the first equation. The linear system is still solved exactly by the recursion in the
 power of v. E at power k holds Z below power k only, and Z at power k comes from the first equation divided by
-1 + e (1 + 2k). The program uses fixed point and stops with exit 3 when a homogeneous part comes near its integer bits;
-`ladder_n.py` then takes a build with more (`-DIL=8`, `-DIL=12`).
+1 + e (1 + 2k). `ladder_newton_n.cpp` uses fixed point and stops with exit 3 when a homogeneous part comes near its
+integer bits; the `ladder_n.py` of that commit then takes a build with more (`-DIL=8`, `-DIL=12`).
 
 | check | result |
 |---|---|
@@ -321,6 +321,16 @@ there, as `ladder_newton.cpp` does.
 
 A solve takes a few Newton steps. One core of the Mac mini, loaded, needs 54 s at M 25 J 130, 76 s at M 25 J 150 and
 93 s at M 29 J 130, two steps each.
+
+The crate solves in fixed point of the same words and takes the next size (4 + 3, then 6 + 4) by itself. For the same
+state and size it writes the bytes that the C++ wrote. One Newton step at D = ∞ (solution 6, M 49 J 210) on an empty M5
+Pro at 4 threads, medians of 3 alternating runs (`acc_fx.sh` and `acc_fx.log` in the raw-data folder `I1336-mm5`):
+
+| solver | wall time | against the C++ |
+|---|---|---|
+| the C++ of 645e0ec79 | 4.58 s | |
+| the crate, fixed point (the default) | 5.02 s | +9.6 % |
+| the crate, 320-bit floating point (`LADDER_NUM=big`) | 7.95 s | +73.6 % |
 
 ## 9. Points in D for solutions 5, 6 and 9 (#1326)
 
