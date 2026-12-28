@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """#1329 (leancurv, rows 100 to 103): a check of the statements of `lean/DSS/NKHypDE.lean`, `NKHypParity.lean`, `NKHypCurv.lean` that shares only the statements
 with the Lean. Pure Python (no numpy, sympy or mpmath on the sprites): exact fractions where the algebra is rational, floats where an `exp` or a square root occurs.
-The program's `change` (nk_box.py:86), `grow` (nk_point.py:167) and `curvature` (nk_point.py:360) are read from their sources as text or with `ast`.
+The program's `change` (nk_box.py), `grow` and `curvature` (nk_point.py) are read from their sources as text or with `ast`.
 
     python3 review/check_leancurv.py [--data DIR]       exit 0 (DIR: the folder with nk_box_numbers{1..5}.json)
     python3 review/check_leancurv.py --mutate=NAME      exit 1, for each NAME in
@@ -20,7 +20,9 @@ The program's `change` (nk_box.py:86), `grow` (nk_point.py:167) and `curvature` 
   qbT        `qb_le_qbT`: qb <= qbT for gH >= 1 and e <= b; with gH = 0.5 it fails
   cauchy     `second_diff_cauchy`: |Df(x)k - Df(x0)k| <= M/rho1^2 |x - x0||k|, rho1 = (r2 - r)/2, on test functions with the sup over the ball known
   rho1       the same with rho1 = r2 - r (twice too large) must be violated
-  prog_curv  the program's `curvature` is `4 sup(x)/(x - r)^2` with `sup = XA k G` (text of nk_point.py), the arithmetic `harith`; with a wrong factor it fails
+  prog_curv  the program's `curvature` takes `f (sup(x) - s0 - x s1)/(x - r)^2` (text of nk_point.py).  With `--cut`, f = 4 and s0 = s1 = 0: Cauchy's `4 sup(x)/(x - r)^2`, the form of
+             NKHypCurv (`harith`, rechecked), with the sup of its Lemma C.  By default f = 2, sup = XA k G and s0, s1 the value and slope of sup at 0: the bound of the majorant's series
+             S''(r) <= 2 (S(t) - S(0) - t S'(0))/(t - r)^2 (rechecked on random series), which NKHypCurv does not state.  With a wrong factor each fails
 """
 import ast
 import cmath
@@ -232,9 +234,9 @@ def check_cauchy():
 
 def check_prog_curv():
     src = program_text("nk_point.py", "def curvature(")
-    ok1 = "4 * sup(x) / (x - r) ** 2" in src
+    ok1 = "f = (4 if CUT else 2)" in src and "(sup(x) - s0 - x * s1) / (x - r) ** 2" in src and "s0, s1 = (0.0, 0.0) if CUT else" in src
     ok2 = 'XA * k * g["G"]' in src and "k = 1 / (1 - r2 / w0)" in src
-    check("prog_curv: nk_point.curvature is 4 sup(x)/(x - r)^2 with sup = XA k G, k = 1/(1 - r2/w0)", ok1 and ok2 and not mut("prog_curv"))
+    check("prog_curv: nk_point.curvature is f (sup(x) - s0 - x s1)/(x - r)^2, f = 4 and s0 = s1 = 0 with --cut, else f = 2; sup = XA k G, k = 1/(1 - r2/w0)", ok1 and ok2 and not mut("prog_curv"))
     # harith: 1/(1 - r2/wlow) XA Gn/((r2 - r)/2)^2 = 4 XA k Gn/(r2 - r)^2
     for _ in range(1000):
         r2 = random.random(); r = r2 * random.random() * 0.4; wlow = r2 + random.random() + 0.1; XA = random.random() * 2; Gn = random.random() * 100
@@ -242,9 +244,19 @@ def check_prog_curv():
         a = k * XA * Gn / ((r2 - r) / 2) ** 2
         b = 4 * XA * k * Gn / (r2 - r) ** 2 * (1.5 if MUT == "prog_curv" else 1)
         if abs(a - b) > 1e-9 * max(1, abs(a)):
-            check("prog_curv: harith equals 4 XA k Gn/(r2 - r)^2", False)
-            return
-    check("prog_curv: harith equals 4 XA k Gn/(r2 - r)^2", True)
+            break
+    else:
+        a = b
+    check("prog_curv: harith equals 4 XA k Gn/(r2 - r)^2", abs(a - b) <= 1e-9 * max(1, abs(a)))
+    # the default branch: S(t) = sum s_j t^j, s_j >= 0, S''(r) <= 2 (S(t) - S(0) - t S'(0))/(t - r)^2 for t > r
+    worst = 0.0
+    for _ in range(1000):
+        s = [random.random() ** 3 * random.choice([0, 1, 1, 1]) for _ in range(random.randint(3, 14))]; r = random.random() * 0.5; t_ = r + 0.01 + random.random()
+        S = lambda x: sum(c * x ** j for j, c in enumerate(s))
+        lhs = sum(j * (j - 1) * c * r ** (j - 2) for j, c in enumerate(s) if j > 1)
+        rhs = (0.5 if MUT == "prog_curv" else 2) * (S(t_) - S(0) - t_ * s[1]) / (t_ - r) ** 2
+        worst = max(worst, lhs / rhs if rhs > 0 else 0)
+    check("prog_curv: S''(r) <= 2 (S(t) - S(0) - t S'(0))/(t - r)^2 for series with s_j >= 0", worst <= 1 + 1e-12, f"worst {worst:.4f}")
 
 
 def check_data():
