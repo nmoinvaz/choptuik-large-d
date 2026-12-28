@@ -41,9 +41,9 @@ close at. C′ for a larger r′ is not the same number, and each proof's C has 
 | box 5 of `nk_box.py` (`data/nk_box5.json`) | ℓ¹ with ω, 41/1024 | `nk_point.curvature(r)` = min over x in [0.02, 2.5] of 2(S(x) − S(0) − xS′(0))/(x − r)², S independent of r | C′ = C ((x − r)/(x − r′))² ≤ C ((0.02 − r)/(0.02 − r′))² = C (1 + 4×10⁻¹⁰) at r′ = 4.1×10⁻¹² |
 | D 100 (`data/far_weighted_join.csv`) | star, 1/25, J 90, M 33, J₀ 90, λ 0.799969 | C = a† K Z̃₂ G², K Z̃₂ bounded on the ball ‖Y‖_w + \|ω\| ≤ G r (`far_weighted_block_join.quadratic`) | K Z̃₂ again at G r′ in balls: 6900.8021 at G r = 5.2×10⁻¹⁵, 6900.8226 at 1.7×10⁻¹³ |
 
-(The first row reads the code: x ≥ 0.02 is the least x of the loop in `curvature`; it is *proved* by that reading, and
-the bound C of the run is taken as valid on the box, as A_all.md 7 says.) The uniqueness radius is the largest r′ with Z
-+ C′(r′) r′ < 1, found by bisection, rounded down (`far_box_ends.py unique`):
+(The first row reads the code: x ≥ 0.02 is the least x of the loop in `curvature`, so this is *conditional* on that
+reading of the code, and on the run's C being valid on the box, as A_all.md 7 says.) The uniqueness radius is the
+largest r′ with Z + C′(r′) r′ < 1, found by bisection, rounded down (`far_box_ends.py unique`):
 
 | proof | Z | C at r | r (Lemma 2) | r′ = unique below | ratio r′/r |
 |---|---|---|---|---|---|
@@ -53,8 +53,7 @@ the bound C of the run is taken as valid on the box, as A_all.md 7 says.) The un
 The task's figures, 4.15×10⁻¹² and 7.6×10⁻¹⁴, are right. Which numbers are rounded, and which are not:
 
 - **Box 5.** `data/nk_box5.json` stores Z, C, R and r as the run printed them (Z to 4 decimals, C and r to 3 digits,
-  each to
-  nearest), and the join log in the raw-data repository prints the same ([I361-box5-win2/box5-join.log](https://github.com/nmoinvaz/choptuik-large-d-raw/blob/main/I361-box5-win2/box5-join.log):
+  each to nearest), and the join log in the raw-data repository prints the same ([I361-box5-win2/box5-join.log](https://github.com/nmoinvaz/choptuik-large-d-raw/blob/main/I361-box5-win2/box5-join.log):
   `Z 0.9626; |X'F''| <= 9.01e+09; r 6.03e-13 ... Z + C r = 0.9680`). The program moves each outward by half a unit of
   its last digit (Z 0.96265, C 9.015×10⁹). That gives 4.1431×10⁻¹², where the printed values give 4.1509×10⁻¹² (−0.19%).
   The unrounded Z and C exist only by running `nk_box.py join` again on `box5_join_inputs.tar.xz` of that folder.
@@ -120,7 +119,6 @@ of `data/nk_box5.json` (the program refuses a polynomial that differs).
 | `ends`, 1/98: new = old = c90_73r, r_new 2×10⁻¹⁵ | dist 1.6×10⁻⁵⁹ (0 up to the balls' radii), κ 1.6008, unique radius 7.6074×10⁻¹⁴: **holds for r_new up to 4.7523×10⁻¹⁴**; `far_box_join.py numbers` allows 1.449×10⁻¹⁵ (÷32.8) | 0 |
 | `ends`, 1/98: new = c90_73, old = c90_73r | dist **4.636×10⁻¹³** in the star norm (block 4.6×10⁻¹³; ℓ¹ 1.716×10⁻¹²); needs 4.67×10⁻¹³ against 7.61×10⁻¹⁴: **FAIL**, as forecast, but 4.6 times farther than forecast | 1 |
 | `ends`, 1/173: new = float64 center of `nk_point.py` at D 175 (J 76, M 31, Jc 130, Mc 71, ρ 41/1024, 23 Newton steps, \|F\| 9.6×10⁻¹⁵), old = box 5 polynomial at s = 1 | dist 3.17×10⁻¹⁴, κ 59.1542, r_new 10⁻¹⁴: **holds for r_new up to 6.95×10⁻¹⁴**. Its Δ(175) = 1.7022961956062 is the record's 1.702296195606 | 0 |
-
 | `dist` of `nk_point.py`'s float64 center at D 100 (e = float(1/98); Δ = 1.74502648443282, `delta_all.csv`'s) against c90_73r | ℓ¹ at 41/1024: **2.52×10⁻¹⁴**; ℓ¹ at 1/25: 2.51×10⁻¹⁴; star norm of D 100: 8.05×10⁻¹⁵; with `--mutate=rho`: 28.09 | 0 |
 | the same at the e of node 0 of `D150nodes/` (conv.py M 21, J 75): nk_point's center there against the node | ℓ¹ 6.2×10⁻⁵ (on the common support, p ≤ 75 and \|μ\| ≤ 21: 2.1×10⁻⁶: the M = 21 system is not the full one) | 0 |
 
@@ -194,7 +192,7 @@ log) it reproduces the stored row of A_finite_D.md 6 and `data/cone_range.csv`: 
 m² 1.3273×10⁻² (1.32731×10⁻²) at e = 0.005758 to 0.005780, ρ/(e m²) ≥ 3.0166 (3.016), least |Y(0, 1)| 2.7314 (2.7314),
 every piece closing up to r_t = 4.76×10⁻² (0.047), defect 6.6×10⁻¹² (exit 0, log `cone_box5.log`).
 
-### 4.4 A test polynomial through centers at D 100 to 175, and the run over the box
+### 4.3 A test polynomial through centers at D 100 to 175, and the run over the box
 
 The box's own center does not exist, so the run is on a stand-in: `nk_point.py` solved (float64 goal, |F| ≤ 10⁻¹⁴, J 76,
 M 31, Jc 130, Mc 71, M₂ 161, ρ = 41/1024, each started from a neighboring one, from the D = ∞ center
@@ -214,18 +212,20 @@ harmonics):
 | 1 piece, cut where it fails | **3** (one cut, then one more) | 1.6155325 | 0.024571706 (e in [0.009098, 0.010204]) | 1.6295 | 2.7331545 | 4.8×10⁻¹² | 9.5×10⁻³ | 1.2×10⁻¹¹ |
 | 16 equal pieces | 16 (none cut) | 1.5264854 | 0.023351411 (e in [0.0099276, 0.0102041]) | 1.7146 | 2.7331552 | 3.2×10⁻¹² | 1.4×10⁻² | 1.2×10⁻¹¹ |
 
-Both exit 0. The pieces are cut by the contraction of E's equation, not by the cone: a piece 4.4×10⁻³ wide does not
-close, one half of it does. The largest e m² is at the D 100 end, and the least margin is ρ/(e m²) = 1.63. The test
-closes for any ball up to r_t = 9.5×10⁻³ (r_new = 1.6×10⁻⁴, ten thousand times the expected radius), so the cone does
-not constrain the box's radius. |Y(0, 1)| is 2.733 (the D 100 value of A_far_weighted_block.md is 2.743 at its center,
-from a slightly different center and ball). Logs: `cone_test7.log`, `cone_test7_sub1.log` in the raw-data folder. The D
-100 row of A_far_weighted_block.md, e m² = 0.022935 for the D 100 proof's own ball, is the same quantity at one e.
+Both exit 0. The pieces are cut because the rows do not close on a wide ball of e (`certify_interval` returns no result
+for the whole box and for its upper half: the fields' norms on such a ball are too wide for q < 1), not because e m²
+reaches ρ. The lower half closes with e m² = 0.0209. The largest e m² is at the D 100 end, and the least margin is ρ/(e
+m²) = 1.63. The test closes for any ball up to r_t = 9.5×10⁻³ (r_new = 1.6×10⁻⁴, ten thousand times the expected
+radius), so the cone does not constrain the box's radius. |Y(0, 1)| is 2.733 (the D 100 value of A_far_weighted_block.md
+is 2.743 at its center, from a slightly different center and ball). Logs: `cone_test7.log`, `cone_test7_sub1.log` in the
+raw-data folder. The D 100 row of A_far_weighted_block.md, e m² = 0.022935 for the D 100 proof's own ball, is the same
+quantity at one e.
 
 The margin of 1.63 over the box means that a center that differs from the stand-in by much less than 1 (in the sense of
 m, which moves by a few 10⁻³ over a ball of 10⁻²) leaves the verdict as it is. The verdict for the box's own center is a
 new run.
 
-### 4.3 Planted faults
+### 4.4 Planted faults
 
 `far_box_cone.py check POLY.json` plants two centers and refuses both, then exits 0. The planted centers read the
 coefficients of box 5's polynomial at a planted ρ′ (the same numbers, another scale: another center), tuned by
@@ -254,7 +254,7 @@ bisection:
 | the uniqueness radii 4.1431×10⁻¹² (box 5) and 7.6074×10⁻¹⁴ (D 100) | *certified* from the stored constants of each proof, in balls for D 100 and in Fractions for box 5; the box 5 constants are the printed ones moved outward, so the radius is 0.2% below what the unrounded Z and C would give. *Conditional* on the old proofs (reviewed in A_all_box5_review.md, A_far_d100_run_review.md) and on reading `curvature` as in section 1 |
 | the distance of two stored centers, ρ conversion | *certified* arithmetic (200 bits); tested on box 4 against box 5 (4.12×10⁻²⁵), on c90_73r against itself and against c90_73, on a float64 center at D 175, and on planted centers |
 | the join at 1/98 and 1/173 for the new box | **not made.** The new box has no center polynomial and no radius. `ends` is ready and prints the largest r_new each end allows |
-| the cone bound over the box | **not made** for the box. `run` is tested on box 5 (the stored row of A_finite_D.md 6 again) and on a test polynomial through float64 centers at D 100 to 175 (4.4) |
+| the cone bound over the box | **not made** for the box. `run` is tested on box 5 (the stored row of A_finite_D.md 6 again) and on a test polynomial through float64 centers at D 100 to 175 (4.3) |
 | what the cone needs from the box proof | r_new only, with κ_ℓ¹ (59.15 at J 90, M 29, λ 0.8); and the center polynomial of ρ = 41/1024 |
 
 What the other agent must supply before the runs: the center x̄(e) as a `conv_cheb` file (K_c coefficient vectors in
