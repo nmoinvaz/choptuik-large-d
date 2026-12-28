@@ -51,18 +51,19 @@ program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON
 | 1 | 3.075 to 150 | 29 | 26 | 2.24e-05, 60.3063 | 0.00123, 4.25 |
 | 2 | 3.1975 to 120 | 27 | 27 | 2.08e-05, 26 | 0.0406, 3.38125 |
 | 3 | 3.2 to 100 | 36 | 35 | 1.3e-05, 27.8642 | 0.104, 3.2 |
-| 4 | 8.5 to 46 | 22 | 21 | 1.16e-05, 28 | 0.0103, 8.5 |
-| 5 | 11 to 46 | 14 | 11 | 1.91e-05, 30.5 | 0.0057, 11 |
-| 6 | 13 to 46 | 11 | 9 | 3.25e-05, 31 | 0.00418, 13 |
-| 7 | 14.25 to 56 | 14 | 13 | 3.6e-05, 34 | 0.00392, 14.25 |
-| 8 | 17.6 to 96.5449 | 12 | 10 | 4.49e-05, 34 | 0.00226, 17.6 |
-| 9 | 19 to 96.5449 | 10 | 9 | 7.16e-05, 40 | 0.00211, 19 |
-| 10 | 21 to 96.5449 | 9 | 9 | 5.1e-05, 38 | 0.00177, 21 |
-| 11 | 25 to 96.5449 | 8 | 3 | 5.85e-05, 38 | 0.00108, 25 |
+| 4 | 8.5 to 74 | 25 | 24 | 1.16e-05, 28 | 0.0103, 8.5 |
+| 5 | 11 to 79.0366 | 17 | 14 | 1.91e-05, 30.5 | 0.0057, 11 |
+| 6 | 13 to 97.9211 | 15 | 13 | 3.25e-05, 31 | 0.00418, 13 |
+| 7 | 14.25 to 96.5449 | 17 | 16 | 3.6e-05, 34 | 0.00392, 14.25 |
+| 8 | 17.6 to 96.5449 | 14 | 12 | 4.49e-05, 34 | 0.00226, 17.6 |
+| 9 | 19 to 96.5449 | 13 | 12 | 7.16e-05, 40 | 0.00211, 19 |
+| 10 | 21 to 96.5449 | 13 | 13 | 5.1e-05, 38 | 0.00177, 21 |
+| 11 | 25 to 96.5449 | 12 | 7 | 5.85e-05, 38 | 0.00108, 25 |
 
 Above D = 50 a dimension of solutions 4 to 11 is in the table and the graph only when starts with two numbers of
-harmonics agree (section 3). Runs for 26 more dimensions, D 54 to 98, are under way. They had values on two or three
-grids, some of them up to 1000 times too large.
+harmonics agree (section 3). At 32 dimensions, D 54 to 98, they do: x differs by 6×10⁻⁴ of itself at most, for solution
+11 at D 96.5, and by less than 10⁻⁵ for solutions 4 to 10. The first runs there, from one start each, gave waves up to
+1000 times too large.
 
 Two runs agree when their values of x differ by less than 2×10⁻³ of x, so their waves by less than 10⁻³. They are two
 grids in τ from one stored solution, or above D = 50 two starts.
@@ -112,7 +113,7 @@ Taylor steps in s then lead to s = 36 or 40, where 1/K is below 10⁻¹⁵.
   solution 8 at D 78.3 an error e in harmonic 5 of m changes the wave by 0.03 e, and one in harmonic 15 by 10³ e. A
   stored solution with 41 to 57 harmonics therefore gave wrong waves for solutions 7 to 11 at D 67 and
   above, and three grids from the same start agreed on the wrong value. The reruns solve the stored solution again with
-  81 to 113 harmonics, the table's column `harmonics`. At D 96.5, 97 and 113 harmonics give the same x within 3×10⁻¹⁰
+  65 to 129 harmonics, the table's column `harmonics`. At D 96.5, 97 and 113 harmonics give the same x within 3×10⁻¹⁰
   for solution 8, 3×10⁻⁸ for 9, 8×10⁻⁶ for 10 and 7×10⁻⁴ for 11. At D 56 solution 7 with 41 and with 65 agrees.
 - **Data on the cone.** `data/cone_data.csv` holds m at M points over half an echo, one row per solution, D, M and k:
   the point is τ = kΔ/(2M), k = 0, …, M − 1, and τ grows toward the singular point. Over the other half m changes sign.
