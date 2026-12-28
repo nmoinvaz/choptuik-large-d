@@ -16,6 +16,7 @@ finite D unchanged: that is an assumption, not derived.  No period at finite D e
     limit_next.py table [--csv=data/limit_next.csv]     predicted against solved periods
     limit_next.py forecast SOLUTION D ...               Delta at D
     limit_next.py forecasts [--csv=data/limit_curve_forecast2.csv]     solutions 15 to 50, written before their solves
+    limit_next.py scores    the stored forecasts against the solves made after them (data/limit_walk_points.csv), in percent
 """
 import csv
 import math
@@ -127,11 +128,23 @@ def forecasts(out):
         for x in (.05, .1, .2, .4): print(f"{k},{k / x + 2:g},{x},{T[k / x + 2]:.5f}", file=f)
 
 
+def scores():
+    here = os.path.dirname(os.path.abspath(__file__)) + "/data/"; f = {}
+    for n in ("limit_curve_forecast.csv", "limit_curve_forecast2.csv"):
+        for r in csv.DictReader(open(here + n)): f.setdefault((int(r["solution"]), float(r["D"])), {}).update({c: float(r[c]) for c in r if c in ("three_terms_free", "two_orders")})
+    m = {c: [] for c in ("two_orders", "three_terms_free")}; print("solution D solved M J two_orders% three_terms_free%")
+    for r in csv.DictReader(open(here + "limit_walk_points.csv")):
+        q = f.get((int(r["solution"]), float(r["D"]))); d = float(r["Delta"])
+        if q: e = {c: 100 * (q[c] / d - 1) for c in m}; [m[c].append(e[c]) for c in m]; print(r["solution"], r["D"], f"{d:.6f}", r["M"], r["J"], *(f"{e[c]:+.2f}" for c in m))
+    for c in m: print(f"{c}: {len(m[c])} scored, largest {max(map(abs, m[c])):.2f}%, root mean square {np.sqrt(np.mean(np.square(m[c]))):.2f}%")
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[:1] == ["check"]: sys.exit(1 if check() else 0)
     elif a[:1] == ["table"]: table(next((v.split("=", 1)[1] for v in sys.argv if v.startswith("--csv=")), ""))
     elif a[:1] == ["forecasts"]: forecasts(next((v.split("=", 1)[1] for v in sys.argv if v.startswith("--csv=")), ""))
+    elif a[:1] == ["scores"]: scores()
     elif a[:1] == ["forecast"]:
         for D, d in periods(int(a[1]), [float(v) for v in a[2:]]).items(): print(f"solution {a[1]} D {D:g}: Delta {d:.5f}")
     else: sys.exit(__doc__)

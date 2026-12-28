@@ -1,7 +1,7 @@
 # The limit curve of the echoing periods, a second derivation (#1326)
 
 **Verdict.** Δ√n = F(k/n)(1 + O(k^(-1/2))) with one curve F, from two conditions on the center's disturbance
-(*formal*; the center's curve and the half-turn rule are *assumed*). F has its minimum 17.59 near x = 0.22,
+(*formal*; the center's curve and the half-turn rule are *assumed*). F has its minimum 17.58 near x = 0.24,
 F√x → 4.564 for x → 0 and F − 16x → 4 for x → ∞, with one solution for each x. A program written without sight of the
 other one agrees with it to 1.3×10⁻⁵ in F at 20 values (CSV rounding). The next order g(x) is **not derived**: the
 size shift gives 16% to 36% of the observed g, and the rest needs the angle dependence of the center.

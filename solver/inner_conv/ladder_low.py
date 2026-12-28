@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """ladder_low.py: states of the series solver ladder/ followed in D, down from D = infinity, at one M, J and a (#1326).
 
-    ladder_low.py walk OUT SOL M J A D... --from=STATE.txt   solve at each D in turn; STATE is a D = infinity state, or earlier states A,B,C of this walk
+    ladder_low.py walk OUT SOL M J A D... --from=STATE.txt [--dx=0.00025]  solve at each D in turn; STATE is a D = infinity state, or earlier states A,B,C
+    ladder_low.py refine OUT SOL STATE.txt:M:J ...           a stored state solved again at its D with another M and J, and the change of Delta
 Each solve starts from the polynomial in x = 1/(D - 2) through the last four states, coefficient by coefficient.  The step in x adapts: a solve that fails,
 or whose omega or first coefficient miss the prediction by more than 0.4% (1% for the first two), is not taken and the step is halved, so that the walk
 does not pass to another solution.  OUT/sSOL_DD_MM_JJ_aA.txt holds each state, and OUT/walk.csv gets solution,D,Delta,M,J,a,decades,steps,seconds (D = inf is written as inf)."""
@@ -56,7 +57,13 @@ def solve(out, sol, x, start):
     os.remove(base + ".in"); s["base"] = base; return s
 
 
-def walk(out, sol, M, J, a, Ds, start):
+def refine(out, sol, jobs):
+    for job in jobs:
+        p, M, J = job.rsplit(":", 2); s = load(p); m = re.search(r"_D([0-9.]+|inf)_M", p); t = solve(out, sol, x_of(m[1]), shape(s, int(M), int(J), s["a"]))
+        if t is not None: a, b = (2 * np.pi / v["w"] for v in (s, t)); print(f"refined {sol} D {m[1]}: M {s['M']} J {s['J']} {a:.12f} -> M {M} J {J} {b:.12f}, change {b - a:+.2e}", flush=True)
+
+
+def walk(out, sol, M, J, a, Ds, start, dx=0.00025):
     done = []
     for p in start:
         s = load(p); m = re.search(r"_D([0-9.]+|inf)_M", p); done.append((x_of(m[1]) if m else 0.0, shape(s, M, J, a)))
@@ -64,7 +71,6 @@ def walk(out, sol, M, J, a, Ds, start):
         s = solve(out, sol, 0.0, done[0][1])
         if s is None: return
         done = [(0.0, s)]
-    dx = 0.00025
     for D in Ds:
         xt = x_of(D)
         while done[-1][0] < xt - 1e-12:
@@ -76,11 +82,12 @@ def walk(out, sol, M, J, a, Ds, start):
                     print(f"   D {D_of(x)}: {miss:.1e} from the prediction, not taken", flush=True)
                     for e in ("txt", "npz"): os.replace(f"{s['base']}.{e}", f"{s['base']}.rejected.{e}")
                 dx = (x - x0) / 2
-                if dx < 2e-5: print(f"solution {sol}: stopped before D {D_of(x)}", flush=True); return
+                if dx < 2e-6: print(f"solution {sol}: stopped before D {D_of(x)}", flush=True); return
                 continue
             done.append((x, s)); dx = (x - x0) * min(2.0, max(0.6, (tol / 4 / max(miss, 1e-12)) ** (1 / 3)))
 
 
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
-    if a[0] == "walk": os.makedirs(a[1], exist_ok=True); walk(a[1], a[2], int(a[3]), int(a[4]), float(a[5]), a[6:], kw["from"].split(","))
+    if a[0] == "walk": os.makedirs(a[1], exist_ok=True); walk(a[1], a[2], int(a[3]), int(a[4]), float(a[5]), a[6:], kw["from"].split(","), float(kw.get("dx", 0.00025)))
+    elif a[0] == "refine": os.makedirs(a[1], exist_ok=True); refine(a[1], a[2], a[3:])
