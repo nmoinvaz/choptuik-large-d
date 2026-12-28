@@ -32,13 +32,13 @@ MARG = fc.MARG
 MUTS = ("nodh", "nok", "noy", "node", "noq")
 
 
-def h_bounds(e0, de, ere=None):
+def h_bounds(e0, de, ere=None, ome=None):
     """(d0, dH): sup over |e' - e0| <= de and m = 2p + 2 >= 2 of |H'| and of |H' - H|; the sup of m/((1 + (m - 1) a)(1 + (m - 1) b)) is at the root of a b u^2 + 2 a b u + (a + b - 1)
     (u = m - 1), a = e0 - de, b = e0; the sup over even integers is at most the one over real m >= 2"""
     ere = e0 if ere is None else ere
     a, b = ere - de, ere
     assert a > 0, "the disc contains the pole e' = -1/(m - 1) or reaches 0"
-    d0 = (1 - e0 + de) / (1 + a)
+    d0 = ((1 - e0 if ome is None else ome) + de) / (1 + a)
     u = max(1.0, -1 + math.sqrt(1 + (1 - a - b) / (a * b))); m = u + 1
     return d0 * MARG, de * m / ((1 + u * a) * (1 + u * b)) * MARG
 
@@ -52,32 +52,32 @@ def norms_of(res, r, e):
     return n
 
 
-def lip(n, e0, de, y1, k, eps, dP, mutate=None, ere=None, s=1.0):
+def lip(n, e0, de, y1, k, eps, dP, mutate=None, ere=None, s=1.0, ome=None):
     """the Lipschitz constant of G' on the ball of radius eps around E0 (far_weighted_cert.lipschitz with the new parameters)"""
-    tau, a = n["tau"], n["tau"] / 2; eb = e0 + de; tb = eb / (1 - eb); d0, _ = h_bounds(e0, de, ere); g = math.exp(a * eps)
+    tau, a = n["tau"], n["tau"] / 2; eb = e0 + de; tb = eb / (1 - eb); d0, _ = h_bounds(e0, de, ere, ome); g = math.exp(a * eps)
     w0 = n["W"] + n["c"] * y1
     Zn = k * (n["Z"] + s * n["c"] * y1 / tau); Lz = k * s * (w0 / 2) * g ** 3; Zb = Zn + k * s * (w0 / tau) * (g - 1); Lp = eb * tau * Zb * Lz
     return d0 * (Lp * (1 + tb * tau * (n["E"] + eps)) + tb * tau * (n["PE2"] + dP + Lp * eps + 2 * eps)) * MARG
 
 
-def grow(n, e0, de, y1, w1, omega0, mutate=None, ere=None, s=1.0):
+def grow(n, e0, de, y1, w1, omega0, mutate=None, ere=None, s=1.0, ome=None):
     """norms of the fields at every (e', Y', omega') with |e' - e0| <= de, |Y' - Y0| <= y1, |omega' - omega0| <= w1; None when the fixed point's equation does not close"""
     tau = n["tau"]; eb = e0 + de; tb = eb / (1 - eb); k = 1 / (1 - w1 / omega0)
     if mutate == "nok": k = 1.0
     if mutate == "noy": y1 = 0.0
     if mutate == "node": de = 0.0
-    d0, dH = h_bounds(e0, de, ere) if de > 0 else (1.0, 0.0)
+    d0, dH = h_bounds(e0, de, ere, ome) if de > 0 else (1.0, 0.0)
     if mutate == "nodh": dH = 0.0
     dle1 = de / ((1 - eb) * (1 - e0))
     Zn = k * (n["Z"] + s * n["c"] * y1 / tau); dZ = (k - 1) * n["Z"] + k * s * n["c"] * y1 / tau
     dP = (y1 * (2 * n["Y"] + y1) + tau * (de * Zn ** 2 + e0 * dZ * (Zn + n["Z"]))) / 2 * MARG
     dinner = dP * (1 + tb * tau * n["E"]) + dle1 * tau * n["E"] * n["PE"]
     dG = (dH * n["inner"] + d0 * dinner) * MARG
-    q = lip(n, e0, de, y1, k, 0.0, dP, None, ere, s)
+    q = lip(n, e0, de, y1, k, 0.0, dP, None, ere, s, ome)
     if not q < 1: return None
     eps = 1.01 * dG / (1 - q) + 1e-300
     for _ in range(200):
-        q = lip(n, e0, de, y1, k, eps, dP, None, ere, s)
+        q = lip(n, e0, de, y1, k, eps, dP, None, ere, s, ome)
         if not q < 1: return None
         new = 1.01 * dG / (1 - q) + 1e-300
         if mutate == "noq": new = 1.01 * dG
@@ -85,7 +85,7 @@ def grow(n, e0, de, y1, w1, omega0, mutate=None, ere=None, s=1.0):
         eps = new
     else:
         return None
-    eps = new * (1 + 1e-9); q = lip(n, e0, de, y1, k, eps, dP, None, ere, s)
+    eps = new * (1 + 1e-9); q = lip(n, e0, de, y1, k, eps, dP, None, ere, s, ome)
     if not (q < 1 and eps >= dG / (1 - q) or mutate == "noq"): return None
     g = math.exp(tau / 2 * eps) * MARG; w0 = n["W"] + n["c"] * y1
     cN = n["c"] * g; WN = w0 + n["c"] * (g - 1) * (n["Y"] + y1); ZN = Zn + k * s * (w0 / tau) * (g - 1)
@@ -95,13 +95,13 @@ def grow(n, e0, de, y1, w1, omega0, mutate=None, ere=None, s=1.0):
     return {a: float(v) * (MARG if a not in ("q", "k") else 1.0) for a, v in out.items()}
 
 
-def max_disc(n, e0, y_per_e, w_per_e, omega0, top=None):
+def max_disc(n, e0, y_per_e, w_per_e, omega0, top=None, **kw):
     """the largest de (bisection) with y1 = y_per_e de and w1 = w_per_e de for which grow closes"""
     lo, hi = 0.0, min(top or e0, e0) * 0.999
-    if grow(n, e0, hi, y_per_e * hi, w_per_e * hi, omega0) is not None: return hi
+    if grow(n, e0, hi, y_per_e * hi, w_per_e * hi, omega0, **kw) is not None: return hi
     for _ in range(50):
         mid = (lo + hi) / 2
-        if mid > 0 and grow(n, e0, mid, y_per_e * mid, w_per_e * mid, omega0) is not None: lo = mid
+        if mid > 0 and grow(n, e0, mid, y_per_e * mid, w_per_e * mid, omega0, **kw) is not None: lo = mid
         else: hi = mid
     return lo
 

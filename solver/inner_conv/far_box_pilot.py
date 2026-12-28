@@ -202,6 +202,18 @@ def enclose():
     pickle.dump(res, open(KW["out"], "wb")); print("norms", {k: round(v, 5) for k, v in norms_of(res, ct).items()}, "s", s); return 0
 
 
+def disc():
+    """--fields=PKL --states=F1,.. [--mults=1,3,10]: the largest disc around the pilot point the growth closes on, with |Y' - Y| <= m |dY/de| de and |omega' - omega| <= m |domega/de| de"""
+    import pickle
+    res = pickle.load(open(KW["fields"], "rb")); fc.setup(res["N"], res["L"], res["X"], res["SG"]); e = complex(res["e"]); ct = types.SimpleNamespace(r=arb(1) / 25, e1=acb(e.real, e.imag) / (1 - acb(e.real, e.imag)))
+    n = norms_of(res, ct); x, dx, M, J, r0 = poly(KW["states"].split(","), e); dct = center(dx, M, J, r0, 0.0); ydot = Fx.of_acb(dct.rows).norm_arr(); wdot = abs(complex(dx[-1])); w0 = abs(res["omega"])
+    s = res["s"]; out = []
+    for m in [float(v) for v in KW.get("mults", "1,3,10").split(",")]:
+        de = be.max_disc(n, abs(e), m * ydot, m * wdot, w0, top=e.real, ere=e.real, s=s, ome=abs(1 - e)); out.append((m, de))
+        print(f"|e'| {abs(e):.6f} Re {e.real:.6f} |dY/de|_Om {ydot:.4g} ({ydot / n['Y']:.3g} |Y|) |domega/de| {wdot:.4g}: with {m:g}x the variation, the largest disc is {de:.3e}", flush=True)
+    return 0
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
-    raise SystemExit({"check": check, "enclose": enclose}[cmd]())
+    raise SystemExit({"check": check, "enclose": enclose, "disc": disc}[cmd]())
