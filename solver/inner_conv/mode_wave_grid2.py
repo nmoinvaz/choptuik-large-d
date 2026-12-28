@@ -301,7 +301,7 @@ MERGED = ["method", "type", "D", "Delta", "l", "class", "rank", "lambda_re", "la
 def merge():
     """data/mode_wave_grid2.csv: the columns of mode_scalar_grid.csv with the type after the method. Rows of method `pair` come from `modes` (--grid=FILE,FILE: size_a = Nx, size_b = M, change_a and change_b = the change
     under Nx - 2 and M - 4; stable yes when both are at most --stab = 2e-3, loose up to 5 --stab, else no). Rows of method `cluster` come from `cluster` (--cluster=FILE,FILE: size_a = grids with a member, size_b =
-    grids in all, change_a and change_b = the spread of Re and of Im over the members; stable yes when the members are in at least 75% of the grids and the spread of Re is at most 0.02, loose at 50% and 0.1, else no)"""
+    grids in all, change_a and change_b = the interquartile range of Re and of Im over the members (lambda_re, lambda_im are their medians); stable yes when the members are in at least 75% of the grids and the IQR of Re is at most 0.01, loose at 50% and 0.05, else no)"""
     import csv
     stab = float(kw.get("stab", 2e-3)); tier = lambda ch: "yes" if ch <= stab else "loose" if ch <= 5 * stab else "no"; out = []; seen = set()
     for r in (r_ for f_ in kw.get("grid", "").split(",") if f_ for r_ in csv.DictReader(open(f_))):
@@ -309,8 +309,8 @@ def merge():
         if k in seen: continue
         seen.add(k); out.append(["pair", r["type"], r["D"], r["Delta"], r["l"], r["class"], r["rank"], r["lambda_re"], r["lambda_im"], r["kappa_Delta"], r["Nx"], r["M"], r["change_Nx"], r["change_M"], r["offgrid_max"], tier(max(float(r["change_Nx"]), float(r["change_M"])))])
     for r in (r_ for f_ in kw.get("cluster", "").split(",") if f_ for r_ in csv.DictReader(open(f_))):
-        n_, tot = int(r["grids"]), int(r["of"]); sr = float(r["spread_re"]); st = "yes" if n_ >= 0.75 * tot and sr <= 0.02 else "loose" if n_ >= 0.5 * tot and sr <= 0.1 else "no"
-        out.append(["cluster", r["type"], r["D"], r["Delta"], r["l"], r["class"], r["rank"], r["lambda_re"], r["lambda_im"], r["kappa_Delta"], n_, tot, r["spread_re"], r["spread_im"], r["offgrid_max"], st])
+        n_, tot = int(r["grids"]), int(r["of"]); sr = float(r["iqr_re"]); st = "yes" if n_ >= 0.75 * tot and sr <= 0.01 else "loose" if n_ >= 0.5 * tot and sr <= 0.05 else "no"
+        out.append(["cluster", r["type"], r["D"], r["Delta"], r["l"], r["class"], r["rank"], r["lambda_re"], r["lambda_im"], r["kappa_Delta"], n_, tot, r["iqr_re"], r["iqr_im"], r["offgrid_max"], st])
     with open(kw["csv"], "w", newline="") as h: w = csv.writer(h, lineterminator="\n"); w.writerow(MERGED); w.writerows(out)
     say(f"{len(out)} rows to {kw['csv']}"); return 0
 
@@ -325,7 +325,7 @@ def scan(typ, l, path):
     return 0
 
 
-CLHEAD = ["type", "D", "Delta", "l", "class", "rank", "lambda_re", "lambda_im", "kappa_Delta", "grids", "of", "spread_re", "spread_im", "offgrid_max", "M"]
+CLHEAD = ["type", "D", "Delta", "l", "class", "rank", "lambda_re", "lambda_im", "kappa_Delta", "grids", "of", "spread_re", "spread_im", "offgrid_max", "M", "iqr_re", "iqr_im"]
 
 
 def cluster(typ, l, path):
@@ -342,6 +342,9 @@ def cluster(typ, l, path):
                 if ok: allz.append((ng, complex(lam.real, abs(lam.imag)), r, Nx, beta))
             del Wv
     say(f"D {B.D:.4f} {typ} l {l} {par}: {ng} grids, {len(allz)} physical eigenvalues   [{time.time() - t0:.0f} s]")
+    if "dump" in kw:
+        with open(kw["dump"], "a") as h:
+            for g, z, r, Nx, beta in allz: h.write(f"{typ},{B.D:.6g},{l},{M},{g},{Nx},{beta},{z.real:.9f},{z.imag:.9f},{r:.1e}\n")
     left = sorted(allz, key=lambda z: -z[1].real); out = []
     while left:
         z0 = left[0][1]; mem = {}; 
@@ -350,11 +353,11 @@ def cluster(typ, l, path):
         zs = np.array([v[0] for v in mem.values()]); zm = zs.mean(); mem2 = {}
         for g, z, r, Nx, beta in left:
             if abs(z - zm) < rad and (g not in mem2 or abs(z - zm) < abs(mem2[g][0] - zm)): mem2[g] = (z, r)
-        zs = np.array([v[0] for v in mem2.values()]); out.append((zs.mean(), len(mem2), np.ptp(zs.real), np.ptp(zs.imag), max(v[1] for v in mem2.values())))
+        zs = np.array([v[0] for v in mem2.values()]); q = lambda a: np.subtract(*np.percentile(a, [75, 25])); out.append((complex(np.median(zs.real), np.median(zs.imag)), len(mem2), np.ptp(zs.real), np.ptp(zs.imag), max(v[1] for v in mem2.values()), q(zs.real), q(zs.imag)))
         used = set((g, z) for g, z in ((g, mem2[g][0]) for g in mem2)); left = [e for e in left if (e[0], e[1]) not in used and abs(e[1] - zm) >= rad]
     nmin = max(2, int(np.ceil(float(kw.get("minfrac", 0.2)) * ng))); keep = [e for e in out if e[1] >= nmin]; one = [e for e in out if e[1] < nmin]
-    for i, (z, n_, sr, si, rm) in enumerate(keep[:int(kw.get("show", 10))]):
-        say(f"   #{i + 1}: lam {z.real:+.5f} {z.imag:+.5f}i  kappa Delta {z.real * Dl:+.4f}  in {n_} of {ng} grids  spread Re {sr:.1e} Im {si:.1e}  off-grid {rm:.0e}")
+    for i, (z, n_, sr, si, rm, qr, qi) in enumerate(keep[:int(kw.get("show", 10))]):
+        say(f"   #{i + 1}: lam {z.real:+.5f} {z.imag:+.5f}i (median)  kappa Delta {z.real * Dl:+.4f}  in {n_} of {ng} grids  range Re {sr:.1e} Im {si:.1e}  IQR Re {qr:.1e} Im {qi:.1e}  off-grid {rm:.0e}")
     if one: top = max(one, key=lambda e: e[0].real); say(f"   not reproduced (in fewer than {nmin} grids): {len(one)} eigenvalues, the largest Re {top[0].real:+.4f} {top[0].imag:+.4f}i (in {top[1]} grid)")
     say(f"   largest Re of any physical eigenvalue of any grid: {max(z[1].real for z in allz):+.5f}")
     if "csv" in kw:
@@ -362,7 +365,7 @@ def cluster(typ, l, path):
         with open(kw["csv"], "a", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             if new: w.writerow(CLHEAD)
-            for i, (z, n_, sr, si, rm) in enumerate(keep[:int(kw.get("show", 10))]): w.writerow([typ, f"{B.D:.6g}", f"{Dl:.9f}", l, par, i + 1, f"{z.real:.9f}", f"{z.imag:.9f}", f"{z.real * Dl:.6f}", n_, ng, f"{sr:.2e}", f"{si:.2e}", f"{rm:.1e}", M])
+            for i, (z, n_, sr, si, rm, qr, qi) in enumerate(keep[:int(kw.get("show", 10))]): w.writerow([typ, f"{B.D:.6g}", f"{Dl:.9f}", l, par, i + 1, f"{z.real:.9f}", f"{z.imag:.9f}", f"{z.real * Dl:.6f}", n_, ng, f"{sr:.2e}", f"{si:.2e}", f"{rm:.1e}", M, f"{qr:.2e}", f"{qi:.2e}"])
     return 0
 
 
