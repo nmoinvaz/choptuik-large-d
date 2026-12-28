@@ -236,6 +236,79 @@ theorem field_upper {Cμ ε : ℝ} (hc₁ : 0 < c₁) (ha : 0 < a) (hε : -1 < �
   simp only [Real.norm_eq_abs] at this
   exact this.trans hfin
 
+/-- If `μ` has one sign, `|∫_τ^∞ μ/K| = ∫_τ^∞ |μ/K|`. -/
+theorem abs_int_eq_int_abs (hK : ∀ t, τ₀ ≤ t → 0 < K t)
+    (hs : (∀ t, τ₀ ≤ t → 0 ≤ μ t) ∨ (∀ t, τ₀ ≤ t → μ t ≤ 0)) {τ : ℝ} (hτ : τ₀ ≤ τ) :
+    |∫ t in Ioi τ, μ t / K t| = ∫ t in Ioi τ, |μ t / K t| := by
+  rcases hs with h | h
+  · have e : ∫ t in Ioi τ, |μ t / K t| = ∫ t in Ioi τ, μ t / K t :=
+      setIntegral_congr_fun measurableSet_Ioi (fun t ht => by
+        have ht0 := hτ.trans (le_of_lt ht)
+        exact abs_of_nonneg (div_nonneg (h t ht0) (hK t ht0).le))
+    rw [e]
+    exact abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi (fun t ht => by
+      have ht0 := hτ.trans (le_of_lt ht)
+      exact div_nonneg (h t ht0) (hK t ht0).le))
+  · have e : ∫ t in Ioi τ, |μ t / K t| = -∫ t in Ioi τ, μ t / K t := by
+      rw [← MeasureTheory.integral_neg]
+      exact setIntegral_congr_fun measurableSet_Ioi (fun t ht => by
+        have ht0 := hτ.trans (le_of_lt ht)
+        rw [abs_of_nonpos (div_nonpos_of_nonpos_of_nonneg (h t ht0) (hK t ht0).le)])
+    rw [e]
+    refine abs_of_nonpos (setIntegral_nonpos measurableSet_Ioi (fun t ht => ?_))
+    have ht0 := hτ.trans (le_of_lt ht)
+    exact div_nonpos_of_nonpos_of_nonneg (h t ht0) (hK t ht0).le
+
+/-- The exponent of the field, lower bound: with also `μ` of one sign and `cμ K^(−ε) ≤ |μ|`, `|∫_τ^∞ μ/K| ≥ c' y^(1 + ε)`. -/
+theorem field_lower {Cμ cμ ε : ℝ} (hc₁ : 0 < c₁) (ha : 0 < a) (hε : -1 < ε) (hCμ : 0 ≤ Cμ) (hcμ : 0 ≤ cμ)
+    (hKc : ContinuousOn K (Ici τ₀)) (hμc : ContinuousOn μ (Ici τ₀))
+    (hlo : ∀ τ, τ₀ ≤ τ → c₁ * Real.exp (a * τ) ≤ K τ) (hhi : ∀ τ, τ₀ ≤ τ → K τ ≤ c₂ * Real.exp (a * τ))
+    (hμ : ∀ τ, τ₀ ≤ τ → |μ τ| ≤ Cμ * K τ ^ (-ε)) (hμl : ∀ τ, τ₀ ≤ τ → cμ * K τ ^ (-ε) ≤ |μ τ|)
+    (hs : (∀ t, τ₀ ≤ t → 0 ≤ μ t) ∨ (∀ t, τ₀ ≤ t → μ t ≤ 0)) {τ : ℝ} (hτ : τ₀ ≤ τ) :
+    cμ * c₂ ^ (-(1 + ε)) / (a * (1 + ε)) / (1 / (a * c₁)) ^ (1 + ε) * (∫ t in Ioi τ, 1 / K t) ^ (1 + ε) ≤
+      |∫ t in Ioi τ, μ t / K t| := by
+  have hq : 0 < 1 + ε := by linarith
+  have hc₂ : 0 < c₂ := by
+    have := (hlo τ₀ le_rfl).trans (hhi τ₀ le_rfl)
+    nlinarith [Real.exp_pos (a * τ₀), mul_pos hc₁ (Real.exp_pos (a * τ₀))]
+  have hKp : ∀ t, τ₀ ≤ t → 0 < K t := fun t ht => K_pos_of_lo hc₁ hlo ht
+  obtain ⟨hint, -, -⟩ := field_upper hc₁ ha hε hCμ hKc hμc hlo hhi hμ hτ
+  have hint' : IntegrableOn (fun t => |μ t / K t|) (Ioi τ) := hint.abs
+  rw [abs_int_eq_int_abs hKp hs hτ]
+  have hbeta : 0 < a * (1 + ε) := by positivity
+  have h2 : IntegrableOn (fun t => cμ * c₂ ^ (-(1 + ε)) * Real.exp ((-(a * (1 + ε))) * t)) (Ioi τ) :=
+    (integrableOn_exp_mul_Ioi (by linarith) τ).const_mul _
+  have hlow := setIntegral_mono_on h2 hint' measurableSet_Ioi (fun t ht => by
+    have ht0 := hτ.trans (le_of_lt ht)
+    have hk := hKp t ht0
+    rw [abs_div, abs_of_pos hk]
+    have h1 : cμ * K t ^ (-ε) / K t ≤ |μ t| / K t := div_le_div_of_nonneg_right (hμl t ht0) hk.le
+    have h3 : cμ * K t ^ (-ε) / K t = cμ * K t ^ (-(1 + ε)) := by rw [mul_div_assoc, K_div_pow hk]
+    have h4 := (Kpow_bounds hc₁ hc₂ hq.le hlo hhi ht0).1
+    calc cμ * c₂ ^ (-(1 + ε)) * Real.exp (-(a * (1 + ε)) * t)
+        = cμ * (c₂ ^ (-(1 + ε)) * Real.exp (-(a * (1 + ε)) * t)) := by ring
+      _ ≤ cμ * K t ^ (-(1 + ε)) := mul_le_mul_of_nonneg_left h4 hcμ
+      _ ≤ _ := by rw [← h3]; exact h1)
+  rw [MeasureTheory.integral_const_mul, exp_tail hbeta] at hlow
+  obtain ⟨-, -, hy2⟩ := dist_bounds hc₁ ha hKc hlo hhi hτ
+  have hy0 : 0 ≤ ∫ t in Ioi τ, 1 / K t :=
+    setIntegral_nonneg measurableSet_Ioi (fun t ht => by
+      have := hKp t (hτ.trans (le_of_lt ht)); positivity)
+  have hyq : (∫ t in Ioi τ, 1 / K t) ^ (1 + ε) ≤ (1 / (a * c₁)) ^ (1 + ε) * Real.exp (-(a * (1 + ε)) * τ) := by
+    have := Real.rpow_le_rpow hy0 hy2 hq.le
+    refine this.trans (le_of_eq ?_)
+    rw [Real.mul_rpow (by positivity) (Real.exp_pos _).le, ← Real.exp_mul]; congr 2; ring
+  have hD : 0 < (1 / (a * c₁)) ^ (1 + ε) := Real.rpow_pos_of_pos (by positivity) _
+  have hnn : 0 ≤ cμ * c₂ ^ (-(1 + ε)) / (a * (1 + ε)) := by
+    have : 0 < c₂ ^ (-(1 + ε)) := Real.rpow_pos_of_pos hc₂ _
+    positivity
+  calc cμ * c₂ ^ (-(1 + ε)) / (a * (1 + ε)) / (1 / (a * c₁)) ^ (1 + ε) * (∫ t in Ioi τ, 1 / K t) ^ (1 + ε)
+      ≤ cμ * c₂ ^ (-(1 + ε)) / (a * (1 + ε)) / (1 / (a * c₁)) ^ (1 + ε) *
+          ((1 / (a * c₁)) ^ (1 + ε) * Real.exp (-(a * (1 + ε)) * τ)) :=
+        mul_le_mul_of_nonneg_left hyq (by positivity)
+    _ = cμ * c₂ ^ (-(1 + ε)) * (Real.exp (-(a * (1 + ε)) * τ) / (a * (1 + ε))) := by field_simp
+    _ ≤ _ := hlow
+
 end Field
 
 end
