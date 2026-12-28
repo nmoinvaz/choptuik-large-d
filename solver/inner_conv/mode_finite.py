@@ -318,7 +318,7 @@ def table():
         cl = {t: classes(j["list"], j["omega"]) for t, j in g.items()}; w = next(iter(g.values()))["omega"]
         for t, j in g.items():
             for x, role in cl[t]:
-                if x.imag < -1e-6 and abs(x.imag + w) > 1e-6: continue
+                if x.imag < -1e-3 and abs(x.imag + w) > 1e-6: continue
                 ref = "B" if "C" in g and "B" in g and (g["C"]["J"], g["C"]["M"]) == (g["B"]["J"], g["B"]["M"]) else "A"
                 other = {"A": ("B", "C" if ref == "A" else None), "B": ("A", "C" if ref == "B" else None), "C": (None, ref)}[t]
                 cb = dist(x, [y for y, _ in cl.get(other[0], [])], w) if other[0] in cl else None; cs = dist(x, [y for y, _ in cl.get(other[1], [])], w) if other[1] in cl else None
