@@ -18,7 +18,7 @@ field equations (as in mode_scalar_grid.py), g_x from it; no x-derivative of a n
     (any command) --spectral=1    x c_x and g_x by differentiating the nodal values instead of the field equations (flat: no effect)
     mode_wave_grid2.py static STATE [--Nx= --M= --beta=]                                                   vector: Omega = r^(n + l) is an exact static solution when l = n (and for no other l)
     mode_wave_grid2.py md data/mode_wave_grid2.csv                                                         the tables of the note
-    mode_wave_grid2.py merge --grid=A.csv,B.csv --cluster=C.csv,D.csv [--cluster_b=E.csv] --csv=data/mode_wave_grid2.csv
+    mode_wave_grid2.py merge --grid=A.csv,B.csv --cluster=C.csv,D.csv [--cluster_b=E.csv --cluster_c=F.csv] --csv=data/mode_wave_grid2.csv
 Mutations (exit 1): parity (wrong class), angular (Lam = l^2 in the angular term), a1 (a = 1 in the angular coefficient). States: dss.py files. Float64 only; no 80-bit longdouble."""
 import os
 import sys
@@ -304,17 +304,17 @@ def merge():
     """data/mode_wave_grid2.csv: the columns of mode_scalar_grid.csv with the type after the method. Rows of method `pair` come from `modes` (--grid=FILE,FILE: size_a = Nx, size_b = M, change_a and change_b = the change
     under Nx - 2 and M - 4; stable yes when both are at most --stab = 2e-3, loose up to 5 --stab, else no). Rows of method `cluster` come from `cluster` (--cluster=FILE,FILE: size_a = grids with a member, size_b =
     grids in all, change_a and change_b = the interquartile range of Re and of Im over the members (lambda_re, lambda_im are their medians); stable yes when the members are in at least 75% of the grids and the IQR of Re is at most 0.01, loose at 50% and 0.05, else no).
-    The method has the suffix _M16 when the harmonics are |m| <= 16 (M = 12 otherwise). Rows of method `cluster_b` (--cluster_b=FILE,FILE) are the same for the second family of grids (Nx 22 to 28, beta 0.05 to 0.15; D = 5 and 4)"""
+    The method has the suffix _M<M> of the harmonics |m| <= M. Rows of method `cluster_b` (--cluster_b=FILE,FILE) are the same for the family of grids Nx 22 to 28, beta 0.05 to 0.15 and `cluster_c` for Nx 28 to 36, beta 0.05, 0.1 (D = 5 and 4)"""
     import csv
     stab = float(kw.get("stab", 2e-3)); tier = lambda ch: "yes" if ch <= stab else "loose" if ch <= 5 * stab else "no"; out = []; seen = set()
     for r in (r_ for f_ in kw.get("grid", "").split(",") if f_ for r_ in csv.DictReader(open(f_))):
         k = ("pair", r["type"], r["D"], r["l"], r["class"], r["lambda_re"], r["lambda_im"], r["Nx"], r["M"], r["beta"])
         if k in seen: continue
         seen.add(k); out.append(["pair", r["type"], r["D"], r["Delta"], r["l"], r["class"], r["rank"], r["lambda_re"], r["lambda_im"], r["kappa_Delta"], r["Nx"], r["M"], r["change_Nx"], r["change_M"], r["offgrid_max"], tier(max(float(r["change_Nx"]), float(r["change_M"])))])
-    for meth, files in (("cluster", kw.get("cluster", "")), ("cluster_b", kw.get("cluster_b", ""))):
+    for meth, files in (("cluster", kw.get("cluster", "")), ("cluster_b", kw.get("cluster_b", "")), ("cluster_c", kw.get("cluster_c", ""))):
       for r in (r_ for f_ in files.split(",") if f_ for r_ in csv.DictReader(open(f_))):
         n_, tot = int(r["grids"]), int(r["of"]); sr = float(r["iqr_re"]); st = "yes" if n_ >= 0.75 * tot and sr <= 0.01 else "loose" if n_ >= 0.5 * tot and sr <= 0.05 else "no"
-        out.append([meth + ("" if r["M"] == "12" else "_M" + r["M"]), r["type"], r["D"], r["Delta"], r["l"], r["class"], r["rank"], r["lambda_re"], r["lambda_im"], r["kappa_Delta"], n_, tot, r["iqr_re"], r["iqr_im"], r["offgrid_max"], st])
+        out.append([meth + "_M" + r["M"], r["type"], r["D"], r["Delta"], r["l"], r["class"], r["rank"], r["lambda_re"], r["lambda_im"], r["kappa_Delta"], n_, tot, r["iqr_re"], r["iqr_im"], r["offgrid_max"], st])
     with open(kw["csv"], "w", newline="") as h: w = csv.writer(h, lineterminator="\n"); w.writerow(MERGED); w.writerows(out)
     say(f"{len(out)} rows to {kw['csv']}"); return 0
 
@@ -374,16 +374,16 @@ def cluster(typ, l, path):
 
 
 def md(path):
-    """the tables of proof/A_all_modes_wave_grid.md from the CSV. Per D, type, l: the rightmost row of the primary family (method cluster for D >= 6, cluster_b for D = 5, 4) with members in at least half of the grids, as
+    """the tables of proof/A_all_modes_wave_grid.md from the CSV. Per D, type, l: the rightmost row of the primary family (method cluster_M12 for D >= 6, cluster_c_M24 for D = 5, 4) with members in at least half of the grids, as
     median Re, median Im (members / grids, IQR of Re; the same eigenvalue in the M = 16 family); then the rightmost real one"""
     import csv
     rows = list(csv.DictReader(open(path))); Ds = [10, 8, 6, 5, 4]; cols = [("tensor", 2), ("tensor", 3), ("vector", 2), ("vector", 3)]
-    prim = lambda D: "cluster" if D >= 6 else "cluster_b"; z = lambda r: complex(float(r["lambda_re"]), float(r["lambda_im"]))
+    prim = lambda D: "cluster_M12" if D >= 6 else "cluster_c_M24"; part = lambda D: "cluster_M16" if D >= 6 else "cluster_c_M32"; z = lambda r: complex(float(r["lambda_re"]), float(r["lambda_im"]))
 
     def cell(D, typ, l, real=False):
         c = [r for r in rows if r["method"] == prim(D) and r["type"] == typ and int(r["l"]) == l and float(r["D"]) == D and int(r["size_a"]) * 2 >= int(r["size_b"]) and (not real or abs(float(r["lambda_im"])) < 1e-3)]
         if not c: return "none"
-        r = max(c, key=lambda r: float(r["lambda_re"])); m = [x for x in rows if x["method"] == "cluster_M16" and x["type"] == typ and int(x["l"]) == l and float(x["D"]) == D and abs(z(x) - z(r)) < 0.06]
+        r = max(c, key=lambda r: float(r["lambda_re"])); m = [x for x in rows if x["method"] == part(D) and x["type"] == typ and int(x["l"]) == l and float(x["D"]) == D and abs(z(x) - z(r)) < 0.06]
         return f"{z(r).real:+.4f}" + ("" if real else f" ± {z(r).imag:.3f}i") + f" ({r['size_a']}/{r['size_b']}, {float(r['change_a']):.0e}" + (f"; M16 {z(m[0]).real:+.4f})" if m else ")")
     for real in (False, True):
         print(("rightmost real" if real else "rightmost") + "\n\n| D | " + " | ".join(f"{t} l = {l}" for t, l in cols) + " |\n|---|" + "---|" * len(cols))
