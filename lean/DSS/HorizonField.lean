@@ -309,6 +309,249 @@ theorem field_lower {Cμ cμ ε : ℝ} (hc₁ : 0 < c₁) (ha : 0 < a) (hε : -1
     _ = cμ * c₂ ^ (-(1 + ε)) * (Real.exp (-(a * (1 + ε)) * τ) / (a * (1 + ε))) := by field_simp
     _ ≤ _ := hlow
 
+/-- A continuous function without a zero on `[τ₁, ∞)` keeps one sign there. -/
+theorem const_sign {μ : ℝ → ℝ} {τ₁ : ℝ} (hc : ContinuousOn μ (Ici τ₁)) (hne : ∀ t, τ₁ ≤ t → μ t ≠ 0) :
+    (∀ t, τ₁ ≤ t → 0 ≤ μ t) ∨ (∀ t, τ₁ ≤ t → μ t ≤ 0) := by
+  rcases lt_or_gt_of_ne (hne τ₁ le_rfl) with h | h
+  · right
+    intro t ht
+    by_contra hpos
+    push Not at hpos
+    have hcI : ContinuousOn μ (Icc τ₁ t) := hc.mono (fun x hx => hx.1)
+    obtain ⟨c, hc', hc0⟩ := intermediate_value_Icc ht hcI ⟨h.le, hpos.le⟩
+    exact hne c hc'.1 hc0
+  · left
+    intro t ht
+    by_contra hneg
+    push Not at hneg
+    have hcI : ContinuousOn μ (Icc τ₁ t) := hc.mono (fun x hx => hx.1)
+    obtain ⟨c, hc', hc0⟩ := intermediate_value_Icc' ht hcI ⟨hneg.le, h.le⟩
+    exact hne c hc'.1 hc0
+
+/-- `R exp (−η s) ≤ r` for large `s`. -/
+theorem exp_small {R η r : ℝ} (hη : 0 < η) (hr : 0 < r) : ∃ S : ℝ, ∀ s, S ≤ s → R * Real.exp (-η * s) ≤ r := by
+  have h := (exp_tendsto_zero hη).const_mul R
+  rw [mul_zero] at h
+  obtain ⟨S, hS⟩ := eventually_atTop.1 (h.eventually (gt_mem_nhds hr))
+  exact ⟨S, fun s hs => (hS s hs).le⟩
+
+/-- Item 5, the capstone: from the limit system on every line `τ = const` to the exponent of the field along an ingoing ray.
+
+**Lines** (`τ ≥ τ₀`; `γ τ`, `pP τ`, `b τ` the limit functions of the line, `g τ`, `p τ`, `K τ`, `m τ` the solution, `s ≥ 0`):
+the hypotheses of `horizon_exponent` for the limit system (`hT … hbd`, `hxdef`), with `x < 1` (`hx`, a number of the note); the
+solution satisfies the equations of the note on `s ≥ 0` (`hK`, `hm`) with `K = 1` on the past cone (`hKcone`); the same constants on
+every line (`B` bounds `Pf`, `C` the rate, `c`, `a` the growth, `Bm` bounds the periodic solution `mP τ` of the limit equation,
+`W₀` bounds the data on the cone); the rate `|g − γ|, |p − pP| ≤ C/K` (`hrate`, `hratep`); the growth `K ≥ c exp (a s)` (`hgrow`,
+see `HorizonRate.lean` for why a rate alone is not enough).
+
+**The free part** `m − mP` has, on each line, the limit `A τ` of `(m − mP)/E` (`hAlim`, the number of `w_limit`), and `A ≠ 0`
+uniformly: `|A τ| ≥ A₀ > 0` (`hA`). This is the assumption about the free part. `ε < 1` (`hε1`, i.e. `D < 6 − 4x`): for larger
+`D` the corrections of size `1/K` are larger than the free part (`w_bound_gt_one`) and this statement cannot be made by sizes.
+
+**The ray** (`ℓ = ln r` along it, `Kr τ = K τ (τ + ℓ τ)`, `μr τ = (m − mP) τ (τ + ℓ τ)`): `ℓ' = −1/Kr` (`hℓ`), the ray stays in `s ≥ 0`
+(`hray`) and at `ln r ≥ ℓlo` (`hℓlo`: it does not run into `r = 0`), `Kr` and `μr` are continuous in `τ` (`hKrc`, `hμc`), and the
+field's free part `ph` has `d ph = μr d ln r`, i.e. `ph' = −μr/Kr` (`hph`).
+
+**Conclusion.** `y(τ) = ∫_τ^∞ 1/Kr` is the distance to the horizon in `ln r` (`ℓ − ℓ∞ = y`), and for `τ ≥ τ₁`,
+`c' y^e ≤ |ph − ph∞| ≤ C' y^e` with `e = (D − 2)/(2 (1 − x)) = 1 + ε`. -/
+theorem horizon_field {D T x τ₀ B C c a Bm W₀ A₀ : ℝ} {γ pP b g p K m mP : ℝ → ℝ → ℝ} {A Kr μr ℓ ph : ℝ → ℝ}
+    (hT : 0 < T) (hD : 2 < D) (hx : x < 1)
+    (hγc : ∀ τ, τ₀ ≤ τ → Continuous (γ τ)) (hγp : ∀ τ, τ₀ ≤ τ → Function.Periodic (γ τ) T)
+    (hpPc : ∀ τ, τ₀ ≤ τ → Continuous (pP τ)) (hpPp : ∀ τ, τ₀ ≤ τ → Function.Periodic (pP τ) T)
+    (hbpos : ∀ τ, τ₀ ≤ τ → ∀ s, 0 < b τ s) (hbper : ∀ τ, τ₀ ≤ τ → Function.Periodic (b τ) T)
+    (hbd : ∀ τ, τ₀ ≤ τ → ∀ s, HasDerivAt (b τ) (b τ s * (2 * pP τ s ^ 2 - γ τ s)) s)
+    (hxdef : ∀ τ, τ₀ ≤ τ → x = mean T (fun s => 2 * pP τ s ^ 2))
+    (hgc : ∀ τ, τ₀ ≤ τ → Continuous (g τ)) (hpc : ∀ τ, τ₀ ≤ τ → Continuous (p τ))
+    (hK : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s → HasDerivWithinAt (K τ) (K τ s * (1 - g τ s)) (Ici 0) s)
+    (hKcone : ∀ τ, τ₀ ≤ τ → K τ 0 = 1) (hc : 0 < c) (ha : 0 < a)
+    (hB : ∀ τ, τ₀ ≤ τ → ∀ s, |Pf T (γ τ) s| ≤ B)
+    (hgrow : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K τ s)
+    (hrate : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s → |g τ s - γ τ s| ≤ C / K τ s)
+    (hratep : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s → |p τ s - pP τ s| ≤ C / K τ s)
+    (hmP : ∀ τ, τ₀ ≤ τ → ∀ s, HasDerivAt (mP τ) ((1 - γ τ s - (D - 2) / 2) * mP τ s - (D - 2) / 2 * pP τ s) s)
+    (hBm : ∀ τ, τ₀ ≤ τ → ∀ s, |mP τ s| ≤ Bm)
+    (hm : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s →
+      HasDerivWithinAt (m τ) ((1 - g τ s - (D - 2) / 2) * m τ s - (D - 2) / 2 * p τ s) (Ici 0) s)
+    (hW₀ : ∀ τ, τ₀ ≤ τ → |m τ 0 - mP τ 0| ≤ W₀)
+    (hε1 : eps (D - 2) x < 1) (hA₀ : 0 < A₀)
+    (hAlim : ∀ τ, τ₀ ≤ τ →
+      Tendsto (fun s => (m τ s - mP τ s) / Eg (D - 2) (g τ) s) atTop (𝓝 (A τ)))
+    (hA : ∀ τ, τ₀ ≤ τ → A₀ ≤ |A τ|)
+    (hKr : ∀ τ, τ₀ ≤ τ → Kr τ = K τ (τ + ℓ τ)) (hμr : ∀ τ, τ₀ ≤ τ → μr τ = m τ (τ + ℓ τ) - mP τ (τ + ℓ τ))
+    (hℓ : ∀ τ, τ₀ ≤ τ → HasDerivAt ℓ (-(1 / Kr τ)) τ) (hray : ∀ τ, τ₀ ≤ τ → 0 ≤ τ + ℓ τ)
+    (hℓlo : ∃ ℓlo : ℝ, ∀ τ, τ₀ ≤ τ → ℓlo ≤ ℓ τ)
+    (hKrc : ContinuousOn Kr (Ici τ₀)) (hμc : ContinuousOn μr (Ici τ₀))
+    (hph : ∀ τ, τ₀ ≤ τ → HasDerivAt ph (-(μr τ / Kr τ)) τ) :
+    (∃ ℓinf : ℝ, Tendsto ℓ atTop (𝓝 ℓinf) ∧ ∀ τ, τ₀ ≤ τ → ℓ τ - ℓinf = ∫ t in Ioi τ, 1 / Kr t) ∧
+    ∃ c' C' τ₁ phI : ℝ, 0 < c' ∧ τ₀ ≤ τ₁ ∧ Tendsto ph atTop (𝓝 phI) ∧ ∀ τ, τ₁ ≤ τ →
+      c' * (∫ t in Ioi τ, 1 / Kr t) ^ ((D - 2) / (2 * (1 - x))) ≤ |ph τ - phI| ∧
+      |ph τ - phI| ≤ C' * (∫ t in Ioi τ, 1 / Kr t) ^ ((D - 2) / (2 * (1 - x))) := by
+  set n : ℝ := D - 2 with hn
+  set ε : ℝ := eps n x with hεdef
+  set κ : ℝ := 1 - x with hκdef
+  set M : ℝ := B + C / (c * a) with hMdef
+  have hκ : 0 < κ := by rw [hκdef]; linarith
+  have hn0 : 0 < n := by rw [hn]; linarith
+  have hqe : 1 + ε = n / (2 * (1 - x)) := one_add_eps hx
+  have hq : 0 < 1 + ε := by rw [hqe]; positivity
+  have hε1' : -1 < ε := by linarith
+  -- the limit system on a line: the mean of γ is x
+  have hmean : ∀ τ, τ₀ ≤ τ → mean T (γ τ) = x := by
+    intro τ hτ
+    have hac : Continuous fun t => 1 - γ τ t := by have := hγc τ hτ; fun_prop
+    have := horizon_exponent (D := D) (x := x) (K := Eint fun t => 1 - γ τ t) hT (hγc τ hτ) (hγp τ hτ)
+      (hpPc τ hτ) (hpPp τ hτ) (hbpos τ hτ) (hbper τ hτ) (hbd τ hτ)
+      (fun s => by simpa [mul_comm] using Eint_hasDerivAt hac s) (fun s => Eint_pos _ s) (hxdef τ hτ) hx
+    exact this.1
+  have hK0 : ∀ τ, τ₀ ≤ τ → 0 < K τ 0 := fun τ hτ => by rw [hKcone τ hτ]; exact one_pos
+  have hKb : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s →
+      Real.exp (-M) * Real.exp (κ * s) ≤ K τ s ∧ K τ s ≤ Real.exp M * Real.exp (κ * s) := by
+    intro τ hτ s hs
+    have := rate_K_bounds (T := T) (hgc τ hτ) (hγc τ hτ) hc ha (hK τ hτ) (hK0 τ hτ) (hB τ hτ)
+      (hgrow τ hτ) (hrate τ hτ) hs
+    rw [hmean τ hτ, hKcone τ hτ] at this
+    simpa only [one_mul] using this
+  obtain ⟨ℓlo, hℓlo'⟩ := hℓlo
+  have hKrpos : ∀ τ, τ₀ ≤ τ → 0 < Kr τ := by
+    intro τ hτ
+    rw [hKr τ hτ]
+    exact lt_of_lt_of_le (by positivity) (hKb τ hτ _ (hray τ hτ)).1
+  have hℓanti : AntitoneOn ℓ (Ici τ₀) := by
+    refine antitoneOn_of_deriv_nonpos (convex_Ici τ₀) ?_ ?_ ?_
+    · exact fun t ht => (hℓ t ht).continuousAt.continuousWithinAt
+    · intro t ht
+      rw [interior_Ici] at ht
+      exact (hℓ t (le_of_lt ht)).differentiableAt.differentiableWithinAt
+    · intro t ht
+      rw [interior_Ici] at ht
+      rw [(hℓ t (le_of_lt ht)).deriv]
+      have := hKrpos t (le_of_lt ht)
+      have : 0 ≤ 1 / Kr t := by positivity
+      linarith
+  have hℓup : ∀ τ, τ₀ ≤ τ → ℓ τ ≤ ℓ τ₀ := fun τ hτ => hℓanti (mem_Ici.2 le_rfl) (mem_Ici.2 hτ) hτ
+  -- Kr between two multiples of exp (κ τ)
+  set c₁' : ℝ := Real.exp (-M) * Real.exp (κ * ℓlo) with hc₁'
+  set c₂' : ℝ := Real.exp M * Real.exp (κ * ℓ τ₀) with hc₂'
+  have hc₁'pos : 0 < c₁' := by positivity
+  have hc₂'pos : 0 < c₂' := by positivity
+  have hKrlo : ∀ τ, τ₀ ≤ τ → c₁' * Real.exp (κ * τ) ≤ Kr τ := by
+    intro τ hτ
+    rw [hKr τ hτ]
+    refine le_trans ?_ (hKb τ hτ _ (hray τ hτ)).1
+    have h1 : Real.exp (κ * ℓlo) ≤ Real.exp (κ * ℓ τ) := Real.exp_le_exp.2 (by nlinarith [hℓlo' τ hτ])
+    have h2 : Real.exp (κ * (τ + ℓ τ)) = Real.exp (κ * τ) * Real.exp (κ * ℓ τ) := by
+      rw [← Real.exp_add]; congr 1; ring
+    rw [h2, hc₁']
+    nlinarith [Real.exp_pos (-M), Real.exp_pos (κ * τ), mul_le_mul_of_nonneg_left h1
+      (mul_pos (Real.exp_pos (-M)) (Real.exp_pos (κ * τ))).le]
+  have hKrhi : ∀ τ, τ₀ ≤ τ → Kr τ ≤ c₂' * Real.exp (κ * τ) := by
+    intro τ hτ
+    rw [hKr τ hτ]
+    refine le_trans (hKb τ hτ _ (hray τ hτ)).2 ?_
+    have h1 : Real.exp (κ * ℓ τ) ≤ Real.exp (κ * ℓ τ₀) := Real.exp_le_exp.2 (by nlinarith [hℓup τ hτ])
+    have h2 : Real.exp (κ * (τ + ℓ τ)) = Real.exp (κ * τ) * Real.exp (κ * ℓ τ) := by
+      rw [← Real.exp_add]; congr 1; ring
+    rw [h2, hc₂']
+    nlinarith [Real.exp_pos M, Real.exp_pos (κ * τ), mul_le_mul_of_nonneg_left h1
+      (mul_pos (Real.exp_pos M) (Real.exp_pos (κ * τ))).le]
+  -- the distance in ln r
+  obtain ⟨-, -, -⟩ := dist_bounds hc₁'pos hκ hKrc hKrlo hKrhi (le_refl τ₀)
+  have hint0 : IntegrableOn (fun t => 1 / Kr t) (Ioi τ₀) := (dist_bounds hc₁'pos hκ hKrc hKrlo hKrhi (le_refl τ₀)).1
+  obtain ⟨ℓinf, hℓlim, hℓeq⟩ := ftc_tail (ph := ℓ) (h := fun t => 1 / Kr t) hℓ hint0
+  -- the free part on a line, with the constants of the line statements, the same on every line
+  set R0 : ℝ := tailR n C Bm 1 ε M c / ((1 - ε) * a) with hR0
+  set η : ℝ := (1 - ε) * a with hη
+  have hη0 : 0 < η := by rw [hη]; apply mul_pos (by linarith) ha
+  set El1 : ℝ := Elo 1 ε M with hEl1
+  set Eh1 : ℝ := Ehi 1 ε M with hEh1
+  have hEl1pos : 0 < El1 := Elo_pos ε M one_pos
+  have hC0 : 0 ≤ C := rate_C_nonneg hc (hgrow τ₀ le_rfl) (hrate τ₀ le_rfl)
+  have hBm0 : 0 ≤ Bm := (abs_nonneg _).trans (hBm τ₀ le_rfl 0)
+  have hR0nn : 0 ≤ R0 := by rw [hR0]; unfold tailR; have := Elo_pos ε M (one_pos : (0 : ℝ) < 1); positivity
+  have hline : ∀ τ, τ₀ ≤ τ →
+      (∀ s, 0 ≤ s → R0 * Real.exp (-η * s) ≤ |A τ| / 2 →
+        |A τ| / 2 * El1 ≤ |m τ s - mP τ s| * K τ s ^ ε ∧
+          |m τ s - mP τ s| * K τ s ^ ε ≤ 3 / 2 * |A τ| * Eh1) ∧
+      |A τ| ≤ |m τ 0 - mP τ 0| + R0 := by
+    intro τ hτ
+    have hx' : mean T (γ τ) < 1 := by rw [hmean τ hτ]; exact hx
+    obtain ⟨A', hlim', -, h3, h4⟩ := w_limit (T := T) (n := n) (hgc τ hτ) (hγc τ hτ) (hpc τ hτ) (hpPc τ hτ) hx'
+      hc ha (hK τ hτ) (hK0 τ hτ) (hB τ hτ) (hgrow τ hτ) (hrate τ hτ) (hratep τ hτ) (hmP τ hτ) (hBm τ hτ)
+      (hm τ hτ) (by rw [hmean τ hτ]; exact hε1)
+    have hAA : A' = A τ := tendsto_nhds_unique hlim' (hAlim τ hτ)
+    rw [hAA, hmean τ hτ, hKcone τ hτ] at h3 h4
+    exact ⟨h4, h3⟩
+  obtain ⟨S₀, hS₀⟩ := exp_small (R := R0) (η := η) hη0 (r := A₀ / 2) (by positivity)
+  set τ₁ : ℝ := max τ₀ (S₀ - ℓlo) with hτ₁
+  have hτ₁0 : τ₀ ≤ τ₁ := le_max_left _ _
+  have hray_big : ∀ τ, τ₁ ≤ τ → S₀ ≤ τ + ℓ τ := by
+    intro τ hτ
+    have h1 : S₀ - ℓlo ≤ τ := (le_max_right _ _).trans hτ
+    have := hℓlo' τ (hτ₁0.trans hτ)
+    linarith
+  set cμ : ℝ := A₀ / 2 * El1 with hcμ
+  set Cμ : ℝ := 3 / 2 * (W₀ + R0) * Eh1 with hCμ
+  have hW0nn : 0 ≤ W₀ := (abs_nonneg _).trans (hW₀ τ₀ le_rfl)
+  have hEh1nn : 0 ≤ Eh1 := by rw [hEh1]; unfold Ehi; positivity
+  have hcμpos : 0 < cμ := by positivity
+  have hCμnn : 0 ≤ Cμ := by positivity
+  have hray2 : ∀ τ, τ₁ ≤ τ → cμ ≤ |μr τ| * Kr τ ^ ε ∧ |μr τ| * Kr τ ^ ε ≤ Cμ := by
+    intro τ hτ
+    have hτ0 := hτ₁0.trans hτ
+    obtain ⟨h1, h2⟩ := hline τ hτ0
+    have hs := hray_big τ hτ
+    have hs0 := hray τ hτ0
+    have hAτ := hA τ hτ0
+    have hsm : R0 * Real.exp (-η * (τ + ℓ τ)) ≤ |A τ| / 2 := (hS₀ _ hs).trans (by linarith)
+    obtain ⟨l, u⟩ := h1 _ hs0 hsm
+    rw [hKr τ hτ0, hμr τ hτ0]
+    constructor
+    · refine le_trans ?_ l
+      exact mul_le_mul_of_nonneg_right (by linarith) hEl1pos.le
+    · refine u.trans ?_
+      have := hW₀ τ hτ0
+      exact mul_le_mul_of_nonneg_right (by linarith) hEh1nn
+  have hμlo : ∀ τ, τ₁ ≤ τ → cμ * Kr τ ^ (-ε) ≤ |μr τ| := by
+    intro τ hτ
+    have hk := hKrpos τ (hτ₁0.trans hτ)
+    have h1 : Kr τ ^ ε * Kr τ ^ (-ε) = 1 := by rw [← Real.rpow_add hk]; simp
+    have := mul_le_mul_of_nonneg_right (hray2 τ hτ).1 (Real.rpow_nonneg hk.le (-ε))
+    calc cμ * Kr τ ^ (-ε) ≤ |μr τ| * Kr τ ^ ε * Kr τ ^ (-ε) := this
+      _ = |μr τ| := by rw [mul_assoc, h1, mul_one]
+  have hμhi : ∀ τ, τ₁ ≤ τ → |μr τ| ≤ Cμ * Kr τ ^ (-ε) := by
+    intro τ hτ
+    have hk := hKrpos τ (hτ₁0.trans hτ)
+    have h1 : Kr τ ^ ε * Kr τ ^ (-ε) = 1 := by rw [← Real.rpow_add hk]; simp
+    have := mul_le_mul_of_nonneg_right (hray2 τ hτ).2 (Real.rpow_nonneg hk.le (-ε))
+    calc |μr τ| = |μr τ| * Kr τ ^ ε * Kr τ ^ (-ε) := by rw [mul_assoc, h1, mul_one]
+      _ ≤ Cμ * Kr τ ^ (-ε) := this
+  have hne : ∀ t, τ₁ ≤ t → μr t ≠ 0 := by
+    intro t ht h0
+    have := (hray2 t ht).1
+    rw [h0, abs_zero, zero_mul] at this
+    linarith
+  have hKc1 : ContinuousOn Kr (Ici τ₁) := hKrc.mono (Ici_subset_Ici.2 hτ₁0)
+  have hμc1 : ContinuousOn μr (Ici τ₁) := hμc.mono (Ici_subset_Ici.2 hτ₁0)
+  have hsign := const_sign hμc1 hne
+  have hlo1 : ∀ τ, τ₁ ≤ τ → c₁' * Real.exp (κ * τ) ≤ Kr τ := fun τ hτ => hKrlo τ (hτ₁0.trans hτ)
+  have hhi1 : ∀ τ, τ₁ ≤ τ → Kr τ ≤ c₂' * Real.exp (κ * τ) := fun τ hτ => hKrhi τ (hτ₁0.trans hτ)
+  obtain ⟨hint1, -, -⟩ := field_upper (c₁ := c₁') (c₂ := c₂') (a := κ) hc₁'pos hκ hε1' hCμnn hKc1 hμc1 hlo1 hhi1
+    hμhi (le_refl τ₁)
+  obtain ⟨phI, hphlim, hpheq⟩ := ftc_tail (ph := ph) (h := fun t => μr t / Kr t) (τ₀ := τ₁)
+    (fun t ht => hph t (hτ₁0.trans ht)) hint1
+  refine ⟨⟨ℓinf, hℓlim, hℓeq⟩, ?_⟩
+  refine ⟨cμ * c₂' ^ (-(1 + ε)) / (κ * (1 + ε)) / (1 / (κ * c₁')) ^ (1 + ε),
+    Cμ * c₁' ^ (-(1 + ε)) / (κ * (1 + ε)) / (1 / (κ * c₂')) ^ (1 + ε), τ₁, phI, ?_, hτ₁0, hphlim, fun τ hτ => ?_⟩
+  · have h1 : 0 < c₂' ^ (-(1 + ε)) := Real.rpow_pos_of_pos hc₂'pos _
+    have h2 : 0 < (1 / (κ * c₁')) ^ (1 + ε) := Real.rpow_pos_of_pos (by positivity) _
+    positivity
+  have hup := field_upper (c₁ := c₁') (c₂ := c₂') (a := κ) hc₁'pos hκ hε1' hCμnn hKc1 hμc1 hlo1 hhi1 hμhi hτ
+  have hlow := field_lower (c₁ := c₁') (c₂ := c₂') (a := κ) hc₁'pos hκ hε1' hCμnn hcμpos.le hKc1 hμc1 hlo1 hhi1
+    hμhi hμlo hsign hτ
+  have hpe : (D - 2) / (2 * (1 - x)) = 1 + ε := hqe.symm
+  rw [hpheq τ hτ, hpe]
+  exact ⟨hlow, hup.2.2⟩
+
 end Field
 
 end
