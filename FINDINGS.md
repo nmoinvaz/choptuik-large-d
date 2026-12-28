@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 747 result · 103 negative · 127 correction · 8 retraction · 70 superseded
+63 discovery · 748 result · 104 negative · 127 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1203"></a>F1203 | 2026-12-28 | No scalar-type disturbance of solution 1 grows at l = 2, 3, 4, 6 and D = 200, 500, 1114, 2002, 10000. The slowest is l = 2: its rate times D - 2 tends to -3.0325 (spread over fits 5e-4), as L2_MODE.md derived (-3.0324, conditional), and a second mode tends to -3.5217. For l = 3, 4, 6 the rate is just below 2 - l. The l = 1 translation gives rate 1 to 1e-10. | numerical evidence | stability mode count | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1201"></a>F1201 | 2026-12-27 | The wave along the Cauchy horizon follows the echo's length: for solutions 1 to 11 its size is 0.437 exp(-2 pi^2/Delta), -23% to +15%, in 81 dimensions with Delta above 2.5 (solution 1 below D 4 left out). For shorter echoes solutions 2 to 5 dip near D 26 to 31: solution 3's wave turns by 131 degrees there, solution 1's does not and has no dip. Where the wave left at large D comes from is open. | numerical evidence | low D | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1199"></a>F1199 | 2026-12-27 | The plateau in the echoing solutions' wave on the past light cone is the static scale-invariant solution: metric function n/(n-1), scalar field linear in time. Its perturbations obey one relation, lam(2 al + n) = n(al + 4), between a rate per echo time and a power of r. Of the reasons tried for the even steps between periods none gives the step, about 15.3 n^-1.5. | checked symbolically | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1197"></a>F1197 | 2026-12-27 | A second program with other coordinates, equations and expansion at the cone agrees on x at the Cauchy horizon to 2e-4 in seven cases: solution 1 at D 3.6, 4, 5, 6 and 10, solution 2 at D 6.23, solution 3 at D 3.3. It read the power 1 + eps from the field itself at D 5 (1.4999 +- 0.0074) and D 3.6 (0.8053 +- 0.0067). Both start from the same cone data. | numerical evidence | low D | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
@@ -828,6 +829,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1202"></a>F1202 | 2026-12-28 | No solution whose field also grows by a constant per echo branches off echoing solutions 1 to 7 at D = infinity: the only rate 0 of the opposite parity is the constant shift of the field, a symmetry, and the next real one is below -0.9. For solution 1 at real D >= 10026/13 the box count excludes a branch (certified). At D 70 to 10000 its rate is -1.11 to -1.38, with no sign change. | numerical evidence | stability mode count | [#1333](https://github.com/nmoinvaz/choptuik-large-d/issues/1333) |
 | <a id="f1200"></a>F1200 | 2026-12-27 | The echo-free solutions r_1 to r_4 have no pair of complex modes with a real part above -1.588 in 34 cases, D 4.5 to infinity, \|Im\| below 12. So no solution whose field also grows by a constant per echo (Ecker et al. 2026, Sec. 8.3) branches off them there. At fixed D unknowns and conditions are equal in number, which makes such a solution isolated (an argument). | numerical evidence | low D | [#1333](https://github.com/nmoinvaz/choptuik-large-d/issues/1333) |
 | <a id="f1198"></a>F1198 | 2026-12-27 | The equation left out of the horizon program cannot show too few points in time: for solution 10 at D 47 it holds to 4e-21 on 96 points although x is 20% off. On 112, 128 and 144 points x agrees to 1e-7. The points needed grow like the echo period times D - 2, about 0.7 to 1.2 of it for solutions 4 to 11. | measured | numerics method | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1195"></a>F1195 | 2026-12-27 | The rule that a mode's linearized constraint halves on the finer grid failed at D 3.0000107. The cause was the coarse grid: on 64 points the constraint's signed size crosses zero there (1.0, 0.07 and -0.89 at three neighboring D). The check now compares with the coarse grid's largest value within 10% of D - 3, and has a control. | measured | numerics method | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
