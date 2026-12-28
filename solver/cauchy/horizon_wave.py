@@ -261,6 +261,15 @@ def lockstep(path, kw, log=print):
     b, m, K, p = (op.horner(A, s) for A in S)
     steps, worst, show = 0, 0.0, min(1.0, 2 * s0)
     prof, row_sol = [], (path + ":1").split(":")[2]
+
+    def rec(b, m, K, p, s):
+        gg = [float((n - 1) * (x - 1)) for x in b]
+        prof.append([row_sol, f"{o.D:.6f}".rstrip("0").rstrip("."), f"{float(s):.6f}", f"{sum(gg) / M:.6e}", f"{min(gg):.6e}", f"{max(gg):.6e}",
+                     f"{float(2 * sum(x * x for x in p) / M):.6e}", f"{float(min(K)):.6e}", f"{float(max(K)):.6e}",
+                     f"{float(abs(tone(p))):.6e}", f"{float(abs(tone(m))):.6e}"])
+    if "profile" in kw:
+        for si in [0.0] + [x / float(n) for x in (0.25, 0.5, 1, 2, 4, 8, 16, 32) if x / float(n) < s0]:
+            rec(*(op.horner(A, mp(si)) for A in S), mp(si))
     e1 = np.zeros((J + 1, 1), dtype=object)
     e1[0, 0] = mp(1)
     while s < send:
@@ -278,10 +287,7 @@ def lockstep(path, kw, log=print):
         b, m, K, p = (op.horner(X, mp(h)) for X in A)
         s, steps = s + mp(h), steps + 1
         if "profile" in kw:
-            gg = [float((n - 1) * (x - 1)) for x in b]
-            prof.append([row_sol, f"{o.D:.6f}".rstrip("0").rstrip("."), f"{float(s):.6f}", f"{sum(gg) / M:.6e}", f"{min(gg):.6e}", f"{max(gg):.6e}",
-                         f"{float(2 * sum(x * x for x in p) / M):.6e}", f"{float(min(K)):.6e}", f"{float(max(K)):.6e}",
-                         f"{float(abs(tone(p))):.6e}", f"{float(abs(tone(m))):.6e}"])
+            rec(b, m, K, p, s)
         if s >= show - 1e-12 or s >= send:
             log(f"  s {float(s):6.2f} steps {steps:4d} {time.time() - t0:.0f} s")
             show *= 2
@@ -391,21 +397,38 @@ def check(mutate, stored):
     a = complex(float(row["re_a"]), float(row["im_a"]))
     say(abs(a / p - 1) < (1e9 if mutate != "drop" else 1e-3), f"g's mean only: {abs(a / p - 1):.1e} from the run (--mutate=drop holds it to the bar of the line above: it must fail)")
     if stored:
-        bad += not check_stored(say)
+        bad += not check_stored(say, mutate)
     print("PASS" if not bad else f"{bad} FAILED")
     return int(bad > 0)
 
 
-def check_stored(say):
+def check_stored(say, mutate=None):
     rows = list(csv.DictReader(open(os.path.join(HERE, "data", "horizon_wave.csv"))))
     ok = len(rows) > 0
     for r in rows:
-        p1 = float(r["p1_run"])
+        p1 = float(r["p1_run"]) * (1.01 if mutate == "stored" else 1)
         good = abs(p1 / float(r["p1_table"]) - 1) < 2e-3
+        fl, m1 = cplx(r, "flat"), float(r["m1"])
+        n, w = float(r["D"]) - 2, float(r["omega"])
+        good &= abs(abs(fl) - m1 * float(closed(n, w))) < 1e-9 * m1
+        a, b = cplx(r, "m1"), cplx(r, "mr")
+        if a is not None and b is not None and int(r["Mb"]) == (int(r["points"] or 0) or int(r["M"])):
+            good &= abs((a + b) / cplx(r, "run") - 1) < 1e-8
         ok &= good
         if not good:
-            say(False, f"solution {r['solution']} D {r['D']}: p1 {p1:.4e} against the table's {r['p1_table']}")
-    say(ok, f"{len(rows)} stored rows: the run's p1 is the table's to 2e-3")
+            say(False, f"solution {r['solution']} D {r['D']}: p1 {p1:.4e} against the table's {r['p1_table']}, or the flat wave or the sum of the two parts off")
+    say(ok, f"{len(rows)} stored rows: the run's p1 is the table's to 2e-3, the flat replay is the closed form, the two parts add to the run")
+    phase = {(r["solution"], round(float(r["D"]), 4)): float(r["angle"]) for r in csv.DictReader(open(os.path.join(HERE, "data", "horizon_phase.csv")))}
+    seen, bad = 0, 0
+    for r in rows:
+        k = (r["solution"], round(float(r["D"]), 4))
+        if k in phase:
+            run = cplx(r, "run")
+            d = abs((math.degrees(math.atan2(run.imag, run.real)) + (0.5 if mutate == "stored" else 0) - phase[k] + 180) % 360 - 180)
+            seen += 1
+            bad += d > 0.05
+    say(seen > 0 and not bad, f"the run's angle against data/horizon_phase.csv: {seen} cases, {bad} more than 0.05 degrees apart")
+    ok &= seen > 0 and not bad
     return ok
 
 
@@ -450,6 +473,58 @@ BAR = (0.05, 5.0)
 
 def ok(z, ref):
     return abs(abs(z) / abs(ref) - 1) < BAR[0] and abs(ang(z, ref)) < BAR[1]
+
+
+def scaling(path=None, sigmas=(0.5, 1, 2, 4, 8, 16, 32, 64)):
+    """data/horizon_wave_profile.csv (one row per step of a full run): the layer in sigma = n s, for each D"""
+    rows = list(csv.DictReader(open(path or os.path.join(HERE, "data", "horizon_wave_profile.csv"))))
+    by = {}
+    for r in rows:
+        by.setdefault((int(r["solution"]), float(r["D"])), []).append(r)
+    print("| D | n | " + " | ".join(f"s={x:g}/n" for x in sigmas) + " |")
+    print("|---|---|" + "---|" * len(sigmas))
+    for what, fmt, f in (("mean g / mean g at the cone", "{:.3f}", lambda r, r0: float(r["mean_g"]) / float(r0["mean_g"])),
+                         ("p_1 / m_1 (amplitudes)", "{:.3f}", lambda r, r0: float(r["p1_abs"]) / float(r["m1_abs"]))):
+        print(f"| {what} | | " + " | " * (len(sigmas) - 1) + " |")
+        for (sol, D), v in sorted(by.items()):
+            n = D - 2
+            cells = []
+            for x in sigmas:
+                r = min(v, key=lambda r: abs(n * float(r["s"]) - x))
+                cells.append("" if abs(n * float(r["s"]) - x) > 0.35 * x else fmt.format(f(r, v[0])))
+            print(f"| {D:g} | {n:g} | " + " | ".join(cells) + " |")
+    print()
+    for (sol, D), v in sorted(by.items()):
+        hit = next((r for r in v if float(r["s"]) > 0 and float(r["p1_abs"]) < 0.5 * float(r["m1_abs"])), None)
+        if hit:
+            print(f"D {D:g}: |p_1| first falls below half of |m_1| at s = {float(hit['s']):.3f}, sigma = n s = {(D - 2) * float(hit['s']):.1f}, K = {float(hit['K_min']):.3f} to {float(hit['K_max']):.3f}")
+    return 0
+
+
+def against_free():
+    """p1 of every row of data/cauchy_horizon.csv with cone data, against the flat wave of the same m_1, n and omega"""
+    cone = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "cone_data.csv"))):
+        cone.setdefault((r["solution"], r["D"]), {}).setdefault(int(r["M"]), []).append(float(r["m"]))
+    seen = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "cauchy_horizon.csv"))):
+        seen.setdefault((r["solution"], r["D"]), r)
+    mpm.mp.dps = 30
+    rat, even = [], []
+    for (sol, D), r in seen.items():
+        if (sol, D) not in cone:
+            continue
+        M, v = max(cone[(sol, D)].items())
+        m1 = abs(sum(v[k] * complex(math.cos(math.pi * k / M), -math.sin(math.pi * k / M)) for k in range(M))) * 2 / M
+        n, w = float(D) - 2, 2 * math.pi / float(r["Delta"])
+        free = float(closed(n, w)) * m1
+        (even if abs(n / 2 - round(n / 2)) < 1e-9 else rat).append((float(r["p1"]) / free if free > 0 else math.inf, float(r["p1"]), free))
+    allr = [x[0] for x in rat + even]
+    print(f"{len(rat) + len(even)} (solution, D) with cone data; {len(even)} at even D: p1 from {min(x[1] for x in even):.2e} to {max(x[1] for x in even):.2e}, "
+          f"free wave at most {max(x[2] for x in even):.1e}")
+    r2 = sorted(x[0] for x in rat)
+    print(f"{len(rat)} others: p1/free from {r2[0]:.3g} to {r2[-1]:.3g}, median {r2[len(r2) // 2]:.3g}; within a factor 2 of the free wave: {sum(0.5 < x < 2 for x in r2)}")
+    return 0
 
 
 def large(sols=("1", "3", "4", "5", "7", "9", "11"), dmin=40.0):
@@ -501,24 +576,43 @@ def flat_table():
     return 0
 
 
-def report(path=None):
-    """the tables of notes/HORIZON_WAVE.md from data/horizon_wave.csv"""
+def split_table(path=None):
+    """A = the wave from the first harmonic of the cone data, B = the wave from the others (B = run - A where mr was not run)"""
     rows = list(csv.DictReader(open(path or os.path.join(HERE, "data", "horizon_wave.csv"))))
-    print("| sol | D | omega | p1 | free/p1 | a: size, angle | b: size, angle | all of g (m1+mr) | Mb |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| sol | D | n | omega | p1 | A: size, angle | B: size, angle | A / (m1 e^(-pi w)) | A / free | A+B / p1 |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for (sol, D), c in merged(rows).items():
+        if "m1" not in c:
+            continue
+        r = c["row"]
+        run, A = cplx(r, "run"), c["m1"][0]
+        B = c["mr"][0] if "mr" in c else run - A
+        w, m1 = float(r["omega"]), float(r["m1"])
+        deg = lambda z: math.degrees(math.atan2(z.imag, z.real))
+        print(f"| {sol} | {D:g} | {D - 2:g} | {w:.3f} | {abs(run):.3e} | {abs(A):.2e}, {deg(A):+.0f} | {abs(B):.2e}, {deg(B):+.0f} | {abs(A) / (m1 * math.exp(-math.pi * w)):.3f} "
+              f"| {abs(A) / abs(c['flat'][0]) if abs(c['flat'][0]) > 1e-12 * abs(A) else float('inf'):.3g} | {abs(A + B) / abs(run):.6f} |")
+    return 0
+
+
+def report(path=None):
+    """the table of notes/HORIZON_WAVE.md 3 from data/horizon_wave.csv: the replays against the run, and the two parts"""
+    rows = list(csv.DictReader(open(path or os.path.join(HERE, "data", "horizon_wave.csv"))))
+    print("| sol | D | omega | p1 | free / p1 | a: mean g | b: + 2w | Born of a / p1 | A / p1 | B / p1 | angle A to B |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     for (sol, D), c in merged(rows).items():
         r = c["row"]
         run = cplx(r, "run")
-        out = [f"{sol}", f"{D:g}", f"{float(r['omega']):.3f}", f"{abs(run):.3e}", f"{abs(c['flat'][0]) / abs(run):.3g}"]
+        out = [f"{sol}", f"{D:g}", f"{float(r['omega']):.3f}", f"{abs(run):.3e}", f"{abs(c['flat'][0]) / abs(run):.2g}"]
         for k in ("a", "h1"):
             z = c.get(k, (None,))[0]
-            out.append(f"{abs(z) / abs(run) - 1:+.1e}, {ang(z, run):+.1f}{'' if ok(z, run) else ' x'}" if z is not None else "")
-        if "m1" in c and "mr" in c:
-            z = c["m1"][0] + c["mr"][0]
-            out.append(f"{abs(z) / abs(run) - 1:+.1e}, {ang(z, run):+.2f}{'' if ok(z, run) else ' x'}")
+            out.append((f"{abs(z) / abs(run) - 1:+.1e}, {ang(z, run):+.1f}" + ("" if ok(z, run) else " x")) if z is not None else "")
+        out.append(f"{abs(c['born_a'][0]) / abs(run):.3g}" if "born_a" in c else "")
+        if "m1" in c:
+            A = c["m1"][0]
+            B = c["mr"][0] if "mr" in c else run - A
+            out += [f"{abs(A) / abs(run):.3g}", f"{abs(B) / abs(run):.3g}", f"{ang(B, A):+.0f}"]
         else:
-            out.append("")
-        out.append(f"{c['m1'][1] if 'm1' in c else r['Mb']}")
+            out += ["", "", ""]
         print("| " + " | ".join(out) + " |")
     return 0
 
@@ -544,10 +638,16 @@ def main(a):
         return 0
     if cmd == "table":
         return table(args)
+    if cmd == "scaling":
+        return scaling(args[0] if args else None)
+    if cmd == "free":
+        return against_free()
     if cmd == "large":
         return large()
     if cmd == "flat":
         return flat_table()
+    if cmd == "split":
+        return split_table(args[0] if args else None)
     if cmd == "report":
         return report(args[0] if args else None)
     if cmd == "check":
