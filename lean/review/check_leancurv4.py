@@ -4,7 +4,7 @@ Pure Python (no numpy), exact fractions; floats only for `exp` in `grow`.
 
     python3 review/check_leancurv4.py                   exit 0
     python3 review/check_leancurv4.py --mutate=NAME     exit 1, for each NAME in
-                                                        rad_weak d0_half reach_small cheb_bound norm_1000 lean_sorry hrad_text
+                                                        rad_weak d0_half reach_small cheb_bound norm_1000 shift_out lean_sorry hrad_text
 
   recenter      `recenter`, `fix_dist_le`: maps E -> E1 + s + a (E - E1) of the line with |a| <= q, |s| <= r (the residual `step(0)`), on the ball B(E1, eps1) of the node. E0 is the fixed point of one
                 of them, d0 = r/(1 - q) its bound. If 2 d0 + r <= (1 - q) eps1 (`hrad`), every such map takes B(E0, eps1 - d0) into itself (the image of an interval is an interval: its ends are checked,
@@ -15,6 +15,8 @@ Pure Python (no numpy), exact fractions; floats only for `exp` in `grow`.
                 is refused (`--mutate=reach_small`); `--mutate=cheb_bound` takes k |x - x'| for the bound
   norms         item 2: in the positive scalar model of `grow` (the text of `grow` in nk_point.py, run on scalars), the center's E, Y, c, Z are at most what `grow` returns, and a norm 1/1000 too small is refused
                 (`--mutate=norm_1000`)
+  shift         `BallContrC` (NKHypCurv6, no `hrad`): maps of the line as in `recenter` with only the program's test r < (1 - q) eps1: the node's ball B(E1, eps1) is invariant, E0 lies in it, the iterates from E0
+                stay in it and are at distance |a|^m |E0 - E_h| <= q^m |E0 - E_h| from the fixed point E_h (exactly). `--mutate=shift_out` puts E0 outside the ball: the iterates leave it
   lean          no `sorry`, `axiom` or `native_decide` in `NKHypCurv5.lean`, and `hrad` has the same text in `fields_at_center` and `hcurv_of_nodes5` (`--mutate=lean_sorry`, `--mutate=hrad_text`)
 """
 import math
@@ -104,6 +106,28 @@ def check_reach():
     check("reach: a node whose y1 = move + R' covers every |h| < t <= R'; with y1 smaller by 1/1000 it is refused", ok)
 
 
+# ---------------------------------------------------------------- shift
+def check_shift():
+    esc = n = 0
+    for _ in range(1500):
+        q = rnd(F(1, 20), F(19, 20)); eps1 = rnd(1, 10); E1 = rnd(-5, 5)
+        r = rnd(0, 1) * (1 - q) * eps1 * F(random.randint(1, 99), 100)
+        if not r < (1 - q) * eps1: continue
+        n += 1
+        d0 = r / (1 - q)
+        a0, s0 = rnd(-q, q), rnd(-r, r)
+        E0 = E1 + s0 / (1 - a0)                                 # the center's fixed point, in the node's ball
+        if mut("shift_out"): E0 = E1 + eps1 * F(3, 2)
+        for a, s in [(q, r), (-q, r), (q, -r), (-q, -r), (rnd(-q, q), rnd(-r, r))]:
+            Eh = E1 + s / (1 - a)                               # the fixed point of Phi_h
+            E = E0
+            for m in range(1, 8):
+                E = E1 + s + a * (E - E1)
+                if abs(E - E1) > eps1: esc += 1
+                if abs(E - Eh) != abs(a) ** m * abs(E0 - Eh): esc += 1
+    check("shift: the iterates from E0 stay in the node's ball and converge geometrically, under the program's test alone", esc == 0 and n > 100, f"{n} instances, {esc} escapes")
+
+
 # ---------------------------------------------------------------- norms
 def load_grow():
     src = (ROOT / "solver" / "inner_conv" / "nk_point.py").read_text()
@@ -146,6 +170,9 @@ def check_norms():
 # ---------------------------------------------------------------- lean
 def check_lean():
     text = (ROOT / "lean" / "DSS" / "NKHypCurv5.lean").read_text()
+    t6 = (ROOT / "lean" / "DSS" / "NKHypCurv6.lean").read_text()
+    b6 = re.sub(r"--.*", "", re.sub(r"/-.*?-/", "", t6, flags=re.S))
+    check("lean: no sorry, axiom, native_decide in NKHypCurv6.lean, and no `hrad` in its theorems", not re.search(r"\b(sorry|axiom|native_decide)\b", b6) and "hrad" not in b6)
     if mut("lean_sorry"): text = text.replace("theorem res_at_node", "theorem res_at_node_x : True := sorry\ntheorem res_at_node", 1)
     body = re.sub(r"/-.*?-/", "", text, flags=re.S)
     body = re.sub(r"--.*", "", body)
@@ -158,7 +185,7 @@ def check_lean():
 
 
 def main():
-    check_recenter(); check_reach(); check_norms(); check_lean()
+    check_recenter(); check_shift(); check_reach(); check_norms(); check_lean()
     if MUT and not fails:
         print("MUTATION NOT DETECTED:", MUT)
     sys.exit(1 if fails else 0)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#1329 (leancurv4, rows 137 to 140): writes lean/review/Axioms_leancurv4.lean and lean/review/MustFail_leancurv4*.lean from the
+"""#1329 (leancurv4, rows 137 to 145): writes lean/review/Axioms_leancurv4.lean and lean/review/MustFail_leancurv4*.lean from the
 sources of the library, with the generator of the leanmap files (`make_mustfail_leanmap.py`).
 
 For every theorem of the files of `FILES` it emits `wrong_<name>`: the same
@@ -20,12 +20,12 @@ mfm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mfm)
 mfm.KEEP = mfm.KEEP + ("local notation",)
 
-FILES = ["NKHypCurv5"]
+FILES = ["NKHypCurv5", "NKHypCurv6"]
 IMPORTS = [f"import DSS.{f}" for f in FILES]
 INSTANCES = []
 AXOUT = LEAN / "review" / "Axioms_leancurv4.lean"
 # (file, source modules, errors read off a run)
-PARTS = [("MustFail_leancurv4", FILES, 9, (0, 1000))]
+PARTS = [("MustFail_leancurv4", FILES, 22, (0, 1000))]
 
 
 def sections(files, emit, rng=(0, 10 ** 6)):
@@ -59,7 +59,7 @@ def sections(files, emit, rng=(0, 10 ** 6)):
 def build_mustfail(name, files, errors, rng=(0, 10 ** 6)):
     out = IMPORTS + [""]
     out += ["/-!",
-            "#1329 (leancurv4, proof/FORMAL.md rows 137 to 140): for every theorem of " + ", ".join(f"`DSS/{f}.lean`" for f in files)
+            "#1329 (leancurv4, proof/FORMAL.md rows 137 to 145): for every theorem of " + ", ".join(f"`DSS/{f}.lean`" for f in files)
             + ", a copy `wrong_<name>` whose",
             "conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.",
             "From `lean/`:", "", f"    lake env lean review/{name}.lean     -- exit 1, with {errors} errors", "",
@@ -70,7 +70,7 @@ def build_mustfail(name, files, errors, rng=(0, 10 ** 6)):
 
 def build_axioms():
     out = IMPORTS + [""]
-    out += ["/-!", "Axioms of the theorems of " + ", ".join(f"`DSS/{f}.lean`" for f in FILES) + " (#1329, leancurv4, proof/FORMAL.md rows 137 to 140). Run from `lean/` after `lake build`:", "",
+    out += ["/-!", "Axioms of the theorems of " + ", ".join(f"`DSS/{f}.lean`" for f in FILES) + " (#1329, leancurv4, proof/FORMAL.md rows 137 to 145). Run from `lean/` after `lake build`:", "",
             "    lake env lean review/Axioms_leancurv4.lean", "",
             "Every theorem must list only propext, Classical.choice and Quot.sound (`decide +kernel` adds none).",
             "Made by `review/make_mustfail_leancurv4.py` from the sources.", "-/", ""]
