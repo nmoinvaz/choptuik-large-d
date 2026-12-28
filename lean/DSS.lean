@@ -245,3 +245,4 @@ import DSS.MainEchoFree
 import DSS.HorizonExponent
 import DSS.HorizonPerturbed
 import DSS.HorizonResonant
+import DSS.HorizonRate

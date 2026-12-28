@@ -747,6 +747,78 @@ theorem w_bound_gt_one {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm 
   have hB' : 0 ≤ Ehi (K 0) ε M * (Rp / ((ε - 1) * κ) / (K 0 * Real.exp (-M)) ^ (ε - 1)) := by positivity
   nlinarith [mul_le_mul_of_nonneg_left hmx2 hA, mul_le_mul_of_nonneg_left hmx1 hB']
 
+/-- Item 3b for `ε = 1`: `|m − m_P| ≤ C (1 + s) K^(−1)`. -/
+theorem w_bound_eq_one {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm : ℝ} (hg : Continuous g)
+    (hγ : Continuous γ) (hp : Continuous p) (hpP : Continuous pP) (hx : mean T γ < 1) (hc : 0 < c) (ha : 0 < a)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0)
+    (hB : ∀ s, |Pf T γ s| ≤ B) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) (hratep : ∀ s, 0 ≤ s → |p s - pP s| ≤ C / K s)
+    (hmP : ∀ s, HasDerivAt mP ((1 - γ s - n / 2) * mP s - n / 2 * pP s) s) (hBm : ∀ s, |mP s| ≤ Bm)
+    (hm : ∀ s, 0 ≤ s → HasDerivWithinAt m ((1 - g s - n / 2) * m s - n / 2 * p s) (Ici 0) s)
+    (hε : eps n (mean T γ) = 1) :
+    ∃ C₁ : ℝ, ∀ s, 0 ≤ s → |m s - mP s| ≤ C₁ * (1 + s) * K s ^ (-1 : ℝ) := by
+  set ε := eps n (mean T γ) with hεdef
+  set κ : ℝ := 1 - mean T γ with hκdef
+  set M : ℝ := B + C / (c * a) with hMdef
+  have hκ : 0 < κ := by rw [hκdef]; linarith
+  have hKpos : ∀ s, 0 ≤ s → 0 < K s := fun s hs => lt_of_lt_of_le (by positivity) (hgrow s hs)
+  have hC := rate_C_nonneg hc hgrow hrate
+  have hBm0 : 0 ≤ Bm := (abs_nonneg _).trans (hBm 0)
+  have hmPc : Continuous mP := continuous_iff_continuousAt.2 fun s => (hmP s).continuousAt
+  have hEl := Elo_pos ε M hK0
+  have hc₂ : 0 < K 0 * Real.exp M := by positivity
+  have hKb := fun s (hs : 0 ≤ s) => rate_K_bounds (T := T) hg hγ hc ha hK hK0 hB hgrow hrate hs
+  have hfc : Continuous fun s => -(g s - γ s) * mP s - n / 2 * (p s - pP s) := by fun_prop
+  have hac : Continuous fun t => 1 - g t - n / 2 := by fun_prop
+  have hF := tail_F_bound_up (E := Eint fun t => 1 - g t - n / 2) (K := K)
+    (f := fun s => -(g s - γ s) * mP s - n / 2 * (p s - pP s)) (Cf := (Bm + |n| / 2) * C) (c₂ := K 0 * Real.exp M)
+    (κ := κ) hc₂ hε.ge hEl (by positivity) hKpos (fun s hs => (hKb s hs).2)
+    (fun s hs => ⟨Eint_pos _ s, (E_K_bounds hg hγ hx hc ha hK hK0 hB hgrow hrate hs).1⟩)
+    (w_f_bound hBm hrate hratep)
+  set Rp : ℝ := (Bm + |n| / 2) * C / (Elo (K 0) ε M * (K 0 * Real.exp M) ^ (1 - ε)) with hRp
+  have hRp0 : 0 ≤ Rp := by
+    have : 0 < (K 0 * Real.exp M) ^ (1 - ε) := Real.rpow_pos_of_pos hc₂ _
+    rw [hRp]; positivity
+  have hint : ∀ s, 0 ≤ s → ∫ t in (0 : ℝ)..s, |(-(g t - γ t) * mP t - n / 2 * (p t - pP t)) / Eint (fun t => 1 - g t - n / 2) t|
+      ≤ Rp * s := by
+    intro s hs
+    have h0 : ∀ t, 0 ≤ t → |(-(g t - γ t) * mP t - n / 2 * (p t - pP t)) / Eint (fun t => 1 - g t - n / 2) t| ≤ Rp := by
+      intro t ht
+      have := hF t ht
+      rw [hε, sub_self, zero_mul, zero_mul, Real.exp_zero, mul_one] at this
+      exact this
+    refine (intervalIntegral.integral_mono_on hs
+      (((hfc.div (Eint_continuous hac) (fun t => (Eint_pos _ t).ne')).abs).intervalIntegrable _ _)
+      (continuous_const.intervalIntegrable _ _) (fun t ht => h0 t ht.1)).trans ?_
+    rw [intervalIntegral.integral_const, smul_eq_mul]
+    exact le_of_eq (by ring)
+  have hbound : ∀ s, 0 ≤ s → |m s - mP s| ≤ Eg n g s * (|m 0 - mP 0| + Rp * s) := by
+    intro s hs
+    have := w_abs_le (w := fun s => m s - mP s) hac hfc (w_deriv hm hmP) hs
+    refine this.trans (mul_le_mul_of_nonneg_left ?_ (Eint_pos _ s).le)
+    have := hint s hs
+    linarith
+  refine ⟨Ehi (K 0) ε M * (|m 0 - mP 0| + Rp), fun s hs => ?_⟩
+  have hKs := hKpos s hs
+  have hEh := (E_K_bounds (n := n) hg hγ hx hc ha hK hK0 hB hgrow hrate hs).2
+  have hEhpos : 0 ≤ Ehi (K 0) ε M := by unfold Ehi; positivity
+  have hEK : Eg n g s ≤ Ehi (K 0) ε M * K s ^ (-1 : ℝ) := by
+    have h1 : K s ^ ε * K s ^ (-ε) = 1 := by rw [← Real.rpow_add hKs]; simp
+    have := mul_le_mul_of_nonneg_right hEh (Real.rpow_nonneg hKs.le (-ε))
+    have h2 : Eg n g s ≤ Ehi (K 0) ε M * K s ^ (-ε) := by
+      calc Eg n g s = Eg n g s * K s ^ ε * K s ^ (-ε) := by rw [mul_assoc, h1, mul_one]
+        _ ≤ _ := this
+    have h3 : -ε = -1 := by rw [hε]
+    rwa [h3] at h2
+  have hq : 0 ≤ K s ^ (-1 : ℝ) := Real.rpow_nonneg hKs.le _
+  refine (hbound s hs).trans ?_
+  calc Eg n g s * (|m 0 - mP 0| + Rp * s) ≤ Ehi (K 0) ε M * K s ^ (-1 : ℝ) * (|m 0 - mP 0| + Rp * s) :=
+        mul_le_mul_of_nonneg_right hEK (by positivity)
+    _ ≤ Ehi (K 0) ε M * K s ^ (-1 : ℝ) * ((|m 0 - mP 0| + Rp) * (1 + s)) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        nlinarith [mul_nonneg (abs_nonneg (m 0 - mP 0)) hs]
+    _ = Ehi (K 0) ε M * (|m 0 - mP 0| + Rp) * (1 + s) * K s ^ (-1 : ℝ) := by ring
+
 end
 
 end DSS.HorizonRate
