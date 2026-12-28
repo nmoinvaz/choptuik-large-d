@@ -318,6 +318,9 @@ def cmd_period(k, Dv, coefs=None):
     head = o["A"] if o.get("A") is not None else o["B001"]
     est = o.get("est_A") if o.get("A") is not None else o["est_B001"]
     which = "A" if o.get("A") is not None else "B001"
+    if not 0.01 < head < 100:
+        print(f"solution {k} D {Dv:g} x {o['x']:.5f}: no value, " + o["note"])
+        return o
     print(f"solution {k} D {Dv:g} x {o['x']:.5f}: Delta {head:.6f} (form {which}), error estimate " + (f"{est:.3g}%" if est is not None else "none") + (f", {o['note']}" if o["note"] else ""))
     if "--all" in sys.argv or OPT.get("all"):
         print(f"  law {o['law']}, A {o.get('A')}, B01 {o['B01']:.6f} (est {o['est_B01']}%), B001 {o['B001']:.6f} (est {o['est_B001']}%)")
@@ -588,6 +591,13 @@ def cmd_plant():
     return bad
 
 
+def second_value(coefs, name, k, x, lawv):
+    st, tm, c = coefs[name]
+    u, v = 2 * x, (3.0 / k) ** (1.0 / st[1])
+    y = math.fsum(cj * u ** i * v ** j for (i, j), cj in zip(tm, c))
+    return lawv * math.exp(-y) if st[0] == "A" else 2 * math.pi / math.sqrt(STEP) / math.sqrt(k) * math.exp(y)
+
+
 def cmd_check():
     bad = 0
 
@@ -632,6 +642,14 @@ def cmd_check():
             if r[col]:
                 worst = max(worst, abs(o[key] / float(r[col]) - 1))
     say(worst <= 2e-6, f"the stored forecasts equal the code's values to {worst:.1e} (bar 2e-6, the CSV's 6 digits)")
+    w2 = 0.0
+    for r in fc:
+        k, Dv = int(r["solution"]), (math.inf if r["D"] == "inf" else float(r["D"]))
+        for col, name in (("Delta_A", "A"), ("Delta_B01", "B01"), ("Delta_B001", "B001")):
+            if r[col]:
+                v = second_value(coefs, name, k, xof(k, Dv), num(r["Delta_law"]))
+                w2 = max(w2, abs(v / float(r[col]) - 1))
+    say(w2 <= 2e-6, f"a second evaluation (plain lists and math, no numpy) of the stored coefficients equals the forecasts to {w2:.1e} (bar 2e-6)")
     known = [r for r in rd("solver/inner_conv/data/limit_miss_table_all.csv") if r["suspect"] == "1"]
     ms = [abs(100 * math.log(form_value(coefs, "A", int(r["solution"]), num(r["x"]), num(r["Delta_law"])) / num(r["Delta_solved"]))) for r in known]
     say(min(ms) > 5 * BAR["A"], f"the {len(known)} rows the table marks suspect miss by {min(ms):.3f}% or more (bar: above 5 times {BAR['A']}%)")
