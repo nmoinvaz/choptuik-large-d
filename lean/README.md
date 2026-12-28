@@ -26,6 +26,7 @@ The present math paper has its own numbers.
 | `DSS/FactoredGundlach.lean` | the phase matrix N(S): det, roots, null vectors; band determinants j (j − 1)/(x² − 1); the G-frame rows as the Gundlach form linearized; centre exponents 1 and 1 + n with their vectors | 33–35 | same |
 | `DSS/MobiusForm.lean` | S0′ = 1/(x (x² − 1)); E = e^{nS0} = x^{−n}(1 − x²)^{n/2} = ((1 + a) t/(1 − t))^{n/2}; E_x = E n S0′ | 36 | same |
 | `DSS/FactoredBand1.lean` | band 1 of the factored Gundlach form: E_N′ = E_N N/(t (1 − t)); L[E_N f] = E_N L_E[f] for any first-order operator, and the ε¹ part of a nonlinear row along Y_0 + ε E_N f, for natural and real N; the split's binomial map, its inverse and b_0 = y_N/(1 + a)^N, for every N | 37–39 | same |
+| `DSS/HookDefect.lean` | Cauchy products of series whose orders below N are κ-free and below M affine in κ are affine below min(M, 2N); an affine defect vanishing at κ = 1 is (1 − κ) times its value at κ = 0 (#1129, H3). Controls: 2N is sharp; the vanishing hypothesis is needed (`review/MustFail1129.lean`) | | same |
 | `DSS/Proposition1.lean` | Proposition 1 and Lemma B1(M) of paper/math: the 1/n system, and the M-harmonic model with a projection P_M, has exactly one formal solution in R[x][[ε]] with the ansatz and the proposition's structure, for every F, ω_k and K_k; its harmonic content, M_k(x) = P_k(−x), and the first orders | 6 | same |
 | `DSS/Proposition1Proj.lean` | def:Mmodel's per-product projection: when P splits into even and odd parts, the model with each product projected onto the harmonics of its result has the solutions of the single-projection model, so exactly one; for the complex trigonometric polynomials with ∂_θ and P_M as Fourier multipliers, every M | 6 | same |
 | `DSS/Proposition2.lean` | Proposition 2 of paper/math: C(n, s) ≠ 0; the reduction to Gauss's equation; ₂F₁'s derivative and Gauss's equation, so y = x ₂F₁(α, β; κ; x²) solves the reduction's equation; the Abelian limit, C(n, s) as the limit coefficient of the light-cone branch, y not analytic at x = 1, and C(n, s) the only coefficient of the connection formula's form | 2–5 | same |
@@ -237,6 +238,8 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean/review && python3 planted.py WORKDIR          # a planted affine map through the capd path
     cd lean && lake env lean review/Mutations.lean        # 41 mutated instances decided by the kernel (exit 0)
     cd lean && lake env lean review/MustFail.lean         # must fail (7 errors)
+    cd lean && lake env lean review/Axioms1129.lean       # #1129: every theorem uses propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1129.lean     # #1129: must fail (3 errors)
     cd lean && lake env lean review/Axioms1130.lean       # #1130: every theorem uses propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1130.lean     # #1130: must fail (5 errors)
     cd lean && lake env lean review/Axioms1133.lean       # #1133: every theorem uses propext, Classical.choice, Quot.sound
