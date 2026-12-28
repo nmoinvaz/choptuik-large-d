@@ -292,7 +292,9 @@ def echo():
             print(f"  {x:4.2f}  {R[5][0]:+8.4f} {R[5][1]:6.3f}  {R[8][0]:+8.4f} {R[8][1]:6.3f}  {R[11][0]:+8.4f} {R[11][1]:6.3f}   {c1:+8.4f}   {c2:+8.4f}")
         else:
             print(f"  {x:4.2f}  not all of 5, 8, 11 inside their stored range of D")
-    return 0
+    shrink = all(abs(float(r[5])) > abs(float([t for t in rows if t[0] == r[0] and t[1] == r[1] + 1][0][5])) for r in rows if any(t[0] == r[0] and t[1] == r[1] + 1 for t in rows) and r[1] >= 5)
+    print(f"the miss shrinks in size from each solution k >= 5 to the next at every x: {'ok' if shrink else 'FAIL'}")
+    return 0 if shrink else 1
 
 
 # ---------------------------------------------------------------- center: the echo-free center and the eikonal of both families
@@ -418,6 +420,75 @@ def center():
     return 1 if bad else 0
 
 
+# ---------------------------------------------------------------- conditions: the phase law of the linear center against the solved echo-free numbers
+
+BETA1 = 0.9102721693
+
+
+def echofree_law_rows():
+    """per solved point: the leading law Q = 2x/(1 + 2x) (x = number/n) against r^2/n, and the first terms that it drops: R^2 = r^2/q, R^2 - 2j + 5/2 = beta_1 t + ..."""
+    halves = 1 if mutate == "parity" else 2
+    rows = []
+    for n, j, r2, src in load_echofree():
+        x = j / n
+        Qp = (halves * x) / (1 + halves * x) if halves == 2 else 4 * x / (1 + 4 * x)
+        Q = r2 / n
+        q = 1 - Q
+        R2 = r2 / q
+        R = math.sqrt(R2)
+        rows.append([src, f"{n:.6g}", j, f"{Q:.9f}", f"{Qp:.9f}", f"{Q / Qp - 1:+.3e}", f"{(Q / Qp - 1) * j / q:+.4f}", f"{(R2 - 2 * j + 2.5) * math.sqrt(r2) / (1 + q):.4f}", f"{math.sqrt(r2):.3f}"])
+    return rows
+
+
+def conditions():
+    bad = 0
+    rows = echofree_law_rows()
+    print("the phase law Q = 2x/(1 + 2x) of the linear center against solved echo-free points (n = D - 2, x = j/n; miss = Q/Q_law - 1):")
+    print("  numbers         points  Q range        mean miss x j/q  (R^2 - 2j + 5/2) r/(1 + q)   [-5/4 and beta_1 = 0.9103 expected]")
+    for lo, hi in ((6, 19), (20, 79), (80, 319), (320, 1280)):
+        R = [r for r in rows if lo <= r[2] <= hi]
+        if not R:
+            continue
+        m1 = sum(float(r[6]) for r in R) / len(R)
+        m2 = sum(float(r[7]) for r in R) / len(R)
+        qs = [float(r[3]) for r in R]
+        print(f"  j {lo:4d} to {hi:4d}  {len(R):4d}   {min(qs):.3f} to {max(qs):.3f}   {m1:+.4f}              {m2:.4f}")
+    big = [r for r in rows if r[2] >= 80]
+    ok1 = all(abs(float(r[7]) - BETA1) < 3.0 / float(r[8]) for r in big)
+    ok2 = all(abs(float(r[5])) < 2.0 / r[2] for r in big)
+    bad += not (ok1 and ok2)
+    print(f"  j >= 80 ({len(big)} points): the miss of the law is below 2/j and (R^2 - 2j + 5/2) r/(1 + q) is beta_1 within 3/r: {'ok' if ok1 and ok2 else 'FAIL'}")
+    side = []
+    print("the two limit laws at the same number over n (x = k/n echoing, x = j/n echo-free):")
+    print("   x       echoing nu = omega^2/n   echo-free Q = r^2/n   ratio")
+    with open(LIMIT) as h:
+        L = sorted((float(d["k_over_n"]), float(d["nu"])) for d in csv.DictReader(h))
+    import bisect
+    for x0 in (0.0005, 0.005, 0.02, 0.1, 0.24, 0.5, 1.0, 3.0, 10.0):
+        i = min(range(len(L)), key=lambda i: abs(math.log(L[i][0] / x0)))
+        x, nu = L[i]
+        Q = 2 * x / (1 + 2 * x)
+        side.append([f"{x:.6g}", f"{nu:.6g}", f"{Q:.6g}", f"{nu / Q:.4f}"])
+        print(f"  {x:8.4g}   {nu:10.5f}            {Q:10.5f}        {nu / Q:.4f}")
+    print(f"  smallest tabulated x {L[0][0]:.3g}: nu/x = {L[0][1] / L[0][0]:.4f} (8/C^2'(0) = 1.89506 of LIMIT_CURVE_SECOND.md); echo-free Q/x -> 2 = 8 (1/2)/2 (half a turn per number, C^2'(0) = 2)")
+    ok3 = abs(L[0][1] / L[0][0] - 1.89506) < 0.01
+    bad += not ok3
+    write_csv(out("conditions", "one_law_conditions.csv"), ["source", "n", "number", "Q", "Q_law", "miss", "miss_x_j_over_q", "W", "r"], rows)
+    print("PASS" if not bad else "FAIL")
+    return 1 if bad else 0
+
+
+def check():
+    """every command with its pass line; the planted checks come first inside collapse"""
+    bad = 0
+    for name, fn in (("center", center), ("collapse", collapse), ("conditions", conditions), ("echo", echo)):
+        print(f"== {name}")
+        r = fn()
+        bad += r != 0
+    print(f"check: {'FAIL' if bad else 'PASS'} ({bad} commands failed)")
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
     cmd = args[0] if args else "check"
-    sys.exit({"solve": solve, "collapse": collapse, "echo": echo, "center": center}[cmd]())
+    sys.exit({"solve": solve, "collapse": collapse, "echo": echo, "center": center, "conditions": conditions, "check": check}[cmd]())
