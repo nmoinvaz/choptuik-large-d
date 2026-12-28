@@ -11,6 +11,7 @@ table where a rule predicts a number that was solved later.
     miss_shapes.py directions [--csv=FILE]            the ellipse of the misses of two numbers guessed together
     miss_shapes.py forecast [--csv=FILE]              the values not solved yet, beside the rule in use
     miss_shapes.py svg [--out=FILE]                   one row per entry: the worst miss now and with the bend
+    miss_shapes.py blind [--csv=FILE]                 the ten blind tests of notes/EVEN_SPACING.md 7 with the bend
     miss_shapes.py second                             a second implementation of entry a (plain lists, linear interpolation); exit 1 when it disagrees
     miss_shapes.py check [--mutate=NAME]              all controls, exit 1 on a failure.  NAME: sign (the bend's sign flipped), nobend (the planted
                                                       bend left out), scatter (the scatter plant given a bend), labels (real labels kept in the shuffle)
@@ -702,6 +703,35 @@ def cmd_second():
     return not ok
 
 
+def blind_set():
+    d = os.path.join(ROOT, "solver/inner_conv/data")
+    fc = set()
+    for n in ("limit_curve_forecast.csv", "limit_curve_forecast2.csv", "limit_curve_forecast3.csv"):
+        fc |= {(int(r["solution"]), float(r["D"])) for r in csv.DictReader(open(os.path.join(d, n))) if r.get("two_orders")}
+    return {(int(r["solution"]), float(r["D"])) for r in csv.DictReader(open(os.path.join(d, "limit_walk_points.csv")))} & fc
+
+
+def cmd_blind(out=None):
+    want = {}
+    for r in rd("solver/inner_conv/data/limit_miss_table.csv"):
+        if (int(r["solution"]), float(r["D"])) in blind_set() and r["suspect"] != "1":
+            want[(int(r["solution"]), round(math.log(f(r["x"])), 6))] = f(r["D"])
+    a = next(e for e in entries() if e.name == "a")
+    rows, cols = [], {}
+    for var in ("k", "auto"):
+        for key, s, m0, mb, mr, err, cov in values(a, var=var):
+            if (key, round(s, 6)) in want:
+                cols.setdefault((key, want[(key, round(s, 6))]), {})[var] = (m0 * 100, mb * 100, mr * 100)
+    for (k, D), c in sorted(cols.items()):
+        rows.append([k, f"{D:g}", f"{c['k'][0]:+.4f}", f"{c['k'][1]:+.4f}", f"{c['auto'][1]:+.5f}" if "auto" in c else "", f"{c['k'][2]:+.4f}"])
+    r0 = np.array([float(r[2]) for r in rows])
+    rk = np.array([float(r[3]) for r in rows])
+    ra = np.array([float(r[4]) for r in rows if r[4]])
+    print(f"{len(rows)} blind tests (stored forecasts scored by limit_next.py scores): rms of the law {np.sqrt(np.mean(r0**2)):.3f}%, with the bend (k) {np.sqrt(np.mean(rk**2)):.3f}%, "
+          f"chosen variable {np.sqrt(np.mean(ra**2)):.4f}% over {len(ra)}; worst {abs(r0).max():.3f}%, {abs(rk).max():.3f}%, {abs(ra).max():.4f}%")
+    write(out, ["solution", "D", "law_miss_pct", "bend_k_pct", "bend_chosen_pct", "plain_polynomial_pct"], rows)
+
+
 def main():
     c = CMD[0] if CMD else ""
     if c == "list":
@@ -720,6 +750,8 @@ def main():
         cmd_verdict(OPT.get("csv"))
     elif c == "svg":
         cmd_svg(OPT["out"])
+    elif c == "blind":
+        cmd_blind(OPT.get("csv"))
     elif c == "second":
         sys.exit(1 if cmd_second() else 0)
     elif c == "check":
