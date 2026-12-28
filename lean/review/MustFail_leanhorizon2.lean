@@ -7,7 +7,7 @@ import DSS.HorizonField
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanhorizon2.lean     -- exit 1, with 80 errors
+    lake env lean review/MustFail_leanhorizon2.lean     -- exit 1, with 82 errors
 
 Made by `review/make_mustfail_leanhorizon2.py` from the sources.
 -/
@@ -963,6 +963,52 @@ theorem wrong_m_neg_diverges {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c
   intro s hs
   have hs0 : 0 ≤ s := (le_max_right _ _).trans hs
   exact (h4 s hs0 (hS s ((le_max_left _ _).trans hs))).1
+theorem wrong_w_bound_lt_one {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm : ℝ} (hg : Continuous g)
+    (hγ : Continuous γ) (hp : Continuous p) (hpP : Continuous pP) (hx : mean T γ < 1) (hc : 0 < c) (ha : 0 < a)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0)
+    (hB : ∀ s, |Pf T γ s| ≤ B) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) (hratep : ∀ s, 0 ≤ s → |p s - pP s| ≤ C / K s)
+    (hmP : ∀ s, HasDerivAt mP ((1 - γ s - n / 2) * mP s - n / 2 * pP s) s) (hBm : ∀ s, |mP s| ≤ Bm)
+    (hm : ∀ s, 0 ≤ s → HasDerivWithinAt m ((1 - g s - n / 2) * m s - n / 2 * p s) (Ici 0) s)
+    (hε : eps n (mean T γ) < 1) {s : ℝ} (hs : 0 ≤ s) : ¬ (|m s - mP s| ≤ Ehi (K 0) (eps n (mean T γ)) (B + C / (c * a)) *
+      (|m 0 - mP 0| + 2 * (tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c /
+        ((1 - eps n (mean T γ)) * a))) * K s ^ (-eps n (mean T γ))) := by
+  obtain ⟨A, -, h2, h3, -⟩ := w_limit hg hγ hp hpP hx hc ha hK hK0 hB hgrow hrate hratep hmP hBm hm hε
+  set R1 : ℝ := tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c / ((1 - eps n (mean T γ)) * a) with hR1def
+  have hC := rate_C_nonneg hc hgrow hrate
+  have hBm0 : 0 ≤ Bm := (abs_nonneg _).trans (hBm 0)
+  have hR1 : 0 ≤ R1 := by
+    have := Elo_pos (eps n (mean T γ)) (B + C / (c * a)) hK0
+    have hq : 0 < 1 - eps n (mean T γ) := by linarith
+    rw [hR1def]; unfold tailR; positivity
+  have hKs : 0 < K s := lt_of_lt_of_le (by positivity) (hgrow s hs)
+  have hEpos : 0 < Eg n g s := Eint_pos _ s
+  have hq : 0 < 1 - eps n (mean T γ) := by linarith
+  have hex : Real.exp (-((1 - eps n (mean T γ)) * a) * s) ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    have : 0 ≤ (1 - eps n (mean T γ)) * a := by positivity
+    nlinarith
+  have h4 : |(m s - mP s) / Eg n g s| ≤ |m 0 - mP 0| + 2 * R1 := by
+    have e1 := h2 s hs
+    have e2 := abs_sub_abs_le_abs_sub ((m s - mP s) / Eg n g s) A
+    have e3 : R1 * Real.exp (-((1 - eps n (mean T γ)) * a) * s) ≤ R1 := by
+      calc _ ≤ R1 * 1 := mul_le_mul_of_nonneg_left hex hR1
+        _ = R1 := mul_one _
+    linarith
+  have h5 : |m s - mP s| = |(m s - mP s) / Eg n g s| * Eg n g s := by
+    rw [abs_div, abs_of_pos hEpos]; field_simp
+  have hEh := (E_K_bounds (n := n) hg hγ hx hc ha hK hK0 hB hgrow hrate hs).2
+  have hEK : Eg n g s ≤ Ehi (K 0) (eps n (mean T γ)) (B + C / (c * a)) * K s ^ (-eps n (mean T γ)) := by
+    have h1 : K s ^ (eps n (mean T γ)) * K s ^ (-eps n (mean T γ)) = 1 := by rw [← Real.rpow_add hKs]; simp
+    have := mul_le_mul_of_nonneg_right hEh (Real.rpow_nonneg hKs.le (-eps n (mean T γ)))
+    calc Eg n g s = Eg n g s * K s ^ (eps n (mean T γ)) * K s ^ (-eps n (mean T γ)) := by rw [mul_assoc, h1, mul_one]
+      _ ≤ _ := this
+  rw [h5]
+  calc |(m s - mP s) / Eg n g s| * Eg n g s ≤ (|m 0 - mP 0| + 2 * R1) * Eg n g s :=
+        mul_le_mul_of_nonneg_right h4 hEpos.le
+    _ ≤ (|m 0 - mP 0| + 2 * R1) * (Ehi (K 0) (eps n (mean T γ)) (B + C / (c * a)) * K s ^ (-eps n (mean T γ))) :=
+        mul_le_mul_of_nonneg_left hEK (by positivity)
+    _ = _ := by ring
 end
 end DSS.HorizonRate
 

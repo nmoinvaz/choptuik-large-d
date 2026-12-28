@@ -69,6 +69,7 @@ noncomputable section
 #print axioms w_bound_eq_one
 #print axioms abs_tendsto_of_lower
 #print axioms m_neg_diverges
+#print axioms w_bound_lt_one
 end
 end DSS.HorizonRate
 
