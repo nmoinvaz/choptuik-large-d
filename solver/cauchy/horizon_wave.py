@@ -400,7 +400,7 @@ def check(mutate, stored):
     row = lockstep("10:48", {**kw, "mutate": mutate} if mutate == "g" else kw, lambda t: None)
     p = complex(float(row["re_run"]), float(row["im_run"]))
     f = complex(float(row["re_full"]), float(row["im_full"]))
-    say(abs(f / p - 1) < 1e-20, f"D 10, M 48: the replay with all of g on all points gives the run's wave back: {abs(f / p - 1):.1e} apart, bar 1e-20")
+    say(all(row[f"{c}_full"] == row[f"{c}_run"] for c in ("re", "im")), f"D 10, M 48: the replay with all of g on all points gives the run's wave back in all 10 digits written: {abs(f - p) / abs(p):.1e} apart")
     c = complex(float(row["re_c"]), float(row["im_c"]))
     say(abs(c / p - 1) < 1e-3, f"all of g on {row['Mb']} points: {abs(c / p - 1):.1e} from the run, bar 1e-3")
     a = complex(float(row["re_a"]), float(row["im_a"]))
