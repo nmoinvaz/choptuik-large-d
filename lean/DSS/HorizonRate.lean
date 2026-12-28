@@ -33,12 +33,11 @@ the limit equation (`m_P' = (1 − γ − n/2) m_P − (n/2) pP`; the periodic s
   corrections of size `1/K` (from `g − γ`, `p − pP`) are as large as the free part or larger, so the free part cannot be read from
   sizes; the split needs smoothness of the solution in `s`, not estimates of size.
 
-Near `ε = 0` the constants are large. `m_P(0) = E(T) J(T)/(1 − E(T))` with `1 − E(T) = 1 − exp (−ε (1 − ḡ) T) ≈ ε (1 − ḡ) T`
-(`periodic_unique`), so `Bm` is of order `1/|ε|` unless `J(T) = ∫₀ᵀ p/E` is small: at `ε → 0` the forced equation is resonant
-(`HorizonResonant.lean`). The statements here are asymptotic in `ln K ≫ 1/|ε|`. For `D = 4` on the note (`ε = 1.47×10⁻⁶`)
-that is far outside the computed range (`K ≤ 10¹⁷`, `ln K ≈ 39`), where `m` still follows the resonant growth `c s E`; the note's
-`ε` at `D = 4` is the exponent of the asymptotic regime, not something the computed `m` shows. This size of `Bm` is not stated in
-Lean (`review/check_leanhorizon2.py` shows it for a sample).
+Near `ε = 0` the constants can be large for a general `p`: `m_P(0) = E(T) J(T)/(1 − E(T))` with `J(T) = ∫₀ᵀ p/E` and
+`1 − E(T) = 1 − exp (−ε (1 − ḡ) T) ≈ ε (1 − ḡ) T` (`periodic_unique`), so `Bm` is of order `1/|ε|` unless `J(T)` is small
+(`review/check_leanhorizon2.py` shows it for a sample; not stated in Lean). The echoing solutions change sign after half a period,
+`p (s + T/2) = −p s` with `g (s + T/2) = g s`. Then `m_P(0) = −E(T/2) J(T/2)/(1 + E(T/2))`, which stays bounded at `ε = 0`.
+That symmetry is not used in this file.
 
 What is NOT proved here, and is assumed: the rate `C/K` for `g − γ` and `p − pP`; `hgrow`; that `m_P` is bounded (`hBm`); `B` bounds
 `|Pf T γ|` (`Pf_bounded` proves it exists, the constant is an input so that it is the same on every line).
