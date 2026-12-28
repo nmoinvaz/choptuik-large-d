@@ -318,14 +318,15 @@ def table():
         cl = {t: classes(j["list"], j["omega"]) for t, j in g.items()}; w = next(iter(g.values()))["omega"]
         for t, j in g.items():
             for x, role in cl[t]:
-                if x.imag < -1e-9 and abs(x.imag + w) > 1e-9: continue
-                other = {"A": ("B", "C"), "B": ("A", None), "C": (None, "A")}[t]
+                if x.imag < -1e-6 and abs(x.imag + w) > 1e-6: continue
+                ref = "B" if "C" in g and (g["C"]["J"], g["C"]["M"]) == (g["B"]["J"], g["B"]["M"]) else "A"
+                other = {"A": ("B", "C" if ref == "A" else None), "B": ("A", "C" if ref == "B" else None), "C": (None, ref)}[t]
                 cb = dist(x, [y for y, _ in cl.get(other[0], [])], w) if other[0] in cl else None; cs = dist(x, [y for y, _ in cl.get(other[1], [])], w) if other[1] in cl else None
                 rows.append((sol, "inf" if D is None else D, j["M"], j["J"], t, f"{x.real:.9f}", f"{x.imag:.9f}", role, "" if cb is None else f"{cb:.1e}", "" if cs is None else f"{cs:.1e}", j["name"].split("_M")[1].split("_a")[0], j["sha"]))
-            gr = [x for x, r in cl[t] if r == "growing"]; edge = min(cl[t], key=lambda q: abs(q[0] - 1j * w))[0] if cl[t] else None
+            gr = [x for x, r in cl[t] if r == "growing"]; edge = min((q[0] for q in cl[t] if not q[1].startswith("known")), key=lambda x: dist(x, [1j * w], w), default=None)
             kn = j["known"]; wd = j["winding"]; w1 = [v[0] for k, v in wd.items() if k != "hess_vs_lu"]
             cnt.append((sol, "inf" if D is None else D, t, j["M"], j["J"], j["s"], len(gr), "" if not w1 else "/".join(f"{v:.3f}" for v in w1), len(j["list"]), f"{max(v for v in kn.values()):.1e}",
-                        f"{abs(edge - 1j * w):.3f}" if edge is not None else "", f"{j['relres']:.1e}", "" if j["dDelta"] is None else f"{j['dDelta']:.1e}", f"{j['seconds']['build'] + j['seconds']['eig']:.0f}"))
+                        f"{dist(edge, [1j * w], w):.3f}" if edge is not None else "", f"{j['relres']:.1e}", "" if j["dDelta"] is None else f"{j['dDelta']:.1e}", f"{j['seconds']['build'] + j['seconds']['eig']:.0f}"))
     os.makedirs(os.path.dirname(os.path.abspath(kw["csv"])), exist_ok=True)
     with open(kw["csv"], "w") as h:
         h.write("solution,D,M,J,block,rate_re,rate_im,role,change_other_block,change_other_state,state_MJ,state_sha256\n")
@@ -334,6 +335,21 @@ def table():
         h.write("solution,D,block,M,J,s,growing_modes,winding_per_step,list_length,known_modes_off_by,nearest_to_i_omega,state_relres,state_dDelta_vs_table,seconds\n")
         for r in cnt: h.write(",".join(str(v) for v in r) + "\n")
     say(f"wrote {kw['csv']} ({len(rows)} rows) and {kw['counts']} ({len(cnt)} rows)")
+
+
+def continue_state():
+    """a state at another D by conv_v's Newton from a stored one, cut to the power J (the phase is turned by a quarter period for conv_v's gauge Re Y_(0,1) = 0 and back); the steps in D are --steps"""
+    from conv_v import ConvV, newton
+    st = State(sys.argv[2]); J = int(kw["J"]); out = kw["out"]; x = st.x[:J + 1]; ph = np.array([(1j) ** m for m in range(1, st.M + 1, 2)])
+    z = (x[..., 0] + 1j * x[..., 1]) * ph[None, None, :]; x = np.stack([z.real, z.imag], -1)
+    cur = np.concatenate([np.transpose(x, (1, 0, 2, 3)).ravel(), [st.w]]); D0 = st.D
+    for D in (float(v) for v in kw["steps"].split(",")):
+        q = ConvV(st.M, J, st.a, 1 / (D - 2)); cur, r, step = newton(q, cur, it=int(kw.get("it", 12)), show=True); say(f"D {D}: |R| {r:.1e} step {step:.1e} Delta {2 * np.pi / cur[-1]:.12f}")
+        if r > 1e-11 * np.abs(cur).max(): say("did not converge"); sys.exit(1)
+    y = cur[:-1].reshape(2, J + 1, st.K, 2); zc = (y[..., 0] + 1j * y[..., 1]) / ph[None, None, :]; y = np.transpose(np.stack([zc.real, zc.imag], -1), (1, 0, 2, 3))
+    name = f"s{st.sol}_D{D:g}_M{st.M}_J{J}_a{st.a:g}"; fn = os.path.join(out, name + ".txt"); os.makedirs(out, exist_ok=True)
+    with open(fn, "w") as h: h.write(f"{st.M}\n{J}\n{st.a!r}\n{cur[-1]!r}\n" + "\n".join(repr(float(v)) for v in y.ravel()) + "\n")
+    say(f"wrote {fn}")
 
 
 def files_of(indir, sol):
@@ -347,15 +363,15 @@ def files_of(indir, sol):
 
 
 def batch():
-    """for each D of the solutions: block A (J 60, the state's M) with winding at two step sizes, block B (J 50, M - 4, another scaling) with winding, block C (the other stored state, J 60)"""
+    """for each D of the solutions: block A (J 60, the state's M) with winding at two step sizes, block B (J 50, M - 4, another scaling) with winding, block C (the other stored state at block B)"""
     import subprocess
     indir, outdir = sys.argv[2], sys.argv[3]; only = kw.get("only"); os.makedirs(os.path.join(outdir, "logs"), exist_ok=True); fails = 0
     for sol in (int(v) for v in kw["solutions"].split(",")):
         g = files_of(indir, sol)
-        for d in sorted(g, key=lambda v: float("inf") if v == "inf" else float(v), reverse=True):
+        for d in sorted(g, key=lambda v: float("inf") if v == "inf" else float(v)):
             if only and d not in only.split(","): continue
             v = g[d]; M, J, f = v[0]; jobs = [("A", f, 60, M, 0.85, "0.25,0.125"), ("B", f, 50, M - 4, 0.7, "0.25")]
-            if len(v) > 1: jobs.append(("C", v[1][2], 60, v[1][0], 0.85, None))
+            if len(v) > 1: jobs.append(("C", v[1][2], 50, M - 4, 0.7, None))
             for tag, path, Jb, Mb, frac, walk in jobs:
                 name = f"s{sol}_D{d}_{tag}"; log = os.path.join(outdir, "logs", name + ".log")
                 if os.path.exists(log) and "known modes" in open(log).read(): continue
@@ -375,4 +391,5 @@ if __name__ == "__main__":
         say("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
     if cmd == "spectrum": spectrum()
     if cmd == "batch": batch()
+    if cmd == "continue": continue_state()
     if cmd == "table": table()
