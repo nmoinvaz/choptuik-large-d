@@ -280,11 +280,10 @@ def states():
     return _STATES
 
 
-def value(K, D, form="E010", forms=None, coefs=None):
-    """the period of solution K at D (D = inf allowed) from a stored form; a form with dinf = table needs K in the table of D = infinity"""
-    if forms is None:
-        forms, coefs = load_forms()
-    S = forms[form]; tm, co = coefs[form]
+XCUT = 1.6
+
+
+def raw_value(K, D, S, tm, co):
     k = np.array([float(K)])
     if S["dinf"] == "series":
         w = omega_inf(k, True); dinf = 2 * math.pi / w
@@ -295,6 +294,36 @@ def value(K, D, form="E010", forms=None, coefs=None):
     if math.isinf(D):
         return float(dinf[0])
     return float(predict(S, co, tm, k, np.array([D - 2.0]), w, dinf)[0])
+
+
+def value(K, D, form="E010", forms=None, coefs=None, cut=XCUT):
+    """the period of solution K at D (D = inf allowed) from a stored form.  Solutions 1 to 3 are used at every x.  From solution 4 up the fitted
+    correction is used up to x = K/(D - 2) = cut; beyond it the period is continued linearly in K at fixed D from solutions ka and ka - 1, ka = the
+    largest whole number up to cut (D - 2), at least 3 (the data have no k >= 4 above x = 1.33 and the polynomial runs away there)"""
+    if forms is None:
+        forms, coefs = load_forms()
+    S = forms[form]; tm, co = coefs[form]
+    n = D - 2
+    if K >= 4 and not math.isinf(D) and K / n > cut:
+        ka = max(3, int(cut * n))
+        if ka < K:
+            v1, v0 = raw_value(ka, D, S, tm, co), raw_value(ka - 1, D, S, tm, co)
+            return v1 + (K - ka) * (v1 - v0)
+    return raw_value(K, D, S, tm, co)
+
+
+def cmd_cont(out, name="E010"):
+    """how well the linear continuation holds: the cut lowered to 0.8 and to 1.0, scored on every solved row of solutions 4 and up beyond it"""
+    forms, coefs = load_forms(); S = forms[name]; tm, co = coefs[name]; R = Rows(4.0); rows = []
+    for cut in (0.8, 1.0, 1.2):
+        m = (R.kk >= 4) & (R.k / R.n > cut)
+        if not m.any():
+            continue
+        miss = [100 * (value(int(k), float(D), name, forms, coefs, cut) / d - 1) for k, D, d in zip(R.kk[m], R.D[m], R.d[m])]
+        worst = int(np.argmax(np.abs(miss)))
+        rows.append([name, cut, int(m.sum()), f"{max(abs(v) for v in miss):.4f}", int(R.kk[m][worst]), f"{R.D[m][worst]:g}", f"{R.k[m][worst] / R.n[m][worst]:.3f}"])
+        print(rows[-1])
+    write(out or "solver/newmath/period_every_cont.csv", ["form", "cut_x", "rows_beyond", "worst_miss_pct", "worst_solution", "worst_D", "worst_x"], rows)
 
 
 # ---- the search: scan (least squares in float64 on the thinned rows), pareto (shape constants tuned, exact minimax by linear program) -------------
@@ -601,8 +630,8 @@ def cmd_folds(out, name):
 
 def est_rows(perrow, R, name):
     x = R.k / R.n; res = []
-    regions = [("k 2 to 3, x any", (R.kk >= 2) & (R.kk <= 3)), ("k 4 to 11, x up to 0.5", (R.kk >= 4) & (R.kk <= 11) & (x <= 0.5)), ("k 4 to 11, x 0.5 to 1", (R.kk >= 4) & (R.kk <= 11) & (x > 0.5) & (x <= 1)),
-               ("k 4 to 11, x above 1", (R.kk >= 4) & (R.kk <= 11) & (x > 1)), ("k 12 to 50", R.kk >= 12), ("k 1 (extrapolation)", R.kk == 1)]
+    regions = [("k 2 to 3, x any", (R.kk >= 2) & (R.kk <= 3)), ("k 4 to 50, x up to 0.3", (R.kk >= 4) & (x <= 0.3)), ("k 4 to 50, x 0.3 to 1", (R.kk >= 4) & (x > 0.3) & (x <= 1)),
+               ("k 4 to 50, x above 1", (R.kk >= 4) & (x > 1)), ("k 1 (extrapolation)", R.kk == 1)]
     nice = lambda v: next(c for c in (0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 5, 10, 20, 50, 100) if c >= v)
     for lab, m in regions:
         v = perrow[m & np.isfinite(perrow)]
@@ -640,33 +669,19 @@ def cmd_check():
     return 1 if bad else 0
 
 
-def cmd_limits(out, name="E010s"):
-    """both limits of the formula against the solved rows: k -> infinity at fixed D (s n^1.5, a, b) and D -> infinity at fixed k (c1 = n (Delta - Delta_inf))"""
+def cmd_limits(out, name="E010"):
+    """the limit D -> infinity at fixed k against the solved rows: c1 = n (Delta - Delta_inf) at the largest D of each solution above n = 300.  (The limit k -> infinity
+    at fixed D is not the formula's: beyond x = 1.6 the period is continued linearly, see value(); the solved rows' s, a, b are in period_every_asym.csv)"""
     forms, coefs = load_forms(); S = forms[name]; tm, co = coefs[name]; rows = []
-
-    def dl(k, n):
-        k = np.asarray(k, float); n = np.full(len(k), float(n)); w = omega_inf(k, True)
-        return predict(S, co, tm, k, n, w, 2 * math.pi / w)
-
-    try:
-        data = {float(q["D"]): q for q in rd("solver/newmath/period_every_asym.csv")}
-    except FileNotFoundError:
-        data = {}
-    for D, q in sorted(data.items()):
-        n = D - 2; K = 20000.0
-        v = dl([K, 2 * K, 4 * K], n); s = (v[2] - v[1]) / (2 * K); a = v[1] - s * 2 * K
-        b = 400.0 * float(dl([400.0], n)[0] - s * 400.0 - a)
-        rows.append(["k to infinity", D, "", f"{s * n ** 1.5:.4f}", f"{a:.4f}", f"{b:.4f}", q["s_n15_sa"], q["a_sa"], q["b_sab"], f"{100 * (s * n ** 1.5 / float(q['s_n15_sa']) - 1):+.2f}%", f"{a - float(q['a_sa']):+.4f}"])
-    R = Rows(4.0); 
+    R = Rows(4.0)
     for K in (3, 4, 5, 6, 8, 11, 15, 20, 30, 40, 50):
-        m = (R.kk == K) & (R.n > 300); 
+        m = (R.kk == K) & (R.n > 300)
         if not m.any():
             continue
         i = np.where(m)[0][np.argmax(R.n[m])]; n = R.n[i]
-        c_data = n * (R.d[i] - R.states[K][0]); f = float(dl([K], n)[0]); c_form = n * (f - 2 * math.pi / float(omega_inf([K], True)[0]))
-        c_form_t = n * (f - R.states[K][0])
-        rows.append(["D to infinity", R.D[i], K, f"{c_form_t:.4f}", "", "", f"{c_data:.4f}", "", "", f"{100 * (c_form_t / c_data - 1):+.2f}%", ""])
-    write(out or "solver/newmath/period_every_limits.csv", ["limit", "D", "k", "formula_s_n15_or_c1", "formula_a", "formula_b", "solved_s_n15_or_c1", "solved_a", "solved_b", "relative_gap_s_or_c1", "gap_a"], rows)
+        c_data = n * (R.d[i] - R.states[K][0]); c_form = n * (raw_value(K, R.D[i], S, tm, co) - R.states[K][0])
+        rows.append([K, f"{R.D[i]:g}", f"{c_form:.4f}", f"{c_data:.4f}", f"{100 * (c_form / c_data - 1):+.2f}"])
+    write(out or "solver/newmath/period_every_limits.csv", ["k", "D", "c1_formula", "c1_solved", "gap_pct"], rows)
     for r in rows:
         print(r)
 
@@ -698,6 +713,24 @@ def cmd_lowd(out):
         print(r)
 
 
+def cmd_table(names):
+    """the stored forms as markdown: shape constants, then one table of coefficients a_ijl (rows i, columns j) for each l"""
+    forms, coefs = load_forms()
+    for name in names:
+        S = forms[name]; tm, co = coefs[name]
+        print(f"**{name}** ({len(tm)} coefficients, base {S['base']}, x from {'k' if S['xs'] == 'k' else 'omega'}, v from {'k' if S['vs'] == 'k' else 'omega'}, "
+              f"D from {S['Dmin']:g}): c = {S['c']:.6g}, c2 = {S['c2']:.6g}, c3 = {S['c3']:.6g}, p = {S['pv']:.6g}" + (f", C = {S['C']:.6g}, a1 = {S['a1']:.6g}" if S["base"] == "sq1" else "") + "\n")
+        by = {(i, j, l): c for (i, j, l), c in zip(tm, co)}
+        for l in range(S["L"] + 1):
+            js = sorted({j for (i, j, ll) in by if ll == l}); iis = sorted({i for (i, j, ll) in by if ll == l})
+            if not js:
+                continue
+            print(f"l = {l}\n\n| i \\ j | " + " | ".join(str(j) for j in range(max(js) + 1)) + " |\n|---|" + "---|" * (max(js) + 1))
+            for i in iis:
+                print(f"| {i} | " + " | ".join(f"{by[(i, j, l)]:+.12g}" if (i, j, l) in by else "" for j in range(max(js) + 1)) + " |")
+            print()
+
+
 FORECASTS = [(4, 4.6), (5, 5.5), (6, 7.0), (7, 9.0), (8, 11.6), (10, 16.0), (11, 21.5), (20, 45.0)]
 
 
@@ -706,7 +739,7 @@ def cmd_forecast(out):
     rows = []
     for K, D in FORECASTS:
         x = K / (D - 2)
-        reg = "k 4 to 11, x up to 0.5" if K >= 4 and x <= 0.5 else "k 4 to 11, x 0.5 to 1" if K <= 11 and x <= 1 else "k 4 to 11, x above 1" if K <= 11 else "k 12 to 50"
+        reg = "k 4 to 50, x up to 0.3" if x <= 0.3 else "k 4 to 50, x 0.3 to 1" if x <= 1 else "k 4 to 50, x above 1"
         e = [q for q in est if q["region"] == reg]
         vals = [value(K, D, f, forms, coefs) for f in ("E100", "E030", "E010", "E010s")]
         rows.append([K, D, f"{x:.4f}"] + [f"{v:.7f}" for v in vals] + [reg, e[0]["estimate_pct"] if e else ""])
@@ -727,10 +760,14 @@ def main():
         cmd_fit(OPT.get("out")); return 0
     if cmd == "folds":
         cmd_folds(OPT.get("out"), OPT.get("form", "E010")); return 0
+    if cmd == "table":
+        cmd_table(ARGS[1:] or ["E010"]); return 0
+    if cmd == "cont":
+        cmd_cont(OPT.get("out")); return 0
     if cmd == "lowd":
         cmd_lowd(OPT.get("out")); return 0
     if cmd == "limits":
-        cmd_limits(OPT.get("out"), OPT.get("form", "E010s")); return 0
+        cmd_limits(OPT.get("out"), OPT.get("form", "E010")); return 0
     if cmd == "forecast":
         cmd_forecast(OPT.get("out")); return 0
     if cmd == "plant":
