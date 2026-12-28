@@ -71,7 +71,7 @@ fn sized(name: &str, args: &[String]) -> i32 {
             }
         };
     }
-    sizes!(4 2 6, 4 3 7, 6 4 10, 7 4 11, 8 4 12, 9 4 13, 10 4 14, 10 5 15, 11 4 15, 12 3 15)
+    sizes!(4 2 6, 4 3 7, 5 4 9, 6 4 10, 7 4 11, 8 4 12, 9 4 13, 10 4 14, 10 5 15, 11 4 15, 12 3 15)
 }
 
 /// the fixed point of the first size that holds the solve, from the start each time
