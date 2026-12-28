@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_ladder_dd.py: ladder's double-double solve against its octo-double one (#1326, #1336).
 
-    check_ladder_dd.py STATE D [--J=J] [--threads=2] [--mutate=product|elimination|equation|sum|nan] [--ref=EXE] [--num=dd|od]
+    check_ladder_dd.py STATE D [--J=J] [--threads=2] [--mutate=product|elimination|equation|sum|nan] [--ref=EXE] [--num=dd|od|big]
 
 Both solve from the same start, STATE with every coefficient off by up to 1e-4 of itself, at STATE's M and a and at --J powers (STATE's).  They pass if both exit 0 and
 omega and every coefficient of Y and Z agree to 1e-12 of the largest coefficient of its power.  The two share the equations, the elimination and
@@ -12,7 +12,8 @@ sum (feature mutate_sum, the lane sums without their error terms, so that they a
 A second start has power k of STATE larger by BLOW^k, so that Newton blows up.  The double-double solve must exit 1 on it and write nothing; the
 mutation nan (feature mutate_nan, maxima that skip NaN) calls it solved, and the check exits 1.
 
---ref=EXE takes another program with ladder's arguments as the reference, and --num (dd) is then the number type of the solve under test.
+--ref=EXE takes another program with ladder's arguments as the reference.  --num (dd) is the number type of the solve under test: --num=big
+checks the 320-bit Big<5> solve, where product and elimination must exit 1 as well (equation and sum change only the double-double one).
 
 Needs cargo.  From the clone of choptuik-large-d-raw beside this repository, gunzipped first:
 

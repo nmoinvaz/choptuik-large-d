@@ -1,5 +1,6 @@
 //! The solver's number types: a scalar, and eight of them side by side, stored part by part.
 
+use multidouble::big::{Big, BigAcc};
 use multidouble::dd::DD;
 use multidouble::dv::{DDotAcc, DV};
 use multidouble::od::OD;
@@ -8,7 +9,6 @@ use multidouble::qd::QD;
 use multidouble::real::Real;
 use multidouble::simd::Simd;
 use multidouble::v8::V8;
-use std::marker::PhantomData;
 
 pub const W: usize = 8;
 
@@ -285,87 +285,72 @@ impl Num for OctoDouble {
     }
 }
 
-/// a scalar with the trigonometry the tables need
-pub trait Scalar: Real {
-    fn cos_sin(p: u64, q: u64) -> (Self, Self);
-}
+/// binary floating point of L 64-bit limbs, eight numbers one after another: it has no lane arithmetic
+#[derive(Clone, Copy)]
+pub struct Binary<const L: usize>;
 
-impl Scalar for OD {
-    fn cos_sin(p: u64, q: u64) -> (OD, OD) {
-        od_cos_sin(p, q)
-    }
-}
-
-/// eight of any scalar, one after another, for a type with no lane arithmetic of its own
-pub struct Each<T>(PhantomData<T>);
-
-impl<T> Clone for Each<T> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-impl<T> Copy for Each<T> {}
-
-impl<T: Scalar> Num for Each<T> {
-    type T = T;
-    type Wide = T;
-    type Block = [T; W];
-    type V<S: Simd> = [T; W];
-    type Acc<S: Simd> = [T::Acc; W];
-    const ZERO: Self::Block = [T::ZERO; W];
+impl<const L: usize> Num for Binary<L> {
+    type T = Big<L>;
+    type Wide = Big<L>;
+    type Block = [Big<L>; W];
+    type V<S: Simd> = [Big<L>; W];
+    type Acc<S: Simd> = [BigAcc<L>; W];
+    const ZERO: Self::Block = [Big::ZERO; W];
     const TOP: i32 = 60;
     const DIGITS: usize = 80;
     const SOLVED: f64 = 1e-20;
 
-    fn widen(x: T) -> T {
+    fn widen(x: Big<L>) -> Big<L> {
         x
     }
-    fn narrow(x: T) -> T {
+    fn narrow(x: Big<L>) -> Big<L> {
         x
     }
-    fn cos_sin(p: u64, q: u64) -> (T, T) {
-        T::cos_sin(p, q)
+    fn cos_sin(p: u64, q: u64) -> (Big<L>, Big<L>) {
+        const { assert!(64 * L <= 384, "the tables are rounded from octo-double") }
+        let (c, s) = od_cos_sin(p, q);
+        (Big::from_od(c), Big::from_od(s))
     }
-    fn text(x: T) -> String {
+    fn text(x: Big<L>) -> String {
         x.to_sci(Self::DIGITS)
     }
     #[inline(always)]
-    fn small(x: T) -> bool {
-        small_at(x.to_f64(), 248)
+    fn small(x: Big<L>) -> bool {
+        x.is_zero() || x.exponent() <= -256
     }
 
     #[inline(always)]
-    fn get(b: &[T; W], j: usize) -> T {
+    fn get(b: &[Big<L>; W], j: usize) -> Big<L> {
         b[j]
     }
     #[inline(always)]
-    fn set(b: &mut [T; W], j: usize, x: T) {
+    fn set(b: &mut [Big<L>; W], j: usize, x: Big<L>) {
         b[j] = x;
     }
     #[inline(always)]
-    fn load<S: Simd>(b: &[T; W]) -> [T; W] {
+    fn load<S: Simd>(b: &[Big<L>; W]) -> [Big<L>; W] {
         *b
     }
     #[inline(always)]
-    fn store<S: Simd>(v: [T; W], b: &mut [T; W]) {
+    fn store<S: Simd>(v: [Big<L>; W], b: &mut [Big<L>; W]) {
         *b = v;
     }
     #[inline(always)]
-    fn splat<S: Simd>(x: T) -> [T; W] {
+    fn splat<S: Simd>(x: Big<L>) -> [Big<L>; W] {
         [x; W]
     }
     #[inline(always)]
-    fn zero<S: Simd>() -> [T::Acc; W] {
-        [T::acc_zero(); W]
+    fn zero<S: Simd>() -> [BigAcc<L>; W] {
+        [BigAcc::new(); W]
     }
     #[inline(always)]
-    fn add_prod<S: Simd>(a: &mut [T::Acc; W], x: [T; W], y: [T; W]) {
+    fn add_prod<S: Simd>(a: &mut [BigAcc<L>; W], x: [Big<L>; W], y: [Big<L>; W]) {
         for j in 0..W {
-            a[j] = T::acc_add_prod(a[j], x[j], y[j]);
+            a[j].add_prod(&x[j], &y[j]);
         }
     }
     #[inline(always)]
-    fn finish<S: Simd>(a: [T::Acc; W]) -> [T; W] {
-        std::array::from_fn(|j| T::acc_finish(a[j]))
+    fn finish<S: Simd>(a: [BigAcc<L>; W]) -> [Big<L>; W] {
+        std::array::from_fn(|j| a[j].finish())
     }
 }
