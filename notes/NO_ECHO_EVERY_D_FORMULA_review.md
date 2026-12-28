@@ -100,9 +100,10 @@ singularities in the upper half plane there). The large-r data use the arc at 0.
 ## Not done
 
 - No independent check of Theorem A, of Lemma imag, of the Briot–Bouquet step beyond the exponent, or of the remainder
-  bounds as inequalities.
+  bounds as inequalities. Since: Lean proves step 3 of Theorem A (F1122).
 - Phase data only for q = 0.3 to 0.8, r ≤ 18. Nothing near q → 0 or q → 1, and no q₀ dependence measured except the
-  table.
+  table. Since: the formula is checked at D = ∞ (q → 1) for numbers 40 to 100,000 (F1134) and at D 3.1 to 502 (F1138),
+  as numerical evidence only.
 - The label j of a README entry comes from the stored list, not from my own count of roots from the smallest.
 
 ## Proposed diffs

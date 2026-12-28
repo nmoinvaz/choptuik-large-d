@@ -50,3 +50,6 @@ row needed its first node moved to 0.1.
 
 No row is on 48 points below D 46, there is no error column, and no D below 33.25. The last node 0.8 against 0.7 was not
 tried. The forecast fit gave Δ(35) = 2.127 ± 0.005; the walk gives 2.12583.
+
+Since 2026-12-27: the fifth is solved to D 6.25 on 181 points, with an error column in `hp/data/solutions_all_D.csv`
+(F1191), so the first, second and third items no longer hold. The last node was not tried.

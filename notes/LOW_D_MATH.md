@@ -222,6 +222,7 @@ The commands of the earlier stretch, with the paths of the Mac mini:
 
 STnn: the npz files (`c9`, `c10`) of those D. Without a series value (9 below D 19, 10 below D 21) the step in points is
 taken twice, both below 1e-6. Rounding holds the steps of 11 at 5e-12: `--tol=1e-11`.
-- **Open:** `$TEST back` for 6 (never) and 7 at the end of its walk (done at D 13.7); solution 4 has no known-vector
-  test and no weakest value; its D 5.75, 5.62, 5.39 and 5.28 and 6 at D 10.5 and 9.7 are first solves. Rows of 6 to 8
-  not named in the paragraph on the tables were not stepped with 80 digits.
+- **Open:** `$TEST back` for 6 (never; at D 9.4 and 8.5 starts 6e-5 off return to 3e-13, F1191) and 7 at the end of
+  its walk (done at D 13.7); solution 4 has no known-vector test and no weakest value; its D 5.75, 5.62, 5.39 and 5.28
+  and 6 at D 10.5 and 9.7 are first solves. Rows of 6 to 8 not named in the paragraph on the tables were not stepped
+  with 80 digits.

@@ -300,7 +300,7 @@ The working record, failures included, times from `date -u` on 2026-12-25. Nothi
 | 1 | at D = ∞ the equations are the flow of a spacelike curve by its curvature in the plane dX² − dT²; the scalar is the tangent's rapidity, r²/(2n) the time | **holds**, section above (`curve_flow_check.py`); an echo is a curve that repeats at the scale e^(−Δ), checked on solutions 1 to 5 (`curve_repeat.py`) |
 | 2 | exact rates 0, 1, 2 are moves of the plane, scale and time; maximum of the scalar at the center | rates checked; maximum not done |
 | 3 | no solution without an echo | **false**; it led to the theorems above |
-| 4 | growing modes of echoing solution n: 2n − 1 at D = ∞ | open; solutions 4 and 5 are the blind test |
+| 4 | growing modes of echoing solution n: 2n − 1 at D = ∞ | open; solutions 4 and 5 are the blind test; since: 2n − 1 for n = 1 to 10, still a conjecture (F1140, F1167) |
 | 5 to 9 | weighted length, short waves, other matter, identities at finite D, crossings | not started |
 | 10, 11 | late harmonics; the pole's finite part | hold, above |
 

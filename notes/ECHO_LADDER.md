@@ -345,12 +345,15 @@ known one, and neither reports a search for another. These quotations are from
 ## 11. What is open
 
 - **Solutions 7 to 11** are solved by the series only at finite D. No full solve on a grid confirms them: 7 needs more
-  than 32 points, and 8 to 11 have not been tried from the series' fields.
+  than 32 points, and 8 to 11 have not been tried from the series' fields. The solver in pieces
+  (`hp/data/solutions_all_D.csv`, method pieces) reaches 7 at D 10.9 and 11 at D 24 (F1206), and agrees with the series
+  where both solve for 4 and 6 only (F1179).
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solutions 11 and up (section 8).
 - **Below D 46** the third is solved to D 3.0017, the fourth to D 5.08, the fifth to D 6.25, the sixth to D 8, the
   seventh to D 10.9, the eighth to D 14.9, the ninth to D 19, the tenth to D 20.5 and the eleventh to D 24. So whether
-  solutions 4 to 11 reach D = 3 as the first and second do is not known.
+  solutions 4 to 11 reach D = 3 as the first and second do is not known. Preliminary rows of 8, 9 and 10 at D 14.3,
+  18.6 and 20 exist (F1206, `hp/data/solutions_all_D.csv`).
 
 ## 12. Commands
 
