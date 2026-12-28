@@ -408,6 +408,8 @@ mod tests {
             check::<11, 3>(len, 6);
             check::<5, 8>(len, 7);
             check::<6, 8>(len, 8);
+            check::<8, 5>(len, 9);
+            check::<9, 6>(len, 10);
         }
     }
 
