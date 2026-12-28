@@ -3,7 +3,8 @@
 
 n = D - 2, omega = 2 pi/Delta, nu = omega^2/n, theta_0 the shape number; G, S and the leading order are limit_curve.py's.  A disturbance of the center's
 curve has the exponent omega^2 w_0 + omega w_1 with w_0' = -C^2/(2S(2S - nu C^2)) and w_1' = -2i/(2S - nu C^2) (first harmonic), and joins at the light cone the
-linear tail 2F1(-i omega/2, 1/2 - i omega/2; n/2; z).  With d = theta - theta_0, on a path above the center (d = 0) and the cone (2d = nu G),
+heat-form tail 2F1(-i omega/2, 1/2 - i omega/2; n/2; z), the one `balance` uses (limit_left.py: the exact tail of the series' equations is 2F1(1 + i omega/2, 3/2 + i omega/2;
+(n+3)/2; nu); notes/LIMIT_CURVE_LEFT.md section 1).  With d = theta - theta_0, on a path above the center (d = 0) and the cone (2d = nu G),
 
     I_0 = -int G dtheta/(2d(2d - nu G)),    I_1 = int 2 dtheta/(2d - nu G), less the tail's own logarithm,
     L = omega^2 I_0 - i omega I_1 + i Im ln[Gamma(n/2)/(Gamma(n/2 + 1/2 + i omega) 2^(i omega) Gamma(-i omega))] + pi omega/2,
