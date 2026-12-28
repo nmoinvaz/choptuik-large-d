@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 748 result · 104 negative · 127 correction · 8 retraction · 70 superseded
+63 discovery · 750 result · 104 negative · 127 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1205"></a>F1205 | 2026-12-28 | Of solution 2's scalar-type modes only l = 2 grows: +0.2067 +- 1.187i at D = 10000 and +0.2057 +- 1.187i at D = 2002; l = 3 and 4 give -0.7932 and -1.7934. At l = 2 its tensor, vector and scalar rates are -1.793, -0.793 and +0.207. The l = 1 rate is 1 to 3e-7, but its eigenvector misses the closed form by 1.1e-5 against the limit 1e-5 at M = 21. | numerical evidence | stability mode count | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
+| <a id="f1204"></a>F1204 | 2026-12-28 | Solution 1's two slowest scalar-type modes (l = 2) stay real and decaying from D = 200 to 70: rates -0.0284, -0.0490, -0.0827 (even) and -0.0239, -0.0363, -0.0526 (odd) at D = 150, 100, 70. l = 3 stays below -1.05. Below D = 70 float64 rounding decides the l = 1 control, so no rate there; at D = 4 the published slowest l = 2 mode is complex. A second machine agrees to 4e-6 (l = 2). | numerical evidence | stability mode count | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1203"></a>F1203 | 2026-12-28 | No scalar-type disturbance of solution 1 grows at l = 2, 3, 4, 6 and D = 200, 500, 1114, 2002, 10000. The slowest is l = 2: its rate times D - 2 tends to -3.0325 (spread over fits 5e-4), as L2_MODE.md derived (-3.0324, conditional), and a second mode tends to -3.5217. For l = 3, 4, 6 the rate is just below 2 - l. The l = 1 translation gives rate 1 to 1e-10. | numerical evidence | stability mode count | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1201"></a>F1201 | 2026-12-27 | The wave along the Cauchy horizon follows the echo's length: for solutions 1 to 11 its size is 0.437 exp(-2 pi^2/Delta), -23% to +15%, in 81 dimensions with Delta above 2.5 (solution 1 below D 4 left out). For shorter echoes solutions 2 to 5 dip near D 26 to 31: solution 3's wave turns by 131 degrees there, solution 1's does not and has no dip. Where the wave left at large D comes from is open. | numerical evidence | low D | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1199"></a>F1199 | 2026-12-27 | The plateau in the echoing solutions' wave on the past light cone is the static scale-invariant solution: metric function n/(n-1), scalar field linear in time. Its perturbations obey one relation, lam(2 al + n) = n(al + 4), between a rate per echo time and a power of r. Of the reasons tried for the even steps between periods none gives the step, about 15.3 n^-1.5. | checked symbolically | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
