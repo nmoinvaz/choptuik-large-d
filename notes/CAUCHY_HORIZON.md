@@ -147,6 +147,9 @@ stays the reference.
   −45% at 960 bits, −45% at 1152, −20% at 1536 and about 0 at 1792, the last three on a scratch build of `Big<N>` for N
   up to 32. Above 960 bits `--fast` stops with a message, and the Python loop is the one to use. Times, the forecast for
   D 200 to 500 and the width table are in the raw folder `I1332-fast-dh370`.
+- **LU and matrix product.** Both come from multidouble 10.9.0. On solution 10 at D = 78.3027 (152 points, 768 bits) a
+  run prints the same digits as with the crate's own versions and takes 17% and 29% less time in two pairs of runs (raw
+  folder `I1332-outerfast-mm5`).
 - `compare` reads the cone data from `OUTER_CONE` (a file) when it is set, and `--fast` runs `OUTER_FAST` when it is
   set.
 
