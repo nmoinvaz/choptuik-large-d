@@ -31,6 +31,8 @@ from flint import acb, acb_mat, acb_poly, arb
 
 import mode_field as mf
 
+STATE64 = mf.State
+
 
 def say(*a):
     print(*a, flush=True)
@@ -63,12 +65,13 @@ class StateDD:
         """prec 0: the bits the series is expected to need (192 up, the d recursion's balls widen by about 0.4 digits a power), and the build is repeated with more
         bits while the largest ball radius exceeds `bound`"""
         old = flint.ctx.prec
+        explicit = bool(prec)
         prec = prec or max(192, int(3.33 * (44 + 0.4 * J)))
         try:
             while True:
                 flint.ctx.prec = prec
                 s._build(path, J, M, prec, a_mode, mutate, keep_balls)
-                if s.radius <= bound or mutate == "f64":
+                if explicit or s.radius <= bound or mutate == "f64":
                     break
                 prec += int(np.ceil(np.log2(s.radius / bound * 1e-4))) + 16
                 say(f"radius above {bound:g}: again at {prec} bits")
@@ -186,7 +189,7 @@ class StateDD:
 
     def float64_state(s):
         """a mode_field.State whose c and d are these arrays rounded once to float64, for comparisons with the float64 code"""
-        o = mf.State.__new__(mf.State)
+        o = STATE64.__new__(STATE64)
         o.a, o.omega, o.J, o.M, o.mu, o.n, o.N = s.a, s.omega, s.J, s.M, s.mu, s.n, s.N
         o.c = s.c[0] + 1j * s.c[2]; o.d = s.d[0] + 1j * s.d[2]
         return o
@@ -404,8 +407,12 @@ class FieldDD:
         s.c = s.S.c[0] + 1j * s.S.c[2]
         s.k = s.S.k
         s.states, s.pencils, s.stats = {"": s.S}, {}, {}
-        s.limit64 = int(os.environ.get("MODE_FIELD_DD_LIMIT64", 9000))
+        s.limit64 = int(os.environ.get("MODE_FIELD_DD_LIMIT64", 3000))
         s.cache_rows = int(os.environ.get("MODE_FIELD_DD_ROWS", 10000))
+
+    def dense(s, tj, mutate=""):
+        """L of order 2N from the exact entries rounded to float64: where the starts come from when no --start is given"""
+        return s.S.float64_state().dense(tj, mutate)
 
     def pencil_of(s, tj, mutate=""):
         key = (float(tj), mutate)
@@ -605,7 +612,7 @@ def check(path, kw):
     ev = np.linalg.eigvals(F.dense(0.7))
     z0 = min((z for z in ev if z.real > -1.5 and abs(z.imag) < 3), key=lambda z: -z.real)
     D.path, D.cache, D.kind, D.states, D.pencils, D.stats = path, None, "auto", {"": st}, {}, {}
-    D.S = st; D.J, D.M, D.n, D.N, D.limit64, D.cache_rows = J, M, st.n, st.N, 9000, 10000
+    D.S = st; D.J, D.M, D.n, D.N, D.limit64, D.cache_rows = J, M, st.n, st.N, 3000, 10000
     zr, _ = D.newton(z0 + 1e-3, 0.7, "" if mutate == "f64" else mutate)
     zf, _ = F.newton(z0, 0.7)
     worst["root"] = abs(zr - zf) / 1e-9
@@ -616,12 +623,94 @@ def check(path, kw):
     return 0 if ok else 1
 
 
+
+def entries(path, kw):
+    """the exact c and d: the balls' radius, and how far the float64 State's arrays are from them"""
+    J, M = int(kw["J"]), int(kw["M"])
+    S = StateDD.cached(path, J, M, folder=kw.get("cache"), prec=int(kw.get("prec", 0)))
+    F = mf.State(path, J, M); O = S.float64_state()
+    say(f"state {os.path.basename(path)} ({S.sha[:16]}), block ({J}, {M}), order {S.N}, {S.prec} bits, largest ball radius {S.radius:.1e}")
+    say(f"float64 State against the exact arrays: c {np.abs(F.c - O.c).max():.1e}, d {np.abs(F.d - O.d).max():.1e} (largest |d| {S.d_scale:.3g})")
+    return 0
+
+
+def bench(path, kw):
+    """one factorization in double-double of the pencil at z = --z (default -1 + 1i): the seconds the rows take to make, the LU's, the peak memory; --keep=0 for a
+    determinant only"""
+    import resource
+    J, M = int(kw["J"]), int(kw["M"])
+    t0 = time.time()
+    S = StateDD.cached(path, J, M, folder=kw.get("cache"), prec=int(kw.get("prec", 192)))
+    t1 = time.time()
+    P = Pencil(S, float(kw.get("tj", 0.7)))
+    z = complex(kw.get("z", "-1+1j")); z4 = dd_complex(z)
+    t2 = time.time()
+    for g in range(0, J + 1, max(1, (J + 1) // 8)):
+        P.rows(g, z4)
+    rows_s = (time.time() - t2) / len(range(0, J + 1, max(1, (J + 1) // 8)))
+    t3 = time.time()
+    keep = kw.get("keep", "1") != "0"
+    f = factor(P, z4, None, None, "dd", keep=keep)
+    t4 = time.time()
+    ld = f.logdet()
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
+    say(f"order {P.N} (J {J}, n {S.n}), threads {os.environ.get('RAYON_NUM_THREADS', 'all')}: state {t1 - t0:.0f} s, rows {rows_s:.2f} s a block row (about {rows_s * (J + 1) / 2:.0f} s in all, "
+        f"half-size rows on average), factorization {t4 - t3:.0f} s, logdet {ld.real:.6f}, peak memory {rss:.2f} GB, keep={int(keep)}")
+    return 0
+
+
+def scan_tj(path, kw):
+    """the roots nearest to a target (default i omega, the known rate 0 of the test field) from Arnoldi's method at each radial scaling --tjs, with float64's own entries
+    (f64), the exact entries rounded once to float64 (exact64) and double-double (dd); the nearest root is the known one, the others show where the arithmetic's
+    spurious roots lie"""
+    J, M = int(kw["J"]), int(kw["M"])
+    S = StateDD.cached(path, J, M, folder=kw.get("cache"), prec=int(kw.get("prec", 0)))
+    F = STATE64(path, J, M); O = S.float64_state()
+    om = F.omega
+    target = complex(kw["target"]) if "target" in kw else 1j * om
+    which = kw.get("entries", "f64,exact64,dd").split(",")
+    worst = 0.0
+    for tj in (float(v) for v in kw.get("tjs", "0.5,0.6,0.7,0.8,0.9").split(",")):
+        for name in which:
+            t = time.time()
+            if name == "dd":
+                D = FieldDD(path, J, M, cache=kw.get("cache"), factor_kind="dd")
+                roots = D.around(target + 0.01 + 0.01j, tj, count=8)
+                if "refine" in kw:
+                    z, _ = D.newton(min(roots, key=lambda z: abs(z - target)), tj)
+                    roots = [z] + [r for r in roots if abs(r - z) > 1e-6]
+            else:
+                roots = (F if name == "f64" else O).around(target + 0.01 + 0.01j, tj, count=8)
+            roots = sorted(roots, key=lambda z: abs(z - target))
+            if name == "dd":
+                worst = max(worst, abs(roots[0] - target))
+            say(f"tj {tj} {name:7s}: miss {abs(roots[0] - target):.2e}; next roots " + ", ".join(f"{abs(z - target):.2e}" for z in roots[1:4]) + f"  [{time.time() - t:.0f} s]")
+    return 0
+
+
+def patched(cmd, path, kw):
+    """mode_field.py's spectrum, walk and table with this module's State: the solves are double-double"""
+    if "cache" in kw:
+        os.environ["MODE_FIELD_DD_CACHE"] = os.path.abspath(kw["cache"])
+    if "factor" in kw:
+        os.environ["MODE_FIELD_DD_FACTOR"] = kw["factor"]
+    mf.State = lambda p, J, M: FieldDD(p, J, M)
+    mf.attach = attach
+    return dict(spectrum=mf.spectrum, walk=mf.walk, table=mf.table)[cmd](path, kw)
+
+
+def attach(path, J, M):
+    mf.W["S"] = FieldDD(path, J, M)
+
+
 def main():
     arg, kw = options(sys.argv[1:])
-    if len(arg) != 2 or arg[0] not in ("check",):
+    if len(arg) != 2 or arg[0] not in ("check", "entries", "bench", "tj", "spectrum", "walk", "table"):
         print(__doc__)
         return 2
-    return dict(check=check)[arg[0]](arg[1], kw)
+    if arg[0] in ("spectrum", "walk", "table"):
+        return patched(arg[0], arg[1], kw)
+    return dict(check=check, entries=entries, bench=bench, tj=scan_tj)[arg[0]](arg[1], kw)
 
 
 if __name__ == "__main__":
