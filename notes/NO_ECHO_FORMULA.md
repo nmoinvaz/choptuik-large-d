@@ -249,5 +249,6 @@ integral it carries ε^(i−1). So γ_m is a limit of polynomials of degree at m
 - A size for the error, so that the formula holds from a known m on, and a check of the solutions below it.
 - The values of the β with bounds. They are the γ_m of step 4, integrals along y = iη of the φ_m.
 - Finite D: a bound that is uniform as q → 0, so that the formula is proved at one fixed D as j → ∞.
-- Prior work on such expansions has not been searched beyond what NEW_MATH.md lists. The numbers 2, −2, 8, −40, 224 are
-  Catalan numbers times powers of 2, as the square root in t shows.
+- Prior work on such expansions has not been searched beyond what NEW_MATH.md lists (searched since: F1150,
+  LIT_REVIEW.md, addendum of 2026-12-26 "Formulas for the rates of echo-free solutions"). The numbers 2, −2, 8, −40,
+  224 are Catalan numbers times powers of 2, as the square root in t shows.
