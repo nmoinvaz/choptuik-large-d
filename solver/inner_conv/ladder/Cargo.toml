@@ -1,0 +1,24 @@
+[package]
+name = "ladder"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Newton solver for the convergent center series, on multidouble"
+
+[workspace]
+
+[dependencies]
+multidouble = "=10.8.0"
+
+[features]
+# one error each, for the checks to catch
+mutate_equation = []
+mutate_sum = []
+mutate_nan = []
+mutate_column = []
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+strip = false  # a stripped Mach-O fails to load on macOS 27
