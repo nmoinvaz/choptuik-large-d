@@ -22,7 +22,20 @@ omega^2 = a0 k + a1 sqrt(k) + a2 + a3/sqrt(k) + a4/k + a5 k^(-3/2) (form INF, si
     period_every.py plant               a planted table (stored formula plus the rows' own errors) is refit and must come back
     period_every.py check [--mutate=NAME]   refit and compare with the stored coefficients, planted table, per-solution misses.  NAME: move (solution 6
                                         moved by 0.05%), labels (solutions 6 and 7 exchanged), coef (one stored coefficient changed by 0.1%), plant
-                                        (a term outside the family planted)
+                                        (a term outside the family planted), formula (the 40-digit evaluator's constant 1.89506 changed by 1e-4)
+
+Files each command writes (run from the repository root):
+    scan        period_every_scan.csv, period_every_pairs.csv        (scan_cv: period_every_scan_cv.csv)
+    pareto      period_every_pareto.csv (python3 solver/newmath/period_every.py pareto --maxit=200),
+                period_every_pareto_hi.csv (pareto --counts=38,40,42,44,46 --per=10 --maxit=120 --out=solver/newmath/period_every_pareto_hi.csv)
+    recheck     the last column of a pareto table
+    tried       period_every_tried.csv
+    fit         period_every_forms.csv, period_every_coef.csv
+    lowd        period_every_lowd.csv (before fit: fit reads it for the forms L35, L31, L303)
+    folds       period_every_folds_E010.csv, period_every_folds_E100.csv, period_every_folds_E030.csv and period_every_est_E010.csv, period_every_est_E100.csv,
+                period_every_est_E030.csv (--form=E010, E100 or E030)
+    forecast    period_every_forecast.csv    limits  period_every_limits.csv    cont  period_every_cont.csv
+    table       the stored forms as markdown on the screen
 
 An error bar here is the worst miss over left-out solutions, blocks of D or solved points (a spread over fit choices, not an enclosure).  The scan is
 float64 least squares; every stored fit goes through la.lstsq (Lawson's weights, minimax in the limit).  No 80-bit longdouble is used."""
@@ -422,6 +435,24 @@ def cmd_scan_cv(out):
     print(len(res), "structures scored with the left-out folds")
 
 
+def cmd_tried(out):
+    """how many structures were scored: the grid of scan (and scan_cv, which scores the same structures with left-out fits), the tuned candidates of pareto, the low-D jobs"""
+    nstruct = 0
+    seen = set()
+    for I, J, L, st, sl in itertools.product((3, 4, 5, 6, 7, 8), (1, 2, 3, 4, 5, 6), (0, 1, 2, 3, 4), (0.5, 1.0), (1.0, 2.0)):
+        tm = tuple(tset(I, J, L, st, sl))
+        if 6 <= len(tm) <= 47 and tm not in seen:
+            seen.add(tm)
+    combos = 2 * 4 * 4 * 3 * 3 * 2
+    npar = sum(len(rd(f"solver/newmath/{f}")) for f in ("period_every_pareto.csv", "period_every_pareto_hi.csv"))
+    rows = [["scan", combos * len(seen), f"{combos} variable settings x {len(seen)} distinct term sets of 6 to 47 numbers; float64 least squares on the thinned rows; scan_cv scores the same ones again with 8 left-out fits each"],
+            ["pareto", npar, "structures tuned by Nelder-Mead over 4 or 6 shape constants (120 to 200 evaluations each), then exact minimax; counts 6 to 47, with 3 or 10 per count"],
+            ["lowd", 8, "two structures at four values of Dmin, shape constants tuned"]]
+    write(out or "solver/newmath/period_every_tried.csv", ["stage", "structures_scored", "note"], rows)
+    for r in rows:
+        print(r)
+
+
 def cmd_scan(out):
     from multiprocessing import Pool
     combos = [(b, xs, vs, c, c3, c2, pv) for b in ("own", "sq1") for xs, vs in (("k", "k"), ("k", "w"), ("w", "k"), ("w", "w")) for c in (0.5, 1.0, 2.0, 4.0)
@@ -442,7 +473,6 @@ def cmd_scan(out):
     write(f"solver/newmath/period_every_pairs{SUF}.csv", ["base", "x_from", "v_from", "worst_l2_pct_le16", "worst_l2_pct_le24", "worst_l2_pct_le32", "worst_l2_pct_le40", "worst_l2_pct_le47"], pairs)
     rows = [[f"{r[0]:.5f}", *r[1:]] for key in sorted(best, key=lambda q: (q[0], q[1])) for r in best[key]]
     write(out or f"solver/newmath/period_every_scan{SUF}.csv", ["worst_l2_pct", "ncoef", "base", "xs", "vs", "c", "c3", "c2", "pv", "I", "J", "L", "st", "sl"], rows)
-    write(f"solver/newmath/period_every_tried{SUF}.csv", ["stage", "structures_scored", "note"], [["scan", len(res), f"{len(combos)} variable settings x distinct term sets of 6 to 47 numbers; float64 least squares on the thinned rows"]])
     print(len(res), "structures scored;", len(combos), "variable settings")
     return res
 
@@ -528,8 +558,6 @@ def cmd_pareto(out):
         rows.append([nc, base, it[1], it[2], *it[7:], f"{q[0]:.5g}", f"{q[1]:.5g}", f"{q[2]:.5g}", f"{q[3]:.5g}", f"{(q[4] if base == 'sq1' else 15.0):.5g}", f"{(q[5] if base == 'sq1' else 7.0):.5g}", f"{w0:.5f}", f"{worst:.5f}", f"{allw:.5f}"])
     rows.sort(key=lambda r: (r[0], float(r[-1])))
     write(out or f"solver/newmath/period_every_pareto{SUF}.csv", ["ncoef", "base", "xs", "vs", "I", "J", "L", "st", "sl", "c", "c3", "c2", "pv", "C", "a1", "worst_start_pct", "worst_thin_pct", "worst_all_rows_pct"], rows)
-    keep = [q for q in rd(f"solver/newmath/period_every_tried{SUF}.csv") if q["stage"] == "scan"] if os.path.exists(path(f"solver/newmath/period_every_tried{SUF}.csv")) else []
-    write(f"solver/newmath/period_every_tried{SUF}.csv", ["stage", "structures_scored", "note"], [[q["stage"], q["structures_scored"], q["note"]] for q in keep] + [["pareto", len(cand), f"structures tuned by Nelder-Mead over 4 or 6 shape constants, at most {OPT.get('maxit', 160)} evaluations each, then exact minimax"]])
     return rows
 
 
@@ -654,6 +682,33 @@ def cmd_plant(name="E010", amp=0.0, seed=1326, cap=None):
     return float(100 * abs(back / truth - 1).max())
 
 
+def eval_mp(S, tm, co, K, D, step):
+    """the period of one solved row from the formulas of notes/PERIOD_EVERY.md section 1 in 40-digit mpmath, written apart from design() and predict()"""
+    import mpmath as mp
+    mp.mp.dps = 40
+    n = mp.mpf(float(D)) - 2; k = mp.mpf(int(K))
+    dinf, om = states()[int(K)]
+    dinf, om = mp.mpf(dinf), mp.mpf(om)
+    kw = om ** 2 / mp.mpf(step)
+    kx = k if S["xs"] == "k" else kw
+    kv = k if S["vs"] == "k" else kw
+    x = kx / n; u = x / (x + mp.mpf(S["c"]))
+    v = (1 / kv + mp.mpf(S["c2"]) / n) ** mp.mpf(S["pv"]) / (1 + mp.mpf(S["c2"])) ** mp.mpf(S["pv"])
+    e = (1 + 1 / mp.mpf(S["c3"])) / (1 + n / mp.mpf(S["c3"]))
+    m = sum(mp.mpf(c) * u ** i * v ** j * e ** l for (i, j, l), c in zip(tm, co))
+    B = dinf if S["base"] == "own" else mp.sqrt(dinf ** 2 * (1 + mp.mpf(S["a1"]) * k / n) + (mp.mpf(S["C"]) * k / n ** mp.mpf(1.5)) ** 2)
+    return float(B * mp.exp(m))
+
+
+def mp_agreement(name, step):
+    S, tm, co, R, miss = stored_miss(name)
+    idx = np.arange(0, len(R.k), 7)
+    w, dinf = rows_view(S, R)
+    f = predict(S, co, tm, R.k[idx], R.n[idx], w[idx], dinf[idx])
+    g = np.array([eval_mp(S, tm, co, R.kk[i], R.D[i], step) for i in idx])
+    return float(abs(g / f - 1).max()), len(idx)
+
+
 def cmd_check():
     bad = 0
     mut = MUT
@@ -663,6 +718,9 @@ def cmd_check():
             co, tm = fit(S, R, R.thin(), IT, True); miss = miss_rows(S, co, tm, R)
         worst = float(abs(miss).max()); ok = worst <= S["bar"]; bad += not ok
         print(f"{name}: {len(tm)} numbers, worst miss {worst:.5f}% over {len(R.k)} rows (bar {S['bar']}%): {'ok' if ok else 'FAIL'}")
+    dmp, nmp = mp_agreement("E010", 1.89506 * (1 + 1e-4) if mut == "formula" else 1.89506)
+    ok = dmp <= 1e-9; bad += not ok
+    print(f"E010 at {nmp} rows in 40-digit mpmath against float64: largest relative difference {dmp:.2e} (bar 1e-9): {'ok' if ok else 'FAIL'}")
     amp = 1e-3 if mut == "plant" else 0.0
     dev0 = cmd_plant("E010", amp)
     print(f"planted table, noise = each row's own error as the rule of section 0 says: the refit is {dev0:.6f}% from the planted formula (bar 0.001%): "
@@ -754,6 +812,8 @@ def main():
     cmd = ARGS[0] if ARGS else ""
     if cmd == "scan":
         cmd_scan(OPT.get("out")); return 0
+    if cmd == "tried":
+        cmd_tried(OPT.get("out")); return 0
     if cmd == "scan_cv":
         cmd_scan_cv(OPT.get("out")); return 0
     if cmd == "recheck":

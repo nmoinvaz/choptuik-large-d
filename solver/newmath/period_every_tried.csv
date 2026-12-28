@@ -1,2 +1,4 @@
 stage,structures_scored,note
-scan,129024,576 variable settings x distinct term sets of 6 to 47 numbers; float64 least squares on the thinned rows
+scan,129024,576 variable settings x 224 distinct term sets of 6 to 47 numbers; float64 least squares on the thinned rows; scan_cv scores the same ones again with 8 left-out fits each
+pareto,226,"structures tuned by Nelder-Mead over 4 or 6 shape constants (120 to 200 evaluations each), then exact minimax; counts 6 to 47, with 3 or 10 per count"
+lowd,8,"two structures at four values of Dmin, shape constants tuned"
