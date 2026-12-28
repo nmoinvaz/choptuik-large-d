@@ -375,6 +375,110 @@ theorem mean_nonneg {T : ℝ} {p : ℝ → ℝ} (hT : 0 < T) : 0 ≤ mean T (fun
   exact div_nonneg (intervalIntegral.integral_nonneg hT.le (fun s _ => by positivity)) hT.le
 
 
+/-- `exp (∫₀^T (1 − n/2 − g)) = exp ((1 − n/2 − ḡ) T)`, the factor by which a free part is multiplied in one period. -/
+theorem expA_period {T n : ℝ} {g : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g) :
+    ∫ t in (0 : ℝ)..T, (1 - g t - n / 2) = (1 - n / 2 - mean T g) * T := by
+  have h1 : ∫ t in (0 : ℝ)..T, (1 - g t - n / 2) = ∫ t in (0 : ℝ)..T, ((1 - n / 2) - g t) :=
+    intervalIntegral.integral_congr (fun t _ => by ring)
+  rw [h1, integral_c_sub hg]
+  have h3 : mean T g * T = ∫ t in (0 : ℝ)..T, g t := by
+    unfold mean; field_simp
+  unfold Phi; linarith
+
+theorem shift_hom {T n : ℝ} {g p m : ℝ → ℝ} (hgp : Function.Periodic g T) (hpp : Function.Periodic p T)
+    (hm : ∀ s, HasDerivAt m ((1 - g s - n / 2) * m s - n / 2 * p s) s) (s : ℝ) :
+    HasDerivAt (fun s => m (s + T) - m s) ((1 - g s - n / 2) * (m (s + T) - m s)) s := by
+  have h1 := (hm (s + T)).comp_add_const s T
+  have h2 := h1.sub (hm s)
+  convert h2 using 1
+  rw [hgp s, hpp s]; ring
+
+/-- Item 5: exactly one periodic solution of the forced equation, when `n/2 − 1 + ḡ ≠ 0`. -/
+theorem periodic_unique {T n : ℝ} {g p : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g)
+    (hgp : Function.Periodic g T) (hpc : Continuous p) (hpp : Function.Periodic p T)
+    (hlam : n / 2 - 1 + mean T g ≠ 0) :
+    ∃! mP : ℝ → ℝ, Function.Periodic mP T ∧
+      ∀ s, HasDerivAt mP ((1 - g s - n / 2) * mP s - n / 2 * p s) s := by
+  set a : ℝ → ℝ := fun s => 1 - g s - n / 2 with ha
+  have hac : Continuous a := by fun_prop
+  have hA : ∀ s, HasDerivAt (fun s => ∫ t in (0 : ℝ)..s, a t) (a s) s := fun s =>
+    (hac.integral_hasStrictDerivAt 0 s).hasDerivAt
+  set A : ℝ → ℝ := fun s => ∫ t in (0 : ℝ)..s, a t with hAdef
+  have hAT : A T = (1 - n / 2 - mean T g) * T := expA_period hT hg
+  have hET : Real.exp (A T) ≠ 1 := by
+    intro h
+    have := Real.exp_eq_one_iff _ |>.1 h
+    rw [hAT] at this
+    have := (mul_eq_zero.1 this).resolve_right hT.ne'
+    apply hlam; linarith
+  have hfc : Continuous (fun t => -(n / 2) * p t * Real.exp (-A t)) := by
+    have : Continuous A := continuous_iff_continuousAt.2 fun s => (hA s).continuousAt
+    fun_prop
+  set J : ℝ → ℝ := fun s => ∫ t in (0 : ℝ)..s, -(n / 2) * p t * Real.exp (-A t) with hJ
+  have hJd : ∀ s, HasDerivAt J (-(n / 2) * p s * Real.exp (-A s)) s := fun s =>
+    (hfc.integral_hasStrictDerivAt 0 s).hasDerivAt
+  set m0 : ℝ := Real.exp (A T) * J T / (1 - Real.exp (A T)) with hm0
+  set m : ℝ → ℝ := fun s => Real.exp (A s) * (m0 + J s) with hmdef
+  have hmd : ∀ s, HasDerivAt m ((1 - g s - n / 2) * m s - n / 2 * p s) s := by
+    intro s
+    have := ((hA s).exp).mul (((hasDerivAt_const s m0).add (hJd s)))
+    convert this using 1
+    simp only [hmdef, ha, Pi.add_apply]
+    have : Real.exp (A s) * Real.exp (-A s) = 1 := by rw [← Real.exp_add]; simp
+    linear_combination (n / 2 * p s) * this
+  have hA0 : A 0 = 0 := by simp [hAdef]
+  have hJ0 : J 0 = 0 := by simp [hJ]
+  have hm_0 : m 0 = m0 := by simp [hmdef, hA0, hJ0]
+  have hm_T : m T = m0 := by
+    simp only [hmdef]
+    have h1 : 1 - Real.exp (A T) ≠ 0 := sub_ne_zero.2 (Ne.symm hET)
+    rw [hm0]; field_simp; ring
+  have hper : Function.Periodic m T := by
+    have hd := shift_hom (n := n) hgp hpp hmd
+    have hs := ode_full (a := a) hac (y := fun s => m (s + T) - m s) hd
+    intro s
+    have : m (s + T) - m s = 0 := by
+      rw [hs s]; simp [hm_0, hm_T]
+    linarith
+  refine ⟨m, ⟨hper, hmd⟩, ?_⟩
+  rintro m' ⟨hper', hmd'⟩
+  have hd : ∀ s, HasDerivAt (fun s => m' s - m s) (a s * (m' s - m s)) s := by
+    intro s
+    have := (hmd' s).sub (hmd s)
+    convert this using 1
+    simp only [ha]; ring
+  have hs := ode_full (a := a) hac (y := fun s => m' s - m s) hd
+  have h0 : m' 0 - m 0 = 0 := by
+    have hT' : m' T - m T = (m' 0 - m 0) * Real.exp (A T) := by
+      have := hs T; simpa [hAdef] using this
+    have e1 : m' T = m' 0 := by have := hper' 0; simpa using this
+    have e2 : m T = m 0 := by have := hper 0; simpa using this
+    rw [e1, e2] at hT'
+    have : (m' 0 - m 0) * (Real.exp (A T) - 1) = 0 := by linarith
+    exact (mul_eq_zero.1 this).resolve_right (sub_ne_zero.2 hET)
+  funext s
+  have := hs s
+  simp only [h0, zero_mul] at this
+  linarith
+
+/-- Item 5: every solution is the periodic one plus a free part (`μ = m − m_P` solves the free equation). -/
+theorem m_decomp {T n : ℝ} {g p m mP : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g)
+    (hgp : Function.Periodic g T)
+    (hmP : ∀ s, HasDerivAt mP ((1 - g s - n / 2) * mP s - n / 2 * p s) s)
+    (hm : ∀ s, HasDerivAt m ((1 - g s - n / 2) * m s - n / 2 * p s) s) :
+    ∃ r : ℝ → ℝ, Continuous r ∧ Function.Periodic r T ∧
+      (∀ s, m s = mP s + Real.exp ((1 - n / 2 - mean T g) * s) * r s) ∧
+      ((∃ s₀, m s₀ ≠ mP s₀) → ∀ s, r s ≠ 0) := by
+  have hd : ∀ s, HasDerivAt (fun s => m s - mP s) ((1 - g s - n / 2) * (m s - mP s)) s := by
+    intro s
+    have := (hm s).sub (hmP s)
+    convert this using 1; ring
+  obtain ⟨r, hr, hrp, hform, hz⟩ := free_form hT hg hgp hd
+  refine ⟨r, hr, hrp, fun s => ?_, fun ⟨s₀, hs₀⟩ => hz ⟨s₀, sub_ne_zero.2 hs₀⟩⟩
+  have := hform s
+  linarith
+
+
 end
 
 end DSS.HorizonExponent
