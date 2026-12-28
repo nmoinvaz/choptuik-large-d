@@ -1,0 +1,14 @@
+entry,what,rule_in_use,table,rows,keys,testable_values,can_run
+a,period law at finite D,limit_next.py law,limit_miss_table.csv,14,"3,4,5,6,7,8,9,10,11,15,20,30,40,50",301,yes
+b,"Delta at D = infinity, solutions to 100",omega^2 = STEP k + b sqrt k + c,ladder_law_states.csv,10,"1.904,2.127,2.35,2.573,2.796,3.019,3.243,3.466,3.689,3.912",105,yes
+c,"period against D, lowest 30% left out",polynomial of degree 6 in 1/(D - 2),solutions_all_D.csv,9,"3,4,5,6,7,8,9,10,11",67,yes
+c2,"period against D, lowest 10% left out",polynomial of degree 4 in 1/(D - 2),solutions_all_D.csv,9,"3,4,5,6,7,8,9,10,11",10,yes
+c3,period against D from 8 solves at Chebyshev nodes,polynomial of degree 7 in 1/(D - 2) through 8 points,solutions_all_D.csv,8,"3,4,6,7,8,9,10,11",150,yes
+d,step between solutions at one D,t = s + a/j^2 from the first two steps,step_fixed_D.csv,6,"11.0,12.0,14.0,16.0,18.0,20.0",9,yes
+e1,walk's cone_max at low D,line in ln q against ln(D - 3) through four points,points_log_*.csv,6,"4,5,6,7,8,9",15,yes
+e2,walk's cone_min at low D,line in ln q against ln(D - 3) through four points,points_log_*.csv,6,"4,5,6,7,8,9",15,yes
+e3,walk's u0 at low D,line in ln q against ln(D - 3) through four points,points_log_*.csv,6,"4,5,6,7,8,9",15,yes
+f,exponent at the Cauchy horizon,epsilon = (D - 4)/2,cauchy_horizon.csv,8,"4,5,6,7,8,9,10,11",111,yes
+g1,"critical exponent gamma(D), low D",none stored,gamma_all.csv has one index (D),0,,0,"no: solution 1 at one index: nothing to carry on in k (211 rows, one index)"
+g2,growing modes at finite D,none stored,mode_finite.csv,0,,0,no: solutions 2 to 5 with unequal D lists (values of D per solution: 2:8; 3:9; 4:6; 5:6)
+g3,growing rates at D = infinity,none stored,"mode_field.csv, cone_law_echo.csv",0,,0,no: task chainbend; the chain's own test is plot_chain_forecast.py (7 solutions)

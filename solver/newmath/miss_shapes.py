@@ -11,6 +11,7 @@ table where a rule predicts a number that was solved later.
     miss_shapes.py directions [--csv=FILE]            the ellipse of the misses of two numbers guessed together
     miss_shapes.py forecast [--csv=FILE]              the values not solved yet, beside the rule in use
     miss_shapes.py svg [--out=FILE]                   one row per entry: the worst miss now and with the bend
+    miss_shapes.py second                             a second implementation of entry a (plain lists, linear interpolation); exit 1 when it disagrees
     miss_shapes.py check [--mutate=NAME]              all controls, exit 1 on a failure.  NAME: sign (the bend's sign flipped), nobend (the planted
                                                       bend left out), scatter (the scatter plant given a bend), labels (real labels kept in the shuffle)
 
@@ -165,14 +166,15 @@ def values_fixed(entry, keys=None, var="k"):
 
 def verdict(vals, scale=100.0):
     if not vals:
-        return dict(n=0, helps=False, over_rival=False, worst_rule=math.nan, worst_bend=math.nan, worst_rival=math.nan, med_rule=math.nan, med_bend=math.nan, med_rival=math.nan, gain=math.nan, err=math.nan, rows=0, rows_better=0)
+        return dict(n=0, helps=False, over_rival=False, worst_rule=math.nan, worst_bend=math.nan, worst_rival=math.nan, med_rule=math.nan, med_bend=math.nan, med_rival=math.nan, gain=math.nan, err=math.nan, rows=0, rows_better=0, rms_rule=math.nan, rms_bend=math.nan, rms_rival=math.nan)
     a = np.array([[abs(v[2]), abs(v[3]), abs(v[4])] for v in vals]) * scale
     err = max(v[5] for v in vals) * scale
     w, m = a.max(0), np.median(a, 0)
+    rms = np.sqrt((a**2).mean(0))
     rows = sorted({v[0] for v in vals})
     better = sum(max(abs(v[3]) for v in vals if v[0] == k) < max(abs(v[2]) for v in vals if v[0] == k) for k in rows)
     helps = len(vals) >= MIN_VALUES and w[1] <= HALVE * w[0] and m[1] <= m[0] and (w[0] - w[1]) > err
-    return dict(n=len(vals), helps=bool(helps), over_rival=bool(w[1] < w[2]), worst_rule=w[0], worst_bend=w[1], worst_rival=w[2], med_rule=m[0], med_bend=m[1], med_rival=m[2], gain=w[0] - w[1], err=err, rows=len(rows), rows_better=better)
+    return dict(n=len(vals), helps=bool(helps), over_rival=bool(w[1] < w[2]), worst_rule=w[0], worst_bend=w[1], worst_rival=w[2], med_rule=m[0], med_bend=m[1], med_rival=m[2], gain=w[0] - w[1], err=err, rows=len(rows), rows_better=better, rms_rule=rms[0], rms_bend=rms[1], rms_rival=rms[2])
 
 
 def build_a():
@@ -369,10 +371,10 @@ def cmd_test(out=None, summ=None):
             lines.append([e.name, var, f"{key:.5g}", f"{s:.5f}", f"{m0 * e.scale:+.5f}", f"{mb * e.scale:+.5f}", f"{mr * e.scale:+.5f}", f"{err * e.scale:.2g}", " ".join(f"{c:.4g}" for c in cov)])
         for gname, pred in e.groups:
             v = verdict(pick(vals, pred), e.scale)
-            srows.append([gname, var, e.unit, v["n"], v["rows"], v["rows_better"], f"{v['worst_rule']:.4g}", f"{v['worst_bend']:.4g}", f"{v['worst_rival']:.4g}", f"{v['med_rule']:.4g}", f"{v['med_bend']:.4g}", f"{v['med_rival']:.4g}", f"{v['err']:.2g}", int(v["helps"]), int(v["over_rival"])])
+            srows.append([gname, var, e.unit, v["n"], v["rows"], v["rows_better"], f"{v['worst_rule']:.4g}", f"{v['worst_bend']:.4g}", f"{v['worst_rival']:.4g}", f"{v['med_rule']:.4g}", f"{v['med_bend']:.4g}", f"{v['med_rival']:.4g}", f"{v['err']:.2g}", f"{v['rms_rule']:.4g}", f"{v['rms_bend']:.4g}", f"{v['rms_rival']:.4g}", int(v["helps"]), int(v["over_rival"])])
             print(f"{gname:7s} {var:4s} n={v['n']:3d} rows={v['rows']:2d} better={v['rows_better']:2d}  worst rule {v['worst_rule']:.4g} bend {v['worst_bend']:.4g} rival {v['worst_rival']:.4g} {e.unit}; median {v['med_rule']:.4g} {v['med_bend']:.4g} {v['med_rival']:.4g}; stored err {v['err']:.2g}; helps {v['helps']} over rival {v['over_rival']}")
     write(out, ["entry", "variable", "row", "place", "rule_miss", "bend_miss", "rival_miss", "stored_error", "rows_used"], lines)
-    write(summ, ["entry", "variable", "unit", "values", "rows", "rows_better", "worst_rule", "worst_bend", "worst_rival", "median_rule", "median_bend", "median_rival", "stored_error", "helps", "bend_beats_rival"], srows)
+    write(summ, ["entry", "variable", "unit", "values", "rows", "rows_better", "worst_rule", "worst_bend", "worst_rival", "median_rule", "median_bend", "median_rival", "stored_error", "rms_rule", "rms_bend", "rms_rival", "helps", "bend_beats_rival"], srows)
     return srows
 
 
@@ -620,7 +622,7 @@ def cmd_verdict(out=None, seeds=20, shuffles=200):
 def cmd_svg(out):
     rows, order = cmd_verdict(None, 10, 100)
     svg = G.Svg(860)
-    y0 = G.caption(svg, 16, 26, "Does the shape of the misses help? Where a rule is smooth in k, yes", "Worst miss on left-out values, in % of the quantity, log axis. Orange: the rule in use. Blue: with the bend carried on from three rows.") + 14
+    y0 = G.caption(svg, 16, 26, "Does the shape of the misses help? Where a rule is smooth in k, yes", "Worst miss on left-out values, in % of the quantity, log axis. Orange: the rule in use. Blue: with the bend carried on from three rows. * not shown to help.") + 14
     h = 24 * len(order) + 20
     xm, ym = G.axes(svg, 300, y0, 520, h, (1e-3, 1e4, "log"), (0, 1), "worst miss on left-out values (%)", "entry", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "")
     names = {"a6-11": "a  period law, solutions 6 to 11", "a15-50": "a  period law, solutions 15 to 50", "b": "b  Delta at D = inf, to 100", "c": "c  polynomial in D, 30% out", "c2": "c2 polynomial in D, 10% out", "c3": "c3 8 solves per solution", "d": "d  step between solutions", "e1": "e1 walk's cone_max", "e2": "e2 walk's cone_min", "e3": "e3 walk's u0", "f": "f  Cauchy exponent"}
@@ -628,7 +630,7 @@ def cmd_svg(out):
         y = y0 + 20 + 24 * i
         r = rows[g]
         a, b = r["a"], r["k"]
-        svg.text(16, y + 4, names[g] + ("" if r["est"] else " (not shown to help)"), size=12, weight="bold" if r["est"] else "normal")
+        svg.text(16, y + 4, names[g] + ("" if r["est"] else " *"), size=12, weight="bold" if r["est"] else "normal")
         lo = lambda v: xm(max(v, 1e-3))
         svg.line(lo(a["worst_bend"]), y, lo(a["worst_rule"]), y, G.GRID, 3)
         svg.add(f'<circle cx="{lo(a["worst_rule"]):.1f}" cy="{y:.1f}" r="5" fill="{G.SERIES[1]}"><title>{g}: rule {a["worst_rule"]:.3g}%</title></circle>')
@@ -665,6 +667,41 @@ def cmd_check():
     return bad
 
 
+def cmd_second():
+    """a second implementation for entry a with v = 1/k: plain lists, linear interpolation in ln x, its own Lagrange weights; shares only limit_miss_table.csv"""
+    rows = {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "solver/inner_conv/data/limit_miss_table.csv"))):
+        if r["suspect"] != "1":
+            rows.setdefault(int(r["solution"]), []).append((math.log(float(r["x"])), math.log(float(r["Delta_law"]) / float(r["Delta_solved"]))))
+    for k in rows:
+        rows[k].sort()
+    ks = sorted(rows)
+    worst = {"rule": 0.0, "bend": 0.0}
+    n = 0
+    for t in range(3, len(ks)):
+        k = ks[t]
+        if k > 11:
+            break
+        prev = ks[t - 3:t]
+        for lx, m0 in rows[k]:
+            if any(not rows[j][0][0] <= lx <= rows[j][-1][0] for j in prev):
+                continue
+            v = [1 / j for j in prev]
+            w = [(1 / k - v[b]) * (1 / k - v[c]) / ((v[a] - v[b]) * (v[a] - v[c])) for a, b, c in ((0, 1, 2), (1, 0, 2), (2, 0, 1))]
+            ext = sum(wi * float(np.interp(lx, [p[0] for p in rows[j]], [p[1] for p in rows[j]])) for wi, j in zip(w, prev))
+            ext *= -1 if MUT == "sign" else 1
+            worst["rule"] = max(worst["rule"], abs(m0))
+            worst["bend"] = max(worst["bend"], abs(m0 - ext))
+            n += 1
+    a, b = worst["rule"] * 100, worst["bend"] * 100
+    e = next(e for e in entries() if e.name == "a")
+    first = verdict(pick(values(e, var="inv"), dict(e.groups)["a6-11"]), 100.0)
+    print(f"second implementation, a6-11, v = 1/k, {n} values: worst rule {a:.4g}%, worst bend {b:.4g}%; the first: rule {first['worst_rule']:.4g}%, bend {first['worst_bend']:.4g}%")
+    ok = b <= 0.5 * a and abs(a - first["worst_rule"]) < 1e-9 * max(a, 1) + 1e-6 and first["worst_bend"] / 3 <= b <= first["worst_bend"] * 3
+    print("ok" if ok else "FAIL", "(bar: the bend at most half the rule, the rule equal to the first's, the bend within a factor 3 of the first's)")
+    return not ok
+
+
 def main():
     c = CMD[0] if CMD else ""
     if c == "list":
@@ -683,6 +720,8 @@ def main():
         cmd_verdict(OPT.get("csv"))
     elif c == "svg":
         cmd_svg(OPT["out"])
+    elif c == "second":
+        sys.exit(1 if cmd_second() else 0)
     elif c == "check":
         sys.exit(1 if cmd_check() else 0)
     else:
