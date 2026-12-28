@@ -12,7 +12,8 @@ The background E, c is built with the truncation of the state's own solve, |mu| 
 
     mode_finite.py check STATE [--mutate=lam_y|lam_z|dc|jac]    the operator against conv_v.py's Jacobian, the scaling, the two known modes as vectors; exit 1 when one fails
     mode_finite.py spectrum STATE --J= --M= --out=DIR [--s=] [--line=-0.1] [--top=1.05] [--mutate=...]     the list of eigenvalues, known modes, scalings; DIR/NAME.json
-    mode_finite.py walk STATE --J= --M= --out=DIR [--pieces=1] [--mutate=drop]    the winding of det(A + lam) along the rectangle of the list, against the list's length
+    mode_finite.py spectrum ... --walk=0.25[,0.125] [--mutate=drop|nodivide]    also the winding of det(A + lam) round the rectangle, against the list's length; drop shortens the list by one and must
+                                                                              exit 1, nodivide leaves the outer eigenvalues in the determinant and must give the same winding
     mode_finite.py batch INDIR DIR --solutions=3,2 [--only=D,...] [--JA=60 --JB=60 --MA=99 --MB=M-4 --noC --walkA=0.25,0.125 --fracB=0.7 --bigJ]     spectrum at blocks A (J 60, the state's M, winding at two step sizes), B (J 60, M - 4, winding), C (the other stored state)
     mode_finite.py spectrum STATE --tag=S25 or S33 with --J=60 --M=21 on the M 25 and the M 33 state of one D: the two stored states that differ (the J 130 and J 170 states of one M are the same to the bit up to the power 60)
     mode_finite.py table DIR --csv=solver/inner_conv/data/mode_finite.csv --counts=solver/inner_conv/data/mode_finite_counts.csv     the tables of every DIR/sol*/*.json"""
@@ -395,3 +396,4 @@ if __name__ == "__main__":
     if cmd == "batch": batch()
     if cmd == "continue": continue_state()
     if cmd == "table": table()
+    if cmd not in ("check", "spectrum", "batch", "continue", "table"): sys.exit(__doc__)
