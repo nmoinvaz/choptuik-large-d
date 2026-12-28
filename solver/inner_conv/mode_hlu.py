@@ -6,20 +6,14 @@ transpose T of L - z is zero below its first block subdiagonal.  Gaussian elimin
 in the rows left over from power b - 1 and in the rows of power b + 1: the pivots are those of a dense LU of T, and the cost falls from order J^3 n^3 to order
 J^2 n^3 (n = M + 1).  A dense row and column (the border of the eigenpair's Newton iteration) take part in the pivoting at every step.
 
-StructuredDD does the same elimination in complex double-double on the block's double-double entries, by the kernel mode_hlu_dd.cpp.  A C++ compiler builds it
-on first use into the temporary folder (CXX, else g++ or clang++); nothing else needs one.
+StructuredDD does the same elimination in complex double-double on the block's double-double entries, by multidouble's HessenbergCLu (requirements-dd.txt);
+nothing else here needs the package.
 
     mode_hlu.py check [--mutate=fill|pivot]     random matrices of the block's shape: determinant, solves and transposed solves against numpy's dense routines;
                                               exit 1 when the determinant differs by more than 1e-10, or a solve's error is above 30 times the dense one's (and 1e-10).
                                               Then the double-double kernel against python-flint's ball arithmetic on blocks near an eigenvalue, where float64 has
                                               no digit left.  fill leaves out one power's update, pivot takes no pivots."""
-import ctypes
-import hashlib
-import os
-import shutil
-import subprocess
 import sys
-import tempfile
 from fractions import Fraction
 
 import numpy as np
@@ -188,65 +182,27 @@ class Structured:
         return Factor(s, HessLU(T, 2 * s.n, border))
 
 
-# ---- the same in complex double-double, by mode_hlu_dd.cpp ----------------------------------------------------------------------------------
-
-_LIB = None
-
-
-def kernel():
-    """the compiled mode_hlu_dd.cpp, built once per source into the temporary folder"""
-    global _LIB
-    if _LIB is None:
-        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mode_hlu_dd.cpp")
-        cxx = os.environ.get("CXX") or shutil.which("g++") or shutil.which("clang++")
-        if not cxx: raise SystemExit("mode_hlu_dd.cpp needs a C++ compiler: set CXX")
-        flags = ["-O3", "-march=native", "-ffp-contract=off", "-fno-math-errno", "-fno-trapping-math", "-shared"]
-        flags += ["-static"] if os.name == "nt" else ["-fPIC"]
-        if os.name == "nt" and b"clang" not in subprocess.run([cxx, "--version"], capture_output=True, check=True).stdout:
-            flags += ["-Wa,-muse-unaligned-vector-move"]    # MinGW aligns the stack to 16 bytes: a spilled AVX register stored aligned faults (GCC bug 54412)
-        tag = hashlib.sha256(open(src, "rb").read() + " ".join([cxx] + flags).encode()).hexdigest()[:16]
-        path = os.path.join(tempfile.gettempdir(), f"mode_hlu_dd_{tag}.{'dll' if os.name == 'nt' else 'so'}")
-        if not os.path.exists(path):
-            part = f"{path}.{os.getpid()}"
-            subprocess.run([cxx, *flags, "-o", part, src], check=True)
-            try: os.replace(part, path)
-            except OSError:                                   # another process built it first
-                if not os.path.exists(path): raise
-        lib = ctypes.CDLL(path)
-        ptr, D = ctypes.c_void_p, ctypes.POINTER(ctypes.c_double)
-        lib.hlu_factor.restype = ptr
-        lib.hlu_factor.argtypes = [ctypes.c_long, ctypes.c_long] + [ctypes.POINTER(ptr)] * 4 + [D, D, D, D, ctypes.c_int, ctypes.c_int]
-        lib.hlu_logdet.argtypes = [ptr, D]; lib.hlu_logdet.restype = None
-        lib.hlu_free.argtypes = [ptr]; lib.hlu_free.restype = None
-        lib.hlu_solve.argtypes = [ptr, ctypes.c_int, D, D]; lib.hlu_solve.restype = ctypes.c_int
-        _LIB = lib
-    return _LIB
-
-
-def _double(a):
-    return a.ctypes.data_as(ctypes.POINTER(ctypes.c_double))
+# ---- the same in complex double-double, by multidouble's HessenbergCLu ---------------------------------------------------------------------
 
 
 class HessDD:
-    """the kernel's factors of one T: what HessLU offers, on complex128 vectors (the elimination itself is double-double)"""
+    """the factors of one T: what HessLU offers, on complex128 vectors (the elimination itself is double-double)"""
 
-    def __init__(s, handle, ncol, keep):
-        s.lib, s.handle, s.ncol, s.keep = kernel(), handle, ncol, keep
+    def __init__(s, lu):
+        s.f = lu
 
     def logdet(s):
-        out = np.empty(2); s.lib.hlu_logdet(s.handle, _double(out)); return complex(out[0], out[1])
+        return complex(*s.f.logdet())
 
     def _solve(s, b, trans):
-        b = np.ascontiguousarray(b, complex); assert len(b) == s.ncol
+        b = np.asarray(b, complex); assert len(b) == s.f.n
+        zero = np.zeros(len(b))
         x = np.empty_like(b)
-        if s.lib.hlu_solve(s.handle, trans, _double(b.view(float)), _double(x.view(float))): raise RuntimeError("factored without keep: no solves")
+        x.real, _, x.imag, _ = s.f.solve(b.real, zero, b.imag, zero, trans)
         return x
 
-    def solve(s, b): return s._solve(b, 0)
-    def solve_t(s, b): return s._solve(b, 1)
-
-    def __del__(s):
-        if getattr(s, "handle", None): s.lib.hlu_free(s.handle); s.handle = None
+    def solve(s, b): return s._solve(b, False)
+    def solve_t(s, b): return s._solve(b, True)
 
 
 class StructuredDD:
@@ -255,29 +211,59 @@ class StructuredDD:
 
     def __init__(s, At, Ct, Qt, d2, n, ratio=1.0, mutate=""):
         N = len(d2[0]); J1 = N // n
-        s.N, s.n, s.mutate = N, n, mutate
-        s.parts = [[np.ascontiguousarray(a, float) for a in blk] for blk in (At, Ct, Qt, d2)]
-        s.ptrs = [(ctypes.c_void_p * 4)(*[a.ctypes.data for a in blk]) for blk in s.parts]
+        s.N, s.n, s.control = N, n, {"": "none", "fill": "skip_update", "pivot": "no_pivot"}[mutate]
+        s.At, s.Ct, s.Qt, s.d2 = [[np.asarray(a, float) for a in blk] for blk in (At, Ct, Qt, d2)]
         r = Fraction(float(ratio))
-        s.scale = np.empty(2 * (2 * J1 + 1))
+        s.scale = np.empty((2, 2 * J1 + 1))
         for d in range(-J1, J1 + 1):
-            v = r ** d; hi = float(v); s.scale[2 * (d + J1)] = hi; s.scale[2 * (d + J1) + 1] = float(v - Fraction(hi))
+            v = r ** d; hi = float(v); s.scale[:, d + J1] = hi, float(v - Fraction(hi))
         s.h = (np.arange(J1)[:, None] * 2 * n + np.arange(n)[None, :]).ravel()
         s.k = s.h + n
 
+    def _rows(s, g, z, bcol, brow):
+        """block row g of T = (L - z)^T as [re_hi, re_lo, im_hi, im_lo]; g = J1 is the border row"""
+        import multidouble
+        n, N = s.n, s.N
+        J1, nb = N // n, 2 * n
+        border = 0 if bcol is None else 1
+        if g == J1:
+            out = np.zeros((4, 1, 2 * N + 1))
+            out[0, 0, :2 * N], out[2, 0, :2 * N] = brow.real, brow.imag
+            return list(out)
+        first = max(g - 1, 0)                                               # the first column power that is not zero
+        nblk = J1 - first
+        own = slice(g * n, (g + 1) * n)
+        out = np.zeros((4, nb, nblk * nb + border))
+        view = out[:, :, :nblk * nb].reshape(4, nb, nblk, 2, n)
+        scale = [np.broadcast_to(np.repeat(t[g - np.arange(first, J1) + J1], n), (n, nblk * n)).ravel() for t in s.scale]
+        for blk, rows, col in ((s.At, slice(0, n), 0), (s.Qt, slice(0, n), 1), (s.Ct, slice(n, nb), 0)):
+            for p in (0, 2):
+                hi, lo = multidouble.mul(blk[p][own, first * n:].ravel(), blk[p + 1][own, first * n:].ravel(), *scale)
+                view[p, rows, :, col, :] = hi.reshape(n, nblk, n)
+                view[p + 1, rows, :, col, :] = lo.reshape(n, nblk, n)
+        q = np.arange(nb)
+        diag = (g - first) * nb + q
+        for p in range(4):
+            out[p, q[n:], diag[n:]] = -s.d2[p][own]
+        for p, zh, zl in ((0, z[0], z[1]), (2, z[2], z[3])):
+            out[p, q, diag], out[p + 1, q, diag] = multidouble.sub(out[p, q, diag], out[p + 1, q, diag], np.full(nb, zh), np.full(nb, zl))
+        if border:
+            rows = slice(g * nb, (g + 1) * nb)
+            out[0, :, -1], out[2, :, -1] = bcol[rows].real, bcol[rows].imag
+        return list(out)
+
     def factor(s, z, column=None, row=None, keep=True):
         """the factors of T = (L - z)^T; z complex, or (re_hi, re_lo, im_hi, im_lo)"""
+        from multidouble import HessenbergCLu
         zz = np.array([z.real, 0.0, z.imag, 0.0] if np.isscalar(z) else z, float)
         m = 2 * s.N
         bcol = brow = None
         if column is not None:
-            bc, br = np.zeros(m, complex), np.zeros(m, complex)
-            bc[s.h] = row
-            br[s.h] = -column[0]
-            br[s.k] = -column[1]
-            bcol, brow = _double(bc.view(float)), _double(br.view(float))
-        handle = kernel().hlu_factor(s.N, s.n, *s.ptrs, _double(s.scale), _double(zz), bcol, brow, int(keep), {"": 0, "fill": 1, "pivot": 2}[s.mutate])
-        return HessDD(handle, m + (column is not None), keep)
+            bcol, brow = np.zeros(m, complex), np.zeros(m, complex)
+            bcol[s.h] = row
+            brow[s.h] = -column[0]
+            brow[s.k] = -column[1]
+        return HessDD(HessenbergCLu(lambda g: s._rows(g, zz, bcol, brow), 2 * s.n, s.N // s.n, int(column is not None), keep, s.control))
 
     def lu(s, z, column=None, row=None, keep=True):
         return Factor(s, s.factor(z, column, row, keep))
@@ -379,14 +365,19 @@ def check_dd(mutate):
             acb = lambda v: flint.acb_mat([[flint.acb(float(c.real), float(c.imag))] for c in v])
             vec = lambda m: np.array([complex(m[i, 0].mid()) for i in range(m.nrows())])
             ref, refh = vec(M.solve(acb(x))), vec(M.conjugate().transpose().solve(acb(x)))
-            f = S.lu(z)
+            col = (rng.normal(size=N) + 1j * rng.normal(size=N), rng.normal(size=N) + 1j * rng.normal(size=N)); row = rng.normal(size=N) + 1j * rng.normal(size=N)
+            try:
+                f, bordered = S.lu(z), S.lu(z, column=col, row=row)
+            except ValueError as e:                                              # a pivot that is exactly zero
+                print(f"double-double, {J1:2d} powers of {n}, scaling {ratio}, {name}: {e}")
+                worst = np.inf
+                continue
             got = f.solve(x[:N], x[N:]); goth = f.solve_h(x[:N], x[N:])
             det = M.det()
             d = f.logdet() - complex(det.log().mid())
             e_det = abs(np.exp(complex(d.real, d.imag)) - 1)
             err = lambda a, b: np.linalg.norm(np.concatenate(a) - b) / np.linalg.norm(b)
             e_s, e_h = err(got, ref), err(goth, refh)
-            col = (rng.normal(size=N) + 1j * rng.normal(size=N), rng.normal(size=N) + 1j * rng.normal(size=N)); row = rng.normal(size=N) + 1j * rng.normal(size=N)
             B = flint.acb_mat(2 * N + 1, 2 * N + 1)
             for i in range(2 * N):
                 for j in range(2 * N): B[i, j] = M[i, j]
@@ -394,7 +385,7 @@ def check_dd(mutate):
                 B[i, 2 * N] = -flint.acb(col[0][i].real, col[0][i].imag); B[N + i, 2 * N] = -flint.acb(col[1][i].real, col[1][i].imag)
                 B[2 * N, i] = flint.acb(row[i].real, row[i].imag)
             refb = vec(B.solve(acb(np.append(x, 0.5))))
-            y = S.lu(z, column=col, row=row).solve(x[:N], x[N:], 0.5)
+            y = bordered.solve(x[:N], x[N:], 0.5)
             e_b = np.linalg.norm(np.append(np.concatenate(y[:2]), y[2]) - refb) / np.linalg.norm(refb)
             f64 = np.linalg.norm(np.linalg.solve(Lf - z * np.eye(2 * N), x) - ref) / np.linalg.norm(ref)
             print(f"double-double, {J1:2d} powers of {n}, scaling {ratio}, {name}: determinant {e_det:.1e}, solve {e_s:.1e}, conjugate solve {e_h:.1e}, bordered {e_b:.1e} "
