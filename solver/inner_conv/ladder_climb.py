@@ -58,6 +58,8 @@ ladder, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
     high OUT LOG ... [--mutate=number|M|J]
         data/ladder_inf_high.csv: the solutions above 100, from the states of OUT and the logs of chain_high.sh; exit 1
         when a row fails its tests.  LADDER_NUM=fixed and LADDER_WORDS=F,I in the environment choose the solver's words
+    floor LOG ... [--mutate=words]
+        data/ladder_inf_high_floor.csv: the rounding floor of the fixed point, from one Newton step at each size
     compare FILE1 FILE2           two states number by number; exit 1 when omega differs by more than 1e-15
     table OUT [--write=CSV]       omega, A, <F^2>/2, k, gR, gI of every state in OUT
 """
@@ -1029,6 +1031,37 @@ def high(out, logs):
     return int(bool(bad) or not rows)
 
 
+def floor(logs):
+    """data/ladder_inf_high_floor.csv: the rounding floor from one Newton step at each size of fixed point.  A step
+    measures the error of the state it starts from, or of its own sums if those keep fewer words, so the floor of W
+    fraction words is 10^(d - 19.27 W) and d belongs to the solution.  LOG has lines `== n N words F,I from STATE` with
+    the solver's lines below; STATE is sN_W.txt, solved with W words, or a state of the runs to 100 (4 words below 68,
+    5 to 90, 6 above).  Exit 1 when two values of d at one solution differ by more than a decade.  --mutate=words takes
+    18 decades a word and must fail"""
+    rows, now, per = [], None, 18.0 if OPT.get("mutate") == "words" else 64 * math.log10(2)
+    for p in logs:
+        for x in open(p):
+            if m := re.match(r"== n (\d+) words (\d+),(\d+) from (\S+)", x):
+                now = int(m[1]), int(m[2]), int(m[3]), m[4]
+            elif now and (m := re.match(r"it 0 .*step (\S+) .*?, ([\d.]+) s ", x)):
+                n, F, I, src = now
+                have = re.match(r"s\d+_(\d+)", src)
+                have = int(have[1]) if have else 4 if n < 68 else 5 if n <= 90 else 6
+                d = math.log10(float(m[1])) + per * min(F, have)
+                rows.append([n, F, I, src, have, m[1], f"{d:.2f}", m[2]])
+                now = None
+    spread = {}
+    for n in sorted({r[0] for r in rows}):
+        d = [float(r[6]) for r in rows if r[0] == n]
+        spread[n] = max(d) - min(d)
+        print(f"solution {n}: d {min(d):.2f} to {max(d):.2f} from {len(d)} steps")
+    if rows and "mutate" not in OPT:
+        head = "solution F I from state_words step d seconds".split()
+        with open(f"{HERE}/data/ladder_inf_high_floor.csv", "w", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows([head] + sorted(rows, key=lambda r: r[:3]))
+    return int(not rows or max(spread.values()) > 1)
+
+
 def compare(p, q):
     """two states of the same M, J and a, number by number at 80 digits; exit 1 when omega differs by over 1e-15"""
     mp = law.mp
@@ -1275,6 +1308,8 @@ if __name__ == "__main__":
         polish(v[1], ["_" + t if t != "best" else "" for t in v[2].split(",")], [int(x) for x in v[3:]])
     elif v[:1] == ["times"]:
         times(v[1:])
+    elif v[:1] == ["floor"]:
+        sys.exit(floor(v[1:]))
     elif v[:1] == ["high"]:
         sys.exit(high(v[1], v[2:]))
     elif v[:1] == ["compare"]:
