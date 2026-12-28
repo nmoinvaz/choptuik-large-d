@@ -27,9 +27,17 @@ the limit equation (`m_P' = (1 − γ − n/2) m_P − (n/2) pP`; the periodic s
   `A ≠ 0` gives `|w| K^ε` between two positive constants once `R exp (−η s) ≤ |A|/2` (`w_two_sided`).
 * `m_limit_neg` (`ε < 0`, 3 < D < 4 − 2x): `m/E → A` as well, since `m_P/E → 0`; `A ≠ 0` gives `|m| K^ε` between two positive
   constants, so `|m| → ∞` like `K^(−ε)`: the slope across the horizon grows without bound.
+* `m_neg_diverges` (`ε < 0`): `A ≠ 0` gives `|m| → ∞` (`abs_tendsto_of_lower`).
 * `w_bound_gt_one`, `w_bound_eq_one` (`ε ≥ 1`): `|m − m_P| ≤ C max (K^(−1), K^(−ε))`, and `≤ C (1 + s) K^(−1)` at `ε = 1`. There the
   corrections of size `1/K` (from `g − γ`, `p − pP`) are as large as the free part or larger, so the free part cannot be read from
   sizes; the split needs smoothness of the solution in `s`, not estimates of size.
+
+Near `ε = 0` the constants are large. `m_P(0) = E(T) J(T)/(1 − E(T))` with `1 − E(T) = 1 − exp (−ε (1 − ḡ) T) ≈ ε (1 − ḡ) T`
+(`periodic_unique`), so `Bm` is of order `1/|ε|` unless `J(T) = ∫₀ᵀ p/E` is small: at `ε → 0` the forced equation is resonant
+(`HorizonResonant.lean`). The statements here are asymptotic in `ln K ≫ 1/|ε|`. For `D = 4` on the note (`ε = 1.47×10⁻⁶`)
+that is far outside the computed range (`K ≤ 10¹⁷`, `ln K ≈ 39`), where `m` still follows the resonant growth `c s E`; the note's
+`ε` at `D = 4` is the exponent of the asymptotic regime, not something the computed `m` shows. This size of `Bm` is not stated in
+Lean (`review/check_leanhorizon2.py` shows it for a sample).
 
 What is NOT proved here, and is assumed: the rate `C/K` for `g − γ` and `p − pP`; `hgrow`; that `m_P` is bounded (`hBm`); `B` bounds
 `|Pf T γ|` (`Pf_bounded` proves it exists, the constant is an input so that it is the same on every line).
@@ -449,6 +457,13 @@ theorem exp_tendsto_zero {η : ℝ} (hη : 0 < η) : Tendsto (fun s : ℝ => Rea
   have := Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hη)
   simpa [Function.comp_def, neg_mul] using this
 
+/-- `R exp (−η s) ≤ r` for large `s`. -/
+theorem exp_small {R η r : ℝ} (hη : 0 < η) (hr : 0 < r) : ∃ S : ℝ, ∀ s, S ≤ s → R * Real.exp (-η * s) ≤ r := by
+  have h := (exp_tendsto_zero hη).const_mul R
+  rw [mul_zero] at h
+  obtain ⟨S, hS⟩ := eventually_atTop.1 (h.eventually (gt_mem_nhds hr))
+  exact ⟨S, fun s hs => (hS s hs).le⟩
+
 /-- The constant `R` of `|w/E − A| ≤ (R/η) exp (−η s)`. -/
 def tailR (n C Bm K0 ε M c : ℝ) : ℝ := (Bm + |n| / 2) * C / (Elo K0 ε M * c ^ (1 - ε))
 
@@ -818,6 +833,54 @@ theorem w_bound_eq_one {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm 
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         nlinarith [mul_nonneg (abs_nonneg (m 0 - mP 0)) hs]
     _ = Ehi (K 0) ε M * (|m 0 - mP 0| + Rp) * (1 + s) * K s ^ (-1 : ℝ) := by ring
+
+/-- If `|m| K^ε ≥ cμ > 0` for large `s`, `ε < 0` and `K ≥ c exp (a s)`, then `|m| → ∞`. -/
+theorem abs_tendsto_of_lower {m K : ℝ → ℝ} {cμ c a ε S : ℝ} (hc : 0 < c) (ha : 0 < a) (hε : ε < 0)
+    (hcμ : 0 < cμ) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hlow : ∀ s, S ≤ s → cμ ≤ |m s| * K s ^ ε) : Tendsto (fun s => |m s|) atTop atTop := by
+  have hlim : Tendsto (fun s : ℝ => cμ * c ^ (-ε) * Real.exp (-ε * a * s)) atTop atTop := by
+    have h1 : Tendsto (fun s : ℝ => -ε * a * s) atTop atTop :=
+      tendsto_id.const_mul_atTop (by nlinarith)
+    exact (Real.tendsto_exp_atTop.comp h1).const_mul_atTop (by have := Real.rpow_pos_of_pos hc (-ε); positivity)
+  refine tendsto_atTop_mono' atTop ?_ hlim
+  filter_upwards [eventually_ge_atTop (max S 0)] with s hs
+  have hs0 : 0 ≤ s := (le_max_right _ _).trans hs
+  have hsS : S ≤ s := (le_max_left _ _).trans hs
+  have hKpos : 0 < K s := lt_of_lt_of_le (by positivity) (hgrow s hs0)
+  have h1 : K s ^ ε * K s ^ (-ε) = 1 := by rw [← Real.rpow_add hKpos]; simp
+  have h2 : (c * Real.exp (a * s)) ^ (-ε) ≤ K s ^ (-ε) :=
+    Real.rpow_le_rpow (by positivity) (hgrow s hs0) (by linarith)
+  have h3 : (c * Real.exp (a * s)) ^ (-ε) = c ^ (-ε) * Real.exp (-ε * a * s) := by
+    rw [Real.mul_rpow hc.le (Real.exp_pos _).le, ← Real.exp_mul]; congr 2; ring
+  have h4 : cμ * K s ^ (-ε) ≤ |m s| := by
+    have := mul_le_mul_of_nonneg_right (hlow s hsS) (Real.rpow_nonneg hKpos.le (-ε))
+    calc cμ * K s ^ (-ε) ≤ |m s| * K s ^ ε * K s ^ (-ε) := this
+      _ = |m s| := by rw [mul_assoc, h1, mul_one]
+  calc cμ * c ^ (-ε) * Real.exp (-ε * a * s) = cμ * (c * Real.exp (a * s)) ^ (-ε) := by rw [h3]; ring
+    _ ≤ cμ * K s ^ (-ε) := mul_le_mul_of_nonneg_left h2 hcμ.le
+    _ ≤ |m s| := h4
+
+/-- Item 3a, the last clause: for `ε < 0` and `A ≠ 0`, `|m| → ∞` (like `K^(−ε)`: see `m_limit_neg`). -/
+theorem m_neg_diverges {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm : ℝ} (hg : Continuous g)
+    (hγ : Continuous γ) (hp : Continuous p) (hpP : Continuous pP) (hx : mean T γ < 1) (hc : 0 < c) (ha : 0 < a)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0)
+    (hB : ∀ s, |Pf T γ s| ≤ B) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) (hratep : ∀ s, 0 ≤ s → |p s - pP s| ≤ C / K s)
+    (hmP : ∀ s, HasDerivAt mP ((1 - γ s - n / 2) * mP s - n / 2 * pP s) s) (hBm : ∀ s, |mP s| ≤ Bm)
+    (hm : ∀ s, 0 ≤ s → HasDerivWithinAt m ((1 - g s - n / 2) * m s - n / 2 * p s) (Ici 0) s)
+    (hε : eps n (mean T γ) < 0) :
+    ∃ A : ℝ, Tendsto (fun s => m s / Eg n g s) atTop (𝓝 A) ∧ (A ≠ 0 → Tendsto (fun s => |m s|) atTop atTop) := by
+  obtain ⟨A, -, h2, h3, h4⟩ := m_limit_neg hg hγ hp hpP hx hc ha hK hK0 hB hgrow hrate hratep hmP hBm hm hε
+  refine ⟨A, h2, fun hA => ?_⟩
+  have hη2 : 0 < -eps n (mean T γ) * a := by nlinarith
+  obtain ⟨S, hS⟩ := exp_small (η := -eps n (mean T γ) * a) hη2 (r := |A| / 2) (by have := abs_pos.2 hA; positivity)
+    (R := tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c / ((1 - eps n (mean T γ)) * a) +
+      Bm / (Elo (K 0) (eps n (mean T γ)) (B + C / (c * a)) * c ^ (-eps n (mean T γ))))
+  refine abs_tendsto_of_lower (S := max S 0) (cμ := |A| / 2 * Elo (K 0) (eps n (mean T γ)) (B + C / (c * a))) hc ha hε
+    (by have := abs_pos.2 hA; have := Elo_pos (eps n (mean T γ)) (B + C / (c * a)) hK0; positivity) hgrow ?_
+  intro s hs
+  have hs0 : 0 ≤ s := (le_max_right _ _).trans hs
+  exact (h4 s hs0 (hS s ((le_max_left _ _).trans hs))).1
 
 end
 

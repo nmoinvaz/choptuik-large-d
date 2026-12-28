@@ -328,13 +328,6 @@ theorem const_sign {μ : ℝ → ℝ} {τ₁ : ℝ} (hc : ContinuousOn μ (Ici �
     obtain ⟨c, hc', hc0⟩ := intermediate_value_Icc' ht hcI ⟨hneg.le, h.le⟩
     exact hne c hc'.1 hc0
 
-/-- `R exp (−η s) ≤ r` for large `s`. -/
-theorem exp_small {R η r : ℝ} (hη : 0 < η) (hr : 0 < r) : ∃ S : ℝ, ∀ s, S ≤ s → R * Real.exp (-η * s) ≤ r := by
-  have h := (exp_tendsto_zero hη).const_mul R
-  rw [mul_zero] at h
-  obtain ⟨S, hS⟩ := eventually_atTop.1 (h.eventually (gt_mem_nhds hr))
-  exact ⟨S, fun s hs => (hS s hs).le⟩
-
 /-- Item 5, the capstone: from the limit system on every line `τ = const` to the exponent of the field along an ingoing ray.
 
 **Lines** (`τ ≥ τ₀`; `γ τ`, `pP τ`, `b τ` the limit functions of the line, `g τ`, `p τ`, `K τ`, `m τ` the solution, `s ≥ 0`):
@@ -346,7 +339,9 @@ see `HorizonRate.lean` for why a rate alone is not enough).
 
 **The free part** `m − mP` has, on each line, the limit `A τ` of `(m − mP)/E` (`hAlim`, the number of `w_limit`), and `A ≠ 0`
 uniformly: `|A τ| ≥ A₀ > 0` (`hA`). This is the assumption about the free part. `ε < 1` (`hε1`, i.e. `D < 6 − 4x`): for larger
-`D` the corrections of size `1/K` are larger than the free part (`w_bound_gt_one`) and this statement cannot be made by sizes.
+`D` the corrections of size `1/K` (`g − γ`, `p − pP`) are larger than the free part (`w_bound_gt_one`), so a part of the field
+of size `y^(1 + ε)` cannot be read from sizes; the note's sentence for `D > 6 − 4x` (`D > 6` at `x = 0`) needs the smoothness of
+the corrections in `y`, which is not proved here.
 
 **The ray** (`ℓ = ln r` along it, `Kr τ = K τ (τ + ℓ τ)`, `μr τ = (m − mP) τ (τ + ℓ τ)`): `ℓ' = −1/Kr` (`hℓ`), the ray stays in `s ≥ 0`
 (`hray`) and at `ln r ≥ ℓlo` (`hℓlo`: it does not run into `r = 0`), `Kr` and `μr` are continuous in `τ` (`hKrc`, `hμc`), and the
