@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 774 result · 111 negative · 129 correction · 8 retraction · 70 superseded
+63 discovery · 775 result · 111 negative · 129 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1239"></a>F1239 | 2026-12-28 | The majorant series of the all-harmonics certificates bounds X'K at a node: proved in Lean 4 (134 theorems, rows 123 to 136), so the bound of the second derivative no longer assumes it. Left as named hypotheses: the field's map contracts on its ball, the norms at the centers, the bound XA, and the program's own test and numbers. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1238"></a>F1238 | 2026-12-28 | The bound of the second derivative used in the all-harmonics certificates, C = 2 (S(t) - S(0) - t S'(0))/(t - r)^2 with S the majorant series, is proved in Lean 4 (61 theorems, rows 118 to 122). One hypothesis is left: that the majorant bounds X'K at a node. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1236"></a>F1236 | 2026-12-28 | With the slope on the light cone measured, the period law's phase condition alone gives the solution's number back within 0.075 in 111 cases (solutions 3 up, number/(D - 2) below 0.4). Slopes of other cases do so within 0.12 in 1.0% of 3068 tries. So most of what the law misses at large number/(D - 2) is in its size condition. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1235"></a>F1235 | 2026-12-28 | At infinite D the k - 1 pairs of growing rates of echoing solutions 4 to 10, taken mod 2 i omega, form one chain with steps even to 0.8-2.1%. With shuffled pairs 15 of 769 sets pass the bar of 6%. What sets the step is not known. Forecast for solution 11: 10 pairs from 2.050 + 1.067i to 6.857 + 10.484i. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
