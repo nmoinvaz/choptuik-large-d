@@ -182,7 +182,7 @@ def table():
     print(f"fields {fields}: X {res['X']} SG {res['SG']} e0 {e0:.6g}; norms " + ", ".join(f"{k} {v:.5g}" for k, v in n.items()))
     for ypr in (0.0, 1.0, 5.0, 20.0):
         for wpr in (0.0, 1.0):
-            de = max_disc(n, e0, yrel * n["Y"] * ypr / 1e-3 * 1e-3 / max(yrel, 1e-12) if False else ypr * n["Y"], wpr * omega0, omega0)
+            de = max_disc(n, e0, ypr * n["Y"], wpr * omega0, omega0)
             print(f"  |Y' - Y| <= {ypr:g} |Y| per unit e, |w' - w| <= {wpr:g} w per unit e: largest de {de:.4g} ({de / e0:.2%} of e0)")
     return 0
 
