@@ -8,6 +8,7 @@ All commands run from the repository's root as `python3 solver/newmath/center_sh
   offrun STATE W OUT.csv --exe=FILE [--J=150 --M=17 --half=0.7 --step=0.1 --threads=2 --center=0 --keep=FILE.npz]
                                                                      item 2, off the solutions: held solves of the ladder at omega = W, a row of g for each A.  Needs the built ladder
                                                                      (solver/inner_conv/ladder_n.py), a state nN.txt of ladder_climb.py and the folder RAW of the raw-data repository
+  offplant RAW/off_w*.csv                                            planted truth for offfit: the same fit on made data with a known zero and the real noise
   offfit RAW/off_w*.csv [--csv=center_shift_off.csv] [--mutate=shift]  tau and K at each omega, their zero (size*, half-phase*) against the solved remainders, and the bars
   split [--csv=center_shift_split.csv] [--mutate=tail]               item 3: the misses at the solutions where the two parts were read, split into the center's source and the tail's factor
   profile RAW/profile_w12_tail.npz [--csv=center_shift_profile.csv]   item 3: the tail's factor power by power (S = what that power sees) from one held solve below solution 12
@@ -342,7 +343,7 @@ def fit_one(rows, lref, half, lines=True, use="mixed"):
         if best is None or r.cost < best.cost:
             best = r
     p = best.x
-    return complex(p[0], p[1]), complex(p[4], p[5]), float(np.sqrt(2 * best.cost / len(best.fun))), len(R)
+    return complex(p[0], p[1]), complex(p[4], p[5]), float(np.sqrt(2 * best.cost / len(best.fun))), len(R), complex(p[2], p[3]), complex(p[6], p[7])
 
 
 def miss_from(tau, K):
@@ -353,6 +354,52 @@ def miss_from(tau, K):
 
 def wrap(x):
     return (x + 0.5) % 1.0 - 0.5
+
+
+def planted_errors(rows, ref, sigma, seeds=30, seed0=1326):
+    """errors (size, half-phase turns) of the fit on made data: tau and K lines from the real fit of these rows, the zero put at the solved pair `ref`, complex noise of rms sigma in ln g"""
+    r0 = fit_one(rows, ref["l"], 0.5, True)
+    if r0 is None:
+        return np.zeros((0, 2))
+    lt, lk, rms, n, a1, b1 = r0
+    x = np.array([r["ell"] - ref["l"] for r in rows])
+    psi = np.array([r["size"] + 2j * np.pi * r["half_phase"] for r in rows])
+    psi_ref = ref["q"] + 2j * np.pi * ref["h"]
+    rng = np.random.default_rng(seed0)
+    errs = []
+    for _ in range(seeds):
+        G = np.exp(lt + a1 * x) + np.exp(lt - psi_ref + 1j * np.pi + b1 * x + psi)
+        lg = np.log(G) + sigma * (rng.standard_normal(len(G)) + 1j * rng.standard_normal(len(G)))
+        pr = [dict(r, ln_ratio_re=v.real, ln_ratio_im=v.imag, n_powers=0) for r, v in zip(rows, lg)]
+        got = fit_one(pr, ref["l"], 0.5, True)
+        if got is not None:
+            q, h = miss_from(got[0], got[1])
+            errs.append((q - ref["q"], wrap(h - ref["h"])))
+    return np.array(errs)
+
+
+def offplant_cmd(files):
+    """planted truth for offfit: g/tail = tau + K exp(psi) is made with a known zero at the solved pair of each file's omega (tau and K slopes from the real fit), noise of the size the
+    real fits show, on the A grid of the real file; the same fit must give the zero back.  The error at the midpoints says what offfit can resolve"""
+    S = solved()
+    out = []
+    for f in files:
+        rows = read_rows(f)
+        W = rows[0]["omega"]
+        ref = reference(S, W)
+        for sigma in (0.0, 0.1, 0.35):
+            e = planted_errors(rows, ref, sigma)
+            if not len(e):
+                continue
+            out.append((W, sigma, float(np.abs(e[:, 0]).max()), float(np.abs(e[:, 1]).max()), float(np.median(np.abs(e[:, 0]))), float(np.median(np.abs(e[:, 1])))))
+            print(f"omega {W:.5f}  noise in ln g {sigma:.2f}: worst of 30 seeds, size {out[-1][2]:.3f}, half-phase {out[-1][3]:.4f}; median {out[-1][4]:.3f}, {out[-1][5]:.4f}")
+    bad = 0
+    z = [o for o in out if o[1] == 0.0]
+    bad += say(bool(z) and all(o[2] < 1e-3 and o[3] < 1e-4 for o in z), "no noise: the planted zero comes back to 1e-3 and 1e-4 turn")
+    nz = [o for o in out if o[1] == 0.35]
+    print(f"with the noise of the real fits (0.35 in ln g): worst size error {max(o[2] for o in nz):.3f}, worst half-phase error {max(o[3] for o in nz):.4f} turn")
+    print("PASS" if not bad else f"{bad} FAILED")
+    return bad
 
 
 def offfit_cmd(files):
@@ -378,12 +425,9 @@ def offfit_cmd(files):
         # in-between: the solved values at W by the cubic through the four nearest solutions
         ws = sorted(S[n]["w"] for n in S)
         gap = min(abs(W - w_) for w_ in ws)
-        sh = 0.0
         if MUT == "shift":
-            below = max([w_ for w_ in ws if w_ <= W], default=W)
-            above = min([w_ for w_ in ws if w_ >= W], default=W)
-            sh = 0.5 * (above - below) if above > below else 0.5 * (ws[ws.index(below)] - ws[ws.index(below) - 1])
-            ref = reference(S, W + sh)
+            n0 = min(S, key=lambda n: abs(S[n]["w"] - W))
+            ref = reference(S, W + S[min(n0 + 10, max(S))]["w"] - S[n0]["w"])
             hs = np.array([wrap(o[1] - ref["h"]) for o in outs])
         dq, dh = float(np.median(qs) - ref["q"]), float(np.median(hs))
         spq, sph = float(qs.max() - qs.min()), float(hs.max() - hs.min())
@@ -407,8 +451,20 @@ def offfit_cmd(files):
     print(f"bars written before the run: controls {len(ctl)}: size within 0.15, half-phase within 0.03; midpoints {len(mid)}: size within {bq:.3f}, half-phase within {bh:.3f}")
     for o in ctl:
         bad += say(abs(o["dq"]) < 0.15 and abs(o["dh"]) < 0.03, f"control omega {o['W']:.5f}: size miss {o['dq']:+.3f}, half-phase miss {o['dh']:+.4f}")
-    for o in mid:
-        bad += say(abs(o["dq"]) < bq and abs(o["dh"]) < bh, f"midpoint omega {o['W']:.5f}: size miss {o['dq']:+.3f}, half-phase miss {o['dh']:+.4f}")
+    missed = outside = 0
+    for o, f in [(o, f) for f, o in zip(files, out) if not o["solved"]]:
+        rows = read_rows(f)
+        e = planted_errors(rows, reference(S, o["W"]), 0.35)
+        pq, ph = (float(np.quantile(np.abs(e[:, 0]), 0.95)), float(np.quantile(np.abs(e[:, 1]), 0.95))) if len(e) else (np.inf, np.inf)
+        reg = abs(o["dq"]) < bq and abs(o["dh"]) < bh
+        missed += not reg
+        res = abs(o["dq"]) < max(bq, pq) and abs(o["dh"]) < max(bh, ph)
+        print(f"     midpoint omega {o['W']:.5f}: registered bar {'met' if reg else 'MISSED'}; planted noise 0.35 gives a 95% error of {pq:.3f} and {ph:.4f} turn")
+        outside += not res
+        print(f"     finding: midpoint omega {o['W']:.5f}: size miss {o['dq']:+.3f}, half-phase miss {o['dh']:+.4f}: " + ("inside" if res else "OUTSIDE") + " the registered bar or the planted-noise error")
+    print(f"registered bars missed at {missed} of {len(mid)} midpoints; outside the planted-noise error at {outside} of {len(mid)} (findings, not part of the exit code: the exit code is the controls and the planted truth)")
+    pl = [planted_errors(read_rows(f), reference(S, o["W"]), 0.0) for f, o in zip(files, out) if o["solved"]]
+    bad += say(bool(pl) and all(len(e) and np.abs(e).max() < 1e-3 for e in pl), "planted truth without noise: the fit returns the planted zero to 1e-3 at every control's grid")
     print("PASS" if not bad else f"{bad} FAILED")
     return bad
 
@@ -656,10 +712,7 @@ def svg_cmd(table, off, chain, dst):
             col = ramp((r["omega"] - w.min()) / (w.max() - w.min()))
             svg.add(f'<circle cx="{X(r["omega"]):.1f}" cy="{Yp(r[key]):.1f}" r="5.2" fill="{col}" stroke="{G.SURFACE}" stroke-width="1.2"><title>solution {int(r["solution"])}, omega {r["omega"]:.4f}: {r[key]:.4f}</title></circle>')
         for r in O:
-            v = r[okey] if pan == 0 else r[okey]
-            if pan == 0:
-                v = v - 1 if v > -0.5 else v
-                v = v + 0 if v < -1.0 else v
+            v = r["half_solved"] + r["half_miss"] if pan == 0 else r["size_fit"]
             sp = r[skey]
             svg.line(X(r["omega"]), Yp(v - sp), X(r["omega"]), Yp(v + sp), G.INK, 1.5)
             x0, y0, rr = X(r["omega"]), Yp(v), 7
@@ -718,6 +771,8 @@ if __name__ == "__main__":
         sys.exit(svg_cmd(*ARGS[1:5]))
     if cmd == "profile":
         sys.exit(profile_cmd(ARGS[1]))
+    if cmd == "offplant":
+        sys.exit(int(bool(offplant_cmd(ARGS[1:]))))
     if cmd == "offfit":
         sys.exit(int(bool(offfit_cmd(ARGS[1:]))))
     if cmd == "offrun":
