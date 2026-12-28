@@ -425,6 +425,26 @@ def center():
 BETA1 = 0.9102721693
 
 
+def constants():
+    """sympy and exact fractions: where the constant of 4/t^2 + t^2/2 - 3/2 = 2j + ... comes from, step by step (NO_ECHO_FORMULA.md, steps 1, 2 and 5)"""
+    import sympy as sp
+    t = sp.symbols("t", positive=True)
+    R = 2 / t - t
+    L = R**2 / 2
+    E = 2 / t**2
+    res = []
+    res.append(("C1 (E + L)/2 = L + rho/2 = 2/t^2 + t^2/4 - 1 (exponent at the cone, Lemma 1)", sp.simplify((E + L) / 2 - (2 / t**2 + t**2 / 4 - 1)) == 0))
+    from fractions import Fraction as Fr
+    start, end = (Fr(1, 2), Fr(0)), (Fr(1), Fr(1))
+    amp = Fr(1, 2) * ((end[0] - end[1]) - (start[0] - start[1]))
+    if mutate == "constant":
+        amp = Fr(-1, 2)
+    res.append(("C2 half turn of (1/2) ln(z/zeta) from arg z = pi/2, arg zeta = 0 to pi, pi is -1/4 pi", amp == Fr(-1, 4)))
+    total = (-1 + amp) + Fr(1, 2)
+    res.append(("C3 with arg delta(zeta_0) = pi/2 (reality): Phi/pi = 2/t^2 + t^2/4 - 3/4, twice it is 4/t^2 + t^2/2 - 3/2", total == Fr(-3, 4)))
+    return res
+
+
 def echofree_law_rows():
     """per solved point: the leading law Q = 2x/(1 + 2x) (x = number/n) against r^2/n, and the first terms that it drops: R^2 = r^2/q, R^2 - 2j + 5/2 = beta_1 t + ..."""
     halves = 1 if mutate == "parity" else 2
@@ -442,6 +462,10 @@ def echofree_law_rows():
 
 def conditions():
     bad = 0
+    print("the constant of the formula, from the proof's steps:")
+    for name, ok in constants():
+        bad += not ok
+        print(f"  {name}: {'ok' if ok else 'FAIL'}")
     rows = echofree_law_rows()
     print("the phase law Q = 2x/(1 + 2x) of the linear center against solved echo-free points (n = D - 2, x = j/n; miss = Q/Q_law - 1):")
     print("  numbers         points  Q range        mean miss x j/q  (R^2 - 2j + 5/2) r/(1 + q)   [-5/4 and beta_1 = 0.9103 expected]")
