@@ -256,5 +256,6 @@ import DSS.NKMajorantGrow
 import DSS.NKHypCurv3
 import DSS.NKMajorantCalc
 import DSS.NKHypCurv4
+import DSS.NKHypCurv5
 import DSS.NKMajorantSlope
 import DSS.HookDefect
