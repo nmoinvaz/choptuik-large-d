@@ -252,7 +252,7 @@ def offrun(state, W, out):
     for w in np.linspace(w0, W, max(2, int(np.ceil(abs(W - w0) / 0.03)) + 1))[1:]:
         solve(A0, w)
     half, step = float(KW.get("half", 0.8)), float(KW.get("step", 0.1))
-    grid = ref["A"] + step * np.arange(-round(half / step), round(half / step) + 1)
+    grid = ref["A"] + float(KW.get("center", 0.0)) + step * np.arange(-round(half / step), round(half / step) + 1)
     path = [A0 + (grid[0] - A0) * i / max(1, int(np.ceil(abs(grid[0] - A0) / step))) for i in range(1, max(1, int(np.ceil(abs(grid[0] - A0) / step))) + 1)] if abs(grid[0] - A0) > 1e-9 else []
     for A in path:
         solve(A, W)
@@ -263,12 +263,20 @@ def offrun(state, W, out):
         k = tail.law.brentq(lambda k: tail.law.power(k) - L / W**2, 1e-3, 0.99999)
         lr = np.log(g) - tail.late(k, W, a, J)
         c = tail.conditions(k, W)
-        rows.append([f"{W:.8f}", J, M, f"{a:.8f}", f"{A:.4f}", f"{k:.8f}", f"{tail.ell(k, W):.6f}", f"{g.real:.10e}", f"{g.imag:.10e}", f"{lr.real:.6f}", f"{lr.imag:.6f}", f"{c[1]:.6f}", f"{c[0] / 2:.6f}"])
+        Yc = state_[0]
+        js = np.array([j for j in range(J - 1, J - 1 - 150, -5) if j >= 1 and abs(Yc[j + 1, 0]) > np.exp(20)])
+        S0 = tail.action(k)[1]
+        t, Sj = tail.late(k, W, a, js, at=True, top=3 * S0)
+        x = np.array([np.log(tail.unmixed(Yc[j + 1], k, W, s_)) for j, s_ in zip(js, Sj)]) - t
+        un = np.unwrap(x.imag) / 2 / np.pi
+        rows.append([f"{W:.8f}", J, M, f"{a:.8f}", f"{A:.4f}", f"{k:.8f}", f"{tail.ell(k, W):.6f}", f"{g.real:.10e}", f"{g.imag:.10e}", f"{lr.real:.6f}", f"{lr.imag:.6f}", f"{c[1]:.6f}", f"{c[0] / 2:.6f}", f"{x.real.mean():.6f}", f"{un.mean():.6f}", f"{x.real.std():.6f}", f"{un.std():.6f}", len(js)])
         print(*rows[-1], flush=True)
         with open(out, "w", newline="") as f:
             w_ = csv.writer(f, lineterminator="\n")
-            w_.writerow("omega J M a A k ell g_re g_im ln_ratio_re ln_ratio_im size half_phase".split())
+            w_.writerow("omega J M a A k ell g_re g_im ln_ratio_re ln_ratio_im size half_phase ln_unmixed turns_unmixed spread_ln spread_turns n_powers".split())
             w_.writerows(rows)
+    if "keep" in KW:
+        np.savez(KW["keep"], Y=state_[0], Z=state_[1], a=a, w=W, A=grid[-1])
     return 0
 
 
@@ -337,7 +345,7 @@ def offfit_cmd(files):
                 if r is None:
                     continue
                 q, h = miss_from(r[0], r[1])
-                outs.append((q, h, half, lines, r[2], r[3]))
+                outs.append((q, h, half, lines, r[2], r[3], r[0], r[1]))
         qs = np.array([o[0] for o in outs])
         hs = np.array([wrap(o[1] - ref["h"]) for o in outs])
         # in-between: the solved values at W by the cubic through the four nearest solutions
@@ -354,14 +362,17 @@ def offfit_cmd(files):
         spq, sph = float(qs.max() - qs.min()), float(hs.max() - hs.min())
         for o in outs:
             print(f"{W:.5f}  {ref['l']:.4f}  {o[2]:.2f}  {str(o[3]):5s}  {o[5]:3d}  {o[4]:.3f}  {o[0]:+.4f}  {o[1]:.4f}")
-        out.append(dict(W=W, gap=gap, dq=dq, dh=dh, spq=spq, sph=sph, q=float(np.median(qs)), h=float(np.median(hs)) + ref["h"], refq=ref["q"], refh=ref["h"], solved=gap < 1e-5))
+        lt = np.array([o[6].real for o in outs]); tt = np.array([wrap(o[6].imag / 2 / np.pi) for o in outs])
+        lk = np.array([o[7].real for o in outs]); tk = np.array([wrap(o[7].imag / 2 / np.pi) for o in outs])
+        out.append(dict(lt=float(np.median(lt)), tt=float(np.median(tt)), lk=float(np.median(lk)), tk=float(np.median(tk)), W=W, gap=gap, dq=dq, dh=dh, spq=spq, sph=sph, q=float(np.median(qs)), h=float(np.median(hs)) + ref["h"], refq=ref["q"], refh=ref["h"], solved=gap < 1e-5))
+        print(f"     tau: ln|tau| {np.median(lt):+.3f} turns {np.median(tt):+.4f};  K: ln|K| {np.median(lk):+.3f} turns {np.median(tk):+.4f}")
         print(f"  => omega {W:.5f} ({'a solution' if gap < 1e-5 else 'between solutions'}): size* {np.median(qs):+.4f} (solved {ref['q']:+.4f}, miss {dq:+.4f}, spread {spq:.4f}); half* misses by {dh:+.4f} turns (spread {sph:.4f})")
     if "csv" in KW:
         with open(KW["csv"], "w", newline="") as fh:
             w_ = csv.writer(fh, lineterminator="\n")
-            w_.writerow("omega at_solution size_fit size_solved size_miss size_spread half_fit half_solved half_miss half_spread".split())
+            w_.writerow("omega at_solution size_fit size_solved size_miss size_spread half_fit half_solved half_miss half_spread ln_abs_tau turns_tau ln_abs_K turns_K".split())
             for o in out:
-                w_.writerow([f"{o['W']:.6f}", int(o["solved"]), f"{o['q']:.4f}", f"{o['refq']:.4f}", f"{o['dq']:+.4f}", f"{o['spq']:.4f}", f"{o['h']:.4f}", f"{o['refh']:.4f}", f"{o['dh']:+.4f}", f"{o['sph']:.4f}"])
+                w_.writerow([f"{o['W']:.6f}", int(o["solved"]), f"{o['q']:.4f}", f"{o['refq']:.4f}", f"{o['dq']:+.4f}", f"{o['spq']:.4f}", f"{o['h']:.4f}", f"{o['refh']:.4f}", f"{o['dh']:+.4f}", f"{o['sph']:.4f}", f"{o['lt']:+.4f}", f"{o['tt']:+.4f}", f"{o['lk']:+.4f}", f"{o['tk']:+.4f}"])
     ctl = [o for o in out if o["solved"]]
     mid = [o for o in out if not o["solved"]]
     bq = max([0.15] + [2 * abs(o["dq"]) for o in ctl])
@@ -487,10 +498,157 @@ def chain_cmd():
     return bad
 
 
+def profile_cmd(path):
+    """item 3: g's late coefficients over the tail's leading part, power by power, from a held solve below the solution (the tail leads there).
+    Power j is carried by S near S_peak(j); the ratio at j is the tail's own factor built up to that S"""
+    lc, tail = inner()
+    z = np.load(path)
+    Y, a, w = z["Y"], float(z["a"]), float(z["w"])
+    J = len(Y) - 1
+    L = float((np.abs(Y[0]) ** 2).sum() / 2)
+    k = tail.law.brentq(lambda k: tail.law.power(k) - L / w**2, 1e-3, 0.99999)
+    S0 = tail.action(k)[1]
+    js = np.arange(20, J - 1, 3)
+    t, S = tail.late(k, w, a, js, at=True, top=3 * S0)
+    u = np.array([np.log(tail.unmixed(Y[j + 1], k, w, s)) for j, s in zip(js, S)]) - t
+    rows = [[int(j), f"{s / S0:.4f}", f"{x.real:.4f}", f"{x.imag / 2 / np.pi:.4f}"] for j, s, x in zip(js, S, u)]
+    print(f"omega {w:.5f}, k {k:.5f}, ell {tail.ell(k, w):.4f}, J {J}: ln|g_j / tail_j| and its turns against the S that power j sees")
+    for r in rows[:: max(1, len(rows) // 24)]:
+        print("  j %4d  S/S0 %7s   ln %9s  turns %8s" % tuple(r))
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as f:
+            w_ = csv.writer(f, lineterminator="\n")
+            w_.writerow(["j", "S_over_S0", "ln_abs_ratio", "turns_ratio"])
+            w_.writerows(rows)
+    return 0
+
+
+def split_cmd():
+    """item 3: the miss at the solutions where the two-source balance has been read (data/ladder_law_parts_at_solutions.csv): the tail's own factor tau (S > 0 out to the cone),
+    and the source K born at the center's zigzag S = -S0.  -tau = K exp(size + 2 pi i half phase), so size miss = ln|tau| - ln|K| and half phase miss = 1/2 + turns(tau) - turns(K) (mod 1)"""
+    lc, tail = inner()
+    S = solved()
+    rows = list(csv.DictReader(open(os.path.join(HERE, "..", "inner_conv", "data", "ladder_law_parts_at_solutions.csv"))))
+    res = list(csv.DictReader(open(os.path.join(HERE, "..", "inner_conv", "data", "ladder_law_resonance.csv"))))
+    from scipy.interpolate import CubicSpline
+
+    wr = np.array([float(r["omega"]) for r in res])
+    rho = CubicSpline(wr, [complex(float(r["re_rho"]), float(r["im_rho"])) for r in res])
+    out = []
+    print("n   omega   size miss q = ln|tau| - ln|K|   [tail ln|tau| | center -ln|K|]   half-phase miss mod 1 = 1/2 + t(tau) - t(K)   [tail t(tau) | center 1/2 - t(K)]   first order alpha^2 rho(omega)  vs ln tau")
+    for r in rows:
+        n = int(r["solution"])
+        d = S[n]
+        lt, tt = float(r["ln_factor"]), float(r["turns_of_factor"])
+        lk, tk = float(r["ln_K"]), float(r["turns_of_K"])
+        ft = lt - lk
+        h = (0.5 + tt - tk) % 1.0
+        hh = d["h"] % 1.0
+        a2 = (1 - d["k"]) / (1 + d["k"])
+        pred = a2 * complex(rho(d["w"])) if 2 <= d["w"] <= 28 else complex("nan")
+        meas = complex(lt, 2 * np.pi * tt)
+        out.append(dict(n=n, w=d["w"], q=d["q"], ft=ft, lt=lt, lk=lk, h=hh, hs=h, tt=tt, tk=tk, pred=pred, meas=meas))
+        print(f"{n:3d} {d['w']:.4f}  {d['q']:+.3f}  = {ft:+.3f}   [{lt:+.3f} | {-lk:+.3f}]    {hh:.4f} (balance {h:.4f})   [{tt:+.4f} | {0.5 - tk:+.4f}]    {pred:.2f}  vs  {meas:.2f}")
+    bad = 0
+    bad += say(all(abs(o["q"] - o["ft"]) < 0.02 for o in out), "the balance holds: ln|tau| - ln|K| is the size condition's value at every solution read (bar 0.02; K was read from it, so this checks the table, not the law)")
+    bad += say(all(abs(((o["h"] - o["hs"] + 0.5) % 1) - 0.5) < 0.01 for o in out), "and the half-phase balance holds to 0.01 turn")
+    late = [o for o in out if o["n"] >= 12]
+    dq, dlt, dlk = late[-1]["q"] - late[0]["q"], late[-1]["lt"] - late[0]["lt"], -(late[-1]["lk"] - late[0]["lk"])
+    dh = late[-1]["h"] - late[0]["h"]
+    dtt, dtk = late[-1]["tt"] - late[0]["tt"], -(late[-1]["tk"] - late[0]["tk"])
+    print(f"solutions {late[0]['n']} to {late[-1]['n']}: the size miss changes by {dq:+.3f}, of which the tail's {dlt:+.3f} and the center's {dlk:+.3f}; the half-phase miss changes by {dh:+.4f} turns, of which the tail's {dtt:+.4f} and the center's {dtk:+.4f}")
+    bad += say(abs(dlk) > 3 * abs(dlt) and abs(dtt) > 3 * abs(dtk), "the size miss changes with the center's source and the timing miss with the tail's factor: each by more than 3 times the other region (the finding; the idea of one region fails if it holds)")
+    err = [abs(o["pred"] - o["meas"]) / abs(o["meas"]) for o in out if o["pred"] == o["pred"]]
+    print(f"first order in alpha^2 (rho from the equations' own recursion, no fitted number) against the measured ln tau: relative miss {min(err):.2f} to {max(err):.2f}")
+    bad += say(min(err) > 0.1, "the first order of the tail's factor does not give ln tau at alpha^2 ~ 0.9 (no solution within 10%; a statement of the miss)")
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as f:
+            w_ = csv.writer(f, lineterminator="\n")
+            w_.writerow("solution omega size_miss ln_abs_tau minus_ln_abs_K half_phase_miss turns_tau half_minus_turns_K re_alpha2_rho im_alpha2_rho re_ln_tau im_ln_tau".split())
+            for o in out:
+                w_.writerow([o["n"], f"{o['w']:.6f}", f"{o['q']:.4f}", f"{o['lt']:.4f}", f"{-o['lk']:.4f}", f"{o['h']:.4f}", f"{o['tt']:.4f}", f"{0.5 - o['tk']:.4f}", f"{o['pred'].real:.3f}", f"{o['pred'].imag:.3f}", f"{o['meas'].real:.3f}", f"{o['meas'].imag:.3f}"])
+    print("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
+# ---------------------------------------------------------------- item 6: the graph
+def svg_cmd(table, off, chain, dst):
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+    import data_graphs as G  # noqa: E402
+
+    T = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(open(table))]
+    O = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(open(off))]
+    C = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(open(chain))]
+    w = np.array([r["omega"] for r in T])
+    anchors = [G.SERIES[i] for i in (6, 0, 2, 3, 1, 7)]
+    rgb = lambda c: [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+
+    def ramp(t):
+        t = min(max(t, 0), 1) * (len(anchors) - 1)
+        a = min(int(t), len(anchors) - 2)
+        col = "#%02x%02x%02x" % tuple(round(u + (t - a) * (v - u)) for u, v in zip(rgb(anchors[a]), rgb(anchors[a + 1])))
+        G.DARK.setdefault(col, col)
+        return col
+
+    svg = G.Svg(1000, surface="#ffffff")
+    y = G.caption(svg, 16, 26, "The period law's two misses, solved and between the solutions; the chain's bend", "Big dots: the misses at each solved solution (1 to 100). Curves: a quadratic in ln of the law's shape variable, three numbers fitted to the dots, not calculated. Diamonds: the same two numbers read from held solves at omega between solutions.")
+    for pan, (key, label, lo, hi, okey, skey) in enumerate((("half_phase_minus_n", "timing miss: half phase - n (turns)", -1.75, -1.0, "half_fit", "half_spread"), ("size", "size miss: omega^2 Re E + pi omega / 2", -9.2, -2.5, "size_fit", "size_spread"))):
+        X, Yp = G.axes(svg, 80, y + 6, 860, 190, (3, 16), (lo, hi), "frequency omega of the solution", label, xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        ys = np.array([r[key] for r in T])
+        ell = np.array([r["ell"] for r in T])
+        c = np.polyfit(ell, ys, 2)
+        grid = np.linspace(w.min(), w.max(), 200)
+        from scipy.interpolate import CubicSpline
+
+        lg = CubicSpline(w, ell)(grid)
+        svg.add(f'<polyline fill="none" stroke="{G.INK_SOFT}" stroke-width="1.8" points="' + " ".join(f"{X(a):.1f},{Yp(b):.1f}" for a, b in zip(grid, np.polyval(c, lg))) + '"/>')
+        for r in T:
+            col = ramp((r["omega"] - w.min()) / (w.max() - w.min()))
+            svg.add(f'<circle cx="{X(r["omega"]):.1f}" cy="{Yp(r[key]):.1f}" r="5.2" fill="{col}" stroke="{G.SURFACE}" stroke-width="1.2"><title>solution {int(r["solution"])}, omega {r["omega"]:.4f}: {r[key]:.4f}</title></circle>')
+        for r in O:
+            v = r[okey] if pan == 0 else r[okey]
+            if pan == 0:
+                v = v - 1 if v > -0.5 else v
+                v = v + 0 if v < -1.0 else v
+            sp = r[skey]
+            svg.line(X(r["omega"]), Yp(v - sp), X(r["omega"]), Yp(v + sp), G.INK, 1.5)
+            x0, y0, rr = X(r["omega"]), Yp(v), 7
+            fill = G.INK if r["at_solution"] else G.SERIES[1]
+            svg.add(f'<path d="M{x0:.1f} {y0 - rr:.1f}L{x0 + rr:.1f} {y0:.1f}L{x0:.1f} {y0 + rr:.1f}L{x0 - rr:.1f} {y0:.1f}Z" fill="{fill}" stroke="{G.SURFACE}" stroke-width="1.5"><title>omega {r["omega"]:.4f}: {v:.4f} ({"at a solution" if r["at_solution"] else "between solutions"})</title></path>')
+        y += 250
+    kx, ky = 100, y - 190
+    svg.add(f'<path d="M{kx} {ky - 6}L{kx + 6} {ky}L{kx} {ky + 6}L{kx - 6} {ky}Z" fill="{G.INK}"/>'); svg.text(kx + 14, ky + 4, "held solves at a solution's omega (control)", size=12, fill=G.INK)
+    svg.add(f'<path d="M{kx} {ky + 16}L{kx + 6} {ky + 22}L{kx} {ky + 28}L{kx - 6} {ky + 22}Z" fill="{G.SERIES[1]}"/>'); svg.text(kx + 14, ky + 26, "held solves between two solutions", size=12, fill=G.INK)
+    y = G.caption(svg, 16, y + 10, "The bend of the growing-rate chain: Im T per dot, minus its mean", "Dots: T = 2 pi i / (dL/dm) of the stored rates. Curves: T of the limit row a_-(lambda) with nothing fitted. Solutions 7 to 11; the curves bend the other way.")
+    ks = sorted({int(r["solution"]) for r in C if 7 <= r["solution"] <= 11})
+    X, Yp = G.axes(svg, 80, y + 6, 860, 190, (0.5, 10.5), (-0.14, 0.14), "dot number m along the chain", "Im T - its mean", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    for k in ks:
+        col = ramp((k - 7) / 4)
+        rows = [r for r in C if int(r["solution"]) == k]
+        m = np.array([r["dot"] for r in rows])
+        for key, big in (("T_limit_im", False), ("T_dots_im", True)):
+            v = np.array([r[key] for r in rows])
+            v = v - v.mean()
+            if not big:
+                svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="1.8" points="' + " ".join(f"{X(a):.1f},{Yp(b):.1f}" for a, b in zip(m, v)) + '"/>')
+            else:
+                for a, b in zip(m, v):
+                    svg.add(f'<circle cx="{X(a):.1f}" cy="{Yp(b):.1f}" r="5.2" fill="{col}" stroke="{G.SURFACE}" stroke-width="1.2"><title>solution {k}, dot {int(a)}: {b:+.4f}</title></circle>')
+        svg.text(X(10.5) + 4, Yp(-(rows[-1]["T_dots_im"] - np.mean([r["T_dots_im"] for r in rows]))) + 4, str(k), size=11, fill=col)
+    h = G.footnote(svg, ["center_shift.py; tables center_shift_table.csv, center_shift_off.csv, center_shift_chain.csv"], None, [], y + 235, "https://github.com/nmoinvaz/choptuik-large-d")
+    open(dst, "w").write(svg.finish(h))
+    print("wrote", dst)
+    return 0
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "plant"
+    if cmd == "svg":
+        sys.exit(svg_cmd(*ARGS[1:5]))
+    if cmd == "profile":
+        sys.exit(profile_cmd(ARGS[1]))
     if cmd == "offfit":
         sys.exit(int(bool(offfit_cmd(ARGS[1:]))))
     if cmd == "offrun":
         sys.exit(offrun(ARGS[1], float(ARGS[2]), ARGS[3]))
-    sys.exit(int(bool({"plant": plant_cmd, "table": table_cmd, "light": light_cmd, "chain": chain_cmd}[cmd]())))
+    sys.exit(int(bool({"plant": plant_cmd, "table": table_cmd, "light": light_cmd, "split": split_cmd, "chain": chain_cmd}[cmd]())))
