@@ -11,7 +11,7 @@ For every e in the box and every x in the ball |x - xbar(e)|_* <= r_new of the b
   e (sup |c|_1)^2 < rho   and   |Y(0, 1)| > 0                          (proposition 3b and section 7 item 3 of proof/A_all_spacetime.md)
 cone_range.py's `certify_interval` does it on one interval of e (the center as a polynomial on a ball of e; the four rows of proof/A_finite_D_review.md section 3 for the change
 in the ball); this program splits the box until every piece closes and prints the number of pieces. Exit 0 when every piece closes, the pieces cover the box exactly and the
-selection equation's defect at the sample points is small. Balls of 100 bits. Run from solver/inner_conv."""
+selection equation's defect at the sample points is small. Balls of 100 bits; no 80-bit type is used (ARM Macs run it). Run from solver/inner_conv."""
 import argparse
 import json
 import math
