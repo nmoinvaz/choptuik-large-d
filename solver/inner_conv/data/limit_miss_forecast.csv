@@ -1,0 +1,4 @@
+solution,D,x,Delta_law,omega_law,min_solution_in_fit,solutions_in_fit,miss_percent_c1_c2,Delta_c1_c2,miss_percent_c1_c2_c3,Delta_c1_c2_c3,miss_percent_c0_c1_c2,Delta_c0_c1_c2,status
+15,39.5,0.4000,2.57226,2.4427,5,7,+0.912,2.54902,+1.109,2.54404,+1.157,2.54283,fit
+50,502,0.1000,0.77751,8.0812,8,8,+0.243,0.77563,+0.213,0.77586,+0.205,0.77592,fit
+20,60,0.3448,2.05910,3.0514,5,7,+0.519,2.04847,+0.732,2.04414,+0.820,2.04236,fit

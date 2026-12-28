@@ -11,7 +11,8 @@ center, limit_meas.py's reading), both gaps at that theta_0 are recorded (turns 
     limit_miss.py collapse [--csv=data/limit_miss_collapse.csv]                        item 3
     limit_miss.py split --states=DIR [--csv=data/limit_miss_split.csv]                 item 4: the size integral over the state's own C^2(S), S < 0 and S >= 0 apart
     limit_miss.py forecast [--csv=data/limit_miss_forecast.csv]                        item 5
-    limit_miss.py check [--mutate=NAME]                                                controls; each NAME exits 1
+    limit_miss.py again [--csv=data/limit_miss_again.csv]                              the task's opening table of misses, made again
+    limit_miss.py check [--mutate=NAME]                                                controls; NAME = law, gap, split, scale, offset, labels each exit 1
 
 Data in data/, made by:
     limit_miss_inputs.csv    inputs --refined=<refined.csv of the task> --csv=data/limit_miss_inputs.csv
@@ -20,6 +21,7 @@ Data in data/, made by:
     limit_miss_collapse.csv  collapse --csv=data/limit_miss_collapse.csv
     limit_miss_split.csv     split --states=<folder of the text states> --csv=data/limit_miss_split.csv
     limit_miss_forecast.csv  forecast --csv=data/limit_miss_forecast.csv
+    limit_miss_again.csv     again --csv=data/limit_miss_again.csv
 Needs numpy, scipy and (for split) limit_center.py's State.  No long double.
 """
 import csv
@@ -327,6 +329,9 @@ def planted_collapse(rows, seed=3, kmin=6):
     for pc in ("nu", "x", "inv_n"):
         fake = [dict(r, g=0.3 + 2 * CANDS[pc](r)) for r in rows]; sd = np.std([r["g"] for r in fake])
         for r in fake: r["g"] += 0.01 * sd * rng.normal()
+        if MUT == "labels":
+            gs = rng.permutation([r["g"] for r in fake])
+            for r, g in zip(fake, gs): r["g"] = float(g)
         out[pc] = {c: collapse_stat(*(lambda gr: ({k: v[0] for k, v in gr.items()}, {k: v[1] for k, v in gr.items()}))(groups(fake, c, "g", kmin)), 100) for c in ("nu", "x", "inv_n", "nu_over_theta0")}
     return out
 
@@ -430,11 +435,72 @@ def split(states, out):
         m = inf[k]; c5, c7 = m["cuts"][("", 0.5)], m["cuts"][("", 0.7)]; w_.writerow([k, f"{m['w']:.4f}", f"{m['th']:.5f}", f"{m['reach']:.1f}", f"{c5['pos'].real:+.4f}", f"{c5['neg'].real:+.4f}", f"{c7['neg'].real:+.4f}", f"{c7['both'].real:+.4f}", f"{c5['pos'].imag / 2 / math.pi:+.5f}", f"{c5['neg'].imag / 2 / math.pi:+.5f}"])
 
 
+# Item 5.  Periods not solved when this was written: solution 15 at D 39.5 (x 0.4), solution 50 at D 502 (x 0.1) and solution 20 at D 60 (x 0.345).  No term with nothing fitted came out of items 2 to 4, so the
+# forecast is a fit everywhere: the law's own Delta divided by 1 + the fixed-x fit's miss at the omega of the forecast, for three models (the spread between them is the model uncertainty, not an error bar).
+FORECAST = ((15, 39.5, 5), (50, 502.0, 8), (20, 60.0, 5))      # solution, D, smallest solution used in the fit at that x
+FMODELS = ("c1+c2", "c1+c2+c3", "c0+c1+c2")
+
+
+def forecast(out):
+    rows = load_table(kmin=3); lines = []
+    for k, D, kmin in FORECAST:
+        x = k / (D - 2); T = N.periods(k, [D])
+        if D not in T: print(f"solution {k} D {D:g}: the law's walk does not reach it", file=sys.stderr); lines.append([k, f"{D:g}", f"{x:.4f}", "", "", kmin, ""] + [""] * 2 * len(FMODELS) + ["fit"]); continue
+        ks, w, y, e = fixed_x(rows, x, "miss", kmin); fits = fit_models(w, y, e); row = [k, f"{D:g}", f"{x:.4f}", f"{T[D]:.5f}", f"{2 * math.pi / T[D]:.4f}", kmin, len(ks)]
+        for m in FMODELS:
+            cs = {j: c for j, c, _ in fits[m][2]}; d = T[D]
+            for _ in range(40): d = T[D] / (1 + sum(c * (d / (2 * math.pi)) ** j for j, c in cs.items()) / 100)
+            row += [f"{100 * (T[D] / d - 1):+.3f}", f"{d:.5f}"]
+        lines.append(row + ["fit"]); print(*row, flush=True)
+    f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n")
+    c.writerow(["solution", "D", "x", "Delta_law", "omega_law", "min_solution_in_fit", "solutions_in_fit"] + [f"{t}_{m.replace('+', '_')}" for m in FMODELS for t in ("miss_percent", "Delta")] + ["status"]); c.writerows(lines)
+
+
+AGAIN = ((0.10, (40,)), (0.1875, (9, 11)), (0.20, (9, 11, 15)), (0.285, (9, 11, 15)))
+
+
+def again(out):
+    """the miss of the task's opening table (law over solve minus 1, percent), made again from the table of item 1 by smooth_at"""
+    rows = load_table(kmin=3); by = {}
+    for r in rows: by.setdefault(r["k"], []).append(r)
+    lines = []
+    for x, ks in AGAIN:
+        for k in ks:
+            a = smooth_at(thin(by[k]), x, "miss") if k in by else None
+            lines.append([f"{x:g}", k, f"{a[0]:+.3f}" if a else "", f"{a[1]:.3f}" if a else ""])
+    f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n"); c.writerow(["x", "solution", "miss_percent", "interpolation_error_percent"]); c.writerows(lines)
+
+
+def check():
+    bad = 0
+
+    def say(ok, text):
+        nonlocal bad; bad += not ok; print(("ok   " if ok else "FAIL ") + text, flush=True)
+    off = 0.05 if MUT == "law" else 0.0
+    res = []
+    for k, D in ((10, 100.0), (15, 152.0), (40, 402.0)):
+        T = N.periods(k, [D]); w = 2 * math.pi / T[D]; th = theta_phase(w, D - 2, k); gs, gp = gaps(w, D - 2, k, th); res.append((abs(gs) + off, abs(gp)))
+    say(max(a for a, _ in res) < 1e-3 and max(b for _, b in res) < 1e-6, f"at the law's own period the phase condition is met (phase gap {max(b for _, b in res):.1e}) and the size gap is {max(a for a, _ in res):.1e} (bars 1e-6 and 1e-3: the law's Newton walk stops at 1e-10 in its own variables)")
+    tab = [r for r in csv.DictReader(open(TABLE_ALL)) if r["theta0_state"] and float(r["theta0_state"]) > 0.005]; dif = max(abs(float(r["size_gap"]) - float(r["size_gap_state"])) for r in tab) + (0.2 if MUT == "gap" else 0.0)
+    say(dif < 0.1, f"the size gap at the phase condition's theta_0 is within {dif:.3f} of the gap at the state's own theta_0 over {len(tab)} states (bar 0.1)")
+    import limit_center as C
+    th = 0.0147; w, n = 4.96, 150.0; e = abs(C.Bal(th).L(w, n) - N.balance(w, n, th)) + (1e-3 if MUT == "split" else 0.0)
+    say(e < 1e-6, f"Bal without a correction equals limit_next.balance: {e:.1e} (bar 1e-6)")
+    rows = load_table(kmin=3); ok = report_plant(planted_test(rows, seeds=4, kmin=KMIN))
+    say(ok, "the planted test of the order fits passes on 4 seeds")
+    pl = planted_collapse(rows); good = all(v[pc]["R"] / v[pc]["sd"] <= PBAR[0] and all(v[c]["R"] / v[c]["sd"] >= PBAR[1] for c in ("nu", "x", "inv_n") if c != pc) for pc, v in pl.items())
+    say(good, "the planted collapse finds the planted candidate and no other of nu, x, 1/n")
+    print("PASS" if not bad else f"{bad} FAILED"); return bad
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[:1] == ["inputs"]: inputs(KW["refined"], KW.get("csv", ""))
     elif a[:1] == ["order"]: sys.exit(order(KW.get("csv", ""), int(KW.get("kmin", KMIN))))
     elif a[:1] == ["collapse"]: sys.exit(collapse(KW.get("csv", ""), int(KW.get("kmin", 6))))
     elif a[:1] == ["split"]: split(KW["states"], KW.get("csv", ""))
+    elif a[:1] == ["forecast"]: forecast(KW.get("csv", ""))
+    elif a[:1] == ["check"]: sys.exit(1 if check() else 0)
+    elif a[:1] == ["again"]: again(KW.get("csv", ""))
     elif a[:1] == ["table"]: table(KW.get("csv", ""), KW.get("states"))
     else: sys.exit(__doc__)
