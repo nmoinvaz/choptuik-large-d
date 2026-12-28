@@ -187,7 +187,7 @@ def cone_piece(poly, a, b, box_lo, box_hi, rt, N, L):
 def check(base, tmp, mut):
     """Two planted faults the run must refuse, on the base center at e = 1/98 with its coefficients read at a planted rho' (the same numbers at another scale: another center) tuned so that
     (1) the ball's part decides: e nc^2 < rho' <= e (nc + a)^2 at the ball r_t = 3e-3 (the roots of e m^2 = rho' for m = nc and for m = nc + a bracket rho'); --mutate=nochange takes m = nc and accepts it;
-    (2) a peak between the nodes decides: Y (1 + 0.03 T_8(s)) equals the base at the 8 Chebyshev nodes; --mutate=nodes takes e m^2 at the nodes only and accepts it."""
+    (2) a peak between the nodes decides: Y (1 + 0.01 T_8(s)) equals the base at the 8 Chebyshev nodes; --mutate=nodes takes e m^2 at the nodes only and accepts it."""
     N, L = 40, 32; procs = 4; Kn = 8; rt = Fraction(3, 1000); tiny = Fraction(1, 10 ** 12); e = Fraction(1, 98)
     lo, hi = e * (1 - Fraction(1, 4096)), e; Fc = lambda c: c
     def g(rho, r, what):
@@ -203,18 +203,22 @@ def check(base, tmp, mut):
         return a
     rh, rn = root(rt, "m"), root(rt, "n"); r0 = root(tiny, "m")
     rho = (rh + rn) / 2; print(f"planted rho' {float(rho):.6f} between the roots {float(rn):.6f} (m = nc) and {float(rh):.6f} (m = nc + a) at e = 1/98, r_t = {float(rt)}; root without a ball {float(r0):.6f}", flush=True)
-    c0 = f"{tmp}/p_base.json"; planted_poly(base, c0, rho=rho); pk = f"{tmp}/p_peak.json"; planted_poly(base, pk, bump=0.03, K=Kn, rho=rho)
+    c0 = f"{tmp}/p_base.json"; planted_poly(base, c0, rho=rho); pk = f"{tmp}/p_peak.json"; planted_poly(base, pk, bump=0.01, K=Kn, rho=rho)
 
-    def verdict(poly, r):
-        """(accepted, largest e m^2, why refused): one piece as run takes it, or --mutate=nodes: e m^2 at the 8 nodes only"""
-        if mut == "nodes": res = nodes_run(poly, lo, hi, r, N, L, Kn, procs); done, bad = [R for R in res if R["ok"]], [(R["lo"], R["hi"], R) for R in res if not R["ok"]]
-        else: done, bad, _ = pieces_run(poly, lo, hi, r, N, L, 1, 0, procs, "nochange" if mut == "nochange" else None, False)
+    wide = e * (1 - Fraction(1, 32))
+
+    def verdict(poly, r, sub=1):
+        """(accepted, largest e m^2, why refused): sub pieces of the box as run takes them (sub 1: the narrow box [lo, hi]; else the box [e (1 - 1/32), e] cut in sub), or --mutate=nodes: e m^2 at the 8 nodes of that box only"""
+        b0 = lo if sub == 1 else wide
+        if mut == "nodes": res = nodes_run(poly, b0, hi, r, N, L, Kn, procs); done, bad = [R for R in res if R["ok"]], [(R["lo"], R["hi"], R) for R in res if not R["ok"]]
+        else: done, bad, _ = pieces_run(poly, b0, hi, r, N, L, sub, 0, procs, "nochange" if mut == "nochange" else None, False)
         cones = [float(R["cone"]) for R in done] + [float(x[2]["cone"]) for x in bad if "cone" in x[2]]
-        why = "e m^2 >= rho" if all("cone" in x[2] and float(x[2]["cone"]) >= float(rho) for x in bad) else "the rows or the contraction do not close"
+        nc_, nr_ = sum(1 for x in bad if "cone" in x[2] and float(x[2]["cone"]) >= float(rho)), sum(1 for x in bad if "cone" not in x[2]); why = "e m^2 >= rho" if nc_ else "the rows or the contraction do not close"; why += f" ({nc_} pieces by the cone, {nr_} by the rows)" if bad else ""
         return (not bad), max(cones + [0.0]), why
     a, c, _ = verdict(c0, tiny); say(a, f"the planted center, no ball (r_t {float(tiny):.0e}): accepted (e m^2 {c:.6f} < rho' {float(rho):.6f})")
-    a, c, why = verdict(c0, rt); say(not a and why == "e m^2 >= rho", f"the same center with the ball r_t = {float(rt)}: refused ({why}; e m^2 {c:.6f} against rho' {float(rho):.6f}; with m = nc it would be {g(rho, rt, 'n') + float(rho):.6f})")
-    a, c, why = verdict(pk, tiny); say(not a and why == "e m^2 >= rho", f"a planted peak between the {Kn} nodes (Y times 1 + 0.03 T_{Kn}(s), the base at the nodes): refused ({why}; e m^2 {c:.6f} against rho' {float(rho):.6f})")
+    a, c, why = verdict(c0, rt); say(not a and why.startswith("e m^2 >= rho"), f"the same center with the ball r_t = {float(rt)}: refused ({why}; e m^2 {c:.6f} against rho' {float(rho):.6f}; with m = nc it would be {g(rho, rt, 'n') + float(rho):.6f})")
+    a, c, _ = verdict(c0, tiny, 8); say(a, f"the planted center on the box [e (1 - 1/32), e] in 8 pieces, no ball: accepted (e m^2 {c:.6f} < rho' {float(rho):.6f})")
+    a, c, why = verdict(pk, tiny, 8); say(not a and why.startswith("e m^2 >= rho"), f"a planted peak between the {Kn} nodes (Y times 1 + 0.01 T_{Kn}(s), the base at the nodes): refused ({why}; e m^2 {c:.6f} against rho' {float(rho):.6f})")
     print("exit", 1 if FAILS else 0)
     return 1 if FAILS else 0
 

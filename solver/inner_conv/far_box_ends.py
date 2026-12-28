@@ -309,7 +309,7 @@ def shifted(c, dw):
     return Center(c.Y, c.omega + arb(dw), c.rho_c, c.info)
 
 
-def ends(spec_path, rnew):
+def ends(spec_path, rnew, out=None):
     spec = json.load(open(os.path.expanduser(spec_path))); new = dict(spec["new"])
     if MUT[0] == "J0": new["J0"] = 45
     ok = True; rows = []
@@ -321,6 +321,10 @@ def ends(spec_path, rnew):
         rows.append(t)
         say(t["ok"], f"{t['label']} (old proof {t['old']}): dist {t['dist']:.4e}, kappa {t['kappa']:.4f}, r_new {t['r_new']:.3e}: need {t['need']:.4e} <= unique radius {t['r_unique']:.4e}; the join holds for r_new up to {t['r_new_max']:.4e}" + ("" if t["ok"] else f" -- {t['why']}"))
         ok &= t["ok"]
+    if out:
+        import flint
+        hashes = {k: sha(os.path.expanduser(v["path"])) for k, v in [(f"{e['label']} {w}", e[w]) for e in spec["ends"] for w in ("new_center", "old_center")]}
+        json.dump(dict(ends=rows, ok=bool(ok), mutate=MUT[0], sha256=hashes, code=sha(__file__), python_flint=flint.__version__, flint=getattr(flint, "__FLINT_VERSION__", "?"), spec=spec), open(out, "w"), indent=1, default=float); print("wrote", out)
     print("exit", 0 if ok else 1)
     return 0 if ok else 1
 
@@ -452,7 +456,7 @@ def main():
     try:
         if a.cmd == "check": return check()
         if a.cmd == "unique": return unique_cmd(a.out)
-        if a.cmd == "ends": return ends(a.args[0], Fraction(a.rnew) if a.rnew else None)
+        if a.cmd == "ends": return ends(a.args[0], Fraction(a.rnew) if a.rnew else None, a.out)
         if a.cmd == "mkcheb": return mkcheb(a.out or a.args[0], a.box, a.Kc, a.args[1:] if a.out else a.args[1:])
         if a.cmd == "dist": return dist_cmd(a.args[0], a.args[1], a.norm, Fraction(a.rho), Fraction(a.e) if a.e else None, a.J, a.M, a.J0, a.lam)
     except Refused as err:
