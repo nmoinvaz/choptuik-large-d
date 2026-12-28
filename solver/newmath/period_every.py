@@ -251,6 +251,8 @@ def fit(S, R, mask, it=150, exact=True, lp=True):
     tm = tset(S["I"], S["J"], S["L"], S["st"], S["sl"])
     P = design(S, R.k[mask], R.n[mask], w[mask], tm)
     t = target(S, R, mask, dinf)
+    if S.get("fit") == "l2":
+        return lawson(P, t, 0, exact), tm
     w0 = lp_weights(design(S, R.k[mask], R.n[mask], w[mask], tm, cheb=True), t) if lp else None
     return lawson(P, t, 20 if w0 is not None else it, exact, w0), tm
 
@@ -271,6 +273,7 @@ def load_forms():
     forms = {}
     for q in rd(FORMS):
         S = {key: q[key] for key in ("name", "base", "xs", "vs", "dinf")}
+        S["fit"] = q.get("fit") or "minimax"
         for key in ("c", "c2", "c3", "pv", "st", "sl", "C", "a1", "Dmin", "bar"):
             S[key] = float(q[key])
         for key in ("I", "J", "L"):
@@ -586,6 +589,62 @@ def struct_of(r, name, dinf="table", Dmin=4.0):
     return S
 
 
+def cv_score(item, q, R, m, tests):
+    base, xs, vs, I, J, L, st, sl = item
+    S = base_struct(base, xs, vs, q[0], q[1], q[2], q[3], I, J, L, st, sl, *(q[4:6] if base == "sq1" else (15.0, 7.0)))
+    tm = tset(I, J, L, st, sl); w, d = rows_view(S, R)
+    P = design(S, R.k[m], R.n[m], w[m], tm, cheb=True); t = target(S, R, m, d)
+    sc = []
+    for te, (_, _, bar) in zip(tests, CVFOLDS):
+        cf = np.linalg.lstsq(P[~te], t[~te], rcond=1e-13)[0]
+        sc.append(100 * abs(P[te] @ cf - t[te]).max() / bar)
+    co = np.linalg.lstsq(P, t, rcond=1e-13)[0]
+    return max(sc), 100 * abs(P @ co - t).max(), sc
+
+
+def cvtune_one(item):
+    """Nelder-Mead on the shape constants of one structure against the left-out score of CVFOLDS (least-squares fits)"""
+    from scipy.optimize import minimize
+    base, xs, vs, c, c3, c2, pv, I, J, L, st, sl = item
+    R, m = thin_rows(4.0); kk, DD = R.kk[m], R.D[m]
+    tests = [(kk == q) if kind == "k" else (DD >= q[0]) & (DD <= q[1]) for kind, q, _ in CVFOLDS]
+    x0 = [c, c3, c2, pv] + ([15.0, 7.0] if base == "sq1" else [])
+
+    def obj(q):
+        if min(q[0], q[1], q[3]) <= 0.05 or q[2] < 0 or q[3] > 1.5 or (base == "sq1" and (q[4] <= 1 or q[5] < -0.9)):
+            return 1e6
+        try:
+            return cv_score((base, xs, vs, I, J, L, st, sl), q, R, m, tests)[0]
+        except np.linalg.LinAlgError:
+            return 1e6
+    r = minimize(obj, x0, method="Nelder-Mead", options=dict(xatol=2e-3, fatol=1e-4, maxiter=int(OPT.get("maxit", 200))))
+    sc = cv_score((base, xs, vs, I, J, L, st, sl), r.x, R, m, tests)
+    return (sc[0], sc[1], item, list(r.x), sc[2], obj(x0))
+
+
+def cmd_cvtune(out):
+    """the candidates of scan_cv with 18 to 40 coefficients, shape constants tuned for the left-out score; stores the best as form G (least-squares fit)"""
+    from multiprocessing import Pool
+    cand, seen = [], {}
+    for r in rd("solver/newmath/period_every_scan_cv.csv"):
+        nc = int(r["ncoef"])
+        if 18 <= nc <= 40:
+            cand.append((r["base"], r["xs"], r["vs"], float(r["c"]), float(r["c3"]), float(r["c2"]), float(r["pv"]), int(r["I"]), int(r["J"]), int(r["L"]), float(r["st"]), float(r["sl"])))
+    with Pool(int(OPT.get("procs", 4))) as pool:
+        res = pool.map(cvtune_one, cand, chunksize=1)
+    res.sort(key=lambda r: r[0])
+    rows = []
+    for sc, inf, item, q, folds, s0 in res:
+        base = item[0]
+        rows.append([len(tset(*item[7:])), base, item[1], item[2], *item[7:], f"{q[0]:.5g}", f"{q[1]:.5g}", f"{q[2]:.5g}", f"{q[3]:.5g}", f"{(q[4] if base == 'sq1' else 15.0):.5g}", f"{(q[5] if base == 'sq1' else 7.0):.5g}", f"{s0:.3f}", f"{sc:.3f}", f"{inf:.5f}"] + [f"{v:.3f}" for v in folds])
+        print(rows[-1][:1], rows[-1][-11:], flush=True)
+    write(out or "solver/newmath/period_every_cvtune.csv", ["ncoef", "base", "xs", "vs", "I", "J", "L", "st", "sl", "c", "c3", "c2", "pv", "C", "a1", "score_start", "score_tuned", "worst_l2_in_fit_pct"] + [f"fold_{q if kind == 'k' else q[0]}_over_bar" for kind, q, _ in CVFOLDS], rows)
+
+
+def form_row(S):
+    return [S["name"], S["base"], S["xs"], S["vs"], S["dinf"], repr(S["c"]), repr(S["c2"]), repr(S["c3"]), repr(S["pv"]), S["I"], S["J"], S["L"], S["st"], S["sl"], repr(S["C"]), repr(S["a1"]), S["Dmin"], S["bar"], S.get("fit", "minimax")]
+
+
 def cmd_fit(out):
     sel = pick_forms(); forms, coefs = [], []
     inf = inf_series_fit()
@@ -602,7 +661,7 @@ def cmd_fit(out):
             co, tm = fit(S, R, m, IT, True)
             miss = miss_rows(S, co, tm, R)
             print(f"{name + suffix}: {len(tm)} numbers, worst miss over {len(R.k)} rows {abs(miss).max():.5f}% (bar {S['bar']}%)")
-            forms.append([S["name"], S["base"], S["xs"], S["vs"], S["dinf"], repr(S["c"]), repr(S["c2"]), repr(S["c3"]), repr(S["pv"]), S["I"], S["J"], S["L"], S["st"], S["sl"], repr(S["C"]), repr(S["a1"]), S["Dmin"], S["bar"]])
+            forms.append(form_row(S))
             coefs += [[S["name"], i, j, l, repr(float(c))] for (i, j, l), c in zip(tm, co)]
     if os.path.exists(path("solver/newmath/period_every_lowd.csv")) and "E010" in sel and sel["E010"] is not None:
         r0 = sel["E010"]
@@ -615,9 +674,16 @@ def cmd_fit(out):
             R = Rows(dm); m = R.thin(); co, tm = fit(S, R, m, IT, True); miss = miss_rows(S, co, tm, R)
             S["bar"] = float(f"{max(abs(miss).max(), 1e-4) * 1.05:.2g}")
             print(f"{S['name']}: {len(tm)} numbers, D from {dm}, worst miss over {len(R.k)} rows {abs(miss).max():.5f}% (bar set to {S['bar']}%)")
-            forms.append([S["name"], S["base"], S["xs"], S["vs"], S["dinf"], repr(S["c"]), repr(S["c2"]), repr(S["c3"]), repr(S["pv"]), S["I"], S["J"], S["L"], S["st"], S["sl"], repr(S["C"]), repr(S["a1"]), S["Dmin"], S["bar"]])
+            forms.append(form_row(S))
             coefs += [[S["name"], i, j, l, repr(float(c))] for (i, j, l), c in zip(tm, co)]
-    write(FORMS, ["name", "base", "xs", "vs", "dinf", "c", "c2", "c3", "pv", "I", "J", "L", "st", "sl", "C", "a1", "Dmin", "bar"], forms)
+    if os.path.exists(path("solver/newmath/period_every_cvtune.csv")):
+        r = rd("solver/newmath/period_every_cvtune.csv")[0]
+        S = struct_of(dict(r), "G", "table", 4.0); S["fit"] = "l2"
+        R = Rows(4.0); m = R.thin(); co, tm = fit(S, R, m, 0, True); miss = miss_rows(S, co, tm, R)
+        S["bar"] = float(f"{abs(miss).max() * 1.02:.2g}")
+        print(f"G: {len(tm)} numbers, least squares, tuned for the left-out score; worst miss over {len(R.k)} rows {abs(miss).max():.5f}% (bar set to {S['bar']}%)")
+        forms.append(form_row(S)); coefs += [["G", i, j, l, repr(float(c))] for (i, j, l), c in zip(tm, co)]
+    write(FORMS, ["name", "base", "xs", "vs", "dinf", "c", "c2", "c3", "pv", "I", "J", "L", "st", "sl", "C", "a1", "Dmin", "bar", "fit"], forms)
     write(COEF, ["name", "i", "j", "l", "coefficient"], coefs)
 
 
@@ -797,15 +863,18 @@ FORECASTS = [(4, 4.6), (5, 5.5), (6, 7.0), (7, 9.0), (8, 11.6), (10, 16.0), (11,
 
 
 def cmd_forecast(out):
+    """the periods asked for, from five forms; the estimate is the larger of E010's worst left-out miss of the region and the spread of the forms (largest minus smallest over the mean)"""
     forms, coefs = load_forms(); est = rd("solver/newmath/period_every_est_E010.csv")
+    nice = lambda v: next(c for c in (0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100) if c >= v)
     rows = []
     for K, D in FORECASTS:
         x = K / (D - 2)
         reg = "k 4 to 50, x up to 0.3" if x <= 0.3 else "k 4 to 50, x 0.3 to 1" if x <= 1 else "k 4 to 50, x above 1"
         e = [q for q in est if q["region"] == reg]
-        vals = [value(K, D, f, forms, coefs) for f in ("E100", "E030", "E010", "E010s")]
-        rows.append([K, D, f"{x:.4f}"] + [f"{v:.7f}" for v in vals] + [reg, e[0]["estimate_pct"] if e else ""])
-    write(out or "solver/newmath/period_every_forecast.csv", ["solution", "D", "x", "E100", "E030", "E010", "E010_series", "region", "estimate_pct"], rows)
+        vals = [value(K, D, f, forms, coefs) for f in ("E100", "E030", "E010", "E010s", "G")]
+        spread = 100 * (max(vals) - min(vals)) / (sum(vals) / len(vals))
+        rows.append([K, D, f"{x:.4f}"] + [f"{v:.7f}" for v in vals] + [reg, f"{spread:.3f}", nice(max(float(e[0]["estimate_pct"]), spread))])
+    write(out or "solver/newmath/period_every_forecast.csv", ["solution", "D", "x", "E100", "E030", "E010", "E010_series", "G", "region", "spread_pct", "estimate_pct"], rows)
 
 
 def main():
@@ -814,6 +883,8 @@ def main():
         cmd_scan(OPT.get("out")); return 0
     if cmd == "tried":
         cmd_tried(OPT.get("out")); return 0
+    if cmd == "cvtune":
+        cmd_cvtune(OPT.get("out")); return 0
     if cmd == "scan_cv":
         cmd_scan_cv(OPT.get("out")); return 0
     if cmd == "recheck":
@@ -842,7 +913,19 @@ def main():
     if len(ARGS) >= 2 and ARGS[0].replace(".", "").isdigit():
         K, D = int(ARGS[0]), float("inf") if ARGS[1] == "inf" else float(ARGS[1])
         f = ARGS[2] if len(ARGS) > 2 else "E010"
-        print(f"{value(K, D, f, forms, coefs):.9f}")
+        v = value(K, D, f, forms, coefs)
+        print(f"{v:.9f}")
+        if not math.isinf(D):
+            x = K / (D - 2); est = rd("solver/newmath/period_every_est_E010.csv")
+            reg = "k 2 to 3, x any" if 2 <= K <= 3 else "k 1 (extrapolation)" if K == 1 else "k 4 to 50, x up to 0.3" if x <= 0.3 else "k 4 to 50, x 0.3 to 1" if x <= 1 else "k 4 to 50, x above 1"
+            e = [q for q in est if q["region"] == reg]
+            if K >= 4 and x > XCUT:
+                e = []
+            print(f"x = {x:.4f}; error estimate {(str(e[0]['estimate_pct']) + '% (worst left-out miss of ' + repr(reg) + ', E010)') if e else 'none'}; worst miss in the fit {forms[f]['bar']}% or less" + (" ; solution 1: the estimate is for leaving it out" if K == 1 else ""))
+            if K >= 4 and x > XCUT:
+                print(f"outside the solved range: continued linearly in k from x = {XCUT} (the solved rows end at x = 1.33; tested to 0.7% at 0.5 beyond a cut at 0.8)")
+            if D < forms[f]["Dmin"]:
+                print(f"below the form's lowest D ({forms[f]['Dmin']:g}): not fitted")
         return 0
     print(__doc__)
     return 2
