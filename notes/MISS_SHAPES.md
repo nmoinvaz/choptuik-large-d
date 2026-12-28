@@ -39,8 +39,7 @@ scatter helps in 0.00. Shuffle: the share of 200 label shuffles that help.
   20, 30, 40, 50 it goes 0.57, 0.27, 0.16, 0.20, 0.13% → 0.069, 0.11, 0.22, 0.097, 0.027%: row 30 (three values) is
   worse. On the ten blind tests of EVEN_SPACING.md 7 (`miss_shapes_blind.csv`) the law's rms is 0.140%, with the bend
   0.109% (k) and 0.0016% (chosen); the worst is 0.27%, 0.22% and 0.0026%, the last as small as the stored errors (0.001
-  to 0.006%). At 6 to 11 the bend's worst (0.0047%) is above the stored errors (0.0001%): not exact. Median now →
-  chosen: 0.45 → 0.0006 and 0.12 → 0.0019.
+  to 0.006%). At 6 to 11 the bend's worst (0.0047%) is above the stored errors (0.0001%): not exact.
 - **b.** The bend beats the rule in every row (7 of 7 with k, 6 of 6 chosen). The rival's worst miss is below the bend's
   with k but its median is larger (0.025% against 0.0035%); the median goes 0.018 → 0.0033%.
 - **d, e.** The planted bend is found, but there are 6 values in 2 rows (d, chosen) and 9 in 2 rows (e), and 14% (d) and
@@ -63,12 +62,13 @@ scatter helps in 0.00. Shuffle: the share of 200 label shuffles that help.
 
 - **Post hoc changes**, after the first run: (i) it took the three nearest rows that reach s, which at k ≥ 15 reached
   back to solutions 5 to 7; now the three rows just below must all reach s (`--cover=nearest` keeps the old rule: a15-50
-  goes 0.57 → 2.15%, no help); (ii) c2, c3 and the variable "chosen" were added after c and a had been seen. The
-  registered result is the k column. The chosen variable is picked from earlier rows only, but on the same tables and
-  left-out values.
-- A distance in k hurts. With one row left out (`--lag=1`) a6-11 goes 2.74 → 0.90% and a15-50 and b do not help; with
-  two (`--lag=2`) nothing helps. The forecasts for b (B = 100 from the rows B = 32, 40, 50) are at the lag-2 distance,
-  so their bend, 0.006 to 0.055% below the rule, is not supported.
+  goes 0.57 → 2.15% with k, no help, and 0.020% chosen); (ii) c2, c3 and the variable "chosen" were added after c and a
+  had been seen. The registered result is the k column. The chosen variable is picked from earlier rows only, on the
+  same tables.
+- A distance in k hurts the registered variable: with one row left out (`--lag=1`) a6-11 goes 2.74 → 0.90% and a15-50
+  and b do not help; with two (`--lag=2`) nothing helps. The chosen variable keeps a (2.43 → 0.022%, 0.57 → 0.021% at
+  lag 2) but not b (0.034 → 0.031%). The forecasts for b (B = 100 from the rows B = 32, 40, 50) are at the lag-2
+  distance, so their bend, 0.006 to 0.055% below the rule, is not supported.
 - Entries with 2 or 3 target rows (d, e) cannot separate a bend from chance. The numbers are the worst and the median
   over left-out values, not fits or enclosures. No sentence says a method is new: the carry-on is a fit in 1/k of a miss
   at fixed place, like the fixed-x fits of LIMIT_CURVE_MISS.md. Why the misses are smooth is not derived here (task
