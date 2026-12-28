@@ -29,3 +29,8 @@ takes its `--inner nk --target nk` options. Every name `hp/i1163/far_eval.py` ta
 `octo_corrector`; `band_coeffs` and `band_field` from `pinning`. With `--far_hp` set to main's `hp/` it loads from main,
 and its modes need a kernel with form S (`--far_site`). Its `step` mode takes one `NK.step`, which the floor rule leaves
 as it was.
+
+`hp/score_extrap_release.py` scores a 1/n extrapolated start of `hp/extrap_tail.py` against the released far-point
+harmonic (F461, #1161): HIT, WATCH or MISS on the start's error, and a G test of the stage's shift. It reads stored
+states and logs only, from the raw folder I1161-mm5; `--selftest` plants every verdict and needs none of them
+(`--mutate=released|shift` needs the stored files).
