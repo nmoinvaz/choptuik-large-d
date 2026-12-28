@@ -91,7 +91,7 @@ def peak():
     t0 = time.time()
     if KW.get("lean", "1") == "1": r = op_upper_lean(make)
     else: M = make(); r = (fb.op_upper(M)[0] + fb.wround(M),); del M
-    print(f"lean={KW.get('lean', '1')} shape {m}x{n}: {r[0]!r} in {time.time() - t0:.0f} s, peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2.0 ** 20:.2f} GiB")
+    print(f"lean={KW.get('lean', '1')} shape {m}x{n}: {r[0]!r} in {time.time() - t0:.0f} s, peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2.0 ** 30 if sys.platform == "darwin" else 2.0 ** 20):.2f} GiB")
     return 0
 
 

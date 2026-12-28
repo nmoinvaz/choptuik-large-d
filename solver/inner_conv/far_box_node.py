@@ -5,7 +5,7 @@
         enclose=1 first makes the two enclosures of the centre's fields (far_weighted_cert.py fields, X 1.02 SG 0.2 and X 1.2 SG 0.02) into DIR, in two processes at once, and uses them;
         otherwise F and FX are read. Parts, each timed with the peak resident memory after it: enclosure, section (FFT), float block (X', a_dag, a), b_N (float product with its bound),
         c, d_N, certified a_dag, certified a (exact product), the errors of the section and the FFT rounding bound, bQ, tails, defect of the centre.
-    far_box_node.py check [--mutate=nobound|noround]     small case against far_weighted_block.block_constants (the exact b_N): the node's certified constants are not below the
+    far_box_node.py check [--mutate=nobound|noround|norss]     small case against far_weighted_block.block_constants (the exact b_N): the node's certified constants are not below the
         reference's, and the float product's bound covers the actual difference; exit 1 when a check fails
 The certified a and b_N carry a_dag times the FFT's rounding bound of the block rows, c and d_N the bound of all rows (far_box_fft.FFTMats.rounding). Python-flint 0.9.0, numpy."""
 import hashlib
@@ -52,8 +52,13 @@ def source_hashes():
             if getattr(m, "__file__", None) and os.path.abspath(m.__file__).startswith(root) and os.path.isfile(m.__file__)}
 
 
+def rss_div(platform=sys.platform):
+    """ru_maxrss is in bytes on macOS and in kB elsewhere"""
+    return 2.0 ** 30 if platform == "darwin" and MUTATE != "norss" else 2.0 ** 20
+
+
 def rss_gib():
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2.0 ** 20
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / rss_div()
 
 
 class Log:
@@ -75,7 +80,7 @@ def enclose(center, tmp, threads, py):
                                    stdout=open(os.path.join(tmp, tag + ".log"), "w"), stderr=subprocess.STDOUT, env=env, cwd=HERE))
     rc = [p.wait() for p in ps]
     if any(rc): raise SystemExit(f"enclosure failed, exit codes {rc}")
-    return outs[0], outs[1], time.time() - t0, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 2.0 ** 20
+    return outs[0], outs[1], time.time() - t0, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / rss_div()
 
 
 def node_constants(mt, J, M, M2, Lm, J0, fl, log, sw=2.0, mutate=None, probe=None):
@@ -153,6 +158,7 @@ def check():
         ok(f"certified {k} not below the exact-product reference's float value", out["cert"][k] >= ref["float"][k] * (1 - 1e-12), (out["cert"][k], ref["float"][k]))
     ok("float b_N within the certified one", out["float"]["bN"] <= out["cert"]["bN"], (out["float"]["bN"], out["cert"]["bN"]))
     ok("the product bound is below 1e-6 of b_N", out["hat"]["bN"] - ref["hat"]["bN"] < 1e-6 * max(ref["hat"]["bN"], 1e-300), (out["hat"]["bN"], ref["hat"]["bN"]))
+    ok("the peak memory is read in GiB on macOS (bytes) and on Linux (kB)", rss_div("darwin") == 2.0 ** 30 and rss_div("linux") == 2.0 ** 20, (rss_div("darwin"), rss_div("linux")))
     print("exit", 1 if bad else 0); return 1 if bad else 0
 
 
