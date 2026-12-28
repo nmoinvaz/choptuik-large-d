@@ -198,5 +198,11 @@ check("item 5: any other initial value is not periodic (difference grows by E_T 
       abs((mo - (m0 + 1e-2)) - 1e-2 * (ET - 1)) < 1e-9 and abs(1e-2 * (ET - 1)) > 1e-5)
 check("item 5: n/2 - 1 + gbar != 0 here", n / 2 - 1 + gbar != 0)
 
+# resonance, n/2 - 1 + gbar = 0 (eps = 0, D = 4 - 2x): E_T = 1, so m(T) - m(0) = P_T whatever m(0) is. No periodic solution unless P_T = 0.
+nf = float(2 * (1 - gbar))
+PT_res = rk4(0.0, 0.0, 1.0, N)
+check("item 5 (not in Lean): at n/2 - 1 + gbar = 0 the forced equation has no periodic solution, m(T) - m(0) = P_T != 0",
+      abs(math.exp(float((1 - F(nf).limit_denominator(10 ** 9) / 2) - gbar)) - 1) < 1e-12 and abs(PT_res) > 1e-4, f"P_T {PT_res:.4e}")
+
 print("exit", 1 if fails else 0)
 sys.exit(1 if fails else 0)
