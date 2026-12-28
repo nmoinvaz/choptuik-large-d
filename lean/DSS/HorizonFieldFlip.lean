@@ -158,6 +158,105 @@ theorem horizon_field_flip {D h x τ₀ B C c a P Ag W A₀ : ℝ} {γ pP b g p 
   calc |m τ 0 - mA h (D - 2) (γ τ) (pP τ) 0| ≤ |m τ 0| + |mA h (D - 2) (γ τ) (pP τ) 0| := abs_sub _ _
     _ ≤ _ := add_le_add this h2
 
+/-! ### Item 5: an instance, with the free part not zero -/
+
+/-- The ray of the instance, `ℓ(τ) = ln (1 + e^{−τ})`: with `K = e^s` it solves `ℓ' = −1/K(τ + ℓ)`, and `τ + ℓ = ln (e^τ + 1)`. -/
+def rayℓ (τ : ℝ) : ℝ := Real.log (1 + Real.exp (-τ))
+
+/-- The free part of the instance along the ray, `μr = e^{(1 − n/2)(τ + ℓ)}` (`m = e^{(1 − n/2) s}`, `mP = 0`). -/
+def instμ (D τ : ℝ) : ℝ := Real.exp ((1 - (D - 2) / 2) * (τ + rayℓ τ))
+
+/-- The field's free part along the ray, `ph(τ) = −∫₀^τ μr/Kr`. -/
+def instPh (D τ : ℝ) : ℝ := -∫ t in (0 : ℝ)..τ, instμ D t / Real.exp (t + rayℓ t)
+
+theorem rayℓ_continuous : Continuous rayℓ :=
+  Continuous.log (by fun_prop) (fun τ => (by positivity : (0 : ℝ) < 1 + Real.exp (-τ)).ne')
+
+theorem rayℓ_nonneg (τ : ℝ) : 0 ≤ rayℓ τ :=
+  Real.log_nonneg (by linarith [Real.exp_pos (-τ)])
+
+theorem exp_ray (τ : ℝ) : Real.exp (τ + rayℓ τ) = Real.exp τ + 1 := by
+  unfold rayℓ
+  rw [Real.exp_add, Real.exp_log (by positivity), mul_add, mul_one, ← Real.exp_add]
+  simp
+
+theorem ray_nonneg (τ : ℝ) : 0 ≤ τ + rayℓ τ := by
+  have h1 : 1 ≤ Real.exp (τ + rayℓ τ) := by rw [exp_ray]; linarith [Real.exp_pos τ]
+  have := Real.log_le_log one_pos h1
+  rw [Real.log_one, Real.log_exp] at this
+  exact this
+
+theorem rayℓ_hasDerivAt (τ : ℝ) : HasDerivAt rayℓ (-(1 / Real.exp (τ + rayℓ τ))) τ := by
+  have h1 : HasDerivAt (fun τ => 1 + Real.exp (-τ)) (-Real.exp (-τ)) τ := by
+    have := ((hasDerivAt_id τ).neg.exp).const_add 1
+    simpa using this
+  have h2 := h1.log (by positivity : (1 + Real.exp (-τ)) ≠ 0)
+  refine h2.congr_deriv ?_
+  rw [exp_ray]
+  have h3 : Real.exp (-τ) * Real.exp τ = 1 := by rw [← Real.exp_add]; simp
+  have := Real.exp_pos τ
+  have := Real.exp_pos (-τ)
+  field_simp
+  nlinarith [h3]
+
+theorem instμ_continuous (D : ℝ) : Continuous (instμ D) := by
+  unfold instμ
+  have := rayℓ_continuous
+  fun_prop
+
+theorem instPh_hasDerivAt (D τ : ℝ) : HasDerivAt (instPh D) (-(instμ D τ / Real.exp (τ + rayℓ τ))) τ := by
+  have hc : Continuous fun t => instμ D t / Real.exp (t + rayℓ t) :=
+    (instμ_continuous D).div (by have := rayℓ_continuous; fun_prop) (fun t => (Real.exp_pos _).ne')
+  exact ((hc.integral_hasStrictDerivAt 0 τ).hasDerivAt).neg
+
+/-- With constant data (`γ = pP = p = 0`, `b = 1`, `K = e^s`, `x = 0`) the antiperiodic solution is `0`. -/
+theorem mA_zero_data (h n s : ℝ) : mA h n (fun _ => 0) (fun _ => 0) s = 0 := by
+  simp [mA, Jint]
+
+/-- Item 5. All hypotheses of `horizon_field_flip` hold for explicit data, for every `2 < D < 6` (`ε = (D − 4)/2 < 1`; `D = 4` is
+`ε = 0`): `γ = pP = g = p = 0`, `b = 1`, `K = e^s`, `c = a = 1`, `C = 0`, `x = 0`, `m = e^{(1 − n/2) s}` (free part `A = 1 ≠ 0`),
+the ray `ℓ = ln (1 + e^{−τ})`, `Kr = e^τ + 1`. The conclusion is the capstone's for these data: `ln r − ln r∞ = ∫_τ^∞ 1/Kr` and
+`c' y^e ≤ |ph − ph∞| ≤ C' y^e` with `e = (D − 2)/2`. The periodic part of the field is `0` here (`pP = 0`): the instance tests the
+free part, the rate, the ray and the constants, not the forced part. -/
+theorem capstone_instance {D : ℝ} (hD : 2 < D) (hD6 : D < 6) :
+    (∃ ℓinf : ℝ, Tendsto rayℓ atTop (𝓝 ℓinf) ∧
+      ∀ τ, 0 ≤ τ → rayℓ τ - ℓinf = ∫ t in Ioi τ, 1 / Real.exp (t + rayℓ t)) ∧
+    ∃ c' C' τ₁ phI : ℝ, 0 < c' ∧ 0 ≤ τ₁ ∧ Tendsto (instPh D) atTop (𝓝 phI) ∧ ∀ τ, τ₁ ≤ τ →
+      c' * (∫ t in Ioi τ, 1 / Real.exp (t + rayℓ t)) ^ ((D - 2) / (2 * (1 - 0))) ≤ |instPh D τ - phI| ∧
+      |instPh D τ - phI| ≤ C' * (∫ t in Ioi τ, 1 / Real.exp (t + rayℓ t)) ^ ((D - 2) / (2 * (1 - 0))) := by
+  refine horizon_field_flip (D := D) (h := 1) (x := 0) (τ₀ := 0) (B := 0) (C := 0) (c := 1) (a := 1) (P := 0)
+    (Ag := |1 - (D - 2) / 2|) (W := 1) (A₀ := 1)
+    (γ := fun _ _ => 0) (pP := fun _ _ => 0) (b := fun _ _ => 1) (g := fun _ _ => 0) (p := fun _ _ => 0)
+    (K := fun _ s => Real.exp s) (m := fun _ s => Real.exp ((1 - (D - 2) / 2) * s)) (A := fun _ => 1)
+    (Kr := fun τ => Real.exp (τ + rayℓ τ)) (μr := instμ D) (ℓ := rayℓ) (ph := instPh D)
+    one_pos hD (by norm_num) (fun _ _ => continuous_const) (fun _ _ => fun _ => rfl)
+    (fun _ _ => continuous_const) (fun _ _ _ => by simp) (fun _ _ _ => one_pos)
+    (fun _ _ => fun _ => rfl) (fun _ _ s => by simpa using hasDerivAt_const s (1 : ℝ))
+    (fun _ _ => by simp [mean]) (fun _ _ s => by simp) (fun _ _ s => by simp) (fun _ _ => by simp)
+    (fun _ _ => continuous_const) (fun _ _ => continuous_const)
+    (fun _ _ s _ => by simpa using (Real.hasDerivAt_exp s).hasDerivWithinAt) (fun _ _ => by simp)
+    one_pos one_pos (fun _ _ s => by simp [Pf, Phi, mean])
+    (fun _ _ s _ => by simp) (fun _ _ s hs => by simp) (fun _ _ s hs => by simp)
+    (fun _ _ s _ => ?_) ?_ one_pos ?_ (fun _ _ => by simp) (fun _ _ => rfl)
+    (fun τ _ => by simp [instμ, mA_zero_data]) (fun τ _ => rayℓ_hasDerivAt τ)
+    (fun τ _ => ray_nonneg τ) ⟨0, fun τ _ => rayℓ_nonneg τ⟩ ?_ (instμ_continuous D).continuousOn
+    (fun τ _ => instPh_hasDerivAt D τ)
+  · have h1 := ((hasDerivAt_id s).const_mul (1 - (D - 2) / 2)).exp
+    refine h1.hasDerivWithinAt.congr_deriv ?_
+    simp only [id]; ring
+  · unfold eps
+    rw [div_lt_one (by norm_num)]
+    linarith
+  · intro τ _
+    refine tendsto_const_nhds.congr (fun s => ?_)
+    simp only [mA_zero_data, sub_zero, Eg, Eint]
+    rw [intervalIntegral.integral_const, smul_eq_mul]
+    rw [← Real.exp_sub]
+    simp only [sub_zero, mul_comm s]
+    simp
+  · have := rayℓ_continuous
+    exact (by fun_prop : Continuous fun τ => Real.exp (τ + rayℓ τ)).continuousOn
+
 end
 
 end DSS.HorizonFieldFlip
