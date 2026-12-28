@@ -2,6 +2,8 @@ import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Normed.Lp.PiLp
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
 # The sharper bound of the second derivative (`nk_point.py` `curvature`, `grow`, `slope`; #1329, leancurv2, rows 118 and on)
@@ -307,5 +309,43 @@ theorem second_diff_power_series {p : FormalMultilinearSeries ℂ V W} {s : ℕ 
   second_diff_series hps hsum (fun h hh => hf.hasSum (by rw [Metric.mem_eball, edist_dist, dist_zero_right]; exact (ENNReal.ofReal_lt_ofReal_iff ((norm_nonneg h).trans_lt hh)).2 hh)) hrt hx u
 
 end Series
+
+section Polarization
+
+/-- `ℂ²` with the `ℓ¹` norm `‖h‖ = |h₀| + |h₁|`, where the polarization constant of the quadratic form `h₀ h₁` is `2`. -/
+abbrev L1 : Type := PiLp 1 (fun _ : Fin 2 => ℂ)
+
+/-- The coordinate maps of `L1`. -/
+noncomputable abbrev pj (i : Fin 2) : L1 →L[ℂ] ℂ := PiLp.proj (𝕜 := ℂ) 1 (fun _ : Fin 2 => ℂ) i
+
+/-- The first unit vector. -/
+noncomputable def e0 : L1 := WithLp.toLp 1 (fun i : Fin 2 => if i = 0 then (1 : ℂ) else 0)
+
+/-- The second unit vector. -/
+noncomputable def e1 : L1 := WithLp.toLp 1 (fun i : Fin 2 => if i = 1 then (1 : ℂ) else 0)
+
+/-- **The one-direction form of the hypothesis is not enough.** On `ℓ¹` of dimension two, `f(h) = h₀ h₁` satisfies `|f(h)| ≤ ¼ ‖h‖²` for every `h`, so a bound on the
+homogeneous part along one direction holds with `s₂ = ¼` and all other `sₖ = 0`, whose `S″ = Σ k(k−1) sₖ r^(k−2) = 2 s₂ = ½`. But `Df(e₀) e₁ − Df(0) e₁ = 1`, twice `S″ ‖e₀‖ ‖e₁‖`:
+the bilinear form `(h, k) ↦ (h₀k₁ + h₁k₀)/2` has norm `½`, not `¼`. `second_diff_series` needs `‖p k‖ ≤ sₖ` for the `k`-linear maps. -/
+theorem one_direction_not_enough :
+    (∀ h : L1, ‖h.ofLp 0 * h.ofLp 1‖ ≤ 1 / 4 * ‖h‖ ^ 2) ∧
+    (∑' k : ℕ, (k : ℝ) * ((k : ℝ) - 1) * (if k = 2 then 1 / 4 else 0) * (1 : ℝ) ^ (k - 2)) * ‖e0 - 0‖ * ‖e1‖ <
+      ‖fderiv ℂ (fun h : L1 => h.ofLp 0 * h.ofLp 1) e0 e1 - fderiv ℂ (fun h : L1 => h.ofLp 0 * h.ofLp 1) 0 e1‖ := by
+  refine ⟨fun h => ?_, ?_⟩
+  · rw [PiLp.norm_eq_of_L1, Fin.sum_univ_two, norm_mul]
+    nlinarith [sq_nonneg (‖h.ofLp 0‖ - ‖h.ofLp 1‖)]
+  · have hn0 : ‖e0‖ = 1 := by simp [PiLp.norm_eq_of_L1, Fin.sum_univ_two, e0]
+    have hn1 : ‖e1‖ = 1 := by simp [PiLp.norm_eq_of_L1, Fin.sum_univ_two, e1]
+    have hs : (∑' k : ℕ, (k : ℝ) * ((k : ℝ) - 1) * (if k = 2 then 1 / 4 else 0) * (1 : ℝ) ^ (k - 2)) = 1 / 2 := by
+      rw [tsum_eq_single 2]
+      · norm_num
+      · intro k hk; simp [hk]
+    have hd : ∀ x : L1, HasFDerivAt (fun h : L1 => h.ofLp 0 * h.ofLp 1) (x.ofLp 0 • pj 1 + x.ofLp 1 • pj 0) x := fun x =>
+      (pj 0).hasFDerivAt.fun_mul (pj 1).hasFDerivAt
+    rw [(hd e0).fderiv, (hd 0).fderiv, hs, sub_zero, hn0, hn1]
+    simp [e0, e1, pj]
+    norm_num
+
+end Polarization
 
 end DSS.NKMajorant
