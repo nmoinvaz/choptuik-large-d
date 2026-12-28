@@ -26,9 +26,10 @@ fn column<'a, const F: usize, const I: usize, const C: usize>(
     }
     let (i0, i1) = if C < n { (0, C) } else { (C - n + 1, n - 1) };
     let (mut lo, mut hi) = (0u128, 0i128);
-    terms.for_each(|(a, b)| {
+    // a plain loop: through `for_each` the body was not inlined
+    for (a, b) in terms {
         let (a, b) = (a.words(), b.words());
-        for i in i0..=i1 {
+        for i in i0..i1 + 1 {
             let j = C - i;
             // the top words carry the signs
             if i == n - 1 || j == n - 1 {
@@ -51,7 +52,7 @@ fn column<'a, const F: usize, const I: usize, const C: usize>(
                 hi += (p >> 64) as i128;
             }
         }
-    });
+    }
     let lo = (lo as i128) + *carry;
     if C >= F {
         r.words_mut()[C - F] = lo as u64;

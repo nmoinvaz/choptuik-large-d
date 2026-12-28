@@ -16,9 +16,12 @@ fn along<'a, N: Num, S: Simd>(
     at: usize,
     k: usize,
 ) -> impl Iterator<Item = (N::F<'a, S>, N::F<'a, S>)> + Clone {
-    let x = &x[at..][..k + 1];
-    let y = &y[at..][..k + 1];
-    (lo..=k).map(move |l| (N::factor::<S>(&x[l]), N::factor::<S>(&y[k - l])))
+    let terms = (k + 1).saturating_sub(lo);
+    let x = &x[at..][..k + 1][k + 1 - terms..];
+    let y = &y[at..][..terms];
+    x.iter()
+        .zip(y.iter().rev())
+        .map(|(x, y)| (N::factor::<S>(x), N::factor::<S>(y)))
 }
 
 struct Conv<'a, 'p, N: Num> {
@@ -26,6 +29,7 @@ struct Conv<'a, 'p, N: Num> {
     stride: usize,
     k: usize,
     pairs: &'a [Pair<'p, N>],
+    points: usize,
 }
 
 impl<N: Num> Kernel for Conv<'_, '_, N> {
@@ -37,13 +41,20 @@ impl<N: Num> Kernel for Conv<'_, '_, N> {
             stride,
             k,
             pairs,
+            points,
         } = self;
         for (b, o) in out.iter_mut().enumerate() {
+            let lanes = points.saturating_sub(b * W).min(W);
             let s = if N::TRUNCATES {
                 // each pair's sum is cut off by itself
                 let mut s = None;
                 for pair in pairs {
-                    s = Some(N::sum::<S>(s, along::<N, S>(pair, b * stride, k), None));
+                    s = Some(N::sum::<S>(
+                        s,
+                        along::<N, S>(pair, b * stride, k),
+                        None,
+                        lanes,
+                    ));
                 }
                 s.expect("a pair")
             } else {
@@ -53,6 +64,7 @@ impl<N: Num> Kernel for Conv<'_, '_, N> {
                         .iter()
                         .flat_map(move |p| along::<N, S>(p, b * stride, k)),
                     None,
+                    lanes,
                 )
             };
             N::store::<S>(s, o);
@@ -60,13 +72,21 @@ impl<N: Num> Kernel for Conv<'_, '_, N> {
     }
 }
 
-/// out[b] = sum of x[b*stride + l] y[b*stride + k - l] over lo <= l <= k and over the pairs (x, y, lo)
-pub fn conv<N: Num>(out: &mut [N::Block], stride: usize, k: usize, pairs: &[Pair<'_, N>]) {
+/// out[b] = sum of x[b*stride + l] y[b*stride + k - l] over lo <= l <= k and over the pairs (x, y, lo), at the first
+/// `points` lanes of out
+pub fn conv<N: Num>(
+    out: &mut [N::Block],
+    stride: usize,
+    k: usize,
+    pairs: &[Pair<'_, N>],
+    points: usize,
+) {
     simd::dispatch(Conv::<N> {
         out,
         stride,
         k,
         pairs,
+        points,
     });
 }
 
@@ -75,13 +95,20 @@ struct Apply<'a, N: Num, X: Fn(usize) -> N::T> {
     n: usize,
     x: X,
     a: &'a [N::Block],
+    points: usize,
 }
 
 impl<N: Num, X: Fn(usize) -> N::T> Kernel for Apply<'_, N, X> {
     type Output = ();
     #[inline(always)]
     fn run<S: Simd>(self) {
-        let Apply { out, n, x, a } = self;
+        let Apply {
+            out,
+            n,
+            x,
+            a,
+            points,
+        } = self;
         let nb = out.len();
         let x: Vec<N::T> = (0..n).map(x).collect();
         for (b, o) in out.iter_mut().enumerate() {
@@ -89,15 +116,28 @@ impl<N: Num, X: Fn(usize) -> N::T> Kernel for Apply<'_, N, X> {
                 .iter()
                 .enumerate()
                 .map(|(m, x)| (N::single::<S>(x), N::factor::<S>(&a[m * nb + b])));
-            N::store::<S>(N::sum::<S>(None, products, None), o);
+            let lanes = points.saturating_sub(b * W).min(W);
+            N::store::<S>(N::sum::<S>(None, products, None, lanes), o);
         }
     }
 }
 
-/// out = sum over m < n of x(m) times column m of a, the columns out.len() blocks each
-pub fn apply<N: Num>(out: &mut [N::Block], n: usize, x: impl Fn(usize) -> N::T, a: &[N::Block]) {
+/// out = sum over m < n of x(m) times column m of a, the columns out.len() blocks each, at the first `points` lanes
+pub fn apply<N: Num>(
+    out: &mut [N::Block],
+    n: usize,
+    x: impl Fn(usize) -> N::T,
+    a: &[N::Block],
+    points: usize,
+) {
     assert!(a.len() >= n * out.len());
-    simd::dispatch(Apply::<N, _> { out, n, x, a });
+    simd::dispatch(Apply::<N, _> {
+        out,
+        n,
+        x,
+        a,
+        points,
+    });
 }
 
 /// a coefficient, the blocks it takes and their step from one output block to the next
@@ -127,7 +167,7 @@ impl<N: Num> Kernel for Lin<'_, '_, N> {
             let products = terms
                 .iter()
                 .map(|(c, x, xs)| (N::single::<S>(c), N::factor::<S>(&x[b * xs])));
-            let s = N::sum::<S>(before, products, None);
+            let s = N::sum::<S>(before, products, None, W);
             N::store::<S>(s, &mut out[b * step]);
         }
     }
@@ -166,7 +206,7 @@ impl<N: Num> Kernel for AddTo<'_, N> {
         for b in 0..n {
             let before = Some(N::load::<S>(&out[b * step]));
             let after = Some(N::load::<S>(&x[b * xs]));
-            let s = N::sum::<S>(before, std::iter::empty(), after);
+            let s = N::sum::<S>(before, std::iter::empty(), after, W);
             N::store::<S>(s, &mut out[b * step]);
         }
     }
@@ -255,6 +295,7 @@ struct Mix<'a, 'p, N: Num> {
     from: usize,
     to: usize,
     low: Option<&'a mut [usize]>,
+    lanes: usize,
 }
 
 impl<N: Num> Kernel for Mix<'_, '_, N> {
@@ -268,6 +309,7 @@ impl<N: Num> Kernel for Mix<'_, '_, N> {
             from,
             to,
             mut low,
+            lanes,
         } = self;
         let mut pivot: Vec<N::Block> = Vec::with_capacity(mixing.order.len());
         for l in from..to {
@@ -285,7 +327,7 @@ impl<N: Num> Kernel for Mix<'_, '_, N> {
                     .zip(&pivot)
                     .map(|(c, x)| (N::single::<S>(c), N::factor::<S>(x)));
                 let own = (!mixing.used[q]).then(|| N::load::<S>(&part[l]));
-                let s = N::sum::<S>(None, products, own);
+                let s = N::sum::<S>(None, products, own, lanes);
                 let block = &mut part[l];
                 N::store::<S>(s, block);
                 let mut any = false;
@@ -306,7 +348,7 @@ impl<N: Num> Kernel for Mix<'_, '_, N> {
     }
 }
 
-/// combine the parts' blocks from..to, one slice a part. Where `low` is given the blocks are powers: part q is skipped
+/// combine the parts' blocks from..to, one slice a part, at the first `lanes` lanes. Where `low` is given the blocks are powers: part q is skipped
 /// below first[q], and low[q] is lowered to the first of its powers that stays.
 pub fn mix<N: Num>(
     mixing: &Mixing<N>,
@@ -315,6 +357,7 @@ pub fn mix<N: Num>(
     from: usize,
     to: usize,
     low: Option<&mut [usize]>,
+    lanes: usize,
 ) {
     simd::dispatch(Mix::<N> {
         mixing,
@@ -323,5 +366,6 @@ pub fn mix<N: Num>(
         from,
         to,
         low,
+        lanes,
     });
 }

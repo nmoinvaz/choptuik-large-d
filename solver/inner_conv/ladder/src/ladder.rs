@@ -165,7 +165,8 @@ impl<N: Num> Tables<N> {
         let m = if odd { self.k } else { self.ke };
         let mut out = vec![N::ZERO; (2 * m).div_ceil(W)];
         let table = &self.to_modes[usize::from(!odd)];
-        kern::apply::<N>(&mut out, self.g, |i| N::get(&f[i / W], i % W), table);
+        let x = |i: usize| N::get(&f[i / W], i % W);
+        kern::apply::<N>(&mut out, self.g, x, table, 2 * m);
         let h = (0..2 * m).map(|i| N::get(&out[i / W], i % W));
         if N::TRUNCATES {
             h.map(|x| x * self.inv_g).collect()
@@ -177,7 +178,8 @@ impl<N: Num> Tables<N> {
     /// 2 Re sum h_mu e^(i mu theta) on the grid, the mean once
     fn grid(&self, h: &[N::T], odd: bool) -> Vec<N::Block> {
         let mut f = vec![N::ZERO; self.nb];
-        kern::apply::<N>(&mut f, h.len(), |m| h[m], &self.to_grid[usize::from(!odd)]);
+        let table = &self.to_grid[usize::from(!odd)];
+        kern::apply::<N>(&mut f, h.len(), |m| h[m], table, self.g);
         if N::TRUNCATES {
             for i in 0..self.g {
                 let x = N::get(&f[i / W], i % W);
@@ -339,9 +341,10 @@ fn cauchy<N: Num>(
     let mut f = vec![N::ZERO; t.nb];
     let s = t.j + 3;
     match *pairs {
-        [(a, b, lo)] => kern::conv::<N>(&mut f, s, k, &[(&a.g, &b.g, lo)]),
+        [(a, b, lo)] => kern::conv::<N>(&mut f, s, k, &[(&a.g, &b.g, lo)], t.g),
         [(a, b, lo), (c, d, l1)] => {
-            kern::conv::<N>(&mut f, s, k, &[(&a.g, &b.g, lo), (&c.g, &d.g, l1)])
+            let pairs = [(&a.g[..], &b.g[..], lo), (&c.g[..], &d.g[..], l1)];
+            kern::conv::<N>(&mut f, s, k, &pairs, t.g)
         }
         _ => unreachable!(),
     }
@@ -735,6 +738,7 @@ struct Job<'a, N: Num> {
     to: usize,
     powers: bool,
     low: Vec<usize>,
+    lanes: usize,
 }
 
 /// Combine the parts after row k by elimination on Y_(k+1), pivots from the harmonics r0 up while they exceed 1. The
@@ -871,6 +875,11 @@ fn eliminate<N: Num>(
                 to: if powers { k + 2 } else { ROWS },
                 powers,
                 low: vec![k + 2; m],
+                lanes: if powers {
+                    (t.g - i % t.nb * W).min(W)
+                } else {
+                    W
+                },
             }
         })
         .collect();
@@ -888,7 +897,15 @@ fn eliminate<N: Num>(
     parallel(threads, &mut jobs, |job| {
         let from = if job.powers { l0 } else { 0 };
         let low = job.powers.then_some(&mut job.low[..]);
-        kern::mix::<N>(&mixing, &mut job.parts, &first, from, job.to, low);
+        kern::mix::<N>(
+            &mixing,
+            &mut job.parts,
+            &first,
+            from,
+            job.to,
+            low,
+            job.lanes,
+        );
     });
     let lows: Vec<usize> = (0..m)
         .map(|q| jobs.iter().map(|j| j.low[q]).min().unwrap_or(k + 2))

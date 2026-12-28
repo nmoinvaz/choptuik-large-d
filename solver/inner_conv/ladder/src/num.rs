@@ -79,12 +79,14 @@ pub trait Num: Copy + Send + Sync + 'static {
     fn finish<S: Simd>(a: Self::Acc<S>) -> Self::V<S>;
     fn factor<S: Simd>(b: &Self::Block) -> Self::F<'_, S>;
     fn single<S: Simd>(x: &Self::T) -> Self::F<'_, S>;
-    /// a whole sum: `before`, x y over the products, `after`; the two outer terms are added as they are
+    /// a whole sum: `before`, x y over the products, `after`; the two outer terms are added as they are. From lane
+    /// `lanes` on every term is zero.
     #[inline(always)]
     fn sum<'a, S: Simd>(
         before: Option<Self::V<S>>,
         products: impl Iterator<Item = (Self::F<'a, S>, Self::F<'a, S>)> + Clone,
         after: Option<Self::V<S>>,
+        _lanes: usize,
     ) -> Self::V<S> {
         let one = Self::splat::<S>(<Self::T as crate::scalar::Scalar>::ONE);
         let mut a = Self::zero::<S>();
@@ -587,8 +589,13 @@ impl<const F: usize, const I: usize, const N: usize> Num for Fix<F, I, N> {
         before: Option<Self::Block>,
         products: impl Iterator<Item = (Lanes<'a, Fixed<F, I>>, Lanes<'a, Fixed<F, I>>)> + Clone,
         after: Option<Self::Block>,
+        lanes: usize,
     ) -> Self::Block {
         std::array::from_fn(|j| {
+            // no vector does the spare lanes for free
+            if j >= lanes {
+                return Fixed::ZERO;
+            }
             let mut s = Fixed::dot(products.clone().map(|(x, y)| (x.lane(j), y.lane(j))));
             if let Some(x) = &before {
                 s = s + x[j];
