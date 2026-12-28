@@ -413,10 +413,84 @@ def light_cmd():
     return bad
 
 
+# ---------------------------------------------------------------- item 4: the chain
+def chain_data():
+    """{k: (omega, theta, dots)} for solutions 4 to 11 (chain_bend.chains) and 12, 15 (chain_high.csv); dots are rates L, slowest first"""
+    sys.path.insert(0, HERE)
+    saved, sys.argv = sys.argv, sys.argv[:1]
+    import chain_bend as CB  # noqa: E402
+
+    sys.argv = saved
+    lc, tail = inner()
+    S = solved()
+    out = {}
+    for k, (w, dots) in CB.chains().items():
+        out[k] = (w, math.atanh(S[k]["k"]), list(dots))
+    rows = list(csv.DictReader(open(os.path.join(HERE, "chain_high.csv"))))
+    for k in (12, 15):
+        d, seen = [], set()
+        for r in rows:
+            if int(r["solution"]) == k and r["pair"] not in seen:
+                seen.add(r["pair"])
+                d.append(complex(float(r["rate"]), float(r["swing"])))
+        out[k] = (S[k]["w"], math.atanh(S[k]["k"]), d)
+    return CB, out
+
+
+XCUT = float(KW.get("xcut", 5.0))
+
+
+def dlnA_cut(CB, lam, g, xcut=None):
+    """d ln I_-(lam, 2)/d lam on the limit's grid up to X = xcut.  Beyond X = 4 the grid's dG is rounding noise (5.6e-13 at X = 8) that exp((lam - 2) X) amplifies at the high dots"""
+    xcut = XCUT if xcut is None else xcut
+    dG, ls = g[-1]
+    m = CB.E.X <= xcut
+    e = np.exp((lam - 2) * ls[m]) * dG[m]
+    return np.sum(ls[m] * e) / np.sum(e)
+
+
+def chain_cmd():
+    CB, data = chain_data()
+    bad = 0
+    rows = []
+    sgn = -1 if MUT == "conj" else 1
+    print(f"limit's grid cut at X <= {XCUT}")
+    print("sol  omega   dots  slope per dot: Im T meas, Im T limit, Im sum  | Re T meas, Re T limit | |Im lim|/|Im meas| - 1   per-dot phase of the limit (1 wanted)")
+    out = {}
+    for k in sorted(data):
+        if k < 5 or k > 11:
+            continue
+        w, th, dots = data[k]
+        _, _, g = CB.pieces_at(w, th)
+        n = len(dots)
+        Tm = CB.delay(dots)
+        Tl = sgn * np.array([-dlnA_cut(CB, z, g) + math.log(w / 2) - 1j * math.pi / 2 for z in dots])
+        sl = lambda f: float(np.polyfit(np.arange(n), f, 1)[0])
+        d = dict(k=k, w=w, n=n, mi=sl(Tm.imag), li=sl(Tl.imag), si=sl(Tm.imag + Tl.imag), mr=sl(Tm.real), lr=sl(Tl.real))
+        pd = CB.per_dot(dots, g, math.log(w / 2) - 1j * math.pi / 2)
+        d["pd"] = complex(pd.mean())
+        out[k] = d
+        print(f"{k:3d}  {w:.4f}  {n:3d}   {d['mi']:+.4f}  {d['li']:+.4f}  {d['si']:+.4f}   | {d['mr']:+.4f}  {d['lr']:+.4f} |  {abs(d['li'] / d['mi']) - 1:+.3f}   {d['pd']:.3f}")
+        for m in range(n):
+            rows.append([k, m + 1, f"{dots[m].real:.6f}", f"{dots[m].imag:.6f}", f"{Tm[m].real:.4f}", f"{Tm[m].imag:.4f}", f"{Tl[m].real:.4f}", f"{Tl[m].imag:.4f}"])
+    s7 = [out[k] for k in range(7, 12)]
+    bad += say(all(d["mi"] < 0 < d["li"] for d in s7), "Im T falls along the stored chains and rises along the limit's: the sign is wrong, solutions 7 to 11 (the finding; a limit with the right sign fails this line)")
+    bad += say(all(abs(abs(d["li"] / d["mi"]) - 1) < 0.2 for d in s7), "but the size is right: |slope of Im T limit| within 20% of the measured one, solutions 7 to 11 (bar written before the run: 20%)")
+    bad += say(all(abs(d["si"]) < 0.1 * abs(d["mi"]) for d in s7), "and Im T measured + Im T limit is flat along the chain: its slope is under 10% of the measured one, solutions 7 to 11")
+    print("item 4's criterion (sign right and within 20% for solutions 7 to 11): " + ("met" if all(d["mi"] * d["li"] > 0 and abs(d["li"] / d["mi"] - 1) < 0.2 for d in s7) else "NOT met"))
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as f:
+            w_ = csv.writer(f, lineterminator="\n")
+            w_.writerow("solution dot L_re L_im T_dots_re T_dots_im T_limit_re T_limit_im".split())
+            w_.writerows(rows)
+    print("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "plant"
     if cmd == "offfit":
         sys.exit(int(bool(offfit_cmd(ARGS[1:]))))
     if cmd == "offrun":
         sys.exit(offrun(ARGS[1], float(ARGS[2]), ARGS[3]))
-    sys.exit(int(bool({"plant": plant_cmd, "table": table_cmd, "light": light_cmd}[cmd]())))
+    sys.exit(int(bool({"plant": plant_cmd, "table": table_cmd, "light": light_cmd, "chain": chain_cmd}[cmd]())))
