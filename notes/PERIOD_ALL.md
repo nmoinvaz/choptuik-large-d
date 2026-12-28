@@ -34,8 +34,9 @@ terms that carry the D = ∞ row. Weights 1/max(error, 3×10⁻⁶), `la.lstsq`.
 
 ## 2. Terms needed (items 2, 3)
 
-2859 structures (u^i v^(j/p), the degree in u falling by `stair` per power of v; u = 2x or the rational map, c = 0.35 to
-1) were scored on 18 left-out folds (`period_all_scan*.csv`). Numbers needed for the worst miss on all folds:
+2859 structures (u^i v^(j/p), the degree in u falling by `stair` per power of v; u = 2x or the rational map, c = 0.35
+to 1) were scored on 18 left-out folds (`period_all_scan*.csv`). Numbers for the worst miss on all folds
+(`period_all.py shortest`):
 
 | bar | A, u = 2x | A, rational | B, u = 2x | B, rational |
 |---|---|---|---|---|
