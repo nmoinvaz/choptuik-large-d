@@ -303,10 +303,15 @@ def build_e(q, name):
 
 
 def build_f():
-    by = {}
+    top = {}
     for r in rd("solver/cauchy/data/cauchy_horizon.csv"):
         if r["harmonics"] == "" and 4 <= int(r["solution"]) <= 11:
-            by.setdefault(int(r["solution"]), []).append(r)
+            key = (int(r["solution"]), f(r["D"]))
+            if key not in top or f(r["M"]) > f(top[key]["M"]):
+                top[key] = r
+    by = {}
+    for (k, _), r in top.items():
+        by.setdefault(k, []).append(r)
     rows = []
     for k, v in by.items():
         D = [f(r["D"]) for r in v]
