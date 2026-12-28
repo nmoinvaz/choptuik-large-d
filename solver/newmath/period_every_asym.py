@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Large-k form at fixed D: Delta(k, D) = s k + a + b/k, from the solved points (#1326, notes/PERIOD_EVERY.md section 3).
 
-    python3 solver/newmath/period_every_asym.py OUT.csv      # writes the table: D, window of k, s n^1.5, a, b, spreads
+    python3 solver/newmath/period_every_asym.py OUT.csv [OUT_INTERP.csv]     # writes the table: D, window of k, s n^1.5, a, b, spreads; the second file: the miss of the average of the two neighbours (period_every_asym_interp.csv)
     python3 solver/newmath/period_every_asym.py OUT.csv --mutate=labels    # every k label doubled: the check must fail (exit 1)
 
 n = D - 2.  The period of each solution k is interpolated in ln n by a cubic spline of ln Delta (hp/data/solutions_all_D.csv, best = 1, solved,
@@ -83,8 +83,28 @@ def table(sp):
     return out
 
 
+def interp_table(sp, path):
+    """no fit at all: Delta_k from the average of its two neighbours at the same D, over the D of the solved rows of k + 1 and k - 1 (spline values), worst miss in %"""
+    out = []
+    for k in range(2, 11):
+        if k - 1 not in sp or k + 1 not in sp or k not in sp:
+            continue
+        lo = max(sp[q][1] for q in (k - 1, k, k + 1)); hi = min(sp[q][2] for q in (k - 1, k, k + 1))
+        if lo >= hi:
+            continue
+        Ds = np.geomspace(max(lo, 3.2) - 2, hi - 2, 200) + 2
+        f = lambda q: np.exp(sp[q][0](np.log(Ds - 2)))
+        miss = 100 * ((f(k - 1) + f(k + 1)) / 2 / f(k) - 1)
+        i = int(np.argmax(abs(miss)))
+        out.append([k, f"{lo:g}", f"{hi:g}", f"{abs(miss).max():.4f}", f"{Ds[i]:.3f}", f"{abs(miss[Ds >= max(lo, 5.1)]).max():.4f}" if (Ds >= max(lo, 5.1)).any() else ""])
+    f = open(path, "w", newline=""); c = csv.writer(f, lineterminator="\n")
+    c.writerow(["k", "D_from", "D_to", "worst_miss_pct", "D_of_worst", "worst_miss_pct_from_D5.1"]); c.writerows(out); f.close()
+
+
 def main():
     sp = splines(rows())
+    if len(ARGS) > 1:
+        interp_table(sp, ARGS[1])
     t = table(sp)
     head = ["D", "k_first", "k_last", "s_n15_sa", "a_sa", "spread_s_n15", "spread_a", "s_n15_sab", "a_sab", "b_sab", "spread_s_n15_sab", "spread_a_sab"]
     f = open(ARGS[0], "w", newline="") if ARGS else sys.stdout
