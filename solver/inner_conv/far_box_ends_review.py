@@ -17,7 +17,7 @@ KIND is conv (conv.py's npz at the file's rho and e), nkpoly (nk_box.py's poly.j
 program imports nothing from far_box_ends.py, far_box_join.py or far_weighted_block_join.py. It reads data/far_weighted_join.csv, data/far_weighted_cert.csv and
 data/nk_box5.json, and takes from far_weighted_cert.py only lemma9_g, lemma9_g01 and alpha_sup (the second-derivative majorant of the D 100 proof, not derived again here).
 Distances are in mpmath at 60 digits (not directed rounding: the answer is repeated at 90 digits by `check`). The solver and the cone's single points are float64 numpy and scipy.
-Mutations: shift, rho, kappa, weights, conj, unique, solver, cone. Run from solver/inner_conv."""
+Mutations: shift, rho, kappa, weights, conj, unique, solver, cone. No 80-bit type is used (ARM Macs run it). Run from solver/inner_conv."""
 import argparse
 import csv
 import hashlib
@@ -436,6 +436,25 @@ def cmd_m33(data, npz):
     return 0
 
 
+def cmd_ballscan(poly, box, e, r):
+    """the largest |c(x + d) - c(x)|_1 / r over single coefficients d (Y_(p,+-mu) = r/2 in the real or the imaginary direction, p <= 4, odd mu <= 11) and over omega, at one e: the worst slope of c in the ball
+    among those directions, against the certificate's a / r"""
+    o = json.load(open(poly)); lo, hi = (Fraction(v) for v in box); e = Fraction(e); NP, L = 110, 80
+    T = [float(t) for t in cheb((2 * e - lo - hi) / (hi - lo), len(o["w"]))]; Y = np.zeros((NP, 2 * L + 1), complex)
+    for m, ys in enumerate(o["Y"]):
+        for v in ys:
+            if v[0] < NP and abs(v[1]) <= L: Y[v[0], v[1] + L] += complex(v[2] + v[4], v[3] + v[5]) * T[m]
+    w = sum(float(mpf(x)) * T[m] for m, x in enumerate(o["w"])); S = Map(float(e), 41 / 1024, NP, L, w); c0 = S.fields(Y)["c"]; best = (0.0, None)
+    for p in range(5):
+        for mu in range(1, 12, 2):
+            for ph in (1, 1j):
+                dY = np.zeros_like(Y); dY[p, L + mu] = ph * r / 2; dY[p, L - mu] = np.conj(ph) * r / 2
+                v = float(np.abs(S.fields(Y + dY)["c"] - c0).sum()) / r
+                if v > best[0]: best = (v, (p, mu, ph))
+    print(f"largest slope |dc|_1 / r over single coefficients p <= 4, odd mu <= 11, both phases: {best[0]:.4f} at {best[1]} (r {r:.0e}); the certificate allows 4.7 (a = 4.72e-04 at r_t 1e-4)")
+    return 0 if best[0] < 4.7 else 1
+
+
 def pieces_of(lo, hi, n):
     """the pieces of the author's runs: n = 16 equal ones, or n = 3: the lower half and the upper half cut in two"""
     if n == 16: return [(lo + (hi - lo) * i / 16, lo + (hi - lo) * (i + 1) / 16) for i in range(16)]
@@ -485,6 +504,7 @@ def main():
         r = cone_point(a.args[0], a.box.split(","), a.e, Fraction(a.rho)); print(json.dumps(r)); return 0
     if a.cmd == "cert": return cmd_cert(a.args[0], a.box, a.points, a.rt, a.pieces, a.N, a.L, a.procs, a.plant, a.tmp)
     if a.cmd == "m33": return cmd_m33(dd, a.npz)
+    if a.cmd == "ballscan": return cmd_ballscan(a.args[0], a.box.split(","), a.e, float(a.rt))
     if a.cmd == "ball": return cmd_ball(a.args[0], a.box.split(","), a.e, [float(v) for v in a.rt.split(",")], a.tmp)
     if a.cmd == "check": return check(a.data, a.fast, a.poly, a.box.split(",") if a.box else None)
     print(__doc__); return 2
