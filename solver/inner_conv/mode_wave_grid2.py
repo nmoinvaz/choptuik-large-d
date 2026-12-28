@@ -15,6 +15,7 @@ field equations (as in mode_scalar_grid.py), g_x from it; no x-derivative of a n
     mode_wave_grid2.py opcheck STATE --type= --l= [--Nx= --M= --beta= --mutate=a1|angular]                   the assembled pencil against a direct evaluation of R_T1 on a random polynomial (assembly check)
     mode_wave_grid2.py zero STATE [--Nx= --M= --beta= --mutate=parity|a1]                                   tensor l = 0: lam = 0 in both classes (psi = 1; psi = the background's field); vector l = 1: lam = 0 (its dual potential)
     mode_wave_grid2.py modes TYPE L STATE --Nx= --M= [--beta= --dNx= --dM= --shifts='a;b+cj' --nev= --stab= --csv=]    the rightmost eigenvalues of each class at (Nx, M), (Nx - dNx, M), (Nx, M - dM), with the off-grid residual
+    (any command) --spectral=1    x c_x and g_x by differentiating the nodal values instead of the field equations (flat: no effect)
     mode_wave_grid2.py merge --grid=A.csv,B.csv --csv=data/mode_wave_grid2.csv
 Mutations (exit 1): parity (wrong class), angular (Lam = l^2 in the angular term), a1 (a = 1 in the angular coefficient). States: dss.py files. Float64 only; no 80-bit longdouble."""
 import os
@@ -60,7 +61,9 @@ class Wave:
         s0, p, Lam, sh = params(typ, l, n); s.s0, s.p, s.Lam, s.sh = s0, p, Lam, sh
         s.mu = ms.mt.grid(M, "odd" if (parity == "even") == (mutate == "parity") else "even"); mu = s.mu; Nm = len(mu); s.N = NN = Nm * Nx; x = nd.x[:, None]; sq = nd.s[:, None]
         c, a = bg.c, bg.a; xcx = (n - 1) * c * (a * a - 1) if not bg.flat else 0 * c
-        g = 1 / c; gx = -xcx / c ** 2; h = bg.dtau(g) + gx
+        g = 1 / c; gx = -xcx / c ** 2
+        if "spectral" in kw: xcx = 2 * sq * (nd.Ds @ c); gx = 2 * sq * (nd.Ds @ g)
+        h = bg.dtau(g) + gx
         Id = np.eye(NN); Th = np.kron(np.eye(Nm), nd.Th); Dt = np.kron(np.diag(1j * mu * w), np.eye(Nx)); Sm = np.kron(np.eye(Nm), np.diag(nd.s))
         bA = Dt + (s0 - sh) * Id + 2 * Th; aA = bA + Id; Tm = s0 * Id + 2 * Th
         Lu = l * l if mutate == "angular" else Lam
@@ -296,14 +299,18 @@ MERGED = ["method", "type", "D", "Delta", "l", "class", "rank", "lambda_re", "la
 
 
 def merge():
-    """data/mode_wave_grid2.csv from the rows of `modes` (--grid=FILE,FILE): the columns of mode_scalar_grid.csv (method grid, size_a = Nx, size_b = M, change_a, change_b under Nx - dNx and M - dM, constraint_max = the
-    off-grid residual) with the type first; `stable` is yes when both changes are at most --stab (2e-3), loose up to 5 --stab, else no"""
+    """data/mode_wave_grid2.csv: the columns of mode_scalar_grid.csv with the type after the method. Rows of method `pair` come from `modes` (--grid=FILE,FILE: size_a = Nx, size_b = M, change_a and change_b = the change
+    under Nx - 2 and M - 4; stable yes when both are at most --stab = 2e-3, loose up to 5 --stab, else no). Rows of method `cluster` come from `cluster` (--cluster=FILE,FILE: size_a = grids with a member, size_b =
+    grids in all, change_a and change_b = the spread of Re and of Im over the members; stable yes when the members are in at least 75% of the grids and the spread of Re is at most 0.02, loose at 50% and 0.1, else no)"""
     import csv
     stab = float(kw.get("stab", 2e-3)); tier = lambda ch: "yes" if ch <= stab else "loose" if ch <= 5 * stab else "no"; out = []; seen = set()
-    for r in (r_ for f_ in kw["grid"].split(",") for r_ in csv.DictReader(open(f_))):
-        k = (r["type"], r["D"], r["l"], r["class"], r["lambda_re"], r["lambda_im"], r["Nx"], r["M"], r["beta"])
+    for r in (r_ for f_ in kw.get("grid", "").split(",") if f_ for r_ in csv.DictReader(open(f_))):
+        k = ("pair", r["type"], r["D"], r["l"], r["class"], r["lambda_re"], r["lambda_im"], r["Nx"], r["M"], r["beta"])
         if k in seen: continue
-        seen.add(k); out.append(["grid", r["type"], r["D"], r["Delta"], r["l"], r["class"], r["rank"], r["lambda_re"], r["lambda_im"], r["kappa_Delta"], r["Nx"], r["M"], r["change_Nx"], r["change_M"], r["offgrid_max"], tier(max(float(r["change_Nx"]), float(r["change_M"])))])
+        seen.add(k); out.append(["pair", r["type"], r["D"], r["Delta"], r["l"], r["class"], r["rank"], r["lambda_re"], r["lambda_im"], r["kappa_Delta"], r["Nx"], r["M"], r["change_Nx"], r["change_M"], r["offgrid_max"], tier(max(float(r["change_Nx"]), float(r["change_M"])))])
+    for r in (r_ for f_ in kw.get("cluster", "").split(",") if f_ for r_ in csv.DictReader(open(f_))):
+        n_, tot = int(r["grids"]), int(r["of"]); sr = float(r["spread_re"]); st = "yes" if n_ >= 0.75 * tot and sr <= 0.02 else "loose" if n_ >= 0.5 * tot and sr <= 0.1 else "no"
+        out.append(["cluster", r["type"], r["D"], r["Delta"], r["l"], r["class"], r["rank"], r["lambda_re"], r["lambda_im"], r["kappa_Delta"], n_, tot, r["spread_re"], r["spread_im"], r["offgrid_max"], st])
     with open(kw["csv"], "w", newline="") as h: w = csv.writer(h, lineterminator="\n"); w.writerow(MERGED); w.writerows(out)
     say(f"{len(out)} rows to {kw['csv']}"); return 0
 
@@ -345,14 +352,17 @@ def cluster(typ, l, path):
             if abs(z - zm) < rad and (g not in mem2 or abs(z - zm) < abs(mem2[g][0] - zm)): mem2[g] = (z, r)
         zs = np.array([v[0] for v in mem2.values()]); out.append((zs.mean(), len(mem2), np.ptp(zs.real), np.ptp(zs.imag), max(v[1] for v in mem2.values())))
         used = set((g, z) for g, z in ((g, mem2[g][0]) for g in mem2)); left = [e for e in left if (e[0], e[1]) not in used and abs(e[1] - zm) >= rad]
-    for i, (z, n_, sr, si, rm) in enumerate(out[:int(kw.get("show", 10))]):
+    nmin = max(2, int(np.ceil(float(kw.get("minfrac", 0.2)) * ng))); keep = [e for e in out if e[1] >= nmin]; one = [e for e in out if e[1] < nmin]
+    for i, (z, n_, sr, si, rm) in enumerate(keep[:int(kw.get("show", 10))]):
         say(f"   #{i + 1}: lam {z.real:+.5f} {z.imag:+.5f}i  kappa Delta {z.real * Dl:+.4f}  in {n_} of {ng} grids  spread Re {sr:.1e} Im {si:.1e}  off-grid {rm:.0e}")
+    if one: top = max(one, key=lambda e: e[0].real); say(f"   not reproduced (in fewer than {nmin} grids): {len(one)} eigenvalues, the largest Re {top[0].real:+.4f} {top[0].imag:+.4f}i (in {top[1]} grid)")
+    say(f"   largest Re of any physical eigenvalue of any grid: {max(z[1].real for z in allz):+.5f}")
     if "csv" in kw:
         new = not os.path.exists(kw["csv"])
         with open(kw["csv"], "a", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             if new: w.writerow(CLHEAD)
-            for i, (z, n_, sr, si, rm) in enumerate(out[:int(kw.get("show", 10))]): w.writerow([typ, f"{B.D:.6g}", f"{Dl:.9f}", l, par, i + 1, f"{z.real:.9f}", f"{z.imag:.9f}", f"{z.real * Dl:.6f}", n_, ng, f"{sr:.2e}", f"{si:.2e}", f"{rm:.1e}", M])
+            for i, (z, n_, sr, si, rm) in enumerate(keep[:int(kw.get("show", 10))]): w.writerow([typ, f"{B.D:.6g}", f"{Dl:.9f}", l, par, i + 1, f"{z.real:.9f}", f"{z.imag:.9f}", f"{z.real * Dl:.6f}", n_, ng, f"{sr:.2e}", f"{si:.2e}", f"{rm:.1e}", M])
     return 0
 
 
