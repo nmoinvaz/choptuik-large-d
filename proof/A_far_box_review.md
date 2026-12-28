@@ -151,7 +151,7 @@ Wrong in the notes: far_box_bn.py and far_box_fft.py cite `proof/A_far_box.md`, 
 
 ## Second round: what has to be checked
 
-Written 2026-12-28 01:5x UTC from section 1 to 4 above and Lemma 2, before reading the changed code. Notation: nodes
+Written 2026-12-28 01:35 UTC from section 1 to 4 above and Lemma 2, before reading the changed code. Notation: nodes
 s_i, i < N, e_i = e_c + h s_i exact rationals; x̄(e) = Σ_{m<K} x̄_m T_m(s) the centre polynomial with coefficients held
 exactly (≥ 200 bits); T(e) the exact F′(x̄(e); e) on the section (V̂ + Δ); U_i an upper bound of a quantity at node i
 with every rounding upward (op_upper plus E, arb upper, ×(1 + 10⁻⁹) sums); `sup(f)` = (max_i U_i + ε)/c + ε with
