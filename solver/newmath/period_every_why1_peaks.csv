@@ -1,0 +1,7 @@
+quantity,solution,D_at_max,max,where
+Delta,1,3.7599,3.46676,interior
+Delta,2,3.1975,9.12189,interior
+Delta,3,3.0670,14.97752,interior
+x,1,4.2500,0.38735,interior
+x,2,3.5313,0.66439,interior
+x,3,3.3000,0.77704,interior
