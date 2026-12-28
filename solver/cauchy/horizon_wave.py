@@ -8,7 +8,7 @@
    component, (c) all of it on Mb points of the half period, and the same with g scaled by +-lam, whose difference is the
    first order in g. With all of g on all M points the replay must give the full run's p back bit for bit (--mutate=g breaks it).
 
-usage: horizon_wave.py run D:M:SOLUTION [--points=N] [--bits=160 --J=40 --Jc=80 --s0=0.1 --send=40 --tol=1e-30] [--mb=16] [--csv=FILE]
+usage: horizon_wave.py run D:M:SOLUTION [--points=N] [--bits=160 --J=40 --Jc=80 --s0=0.1 --send=40 --tol=1e-30] [--mb=8] [--groups=a,b,bborn,c,cborn,full] [--csv=FILE]
                        the options of data/cauchy_horizon.csv's row of that run; the cone data are data/cone_data.csv's
        horizon_wave.py table FILE ...        puts the --csv files together as data/horizon_wave.csv
        horizon_wave.py check [--mutate=closed|ode|g|drop] [--stored]   planted cases (flat space against the closed form; the full
@@ -189,7 +189,7 @@ def lockstep(path, kw, log=print):
     t0 = time.time()
     bits, J, Jc = int(kw.get("bits", 160)), int(kw.get("J", 40)), int(kw.get("Jc", 80))
     s0, send, tol = float(kw.get("s0", 0.1)), float(kw.get("send", 40)), float(kw.get("tol", 1e-30))
-    Mb, mutate = int(kw.get("mb", 16)), kw.get("mutate")
+    Mb, mutate = int(kw.get("mb", 8)), kw.get("mutate")
     o = op.Outer(path, bits, None, int(kw.get("points", 0)))
     n, M, w = o.n, o.M, 2 * gmpy2.const_pi() / o.Delta
     lam = mp(10) ** (-0.4 * abs(math.log10(tol)))
@@ -201,10 +201,25 @@ def lockstep(path, kw, log=print):
     Tmean = np.array([[mp(1) / M] * M], dtype=object)
     Tb, Tc = taper(M, Mb, 1), taper(M, Mb, Mb // 2 - 1)
     zero = np.array([[mp(0)] * M], dtype=object)
-    specs = [("flat", 1, iw, c1, zero, 0), ("a", 1, iw, c1, Tmean, 1), ("a+", 1, iw, c1, Tmean, lam), ("a-", 1, iw, c1, Tmean, -lam),
-             ("b", Mb, Ab, mb0, Tb, 1), ("c", Mb, Ab, mb0, Tc, 1), ("c+", Mb, Ab, mb0, Tc, lam), ("c-", Mb, Ab, mb0, Tc, -lam),
-             ("b+", Mb, Ab, mb0, Tb, lam), ("b-", Mb, Ab, mb0, Tb, -lam)]
-    if "full" in kw:
+    Tmean_b = np.array([[mp(1) / M] * M for _ in range(Mb)], dtype=object)
+    groups = set(kw.get("groups", "a,b").split(","))
+    specs = [("flat", 1, iw, c1, zero, 0)] + [(nm, 1, iw, c1, Tmean, l) for nm, l in (("a", 1), ("a+", lam), ("a-", -lam))]
+    specs = [x for x in specs if x[0] in ("flat", "a") or "abornoff" not in groups]
+    for g, nm, T in (("b", "b", Tb), ("c", "c", Tc)):
+        if g in groups:
+            specs.append((nm, Mb, Ab, mb0, T, 1))
+        if g + "born" in groups:
+            specs += [(nm + "+", Mb, Ab, mb0, T, lam), (nm + "-", Mb, Ab, mb0, T, -lam)]
+    if "split" in groups:
+        pi = gmpy2.const_pi()
+        m1 = np.array([c.real * gmpy2.cos(pi * j / Mb) - c.imag * gmpy2.sin(pi * j / Mb) for j in range(Mb)], dtype=object)
+        specs += [("m1", Mb, Ab, m1, Tc, 1), ("mr", Mb, Ab, mb0 - m1, Tc, 1)]
+    if "fl" in groups:
+        specs += [("fl+", Mb, Ab, mb0, Tmean_b + lam * (Tc - Tmean_b), 1), ("fl-", Mb, Ab, mb0, Tmean_b - lam * (Tc - Tmean_b), 1)]
+    for g in sorted(groups):
+        if g[0] == "h" and g[1:].isdigit():
+            specs.append((g, Mb, Ab, mb0, taper(M, Mb, int(g[1:])), 1))
+    if "full" in groups:
         specs.append(("full", M, o.A, o.m0, np.array([[mp(int(i == j)) for j in range(M)] for i in range(M)], dtype=object), 1))
     reps = [Replay(nm, n, A, m, T, mp(l), tol, mutate if nm == "full" else None) for nm, V, A, m, T, l in specs]
     S = o.cone_series(Jc)
@@ -258,6 +273,81 @@ def lockstep(path, kw, log=print):
     return row
 
 
+PAIRS = [(1.075, 2.3738), (1.3, 1.9231), (2.25, 1.8489), (2.75, 1.9149), (3.0, 1.95), (5.5, 1.2), (9.7, 2.5), (14.76, 2.8631),
+         (20.3, 3.0), (45.008, 3.3896)]
+
+
+def check_flat(mutate, say):
+    """the closed form against the flat equations, at ten (n, w), 10 digits; zeros at even n"""
+    mpm.mp.dps = 40
+    worst = 0
+    for n, w in PAIRS:
+        c = closed(n, w)
+        if mutate == "closed":
+            c = abs(mpm.sin(mpm.pi * n / 2)) / abs(mpm.sinh(mpm.pi * (n / 2 - 1j * w)))
+        worst = max(worst, abs(free_ode(n, w, wrong=mutate == "ode") / c - 1))
+    say(worst < 1e-10, f"flat wave, closed form against the ODE at {len(PAIRS)} (n, w): the largest relative difference {float(worst):.1e}, bar 1e-10")
+    z = [(float(free_ode(n, 1.9)), float(closed(n, 1.9))) for n in (2, 4, 6, 10)]
+    say(max(a for a, _ in z) < 1e-30 and max(b for _, b in z) < 1e-30, f"zeros at n = 2, 4, 6, 10: ODE {max(a for a, _ in z):.0e}, closed {max(b for _, b in z):.0e}, bar 1e-30")
+    big = float(free_ode(1.0, 1.9)) / float(closed(1.0, 1.9))
+    say(abs(big - 1) < 1e-10 and abs(float(closed(1, 1.9)) * float(mpm.cosh(mpm.pi * 1.9)) - 1) < 1e-12, f"odd n = 1: closed = 1/cosh(pi w), ratio to the ODE {big:.12f}")
+
+
+def flat_replay(n, w, bits=160, J=30, Jc=60, s0=0.1, send=30.0, tol=1e-24):
+    """the Replay engine on its own with g = 0: |P|/|m_1| at (n, w) from the series at the cone and Taylor steps in s"""
+    gmpy2.get_context().precision = bits
+    n, w = mp(n), mp(w)
+    r = Replay("flat", n, np.array([[gmpy2.mpc(0, w)]], dtype=object), np.array([mp(1)], dtype=object), np.array([[mp(0)]], dtype=object), mp(0), tol)
+    r.cone(np.full((Jc + 1, 1), mp(0), dtype=object), Jc, s0)
+    s = mp(s0)
+    g = np.full((J + 1, 1), mp(0), dtype=object)
+    while s < send:
+        S = r.series(g, J)
+        h = min(r.limit(S[0], J), r.limit(S[2], J), float(send - s))
+        r.state = tuple(op.horner(X, mp(h)) for X in S)
+        s += mp(h)
+    return abs(r.state[2][0])
+
+
+def check(mutate, stored):
+    bad = 0
+
+    def say(ok, text):
+        nonlocal bad
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} {text}", flush=True)
+    check_flat(mutate, say)
+    for n, w in ((3.0, 1.95), (1.3, 1.9231), (2.75, 1.9149)):
+        a, b = float(flat_replay(n, w)), float(closed(n, w))
+        say(abs(a / b - 1) < 1e-6, f"the replay engine with g = 0 at n {n}, w {w}: |P|/|m_1| {a:.9e}, closed form {b:.9e}")
+    kw = dict(bits="128", J="30", Jc="60", s0="0.1", send="20", tol="1e-24", mb="8", groups="a,c,full")
+    row = lockstep("10:48", {**kw, "mutate": mutate} if mutate == "g" else kw, lambda t: None)
+    p = complex(float(row["re_run"]), float(row["im_run"]))
+    f = complex(float(row["re_full"]), float(row["im_full"]))
+    say(abs(f / p - 1) < 1e-20, f"D 10, M 48: the replay with all of g on all points gives the run's wave back: {abs(f / p - 1):.1e} apart, bar 1e-20")
+    c = complex(float(row["re_c"]), float(row["im_c"]))
+    say(abs(c / p - 1) < 1e-3, f"all of g on {row['Mb']} points: {abs(c / p - 1):.1e} from the run, bar 1e-3")
+    a = complex(float(row["re_a"]), float(row["im_a"]))
+    say(abs(a / p - 1) < (1e9 if mutate != "drop" else 1e-3), f"g's mean only: {abs(a / p - 1):.1e} from the run (--mutate=drop holds it to the bar of the line above: it must fail)")
+    if stored:
+        bad += not check_stored(say)
+    print("PASS" if not bad else f"{bad} FAILED")
+    return int(bad > 0)
+
+
+def check_stored(say):
+    rows = list(csv.DictReader(open(os.path.join(HERE, "data", "horizon_wave.csv"))))
+    ok = len(rows) > 0
+    for r in rows:
+        p1 = float(r["p1_run"])
+        good = abs(p1 / float(r["p1_table"]) - 1) < 2e-3
+        ok &= good
+        if not good:
+            say(False, f"solution {r['solution']} D {r['D']}: p1 {p1:.4e} against the table's {r['p1_table']}")
+    say(ok, f"{len(rows)} stored rows: the run's p1 is the table's to 2e-3")
+    return ok
+
+
 def write(path, row):
     new = not os.path.exists(path)
     with open(path, "a", newline="") as f:
@@ -277,6 +367,8 @@ def main(a):
             if "csv" in kw:
                 write(kw["csv"], row)
         return 0
+    if cmd == "check":
+        return check(kw.get("mutate"), "stored" in kw)
     return 2
 
 
