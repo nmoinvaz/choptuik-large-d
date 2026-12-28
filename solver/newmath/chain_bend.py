@@ -303,7 +303,10 @@ XG, WG = np.polynomial.legendre.leggauss(12)
 
 def limit_pieces(k):
     """omega, theta and, for the paths s = +1, -1 of cone_law_echo.limit, dG/dX and ln(t - theta) on its grid E.X (t = exp(X + 0.4 i s)); copied from limit()"""
-    w, th = E.L.STATES[k]
+    return pieces_at(*E.L.STATES[k])
+
+
+def pieces_at(w, th):
     def side(s):
         t = np.exp(E.X + 0.4j * s); e = 1e-4; return (E.L.G(t * np.exp(e)) - E.L.G(t * np.exp(-e))) / (2 * e), np.log(t - th)
     return w, th, {s: side(s) for s in (1, -1)}
@@ -385,5 +388,71 @@ def derive_cmd():
     print("PASS" if not bad else f"{bad} FAILED"); return bad
 
 
+def A_of(lam, w, g):
+    dG, ls = g[-1]; return w * w / 4 * 0.02 * np.sum(np.exp((lam - 2) * ls) * dG)
+
+
+def bend_rule_miss(data, k):
+    """worst dot of solution k, in steps, of the bend rule of plot_chain_forecast.py (bow and bent copied): the even chain from E.guess plus the bend of k-3, k-2, k-1 taken on by a parabola in k"""
+    from scipy.interpolate import CubicSpline
+    ends = {j: (1 / data[j][0], data[j][1][0], np.diff(data[j][1]).mean(), data[j][1][-1]) for j in range(5, 12)}; z0, st, _ = E.guess(ends, (k - 3, k - 2, k - 1), k); sp = np.linspace(0, 1, k - 1)
+    def bow(ch):
+        ch = np.array(ch); x = np.linspace(0, 1, len(ch)); b = (ch - (ch[0] + (ch[-1] - ch[0]) * x)) / ((ch[-1] - ch[0]) / (len(ch) - 1)); re, im = CubicSpline(x, b.real), CubicSpline(x, b.imag); return lambda y: re(y) + 1j * im(y)
+    b = [bow(data[j][1])(sp) for j in (k - 3, k - 2, k - 1)]; pred = z0 + st * ((k - 2) * sp + b[0] - 3 * b[1] + 3 * b[2])
+    return float(np.abs(pred - np.array(data[k][1])).max() / abs(st))
+
+
+def period_forecast(k):
+    """omega and theta = artanh(k) of solution k from the row 'tail 6' of ladder_law_forms_forecast_2_9.csv (fitted to solutions 2 to 9; LADDER_LAW.md, The forecasts and their scores)"""
+    for r in csv.DictReader(open(os.path.join(ROOT, "solver/inner_conv/data/ladder_law_forms_forecast_2_9.csv"))):
+        if int(r["solution"]) == k and r["form_and_free_constants_fitted_to_2_to_9"] == "tail 6": return float(r["omega"]), math.atanh(float(r["k"]))
+    raise KeyError(k)
+
+
+def train(data, ks):
+    """per solution: c, ln K of the corrected condition A(lam) = K exp(c lam), first dot, mean step, and theta; all against u = 1/omega"""
+    rows = []
+    for j in ks:
+        w, th, g = limit_pieces(j); d = list(data[j][1]); c, _, _ = fit_c(d, g); kap = np.array([A_of(z, w, g) * np.exp(-c * z) for z in d])
+        rows.append((1 / w, c, math.log(np.abs(kap)).mean() if False else float(np.mean(np.log(np.abs(kap)))) + 1j * float(np.angle(kap.mean())), d[0], np.diff(d).mean(), th))
+    return rows
+
+
+def predict(rows, w, th, n, deg=2):
+    """the chain of n dots for omega w and theta th from quadratic fits in 1/omega of the training rows; (dots, c, ln K)"""
+    u = np.array([r[0] for r in rows]); ev = lambda col: complex(np.polyval(np.polyfit(u, np.array([r[col] for r in rows]).real, deg), 1 / w), np.polyval(np.polyfit(u, np.array([r[col] for r in rows]).imag, deg), 1 / w))
+    c, lk, L1, st = ev(1), ev(2), ev(3), ev(4); _, _, g = pieces_at(w, th)[0], None, pieces_at(w, th)[2]
+    f = lambda z: A_of(z, w, g) - np.exp(lk) * np.exp(c * z); dots = []; z = L1
+    for m in range(n):
+        z = newton(f, z if m == 0 else z + (dots[-1] - dots[-2] if m > 1 else st)); dots.append(z)
+    return dots, c, lk, ev(5)
+
+
+def forecast_cmd():
+    bad = 0; data = chains(); tol = 0.06; out = []
+    c0, c1, l0, l1 = 1.9 - 0.6j, 0.5 + 0.2j, -1.0 + 1.9j, 2.0 - 1.0j; pl = {}
+    for j in range(7, 12):
+        w, th, g = limit_pieces(j); cj = c0 + c1 / w; lj = l0 + l1 / w; cj = cj * (1.05 if (MUT == "plant" and j == 11) else 1)
+        pl[j] = (w, [newton(lambda z: A_of(z, w, g) - np.exp(lj + cj * z), z) for z in data[j][1]])
+    w, th = E.L.STATES[11]; got, cc, lk, _ = predict(train(pl, range(7, 11)), w, th, 10); e = float(np.abs(np.array(got) - np.array(pl[11][1])).max() / abs(np.diff(pl[11][1]).mean()))
+    bad += say(e < 1e-4, f"plant: chains from roots of A(lam) = exp(ln K + c lam), c and ln K linear in 1/omega, solutions 7 to 10 train and 11 is predicted within {e:.1e} of a step (bar 1e-4); c back {cc:.4f} against {c0 + c1 / w:.4f}")
+    print("retro: solutions 9, 10, 11 from the four before (omega and theta of the target as solved), worst dot off in % of a step; the rival is the bend rule of plot_chain_forecast.py")
+    for k in (9, 10, 11):
+        w, th = E.L.STATES[k]; rows = train(data, range(k - 4, k)); dots, c, lk, _ = predict(rows, w, th, k - 1); st = abs(np.diff(data[k][1]).mean())
+        e = np.abs(np.array(dots) - np.array(data[k][1])) / st; rival = bend_rule_miss(data, k)
+        bad += say(np.all(np.isfinite(e)) and e.max() < tol, f"solution {k}: rule A worst dot off by {100 * np.nanmax(e):.2f}% of a step (bar {100 * tol:.0f}%); the bend rule {100 * rival:.2f}%")
+    print("forecast: solutions 12, 15, 20 with omega and theta from the period forecast of LADDER_LAW.md (ladder_law_forms_forecast_2_9.csv, tail 6), training on solutions 8 to 11")
+    rows = train(data, range(8, 12))
+    for k in (12, 15, 20):
+        for tag, (w, th) in (("period forecast", period_forecast(k)), ("solved omega and theta", E.L.STATES[k])):
+            dots, c, lk, _ = predict(rows, w, th, k - 1); ok = all(np.isfinite(z) for z in dots)
+            print(f"  solution {k} ({tag}): omega {w:.6f}, theta {th:.5f}; c {c:.3f}; first {dots[0]:.4f}, last {dots[-1]:.4f}, mean step {np.diff(dots).mean():.4f}")
+            for m, z in enumerate(dots, 1): out.append([k, m, f"{z.real:.5f}", f"{z.imag:.5f}", tag, f"{w:.6f}", f"{th:.5f}"])
+            bad += say(ok, f"solution {k} ({tag}): {k - 1} roots found")
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "pair", "rate_re", "rate_im", "omega_from", "omega", "theta"]] + out)
+    print("PASS" if not bad else f"{bad} FAILED"); return bad
+
+
 if __name__ == "__main__":
-    fs = {"delay": delay_cmd, "curve": curve_cmd, "ends": ends_cmd, "derive": derive_cmd}; a = [x for x in sys.argv[1:] if not x.startswith("--")]; bad = sum(int(fs[x]()) for x in (a or ["delay"])); sys.exit(bool(bad))
+    fs = {"delay": delay_cmd, "curve": curve_cmd, "ends": ends_cmd, "derive": derive_cmd, "forecast": forecast_cmd}; a = [x for x in sys.argv[1:] if not x.startswith("--")]; bad = sum(int(fs[x]()) for x in (a or ["delay"])); sys.exit(bool(bad))
