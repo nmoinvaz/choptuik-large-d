@@ -94,7 +94,7 @@ Lints from the root: `wrap_prose.py --since origin/wip/i1326-curve`, `proof_stat
 - M 48 for solution 4 at one D only (250), not three. M 64 gave no point.
 - Solution 3 at D 300 with harmonic 13 free, and at D 1291 with kf 11,13 (left, as you said).
 
-## Seen in the tools (t5's; not changed)
+## Seen in the tools (not changed)
 
 - A kf 9 stage started from an interpolated state crawls even between solved rows; `--kf=5,7,9,9` solved D 155.
 - Two stages were not always enough: each further stage cut the change 15 to 30 times.
@@ -105,15 +105,3 @@ Lints from the root: `wrap_prose.py --since origin/wip/i1326-curve`, `proof_stat
 wip/i1326-highladder, from origin/wip/i1326-curve (ef3fef6e7). Code:
 `hp/ladder_high_{walk,table,limit,q9,restart,smooth}.py`. Data: `hp/data/ladder_high_D.csv`,
 `hp/data/ladder_high_D_limit.csv`. `git log origin/wip/i1326-curve..` lists the commits. Raw: `I1326-ladder/high/`.
-
-## Proposed findings row
-
-Numerical evidence (#1326): solutions 4 and 5 walked to D 1291 and 200. At D = infinity 4 gives Delta 1.298614,
-A 4.93975, near zero Z2 (1.297545, 4.935217); its left-out miss 1.7e-9 is above the 1e-9 bar, so no limit is quoted.
-5 predicts a zero near Delta 1.22822, A 5.4394, w/w_inf 1.3384.
-
-## Proposed issue comment
-
-Solutions 4 and 5 are walked up in D, to 1291 and 200. Solution 4's estimate at D = infinity is Delta 1.298614 and
-A 4.93975, within 1.1e-3 and 0.1% of zero Z2, but its left-out test misses the 1e-9 bar by 1.7 times, so it is not
-quoted as a limit. Solution 5 points to a zero near Delta 1.22822, A 5.4394, w/w_inf 1.3384.

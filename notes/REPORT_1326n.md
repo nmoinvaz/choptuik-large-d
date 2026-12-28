@@ -50,7 +50,7 @@ here against 330 to 495 for the third; the third's windings are clean, so the fo
 | `--mutate=nolam` at D 61 | same with `--mutate=nolam` | 0 | wind(g) +1 in B1b, B1, full |
 | second solution D 55, B1b | `count formA_D55.npz --kf=13 --lam=1.951264497029 --boxes=B1b` | 0 | wind det M 3, wind g 2, as stored |
 | `--mutate=nolam` at D 55 | same with `--mutate=nolam` | 0 | wind g 3 (+1) |
-| series cut (t5's check) | `low_series_check.py ... --kf=11,13` on six states | 0 for five, 1 for third D 54 | \|F\| at kc 600, ks 400 equals \|F\| at kc 220, ks 300 in every case, at most 5.8e-21 |
+| series cut (own check) | `low_series_check.py ... --kf=11,13` on six states | 0 for five, 1 for third D 54 | \|F\| at kc 600, ks 400 equals \|F\| at kc 220, ks 300 in every case, at most 5.8e-21 |
 | `--mutate=short` of that check | kc 20, ks 20 | 1 | \|F\| 1.8e-6 FAIL |
 
 Series check, states checked: A_third and A_fourth at D 58, 63, 54, each re-solved at kf 11 and kf 13. Third D 54 at
@@ -85,13 +85,3 @@ Raw: I1326-dh610-count in choptuik-large-d-raw (440548033 and earlier).
 ## Lints (from the repo root)
 wrap_prose.py --since origin/main 0; proof_status_lint.py 0; check_links.py 0; make_doc_index.py check 1 before
 `write`, 0 after; check_csv_makers.py 0; check_la_sites.py (solver/proof) 0.
-
-## Proposed findings row (status: numerical evidence, not certified)
-D 58 double-double counts: third solution 7 growing modes beyond 0 and lam_g (real 1.8704, three pairs), not validated
-against octo-double; fourth solution's count invalid (non-integer windings). Real rates 1.783 (fourth), 1.870 (third),
-1.951 (second) at D 58 to 55.
-
-## Proposed issue comment
-Third D 58: real rate 1.870446565660 and a winding count of 7 growing modes in double-double (integer windings,
-precision check not finished). Fourth D 58: real rate 1.783112384615, count invalid (non-integer windings). D 63: real
-rates only.
