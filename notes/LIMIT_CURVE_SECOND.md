@@ -83,14 +83,16 @@ With u = ξ², e = 1/n, T = u∂_u, ω = 2π/Δ and n = ω²/(2m), so that m = 2
 
 At 20 values of x from 0.0055 to 4.8 the curves differ by at most 1.3×10⁻⁵ in F, at x = 0.00548, and by 4×10⁻⁶ or less
 elsewhere. That one is the rounding of their x to 8 decimals (2.3×10⁻⁹ times |dF/dx| = 5.7×10³), not a discrepancy.
-**One discrepancy,** outside my range, at ν = 3×10⁻⁴ (x = 1.6×10⁻⁴): their shape number is 0.0274660, mine 0.0274678
-(contour and residues agree to 14 digits), so x differs by 2.9×10⁻⁵ relative, and F at that x by about 5×10⁻³. Cause:
-their principal values are symmetrized Gauss-Legendre pairs in ln θ; with the poles within ν of each other the sums
-lose digits, and their size integral at my root depends on the node count (−1.3e-5, −5e-5, −2e-4 for 20, 40, 80
-nodes; at ν = 0.003 and up it does not). I did not change my program. **Shared:** the center's curve (the same K²
-form), C(0) = 1, the tail's size and phase from step 5 with nothing added at finite n, the two poles, size by
-principal value, both poles passed above, F = 2π/√ν. **Not shared:** the disturbance equation (mine from Y, Z;
-theirs f_s + (2s/n)f_ss = f_ll), the quadrature, the root finding. The two agree on the algebra, not on the assumptions.
+**One discrepancy, settled since,** outside my range, at ν = 3×10⁻⁴ (x = 1.6×10⁻⁴): their shape number is 0.0274660,
+mine 0.0274678 (contour and residues agree to 14 digits), so x differs by 2.9×10⁻⁵ relative, and F at that x by about
+5×10⁻³. Cause: their principal values are symmetrized Gauss-Legendre pairs in ln θ; with the poles within ν of each
+other the sums lose digits, and their size integral at my root depends on the node count (−1.3e-5, −5e-5, −2e-4 for 20,
+40, 80 nodes; at ν = 0.003 and up it does not). I did not change my program. Their program now takes the principal value
+on a semicircle about each pole and gives 0.02746777, this one's value (`limit_curve.py pvcheck`). **Shared:** the
+center's curve (the same K² form), C(0) = 1, the tail's size and phase from step 5 with nothing added at finite n, the
+two poles, size by principal value, both poles passed above, F = 2π/√ν. **Not shared:** the disturbance equation (mine
+from Y, Z; theirs f_s + (2s/n)f_ss = f_ll), the quadrature, the root finding. The two agree on the algebra, not on the
+assumptions.
 
 ## 4. The next order
 
