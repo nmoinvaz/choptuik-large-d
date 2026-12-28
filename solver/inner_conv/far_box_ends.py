@@ -3,7 +3,7 @@
 
     far_box_ends.py unique [--out=FILE.json]                 the radius in which each old proof's zero is unique (Lemma 2 of proof/A_all.md), every rounding outward
     far_box_ends.py dist SPECA SPECB --norm=l1|star --rho=R [--J=90 --M=33 --J0=90 --lam=0.8] [--e=1/98]     the distance of two stored centers at one e, in balls
-    far_box_ends.py ends SPEC.json [--rnew=R] [--mutate=...]  the verdict at each end for the new ball's radius r_new; exit 0 when every end joins
+    far_box_ends.py ends SPEC.json [--mutate=...]            the verdict at each end for the box record's r_new (spec.new.record: far_box_record.py); exit 0 when every end joins
     far_box_ends.py mkcheb OUT.npz --box=A,B --Kc=K NODE.npz ...   Chebyshev coefficients (Kc terms) of conv.py states at the Chebyshev nodes of the box, ascending in e (far_box_close.bar_vectors)
     far_box_ends.py check [--mutate=...]                      planted checks of the conversion, the distance, the uniqueness radius and the verdict
     mutations (each must exit 1, with a FAIL line): shift (a center moved by 1e-11), rho (rho mixed up in the conversion), tail (coefficients beyond the smaller support
@@ -36,6 +36,7 @@ ctx.prec = 200
 MUT = [None]
 _argv = sys.argv; sys.argv = sys.argv[:1]
 import far_box_join as fj  # noqa: E402
+import far_box_record as fr  # noqa: E402
 sys.argv = _argv
 FAILS = []
 
@@ -182,12 +183,33 @@ def kappa_star(src, tgt):
     return fj.kappa_star(src, tgt)
 
 
-def old_d100(radius_s=None):
-    """the D 100 proof's constants from data/far_weighted_join.csv (float64 from rounded-up arb values; moved up one double) and the radius of uniqueness"""
+D100 = dict(center_sha256="7600ed7d3dbf26518117171e08d5dc6ce10c5574b86525a99a5591d0c2008781", Z="0.7634509889211624", a_dag="89002035.82129827", lam="0.7999691981405367",
+            cert_name="c90_73r_90_100.npz", cert_J0=90, cert_rows_sha256="57663d80deb88c82ed3d76197330c1f80f3022eb1e40173ec4bcd15644e643ac")
+
+
+JOIN_CSV = os.path.join(HERE, "data", "far_weighted_join.csv")
+CERT_CSV = os.path.join(HERE, "data", "far_weighted_cert.csv")
+BOX5_JSON = os.path.join(HERE, "data", "nk_box5.json")
+
+
+def verify_cert_rows(path=None):
+    """the rows of the cert CSV that far_weighted_block_join reads for the D 100 center (by name and J0) are the ones the proof used: their sha256 is the constant's"""
+    name, J0 = D100["cert_name"], D100["cert_J0"]
+    rows = "\n".join(l for l in open(path or CERT_CSV).read().split("\n") if l.startswith(f"{name},{J0},"))
+    if hashlib.sha256(rows.encode()).hexdigest() != D100["cert_rows_sha256"] and MUT[0] != "nocertsha":
+        raise Refused(f"the rows of data/far_weighted_cert.csv for {name} at J0 {J0} are not the D 100 proof's (sha256 differs)")
+
+
+def old_d100(radius_s=None, path=None):
+    """the D 100 proof's constants from data/far_weighted_join.csv (float64 from rounded-up arb values; moved up one double) and the radius of uniqueness. The proof is anchored by the constants D100
+    above (the sha256 of its center, Z, a_dag, lambda), not by the CSV: a CSV that names another center or other numbers is refused"""
     import csv
-    v = {r["quantity"]: r["value"] for r in csv.DictReader(open(os.path.join(HERE, "data", "far_weighted_join.csv")))}
+    rows = list(csv.DictReader(open(path or JOIN_CSV))); v = {r["quantity"]: r["value"] for r in rows}
+    if any(r["center_sha256"] != D100["center_sha256"] for r in rows): raise Refused(f"data/far_weighted_join.csv names a center other than the D 100 proof's (sha256 {D100['center_sha256'][:16]})")
+    for k in ("Z", "a_dag", "lam"):
+        if v[k] != D100[k]: raise Refused(f"data/far_weighted_join.csv has {k} {v[k]}, the D 100 proof's is {D100[k]}")
     return dict(Z=float(v["Z"]), lam=float(v["lam"]), a_dag=float(v["a_dag"]), KZ2=float(v["KZ2"]), G2=float(v["G2"]), R=float(v["R"]), r=float(v["radius"]), omega=float(v["omega"]), sha=v and None,
-                center_sha=[r["center_sha256"] for r in csv.DictReader(open(os.path.join(HERE, "data", "far_weighted_join.csv")))][0])
+                center_sha=D100["center_sha256"])
 
 
 def contraction_radius(holds, lo, hi, steps=100):
@@ -204,6 +226,7 @@ def contraction_radius(holds, lo, hi, steps=100):
 def unique_d100(verbose=True):
     """the radius r' in |.|_* up to which Lemma 2's contraction holds: Z + C(r') r' < 1, C(r') = a_dag K Z2~(G r') G^2 with K Z2~ the certified bound for the ball ||Y||_w + |omega| <= G r' (far_weighted_block_join.quadratic)"""
     o = old_d100(); up1 = lambda x: math.nextafter(x, math.inf)
+    verify_cert_rows()
     sys.argv, keep = sys.argv[:1], sys.argv
     import far_weighted_block_join as bj
     sys.argv = keep; ctx.prec = 200
@@ -221,17 +244,24 @@ def unique_d100(verbose=True):
     return out
 
 
-def unique_box5(verbose=True):
-    """box 5 of nk_box.py (l1 at rho 41/1024, with omega): Z, C, R, r as printed in data/nk_box5.json (nearest at the last digit, so moved outward by half a digit).
-    nk_point.curvature(r, ...) = min over x in [0.02, 2.5] of 2 (S(x) - S(0) - x S'(0))/(x - r)^2, S independent of r: C(r') = C(r) ((x - r)/(x - r'))^2 <= C(r) ((0.02 - r)/(0.02 - r'))^2"""
-    rec = json.load(open(os.path.join(HERE, "data", "nk_box5.json")))
-    Z = dec_up(rec["Z"]); C = dec_up(rec["C"]); r = dec_up(rec["radius"]); R = dec_up(rec["R"]); x0 = Fraction(2, 100)
-    gr = lambda rp: ((x0 - r) / (x0 - rp)) ** 2
+BOX5 = dict(json_sha256="98547caf323175585ebfd887019f77a3746bad4a9062fbd1f72bbde0498a0922", Z="0.9626", C="9.01e+09", R="1.13e-14", radius="6.03e-13", code_commit="127a62bd8")
+
+
+def unique_box5(verbose=True, path=None):
+    """box 5 of nk_box.py (l1 at rho 41/1024, with omega): Z, C, R, r as printed in data/nk_box5.json (nearest at the last digit, so moved outward by half a digit), the file anchored by BOX5
+    (its sha256 and the printed numbers). nk_point.curvature(r, ...) at 127a62bd8 = min over x in [0.02, 2.5] of 4 sup(x)/(x - r)^2, sup free of r: C(r') = C(r) ((x - r)/(x - r'))^2
+    <= C(r) ((0.02 - r)/(0.02 - r'))^2, where r goes in rounded down (the factor falls as r rises) and r' up"""
+    path = path or BOX5_JSON; rec = json.load(open(path))
+    if sha(path) != BOX5["json_sha256"]: raise Refused("data/nk_box5.json is not box 5's record (sha256 differs)")
+    for k in ("Z", "C", "R", "radius"):
+        if rec[k] != BOX5[k]: raise Refused(f"data/nk_box5.json has {k} {rec[k]}, box 5's is {BOX5[k]}")
+    Z = dec_up(rec["Z"]); C = dec_up(rec["C"]); r = dec_up(rec["radius"]); r_dn = dec_up(rec["radius"], down=MUT[0] != "rup"); R = dec_up(rec["R"]); x0 = Fraction(2, 100)
+    gr = lambda rp: ((x0 - r_dn) / (x0 - rp)) ** 2
     lo = contraction_radius(lambda rp: Z + C * gr(rp) * rp < 1, r, Fraction(1, 10 ** 9))
     out = dict(proof="box5", norm="l1", rho="41/1024", e_box=[rec["box"][0], rec["box"][1]], Z=float(Z), C_at_ru=float(C * gr(lo)), C=float(C), r=float(r), r_unique=float(lo) * (1 - 1e-15), R=float(R),
-               source="data/nk_box5.json", rounded="Z, C, r, R moved up by half a unit of their last printed digit; C(r') by the factor ((0.02 - r)/(0.02 - r'))^2", record_code=rec["code"], Delta=rec["Delta"], w=rec["w"])
+               source="data/nk_box5.json", rounded="Z, C, r, R moved up by half a unit of their last printed digit; C(r') by the factor ((0.02 - r)/(0.02 - r'))^2 with r moved down", record_code=rec["code"], Delta=rec["Delta"], w=rec["w"])
     assert Fraction(out["r_unique"]) < lo
-    if verbose: print(f"box 5 (l1, rho 41/1024): printed Z {rec['Z']}, C {rec['C']}, r {rec['radius']}; used Z {float(Z):.5f}, C {float(C):.4e}; unique in r_u = {out['r_unique']:.4e} (printed values unrounded: {(1 - float(Decimal(rec['Z']))) / float(Decimal(rec['C'])):.4e})")
+    if verbose: print(f"box 5 (l1, rho 41/1024): printed Z {rec['Z']}, C {rec['C']}, r {rec['radius']}; used Z {float(Z):.5f}, C {float(C):.4e}; unique in r_u = {out['r_unique']:.4e}")
     return out
 
 
@@ -309,13 +339,35 @@ def shifted(c, dw):
     return Center(c.Y, c.omega + arb(dw), c.rho_c, c.info)
 
 
+def new_from_record(spec, rnew):
+    """the new proof of the box record the spec names: rho (the polynomial's), J, M, J0, lambda and r_new are the record's. A declaration in the spec or on the command line that differs is refused"""
+    if "record" not in spec.get("new", {}): raise Refused("the spec names no box record (new.record): the block, lambda, r_new and the center file are the box proof's, not the caller's")
+    try: rec = fr.load(os.path.expanduser(spec["new"]["record"]))
+    except fr.Refused as err: raise Refused(f"the box record: {err}")
+    new = dict(rho=rec["rho_l1"], J=rec["J"], M=rec["M"], J0=rec["J0"], lam=rec["lam"], r=repr(rec["r"]))
+    for k, v in spec["new"].items():
+        if k != "record" and str(v) != str(new[k]) and not (k in ("lam", "r") and abs(float(v) - float(new[k])) <= 1e-12 * abs(float(new[k]))): raise Refused(f"the spec declares {k} {v}, the box record has {new[k]}")
+    if rnew is not None and rnew != Fraction(rec["r"]): raise Refused(f"--rnew {float(rnew):.6e} is not the box record's r {rec['r']:.6e}")
+    return rec, new
+
+
+def belongs_to_record(label, spec, rec):
+    """the end's new center is the box's own: its file is the record's center file, or the centre of one of the nodes the plan names; its e lies in the record's e-box"""
+    cs = spec["new_center"]; h = sha(os.path.expanduser(cs["path"]))
+    if h != rec["poly_sha256"] and h not in rec["node_centers"].values(): raise Refused(f"{label}: the new center {os.path.basename(cs['path'])} (sha256 {h[:16]}) is not the box record's polynomial ({rec['poly_sha256'][:16]}) or a node's center")
+    a, b = (Fraction(v) for v in rec["e_box"])
+    if not a <= Fraction(spec["e"]) <= b: raise Refused(f"{label}: e {spec['e']} is outside the record's e-box [{rec['e_box'][0]}, {rec['e_box'][1]}]")
+    if cs.get("kind") in ("nk_poly", "conv_cheb") and [Fraction(v) for v in cs["box"]] != [a, b]: raise Refused(f"{label}: the new center's box {cs['box']} is not the record's e-box {rec['e_box']}")
+
+
 def ends(spec_path, rnew, out=None):
-    spec = json.load(open(os.path.expanduser(spec_path))); new = dict(spec["new"])
+    spec = json.load(open(os.path.expanduser(spec_path))); rec, new = new_from_record(spec, rnew)
     if MUT[0] == "J0": new["J0"] = 45
     ok = True; rows = []
     for e in spec["ends"]:
         try:
-            t = end_verdict(e["label"], e, new, old_proof(e["old"]), Fraction(e["e"]), rnew if rnew is not None else Fraction(str(new["r"])))
+            belongs_to_record(e["label"], e, rec)
+            t = end_verdict(e["label"], e, new, old_proof(e["old"]), Fraction(e["e"]), Fraction(str(new["r"])))
         except Refused as err:
             say(False, f"{e['label']}: REFUSED: {err}"); ok = False; continue
         rows.append(t)
@@ -422,6 +474,21 @@ def check():
     say(e2 < 1e-13, f"round trip rho_c -> 41/1024 -> rho_c: largest difference {e2:.1e}")
     u5 = unique_box5(False); rec = json.load(open(os.path.join(HERE, "data", "nk_box5.json"))); naive = (1 - float(rec["Z"])) / float(rec["C"])
     say(0.99 * naive < u5["r_unique"] < naive and u5["r_unique"] > u5["r"], f"box 5 uniqueness radius {u5['r_unique']:.4e}: below (1 - Z)/C of the printed values {naive:.4e}, above Lemma 2's r {u5['r']:.3e}")
+    r_dn = dec_up(rec["radius"], down=True); x0 = Fraction(2, 100); Zu, Cu = dec_up(rec["Z"]), dec_up(rec["C"]); ruf = Fraction(u5["r_unique"])
+    say(Zu + Cu * ((x0 - r_dn) / (x0 - ruf)) ** 2 * ruf < 1, "box 5: the uniqueness radius satisfies the contraction test with the printed r rounded down in the factor (it rises as r falls)")
+    import tempfile as _tf
+    td = _tf.mkdtemp()
+    def tamper(src, name, fn):
+        out = os.path.join(td, name); open(out, "w").write(fn(open(src).read())); return out
+    def refuses(name, fn):
+        try: fn(); got = False
+        except Refused as err: got = True; print("     ", str(err)[:110])
+        say(got, f"refused: {name}")
+    refuses("a join CSV that names c90_73 and its hash", lambda: old_d100(path=tamper(JOIN_CSV, "j1.csv", lambda s: s.replace(D100["center_sha256"], sha(os.path.join(os.path.expanduser("~/Source/out-farblock"), "c90_73_90_100.npz")) if os.path.exists(os.path.join(os.path.expanduser("~/Source/out-farblock"), "c90_73_90_100.npz")) else "0" * 64))))
+    refuses("a join CSV with another Z", lambda: old_d100(path=tamper(JOIN_CSV, "j2.csv", lambda s: s.replace(D100["Z"], "0.7634509889211625"))))
+    refuses("a join CSV with another lambda", lambda: old_d100(path=tamper(JOIN_CSV, "j3.csv", lambda s: s.replace(D100["lam"], "0.7"))))
+    refuses("a cert CSV whose D 100 rows differ", lambda: verify_cert_rows(tamper(CERT_CSV, "c1.csv", lambda s: s.replace("c90_73r_90_100.npz,90,2,0.0,M_s(Y;j=0),", "c90_73r_90_100.npz,90,2,0.0,M_s(Y;j=0),9", 1))))
+    refuses("a box 5 record with box 4's Z and C", lambda: unique_box5(False, tamper(BOX5_JSON, "b1.json", lambda s: s.replace(BOX5["Z"], "0.8261").replace(BOX5["C"], "5.66e+09"))))
     k_, d_ = Fraction(3), Fraction(1, 100); ru = contraction_radius(lambda r: k_ * d_ + k_ * r < 1, Fraction(1, 1000), Fraction(10)); other = 2 / k_ + d_
     say(ru < other and ru > other / 3 and ru <= (1 - k_ * d_) / k_, f"toy F = x + 3 x^2/2: contraction radius {float(ru):.6f} <= (1 - Z)/C {float((1 - k_ * d_) / k_):.6f}, the other zero lies {float(other):.6f} from the center")
     s1 = decide(Fraction(1, 10), Fraction(3, 2), Fraction(1, 5), Fraction(2, 5)); s2 = decide(Fraction(11, 100), Fraction(3, 2), Fraction(1, 5), Fraction(2, 5))
@@ -468,7 +535,7 @@ def main():
     ap.add_argument("--norm", default="l1"); ap.add_argument("--rho", default="41/1024"); ap.add_argument("--e"); ap.add_argument("--J", type=int, default=90); ap.add_argument("--M", type=int, default=33)
     ap.add_argument("--J0", type=int, default=90); ap.add_argument("--lam", type=float, default=0.8); ap.add_argument("--box"); ap.add_argument("--Kc", type=int, default=6)
     a = ap.parse_intermixed_args(); MUT[0] = a.mutate
-    if a.mutate not in (None, "shift", "rho", "tail", "J0", "norms", "unique"): print("unknown mutation", a.mutate); return 2
+    if a.mutate not in (None, "shift", "rho", "tail", "J0", "norms", "unique", "nocertsha", "rup"): print("unknown mutation", a.mutate); return 2
     try:
         if a.cmd == "check": return check()
         if a.cmd == "unique": return unique_cmd(a.out)
