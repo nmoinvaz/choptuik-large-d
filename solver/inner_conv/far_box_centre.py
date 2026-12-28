@@ -3,7 +3,7 @@
 
     far_box_centre.py nodes [--N=41 --box=1/173,1/98]                  the N Chebyshev nodes e_k of the box, k = 0 at the top (the largest e), the doubles of far_box_plan.cheb_nodes_in and as the exact fraction of that double
     far_box_centre.py chain START.npz --out=DIR [--ks=0:41 --down=1 --M=73 --J=90 --rho=0.05 --box= --N=]  conv.py Newton at each node's e from the state before it (the first from START, the next from the secant of the two before, as far_box_plan.Piece.run does), DIR/c<k>.npz (--down=1 runs k from the top of the range down, from START at a nearby e)
-    far_box_centre.py plan DIR --out=PLAN.json --J= --M= --M2= --Lm= --N1= --J0=   PLAN.json of far_box_job.py merge for the nodes whose DIR/c<k>.npz exist (id n<k>, the sha256 of each file)
+    far_box_centre.py plan DIR --out=PLAN.json [--prefix=c|r] --J= --M= --M2= --Lm= --N1= --J0=   PLAN.json of far_box_job.py merge for the nodes whose DIR/<prefix><k>.npz exist (prefix r for the refined files) (id n<k>, the sha256 of each file)
     far_box_centre.py check [--mutate=nodes|order]                      planted checks of the node list and the plan; exit 1 when one fails
 
 Each file is conv.py's layout (M, J, rho, e, x) with e the float64 of the node, the layout far_weighted_cert.Center reads. Run from solver/inner_conv."""
@@ -60,10 +60,10 @@ def sha(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 
-def plan(d, N, a, b, fixed):
+def plan(d, N, a, b, fixed, prefix="c"):
     es = nodes(N, a, b); ids, e, cs = [], {}, {}
     for k in range(N):
-        p = os.path.join(d, f"c{k}.npz")
+        p = os.path.join(d, f"{prefix}{k}.npz")
         if not os.path.exists(p): continue
         z = np.load(p); assert float(z["e"]) == es[k], f"{p}: e {float(z['e'])!r} is not node {k}'s {es[k]!r}"
         ids.append(f"n{k}"); e[f"n{k}"] = str(exact(es[k])); cs[f"n{k}"] = sha(p)
@@ -97,5 +97,5 @@ if __name__ == "__main__":
     if cmd == "plan":
         N, (a, b) = int(KW.get("N", 41)), box()
         fixed = dict(rho="1/25", J=int(KW["J"]), M=int(KW["M"]), M2=int(KW["M2"]), Lm=int(KW["Lm"]), N1=int(KW["N1"]), J0=int(KW["J0"]))
-        p = plan(POS[1], N, a, b, fixed); json.dump(p, open(KW["out"], "w"), indent=1); print(len(p["nodes"]), "nodes in", KW["out"]); sys.exit(0)
+        p = plan(POS[1], N, a, b, fixed, KW.get("prefix", "c")); json.dump(p, open(KW["out"], "w"), indent=1); print(len(p["nodes"]), "nodes in", KW["out"]); sys.exit(0)
     print(__doc__); sys.exit(2)

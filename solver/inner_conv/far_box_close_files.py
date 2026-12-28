@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """far_box_close_files.py: far_box_close.py box on centre files that already exist (#89, proof/A_far_box.md 5.13)
 
-    far_box_close_files.py box --dir=DIR --ea= --eb= --N= [the options of far_box_close.py box, --start= and --tmp= as there]
+    far_box_close_files.py box --dir=DIR [--prefix=r] --ea= --eb= --N= [the options of far_box_close.py box, --start= and --tmp= as there]
     far_box_close_files.py check [--mutate=wrong_e]      the piece reads the files and refuses a file at another e; exit 1 when a check fails
 
-far_box_close.py box makes its own centre at each node by Newton from --start. Here the piece reads DIR/r<k>.npz instead (k = 0 at the top, far_box_centre.py's numbering: the node i of
+far_box_close.py box makes its own centre at each node by Newton from --start. Here the piece reads DIR/<prefix><k>.npz (prefix r, the refined files; c for the unrefined) instead (k = 0 at the top, far_box_centre.py's numbering: the node i of
 the piece, ascending in e, is the file N - 1 - i), so the closing, the nodes' jobs (far_box_job.py, which read the same files) and the box polynomial use one set of centres. A file
 whose e is not the node's double is refused. Run from solver/inner_conv."""
 import os
@@ -15,14 +15,15 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 KW = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--")); POS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUTATE = KW.get("mutate") if KW.get("mutate") == "wrong_e" else None
-sys.argv = [a for a in sys.argv if not a.startswith("--dir=") and a != "--mutate=wrong_e"]
+PREFIX = KW.get("prefix", "r")
+sys.argv = [a for a in sys.argv if not a.startswith(("--dir=", "--prefix=")) and a != "--mutate=wrong_e"]
 import far_box_plan as bp  # noqa: E402
 
 
 class FilePiece(bp.Piece):
     def run(s, sink):
         for i, e in enumerate(s.es):
-            k = s.N - 1 - i; f = os.path.join(KW["dir"], f"r{k}.npz"); z = np.load(f); ez = float(z["e"]) + (1e-12 if MUTATE == "wrong_e" else 0.0)
+            k = s.N - 1 - i; f = os.path.join(KW["dir"], f"{PREFIX}{k}.npz"); z = np.load(f); ez = float(z["e"]) + (1e-12 if MUTATE == "wrong_e" else 0.0)
             if ez != float(e): raise SystemExit(f"{f}: e {ez!r} is not node {k}'s {float(e)!r}")
             sink("node", i, f, float(e), float("nan"), 0.0)
 
