@@ -55,6 +55,9 @@ ladder, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
         and how far each one moved: data/ladder_law_polish.csv
     times LOG ...                 seconds per Newton step from the chains' logs of ladder_newton.cpp of 645e0ec79:
         data/ladder_law_times.csv
+    high OUT LOG ... [--mutate=number|M|J]
+        data/ladder_inf_high.csv: the solutions above 100, from the states of OUT and the logs of chain_high.sh; exit 1
+        when a row fails its tests.  LADDER_NUM=fixed and LADDER_WORDS=F,I in the environment choose the solver's words
     compare FILE1 FILE2           two states number by number; exit 1 when omega differs by more than 1e-15
     table OUT [--write=CSV]       omega, A, <F^2>/2, k, gR, gI of every state in OUT
 """
@@ -966,6 +969,53 @@ def times(logs):
             print(*r)
 
 
+def high(out, logs):
+    """data/ladder_inf_high.csv from the states nN_Mm.txt and nN_Jup.txt of OUT and the logs of chain_high.sh: a row
+    for each solution whose steps are all done.  A row must have its number by the turns of the phase within 0.1, the
+    last step in M below 1e-5 and the step in J below 1e-6; exit 1 otherwise.  --mutate=number, M or J spoils one of
+    the three in every row and must fail"""
+    number, words, seconds, threads = {}, {}, {}, {}
+    for p in logs:
+        key = None
+        for x in open(p):
+            if m := re.match(r"## solution (\d+) step (\S+) words (\S+) threads (\d+)", x):
+                key = int(m[1]), m[2]
+                words[key[0]], threads[key[0]] = m[3], m[4]
+            elif key and (m := re.search(r"number (-?[\d.]+)$", x)):
+                number[key[0]] = float(m[1])
+            elif key and (m := re.search(r"\d+ steps, (\d+) s, exit 0", x)):
+                seconds[key] = int(m[1])
+    rows, bad, mutate = [], [], OPT.get("mutate")
+    for n in sorted(number):
+        states = sorted((read_M(f), f) for f in glob.glob(f"{out}/n{n}_M*.txt"))
+        up = f"{out}/n{n}_Jup.txt"
+        if len(states) < 2 or not os.path.exists(up):
+            continue
+        (_, before), (M, last) = states[-2:]
+        _, J, a, w, Y, _ = read(last)
+        d = delta(last)
+        low = dict(states)[read_M(up)]
+        in_M = d - delta(before) - (2e-5 if mutate == "M" else 0)
+        in_J = delta(up) - delta(low) + (2e-6 if mutate == "J" else 0)
+        num = number[n] + (mutate == "number")
+        law.mp.mp.dps = 30
+        row = [n, M, J, f"{a:.8f}", words[n], f"{w:.15f}", law.mp.nstr(d, 20), f"{abs(Y[0, 0]):.12f}"]
+        row += [law.mp.nstr(in_M, 3), law.mp.nstr(in_J, 3), f"{num:.5f}"]
+        row += [sum(v for k, v in seconds.items() if k[0] == n), threads[n]]
+        law.mp.mp.dps = 15
+        rows.append(row)
+        for what, ok in (("number", abs(num - n) < 0.1), ("M", abs(in_M) < 1e-5), ("J", abs(in_J) < 1e-6)):
+            if not ok:
+                bad.append(f"{n}:{what}")
+        print(*row)
+    head = "solution M J a words omega Delta A Delta_step_in_M Delta_step_in_J number seconds threads".split()
+    if rows and not mutate:
+        with open(f"{HERE}/data/ladder_inf_high.csv", "w", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows([head] + rows)
+    print(f"{len(rows)} rows, failing: {' '.join(bad) or 'none'}")
+    return int(bool(bad) or not rows)
+
+
 def compare(p, q):
     """two states of the same M, J and a, number by number at 80 digits; exit 1 when omega differs by over 1e-15"""
     mp = law.mp
@@ -1212,6 +1262,8 @@ if __name__ == "__main__":
         polish(v[1], ["_" + t if t != "best" else "" for t in v[2].split(",")], [int(x) for x in v[3:]])
     elif v[:1] == ["times"]:
         times(v[1:])
+    elif v[:1] == ["high"]:
+        sys.exit(high(v[1], v[2:]))
     elif v[:1] == ["compare"]:
         compare(*v[1:3])
     elif v[:1] == ["table"]:
