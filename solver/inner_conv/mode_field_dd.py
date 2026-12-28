@@ -59,7 +59,7 @@ class StateDD:
     """the background of mode_field.State with exact entries: attributes J, M, n, N, a, omega (floats), mu, and the arrays c, d as [4, J + 2, n, n] (the parts
     re_hi, re_lo, im_hi, im_lo; the last row, index J + 1, is zero and stands for every negative power), rounded once from balls at `prec` bits"""
 
-    def __init__(s, path, J, M, prec=0, a_mode="double", mutate="", bound=1e-40):
+    def __init__(s, path, J, M, prec=0, a_mode="double", mutate="", bound=1e-40, keep_balls=False):
         """prec 0: the bits the series is expected to need (192 up, the d recursion's balls widen by about 0.4 digits a power), and the build is repeated with more
         bits while the largest ball radius exceeds `bound`"""
         old = flint.ctx.prec
@@ -67,7 +67,7 @@ class StateDD:
         try:
             while True:
                 flint.ctx.prec = prec
-                s._build(path, J, M, prec, a_mode, mutate)
+                s._build(path, J, M, prec, a_mode, mutate, keep_balls)
                 if s.radius <= bound or mutate == "f64":
                     break
                 prec += int(np.ceil(np.log2(s.radius / bound * 1e-4))) + 16
@@ -75,7 +75,7 @@ class StateDD:
         finally:
             flint.ctx.prec = old
 
-    def _build(s, path, J, M, prec, a_mode, mutate):
+    def _build(s, path, J, M, prec, a_mode, mutate, keep_balls=False):
         t0 = time.time()
         data = open(path, "rb").read(); s.sha = hashlib.sha256(data).hexdigest()
         t = data.split(); Ms, Js = int(t[0]), int(t[1])
@@ -140,6 +140,7 @@ class StateDD:
                 for p, v in enumerate(parts_of(ent, (n, n))):
                     arr[p, k] = v
         s.radius = radius
+        s.balls = (cm, dm) if keep_balls else None
         s.imu = np.zeros((4, n))
         for i, m in enumerate(s.mu):
             s.imu[2, i], s.imu[3, i] = dd_of(arb(int(m)) * s.omega_ball)
@@ -334,3 +335,294 @@ class Pencil:
             dblk *= (s.tj ** (g - j.astype(float)))[:, None, None]
             out[first * n:] += np.einsum("jba,a->jb", dblk, x[g * n:(g + 1) * n]).reshape(-1)
         return out
+
+    def second(s, x):
+        """P2 x in complex128, P2 the coefficient of z^2 in M(z): the blocks tj^(g - j) d[j - g]"""
+        n, J, N = s.n, s.J, s.N
+        S = s.S
+        out = np.zeros(N, complex)
+        d = S.d[0] + 1j * S.d[2]
+        for g in range(J + 1):
+            first = max(g - 1, 0); j = first + np.arange(J - first + 1)
+            blk = d[S.k(j - g)] * (s.tj ** (g - j.astype(float)))[:, None, None]
+            out[first * n:] += np.einsum("jba,a->jb", blk, x[g * n:(g + 1) * n]).reshape(-1)
+        return out
+
+
+class Fact64:
+    """mode_hlu.HessLU of the dense T, with the solves of mode_field.State"""
+
+    def __init__(s, T, n, border):
+        s.f = hlu.HessLU(T, n, border)
+
+    def solve(s, b): return s.f.solve(b)
+    def solve_t(s, b): return s.f.solve_t(b)
+    def logdet(s): return s.f.logdet()
+
+
+def factor(P, z4, bcol, brow, kind, keep=True):
+    """the LU of T = M(z)^T (bordered when bcol is given): kind f64 (mode_hlu.HessLU, dense T in memory) or dd (multidouble's HessenbergCLu, the rows made on demand)"""
+    border = 0 if bcol is None else 1
+    if kind == "f64":
+        return Fact64(P.dense64(z4, bcol, brow), P.n, border)
+    return hlu.HessDD(md.HessenbergCLu(lambda g: P.rows(g, z4, bcol, brow), P.n, P.J + 1, border, keep, "none"))
+
+
+def cfrom_(v):
+    return [v.real.copy(), np.zeros(len(v)), v.imag.copy(), np.zeros(len(v))]
+
+
+def ctop_(a):
+    return a[0] + 1j * a[2]
+
+
+def dd_complex(z):
+    return [z.real, 0.0, z.imag, 0.0]
+
+
+def dd_value(z4):
+    return complex(z4[0] + z4[1], z4[2] + z4[3])
+
+
+def dd_shift(z4, dz):
+    """z4 + dz, dz a complex128"""
+    re = md.add(np.array([z4[0]]), np.array([z4[1]]), np.array([dz.real]), np.zeros(1))
+    im = md.add(np.array([z4[2]]), np.array([z4[3]]), np.array([dz.imag]), np.zeros(1))
+    return [float(re[0][0]), float(re[1][0]), float(im[0][0]), float(im[1][0])]
+
+
+class FieldDD:
+    """what mode_field.State is for mode_field.py's spectrum, walk and table, with exact entries and double-double solves: newton, around, logdet.  FACTOR (env
+    MODE_FIELD_DD_FACTOR, default auto) is f64 (a float64 LU as preconditioner), dd (HessenbergCLu) or auto (f64 while it contracts)"""
+
+    def __init__(s, path, J, M, cache=None, factor_kind=None):
+        cache = cache or os.environ.get("MODE_FIELD_DD_CACHE") or None
+        s.path, s.cache = path, cache
+        s.kind = factor_kind or os.environ.get("MODE_FIELD_DD_FACTOR", "auto")
+        s.S = StateDD.cached(path, J, M, folder=cache)
+        s.sha, s.a, s.omega, s.J, s.M, s.n, s.N, s.mu = s.S.sha, s.S.a, s.S.omega, s.S.J, s.S.M, s.S.n, s.S.N, s.S.mu
+        s.c = s.S.c[0] + 1j * s.S.c[2]
+        s.k = s.S.k
+        s.states, s.pencils, s.stats = {"": s.S}, {}, {}
+        s.limit64 = int(os.environ.get("MODE_FIELD_DD_LIMIT64", 9000))
+        s.cache_rows = int(os.environ.get("MODE_FIELD_DD_ROWS", 10000))
+
+    def pencil_of(s, tj, mutate=""):
+        key = (float(tj), mutate)
+        if key not in s.pencils:
+            flag = "f64" if mutate == "f64" else ""
+            if flag not in s.states:
+                s.states[flag] = StateDD.cached(s.path, s.J, s.M, folder=s.cache, mutate=flag)
+            s.pencils[key] = Pencil(s.states[flag], tj, "" if mutate == "f64" else mutate)
+        return s.pencils[key]
+
+    def logdet(s, z, tj, mutate=""):
+        """log det M(z) over the free factors, the LU in double-double"""
+        P = s.pencil_of(tj, mutate)
+        f = factor(P, dd_complex(complex(z)), None, None, "dd", keep=False)
+        v = f.logdet()
+        free = z + mf.FREE + 2 * np.arange(s.J + 1)[:, None] + 1j * s.mu[None, :] * s.omega
+        return v - np.sum(np.log(free)) - np.sum(np.log(free + 1))
+
+    def residual_rows(s, P, z4, bcol, brow):
+        """the bordered matrix's block rows, kept when the matrix is small enough, else made again at every product"""
+        if P.N + 1 > s.cache_rows:
+            return None
+        return [P.rows(g, z4, bcol, brow) for g in range(P.J + 2)]
+
+    def bordered_solve(s, P, f, z4, bcol, brow, rows, kind, tol=1e-29, maxit=16):
+        """x with [[M, b], [c^T, 0]] x = e to double-double accuracy by refinement with the factors f; returns x (four arrays), the sizes of the corrections, and whether
+        they fell"""
+        N = P.N
+        e = np.zeros(N + 1, complex); e[-1] = 1
+        x = [np.zeros(N + 1) for _ in range(4)]
+        r = e
+        sizes = []
+        for it in range(maxit):
+            dx = f.solve_t(r)
+            x = mdd.cadd(x, cfrom_(dx))
+            sizes.append(float(np.abs(dx).max() / np.abs(ctop_(x)).max()))
+            if sizes[-1] < tol or (len(sizes) > 3 and sizes[-1] < 1e-24 and sizes[-1] > 0.3 * sizes[-2]):
+                return x, sizes, True
+            if len(sizes) > 2 and sizes[-1] > 0.3 * sizes[-2] or not np.isfinite(sizes[-1]):
+                return x, sizes, False
+            Bx = s.tt_mul(P, z4, x, bcol, brow, rows)
+            r = ctop_(mdd.cadd(cfrom_(e), Bx, -1))
+        return x, sizes, sizes[-1] < 1e-20
+
+    def tt_mul(s, P, z4, x, bcol, brow, rows):
+        if rows is None:
+            return P.tt_mul(z4, x, bcol, brow)
+        n, J, N = P.n, P.J, P.N
+        y = [np.zeros(N + 1) for _ in range(4)]
+        for g in range(J + 2):
+            R = rows[g]
+            if g == J + 1:
+                xg = [v[N:N + 1] for v in x]; lo = 0
+            else:
+                xg = [v[g * n:(g + 1) * n] for v in x]; lo = max(g - 1, 0) * n
+            c = mdd.mv([np.ascontiguousarray(r.T) for r in R], xg)
+            new = mdd.cadd([v[lo:] for v in y], c)
+            for v, w in zip(y, new):
+                v[lo:] = w
+        return y
+
+    def newton(s, z, tj, mutate="", steps=12):
+        """the root of g(z), [[M, b], [c^T, 0]] [x; g] = [0; 1], by Newton with the solves refined in double-double; returns z and the size of the last step.  The
+        double-double root is s.root"""
+        P = s.pencil_of(tj, mutate)
+        N = P.N
+        rng = np.random.default_rng(1)
+        b, c = (rng.standard_normal(N) + 1j * rng.standard_normal(N) for _ in range(2))
+        z4 = dd_complex(complex(z))
+        kind = s.kind if s.kind != "auto" else ("f64" if N + 1 <= s.limit64 else "dd")
+        last, size, f, dz_prev, ratio = np.inf, np.inf, None, np.inf, 0.0
+        s.stats = dict(factorizations=0, products=0, kind=kind, switched=0)
+        for it in range(steps):
+            fresh = f is None or abs(dz_prev) > 1e-6 or ratio > 0.1
+            if fresh:
+                f = None; s.stats["factorizations"] += 1
+                f = factor(P, z4, c, b, kind)
+            rows = s.residual_rows(P, z4, c, b)
+            x, sizes, ok = s.bordered_solve(P, f, z4, c, b, rows, kind)
+            if not ok and not fresh:
+                f = factor(P, z4, c, b, kind); s.stats["factorizations"] += 1
+                x, sizes, ok = s.bordered_solve(P, f, z4, c, b, rows, kind)
+            if not ok and kind == "f64":
+                kind = s.stats["kind"] = "dd"; s.stats["switched"] += 1
+                f = factor(P, z4, c, b, kind); s.stats["factorizations"] += 1
+                x, sizes, ok = s.bordered_solve(P, f, z4, c, b, rows, kind)
+            s.stats["products"] += len(sizes) - 1
+            ratio = sizes[1] / sizes[0] if len(sizes) > 1 else 0.0
+            e = np.zeros(N + 1, complex); e[-1] = 1
+            y = f.solve(e)
+            xc = ctop_(x)
+            g = complex(x[0][N] + x[1][N], x[2][N] + x[3][N])
+            dMx = P.derivative(z4, xc[:N])
+            dz = g / (y[:N] @ dMx)
+            if abs(dz) > 0.25:
+                dz *= 0.25 / abs(dz)
+            z4 = dd_shift(z4, dz)
+            size = abs(dz); dz_prev = size
+            if abs(size) > 1e-3:
+                b, c = y[:N] / np.linalg.norm(y[:N]) * np.sqrt(N), xc[:N] / np.linalg.norm(xc[:N]) * np.sqrt(N)
+                f = None
+            if size < 1e-28 or (size > last / 4 and size < 1e-22):
+                break
+            last = size
+        s.root = z4
+        s.stats.update(steps=it + 1, last_step=size, corrections=sizes)
+        return dd_value(z4), size
+
+    def around(s, z, tj, count=8, basis=48, mutate=""):
+        """the `count` roots of det M nearest to z by Arnoldi's method on the inverse of the quadratic pencil shifted to z; the solves are the double-double LU's"""
+        from scipy.sparse.linalg import LinearOperator, eigs
+        P = s.pencil_of(tj, mutate)
+        N = P.N
+        f = factor(P, dd_complex(complex(z)), None, None, "dd")
+
+        def step(v):
+            p, q = v[:N], v[N:]
+            return np.concatenate([-f.solve_t(P.derivative(dd_complex(complex(z)), p) + P.second(q)), p])
+        op = LinearOperator((2 * N, 2 * N), matvec=step, dtype=complex)
+        w = eigs(op, k=count, ncv=basis, which="LM", tol=1e-10, return_eigenvectors=False, v0=np.random.default_rng(1).standard_normal(2 * N) + 0j)
+        return [complex(v) for v in z + 1 / w]
+
+
+# ---- the checks ----------------------------------------------------------------------------------------------------------------------------------------------
+
+
+def exact_pencil(S, z, tj, prec=256):
+    """M(z) of mode_field.State.pencil from S's balls (S built with keep_balls) by flint matrix arithmetic, a block at a time, as a dense N x N array of acb"""
+    old = flint.ctx.prec; flint.ctx.prec = prec
+    try:
+        cm, dm = S.balls
+        J, n = S.J, S.n
+        zero = acb_mat(n, n)
+        c = lambda k: cm[k] if 0 <= k <= J else zero
+        d = lambda k: dm[k] if 0 <= k <= J else zero
+        zb = acb(arb(z.real), arb(z.imag)); a = S.a_ball; om = S.omega_ball
+        t = arb(Fraction(float(tj)).numerator) / arb(Fraction(float(tj)).denominator)
+        imu = [acb(0, arb(int(m)) * om) for m in S.mu]
+        Mx = acb_mat(S.N, S.N)
+        for j in range(J + 1):
+            al = [zb + 2 * j + 1 + v for v in imu]
+            for i in range(min(j + 2, J + 1)):
+                be = [zb + 2 * i + v for v in imu]
+                def cinv(row):
+                    D = d(row - i); E = d(row - i - 1)
+                    return acb_mat(n, n, [D[r, q] * be[q] - 2 * i * E[r, q] for r in range(n) for q in range(n)])
+                X = cinv(j)
+                Xp = cinv(j - 1) if j else zero
+                q = c(min(j - i + 1, J)) - c(j - i) * 2 + c(j - i - 1)
+                sc = t ** (i - j)
+                blk = acb_mat(n, n, [(al[r] * X[r, qq] - 2 * (j - 1) * Xp[r, qq] * (1 if j else 0) - 2 * i / a * q[r, qq]) * sc for r in range(n) for qq in range(n)])
+                for r in range(n):
+                    for qq in range(n):
+                        Mx[j * n + r, i * n + qq] = blk[r, qq]
+        return Mx
+    finally:
+        flint.ctx.prec = old
+
+
+def check(path, kw):
+    """the double-double pencil against flint's, entry by entry (1e-27 of the largest), its determinant against det(z - L) of float64's dense L (1e-9), and a dd root
+    against float64's from the same start; mutations: term, q (a term left out or halved), f64 (entries rounded to float64)"""
+    mutate = kw.get("mutate", "")
+    J, M = int(kw.get("J", 8)), int(kw.get("M", 7))
+    exact = StateDD(path, J, M, keep_balls=True)
+    st = StateDD(path, J, M, mutate="f64") if mutate == "f64" else exact
+    F = mf.State(path, J, M)
+    worst = {"entries": 0.0, "determinant": 0.0, "root": 0.0}
+    for tj in (0.7, 1.0):
+        P = Pencil(st, tj, "" if mutate == "f64" else mutate)
+        for z in (-2.1 + 0.5j, 0.3 + 4j, 2 + 1j):
+            z4 = dd_complex(z)
+            T = np.zeros((P.N, P.N), object)
+            R = [P.rows(g, z4) for g in range(J + 1)]
+            ref = exact_pencil(exact, z, tj)
+            big = 0.0; err = 0.0
+            flint.ctx.prec = 256
+            for g in range(J + 1):
+                first = max(g - 1, 0); w = R[g][0].shape[1]
+                for r in range(P.n):
+                    for q in range(w):
+                        jr, qq = divmod(q, P.n)
+                        row_m = (first + jr) * P.n + qq          # the row of M this entry of T lies in
+                        e = ref[row_m, g * P.n + r]
+                        x = arb(float(R[g][0][r, q])) + arb(float(R[g][1][r, q])); y = arb(float(R[g][2][r, q])) + arb(float(R[g][3][r, q]))
+                        err = max(err, float(abs(acb(x, y) - e).mid()))
+                        big = max(big, float(abs(e).mid()))
+            flint.ctx.prec = 53
+            worst["entries"] = max(worst["entries"], err / big / 1e-27)
+            f = factor(P, z4, None, None, "dd", keep=False)
+            sign, l1 = np.linalg.slogdet(z * np.eye(2 * P.N) - F.dense(tj))
+            v = f.logdet()
+            dev = abs(np.exp(v - l1) / sign - 1)
+            worst["determinant"] = max(worst["determinant"], min(dev, 1e3) / 1e-9)
+            say(f"tj {tj}, z {z}: entries {err / big:.1e} of the largest, det M / det(z - L) - 1 = {dev:.1e}")
+    D = FieldDD.__new__(FieldDD)
+    ev = np.linalg.eigvals(F.dense(0.7))
+    z0 = min((z for z in ev if z.real > -1.5 and abs(z.imag) < 3), key=lambda z: -z.real)
+    D.path, D.cache, D.kind, D.states, D.pencils, D.stats = path, None, "auto", {"": st}, {}, {}
+    D.S = st; D.J, D.M, D.n, D.N, D.limit64, D.cache_rows = J, M, st.n, st.N, 9000, 10000
+    zr, _ = D.newton(z0 + 1e-3, 0.7, "" if mutate == "f64" else mutate)
+    zf, _ = F.newton(z0, 0.7)
+    worst["root"] = abs(zr - zf) / 1e-9
+    say(f"largest dd root {zr:.15f} against float64's {zf:.15f}: {abs(zr - zf):.1e}")
+    ok = all(v < 1 for v in worst.values())
+    say(f"over the limits: entries {worst['entries']:.1e}, determinant {worst['determinant']:.1e}, root {worst['root']:.1e}")
+    say(("PASS" if ok else "FAIL") + " check" + (f" (mutation {mutate})" if mutate else ""))
+    return 0 if ok else 1
+
+
+def main():
+    arg, kw = options(sys.argv[1:])
+    if len(arg) != 2 or arg[0] not in ("check",):
+        print(__doc__)
+        return 2
+    return dict(check=check)[arg[0]](arg[1], kw)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
