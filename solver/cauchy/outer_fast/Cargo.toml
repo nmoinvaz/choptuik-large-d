@@ -7,7 +7,7 @@ description = "The run of outer_patch.py from the past light cone to the Cauchy 
 [workspace]
 
 [dependencies]
-multidouble = "=10.8.0"
+multidouble = "=10.9.0"
 rayon = "1.10"
 
 [profile.release]
