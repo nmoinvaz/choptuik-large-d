@@ -34,7 +34,7 @@ class FilePiece(bp.Piece):
             sink("node", i, f, float(e), float("nan"), 0.0)
 
 
-def defects_gate(dd, d, N, prefix, defects=None, unmeasured=False):
+def defects_gate(dd, d, N, prefix, defects=None, unmeasured=False, plain=False):
     """the sha256 of the verified DEFECTS.json, or None when the closing runs on far_box_plan's D 100 values by --unmeasured=1; SystemExit when it must not run"""
     if defects is None:
         if unmeasured or MUTATE == "nogate": return None
@@ -44,6 +44,7 @@ def defects_gate(dd, d, N, prefix, defects=None, unmeasured=False):
         m = fd.verify_all(defects)
         if m["ids"] != [f"n{k}" for k in range(N)]: raise fd.Refused(f"{os.path.basename(defects)} lists nodes {m['ids'][:3]}.. not n0..n{N - 1}")
         fd.check_files({f"n{k}": os.path.join(dd, f"{prefix}{k}.npz") for k in range(N)}, m, f"{os.path.basename(defects)}: ")
+        if not plain and MUTATE != "nogate" and not (m.get("code") and m.get("hosts") and m.get("commit")): raise fd.Refused(f"{os.path.basename(defects)} was not made by far_box_defect_join.py (no commit, code or hosts): --plain=1 accepts it for a control")
     except fd.Refused as err: raise SystemExit(f"REFUSED: {err}")
     return fd.sha(defects)
 
@@ -87,11 +88,14 @@ def check():
     for k in range(N): fd.json.dump(fd.stamp(dict(kind=fd.KIND, center=f"r{k}.npz", center_sha256=plan["centers"][f"n{k}"], e="1/100", J=8, M=5, J0=45, block=1e-15, rest=3e-16)), open(os.path.join(d, f"d{k}.json"), "w"))
     dp = os.path.join(d, "DEFECTS.json"); json.dump(fd.merge_files(plan, d), open(dp, "w"))
     def gate(**kw):
-        try: defects_gate(d, d, N, "r", **kw); return None
+        try: defects_gate(d, d, N, "r", **dict(dict(plain=True), **kw)); return None
         except SystemExit as ex: return str(ex)
     r = gate(); ok = r is not None and "no --defects" in r; print(("ok   " if ok else "FAIL ") + "no DEFECTS.json is refused:", (r or "accepted")[:70]); bad += [] if ok else [1]
     ok = gate(unmeasured=True) is None; print(("ok   " if ok else "FAIL ") + "--unmeasured=1 lets it run"); bad += [] if ok else [1]
     r = gate(defects=dp); ok = r is None; print(("ok   " if ok else "FAIL ") + "a DEFECTS.json of these centres is accepted", r or ""); bad += [] if ok else [1]
+    r = gate(defects=dp, plain=False); ok = r is not None and "far_box_defect_join" in r; print(("ok   " if ok else "FAIL ") + "a plain DEFECTS.json (no commit, code, hosts) is refused:", (r or "accepted")[:80]); bad += [] if ok else [1]
+    mj = json.load(open(dp)); mj.pop("body_sha256"); dj = os.path.join(d, "DEFECTS_join.json"); json.dump(fd.stamp(dict(mj, commit="0" * 40, code=dict(defect="a"), hosts=dict(h=dict(python="3")))), open(dj, "w"))
+    r = gate(defects=dj, plain=False); ok = r is None; print(("ok   " if ok else "FAIL ") + "a joined DEFECTS.json is accepted", r or ""); bad += [] if ok else [1]
     np.savez(os.path.join(d, "r3.npz"), M=3, J=2, rho=0.05, e=es[N - 1 - 3], x=np.ones(3))
     r = gate(defects=dp); ok = r is not None and "centre file" in r; print(("ok   " if ok else "FAIL ") + "another centre file than the bound's is refused:", (r or "accepted")[:90]); bad += [] if ok else [1]
     m = json.load(open(dp)); m["R_node"] = 1e-20; json.dump(m, open(dp, "w")); r = gate(defects=dp); ok = r is not None and "body hash" in r; print(("ok   " if ok else "FAIL ") + "an edited DEFECTS.json is refused:", (r or "accepted")[:80]); bad += [] if ok else [1]
@@ -103,7 +107,7 @@ if __name__ == "__main__":
     if POS and POS[0] == "planted": print("wrote", planted(KW["dir"], int(KW["N"]), PREFIX, float(KW["block"]), float(KW["rest"]), KW["out"])); sys.exit(0)
     if POS and POS[0] == "box":
         import far_box_close as cl
-        sha256 = defects_gate(KW["dir"], KW["dir"], int(KW["N"]), PREFIX, KW.get("defects"), UNMEASURED)
+        sha256 = defects_gate(KW["dir"], KW["dir"], int(KW["N"]), PREFIX, KW.get("defects"), UNMEASURED, KW.get("plain") == "1")
         if "scale" in KW:
             f_, cl_closing = float(KW["scale"]), cl.closing
             cl.closing = lambda q, R, *a, **k: cl_closing(dict(q, adag=q["adag"] * f_, c=q["c"] * f_, dN=q["dN"] * f_), R, *a, **k)

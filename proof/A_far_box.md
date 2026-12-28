@@ -758,3 +758,15 @@ closed on the D 100 constants. Bars: with dH × 1.05 and the other constant at i
 (`partF/defect/`, `partF/C/margins_r17.txt`. The new-r40 row's margin in the table is that of R_NODE 2.7198×10⁻¹⁶: the
 block of the new r40 is smaller, so its margin is at least that.) Each value is a bound from the program, not an error
 bar of a fit.
+
+The defect bounds of the nodes are made on more than one machine (dh610 and dh370), and `far_box_defect.py merge` does
+not look at the code or the machine of a file. `far_box_defect_join.py merge --commit=SHA --hosts=HOSTS.json` is the
+merge of the real run. It refuses a file whose `code` (the sha256 of `far_box_defect.py`, `far_weighted_defect.py` and
+`far_box_efix.py` as the run read them) is not the sha256 of the blob of that file at the commit (read with `git show`),
+a file from a host that is not in HOSTS.json (one `far_box_defect_join.py host` record per machine, made in the venv it
+runs: python, numpy, scipy, python-flint, FLINT, multidouble), and hosts whose versions differ. `far_box_close_files.py`
+refuses a DEFECTS.json without the commit, code and hosts that this merge writes (`--plain=1` accepts one for a
+control). A hash in a file is the file's own word: the check catches a mix-up of code or venvs between machines, not a
+file written by hand. The `check` of each has a `--mutate=` run that turns its refusal off and exits 1 (join: nocode,
+nohost, noversion; close_files: nogate). The old d0.json (r0) was made by an earlier `far_box_defect.py` (sha256
+9c507bd3…), so the join refuses it: node 0 is run again with the code of commit 0ec70eefc.
