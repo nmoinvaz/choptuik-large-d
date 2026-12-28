@@ -13,7 +13,8 @@ The background E, c is built with the truncation of the state's own solve, |mu| 
     mode_finite.py check STATE [--mutate=lam_y|lam_z|dc|jac]    the operator against conv_v.py's Jacobian, the scaling, the two known modes as vectors; exit 1 when one fails
     mode_finite.py spectrum STATE --J= --M= --out=DIR [--s=] [--line=-0.1] [--top=1.05] [--mutate=...]     the list of eigenvalues, known modes, scalings; DIR/NAME.json
     mode_finite.py walk STATE --J= --M= --out=DIR [--pieces=1] [--mutate=drop]    the winding of det(A + lam) along the rectangle of the list, against the list's length
-    mode_finite.py batch INDIR DIR --solutions=3,2 [--only=D,...] [--JA=60 --JB=60 --MA=99 --MB=M-4 --noC]     spectrum at blocks A (J 60, the state's M, winding at two step sizes), B (J 60, M - 4, winding), C (the other stored state)
+    mode_finite.py batch INDIR DIR --solutions=3,2 [--only=D,...] [--JA=60 --JB=60 --MA=99 --MB=M-4 --noC --walkA=0.25,0.125]     spectrum at blocks A (J 60, the state's M, winding at two step sizes), B (J 60, M - 4, winding), C (the other stored state)
+    mode_finite.py spectrum STATE --tag=S25 or S33 with --J=60 --M=21 on the M 25 and the M 33 state of one D: the two stored states that differ (the J 130 and J 170 states of one M are the same to the bit up to the power 60)
     mode_finite.py table DIR --csv=solver/inner_conv/data/mode_finite.csv --counts=solver/inner_conv/data/mode_finite_counts.csv     the tables of every DIR/sol*/*.json"""
 import hashlib
 import json
@@ -320,19 +321,19 @@ def table():
             for x, role in cl[t]:
                 if x.imag < -1e-3 and abs(x.imag + w) > 1e-6: continue
                 ref = "B" if "C" in g and "B" in g and (g["C"]["J"], g["C"]["M"]) == (g["B"]["J"], g["B"]["M"]) else "A"
-                other = {"A": ("B", "C" if ref == "A" else None), "B": ("A", "C" if ref == "B" else None), "C": (None, ref)}[t]
+                other = {"A": ("B", "C" if ref == "A" else None), "B": ("A", "C" if ref == "B" else None), "C": (None, ref), "S25": (None, "S33"), "S33": (None, "S25")}.get(t, (None, None))
                 cb = dist(x, [y for y, _ in cl.get(other[0], [])], w) if other[0] in cl else None; cs = dist(x, [y for y, _ in cl.get(other[1], [])], w) if other[1] in cl else None
                 rows.append((sol, "inf" if D is None else D, j["M"], j["J"], t, f"{x.real:.9f}", f"{x.imag:.9f}", role, "" if cb is None else f"{cb:.1e}", "" if cs is None else f"{cs:.1e}", j["name"].split("_M")[1].split("_a")[0], j["sha"]))
             gr = [x for x, r in cl[t] if r == "growing"]; edge = min((q[0] for q in cl[t] if not q[1].startswith("known")), key=lambda x: dist(x, [1j * w], w), default=None)
             kn = j["known"]; wd = j["winding"]; w1 = [v[0] for k, v in wd.items() if k != "hess_vs_lu"]
             cnt.append((sol, "inf" if D is None else D, t, j["M"], j["J"], j["s"], len(gr), "" if not w1 else "/".join(f"{v:.3f}" for v in w1), len(j["list"]), f"{max(v for v in kn.values()):.1e}",
-                        f"{dist(edge, [1j * w], w):.3f}" if edge is not None else "", f"{j['relres']:.1e}", "" if j["dDelta"] is None else f"{j['dDelta']:.1e}", f"{j['seconds']['build'] + j['seconds']['eig']:.0f}"))
+                        f"{dist(edge, [1j * w], w):.3f}" if edge is not None else "", f"{min(x.real for x in gr):.4f}" if gr else "", f"{max([c[0] for c in j['context'] if c[0] <= j['line']], default=float('nan')):.3f}", f"{j['relres']:.1e}", "" if j["dDelta"] is None else f"{j['dDelta']:.1e}", f"{j['seconds']['build'] + j['seconds']['eig']:.0f}"))
     os.makedirs(os.path.dirname(os.path.abspath(kw["csv"])), exist_ok=True)
     with open(kw["csv"], "w") as h:
         h.write("solution,D,M,J,block,rate_re,rate_im,role,change_other_block,change_other_state,state_MJ,state_sha256\n")
         for r in rows: h.write(",".join(str(v) for v in r) + "\n")
     with open(kw["counts"], "w") as h:
-        h.write("solution,D,block,M,J,s,growing_modes,winding_per_step,list_length,known_modes_off_by,nearest_to_i_omega,state_relres,state_dDelta_vs_table,seconds\n")
+        h.write("solution,D,block,M,J,s,growing_modes,winding_per_step,list_length,known_modes_off_by,nearest_to_i_omega,smallest_Re_growing,largest_Re_left_of_line,state_relres,state_dDelta_vs_table,seconds\n")
         for r in cnt: h.write(",".join(str(v) for v in r) + "\n")
     say(f"wrote {kw['csv']} ({len(rows)} rows) and {kw['counts']} ({len(cnt)} rows)")
 
@@ -371,7 +372,7 @@ def batch():
         for d in sorted(g, key=lambda v: float("inf") if v == "inf" else float(v)):
             if only and d not in only.split(","): continue
             v = g[d]; M, J, f = v[0]; JA, JB = int(kw.get("JA", 60)), int(kw.get("JB", 60)); MA = min(M, int(kw.get("MA", 99))); MB = int(kw["MB"]) if "MB" in kw else MA - 4
-            jobs = [("A", f, JA, MA, 0.85, "0.25,0.125"), ("B", f, JB, MB, 0.7, "0.25")]
+            jobs = [("A", f, JA, MA, 0.85, kw.get("walkA", "0.25,0.125")), ("B", f, JB, MB, 0.7, "0.25")]
             if len(v) > 1 and "noC" not in kw: jobs.append(("C", v[1][2], JB, MB, 0.7, None))
             for tag, path, Jb, Mb, frac, walk in jobs:
                 name = f"s{sol}_D{d}_{tag}"; log = os.path.join(outdir, "logs", name + ".log")
