@@ -1,7 +1,7 @@
 # The static ball as the core of the plateau (#1326)
 
 **Verdict.** The idea is refuted at step 2. The core of an echoing solution during a plateau does look like a static
-ball with a regular center, to 2 to 5%. But its size is not fixed: it shrinks like the light cone,
+ball with a regular center, to 2 to 8%. But its size is not fixed: it shrinks like the light cone,
 $`r_c \propto e^{-\tau}`$, by 15 to 26% across the middle third of the plateau (the test allowed 5%). The cone never
 catches the ball. The ball ends when the center's $`d\phi/dt`$ passes through zero, and then its size runs to infinity.
 Steps 3 to 5 were not run: they need a ball of fixed size. Status: the ball is *checked symbolically*; the comparison
@@ -85,6 +85,6 @@ is not claimed to be new.
 - Steps 3 to 5 (count of zeros, the ball's spectrum, the step formula): not run, since step 2 refutes the premise.
 - A ball whose size follows $`e^{-\tau}`$ is the self-similar scale itself and adds no length. What fixes the step is
   still open.
-- Whether the 2 to 5% mismatch is the first correction in a small parameter (it falls with k) is not tested; four
+- Whether the 2 to 8% mismatch is the first correction in a small parameter (it falls with k) is not tested; four
   solutions only.
 - Solution 3 at D 8.5 is the shortest plateau (d < 0.1 for τ = 0.49); its worse agreement is as forecast.
