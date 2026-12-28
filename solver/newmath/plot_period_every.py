@@ -36,7 +36,7 @@ def main():
     solved = sorted(set(int(k) for k in R.kk))
     color = ramp(ks)
     svg = G.Svg(1000, surface="#ffffff")
-    y = G.caption(svg, 16, 26, "One formula for the echo period of every solution, 1 to 50", f"Lines: the formula ({len(tm)} fitted numbers), solutions 1 to 50, from x = k/(D − 2) = 1.3 on for k ≥ 4. Dots: the 16 solutions solved at finite D. D from 4 up.")
+    y = G.caption(svg, 16, 26, "One formula for the echo period of every solution, 1 to 50", f"Lines: the formula ({len(tm)} fitted numbers), solutions 1 to 50, from x = k/(D − 2) = 1.3 on for k ≥ 4. Dots: the 16 solutions solved at finite D (at most 150 rows each in the top panel; every row below). D from 4 up.")
     lo, hi = 4.0, 100000.0
     X, Y = G.axes(svg, 70, y + 26, 860, 520, (lo, hi, "log"), (0.4, 14, "log"), "number of dimensions D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     for k in ks:
@@ -48,8 +48,9 @@ def main():
         svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="1.6" stroke-opacity="0.6" points="' + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in zip(Ds, f)) + '"/>')
         if k in (1, 2, 3, 4, 6, 8, 11, 15, 20, 30, 40, 50):
             svg.text(X(Ds[-1]) + 6, Y(f[-1]) + 4, str(k), size=12, fill=color[k])
-    for k, Dv, dv in zip(R.kk, R.D, R.d):
-        if k in color and lo <= Dv <= hi:
+    thin = R.thin()
+    for k, Dv, dv, tn in zip(R.kk, R.D, R.d, thin):
+        if tn and k in color and lo <= Dv <= hi:
             svg.add(f'<circle cx="{X(Dv):.1f}" cy="{Y(dv):.1f}" r="3.6" fill="{color[k]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {Dv:g}: {dv:.6f}</title></circle>')
     y2 = y + 590
     y2 = G.caption(svg, 16, y2, "How far off it is at every solved point", "In percent, lower is better. The dashed line is the 0.01% bar.")
@@ -58,7 +59,7 @@ def main():
     svg.line(X2(lo), Y2(0.01), X2(hi), Y2(0.01), G.INK_SOFT, 1)
     for k, Dv, mv in zip(R.kk, R.D, miss):
         if k in color and lo <= Dv <= hi:
-            svg.add(f'<circle cx="{X2(Dv):.1f}" cy="{Y2(max(abs(mv), 1.2e-4)):.1f}" r="3.6" fill="{color[k]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {Dv:g}: {mv:+.5f}%</title></circle>')
+            svg.add(f'<circle cx="{X2(Dv):.1f}" cy="{Y2(max(abs(mv), 1.2e-4)):.1f}" r="3.6" fill="{color[k]}" fill-opacity="0.8"/>')
     h = G.footnote(svg, ["period_every.py, forms period_every_forms.csv, coefficients period_every_coef.csv"], None, [], y2 + 310, P_URL)
     open(out, "w").write(svg.finish(h))
     print("wrote", out, f"worst miss {worst:.5f}% over {len(R.k)} rows (bar {S['bar']}%)")
