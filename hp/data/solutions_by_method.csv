@@ -3227,6 +3227,7 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 3,1291,,,1.4024862729513069889503583,,,,,,,
 3,2054.98,,,,1.396102274237,series,,,,,
 3,inf,,,,1.3852986176814631453387461,series,,,,,inner: estimate
+4,5.08,,,,10.92328625176,pieces,,,,,
 4,5.18,,,,10.62517396931,pieces,,,,,
 4,5.28,,,,10.33751363601,pieces,,,,,pieces: preliminary
 4,5.39,,,,10.03294781779,pieces,,,,,pieces: preliminary
@@ -3430,7 +3431,7 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 5,32000,,,,1.229175912003,fit,,,,,series: preliminary
 5,100000,,,,1.228520692348,fit,,,,,series: preliminary
 5,inf,,,,1.2282123363690319647066331,series,,,,,
-6,8,,,,7.927953893574,pieces,,,,,pieces: preliminary
+6,8,,,,7.927955356294,pieces,,,,,
 6,8.25,,,,7.595979264851,pieces,,,,,
 6,8.5,,,,7.293821082644,pieces,,,,,
 6,8.8,,,,6.965464551429,pieces,,,,,pieces: preliminary
@@ -3580,6 +3581,9 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 6,32000,,,,1.170495712623,fit,,,,,series: preliminary
 6,100000,,,,1.169762639291,fit,,,,,series: preliminary
 6,inf,,,,1.1694176447850851446464105,series,,,,,
+7,10.9,,,,5.941274245577,pieces,,,,,
+7,11.3,,,,5.693605403245,pieces,,,,,
+7,11.75,,,,5.443203075132,pieces,,,,,
 7,12.2,,,,5.218390946017,pieces,,,,,
 7,12.7,,,,4.994191316630,pieces,,,,,
 7,13.2,,,,4.793009161147,pieces,,,,,
@@ -3632,6 +3636,11 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 7,2668.2,,,,1.133435546995,series,,,,,
 7,4395.11,,,,1.127864560536,series,,,,,
 7,inf,,,,1.1192519034455138389471891,series,,,,,
+8,14.3,,,,4.760851560989,pieces,,,,,pieces: preliminary
+8,14.9,,,,4.561322385404,pieces,,,,,
+8,15.5,,,,4.382107916571,pieces,,,,,
+8,16.2,,,,4.194853140445,pieces,,,,,
+8,16.9,,,,4.027581670072,pieces,,,,,
 8,17.6,,,,3.877295601772,pieces,,,,,
 8,18.3,,,,3.741561479445,pieces,,,,,
 8,19,,,,3.618384628409,pieces,,,,,
@@ -3666,12 +3675,13 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 8,682.33,,,,1.135691845500,series,,,,,
 8,2668.2,,,,1.091075841296,series,,,,,
 8,inf,,,,1.0757192556054054797637937,series,,,,,
+9,18.6,,,,3.902480145587,pieces,,,,,pieces: preliminary
 9,19,,,,3.825543993708,pieces,,,,,
 9,20,,,,3.650095548900,pieces,,,,,pieces: preliminary
-9,21,,,,3.495397514611,series,,,,,
-9,22,,,,3.358008253315,series,,,,,
-9,23,,,,3.235200566202,series,,,,,
-9,24,,,,3.124786765157,series,,,,,
+9,21,,,,3.495397515066,pieces,,,,,
+9,22,,,,3.358008255085,pieces,,,,,pieces: preliminary
+9,23,,,,3.235200553563,pieces,,,,,pieces: preliminary
+9,24,,,,3.124786759682,pieces,,,,,pieces: preliminary
 9,25,,,,3.024992568035,series,,,,,
 9,27,,,,2.851700759030,series,,,,,
 9,29,,,,2.706420076339,series,,,,,
@@ -3697,13 +3707,15 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 9,682.33,,,,1.101700624836,series,,,,,
 9,2668.2,,,,1.053881019648,series,,,,,
 9,inf,,,,1.0374245029912857064249068,series,,,,,
+10,20,,,,3.839196232948,pieces,,,,,pieces: preliminary
+10,20.5,,,,3.751394287306,pieces,,,,,
 10,21,,,,3.668837317393,pieces,,,,,
 10,22,,,,3.517706753652,series,,,,,
 10,23,,,,3.382758075298,series,,,,,
-10,24,,,,3.261549813981,series,,,,,
+10,24,,,,3.261549800724,pieces,,,,,pieces: preliminary
 10,24.4889,,,,3.206679814229,series,,,,,
-10,25,,,,3.152103546225,series,,,,,
-10,26,,,,3.052800002394,series,,,,,
+10,25,,,,3.152103541109,pieces,,,,,pieces: preliminary
+10,26,,,,3.052800000382,pieces,,,,,pieces: preliminary
 10,27,,,,2.962301630626,series,,,,,
 10,28,,,,2.879494333302,series,,,,,
 10,29,,,,2.803442986397,series,,,,,
@@ -3735,11 +3747,12 @@ solution,D,RT,Choptuik,Gundlach,other,other_method,difference,published,paper,pu
 10,682.33,,,,1.07169910891782,series,,,,,
 10,2668.2,,,,1.02085293168634,series,,,,,
 10,inf,,,,1.0033578250455291978641586,series,,,,,
-11,25,,,,3.279531670131,pieces,,,,,pieces: preliminary
-11,26,,,,3.171607180525,series,,,,,
-11,27,,,,3.073328071793,series,,,,,
-11,28,,,,2.983467618345,series,,,,,
-11,29,,,,2.900996859762,series,,,,,
+11,24,,,,3.398575376785,pieces,,,,,
+11,25,,,,3.279531669879,pieces,,,,,
+11,26,,,,3.171607170588,pieces,,,,,pieces: preliminary
+11,27,,,,3.073328069713,pieces,,,,,pieces: preliminary
+11,28,,,,2.983467617197,pieces,,,,,pieces: preliminary
+11,29,,,,2.900996856214,pieces,,,,,pieces: preliminary
 11,30,,,,2.825046587592,series,,,,,
 11,31,,,,2.754877711119,series,,,,,
 11,32,,,,2.689857974012,series,,,,,
