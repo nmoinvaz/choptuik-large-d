@@ -191,3 +191,39 @@ ellipse E_ϱ (foci e_a, e_b, ϱ ≤ ϱ_max of the poles −1/(2j + 2)).
    absolute error ≤ η₀ = 2^{−1074} when subnormal, so |X||V| ≤ (fl(A B) + η₀(Σ_t|V_tj| + Σ_t|X_it|)(1 + γ))/((1 − γ_k)(1
    − 4u)²) and the bound gains √2 γ_{k+1}η₀(Σ|V| + Σ|X|) entrywise. Rounding up in the weights: Bw is formed with factor
    (1 + 2u)(1 + 10⁻⁹).
+
+### Second round: results (code read at 7eff4a963 of wip/i89-far-box)
+
+Each row compares the code with the inequality above. Planted faults: `far_box_review2.py` (F1 to F7, log
+`r2_faults.log`); `CAUGHT` means the author's tool refuses the fault.
+
+| # | Gap | Status | Where | Planted fault and result |
+|---|---|---|---|---|
+| 1a | centre point, centre's tail in R | closed with a condition | `make_bars`, `BoxR` (far_box_close.py:92, 126) | `own` is a mutation of the author; F5: R_NODE 1000 times too small is accepted |
+| 1b | X′(e_i) at the nodes | **not closed** | far_weighted_whole.py:98 `inv(Mx)`, used by far_box_node.py:63 | F1: own inverse gives a = 1e-16, sup step 1.3e-16, true 0.014: NOT CAUGHT |
+| 2 | B on the whole ellipse | **not closed** | `ell_g`, hypothesis H_g (far_box_close.py:41) | F2 bump: sup 1.0, bound 0.008, NOT CAUGHT; F7: Bg needed ~2.5e10 for a |
+| 3 | G and a† ≥ λ | closed | far_box_close.py:67 `max(a†, λ)` | F3: 12 planted sets, margin ≤ t*, CAUGHT (largest 0.976) |
+| 4 | field-side constants between nodes | **not closed** | far_box_once.py Lemma 3.1/3.2 (proved, monotone), H1, H2 | F4: peak between nodes, NOT CAUGHT; ω_lo, m_sup, F_sup not computed in a run |
+| 5 | R_NODE, R_REST for the box | closed with a condition | far_box_close.py:292 | defects file has no hash or e; F5 NOT CAUGHT |
+| 6a | join at 1/98 | closed with a condition | far_box_join.py:67 `end` | F6a: J0 45 against 90 accepted, exit 0, NOT CAUGHT; F6b control exit 1 |
+| 6b | join at 1/173 | **not closed** | far_box_join.py:72 | F6c: ρ 1/25 against 41/1024 refused, exit 1 (right); F6d: ρ_new = 41/1024 joins, κ 59.15, need 2.96e-13 ≤ 6.03e-13 |
+| 7 | ball margin, hypot underflow | closed | far_box_bn.py:59, 63 | soft float, p 24 emin −149, 16 entries, 0 above; `compare` exit 0; modulus mutation exit 1; nohypot, nomargin exit 0 here (the author's `mm=` check catches them) |
+
+Reasons behind the three open rows and the conditions:
+
+- **1b.** far_box_node.py builds a, a†, b_N and bQ from the node's own inverse. Between nodes that inverse says nothing
+  (a = 0 at every node). The Claim needs X′(e_i) = Σ_k X′_k T_k(s_i), K terms. The float acceptance `box` does this
+  (`eval_K`), the certified node program cannot take it as input.
+- **2.** The sup step uses B = Bg × the node maximum, one `--Bg` for all quantities. For a = ‖1 − X′T‖ the ratio is of
+  the order of a†·‖T‖/a ≈ 10¹⁰ at ϱ_g 3.2 (K 12, X′ coefficients falling 0.14 per degree: *numerical evidence*, F7);
+  for c and d_N it is of the order 1 to 10. Then d ≈ 27 for a and b_N (factor 1.96 at N 41) and d ≈ 2 to 5 for c, d_N.
+  With the factor on b_N the plan's Z of 0.812 at K 6 becomes about 0.90, margin about 16 (estimate, not run).
+  Needed: a function of the ellipse bound per quantity, from the kernel series at complex e (far_box_ell.py grows the
+  fields in Om only, at real e′ and not into the multiplier norm; it is not called by far_box_close.py).
+- **4.** The corner lemmas are proved. Not in a run: min over the box of the polynomial ω(e) (H1, 3.6006 at D 100
+  against ω_lo 3.60, a margin of 6e-4), m_sup of the fields (H2), F_sup entrywise for D2, K Z̃₂ in balls for the box.
+- **5.** R₀ = (1 + a)R_NODE needs (1 + a + Cτ_i)/(1 − a″_i) times the raw |X″PF| of the node's refined centre, because
+  the block of F′ is at x_i and X′ is the interpolant at x̄(e_i); Cτ is 1e-5 of 1, so the omission is harmless, but the
+  file's content (raw or already multiplied) must be stated and hashed with the node's e and centre.
+- **6.** Needed: a program for dist_old and dist_new in ≥ 200 bits from the two centres' coefficients; an assertion J0
+  and ρ equal for star against star; and at 1/173 either ρ_new ≥ 41/1024 for the box or the old box at ρ 1/25.
