@@ -656,16 +656,24 @@ threads, with the old routine at M 29 and 8 threads (`step5/node8.json`) beside 
 | total | 5203 | 5332 | 5766 |
 | peak memory (GiB) | 36.0 | 20.95 | 20.95 |
 
-More threads do not shorten the node: the section FFT, three quarters of the time, is slower at 20 threads (+15.4%)
-than at 14, and the total at 20 is +8.2% against 14. The 14-thread run had this agent's tests beside it (three or four
+More threads do not shorten the node: the section FFT, three quarters of the time, is slower at 20 threads (+15.4%) than
+at 14, and the total at 20 is +8.2% against 14. The 14-thread run had this agent's tests beside it (three or four
 processes at nice 10 for 70 min) and the other job of the machine, so its section time is an upper reading. The peak is
 set by d_N (20.95 GiB; 8.63 GiB in the section, 14.77 in the certified a). The certified constants of the two runs are
 not bit-equal (a: 0.05239170798706377 and 0.05239183332096745, 2.4×10⁻⁶ relative; a† 2×10⁻¹², b_N 2×10⁻¹³, c and d_N
-10⁻¹⁶): the float
-products add in the order of the threads. Both are valid bounds; a rerun is bit-equal at the same thread count (the
-small node at 2 threads, twice). A node therefore takes about 1.48 h at any thread count from 8 up, and a box of 41
-nodes about 61 h one node at a time. Two or three nodes side by side at 8 to 10 threads are the way to use the cores
-(not measured: `partE/split.py` assumes no slowdown): 31 h for two on dh610, 13 h with mm5 and win2 added.
+10⁻¹⁶): the float products add in the order of the threads. Both are valid bounds; a rerun is bit-equal at the same
+thread count (the small node at 2 threads, twice). A node therefore takes about 1.5 h at any thread count from 8 up when
+it runs alone: 5332 s at 14 threads, 5766 s at 20, and about 5550 s at 16 (the middle of the two; 16 threads was not
+run).
+
+Two nodes side by side (test C, `partF/C/n0b.log`, `n40c.log`, 8 threads each, fields reused, so the enclosure is left
+out) took 7466 s and 7149 s, with other jobs of the machine beside them (load 8 to 30: refine workers, a defect bound).
+With the enclosure of about 610 s added, that is 7910 s for each of two nodes, or 3960 s of wall time per node. Against
+one node alone at 16 threads (5550 s) that is -28.7% of the time per node: 41 nodes take about 45 h two at a time and
+about 63 h one at a time (`partF/fullrun_estimate.txt`). The two runs were not alone, so a clean pair is faster still,
+by an amount not measured. The 32.8 h quoted to t5 at 16:50 was wrong: it took the 20-thread time alone (5766 s) for
+each of two nodes at 8 threads, with no slowdown from sharing. The memory is 21 GiB per node, 26.9 GiB for both together
+at their largest, so a third node (63 GiB) does not fit in 62 GiB, and two do.
 
 ### 5.12 The box record (`far_box_record.py`)
 
@@ -759,8 +767,8 @@ closed on the D 100 constants. Bars: with dH × 1.05 and the other constant at i
 (`partF/defect/`, `partF/C/margins_C.txt`: the margins are those of closing at R_NODE 2.7198×10⁻¹⁶ and R_REST
 3.4286×10⁻¹⁶, the largest of the three nodes' bounds, with the constants that test C certified at n0 and n40 (a
 0.052341, a† 8.8927×10⁷, b_N 0.59585, c 0.070694, d_N 0.33585); with a† × 3 on n0 the margin is 1.199 and 0.628, so the
-closing sees the constant. With the old r40's block bound the margin falls to 0.0018, 10³ times smaller.) Each value is a bound
-from the program, not an error bar of a fit.
+closing sees the constant. With the old r40's block bound the margin falls to 0.0018, 10³ times smaller.) Each value is
+a bound from the program, not an error bar of a fit.
 
 The defect bounds of the nodes are made on more than one machine (dh610 and dh370), and `far_box_defect.py merge` does
 not look at the code or the machine of a file. `far_box_defect_join.py merge --commit=SHA --hosts=HOSTS.json` is the
