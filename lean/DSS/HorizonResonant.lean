@@ -21,7 +21,7 @@ What it means for the field's slope. `m = dφ/d ln r` on an ingoing ray, and the
 `y ~ 1/K` (`HorizonField.lean`). So at `D = 4 − 2x` with `I ≠ 0` the slope across the horizon is not finite: it grows like
 `ln (1/y)`, and the field `φ − φ_h` is of size `y ln (1/y)`, with an infinite slope. The echoing solutions have `I = 0`: their
 field changes sign after half a period, `p (s + T/2) = −p s` and `g (s + T/2) = g s`, so `E` has period `T/2` and the two halves of
-the integral cancel. That step is not proved in this file. `review/check_leanhorizon2.py` has a sample without the symmetry,
+the integral cancel (`HorizonFlip.res_int_zero`). `review/check_leanhorizon2.py` has a sample without the symmetry,
 where `I ≠ 0`. For `D = 4` itself `x > 0` gives `ε > 0` and the case does not arise.
 
 Assumed, not proved: `n ≠ 0` (`D ≠ 2`) and the resonance `n/2 − 1 + ḡ = 0` (`hres`); `E` is any positive solution of the free

@@ -37,7 +37,7 @@ Near `ε = 0` the constants can be large for a general `p`: `m_P(0) = E(T) J(T)/
 `1 − E(T) = 1 − exp (−ε (1 − ḡ) T) ≈ ε (1 − ḡ) T` (`periodic_unique`), so `Bm` is of order `1/|ε|` unless `J(T)` is small
 (`review/check_leanhorizon2.py` shows it for a sample; not stated in Lean). The echoing solutions change sign after half a period,
 `p (s + T/2) = −p s` with `g (s + T/2) = g s`. Then `m_P(0) = −E(T/2) J(T/2)/(1 + E(T/2))`, which stays bounded at `ε = 0`.
-That symmetry is not used in this file.
+`HorizonFlip.antiperiodic_solution` proves it with the bound; this file does not use the symmetry.
 
 What is NOT proved here, and is assumed: the rate `C/K` for `g − γ` and `p − pP`; `hgrow`; that `m_P` is bounded (`hBm`); `B` bounds
 `|Pf T γ|` (`Pf_bounded` proves it exists, the constant is an input so that it is the same on every line).
