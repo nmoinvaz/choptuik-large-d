@@ -543,6 +543,59 @@ theorem hasMaj_tsum {f : ℕ → V → A} {x₀ : V} {t : ℝ} (ht : 0 < t) {s :
     rw [h2.tsum_eq]
     exact h1
 
+
+/-- **Scalar multiples.** -/
+theorem hasMaj_smul {f : V → A} {x₀ : V} {t : ℝ} {s : ℕ → ℝ} (c : ℂ) (hf : HasMaj f x₀ t s) :
+    HasMaj (fun x => c • f x) x₀ t (fun k => ‖c‖ * s k) := by
+  obtain ⟨p, hp, hpf⟩ := hf
+  refine ⟨c • p, fun k => ?_, fun h hh => ?_⟩
+  · calc ‖(c • p) k‖ = ‖c • p k‖ := rfl
+      _ = ‖c‖ * ‖p k‖ := norm_smul c (p k)
+      _ ≤ ‖c‖ * s k := mul_le_mul_of_nonneg_left (hp k) (norm_nonneg _)
+  · exact (hpf h hh).const_smul c
+
+/-- **Larger coefficients.** -/
+theorem hasMaj_mono {f : V → A} {x₀ : V} {t : ℝ} {s s' : ℕ → ℝ} (hf : HasMaj f x₀ t s) (hss : ∀ k, s k ≤ s' k) :
+    HasMaj f x₀ t s' := by
+  obtain ⟨p, hp, hpf⟩ := hf
+  exact ⟨p, fun k => (hp k).trans (hss k), hpf⟩
+
+/-- The `n`-fold Cauchy power of a coefficient sequence, `δ` for `n = 0`. -/
+def cpow (s : ℕ → ℝ) : ℕ → ℕ → ℝ
+  | 0 => fun k => if k = 0 then 1 else 0
+  | n + 1 => cauchy s (cpow s n)
+
+theorem cpow_nonneg {s : ℕ → ℝ} (hs : ∀ k, 0 ≤ s k) (n k : ℕ) : 0 ≤ cpow s n k := by
+  induction n generalizing k with
+  | zero => simp only [cpow]; split_ifs <;> norm_num
+  | succ n ih => exact cauchy_nonneg hs ih k
+
+/-- `Σₖ (s^{*n})ₖ tᵏ = (Σₖ sₖ tᵏ)ⁿ`. -/
+theorem hasSum_cpow {s : ℕ → ℝ} {t : ℝ} (h1 : Summable (fun k => s k * t ^ k)) (n : ℕ) :
+    HasSum (fun k => cpow s n k * t ^ k) ((∑' k, s k * t ^ k) ^ n) := by
+  induction n with
+  | zero =>
+    have := hasSum_single (f := fun k => cpow s 0 k * t ^ k) 0 (fun k hk => by simp [cpow, hk])
+    simpa [cpow] using this
+  | succ n ih =>
+    have := hasSum_cauchy h1 ih.summable
+    rw [ih.tsum_eq] at this
+    rw [pow_succ']
+    exact this
+
+/-- **Powers.** `f ^ n` has the majorant `s^{*n}` (`‖1‖ ≤ 1`). -/
+theorem hasMaj_pow [NormOneClass A] {f : V → A} {x₀ : V} {t : ℝ} {s : ℕ → ℝ} (hf : HasMaj f x₀ t s)
+    (h1 : Summable (fun k => s k * t ^ k)) (n : ℕ) : HasMaj (fun x => f x ^ n) x₀ t (cpow s n) := by
+  induction n with
+  | zero =>
+    simp only [pow_zero]
+    refine hasMaj_mono (hasMaj_const (1 : A) x₀ t) fun k => ?_
+    simp only [cpow, norm_one]; exact le_rfl
+  | succ n ih =>
+    have := hasMaj_mul hf ih h1 (hasSum_cpow h1 n).summable
+    simp only [pow_succ']
+    exact this
+
 end Maj
 
 end DSS.NKMajorant
