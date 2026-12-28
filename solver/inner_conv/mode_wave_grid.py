@@ -151,7 +151,7 @@ def flat():
     for typ in ("tensor", "vector"):
         for n in (2.0, 8.0, 65.74):
             for l in (2, 3):
-                Nq = 6 if n <= 8 else 4; F, om, n_ = flat_bg(n, Nq); par = "odd" if mutate == "parity" else "even"; op = Op(typ, l, F, om, n_, Nq, 4, par); ev, vec = op.spectrum(); ev = ev[np.abs(op.centre(vec)) < 0.3]
+                Nq = int(kw["nq"]) if "nq" in kw else (6 if n <= 8 else 4); F, om, n_ = flat_bg(n, Nq); par = "odd" if mutate == "parity" else "even"; op = Op(typ, l, F, om, n_, Nq, 4, par); ev, vec = op.spectrum(); ev = ev[np.abs(op.centre(vec)) < 0.3]
                 real = np.sort(ev[abs(ev.imag) < 1e-3].real)[::-1]; want = -l - np.arange(4.0)
                 err = np.max(abs(real[:4] - want)) if len(real) >= 4 else np.inf; ok = err < 1e-4; bad += not ok
                 print(f"  [{'ok' if ok else 'FAIL'}] flat {typ} n {n} l {l} {par} Nq {Nq}: rightmost real {np.round(real[:4], 6)}; -l - k found to {err:.1e}")
@@ -274,22 +274,32 @@ def zerocheck():
 
 def merge():
     """data/mode_wave_grid.csv from the two ladder files and the zero checks"""
-    zero = {r["D"]: r for r in csv.DictReader(open(kw["zero"]))}; rows = []
+    import conv
+    zero = {r["D"]: r for r in csv.DictReader(open(kw["zero"]))}; rows = []; om = {}
     for f in kw["parts"].split(","): rows += list(csv.DictReader(open(f)))
     with open(kw["csv"], "w", newline="") as h:
-        wr = csv.writer(h, lineterminator="\n"); wr.writerow(["method", "zero_abs_lam", "zero_1_minus_cos"] + list(rows[0].keys()))
-        for r in rows: z = zero.get(r["D"], {}); wr.writerow(["series"] + [z.get("abs_lam_nearest_0", ""), z.get("one_minus_cos", "")] + list(r.values()))
+        wr = csv.writer(h, lineterminator="\n"); wr.writerow(["method", "omega", "zero_abs_lam", "zero_1_minus_cos"] + list(rows[0].keys()))
+        for r in rows:
+            z = zero.get(r["D"], {})
+            if r["D"] not in om: sv, x = conv.load(os.path.join(kw["states"], f"{r['solution']}_{r['D']}.npz")); om[r["D"]] = float(sv.unpack(x)[1])
+            wr.writerow(["series", f"{om[r['D']]:.9f}", z.get("abs_lam_nearest_0", ""), z.get("one_minus_cos", "")] + list(r.values()))
     return 0
 
 
 def md(path):
-    """the table of the note: rightmost lam of the even class by type, l and D, and the largest change under J - 8 and M - 4"""
-    rows = [r for r in csv.DictReader(open(path)) if r["class"] == "even" and r["sign"] == "any"]; Ds = sorted({r["D"] for r in rows}, key=float, reverse=True)
+    """the tables of the note: the rightmost lam of the even class by type, l and D (a * marks a change above 1e-3 under J - 8 or M - 4), and the distance of its imaginary part from a multiple of omega, in the odd class"""
+    allrows = list(csv.DictReader(open(path))); rows = [r for r in allrows if r["class"] == "even" and r["sign"] == "any"]; Ds = sorted({r["D"] for r in rows}, key=float, reverse=True)
     for typ in ("tensor", "vector"):
-        print(f"\n{typ}\n\n| l | " + " | ".join(f"D {d}" for d in Ds) + " |\n|---|" + "---|" * len(Ds))
+        print(f"\n{typ}, Re lam\n\n| l | " + " | ".join(f"D {d}" for d in Ds) + " |\n|---|" + "---|" * len(Ds))
         for l in sorted({int(r["l"]) for r in rows}):
-            print(f"| {l} | " + " | ".join(next((f"{float(r['lambda_re']):.6f}" for r in rows if r["type"] == typ and r["D"] == d and int(r["l"]) == l), "") for d in Ds) + " |")
-        ch = max(max(float(r["change_J"]), float(r["change_M"])) for r in rows if r["type"] == typ); print(f"\nlargest change under J - 8 and M - 4 in the {typ} table: {ch:.1e}")
+            cells = []
+            for d in Ds:
+                r = next((r for r in rows if r["type"] == typ and r["D"] == d and int(r["l"]) == l), None); cells.append("" if r is None else f"{float(r['lambda_re']):.4f}" + ("*" if max(float(r["change_J"]), float(r["change_M"])) > 1e-3 else ""))
+            print(f"| {l} | " + " | ".join(cells) + " |")
+        odd = [r for r in allrows if r["class"] == "odd" and r["sign"] == "any" and r["type"] == typ]
+        print(f"\n{typ}, distance of Im lam from a multiple of omega, odd class (0 = real)\n\n| l | " + " | ".join(f"D {d}" for d in Ds) + " |\n|---|" + "---|" * len(Ds))
+        for l in sorted({int(r["l"]) for r in rows}):
+            print(f"| {l} | " + " | ".join(next((f"{abs(float(r['lambda_im']) - float(r['omega']) * round(float(r['lambda_im']) / float(r['omega']))):.3f}" for r in odd if r["D"] == d and int(r["l"]) == l), "") for d in Ds) + " |")
     return 0
 
 
