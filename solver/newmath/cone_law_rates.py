@@ -15,6 +15,7 @@ rates of its modes are lam = 1 and lam = p (1 - Q), p = 2, 3, ... and -1, -2, ..
   rates [--csv=FILE] [--mutate=al]  rates of the members of MEMBERS against p (1 - Q); --mutate=al drops the factor 1 - Q
   stored [--mutate=al]              the same on the rates of no_echo_pairs.csv (made before the law)
   trial [--csv=FILE] [--mutate=quarter]   trial r between two members: the ratio above; --mutate=quarter puts 1/4 for 3/4
+  converge [--csv=FILE] [--mutate=quarter]   the miss at Q = 0.3 as J doubles from 20 to 320
 Exit 1 when a bar of notes/CONNECTION_LAWS.md 3 is missed.  python-flint for the series, float64 for the continuation, one process, under 5 minutes each."""
 import csv
 import math
@@ -153,20 +154,39 @@ TRIAL = ((0.20, 20.30), (0.45, 20.60), (0.30, 41.00), (0.30, 80.45), (0.10, 41.4
 SPOTS = (0.4, 1.3, 1.75, 2.6, -0.45, -1.6, complex(1.2, 1.5), complex(0.5, 3))                  # lam/(1 - Q)
 
 
+def compare(Q, J, l, h):
+    """ratio computed, ratio by the formula, and their difference over the size of the formula's terms, at rate l (1 - Q); for a complex l the real part of a real mode's pair"""
+    n = 2 * J * (1 - Q) / Q; r = math.sqrt(Q * n); al = 1 - Q; lam = l * al; u, *w = beyond(n, r, lam, h); ps = [lam]; la = complex(l)
+    if isinstance(l, complex): u, *v = beyond(n, r, lam.conjugate(), h); w = [(p + q) / 2 for p, q in zip(w, v)]; ps.append(lam.conjugate())
+    a = w[0] / w[1]; f = sum(formula(n, r, p, u) for p in ps).real / len(ps)
+    size = n * math.sqrt(2 * Q) / abs(lam * al) * max(1, abs(al * (lam - 1) / (lam - al)) * (Q * (al * u - 1))**(-la.real) * math.cosh(math.pi * la.imag) / abs(math.sin(math.pi * (J - 0.75 - theta(n, r)))))
+    return a, f, abs(a - f) / size, u, r
+
+
 def trial():
     bad, rows, big = 0, [], {}
     for Q, J in TRIAL:
-        n = 2 * J * (1 - Q) / Q; r = math.sqrt(Q * n); t = theta(n, r); al = 1 - Q; worst = 0
+        worst = {}
         for h in (8.0, 12.0):
-            for l in SPOTS:
-                lam = l * al; u, *w = beyond(n, r, lam, h); ps = [lam]
-                if isinstance(l, complex): u, *v = beyond(n, r, lam.conjugate(), h); w = [(p + q) / 2 for p, q in zip(w, v)]; ps.append(lam.conjugate())      # the real part of a real mode's pair
-                a = w[0] / w[1]; f = sum(formula(n, r, p, u) for p in ps).real / len(ps); la = complex(l)
-                size = n * math.sqrt(2 * Q) / abs(lam * al) * max(1, abs(al * (lam - 1) / (lam - al)) * (Q * (al * u - 1))**(-la.real) * math.cosh(math.pi * la.imag) / abs(math.sin(math.pi * (J - 0.75 - t))))
-                e = abs(a - f) / size; worst = max(worst, e); rows.append([Q, J, f"{r:.8f}", la.real, la.imag, f"{u:.6f}", f"{a:.8g}", f"{f:.8g}", f"{e:.2e}"])
-        big.setdefault(Q, []).append(worst); bad += say(worst < 1.5 / r, f"Q {Q} J {J} n {n:.2f} r {r:.4f}: largest miss over the size of its terms {worst:.4f}, times r {worst * r:.3f} (bar 1.5/r)")
+            for l in SPOTS: a, f, e, u, r = compare(Q, J, l, h); worst[l] = max(e, worst.get(l, 0)); la = complex(l); rows.append([Q, J, f"{r:.8f}", la.real, la.imag, f"{u:.6f}", f"{a:.8g}", f"{f:.8g}", f"{e:.2e}"])
+        l = max(worst, key=worst.get); big.setdefault(Q, []).append(worst[l]); over = [str(k) for k, v in worst.items() if v >= 1.5 / r]
+        bad += say(not over, f"Q {Q} J {J} n {2 * J * (1 - Q) / Q:.2f} r {r:.4f}: largest miss over the size of its terms {worst[l]:.4f} at lam/(1 - Q) = {l} (bar 1.5/r = {1.5 / r:.3f}); over the bar: {', '.join(over) or 'none'}")
     bad += say(big[0.3][1] < big[0.3][0], f"at Q 0.3 the miss falls with r: {big[0.3][0]:.4f} to {big[0.3][1]:.4f}")
     if "csv" in KW: write(KW["csv"], ["Q", "J", "r", "re_lambda_over_1_minus_Q", "im", "x2", "ratio_computed", "ratio_formula", "miss_over_size"], rows)
+    return bad
+
+
+def converge():
+    """the miss at Q = 0.3 as J doubles, with J - 3/4 - th at a whole number + 0.35: the formula is the limit r -> infinity if it falls to 0"""
+    Q, bad, rows = 0.3, 0, []; Js = []
+    for m in (20, 40, 80, 160, 320):
+        J = m + 1.1
+        for _ in range(5): J = m + 1.1 + B0 * (1 - Q / 2) / math.sqrt(2 * J * (1 - Q))
+        Js.append(J)
+    for l in SPOTS:
+        v = [compare(Q, J, l, 12.0) for J in Js]; e = [w[2] for w in v]; order = math.log(e[-3] / e[-1]) / math.log(v[-1][4] / v[-3][4]); rows += [[Q, f"{J:.8f}", f"{w[4]:.6f}", complex(l).real, complex(l).imag, f"{w[2]:.4e}"] for J, w in zip(Js, v)]
+        bad += say(order > 0.75 and e[-1] < 0.04, f"lam/(1 - Q) = {l}: miss at r = {', '.join(f'{w[4]:.1f}' for w in v)}: " + ", ".join(f"{x:.4f}" for x in e) + f"; falls like r^-{order:.2f} over the last factor 2 in r (bar r^-0.75, last below 0.04)")
+    if "csv" in KW: write(KW["csv"], ["Q", "J", "r", "re_lambda_over_1_minus_Q", "im", "miss_over_size"], rows)
     return bad
 
 
@@ -175,5 +195,5 @@ def write(name, head, rows):
 
 
 if __name__ == "__main__":
-    todo = [a for a in ARGS[1:] if not a.startswith("--")] or ["derive", "shift", "stored", "rates", "trial"]; bad = sum({"derive": derive, "shift": shift, "rates": rates, "stored": stored, "trial": trial}[t]() for t in todo)
+    todo = [a for a in ARGS[1:] if not a.startswith("--")] or ["derive", "shift", "stored", "rates", "trial", "converge"]; bad = sum({"derive": derive, "shift": shift, "rates": rates, "stored": stored, "trial": trial, "converge": converge}[t]() for t in todo)
     print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
