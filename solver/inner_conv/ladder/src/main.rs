@@ -16,9 +16,9 @@
 //! then nothing is written.
 
 use ladder::ladder::{newton_step, top_of, values, Fault, Problem, Run, Step, Tables};
-use ladder::num::{Binary, Double, DoubleDouble, Num, OctoDouble};
+use ladder::num::{Binary, Double, DoubleDouble, Fix, Num, OctoDouble};
+use ladder::scalar::Scalar;
 use ladder::text::{self, Drand48};
-use multidouble::real::Real;
 use std::io::Write;
 use std::time::Instant;
 
@@ -31,15 +31,35 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let code = match std::env::var("LADDER_NUM").as_deref() {
         _ if args.len() < 2 => usage(),
-        Ok("dd") => solve::<DoubleDouble>(&args),
-        Ok("od") | Err(_) => solve::<OctoDouble>(&args),
-        Ok("big") => solve::<Binary<5>>(&args),
+        Ok("dd") => solve::<DoubleDouble>(&args).unwrap_or(1),
+        Ok("od") | Err(_) => solve::<OctoDouble>(&args).unwrap_or(1),
+        Ok("big") => solve::<Binary<5>>(&args).unwrap_or(1),
+        Ok("fixed") => fixed(&args),
         Ok(other) => {
-            println!("LADDER_NUM={other} is not od, big or dd");
+            println!("LADDER_NUM={other} is not od, fixed, big or dd");
             2
         }
     };
     std::process::exit(code);
+}
+
+/// the fixed point of the first size that holds the solve, from the start each time
+fn fixed(args: &[String]) -> i32 {
+    let words = |f: usize, i: usize| println!("fixed point of {f} fraction and {i} integer words");
+    words(4, 2);
+    solve::<Fix<4, 2, 6>>(args)
+        .or_else(|| {
+            words(4, 3);
+            solve::<Fix<4, 3, 7>>(args)
+        })
+        .or_else(|| {
+            words(6, 4);
+            solve::<Fix<6, 4, 10>>(args)
+        })
+        .unwrap_or_else(|| {
+            println!("no convergence, nothing written");
+            1
+        })
 }
 
 fn env(name: &str) -> String {
@@ -62,7 +82,8 @@ fn residual<N: Num>(r1: &[Vec<N::T>], r2: &[Vec<N::T>], held: bool) -> f64 {
     res
 }
 
-fn solve<N: Num>(args: &[String]) -> i32 {
+/// the exit code, or None when a number passed the largest size of the type
+fn solve<N: Num>(args: &[String]) -> Option<i32> {
     let arg = |i: usize| args.get(i).map(String::as_str);
     let fault = match text::atoi(&env("LADDER_FAULT")) {
         1 => Fault::Product,
@@ -81,7 +102,7 @@ fn solve<N: Num>(args: &[String]) -> i32 {
 
     let Ok(input) = std::fs::read_to_string(&args[0]) else {
         println!("no input");
-        return 2;
+        return Some(2);
     };
     let mut words = input.split_ascii_whitespace();
     let mut head = || words.next().unwrap_or("");
@@ -91,12 +112,14 @@ fn solve<N: Num>(args: &[String]) -> i32 {
         head().parse::<f64>(),
     ) else {
         println!("no input");
-        return 2;
+        return Some(2);
     };
     let n = 2 * m_.div_ceil(2);
+    let mut large = false;
     let mut read = || -> Option<N::T> {
-        let x = N::Wide::parse(words.next()?).ok()?;
-        Some(N::narrow(x))
+        let x = N::parse(words.next()?)?;
+        large |= !N::fits(x);
+        Some(if large { N::T::ZERO } else { N::narrow(x) })
     };
     let mut y = vec![vec![N::T::ZERO; n]; j + 3];
     let mut z = y.clone();
@@ -111,8 +134,12 @@ fn solve<N: Num>(args: &[String]) -> i32 {
     };
     let Some(mut w) = read_state() else {
         println!("short input");
-        return 2;
+        return Some(2);
     };
+    if large {
+        println!("overflow");
+        return None;
+    }
 
     let problem = Problem {
         m: m_,
@@ -122,11 +149,11 @@ fn solve<N: Num>(args: &[String]) -> i32 {
     };
     let Some(tables) = Tables::<N>::new(&problem, fault) else {
         println!("bad n");
-        return 2;
+        return Some(2);
     };
     if quick && !N::ROUGH {
         println!("float64 parts need LADDER_NUM=dd");
-        return 2;
+        return Some(2);
     }
 
     let o = if held { 2 } else { 0 };
@@ -143,6 +170,16 @@ fn solve<N: Num>(args: &[String]) -> i32 {
         let mut v = Run::of(&tables, &y, &z);
         let (mut r1, mut r2) = values(&tables, &mut v, w);
         let most = v.largest();
+        if let Some(bits) = N::INTEGER_BITS {
+            if most > 2f64.powi(bits - 12) {
+                println!(
+                    "the iterate's fields reach {}: too large for {} integer words",
+                    text::e(most, 1),
+                    bits / 64
+                );
+                return None;
+            }
+        }
         let mut res = 0.0;
         for (k, (r1, r2)) in r1.iter_mut().zip(&mut r2).enumerate() {
             for (x, y) in r1.iter_mut().zip(r2) {
@@ -182,7 +219,9 @@ fn solve<N: Num>(args: &[String]) -> i32 {
             };
             let about = v.cast::<Double>(|x| x.to_f64());
             let (r1, r2) = (cut(&r1), cut(&r2));
-            let s = newton_step(t, &about, &mut rough, o, threads, w.to_f64(), &r1, &r2);
+            let Ok(s) = newton_step(t, &about, &mut rough, o, threads, w.to_f64(), &r1, &r2) else {
+                unreachable!("floats have no largest size here");
+            };
             let widen = |a: &[Vec<f64>]| -> Vec<Vec<N::T>> {
                 a.iter()
                     .map(|x| x.iter().map(|&x| N::T::from_f64(x)).collect())
@@ -198,7 +237,13 @@ fn solve<N: Num>(args: &[String]) -> i32 {
             }
         } else {
             parts.resize_with(m + 1, Run::new);
-            newton_step(&tables, &v, &mut parts, o, threads, w, &r1, &r2)
+            match newton_step(&tables, &v, &mut parts, o, threads, w, &r1, &r2) {
+                Ok(d) => d,
+                Err(e) => {
+                    println!("{}", e.0);
+                    return None;
+                }
+            }
         };
         let size = |x: N::T| x.to_f64().abs();
         let mut big = 0.0;
@@ -271,7 +316,7 @@ fn solve<N: Num>(args: &[String]) -> i32 {
     }
     if !done {
         println!("no convergence, nothing written");
-        return 1;
+        return Some(1);
     }
     let written = (|| -> std::io::Result<()> {
         let mut out = std::io::BufWriter::new(std::fs::File::create(&args[1])?);
@@ -286,7 +331,7 @@ fn solve<N: Num>(args: &[String]) -> i32 {
     })();
     if let Err(e) = written {
         println!("cannot write {}: {e}", args[1]);
-        return 2;
+        return Some(2);
     }
-    0
+    Some(0)
 }

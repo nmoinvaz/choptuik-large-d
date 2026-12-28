@@ -6,7 +6,7 @@
 
 use crate::kern::{self, Mixing};
 use crate::num::{Num, ROWS, W};
-use multidouble::real::Real;
+use crate::scalar::Scalar;
 use std::sync::Mutex;
 
 /// the field order: Y, Z, B, E, c, and at finite n also W (the first equation's right side), X = Q/2 - E and U = u E
@@ -60,6 +60,7 @@ pub struct Tables<N: Num> {
     e: N::T,
     e1: N::T,
     a: N::T,
+    inv_g: N::T,
     /// 1/(1 + e (1 + 2k)) and 1/(1 + 2 e1 (1 + k))
     iz: Vec<N::T>,
     iee: Vec<N::T>,
@@ -112,6 +113,7 @@ impl<N: Num> Tables<N> {
             e: N::T::ZERO,
             e1: N::T::ZERO,
             a: narrow(w(p.a)),
+            inv_g: narrow(inv_g),
             iz: Vec::new(),
             iee: Vec::new(),
             recip: (0..p.j + 2)
@@ -128,10 +130,13 @@ impl<N: Num> Tables<N> {
                     let (c, s) = N::cos_sin(turn as u64, g as u64);
                     for (part, v) in [c, -s].into_iter().enumerate() {
                         let col = 2 * h + part;
-                        N::set(&mut modes[i * hb + col / W], col % W, narrow(v * inv_g));
+                        // where sums are cut off, 1/G, the doubling and the mean come after the sum
+                        let scaled = if N::TRUNCATES { v } else { v * inv_g };
+                        N::set(&mut modes[i * hb + col / W], col % W, narrow(scaled));
                         let v = match (even, h, part) {
-                            (1, 0, 0) => w(1.0),
+                            (1, 0, 0) if !N::TRUNCATES => w(1.0),
                             (1, 0, _) => w(0.0),
+                            _ if N::TRUNCATES => v,
                             _ => v + v,
                         };
                         N::set(&mut grid[col * nb + i / W], i % W, narrow(v));
@@ -142,7 +147,7 @@ impl<N: Num> Tables<N> {
             t.to_grid[even] = grid;
         }
         if let Some(n) = &p.n {
-            let e = w(1.0) / N::Wide::parse(n).ok()?;
+            let e = w(1.0) / N::parse(n)?;
             let e1 = e / (w(1.0) - e);
             t.e = narrow(e);
             t.e1 = narrow(e1);
@@ -161,13 +166,25 @@ impl<N: Num> Tables<N> {
         let mut out = vec![N::ZERO; (2 * m).div_ceil(W)];
         let table = &self.to_modes[usize::from(!odd)];
         kern::apply::<N>(&mut out, self.g, |i| N::get(&f[i / W], i % W), table);
-        (0..2 * m).map(|i| N::get(&out[i / W], i % W)).collect()
+        let h = (0..2 * m).map(|i| N::get(&out[i / W], i % W));
+        if N::TRUNCATES {
+            h.map(|x| x * self.inv_g).collect()
+        } else {
+            h.collect()
+        }
     }
 
     /// 2 Re sum h_mu e^(i mu theta) on the grid, the mean once
     fn grid(&self, h: &[N::T], odd: bool) -> Vec<N::Block> {
         let mut f = vec![N::ZERO; self.nb];
         kern::apply::<N>(&mut f, h.len(), |m| h[m], &self.to_grid[usize::from(!odd)]);
+        if N::TRUNCATES {
+            for i in 0..self.g {
+                let x = N::get(&f[i / W], i % W);
+                let x = if odd { x + x } else { x + x + h[0] };
+                N::set(&mut f[i / W], i % W, x);
+            }
+        }
         f
     }
 }
@@ -197,13 +214,7 @@ impl<N: Num> Field<N> {
         }
     }
     fn add(&mut self, k: usize, f: &[N::Block]) {
-        kern::lin::<N>(
-            &mut self.g[k..],
-            self.s,
-            f.len(),
-            true,
-            &[(N::T::ONE, f, 1)],
-        );
+        kern::add::<N>(&mut self.g[k..], self.s, f.len(), f, 1);
     }
 }
 
@@ -314,7 +325,7 @@ impl<N: Num> Run<N> {
     fn late(&self, t: &Tables<N>, p: usize, k: usize, f: &mut [N::Block]) {
         if !self.pend.is_empty() {
             let rows = &self.pend[p * t.nb * ROWS + (k - self.base)..];
-            kern::lin::<N>(f, 1, t.nb, true, &[(N::T::ONE, rows, ROWS)]);
+            kern::add::<N>(f, 1, t.nb, rows, ROWS);
         }
     }
 }
@@ -376,11 +387,22 @@ fn metric<N: Num>(t: &Tables<N>, k: usize, r: &mut Run<N>, v: Option<&Run<N>>) {
     let tangent = v.is_some();
     let mut h = match v {
         None => {
-            let mut h = t.project(&cauchy(t, k, &[(&r.f[Y], &r.f[Y], 0)]), false);
-            for x in &mut h {
-                *x = x.mul_f(0.5);
+            let mut f = cauchy(t, k, &[(&r.f[Y], &r.f[Y], 0)]);
+            if N::TRUNCATES {
+                for b in &mut f {
+                    for j in 0..W {
+                        let x = N::get(b, j).mul_f(0.5);
+                        N::set(b, j, x);
+                    }
+                }
+                t.project(&f, false)
+            } else {
+                let mut h = t.project(&f, false);
+                for x in &mut h {
+                    *x = x.mul_f(0.5);
+                }
+                h
             }
-            h
         }
         Some(v) => {
             let mut f = cauchy(t, k, &[(&r.f[Y], &v.f[Y], r.low())]);
@@ -438,14 +460,27 @@ fn metric<N: Num>(t: &Tables<N>, k: usize, r: &mut Run<N>, v: Option<&Run<N>>) {
     let (inv, s) = (t.recip[k + 1], r.f[C].s);
     let mut next = vec![N::ZERO; t.nb];
     let c = &r.f[C].g;
-    let mut terms = vec![
-        (t.half_a * inv, &f[..], 1),
-        (times::<N>(inv, 2 * k), &c[k..], s),
-    ];
-    if k > 0 {
-        terms.push((-times::<N>(inv, k - 1), &c[k - 1..], s));
+    if N::TRUNCATES {
+        // the division comes last, as in `linear`
+        kern::lin::<N>(&mut next, 1, t.nb, false, &[(t.half_a, &f[..], 1)]);
+        for i in 0..t.g {
+            let (b, lane) = (i / W, i % W);
+            let mut x = N::get(&next[b], lane) + times::<N>(N::get(&c[b * s + k], lane), 2 * k);
+            if k > 0 {
+                x = x - times::<N>(N::get(&c[b * s + k - 1], lane), k - 1);
+            }
+            N::set(&mut next[b], lane, N::over(x, k + 1, inv));
+        }
+    } else {
+        let mut terms = vec![
+            (t.half_a * inv, &f[..], 1),
+            (times::<N>(inv, 2 * k), &c[k..], s),
+        ];
+        if k > 0 {
+            terms.push((-times::<N>(inv, k - 1), &c[k - 1..], s));
+        }
+        kern::lin::<N>(&mut next, 1, t.nb, false, &terms);
     }
-    kern::lin::<N>(&mut next, 1, t.nb, false, &terms);
     r.f[C].put(k + 1, &next);
 }
 
@@ -660,7 +695,7 @@ fn linear<N: Num>(
             if k > 0 {
                 x = x - times::<N>(r.y[k - 1][j], k - 1);
             }
-            x * inv
+            N::over(x, k + 1, inv)
         })
         .collect();
     let f = t.grid(&next, true);
@@ -704,7 +739,13 @@ struct Job<'a, N: Num> {
 
 /// Combine the parts after row k by elimination on Y_(k+1), pivots from the harmonics r0 up while they exceed 1. The
 /// last part is the particular one: it takes multiples of the others and never serves as a pivot.
-fn eliminate<N: Num>(t: &Tables<N>, parts: &mut [Run<N>], k: usize, r0: usize, threads: usize) {
+fn eliminate<N: Num>(
+    t: &Tables<N>,
+    parts: &mut [Run<N>],
+    k: usize,
+    r0: usize,
+    threads: usize,
+) -> Result<(), TooLarge> {
     let (n, m) = (2 * t.k, parts.len());
     let zero = N::Wide::ZERO;
     let mut w: Vec<Vec<N::Wide>> = (0..n)
@@ -719,18 +760,18 @@ fn eliminate<N: Num>(t: &Tables<N>, parts: &mut [Run<N>], k: usize, r0: usize, t
     let (mut row, mut used) = (vec![false; n], vec![false; m]);
     loop {
         let mut best: Option<(usize, usize)> = None;
-        let mut size = 0.0;
+        let mut size = zero;
         for r in r0..n {
             for q in 0..m - 1 {
-                let x = w[r][q].to_f64().abs();
-                if !row[r] && !used[q] && x > size {
+                let x = w[r][q];
+                if !row[r] && !used[q] && N::larger(x, size) {
                     best = Some((r, q));
                     size = x;
                 }
             }
         }
         let Some((pr, pq)) = best else { break };
-        if size <= 1.0 {
+        if !N::larger(size, N::Wide::ONE) {
             break;
         }
         row[pr] = true;
@@ -762,6 +803,10 @@ fn eliminate<N: Num>(t: &Tables<N>, parts: &mut [Run<N>], k: usize, r0: usize, t
         depth[p] = i;
     }
     let mut first: Vec<usize> = parts.iter().map(|p| p.first).collect();
+    let fits = |q: usize| (0..depth[q]).all(|i| N::fits(c[order[i]][q])) && N::fits(c[q][q]);
+    if !(0..m).all(fits) {
+        return Err(TooLarge("overflow".into()));
+    }
     let coefs: Vec<Vec<N::T>> = (0..m)
         .map(|q| {
             let mut coefs = vec![N::T::ZERO; s + 1];
@@ -783,14 +828,9 @@ fn eliminate<N: Num>(t: &Tables<N>, parts: &mut [Run<N>], k: usize, r0: usize, t
     let mix = |x: &mut [N::T]| {
         let input: Vec<N::T> = mixing.order.iter().map(|&p| x[p]).collect();
         for (q, x) in x.iter_mut().enumerate() {
-            let mut sum = N::T::acc_zero();
-            for (&c, &v) in mixing.coefs[q][..mixing.terms(q)].iter().zip(&input) {
-                sum = N::T::acc_add_prod(sum, c, v);
-            }
-            if !mixing.used[q] {
-                sum = N::T::acc_add_prod(sum, N::T::ONE, *x);
-            }
-            *x = N::T::acc_finish(sum);
+            let products = mixing.coefs[q][..mixing.terms(q)].iter().zip(&input);
+            let own = (!mixing.used[q]).then_some(&*x);
+            *x = N::T::sum(products, own);
         }
     };
     let mut x = vec![N::T::ZERO; m];
@@ -857,6 +897,7 @@ fn eliminate<N: Num>(t: &Tables<N>, parts: &mut [Run<N>], k: usize, r0: usize, t
     for (p, low) in parts.iter_mut().zip(lows) {
         p.first = low;
     }
+    Ok(())
 }
 
 /// what Newton's step adds to the iterate
@@ -871,6 +912,9 @@ pub struct Step<T> {
     pub grown: f64,
 }
 
+/// a number passed the largest size of its type: what did
+pub struct TooLarge(pub String);
+
 /// Newton's step about v: the parts that start from the harmonics o, o + 1, ... and the particular one, and their sum
 /// with Y_(J+1) = 0
 pub fn newton_step<N: Num>(
@@ -882,7 +926,7 @@ pub fn newton_step<N: Num>(
     w: N::T,
     r1: &[Vec<N::T>],
     r2: &[Vec<N::T>],
-) -> Step<N::T> {
+) -> Result<Step<N::T>, TooLarge> {
     let (m, n, j) = (parts.len() - 1, 2 * t.k, t.j);
     for (p, r) in parts.iter_mut().enumerate() {
         r.init(t);
@@ -909,8 +953,16 @@ pub fn newton_step<N: Num>(
                 top = top_of(top, mag::<N>(x));
             }
         }
+        if let Some(bits) = N::INTEGER_BITS {
+            if top > 2f64.powi(bits - 24) {
+                return Err(TooLarge(format!(
+                    "a part reaches {top:.1e} in one row: too large for {} integer words",
+                    bits / 64
+                )));
+            }
+        }
         if k < j && top > 2f64.powi(N::TOP) {
-            eliminate(t, parts, k, o, threads);
+            eliminate(t, parts, k, o, threads)?;
             count += 1;
             grown += top.log10();
         }
@@ -940,7 +992,11 @@ pub fn newton_step<N: Num>(
         }
     }
     // the weights of the parts
-    let mut al: Vec<N::T> = (0..m).map(|r| N::narrow(a[r][m] / a[r][r])).collect();
+    let weights: Vec<N::Wide> = (0..m).map(|r| a[r][m] / a[r][r]).collect();
+    if !weights.iter().all(|&x| N::fits(x)) {
+        return Err(TooLarge("overflow".into()));
+    }
+    let mut al: Vec<N::T> = weights.into_iter().map(N::narrow).collect();
     al.push(N::T::ONE);
 
     let mut jobs: Vec<(usize, Vec<N::T>)> = (0..2 * (j + 1)).map(|i| (i, Vec::new())).collect();
@@ -976,12 +1032,12 @@ pub fn newton_step<N: Num>(
             }
         }
     }
-    Step {
+    Ok(Step {
         y,
         z,
         dw,
         g,
         count,
         grown,
-    }
+    })
 }

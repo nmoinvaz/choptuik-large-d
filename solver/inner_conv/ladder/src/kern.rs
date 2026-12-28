@@ -3,11 +3,23 @@
 //! keeps the sum of its own grid point.
 
 use crate::num::{Num, ROWS, W};
-use multidouble::real::Real;
+use crate::scalar::Scalar;
 use multidouble::simd::{self, Kernel, Simd};
 
 /// two factors and the lowest power of the first that is taken
 pub type Pair<'a, N> = (&'a [<N as Num>::Block], &'a [<N as Num>::Block], usize);
+
+/// the products of one pair's Cauchy sum to order k, of the block whose series start at `at`
+#[inline(always)]
+fn along<'a, N: Num, S: Simd>(
+    &(x, y, lo): &Pair<'a, N>,
+    at: usize,
+    k: usize,
+) -> impl Iterator<Item = (N::F<'a, S>, N::F<'a, S>)> + Clone {
+    let x = &x[at..][..k + 1];
+    let y = &y[at..][..k + 1];
+    (lo..=k).map(move |l| (N::factor::<S>(&x[l]), N::factor::<S>(&y[k - l])))
+}
 
 struct Conv<'a, 'p, N: Num> {
     out: &'a mut [N::Block],
@@ -27,15 +39,23 @@ impl<N: Num> Kernel for Conv<'_, '_, N> {
             pairs,
         } = self;
         for (b, o) in out.iter_mut().enumerate() {
-            let mut a = N::zero::<S>();
-            for &(x, y, lo) in pairs {
-                let x = &x[b * stride..][..k + 1];
-                let y = &y[b * stride..][..k + 1];
-                for l in lo..=k {
-                    N::add_prod::<S>(&mut a, N::load(&x[l]), N::load(&y[k - l]));
+            let s = if N::TRUNCATES {
+                // each pair's sum is cut off by itself
+                let mut s = None;
+                for pair in pairs {
+                    s = Some(N::sum::<S>(s, along::<N, S>(pair, b * stride, k), None));
                 }
-            }
-            N::store::<S>(N::finish::<S>(a), o);
+                s.expect("a pair")
+            } else {
+                N::sum::<S>(
+                    None,
+                    pairs
+                        .iter()
+                        .flat_map(move |p| along::<N, S>(p, b * stride, k)),
+                    None,
+                )
+            };
+            N::store::<S>(s, o);
         }
     }
 }
@@ -63,12 +83,13 @@ impl<N: Num, X: Fn(usize) -> N::T> Kernel for Apply<'_, N, X> {
     fn run<S: Simd>(self) {
         let Apply { out, n, x, a } = self;
         let nb = out.len();
+        let x: Vec<N::T> = (0..n).map(x).collect();
         for (b, o) in out.iter_mut().enumerate() {
-            let mut s = N::zero::<S>();
-            for m in 0..n {
-                N::add_prod::<S>(&mut s, N::splat(x(m)), N::load(&a[m * nb + b]));
-            }
-            N::store::<S>(N::finish::<S>(s), o);
+            let products = x
+                .iter()
+                .enumerate()
+                .map(|(m, x)| (N::single::<S>(x), N::factor::<S>(&a[m * nb + b])));
+            N::store::<S>(N::sum::<S>(None, products, None), o);
         }
     }
 }
@@ -101,16 +122,13 @@ impl<N: Num> Kernel for Lin<'_, '_, N> {
             keep,
             terms,
         } = self;
-        let one = N::splat::<S>(N::T::ONE);
         for b in 0..n {
-            let mut s = N::zero::<S>();
-            if keep {
-                N::add_prod::<S>(&mut s, one, N::load(&out[b * step]));
-            }
-            for &(c, x, xs) in terms {
-                N::add_prod::<S>(&mut s, N::splat(c), N::load(&x[b * xs]));
-            }
-            N::store::<S>(N::finish::<S>(s), &mut out[b * step]);
+            let before = keep.then(|| N::load::<S>(&out[b * step]));
+            let products = terms
+                .iter()
+                .map(|(c, x, xs)| (N::single::<S>(c), N::factor::<S>(&x[b * xs])));
+            let s = N::sum::<S>(before, products, None);
+            N::store::<S>(s, &mut out[b * step]);
         }
     }
 }
@@ -123,6 +141,45 @@ pub fn lin<N: Num>(out: &mut [N::Block], step: usize, n: usize, keep: bool, term
         n,
         keep,
         terms,
+    });
+}
+
+struct AddTo<'a, N: Num> {
+    out: &'a mut [N::Block],
+    step: usize,
+    n: usize,
+    x: &'a [N::Block],
+    xs: usize,
+}
+
+impl<N: Num> Kernel for AddTo<'_, N> {
+    type Output = ();
+    #[inline(always)]
+    fn run<S: Simd>(self) {
+        let AddTo {
+            out,
+            step,
+            n,
+            x,
+            xs,
+        } = self;
+        for b in 0..n {
+            let before = Some(N::load::<S>(&out[b * step]));
+            let after = Some(N::load::<S>(&x[b * xs]));
+            let s = N::sum::<S>(before, std::iter::empty(), after);
+            N::store::<S>(s, &mut out[b * step]);
+        }
+    }
+}
+
+/// out[b*step] += x[b*xs] for b < n
+pub fn add<N: Num>(out: &mut [N::Block], step: usize, n: usize, x: &[N::Block], xs: usize) {
+    simd::dispatch(AddTo::<N> {
+        out,
+        step,
+        n,
+        x,
+        xs,
     });
 }
 
@@ -212,27 +269,25 @@ impl<N: Num> Kernel for Mix<'_, '_, N> {
             to,
             mut low,
         } = self;
-        let one = N::splat::<S>(N::T::ONE);
-        let mut pivot: Vec<N::V<S>> = Vec::with_capacity(mixing.order.len());
+        let mut pivot: Vec<N::Block> = Vec::with_capacity(mixing.order.len());
         for l in from..to {
             pivot.clear();
             for &p in &mixing.order {
-                pivot.push(N::load(&parts[p][l]));
+                pivot.push(parts[p][l]);
             }
             for (q, part) in parts.iter_mut().enumerate() {
                 if low.is_some() && l < first[q] {
                     continue;
                 }
                 let n = mixing.terms(q);
-                let mut s = N::zero::<S>();
-                for (&c, &x) in mixing.coefs[q][..n].iter().zip(&pivot) {
-                    N::add_prod::<S>(&mut s, N::splat(c), x);
-                }
-                if !mixing.used[q] {
-                    N::add_prod::<S>(&mut s, one, N::load(&part[l]));
-                }
+                let products = mixing.coefs[q][..n]
+                    .iter()
+                    .zip(&pivot)
+                    .map(|(c, x)| (N::single::<S>(c), N::factor::<S>(x)));
+                let own = (!mixing.used[q]).then(|| N::load::<S>(&part[l]));
+                let s = N::sum::<S>(None, products, own);
                 let block = &mut part[l];
-                N::store::<S>(N::finish::<S>(s), block);
+                N::store::<S>(s, block);
                 let mut any = false;
                 for j in 0..W {
                     if N::small(N::get(block, j)) {
