@@ -14,7 +14,8 @@ usage: outer_patch.py run D:M|D:M:SOLUTION|STATE.npz ... [--bits=160] [--J=40] [
                                            [--solution=1]   the number written into the row of a STATE.npz
                                            [--fast] [--threads=1]   the loop in outer_fast (cargo build --release --locked there)
        outer_patch.py cone STATE.npz ... [--solution=1]   puts the data on the cone into data/cone_data.csv, for `run D:M:SOLUTION`
-       outer_patch.py table FILE.csv ...   puts the rows of --csv files together as data/cauchy_horizon.csv
+       outer_patch.py table FILE.csv ...   puts the rows of --csv files together as data/cauchy_horizon.csv; a file's column harmonics is the
+                                           number of harmonics of the state the run started from
        outer_patch.py check [--mutate=delta|half|sign] [--fast]   D 4 (10 s) against the published exponent, and D 10 from two starts
        outer_patch.py compare D:M:SOLUTION [run's options] [--noise] [--mutate=fast]   both loops with the same options: the step sizes and
                                            x, eps, the harmonics and the left-out equation of the end state against the bar of notes/CAUCHY_HORIZON.md;
@@ -310,11 +311,11 @@ class Outer:
 
 
 def table(paths):
-    rows = [{"solution": "1", **r} for p in paths for r in csv.DictReader(open(p))]
+    rows = [{"solution": "1", "harmonics": "", **r} for p in paths for r in csv.DictReader(open(p))]
     with open(os.path.join(HERE, "data", "cauchy_horizon.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
         w.writeheader()
-        w.writerows(sorted(rows, key=lambda r: (int(r["solution"]), float(r["D"]), int(r["M"]))))
+        w.writerows(sorted(rows, key=lambda r: (int(r["solution"]), float(r["D"]), int(r["M"]), int(r["harmonics"] or 0))))
     print(len(rows), "rows, the largest constraint", max(float(r["constraint"]) for r in rows))
     return 0
 

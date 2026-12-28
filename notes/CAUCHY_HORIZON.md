@@ -28,7 +28,7 @@ program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON
   itself and the mass stay finite, since the square of the slope is still integrable for D > 3.
 - The wave that runs along the horizon is a nearly pure tone in ln r: its third harmonic is below 0.3% of the first. Its
   size is √x. At low D it is the larger the higher the solution, because its echo is longer: above Δ = 2.5 the size is
-  0.437 exp(−2π²/Δ) for every solution, −23% to +15%, over 81 dimensions (solution 1 below D 4 left out). The factor is
+  0.437 exp(−2π²/Δ) for every solution, −23% to +15%, over 107 dimensions (solution 1 below D 4 left out). The factor is
   the median, a fit; the exponential is what a free wave of the echo's frequency loses around a light cone
   (BEYOND_LIGHT_CONE.md 7).
 - Two things leave that curve. Solution 1 falls below it toward D = 3 (at D 3.075 to 0.21 of it). For echoes shorter
@@ -46,24 +46,26 @@ program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON
 
 ![The exponent at the Cauchy horizon, and the size of the wave that runs along it](../solver/cauchy/data/cauchy_horizon.svg)
 
-| solution | D | dimensions | on two grids | smallest wave, at D | largest wave, at D |
+| solution | D | dimensions | two runs agree | smallest wave, at D | largest wave, at D |
 |---|---|---|---|---|---|
-| 1 | 3.075 to 150 | 28 | 25 | 2.24e-05, 60.3063 | 0.00123, 4.25 |
-| 2 | 3.1975 to 120 | 27 | 24 | 2.08e-05, 26 | 0.0406, 3.38125 |
-| 3 | 3.2 to 100 | 36 | 34 | 1.3e-05, 27.8642 | 0.104, 3.2 |
-| 4 | 8.5 to 46 | 17 | 9 | 1.16e-05, 28 | 0.0103, 8.5 |
-| 5 | 11 to 33.5 | 11 | 8 | 1.91e-05, 30.5 | 0.0057, 11 |
-| 6 | 13 to 46 | 7 | 1 | 3.25e-05, 31 | 0.00418, 13 |
-| 7 | 14.25 to 14.25 | 1 | 0 | 0.00392, 14.25 | 0.00392, 14.25 |
-| 8 | 21 to 46 | 7 | 2 | 7.66e-05, 40 | 0.00117, 21 |
-| 9 | 21 to 31 | 5 | 2 | 0.000189, 31 | 0.00146, 21 |
-| 10 | 25 to 47 | 5 | 3 | 5.1e-05, 38 | 0.000892, 25 |
-| 11 | 34 to 38 | 2 | 0 | 5.85e-05, 38 | 0.000174, 34 |
+| 1 | 3.075 to 150 | 29 | 26 | 2.24e-05, 60.3063 | 0.00123, 4.25 |
+| 2 | 3.1975 to 120 | 27 | 27 | 2.08e-05, 26 | 0.0406, 3.38125 |
+| 3 | 3.2 to 100 | 36 | 35 | 1.3e-05, 27.8642 | 0.104, 3.2 |
+| 4 | 8.5 to 46 | 22 | 21 | 1.16e-05, 28 | 0.0103, 8.5 |
+| 5 | 11 to 46 | 14 | 11 | 1.91e-05, 30.5 | 0.0057, 11 |
+| 6 | 13 to 46 | 11 | 9 | 3.25e-05, 31 | 0.00418, 13 |
+| 7 | 14.25 to 56 | 14 | 13 | 3.6e-05, 34 | 0.00392, 14.25 |
+| 8 | 17.6 to 96.5449 | 12 | 10 | 4.49e-05, 34 | 0.00226, 17.6 |
+| 9 | 19 to 96.5449 | 10 | 9 | 7.16e-05, 40 | 0.00211, 19 |
+| 10 | 21 to 96.5449 | 9 | 9 | 5.1e-05, 38 | 0.00177, 21 |
+| 11 | 25 to 96.5449 | 8 | 3 | 5.85e-05, 38 | 0.00108, 25 |
 
-More runs are under way. Most points of solutions 6 to 11 were solved on one grid so far.
+Above D = 50 a dimension of solutions 4 to 11 is in the table and the graph only when starts with two numbers of
+harmonics agree (section 3). Runs for 25 more dimensions, D 54 to 98, are under way. They had values on two or three
+grids, some of them up to 1000 times too large.
 
-x agrees between two grids when their values differ by less than 10⁻³ of x. The column "left out" is the largest error
-of the one field equation that the program does not use (section 2).
+Two runs agree when their values of x differ by less than 2×10⁻³ of x, so their waves by less than 10⁻³. They are two
+grids in τ from one stored solution, or above D = 50 two starts.
 
 ## 2. Equations
 
@@ -106,6 +108,12 @@ Taylor steps in s then lead to s = 36 or 40, where 1/K is below 10⁻¹⁵.
   off, since it holds for any data on the cone, right or wrong. Only a second grid shows it. So a point counts as
   confirmed when two grids agree, and a run of solutions 4 to 11 below the rule's number of points is left out unless
   another grid agrees.
+- **Harmonics of the start.** The outward run magnifies an error in a high harmonic of the data on the cone. For
+  solution 8 at D 78.3 an error e in harmonic 5 of m changes the wave by 0.03 e, and one in harmonic 15 by 10³ e. A
+  stored solution with 41 to 57 harmonics therefore gave wrong waves for solutions 7 to 11 at D 67 and
+  above, and three grids from the same start agreed on the wrong value. The reruns solve the stored solution again with
+  81 to 113 harmonics, the table's column `harmonics`. At D 96.5, 97 and 113 harmonics give the same x within 3×10⁻¹⁰
+  for solution 8, 3×10⁻⁸ for 9, 8×10⁻⁶ for 10 and 7×10⁻⁴ for 11. At D 56 solution 7 with 41 and with 65 agrees.
 - **Data on the cone.** `data/cone_data.csv` holds m at M points over half an echo, one row per solution, D, M and k:
   the point is τ = kΔ/(2M), k = 0, …, M − 1, and τ grows toward the singular point. Over the other half m changes sign.
   m is dφ/d ln r along the cone, with the field in the normalization R_ab = 2n ∂_aφ ∂_bφ.

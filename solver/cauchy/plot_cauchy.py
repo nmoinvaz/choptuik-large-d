@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """data/cauchy_horizon.svg from data/cauchy_horizon.csv: the exponent at the Cauchy horizon and the wave that runs along it, against D, for every solution.
 A filled dot was solved on two grids in time whose waves agree to 1e-3; a hollow one on one grid so far. A run counts only if the equation it leaves out holds to 1e-9 and its
-highest harmonics stay below 1e-5 of the first: too few digits show up there first. `table` prints the note's table and writes nothing; `--mutate=noise` lets every run count."""
+highest harmonics stay below 1e-5 of the first: too few digits show up there first. The run magnifies what the start's highest harmonics lack, more so at larger D, and two
+grids from one start share that error: above D = 50 a dimension of solutions 4 and up counts only when starts with two numbers of harmonics agree to 1e-3. `table` prints the note's table and writes nothing; `--mutate=noise` lets every run count."""
 import collections
 import csv
 import math
@@ -17,19 +18,27 @@ grids = collections.defaultdict(dict)
 for r in csv.DictReader(open(os.path.join(HERE, "data", "cauchy_horizon.csv"))):
     if NOISE or float(r["constraint"]) < 1e-9 and float(r["p_tail"]) < 1e-5 * float(r["p1"]):
         at = grids[int(r["solution"]), float(r["D"])]
-        if int(r["M"]) not in at or int(r["bits"]) > at[int(r["M"])][0]:
-            at[int(r["M"])] = int(r["bits"]), 1 + float(r["eps"]), math.sqrt(float(r["two_p2"])), float(r["Delta"])
+        k = int(r["harmonics"] or 0), int(r["M"])
+        if k not in at or int(r["bits"]) > at[k][0]:
+            at[k] = int(r["bits"]), 1 + float(r["eps"]), math.sqrt(float(r["two_p2"])), float(r["Delta"])
+
+
+def agree(v):
+    return max(abs(q[2] / v[max(v)][2] - 1) for q in v.values()) < 1e-3
+
+
+grids = {k: v for k, v in grids.items() if NOISE or k[0] < 4 or k[1] < 50 or len({h for h, _ in v if h}) > 1 and agree(v)}
 sols = collections.defaultdict(list)
 for (sol, D), v in sorted(grids.items()):
     _, power, wave, echo = v[max(v)]
-    sols[sol].append((D, power, wave, len(v) > 1 and max(abs(q[2] / wave - 1) for q in v.values()) < 1e-3, echo))
+    sols[sol].append((D, power, wave, len(v) > 1 and agree(v), echo))
 COLOR = [*SERIES, INK]
 CUT = 2.5  # the wave over exp(-2 pi^2/echo) is steady for longer echoes, solution 1 below D 4 left out
 ratio = sorted(wave / math.exp(-2 * math.pi ** 2 / echo) for sol, v in sols.items() for D, _, wave, _, echo in v if echo > CUT and (sol > 1 or D >= 4))
 FACTOR = ratio[len(ratio) // 2]
 if "table" in sys.argv:
     print(f"wave / exp(-2 pi^2/echo) for echoes above {CUT}: median {FACTOR:.3f}, {ratio[0]:.3f} to {ratio[-1]:.3f}, {len(ratio)} dimensions\n")
-    print("| solution | D | dimensions | on two grids | smallest wave, at D | largest wave, at D |\n|---|---|---|---|---|---|")
+    print("| solution | D | dimensions | two runs agree | smallest wave, at D | largest wave, at D |\n|---|---|---|---|---|---|")
     for sol, v in sorted(sols.items()):
         small, large = min(v, key=lambda q: q[2]), max(v, key=lambda q: q[2])
         print(f"| {sol} | {v[0][0]:g} to {v[-1][0]:g} | {len(v)} | {sum(q[3] for q in v)} | {small[2]:.3g}, {small[0]:g} | {large[2]:.3g}, {large[0]:g} |")
@@ -78,7 +87,7 @@ for sol, v in sols.items():
     svg.add('<path d="M' + "L".join(f"{X(p[0]):.1f} {Y2(p[2]):.1f}" for p in v) + f'" stroke="{COLOR[sol - 1]}" stroke-width="1.5" fill="none"/>')
 for sol, v in sorted(sols.items(), reverse=True):
     for D, _, a, done, _ in v:
-        marker(svg, "circle", X(D), Y2(a), COLOR[sol - 1], f"solution {sol}, D {D:g}: {a:.4e}, {'two grids' if done else 'one grid'}")
+        marker(svg, "circle", X(D), Y2(a), COLOR[sol - 1], f"solution {sol}, D {D:g}: {a:.4e}, {'two runs agree' if done else 'one run'}")
         if not done:
             svg.add(f'<circle cx="{X(D):.1f}" cy="{Y2(a):.1f}" r="2.6" fill="{SURFACE}"/>')
 taken = [(X(D) - 6, Y2(a) - 6, X(D) + 6, Y2(a) + 6) for v in sols.values() for D, _, a, *_ in v]
@@ -95,8 +104,8 @@ for sol, v in sorted(sols.items()):
     b = min(boxes, key=lambda q: sum(max(0, min(q[2], k[2]) - max(q[0], k[0])) * max(0, min(q[3], k[3]) - max(q[1], k[1])) for k in taken))
     taken.append(b)
     svg.text((b[0] + b[2]) / 2, b[3] - 2, str(sol), size=15, fill=COLOR[sol - 1], anchor="middle", weight=700)
-svg.text(x0 + w - 8, y2 + 20, "filled: two grids in time agree", size=12, fill=INK_SOFT, anchor="end")
-svg.text(x0 + w - 8, y2 + 37, "hollow: one grid so far", size=12, fill=INK_SOFT, anchor="end")
+svg.text(x0 + w - 8, y2 + 20, "filled: two runs agree", size=12, fill=INK_SOFT, anchor="end")
+svg.text(x0 + w - 8, y2 + 37, "hollow: one run so far", size=12, fill=INK_SOFT, anchor="end")
 
 y3, h3 = y2 + h2 + 118, 360
 caption(svg, 16, y3 - 44, "The same waves against the length of the echo", f"The longer the echo, the larger the wave. Above an echo of {CUT} all solutions follow one curve; only solution 1 leaves it, near D = 3.")
@@ -135,4 +144,4 @@ end = footnote(svg, ["solver/cauchy/data/cauchy_horizon.csv; dimensions solved f
 out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else os.path.join(HERE, "data", "cauchy_horizon.svg")
 open(out, "w").write(svg.finish(end))
 for sol, v in sorted(sols.items()):
-    print(f"solution {sol}: {len(v)} dimensions, {sum(p[3] for p in v)} on two grids, D {v[0][0]:g} to {v[-1][0]:g}, wave {min(p[2] for p in v):.2e} to {max(p[2] for p in v):.2e}")
+    print(f"solution {sol}: {len(v)} dimensions, {sum(p[3] for p in v)} with two runs that agree, D {v[0][0]:g} to {v[-1][0]:g}, wave {min(p[2] for p in v):.2e} to {max(p[2] for p in v):.2e}")
