@@ -79,15 +79,15 @@ the cause is the number of harmonics and powers the eigenvectors need, which ris
 
 ## 4. The conflict at D 58
 
-The earlier count (`REPORT_1326n.md`, branch `wip/i1326-modes34`) found at D 58 one real rate, three pairs and 0, λ_g.
-We have a state at D 58 and stored ones at 48.8, 63.8 and a made one at 63. Every list has two pairs (2.7689 ± 1.5761i,
-2.1381 ± 0.6255i at D 58) and one real rate. The winding over Re > −0.1, |Im| ≤ 1.05ω is 7 = 5 + 2 at both step sizes,
-so no third pair exists in this truncation; the lists do not change with block, scaling or state. The earlier box was
-0.205 ≤ Re ≤ 6.157, so 0 lay outside it, and its states and `modecount_results.jsonl` are not here: we do not know why
-it found a third pair. `MODE_COUNT.md` has zeros of that program that moved with M (D 54, 55, 61); the unexplained zero
-of its box U is of that kind, which is a guess. No D between 48.8 and 63.8 other than 58 and 63 was made, so a pair that
-crosses Re λ = 0 inside is not excluded (none has been seen: the smallest Re of a growing mode is the real rate, 1.66 or
-above).
+The earlier count ([REPORT_1326n.md](REPORT_1326n.md), made on branch `wip/i1326-modes34`) found at D 58 one real rate,
+three pairs and 0, λ_g. We have a state at D 58 and stored ones at 48.8, 63.8 and a made one at 63. Every list has two
+pairs (2.7689 ± 1.5761i, 2.1381 ± 0.6255i at D 58) and one real rate. The winding over Re > −0.1, |Im| ≤ 1.05ω is 7 = 5
++ 2 at both step sizes, so no third pair exists in this truncation; the lists do not change with block, scaling or
+state. The earlier box was 0.205 ≤ Re ≤ 6.157, so 0 lay outside it, and its states and `modecount_results.jsonl` are not
+here: we do not know why it found a third pair. `MODE_COUNT.md` has zeros of that program that moved with M (D 54, 55,
+61); the unexplained zero of its box U is of that kind, which is a guess. No D between 48.8 and 63.8 other than 58 and
+63 was made, so a pair that crosses Re λ = 0 inside is not excluded (none has been seen: the smallest Re of a growing
+mode is the real rate, 1.66 or above).
 ## 5. By-product: the point Re λ = 0, Im λ = ±ω
 
 No list has an eigenvalue near it. The distance from the point to the nearest listed mode other than 0 and 1 (column
