@@ -605,6 +605,11 @@ def md(path):
         n = float(d) - 2; A_ = [float(r["lambda_re"]) for r in rows if int(r["l"]) == 2 and r["D"] == d and r["class"] == "even" and abs(float(r["lambda_im"])) < 1e-6]
         B_ = [float(r["lambda_re"]) for r in rows if int(r["l"]) == 2 and r["D"] == d and r["class"] == "odd" and abs(float(r["lambda_im"])) < 1e-6]
         ev[d] = (n, A_[0] * n if A_ else np.nan, B_[0] * n if B_ else np.nan); print(f"| {d} | {n:.0f} | {ev[d][1]:.5f} | {ev[d][2]:.5f} | {A_[0] if A_ else np.nan:.6f} | {B_[0] if B_ else np.nan:.6f} |")
+    dl = {}
+    for r in csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp", "data", "solutions_all_D.csv"))):
+        if r["solution"] == "1" and (r["best"] == "1" or r["D"] not in dl): dl[r["D"]] = float(r["Delta"])
+    print("\nper period, kappa Delta (Delta of the first solution from hp/data/solutions_all_D.csv; the issue's D = 4 value for the slowest polar l = 2 mode is -0.07, Delta(4) = %.5f):\n\n| D | Delta | A Delta | B Delta |\n|---|---|---|---|" % dl["4"])
+    for d in [x for x in Ds + Dlow if x in dl]: print(f"| {d} | {dl[d]:.5f} | {ev[d][1] / ev[d][0] * dl[d]:.4f} | {ev[d][2] / ev[d][0] * dl[d]:.4f} |")
     for nm, ix in (("A", 1), ("B", 2)):
         eps = np.array([1 / ev[d][0] for d in Ds]); y = np.array([ev[d][ix] for d in Ds]); out = []
         for deg, use in ((1, Ds[:3]), (1, Ds[:4]), (2, Ds), (2, Ds[:4]), (3, Ds), (1, Ds[:2])):
