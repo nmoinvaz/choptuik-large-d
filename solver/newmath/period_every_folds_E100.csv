@@ -1,19 +1,19 @@
 form,fold,rows,bar_pct,worst_miss_pct,pass,worst_miss_from_D5.1_pct
-E100,leave out solution 2,130,0.1,1.12033,0,0.19789
-E100,leave out solution 3,105,0.1,6.26024,0,0.15192
-E100,leave out solution 4,92,0.03,0.15490,0,0.15490
-E100,leave out solution 5,86,0.03,0.09212,0,0.09212
-E100,leave out solution 6,197,0.03,0.06082,0,0.06082
-E100,leave out solution 7,64,0.03,0.09092,0,0.09092
-E100,leave out solution 8,42,0.03,0.04869,0,0.04869
-E100,leave out solution 9,34,0.03,0.05704,0,0.05704
-E100,leave out solution 10,43,0.03,0.07086,0,0.07086
-E100,leave out solution 11,39,0.03,0.06678,0,0.06678
-E100,leave out solution 1,2508,,45.25561,,2.13893
-E100,leave out solution 15,13,,0.06727,,0.06727
-E100,leave out solution 20,8,,0.03741,,0.03741
-E100,leave out solution 30,6,,0.04073,,0.04073
-E100,leave out solution 40,5,,0.06000,,0.06000
-E100,leave out solution 50,5,,0.07120,,0.07120
-E100,leave out D 4 to 5,28,0.3,23.77580,0,
-E100,leave out D 6 to 8,86,0.1,0.12739,0,0.12739
+E100,leave out solution 2,130,0.1,1.07941,0,0.19584
+E100,leave out solution 3,105,0.1,6.41763,0,0.15069
+E100,leave out solution 4,92,0.03,0.14727,0,0.14727
+E100,leave out solution 5,86,0.03,0.09199,0,0.09199
+E100,leave out solution 6,197,0.03,0.06121,0,0.06121
+E100,leave out solution 7,64,0.03,0.09084,0,0.09084
+E100,leave out solution 8,42,0.03,0.04853,0,0.04853
+E100,leave out solution 9,34,0.03,0.05697,0,0.05697
+E100,leave out solution 10,43,0.03,0.07103,0,0.07103
+E100,leave out solution 11,39,0.03,0.06600,0,0.06600
+E100,leave out solution 1,2508,,45.50486,,2.07865
+E100,leave out solution 15,13,,0.06706,,0.06706
+E100,leave out solution 20,8,,0.03803,,0.03803
+E100,leave out solution 30,6,,0.03917,,0.03917
+E100,leave out solution 40,5,,0.05848,,0.05848
+E100,leave out solution 50,5,,0.07199,,0.07199
+E100,leave out D 4 to 5,28,0.3,23.65966,0,
+E100,leave out D 6 to 8,86,0.1,0.12536,0,0.12536
