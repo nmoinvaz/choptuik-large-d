@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """far_box_cone.py: the light cone over the whole new box, e in [1/173, 1/98] (#89, proof/A_far_box_ends.md section B)
 
-    far_box_cone.py run POLY.json --box=A,B --rnew=R [--J=90 --M=29 --lam=0.8 --J0=90] [--sub=8 --maxdepth=6 --N=100 --L=64 --procs=4 --out=FILE.json] [--mutate=nochange|nodes|cone]
+    far_box_cone.py run POLY.json --record=REC.json [--sub=8 --maxdepth=6 --N=100 --L=64 --procs=4 --out=FILE.json] [--mutate=nochange|nodes|cone|three]
     far_box_cone.py check POLY.json [--tmp=DIR] [--mutate=nochange|nodes]    planted: a center whose c is too large only with the ball's part, and one whose peak lies between the nodes (POLY.json: any center of rho 41/1024, e.g. box 5's)
     far_box_cone.py nkpoly OUT.json --box=A,B NODE0.json NODE1.json ...      the Chebyshev polynomial (nk_box.py's poly.json layout) through nk_point.py's saved centers at the box's nodes, in balls
     far_box_cone.py topoly OUT.json CHEB.npz                                 far_box_ends.py mkcheb's conv_cheb file as a poly.json at rho 41/1024
 
+The box, J, M, lambda, J0 and r_new are the box record's (far_box_record.py, written by far_box_job.py merge), and POLY.json must be the file whose sha256 the record holds: there are no defaults, and
+--box, --rnew, --J, --M, --lam or --J0 on the command line that differ from the record are refused. The selection equation's defect is checked at 2 K + 1 points of the box.
 POLY.json is nk_box.py's poly.json: the Chebyshev coefficients in s = (2 e - A - B)/(B - A) of omega and of Y_(p,mu) rho^p, rho = 41/1024. The box's own center goes here when it exists.
 For every e in the box and every x in the ball |x - xbar(e)|_* <= r_new of the box's proof, with r_t = kappa_l1 r_new (|dY|_1 + |d omega| <= r_t, kappa_l1 of far_box_join.py):
   e (sup |c|_1)^2 < rho   and   |Y(0, 1)| > 0                          (proposition 3b and section 7 item 3 of proof/A_all_spacetime.md)
@@ -28,6 +30,7 @@ sys.path.insert(0, HERE)
 _argv = sys.argv; sys.argv = sys.argv[:1]
 import cone_range as cr  # noqa: E402
 import far_box_join as fj  # noqa: E402
+import far_box_record as fr  # noqa: E402
 sys.argv = _argv
 FAILS = []
 
@@ -82,11 +85,31 @@ def summarize(done, bad):
                 a=float(max(R["a"] for R in allp)), reach=float(min(R["reach"] for R in allp)))
 
 
-def run(path, box, rnew, J, M, lam, J0, N, L, sub, maxdepth, procs, mut, out):
+def from_record(path, record, declared):
+    """(record, its box, r_new, J, M, lam, J0 as a dict) of the box record, whose center file is path; a declared value that differs is refused"""
+    try: rec = fr.load(record, poly=path)
+    except fr.Refused as err: raise fr.Refused(f"the box record: {err}")
+    got = dict(box=",".join(rec["e_box"]), rnew=repr(rec["r"]), J=rec["J"], M=rec["M"], lam=rec["lam"], J0=rec["J0"])
+    for k, v in declared.items():
+        if v is None: continue
+        same = Fraction(v) == Fraction(got[k]) if k == "rnew" else (tuple(Fraction(x) for x in str(v).split(",")) == tuple(Fraction(x) for x in got[k].split(","))) if k == "box" else v == got[k]
+        if not same: raise fr.Refused(f"--{k} {v} is not the box record's {got[k]}")
+    return rec, got
+
+
+def defect_points(lo, hi, K):
+    """the 2 K + 1 Chebyshev extrema of the box (the ends among them) as exact dyadic numbers: a polynomial of the box's degree that is small at them is small on the box"""
+    return [lo + (hi - lo) * (1 + Fraction(round(math.cos(math.pi * j / (2 * K)) * 2 ** 30), 2 ** 30)) / 2 for j in range(2 * K + 1)]
+
+
+def run(path, record, declared, N, L, sub, maxdepth, procs, mut, out):
+    try: rec, got = from_record(path, record, declared)
+    except fr.Refused as err: print(f"FAIL REFUSED: {err}"); return 1
+    box, rnew, J, M, lam, J0 = got["box"], got["rnew"], got["J"], got["M"], got["lam"], got["J0"]
     lo, hi = (Fraction(v) for v in box.split(","))
     P = cr.read_poly(path); rho = Fraction(P["rho"])
-    if rho != Fraction(41, 1024): print(f"FAIL REFUSED: the center's rho is {rho}, the box's is 41/1024"); return 1
-    rt = radius_t(rnew, J, M, lam, J0)
+    if rho != Fraction(41, 1024) or rec["rho_l1"] != "41/1024": print(f"FAIL REFUSED: the center's rho is {rho}, the box's is 41/1024"); return 1
+    rt = radius_t(Fraction(rnew), J, M, lam, J0)
     print(f"box [{lo}, {hi}] (D {float(2 + 1 / hi):.2f} to {float(2 + 1 / lo):.2f}), center {os.path.basename(path)}: K {P['K']} terms, powers to {P['JY']}, harmonics to {P['lay'].L}; r_new {float(Fraction(rnew)):.3e}, kappa_l1 {float(rt / Fraction(rnew)):.4f}, r_t {float(rt):.4e}", flush=True)
     if mut == "nodes":
         res = nodes_run(path, lo, hi, rt, N, L, int(sub), procs); done = [R for R in res]; bad = []; cov = True
@@ -96,17 +119,17 @@ def run(path, box, rnew, J, M, lam, J0, N, L, sub, maxdepth, procs, mut, out):
         cov = cr.covers(sorted([(R["lo"], R["hi"]) for R in done] + [(a, b) for a, b, _ in bad]), lo, hi)
     S = summarize(done, bad)
     if not S: print("FAIL no piece closes"); return 1
-    ds = [(lo + (hi - lo) * (i + 1) / 4) for i in range(3)]
-    with mp.get_context("spawn").Pool(min(procs, 3), initializer=cr.worker_init, initargs=({"c": path},)) as pool:
+    ds = [(lo + (hi - lo) * (i + 1) / 4) for i in range(3)] if mut == "three" else defect_points(lo, hi, int(P["K"]))
+    with mp.get_context("spawn").Pool(min(procs, len(ds)), initializer=cr.worker_init, initargs=({"c": path},)) as pool:
         dres = pool.map(cr.defect_job, [("c", lo, hi, e, N, L) for e in ds], chunksize=1)
     worst = max(float(d) for _, d in dres)
     ok = not bad and cov and worst < 1e-5
     print(f"{S['pieces']} pieces (covering the box exactly: {cov}); largest m {S['m']:.8g}; largest e m^2 {S['e_m2']:.8g} on [{S['e_m2_at'][0]:.6g}, {S['e_m2_at'][1]:.6g}] against rho {float(rho):.6g} (rho/(e m^2) >= {S['rho_over']:.4f}); "
-          f"least |Y(0,1)| {S['y01']:.8g}; largest allowed |dc|_1 {S['a']:.3e}; every piece also closes up to r_t = {S['reach']:.3e}; defect of the selection equation at 3 points {worst:.2e} (< 1e-5)")
+          f"least |Y(0,1)| {S['y01']:.8g}; largest allowed |dc|_1 {S['a']:.3e}; every piece also closes up to r_t = {S['reach']:.3e}; defect of the selection equation at {len(ds)} points {worst:.2e} (< 1e-5)")
     if bad: print("pieces that do not close at the last depth:", [(float(a), float(b), R.get("why", "e m^2 or Y(0,1)")) for a, b, R in bad[:5]])
     print(("PASS" if ok else "FAIL") + f": {'every piece closes' if not bad else str(len(bad)) + ' pieces do not close'}")
     if out:
-        json.dump(dict(S, box=[str(lo), str(hi)], rnew=float(Fraction(rnew)), r_t=float(rt), N=N, L=L, covers=cov, defect=worst, ok=ok, mutate=mut), open(out, "w"), indent=1)
+        json.dump(dict(S, box=[str(lo), str(hi)], rnew=float(Fraction(rnew)), r_t=float(rt), N=N, L=L, covers=cov, defect=worst, defect_points=len(ds), poly_sha256=rec["poly_sha256"], ok=ok, mutate=mut), open(out, "w"), indent=1)
     return 0 if ok else 1
 
 
@@ -224,12 +247,14 @@ def check(base, tmp, mut):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("args", nargs="*"); ap.add_argument("--box"); ap.add_argument("--rnew", default="5e-15"); ap.add_argument("--J", type=int, default=90)
-    ap.add_argument("--M", type=int, default=29); ap.add_argument("--lam", type=float, default=0.8); ap.add_argument("--J0", type=int, default=90); ap.add_argument("--N", type=int, default=100); ap.add_argument("--L", type=int, default=64)
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("args", nargs="*"); ap.add_argument("--box"); ap.add_argument("--rnew"); ap.add_argument("--record"); ap.add_argument("--J", type=int)
+    ap.add_argument("--M", type=int); ap.add_argument("--lam", type=float); ap.add_argument("--J0", type=int); ap.add_argument("--N", type=int, default=100); ap.add_argument("--L", type=int, default=64)
     ap.add_argument("--sub", type=int, default=8); ap.add_argument("--maxdepth", type=int, default=6); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--out"); ap.add_argument("--mutate"); ap.add_argument("--tmp", default="/tmp")
     a = ap.parse_intermixed_args()
-    if a.mutate not in (None, "nochange", "nodes", "cone"): print("unknown mutation", a.mutate); return 2
-    if a.cmd == "run": return run(a.args[0], a.box, a.rnew, a.J, a.M, a.lam, a.J0, a.N, a.L, a.sub, a.maxdepth, a.procs, a.mutate, a.out)
+    if a.mutate not in (None, "nochange", "nodes", "cone", "three"): print("unknown mutation", a.mutate); return 2
+    if a.cmd == "run":
+        if not a.record: print("FAIL REFUSED: run needs --record=REC.json, the box proof's record"); return 1
+        return run(a.args[0], a.record, dict(box=a.box, rnew=a.rnew, J=a.J, M=a.M, lam=a.lam, J0=a.J0), a.N, a.L, a.sub, a.maxdepth, a.procs, a.mutate, a.out)
     if a.cmd == "check": return check(a.args[0], a.tmp, a.mutate)
     if a.cmd == "nkpoly": return nkpoly(a.out or a.args[0], a.box, a.args[1:] if not a.out else a.args)
     if a.cmd == "topoly": return topoly(a.args[0], a.args[1])

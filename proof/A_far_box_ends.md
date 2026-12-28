@@ -42,7 +42,10 @@ close at. C′ for a larger r′ is not the same number, and each proof's C has 
 | D 100 (`data/far_weighted_join.csv`) | star, 1/25, J 90, M 33, J₀ 90, λ 0.799969 | C = a† K Z̃₂ G², K Z̃₂ bounded on the ball ‖Y‖_w + \|ω\| ≤ G r (`far_weighted_block_join.quadratic`) | K Z̃₂ again at G r′ in balls: 6900.8021 at G r = 5.2×10⁻¹⁵, 6900.8226 at 1.7×10⁻¹³ |
 
 (The first row reads the code: x ≥ 0.02 is the least x of the loop in `curvature`, so this is *conditional* on that
-reading of the code, and on the run's C being valid on the box, as A_all.md 7 says.) The uniqueness radius is the
+reading of the code, and on the run's C being valid on the box, as A_all.md 7 says. The code read is `nk_point.py` of
+commit 127a62bd8 (sha256 653ff95e8380b9cb…), the version that made box 5: it is the one named in the `code` field of
+`data/nk_box5.json`, and the file in the tree now differs from it, so a later `curvature` is not what this row reads.
+In the bisection r goes into C′ rounded down and r′ rounded up, since C′ falls as r rises.) The uniqueness radius is the
 largest r′ with Z + C′(r′) r′ < 1, found by bisection, rounded down (`far_box_ends.py unique`):
 
 | proof | Z | C at r | r (Lemma 2) | r′ = unique below | ratio r′/r |

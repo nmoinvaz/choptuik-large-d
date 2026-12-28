@@ -347,7 +347,7 @@ def new_from_record(spec, rnew):
     new = dict(rho=rec["rho_l1"], J=rec["J"], M=rec["M"], J0=rec["J0"], lam=rec["lam"], r=repr(rec["r"]))
     for k, v in spec["new"].items():
         if k != "record" and str(v) != str(new[k]) and not (k in ("lam", "r") and abs(float(v) - float(new[k])) <= 1e-12 * abs(float(new[k]))): raise Refused(f"the spec declares {k} {v}, the box record has {new[k]}")
-    if rnew is not None and rnew != Fraction(rec["r"]): raise Refused(f"--rnew {float(rnew):.6e} is not the box record's r {rec['r']:.6e}")
+    if rnew is not None and float(rnew) != rec["r"]: raise Refused(f"--rnew {float(rnew):.6e} is not the box record's r {rec['r']:.6e}")
     return rec, new
 
 
@@ -367,7 +367,7 @@ def ends(spec_path, rnew, out=None):
     for e in spec["ends"]:
         try:
             belongs_to_record(e["label"], e, rec)
-            t = end_verdict(e["label"], e, new, old_proof(e["old"]), Fraction(e["e"]), Fraction(str(new["r"])))
+            t = end_verdict(e["label"], e, new, old_proof(e["old"]), Fraction(e["e"]), Fraction(rec["r"]))
         except Refused as err:
             say(False, f"{e['label']}: REFUSED: {err}"); ok = False; continue
         rows.append(t)
