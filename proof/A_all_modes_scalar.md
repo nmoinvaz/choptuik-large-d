@@ -13,7 +13,7 @@ nearly marginal modes, A (even class) and B (odd class). At D = 10000 they are �
 1 control passes at D = 150, 100 and 70 (at size (46, 17)) and fails at 50 and 45.05, so rates stop at D = 70. A and B
 stay real and move apart (D = 70: −0.0827, −0.0526); no pair forms down to D = 70 (section 4). **Solution 2** (section
 5): l = 2 has Re λ = +0.207 at D = 10000 and +0.206 at D = 2002, with Im 1.19; l = 3 and 4 give −0.793 and −1.793, so
-only l = 2 grows there. Not done: D = ∞, D < 70, l ≥ 5.
+only l = 2 grows there. Not done: D = ∞, l ≥ 5. D < 70 is in [A_all_modes_scalar_grid.md](A_all_modes_scalar_grid.md).
 
 ## 1. What is solved
 Regge-Wheeler gauge, fields H1, H2, K and χ (δφ√κ), H0 = H2 + (q − 1)K, q = D − 3. The equations E_rθ, E_tθ, E_tr and
@@ -124,7 +124,8 @@ state's harmonic tail (8×10⁻⁴ at M 25, 4×10⁻⁴ at M 29) falls slowly, s
 2002: λ − 1 = −4.4×10⁻⁸, eigenvector 1.1×10⁻⁵ (M 21), 1.3×10⁻⁵ (M 19): above 10⁻⁵. `resid` (D 10000): 5×10⁻⁸.
 
 ## 6. Not done, not proved
-(a) D = ∞, D < 70, Martín-García and Gundlach's table. (b) l = 5 and ≥ 7; solution 2 for D < 2002 and l ≥ 5. (c) That
+(a) D = ∞. D < 70 and Martín-García and Gundlach's table are in
+[A_all_modes_scalar_grid.md](A_all_modes_scalar_grid.md). (b) l = 5 and ≥ 7; solution 2 for D < 2002 and l ≥ 5. (c) That
 the series exhaust the modes (A_all_modes_tensor.md 4(b)); there is no winding count here, so "rightmost" rests on
 Arnoldi lists. (d) Propagation of the constraints (SCALAR_MODES_EQS.md §7). (e) The l = 1 gauge is not fixed.
 
