@@ -1365,6 +1365,42 @@ part of the list, never the whole of it.
 - Each corner of the triangle wave opens like the expanding hyperbola [1, after Theorem 11.1]. A disturbance of that
   hyperbola is the local problem behind the zigzag's amplitude, item 4 of the list above. It is not worked out here.
 
+## Solutions above 100
+
+### The solver
+
+The fixed point now has 5 and 7 to 12 fraction words besides 4 and 6. `LADDER_WORDS=F,I` in the environment takes F
+fraction words and I integer words (`ladder/src/main.rs` lists the sizes). Above 6 words the cosines and sines of the
+harmonics come from series in big integers. The default output on solution 50 is byte for byte what it was.
+
+### How many words
+
+The size of one Newton step is the error of the state it starts from, or of its own sums if those keep fewer words. So
+the rounding floor of F fraction words is read from a state solved with at least F words. It is 10^(d − 19.27F), where d
+belongs to the solution (`ladder_climb.py floor`, `data/ladder_inf_high_floor.csv`):
+
+| n | steps measured | d |
+|---|---|---|
+| 75 | 5 | 59.05 to 59.63 |
+| 100 | 2 | 78.86 to 79.07 |
+
+d grows by 0.785 per solution from 75 to 100. A Newton step must be below 10⁻²⁰. With the floor kept below 10⁻²²:
+
+| fraction words | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|
+| up to solution | 69 | 94 | 118 | 143 | 167 | 192 | 216 | 241 | 265 |
+
+Above 100 this extends the line through two solutions, so it is not measured there. At solution 100 (M 73, J 874) one
+step takes 445 s with 6 words and 775 s with 8, on 4 threads of a shared Apple M5 Pro.
+
+The command reads the logs of the second raw-data repository:
+
+```sh
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
+cd solver/inner_conv
+python3 ladder_climb.py floor ../../../choptuik-large-d-raw2/I1326-k500-mm5/floor/floor{75,100}.log
+```
+
 ## Scripts, data and controls
 
 The tables here were made with `ladder_newton.cpp` of 645e0ec79, built with `-DFL=4`, `-DFL=5` for solutions from 68 on
@@ -1418,6 +1454,7 @@ only when the integer words overflow. The solutions from 68 on need 5 or 6, so `
 | ladder_law_fixed_unmixed.csv | `ladder_law_tail.py fixed FILE 12 600 13 75 0.99,0.95,0.9,... --exe=FILE --dd` |
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
 | ladder_law_centers.csv | `ladder_law.py centers DIR` |
+| ladder_inf_high_floor.csv | `ladder_climb.py floor LOG ...` with the floor logs of I1326-k500-mm5 in the second raw-data repository |
 | ladder_law_forecast.csv | `ladder_law.py forecast --write` |
 | ladder_law_far_forecast.csv | `ladder_law.py far --write` |
 | ladder_inf_forecast.csv | `plot_ladder_inf.py forecast` |
