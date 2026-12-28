@@ -266,12 +266,12 @@ class Map:
         for _ in range(5): r = s.mul(r, r)
         return r
 
-    def fields(s, Y, iters=200):
+    def fields(s, Y, iters=200, tol=1e-17):
         E = np.zeros_like(Y); Y2 = s.mul(Y, Y)
         for it in range(iters):
             c = s.exp(s.I(E)); W = s.mul(c, Y); Z = s.B(W); P = (Y2 + s.e * s.shift(s.mul(Z, Z))) / 2
             En = s.H(P + s.e1 * s.shift(s.mul(E, P - E)))
-            if np.abs(En - E).sum() < 1e-17: E = En; break
+            if np.abs(En - E).sum() < tol: E = En; break
             E = En
         c = s.exp(s.I(E)); W = s.mul(c, Y); Z = s.B(W); return dict(E=E, c=c, W=W, Z=Z)
 
@@ -436,7 +436,7 @@ def cmd_m33(data, npz):
     return 0
 
 
-def cmd_ballscan(poly, box, e, r):
+def cmd_ballscan(poly, box, e, r, pmax=4, mumax=11):
     """the largest |c(x + d) - c(x)|_1 / r over single coefficients d (Y_(p,+-mu) = r/2 in the real or the imaginary direction, p <= 4, odd mu <= 11) and over omega, at one e: the worst slope of c in the ball
     among those directions, against the certificate's a / r"""
     o = json.load(open(poly)); lo, hi = (Fraction(v) for v in box); e = Fraction(e); NP, L = 110, 80
@@ -444,14 +444,14 @@ def cmd_ballscan(poly, box, e, r):
     for m, ys in enumerate(o["Y"]):
         for v in ys:
             if v[0] < NP and abs(v[1]) <= L: Y[v[0], v[1] + L] += complex(v[2] + v[4], v[3] + v[5]) * T[m]
-    w = sum(float(mpf(x)) * T[m] for m, x in enumerate(o["w"])); S = Map(float(e), 41 / 1024, NP, L, w); c0 = S.fields(Y)["c"]; best = (0.0, None)
-    for p in range(5):
-        for mu in range(1, 12, 2):
+    w = sum(float(mpf(x)) * T[m] for m, x in enumerate(o["w"])); S = Map(float(e), 41 / 1024, NP, L, w); c0 = S.fields(Y, tol=1e-13)["c"]; best = (0.0, None)
+    for p in range(pmax + 1):
+        for mu in range(1, mumax + 1, 2):
             for ph in (1, 1j):
                 dY = np.zeros_like(Y); dY[p, L + mu] = ph * r / 2; dY[p, L - mu] = np.conj(ph) * r / 2
-                v = float(np.abs(S.fields(Y + dY)["c"] - c0).sum()) / r
+                v = float(np.abs(S.fields(Y + dY, tol=1e-13)["c"] - c0).sum()) / r
                 if v > best[0]: best = (v, (p, mu, ph))
-    print(f"largest slope |dc|_1 / r over single coefficients p <= 4, odd mu <= 11, both phases: {best[0]:.4f} at {best[1]} (r {r:.0e}); the certificate allows 4.7 (a = 4.72e-04 at r_t 1e-4)")
+    print(f"largest slope |dc|_1 / r over single coefficients p <= {pmax}, odd mu <= {mumax}, both phases: {best[0]:.4f} at {best[1]} (r {r:.0e}); the certificate allows 4.7 (a = 4.72e-04 at r_t 1e-4)")
     return 0 if best[0] < 4.7 else 1
 
 
@@ -491,7 +491,7 @@ def main():
     ap.add_argument("--J", type=int, default=90); ap.add_argument("--M", type=int, default=33); ap.add_argument("--J0", type=int, default=90); ap.add_argument("--lam", type=float, default=0.7999691981405367)
     ap.add_argument("--box"); ap.add_argument("--data"); ap.add_argument("--fast", action="store_true"); ap.add_argument("--mutate"); ap.add_argument("--npz")
     ap.add_argument("--points", default="1/98,1/123,1/173"); ap.add_argument("--rt", default="6e-13"); ap.add_argument("--pieces", type=int, default=3); ap.add_argument("--plant"); ap.add_argument("--tmp", default="/tmp")
-    ap.add_argument("--poly"); ap.add_argument("--N", type=int, default=100); ap.add_argument("--L", type=int, default=64); ap.add_argument("--procs", type=int, default=3); a = ap.parse_intermixed_args(); MUT[0] = a.mutate
+    ap.add_argument("--poly"); ap.add_argument("--pmax", type=int, default=4); ap.add_argument("--mumax", type=int, default=11); ap.add_argument("--N", type=int, default=100); ap.add_argument("--L", type=int, default=64); ap.add_argument("--procs", type=int, default=3); a = ap.parse_intermixed_args(); MUT[0] = a.mutate
     if a.mutate not in (None, "shift", "rho", "kappa", "weights", "conj", "unique", "solver", "cone"): print("unknown mutation", a.mutate); return 2
     dd = os.path.join(HERE, "data")
     if a.cmd == "dist": cmd_dist(a.args[0], a.args[1], a.e, a.norm, Fraction(a.rho), a.J, a.M, a.J0, a.lam); return 0
@@ -504,7 +504,7 @@ def main():
         r = cone_point(a.args[0], a.box.split(","), a.e, Fraction(a.rho)); print(json.dumps(r)); return 0
     if a.cmd == "cert": return cmd_cert(a.args[0], a.box, a.points, a.rt, a.pieces, a.N, a.L, a.procs, a.plant, a.tmp)
     if a.cmd == "m33": return cmd_m33(dd, a.npz)
-    if a.cmd == "ballscan": return cmd_ballscan(a.args[0], a.box.split(","), a.e, float(a.rt))
+    if a.cmd == "ballscan": return cmd_ballscan(a.args[0], a.box.split(","), a.e, float(a.rt), a.pmax, a.mumax)
     if a.cmd == "ball": return cmd_ball(a.args[0], a.box.split(","), a.e, [float(v) for v in a.rt.split(",")], a.tmp)
     if a.cmd == "check": return check(a.data, a.fast, a.poly, a.box.split(",") if a.box else None)
     print(__doc__); return 2
