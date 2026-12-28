@@ -33,10 +33,11 @@ gains e^(−xΔ) in an echo. (3) The repeat multiplies the metric by e^(−2Δ),
 gains e^(−(x + 1 + α)Δ) = e^(−2Δ), and α = 1 − x. (4) At a fixed place of the repeating pattern r^(−n/2)|v|^z gains
 e^((n/2 − αz)Δ), which is e^(λΔ). ∎
 
-The metric's own disturbance is one power of v smoother, so it does not change (1). At λ = 0 and the future cone z = 1 +
-ε, the exponent of [HorizonExponent.lean](../lean/DSS/HorizonExponent.lean). In print: at D = 4 Singh's Proposition on
-exterior data |v|^α has the rate 1 − (1 − k²)α, which is this with n = 2, x = k² [1]. Reference [2] writes a DSS test
-field's mean blow-up as (−U)^(ν−2) with ν = 1 − x. The texts read have no n and no complex λ.
+The disturbance of r is one power of v smoother and that of f, which can be as rough as φ's, is not in the wave
+equation, so neither changes (1). At λ = 0 and the future cone z = 1 + ε, the exponent of
+[HorizonExponent.lean](../lean/DSS/HorizonExponent.lean). In print: at D = 4 Singh's Proposition on exterior data |v|^α
+has the rate 1 − (1 − k²)α, which is this with n = 2, x = k² [1]. Reference [2] writes a DSS test field's mean blow-up
+as (−U)^(ν−2) with ν = 1 − x. The texts read have no n and no complex λ.
 
 **Checks** (`cone_law.py exponent`): the steps symbolically; the equations of `outer_patch.py` linearized at the cone of
 12 stored echoing solutions, harmonics 1, 3, 5, worst relative miss 3.2×10⁻⁹. Both mutations fail as they must.
