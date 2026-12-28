@@ -94,3 +94,7 @@ jobs:
         run: |
           cargo check --locked --all-targets --features all-sizes
           cargo test --locked
+
+      - name: Check ladder
+        working-directory: solver/inner_conv/ladder
+        run: cargo check --locked --all-targets
