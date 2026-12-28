@@ -1,0 +1,339 @@
+import DSS.HorizonPerturbed
+
+/-!
+# The rate, and the whole `m` of the solution (#1329; proof/FORMAL.md row 113)
+
+`HorizonExponent.lean` proves the exponent for the limit system (`g`, `p` periodic) and `HorizonPerturbed.lean` for the free
+part when `g` differs from the periodic one by an integrable function. This file adds two steps. Everything is on one line
+`τ = const`, in `s ≥ 0` (right derivatives), with `γ = g_per`, `π = p_per` continuous and `T`-periodic.
+
+**Item 2, the rate.** `K' = K (1 − g)` on `s ≥ 0`, `K(0) > 0`, `mean T γ < 1`, `|g − γ| ≤ C/K`.
+
+* The statement with only these hypotheses is FALSE: `γ = 0`, `g = 1`, `K = 1` has `|g − γ| = 1 ≤ C/K` with `C = 1`, and
+  `g − γ` is not integrable while `K` does not grow. The hypothesis `|g − γ| ≤ C/K` contains `K`, so it cannot give the growth
+  of `K` by itself. The first bound that is assumed is `hgrow`: `K ≥ c exp (a s)` on `s ≥ 0`, `c, a > 0`. It is not circular:
+  it uses no rate for `K` itself. It follows from `g ≤ 1 − a` on `s ≥ 0` (`grow_of_g_le`, with `c = K(0)`).
+* `delta_bound`, `delta_integrable`, `delta_int_le`: `|g − γ| ≤ (C/c) exp (−a s)`, `g − γ` is integrable on `[0, ∞)`, and
+  `|∫₀ˢ (g − γ)| ≤ C/(c a)`.
+* `rate_K_bounds`: with `|Pf T γ| ≤ B`, `K(0) exp (−(B + C/(c a))) exp ((1 − ḡ) s) ≤ K ≤ K(0) exp (B + C/(c a)) exp ((1 − ḡ) s)`.
+  The constants are explicit, so they are the same for every line whose data have the same `B, C, c, a, K(0)`.
+
+**Item 3, the whole `m`.** `m' = (1 − g − n/2) m − (n/2) p` with `p − π` also bounded by `C/K`, and `m_P` a bounded solution of
+the limit equation (`m_P' = (1 − γ − n/2) m_P − (n/2) π`; the periodic solution of `periodic_unique` for `ε ≠ 0`).
+`E = Eint (1 − g − n/2)` is the homogeneous solution with `E(0) = 1`.
+
+* `E_K_bounds`: `E K^ε` lies between `K(0)^ε exp (−|1 + ε| M)` and `K(0)^ε exp (|1 + ε| M)`, `M = B + C/(c a)`.
+* `w_limit` (`ε < 1`): `w = m − m_P` has `w/E → A` with `|w/E − A| ≤ R exp (−η s)`, and `|w| ≤ ehi (|w(0)| + R/η) K^(−ε)`.
+  `A ≠ 0` gives `|w| K^ε` between two positive constants once `R exp (−η s) ≤ |A|/2` (`w_two_sided`).
+* `m_limit_neg` (`ε < 0`, 3 < D < 4 − 2x): `m/E → A` as well, since `m_P/E → 0`; `A ≠ 0` gives `|m| K^ε` between two positive
+  constants, so `|m| → ∞` like `K^(−ε)`: the slope across the horizon grows without bound.
+* `w_bound_gt_one`, `w_bound_eq_one` (`ε ≥ 1`): `|m − m_P| ≤ C max (K^(−1), K^(−ε))`, and `≤ C (1 + s) K^(−1)` at `ε = 1`. There the
+  corrections of size `1/K` (from `g − γ`, `p − π`) are as large as the free part or larger, so the free part cannot be read from
+  sizes; the split needs smoothness of the solution in `s`, not estimates of size.
+
+What is NOT proved here, and is assumed: the rate `C/K` for `g − γ` and `p − π`; `hgrow`; that `m_P` is bounded (`hBm`); `B` bounds
+`|Pf T γ|` (`Pf_bounded` proves it exists, the constant is an input so that it is the same on every line).
+-/
+
+namespace DSS.HorizonRate
+
+open Set Filter Topology MeasureTheory Real intervalIntegral DSS.HorizonExponent DSS.HorizonPerturbed
+
+noncomputable section
+
+/-- `exp (∫₀ˢ a)`. -/
+def Eint (a : ℝ → ℝ) (s : ℝ) : ℝ := Real.exp (∫ t in (0 : ℝ)..s, a t)
+
+theorem Eint_pos (a : ℝ → ℝ) (s : ℝ) : 0 < Eint a s := Real.exp_pos _
+
+theorem Eint_zero (a : ℝ → ℝ) : Eint a 0 = 1 := by simp [Eint]
+
+theorem Eint_hasDerivAt {a : ℝ → ℝ} (ha : Continuous a) (s : ℝ) : HasDerivAt (Eint a) (a s * Eint a s) s := by
+  have := ((ha.integral_hasStrictDerivAt 0 s).hasDerivAt).exp
+  show HasDerivAt (fun x => Real.exp (∫ t in (0 : ℝ)..x, a t)) _ s
+  convert this using 1
+  simp [Eint, mul_comm]
+
+theorem Eint_continuous {a : ℝ → ℝ} (ha : Continuous a) : Continuous (Eint a) :=
+  continuous_iff_continuousAt.2 fun s => (Eint_hasDerivAt ha s).continuousAt
+
+/-- Variation of constants on `s ≥ 0`: `w' = a w + f` gives `w = E (w(0) + ∫₀ˢ f/E)`. -/
+theorem var_const {a f w : ℝ → ℝ} (ha : Continuous a) (hf : Continuous f)
+    (hw : ∀ s, 0 ≤ s → HasDerivWithinAt w (a s * w s + f s) (Ici 0) s) {s : ℝ} (hs : 0 ≤ s) :
+    w s = Eint a s * (w 0 + ∫ t in (0 : ℝ)..s, f t / Eint a t) := by
+  have hEc := Eint_continuous ha
+  have hc : Continuous fun t => f t / Eint a t := hf.div hEc (fun t => (Eint_pos a t).ne')
+  have hJ : ∀ s, HasDerivAt (fun s => ∫ t in (0 : ℝ)..s, f t / Eint a t) (f s / Eint a s) s := fun s =>
+    (hc.integral_hasStrictDerivAt 0 s).hasDerivAt
+  set h : ℝ → ℝ := fun s => w s / Eint a s - ∫ t in (0 : ℝ)..s, f t / Eint a t with hh
+  have hd : ∀ x ∈ Ico 0 s, HasDerivWithinAt h 0 (Ici x) x := by
+    intro x hx
+    have h1 := ((hw x hx.1).mono (Ici_subset_Ici.2 hx.1)).div
+      ((Eint_hasDerivAt ha x).hasDerivWithinAt (s := Ici x)) (Eint_pos a x).ne'
+    have h2 := h1.sub ((hJ x).hasDerivWithinAt (s := Ici x))
+    convert h2 using 1
+    have := (Eint_pos a x).ne'
+    field_simp
+    ring
+  have hcont : ContinuousOn h (Icc 0 s) := by
+    intro x hx
+    have h1 := (hw x hx.1).continuousWithinAt.mono (fun z (hz : z ∈ Icc (0 : ℝ) s) => (hz.1 : (0 : ℝ) ≤ z))
+    have h2 := h1.div hEc.continuousWithinAt (Eint_pos a x).ne'
+    exact h2.sub (hJ x).continuousAt.continuousWithinAt
+  have := constant_of_has_deriv_right_zero hcont hd s ⟨hs, le_rfl⟩
+  simp only [hh, intervalIntegral.integral_same, Eint_zero, div_one, sub_zero] at this
+  have h3 := (Eint_pos a s).ne'
+  field_simp at this ⊢
+  linarith
+
+/-- `∫ₛᵇ R exp (−η t) ≤ (R/η) exp (−η s)`. -/
+theorem exp_int_le {R η : ℝ} (hR : 0 ≤ R) (hη : 0 < η) (s b : ℝ) :
+    ∫ t in s..b, R * Real.exp (-η * t) ≤ R / η * Real.exp (-η * s) := by
+  have hd : ∀ t ∈ uIcc s b, HasDerivAt (fun t => -(R / η) * Real.exp (-η * t)) (R * Real.exp (-η * t)) t := by
+    intro t _
+    have h1 : HasDerivAt (fun t : ℝ => -η * t) (-η) t := by simpa using (hasDerivAt_id t).const_mul (-η)
+    have h2 := h1.exp.const_mul (-(R / η))
+    convert h2 using 1
+    field_simp
+  rw [integral_eq_sub_of_hasDerivAt hd
+    ((continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _)]
+  have : 0 ≤ R / η * Real.exp (-η * b) := by positivity
+  nlinarith
+
+/-- `K ≥ K(0) exp (a s)` when `g ≤ 1 − a`. -/
+theorem grow_of_g_le {g K : ℝ → ℝ} {a : ℝ} (hg : Continuous g)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0)
+    (hga : ∀ s, 0 ≤ s → g s ≤ 1 - a) : ∀ s, 0 ≤ s → K 0 * Real.exp (a * s) ≤ K s := by
+  intro s hs
+  have h := ode_half (a := fun s => 1 - g s) (by fun_prop) (fun s hs => by rw [mul_comm]; exact hK s hs) hs
+  rw [h]
+  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hK0.le
+  have : ∫ t in (0 : ℝ)..s, a ≤ ∫ t in (0 : ℝ)..s, (1 - g t) :=
+    intervalIntegral.integral_mono_on hs intervalIntegrable_const
+      ((by fun_prop : Continuous fun t => 1 - g t).intervalIntegrable _ _) (fun t ht => by linarith [hga t ht.1])
+  simpa [mul_comm] using this
+
+/-- `|g − γ| ≤ (C/c) exp (−a s)`. -/
+theorem delta_bound {γ g K : ℝ → ℝ} {C c a : ℝ} (hc : 0 < c)
+    (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) :
+    ∀ s, 0 ≤ s → |g s - γ s| ≤ C / c * Real.exp (-a * s) := by
+  intro s hs
+  have hK : ∀ s, 0 ≤ s → 0 < K s := fun s hs => lt_of_lt_of_le (by positivity) (hgrow s hs)
+  have hC : 0 ≤ C := by
+    by_contra hneg
+    push Not at hneg
+    have h1 := (abs_nonneg _).trans (hrate 0 le_rfl)
+    have h2 : C / K 0 < 0 := div_neg_of_neg_of_pos hneg (hK 0 le_rfl)
+    linarith
+  have h1 := hrate s hs
+  have h2 : C / K s ≤ C / (c * Real.exp (a * s)) :=
+    div_le_div_of_nonneg_left hC (by positivity) (hgrow s hs)
+  have h3 : C / (c * Real.exp (a * s)) = C / c * Real.exp (-a * s) := by
+    rw [neg_mul, Real.exp_neg]; field_simp
+  linarith
+
+/-- Item 2: `g − γ` is integrable on `[0, ∞)`. -/
+theorem delta_integrable {γ g K : ℝ → ℝ} {C c a : ℝ} (hg : Continuous g) (hγ : Continuous γ) (hc : 0 < c)
+    (ha : 0 < a) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) : IntegrableOn (fun s => g s - γ s) (Ici 0) := by
+  have hb := delta_bound hc hgrow hrate
+  have hint : IntegrableOn (fun s => C / c * Real.exp ((-a) * s)) (Ioi 0) :=
+    (integrableOn_exp_mul_Ioi (by linarith) 0).const_mul _
+  rw [← integrableOn_Ici_iff_integrableOn_Ioi] at hint
+  refine Integrable.mono' hint (hg.sub hγ).aestronglyMeasurable ?_
+  refine (ae_restrict_iff' measurableSet_Ici).2 (Filter.Eventually.of_forall fun s hs => ?_)
+  rw [Real.norm_eq_abs]
+  exact hb s hs
+
+/-- Item 2: `|∫₀ˢ (g − γ)| ≤ C/(c a)`. -/
+theorem delta_int_le {γ g K : ℝ → ℝ} {C c a : ℝ} (hg : Continuous g) (hγ : Continuous γ) (hc : 0 < c)
+    (ha : 0 < a) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) {s : ℝ} (hs : 0 ≤ s) :
+    |∫ t in (0 : ℝ)..s, (g t - γ t)| ≤ C / (c * a) := by
+  have hb := delta_bound hc hgrow hrate
+  have hC : 0 ≤ C := by
+    by_contra hneg
+    push Not at hneg
+    have hK0 : 0 < K 0 := lt_of_lt_of_le (by positivity) (hgrow 0 le_rfl)
+    have h1 := (abs_nonneg _).trans (hrate 0 le_rfl)
+    have h2 : C / K 0 < 0 := div_neg_of_neg_of_pos hneg hK0
+    linarith
+  have h1 : |∫ t in (0 : ℝ)..s, (g t - γ t)| ≤ ∫ t in (0 : ℝ)..s, |g t - γ t| :=
+    intervalIntegral.abs_integral_le_integral_abs hs
+  have h2 : ∫ t in (0 : ℝ)..s, |g t - γ t| ≤ ∫ t in (0 : ℝ)..s, C / c * Real.exp (-a * t) :=
+    intervalIntegral.integral_mono_on hs ((hg.sub hγ).abs.intervalIntegrable _ _)
+      ((continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _)
+      (fun t ht => hb t ht.1)
+  have h4 : C / c / a * Real.exp (-a * 0) = C / (c * a) := by
+    rw [mul_zero, Real.exp_zero, mul_one, div_div]
+  have h5 := exp_int_le (R := C / c) (η := a) (by positivity) ha 0 s
+  rw [h4] at h5
+  exact h1.trans (h2.trans h5)
+
+/-- `∫₀ˢ (c − g) = ∫₀ˢ (c − γ) − ∫₀ˢ (g − γ)`, with `∫₀ˢ (c − γ) = (c − ḡ) s − Pf`. -/
+theorem int_c_sub_rate {T : ℝ} {γ g : ℝ → ℝ} (hg : Continuous g) (hγ : Continuous γ) (c s : ℝ) :
+    ∫ t in (0 : ℝ)..s, (c - g t) =
+      (c - mean T γ) * s - Pf T γ s - ∫ t in (0 : ℝ)..s, (g t - γ t) := by
+  have h1 : ∫ t in (0 : ℝ)..s, (c - g t) =
+      (∫ t in (0 : ℝ)..s, (c - γ t)) - ∫ t in (0 : ℝ)..s, (g t - γ t) := by
+    rw [← intervalIntegral.integral_sub ((by fun_prop : Continuous fun t => c - γ t).intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun t => g t - γ t).intervalIntegrable _ _)]
+    exact intervalIntegral.integral_congr (fun t _ => by ring)
+  rw [h1, integral_c_sub hγ]
+  unfold Pf; ring
+
+/-- Item 2: `K = K(0) exp ((1 − ḡ) s − Pf − ∫₀ˢ (g − γ))` on `s ≥ 0`. -/
+theorem K_form_rate {T : ℝ} {γ g K : ℝ → ℝ} (hg : Continuous g) (hγ : Continuous γ)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) {s : ℝ} (hs : 0 ≤ s) :
+    K s = K 0 * Real.exp ((1 - mean T γ) * s - Pf T γ s - ∫ t in (0 : ℝ)..s, (g t - γ t)) := by
+  have h := ode_half (a := fun s => 1 - g s) (by fun_prop) (fun s hs => by rw [mul_comm]; exact hK s hs) hs
+  rw [h, int_c_sub_rate (T := T) hg hγ]
+
+/-- Item 2: `K exp (−(1 − ḡ) s)` lies between two positive constants, which depend only on `K(0)`, `B`, `C`, `c`, `a`. -/
+theorem rate_K_bounds {T : ℝ} {γ g K : ℝ → ℝ} {B C c a : ℝ} (hg : Continuous g) (hγ : Continuous γ)
+    (hc : 0 < c) (ha : 0 < a) (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s)
+    (hK0 : 0 < K 0) (hB : ∀ s, |Pf T γ s| ≤ B) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) {s : ℝ} (hs : 0 ≤ s) :
+    K 0 * Real.exp (-(B + C / (c * a))) * Real.exp ((1 - mean T γ) * s) ≤ K s ∧
+      K s ≤ K 0 * Real.exp (B + C / (c * a)) * Real.exp ((1 - mean T γ) * s) := by
+  have h1 := abs_le.1 (hB s)
+  have h2 := abs_le.1 (delta_int_le hg hγ hc ha hgrow hrate hs)
+  have hf := K_form_rate (T := T) hg hγ hK hs
+  have hexp : Real.exp ((1 - mean T γ) * s - Pf T γ s - ∫ t in (0 : ℝ)..s, (g t - γ t)) =
+      Real.exp ((1 - mean T γ) * s) * Real.exp (-Pf T γ s - ∫ t in (0 : ℝ)..s, (g t - γ t)) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have e0 := Real.exp_pos ((1 - mean T γ) * s)
+  rw [hf, hexp]
+  constructor
+  · have : Real.exp (-(B + C / (c * a))) ≤ Real.exp (-Pf T γ s - ∫ t in (0 : ℝ)..s, (g t - γ t)) :=
+      Real.exp_le_exp.2 (by linarith)
+    nlinarith [mul_le_mul_of_nonneg_left this (mul_pos hK0 e0).le]
+  · have : Real.exp (-Pf T γ s - ∫ t in (0 : ℝ)..s, (g t - γ t)) ≤ Real.exp (B + C / (c * a)) :=
+      Real.exp_le_exp.2 (by linarith)
+    nlinarith [mul_le_mul_of_nonneg_left this (mul_pos hK0 e0).le]
+
+/-- `E = exp (∫₀ˢ (1 − g − n/2)) = exp ((1 − n/2 − ḡ) s − Pf − ∫₀ˢ (g − γ))`. -/
+theorem Eint_form {T n : ℝ} {γ g : ℝ → ℝ} (hg : Continuous g) (hγ : Continuous γ) (s : ℝ) :
+    Eint (fun t => 1 - g t - n / 2) s =
+      Real.exp ((1 - n / 2 - mean T γ) * s - Pf T γ s - ∫ t in (0 : ℝ)..s, (g t - γ t)) := by
+  unfold Eint
+  have := int_c_sub_rate (T := T) hg hγ (1 - n / 2) s
+  have e : ∫ t in (0 : ℝ)..s, (1 - g t - n / 2) = ∫ t in (0 : ℝ)..s, ((1 - n / 2) - g t) :=
+    intervalIntegral.integral_congr (fun t _ => by ring)
+  rw [e, this]
+
+/-- Item 3: `E K^ε = K(0)^ε exp (−(1 + ε)(Pf + ∫₀ˢ (g − γ)))`, `ε = (n/2 − 1 + ḡ)/(1 − ḡ)`. -/
+theorem E_K_eps {T n : ℝ} {γ g K : ℝ → ℝ} (hg : Continuous g) (hγ : Continuous γ) (hx : mean T γ < 1)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0) {s : ℝ} (hs : 0 ≤ s) :
+    Eint (fun t => 1 - g t - n / 2) s * K s ^ eps n (mean T γ) =
+      K 0 ^ eps n (mean T γ) *
+        Real.exp (-(1 + eps n (mean T γ)) * (Pf T γ s + ∫ t in (0 : ℝ)..s, (g t - γ t))) := by
+  rw [Eint_form (T := T) hg hγ, K_form_rate (T := T) hg hγ hK hs,
+    Real.mul_rpow hK0.le (Real.exp_pos _).le, ← Real.exp_mul]
+  have h := lam_eq (n := n) (δ := eps n (mean T γ)) hx
+  have hz : eps n (mean T γ) - eps n (mean T γ) = 0 := sub_self _
+  rw [hz, mul_zero] at h
+  set P := Pf T γ s
+  set I := ∫ t in (0 : ℝ)..s, (g t - γ t)
+  have : Real.exp ((1 - n / 2 - mean T γ) * s - P - I) * (K 0 ^ eps n (mean T γ) *
+      Real.exp (((1 - mean T γ) * s - P - I) * eps n (mean T γ))) =
+      K 0 ^ eps n (mean T γ) * (Real.exp ((1 - n / 2 - mean T γ) * s - P - I) *
+      Real.exp (((1 - mean T γ) * s - P - I) * eps n (mean T γ))) := by ring
+  rw [this, ← Real.exp_add]
+  congr 2
+  linear_combination s * h
+
+/-- Item 3: `E K^ε` lies between `K(0)^ε exp (−|1 + ε| M)` and `K(0)^ε exp (|1 + ε| M)`, `M = B + C/(c a)`. -/
+theorem E_K_bounds {T n : ℝ} {γ g K : ℝ → ℝ} {B C c a : ℝ} (hg : Continuous g) (hγ : Continuous γ)
+    (hx : mean T γ < 1) (hc : 0 < c) (ha : 0 < a)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0)
+    (hB : ∀ s, |Pf T γ s| ≤ B) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) {s : ℝ} (hs : 0 ≤ s) :
+    K 0 ^ eps n (mean T γ) * Real.exp (-(|1 + eps n (mean T γ)| * (B + C / (c * a)))) ≤
+        Eint (fun t => 1 - g t - n / 2) s * K s ^ eps n (mean T γ) ∧
+      Eint (fun t => 1 - g t - n / 2) s * K s ^ eps n (mean T γ) ≤
+        K 0 ^ eps n (mean T γ) * Real.exp (|1 + eps n (mean T γ)| * (B + C / (c * a))) := by
+  have h1 := (abs_add_le (Pf T γ s) (∫ t in (0 : ℝ)..s, (g t - γ t))).trans
+    (add_le_add (hB s) (delta_int_le hg hγ hc ha hgrow hrate hs))
+  have h2 : |-(1 + eps n (mean T γ)) * (Pf T γ s + ∫ t in (0 : ℝ)..s, (g t - γ t))| ≤
+      |1 + eps n (mean T γ)| * (B + C / (c * a)) := by
+    rw [abs_mul, abs_neg]
+    exact mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
+  have h3 := abs_le.1 h2
+  rw [E_K_eps hg hγ hx hK hK0 hs]
+  have hp : 0 < K 0 ^ eps n (mean T γ) := Real.rpow_pos_of_pos hK0 _
+  exact ⟨mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) hp.le,
+    mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) hp.le⟩
+
+/-- The tail of a variation of constants: if `|f/E| ≤ R exp (−η s)` with `η > 0` then `w/E` has a limit `A`, `|w/E − A| ≤ (R/η) exp (−η s)`
+and `|A| ≤ |w(0)| + R/η`. -/
+theorem forced_tail {a f w : ℝ → ℝ} {R η : ℝ} (ha : Continuous a) (hf : Continuous f) (hR : 0 ≤ R)
+    (hη : 0 < η) (hw : ∀ s, 0 ≤ s → HasDerivWithinAt w (a s * w s + f s) (Ici 0) s)
+    (hF : ∀ s, 0 ≤ s → |f s / Eint a s| ≤ R * Real.exp (-η * s)) :
+    ∃ A : ℝ, Tendsto (fun s => w s / Eint a s) atTop (𝓝 A) ∧
+      (∀ s, 0 ≤ s → |w s / Eint a s - A| ≤ R / η * Real.exp (-η * s)) ∧ |A| ≤ |w 0| + R / η := by
+  have hEc := Eint_continuous ha
+  have hc : Continuous fun t => f t / Eint a t := hf.div hEc (fun t => (Eint_pos a t).ne')
+  have hint : IntegrableOn (fun t => f t / Eint a t) (Ioi 0) := by
+    have h1 : IntegrableOn (fun t => R * Real.exp ((-η) * t)) (Ioi 0) :=
+      (integrableOn_exp_mul_Ioi (by linarith) 0).const_mul _
+    refine Integrable.mono' h1 hc.aestronglyMeasurable ?_
+    refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun s hs => ?_)
+    rw [Real.norm_eq_abs]
+    exact hF s (le_of_lt hs)
+  have hu : ∀ s, 0 ≤ s → w s / Eint a s = w 0 + ∫ t in (0 : ℝ)..s, f t / Eint a t := by
+    intro s hs
+    have := var_const ha hf hw hs
+    have h3 := (Eint_pos a s).ne'
+    rw [this]; field_simp
+  have hlim : Tendsto (fun s => w s / Eint a s) atTop (𝓝 (w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t)) := by
+    have := (intervalIntegral_tendsto_integral_Ioi (μ := volume) 0 hint tendsto_id).const_add (w 0)
+    refine this.congr' ?_
+    filter_upwards [eventually_ge_atTop 0] with s hs
+    rw [hu s hs]; rfl
+  refine ⟨w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t, hlim, fun s hs => ?_, ?_⟩
+  · have hev : ∀ᶠ b in atTop, |w b / Eint a b - w s / Eint a s| ≤ R / η * Real.exp (-η * s) := by
+      filter_upwards [eventually_ge_atTop s] with b hb
+      have hb0 : 0 ≤ b := hs.trans hb
+      rw [hu b hb0, hu s hs]
+      have h1 : (w 0 + ∫ t in (0 : ℝ)..b, f t / Eint a t) - (w 0 + ∫ t in (0 : ℝ)..s, f t / Eint a t) =
+          ∫ t in s..b, f t / Eint a t := by
+        rw [← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable (μ := volume) 0 s)
+          (hc.intervalIntegrable (μ := volume) s b)]
+        ring
+      rw [h1]
+      refine (intervalIntegral.abs_integral_le_integral_abs hb).trans
+        ((intervalIntegral.integral_mono_on hb (hc.abs.intervalIntegrable _ _)
+          ((continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _)
+          (fun t ht => hF t (hs.trans ht.1))).trans (exp_int_le hR hη s b))
+    have hc2 : Tendsto (fun b => |w b / Eint a b - w s / Eint a s|) atTop
+        (𝓝 |(w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t) - w s / Eint a s|) :=
+      (hlim.sub_const _).abs
+    have := le_of_tendsto hc2 hev
+    rwa [abs_sub_comm] at this
+  · have h0 : |w 0 / Eint a 0 - (w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t)| ≤ R / η * Real.exp (-η * 0) := by
+      have hev : ∀ᶠ b in atTop, |w b / Eint a b - w 0 / Eint a 0| ≤ R / η * Real.exp (-η * 0) := by
+        filter_upwards [eventually_ge_atTop 0] with b hb
+        rw [hu b hb, hu 0 le_rfl]
+        have h1 : (w 0 + ∫ t in (0 : ℝ)..b, f t / Eint a t) - (w 0 + ∫ t in (0 : ℝ)..0, f t / Eint a t) =
+            ∫ t in (0 : ℝ)..b, f t / Eint a t := by simp
+        rw [h1]
+        exact (intervalIntegral.abs_integral_le_integral_abs hb).trans
+          ((intervalIntegral.integral_mono_on hb (hc.abs.intervalIntegrable _ _)
+            ((continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _)
+            (fun t ht => hF t ht.1)).trans (exp_int_le hR hη 0 b))
+      have hc2 : Tendsto (fun b => |w b / Eint a b - w 0 / Eint a 0|) atTop
+          (𝓝 |(w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t) - w 0 / Eint a 0|) := (hlim.sub_const _).abs
+      have := le_of_tendsto hc2 hev
+      rwa [abs_sub_comm] at this
+    rw [Eint_zero, div_one, mul_zero, Real.exp_zero, mul_one] at h0
+    have h4 := abs_sub_abs_le_abs_sub (w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t) (w 0)
+    rw [abs_sub_comm] at h0
+    have h5 : |w 0 - (w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t)| = |(w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t) - w 0| :=
+      abs_sub_comm _ _
+    linarith
+
+end
+
+end DSS.HorizonRate
