@@ -32,7 +32,7 @@ fn worst(y: &[B], x: &[B]) -> f64 {
 fn solve_matches_the_planted_solution() {
     for m in [3, 8, 30, 70] {
         let (a, d, x, r) = planted(m);
-        let y = solve_shifted(&a, &d, &r);
+        let y = solve_shifted(&a, &d, &r).unwrap();
         let e = worst(&y, &x);
         assert!(e < 1e-150, "m {m}: relative error {e:e}");
         let mut off = x.clone();
