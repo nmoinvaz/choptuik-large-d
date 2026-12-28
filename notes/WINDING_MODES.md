@@ -8,6 +8,11 @@ set that multiple to zero, say that others are mathematically allowed, and know 
 spacetime. Logs of the runs are in the raw-data repository, folder `I1333-sprite1/` (named below by file). The related 2
 + 1 cases are Garfinkle (gr-qc/0008023) and Pretorius and Choptuik (gr-qc/0007008), cited only as the issue cites them.
 
+![The scalar field at the center: echoing, echo-free, and a sketch of a winding solution](../solver/newmath/winding.svg)
+
+The field at the center in D = 4. An echoing solution repeats, an echo-free one climbs, and a winding one would do both.
+The third curve is a sketch, not a solution (`solver/newmath/plot_winding.py`).
+
 ## 1. Which equations change
 
 A winding solution is $`\phi = \kappa\tau + g(\tau,x)`$ with $`g`$ periodic in $`\tau`$, $`\tau = -\ln(-t)`$,
