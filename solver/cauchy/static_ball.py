@@ -27,7 +27,11 @@ bad = 0
 def say(ok, text):
     global bad
     bad += not ok
-    print("ok  " if ok else "FAIL", text)
+    if not QUIET:
+        print("ok  " if ok else "FAIL", text)
+
+
+QUIET = False
 
 
 def derive():
@@ -146,10 +150,11 @@ def fit_deviation(n, S, A, tol=1e-3):
     return float(np.sqrt(np.mean(res ** 2)) / np.sqrt(np.mean(x ** 2))), float(s[0])
 
 
-def ball(csvout=None):
+def ball(quiet=False):
     import numpy as np
     rows = []
-    print("   n      D   a_c-ish: h(s)=1-1/a^2 at s=1   s psi at s=3   |a^2/a*^2-1| at s=10   fit rms/rms (|x|<1e-3)  mu")
+    out = (lambda *a, **k: None) if quiet else print
+    out("   n      D   h(s)=1-1/a^2 at s=1   s psi at s=3   |a^2/a*^2-1| at s=10   fit rms/rms (|x|<1e-3)  mu")
     for n in (1.5, 2.0, 3.0, 4.5, 5.5, 6.5, 7.5, 8.0, 8.5, 9.5, 11.0):
         S, A, P = ball_solution(n)
         i1, i3, i10 = (int(np.argmin(abs(S - v))) for v in (1.0, 3.0, 10.0))
@@ -158,7 +163,7 @@ def ball(csvout=None):
         rel, s_first = fit_deviation(n, S, A)
         d = n * n / 4 - 2 * n
         mu = f"{-n / 2:+.3f} +- {math.sqrt(-d):.3f} i" if d < 0 else f"{-n / 2 + math.sqrt(d):+.3f}, {-n / 2 - math.sqrt(d):+.3f}"
-        print(f"{n:5.1f} {n + 2:6.1f} {h1:14.6f} {S[i3] * P[i3]:18.6f} {e10:20.2e} {rel:22.2e}  {mu}")
+        out(f"{n:5.1f} {n + 2:6.1f} {h1:14.6f} {S[i3] * P[i3]:18.6f} {e10:20.2e} {rel:22.2e}  {mu}")
         rows.append(dict(n=n, h_s1=h1, spsi_s3=S[i3] * P[i3], dev_s10=e10, fit_rel_rms=rel))
         far = max(20 * S[-1] ** (-(n / 2 - math.sqrt(max(n * n / 4 - 2 * n, 0.0)))), 1e-9)
         say(abs(S[-1] * P[-1] / (1 / math.sqrt(2)) - 1) < far and abs(A[-1] ** 2 / (n / (n - 1)) - 1) < far,
