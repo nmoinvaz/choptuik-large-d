@@ -24,7 +24,7 @@ FILES = ["HorizonFlip", "HorizonFieldFlip"]
 IMPORTS = [f"import DSS.{f}" for f in FILES]
 AXOUT = LEAN / "review" / "Axioms_leanhorizon3.lean"
 # (file, source modules, errors read off a run)
-PARTS = [("MustFail_leanhorizon3", FILES, 67, (0, 1000))]
+PARTS = [("MustFail_leanhorizon3", FILES, 70, (0, 1000))]
 
 
 def sections(files, emit, rng=(0, 10 ** 6)):
