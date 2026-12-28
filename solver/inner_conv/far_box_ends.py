@@ -447,7 +447,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("args", nargs="*"); ap.add_argument("--out"); ap.add_argument("--rnew"); ap.add_argument("--mutate")
     ap.add_argument("--norm", default="l1"); ap.add_argument("--rho", default="41/1024"); ap.add_argument("--e"); ap.add_argument("--J", type=int, default=90); ap.add_argument("--M", type=int, default=33)
     ap.add_argument("--J0", type=int, default=90); ap.add_argument("--lam", type=float, default=0.8); ap.add_argument("--box"); ap.add_argument("--Kc", type=int, default=6)
-    a = ap.parse_args(); MUT[0] = a.mutate
+    a = ap.parse_intermixed_args(); MUT[0] = a.mutate
     if a.mutate not in (None, "shift", "rho", "tail", "J0", "norms", "unique"): print("unknown mutation", a.mutate); return 2
     try:
         if a.cmd == "check": return check()
