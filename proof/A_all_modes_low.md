@@ -27,7 +27,8 @@ at 40.02.
 | `resid` (eigenvector into the covariant equation) l = 2, D = 150 to 60 | tensor ≤ 5.7×10⁻¹², vector ≤ 1.5×10⁻¹⁰ | `--mutate=angular`: 0.96, 6.9×10⁻³ |
 | a set to 1 (`controls --which=a1`: E = 0 in the operator, true b in `resid`) | | 3.1×10⁻⁵ against 3.2×10⁻¹², D = 70 |
 | vector friction n − 1 (`controls --which=nfriction`, flat b) | | b = 0.0048772 against 0.0048780 |
-| `count` l = 2, D = 70 (`step1_count.log`) | tensor 0 right of −0.1; vector +1 right of −1.5 and 0 right of −0.5 | `--want=1` at −0.5 |
+| `count` l = 2, size (30, 13), D = 100, 70, 60.01 (`step1_count*.log`) | tensor 0 right of −0.1; vector +1 right of −1.5, 0 right of −0.5 | `--want=1` at −0.5 |
+| `count` l = 2, D = 45.05 | same, except +6 right of −1.5 (vector: unconverged at this size) | |
 
 ## 2. Rates (rightmost eigenvalue, even class; * = changes by more than 10⁻³ under J − 8 or M − 4)
 The table `data/mode_wave_grid.csv` gives both classes; they agree to the printed digits (the odd class is the even
