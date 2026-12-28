@@ -12,7 +12,9 @@ e_q and e_Delta (a) have the same sign at 80% of the grid points where |e_Delta|
 (or neither changes sign) and (c) their Pearson correlation over the grid is at least 0.9.  It fails otherwise.  (a) and (b) with 0.5 were the first
 version's rule; its first run let H_width hold at r well below 0.9, so (b) was tightened to 0.3 and (c) added after seeing that run.  Controls: q = Delta itself must hold; q = k (exactly on the line, e = 0)
 must fail; --mutate=swap swaps the rows of solutions 2 and 3 in the first control, which must then fail (exit 1).
-Prints the table and the verdicts; exit 1 if a control misbehaves."""
+Prints the table and the verdicts; exit 1 if a control misbehaves.
+Writes, with the command python3 solver/newmath/period_every_why1.py solver/newmath/period_every_why1.csv solver/newmath/period_every_why1_ek.csv solver/newmath/period_every_why1_peaks.csv:
+period_every_why1.csv (e_q(D)), period_every_why1_ek.csv (e_k(D), k = 1 to 6) and period_every_why1_peaks.csv (D of the maxima)."""
 import csv, math, os, sys
 import numpy as np
 from scipy.interpolate import PchipInterpolator
