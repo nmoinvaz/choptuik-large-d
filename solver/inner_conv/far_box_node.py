@@ -27,7 +27,9 @@ _argv = sys.argv; sys.argv = sys.argv[:1]
 import far_box_bn as bn  # noqa: E402
 import far_box_fft as ff  # noqa: E402
 import far_weighted_block as fb  # noqa: E402
+import far_box_lean as lean  # noqa: E402
 sys.argv = _argv
+LEAN = KW.get("lean", "0") == "1"
 SELF_HASH = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
 
 
@@ -74,7 +76,10 @@ def node_constants(mt, J, M, M2, Lm, J0, fl, log, sw=2.0, mutate=None, probe=Non
     t0 = time.time(); ub, _ = fb.op_upper(G); bN_hat = ub + extra; log.part("b_N Gram test", t0, bN_hat=bN_hat)
     t0 = time.time(); out["float"]["c"] = W.c_norm(); Cm = fb.dense_sym(W, W.rf, W.cb[W.cb < mt.nc - 1], True)
     ub, _ = fb.op_upper(Cm); c_hat = ub + fb.wround(Cm); log.part("c", t0, c_hat=c_hat)
-    t0 = time.time(); out["float"]["dN"] = W.d_norm(); Dm = fb.dense_sym(W, W.rf, idx, False); ub, _ = fb.op_upper(Dm); d_hat = ub + fb.wround(Dm); log.part("d_N", t0, d_hat=d_hat)
+    t0 = time.time(); out["float"]["dN"] = W.d_norm()
+    if LEAN: d_hat = lean.op_upper_lean(lambda: fb.dense_sym(W, W.rf, idx, False))[0]
+    else: Dm = fb.dense_sym(W, W.rf, idx, False); ub, _ = fb.op_upper(Dm); d_hat = ub + fb.wround(Dm); del Dm
+    log.part("d_N", t0, d_hat=d_hat, lean=LEAN)
     out["hat"] = dict(a=a_hat, a_dag=a_dag, bN=bN_hat, c=c_hat, dN=d_hat)
     t0 = time.time(); E = fb.errors(fl, mt, J, M, M2, Lm, J0, sw); out["err"] = E; log.part("errors of the section", t0)
     t0 = time.time(); wr = wf(mt.jr, mt.mr); wc = np.append(wf(*mt.cols), 1.0); keep = np.ones(mt.nc, bool)
