@@ -664,6 +664,7 @@ def cmd_check():
         fh, _ = shuffled(e, pred, "auto", 100)
         say(v["helps"], f"{g}: the real table helps ({v['worst_rule']:.3g}% to {v['worst_bend']:.3g}%)")
         say(fh <= 0.05, f"{g}: with row labels shuffled it helps in {fh:.3f} of 100 shuffles (bar 0.05)")
+    say(not cmd_second(), "the second implementation of entry a agrees")
     print("PASS" if not bad else f"{bad} FAILED")
     return bad
 
