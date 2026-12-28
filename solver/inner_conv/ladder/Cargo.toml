@@ -8,7 +8,7 @@ description = "Newton solver for the convergent center series, on multidouble"
 [workspace]
 
 [dependencies]
-multidouble = "=10.7.0"
+multidouble = "=10.8.0"
 
 [features]
 # one error each, for the checks to catch
