@@ -2,7 +2,7 @@
 """far_box_close.py: the closing test of the box certificate, in balls, in the weighted norm (#89, proof/A_far_box.md section 4).
 
     far_box_close.py check [--mutate=norm|nob|nod|noc|nofactor|nofz|own]  planted checks of the test, of the box lemma and of the defect lemma; exit 1 when one fails
-    far_box_close.py box --ea= --eb= --N= --Ks=4,5,6 --J= --M= --Jc= --Mc= --M2q= --cap= --d2= --start=S --tmp=DIR [--out=JSONL] [--defects=JSON, {"node": [R_NODE_i], "rest": [R_REST_i]} from the nodes' 200-bit `far_weighted_defect.py bound`] [--mutate=inverse0|center]
+    far_box_close.py box --ea= --eb= --N= --Ks=4,5,6 --J= --M= --Jc= --Mc= --M2q= --cap= --d2= --start=S --tmp=DIR [--out=JSONL] [--Bg=1e9 --rhog=R --Nsim=41] [--defects=JSON, {"node": [R_NODE_i], "rest": [R_REST_i]} from the nodes' 200-bit `far_weighted_defect.py bound`] [--mutate=inverse0|center]
                                                                           the whole test on one piece in float64 (acceptance); exit 1 when no K closes
 
 The test is Lemma 2 of proof/A_all.md in |x|_* = max(|x_B|, lambda ||x_F||_w), |x_B|^2 = ||Y_B||_w^2 + omega^2 (block unknowns), ||x_F||_w the weighted l2 norm of the other coordinates:
@@ -27,6 +27,7 @@ POS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUTATE = KW.get("mutate")
 BG = float(KW["Bg"]) if "Bg" in KW and MUTATE != "interpB" else None
 RHOG = float(KW.get("rhog", 7.0))
+NSIM = int(KW["Nsim"]) if "Nsim" in KW else None
 _argv = sys.argv; sys.argv = sys.argv[:1]
 import far_box_plan as bp  # noqa: E402
 sys.argv = _argv
@@ -41,7 +42,7 @@ KMAX = 200
 def ell_g(most, cn, N):
     """(v, d, rho, B, eps; cn may be None with --Bg) of nk_box.py's inequality. With --Bg=: B = Bg most on the ellipse rho = --rhog, the hypothesis H_g (not proved: proof/A_far_box.md section 5.2); else B from the interpolant's coefficients (the review's flaw)"""
     if BG is None: return bp.ell_bound(most, cn)
-    best = (np.inf, None, None, None, None); B = BG * most
+    N = NSIM or N; best = (np.inf, None, None, None, None); B = BG * most
     for d in range(1, N):
         v = bp.box_from_nodes(most, 0.0, d, N, B, RHOG)
         if v < best[0]: best = (v, d, RHOG, B, 2 * B * RHOG ** (-float(d)) / (RHOG - 1))
@@ -305,9 +306,9 @@ def box():
         for key, f in (("a", fa), ("bN", fb)):
             cn = bp.cheb_coeff_norms(desc(f), bp.opn); sup[key] = ell_g(most[key], cn, N)[0]
         del fa, fb
-        adag = most["a_dag"] * bp.ez_factor(K - 1, N) if K - 1 < N else np.inf; kz2 = max(b.kz2 for b in nodes_); dH = max(b.dH for b in nodes_)
+        adag = most["a_dag"] * bp.ez_factor(K - 1, NSIM or N) if K - 1 < (NSIM or N) else np.inf; kz2 = max(b.kz2 for b in nodes_); dH = max(b.dH for b in nodes_)
         if BG is not None: kz2, dH = ell_g(kz2, None, N)[0], ell_g(dH, None, N)[0]
-        bq = [per[i]["a_dag"] * np.sqrt(2) * min(op * np.exp(-g * (M2q + 1 - M)) for op, g in zip(bd.ops, bp.SIGS) if g <= cap + 1e-12) for i, bd in enumerate(nodes_)]; bQ = max(bq) * bp.ez_factor(K - 1, N)
+        bq = [per[i]["a_dag"] * np.sqrt(2) * min(op * np.exp(-g * (M2q + 1 - M)) for op, g in zip(bd.ops, bp.SIGS) if g <= cap + 1e-12) for i, bd in enumerate(nodes_)]; bQ = max(bq) * bp.ez_factor(K - 1, NSIM or N)
         if BG is not None: bQ = ell_g(bQ, None, N)[0]
         a = sup["a"] + adag * 4.06e-10; bN = sup["bN"] + adag * 3.93e-10; c = cd_info["c"] + bp.LOSS["c_add"]; dN = cd_info["dN"] + bp.LOSS["d_add"]
         qd = dict(a=a, adag=adag, bN=bN, bQ=bQ, c=c, dN=dN, d2=d2, dH=dH, kz2=kz2); br = BoxR(nB, nF, Kc, N, rnode, rrest, a); t = closing(qd, br)
