@@ -12,30 +12,33 @@ each k or kw (the form's `xs`, `vs`).  The period is a base times a correction t
 Delta_inf(k) is the table of ladder_law_states.csv (solutions 1 to 50 and 55 to 100 in steps of 5), or with `dinf = series` the closed form
 omega^2 = a0 k + a1 sqrt(k) + a2 + a3/sqrt(k) + a4/k + a5 k^(-3/2) (form INF, six numbers fitted to the 60 states), which needs no table.
 
-    period_every.py K D [FORM]          the period of solution K at D (D = inf allowed) from the stored form (default E010), its error estimate
-    period_every.py fit [--out=FILE]    refit the stored forms from the tables: period_every_coef.csv (shape constants in period_every_forms.csv)
-    period_every.py scan [--out=FILE]   the grid of structures scored in float64 by least squares on the thinned rows: period_every_scan.csv, period_every_tried.csv
-    period_every.py pareto              fewest numbers for each bar, minimax fits with the shape constants tuned (writes period_every_pareto.csv)
-    period_every.py folds [--out=FILE] [--form=E010]   left-out tests with the pass bars of notes/PERIOD_EVERY.md section 0: period_every_folds_E010.csv (and _E100, _E030) and the error estimate by region period_every_est_E010.csv
-    period_every.py asym [--out=FILE]   s n^1.5 and a of the formula at large k against the solved rows' fit (period_every_asym.py)
-    period_every.py forecast [--out=FILE]   the periods asked for before they are solved: period_every_forecast.csv
-    period_every.py plant               a planted table (stored formula plus the rows' own errors) is refit and must come back
-    period_every.py check [--mutate=NAME]   refit and compare with the stored coefficients, planted table, per-solution misses.  NAME: move (solution 6
-                                        moved by 0.05%), labels (solutions 6 and 7 exchanged), coef (one stored coefficient changed by 0.1%), plant
-                                        (a term outside the family planted), formula (the 40-digit evaluator's constant 1.89506 changed by 1e-4)
-
-Files each command writes (run from the repository root):
-    scan        period_every_scan.csv, period_every_pairs.csv        (scan_cv: period_every_scan_cv.csv)
-    pareto      period_every_pareto.csv (python3 solver/newmath/period_every.py pareto --maxit=200),
-                period_every_pareto_hi.csv (pareto --counts=38,40,42,44,46 --per=10 --maxit=120 --out=solver/newmath/period_every_pareto_hi.csv)
-    recheck     the last column of a pareto table
-    tried       period_every_tried.csv
-    fit         period_every_forms.csv, period_every_coef.csv
-    lowd        period_every_lowd.csv (before fit: fit reads it for the forms L35, L31, L303)
-    folds       period_every_folds_E010.csv, period_every_folds_E100.csv, period_every_folds_E030.csv and period_every_est_E010.csv, period_every_est_E100.csv,
-                period_every_est_E030.csv (--form=E010, E100 or E030)
-    forecast    period_every_forecast.csv    limits  period_every_limits.csv    cont  period_every_cont.csv
-    table       the stored forms as markdown on the screen
+    period_every.py K D [FORM]          the period of solution K at D (D = inf allowed) from a stored form (default E010), its error estimate; beyond x = 1.6 for
+                                        K >= 4 it is continued linearly in K (value())
+    period_every.py scan                the grid of structures scored in float64 by least squares on the thinned rows: period_every_scan.csv, period_every_pairs.csv
+    period_every.py scan_cv             the same structures scored by their left-out fits (CVFOLDS): period_every_scan_cv.csv
+    period_every.py cvtune              shape constants of the best 18 to 40 coefficient candidates of scan_cv tuned for that score: period_every_cvtune.csv
+    period_every.py pareto [--maxit=200]    fewest numbers for each size, shape constants tuned, exact minimax: period_every_pareto.csv
+    period_every.py pareto --counts=38,40,42,44,46 --per=10 --maxit=120 --out=solver/newmath/period_every_pareto_hi.csv
+                                        the same for the large sizes: period_every_pareto_hi.csv
+    period_every.py recheck FILE        recompute the last column of a pareto table from the thinned-row fit of each row's structure
+    period_every.py c2zero              the 12 structures of 36 to 47 coefficients with c2 = 0, tuned: period_every_c2zero.csv
+    period_every.py inf                 the closed series for omega_inf(k) against the 60 states: period_every_inf.csv
+    period_every.py tried               how many structures were scored: period_every_tried.csv
+    period_every.py lowd                E010's structure and a larger one at D from 4, 3.5, 3.1, 3.03: period_every_lowd.csv (run before fit)
+    period_every.py fit                 the stored forms E100, E030, E010, E010s (table-free), L35, L31, L303 (lower D) and G (left-out tuned), from the pareto tables:
+                                        period_every_forms.csv (shape constants), period_every_coef.csv (coefficients, and the six numbers of the closed series INF)
+    period_every.py folds --form=E010   left-out tests with the pass bars of notes/PERIOD_EVERY.md section 0 for one form: period_every_folds_E010.csv and the error
+                                        estimate by region period_every_est_E010.csv (--form=E100, E030, G write period_every_folds_E100.csv, period_every_est_E100.csv,
+                                        period_every_folds_E030.csv, period_every_est_E030.csv, period_every_folds_G.csv, period_every_est_G.csv)
+    period_every.py forecast            the periods asked for before they are solved, from five forms: period_every_forecast.csv
+    period_every.py limits              c1 = n (Delta - Delta_inf) at the largest D of each solution against the formula: period_every_limits.csv
+    period_every.py cont                how well the linear continuation holds with the cut lowered: period_every_cont.csv
+    period_every.py table [FORM ...]    the stored forms as markdown on the screen
+    period_every.py plant               a planted table (stored formula plus the rows' own errors, capped at 1e-5) is refit and must come back within 0.005%
+    period_every.py check [--mutate=NAME]   stored forms against their bars, 40-digit evaluation, planted table.  NAME: move (solution 6 moved by 0.05%), labels
+                                        (solutions 6 and 7 exchanged), coef (one stored coefficient changed by 0.1%), plant (a term outside the family planted),
+                                        formula (the 40-digit evaluator's constant 1.89506 changed by 1e-4); each must exit 1
+    --dmin=3.5 (scan, pareto, recheck) works at a lower D and writes the same files with _D35 added to the name.
 
 An error bar here is the worst miss over left-out solutions, blocks of D or solved points (a spread over fit choices, not an enclosure).  The scan is
 float64 least squares; every stored fit goes through la.lstsq (Lawson's weights, minimax in the limit).  No 80-bit longdouble is used."""
@@ -157,12 +160,6 @@ def omega_inf(k, series):
     k = np.asarray(k, float)
     return np.sqrt(sum(c * k ** p for c, p in zip(inf_coef(), INF_TERMS)))
 
-
-def delta_inf(k, rows=None, series=False):
-    k = np.asarray(k, float)
-    if series or rows is None:
-        return 2 * math.pi / omega_inf(k, True)
-    return np.array([rows.states[int(q)][0] for q in k])
 
 
 # ---- structure, variables and basis --------------------------------------------------------------------------------------------------------
@@ -841,6 +838,49 @@ def cmd_lowd(out):
         print(r)
 
 
+def c2zero_one(args):
+    """Nelder-Mead on c, c3, p, C, a1 with c2 = 0 (then vv goes to 0 as k grows, and the formula has Delta ~ k s(n) + a(n) at fixed D); the result by exact minimax"""
+    from scipy.optimize import minimize
+    item, q0 = args
+    base, xs, vs, I, J, L, st, sl = item
+    R, m = thin_rows(4.0); tm = tset(I, J, L, st, sl)
+
+    def obj(q, final=False):
+        if min(q[0], q[1], q[2]) <= 0.05 or q[2] > 1.5 or q[3] <= 1 or q[4] < -0.9:
+            return 1e3
+        S = base_struct(base, xs, vs, q[0], q[1], 0.0, q[2], I, J, L, st, sl, q[3], q[4]); w, d = rows_view(S, R)
+        P = design(S, R.k[m], R.n[m], w[m], tm, cheb=True); t = target(S, R, m, d)
+        try:
+            return lp_minimax(P, t)[1] if final else 100 * abs(P @ lawson(P, t, 60, exact=False) - t).max()
+        except Exception:
+            return 1e3
+    r = minimize(obj, q0, method="Nelder-Mead", options=dict(xatol=2e-3, fatol=1e-7, maxiter=150))
+    return [len(tm), base, xs, vs, I, J, L, st, sl] + [f"{v:.5g}" for v in r.x] + [f"{obj(r.x, True):.5f}"]
+
+
+def cmd_c2zero(out):
+    from multiprocessing import Pool
+    items = []
+    for xs, vs in (("w", "k"), ("k", "w"), ("k", "k"), ("w", "w")):
+        for I, J, L, st, sl in ((7, 4, 1, 1.0, 2.0), (5, 6, 2, 0.5, 1.0), (6, 5, 1, 1.0, 1.0), (8, 4, 1, 0.5, 1.0), (5, 5, 3, 0.5, 1.0), (7, 3, 2, 0.5, 2.0), (4, 6, 4, 0.5, 1.0), (6, 6, 1, 0.5, 1.0)):
+            if 36 <= len(tset(I, J, L, st, sl)) <= 47:
+                items.append((("sq1", xs, vs, I, J, L, st, sl), [2.0, 2.0, 1.0, 15.0, 7.0]))
+    with Pool(int(OPT.get("procs", 4))) as pool:
+        rows = pool.map(c2zero_one, items, chunksize=1)
+    rows.sort(key=lambda r: float(r[-1]))
+    write(out or "solver/newmath/period_every_c2zero.csv", ["ncoef", "base", "xs", "vs", "I", "J", "L", "st", "sl", "c", "c3", "pv", "C", "a1", "worst_all_thin_rows_pct"], rows)
+    for r in rows[:4]:
+        print(r)
+
+
+def cmd_inf(out):
+    """the closed series for omega_inf(k) against the 60 states of D = infinity (k = 1 to 50 and 55 to 100 in steps of 5)"""
+    st = states(); ks = np.array(sorted(st), float); w = omega_inf(ks, True)
+    rows = [[int(k), repr(st[int(k)][1]), f"{float(v):.12g}", f"{100 * (float(v) / st[int(k)][1] - 1):+.5f}"] for k, v in zip(ks, w)]
+    write(out or "solver/newmath/period_every_inf.csv", ["solution", "omega_state", "omega_series", "miss_pct"], rows)
+    print("worst miss", max(abs(float(r[3])) for r in rows), "% at k =", max(rows, key=lambda r: abs(float(r[3])))[0])
+
+
 def cmd_table(names):
     """the stored forms as markdown: shape constants, then one table of coefficients a_ijl (rows i, columns j) for each l"""
     forms, coefs = load_forms()
@@ -895,6 +935,10 @@ def main():
         cmd_fit(OPT.get("out")); return 0
     if cmd == "folds":
         cmd_folds(OPT.get("out"), OPT.get("form", "E010")); return 0
+    if cmd == "inf":
+        cmd_inf(OPT.get("out")); return 0
+    if cmd == "c2zero":
+        cmd_c2zero(OPT.get("out")); return 0
     if cmd == "table":
         cmd_table(ARGS[1:] or ["E010"]); return 0
     if cmd == "cont":
