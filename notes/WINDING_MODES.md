@@ -483,7 +483,7 @@ sees $`d\phi`$ only.
 |---|---|---|---|---|---|
 | 1 | $`\ge 772`$, $`\infty`$ | `mode_box.py`, `mode_cert.py` | $`\lvert\mathrm{Im}\rvert \le \omega`$ | −0.1 | 0 (*certified*) |
 | 1 | 8.25, 16.76, 30.07, 45.05, 61.03 | hp det $`M`$ ($`M = 32`$), box U0 | Im $`\omega/2`$ to $`3\omega/2`$ | −0.08, −0.058, −0.15, −0.13, −0.08 | 0 |
-| 1 | 45.05, 100, 1000, $`\infty`$ | `mode_pilot.py` | Im 0.5 to 1.5 $`\omega`$ | −0.1 | 0 (45.05 at $`J = 24, 30`$: 2, 3) |
+| 1 | 45.05, 100, 1000, $`\infty`$ | `mode_pilot.py` | Im 0.5 to 1.5 $`\omega`$ | −0.1 | 0 (45.05 at $`J = 24, 30`$: 2, 3, unresolved; 0 at $`J = 44, 54`$) |
 | 1, 3, 4, 5 | $`\infty`$ | `mode_dd.py` | $`\lvert\mathrm{Im}\rvert \le \omega`$ | −0.1 | 0 |
 | 1 to 10 | $`\infty`$ | `mode_field.py` walk | $`\lvert\mathrm{Im}\rvert \le 1.05\,\omega`$ | −0.1 | 0 besides the 3 copies |
 | 6, 7 | $`\infty`$ | `paper_review_phys_modes.py` | one period | −0.1 | 0 (13, 15 counted, all listed) |
