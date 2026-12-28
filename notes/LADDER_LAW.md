@@ -1368,8 +1368,9 @@ part of the list, never the whole of it.
 ## Scripts, data and controls
 
 The tables here were made with `ladder_newton.cpp` of 645e0ec79, built with `-DFL=4`, `-DFL=5` for solutions from 68 on
-and `-DFL=6` from 91 on. The crate that the drivers now run solves in octo-double and has no word count to raise. Build
-it from the repository's root:
+and `-DFL=6` from 91 on. The crate that replaced it solves by default in fixed point of 4 fraction words, and takes 6
+only when the integer words overflow. The solutions from 68 on need 5 or 6, so `ladder_climb.py` and
+`ladder_law_tail.py` run it in octo-double. Build it from the repository's root:
 
 ```sh
 (cd solver/inner_conv/ladder && RUSTFLAGS="-C target-cpu=native" cargo build --release --locked)
