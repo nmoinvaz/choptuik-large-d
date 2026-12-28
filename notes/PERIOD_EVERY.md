@@ -154,8 +154,9 @@ has 51 numbers, and with at most 45 numbers in all the best is 0.0102% (44 coeff
 
 **Without a table** (E010s): Δ∞ = 2π/ω∞, ω∞² = Σ b_p k^p over p = 1, ½, 0, −½, −1, −3/2, fitted to the 60 states of D =
 ∞ (k = 1 to 100; b = 1.8997355, 4.0317523, 7.3376883, −0.5345004, 3.5309948, −1.6570319, `period_every_coef.csv` rows
-INF), worst miss 0.0054% in ω∞. The same structure refitted gives 0.0096% over the rows, 45 + 6 numbers. The
-k-dependence outside 1 to 100 is not tested; LADDER_LAW.md's ω² = 1.89506 k + 4.1174 √k + 6.9355 stands for k above 50.
+INF), worst miss 0.0054% in ω∞ (`period_every_inf.csv`). The same structure refitted gives 0.0096% over the rows, 45 + 6
+numbers. The k-dependence outside 1 to 100 is not tested; LADDER_LAW.md's ω² = 1.89506 k + 4.1174 √k + 6.9355 stands for
+k above 50.
 
 **Which pair of variables** (`period_every_pairs.csv`, least-squares misses in % on the thinned rows,
 fewest-coefficients caps):
@@ -173,8 +174,10 @@ fewest-coefficients caps):
 
 Using k for both costs a factor 1.4 to 2 at 32 and 47 coefficients. Taking one of the two from ω∞ helps, and using it
 for both does not. The pairs do not differ by more than 2 at one size, so this test does not pick one pair as the smooth
-one in both limits. Base `sq1` is the one with the right large-k form (Δ ≈ k s + a), but the polynomial does not keep it
-(section 4).
+one in both limits. Base `sq1` has the right large-k form (Δ ≈ k s + a) only when c₂ = 0, so that v goes to 0 as k
+grows. Forcing c₂ = 0 costs a factor 5: the best of 12 structures of 36 to 47 coefficients, tuned, reaches 0.047% (45
+coefficients) against 0.0090% (`period_every_c2zero.csv`). The fits chose c₂ near 3, which keeps v near 0.4 at large k,
+and with it the polynomial does not keep the large-k form (section 3).
 
 ## 3. Both limits (`period_every_asym.py`, `period_every.py limits`)
 
