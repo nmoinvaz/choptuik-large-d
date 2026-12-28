@@ -11,7 +11,8 @@ and Martín-García [2] have 1 − x as the cone's surface gravity, with an echo
 where J takes evenly spaced values, about a whole number less ¼ without an echo (large D) and 2k at leading order with
 one. The growing rates of the echo-free solutions are whole multiples of 1 − x at D = 3, which is in print [3], and tend
 to them for high numbers at large D. The echo-free list goes over into the one at D = 3 as D → 3 (*numerical evidence*).
-In between they are off by up to a half. Those of echoing solutions form one evenly spaced complex chain.
+In between they are off by up to a half. Those of echoing solutions form one complex chain, nearly evenly spaced and
+slightly bent (section 8).
 
 | law | without an echo | with an echo | status |
 |---|---|---|---|
@@ -162,8 +163,48 @@ fixed and leaves one complex number (`miss_map.py`, `data/miss_map.csv`, M 13, J
 on the map. The axes are the two conditions of LADDER_LAW.md's tail form, set to the solved solutions, so the map does
 not predict where the points sit.*
 
-**The smallest computation that could refute this:** the growing modes of echoing solution 11 at D = ∞, one run of
+**The test set in advance** (its result is in section 8): the growing modes of echoing solution 11 at D = ∞, one run of
 `mode_field.py` on a stored state. If one smooth phase counts the modes, solution 11 has 10 pairs in one even chain. The
 forecast, by a parabola in 1/ω through solutions 8 to 10, is 2.050 + 1.067i to 6.857 + 10.484i in steps of 0.534 +
 1.046i (from solutions 5 to 7 the rule gives the top pair of 8 to 10 within 0.004). A pair off by more than 6% of a
 step, or another number of pairs, refutes it.
+
+## 8. The forecasts, and the curve all the chains share
+
+**Solution 11 passed** (*numerical evidence*). It has 10 pairs, off the straight forecast by 0.00 to 4.65% of a step
+(bar 6%), and a count that does not use the list agrees ([MODES_6_7.md](MODES_6_7.md)).
+
+![The growing rates of solution 11 against the forecast](../solver/newmath/chain_forecast.svg)
+
+**The misses have a pattern: the chain is bent.** They are zero at both ends and largest in the middle. The bend of
+solutions 8 to 10, carried on in 1/ω, leaves 0.06% for solution 11. The same rule run backwards gives solutions 8, 9 and
+10 within 0.19, 0.08 and 0.05% (`plot_chain_forecast.py`). This was found after solution 11 was known, so the test is
+what follows. The bend is not derived ([CHAIN_BEND.md](CHAIN_BEND.md)).
+
+**Forecasts stored before the runs, by a parabola in 1/ω through solutions 9 to 11**
+(`chain_high.py`, [chain_high.csv](../solver/newmath/chain_high.csv)):
+
+| solution | pairs | worst miss, % of a step | bar | counted without the list |
+|---|---|---|---|---|
+| 12 | 11 | 0.085 | 0.2 | not yet |
+| 15 | 14 | 0.64 | 1 | 28 rates right of 2.3, as listed |
+
+**In solution 15 a pair sits on the mirror.** The rates are fixed only modulo 2iω and conjugation, so Im L = ω is a
+mirror. The forecast puts the seventh pair 0.0035 below it, with its twin as far above. Found are two rates on the line
+itself, 5.1899 and 5.1958. A pair and its twin that meet on the line may part along it, as a complex pair does on the
+real axis.
+
+![Why a rate has a twin: two waves that agree at every half echo](../solver/newmath/mirror_twin.svg)
+
+![Solution 15: the seventh pair meets its twin](../solver/newmath/chain_mirror.svg)
+
+**All chains lie on nearly one curve** (`plot_chain_family.py`). The rates of solutions 3 to 10 are within 5.3, 4.2,
+3.4, 2.8, 2.3, 1.7, 1.1 and 0.5% of a step of the curve through those of solution 11. The curve therefore drifts slowly
+with the solution. A limit curve is not shown.
+
+![The rates of solutions 3 to 11 on nearly one curve](../solver/newmath/chain_family.svg)
+
+The same step serves the period law: its misses change smoothly with the solution, and the three solutions before give
+the next one's ([MISS_SHAPES.md](MISS_SHAPES.md)).
+
+![Misses carried on from the solutions before](../solver/newmath/carry_on_law.svg)

@@ -99,8 +99,8 @@ The forms agree within 0.04%, the carry-on within 0.01% of A.
 
 ## 7. Solved points kept out of the fit (`period_all_unseen.csv`)
 
-24 solved points were kept from the fit and scored afterwards with `plot_period_all.py table`, which exits 1 if a point with
-an error estimate lies outside it (`--mutate=shift` moves the points of solution 50 by 0.05% and must fail).
+24 solved points were kept from the fit and scored afterwards with `plot_period_all.py table`, which exits 1 if a point
+with an error estimate lies outside it (`--mutate=shift` moves the points of solution 50 by 0.05% and must fail).
 
 | points | x | plain rule | formula A | its estimate |
 |---|---|---|---|---|
@@ -110,3 +110,28 @@ an error estimate lies outside it (`--mutate=shift` moves the points of solution
 | 4 at D 5 | 1.33 | 28% | 5.3% | none |
 
 So the formula serves solutions 9 to 11 down to D 17.7, below its stated range, and is of no use near D 5.
+
+## 8. Solutions 1 to 4, and even steps at low D
+
+The formula starts at solution 4 because the law it corrects is one for high solutions. Solutions 1 and 2 were never in
+the fit. At one value of x the law's miss changes smoothly down to solution 1, so no solution is a kind of its own
+there.
+
+At a fixed low D the periods go up in even steps from solution 2 on, a rule the formula's terms do not contain
+(`plot_even_steps.py`; *numerical evidence*). The line goes through solutions 2 and 3:
+
+| D | step | solution 1 off the line | solutions 4 and up, farthest |
+|---|---|---|---|
+| 4 | 3.629 | −15.3% | one solution, 0.00% |
+| 5 | 2.623 | −2.2% | 0.04% |
+| 6 | 1.848 | +0.3% | 0.3% |
+| 7 | 1.351 | −0.1% | 0.4% |
+| 8 | 1.039 | −0.5% | 0.1% |
+| 10 | 0.685 | −0.8% | 0.7% |
+| 13 | 0.428 | −0.8% | 1.4% |
+| 20 | 0.195 | −0.4% | 0.8% |
+
+Solution 1 leaves the line below about D 6. It is farthest off at D 3.6 (−17.8%) and back at −3.3% at D 3.05. The cause
+is not known. The step against D is that of [STEP_FIXED_D.md](STEP_FIXED_D.md).
+
+![Even steps at low D, and solution 1 leaving the line](../solver/newmath/even_steps.svg)

@@ -51,10 +51,11 @@ def table():
     far = lambda z, lst: 100 * min(abs(fold(z, w) - fold(y, w)) for y in lst) / step
     pair = {}
     for z in up:
-        m = min(range(len(want)), key=lambda i: abs(fold(want[i], w) - fold(z, w))); pair.setdefault(m, []).append(z)
+        m = min(range(len(want)), key=lambda i: abs(fold(want[i], w) - fold(z, w)))
+        if all(abs(fold(z, w) - fold(y, w)) > 1e-5 for y in pair.get(m, [])): pair.setdefault(m, []).append(z)  # a twin inside the window is the same dot
     on = [m for m, v in pair.items() if len(v) == 2 and all(abs(z.imag - w) < 1e-4 for z in v)]
     if len(want) != k - 1 or sorted(pair) != list(range(k - 1)) or any(len(v) != 1 and m not in on for m, v in pair.items()):
-        bad.append(f"{len(up)} rates do not make {k - 1} pairs")
+        bad.append(f"{sum(map(len, pair.values()))} dots in {len(pair)} pairs, wanted {k - 1} pairs")
     counted = "no"
     for f in [f for f in OPT.get("walk", "").split(",") if f]:
         q = json.load(open(f)); have = 2 * len([z for z in up if z.real - 2 > q["line"] and z.imag <= q["top"] * w]); c = q["count"] + (MUT == "count")

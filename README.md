@@ -329,7 +329,7 @@ The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 
 solved, and their periods fall to 0.4076 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),
 [notes/ECHO_LADDER.md](notes/ECHO_LADDER.md)).
 
-**Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 10: 1, 3, 5, … 19 (certified for 1 and
+**Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 11: 1, 3, 5, … 21 (certified for 1 and
 2, numerical evidence for the others, [notes/MODES_6_7.md](notes/MODES_6_7.md)). One of them grows at the rate 2, and
 each solution has one more oscillating pair than the last. Why, and whether it goes on, is not known. At finite D only
 solutions 1 and 2 were counted: one and three.
