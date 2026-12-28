@@ -271,6 +271,44 @@ theorem fields_at_center (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r :
     exact ⟨(bd_iff_norm.1 hFN.hY).trans hcov.nY, (bd_iff_norm.1 hFN.hc).trans hcov.cn, (bd_iff_norm.1 hFN.hZ).trans hcov.Zn,
       (bd_iff_norm.1 hFN.hG).trans hcov.Gn, (bd_iff_norm.1 hFN.hE).trans hcov.nE⟩
 
+/-- **Item 3: `‖L ∘ A_e(ω)‖ ≤ XA` from the program's column sums.** `hXAcol_of_nodesP` turns the column sums at the nodes (`hnodeXA`: `|a_p(e_i, ω_i)| · Σ_i |Σ_k T_k(x_i) M_k(i, p)| ≤ xa0 i p`, a value
+at one point; `hnum`: the arithmetic of `nk_box.py:97`, `XA` the program's `XA`; `hnM`: the row sums of `M` against `nX`) into the column sums at every real `e` of the box, and `hXA_odd_c` (`s = 0`) into the
+operator norm of `A_e(ω)` followed by `X̂` on the block, at every `ω` with `wlow ≤ |ω|`. `hAf` is the program's `Af = 1/√(1 + wlow²) + e_f ≤ XA`. -/
+theorem hXA_of_nodes (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (Mat : ℕ → Co → Co → ℂ)
+    (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
+    (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.w1.getD i 0)
+    (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
+    (xa0 : ℕ → Idx → ℝ) {XA : ℝ}
+    (hnodeXA : ∀ i < n.N, ∀ ω₀ : ℝ, (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2 = (ω₀ : ℂ) →
+      ∀ p : Idx, some p ∈ blockCo n.J n.M →
+        ‖(1 + ((ekB n i : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω₀ : ℂ))‖ *
+          ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ) * Mat k i' (some p)‖ ≤ xa0 i p)
+    (hnum : ∀ i < n.N, ∀ p : Idx, some p ∈ blockCo n.J n.M → xa0 i p * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) +
+      (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ)) * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) * deB n i +
+      (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta)))) *
+        (1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + n.ef) ≤ XA)
+    (hAf : 1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + (n.ef : ℝ) ≤ XA) :
+    ∀ x : ℝ, |x| ≤ 1 → ∀ ω : ℝ, ω ≠ 0 → (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).2 = (ω : ℂ) →
+      (n.fld.wlow : ℝ) ≤ |ω| →
+      ‖(kInj ρ (XhP n.K' (blockCo n.J n.M) Mat (x : ℂ))).comp (Aop ρ 0 (n.c + n.h * x) (ω : ℂ))‖ ≤ XA := by
+  have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
+  have hRR : (0 : ℝ) < n.R' := lt_of_le_of_lt hr0 (by exact_mod_cast hn.hRR)
+  have hcol := hXAcol_of_nodesP n hn cx Mat homegas hwnorm (fun i hi => by linarith [hw i hi]) hnM xa0 (fun _ => XA) hnodeXA hnum
+  intro x hx ω hω hωc hωw
+  have hmem := hmemBox n hab' hx
+  have ha0 : (0 : ℝ) ≤ n.a := by exact_mod_cast hn.ha
+  have he0 : 0 ≤ n.c + n.h * x := ha0.trans hmem.1
+  have hwl0 : (0 : ℝ) < n.fld.wlow := by exact_mod_cast hn.hwlow0
+  have hAf' : 1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + (n.c + n.h * x) ≤ XA := by
+    have : (n.c + n.h * x) ≤ n.ef := hmem.2.trans (by exact_mod_cast hn.hef)
+    linarith
+  have hθ : thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ) =
+      ((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1, (ω : ℂ)) := Prod.ext rfl hωc
+  refine ContinuousLinearMap.opNorm_le_bound _ (le_trans (by positivity) hAf') fun f => ?_
+  have hb := hXA_odd_c hn.hK' (blockCo_odd n.J n.M) Mat (x : ℂ) he0 hω (ω' := (ω : ℂ)) (s := 0) le_rfl zero_lt_one (by simp) hwl0 hωw hAf'
+    (fun p hp => hcol x hx _ ω hθ p hp) f
+  simpa [kInj] using hb
+
 end Node
 
 end DSS.NKHypCurv5
