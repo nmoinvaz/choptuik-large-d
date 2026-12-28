@@ -337,6 +337,11 @@ every line (`B` bounds `Pf`, `C` the rate, `c`, `a` the growth, `Bm` bounds the 
 `W₀` bounds the data on the cone); the rate `|g − γ|, |p − pP| ≤ C/K` (`hrate`, `hratep`); the growth `K ≥ c exp (a s)` (`hgrow`,
 see `HorizonRate.lean` for why a rate alone is not enough).
 
+**Uniformity in `τ`.** `B, C, c, a, Bm, W₀, A₀` and `K = 1` on the cone do not depend on `τ`. For the real solution every function is
+periodic in `τ` with the period of the echo (discrete self-similarity) and continuous, so the constants of one period serve every
+line; that is assumed here (`hB`, `hBm`, `hW₀`, `hA`, ...), not proved. The statements of `HorizonRate.lean` carry explicit
+constants (`rate_K_bounds`, `E_K_bounds`, `w_limit`) so that they are the same on every such line.
+
 **The free part** `m − mP` has, on each line, the limit `A τ` of `(m − mP)/E` (`hAlim`, the number of `w_limit`), and `A ≠ 0`
 uniformly: `|A τ| ≥ A₀ > 0` (`hA`). This is the assumption about the free part. `ε < 1` (`hε1`, i.e. `D < 6 − 4x`): for larger
 `D` the corrections of size `1/K` (`g − γ`, `p − pP`) are larger than the free part (`w_bound_gt_one`), so a part of the field
