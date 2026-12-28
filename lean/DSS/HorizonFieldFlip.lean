@@ -348,6 +348,196 @@ theorem capstone_instance_uniform {D : ℝ} (hD : 2 < D) (hD6 : D < 6) :
   · have := rayℓ_continuous
     exact (by fun_prop : Continuous fun τ => Real.exp (τ + rayℓ τ)).continuousOn
 
+/-! ### Item 5, second instance: `pP ≠ 0`, so `mP ≠ 0` -/
+
+/-- `pP = cos (π s)/2`, `h = 1`: antiperiodic, `x = mean (2 pP²) = 1/4`. -/
+def forcedP (s : ℝ) : ℝ := Real.cos (Real.pi * s) / 2
+
+/-- `b = exp (sin (2π s)/(8π))`: `b' = b (2 pP² − 1/4)`, periodic. -/
+def forcedB (s : ℝ) : ℝ := Real.exp (Real.sin (2 * Real.pi * s) / (8 * Real.pi))
+
+/-- The ray of the second instance: `K = e^{3s/4}`, `u = τ + ℓ = (4/3) ln (1 + e^{3τ/4})`. -/
+def forcedU (τ : ℝ) : ℝ := Real.log (1 + Real.exp (3 / 4 * τ)) / (3 / 4)
+
+theorem forcedP_continuous : Continuous forcedP := by unfold forcedP; fun_prop
+
+theorem forcedP_anti (s : ℝ) : forcedP (s + 1) = -forcedP s := by
+  unfold forcedP
+  rw [mul_add, mul_one, Real.cos_add_pi]; ring
+
+theorem forced_mean : mean (2 * 1) (fun s => 2 * forcedP s ^ 2) = 1 / 4 := by
+  have h1 : ∀ t, 2 * forcedP t ^ 2 = 1 / 4 + Real.cos (2 * Real.pi * t) / 4 := by
+    intro t
+    unfold forcedP
+    have := Real.cos_sq (Real.pi * t)
+    rw [show 2 * Real.pi * t = 2 * (Real.pi * t) by ring]
+    nlinarith [this]
+  have hc : Continuous fun t : ℝ => Real.cos (2 * Real.pi * t) / 4 := by fun_prop
+  unfold mean
+  simp only [h1]
+  have h2 : Real.sin (2 * Real.pi * (2 * 1)) = 0 := by
+    rw [show 2 * Real.pi * (2 * 1) = ((4 : ℕ) : ℝ) * Real.pi by push_cast; ring]; exact Real.sin_nat_mul_pi 4
+  have h3 : ∫ x in (0 : ℝ)..2 * 1, Real.cos (2 * Real.pi * x) = 0 := by
+    have := intervalIntegral.integral_comp_mul_left (a := 0) (b := 2 * 1) (fun x => Real.cos x)
+      (by positivity : 2 * Real.pi ≠ 0)
+    rw [this, integral_cos]
+    simp only [mul_zero, Real.sin_zero, h2, sub_zero, smul_zero]
+  rw [intervalIntegral.integral_add intervalIntegrable_const (hc.intervalIntegrable _ _)]
+  simp only [intervalIntegral.integral_const, intervalIntegral.integral_div, h3, smul_eq_mul]
+  ring
+
+theorem forcedB_pos (s : ℝ) : 0 < forcedB s := Real.exp_pos _
+
+theorem forcedB_hasDerivAt (s : ℝ) :
+    HasDerivAt forcedB (forcedB s * (2 * forcedP s ^ 2 - 1 / 4)) s := by
+  have h1 := (((Real.hasDerivAt_sin (2 * Real.pi * s)).comp s ((hasDerivAt_id s).const_mul (2 * Real.pi))).div_const
+    (8 * Real.pi)).exp
+  refine h1.congr_deriv ?_
+  have hpi := Real.pi_pos.ne'
+  have hc := Real.cos_two_mul (Real.pi * s)
+  rw [show 2 * (Real.pi * s) = 2 * Real.pi * s by ring] at hc
+  unfold forcedB forcedP
+  simp only [mul_one, Function.comp_apply]
+  rw [hc]
+  field_simp
+  ring
+
+theorem forcedB_periodic : Function.Periodic forcedB (2 * 1) := fun s => by
+  unfold forcedB
+  rw [show 2 * Real.pi * (s + 2 * 1) = 2 * Real.pi * s + ((2 : ℕ) : ℝ) * (2 * Real.pi) by push_cast; ring,
+    Real.sin_add_nat_mul_two_pi]
+
+theorem forcedU_hasDerivAt (τ : ℝ) :
+    HasDerivAt forcedU (Real.exp (3 / 4 * τ) / (1 + Real.exp (3 / 4 * τ))) τ := by
+  have h1 := ((((hasDerivAt_id τ).const_mul (3 / 4)).exp).const_add 1).log (by positivity)
+  have := h1.div_const (3 / 4)
+  refine this.congr_deriv ?_
+  have := Real.exp_pos (3 / 4 * τ)
+  simp only [mul_one, id]
+  field_simp
+
+theorem exp_forcedU (τ : ℝ) : Real.exp (3 / 4 * forcedU τ) = 1 + Real.exp (3 / 4 * τ) := by
+  unfold forcedU
+  rw [show 3 / 4 * (Real.log (1 + Real.exp (3 / 4 * τ)) / (3 / 4)) = Real.log (1 + Real.exp (3 / 4 * τ)) by field_simp,
+    Real.exp_log (by positivity)]
+
+/-- The ray's `ℓ = ln r` in the second instance. -/
+def forcedℓ (τ : ℝ) : ℝ := forcedU τ - τ
+
+/-- `Kr = K (τ + ℓ) = e^{3 (τ + ℓ)/4} = 1 + e^{3τ/4}`. -/
+def forcedKr (τ : ℝ) : ℝ := Real.exp (3 / 4 * (τ + forcedℓ τ))
+
+/-- The free part along the ray, `E (τ + ℓ)` with `E = Ea (D − 2) (1/4)`, `m = mA + E`. -/
+def forcedμ (D τ : ℝ) : ℝ := Ea (D - 2) (fun _ => (1 / 4 : ℝ)) (τ + forcedℓ τ)
+
+/-- The field's free part along the ray, `ph(τ) = −∫₀^τ μr/Kr`. -/
+def forcedPh (D τ : ℝ) : ℝ := -∫ t in (0 : ℝ)..τ, forcedμ D t / forcedKr t
+
+theorem forcedU_continuous : Continuous forcedU :=
+  continuous_iff_continuousAt.2 fun τ => (forcedU_hasDerivAt τ).continuousAt
+
+theorem forcedKr_eq (τ : ℝ) : forcedKr τ = 1 + Real.exp (3 / 4 * τ) := by
+  unfold forcedKr forcedℓ
+  rw [add_sub_cancel, exp_forcedU]
+
+theorem forcedℓ_nonneg (τ : ℝ) : 0 ≤ forcedℓ τ := by
+  unfold forcedℓ forcedU
+  have h1 : 3 / 4 * τ ≤ Real.log (1 + Real.exp (3 / 4 * τ)) := by
+    rw [Real.le_log_iff_exp_le (by positivity)]; linarith
+  rw [sub_nonneg, le_div_iff₀ (by norm_num)]
+  linarith
+
+theorem forced_ray_nonneg (τ : ℝ) : 0 ≤ τ + forcedℓ τ := by
+  unfold forcedℓ forcedU
+  rw [add_sub_cancel]
+  exact div_nonneg (Real.log_nonneg (by linarith [Real.exp_pos (3 / 4 * τ)])) (by norm_num)
+
+theorem forcedℓ_hasDerivAt (τ : ℝ) : HasDerivAt forcedℓ (-(1 / forcedKr τ)) τ := by
+  have := (forcedU_hasDerivAt τ).sub (hasDerivAt_id τ)
+  refine this.congr_deriv ?_
+  rw [forcedKr_eq]
+  have := Real.exp_pos (3 / 4 * τ)
+  field_simp
+  ring
+
+theorem forcedKr_continuous : Continuous forcedKr := by
+  unfold forcedKr forcedℓ
+  have := forcedU_continuous
+  fun_prop
+
+theorem Ea_const_continuous (D : ℝ) : Continuous (Ea (D - 2) (fun _ => (1 / 4 : ℝ))) :=
+  Ea_continuous continuous_const
+
+theorem forcedμ_continuous (D : ℝ) : Continuous (forcedμ D) := by
+  unfold forcedμ forcedℓ
+  have := forcedU_continuous
+  exact (Ea_const_continuous D).comp (by fun_prop)
+
+theorem forcedPh_hasDerivAt (D τ : ℝ) :
+    HasDerivAt (forcedPh D) (-(forcedμ D τ / forcedKr τ)) τ := by
+  have hc : Continuous fun t => forcedμ D t / forcedKr t :=
+    (forcedμ_continuous D).div forcedKr_continuous (fun t => by rw [forcedKr_eq]; positivity)
+  exact ((hc.integral_hasStrictDerivAt 0 τ).hasDerivAt).neg
+
+/-- In the second instance the forced part is not zero: `mA ≠ 0` for `n ≠ 0`, since `pP 0 = 1/2 ≠ 0`. -/
+theorem forced_mP_ne_zero {n : ℝ} (hn : n ≠ 0) : ∃ s, mA 1 n (fun _ => (1 / 4 : ℝ)) forcedP s ≠ 0 := by
+  by_contra hcon
+  push Not at hcon
+  have h1 := mA_hasDerivAt (h := 1) (n := n) (g := fun _ => (1 / 4 : ℝ)) (p := forcedP) continuous_const
+    forcedP_continuous 0
+  have h2 : mA 1 n (fun _ => (1 / 4 : ℝ)) forcedP = fun _ => 0 := funext hcon
+  rw [h2] at h1
+  have h3 := h1.unique (hasDerivAt_const 0 (0 : ℝ))
+  simp only [mul_zero, zero_sub, neg_eq_zero] at h3
+  have : forcedP 0 = 1 / 2 := by simp [forcedP]
+  rw [this] at h3
+  have h4 : n / 2 * (1 / 2) = 0 := by linarith
+  apply hn; linarith
+
+/-- Item 5, an instance with `pP ≠ 0`, for every `2 < D < 5` (`x = 1/4`, `ε = ((D − 2)/2 − 3/4)/(3/4) < 1`; `D = 4 − 2x = 7/2`
+is `ε = 0`). `h = 1`, `pP = cos (π s)/2`, `γ = g = 1/4` (a constant: `b' = b (2 pP² − γ)` with `b = exp (sin (2π s)/(8π))`),
+`p = pP`, `K = e^{3s/4}`, `m = mA + E` (`mA` the antiperiodic solution of item 1, `forced_mP_ne_zero`: `≠ 0`), `A = 1`, the ray
+`τ + ℓ = (4/3) ln (1 + e^{3τ/4})`, `Kr = 1 + e^{3τ/4}`. All hypotheses of `horizon_field_flip_uniform` hold. -/
+theorem capstone_instance_forced {D : ℝ} (hD : 2 < D) (hD5 : D < 5) :
+    (∃ ℓinf : ℝ, Tendsto forcedℓ atTop (𝓝 ℓinf) ∧
+      ∀ τ, 0 ≤ τ → forcedℓ τ - ℓinf = ∫ t in Ioi τ, 1 / forcedKr t) ∧
+    ∃ c' C' τ₁ phI : ℝ, 0 < c' ∧ 0 ≤ τ₁ ∧ Tendsto (forcedPh D) atTop (𝓝 phI) ∧ ∀ τ, τ₁ ≤ τ →
+      c' * (∫ t in Ioi τ, 1 / forcedKr t) ^ ((D - 2) / (2 * (1 - 1 / 4))) ≤ |forcedPh D τ - phI| ∧
+      |forcedPh D τ - phI| ≤ C' * (∫ t in Ioi τ, 1 / forcedKr t) ^ ((D - 2) / (2 * (1 - 1 / 4))) := by
+  have hm' : ∀ s, HasDerivAt (fun s => mA 1 (D - 2) (fun _ => (1 / 4 : ℝ)) forcedP s + Ea (D - 2) (fun _ => (1 / 4 : ℝ)) s)
+      ((1 - 1 / 4 - (D - 2) / 2) * (mA 1 (D - 2) (fun _ => (1 / 4 : ℝ)) forcedP s + Ea (D - 2) (fun _ => (1 / 4 : ℝ)) s)
+        - (D - 2) / 2 * forcedP s) s := by
+    intro s
+    have := (mA_hasDerivAt (h := 1) (n := D - 2) (g := fun _ => (1 / 4 : ℝ)) (p := forcedP) continuous_const
+      forcedP_continuous s).add (Ea_hasDerivAt (n := D - 2) (g := fun _ => (1 / 4 : ℝ)) continuous_const s)
+    refine this.congr_deriv ?_
+    ring
+  refine horizon_field_flip_uniform (D := D) (h := 1) (Θ := 1) (x := 1 / 4) (τ₀ := 0) (C := 0) (c := 1) (a := 3 / 4)
+    (A₀ := 1) (γ := fun _ _ => 1 / 4) (pP := fun _ s => forcedP s) (b := fun _ s => forcedB s)
+    (g := fun _ _ => 1 / 4) (p := fun _ s => forcedP s) (K := fun _ s => Real.exp (3 / 4 * s))
+    (m := fun _ s => mA 1 (D - 2) (fun _ => (1 / 4 : ℝ)) forcedP s + Ea (D - 2) (fun _ => (1 / 4 : ℝ)) s)
+    (A := fun _ => 1) (Kr := forcedKr) (μr := forcedμ D) (ℓ := forcedℓ) (ph := forcedPh D)
+    one_pos one_pos hD (by norm_num) continuous_const (fun _ _ => rfl) (fun _ _ => rfl)
+    (forcedP_continuous.comp continuous_snd) (fun _ _ => Or.inl rfl) (fun _ s => forcedP_anti s)
+    continuous_const (fun _ => rfl) (fun _ _ s => forcedB_pos s) (fun _ _ => forcedB_periodic)
+    (fun _ _ s => forcedB_hasDerivAt s) (fun _ _ => forced_mean.symm) (fun _ _ => continuous_const)
+    (fun _ _ => forcedP_continuous) (fun _ _ s _ => ?_) (fun _ _ => by simp) (by norm_num) (by norm_num)
+    (fun _ _ s _ => by simp) (fun _ _ s _ => by simp) (fun _ _ s _ => by simp)
+    (fun _ _ s _ => (hm' s).hasDerivWithinAt) ?_ one_pos ?_ (fun _ _ => by simp)
+    (fun τ _ => rfl) (fun τ _ => by simp [forcedμ]) (fun τ _ => forcedℓ_hasDerivAt τ)
+    (fun τ _ => forced_ray_nonneg τ) ⟨0, fun τ _ => forcedℓ_nonneg τ⟩ forcedKr_continuous.continuousOn
+    (forcedμ_continuous D).continuousOn (fun τ _ => forcedPh_hasDerivAt D τ)
+  · have := (((hasDerivAt_id s).const_mul (3 / 4)).exp).hasDerivWithinAt (s := Set.Ici 0)
+    refine this.congr_deriv ?_
+    simp only [id]; ring
+  · unfold eps
+    rw [div_lt_one (by norm_num)]
+    linarith
+  · intro τ _
+    refine tendsto_const_nhds.congr (fun s => ?_)
+    simp only [add_sub_cancel_left, Eg, Eint, Ea, Aint]
+    rw [div_self (Real.exp_pos _).ne']
+
 end
 
 end DSS.HorizonFieldFlip

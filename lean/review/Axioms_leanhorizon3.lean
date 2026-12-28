@@ -63,6 +63,25 @@ noncomputable section
 #print axioms mA_zero_data
 #print axioms capstone_instance
 #print axioms capstone_instance_uniform
+#print axioms forcedP_continuous
+#print axioms forcedP_anti
+#print axioms forced_mean
+#print axioms forcedB_pos
+#print axioms forcedB_hasDerivAt
+#print axioms forcedB_periodic
+#print axioms forcedU_hasDerivAt
+#print axioms exp_forcedU
+#print axioms forcedU_continuous
+#print axioms forcedKr_eq
+#print axioms forcedℓ_nonneg
+#print axioms forced_ray_nonneg
+#print axioms forcedℓ_hasDerivAt
+#print axioms forcedKr_continuous
+#print axioms Ea_const_continuous
+#print axioms forcedμ_continuous
+#print axioms forcedPh_hasDerivAt
+#print axioms forced_mP_ne_zero
+#print axioms capstone_instance_forced
 end
 end DSS.HorizonFieldFlip
 
