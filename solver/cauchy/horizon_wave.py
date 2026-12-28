@@ -11,9 +11,9 @@
 usage: horizon_wave.py run D:M:SOLUTION [--points=N] [--bits=160 --J=40 --Jc=80 --s0=0.1 --send=40 --tol=1e-30] [--mb=8] [--groups=a,b,bborn,c,cborn,full] [--csv=FILE]
                        the options of data/cauchy_horizon.csv's row of that run; the cone data are data/cone_data.csv's
        horizon_wave.py table FILE ...        puts the --csv files together as data/horizon_wave.csv
-       horizon_wave.py check [--mutate=closed|ode|g|drop] [--stored]   planted cases (flat space against the closed form; the full
+       horizon_wave.py check [--mutate=closed|ode|even|g|drop] [--stored]   planted cases (flat space against the closed form; the full
                        solution at D 4 against its replay) and, with --stored, the stored rows
-Mutations: closed, the sine of the closed form with a sinh; ode, w off by 1e-6 in the ODE; g, the replay's g scaled by 1 + 1e-6;
+Mutations: closed, the sine of the closed form with a sinh; ode, w off by 1e-6 in the ODE; even, a wrong parameter in the terminating series; g, the replay's g scaled by 1 + 1e-6;
 drop, the replay without g's 2w component where it has to keep all of g."""
 import csv
 import math
@@ -87,10 +87,10 @@ def csolve(A, y):
     return y
 
 
-def coarse(f, M2):
-    """an antiperiodic function on M points of the half period, cut to its odd harmonics below M2 and put on M2 points"""
+def coarse(f, M2, ks=None):
+    """an antiperiodic function on M points of the half period, cut to its odd harmonics below M2 (or to the ones in ks) and put on M2 points"""
     M, pi = len(f), gmpy2.const_pi()
-    odd = range(1, M2, 2)
+    odd = range(1, M2, 2) if ks is None else ks
     c = [sum((f[j] * gmpy2.cos(pi * k * j / M) for j in range(M)), mp(0)) * 2 / M for k in odd]
     d = [sum((f[j] * gmpy2.sin(pi * k * j / M) for j in range(M)), mp(0)) * 2 / M for k in odd]
     return np.array([sum((a * gmpy2.cos(pi * k * j / M2) + b * gmpy2.sin(pi * k * j / M2) for k, a, b in zip(odd, c, d)), mp(0)) for j in range(M2)], dtype=object)
@@ -227,10 +227,16 @@ def lockstep(path, kw, log=print):
             specs.append((nm, Mb, Ab, mb0, T, 1))
         if g + "born" in groups:
             specs += [(nm + "+", Mb, Ab, mb0, T, lam), (nm + "-", Mb, Ab, mb0, T, -lam)]
-    if "split" in groups:
+    if "split" in groups or "m1only" in groups:
         pi = gmpy2.const_pi()
         m1 = np.array([c.real * gmpy2.cos(pi * j / Mb) - c.imag * gmpy2.sin(pi * j / Mb) for j in range(Mb)], dtype=object)
-        specs += [("m1", Mb, Ab, m1, Tc, 1), ("mr", Mb, Ab, mb0 - m1, Tc, 1)]
+        specs.append(("m1", Mb, Ab, m1, Tc, 1))
+        if "split" in groups:
+            specs.append(("mr", Mb, Ab, mb0 - m1, Tc, 1))
+    if "modes" in groups:
+        top = (1, 3, 5, 7, 9)
+        specs += [(f"k{k}", Mb, Ab, coarse(o.m0, Mb, [k]), Tc, 1) for k in top]
+        specs.append(("kr", Mb, Ab, coarse(o.m0, Mb, [k for k in range(11, Mb, 2)]), Tc, 1))
     if "fl" in groups:
         specs += [("fl+", Mb, Ab, mb0, Tmean_b + lam * (Tc - Tmean_b), 1), ("fl-", Mb, Ab, mb0, Tmean_b - lam * (Tc - Tmean_b), 1)]
     cuts = [g for g in groups if g.startswith("cut")]
@@ -316,6 +322,20 @@ PAIRS = [(1.075, 2.3738), (1.3, 1.9231), (2.25, 1.8489), (2.75, 1.9149), (3.0, 1
          (20.3, 3.0), (45.008, 3.3896)]
 
 
+def even_residual(n, wrong=False):
+    """sympy: at even n the solution of the flat equations that is smooth at the cone is (1 - w)^(n/2) times a polynomial in w = 1 - 1/K
+    (the 2F1 of Gauss's formula terminates since C - A = 1 - n/2 is not positive), so it has no part (1 - w)^(i omega) and P = 0.
+    Returns the residual of w (1 - w) p'' + [(1 - w)(2 - n/2) + i W - (1 - n/2) w] p' + [i W n/(2 (1 - w)) + n - 1] p."""
+    import sympy as sp
+    w, W = sp.symbols("w W")
+    h = sp.Rational(n, 2)
+    N, C = h - 1, 2 - h + W
+    poly = sum(sp.rf(-N, k) * sp.rf(1 + h + (1 if wrong else 0), k) / (sp.rf(C, k) * sp.factorial(k)) * w ** k for k in range(int(N) + 1))
+    p = (1 - w) ** h * poly
+    r = w * (1 - w) * sp.diff(p, w, 2) + ((1 - w) * (2 - h) + W - (1 - h) * w) * sp.diff(p, w) + (W * h / (1 - w) + (n - 1)) * p
+    return sp.simplify(sp.cancel(sp.together(r)))
+
+
 def check_flat(mutate, say):
     """the closed form against the flat equations, at ten (n, w), 10 digits; zeros at even n"""
     mpm.mp.dps = 40
@@ -328,6 +348,8 @@ def check_flat(mutate, say):
     say(worst < 1e-10, f"flat wave, closed form against the ODE at {len(PAIRS)} (n, w): the largest relative difference {float(worst):.1e}, bar 1e-10")
     z = [(float(free_ode(n, 1.9)), float(closed(n, 1.9))) for n in (2, 4, 6, 10)]
     say(max(a for a, _ in z) < 1e-30 and max(b for _, b in z) < 1e-30, f"zeros at n = 2, 4, 6, 10: ODE {max(a for a, _ in z):.0e}, closed {max(b for _, b in z):.0e}, bar 1e-30")
+    res = [even_residual(n, mutate == "even") for n in (2, 4, 6)]
+    say(all(r == 0 for r in res), f"even n = 2, 4, 6: the solution smooth at the cone is (1 - w)^(n/2) times a polynomial, residual {res} (sympy)")
     big = float(free_ode(1.0, 1.9)) / float(closed(1.0, 1.9))
     say(abs(big - 1) < 1e-10 and abs(float(closed(1, 1.9)) * float(mpm.cosh(mpm.pi * 1.9)) - 1) < 1e-12, f"odd n = 1: closed = 1/cosh(pi w), ratio to the ODE {big:.12f}")
 
@@ -387,7 +409,7 @@ def check_stored(say):
     return ok
 
 
-KEYS = ["run", "flat", "a", "a+", "a-", "born_a", "born_b", "born_c", "b", "h1", "h2", "h3", "h4", "h5", "c", "m1", "mr", "full", "cut2", "cut4", "cut8", "cut16", "cut32", "cut64"]
+KEYS = ["run", "flat", "a", "a+", "a-", "born_a", "born_b", "born_c", "b", "h1", "h2", "h3", "h4", "h5", "c", "m1", "mr", "full", "k1", "k3", "k5", "k7", "k9", "kr", "cut2", "cut4", "cut8", "cut16", "cut32", "cut64"]
 COLS = ["solution", "D", "M", "points", "Mb", "Delta", "omega", "m1", "p1_table", "p1_run", "free", "bits", "J", "Jc", "s0", "send", "tol", "lam",
         "seconds", "worst_constraint", "subdivided"] + [f"{p}_{k}" for k in KEYS for p in ("re", "im")]
 
@@ -428,6 +450,55 @@ BAR = (0.05, 5.0)
 
 def ok(z, ref):
     return abs(abs(z) / abs(ref) - 1) < BAR[0] and abs(ang(z, ref)) < BAR[1]
+
+
+def large(sols=("1", "3", "4", "5", "7", "9", "11"), dmin=40.0):
+    """p1 of the stored table at large D against the flat wave of the same cone data (data/horizon_wave_large.csv), and 1/n fits"""
+    cone = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "cone_data.csv"))):
+        cone.setdefault((r["solution"], r["D"]), {}).setdefault(int(r["M"]), []).append(float(r["m"]))
+    best = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "cauchy_horizon.csv"))):
+        if r["solution"] not in sols or float(r["D"]) < dmin or (float(r["D"]) >= 50 and int(r["solution"]) >= 4 and not r["harmonics"]):
+            continue
+        k = (r["solution"], r["D"])
+        if k not in best or (int(r["M"]), int(r["harmonics"] or 0)) > (int(best[k]["M"]), int(best[k]["harmonics"] or 0)):
+            best[k] = r
+    mpm.mp.dps = 30
+    out = []
+    for (sol, D), r in sorted(best.items(), key=lambda t: (int(t[0][0]), float(t[0][1]))):
+        if (sol, D) not in cone:
+            continue
+        M, v = max(cone[(sol, D)].items())
+        c = abs(sum(v[k] * complex(math.cos(math.pi * k / M), -math.sin(math.pi * k / M)) for k in range(M))) * 2 / M
+        w, n, p1 = 2 * math.pi / float(r["Delta"]), float(D) - 2, float(r["p1"])
+        free = float(closed(n, w)) * c
+        out.append([sol, D, f"{n:g}", f"{w:.6f}", f"{c:.5f}", f"{p1:.4e}", f"{free:.4e}", f"{p1 / free:.3g}", f"{math.exp(-math.pi * w):.4e}"])
+    with open(os.path.join(HERE, "data", "horizon_wave_large.csv"), "w", newline="") as f:
+        wr = csv.writer(f, lineterminator="\n")
+        wr.writerow(["solution", "D", "n", "omega", "m1", "p1", "free", "p1_over_free", "exp_minus_pi_omega"])
+        wr.writerows(out)
+    for sol in sols:
+        pts = [(float(x[2]), float(x[5])) for x in out if x[0] == sol and float(x[1]) >= 55]
+        if len(pts) < 4:
+            continue
+        n_, p_ = np.array(pts).T
+        fits = []
+        for deg in (1, 2):
+            X = np.vander(1 / n_, deg + 1, increasing=True)
+            fits.append(np.linalg.lstsq(X, p_, rcond=None)[0][0])
+        print(f"solution {sol}: {len(pts)} dimensions with D >= 55, p1 {p_[0]:.3e} at n {n_[0]:g} to {p_[-1]:.3e} at n {n_[-1]:g}; limit of a fit in 1/n of degree 1, 2: {fits[0]:.3e}, {fits[1]:.3e}")
+    return 0
+
+
+def flat_table():
+    mpm.mp.dps = 40
+    print("| n | w | closed form | ODE | relative difference |")
+    print("|---|---|---|---|---|")
+    for n, w in PAIRS:
+        a, b = closed(n, w), free_ode(n, w)
+        print(f"| {n:g} | {w:g} | {mpm.nstr(a, 12)} | {mpm.nstr(b, 12)} | {mpm.nstr(abs(a / b - 1), 2)} |")
+    return 0
 
 
 def report(path=None):
@@ -473,6 +544,10 @@ def main(a):
         return 0
     if cmd == "table":
         return table(args)
+    if cmd == "large":
+        return large()
+    if cmd == "flat":
+        return flat_table()
     if cmd == "report":
         return report(args[0] if args else None)
     if cmd == "check":
