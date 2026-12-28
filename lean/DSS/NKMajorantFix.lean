@@ -77,9 +77,10 @@ theorem norm_le_of_hasMaj {g : V → A} {t : ℝ} {s : ℕ → ℝ} (hg : HasMaj
 /-- **Item 1.** The fixed point of the contraction `F h` has the majorant of the least series solution of `E = Φ(X, E)`. -/
 theorem fixed_point_majorant {F : V → A → A} {φ : ℕ × ℕ → ℝ≥0∞} {t D : ℝ} (ht : 0 < t) (hD : 0 ≤ D) (hF : FMaj F φ t)
     (hstep : ∑' ij : ℕ × ℕ, φ ij * (ENNReal.ofReal t ^ ij.1 * ENNReal.ofReal D ^ ij.2) ≤ ENNReal.ofReal D)
-    {ε : ℝ} (hDε : D ≤ ε) {q : NNReal} (hq : q < 1)
-    (hlip : ∀ h : V, ‖h‖ < t → LipschitzOnWith q (F h) (Metric.closedBall 0 ε))
-    {d : V → A} (hdε : ∀ h : V, ‖h‖ < t → ‖d h‖ ≤ ε) (hfix : ∀ h : V, ‖h‖ < t → d h = F h (d h)) :
+    {d : V → A}
+    (hcon : ∀ h : V, ‖h‖ < t → ∃ (ε : ℝ) (q : NNReal), q < 1 ∧ Set.MapsTo (F h) (Metric.closedBall 0 ε) (Metric.closedBall 0 ε) ∧
+      LipschitzOnWith q (F h) (Metric.closedBall 0 ε) ∧ ‖d h‖ ≤ ε)
+    (hfix : ∀ h : V, ‖h‖ < t → d h = F h (d h)) :
     HasMaj d 0 t (re (supS (iterE φ))) ∧ Summable (fun k => re (supS (iterE φ)) k * t ^ k) ∧ ∑' k, re (supS (iterE φ)) k * t ^ k ≤ D := by
   have ht' : (0 : ℝ≥0∞) < ENNReal.ofReal t := ENNReal.ofReal_pos.2 ht
   have hbound : ∀ n, wE (ENNReal.ofReal t) (iterE φ n) ≤ ENNReal.ofReal D := by
@@ -160,12 +161,6 @@ theorem fixed_point_majorant {F : V → A → A} {φ : ℕ × ℕ → ℝ≥0∞
   have hrowsum : ∀ m, Summable (fun k => δ m k * t ^ k) := fun m => hsum2.prod_factor m
   have hrows : Summable (fun m => ∑' k, δ m k * t ^ k) := hsum2.prod
   -- pointwise: the sum of the differences is `d h`
-  have hnormD : ∀ m h, ‖h‖ < t → ‖dIt F m h‖ ≤ D := fun m h hh => by
-    have hs := (re_summable ht (hfinN m)).2.1
-    have h1 := norm_le_of_hasMaj (hP m).1 hs hh
-    rw [(re_summable ht (hfinN m)).2.2] at h1
-    refine h1.trans ?_
-    rw [← hDt]; exact ENNReal.toReal_mono ENNReal.ofReal_ne_top (hbound m)
   have hlim : ∀ h : V, ‖h‖ < t → ∑' m, (dIt F (m + 1) h - dIt F m h) = d h ∧ Summable (fun m => dIt F (m + 1) h - dIt F m h) := by
     intro h hh
     have hbd : ∀ m, ‖dIt F (m + 1) h - dIt F m h‖ ≤ ∑' k, δ m k * t ^ k := fun m => norm_le_of_hasMaj (hP m).2 (hrowsum m) hh
@@ -178,16 +173,21 @@ theorem fixed_point_majorant {F : V → A → A} {φ : ℕ × ℕ → ℝ≥0∞
       rw [Finset.sum_range_sub (fun i => dIt F i h)]
       simp [dIt]
     rw [h2] at h1
+    obtain ⟨ε, q, hq, hmap, hlip, hdε⟩ := hcon h hh
+    have hmem : ∀ M, dIt F M h ∈ Metric.closedBall (0 : A) ε := by
+      intro M
+      induction M with
+      | zero => simp only [dIt]; exact Metric.mem_closedBall_self ((norm_nonneg _).trans hdε)
+      | succ M ih => exact hmap ih
     have hc : ∀ M, ‖dIt F M h - d h‖ ≤ (q : ℝ) ^ M * ‖d h‖ := by
       intro M
       induction M with
       | zero => simp [dIt]
       | succ M ih =>
-        have hm1 : dIt F M h ∈ Metric.closedBall (0 : A) ε := by
-          rw [mem_closedBall_zero_iff]; exact (hnormD M h hh).trans hDε
+        have hm1 := hmem M
         have hm2 : d h ∈ Metric.closedBall (0 : A) ε := by
-          rw [mem_closedBall_zero_iff]; exact hdε h hh
-        have := (hlip h hh).dist_le_mul _ hm1 _ hm2
+          rw [mem_closedBall_zero_iff]; exact hdε
+        have := hlip.dist_le_mul _ hm1 _ hm2
         rw [dist_eq_norm, dist_eq_norm] at this
         rw [← hfix h hh] at this
         calc ‖dIt F (M + 1) h - d h‖ ≤ q * ‖dIt F M h - d h‖ := this
