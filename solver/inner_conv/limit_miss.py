@@ -11,6 +11,7 @@ center, limit_meas.py's reading), both gaps at that theta_0 are recorded (turns 
     limit_miss.py collapse [--csv=data/limit_miss_collapse.csv]                        item 3
     limit_miss.py split --states=DIR [--csv=data/limit_miss_split.csv]                 item 4: the size integral over the state's own C^2(S), S < 0 and S >= 0 apart
     limit_miss.py forecast [--csv=data/limit_miss_forecast.csv]                        item 5
+    limit_miss.py slope [--csv=data/limit_miss_slope.csv]                              the miss at fixed x against omega, with its local exponent
     limit_miss.py again [--csv=data/limit_miss_again.csv]                              the task's opening table of misses, made again
     limit_miss.py check [--mutate=NAME]                                                controls; NAME = law, gap, split, scale, offset, labels each exit 1
 
@@ -22,6 +23,7 @@ Data in data/, made by:
     limit_miss_split.csv     split --states=<folder of the text states> --csv=data/limit_miss_split.csv
     limit_miss_forecast.csv  forecast --csv=data/limit_miss_forecast.csv
     limit_miss_again.csv     again --csv=data/limit_miss_again.csv
+    limit_miss_slope.csv     slope --csv=data/limit_miss_slope.csv
 Needs numpy, scipy and (for split) limit_center.py's State.  No long double.
 """
 import csv
@@ -146,7 +148,7 @@ def table(out, states=None):
 
 
 TABLE_ALL = HERE + "data/limit_miss_table_all.csv"
-XS = (0.04, 0.06, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25)
+XS = (0.04, 0.06, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25, 0.285)
 MODELS = {"c0": (0,), "c1": (1,), "c2": (2,), "c0+c1": (0, 1), "c0+c2": (0, 2), "c1+c2": (1, 2), "c0+c1+c2": (0, 1, 2), "c1+c2+c3": (1, 2, 3), "c0+c1+c2+c3": (0, 1, 2, 3)}
 # Bars of the planted test, written before it was run (a coefficient of the size below is planted at every x; each of these must hold):
 #   selection: the single-term model of least chi^2 is the planted one at 80% of the x values, with the next one worse by at least 9 in chi^2 at half of them;
@@ -493,6 +495,17 @@ def check():
     print("PASS" if not bad else f"{bad} FAILED"); return bad
 
 
+def slope(out):
+    """at fixed x, the miss and its local exponent -d ln miss/d ln omega between successive solutions, where both are positive"""
+    rows = load_table(kmin=3); lines = []
+    for x in (0.05, 0.1, 0.2, 0.285):
+        ks, w, y, e = fixed_x(rows, x, "miss", 3)
+        for i in range(len(ks)):
+            a = (-math.log(y[i] / y[i - 1]) / math.log(w[i] / w[i - 1])) if i and y[i] > 0 and y[i - 1] > 0 else float("nan")
+            lines.append([f"{x:g}", ks[i], f"{w[i]:.4f}", f"{y[i]:+.4f}", f"{e[i]:.4f}", f"{y[i] * w[i]:+.4f}", f"{y[i] * w[i] ** 2:+.4f}", f"{a:+.2f}"])
+    f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n"); c.writerow(["x", "solution", "omega", "miss_percent", "error_percent", "miss_times_omega", "miss_times_omega2", "exponent_from_previous"]); c.writerows(lines)
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[:1] == ["inputs"]: inputs(KW["refined"], KW.get("csv", ""))
@@ -502,5 +515,6 @@ if __name__ == "__main__":
     elif a[:1] == ["forecast"]: forecast(KW.get("csv", ""))
     elif a[:1] == ["check"]: sys.exit(1 if check() else 0)
     elif a[:1] == ["again"]: again(KW.get("csv", ""))
+    elif a[:1] == ["slope"]: slope(KW.get("csv", ""))
     elif a[:1] == ["table"]: table(KW.get("csv", ""), KW.get("states"))
     else: sys.exit(__doc__)
