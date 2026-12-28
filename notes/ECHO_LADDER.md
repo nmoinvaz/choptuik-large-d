@@ -111,6 +111,11 @@ Solution 3 goes on with the shooting solver of RT's equations from a converted s
 agree to 2×10⁻⁹. Its period has a maximum of 14.97754 at D 3.0675 (preliminary, ± 3×10⁻⁵ over the fits), as those of
 solutions 1 and 2 have maxima near D 3.
 
+The J step of solution 5's series below D 12 falls geometrically with J, by one e-fold in J 46 (D 11, M 57, J 1590 to
+1935), 63 and 60 (D 10.5), 73 (D 10); at D 9.5 (M 65, J 3100 to 3570) it is 6.9×10⁻¹⁰ per unit of J, and no second
+window measures its rate (`solver/inner_conv/j_rate.py` on the walks of raw `I1326-s5low-dh610`; `--selftest
+--mutate=sign` exits 1).
+
 On the nodes, from 33 to 41 harmonics Δ moves by at most 4×10⁻¹¹ for solution 3 and 8×10⁻⁹ for solution 4, both at
 the lowest D; from 41 to 49 at D 22 by 2.5×10⁻¹² (`hp/data/all_D_msteps.csv`).
 
