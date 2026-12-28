@@ -2,10 +2,11 @@ import DSS.NKMajorantFix
 import DSS.NKMajorantGrow
 import DSS.NKHypCurv3
 import DSS.NKMajorantCalc
+import DSS.NKMajorantSlope
 import DSS.NKHypCurv4
 
 /-!
-Axioms of the theorems of `DSS/NKMajorantFix.lean`, `DSS/NKMajorantGrow.lean`, `DSS/NKHypCurv3.lean`, `DSS/NKMajorantCalc.lean`, `DSS/NKHypCurv4.lean` (#1329, leancurv3, proof/FORMAL.md rows 123 to 135). Run from `lean/` after `lake build`:
+Axioms of the theorems of `DSS/NKMajorantFix.lean`, `DSS/NKMajorantGrow.lean`, `DSS/NKHypCurv3.lean`, `DSS/NKMajorantCalc.lean`, `DSS/NKMajorantSlope.lean`, `DSS/NKHypCurv4.lean` (#1329, leancurv3, proof/FORMAL.md rows 123 to 136). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leancurv3.lean
 
@@ -249,12 +250,52 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {ρ : ℝ} [Fact
 end FMajField
 end DSS.NKMajorantCalc
 
+-- NKMajorantSlope
+set_option linter.unusedSectionVars false
+namespace DSS.NKMajorantSlope
+open DSS.NKMajorant DSS.NKMajorantFix DSS.NKMajorantGrow DSS.NKHypCurv3 PowerSeries Finset
+open scoped ENNReal NNReal
+section Images
+#print axioms lowH_cs
+#print axioms lowH_tV
+#print axioms lowH_dV
+#print axioms lowH_geom
+#print axioms lowH_xm
+end Images
+section Low
+#print axioms stepSeries_low
+#print axioms stepPhi_10
+#print axioms stepPhi_01
+#print axioms stepPhi_10_eq
+#print axioms stepPhi_01_eq
+end Low
+section Lower
+#print axioms supS_iterE_fix
+#print axioms fix_one_ge
+end Lower
+section Curv1
+#print axioms cauchy_one
+#print axioms cSer_one_ge
+end Curv1
+section Curv2
+#print axioms curvSer_one_ge
+end Curv2
+section Slope
+#print axioms stepPhi_10_real
+#print axioms stepPhi_01_real
+end Slope
+section SlopeLe
+#print axioms wE_supS_bound
+#print axioms slope_le
+end SlopeLe
+end DSS.NKMajorantSlope
+
 -- NKHypCurv4
 set_option linter.unusedSectionVars false
 set_option maxHeartbeats 1600000
 namespace DSS.NKHypCurv4
 section Final
-open DSS.NKMajorant DSS.NKMajorantFix DSS.NKMajorantGrow DSS.NKHypCurv3 DSS.NKMajorantCalc
+open DSS.NKMajorant DSS.NKMajorantFix DSS.NKMajorantGrow DSS.NKHypCurv3 DSS.NKMajorantCalc DSS.NKMajorantSlope
 open Metric Set DSS.NKHypCurv DSS.NKHypCurv2
 open DSS.NKWideBound DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg DSS.NKContrNumbers DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF DSS.NKBindNorm DSS.NKHypGrow DSS.NKHypParity DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKCertificate DSS.NKFinalReal DSS.NKFinalSmooth DSS.NKBindOne DSS.NKNodes DSS.NKWideTau5 DSS.NKBindContr DSS.NKBindRes DSS.NKHigh Filter Topology
 open scoped NNReal
