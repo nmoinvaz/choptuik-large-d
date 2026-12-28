@@ -696,3 +696,65 @@ anchored in the code of `far_box_ends.py`: for D 100 the sha256 of the centre, Z
 of `data/far_weighted_cert.csv` that `kz2_of` reads by the centre's name; for box 5 the sha256 of `data/nk_box5.json`
 and its Z, C, R and r.
 
+
+### 5.13 The centres of the nodes (`far_box_centre.py`, `far_box_refine.py`)
+
+`far_box_centre.py nodes` lists the 41 Chebyshev nodes of the box as the doubles of `far_box_plan.cheb_nodes_in` (k = 0
+at the top, e just below 1/98) and the exact fraction of each double. `chain` runs `conv.py`'s Newton at each node's e,
+each from the secant of the two before; `plan` writes the merge's plan from the files that exist, and asserts that each
+file's e is the node's double.
+
+A centre from the chain is a Newton solution at M = 73, J = 90, and its defect in the weighted norm is about 3×10⁻¹³,
+not the 2.7×10⁻¹⁶ the closing needs (R_NODE). `far_box_refine.py` is `far_weighted_defect.py`'s refinement at the e of
+the file. Two things in the old code write e = 1/98: `far_weighted_cert.Center` (replaced here by a class that reads the
+file's e as an exact fraction) and four literals in `far_weighted_block.py` (replaced by `far_box_efix.install(e)`;
+5.10). With the block inverse made at 1/98 and the centre at another e, the step contracts by |1 − X′A(e)| only, which
+is why the first refinements gained little. The xcache of the block inverse stores its e and the program refuses a cache
+made at another e.
+
+| centre | step 0 \|X′PF\| | step 1 \|X′PF\| | gain |
+|---|---|---|---|
+| r40 (e = node 40's) | 2.8604×10⁻¹³ | 2.3172×10⁻¹⁶ | 1234× |
+| r20 (e = node 20's) | 2.5626×10⁻¹³ | 2.2251×10⁻¹⁶ | 1152× |
+
+(`partF/own/own40.log`, `partF/own20/own20.log`; \|X′PF\| is the refinement's own measure, which equals the defect
+program's block bound within 2% at r40, 5.15.) Each refined centre is a new file with a new hash: the step-0 centre is
+never overwritten. The node at e of 1/98 (node 0) needs no refinement: its R_NODE is 2.72×10⁻¹⁶ (5.15).
+
+### 5.14 The three functions that write e = 1/98 (`far_box_literals.py`)
+
+`far_weighted_cert.bounds_main`, `far_weighted_cert.check_main` and `far_weighted_block_join.quadratic` write 1/98 and
+1/97 in their bodies, and nothing in the box code patches them. `far_box_literals.py site DIR` writes a
+`sitecustomize.py` that, in every python process that starts with `PYTHONPATH=DIR` and `LITERALS_GUARD=1`, replaces the
+three by functions that log the call and raise. A process that arms the guard writes a line to `LOG.armed`; `report`
+fails when it finds a call or no armed process, so a guard that failed to import (it did, once: the first run was
+invalid) cannot pass. The guard does not see a file run as `__main__` (`far_weighted_cert.py check`).
+
+Run of the node, refine, defect and closing programs under the guard (`partF/lit/`, `partF/lit170/`):
+
+| case | e | result |
+|---|---|---|
+| dry case, node, refine, defect, close_files | 1/98.3 to 1/109.7 | armed in 9 processes, 0 calls, exit 0 |
+| dry case at the small end | 1/172.0 | armed in 8 processes, 0 calls, exit 0; node 616 s wall, 290 s compute |
+
+The node's dry case at 1/172 took 616 s, over the 10 minutes asked for. `check` (7 checks, exit 0) and
+`check --mutate=noguard` (4 fail, exit 1).
+
+### 5.15 The defect bound of a centre as its own program (`far_box_defect.py`)
+
+R_NODE and R_REST of the closing are bounds of the defect of the node's centre in the weighted norm: block = \|X′PF\|_*,
+rest = ‖(1 − P)F‖_w. `far_box_defect.py node DIR` runs them on a folder that holds one centre file (`rN.npz`), makes its
+own enclosures and writes `defect.json` with the peak memory; `merge` collects the nodes' files for the closing, and the
+merge (`far_box_job.py`) and `far_box_close_files.py` refuse a missing, foreign or tampered file and a record that
+closed on the D 100 constants. Bars: with dH × 1.05 and the other constant at its forecast, R_NODE ≤ 3.4×10⁻¹⁶ (R_REST
+3.43×10⁻¹⁶) and R_REST ≤ 4.5×10⁻¹⁶ (R_NODE 2.7×10⁻¹⁶) keep the margin (1 − Z)²/(2CR) at 1.5.
+
+| centre | block | rest | time, peak | margin at dH × 1, × 1.05 (forecast a, a†, b_N, c, d_N) |
+|---|---|---|---|---|
+| r0 | 2.7198×10⁻¹⁶ | 3.4286×10⁻¹⁶ | | 3.596, 1.890 |
+| old r40 (step 0) | 2.9267×10⁻¹³ | 1.8256×10⁻¹⁶ | | 0.0033, 0.0018 |
+| new r40 (5.13) | 2.3710×10⁻¹⁶ | 1.8256×10⁻¹⁶ | 2508 s, 3.83 GiB | not yet run with its own R_REST: with r0's rest, 3.596 and 1.890 (R_NODE below r0's) |
+
+(`partF/defect/`, `partF/C/margins_r17.txt`. The new-r40 row's margin in the table is that of R_NODE 2.7198×10⁻¹⁶: the
+block of the new r40 is smaller, so its margin is at least that.) Each value is a bound from the program, not an error
+bar of a fit.
