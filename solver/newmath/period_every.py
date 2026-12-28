@@ -16,8 +16,7 @@ omega^2 = a0 k + a1 sqrt(k) + a2 + a3/sqrt(k) + a4/k + a5 k^(-3/2) (form INF, si
     period_every.py fit [--out=FILE]    refit the stored forms from the tables: period_every_coef.csv (shape constants in period_every_forms.csv)
     period_every.py scan [--out=FILE]   the grid of structures scored in float64 by least squares on the thinned rows: period_every_scan.csv, period_every_tried.csv
     period_every.py pareto              fewest numbers for each bar, minimax fits with the shape constants tuned (writes period_every_pareto.csv)
-    period_every.py folds [--out=FILE] [--form=E010]   left-out tests with the pass bars of notes/PERIOD_EVERY.md section 0: period_every_folds.csv
-    period_every.py est [--out=FILE]    error estimate by region from the folds: period_every_est.csv
+    period_every.py folds [--out=FILE] [--form=E010]   left-out tests with the pass bars of notes/PERIOD_EVERY.md section 0: period_every_folds_E010.csv (and _E100, _E030) and the error estimate by region period_every_est_E010.csv
     period_every.py asym [--out=FILE]   s n^1.5 and a of the formula at large k against the solved rows' fit (period_every_asym.py)
     period_every.py forecast [--out=FILE]   the periods asked for before they are solved: period_every_forecast.csv
     period_every.py plant               a planted table (stored formula plus the rows' own errors) is refit and must come back
@@ -92,6 +91,7 @@ class Rows:
         self.n = self.D - 2
         self.d = np.array([r[key] for key in keys])
         self.err = np.array([e.get(key, 0.0) for key in keys])
+        self.Dmin = Dmin
         if move:
             self.d = np.where(self.kk == move, self.d * 1.0005, self.d)
         if swap:
@@ -100,14 +100,14 @@ class Rows:
         self.dinf_t = np.array([st[k][0] for k in self.kk]); self.w_t = np.array([st[k][1] for k in self.kk])
 
     def thin(self, nth=NTH):
-        """at most nth rows per solution, evenly in ln n (the rows are all kept when a solution has fewer)"""
+        """at most nth rows per solution, evenly in ln n, or in ln(n - 0.99) when the rows go below D = 4 (the rows are all kept when a solution has fewer)"""
         keep = []
         for q in sorted(set(self.kk)):
             idx = np.where(self.kk == q)[0]
             idx = idx[np.argsort(self.n[idx])]
             if len(idx) <= nth:
                 keep += list(idx); continue
-            t = np.log(self.n[idx]); g = np.linspace(t[0], t[-1], nth)
+            t = np.log(self.n[idx] - (0.0 if self.Dmin >= 4 else 0.99)); g = np.linspace(t[0], t[-1], nth)
             keep += sorted({int(idx[np.argmin(abs(t - a))]) for a in g})
         m = np.zeros(len(self.k), bool); m[keep] = True
         return m
@@ -218,12 +218,28 @@ def lawson(P, t, it, exact=True, w0=None):
     return co
 
 
-def fit(S, R, mask, it=150, exact=True):
+def lp_weights(P, t):
+    """Lawson weights of the exact minimax fit (the dual of the linear program), or None when the program fails"""
+    from scipy.optimize import linprog
+    m, nv = P.shape
+    c = np.zeros(nv + 1); c[-1] = 1
+    A = np.vstack([np.hstack([P, -np.ones((m, 1))]), np.hstack([-P, -np.ones((m, 1))])])
+    r = linprog(c, A_ub=A, b_ub=np.concatenate([t, -t]), bounds=[(None, None)] * nv + [(0, None)], method="highs")
+    if r.x is None:
+        return None
+    d = abs(r.ineqlin.marginals); w = d[:m] + d[m:]
+    return (w + 1e-4 * w.max()) / (w + 1e-4 * w.max()).sum()
+
+
+def fit(S, R, mask, it=150, exact=True, lp=True):
+    """minimax fit of the correction: weights from the linear program, then 20 steps of Lawson's iteration, every least-squares solve through la.lstsq;
+    plain Lawson steps (it of them) when the program fails"""
     w, dinf = rows_view(S, R)
     tm = tset(S["I"], S["J"], S["L"], S["st"], S["sl"])
     P = design(S, R.k[mask], R.n[mask], w[mask], tm)
     t = target(S, R, mask, dinf)
-    return lawson(P, t, it, exact), tm
+    w0 = lp_weights(design(S, R.k[mask], R.n[mask], w[mask], tm, cheb=True), t) if lp else None
+    return lawson(P, t, 20 if w0 is not None else it, exact, w0), tm
 
 
 def predict(S, co, tm, k, n, w, dinf):
@@ -326,6 +342,55 @@ def scan_combo(args):
             continue
         out.append((100 * abs(P[:, cols] @ co - t).max(), len(tm), base, xs, vs, c, c3, c2, pv, I, J, L, st, sl))
     return out
+
+
+CVFOLDS = [("k", 2, 0.1), ("k", 3, 0.1), ("k", 4, 0.03), ("k", 5, 0.03), ("k", 8, 0.03), ("k", 11, 0.03), ("D", (4.0, 5.0), 0.3), ("D", (6.0, 8.0), 0.1)]
+
+
+def scan_cv_combo(args):
+    """as scan_combo, and the worst miss on each left-out fold of CVFOLDS (float64 least squares); score = the largest ratio of a fold's miss to its bar"""
+    base, xs, vs, c, c3, c2, pv = args
+    R, m = thin_rows(DMIN)
+    S = base_struct(base, xs, vs, c, c3, c2, pv, 8, 6, 4, 0.5, 1.0)
+    big = tset(8, 6, 4, 0.5, 1.0); pos = {t: i for i, t in enumerate(big)}
+    w, dinf = rows_view(S, R)
+    P = design(S, R.k[m], R.n[m], w[m], big, cheb=True); t = target(S, R, m, dinf)
+    kk, DD = R.kk[m], R.D[m]
+    tests = [(kk == q) if kind == "k" else (DD >= q[0]) & (DD <= q[1]) for kind, q, _ in CVFOLDS]
+    out, seen = [], set()
+    for I, J, L, st, sl in itertools.product((3, 4, 5, 6, 7, 8), (1, 2, 3, 4, 5, 6), (0, 1, 2, 3, 4), (0.5, 1.0), (1.0, 2.0)):
+        tm = tuple(tset(I, J, L, st, sl))
+        if not (6 <= len(tm) <= 47) or tm in seen:
+            continue
+        seen.add(tm)
+        cols = [pos[x] for x in tm]; Q = P[:, cols]
+        try:
+            co = np.linalg.lstsq(Q, t, rcond=1e-13)[0]
+            fw = []
+            for te, (_, _, bar) in zip(tests, CVFOLDS):
+                cf = np.linalg.lstsq(Q[~te], t[~te], rcond=1e-13)[0]
+                fw.append(100 * abs(Q[te] @ cf - t[te]).max() / bar)
+        except np.linalg.LinAlgError:
+            continue
+        out.append((max(fw), 100 * abs(Q @ co - t).max(), len(tm), base, xs, vs, c, c3, c2, pv, I, J, L, st, sl, *fw))
+    return out
+
+
+def cmd_scan_cv(out):
+    from multiprocessing import Pool
+    combos = [(b, xs, vs, c, c3, c2, pv) for b in ("own", "sq1") for xs, vs in (("k", "k"), ("k", "w"), ("w", "k"), ("w", "w")) for c in (0.5, 1.0, 2.0, 4.0)
+              for c3 in (1.0, 2.0, 4.0) for c2 in (0.0, 1.0, 3.0) for pv in (0.5, 1.0)]
+    with Pool(int(OPT.get("procs", 4))) as pool:
+        res = [r for part in pool.imap_unordered(scan_cv_combo, combos, chunksize=4) for r in part]
+    res.sort(key=lambda r: r[0])
+    best = {}
+    for r in res:
+        key = (r[3], r[2] - r[2] % 4)
+        if len(best.setdefault(key, [])) < 3:
+            best[key].append(r)
+    rows = [[f"{r[0]:.3f}", f"{r[1]:.5f}", *r[2:15], *[f"{v:.3f}" for v in r[15:]]] for key in sorted(best) for r in best[key]]
+    write(out or f"solver/newmath/period_every_scan_cv{SUF}.csv", ["cv_score", "worst_l2_pct", "ncoef", "base", "xs", "vs", "c", "c3", "c2", "pv", "I", "J", "L", "st", "sl"] + [f"fold_{q if kind == 'k' else q[0]}_over_bar" for kind, q, _ in CVFOLDS], rows)
+    print(len(res), "structures scored with the left-out folds")
 
 
 def cmd_scan(out):
@@ -482,6 +547,19 @@ def cmd_fit(out):
             print(f"{name + suffix}: {len(tm)} numbers, worst miss over {len(R.k)} rows {abs(miss).max():.5f}% (bar {S['bar']}%)")
             forms.append([S["name"], S["base"], S["xs"], S["vs"], S["dinf"], repr(S["c"]), repr(S["c2"]), repr(S["c3"]), repr(S["pv"]), S["I"], S["J"], S["L"], S["st"], S["sl"], repr(S["C"]), repr(S["a1"]), S["Dmin"], S["bar"]])
             coefs += [[S["name"], i, j, l, repr(float(c))] for (i, j, l), c in zip(tm, co)]
+    if os.path.exists(path("solver/newmath/period_every_lowd.csv")) and "E010" in sel and sel["E010"] is not None:
+        r0 = sel["E010"]
+        for r in rd("solver/newmath/period_every_lowd.csv"):
+            dm = float(r["Dmin"])
+            if r["structure"] != "E010 structure" or dm >= 4 or not r["c"]:
+                continue
+            S = struct_of(dict(r0, c=r["c"], c3=r["c3"], c2=r["c2"], pv=r["pv"], C=r["C"], a1=r["a1"]), "L" + str(dm).replace(".", ""), "table", dm)
+            S["bar"] = float(r["worst_pct"]) * 1.2
+            R = Rows(dm); m = R.thin(); co, tm = fit(S, R, m, IT, True); miss = miss_rows(S, co, tm, R)
+            S["bar"] = float(f"{max(abs(miss).max(), 1e-4) * 1.05:.2g}")
+            print(f"{S['name']}: {len(tm)} numbers, D from {dm}, worst miss over {len(R.k)} rows {abs(miss).max():.5f}% (bar set to {S['bar']}%)")
+            forms.append([S["name"], S["base"], S["xs"], S["vs"], S["dinf"], repr(S["c"]), repr(S["c2"]), repr(S["c3"]), repr(S["pv"]), S["I"], S["J"], S["L"], S["st"], S["sl"], repr(S["C"]), repr(S["a1"]), S["Dmin"], S["bar"]])
+            coefs += [[S["name"], i, j, l, repr(float(c))] for (i, j, l), c in zip(tm, co)]
     write(FORMS, ["name", "base", "xs", "vs", "dinf", "c", "c2", "c3", "pv", "I", "J", "L", "st", "sl", "C", "a1", "Dmin", "bar"], forms)
     write(COEF, ["name", "i", "j", "l", "coefficient"], coefs)
 
@@ -513,22 +591,22 @@ def cmd_folds(out, name):
         test, miss = run_fold(S, R, kind, what)
         worst = float(abs(miss[test]).max()); perrow[test] = np.where(np.isnan(perrow[test]), abs(miss[test]), np.maximum(perrow[test], abs(miss[test])))
         passed = "" if bar is None else int(worst <= bar)
-        rows.append([name, label, int(test.sum()), "" if bar is None else bar, f"{worst:.5f}", passed])
+        hi = test & (R.D >= 5.1)
+        rows.append([name, label, int(test.sum()), "" if bar is None else bar, f"{worst:.5f}", passed, f"{abs(miss[hi]).max():.5f}" if hi.any() else ""])
         print(rows[-1], flush=True)
-    write(out or "solver/newmath/period_every_folds.csv", ["form", "fold", "rows", "bar_pct", "worst_miss_pct", "pass"], rows)
+    write(out or f"solver/newmath/period_every_folds_{name}.csv", ["form", "fold", "rows", "bar_pct", "worst_miss_pct", "pass", "worst_miss_from_D5.1_pct"], rows)
+    write(f"solver/newmath/period_every_est_{name}.csv", ["form", "region", "rows", "worst_left_out_pct", "estimate_pct"], est_rows(perrow, R, name))
     return rows, perrow, R
 
 
-def cmd_est(out, name):
-    rows, perrow, R = cmd_folds("solver/newmath/period_every_folds_" + name + ".csv", name)
+def est_rows(perrow, R, name):
     x = R.k / R.n; res = []
-    regions = [("k 2 to 3, x any", (R.kk >= 2) & (R.kk <= 3), None), ("k 4 to 11, x up to 0.5", (R.kk >= 4) & (R.kk <= 11) & (x <= 0.5), None), ("k 4 to 11, x 0.5 to 1", (R.kk >= 4) & (R.kk <= 11) & (x > 0.5) & (x <= 1), None),
-               ("k 4 to 11, x above 1", (R.kk >= 4) & (R.kk <= 11) & (x > 1), None), ("k 12 to 50", R.kk >= 12, None), ("k 1 (extrapolation)", R.kk == 1, None)]
+    regions = [("k 2 to 3, x any", (R.kk >= 2) & (R.kk <= 3)), ("k 4 to 11, x up to 0.5", (R.kk >= 4) & (R.kk <= 11) & (x <= 0.5)), ("k 4 to 11, x 0.5 to 1", (R.kk >= 4) & (R.kk <= 11) & (x > 0.5) & (x <= 1)),
+               ("k 4 to 11, x above 1", (R.kk >= 4) & (R.kk <= 11) & (x > 1)), ("k 12 to 50", R.kk >= 12), ("k 1 (extrapolation)", R.kk == 1)]
     nice = lambda v: next(c for c in (0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 5, 10, 20, 50, 100) if c >= v)
-    for lab, m, _ in regions:
+    for lab, m in regions:
         v = perrow[m & np.isfinite(perrow)]
         res.append([name, lab, int(m.sum()), f"{v.max():.5f}" if len(v) else "", nice(v.max()) if len(v) else ""])
-    write(out or "solver/newmath/period_every_est.csv", ["form", "region", "rows", "worst_left_out_pct", "estimate_pct"], res)
     return res
 
 
@@ -549,7 +627,7 @@ def cmd_plant(name="E010", amp=0.0, seed=1326):
 def cmd_check():
     bad = 0
     mut = MUT
-    for name in ("E100", "E030", "E010"):
+    for name in ["E100", "E030", "E010"] + sorted(n for n in load_forms()[0] if n.startswith("L")):
         S, tm, co, R, miss = stored_miss(name, move=6 if mut == "move" else None, swap=(6, 7) if mut == "labels" else None, tweak=(mut == "coef" and name == "E010"))
         if mut in ("move", "labels"):
             co, tm = fit(S, R, R.thin(), IT, True); miss = miss_rows(S, co, tm, R)
@@ -602,7 +680,7 @@ def lowd_one(args):
     P = design(S, R.k, R.n, w, tm, cheb=True); t = target(S, R, None, d); co, wl = lp_minimax(P, t)
     r = 100 * abs(P @ co - t) if co is not None else np.full(len(R.k), np.nan)
     per = [float(r[R.kk == k].max()) for k in (1, 2, 3)] + [float(r[R.kk >= 4].max())]
-    return [dmin, label, nc, len(R.k), f"{wl:.5f}"] + [f"{v:.5f}" for v in per]
+    return [dmin, label, nc, len(R.k), f"{wl:.5f}"] + [f"{v:.5f}" for v in per] + [repr(float(v)) for v in (q[0], q[1], q[2], q[3], S["C"], S["a1"])]
 
 
 def cmd_lowd(out):
@@ -615,7 +693,7 @@ def cmd_lowd(out):
     jobs = [(dm, lab, it, q0) for dm in (4.0, 3.5, 3.1, 3.03) for lab, it in (("E010 structure", base), ("one more power of u and of ee", bigger))]
     with Pool(int(OPT.get("procs", 4))) as pool:
         rows = pool.map(lowd_one, jobs, chunksize=1)
-    write(out or "solver/newmath/period_every_lowd.csv", ["Dmin", "structure", "numbers", "rows", "worst_pct", "worst_k1_pct", "worst_k2_pct", "worst_k3_pct", "worst_k4_up_pct"], rows)
+    write(out or "solver/newmath/period_every_lowd.csv", ["Dmin", "structure", "numbers", "rows", "worst_pct", "worst_k1_pct", "worst_k2_pct", "worst_k3_pct", "worst_k4_up_pct", "c", "c3", "c2", "pv", "C", "a1"], rows)
     for r in rows:
         print(r)
 
@@ -624,7 +702,7 @@ FORECASTS = [(4, 4.6), (5, 5.5), (6, 7.0), (7, 9.0), (8, 11.6), (10, 16.0), (11,
 
 
 def cmd_forecast(out):
-    forms, coefs = load_forms(); est = rd("solver/newmath/period_every_est.csv")
+    forms, coefs = load_forms(); est = rd("solver/newmath/period_every_est_E010.csv")
     rows = []
     for K, D in FORECASTS:
         x = K / (D - 2)
@@ -639,6 +717,8 @@ def main():
     cmd = ARGS[0] if ARGS else ""
     if cmd == "scan":
         cmd_scan(OPT.get("out")); return 0
+    if cmd == "scan_cv":
+        cmd_scan_cv(OPT.get("out")); return 0
     if cmd == "recheck":
         cmd_recheck(ARGS[1]); return 0
     if cmd == "pareto":
@@ -647,8 +727,6 @@ def main():
         cmd_fit(OPT.get("out")); return 0
     if cmd == "folds":
         cmd_folds(OPT.get("out"), OPT.get("form", "E010")); return 0
-    if cmd == "est":
-        cmd_est(OPT.get("out"), OPT.get("form", "E010")); return 0
     if cmd == "lowd":
         cmd_lowd(OPT.get("out")); return 0
     if cmd == "limits":
