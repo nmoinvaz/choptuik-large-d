@@ -14,6 +14,7 @@ of E_th,th, and E_r,th at its own lowest power (H2_0 = K_0); each is evaluated o
     mode_scalar.py translation D --states=DIR [--J= --M= --mutate=coupling|gauge]   l = 1: the closed form of the translation in every equation, lam = 1 as an eigenvalue, its eigenvector, at J, M, J - 8, M - 4
     mode_scalar.py modes L D --states=DIR [--parity=even|odd|both --J= --M= --csv=FILE]   the first three distinct physical eigenvalues of each class at (J, M), (J - 8, M), (J, M - 4)
     mode_scalar.py table --states=DIR --csv=data/mode_scalar.csv [--procs=3]   l = 2, 3, 4, 6 at D = 10000, 2002, 1114, 500, 200 (first solution)
+    mode_scalar.py modes 2 10000 --solution=second --states=DIR2 --csv=FILE   the second solution at D = 10000 (its rows are appended to data/mode_scalar.csv; DIR2/second_10000.npz from `conv.py go second_inf.npz 21:46:0.0361:10000 --out=PREFIX --name=second`)
     mode_scalar.py resid L D --states=DIR [--J= --M= --lam= --parity= --points=]   an eigenvector and the background put into the seven equations as functions of (t, r) with mpmath derivatives
     mode_scalar.py sizes L --states=DIR                          the size of each field of the eigenvector against chi at several D
     mode_scalar.py md data/mode_scalar.csv                       the tables of the note, from the CSV, with the fit of lam (D - 2) at l = 2
