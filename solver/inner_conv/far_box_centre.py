@@ -2,7 +2,7 @@
 """far_box_centre.py: the centre files of the box's nodes (#89, proof/A_far_box.md 5.13)
 
     far_box_centre.py nodes [--N=41 --box=1/173,1/98]                  the N Chebyshev nodes e_k of the box, k = 0 at the top (the largest e), the doubles of far_box_plan.cheb_nodes_in and as the exact fraction of that double
-    far_box_centre.py chain START.npz --out=DIR [--ks=0:41 --M=73 --J=90 --rho=0.05 --box= --N=]  conv.py Newton at each node's e from the state before it (the first from START, the next from the secant of the two before, as far_box_plan.Piece.run does), DIR/c<k>.npz
+    far_box_centre.py chain START.npz --out=DIR [--ks=0:41 --down=1 --M=73 --J=90 --rho=0.05 --box= --N=]  conv.py Newton at each node's e from the state before it (the first from START, the next from the secant of the two before, as far_box_plan.Piece.run does), DIR/c<k>.npz (--down=1 runs k from the top of the range down, from START at a nearby e)
     far_box_centre.py plan DIR --out=PLAN.json --J= --M= --M2= --Lm= --N1= --J0=   PLAN.json of far_box_job.py merge for the nodes whose DIR/c<k>.npz exist (id n<k>, the sha256 of each file)
     far_box_centre.py check [--mutate=nodes|order]                      planted checks of the node list and the plan; exit 1 when one fails
 
@@ -45,13 +45,13 @@ def chain():
     N, (a, b) = int(KW.get("N", 41)), box(); es = nodes(N, a, b); lo, hi = (int(v) for v in KW.get("ks", f"0:{N}").split(":"))
     M, J, rho = int(KW.get("M", 73)), int(KW.get("J", 90)), float(KW.get("rho", 0.05)); out = KW["out"]; os.makedirs(out, exist_ok=True)
     cur = conv.load(POS[1]); hist = []
-    for k in range(lo, hi):
+    for k in (range(hi - 1, lo - 1, -1) if KW.get("down") == "1" else range(lo, hi)):
         t0 = time.time(); e = es[k]; t = conv.Conv(M, J, rho, e)
         if len(hist) >= 2: (ea_, xa), (eb_, xb) = hist[-2], hist[-1]; x = xb + (e - eb_) * (xb - xa) / (eb_ - ea_)
         elif hist: x = hist[-1][1]
         else: x = t.lift(*cur)
         x, r, st = t.newton(x); hist.append((e, x))
-        conv.save(os.path.join(out, f"c{k}.npz"), t, x); cur = (t, x)
+        conv.save(os.path.join(out, f"t{k}.npz"), t, x); os.replace(os.path.join(out, f"t{k}.npz"), os.path.join(out, f"c{k}.npz")); cur = (t, x)
         print(f"k {k} e {e!r} D {2 + 1 / e:.9f} M {M} J {J}: |R| {r:.1e} step {st:.1e} Delta {2 * np.pi / x[t.n]:.13f} {time.time() - t0:.0f} s", flush=True)
     return 0
 
