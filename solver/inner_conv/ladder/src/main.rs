@@ -9,13 +9,18 @@
 //! LADDER_NUM=fixed (the default) solves in fixed point of 4 fraction and 2 integer words, LADDER_NUM=od in octo-double,
 //! LADDER_NUM=big in binary floating point of 5 limbs (320 bits) and LADDER_NUM=dd in double-double. f64 = 1 needs dd.
 //! Fixed point starts again with 4 + 3 or 6 + 4 words when a number passes the integer words, and says which it took.
-//! LADDER_WORDS=F,I takes that one size instead: the higher solutions at infinity need more than 6 fraction words.
+//! LADDER_WORDS=F,I takes that one size instead: the higher solutions at infinity need more than 6 fraction words, and the first
+//! steps of a solve from a leap more than 4 integer words. F + I is at most 15, the largest Big<N> of multidouble. A step that
+//! reaches 2^(64 I - 24) ends the run.
 //!
 //! IN, OUT: "M J a", omega, then for each power j = 0..J the re and im of the K harmonics of Y_j and then of Z_j. Y_(0,1) is real
 //! (conv_v.py's state has it imaginary). LADDER_FAULT=1 puts an error into a product (conv_v.py must find it), LADDER_FAULT=2 leaves
 //! omega's weights out of the elimination (exit 1), LADDER_FAULT=3 lets a step with float64 parts end the run (exit 1), LADDER_FAULT=4
 //! leaves one product out of the float64 parts. LADDER_NOISE adds that much noise to every residual. Exit 1 without convergence, and
 //! then nothing is written.
+//!
+//! LADDER_DRAFT=1 writes a draft once a taken step is below tol although |R| is not small enough, and exits 3. Its first line is
+//! "M J a draft". It is a start for a solve with more fraction words, not a solution.
 
 use ladder::ladder::{newton_step, top_of, values, Fault, Problem, Run, Step, Tables};
 use ladder::num::{Binary, Double, DoubleDouble, Fix, Num, OctoDouble};
@@ -71,7 +76,7 @@ fn sized(name: &str, args: &[String]) -> i32 {
             }
         };
     }
-    sizes!(4 2 6, 4 3 7, 5 4 9, 6 4 10, 7 4 11, 8 4 12, 9 4 13, 10 4 14, 10 5 15, 11 4 15, 12 3 15)
+    sizes!(4 2 6, 4 3 7, 5 4 9, 6 4 10, 7 4 11, 8 4 12, 9 4 13, 5 8 13, 10 4 14, 6 8 14, 10 5 15, 11 4 15, 12 3 15)
 }
 
 /// the fixed point of the first size that holds the solve, from the start each time
@@ -138,7 +143,7 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
         println!("no input");
         return Some(2);
     };
-    let mut words = input.split_ascii_whitespace();
+    let mut words = input.split_ascii_whitespace().peekable();
     let mut head = || words.next().unwrap_or("");
     let (Ok(m_), Ok(j), Ok(a)) = (
         head().parse::<usize>(),
@@ -148,6 +153,7 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
         println!("no input");
         return Some(2);
     };
+    words.next_if_eq(&"draft");
     let n = 2 * m_.div_ceil(2);
     let mut large = false;
     let mut read = || -> Option<N::T> {
@@ -329,8 +335,18 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
             1e300
         };
         before = res;
-        if !(big < 1e60) {
-            break;
+        // a step this large has left the integer words; the other types stop only at infinity or NaN
+        let limit = N::INTEGER_BITS.map_or(f64::INFINITY, |bits| 2f64.powi(bits - 24));
+        if !(big < limit) {
+            let Some(bits) = N::INTEGER_BITS else {
+                break;
+            };
+            println!(
+                "the step reaches {}: too large for {} integer words",
+                text::e(big, 2),
+                bits / 64
+            );
+            return None;
         }
         // only a step that was taken counts: an estimate from the last two misses errors in rows of large gain
         if moved < tol && (!cheap || fault == Fault::Accept) {
@@ -339,6 +355,7 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
         }
     }
     drop((parts, rough));
+    let mut draft = false;
     if done {
         // small steps alone do not show that the equations hold
         let mut v = Run::of(&tables, &y, &z);
@@ -347,14 +364,16 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
         println!("solved to |R| {}", text::e(res, 2));
         let finite = cfg!(feature = "mutate_nan") || w.to_f64().is_finite();
         done = res < N::SOLVED && finite;
+        draft = !done && finite && env("LADDER_DRAFT") == "1";
     }
-    if !done {
+    if !done && !draft {
         println!("no convergence, nothing written");
         return Some(1);
     }
     let written = (|| -> std::io::Result<()> {
         let mut out = std::io::BufWriter::new(std::fs::File::create(&args[1])?);
-        writeln!(out, "{m_} {j} {}", text::g17(a))?;
+        let mark = if draft { " draft" } else { "" };
+        writeln!(out, "{m_} {j} {}{mark}", text::g17(a))?;
         writeln!(out, "{}", N::text(w))?;
         for k in 0..=j {
             for &x in y[k].iter().chain(&z[k]) {
@@ -366,6 +385,10 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
     if let Err(e) = written {
         println!("cannot write {}: {e}", args[1]);
         return Some(2);
+    }
+    if draft {
+        println!("a draft is written, not a solution");
+        return Some(3);
     }
     Some(0)
 }
