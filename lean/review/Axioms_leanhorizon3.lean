@@ -52,6 +52,7 @@ noncomputable section
 #print axioms Ag_uniform
 #print axioms Pf_uniform
 #print axioms horizon_field_flip
+#print axioms horizon_field_flip_uniform
 #print axioms rayℓ_continuous
 #print axioms rayℓ_nonneg
 #print axioms exp_ray
@@ -61,6 +62,7 @@ noncomputable section
 #print axioms instPh_hasDerivAt
 #print axioms mA_zero_data
 #print axioms capstone_instance
+#print axioms capstone_instance_uniform
 end
 end DSS.HorizonFieldFlip
 

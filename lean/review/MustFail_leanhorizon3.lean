@@ -6,7 +6,7 @@ import DSS.HorizonFieldFlip
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanhorizon3.lean     -- exit 1, with 45 errors
+    lake env lean review/MustFail_leanhorizon3.lean     -- exit 1, with 47 errors
 
 Made by `review/make_mustfail_leanhorizon3.py` from the sources.
 -/
@@ -386,6 +386,47 @@ theorem wrong_horizon_field_flip {D h x τ₀ B C c a P Ag W A₀ : ℝ} {γ pP 
   have h2 := hBm τ hτ 0
   calc |m τ 0 - mA h (D - 2) (γ τ) (pP τ) 0| ≤ |m τ 0| + |mA h (D - 2) (γ τ) (pP τ) 0| := abs_sub _ _
     _ ≤ _ := add_le_add this h2
+theorem wrong_horizon_field_flip_uniform {D h Θ x τ₀ C c a A₀ : ℝ} {γ pP b g p K m : ℝ → ℝ → ℝ} {A Kr μr ℓ ph : ℝ → ℝ}
+    (hh : 0 < h) (hΘ : 0 < Θ) (hD : 2 < D) (hx : x < 1)
+    (hγj : Continuous fun y : ℝ × ℝ => γ y.1 y.2) (hγτ : ∀ τ s, γ (τ + Θ) s = γ τ s) (hγs : ∀ τ s, γ τ (s + h) = γ τ s)
+    (hpPj : Continuous fun y : ℝ × ℝ => pP y.1 y.2)
+    (hpPτ : ∀ τ s, pP (τ + Θ) s = pP τ s ∨ pP (τ + Θ) s = -pP τ s) (hpPa : ∀ τ s, pP τ (s + h) = -pP τ s)
+    (hmc : Continuous fun τ => m τ 0) (hmτ : ∀ τ, |m (τ + Θ) 0| = |m τ 0|)
+    (hbpos : ∀ τ, τ₀ ≤ τ → ∀ s, 0 < b τ s) (hbper : ∀ τ, τ₀ ≤ τ → Function.Periodic (b τ) (2 * h))
+    (hbd : ∀ τ, τ₀ ≤ τ → ∀ s, HasDerivAt (b τ) (b τ s * (2 * pP τ s ^ 2 - γ τ s)) s)
+    (hxdef : ∀ τ, τ₀ ≤ τ → x = mean (2 * h) (fun s => 2 * pP τ s ^ 2))
+    (hgc : ∀ τ, τ₀ ≤ τ → Continuous (g τ)) (hpc : ∀ τ, τ₀ ≤ τ → Continuous (p τ))
+    (hK : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s → HasDerivWithinAt (K τ) (K τ s * (1 - g τ s)) (Ici 0) s)
+    (hKcone : ∀ τ, τ₀ ≤ τ → K τ 0 = 1) (hc : 0 < c) (ha : 0 < a)
+    (hgrow : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K τ s)
+    (hrate : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s → |g τ s - γ τ s| ≤ C / K τ s)
+    (hratep : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s → |p τ s - pP τ s| ≤ C / K τ s)
+    (hm : ∀ τ, τ₀ ≤ τ → ∀ s, 0 ≤ s →
+      HasDerivWithinAt (m τ) ((1 - g τ s - (D - 2) / 2) * m τ s - (D - 2) / 2 * p τ s) (Ici 0) s)
+    (hε1 : eps (D - 2) x < 1) (hA₀ : 0 < A₀)
+    (hAlim : ∀ τ, τ₀ ≤ τ →
+      Tendsto (fun s => (m τ s - mA h (D - 2) (γ τ) (pP τ) s) / Eg (D - 2) (g τ) s) atTop (𝓝 (A τ)))
+    (hA : ∀ τ, τ₀ ≤ τ → A₀ ≤ |A τ|)
+    (hKr : ∀ τ, τ₀ ≤ τ → Kr τ = K τ (τ + ℓ τ))
+    (hμr : ∀ τ, τ₀ ≤ τ → μr τ = m τ (τ + ℓ τ) - mA h (D - 2) (γ τ) (pP τ) (τ + ℓ τ))
+    (hℓ : ∀ τ, τ₀ ≤ τ → HasDerivAt ℓ (-(1 / Kr τ)) τ) (hray : ∀ τ, τ₀ ≤ τ → 0 ≤ τ + ℓ τ)
+    (hℓlo : ∃ ℓlo : ℝ, ∀ τ, τ₀ ≤ τ → ℓlo ≤ ℓ τ)
+    (hKrc : ContinuousOn Kr (Ici τ₀)) (hμc : ContinuousOn μr (Ici τ₀))
+    (hph : ∀ τ, τ₀ ≤ τ → HasDerivAt ph (-(μr τ / Kr τ)) τ) : ¬ ((∃ ℓinf : ℝ, Tendsto ℓ atTop (𝓝 ℓinf) ∧ ∀ τ, τ₀ ≤ τ → ℓ τ - ℓinf = ∫ t in Ioi τ, 1 / Kr t) ∧
+    ∃ c' C' τ₁ phI : ℝ, 0 < c' ∧ τ₀ ≤ τ₁ ∧ Tendsto ph atTop (𝓝 phI) ∧ ∀ τ, τ₁ ≤ τ →
+      c' * (∫ t in Ioi τ, 1 / Kr t) ^ ((D - 2) / (2 * (1 - x))) ≤ |ph τ - phI| ∧
+      |ph τ - phI| ≤ C' * (∫ t in Ioi τ, 1 / Kr t) ^ ((D - 2) / (2 * (1 - x)))) := by
+  obtain ⟨Ag, hAg⟩ := Ag_uniform (n := D - 2) hΘ hh hγj hγτ hγs
+  obtain ⟨P, hP⟩ := P_uniform hΘ hh hpPj hpPτ hpPa
+  obtain ⟨W, hW⟩ := W_uniform hΘ hmc hmτ
+  have hγ2 : ∀ τ s, γ τ (s + 2 * h) = γ τ s := fun τ s => by
+    rw [show s + 2 * h = s + h + h by ring, hγs, hγs]
+  obtain ⟨B, hB⟩ := Pf_uniform (T := 2 * h) hΘ (by positivity) hγj hγτ hγ2
+  exact horizon_field_flip hh hD hx (hγc := fun τ _ => hγj.comp (Continuous.prodMk_right τ))
+    (hγp := fun τ _ s => hγs τ s) (hpPc := fun τ _ => hpPj.comp (Continuous.prodMk_right τ))
+    (hpPa := fun τ _ => hpPa τ) (hAg := fun τ _ => hAg τ) (hP := fun τ _ => hP τ) (hW := fun τ _ => hW τ)
+    (hB := fun τ _ => hB τ) hbpos hbper hbd hxdef hgc hpc hK hKcone hc ha hgrow hrate hratep hm hε1 hA₀ hAlim hA hKr hμr hℓ
+    hray hℓlo hKrc hμc hph
 theorem wrong_rayℓ_continuous : ¬ (Continuous rayℓ) :=
   Continuous.log (by fun_prop) (fun τ => (by positivity : (0 : ℝ) < 1 + Real.exp (-τ)).ne')
 theorem wrong_rayℓ_nonneg (τ : ℝ) : ¬ (0 ≤ rayℓ τ) :=
@@ -438,6 +479,41 @@ theorem wrong_capstone_instance {D : ℝ} (hD : 2 < D) (hD6 : D < 6) : ¬ ((∃ 
     (fun _ _ => continuous_const) (fun _ _ => continuous_const)
     (fun _ _ s _ => by simpa using (Real.hasDerivAt_exp s).hasDerivWithinAt) (fun _ _ => by simp)
     one_pos one_pos (fun _ _ s => by simp [Pf, Phi, mean])
+    (fun _ _ s _ => by simp) (fun _ _ s hs => by simp) (fun _ _ s hs => by simp)
+    (fun _ _ s _ => ?_) ?_ one_pos ?_ (fun _ _ => by simp) (fun _ _ => rfl)
+    (fun τ _ => by simp [instμ, mA_zero_data]) (fun τ _ => rayℓ_hasDerivAt τ)
+    (fun τ _ => ray_nonneg τ) ⟨0, fun τ _ => rayℓ_nonneg τ⟩ ?_ (instμ_continuous D).continuousOn
+    (fun τ _ => instPh_hasDerivAt D τ)
+  · have h1 := ((hasDerivAt_id s).const_mul (1 - (D - 2) / 2)).exp
+    refine h1.hasDerivWithinAt.congr_deriv ?_
+    simp only [id]; ring
+  · unfold eps
+    rw [div_lt_one (by norm_num)]
+    linarith
+  · intro τ _
+    refine tendsto_const_nhds.congr (fun s => ?_)
+    simp only [mA_zero_data, sub_zero, Eg, Eint]
+    rw [intervalIntegral.integral_const, smul_eq_mul]
+    rw [← Real.exp_sub]
+    simp only [sub_zero, mul_comm s]
+    simp
+  · have := rayℓ_continuous
+    exact (by fun_prop : Continuous fun τ => Real.exp (τ + rayℓ τ)).continuousOn
+theorem wrong_capstone_instance_uniform {D : ℝ} (hD : 2 < D) (hD6 : D < 6) : ¬ ((∃ ℓinf : ℝ, Tendsto rayℓ atTop (𝓝 ℓinf) ∧
+      ∀ τ, 0 ≤ τ → rayℓ τ - ℓinf = ∫ t in Ioi τ, 1 / Real.exp (t + rayℓ t)) ∧
+    ∃ c' C' τ₁ phI : ℝ, 0 < c' ∧ 0 ≤ τ₁ ∧ Tendsto (instPh D) atTop (𝓝 phI) ∧ ∀ τ, τ₁ ≤ τ →
+      c' * (∫ t in Ioi τ, 1 / Real.exp (t + rayℓ t)) ^ ((D - 2) / (2 * (1 - 0))) ≤ |instPh D τ - phI| ∧
+      |instPh D τ - phI| ≤ C' * (∫ t in Ioi τ, 1 / Real.exp (t + rayℓ t)) ^ ((D - 2) / (2 * (1 - 0)))) := by
+  refine horizon_field_flip_uniform (D := D) (h := 1) (Θ := 1) (x := 0) (τ₀ := 0) (C := 0) (c := 1) (a := 1) (A₀ := 1)
+    (γ := fun _ _ => 0) (pP := fun _ _ => 0) (b := fun _ _ => 1) (g := fun _ _ => 0) (p := fun _ _ => 0)
+    (K := fun _ s => Real.exp s) (m := fun _ s => Real.exp ((1 - (D - 2) / 2) * s)) (A := fun _ => 1)
+    (Kr := fun τ => Real.exp (τ + rayℓ τ)) (μr := instμ D) (ℓ := rayℓ) (ph := instPh D)
+    one_pos one_pos hD (by norm_num) continuous_const (fun _ _ => rfl) (fun _ _ => rfl) continuous_const
+    (fun _ _ => Or.inl rfl) (fun _ _ => by simp) continuous_const (fun _ => rfl)
+    (fun _ _ _ => one_pos) (fun _ _ => fun _ => rfl) (fun _ _ s => by simpa using hasDerivAt_const s (1 : ℝ))
+    (fun _ _ => by simp [mean]) (fun _ _ => continuous_const) (fun _ _ => continuous_const)
+    (fun _ _ s _ => by simpa using (Real.hasDerivAt_exp s).hasDerivWithinAt) (fun _ _ => by simp)
+    one_pos one_pos
     (fun _ _ s _ => by simp) (fun _ _ s hs => by simp) (fun _ _ s hs => by simp)
     (fun _ _ s _ => ?_) ?_ one_pos ?_ (fun _ _ => by simp) (fun _ _ => rfl)
     (fun τ _ => by simp [instμ, mA_zero_data]) (fun τ _ => rayℓ_hasDerivAt τ)
