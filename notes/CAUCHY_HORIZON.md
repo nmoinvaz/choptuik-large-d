@@ -86,8 +86,12 @@ solution forced by P and a free part that falls like $`e^{-(n/2-1+\bar g)s}`$, a
 the horizon the mean of g is x, by the mean of the first equation over a period. Before the horizon the two means
 differ, by up to 5×10⁻³ of x at the end of a run (solution 3, D 3.2), and the table's x is the mean of 2p². So the free
 part of m goes like $`K^{-\varepsilon}`$ with ε = (n/2 − 1 + x)/(1 − x), and the distance to the horizon goes like 1/K.
-At n = 2 this is Eq. (42) of [1], and the argument is theirs. For D < 4 it needs the free part to be there. It is: from
-K ≈ 10¹¹ to 10¹⁷ the largest |m| grows like K^0.3500 at D 3.3 and like K^0.2000 at D 3.6.
+At n = 2 this is Eq. (42) of [1], and the argument is theirs. At ε = 0 the free part is periodic too, and a periodic
+forcing could make m grow like ln K. It does not here: p changes sign after half an echo and the free part does not, so
+the two halves of the forcing cancel. The step from these equations to the field is *proved in Lean* for ε < 1, with the
+approach to the limit and a free part that is not 0 as hypotheses ([FORMAL.md](../proof/FORMAL.md), rows 109 to 114).
+For D < 4 it needs the free part to be there. It is: from K ≈ 10¹¹ to 10¹⁷ the largest |m| grows like K^0.3500 at D 3.3
+and like K^0.2000 at D 3.6.
 
 **Curvature.** The curvature scalar is proportional to p m/(r² b). p and b tend to finite periodic functions, so it
 grows like m.
