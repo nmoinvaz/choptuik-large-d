@@ -1060,6 +1060,13 @@ def floor(logs):
             continue
         spread[n] = max(d) - min(d)
         print(f"solution {n}: d {min(d):.2f} to {max(d):.2f} from {len(d)} steps")
+    if len(spread) > 1 and max(spread.values()) <= 1:
+        low, top = sorted(spread)[-2:]
+        d0, d1 = (float(np.mean([float(r[6]) for r in rows if r[0] == n])) for n in (low, top))
+        slope = (d1 - d0) / (top - low)
+        print(f"d {d0:.2f} at {low}, {d1:.2f} at {top}, {slope:.3f} a solution")
+        for F in range(4, 13):
+            print(f"  {F:2} words keep the floor below 1e-22 up to solution {top + math.floor((per * F - 22 - d1) / slope)}")
     if rows and "mutate" not in OPT:
         head = "solution F I from state_words step d seconds".split()
         with open(f"{HERE}/data/ladder_inf_high_floor.csv", "w", newline="") as f:
