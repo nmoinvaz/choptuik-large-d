@@ -20,6 +20,7 @@ factorizes the pencil M(z) in float64.  From about solution 15 on that loses the
 import hashlib
 import os
 import sys
+import tempfile
 import time
 from decimal import Decimal
 from fractions import Fraction
@@ -431,94 +432,76 @@ class FieldDD:
         free = z + mf.FREE + 2 * np.arange(s.J + 1)[:, None] + 1j * s.mu[None, :] * s.omega
         return v - np.sum(np.log(free)) - np.sum(np.log(free + 1))
 
-    def residual_rows(s, P, z4, bcol, brow):
-        """the bordered matrix's block rows, kept when the matrix is small enough, else made again at every product"""
-        if P.N + 1 > s.cache_rows:
+    def m_rows(s, P, z4):
+        """the block rows of T = M^T, kept when the matrix is small enough, else made again at every product"""
+        if P.N > s.cache_rows:
             return None
-        return [P.rows(g, z4, bcol, brow) for g in range(P.J + 2)]
+        return [P.rows(g, z4) for g in range(P.J + 1)]
 
-    def bordered_solve(s, P, f, z4, bcol, brow, rows, kind, tol=1e-29, maxit=16):
-        """x with [[M, b], [c^T, 0]] x = e to double-double accuracy by refinement with the factors f; returns x (four arrays), the sizes of the corrections, and whether
-        they fell"""
-        N = P.N
-        e = np.zeros(N + 1, complex); e[-1] = 1
-        x = [np.zeros(N + 1) for _ in range(4)]
-        r = e
-        sizes = []
-        for it in range(maxit):
-            dx = f.solve_t(r)
-            x = mdd.cadd(x, cfrom_(dx))
-            sizes.append(float(np.abs(dx).max() / np.abs(ctop_(x)).max()))
-            if sizes[-1] < tol or (len(sizes) > 3 and sizes[-1] < 1e-24 and sizes[-1] > 0.3 * sizes[-2]):
-                return x, sizes, True
-            if len(sizes) > 2 and sizes[-1] > 0.3 * sizes[-2] or not np.isfinite(sizes[-1]):
-                return x, sizes, False
-            Bx = s.tt_mul(P, z4, x, bcol, brow, rows)
-            r = ctop_(mdd.cadd(cfrom_(e), Bx, -1))
-        return x, sizes, sizes[-1] < 1e-20
-
-    def tt_mul(s, P, z4, x, bcol, brow, rows):
-        if rows is None:
-            return P.tt_mul(z4, x, bcol, brow)
+    def m_mul(s, P, z4, x, rows):
+        """M(z) x in double-double (x: four arrays of length N)"""
         n, J, N = P.n, P.J, P.N
-        y = [np.zeros(N + 1) for _ in range(4)]
-        for g in range(J + 2):
-            R = rows[g]
-            if g == J + 1:
-                xg = [v[N:N + 1] for v in x]; lo = 0
-            else:
-                xg = [v[g * n:(g + 1) * n] for v in x]; lo = max(g - 1, 0) * n
-            c = mdd.mv([np.ascontiguousarray(r.T) for r in R], xg)
+        y = [np.zeros(N) for _ in range(4)]
+        for g in range(J + 1):
+            R = rows[g] if rows is not None else P.rows(g, z4)
+            lo = max(g - 1, 0) * n
+            c = mdd.mv([np.ascontiguousarray(r.T) for r in R], [v[g * n:(g + 1) * n] for v in x])
             new = mdd.cadd([v[lo:] for v in y], c)
             for v, w in zip(y, new):
                 v[lo:] = w
         return y
 
-    def newton(s, z, tj, mutate="", steps=12):
-        """the root of g(z), [[M, b], [c^T, 0]] [x; g] = [0; 1], by Newton with the solves refined in double-double; returns z and the size of the last step.  The
-        double-double root is s.root"""
+    def newton(s, z, tj, mutate="", steps=40):
+        """a root of det M(z) as the eigenpair (x, z) of M(z) x = 0, w^H x = 1 by Newton: the residual M(z) x is formed in double-double, the correction from the
+        bordered matrix [[M, M' x], [w^H, 0]] of one factorization (float64 LU while that contracts and the matrix is small, else HessenbergCLu), chord until the steps
+        stop falling.  x starts from inverse iteration at z.  Returns z and the size of the last step; the double-double root is s.root.  (Newton on the bordered g(z)
+        of State.newton needs border vectors that are the eigenvectors, and even then g is a pole beside its zero at J 120: see notes in the module docstring)"""
         P = s.pencil_of(tj, mutate)
         N = P.N
-        rng = np.random.default_rng(1)
-        b, c = (rng.standard_normal(N) + 1j * rng.standard_normal(N) for _ in range(2))
         z4 = dd_complex(complex(z))
         kind = s.kind if s.kind != "auto" else ("f64" if N + 1 <= s.limit64 else "dd")
-        last, size, f, dz_prev, ratio = np.inf, np.inf, None, np.inf, 0.0
-        s.stats = dict(factorizations=0, products=0, kind=kind, switched=0)
+        s.stats = dict(factorizations=0, kind=kind, switched=0, residual=None)
+        f0 = factor(P, z4, None, None, kind)
+        s.stats["factorizations"] += 1
+        x = np.random.default_rng(5).standard_normal(N) + 1j * np.random.default_rng(6).standard_normal(N)
+        for _ in range(4):
+            x = f0.solve_t(x); x /= np.linalg.norm(x)
+        del f0
+        xd = cfrom_(x)
+        w = x / np.vdot(x, x).real
+        f, last, size, ratio, hist = None, np.inf, np.inf, 0.0, []
         for it in range(steps):
-            fresh = f is None or abs(dz_prev) > 1e-6 or ratio > 0.1
-            if fresh:
-                f = None; s.stats["factorizations"] += 1
-                f = factor(P, z4, c, b, kind)
-            rows = s.residual_rows(P, z4, c, b)
-            x, sizes, ok = s.bordered_solve(P, f, z4, c, b, rows, kind)
-            if not ok and not fresh:
-                f = factor(P, z4, c, b, kind); s.stats["factorizations"] += 1
-                x, sizes, ok = s.bordered_solve(P, f, z4, c, b, rows, kind)
-            if not ok and kind == "f64":
-                kind = s.stats["kind"] = "dd"; s.stats["switched"] += 1
-                f = factor(P, z4, c, b, kind); s.stats["factorizations"] += 1
-                x, sizes, ok = s.bordered_solve(P, f, z4, c, b, rows, kind)
-            s.stats["products"] += len(sizes) - 1
-            ratio = sizes[1] / sizes[0] if len(sizes) > 1 else 0.0
-            e = np.zeros(N + 1, complex); e[-1] = 1
-            y = f.solve(e)
-            xc = ctop_(x)
-            g = complex(x[0][N] + x[1][N], x[2][N] + x[3][N])
-            dMx = P.derivative(z4, xc[:N])
-            dz = g / (y[:N] @ dMx)
-            if abs(dz) > 0.25:
-                dz *= 0.25 / abs(dz)
+            rows = s.m_rows(P, z4)
+            r = s.m_mul(P, z4, xd, rows)
+            nr = complex(np.vdot(w, ctop_(xd)) - 1)
+            rhs = np.concatenate([-ctop_(r), [-nr]])
+            if f is None or ratio > 0.1:
+                x64 = ctop_(xd)
+                dMx = P.derivative(z4, x64)
+                f = factor(P, z4, w.conj(), dMx, s.stats["kind"])
+                s.stats["factorizations"] += 1
+            sol = f.solve_t(rhs)
+            if not np.all(np.isfinite(sol)):
+                f = None; ratio = 1.0
+                continue
+            dz = sol[N]
+            if abs(dz) > 0.1:
+                sol = sol * (0.1 / abs(dz)); dz = sol[N]
+            xd = mdd.cadd(xd, cfrom_(sol[:N]))
             z4 = dd_shift(z4, dz)
-            size = abs(dz); dz_prev = size
-            if abs(size) > 1e-3:
-                b, c = y[:N] / np.linalg.norm(y[:N]) * np.sqrt(N), xc[:N] / np.linalg.norm(xc[:N]) * np.sqrt(N)
-                f = None
-            if size < 1e-28 or (size > last / 4 and size < 1e-22):
+            size = abs(dz); ratio = size / last if np.isfinite(last) else 0.0
+            hist.append(size)
+            s.stats["residual"] = float(np.linalg.norm(ctop_(r)) / np.linalg.norm(ctop_(xd)))
+            if size < 1e-27 or (size > last / 2 and size < 1e-20 and it > 2):
                 break
+            if ratio > 0.1 and size > 1e-6:
+                f = None
             last = size
-        s.root = z4
-        s.stats.update(steps=it + 1, last_step=size, corrections=sizes)
+            if size > 1e-6 and it < 6:
+                x64 = ctop_(xd); w = x64 / np.vdot(x64, x64).real
+                f = None
+        s.root = z4; s.eigenvector = xd
+        s.stats.update(steps=it + 1, last_step=size, sizes=hist)
         return dd_value(z4), size
 
     def around(s, z, tj, count=8, basis=48, mutate=""):
@@ -688,10 +671,24 @@ def scan_tj(path, kw):
     return 0
 
 
+def diff(a, kw):
+    """compares the roots of two spectrum files (json of mode_field.py or of this module): each root of A against the nearest of B (mod 2 i omega is not taken),
+    the largest and the sum of the differences; exit 1 if the largest is above --max or below --min (the control: an f64 run against an exact one must be above 1e-14)"""
+    A, B = json.load(open(a)), json.load(open(kw["with"]))
+    za = [complex(e["re"], e["im"]) for e in A["eigen"]]; zb = [complex(e["re"], e["im"]) for e in B["eigen"]]
+    rows = sorted(((min(abs(z - w) for w in zb), z) for z in za), key=lambda r: -r[1].real)
+    worst = max(r[0] for r in rows)
+    for d, z in rows:
+        say(f"  lam {z.real:+.12f} {z.imag:+.12f}i  nearest root of B {d:.1e} away")
+    say(f"{len(za)} roots of A, {len(zb)} of B; largest difference {worst:.2e}")
+    ok = worst <= float(kw.get("max", np.inf)) and worst >= float(kw.get("min", 0.0)) and len(za) == len(zb)
+    say(("PASS" if ok else "FAIL") + " diff")
+    return 0 if ok else 1
+
+
 def patched(cmd, path, kw):
     """mode_field.py's spectrum, walk and table with this module's State: the solves are double-double"""
-    if "cache" in kw:
-        os.environ["MODE_FIELD_DD_CACHE"] = os.path.abspath(kw["cache"])
+    os.environ["MODE_FIELD_DD_CACHE"] = os.path.abspath(kw.get("cache") or os.path.join(tempfile.gettempdir(), "mode_field_dd_cache"))
     if "factor" in kw:
         os.environ["MODE_FIELD_DD_FACTOR"] = kw["factor"]
     mf.State = lambda p, J, M: FieldDD(p, J, M)
@@ -705,12 +702,12 @@ def attach(path, J, M):
 
 def main():
     arg, kw = options(sys.argv[1:])
-    if len(arg) != 2 or arg[0] not in ("check", "entries", "bench", "tj", "spectrum", "walk", "table"):
+    if len(arg) != 2 or arg[0] not in ("check", "entries", "bench", "tj", "diff", "spectrum", "walk", "table"):
         print(__doc__)
         return 2
     if arg[0] in ("spectrum", "walk", "table"):
         return patched(arg[0], arg[1], kw)
-    return dict(check=check, entries=entries, bench=bench, tj=scan_tj)[arg[0]](arg[1], kw)
+    return dict(check=check, entries=entries, bench=bench, tj=scan_tj, diff=diff)[arg[0]](arg[1], kw)
 
 
 if __name__ == "__main__":
