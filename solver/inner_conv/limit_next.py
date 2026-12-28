@@ -15,6 +15,7 @@ finite D unchanged: that is an assumption, not derived.  No period at finite D e
     limit_next.py check [--mutate=corner|order|path]    controls: a_k = b = 0; I_1 left out; the path below the cone
     limit_next.py table [--csv=data/limit_next.csv]     predicted against solved periods
     limit_next.py forecast SOLUTION D ...               Delta at D
+    limit_next.py forecasts [--csv=data/limit_curve_forecast2.csv]     solutions 15 to 50, written before their solves
 """
 import csv
 import math
@@ -119,10 +120,18 @@ def table(out):
     f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n"); c.writerow(["solution", "D", "k_over_n", "Delta_solved", "Delta_law", "miss_percent"]); c.writerows(lines)
 
 
+def forecasts(out):
+    f = open(out, "w", newline="") if out else sys.stdout; print("solution,D,k_over_n,two_orders", file=f)
+    for k in (15, 20, 30, 40, 50):
+        T = periods(k, [k / x + 2 for x in (.05, .1, .2, .4)])
+        for x in (.05, .1, .2, .4): print(f"{k},{k / x + 2:g},{x},{T[k / x + 2]:.5f}", file=f)
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[:1] == ["check"]: sys.exit(1 if check() else 0)
     elif a[:1] == ["table"]: table(next((v.split("=", 1)[1] for v in sys.argv if v.startswith("--csv=")), ""))
+    elif a[:1] == ["forecasts"]: forecasts(next((v.split("=", 1)[1] for v in sys.argv if v.startswith("--csv=")), ""))
     elif a[:1] == ["forecast"]:
         for D, d in periods(int(a[1]), [float(v) for v in a[2:]]).items(): print(f"solution {a[1]} D {D:g}: Delta {d:.5f}")
     else: sys.exit(__doc__)
