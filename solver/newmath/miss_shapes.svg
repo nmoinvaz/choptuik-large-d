@@ -83,26 +83,26 @@
 <circle cx="432.9" cy="178.0" r="5" fill="#eb6834"><title>b: rule 0.0616%</title></circle>
 <circle cx="416.2" cy="178.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>b: bend, v = k: 0.0367%</title></circle>
 <circle cx="362.4" cy="178.0" r="5" fill="#2a78d6"><title>b: bend, variable chosen from earlier rows: 0.00692%</title></circle>
-<text x="16.0" y="206.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">e3 walk's u0 *</text>
-<line x1="563.1" y1="202.0" x2="602.2" y2="202.0" stroke="#e7e6e2" stroke-width="3"/>
-<circle cx="602.2" cy="202.0" r="5" fill="#eb6834"><title>e3: rule 11.7%</title></circle>
-<circle cx="604.2" cy="202.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>e3: bend, v = k: 12.4%</title></circle>
-<circle cx="563.1" cy="202.0" r="5" fill="#2a78d6"><title>e3: bend, variable chosen from earlier rows: 3.48%</title></circle>
-<text x="16.0" y="230.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">e2 walk's cone_min *</text>
-<line x1="566.3" y1="226.0" x2="595.0" y2="226.0" stroke="#e7e6e2" stroke-width="3"/>
-<circle cx="595.0" cy="226.0" r="5" fill="#eb6834"><title>e2: rule 9.36%</title></circle>
-<circle cx="580.9" cy="226.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>e2: bend, v = k: 6.05%</title></circle>
-<circle cx="566.3" cy="226.0" r="5" fill="#2a78d6"><title>e2: bend, variable chosen from earlier rows: 3.85%</title></circle>
-<text x="16.0" y="254.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">e1 walk's cone_max *</text>
-<line x1="591.3" y1="250.0" x2="615.6" y2="250.0" stroke="#e7e6e2" stroke-width="3"/>
-<circle cx="615.6" cy="250.0" r="5" fill="#eb6834"><title>e1: rule 17.7%</title></circle>
-<circle cx="609.0" cy="250.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>e1: bend, v = k: 14.4%</title></circle>
-<circle cx="591.3" cy="250.0" r="5" fill="#2a78d6"><title>e1: bend, variable chosen from earlier rows: 8.34%</title></circle>
-<text x="16.0" y="278.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">f  Cauchy exponent *</text>
-<line x1="451.7" y1="274.0" x2="452.5" y2="274.0" stroke="#e7e6e2" stroke-width="3"/>
-<circle cx="452.5" cy="274.0" r="5" fill="#eb6834"><title>f: rule 0.113%</title></circle>
-<circle cx="451.0" cy="274.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>f: bend, v = k: 0.108%</title></circle>
-<circle cx="451.7" cy="274.0" r="5" fill="#2a78d6"><title>f: bend, variable chosen from earlier rows: 0.11%</title></circle>
+<text x="16.0" y="206.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="bold">f  Cauchy exponent</text>
+<line x1="300.0" y1="202.0" x2="300.0" y2="202.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="300.0" cy="202.0" r="5" fill="#eb6834"><title>f: rule 0.000585%</title></circle>
+<circle cx="300.0" cy="202.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>f: bend, v = k: 0.000295%</title></circle>
+<circle cx="300.0" cy="202.0" r="5" fill="#2a78d6"><title>f: bend, variable chosen from earlier rows: 0.000117%</title></circle>
+<text x="16.0" y="230.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">e3 walk's u0 *</text>
+<line x1="563.1" y1="226.0" x2="602.2" y2="226.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="602.2" cy="226.0" r="5" fill="#eb6834"><title>e3: rule 11.7%</title></circle>
+<circle cx="604.2" cy="226.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>e3: bend, v = k: 12.4%</title></circle>
+<circle cx="563.1" cy="226.0" r="5" fill="#2a78d6"><title>e3: bend, variable chosen from earlier rows: 3.48%</title></circle>
+<text x="16.0" y="254.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">e2 walk's cone_min *</text>
+<line x1="566.3" y1="250.0" x2="595.0" y2="250.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="595.0" cy="250.0" r="5" fill="#eb6834"><title>e2: rule 9.36%</title></circle>
+<circle cx="580.9" cy="250.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>e2: bend, v = k: 6.05%</title></circle>
+<circle cx="566.3" cy="250.0" r="5" fill="#2a78d6"><title>e2: bend, variable chosen from earlier rows: 3.85%</title></circle>
+<text x="16.0" y="278.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">e1 walk's cone_max *</text>
+<line x1="591.3" y1="274.0" x2="615.6" y2="274.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="615.6" cy="274.0" r="5" fill="#eb6834"><title>e1: rule 17.7%</title></circle>
+<circle cx="609.0" cy="274.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>e1: bend, v = k: 14.4%</title></circle>
+<circle cx="591.3" cy="274.0" r="5" fill="#2a78d6"><title>e1: bend, variable chosen from earlier rows: 8.34%</title></circle>
 <text x="16.0" y="302.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">c  polynomial in D, 30% out *</text>
 <line x1="752.1" y1="298.0" x2="744.4" y2="298.0" stroke="#e7e6e2" stroke-width="3"/>
 <circle cx="744.4" cy="298.0" r="5" fill="#eb6834"><title>c: rule 960%</title></circle>
