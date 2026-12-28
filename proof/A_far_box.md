@@ -534,3 +534,28 @@ blocker for the join at 1/173, not for the closing test.**
 ### 5.7 Change 7 (the review's smaller changes)
 
 Ball branch margin (1 + γ_{k+2}) and the hypot underflow term: section 1, checks `nomargin`, `nohypot` exit 1.
+
+### 5.8 d_N is the block's M, not an error (`partB/dN/dN_vs_M90b.log`, `partE/mem_shapes.py`)
+
+d_N is the norm of the part of the section outside the block, so it falls when the block takes more harmonics. At J 90, D 100,
+float64, section with M2 49 (`dN_vs_M90b.py`, 1365 s, 2301 columns):
+
+| block M | n = (J + 1)(M + 1) | d_N (float) | change |
+|---|---|---|---|
+| 29 | 2730 | 0.38057 (M2 41 and 158) | |
+| 33 | 3094 | 0.35240 | −7.4% |
+| 37 | 3458 | 0.32563 | −7.6% |
+| 41 | 3822 | 0.30040 | −7.7% |
+
+c and a_dag do not change with M (0.0706996 and 8.9002e7). The M 45 value (0.27195) is not used: the section holds M2 − M = 4
+harmonics beyond the block there and the value is not converged in M2 (M 41 with a gap of 8 is about 2×10⁻⁴ low).
+A certified d_N is the float value plus 0.0102521 (node8, M 29; the carried loss term), so d_N 0.3908 at M 29 becomes about
+0.3627 at M 33. The block's M is a lever for the D 100 end, where d_N is largest.
+
+**Cost of a larger M.** The section (3648 s of node8's 5203 s) is built from the M2 columns, not from the block, so it does not
+change with M. The stages that scale with the block are the certified a (10.6 GiB, 195 s at n 2730, as n² and n³) and the
+d_N matrix, which is the complement of the block and *shrinks* with M: its shape is (rows outside the block) × (columns
+outside the block), (27726, 11806) at M 29, (27362, 11442) at M 33 (`mem_shapes.py`, a model scaled to node8's 36.0 GiB).
+So the peak stage does not grow as n²; the model gives 36 GiB at M 29, about 35 at M 33 and 32 at M 41, and the stage that grows
+(certified a) is 13.5 GiB at M 33 and 20.7 at M 41. A node costs about 2% more at M 33 (one node in 49), 4 to 6% at M 41.
+Nothing is claimed beyond the model until `stage_mem.sh` has measured the peak at the real shapes.
