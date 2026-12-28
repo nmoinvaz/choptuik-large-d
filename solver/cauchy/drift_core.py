@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 """drift_core.py: the plateau of an echoing solution at one D, solution against solution, and against a drifting self-similar core (#1326, notes/STEP_FIXED_D.md)
 
-    python3 solver/cauchy/drift_core.py orbit STATE_DIR [--out=FILE]    step 2: the solutions of one D on a common clock (the zero of m on the
-                                    cone, forward for the start of the plateau, backward for its end): the largest difference of m(t) and of Y(0, t)
-                                    between solution k and k + 1 on each side, per pair, and whether it falls with k (data/drift_core_orbit.csv)
-    python3 solver/cauchy/drift_core.py selftest [--mutate=clock|side]   planted families of curves with a known limit and a known difference through the same code
-STATE_DIR holds the states of ~/inslowstep (read only): s<k>_D<D>_..., t<k>..., y<k>..., x<k>..., c<k>..., k<k>... as text series (.txt.gz) or npz.
+    python3 solver/cauchy/drift_core.py orbit STATE_DIR [--level=0.2] [--cache=DIR] [--out=FILE]   step 2: the solutions of one D on a common clock (the zero of m on the
+                                    cone, forward for the start of the plateau and backward for its end; also with the clock at the plateau's edge): the largest
+                                    difference of m(t) and of Y(0, t) between solution k and k + 1 on each side (data/drift_core_orbit.csv)
+    python3 solver/cauchy/drift_core.py measure STATE_DIR [--out=FILE]   step 3: kappa_c = |Y(0)|/(2 sqrt n), kappa(x) = (c Y - u Z)/(2 sqrt n) across the core, the drift of
+                                    kappa_c, and the shape errors of three candidates (a) static ball, (b) self-similar with kappa = kappa_c, (c) self-similar with
+                                    kappa = 1/sqrt 2, over the middle third of each plateau (data/drift_core_measure.csv)
+    python3 solver/cauchy/drift_core.py rates STATE_DIR [--cache=DIR] [--out=FILE]   step 4: state k + 1 minus state k on the plateau (clock at the arrival edge), fitted by
+                                    4, 5 and 6 exponentials (matrix pencil): complex pairs, against 2 pi/s, pi/s, 4 pi/s (data/drift_core_rates.csv)
+    python3 solver/cauchy/drift_core.py selftest [--mutate=clock|sample|ode]   planted orbit families with known trends, planted exponentials with and without a complex pair,
+                                    and the self-similar ODE against the exact stiff-fluid Friedmann solution at n = 2 and 8; each mutation exits 1
+STATE_DIR holds the states of the task (read only): file names s<k>_D<D>_..., t<k>..., x<k>..., y<k>..., c<k>..., k<k>... as text series (.txt.gz) or npz, also the pieces
+of log_chain.py.  Run it with OPENBLAS_NUM_THREADS=2: the default threads over-subscribe the cores.
 Exit 1 when a check fails.  Needs numpy, scipy; the states are read through ball_slice.py."""
 import csv
 import math
@@ -97,8 +104,16 @@ class State:
         return dict(u=u, Y=Y, Z=Z, E=E, c=c, m=(u * Z / math.sqrt(self.n) - math.sqrt(u) * Y) / 2)
 
 
+CACHE = next((a[8:] for a in sys.argv[1:] if a.startswith("--cache=")), None)
+
+
 def from_state(path, D):
+    """(Orbit, State or None): with --cache=DIR the lines of m and Y(0) are kept in DIR and the state is not read again"""
+    f = os.path.join(CACHE, os.path.basename(path) + ".orbit.npz") if CACHE else None
+    if f and os.path.exists(f):
+        q = np.load(f); return Orbit(int(q["G"]), float(q["w"]), q["m"], q["y0"]), None
     S = State(path, D); m = np.array([S.cone_values(g)["m"] for g in range(S.G)])
+    if f: np.savez(f, G=S.G, w=S.w, m=m, y0=np.asarray(S.Y0, float))
     return Orbit(S.G, S.w, m, S.Y0), S
 
 
@@ -160,10 +175,10 @@ def ball_candidate(n):
     return f
 
 
-def css_candidate(n, kappa):
+def css_candidate(n, kappa, uend=4.0):
     """psi(s) and h(s) of the regular-center self-similar solution of drift (css_solve) with the given kappa; s = sqrt(u) Y0/2 with its own Y0 = 2 sqrt(n) kappa"""
     Y0 = 2 * math.sqrt(n) * kappa
-    sol, _, ustop = css_solve(n, kappa, stop=1e-3)
+    sol, _, ustop = css_solve(n, kappa, stop=1e-3, uend=uend)
     def f(s):
         u = (2 * s / Y0) ** 2; ok = u < ustop; u = np.where(ok, u, ustop); Y, Z, E, c = sol.sol(np.log(u))
         return Y / Y0, 1 - 1 / (1 + u * E / (n - 1)), Z / Y0, ok
@@ -246,6 +261,80 @@ def selftest():
     return bad
 
 
+def pencil(y, h, p):
+    """matrix pencil: the p rates lam (in 1/time) and amplitudes c of y_j = sum c_i exp(lam_i j h), from the SVD of the Hankel matrix of y"""
+    N = len(y); L = N // 2; H = np.array([y[i:i + N - L + 1] for i in range(L)])
+    U, sv, Vt = np.linalg.svd(H, full_matrices=False); U = U[:, :p]
+    z = np.linalg.eigvals(np.linalg.pinv(U[:-1]) @ U[1:]); lam = np.log(z.astype(complex)) / (h * (0.5 if mutate == "sample" else 1.0))
+    A = np.exp(np.outer(np.arange(N) * h, lam)); c, *_ = np.linalg.lstsq(A, y.astype(complex), rcond=None)
+    return lam, c, float(np.abs(A @ c - y).max())
+
+
+def pairs_found(y, h, ps=(4, 5, 6), tol=0.05, amp=1e-3):
+    """complex pairs a +- ib (b > 0) of the pencil rates, kept when the pair has a component above `amp` of the largest in the fit with every p in ps, and b is the same
+    within `tol` for them all.  Returns a list of (a, b) from the middle p"""
+    fits = [pencil(y, h, p) for p in ps]; out = []
+    def cands(lam, c):
+        big = np.abs(c) * 1 > amp * np.abs(c).max()
+        return [(l.real, l.imag) for l, k in zip(lam, big) if k and l.imag > 1e-9]
+    base = cands(*fits[len(ps) // 2][:2])
+    for a, b in base:
+        if all(any(abs(b2 - b) < tol * b for _, b2 in cands(*f[:2])) for f in fits): out.append((a, b))
+    return out
+
+
+def frw_check():
+    """the self-similar ODE against the exact stiff-fluid Friedmann solution in D = n + 2: kappa^2 = 1/(2(n + 1)) (r^2 = 2 n kappa^2 = n/(n + 1), the echo-free number 1 of
+    solver/newmath/no_echo_list_by_D.csv).  There a^-2 = 1 - (H r)^2 with H = 1/((n + 1) T) and T = (-t) exp(-f/kappa), f' = x Z/(2 n^1.5): h = 1 - 1/a^2 must equal
+    (x e^(f/kappa)/(n + 1))^2, and phi_tau at fixed x must be kappa everywhere"""
+    from scipy.integrate import cumulative_trapezoid
+    bad = 0
+    for n in (2, 8):
+        k = 1 / math.sqrt(2 * (n + 1)); sol, _, _ = css_solve(n, k, uend=0.1)
+        us = np.geomspace(1e-9, 0.1, 4001); Y, Z, E, c = sol.sol(np.log(us)); x = np.sqrt(n * us)
+        f = np.concatenate([[0], cumulative_trapezoid(x * Z / (2 * n ** 1.5), x)]) + x[0] * x[0] * Z[0] / (4 * n ** 1.5)
+        h = 1 - 1 / (1 + us * E / (n - 1)); hf = (x * np.exp(f / k) / (n + 1)) ** 2
+        e1 = float(np.abs(h / hf - 1).max()); e2 = float(np.abs((c * Y - us * Z) / (2 * math.sqrt(n)) / k - 1).max())
+        ok = e1 < 1e-5 and e2 < 1e-8; bad += not ok
+        print("ok  " if ok else "FAIL", f"n = {n}: self-similar ODE at kappa = {k:.5f} against the exact Friedmann solution: h off by {e1:.1e}, phi_tau off by {e2:.1e}")
+    return bad
+
+
+def planted_rates():
+    """a difference signal made of two real exponentials (-6, +3) and, in the second case, a complex pair -1 +- 6.8 i of a tenth of the size; sampled as the plateau of 0.5
+    in 80 points with noise 1e-9: the pair must be found at 6.8 within 5% in the second and not found in the first"""
+    rng = np.random.default_rng(1); h = 0.5 / 80; t = np.arange(80) * h; bad = 0; base = 0.05 * np.exp(-6 * t) - 0.02 * np.exp(3 * t)
+    for name, y, want in (("two real rates", base, None), ("with pair -1 +- 6.8i", base + 0.005 * np.exp(-1 * t) * np.cos(6.8 * t + 0.7), 6.8), ("with pair -1 +- 3.4i", base + 0.005 * np.exp(-1 * t) * np.cos(3.4 * t + 0.7), 3.4)):
+        y = y + 1e-9 * rng.standard_normal(80); f = pairs_found(y, h); ok = (not f) if want is None else any(abs(b - want) < 0.05 * want for _, b in f)
+        print("ok  " if ok else "FAIL", f"planted {name}: pairs found {[(round(a, 2), round(b, 2)) for a, b in f]}"); bad += not ok
+    return bad
+
+
+def rates_all(folder, out):
+    """step 4: state k + 1 minus state k on the plateau, clock at the arrival edge, for m on the cone and Y(0): the complex pairs of the fit, against b = 2 pi/s, pi/s, 4 pi/s"""
+    rows = []
+    for D, ks in sorted(all_states(folder).items()):
+        orb = {}
+        for k in sorted(ks): orb[k] = from_state(os.path.join(folder, ks[k]), D)[0]
+        for k in sorted(orb):
+            if k + 1 not in orb: continue
+            a, b = orb[k], orb[k + 1]; ta, la, _ = a.arrival_leave(); tb, lb, _ = b.arrival_leave()
+            if not (ta == ta and tb == tb): continue
+            T = min(la - ta, lb - tb); step = b.Delta - a.Delta; h = T / 80; t = np.arange(81) * h
+            for name, f in (("m", lambda o, t0: o.m(t0 + t)), ("Y0", lambda o, t0: o.y0(t0 + t))):
+                y = f(b, tb) - f(a, ta); y = y[:80]
+                
+                found = pairs_found(y / np.abs(y).max(), h)
+                cand = {"2pi/s": 2 * math.pi / step, "pi/s": math.pi / step, "4pi/s": 4 * math.pi / step}
+                lam, c, res = pencil(y / np.abs(y).max(), h, 4)
+                rows.append(dict(D=D, k=k, signal=name, step=f"{step:.4f}", plateau=f"{T:.3f}", pairs=";".join(f"{x:.2f}+-{y2:.2f}i" for x, y2 in found), rates4=";".join(f"{l.real:+.2f}{l.imag:+.2f}i" for l in lam),
+                                 cand=";".join(f"{k2}={v:.2f}" for k2, v in cand.items()), fit_resid=f"{res:.1e}"))
+                print(rows[-1], flush=True)
+    with open(out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, list(rows[0])); w.writeheader(); w.writerows(rows)
+    print("wrote", out)
+
+
 def all_states(folder):
     states = {}
     for name in sorted(os.listdir(folder)):
@@ -301,7 +390,9 @@ def orbit(folder, out):
 
 if __name__ == "__main__":
     o = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
-    if "selftest" in sys.argv: sys.exit(1 if selftest() else 0)
+    if "selftest" in sys.argv: sys.exit(1 if (selftest() + planted_rates() + frw_check()) else 0)
+    if "rates" in sys.argv:
+        rates_all([a for a in sys.argv[2:] if not a.startswith("--")][0], o.get("out", f"{HERE}/data/drift_core_rates.csv")); sys.exit(0)
     if "measure" in sys.argv:
         measure_all([a for a in sys.argv[2:] if not a.startswith("--")][0], o.get("out", f"{HERE}/data/drift_core_measure.csv")); sys.exit(0)
     if "orbit" in sys.argv:
