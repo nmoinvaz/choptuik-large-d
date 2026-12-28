@@ -1,10 +1,10 @@
 # One formula for the period of every echoing solution (#1326)
 
-**Verdict.** A table of 29 numbers corrects the period law so that every solution from 4 to 50, at every D with k/(D −
-2) up to 0.5 and at D = ∞, is given to 0.01% (*numerical evidence*) when the solution is left out of its own fit (worst
-0.0096% on the folds that chose it, 0.022% on the others). An explicit form with no root search needs 20 numbers for
-0.1% and 51 for 0.01%; none with fewer than 30 numbers does better than 0.031%. It stops at k = 3 and at x = 0.5, and
-solutions 1 and 2 do not fit. The miss at k → ∞ is open: zero-limit fits are as good as fits with +0.1 to +0.2%.
+**Verdict.** A table of 24 numbers corrects the period law so that every solution from 4 to 50, at every D with k/(D −
+2) up to 0.5 and at D = ∞, is given to 0.01% (*numerical evidence*) when the solution is left out of its own fit:
+worst 0.0085% over 18 left-out folds. An explicit form with no root search needs 20 numbers for 0.1% and 31 for 0.03%;
+none with at most 45 numbers reaches 0.01% (best 0.021%). The miss at k → ∞ is open: all 81 admissible fits with a
+free limit give +0.05 to +0.42% (x up to 0.2), 22 admissible fits give zero. Solution 100 at D 502 would decide.
 
 ![Periods against D, the formula and the solved values; its misses on left-out solutions](../solver/newmath/period_all.svg)
 
@@ -13,88 +13,85 @@ tables `solver/newmath/period_all_*.csv`. `check` exits 0; `--mutate=move|labels
 
 ## 1. The formula
 
-With n = D − 2, x = k/n, u = 2x, v = 3/k, form A is the period law of `limit_next.py` times a correction:
+With x = k/(D − 2), u = 1.7x/(x + 0.35) and v = (3/k)^(1/2), form A is the law of `limit_next.py` times a correction:
 
 ```math
-\Delta(k,D)=\Delta_{\rm law}(k,D)\,e^{-m},\qquad m=\sum_{j=0}^{4}\sum_{i=1}^{\lfloor 7-j/2\rfloor}a_{ij}\,u^i v^j .
+\Delta(k,D)=\Delta_{\rm law}(k,D)\,e^{-m},\qquad m=\sum_{j=0}^{4}\sum_{i=1}^{\lfloor 6-j/2\rfloor}a_{ij}\,u^i v^j .
 ```
 
-No term has i = 0, so m = 0 at D = ∞ and the law's value there (the solved state) is kept. A needs the state of
-solution k (1 to 50, 55 to 100 in steps of 5). Form B has no law: Δ = c0 k^(−1/2) exp(y), y = Σ b_ij u^i v^j, v =
-(3/k)^(1/2), c0 = 2π/√1.89506; its i = 0 terms carry the D = ∞ row. Weights 1/max(error, 3×10⁻⁶), fits by `la.lstsq`.
-Form B at 0.1% (20 numbers) and 0.01% (51) is in `period_all_coef.csv`.
+No term has i = 0, so m = 0 at D = ∞ and the law's value there is kept. A needs the state of solution k (1 to 50, 55
+to 100 in steps of 5). Form B has no law: Δ = c0 k^(−1/2) exp(y), y = Σ b_ij u^i v^j, c0 = 2π/√1.89506, with i = 0
+terms that carry the D = ∞ row. Weights 1/max(error, 3×10⁻⁶), `la.lstsq`. B: `period_all_coef.csv`.
 
 | a_ij: i \ j | 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|
-| 1 | +0.02249 | −0.12215 | −0.40961 | +0.25318 | −0.080756 |
-| 2 | −0.0041294 | +0.25527 | +2.3147 | −1.0613 | +0.21486 |
-| 3 | −0.28891 | +0.061895 | −4.7935 | +0.53956 | +0.38143 |
-| 4 | +1.0586 | −0.44734 | +5.4603 | +1.392 | −1.2673 |
-| 5 | −1.7079 | +0.60484 | −3.8847 | −1.1853 | +0.77492 |
-| 6 | +1.301 | −0.30728 | +1.3756 | | |
-| 7 | −0.377 | | | | |
+| 1 | +0.0083941 | −0.022436 | +0.11042 | −0.32629 | +0.083991 |
+| 2 | −0.0067608 | +0.32516 | −1.467 | +2.138 | −0.71183 |
+| 3 | −0.048961 | −0.46569 | +2.7167 | −3.5498 | +1.1639 |
+| 4 | +0.135 | −0.14831 | −1.1931 | +1.9351 | −0.61386 |
+| 5 | −0.083899 | +0.36948 | −0.26619 | | |
+| 6 | −0.0092825 | | | | |
 
 ## 2. Terms needed (items 2, 3)
 
-1475 structures (u^i v^(j/p), the degree in u falling by `stair` per power of v) were scored on 12 left-out folds
-(`period_all_scan.csv`). The data pick p = 1 for A (p = 2 also gets 0.0100% at 29) and 2 for B. Worst miss, in %:
+2859 structures (u^i v^(j/p), the degree in u falling by `stair` per power of v; u = 2x or the rational map, c = 0.35 to
+1) were scored on 18 left-out folds (`period_all_scan*.csv`). Numbers needed for the worst miss on all folds:
 
-| bar | A | B | B on the confirmation folds |
-|---|---|---|---|
-| 0.1% | 13 numbers (0.099) | 20 (0.069) | 0.090 |
-| 0.01% | 29 (0.0096) | 51 (0.0099) | 0.064 |
-
-B with fewer than 30 numbers: best 0.031% (25 numbers). The scan takes the best of 1475 on the same folds, so those
-misses are optimistic; the confirmation folds (not used to choose) give A 0.022%. Worst miss of the stored forms, in %:
-
-| left out (fit on the rest) | values | A | B 20 | B 51 |
+| bar | A, u = 2x | A, rational | B, u = 2x | B, rational |
 |---|---|---|---|---|
-| 40, 50 (fit on 5 to 11, 15, 20, 30) | 7 | 0.0059 | 0.052 | 0.0099 |
-| 20; 6 and 7 | 8; 154 | 0.0042; 0.0075 | 0.069; 0.021 | 0.0050; 0.0040 |
-| 20 to 50 (fit on 3 to 11, 15) | 21 | 0.022 | 0.091 | 0.064 |
-| 3 alone; 3 to 6 (fit on 7 up) | 63; 302 | 0.116; 11.3 | 0.30; 0.72 | 0.074; 313 |
+| 0.1% | 15 | 9 | 20 | 20 |
+| 0.03% | 24 | 19 | none up to 60 | 31 |
+| 0.01% | 40 | 24 (0.0085) | none | none; best 0.021 (31); under 30 numbers 0.030 (29) |
 
-## 3. Where it stops (`period_all_range.csv`, worst miss in %)
+The folds chose the structures, so these are optimistic; section 6 is the unused test. Stored forms, worst miss in %:
 
-- Below x = 0.02 (76 rows of solutions 3 to 11) A misses by 0.023, B 51 by 0.0049. Above x = 0.5 A's median miss is
-  0.14% at 0.5 to 0.6 (worst 2.5) and 6% at 0.6 to 0.8. Solution 2 (92 rows, x 0.02 to 0.5): A 1.6, B 51 0.23; solution
-  1: 77 and 9.7.
-- Smallest k: 4 (left out alone, 0.0096%); solution 3 is fitted (0.024%) but not predicted. Above solution 50 no period
-  is solved at finite D: A is extrapolated to 100 (where it has a state), B is untested.
+| left out (fit on the rest) | values | A | B 20 | B 31 |
+|---|---|---|---|---|
+| 40, 50 (fit on 5 to 11, 15, 20, 30) | 7 | 0.0071 | 0.019 | 0.0105 |
+| 20; 6 and 7 | 8; 154 | 0.0052; 0.0043 | 0.030; 0.021 | 0.0066; 0.0022 |
+| 20 to 50 (fit on 3 to 11, 15) | 21 | 0.0073 | 0.077 | 0.011 |
+| 3 alone; 3 to 6 (fit on 7 up) | 63; 302 | 0.024; 2.3 | 0.11; 0.93 | 0.037; 0.38 |
+
+## 3. Where it stops (`period_all_range.csv`, worst miss in %, A)
+
+- Smallest k: 4 held at 0.0056 when left out alone; 3 at 0.024. Solution 2 (92 rows, x up to 0.5) 0.10; solution 1 (522
+  rows) 2.2. Below x = 0.02: 0.0042 (76 rows of 3 to 11), 0.024 (solution 2), 0.66 (solution 1, 1987 rows).
+- x above 0.5 (solutions 3 to 11): 0.10 at 0.5 to 0.6 (22 rows), 0.78 at 0.6 to 0.8, 3.5 at 0.8 to 1, 34 above 1.
 - Error estimates (`period_all_est.csv`) are the worst left-out miss of a region, rounded up; they are neither fit
-  errors nor enclosures. A: 0.011% (k 4 to 14), 0.0075% (15 to 50 inside the table's x), 0.017% (beyond it), 0.024% (k =
-  3), 0.055% (k 51 to 100: the larger of the 0.022% extrapolation and half the spread of the admissible fits).
+  errors nor enclosures. Above solution 50 nothing is solved at finite D: A is extrapolated to 100, B is untested. A:
+  0.0056% (k 4 to 11), 0.0086% (12 to 50), 0.037% (51 to 100: the larger of the extrapolation folds and half the spread
+  of the admissible fits), 0.0071% (k = 3, in the fit), 0.11% and 2.2% (k = 2, 1).
 
 ## 4. The limit of high solutions (item 4; `period_all_limit.csv`, `period_all_decide.csv`)
 
-At fixed x only the j = 0 terms survive k → ∞: m∞ = Σ a_i0 u^i. Admissible fits have worst left-out miss ≤ 0.02% (three
-times the best, 0.0071%): 36 with a free limit and 23 with the j = 0 terms removed (limit zero). Limit of the miss:
+At fixed x only the j = 0 terms survive k → ∞: m∞ = Σ a_i0 u^i. Admissible fits have worst miss on all folds ≤ 0.02%
+(the best is 0.0085%): 81 with a free limit and 22 with the j = 0 terms removed (limit zero). Limit of the miss:
 
 | fit family | x = 0.05 | x = 0.1 | x = 0.2 |
 |---|---|---|---|
-| free limit, powers of 1/k (22 fits) | +0.190 to +0.222% | +0.308 to +0.353% | +0.395 to +0.417% |
-| free limit, powers of k^(−1/2) (14) | +0.093 to +0.190% | −0.059 to +0.293% | −0.074 to +0.526% |
-| limit zero, powers of k^(−1/2) (23) | 0 | 0 | 0 |
+| free limit, powers of 1/k (47 fits) | +0.190 to +0.203% | +0.306 to +0.334% | +0.396 to +0.421% |
+| free limit, powers of k^(−1/2) (34) | +0.079 to +0.211% | +0.054 to +0.244% | +0.108 to +0.383% |
+| limit zero, powers of k^(−1/2) (22) | 0 | 0 | 0 |
 
-No zero-limit fit in powers of 1/k is admissible, and the zero-limit fits reach 0.0076% against 0.0071%. So the data do
-not decide. No single solve with k up to 100 decides: the ranges of the two families overlap everywhere. The least
-overlap, 0.016% of the period, is solution 100 at D 2002 (x 0.05): nonzero limit 0.48812 (range 0.48799 to 0.48815),
-zero limit 0.48819 (0.48807 to 0.48824). At k = 1000, D 20002 the ranges part by 0.007%, and that k has no state.
+No zero-limit fit in powers of 1/k is admissible, and the best zero-limit fit is 0.0127% against 0.0085%: the data
+lean to a nonzero limit and do not exclude zero. Solution 100 at D 502 (x = 0.2) separates the two families: nonzero
+limit 0.73959 (range over fits 0.73935 to 0.73989), zero limit 0.73996 (0.73994 to 0.74012), 0.0077% apart: it needs
+an error below 0.004%.
 
 ## 5. Data and controls
 
-- The table has 501 rows (467 equal `solutions_all_D.csv`) and, for B, 58 D = ∞ states. The 4 rows it marks suspect miss
-  by 0.44 to 1.9% under A. Leave-one-row-out (`period_all_suspects.csv`) adds one: solution 3 at D 8.2 (x 0.484),
-  −0.107% under A and −0.0027% under B 51, leverage 0.87, an edge row; no other row is above 0.026%.
-- Planted tables (stored formula plus noise of the rows' own errors) are recovered within 1.3 propagated sigmas by all
-  three forms; a planted term of 10⁻³ outside the family fails at 1400 to 2200 sigmas.
+- The 4 rows the table marks suspect miss by 0.45 to 1.9% under A. Leave-one-row-out (`period_all_suspects.csv`) flags
+  no row under A and two under B 31, by 0.009% (solution 15, D 53.97) and 0.006% (solution 20, D 102): no row is bad.
+- Planted tables (stored formula plus the rows' own errors) are recovered within 1.3 sigmas by all three forms; a
+  planted term of 10⁻³ outside the family fails at 1600 to 2600 sigmas.
 
-## 6. Forecasts (item 5; `period_all_forecast.csv`, committed in c06919055 before this note)
+## 6. Forecasts (item 5; `period_all_forecast.csv`, committed in 5b67a694a before this note)
 
-| solution, D | law | A | B 20 | B 51 | carry-on of MISS_SHAPES.md |
+| solution, D | law | A | B 20 | B 31 | carry-on of MISS_SHAPES.md |
 |---|---|---|---|---|---|
-| 15, D 39.5 | 2.57226 | 2.54532 | 2.54560 | 2.54504 | 2.54515 |
-| 20, D 60 | 2.05910 | 2.04496 | 2.04507 | 2.04444 | 2.04494 |
-| 50, D 502 | 0.77751 | 0.77571 | 0.77582 | 0.77578 | 0.77576 |
+| 15, D 39.5 | 2.57226 | 2.54517 | 2.54494 | 2.54541 | 2.54515 |
+| 20, D 60 | 2.05910 | 2.04497 | 2.04564 | 2.04533 | 2.04494 |
+| 50, D 502 | 0.77751 | 0.77576 | 0.77572 | 0.77573 | 0.77576 |
+| 100, D 1002 | 0.57137 | 0.56992 | 0.57010 | 0.56984 | |
 
-The forms differ by 0.02% at 15 and 50; at solution 100, D 1002 A gives 0.56978 and B 20 0.57056 (the CSV has the rest).
+The forms agree within 0.04%, the carry-on within 0.01% of A. c06919055 held an earlier version.
