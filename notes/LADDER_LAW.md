@@ -1375,7 +1375,11 @@ harmonics come from series in big integers. The default output on solution 50 is
 
 The sizes 5,8 and 6,8 have 8 integer words, for the first steps from a leap. `LADDER_DRAFT=1` writes such a state once
 a taken step is below the tolerance although the residual is not small enough. It is a start for a second solve, not a
-solution. F + I is at most 15, the largest `Big<N>` of multidouble 10.8.0.
+solution. F + I is at most 19, the largest `Big<N>` of multidouble 10.10.0.
+
+The parts of a step are combined before they grow past 2¹⁸⁸, whatever the number of integer words, since that growth
+comes off the fraction words. More than 4 integer words serve only a large step. `check_ladder_limit.py` takes steps of
+10⁷⁰ and 10¹¹² with enough words and with too few.
 
 ### How many words
 
