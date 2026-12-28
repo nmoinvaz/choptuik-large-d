@@ -148,3 +148,46 @@ extrapolation (8.5×10⁻⁵ on b_N 0.5447, from the worst ratio |X||V|/a† = 1
 
 Wrong in the notes: far_box_bn.py and far_box_fft.py cite `proof/A_far_box.md`, which does not exist; the plan's "degree
 2 (1.03)" for b_N needs a B not yet proved.
+
+## Second round: what has to be checked
+
+Written 2026-12-28 01:5x UTC from section 1 to 4 above and Lemma 2, before reading the changed code. Notation: nodes
+s_i, i < N, e_i = e_c + h s_i exact rationals; x̄(e) = Σ_{m<K} x̄_m T_m(s) the centre polynomial with coefficients held
+exactly (≥ 200 bits); T(e) the exact F′(x̄(e); e) on the section (V̂ + Δ); U_i an upper bound of a quantity at node i
+with every rounding upward (op_upper plus E, arb upper, ×(1 + 10⁻⁹) sums); `sup(f)` = (max_i U_i + ε)/c + ε with
+c = cos(πd/2N) − dN2⁻³⁰ rounded down, ε = 2Bϱ^{−d}/(ϱ − 1) rounded up, d < N integer, B ≥ sup of ‖f‖ on the closed
+ellipse E_ϱ (foci e_a, e_b, ϱ ≤ ϱ_max of the poles −1/(2j + 2)).
+
+1. **Centre point.** Every node value is a bound of the exact quantity at x̄(e_i), e_i, not at a solved x_s: a_i ≥ ‖W(1
+   − X′(e_i)T(e_i))W⁻¹‖, b_N,i ≥ ‖W_B X′(e_i)T_N(e_i)W_c⁻¹‖, c_i, d_N,i of T(e_i), a†_i ≥ ‖W X′(e_i)W⁻¹‖, R_i ≥
+   max(|X′(e_i)PF(x̄(e_i))|, λ‖(1 − P)F(x̄(e_i))‖_w), F in balls of the stored x̄ with every row of its support
+   (harmonics to M_c, powers to J_c, the remainder modulo powers above J + 1 only for the rows P reads). If a node
+   section is built at x_s ≠ x̄(e_i), then Z_i(x̄) ≤ Z_i(x_s) + a†_i K Z̃₂ G²|x̄ − x_s|_* with |x̄ − x_s|_* printed,
+   rounded up.
+2. **Whole ellipse.** For f ∈ {1 − X′T(e) (a), X′T_N(e) (b_N), the rows of c and d_N, X′PF, (1 − P)F}: B_f ≥
+   sup_{E_ϱ}‖f‖ from structure, not from nodes: B_{1−X′T} = 1 + (Σ_m‖X′_m‖t_m(ϱ))·sup_{E_ϱ}‖T‖, t_m = (ϱ^m + ϱ^{−m})/2,
+   and sup_{E_ϱ}‖T‖ from the kernel series (Lemma R) with the fields' norms at complex e, ≤ Σ_m‖x̄_m‖t_m, |H|, |A(ω(e))|
+   at complex ω. The Claim then gives sup_{[−1,1]}‖f‖ ≤ sup(f). a† = ‖X′(e)‖ is a polynomial of degree K − 1: ε = 0, d =
+   K − 1. Control: B from the interpolant must fail on a planted bump.
+3. **G.** |x|_* = max(|x_B|, λ‖x_F‖_w) with ‖·‖_w the weighted ℓ² norm, orthogonal on block and rest, so ‖Y‖_w² =
+   ‖Y_B‖_w² + ‖Y_F‖_w² and ‖Y‖_w + |ω| ≤ G|x|_*. C ≥ max(sup a†, λ)·K Z̃₂ G², since the far rows of F″ enter with factor
+   λ; no hypothesis a† ≥ λ may remain unchecked. K Z̃₂ must bound ‖F″(h, k)‖_w of the whole vector, block and rest.
+4. **Field side, between nodes.** For Q ∈ {Op_σ for each σ, D2, dH, K Z̃₂, the tails, the E terms, the enclosure's
+   remainder}: Q̄ ≥ sup_{e ∈ [e_a, e_b]} Q(e). Allowed: Q nondecreasing in the vector of field norms n_k(e) and
+   n_k(e) ≤ n̄_k = Σ_m‖x̄_m‖_{k}, evaluated once at n̄ (with e = e_b and ω = ω_min where Q has them explicitly); the
+   enclosure of the fields must hold for n̄, with its contraction q < 1. Not allowed: a node maximum alone, or
+   (max_i a†_i Op_i)·factor(K − 1). bQ(e) = a†(e)√2 Op_σ(e) e^{−σk} ≤ sup a† · sup Op_σ · √2 e^{−σk}, σ ≤ 0.19.
+5. **R for the box.** R_i and ‖(1 − P)F‖_w at each of the N nodes at x̄(e_i), computed, with |X′PF| ≤ (1 + a_i)/(1 −
+   a″_i)·|X″_i PF| for X″_i the float inverse of the block at x̄(e_i) and a″_i its residual with the section's errors;
+   then sup by 2 with B_R from the ellipse (X′PF is analytic in e, its B from Σ‖X′_m‖t_m times a bound of PF on E_ϱ).
+   The D 100 constants (1.9×10⁻¹⁶, 3.43×10⁻¹⁶) are not inputs. The centre's tail is inside F(x̄), not added by a fit.
+6. **Joins.** (a) e_b = 1/98: |x̄(e_b) − x_100|_{*,λ} + max(1, λ/λ₁₀₀)·r₁₀₀ ≤ r_box, x_100 = c90_73r, r₁₀₀ = 2.32×10⁻¹⁵,
+   the same ρ and J₀ (else convert), difference in balls on the union of supports. (b) e_a = 1/173, old box [0, 1/173]
+   in ℓ¹ (ρ 0.04): |x̄(e_a) − x̄_old(e_a)|₁ + S_w·r√(1 + λ^{−2}) + r ≤ r_old, S_w = (Σ_{(p,μ)} w^{−2})^{½} over all
+   coefficients with a tail bound beyond the stored ones (37.0 in the D 100 note), and |Δω| ≤ r. r and r_old are the
+   radii of the respective Lemma 2 at that e. Containment gives equality of zeros by uniqueness in the larger ball. Also
+   for every e: e‖c‖₁² < ρ, |Y(0, 1)| ≥ the bound used, by sup as in 4.
+7. **Product bound.** Ball terms times (1 + γ_{k+2}) (nonnegative float products, any order). Hypot: A = hypot(X) has
+   absolute error ≤ η₀ = 2^{−1074} when subnormal, so |X||V| ≤ (fl(A B) + η₀(Σ_t|V_tj| + Σ_t|X_it|)(1 + γ))/((1 − γ_k)(1
+   − 4u)²) and the bound gains √2 γ_{k+1}η₀(Σ|V| + Σ|X|) entrywise. Rounding up in the weights: Bw is formed with factor
+   (1 + 2u)(1 + 10⁻⁹).
