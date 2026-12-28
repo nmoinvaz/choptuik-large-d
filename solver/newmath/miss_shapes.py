@@ -72,6 +72,7 @@ def f(x, d=0.0):
 class Row:
     def __init__(self, key, s, y, r, e, tol=0.0):
         o = np.argsort(s)
+        self.id, self.tol = key, tol
         self.key, self.s, self.y, self.r, self.e = key, *(np.asarray(v, float)[o] for v in (s, y, r, e))
         keep = [0]
         for i in range(1, len(self.s)):
@@ -87,8 +88,9 @@ class Row:
 
 
 class Entry:
-    def __init__(self, name, what, rule, table, rows, scale=100.0, unit="%", var="k"):
+    def __init__(self, name, what, rule, table, rows, scale=100.0, unit="%", var="k", groups=None):
         self.name, self.what, self.rule, self.table = name, what, rule, table
+        self.groups = groups or [(name, lambda k: True)]
         self.rows = sorted(rows, key=lambda r: r.key)
         self.scale, self.unit, self.var = scale, unit, var
 
@@ -122,7 +124,7 @@ def values(entry, keys=None):
             y = sum(wi * r.cy(s) for wi, r in zip(w, cover))
             m0 = t.r[i] - t.y[i]
             sg = -1.0 if MUT == "sign" else 1.0
-            out.append((t.key, s, m0, m0 - sg * m, y - t.y[i], t.e[i], [r.key for r in cover]))
+            out.append((t.id, s, m0, m0 - sg * m, y - t.y[i], t.e[i], [r.id for r in cover]))
     return out
 
 
@@ -145,7 +147,7 @@ def build_a():
             continue
         by.setdefault(int(r["solution"]), []).append(r)
     rows = [Row(k, [math.log(f(r["x"])) for r in v], [math.log(f(r["Delta_solved"])) for r in v], [math.log(f(r["Delta_law"])) for r in v], [f(r["error_percent"]) / 100 for r in v], 0.01) for k, v in by.items()]
-    return Entry("a", "period law at finite D", "limit_next.py law", "limit_miss_table.csv", rows)
+    return Entry("a", "period law at finite D", "limit_next.py law", "limit_miss_table.csv", rows, groups=[("a6-11", lambda k: k <= 11), ("a15-50", lambda k: k >= 15)])
 
 
 def ladder_inf():
@@ -293,29 +295,31 @@ def modes_by_D():
     return by
 
 
+def pick(vals, pred):
+    return [v for v in vals if pred(v[0])]
+
+
 def cmd_list(out=None):
     rows = []
     for e in entries():
         v = values(e)
-        rows.append([e.name, e.what, e.rule, e.table, len(e.rows), ",".join(str(round(r.key, 3)) for r in e.rows), len(v), "yes" if len(v) >= MIN_VALUES else "no: fewer than 3 testable values"])
+        rows.append([e.name, e.what, e.rule, e.table, len(e.rows), ",".join(str(round(r.id, 3)) for r in e.rows), len(v), "yes" if len(v) >= MIN_VALUES else "no: fewer than 3 testable values"])
     m = modes_by_D()
-    g = sum(1 for r in rd("hp/data/gamma_all.csv"))
+    g = len(rd("hp/data/gamma_all.csv"))
     for n, w, t, why in SKIPPED:
-        extra = {"g1": f"{g} rows, one index", "g2": "D lists: " + "; ".join(f"{k}:{len(v)}" for k, v in sorted(m.items())), "g3": "7 solutions, chain agent"}[n]
+        extra = {"g1": f"{g} rows, one index", "g2": "values of D per solution: " + "; ".join(f"{k}:{len(v)}" for k, v in sorted(m.items())), "g3": "7 solutions"}[n]
         rows.append([n, w, "none stored", t, 0, "", 0, f"no: {why} ({extra})"])
-    head = ["entry", "what", "rule_in_use", "table", "rows", "keys", "testable_values", "can_run"]
-    if out:
-        with open(out, "w", newline="") as fh:
-            c = csv.writer(fh, lineterminator="\n")
-            c.writerow(head)
-            c.writerows(rows)
+    write(out, ["entry", "what", "rule_in_use", "table", "rows", "keys", "testable_values", "can_run"], rows)
     for r in rows:
         print(" | ".join(map(str, r)))
 
 
-def summary_row(e, vals):
-    v = verdict(vals, e.scale)
-    return v
+def write(path, head, rows):
+    if path:
+        with open(path, "w", newline="") as fh:
+            c = csv.writer(fh, lineterminator="\n")
+            c.writerow(head)
+            c.writerows(rows)
 
 
 def cmd_test(out=None, summ=None):
@@ -324,19 +328,12 @@ def cmd_test(out=None, summ=None):
         vals = values(e)
         for key, s, m0, mb, mr, err, cov in vals:
             lines.append([e.name, f"{key:.5g}", f"{s:.5f}", f"{m0 * e.scale:+.5f}", f"{mb * e.scale:+.5f}", f"{mr * e.scale:+.5f}", f"{err * e.scale:.2g}", " ".join(f"{c:.4g}" for c in cov)])
-        v = verdict(vals, e.scale)
-        srows.append([e.name, e.unit, v["n"], v["rows"], v["rows_better"], f"{v['worst_rule']:.4g}", f"{v['worst_bend']:.4g}", f"{v['worst_rival']:.4g}", f"{v['med_rule']:.4g}", f"{v['med_bend']:.4g}", f"{v['med_rival']:.4g}", f"{v['err']:.2g}", int(v["helps"]), int(v["over_rival"])])
-        print(f"{e.name:3s} n={v['n']:3d} rows={v['rows']:2d} better={v['rows_better']:2d}  worst rule {v['worst_rule']:.4g} bend {v['worst_bend']:.4g} rival {v['worst_rival']:.4g} {e.unit}; median {v['med_rule']:.4g} {v['med_bend']:.4g} {v['med_rival']:.4g}; stored err {v['err']:.2g}; helps {v['helps']} over rival {v['over_rival']}")
-    if out:
-        with open(out, "w", newline="") as fh:
-            c = csv.writer(fh, lineterminator="\n")
-            c.writerow(["entry", "row_key", "place", "rule_miss", "bend_miss", "rival_miss", "stored_error", "rows_used"])
-            c.writerows(lines)
-    if summ:
-        with open(summ, "w", newline="") as fh:
-            c = csv.writer(fh, lineterminator="\n")
-            c.writerow(["entry", "unit", "values", "rows", "rows_better", "worst_rule", "worst_bend", "worst_rival", "median_rule", "median_bend", "median_rival", "stored_error", "helps", "bend_beats_rival"])
-            c.writerows(srows)
+        for gname, pred in e.groups:
+            v = verdict(pick(vals, pred), e.scale)
+            srows.append([gname, e.unit, v["n"], v["rows"], v["rows_better"], f"{v['worst_rule']:.4g}", f"{v['worst_bend']:.4g}", f"{v['worst_rival']:.4g}", f"{v['med_rule']:.4g}", f"{v['med_bend']:.4g}", f"{v['med_rival']:.4g}", f"{v['err']:.2g}", int(v["helps"]), int(v["over_rival"])])
+            print(f"{gname:7s} n={v['n']:3d} rows={v['rows']:2d} better={v['rows_better']:2d}  worst rule {v['worst_rule']:.4g} bend {v['worst_bend']:.4g} rival {v['worst_rival']:.4g} {e.unit}; median {v['med_rule']:.4g} {v['med_bend']:.4g} {v['med_rival']:.4g}; stored err {v['err']:.2g}; helps {v['helps']} over rival {v['over_rival']}")
+    write(out, ["entry", "row", "place", "rule_miss", "bend_miss", "rival_miss", "stored_error", "rows_used"], lines)
+    write(summ, ["entry", "unit", "values", "rows", "rows_better", "worst_rule", "worst_bend", "worst_rival", "median_rule", "median_bend", "median_rival", "stored_error", "helps", "bend_beats_rival"], srows)
     return srows
 
 
@@ -345,58 +342,66 @@ def plant(e, kind, rng):
     e2 = copy.deepcopy(e)
     allm = np.concatenate([r.r - r.y for r in e.rows])
     amp = float(np.sqrt(np.mean(allm**2)))
-    keys = [r.key for r in e.rows]
+    keys = [r.id for r in e.rows]
     k0, k1 = min(keys), max(keys)
+    s0, s1 = min(r.s.min() for r in e.rows), max(r.s.max() for r in e.rows)
     for r in e2.rows:
         n = len(r.s)
-        t = (r.s - r.lo) / ((r.hi - r.lo) or 1)
-        psi = math.exp(-(r.key - k0) / ((k1 - k0) or 1))
+        t = (r.s - s0) / ((s1 - s0) or 1)
+        psi = math.exp(-(r.id - k0) / ((k1 - k0) or 1))
+        shape = amp * 1.5 * psi * (np.cos(2.5 * t) * 0.6 + 0.4 * t)
         if kind == "bend":
-            m = amp * 1.5 * psi * (np.cos(2.5 * t) * 0.6 + 0.4 * t)
-            if MUT == "nobend":
-                m = m * 0
+            m = shape * (0 if MUT == "nobend" else 1)
         else:
-            m = rng.normal(0, amp, n) if MUT != "scatter" else amp * 1.5 * psi * np.cos(2.5 * t)
-        r.y = r.r - m + rng.normal(0, 1, n) * r.e
-        rr = Row(r.key, r.s, r.y, r.r, r.e)
-        r.cm, r.cy, r.ok, r.lo, r.hi = rr.cm, rr.cy, rr.ok, rr.lo, rr.hi
+            m = rng.normal(0, amp, n) if MUT != "scatter" else shape
+        y = r.r - m + rng.normal(0, 1, n) * r.e
+        rr = Row(r.id, r.s, y, r.r, r.e, r.tol)
+        r.y, r.cm, r.cy, r.ok, r.lo, r.hi = rr.y, rr.cm if rr.ok else None, rr.cy if rr.ok else None, rr.ok, rr.lo, rr.hi
     return e2
 
 
 def cmd_plant(out=None, seeds=20):
     rows = []
     for e in entries():
-        real = verdict(values(e), e.scale)
-        res = {}
-        for kind in ("bend", "scatter"):
-            h, ratio = [], []
-            for sd in range(seeds):
-                rng = np.random.default_rng(1000 + sd)
-                v = verdict(values(plant(e, kind, rng)), e.scale)
-                h.append(v["helps"])
-                ratio.append(v["worst_bend"] / v["worst_rule"] if v["n"] else math.nan)
-            res[kind] = (float(np.mean(h)), float(np.nanmedian(ratio)), real["n"])
-        rows.append([e.name, real["n"], f"{res['bend'][0]:.2f}", f"{res['bend'][1]:.3f}", f"{res['scatter'][0]:.2f}", f"{res['scatter'][1]:.3f}"])
-        print(f"{e.name:3s} values {real['n']:3d}  planted bend helps in {res['bend'][0]:.2f} of seeds (worst ratio {res['bend'][1]:.3f}); planted scatter helps in {res['scatter'][0]:.2f} (ratio {res['scatter'][1]:.3f})")
-    if out:
-        with open(out, "w", newline="") as fh:
-            c = csv.writer(fh, lineterminator="\n")
-            c.writerow(["entry", "values", "bend_plant_help_fraction", "bend_plant_median_ratio", "scatter_plant_help_fraction", "scatter_plant_median_ratio"])
-            c.writerows(rows)
+        for gname, pred in e.groups:
+            real = verdict(pick(values(e), pred), e.scale)
+            res = {}
+            for kind in ("bend", "scatter"):
+                h, ratio = [], []
+                for sd in range(seeds):
+                    v = verdict(pick(values(plant(e, kind, np.random.default_rng(1000 + sd))), pred), e.scale)
+                    h.append(v["helps"])
+                    ratio.append(v["worst_bend"] / v["worst_rule"] if v["n"] else math.nan)
+                res[kind] = (float(np.mean(h)), float(np.nanmedian(ratio)))
+            rows.append([gname, real["n"], f"{res['bend'][0]:.2f}", f"{res['bend'][1]:.3f}", f"{res['scatter'][0]:.2f}", f"{res['scatter'][1]:.3f}"])
+            print(f"{gname:7s} values {real['n']:3d}  planted bend helps in {res['bend'][0]:.2f} of {seeds} seeds (median worst ratio {res['bend'][1]:.3f}); planted scatter helps in {res['scatter'][0]:.2f} (ratio {res['scatter'][1]:.3f})")
+    write(out, ["entry", "values", "bend_plant_help_fraction", "bend_plant_median_ratio", "scatter_plant_help_fraction", "scatter_plant_median_ratio"], rows)
     return rows
 
 
-def shuffled(e, n=200):
+def shuffled(e, pred, n=200):
     import copy
     rng = np.random.default_rng(7)
     h, ratio = [], []
-    keys = [r.key for r in e.rows]
+    keys = [r.id for r in e.rows]
     for _ in range(n):
         e2 = copy.deepcopy(e)
-        v = verdict(values(e2, rng.permutation(keys) if MUT != "labels" else keys), e.scale)
+        v = verdict(pick(values(e2, rng.permutation(keys) if MUT != "labels" else keys), pred), e.scale)
         h.append(v["helps"])
         ratio.append(v["worst_bend"] / v["worst_rule"] if v["n"] else math.nan)
     return float(np.mean(h)), float(np.nanmedian(ratio))
+
+
+def cmd_shuffle(out=None):
+    rows = []
+    for e in entries():
+        for gname, pred in e.groups:
+            real = verdict(pick(values(e), pred), e.scale)
+            fh, med = shuffled(e, pred)
+            rows.append([gname, real["n"], int(real["helps"]), f"{real['worst_bend'] / real['worst_rule']:.3f}" if real["n"] else "", f"{fh:.3f}", f"{med:.3f}"])
+            print(f"{gname:7s} real helps {real['helps']}, ratio {rows[-1][3]}; labels shuffled: helps in {fh:.3f} of 200, median ratio {med:.3f}")
+    write(out, ["entry", "values", "real_helps", "real_worst_ratio", "shuffle_help_fraction", "shuffle_median_ratio"], rows)
+    return rows
 
 
 if __name__ == "__main__":
@@ -407,5 +412,7 @@ if __name__ == "__main__":
         cmd_test(OPT.get("csv"), OPT.get("summary"))
     elif c == "plant":
         cmd_plant(OPT.get("csv"))
+    elif c == "shuffle":
+        cmd_shuffle(OPT.get("csv"))
     else:
         sys.exit(__doc__)
