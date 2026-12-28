@@ -13,7 +13,8 @@ The background E, c is built with the truncation of the state's own solve, |mu| 
     mode_finite.py check STATE [--mutate=lam_y|lam_z|dc|jac]    the operator against conv_v.py's Jacobian, the scaling, the two known modes as vectors; exit 1 when one fails
     mode_finite.py spectrum STATE --J= --M= --out=DIR [--s=] [--line=-0.1] [--top=1.05] [--mutate=...]     the list of eigenvalues, known modes, scalings; DIR/NAME.json
     mode_finite.py walk STATE --J= --M= --out=DIR [--pieces=1] [--mutate=drop]    the winding of det(A + lam) along the rectangle of the list, against the list's length
-    mode_finite.py table DIR --csv=solver/inner_conv/data/mode_finite.csv      the table of every DIR/*.json"""
+    mode_finite.py batch INDIR DIR --solutions=3,2 [--only=D,...]     spectrum at blocks A (J 60, the state's M, winding at two step sizes), B (J 50, M - 4, winding), C (the other stored state)
+    mode_finite.py table DIR --csv=solver/inner_conv/data/mode_finite.csv --counts=solver/inner_conv/data/mode_finite_counts.csv     the tables of every DIR/sol*/*.json"""
 import hashlib
 import json
 import os
@@ -269,7 +270,7 @@ def spectrum():
     say("  known modes: " + ", ".join(f"lam {l:g} off by {v:.1e}" if v is not None else f"lam {l:g} missing" for l, v in known.items()))
     near = lst[np.argmin(np.abs(lst - 1j * w))] if len(lst) else None; wind = {}
     if "walk" in kw and hs is not None:
-        R = float(kw.get("R", 6.5)); assert ev[np.isfinite(ev)].real.max() < R - 0.5, "R is not above the spectrum"; Hc = np.ascontiguousarray(hs)
+        R = max(float(kw.get("R", 6.5)), float(ev[np.isfinite(ev)].real.max()) + 1.0); Hc = np.ascontiguousarray(hs)
         rng = np.random.default_rng(1); z0 = [complex(rng.uniform(line, R), rng.uniform(-top * w, top * w)) for _ in range(2)]
         dets = []
         for z in z0:
@@ -279,17 +280,89 @@ def spectrum():
         for h0 in (float(v) for v in kw["walk"].split(",")):
             t3 = time.time(); k, pts, worst = winding(Hc, line, R, -top * w, top * w, h0, None if mutate == 'nodivide' else ev); wind[str(h0)] = [k, pts, worst]
             say(f"  winding of det along Re {line}..{R}, Im +-{top} omega, step {h0}: {k:+.6f} ({pts} points, largest phase step {worst:.2f}), list {len(lst)}  {time.time() - t3:.0f} s")
-    out = dict(name=st.name, sha=st.sha, solution=st.sol, D=None if st.D == np.inf else st.D, omega=w, M_state=st.M, J_state=st.J, J=J, M=M, s=s, rho=rho, n=p.n, line=line, top=top,
+    out = dict(tag=kw.get('tag', 'X'), name=st.name, sha=st.sha, solution=st.sol, D=None if st.D == np.inf else st.D, omega=w, M_state=st.M, J_state=st.J, J=J, M=M, s=s, rho=rho, n=p.n, line=line, top=top,
                relres=relres, dDelta=dd, winding=wind, known={str(k): v for k, v in known.items()}, mutate=mutate, seconds=dict(build=t1 - t0, eig=t2 - t1), maxRe=float(ev[np.isfinite(ev)].real.max()),
                nearest_i_omega=None if near is None else [near.real, near.imag], list=[[float(z.real), float(z.imag)] for z in lst],
                context=[[float(z.real), float(z.imag)] for z in select(ev, w, -1.5, 1.2)])
-    os.makedirs(kw["out"], exist_ok=True); fn = os.path.join(kw["out"], f"{st.name.split('_M')[0]}_M{M}_J{J}_s{s}{'_' + mutate if mutate else ''}.json"); json.dump(out, open(fn, "w"), indent=1); say(f"  wrote {fn}")
+    os.makedirs(kw["out"], exist_ok=True); fn = os.path.join(kw["out"], f"{st.name.split('_M')[0]}_{kw.get('tag', 'X')}_M{M}_J{J}_s{s}{'_' + mutate if mutate else ''}.json"); json.dump(out, open(fn, "w"), indent=1); say(f"  wrote {fn}")
     for z in lst[lst.imag >= -1e-6]: say(f"    {z.real:+.7f} {z.imag:+.7f}i")
     ok = all(v is not None and v < 1e-3 for v in known.values()); say("known modes " + ("ok" if ok else "FAIL"))
     nl = len(lst) - (mutate == "drop")
     for h0, v in wind.items():
         if h0 != "hess_vs_lu": good = abs(v[0] - nl) < 1e-6; ok &= good; say(f"  winding step {h0}: {v[0]:+.6f} against the list's {nl}: " + ("ok" if good else "FAIL"))
     sys.exit(0 if ok else 1)
+
+
+def classes(lst, w):
+    """one representative per mode (lam and lam + 2 i omega are one), Im in (-omega, omega]; returns (rates, role) with the roles known_theta, known_time, growing (Re > 1e-3), axis"""
+    z = np.array([complex(a, b) for a, b in lst]); z = z[np.abs(z.imag) <= 1.0000001 * w] if len(z) else z
+    z = np.array([x for x in z if -w < x.imag <= w * (1 + 1e-9)]); out = []
+    for x in z:
+        role = "known_theta" if abs(x) < 1e-2 else "known_time" if abs(x - 1) < 1e-2 else "growing" if x.real > 1e-3 else "axis"
+        out.append((x, role))
+    return out
+
+
+def dist(x, Y, w):
+    return min(abs(x - (y + 2j * w * k)) for y in Y for k in (-1, 0, 1)) if len(Y) else np.inf
+
+
+def table():
+    import glob
+    outdir = sys.argv[2]; rows, cnt = [], []; groups = {}
+    for f in sorted(glob.glob(os.path.join(outdir, "sol*", "*.json"))):
+        j = json.load(open(f))
+        if j.get("mutate"): continue
+        groups.setdefault((j["solution"], j["D"]), {})[j["tag"]] = j
+    for (sol, D), g in sorted(groups.items(), key=lambda t: (t[0][0], -(t[0][1] or 1e99))):
+        cl = {t: classes(j["list"], j["omega"]) for t, j in g.items()}; w = next(iter(g.values()))["omega"]
+        for t, j in g.items():
+            for x, role in cl[t]:
+                if x.imag < -1e-9 and abs(x.imag + w) > 1e-9: continue
+                other = {"A": ("B", "C"), "B": ("A", None), "C": (None, "A")}[t]
+                cb = dist(x, [y for y, _ in cl.get(other[0], [])], w) if other[0] in cl else None; cs = dist(x, [y for y, _ in cl.get(other[1], [])], w) if other[1] in cl else None
+                rows.append((sol, "inf" if D is None else D, j["M"], j["J"], t, f"{x.real:.9f}", f"{x.imag:.9f}", role, "" if cb is None else f"{cb:.1e}", "" if cs is None else f"{cs:.1e}", j["name"].split("_M")[1].split("_a")[0], j["sha"]))
+            gr = [x for x, r in cl[t] if r == "growing"]; edge = min(cl[t], key=lambda q: abs(q[0] - 1j * w))[0] if cl[t] else None
+            kn = j["known"]; wd = j["winding"]; w1 = [v[0] for k, v in wd.items() if k != "hess_vs_lu"]
+            cnt.append((sol, "inf" if D is None else D, t, j["M"], j["J"], j["s"], len(gr), "" if not w1 else "/".join(f"{v:.3f}" for v in w1), len(j["list"]), f"{max(v for v in kn.values()):.1e}",
+                        f"{abs(edge - 1j * w):.3f}" if edge is not None else "", f"{j['relres']:.1e}", "" if j["dDelta"] is None else f"{j['dDelta']:.1e}", f"{j['seconds']['build'] + j['seconds']['eig']:.0f}"))
+    os.makedirs(os.path.dirname(os.path.abspath(kw["csv"])), exist_ok=True)
+    with open(kw["csv"], "w") as h:
+        h.write("solution,D,M,J,block,rate_re,rate_im,role,change_other_block,change_other_state,state_MJ,state_sha256\n")
+        for r in rows: h.write(",".join(str(v) for v in r) + "\n")
+    with open(kw["counts"], "w") as h:
+        h.write("solution,D,block,M,J,s,growing_modes,winding_per_step,list_length,known_modes_off_by,nearest_to_i_omega,state_relres,state_dDelta_vs_table,seconds\n")
+        for r in cnt: h.write(",".join(str(v) for v in r) + "\n")
+    say(f"wrote {kw['csv']} ({len(rows)} rows) and {kw['counts']} ({len(cnt)} rows)")
+
+
+def files_of(indir, sol):
+    """the stored states of solution sol, grouped by D string: {D: [(M, J, path), ...]} with the largest M first"""
+    import glob
+    import re
+    g = {}
+    for f in glob.glob(os.path.join(indir, f"s{sol}_D*_a*.txt")):
+        m = re.match(rf"s{sol}_D([\d.]+|inf)_M(\d+)_J(\d+)_a", os.path.basename(f)); g.setdefault(m.group(1), []).append((int(m.group(2)), int(m.group(3)), f))
+    return {d: sorted(v, key=lambda t: (-t[0], t[1])) for d, v in g.items()}
+
+
+def batch():
+    """for each D of the solutions: block A (J 60, the state's M) with winding at two step sizes, block B (J 50, M - 4, another scaling) with winding, block C (the other stored state, J 60)"""
+    import subprocess
+    indir, outdir = sys.argv[2], sys.argv[3]; only = kw.get("only"); os.makedirs(os.path.join(outdir, "logs"), exist_ok=True); fails = 0
+    for sol in (int(v) for v in kw["solutions"].split(",")):
+        g = files_of(indir, sol)
+        for d in sorted(g, key=lambda v: float("inf") if v == "inf" else float(v), reverse=True):
+            if only and d not in only.split(","): continue
+            v = g[d]; M, J, f = v[0]; jobs = [("A", f, 60, M, 0.85, "0.25,0.125"), ("B", f, 50, M - 4, 0.7, "0.25")]
+            if len(v) > 1: jobs.append(("C", v[1][2], 60, v[1][0], 0.85, None))
+            for tag, path, Jb, Mb, frac, walk in jobs:
+                name = f"s{sol}_D{d}_{tag}"; log = os.path.join(outdir, "logs", name + ".log")
+                if os.path.exists(log) and "known modes" in open(log).read(): continue
+                cmd = [sys.executable, os.path.abspath(__file__), "spectrum", path, f"--J={min(Jb, int(os.path.basename(path).split('_J')[1].split('_')[0]))}", f"--M={Mb}", f"--out={os.path.join(outdir, f'sol{sol}')}", f"--frac={frac}", f"--tag={tag}"] + ([f"--walk={walk}"] if walk else [])
+                t0 = time.time(); r = subprocess.run(cmd, stdout=open(log, "w"), stderr=subprocess.STDOUT); fails += r.returncode != 0
+                say(f"{name}: exit {r.returncode}, {time.time() - t0:.0f} s"); sys.stdout.flush()
+    sys.exit(1 if fails else 0)
 
 
 if __name__ == "__main__":
@@ -301,3 +374,5 @@ if __name__ == "__main__":
             ok = all(v < float(kw.get("tol", 1e-6)) for v in r.values()); bad += not ok; say(f"  [{'ok' if ok else 'FAIL'}] the two known modes as vectors")
         say("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
     if cmd == "spectrum": spectrum()
+    if cmd == "batch": batch()
+    if cmd == "table": table()
