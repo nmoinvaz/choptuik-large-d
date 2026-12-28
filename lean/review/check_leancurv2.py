@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#1329 (leancurv2, rows 118 to 123): a check of the statements of `lean/DSS/NKMajorant.lean` and `NKHypCurv2.lean` that shares only the statements with the Lean.
+"""#1329 (leancurv2, rows 118 to 122): a check of the statements of `lean/DSS/NKMajorant.lean` and `NKHypCurv2.lean` that shares only the statements with the Lean.
 Pure Python, exact fractions (Gaussian rationals where a complex number occurs; floats only in `implicit`, `exp_sum`'s comparison with exp, and the program's `curvature`), no numpy.
 
     python3 review/check_leancurv2.py                   exit 0
