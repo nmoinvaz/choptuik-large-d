@@ -2,6 +2,7 @@
 """far_box_defect.py: the 200-bit defect bound of a node's refined centre at the node's e, and the merge of the 41 bounds (#89, proof/A_far_box.md 5.14)
 
     far_box_defect.py run --center=C.npz --out=D.json [--fields=f.pkl --fields_x=fx.pkl | --tmp=DIR --threads=8] [--J=90 --M=37 --L=220 --J0=90 --Lm=216 --a=0.02 --N=200 --Lenc=160]
+    far_box_defect.py node DIR [--threads=8]                                            DIR holds one centre file *.npz: writes DIR/defect.json (enclosures and logs in DIR/tmp), prints the peak memory
     far_box_defect.py merge --plan=PLAN.json --dir=DIR --out=DEFECTS.json [--prefix=d]   DIR/d<k>.json of every node n<k> of the plan; refuses a missing, a foreign or a tampered file
     far_box_defect.py verify DEFECTS.json [--plan=PLAN.json --dir=DIR]                  re-reads the files the merge names and checks every hash again
     far_box_defect.py check [--mutate=nofix|nohash|nocentre|noe] [--center=C.npz --fields=f.pkl --fields_x=fx.pkl]   planted checks; exit 1 when one fails
@@ -16,6 +17,7 @@ import hashlib
 import json
 import os
 import platform
+import resource
 import sys
 import time
 import types
@@ -104,6 +106,19 @@ def bound_of(center, fields, fields_x, o, out):
     return json.load(open(out)), orig
 
 
+def peak_gib():
+    """peak resident memory of this process and of its largest child, in GiB (enclosures run as child processes)"""
+    div = 2.0 ** 30 if sys.platform == "darwin" else 2.0 ** 20
+    return max(resource.getrusage(r).ru_maxrss for r in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)) / div
+
+
+def node():
+    """the bound of the one centre file in a folder, enclosures included; the folder is the whole input"""
+    d = os.path.abspath(POS[1]); cs = sorted(f for f in os.listdir(d) if f.endswith(".npz"))
+    if len(cs) != 1: raise Refused(f"{d} holds {len(cs)} .npz files, expected one centre file")
+    KW.update(center=os.path.join(d, cs[0]), out=os.path.join(d, "defect.json"), tmp=os.path.join(d, "tmp")); return run()
+
+
 def run():
     center = os.path.abspath(KW["center"]); o = {k: KW.get(k, d) for k, d in (("J", 90), ("M", 37), ("L", 220), ("J0", 90), ("Lm", 216), ("a", 0.02))}; t0 = time.time()
     tmp = KW.get("tmp") or os.path.dirname(os.path.abspath(KW["out"])); os.makedirs(tmp, exist_ok=True); e = center_e(center)
@@ -115,9 +130,9 @@ def run():
     raw, orig = bound_of(center, f, fx, o, os.path.join(tmp, os.path.basename(KW["out"]) + ".bound"))
     d = dict(kind=KIND, center=os.path.basename(center), center_sha256=sha(center), e=str(e), J=int(o["J"]), M=int(o["M"]), J0=int(o["J0"]), Lm=int(o["Lm"]), L=int(o["L"]), a=float(o["a"]),
              block=raw["block"], rest=raw["rest"], remainder=raw["remainder"], a_dag=raw["a_dag"], a_section=raw["a_section"], n=raw["n"], fields_sha256=sha(f), fields_x_sha256=sha(fx),
-             code=dict(defect=sha(__file__), far_weighted_defect=orig, efix=sha(os.path.join(HERE, "far_box_efix.py"))), seconds=time.time() - t0, host=platform.node(),
+             code=dict(defect=sha(__file__), far_weighted_defect=orig, efix=sha(os.path.join(HERE, "far_box_efix.py"))), seconds=time.time() - t0, peak_gib=round(peak_gib(), 2), host=platform.node(),
              command=" ".join(sys.argv))
-    json.dump(stamp(d), open(KW["out"], "w"), indent=1); print(f"wrote {KW['out']}: block {raw['block']:.4e} rest {raw['rest']:.4e} at e {float(e)!r}"); return 0
+    json.dump(stamp(d), open(KW["out"], "w"), indent=1); print(f"wrote {KW['out']}: block {raw['block']:.4e} rest {raw['rest']:.4e} at e {float(e)!r}, peak {d['peak_gib']} GiB"); return 0
 
 
 def read_one(path, want_center_sha=None, want_e=None, want=None):
@@ -211,6 +226,7 @@ if __name__ == "__main__":
     try:
         if cmd == "check": sys.exit(check())
         if cmd == "run": sys.exit(run())
+        if cmd == "node": sys.exit(node())
         if cmd == "merge":
             plan = json.load(open(KW["plan"])); d = merge_files(plan, KW["dir"], KW.get("prefix", "d")); json.dump(d, open(KW["out"], "w"), indent=1)
             print(f"{len(d['ids'])} nodes: R_node {d['R_node']:.4e}, R_rest {d['R_rest']:.4e} -> {KW['out']}"); sys.exit(0)
