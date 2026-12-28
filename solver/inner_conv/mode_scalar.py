@@ -588,13 +588,16 @@ def md(path):
     import csv
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
     import la
-    rows = list(csv.DictReader(open(path))); Ds = ["10000", "2002", "1114", "500", "200"]; ls = sorted({int(r["l"]) for r in rows})
+    allrows = list(csv.DictReader(open(path))); rows = [r for r in allrows if r["solution"] == "first"]; Ds = ["10000", "2002", "1114", "500", "200"]; ls = sorted({int(r["l"]) for r in rows})
     get = lambda l, D, cls, k: next((r for r in rows if int(r["l"]) == l and r["D"] == D and r["class"] == cls and int(r["rank"]) == k), None)
     cell = lambda r: "" if r is None else f"{float(r['lambda_re']):.6f}" + (f" {float(r['lambda_im']):+.4f}i" if abs(float(r["lambda_im"])) > 1e-6 else "")
     for cls in ("even", "odd"):
         print(f"\n{cls} class, the first three distinct physical eigenvalues (Re, and Im when not real):\n\n| l | rank | " + " | ".join(f"D {d}" for d in Ds) + " |\n|---|---|" + "---|" * len(Ds))
         for l in ls:
             for k in (1, 2, 3): print(f"| {l} | {k} | " + " | ".join(cell(get(l, d, cls, k)) for d in Ds) + " |")
+    print("\nsecond solution, D 10000, l 2 (class, rank, lambda, change under J - 8, change under M - 4, constraints):")
+    for r in allrows:
+        if r["solution"] == "second": print(f"  {r['class']} #{r['rank']}: {float(r['lambda_re']):+.6f} {float(r['lambda_im']):+.6f}i  {r['change_J']}  {r['change_M']}  {r['constraint_max']}")
     print("\nlargest of the changes under J - 8 and M - 4 among the rank 1 and 2 entries:", max(max(float(r["change_J"]), float(r["change_M"])) for r in rows if int(r["rank"]) <= 2 and abs(float(r["lambda_im"])) < 1e-6))
     print("\nl = 2: lam (D - 2), the real eigenvalue of the even class (A) and of the odd class (B):\n\n| D | D - 2 | A | B | A at D = inf, fit | B |\n|---|---|---|---|---|---|")
     ev = {}
