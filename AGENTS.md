@@ -92,9 +92,12 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   the double `float(D)`, and the dd rows at `round(D, 6)` as a double (`hp/scan_hp.py`), so those are read as doubles:
   at the decimal they scatter by 10⁻¹⁷. The low-D tilted rows (`hp/data/delta_tilted_lowD.csv`, the walk of #1153) were
   solved at the double too: `hp/i1153/pilot.py` passes `float(meta["D"])` to the solver. The pinned rows' D is untested.
-  `hp/i1087/band_check.py` checks the ladder band at the decimal. In code, read a row's D with `dd_parts.D_exact(row)`
-  (a Fraction), `D_mp` (an mpf) or `algfit.arb_D`: `python3 hp/dd_parts.py check` fails on a raw conversion in a file
-  that opens a Delta table and is not listed in `D_SITES` with its reason.
+  The RT rows (`solver/rt/data/rt_values.csv`) round `D` to 12 decimals; the D of the solve is the column `D_solved`, a
+  decimal string with all the digits the solver took (a double's, or 30 digits near D 3), which is the one to read, as a
+  `Decimal`, for a difference below 1e-12: at D 3.0000056 the rows give a slope dΔ/dD of 1e6 to 1e7
+  (`solver/rt/rt_values.py`). `hp/i1087/band_check.py` checks the ladder band at the decimal. In code, read a row's D
+  with `dd_parts.D_exact(row)` (a Fraction), `D_mp` (an mpf) or `algfit.arb_D`: `python3 hp/dd_parts.py check` fails on
+  a raw conversion in a file that opens a Delta table and is not listed in `D_SITES` with its reason.
 - **Stored Δ parts:** `delta_all.csv`, `delta_qd.csv` and `delta_series.csv` store each Δ part as the `repr` of an f64.
   Read one with `hp/dd_parts.py` (`part(text)`, `total(row, names)`), never with `mp.mpf(text)`: the decimal is up to
   1.1×10⁻¹⁶ from the double, and Track C's σ floor of 10⁻¹⁶ turns that into a change of Δ(250) and its E
@@ -194,10 +197,10 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   automatic packing there leaves large temporary packs that filled two disks.
   Output up to 2026-12-26 is in the first one, [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw),
   which takes no new folder: a task that already has a folder there finishes in it, and a new folder's name must not be
-  one of the first repository's (`make_index.py` refuses it). A citation "raw FOLDER HASH" is looked up in both.
-  Before the run, make the folder `I<issue>-<machine>/` (the comms-era folders are `T<n>-<machine>/`) with a `README.md`
-  whose first line is `# <folder>: <what it holds>`, then the machine and the issue's URL, and point the run's output
-  paths into the folder. At each post and at the end, from that repository's root:
+  one of the first repository's (`make_index.py` refuses it). A citation "raw FOLDER HASH" is looked up in both. Before
+  the run, make the folder `I<issue>-<machine>/` (the comms-era folders are `T<n>-<machine>/`) with a `README.md` whose
+  first line is `# <folder>: <what it holds>`, then the machine and the issue's URL, and point the run's output paths
+  into the folder. At each post and at the end, from that repository's root:
   `python3 make_index.py && git add <folder> INDEX.md && git commit -m "<folder>: ..." && git pull --rebase && git push`.
   The rebase keeps its history linear, with no merge commits; on a conflict in INDEX.md (the first repository only),
   `python3 make_index.py && git add INDEX.md && git rebase --continue`. A pull, rebase or reset rewrites files on disk,
