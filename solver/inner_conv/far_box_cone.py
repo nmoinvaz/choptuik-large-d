@@ -216,9 +216,9 @@ def check(base, tmp, mut):
         nc_, nr_ = sum(1 for x in bad if "cone" in x[2] and float(x[2]["cone"]) >= float(rho)), sum(1 for x in bad if "cone" not in x[2]); why = "e m^2 >= rho" if nc_ else "the rows or the contraction do not close"; why += f" ({nc_} pieces by the cone, {nr_} by the rows)" if bad else ""
         return (not bad), max(cones + [0.0]), why
     a, c, _ = verdict(c0, tiny); say(a, f"the planted center, no ball (r_t {float(tiny):.0e}): accepted (e m^2 {c:.6f} < rho' {float(rho):.6f})")
-    a, c, why = verdict(c0, rt); say(not a and why.startswith("e m^2 >= rho"), f"the same center with the ball r_t = {float(rt)}: refused ({why}; e m^2 {c:.6f} against rho' {float(rho):.6f}; with m = nc it would be {g(rho, rt, 'n') + float(rho):.6f})")
+    a, c, why = verdict(c0, rt); say(not a and why.startswith("e m^2 >= rho"), f"the same center with the ball r_t = {float(rt)}: {'refused' if not a else 'ACCEPTED, it must be refused'} ({why}; e m^2 {c:.6f} against rho' {float(rho):.6f}; with m = nc it would be {g(rho, rt, 'n') + float(rho):.6f})")
     a, c, _ = verdict(c0, tiny, 8); say(a, f"the planted center on the box [e (1 - 1/32), e] in 8 pieces, no ball: accepted (e m^2 {c:.6f} < rho' {float(rho):.6f})")
-    a, c, why = verdict(pk, tiny, 8); say(not a and why.startswith("e m^2 >= rho"), f"a planted peak between the {Kn} nodes (Y times 1 + 0.01 T_{Kn}(s), the base at the nodes): refused ({why}; e m^2 {c:.6f} against rho' {float(rho):.6f})")
+    a, c, why = verdict(pk, tiny, 8); say(not a and why.startswith("e m^2 >= rho"), f"a planted peak between the {Kn} nodes (Y times 1 + 0.01 T_{Kn}(s), the base at the nodes): {'refused' if not a else 'ACCEPTED, it must be refused'} ({why}; e m^2 {c:.6f} against rho' {float(rho):.6f})")
     print("exit", 1 if FAILS else 0)
     return 1 if FAILS else 0
 
