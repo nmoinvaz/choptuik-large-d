@@ -21,3 +21,9 @@ r (n = 40, J = 9.25 and 9.5; n = 90, J = 12.4) and agrees there to 2% to 20% for
 the five r of TRIAL. Bar: the miss is below 1.5/r of the size of the formula's terms at all eight rates and both
 places, and falls with r at Q = 0.3. The member n = 12, number 10 is dropped: its Q is 0.67, and above Q = 1/2 the
 series ends before the cone.
+
+**2026-12-28, the period law's two conditions with J measured** (`cone_law.py phase`, before it was run). The phase
+condition of `limit_curve.py` is (n/2) q/(1 − q) = 2k with q the slope of the center's squared length at the light cone.
+If q is x, the left side is J, which `cone_law_J.csv` now holds for 216 solved cases. The center's one free number then
+follows from J, and `limit_next.py`'s two conditions can be read one at a time. Forecast: for k ≥ 3 and k/n below 0.4 the
+phase gives the number k back within 0.25. What the size condition leaves is recorded without a bar.
