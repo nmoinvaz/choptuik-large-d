@@ -559,3 +559,18 @@ outside the block), (27726, 11806) at M 29, (27362, 11442) at M 33 (`mem_shapes.
 So the peak stage does not grow as n²; the model gives 36 GiB at M 29, about 35 at M 33 and 32 at M 41, and the stage that grows
 (certified a) is 13.5 GiB at M 33 and 20.7 at M 41. A node costs about 2% more at M 33 (one node in 49), 4 to 6% at M 41.
 Nothing is claimed beyond the model until `stage_mem.sh` has measured the peak at the real shapes.
+
+**The five D (`partE/dn/dN_D*.json`, float64, J 90, section M2 41, each D at its own e and omega).**
+
+| D | a_dag | b_N | c | d_N, M 29 | d_N, M 33 |
+|---|---|---|---|---|---|
+| 100 | 8.900e7 | 0.54473 | 0.07070 | 0.38057 | 0.35223 |
+| 115 | 4.506e7 | 0.47514 | 0.06574 | 0.34632 | 0.32026 |
+| 130 | 2.742e7 | 0.42691 | 0.06183 | 0.32030 | 0.29600 |
+| 150 | 1.685e7 | 0.38148 | 0.05775 | 0.29401 | 0.27150 |
+| 175 | 1.091e7 | 0.34225 | 0.05387 | 0.26990 | 0.24904 |
+
+Every constant falls as D grows, so the maxima over the box are the D 100 values, and a split at D 120 leaves the D 100 end
+unchanged. With ρ 3 the factor f of the node maximum depends on N alone (N 41: 1.152, 45: 1.126, 49: 1.107), so halves of
+21 to 29 nodes do not close at D 100 to 120 (N 29, M 41: margin 0.01); a split needs a larger ρ per half, for which B_g is
+not derived. The M 33 value at M2 41 is 1.6×10⁻⁴ below the M2 49 value (0.35240), which the table of the box uses.
