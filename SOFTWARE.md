@@ -410,7 +410,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/` | 110 | DSS solver (Python side) |
 | `solver/basics/` | 8 | Symbolic checks of the large-D structure of the DSS equations (#1086, notes/LARGE_D_BASICS.md). |
 | `solver/beyond_lc/` | 7 | Where the double-double solver matches decides its conditioning: a test on the full equations. |
-| `solver/cauchy/` | 10 | ball_slice.py: slices of constant time of a stored echoing solution, against the static ball of static_ball.py (#1326, notes/STATIC_BALL.md). |
+| `solver/cauchy/` | 11 | ball_slice.py: slices of constant time of a stored echoing solution, against the static ball of static_ball.py (#1326, notes/STATIC_BALL.md). |
 | `solver/cauchy/outer_fast/src/` | 3 | The run of `outer_patch.py` from the past light cone to the Cauchy horizon, on multidouble's `Big<N>`. |
 | `solver/cauchy/outer_fast/tests/` | 1 |  |
 | `solver/complexd/` | 28 | Error of the real branch against N (#1232, criteria.md A22, I1232-dh370): e_N(D) = \|Delta_N - Delta_dd\| for N 32, 48, 64 on the real axis, against the stored … |
