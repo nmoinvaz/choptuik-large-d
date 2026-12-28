@@ -31,3 +31,9 @@ phase gives the number k back within 0.25. What the size condition leaves is rec
 **The same day, before any of the five r had given a number.** The way around the cone at a fixed angle loses all digits
 for n above 100: the error grows with the rough part. The way now follows Re S = −8 and −12, S the exponent of the
 rough part. Rates, r and bars are unchanged.
+
+**The link to D = 3, before any run below D 4.5.** At D = 3 the solutions of Garfinkle (N = 1, 2, 3, … at the cone, the
+number q) have the rates m(1 − x) with m = 2 to q − 1 and 2q − 1, and the shift of t at 2q. Stored echo-free rates at D
+4.5 to 10 lean that way: 2.37 and 2.43 at D 5 and 4.5 for q = 2, 2.17 and 3.58 at D 6 for q = 3. Forecast: as D → 3,
+number j (0 first) of the echo-free list tends to N = j + 1, and its rates over 1 − Q to m = 2 to j and 2j + 1. So for
+n = D − 2 = 1.02, N is within 0.02 of 2, 3, 4 and the rates over 1 − Q within 0.05 of 3; 2, 5; 2, 3, 7 (bars).
