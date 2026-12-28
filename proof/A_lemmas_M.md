@@ -691,7 +691,8 @@ mid G_slow, taken as a point matrix, it proves ‖I − R G_slow‖∞ ≤ δ < 
 is invertible, and X = (R G_slow)⁻¹ = I + E X lies within δ/(1 − δ) of I, so G_slow⁻¹ = X R lies in the enclosure the
 iteration X ← I + E X builds from that start (`inv_precond`). This replaced `acb_mat.inv`'s interval elimination in
 #413. On #103's B, δ = 4.97×10⁻⁴ and the largest radius of the enclosure is 1.10×10⁻⁴, against 4.11 before, and an
-independent review with exact rational inverses found it sound (`review_413/`).
+independent review with exact rational inverses found it sound (`solver/proof/review_413/`: `indep_inv.py`, its controls
+and NOTES.md; `python3 review_413/indep_inv.py --planted --mutate=noeps --rbits=24` exits 0 with the mutation caught).
 
 **What changes with M, and what does not.**
 
