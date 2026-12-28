@@ -1,0 +1,185 @@
+kind,solution,D,program,size,strip,left_edge,value,number,role,status,source
+rate,1,inf,mode_field,"40,21",,,2.000000000,,killed_by_T,ok,spec/s1/spectrum_J40_M21.json
+rate,1,inf,mode_field,"40,21",,,1.000000000,,killed_by_T,ok,spec/s1/spectrum_J40_M21.json
+rate,1,inf,mode_field,"40,21",,,-0.000000000,,shift_of_phi,ok,spec/s1/spectrum_J40_M21.json
+rate,1,inf,mode_field,"40,21",,,-1.381665346,,rate,ok,spec/s1/spectrum_J40_M21.json
+rate,1,inf,mode_field,"60,31",,,2.000000000,,killed_by_T,ok,spec/s1/spectrum_J60_M31.json
+rate,1,inf,mode_field,"60,31",,,1.000000000,,killed_by_T,ok,spec/s1/spectrum_J60_M31.json
+rate,1,inf,mode_field,"60,31",,,0.000000000,,shift_of_phi,ok,spec/s1/spectrum_J60_M31.json
+rate,1,inf,mode_field,"60,31",,,-1.381665447,,rate,ok,spec/s1/spectrum_J60_M31.json
+rate,2,inf,mode_field,"50,25",,,2.000000000,,killed_by_T,ok,spec/s2/spectrum_J50_M25.json
+rate,2,inf,mode_field,"50,25",,,1.000000000,,killed_by_T,ok,spec/s2/spectrum_J50_M25.json
+rate,2,inf,mode_field,"50,25",,,-0.000000063,,shift_of_phi,ok,spec/s2/spectrum_J50_M25.json
+rate,2,inf,mode_field,"50,25",,,-2.051286404,,rate,ok,spec/s2/spectrum_J50_M25.json
+rate,2,inf,mode_field,"60,31",,,2.000000000,,killed_by_T,ok,spec/s2/spectrum_J60_M31.json
+rate,2,inf,mode_field,"60,31",,,1.000000000,,killed_by_T,ok,spec/s2/spectrum_J60_M31.json
+rate,2,inf,mode_field,"60,31",,,0.000000000,,shift_of_phi,ok,spec/s2/spectrum_J60_M31.json
+rate,2,inf,mode_field,"60,31",,,-2.051387797,,rate,ok,spec/s2/spectrum_J60_M31.json
+rate,3,inf,mode_field,"60,29",,,2.000000000,,killed_by_T,ok,spec/s3/spectrum_J60_M29.json
+rate,3,inf,mode_field,"60,29",,,1.000000000,,killed_by_T,ok,spec/s3/spectrum_J60_M29.json
+rate,3,inf,mode_field,"60,29",,,-0.000001690,,shift_of_phi,ok,spec/s3/spectrum_J60_M29.json
+rate,3,inf,mode_field,"60,29",,,-1.591567116,,rate,ok,spec/s3/spectrum_J60_M29.json
+rate,3,inf,mode_field,"70,31",,,2.000000000,,killed_by_T,ok,spec/s3/spectrum_J70_M31.json
+rate,3,inf,mode_field,"70,31",,,1.000000000,,killed_by_T,ok,spec/s3/spectrum_J70_M31.json
+rate,3,inf,mode_field,"70,31",,,-0.000000000,,shift_of_phi,ok,spec/s3/spectrum_J70_M31.json
+rate,3,inf,mode_field,"70,31",,,-1.593568361,,rate,ok,spec/s3/spectrum_J70_M31.json
+rate,4,inf,mode_field,"70,29",,,2.000000000,,killed_by_T,ok,spec/s4/spectrum_J70_M29.json
+rate,4,inf,mode_field,"70,29",,,1.000000000,,killed_by_T,ok,spec/s4/spectrum_J70_M29.json
+rate,4,inf,mode_field,"70,29",,,-0.000014175,,shift_of_phi,ok,spec/s4/spectrum_J70_M29.json
+rate,4,inf,mode_field,"70,29",,,-1.353509854,,rate,ok,spec/s4/spectrum_J70_M29.json
+rate,4,inf,mode_field,"80,31",,,2.000000000,,killed_by_T,ok,spec/s4/spectrum_J80_M31.json
+rate,4,inf,mode_field,"80,31",,,1.000000000,,killed_by_T,ok,spec/s4/spectrum_J80_M31.json
+rate,4,inf,mode_field,"80,31",,,-0.000000001,,shift_of_phi,ok,spec/s4/spectrum_J80_M31.json
+rate,4,inf,mode_field,"80,31",,,-1.367671976,,rate,ok,spec/s4/spectrum_J80_M31.json
+rate,5,inf,mode_field,"80,29",,,2.000000000,,killed_by_T,ok,spec/s5/spectrum_J80_M29.json
+rate,5,inf,mode_field,"80,29",,,1.000000001,,killed_by_T,ok,spec/s5/spectrum_J80_M29.json
+rate,5,inf,mode_field,"80,29",,,-0.000065123,,shift_of_phi,ok,spec/s5/spectrum_J80_M29.json
+rate,5,inf,mode_field,"80,29",,,-1.180981955,,rate,ok,spec/s5/spectrum_J80_M29.json
+rate,5,inf,mode_field,"90,31",,,2.000000000,,killed_by_T,ok,spec/s5/spectrum_J90_M31.json
+rate,5,inf,mode_field,"90,31",,,1.000000000,,killed_by_T,ok,spec/s5/spectrum_J90_M31.json
+rate,5,inf,mode_field,"90,31",,,-0.000000016,,shift_of_phi,ok,spec/s5/spectrum_J90_M31.json
+rate,5,inf,mode_field,"90,31",,,-1.209019866,,rate,ok,spec/s5/spectrum_J90_M31.json
+rate,6,inf,mode_field,"110,35",,,2.000000000,,killed_by_T,ok,spec/s6/spectrum_J110_M35.json
+rate,6,inf,mode_field,"110,35",,,1.000000000,,killed_by_T,ok,spec/s6/spectrum_J110_M35.json
+rate,6,inf,mode_field,"110,35",,,0.000000001,,shift_of_phi,ok,spec/s6/spectrum_J110_M35.json
+rate,6,inf,mode_field,"110,35",,,-1.078480821,,rate,ok,spec/s6/spectrum_J110_M35.json
+rate,6,inf,mode_field,"90,31",,,2.000000000,,killed_by_T,ok,spec/s6/spectrum_J90_M31.json
+rate,6,inf,mode_field,"90,31",,,1.000000007,,killed_by_T,ok,spec/s6/spectrum_J90_M31.json
+rate,6,inf,mode_field,"90,31",,,-0.000208207,,shift_of_phi,ok,spec/s6/spectrum_J90_M31.json
+rate,6,inf,mode_field,"90,31",,,-1.038215596,,rate,ok,spec/s6/spectrum_J90_M31.json
+rate,7,inf,mode_field,"100,33",,,2.000000000,,killed_by_T,ok,spec/s7/spectrum_J100_M33.json
+rate,7,inf,mode_field,"100,33",,,1.000000032,,killed_by_T,ok,spec/s7/spectrum_J100_M33.json
+rate,7,inf,mode_field,"100,33",,,-0.000521878,,shift_of_phi,ok,spec/s7/spectrum_J100_M33.json
+rate,7,inf,mode_field,"100,33",,,-0.927006807,,rate,ok,spec/s7/spectrum_J100_M33.json
+rate,7,inf,mode_field,"110,37",,,2.000000000,,killed_by_T,ok,spec/s7/spectrum_J110_M37.json
+rate,7,inf,mode_field,"110,37",,,1.000000000,,killed_by_T,ok,spec/s7/spectrum_J110_M37.json
+rate,7,inf,mode_field,"110,37",,,-0.000000000,,shift_of_phi,ok,spec/s7/spectrum_J110_M37.json
+rate,7,inf,mode_field,"110,37",,,-0.985019921,,rate,ok,spec/s7/spectrum_J110_M37.json
+multiplicity,1,inf,mode_field,"60,31",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
+multiplicity,2,inf,mode_field,"60,31",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
+multiplicity,3,inf,mode_field,"70,31",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
+multiplicity,4,inf,mode_field,"80,31",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
+multiplicity,5,inf,mode_field,"90,31",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
+multiplicity,6,inf,mode_field,"110,35",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
+multiplicity,7,inf,mode_field,"110,37",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
+scan,1,45.05,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,45.05,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,,0,,ok,scans/scans_refined.csv
+scan,1,45.05,mode_pilot,"36,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,45.05,mode_pilot,"36,17","L in [-1.4, -0.6] step 0.0123 on Im = omega",-1.4,,0,,ok,scans/scans_depole.csv
+scan,1,45.05,mode_pilot,"44,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,45.05,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,,0,,ok,scans/scans_refined.csv
+scan,1,45.05,mode_pilot,"44,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,45.05,mode_pilot,"44,17","L in [-1.4, -0.6] step 0.0123 on Im = omega",-1.4,,0,,ok,scans/scans_depole.csv
+scan,1,50,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,50,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,,0,,ok,scans/scans_refined.csv
+scan,1,50,mode_pilot,"36,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,50,mode_pilot,"36,17","L in [-1.4, -0.6] step 0.0123 on Im = omega",-1.4,,0,,ok,scans/scans_depole.csv
+scan,1,50,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,,0,,ok,scans/scans_refined.csv
+scan,1,50,mode_pilot,"44,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,50,mode_pilot,"44,17","L in [-1.4, -0.6] step 0.0123 on Im = omega",-1.4,,0,,ok,scans/scans_depole.csv
+scan,1,70,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,70,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.106077,1,,ok,scans/scans_refined.csv
+scan,1,70,mode_pilot,"36,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,70,mode_pilot,"36,17","L in [-1.4, -0.6] step 0.0123 on Im = omega",-1.4,-1.105953,1,,ok,scans/scans_depole.csv
+scan,1,70,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.148670,1,,ok,scans/scans_refined.csv
+scan,1,70,mode_pilot,"44,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,70,mode_pilot,"44,17","L in [-1.4, -0.6] step 0.0123 on Im = omega",-1.4,-1.148619,1,,ok,scans/scans_depole.csv
+scan,1,100,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,100,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,100,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.227406,1,,ok,scans/scans_refined.csv
+scan,1,100,mode_pilot,"36,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,100,mode_pilot,"36,17","L in [-1.4, -0.6] step 0.0123 on Im = omega",-1.4,-1.227031,1,,ok,scans/scans_depole.csv
+scan,1,100,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.226145,1,,ok,scans/scans_refined.csv
+scan,1,100,mode_pilot,"44,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,100,mode_pilot,"44,17","L in [-1.4, -0.6] step 0.0123 on Im = omega",-1.4,-1.226144,1,,ok,scans/scans_depole.csv
+scan,1,150,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,150,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.312911,1,,ok,scans/scans_refined.csv
+scan,1,150,mode_pilot,"36,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,150,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.312762,1,,ok,scans/scans_refined.csv
+scan,1,150,mode_pilot,"44,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,200,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,200,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.346967,1,,ok,scans/scans_refined.csv
+scan,1,200,mode_pilot,"36,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,200,mode_pilot,"44,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,200,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.346942,1,,ok,scans/scans_refined.csv
+scan,1,200,mode_pilot,"44,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv
+scan,1,500,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,500,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,500,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.376523,1,,ok,scans/scans.csv
+scan,1,1114,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,1114,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.380369,1,,ok,scans/scans.csv
+scan,1,1114,mode_pilot,"44,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,1114,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.380369,1,,ok,scans/scans.csv
+scan,1,2002,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,2002,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.381126,1,,ok,scans/scans.csv
+scan,1,2002,mode_pilot,"44,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,2002,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.381126,1,,ok,scans/scans.csv
+scan,1,10000,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,10000,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.381592,1,,ok,scans/scans.csv
+scan,1,10000,mode_pilot,"44,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,10000,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.381592,1,,ok,scans/scans.csv
+scan,1,inf,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,inf,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.381665,1,,ok,scans/scans.csv
+scan,1,inf,mode_pilot,"44,17","L in [-0.95, 2.95] step 0.05 on Im = omega",-0.95,,0,,ok,scans/scans.csv
+scan,1,inf,mode_pilot,"44,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,-1.381665,1,,ok,scans/scans.csv
+scan,2,inf,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans_sol2.csv
+scan,2,inf,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,,0,,ok,scans/scans_sol2.csv
+scan,2,inf,mode_pilot,"36,17","L in [-2.95, -2.05] step 0.05 on Im = omega",-2.95,,0,,ok,scans/scans_sol2.csv
+control,1,45.05,mode_pilot,"36,17","L in [-0.45, 2.95] step 0.1 on Im = 0",-0.45,-0.004142 0.998800 2.056804,3,,ok,scans/scans.csv
+control,1,200,mode_pilot,"36,17","L in [-0.45, 2.95] step 0.1 on Im = 0",-0.45,0.000000 1.000000 2.014501,3,,ok,scans/scans.csv
+control,1,1114,mode_pilot,"36,17","L in [-0.45, 2.95] step 0.05 on Im = 0",-0.45,0.000000 1.000000 2.002700,3,,ok,scans/scans.csv
+control,1,10000,mode_pilot,"36,17","L in [-0.45, 2.95] step 0.05 on Im = 0",-0.45,0.000000 1.000000 2.000303,3,,ok,scans/scans.csv
+control,1,inf,mode_pilot,"36,17","L in [-0.45, 2.95] step 0.05 on Im = 0",-0.45,0.000000 1.000000 2.000000,3,,ok,scans/scans.csv
+control,2,inf,mode_pilot,"36,17","L in [-0.45, 3.45] step 0.1 on Im = 0",-0.45,0.005500 0.998447 1.999949,3,,ok,scans/scans_sol2.csv
+count,1,3.003,rt,M=32,Im rate -0.02 to 0.52 (omega at 1/2),rate 0.05,,5,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,1,3.003,rt,M=48,Im rate -0.02 to 0.52 (omega at 1/2),rate 0.05,,5,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,1,4,rt,M=16,Im rate -0.05 to 0.55 (omega at 1/2),rate 0.05,,2,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,1,4,rt,M=16,Im rate 0.48 to 0.52 (omega at 1/2),rate 0.085,,-1,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,1,4,rt,M=16,Im rate -0.05 to 0.55 (omega at 1/2),rate 0.2,,0,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,1,4,rt,M=16,Im rate -0.05 to 0.55 (omega at 1/2),rate 1.1,,0,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,1,4,rt,M=24,Im rate -0.05 to 0.55 (omega at 1/2),rate 0.05,,2,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,1,4,rt,M=24,Im rate -0.05 to 0.55 (omega at 1/2),rate 1.1,,0,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,1,8.2500,hp det M,M=32,Im +1.171 to +3.512 (omega/2 to 3 omega/2),-0.080,,0,,numerical,hp/data/modecount_D8.2500_M32.log
+count,1,16.7600,hp det M,M=32,Im +1.432 to +4.295 (omega/2 to 3 omega/2),-0.058,,0,,numerical,hp/data/modecount_D16.7600_M32.log
+count,1,30.0688,hp det M,M=32,Im +1.599 to +4.798 (omega/2 to 3 omega/2),-0.150,,0,,numerical,hp/data/modecount_D30.0688_M32.log
+count,1,45.0507,hp det M,M=32,Im +1.687 to +5.061 (omega/2 to 3 omega/2),-0.130,,0,,numerical,hp/data/modecount_D45.0507_M32.log
+count,1,45.0507,mode_pilot.py,J=24,Im 0.5 to 1.5 omega,-0.1,,2,,smaller_J_unresolved,solver/inner_conv/data/mode_pilot.csv
+count,1,45.0507,mode_pilot.py,J=30,Im 0.5 to 1.5 omega,-0.1,,3,,smaller_J_unresolved,solver/inner_conv/data/mode_pilot.csv
+count,1,45.0507,mode_pilot.py,J=44,Im 0.5 to 1.5 omega,-0.1,,0,,numerical,solver/inner_conv/data/mode_pilot.csv
+count,1,45.0507,mode_pilot.py,J=54,Im 0.5 to 1.5 omega,-0.1,,0,,numerical,solver/inner_conv/data/mode_pilot.csv
+count,1,61.0264,hp det M,M=32,Im +1.738 to +5.215 (omega/2 to 3 omega/2),-0.080,,0,,numerical,hp/data/modecount_D61.0264_M32.log
+count,1,100,mode_pilot.py,J=24,Im 0.5 to 1.5 omega,-0.1,,0,,numerical,solver/inner_conv/data/mode_pilot.csv
+count,1,100,mode_pilot.py,J=36,Im 0.5 to 1.5 omega,-0.1,,0,,numerical,solver/inner_conv/data/mode_pilot.csv
+count,1,1000,mode_pilot.py,J=36,Im 0.5 to 1.5 omega,-0.1,,0,,numerical,solver/inner_conv/data/mode_pilot.csv
+count,1,inf,growth_count.py,M=1,"|Im| <= omega/2 (to 1.485), xi1 0.17",-0.5,,2,pair -0.1688 +- 0.7501i (Re < 0),numerical,solver/inner_pert/data/growth_count.csv
+count,1,inf,growth_count.py,M=1,"|Im| <= omega/2 (to 1.485), xi1 0.2",-0.5,,2,pair -0.1688 +- 0.7501i (Re < 0),numerical,solver/inner_pert/data/growth_count.csv
+count,1,inf,growth_count.py,M=3,"|Im| <= omega/2 (to 1.941), xi1 0.17",-0.5,,0,,numerical,solver/inner_pert/data/growth_count.csv
+count,1,inf,growth_count.py,M=3,"|Im| <= omega/2 (to 1.941), xi1 0.2",-0.5,,0,,numerical,solver/inner_pert/data/growth_count.csv
+count,1,inf,growth_count.py,M=5,"|Im| <= omega/2 (to 1.910), xi1 0.17",-0.5,,0,,numerical,solver/inner_pert/data/growth_count.csv
+count,1,inf,growth_count.py,M=5,"|Im| <= omega/2 (to 1.910), xi1 0.2",-0.5,,0,,numerical,solver/inner_pert/data/growth_count.csv
+count,1,>= 771.23 and inf,mode_box.py,certified,"|Im| <= omega, both parities",-0.1,,0,,certified,proof/A_all_modes_box.md
+count,1,inf,mode_cert.py,certified,"|Im| <= omega, both parities",-0.1,,0,,certified,proof/A_all_modes.md
+count,1,inf,"mode_dd.py (K, dd)",order 3904,"|Im| <= omega, both parities",-0.1,,0,,numerical,solver/inner_conv/data/modes_by_solution.csv
+count,1,inf,mode_field.py,"J=60,M=31","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv
+count,1,inf,mode_pilot.py,J=36,Im 0.5 to 1.5 omega,-0.1,,0,,numerical,solver/inner_conv/data/mode_pilot.csv
+count,2,4.1313,rt,M=32,Im rate -0.05 to 0.55 (omega at 1/2),rate 0.04,,4,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,2,8,rt,M=16,Im rate -0.05 to 0.55 (omega at 1/2),rate 0.32,,1,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,2,8,rt,M=24,Im rate -0.05 to 0.55 (omega at 1/2),rate 0.04,,-4,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,2,8,rt,M=24,Im rate 0.497 to 0.503 (omega at 1/2),rate 0.2031,,-1,,left_edge_above_0,solver/rt/data/rt_boxes.csv
+count,2,inf,growth_count.py,M=3,"|Im| <= omega/2 (to 2.157), xi1 0.17",-0.5,,0,,numerical,solver/inner_pert/data/growth_count.csv
+count,2,inf,growth_count.py,M=3,"|Im| <= omega/2 (to 2.157), xi1 0.2",-0.5,,0,,numerical,solver/inner_pert/data/growth_count.csv
+count,2,inf,growth_count.py,M=5,"|Im| <= omega/2 (to 1.813), xi1 0.2",0.5,,0,,left_edge_above_0,solver/inner_pert/data/growth_count.csv
+count,2,inf,mode_field.py,"J=60,M=31","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv
+count,3,inf,"mode_dd.py (K, dd)",order 7452,"|Im| <= omega, both parities",-0.1,,0,,numerical,solver/inner_conv/data/modes_by_solution.csv
+count,3,inf,mode_field.py,"J=70,M=31","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv
+count,4,inf,"mode_dd.py (K, dd)",order 7272,"|Im| <= omega, both parities",-0.1,,0,,numerical,solver/inner_conv/data/modes_by_solution.csv
+count,4,inf,mode_field.py,"J=80,M=31","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv
+count,5,inf,"mode_dd.py (K, dd)",order 9360,"|Im| <= omega, both parities",-0.1,,0,,numerical,solver/inner_conv/data/modes_by_solution.csv
+count,5,inf,mode_field.py,"J=90,M=31","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv
+count,6,inf,mode_field.py,"J=110,M=35","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv
+count,6,inf,paper_review_phys_modes.py,"J=115,M=21","Re > -0.1, |Im - 0.37 omega| < omega (one period)",-0.1,,0,,numerical,solver/newmath/paper_review_phys_modes_6_7.csv
+count,7,inf,mode_field.py,"J=110,M=37","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv
+count,7,inf,paper_review_phys_modes.py,"J=130,M=25","Re > -0.1, |Im - 0.37 omega| < omega (one period)",-0.1,,0,,numerical,solver/newmath/paper_review_phys_modes_6_7.csv
+count,8,inf,mode_field.py,"J=110,M=39","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv
+count,9,inf,mode_field.py,"J=120,M=41","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv
+count,10,inf,mode_field.py,"J=130,M=45","|Im| <= 1.05 omega, both parities (winding = list)",-0.1,,0,,numerical,solver/inner_conv/data/mode_field.csv

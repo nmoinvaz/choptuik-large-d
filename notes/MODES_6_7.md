@@ -26,8 +26,9 @@ series converge at fewer powers, and float64 is enough, where the program for so
 The pencil has order N = (J + 1)(M + 1) and is block Hessenberg in the powers. The list is the eigenvalues of the dense
 matrix (size 2N) with Re λ ≥ −2.1 and |Im λ| ≤ top·ω, refined by Newton at two radial scalings. The count is the winding
 number of det M around that rectangle, closed beyond every eigenvalue on the right, from 48 and from 96 pieces a side.
-The test field also has λ = −2, −1, 0 at Im λ = ±ω, which are no spherical modes, and any eigenvalue within the margin
-of ω is held twice. So the list is longer than the count of spherical rates.
+The test field also has λ = −2, −1, 0 at Im λ = ±ω, which are no spherical modes of dφ (the one at 0 is the constant
+shift of φ, [WINDING_MODES.md](WINDING_MODES.md) 3.1), and any eigenvalue within the margin of ω is held twice. So the
+list is longer than the count of spherical rates.
 
 ## States
 

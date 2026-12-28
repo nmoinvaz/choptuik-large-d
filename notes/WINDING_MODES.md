@@ -1,12 +1,12 @@
 # Echoing solutions whose scalar also grows per echo: the equations and the branch test (#1333)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
-Scripts: `solver/newmath/winding_equations.py` (section 1), `no_echo_pairs.py` (section 2). No sentence here claims that
-a result is new. The question comes from Ecker, Ecker, Grumiller and Jechtl (arXiv:2602.10185, Sec. 8.3, "Winding
-modes", Eq. (129)): the field may be a multiple of τ plus a periodic part. They set that multiple to zero, say that
-others are mathematically allowed, and know of none in an asymptotically flat spacetime. Logs of the runs are in the
-raw-data repository, folder `I1333-sprite1/` (named below by file). The related 2 + 1 cases are Garfinkle
-(gr-qc/0008023) and Pretorius and Choptuik (gr-qc/0007008), cited only as the issue cites them.
+Scripts: `solver/newmath/winding_equations.py` (section 1), `no_echo_pairs.py` (section 2), `winding_pitchfork.py`
+(section 3). No sentence here claims that a result is new. The question comes from Ecker, Ecker, Grumiller and Jechtl
+(arXiv:2602.10185, Sec. 8.3, "Winding modes", Eq. (129)): the field may be a multiple of τ plus a periodic part. They
+set that multiple to zero, say that others are mathematically allowed, and know of none in an asymptotically flat
+spacetime. Logs of the runs are in the raw-data repository, folder `I1333-sprite1/` (named below by file). The related 2
++ 1 cases are Garfinkle (gr-qc/0008023) and Pretorius and Choptuik (gr-qc/0007008), cited only as the issue cites them.
 
 ## 1. Which equations change
 
@@ -406,7 +406,7 @@ them would need a rate five times larger.
 **What the negative answer does not exclude.**
 
 - *Branches from echoing solutions.* Section 1.4: a pitchfork where the $`R`$-odd linearization at an echoing solution
-  is singular. Nothing here looks at echoing solutions.
+  is singular. Section 2 does not look at them; section 3 does.
 - Cases not run: $`D < 4.5`$ ($`D = 4`$ was tried at $`K = 240`$ and does not close, 2.2); $`r_j`$ with $`j \ge 5`$;
   $`r_3`$ below $`D = 8`$ and $`r_4`$ below $`D = 10`$ (the series of $`c`$ ends before the cone, or $`K`$ above 320 is
   needed); and, for $`r_3`$ and $`r_4`$ at $`D = 8`$ to 16, no pair resolved at all (the pair lies below the limit).
@@ -416,11 +416,115 @@ them would need a rate five times larger.
   an echoing and an echo-free solution without passing near either.
 - A winding solution that is $`C^k`$ but not analytic at the cone: the test asks for analytic modes.
 
-**Next.** The echoing solutions, where section 1.4 leaves the question. There the $`R`$-odd directions are the modes
-with even harmonics, and a branch needs one of them to have $`\mathrm{Re}\,\lambda = 0`$ at some $`D`$. The modes of
-solution 2 at $`D = \infty`$ are known ([A_all_modes_cut.md](../proof/A_all_modes_cut.md): three growing ones besides
-the two shifts). In order: (a) sort those modes by their parity under $`R`$ and follow the $`R`$-odd ones in $`D`$ with
-`mode_cut_ball.py`, which needs no new equations. (b) Extend `solver/inner_conv/conv.py` to all harmonics and the zero
-harmonic ($`2M+1`$ unknowns, section 1.4), and read the smallest singular value of the $`R`$-odd block at the converged
-solutions 1 to 5 for $`D \gtrsim 45`$, as far down as the series reaches. (c) Below that the Rust solver `hp/` needs the
-same extension of its equations (`model.rs`).
+**Next.** Section 3 took the echoing solutions, with the existing mode programs and no new equations. What is left is
+listed in 3.4.
+
+## 3. Branches from the echoing solutions
+
+**Verdict.** No winding branch is found at an echoing solution, and none starts at solution 1 for any real
+$`D \ge 10026/13`$ or at $`D = \infty`$ (*certified*, 3.2). A branch needs a mode of rate 0 in the opposite parity
+(1.4). The linearized equations have one, the constant shift of $`\phi`$, which every solution has at every $`D`$ and
+which is no branch (3.1). Besides it, the real opposite-parity rate nearest to 0 at $`D = \infty`$ is at least 0.93
+below 0 for solutions 1 to 7. For solution 1 it rises from $`-1.3817`$ ($`D = \infty`$) to $`-1.11`$ ($`D = 70`$) and
+$`-0.895`$ ($`D = 4`$, RT) with no sign change, and hp counts at $`D`$ 8.25 to 61 find no zero right of
+$`\mathrm{Re}\,\lambda = -0.06`$ to $`-0.15`$. *Status:* numerical evidence, except solution 1 at $`D \ge 772`$. Not
+covered: 3.4.
+
+### 3.1 The dictionary
+
+Perturbations are $`e^{L\tau}`$ times a function of period $`\Delta = 2\pi/\omega`$. The symmetry $`R`$ splits them into
+the solution's parity (odd harmonics of $`\delta\phi`$) and the opposite one (even, the constant harmonic included). A
+rate $`L`$ with even harmonics is the rate $`\lambda = L + i\omega`$ with odd ones, and $`\lambda`$,
+$`\lambda + 2i\omega`$ are one mode. So $`|\mathrm{Im}\,\lambda| \le \omega`$ holds the rates of both parities once, and
+"rate 0 in the opposite parity" is $`\lambda = \pm i\omega`$. A real $`L`$ lies on $`\mathrm{Im}\,\lambda = \omega`$,
+which the mirror $`\lambda \to \bar\lambda`$ keeps. There $`\det(1 - K)`$ is real up to a phase, so a real zero is a
+sign change (on solution 1 the phase turns by less than $`6\times10^{-4}\pi`$ between grid points for $`D \ge 150`$).
+
+| program | opposite-parity rate $`L`$ | read as |
+|---|---|---|
+| $`K(\lambda)`$ of `mode_pilot.py`, `mode_box.py` | $`\lambda = L + i\omega`$ | zero of $`\det(1 - K)`$; poles at $`L = -1, -2, \dots`$ |
+| hp det $`M(\lambda)`$, folded | $`\lambda = L + i\omega`$ | box U0 of `modecount_wind.py`, Im $`\omega/2`$ to $`3\omega/2`$ |
+| test field, `mode_field.py` | $`\lambda_t = L - 2 + i\omega`$ | eigenvalue, $`D = \infty`$ only |
+| `rt_modes.csv` | rate $`r = L/(2\omega) + i/2`$ | $`\lambda = (4\pi/\Delta)\,r`$, rates modulo $`i`$ |
+
+*Checked on stored lists* (`check`): `mode_field.csv` has the rates of `modes_by_solution.csv` (solutions 1, 3, 4, 5);
+the K program's $`-1.3816654473 \pm \omega i`$ is the test field's $`-1.381665447`$; the RT gauge row at $`D = 4`$ has
+$`\lambda = 0.6138552748`$ ([MODE_COUNT.md](MODE_COUNT.md)) and $`\lambda/\mu = 4\pi/\Delta`$.
+
+**The shifts.** $`\lambda = 0`$ (time translation) and $`\lambda = 1`$ (shift of $`t`$) are changes of coordinates, and
+at $`D = \infty`$ $`\lambda = 2`$ is the physical growing mode. All three are in the solution's parity, none has a
+partner in the other. The test field has three exact copies at $`\mathrm{Im} = \pm\omega`$, $`L = 0, 1, 2`$. The map of
+[A_all_modes_shift.md](../proof/A_all_modes_shift.md) sends $`L = 1, 2`$ to zero (a constant vector,
+$`u = \mathrm{const}`$), but does not exclude $`L = 0`$ ($`\lambda_t = -2 + i\omega`$). Its image is
+$`\delta\phi = \mathrm{const}`$, $`g = 0`$: `shiftmap` finds every other entry of $`p`$ at $`1.2\times10^{-11}`$ of the
+constant and $`g`$ at $`7\times10^{-12}`$ (solution 1, block (40, 41)); at $`\lambda_t = -2`$ the same test gives 1.0.
+So **the constant shift of $`\phi`$ is a mode of $`(\delta\phi, g)`$ and not of $`K`$, which carries $`d\phi`$: a
+symmetry that moves no $`d\phi`$, no branch.** A winding branch is its partner $`\delta\phi = \kappa\tau + \dots`$,
+which makes $`-2 + i\omega`$ a double zero of det $`M`$. The winding round it is 1 at two radial scalings for solutions
+1 to 7, with one listed eigenvalue inside (`multiplicity`).
+
+### 3.2 What the counts exclude
+
+[A_all_modes_box.md](../proof/A_all_modes_box.md) states: "three modes have Re λ > −0.1, of which λ = 0 and λ = 1 are
+the shifts of the scale and of the time. The third is real and larger than 1.5". A mode there is a singular point of
+$`1 - K(\lambda, e)`$ on the cylinder modulo $`2i\omega`$ (its sections 1 and 2), which holds both parities
+([A_all_modes.md](../proof/A_all_modes.md) 1: "the strip $`|\mathrm{Im}\,\lambda| \le \omega`$ holds every spherical
+mode once"), and the edge $`-0.1`$ is left of 0. The three are at $`\mathrm{Im} = 0`$; one at $`\mathrm{Im} = \omega`$
+would be a fourth. **Corollary** (*certified*): $`1 - K`$ has no zero at $`\lambda = i\omega`$ for solution 1 at
+$`D = \infty`$ and every real $`D \ge 10026/13`$, so $`\det L(D) \ne 0`$ (1.4) and no branch starts there. The count
+sees $`d\phi`$ only.
+
+| solution | $`D`$ | program | strip | left edge, Re $`\lambda`$ | zeros of the opposite parity |
+|---|---|---|---|---|---|
+| 1 | $`\ge 772`$, $`\infty`$ | `mode_box.py`, `mode_cert.py` | $`\lvert\mathrm{Im}\rvert \le \omega`$ | −0.1 | 0 (*certified*) |
+| 1 | 8.25, 16.76, 30.07, 45.05, 61.03 | hp det $`M`$ ($`M = 32`$), box U0 | Im $`\omega/2`$ to $`3\omega/2`$ | −0.08, −0.058, −0.15, −0.13, −0.08 | 0 |
+| 1 | 45.05, 100, 1000, $`\infty`$ | `mode_pilot.py` | Im 0.5 to 1.5 $`\omega`$ | −0.1 | 0 (45.05 at $`J = 24, 30`$: 2, 3) |
+| 1, 3, 4, 5 | $`\infty`$ | `mode_dd.py` | $`\lvert\mathrm{Im}\rvert \le \omega`$ | −0.1 | 0 |
+| 1 to 10 | $`\infty`$ | `mode_field.py` walk | $`\lvert\mathrm{Im}\rvert \le 1.05\,\omega`$ | −0.1 | 0 besides the 3 copies |
+| 6, 7 | $`\infty`$ | `paper_review_phys_modes.py` | one period | −0.1 | 0 (13, 15 counted, all listed) |
+| 1, 2 | $`\infty`$ | `growth_count.py`, $`M = 3, 5`$ | $`\lvert\mathrm{Im}\rvert \le \omega/2`$ each | −0.5 | 0 ($`M = 1`$: the pair $`-0.169 \pm 0.750i`$) |
+| 1 to 3 | 3.003 to 8 | RT boxes | Im to 1.04 to 1.1 $`\omega`$ | 0.07 to 1.07 | none: the edge is right of 0 |
+
+### 3.3 The rates
+
+At $`D = \infty`$, `mode_field.py spectrum` (test field, Re $`L > -2.1`$) at two blocks $`(J, M)`$. The real
+opposite-parity rates are the three copies and one more; none lies right of it. "Spread" is the difference of the two
+blocks, no error bound.
+
+| solution | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| blocks | (40, 21), (60, 31) | (50, 25), (60, 31) | (60, 29), (70, 31) | (70, 29), (80, 31) | (80, 29), (90, 31) | (90, 31), (110, 35) | (100, 33), (110, 37) |
+| nearest $`L < 0`$, first | −1.3816653 | −2.0512864 | −1.5915671 | −1.3535099 | −1.1809820 | −1.0382156 | −0.9270068 |
+| second | −1.3816654 | −2.0513878 | −1.5935684 | −1.3676720 | −1.2090199 | −1.0784808 | −0.9850199 |
+| spread | $`1\times10^{-7}`$ | $`1\times10^{-4}`$ | $`2\times10^{-3}`$ | $`1.4\times10^{-2}`$ | $`2.8\times10^{-2}`$ | $`4.0\times10^{-2}`$ | $`5.8\times10^{-2}`$ |
+
+The states of solutions 8 to 10 are no use: their periods differ from `solutions_all_D.csv` by $`5\times10^{-6}`$,
+$`4\times10^{-6}`$, $`1.3\times10^{-4}`$, and the copy $`L = 0`$ is not found within 0.5 on solution 8 (solutions 1 to
+7: $`10^{-12}`$, `periods`).
+
+Solution 1 at finite $`D`$ (K program, `scan`, boxes (36, 17) and (44, 17), zeros refined by secants; states below 200
+made here from the 200 state, periods within $`10^{-13}`$ to $`3\times10^{-6}`$ of the table):
+
+| $`D`$ | $`\infty`$ | 10000 | 2002 | 1114 | 500 | 200 | 150 | 100 | 70 | 50, 45.05 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nearest $`L < 0`$, (36, 17) | −1.381665 | −1.381592 | −1.381126 | −1.380369 | −1.376523 | −1.346967 | −1.312911 | −1.227406 | −1.106077 | none |
+| (44, 17) | −1.381665 | −1.381592 | −1.381126 | −1.380369 | | −1.346942 | −1.312762 | −1.226145 | −1.148670 | none |
+
+There is no sign change in $`(-0.95, 2.95)`$ at any $`D`$ listed, and the controls on $`\mathrm{Im} = 0`$ find 0, 1 and
+$`\lambda_{\rm phys}`$ (to $`6\times10^{-3}`$ at 45.05). At 70 the boxes differ by 0.04; at 50 and 45.05 no real zero is
+found in $`(-1.4, 2.95)`$ (the phase of det turns up to $`0.19\pi`$ near the pole at $`L = -1`$), so the rate is not
+followed below 70. RT at $`D = 4`$ ($`M = 24`$, constraint $`4.6\times10^{-4}`$): $`\lambda = -0.8947 + i\omega`$; a
+zero at $`-0.362`$ violates the constraint (0.93) and is no mode. No sign change needed a bisection. Solutions 2 to 5
+have no state at finite $`D`$ here; solution 2's at 1000 and 300 fail their controls.
+
+### 3.4 What would make this wrong, and what is not done
+
+- *A shift taken for a branch:* the copy $`L = 0`$ is the constant shift of $`\phi`$ (3.1), simple, and absent from
+  $`K`$. `check --mutate=shifts` counts it as a rate and exits 1 (so does `--mutate=swap`).
+- *A count whose strip leaves out the opposite parity:* the strip column of 3.2. RT and `growth_count.py` $`M = 5`$ box
+  A have edges right of 0 (`--mutate=edge` reads them as left of 0 and exits 1).
+- *A rate read at one size:* two blocks everywhere. The spread grows with the solution's number, so only the distance of
+  solutions 4 to 7 from 0 (at least 0.9) is a result, not the rate.
+- Not done: solutions 8 to 10 (no converged state here); solutions 2 to 5 at finite $`D`$; $`D`$ between 4 and 70 and
+  between the hp $`D`$; $`D < 4`$; complex opposite-parity pairs (a Hopf-type branch); branches far from an echoing
+  solution. Commands: the docstring of `winding_pitchfork.py`; logs: raw `I1333-pitchfork/`.

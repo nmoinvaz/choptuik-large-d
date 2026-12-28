@@ -18,7 +18,7 @@ M(lam) chi = 0, M = (lam - D) C^-1 (lam - A) - Qb of order N, block Hessenberg i
 STATE is a state of the ladder (M J a, omega, then Y_j and Z_j on the odd harmonics).  spectrum takes the dense eigenvalues of L with Re lam > line and
 |Im lam| <= top omega and refines each by Newton on the bordered M(lam), at both radial scalings; it exits 1 unless the three known rates come out at
 lam = -2, -1, 0 (rates L = 0, 1, 2) to 1e-3, no root is found twice and none lies near the top side.  The test field also has -2, -1, 0 at Im = +-omega, which are
-no spherical modes; how far those are off is printed, and table needs all three within 1e-3 at both blocks to tell them from spherical ones.  walk is the winding of det M along the rectangle line <= Re <= R, |Im| <= top omega,
+no spherical modes of dphi (0 is the constant shift of phi, notes/WINDING_MODES.md 3.1); how far those are off is printed, and table needs all three within 1e-3 at both blocks to tell them from spherical ones.  walk is the winding of det M along the rectangle line <= Re <= R, |Im| <= top omega,
 R the largest row sum of L plus 1, and exits 1 unless it is a count equal to the number of listed eigenvalues in the rectangle.  A step is taken as in
 mode_walk_dd.py; repeat a walk with --pieces=96, since a turn of a whole circle between samples is not seen.  Its mutations: scale turns the phase of the
 second scaling, drop takes one eigenvalue from the list.  check compares det M with det(lam - L); its mutation term leaves out a term of M.
