@@ -16,6 +16,7 @@ mutate_equation = []
 mutate_sum = []
 mutate_nan = []
 mutate_column = []
+mutate_pi = []
 
 [profile.release]
 opt-level = 3

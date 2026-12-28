@@ -106,14 +106,45 @@ fn qd_cos_sin(p: u64, q: u64) -> (QD, QD) {
     (c, s)
 }
 
-fn od_cos_sin(p: u64, q: u64) -> (OD, OD) {
+fn od_pi() -> OD {
     let mut pi = OD::from_dd(QD::PI.to_dd());
     // each step triples the digits of a start near pi
     for _ in 0..2 {
         pi = pi + pi.sin_cos().0;
     }
+    pi
+}
+
+fn od_cos_sin(p: u64, q: u64) -> (OD, OD) {
+    let pi = od_pi();
     let (s, c) = (pi.mul_f(p as f64) / OD::from_f64(q as f64)).sin_cos();
     (c, s)
+}
+
+/// cos and sin by their series, for |x| below 8
+fn series<const N: usize>(x: Big<N>) -> (Big<N>, Big<N>) {
+    let (mut c, mut s, mut t) = (Big::ZERO, Big::ZERO, Big::ONE);
+    let mut k = 0;
+    while !t.is_zero() && t.exponent() > -64 * N as i64 {
+        match k % 4 {
+            0 => c = c + t,
+            1 => s = s + t,
+            2 => c = c - t,
+            _ => s = s - t,
+        }
+        k += 1;
+        t = (t * x).div_u64(k);
+    }
+    (c, s)
+}
+
+fn big_cos_sin<const N: usize>(p: u64, q: u64) -> (Big<N>, Big<N>) {
+    let mut pi = Big::<N>::from_od(od_pi());
+    // as in `od_cos_sin`: one more step passes the 960 bits of the largest size
+    if !cfg!(feature = "mutate_pi") {
+        pi = pi + series(pi).1;
+    }
+    series((pi * Big::from_u64(p)).div_u64(q))
 }
 
 #[inline(always)]
@@ -505,12 +536,7 @@ impl<const F: usize, const I: usize, const N: usize> Num for Fix<F, I, N> {
     const INTEGER_BITS: Option<i32> = Some(64 * I as i32);
 
     fn parse(s: &str) -> Option<Big<N>> {
-        const {
-            assert!(
-                N == F + I && 64 * F <= 384,
-                "the tables are rounded from octo-double"
-            )
-        }
+        const { assert!(N == F + I) }
         <Big<N> as Real>::parse(s).ok()
     }
     fn widen(x: Fixed<F, I>) -> Big<N> {
@@ -531,6 +557,10 @@ impl<const F: usize, const I: usize, const N: usize> Num for Fix<F, I, N> {
         x.div_int(k as u64)
     }
     fn cos_sin(p: u64, q: u64) -> (Big<N>, Big<N>) {
+        // octo-double holds the tables of up to 6 fraction words
+        if F > 6 {
+            return big_cos_sin(p, q);
+        }
         let (c, s) = od_cos_sin(p, q);
         (Big::from_od(c), Big::from_od(s))
     }
@@ -616,5 +646,25 @@ impl<const F: usize, const I: usize, const N: usize> Num for Fix<F, I, N> {
             lane(6),
             lane(7),
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cos_sin_by_the_series() {
+        let near = |x: Big<15>, bits: i64| x.is_zero() || x.exponent() <= -bits;
+        for (p, q) in [(1, 3), (5, 7), (100, 182), (363, 182), (0, 9)] {
+            let (c, s) = big_cos_sin::<15>(p, q);
+            assert!(near(c * c + s * s - Big::ONE, 940), "{p}/{q}");
+            let (oc, os) = od_cos_sin(p, q);
+            assert!(near(c - Big::from_od(oc), 400), "{p}/{q}");
+            assert!(near(s - Big::from_od(os), 400), "{p}/{q}");
+        }
+        // pi/3 has a cosine of one half, to every bit only when pi holds them
+        let half = Big::<15>::pow2(-1);
+        assert!(near(big_cos_sin::<15>(1, 3).0 - half, 940));
     }
 }

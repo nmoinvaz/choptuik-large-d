@@ -9,6 +9,7 @@
 //! LADDER_NUM=fixed (the default) solves in fixed point of 4 fraction and 2 integer words, LADDER_NUM=od in octo-double,
 //! LADDER_NUM=big in binary floating point of 5 limbs (320 bits) and LADDER_NUM=dd in double-double. f64 = 1 needs dd.
 //! Fixed point starts again with 4 + 3 or 6 + 4 words when a number passes the integer words, and says which it took.
+//! LADDER_WORDS=F,I takes that one size instead: the higher solutions at infinity need more than 6 fraction words.
 //!
 //! IN, OUT: "M J a", omega, then for each power j = 0..J the re and im of the K harmonics of Y_j and then of Z_j. Y_(0,1) is real
 //! (conv_v.py's state has it imaginary). LADDER_FAULT=1 puts an error into a product (conv_v.py must find it), LADDER_FAULT=2 leaves
@@ -44,9 +45,41 @@ fn main() {
     std::process::exit(code);
 }
 
+fn words(f: usize, i: usize) {
+    println!("fixed point of {f} fraction and {i} integer words");
+}
+
+/// the one size that LADDER_WORDS=F,I names
+fn sized(name: &str, args: &[String]) -> i32 {
+    macro_rules! sizes {
+        ($($f:literal $i:literal $n:literal),+) => {
+            match name {
+                $(concat!($f, ",", $i) => {
+                    words($f, $i);
+                    solve::<Fix<$f, $i, $n>>(args).unwrap_or_else(|| {
+                        println!("no convergence, nothing written");
+                        1
+                    })
+                })+
+                _ => {
+                    println!(
+                        "LADDER_WORDS={name} is not one of{}",
+                        [$(concat!(" ", $f, ",", $i)),+].concat()
+                    );
+                    2
+                }
+            }
+        };
+    }
+    sizes!(4 2 6, 4 3 7, 6 4 10, 7 4 11, 8 4 12, 9 4 13, 10 4 14, 10 5 15, 11 4 15, 12 3 15)
+}
+
 /// the fixed point of the first size that holds the solve, from the start each time
 fn fixed(args: &[String]) -> i32 {
-    let words = |f: usize, i: usize| println!("fixed point of {f} fraction and {i} integer words");
+    let name = env("LADDER_WORDS");
+    if !name.is_empty() {
+        return sized(&name, args);
+    }
     words(4, 2);
     solve::<Fix<4, 2, 6>>(args)
         .or_else(|| {
