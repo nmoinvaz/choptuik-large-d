@@ -724,4 +724,22 @@ theorem hasMaj_inv_affine (δ : V →L[ℂ] ℂ) (hδ : ‖δ‖ ≤ 1) {D₀ c 
 
 end Inv
 
+section Lift
+
+variable {V A : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A] [NormOneClass A]
+
+/-- **A scalar function in the algebra**: `algebraMap ℂ A (φ x)` has the majorant of `φ`. With `hasMaj_mul` the factor `1/(a + i μ w)` times a field has the Cauchy product. -/
+theorem hasMaj_algebraMap {φ : V → ℂ} {x₀ : V} {t : ℝ} {s : ℕ → ℝ} (hφ : HasMaj (A := ℂ) φ x₀ t s) :
+    HasMaj (A := A) (fun x => algebraMap ℂ A (φ x)) x₀ t s := by
+  obtain ⟨p, hp, hpf⟩ := hφ
+  let L : ℂ →L[ℂ] A := algebraMapCLM ℂ A
+  refine ⟨fun k => L.compContinuousMultilinearMap (p k), fun k => ?_, fun h hh => ?_⟩
+  · refine (L.norm_compContinuousMultilinearMap_le (p k)).trans ?_
+    have : ‖L‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => by
+      simp [L, norm_algebraMap']
+    exact (mul_le_mul_of_nonneg_right this (norm_nonneg _)).trans (by rw [one_mul]; exact hp k)
+  · exact (hpf h hh).mapL L
+
+end Lift
+
 end DSS.NKMajorant
