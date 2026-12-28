@@ -24,6 +24,8 @@ sys.path.insert(0, HERE)
 KW = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
 POS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUTATE = KW.get("mutate")
+BG = float(KW["Bg"]) if "Bg" in KW and MUTATE != "interpB" else None
+RHOG = float(KW.get("rhog", 7.0))
 _argv = sys.argv; sys.argv = sys.argv[:1]
 import far_box_plan as bp  # noqa: E402
 sys.argv = _argv
@@ -33,6 +35,16 @@ ctx.prec = 200
 up = lambda x: arb(arb(x).upper())  # noqa: E731
 ok_all = [True]
 KMAX = 200
+
+
+def ell_g(most, cn, N):
+    """(v, d, rho, B, eps) of nk_box.py's inequality. With --Bg=: B = Bg most on the ellipse rho = --rhog, the hypothesis H_g (not proved: proof/A_far_box.md section 5.2); else B from the interpolant's coefficients (the review's flaw)"""
+    if BG is None: return bp.ell_bound(most, cn)
+    best = (np.inf, None, None, None, None); B = BG * most
+    for d in range(1, N):
+        v = bp.box_from_nodes(most, 0.0, d, N, B, RHOG)
+        if v < best[0]: best = (v, d, RHOG, B, 2 * B * RHOG ** (-float(d)) / (RHOG - 1))
+    return best
 
 
 def say(good, msg):
@@ -79,8 +91,8 @@ class BoxR:
         lf = float(lam); N, Kc = s.N, s.Kc; nk = np.maximum(s.nB, lf * s.nF); R0 = max((1 + s.a) * s.R0b, lf * s.R0f); tau = float(nk[Kc:N].sum()); Zf, Cf = float(Z), float(C)
         r_node = 2 * R0 / (1 - Zf); m = nk.copy(); m[:Kc] = 2 * r_node; fac = (1.0 if MUTATE == "nofz" else 1 + Zf) + Cf * tau; k = np.arange(len(m)); Mf = R0 + fac * tau
         best = None
-        for rho in np.geomspace(1.05, 80.0, 60):
-            with np.errstate(over="ignore", invalid="ignore"): Bf = fac * float(np.sum(m * (rho ** k + rho ** -k.astype(float)) / 2))
+        for rho in (np.geomspace(1.05, 80.0, 60) if BG is None else [RHOG]):
+            with np.errstate(over="ignore", invalid="ignore"): Bf = fac * float(np.sum(m * (rho ** k + rho ** -k.astype(float)) / 2)) if BG is None else BG * Mf
             if not np.isfinite(Bf): continue
             for d in range(1, N):
                 cs = np.cos(np.pi * d / (2 * N)) - d * N * 2.0 ** -30
@@ -91,7 +103,7 @@ class BoxR:
         if best is None: return None
         _, d, rho = best; rho = arb(float(rho)); one = arb(1); fac_a = up((1 if MUTATE == "nofz" else 1 + Z) + C * up(sum((arb(float(x)) for x in nk[Kc:N]), arb(0))))
         tau_a = up(sum((arb(float(x)) for x in nk[Kc:N]), arb(0))); R0_a = up(max(float(1 + s.a) * s.R0b, lf * s.R0f) * (1 + 1e-12)); M_a = up(R0_a + fac_a * tau_a)
-        mm = [arb(2 * float(r_node))] * Kc + [arb(float(x)) for x in nk[Kc:]]; B_a = up(fac_a * sum((mm[kk] * (rho ** kk + rho ** (-kk)) / 2 for kk in range(len(mm))), arb(0)))
+        mm = [arb(2 * float(r_node))] * Kc + [arb(float(x)) for x in nk[Kc:]]; B_a = up(fac_a * sum((mm[kk] * (rho ** kk + rho ** (-kk)) / 2 for kk in range(len(mm))), arb(0))) if BG is None else up(arb(BG) * M_a)
         cs = (arb.pi() * d / (2 * N)).cos() - d * N * arb(2) ** -30
         if MUTATE == "nofactor": cs = one
         if not cs > 0: return None
@@ -208,8 +220,33 @@ def check_defect():
     say(R <= 40 * sup, f"planted defect: and the bound is not loose by more than 40: ratio {R / sup:.2f}")
 
 
+def check_bump():
+    """a planted bump between nodes: the Chebyshev coefficients of the nodes' interpolant give a B below the true sup (the review's flaw); the bound on the ellipse that stops at the bump's poles does not"""
+    N = 13; s = bp.nodes(N); s0 = float((s[5] + s[6]) / 2); dl = 0.01; f = lambda t: 1 / (1 + ((t - s0) / dl) ** 2)  # noqa: E731
+    fine = np.linspace(-1, 1, 200001); true = float(f(fine).max()); vals = [float(f(x)) for x in s]; most = max(vals)
+    v_coef = bp.ell_bound(most, bp.cheb_coeff_norms(vals, abs))[0]
+    z = s0 + 1j * dl; rp = float(abs(z + np.sqrt(z * z - 1))); re = 1 + (rp - 1) / 2; th = np.linspace(0, 2 * np.pi, 200001); ell = (re * np.exp(1j * th) + np.exp(-1j * th) / re) / 2
+    Be = float(np.abs(f(ell)).max()); v_ell = min(bp.box_from_nodes(most, 0.0, d, N, Be, re) for d in range(1, N))
+    say(v_coef < true, f"planted bump: sup {true:.4f}, the node maximum {most:.4f}, the coefficient-based bound {v_coef:.4f} lies below the sup (the flaw is planted)")
+    used = v_coef if MUTATE == "interpB" else v_ell
+    say(used >= true, f"planted bump: the bound from B = {Be:.4g} on the ellipse {re:.4f} (poles at {rp:.4f}) is {v_ell:.4f}, at least the sup {true:.4f}" + (" (the coefficient bound used: interpB)" if MUTATE == "interpB" else ""))
+
+
+def ellipse_geometry(ea, eb, rho):
+    """the ellipse in e of the box's sum of half axes rho: the least real part and the least distance to the poles -1/(2p + 1) of the factor H, p <= 140"""
+    ec, h = (ea + eb) / 2, (eb - ea) / 2; th = np.linspace(0, 2 * np.pi, 20001); e = ec + h * (rho * np.exp(1j * th) + np.exp(-1j * th) / rho) / 2
+    poles = -1.0 / (2 * np.arange(0, 141) + 1.0); return float(e.real.min()), float(np.abs(e[:, None] - poles[None, :]).min()), float(np.abs(1 + 2 * 0 + e).min())
+
+
+def check_ellipse():
+    ea, eb = 1 / 173, 1 / 98; rr = []
+    for rho in (RHOG, 7.3):
+        mr, dp, _ = ellipse_geometry(ea, eb, rho); rr.append(mr); print(f"     the ellipse rho {rho}: least Re e' {mr:.5f}, least distance to a pole of H {dp:.5f}")
+    say(rr[0] > 0 and rr[1] < 0, f"the ellipse rho {RHOG} stays in Re e' > 0 and rho 7.3 does not (control)")
+
+
 def check():
-    check_g2(); check_planted(); join100(); check_lemma(); check_defect(); check_bars()
+    check_g2(); check_planted(); join100(); check_lemma(); check_defect(); check_bars(); check_bump(); check_ellipse()
     print("exit", 0 if ok_all[0] else 1); return 0 if ok_all[0] else 1
 
 
@@ -245,13 +282,15 @@ def box():
     say(tm <= tsum * (1 + 1e-9) + 1e-300, f"the interpolated centre ({Kb} terms) is {tm:.2e} from the nodes' own solves at lambda 1; the norms of the dropped terms sum to {tsum:.2e}"); out.update(Kb=Kb, tau_meas=tm, tau_sum=tsum)
     cd_info = {}
     for key, att, nm in (("c", "Dc", "cN"), ("dN", "Dd", "dNn")):
-        most_ = max(getattr(b, nm) for b in nodes_); cn = bp.cheb_coeff_norms(desc([getattr(b, att) for b in nodes_]), bp.opn); v, d, rho, B, eps = bp.ell_bound(most_, cn); cd_info[key] = v
+        most_ = max(getattr(b, nm) for b in nodes_); cn = bp.cheb_coeff_norms(desc([getattr(b, att) for b in nodes_]), bp.opn); v, d, rho, B, eps = ell_g(most_, cn, N); cd_info[key] = v
     for b in nodes_: b.Dc = b.Dd = None
     T = lambda s_, K: np.polynomial.chebyshev.chebvander(np.array([s_]), K - 1)[0]; sh = lambda e: 2 * (e - ea) / (eb - ea) - 1
     if "defects" in KW:
         dd = json.load(open(KW["defects"])); rnode, rrest = max(dd["node"]), max(dd["rest"]); rsrc = f"{KW['defects']}: max over {len(dd['node'])} nodes"
         if len(dd["node"]) != N: print(f"FAIL --defects has {len(dd['node'])} nodes, the piece {N}"); return 1
     else: rnode, rrest, rsrc = bp.R_NODE, bp.R_REST, "D 100 values of far_box_plan (not measured for this box)"
+    out.update(Bg=BG, rhog=RHOG, B_source="H_g: B = Bg x the node maximum on the ellipse rhog (hypothesis)" if BG is not None else "the interpolant's coefficients (not rigorous: the review's flaw)")
+    print(f"B on the ellipse: {out['B_source']}" + (f", Bg {BG:.3g}, rhog {RHOG}" if BG is not None else ""), flush=True)
     print(f"R_NODE {rnode:.3e} R_REST {rrest:.3e}: {rsrc}", flush=True); out.update(R_NODE=rnode, R_REST=rrest, R_source=rsrc)
     variants = [(K, Kb, "base") for K in Ks]
     if KW.get("controls") == "1": variants += [(1, 1, "inverse0")] + [(K, 1, "center") for K in Ks]
@@ -261,7 +300,7 @@ def box():
             v, Xw, G = bp.eval_K(bd, XK(bd.e), wB, n); per.append(v); fa.append(np.eye(n + 1) - Xw @ bd.Mw); fb.append(G)
         most = {k: max(p[k] for p in per) for k in per[0]}; sup = {}
         for key, f in (("a", fa), ("bN", fb)):
-            cn = bp.cheb_coeff_norms(desc(f), bp.opn); sup[key] = bp.ell_bound(most[key], cn)[0]
+            cn = bp.cheb_coeff_norms(desc(f), bp.opn); sup[key] = ell_g(most[key], cn, N)[0]
         del fa, fb
         adag = most["a_dag"] * bp.ez_factor(K - 1, N) if K - 1 < N else np.inf; kz2 = max(b.kz2 for b in nodes_); dH = max(b.dH for b in nodes_)
         bq = [per[i]["a_dag"] * np.sqrt(2) * min(op * np.exp(-g * (M2q + 1 - M)) for op, g in zip(bd.ops, bp.SIGS) if g <= cap + 1e-12) for i, bd in enumerate(nodes_)]; bQ = max(bq) * bp.ez_factor(K - 1, N)
