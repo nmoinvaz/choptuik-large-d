@@ -14,6 +14,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
 | [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | The echoing solutions from their past light cone to their future one (the Cauchy horizon) |
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
+| [CHAIN_BEND.md](CHAIN_BEND.md) | The bend of the growing-rate chain at D = ∞ (#1326) |
 | [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
 | [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
 | [CONNECTION_LAWS.md](CONNECTION_LAWS.md) | One exponent at every light cone, and what it ties together (#1326) |
@@ -98,6 +99,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_MATH_REVIEW.md](LOW_D_MATH_REVIEW.md) | an independent review of log_colloc.py and its rows (#1326) |
 | [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
+| [MISS_SHAPES.md](MISS_SHAPES.md) | Does the shape of the misses help the other calculations? (#1326) |
 | [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |
 | [MODES_6_7.md](MODES_6_7.md) | Growing modes of echoing solutions 6 to 10 at D = ∞, counted on a test field (#1330) |
 | [MODES_FINITE_D.md](MODES_FINITE_D.md) | Growing modes of echoing solutions 2 to 5 at finite D (#1326) |
@@ -135,6 +137,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PAPER_FIXES.md](PAPER_FIXES.md) | Fixes applied to the two papers from notes/PAPER_CROSSCHECK.md |
 | [PAPER_MATH_REVIEW.md](PAPER_MATH_REVIEW.md) | Referee's report on paper/math (draft of December 2026) |
 | [PAPER_PHYSICS_REVIEW.md](PAPER_PHYSICS_REVIEW.md) | Referee's report on paper/physics (draft of December 2026) |
+| [PERIOD_ALL.md](PERIOD_ALL.md) | One formula for the period of every echoing solution (#1326) |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
 | [POINTS_1326s3.md](POINTS_1326s3.md) | The third echoing solution below D 14 (#1326) |
 | [POINTS_1326s34.md](POINTS_1326s34.md) | Solutions 3 and 4 at 48 points, D 50 to 519 (#1326) |
