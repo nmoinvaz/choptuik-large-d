@@ -4,17 +4,26 @@
 1. closed(n, w): the wave of the flat problem (g = 0, K = e^s) on the horizon, |P|/|m_1| = |sin(pi n/2)| / |sin(pi (n/2 - i w))|,
    n = D - 2, w = 2 pi/Delta, m_1 the first harmonic of m on the past light cone. free_ode integrates the equations for it.
 2. `run` takes the full solution of outer_patch.py and, in step with it, solves the equations for p, m and K that are linear
-   once g(s, tau) is given, with g replaced by (a) its mean over tau (one complex amplitude), (b) its mean and its 2w
-   component, (c) all of it on Mb points of the half period, and the same with g scaled by +-lam, whose difference is the
-   first order in g. With all of g on all M points the replay must give the full run's p back bit for bit (--mutate=g breaks it).
+   once g(s, tau) is given: with g replaced by (a) its mean over tau (one complex amplitude), (b) its mean and its 2w component,
+   (c) all of it, on Mb points of the half period (Mb = M for the rows of the note), and the same with g scaled by +-lam, whose
+   difference is the first order in g. With all of g on all M points the replay gives the full run's p back (--groups=full).
+   The wave is split by the cone data: A from their first harmonic (group m1only), B from the rest (group split; B = run - A).
 
-usage: horizon_wave.py run D:M:SOLUTION [--points=N] [--bits=160 --J=40 --Jc=80 --s0=0.1 --send=40 --tol=1e-30] [--mb=8] [--groups=a,b,bborn,c,cborn,full] [--csv=FILE]
-                       the options of data/cauchy_horizon.csv's row of that run; the cone data are data/cone_data.csv's
+usage: horizon_wave.py run D:M:SOLUTION [--points=N] [--bits=160 --J=40 --Jc=80 --s0=0.1 --send=40 --tol=1e-30] [--mb=8]
+                       [--groups=a,h1,h2,...,split,m1only,modes,full] [--profile=FILE] [--csv=FILE]
+                       the options of data/cauchy_horizon.csv's row of that run; the cone data are data/cone_data.csv's.
+                       groups: a (always: flat, a, a+, a-), hJ (g to the Jth harmonic of 2w), split (A and B), m1only (A),
+                       modes (cone harmonics 1, 3, 5, 7, 9 and the rest), full (the control), cutQ (g dropped beyond s = Q/n)
+                       --profile writes per step the mean, minimum and maximum of g, 2<p^2>, K, |p_1| and |m_1| (data/horizon_wave_profile.csv)
        horizon_wave.py table FILE ...        puts the --csv files together as data/horizon_wave.csv
-       horizon_wave.py check [--mutate=closed|ode|even|g|drop] [--stored]   planted cases (flat space against the closed form; the full
-                       solution at D 4 against its replay) and, with --stored, the stored rows
-Mutations: closed, the sine of the closed form with a sinh; ode, w off by 1e-6 in the ODE; even, a wrong parameter in the terminating series; g, the replay's g scaled by 1 + 1e-6;
-drop, the replay without g's 2w component where it has to keep all of g."""
+       horizon_wave.py report | split         the table of the note from data/horizon_wave.csv
+       horizon_wave.py flat | free | large    the closed form against the ODE; p1 against the free wave; p1 at large D (data/horizon_wave_large.csv)
+       horizon_wave.py scaling [FILE]         the layer in sigma = n s from data/horizon_wave_profile.csv
+       horizon_wave.py check [--mutate=closed|ode|even|g|drop|stored] [--stored]   planted cases (flat space against the closed form
+                       and sympy; the full solution at D 10 against its replay) and, with --stored, the stored rows
+Mutations: closed, the sine of the closed form with a sinh; ode, w off by 1e-6 in the ODE; even, a wrong parameter in the terminating
+series; g, the replay's g scaled by 1 + 1e-6; drop, the mean-only replay held to the bar of the full one; stored, a stored row off by 1%.
+Needs gmpy2, mpmath, numpy and (for check) sympy; no 80-bit np.longdouble."""
 import csv
 import math
 import os
@@ -387,7 +396,7 @@ def check(mutate, stored):
     for n, w in ((3.0, 1.95), (1.3, 1.9231), (2.75, 1.9149)):
         a, b = float(flat_replay(n, w)), float(closed(n, w))
         say(abs(a / b - 1) < 1e-6, f"the replay engine with g = 0 at n {n}, w {w}: |P|/|m_1| {a:.9e}, closed form {b:.9e}")
-    kw = dict(bits="128", J="30", Jc="60", s0="0.1", send="20", tol="1e-24", mb="8", groups="a,c,full")
+    kw = dict(bits="128", J="30", Jc="60", s0="0.1", send="20", tol="1e-24", mb="16", groups="a,c,full")
     row = lockstep("10:48", {**kw, "mutate": mutate} if mutate == "g" else kw, lambda t: None)
     p = complex(float(row["re_run"]), float(row["im_run"]))
     f = complex(float(row["re_full"]), float(row["im_full"]))
@@ -581,7 +590,7 @@ def split_table(path=None):
     rows = list(csv.DictReader(open(path or os.path.join(HERE, "data", "horizon_wave.csv"))))
     print("| sol | D | n | omega | p1 | A: size, angle | B: size, angle | A / (m1 e^(-pi w)) | A / free | A+B / p1 |")
     print("|---|---|---|---|---|---|---|---|---|---|")
-    for (sol, D), c in merged(rows).items():
+    for (sol, D), c in sorted(merged(rows).items()):
         if "m1" not in c:
             continue
         r = c["row"]
@@ -599,10 +608,11 @@ def report(path=None):
     rows = list(csv.DictReader(open(path or os.path.join(HERE, "data", "horizon_wave.csv"))))
     print("| sol | D | omega | p1 | free / p1 | a: mean g | b: + 2w | Born of a / p1 | A / p1 | B / p1 | angle A to B |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
-    for (sol, D), c in merged(rows).items():
+    for (sol, D), c in sorted(merged(rows).items()):
         r = c["row"]
         run = cplx(r, "run")
-        out = [f"{sol}", f"{D:g}", f"{float(r['omega']):.3f}", f"{abs(run):.3e}", f"{abs(c['flat'][0]) / abs(run):.2g}"]
+        fr = abs(c["flat"][0]) / abs(run)
+        out = [f"{sol}", f"{D:g}", f"{float(r['omega']):.3f}", f"{abs(run):.3e}", f"{fr:.2g}" if fr > 1e-9 else "0"]
         for k in ("a", "h1"):
             z = c.get(k, (None,))[0]
             out.append((f"{abs(z) / abs(run) - 1:+.1e}, {ang(z, run):+.1f}" + ("" if ok(z, run) else " x")) if z is not None else "")
