@@ -76,7 +76,7 @@ $`s^4`$.
 | Faraoni, Jose, Leblanc, arXiv:2110.11289 | search summary only | the time-linear Wyman solution and its cosmological-constant extension | not read; no claim from it |
 | Banijamali, Fazlpour, Faraoni; arXiv:0903.1185 | abstract | Wyman's non-static family, singular center for the exact solution | regular-center ball |
 
-My series agrees with theirs at leading order for n = 2: $`\ln\alpha=\tfrac23 s^2`$ against $`\nu/2=4\pi\gamma^2r^2/3`$
+The series agrees with theirs at leading order for n = 2: $`\ln\alpha=\tfrac23 s^2`$ against $`\nu/2=4\pi\gamma^2r^2/3`$
 with $`s^2=2\pi\gamma^2r^2`$ from the normalizations ($`R_{ab}=2n\partial\phi\partial\phi`$ against $`8\pi`$). The ball
 is not claimed to be new.
 
