@@ -37,7 +37,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONE = os.environ.get("OUTER_CONE") or os.path.join(HERE, "data", "cone_data.csv")
 MGG = (1.4710439e-6, 8e-13)  # Martin-Garcia and Gundlach, gr-qc/0304070, Eq. (63), at D = 4
-BROKEN = 1.0  # a run whose left-out equation misses by this much is noise: it stops there, in outer_fast too
+BROKEN = 1e-3  # a run whose left-out equation misses by this much is noise: it stops there, in outer_fast too
 FAST = os.environ.get("OUTER_FAST") or os.path.join(HERE, "outer_fast", "target", "release", "outerfast")
 PARTS = ("zh", "zl", "z2", "z3", "z4", "z5", "z6", "z7")
 

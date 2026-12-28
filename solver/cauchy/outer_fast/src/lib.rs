@@ -301,7 +301,7 @@ fn emit<const N: usize>(out: &mut dyn Write, tag: &str, s: Big<N>, steps: usize,
 }
 
 /// the miss of the equation left out at which a run stops, as in outer_patch.py
-const BROKEN: f64 = 1.0;
+const BROKEN: f64 = 1e-3;
 
 pub fn run<const N: usize>(c: &Cfg<N>, out: &mut dyn Write) {
     let cone = cone_series(c);
