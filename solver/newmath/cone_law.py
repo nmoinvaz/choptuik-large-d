@@ -6,7 +6,8 @@ the cone like (distance)^(nu + 1) with nu + 1 = (n/2 - lam)/(1 - x).  N = n/(2(1
 
   exponent [--mutate=mean|sign]     the lemma: symbolic, then against the linearized equations at the cone of 12 stored echoing solutions (cone_data.csv)
   table [--csv=FILE] [--mutate=half]  J of every echoing solution in cone_data.csv and at D = infinity (cone_law_J.csv); two grids of one solution must agree
-  phase [--mutate=turn]             the phase and size conditions of the period law with J measured instead of solved for
+  phase [--csv=FILE] [--mutate=turn]   the phase and size conditions of the period law with J measured instead of solved for
+  shuffle [--times=20]              the same with the measured x of another case: how often a number comes back by chance
 Exit 1 when a bar is missed."""
 import collections
 import csv
@@ -94,26 +95,31 @@ def table():
     return bad
 
 
-def phase():
-    """theta_0 of limit_next.py from the measured J (its q at the light cone is x), then its two conditions: k back from the phase, and what is left of the size"""
+def conditions():
+    """[(k, n, x, omega)] of the solved cases with k >= 3, and the function (k, n, x, omega) -> (k found - k, size left, theta_0): theta_0 of limit_next.py from the
+    measured J (its q at the light cone is x), then its two conditions"""
     from scipy.optimize import brentq
     argv = sys.argv; sys.argv = sys.argv[:1]; sys.path.insert(0, os.path.join(ROOT, "solver/inner_conv")); import limit_next as L; sys.argv = argv
-    G = lambda t: float(L.G(np.array([t]))[0]); dG = lambda t: (G(t * (1 + 1e-5)) - G(t * (1 - 1e-5))) / (2e-5 * t); got = []
-    for r in csv.DictReader(open(os.path.join(HERE, "cone_law_J.csv"))):
-        k = int(r["solution"])
-        if r["D"] == "inf" or k < 3: continue
-        n = float(r["D"]) - 2; w = float(r["omega"]); nu = w * w / n; x = float(r["x"]); h = lambda y: nu * dG(math.exp(y)) / 2 - x
-        ys = np.linspace(-9, 3, 200); s = [h(y) for y in ys]; roots = [brentq(h, a, b) for a, b, p, q in zip(ys, ys[1:], s, s[1:]) if p * q < 0]; best = None
-        for y in roots:
-            t = math.exp(y); t0 = t - nu * G(t) / 2
+    G = lambda t: float(L.G(np.array([t]))[0]); dG = lambda t: (G(t * (1 + 1e-5)) - G(t * (1 - 1e-5))) / (2e-5 * t); ys = np.linspace(-9, 3, 200); dg = np.array([dG(math.exp(y)) for y in ys])
+
+    def find(k, n, x, w):
+        nu = w * w / n; s = nu * dg / 2 - x; best = None
+        for i in np.nonzero(s[1:] * s[:-1] < 0)[0]:
+            t = math.exp(brentq(lambda y: nu * dG(math.exp(y)) / 2 - x, ys[i], ys[i + 1])); t0 = t - nu * G(t) / 2
             if t0 <= 0: continue
             l = L.balance(w, n, t0); c = (l.imag / 2 / math.pi * (2 if MUT == "turn" else 1) - L.phase_left(w) - k, l.real - L.SIZE[k], t0)
             if best is None or abs(c[0]) < abs(best[0]): best = c
-        if best: got.append((k, n, k / n, *best))
-    bad = 0
+        return best
+    rows = [(int(r["solution"]), float(r["D"]) - 2, float(r["x"]), float(r["omega"])) for r in csv.DictReader(open(os.path.join(HERE, "cone_law_J.csv"))) if r["D"] != "inf"]
+    return [r for r in rows if r[0] >= 3], find
+
+
+def phase():
+    """k back from the phase condition with J measured, and what is left of the size condition"""
+    cases, find = conditions(); got = [(k, n, k / n, *c) for k, n, x, w in cases if (c := find(k, n, x, w))]; bad = 0
     for lo, hi in ((0, .1), (.1, .2), (.2, .4), (.4, .7), (.7, 2)):
         v = [g for g in got if lo <= g[2] < hi]
-        if v: print(f"     k/n {lo} to {hi}: {len(v)} cases, phase k_found - k mean {np.mean([g[3] for g in v]):+.3f}, largest {max((g[3] for g in v), key=abs):+.3f};  size left {np.mean([g[4] for g in v]):+.2f}, largest {max((g[4] for g in v), key=abs):+.2f}")
+        if v: print(f"     k/n {lo} to {hi}: {len(v)} cases, phase k_found - k mean {np.mean([g[3] for g in v]):+.3f}, largest {max((g[3] for g in v), key=abs):+.3f};  size left mean {np.mean([g[4] for g in v]):+.2f}, largest {max((g[4] for g in v), key=abs):+.2f}")
     v = [g for g in got if g[2] < .4]; worst = max(v, key=lambda g: abs(g[3]))
     bad += say(abs(worst[3]) < 0.25 and len(v) > 40, f"{len(v)} solved cases with k >= 3 and k/n < 0.4: the phase gives the number back within {abs(worst[3]):.3f} (solution {worst[0]}, n {worst[1]:g}; bar 0.25)")
     if "csv" in KW:
@@ -121,6 +127,23 @@ def phase():
     return bad
 
 
+def shuffle():
+    """how often the phase gives a number back when the measured x is another case's: x permuted among all cases, and among cases of neighboring n"""
+    cases, find = conditions(); rng = np.random.default_rng(1326); bad = 0; order = sorted(range(len(cases)), key=lambda i: cases[i][1])
+    for name, blocks in (("all cases", [list(range(len(cases)))]), ("10 cases of neighboring n", [order[i:i + 10] for i in range(0, len(order), 10)])):
+        hit = whole = tot = 0
+        for _ in range(int(KW.get("times", 20))):
+            for b in blocks:
+                q = rng.permutation(b)
+                for i, j in zip(b, q):
+                    if cases[i][0] == cases[j][0]: continue
+                    k, n, _x, w = cases[i]; c = find(k, n, cases[j][2], w); tot += 1
+                    if c: hit += abs(c[0]) < 0.12; whole += abs(c[0] - round(c[0])) < 0.12
+        real = sum(1 for k, n, x, w in cases if (c := find(k, n, x, w)) and abs(c[0]) < 0.121)
+        print(f"     x permuted among {name}: the case's own number comes back within 0.12 in {hit} of {tot} ({100 * hit / tot:.1f}%), some whole number in {100 * whole / tot:.0f}% (chance 24%); unpermuted {real} of {len(cases)}"); bad += hit / tot > 0.1
+    return say(not bad, "fewer than 10% of the permuted cases pass") if not bad else say(False, "permuted cases pass too often")
+
+
 if __name__ == "__main__":
-    todo = [a for a in sys.argv[1:] if not a.startswith("--")] or ["exponent", "table", "phase"]; bad = sum({"exponent": exponent, "table": table, "phase": phase}[t]() for t in todo)
+    todo = [a for a in sys.argv[1:] if not a.startswith("--")] or ["exponent", "table", "phase", "shuffle"]; bad = sum({"exponent": exponent, "table": table, "phase": phase, "shuffle": shuffle}[t]() for t in todo)
     print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
