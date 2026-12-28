@@ -13,8 +13,8 @@ A second start has power k of STATE larger by BLOW^k, so that Newton blows up.  
 mutation nan (feature mutate_nan, maxima that skip NaN) calls it solved, and the check exits 1.
 
 --ref=EXE takes another program with ladder's arguments as the reference.  --num (dd) is the number type of the solve under test: --num=big
-checks the 320-bit Big<5> solve and --num=fixed the fixed-point one, where product and elimination must exit 1 as well (equation and sum
-change only the double-double one).
+checks the 320-bit Big<5> solve and --num=fixed the fixed-point one, where product, elimination and equation must exit 1 as well.  sum
+changes only the double-double solve, and fixed point has no NaN for nan to skip.
 
 Needs cargo.  From the clone of choptuik-large-d-raw beside this repository, gunzipped first:
 
