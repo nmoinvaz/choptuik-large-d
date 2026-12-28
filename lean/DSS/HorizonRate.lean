@@ -495,6 +495,101 @@ theorem w_limit {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm : ℝ} 
   exact two_sided_of_close (y := fun s => m s - mP s) (E := Eg n g) (K := K) (Eint_pos _ s)
     (Elo_pos _ _ hK0).le (E_K_bounds hg hγ hx hc ha hK hK0 hB hgrow hrate hs) ((h2 s hs).trans hsm)
 
+/-- For `ε < 0`, `E ≥ El c^(−ε) exp (−ε a s)`: the homogeneous solution grows. -/
+theorem E_grow_neg {E K : ℝ → ℝ} {c a ε El : ℝ} (hc : 0 < c) (hε : ε < 0)
+    (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s) (hE : ∀ s, 0 ≤ s → El ≤ E s * K s ^ ε) (hEl : 0 ≤ El) :
+    ∀ s, 0 ≤ s → El * c ^ (-ε) * Real.exp (-ε * a * s) ≤ E s := by
+  intro s hs
+  have hKpos : 0 < K s := lt_of_lt_of_le (by positivity) (hgrow s hs)
+  have h1 : K s ^ ε * K s ^ (-ε) = 1 := by rw [← Real.rpow_add hKpos]; simp
+  have h2 : (c * Real.exp (a * s)) ^ (-ε) ≤ K s ^ (-ε) :=
+    Real.rpow_le_rpow (by positivity) (hgrow s hs) (by linarith)
+  have h3 : (c * Real.exp (a * s)) ^ (-ε) = c ^ (-ε) * Real.exp (-ε * a * s) := by
+    rw [Real.mul_rpow hc.le (Real.exp_pos _).le, ← Real.exp_mul]; congr 2; ring
+  have h4 : El * K s ^ (-ε) ≤ E s := by
+    have := mul_le_mul_of_nonneg_right (hE s hs) (Real.rpow_nonneg hKpos.le (-ε))
+    calc El * K s ^ (-ε) ≤ E s * K s ^ ε * K s ^ (-ε) := this
+      _ = E s := by rw [mul_assoc, h1, mul_one]
+  calc El * c ^ (-ε) * Real.exp (-ε * a * s) = El * (c * Real.exp (a * s)) ^ (-ε) := by rw [h3]; ring
+    _ ≤ El * K s ^ (-ε) := mul_le_mul_of_nonneg_left h2 hEl
+    _ ≤ E s := h4
+
+/-- Item 3a, `ε < 0` (`3 < D < 4 − 2x`): `m/E → A`, the same `A` as the free part, with a rate; `A ≠ 0` gives `|m| K^ε` between
+two positive constants for large `s`, so `|m| → ∞` like `K^(−ε)`. -/
+theorem m_limit_neg {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm : ℝ} (hg : Continuous g)
+    (hγ : Continuous γ) (hp : Continuous p) (hpP : Continuous pP) (hx : mean T γ < 1) (hc : 0 < c) (ha : 0 < a)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0)
+    (hB : ∀ s, |Pf T γ s| ≤ B) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) (hratep : ∀ s, 0 ≤ s → |p s - pP s| ≤ C / K s)
+    (hmP : ∀ s, HasDerivAt mP ((1 - γ s - n / 2) * mP s - n / 2 * pP s) s) (hBm : ∀ s, |mP s| ≤ Bm)
+    (hm : ∀ s, 0 ≤ s → HasDerivWithinAt m ((1 - g s - n / 2) * m s - n / 2 * p s) (Ici 0) s)
+    (hε : eps n (mean T γ) < 0) :
+    ∃ A : ℝ, Tendsto (fun s => (m s - mP s) / Eg n g s) atTop (𝓝 A) ∧
+      Tendsto (fun s => m s / Eg n g s) atTop (𝓝 A) ∧
+      (∀ s, 0 ≤ s → |m s / Eg n g s - A| ≤
+        (tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c / ((1 - eps n (mean T γ)) * a) +
+          Bm / (Elo (K 0) (eps n (mean T γ)) (B + C / (c * a)) * c ^ (-eps n (mean T γ)))) *
+          Real.exp (-(-eps n (mean T γ) * a) * s)) ∧
+      (∀ s, 0 ≤ s →
+        (tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c / ((1 - eps n (mean T γ)) * a) +
+          Bm / (Elo (K 0) (eps n (mean T γ)) (B + C / (c * a)) * c ^ (-eps n (mean T γ)))) *
+          Real.exp (-(-eps n (mean T γ) * a) * s) ≤ |A| / 2 →
+        |A| / 2 * Elo (K 0) (eps n (mean T γ)) (B + C / (c * a)) ≤ |m s| * K s ^ eps n (mean T γ) ∧
+          |m s| * K s ^ eps n (mean T γ) ≤ 3 / 2 * |A| * Ehi (K 0) (eps n (mean T γ)) (B + C / (c * a))) := by
+  obtain ⟨A, h1, h2, -, -⟩ := w_limit hg hγ hp hpP hx hc ha hK hK0 hB hgrow hrate hratep hmP hBm hm (by linarith)
+  have hEl := Elo_pos (eps n (mean T γ)) (B + C / (c * a)) hK0
+  have hη2 : 0 < -eps n (mean T γ) * a := by nlinarith
+  have hη1 : 0 < (1 - eps n (mean T γ)) * a := by nlinarith
+  have hgrowE := E_grow_neg (E := Eg n g) hc hε hgrow
+    (fun s hs => (E_K_bounds hg hγ hx hc ha hK hK0 hB hgrow hrate hs).1) hEl.le
+  set X : ℝ := Elo (K 0) (eps n (mean T γ)) (B + C / (c * a)) * c ^ (-eps n (mean T γ)) with hX
+  set R1 : ℝ := tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c / ((1 - eps n (mean T γ)) * a) with hR1def
+  have hBm0 : 0 ≤ Bm := (abs_nonneg _).trans (hBm 0)
+  have hXpos : 0 < X := by
+    have : 0 < c ^ (-eps n (mean T γ)) := Real.rpow_pos_of_pos hc _
+    positivity
+  have hR1 : 0 ≤ R1 := by
+    have hC := rate_C_nonneg hc hgrow hrate
+    rw [hR1def]; unfold tailR; positivity
+  have hbound : ∀ s, 0 ≤ s → |m s / Eg n g s - A| ≤
+      (R1 + Bm / X) * Real.exp (-(-eps n (mean T γ) * a) * s) := by
+    intro s hs
+    have hEpos : 0 < Eg n g s := Eint_pos _ s
+    have e1 : m s / Eg n g s - A = ((m s - mP s) / Eg n g s - A) + mP s / Eg n g s := by ring
+    have e2 : |mP s / Eg n g s| ≤ Bm / X * Real.exp (-(-eps n (mean T γ) * a) * s) := by
+      rw [abs_div, abs_of_pos hEpos, div_le_iff₀ hEpos]
+      have h5 := hgrowE s hs
+      set e1 := Real.exp (-(-eps n (mean T γ) * a) * s) with he1
+      set e2 := Real.exp (-eps n (mean T γ) * a * s) with he2
+      have h12 : e1 * e2 = 1 := by rw [he1, he2, ← Real.exp_add]; ring_nf; simp
+      have e3 : Bm / X * e1 * (X * e2) ≤ Bm / X * e1 * Eg n g s :=
+        mul_le_mul_of_nonneg_left h5 (by positivity)
+      have e4 : Bm / X * e1 * (X * e2) = Bm := by
+        field_simp
+        linear_combination Bm * h12
+      linarith [hBm s]
+    have e5 : Real.exp (-((1 - eps n (mean T γ)) * a) * s) ≤ Real.exp (-(-eps n (mean T γ) * a) * s) := by
+      apply Real.exp_le_exp.2
+      nlinarith
+    have e6 := h2 s hs
+    rw [e1]
+    calc _ ≤ |(m s - mP s) / Eg n g s - A| + |mP s / Eg n g s| := abs_add_le _ _
+      _ ≤ R1 * Real.exp (-((1 - eps n (mean T γ)) * a) * s) +
+          Bm / X * Real.exp (-(-eps n (mean T γ) * a) * s) := add_le_add e6 e2
+      _ ≤ _ := by
+        have := mul_le_mul_of_nonneg_left e5 hR1
+        nlinarith
+  refine ⟨A, h1, ?_, hbound, fun s hs hsm => ?_⟩
+  · rw [tendsto_iff_dist_tendsto_zero]
+    have hlim := (exp_tendsto_zero hη2).const_mul (R1 + Bm / X)
+    rw [mul_zero] at hlim
+    refine squeeze_zero' (Eventually.of_forall fun s => dist_nonneg) ?_ hlim
+    filter_upwards [eventually_ge_atTop 0] with s hs
+    rw [Real.dist_eq]
+    simpa using hbound s hs
+  · exact two_sided_of_close (y := m) (E := Eg n g) (K := K) (Eint_pos _ s) hEl.le
+      (E_K_bounds hg hγ hx hc ha hK hK0 hB hgrow hrate hs) ((hbound s hs).trans hsm)
+
 end
 
 end DSS.HorizonRate
