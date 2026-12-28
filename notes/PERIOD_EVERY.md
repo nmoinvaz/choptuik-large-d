@@ -323,8 +323,9 @@ exchanged) 1; `coef` (one coefficient of E010 changed by 0.1%) 1; `plant` (a ter
 
 ## 7. Forecasts (`period_every_forecast.csv`, stored before any of these points was solved)
 
-Each is below the lowest D solved for that solution (4 at D 5, 5 at 6.25, 6 at 8, 7 at 9.7, 8 at 12.1, 10 at 18, 11 at
-22, 20 at 102).
+The first stored version had four forms and the region value as the estimate; the fifth form and the spread term were
+added later, before any solve. Each is below the lowest D solved for that solution (4 at D 5, 5 at 6.25, 6 at 8, 7 at
+9.7, 8 at 12.1, 10 at 18, 11 at 22, 20 at 102).
 
 | solution, D | x | E100 | E030 | E010 | E010s | G | spread | estimate |
 |---|---|---|---|---|---|---|---|---|
