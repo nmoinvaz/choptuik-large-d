@@ -2,6 +2,10 @@
 """center_shift.py: is the miss of the period law and of the growing-rate chain a phase that one region adds? (#1326; notes/CENTER_SHIFT.md)
 
   plant  [--csv=FILE] [--mutate=core|norm|levels]     item 1: levels, defects and the phase between them for a solvable radial problem
+  table  [--csv=FILE]                                 item 2, on the solutions: timing and size remainders of the law, solutions 1 to 100
+  offrun STATE W OUT.csv --exe=FILE [--J=150 --M=17 --half=0.8 --step=0.1 --threads=2]
+                                                      item 2, off the solutions: held solves at omega = W, a row of g for each A
+  offfit OUT.csv [...] [--csv=FILE] [--mutate=shift|shuffle]   tau and K from the rows, and the miss functions against the solved ones
   (more commands are added below their sections)
 
 The planted problem (atomic units, angular parameter lam = 0.4 so that no logarithm enters): -u''/2 + [lam(lam+1)/(2 r^2) + V(r)] u = E u, with
@@ -169,6 +173,250 @@ def plant_cmd():
     return bad
 
 
+# ---------------------------------------------------------------- item 2: the law's two remainders
+def inner():
+    """ladder_climb and ladder_law_tail, imported with this script's own options hidden from their option parser"""
+    sys.path.insert(0, os.path.join(HERE, "..", "inner_conv"))
+    saved, sys.argv = sys.argv, sys.argv[:1]
+    import ladder_climb as lc  # noqa: E402
+    import ladder_law_tail as tail  # noqa: E402
+
+    sys.argv = saved
+    if "exe" in KW:
+        lc.EXE = os.path.abspath(KW["exe"])
+    return lc, tail
+
+
+def solved():
+    """per solution: omega, k, A, ell, half phase minus n (timing remainder in turns, unwrapped), size remainder"""
+    lc, tail = inner()
+    out = {}
+    for n, d in tail.states().items():
+        c = tail.conditions(d["k"], d["w"])
+        out[n] = dict(w=d["w"], k=d["k"], A=d["A"], l=tail.ell(d["k"], d["w"]), h=c[0] / 2 - n, q=c[1], M=d["M"])
+    return out
+
+
+def table_cmd():
+    S = solved()
+    rows = [[n, f"{d['w']:.6f}", f"{d['k']:.6f}", f"{d['A']:.6f}", f"{d['l']:.5f}", f"{d['h']:.6f}", f"{d['q']:.6f}"] for n, d in S.items()]
+    print("  n   omega      ell       half phase - n    size")
+    for r in rows:
+        print(f"{r[0]:3d}  {r[1]}  {r[4]}  {r[5]:>10}  {r[6]:>10}")
+    hs, qs, ws, ls = (np.array([d[k] for d in S.values()]) for k in "hqwl")
+    bad = 0
+    for name, y in (("half phase - n", hs), ("size", qs)):
+        c = np.polyfit(ls, y, 2)
+        rms = np.sqrt(np.mean((np.polyval(c, ls) - y) ** 2))
+        print(f"{name}: quadratic in ell (3 numbers) over {len(y)} solutions, rms {rms:.4f}; range {y.min():.3f} to {y.max():.3f}")
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["solution", "omega", "k", "A", "ell", "half_phase_minus_n", "size"])
+            w.writerows(rows)
+    return bad
+
+
+def reference(S, W):
+    """the solved solutions' (A, ell, half phase - n, size) at omega = W: cubic through the four nearest solutions' values"""
+    ns = sorted(S, key=lambda n: abs(S[n]["w"] - W))[:4]
+    w = np.array([S[n]["w"] for n in ns])
+    return {key: float(np.polyval(np.polyfit(w, [S[n][key] for n in ns], 3), W)) for key in "Alhq"}
+
+
+def offrun(state, W, out):
+    import subprocess
+    import tempfile
+
+    lc, tail = inner()
+    S = solved()
+    ref = reference(S, W)
+    m0, j0, a0, w0, Y, Z = lc.read(state)
+    J, M = int(KW.get("J", 150)), int(KW.get("M", 17))
+    a = a0 * float(KW.get("scale", 0.75))
+    Y, Z = (lc.fit(lc.revar(F, a0, a, J), M, J) for F in (Y, Z))
+    d = tempfile.mkdtemp()
+    state_ = [Y, Z]
+
+    def solve(A, w):
+        Y, Z = state_
+        q = A / abs(Y[0, 0])
+        lc.write(f"{d}/in", M, J, a, w, Y * q, Z * q)
+        t = subprocess.run(["nice", "-n", "10", lc.EXE, f"{d}/in", f"{d}/out", "0", "1", KW.get("threads", "2"), "20", "1e-14"], capture_output=True, text=True)
+        if t.returncode:
+            raise SystemExit(f"solve failed at A {A:.3f}, omega {w:.5f}: {t.stdout.split(chr(10))[-2]}")
+        state_[:] = lc.read(f"{d}/out")[4:]
+        return [complex(*map(float, x.split()[1:])) for x in t.stdout.splitlines() if x.startswith("g ")][-1]
+
+    A0 = abs(Y[0, 0])
+    for w in np.linspace(w0, W, max(2, int(np.ceil(abs(W - w0) / 0.03)) + 1))[1:]:
+        solve(A0, w)
+    half, step = float(KW.get("half", 0.8)), float(KW.get("step", 0.1))
+    grid = ref["A"] + step * np.arange(-round(half / step), round(half / step) + 1)
+    path = [A0 + (grid[0] - A0) * i / max(1, int(np.ceil(abs(grid[0] - A0) / step))) for i in range(1, max(1, int(np.ceil(abs(grid[0] - A0) / step))) + 1)] if abs(grid[0] - A0) > 1e-9 else []
+    for A in path:
+        solve(A, W)
+    rows = []
+    for A in grid:
+        g = solve(A, W)
+        L = float((np.abs(state_[0][0]) ** 2).sum() / 2)
+        k = tail.law.brentq(lambda k: tail.law.power(k) - L / W**2, 1e-3, 0.99999)
+        lr = np.log(g) - tail.late(k, W, a, J)
+        c = tail.conditions(k, W)
+        rows.append([f"{W:.8f}", J, M, f"{a:.8f}", f"{A:.4f}", f"{k:.8f}", f"{tail.ell(k, W):.6f}", f"{g.real:.10e}", f"{g.imag:.10e}", f"{lr.real:.6f}", f"{lr.imag:.6f}", f"{c[1]:.6f}", f"{c[0] / 2:.6f}"])
+        print(*rows[-1], flush=True)
+        with open(out, "w", newline="") as f:
+            w_ = csv.writer(f, lineterminator="\n")
+            w_.writerow("omega J M a A k ell g_re g_im ln_ratio_re ln_ratio_im size half_phase".split())
+            w_.writerows(rows)
+    return 0
+
+
+def read_rows(path):
+    r = [{k: float(v) for k, v in row.items()} for row in csv.DictReader(open(path))]
+    return r
+
+
+def fit_one(rows, lref, half, lines=True):
+    """g/tail = tau(l) + K(l) exp(size + 2 pi i half_phase) over |l - lref| <= half, ln tau and ln K straight lines in l (or constants):
+    returns (ln tau, ln K at lref, rms of the log miss, number of rows)"""
+    from scipy.optimize import least_squares
+
+    R = [r for r in rows if abs(r["ell"] - lref) <= half]
+    if len(R) < (5 if lines else 3):
+        return None
+    x = np.array([r["ell"] - lref for r in R])
+    lg = np.array([complex(r["ln_ratio_re"], r["ln_ratio_im"]) for r in R])
+    psi = np.array([r["size"] + 2j * np.pi * r["half_phase"] for r in R])
+    o = np.argsort(x)
+    a0, b0 = lg[o[0]], lg[o[-1]] - psi[o[-1]]
+
+    def model(p):
+        c = lambda i: complex(p[2 * i], p[2 * i + 1])
+        a1, b1 = (c(1), c(3)) if lines else (0, 0)
+        return np.log(np.exp(c(0) + a1 * x) + np.exp(c(2) + b1 * x + psi))
+
+    def res(p):
+        d = model(p) - lg
+        d = d.real + 1j * ((d.imag + np.pi) % (2 * np.pi) - np.pi)
+        return np.r_[d.real, d.imag]
+
+    best = None
+    for da in (0, 0.5, -0.5):
+        p0 = [a0.real, a0.imag, 0, 0, b0.real, b0.imag + da, 0, 0]
+        r = least_squares(res, p0 if lines else [p0[0], p0[1], 0, 0, p0[4], p0[5], 0, 0], x_scale=1.0)
+        if best is None or r.cost < best.cost:
+            best = r
+    p = best.x
+    return complex(p[0], p[1]), complex(p[4], p[5]), float(np.sqrt(2 * best.cost / len(best.fun))), len(R)
+
+
+def miss_from(tau, K):
+    """(size*, half-phase* in turns mod 1) where tau + K exp(size + 2 pi i half) = 0"""
+    z = tau - K
+    return z.real, ((z.imag + np.pi) / (2 * np.pi)) % 1.0
+
+
+def wrap(x):
+    return (x + 0.5) % 1.0 - 0.5
+
+
+def offfit_cmd(files):
+    S = solved()
+    sols = {n: d["w"] for n, d in S.items()}
+    out, bad = [], 0
+    print("omega     ell_sol  window lines   rows  rms    size*    half*     |  solved: size   half-n   |  miss: size   half (turns)")
+    for f in files:
+        rows = read_rows(f)
+        W = rows[0]["omega"]
+        ref = reference(S, W)
+        outs = []
+        for half in (0.25, 0.35, 0.5):
+            for lines in (True, False):
+                r = fit_one(rows, ref["l"], half, lines)
+                if r is None:
+                    continue
+                q, h = miss_from(r[0], r[1])
+                outs.append((q, h, half, lines, r[2], r[3]))
+        qs = np.array([o[0] for o in outs])
+        hs = np.array([wrap(o[1] - ref["h"]) for o in outs])
+        # in-between: the solved values at W by the cubic through the four nearest solutions
+        ws = sorted(S[n]["w"] for n in S)
+        gap = min(abs(W - w_) for w_ in ws)
+        sh = 0.0
+        if MUT == "shift":
+            below = max([w_ for w_ in ws if w_ <= W], default=W)
+            above = min([w_ for w_ in ws if w_ >= W], default=W)
+            sh = 0.5 * (above - below) if above > below else 0.5 * (ws[ws.index(below)] - ws[ws.index(below) - 1])
+            ref = reference(S, W + sh)
+            hs = np.array([wrap(o[1] - ref["h"]) for o in outs])
+        dq, dh = float(np.median(qs) - ref["q"]), float(np.median(hs))
+        spq, sph = float(qs.max() - qs.min()), float(hs.max() - hs.min())
+        for o in outs:
+            print(f"{W:.5f}  {ref['l']:.4f}  {o[2]:.2f}  {str(o[3]):5s}  {o[5]:3d}  {o[4]:.3f}  {o[0]:+.4f}  {o[1]:.4f}")
+        out.append(dict(W=W, gap=gap, dq=dq, dh=dh, spq=spq, sph=sph, q=float(np.median(qs)), h=float(np.median(hs)) + ref["h"], refq=ref["q"], refh=ref["h"], solved=gap < 1e-5))
+        print(f"  => omega {W:.5f} ({'a solution' if gap < 1e-5 else 'between solutions'}): size* {np.median(qs):+.4f} (solved {ref['q']:+.4f}, miss {dq:+.4f}, spread {spq:.4f}); half* misses by {dh:+.4f} turns (spread {sph:.4f})")
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as fh:
+            w_ = csv.writer(fh, lineterminator="\n")
+            w_.writerow("omega at_solution size_fit size_solved size_miss size_spread half_fit half_solved half_miss half_spread".split())
+            for o in out:
+                w_.writerow([f"{o['W']:.6f}", int(o["solved"]), f"{o['q']:.4f}", f"{o['refq']:.4f}", f"{o['dq']:+.4f}", f"{o['spq']:.4f}", f"{o['h']:.4f}", f"{o['refh']:.4f}", f"{o['dh']:+.4f}", f"{o['sph']:.4f}"])
+    ctl = [o for o in out if o["solved"]]
+    mid = [o for o in out if not o["solved"]]
+    bq = max([0.15] + [2 * abs(o["dq"]) for o in ctl])
+    bh = max([0.03] + [2 * abs(o["dh"]) for o in ctl])
+    print(f"bars written before the run: controls {len(ctl)}: size within 0.15, half-phase within 0.03; midpoints {len(mid)}: size within {bq:.3f}, half-phase within {bh:.3f}")
+    for o in ctl:
+        bad += say(abs(o["dq"]) < 0.15 and abs(o["dh"]) < 0.03, f"control omega {o['W']:.5f}: size miss {o['dq']:+.3f}, half-phase miss {o['dh']:+.4f}")
+    for o in mid:
+        bad += say(abs(o["dq"]) < bq and abs(o["dh"]) < bh, f"midpoint omega {o['W']:.5f}: size miss {o['dq']:+.3f}, half-phase miss {o['dh']:+.4f}")
+    print("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
+# ---------------------------------------------------------------- item 5: what kind of equation the test field obeys
+def light_cmd():
+    """sympy: (1) the test field of mode_field.py after eliminating Q; (2) the wave equation at finite n and its scaling v = V/n"""
+    import sympy as sp
+
+    bad = 0
+    tau, u = sp.symbols("tau u", real=True)
+    chi, c, Y = sp.Function("chi")(tau, u), sp.Function("c")(u), sp.Function("Y")(u)
+    D1 = lambda f: sp.diff(f, tau) + 2 * u * sp.diff(f, u)
+    # the system of mode_field.py, d/dtau standing for lam + i mu omega: D1 chi = c Q and (D1 + 1) Q = 2 c chi_u
+    Q = D1(chi) / c
+    eq = sp.expand((D1(Q) + Q - (2 if MUT != "wave" else 0) * c * sp.diff(chi, u)) * c)
+    A, B, C = (eq.coeff(sp.Derivative(chi, *args)) for args in ((tau, 2), (tau, u), (u, 2)))
+    disc = sp.simplify(B**2 - 4 * A * C)
+    print("after eliminating Q, times c: the second derivatives of chi are", sp.simplify(A), "d_tt,", sp.simplify(B), "d_tu,", sp.simplify(C), "d_uu; discriminant B^2 - 4AC =", disc)
+    bad += say(disc == 0 and A == 1, "the second-order part is (d_tau + 2 u d_u)^2: discriminant zero, one repeated characteristic direction (parabolic), tau-tau coefficient 1")
+    bad += say(sp.simplify(D1(u * sp.exp(-2 * tau))) == 0, "s = u exp(-2 tau) is constant along d_tau + 2 u d_u, so that operator is d_tau at fixed s")
+    cu = sp.diff(c, u)
+    D = sp.expand(D1(D1(chi)) + (1 - 2 * u * cu / c) * D1(chi) - 2 * c**2 * sp.diff(chi, u))
+    bad += say(sp.simplify(eq - D) == 0, "the eliminated equation is D1 D1 chi + (1 - 2 u c_u/c) D1 chi = 2 c^2 chi_u: second derivative along the flow, first derivative in u (c_u/c = Y^2/4 gives 1 - u Y^2/2)")
+    # finite n: the wave equation for ds^2 = -2 f du dv + r^2 dOmega_n
+    uu, vv, n = sp.symbols("u v n", positive=True)
+    f, r, ph = sp.Function("f")(uu, vv), sp.Function("r")(uu, vv), sp.Function("phi")(uu, vv)
+    sqrtg = f * r**n
+    box = -(sp.diff(r**n * sp.diff(ph, vv), uu) + sp.diff(r**n * sp.diff(ph, uu), vv)) / sqrtg
+    want = -(2 * sp.diff(ph, uu, vv) + n / r * (sp.diff(r, uu) * sp.diff(ph, vv) + sp.diff(r, vv) * sp.diff(ph, uu))) / f
+    bad += say(sp.simplify(sp.expand(box - want)) == 0, "finite n: box phi = -(2 phi_uv + (n/r)(r_u phi_v + r_v phi_u))/f, two families of cones u, v = const (symbol xi_u xi_v)")
+    V = sp.symbols("V", positive=True)
+    rs, phs = sp.Function("r")(uu, V), sp.Function("phi")(uu, V)
+    sc = 2 * sp.diff(phs, uu, V) * n + n / rs * (sp.diff(rs, uu) * n * sp.diff(phs, V) + n * sp.diff(rs, V) * sp.diff(phs, uu))
+    sc = sp.expand(sc / n**2)
+    coef2, coef1 = sp.diff(sc, sp.Derivative(phs, uu, V)), sp.diff(sc, sp.Derivative(phs, V))
+    print("with v = V/n and dividing by n^2: coefficient of phi_uV", coef2, "; of phi_V", sp.simplify(coef1))
+    bad += say(sp.simplify(coef2 - 2 / n) == 0 and sp.simplify(coef1 - sp.diff(rs, uu) / rs) == 0, "v = V/n: the cross derivative comes with 2/n against order-1 first-order terms: the two cone families merge as n grows")
+    print("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "plant"
-    sys.exit(int(bool({"plant": plant_cmd}[cmd]())))
+    if cmd == "offfit":
+        sys.exit(int(bool(offfit_cmd(ARGS[1:]))))
+    if cmd == "offrun":
+        sys.exit(offrun(ARGS[1], float(ARGS[2]), ARGS[3]))
+    sys.exit(int(bool({"plant": plant_cmd, "table": table_cmd, "light": light_cmd}[cmd]())))
