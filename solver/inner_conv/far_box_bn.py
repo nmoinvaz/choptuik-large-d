@@ -18,9 +18,11 @@ The weighted 2-norm of the error is at most the Schur norm (or Frobenius norm) o
 The BLAS and its version are recorded by `check` (numpy's configuration).
 No 80-bit type is used (ARM Macs run it)."""
 import json
+import math
 import os
 import sys
 import time
+from fractions import Fraction
 
 import numpy as np
 
@@ -34,28 +36,31 @@ import far_weighted_block as fb  # noqa: E402
 sys.argv = _argv
 
 MARG = fb.MARG
+MUTS = ("nobound", "modulus", "single", "noradius", "nohypot", "nomargin")
 
 
 def gam_u(k, u):
     return k * u / (1 - k * u) * 1.01
 
 
-def product_bound(X, V, u=fb.U, mutate=None, rX=None, rV=None):
-    """the entrywise bound of fl(X V) formed from four real products at unit rounding u, in the unweighted entries (see the docstring); rX, rV: radii of X, V as balls (arrays of their shape) or None"""
+def product_bound(X, V, u=fb.U, mutate=None, rX=None, rV=None, mm=np.matmul):
+    """the entrywise bound of fl(X V) formed from four real products at unit rounding u, in the unweighted entries (see the docstring); rX, rV: radii of X, V as balls (arrays of their shape) or None;
+    mm: the matrix product used for the bound's own sums (a worst-case rounding one in the checks)"""
     k = X.shape[1]; uu = fb.U; eta = 2.0 ** -1074 if u < 2.0 ** -30 else 2.0 ** -149
     A = np.hypot(X.real, X.imag); B = np.hypot(V.real, V.imag)
     if mutate == "modulus": A = np.abs(X @ V); B = None
     if B is not None and not (np.isfinite(A).all() and np.isfinite(B).all() and A.max() * B.max() * k < 2.0 ** 1000): raise OverflowError("|X| or |V| not finite, or max|X| max|V| k >= 2^1000")
-    P = A if B is None else A @ B
+    P = A if B is None else mm(A, B)
     if not np.isfinite(P).all(): raise OverflowError("|X||V| not finite")
     P = P * ((1 + 4 * uu) ** 2 / (1 - gam_u(k, uu)))
     c = np.sqrt(2.0) * gam_u(k + 1, u)
     if mutate == "nobound": c = 0.0
     if mutate == "single": c = np.sqrt(2.0) * gam_u(2, u)
+    if B is not None and mutate != "nohypot": P = P + 0.505 * eta * (A.sum(1)[:, None] + B.sum(0)[None, :])
     out = c * P * 1.01 + 4 * (k + 1) * eta
     if rX is not None or rV is not None:
         rX = np.zeros(X.shape) if rX is None else rX; rV = np.zeros(V.shape) if rV is None else rV
-        if mutate != "noradius": out = out + rX @ (B + rV) + A @ rV
+        if mutate != "noradius": out = out + (mm(rX, B + rV) + mm(A, rV)) * (1.0 if mutate == "nomargin" else 1 + gam_u(k + 2, uu))
     return out
 
 
@@ -86,7 +91,7 @@ def estimate(center, fields, J, M, M2, Lm, N1, J0, sw=2.0):
     for X, Vb, wc in parts:
         t2 = time.time(); mid, rad, _ = fb.exact_matmul(X, Vb); ex_t += time.time() - t2
         Gx = mid * wB[:, None] / wc[None, :]; exact.append(Gx)
-        t2 = time.time(); Gf, bd, Bw = product_float(X, Vb, wB, wc, mutate=MUTATE if MUTATE in ("nobound", "modulus", "single", "noradius") else None); fl_t += time.time() - t2; flt.append(Gf); bnd.append(Bw)
+        t2 = time.time(); Gf, bd, Bw = product_float(X, Vb, wB, wc, mutate=MUTATE if MUTATE in MUTS else None); fl_t += time.time() - t2; flt.append(Gf); bnd.append(Bw)
         act = max(act, float(np.linalg.norm(Gf - Gx, 2)))
     Ge = np.concatenate(exact, axis=1); Gf = np.concatenate(flt, axis=1); Bw = np.concatenate(bnd, axis=1)
     bN_exact, _ = fb.op_upper(Ge); bN_float, _ = fb.op_upper(Gf)
@@ -95,6 +100,53 @@ def estimate(center, fields, J, M, M2, Lm, N1, J0, sw=2.0):
     print(json.dumps(out), flush=True)
     if "out" in KW: json.dump(out, open(KW["out"], "w"), indent=1, default=float)
     return out
+
+
+def down_matmul(A, B):
+    """a matrix product with sequential sums and every operation rounded toward zero (the worst case for sums of nonnegative terms): the checks' stand-in for a BLAS"""
+    A = np.asarray(A, float); B = np.asarray(B, float); out = np.zeros((A.shape[0], B.shape[1]))
+    for i in range(A.shape[0]):
+        for j in range(B.shape[1]):
+            s = 0.0
+            for a, b in zip(A[i], B[:, j]):
+                p = a * b
+                if Fraction(p) > Fraction(a) * Fraction(b): p = math.nextafter(p, 0.0)
+                t = s + p
+                if Fraction(t) > Fraction(s) + Fraction(p): t = math.nextafter(t, 0.0)
+                s = t
+            out[i, j] = s
+    return out
+
+
+def exact_moduli(Z):
+    """|Z| entrywise as arb balls at 300 bits, as a list of lists"""
+    from flint import arb, ctx
+    ctx.prec = 300
+    return [[(arb(float(z.real)) ** 2 + arb(float(z.imag)) ** 2).sqrt() for z in row] for row in Z]
+
+
+def check_hypot(ok):
+    """subnormal entries: hypot rounds |x| to a multiple of 2^-1074 (1 + i -> 1), so |X||V| in floats is 29% low; the bound must still be above sqrt(2) gamma_{k+1} |X||V| of the exact moduli"""
+    from flint import arb
+    eta = 2.0 ** -1074; k = 40; X = np.full((3, k), eta * (1 + 1j)); rng = np.random.default_rng(5); V = rng.uniform(0.5, 1.0, (k, 3)) * 1e300 + 0j
+    Ax, Bx = exact_moduli(X), exact_moduli(V); bd = product_bound(X, V, mutate=MUTATE if MUTATE in MUTS else None)
+    worst = np.inf
+    for i in range(3):
+        for j in range(3):
+            P = sum((Ax[i][l] * Bx[l][j] for l in range(k)), arb(0)); need = float((P * float(np.sqrt(2.0) * k * fb.U)).upper()); worst = min(worst, bd[i, j] / need)
+    ok("subnormal X against huge V: the bound is above sqrt(2) k u |X||V| of the exact moduli (smallest ratio)", worst >= 1.0, worst)
+
+
+def check_margin(ok):
+    """balls much larger than their centres, every sum of the bound rounded toward zero: the bound must be above the exact radius term plus the product's rounding"""
+    from flint import arb
+    rng = np.random.default_rng(6); m, k, q = 3, 120, 3; X = (rng.standard_normal((m, k)) + 1j * rng.standard_normal((m, k))); V = (rng.standard_normal((k, q)) + 1j * rng.standard_normal((k, q))); rX = 100 * np.hypot(X.real, X.imag); rV = np.hypot(V.real, V.imag)
+    Ax, Bx = exact_moduli(X), exact_moduli(V); bd = product_bound(X, V, rX=rX, rV=rV, mm=down_matmul, mutate=MUTATE if MUTATE in MUTS else None); worst = np.inf; uu = fb.U
+    for i in range(m):
+        for j in range(q):
+            E = sum((arb(float(rX[i, l])) * (Bx[l][j] + arb(float(rV[l, j]))) + Ax[i][l] * arb(float(rV[l, j])) for l in range(k)), arb(0)); P = sum((Ax[i][l] * Bx[l][j] for l in range(k)), arb(0))
+            need = float((E + P * float(np.sqrt(2.0) * (k + 1) * uu)).upper()); worst = min(worst, bd[i, j] / need)
+    ok("balls 100x their centres, sums rounded down: the bound is above the exact radius term plus the product's rounding (smallest ratio)", worst >= 1.0, worst)
 
 
 def check():
@@ -113,15 +165,16 @@ def check():
     mid, rad, _ = fb.exact_matmul(X, V)
     for name, dt, u in (("complex128", complex, fb.U), ("complex64 (u 2^-24, bound x 2^29 of the 64-bit one)", np.complex64, 2.0 ** -24)):
         Xr = X.astype(dt).astype(complex); Vr = V.astype(dt).astype(complex); midr, radr, _ = fb.exact_matmul(Xr, Vr)
-        G, bd, Bw = product_float(Xr, Vr, one, onec, u, dt, mut if mut in ("nobound", "modulus", "single", "noradius") else None)
+        G, bd, Bw = product_float(Xr, Vr, one, onec, u, dt, mut if mut in MUTS else None)
         err = float(np.linalg.norm(G - midr, 2))
         ok(f"{name}: the product's rounding is below the bound", err <= bd, (err, bd)); ok(f"{name}: the bound is within 1e5 of the rounding made", bd <= 1e5 * max(err, 1e-300), (bd, err))
     rX = 1e-9 * np.abs(X); rV = 1e-9 * np.abs(V); Xp = X + rX * np.exp(2j * np.pi * rng.random(X.shape)) * rng.random(X.shape); Vp = V + rV * np.exp(2j * np.pi * rng.random(V.shape)) * rng.random(V.shape)
-    midp, _, _ = fb.exact_matmul(Xp, Vp); G, bd, _ = product_float(X, V, one, onec, fb.U, complex, mut if mut in ("nobound", "modulus", "single", "noradius") else None, rX, rV)
+    midp, _, _ = fb.exact_matmul(Xp, Vp); G, bd, _ = product_float(X, V, one, onec, fb.U, complex, mut if mut in MUTS else None, rX, rV)
     err = float(np.linalg.norm(G - midp, 2)); ok("balls of relative radius 1e-9 around X and V: the product of members is within the bound of the midpoints' float product", err <= bd, (err, bd))
     k = 300; d = 0.6 * 2.0 ** -23; Xp = np.tile(np.concatenate([[1.0], np.full(k - 1, d)]).astype(np.complex64), (8, 1)).astype(complex); Vp = np.ones((k, 8), complex)
-    midp, _, _ = fb.exact_matmul(Xp, Vp); G, bd, _ = product_float(Xp, Vp, np.ones(8), np.ones(8), 2.0 ** -24, np.complex64, mut if mut in ("nobound", "modulus", "single", "noradius") else None)
+    midp, _, _ = fb.exact_matmul(Xp, Vp); G, bd, _ = product_float(Xp, Vp, np.ones(8), np.ones(8), 2.0 ** -24, np.complex64, mut if mut in MUTS else None)
     err = float(np.linalg.norm(G - midp, 2)); ok("planted complex64 sum of 1 and 299 half-ulp-and-more terms: the rounding is below the bound and the bound is within 20x of it", err <= bd <= 20 * err, (err, bd))
+    check_hypot(ok); check_margin(ok)
     if "fields" in KW:
         o = estimate(KW["center"], KW["fields"], 8, 5, 11, 40, 20, 45)
         ok("small case: the float product's error against the exact product is below the bound", o["err_actual"] <= o["bound_used"], (o["err_actual"], o["bound_used"]))
