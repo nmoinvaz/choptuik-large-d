@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""series_low.py: solutions of D = infinity followed to low D with the center series, ladder_newton_n.cpp (#1326).
+"""series_low.py: solutions of D = infinity followed to low D with the center series, ladder/ (#1326).
 
     series_low.py walk OUT SOL D... --seed=DIR      solve at each D in turn (D as written is the D solved, at most six digits)
     series_low.py raise OUT SOL D...                8 more harmonics at a walked point; its J step stays the one measured before
@@ -12,8 +12,7 @@ start from the M 17 states in --seed (from all its states if none is at M 17).  
 the step in x is then halved.  --Jfix sets J whatever the last record had and --Jmin only raises it; a D that
 already has a state starts from its largest J.  --M (33) sets the lower harmonic number of the three solves; the other two have 8 more, and the value is
 theirs.  --par runs the three at once, each from the prediction.  OUT/threads, if present, gives the solver's threads at each solve.
-A solve that stops with "too large for IL" is run again by OUT/bin/ladder_newton_e3, if present (built with -DFL=6 -DIL=3).
-OUT/bin/ladder_newton_e may be the double-double build (-DDDNUM, ladder_dd.h).  --dJ (40) is J's step; at J near 1000 and above 40 powers are too few to measure one.
+ladder_n.py says how to build the solver, and LADDER_NUM=dd takes double-doubles.  --dJ (40) is J's step; at J near 1000 and above 40 powers are too few to measure one.
 OUT/tol, if present, gives the step below which a solve ends (1e-12).
 
 A point counts in the table when (1) the M step and the J step each move Delta by less than 1e-6, (2) the cubic in x through the four nearest other
@@ -106,17 +105,13 @@ def solve(out, sol, D, M, J, a, guess):
     tol = "1e-12"
     if os.path.exists(f"{out}/tol"):
         with open(f"{out}/tol") as f: tol = f.read().strip()
-    exe = os.path.join(out, "bin", "ladder_newton_e")
     t = time.time()
-    run = lambda e: subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", e, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20", tol], capture_output=True, text=True)
-    r = run(exe)
-    wide = r.returncode != 0 and "too large for IL" in r.stdout and os.path.exists(exe + "3")
-    if wide: r = run(exe + "3")
+    r = subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", L.EXE, dst + ".in", dst + ".part", str(Decimal(D) - 2), "0", threads, "20", tol], capture_output=True, text=True)
     sec = time.time() - t
     os.remove(dst + ".in")
     with open(f"{out}/solver.log", "a") as f: f.write(f"== solution {sol} D {D} M {M} J {J} a {a:g} threads {threads}: exit {r.returncode}, {sec:.0f} s\n{r.stdout}{r.stderr}")
     rss = re.search(r"(\d+)\s+maximum resident set size", r.stderr)        # macOS's time counts bytes
-    rec = dict(M=M, J=J, wide=wide, seconds=round(sec, 1), maxrss_MB=int(rss[1]) >> 20 if rss else None, steps=len(re.findall(r"^it ", r.stdout, re.M)), exit=r.returncode)
+    rec = dict(M=M, J=J, seconds=round(sec, 1), maxrss_MB=int(rss[1]) >> 20 if rss else None, steps=len(re.findall(r"^it ", r.stdout, re.M)), exit=r.returncode)
     if r.returncode: return None, rec
     os.replace(dst + ".part", dst)
     with open(dst) as f: head = f.read(4000).split()

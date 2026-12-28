@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""six_solve.py: one solve of ladder_newton_n for the solution-6 scripts six_walk.py and six_nodes.py (#1326).
+"""six_solve.py: one solve of the series solver ladder/ for the solution-6 scripts six_walk.py and six_nodes.py (#1326).
 
     six_solve.py OUT D M J a START.txt     solve at D (as written: a decimal or inf) from START, re-expanded to this a; OUT/states gets the state
-OUT/bin/ladder_newton_e is the solver (FL 4, IL 2).  Each solve is appended to OUT/solver.log with its exit code, seconds and peak memory."""
+ladder_n.py says how to build the solver.  Each solve is appended to OUT/solver.log with its exit code, seconds and peak memory."""
 import math
 import os
 import re
@@ -68,7 +68,7 @@ def solve(out, D, M, J, a, guess, tag=""):
     L.write(dst + ".in", M, J, a, guess[0], guess[1], guess[2])
     n = "0" if D == "inf" else str(Decimal(D) - 2)
     t = time.time()
-    r = subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", f"{out}/bin/ladder_newton_e", dst + ".in", dst + ".part", n, "0", str(THREADS), "20"],
+    r = subprocess.run(["/usr/bin/time", "-l", "nice", "-n", "12", L.EXE, dst + ".in", dst + ".part", n, "0", str(THREADS), "20"],
                        capture_output=True, text=True)
     sec = time.time() - t
     os.remove(dst + ".in")

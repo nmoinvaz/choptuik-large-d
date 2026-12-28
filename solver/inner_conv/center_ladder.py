@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""center_ladder.py: a mode_second.py center from a state of ladder_newton.cpp (D = infinity, series in v = u/(u + a)), refined in double-double (#361, #1326).
+"""center_ladder.py: a mode_second.py center from a state of ladder/ (D = infinity, series in v = u/(u + a)), refined in double-double (#361, #1326).
 
     center_ladder.py STATE.txt OUT.json --rho=1/60 [--J=130] [--Mc=121] [--cut=K] [--Jb=90] [--Mb=49] [--tj=0.7] [--window=12] [--its=20] [--tol=1e-24] [--keep=K] [--off=d] [--mutate=sign|jac|omega]
 

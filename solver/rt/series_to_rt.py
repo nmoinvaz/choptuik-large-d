@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""series_to_rt.py: a center-series state (ladder_newton_n.cpp's text) as a start for the shooting solver of RT's equations (#1326).
+"""series_to_rt.py: a center-series state (the text of ladder/) as a start for the shooting solver of RT's equations (#1326).
 
     series_to_rt.py STATE.txt D OUT.rts [--grid=128] [--M=96] [--nodes=0.07,0.2,...,0.9] [--cut=N] [--mutate=lam|n|w]      exit 1 when a check of the map fails
 

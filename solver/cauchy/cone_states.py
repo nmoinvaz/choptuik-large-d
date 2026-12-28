@@ -2,7 +2,7 @@
 """cone_states.py: the field on the past light cone, for outer_patch.py, from states of the series, of the log-radius solver and of the shooting
 solver rtshoot (#1332).
 
-    cone_states.py add SOLUTION:POINTS:STATE ...      adds rows to data/cone_data.csv; STATE is a .txt of ladder_newton_n (the center series in
+    cone_states.py add SOLUTION:POINTS:STATE ...      adds rows to data/cone_data.csv; STATE is a .txt of ladder/ (the center series in
                                                       v = u/(u + a)), an .npz of log_colloc.py or an .rts of rtshoot;
                                                       POINTS the points in half a period
     cone_states.py check SOLUTION:STATE ... [--mutate=norm|cone]     the harmonics of m against the row of cone_data.csv at the same solution and D

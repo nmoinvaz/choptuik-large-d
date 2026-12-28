@@ -9,7 +9,7 @@ The equations are the ones of proof/A_all.md 1, with u = xi^2, e = 1/n, e1 = 1/(
 Y and Z with odd harmonics, E and c with even ones, c = 1 at u = 0 and Re Y_{0,1} = 0.
 A state is w and the coefficients Y_{j,mu} of x^j exp(i mu theta), j <= J, 0 < mu <= M, where x is u or
 v = u/(u + a).  The field is real, so Y_{j,-mu} is the conjugate of Y_{j,mu}.  Three state files are read: the text of
-ladder_newton ("M J a", omega, then for each power the re and im of the K harmonics of Y_j and of Z_j; powers of v),
+ladder/ ("M J a", omega, then for each power the re and im of the K harmonics of Y_j and of Z_j; powers of v),
 the certified centers of nk_point.py (JSON with rho; powers of u) and this script's JSON.
 
     planted [--var=u|v] [--mutate=coef]      the evaluator against point values formed by quadrature (mpmath)
@@ -117,7 +117,7 @@ class State:
     @classmethod
     def load(cls, path):
         """Three formats: this script's JSON; a certified center of nk_point.py (JSON with rho, coefficients
-        weighted by rho^j in two parts); the text of ladder_newton ("M J a", omega, then for each power the
+        weighted by rho^j in two parts); the text of ladder/ ("M J a", omega, then for each power the
         re and im of the odd harmonics of Y and of Z, the field being 2 Re sum)."""
         with open(path) as f:
             text = f.read()
@@ -642,7 +642,7 @@ def seed(A0, omega, M, J):
 
 
 def as_cut(st, mutate=None):
-    """The equations with the cut that ladder_newton makes (read from its source): c and E keep the even
+    """The equations with the cut that ladder/ makes (read from ladder_newton.cpp of 645e0ec79): c and E keep the even
     harmonics <= M + 1, every product is projected as soon as it is formed, and the second equation is
     taken as c (E Y + 2 Y_u).  Written here again with the polynomials of this script.  Zero up to rounding
     on a state of that solver; returns the largest |residual|/(1 + 2j) over j <= J."""

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """third_361_check.py STATE.txt CENTRE [--Jmax=60] [--mutate=omega|coef]: the certificate's center of the third solution
-against a state of ladder_newton.cpp, which shares the equations with it and nothing else (proof/A_all_third.md).
+against a state of ladder/, which shares the equations with it and nothing else (proof/A_all_third.md).
 
 STATE: "M J a", omega, then for each power of v = u/(u + a) the real and imaginary parts of the odd harmonics of Y and of Z.
 CENTRE: a center .json of nk_point.py, an exact center of third_361_run.py sharpen, or its nk_second.py center.
@@ -24,7 +24,7 @@ def mpq(x): return mp.mpf(x.numerator) / x.denominator
 
 def read_state(path):
     t = open(path).read().split(); M, J, a = int(t[0]), int(t[1]), mp.mpf(t[2]); w = mp.mpf(t[3]); K = (M + 1) // 2
-    v = [mp.mpf(x) for x in t[4:]]; assert len(v) == (J + 1) * 4 * K, "not the layout of ladder_newton.cpp"
+    v = [mp.mpf(x) for x in t[4:]]; assert len(v) == (J + 1) * 4 * K, "not the layout of ladder/"
     Y = [[mp.mpc(v[j * 4 * K + 2 * k], v[j * 4 * K + 2 * k + 1]) for k in range(K)] for j in range(J + 1)]
     return M, J, a, w, Y
 

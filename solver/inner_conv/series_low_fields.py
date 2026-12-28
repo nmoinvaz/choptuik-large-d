@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The momentum and field equations of a finite-D state of ladder_newton, in float64 (#1326).
+"""The momentum and field equations of a finite-D state of the series solver ladder/, in float64 (#1326).
 
     python3 series_low_fields.py STATE D [--mutate=lapse|omega] [--tol=1e-6]
 
