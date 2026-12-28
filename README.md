@@ -454,9 +454,10 @@ Apart from the certified rate these answers are numerical evidence.
 | <a id="closed-forms-tested-and-excluded"></a>Is there a closed form for Δ∞? | [Nine constants](notes/CLOSED_FORMS.md) were tried. The closest is 1.3×10⁻⁵ away, so none is Δ∞ |
 | Why does Δ∞ have its value? | Our explanation, the [selection rule](SELECTION.md), is a conjecture. No computed value uses it |
 | Is Δ analytic in 1/D? | The points support it. Both fitted values of Δ∞ assume it, the enclosure does not |
-| Why does solution n have 2n − 1 growing modes, and does the list of solutions end? | The [count](#further-echoing-solutions) holds for n = 1 to 10 at D = ∞ |
+| Why does solution n have 2n − 1 growing modes, and does the list of solutions end? | The [count](#further-echoing-solutions) holds for n = 1 to 10 at D = ∞ and for n = 2 to 5 at the [finite D](notes/MODES_FINITE_D.md) tried |
+| Why are the periods of neighboring solutions evenly spaced? | High solutions follow [one calculated curve](notes/EVEN_SPACING.md#7-the-curve-calculated). With its corrections it is within 0.22% of eight solved periods, and a small term is missing |
 | Has solution 1 one growing mode at every D? | Certified from D = 772 up. [Below](notes/MODE_COUNT.md#summary) it is counted at a few D, without complex λ of Re λ > 6.6 |
-| Do its non-spherical disturbances all die out? | In every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 200 up, [scalar](proof/A_all_modes_scalar.md) from D = 70 up |
+| Do its non-spherical disturbances all die out? | In every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 45 up, [scalar](proof/A_all_modes_scalar.md) from D = 55 up, and all three at [D = 5, 6, 8 and 10](proof/A_all_modes_wave_grid.md). D = 4 is not decided |
 | Is solution 1 the threshold of collapse, as a theorem?[^9] | Not proved. The [steps of a proof](notes/THRESHOLD_THEOREM.md) are listed, some are open |
 | Does a solution without an echo[^7] take over the threshold at large D? | Not excluded: [collapses](https://github.com/nmoinvaz/choptuik-large-d/issues/358) evolved above D = 14 decide nothing yet |
 
