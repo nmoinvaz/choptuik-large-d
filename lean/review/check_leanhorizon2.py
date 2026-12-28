@@ -5,7 +5,7 @@ Simpson) where an exp of an integral is needed. The constants of the Lean statem
 
     python3 review/check_leanhorizon2.py                  exit 0
     python3 review/check_leanhorizon2.py --mutate=NAME    exit 1, for each NAME in
-        res_nonzero res_control no_growth rate_const eps_formula E_const tail dist eps_minus1 ray_sign eps1_const
+        res_nonzero res_control no_growth rate_const eps_formula E_const tail dist eps_minus1 ray_sign eps1_const near_res
 
   res_nonzero  item 1: a forcing with  int p/E != 0  is claimed to have a periodic solution
   res_control  item 1 control: the forcing with int p/E != 0 is replaced by one with int = 0, so "no periodic solution" fails
@@ -18,6 +18,7 @@ Simpson) where an exp of an integral is needed. The constants of the Lean statem
   eps_minus1   item 4 control: eps = -1 (mu = K, mu/K = 1) is replaced by eps = 0, so "the integral diverges" fails
   ray_sign     item 4: d ln r = +dtau/K in the flat-space ray
   eps1_const   item 3, eps = 1: the factor (1 + s) is dropped
+  near_res     item 3: sup |m_P| of the periodic solution is claimed to stay the same when eps goes from 0.1 to 0.01 (it grows like 1/eps)
 """
 import math
 import sys
@@ -241,6 +242,22 @@ for n, label in cases:
             C1 = Eh * w0 + Eh * (Rp / ((eps - 1) * kap) / c1 ** (eps - 1))
             ok_b = all(abs(m - mP) <= C1 * max(K ** (-1.0), K ** (-eps)) for (s, K, E, m, mP) in rows)
             check(f"item 3 [{label}]: |m - mP| <= C max(K^-1, K^-eps), C = {C1:.3g}", ok_b)
+
+# near the resonance the periodic solution is large: m_P(0) = P_T/(1 - E_T), 1 - E_T = 1 - exp(-eps kappa T) ~ eps kappa T
+def supmP(eps):
+    n = 2 * (1 - float(xbar) + eps * float(kappa))
+    f = lambda s, y: [(1 - gam(s) - n / 2) * y[0] - n / 2 * pPf(s)]
+    PT = rk4(f, [0.0], 0.0, 1.0, 2000)[0]
+    ET = math.exp(-eps * float(kappa))
+    y, best = [PT / (1 - ET)], abs(PT / (1 - ET))
+    for k in range(1, 41):
+        y = rk4(f, y, (k - 1) / 40, k / 40, 50)
+        best = max(best, abs(y[0]))
+    return best, abs(y[0] - PT / (1 - ET))
+(s1, per1), (s2, per2) = supmP(0.1), supmP(0.01)
+pred = 1.0 if mut("near_res") else 10.0
+check("item 3: sup |m_P| grows like 1/eps near the resonance (eps 0.1 -> 0.01: ratio 10), m_P periodic",
+      abs(s2 / s1 / pred - 1) < 0.25 and per1 < 1e-7 and per2 < 1e-6, f"{s1:.3f} {s2:.3f} ratio {s2 / s1:.2f}")
 
 # the sign of eps against D: 3 < D < 4 - 2x, eps < 1 iff D < 6 - 4x
 bad = []

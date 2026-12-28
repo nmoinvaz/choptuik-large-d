@@ -58,6 +58,7 @@ noncomputable section
 #print axioms w_f_bound
 #print axioms two_sided_of_close
 #print axioms exp_tendsto_zero
+#print axioms exp_small
 #print axioms w_limit
 #print axioms E_grow_neg
 #print axioms m_limit_neg
@@ -66,6 +67,8 @@ noncomputable section
 #print axioms tail_F_bound_up
 #print axioms w_bound_gt_one
 #print axioms w_bound_eq_one
+#print axioms abs_tendsto_of_lower
+#print axioms m_neg_diverges
 end
 end DSS.HorizonRate
 
@@ -90,7 +93,6 @@ variable {K μ : ℝ → ℝ} {c₁ c₂ a τ₀ : ℝ}
 #print axioms abs_int_eq_int_abs
 #print axioms field_lower
 #print axioms const_sign
-#print axioms exp_small
 #print axioms horizon_field
 end Field
 end
