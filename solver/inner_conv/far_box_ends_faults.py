@@ -7,7 +7,7 @@ DIR holds c90_73_90_100.npz, c90_73r_90_100.npz (and box5_poly.json for --full) 
 test_poly7.json). Every fault is run through the author's program as a subprocess in a copy of solver/inner_conv made of symbolic links (so a record can be changed in the copy only).
 A fault is CAUGHT when the program exits 1 (a FAIL or a REFUSED line), NOT CAUGHT when it exits 0 although the fault is a fault. The baseline (no fault) must exit 0.
 Each fault has the outcome this review found (EXPECT): a program that behaves otherwise exits this script with 1 and a FAIL line. --mutate=baseline moves omega of the baseline's new
-center by 1e-9 (the baseline must then fail); --mutate=expect flips every EXPECT (the faults must then differ from it). Run from solver/inner_conv."""
+center by 1e-9 (the baseline must then fail); --mutate=expect flips every EXPECT (the faults must then differ from it). No 80-bit type is used (ARM Macs run it). Run from solver/inner_conv."""
 import argparse
 import hashlib
 import json

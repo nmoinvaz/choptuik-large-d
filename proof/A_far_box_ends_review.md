@@ -256,7 +256,9 @@ cone has a margin of 2.7 in the theorem's own quantity.
 *The change of c inside the ball* (`ball`, e = 1/98): the certificate allows |Δc|₁ ≤ a = 4.706×10⁻⁶ at r_t = 10⁻⁶; my
 solver gives at most 1.42×10⁻⁷ (Y_(0,1) moved in the imaginary direction). The same at r_t 10⁻⁴ (a = 4.723×10⁻⁴, mine at
 most 1.42×10⁻⁵) and 10⁻³ (4.884×10⁻³, 1.42×10⁻⁴): a ≈ 4.7 r_t against a slope of 0.142 in the directions tried (Y_(0,±1)
-real and imaginary, ω, a random vector to p 20, one coefficient at p 3, μ 71). @@SCAN@@
+real and imaginary, ω, a random vector to p 20, one coefficient at p 3, μ 71). The worst single coefficient
+(`ballscan`, r = 10⁻⁵: p ≤ 4 and μ ≤ 11, then p = 0 and μ ≤ 71, both phases) has slope 0.1698 and 0.1699:
+the slope saturates near 0.17 and the certificate allows 4.7, 28 times as much.
 
 *Mutations* of `far_box_ends_review.py check --fast` (exit codes from `run_mut.sh`, log `codes.txt`):
 
