@@ -57,21 +57,24 @@ def rhs(n, b, lam):
     return f
 
 
-def beyond(n, r, lam, us):
-    """[(Im p of the disturbance, Im p of the solution, Im of x dE/dx/b)] at real x^2 = u past the cone, reached above it"""
-    from scipy.integrate import solve_ivp
-    b, uc, L = r / math.sqrt(2 * n), 1 / (1 - r * r / n), math.log(0.15); f = rhs(n, b, complex(lam)); out = []; H = 0.9j
-
-    def go(y, a, z): return solve_ivp(lambda t, y: f(a + (z - a) * t, y) * (z - a), (0, 1), y, rtol=1e-13, atol=1e-16, method="DOP853").y[:, -1]
-    y = go(start(n, r, lam, 0.15), L, L + 0.4 + H); a = L + 0.4 + H
-    for u in us:
-        z = math.log(u); y = go(y, a, z + H); a = z + H; w = go(y, a, z); E, c, e, o = w[:4]; x = math.sqrt(u); out.append(((e + x * o).imag, (E + x * (E + b) / c).imag, e.imag, 2 * f(z, w)[0].imag / b))
-    return out
-
-
 def height(n, Q, u):
-    """Re S at x^2 = u past the cone: the log of the size of the solution's rough part over that at its birth"""
-    return n / (2 * (1 - Q)) * math.log(Q * ((1 - Q) * u - 1)) - n / 2 * math.log(Q * u)
+    """Re S at x^2 = u: the log of the size of the solution's rough part over that at its birth"""
+    return n / (2 * (1 - Q)) * math.log(Q * abs((1 - Q) * u - 1)) - n / 2 * math.log(Q * u)
+
+
+def beyond(n, r, lam, h, tol=1e-12):
+    """x^2 = u past the cone where Re S = -h, and there Im p of the disturbance, Im p of the solution, Im e and Im of x dE/dx/b.  The way there keeps Re S = -h, from u in
+    front of the cone and above it: elsewhere the rounding error of a smooth solution grows like e^(Re S)"""
+    from scipy.integrate import solve_ivp
+    Q = r * r / n; al = 1 - Q; N = n / 2 / al; b = r / math.sqrt(2 * n); f = rhs(n, b, complex(lam)); ua, ub = 0.02, (1 - 1e-9) / al
+
+    def go(fun, y, z): s = solve_ivp(lambda t, y: fun(t, y) * z, (0, 1), y, rtol=tol, atol=1e-16, method="DOP853"); return s.y[:, -1]
+    for _ in range(80): m = (ua + ub) / 2; ua, ub = (m, ub) if height(n, Q, m) > -h else (ua, m)
+    y = go(lambda t, y: f(math.log(0.02) + t * math.log(ua / 0.02), y), start(n, r, lam, 0.02), math.log(ua / 0.02))
+
+    def up(t, w): u = np.exp(w[-1]); d = 1 / (u * N * al / (al * u - 1) - n / 2); return np.append(f(w[-1], w[:-1]), 1) * d
+    w = go(up, np.append(y, math.log(ua) + 0j), -1j * math.pi * N); u = float(np.exp(w[-1].real)); E, c, e, o = w[:4]; x = math.sqrt(u)
+    return u, (e + x * o).imag, (E + x * (E + b) / c).imag, e.imag, 2 * f(math.log(u), w[:-1])[0].imag / b, abs(w[-1].imag)
 
 
 def formula(n, r, lam, u):
@@ -115,7 +118,7 @@ def derive():
 
 def shift():
     """lam = 1 is a shift of t: its e is x dE/dx/b exactly, on any r"""
-    n, J = 40.0, 9.25; Q = 2 * J / (n + 2 * J); r = math.sqrt(Q * n); w = beyond(n, r, 1.0 if MUT != "late" else 1.01, [5.0 / (1 - Q), 7.0 / (1 - Q)]); e = max(abs(v[2] / v[3] - 1) for v in w)
+    n, J = 40.0, 9.25; Q = 2 * J / (n + 2 * J); r = math.sqrt(Q * n); w = [beyond(n, r, 1.0 if MUT != "late" else 1.01, h) for h in (6.0, 12.0)]; e = max(abs(v[3] / v[4] - 1) for v in w)
     return say(e < 1e-6, f"past the cone the mode lam = 1 is the shift of t: relative difference {e:.1e} (bar 1e-6)")
 
 
@@ -151,21 +154,18 @@ SPOTS = (0.4, 1.3, 1.75, 2.6, -0.45, -1.6, complex(1.2, 1.5), complex(0.5, 3))  
 
 
 def trial():
-    bad, rows = 0, []
+    bad, rows, big = 0, [], {}
     for Q, J in TRIAL:
-        n = 2 * J * (1 - Q) / Q; r = math.sqrt(Q * n); us = []
-        for h in (-14.0, -8.0):
-            a, b = 1.01 / (1 - Q), 1e4
-            for _ in range(80): m = math.sqrt(a * b); a, b = (m, b) if height(n, Q, m) < h else (a, m)
-            us.append(a)
-        worst = 0
-        for l in SPOTS:
-            for u, w in zip(us, beyond(n, r, l * (1 - Q), us)):
-                if isinstance(l, complex): w2 = beyond(n, r, (l * (1 - Q)).conjugate(), us)[us.index(u)]; a = (w[0] + w2[0]) / 2 / w[1]; f = (formula(n, r, l * (1 - Q), u) + formula(n, r, (l * (1 - Q)).conjugate(), u)).real / 2
-                else: a = w[0] / w[1]; f = formula(n, r, l * (1 - Q), u).real
-                size = n * math.sqrt(2 * Q) / abs(l * (1 - Q)**2) * max(1, abs((l * (1 - Q) - 1) / (l - 1)) * (Q * ((1 - Q) * u - 1))**(-complex(l).real) / abs(math.sin(math.pi * (J - 0.75 - theta(n, r)))) * math.cosh(math.pi * complex(l).imag))
-                e = abs(a - f) / size; worst = max(worst, e); rows.append([Q, J, f"{r:.8f}", complex(l).real, complex(l).imag, f"{u:.6f}", f"{a:.8g}", f"{f:.8g}", f"{e:.2e}"])
-        bad += say(worst < 1.5 / r, f"Q {Q} J {J} n {n:.2f} r {r:.4f}: largest miss over the size of its terms {worst:.4f}, times r {worst * r:.3f} (bar 1.5/r)")
+        n = 2 * J * (1 - Q) / Q; r = math.sqrt(Q * n); t = theta(n, r); al = 1 - Q; worst = 0
+        for h in (8.0, 12.0):
+            for l in SPOTS:
+                lam = l * al; u, *w = beyond(n, r, lam, h); ps = [lam]
+                if isinstance(l, complex): u, *v = beyond(n, r, lam.conjugate(), h); w = [(p + q) / 2 for p, q in zip(w, v)]; ps.append(lam.conjugate())      # the real part of a real mode's pair
+                a = w[0] / w[1]; f = sum(formula(n, r, p, u) for p in ps).real / len(ps); la = complex(l)
+                size = n * math.sqrt(2 * Q) / abs(lam * al) * max(1, abs(al * (lam - 1) / (lam - al)) * (Q * (al * u - 1))**(-la.real) * math.cosh(math.pi * la.imag) / abs(math.sin(math.pi * (J - 0.75 - t))))
+                e = abs(a - f) / size; worst = max(worst, e); rows.append([Q, J, f"{r:.8f}", la.real, la.imag, f"{u:.6f}", f"{a:.8g}", f"{f:.8g}", f"{e:.2e}"])
+        big.setdefault(Q, []).append(worst); bad += say(worst < 1.5 / r, f"Q {Q} J {J} n {n:.2f} r {r:.4f}: largest miss over the size of its terms {worst:.4f}, times r {worst * r:.3f} (bar 1.5/r)")
+    bad += say(big[0.3][1] < big[0.3][0], f"at Q 0.3 the miss falls with r: {big[0.3][0]:.4f} to {big[0.3][1]:.4f}")
     if "csv" in KW: write(KW["csv"], ["Q", "J", "r", "re_lambda_over_1_minus_Q", "im", "x2", "ratio_computed", "ratio_formula", "miss_over_size"], rows)
     return bad
 

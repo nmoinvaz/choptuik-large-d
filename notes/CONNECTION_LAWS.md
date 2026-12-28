@@ -27,3 +27,7 @@ condition of `limit_curve.py` is (n/2) q/(1 − q) = 2k with q the slope of the 
 If q is x, the left side is J, which `cone_law_J.csv` now holds for 216 solved cases. The center's one free number then
 follows from J, and `limit_next.py`'s two conditions can be read one at a time. Forecast: for k ≥ 3 and k/n below 0.4 the
 phase gives the number k back within 0.25. What the size condition leaves is recorded without a bar.
+
+**The same day, before any of the five r had given a number.** The way around the cone at a fixed angle loses all digits
+for n above 100: the error grows with the rough part. The way now follows Re S = −8 and −12, S the exponent of the
+rough part. Rates, r and bars are unchanged.
