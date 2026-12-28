@@ -61,7 +61,7 @@ program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON
 | 11 | 25 to 96.5449 | 8 | 3 | 5.85e-05, 38 | 0.00108, 25 |
 
 Above D = 50 a dimension of solutions 4 to 11 is in the table and the graph only when starts with two numbers of
-harmonics agree (section 3). Runs for 25 more dimensions, D 54 to 98, are under way. They had values on two or three
+harmonics agree (section 3). Runs for 26 more dimensions, D 54 to 98, are under way. They had values on two or three
 grids, some of them up to 1000 times too large.
 
 Two runs agree when their values of x differ by less than 2×10⁻³ of x, so their waves by less than 10⁻³. They are two
