@@ -23,7 +23,6 @@ B needs nothing else.  The terms j <= J run over i <= I - stair j.  Weights 1/ma
     period_all.py shortest              the fewest numbers that reach each bar on all 18 folds, from the two scan tables
     period_all.py table                 the coefficients of A and B01 as markdown tables
     period_all.py plant                 a planted table (a known formula and the rows' own errors) must be recovered
-    period_all.py svg [--out=FILE]      period_all.svg
     period_all.py check [--mutate=NAME] refit, compare with the stored coefficients, left-out tests, planted table.  NAME: move (one solution's
                                         periods moved by 0.05%), labels (the labels of two solutions exchanged), coef (one stored coefficient changed),
                                         plant (a term the family cannot hold planted)
@@ -711,55 +710,6 @@ def cmd_check():
     print("PASS" if not bad else f"{bad} FAILED")
     return bad
 
-def ramp(i, n):
-    import colorsys
-    r, g, b = colorsys.hls_to_rgb(0.72 * (1 - i / max(n - 1, 1)), 0.45, 0.8)
-    return "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
-
-
-def cmd_svg(out):
-    import data_graphs as G
-    D = _D()
-    coefs = load_coef()
-    ks = [k for k in sorted(set(D.k[~D.inf]))]
-    svg = G.Svg(860)
-    y0 = G.caption(svg, 16, 26, "One formula for the period of every echoing solution at every D", "Top: period against D, lines the corrected law (form A), dots solved values. Bottom: miss of form A on each solution left out of its own fit, in %. Color: solution 3 (blue) to 50 (red); labels at the right end.") + 14
-    h1, h2 = 300, 230
-    xm, ym = G.axes(svg, 70, y0, 740, h1, (3.5, 3000, "log"), (0.4, 3.2, "log"), "D", "period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    for n, k in enumerate(ks):
-        col = ramp(n, len(ks))
-        Ds = list(np.geomspace(k / 0.5 + 2, 3000, 50))
-        law = law_values(k, Ds)
-        pts = [(d, form_value(coefs, "A", k, k / (d - 2), law[d])) for d in Ds if d in law]
-        if pts:
-            svg.add('<polyline fill="none" stroke="%s" stroke-width="1.4" points="%s"/>' % (col, " ".join(f"{xm(d):.1f},{ym(v):.1f}" for d, v in pts)))
-        s = (D.k == k) & ~D.inf
-        for d, v in zip(D.D[s], D.d[s]):
-            svg.add(f'<circle cx="{xm(d):.1f}" cy="{ym(v):.1f}" r="1.6" fill="{col}"><title>solution {k}, D {d:g}: {v:.6f}</title></circle>')
-        if pts and k in (3, 5, 8, 11, 15, 20, 30, 40, 50):
-            svg.text(xm(pts[-1][0]) + 3, ym(pts[-1][1]) + 3, str(k), size=9, fill=col)
-    y1 = y0 + h1 + 70
-    lim = 0.03
-    xm2, ym2 = G.axes(svg, 70, y1, 740, h2, (3.5, 3000, "log"), (-lim, lim), "D", "left-out miss of form A (%)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    for v, lab in ((0.01, "+0.01%"), (-0.01, "-0.01%")):
-        svg.add(f'<line x1="{xm2(3.5):.1f}" y1="{ym2(v):.1f}" x2="{xm2(3000):.1f}" y2="{ym2(v):.1f}" stroke="{G.WARN}" stroke-width="1.2" stroke-dasharray="5 3"/>')
-        svg.text(xm2(3000) + 4, ym2(v) + 4, lab, size=10, fill=G.WARN)
-    st = STRUCT["A"]
-    off = []
-    for n, k in enumerate(ks):
-        col = ramp(n, len(ks))
-        test = D.k == k
-        m, r = evaluate(D, st, fit(D, st, ~test), test)
-        if np.abs(r).max() * 100 > lim:
-            off.append((k, np.abs(r).max() * 100))
-        for d, v in zip(D.D[m], r):
-            svg.add(f'<circle cx="{xm2(d):.1f}" cy="{ym2(max(-lim, min(lim, 100 * v))):.1f}" r="2" fill="{col}"><title>solution {k}, D {d:g}: {100 * v:+.4f}%</title></circle>')
-    if off:
-        svg.text(70, y1 + h2 + 50, "off the scale: " + ", ".join(f"solution {k} left out alone: {w:.2f}%" for k, w in off), size=11)
-    hh = G.footnote(svg, ["solver/newmath/period_all.py svg; coefficients period_all_coef.csv; solved values limit_miss_table.csv"], None, [], y1 + h2 + 70, "https://github.com/nmoinvaz/choptuik-large-d")
-    open(path(out), "w").write(svg.finish(hh))
-
-
 def cmd_shortest():
     P = [dict(r, c="") for r in rd("solver/newmath/period_all_scan.csv")]
     R = rd("solver/newmath/period_all_scan_rational.csv")
@@ -816,8 +766,6 @@ def main():
         cmd_shortest()
     elif cmd == ["table"]:
         cmd_table()
-    elif cmd == ["svg"]:
-        cmd_svg(out)
     elif cmd == ["check"]:
         sys.exit(1 if cmd_check() else 0)
     elif len(ARGS) == 2:

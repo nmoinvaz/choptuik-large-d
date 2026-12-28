@@ -32,7 +32,7 @@ terms that carry the D = ∞ row. Weights 1/max(error, 3×10⁻⁶), `la.lstsq`.
 | 5 | −0.083899 | +0.36948 | −0.26619 | | |
 | 6 | −0.0092825 | | | | |
 
-## 2. Terms needed (items 2, 3)
+## 2. Terms needed 
 
 2859 structures (u^i v^(j/p), the degree in u falling by `stair` per power of v; u = 2x or the rational map, c = 0.35
 to 1) were scored on 18 left-out folds (`period_all_scan*.csv`). Numbers for the worst miss on all folds
@@ -63,7 +63,7 @@ The folds chose the structures, so these are optimistic; section 6 is the unused
   0.0056% (k 4 to 11), 0.0086% (12 to 50), 0.037% (51 to 100: the larger of the extrapolation folds and half the spread
   of the admissible fits), 0.0071% (k = 3, in the fit), 0.11% and 2.2% (k = 2, 1).
 
-## 4. The limit of high solutions (item 4; `period_all_limit.csv`, `period_all_decide.csv`)
+## 4. The limit of high solutions (`period_all_limit.csv`, `period_all_decide.csv`)
 
 At fixed x only the j = 0 terms survive k → ∞: m∞ = Σ a_i0 u^i. Admissible fits have worst miss on all folds ≤ 0.02%
 (the best is 0.0085%): 81 with a free limit and 22 with the j = 0 terms removed (limit zero). Limit of the miss:
@@ -86,7 +86,7 @@ an error below 0.004%.
 - Planted tables (stored formula plus the rows' own errors) are recovered within 1.3 sigmas by all three forms; a
   planted term of 10⁻³ outside the family fails at 1600 to 2600 sigmas.
 
-## 6. Forecasts (item 5; `period_all_forecast.csv`, committed in 5b67a694a before this note)
+## 6. Forecasts (`period_all_forecast.csv`, stored before any of these points was scored)
 
 | solution, D | law | A | B 20 | B 31 | carry-on of MISS_SHAPES.md |
 |---|---|---|---|---|---|
@@ -95,4 +95,18 @@ an error below 0.004%.
 | 50, D 502 | 0.77751 | 0.77576 | 0.77572 | 0.77573 | 0.77576 |
 | 100, D 1002 | 0.57137 | 0.56992 | 0.57010 | 0.56984 | |
 
-The forms agree within 0.04%, the carry-on within 0.01% of A. c06919055 held an earlier version.
+The forms agree within 0.04%, the carry-on within 0.01% of A.
+
+## 7. Solved points kept out of the fit (`period_all_unseen.csv`)
+
+24 solved points were kept from the fit and scored afterwards with `plot_period_all.py table`, which exits 1 if a point with
+an error estimate lies outside it (`--mutate=shift` moves the points of solution 50 by 0.05% and must fail).
+
+| points | x | plain rule | formula A | its estimate |
+|---|---|---|---|---|
+| 50 at D 502, 664.252, 856.701 | 0.06 to 0.10 | 0.15 to 0.23% | at most 0.0018% | 0.0086% |
+| 9, 10, 11 from D 17.7 to 23 | 0.52 to 0.63 | 2.2 to 3.1% | at most 0.0025% | 0.1 and 0.78% |
+| 7 and 8 from D 9.7 to 14.3 | 0.65 to 0.91 | 4.2 to 7.3% | 0.012 to 0.079% | 0.78 and 3.5% |
+| 4 at D 5 | 1.33 | 28% | 5.3% | none |
+
+So the formula serves solutions 9 to 11 down to D 17.7, below its stated range, and is of no use near D 5.
