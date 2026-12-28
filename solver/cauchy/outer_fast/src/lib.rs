@@ -2,7 +2,7 @@
 //!
 //! Layout is [point][order]. Every sum of products goes through the accumulator (rounded once). The text format of
 //! the input and of the states is in `io`.
-use multidouble::big::{Big, BigAcc};
+use multidouble::big::{Big, BigAcc, BigLu};
 use rayon::prelude::*;
 use std::io::Write;
 
@@ -55,57 +55,11 @@ fn horner<const N: usize>(c: &[Big<N>], h: Big<N>) -> Big<N> {
     y
 }
 
-/// y = (a + diag(d))^-1 (-r) by Gaussian elimination with partial pivoting on |entry| as a double
-pub fn solve_shifted<const N: usize>(a: &[Big<N>], d: &[Big<N>], r: &[Big<N>]) -> Vec<Big<N>> {
-    let m = d.len();
-    let mut a = a.to_vec();
-    for i in 0..m {
-        a[i * m + i] = a[i * m + i] + d[i];
-    }
+/// y = (a + diag(d))^-1 (-r)
+pub fn solve_shifted<const N: usize>(a: &[Big<N>], d: &[Big<N>], r: &[Big<N>]) -> Result<Vec<Big<N>>, String> {
     let mut y: Vec<Big<N>> = r.iter().map(|&x| -x).collect();
-    lu_solve(&mut a, &mut y, m);
-    y
-}
-
-pub fn lu_solve<const N: usize>(a: &mut [Big<N>], y: &mut [Big<N>], m: usize) {
-    for i in 0..m {
-        let mut piv = i;
-        let mut best = a[i * m + i].to_f64().abs();
-        for r in i + 1..m {
-            let v = a[r * m + i].to_f64().abs();
-            if v > best {
-                best = v;
-                piv = r;
-            }
-        }
-        if piv != i {
-            for c in 0..m {
-                a.swap(i * m + c, piv * m + c);
-            }
-            y.swap(i, piv);
-        }
-        let rec = a[i * m + i].recip();
-        let (top, bot) = a.split_at_mut((i + 1) * m);
-        let prow = &top[i * m + i + 1..];
-        let (ytop, ybot) = y.split_at_mut(i + 1);
-        let yi = ytop[i];
-        let upd = |row: &mut [Big<N>], yy: &mut Big<N>| {
-            let f = row[i] * rec;
-            for (x, &u) in row[i + 1..].iter_mut().zip(prow) {
-                *x = *x - f * u;
-            }
-            *yy = *yy - f * yi;
-        };
-        if m - i > 24 {
-            bot.par_chunks_mut(m).zip(ybot.par_iter_mut()).for_each(|(row, yy)| upd(row, yy));
-        } else {
-            bot.chunks_mut(m).zip(ybot.iter_mut()).for_each(|(row, yy)| upd(row, yy));
-        }
-    }
-    for i in (0..m).rev() {
-        let s = Big::dot(&a[i * m + i + 1..(i + 1) * m], &y[i + 1..]);
-        y[i] = (y[i] - s) / a[i * m + i];
-    }
+    BigLu::factor_shifted(a, d, d.len(), true)?.solve(&mut y);
+    Ok(y)
 }
 
 /// a series per point, one entry per order
@@ -161,13 +115,14 @@ impl<const N: usize> Pt<N> {
     }
 }
 
-fn matvec_par<const N: usize>(a: &[Big<N>], x: &[Big<N>]) -> Vec<Big<N>> {
-    let m = x.len();
-    (0..m).into_par_iter().map(|i| Big::dot(&a[i * m..(i + 1) * m], x)).collect()
+fn matvec<const N: usize>(a: &[Big<N>], x: &[Big<N>]) -> Vec<Big<N>> {
+    let mut y = vec![Big::ZERO; x.len()];
+    Big::matvec_par(a, x.len(), x.len(), x, &mut y);
+    y
 }
 
 /// b, m, K and p in powers of s at the past light cone
-pub fn cone_series<const N: usize>(c: &Cfg<N>) -> [Family<N>; 4] {
+pub fn cone_series<const N: usize>(c: &Cfg<N>) -> Result<[Family<N>; 4], String> {
     let (m, jc) = (c.m, c.jc);
     let nh = c.n.ldexp(-1);
     let mut pts: Vec<Pt<N>> = (0..m)
@@ -203,9 +158,9 @@ pub fn cone_series<const N: usize>(c: &Cfg<N>) -> [Family<N>; 4] {
             .collect();
         let kk = Big::<N>::from_u64(k as u64 + 1);
         let d: Vec<Big<N>> = pts.iter().map(|s| (Big::ONE - s.g[0]) * kk - nh).collect();
-        let y = solve_shifted(&c.a, &d, &r);
+        let y = solve_shifted(&c.a, &d, &r).map_err(|e| format!("the series at the cone, order {k}: {e}"))?;
         let pk = y.clone();
-        let pt = matvec_par(&c.a, &pk);
+        let pt = matvec(&c.a, &pk);
         pts.par_iter_mut().zip(y).zip(pt).for_each(|((s, y), pt)| {
             s.p[k] = y;
             s.pw[k] = y * Big::from_u64(k as u64);
@@ -213,7 +168,7 @@ pub fn cone_series<const N: usize>(c: &Cfg<N>) -> [Family<N>; 4] {
         });
     }
     let take = |f: fn(&Pt<N>) -> &Vec<Big<N>>| pts.iter().map(|s| f(s).clone()).collect::<Family<N>>();
-    [take(|s| &s.b), take(|s| &s.m), take(|s| &s.k), take(|s| &s.p)]
+    Ok([take(|s| &s.b), take(|s| &s.m), take(|s| &s.k), take(|s| &s.p)])
 }
 
 /// b, m, K and p as Taylor series in s from their values at one s
@@ -240,7 +195,7 @@ fn step_series<const N: usize>(c: &Cfg<N>, st: &[Vec<Big<N>>; 4]) -> [Family<N>;
         for (x, s) in pk.iter_mut().zip(&pts) {
             *x = s.p[k];
         }
-        let pt = matvec_par(&c.a, &pk);
+        let pt = matvec(&c.a, &pk);
         pts.par_iter_mut().zip(pt).enumerate().for_each(|(i, (s, v))| {
             s.pt[k] = v;
             let mut acc = BigAcc::<N>::new();
@@ -272,7 +227,7 @@ fn at<const N: usize>(f: &Family<N>, k: usize) -> impl Iterator<Item = Big<N>> +
 
 /// the equation left out, from the state and the new b's first coefficient
 fn check<const N: usize>(c: &Cfg<N>, st: &[Vec<Big<N>>; 4], b_s: &[Big<N>]) -> f64 {
-    let pb = matvec_par(&c.p, &st[0]);
+    let pb = matvec(&c.p, &st[0]);
     let n1 = c.n - Big::ONE;
     let two = Big::<N>::from_u64(2);
     let v: Vec<Big<N>> = (0..c.m)
@@ -303,8 +258,8 @@ fn emit<const N: usize>(out: &mut dyn Write, tag: &str, s: Big<N>, steps: usize,
 /// the miss of the equation left out at which a run stops, as in outer_patch.py
 const BROKEN: f64 = 1e-3;
 
-pub fn run<const N: usize>(c: &Cfg<N>, out: &mut dyn Write) {
-    let cone = cone_series(c);
+pub fn run<const N: usize>(c: &Cfg<N>, out: &mut dyn Write) -> Result<(), String> {
+    let cone = cone_series(c)?;
     let mut s = Big::<N>::from_f64(c.s0);
     let mut sj = Big::<N>::ONE;
     for _ in 0..c.jc {
@@ -346,7 +301,7 @@ pub fn run<const N: usize>(c: &Cfg<N>, out: &mut dyn Write) {
         let now = check(c, &st, &b_s);
         if now.is_nan() || now >= BROKEN {
             let _ = writeln!(out, "STOP {:?} {now:?}", s.to_f64());
-            return;
+            return Ok(());
         }
         worst = worst.max(now);
         let hb = Big::<N>::from_f64(h);
@@ -361,4 +316,5 @@ pub fn run<const N: usize>(c: &Cfg<N>, out: &mut dyn Write) {
     }
     emit(out, "FINAL", s, steps, worst, &st);
     let _ = writeln!(out, "END");
+    Ok(())
 }

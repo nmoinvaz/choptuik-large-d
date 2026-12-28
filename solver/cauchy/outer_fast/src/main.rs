@@ -7,8 +7,7 @@ macro_rules! dispatch {
         match $n {
             $($k => {
                 let cfg = io::parse_cfg::<$k>($map)?;
-                run::<$k>(&cfg, $out);
-                Ok(())
+                run::<$k>(&cfg, $out)
             })*
             n => Err(format!("{n} limbs: supported are 2 to 15")),
         }
