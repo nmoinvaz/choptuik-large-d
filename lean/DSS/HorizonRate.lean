@@ -590,6 +590,163 @@ theorem m_limit_neg {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm : �
   · exact two_sided_of_close (y := m) (E := Eg n g) (K := K) (Eint_pos _ s) hEl.le
       (E_K_bounds hg hγ hx hc ha hK hK0 hB hgrow hrate hs) ((hbound s hs).trans hsm)
 
+/-- `|w| ≤ E (|w(0)| + ∫₀ˢ |f/E|)`. -/
+theorem w_abs_le {a f w : ℝ → ℝ} (ha : Continuous a) (hf : Continuous f)
+    (hw : ∀ s, 0 ≤ s → HasDerivWithinAt w (a s * w s + f s) (Ici 0) s) {s : ℝ} (hs : 0 ≤ s) :
+    |w s| ≤ Eint a s * (|w 0| + ∫ t in (0 : ℝ)..s, |f t / Eint a t|) := by
+  rw [var_const ha hf hw hs, abs_mul, abs_of_pos (Eint_pos a s)]
+  refine mul_le_mul_of_nonneg_left ?_ (Eint_pos a s).le
+  have hc : Continuous fun t => f t / Eint a t := hf.div (Eint_continuous ha) (fun t => (Eint_pos a t).ne')
+  refine (abs_add_le _ _).trans ?_
+  have : |∫ t in (0 : ℝ)..s, f t / Eint a t| ≤ ∫ t in (0 : ℝ)..s, |f t / Eint a t| :=
+    intervalIntegral.abs_integral_le_integral_abs hs
+  have h0 : |w 0| = |w 0 / Eint a 0| := by rw [Eint_zero, div_one]
+  rw [var_const ha hf hw le_rfl] at h0
+  simp only [intervalIntegral.integral_same, add_zero, Eint_zero, one_mul] at h0
+  linarith
+
+/-- `∫₀ˢ R exp (β t) ≤ (R/β) exp (β s)` for `β > 0`. -/
+theorem exp_int_pos {R β : ℝ} (hR : 0 ≤ R) (hβ : 0 < β) (s : ℝ) :
+    ∫ t in (0 : ℝ)..s, R * Real.exp (β * t) ≤ R / β * Real.exp (β * s) := by
+  have hd : ∀ t ∈ uIcc (0 : ℝ) s, HasDerivAt (fun t => (R / β) * Real.exp (β * t)) (R * Real.exp (β * t)) t := by
+    intro t _
+    have h1 : HasDerivAt (fun t : ℝ => β * t) β t := by simpa using (hasDerivAt_id t).const_mul β
+    have h2 := h1.exp.const_mul (R / β)
+    convert h2 using 1
+    field_simp
+  rw [integral_eq_sub_of_hasDerivAt hd
+    ((continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _)]
+  have : 0 ≤ R / β := by positivity
+  have h3 : 0 ≤ R / β * Real.exp (β * 0) := by positivity
+  linarith
+
+/-- For `ε ≥ 1`: `|f/E| ≤ Cf/(El c₂^(1−ε)) exp ((ε − 1) κ s)` from `K ≤ c₂ exp (κ s)`. -/
+theorem tail_F_bound_up {E K f : ℝ → ℝ} {Cf c₂ κ ε El : ℝ} (hc₂ : 0 < c₂) (hε : 1 ≤ ε)
+    (hEl : 0 < El) (hCf : 0 ≤ Cf) (hKpos : ∀ s, 0 ≤ s → 0 < K s)
+    (hup : ∀ s, 0 ≤ s → K s ≤ c₂ * Real.exp (κ * s))
+    (hE : ∀ s, 0 ≤ s → 0 < E s ∧ El ≤ E s * K s ^ ε) (hf : ∀ s, 0 ≤ s → |f s| ≤ Cf / K s) :
+    ∀ s, 0 ≤ s → |f s / E s| ≤ Cf / (El * c₂ ^ (1 - ε)) * Real.exp ((ε - 1) * κ * s) := by
+  intro s hs
+  have hK := hKpos s hs
+  have hEpos := (hE s hs).1
+  have h1 : K s ^ ε * K s ^ (1 - ε) = K s := by
+    rw [← Real.rpow_add hK]; simp
+  have h2 : (c₂ * Real.exp (κ * s)) ^ (1 - ε) ≤ K s ^ (1 - ε) :=
+    Real.rpow_le_rpow_of_nonpos hK (hup s hs) (by linarith)
+  have h4 : (c₂ * Real.exp (κ * s)) ^ (1 - ε) = c₂ ^ (1 - ε) * Real.exp ((1 - ε) * κ * s) := by
+    rw [Real.mul_rpow hc₂.le (Real.exp_pos _).le, ← Real.exp_mul]; congr 2; ring
+  have h3 : El * (c₂ ^ (1 - ε) * Real.exp ((1 - ε) * κ * s)) ≤ K s * E s := by
+    rw [← h4]
+    have := mul_le_mul (hE s hs).2 h2 (by positivity) (by have := (hE s hs).2; positivity)
+    calc El * (c₂ * Real.exp (κ * s)) ^ (1 - ε) ≤ E s * K s ^ ε * K s ^ (1 - ε) := this
+      _ = K s * E s := by rw [mul_assoc, h1]; ring
+  have hcq : 0 < c₂ ^ (1 - ε) := Real.rpow_pos_of_pos hc₂ _
+  have hden : 0 < El * (c₂ ^ (1 - ε) * Real.exp ((1 - ε) * κ * s)) := by positivity
+  rw [abs_div, abs_of_pos hEpos, div_le_iff₀ hEpos]
+  have e : Cf / (El * c₂ ^ (1 - ε)) * Real.exp ((ε - 1) * κ * s) * E s =
+      Cf * E s / (El * (c₂ ^ (1 - ε) * Real.exp ((1 - ε) * κ * s))) := by
+    have : Real.exp ((ε - 1) * κ * s) = (Real.exp ((1 - ε) * κ * s))⁻¹ := by
+      rw [← Real.exp_neg]; congr 1; ring
+    rw [this]; field_simp
+  rw [e]
+  refine (hf s hs).trans ?_
+  rw [div_le_div_iff₀ hK hden]
+  nlinarith [mul_le_mul_of_nonneg_left h3 hCf]
+
+/-- Item 3b for `ε > 1`: `|m − m_P| ≤ C max (K^(−1), K^(−ε))`; the part `K^(−1)` comes from `g − γ`, `p − pP`. -/
+theorem w_bound_gt_one {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm : ℝ} (hg : Continuous g)
+    (hγ : Continuous γ) (hp : Continuous p) (hpP : Continuous pP) (hx : mean T γ < 1) (hc : 0 < c) (ha : 0 < a)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0)
+    (hB : ∀ s, |Pf T γ s| ≤ B) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) (hratep : ∀ s, 0 ≤ s → |p s - pP s| ≤ C / K s)
+    (hmP : ∀ s, HasDerivAt mP ((1 - γ s - n / 2) * mP s - n / 2 * pP s) s) (hBm : ∀ s, |mP s| ≤ Bm)
+    (hm : ∀ s, 0 ≤ s → HasDerivWithinAt m ((1 - g s - n / 2) * m s - n / 2 * p s) (Ici 0) s)
+    (hε : 1 < eps n (mean T γ)) :
+    ∃ C₁ : ℝ, ∀ s, 0 ≤ s →
+      |m s - mP s| ≤ C₁ * max (K s ^ (-1 : ℝ)) (K s ^ (-eps n (mean T γ))) := by
+  set ε := eps n (mean T γ) with hεdef
+  set κ : ℝ := 1 - mean T γ with hκdef
+  set M : ℝ := B + C / (c * a) with hMdef
+  have hκ : 0 < κ := by rw [hκdef]; linarith
+  have hKpos : ∀ s, 0 ≤ s → 0 < K s := fun s hs => lt_of_lt_of_le (by positivity) (hgrow s hs)
+  have hC := rate_C_nonneg hc hgrow hrate
+  have hBm0 : 0 ≤ Bm := (abs_nonneg _).trans (hBm 0)
+  have hM : 0 ≤ M := by
+    have := (abs_nonneg _).trans (hB 0)
+    have : 0 ≤ C / (c * a) := by positivity
+    rw [hMdef]; linarith
+  have hmPc : Continuous mP := continuous_iff_continuousAt.2 fun s => (hmP s).continuousAt
+  have hEl := Elo_pos ε M hK0
+  have hc₁ : 0 < K 0 * Real.exp (-M) := by positivity
+  have hc₂ : 0 < K 0 * Real.exp M := by positivity
+  have hKb := fun s (hs : 0 ≤ s) => rate_K_bounds (T := T) hg hγ hc ha hK hK0 hB hgrow hrate hs
+  have hfc : Continuous fun s => -(g s - γ s) * mP s - n / 2 * (p s - pP s) := by fun_prop
+  have hac : Continuous fun t => 1 - g t - n / 2 := by fun_prop
+  have hF := tail_F_bound_up (E := Eint fun t => 1 - g t - n / 2) (K := K)
+    (f := fun s => -(g s - γ s) * mP s - n / 2 * (p s - pP s)) (Cf := (Bm + |n| / 2) * C) (c₂ := K 0 * Real.exp M)
+    (κ := κ) hc₂ hε.le hEl (by positivity) hKpos (fun s hs => (hKb s hs).2)
+    (fun s hs => ⟨Eint_pos _ s, (E_K_bounds hg hγ hx hc ha hK hK0 hB hgrow hrate hs).1⟩)
+    (w_f_bound hBm hrate hratep)
+  set Rp : ℝ := (Bm + |n| / 2) * C / (Elo (K 0) ε M * (K 0 * Real.exp M) ^ (1 - ε)) with hRp
+  have hRp0 : 0 ≤ Rp := by
+    have : 0 < (K 0 * Real.exp M) ^ (1 - ε) := Real.rpow_pos_of_pos hc₂ _
+    rw [hRp]; positivity
+  have hβ : 0 < (ε - 1) * κ := by nlinarith
+  have hint : ∀ s, 0 ≤ s → ∫ t in (0 : ℝ)..s, |(-(g t - γ t) * mP t - n / 2 * (p t - pP t)) / Eint (fun t => 1 - g t - n / 2) t|
+      ≤ Rp / ((ε - 1) * κ) * Real.exp ((ε - 1) * κ * s) := by
+    intro s hs
+    refine (intervalIntegral.integral_mono_on hs
+      (((hfc.div (Eint_continuous hac) (fun t => (Eint_pos _ t).ne')).abs).intervalIntegrable _ _)
+      ((continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).intervalIntegrable _ _)
+      (fun t ht => hF t ht.1)).trans ?_
+    exact exp_int_pos hRp0 hβ s
+  have hbound : ∀ s, 0 ≤ s → |m s - mP s| ≤ Eg n g s * (|m 0 - mP 0| + Rp / ((ε - 1) * κ) * Real.exp ((ε - 1) * κ * s)) := by
+    intro s hs
+    have := w_abs_le (w := fun s => m s - mP s) hac hfc (w_deriv hm hmP) hs
+    refine this.trans (mul_le_mul_of_nonneg_left ?_ (Eint_pos _ s).le)
+    have := hint s hs
+    linarith
+  refine ⟨Ehi (K 0) ε M * |m 0 - mP 0| + Ehi (K 0) ε M * (Rp / ((ε - 1) * κ) / (K 0 * Real.exp (-M)) ^ (ε - 1)), fun s hs => ?_⟩
+  have hKs := hKpos s hs
+  have hEh := (E_K_bounds (n := n) hg hγ hx hc ha hK hK0 hB hgrow hrate hs).2
+  have hEhpos : 0 ≤ Ehi (K 0) ε M := by unfold Ehi; positivity
+  have hEK : Eg n g s ≤ Ehi (K 0) ε M * K s ^ (-ε) := by
+    have h1 : K s ^ ε * K s ^ (-ε) = 1 := by rw [← Real.rpow_add hKs]; simp
+    have := mul_le_mul_of_nonneg_right hEh (Real.rpow_nonneg hKs.le (-ε))
+    calc Eg n g s = Eg n g s * K s ^ ε * K s ^ (-ε) := by rw [mul_assoc, h1, mul_one]
+      _ ≤ _ := this
+  have hexp : Real.exp ((ε - 1) * κ * s) ≤ K s ^ (ε - 1) / (K 0 * Real.exp (-M)) ^ (ε - 1) := by
+    have h1 : Real.exp (κ * s) ≤ K s / (K 0 * Real.exp (-M)) := by
+      rw [le_div_iff₀ hc₁]; have := (hKb s hs).1; linarith
+    have h2 : Real.exp ((ε - 1) * κ * s) = Real.exp (κ * s) ^ (ε - 1) := by
+      rw [← Real.exp_mul]; congr 1; ring
+    rw [h2, ← Real.div_rpow hKs.le hc₁.le]
+    exact Real.rpow_le_rpow (Real.exp_pos _).le h1 (by linarith)
+  have hKK : K s ^ (-ε) * K s ^ (ε - 1) = K s ^ (-1 : ℝ) := by
+    rw [← Real.rpow_add hKs]; congr 1; ring
+  have hq1 : 0 ≤ K s ^ (-1 : ℝ) := Real.rpow_nonneg hKs.le _
+  have hq2 : 0 ≤ K s ^ (-ε) := Real.rpow_nonneg hKs.le _
+  have hcc : 0 < (K 0 * Real.exp (-M)) ^ (ε - 1) := Real.rpow_pos_of_pos hc₁ _
+  have hmx1 := le_max_left (K s ^ (-1 : ℝ)) (K s ^ (-ε))
+  have hmx2 := le_max_right (K s ^ (-1 : ℝ)) (K s ^ (-ε))
+  refine (hbound s hs).trans ?_
+  have hRq : 0 ≤ Rp / ((ε - 1) * κ) := by positivity
+  have h3 : Eg n g s * (|m 0 - mP 0| + Rp / ((ε - 1) * κ) * Real.exp ((ε - 1) * κ * s)) ≤
+      Ehi (K 0) ε M * K s ^ (-ε) * (|m 0 - mP 0| + Rp / ((ε - 1) * κ) *
+        (K s ^ (ε - 1) / (K 0 * Real.exp (-M)) ^ (ε - 1))) :=
+    mul_le_mul hEK (by have := mul_le_mul_of_nonneg_left hexp hRq; linarith) (by positivity)
+      (by positivity)
+  refine h3.trans ?_
+  have e : Ehi (K 0) ε M * K s ^ (-ε) * (|m 0 - mP 0| + Rp / ((ε - 1) * κ) *
+        (K s ^ (ε - 1) / (K 0 * Real.exp (-M)) ^ (ε - 1))) =
+      Ehi (K 0) ε M * |m 0 - mP 0| * K s ^ (-ε) +
+        Ehi (K 0) ε M * (Rp / ((ε - 1) * κ) / (K 0 * Real.exp (-M)) ^ (ε - 1)) * K s ^ (-1 : ℝ) := by
+    rw [← hKK]; field_simp
+  rw [e]
+  have hA : 0 ≤ Ehi (K 0) ε M * |m 0 - mP 0| := by positivity
+  have hB' : 0 ≤ Ehi (K 0) ε M * (Rp / ((ε - 1) * κ) / (K 0 * Real.exp (-M)) ^ (ε - 1)) := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hmx2 hA, mul_le_mul_of_nonneg_left hmx1 hB']
+
 end
 
 end DSS.HorizonRate
