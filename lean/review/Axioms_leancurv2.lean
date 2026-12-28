@@ -33,6 +33,7 @@ variable [CompleteSpace W]
 #print axioms second_diff_C
 #print axioms second_diff_power_series
 end Series
+#print axioms curv_scalar_factor_sharp
 section Polarization
 #print axioms one_direction_not_enough
 end Polarization
@@ -63,6 +64,7 @@ variable {V A : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedCommRin
 #print axioms expMaj_summable
 #print axioms hasSum_expMaj
 #print axioms hasMaj_exp
+#print axioms second_diff_maj
 end Maj
 section Inv
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -72,6 +74,27 @@ section Lift
 variable {V A : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A] [NormOneClass A]
 #print axioms hasMaj_algebraMap
 end Lift
+section Implicit
+open scoped ENNReal
+#print axioms wE_sh
+#print axioms wE_one
+#print axioms wE_cE
+#print axioms wE_cp
+#print axioms wE_TE
+#print axioms cE_mono
+#print axioms cpE_mono
+#print axioms shE_mono
+#print axioms TE_mono
+#print axioms iSup_mul_iSup_mono
+#print axioms tsum_iSup_mono
+#print axioms cE_supS
+#print axioms cpE_supS
+#print axioms TE_supS
+#print axioms iterE_mono
+#print axioms wE_zero
+#print axioms wE_supS_le
+#print axioms implicit_series
+end Implicit
 end DSS.NKMajorant
 
 -- NKHypCurv2
