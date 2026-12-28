@@ -410,7 +410,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/` | 110 | DSS solver (Python side) |
 | `solver/basics/` | 8 | Symbolic checks of the large-D structure of the DSS equations (#1086, notes/LARGE_D_BASICS.md). |
 | `solver/beyond_lc/` | 7 | Where the double-double solver matches decides its conditioning: a test on the full equations. |
-| `solver/cauchy/` | 10 | ball_slice.py: slices of constant time of a stored echoing solution, against the static ball of static_ball.py (#1326, notes/STATIC_BALL.md). |
+| `solver/cauchy/` | 11 | ball_slice.py: slices of constant time of a stored echoing solution, against the static ball of static_ball.py (#1326, notes/STATIC_BALL.md). |
 | `solver/cauchy/outer_fast/src/` | 3 | The run of `outer_patch.py` from the past light cone to the Cauchy horizon, on multidouble's `Big<N>`. |
 | `solver/cauchy/outer_fast/tests/` | 1 |  |
 | `solver/complexd/` | 28 | Error of the real branch against N (#1232, criteria.md A22, I1232-dh370): e_N(D) = \|Delta_N - Delta_dd\| for N 32, 48, 64 on the real axis, against the stored … |
@@ -434,7 +434,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
-| `solver/inner_conv/` | 290 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
+| `solver/inner_conv/` | 291 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
 | `solver/inner_conv/ladder/src/` | 8 | Newton's iteration for the convergent center series at finite D. |
 | `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
 | `solver/inner_pert/` | 41 | The D = infinity amplitude of the finite-D states against the selection's (agent-comms#54, notes/EEG_PROFILE.md 3.5.1). |
