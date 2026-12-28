@@ -1,0 +1,5 @@
+solution,rule_A_worst_percent_of_step,bend_rule_worst_percent_of_step (for row 12: smallest difference)
+9,3.664,0.081
+10,4.293,0.051
+11,4.764,0.056
+12 against chain_forecast_12.csv,5.222,1.757
