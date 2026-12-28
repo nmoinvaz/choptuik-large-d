@@ -452,6 +452,61 @@ theorem hasMaj_const (c : A) (x₀ : V) (t : ℝ) : HasMaj (fun _ => c) x₀ t (
       (fun k hk => by obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk; simp [constFormalMultilinearSeries])
     simpa [constFormalMultilinearSeries] using this
 
+
+theorem cauchy_nonneg {s s' : ℕ → ℝ} (hs : ∀ k, 0 ≤ s k) (hs' : ∀ k, 0 ≤ s' k) (k : ℕ) : 0 ≤ cauchy s s' k :=
+  Finset.sum_nonneg fun _ _ => mul_nonneg (hs _) (hs' _)
+
+theorem cauchy_mul_pow (s s' : ℕ → ℝ) (t : ℝ) (k : ℕ) :
+    cauchy s s' k * t ^ k = ∑ x ∈ antidiagonal k, (s x.1 * t ^ x.1) * (s' x.2 * t ^ x.2) := by
+  unfold cauchy
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun x hx => ?_
+  have := mem_antidiagonal.1 hx
+  rw [← this, pow_add]; ring
+
+/-- The Cauchy product of two convergent majorants converges at `t` to the product of the values. -/
+theorem hasSum_cauchy {s s' : ℕ → ℝ} {t : ℝ}
+    (h1 : Summable (fun k => s k * t ^ k)) (h2 : Summable (fun k => s' k * t ^ k)) :
+    HasSum (fun k => cauchy s s' k * t ^ k) ((∑' k, s k * t ^ k) * ∑' k, s' k * t ^ k) := by
+  have n1 : Summable (fun k => ‖s k * t ^ k‖) := by
+    simpa only [Real.norm_eq_abs] using h1.abs
+  have n2 : Summable (fun k => ‖s' k * t ^ k‖) := by
+    simpa only [Real.norm_eq_abs] using h2.abs
+  have := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm n1 n2
+  have hsm := summable_norm_sum_mul_antidiagonal_of_summable_norm n1 n2
+  simp_rw [← cauchy_mul_pow] at this hsm
+  rw [this]
+  refine Summable.hasSum ?_
+  exact hsm.of_norm
+
+/-- **Products.** `f g` have the majorants `Σ sₖ tᵏ`, `Σ s'ₖ tᵏ` (convergent at `t`): `f * g` has the Cauchy product. -/
+theorem hasMaj_mul {f g : V → A} {x₀ : V} {t : ℝ} {s s' : ℕ → ℝ} (hf : HasMaj f x₀ t s) (hg : HasMaj g x₀ t s')
+    (h1 : Summable (fun k => s k * t ^ k)) (h2 : Summable (fun k => s' k * t ^ k)) :
+    HasMaj (fun x => f x * g x) x₀ t (cauchy s s') := by
+  obtain ⟨p, hp, hpf⟩ := hf
+  obtain ⟨q, hq, hqg⟩ := hg
+  have hs : ∀ k, 0 ≤ s k := fun k => (norm_nonneg _).trans (hp k)
+  have hs' : ∀ k, 0 ≤ s' k := fun k => (norm_nonneg _).trans (hq k)
+  refine ⟨mulSeries p q, fun k => ?_, fun h hh => ?_⟩
+  · refine (norm_mulSeries_le p q k).trans (Finset.sum_le_sum fun _ _ => ?_)
+    exact mul_le_mul (hp _) (hq _) (norm_nonneg _) (hs _)
+  · have ht : 0 ≤ ‖h‖ := norm_nonneg _
+    have hle : ‖h‖ ≤ t := hh.le
+    have a1 : Summable (fun k => s k * ‖h‖ ^ k) :=
+      h1.of_nonneg_of_le (fun k => mul_nonneg (hs k) (pow_nonneg ht _)) (fun k => mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ht hle k) (hs k))
+    have a2 : Summable (fun k => s' k * ‖h‖ ^ k) :=
+      h2.of_nonneg_of_le (fun k => mul_nonneg (hs' k) (pow_nonneg ht _)) (fun k => mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ht hle k) (hs' k))
+    have n1 : Summable (fun k => ‖p k (fun _ => h)‖) :=
+      a1.of_nonneg_of_le (fun _ => norm_nonneg _) (fun k => (norm_diag_le (p k) h).trans (mul_le_mul_of_nonneg_right (hp k) (pow_nonneg ht _)))
+    have n2 : Summable (fun k => ‖q k (fun _ => h)‖) :=
+      a2.of_nonneg_of_le (fun _ => norm_nonneg _) (fun k => (norm_diag_le (q k) h).trans (mul_le_mul_of_nonneg_right (hq k) (pow_nonneg ht _)))
+    have e := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm n1 n2
+    have hsm := summable_norm_sum_mul_antidiagonal_of_summable_norm n1 n2
+    rw [(hpf h hh).tsum_eq, (hqg h hh).tsum_eq] at e
+    simp_rw [← mulSeries_diag] at e hsm
+    have h3 : HasSum (fun k => mulSeries p q k (fun _ => h)) (∑' n, mulSeries p q n (fun _ => h)) := hsm.of_norm.hasSum
+    exact Eq.subst (motive := fun a => HasSum (fun k => mulSeries p q k (fun _ => h)) a) e.symm h3
+
 end Maj
 
 end DSS.NKMajorant
