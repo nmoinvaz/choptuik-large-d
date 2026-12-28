@@ -256,6 +256,67 @@ the first solution and to D 3.0000498 of the second.
   same D, the code finds the right class, and the kept range, widened three times, holds the known limit.
   `planted --mutate=shift`, `fit --mutate=noise` and `held --above=1:3.00084 --mutate=shift` exit 1.
 
+### 5.3 A free end D_c above 3: the lingering law
+
+`rt_near3.py linger` (`solver/rt/data/rt_linger.csv`, 2847 rows, 3 minutes). In the self-gravitating sigma model the
+period of an echoing solution grows as c − a ln(η − η_c), because the solution lingers at one with a single growing mode
+of rate λ and a = 2/λ (Lechner et al. 2002; [LIT_REVIEW.md](LIT_REVIEW.md), addendum of 2026-12-28, statement 2). Here η
+is D, so the test is Δ = c − a ln(D − D_c) with D_c ≥ 3 and a > 0. Section 5.2 tried laws in √(D − 3) that all end at
+D = 3.
+
+- **The test.** A window is n = 3, 4 or 5 neighbouring points of one solution. Three points fix c, a and D_c exactly
+  (one root of an interpolation condition); more are fitted by least squares. The window predicts the two nearest
+  points below it and above it. Each point has the error of its grid change (the change of Δ from its M to the next
+  finer M, in `rt_values.csv`), and D is the D of the solve (`D_solved`, 30 digits), not the table's 12. The ± are
+  first order: each point is moved by its error, the window is fitted again, and the changes are added in quadrature.
+  That is an estimate from grid changes, not an enclosure, and a finer grid is probably better than its change. A
+  prediction "misses" in units of the quadrature of that ± and the predicted point's own error.
+- **Which points.** Solution 1: 169 points with a grid change, D − 3 from 5.585×10⁻⁶. Solution 2: 14, from 4.0×10⁻⁴;
+  its 37 lower points have one grid only and no error. Solution 3: 16, from 1.7×10⁻³. A second run gives the
+  single-grid points an assumed error, the largest grid change of their solution at D − 3 < 0.01 (2.8×10⁻¹¹ and
+  6.1×10⁻⁸): that is an assumption, not a measurement.
+- **Rule, set before the first run.** A window is *low* when its highest point has D − 3 at most 10 times the lowest
+  graded point's. The law *fits* if at least 5 predictions exist, 80% of the low windows have a root with a > 0, none
+  has stored points below its D_c, every prediction misses by at most 5 σ, and the D_c of the windows agree to 5 σ. It
+  is *undecided* with fewer than 5 predictions, and *excluded* otherwise.
+- **Planted first** (same D, the points' errors as noise, exit 0): a law with an end (D_c − 3 half the lowest point's,
+  a = 0.5) gives D_c back within 5 σ in every low window and the verdict "fits", for every solution and error set
+  run. A polynomial in √(D − 3) is refused ("excluded") in all of them. `--mutate=dc`, which moves the truth
+  that D_c is compared with, and `--mutate=poly`, which makes the second from a law with an end, each exit 1.
+
+| solution (errors) | low windows, with a > 0 | D_c − 3 of those | a of those | windows with stored points below D_c | misses | smallest miss in σ |
+|---|---|---|---|---|---|---|
+| 1 (grid change) | 24, 22 | 4.69×10⁻⁶ to 6.88×10⁻⁶ | 0.051 to 0.378 | 16 | 9×10⁻⁸ to 0.32; σ 10⁻¹⁷ to 6×10⁻¹¹ | 1.1×10⁹ |
+| 2 (grid change) | 7, 0 | none | none | 0 | 1×10⁻⁴ to 1.4×10⁻²; σ 3×10⁻¹⁷ to 8×10⁻¹¹ | 1.8×10⁷ |
+| 2 (assumed 2.8×10⁻¹¹ for 37 more) | 24, 0 | none | none | 0 | 7×10⁻⁷ to 1×10⁻³; σ 6×10⁻¹¹ to 5×10⁻⁹ | 7.0×10³ |
+| 3 (grid change) | 9, 0 | none | none | 0 | 5×10⁻⁵ to 1×10⁻²; σ 4×10⁻¹¹ to 2×10⁻⁷ | 3.3×10³ |
+| 3 (assumed 6.1×10⁻⁸ for 1 more) | 10, 0 | none | none | 0 | 4×10⁻⁵ to 1×10⁻²; σ 4×10⁻¹¹ to 2×10⁻⁶ | 2.5×10² |
+
+Windows of 4 and 5 points give the same picture (CSV). The local slope dΔ/d ln(D − 3) of solution 2 is 0.108 at
+D − 3 = 5×10⁻⁵, 0.17 at 4×10⁻⁴ and 0.29 at 3×10⁻³, positive and falling toward D = 3, as in the first look.
+
+**Verdict.**
+
+- **Solution 1: excluded** as a law with three constants through neighbouring points. In 16 of 24 low windows the
+  fitted D_c lies above the lowest solved point (D − 3 = 5.585×10⁻⁶), so solved points lie below it. In the others
+  (D_c − 3 from 4.7×10⁻⁶) every prediction misses by 10⁹ σ or more. The three constants do not settle either: D_c − 3
+  drifts from 4.7×10⁻⁶ to 6.9×10⁻⁶ and a from 0.05 to 0.38 (λ = 2/a from 5 to 40) along the points. The windows at the
+  lowest points give 5.64×10⁻⁶ to 5.67×10⁻⁶, the first look's 5.66×10⁻⁶, and solved points lie below all of them. What
+  this does not exclude is a log law with a correction that no three points can see; the points do not say.
+- **Solution 2: excluded, no growth.** No window has a root with a > 0: Δ falls toward D = 3 as far as the points go
+  (D − 3 = 5×10⁻⁵), so there is no lingering end. An end between D = 3 and D − 3 = 5×10⁻⁵ is not tested, and the slope
+  falling toward 0.1 does not say what lies there.
+- **Solution 3: excluded in the range of its points** (D − 3 ≥ 1.7×10⁻³), by the same reading. Undecided closer to 3:
+  its 16 points do not go there, and its misses, 5×10⁻⁵ or more against errors of 10⁻¹¹ to 6×10⁻⁸, would not bar a law
+  with corrections.
+- **What the errors are.** Grid changes of 7×10⁻²⁰ to 10⁻¹³ for solution 1's points in the low windows, 4×10⁻¹⁸ to
+  3×10⁻¹¹ for solution 2's and 10⁻¹¹ to 6×10⁻⁸ for solution 3's. The smallest miss is 9×10⁻⁸ (solution 1), far above
+  all of them. So the exclusion does not depend on a close reading of the errors; a miss would have to fall by 10⁷ to
+  pass.
+- **Forecast, written first** (`~/outlowlaw/forecast.md`): solution 1 excluded, right; D_c − 3 between 3×10⁻⁶ and
+  5.6×10⁻⁶ and a between 0.3 and 0.7, partly wrong (4.7 to 6.9×10⁻⁶; 0.05 to 0.38); solution 2 with no a > 0, right;
+  solution 3 "undecided, five graded points", wrong: it has 16, and no window gives a > 0.
+
 ## 6. The readings in print
 
 - **Ecker et al.: Δ ≈ 3.88 (D − 3)^0.15, 0.15 or more.** On D 3.003–3.03 the local exponent is below 0.13 everywhere and

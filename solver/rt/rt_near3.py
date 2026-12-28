@@ -13,7 +13,11 @@ predict a point they do not contain: the lowest one, from the n points above it.
 (they are good to 1e-13 and better). Then the law through the lowest n points gives Delta at s = 0.
 
 linger tests a different law, Delta = c - a ln(D - D_c) with a free end D_c > 3 (Lechner et al. 2002: the solution lingers at one with a single
-growing mode, a = 2/lambda). It is described at its function, below.
+growing mode, a = 2/lambda). Through each window of n = 3, 4, 5 neighbouring points with a known error (the change from the grid to the next one)
+it fits c, a, D_c, predicts the two nearest points on each side and says how far they miss in units of the sigma that the errors give. planted
+runs first, on laws made at the same D with the same errors: with an end (D_c and a must come back, the verdict must be "fits") and without one
+(a polynomial in s: the verdict must be "excluded"). --mutate=dc moves the truth that the first is compared with, and --mutate=poly makes the
+second from a law with an end; each must exit 1. The verdict rule is at the function `verdict`. rt_linger.csv has one row per window and target.
 
 A law's score is the geometric mean of its misses at n = 7, 8, 9, since a single miss can be small by a change of sign. A law is kept when
 its score is within KEEP times the best one's. The range of the kept laws' limits at n = 7, 8, 9 is a spread over laws and points, not
@@ -422,7 +426,9 @@ def linger(o, argv):
         pts, fill = graded(path_all, path_values, sol, assume)
         gradedpts = [p for p in pts if p[2] is not None]
         scen[f"solution {sol}, graded points"] = (sol, gradedpts, pts[0][0])
-        scen[f"solution {sol}, with single-grid points, error {mp.nstr(fill, 2)} assumed"] = (sol, [(D, y, e if e is not None else fill) for D, y, e in pts], pts[0][0])
+        extra = [p for p in pts if p[2] is None and p[0] - 3 <= LOW * (gradedpts[0][0] - 3)]
+        if extra:
+            scen[f"solution {sol}, with single-grid points, error {mp.nstr(fill, 2)} assumed"] = (sol, [(D, y, e if e is not None else fill) for D, y, e in pts], pts[0][0])
     if not planted_linger({k: v[1] for k, v in scen.items()}, o.get("mutate")):
         print("linger: planted FAIL")
         return 1
