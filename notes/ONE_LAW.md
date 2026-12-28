@@ -28,6 +28,11 @@ numbers 5 to 11 and 0.81 at 20 to 50, as the period law itself gives there (sect
 | large x | Q → 1 | F → 16x + 4, ν → 0 |
 | status of the numbers | Theorem A proved; β₁ numerical | F formal; a_k and b(ω) not derived |
 
+![The field at the center, without and with an echo](../solver/newmath/two_centers.svg)
+
+*Drawn by `solver/newmath/plot_two_centers.py` at D = ∞. Per number the turns J/2 grow by 0.41 to 0.50 without an echo,
+and with one by 1.53 at the start and 1.08 at solution 100: the whole turn is the limit.*
+
 ## 2. The echo-free center and the phase law (item 2)
 
 *Eikonal.* With q = 0 in s = 2up + ωq, the equation s² = −2c²p(1 − 2eup) gives p = −c²/(2u(u − ec²)), e = 1/n. With
