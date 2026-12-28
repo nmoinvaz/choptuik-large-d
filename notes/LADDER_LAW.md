@@ -1422,6 +1422,7 @@ only when the integer words overflow. The solutions from 68 on need 5 or 6, so `
 | ladder_law_far_forecast.csv | `ladder_law.py far --write` |
 | ladder_inf_forecast.csv | `plot_ladder_inf.py forecast` |
 | ladder_inf_center.csv | `plot_ladder_inf.py center FILES` |
+| ladder_inf_beyond.csv | `plot_ladder_inf.py beyond`: a forecast of the period to solution 100,000, ω² = 1.89506 n + b √n + c with b and c fitted to solutions 50 to 100, stored before any solution above 100 was solved |
 | ladder_law.svg, ladder_inf.svg | `plot_ladder_law.py, plot_ladder_inf.py` |
 
 The files of forecasts stay as they were committed. `--write` on an existing one prints the largest difference instead,
