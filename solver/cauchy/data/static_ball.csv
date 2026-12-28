@@ -1,0 +1,141 @@
+step,solution,D,item,value,detail
+1,,3.5,h_s1,0.4574938374644283,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,3.5,spsi_s3,0.821954116471623,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,3.5,dev_s10,0.0008409642520518235,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,3.5,fit_rel_rms,0.00032394450717526994,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,4,h_s1,0.353517663325715,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,4,spsi_s3,0.7650365485341996,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,4,dev_s10,0.004189497349425864,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,4,fit_rel_rms,0.00025187640637955024,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,5,h_s1,0.23869286986903826,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,5,spsi_s3,0.7295449423407453,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,5,dev_s10,0.0007615383537341591,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,5,fit_rel_rms,0.0033246289400349948,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,6.5,h_s1,0.1579664888511081,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,6.5,spsi_s3,0.713489084496504,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,6.5,dev_s10,0.00017600243395587967,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,6.5,fit_rel_rms,9.085406207435607e-05,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,7.5,h_s1,0.12836878696999787,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,7.5,spsi_s3,0.7085320564501624,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,7.5,dev_s10,0.0001241268157043951,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,7.5,fit_rel_rms,0.0011038411875028968,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,8.5,h_s1,0.10795768307347742,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,8.5,spsi_s3,0.7052591204090382,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,8.5,dev_s10,3.92867054785917e-05,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,8.5,fit_rel_rms,9.333830951162784e-05,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,9.5,h_s1,0.09307722759446613,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,9.5,spsi_s3,0.7029163864516951,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,9.5,dev_s10,2.743703475727166e-05,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,9.5,fit_rel_rms,0.0004717935352398374,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,10,h_s1,0.08706056404688733,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,10,spsi_s3,0.7019753989350273,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,10,dev_s10,5.289040620859442e-05,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,10,fit_rel_rms,0.0007473262262187999,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,10.5,h_s1,0.08176765185199009,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,10.5,spsi_s3,0.7011494993787807,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,10.5,dev_s10,7.38426070261422e-05,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,10.5,fit_rel_rms,0.0010190967493709602,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,11.5,h_s1,0.07289055967122493,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,11.5,spsi_s3,0.6997667667993115,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,11.5,dev_s10,0.0001049200564332553,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,11.5,fit_rel_rms,0.0015222885533561596,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,13,h_s1,0.06266634379027247,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,13,spsi_s3,0.6981754349247109,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,13,dev_s10,0.0001326275587216763,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+1,,13,fit_rel_rms,0.0022716365520952233,the ball at n = D - 2; fit_rel_rms is the rms of the fit of the deviation by the two modes s^mu over |x| < 1e-3 relative to the rms of x
+2,3,8.5,plateau_eps_psi,0.058138,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,plateau_eps_h,0.076521,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,plateau_eps_t,0.062058,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,plateau_eps_phi,0.046305,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,plateau_rc_change,-0.14764,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,plateau_kappa,0.90397,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,plateau_s_cone,2.9961,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,plateau_width,0.49486,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,plateau_mid_width,0.17674,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,plateau_xc_min,1.0005,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,3,8.5,plateau_xc_max,1.0177,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,3,8.5,plateau_passes,0,every profile within 2% and r_c within 5% over the middle third
+2,3,8.5,control_eps_psi,7.2037,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,control_eps_h,172.14,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,control_eps_t,7.5549,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,control_eps_phi,937.32,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,control_rc_change,-0.28345,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,control_kappa,-28.352,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,control_s_cone,0.062218,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,control_width,1.0958,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,control_mid_width,0.35347,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,3,8.5,control_xc_min,1.1482,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,3,8.5,control_xc_max,53.056,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,3,8.5,control_passes,0,every profile within 2% and r_c within 5% over the middle third
+2,4,8.5,plateau_eps_psi,0.032464,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,plateau_eps_h,0.047528,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,plateau_eps_t,0.035774,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,plateau_eps_phi,0.047556,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,plateau_rc_change,-0.20775,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,plateau_kappa,0.91197,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,plateau_s_cone,3.7289,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,plateau_width,0.89375,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,plateau_mid_width,0.25536,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,plateau_xc_min,1.0201,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,4,8.5,plateau_xc_max,1.0433,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,4,8.5,plateau_passes,0,every profile within 2% and r_c within 5% over the middle third
+2,4,8.5,control_eps_psi,3.038,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,control_eps_h,20.026,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,control_eps_t,3.0876,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,control_eps_phi,2194,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,control_rc_change,-0.36599,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,control_kappa,-7.9125,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,control_s_cone,0.2687,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,control_width,1.1917,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,control_mid_width,0.38304,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,4,8.5,control_xc_min,1.0207,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,4,8.5,control_xc_max,16.247,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,4,8.5,control_passes,0,every profile within 2% and r_c within 5% over the middle third
+2,5,9.5,plateau_eps_psi,0.022455,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,plateau_eps_h,0.041206,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,plateau_eps_t,0.030633,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,plateau_eps_phi,0.042032,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,plateau_rc_change,-0.25665,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,plateau_kappa,0.92201,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,plateau_s_cone,3.7664,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,plateau_width,0.98647,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,plateau_mid_width,0.32168,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,plateau_xc_min,1.0416,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,5,9.5,plateau_xc_max,1.068,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,5,9.5,plateau_passes,0,every profile within 2% and r_c within 5% over the middle third
+2,5,9.5,control_eps_psi,2.7607,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,control_eps_h,14.719,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,control_eps_t,2.7994,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,control_eps_phi,3240.7,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,control_rc_change,-0.29168,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,control_kappa,-0.22234,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,control_s_cone,0.28934,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,control_width,1.1366,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,control_mid_width,0.38601,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,9.5,control_xc_min,1.0534,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,5,9.5,control_xc_max,15.633,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,5,9.5,control_passes,0,every profile within 2% and r_c within 5% over the middle third
+2,5,10,plateau_eps_psi,0.021806,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,plateau_eps_h,0.038989,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,plateau_eps_t,0.029047,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,plateau_eps_phi,0.039155,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,plateau_rc_change,-0.22539,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,plateau_kappa,0.92201,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,plateau_s_cone,3.5092,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,plateau_width,0.90025,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,plateau_mid_width,0.277,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,plateau_xc_min,1.0472,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,5,10,plateau_xc_max,1.07,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,5,10,plateau_passes,0,every profile within 2% and r_c within 5% over the middle third
+2,5,10,control_eps_psi,3.3746,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,control_eps_h,25.343,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,control_eps_t,3.4239,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,control_eps_phi,2427.1,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,control_rc_change,-0.2829,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,control_kappa,-4.2496,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,control_s_cone,0.19583,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,control_width,1.0849,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,control_mid_width,0.36933,"worst over the middle third of the window and over 0.02 <= s <= min(5, s_cone); rc_change is r_c(end)/r_c(start) - 1; kappa is the mean of 1 + d ln Y(0)/d tau"
+2,5,10,control_xc_min,1.102,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,5,10,control_xc_max,21.17,"x_c = 2 sqrt(n)/|Y(0)|, the ball's size in units of -t"
+2,5,10,control_passes,0,every profile within 2% and r_c within 5% over the middle third
