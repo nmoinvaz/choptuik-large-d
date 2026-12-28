@@ -14,8 +14,9 @@ of [LIT_REVIEW.md](LIT_REVIEW.md), with hashes in `I1152-mac/lit/read_log.md`.
   bars. At 3.02 it lies 0.120 below the analytic continuation of our Δ(D), 2.2033: 5.0 of his error bars.
 - **The continued DSS family needs no new condition at the sonic line.** Our gauge is polar-areal. x = c is where
   ingoing radial null rays keep R/(T* − t) fixed. It is a singular point of the solver's march in x, not of the field
-  equations in the (τ, x) plane (*checked symbolically*, `I1152-mac/probes/p3_gauge.py`). No tool in the repository
-  continues the family below D* (§2.1).
+  equations in the (τ, x) plane (*checked symbolically*, `I1152-mac/probes/p3_gauge.py`). The solver of this
+  note does not pass D* (§2.1); the RT solver does and follows the family to D = 3.0000056
+  ([RT_LOW_END.md](RT_LOW_END.md)).
 - **An evolution decides it, and the repository has one.** `solver/matter/ell_collapse.py` at ℓ = 0, with the r = 0
   entries of its power table set to 0, reads Δ(3.05) as 2.4575 against the true 2.4849, in 7 minutes on the Mac
   (§4.1). The decisive computation (§4) is a bisection at D 3.02 and 3.03 with controls at 3.05 and 3.1. It takes
@@ -189,11 +190,13 @@ A critical solution is self-similar and has exactly one unstable mode. It is als
 evolutions approach. The two conditions are not the same.
 
 - **Our mode count.** `hp/modecount_wind.py` and the other modecount tools count zeros of det M(λ) by the argument
-  principle on a converged hp state ([MODE_COUNT.md](MODE_COUNT.md)). Counts exist at D = 4 and at large D. Above D*,
-  at 3.04315, the states exist. If one mode matrix at M 320 costs about one Jacobian (#997's base stage took 4.5 h on
-  10 shared threads), a count of about 80 determinants takes weeks (*estimate*). Below D* there is no state to count
-  on. `hp/lowD_gamma.py` finds one root locally and does not count.
-- **Why an evolution is needed.** First, no solver reaches below D* (§2). Second, a mode count does not settle the
+  principle on a converged hp state ([MODE_COUNT.md](MODE_COUNT.md)). Counts exist at D = 4 and at large D. Above D*, at
+  3.04315, the states exist. If one mode matrix at M 320 costs about one Jacobian (#997's base stage took 4.5 h on 10
+  shared threads), a count of about 80 determinants takes weeks (*estimate*). Below D* the states are the RT solver's
+  (to D = 3.0000056), which finds one growing mode at D = 3.003 (F1008). `hp/lowD_gamma.py` finds one root locally and
+  does not count.
+- **Why an evolution is needed.** First, the solver of this note does not reach below D* (§2); the RT
+  solver does. Second, a mode count does not settle the
   attractor: in 2+1 the one-mode solution (n = 2) is not what evolutions see, and the three-mode n = 4 solution fits
   them (§1.4). Third, candidate (d) is visible only in an evolution.
 - **What the evolution shows.** Each candidate leaves a different trace in the central field near threshold: echoes

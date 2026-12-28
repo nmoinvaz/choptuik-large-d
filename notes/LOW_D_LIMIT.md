@@ -297,14 +297,14 @@ D − 3 = 5×10⁻⁵, 0.17 at 4×10⁻⁴ and 0.29 at 3×10⁻³, positive and 
 
 **Verdict.**
 
-- **Solution 1: excluded** as a law with three constants through neighbouring points. In 16 of 24 low windows the
-  fitted D_c lies above the lowest solved point (D − 3 = 5.585×10⁻⁶), so solved points lie below it. In the others
-  (D_c − 3 from 4.7×10⁻⁶) every prediction misses by 10⁹ σ or more. The three constants do not settle either: D_c − 3
-  drifts from 4.7×10⁻⁶ to 6.9×10⁻⁶ and a from 0.05 to 0.38 (λ = 2/a from 5 to 40) along the points. The windows at the
-  lowest points give 5.64×10⁻⁶ to 5.67×10⁻⁶, the first look's 5.66×10⁻⁶, and solved points lie below all of them. What
-  this does not exclude is a log law with a correction that no three points can see; the points do not say.
-- **Solution 2: excluded, no growth.** No window has a root with a > 0: Δ falls toward D = 3 as far as the points go
-  (D − 3 = 5×10⁻⁵), so there is no lingering end. An end between D = 3 and D − 3 = 5×10⁻⁵ is not tested, and the slope
+- **Solution 1: excluded** as a law with these three constants and nothing more through neighbouring points. In 16 of 24
+  low windows the fitted D_c lies above the lowest solved point (D − 3 = 5.585×10⁻⁶), so solved points lie below it. In
+  the others (D_c − 3 from 4.7×10⁻⁶) every prediction misses by 10⁹ σ or more. The three constants do not settle either:
+  D_c − 3 drifts from 4.7×10⁻⁶ to 6.9×10⁻⁶ and a from 0.05 to 0.38 (λ = 2/a from 5 to 40) along the points. The windows
+  at the lowest points give 5.64×10⁻⁶ to 5.67×10⁻⁶, the first look's 5.66×10⁻⁶, and solved points lie below all of them.
+  What this does not exclude is a log law with a correction that no three points can see; the points do not say.
+- **Solution 2: excluded, no growth.** No window has a root with a > 0: Δ falls toward D = 3 as far as the points go (D
+  − 3 = 5×10⁻⁵), so no lingering end shows there. An end between D = 3 and D − 3 = 5×10⁻⁵ is not tested, and the slope
   falling toward 0.1 does not say what lies there.
 - **Solution 3: excluded in the range of its points** (D − 3 ≥ 1.7×10⁻³), by the same reading. Undecided closer to 3:
   its 16 points do not go there, and its misses, 5×10⁻⁵ or more against errors of 10⁻¹¹ to 6×10⁻⁸, would not bar a law
