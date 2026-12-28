@@ -62,7 +62,7 @@ if __name__ == "__main__":
     st = steps(S)
     for x in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9): print(x, " ".join(f"{k}->{k + 1} {np.interp(x, [t[0] for t in r[::-1]], [t[1] for t in r[::-1]]):.2f}" for k, r in st.items() if r[-1][0] <= x <= r[0][0]))
     import data_graphs as G
-    svg = G.Svg(860); svg.text(24, 30, "The steps between neighboring periods settle at one value", size=17, weight="bold"); svg.text(24, 52, "Step from solution k to k + 1, times (D - 2)^1.5. It settles at 15.3 when k is large against D - 2.", size=12.5, fill=G.INK_SOFT)
+    svg = G.Svg(860); svg.text(24, 30, "The steps between neighboring periods level off", size=17, weight="bold"); svg.text(24, 52, "Step from solution k to k + 1, times (D - 2)^1.5. It levels off near 15.3 here, and tends to 16 far to the right.", size=12.5, fill=G.INK_SOFT)
     svg.text(24, 70, "Below zero the higher solution has the shorter period: neighbors cross at the zero line.", size=12.5, fill=G.INK_SOFT)
     x, y, w, h = 78, 96, 700, 380; xm, ym = G.axes(svg, x, y, w, h, (0.03, 1.0, "log"), (-20, 20), "(k + 1/2) / (D - 2)", "step of the period \u00d7 (D \u2212 2)^1.5")
     svg.line(x, ym(0), x + w, ym(0), G.INK_SOFT, 1.2); svg.line(x, ym(15.3), x + w, ym(15.3), G.INK_SOFT, 1); svg.text(x + 8, ym(15.3) - 7, "15.3", size=12, fill=G.INK_SOFT)

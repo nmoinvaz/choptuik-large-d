@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="860" height="582" viewBox="0 0 860 582" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
 <rect width="860" height="582" fill="#fcfcfb"/>
-<text x="24.0" y="30.0" font-size="17" fill="#52514e" text-anchor="start" font-weight="bold">The steps between neighboring periods settle at one value</text>
-<text x="24.0" y="52.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Step from solution k to k + 1, times (D - 2)^1.5. It settles at 15.3 when k is large against D - 2.</text>
+<text x="24.0" y="30.0" font-size="17" fill="#52514e" text-anchor="start" font-weight="bold">The steps between neighboring periods level off</text>
+<text x="24.0" y="52.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Step from solution k to k + 1, times (D - 2)^1.5. It levels off near 15.3 here, and tends to 16 far to the right.</text>
 <text x="24.0" y="70.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Below zero the higher solution has the shorter period: neighbors cross at the zero line.</text>
 <line x1="180.0" y1="96.0" x2="180.0" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="180.0" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
