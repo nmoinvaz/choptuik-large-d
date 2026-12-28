@@ -72,7 +72,7 @@ def load_inputs(path=None):
 
 
 def law_points(rows):
-    """{(k, D): (omega_law, theta0_law, Delta_law)} for the rows' periods, by limit_next.periods (D = infinity followed down); rows where the walk ends early are absent"""
+    """{(k, D): Delta_law} for the rows' periods, by limit_next.periods (D = infinity followed down); rows where the walk ends early are absent"""
     out = {}
     for k in sorted({r["solution"] for r in rows}):
         Ds = sorted({r["D"] for r in rows if r["solution"] == k}); T = N.periods(k, Ds)
@@ -417,7 +417,8 @@ def split(states, out):
     for p in sorted(sel):
         try: m = measure_state(p)
         except ValueError as e: print(f"{os.path.basename(p)}: skipped, {e}", file=sys.stderr); continue
-        (inf.__setitem__(m["k"], m) if os.path.basename(p).startswith("n") else fin.append(m))
+        if os.path.basename(p).startswith("n"): inf[m["k"]] = m
+        else: fin.append(m)
     ref = {int(r["solution"]): float(r["delta_size"]) for r in csv.DictReader(open(HERE + "data/limit_center_left.csv"))}
     ks = sorted(inf); lines = []; tr = lambda c: np.array([inf[k]["cuts"][("", 0.5)][c] for k in ks])
     for m in sorted(fin, key=lambda m: (m["k"], -m["D"])):

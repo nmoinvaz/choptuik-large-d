@@ -74,6 +74,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LEAN_REVIEW_1077.md](LEAN_REVIEW_1077.md) | independent review of the Lean Krawczyk step (#1077) |
 | [LIMIT_CURVE_CENTER.md](LIMIT_CURVE_CENTER.md) | The first correction of the echoing wave's center, and what it does to the period law (#1326) |
 | [LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) | What limit_next.py leaves over: the size a_k and the phase b(ω) (#1326) |
+| [LIMIT_CURVE_MISS.md](LIMIT_CURVE_MISS.md) | What the period law still misses (#1326) |
 | [LIMIT_CURVE_SECOND.md](LIMIT_CURVE_SECOND.md) | The limit curve of the echoing periods, a second derivation (#1326) |
 | [LIT_GAPS_DSS.md](LIT_GAPS_DSS.md) | how DSS critical solutions are constructed and proved, read against the large-D problem |
 | [LIT_GAPS_EEG.md](LIT_GAPS_EEG.md) | the large-D papers of Ecker, Ecker and Grumiller and their inputs, read for the large-D quest |
