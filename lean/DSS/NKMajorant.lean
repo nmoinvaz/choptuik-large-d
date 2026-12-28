@@ -252,6 +252,38 @@ theorem hasSum_fderiv_series {p : FormalMultilinearSeries ℂ V W} {s : ℕ → 
   rw [hfd.fderiv]
   exact (Summable.of_norm_bounded hu (fun k => hbd k y (mem_ball_iff_norm.2 hy))).hasSum
 
+
+/-- **Item 2.** The hypothesis is on the `k`-linear maps themselves, `‖p k‖ ≤ s k` (the operator norm of `p k` on `V × ⋯ × V`), not on the homogeneous parts `h ↦ p k (h, …, h)`
+along one direction (see `one_direction_not_enough`): `‖Df(x)u − Df(x₀)u‖ ≤ (Σ k(k−1) sₖ r^(k−2)) ‖x − x₀‖ ‖u‖` for `‖x − x₀‖ ≤ r < t`. No symmetry of `p k` is used. -/
+theorem second_diff_series {p : FormalMultilinearSeries ℂ V W} {s : ℕ → ℝ} (hps : ∀ k, ‖p k‖ ≤ s k) {t : ℝ}
+    (hsum : Summable (fun k => s k * t ^ k)) {f : V → W} {x₀ : V}
+    (hf : ∀ h : V, ‖h‖ < t → HasSum (fun k => p k (fun _ => h)) (f (x₀ + h))) {r : ℝ} (hrt : r < t) {x : V}
+    (hx : ‖x - x₀‖ ≤ r) (u : V) :
+    ‖fderiv ℂ f x u - fderiv ℂ f x₀ u‖ ≤ (∑' k : ℕ, (k : ℝ) * ((k : ℝ) - 1) * s k * r ^ (k - 2)) * ‖x - x₀‖ * ‖u‖ := by
+  have hs : ∀ k, 0 ≤ s k := fun k => (norm_nonneg _).trans (hps k)
+  have hr : 0 ≤ r := (norm_nonneg _).trans hx
+  have hρ : (r + t) / 2 < t := by linarith
+  have h1 := hasSum_fderiv_series hps hsum hf hρ (y := x) (by linarith : ‖x - x₀‖ < (r + t) / 2)
+  have h0 := hasSum_fderiv_series hps hsum hf hρ (y := x₀) (by rw [sub_self, norm_zero]; linarith)
+  have hA := h1.mapL (ContinuousLinearMap.apply ℂ W u)
+  have hB := h0.mapL (ContinuousLinearMap.apply ℂ W u)
+  have hC := hA.sub hB
+  have hsec := (sec_summable hs hr hrt hsum).hasSum.mul_right (‖x - x₀‖ * ‖u‖)
+  refine hC.norm_le_of_bounded (g := fun k : ℕ => (k : ℝ) * ((k : ℝ) - 1) * s k * r ^ (k - 2) * (‖x - x₀‖ * ‖u‖)) ?_ ?_
+  · convert hsec using 1; ring
+  · intro k
+    simp only [ContinuousLinearMap.apply_apply, sub_self]
+    have h1 := diagDeriv_sub_zero_le (p k) (ρ := r) (x - x₀) u hx
+    have hkk : 0 ≤ (k : ℝ) * ((k : ℝ) - 1) := by
+      rcases k with _ | m
+      · simp
+      · push_cast; have : (0 : ℝ) ≤ m := Nat.cast_nonneg m; nlinarith
+    have hq : 0 ≤ (k : ℝ) * ((k : ℝ) - 1) * r ^ (k - 2) * ‖x - x₀‖ * ‖u‖ := by positivity
+    calc _ ≤ _ := h1
+      _ ≤ (k : ℝ) * ((k : ℝ) - 1) * s k * r ^ (k - 2) * (‖x - x₀‖ * ‖u‖) := by
+        have := mul_le_mul_of_nonneg_right (hps k) hq
+        nlinarith [this]
+
 end Series
 
 end DSS.NKMajorant
