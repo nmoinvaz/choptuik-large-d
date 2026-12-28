@@ -157,6 +157,13 @@ def noise_coefficients(xs, ex):
     return out
 
 
+def check_margins(n0, n40):
+    """the independent closing against the numbers the author printed (margins_C.txt of the inbox: new_r40_with_r0, 3.5961990960 at dH x 1 and 1.8854511746 at dH x 1.05)"""
+    for dx, want, tol in ((1.0, 3.5961990960446366, 1e-3), (1.05, 1.8854511746968248, 3e-3)):
+        q, f, v = inputs(n0, n40, "stand-in", dx); t = best_margin(q, 2.7198e-16, 3.4286e-16, sup_r=not mut("nosup")); got = t["margin"]
+        say(abs(got / want - 1) < tol, f"my margin at dH x {dx}: {got:.4f} against the author's {want:.4f} (relative difference {got / want - 1:+.1e}; mine scans lambda on 2401 points, the author's on a coarser grid)")
+
+
 def check_tail(n0=None, n40=None):
     """T: the centre's tail in R. BoxR's tau (the model) against the measured |x_bar(e_i) - x_i| of the stored float64 vectors. With the coefficients formed as bar_vectors forms them (float64
     sums) and with the exact coefficients rounded once; the planted noise is the rounding of float64 centre files (measured on the three real centres: 2.46e-16 in the block norm)"""
@@ -596,7 +603,7 @@ def check_poly():
 def main_check():
     import os
     n0 = os.path.expanduser(KW.get("n0", "~/inboxrev3/node_n0.json")); n40 = os.path.expanduser(KW.get("n40", "~/inboxrev3/node_n40.json"))
-    print("== item 1: the closing test itself"); check_lemma2(); check_g2()
+    print("== item 1: the closing test itself"); check_lemma2(); check_g2(); check_margins(n0, n40)
     print("== item 2: the defect statement"); check_defect_statement()
     print("== R: the centre's tail"); check_tail(n0, n40); check_hg(n0, n40)
     print("== the constants the closing carries or is given"); check_losses(n0, n40); check_bq_d2(n0, n40)
