@@ -18,7 +18,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE); sys.path.insert(0, f"{ROOT}/solver/inner_conv")
 mutate = next((a[9:] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
-LEVEL = 0.1
+LEVEL = float(next((a[8:] for a in sys.argv[1:] if a.startswith('--level=')), 0.2))
 
 
 class Orbit:
@@ -27,7 +27,7 @@ class Orbit:
     def __init__(self, G, w, m_lines, y_lines):
         self.w, self.Delta, self.G = w, 2 * math.pi / w, len(m_lines)
         self.cm, self.cy = self._coef(m_lines), self._coef(y_lines)
-        t = np.linspace(0, math.pi, 40 * self.G, endpoint=False)
+        t = np.linspace(-math.pi / 2, 3 * math.pi / 2, 80 * self.G, endpoint=False)
         v = self._eval(self.cm, t); i = np.nonzero((v[:-1] < 0) & (v[1:] >= 0))[0]
         a, b = t[i[0]], t[i[0] + 1]
         for _ in range(60):
@@ -130,43 +130,145 @@ def kappa_x(n, Y, Z, c, u):
     return (c * Y - u * Z) / (2 * math.sqrt(n))
 
 
-def pair_difference(a, b, npts=400):
-    """largest |m_a - m_b| and |Y_a - Y_b| (and as a part of the larger peak) on the forward side [0, T_f] and the backward side, T_f the
-    shorter arrival time of the two; the backward side is the time before the end of the half echo, up to the shorter leaving time"""
-    ta, la, _ = a.arrival_leave(); tb, lb, _ = b.arrival_leave()
-    Tf = min(ta, tb); Tb = min(a.Delta / 2 - la, b.Delta / 2 - lb)
-    out = {}
-    for side, T in (("fwd", Tf), ("bwd", Tb)):
-        s = np.linspace(0, T, npts)
-        ta_ = s if side == "fwd" else a.Delta / 2 - s; tb_ = s if side == "fwd" else b.Delta / 2 - s
-        out[side] = dict(T=T, m=float(np.abs(a.m(ta_) - b.m(tb_)).max()), y=float(np.abs(a.y0(ta_) - b.y0(tb_)).max()),
-                         ypeak=float(max(np.abs(a.y0(ta_)).max(), np.abs(b.y0(tb_)).max())))
+def plateau_lines(S, level=0.1):
+    """line numbers of the contiguous stretch with d = 1 - 2 m^2 < level on the cone around the least d, and its middle third; m from State.cone_values"""
+    m = np.array([S.cone_values(g)["m"] for g in range(S.G)]); d = 1 - 2 * m * m; g0 = int(np.argmin(d))
+    if d[g0] >= level: return None
+    a = b = g0
+    while a > 0 and d[a - 1] < level: a -= 1
+    while b < S.G - 1 and d[b + 1] < level: b += 1
+    k = (b - a + 1) // 3
+    return (a, b), (a + k, max(b - k, a + k)), d, m
+
+
+def shape_errors(S, g, cand, smax=5.0, count=200):
+    """errors of the line g's psi = Y/Y(0) and mass function h = 1 - 1/a^2 against a candidate given as functions of s = sqrt(u)|Y(0)|/2: cand(s) -> (psi, h) or None
+    beyond its reach; the range is 0.02 <= s <= min(smax, s_cone of the state)"""
+    n = S.n; Y0 = float(S.Y0[g]); uh = S.xh[g] ** 2 / n; top = min(smax, math.sqrt(uh) * abs(Y0) / 2)
+    s = np.geomspace(0.02, top, count); u = (2 * s / abs(Y0)) ** 2
+    psi = np.array([S.at(g, x, "Y") for x in u]) / Y0; h = 1 - 1 / (1 + u * np.array([S.at(g, x, "E") for x in u]) / (n - 1))
+    zz = np.array([S.at(g, x, "Z") for x in u]) / Y0
+    pb, hb, zb, ok = cand(s)
+    if not ok.all(): s, psi, h, zz, pb, hb, zb = s[ok], psi[ok], h[ok], zz[ok], pb[ok], hb[ok], zb[ok]
+    return float(np.abs(psi / pb - 1).max()), float(np.abs(h / hb - 1).max()), float(np.abs(zz - zb).max() / np.abs(zz).max()), float(s.max())
+
+
+def ball_candidate(n):
+    import ball_slice as BS
+    def f(s):
+        a, p = BS.ball_curves(n, s); return p, 1 - 1 / a ** 2, 0 * s, np.ones(len(s), bool)
+    return f
+
+
+def css_candidate(n, kappa):
+    """psi(s) and h(s) of the regular-center self-similar solution of drift (css_solve) with the given kappa; s = sqrt(u) Y0/2 with its own Y0 = 2 sqrt(n) kappa"""
+    Y0 = 2 * math.sqrt(n) * kappa
+    sol, _, ustop = css_solve(n, kappa, stop=1e-3)
+    def f(s):
+        u = (2 * s / Y0) ** 2; ok = u < ustop; u = np.where(ok, u, ustop); Y, Z, E, c = sol.sol(np.log(u))
+        return Y / Y0, 1 - 1 / (1 + u * E / (n - 1)), Z / Y0, ok
+    return f
+
+
+def measure(S, solution, log=print):
+    """step 3 on one state: the drift at the center, kappa_c = |Y(0)|/(2 sqrt n), and on the cone, kappa_h = |m|; the spread of kappa(x) = (c Y - u Z)/(2 sqrt n) across
+    x <= x_h; and the shape errors of the three candidates over the plateau's middle third"""
+    w = plateau_lines(S)
+    if w is None: log(f"solution {solution} D {S.D}: no plateau (d never below 0.1)"); return None
+    (a, b), (m0, m1), d, m = w; n = S.n; rows = []
+    cs = {"(a) static ball": ball_candidate(n), "(c) kappa = 0.7071": css_candidate(n, 1 / math.sqrt(2))}
+    for g in range(m0, m1 + 1):
+        Y0 = abs(float(S.Y0[g])); kc = Y0 / (2 * math.sqrt(n)); kh = abs(float(m[g])); uh = S.xh[g] ** 2 / n; sign = 1.0 if S.Y0[g] > 0 else -1.0
+        us = np.geomspace(1e-3 * uh, uh, 40); kx = np.array([sign * (S.at(g, u, "c") * S.at(g, u, "Y") - u * S.at(g, u, "Z")) / (2 * math.sqrt(n)) for u in us])
+        r = dict(g=g, kc=kc, kh=kh, xh=float(S.xh[g]), spread=float(np.abs(kx / kc - 1).max()), d=float(d[g]))
+        cb = css_candidate(n, kc)
+        for name, c in {**cs, "(b) kappa = kappa_c": cb}.items():
+            ep, eh, ez, smax = shape_errors(S, g, c); r[name] = (ep, eh, ez)
+        rows.append(r)
+    out = dict(solution=solution, D=S.D, window=(a, b), mid=(m0, m1), d_min=float(d.min()))
+    for k in ("kc", "kh", "xh", "spread"): out[k] = (float(np.mean([r[k] for r in rows])), min(r[k] for r in rows), max(r[k] for r in rows))
+    for name in ("(a) static ball", "(b) kappa = kappa_c", "(c) kappa = 0.7071"): out[name] = tuple(max(r[name][i] for r in rows) for i in range(3))
+    tt = np.array([math.pi * r["g"] / S.G / S.w for r in rows]); out["dlnkc"] = float(np.polyfit(tt, np.log([r["kc"] for r in rows]), 1)[0]) if len(rows) > 2 else float("nan")
+    out["dlnxh"] = float(np.polyfit(tt, np.log([r["xh"] for r in rows]), 1)[0]) if len(rows) > 2 else float("nan")
+    log(f"solution {solution} D {S.D:g}: d_min {out['d_min']:.4f}, plateau lines {a}..{b}, middle {m0}..{m1}; kappa_c {out['kc'][0]:.4f} ({out['kc'][1]:.4f}..{out['kc'][2]:.4f}), kappa_h {out['kh'][0]:.4f}, "
+        f"spread of kappa(x) {out['spread'][0]:.3f}, x_h {out['xh'][0]:.3f}, dln kappa_c/dtau {out['dlnkc']:+.3f}, dln x_h/dtau {out['dlnxh']:+.3f}")
+    for name in ("(a) static ball", "(b) kappa = kappa_c", "(c) kappa = 0.7071"): log(f"    {name:22} worst eps_psi {out[name][0]:.4f}  eps_h {out[name][1]:.4f}  eps_Z {out[name][2]:.4f}")
     return out
 
 
+def pair_difference(a, b, npts=400):
+    """largest |m_a - m_b| and |Y_a - Y_b| on the forward side [0, T_f] (clock of the up-zero of m) and the backward side (the time before the end of the half echo, which is
+    the next up-zero), T_f the shorter arrival time of the two and T_b the shorter time from the last d = LEVEL to the end; also with the clock set at the plateau's
+    edge instead (forward: backward in time from the arrival, backward: forward in time from the leaving)"""
+    ta, la, _ = a.arrival_leave(); tb, lb, _ = b.arrival_leave()
+    Tf = min(ta, tb); Tb = min(a.Delta / 2 - la, b.Delta / 2 - lb); out = {}
+    for side, T in (("fwd", Tf), ("bwd", Tb)):
+        s = np.linspace(0, T, npts)
+        ca = s if side == "fwd" else a.Delta / 2 - s; cb = s if side == "fwd" else b.Delta / 2 - s
+        if mutate == "clock": cb = cb + 0.05
+        ea = ta - s if side == "fwd" else la + s; eb = tb - s if side == "fwd" else lb + s
+        out[side] = dict(T=T, m=float(np.abs(a.m(ca) - b.m(cb)).max()), y=float(np.abs(a.y0(ca) - b.y0(cb)).max()),
+                         me=float(np.abs(a.m(ea) - b.m(eb)).max()), ye=float(np.abs(a.y0(ea) - b.y0(eb)).max()),
+                         ypeak=float(max(np.abs(a.y0(ca)).max(), np.abs(b.y0(cb)).max())))
+    return out
+
+
+def trend(diffs):
+    """'falls' when every difference is smaller than the one before and the last is under 0.9 of the first, 'rises' for the opposite, else 'flat'"""
+    r = [y / x for x, y in zip(diffs, diffs[1:])]
+    if all(q < 1 for q in r) and diffs[-1] < 0.9 * diffs[0]: return "falls"
+    if all(q > 1 for q in r) and diffs[-1] > 1.1 * diffs[0]: return "rises"
+    return "flat"
+
+
 def planted(ks, kind):
-    """a family of known orbits: m = q tanh(W_k sin(pi t / H)) with the plateau half widths growing by 0.4 per solution; 'fixed': both sides identical for all k (zero
-    difference), 'drift': the forward curve changes by A e^-k"""
-    q = 1 / math.sqrt(2); G = 96; H = 1.0; out = []
+    """orbits of half echo H_k = 1.5 + 0.4 k with m = q tanh(t/tau_k) tanh((H_k - t)/tau_k) (an antiperiodic wave whose two sides are the same curve, plateau growing) and
+    Y(0) = 5 cos(pi t/H_k).  kind 'converge': tau_k = 0.15 (1 + 0.3 * 0.5^k), the sides tend to one curve; 'constant': tau_k = 0.15 (1 + 0.02 k), the difference between
+    neighbors stays the same; 'rise': tau_k = 0.15 (1 + 0.002 k^3)"""
+    q = 1 / math.sqrt(2); G = 128; out = []
     for k in ks:
-        Hk = H + 0.4 * k; th = np.linspace(0, Hk, G, endpoint=False); x = np.pi * th / Hk
-        s = 1.0 if kind == "fixed" else 1.0 + 0.3 * math.exp(-0.5 * k) * (1 if mutate != "side" else 0)
-        m = q * np.tanh(6 * s * np.sin(x) ** 1.0 * np.where(th < Hk / 2, 1, 1)) * np.sign(np.sin(x) + 1e-300)
-        yy = 5.0 * np.cos(x)
-        out.append(Orbit(G, math.pi / Hk, m, yy))
+        H = 1.5 + 0.4 * k
+        tau = 0.15 * (1 + {"converge": 0.3 * 0.5 ** k, "constant": 0.02 * k, "rise": 0.002 * k ** 3}[kind])
+        t = H * np.arange(G) / G
+        out.append(Orbit(G, math.pi / H, q * np.tanh(t / tau) * np.tanh((H - t) / tau), 5 * np.cos(math.pi * t / H)))
     return out
 
 
 def selftest():
     bad = 0
-    for kind, want_zero in (("fixed", False), ("drift", True)):
-        os_ = planted(range(3, 8), kind)
-        diffs = [pair_difference(os_[i], os_[i + 1])["fwd"]["m"] for i in range(4)]
-        falls = all(diffs[i + 1] < diffs[i] for i in range(3))
-        ok = (falls if kind == "drift" else max(diffs) < 0.02)
-        print("ok  " if ok else "FAIL", f"planted {kind}: forward differences {[round(x, 4) for x in diffs]}")
-        bad += not ok
+    for kind, want in (("converge", "falls"), ("constant", "flat"), ("rise", "rises")):
+        os_ = planted(range(3, 9), kind)
+        for side in ("fwd", "bwd"):
+            diffs = [pair_difference(os_[i], os_[i + 1])[side]["m"] for i in range(5)]
+            got = trend(diffs); ok = got == want
+            print("ok  " if ok else "FAIL", f"planted {kind:9} {side}: differences {[f'{x:.1e}' for x in diffs]} -> {got}, expected {want}")
+            bad += not ok
     return bad
+
+
+def all_states(folder):
+    states = {}
+    for name in sorted(os.listdir(folder)):
+        mt = re.match(r"([a-z])(\d+)[_m]*_?D([\d.]+)", name)
+        if not mt or not (name.endswith(".npz") or name.endswith(".txt.gz")): continue
+        states.setdefault(float(mt.group(3).rstrip("_.")), {})[int(mt.group(2))] = name
+    return states
+
+
+def measure_all(folder, out):
+    rows = []
+    for D, ks in sorted(all_states(folder).items()):
+        for k in sorted(ks):
+            S = State(os.path.join(folder, ks[k]), D); r = measure(S, k)
+            if r is None: continue
+            row = dict(D=D, k=k, d_min=f"{r['d_min']:.4f}", kappa_c=f"{r['kc'][0]:.4f}", kappa_h_abs_m=f"{r['kh'][0]:.4f}", spread=f"{r['spread'][0]:.4f}", x_h=f"{r['xh'][0]:.3f}",
+                       dlnkc=f"{r['dlnkc']:+.4f}", dlnxh=f"{r['dlnxh']:+.4f}")
+            for tag, name in (("a", "(a) static ball"), ("b", "(b) kappa = kappa_c"), ("c", "(c) kappa = 0.7071")):
+                for i, q in enumerate(("psi", "h", "Z")): row[f"{tag}_{q}"] = f"{r[name][i]:.4f}"
+            rows.append(row)
+    with open(out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, list(rows[0])); w.writeheader(); w.writerows(rows)
+    print("wrote", out)
 
 
 def orbit(folder, out):
@@ -190,16 +292,18 @@ def orbit(folder, out):
             if k2 != k + 1: continue
             r = pair_difference(orb[k], orb[k2])
             for side in ("fwd", "bwd"):
-                rows.append(dict(D=D, k=k, side=side, T=f"{r[side]['T']:.4f}", dm=f"{r[side]['m']:.5f}", dy=f"{r[side]['y']:.5f}", ypeak=f"{r[side]['ypeak']:.4f}"))
-                print(f"  D {D} {k}->{k2} {side}: window {r[side]['T']:.3f}  max|dm| {r[side]['m']:.5f}  max|dY0| {r[side]['y']:.5f} (peak {r[side]['ypeak']:.3f})", flush=True)
+                rows.append(dict(D=D, k=k, side=side, level=LEVEL, T=f"{r[side]['T']:.4f}", dm=f"{r[side]['m']:.5f}", dy=f"{r[side]['y']:.5f}", dm_edge=f"{r[side]['me']:.5f}", dy_edge=f"{r[side]['ye']:.5f}", ypeak=f"{r[side]['ypeak']:.4f}"))
+                print(f"  D {D} {k}->{k2} {side}: window {r[side]['T']:.3f}  max|dm| {r[side]['m']:.5f}  max|dY0| {r[side]['y']:.5f} (peak {r[side]['ypeak']:.3f}); edge clock {r[side]['me']:.5f} {r[side]['ye']:.5f}", flush=True)
     with open(out, "w", newline="") as fh:
-        w = csv.DictWriter(fh, ["D", "k", "side", "T", "dm", "dy", "ypeak"]); w.writeheader(); w.writerows(rows)
+        w = csv.DictWriter(fh, ["D", "k", "side", "level", "T", "dm", "dy", "dm_edge", "dy_edge", "ypeak"]); w.writeheader(); w.writerows(rows)
     print("wrote", out)
 
 
 if __name__ == "__main__":
     o = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     if "selftest" in sys.argv: sys.exit(1 if selftest() else 0)
+    if "measure" in sys.argv:
+        measure_all([a for a in sys.argv[2:] if not a.startswith("--")][0], o.get("out", f"{HERE}/data/drift_core_measure.csv")); sys.exit(0)
     if "orbit" in sys.argv:
         orbit([a for a in sys.argv[2:] if not a.startswith("--")][0], o.get("out", f"{HERE}/data/drift_core_orbit.csv")); sys.exit(0)
     print(__doc__); sys.exit(2)
