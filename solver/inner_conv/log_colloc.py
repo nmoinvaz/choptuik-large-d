@@ -17,7 +17,7 @@ All arithmetic is in double-double (multidouble's Python package): the linear sy
     log_colloc.py against solutions_all_D.csv SOLUTION:RUN.jsonl ... [--mutate=shift]    each D's last solve minus the stored value of the series; 1e-6 added must fail
     log_colloc.py steps OUT_points.jsonl RUN.jsonl ... point records from single solves
     log_colloc.py check STATE_AT_D12 [--mutate=jac]
-STATE is a file of ladder_newton_n or an npz of this program; several npz are extrapolated in ln(D - 3).  Each M:N:UEND:U0:BEND (harmonics, degree in the
+STATE is a file of ladder/ or an npz of this program; several npz are extrapolated in ln(D - 3).  Each M:N:UEND:U0:BEND (harmonics, degree in the
 radius, outer end, scale of the logarithm, see Log) starts from the one before.  A solve stops with a message when the rank of the shift is too small
 (--rank=20 must stop) or double-double too short.  --fine forms the residual in quad-double, for solutions whose steps stall by rounding.
 --keep=1e-20 cuts the start there instead of at `rough`'s level: with --exact solution 11 at D 24 from its states at D 25 to 29 must then fail."""
@@ -422,7 +422,7 @@ def parts(q):
 
 
 def series(path):
-    """a state of ladder_newton_n: a, w, Y, Z as [power, harmonic part], for f = sum re cos - im sin (the file has half of it)"""
+    """a state of ladder/: a, w, Y, Z as [power, harmonic part], for f = sum re cos - im sin (the file has half of it)"""
     mp.mp.dps = 40
     with open(path) as f: h = f.readline().split(); v = np.array([parts(q) for q in f.read().split()])
     M, J, a = int(h[0]), int(h[1]), h[2]; K = (M + 1) // 2; b = v[1:].reshape(J + 1, 2, 2 * K, 2)

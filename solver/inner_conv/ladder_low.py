@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ladder_low.py: states of ladder_newton_n followed in D, down from D = infinity, at one M, J and a (#1326).
+"""ladder_low.py: states of the series solver ladder/ followed in D, down from D = infinity, at one M, J and a (#1326).
 
     ladder_low.py walk OUT SOL M J A D... --from=STATE.txt   solve at each D in turn; STATE is a D = infinity state, or earlier states A,B,C of this walk
 Each solve starts from the polynomial in x = 1/(D - 2) through the last four states, coefficient by coefficient.  The step in x adapts: a solve that fails,
@@ -16,7 +16,7 @@ import ladder_n as L
 from conv_v import revar
 
 getcontext().prec = 60
-EXE = os.path.expanduser("~/Source/out-1326n9/bin/ladder_newton_e")
+EXE = L.EXE
 
 
 def x_of(D):

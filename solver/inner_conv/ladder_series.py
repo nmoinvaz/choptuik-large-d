@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ladder_series.py: points of hp/data/points_series.csv by ladder_newton_n, at each D solves at two M and two J (#1326).
+"""ladder_series.py: points of hp/data/points_series.csv by the series solver ladder/, at each D solves at two M and two J (#1326).
 
     ladder_series.py climb DIR SOLUTION D START.npz J M...   solve at each M in turn until Delta moves by less than 1e-9
     ladder_series.py walk DIR SOLUTION J M D... --from=A.npz[,B.npz,...]   walk in D; the start is the polynomial in e = 1/(D - 2) through
@@ -27,7 +27,7 @@ import ladder_n as L
 from conv_v import ConvV
 
 HEAD = ["solution", "D", "Delta", "form", "M", "J", "a", "error", "J_step", "constraint", "seconds"]
-EXE = os.path.expanduser("~/Source/out-1326n9/bin/ladder_newton_e")
+EXE = L.EXE
 
 
 def one(start, dst, D, M, J):

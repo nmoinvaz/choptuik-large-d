@@ -52,7 +52,7 @@ p and q are polynomials in l; everything else has no free number.
     settle STATE L1,L2,... J1,J2,... --exe=FILE --m=M [--path=J,M] [--threads=1] [--dd]
         ln K of the source at -S0 at the omega of a solved state and at l = L, with J1, J2, ... powers: A is held and
         moved from the solution's in steps of 2%, with --path in a smaller solve: rows of data/ladder_law_settle.csv;
-        --dd for the double-double build of ladder_newton_n.cpp on the way, --final=FILE for another one at the end
+        --dd solves in double-doubles on the way, --final=FILE is a solver for the last solve, in octo-double
     reread FILES                  data/ladder_law_settle.csv again from the kept solves (settle --keep=DIR)
     parts FILES                   the tail's own factor and K next to solutions, from kept solves on both sides of
         them: data/ladder_law_parts.csv and data/ladder_law_parts_at_solutions.csv
@@ -242,7 +242,7 @@ def held(out, w, J, As):
     import subprocess
 
     if not lc.EXE:
-        raise SystemExit("give the solver as --exe=FILE; its build line is in ladder_newton.cpp")
+        raise SystemExit("give the solver as --exe=FILE; ladder_n.py says how to build it")
     M = int(OPT.get("m", 9))
     K = (M + 1) // 2
     a = float(np.exp((8 - np.pi * w / 2 - lc.math.lgamma(J + 1)) / J) / 2)
@@ -254,7 +254,7 @@ def held(out, w, J, As):
         Y, Z = Y * q, Z * q
         lc.write(f"{out}/held.in", M, J, a, w, Y, Z)
         t = subprocess.run(
-            ["nice", "-n", "10", lc.EXE, f"{out}/held.in", f"{out}/held.out", "1", "1", "40"],
+            ["nice", "-n", "10", lc.EXE, f"{out}/held.in", f"{out}/held.out", "0", "1", "1", "40", "1e-20"],
             capture_output=True,
             text=True,
         )
@@ -338,6 +338,7 @@ def across(start, J, As):
                 lc.EXE,
                 f"{tmp}/across.in",
                 f"{tmp}/across.out",
+                "0",
                 "1",
                 OPT.get("threads", "2"),
                 "20",
@@ -384,11 +385,10 @@ def fixed(path, w, J, M, size, ks):
         q = A / abs(Y[0, 0])
         lc.write(f"{out}/in", M, J, a, w, Y * q, Z * q)
         t = subprocess.run(
-            ["nice", "-n", "10", lc.EXE, f"{out}/in", f"{out}/out"]
-            + (["0"] if "dd" in OPT else [])
-            + ["1", OPT.get("threads", "1"), "30", "1e-14"],
+            ["nice", "-n", "10", lc.EXE, f"{out}/in", f"{out}/out", "0", "1", OPT.get("threads", "1"), "30", "1e-14"],
             capture_output=True,
             text=True,
+            env={**os.environ, "LADDER_NUM": "dd" if "dd" in OPT else "od"},
         )
         if t.returncode:
             raise SystemExit(t.stdout[-300:])
@@ -481,7 +481,6 @@ def settle(state, targets, Js):
     def at(A, Y, Z, J, a, M, exe=None):
         q = A / abs(Y[0, 0])
         lc.write(f"{tmp}/in", M, J, a, w, Y * q, Z * q)
-        dd = ["0"] if "dd" in OPT and not exe else []  # ladder_newton_n takes n first, 0 for infinity
         run = [
             "nice",
             "-n",
@@ -489,13 +488,14 @@ def settle(state, targets, Js):
             exe or lc.EXE,
             f"{tmp}/in",
             f"{tmp}/out",
-            *dd,
+            "0",
             "1",
             OPT.get("threads", "1"),
             "30",
             "1e-14" if exe else OPT.get("tol", "1e-14"),
         ]
-        t = subprocess.run(run, capture_output=True, text=True)
+        env = {**os.environ, "LADDER_NUM": "dd" if "dd" in OPT and not exe else "od"}
+        t = subprocess.run(run, capture_output=True, text=True, env=env)
         if t.returncode:
             print(t.stdout[-1500:], flush=True)
             return None
@@ -556,7 +556,7 @@ def digits(states):
         k = law.brentq(lambda k: law.power(k) - (np.abs(Y[0]) ** 2).sum() / 2 / w**2, 1e-4, 0.99999)
         big, size = [], 0
         for e in ("0", "1e-30"):
-            run = ["nice", "-n", "10", lc.EXE, f, "/dev/null", "1", OPT.get("threads", "1"), "1"]
+            run = ["nice", "-n", "10", lc.EXE, f, "/dev/null", "0", "1", OPT.get("threads", "1"), "1", "1e-20"]
             t = subprocess.run(run, capture_output=True, text=True, env={**os.environ, "LADDER_NOISE": e}).stdout
             big.append(float(re.search(r"step (\S+)", t)[1]))
             size = abs([complex(*map(float, x.split()[1:])) for x in t.splitlines() if x.startswith("g ")][-1])

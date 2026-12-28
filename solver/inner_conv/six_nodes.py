@@ -28,7 +28,7 @@ direct solves the D given in the same way, for rows of main's table that the pol
 A D already in CSV is skipped, so an interrupted run goes on.  The solutions are all of solution 6.
 The table solver/inner_conv/data/nodes_six.csv is written from solver/inner_conv by
     python3 six_nodes.py nodes OUT data/nodes_six.csv --seeds=OUT/seeds,OUT/start/w6
-with the built ladder_newton_n at OUT/bin/ladder_newton_e, then by direct at D 71.8419711486, 62.9734504976 and 200 and by low
+with the built ladder/ (ladder_n.py), then by direct at D 71.8419711486, 62.9734504976 and 200 and by low
 (--from=46,47.2252,48.8216 --J=250 --a=0.03 --da=0 --mstep=40) at D 40 42 38, and (--from=46,47.2252,48.8216 --mstep=34,26,22) at
 D 34 31 28 26, with --J=250 --mstep=22 at D 24 22 (both also write data/low_six_a.csv), by mstep at D 31, with --J=last --M=49,57 --mstep=20 at D 20
 (with OUT/start/low_D20.txt, the same D at M 41, J 290), with --J=back --da=0.001 --M=49,57 and --mstep at every D from D 19 to 15, and with --J=next --da=0.002 --M=49,57 at D 14.
