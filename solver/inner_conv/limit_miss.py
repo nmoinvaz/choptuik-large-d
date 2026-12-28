@@ -278,9 +278,107 @@ def order(out, kmin=KMIN):
     return 0
 
 
+# Item 3.  A candidate q collapses the gaps when one smooth curve g(q) describes every solution.  Statistic R: each solution in turn is left out, the others' rows (pooled, ten quantile bins in ln q) predict
+# its gaps by interpolation, and R is the root mean square error over solutions, each solution counting once.  Null: the solutions' labels shuffled, that is, each solution keeps its gaps and takes the q of
+# another solution (resampled to its number of rows): the same R with no link between q and the gap.  Bars, written before the test: a candidate collapses the gaps if R <= 0.5 sd(gap) and R <= 0.5 times the
+# median shuffled R, with at most 1% of 400 shuffles at or below R.
+PBAR = (0.1, 0.25)      # planted test: the planted candidate's R/sd at most the first, each other of nu, x, 1/n at least the second (theta_0 is a function of x here and is not asked to differ from it)
+CBARS = dict(sd=0.5, shuffled=0.5, p=0.01, shuffles=400)
+CANDS = {"nu": lambda r: r["nu"], "nu_over_theta0": lambda r: r["nu"] / r["th"], "x": lambda r: r["x"], "inv_n": lambda r: 1 / (r["D"] - 2), "omega": lambda r: r["w"]}
+
+
+def groups(rows, cand, key, kmin, tol=0.05):
+    out = {}
+    for k in sorted({r["k"] for r in rows if r["k"] >= kmin}):
+        v = thin([r for r in rows if r["k"] == k], tol)
+        if len(v) >= 5: out[k] = (np.array([CANDS[cand](r) for r in v]), np.array([r[key] for r in v]))
+    return out
+
+
+def loso(q, g):
+    """R of the docstring: q, g are {solution: array}"""
+    err = []
+    for k in q:
+        pq = np.concatenate([np.log(q[j]) for j in q if j != k]); pg = np.concatenate([g[j] for j in q if j != k]); o = np.argsort(pq); pq, pg = pq[o], pg[o]
+        edges = np.array_split(np.arange(len(pq)), 10); mq = np.array([pq[e].mean() for e in edges]); mg = np.array([pg[e].mean() for e in edges]); lq = np.log(q[k]); ok = (lq >= mq[0]) & (lq <= mq[-1])
+        if ok.sum() >= 3: err.append(np.mean((g[k][ok] - np.interp(lq[ok], mq, mg)) ** 2))
+    return math.sqrt(np.mean(err)) if err else float("nan")
+
+
+def shuffled(q, g, rng):
+    ks = list(q); perm = list(rng.permutation(len(ks))); sh = int(rng.integers(1, len(ks))); perm = [perm[(i + sh) % len(ks)] for i in range(len(ks))]; out = {}
+    for i, k in enumerate(ks):
+        src = q[ks[perm[i]]]; n = len(g[k]); out[k] = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(src)), src)
+    return out
+
+
+def collapse_stat(q, g, shuffles, seed=7):
+    rng = np.random.default_rng(seed); R = loso(q, g); allg = np.concatenate(list(g.values())); sd = float(np.std(allg)); rs = []
+    for _ in range(shuffles):
+        qs = shuffled(q, g, rng); rs.append(loso(qs, g))
+    rs = np.array([v for v in rs if v == v])
+    return dict(R=R, sd=sd, shuf_median=float(np.median(rs)), p=float(np.mean(rs <= R)), n=len(q), rows=len(allg), collapse=bool(R <= CBARS["sd"] * sd and R <= CBARS["shuffled"] * np.median(rs) and np.mean(rs <= R) <= CBARS["p"]))
+
+
+def planted_collapse(rows, seed=3, kmin=6):
+    """gaps made from a function of one candidate (g = 0.3 + 2 q, noise 1% of its spread): that candidate must collapse them and no other may.  Returns {planted: {candidate: stat}}"""
+    out = {}
+    rng = np.random.default_rng(seed)
+    for pc in ("nu", "x", "inv_n"):
+        fake = [dict(r, g=0.3 + 2 * CANDS[pc](r)) for r in rows]; sd = np.std([r["g"] for r in fake])
+        for r in fake: r["g"] += 0.01 * sd * rng.normal()
+        out[pc] = {c: collapse_stat(*(lambda gr: ({k: v[0] for k, v in gr.items()}, {k: v[1] for k, v in gr.items()}))(groups(fake, c, "g", kmin)), 100) for c in ("nu", "x", "inv_n", "nu_over_theta0")}
+    return out
+
+
+def state_rows():
+    out = []
+    for r in csv.DictReader(open(TABLE_ALL)):
+        if r["theta0_state"]: out.append(dict(k=int(r["solution"]), D=float(r["D"]), x=float(r["x"]), w=float(r["omega"]), nu=float(r["nu"]), th=float(r["theta0_state"]), size=float(r["size_gap_state"]), phase=float(r["phase_gap_state_turns"])))
+    return out
+
+
+def linear_stat(q, y, shuffles, seed=11):
+    """root mean square residual of y = a + b q, and the same with the pairing of q and y shuffled"""
+    rms = lambda q_: float(np.sqrt(np.mean((y - np.polyval(np.polyfit(q_, y, 1), q_)) ** 2)))
+    rng = np.random.default_rng(seed); R = rms(q); rs = np.array([rms(rng.permutation(q)) for _ in range(shuffles)]); sd = float(np.std(y))
+    return dict(R=R, sd=sd, shuf_median=float(np.median(rs)), p=float(np.mean(rs <= R)), collapse=bool(R <= CBARS["sd"] * sd and np.mean(rs <= R) <= CBARS["p"]))
+
+
+def state_collapse(lines):
+    rows = state_rows(); cands = {"nu": lambda r: r["nu"], "nu_over_theta0": lambda r: r["nu"] / r["th"], "x": lambda r: r["x"], "inv_n": lambda r: 1 / (r["D"] - 2), "omega": lambda r: r["w"], "theta0": lambda r: r["th"]}
+    for key in ("phase", "size"):
+        y = np.array([r[key] for r in rows])
+        if key == "size": y = y[[r["th"] > 0.005 for r in rows]]
+        for c, fn in cands.items():
+            q = np.array([fn(r) for r in rows if key == "phase" or r["th"] > 0.005]); st = linear_stat(q, y, 2000)
+            lines.append([key + "_gap_state", c, "", len({r["k"] for r in rows}), len(y), f"{st['R']:.4f}", f"{st['sd']:.4f}", f"{st['R'] / st['sd']:.3f}", f"{st['shuf_median']:.4f}", f"{st['R'] / st['shuf_median']:.3f}", f"{st['p']:.4f}", int(st["collapse"])]); print(*lines[-1], flush=True)
+
+
+def collapse(out, kmin=6):
+    rows = load_table(kmin=3); lines = []; ok = True
+    pl = planted_collapse(rows, kmin=kmin)
+    for pc, res in pl.items():
+        rs = {c: v["R"] / v["sd"] for c, v in res.items()}; good = rs[pc] <= PBAR[0] and all(rs[c] >= PBAR[1] for c in ("nu", "x", "inv_n") if c != pc); ok &= good
+        print(f"planted g = f({pc}): R/sd " + ", ".join(f"{c} {v:.3f}" for c, v in rs.items()) + ("" if good else f"  FAILS (bar: {pc} <= {PBAR[0]}, the others of nu, x, inv_n >= {PBAR[1]})"), flush=True)
+    if MUT == "nonull": ok = False
+    if not ok: print("the planted collapse fails: the tests of the data are not read"); return 1
+    for key in ("size_gap", "miss"):
+        kk = "gap" if key == "size_gap" else "miss"
+        for c in ("nu", "nu_over_theta0", "x", "inv_n", "omega"):
+            gr = groups(rows, c, kk, kmin); st = collapse_stat({k: v[0] for k, v in gr.items()}, {k: v[1] for k, v in gr.items()}, CBARS["shuffles"])
+            lines.append([key, c, kmin, st["n"], st["rows"], f"{st['R']:.4f}", f"{st['sd']:.4f}", f"{st['R'] / st['sd']:.3f}", f"{st['shuf_median']:.4f}", f"{st['R'] / st['shuf_median']:.3f}", f"{st['p']:.4f}", int(st["collapse"])])
+            print(*lines[-1], flush=True)
+    state_collapse(lines)
+    f = open(out, "w", newline="") if out else sys.stdout; w_ = csv.writer(f, lineterminator="\n")
+    w_.writerow(["quantity", "candidate", "min_solution", "solutions", "rows", "R", "sd_of_gap", "R_over_sd", "R_shuffled_median", "R_over_shuffled", "p_shuffled_at_or_below", "collapses"]); w_.writerows(lines)
+    return 0
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[:1] == ["inputs"]: inputs(KW["refined"], KW.get("csv", ""))
     elif a[:1] == ["order"]: sys.exit(order(KW.get("csv", ""), int(KW.get("kmin", KMIN))))
+    elif a[:1] == ["collapse"]: sys.exit(collapse(KW.get("csv", ""), int(KW.get("kmin", 6))))
     elif a[:1] == ["table"]: table(KW.get("csv", ""), KW.get("states"))
     else: sys.exit(__doc__)
