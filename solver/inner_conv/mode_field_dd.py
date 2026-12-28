@@ -4,19 +4,36 @@
 mode_field.py forms the arrays c (the product by the k-th coefficient of c) and d (the inverse of the truncated product by c, a power at a time) in float64, and
 factorizes the pencil M(z) in float64.  From about solution 15 on that loses the low rates: a pair and its copy 2 i omega apart disagree by 5e-4 and more.  Here
 
-  * c and d are formed from the state's decimal digits with python-flint balls at --prec bits (192 and up) and rounded once to double-double.  The balls' radii
-    are kept: the largest is printed.  Hand-over: omega and Y are the decimal strings of the file, a is the double of the file's first line (--a=decimal takes its
-    digits as written);
-  * the pencil of mode_field.py (State.pencil) is formed in double-double, a column of blocks at a time, as the transpose T = M^T that multidouble's HessenbergCLu
-    wants (block Hessenberg: row block g holds the blocks (j, g) of M for j >= g - 1);
-  * refine is Newton on g(z), [[M, c], [b^T, 0]] [x; g] = [0; 1] as in State.newton, with the residual of every solve in double-double.  The correction comes first
-    from a float64 LU of the same matrix (preconditioner); where that does not contract, from HessenbergCLu on the double-double entries (--factor=dd).
+  * c and d are formed from the state's decimal digits with python-flint balls and rounded once to double-double (StateDD).  The precision is 192 bits and up,
+    set from J so that the largest ball radius stays below 1e-40 (--prec=BITS fixes it and skips that test); the radius is printed.  omega and Y are the decimal
+    strings of the file, a the double of the file's first line.  The d recursion widens the balls about 0.4 digits a power, while the values move far less
+    (J 60: radius 3e-36 at 192 bits, values equal to 6e-47 against 320 bits), so the default is cautious and slow: --prec=256 is enough up to J 100;
+  * the pencil of mode_field.State.pencil is formed in double-double a column of blocks at a time (Pencil), as the transpose T = M^T that multidouble's
+    HessenbergCLu reads (block Hessenberg: row block g holds the blocks (j, g) of M, j >= g - 1).  Its rows are made on demand: no dense matrix is held;
+  * newton refines a root by Newton on the eigenpair, M(z) x = 0, w^H x = 1.  The residual M(z) x is formed in double-double from the exact entries and the
+    correction comes from the bordered matrix [[M, M' x], [w^H, 0]] of one factorization: a float64 LU (mode_hlu.HessLU, dense, up to --limit64 = 3000 unknowns)
+    or multidouble's HessenbergCLu, chord Newton until the steps stop falling.  Newton on the bordered g(z) of State.newton, which the task named, was tried first:
+    at J 120, n 44, tj 0.7 its g is 3e-17 both 1e-6 and 1e-4 from the root while g' at the root is 0.07, so a step from 3e-4 away jumps to another root;
+  * around is mode_field.State.around with solves in double-double; logdet is the log of the double-double LU's pivots; walk, spectrum and table are mode_field.py's
+    own, run on this State (the solves are the only change).
 
-    mode_field_dd.py entries STATE --J= --M= [--prec=192] [--tj=0.7]    the exact c and d: radii, and the float64 State's distance from them
-    mode_field_dd.py check STATE [--mutate=term|f64|q]                  M(z) in double-double against State.pencil's float64 (small block), and against det(z - L)
-    mode_field_dd.py ...                                                (see the sections below)
+    mode_field_dd.py spectrum STATE --J= --M= --out=DIR [--start=FORECAST.csv] [--cache=DIR] [--factor=f64|dd|auto] [--mutate=f64|term|q] [--procs=N] [mode_field.py's options]
+    mode_field_dd.py walk STATE --J= --M= --out=DIR --list=SPECTRUM.json [--cache=DIR] [--pieces=48] [--procs=N]
+    mode_field_dd.py table DIR [--csv=...]                     (as mode_field.py's)
+    mode_field_dd.py diff A.json --with=B.json [--max=] [--min=]   the roots of two spectrum files against each other
+    mode_field_dd.py f64 STATE --list=SPECTRUM.json [--tj=0.7] [--offset=1e-4] [--max=]   float64's Newton from each double-double root: its distance
+    mode_field_dd.py check STATE [--J=8 --M=7] [--mutate=term|q|f64]
+    mode_field_dd.py entries STATE --J= --M= [--prec=]         the balls' radius and how far float64's c and d are from the exact ones
+    mode_field_dd.py tj STATE --J= --M= [--tjs=0.5,0.6,0.7,0.8,0.9] [--entries=f64,exact64,dd] [--target=Z]    the roots nearest to Z (default i omega) at each scaling
+    mode_field_dd.py bench STATE --J= --M= [--keep=0|1] [--prec=192]    one factorization: seconds, peak memory
 
---mutate=f64 rounds the entries to float64 before everything else: the float64 errors come back.  --mutate=term leaves a term out of M: check fails."""
+--cache=DIR keeps the exact arrays (c, d) of each block in an npz, so that a pool's workers read them (default: a folder in the temporary directory).  Without
+--start, spectrum takes its starts from the dense float64 eigenvalues of the exact entries rounded to float64, as mode_field.py does, which is only for blocks
+below about 3000 unknowns; with --start=FORECAST.csv (columns rate, swing) it uses `around`.  RAYON_NUM_THREADS sets the threads of multidouble's kernel.
+
+check compares M(z) with flint's block by block (1e-27 of the largest entry), det M with det(z - L) of float64's dense L (1e-9), and a root with float64's (1e-9);
+--mutate=term leaves a term out of M, q halves the Q term, f64 rounds the entries to float64: each must exit 1.  Numerical evidence, not a certificate.
+"""
 import hashlib
 import os
 import sys
@@ -407,7 +424,7 @@ class FieldDD:
         s.sha, s.a, s.omega, s.J, s.M, s.n, s.N, s.mu = s.S.sha, s.S.a, s.S.omega, s.S.J, s.S.M, s.S.n, s.S.N, s.S.mu
         s.c = s.S.c[0] + 1j * s.S.c[2]
         s.k = s.S.k
-        s.states, s.pencils, s.stats = {"": s.S}, {}, {}
+        s.states, s.pencils, s.stats, s.done = {"": s.S}, {}, {}, {}
         s.limit64 = int(os.environ.get("MODE_FIELD_DD_LIMIT64", 3000))
         s.cache_rows = int(os.environ.get("MODE_FIELD_DD_ROWS", 10000))
 
@@ -458,7 +475,12 @@ class FieldDD:
         of State.newton needs border vectors that are the eigenvectors, and even then g is a pole beside its zero at J 120: see notes in the module docstring)"""
         P = s.pencil_of(tj, mutate)
         N = P.N
-        z4 = dd_complex(complex(z))
+        for (t0, m0, z0), (z4, size, xd, stats) in s.done.items():
+            if t0 == float(tj) and m0 == mutate and abs(z0 - complex(z)) < 1e-9 and size < 1e-12:
+                s.root, s.eigenvector, s.stats = z4, xd, stats
+                return dd_value(z4), size
+        start = complex(z)
+        z4 = dd_complex(start)
         kind = s.kind if s.kind != "auto" else ("f64" if N + 1 <= s.limit64 else "dd")
         s.stats = dict(factorizations=0, kind=kind, switched=0, residual=None)
         f0 = factor(P, z4, None, None, kind)
@@ -469,7 +491,7 @@ class FieldDD:
         del f0
         xd = cfrom_(x)
         w = x / np.vdot(x, x).real
-        f, last, size, ratio, hist = None, np.inf, np.inf, 0.0, []
+        f, last, size, ratio, hist, bad = None, np.inf, np.inf, 0.0, [], 0
         for it in range(steps):
             rows = s.m_rows(P, z4)
             r = s.m_mul(P, z4, xd, rows)
@@ -494,6 +516,9 @@ class FieldDD:
             s.stats["residual"] = float(np.linalg.norm(ctop_(r)) / np.linalg.norm(ctop_(xd)))
             if size < 1e-27 or (size > last / 2 and size < 1e-20 and it > 2):
                 break
+            bad = bad + 1 if it >= 2 and size > 1e-4 and size > last / 2 else 0
+            if bad >= 2:                                                # not contracting: a start that is no root's
+                break
             if ratio > 0.1 and size > 1e-6:
                 f = None
             last = size
@@ -502,6 +527,7 @@ class FieldDD:
                 f = None
         s.root = z4; s.eigenvector = xd
         s.stats.update(steps=it + 1, last_step=size, sizes=hist)
+        s.done[(float(tj), mutate, start)] = s.done[(float(tj), mutate, dd_value(z4))] = (z4, size, xd, dict(s.stats))
         return dd_value(z4), size
 
     def around(s, z, tj, count=8, basis=48, mutate=""):
@@ -594,7 +620,7 @@ def check(path, kw):
     D = FieldDD.__new__(FieldDD)
     ev = np.linalg.eigvals(F.dense(0.7))
     z0 = min((z for z in ev if z.real > -1.5 and abs(z.imag) < 3), key=lambda z: -z.real)
-    D.path, D.cache, D.kind, D.states, D.pencils, D.stats = path, None, "auto", {"": st}, {}, {}
+    D.path, D.cache, D.kind, D.states, D.pencils, D.stats, D.done = path, None, "auto", {"": st}, {}, {}, {}
     D.S = st; D.J, D.M, D.n, D.N, D.limit64, D.cache_rows = J, M, st.n, st.N, 3000, 10000
     zr, _ = D.newton(z0 + 1e-3, 0.7, "" if mutate == "f64" else mutate)
     zf, _ = F.newton(z0, 0.7)
@@ -686,6 +712,54 @@ def diff(a, kw):
     return 0 if ok else 1
 
 
+def f64_errors(path, kw):
+    """float64's own Newton (mode_field.State.newton, float64 entries) from each root of a spectrum file (--list=, double-double or float64 values) moved by --offset
+    (default 1e-4) at --tj (default 0.7): how far the float64 pencil's roots are from the double-double ones, root by root; exit 1 if --max is given and exceeded"""
+    ref = json.load(open(kw["list"]))
+    J, M = ref["J"], ref["M"]; tj = float(kw.get("tj", 0.7)); off = float(kw.get("offset", 1e-4))
+    F = STATE64(path, J, M)
+    if F.sha != ref["state_sha256"] if hasattr(F, "sha") else False:
+        raise SystemExit("--list is of another state")
+    worst = 0.0
+    rows = []
+    for e in sorted(ref["eigen"], key=lambda e: -e["re"]):
+        z = complex(e["re"], e["im"])
+        if abs(z.imag) > F.omega * float(kw.get("top", 1.05)) or z.imag < -1e-9 or z.real < float(kw.get("line", -1.5)):
+            continue
+        t = time.time()
+        z64, dz = F.newton(z + off, tj, "", 12)
+        rows.append((z, abs(z64 - z), dz))
+        worst = max(worst, abs(z64 - z))
+        say(f"  lam {z.real:+.9f} {z.imag:+.9f}i  float64 root {abs(z64 - z):.1e} away (step {dz:.1e}, {time.time() - t:.0f} s)")
+    say(f"largest {worst:.2e} over {len(rows)} roots at tj {tj}")
+    ok = worst <= float(kw.get("max", np.inf))
+    say(("PASS" if ok else "FAIL") + " f64")
+    return 0 if ok else 1
+
+
+def gather_dd(S, shifts, tj, reach, mutate=""):
+    """mode_field.gather with each Arnoldi value polished by Newton at once and kept only if the polish converges (to 1e-12, within 0.3 of the value): the values
+    that fail are float64 noise of the Krylov vectors, not roots (J 120: 0.03 to 0.1 from the known rate at Im omega); the polished roots are cached for refine"""
+    found = []
+    for z in sorted((z for z in shifts if z.imag >= 0), key=lambda z: (-z.real, z.imag)):
+        if any(abs(z - w) < 0.05 for w in found):
+            continue
+        t = time.time()
+        cand = sorted((w for w in S.around(z + 0.01 + 0.01j, tj, mutate=mutate) if abs(w - z) < reach), key=lambda w: abs(w - z))
+        new, dropped = [], 0
+        for w in cand:
+            if any(abs(w - v) < 1e-4 for v in found + new):
+                continue
+            r, size = S.newton(w, tj, mutate, 12)
+            if size < 1e-12 and abs(r - w) < 0.3 and not any(abs(r - v) < 1e-6 for v in found + new):
+                new.append(r)
+            else:
+                dropped += 1
+        found += new
+        say(f"  near L {z.real + 2:.3f} {z.imag:+.3f}i, {time.time() - t:.0f} s: " + ", ".join(f"{w.real + 2:.6f} {w.imag:+.6f}i" for w in new) + (f"; {dropped} values dropped" if dropped else ""))
+    return found + [w.conjugate() for w in found if w.imag > 1e-6 and not any(abs(w.conjugate() - v) < 1e-4 for v in found)]
+
+
 def patched(cmd, path, kw):
     """mode_field.py's spectrum, walk and table with this module's State: the solves are double-double"""
     os.environ["MODE_FIELD_DD_CACHE"] = os.path.abspath(kw.get("cache") or os.path.join(tempfile.gettempdir(), "mode_field_dd_cache"))
@@ -693,6 +767,7 @@ def patched(cmd, path, kw):
         os.environ["MODE_FIELD_DD_FACTOR"] = kw["factor"]
     mf.State = lambda p, J, M: FieldDD(p, J, M)
     mf.attach = attach
+    mf.gather = gather_dd
     return dict(spectrum=mf.spectrum, walk=mf.walk, table=mf.table)[cmd](path, kw)
 
 
@@ -702,12 +777,12 @@ def attach(path, J, M):
 
 def main():
     arg, kw = options(sys.argv[1:])
-    if len(arg) != 2 or arg[0] not in ("check", "entries", "bench", "tj", "diff", "spectrum", "walk", "table"):
+    if len(arg) != 2 or arg[0] not in ("check", "entries", "bench", "tj", "diff", "f64", "spectrum", "walk", "table"):
         print(__doc__)
         return 2
     if arg[0] in ("spectrum", "walk", "table"):
         return patched(arg[0], arg[1], kw)
-    return dict(check=check, entries=entries, bench=bench, tj=scan_tj, diff=diff)[arg[0]](arg[1], kw)
+    return dict(check=check, entries=entries, bench=bench, tj=scan_tj, diff=diff, f64=f64_errors)[arg[0]](arg[1], kw)
 
 
 if __name__ == "__main__":
