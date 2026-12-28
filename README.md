@@ -441,7 +441,7 @@ Questions that recent papers ask. Each answer holds in the range it names.
 | Does γ tend to 0 as D → 3?[^5] | It stops falling: [lowest](#the-critical-exponent), 0.0681, near D = 3.0000111 |
 | Does γ tend to 1/2 at large D?[^5] | Yes: the growth rate at D = ∞ is [certified](#what-is-proved-and-how) |
 | Is the Cauchy horizon as smooth at large D as at D = 4?[^23] | Smoother: the power is about [(D − 2)/2](#past-the-light-cone) |
-| Are there solutions whose field also climbs with each echo?[^5] | None found: none [splits off](notes/WINDING_MODES.md) a known solution in the cases tested |
+| Are there solutions whose field also climbs with each echo?[^5] | None found: none [splits off](notes/WINDING_MODES.md) solutions 1 to 10 in the cases tested |
 
 Apart from the certified rate these answers are numerical evidence.
 [notes/LIT_REVIEW.md](notes/LIT_REVIEW.md) (addendum of 27 December 2026) says who asks what, and where.

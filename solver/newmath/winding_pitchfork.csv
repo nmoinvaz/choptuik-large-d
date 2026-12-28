@@ -55,6 +55,33 @@ rate,7,inf,mode_field,"110,37",,,2.000000000,,killed_by_T,ok,spec/s7/spectrum_J1
 rate,7,inf,mode_field,"110,37",,,1.000000000,,killed_by_T,ok,spec/s7/spectrum_J110_M37.json
 rate,7,inf,mode_field,"110,37",,,-0.000000000,,shift_of_phi,ok,spec/s7/spectrum_J110_M37.json
 rate,7,inf,mode_field,"110,37",,,-0.985019921,,rate,ok,spec/s7/spectrum_J110_M37.json
+rate,8,inf,mode_field,"110,37",,,2.000000000,,killed_by_T,near_top_exit_1,spec/s8/spectrum_J110_M37.json
+rate,8,inf,mode_field,"110,37",,,1.000000085,,killed_by_T,near_top_exit_1,spec/s8/spectrum_J110_M37.json
+rate,8,inf,mode_field,"110,37",,,-0.001106783,,shift_of_phi,near_top_exit_1,spec/s8/spectrum_J110_M37.json
+rate,8,inf,mode_field,"110,37",,,-0.834230000,,rate,near_top_exit_1,spec/s8/spectrum_J110_M37.json
+rate,8,inf,mode_field,"130,41",,,2.000000000,,killed_by_T,ok,spec/s8/spectrum_J130_M41.json
+rate,8,inf,mode_field,"130,41",,,0.999999999,,killed_by_T,ok,spec/s8/spectrum_J130_M41.json
+rate,8,inf,mode_field,"130,41",,,-0.000000690,,shift_of_phi,ok,spec/s8/spectrum_J130_M41.json
+rate,8,inf,mode_field,"130,41",,,-0.915594878,,rate,ok,spec/s8/spectrum_J130_M41.json
+rate,9,inf,mode_field,"120,41",,,2.000000000,,killed_by_T,ok,spec/s9/spectrum_J120_M41.json
+rate,9,inf,mode_field,"120,41",,,1.000000185,,killed_by_T,ok,spec/s9/spectrum_J120_M41.json
+rate,9,inf,mode_field,"120,41",,,-0.002062415,,shift_of_phi,ok,spec/s9/spectrum_J120_M41.json
+rate,9,inf,mode_field,"120,41",,,-0.752850444,,rate,ok,spec/s9/spectrum_J120_M41.json
+rate,9,inf,mode_field,"140,45",,,2.000000000,,killed_by_T,ok,spec/s9/spectrum_J140_M45.json
+rate,9,inf,mode_field,"140,45",,,1.000000001,,killed_by_T,ok,spec/s9/spectrum_J140_M45.json
+rate,9,inf,mode_field,"140,45",,,0.000007050,,shift_of_phi,ok,spec/s9/spectrum_J140_M45.json
+rate,9,inf,mode_field,"140,45",,,-0.860724286,,rate,ok,spec/s9/spectrum_J140_M45.json
+rate,10,inf,mode_field,"130,41",,,2.000000000,,killed_by_T,near_top_exit_1,spec/s10/spectrum_J130_M41.json
+rate,10,inf,mode_field,"130,41",,,1.000000287,,killed_by_T,near_top_exit_1,spec/s10/spectrum_J130_M41.json
+rate,10,inf,mode_field,"130,41",,,-0.003513882,,shift_of_phi,near_top_exit_1,spec/s10/spectrum_J130_M41.json
+rate,10,inf,mode_field,"150,47",,,2.000000000,,killed_by_T,ok,spec/s10/spectrum_J150_M47.json
+rate,10,inf,mode_field,"150,47",,,1.000000022,,killed_by_T,ok,spec/s10/spectrum_J150_M47.json
+rate,10,inf,mode_field,"150,47",,,0.000048225,,shift_of_phi,ok,spec/s10/spectrum_J150_M47.json
+rate,10,inf,mode_field,"150,47",,,-0.810827891,,rate,ok,spec/s10/spectrum_J150_M47.json
+rate,10,inf,mode_field,"165,51",,,2.000000000,,killed_by_T,ok,spec/s10/spectrum_J165_M51.json
+rate,10,inf,mode_field,"165,51",,,0.999999990,,killed_by_T,ok,spec/s10/spectrum_J165_M51.json
+rate,10,inf,mode_field,"165,51",,,0.000036111,,shift_of_phi,ok,spec/s10/spectrum_J165_M51.json
+rate,10,inf,mode_field,"165,51",,,-0.817369329,,rate,ok,spec/s10/spectrum_J165_M51.json
 multiplicity,1,inf,mode_field,"60,31",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
 multiplicity,2,inf,mode_field,"60,31",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
 multiplicity,3,inf,mode_field,"70,31",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
@@ -62,6 +89,13 @@ multiplicity,4,inf,mode_field,"80,31",circle radius 0.3 round -2 + i omega,,1.00
 multiplicity,5,inf,mode_field,"90,31",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
 multiplicity,6,inf,mode_field,"110,35",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
 multiplicity,7,inf,mode_field,"110,37",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult.csv
+multiplicity,8,inf,mode_field,"110,37",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult_8_110.csv
+multiplicity,8,inf,mode_field,"130,41",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult_8_130.csv
+multiplicity,9,inf,mode_field,"120,41",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult_9_120.csv
+multiplicity,9,inf,mode_field,"140,45",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult_9_140.csv
+multiplicity,10,inf,mode_field,"130,41",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult_10_130.csv
+multiplicity,10,inf,mode_field,"150,47",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult_10_150.csv
+multiplicity,10,inf,mode_field,"165,51",circle radius 0.3 round -2 + i omega,,1.000000,1,shift_of_phi,ok,mult_10_165.csv
 scan,1,45.05,mode_pilot,"36,17","L in [-0.95, 2.95] step 0.1 on Im = omega",-0.95,,0,,ok,scans/scans.csv
 scan,1,45.05,mode_pilot,"36,17","L in [-1.95, -1.05] step 0.05 on Im = omega",-1.95,,0,,ok,scans/scans_refined.csv
 scan,1,45.05,mode_pilot,"36,17","L in [-0.995, -0.85] step 0.005 on Im = omega",-0.995,,0,,ok,scans/scans_pole.csv

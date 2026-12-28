@@ -429,11 +429,11 @@ listed in 3.4.
 **Verdict.** No winding branch is found at an echoing solution, and none starts at solution 1 for any real
 $`D \ge 10026/13`$ or at $`D = \infty`$ (*certified*, 3.2). A branch needs a mode of rate 0 in the opposite parity
 (1.4). The linearized equations have one, the constant shift of $`\phi`$, which every solution has at every $`D`$ and
-which is no branch (3.1). Besides it, the real opposite-parity rate nearest to 0 at $`D = \infty`$ is at least 0.93
-below 0 for solutions 1 to 7. For solution 1 it rises from $`-1.3817`$ ($`D = \infty`$) to $`-1.11`$ ($`D = 70`$) and
-$`-0.895`$ ($`D = 4`$, RT) with no sign change, and hp counts at $`D`$ 8.25 to 61 find no zero right of
-$`\mathrm{Re}\,\lambda = -0.06`$ to $`-0.15`$. *Status:* numerical evidence, except solution 1 at $`D \ge 772`$. Not
-covered: 3.4.
+which is no branch (3.1). Besides it, the real opposite-parity rate nearest to 0 at $`D = \infty`$ is at least 0.92
+below 0 for solutions 1 to 7 and at least 0.75 for solutions 8 to 10. For solution 1 it rises from $`-1.3817`$
+($`D = \infty`$) to $`-1.11`$ ($`D = 70`$) and $`-0.895`$ ($`D = 4`$, RT) with no sign change, and hp counts at $`D`$
+8.25 to 61 find no zero right of $`\mathrm{Re}\,\lambda = -0.06`$ to $`-0.15`$. *Status:* numerical evidence, except
+solution 1 at $`D \ge 772`$. Not covered: 3.4.
 
 ### 3.1 The dictionary
 
@@ -466,7 +466,7 @@ constant and $`g`$ at $`7\times10^{-12}`$ (solution 1, block (40, 41)); at $`\la
 So **the constant shift of $`\phi`$ is a mode of $`(\delta\phi, g)`$ and not of $`K`$, which carries $`d\phi`$: a
 symmetry that moves no $`d\phi`$, no branch.** A winding branch is its partner $`\delta\phi = \kappa\tau + \dots`$,
 which makes $`-2 + i\omega`$ a double zero of det $`M`$. The winding round it is 1 at two radial scalings for solutions
-1 to 7, with one listed eigenvalue inside (`multiplicity`).
+1 to 10, with one listed eigenvalue inside (`multiplicity`).
 
 ### 3.2 What the counts exclude
 
@@ -503,9 +503,19 @@ blocks, no error bound.
 | second | −1.3816654 | −2.0513878 | −1.5935684 | −1.3676720 | −1.2090199 | −1.0784808 | −0.9850199 |
 | spread | $`1\times10^{-7}`$ | $`1\times10^{-4}`$ | $`2\times10^{-3}`$ | $`1.4\times10^{-2}`$ | $`2.8\times10^{-2}`$ | $`4.0\times10^{-2}`$ | $`5.8\times10^{-2}`$ |
 
-The states of solutions 8 to 10 are no use: their periods differ from `solutions_all_D.csv` by $`5\times10^{-6}`$,
-$`4\times10^{-6}`$, $`1.3\times10^{-4}`$, and the copy $`L = 0`$ is not found within 0.5 on solution 8 (solutions 1 to
-7: $`10^{-12}`$, `periods`).
+| solution | 8 | 9 | 10 |
+|---|---|---|---|
+| blocks | (110, 37), (130, 41) | (120, 41), (140, 45) | (150, 47), (165, 51) |
+| nearest $`L < 0`$, first | −0.8342300 | −0.7528504 | −0.8108279 |
+| second | −0.9155949 | −0.8607243 | −0.8173693 |
+| spread | $`8.1\times10^{-2}`$ | $`1.1\times10^{-1}`$ | $`6.5\times10^{-3}`$ |
+
+The states of solutions 8 to 10 were solved again for this with 57 harmonics and 220 powers. Their periods agree with
+`solutions_all_D.csv` to $`4\times10^{-11}`$, $`1.7\times10^{-10}`$ and $`1.5\times10^{-9}`$ of their size. The strip's
+top edge is 1.05 $`\omega`$ for solution 8's second block and 1.08 $`\omega`$ elsewhere. Solution 8's first block ends
+with exit 1 because four dense eigenvalues lie beside the edge at 1.08 $`\omega`$. Solution 10's nearest rate is not
+resolved at (130, 41), so that block is left out of the table. The constant shift of $`\phi`$ is simple on all seven
+blocks (`multiplicity`).
 
 Solution 1 at finite $`D`$ (K program, `scan`, boxes (36, 17) and (44, 17), zeros refined by secants; states below 200
 made here from the 200 state, periods within $`10^{-13}`$ to $`3\times10^{-6}`$ of the table):
@@ -529,7 +539,8 @@ have no state at finite $`D`$ here; solution 2's at 1000 and 300 fail their cont
 - *A count whose strip leaves out the opposite parity:* the strip column of 3.2. RT and `growth_count.py` $`M = 5`$ box
   A have edges right of 0 (`--mutate=edge` reads them as left of 0 and exits 1).
 - *A rate read at one size:* two blocks everywhere. The spread grows with the solution's number, so only the distance of
-  solutions 4 to 7 from 0 (at least 0.9) is a result, not the rate.
-- Not done: solutions 8 to 10 (no converged state here); solutions 2 to 5 at finite $`D`$; $`D`$ between 4 and 70 and
+  solutions 4 to 7 (at least 0.9) and 8 to 10 (at least 0.75) from 0 is a result, not the rate.
+- Not done: solutions 2 to 10 at finite $`D`$; $`D`$ between 4 and 70 and
   between the hp $`D`$; $`D < 4`$; complex opposite-parity pairs (a Hopf-type branch); branches far from an echoing
-  solution. Commands: the docstring of `winding_pitchfork.py`; logs: raw `I1333-pitchfork/`.
+  solution. Commands: the docstring of `winding_pitchfork.py`; logs: raw `I1333-pitchfork/`
+  and `I1333-winding-8-10/`.

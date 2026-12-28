@@ -134,7 +134,7 @@ def scan(path):
 
 
 COLUMNS = ["kind", "solution", "D", "program", "size", "strip", "left_edge", "value", "number", "role", "status", "source"]
-COPY = 1e-3
+COPY = 5e-3                # a copy at a coarse block of solutions 8 to 10 is off by up to 3.6e-3; `multiplicity` shows that no second rate hides within 0.3
 STORED = dict(
     mode_field=os.path.join(ROOT, "solver", "inner_conv", "data", "mode_field.csv"),
     modes_by_solution=os.path.join(ROOT, "solver", "inner_conv", "data", "modes_by_solution.csv"),
@@ -170,7 +170,7 @@ def spectra_rows(dirs):
             om = ref["omega"]
             sol = int(os.path.basename(os.path.dirname(path))[1:])
             for e in ref["eigen"]:
-                if e["im"] > 0 and abs(e["im"] - om) < 1e-5:
+                if e["im"] > 0 and abs(e["im"] - om) < min(5e-3, max(1e-5, 3 * (e["newton_step"] + e["scalings_differ"]))):
                     L = e["re"] + 2
                     role = "rate"
                     if abs(L) < COPY:
@@ -193,9 +193,9 @@ def scan_rows(paths):
     return rows
 
 
-def multiplicity_rows(path):
+def multiplicity_rows(paths):
     rows = []
-    for r in read_csv(path):
+    for path, r in ((p, r) for p in paths.split(",") for r in read_csv(p)):
         sol = int(r["state"][1:].split(".")[0])
         rows.append(["multiplicity", sol, "inf", "mode_field", f"{r['J']},{r['M']}", f"circle radius {r['radius']} round -2 + i omega", "", r["winding_scaling_0.7"],
                      r["listed_inside"], "shift_of_phi", "ok", os.path.basename(path)])
