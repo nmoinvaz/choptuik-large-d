@@ -7,7 +7,9 @@
     far_box_ends_review.py sums                        S_B^2 and S_tot^2 of the l1 conversion, by Hurwitz zeta functions
     far_box_ends_review.py resid KINDA:PATHA[:A:B] --e=1/98 --rho=41/1024    |F| of a center in my own float64 solver of the map of A_all.md 6
     far_box_ends_review.py cone1 POLY.json --box=A,B --e=1/98 [--rho=41/1024]    e |c|_1^2 and e sup c^2 of the polynomial's center at one e, by plain evaluation (float64)
-    far_box_ends_review.py check --data=DIR [--fast] [--mutate=...]     planted checks; each mutation must exit 1 with a FAIL line
+    far_box_ends_review.py cert POLY.json --box=A,B --points=1/98,1/123,1/173 [--rt=6e-13 --pieces=3|16 --plant=P:MU:VAL --tmp=DIR]
+                                                       cone_range.py's certified e m^2 on the pieces of the author's run against my plain value at each point (code under test: cone_range.py)
+    far_box_ends_review.py check --data=DIR [--fast] [--poly=POLY.json --box=A,B] [--mutate=...]     planted checks; each mutation must exit 1 with a FAIL line
 
 KIND is conv (conv.py's npz at the file's rho and e), nkpoly (nk_box.py's poly.json on the box A,B), nkjson (nk_point.py's saved center), as in A_far_box_ends.md 3. This
 program imports nothing from far_box_ends.py, far_box_join.py or far_weighted_block_join.py. It reads data/far_weighted_join.csv, data/far_weighted_cert.csv and
@@ -382,10 +384,41 @@ def check(data, fast):
     return 1 if FAILS else 0
 
 
+def pieces_of(lo, hi, n):
+    """the pieces of the author's runs: n = 16 equal ones, or n = 3: the lower half and the upper half cut in two"""
+    if n == 16: return [(lo + (hi - lo) * i / 16, lo + (hi - lo) * (i + 1) / 16) for i in range(16)]
+    mid = (lo + hi) / 2; q = (mid + hi) / 2; return [(lo, mid), (mid, q), (q, hi)]
+
+
+def plant_tail(poly, out, spec):
+    """the polynomial with one more coefficient Y_(p, mu) rho^p = val (and its mirror -mu) in term 0: p, mu beyond the cone program's window when p > 100 or |mu| > 64 (a planted fault: not a center)"""
+    p, mu, val = spec.split(":"); o = json.load(open(poly)); o["Y"][0] += [[int(p), int(mu), float(val), 0.0, 0.0, 0.0], [int(p), -int(mu), float(val), 0.0, 0.0, 0.0]]; json.dump(o, open(out, "w")); return out
+
+
+def cmd_cert(poly, box, points, rt, n, N, L, procs, plant, tmp):
+    import multiprocessing as mpmod
+    keep = sys.argv; sys.argv = sys.argv[:1]; import cone_range as cr; sys.argv = keep
+    if plant: poly = plant_tail(poly, os.path.join(tmp, "planted_poly.json"), plant)
+    lo, hi = (Fraction(v) for v in box.split(","))
+    with mpmod.get_context("spawn").Pool(procs, initializer=cr.worker_init, initargs=({"c": poly},)) as pool:
+        res = pool.map(cr.interval_job, [("c", a, b, lo, hi, Fraction(rt), N, L, None, False) for a, b in pieces_of(lo, hi, n)], chunksize=1)
+    bad = 0
+    for R in res: print(f"piece [{float(R['lo']):.7f}, {float(R['hi']):.7f}]: " + (f"ok {R['ok']}, nc {float(R['nc']):.7f}, m {float(R['m']):.7f}, e m^2 {float(R['cone']):.7f}" if "cone" in R else f"does not close ({R.get('why')})"))
+    for e in points.split(","):
+        pl = cone_point(poly, (lo, hi), e, NP=150, L=100); hit = [R for R in res if R["lo"] <= Fraction(e) <= R["hi"] and "cone" in R]
+        for R in hit:
+            ok = pl["e_nc2"] <= float(R["cone"]) and pl["nc"] <= float(R["nc"]) * (1 + 1e-9)
+            bad += not say(ok, f"e = {e} (D {float(2 + 1 / Fraction(e)):.2f}): plain e |c|_1^2 {pl['e_nc2']:.7f} (|c|_1 {pl['nc']:.7f}, max c {pl['sup_c']:.5f}) <= certified e m^2 {float(R['cone']):.7f} on [{float(R['lo']):.6f}, {float(R['hi']):.6f}] (nc {float(R['nc']):.7f}); ratio {float(R['cone']) / pl['e_nc2']:.4f}")
+        if not hit: bad += not say(False, f"e = {e}: no piece closes there")
+    print("exit", 1 if bad else 0); return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("args", nargs="*"); ap.add_argument("--e"); ap.add_argument("--norm", default="l1"); ap.add_argument("--rho", default="41/1024")
     ap.add_argument("--J", type=int, default=90); ap.add_argument("--M", type=int, default=33); ap.add_argument("--J0", type=int, default=90); ap.add_argument("--lam", type=float, default=0.7999691981405367)
-    ap.add_argument("--box"); ap.add_argument("--data"); ap.add_argument("--fast", action="store_true"); ap.add_argument("--mutate"); ap.add_argument("--npz"); a = ap.parse_intermixed_args(); MUT[0] = a.mutate
+    ap.add_argument("--box"); ap.add_argument("--data"); ap.add_argument("--fast", action="store_true"); ap.add_argument("--mutate"); ap.add_argument("--npz")
+    ap.add_argument("--points", default="1/98,1/123,1/173"); ap.add_argument("--rt", default="6e-13"); ap.add_argument("--pieces", type=int, default=3); ap.add_argument("--plant"); ap.add_argument("--tmp", default="/tmp")
+    ap.add_argument("--poly"); ap.add_argument("--N", type=int, default=100); ap.add_argument("--L", type=int, default=64); ap.add_argument("--procs", type=int, default=3); a = ap.parse_intermixed_args(); MUT[0] = a.mutate
     if a.mutate not in (None, "shift", "rho", "kappa", "weights", "conj", "unique", "solver", "cone"): print("unknown mutation", a.mutate); return 2
     dd = os.path.join(HERE, "data")
     if a.cmd == "dist": cmd_dist(a.args[0], a.args[1], a.e, a.norm, Fraction(a.rho), a.J, a.M, a.J0, a.lam); return 0
@@ -396,6 +429,7 @@ def main():
         c = load(a.args[0], a.e); rho = Fraction(a.rho); Y = to_array(c, rho, 150, 100); res, ph, _ = Map(float(Fraction(a.e)), float(rho), 150, 100, float(c.w)).residual(Y); print(f"|F|_1 {res:.4e}, phase {ph:.2e}"); return 0
     if a.cmd == "cone1":
         r = cone_point(a.args[0], a.box.split(","), a.e, Fraction(a.rho)); print(json.dumps(r)); return 0
+    if a.cmd == "cert": return cmd_cert(a.args[0], a.box, a.points, a.rt, a.pieces, a.N, a.L, a.procs, a.plant, a.tmp)
     if a.cmd == "check": return check(a.data, a.fast)
     print(__doc__); return 2
 
