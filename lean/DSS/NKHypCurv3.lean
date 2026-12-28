@@ -824,7 +824,7 @@ theorem hcurv_of_nodes3 (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : 
     (g : GrowNums) (Gn : ℝ≥0) {t D : ℝ≥0} (htr : (t : ℝ) = r₂) (ht : t < g.w) (hgw : (g.w : ℝ) = n.fld.wlow) (htest : growStep g t D ≤ D)
     {XA : ℝ} (hXA0 : 0 ≤ XA)
     (hnode : ∀ s : ℝ, |s| ≤ 1 → ∀ ω : ℝ, ω ≠ 0 → (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)).2 = (ω : ℂ) →
-      ∃ Y₀ E₀ : S ρ, (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)).1 = Y₀ ∧ E₀ = Efix ρ (n.c + n.h * s) (ω : ℂ) Y₀ ∧
+      (g.w : ℝ) ≤ |ω| → ∃ Y₀ E₀ : S ρ, (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)).1 = Y₀ ∧ E₀ = Efix ρ (n.c + n.h * s) (ω : ℂ) Y₀ ∧
         ‖(kInj ρ (XhP n.K' (blockCo n.J n.M) Mat (s : ℂ))).comp (Aop ρ 0 (n.c + n.h * s) (ω : ℂ))‖ ≤ XA ∧
         FMaj (fieldF (n.c + n.h * s) (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ)) (stepPhi g) t ∧ BallContr (n.c + n.h * s) (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) t ∧
         ‖Y₀‖ ≤ g.Y ∧ ‖cOf ρ E₀‖ ≤ g.c ∧ ‖Zof ρ (ω : ℂ) Y₀ E₀‖ ≤ g.Z ∧ ‖Gof ρ (ω : ℂ) Y₀ E₀‖ ≤ Gn)
@@ -845,8 +845,8 @@ theorem hcurv_of_nodes3 (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : 
       ∑' k, curvSer g.c g.Y g.Z Gn ρ (1 / g.w) XA (eStar g) k * (t : ℝ) ^ k ≤ XA * ((1 - 1 / g.w * (t : ℝ))⁻¹ * growG g.c g.Y g.Z Gn ρ (1 / g.w) t D) := by
     intro s hs
     obtain ⟨ω, hω0, hωw, hωc, -⟩ := reach_at n hn hr0 cx nd homegas hynorm hwnorm hy hw hok hr₂R hr₂w s hs
-    obtain ⟨Y₀, E₀, hY₀, hE₀, hXA, hF, hb, hY, hc, hZ, hG⟩ := hnode s hs ω hω0 hωc
     have hwω : (g.w : ℝ) ≤ |ω| := by rw [hgw]; exact hωw
+    obtain ⟨Y₀, E₀, hY₀, hE₀, hXA, hF, hb, hY, hc, hZ, hG⟩ := hnode s hs ω hω0 hωc hwω
     have := hasMaj_gK g Gn ht0 ht htest (n.c + n.h * s) (XhP n.K' (blockCo n.J n.M) Mat (s : ℂ)) ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)
       hω0 hωc hwω hY₀ hE₀ hXA0 hXA hF hb hY hc hZ hG
     exact ⟨ω, hω0, hωc, hwω, this.1, this.2.1, this.2.2.1⟩

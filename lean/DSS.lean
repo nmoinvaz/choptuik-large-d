@@ -255,3 +255,4 @@ import DSS.NKMajorantFix
 import DSS.NKMajorantGrow
 import DSS.NKHypCurv3
 import DSS.NKMajorantCalc
+import DSS.NKHypCurv4
