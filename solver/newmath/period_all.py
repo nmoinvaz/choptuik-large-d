@@ -20,6 +20,7 @@ B needs nothing else.  The terms j <= J run over i <= I - stair j.  Weights 1/ma
     period_all.py range [--out=FILE]    values outside the fitted range (solutions 1 and 2, x above 0.5 and below 0.02): period_all_range.csv
     period_all.py forecast [--out=FILE] the values asked for, before they are solved: period_all_forecast.csv
     period_all.py est [--out=FILE]      the error estimate by region: period_all_est.csv (from folds, range and limit)
+    period_all.py shortest              the fewest numbers that reach each bar on all 18 folds, from the two scan tables
     period_all.py table                 the coefficients of A and B01 as markdown tables
     period_all.py plant                 a planted table (a known formula and the rows' own errors) must be recovered
     period_all.py svg [--out=FILE]      period_all.svg
@@ -759,6 +760,22 @@ def cmd_svg(out):
     open(path(out), "w").write(svg.finish(hh))
 
 
+def cmd_shortest():
+    P = [dict(r, c="") for r in rd("solver/newmath/period_all_scan.csv")]
+    R = rd("solver/newmath/period_all_scan_rational.csv")
+    allf = lambda r: max(float(r["worst_scan_pct"]), float(r["worst_confirm_pct"]))
+    for form in "AB":
+        for name, rows in (("u = 2x", P), ("rational", R)):
+            S = [r for r in rows if r["form"] == form]
+            line = []
+            for bar in (0.1, 0.03, 0.01):
+                ok = sorted([r for r in S if allf(r) <= bar], key=lambda r: (int(r["numbers"]), allf(r)))
+                line.append(f"{bar}%: " + (f"{ok[0]['numbers']} numbers (worst {allf(ok[0]):.4f}, c {ok[0]['c'] or '-'})" if ok else "none"))
+            b = min(S, key=allf)
+            u30 = min([r for r in S if int(r["numbers"]) < 30], key=allf)
+            print(f"{form} {name}: " + "; ".join(line) + f"; best {allf(b):.4f}% at {b['numbers']} numbers; under 30 numbers {allf(u30):.4f}% at {u30['numbers']}")
+
+
 def cmd_table():
     for name, (st, tm, c) in load_coef().items():
         if name == "B003":
@@ -795,6 +812,8 @@ def main():
         cmd_forecast(out)
     elif cmd == ["plant"]:
         sys.exit(1 if cmd_plant() else 0)
+    elif cmd == ["shortest"]:
+        cmd_shortest()
     elif cmd == ["table"]:
         cmd_table()
     elif cmd == ["svg"]:
