@@ -8,6 +8,8 @@ import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import Mathlib.Algebra.Order.Antidiag.Prod
 
 /-!
 # The sharper bound of the second derivative (`nk_point.py` `curvature`, `grow`, `slope`; #1329, leancurv2, rows 118 and on)
@@ -669,6 +671,13 @@ theorem hasMaj_exp [NormOneClass A] {f : V → A} {x₀ : V} {t : ℝ} {s : ℕ 
   rw [hfun] at hsum
   exact hsum
 
+/-- **The chain**: a function with a majorant `Σ sₖ tᵏ` (`HasMaj`) has `‖Df(x)u − Df(x₀)u‖ ≤ C ‖x − x₀‖ ‖u‖` for `‖x − x₀‖ ≤ r < t` with the program's `C`. -/
+theorem second_diff_maj {f : V → A} {x₀ : V} {t : ℝ} {s : ℕ → ℝ} (hf : HasMaj f x₀ t s) (hsum : Summable (fun k => s k * t ^ k)) {r : ℝ}
+    (hrt : r < t) {x : V} (hx : ‖x - x₀‖ ≤ r) (u : V) {Sup s0 s1 C : ℝ} (hS : ∑' k : ℕ, s k * t ^ k ≤ Sup) (h0 : s0 ≤ s 0) (h1 : s1 ≤ s 1)
+    (hC : 2 * (Sup - s0 - t * s1) / (t - r) ^ 2 ≤ C) : ‖fderiv ℂ f x u - fderiv ℂ f x₀ u‖ ≤ C * ‖x - x₀‖ * ‖u‖ := by
+  obtain ⟨p, hp, hpf⟩ := hf
+  exact second_diff_C hp hsum hpf hrt hx u hS h0 h1 hC
+
 end Maj
 
 section Inv
@@ -750,5 +759,191 @@ theorem hasMaj_algebraMap {φ : V → ℂ} {x₀ : V} {t : ℝ} {s : ℕ → ℝ
   · exact (hpf h hh).mapL L
 
 end Lift
+
+
+section Implicit
+
+open scoped ENNReal
+
+/-- Coefficient sequences with values in `[0, ∞]`. -/
+abbrev Sq := ℕ → ℝ≥0∞
+
+/-- The Cauchy product. -/
+noncomputable def cE (a b : Sq) : Sq := fun k => ∑ x ∈ antidiagonal k, a x.1 * b x.2
+noncomputable def oneS : Sq := fun k => if k = 0 then 1 else 0
+noncomputable def cpE (e : Sq) : ℕ → Sq
+  | 0 => oneS
+  | n + 1 => cE e (cpE e n)
+noncomputable def shE (i : ℕ) (a : Sq) : Sq := fun k => if i ≤ k then a (k - i) else 0
+noncomputable def wE (t : ℝ≥0∞) (a : Sq) : ℝ≥0∞ := ∑' k, a k * t ^ k
+
+theorem wE_sh (t : ℝ≥0∞) (i : ℕ) (a : Sq) : wE t (shE i a) = t ^ i * wE t a := by
+  unfold wE
+  have h := (ENNReal.summable (f := fun n => shE i a (n + i) * t ^ (n + i))).sum_add_tsum_nat_add' (f := fun k => shE i a k * t ^ k) (k := i)
+  have h0 : ∑ k ∈ range i, shE i a k * t ^ k = 0 := Finset.sum_eq_zero fun k hk => by
+    simp [shE, Nat.not_le.2 (Finset.mem_range.1 hk)]
+  rw [h0, zero_add] at h
+  have h2 : ∑' k, shE i a k * t ^ k = ∑' m, shE i a (m + i) * t ^ (m + i) := h.symm
+  rw [h2, ← ENNReal.tsum_mul_left]
+  refine tsum_congr fun m => ?_
+  simp only [shE, Nat.le_add_left, ite_true, Nat.add_sub_cancel, pow_add]
+  ring
+
+theorem wE_one (t : ℝ≥0∞) : wE t oneS = 1 := by
+  unfold wE oneS
+  rw [tsum_eq_single 0 (fun k hk => by simp [hk])]
+  simp
+
+theorem wE_cE (t : ℝ≥0∞) (a b : Sq) : wE t (cE a b) = wE t a * wE t b := by
+  have e1 : ∀ k, cE a b k * t ^ k = ∑' x : antidiagonal k, (a x.1.1 * t ^ x.1.1) * (b x.1.2 * t ^ x.1.2) := fun k => by
+    rw [Finset.tsum_subtype (antidiagonal k) (fun x : ℕ × ℕ => (a x.1 * t ^ x.1) * (b x.2 * t ^ x.2))]
+    unfold cE
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun x hx => ?_
+    have := mem_antidiagonal.1 hx
+    rw [← this, pow_add]; ring
+  unfold wE
+  simp_rw [e1]
+  rw [← ENNReal.tsum_sigma' (f := fun p : (Σ k : ℕ, antidiagonal k) => (a p.2.1.1 * t ^ p.2.1.1) * (b p.2.1.2 * t ^ p.2.1.2))]
+  refine ((Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd).tsum_eq (fun x : ℕ × ℕ => (a x.1 * t ^ x.1) * (b x.2 * t ^ x.2))).trans ?_
+  rw [ENNReal.tsum_prod' (f := fun x : ℕ × ℕ => (a x.1 * t ^ x.1) * (b x.2 * t ^ x.2))]
+  simp_rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right]
+
+
+theorem wE_cp (t : ℝ≥0∞) (e : Sq) (j : ℕ) : wE t (cpE e j) = wE t e ^ j := by
+  induction j with
+  | zero => simpa [cpE] using wE_one t
+  | succ j ih => rw [cpE, wE_cE, ih, pow_succ']
+
+noncomputable def TE (φ : ℕ × ℕ → ℝ≥0∞) (e : Sq) : Sq := fun k => ∑' ij : ℕ × ℕ, φ ij * shE ij.1 (cpE e ij.2) k
+
+theorem wE_TE (φ : ℕ × ℕ → ℝ≥0∞) (t : ℝ≥0∞) (e : Sq) :
+    wE t (TE φ e) = ∑' ij : ℕ × ℕ, φ ij * (t ^ ij.1 * wE t e ^ ij.2) := by
+  unfold wE TE
+  simp_rw [← ENNReal.tsum_mul_right]
+  rw [ENNReal.tsum_comm]
+  refine tsum_congr fun ij => ?_
+  have h := wE_sh t ij.1 (cpE e ij.2)
+  rw [wE_cp] at h
+  unfold wE at h
+  rw [← h, ← ENNReal.tsum_mul_left]
+  refine tsum_congr fun k => ?_
+  ring
+
+theorem cE_mono {a a' b b' : Sq} (ha : a ≤ a') (hb : b ≤ b') : cE a b ≤ cE a' b' := fun _ =>
+  Finset.sum_le_sum fun _ _ => mul_le_mul' (ha _) (hb _)
+
+theorem cpE_mono {e e' : Sq} (h : e ≤ e') (j : ℕ) : cpE e j ≤ cpE e' j := by
+  induction j with
+  | zero => exact le_rfl
+  | succ j ih => exact cE_mono h ih
+
+theorem shE_mono (i : ℕ) {a a' : Sq} (h : a ≤ a') : shE i a ≤ shE i a' := fun k => by
+  unfold shE; split_ifs
+  · exact h _
+  · exact le_rfl
+
+theorem TE_mono (φ : ℕ × ℕ → ℝ≥0∞) {e e' : Sq} (h : e ≤ e') : TE φ e ≤ TE φ e' := fun k =>
+  ENNReal.tsum_le_tsum fun _ => mul_le_mul' le_rfl (shE_mono _ (cpE_mono h _) k)
+
+
+/-- The pointwise supremum of a sequence of sequences. -/
+noncomputable def supS (e : ℕ → Sq) : Sq := fun k => ⨆ n, e n k
+
+theorem iSup_mul_iSup_mono {f g : ℕ → ℝ≥0∞} (hf : Monotone f) (hg : Monotone g) : (⨆ n, f n) * (⨆ n, g n) = ⨆ n, f n * g n := by
+  rw [ENNReal.iSup_mul]
+  simp_rw [ENNReal.mul_iSup]
+  refine le_antisymm (iSup_le fun n => iSup_le fun m => ?_) (iSup_le fun n => (le_iSup_of_le n (le_iSup_of_le n le_rfl)))
+  exact le_iSup_of_le (max n m) (mul_le_mul' (hf (le_max_left _ _)) (hg (le_max_right _ _)))
+
+theorem tsum_iSup_mono {α : Type*} {f : ℕ → α → ℝ≥0∞} (hf : ∀ a, Monotone (fun n => f n a)) :
+    ∑' a, ⨆ n, f n a = ⨆ n, ∑' a, f n a := by
+  refine le_antisymm ?_ (iSup_le fun n => ENNReal.tsum_le_tsum fun a => le_iSup (fun n => f n a) n)
+  rw [ENNReal.tsum_eq_iSup_sum]
+  refine iSup_le fun s => ?_
+  rw [ENNReal.finsetSum_iSup (fun i j => ⟨max i j, fun a => ⟨hf a (le_max_left _ _), hf a (le_max_right _ _)⟩⟩)]
+  exact iSup_le fun n => (ENNReal.sum_le_tsum s).trans (le_iSup (fun n => ∑' a, f n a) n)
+
+theorem cE_supS {e g : ℕ → Sq} (he : Monotone e) (hg : Monotone g) : cE (supS e) (supS g) = supS (fun n => cE (e n) (g n)) := by
+  funext k
+  show ∑ x ∈ antidiagonal k, (⨆ n, e n x.1) * (⨆ n, g n x.2) = ⨆ n, ∑ x ∈ antidiagonal k, e n x.1 * g n x.2
+  calc ∑ x ∈ antidiagonal k, (⨆ n, e n x.1) * (⨆ n, g n x.2) = ∑ x ∈ antidiagonal k, ⨆ n, e n x.1 * g n x.2 :=
+        Finset.sum_congr rfl fun x _ => iSup_mul_iSup_mono (fun n m h => he h _) (fun n m h => hg h _)
+    _ = _ := ENNReal.finsetSum_iSup (fun i j => ⟨max i j, fun x => ⟨mul_le_mul' (he (le_max_left _ _) _) (hg (le_max_left _ _) _),
+        mul_le_mul' (he (le_max_right _ _) _) (hg (le_max_right _ _) _)⟩⟩)
+
+theorem cpE_supS {e : ℕ → Sq} (he : Monotone e) (j : ℕ) : cpE (supS e) j = supS (fun n => cpE (e n) j) := by
+  induction j with
+  | zero => funext k; simp [cpE, supS]
+  | succ j ih =>
+    rw [cpE, ih, cE_supS he (fun n m h => cpE_mono (he h) j)]
+    rfl
+
+theorem TE_supS (φ : ℕ × ℕ → ℝ≥0∞) {e : ℕ → Sq} (he : Monotone e) : TE φ (supS e) = supS (fun n => TE φ (e n)) := by
+  funext k
+  show ∑' ij : ℕ × ℕ, φ ij * shE ij.1 (cpE (supS e) ij.2) k = ⨆ n, ∑' ij : ℕ × ℕ, φ ij * shE ij.1 (cpE (e n) ij.2) k
+  rw [← tsum_iSup_mono]
+  · refine tsum_congr fun ij => ?_
+    rw [cpE_supS he, ← ENNReal.mul_iSup]
+    congr 1
+    show shE ij.1 (supS fun n => cpE (e n) ij.2) k = ⨆ n, shE ij.1 (cpE (e n) ij.2) k
+    unfold shE supS
+    split_ifs
+    · rfl
+    · simp
+  · intro ij n m h
+    exact mul_le_mul' le_rfl (shE_mono _ (cpE_mono (he h) _) k)
+
+
+/-- The iterates `0, T 0, T (T 0), …` of `E = Φ(X, E)`. -/
+noncomputable def iterE (φ : ℕ × ℕ → ℝ≥0∞) : ℕ → Sq
+  | 0 => fun _ => 0
+  | n + 1 => TE φ (iterE φ n)
+
+theorem iterE_mono (φ : ℕ × ℕ → ℝ≥0∞) : Monotone (iterE φ) := by
+  refine monotone_nat_of_le_succ fun n => ?_
+  induction n with
+  | zero => exact fun k => zero_le
+  | succ n ih => exact TE_mono φ ih
+
+theorem wE_zero (t : ℝ≥0∞) : wE t (fun _ => 0) = 0 := by simp [wE]
+
+theorem wE_supS_le (t D : ℝ≥0∞) {e : ℕ → Sq} (he : Monotone e) (h : ∀ n, wE t (e n) ≤ D) : wE t (supS e) ≤ D := by
+  unfold wE
+  have : ∀ k, supS e k * t ^ k = ⨆ n, e n k * t ^ k := fun k => by
+    show (⨆ n, e n k) * t ^ k = _
+    rw [ENNReal.iSup_mul]
+  simp_rw [this]
+  rw [tsum_iSup_mono (f := fun n k => e n k * t ^ k) (fun k n m hnm => mul_le_mul' (he hnm k) le_rfl)]
+  exact iSup_le h
+
+/-- **Item 4.** If `Φ(t, D) = Σᵢⱼ φᵢⱼ tⁱ Dʲ ≤ D` (the test of `grow`: `step(d) ≤ d`), the least power series solution `E` of `E = Φ(X, E)` (coefficients in `[0, ∞]`) satisfies
+`Σ Eₖ tᵏ ≤ D`. -/
+theorem implicit_series (φ : ℕ × ℕ → ℝ≥0∞) {t D : ℝ≥0∞} (hstep : ∑' ij : ℕ × ℕ, φ ij * (t ^ ij.1 * D ^ ij.2) ≤ D) :
+    ∃ e : Sq, TE φ e = e ∧ (∀ e' : Sq, TE φ e' ≤ e' → e ≤ e') ∧ ∑' k, e k * t ^ k ≤ D := by
+  have hbound : ∀ n, wE t (iterE φ n) ≤ D := by
+    intro n
+    induction n with
+    | zero => simp [iterE, wE_zero]
+    | succ n ih =>
+      rw [iterE, wE_TE]
+      refine le_trans (ENNReal.tsum_le_tsum fun ij => mul_le_mul' le_rfl (mul_le_mul' le_rfl (pow_le_pow_left' ih _))) hstep
+  refine ⟨supS (iterE φ), ?_, ?_, wE_supS_le t D (iterE_mono φ) hbound⟩
+  · rw [TE_supS φ (iterE_mono φ)]
+    refine le_antisymm ?_ ?_
+    · refine fun k => iSup_le fun n => ?_
+      exact le_iSup (fun n => iterE φ n k) (n + 1)
+    · refine fun k => iSup_le fun n => ?_
+      exact (iterE_mono φ (Nat.le_succ n) k).trans (le_iSup (fun m => iterE φ (m + 1) k) n)
+  · intro e' he'
+    refine fun k => iSup_le fun n => ?_
+    have : iterE φ n ≤ e' := by
+      induction n with
+      | zero => exact fun _ => zero_le
+      | succ n ih => exact (TE_mono φ ih).trans he'
+    exact this k
+
+
+end Implicit
 
 end DSS.NKMajorant
