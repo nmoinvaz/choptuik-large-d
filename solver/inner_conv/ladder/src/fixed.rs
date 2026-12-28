@@ -410,6 +410,7 @@ mod tests {
             check::<6, 8>(len, 8);
             check::<8, 5>(len, 9);
             check::<9, 6>(len, 10);
+            check::<10, 7>(len, 11);
         }
     }
 
