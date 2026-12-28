@@ -189,6 +189,8 @@ The present math paper has its own numbers.
 | `DSS/NKMajorantCalc.lean` | `FMaj` for the field's equation (#1329, rows 131 to 134): a calculus of majorants of increments (`Blk`), `blk_Ffun`, `re_TE_eq`, `fmaj_field` | 131 to 134 | propext, Classical.choice, Quot.sound |
 | `DSS/NKMajorantSlope.lean` | the slope of `grow`'s `G` bounds the coefficient of `t` of the majorant (#1329, row 136): `slope_le` | 136 | propext, Classical.choice, Quot.sound |
 | `DSS/NKHypCurv4.lean` | `hcurv` from the numbers of `grow`, `FMaj` and the slope proved (#1329, row 135): `hcurv_of_nodes4` | 135 | propext, Classical.choice, Quot.sound |
+| `DSS/NKHypCurv5.lean` | `BallContr` and the norms at the center from a node's data (with the inequality `hrad`), `‖L ∘ A_e(ω)‖ ≤ XA` from the column sums, `hcurv` from the nodes' data (#1329, rows 137 to 140): `recenter`, `node_at_center`, `fields_at_center`, `hXA_of_nodes`, `hcurv_of_nodes5` | 137 to 140 | propext, Classical.choice, Quot.sound |
+| `DSS/NKHypCurv6.lean` | the contraction on a ball about any point of the node's ball, `hcurv` from the nodes' data without `hrad` (#1329, rows 141 to 145): `fixed_point_majorant_c`, `BallContrC`, `ballContrC_of_nodes`, `hcurv_of_nodes6` | 141 to 145 | propext, Classical.choice, Quot.sound |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
 equations and their differential consequences hypotheses) and prove each hand-written derivative to be the true one.
@@ -548,3 +550,7 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail_leancurv3_3.lean        # #1329: must fail (21 errors; 21 wrong_ copies)
     cd lean && python3 review/make_mustfail_leancurv3.py --check     # #1329: the Axioms and MustFail files are what the sources give (exit 0)
     cd lean && python3 review/check_leancurv3.py                     # #1329: fixed point, grow's series, the operator families, the chain, the bridge, exp difference, slope (exit 0; --mutate=D_low|diff|step_sign|grow_k|tight0|split_a|ops_theta|prog_text|bridge_kone|expdiff|slope_q each exit 1)
+    cd lean && lake env lean review/Axioms_leancurv4.lean            # #1329 rows 137-140: propext, Classical.choice, Quot.sound (17 theorems)
+    cd lean && lake env lean review/MustFail_leancurv4.lean          # #1329: must fail (22 errors; 17 wrong_ copies)
+    cd lean && python3 review/make_mustfail_leancurv4.py --check     # #1329: the Axioms and MustFail files are what the sources give (exit 0)
+    cd lean && python3 review/check_leancurv4.py                     # #1329: recentering, the reach, the norms at the center, the Lean text (exit 0; --mutate=rad_weak|d0_half|reach_small|cheb_bound|norm_1000|shift_out|lean_sorry|hrad_text each exit 1)
