@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 764 result · 108 negative · 129 correction · 8 retraction · 70 superseded
+63 discovery · 765 result · 109 negative · 129 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1226"></a>F1226 | 2026-12-28 | The field at the Cauchy horizon has a part that goes like the distance to the power (D - 2)/(2(1 - x)), for D below 6 - 4x, D = 4 - 2x included. Hypotheses: the solution nears its limit at the rate 1/K, K grows like a power, and that part is not 0. There is no logarithm at D = 4 - 2x, because the field changes sign after half an echo. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1225"></a>F1225 | 2026-12-28 | The core of an echoing solution between two swings is a self-similar solution with a drifting field, not a static ball: the field's rate in ln time is the same across the core to 0.5-3%, 0.88 to 1.0, and falls by about 0.13 per unit of ln time. The self-similar profile fits within 2% from solution 4 at D 8.5 and 10, where the static one misses by 3-4%. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1224"></a>F1224 | 2026-12-28 | At one D the step between neighboring echoing periods, times (D - 2)^1.5, tends to 15.02 +- 0.06 at D 11, 14.71 +- 0.13 at 14 and 14.43 +- 0.02 at 20 for high solutions (+- is the spread of two extrapolations). At D 10 and below there are too few steps, from D 24 on they still rise. No formula for the limit is found, and it is not the 16 of the large-D law. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1221"></a>F1221 | 2026-12-28 | Literature read for the period law: none of the works read has the periods of a numbered list of echoing solutions, a law joining number and dimension, or 2n - 1 growing modes. The nearest: in the gravitating sigma model a period grows like -(2/rate) ln(eta - eta_c), as the solution lingers at self-similar ones (Lechner et al. 2002). | measured | literature | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -845,6 +846,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1227"></a>F1227 | 2026-12-28 | No solution whose field climbs with each echo branches off echoing solutions 8, 9 or 10 at infinite D. Besides the constant shift of the field, the real rate nearest to 0 in the other parity is -0.83 and -0.92 (solution 8), -0.75 and -0.86 (9), -0.81 and -0.82 (10) on two grids each. The shift is a simple mode on all seven grids. | numerical evidence | inner problem | [#1333](https://github.com/nmoinvaz/choptuik-large-d/issues/1333) |
 | <a id="f1223"></a>F1223 | 2026-12-28 | The center's own correction to the period law is derived to order 1/w^2 outside the wave's sharp turn and holds on 8 stored states. It brings all 32 periods of solutions 3 to 11 with w^2/(D - 2) up to 0.17 closer (0.31% to 0.20%) but takes all four solved forecasts of solutions 30 to 50 further off (0.09-0.16% to 0.13-0.20%). So it is not the missing term. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1222"></a>F1222 | 2026-12-28 | The period of an echoing solution does not grow as c - a ln(D - D_c) toward an end D_c above 3, the law known in the sigma model: as a pure three-constant law it is excluded for solutions 1 and 2, and for 3 above D - 3 = 1.7e-3. No window of 3 to 5 solved points predicts a neighbor within 5 sigma; solved points lie below solution 1's fitted end, and 2 and 3 fall. Laws with corrections: not tested. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1218"></a>F1218 | 2026-12-28 | What the period law leaves over at finite D is not derived. Its terms of order omega hold (formal). One further phase term, 2 omega/n, is derived and lowers the mean miss of solutions 3 to 11 from 2.40% to 2.13%, but it moves the measured phase the wrong way, so it is no evidence. The largest term must come from the center's own correction of relative size 1/n. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
