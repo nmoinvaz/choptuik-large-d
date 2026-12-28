@@ -983,11 +983,10 @@ def times(logs):
 
 
 def high(out, logs):
-    """data/ladder_inf_high.csv from the states nN_Mm.txt of OUT and the logs of chain_high.sh: a row for each solution
-    whose steps are all done.  A row must have its number by the turns of the phase within 0.1, the last step in M
-    below 1e-5 and a step in J below 1e-6: the state nN_Jup.txt against the one with the same M, or, without that
-    file, the last step in M itself when it also added 20 powers or more; exit 1 otherwise.  --mutate=number, M or J
-    spoils one of the three in every row and must fail"""
+    """data/ladder_inf_high.csv from the states nN_Mm.txt and nN_Jup.txt of OUT and the logs of chain_high.sh: a row
+    for each solution whose steps are all done.  A row must have its number by the turns of the phase within 0.1, the
+    last step in M below 1e-5 and the step in J below 1e-6; exit 1 otherwise.  --mutate=number, M or J spoils one of
+    the three in every row and must fail"""
     number, words, seconds, threads = {}, {}, {}, {}
     for p in logs:
         key = None
@@ -1003,24 +1002,18 @@ def high(out, logs):
     for n in sorted(number):
         states = sorted((read_M(f), f) for f in glob.glob(f"{out}/n{n}_M*.txt"))
         up = f"{out}/n{n}_Jup.txt"
-        if len(states) < 2:
+        if len(states) < 2 or not os.path.exists(up):
             continue
         (_, before), (M, last) = states[-2:]
         _, J, a, w, Y, _ = read(last)
         d = delta(last)
-        added = J - read(before)[1]
+        low = dict(states)[read_M(up)]
         in_M = d - delta(before) - (2e-5 if mutate == "M" else 0)
-        if os.path.exists(up):
-            in_J = delta(up) - delta(dict(states)[read_M(up)])
-        elif added >= 20:
-            in_J = in_M
-        else:
-            continue
-        in_J += 2e-6 if mutate == "J" else 0
+        in_J = delta(up) - delta(low) + (2e-6 if mutate == "J" else 0)
         num = number[n] + (mutate == "number")
         law.mp.mp.dps = 30
         row = [n, M, J, f"{a:.8f}", words[n], f"{w:.15f}", law.mp.nstr(d, 20), f"{abs(Y[0, 0]):.12f}"]
-        row += [law.mp.nstr(in_M, 3), added, law.mp.nstr(in_J, 3) if os.path.exists(up) else "", f"{num:.5f}"]
+        row += [law.mp.nstr(in_M, 3), law.mp.nstr(in_J, 3), f"{num:.5f}"]
         row += [sum(v for k, v in seconds.items() if k[0] == n), threads[n]]
         law.mp.mp.dps = 15
         rows.append(row)
@@ -1028,7 +1021,7 @@ def high(out, logs):
             if not ok:
                 bad.append(f"{n}:{what}")
         print(*row)
-    head = "solution M J a words omega Delta A Delta_step_in_M J_added_with_M Delta_step_in_J number seconds threads".split()
+    head = "solution M J a words omega Delta A Delta_step_in_M Delta_step_in_J number seconds threads".split()
     if rows and not mutate:
         with open(f"{HERE}/data/ladder_inf_high.csv", "w", newline="") as f:
             csv.writer(f, lineterminator="\n").writerows([head] + rows)
