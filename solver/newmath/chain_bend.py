@@ -172,5 +172,131 @@ def delay_cmd():
     print("PASS" if not bad else f"{bad} FAILED"); return bad
 
 
+
+def model_F(model, th):
+    """F(p) and its gradient for p of shape (N, 2): zero on the curve.  Frame: the dots shifted by their mean (conic: by the mean of Re only) and divided by their largest size"""
+    if model == "conic":
+        a, c, d = th; return (lambda p: a * p[:, 0] ** 2 + c * p[:, 1] ** 2 + d * p[:, 0] - 1), (lambda p: np.c_[2 * a * p[:, 0] + d, 2 * c * p[:, 1]])
+    nv = np.array([math.cos(th[0]), math.sin(th[0])]); tv = np.array([-nv[1], nv[0]]); h = th[1]
+    if model == "line": return (lambda p: p @ nv - h), (lambda p: np.tile(nv, (len(p), 1)))
+    if model == "circle": k = th[2]; return (lambda p: k * np.sum(p * p, 1) / 2 + p @ nv - h), (lambda p: k * p + nv)
+    k, s0 = th[2], th[3]; return (lambda p: p @ nv - h - k * (p @ tv - s0) ** 2 / 2), (lambda p: nv - k * ((p @ tv - s0))[:, None] * tv)
+
+
+def project(F, gF, z, n=30):
+    """signed distance of each row of z to F = 0, by Newton steps along the gradient"""
+    p = z.copy()
+    for _ in range(n): g = gF(p); p = p - (F(p) / np.sum(g * g, 1))[:, None] * g
+    return np.sign(F(z)) * np.hypot(*(z - p).T)
+
+
+def fit_model(model, pts):
+    """least squares of the orthogonal distance of the dots (complex) to the curve, equal weights.  Returns the distance function of complex points"""
+    sh = complex(pts.real.mean(), 0.0) if model == "conic" else complex(pts.mean()); q = np.c_[(pts - sh).real, (pts - sh).imag]; sc = float(np.abs(q).max()); q = q / sc
+    c = q[-1] - q[0]; n0 = np.array([-c[1], c[0]]) / np.hypot(*c); a0 = math.atan2(n0[1], n0[0]); h0 = float(n0 @ q.mean(0))
+    th0 = {"line": [a0, h0], "circle": [a0, h0, 1e-3], "parabola": [a0, h0, 1e-3, 0.0]}.get(model)
+    if th0 is None: th0 = list(np.linalg.lstsq(np.c_[q[:, 0] ** 2, q[:, 1] ** 2, q[:, 0]], np.ones(len(q)), rcond=None)[0])
+    def res(th): F, gF = model_F(model, th); return project(F, gF, q)
+    th = least_squares(res, th0, xtol=1e-11, ftol=1e-11, gtol=1e-11, max_nfev=400).x; F, gF = model_F(model, th)
+    return th, (lambda z: project(F, gF, np.c_[(np.asarray(z) - sh).real, (np.asarray(z) - sh).imag] / sc) * sc)
+
+
+MODELS = ("line", "parabola", "circle", "conic")
+
+
+def score(ch, j, models=MODELS):
+    """{model: (rms in-sample distance, largest left-out distance, largest in-sample distance)} over the mean step; j dots left out at the far end"""
+    ch = np.array(ch); st = abs(np.diff(ch).mean()); n = len(ch) - j; out = {}
+    for md in models:
+        _, dist = fit_model(md, ch[:n]); i = dist(ch[:n]); o = dist(ch[n:]) if j else np.zeros(1)
+        out[md] = (float(np.sqrt(np.mean(i ** 2)) / st), float(np.abs(o).max() / st), float(np.abs(i).max() / st))
+    return out
+
+
+def local_conic(ch):
+    """the symmetric conic a x^2 + c y^2 + d x = 1 with the cubic fit's point, slope and curvature at the middle of the chain; also the point, slope and second derivative"""
+    f, g, _ = smooth(ch); m0 = (1 + len(ch)) / 2; z = complex(f(m0)); d1 = complex(g(m0)); h = 1e-3; d2 = complex((g(m0 + h) - g(m0 - h)) / (2 * h))
+    x, y, xp, yp, xpp, ypp = z.real, z.imag, d1.real, d1.imag, d2.real, d2.imag
+    M = np.array([[x * x, y * y, x], [2 * x * xp, 2 * y * yp, xp], [2 * (xp * xp + x * xpp), 2 * (yp * yp + y * ypp), xpp]]); return np.linalg.solve(M, [1, 0, 0]), z, d1, d2
+
+
+def local_conic_scaled(ch, f):
+    """local_conic with the second derivative multiplied by f"""
+    (a, c, d), z, d1, d2 = local_conic(ch); x, y, xp, yp, xpp, ypp = z.real, z.imag, d1.real, d1.imag, f * d2.real, f * d2.imag
+    M = np.array([[x * x, y * y, x], [2 * x * xp, 2 * y * yp, xp], [2 * (xp * xp + x * xpp), 2 * (yp * yp + y * ypp), xpp]]); return np.linalg.solve(M, [1, 0, 0]), z, d1, d2
+
+
+def plant_curve(truth, rng, ref, noise=1e-3):
+    """eleven dots in even steps on a known curve of the data's size and bend (the middle dot's point, step and curvature of chain `ref`), noise as a fraction of a step"""
+    (a, c, d), z, d1, d2 = local_conic(ref); t = np.arange(11) - 5.0; st = d1; u = st / abs(st); sag = float((d2 / u).imag) / 2     # signed bend, in the normal direction per step^2
+    if truth == "line": zz = z + st * t
+    elif truth == "parabola": zz = z + st * t + 1j * u * sag * t ** 2 * 1.0
+    elif truth == "circle": R = abs(st) ** 2 / (2 * abs(sag)); ph = t * abs(st) / R; zz = z + u * R * np.sin(ph) + 1j * np.sign(sag) * u * R * (1 - np.cos(ph))
+    else:
+        x = z.real + st.real * t + 0.5 * d2.real * t ** 2; q = (1 - d * x - a * x * x) / c; zz = x + 1j * np.sqrt(np.maximum(q, 0))
+    return zz + noise * abs(st) * (rng.standard_normal(11) + 1j * rng.standard_normal(11)) / math.sqrt(2)
+
+
+def curve_cmd():
+    bad = 0; data = chains(); rng = np.random.default_rng(1326); rows = []; names = dict(zip(MODELS, MODELS[::-1] if MUT == "swap" else MODELS))
+    (a, c, d), z, d1, d2 = local_conic(data[11][1]); kind = "ellipse" if a * c > 0 else "hyperbola"
+    print(f"     the symmetric conic with the point, slope and curvature of solution 11's middle: a, c, d = {a:.3e}, {c:.3e}, {d:.3e}: a {kind}")
+    for truth in MODELS:
+        sc = score(plant_curve(truth, rng, data[11][1]), 2); win = min(sc, key=lambda m: sc[m][1]); ok = sc[truth][1] <= 2 * sc[win][1] + 2e-3
+        print("     plant " + truth + ": " + ", ".join(f"{names[m]} {100 * v[1]:.3f}%" for m, v in sc.items())); bad += say(names[truth] == truth and ok, f"plant on a {truth}: its model's left-out miss is within a factor 2 of the best (+0.2%) (noise 0.1% of a step)")
+    if MUT == "swap": print("PASS" if not bad else f"{bad} FAILED"); return bad
+    print("solution j   " + "  ".join(f"{m:>17s}" for m in MODELS) + "    (in-sample rms / largest left-out miss, % of a step)"); agg = {m: [] for m in MODELS}
+    for k in range(7, 12):
+        for j in (0, 1, 2, 3):
+            if len(data[k][1]) - j < 5: continue
+            sc = score(data[k][1], j); print(f"{k:5d} {j}   " + "  ".join(f"{100 * sc[m][0]:7.2f}/{100 * sc[m][1]:7.2f} " for m in MODELS))
+            for m in MODELS: rows.append([k, j, m, f"{sc[m][0]:.5f}", f"{sc[m][1]:.5f}", f"{sc[m][2]:.5f}"]); agg[m].append(sc[m][1] if j else sc[m][2])
+    j2 = {m: np.mean([float(r[4]) for r in rows if r[2] == m and r[1] in (1, 2, 3)]) for m in MODELS}
+    worst = lambda m, ref: min(float(r[4]) / float(q[4]) for r, q in zip([r for r in rows if r[2] == m and r[1] > 0], [r for r in rows if r[2] == ref and r[1] > 0]))
+    ratio = [float(r[4]) / float(q[4]) for r, q in zip([r for r in rows if r[2] == "circle" and r[1] > 0], [r for r in rows if r[2] == "parabola" and r[1] > 0])]
+    bad += say(worst("line", "parabola") >= 2 and worst("conic", "parabola") >= 2, f"line and symmetric conic are told from the parabola: their left-out miss is at least {min(worst('line', 'parabola'), worst('conic', 'parabola')):.1f} times the parabola's in every case (bar 2)")
+    bad += say(0.9 <= min(ratio) and max(ratio) <= 1.1, f"parabola and circle are not told apart: circle/parabola left-out miss {min(ratio):.3f} to {max(ratio):.3f} over k = 7 to 11 and j = 1 to 3 (bar: within 10%)")
+    for k in range(7, 12):
+        (a, c, d), z, d1, d2 = local_conic(data[k][1]); lo = None
+        for f in np.linspace(0.05, 6, 1200):
+            (a2, c2, _), *_ = local_conic_scaled(data[k][1], f)
+            if a2 * c2 > 0 and lo is None: lo = f
+        print(f"     solution {k}: the symmetric conic with the middle dot's point, slope and curvature is a {'hyperbola' if a * c < 0 else 'ellipse'}" + (f"; it becomes an ellipse if the curvature is taken {lo:.2f} times as large" if lo else "; no ellipse for curvature up to 6 times"))
+        bad += say(a * c < 0, f"solution {k}: hyperbola type at the cubic's own curvature")
+    print(f"mean left-out miss over k = 7 to 11, j = 1 to 3: " + ", ".join(f"{m} {100 * v:.2f}%" for m, v in j2.items()))
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "left_out", "model", "rms_in_sample", "largest_left_out", "largest_in_sample"]] + rows)
+    print("PASS" if not bad else f"{bad} FAILED"); return bad
+
+
+def ends_cmd():
+    bad = 0; data = chains(); ks = list(range(4, 12)); w = np.array([data[k][0] for k in ks]); L1 = np.array([data[k][1][0] for k in ks]); st = np.array([np.diff(data[k][1]).mean() for k in ks])
+    L0 = []
+    for k in ks:
+        ch = data[k][1]; f, _, _ = smooth(ch); a = complex(f(0.0)); n = len(ch); m = np.arange(1, n + 1.0); q = np.polyfit(m, ch, 2) if n > 4 else None
+        L0.append((a, complex(np.polyval(q, 0.0)) if q is not None else float("nan"), L1[ks.index(k)] - st[ks.index(k)]))
+        print(f"solution {k:2d}: dot 0 by the cubic {a:.3f}, by a parabola {L0[-1][1]:.3f}, first dot less the mean step {L0[-1][2]:.3f}")
+    print("  (the cubic's own error at the end, leaving one dot out, is the spread between these three)")
+    tgt = {"L1": (2 + 1j, L1), "step": (0.5 + 1j, st), "dot0": (1.5 + 0j, np.array([x[2] for x in L0]))}
+    if MUT == "tilt": tgt = {n: (v[0] + 0.2, v[1]) for n, v in tgt.items()}
+    u = 1 / w; rows = []
+    for name, (h, y) in tgt.items():
+        for part, getv in (("re", np.real), ("im", np.imag)):
+            yy = getv(y); inf = []
+            rms = []
+            for p in (1, 2, 3):
+                c = np.polyfit(u ** p, yy, 1); inf.append(c[1]); rms.append(float(np.sqrt(np.mean((np.polyval(c, u ** p) - yy) ** 2))))
+            from scipy.optimize import curve_fit
+            try:
+                f = lambda x, a, b, c: a + b * np.exp(-c * x); po, _ = curve_fit(f, w, yy, p0=[yy[-1], yy[0] - yy[-1], 0.5], maxfev=20000); inf.append(po[0]); rms.append(float(np.sqrt(np.mean((f(w, *po) - yy) ** 2))))
+                if abs(po[0]) > 10: inf[-1] = float("nan"); rms[-1] = float("inf")
+            except Exception: inf.append(float("nan")); rms.append(float("inf"))
+            hv = getv(np.array([h]))[0]; ok = [i for i in range(4) if rms[i] <= 2 * min(rms) and not math.isnan(inf[i])]; sp = max(abs(np.array(inf)[ok] - hv)); rows.append([name, part, *[f"{v:.4f}" for v in inf], f"{hv:.4f}"])
+            bad += say(sp < 0.10, f"{name} {part}: limit as omega grows by 1/omega^p (p = 1, 2, 3) and exp(-c omega): {', '.join(f'{v:.3f}' for v in inf)}; fit rms {', '.join(f'{v:.4f}' for v in rms)}; models within twice the best rms: {[('p1', 'p2', 'p3', 'exp')[i] for i in ok]}; hypothesis {hv:g}, worst miss {sp:.3f} (bar 0.10)")
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["quantity", "part", "limit_p1", "limit_p2", "limit_p3", "limit_exp", "hypothesis"]] + rows)
+    print("PASS" if not bad else f"{bad} FAILED"); return bad
+
+
 if __name__ == "__main__":
-    fs = {"delay": delay_cmd}; a = [x for x in sys.argv[1:] if not x.startswith("--")]; bad = sum(int(fs[x]()) for x in (a or ["delay"])); sys.exit(bool(bad))
+    fs = {"delay": delay_cmd, "curve": curve_cmd, "ends": ends_cmd}; a = [x for x in sys.argv[1:] if not x.startswith("--")]; bad = sum(int(fs[x]()) for x in (a or ["delay"])); sys.exit(bool(bad))
