@@ -107,6 +107,12 @@ counts.
 | 1 | −1.27005799 ± 3.41580898i | 4×10⁻⁵ |
 | 2 | 2.20697649 ± 1.18738188i | 1.3×10⁻⁸ |
 
+![Rates of a test field on solutions 1 to 10 and of the solutions themselves, 2 higher](../solver/inner_conv/data/shift_rule.svg)
+
+The graph is made by `python3 solver/inner_conv/plot_shift_rule.py`. Its `check` compares the fields' rates in
+`mode_field.csv` with the solutions' own in `modes_by_solution.csv` for solutions 1 to 5: all 25 pairs are 2 apart to
+3×10⁻⁹ (*numerical evidence*).
+
 ## 3. Tensor-type gravitational waves on the higher solutions
 
 A tensor mode of angular number l ≥ 2 has the rate λ − 2 − l. The spherical rates are those of

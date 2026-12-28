@@ -3,12 +3,12 @@
 How fast a small disturbance of an echoing solution grows or dies out, by its kind and its number of lobes l (#1335,
 proof/A_all_modes_tensor.md, A_all_modes_vector.md, A_all_modes_scalar.md).
 
-    python3 solver/inner_conv/plot_disturbances.py [--more=FILE] [--out=FILE]    data/disturbances.svg and the rates as a table
+    python3 solver/inner_conv/plot_disturbances.py [--out=FILE]    data/disturbances.svg and the rates as a table
 
 A disturbance goes like exp(rate tau), so over one echo it changes by the factor exp(rate Delta). Spherical: the growing
 mode, 1/gamma (hp/data/gamma_all.csv), and mode_field.csv. The others: the slowest of both parity classes in
 mode_scalar.csv, mode_vector.csv and mode_tensor.csv, from the largest size where the change under M - 4 is below 1e-3.
---more: rows D,rate of scalar type, l = 2, drawn with a hole.
+Drawn with a hole: the scalar type below D = 70, from mode_scalar_grid.csv, each rate by one program.
 """
 
 import csv
@@ -38,6 +38,14 @@ def rates(kind):
     for (s, D, l, _), (_, v) in best.items():
         out[s, D, l] = max(v, out.get((s, D, l), -1e9))
     return out
+
+
+def low():
+    out = {}
+    for r in csv.DictReader(open(f"{HERE}/data/mode_scalar_grid.csv")):
+        if r["l"] == "2" and r["stable"] == "yes":
+            out[float(r["D"])] = max(out.get(float(r["D"]), -1e9), float(r["lambda_re"]))
+    return sorted(out.items())
 
 
 def gamma():
@@ -104,7 +112,7 @@ def by_dimension(svg, y, R, more):
             dot(svg, xm(D), ym(v), color, f"{kind} type, l = 2, D = {D:g}: {v:.4f}")
         dot(svg, inf, ym(limit[kind]), color, f"{kind} type, l = 2, D = infinity: {limit[kind]}")
     for D, v in more:
-        dot(svg, xm(D), ym(v), KINDS[0][2], f"scalar type, l = 2, D = {D:g}: {v:.4f}, preliminary", True)
+        dot(svg, xm(D), ym(v), KINDS[0][2], f"scalar type, l = 2, D = {D:g}: {v:.4f}, one program", True)
     at = lambda kind, D: R[kind]["first", str(D), 2]
     d200 = period("1", 200)
     lam = min(ball, key=lambda p: abs(p[0] - 200))[1]
@@ -151,17 +159,16 @@ def by_lobes(svg, y, R):
 
 
 def main(argv):
-    more = next((a[7:] for a in argv if a.startswith("--more=")), None)
     out = next((a[6:] for a in argv if a.startswith("--out=")), f"{HERE}/data/disturbances.svg")
-    more = [(float(r["D"]), float(r["rate"])) for r in csv.DictReader(open(more))] if more else []
+    more = low()
     R = {kind: rates(kind) for kind, _, _ in KINDS}
     svg = G.Svg(860)
-    y = title(svg, 30, "Does a small disturbance of solution 1 grow or die out?", "The slowest disturbance of each kind, by dimension. The three that are not spherical have two lobes (l = 2), the slowest shape.", *(["Marks with a hole are preliminary: the second program that found them is still being tested."] if more else []))
+    y = title(svg, 30, "Does a small disturbance of solution 1 grow or die out?", "The slowest disturbance of each kind, by dimension. The three that are not spherical have two lobes (l = 2), the slowest shape.", "Marks with a hole come from one program, so far without a second one to check them.")
     y = by_dimension(svg, y + 14, R, more)
     y = title(svg, y + 74, "Every extra lobe makes it die out faster", "The same rates at large D (10,000 or infinite) by number of lobes. In solution 1 only the spherical disturbance grows.", "In solution 2 one kind that is not spherical grows as well.")
     G.legend(svg, 844, y + 18, [("spherical", BALL)] + [(n, c) for _, n, c in KINDS])
     y = by_lobes(svg, y + 48, R)
-    h = G.footnote(svg, ["solver/inner_conv/data/mode_scalar.csv, mode_vector.csv, mode_tensor.csv, mode_field.csv; hp/data/gamma_all.csv"], None, ["numerical results, not proofs; waves of the field also move the metric (scalar type)"], y + 48, "https://github.com/nmoinvaz/choptuik-large-d")
+    h = G.footnote(svg, ["solver/inner_conv/data/mode_scalar.csv, mode_scalar_grid.csv, mode_vector.csv, mode_tensor.csv, mode_field.csv; hp/data/gamma_all.csv"], None, ["numerical results, not proofs; waves of the field also move the metric (scalar type)"], y + 48, "https://github.com/nmoinvaz/choptuik-large-d")
     open(out, "w").write(svg.finish(h))
     print("| D | " + " | ".join(n for _, n, _ in KINDS) + " |\n|---|---|---|---|")
     for D in ("70", "100", "150", "200", "500", "1114", "2002", "10000"):
