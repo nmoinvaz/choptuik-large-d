@@ -47,7 +47,8 @@ What changed after the first runs, and why:
 
 - The fit uses all rows (thinned to 150 per solution for the search, scored on all 3377), not 70 per solution: with 70 a
   fit scored 0.0105% on its rows and 0.044% on all rows.
-- The fit is a minimax fit (Lawson's weights from a linear program, every solve through `la.lstsq`), not least squares.
+- The fit is a minimax fit (Lawson's weights from a linear program, every solve through `la.lstsq`), not least squares
+  (G is least squares).
 - "Numbers" are fitted coefficients, as in PERIOD_ALL.md. The shape constants (c, c2, c3, p, C, a1) are counted
   separately: E010 is 45 + 6, E100 is 24 + 6, E030 is 30 + 4.
 - The planted-table rule got a second line (row errors capped at 10⁻⁵, bar 0.005%) after the first run (section 6).
@@ -61,14 +62,14 @@ n = D − 2. ω∞(k) is the frequency of solution k at D = ∞ (`ladder_law_sta
 ω∞²/1.89506 and x = kx/n, where kx is k or kω (the form's `xs`):
 
 ```math
-u=\frac{x}{x+c},\qquad v=\frac{(1/k_v+c_2/n)^{p}}{(1+c_2)^{p}},\qquad e=\frac{1+1/c_3}{1+n/c_3},
+u=\frac{x}{x+c},\qquad v=\frac{(1/k_v+c_2/n)^{p}}{(1+c_2)^{p}},\qquad z=\frac{1+1/c_3}{1+n/c_3},
 ```
 
 all three between 0 and 1 for n ≥ 1; k_v is k or kω (`vs`). The period is a base times a correction that is zero at D =
 ∞:
 
 ```math
-\Delta=B\,e^{m},\qquad m=\sum a_{ijl}\,u^i v^j e^l\ (i+l\ge 1),\qquad
+\Delta=B\,e^{m},\qquad m=\sum a_{ijl}\,u^i v^j z^l\ (i+l\ge 1),\qquad
 B=\sqrt{\Delta_\infty^2(1+a_1x)+(C k/n^{3/2})^2}.
 ```
 
@@ -173,7 +174,7 @@ fewest-coefficients caps):
 | sq1, ω∞, ω∞ | 0.70 | 0.204 | 0.135 | 0.060 | 0.038 |
 
 Using k for both costs a factor 1.4 to 2 at 32 and 47 coefficients. Taking one of the two from ω∞ helps, and using it
-for both does not. The pairs do not differ by more than 2 at one size, so this test does not pick one pair as the smooth
+for both does not. The pairs differ by about 2 or less at one size, so this test does not pick one pair as the smooth
 one in both limits. Base `sq1` has the right large-k form (Δ ≈ k s + a) only when c₂ = 0, so that v goes to 0 as k
 grows. Forcing c₂ = 0 costs a factor 5: the best of 12 structures of 36 to 47 coefficients, tuned, reaches 0.047% (45
 coefficients) against 0.0090% (`period_every_c2zero.csv`). The fits chose c₂ near 3, which keeps v near 0.4 at large k,
@@ -300,7 +301,7 @@ ones. A search over the 129024 structures for the best left-out score (`period_e
 **A baseline with no fit** (`period_every_asym.py`, `period_every_asym_interp.csv`): the period of solution k taken as
 the average of solutions k − 1 and k + 1 at the same D (spline values, over the D where all three are solved). Worst
 miss in %: solution 3: 0.85, 4: 0.61, 5: 0.46, 6: 0.78, 7: 0.78, 8: 0.70, 9: 0.20, 10: 0.17, and 2: 4.4 (1.2 from D
-5.1). E010 left out does no better than this for solutions 3 and 4 (0.88, 0.74), G does 2 to 5 times better for
+5.1). E010 left out does no better than this for solutions 3 and 4 (0.88, 0.74), G does 2 to 6 times better for
 solutions 3 to 5 (0.40, 0.13, 0.083) and E010 is 9 to 80 times better for
 solutions 6 to 10 (11 has no neighbour above). The bars of 0.1% and 0.03%
 for solutions 2 to 5 were tighter than what an average of neighbours gives by a factor 8 to 44.
