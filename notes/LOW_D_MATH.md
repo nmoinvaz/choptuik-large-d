@@ -21,7 +21,7 @@ distance to the light cone, which explodes toward D 3. A logarithmic radius pays
   solution 4. In pieces it goes like N: solution 4 at D 5.18 took 10 GB.
 - **3. The residual in quad-double (`--fine`) carries solutions 4 and 5.** Without it solution 5 stalled near 1e-8.
 - **4. The weak directions at the light cone in quad-double (`--exact`) open solutions 6 to 11.** Lowest D with both
-  steps: 4 at D 5.18, 5 at D 6.25, 6 at D 8.25, 7 at D 12.2, 8 at D 17.6, 9 at D 19, 10 at D 21.
+  steps: 4 at D 5.08, 5 at D 6.25, 6 at D 8, 7 at D 10.9, 8 at D 14.9, 9 at D 19, 10 at D 20.5, 11 at D 24.
 - **5. These rows agree with the series** wherever main's table has one (`against`: 17 rows, largest 4.8e-8).
 
 ## Recipe: a solution from its stored series states
@@ -133,6 +133,14 @@ does only where the solver gives known vectors back.
 5e-16. (2) M: solution 6 at D 12, M 65 had 1.5e-8 from its step in points; its step to M 73 is -3.05e-8. (3) The map
 past the cone: gam times 1.01 is `map_step`, -1.1e-12 for 7 at D 12.7 and -1.0e-10 for 6 at D 9.4 (M 97).
 
+**Where a walk's start goes wrong.** (1) A cut: until 2026-12-28 every start predicted from several states was cut at
+1e-20 of its largest coefficient, a rule from double-double states. For quad-double states the cut is itself the error,
+and the weak directions bring it back: solution 11 failed at D 24 from its states at D 25 to 29, although its period
+there was known, and solution 10 at D 20. Kept to 1e-36 (`rough` in log_colloc.py), 11 comes back to its D 24 value
+within 3.7e-10 and 10 is solved at D 20. `--keep=1e-20` is that fault. (2) Too few states: three give a start 5e-4
+off, six one of 1e-7. (3) Too few points at the light cone: solution 6 at D 8 looked solved with 60 there and was
+6.1e-6 off; with 84 and 108 it moves by -2.7e-9.
+
 **The ratio at the cone is a warning, not an error estimate.** `tail_ratio` is `cone_tail`, the last Chebyshev
 coefficients of the cone's piece, over `weakest`, the smallest singular value of the small system (`$TEST tails STATE`).
 It does not order the errors: it is 44 for 11 at D 25 (steps below 5e-10) and 1e-9 for 8 at D 18.3 (2.2e-8).
@@ -146,13 +154,24 @@ bound**.
 | solution, D | period | M, points | M step | step in points | start or return off | known vectors | residual | ratio at the cone | minus the series |
 |---|---|---|---|---|---|---|---|---|---|
 | 4, 5.18 | 10.62517396931 | 133, 359 | -5.5e-09 | +6.2e-09 | +7.3e-05 |  |  |  |  |
+| 4, 5.08 | 10.92328625176 | 149, 434 | -2.7e-07 | +4.1e-08 | +7.4e-05 |  | 1.1e-40 | 2e+03 |  |
 | 5, 7 | 8.278286184495 | 125, 270 | -2.7e-08 | -2.8e-08 | +6.0e-05 |  |  |  |  |
 | 5, 6.25 | 9.818630875883 | 181, 394 | +5.1e-08 | -4.4e-08 | -3.4e-05 |  |  |  |  |
 | 6, 9.4 | 6.401467418206 | 97, 182 | -9.5e-08 | +2.5e-08 |  |  | 3.3e-29 | 1e+00 |  |
+| 6, 8 | 7.927955356294 | 161, 360 | -2.1e-09 | -2.7e-09 |  |  | 1.2e-35 | 2e-01 |  |
 | 7, 12.2 | 5.218390946017 | 97, 282 | +1.0e-08 | +2.2e-12 | +1.9e-07 |  | 2.1e-36 | 1e-08 |  |
+| 7, 11.3 | 5.693605403245 | 105, 330 | -6.5e-08 | +8.0e-12 | -5.7e-05 | 9.0e-27 | 1.3e-37 | 4e-07 |  |
+| 7, 10.9 | 5.941274245577 | 113, 375 | +2.8e-08 | +6.0e-13 | -5.9e-05 | 1.9e-26 | 5.8e-36 | 5e-07 |  |
 | 8, 17.6 | 3.877295601772 | 97, 188 | +1.9e-10 | -2.3e-10 | -3.9e-05 | 1.6e-21 | 1.4e-28 | 9e-04 |  |
+| 8, 15.5 | 4.382107916571 | 113, 194 | -1.3e-07 | +2.4e-07 | -4.4e-05 | 8.8e-22 | 5.1e-27 | 1e+01 |  |
+| 8, 14.9 | 4.561322385404 | 121, 251 | +9.9e-12 | -9.7e-12 | -4.6e-05 | 3.5e-21 | 1.8e-31 | 4e-06 |  |
+| 8, 14.3 | 4.760851560989 | 129, 256 | -6.8e-11 | +6.6e-11 | +1.5e-07 |  | 3.7e-29 | 7e-07 |  |
 | 9, 19 | 3.825543993708 | 97, 210 | -8.9e-11 | -5.6e-12 | -3.8e-05 | 8.6e-17 | 5.9e-21 | 9e-05 | +1.2e-08 |
+| 9, 18.6 | 3.902480145587 | 113, 214 | +2.0e-07 | -2.0e-07 | -2.2e-07 |  | 8.3e-23 | 7e+00 |  |
 | 10, 21 | 3.668837317393 | 113, 198 | -1.1e-08 | -3.1e-10 | -3.7e-05 | 3.2e-18 | 5.6e-27 | 7e-03 | +5.1e-09 |
+| 10, 20.5 | 3.751394287306 | 113, 220 | -2.2e-09 | +1.4e-10 | -3.8e-05 | 6.5e-20 | 1.1e-26 | 2e-03 |  |
+| 10, 20 | 3.839196232948 | 121, 208 | -2.7e-09 | -2.1e-12 |  |  | 1.2e-27 | 3e-04 |  |
+| 11, 24 | 3.398575376785 | 113, 218 | -2.1e-10 | +1.2e-10 | -3.4e-05 | 7.3e-14 | 6.7e-21 | 2e-03 |  |
 
 Solution 3 agrees with the RT solver to 4e-11 at D 12 and 3.6e-9 at D 5.4. The stored solution 4 at D 12,
 3.881116833604, is 2.8e-8 too high: 3.881116805639 at M 57, J 800.
@@ -178,16 +197,18 @@ of `~/Source/out-1326math` on the Mac mini (python `~/Source/venv-1326k/bin/pyth
 `recipe` on dh370 (`venv/bin/python`). **dh370's `tool19` and older have the 50-digit tables: copy this branch's three
 programs there first.** One D at a time, with both steps, and from solution 8 up `$TEST back`.
 
-| solution | lowest finished row | next D | forecast | states on |
+| solution | lowest finished row | next D | cost of a solve | states on |
 |---|---|---|---|---|
-| 4 | 5.18 | 5.08 | 20 min on 2 threads, 11 GB | Mac mini |
-| 5 | 6.25 | 6.6 again at M 157; below 6.25 | 18 GB and 2 h at 6.25 on 6 threads | dh610 |
-| 6 | 8.25 | 8, whose last step in points is 1.5e-6 | 84 min and 12 GB a solve | MacBook M3 |
-| 7 | 12.2 | 11.75 | 20 min on 4 threads, 11 GB; from D 11.3 on give the M 97 files | Mac mini |
-| 8 | 17.6 | 16.9 | 35 min on 6 threads, 7 GB | dh370 |
-| 9 | 19 | 21 again, then 18.3 | 4 min, then 20 min on 3 threads, 8 GB | Mac mini |
-| 10 | 21 | 22 and 23, then 20.2 | 10 min each, then 25 min on 4 threads, 10 GB | Mac mini; series states |
-| 11 | none: 25 lacks two tests | 25, then 24 | 25 min, then 45 min on 3 threads, 15 GB | Mac mini; series state |
+| 4 | 5.08 | 5 | 1 to 2 h on 5 threads, 23 GB | desktop-pc |
+| 5 | 6.25 | 6.8 and 6.4 as more states, then 6.1 | 2.6 h on 8 threads, 20 GB | desktop-pc |
+| 6 | 8 | 7.8 | 35 min on 8 threads, 20 GB | desktop-pc |
+| 7 | 10.9 | 10.5 | 25 min on 4 threads, 13 GB | dh170 |
+| 8 | 14.9 | 14.3 (start test), then 13.7 | 15 min on 5 threads, 16 GB | dh370 |
+| 9 | 19 | 18.6 (start test), then 18.3 with 106 points at the cone | 25 min on 5 threads, 13 GB | Mac mini |
+| 10 | 20.5 | 20 (start test), then 19.5 | 15 min on 5 threads, 13 GB | desktop-pc |
+| 11 | 24 | 23.5, then 23 | 20 min on 7 threads, 13 GB | surface-laptop-4 |
+
+The commands of the earlier stretch, with the paths of the Mac mini:
 
     $CHAIN walk st/p4 5.08 st/p4.jsonl,st/n4_D7.5_M73_N148_1.3_0.0108_n1.npz,st/t4_D8_M65_N124_1.3_0.0153_n1.npz --fine --harm=12.4   # 4
     $CHAIN walk st/x7 11.75 $(ls st/x7_D1[1-3]*_M89_*.npz st/x7_D14.25_M81_*.npz st/x7_D1[5-7]_*.npz | paste -sd, -) --exact --harm=15 --cone=64
