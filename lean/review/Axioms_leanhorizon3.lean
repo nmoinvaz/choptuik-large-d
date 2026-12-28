@@ -53,6 +53,8 @@ noncomputable section
 #print axioms Pf_uniform
 #print axioms horizon_field_flip
 #print axioms horizon_field_flip_uniform
+#print axioms counterF_bound_pos
+#print axioms pointwise_bound_not_enough
 #print axioms rayℓ_continuous
 #print axioms rayℓ_nonneg
 #print axioms exp_ray

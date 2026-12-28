@@ -206,6 +206,68 @@ theorem horizon_field_flip_uniform {D h Θ x τ₀ C c a A₀ : ℝ} {γ pP b g 
     (hB := fun τ _ => hB τ) hbpos hbper hbd hxdef hgc hpc hK hKcone hc ha hgrow hrate hratep hm hε1 hA₀ hAlim hA hKr hμr hℓ
     hray hℓlo hKrc hμc hph
 
+/-- The counterexample of item 4: `F τ s = √|s| (|s| sin² τ) exp (−|s| sin² τ)`. -/
+def counterF (τ s : ℝ) : ℝ := Real.sqrt |s| * (|s| * Real.sin τ ^ 2) * Real.exp (-(|s| * Real.sin τ ^ 2))
+
+theorem counterF_bound_pos (v : ℝ) (hv : 0 ≤ v) : Real.sqrt v * v * Real.exp (-v) ≤ 3 / 2 := by
+  have he := Real.exp_pos v
+  have h1 : v ≤ Real.exp v := by linarith [Real.add_one_le_exp v]
+  have h2 : v ^ 2 ≤ 2 * Real.exp v := by nlinarith [Real.quadratic_le_exp_of_nonneg hv]
+  have h3 : Real.sqrt v ≤ (1 + v) / 2 := by
+    nlinarith [Real.sq_sqrt hv, sq_nonneg (Real.sqrt v - 1), Real.sqrt_nonneg v]
+  have h4 : Real.exp (-v) * Real.exp v = 1 := by rw [← Real.exp_add]; simp
+  have hn := Real.exp_pos (-v)
+  calc Real.sqrt v * v * Real.exp (-v) ≤ (1 + v) / 2 * v * Real.exp (-v) := by gcongr
+    _ = (v * Real.exp (-v) + v ^ 2 * Real.exp (-v)) / 2 := by ring
+    _ ≤ (1 + 2) / 2 := by
+        have a1 : v * Real.exp (-v) ≤ 1 := by nlinarith [mul_le_mul_of_nonneg_right h1 hn.le]
+        have a2 : v ^ 2 * Real.exp (-v) ≤ 2 := by nlinarith [mul_le_mul_of_nonneg_right h2 hn.le]
+        linarith
+    _ = 3 / 2 := by norm_num
+
+/-- Item 4, why a tail estimate is needed: `F` is continuous on `ℝ × ℝ` and `2π`-periodic in `τ`, bounded in `s ≥ 0` for each `τ`, but
+not bounded on `ℝ × [0, ∞)`. -/
+theorem pointwise_bound_not_enough :
+    Continuous (fun x : ℝ × ℝ => counterF x.1 x.2) ∧ (∀ τ s, counterF (τ + 2 * Real.pi) s = counterF τ s) ∧
+    (∀ τ, ∃ B : ℝ, ∀ s, 0 ≤ s → |counterF τ s| ≤ B) ∧ ¬ ∃ B : ℝ, ∀ τ s, 0 ≤ s → |counterF τ s| ≤ B := by
+  refine ⟨?_, fun τ s => by simp [counterF, Real.sin_add_two_pi], fun τ => ?_, ?_⟩
+  · unfold counterF
+    fun_prop
+  · by_cases hu : Real.sin τ ^ 2 = 0
+    · exact ⟨0, fun s _ => by simp [counterF, hu]⟩
+    · have hu' : 0 < Real.sin τ ^ 2 := lt_of_le_of_ne (sq_nonneg _) (Ne.symm hu)
+      have hsq : 0 < Real.sqrt (Real.sin τ ^ 2) := Real.sqrt_pos.2 hu'
+      refine ⟨3 / 2 / Real.sqrt (Real.sin τ ^ 2), fun s hs => ?_⟩
+      have hv : 0 ≤ s * Real.sin τ ^ 2 := by positivity
+      have hk := counterF_bound_pos _ hv
+      have e1 : Real.sqrt s = Real.sqrt (s * Real.sin τ ^ 2) / Real.sqrt (Real.sin τ ^ 2) := by
+        rw [Real.sqrt_mul hs, mul_div_assoc, div_self hsq.ne', mul_one]
+      unfold counterF
+      rw [abs_of_nonneg hs, e1, abs_of_nonneg (by positivity), div_mul_eq_mul_div, div_mul_eq_mul_div,
+        div_le_div_iff_of_pos_right hsq]
+      linarith
+  · rintro ⟨B, hB⟩
+    set s : ℝ := (4 * (|B| + 1)) ^ 2 with hs
+    have hs1 : 0 < s := by positivity
+    have hsq : Real.sqrt s = 4 * (|B| + 1) := by rw [hs]; exact Real.sqrt_sq (by positivity)
+    have hr : 0 < Real.sqrt s := Real.sqrt_pos.2 hs1
+    set τ : ℝ := Real.arcsin (1 / Real.sqrt s) with hτ
+    have hle : 1 / Real.sqrt s ≤ 1 := by
+      rw [div_le_one hr, hsq]; nlinarith [abs_nonneg B]
+    have hge : -1 ≤ 1 / Real.sqrt s := by have : 0 < 1 / Real.sqrt s := by positivity
+                                          linarith
+    have hsin : Real.sin τ = 1 / Real.sqrt s := Real.sin_arcsin hge hle
+    have hv : s * Real.sin τ ^ 2 = 1 := by
+      rw [hsin, div_pow, Real.sq_sqrt hs1.le]; field_simp
+    have h1 := hB τ s hs1.le
+    unfold counterF at h1
+    rw [abs_of_pos hs1, hv, hsq, abs_of_nonneg (by positivity)] at h1
+    have he : 1 / 4 ≤ Real.exp (-1) := by
+      have h2 := Real.add_one_le_exp (-1 / 2 : ℝ)
+      have h3 : Real.exp (-1) = Real.exp (-1 / 2) * Real.exp (-1 / 2) := by rw [← Real.exp_add]; norm_num
+      rw [h3]; nlinarith
+    nlinarith [abs_nonneg B, le_abs_self B, mul_le_mul_of_nonneg_left he (by positivity : (0 : ℝ) ≤ 4 * (|B| + 1))]
+
 /-! ### Item 5: an instance, with the free part not zero -/
 
 /-- The ray of the instance, `ℓ(τ) = ln (1 + e^{−τ})`: with `K = e^s` it solves `ℓ' = −1/K(τ + ℓ)`, and `τ + ℓ = ln (e^τ + 1)`. -/
