@@ -782,4 +782,61 @@ theorem hasMaj_gK (n : GrowNums) (Gn : ℝ≥0) {t D : ℝ≥0} (ht0 : 0 < t) (h
 
 end Main
 
+section Final
+
+open Metric Set DSS.NKHypCurv DSS.NKHypCurv2
+open DSS.NKWideBound DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg DSS.NKContrNumbers DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF DSS.NKBindNorm DSS.NKHypGrow DSS.NKHypParity DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKCertificate DSS.NKFinalReal DSS.NKFinalSmooth DSS.NKBindOne DSS.NKNodes DSS.NKWideTau5 DSS.NKBindContr DSS.NKBindRes DSS.NKHigh Filter Topology
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+/-- **`hcurv` without `hmaj`** (item 3). `hcurv_of_majorant` with the majorant of `gK` at each center built by `hasMaj_gK` from `grow`'s numbers: `sq = curvSer`, `Sup ≥ XA k(r₂) G(r₂)` (the program's `sup(r₂)`),
+`s0 ≤ XA Gn`, `s1 ≤ sq 1`, and `harith`. What stays a hypothesis, `hnode`: at the center of each node `s`, with `Y₀ = Y`-part of the center, `E₀ = Efix`: `FMaj` of the field's equation
+(the form of `Φ` with `grow`'s coefficients `stepPhi`), `BallContr` (the contraction about `E₀` on the ball of radius `r₂`), the norms of the center's fields `n["Y"], n["c"], n["Z"], n["G"]`, and
+`|X′A| ≤ XA`. `reach_at` gives `ω ≠ 0` and `wlow ≤ |ω|` at each center; `grow`'s test is `htest`. -/
+theorem hcurv_of_nodes3 (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (Mat : ℕ → Co → Co → ℂ) (nd : ℕ → NodeD)
+    (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ))
+    (hynorm : ∀ k < n.K, ‖yR (cx k)‖ ≤ (n.yk.getD k 0 : ℚ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
+    (hy : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.y1.getD i 0)
+    (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.w1.getD i 0)
+    (hok : ∀ i < n.N, NodeOK n cx (nd i) i)
+    {r₂ : ℝ} (hr₂ : (n.r : ℝ) < r₂) (hr₂R : r₂ < n.R') (hr₂w : r₂ < n.fld.wlow)
+    (g : GrowNums) (Gn : ℝ≥0) {t D : ℝ≥0} (htr : (t : ℝ) = r₂) (ht : t < g.w) (hgw : (g.w : ℝ) = n.fld.wlow) (htest : growStep g t D ≤ D)
+    {XA : ℝ} (hXA0 : 0 ≤ XA)
+    (hnode : ∀ s : ℝ, |s| ≤ 1 → ∀ ω : ℝ, ω ≠ 0 → (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)).2 = (ω : ℂ) →
+      ∃ Y₀ E₀ : S ρ, (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)).1 = Y₀ ∧ E₀ = Efix ρ (n.c + n.h * s) (ω : ℂ) Y₀ ∧
+        ‖(kInj ρ (XhP n.K' (blockCo n.J n.M) Mat (s : ℂ))).comp (Aop ρ 0 (n.c + n.h * s) (ω : ℂ))‖ ≤ XA ∧
+        FMaj (fieldF (n.c + n.h * s) (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ)) (stepPhi g) t ∧ BallContr (n.c + n.h * s) (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) t ∧
+        ‖Y₀‖ ≤ g.Y ∧ ‖cOf ρ E₀‖ ≤ g.c ∧ ‖Zof ρ (ω : ℂ) Y₀ E₀‖ ≤ g.Z ∧ ‖Gof ρ (ω : ℂ) Y₀ E₀‖ ≤ Gn)
+    {Sup s0 s1 : ℝ} (hSup : XA * ((1 - 1 / g.w * (t : ℝ))⁻¹ * growG g.c g.Y g.Z Gn ρ (1 / g.w) t D) ≤ Sup) (hs0 : s0 ≤ XA * Gn)
+    (hs1 : s1 ≤ curvSer g.c g.Y g.Z Gn ρ (1 / g.w) XA (eStar g) 1)
+    (harith : 2 * (Sup - s0 - r₂ * s1) / (r₂ - n.r) ^ 2 ≤ n.C) :
+    ∀ e ∈ Icc (n.a : ℝ) n.b, ∀ x ∈ closedBall (chebPoly n.K cx n.a n.b e) (n.r : ℝ),
+      ‖XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e ∘L (dFodd (fun e => parityPres e) e x -
+        dFodd (fun e => parityPres e) e (chebPoly n.K cx n.a n.b e))‖ ≤ (n.C : ℝ) * ‖x - chebPoly n.K cx n.a n.b e‖ := by
+  have hρ : 0 < ρ := Fact.out
+  have ht0 : 0 < t := by
+    have : (0 : ℝ) < t := by rw [htr]; exact lt_of_le_of_lt hr0 hr₂
+    exact_mod_cast this
+  have hdata : ∀ s : ℝ, |s| ≤ 1 → ∃ ω : ℝ, ω ≠ 0 ∧ (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)).2 = (ω : ℂ) ∧ (g.w : ℝ) ≤ |ω| ∧
+      (∃ p : FormalMultilinearSeries ℂ (XP ρ) (XP ρ), (∀ k, ‖p k‖ ≤ curvSer g.c g.Y g.Z Gn ρ (1 / g.w) XA (eStar g) k) ∧
+        ∀ h : XP ρ, ‖h‖ < t → HasSum (fun k => p k fun _ => h) (gK n Mat s ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) + h))) ∧
+      Summable (fun k => curvSer g.c g.Y g.Z Gn ρ (1 / g.w) XA (eStar g) k * (t : ℝ) ^ k) ∧
+      ∑' k, curvSer g.c g.Y g.Z Gn ρ (1 / g.w) XA (eStar g) k * (t : ℝ) ^ k ≤ XA * ((1 - 1 / g.w * (t : ℝ))⁻¹ * growG g.c g.Y g.Z Gn ρ (1 / g.w) t D) := by
+    intro s hs
+    obtain ⟨ω, hω0, hωw, hωc, -⟩ := reach_at n hn hr0 cx nd homegas hynorm hwnorm hy hw hok hr₂R hr₂w s hs
+    obtain ⟨Y₀, E₀, hY₀, hE₀, hXA, hF, hb, hY, hc, hZ, hG⟩ := hnode s hs ω hω0 hωc
+    have hwω : (g.w : ℝ) ≤ |ω| := by rw [hgw]; exact hωw
+    have := hasMaj_gK g Gn ht0 ht htest (n.c + n.h * s) (XhP n.K' (blockCo n.J n.M) Mat (s : ℂ)) ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)
+      hω0 hωc hwω hY₀ hE₀ hXA0 hXA hF hb hY hc hZ hG
+    exact ⟨ω, hω0, hωc, hwω, this.1, this.2.1, this.2.2.1⟩
+  obtain ⟨ω0, -, -, -, -, hsum0, hS0⟩ := hdata 0 (by simp)
+  have hS1 := hS0.trans hSup
+  rw [htr] at hsum0 hS1
+  refine hcurv_of_majorant n hn hr0 cx Mat nd homegas hynorm hwnorm hy hw hok hr₂ hr₂R hr₂w (curvSer g.c g.Y g.Z Gn ρ (1 / g.w) XA (eStar g)) hsum0
+    hS1 (by rw [curvSer_zero]; exact hs0) hs1 (fun s hs => ?_) harith
+  obtain ⟨ω, -, -, -, ⟨p, hp, hpf⟩, -, -⟩ := hdata s hs
+  exact ⟨p, hp, fun h hh => hpf h (by rw [htr]; exact hh)⟩
+
+end Final
+
 end DSS.NKHypCurv3
