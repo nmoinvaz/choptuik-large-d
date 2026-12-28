@@ -375,10 +375,66 @@ def collapse(out, kmin=6):
     return 0
 
 
+# Item 4.  The size integral over the state's own C^2(S).  With r(S) = (C^2_state - closed)/(closed - 1), closed = G(theta_0 + G_0 S)/G_0 and theta_0 the state's shape number, limit_center.Bal puts
+# G_c = G_0 + (G - G_0)(1 + r(S)) into the two integrals of limit_next.balance.  r comes from the state on S >= 0 (S = 0.0005 to 3, where the series converges) and on S < 0 from -f S_0 up, S_0 = theta_0/G_0 and
+# f the largest of 0.7, 0.6, .. 0.1 at which the series in v = u/(u + a) still converges (|v| < 1 and its tail insensitive); r = 0 below -f S_0.  Parts: S >= 0 only, S < 0 only, both.
+SGRID = np.array([0.0005, 0.005, 0.01, 0.02, 0.035, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.45, 0.6, 0.8, 1, 1.5, 2, 3.0])
+FRACS = (0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1)
+
+
+def measure_state(path):
+    """the state's C^2 into the two integrals: for the cut 0.7 S_0 (as far down as the series reaches, `reach`) and the cut 0.5 S_0: L0 and the changes of L by S >= 0 only, S < 0 only and both"""
+    import limit_center as C
+    from scipy.interpolate import CubicSpline
+    st = C.State(path); th = st.theta0(); g0 = float(C.G(th)); S0 = th / g0; P = np.polynomial.polynomial.polyval
+    ok = lambda S: (lambda d: abs(d["v"]) < 1 and abs(P(d["v"], st.c[:-30]).mean() / d["c"].mean() - 1) < 1e-6)(st.at(S))
+    Sp = SGRID[[ok(S) for S in SGRID]]; reach = max([f for f in FRACS if ok(-f * S0)], default=0.0); n = (st.D - 2) if math.isfinite(st.D) else 1e5 * st.w ** 2
+    closed = lambda S: float(C.G(th + g0 * S)) / g0
+    out = dict(D=st.D, w=st.w, th=th, nu=st.nu, reach=reach, k=int(re.search(r"[sn](\d+)_?", os.path.basename(path)).group(1)), cuts={}, relvar={S: st.w ** 2 * (lambda c: c.var() / c.mean() ** 2)(st.at(S)["c"]) for S in (0.05, 0.3, 1.0)})
+    for name, mean2 in (("", lambda c: c.mean() ** 2), ("var", lambda c: (c ** 2).mean())):
+        rel = lambda S: (mean2(st.at(S)["c"]) - closed(S)) / (closed(S) - 1); rp = np.array([rel(S) for S in Sp])
+        for cut in (0.7, 0.5):
+            Sneg = -S0 * np.array([f for f in FRACS if f <= min(cut, reach)]); rn = np.array([rel(S) for S in Sneg]); sp = CubicSpline(np.concatenate([Sneg, [0.0], Sp]), np.concatenate([rn, [rp[0]], rp]))
+
+            def L(use_neg, use_pos):
+                B = C.Bal(th); lo = Sneg[0] if len(Sneg) and use_neg else 0.0
+                B.r = lambda S, w_, n_: np.where(S >= lo, np.where(S > 0, sp(np.clip(S, 0, Sp[-1])) if use_pos else 0.0, sp(np.clip(S, sp.x[0], 0)) if use_neg else 0.0), 0.0)
+                return B.L(st.w, n)
+            L0 = L(False, False); out["cuts"][(name, cut)] = dict(L0=L0, pos=L(False, True) - L0, neg=L(True, False) - L0, both=L(True, True) - L0, lowest=float(Sneg[0] / -S0) if len(Sneg) else 0.0)
+    return out
+
+
+def split(states, out):
+    inf = {}; fin = []
+    sel = list(read_states(states).values()) + sorted(glob.glob(states + "/n*.txt"))
+    for p in sorted(sel):
+        try: m = measure_state(p)
+        except ValueError as e: print(f"{os.path.basename(p)}: skipped, {e}", file=sys.stderr); continue
+        (inf.__setitem__(m["k"], m) if os.path.basename(p).startswith("n") else fin.append(m))
+    ref = {int(r["solution"]): float(r["delta_size"]) for r in csv.DictReader(open(HERE + "data/limit_center_left.csv"))}
+    ks = sorted(inf); lines = []; tr = lambda c: np.array([inf[k]["cuts"][("", 0.5)][c] for k in ks])
+    for m in sorted(fin, key=lambda m: (m["k"], -m["D"])):
+        k = m["k"]; c7, c5 = m["cuts"][("", 0.7)], m["cuts"][("", 0.5)]; gs = c5["L0"].real - N.SIZE[k]; gp = c5["L0"].imag / 2 / math.pi - k - N.phase_left(m["w"]); tu = lambda a: a / 2 / math.pi
+        rp_, rn_ = np.interp(k, ks, tr("pos").real), np.interp(k, ks, tr("neg").real); pp_, pn_ = np.interp(k, ks, tu(tr("pos").imag)), np.interp(k, ks, tu(tr("neg").imag))
+        dp, dn = c5["pos"].real - rp_, c5["neg"].real - rn_; qp, qn = tu(c5["pos"].imag) - pp_, tu(c5["neg"].imag) - pn_
+        lines.append([k, f"{m['D']:g}", f"{m['w']:.4f}", f"{m['th']:.5f}", f"{m['nu']:.4f}", f"{m['reach']:.1f}", f"{gs:+.4f}", f"{gp:+.5f}", f"{c5['pos'].real:+.4f}", f"{c5['neg'].real:+.4f}", f"{c7['neg'].real:+.4f}", f"{rp_:+.4f}", f"{rn_:+.4f}", f"{ref.get(k, float('nan')):+.4f}",
+                      f"{dp:+.4f}", f"{dn:+.4f}", f"{gs + dp:+.4f}", f"{gs + dn:+.4f}", f"{gs + dp + dn:+.4f}", f"{tu(c5['pos'].imag):+.5f}", f"{tu(c5['neg'].imag):+.5f}", f"{gp + qp:+.5f}", f"{gp + qn:+.5f}", f"{gp + qp + qn:+.5f}", int(k > ks[-1]), f"{m['relvar'][0.05]:.3f}", f"{m['relvar'][0.3]:.3f}", f"{m['relvar'][1.0]:.3f}", f"{m['cuts'][('var', 0.5)]['both'].real - c5['both'].real:+.4f}", f"{(m['cuts'][('var', 0.5)]['both'].imag - c5['both'].imag) / 2 / math.pi:+.5f}"]); print(*lines[-1], flush=True)
+    use = [r for r in lines if r[0] >= 9 and float(r[3]) > 0.005]; col = lambda i: np.array([float(r[i]) for r in use]); rms = lambda a: float(np.sqrt(np.mean(a ** 2)))
+    print(f"{len(use)} states of solution 9 and up with theta_0 above 0.005: rms size gap {rms(col(6)):.3f}, after S >= 0 {rms(col(16)):.3f}, after S < 0 {rms(col(17)):.3f}, after both {rms(col(18)):.3f}; mean change by S >= 0 {col(14).mean():+.3f}, by S < 0 {col(15).mean():+.3f};"
+          f" phase rms {rms(col(7)):.4f}, after S >= 0 {rms(col(21)):.4f}, after S < 0 {rms(col(22)):.4f}, after both {rms(col(23)):.4f}", file=sys.stderr)
+    f = open(out, "w", newline="") if out else sys.stdout; w_ = csv.writer(f, lineterminator="\n")
+    w_.writerow(["solution", "D", "omega", "theta0", "nu", "series_reaches_S0_fraction", "size_gap", "phase_gap_turns", "size_pos", "size_neg_to_0.5S0", "size_neg_to_0.7S0_or_reach", "ref_pos_inf_states_at_k", "ref_neg_inf_states_at_k", "ref_pos_hierarchy_at_k",
+                 "d_pos_vs_inf", "d_neg_vs_inf", "size_gap_after_pos", "size_gap_after_neg", "size_gap_after_both", "phase_pos_turns", "phase_neg_turns", "phase_gap_after_pos", "phase_gap_after_neg", "phase_gap_after_both", "k_beyond_inf_states", "omega2_relvar_c_S0.05", "omega2_relvar_c_S0.3", "omega2_relvar_c_S1", "size_change_C2_to_mean_c2", "phase_change_C2_to_mean_c2_turns"]); w_.writerows(lines)
+    w_.writerow([]); w_.writerow(["inf_state_solution", "omega", "theta0", "reach", "size_pos", "size_neg_0.5", "size_neg_0.7", "size_both_0.7", "phase_pos_turns", "phase_neg_0.5_turns"])
+    for k in ks:
+        m = inf[k]; c5, c7 = m["cuts"][("", 0.5)], m["cuts"][("", 0.7)]; w_.writerow([k, f"{m['w']:.4f}", f"{m['th']:.5f}", f"{m['reach']:.1f}", f"{c5['pos'].real:+.4f}", f"{c5['neg'].real:+.4f}", f"{c7['neg'].real:+.4f}", f"{c7['both'].real:+.4f}", f"{c5['pos'].imag / 2 / math.pi:+.5f}", f"{c5['neg'].imag / 2 / math.pi:+.5f}"])
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[:1] == ["inputs"]: inputs(KW["refined"], KW.get("csv", ""))
     elif a[:1] == ["order"]: sys.exit(order(KW.get("csv", ""), int(KW.get("kmin", KMIN))))
     elif a[:1] == ["collapse"]: sys.exit(collapse(KW.get("csv", ""), int(KW.get("kmin", 6))))
+    elif a[:1] == ["split"]: split(KW["states"], KW.get("csv", ""))
     elif a[:1] == ["table"]: table(KW.get("csv", ""), KW.get("states"))
     else: sys.exit(__doc__)
