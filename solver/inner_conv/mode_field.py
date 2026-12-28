@@ -240,7 +240,7 @@ def spectrum(path, kw):
             got.append(g); told(*g)
     out = [dict(re=z.real, im=z.imag, dense_re=z0.real, dense_im=z0.imag, newton_step=dz, scalings_differ=sd) for z0, z, dz, sd in got]
     zs = [complex(e["re"], e["im"]) for e in out]
-    off = lambda hs: max(min((abs(z - (k + 1j * h * om)) for z in zs), default=np.inf) for k in KNOWN if k > line for h in hs)
+    off = lambda hs: max((min((abs(z - (k + 1j * h * om)) for z in zs), default=np.inf) for k in KNOWN if k > line for h in hs), default=0.0)
     miss, copies = off((0,)), off((-1, 1))
     twice = sum(abs(z - w) < 1e-6 for i, z in enumerate(zs) for w in zs[:i])
     ok = miss < 1e-3 and not twice and not near
