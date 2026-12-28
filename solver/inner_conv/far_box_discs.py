@@ -33,23 +33,51 @@ EC = 0.007992214226731154
 EPS_RND = 1e-9
 
 
-def lagrange_taylor(es, X, e0):
-    """the Taylor coefficients b_0..b_{m-1} at the complex point e0 of the polynomial through (es[i], X[i]); b_j as an acb_mat row-product, returned as complex arrays (midpoints) and the largest radius"""
-    m = len(es); z0 = acb(float(e0.real), float(e0.imag)); L = []
-    for i in range(m):
-        poly = [acb(1)]
-        for k in range(m):
-            if k == i: continue
-            c0 = (z0 - arb(float(es[k]))) / arb(float(es[i]) - float(es[k])); inv = 1 / arb(float(es[i]) - float(es[k]))
-            new = [acb(0)] * (len(poly) + 1)
-            for j, c in enumerate(poly): new[j] += c * c0; new[j + 1] += c * inv
-            poly = new
-        L.append(poly)
-    Xm = acb_mat(m, X.shape[1], [acb(float(v)) for v in np.asarray(X, float).ravel()]); out = []; rad = 0.0
+def _cx(v): return acb(float(v.real), float(v.imag))
+
+
+def taylor_mono(C, e0):
+    """the Taylor coefficients b_j (j < m) at the complex point e0 of sum_k C[k] e^k, C of shape (m, d) floats taken as exact; in balls (200 bits); returns (midpoints, largest radius)"""
+    m, d = C.shape; z0 = _cx(e0); pw = [acb(1)]
+    for _ in range(m): pw.append(pw[-1] * z0)
+    out = []; rad = 0.0
     for j in range(m):
-        row = acb_mat(1, m, [L[i][j] for i in range(m)]); prod = row * Xm; vals = [prod[0, c] for c in range(X.shape[1])]
-        out.append(np.array([complex(v.real.mid(), v.imag.mid()) for v in vals])); rad = max(rad, max(float(v.real.rad()) + float(v.imag.rad()) for v in vals))
+        w = [acb(math.comb(k, j)) * pw[k - j] for k in range(j, m)]; v = [sum((w[i] * arb(float(C[j + i, c])) for i in range(len(w))), acb(0)) for c in range(d)]
+        out.append(np.array([complex(x.real.mid(), x.imag.mid()) for x in v])); rad = max(rad, max(float(x.real.rad()) + float(x.imag.rad()) for x in v))
     return out, rad
+
+
+def taylor_cheb(cx, ea, eb, e0):
+    """the same for sum_k cx[k] T_k(s(e)), s = 2 (e - ea)/(eb - ea) - 1, from the recurrence of T_k as polynomials in u = e' - e0 with ball coefficients"""
+    m, d = cx.shape; z0 = _cx(e0); s0 = 2 * (z0 - arb(ea)) / arb(eb - ea) - 1; sl = 2 / arb(eb - ea)
+    T = [[acb(1)], [s0, acb(sl)]]
+    for k in range(2, m):
+        t = [acb(0)] * (k + 1)
+        for i, c in enumerate(T[k - 1]): t[i] += 2 * s0 * c; t[i + 1] += 2 * sl * c
+        for i, c in enumerate(T[k - 2]): t[i] -= c
+        T.append(t)
+    out = []; rad = 0.0
+    for j in range(m):
+        v = [sum((T[k][j] * arb(float(cx[k, c])) for k in range(j, m)), acb(0)) for c in range(d)]
+        out.append(np.array([complex(x.real.mid(), x.imag.mid()) for x in v])); rad = max(rad, max(float(x.real.rad()) + float(x.imag.rad()) for x in v))
+    return out, rad
+
+
+def poly_coeffs(files):
+    zs = [np.load(f) for f in files]; es = np.array([float(z["e"]) for z in zs]); X = np.array([z["x"] for z in zs])
+    return np.linalg.solve(np.vander(es, len(es), increasing=True), X), int(zs[0]["M"]), int(zs[0]["J"]), float(zs[0]["rho"])
+
+
+def make_centre():
+    """(taylor_at, M, J, rho0): taylor_at(e0) the Taylor coefficients of the centre at e0; --cheb=NPZ --Kc=K the Chebyshev interpolant (K terms) of the nodes' states of cheb_wide.py over [1/173, 1/98], else the polynomial through --states"""
+    zs = [np.load(f) for f in KW["states"].split(",")]; M, J, rho0 = int(zs[0]["M"]), int(zs[0]["J"]), float(zs[0]["rho"])
+    if "cheb" in KW:
+        z = np.load(KW["cheb"]); ea, eb = 1 / 173, 1 / 98; Kc = int(KW.get("Kc", 8)); sv = 2 * (z["e"] - ea) / (eb - ea) - 1
+        cx = np.polynomial.chebyshev.chebfit(sv, z["X"], len(sv) - 1)[:Kc]; return (lambda e0: taylor_mono_or_cheb(cx, ea, eb, e0)), M, J, rho0
+    C = poly_coeffs(KW["states"].split(","))[0]; return (lambda e0: taylor_mono(C, e0)), M, J, rho0
+
+
+def taylor_mono_or_cheb(cx, ea, eb, e0): return taylor_cheb(cx, ea, eb, e0)
 
 
 def var_terms(b, M, J, rho0):
@@ -78,10 +106,6 @@ def disc_radius(n, e, ys, ws, w0, mutate=None):
     return lo
 
 
-def load_states(files):
-    zs = [np.load(f) for f in files]; return np.array([float(z["e"]) for z in zs]), np.array([z["x"] for z in zs]), int(zs[0]["M"]), int(zs[0]["J"]), float(zs[0]["rho"])
-
-
 def norms_from(res, e):
     import types
     fp.fc.setup(res["N"], res["L"], res["X"], res["SG"]); ct = types.SimpleNamespace(r=arb(1) / 25, e1=acb(e.real, e.imag) / (1 - acb(e.real, e.imag))); n = fp.norms_of(res, ct); n["s"] = res["s"]; return n
@@ -89,8 +113,8 @@ def norms_from(res, e):
 
 def radius():
     import pickle
-    res = pickle.load(open(KW["fields"], "rb")); e = complex(res["e"]); n = norms_from(res, e); es, X, M, J, rho0 = load_states(KW["states"].split(","))
-    b, rad = lagrange_taylor(es, X, e); ys, ws = var_terms(b, M, J, rho0); w0 = abs(res["omega"])
+    res = pickle.load(open(KW["fields"], "rb")); e = complex(res["e"]); n = norms_from(res, e); tay, M, J, rho0 = make_centre()
+    b, rad = tay(e); ys, ws = var_terms(b, M, J, rho0); w0 = abs(res["omega"])
     print(f"e {e.real:.9f}{e.imag:+.9f}i; Taylor coefficients to degree {len(b) - 1} at 200 bits, radius {rad:.1e}; |L b_j|_Om {['%.4g' % y for y in ys]}, |b_j[-1]| {['%.4g' % w for w in ws]}")
     for m in [float(v) for v in KW.get("mults", "1,3").split(",")]:
         d = be.max_disc(n, abs(e), m * ys[0], m * ws[0], w0, top=e.real, ere=e.real, s=n["s"], ome=abs(1 - e)); print(f"  {m:g}x first order: largest disc {d:.3e}")
@@ -102,29 +126,47 @@ def zpt(t, rho):
     a, b = H * (rho + 1 / rho) / 2, H * (rho - 1 / rho) / 2; return complex(EC + a * math.cos(t), b * math.sin(t))
 
 
+def arclen_table(rho, n=20001):
+    a, b = H * (rho + 1 / rho) / 2, H * (rho - 1 / rho) / 2; t = np.linspace(0, math.pi, n); sp = np.hypot(a * np.sin(t), b * np.cos(t)); cum = np.concatenate([[0], np.cumsum((sp[1:] + sp[:-1]) / 2 * np.diff(t))]); return t, cum
+
+
 def plan():
+    """discs from the right end (t 0) to the left (t pi): each one from its predicted radius (the pilots' norms interpolated in t), the next centre at arc length 0.9 (r_i + r_next); the real run recomputes every disc's enclosure and the cover command checks the radii it got"""
     import pickle
-    rho = float(KW["rho"]); es, X, M, J, rho0 = load_states(KW["states"].split(",")); pil = []
+    rho = float(KW["rho"]); tay, M, J, rho0 = make_centre(); pil = []
     for f, t in zip(KW["pilots"].split(","), (0.0, math.pi / 2, math.pi)):
         res = pickle.load(open(f, "rb")); pil.append((t, res, norms_from(res, complex(res["e"]))))
+    smax = max(p[2]["s"] for p in pil)
     def norms_at(t):
-        ts = [p[0] for p in pil]; i = 0 if t <= ts[1] else 1; u = (t - ts[i]) / (ts[i + 1] - ts[i]); a, b = pil[i][2], pil[i + 1][2]
-        return {k: (a[k] * (1 - u) + b[k] * u if isinstance(a[k], float) else a[k]) for k in a}, pil[i][1]["omega"] * (1 - u) + pil[i + 1][1]["omega"] * u
+        i = 0 if t <= pil[1][0] else 1; u = (t - pil[i][0]) / (pil[i + 1][0] - pil[i][0]); a, b = pil[i][2], pil[i + 1][2]
+        return {k: (a[k] * (1 - u) + b[k] * u if isinstance(a[k], float) else a[k]) for k in a}
     def rad_at(t):
-        e = zpt(t, rho); n, om = norms_at(t); b, _ = lagrange_taylor(es, X, e); ys, ws = var_terms(b, M, J, rho0); n = dict(n); n["s"] = max(p[2]["s"] for p in pil)
-        return disc_radius(n, e, ys, ws, abs(complex(b[0][-1])), None) * float(KW.get("safety", 0.92))
+        e = zpt(t, rho); n = norms_at(t); n["s"] = smax; b, _ = tay(e); ys, ws = var_terms(b, M, J, rho0)
+        return disc_radius(n, e, ys, ws, abs(complex(b[0][-1])), None) * float(KW.get("safety", 0.92)), ys, ws
+    tt, cum = arclen_table(rho); t_of = lambda s_: float(np.interp(s_, cum, tt)); s_of = lambda t_: float(np.interp(t_, tt, cum))
     discs = []; t = 0.0
-    while t < math.pi - 1e-12:
-        r = rad_at(t); discs.append(dict(t=t, e=[zpt(t, rho).real, zpt(t, rho).imag], r=r)); print(f"disc {len(discs) - 1}: t {t:.5f} e {zpt(t, rho):.7f} r {r:.3e}", flush=True)
-        t2 = min(math.pi, t + 2 * r / H * 0.9)
-        for _ in range(8):
-            r2 = rad_at(t2) if t2 < math.pi else rad_at(math.pi - 1e-9); s = 0.9 * (r + r2); t_new = min(math.pi, t + s / abs(1j * H * 0 + (zpt(t + 1e-6, rho) - zpt(t, rho)) / 1e-6));
-            if abs(t_new - t2) < 1e-7: break
-            t2 = t_new
-        t = t2
+    while True:
+        r, ys, ws = rad_at(t); z = zpt(t, rho); y1, w1 = variation(ys, ws, r); discs.append(dict(t=t, e=[z.real, z.imag], r=r, y1=y1, w1=w1)); print(f"disc {len(discs) - 1}: t {t:.5f} e {z.real:.7f}{z.imag:+.7f}i r {r:.3e}", flush=True)
         if t >= math.pi - 1e-12: break
-    r = rad_at(math.pi - 1e-9); discs.append(dict(t=math.pi, e=[zpt(math.pi, rho).real, zpt(math.pi, rho).imag], r=r)); print(f"disc {len(discs) - 1}: t {math.pi:.5f} r {r:.3e}")
+        t2 = t_of(s_of(t) + 1.8 * r)
+        for _ in range(10):
+            r2 = rad_at(min(t2, math.pi))[0]; t2n = t_of(s_of(t) + 0.9 * (r + r2))
+            if abs(t2n - t2) < 1e-9: break
+            t2 = t2n
+        t = min(math.pi, t2)
+        if cum[-1] - s_of(t) < 0.45 * r: t = math.pi
     json.dump(dict(rho=rho, H=H, EC=EC, discs=discs), open(KW["out"], "w"), indent=1); print(f"{len(discs)} discs on the upper half; {2 * len(discs) - 2} on the whole boundary (the lower half by conjugation)"); return 0
+
+
+def verify():
+    """--plan=JSON --fields=PKL (for the norm tables): each disc's enclosure was made with a declared variation (y1, w1) and radius; recompute the proved variation of the centre at that radius and fail when it is larger than what the enclosure used"""
+    import pickle
+    p = json.load(open(KW["plan"])); tay, M, J, rho0 = make_centre(); bad = 0; res = pickle.load(open(KW["fields"], "rb")); fp.fc.setup(res["N"], res["L"], res["X"], res["SG"])
+    for i, d in enumerate(p["discs"]):
+        e = complex(*d["e"]); b, _ = tay(e); ys, ws = var_terms(b, M, J, rho0); y1, w1 = variation(ys, ws, d["r"])
+        uy, uw = d["y1"] * (0.5 if MUTATE == "low" else 1.0), d["w1"] * (0.5 if MUTATE == "low" else 1.0)
+        if y1 > uy * (1 + 1e-12) or w1 > uw * (1 + 1e-12): bad += 1; print(f"FAIL disc {i}: proved variation ({y1:.4g}, {w1:.4g}) exceeds what the enclosure used ({uy:.4g}, {uw:.4g})")
+    print(f"{len(p['discs'])} discs, {bad} with a variation larger than the enclosure's"); return 1 if bad else 0
 
 
 def cover_check(discs, rho, sub=2000):
@@ -150,11 +192,15 @@ def check():
     def ok(name, cond, val=""):
         print(f"{'ok  ' if cond else 'FAIL'} {name} {val}", flush=True)
         if not cond: bad.append(name)
-    rng = np.random.default_rng(1); es = np.array([0.0079, 0.0080, 0.0081, 0.0082]); X = rng.normal(size=(4, 12)); e0 = complex(0.0080, 0.0030); b, rad = lagrange_taylor(es, X, e0)
-    V = np.vander(es, 4, increasing=True); C = np.linalg.solve(V, X); de = 4e-4; worst = 0.0
+    rng = np.random.default_rng(1); es = np.array([0.0079, 0.0080, 0.0081, 0.0082]); X = rng.normal(size=(4, 12)); e0 = complex(0.0080, 0.0030)
+    C = np.linalg.solve(np.vander(es, 4, increasing=True), X); b, rad = taylor_mono(C, e0); de = 4e-4; worst = 0.0; scale = 0.0
     for th in np.linspace(0, 2 * np.pi, 13):
-        z = e0 + de * np.exp(1j * th); direct = np.array([z ** k for k in range(4)]) @ C; taylor = sum(b[j] * (de * np.exp(1j * th)) ** j for j in range(4)); worst = max(worst, float(np.abs(direct - taylor).max()))
-    ok("the Taylor coefficients reproduce the polynomial on the circle", worst < 1e-9 * np.abs(direct).max(), f"max difference {worst:.2e}")
+        z = e0 + de * np.exp(1j * th); direct = np.array([z ** k for k in range(4)]) @ C; taylor = sum(b[j] * (de * np.exp(1j * th)) ** j for j in range(4)); worst = max(worst, float(np.abs(direct - taylor).max())); scale = max(scale, float(np.abs(direct).max()))
+    ok("the Taylor coefficients (power basis) reproduce the polynomial on the circle", worst < 1e-9 * scale, f"max difference {worst:.2e} of {scale:.2e}")
+    ea, eb = 0.0075, 0.0085; cx = rng.normal(size=(6, 5)); bc, _ = taylor_cheb(cx, ea, eb, e0); worst = 0.0; scale = 0.0
+    for th in np.linspace(0, 2 * np.pi, 13):
+        z = e0 + de * np.exp(1j * th); sv = 2 * (z - ea) / (eb - ea) - 1; direct = np.polynomial.chebyshev.chebval(sv, cx); taylor = sum(bc[j] * (de * np.exp(1j * th)) ** j for j in range(6)); worst = max(worst, float(np.abs(direct - taylor).max())); scale = max(scale, float(np.abs(direct).max()))
+    ok("the Taylor coefficients (Chebyshev basis) reproduce the series on the circle", worst < 1e-9 * scale, f"max difference {worst:.2e} of {scale:.2e}")
     bound = sum(float(np.linalg.norm(b[j])) * de ** j for j in range(1, 4)); first = float(np.linalg.norm(b[1])) * de; true = max(float(np.linalg.norm(sum(b[j] * (de * np.exp(1j * th)) ** j for j in range(1, 4)))) for th in np.linspace(0, 2 * np.pi, 13))
     ok("the sum of the terms covers the variation", bound >= true * (1 - 1e-12), f"{bound:.4g} >= {true:.4g}")
     ok("the first-order term alone does not (the mutation's input)", first < true, f"{first:.4g} < {true:.4g}")
@@ -168,6 +214,6 @@ def check():
 
 if __name__ == "__main__":
     cmd = POS[0] if POS else ""
-    fn = {"check": check, "radius": radius, "plan": plan, "cover": cover}.get(cmd)
+    fn = {"check": check, "radius": radius, "plan": plan, "cover": cover, "verify": verify}.get(cmd)
     if fn is None: print(__doc__); sys.exit(2)
     sys.exit(fn())
