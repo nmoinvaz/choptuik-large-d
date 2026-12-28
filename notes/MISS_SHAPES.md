@@ -1,11 +1,11 @@
 # Does the shape of the misses help the other calculations? (#1326)
 
 **Verdict.** The bend helps where a rule's misses are a smooth function of the solution number at a fixed place: the
-period law at finite D (entry a) and the fit for Δ at D = ∞ (entry b). It does not help for the polynomial in D (c), the
-walk's grid and start (e) and the Cauchy exponent (f), and it is not shown for the step between solutions (d). Three
-entries cannot be tested (g). Status: *numerical evidence*. With the registered variable k the worst miss of the law
-falls from 3.1% to 0.25% (solutions 6 to 11) and from 0.57% to 0.22% (15 to 50); with the variable chosen from the rows
-before (1/k or k^(-1/2), added after the first run, see Limits) to 0.0047% and 0.0085%.
+period law at finite D (entry a), the fit for Δ at D = ∞ (b) and the Cauchy exponent (f, where the rule is already
+within 0.002%). It does not help for the polynomial in D (c) and the walk's grid and start (e), and it is not shown for
+the step between solutions (d). Three entries cannot be tested (g). Status: *numerical evidence*. With the registered
+variable k the worst miss of the law falls from 3.1% to 0.25% (solutions 6 to 11) and from 0.57% to 0.22% (15 to 50);
+with the variable chosen from the rows before (1/k or k^(-1/2), see Limits) to 0.0047% and 0.0085%.
 
 ![Worst miss on left-out values, with and without the bend](../solver/newmath/miss_shapes.svg)
 
@@ -31,7 +31,7 @@ scatter helps in 0.00. Shuffle: the share of 200 label shuffles that help.
 | c2 (lowest 10% out, degree 4); c3 (8 solves at Chebyshev nodes, the rest left out) | 10 / 6; 150 / 106 | 9.6 / 2.2; 0.049 / 0.025 | 21; 1.8 | 5.5; 0.045 | 85; 15 | 0.055; 0.015 | no |
 | d, step at one D, t = s + a/j² (`step_fixed_D.csv`) | 9 / 6 | 0.95 / 0.76 | 0.021 | 0.015 | 0.075 | 0.145 | not shown |
 | e1, e2, e3, walk's cone_max, cone_min, u0 (`points_log_*.csv`) | 15 / 9 | 11 to 21 / 9 to 18 | 6 to 14 | 3.5 to 8.3 | 50 to 72 | 0.08 to 0.09 | not shown |
-| f, ε = (D − 4)/2 (`cauchy_horizon.csv`) | 111 / 81 | 0.113 / 0.113 | 0.108 | 0.110 | 0.111 | 0.000 | no |
+| f, ε = (D − 4)/2 (`cauchy_horizon.csv`) | 44 / 31 | 0.0018 / 0.0006 | 0.0003 | 0.00012 | 0.010 | 0.005 | yes, but of no use |
 | g1 γ(D) at low D (one index); g2 modes at finite D (4 solutions, unequal D); g3 rates at D = ∞ (task chainbend) | 0 | | | | | | cannot be tested |
 
 - **a.** The period law's miss at fixed k/n falls like a power of 1/k, so three rows carry it on. With k the worst miss

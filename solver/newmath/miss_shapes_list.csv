@@ -8,7 +8,7 @@ d,step between solutions at one D,t = s + a/j^2 from the first two steps,step_fi
 e1,walk's cone_max at low D,line in ln q against ln(D - 3) through four points,points_log_*.csv,6,"4,5,6,7,8,9",15,yes
 e2,walk's cone_min at low D,line in ln q against ln(D - 3) through four points,points_log_*.csv,6,"4,5,6,7,8,9",15,yes
 e3,walk's u0 at low D,line in ln q against ln(D - 3) through four points,points_log_*.csv,6,"4,5,6,7,8,9",15,yes
-f,exponent at the Cauchy horizon,epsilon = (D - 4)/2,cauchy_horizon.csv,8,"4,5,6,7,8,9,10,11",111,yes
+f,exponent at the Cauchy horizon,epsilon = (D - 4)/2,cauchy_horizon.csv,8,"4,5,6,7,8,9,10,11",44,yes
 g1,"critical exponent gamma(D), low D",none stored,gamma_all.csv has one index (D),0,,0,"no: solution 1 at one index: nothing to carry on in k (211 rows, one index)"
 g2,growing modes at finite D,none stored,mode_finite.csv,0,,0,no: solutions 2 to 5 with unequal D lists (values of D per solution: 2:8; 3:9; 4:6; 5:6)
 g3,growing rates at D = infinity,none stored,"mode_field.csv, cone_law_echo.csv",0,,0,no: task chainbend; the chain's own test is plot_chain_forecast.py (7 solutions)
