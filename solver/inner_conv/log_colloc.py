@@ -19,7 +19,8 @@ All arithmetic is in double-double (multidouble's Python package): the linear sy
     log_colloc.py check STATE_AT_D12 [--mutate=jac]
 STATE is a file of ladder_newton_n or an npz of this program; several npz are extrapolated in ln(D - 3).  Each M:N:UEND:U0:BEND (harmonics, degree in the
 radius, outer end, scale of the logarithm, see Log) starts from the one before.  A solve stops with a message when the rank of the shift is too small
-(--rank=20 must stop) or double-double too short.  --fine forms the residual in quad-double, for solutions whose steps stall by rounding."""
+(--rank=20 must stop) or double-double too short.  --fine forms the residual in quad-double, for solutions whose steps stall by rounding.
+--keep=1e-20 cuts the start there instead of at `rough`'s level: with --exact solution 11 at D 24 from its states at D 25 to 29 must then fail."""
 import concurrent.futures
 import functools
 import json
@@ -373,8 +374,8 @@ class Log:
 
     def clean(s, x):
         """a start without the rough part of its high Chebyshev coefficients: on each piece the polynomial up to the last coefficient above `keep` of the largest.  The product
-        of that part and the start's error comes back through the weak directions, up to 1e40 times larger.  In a prediction from solved states it is a little of the irregular
-        solutions, from 1e-20 down.  `one` sets keep; 0 is no cut, for a start that is smooth already"""
+        of that part and the start's error comes back through the weak directions, up to 1e40 times larger, and so does what a cut above that part takes away.  `rough` sets
+        keep; 0 is no cut, for a start that is smooth already"""
         r = QD(*(v.copy() for v in x.p)); y = r[:s.nf].reshape(4 * s.K, s.N + 1); mp.mp.dps = 75; top = y.max()
         for o, k, *_ in s.parts_k():
             A = cheb(k)[3]; i = slice(o, o + k + 1); C = np.abs((y[:, i] @ qd(A).T).h).max(0); c = int(np.r_[0, np.nonzero(C > s.keep * top)[0]].max())
@@ -579,11 +580,16 @@ def exponent(D, M, path, make):
     g = float((c / np.sqrt(s.n * np.exp(s.C.h @ l.h)) * uE).mean()); return g, (float(D) / 2 - 2 + g) / (1 - g)
 
 
+def rough(path):
+    """where `clean` cuts this start: a state with all four parts is smooth, and a prediction from such states down to about 1e-40; double-double states are rough from 1e-20 down"""
+    p = path if isinstance(path, list) else [path]; return 1e-20 if any(v.endswith(".npz") and "rest" not in np.load(v) for v in p) else 1e-36 if isinstance(path, list) else 0
+
+
 def one(D, spec, path, out, kw, last=None):
     """one solve at M:N:UEND:U0:BEND from a state or the prediction from several; prints and logs it.  Returns (its record, its path) or None"""
     M, N, ue, u0, bend, cut = (spec.split(":") + ["n1", None][spec.count(":") - 3:])[:6]; t = time.time(); u0 = f"{CENTER / near_scale(D, M, ue, path):.3g}" if u0 == "auto" else u0; s = kw.get("make", Log)(D, int(M), N, ue, u0, bend, mutate=kw.get("mutate"), cut=cut); fine = kw.get("make", Log)(D, int(M), N, ue, u0, bend, mutate=kw.get("mutate"), cut=cut, num=qd) if "fine" in kw else None; g = fine if "exact" in kw else s
     g.more = float(kw.get("gam", 1)); x = predict(g, path) if isinstance(path, list) else start(g, path); d0 = s.period(x); s.bends(g.gam)
-    if fine: fine.keep = 1e-20 if isinstance(path, list) or path.endswith(".npz") and "rest" not in np.load(path) else 0
+    if fine: fine.keep = float(kw["keep"]) if "keep" in kw else rough(path)
     try: x = s.newton(x, int(kw.get("it", 8)), float(kw.get("tol", 1e-14 if "exact" in kw else 1e-9)), show="show" in kw, fine=fine, exact="exact" in kw, rank=0 if "full" in kw else int(kw["rank"]) if "rank" in kw else None)
     except Weak as e: print(f"D {D} {spec}: STOPPED, {e}", flush=True); return None
     tl = tails(s, x); q = exp(s.C @ s.unpack(x)[2][:, None]).h; ok = s.step < 1e-6; d = s.period(x); sec = time.time() - t; big = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1 if sys.platform == "darwin" else 1 / 1024) / 1e9
