@@ -1,11 +1,10 @@
 # The bend of the growing-rate chain at D = ∞ (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). L is a
-growing rate, m the number of its dot in the chain of [CONNECTION_LAWS.md](CONNECTION_LAWS.md) 5, s = (m − 1)/(k − 2)
-the place along it, T = 2πi/(dL/dm) the delay. Data: solutions 4 to 10 of `mode_field.csv` and the ten pairs of solution
-11 as computed for #1326 (6 decimals, ω = 6.459085965696718; `SOL11` in the script until `mode_field.csv` has it). Bars
-were written before each run. `chain_bend.py check` runs every command plain (exit 0) and with each `--mutate=` (exit
-1).
+Status words as in [AGENTS.md](../AGENTS.md). L is a growing rate, m the number of its dot in the chain of
+[CONNECTION_LAWS.md](CONNECTION_LAWS.md) 5, s = (m − 1)/(k − 2) the place along it, T = 2πi/(dL/dm) the delay. Data:
+solutions 4 to 10 of `mode_field.csv` and the ten pairs of solution 11 as computed for #1326 (6 decimals, ω =
+6.459085965696718; `SOL11` in the script until `mode_field.csv` has it). Bars were written before each run.
+`chain_bend.py check` runs every command plain (exit 0) and with each `--mutate=` (exit 1).
 
 **Verdict.** The bend is not derived. (1) T is not one function of L or L/ω; at fixed s it is a(s) + b(s)/ω to 0.016% of
 |T| over solutions 7 to 11, which restates the bend rule (*numerical evidence*). (2) The dots lie on a parabola or a
