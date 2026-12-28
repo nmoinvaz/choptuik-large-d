@@ -1,0 +1,380 @@
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+
+/-!
+# The exponent at the Cauchy horizon: the part that is an ordinary differential equation (#1329; proof/FORMAL.md rows 109 to 111)
+
+notes/CAUCHY_HORIZON.md section 2 ("The exponent."): near the horizon the field has a part (distance)^(1 + ε), with
+1 + ε = (D − 2)/(2 (1 − x)), x the mean of 2 p² over an echo. This file proves the statements about the three ordinary
+differential equations of that note, with n = D − 2 and the limit system as K → ∞ (p a function of τ − s alone, so
+T-periodic in s):
+
+    b_s = b (2 p² − g),    m_s = m − g m − (n/2)(p + m),    K_s = K (1 − g).
+
+`g`, `p : ℝ → ℝ` are continuous and `T`-periodic, `T > 0`; `mean T g` is the mean of `g` over a period.
+
+* `K_form`, `K_bounds` (item 1): a positive solution of `K' = K (1 − g)` is `exp ((1 − ḡ) s) · q`, `q` continuous, positive,
+  periodic, so it lies between `c₁ exp ((1 − ḡ) s)` and `c₂ exp ((1 − ḡ) s)`.
+* `free_form` (item 2): a solution of `μ' = (1 − g − n/2) μ` is `exp ((1 − n/2 − ḡ) s) · r`, `r` continuous, periodic, and
+  without a zero if `μ` is not 0.
+* `exponent_bounded`, `exponent_unique`, `one_add_eps` (item 3): with `ḡ < 1` and `ε = (n/2 − 1 + ḡ)/(1 − ḡ)`, `|μ| K^ε` lies
+  between two positive constants when `μ` is not 0, `ε` is the only exponent with that property (it is enough that the bounds
+  hold for `s ≥ 0`), and `1 + ε = n/(2 (1 − ḡ))`.
+* `mean_g_eq`, `mean_nonneg` (item 4): `b` positive and periodic with `b' = b (2 p² − g)` gives `ḡ = x`, the mean of `2 p²`.
+* `periodic_unique`, `m_decomp` (item 5): for `n/2 − 1 + ḡ ≠ 0` the equation `m' = (1 − g − n/2) m − (n/2) p` has exactly one
+  periodic solution `m_P`, and every solution is `m_P` plus a free part as in item 2 (the second statement needs no
+  condition on `ḡ`). For `n/2 − 1 + ḡ = 0`, i.e. `ε = 0` (`D = 4 − 2 x`), the forced equation is resonant and a periodic
+  solution exists only if `∫ p/E = 0` (`E` the periodic solution of the free equation); the note does not say so. Not proved.
+* `eps_neg_iff`, `eps_zero_iff`, `eps_gt_neg_half`, `eps_nonneg`, `eps_pos`, `slope_sq_integrable` (item 6): the signs of `ε` in
+  `D` and `x`, and `∫₀^∞ (K^(−ε))² / K ds < ∞` for `D > 3`.
+* `horizon_exponent` (item 7): all of them for the limit system, with `1 + ε = (D − 2)/(2 (1 − x))`.
+
+What is NOT proved here, and is assumed in `horizon_exponent`:
+
+* `x < 1` (`hx`): a number of the note (x ≤ 0.0107 on the table), not a consequence of the equations.
+* That `g, p, b, K, m` of the real solution are these periodic limits (they only tend to them, like 1/K): `HorizonPerturbed.lean`
+  covers the step from the limit to the solution as far as an ODE statement goes. That `g` and `p` do converge at an integrable
+  rate, and that the free part of the numerical solution is not 0 (it is `m − m_P ≠ 0`, `hfree`), are facts of the computation.
+* That `1 + ε` is the exponent of the *field* (the step from `m ~ K^(−ε)` and distance ~ 1/K to `y^(1+ε)`) is not an ODE
+  statement and not in Lean.
+-/
+
+namespace DSS.HorizonExponent
+
+open Set Filter Topology MeasureTheory Real intervalIntegral
+
+noncomputable section
+
+/-- `∫₀^s g`. -/
+def Phi (g : ℝ → ℝ) (s : ℝ) : ℝ := ∫ t in (0 : ℝ)..s, g t
+
+/-- The mean of `g` over `[0, T]`. -/
+def mean (T : ℝ) (g : ℝ → ℝ) : ℝ := (∫ t in (0 : ℝ)..T, g t) / T
+
+/-- `∫₀^s g − ḡ s`: the part of `∫₀^s g` that is periodic. -/
+def Pf (T : ℝ) (g : ℝ → ℝ) (s : ℝ) : ℝ := Phi g s - mean T g * s
+
+/-- `ε = (n/2 − 1 + x)/(1 − x)` of the note's section 2, `x` standing for `ḡ`. -/
+def eps (n x : ℝ) : ℝ := (n / 2 - 1 + x) / (1 - x)
+
+theorem Phi_hasDerivAt {g : ℝ → ℝ} (hg : Continuous g) (s : ℝ) : HasDerivAt (Phi g) (g s) s :=
+  (hg.integral_hasStrictDerivAt 0 s).hasDerivAt
+
+theorem Phi_continuous {g : ℝ → ℝ} (hg : Continuous g) : Continuous (Phi g) :=
+  continuous_iff_continuousAt.2 fun s => (Phi_hasDerivAt hg s).continuousAt
+
+theorem Pf_hasDerivAt {T : ℝ} {g : ℝ → ℝ} (hg : Continuous g) (s : ℝ) :
+    HasDerivAt (Pf T g) (g s - mean T g) s := by
+  have := (Phi_hasDerivAt hg s).fun_sub ((hasDerivAt_id s).const_mul (mean T g))
+  have e : Pf T g = fun y => Phi g y - mean T g * y := rfl
+  rw [e]
+  simpa using this
+
+theorem Pf_continuous {T : ℝ} {g : ℝ → ℝ} (hg : Continuous g) : Continuous (Pf T g) :=
+  continuous_iff_continuousAt.2 fun s => (Pf_hasDerivAt hg s).continuousAt
+
+theorem Pf_periodic {T : ℝ} {g : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g) (hp : Function.Periodic g T) :
+    Function.Periodic (Pf T g) T := by
+  intro s
+  have h1 : ∫ t in (0 : ℝ)..s + T, g t = (∫ t in (0 : ℝ)..s, g t) + ∫ t in s..s + T, g t :=
+    (integral_add_adjacent_intervals (hg.intervalIntegrable _ _) (hg.intervalIntegrable _ _)).symm
+  have h2 : ∫ t in s..s + T, g t = ∫ t in (0 : ℝ)..T, g t := by
+    have := hp.intervalIntegral_add_eq s 0
+    simpa using this
+  have h3 : mean T g * T = ∫ t in (0 : ℝ)..T, g t := by
+    unfold mean; field_simp
+  unfold Pf Phi
+  rw [h1, h2]
+  nlinarith [h3]
+
+theorem Pf_bounded {T : ℝ} {g : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g) (hp : Function.Periodic g T) :
+    ∃ B : ℝ, ∀ s, |Pf T g s| ≤ B := by
+  have hb := (Pf_periodic hT hg hp).isBounded_of_continuous hT.ne' (Pf_continuous hg)
+  obtain ⟨B, hB⟩ := (isBounded_iff_forall_norm_le).1 hb
+  exact ⟨B, fun s => by simpa using hB _ ⟨s, rfl⟩⟩
+
+/-- Solution of a linear equation `y' = a y` on the whole line. -/
+theorem ode_full {a y : ℝ → ℝ} (ha : Continuous a) (hy : ∀ s, HasDerivAt y (a s * y s) s) (s : ℝ) :
+    y s = y 0 * Real.exp (∫ t in (0 : ℝ)..s, a t) := by
+  have hA : ∀ s, HasDerivAt (fun s => ∫ t in (0 : ℝ)..s, a t) (a s) s := fun s =>
+    (ha.integral_hasStrictDerivAt 0 s).hasDerivAt
+  have hh : ∀ s, HasDerivAt (fun s => y s * Real.exp (-∫ t in (0 : ℝ)..s, a t)) 0 s := by
+    intro s
+    have := (hy s).mul ((hA s).neg.exp)
+    convert this using 1
+    ring
+  have hc := is_const_of_deriv_eq_zero (fun s => (hh s).differentiableAt) (fun s => (hh s).deriv) s 0
+  simp only [intervalIntegral.integral_same, neg_zero, Real.exp_zero, mul_one] at hc
+  have : y s = y 0 * Real.exp (∫ t in (0 : ℝ)..s, a t) := by
+    have h2 : y s * Real.exp (-∫ t in (0 : ℝ)..s, a t) * Real.exp (∫ t in (0 : ℝ)..s, a t) = y s := by
+      rw [mul_assoc, ← Real.exp_add]; simp
+    rw [← h2, hc]
+  exact this
+
+theorem integral_c_sub {g : ℝ → ℝ} (hg : Continuous g) (c s : ℝ) :
+    ∫ t in (0 : ℝ)..s, (c - g t) = c * s - Phi g s := by
+  rw [intervalIntegral.integral_sub intervalIntegrable_const (hg.intervalIntegrable _ _)]
+  simp [Phi, mul_comm]
+
+/-- The free equation `y' = (c − g) y`: `y = y(0) exp ((c − ḡ) s) exp (−Pf)`. -/
+theorem hom_form {T : ℝ} {g y : ℝ → ℝ} (hg : Continuous g) (c : ℝ)
+    (hy : ∀ s, HasDerivAt y ((c - g s) * y s) s) (s : ℝ) :
+    y s = y 0 * Real.exp ((c - mean T g) * s) * Real.exp (-Pf T g s) := by
+  rw [ode_full (a := fun s => c - g s) (continuous_const.sub hg) hy s, integral_c_sub hg, mul_assoc, ← Real.exp_add]
+  congr 2
+  unfold Pf; ring
+
+/-- Item 1 (form). -/
+theorem K_form {T : ℝ} {g K : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g) (hp : Function.Periodic g T)
+    (hK : ∀ s, HasDerivAt K (K s * (1 - g s)) s) (hpos : ∀ s, 0 < K s) :
+    ∃ q : ℝ → ℝ, Continuous q ∧ Function.Periodic q T ∧ (∀ s, 0 < q s) ∧
+      ∀ s, K s = Real.exp ((1 - mean T g) * s) * q s := by
+  refine ⟨fun s => K 0 * Real.exp (-Pf T g s), ?_, ?_, fun s => by positivity [hpos 0], fun s => ?_⟩
+  · exact continuous_const.mul (Real.continuous_exp.comp (Pf_continuous hg).neg)
+  · intro s; simp only [(Pf_periodic hT hg hp) s]
+  · have := hom_form (T := T) hg 1 (y := K) (fun s => by simpa [mul_comm] using hK s) s
+    rw [this]; ring
+
+/-- Item 1 (bounds). -/
+theorem K_bounds {T : ℝ} {g K : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g) (hp : Function.Periodic g T)
+    (hK : ∀ s, HasDerivAt K (K s * (1 - g s)) s) (hpos : ∀ s, 0 < K s) :
+    ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ c₁ ≤ c₂ ∧ ∀ s, c₁ * Real.exp ((1 - mean T g) * s) ≤ K s ∧
+      K s ≤ c₂ * Real.exp ((1 - mean T g) * s) := by
+  obtain ⟨B, hB⟩ := Pf_bounded hT hg hp
+  have hB0 : 0 ≤ B := le_trans (abs_nonneg _) (hB 0)
+  refine ⟨K 0 * Real.exp (-B), K 0 * Real.exp B, by have := hpos 0; positivity, ?_, fun s => ?_⟩
+  · have := hpos 0
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) this.le
+  · have hf := hom_form (T := T) hg 1 (y := K) (fun s => by simpa [mul_comm] using hK s) s
+    have hs := abs_le.1 (hB s)
+    have e1 : Real.exp (-B) ≤ Real.exp (-Pf T g s) := Real.exp_le_exp.2 (by linarith)
+    have e2 : Real.exp (-Pf T g s) ≤ Real.exp B := Real.exp_le_exp.2 (by linarith)
+    have hK0 := hpos 0
+    have he := Real.exp_pos ((1 - mean T g) * s)
+    rw [hf]
+    constructor
+    · nlinarith [mul_le_mul_of_nonneg_left e1 (mul_pos hK0 he).le]
+    · nlinarith [mul_le_mul_of_nonneg_left e2 (mul_pos hK0 he).le]
+
+/-- Item 2: the free part of `m`. -/
+theorem free_form {T n : ℝ} {g μ : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g) (hp : Function.Periodic g T)
+    (hμ : ∀ s, HasDerivAt μ ((1 - g s - n / 2) * μ s) s) :
+    ∃ r : ℝ → ℝ, Continuous r ∧ Function.Periodic r T ∧
+      (∀ s, μ s = Real.exp ((1 - n / 2 - mean T g) * s) * r s) ∧ ((∃ s₀, μ s₀ ≠ 0) → ∀ s, r s ≠ 0) := by
+  have hf := fun s => hom_form (T := T) hg (1 - n / 2) (y := μ)
+    (fun s => by convert hμ s using 2; ring) s
+  refine ⟨fun s => μ 0 * Real.exp (-Pf T g s), ?_, ?_, fun s => ?_, ?_⟩
+  · exact continuous_const.mul (Real.continuous_exp.comp (Pf_continuous hg).neg)
+  · intro s; simp only [(Pf_periodic hT hg hp) s]
+  · rw [hf s]; ring
+  · rintro ⟨s₀, hs₀⟩ s
+    have h0 : μ 0 ≠ 0 := by
+      intro h; apply hs₀; rw [hf s₀, h]; ring
+    exact mul_ne_zero h0 (Real.exp_pos _).ne'
+
+theorem abs_mul_rpow {μ0 K0 A B δ : ℝ} (hK0 : 0 < K0) :
+    |μ0 * Real.exp A| * (K0 * Real.exp B) ^ δ = |μ0| * K0 ^ δ * Real.exp (A + B * δ) := by
+  rw [abs_mul, abs_of_pos (Real.exp_pos A), Real.mul_rpow hK0.le (Real.exp_pos B).le, ← Real.exp_mul,
+    Real.exp_add]
+  ring
+
+/-- If `|W| ≤ M` on `S` and `λ = 0`, then `C exp (λ s) exp (W s)` lies between two positive constants on `S`. -/
+theorem rate_bounded {C M : ℝ} (hC : 0 < C) {S : Set ℝ} {W F : ℝ → ℝ} (hW : ∀ s ∈ S, |W s| ≤ M)
+    {lam : ℝ} (hlam : lam = 0) (hF : ∀ s ∈ S, F s = C * Real.exp (lam * s) * Real.exp (W s)) :
+    ∃ a b : ℝ, 0 < a ∧ ∀ s ∈ S, a ≤ F s ∧ F s ≤ b := by
+  refine ⟨C * Real.exp (-M), C * Real.exp M, by positivity, fun s hs => ?_⟩
+  have h := abs_le.1 (hW s hs)
+  rw [hF s hs, hlam]
+  simp only [zero_mul, Real.exp_zero, mul_one]
+  exact ⟨mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) hC.le,
+    mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) hC.le⟩
+
+/-- If such a function is bounded above and below by positive constants for `s ≥ 0`, then `λ = 0`. -/
+theorem rate_zero {C M : ℝ} (hC : 0 < C) {W F : ℝ → ℝ} (hW : ∀ s, 0 ≤ s → |W s| ≤ M) {lam : ℝ}
+    (hF : ∀ s, 0 ≤ s → F s = C * Real.exp (lam * s) * Real.exp (W s))
+    (hb : ∃ a b : ℝ, 0 < a ∧ ∀ s, 0 ≤ s → a ≤ F s ∧ F s ≤ b) : lam = 0 := by
+  obtain ⟨a, b, ha, hab⟩ := hb
+  have hM : ∀ s, 0 ≤ s → Real.exp (-M) ≤ Real.exp (W s) ∧ Real.exp (W s) ≤ Real.exp M := fun s hs => by
+    have h := abs_le.1 (hW s hs)
+    exact ⟨Real.exp_le_exp.2 (by linarith), Real.exp_le_exp.2 (by linarith)⟩
+  have hc0 : 0 < C * Real.exp (-M) := by positivity
+  have hc1 : 0 < C * Real.exp M := by positivity
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · -- lam < 0: F → 0
+    set s := (C * Real.exp M) / (a * (-lam)) with hs
+    have hs0 : 0 ≤ s := by rw [hs]; have : 0 < -lam := by linarith
+                           positivity
+    have h1 := (hab s hs0).1
+    rw [hF s hs0] at h1
+    have h2 : Real.exp (lam * s) * (1 - lam * s) ≤ 1 := by
+      have := Real.add_one_le_exp (-lam * s)
+      have e : Real.exp (lam * s) * Real.exp (-lam * s) = 1 := by rw [← Real.exp_add]; simp
+      nlinarith [Real.exp_pos (lam * s)]
+    have h3 : C * Real.exp (lam * s) * Real.exp (W s) ≤ C * Real.exp M * Real.exp (lam * s) := by
+      have := (hM s hs0).2
+      have hp := Real.exp_pos (lam * s)
+      nlinarith [mul_pos hC hp]
+    have hl : a * (1 - lam * s) ≤ C * Real.exp M := by
+      have hp := Real.exp_pos (lam * s)
+      have : a * (Real.exp (lam * s) * (1 - lam * s)) ≤ a * 1 := by
+        exact mul_le_mul_of_nonneg_left h2 ha.le
+      -- a ≤ C e^M exp(lam s) and exp (lam s) (1 - lam s) ≤ 1
+      have h4 : a * (1 - lam * s) ≤ C * Real.exp M * (Real.exp (lam * s) * (1 - lam * s)) := by
+        have hpos : 0 < 1 - lam * s := by
+          have : 0 < -lam := by linarith
+          nlinarith
+        nlinarith [mul_le_mul_of_nonneg_right (h1.trans h3) hpos.le]
+      nlinarith
+    have : a * (1 - lam * s) = a + C * Real.exp M := by
+      rw [hs]; field_simp; ring
+    linarith
+  · -- lam > 0: F → ∞
+    set s := b / (C * Real.exp (-M) * lam) with hs
+    have hs0 : 0 ≤ s := by
+      have hb0 : 0 ≤ b := by have := (hab 0 le_rfl); linarith [this.1, this.2]
+      rw [hs]; positivity
+    have h1 := (hab s hs0).2
+    rw [hF s hs0] at h1
+    have h2 : 1 + lam * s ≤ Real.exp (lam * s) := by linarith [Real.add_one_le_exp (lam * s)]
+    have h3 : C * Real.exp (-M) * (1 + lam * s) ≤ C * Real.exp (lam * s) * Real.exp (W s) := by
+      have := (hM s hs0).1
+      have hp := Real.exp_pos (lam * s)
+      have hm := Real.exp_pos (-M)
+      calc C * Real.exp (-M) * (1 + lam * s) ≤ C * Real.exp (-M) * Real.exp (lam * s) :=
+            mul_le_mul_of_nonneg_left h2 hc0.le
+        _ = C * Real.exp (lam * s) * Real.exp (-M) := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_left this (by positivity)
+    have : C * Real.exp (-M) * (1 + lam * s) = C * Real.exp (-M) + b := by
+      rw [hs]; field_simp
+    linarith
+
+theorem lam_eq {n x δ : ℝ} (hx : x < 1) :
+    (1 - n / 2 - x) + (1 - x) * δ = (1 - x) * (δ - eps n x) := by
+  unfold eps
+  have : (1 - x) ≠ 0 := by linarith
+  field_simp
+  ring
+
+/-- Item 3: `|μ| K^ε` lies between two positive constants. -/
+theorem exponent_bounded {T n : ℝ} {g K μ : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g)
+    (hp : Function.Periodic g T) (hx : mean T g < 1)
+    (hK : ∀ s, HasDerivAt K (K s * (1 - g s)) s) (hpos : ∀ s, 0 < K s)
+    (hμ : ∀ s, HasDerivAt μ ((1 - g s - n / 2) * μ s) s) (hfree : ∃ s₀, μ s₀ ≠ 0) :
+    ∃ a b : ℝ, 0 < a ∧ ∀ s, a ≤ |μ s| * K s ^ eps n (mean T g) ∧
+      |μ s| * K s ^ eps n (mean T g) ≤ b := by
+  obtain ⟨B, hB⟩ := Pf_bounded hT hg hp
+  have hμ0 : μ 0 ≠ 0 := by
+    obtain ⟨s₀, hs₀⟩ := hfree
+    intro h; apply hs₀
+    have := hom_form (T := T) hg (1 - n / 2) (y := μ) (fun s => by convert hμ s using 2; ring) s₀
+    rw [this, h]; ring
+  have hfm := fun s => hom_form (T := T) hg (1 - n / 2) (y := μ) (fun s => by convert hμ s using 2; ring) s
+  have hfK := fun s => hom_form (T := T) hg 1 (y := K) (fun s => by simpa [mul_comm] using hK s) s
+  have hform : ∀ s, |μ s| * K s ^ eps n (mean T g) =
+      (|μ 0| * K 0 ^ eps n (mean T g)) * Real.exp (0 * s) * Real.exp (-(1 + eps n (mean T g)) * Pf T g s) := by
+    intro s
+    rw [hfm s, hfK s]
+    have e1 : μ 0 * Real.exp ((1 - n / 2 - mean T g) * s) * Real.exp (-Pf T g s) =
+        μ 0 * Real.exp ((1 - n / 2 - mean T g) * s + -Pf T g s) := by rw [mul_assoc, ← Real.exp_add]
+    have e2 : K 0 * Real.exp ((1 - mean T g) * s) * Real.exp (-Pf T g s) =
+        K 0 * Real.exp ((1 - mean T g) * s + -Pf T g s) := by rw [mul_assoc, ← Real.exp_add]
+    rw [e1, e2, abs_mul_rpow (hpos 0), mul_assoc _ (Real.exp _), ← Real.exp_add]
+    have h := lam_eq (n := n) (δ := eps n (mean T g)) hx
+    have hz : eps n (mean T g) - eps n (mean T g) = 0 := sub_self _
+    rw [hz, mul_zero] at h
+    congr 2
+    linear_combination s * h
+  have hC : 0 < |μ 0| * K 0 ^ eps n (mean T g) := by
+    have := hpos 0; positivity
+  obtain ⟨a, b, ha, hab⟩ := rate_bounded (S := Set.univ) hC
+    (W := fun s => -(1 + eps n (mean T g)) * Pf T g s)
+    (M := |1 + eps n (mean T g)| * B) (F := fun s => |μ s| * K s ^ eps n (mean T g))
+    (fun s _ => by
+      rw [abs_mul, abs_neg]
+      exact mul_le_mul_of_nonneg_left (hB s) (abs_nonneg _)) (lam := 0) rfl (fun s _ => hform s)
+  exact ⟨a, b, ha, fun s => hab s trivial⟩
+
+/-- Item 3: the only exponent with that property (bounds for `s ≥ 0` are enough). -/
+theorem exponent_unique {T n δ : ℝ} {g K μ : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g)
+    (hp : Function.Periodic g T) (hx : mean T g < 1)
+    (hK : ∀ s, HasDerivAt K (K s * (1 - g s)) s) (hpos : ∀ s, 0 < K s)
+    (hμ : ∀ s, HasDerivAt μ ((1 - g s - n / 2) * μ s) s) (hfree : ∃ s₀, μ s₀ ≠ 0)
+    (hb : ∃ a b : ℝ, 0 < a ∧ ∀ s, 0 ≤ s → a ≤ |μ s| * K s ^ δ ∧ |μ s| * K s ^ δ ≤ b) :
+    δ = eps n (mean T g) := by
+  obtain ⟨B, hB⟩ := Pf_bounded hT hg hp
+  have hμ0 : μ 0 ≠ 0 := by
+    obtain ⟨s₀, hs₀⟩ := hfree
+    intro h; apply hs₀
+    have := hom_form (T := T) hg (1 - n / 2) (y := μ) (fun s => by convert hμ s using 2; ring) s₀
+    rw [this, h]; ring
+  have hfm := fun s => hom_form (T := T) hg (1 - n / 2) (y := μ) (fun s => by convert hμ s using 2; ring) s
+  have hfK := fun s => hom_form (T := T) hg 1 (y := K) (fun s => by simpa [mul_comm] using hK s) s
+  have hform : ∀ s, 0 ≤ s → |μ s| * K s ^ δ =
+      (|μ 0| * K 0 ^ δ) * Real.exp (((1 - mean T g) * (δ - eps n (mean T g))) * s) *
+        Real.exp (-(1 + δ) * Pf T g s) := by
+    intro s _
+    rw [hfm s, hfK s]
+    have e1 : μ 0 * Real.exp ((1 - n / 2 - mean T g) * s) * Real.exp (-Pf T g s) =
+        μ 0 * Real.exp ((1 - n / 2 - mean T g) * s + -Pf T g s) := by rw [mul_assoc, ← Real.exp_add]
+    have e2 : K 0 * Real.exp ((1 - mean T g) * s) * Real.exp (-Pf T g s) =
+        K 0 * Real.exp ((1 - mean T g) * s + -Pf T g s) := by rw [mul_assoc, ← Real.exp_add]
+    rw [e1, e2, abs_mul_rpow (hpos 0), mul_assoc _ (Real.exp _), ← Real.exp_add]
+    have h := lam_eq (n := n) (δ := δ) hx
+    congr 2
+    linear_combination s * h
+  have hC : 0 < |μ 0| * K 0 ^ δ := by
+    have := hpos 0; positivity
+  have hz := rate_zero hC (W := fun s => -(1 + δ) * Pf T g s) (M := |1 + δ| * B)
+    (F := fun s => |μ s| * K s ^ δ)
+    (fun s _ => by
+      rw [abs_mul, abs_neg]
+      exact mul_le_mul_of_nonneg_left (hB s) (abs_nonneg _)) hform hb
+  have h1 : 0 < 1 - mean T g := by linarith
+  have := (mul_eq_zero.1 hz).resolve_left h1.ne'
+  linarith
+
+/-- Item 3: `1 + ε = n/(2 (1 − ḡ))`. -/
+theorem one_add_eps {n x : ℝ} (hx : x < 1) : 1 + eps n x = n / (2 * (1 - x)) := by
+  unfold eps
+  have : (1 - x) ≠ 0 := by linarith
+  field_simp
+  ring
+
+/-- Item 4: `b' = b (2 p² − g)` with `b` positive and periodic gives `ḡ = x`. -/
+theorem mean_g_eq {T : ℝ} {g p b : ℝ → ℝ} (hg : Continuous g) (hp : Continuous p)
+    (hbpos : ∀ s, 0 < b s) (hbper : Function.Periodic b T)
+    (hb : ∀ s, HasDerivAt b (b s * (2 * p s ^ 2 - g s)) s) :
+    mean T g = mean T (fun s => 2 * p s ^ 2) := by
+  have hd : ∀ s ∈ uIcc (0 : ℝ) T, HasDerivAt (fun s => Real.log (b s)) (2 * p s ^ 2 - g s) s := by
+    intro s _
+    have := (hb s).log (hbpos s).ne'
+    convert this using 1
+    field_simp [(hbpos s).ne']
+  have hint : IntervalIntegrable (fun s => 2 * p s ^ 2 - g s) volume 0 T :=
+    (by fun_prop : Continuous fun s => 2 * p s ^ 2 - g s).intervalIntegrable _ _
+  have h1 := integral_eq_sub_of_hasDerivAt hd hint
+  have h2 : Real.log (b T) = Real.log (b 0) := by
+    have := hbper 0; rw [zero_add] at this; rw [this]
+  rw [h2, sub_self, intervalIntegral.integral_sub
+    ((by fun_prop : Continuous fun s => 2 * p s ^ 2).intervalIntegrable _ _) (hg.intervalIntegrable _ _)] at h1
+  unfold mean
+  congr 1
+  linarith
+
+/-- Item 4: `x ≥ 0`. -/
+theorem mean_nonneg {T : ℝ} {p : ℝ → ℝ} (hT : 0 < T) : 0 ≤ mean T (fun s => 2 * p s ^ 2) := by
+  unfold mean
+  exact div_nonneg (intervalIntegral.integral_nonneg hT.le (fun s _ => by positivity)) hT.le
+
+
+end
+
+end DSS.HorizonExponent
