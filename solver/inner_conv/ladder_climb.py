@@ -50,7 +50,7 @@ ladder, and take --threads=T and --tol=1e-20.  OUT is a folder of states.
     jerror                        the change of Delta with more powers against ln|g|, from the tables in data/
     noise OUT n1,n2,..            what a small error in the equations does to a state: data/ladder_law_noise.csv
     words OUT n TAG EXE1 EXE2     the state OUT/nN_TAG.txt solved by builds with fewer and with more words, and what an
-        error in the equations does to it: data/ladder_law_words.csv
+        error in the equations does to it: data/ladder_law_words.csv, made with ladder_newton.cpp of 645e0ec79
     polish DIR TAGS n ...         the states nN_TAG.txt (best: nN.txt) solved on until a step really taken is below tol,
         and how far each one moved: data/ladder_law_polish.csv
     times LOG ...                 seconds per Newton step from the chains' logs of ladder_newton.cpp of 645e0ec79:
@@ -79,6 +79,7 @@ from conv_v import ConvV, revar
 HERE = os.path.dirname(os.path.abspath(__file__))
 OPT = law.OPT
 EXE = os.path.abspath(OPT["exe"]) if "exe" in OPT else None
+os.environ.setdefault("LADDER_NUM", "od")  # fixed point keeps too few fraction words for the higher solutions
 
 
 def write(p, M, J, a, w, Y, Z):

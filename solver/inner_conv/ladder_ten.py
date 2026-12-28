@@ -11,7 +11,7 @@
                   exit 1 on a held-out miss above tol or a row off the walk
     ladder_ten.py residual STATE.txt... [--mutate=y]               each state in conv_v.py's equations, which share no code with the solver; exit 1 above 1e-10
 
-ladder_n.py says how to build the solver; --exe takes another build.  It solves in octo-double, and in double-doubles with LADDER_NUM=dd;
+ladder_n.py says how to build the solver; --exe takes another build.  It solves in fixed point, and in double-doubles with LADDER_NUM=dd;
 each state's .log names which.  The tables below were made with ladder_newton_n.cpp of 645e0ec79, its states by a build of wip/i1326-lowd-speed
 (ae7351cab) with -DDDNUM.  Each solve is at the decimal D as written, n = D - 2.
 walk follows the solution down in D from the START states (a D = infinity state, or earlier ones of a walk), in steps of x = 1/(D - 2); a solve whose
@@ -80,7 +80,7 @@ def solve(exe, run, sol, D, start, threads, reuse=False):
     if not os.path.exists(exe): sys.exit(f"no solver {exe}")
     r = subprocess.run([exe, base + ".in", base + ".part", n, "0", str(threads), "20"], capture_output=True, text=True)
     sec = time.time() - t; os.remove(base + ".in")
-    with open(base + ".log", "w") as f: f.write(f"ladder {os.environ.get('LADDER_NUM', 'od')} D {D} n {n} threads {threads}: exit {r.returncode}, {sec:.0f} s\n{r.stdout}{r.stderr}")
+    with open(base + ".log", "w") as f: f.write(f"ladder {os.environ.get('LADDER_NUM', 'fixed')} D {D} n {n} threads {threads}: exit {r.returncode}, {sec:.0f} s\n{r.stdout}{r.stderr}")
     if r.returncode:
         if os.path.exists(base + ".part"): os.remove(base + ".part")
         print(f"solution {sol} D {D} M {M} J {J}: no solve, exit {r.returncode}, {sec:.0f} s: {r.stdout.strip().splitlines()[-2:]}", flush=True); return None

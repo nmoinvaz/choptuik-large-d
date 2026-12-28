@@ -6,7 +6,7 @@
     ladder_n.py residual STATE.npz...                              each state in conv_v.py's equations, which share no code with ladder; exit 1 above 1e-10
 The text of a solved state stays beside OUT.npz as OUT.txt, with all its digits.
 The solver is built by: cd ladder && RUSTFLAGS="-C target-cpu=native" cargo build --release --locked
-It solves in octo-double; LADDER_NUM=dd in the environment takes double-doubles."""
+It solves in fixed point; LADDER_NUM=od in the environment takes octo-doubles and LADDER_NUM=dd double-doubles."""
 import os
 import re
 import subprocess
@@ -58,7 +58,7 @@ def solve(src, dst, D, exe, threads=int(os.environ.get("LADDER_THREADS", 4))):
     sec = time.time() - t; out = r.stdout.strip().splitlines()
     if r.returncode: return r.returncode, "\n".join(out[-8:]), sec
     os.replace(txt + ".part", txt); M, J, a, w, Y, Z = read(txt); s = ConvV(M, J, a, 0.0 if D == "inf" else 1 / (float(D) - 2))
-    np.savez(dst, M=M, J=J, a=a, e=s.e, x=s.pack(turn(Y, np.pi / 2), turn(Z, np.pi / 2), w)); return 0, f"{len(out) - 1} steps; " + "  ".join(out[-2:]), sec
+    np.savez(dst, M=M, J=J, a=a, e=s.e, x=s.pack(turn(Y, np.pi / 2), turn(Z, np.pi / 2), w)); return 0, f"{sum(x.startswith('it ') for x in out)} steps; " + "  ".join(out[-2:]), sec
 
 
 def residual(path):
