@@ -316,6 +316,15 @@ theorem second_diff_power_series {p : FormalMultilinearSeries ℂ V W} {s : ℕ 
 
 end Series
 
+/-- **The factor `2` of `curv_scalar` cannot be replaced by `1`**: `s₂ = 1`, all other `sₖ = 0`, `r = 0`, `t = 1` gives `Σ k(k−1) sₖ r^(k−2) = 2` against `S(t) − s₀ − t s₁ = 1`. -/
+theorem curv_scalar_factor_sharp :
+    ∃ (s : ℕ → ℝ) (r t : ℝ), (∀ k, 0 ≤ s k) ∧ 0 ≤ r ∧ r < t ∧ Summable (fun k => s k * t ^ k) ∧
+      ((∑' k : ℕ, s k * t ^ k) - s 0 - t * s 1) / (t - r) ^ 2 < ∑' k : ℕ, (k : ℝ) * ((k : ℝ) - 1) * s k * r ^ (k - 2) := by
+  refine ⟨fun k => if k = 2 then 1 else 0, 0, 1, fun k => by dsimp only; split_ifs <;> norm_num, le_rfl, one_pos, ?_, ?_⟩
+  · exact summable_of_ne_finset_zero (s := {2}) fun k hk => by simp at hk; simp [hk]
+  · rw [tsum_eq_single 2 (fun k hk => by simp [hk]), tsum_eq_single 2 (fun k hk => by simp [hk])]
+    norm_num
+
 section Polarization
 
 /-- `ℂ²` with the `ℓ¹` norm `‖h‖ = |h₀| + |h₁|`, where the polarization constant of the quadratic form `h₀ h₁` is `2`. -/
