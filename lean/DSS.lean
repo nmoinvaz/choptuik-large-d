@@ -251,3 +251,4 @@ import DSS.HorizonFlip
 import DSS.HorizonFieldFlip
 import DSS.NKMajorant
 import DSS.NKHypCurv2
+import DSS.HookDefect
