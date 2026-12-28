@@ -228,13 +228,16 @@ corrections to the solved periods of solutions 3 to 11. Misses in percent (`limi
 |---|---|---|---|
 | 15 | 302 | −0.07 | −0.05 |
 | 15 | 152 | −0.03 | −0.01 |
+| 15 | 77 | +0.22 | +0.04 |
 | 20 | 402 | +0.01 | −0.10 |
 | 20 | 202 | +0.07 | −0.02 |
 | 30 | 602 | +0.09 | −0.15 |
 | 30 | 302 | +0.16 | −0.01 |
+| 40 | 802 | +0.12 | −0.18 |
 
-It is a draw: root mean square 0.09% for the law and 0.08% for the fit. The law's miss grows with the solution's number
-at a fixed k/n, so a small term is still missing.
+Neither wins: root mean square 0.12% for the law and 0.09% for the fit. At k/n = 0.05 the law is closer from solution 20
+on, and at 0.1 and 0.2 the fit is. The law's miss grows with the solution's number at a fixed k/n, so a small term is
+still missing.
 
 **Open.** The two numbers left over at D = ∞ are not derived, and neither is their change with D.
 [LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) splits them into terms: the largest unknown one is the center's own

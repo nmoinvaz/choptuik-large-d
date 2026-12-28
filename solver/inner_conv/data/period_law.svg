@@ -152,6 +152,8 @@
 <circle cx="743" cy="168" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1.2"/>
 <text x="760.0" y="172.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">solution 11</text>
 <path d="M110.0,114.7 L126.0,142.1 L142.0,167.7 L158.0,191.4 L174.0,213.5 L190.0,234.1 L206.0,253.1 L222.0,270.8 L238.0,287.2 L254.0,302.4 L270.0,316.4 L286.0,329.3 L302.0,341.1 L318.0,351.9 L334.0,361.8 L350.0,370.8 L366.0,378.9 L382.0,386.1 L398.0,392.6 L414.0,398.2 L430.0,403.1 L446.0,407.2 L462.0,410.6 L478.0,413.2 L494.0,415.0 L510.0,416.1 L526.0,416.3 L542.0,415.7 L558.0,414.2 L574.0,411.7 L590.0,408.2 L606.0,403.5 L622.0,397.6 L638.0,390.3 L654.0,381.4 L670.0,370.7 L686.0,357.9 L702.0,342.9 L718.0,325.2" fill="none" stroke="#e34948" stroke-width="1.4"><title>law, solution 15</title></path>
+<circle cx="523.6" cy="416.7" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 15, D 77: period 1.669817</title></circle>
+<circle cx="497.8" cy="415.5" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 15, D 94.8794: period 1.512075</title></circle>
 <circle cx="472.9" cy="412.5" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 15, D 116.069: period 1.391253</title></circle>
 <circle cx="458.3" cy="409.9" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 15, D 130.756: period 1.331466</title></circle>
 <circle cx="439.9" cy="405.7" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 15, D 152: period 1.266132</title></circle>
@@ -164,9 +166,9 @@
 <circle cx="743" cy="190" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"/>
 <text x="760.0" y="194.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">solution 15</text>
 <path d="M126.0,103.6 L142.0,131.5 L158.0,157.5 L174.0,181.7 L190.0,204.2 L206.0,225.1 L222.0,244.5 L238.0,262.4 L254.0,279.0 L270.0,294.4 L286.0,308.5 L302.0,321.5 L318.0,333.4 L334.0,344.3 L350.0,354.2 L366.0,363.1 L382.0,371.2 L398.0,378.3 L414.0,384.6 L430.0,390.1 L446.0,394.7 L462.0,398.6 L478.0,401.6 L494.0,403.8 L510.0,405.2 L526.0,405.7 L542.0,405.3 L558.0,404.1 L574.0,401.8 L590.0,398.4 L606.0,393.9 L622.0,388.1 L638.0,380.9 L654.0,372.1 L670.0,361.6 L686.0,349.0 L702.0,334.2 L718.0,316.8" fill="none" stroke="#e87ba4" stroke-width="1.4"><title>law, solution 30</title></path>
-<circle cx="439.9" cy="393.3" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="1.2"><title>solution 30, D 302: period 0.963176</title></circle>
+<circle cx="439.9" cy="393.3" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="1.2"><title>solution 30, D 302: period 0.963177</title></circle>
 <circle cx="418.2" cy="386.4" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="1.2"><title>solution 30, D 360.864: period 0.915498</title></circle>
-<circle cx="356.1" cy="357.9" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="1.2"><title>solution 30, D 602: period 0.818722</title></circle>
+<circle cx="356.1" cy="357.9" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="1.2"><title>solution 30, D 602: period 0.818720</title></circle>
 <circle cx="301.5" cy="321.2" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="1.2"><title>solution 30, D 945.478: period 0.766647</title></circle>
 <circle cx="270.4" cy="294.9" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="1.2"><title>solution 30, D 1221.65: period 0.746089</title></circle>
 <circle cx="251.3" cy="276.5" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="1.2"><title>solution 30, D 1430.76: period 0.735814</title></circle>
@@ -174,6 +176,7 @@
 <circle cx="743" cy="212" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="1.2"/>
 <text x="760.0" y="216.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">solution 30</text>
 <path d="M142.0,110.4 L158.0,137.8 L174.0,163.2 L190.0,186.8 L206.0,208.8 L222.0,229.1 L238.0,248.0 L254.0,265.5 L270.0,281.7 L286.0,296.6 L302.0,310.2 L318.0,322.8 L334.0,334.3 L350.0,344.7 L366.0,354.2 L382.0,362.7 L398.0,370.3 L414.0,377.0 L430.0,382.8 L446.0,387.8 L462.0,391.9 L478.0,395.2 L494.0,397.6 L510.0,399.2 L526.0,400.0 L542.0,399.8 L558.0,398.6 L574.0,396.5 L590.0,393.3 L606.0,388.9 L622.0,383.2 L638.0,376.1 L654.0,367.5 L670.0,357.1 L686.0,344.6 L702.0,330.0 L718.0,312.7" fill="none" stroke="#008300" stroke-width="1.4"><title>law, solution 50</title></path>
+<circle cx="305.3" cy="313.2" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="1.2"><title>solution 50, D 1524.67: period 0.623110</title></circle>
 <circle cx="224.7" cy="232.5" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="1.2"><title>solution 50, D 2971.63: period 0.587148</title></circle>
 <circle cx="146.8" cy="119.0" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="1.2"><title>solution 50, D 5659.97: period 0.569189</title></circle>
 <line x1="732.0" y1="234.0" x2="754.0" y2="234.0" stroke="#008300" stroke-width="1.4"/>
