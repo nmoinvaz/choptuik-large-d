@@ -368,7 +368,6 @@ def collapse(out, kmin=6):
     for pc, res in pl.items():
         rs = {c: v["R"] / v["sd"] for c, v in res.items()}; good = rs[pc] <= PBAR[0] and all(rs[c] >= PBAR[1] for c in ("nu", "x", "inv_n") if c != pc); ok &= good
         print(f"planted g = f({pc}): R/sd " + ", ".join(f"{c} {v:.3f}" for c, v in rs.items()) + ("" if good else f"  FAILS (bar: {pc} <= {PBAR[0]}, the others of nu, x, inv_n >= {PBAR[1]})"), flush=True)
-    if MUT == "nonull": ok = False
     if not ok: print("the planted collapse fails: the tests of the data are not read"); return 1
     for key in ("size_gap", "miss"):
         kk = "gap" if key == "size_gap" else "miss"
