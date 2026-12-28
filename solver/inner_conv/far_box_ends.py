@@ -172,7 +172,7 @@ def dist_star(ca, cb, rho, J, M, J0, lam):
         d = A.get((p, mu), z) - B.get((p, mu), z); t = abs(d) ** 2 * weight(p, mu, J0) ** 2
         if p <= J and abs(mu) <= M: sb += t
         else: sf += t
-    blk, rest = sb.sqrt(), fq(lam) * sf.sqrt() if not isinstance(lam, arb) else lam * sf.sqrt()
+    blk = arb(sb.upper()).sqrt(); rest = (lam if isinstance(lam, arb) else arb(float(lam))) * arb(sf.upper()).sqrt()
     return (blk if blk > rest else rest), blk, rest
 
 
@@ -249,47 +249,59 @@ def old_proof(name):
 
 
 # ---------------------------------------------------------------------------------------------------------------- the ends
-def end_verdict(label, spec, new, old, e, rnew):
-    """one end. spec: its dict; new: the new proof's dict (rho, J, M, J0, lam, r?); old: old_proof(name); e: Fraction. Returns a dict with ok, the numbers and the reason"""
-    out = dict(label=label, e=str(e), ok=False, old=old["proof"], why=None)
+def refuse_unless_belongs(label, new, old, dec):
+    """the new proof's declared norm against the old proof named: the old proof's own rho, J, M, J0 and lambda, and rho_new at least rho_old"""
     rho_o, rho_n = Fraction(old["rho"]), Fraction(new["rho"])
     if rho_n < rho_o: raise Refused(f"{label}: rho_new {rho_n} < rho_old {rho_o}: the new ball is not inside the old norm's ball")
-    if old["norm"] == "star":
-        for k in ("J", "M", "J0"):
-            if k in spec.get("old_declared", {}) and spec["old_declared"][k] != old[k]: raise Refused(f"{label}: the spec declares {k} {spec['old_declared'][k]}, the proof {old['proof']} has {old[k]}")
-        if "lam" in spec.get("old_declared", {}) and abs(spec["old_declared"]["lam"] - old["lam"]) > 1e-12: raise Refused(f"{label}: lambda {spec['old_declared']['lam']} is not the proof's {old['lam']}")
-        if new["J0"] != old["J0"]: raise Refused(f"{label}: J0 {new['J0']} of the new proof against J0 {old['J0']} of {old['proof']}: another norm")
+    for k in ("J", "M", "J0"):
+        if k in dec and k in old and dec[k] != old[k]: raise Refused(f"{label}: the spec declares {k} {dec[k]}, the proof {old['proof']} has {old[k]}")
+    if "lam" in dec and abs(dec["lam"] - old["lam"]) > 1e-12: raise Refused(f"{label}: lambda {dec['lam']} is not the proof's {old['lam']}")
+    if "rho" in dec and Fraction(dec["rho"]) != rho_o: raise Refused(f"{label}: rho {dec['rho']} is not the proof's {old['rho']}")
+    if old["norm"] == "star" and new["J0"] != old["J0"]: raise Refused(f"{label}: J0 {new['J0']} of the new proof against J0 {old['J0']} of {old['proof']}: another norm")
+
+
+def end_verdict(label, spec, new, old, e, rnew):
+    """one end. spec: its dict; new: the new proof's dict (rho, J, M, J0, lam, r?); old: old_proof(name); e: Fraction. Refuses (Refused) what does not belong to the proof named"""
+    rho_o, rho_n = Fraction(old["rho"]), Fraction(new["rho"])
+    refuse_unless_belongs(label, new, old, spec.get("old_declared", {}))
     cs = spec["old_center"]
-    if cs.get("sha256") != old["center_sha256"] and cs.get("sha256") is not None: raise Refused(f"{label}: the center's sha256 {cs['sha256'][:16]} is not that of proof {old['proof']} ({old['center_sha256'][:16]})")
+    if cs.get("sha256") is not None and cs["sha256"] != old["center_sha256"]: raise Refused(f"{label}: the center's sha256 {cs['sha256'][:16]} is not that of proof {old['proof']} ({old['center_sha256'][:16]})")
     if sha(os.path.expanduser(cs["path"])) != old["center_sha256"]: raise Refused(f"{label}: the file {cs['path']} is not the center of proof {old['proof']} (sha256 differs)")
-    if old["proof"] == "box5":
-        if cs["kind"] != "nk_poly" or [Fraction(v) for v in cs["box"]] != [Fraction(v) for v in old["box"]]: raise Refused(f"{label}: box 5's center is nk_poly on {old['box']}")
-        rec_w = old["w"]
+    if old["proof"] == "box5" and (cs["kind"] != "nk_poly" or [Fraction(v) for v in cs["box"]] != [Fraction(v) for v in old["box"]]): raise Refused(f"{label}: box 5's center is nk_poly on {old['box']}")
     ca = load_center(spec["new_center"], e); cb = load_center(cs, e)
-    if old["proof"] == "box5" and cb.info["w_coeff"] != rec_w: raise Refused(f"{label}: the polynomial's omega coefficients are not those recorded in data/nk_box5.json")
-    if MUT[0] == "shift": ca = shifted(ca, 1e-11)
-    if new.get("J", 0) > min(ca.info["J"], 10 ** 9) or new.get("M", 0) > ca.info["M"]: raise Refused(f"{label}: the new center reaches J {ca.info['J']}, M {ca.info['M']}, short of its block J {new['J']}, M {new['M']}")
-    rn = Fraction(str(rnew)) if not isinstance(rnew, Fraction) else rnew
-    if old["norm"] == "l1":
-        d = dist_l1(ca, cb, rho_o); kap = fj.kappa_l1(dict(J=new["J"], M=new["M"], lam=new["lam"], J0=new["J0"]))
-        if rho_n != rho_o: out["note"] = "rho_new > rho_old: the l1 sum at rho_old is at most the one at rho_new, so kappa is an upper bound"
-    else:
-        norm = "l1" if MUT[0] == "norms" else "star"
-        if norm == "l1":
-            d = dist_l1(ca, cb, rho_o); kap = fj.kappa_star(dict(J=new["J"], M=new["M"], lam=new["lam"]), dict(J=old["J"], M=old["M"], lam=old["lam"]))
-        else:
-            d, blk, rest = dist_star(ca, cb, rho_o, old["J"], old["M"], old["J0"], old["lam"]); out.update(dist_block=up_f(blk), dist_rest=up_f(rest))
-            kap = kappa_star(dict(J=new["J"], M=new["M"], lam=new["lam"]), dict(J=old["J"], M=old["M"], lam=old["lam"]))
-    r_u = Fraction(old["r_unique"]) if MUT[0] != "unique" else Fraction(old["r"])
-    out.update(decide(Fraction(up_f(d)), Fraction(kap), rn, r_u))
+    if old["proof"] == "box5" and cb.info["w_coeff"] != old["w"]: raise Refused(f"{label}: the polynomial's omega coefficients are not those recorded in data/nk_box5.json")
+    if new["J"] > ca.info["J"] or new["M"] > ca.info["M"]: raise Refused(f"{label}: the new center reaches J {ca.info['J']}, M {ca.info['M']}, short of its block J {new['J']}, M {new['M']}")
+    ca = faults(ca, new)
+    out = dict(label=label, e=str(e), old=old["proof"], why=None, **join_numbers(ca, cb, new, old, rnew))
     if not out["ok"]: out["why"] = f"dist {out['dist']:.3e} + kappa {out['kappa']:.4f} r_new {out['r_new']:.3e} = {out['need']:.3e} > r_unique {out['r_unique']:.3e}"
     return out
+
+
+def join_numbers(ca, cb, new, old, rn):
+    """the numbers of one end from two centers at one e: the distance in the old norm, kappa new -> old, the verdict. ca: the new center, cb: the old proof's"""
+    rho_o = Fraction(old["rho"]); rn = Fraction(rn); extra = {}
+    star = old["norm"] == "star" and MUT[0] != "norms"
+    if star:
+        d, blk, rest = dist_star(ca, cb, rho_o, old["J"], old["M"], old["J0"], old["lam"]); extra.update(dist_block=up_f(blk), dist_rest=up_f(rest))
+        kap = kappa_star(dict(J=new["J"], M=new["M"], lam=new["lam"]), dict(J=old["J"], M=old["M"], lam=old["lam"]))
+    else:
+        d = dist_l1(ca, cb, rho_o)
+        kap = fj.kappa_l1(dict(J=new["J"], M=new["M"], lam=new["lam"], J0=new["J0"])) if old["norm"] == "l1" else kappa_star(dict(J=new["J"], M=new["M"], lam=new["lam"]), dict(J=old["J"], M=old["M"], lam=old["lam"]))
+    r_u = Fraction(old["r_unique"]) if MUT[0] != "unique" else Fraction(old["r"])
+    return dict(decide(Fraction(up_f(d)), Fraction(kap), rn, r_u), **extra)
 
 
 def decide(du, ku, rn, r_u):
     """the new ball {|x - xn| <= rn} lies in the old proof's ball of uniqueness {|x - xo| <= r_u}: du + ku rn <= r_u (du an upper bound of |xn - xo| in the old norm, ku of the conversion new -> old)"""
     need = du + ku * rn; rmax = (r_u - du) / ku
     return dict(dist=float(du), kappa=float(ku), r_new=float(rn), need=float(need), r_unique=float(r_u), r_new_max=float(rmax) if rmax > 0 else 0.0, ok=bool(need <= r_u))
+
+
+def faults(ca, new):
+    """the planted faults of --mutate: omega of the new center moved by 1e-11; its coefficients read as stored at the new proof's rho (a conv.py file is at its own)"""
+    if MUT[0] == "shift": ca = shifted(ca, 1e-11)
+    if MUT[0] == "rho": ca = Center(ca.Y, ca.omega, fq(Fraction(new["rho"])), ca.info)
+    return ca
 
 
 def shifted(c, dw):
@@ -302,7 +314,6 @@ def ends(spec_path, rnew):
     if MUT[0] == "J0": new["J0"] = 45
     ok = True; rows = []
     for e in spec["ends"]:
-        if MUT[0] == "J0": e = dict(e)
         try:
             t = end_verdict(e["label"], e, new, old_proof(e["old"]), Fraction(e["e"]), rnew if rnew is not None else Fraction(str(new["r"])))
         except Refused as err:
@@ -334,6 +345,52 @@ def planted_center(rng, J, M, rho_c, scale=1e-3):
     return Center(Y, arb(3.6 + 0.01 * float(rng.normal())), arb(rho_c), dict(J=J, M=M))
 
 
+class mutated:
+    """run a block with one mutation on, and put the caller's back"""
+    def __init__(s, name): s.name = name
+    def __enter__(s): s.old, MUT[0] = MUT[0], s.name
+    def __exit__(s, *a): MUT[0] = s.old
+
+
+def restore(c, rho_new, rho_old_c):
+    """the same center stored at another scale: Y_(p,mu) rho_old_c^p -> Y_(p,mu) rho_new^p"""
+    q = fq(rho_new) / c.rho_c
+    return Center({k: v * q ** k[0] for k, v in c.Y.items()}, c.omega, fq(rho_new), c.info)
+
+
+def planted_ends():
+    """planted ends: (name, must the join hold, the verdict or the refusal). Each mutation of --mutate flips one of them"""
+    rng = np.random.default_rng(11); res = []; rho_n = Fraction(41, 1024)
+    old = dict(proof="planted", norm="star", rho="1/25", J=4, M=5, J0=8, lam=0.8, r=1e-9, r_unique=1e-8)
+    new = dict(rho="41/1024", J=4, M=3, J0=8, lam=0.8)
+    cb = planted_center(rng, 9, 9, 0.05)
+
+    def run(name, want, ca, cb_, nw=new, od=old, rn=Fraction(1, 10 ** 11)):
+        nw = dict(nw)
+        if MUT[0] == "J0": nw["J0"] = 45
+        try:
+            refuse_unless_belongs(name, nw, od, {}); r = join_numbers(faults(ca, nw), cb_, nw, od, rn)
+        except Refused as err: res.append((name, want, f"refused: {err}", False)); return
+        res.append((name, want, f"dist {r['dist']:.3e}, need {r['need']:.3e} against {r['r_unique']:.3e}", r["ok"]))
+    run("same center, stored at another rho", True, restore(cb, rho_n, 0.05), cb, od=dict(old, r_unique=1e-12), rn=Fraction(1, 10 ** 13))
+    c2 = Center(dict(cb.Y), cb.omega + arb(3e-9), cb.rho_c, cb.info); run("omega 3e-9 away (inside the ball)", True, c2, cb)
+    c3 = Center(dict(cb.Y), cb.omega + arb(3e-8), cb.rho_c, cb.info); run("omega 3e-8 away (outside the ball)", False, c3, cb)
+    cut = Center({k: v for k, v in cb.Y.items() if k[0] <= 5}, cb.omega, cb.rho_c, dict(J=5, M=9)); run("the new center has no coefficient beyond p 5, the old one does", False, cut, cb)
+    # the l1 sum of a difference spread over the old block is much larger than its star norm
+    od = dict(old, J=9, M=19, J0=90, lam=0.8, r_unique=0.0); nw = dict(new, J=9, M=19, J0=90)
+    Y = {}; Y2 = {}
+    for p in range(10):
+        for mu in range(1, 20, 2): Y[p, mu] = acb(arb(1e-3), arb(0)); Y[p, -mu] = Y[p, mu]; Y2[p, mu] = acb(arb(1e-3) + arb(2e-13), arb(0)); Y2[p, -mu] = Y2[p, mu]
+    ca = Center(Y2, arb(3.6), fq(Fraction(1, 25)), dict(J=9, M=19)); cb2 = Center(Y, arb(3.6), fq(Fraction(1, 25)), dict(J=9, M=19))
+    with mutated(None): dl = float(dist_l1(ca, cb2, Fraction(1, 25))); ds = float(dist_star(ca, cb2, Fraction(1, 25), 9, 19, 90, 0.8)[0])
+    od["r_unique"] = 3 * ds; od["r"] = 3 * ds / 10
+    print(f"     (planted spread difference: l1 {dl:.3e}, star {ds:.3e}, unique radius {od['r_unique']:.3e})")
+    run("a difference spread over the block: star norm inside, l1 sum outside", True, ca, cb2, nw=nw, od=od, rn=Fraction(0))
+    od2 = dict(old, r=1e-9, r_unique=1e-8); c4 = Center(dict(cb.Y), cb.omega + arb(4e-9), cb.rho_c, cb.info)
+    run("dist 4e-9 between the old radius 1e-9 and the unique radius 1e-8", True, c4, cb, od=od2, rn=Fraction(1, 10 ** 9))
+    return res
+
+
 def check():
     rng = np.random.default_rng(7)
     ca = planted_center(rng, 6, 9, 0.05); cb = Center(dict(ca.Y), ca.omega, ca.rho_c, ca.info)
@@ -355,22 +412,19 @@ def check():
         if k[0] <= J and abs(k[1]) <= M: sb += z
         else: sf += z
     rf = max(math.sqrt(sb), lam * math.sqrt(sf)); say(abs(float(d3) - rf) < 1e-9 * rf, f"star distance (J {J}, M {M}, J0 {J0}, lambda {lam}): {float(d3):.6e}, numpy {rf:.6e}")
-    MUT[0] = "tail"; dt = dist_l1(ca, cb, rho); MUT[0] = None
+    with mutated("tail"): dt = dist_l1(ca, cb, rho)
     say(float(dt) < 0.9 * float(d), f"the coefficients beyond the smaller support are in the distance: with them {float(d):.4e}, without {float(dt):.4e} (must be smaller)")
     back = Center(dict(ca.at(rho)[0]), ca.omega, fq(rho), {}); Y2, _ = back.at(rc); e2 = max(abs(complex(Y2[k]) - complex(ca.Y[k])) for k in Y2)
     say(e2 < 1e-13, f"round trip rho_c -> 41/1024 -> rho_c: largest difference {e2:.1e}")
-    MUT[0] = "rho"; Y3, _ = ca.at(rho); MUT[0] = None; e3 = max(abs(complex(Y3[k]) - complex(A[k])) for k in A)
-    say(e3 > 1e-3 * max(abs(complex(v)) for v in A.values()), f"rho mixed up in the conversion changes the coefficients (largest change {e3:.1e}): the mutation can fail")
     u5 = unique_box5(False); rec = json.load(open(os.path.join(HERE, "data", "nk_box5.json"))); naive = (1 - float(rec["Z"])) / float(rec["C"])
     say(0.99 * naive < u5["r_unique"] < naive and u5["r_unique"] > u5["r"], f"box 5 uniqueness radius {u5['r_unique']:.4e}: below (1 - Z)/C of the printed values {naive:.4e}, above Lemma 2's r {u5['r']:.3e}")
-    # a toy proof: F(x) = x + k x^2/2 near its zero 0, X' = 1 at x0 = d: Z = k d, C = k, zeros 0 and -2/k. The radius from contraction_radius stays below the other zero's distance 2/k + d .
     k_, d_ = Fraction(3), Fraction(1, 100); ru = contraction_radius(lambda r: k_ * d_ + k_ * r < 1, Fraction(1, 1000), Fraction(10)); other = 2 / k_ + d_
     say(ru < other and ru > other / 3 and ru <= (1 - k_ * d_) / k_, f"toy F = x + 3 x^2/2: contraction radius {float(ru):.6f} <= (1 - Z)/C {float((1 - k_ * d_) / k_):.6f}, the other zero lies {float(other):.6f} from the center")
     s1 = decide(Fraction(1, 10), Fraction(3, 2), Fraction(1, 5), Fraction(2, 5)); s2 = decide(Fraction(11, 100), Fraction(3, 2), Fraction(1, 5), Fraction(2, 5))
     say(s1["ok"] and not s2["ok"], "dist + kappa r <= r_u: equality passes, one hundredth more fails")
     kk = kappa_star(dict(J=90, M=29, lam=0.8), dict(J=90, M=33, lam=0.799969)); say(abs(kk - 1.6008) < 5e-4, f"kappa new (M 29, 0.8) -> old (M 33, 0.799969): {kk:.4f} (A_far_box.md 5.6: 1.6008)")
     kl = fj.kappa_l1(dict(J=90, M=29, lam=0.8, J0=90)); say(abs(kl - 59.154) < 5e-3, f"kappa new -> l1: {kl:.3f} (A_far_box.md 5.6: 59.154)")
-    if MUT[0] is not None: say(False, f"--mutate={MUT[0]} is for `ends`; the planted checks above do not read it")
+    for name, want, what, got in planted_ends(): say(got == want, f"planted end '{name}': join {'holds' if got else 'does not hold'} ({what}); expected {'to hold' if want else 'not to hold'}")
     print("exit", 1 if FAILS else 0)
     return 1 if FAILS else 0
 
