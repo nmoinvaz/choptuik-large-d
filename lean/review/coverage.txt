@@ -476,6 +476,7 @@ target DSS.NKConcrete.wrong_BoxHyp_local_cont DSS.NKConcrete.BoxHyp.local_cont
 unbroken DSS.NKAlgebra.Fin1.ext_iff instance
 unbroken DSS.NKAlgebra.Fin1.instNormOneClass instance
 unbroken DSS.NKAlgebra.instCompleteSpaceEOdd instance
+unbroken DSS.NKHypCurv3.instNormOneS instance
 unbroken DSS.NKAlgebra.weight_wt instance
 
 # leanwhole Rows 58-60 (#1329 part 3): the controls are the theorems about the zero n = 4 of S, a_j(4) = 0 for j >= 2 (S(4) = 0)

@@ -305,3 +305,4 @@ variable {ρ : ℝ} [Fact (0 < ρ)]
 end Final
 end DSS.NKHypCurv4
 
+#print axioms DSS.NKHypCurv3.instNormOneS

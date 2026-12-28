@@ -22,6 +22,7 @@ mfm.KEEP = mfm.KEEP + ("local notation",)
 
 FILES = ["NKMajorantFix", "NKMajorantGrow", "NKHypCurv3", "NKMajorantCalc", "NKMajorantSlope", "NKHypCurv4"]
 IMPORTS = [f"import DSS.{f}" for f in FILES]
+INSTANCES = ["DSS.NKHypCurv3.instNormOneS"]
 AXOUT = LEAN / "review" / "Axioms_leancurv3.lean"
 # (file, source modules, errors read off a run)
 PARTS = [("MustFail_leancurv3", FILES[:3], 73, (0, 1000)), ("MustFail_leancurv3_2", FILES[3:4], 82, (0, 1000)), ("MustFail_leancurv3_3", FILES[4:], 21, (0, 1000))]
@@ -74,7 +75,8 @@ def build_axioms():
             "Every theorem must list only propext, Classical.choice and Quot.sound (`decide +kernel` adds none).",
             "Made by `review/make_mustfail_leancurv3.py` from the sources.", "-/", ""]
     body, n = sections(FILES, lambda w: f"#print axioms {w[0]}")
-    return "\n".join(out + body) + "\n", n
+    body += [f"#print axioms {name}" for name in INSTANCES]
+    return "\n".join(out + body) + "\n", n + len(INSTANCES)
 
 
 if __name__ == "__main__":
