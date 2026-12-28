@@ -283,13 +283,13 @@ def echo():
     rows = echo_rows()
     write_csv(out("echo", "one_law_echo.csv"), ["k_over_n", "k", "n", "Delta_sqrt_n", "F", "miss", "inv_omega"], rows)
     print("miss = Delta sqrt(n) / F(k/n) - 1 at n = k/x; 1/omega; the line through solutions (5, 11) and through (8, 11), cut at 1/omega = 0 (no fit):")
-    print("   x    k=5 miss  1/om   k=8 miss  1/om   k=11 miss 1/om    cut(5,11)  cut(8,11)")
+    print("   x    k=5 miss  1/om   k=8 miss  1/om   k=11 miss 1/om    cut(5,11)  cut(8,11)  power p")
     for x in XS:
         R = {int(r[1]): (float(r[5]), float(r[6])) for r in rows if r[0] == x}
         if 5 in R and 8 in R and 11 in R:
             c1 = extrapolate([(R[5][1], R[5][0]), (R[11][1], R[11][0])])
             c2 = extrapolate([(R[8][1], R[8][0]), (R[11][1], R[11][0])])
-            print(f"  {x:4.2f}  {R[5][0]:+8.4f} {R[5][1]:6.3f}  {R[8][0]:+8.4f} {R[8][1]:6.3f}  {R[11][0]:+8.4f} {R[11][1]:6.3f}   {c1:+8.4f}   {c2:+8.4f}")
+            print(f"  {x:4.2f}  {R[5][0]:+8.4f} {R[5][1]:6.3f}  {R[8][0]:+8.4f} {R[8][1]:6.3f}  {R[11][0]:+8.4f} {R[11][1]:6.3f}   {c1:+8.4f}   {c2:+8.4f}   {math.log(R[5][0] / R[11][0]) / math.log(R[5][1] / R[11][1]):.2f}")
         else:
             print(f"  {x:4.2f}  not all of 5, 8, 11 inside their stored range of D")
     shrink = all(abs(float(r[5])) > abs(float([t for t in rows if t[0] == r[0] and t[1] == r[1] + 1][0][5])) for r in rows if any(t[0] == r[0] and t[1] == r[1] + 1 for t in rows) and r[1] >= 5)
