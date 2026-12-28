@@ -4367,12 +4367,12 @@ section 1 and are assumed there.
 | Wave maps into S³, CSS | n-th | n (Sturm) | Bizoń 2000, as in L18 (stored) |
 | Focusing cubic wave, CSS | n-th | n + 1 negative eigenvalues, one a gauge mode | Bizoń et al. 2010, abstract and Sec. 5 |
 | Einstein–Yang–Mills, static | Bartnik–McKinnon n-th | n odd-parity; 2n in all, from the literature | Volkov et al., L23 (stored; the 2n is a search snippet) |
-| 5D vacuum, triaxial, DSS | DSS₂ | 2 | Bizoń, Chmaj, Schmidt, Numerics and "Heuristics" |
+| 5D vacuum, triaxial, DSS | DSS₁, DSS₂ | 1, 2 | Bizoń, Chmaj, Schmidt, Numerics and "Heuristics" |
 | Perfect fluid, D = ∞, CSS | each higher branch | one more | Clark, Pimentel, arXiv:2612.11918, Summary and Outlook: "has one additional physical growing mode"; Sec. 5 ends "A rigorous proof would require an exclusion argument" |
 | Massless scalar, DSS, finite D | solution k = 2, 3, 4, 5 | 3, 5, 7, 9 (2k − 1) | [MODES_FINITE_D.md](MODES_FINITE_D.md) Sec. 2, float64, not a certificate |
 
-The works read give +1 per member, or n + 1 with a gauge mode, and +2 only for the one step from the first to the
-second member of the 5D vacuum family. A count of 2n − 1 for a list is not in them.
+The works read give +1 per member, or n + 1 with a gauge mode. The 5D vacuum pair fits this too: the first member has
+one unstable mode and the second has two (PRL 97, 131101, introduction). A count of 2n − 1 for a list is not in them.
 
 ### Statement 6: the center's curve
 

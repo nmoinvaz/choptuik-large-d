@@ -648,11 +648,11 @@ are met by small changes of the center's higher harmonics, one complex number ea
 ```
 
 solves the motion for every constant B (*proved* by insertion). It is Halldórsson's exact solution sin y = e^(−t) sin x
-[1, Theorem 11.1], which he calls in some sense the Minkowski analogue of the Grim Reaper wave; it starts at his t = 0
-from the triangle wave. The oscillaton of Rozali and Way's limit equations, their Eq. (2.9) [2], is the same curve
-(`curve_flow_check.py`, C8). No paper read for this work links the two, which is a statement about the reading and not a
-claim of priority. At S = −S₀ the curve is a zigzag of null lines, and at S₁ = −S₀ + iπ/(2B) the same zigzag moved by
-half a period. Let 2πC(S) be the length of a period. C(0) = 1 fixes B, so one number is left, the shape number k =
+[1, Theorem 11.1], which he calls in some sense the Minkowski analogue of the Euclidean Grim Reaper wave; it starts at
+his t = 0 from the triangle wave. The oscillaton of Rozali and Way's limit equations, their Eq. (2.9) [2], is the same
+curve (`curve_flow_check.py`, C8). No paper read for this work links the two, which is a statement about the reading and
+not a claim of priority. At S = −S₀ the curve is a zigzag of null lines, and at S₁ = −S₀ + iπ/(2B) the same zigzag moved
+by half a period. Let 2πC(S) be the length of a period. C(0) = 1 fixes B, so one number is left, the shape number k =
 B/a(0) = tanh 2BS₀. *Assumed:* the true center tends to this form. Measured on the solutions, κ² misses it by 0.68% at n
 = 2 and 0.48% at n = 7.
 
@@ -1453,7 +1453,8 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 ## Reference
 
 [1] H. P. Halldórsson, Self-similar solutions to the mean curvature flow in the Minkowski plane R^{1,1},
-arXiv:1212.0276v2 (2013); abstract, introduction and Section 11 read here.
+J. reine angew. Math. 704 (2015), 209–243, arXiv:1212.0276v2; abstract, introduction and Section 11 read here. The
+curve is one of its exact solutions that are not self-similar.
 
 [2] M. Rozali, B. Way, Gravitating scalars and critical collapse in the large D limit, JHEP 11 (2018) 106,
 arXiv:1807.10283; Eq. (2.9), the oscillaton of the limit equations, read by the coordinator of #1326 and not for this
