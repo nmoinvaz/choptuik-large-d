@@ -6,7 +6,8 @@ one relation between a rate in τ and a rate in s, and the plateau's two rates a
 That explains why only the plateau grows from one solution to the next and how fast the least $`1-2m^2`$ falls. It does
 not fix the step, $`\approx 15.3\,(D-2)^{-3/2}`$ at D 7 to 9, and a radial boundary condition at the core is missing.
 Status of the numbers: *numerical evidence*; the relation is *checked symbolically*. The power 3/2 has a formal
-argument (section 6), the number 15.3 has none.
+argument (section 6). The number 15.3 is no constant: section 7 calculates the curve the periods tend to, and its slope
+rises slowly to 16.
 
 ![Waves of solutions 3 to 6 at D 8.5, and the step between neighbors in every dimension](../hp/data/solution_spacing.svg)
 
@@ -124,7 +125,7 @@ static cone. Four searches; absence of a result is not a statement about the lit
 ## 5. Open
 
 - The radial condition at the core: with it, γ and Λ (and the step) would follow from n alone.
-- Where $`15.3\,n^{-3/2}`$ comes from, and the drift of the limit step with D above D 10.
+- The drift of the limit step with D above D 10, from section 7's terms at low solution numbers.
 - The convex k-dependence of the periods from D 22 on.
 - Solution 1 has no plateau (least d 0.36 at D 8) and solution 2 a shallow one (0.23 at D 12): the static picture is
   weak there.
@@ -151,15 +152,15 @@ Write n = D − 2 and k for the solution's number. *Formal* means that sizes are
 ```
 
    with logarithms of k in the correction, as at D = ∞.
-3. **On a plateau the phase grows evenly.** *Assumed:* a long plateau adds the same phase in every unit of τ, since the
-   core keeps its shape there and only shrinks. One more solution needs 2π more, so the periods are evenly spaced and F
-   is a straight line, F = A + C k/n. Then
+3. **On a long plateau the phase grows evenly.** *Assumed:* a long plateau adds the same phase in every unit of τ,
+   since the core keeps its shape there and only shrinks. One more solution needs 2π more, so for large k/n the periods
+   are evenly spaced and F tends to a straight line, F = A + C k/n. Then
 
 ```math
 \Delta(k+1,D)-\Delta(k,D)=C\,(D-2)^{-3/2} .
 ```
 
-**Not derived:** C. It is the slope of F at large k/n, and it needs the limit problem of step 2 solved with a plateau.
+Section 7 calculates F. The line is reached only beyond k/n of about 5, with C = 16. In the solved range F is curved.
 
 **What the data say** (`python3 solver/inner_conv/step_scaling.py`; *numerical evidence*). The step times n^1.5:
 
@@ -177,3 +178,63 @@ Write n = D − 2 and k for the solution's number. *Formal* means that sizes are
   solutions 3 and 4 had to come out within 2%, a bar set before the run. Solution 4 does (1.1% at most). Solution 3
   misses by 3.4% at k/n = 0.02 and is inside 2% from 0.15 on. The rivals n^(−1/4) for n^(−1/2) and k/√n for k/n miss by
   8% and 98% (`misses`, `misses --rival=power|ratio`; all three exit 1).
+
+## 7. The curve, calculated
+
+![Period times √(D − 2) against the solution's number over D − 2: solved periods, the law, and its limit](../solver/inner_conv/data/period_law.svg)
+
+The graph is made by `python3 solver/inner_conv/plot_period_law.py`. Status: *formal*, with a second derivation in
+[LIMIT_CURVE_SECOND.md](LIMIT_CURVE_SECOND.md). Notation as in section 6, with ω = 2π/Δ and ν = ω²/n.
+
+**The two conditions.** The center is the exact curve of [LADDER_LAW.md](LADDER_LAW.md), step 1, whose period has the
+squared length C²(S). One number, θ₀, fixes its shape. A small disturbance e^(−ω² w₀) of it obeys
+
+```math
+w_0'=-\frac{C^2}{2S\,(2S-\nu C^2)} .
+```
+
+At D = ∞ the two poles, the center S = 0 and the light cone 2S = νC², lie on each other. A finite D moves the cone out.
+
+- **Size.** The integral of w₀′ from the wave's sharp turn to infinity is zero (principal value). This gives θ₀(ν).
+- **Phase.** The half turns about the two poles add up to 2πk. This gives k/n, and F = 2π/√ν.
+
+**The result** (`limit_curve.py shape`, `data/limit_curve.csv`; no solved period enters):
+
+| k/n | F | slope of F |
+|---|---|---|
+| 0.05 | 24.00 | −167 |
+| 0.239 | 17.58, the least | 0 |
+| 0.6 | 20.30 | 10.9 |
+| 1.5 | 31.67 | 13.6 |
+| 6 | 100.05 | 15.9 |
+
+So neighbors cross near k/n = 0.24, and the step times (D − 2)^1.5 tends to 16. The second derivation uses a path above
+both poles instead of principal values, and agrees with F to 1.3×10⁻⁵ at 20 values of k/n.
+
+**The next order.** F is the limit for high solutions and lies 20% to 45% above the solved periods of solutions up to
+11. The terms smaller by 1/ω are calculated at every D, with the linear tail outside the light cone
+(`limit_next.py`). Two small numbers per solution are left, one in each condition. They are read off the solves at
+D = ∞ and carried to finite D unchanged, which is *assumed*. No period at a finite D enters.
+
+- **Solutions 5 to 11:** the misses at k/n from 0.05 to 0.2 are at most 1.02% for solution 5, 0.42% for 8 and 0.21% for
+  11 (`limit_next.py check`, bar 1.5% set before the run).
+- **Where it fails:** solution 11 is off by 2.0% at k/n = 0.5, solution 5 by 12% at k/n = 1, and solution 1 everywhere
+  (`limit_next.py table`).
+
+**A blind test.** Forecasts for solutions 15 to 50 were stored before their solves. The rival is a fit of F and two
+corrections to the solved periods of solutions 3 to 11. Misses in percent (`limit_next.py scores`):
+
+| solution | D | the law | the fit |
+|---|---|---|---|
+| 15 | 302 | −0.07 | −0.05 |
+| 15 | 152 | −0.03 | −0.01 |
+| 20 | 402 | +0.01 | −0.10 |
+| 20 | 202 | +0.07 | −0.02 |
+| 30 | 602 | +0.09 | −0.15 |
+| 30 | 302 | +0.16 | −0.01 |
+
+It is a draw: root mean square 0.09% for the law and 0.08% for the fit. The law's miss grows with the solution's number
+at a fixed k/n, so a small term is still missing.
+
+**Open.** The two numbers left over at D = ∞ are not derived, and neither is their change with D. A bound on any of the
+neglected terms is missing.

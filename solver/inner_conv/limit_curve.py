@@ -3,6 +3,7 @@
 
     limit_curve.py check [--mutate=drift|cone|phase]    the known ends of the curve, a second quadrature and the solved periods; exit 1 when one fails
     limit_curve.py table [--out=FILE]                   data/limit_curve.csv
+    limit_curve.py shape                                the least value of F and its slope at a few k/n
     limit_curve.py data                                 the solved periods taken to k = infinity at fixed k/n, beside F
     limit_curve.py forecast [--out=FILE]                data/limit_curve_forecast.csv: periods of solutions 15 to 50 from F and solutions 3 to 11
 
@@ -109,6 +110,11 @@ def check():
     print("PASS" if ok else "FAIL"); return 0 if ok else 1
 
 
+def shape(P):
+    f = CubicSpline(np.log([p[0] for p in P]), np.log([p[1] for p in P])); d = f.derivative(); x = brentq(lambda y: d(y), math.log(.15), math.log(.4)); print(f"least F {math.exp(f(x)):.3f} at k/n {math.exp(x):.4f}")
+    for v in (.05, .1, .2, .4, .6, .9, 1.5, 3, 6, 12): y = math.log(v); F = math.exp(f(y)); print(f"k/n {v:g}: F {F:.3f}, slope {F * d(y) / v:.2f}")
+
+
 if __name__ == "__main__":
     kw = dict((a[2:].split("=") + [""])[:2] for a in sys.argv[1:] if a.startswith("--")); a = [a for a in sys.argv[1:] if not a.startswith("--")]; MUTATE = kw.get("mutate", "")
     DRIFT = 2.0 if MUTATE == "drift" else 1.0
@@ -120,5 +126,6 @@ if __name__ == "__main__":
         with open(out, "w", newline="") as fh: w = csv.writer(fh, lineterminator="\n"); w.writerow(["k_over_n", "F", "nu", "theta0", "theta_cone"]); w.writerows([f"{x:.8f}", f"{F:.6f}", f"{(2 * math.pi / F) ** 2:.8g}", f"{math.exp(y):.8g}", f"{math.exp(c):.8g}"] for x, F, y, c in P)
         print(f"{len(P)} points in {out}; least F {min(p[1] for p in P):.4f}")
     elif a == ["data"]: data(spline(curve()))
+    elif a == ["shape"]: shape(curve())
     elif a == ["forecast"]: forecast(spline(curve()), kw.get("out", f"{HERE}/data/limit_curve_forecast.csv"))
     else: sys.exit(__doc__)
