@@ -318,6 +318,44 @@ def scan(typ, l, path):
     return 0
 
 
+CLHEAD = ["type", "D", "Delta", "l", "class", "rank", "lambda_re", "lambda_im", "kappa_Delta", "grids", "of", "spread_re", "spread_im", "offgrid_max", "M"]
+
+
+def cluster(typ, l, path):
+    """the eigenvalues of every grid of --Nxs x --betas at --M (class even, physical by the off-grid residual, |Im| <= omega, Re > -(l + 2.5), Im folded to >= 0), grouped greedily from the right: a cluster is the
+    eigenvalues within --radius (0.06) of the rightmost one left over, one per grid at most. A reproduced eigenvalue has members in most grids; pollution is a cluster of one or two. Rows: the mean of the members,
+    the number of grids with a member, the spread (max - min) of Re and of Im. The all-grid lists go to --dump"""
+    import csv
+    Nxs = [int(v) for v in kw.get("Nxs", "18,20,22,24").split(",")]; betas = [float(v) for v in kw.get("betas", "0.1,0.2,0.3,0.4").split(",")]; M = int(kw.get("M", 12)); par = kw.get("parity", "even"); rad = float(kw.get("radius", 0.06))
+    allz = []; ng = 0; kw0 = kw.get("beta"); t0 = time.time()
+    for beta in betas:
+        for Nx in Nxs:
+            kw["beta"] = str(beta); B, Wv = case(path, typ, l, Nx, M, par); cs = candidates(Wv); ng += 1; Dl = 2 * np.pi / B.bg_w
+            for lam, r, ok in cs:
+                if ok: allz.append((ng, complex(lam.real, abs(lam.imag)), r, Nx, beta))
+            del Wv
+    say(f"D {B.D:.4f} {typ} l {l} {par}: {ng} grids, {len(allz)} physical eigenvalues   [{time.time() - t0:.0f} s]")
+    left = sorted(allz, key=lambda z: -z[1].real); out = []
+    while left:
+        z0 = left[0][1]; mem = {}; 
+        for g, z, r, Nx, beta in left:
+            if abs(z - z0) < rad and (g not in mem or abs(z - z0) < abs(mem[g][0] - z0)): mem[g] = (z, r)
+        zs = np.array([v[0] for v in mem.values()]); zm = zs.mean(); mem2 = {}
+        for g, z, r, Nx, beta in left:
+            if abs(z - zm) < rad and (g not in mem2 or abs(z - zm) < abs(mem2[g][0] - zm)): mem2[g] = (z, r)
+        zs = np.array([v[0] for v in mem2.values()]); out.append((zs.mean(), len(mem2), np.ptp(zs.real), np.ptp(zs.imag), max(v[1] for v in mem2.values())))
+        used = set((g, z) for g, z in ((g, mem2[g][0]) for g in mem2)); left = [e for e in left if (e[0], e[1]) not in used and abs(e[1] - zm) >= rad]
+    for i, (z, n_, sr, si, rm) in enumerate(out[:int(kw.get("show", 10))]):
+        say(f"   #{i + 1}: lam {z.real:+.5f} {z.imag:+.5f}i  kappa Delta {z.real * Dl:+.4f}  in {n_} of {ng} grids  spread Re {sr:.1e} Im {si:.1e}  off-grid {rm:.0e}")
+    if "csv" in kw:
+        new = not os.path.exists(kw["csv"])
+        with open(kw["csv"], "a", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            if new: w.writerow(CLHEAD)
+            for i, (z, n_, sr, si, rm) in enumerate(out[:int(kw.get("show", 10))]): w.writerow([typ, f"{B.D:.6g}", f"{Dl:.9f}", l, par, i + 1, f"{z.real:.9f}", f"{z.imag:.9f}", f"{z.real * Dl:.6f}", n_, ng, f"{sr:.2e}", f"{si:.2e}", f"{rm:.1e}", M])
+    return 0
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "flat": sys.exit(flat())
@@ -326,4 +364,5 @@ if __name__ == "__main__":
     if a[0] == "zero": sys.exit(zero(a[1]))
     if a[0] == "modes": sys.exit(modes(a[1], int(a[2]), a[3]))
     if a[0] == "merge": sys.exit(merge())
+    if a[0] == "cluster": sys.exit(cluster(a[1], int(a[2]), a[3]))
     if a[0] == "scan": sys.exit(scan(a[1], int(a[2]), a[3]))
