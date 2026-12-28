@@ -14,6 +14,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
 | [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | The echoing solutions from their past light cone to their future one (the Cauchy horizon) |
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
+| [CHAIN_BEND.md](CHAIN_BEND.md) | The bend of the growing-rate chain at D = ∞ (#1326) |
 | [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
 | [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
 | [CONNECTION_LAWS.md](CONNECTION_LAWS.md) | One exponent at every light cone, and what it ties together (#1326) |
