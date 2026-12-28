@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """far_box_close.py: the closing test of the box certificate, in balls, in the weighted norm (#89, proof/A_far_box.md section 4).
 
-    far_box_close.py check [--mutate=norm|nob|nod|noc|nofactor|nofz]     planted checks of the test, of the box lemma and of the defect lemma; exit 1 when one fails
+    far_box_close.py check [--mutate=norm|nob|nod|noc|nofactor|nofz|own]  planted checks of the test, of the box lemma and of the defect lemma; exit 1 when one fails
     far_box_close.py box --ea= --eb= --N= --Ks=4,5,6 --J= --M= --Jc= --Mc= --M2q= --cap= --d2= --start=S --tmp=DIR [--out=JSONL] [--mutate=inverse0|center]
                                                                           the whole test on one piece in float64 (acceptance); exit 1 when no K closes
 
@@ -100,6 +100,37 @@ class BoxR:
 
 
 # ---------------------------------------------------------------- planted checks
+
+# ---------------------------------------------------------------- the interpolated centre
+def bar_vectors(xs, Kc):
+    """xs[i]: the centre's vector at node i (ascending in e). The centre x(e) the constants are taken at: the Kc-term Chebyshev series of the nodes' own solves, evaluated at each node.
+    Returns (bars, tails): the series' values at the nodes and the norms of every coefficient from Kc on (the dropped terms bound |bar_i - x_i|)."""
+    N = len(xs); C = bp.cheb_coeffs([np.asarray(x) for x in xs[::-1]], N); T = np.polynomial.chebyshev.chebvander(bp.nodes(N), N - 1)
+    if MUTATE == "own": return [np.asarray(x) for x in xs], C
+    return [sum(T[N - 1 - i, k] * C[k] for k in range(Kc)) for i in range(N)], C
+
+
+def make_bars(files, Kc, tmp):
+    """the states at the interpolated centre, one npz per node (the layout of the node's own file, x replaced)"""
+    import conv
+    st = [conv.load(f) for f in files]; bars, _ = bar_vectors([x for _, x in st], Kc); out = []
+    for i, (t, _) in enumerate(st):
+        f = os.path.join(tmp, f"bar{i}_{t.e:.12f}.npz"); conv.save(f, t, bars[i]); out.append(f)
+    return out
+
+
+def check_bars():
+    """planted: x*(s) a polynomial of degree 12 in s, nodes carry its exact values; a constant that depends on the centre, a(x) = |w . x|, is taken at the Kc-term series, which must be the
+    constant of the polynomial cut after Kc terms (computed by chebval, not by the code under test), and must differ from the constant at the nodes' own values by about the dropped terms"""
+    N, Kc, n = 13, 4, 6; rng = np.random.default_rng(5); coef = [rng.normal(size=n) * 10.0 ** -(1 + k) for k in range(N)]; w = rng.normal(size=n)
+    xs_f = lambda t: sum(coef[k] * np.polynomial.chebyshev.chebval(t, [0] * k + [1]) for k in range(N)); cut = lambda t: sum(coef[k] * np.polynomial.chebyshev.chebval(t, [0] * k + [1]) for k in range(Kc))
+    s = bp.nodes(N); own = [xs_f(s[N - 1 - i]) for i in range(N)]; truth = [cut(s[N - 1 - i]) for i in range(N)]; bars, C = bar_vectors(own, Kc)
+    a = lambda x: abs(float(w @ x)); err = max(abs(a(b) - a(t)) for b, t in zip(bars, truth)); gap = max(abs(a(b) - a(o)) for b, o in zip(bars, own)); tau = max(np.linalg.norm(b - o) for b, o in zip(bars, own))
+    drop = sum(float(np.linalg.norm(c)) for c in C[Kc:])
+    say(err < 1e-12 * max(a(t) for t in truth), f"planted centre: the constant at the series' value of the code equals the one at chebval of the cut polynomial (difference {err:.1e})")
+    say(gap > 1e-3 * err or gap > 1e-6, f"planted centre: the constant at the interpolated centre differs from the one at the node's own solve by {gap:.2e} (control: they must not coincide)")
+    say(tau <= drop * (1 + 1e-12), f"planted centre: |bar_i - x_i| {tau:.3e} <= the norms of the dropped terms {drop:.3e}")
+
 def maj_converges(a, adag, b, c, d, xf, rest, k, t):
     """the worst map the constants allow, in |Y_B|-with-omega = B and ||Y_F||_w = F: B' = t xf + a B + b F + adag k s^2/2, F' = t rest + c B + d F + k s^2/2, s the largest
     ||Y||_w + |omega| over the sphere (sqrt(2 (B^2 + F^2)) when F <= B, else B + F). Is there a fixed point? (iterate from 0: monotone, bounded or not)"""
@@ -178,7 +209,7 @@ def check_defect():
 
 
 def check():
-    check_g2(); check_planted(); join100(); check_lemma(); check_defect()
+    check_g2(); check_planted(); join100(); check_lemma(); check_defect(); check_bars()
     print("exit", 0 if ok_all[0] else 1); return 0 if ok_all[0] else 1
 
 
@@ -197,24 +228,27 @@ def box():
         B = np.append(y(rb), P.fl.w); NB[0] = len(B); return np.concatenate([B, y(rf)])
     bp.vec_of = vec_full; pc = bp.Piece(ea, eb, N, J, M, Jc, Mc, KW["start"], KW["tmp"], ()); nf = {}
     def sink(kind, i, f, e, r, dt): print(f"{kind} {i} e {e:.9f} D {2 + 1 / e:.4f} |R| {r:.1e} {dt:.0f} s", flush=True); nf[i] = (f, e)
-    pc.run(sink); nodes_ = []; CX = []; Tk_ = np.polynomial.chebyshev.chebvander(bp.nodes(N), N - 1)
+    pc.run(sink); nodes_ = []; CX = []; Tk_ = np.polynomial.chebyshev.chebvander(bp.nodes(N), N - 1); Kb = Kx if Kx is not None else max(Ks)
+    own_xv = [vec_full(bp.Pt(nf[i][0], J, M, **dims)) for i in range(N)]; bars = make_bars([nf[i][0] for i in range(N)], Kb, KW["tmp"])
     for i in range(N):
-        b = bp.BoxData(nf[i][0], J, M, dims); nodes_.append(b); j = N - 1 - i
+        b = bp.BoxData(bars[i], J, M, dims); nodes_.append(b); j = N - 1 - i
         for k in range(max(Ks)): CX[k:k + 1] = [(CX[k] if k < len(CX) else 0) + 2.0 / N * Tk_[j, k] * b.X]
         b.X = None
-    CX[0] = CX[0] / 2; n = nodes_[0].Mw.shape[0] - 1; wB = nodes_[0].wB; desc = lambda L: L[::-1]; Cx = bp.cheb_coeffs(desc([b.xv for b in nodes_])); nb = NB[0]
+    CX[0] = CX[0] / 2; n = nodes_[0].Mw.shape[0] - 1; wB = nodes_[0].wB; desc = lambda L: L[::-1]; Cx = bp.cheb_coeffs(desc(own_xv)); nb = NB[0]
     nB0 = np.array([np.linalg.norm(c[:nb]) for c in Cx]); nF0 = np.array([np.linalg.norm(c[nb:]) for c in Cx]); xn = np.hypot(nB0, nF0); floor = float(np.median(xn[len(xn) // 2:]))
     clean = [k for k in range(len(xn)) if xn[k] > 5 * floor]; ks = max(clean) if clean else 0; rat = [xn[k + 1] / xn[k] for k in range(1, ks)] or [0.1]; q = float(np.exp(np.mean(np.log(rat[-3:]))))
     def model(a_):
         """the coefficient norms to KMAX: measured to the last one above the float64 noise floor of x, then the geometric continuation (*extrapolated*)"""
         out = list(a_[:ks + 1]); out += [out[-1] * q ** j for j in range(1, KMAX - ks)]; return np.array(out)
     nB, nF = model(nB0), model(nF0); out = dict(ea=ea, eb=eb, N=N, J=J, M=M, Jc=Jc, Mc=Mc, M2q=M2q, cap=cap, q_fit=q, x_floor=floor, ks=ks, nB=list(nB0), nF=list(nF0), K=[])
+    dv = [b.xv - o for b, o in zip(nodes_, own_xv)]; tm = max(max(np.linalg.norm(d[:nb]), np.linalg.norm(d[nb:])) for d in dv); tsum = float(np.maximum(nB0, nF0)[Kb:N].sum())
+    say(tm <= tsum * (1 + 1e-9) + 1e-300, f"the interpolated centre ({Kb} terms) is {tm:.2e} from the nodes' own solves at lambda 1; the norms of the dropped terms sum to {tsum:.2e}"); out.update(Kb=Kb, tau_meas=tm, tau_sum=tsum)
     cd_info = {}
     for key, att, nm in (("c", "Dc", "cN"), ("dN", "Dd", "dNn")):
         most_ = max(getattr(b, nm) for b in nodes_); cn = bp.cheb_coeff_norms(desc([getattr(b, att) for b in nodes_]), bp.opn); v, d, rho, B, eps = bp.ell_bound(most_, cn); cd_info[key] = v
     for b in nodes_: b.Dc = b.Dd = None
     T = lambda s_, K: np.polynomial.chebyshev.chebvander(np.array([s_]), K - 1)[0]; sh = lambda e: 2 * (e - ea) / (eb - ea) - 1
-    variants = [(K, K if Kx is None else Kx, "base") for K in Ks]
+    variants = [(K, Kb, "base") for K in Ks]
     if KW.get("controls") == "1": variants += [(1, 1, "inverse0")] + [(K, 1, "center") for K in Ks]
     for K, Kc, label in variants:
         XK = lambda e: sum(T(sh(e), K)[k] * CX[k] for k in range(K)); per = []; fa, fb = [], []
