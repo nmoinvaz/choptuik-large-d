@@ -24,12 +24,13 @@ part with (|Xr||Vi| + |Xi||Vr|). The vector (|xr||vr| + |xi||vi|, |xr||vi| + |xi
 **Using it with floats.** |X||V| is itself a float product of moduli (hypot, relative error 4u each). The program
 multiplies the float product by (1 + 4u)²/(1 − γ_k), which bounds the exact |X||V|, and adds 4(k + 1)·2⁻¹⁰⁷⁴ per entry
 for underflow (2⁻¹⁴⁹ for float32). The hypot of a subnormal entry is rounded to the grid 2⁻¹⁰⁷⁴ and not to 4u relative,
-so each entry of the product of moduli gains 0.505·2⁻¹⁰⁷⁴ (Σ_j |X_ij| + Σ_j |V_jl|) (with 2⁻¹⁴⁹ in float32); the bound's own
-sums, formed in float, are multiplied by 1 + γ_{k+2}, and the same factor multiplies the radii terms of the ball branch.
-Both are checked against a worst-case rounding product (`mm=`), mutations `nohypot` and `nomargin`. It raises `OverflowError` if an entry is not finite or max|X| max|V| k ≥ 2¹⁰⁰⁰. If
-X and V are balls of radii rX and rV the bound gains rX(|V| + rV) + |X|rV. Checks (`far_box_bn.py check`): random,
-cancelling-pair and planted complex64 products; balls; the small case. Mutations `nobound`, `modulus`, `single`, `noradius`,
-`nohypot` and `nomargin` each exit 1; the base exits 0. BLAS of the tests: numpy 2.5.4 with scipy-openblas 0.3.34.106.0.
+so each entry of the product of moduli gains 0.505·2⁻¹⁰⁷⁴ (Σ_j |X_ij| + Σ_j |V_jl|) (with 2⁻¹⁴⁹ in float32); the bound's
+own sums, formed in float, are multiplied by 1 + γ_{k+2}, and the same factor multiplies the radii terms of the ball
+branch. Both are checked against a worst-case rounding product (`mm=`), mutations `nohypot` and `nomargin`. It raises
+`OverflowError` if an entry is not finite or max|X| max|V| k ≥ 2¹⁰⁰⁰. If X and V are balls of radii rX and rV the bound
+gains rX(|V| + rV) + |X|rV. Checks (`far_box_bn.py check`): random, cancelling-pair and planted complex64 products;
+balls; the small case. Mutations `nobound`, `modulus`, `single`, `noradius`, `nohypot` and `nomargin` each exit 1; the
+base exits 0. BLAS of the tests: numpy 2.5.4 with scipy-openblas 0.3.34.106.0.
 
 What it adds to b_N: [far_box_bn_estimate.csv](../solver/inner_conv/data/far_box_bn_estimate.csv), four cases
 (*numerical evidence*, measured). The row "D100 extrapolated" is an **extrapolation** from the four cases (their largest
@@ -295,15 +296,15 @@ added). For an analytic f bounded by B on the ellipse of ρ, f is P plus a tail 
 at d), so sup |f| ≤ (M + ε)/cos(πd/2N) + ε (far_box_plan.box_from_nodes). The program checks it on the extremal
 polynomial T_d, on 1/(1.6 − s), and on random complex matrix polynomials (mutation `nofactor` exit 1).
 
-**4.3b Lemma S (a sum of norms before the maximum).** Let P_1, …, P_m be matrix polynomials of degree at most d < N in s,
-and p_j ≥ 0 fixed numbers. Then
+**4.3b Lemma S (a sum of norms before the maximum).** Let P_1, …, P_m be matrix polynomials of degree at most d < N in
+s, and p_j ≥ 0 fixed numbers. Then
 
     sup_s Σ_j p_j |P_j(s)|₂  ≤  max_i Σ_j p_j |P_j(s_i)|₂ / cos(πd/2N),
 
-and the same holds with the Euclidean combination (Σ_j (p_j |P_j|₂)²)^{1/2} in place of the sum. *Proof.* p|P|₂ = max over
-unit vectors x, y of Re y*Px, so Σ_j p_j |P_j(s)|₂ is the maximum over unit vectors (x_j, y_j), j = 1…m, of Re Σ_j p_j
-y_j*P_j(s)x_j. For one fixed choice of the vectors this is the real part of a scalar polynomial of degree at most d, and
-Lemma B (Ehlich–Zeller) bounds its values on [−1, 1] by its node maximum over cos(πd/2N), which is at most the node
+and the same holds with the Euclidean combination (Σ_j (p_j |P_j|₂)²)^{1/2} in place of the sum. *Proof.* p|P|₂ = max
+over unit vectors x, y of Re y*Px, so Σ_j p_j |P_j(s)|₂ is the maximum over unit vectors (x_j, y_j), j = 1…m, of Re Σ_j
+p_j y_j*P_j(s)x_j. For one fixed choice of the vectors this is the real part of a scalar polynomial of degree at most d,
+and Lemma B (Ehlich–Zeller) bounds its values on [−1, 1] by its node maximum over cos(πd/2N), which is at most the node
 maximum of the sum. Taking the maximum over the vectors gives the claim. The Euclidean combination is the maximum over
 fixed unit weights u_j ≥ 0 of Σ_j u_j p_j |P_j|₂, which is a maximum of sums of this kind. ∎ For analytic f_j bounded by
 B_j on the ellipse of ρ, the tails are ε_j = 2B_jρ^{−d}/(ρ − 1) as in 4.3, and with ε = Σ_j p_j ε_j
@@ -313,13 +314,13 @@ B_j on the ellipse of ρ, the tails are ε_j = 2B_jρ^{−d}/(ρ − 1) as in 4.
 *Conditions.* The weights p_j are the same numbers at every node, and so are λ and the weights of the norm. Z₁ = a +
 hypot(b_N, b_Q)/λ and Z₂ = λc + (d_N² + D2² + d_H²)^{1/2} are of this form at a fixed λ, with b_Q, D2 and d_H taken as
 their own suprema where they are constants of the box. A factor that depends on e (a†·K Z̃₂ in C, the terms of R) is not
-of this form: it takes its own maximum, or goes inside one of the norms. The use of sums for products of two
-e-dependent norms would need polynomials of degree 2d and is not made. The program far_box_sum.py check plants two
-families, one rising and one falling in s (true sup 2.0000; sum first 2.1872 at N 49 and 2.2252 at N 45; the sum of the
-separate maxima 3.0616 and 3.1147), random matrix polynomials of the degrees 8, 13 and 20 and the extremal polynomials T_d
-(*numerical evidence* of the bound, the proof is above). Mutations: `nofactor` (the factor 1/cos dropped) exits 1
-and `max_of_sums` (the sum of the separate maxima, which is valid but loose, compared as if it were the sum's bound)
-exits 1.
+of this form: it takes its own maximum, or goes inside one of the norms. The use of sums for products of two e-dependent
+norms would need polynomials of degree 2d and is not made. The program far_box_sum.py check plants two families, one
+rising and one falling in s (true sup 2.0000; sum first 2.1872 at N 49 and 2.2252 at N 45; the sum of the separate
+maxima 3.0616 and 3.1147), random matrix polynomials of the degrees 8, 13 and 20 and the extremal polynomials T_d
+(*numerical evidence* of the bound, the proof is above). Mutations: `nofactor` (the factor 1/cos dropped) exits 1 and
+`max_of_sums` (the sum of the separate maxima, which is valid but loose, compared as if it were the sum's bound) exits
+1.
 
 **4.4 Lemma R (the defect over the box).** Put g(e) = X′(e)F(x₀(e); e). Since F(x*(e); e) = 0, g = X′(F(x₀) − F(x*))
 and, along the segment from x* to x₀, X′F′(x) = 1 − (1 − X′F′(x)), whose second term is at most Z + C|x − x₀|_* in
@@ -396,45 +397,45 @@ terms).
 
 ## 5. The box test for e in [1/173, 1/98] (step 5, part B)
 
-Status words as in AGENTS.md. Nothing in this section certifies a claim about D 100 to 175: it states what the 41-node run
-must establish, what each piece is, and what the programs do today. The independent review is
+Status words as in AGENTS.md. Nothing in this section certifies a claim about D 100 to 175: it states what the 41-node
+run must establish, what each piece is, and what the programs do today. The independent review is
 [A_far_box_review.md](A_far_box_review.md); its numbers below are cited as the review's.
 
 ### 5.1 The statement
 
 Let Φ(e) be the box test of section 4 with N = 41 nodes on the box [e_lo, e_hi] = [1/173, 1/98], x̄(e) the Chebyshev
-interpolant of the nodes' centres (K_c terms), X′(e) that of the approximate inverses (K terms), and suppose
-(H_g) the bound B of 5.2 and (H_f) the field constants of 5.4 hold. If every node's constants are certified in balls, and
-the test of 4.1 closes with the box constants, then for every e in the box the solution x*(e) of the finite-D equations
-lies in |x − x̄(e)|_* ≤ r = 2R/(1 − Z) (*conditional* on H_g and H_f; the closing test itself is *proved*, Lemma 2 of
-A_all.md). With the joins of 5.6 this names the certified D 100 solution at e = 1/98 and the solution of the theorem for D
-≥ 175 at e = 1/173 when their inequalities hold.
+interpolant of the nodes' centres (K_c terms), X′(e) that of the approximate inverses (K terms), and suppose (H_g) the
+bound B of 5.2 and (H_f) the field constants of 5.4 hold. If every node's constants are certified in balls, and the test
+of 4.1 closes with the box constants, then for every e in the box the solution x*(e) of the finite-D equations lies in
+|x − x̄(e)|_* ≤ r = 2R/(1 − Z) (*conditional* on H_g and H_f; the closing test itself is *proved*, Lemma 2 of A_all.md).
+With the joins of 5.6 this names the certified D 100 solution at e = 1/98 and the solution of the theorem for D ≥ 175 at
+e = 1/173 when their inequalities hold.
 
 ### 5.2 The bound B on the ellipse (review's change 2; H_g)
 
 **Ellipse.** In the variable s ∈ [−1, 1] of the box, e = e_c + h s, e_c = 0.00799, h = 0.002212 (half-width). The
-Bernstein ellipse of sum of half axes ϱ is E_ϱ = {e_c + h(ϱ e^{iθ} + ϱ⁻¹e^{−iθ})/2}. Its smallest real part is e_c −
-h(ϱ + ϱ⁻¹)/2, which is positive iff ϱ + ϱ⁻¹ < 2e_c/h = 7.22, i.e. ϱ < 7.1 (`far_box_close.py check`, `check_ellipse`:
-ϱ = 7 gives 9×10⁻⁵ and the control ϱ = 7.3 gives −2.3×10⁻⁴). The only denominators of the fields are 1 + (2p + 1)e′ and
-1 + (m − 1)e′ of H, whose poles are at e′ = −1/(2p + 1), p ≤ 140 (−1/281 and nearer to 0), and 1 − e′; they stay away
-from zero on E_ϱ for ϱ below 7.1 (smallest distance to a pole at ϱ = 7: 0.00365, `check_ellipse`) and, if Re e′ > 0 is
-dropped, up to ϱ ≈ 10.2 (the review's number, N1 140). The runs below use ϱ = 7 (box [1/173, 1/98]) or, for a narrow box,
-min(10, 0.97 ϱ_max).
+Bernstein ellipse of sum of half axes ϱ is E_ϱ = {e_c + h(ϱ e^{iθ} + ϱ⁻¹e^{−iθ})/2}. Its smallest real part is e_c − h(ϱ
++ ϱ⁻¹)/2, which is positive iff ϱ + ϱ⁻¹ < 2e_c/h = 7.22, i.e. ϱ < 7.1 (`far_box_close.py check`, `check_ellipse`: ϱ = 7
+gives 9×10⁻⁵ and the control ϱ = 7.3 gives −2.3×10⁻⁴). The only denominators of the fields are 1 + (2p + 1)e′ and 1 + (m
+− 1)e′ of H, whose poles are at e′ = −1/(2p + 1), p ≤ 140 (−1/281 and nearer to 0), and 1 − e′; they stay away from zero
+on E_ϱ for ϱ below 7.1 (smallest distance to a pole at ϱ = 7: 0.00365, `check_ellipse`) and, if Re e′ > 0 is dropped, up
+to ϱ ≈ 10.2 (the review's number, N1 140). The runs below use ϱ = 7 (box [1/173, 1/98]) or, for a narrow box, min(10,
+0.97 ϱ_max).
 
 **Norm argument.** Every quantity that goes from the nodes to every e is, for each pair of unit vectors (u, v) of the
 norm's dual, a scalar analytic function f(e) = u*A(e)v, or a matrix function bounded in the norm by B on E_ϱ. The
-Chebyshev coefficients of a function analytic and bounded by B on E_ϱ satisfy ‖f_k‖ ≤ 2Bϱ^{−k}, by the Cauchy integral on
-the ellipse and the triangle inequality for the norm of the integral (Bernstein; *proved*, standard). This uses no
-property of the norm beyond the triangle inequality, so it holds for the max of two Hilbert norms, the max-row-sum norm and
-the operator norms alike. The norm of an analytic matrix function is subharmonic, which would give the maximum of the
-norm on the boundary, but the argument does not need it: B is a bound on the whole ellipse boundary and the closed region
-is not used. The tail after degree d is ε = 2Bϱ^{−d}/(ϱ − 1) and sup‖f‖ ≤ (M + ε)/(cos(πd/2N) − dN2⁻³⁰) + ε
+Chebyshev coefficients of a function analytic and bounded by B on E_ϱ satisfy ‖f_k‖ ≤ 2Bϱ^{−k}, by the Cauchy integral
+on the ellipse and the triangle inequality for the norm of the integral (Bernstein; *proved*, standard). This uses no
+property of the norm beyond the triangle inequality, so it holds for the max of two Hilbert norms, the max-row-sum norm
+and the operator norms alike. The norm of an analytic matrix function is subharmonic, which would give the maximum of
+the norm on the boundary, but the argument does not need it: B is a bound on the whole ellipse boundary and the closed
+region is not used. The tail after degree d is ε = 2Bϱ^{−d}/(ϱ − 1) and sup‖f‖ ≤ (M + ε)/(cos(πd/2N) − dN2⁻³⁰) + ε
 (far_box_plan.box_from_nodes; the review's Claim, *proved* there).
 
 **What B is today.** B is **not derived**. The review's proposal is B = ‖1‖ + (Σ‖X′_k‖t_k) sup‖M̂‖ on E_ϱ with ‖M̂(e′)‖
 from the kernel bounds at complex e′ (as `nk_box.ellipse` does in ℓ¹; not written in the weighted norm). The program
-today takes B = B_g × the node maximum on E_ϱ, **B_g = 10⁹**, named **hypothesis H_g** (`--Bg=1e9 --rhog=ϱ`), for each of
-a, b_N, c, d_N, the defect g, b_Q, d_H and K Z̃₂. Its costs are in
+today takes B = B_g × the node maximum on E_ϱ, **B_g = 10⁹**, named **hypothesis H_g** (`--Bg=1e9 --rhog=ϱ`), for each
+of a, b_N, c, d_N, the defect g, b_Q, d_H and K Z̃₂. Its costs are in
 [far_box_factor.py](../solver/inner_conv/far_box_factor.py) (the sup over the node maximum, at the best d):
 
 | N | ϱ | B_g | d | factor |
@@ -447,70 +448,71 @@ a, b_N, c, d_N, the defect g, b_Q, d_H and K Z̃₂. Its costs are in
 | 13 | 10 | 10⁹ | 9 | 2.852 |
 
 (a factor over every quantity's node maximum; `far_box_factor.py`, exit 0, `--mutate=noB` exit 1; the table is
-`partB/factor_table.txt` of the raw folder). With 13 nodes the factor 2.85 multiplies c, d_N and d_H and the box test does
-not close at D 150 (5.6): the hypothesis is affordable only at N 41.
+`partB/factor_table.txt` of the raw folder). With 13 nodes the factor 2.85 multiplies c, d_N and d_H and the box test
+does not close at D 150 (5.6): the hypothesis is affordable only at N 41.
 
-**Why B_g is not derived here: the growth of the fields in e′ (`far_box_ell.py`, step 5).** The only tool in the repository
-that bounds the fields at e′ ≠ e₀ from a node's enclosure is a contraction in the algebra norm Om (`far_box_ell.grow`;
-planted checks and mutations `nodh`, `nok`, `noy`, `node`, `noq`, each exit 1). At e₀ = 1/98 it closes only on a disc of
-radius 6.7×10⁻⁵ in real e′ (with the centre's variation, X 1.02, SG 0.2; down to 1.8×10⁻⁵ if |Y| varies by 20 per unit e)
-and 1.5×10⁻⁴ for the 1.2 enclosure; the node half-gap is 8.5×10⁻⁵ and the ellipse of 7 needs a disc of 3×10⁻³ to
-7×10⁻³ around the nearest node, 30 to 100 times larger. So H_g cannot be turned into a theorem from one enclosure per node
-in Om; the routes are (i) a bound of the fields on the ellipse by kernel bounds, as the review says, in the weighted norm
-(not written); (ii) about 150 to 220 nodes, or 100+ enclosures at complex e′ (not affordable: 10.6 min each for the
-enclosure alone). **This is the conflict with the plan's "H_g goes away with 2": it does not**; what stays is exactly
-H_g (and, for 5.4, H_f).
+**Why B_g is not derived here: the growth of the fields in e′ (`far_box_ell.py`, step 5).** The only tool in the
+repository that bounds the fields at e′ ≠ e₀ from a node's enclosure is a contraction in the algebra norm Om
+(`far_box_ell.grow`; planted checks and mutations `nodh`, `nok`, `noy`, `node`, `noq`, each exit 1). At e₀ = 1/98 it
+closes only on a disc of radius 6.7×10⁻⁵ in real e′ (with the centre's variation, X 1.02, SG 0.2; down to 1.8×10⁻⁵ if
+|Y| varies by 20 per unit e) and 1.5×10⁻⁴ for the 1.2 enclosure; the node half-gap is 8.5×10⁻⁵ and the ellipse of 7
+needs a disc of 3×10⁻³ to 7×10⁻³ around the nearest node, 30 to 100 times larger. So H_g cannot be turned into a theorem
+from one enclosure per node in Om; the routes are (i) a bound of the fields on the ellipse by kernel bounds, as the
+review says, in the weighted norm (not written); (ii) about 150 to 220 nodes, or 100+ enclosures at complex e′ (not
+affordable: 10.6 min each for the enclosure alone). **This is the conflict with the plan's "H_g goes away with 2": it
+does not**; what stays is exactly H_g (and, for 5.4, H_f).
 
 **The planted bump** (review: the interpolant's B undershoots). `check_bump`: a Lorentzian between two nodes (poles at
-s₀ ± 0.01i, N 13): true sup 1.0000, node maximum 0.0069, the coefficient-based bound 0.0224 (below the sup: the flaw), and
-the bound from B on a measured ellipse (ϱ 1.005, B 1.336) 1054 ≥ the sup. `--mutate=interpB` (the coefficient bound used)
-exits 1.
+s₀ ± 0.01i, N 13): true sup 1.0000, node maximum 0.0069, the coefficient-based bound 0.0224 (below the sup: the flaw),
+and the bound from B on a measured ellipse (ϱ 1.005, B 1.336) 1054 ≥ the sup. `--mutate=interpB` (the coefficient bound
+used) exits 1.
 
 ### 5.3 The constants at the interpolated centre (change 1)
 
-a, a†, b_N, b_Q, c, d_N, D2, d_H, K Z̃₂, the defect and the light-cone numbers are evaluated at x̄(e_i), the interpolant of
-the nodes' own solves cut at K_c terms, at each node e_i (`make_bars`, `bar_vectors`; the run's own solve is the source
-of the interpolation only). The distance |x̄(e_i) − x_i|_* is at most the norms of the dropped terms (checked: 3.98×10⁻¹³
-against 6.60×10⁻¹³ at D 150, 7 terms). R includes the tail of the centre outside the block (`λ‖(1 − P)F‖_w`, the F part
-of R_REST). Planted checks: the constant at the series' value equals the constant at chebval of the cut polynomial (3.5×10⁻¹⁷);
-it differs from the constant at the node's own solve by 1.75×10⁻⁵ (so the control is not vacuous).
+a, a†, b_N, b_Q, c, d_N, D2, d_H, K Z̃₂, the defect and the light-cone numbers are evaluated at x̄(e_i), the interpolant
+of the nodes' own solves cut at K_c terms, at each node e_i (`make_bars`, `bar_vectors`; the run's own solve is the
+source of the interpolation only). The distance |x̄(e_i) − x_i|_* is at most the norms of the dropped terms (checked:
+3.98×10⁻¹³ against 6.60×10⁻¹³ at D 150, 7 terms). R includes the tail of the centre outside the block (`λ‖(1 − P)F‖_w`,
+the F part of R_REST). Planted checks: the constant at the series' value equals the constant at chebval of the cut
+polynomial (3.5×10⁻¹⁷); it differs from the constant at the node's own solve by 1.75×10⁻⁵ (so the control is not
+vacuous).
 
 ### 5.4 The field constants between nodes (change 4; H_f)
 
-b_Q, D2, d_H, K Z̃₂ and the light cone's e|c|₁² are bounds from the fields' norms. They are carried to every e by the same
-sup step as a, b_N (with B_g), so their majorant over the box is H_g again, not a majorant in balls over subintervals of e.
-Section 3's corner values (Lemmas 3.1 and 3.2; monotone in e and ω, *proved*) bound Op_σ and D2 at every e of the box by
-the value at the corner (e_hi, ω_lo, F_sup) only if the fields' norms m_sup and F_sup bound the fields at every e. That
-is **hypothesis H_f**: m_sup and F_sup are the node maxima times the factor of 5.2. A majorant in balls over
-subintervals of e needs the fields at e′ in an interval (again the growth of 5.2: Om discs of 6.7×10⁻⁵ to 1.5×10⁻⁴, so
-about 25 to 60 enclosures over the box at 10.6 min each for the first enclosure) and is not built.
+b_Q, D2, d_H, K Z̃₂ and the light cone's e|c|₁² are bounds from the fields' norms. They are carried to every e by the
+same sup step as a, b_N (with B_g), so their majorant over the box is H_g again, not a majorant in balls over
+subintervals of e. Section 3's corner values (Lemmas 3.1 and 3.2; monotone in e and ω, *proved*) bound Op_σ and D2 at
+every e of the box by the value at the corner (e_hi, ω_lo, F_sup) only if the fields' norms m_sup and F_sup bound the
+fields at every e. That is **hypothesis H_f**: m_sup and F_sup are the node maxima times the factor of 5.2. A majorant
+in balls over subintervals of e needs the fields at e′ in an interval (again the growth of 5.2: Om discs of 6.7×10⁻⁵ to
+1.5×10⁻⁴, so about 25 to 60 enclosures over the box at 10.6 min each for the first enclosure) and is not built.
 
 ### 5.5 R_NODE and R_REST for the box (change 5)
 
-`far_box_close.py box --defects=FILE.json` reads {"node": [R_NODE_i], "rest": [R_REST_i]}, the 200-bit `far_weighted_defect.py
-bound` values of the 41 nodes at x̄(e_i), takes the maximum, and prints it with its source. Without `--defects` the D 100
-values 1.9×10⁻¹⁶ and 3.43×10⁻¹⁶ are used and labeled "not measured for this box" in the output. They have not been
-measured for any box: the 200-bit defect run on the interpolated centres does not exist yet.
+`far_box_close.py box --defects=FILE.json` reads {"node": [R_NODE_i], "rest": [R_REST_i]}, the 200-bit
+`far_weighted_defect.py bound` values of the 41 nodes at x̄(e_i), takes the maximum, and prints it with its source.
+Without `--defects` the D 100 values 1.9×10⁻¹⁶ and 3.43×10⁻¹⁶ are used and labeled "not measured for this box" in the
+output. They have not been measured for any box: the 200-bit defect run on the interpolated centres does not exist yet.
 
 ### 5.6 The joins (change 6; `far_box_join.py`)
 
-Two certificates at one e name the same solution when one ball lies in the other. With κ(S→T) the norm of the identity from
-the source norm to the target norm:
+Two certificates at one e name the same solution when one ball lies in the other. With κ(S→T) the norm of the identity
+from the source norm to the target norm:
 
-- the rule (A_far_box_ends.md section 2, Proposition J): the new proof's zero x_n lies in {|x − x̄_n|_n ≤ r_new}, the old
-  proof is unique in the ball {|x − x̄_o|_o ≤ r′} of its uniqueness radius r′ (A_far_box_ends.md section 1), and the two are
-  the same zero when dist_o(x̄_n, x̄_o) + κ(new→old) r_new ≤ r′.
+- the rule (A_far_box_ends.md section 2, Proposition J): the new proof's zero x_n lies in {|x − x̄_n|_n ≤ r_new}, the
+  old proof is unique in the ball {|x − x̄_o|_o ≤ r′} of its uniqueness radius r′ (A_far_box_ends.md section 1), and the
+  two are the same zero when dist_o(x̄_n, x̄_o) + κ(new→old) r_new ≤ r′.
 
 The first version of this section asked for one ball inside the other, (a) old ⊂ new or (b) new ⊂ old with the old
-proof's own radius. It failed at 1/98 (the old radius 2.3195×10⁻¹⁵ allows r_new ≤ 1.449×10⁻¹⁵ by (b), and (a) needs ρ_old ≥
-ρ_new). The uniqueness radius r′ is 7.6074×10⁻¹⁴ at 1/98 (κ 1.6008) and 4.1431×10⁻¹² at 1/173 (κ to ℓ¹ 59.154), so
-**the target for a node's r_new is 4×10⁻¹⁴, not 2×10⁻¹⁵** (it may reach 4.75×10⁻¹⁴ and 6.95×10⁻¹⁴ on the test centres). The
-centre at 1/98 must lie within about 7×10⁻¹⁴ of c90_73r in the star norm: c90_73 is 4.6×10⁻¹³ off, so every node's
-centre is refined by c90_73r's method. The program is far_box_ends.py (not changed here).
+proof's own radius. It failed at 1/98 (the old radius 2.3195×10⁻¹⁵ allows r_new ≤ 1.449×10⁻¹⁵ by (b), and (a) needs
+ρ_old ≥ ρ_new). The uniqueness radius r′ is 7.6074×10⁻¹⁴ at 1/98 (κ 1.6008) and 4.1431×10⁻¹² at 1/173 (κ to ℓ¹ 59.154),
+so **the target for a node's r_new is 4×10⁻¹⁴, not 2×10⁻¹⁵** (it may reach 4.75×10⁻¹⁴ and 6.95×10⁻¹⁴ on the test
+centres). The centre at 1/98 must lie within about 7×10⁻¹⁴ of c90_73r in the star norm: c90_73 is 4.6×10⁻¹³ off, so
+every node's centre is refined by c90_73r's method. The program is far_box_ends.py (not changed here).
 
-κ between two star norms |x|_* = max(|x_B|, λ‖x_F‖_w) with blocks B_s, B_t: κ(s→t) = max(√s_B, λ_t √s_F), s_B = 1 if B_t ⊆
-B_s and 1 + λ_s⁻² otherwise, s_F = λ_s⁻² if B_s ⊆ B_t and 1 + λ_s⁻² otherwise (an exact sup; planted extremal vectors reach
-1.0000 of it). To ℓ¹: κ = (S_B² + 1)^{1/2} + S_F/λ with S² the sums Σ w⁻² of the review's section 3.
+κ between two star norms |x|_* = max(|x_B|, λ‖x_F‖_w) with blocks B_s, B_t: κ(s→t) = max(√s_B, λ_t √s_F), s_B = 1 if B_t
+⊆ B_s and 1 + λ_s⁻² otherwise, s_F = λ_s⁻² if B_s ⊆ B_t and 1 + λ_s⁻² otherwise (an exact sup; planted extremal vectors
+reach 1.0000 of it). To ℓ¹: κ = (S_B² + 1)^{1/2} + S_F/λ with S² the sums Σ w⁻² of the review's section 3.
 
 `far_box_join.py numbers` (exit 0):
 
@@ -526,9 +528,9 @@ B_s and 1 + λ_s⁻² otherwise, s_F = λ_s⁻² if B_s ⊆ B_t and 1 + λ_s⁻�
 **The ρ gap at 1/173.** The ℓ¹ ball of the theorem for D ≥ 175 is at ρ_old = 41/1024, and far_weighted_cert.py fixes the
 new ball at ρ_new = 1/25 < ρ_old (line 374: `s.r = arb(1)/25`). A unit vector of the star ball at harmonic p ≈ 6×10⁴ has
 ℓ¹(ρ_old) norm 6×10¹⁹, so neither ball is in the other, in either direction (also not by harmonics). The program refuses
-the join at 1/173 until the box's fields are at ρ ≥ 41/1024 (`far_box_join.py check --mutate=norho` exit 1). The fields at
-the larger ρ cannot be made here: far_weighted_cert.py is read-only and its hash is recorded in certificates. **This is a
-blocker for the join at 1/173, not for the closing test.**
+the join at 1/173 until the box's fields are at ρ ≥ 41/1024 (`far_box_join.py check --mutate=norho` exit 1). The fields
+at the larger ρ cannot be made here: far_weighted_cert.py is read-only and its hash is recorded in certificates. **This
+is a blocker for the join at 1/173, not for the closing test.**
 
 
 ### 5.7 Change 7 (the review's smaller changes)
@@ -537,8 +539,8 @@ Ball branch margin (1 + γ_{k+2}) and the hypot underflow term: section 1, check
 
 ### 5.8 d_N is the block's M, not an error (`partB/dN/dN_vs_M90b.log`, `partE/mem_shapes.py`)
 
-d_N is the norm of the part of the section outside the block, so it falls when the block takes more harmonics. At J 90, D 100,
-float64, section with M2 49 (`dN_vs_M90b.py`, 1365 s, 2301 columns):
+d_N is the norm of the part of the section outside the block, so it falls when the block takes more harmonics. At J 90,
+D 100, float64, section with M2 49 (`dN_vs_M90b.py`, 1365 s, 2301 columns):
 
 | block M | n = (J + 1)(M + 1) | d_N (float) | change |
 |---|---|---|---|
@@ -547,18 +549,19 @@ float64, section with M2 49 (`dN_vs_M90b.py`, 1365 s, 2301 columns):
 | 37 | 3458 | 0.32563 | −7.6% |
 | 41 | 3822 | 0.30040 | −7.7% |
 
-c and a_dag do not change with M (0.0706996 and 8.9002e7). The M 45 value (0.27195) is not used: the section holds M2 − M = 4
-harmonics beyond the block there and the value is not converged in M2 (M 41 with a gap of 8 is about 2×10⁻⁴ low).
-A certified d_N is the float value plus 0.0102521 (node8, M 29; the carried loss term), so d_N 0.3908 at M 29 becomes about
-0.3627 at M 33. The block's M is a lever for the D 100 end, where d_N is largest.
+c and a_dag do not change with M (0.0706996 and 8.9002e7). The M 45 value (0.27195) is not used: the section holds M2 −
+M = 4 harmonics beyond the block there and the value is not converged in M2 (M 41 with a gap of 8 is about 2×10⁻⁴ low).
+A certified d_N is the float value plus 0.0102521 (node8, M 29; the carried loss term), so d_N 0.3908 at M 29 becomes
+about 0.3627 at M 33. The block's M is a lever for the D 100 end, where d_N is largest.
 
-**Cost of a larger M.** The section (3648 s of node8's 5203 s) is built from the M2 columns, not from the block, so it does not
-change with M. The stages that scale with the block are the certified a (10.6 GiB, 195 s at n 2730, as n² and n³) and the
-d_N matrix, which is the complement of the block and *shrinks* with M: its shape is (rows outside the block) × (columns
-outside the block), (27726, 11806) at M 29, (27362, 11442) at M 33 (`mem_shapes.py`, a model scaled to node8's 36.0 GiB).
-So the peak stage does not grow as n²; the model gives 36 GiB at M 29, about 35 at M 33 and 32 at M 41, and the stage that grows
-(certified a) is 13.5 GiB at M 33 and 20.7 at M 41. A node costs about 2% more at M 33 (one node in 49), 4 to 6% at M 41.
-Nothing is claimed beyond the model until `stage_mem.sh` has measured the peak at the real shapes.
+**Cost of a larger M.** The section (3648 s of node8's 5203 s) is built from the M2 columns, not from the block, so it
+does not change with M. The stages that scale with the block are the certified a (10.6 GiB, 195 s at n 2730, as n² and
+n³) and the d_N matrix, which is the complement of the block and *shrinks* with M: its shape is (rows outside the block)
+× (columns outside the block), (27726, 11806) at M 29, (27362, 11442) at M 33 (`mem_shapes.py`, a model scaled to
+node8's 36.0 GiB). So the peak stage does not grow as n²; the model gives 36 GiB at M 29, about 35 at M 33 and 32 at M
+41, and the stage that grows (certified a) is 13.5 GiB at M 33 and 20.7 at M 41. A node costs about 2% more at M 33 (one
+node in 49), 4 to 6% at M 41. Nothing is claimed beyond the model until `stage_mem.sh` has measured the peak at the real
+shapes.
 
 **The five D (`partE/dn/dN_D*.json`, float64, J 90, section M2 41, each D at its own e and omega).**
 
@@ -570,7 +573,47 @@ Nothing is claimed beyond the model until `stage_mem.sh` has measured the peak a
 | 150 | 1.685e7 | 0.38148 | 0.05775 | 0.29401 | 0.27150 |
 | 175 | 1.091e7 | 0.34225 | 0.05387 | 0.26990 | 0.24904 |
 
-Every constant falls as D grows, so the maxima over the box are the D 100 values, and a split at D 120 leaves the D 100 end
-unchanged. With ρ 3 the factor f of the node maximum depends on N alone (N 41: 1.152, 45: 1.126, 49: 1.107), so halves of
-21 to 29 nodes do not close at D 100 to 120 (N 29, M 41: margin 0.01); a split needs a larger ρ per half, for which B_g is
-not derived. The M 33 value at M2 41 is 1.6×10⁻⁴ below the M2 49 value (0.35240), which the table of the box uses.
+Every constant falls as D grows, so the maxima over the box are the D 100 values, and a split at D 120 leaves the D 100
+end unchanged. With ρ 3 the factor f of the node maximum depends on N alone (N 41: 1.152, 45: 1.126, 49: 1.107), so
+halves of 21 to 29 nodes do not close at D 100 to 120 (N 29, M 41: margin 0.01); a split needs a larger ρ per half, for
+which B_g is not derived. The M 33 value at M2 41 is 1.6×10⁻⁴ below the M2 49 value (0.35240), which the table of the
+box uses.
+
+### 5.10 A node as a self-contained job, and the merge (`far_box_job.py`, `far_box_efix.py`)
+
+A node is one spec and one command:
+
+```
+far_box_job.py run --spec=SPEC.json --out=NODE.json --tmp=DIR
+```
+
+The spec holds the node's id, its e as an exact fraction, the node's centre file (made by c90_73r's method), ρ (1/25:
+the block's code is written for it and the job refuses another), J, M, M2, Lm, N1, J0, the lean flag and the enclosure
+size. The job makes the two enclosures (e = 1/98: `far_weighted_cert.py fields`; another e, which must be a float64:
+`far_box_pilot.py enclose`, normalized to a real ω), runs `far_box_node.py run` at that e and writes one file: the
+node's constants, its times and memory, the spec, the command, the sha256 of the centre and of every source file loaded
+from `solver/`, and the versions of python-flint, FLINT, numpy, scipy and python, the machine and the host. A node made
+on one machine is checked on another by running its spec there and comparing the constants.
+
+`far_weighted_block.py` writes e = 1/98 and e1 = 1/97 as literals in four places (`Fields`, `Young`, `near_op`,
+`y0_cert`). `far_box_efix.py` reads that file, replaces each literal by a function of e, asserts the number of
+replacements (4 and 1), and registers the result as the module `far_weighted_block`; the file on disk is unchanged. The
+enclosure code of `far_weighted_cert.py` has 97/99 as the bound of H at e = 1/98 (`lipschitz`, `solve_fields`): that is
+valid at 1/98 only, and the pilot's enclosure, which uses `h_sup(e1)`, is the one for another e.
+
+`far_box_job.py merge --plan=PLAN.json --nodes=...` reads the plan (the ids, each e, the sha256 of each centre file, and
+the fixed ρ, J, M, M2, Lm, N1, J0) and refuses a missing node, a doubled node, a node not in the plan, a node at another
+e, on another centre file, with another fixed parameter or from other source files, a node whose python-flint or FLINT
+differs from the first node's (`--allow_versions=1` accepts the mix), and a constant that is not finite. It prints the
+table of the nodes and the largest of each of a, a_dag, b_N, c, d_N. `check` runs these refusals on planted node files,
+and each of six `--mutate=` switches (nodup, nomissing, noe, nocentre, nofixed, nocode) turns one refusal off and must
+make it exit 1.
+
+Small case (J 8, M 5, M2 11, Lm 40, N1 20, J0 45; `partE/job/`): the job's certified constants with the efix module and
+the lean d_N equal those of the plain `far_box_node.py run` bit for bit (cert, hat, tails, bQ, defect); the node at e =
+float(1/98) through the pilot enclosure (N 100, L 80) gives constants within 8×10⁻⁴ of the 1/98 node's, as it should
+with another enclosure size. The merge of the two real files prints the table; with one file it stops with "node(s)
+['small_e'] missing" and with a repeat with "given twice" (exit 1 each).
+
+What is not done: a node at another e needs its own centre file, which is the centre task. The efix has been run at 1/98
+and at one float64 near it, not at a node of the box.
