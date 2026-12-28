@@ -346,10 +346,10 @@ def continue_state():
     for D in (float(v) for v in kw["steps"].split(",")):
         q = ConvV(st.M, J, st.a, 1 / (D - 2)); cur, r, step = newton(q, cur, it=int(kw.get("it", 12)), show=True); say(f"D {D}: |R| {r:.1e} step {step:.1e} Delta {2 * np.pi / cur[-1]:.12f}")
         if r > 1e-11 * np.abs(cur).max(): say("did not converge"); sys.exit(1)
-    y = cur[:-1].reshape(2, J + 1, st.K, 2); zc = (y[..., 0] + 1j * y[..., 1]) / ph[None, None, :]; y = np.transpose(np.stack([zc.real, zc.imag], -1), (1, 0, 2, 3))
-    name = f"s{st.sol}_D{D:g}_M{st.M}_J{J}_a{st.a:g}"; fn = os.path.join(out, name + ".txt"); os.makedirs(out, exist_ok=True)
-    with open(fn, "w") as h: h.write(f"{st.M}\n{J}\n{st.a!r}\n{cur[-1]!r}\n" + "\n".join(repr(float(v)) for v in y.ravel()) + "\n")
-    say(f"wrote {fn}")
+        y = cur[:-1].reshape(2, J + 1, st.K, 2); zc = (y[..., 0] + 1j * y[..., 1]) / ph[None, None, :]; y = np.transpose(np.stack([zc.real, zc.imag], -1), (1, 0, 2, 3))
+        name = f"s{st.sol}_D{D:g}_M{st.M}_J{J}_a{st.a:g}"; fn = os.path.join(out, name + ".txt"); os.makedirs(out, exist_ok=True)
+        with open(fn, "w") as h: h.write(f"{st.M}\n{J}\n{st.a!r}\n{float(cur[-1])!r}\n" + "\n".join(repr(float(v)) for v in y.ravel()) + "\n")
+        say(f"wrote {fn}")
 
 
 def files_of(indir, sol):
