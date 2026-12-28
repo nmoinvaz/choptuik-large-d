@@ -157,7 +157,7 @@ def order(a, w, G=None):
     The smallest J whose growing part,
     halfway to the next solution, is e^G by the measured rule (--dom, 12 when not given)."""
     G = float(OPT.get("dom", 12)) if G is None else G
-    return next(j for j in range(20, 2000) if grown(a, w, j) > G) + int(OPT.get("more", 0))
+    return next(j for j in range(20, 100000) if grown(a, w, j) > G) + int(OPT.get("more", 0))
 
 
 def growth(out, ns, M, Gs):
