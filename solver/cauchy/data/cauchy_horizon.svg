@@ -57,7 +57,11 @@
 <g><circle cx="571.0" cy="174.4" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 34: 1 + ε = 16.0000004850</title></g>
 <g><circle cx="587.5" cy="168.3" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 38: 1 + ε = 18.0000000616</title></g>
 <g><circle cx="614.0" cy="158.5" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 45.4483: 1 + ε = 21.7241501969</title></g>
-<g><circle cx="723.2" cy="118.0" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 96.5449: 1 + ε = 47.2724503594</title></g>
+<g><circle cx="644.5" cy="147.2" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 56: 1 + ε = 27.0000002832</title></g>
+<g><circle cx="671.1" cy="137.3" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 67.2623: 1 + ε = 32.6311502654</title></g>
+<g><circle cx="684.9" cy="132.2" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 74: 1 + ε = 36.0000002692</title></g>
+<g><circle cx="693.1" cy="129.2" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 78.3027: 1 + ε = 38.1513502788</title></g>
+<g><circle cx="723.2" cy="118.0" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 96.5449: 1 + ε = 47.2724503592</title></g>
 <g><circle cx="497.7" cy="201.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 21: 1 + ε = 9.5000297184</title></g>
 <g><circle cx="511.8" cy="196.3" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 23: 1 + ε = 10.5000166329</title></g>
 <g><circle cx="524.6" cy="191.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 25: 1 + ε = 11.5000091448</title></g>
@@ -66,6 +70,10 @@
 <g><circle cx="575.3" cy="172.8" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 35: 1 + ε = 16.5000001248</title></g>
 <g><circle cx="587.5" cy="168.3" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 38: 1 + ε = 18.0000000469</title></g>
 <g><circle cx="618.9" cy="156.7" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 47: 1 + ε = 22.5000002249</title></g>
+<g><circle cx="644.5" cy="147.2" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 56: 1 + ε = 27.0000002602</title></g>
+<g><circle cx="671.1" cy="137.3" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 67.2623: 1 + ε = 32.6311502481</title></g>
+<g><circle cx="684.9" cy="132.2" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 74: 1 + ε = 36.0000002557</title></g>
+<g><circle cx="693.1" cy="129.2" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 78.3027: 1 + ε = 38.1513502669</title></g>
 <g><circle cx="723.2" cy="118.0" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 96.5449: 1 + ε = 47.2724503477</title></g>
 <g><circle cx="482.1" cy="207.4" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 19: 1 + ε = 8.5000378095</title></g>
 <g><circle cx="497.7" cy="201.6" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 21: 1 + ε = 9.5000203646</title></g>
@@ -76,6 +84,9 @@
 <g><circle cx="571.0" cy="174.4" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 34: 1 + ε = 16.0000000892</title></g>
 <g><circle cx="595.1" cy="165.5" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 40: 1 + ε = 19.0000000975</title></g>
 <g><circle cx="615.7" cy="157.8" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 46: 1 + ε = 22.0000002059</title></g>
+<g><circle cx="644.5" cy="147.2" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 56: 1 + ε = 27.0000002368</title></g>
+<g><circle cx="671.1" cy="137.3" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 67.2623: 1 + ε = 32.6311502313</title></g>
+<g><circle cx="693.1" cy="129.2" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 78.3027: 1 + ε = 38.1513502544</title></g>
 <g><circle cx="723.2" cy="118.0" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 96.5449: 1 + ε = 47.2724503354</title></g>
 <g><circle cx="470.0" cy="211.8" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 17.6: 1 + ε = 7.8000397892</title></g>
 <g><circle cx="482.1" cy="207.4" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 19: 1 + ε = 8.5000248477</title></g>
@@ -87,6 +98,8 @@
 <g><circle cx="571.0" cy="174.4" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 34: 1 + ε = 16.0000000322</title></g>
 <g><circle cx="595.1" cy="165.5" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 40: 1 + ε = 19.0000001115</title></g>
 <g><circle cx="615.7" cy="157.8" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 46: 1 + ε = 22.0000001940</title></g>
+<g><circle cx="644.5" cy="147.2" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 56: 1 + ε = 27.0000002133</title></g>
+<g><circle cx="671.1" cy="137.3" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 67.2623: 1 + ε = 32.6311502143</title></g>
 <g><circle cx="693.1" cy="129.2" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 78.3027: 1 + ε = 38.1513502407</title></g>
 <g><circle cx="723.2" cy="118.0" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 96.5449: 1 + ε = 47.2724503206</title></g>
 <g><circle cx="436.1" cy="224.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 14.25: 1 + ε = 6.1250942560</title></g>
@@ -103,6 +116,9 @@
 <g><circle cx="595.1" cy="165.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 40: 1 + ε = 19.0000001175</title></g>
 <g><circle cx="612.7" cy="159.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 45.05: 1 + ε = 21.5250001712</title></g>
 <g><circle cx="644.5" cy="147.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 56: 1 + ε = 27.0000001896</title></g>
+<g><circle cx="671.1" cy="137.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 67.2623: 1 + ε = 32.6311501966</title></g>
+<g><circle cx="693.1" cy="129.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 78.3027: 1 + ε = 38.1513502251</title></g>
+<g><circle cx="723.2" cy="118.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 96.5449: 1 + ε = 47.2724503023</title></g>
 <g><circle cx="420.9" cy="230.0" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 13: 1 + ε = 5.5000961616</title></g>
 <g><circle cx="433.2" cy="225.5" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 14: 1 + ε = 6.0000584259</title></g>
 <g><circle cx="482.1" cy="207.4" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 19: 1 + ε = 8.5000083556</title></g>
@@ -114,6 +130,10 @@
 <g><circle cx="571.0" cy="174.4" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 34: 1 + ε = 16.0000000286</title></g>
 <g><circle cx="587.5" cy="168.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 38: 1 + ε = 18.0000000892</title></g>
 <g><circle cx="615.7" cy="157.8" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 46: 1 + ε = 22.0000001541</title></g>
+<g><circle cx="640.5" cy="148.7" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 54.4658: 1 + ε = 26.2329001647</title></g>
+<g><circle cx="665.7" cy="139.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 64.7811: 1 + ε = 31.3905501731</title></g>
+<g><circle cx="682.3" cy="133.2" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 72.6552: 1 + ε = 35.3276001896</title></g>
+<g><circle cx="725.2" cy="117.2" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 97.9211: 1 + ε = 47.9605502851</title></g>
 <g><circle cx="392.7" cy="240.5" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 11: 1 + ε = 4.5001460061</title></g>
 <g><circle cx="420.9" cy="230.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 13: 1 + ε = 5.5000462888</title></g>
 <g><circle cx="433.2" cy="225.5" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 14: 1 + ε = 6.0000285907</title></g>
@@ -128,6 +148,9 @@
 <g><circle cx="568.8" cy="175.2" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 33.5: 1 + ε = 15.7500000321</title></g>
 <g><circle cx="593.7" cy="166.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 39.6: 1 + ε = 18.8000000986</title></g>
 <g><circle cx="615.7" cy="157.8" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 46: 1 + ε = 22.0000001281</title></g>
+<g><circle cx="642.4" cy="148.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 55.1767: 1 + ε = 26.5883501388</title></g>
+<g><circle cx="664.3" cy="139.8" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 64.1726: 1 + ε = 31.0863001493</title></g>
+<g><circle cx="694.4" cy="128.7" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 79.0366: 1 + ε = 38.5183001852</title></g>
 <g><circle cx="347.0" cy="257.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 8.5: 1 + ε = 3.2503434129</title></g>
 <g><circle cx="357.4" cy="253.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 9: 1 + ε = 3.5002307078</title></g>
 <g><circle cx="367.1" cy="250.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 9.5: 1 + ε = 3.7501576229</title></g>
@@ -150,6 +173,9 @@
 <g><circle cx="591.2" cy="166.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 38.9488: 1 + ε = 18.4744000762</title></g>
 <g><circle cx="597.9" cy="164.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 40.75: 1 + ε = 19.3750000845</title></g>
 <g><circle cx="615.7" cy="157.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 46: 1 + ε = 22.0000000989</title></g>
+<g><circle cx="641.9" cy="148.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 55.0142: 1 + ε = 26.5071001100</title></g>
+<g><circle cx="672.7" cy="136.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 68: 1 + ε = 33.0000001291</title></g>
+<g><circle cx="684.9" cy="132.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 74: 1 + ε = 36.0000001420</title></g>
 <g><circle cx="109.6" cy="344.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.2: 1 + ε = 0.6065179897</title></g>
 <g><circle cx="120.9" cy="340.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.3: 1 + ε = 0.6565888832</title></g>
 <g><circle cx="131.3" cy="336.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.4: 1 + ε = 0.7065226841</title></g>
@@ -244,7 +270,7 @@
 <g><circle cx="786.2" cy="94.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 150: 1 + ε = 74.0000000440</title></g>
 <text x="99.9" y="117.2" font-size="17" fill="#0b0b0b" text-anchor="start" font-weight="700">1 + ε = (D − 2) / (2 (1 − x))</text>
 <text x="99.9" y="136.2" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">x: the mean over an echo of the squared wave on the horizon (below)</text>
-<text x="99.9" y="153.2" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">dots: this formula at the x of 192 solves, solutions 1 to 11; line: x = 0</text>
+<text x="99.9" y="153.2" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">dots: this formula at the x of 218 solves, solutions 1 to 11; line: x = 0</text>
 <text x="357.4" y="334.5" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">D &lt; 4: the slope across the horizon grows without bound</text>
 <text x="357.4" y="304.4" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">D ≥ 4: the slope stays finite</text>
 <text x="16.0" y="438.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The wave that runs along the horizon</text>
@@ -290,14 +316,14 @@
 <path d="M94.2 821.3L97.4 801.4L99.0 793.3L109.6 755.6L120.9 732.2L136.2 713.2L150.0 702.9L160.2 698.0L165.0 696.3L181.4 692.8L197.9 692.1L226.1 695.9L238.4 699.1L278.8 715.0L310.2 731.8L335.8 747.6L376.2 774.5L462.3 829.4L490.5 840.8L525.1 847.2L579.8 852.6L618.9 856.1L655.3 857.6L683.0 857.3L684.9 857.2L704.9 856.5L728.3 855.6L760.2 854.5L786.2 854.1" stroke="#2a78d6" stroke-width="1.5" fill="none"/>
 <path d="M109.3 549.4L120.6 548.0L129.4 547.8L143.9 548.9L161.1 551.8L176.5 556.0L190.3 560.9L214.5 572.2L239.8 587.2L261.3 602.1L286.7 621.7L310.2 641.3L347.0 674.1L357.4 683.6L376.2 700.5L407.6 727.9L433.2 750.3L454.8 770.8L490.1 813.4L530.6 860.7L579.5 836.0L609.2 833.6L641.9 833.8L666.2 833.6L696.2 832.4L728.3 830.5L754.4 829.0" stroke="#eb6834" stroke-width="1.5" fill="none"/>
 <path d="M109.6 509.1L120.9 510.5L131.3 512.3L141.0 514.2L158.6 518.2L181.4 524.7L212.8 535.9L238.4 547.9L264.0 563.3L285.7 578.7L301.5 591.2L318.3 605.5L333.4 619.0L347.0 631.6L359.4 643.4L376.2 659.5L388.0 670.7L398.9 680.9L407.6 689.0L414.8 695.6L431.1 710.6L454.8 733.2L468.1 747.1L479.6 760.5L491.2 776.2L505.9 800.7L521.4 840.1L541.1 880.0L564.3 832.5L591.8 821.5L618.9 820.4L639.2 821.1L661.6 821.7L663.5 821.7L683.0 821.4L728.3 818.7" stroke="#1baf7a" stroke-width="1.5" fill="none"/>
-<path d="M347.0 604.6L357.4 614.3L367.1 623.6L376.2 632.4L392.7 648.6L407.6 663.0L420.9 675.7L464.5 717.3L482.1 736.5L494.0 751.4L513.7 782.5L520.6 796.8L541.8 884.8L552.2 860.6L554.9 851.1L561.9 835.2L571.5 823.6L572.1 823.1L583.6 816.4L591.2 814.1L597.9 813.0L615.7 812.3" stroke="#eda100" stroke-width="1.5" fill="none"/>
-<path d="M392.7 628.9L420.9 656.8L433.2 668.5L454.8 689.0L464.5 698.4L477.9 712.0L495.7 732.3L511.8 754.7L521.5 771.1L539.1 813.4L554.7 864.3L568.8 828.7L593.7 809.2L615.7 807.0" stroke="#e87ba4" stroke-width="1.5" fill="none"/>
-<path d="M420.9 641.7L433.2 653.8L482.1 701.1L490.1 709.7L504.9 727.1L518.3 745.7L541.8 791.7L557.2 842.3L571.0 831.4L587.5 810.3L615.7 803.2" stroke="#008300" stroke-width="1.5" fill="none"/>
-<path d="M436.1 644.3L454.8 662.7L464.5 671.9L482.1 688.8L490.1 696.9L504.9 713.2L518.3 730.2L530.6 748.8L541.8 770.0L557.2 810.9L571.0 838.0L595.1 805.8L612.7 800.6L644.5 803.1" stroke="#4a3aa7" stroke-width="1.5" fill="none"/>
-<path d="M470.0 667.1L482.1 678.6L497.7 694.1L511.8 709.6L524.6 725.9L541.8 753.3L557.2 787.5L571.0 828.9L595.1 806.8L615.7 798.4L693.1 805.3L723.2 803.9" stroke="#e34948" stroke-width="1.5" fill="none"/>
-<path d="M482.1 670.0L497.7 685.0L511.8 699.7L524.6 714.8L536.3 731.1L557.2 769.6L571.0 807.9L595.1 809.6L615.7 797.2L723.2 802.9" stroke="#a6339a" stroke-width="1.5" fill="none"/>
-<path d="M497.7 677.2L511.8 691.3L524.6 705.5L541.8 728.5L557.0 754.9L575.3 801.6L587.5 823.6L618.9 795.8L723.2 802.2" stroke="#7a7668" stroke-width="1.5" fill="none"/>
-<path d="M524.6 697.5L536.3 711.5L547.1 726.7L557.2 743.4L571.0 772.9L587.5 818.0L614.0 797.9L723.2 801.5" stroke="#0b0b0b" stroke-width="1.5" fill="none"/>
+<path d="M347.0 604.6L357.4 614.3L367.1 623.6L376.2 632.4L392.7 648.6L407.6 663.0L420.9 675.7L464.5 717.3L482.1 736.5L494.0 751.4L513.7 782.5L520.6 796.8L541.8 884.8L552.2 860.6L554.9 851.1L561.9 835.2L571.5 823.6L572.1 823.1L583.6 816.4L591.2 814.1L597.9 813.0L615.7 812.3L641.9 814.0L672.7 815.2L684.9 815.0" stroke="#eda100" stroke-width="1.5" fill="none"/>
+<path d="M392.7 628.9L420.9 656.8L433.2 668.5L454.8 689.0L464.5 698.4L477.9 712.0L495.7 732.3L511.8 754.7L521.5 771.1L539.1 813.4L554.7 864.3L568.8 828.7L593.7 809.2L615.7 807.0L642.4 809.3L664.3 811.0L694.4 811.0" stroke="#e87ba4" stroke-width="1.5" fill="none"/>
+<path d="M420.9 641.7L433.2 653.8L482.1 701.1L490.1 709.7L504.9 727.1L518.3 745.7L541.8 791.7L557.2 842.3L571.0 831.4L587.5 810.3L615.7 803.2L640.5 805.5L665.7 808.1L682.3 808.7L725.2 806.6" stroke="#008300" stroke-width="1.5" fill="none"/>
+<path d="M436.1 644.3L454.8 662.7L464.5 671.9L482.1 688.8L490.1 696.9L504.9 713.2L518.3 730.2L530.6 748.8L541.8 770.0L557.2 810.9L571.0 838.0L595.1 805.8L612.7 800.6L644.5 803.1L671.1 806.3L693.1 806.7L723.2 805.1" stroke="#4a3aa7" stroke-width="1.5" fill="none"/>
+<path d="M470.0 667.1L482.1 678.6L497.7 694.1L511.8 709.6L524.6 725.9L541.8 753.3L557.2 787.5L571.0 828.9L595.1 806.8L615.7 798.4L644.5 800.7L671.1 804.5L693.1 805.3L723.2 803.9" stroke="#e34948" stroke-width="1.5" fill="none"/>
+<path d="M482.1 670.0L497.7 685.0L511.8 699.7L524.6 714.8L536.3 731.1L557.2 769.6L571.0 807.9L595.1 809.6L615.7 797.2L644.5 798.5L671.1 802.9L693.1 804.2L723.2 802.9" stroke="#a6339a" stroke-width="1.5" fill="none"/>
+<path d="M497.7 677.2L511.8 691.3L524.6 705.5L541.8 728.5L557.0 754.9L575.3 801.6L587.5 823.6L618.9 795.8L644.5 796.6L671.1 801.5L684.9 802.9L693.1 803.2L723.2 802.2" stroke="#7a7668" stroke-width="1.5" fill="none"/>
+<path d="M524.6 697.5L536.3 711.5L547.1 726.7L557.2 743.4L571.0 772.9L587.5 818.0L614.0 797.9L644.5 794.9L671.1 800.1L684.9 801.8L693.1 802.3L723.2 801.5" stroke="#0b0b0b" stroke-width="1.5" fill="none"/>
 <g><circle cx="524.6" cy="697.5" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 25: 1.0825e-03, one run</title></g>
 <circle cx="524.6" cy="697.5" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="536.3" cy="711.5" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 27: 7.7014e-04, two runs agree</title></g>
@@ -310,7 +336,11 @@
 <circle cx="587.5" cy="818.0" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="614.0" cy="797.9" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 45.4483: 9.5212e-05, one run</title></g>
 <circle cx="614.0" cy="797.9" r="2.6" fill="#fcfcfb"/>
-<g><circle cx="723.2" cy="801.5" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 96.5449: 8.7193e-05, two runs agree</title></g>
+<g><circle cx="644.5" cy="794.9" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 56: 1.0241e-04, two runs agree</title></g>
+<g><circle cx="671.1" cy="800.1" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 67.2623: 9.0182e-05, two runs agree</title></g>
+<g><circle cx="684.9" cy="801.8" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 74: 8.6467e-05, two runs agree</title></g>
+<g><circle cx="693.1" cy="802.3" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 78.3027: 8.5489e-05, two runs agree</title></g>
+<g><circle cx="723.2" cy="801.5" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 96.5449: 8.7168e-05, two runs agree</title></g>
 <g><circle cx="497.7" cy="677.2" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 21: 1.7687e-03, two runs agree</title></g>
 <g><circle cx="511.8" cy="691.3" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 23: 1.2586e-03, two runs agree</title></g>
 <g><circle cx="524.6" cy="705.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 25: 8.9174e-04, two runs agree</title></g>
@@ -319,6 +349,10 @@
 <g><circle cx="575.3" cy="801.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 35: 8.6977e-05, two runs agree</title></g>
 <g><circle cx="587.5" cy="823.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 38: 5.1019e-05, two runs agree</title></g>
 <g><circle cx="618.9" cy="795.8" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 47: 9.9977e-05, two runs agree</title></g>
+<g><circle cx="644.5" cy="796.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 56: 9.8168e-05, two runs agree</title></g>
+<g><circle cx="671.1" cy="801.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 67.2623: 8.7203e-05, two runs agree</title></g>
+<g><circle cx="684.9" cy="802.9" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 74: 8.4285e-05, two runs agree</title></g>
+<g><circle cx="693.1" cy="803.2" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 78.3027: 8.3642e-05, two runs agree</title></g>
 <g><circle cx="723.2" cy="802.2" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 96.5449: 8.5764e-05, two runs agree</title></g>
 <g><circle cx="482.1" cy="670.0" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 19: 2.1091e-03, two runs agree</title></g>
 <g><circle cx="497.7" cy="685.0" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 21: 1.4641e-03, two runs agree</title></g>
@@ -330,6 +364,9 @@
 <circle cx="571.0" cy="807.9" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="595.1" cy="809.6" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 40: 7.1634e-05, two runs agree</title></g>
 <g><circle cx="615.7" cy="797.2" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 46: 9.6748e-05, two runs agree</title></g>
+<g><circle cx="644.5" cy="798.5" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 56: 9.3656e-05, two runs agree</title></g>
+<g><circle cx="671.1" cy="802.9" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 67.2623: 8.4187e-05, two runs agree</title></g>
+<g><circle cx="693.1" cy="804.2" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 78.3027: 8.1655e-05, two runs agree</title></g>
 <g><circle cx="723.2" cy="802.9" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 96.5449: 8.4227e-05, two runs agree</title></g>
 <g><circle cx="470.0" cy="667.1" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 17.6: 2.2586e-03, two runs agree</title></g>
 <g><circle cx="482.1" cy="678.6" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 19: 1.7098e-03, two runs agree</title></g>
@@ -343,6 +380,8 @@
 <circle cx="595.1" cy="806.8" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="615.7" cy="798.4" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 46: 9.3906e-05, one run</title></g>
 <circle cx="615.7" cy="798.4" r="2.6" fill="#fcfcfb"/>
+<g><circle cx="644.5" cy="800.7" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 56: 8.8883e-05, two runs agree</title></g>
+<g><circle cx="671.1" cy="804.5" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 67.2623: 8.1043e-05, two runs agree</title></g>
 <g><circle cx="693.1" cy="805.3" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 78.3027: 7.9428e-05, two runs agree</title></g>
 <g><circle cx="723.2" cy="803.9" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 96.5449: 8.2350e-05, two runs agree</title></g>
 <g><circle cx="436.1" cy="644.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 14.25: 3.9228e-03, two runs agree</title></g>
@@ -360,6 +399,9 @@
 <g><circle cx="612.7" cy="800.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 45.05: 8.9174e-05, one run</title></g>
 <circle cx="612.7" cy="800.6" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="644.5" cy="803.1" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 56: 8.3795e-05, two runs agree</title></g>
+<g><circle cx="671.1" cy="806.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 67.2623: 7.7629e-05, two runs agree</title></g>
+<g><circle cx="693.1" cy="806.7" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 78.3027: 7.6806e-05, two runs agree</title></g>
+<g><circle cx="723.2" cy="805.1" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 96.5449: 7.9963e-05, two runs agree</title></g>
 <g><circle cx="420.9" cy="641.7" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 13: 4.1813e-03, two runs agree</title></g>
 <g><circle cx="433.2" cy="653.8" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 14: 3.1205e-03, two runs agree</title></g>
 <g><circle cx="482.1" cy="701.1" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 19: 9.9147e-04, two runs agree</title></g>
@@ -373,6 +415,10 @@
 <circle cx="587.5" cy="810.3" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="615.7" cy="803.2" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 46: 8.3680e-05, one run</title></g>
 <circle cx="615.7" cy="803.2" r="2.6" fill="#fcfcfb"/>
+<g><circle cx="640.5" cy="805.5" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 54.4658: 7.9225e-05, two runs agree</title></g>
+<g><circle cx="665.7" cy="808.1" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 64.7811: 7.4252e-05, two runs agree</title></g>
+<g><circle cx="682.3" cy="808.7" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 72.6552: 7.3253e-05, two runs agree</title></g>
+<g><circle cx="725.2" cy="806.6" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 97.9211: 7.7099e-05, two runs agree</title></g>
 <g><circle cx="392.7" cy="628.9" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 11: 5.6960e-03, two runs agree</title></g>
 <g><circle cx="420.9" cy="656.8" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 13: 2.9010e-03, two runs agree</title></g>
 <g><circle cx="433.2" cy="668.5" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 14: 2.1829e-03, two runs agree</title></g>
@@ -390,6 +436,9 @@
 <g><circle cx="593.7" cy="809.2" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 39.6: 7.2421e-05, one run</title></g>
 <circle cx="593.7" cy="809.2" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="615.7" cy="807.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 46: 7.6294e-05, two runs agree</title></g>
+<g><circle cx="642.4" cy="809.3" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 55.1767: 7.2257e-05, two runs agree</title></g>
+<g><circle cx="664.3" cy="811.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 64.1726: 6.9303e-05, two runs agree</title></g>
+<g><circle cx="694.4" cy="811.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 79.0366: 6.9344e-05, two runs agree</title></g>
 <g><circle cx="347.0" cy="604.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 8.5: 1.0279e-02, two runs agree</title></g>
 <g><circle cx="357.4" cy="614.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 9: 8.1186e-03, two runs agree</title></g>
 <g><circle cx="367.1" cy="623.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 9.5: 6.4831e-03, two runs agree</title></g>
@@ -413,6 +462,9 @@
 <g><circle cx="597.9" cy="813.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 40.75: 6.6053e-05, two runs agree</title></g>
 <g><circle cx="615.7" cy="812.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 46: 6.7056e-05, one run</title></g>
 <circle cx="615.7" cy="812.3" r="2.6" fill="#fcfcfb"/>
+<g><circle cx="641.9" cy="814.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 55.0142: 6.4414e-05, two runs agree</title></g>
+<g><circle cx="672.7" cy="815.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 68: 6.2537e-05, two runs agree</title></g>
+<g><circle cx="684.9" cy="815.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 74: 6.2804e-05, two runs agree</title></g>
 <g><circle cx="109.6" cy="509.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.2: 1.0367e-01, two runs agree</title></g>
 <g><circle cx="120.9" cy="510.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.3: 1.0017e-01, two runs agree</title></g>
 <g><circle cx="131.3" cy="512.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.4: 9.6084e-02, two runs agree</title></g>
@@ -553,14 +605,14 @@
 <text x="444.0" y="1428.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">length of the echo Δ</text>
 <text x="26" y="1210" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 26 1210)">size of the wave</text>
 <path d="M124.9 1388.6L136.1 1374.9L147.2 1361.8L158.3 1349.1L169.4 1336.8L180.5 1325.0L191.7 1313.6L202.8 1302.6L213.9 1292.0L225.0 1281.8L236.1 1271.9L247.3 1262.4L258.4 1253.2L269.5 1244.3L280.6 1235.8L291.8 1227.6L302.9 1219.6L314.0 1211.9L325.1 1204.5L336.2 1197.4L347.4 1190.5L358.5 1183.9L369.6 1177.5L380.7 1171.3L391.8 1165.4L403.0 1159.6L414.1 1154.1L425.2 1148.7L436.3 1143.6L447.5 1138.6L458.6 1133.8L469.7 1129.2L480.8 1124.7L491.9 1120.4L503.1 1116.2L514.2 1112.2L525.3 1108.4L536.4 1104.6L547.5 1101.0L558.7 1097.6L569.8 1094.2L580.9 1091.0L592.0 1087.9L603.2 1084.9L614.3 1082.0L625.4 1079.2L636.5 1076.5L647.6 1073.9L658.8 1071.4L669.9 1069.0L681.0 1066.6L692.1 1064.4L703.2 1062.2L714.4 1060.1L725.5 1058.1L736.6 1056.2L747.7 1054.3L758.8 1052.5L770.0 1050.7L781.1 1049.0L792.2 1047.4" stroke="#52514e" stroke-width="1.5" fill="none"/>
-<path d="M315.2 1210.4L295.1 1222.2L277.3 1234.8L261.4 1248.8L240.3 1273.6L216.5 1311.3L181.5 1294.4L72.0 1297.5" stroke="#0b0b0b" stroke-width="1" stroke-opacity="0.5" fill="none"/>
-<path d="M349.8 1193.4L324.7 1205.2L302.9 1217.1L275.0 1236.4L251.8 1258.5L225.5 1297.6L208.9 1316.0L169.8 1292.8L72.2 1298.1" stroke="#7a7668" stroke-width="1" stroke-opacity="0.5" fill="none"/>
-<path d="M362.7 1187.4L334.8 1200.0L311.0 1212.3L290.2 1224.9L272.0 1238.5L241.5 1270.8L222.5 1302.8L191.8 1304.3L167.8 1293.9L73.0 1298.7" stroke="#a6339a" stroke-width="1" stroke-opacity="0.5" fill="none"/>
-<path d="M366.8 1185.0L345.5 1194.6L319.1 1207.6L296.6 1220.6L277.0 1234.2L252.1 1257.1L231.2 1285.8L213.4 1320.5L184.6 1302.0L162.2 1294.9L94.5 1300.7L74.3 1299.5" stroke="#e34948" stroke-width="1" stroke-opacity="0.5" fill="none"/>
-<path d="M408.0 1165.9L373.7 1181.2L356.7 1189.0L327.3 1203.1L314.4 1209.9L291.7 1223.6L272.1 1237.8L255.1 1253.4L240.1 1271.1L220.7 1305.4L204.1 1328.0L177.5 1301.0L159.8 1296.7L131.0 1298.9" stroke="#4a3aa7" stroke-width="1" stroke-opacity="0.5" fill="none"/>
-<path d="M410.0 1163.7L387.9 1173.8L307.9 1213.4L296.0 1220.6L275.1 1235.2L257.0 1250.8L227.7 1289.3L209.9 1331.6L194.8 1322.5L177.9 1304.9L151.8 1298.9" stroke="#008300" stroke-width="1" stroke-opacity="0.5" fill="none"/>
-<path d="M429.8 1153.0L380.0 1176.3L359.9 1186.2L326.1 1203.3L311.8 1211.2L292.9 1222.6L269.3 1239.6L249.1 1258.3L237.6 1272.1L217.8 1307.5L201.4 1350.0L187.6 1320.3L165.1 1303.9L147.2 1302.1" stroke="#e87ba4" stroke-width="1" stroke-opacity="0.5" fill="none"/>
-<path d="M471.7 1132.6L452.3 1140.8L434.7 1148.5L418.8 1155.9L390.8 1169.5L367.1 1181.5L346.6 1192.2L286.5 1227.0L264.8 1243.1L251.0 1255.6L229.5 1281.6L222.4 1293.6L201.8 1367.2L192.3 1346.9L189.9 1339.0L183.9 1325.7L175.9 1316.0L175.4 1315.6L166.3 1310.0L160.5 1308.0L155.6 1307.1L143.3 1306.6" stroke="#eda100" stroke-width="1" stroke-opacity="0.5" fill="none"/>
+<path d="M315.2 1210.4L295.1 1222.2L277.3 1234.8L261.4 1248.8L240.3 1273.6L216.5 1311.3L181.5 1294.4L145.4 1291.9L117.5 1296.3L104.4 1297.8L97.0 1298.2L72.0 1297.5" stroke="#0b0b0b" stroke-width="1" stroke-opacity="0.5" fill="none"/>
+<path d="M349.8 1193.4L324.7 1205.2L302.9 1217.1L275.0 1236.4L251.8 1258.5L225.5 1297.6L208.9 1316.0L169.8 1292.8L141.4 1293.4L115.1 1297.5L102.7 1298.7L95.7 1298.9L72.2 1298.1" stroke="#7a7668" stroke-width="1" stroke-opacity="0.5" fill="none"/>
+<path d="M362.7 1187.4L334.8 1200.0L311.0 1212.3L290.2 1224.9L272.0 1238.5L241.5 1270.8L222.5 1302.8L191.8 1304.3L167.8 1293.9L137.7 1295.0L113.0 1298.7L94.9 1299.8L73.0 1298.7" stroke="#a6339a" stroke-width="1" stroke-opacity="0.5" fill="none"/>
+<path d="M366.8 1185.0L345.5 1194.6L319.1 1207.6L296.6 1220.6L277.0 1234.2L252.1 1257.1L231.2 1285.8L213.4 1320.5L184.6 1302.0L162.2 1294.9L134.2 1296.8L111.3 1300.0L94.5 1300.7L74.3 1299.5" stroke="#e34948" stroke-width="1" stroke-opacity="0.5" fill="none"/>
+<path d="M408.0 1165.9L373.7 1181.2L356.7 1189.0L327.3 1203.1L314.4 1209.9L291.7 1223.6L272.1 1237.8L255.1 1253.4L240.1 1271.1L220.7 1305.4L204.1 1328.0L177.5 1301.0L159.8 1296.7L131.0 1298.9L110.1 1301.5L94.7 1301.9L76.3 1300.5" stroke="#4a3aa7" stroke-width="1" stroke-opacity="0.5" fill="none"/>
+<path d="M410.0 1163.7L387.9 1173.8L307.9 1213.4L296.0 1220.6L275.1 1235.2L257.0 1250.8L227.7 1289.3L209.9 1331.6L194.8 1322.5L177.9 1304.9L151.8 1298.9L131.5 1300.8L113.2 1303.0L102.3 1303.5L78.1 1301.7" stroke="#008300" stroke-width="1" stroke-opacity="0.5" fill="none"/>
+<path d="M429.8 1153.0L380.0 1176.3L359.9 1186.2L326.1 1203.3L311.8 1211.2L292.9 1222.6L269.3 1239.6L249.1 1258.3L237.6 1272.1L217.8 1307.5L201.4 1350.0L187.6 1320.3L165.1 1303.9L147.2 1302.1L128.0 1304.0L113.9 1305.4L96.9 1305.4" stroke="#e87ba4" stroke-width="1" stroke-opacity="0.5" fill="none"/>
+<path d="M471.7 1132.6L452.3 1140.8L434.7 1148.5L418.8 1155.9L390.8 1169.5L367.1 1181.5L346.6 1192.2L286.5 1227.0L264.8 1243.1L251.0 1255.6L229.5 1281.6L222.4 1293.6L201.8 1367.2L192.3 1346.9L189.9 1339.0L183.9 1325.7L175.9 1316.0L175.4 1315.6L166.3 1310.0L160.5 1308.0L155.6 1307.1L143.3 1306.6L127.0 1308.0L110.5 1309.0L104.6 1308.8" stroke="#eda100" stroke-width="1" stroke-opacity="0.5" fill="none"/>
 <path d="M776.2 1052.7L767.1 1053.9L757.2 1055.3L747.0 1056.9L726.6 1060.3L697.4 1065.7L652.5 1075.1L610.4 1085.2L563.3 1098.0L522.3 1111.0L493.0 1121.4L462.7 1133.4L436.8 1144.7L414.4 1155.3L394.8 1165.1L369.5 1178.6L352.6 1188.0L337.5 1196.5L325.9 1203.3L316.6 1208.8L296.3 1221.4L269.0 1240.3L254.7 1252.0L243.0 1263.2L231.6 1276.3L218.1 1296.8L204.7 1329.8L188.9 1363.2L171.9 1323.4L154.1 1314.3L138.7 1313.3L128.5 1313.9L118.3 1314.4L117.6 1314.4L109.8 1314.1L94.7 1311.9" stroke="#1baf7a" stroke-width="1" stroke-opacity="0.5" fill="none"/>
 <path d="M630.7 1086.4L628.3 1085.2L624.4 1085.1L615.0 1086.0L600.2 1088.5L584.0 1091.9L567.2 1096.0L533.5 1105.5L495.0 1118.1L462.0 1130.6L424.1 1146.9L391.2 1163.3L343.8 1190.8L331.4 1198.7L310.1 1212.9L277.5 1235.9L253.5 1254.6L234.9 1271.8L207.7 1307.4L181.2 1347.1L154.9 1326.4L141.7 1324.4L129.3 1324.5L121.4 1324.4L113.0 1323.4L105.5 1321.8L100.4 1320.5" stroke="#eb6834" stroke-width="1" stroke-opacity="0.5" fill="none"/>
 <path d="M249.0 1314.0L263.4 1297.4L269.4 1290.6L297.3 1259.0L314.0 1239.5L326.2 1223.5L331.0 1214.9L332.2 1210.8L332.3 1209.4L330.4 1206.5L326.1 1205.9L315.3 1209.1L309.7 1211.7L288.7 1225.0L271.1 1239.1L256.5 1252.4L234.0 1274.9L191.2 1320.8L179.3 1330.4L166.2 1335.8L149.0 1340.2L139.2 1343.2L131.7 1344.4L126.9 1344.2L126.6 1344.1L123.6 1343.5L120.6 1342.7L117.0 1341.9L114.6 1341.5" stroke="#2a78d6" stroke-width="1" stroke-opacity="0.5" fill="none"/>
@@ -576,7 +628,11 @@
 <circle cx="216.5" cy="1311.3" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="181.5" cy="1294.4" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 45.4483, echo 2.1262: 9.5212e-05, 2.35 of the line</title></g>
 <circle cx="181.5" cy="1294.4" r="2.6" fill="#fcfcfb"/>
-<g><circle cx="72.0" cy="1297.5" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 96.5449, echo 1.4906: 8.7193e-05, 112.83 of the line</title></g>
+<g><circle cx="145.4" cy="1291.9" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 56, echo 1.8913: 1.0241e-04, 8.01 of the line</title></g>
+<g><circle cx="117.5" cy="1296.3" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 67.2623, echo 1.7281: 9.0182e-05, 18.91 of the line</title></g>
+<g><circle cx="104.4" cy="1297.8" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 74, echo 1.6558: 8.6467e-05, 29.87 of the line</title></g>
+<g><circle cx="97.0" cy="1298.2" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 78.3027, echo 1.6165: 8.5489e-05, 39.46 of the line</title></g>
+<g><circle cx="72.0" cy="1297.5" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 11, D 96.5449, echo 1.4906: 8.7168e-05, 112.80 of the line</title></g>
 <g><circle cx="349.8" cy="1193.4" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 21, echo 3.6688: 1.7687e-03, 0.88 of the line</title></g>
 <g><circle cx="324.7" cy="1205.2" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 23, echo 3.3828: 1.2586e-03, 0.99 of the line</title></g>
 <g><circle cx="302.9" cy="1217.1" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 25, echo 3.1521: 8.9174e-04, 1.07 of the line</title></g>
@@ -585,6 +641,10 @@
 <g><circle cx="225.5" cy="1297.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 35, echo 2.4519: 8.6977e-05, 0.63 of the line</title></g>
 <g><circle cx="208.9" cy="1316.0" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 38, echo 2.3235: 5.1019e-05, 0.57 of the line</title></g>
 <g><circle cx="169.8" cy="1292.8" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 47, echo 2.0470: 9.9977e-05, 3.54 of the line</title></g>
+<g><circle cx="141.4" cy="1293.4" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 56, echo 1.8672: 9.8168e-05, 8.79 of the line</title></g>
+<g><circle cx="115.1" cy="1297.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 67.2623, echo 1.7146: 8.7203e-05, 20.01 of the line</title></g>
+<g><circle cx="102.7" cy="1298.7" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 74, echo 1.6469: 8.4285e-05, 31.04 of the line</title></g>
+<g><circle cx="95.7" cy="1298.9" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 78.3027, echo 1.6101: 8.3642e-05, 40.51 of the line</title></g>
 <g><circle cx="72.2" cy="1298.1" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>solution 10, D 96.5449, echo 1.4920: 8.5764e-05, 109.63 of the line</title></g>
 <g><circle cx="362.7" cy="1187.4" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 19, echo 3.8255: 2.1091e-03, 0.84 of the line</title></g>
 <g><circle cx="334.8" cy="1200.0" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 21, echo 3.4954: 1.4641e-03, 0.95 of the line</title></g>
@@ -596,6 +656,9 @@
 <circle cx="222.5" cy="1302.8" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="191.8" cy="1304.3" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 40, echo 2.1982: 7.1634e-05, 1.31 of the line</title></g>
 <g><circle cx="167.8" cy="1293.9" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 46, echo 2.0339: 9.6748e-05, 3.64 of the line</title></g>
+<g><circle cx="137.7" cy="1295.0" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 56, echo 1.8445: 9.3656e-05, 9.55 of the line</title></g>
+<g><circle cx="113.0" cy="1298.7" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 67.2623, echo 1.7029: 8.4187e-05, 20.90 of the line</title></g>
+<g><circle cx="94.9" cy="1299.8" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 78.3027, echo 1.6057: 8.1655e-05, 40.90 of the line</title></g>
 <g><circle cx="73.0" cy="1298.7" r="5.5" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>solution 9, D 96.5449, echo 1.4956: 8.4227e-05, 104.30 of the line</title></g>
 <g><circle cx="366.8" cy="1185.0" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 17.6, echo 3.8773: 2.2586e-03, 0.84 of the line</title></g>
 <g><circle cx="345.5" cy="1194.6" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 19, echo 3.6184: 1.7098e-03, 0.92 of the line</title></g>
@@ -609,6 +672,8 @@
 <circle cx="184.6" cy="1302.0" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="162.2" cy="1294.9" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 46, echo 1.9975: 9.3906e-05, 4.22 of the line</title></g>
 <circle cx="162.2" cy="1294.9" r="2.6" fill="#fcfcfb"/>
+<g><circle cx="134.2" cy="1296.8" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 56, echo 1.8238: 8.8883e-05, 10.24 of the line</title></g>
+<g><circle cx="111.3" cy="1300.0" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 67.2623, echo 1.6935: 8.1043e-05, 21.47 of the line</title></g>
 <g><circle cx="94.5" cy="1300.7" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 78.3027, echo 1.6037: 7.9428e-05, 40.39 of the line</title></g>
 <g><circle cx="74.3" cy="1299.5" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, D 96.5449, echo 1.5019: 8.2350e-05, 96.47 of the line</title></g>
 <g><circle cx="408.0" cy="1165.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 14.25, echo 4.4314: 3.9228e-03, 0.77 of the line</title></g>
@@ -626,6 +691,9 @@
 <g><circle cx="159.8" cy="1296.7" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 45.05, echo 1.9819: 8.9174e-05, 4.33 of the line</title></g>
 <circle cx="159.8" cy="1296.7" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="131.0" cy="1298.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 56, echo 1.8054: 8.3795e-05, 10.78 of the line</title></g>
+<g><circle cx="110.1" cy="1301.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 67.2623, echo 1.6868: 7.7629e-05, 21.54 of the line</title></g>
+<g><circle cx="94.7" cy="1301.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 78.3027, echo 1.6048: 7.6806e-05, 38.73 of the line</title></g>
+<g><circle cx="76.3" cy="1300.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 7, D 96.5449, echo 1.5116: 7.9963e-05, 86.08 of the line</title></g>
 <g><circle cx="410.0" cy="1163.7" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 13, echo 4.4599: 4.1813e-03, 0.80 of the line</title></g>
 <g><circle cx="387.9" cy="1173.8" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 14, echo 4.1517: 3.1205e-03, 0.83 of the line</title></g>
 <g><circle cx="307.9" cy="1213.4" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 19, echo 3.2033: 9.9147e-04, 1.08 of the line</title></g>
@@ -639,6 +707,10 @@
 <circle cx="177.9" cy="1304.9" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="151.8" cy="1298.9" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 46, echo 1.9311: 8.3680e-05, 5.28 of the line</title></g>
 <circle cx="151.8" cy="1298.9" r="2.6" fill="#fcfcfb"/>
+<g><circle cx="131.5" cy="1300.8" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 54.4658, echo 1.8082: 7.9225e-05, 10.02 of the line</title></g>
+<g><circle cx="113.2" cy="1303.0" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 64.7811, echo 1.7038: 7.4252e-05, 18.33 of the line</title></g>
+<g><circle cx="102.3" cy="1303.5" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 72.6552, echo 1.6447: 7.3253e-05, 27.41 of the line</title></g>
+<g><circle cx="78.1" cy="1301.7" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, D 97.9211, echo 1.5207: 7.7099e-05, 76.78 of the line</title></g>
 <g><circle cx="429.8" cy="1153.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 11, echo 4.7554: 5.6960e-03, 0.83 of the line</title></g>
 <g><circle cx="380.0" cy="1176.3" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 13, echo 4.0472: 2.9010e-03, 0.87 of the line</title></g>
 <g><circle cx="359.9" cy="1186.2" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 14, echo 3.7909: 2.1829e-03, 0.91 of the line</title></g>
@@ -656,6 +728,9 @@
 <g><circle cx="165.1" cy="1303.9" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 39.6, echo 2.0164: 7.2421e-05, 2.97 of the line</title></g>
 <circle cx="165.1" cy="1303.9" r="2.6" fill="#fcfcfb"/>
 <g><circle cx="147.2" cy="1302.1" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 46, echo 1.9025: 7.6294e-05, 5.62 of the line</title></g>
+<g><circle cx="128.0" cy="1304.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 55.1767, echo 1.7874: 7.2257e-05, 10.37 of the line</title></g>
+<g><circle cx="113.9" cy="1305.4" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 64.1726, echo 1.7076: 6.9303e-05, 16.67 of the line</title></g>
+<g><circle cx="96.9" cy="1305.4" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 79.0366, echo 1.6165: 6.9344e-05, 32.01 of the line</title></g>
 <g><circle cx="471.7" cy="1132.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 8.5, echo 5.4476: 1.0279e-02, 0.88 of the line</title></g>
 <g><circle cx="452.3" cy="1140.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 9, echo 5.1153: 8.1186e-03, 0.88 of the line</title></g>
 <g><circle cx="434.7" cy="1148.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 9.5, echo 4.8324: 6.4831e-03, 0.88 of the line</title></g>
@@ -679,6 +754,9 @@
 <g><circle cx="155.6" cy="1307.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 40.75, echo 1.9552: 6.6053e-05, 3.68 of the line</title></g>
 <g><circle cx="143.3" cy="1306.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 46, echo 1.8785: 6.7056e-05, 5.64 of the line</title></g>
 <circle cx="143.3" cy="1306.6" r="2.6" fill="#fcfcfb"/>
+<g><circle cx="127.0" cy="1308.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 55.0142, echo 1.7821: 6.4414e-05, 9.56 of the line</title></g>
+<g><circle cx="110.5" cy="1309.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 68, echo 1.6890: 6.2537e-05, 17.08 of the line</title></g>
+<g><circle cx="104.6" cy="1308.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 74, echo 1.6573: 6.2804e-05, 21.46 of the line</title></g>
 <g><circle cx="776.2" cy="1052.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.2, echo 14.6222: 1.0367e-01, 0.92 of the line</title></g>
 <g><circle cx="767.1" cy="1053.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.3, echo 14.1964: 1.0017e-01, 0.92 of the line</title></g>
 <g><circle cx="757.2" cy="1055.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.4, echo 13.7467: 9.6084e-02, 0.93 of the line</title></g>
@@ -791,6 +869,6 @@
 <text x="697.3" y="1274.4" font-size="14" fill="#a6339a" text-anchor="start" font-weight="700">9</text>
 <text x="719.3" y="1274.4" font-size="14" fill="#7a7668" text-anchor="start" font-weight="700">10</text>
 <text x="750.3" y="1274.4" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="700">11</text>
-<text x="16.0" y="1468.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/cauchy/data/cauchy_horizon.csv; dimensions solved for solutions 1, 2, …: 29, 27, 36, 22, 14, 11, 14, 12, 10, 9, 8</text>
+<text x="16.0" y="1468.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/cauchy/data/cauchy_horizon.csv; dimensions solved for solutions 1, 2, …: 29, 27, 36, 25, 17, 15, 17, 14, 13, 13, 12</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="1468" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>
