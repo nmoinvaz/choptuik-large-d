@@ -9,6 +9,7 @@
     far_box_ends_review.py cone1 POLY.json --box=A,B --e=1/98 [--rho=41/1024]    e |c|_1^2 and e sup c^2 of the polynomial's center at one e, by plain evaluation (float64)
     far_box_ends_review.py cert POLY.json --box=A,B --points=1/98,1/123,1/173 [--rt=6e-13 --pieces=3|16 --plant=P:MU:VAL --tmp=DIR]
                                                        cone_range.py's certified e m^2 on the pieces of the author's run against my plain value at each point (code under test: cone_range.py)
+    far_box_ends_review.py ball POLY.json --box=A,B --e=1/98 --rt=1e-6,1e-4,1e-3     my |c(x + d) - c(x)|_1 in some directions of the ball against the certificate's allowed change a
     far_box_ends_review.py check --data=DIR [--fast] [--poly=POLY.json --box=A,B] [--mutate=...]     planted checks; each mutation must exit 1 with a FAIL line
 
 KIND is conv (conv.py's npz at the file's rho and e), nkpoly (nk_box.py's poly.json on the box A,B), nkjson (nk_point.py's saved center), as in A_far_box_ends.md 3. This
@@ -349,7 +350,7 @@ def cmd_sums():
     return sb, tot
 
 
-def check(data, fast):
+def check(data, fast, poly=None, box=None):
     d = lambda n: os.path.join(os.path.expanduser(data), n)
     n73, n73r = d("c90_73_90_100.npz"), d("c90_73r_90_100.npz"); lam = 0.7999691981405367; rho = Fraction(1, 25)
     a = b = load("conv:" + n73r, "1/98")
@@ -380,8 +381,45 @@ def check(data, fast):
     c = load("conv:" + n73r, "1/98"); Y = to_array(c, Fraction(41, 1024), 150, 100); Sv = Map(1 / 98, 41 / 1024, 150, 100, float(c.w))
     bad = Map(1 / 98, 41 / 1024, 150, 100, float(c.w) * 1.0000001); r2 = bad.residual(Y)[0]; say(r2 > 1e-8, f"the same center with omega 1e-7 away: |F| {r2:.2e} (a wrong omega is seen)")
     bad = Map(1 / 100, 41 / 1024, 150, 100, float(c.w)); r3 = bad.residual(Y)[0]; say(r3 > 1e-6, f"the same center at e = 1/100 in place of 1/98: |F| {r3:.2e} (a wrong e is seen)")
+    if poly:
+        pl = cone_point(poly, box, "1/98"); ref = float(csvdict(os.path.join(HERE, "data", "far_weighted_join.csv"))["cone"])
+        say(abs(pl["e_nc2"] / ref - 1) < 0.01, f"e |c|_1^2 at D 100 from the stand-in polynomial {pl['e_nc2']:.6f} (l1 at rho 41/1024) against the D 100 proof's own {ref:.6f} (l1 at 1/25, data/far_weighted_join.csv): within 1%")
+        say(abs(pl["c0"] - 2.743) < 0.01 and pl["resid"] < 1e-9, f"|Y(0, 1)| {pl['c0']:.4f} (the note: 2.743 at D 100) and |F| of the polynomial's center {pl['resid']:.1e} in my solver")
     print("exit", 1 if FAILS else 0)
     return 1 if FAILS else 0
+
+
+def cmd_ball(poly, box, e, radii, tmp):
+    """the change of c inside the ball: my float64 solver's |c(x + d) - c(x)|_1 in four directions of |d|_1 + |d omega| = r against the certificate's allowed change a(r) (cone_range.certify_interval
+    on the narrow piece [e (1 - 1/4096), e], the rows of A_finite_D_review.md 3; code under test: cone_range.py, c_change_89.py)"""
+    import multiprocessing as mpmod
+    keep = sys.argv; sys.argv = sys.argv[:1]; import cone_range as cr; sys.argv = keep
+    o = json.load(open(poly)); lo, hi = (Fraction(v) for v in box); e = Fraction(e); NP, L = 150, 100
+    T = [float(t) for t in cheb((2 * e - lo - hi) / (hi - lo), len(o["w"]))]; Y = np.zeros((NP, 2 * L + 1), complex)
+    for m, ys in enumerate(o["Y"]):
+        for v in ys: Y[v[0], v[1] + L] += complex(v[2] + v[4], v[3] + v[5]) * T[m]
+    w = sum(float(mpf(x)) * T[m] for m, x in enumerate(o["w"])); S = Map(float(e), 41 / 1024, NP, L, w); c0 = S.fields(Y)["c"]; rng = np.random.default_rng(5)
+    out = []
+    for r in radii:
+        a_cert = None
+        with mpmod.get_context("spawn").Pool(1, initializer=cr.worker_init, initargs=({"c": poly},)) as pool:
+            R = pool.apply(cr.interval_job, (("c", e * (1 - Fraction(1, 4096)), e, lo, hi, Fraction(r), 100, 64, None, False),))
+        a_cert = float(R["a"]) if "a" in R else None; row = dict(r=r, a=a_cert)
+        for name in ("Y(0,+-1) real", "omega", "Y(0,1) imaginary", "random, all coefficients to p 20", "one coefficient at p 3, mu 71"):
+            dY = np.zeros_like(Y); dw = 0.0
+            if name.startswith("Y(0,+-1)"): dY[0, L + 1] = r / 2; dY[0, L - 1] = r / 2
+            elif name == "omega": dw = r
+            elif name.startswith("Y(0,1) im"): dY[0, L + 1] = 1j * r / 2; dY[0, L - 1] = -1j * r / 2
+            elif name.startswith("random"):
+                for p in range(21):
+                    for mu in range(-75, 76, 2): dY[p, L + mu] = complex(*rng.normal(size=2)) * (1 / (1 + p + abs(mu)))
+                dY *= r / 2 / np.abs(dY).sum()
+            else: dY[3, L + 71] = r / 2; dY[3, L - 71] = r / 2
+            S2 = Map(float(e), 41 / 1024, NP, L, w + dw); c1 = S2.fields(Y + dY)["c"]; row[name] = float(np.abs(c1 - c0).sum())
+        out.append(row)
+        print(f"r_t {r:.1e}: certified allowed |dc|_1 a = {a_cert:.4e}; my |dc|_1: " + ", ".join(f"{k} {v:.3e}" for k, v in row.items() if k not in ("r", "a")), flush=True)
+        say(a_cert is not None and all(v <= a_cert for k, v in row.items() if k not in ("r", "a")), f"r_t {r:.1e}: every direction's change of c is below the certified a (largest {max(v for k, v in row.items() if k not in ('r', 'a')):.3e} of {a_cert:.3e})")
+    print("exit", 1 if FAILS else 0); return 1 if FAILS else 0
 
 
 def pieces_of(lo, hi, n):
@@ -405,7 +443,7 @@ def cmd_cert(poly, box, points, rt, n, N, L, procs, plant, tmp):
     bad = 0
     for R in res: print(f"piece [{float(R['lo']):.7f}, {float(R['hi']):.7f}]: " + (f"ok {R['ok']}, nc {float(R['nc']):.7f}, m {float(R['m']):.7f}, e m^2 {float(R['cone']):.7f}" if "cone" in R else f"does not close ({R.get('why')})"))
     for e in points.split(","):
-        pl = cone_point(poly, (lo, hi), e, NP=150, L=100); hit = [R for R in res if R["lo"] <= Fraction(e) <= R["hi"] and "cone" in R]
+        pl = cone_point(poly, (lo, hi), e, NP=300 if plant else 150, L=160 if plant else 100); hit = [R for R in res if R["lo"] <= Fraction(e) <= R["hi"] and "cone" in R]
         for R in hit:
             ok = pl["e_nc2"] <= float(R["cone"]) and pl["nc"] <= float(R["nc"]) * (1 + 1e-9)
             bad += not say(ok, f"e = {e} (D {float(2 + 1 / Fraction(e)):.2f}): plain e |c|_1^2 {pl['e_nc2']:.7f} (|c|_1 {pl['nc']:.7f}, max c {pl['sup_c']:.5f}) <= certified e m^2 {float(R['cone']):.7f} on [{float(R['lo']):.6f}, {float(R['hi']):.6f}] (nc {float(R['nc']):.7f}); ratio {float(R['cone']) / pl['e_nc2']:.4f}")
@@ -430,7 +468,8 @@ def main():
     if a.cmd == "cone1":
         r = cone_point(a.args[0], a.box.split(","), a.e, Fraction(a.rho)); print(json.dumps(r)); return 0
     if a.cmd == "cert": return cmd_cert(a.args[0], a.box, a.points, a.rt, a.pieces, a.N, a.L, a.procs, a.plant, a.tmp)
-    if a.cmd == "check": return check(a.data, a.fast)
+    if a.cmd == "ball": return cmd_ball(a.args[0], a.box.split(","), a.e, [float(v) for v in a.rt.split(",")], a.tmp)
+    if a.cmd == "check": return check(a.data, a.fast, a.poly, a.box.split(",") if a.box else None)
     print(__doc__); return 2
 
 
