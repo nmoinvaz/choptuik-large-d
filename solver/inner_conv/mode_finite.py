@@ -13,7 +13,7 @@ The background E, c is built with the truncation of the state's own solve, |mu| 
     mode_finite.py check STATE [--mutate=lam_y|lam_z|dc|jac]    the operator against conv_v.py's Jacobian, the scaling, the two known modes as vectors; exit 1 when one fails
     mode_finite.py spectrum STATE --J= --M= --out=DIR [--s=] [--line=-0.1] [--top=1.05] [--mutate=...]     the list of eigenvalues, known modes, scalings; DIR/NAME.json
     mode_finite.py walk STATE --J= --M= --out=DIR [--pieces=1] [--mutate=drop]    the winding of det(A + lam) along the rectangle of the list, against the list's length
-    mode_finite.py batch INDIR DIR --solutions=3,2 [--only=D,...]     spectrum at blocks A (J 60, the state's M, winding at two step sizes), B (J 60, M - 4, winding), C (the other stored state)
+    mode_finite.py batch INDIR DIR --solutions=3,2 [--only=D,...] [--JA=60 --JB=60 --MA=99 --MB=M-4 --noC]     spectrum at blocks A (J 60, the state's M, winding at two step sizes), B (J 60, M - 4, winding), C (the other stored state)
     mode_finite.py table DIR --csv=solver/inner_conv/data/mode_finite.csv --counts=solver/inner_conv/data/mode_finite_counts.csv     the tables of every DIR/sol*/*.json"""
 import hashlib
 import json
@@ -370,8 +370,9 @@ def batch():
         g = files_of(indir, sol)
         for d in sorted(g, key=lambda v: float("inf") if v == "inf" else float(v)):
             if only and d not in only.split(","): continue
-            v = g[d]; M, J, f = v[0]; jobs = [("A", f, 60, M, 0.85, "0.25,0.125"), ("B", f, 60, M - 4, 0.7, "0.25")]
-            if len(v) > 1: jobs.append(("C", v[1][2], 60, M - 4, 0.7, None))
+            v = g[d]; M, J, f = v[0]; JA, JB = int(kw.get("JA", 60)), int(kw.get("JB", 60)); MA = min(M, int(kw.get("MA", 99))); MB = int(kw["MB"]) if "MB" in kw else MA - 4
+            jobs = [("A", f, JA, MA, 0.85, "0.25,0.125"), ("B", f, JB, MB, 0.7, "0.25")]
+            if len(v) > 1 and "noC" not in kw: jobs.append(("C", v[1][2], JB, MB, 0.7, None))
             for tag, path, Jb, Mb, frac, walk in jobs:
                 name = f"s{sol}_D{d}_{tag}"; log = os.path.join(outdir, "logs", name + ".log")
                 if os.path.exists(log) and "known modes" in open(log).read(): continue
