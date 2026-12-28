@@ -1,0 +1,381 @@
+#!/usr/bin/env python3
+"""miss_shapes.py: does the shape of a rule's misses help the other calculations? (#1326, notes/MISS_SHAPES.md)
+
+The method of plot_chain_forecast.py: a table with two indices (a row k, a place s); subtract the rule in use; look at each
+row's misses as a curve over the scaled place; carry the curve on in k from the three rows before.  Here it is run on every
+table where a rule predicts a number that was solved later.
+
+    miss_shapes.py list [--csv=FILE]                  the entries, their rule, table, rows, and whether the test can run
+    miss_shapes.py test [--csv=FILE] [--summary=FILE] each left-out value with the rule's miss, the carried-on bend's, and the plain polynomial's; one summary row per entry
+    miss_shapes.py plant [--csv=FILE]                 controls: a planted bend must help, planted scatter must not, shuffled row labels must not
+    miss_shapes.py directions [--csv=FILE]            the ellipse of the misses of two numbers guessed together
+    miss_shapes.py forecast [--csv=FILE]              the values not solved yet, beside the rule in use
+    miss_shapes.py svg [--out=FILE]                   one row per entry: the worst miss now and with the bend
+    miss_shapes.py check [--mutate=NAME]              all controls, exit 1 on a failure.  NAME: sign (the bend's sign flipped), nobend (the planted
+                                                      bend left out), scatter (the scatter plant given a bend), labels (real labels kept in the shuffle)
+
+Rows, places and the left-out values (all from stored tables; no value is solved here):
+  a  the period law at finite D (limit_next.py): rows are solutions, place ln(k/n); y = ln Delta; the rule is the law's Delta
+  b  Delta at D = infinity, solutions to 100: rows are windows of the fit omega^2 = STEP k + b sqrt(k) + c fitted to solutions B/2..B
+     (plot_ladder_inf.py beyond), place ln(k/B)/ln 2 over the solutions B < k <= 2B
+  c  the polynomial in 1/(D - 2) of one solution (delta_nodes.py): the lowest 30% of a solution's solved D are left out, the
+     polynomial of degree 6 is fitted by la.polyfit to the rest; place (1/(D-2) - z_cut)/z_cut below the lowest kept D
+  d  the step between solutions at one D (step_fixed_D.py): rows are D, place the step's number j; the rule t = s + a/j^2 from the first two steps
+  e  the walk's grid and start at low D (hp/data/points_log_*.csv: cone_max, cone_min, u0): rows are solutions; the rule is a line in ln q against
+     ln(D - 3) through the four highest D; place ln((D4 - 3)/(D - 3)) below the fourth
+  f  the exponent at the Cauchy horizon (solver/cauchy/data/cauchy_horizon.csv): rows are solutions, place ln D; the rule is (D - 4)/2, y = epsilon
+
+For each left-out value at place s of row k (the three nearest rows below k whose places cover s):
+  rule   the rule's miss r - y
+  bend   rule's miss minus the Lagrange extrapolation, in the key of the row, of those three rows' misses at s
+  rival  the Lagrange extrapolation of the same three rows' y at s, with no rule
+A HELP, written before the test: at least MIN_VALUES left-out values, the worst |bend| at most HALVE times the worst |rule|,
+the median |bend| no larger than the median |rule|, and the gain in the worst (rule - bend) larger than the largest stored error of
+those values.  A help over the rival is the worst |bend| below the worst |rival|.  Error bars here are neither fits nor
+enclosures: they are the worst and the median over the left-out values, and the stored errors are the tables' own estimates."""
+
+import csv
+import math
+import os
+import sys
+
+import numpy as np
+from scipy.interpolate import CubicSpline
+
+OPT = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
+CMD = [a for a in sys.argv[1:] if not a.startswith("--")][:1]
+sys.argv = sys.argv[:1]
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..", "..")
+sys.path[:0] = [os.path.join(ROOT, "solver", "proof"), os.path.join(ROOT, "hp")]
+import la  # noqa: E402
+import data_graphs as G  # noqa: E402
+
+HALVE = 0.5
+MIN_VALUES = 3
+STEP = 1.89506
+MUT = OPT.get("mutate", "")
+
+
+def rd(path):
+    return list(csv.DictReader(open(os.path.join(ROOT, path))))
+
+
+def f(x, d=0.0):
+    return float(x) if x not in ("", None) else d
+
+
+class Row:
+    def __init__(self, key, s, y, r, e, tol=0.0):
+        o = np.argsort(s)
+        self.key, self.s, self.y, self.r, self.e = key, *(np.asarray(v, float)[o] for v in (s, y, r, e))
+        keep = [0]
+        for i in range(1, len(self.s)):
+            if self.s[i] - self.s[keep[-1]] > max(tol, 1e-12):
+                keep.append(i)
+        k = np.array(keep)
+        self.lo, self.hi = self.s[0], self.s[-1]
+        self.ok = len(k) >= 3
+        if self.ok:
+            self.cm = CubicSpline(self.s[k], (self.r - self.y)[k])
+            self.cy = CubicSpline(self.s[k], self.y[k])
+            self.lo, self.hi = self.s[k[0]], self.s[k[-1]]
+
+
+class Entry:
+    def __init__(self, name, what, rule, table, rows, scale=100.0, unit="%", var="k"):
+        self.name, self.what, self.rule, self.table = name, what, rule, table
+        self.rows = sorted(rows, key=lambda r: r.key)
+        self.scale, self.unit, self.var = scale, unit, var
+
+
+def lagrange(vs, v):
+    return np.array([np.prod([(v - vj) / (vi - vj) for j, vj in enumerate(vs) if j != i]) for i, vi in enumerate(vs)])
+
+
+def values(entry, keys=None):
+    rows = entry.rows
+    if keys is not None:
+        rows = sorted((r for r in rows), key=lambda r: r.key)
+        order = [r for r in rows]
+        for r, k in zip(order, keys):
+            r.key = k
+        rows = sorted(order, key=lambda r: r.key)
+    out = []
+    for t in rows:
+        before = [r for r in rows if r.key < t.key and r.ok]
+        for i, s in enumerate(t.s):
+            cover = [r for r in before if r.lo <= s <= r.hi][-3:]
+            if len(cover) < 3:
+                continue
+            w = lagrange([r.key for r in cover], t.key)
+            m = sum(wi * r.cm(s) for wi, r in zip(w, cover))
+            y = sum(wi * r.cy(s) for wi, r in zip(w, cover))
+            m0 = t.r[i] - t.y[i]
+            sg = -1.0 if MUT == "sign" else 1.0
+            out.append((t.key, s, m0, m0 - sg * m, y - t.y[i], t.e[i], [r.key for r in cover]))
+    return out
+
+
+def verdict(vals, scale=100.0):
+    if not vals:
+        return dict(n=0, helps=False, over_rival=False, worst_rule=math.nan, worst_bend=math.nan, worst_rival=math.nan, med_rule=math.nan, med_bend=math.nan, med_rival=math.nan, gain=math.nan, err=math.nan, rows=0, rows_better=0)
+    a = np.array([[abs(v[2]), abs(v[3]), abs(v[4])] for v in vals]) * scale
+    err = max(v[5] for v in vals) * scale
+    w, m = a.max(0), np.median(a, 0)
+    rows = sorted({v[0] for v in vals})
+    better = sum(max(abs(v[3]) for v in vals if v[0] == k) < max(abs(v[2]) for v in vals if v[0] == k) for k in rows)
+    helps = len(vals) >= MIN_VALUES and w[1] <= HALVE * w[0] and m[1] <= m[0] and (w[0] - w[1]) > err
+    return dict(n=len(vals), helps=bool(helps), over_rival=bool(w[1] < w[2]), worst_rule=w[0], worst_bend=w[1], worst_rival=w[2], med_rule=m[0], med_bend=m[1], med_rival=m[2], gain=w[0] - w[1], err=err, rows=len(rows), rows_better=better)
+
+
+def build_a():
+    by = {}
+    for r in rd("solver/inner_conv/data/limit_miss_table.csv"):
+        if r["suspect"] == "1":
+            continue
+        by.setdefault(int(r["solution"]), []).append(r)
+    rows = [Row(k, [math.log(f(r["x"])) for r in v], [math.log(f(r["Delta_solved"])) for r in v], [math.log(f(r["Delta_law"])) for r in v], [f(r["error_percent"]) / 100 for r in v], 0.01) for k, v in by.items()]
+    return Entry("a", "period law at finite D", "limit_next.py law", "limit_miss_table.csv", rows)
+
+
+def ladder_inf():
+    S = {int(r["solution"]): f(r["Delta"]) for r in rd("solver/inner_conv/data/ladder_law_states.csv")}
+    E = {}
+    for r in rd("solver/inner_conv/data/ladder_law_solutions.csv"):
+        k = int(r["solution"])
+        E[k] = max(abs(f(r["Delta_change_at_last_M"])), abs(f(r["Delta_change_at_higher_J"]))) / S[k]
+    return S, E
+
+
+def fit_b(S, lo, hi):
+    ks = [k for k in sorted(S) if lo <= k <= hi]
+    A = np.array([[math.sqrt(k), 1.0] for k in ks])
+    yv = np.array([(2 * math.pi / S[k]) ** 2 - STEP * k for k in ks])
+    return la.lstsq(A, yv, cov=False).x
+
+
+def law_b(bc, k):
+    return math.log(2 * math.pi / math.sqrt(STEP * k + bc[0] * math.sqrt(k) + bc[1]))
+
+
+def build_b():
+    S, E = ladder_inf()
+    rows = []
+    for i in range(10):
+        B = 50 * 0.8**i
+        lo, hi = math.ceil(B / 2), math.floor(B)
+        if hi - lo < 2:
+            continue
+        bc = fit_b(S, lo, hi)
+        ks = [k for k in sorted(S) if B < k <= 2 * B]
+        if len(ks) < 3:
+            continue
+        rows.append(Row(math.log(B), [math.log(k / B) / math.log(2) for k in ks], [math.log(S[k]) for k in ks], [law_b(bc, k) for k in ks], [E[k] for k in ks]))
+    return Entry("b", "Delta at D = infinity, solutions to 100", "omega^2 = STEP k + b sqrt k + c", "ladder_law_states.csv", rows, var="ln B")
+
+
+def build_c():
+    by = {}
+    for r in rd("hp/data/solutions_all_D.csv"):
+        if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and 3 <= int(r["solution"]) <= 11:
+            by.setdefault(int(r["solution"]), {})[float(r["D"])] = (f(r["Delta"]), f(r["error"], 1e-12))
+    rows = []
+    for k, d in by.items():
+        Ds = sorted(d, reverse=True)
+        n = len(Ds)
+        cut = n - int(0.3 * n)
+        keep, hid = Ds[:cut], Ds[cut:]
+        z = lambda D: 1 / (D - 2)
+        zc = z(keep[-1])
+        c = la.polyfit([z(D) / zc for D in keep], [math.log(d[D][0]) for D in keep], 6)
+        rows.append(Row(k, [z(D) / zc - 1 for D in hid], [math.log(d[D][0]) for D in hid], [float(np.polyval(c, z(D) / zc)) for D in hid], [d[D][1] / d[D][0] for D in hid], 0.02))
+    return Entry("c", "period against D, below the lowest kept D", "polynomial of degree 6 in 1/(D - 2)", "solutions_all_D.csv", rows)
+
+
+def build_d():
+    rows = []
+    for r in rd("solver/inner_conv/data/step_fixed_D.csv"):
+        D = f(r["D"])
+        ks = [int(q) for q in r["ks"].split()]
+        t = [f(q) for q in r["steps_times_n15"].split()]
+        if D < 11 or D > 20 or len(t) < 5:
+            continue
+        A = np.array([[1.0, 1.0 / j**2] for j in ks[:2]])
+        c = la.lstsq(A, np.array(t[:2]), cov=False).x
+        j = ks[2:]
+        rows.append(Row(D, j, [math.log(q) for q in t[2:]], [math.log(c[0] + c[1] / q**2) for q in j], [f(r["interp_err"]) / q for q in t[2:]]))
+    return Entry("d", "step between solutions at one D", "t = s + a/j^2 from the first two steps", "step_fixed_D.csv", rows, var="D")
+
+
+def points_rows():
+    R = []
+    for n in ("s4", "s5", "s6_s11"):
+        R += rd(f"hp/data/points_log_{n}.csv")
+    by = {}
+    for r in R:
+        by.setdefault(int(r["solution"]), []).append(r)
+    return by
+
+
+def build_e(q, name):
+    rows = []
+    for k, v in sorted(points_rows().items()):
+        v = sorted(v, key=lambda r: -f(r["D"]))
+        if len(v) < 7:
+            continue
+        x = [math.log(f(r["D"]) - 3) for r in v]
+        yy = [math.log(f(r[q])) for r in v]
+        c = la.polyfit(x[:4], yy[:4], 1)
+        hid = range(4, len(v))
+        rows.append(Row(k, [x[3] - x[i] for i in hid], [yy[i] for i in hid], [float(np.polyval(c, x[i])) for i in hid], [0.0 for _ in hid]))
+    return Entry(name, f"walk's {q} at low D", "line in ln q against ln(D - 3) through four points", "points_log_*.csv", rows)
+
+
+def build_f():
+    by = {}
+    for r in rd("solver/cauchy/data/cauchy_horizon.csv"):
+        if r["harmonics"] == "" and 4 <= int(r["solution"]) <= 11:
+            by.setdefault(int(r["solution"]), []).append(r)
+    rows = []
+    for k, v in by.items():
+        D = [f(r["D"]) for r in v]
+        rows.append(Row(k, [math.log(d) for d in D], [f(r["eps"]) for r in v], [(d - 4) / 2 for d in D], [1e-6] * len(v), 0.02))
+    return Entry("f", "exponent at the Cauchy horizon", "epsilon = (D - 4)/2", "cauchy_horizon.csv", rows, scale=1.0, unit="abs")
+
+
+def entries():
+    return [build_a(), build_b(), build_c(), build_d(), build_e("cone_max", "e1"), build_e("cone_min", "e2"), build_e("u0", "e3"), build_f()]
+
+
+SKIPPED = [
+    ("g1", "critical exponent gamma(D), low D", "gamma_all.csv has one index (D)", "solution 1 at one index: nothing to carry on in k"),
+    ("g2", "growing modes at finite D", "mode_finite.csv", "solutions 2 to 5 with unequal D lists"),
+    ("g3", "growing rates at D = infinity", "mode_field.csv, cone_law_echo.csv", "task chainbend; the chain's own test is plot_chain_forecast.py"),
+]
+
+
+def modes_by_D():
+    by = {}
+    for r in rd("solver/inner_conv/data/mode_finite.csv"):
+        if r["D"] != "inf":
+            by.setdefault(int(r["solution"]), set()).add(float(r["D"]))
+    return by
+
+
+def cmd_list(out=None):
+    rows = []
+    for e in entries():
+        v = values(e)
+        rows.append([e.name, e.what, e.rule, e.table, len(e.rows), ",".join(str(round(r.key, 3)) for r in e.rows), len(v), "yes" if len(v) >= MIN_VALUES else "no: fewer than 3 testable values"])
+    m = modes_by_D()
+    g = sum(1 for r in rd("hp/data/gamma_all.csv"))
+    for n, w, t, why in SKIPPED:
+        extra = {"g1": f"{g} rows, one index", "g2": "D lists: " + "; ".join(f"{k}:{len(v)}" for k, v in sorted(m.items())), "g3": "7 solutions, chain agent"}[n]
+        rows.append([n, w, "none stored", t, 0, "", 0, f"no: {why} ({extra})"])
+    head = ["entry", "what", "rule_in_use", "table", "rows", "keys", "testable_values", "can_run"]
+    if out:
+        with open(out, "w", newline="") as fh:
+            c = csv.writer(fh, lineterminator="\n")
+            c.writerow(head)
+            c.writerows(rows)
+    for r in rows:
+        print(" | ".join(map(str, r)))
+
+
+def summary_row(e, vals):
+    v = verdict(vals, e.scale)
+    return v
+
+
+def cmd_test(out=None, summ=None):
+    lines, srows = [], []
+    for e in entries():
+        vals = values(e)
+        for key, s, m0, mb, mr, err, cov in vals:
+            lines.append([e.name, f"{key:.5g}", f"{s:.5f}", f"{m0 * e.scale:+.5f}", f"{mb * e.scale:+.5f}", f"{mr * e.scale:+.5f}", f"{err * e.scale:.2g}", " ".join(f"{c:.4g}" for c in cov)])
+        v = verdict(vals, e.scale)
+        srows.append([e.name, e.unit, v["n"], v["rows"], v["rows_better"], f"{v['worst_rule']:.4g}", f"{v['worst_bend']:.4g}", f"{v['worst_rival']:.4g}", f"{v['med_rule']:.4g}", f"{v['med_bend']:.4g}", f"{v['med_rival']:.4g}", f"{v['err']:.2g}", int(v["helps"]), int(v["over_rival"])])
+        print(f"{e.name:3s} n={v['n']:3d} rows={v['rows']:2d} better={v['rows_better']:2d}  worst rule {v['worst_rule']:.4g} bend {v['worst_bend']:.4g} rival {v['worst_rival']:.4g} {e.unit}; median {v['med_rule']:.4g} {v['med_bend']:.4g} {v['med_rival']:.4g}; stored err {v['err']:.2g}; helps {v['helps']} over rival {v['over_rival']}")
+    if out:
+        with open(out, "w", newline="") as fh:
+            c = csv.writer(fh, lineterminator="\n")
+            c.writerow(["entry", "row_key", "place", "rule_miss", "bend_miss", "rival_miss", "stored_error", "rows_used"])
+            c.writerows(lines)
+    if summ:
+        with open(summ, "w", newline="") as fh:
+            c = csv.writer(fh, lineterminator="\n")
+            c.writerow(["entry", "unit", "values", "rows", "rows_better", "worst_rule", "worst_bend", "worst_rival", "median_rule", "median_bend", "median_rival", "stored_error", "helps", "bend_beats_rival"])
+            c.writerows(srows)
+    return srows
+
+
+def plant(e, kind, rng):
+    import copy
+    e2 = copy.deepcopy(e)
+    allm = np.concatenate([r.r - r.y for r in e.rows])
+    amp = float(np.sqrt(np.mean(allm**2)))
+    keys = [r.key for r in e.rows]
+    k0, k1 = min(keys), max(keys)
+    for r in e2.rows:
+        n = len(r.s)
+        t = (r.s - r.lo) / ((r.hi - r.lo) or 1)
+        psi = math.exp(-(r.key - k0) / ((k1 - k0) or 1))
+        if kind == "bend":
+            m = amp * 1.5 * psi * (np.cos(2.5 * t) * 0.6 + 0.4 * t)
+            if MUT == "nobend":
+                m = m * 0
+        else:
+            m = rng.normal(0, amp, n) if MUT != "scatter" else amp * 1.5 * psi * np.cos(2.5 * t)
+        r.y = r.r - m + rng.normal(0, 1, n) * r.e
+        rr = Row(r.key, r.s, r.y, r.r, r.e)
+        r.cm, r.cy, r.ok, r.lo, r.hi = rr.cm, rr.cy, rr.ok, rr.lo, rr.hi
+    return e2
+
+
+def cmd_plant(out=None, seeds=20):
+    rows = []
+    for e in entries():
+        real = verdict(values(e), e.scale)
+        res = {}
+        for kind in ("bend", "scatter"):
+            h, ratio = [], []
+            for sd in range(seeds):
+                rng = np.random.default_rng(1000 + sd)
+                v = verdict(values(plant(e, kind, rng)), e.scale)
+                h.append(v["helps"])
+                ratio.append(v["worst_bend"] / v["worst_rule"] if v["n"] else math.nan)
+            res[kind] = (float(np.mean(h)), float(np.nanmedian(ratio)), real["n"])
+        rows.append([e.name, real["n"], f"{res['bend'][0]:.2f}", f"{res['bend'][1]:.3f}", f"{res['scatter'][0]:.2f}", f"{res['scatter'][1]:.3f}"])
+        print(f"{e.name:3s} values {real['n']:3d}  planted bend helps in {res['bend'][0]:.2f} of seeds (worst ratio {res['bend'][1]:.3f}); planted scatter helps in {res['scatter'][0]:.2f} (ratio {res['scatter'][1]:.3f})")
+    if out:
+        with open(out, "w", newline="") as fh:
+            c = csv.writer(fh, lineterminator="\n")
+            c.writerow(["entry", "values", "bend_plant_help_fraction", "bend_plant_median_ratio", "scatter_plant_help_fraction", "scatter_plant_median_ratio"])
+            c.writerows(rows)
+    return rows
+
+
+def shuffled(e, n=200):
+    import copy
+    rng = np.random.default_rng(7)
+    h, ratio = [], []
+    keys = [r.key for r in e.rows]
+    for _ in range(n):
+        e2 = copy.deepcopy(e)
+        v = verdict(values(e2, rng.permutation(keys) if MUT != "labels" else keys), e.scale)
+        h.append(v["helps"])
+        ratio.append(v["worst_bend"] / v["worst_rule"] if v["n"] else math.nan)
+    return float(np.mean(h)), float(np.nanmedian(ratio))
+
+
+if __name__ == "__main__":
+    c = CMD[0] if CMD else ""
+    if c == "list":
+        cmd_list(OPT.get("csv"))
+    elif c == "test":
+        cmd_test(OPT.get("csv"), OPT.get("summary"))
+    elif c == "plant":
+        cmd_plant(OPT.get("csv"))
+    else:
+        sys.exit(__doc__)
