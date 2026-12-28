@@ -12,11 +12,11 @@ barely move, and 27 rows (25 above k/n 0.4) have no corrected period. **Not deri
 this free function is the rest of the phase gap), the center at S < 0 (it is not a small correction near the zigzag),
 and the amplitude at order ω⁰. At D = ∞ the correction moves a_k by +0.10 to +0.34 and b by 0.
 
-Code: `solver/inner_conv/limit_center.py` (`derive`, `check`, `hier`, `compare`, `law ...`; its docstring names each CSV
-and the command that writes it). States of the checks: solutions 8, 12, 16 (`I1326-law-mm5`, `law_states.tar.xz`:
-t3/n8_M41.txt, jt/n12.txt, jt/n16.txt), 24 and 47 (`I1326-law2-mm5/states/n18_24.tar.xz`, `n43_47.tar.xz`:
-up/n24_M65.txt, up/n47_M65.txt) at D = ∞, and the 16 finite-D states of the task before this one (outside the
-repository).
+Code: `solver/inner_conv/limit_center.py` (`derive`, `check`, `hier`, `compare`, `zigzag`, `law ...`; its docstring
+names each CSV and the command that writes it). States of the checks: solutions 8, 12, 16 (`I1326-law-mm5`,
+`law_states.tar.xz`: t3/n8_M41.txt, jt/n12.txt, jt/n16.txt), 24 and 47 (`I1326-law2-mm5/states/n18_24.tar.xz`,
+`n43_47.tar.xz`: up/n24_M65.txt, up/n47_M65.txt) at D = ∞, and the 16 finite-D states of the task before this one
+(outside the repository).
 
 ## 1. The equations (derived)
 
@@ -54,8 +54,10 @@ Not a shift of S₀ and the scale from the zigzag. The equations are well posed 
 y(0, θ): c(0) = 1 is built in, and θ₀ is defined by ⟨y₀²⟩ = G′(θ₀), so the slope cannot shift. The data used is
 limit_curve's closed form (a pendulum φ″ = −B sinh 2φ), for which the hierarchy's C₀² equals the closed form to 10⁻¹².
 From the zigzag forward the correction is singular: (C²_state − closed) ω² at D = ∞ (solution 24) is 0.0025 at S =
-−0.1S₀, 0.036 at −0.3S₀, 0.18 at −0.5S₀ and 0.74 at −0.7S₀, the shift of S₀ it would need grows from 0.0007 to 0.13 ω⁻²,
-and the states' series reach only about −0.75S₀.
+−0.1S₀, 0.036 at −0.3S₀, 0.18 at −0.5S₀ and 0.74 at −0.7S₀ (`limit_center_zigzag.csv`), so a shift of S₀ would have to
+grow from 0.0007 to 0.13 ω⁻². Starting the hierarchy at S = −0.1, −0.2, −0.3S₀ from the closed form with no correction
+(`law start`, slope matched again) gives a(0.02) = +0.09, +0.37, +1.12 against +0.033 from S = 0 and +0.028 in the
+state: it does not approach the state. The states' series reach only about −0.75S₀.
 
 The data's own shape is not the closed form: harmonics 3 to 15 of y(0, θ) of solution 47 deviate by +2.5 to +10.5 ω⁻²
 (relative), growing about linearly in μ (the nearest singularity is 0.7ω⁻² closer to the real axis), and a fit with a
@@ -111,8 +113,8 @@ correction is not small. I did not guess it.
 `data/limit_center_left.csv`: with the S ≥ 0 correction taken out, a_k rises by +0.10 (k = 1) to +0.34 (k = 100) and b
 is the same. a_k is 2.9 at k = 1, 9.2 at 50 and 8.5 at 100 against 2.8, 8.9, 8.2: still far from constant, and not a
 function of θ₀ (0.0378 at k = 50, 0.0337 at 100, a_k falls) or of ℓ = ln(2ω/θ₀) (6.40 and 6.82) alone. The S < 0 part,
-not derived, is the larger one: with the state's own C² on −0.7S₀ ≤ S ≤ 0 the size moves by −0.51 (solution 24) against
-+0.38 from S ≥ 0.
+not derived, is not small: the state's own C² on −0.5S₀ ≤ S ≤ 0 moves the size by −0.15 to −0.22 at the four full
+finite-D states, against +0.53 to +0.63 from S ≥ 0 (`data/limit_center_measured.csv`), and the series stop at −0.7S₀.
 
 ## 7. The law
 
