@@ -14,6 +14,7 @@ R0 + (1 + Z + C tau) tau, R0 = |X' F(x_i)|_* of the node's refined centre and ta
 Hypotheses (named, not proved here): H_g, |g| <= B_g on the ellipse, B_g from the same terms continued to every k; K Z2 at the box's sup; R0 at every node. The arithmetic of the test
 (Z, C, R, the margin) is in arb at 200 bits with every input rounded up; the inputs of `box` are float64 numbers, so the acceptance run is *numerical evidence*. Run from solver/inner_conv."""
 import json
+import math
 import os
 import sys
 
@@ -38,7 +39,7 @@ KMAX = 200
 
 
 def ell_g(most, cn, N):
-    """(v, d, rho, B, eps) of nk_box.py's inequality. With --Bg=: B = Bg most on the ellipse rho = --rhog, the hypothesis H_g (not proved: proof/A_far_box.md section 5.2); else B from the interpolant's coefficients (the review's flaw)"""
+    """(v, d, rho, B, eps; cn may be None with --Bg) of nk_box.py's inequality. With --Bg=: B = Bg most on the ellipse rho = --rhog, the hypothesis H_g (not proved: proof/A_far_box.md section 5.2); else B from the interpolant's coefficients (the review's flaw)"""
     if BG is None: return bp.ell_bound(most, cn)
     best = (np.inf, None, None, None, None); B = BG * most
     for d in range(1, N):
@@ -253,7 +254,9 @@ def check():
 # ---------------------------------------------------------------- the acceptance run on one piece
 def box():
     """--ea= --eb= --N= --Ks= --J= --M= --Jc= --Mc= --M2q= --cap= --d2= --start= --tmp= [--out=]: as far_box_plan.box_run, with the centre's whole weighted vector (block and the rows outside it), the test above"""
-    ea, eb, N = float(KW["ea"]), float(KW["eb"]), int(KW["N"]); J, M = int(KW.get("J", 60)), int(KW.get("M", 21)); Jc, Mc = int(KW.get("Jc", J)), int(KW.get("Mc", M + 4)); Ks = [int(v) for v in str(KW.get("Ks", "4,5,6")).split(",")]
+    ea, eb, N = float(KW["ea"]), float(KW["eb"]), int(KW["N"]); global RHOG
+    if "rhog" not in KW: t_ = (ea + eb) / (eb - ea); RHOG = min(10.0, 0.97 * (t_ + math.sqrt(t_ * t_ - 4)) / 2)
+    J, M = int(KW.get("J", 60)), int(KW.get("M", 21)); Jc, Mc = int(KW.get("Jc", J)), int(KW.get("Mc", M + 4)); Ks = [int(v) for v in str(KW.get("Ks", "4,5,6")).split(",")]
     Kx = int(KW["Kx"]) if "Kx" in KW else None
     check_lemma(); check_defect()
     if not ok_all[0]: print("the planted checks of the lemmas failed: exit 1"); return 1
@@ -303,7 +306,9 @@ def box():
             cn = bp.cheb_coeff_norms(desc(f), bp.opn); sup[key] = ell_g(most[key], cn, N)[0]
         del fa, fb
         adag = most["a_dag"] * bp.ez_factor(K - 1, N) if K - 1 < N else np.inf; kz2 = max(b.kz2 for b in nodes_); dH = max(b.dH for b in nodes_)
+        if BG is not None: kz2, dH = ell_g(kz2, None, N)[0], ell_g(dH, None, N)[0]
         bq = [per[i]["a_dag"] * np.sqrt(2) * min(op * np.exp(-g * (M2q + 1 - M)) for op, g in zip(bd.ops, bp.SIGS) if g <= cap + 1e-12) for i, bd in enumerate(nodes_)]; bQ = max(bq) * bp.ez_factor(K - 1, N)
+        if BG is not None: bQ = ell_g(bQ, None, N)[0]
         a = sup["a"] + adag * 4.06e-10; bN = sup["bN"] + adag * 3.93e-10; c = cd_info["c"] + bp.LOSS["c_add"]; dN = cd_info["dN"] + bp.LOSS["d_add"]
         qd = dict(a=a, adag=adag, bN=bN, bQ=bQ, c=c, dN=dN, d2=d2, dH=dH, kz2=kz2); br = BoxR(nB, nF, Kc, N, rnode, rrest, a); t = closing(qd, br)
         rec = dict(variant=label, K=K, Kc=Kc, R_NODE=rnode, R_REST=rrest, R_source=rsrc, R_allowed=None if t is None else t["R"] * t["margin"], **qd, closes=bool(t is not None and t["ok"]), test=None if t is None else {k: v for k, v in t.items() if k != "arb"}, defect=br.info)

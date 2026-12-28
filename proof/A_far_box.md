@@ -23,10 +23,13 @@ part with (|Xr||Vi| + |Xi||Vr|). The vector (|xr||vr| + |xi||vi|, |xr||vi| + |xi
 
 **Using it with floats.** |X||V| is itself a float product of moduli (hypot, relative error 4u each). The program
 multiplies the float product by (1 + 4u)²/(1 − γ_k), which bounds the exact |X||V|, and adds 4(k + 1)·2⁻¹⁰⁷⁴ per entry
-for underflow (2⁻¹⁴⁹ for float32). It raises `OverflowError` if an entry is not finite or max|X| max|V| k ≥ 2¹⁰⁰⁰. If
+for underflow (2⁻¹⁴⁹ for float32). The hypot of a subnormal entry is rounded to the grid 2⁻¹⁰⁷⁴ and not to 4u relative,
+so each entry of the product of moduli gains 0.505·2⁻¹⁰⁷⁴ (Σ_j |X_ij| + Σ_j |V_jl|) (with 2⁻¹⁴⁹ in float32); the bound's own
+sums, formed in float, are multiplied by 1 + γ_{k+2}, and the same factor multiplies the radii terms of the ball branch.
+Both are checked against a worst-case rounding product (`mm=`), mutations `nohypot` and `nomargin`. It raises `OverflowError` if an entry is not finite or max|X| max|V| k ≥ 2¹⁰⁰⁰. If
 X and V are balls of radii rX and rV the bound gains rX(|V| + rV) + |X|rV. Checks (`far_box_bn.py check`): random,
-cancelling-pair and planted complex64 products; balls; the small case. Mutations `nobound`, `modulus`, `single` and
-`noradius` each exit 1; the base exits 0. BLAS of the tests: numpy 2.5.4 with scipy-openblas 0.3.34.106.0.
+cancelling-pair and planted complex64 products; balls; the small case. Mutations `nobound`, `modulus`, `single`, `noradius`,
+`nohypot` and `nomargin` each exit 1; the base exits 0. BLAS of the tests: numpy 2.5.4 with scipy-openblas 0.3.34.106.0.
 
 What it adds to b_N: [far_box_bn_estimate.csv](../solver/inner_conv/data/far_box_bn_estimate.csv), four cases
 (*numerical evidence*, measured). The row "D100 extrapolated" is an **extrapolation** from the four cases (their largest
