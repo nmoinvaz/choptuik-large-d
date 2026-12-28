@@ -406,6 +406,8 @@ mod tests {
             check::<8, 4>(len, 4);
             check::<10, 4>(len, 5);
             check::<11, 3>(len, 6);
+            check::<5, 8>(len, 7);
+            check::<6, 8>(len, 8);
         }
     }
 
