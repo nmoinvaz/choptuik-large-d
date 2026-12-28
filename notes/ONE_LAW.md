@@ -6,10 +6,11 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 **Verdict.** Half. Both disturbances obey one first-order equation, the eikonal of
 [LIMIT_CURVE_SECOND.md](LIMIT_CURVE_SECOND.md) (*checked symbolically*), and the shared scaling is its pole structure.
 The laws do not come from one center: the echo-free center is the straight line c² = 1 + r²u, the echoing one is
-Halldórsson's curve. They differ in the harmonic (0 against 1), in the number of conditions (1 against 2), in the
-source (a simple zero of c², fixed, against a zigzag with a free shape) and in turns per number (half against whole).
-At small x both read rate² = (8/C²′(0)) · (turns per number) · n x, with 2.000 and 1.893. A winding solution cannot be
-placed by the leading laws (section 4).
+Halldórsson's curve. They differ in the harmonic (0 against 1), in the number of conditions (1 against 2), in the source
+(a simple zero of c², fixed, against a zigzag with a free shape) and in turns per number (half against whole). At small
+x both read rate² = (8/C²′(0)) · (turns per number) · n x, with 2.000 and 1.893. A winding solution cannot be placed by
+the leading laws (section 4). On solved echoing solutions the scaling is only approached: the best power of n is 0.63 at
+numbers 5 to 11 and 0.81 at 20 to 50, as the period law itself gives there (section 5).
 
 ## 1. The two families side by side
 
@@ -87,8 +88,22 @@ Chord scatter: rms of ln(rate²/n^a) about the chord of its two neighbors in ln(
 Echo-free: 42 new numbers solved at fixed Q = 1/16 to 7/8, j 20 to 1280 (38 accepted, residual below 10⁻⁹); the valley
 at 1.5 times its least is one grid point (step 0.05). Echoing: not a collapse at (1, 1). The best a rises with the
 lowest number kept: 0.546, 0.598, 0.624, 0.642, 0.664, 0.679, 0.688 for k ≥ 3 to 9. Only k = 8 to 11 are in the k ≥ 8
-set, so b is not constrained (rms 0.0525 to 0.0541 over b at a = 1). A slow approach and an exponent below 1 cannot be
-told apart for k ≤ 11. The approach to F(k/n) at fixed x (`echo`, Δ√n/F − 1, miss; 1/ω):
+set, so b is not constrained (rms 0.0525 to 0.0541 over b at a = 1). From k ≤ 11 alone a slow approach and an exponent
+below 1 cannot be told apart.
+
+**With the solutions up to number 50** (`far`, `one_law_far.csv`; `--mutate=far` exits 1). The period law of
+`limit_next.py` tends to (1, 1) by construction. At the same points it has the same low exponents as the solves, so they
+are what its slow approach gives, and they rise with the numbers:
+
+| numbers | points | best (a, b), solves | best (a, b), period law |
+|---|---|---|---|
+| 5 to 11 | 328 | (0.631, 1.016) | (0.611, 1.074) |
+| 8 to 11 | 122 | (0.679, 1.030) | (0.664, 1.072) |
+| 15 to 50 | 34 | (0.788, 1.002) | (0.785, 1.000) |
+| 20 to 50 | 21 | (0.811, 0.987) | (0.806, 0.981) |
+
+b, the power of n beside the number, is 1 to 0.02 once the numbers span more than a factor 3. The approach to F(k/n) at
+fixed x (`echo`, Δ√n/F − 1, miss; 1/ω):
 
 | x | k = 5 | k = 8 | k = 11 | line (5, 11) at 1/ω = 0 | power of 1/ω |
 |---|---|---|---|---|---|

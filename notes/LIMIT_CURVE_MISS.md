@@ -31,11 +31,13 @@ The file has 501 rows of 14 solutions (the table shows 3). Of 508 solved in rang
 tenth of the miss (misses under 0.005%) and **4 are set aside as suspect**, kept in `_all.csv` and left out of every
 fit: solution 15 at D 52.09, 50.34, 47.18 and solution 40 at D 514.7. For solution 15 dΔ/dD is 0.020, 0.056, 0.026 over
 D 54 to 52, 52 to 50, 50 to 47 and the miss +1.06, −1.27, −0.44 between neighbors at +0.57 and +0.37; for solution 40 it
-is −0.28 between +0.14 and +0.18. They need a new solve. The opening table again
-(`again`, error 0.002 to 0.003%): x = 0.10, solution 40 +0.204; 0.1875, solutions 9, 11 +0.017, +0.093; 0.20, solutions
-9, 11, 15 +0.091, +0.152, +0.222; 0.285, same +0.681, +0.620, +0.556. At x = 0.285 the miss times ω is
-1.71 to 2.08 for solutions 3 to 15 (`slope`) and the local exponent of the fall in ω goes 1.8, 1.8, 1.8, 1.6, 1.5, 1.4,
-1.3, 0.9 for solutions 5 to 11 and 15: slower than ω⁻², drifting to ω⁻¹ and below.
+is −0.28 between +0.14 and +0.18. They need a new solve. For solution 15 the walk with 57 points in the echo and 1000
+series coefficients follows a smooth curve down to D 53.0 and leaves it below (a later solve at D 52.01 is off by 0.3%
+as well); 73 points give the same Δ at D 53.97 to 2×10⁻⁵. The opening table again (`again`, error 0.002 to 0.003%): x =
+0.10, solution 40 +0.204; 0.1875, solutions 9, 11 +0.017, +0.093; 0.20, solutions 9, 11, 15 +0.091, +0.152, +0.222;
+0.285, same +0.681, +0.620, +0.556. At x = 0.285 the miss times ω is 1.71 to 2.08 for solutions 3 to 15 (`slope`) and
+the local exponent of the fall in ω goes 1.8, 1.8, 1.8, 1.6, 1.5, 1.4, 1.3, 0.9 for solutions 5 to 11 and 15: slower
+than ω⁻², drifting to ω⁻¹ and below.
 
 ## 2. The order (item 2)
 
@@ -85,8 +87,9 @@ limit curve, so ν and x are one variable to leading order, and θ₀ is a funct
 
 By the bar the miss collapses on ν/θ₀, x, 1/n and ω, the size gap on ω only, and ν alone neither (shuffled p = 0.25,
 0.14). No candidate leaves under 31% of the spread, and the state gaps collapse on none (θ₀ alone gets 0.55 for the
-phase gap). **Wrong in LIMIT_CURVE_LEFT.md:** a phase gap of 0.043 to 0.045 ν/θ₀ does not hold. The ratio of the
-phase gap in turns to ν/θ₀ is 0.0007 to 0.0087 at the 21 states; 0.043 to 0.049 is the gap at solution 10, D 67 to 100.
+phase gap). **LIMIT_CURVE_LEFT.md's phase gap of 0.043 to 0.045 ν/θ₀ is in radians** and is the value at x ≤ 0.05 only:
+0.043, 0.043 and 0.045 at solutions 10, 15 and 20 (D 300, 302, 402). It is 0.049 to 0.055 at solutions 30 to 50 there,
+0.033 to 0.043 at x of about 0.1, and falls to 0.005 at solution 15, D 54. So it is no law either.
 
 ## 4. The term (item 4)
 

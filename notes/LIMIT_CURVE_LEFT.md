@@ -87,7 +87,8 @@ Sizes below are at the 16 states of `measured.txt`; gap = what `limit_meas.py` p
   needs a finite-D state against a D = ∞ state at the same ω; none is stored.
 - **For the constant C the ν-dependence of the amplitude is only through the cone:** the growing branch over its
   two-term WKB form is 1/(1 − S) at any ν (2.9×10⁻³), so ν enters through S* and the layer constant ½.
-- **Observed, not derived:** phase gap ≈ 0.043 to 0.045 ν/θ₀ at solutions 10, 15, 20 (n ≥ 150).
+- **Observed, not derived:** phase gap in radians ≈ 0.043 to 0.045 ν/θ₀ at solutions 10, 15, 20 for k/n ≤ 0.05 (n = 298
+  to 400). Elsewhere the factor runs from 0.005 to 0.055 ([LIMIT_CURVE_MISS.md](LIMIT_CURVE_MISS.md) 3).
 
 *Forecast (`forecast.md`, 09:23 UTC, before the comparison).* (1) Slope term 5 to 10 times the gap, so worse:
 **confirmed**, 4 to 9 times. (2) Exact tail closes 5 to 25% of the phase gap: **refuted**, the derived Y term adds

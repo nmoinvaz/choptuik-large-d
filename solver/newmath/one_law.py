@@ -6,10 +6,12 @@
     one_law.py echo [--out=FILE]                  echoing periods against the limit curve F(k/n), the miss against 1/omega; writes one_law_echo.csv
     one_law.py center [--out=FILE]                the echo-free center c^2 = 1 + Q x^2 against no_echo.center; the eikonal of both families (sympy); writes one_law_center.csv
     one_law.py conditions [--out=FILE]            phase condition with the linear center against the solved echo-free numbers; the two laws side by side; writes one_law_conditions.csv
+    one_law.py far [--out=FILE]                   the best (a, b) of the echoing solutions up to number 50 beside that of the period law at the same points; writes one_law_far.csv
     one_law.py check [--mutate=NAME]              every check above with a pass line; exit 1 on a failure
 
 Controls (each must make check exit 1): --mutate=blind (collapse search fixed at (1, 1) on planted (0.7, 1.3) data), shuffle (numbers shuffled among the points),
-center (slope of the linear center 2.2 in place of 2), eikonal (a sign of the cone term turned), parity (half turns counted as whole turns).
+center (slope of the linear center 2.2 in place of 2), eikonal (a sign of the cone term turned), parity (half turns counted as whole turns),
+far (the solved rate^2 times n^-0.1).
 
 Notation: n = D - 2, Q = r^2/n, q = 1 - Q, x = number/n, nu = omega^2/n.  Echoing (EVEN_SPACING.md 7): disturbance exp(-Lambda), Lambda' = -c^2/(2 u (u - c^2/n)) in u = xi^2 with the
 period-mean c^2; echo-free: exp(omega_ef), omega_ef = N ln(1 + q z) - (n/2) ln zeta (NO_ECHO_LARGE_D.md step 0).  Status words of AGENTS.md.
@@ -502,10 +504,36 @@ def conditions():
     return 1 if bad else 0
 
 
+MISS = os.path.join(ROOT, "solver", "inner_conv", "data", "limit_miss_table.csv")
+FAR = ((3, 11), (5, 11), (8, 11), (8, 50), (15, 50), (20, 50))
+
+
+def far():
+    """the period law tends to (1, 1) by construction: at finite numbers its best (a, b) says how low a slow approach alone puts a"""
+    with open(MISS) as h:
+        T = [d for d in csv.DictReader(h) if d["Delta_law"] and d["suspect"] == "0" and 0.02 < float(d["x"]) < 0.5]
+    rows, bad = [], 0
+    print("   numbers  points   solves: best a, b, rms        period law: best a, b, rms")
+    for lo, hi in FAR:
+        S = [d for d in T if lo <= int(d["solution"]) <= hi]
+        res = []
+        for col in ("Delta_solved", "Delta_law"):
+            f = -0.1 if mutate == "far" and col == "Delta_solved" else 0.0
+            (r, a, b), _ = scan([(float(d["D"]) - 2, int(d["solution"]), (2 * math.pi / float(d[col])) ** 2 * (float(d["D"]) - 2) ** f) for d in S])
+            res += [f"{a:.3f}", f"{b:.3f}", f"{r:.4f}"]
+        ok = abs(float(res[0]) - float(res[3])) < 0.05
+        bad += not ok
+        rows.append([lo, hi, len(S)] + res)
+        print(f"{'ok  ' if ok else 'FAIL'} {lo:2d}-{hi:2d}  {len(S):5d}    " + "  ".join(res[:3]) + "          " + "  ".join(res[3:]))
+    write_csv(out("far", "one_law_far.csv"), ["number_from", "number_to", "points", "a_solved", "b_solved", "rms_solved", "a_law", "b_law", "rms_law"], rows)
+    print("PASS" if not bad else "FAIL")
+    return 1 if bad else 0
+
+
 def check():
     """every command with its pass line; the planted checks come first inside collapse"""
     bad = 0
-    for name, fn in (("center", center), ("collapse", collapse), ("conditions", conditions), ("echo", echo)):
+    for name, fn in (("center", center), ("collapse", collapse), ("conditions", conditions), ("echo", echo), ("far", far)):
         print(f"== {name}")
         r = fn()
         bad += r != 0
@@ -515,4 +543,4 @@ def check():
 
 if __name__ == "__main__":
     cmd = args[0] if args else "check"
-    sys.exit({"solve": solve, "collapse": collapse, "echo": echo, "center": center, "conditions": conditions, "check": check}[cmd]())
+    sys.exit({"solve": solve, "collapse": collapse, "echo": echo, "center": center, "conditions": conditions, "far": far, "check": check}[cmd]())
