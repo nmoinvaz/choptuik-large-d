@@ -151,9 +151,32 @@ def guess():
     return rows
 
 
+def ratios():
+    """at a D where solutions_all_D.csv and plateau.csv both have rows for four neighboring solutions j .. j + 3 at that very D (no interpolation): the guess
+    step_i = s + a d_(i+1) gives (t_(j+2) - t_(j+1)) / (t_(j+1) - t_j) = (d_(j+3) - d_(j+2)) / (d_(j+2) - d_(j+1)) with no s and no a; print both sides, and the
+    1/k^p value for p = 1 and 2"""
+    P = {}; Dd = {}
+    for r in csv.DictReader(open(CSV_ALL)):
+        if r["best"] == "1" and r["D"] != "inf" and r["grade"] == "solved": P[(int(r["solution"]), float(r["D"]))] = float(r["Delta"])
+    for r in csv.DictReader(open(CSV_PLATEAU)): Dd[(int(r["solution"]), float(r["D"]))] = float(r["dmin"])
+    out = []
+    for D in sorted({d for _, d in Dd}):
+        ks = sorted(k for k in range(2, 20) if (k, D) in P and (k, D) in Dd)
+        run = [k for k in ks if all(q in ks for q in range(k, k + 4))]
+        for j in run[:1]:
+            n = D - 2; t = {q: (P[(q + 1, D)] - P[(q, D)]) * n ** 1.5 for q in range(j, j + 3)}; d = {q: Dd[(q, D)] for q in range(j, j + 4)}
+            lhs = (t[j + 2] - t[j + 1]) / (t[j + 1] - t[j]); rhs = (d[j + 3] - d[j + 2]) / (d[j + 2] - d[j + 1])
+            pw = [((j + 2.5) / (j + 1.5)) ** -(p + 1) for p in (1, 2)]
+            out.append((D, j, lhs, rhs, *pw))
+            print(f"D {D:g}, solutions {j}..{j + 3}: ratio of step differences {lhs:+.3f}; the guess's {rhs:+.3f}; 1/k: {pw[0]:.3f}, 1/k^2: {pw[1]:.3f}")
+    if not out: print("no D with four neighboring solutions in both tables at one D")
+    return out
+
+
 if __name__ == "__main__":
     o = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     if "planted" in sys.argv: sys.exit(1 if planted() else 0)
     if "guess" in sys.argv: guess(); sys.exit(0)
+    if "ratios" in sys.argv: ratios(); sys.exit(0)
     if "table" in sys.argv: table(o.get("out", OUT)); sys.exit(0)
     print(__doc__); sys.exit(2)
