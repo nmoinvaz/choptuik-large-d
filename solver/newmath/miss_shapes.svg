@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="458" viewBox="0 0 860 458" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="860" height="458" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Does the shape of the misses help? Where a rule is smooth in k, yes</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Worst miss on left-out values, in % of the quantity, log axis. Orange: the rule in use. Blue: with the bend carried on from three rows.</text>
+<line x1="300.0" y1="86.0" x2="300.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="300.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.001</text>
+<line x1="322.4" y1="86.0" x2="322.4" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="322.4" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.002</text>
+<line x1="351.9" y1="86.0" x2="351.9" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="351.9" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.005</text>
+<line x1="374.3" y1="86.0" x2="374.3" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="374.3" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="396.6" y1="86.0" x2="396.6" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="396.6" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="426.2" y1="86.0" x2="426.2" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="426.2" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="448.6" y1="86.0" x2="448.6" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="448.6" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="470.9" y1="86.0" x2="470.9" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="470.9" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="500.5" y1="86.0" x2="500.5" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="500.5" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="522.9" y1="86.0" x2="522.9" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="522.9" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="545.2" y1="86.0" x2="545.2" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="545.2" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="574.8" y1="86.0" x2="574.8" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="574.8" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="597.1" y1="86.0" x2="597.1" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="597.1" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="619.5" y1="86.0" x2="619.5" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="619.5" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="649.1" y1="86.0" x2="649.1" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="649.1" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="671.4" y1="86.0" x2="671.4" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="671.4" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="693.8" y1="86.0" x2="693.8" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="693.8" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<line x1="723.4" y1="86.0" x2="723.4" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="723.4" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="745.7" y1="86.0" x2="745.7" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="745.7" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="768.1" y1="86.0" x2="768.1" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="768.1" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
+<line x1="797.6" y1="86.0" x2="797.6" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="797.6" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
+<line x1="820.0" y1="86.0" x2="820.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="820.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
+<line x1="300.0" y1="370.0" x2="820.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="294.0" y="374.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="300.0" y1="313.2" x2="820.0" y2="313.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="294.0" y="317.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="300.0" y1="256.4" x2="820.0" y2="256.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="294.0" y="260.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="300.0" y1="199.6" x2="820.0" y2="199.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="294.0" y="203.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="300.0" y1="142.8" x2="820.0" y2="142.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="294.0" y="146.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="300.0" y1="86.0" x2="820.0" y2="86.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="294.0" y="90.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="300.0" y1="370.0" x2="820.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<line x1="300.0" y1="86.0" x2="300.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<text x="560.0" y="404.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">worst miss on left-out values (%)</text>
+<text x="282.0" y="228.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 282.0 228.0)">entry</text>
+<text x="16.0" y="110.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="bold">a  period law, solutions 6 to 11</text>
+<line x1="350.0" y1="106.0" x2="559.4" y2="106.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="559.4" cy="106.0" r="5" fill="#eb6834"><title>a6-11: rule 3.1%</title></circle>
+<circle cx="477.8" cy="106.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>a6-11: bend, v = k: 0.247%</title></circle>
+<circle cx="350.0" cy="106.0" r="5" fill="#2a78d6"><title>a6-11: bend, variable chosen from earlier rows: 0.00471%</title></circle>
+<text x="16.0" y="134.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="bold">a  period law, solutions 15 to 50</text>
+<line x1="369.1" y1="130.0" x2="504.7" y2="130.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="504.7" cy="130.0" r="5" fill="#eb6834"><title>a15-50: rule 0.57%</title></circle>
+<circle cx="474.1" cy="130.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>a15-50: bend, v = k: 0.22%</title></circle>
+<circle cx="369.1" cy="130.0" r="5" fill="#2a78d6"><title>a15-50: bend, variable chosen from earlier rows: 0.00852%</title></circle>
+<text x="16.0" y="158.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">d  step between solutions (not shown to help)</text>
+<line x1="386.3" y1="154.0" x2="514.1" y2="154.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="514.1" cy="154.0" r="5" fill="#eb6834"><title>d: rule 0.762%</title></circle>
+<circle cx="398.3" cy="154.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>d: bend, v = k: 0.021%</title></circle>
+<circle cx="386.3" cy="154.0" r="5" fill="#2a78d6"><title>d: bend, variable chosen from earlier rows: 0.0145%</title></circle>
+<text x="16.0" y="182.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="bold">b  Delta at D = inf, to 100</text>
+<line x1="362.4" y1="178.0" x2="432.9" y2="178.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="432.9" cy="178.0" r="5" fill="#eb6834"><title>b: rule 0.0616%</title></circle>
+<circle cx="416.2" cy="178.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>b: bend, v = k: 0.0367%</title></circle>
+<circle cx="362.4" cy="178.0" r="5" fill="#2a78d6"><title>b: bend, variable chosen from earlier rows: 0.00692%</title></circle>
+<text x="16.0" y="206.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">e3 walk's u0 (not shown to help)</text>
+<line x1="563.1" y1="202.0" x2="602.2" y2="202.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="602.2" cy="202.0" r="5" fill="#eb6834"><title>e3: rule 11.7%</title></circle>
+<circle cx="604.2" cy="202.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>e3: bend, v = k: 12.4%</title></circle>
+<circle cx="563.1" cy="202.0" r="5" fill="#2a78d6"><title>e3: bend, variable chosen from earlier rows: 3.48%</title></circle>
+<text x="16.0" y="230.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">e2 walk's cone_min (not shown to help)</text>
+<line x1="566.3" y1="226.0" x2="595.0" y2="226.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="595.0" cy="226.0" r="5" fill="#eb6834"><title>e2: rule 9.36%</title></circle>
+<circle cx="580.9" cy="226.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>e2: bend, v = k: 6.05%</title></circle>
+<circle cx="566.3" cy="226.0" r="5" fill="#2a78d6"><title>e2: bend, variable chosen from earlier rows: 3.85%</title></circle>
+<text x="16.0" y="254.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">e1 walk's cone_max (not shown to help)</text>
+<line x1="591.3" y1="250.0" x2="615.6" y2="250.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="615.6" cy="250.0" r="5" fill="#eb6834"><title>e1: rule 17.7%</title></circle>
+<circle cx="609.0" cy="250.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>e1: bend, v = k: 14.4%</title></circle>
+<circle cx="591.3" cy="250.0" r="5" fill="#2a78d6"><title>e1: bend, variable chosen from earlier rows: 8.34%</title></circle>
+<text x="16.0" y="278.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">f  Cauchy exponent (not shown to help)</text>
+<line x1="451.7" y1="274.0" x2="452.5" y2="274.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="452.5" cy="274.0" r="5" fill="#eb6834"><title>f: rule 0.113%</title></circle>
+<circle cx="451.0" cy="274.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>f: bend, v = k: 0.108%</title></circle>
+<circle cx="451.7" cy="274.0" r="5" fill="#2a78d6"><title>f: bend, variable chosen from earlier rows: 0.11%</title></circle>
+<text x="16.0" y="302.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">c  polynomial in D, 30% out (not shown to help)</text>
+<line x1="752.1" y1="298.0" x2="744.4" y2="298.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="744.4" cy="298.0" r="5" fill="#eb6834"><title>c: rule 960%</title></circle>
+<circle cx="817.3" cy="298.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>c: bend, v = k: 9.19e+03%</title></circle>
+<circle cx="752.1" cy="298.0" r="5" fill="#2a78d6"><title>c: bend, variable chosen from earlier rows: 1.22e+03%</title></circle>
+<text x="16.0" y="326.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">c3 8 solves per solution (not shown to help)</text>
+<line x1="422.7" y1="322.0" x2="403.4" y2="322.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="403.4" cy="322.0" r="5" fill="#eb6834"><title>c3: rule 0.0247%</title></circle>
+<circle cx="541.5" cy="322.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>c3: bend, v = k: 1.78%</title></circle>
+<circle cx="422.7" cy="322.0" r="5" fill="#2a78d6"><title>c3: bend, variable chosen from earlier rows: 0.0449%</title></circle>
+<text x="16.0" y="350.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">c2 polynomial in D, 10% out (not shown to help)</text>
+<line x1="577.6" y1="346.0" x2="548.9" y2="346.0" stroke="#e7e6e2" stroke-width="3"/>
+<circle cx="548.9" cy="346.0" r="5" fill="#eb6834"><title>c2: rule 2.24%</title></circle>
+<circle cx="621.0" cy="346.0" r="4" fill="none" stroke="#2a78d6" stroke-width="2"><title>c2: bend, v = k: 20.9%</title></circle>
+<circle cx="577.6" cy="346.0" r="5" fill="#2a78d6"><title>c2: bend, variable chosen from earlier rows: 5.45%</title></circle>
+<text x="16.0" y="446.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/miss_shapes.py; filled blue: carry-on variable chosen from the rows before; ring: k</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="446" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

@@ -1,0 +1,17 @@
+entry,solution,D,place,rule_forecast,bend_forecast,bend_forecast_v_k,plain_polynomial,stored_fit_forecast,variable,rows_used,note,stored_beyond_table
+a,15,39.5,x=0.4000,2.57226,2.54515,2.54237,2.55095,2.54404,sqrt,9 10 11,the three rows below,
+a,50,502,x=0.1000,0.77751,0.77576,0.77603,0.77856,0.77586,sqrt,20 30 40,the three rows below,
+a,20,60,x=0.3448,2.05910,2.04494,2.03628,2.06729,2.04414,sqrt,9 10 11,nearest rows that reach the place,
+b,110,inf,s=0.138,0.390738,0.390715,0.390715,0.389853,,ln B,32.0 40.0 50.0,windows B (fit to B/2..B),0.390738
+b,125,inf,s=0.322,0.369055,0.369015,0.369015,0.368236,,ln B,32.0 40.0 50.0,windows B (fit to B/2..B),0.369055
+b,150,inf,s=0.585,0.339943,0.339859,0.339859,0.339190,,ln B,32.0 40.0 50.0,windows B (fit to B/2..B),0.339943
+b,175,inf,s=0.807,0.316929,0.316785,0.316785,0.316200,,ln B,32.0 40.0 50.0,windows B (fit to B/2..B),0.316929
+b,200,inf,s=1.000,0.298127,0.297962,0.297962,0.297444,,ln B,32.0 40.0 50.0,windows B (fit to B/2..B),0.298127
+c,4,4.872,below 5.08,,,,,,,,"not given: the polynomial's extrapolation missed by 2% to 960% in the test (c, c2) and the bend did not help",
+c,5,5.925,below 6.25,,,,,,,,"not given: the polynomial's extrapolation missed by 2% to 960% in the test (c, c2) and the bend did not help",
+c,6,7.500,below 8,,,,,,,,"not given: the polynomial's extrapolation missed by 2% to 960% in the test (c, c2) and the bend did not help",
+c,7,10.110,below 10.9,,,,,,,,"not given: the polynomial's extrapolation missed by 2% to 960% in the test (c, c2) and the bend did not help",
+c,8,13.710,below 14.9,,,,,,,,"not given: the polynomial's extrapolation missed by 2% to 960% in the test (c, c2) and the bend did not help",
+c,9,17.400,below 19,,,,,,,,"not given: the polynomial's extrapolation missed by 2% to 960% in the test (c, c2) and the bend did not help",
+c,10,18.750,below 20.5,,,,,,,,"not given: the polynomial's extrapolation missed by 2% to 960% in the test (c, c2) and the bend did not help",
+c,11,21.900,below 24,,,,,,,,"not given: the polynomial's extrapolation missed by 2% to 960% in the test (c, c2) and the bend did not help",
