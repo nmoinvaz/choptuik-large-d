@@ -3235,8 +3235,9 @@ spot (`notes/DIRECTION_REVIEW.md` §2.3 and §4).
 - **Read as LaTeX** (the arXiv e-print, `curl`, 2026-12-24; quotes are verbatim, with the math rendered in Unicode, and
   each was checked by a script against the source). AGENTS.md says the shell reaches no website, but on this machine it
   reached arxiv.org, inspirehep.net, api.crossref.org and export.arxiv.org again.
-- **Not obtained:** Bland's thesis; Choptuik 1993; Straumann and Zhou 1990;
-  Bartnik and McKinnon 1988; Hunter 1977; Celletti and Chierchia's papers (records only).
+- **Not obtained:** Choptuik 1993; Straumann and Zhou 1990; Bartnik and McKinnon 1988; Hunter 1977; Celletti and
+  Chierchia's papers (records only). Bland's thesis was read in the #1152 addendum above (B1), and not opened again
+  here.
 - **Text addressed to an AI agent:** none. Six sources state their own AI use; one of them (arXiv:2611.07007) cites this
   repository, see L13.
 - **Inferences** are marked *inferred*. "Read" says how deep: *full* is the whole TeX read, *part* means the sections
@@ -3255,7 +3256,7 @@ quotation with its place.
 | L4 | **C. Gundlach, D. Hilditch, J. M. Martín-García**, arXiv:2507.07636 (2025) | TeX (265,898 characters), read in full in #380; here by search for the same words | The same statements, a version later, with the Hunter family, the Bizoń families and the quantized-speed families of the fluid and NLS implosions listed (L21, L24, L28 and others) | The scalar field's second solution | "It is conjectured that there is in fact a countable family of DSS solutions with n unstable modes." (Sec. on vacuum Bianchi IX in 4+1) |
 | L5 | **E. Sorkin, Y. Oren**, Phys. Rev. D 71, 124005 (2005), arXiv:hep-th/0502034 | TeX by search; the abstract | The echoing period Δ in each dimension 4 ≤ D ≤ 11 (their finite-D scan), the first solution only | A second solution at any D. The search found no word for one. | none (no passage on other solutions) |
 | L6 | **J. Bland, B. Preston, M. Becker, G. Kunstatter, V. Husain**, Class. Quantum Grav. 22, 5355 (2005), arXiv:gr-qc/0507088 | TeX by search; the abstract and introduction | γ in 3.5 ≤ D ≤ 14 and the first solution | A second solution | "numerically in terms of a unique, discretely self-similar critical solution which serves as an attractor" (Introduction) |
-| L7 | **J. Bland, G. Kunstatter**, Phys. Rev. D 75, 101501 (2007), arXiv:hep-th/0702226; **T. Taves, G. Kunstatter**, Phys. Rev. D 84, 044034 (2011), arXiv:1105.0878; **Bland's thesis** | The two papers: abstracts and a search of the TeX. The thesis was not found. | γ and Δ at D = 5 and to D = 7 | A second solution | none |
+| L7 | **J. Bland, G. Kunstatter**, Phys. Rev. D 75, 101501 (2007), arXiv:hep-th/0702226; **T. Taves, G. Kunstatter**, Phys. Rev. D 84, 044034 (2011), arXiv:1105.0878; **Bland's thesis** | The two papers: abstracts and a search of the TeX. The thesis was not opened here; the #1152 addendum (B1) read its Ch. 4. | γ and Δ at D = 5 and to D = 7 | A second solution | none |
 | L8 | **D. Garfinkle, C. Cutler, G. C. Duncan**, Phys. Rev. D 60, 104007 (1999), arXiv:gr-qc/9908044 | Abstract and a search of the TeX | A DSS critical solution at D = 6 | A second solution | "The critical solution has discrete self-similarity." (abstract) |
 | L9 | **M. Rozali, B. Way**, JHEP 11, 106 (2018), arXiv:1807.10283  | TeX (46,317 characters): the sections on oscillatons and on Choptuik scaling | A large-D limit of the scalar collapse with a threshold and γ = 1/2; a remark that CSS solutions of the Roberts family have "more than one growing mode" | Any DSS solution, first or second | "perturbations of the Roberts solution contain more than one growing mode" (Oscillatons and Choptuik Scaling) |
 | L10 | **C. R. Clark, G. L. Pimentel**, JHEP 11, 017 (2025), arXiv:2504.10590 | TeX (255,286 characters): Introduction and Section 2 by search | The CSS solution at D = ∞ and its perturbation spectrum, with a statement of the universality picture for DSS | A DSS solution; a second one | "The critical manifold has codimension 1 and contains a single, unique attractor." (Introduction and Summary) |
@@ -3457,8 +3458,9 @@ in `bib_inspire.txt`, `bib_arxiv.txt` and `bib_crossref.txt` on the sprite.
 
 ### Gap statement
 
-- **Not obtained.** Bland's thesis. Choptuik 1993, Bartnik–McKinnon, Straumann–Zhou,
-  Hunter 1977, Celletti–Chierchia, Koike–Hara–Adachi on the relativistic Hunter family.
+- **Not obtained.** Choptuik 1993, Bartnik–McKinnon, Straumann–Zhou, Hunter 1977, Celletti–Chierchia,
+  Koike–Hara–Adachi on the relativistic Hunter family. Bland's thesis was read in the #1152 addendum (B1), and not
+  opened again here.
 - **Read in part.** L28: the four bootstrap sections by statements only. L3, L4, L5, L6, L8: by search. L27: the
   resolvent bounds skimmed. L30, L36, L37, L38: the proofs not read. The papers behind the Bartnik–McKinnon total of 2n
   unstable modes (search snippet) were not read.
