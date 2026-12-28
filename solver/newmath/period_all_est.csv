@@ -1,0 +1,24 @@
+form,region,k_lo,k_hi,x_lo,x_hi,est_pct,basis
+A,k3,3,3,0,0.5,0.024,"in-sample worst over the rows of solution 3 (left out alone, loo3, it is far worse)"
+A,k4-11,4,11,0,0.5,0.011,worst over the left-out values of solutions 4 to 11
+A,k15-50,15,50,0,0.5,0.0075,worst over the left-out values of solutions 15 to 50 inside the table's x
+A,k15-50 beyond,15,50,0,0.5,0.017,worst when every row of solutions 15 to 50 above x = 0.07 is left out
+A,k51-100,51,100,0,0.5,0.055,"the larger of the extrapolation folds and half the spread of the 36 admissible fits at solutions 55 to 100, x up to 0.2"
+A,k12-14,12,14,0,0.5,0.011,the larger of the two neighbors
+A,x<0.02,3,11,0,0.02,0.023,worst over solved rows of solutions 3 to 11 below x = 0.02 (period_all_range.csv)
+B01,k3,3,3,0,0.5,0.12,"in-sample worst over the rows of solution 3 (left out alone, loo3, it is far worse)"
+B01,k4-11,4,11,0,0.5,0.046,worst over the left-out values of solutions 4 to 11
+B01,k15-50,15,50,0,0.5,0.07,worst over the left-out values of solutions 15 to 50 inside the table's x
+B01,k15-50 beyond,15,50,0,0.5,0.064,worst when every row of solutions 15 to 50 above x = 0.07 is left out
+B01,k51-100,51,100,0,0.5,0.091,"worst of the extrapolations from solutions up to 11, 15 or 20 to 30, 40 and 50"
+B01,inf,4,100,0,0,0.049,"worst over the D = infinity rows of solutions 4 to 100: left out inside the range, or in the fit"
+B01,k12-14,12,14,0,0.5,0.07,the larger of the two neighbors
+B01,x<0.02,3,11,0,0.02,0.11,worst over solved rows of solutions 3 to 11 below x = 0.02 (period_all_range.csv)
+B001,k3,3,3,0,0.5,0.0037,"in-sample worst over the rows of solution 3 (left out alone, loo3, it is far worse)"
+B001,k4-11,4,11,0,0.5,0.032,worst over the left-out values of solutions 4 to 11
+B001,k15-50,15,50,0,0.5,0.01,worst over the left-out values of solutions 15 to 50 inside the table's x
+B001,k15-50 beyond,15,50,0,0.5,0.059,worst when every row of solutions 15 to 50 above x = 0.07 is left out
+B001,k51-100,51,100,0,0.5,0.064,"worst of the extrapolations from solutions up to 11, 15 or 20 to 30, 40 and 50"
+B001,inf,4,100,0,0,0.01,"worst over the D = infinity rows of solutions 4 to 100: left out inside the range, or in the fit"
+B001,k12-14,12,14,0,0.5,0.032,the larger of the two neighbors
+B001,x<0.02,3,11,0,0.02,0.0049,worst over solved rows of solutions 3 to 11 below x = 0.02 (period_all_range.csv)
