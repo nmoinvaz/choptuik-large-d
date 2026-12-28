@@ -127,8 +127,8 @@ g_rr = a²) reduce to zero; `--map --mutate=map` flips a sign and exits 1. *Chec
 - **Stored states of solution 2 at D ≤ 30,** by the source column of `solutions_all_D.csv`: D 12 to 28.5071, series
   nodes (`all_D_nodes.csv`; states `s2_D<D>_M33_J200_a0.08.npz`, read by `hp/delta_nodes.py --make`; folder not named
   here); D 6.875 to 12, form S (`I1326-dh370`; D 8 in `I1326-s2-mm5`); D 6.15 to 7.5, form A on tilted lines
-  (`I1326-s2-mm5`); D 7.0039 to 8.125 typed from `REPORT_1326d.md`, no state named. I need the raw INDEX.md, and a
-  converter for the series states, which I did not find. Solution 1 at D 20.043653: `up2_D20.0437.npz`
+  (`I1326-s2-mm5`); D 7.0039 to 8.125 typed from [REPORT_1326d.md](REPORT_1326d.md), no state named. I need the raw
+  INDEX.md, and a converter for the series states, which I did not find. Solution 1 at D 20.043653: `up2_D20.0437.npz`
   (`gamma_dd.jsonl`; double-double, M 32).
 
 ## 5. Prior work (no novelty claim)

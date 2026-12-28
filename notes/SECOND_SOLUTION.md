@@ -160,11 +160,11 @@ Each start is a polynomial in 1/(D − 2) through the solved points, and harmoni
 
 ### From D 12 to D 7 on finer grids
 
-Gundlach's form with all harmonics of p1 free, on 64 to 96 points in τ, follows the second solution from D 12 down to
-D 7. The rows are in `hp/data/second_solution_low.csv`, each with its M, its error and what the error is (`err`,
-`err_kind`). They were solved on branch `wip/i1326-scan` (report `REPORT_1326d.md`, commit 2dd7f11eb) and typed from
-that report: the table has no A and no known solution for them, and `second_low_table.py` keeps them and does not
-recompute them. The error is the change from the next smaller grid, not an enclosure.
+Gundlach's form with all harmonics of p1 free, on 64 to 96 points in τ, follows the second solution from D 12 down to D
+7. The rows are in `hp/data/second_solution_low.csv`, each with its M, its error and what the error is (`err`,
+`err_kind`). They were solved on branch `wip/i1326-scan` (report [REPORT_1326d.md](REPORT_1326d.md), commit 2dd7f11eb)
+and typed from that report: the table has no A and no known solution for them, and `second_low_table.py` keeps them and
+does not recompute them. The error is the change from the next smaller grid, not an enclosure.
 
 | D | M | Δ | err | err is |
 |---|---|---|---|---|

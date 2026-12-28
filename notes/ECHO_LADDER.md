@@ -145,6 +145,10 @@ The same test moved 56 rows of solutions 5 and 6 to preliminary. The 28 rows wit
   polynomial in 1/(D − 2) through the nearest solved states.
 - **The held harmonics** follow the last free one: each is tied to the one below, by a table of quotients. Held at fixed
     values they put Δ 10⁻⁴ off at D 51.
+- **Solutions 4 and 5 at large D.** The walks of solution 4 (D 140 to 1291) and solution 5 (D 92 to 200) behind
+  `hp/data/ladder_high_D.csv` are reported in [REPORT_1326hi.md](REPORT_1326hi.md). Their D = ∞ estimates (solution 4:
+  Δ 1.2986141345, a spread over K of 2.15×10⁻⁷) miss the bar of their left-out test, 1.73×10⁻⁹ against 10⁻⁹, so they are
+  estimates, not limits. The scripts, `ladder_high_*.py`, are on branch `wip/i1326-highladder`.
 - **The recipe near D 45** (no file holds these runs): first grid node at x = 0.15, center series of 260 terms, horizon
   series of 500 terms, Möbius horizon variable with parameter 0, tails tied to the solution's own quotients.
 
