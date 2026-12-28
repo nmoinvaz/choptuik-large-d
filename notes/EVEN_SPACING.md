@@ -236,5 +236,6 @@ corrections to the solved periods of solutions 3 to 11. Misses in percent (`limi
 It is a draw: root mean square 0.09% for the law and 0.08% for the fit. The law's miss grows with the solution's number
 at a fixed k/n, so a small term is still missing.
 
-**Open.** The two numbers left over at D = ∞ are not derived, and neither is their change with D. A bound on any of the
-neglected terms is missing.
+**Open.** The two numbers left over at D = ∞ are not derived, and neither is their change with D.
+[LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) splits them into terms: the largest unknown one is the center's own
+correction of relative size 1/n. A bound on any of the neglected terms is missing.
