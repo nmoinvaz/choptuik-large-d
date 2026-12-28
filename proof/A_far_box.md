@@ -407,7 +407,7 @@ interpolant of the nodes' centres (K_c terms), X′(e) that of the approximate i
 (H_g) the bound B of 5.2 and (H_f) the field constants of 5.4 hold. If every node's constants are certified in balls, and
 the test of 4.1 closes with the box constants, then for every e in the box the solution x*(e) of the finite-D equations
 lies in |x − x̄(e)|_* ≤ r = 2R/(1 − Z) (*conditional* on H_g and H_f; the closing test itself is *proved*, Lemma 2 of
-A_all.md). With the joins of 5.5 this names the certified D 100 solution at e = 1/98 and the solution of the theorem for D
+A_all.md). With the joins of 5.6 this names the certified D 100 solution at e = 1/98 and the solution of the theorem for D
 ≥ 175 at e = 1/173 when their inequalities hold.
 
 ### 5.2 The bound B on the ellipse (review's change 2; H_g)
@@ -497,8 +497,16 @@ measured for any box: the 200-bit defect run on the interpolated centres does no
 Two certificates at one e name the same solution when one ball lies in the other. With κ(S→T) the norm of the identity from
 the source norm to the target norm:
 
-- (b) new ⊂ old: dist_old(x̄, x_old) + κ(new→old) r_new ≤ r_old;
-- (a) old ⊂ new (the new ball is a star ball too): dist_new(x_old, x̄) + κ(old→new) r_old ≤ r_new.
+- the rule (A_far_box_ends.md section 2, Proposition J): the new proof's zero x_n lies in {|x − x̄_n|_n ≤ r_new}, the old
+  proof is unique in the ball {|x − x̄_o|_o ≤ r′} of its uniqueness radius r′ (A_far_box_ends.md section 1), and the two are
+  the same zero when dist_o(x̄_n, x̄_o) + κ(new→old) r_new ≤ r′.
+
+The first version of this section asked for one ball inside the other, (a) old ⊂ new or (b) new ⊂ old with the old
+proof's own radius. It failed at 1/98 (the old radius 2.3195×10⁻¹⁵ allows r_new ≤ 1.449×10⁻¹⁵ by (b), and (a) needs ρ_old ≥
+ρ_new). The uniqueness radius r′ is 7.6074×10⁻¹⁴ at 1/98 (κ 1.6008) and 4.1431×10⁻¹² at 1/173 (κ to ℓ¹ 59.154), so
+**the target for a node's r_new is 4×10⁻¹⁴, not 2×10⁻¹⁵** (it may reach 4.75×10⁻¹⁴ and 6.95×10⁻¹⁴ on the test centres). The
+centre at 1/98 must lie within about 7×10⁻¹⁴ of c90_73r in the star norm: c90_73 is 4.6×10⁻¹³ off, so every node's
+centre is refined by c90_73r's method. The program is far_box_ends.py (not changed here).
 
 κ between two star norms |x|_* = max(|x_B|, λ‖x_F‖_w) with blocks B_s, B_t: κ(s→t) = max(√s_B, λ_t √s_F), s_B = 1 if B_t ⊆
 B_s and 1 + λ_s⁻² otherwise, s_F = λ_s⁻² if B_s ⊆ B_t and 1 + λ_s⁻² otherwise (an exact sup; planted extremal vectors reach
@@ -510,8 +518,7 @@ B_s and 1 + λ_s⁻² otherwise, s_F = λ_s⁻² if B_s ⊆ B_t and 1 + λ_s⁻�
 |---|---|---|
 | 1/98 | old ball (D 100): block J 90 M 33, λ 0.799969, radius | 2.3195×10⁻¹⁵ |
 | 1/98 | new block J 90 M 29, λ 0.8: κ old→new, new→old | 1.2807, 1.6008 |
-| 1/98 | (a) needs | r_new ≥ 2.9705×10⁻¹⁵ and centre distance ≤ r_new − 2.9705×10⁻¹⁵ in the new norm |
-| 1/98 | (b) needs | r_new ≤ 1.449×10⁻¹⁵ |
+| 1/98 | rule (Proposition J), r′ = 7.6074×10⁻¹⁴ | dist + 1.6008 r_new ≤ r′ (far_box_ends.py) |
 | 1/98 | κ new→ℓ¹ (cone's r_t = κ r) | 59.154 (S_B² 510.39, S_tot² 1364.91) |
 | 1/173 | nk_box5's ℓ¹ ball | ρ = 41/1024 = 0.040039, radius 6.03×10⁻¹³ |
 | 1/173 | far_weighted_cert's ball | ρ = 1/25 = 0.04 |
@@ -523,8 +530,6 @@ the join at 1/173 until the box's fields are at ρ ≥ 41/1024 (`far_box_join.py
 the larger ρ cannot be made here: far_weighted_cert.py is read-only and its hash is recorded in certificates. **This is a
 blocker for the join at 1/173, not for the closing test.**
 
-At 1/98 the new ball is larger than the old one if r_new > 2.32×10⁻¹⁵ (R_NODE and R_REST at D 100 give r about 2×10⁻¹⁵:
-unmeasured), so (a) applies, with the centre distance measured in the new norm.
 
 ### 5.7 Change 7 (the review's smaller changes)
 

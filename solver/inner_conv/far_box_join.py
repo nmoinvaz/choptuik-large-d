@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """far_box_join.py: do the box's two end certificates meet the certificates next to it? (#89, proof/A_far_box.md section 5)
 
-    far_box_join.py check [--mutate=noconv|nodist|norho|sums|cone]     planted checks of the conversions and of the inclusion; each mutation must exit 1
+    far_box_join.py check [--mutate=noconv|nodist|norho|sums|cone|noj0]     planted checks of the conversions and of the inclusion; each mutation must exit 1
     far_box_join.py numbers [--rnew=R] [--lamnew=L] [--Mnew=29]        the D 100 end: what distance the centres may have, from data/far_weighted_join.csv
     far_box_join.py join SPEC.json                                      the verdict at each end; exit 0 when every end joins
 
@@ -64,15 +64,20 @@ def kappa_l1(new):
     return 1.0 if MUTATE == "noconv" else k
 
 
-def end(label, old, new, dist_old, dist_new=None):
-    """one end: old, new = dict(kind 'star'|'l1', rho, r, lam, J, M[, J0]); dist_old in the old norm, dist_new in the new one (needed for (a))"""
+def end(label, old, new, dist_old, dist_new=None, rprime=None):
+    """one end: old, new = dict(kind 'star'|'l1', rho, r, lam, J, M[, J0]); dist_old in the old norm, dist_new in the new one (needed for (a)); rprime the old proof's
+    uniqueness radius (proof/A_far_box_ends.md 1): with it the rule is dist_old + kappa r_new <= rprime (Proposition J) in place of (b)"""
     out = dict(label=label, ok=False, case=None)
     rho_o, rho_n = Fraction(old["rho"]), Fraction(new["rho"])
+    if old.get("J0", 90) != new.get("J0", 90) and MUTATE != "noj0":
+        out["b"] = dict(ok=False, why=f"J0 differs ({old.get('J0', 90)} against {new.get('J0', 90)}): the conversion is not computed")
+        return out
     if MUTATE == "nodist": dist_old = 0.0; dist_new = 0.0 if dist_new is not None else None
     if rho_n >= rho_o or MUTATE == "norho":
         k = kappa_l1(new) if old["kind"] == "l1" else kappa_star(new, old)
-        need = dist_old + k * new["r"]; out.update(b=dict(kappa=k, need=need, have=old["r"], ok=bool(need <= old["r"])))
-        if out["b"]["ok"]: out.update(ok=True, case="(b) new in old")
+        have = old["r"] if rprime is None else rprime
+        need = dist_old + k * new["r"]; out.update(b=dict(kappa=k, need=need, have=have, ok=bool(need <= have)))
+        if out["b"]["ok"]: out.update(ok=True, case="(b) new in old" if rprime is None else "J: new in the old proof's unique ball")
     else:
         out["b"] = dict(ok=False, why=f"rho_new {rho_n} < rho_old {rho_o}: the new ball is not in the old norm's ball")
     if old["kind"] == "star" and new["kind"] == "star" and dist_new is not None and (rho_o >= rho_n or MUTATE == "norho"):
@@ -94,12 +99,13 @@ def numbers():
     ko, kn = kappa_star(old, new), kappa_star(new, old)
     print(f"D 100 end (e = 1/98): old block J 90 M 33, lambda {old['lam']:.6f}, radius {old['r']:.4e}; new block J {new['J']} M {Mn}, lambda {ln}, radius {rn:.4e}")
     print(f"  kappa old -> new {ko:.6f}, new -> old {kn:.6f}")
-    print(f"  (a) old in new: centres within {rn - ko * old['r']:.4e} in the new norm (needs radius_new >= {ko * old['r']:.4e})")
-    print(f"  (b) new in old: centres within {old['r'] - kn * rn:.4e} in the old norm (needs radius_new <= {old['r'] / kn:.4e})")
+    rp = 7.6074e-14
+    print(f"  rule J (uniqueness radius {rp:.4e}, proof/A_far_box_ends.md 1): centres within {rp - kn * rn:.4e} in the old norm, radius_new up to {rp / kn:.4e}")
     sb, st = sums(new["J"], Mn); print(f"  S_B^2 {sb:.6f}, S_tot^2 {st:.6f}, kappa to l1 {kappa_l1(new):.4f} (the cone's rt = kappa r)")
-    print("D 175 end (e = 1/173): old = nk_box.py's l1 ball at rho = 41/1024 (data/nk_box5.json, radius 6.03e-13), new rho = 1/25 (far_weighted_cert.py sets ct.r = 1/25):")
-    t = end("1/173", dict(kind="l1", rho="41/1024", r=6.03e-13), dict(kind="star", rho="1/25", r=rn, lam=ln, J=90, M=Mn), 0.0)
-    print(f"  {t['b'].get('why', 'no gap')}")
+    print("D 175 end (e = 1/173): old = nk_box.py's l1 ball at rho = 41/1024 (data/nk_box5.json, radius 6.03e-13), uniqueness radius 4.1431e-12):")
+    for rho in ("1/25", "41/1024"):
+        t = end("1/173", dict(kind="l1", rho="41/1024", r=6.03e-13), dict(kind="star", rho=rho, r=rn, lam=ln, J=90, M=Mn), 0.0, rprime=4.1431e-12)
+        print(f"  new rho {rho}: " + (t["b"].get("why") or f"kappa {t['b']['kappa']:.3f}, needs {t['b']['need']:.4e} of {t['b']['have']:.4e}: {'ok' if t['ok'] else 'no'} (the distance is taken as 0)"))
     return 0
 
 
@@ -164,6 +170,8 @@ def check():
     ratio = (q ** pp / (1 + (pp + 1) / 90.0) ** 2); jm = int(np.argmax(ratio))
     say(float(ratio.max()) > 1e3, f"rho gap 41/1024 against 1/25: one coefficient at p {jm} in the unit star ball has l1(rho_o) norm {float(ratio.max()):.3g} (>> kappa), so (b) is refused")
     old = dict(kind="l1", rho="41/1024", r=6.03e-13); new = dict(kind="star", rho="1/25", r=5e-15, lam=0.8, J=90, M=29)
+    t = end("1/98", dict(kind="star", rho="1/25", r=2.3e-15, lam=0.8, J=90, M=33, J0=90), dict(kind="star", rho="1/25", r=1e-15, lam=0.8, J=90, M=29, J0=45), 0.0, rprime=7.6e-14)
+    say(not t["ok"], f"a join with different J0 is refused ({t['b'].get('why', 'accepted')})")
     t = end("1/173", old, new, 0.0); say(not t["ok"] and not t["b"]["ok"], f"the join at 1/173 with rho_new 1/25 is refused ({t['b'].get('why', 'accepted')})")
     old = dict(kind="l1", rho="1/25", r=6.03e-13); new["r"] = 5e-15; t = end("same rho", old, new, 0.0); say(t["ok"], f"the same ball at the same rho joins at distance 0 ({t['case']}, kappa {t['b']['kappa']:.3f}, need {t['b']['need']:.3e} <= {old['r']:.3e})")
     t = end("same rho, far", old, new, 4e-13); say(not t["ok"], f"... and does not at distance 4e-13 (need {t['b']['need']:.3e} > {old['r']:.3e})")
