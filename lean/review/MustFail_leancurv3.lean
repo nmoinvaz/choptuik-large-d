@@ -1,13 +1,15 @@
 import DSS.NKMajorantFix
 import DSS.NKMajorantGrow
 import DSS.NKHypCurv3
+import DSS.NKMajorantCalc
+import DSS.NKHypCurv4
 
 /-!
-#1329 (leancurv3, proof/FORMAL.md rows 123 to 130): for every theorem of `DSS/NKMajorantFix.lean`, `DSS/NKMajorantGrow.lean`, `DSS/NKHypCurv3.lean`, a copy `wrong_<name>` whose
+#1329 (leancurv3, proof/FORMAL.md rows 123 to 135): for every theorem of `DSS/NKMajorantFix.lean`, `DSS/NKMajorantGrow.lean`, `DSS/NKHypCurv3.lean`, a copy `wrong_<name>` whose
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leancurv3.lean     -- exit 1, with 72 errors
+    lake env lean review/MustFail_leancurv3.lean     -- exit 1, with 73 errors
 
 Made by `review/make_mustfail_leancurv3.py` from the sources.
 -/
@@ -297,6 +299,11 @@ theorem wrong_stepPoly_map {S S' : Type*} [CommSemiring S] [CommSemiring S'] (f 
   simp [stepPoly, map_add, map_mul, map_ofNat]
 theorem wrong_w_inv_mul_lt (n : GrowNums) {t : ℝ≥0} (ht : t < n.w) : ¬ (n.w⁻¹ * t < 1) := by
   rw [inv_mul_lt_iff₀ n.hw]; simpa using ht
+theorem wrong_growStep_real (n : GrowNums) (t d : ℝ) : ¬ (growStep n t d = stepPoly (n.Y : ℝ) n.Z n.E ((n.c : ℝ) / n.r) ((n.e : ℝ) * n.r) ((n.τ : ℝ) * n.r) n.gH ((n.dE : ℝ) + n.eta)
+    (2⁻¹ : ℝ) t d (1 / (1 - t / n.w) - 1) (Real.exp (n.r * d / 2) - 1)) := by
+  unfold growStep stepPoly
+  simp only
+  ring
 theorem wrong_growStep_eq (n : GrowNums) {t d : ℝ≥0} (ht : t < n.w) : ¬ (growStep n t d = (stepN n t d : ℝ)) := by
   have hw : (0 : ℝ) < n.w := by exact_mod_cast n.hw
   have hr : (0 : ℝ) < n.r := by exact_mod_cast n.hr
@@ -330,9 +337,7 @@ theorem wrong_growStep_eq (n : GrowNums) {t d : ℝ≥0} (ht : t < n.w) : ¬ (gr
     refine h.trans ?_
     simp [halfN]
   rw [h', hk1, hxm]
-  unfold growStep stepPoly
-  simp only
-  ring
+  exact growStep_real n t d
 theorem wrong_grow_step_series (n : GrowNums) {t d : ℝ≥0} (ht : t < n.w) : ¬ (∑' ij : ℕ × ℕ, stepPhi n ij * ((t : ℝ≥0∞) ^ ij.1 * (d : ℝ≥0∞) ^ ij.2) = ENNReal.ofReal (growStep n t d)) := by
   have hL : ∑' ij : ℕ × ℕ, stepPhi n ij * ((t : ℝ≥0∞) ^ ij.1 * (d : ℝ≥0∞) ^ ij.2) = ev2 t d (stepSeries n) := (ev2_eq _ _ _).symm
   have hax : 1 - n.w⁻¹ * t ≠ 0 := (tsub_pos_of_lt (w_inv_mul_lt n ht)).ne'
@@ -960,7 +965,7 @@ theorem wrong_hcurv_of_nodes3 (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (
     (g : GrowNums) (Gn : ℝ≥0) {t D : ℝ≥0} (htr : (t : ℝ) = r₂) (ht : t < g.w) (hgw : (g.w : ℝ) = n.fld.wlow) (htest : growStep g t D ≤ D)
     {XA : ℝ} (hXA0 : 0 ≤ XA)
     (hnode : ∀ s : ℝ, |s| ≤ 1 → ∀ ω : ℝ, ω ≠ 0 → (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)).2 = (ω : ℂ) →
-      ∃ Y₀ E₀ : S ρ, (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)).1 = Y₀ ∧ E₀ = Efix ρ (n.c + n.h * s) (ω : ℂ) Y₀ ∧
+      (g.w : ℝ) ≤ |ω| → ∃ Y₀ E₀ : S ρ, (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)).1 = Y₀ ∧ E₀ = Efix ρ (n.c + n.h * s) (ω : ℂ) Y₀ ∧
         ‖(kInj ρ (XhP n.K' (blockCo n.J n.M) Mat (s : ℂ))).comp (Aop ρ 0 (n.c + n.h * s) (ω : ℂ))‖ ≤ XA ∧
         FMaj (fieldF (n.c + n.h * s) (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ)) (stepPhi g) t ∧ BallContr (n.c + n.h * s) (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) t ∧
         ‖Y₀‖ ≤ g.Y ∧ ‖cOf ρ E₀‖ ≤ g.c ∧ ‖Zof ρ (ω : ℂ) Y₀ E₀‖ ≤ g.Z ∧ ‖Gof ρ (ω : ℂ) Y₀ E₀‖ ≤ Gn)
@@ -980,8 +985,8 @@ theorem wrong_hcurv_of_nodes3 (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (
       ∑' k, curvSer g.c g.Y g.Z Gn ρ (1 / g.w) XA (eStar g) k * (t : ℝ) ^ k ≤ XA * ((1 - 1 / g.w * (t : ℝ))⁻¹ * growG g.c g.Y g.Z Gn ρ (1 / g.w) t D) := by
     intro s hs
     obtain ⟨ω, hω0, hωw, hωc, -⟩ := reach_at n hn hr0 cx nd homegas hynorm hwnorm hy hw hok hr₂R hr₂w s hs
-    obtain ⟨Y₀, E₀, hY₀, hE₀, hXA, hF, hb, hY, hc, hZ, hG⟩ := hnode s hs ω hω0 hωc
     have hwω : (g.w : ℝ) ≤ |ω| := by rw [hgw]; exact hωw
+    obtain ⟨Y₀, E₀, hY₀, hE₀, hXA, hF, hb, hY, hc, hZ, hG⟩ := hnode s hs ω hω0 hωc hwω
     have := hasMaj_gK g Gn ht0 ht htest (n.c + n.h * s) (XhP n.K' (blockCo n.J n.M) Mat (s : ℂ)) ((chebPoly n.K cx n.a n.b (n.c + n.h * s) : EOdd ρ) : XP ρ)
       hω0 hωc hwω hY₀ hE₀ hXA0 hXA hF hb hY hc hZ hG
     exact ⟨ω, hω0, hωc, hwω, this.1, this.2.1, this.2.2.1⟩
