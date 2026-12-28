@@ -20,7 +20,10 @@ and warp r sin θ, so that R_mn = Ric_B − (q/w)Hess w and R_ij = ĝ_ij S with 
 polynomial in q. Y(θ) is zonal; Y'' is replaced by −LY − q cot θ Y'. The first-order equations, with the background's E
 = 0 left in the coefficients (`scalar_modes_eqs.py show` prints all of them, and `selfsim` their self-similar form):
 
-- **Traceless part of E_ij** (absent at l = 1): (n−2)K + H2 − H0 = 0. Algebraic. For n = 2 it is H0 = H2.
+- **Traceless part of E_ij** (absent at l = 1): (n−2)K + H2 − H0 = 0. Algebraic. For n = 2 it is H0 = H2. The equations
+  below have it put in, so they hold as printed for l ≥ 2 only. The translation of section 4 has H0 = H2 + qK instead,
+  and at l = 1 the trace equation is the Y coefficient of E_θθ minus q/2 times the traceless one, since cot θ Y' = −Y
+  (`mode_scalar.py`, [A_all_modes_scalar.md](../proof/A_all_modes_scalar.md)).
 - **E_tθ** (constraint: no second time derivatives):
   H1_r/(2a²) − (H2_t + qK_t)/2 − (a_t/a)H2 − (q−1)(a_t/(2a))K − κφ₀_t χ + [α_r/α − a_r/a + (q−1)/r] H1/(2a²) = 0.
 - **E_rθ** (evolution of H1):
@@ -83,7 +86,8 @@ against Y was not checked here. A solver of the kind of `mode_tensor.py` needs:
 - the center: K, H2, χ = x^l × (even in x), H1 = x^(l+1) × (even), H0 from the traceless relation, and the exponents l
   only.
 
-## 6. Cost of the rates (not started)
+## 6. Cost of the rates (estimated before they were run)
+The rates at D = 200 to 10000 are now in [A_all_modes_scalar.md](../proof/A_all_modes_scalar.md); D = 4 is not started.
 D = 4 and the table of Martín-García and Gundlach need the grid solution at D = 4 (the series of conv.py has radius ≈
 0.07 in u, the light cone is at 1/n = 0.5): that is a new solver, days. Following ℓ = 2 from D ≈ 200 up uses the states
 we have; writing and validating the block above, with the l = 1 translation (λ = 1) and a D = ∞ limit as controls, is
@@ -93,5 +97,6 @@ table like the vector one on 3 processes (estimates, not run).
 ## 7. Not done and not proved
 Propagation of the constraints; the equations in the Einstein form for the note's use with the background equations
 substituted (the coefficients keep E = 0 unsubstituted); the D = ∞ limit of the block (whether it depends on λ and l
-only through λ + l); the relation of L2_MODE.md's mode to the rates here. Check against the covariant equations at D = 5
-is the same calculation as section 2 (n = 3), not an independent covariant derivation.
+only through λ + l); the relation of L2_MODE.md's mode to the rates here was found later (it is mode A of
+A_all_modes_scalar.md). Check against the covariant equations at D = 5 is the same calculation as section 2 (n = 3), not
+an independent covariant derivation.

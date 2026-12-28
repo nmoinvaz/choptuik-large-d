@@ -453,9 +453,10 @@ published value of Δ is set against ours in
   ([SELECTION.md](SELECTION.md)).
 - Growing modes below D = 772 are counted at a few D only. Lower D with complex λ and Re λ > 6.6
   are not covered ([notes/MODE_COUNT.md](notes/MODE_COUNT.md#summary)).
-- Of the disturbances that are not spherical, the [rotational](proof/A_all_modes_vector.md) and the
+- Of the disturbances of solution 1 that are not spherical, the [rotational](proof/A_all_modes_vector.md) and the
   [gravitational-wave](proof/A_all_modes_tensor.md) kinds die out in every case computed, D = 200 to ∞ (numerical
-  evidence). The third kind, which carries the scalar field with it, is open.
+  evidence). The [third kind](proof/A_all_modes_scalar.md), which carries the scalar field with it, dies out at D = 200
+  to 10,000 for ℓ = 2, 3, 4 and 6, slowest at ℓ = 2, with a rate of −0.0003 at D = 10,000. Below D = 200 it is open.
 - Collapses evolved above D = 14 ([#358](https://github.com/nmoinvaz/choptuik-large-d/issues/358)) decide nothing yet, so
   a continuously self-similar solution[^7] taking over the threshold is not excluded.
 
