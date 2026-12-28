@@ -2,7 +2,7 @@
 """far_box_job.py: one node of the box as a self-contained job, and the merge of the nodes' files (#89, proof/A_far_box.md 5.10)
 
     far_box_job.py run --spec=SPEC.json --out=NODE.json [--tmp=DIR]
-    far_box_job.py merge --plan=PLAN.json --nodes=A.json,B.json,... --out=MERGED.json [--allow_versions=1] [--mutate=...]
+    far_box_job.py merge --plan=PLAN.json --nodes=A.json,B.json,... --out=MERGED.json [--allow_versions=1] [--mutate=...] [--record=REC.json --close=CLOSE.json --poly=POLY.json]
     far_box_job.py check [--mutate=...]     the merge on planted node files: a missing, a doubled and a mismatched node are refused; exit 1 when a check fails
 
 SPEC.json: id, e ("n/d", exactly), center (the node's centre .npz, made by c90_73r's method), rho ("1/25"), J, M, M2, Lm, N1, J0 (and optionally lean 0|1, N 200, L 160, threads,
@@ -11,7 +11,8 @@ enclose, whose e must be a float64), runs far_box_node.py run at that e (far_box
 of the centre and of every source file loaded, and python-flint, FLINT, numpy, scipy and python versions, machine and host. A node file made on one machine is checked on another by
 running the same spec there and comparing the constants (the merge reports the versions it saw and refuses a mix unless told).
 PLAN.json: nodes (the ids), e (id -> "n/d"), centers (id -> sha256 of the centre file), fixed (rho, J, M, M2, Lm, N1, J0: the same for every node). merge refuses a missing, a doubled
-or a mismatched node and writes the nodes' table and the largest of each constant."""
+or a mismatched node and writes the nodes' table and the largest of each constant. With --record it also writes the box record of far_box_record.py (plan.box: [A, B] the e-box;
+CLOSE.json: a record of far_box_close.py box; POLY.json: the box's center file, whose sha256 goes in), and refuses a closing that used a constant below a node's."""
 import hashlib
 import json
 import os
@@ -114,7 +115,13 @@ def merge():
     print(f"{'node':8s}" + "".join(f"{q:>14s}" for q in QUANTITIES))
     for i, t in table.items(): print(f"{i:8s}" + "".join(f"{t[q]:14.8g}" for q in QUANTITIES))
     print(f"{'largest':8s}" + "".join(f"{largest[q]:14.8g}" for q in QUANTITIES))
-    if "out" in KW: json.dump(dict(plan=plan, table=table, largest=largest, versions=nodes[0]["meta"]["versions"], sources=nodes[0]["meta"]["sources"]), open(KW["out"], "w"), indent=1)
+    merged = dict(plan=plan, table=table, largest=largest, versions=nodes[0]["meta"]["versions"], sources=nodes[0]["meta"]["sources"])
+    if "out" in KW: json.dump(merged, open(KW["out"], "w"), indent=1)
+    if "record" in KW:
+        import far_box_record as rec
+        try: r = rec.make(plan, merged, json.load(open(KW["close"])), KW["poly"])
+        except (rec.Refused, KeyError) as err: return refuse(f"record: {err!r}")
+        json.dump(r, open(KW["record"], "w"), indent=1); print("record:", rec.show(r))
     return 0
 
 
@@ -142,6 +149,14 @@ def check():
     w = [fake(i, es[i], cs[i], base) for i in es]; w[2]["meta"]["versions"] = dict(python_flint="0.9.0", flint="3.5.0"); _, _, err = merge_nodes(plan, w, False, MUTATE)
     ok(err is not None, f"a node with another FLINT is refused: {err}"); _, _, err = merge_nodes(plan, w, True, MUTATE); ok(err is None, "the same with --allow_versions=1 merges")
     w = [fake(i, es[i], cs[i], base) for i in es]; w[0]["cert"]["dN"] = float("inf"); _, _, err = merge_nodes(plan, w, False, MUTATE); ok(err is not None, f"an infinite constant is refused: {err}")
+    import tempfile
+    import far_box_record as rec
+    pf = os.path.join(tempfile.mkdtemp(), "poly.json"); open(pf, "w").write("{}"); t, lg, err = merge_nodes(plan, good, False, MUTATE); merged = dict(largest=lg)
+    close = dict(a=lg["a"] * 1.01, adag=lg["a_dag"] * 1.01, bN=lg["bN"] * 1.01, c=lg["c"] * 1.01, dN=lg["dN"] * 1.01, d2=0.1, dH=0.5, bQ=0.1, kz2=7000.0, closes=True, test=dict(lam=0.8, Z=0.9, C=1e9, R=1e-17, radius=2.1e-16, margin=2.0, ok=True))
+    try: r = rec.make(dict(plan, box=["1/173", "1/98"]), merged, close, pf); ok(r["poly_sha256"] == sha(pf) and r["J"] == 90 and r["M"] == 37, "the merge's record holds the plan's block and the center's hash")
+    except rec.Refused as e: ok(False, f"the record is refused: {e}")
+    try: rec.make(dict(plan, box=["1/173", "1/98"]), merged, dict(close, dN=lg["dN"] * 0.9), pf); ok(False, "a closing with a dN below the nodes' is accepted")
+    except rec.Refused as e: ok(True, f"a closing with a dN below the nodes' is refused: {str(e)[:80]}")
     print("check passed" if not bad else f"check FAILED ({bad})"); return 1 if bad else 0
 
 
