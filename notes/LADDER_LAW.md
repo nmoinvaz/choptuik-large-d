@@ -1373,9 +1373,9 @@ The fixed point now has 5 and 7 to 12 fraction words besides 4 and 6. `LADDER_WO
 fraction words and I integer words (`ladder/src/main.rs` lists the sizes). Above 6 words the cosines and sines of the
 harmonics come from series in big integers. The default output on solution 50 is byte for byte what it was.
 
-The sizes 5,8 and 6,8 have 8 integer words, for the first steps from a leap. `LADDER_DRAFT=1` writes such a state once a taken
-step is below the tolerance although the residual is not small enough. It is a start for a second solve, not a solution.
-F + I is at most 15, the largest `Big<N>` of multidouble 10.8.0.
+The sizes 5,8 and 6,8 have 8 integer words, for the first steps from a leap. `LADDER_DRAFT=1` writes such a state once
+a taken step is below the tolerance although the residual is not small enough. It is a start for a second solve, not a
+solution. F + I is at most 15, the largest `Big<N>` of multidouble 10.8.0.
 
 ### How many words
 
