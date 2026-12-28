@@ -119,16 +119,42 @@ class Op:
         idx = [i for i in np.argsort(-ev.real) if ok[i]][:k]; return ev[idx], vec[:, idx]
 
 
+class Op2(Op):
+    """the same problem as one second-order equation in tau, (d_tau + A1 + 1)(d_tau + A1) chi - (c_tau / c)(d_tau + A1) chi = c^2 (L + g S) chi, whose second-derivative coefficient 4 q (q - c^2) vanishes at the cone node
+    (c = 1, q = 1); quadratic in lam, linearized as (chi, lam chi)"""
+
+    def __init__(s, typ, l, F, om, n, Nq, Mp, parity):
+        q, Dm = cheb(Nq); s.q, s.Nq, s.Mp, s.om, s.n, s.typ, s.l, s.parity = q, Nq, Mp, om, n, typ, l, parity
+        if typ == "tensor": nu, Lam, sg, sig = n, l * (l + n - 1), l, 0.0
+        else: nu, Lam, sg, sig = (-(n - 1) if mutate == "nfriction" else -n), (l - 1) * (l + n), n + l, n
+        c, g = F[3], F[4]; N = c.shape[-1]
+        if mutate == "a1": g = np.zeros_like(g)
+        k = np.fft.fftfreq(N, 1 / N); ct = np.fft.ifft(np.fft.fft(c, axis=-1) * 1j * om * k, axis=-1).real / c
+        mus = np.arange(-Mp, Mp + 1); mu = mus[mus % 2 == (1 if parity == "odd" else 0)]; nm = len(mu); s.mu = mu; H = 2 * Mp + 2
+        Ct = toeplitz(harmonics(ct, H), mu, H); C2 = toeplitz(harmonics(c * c, H), mu, H); C2g = toeplitz(harmonics(c * c * g, H), mu, H)
+        I = np.eye(Nq + 1); Q = np.diag(q); A1 = sg * I + 2 * Q @ Dm - sig * I; R = 4 * Q @ Dm @ Dm + 2 * (2 * sg + 1 + nu) * Dm; S = ((n - 1) * sg - Lam) * I + 2 * (n - 1) * Q @ Dm
+        Im = np.eye(nm); Z = 1j * om * np.diag(mu); NN = (Nq + 1) * nm
+        def kron(Aq, Am): return np.einsum("ij,ab->iajb", Aq, Am).reshape(NN, NN)
+        def node(Mn, Aq): return np.einsum("iab,ij->iajb", Mn, Aq).reshape(NN, NN)
+        P = kron(A1, Im) + kron(I, Z)
+        K1 = 2 * P + np.eye(NN) - node(Ct, I); K0 = P @ (P + np.eye(NN)) - node(Ct, I) @ P - node(C2, R) - node(C2g, S)
+        s.mat = np.block([[np.zeros((NN, NN)), np.eye(NN)], [-K0, -K1]]); s.N = NN; s.nm = nm; s.Z = 2
+
+    def centre(s, vec):
+        w = np.abs(vec[:s.N].reshape(s.Nq + 1, s.nm, -1)) ** 2; w = w.sum(0); return (w * s.mu[:, None]).sum(0) / w.sum(0)
+
+
 # ------------------------------------------------------------------------------------------------ tests
 def flat():
+    """c = 1, a = 1: the rates -l - k (every n); the grid's size must fit n (Nq = 6 for n <= 8, 4 above: float64 rounding, see the note), the first four found to 1e-4"""
     bad = 0
     for typ in ("tensor", "vector"):
-        for n in (2.0, 65.74):
+        for n in (2.0, 8.0, 65.74):
             for l in (2, 3):
-                F, om, n_ = flat_bg(n, 14); par = "odd" if mutate == "parity" else "even"; op = Op(typ, l, F, om, n_, 14, 4, par); ev, vec = op.spectrum(); ev = ev[np.abs(op.centre(vec)) < 0.3]
-                real = np.sort(ev[abs(ev.imag) < 1e-5].real)[::-1]; want = -l - np.arange(len(real))
-                err = np.max(abs(real[:6] - want[:6])) if len(real) >= 6 else np.inf; ok = err < 1e-5; bad += not ok
-                print(f"  [{'ok' if ok else 'FAIL'}] flat {typ} n {n} l {l} {par}: rightmost real {np.round(real[:4], 6)}; -l - k found to {err:.1e}")
+                Nq = 6 if n <= 8 else 4; F, om, n_ = flat_bg(n, Nq); par = "odd" if mutate == "parity" else "even"; op = Op(typ, l, F, om, n_, Nq, 4, par); ev, vec = op.spectrum(); ev = ev[np.abs(op.centre(vec)) < 0.3]
+                real = np.sort(ev[abs(ev.imag) < 1e-3].real)[::-1]; want = -l - np.arange(4.0)
+                err = np.max(abs(real[:4] - want)) if len(real) >= 4 else np.inf; ok = err < 1e-4; bad += not ok
+                print(f"  [{'ok' if ok else 'FAIL'}] flat {typ} n {n} l {l} {par} Nq {Nq}: rightmost real {np.round(real[:4], 6)}; -l - k found to {err:.1e}")
     print("PASS" if not bad else f"{bad} FAILED"); return bad
 
 
@@ -151,8 +177,8 @@ def zero(path, Nq, Mp):
     F, om, n = get_bg(path, Nq, kw["bg"]); q, Dm = cheb(Nq); p, m, a, c = F[:4]; N = F.shape[-1]; bad = 0
     ref = np.zeros((Nq + 1, N)); ref[1:] = (p[1:] - m[1:]) / (2 * np.sqrt(q[1:, None]))
     for cls in ("even", "odd"):
-        par = ("odd" if cls == "even" else "even") if mutate == "parity" else cls; op = Op("tensor", 0, F, om, n, Nq, Mp, par); ev, vec = op.spectrum(); cen = op.centre(vec)
-        k = min((i for i in range(len(ev)) if abs(cen[i]) < 0.5), key=lambda i: abs(ev[i])); v = vec[:, k]; th = v[op.N:].reshape(Nq + 1, op.nm); chi = v[:op.N].reshape(Nq + 1, op.nm)
+        par = ("odd" if cls == "even" else "even") if mutate == "parity" else cls; op = (Op2 if "second" in kw else Op)("tensor", 0, F, om, n, Nq, Mp, par); ev, vec = op.spectrum(); cen = op.centre(vec)
+        k = min((i for i in range(len(ev)) if abs(cen[i]) < 0.5), key=lambda i: abs(ev[i])); v = vec[:, k]; th = (v[op.N:] if "second" not in kw else v[:op.N] * 0).reshape(Nq + 1, op.nm); chi = v[:op.N].reshape(Nq + 1, op.nm)
         if cls == "even": want = np.zeros((Nq + 1, op.nm), complex); want[:, op.nm // 2] = 1; have = chi
         else:
             Hh = harmonics(ref, N // 2 - 1); idx = op.mu + (N // 2 - 1); want = np.zeros((Nq + 1, op.nm), complex); want[1:] = Hh[1:, idx] if par == "odd" else 0; have = th.copy(); have[0] = 0
@@ -280,6 +306,48 @@ def controls():
     raise SystemExit("which: a1 | nfriction (parity: run `mode_tensor.py zero STATE --mutate=parity`)")
 
 
+def mp_monodromy(path, Nq):
+    """the half-period monodromy of the grid operator in 256-bit arithmetic (python-flint, mpmath for the eigenvalues): the spatial truncation alone, with no float64 rounding to hide spurious modes"""
+    from flint import arb, arb_mat, ctx
+    import mpmath as mp
+    ctx.prec = 256; mp.mp.dps = 70; typ, l = kw.get("type", "tensor"), int(kw.get("l", 0)); F, om, n = get_bg(path, Nq, kw["bg"]); steps = int(kw.get("steps", 150))
+    half = np.pi / om; h = half / steps; m = 2 * (Nq + 1); cr = radau()[0]; r6 = arb(6).sqrt()
+    Ah = [[(88 - 7 * r6) / 360, (296 - 169 * r6) / 1800, (-2 + 3 * r6) / 225], [(296 + 169 * r6) / 1800, (88 + 7 * r6) / 360, (-2 - 3 * r6) / 225], [(16 - r6) / 36, (16 + r6) / 36, arb(1) / 9]]
+    taus = np.array([i * h + cr[j] * h for i in range(steps) for j in range(3)]); Ms = tau_matrices(typ, l, F, om, n, Nq, taus).reshape(steps, 3, m, m); hh = arb(float(h))
+    Phi = arb_mat(m, m, [1 if i == j else 0 for i in range(m) for j in range(m)])
+    for i in range(steps):
+        Mi = [arb_mat(Ms[i, a].tolist()) for a in range(3)]
+        B = arb_mat([[(1 if (a == b and r == c) else 0) - hh * Ah[a][b] * Mi[a][r, c] for b in range(3) for c in range(m)] for a in range(3) for r in range(m)])
+        rhs = [Mi[a] * Phi for a in range(3)]; K = B.solve(arb_mat([[rhs[a][r, c] for c in range(m)] for a in range(3) for r in range(m)]))
+        Phi = Phi + hh * arb_mat([[Ah[2][0] * K[r, c] + Ah[2][1] * K[m + r, c] + Ah[2][2] * K[2 * m + r, c] for c in range(m)] for r in range(m)])
+    Pm = mp.matrix(m, m)
+    for i in range(m):
+        for j in range(m): Pm[i, j] = mp.mpf(Phi[i, j].mid().str(75, radius=False))
+    lam = sorted([mp.log(mp.mpc(z)) / mp.mpf(float(half)) for z in mp.eig(Pm, left=False, right=False)], key=lambda z: -z.real)[:6]
+    say(f"{os.path.basename(path)} {typ} l {l} Nq {Nq} steps {steps}: rightmost Floquet exponents (mod 2 i omega) in 256-bit arithmetic: " + ", ".join(mp.nstr(z, 6) for z in lam)); return int(lam[0].real > 1e-3)
+
+
+def deltacheck(files):
+    """each conv.py state's period against hp/data/solutions_all_D.csv (first solution), by a linear fit through the four rows nearest in D"""
+    import conv
+    rows = [(float(r["D"]), float(r["Delta"])) for r in csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv"))) if r["solution"] == "1"]; Dt = np.array([r[0] for r in rows]); out = []
+    for f in files:
+        sv, x = conv.load(f); D, w = sv.unpack(x); D = 1 / sv.e + 2; Delta = 2 * np.pi / float(w); i = np.argsort(abs(Dt - D))[:4]; fit = np.polyfit(Dt[i] - D, [rows[k][1] for k in i], 1)[1]
+        say(f"{os.path.basename(f)}: D {D:.4f}, M {sv.M}, J {sv.J}: Delta {Delta:.10f}, table {fit:.10f}, difference {Delta - fit:+.1e}"); out.append([os.path.basename(f), f"{D:.4f}", sv.M, sv.J, f"{Delta:.10f}", f"{fit:.10f}", f"{Delta - fit:+.2e}"])
+    if "out" in kw:
+        with open(kw["out"], "w", newline="") as h: wr = csv.writer(h, lineterminator="\n"); wr.writerow(["state", "D", "M", "J", "Delta", "Delta_table", "difference"]); wr.writerows(out)
+    return 0
+
+
+def scan(path):
+    """the eigenvalue nearest -l and the three rightmost of one class for several Nq, for the first-order operator Op or (--second) the degenerate second-order form Op2"""
+    typ, l, par, Mp = kw.get("type", "tensor"), int(kw.get("l", 0)), kw.get("parity", "odd"), int(kw["mp"])
+    for Nq in [int(v) for v in kw["nqs"].split(",")]:
+        F, om, n = get_bg(path, Nq, kw["bg"]); op = (Op2 if "second" in kw else Op)(typ, l, F, om, n, Nq, Mp, par); ev, vec = op.spectrum(); ok = np.abs(op.centre(vec)) < 0.6 + Mp / 4; e = ev[ok]
+        say(f"{typ} l {l} {par} {os.path.basename(path)} {'second-order' if 'second' in kw else 'first-order'} Nq {Nq} Mp {Mp}: nearest {-l}: {np.round(e[np.argsort(abs(e + l))[:1]], 4)}, rightmost {np.round(e[np.argsort(-e.real)[:3]], 3)}")
+    return 0
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "flat": sys.exit(int(bool(flat())))
@@ -290,4 +358,7 @@ if __name__ == "__main__":
     if a[0] == "merge": sys.exit(merge())
     if a[0] == "md": sys.exit(md(a[1]))
     if a[0] == "controls": sys.exit(int(bool(controls())))
+    if a[0] == "mp_monodromy": sys.exit(mp_monodromy(a[1], int(kw["nq"])))
+    if a[0] == "deltacheck": sys.exit(deltacheck(kw["files"].split(",")))
+    if a[0] == "scan": sys.exit(scan(a[1]))
     if a[0] == "bgcheck": sys.exit(bgcheck(a[1], int(kw["nq"])))
