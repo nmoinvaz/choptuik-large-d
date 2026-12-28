@@ -72,6 +72,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LARGE_D_WALL.md](LARGE_D_WALL.md) | Why the continuation stalls at large D: the weak directions, the drop-offs and the horizon-series wall |
 | [LAYER_B_DOCS.md](LAYER_B_DOCS.md) | Layer B documentation pass (2026-10-22) |
 | [LEAN_REVIEW_1077.md](LEAN_REVIEW_1077.md) | independent review of the Lean Krawczyk step (#1077) |
+| [LIMIT_CURVE_SECOND.md](LIMIT_CURVE_SECOND.md) | The limit curve of the echoing periods, a second derivation (#1326) |
 | [LIT_GAPS_DSS.md](LIT_GAPS_DSS.md) | how DSS critical solutions are constructed and proved, read against the large-D problem |
 | [LIT_GAPS_EEG.md](LIT_GAPS_EEG.md) | the large-D papers of Ecker, Ecker and Grumiller and their inputs, read for the large-D quest |
 | [LIT_GAPS_LARGED.md](LIT_GAPS_LARGED.md) | large-D gravity methods and asymptotics against the DSS problem |
