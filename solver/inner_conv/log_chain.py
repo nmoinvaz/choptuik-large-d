@@ -304,6 +304,7 @@ class Elim:
         s.info = s.base = f"factors {t1 - t0:.1f} s (LU {lu_s:.1f}), {s.st.GB('SW'):.2f} GB and {s.st.GB('X'):.2f} of columns, {passes} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {m} with condition {cn:.0e} (bound {bound:.0e})"
         if exact: exact.extra = J.extra; s.sharpen(Z.T, sv, rhs)
         elif not cn < bound: raise Weak(f"the small system has condition {cn:.0e}, above {bound:.0e}")
+        else: s.least = lc.weakest(C)
 
     def sharpen(s, Z, sv, rhs):
         """the weak directions in quad-double.  The small system C loses its smallest singular values below 1e-32 of the largest.  So the columns C Z for its right singular

@@ -172,6 +172,12 @@ class Weak(ArithmeticError): pass
 FLOOR_STEP, FLOOR_CUT = 1e-12, 10.0                                                            # a step of at most this size that cuts max|F| by less than FLOOR_CUT is at the floor
 
 
+def weakest(C):
+    """the smallest singular value of the double-double matrix C, its rows scaled to a largest entry near 1, as log_chain.py's `sharpen` estimates it: |V| / |C^-1 V|, here for eight random vectors V, which
+    is about n^1/2 times that value for n rows.  A float64 singular value stops at 1e-16 of the largest; this follows it to about 1e-30"""
+    r = 2.0 ** -np.round(np.log2(np.abs(C.h).max(1))); V = np.random.default_rng(1).normal(size=(8, len(r))); return np.linalg.norm(V) / np.linalg.norm([md.dd_solve(C.h * r[:, None], C.l * r[:, None], v, 0 * v)[0] for v in V])
+
+
 def floor_reached(step, before, after, mutate=None):
     """the stop rule for Newton-type runs (AGENTS.md): max|dz| at most 1e-12 and max|F| cut by less than 10.  A larger step that stalls is not at a floor, and in the quadratic regime the cut is far above 10"""
     return (mutate == "step" or step <= FLOOR_STEP) and (mutate == "cut" or not after < before / FLOOR_CUT)
@@ -202,7 +208,7 @@ class Factors:
         g = np.random.default_rng(0); s.U, s.V = g.normal(size=(n, m)) / n ** 0.5, DD(g.normal(size=(m, n)) / n ** 0.5); A *= s.r[:, None]
         for k in cut: A[:, k] += s.U @ s.V.h[:, k]
         s.lu = scipy.linalg.lu_factor(A, overwrite_a=True, check_finite=False); t1 = time.time()
-        s.X, k, now = s.refine(DD(s.U)); s.C = DD(np.eye(m)) - s.V @ s.X; sv = np.linalg.svd(s.C.h, compute_uv=False); s.least = sv[-1]; s.info = f"LU {t1 - t:.1f} s, {k} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {sv[0]:.0e} to {sv[-1]:.0e}"
+        s.X, k, now = s.refine(DD(s.U)); s.C = DD(np.eye(m)) - s.V @ s.X; sv = np.linalg.svd(s.C.h, compute_uv=False); s.least = weakest(s.C); s.info = f"LU {t1 - t:.1f} s, {k} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {sv[0]:.0e} to {sv[-1]:.0e}"
         if not sv[-1] > 1e6 * now * sv[0]: raise Weak(f"the small system reaches {sv[-1] / sv[0]:.0e} with an error of {now:.0e}: too little precision")
 
     def refine(s, B):
@@ -552,7 +558,7 @@ def ratio(s, x):
 
 def cone_warning(r, mutate=None):
     """the line printed when the cone's last coefficients are larger than the weakest singular value (tail_ratio above 1, the same warning for every arithmetic option: plain, --fine, --exact); None
-    when the ratio is below 1 or the solve made none (--full has no small system).  --mutate=nowarn removes it"""
+    when the ratio is below 1 or the solve made none (--full).  --mutate=nowarn removes it"""
     q = r.get("tail_ratio")
     if mutate == "nowarn" or q is None or q == "" or not float(q) > 1: return None
     return f"WARNING cone: the last coefficients at the cone are {float(q):.1e} times the weakest singular value ({float(r['cone_tail']):.0e} against {float(r['weakest']):.0e}); the solution may be wrong in its 7th digit or off the solution"
@@ -645,7 +651,7 @@ def one(D, spec, path, out, kw, last=None):
           f"cone {q.min():.3f} to {q.max():.3f}  {sec:.0f} s, {big:.1f} GB  {s.info}, at the cone the last coefficients are {rec['cone_tail']:.0e}{'' if rec['tail_ratio'] is None else f", {rec['tail_ratio']:.1e} of that value"}", flush=True)
     w = cone_warning(rec)
     if w: print(w, flush=True)
-    elif rec["tail_ratio"] is None: print("cone ratio not made: no small system (--full)", flush=True)
+    elif rec["tail_ratio"] is None: print("cone ratio not made: these factors have no small system", flush=True)
     path = f"{out}_D{D}_M{M}_N{N}_{ue}_{u0}_{bend}{'' if g.more == 1 else f'_gam{g.more}'}.npz"; rec["state"] = os.path.basename(path)
     if out:
         with open(f"{out}.jsonl", "a") as f: f.write(json.dumps(rec) + "\n")
