@@ -37,7 +37,7 @@ formula twice give
 ```
 
 - **Against the equations:** `horizon_wave.py flat` integrates them by Taylor steps, without the formula, at 10 (n, ω)
-  to n = 45: the largest relative difference is 1.8×10⁻¹⁶. The coordinator's `free.py` fails from n = 98.
+  to n = 45: the largest relative difference is 1.8×10⁻¹⁶.
 - **Zeros at even n:** C − A = 1 − n/2 is a non-positive integer, the series terminates, and the solution is
   $`(1-w)^{n/2}`$ times a polynomial, with no part $`(1-w)^{i\omega}`$. *Checked symbolically* (sympy) for n = 2, 4, 6.
   This is the even-D case of Huygens' principle; LIT_REVIEW.md has no entry on it, so that is a remark.

@@ -29,8 +29,8 @@ program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON
 - The wave that runs along the horizon is a nearly pure tone in ln r: its third harmonic is below 0.3% of the first. Its
   size is √x. At low D it is the larger the higher the solution, because its echo is longer: above Δ = 2.5 the size is
   0.437 exp(−2π²/Δ) for every solution, −23% to +15%, over 107 dimensions (solution 1 below D 4 left out). The factor is
-  the median, a fit; the exponential is what a free wave of the echo's frequency loses around a light cone
-  (BEYOND_LIGHT_CONE.md 7).
+  the median, a fit; the exponential is not that of the free wave. With the mass set to 0 the wave on the horizon has a
+  closed form that is 0 at every even D, where the wave of the table is not ([HORIZON_WAVE.md](HORIZON_WAVE.md) 2).
 - Two things leave that curve. Solution 1 falls below it toward D = 3 (at D 3.075 to 0.21 of it). For echoes shorter
   than about 2.4 the size of solutions 2 to 5 nearly vanishes between D 26 and 31 (1.2×10⁻⁵ to 2.1×10⁻⁵ at the lowest
   dimension solved) and then levels off.
@@ -39,10 +39,12 @@ program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON
   from one stored solution, and solution 1 at D 20.04 gives the same from another one,
   `run 20.043653:32:1 --points=48`). For solution 3 the angle falls from 53° to 39° between D 20.1 and 24.5, is 170° at
   D 27.9 and falls to 133° at D 39.1. For solution 1 it stays between 53° and −23° from D 16.8 to 60.3, and there is no
-  dip. This looks like two waves: one that fades along the curve above, at 39° to 53° in solutions 1, 2 and 3 alike, and
-  a small one that is left at large D, nearly opposite for solution 3 but not for solution 1. The split is a reading of
-  the angles, not a derivation. The step of solution 3's angle is 131°, not 180°, so the wave need not be zero at any
-  real D.
+  dip. The wave is the sum of two parts that the linear equations give separately: A from the first harmonic of the
+  slope on the past light cone and B from its other harmonics ([HORIZON_WAVE.md](HORIZON_WAVE.md) 4). At the dips of
+  solutions 3, 4, 5 and 7 (D 27.9 to 34) A and B are within a factor 1.7 of each other and 159° to 180° apart, so they
+  nearly cancel. In solution 1 they are 105° to 127° apart at D 20 to 100, and there is no dip. A follows exp(−πω) only
+  to about D 28 and then stays between 2×10⁻⁵ and 9×10⁻⁵. The step of solution 3's angle is 131°, not 180°, so the wave
+  need not be zero at any real D.
 
 ![The exponent at the Cauchy horizon, and the size of the wave that runs along it](../solver/cauchy/data/cauchy_horizon.svg)
 
@@ -162,9 +164,9 @@ stays the reference.
 
 - The approach to D = 3 (solution 1 at D 3.05 did not finish in 4 hours on 480 points), and solutions 4 and up near
   their lowest D, where the runs lose more than 150 digits.
-- What sets the size of the wave on the horizon beyond the factor exp(−2π²/Δ): for solution 1 the ratio to it goes from
-  0.09 at D 3.075 over 0.50 at D 6 to 2.5 at D 150.
-- Where the small wave of large D comes from, and what sets its angle in each solution.
+- What sets the sizes of the two parts of the wave on the horizon ([HORIZON_WAVE.md](HORIZON_WAVE.md) 3 to 5). The mean
+  mass outside the cone gives the wave to 2% at D 4 and 5 and misses from D 10.
+- Whether the wave tends to a constant at large D, and to which. It changes by 3% to 9% over D 55 to 150.
 - What lies past the horizon. The solution is not unique there [1].
 
 ## 5. Commands
