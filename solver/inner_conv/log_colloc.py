@@ -17,6 +17,7 @@ All arithmetic is in double-double (multidouble's Python package): the linear sy
     log_colloc.py against solutions_all_D.csv SOLUTION:RUN.jsonl ... [--mutate=shift]    each D's last solve minus the stored value of the series; 1e-6 added must fail
     log_colloc.py steps OUT_points.jsonl RUN.jsonl ... point records from single solves
     log_colloc.py check STATE_AT_D12 [--mutate=jac]
+    log_colloc.py warn [--mutate=nowarn]               the line "WARNING cone" (ratio above 1) on planted and stored records; with the control it must fail
 STATE is a file of ladder/ or an npz of this program; several npz are extrapolated in ln(D - 3).  Each M:N:UEND:U0:BEND (harmonics, degree in the
 radius, outer end, scale of the logarithm, see Log) starts from the one before.  A solve stops with a message when the rank of the shift is too small
 (--rank=20 must stop) or double-double too short.  --fine forms the residual in quad-double, for solutions whose steps stall by rounding.
@@ -178,7 +179,7 @@ class Factors:
         g = np.random.default_rng(0); s.U, s.V = g.normal(size=(n, m)) / n ** 0.5, DD(g.normal(size=(m, n)) / n ** 0.5); A *= s.r[:, None]
         for k in cut: A[:, k] += s.U @ s.V.h[:, k]
         s.lu = scipy.linalg.lu_factor(A, overwrite_a=True, check_finite=False); t1 = time.time()
-        s.X, k, now = s.refine(DD(s.U)); s.C = DD(np.eye(m)) - s.V @ s.X; sv = np.linalg.svd(s.C.h, compute_uv=False); s.info = f"LU {t1 - t:.1f} s, {k} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {sv[0]:.0e} to {sv[-1]:.0e}"
+        s.X, k, now = s.refine(DD(s.U)); s.C = DD(np.eye(m)) - s.V @ s.X; sv = np.linalg.svd(s.C.h, compute_uv=False); s.least = sv[-1]; s.info = f"LU {t1 - t:.1f} s, {k} passes to {now:.0e} in {time.time() - t1:.1f} s, small system {sv[0]:.0e} to {sv[-1]:.0e}"
         if not sv[-1] > 1e6 * now * sv[0]: raise Weak(f"the small system reaches {sv[-1] / sv[0]:.0e} with an error of {now:.0e}: too little precision")
 
     def refine(s, B):
@@ -523,6 +524,24 @@ def ratio(s, x):
     o, k = s.parts[-1][0], s.N + 1 - s.parts[-1][0]; e = max(ends(f[:, o:], k - 1) for f in (x[:s.nf].reshape(2, 2 * s.K, s.N + 1)[i] for i in (0, 1))); w = getattr(s, "weakest", None); return dict(cone_tail=e, weakest=w, tail_ratio=e / w if w else None)
 
 
+def cone_warning(r, mutate=None):
+    """the line printed when the cone's last coefficients are larger than the weakest singular value (tail_ratio above 1, the same warning for every arithmetic option: plain, --fine, --exact); None
+    when the ratio is below 1 or the solve made none (--full has no small system).  --mutate=nowarn removes it"""
+    q = r.get("tail_ratio")
+    if mutate == "nowarn" or q is None or q == "" or not float(q) > 1: return None
+    return f"WARNING cone: the last coefficients at the cone are {float(q):.1e} times the weakest singular value ({float(r['cone_tail']):.0e} against {float(r['weakest']):.0e}); the solution may be wrong in its 7th digit or off the solution"
+
+
+def warn_check(mutate):
+    """planted ratios 3 and 1e-3 and the stored rows of hp/data/points_log_s6_s11.csv and points_log_s4.csv: those with a ratio above 1 must warn, the others not"""
+    import csv; here = os.path.dirname(os.path.abspath(__file__)); rows_ = [dict(tail_ratio=3.0, cone_tail=3e-10, weakest=1e-10), dict(tail_ratio=1e-3, cone_tail=1e-13, weakest=1e-10), dict(tail_ratio=None, cone_tail=1e-13, weakest=None)]; want = [True, False, False]
+    for f in ("points_log_s4.csv", "points_log_s6_s11.csv"):
+        for v in csv.DictReader(open(os.path.join(here, "..", "..", "hp", "data", f))):
+            if v["tail_ratio"]: rows_.append(v); want.append(float(v["tail_ratio"]) > 1)
+    got = [cone_warning(v, mutate) is not None for v in rows_]; bad = sum(g != w for g, w in zip(got, want)); ok = bad == 0 and sum(want) > 5
+    print(f"{'ok  ' if ok else 'FAIL'} the cone warning on {len(rows_)} records, {sum(want)} with a ratio above 1: {bad} differ"); return ok
+
+
 def check(path, mutate, bend="n1"):
     """the Jacobian against central differences at M 9, N 10; --mutate=jac spoils one entry"""
     s = Log("12", 9, 10, "1.3", "0.08", bend); x = start(s, path); s.bends(np.r_[0.02, 0.3, -0.2, 0.1, np.zeros(s.L - 4)] if bend[0] in "mn" else [0.0]); s.join(x); J = s.res(x, True)[1]; v = np.random.default_rng(0).normal(size=s.size + 1); eps = 1e-9
@@ -598,6 +617,9 @@ def one(D, spec, path, out, kw, last=None):
     rec.update(ratio(s, s.whole)); rec.update(dict(gam=g.more) if g.more != 1 else {})
     print(f"D {D} M {M} N {N} uend {ue} u0 {u0} bend {bend}: Delta {d:.13f}{'' if ok else ' NOT SOLVED'}  start off by {d0 - d:+.1e}  {'' if last is None else f'change {d - last:+.1e}'}  {s.count} steps ({s.made} LU), last {s.step:.0e}, residual {s.end[0]:.0e} (floor {s.end[1]:.0e})  tails N {tl[0]:.0e} M {tl[1]:.0e}  "
           f"cone {q.min():.3f} to {q.max():.3f}  {sec:.0f} s, {big:.1f} GB  {s.info}, at the cone the last coefficients are {rec['cone_tail']:.0e}{'' if rec['tail_ratio'] is None else f", {rec['tail_ratio']:.1e} of that value"}", flush=True)
+    w = cone_warning(rec)
+    if w: print(w, flush=True)
+    elif rec["tail_ratio"] is None: print("cone ratio not made: no small system (--full)", flush=True)
     path = f"{out}_D{D}_M{M}_N{N}_{ue}_{u0}_{bend}{'' if g.more == 1 else f'_gam{g.more}'}.npz"; rec["state"] = os.path.basename(path)
     if out:
         with open(f"{out}.jsonl", "a") as f: f.write(json.dumps(rec) + "\n")
@@ -744,6 +766,7 @@ def steps(out, files):
 
 if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[2:] if v.startswith("--")); a = [v for v in sys.argv[2:] if not v.startswith("--")]
+    if sys.argv[1] == "warn": sys.exit(0 if warn_check(kw.get("mutate")) else 1)
     if sys.argv[1] == "check": sys.exit(0 if check(a[0], kw.get("mutate"), kw.get("bend", "n1")) else 1)
     if sys.argv[1] == "rows": sys.exit(rows(a[0], a[1:]) if a else not rows_check(kw.get("mutate")))
     if sys.argv[1] == "against": sys.exit(against(a[0], a[1:], kw.get("mutate")))
