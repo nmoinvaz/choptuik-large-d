@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 765 result · 109 negative · 129 correction · 8 retraction · 70 superseded
+63 discovery · 767 result · 109 negative · 129 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1229"></a>F1229 | 2026-12-28 | The low-D solver's result was off in the 7th digit, or left the solution, on grids too coarse at the light cone, with no warning. The sign is the size of the last coefficients there over the smallest singular value: above 1 it now warns, in every arithmetic. On solution 8 at D 23, 64 points give 1e-10, and 30 points give 1.1e6 and no solution. | measured | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1228"></a>F1228 | 2026-12-28 | The wave on the Cauchy horizon is not a free wave. That one is \|sin(pi n/2)\| / \|sin(pi(n/2 - i omega))\| of the wave on the cone, n = D - 2, so 0 at even D, where ours is not. Ours is a sum of two parts, from the first harmonic on the cone and from the others. At the dips of solutions 3, 4, 5 and 7 (D 27.9 to 34) they are 159 to 180 degrees apart and nearly cancel. | numerical evidence | numerics method | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1226"></a>F1226 | 2026-12-28 | The field at the Cauchy horizon has a part that goes like the distance to the power (D - 2)/(2(1 - x)), for D below 6 - 4x, D = 4 - 2x included. Hypotheses: the solution nears its limit at the rate 1/K, K grows like a power, and that part is not 0. There is no logarithm at D = 4 - 2x, because the field changes sign after half an echo. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1225"></a>F1225 | 2026-12-28 | The core of an echoing solution between two swings is a self-similar solution with a drifting field, not a static ball: the field's rate in ln time is the same across the core to 0.5-3%, 0.88 to 1.0, and falls by about 0.13 per unit of ln time. The self-similar profile fits within 2% from solution 4 at D 8.5 and 10, where the static one misses by 3-4%. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1224"></a>F1224 | 2026-12-28 | At one D the step between neighboring echoing periods, times (D - 2)^1.5, tends to 15.02 +- 0.06 at D 11, 14.71 +- 0.13 at 14 and 14.43 +- 0.02 at 20 for high solutions (+- is the spread of two extrapolations). At D 10 and below there are too few steps, from D 24 on they still rise. No formula for the limit is found, and it is not the 16 of the large-D law. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
