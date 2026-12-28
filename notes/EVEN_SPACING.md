@@ -5,7 +5,8 @@ past light cone is the static scale-invariant solution (Wyman's IIa in D dimensi
 one relation between a rate in τ and a rate in s, and the plateau's two rates are a time-reversed pair of that relation.
 That explains why only the plateau grows from one solution to the next and how fast the least $`1-2m^2`$ falls. It does
 not fix the step, $`\approx 15.3\,(D-2)^{-3/2}`$ at D 7 to 9, and a radial boundary condition at the core is missing.
-Status of the numbers: *numerical evidence*; the relation is *checked symbolically*.
+Status of the numbers: *numerical evidence*; the relation is *checked symbolically*. The power 3/2 has a formal
+argument (section 6), the number 15.3 has none.
 
 ![Waves of solutions 3 to 6 at D 8.5, and the step between neighbors in every dimension](../hp/data/solution_spacing.svg)
 
@@ -127,3 +128,52 @@ static cone. Four searches; absence of a result is not a statement about the lit
 - The convex k-dependence of the periods from D 22 on.
 - Solution 1 has no plateau (least d 0.36 at D 8) and solution 2 a shallow one (0.23 at D 12): the static picture is
   weak there.
+
+## 6. The power 3/2, a formal argument
+
+![Steps between neighboring periods times (D − 2)^1.5, against the solution's number over D − 2](../solver/inner_conv/data/step_scaling.svg)
+
+Write n = D − 2 and k for the solution's number. *Formal* means that sizes are compared and nothing is bounded.
+
+1. **At D = ∞ the periods fall like 1/√k.** [LADDER_LAW.md](LADDER_LAW.md) finds it from the balance of two
+   exponentially small disturbances: their phase grows by 2π per solution, and for large k it is k times a number that
+   depends on the wave's shape only. In the equations of `conv_v.py` at e = 1/n = 0 the sizes Y ~ √k, Z ~ k, E ~ k, u ~
+   1/k and ∂_τ ~ √k balance the largest terms. The terms (1 + 2δ) and (2 + 2δ), which carry the shrinking, are smaller
+   by 1/√k.
+2. **A finite D enters through k/n only.** In the wave itself the terms with e are smaller by 1/n, so the core stays
+   that of D = ∞. The small disturbances feel them. A disturbance is e^(k w) with w of order 1, so each derivative in u
+   gives k² in the place of k. The term of second order that a finite D adds, (u/n) ∂_u², is then of size k³/n, against
+   k² for the others. The ratio is k/n. The light cone gives the same: K² = c²/(n u) is k/n times a function of k u. So
+   the two conditions of step 1, on phase and size, hold k/n and the wave's shape only. To first order
+
+```math
+\Delta(k,D)=n^{-1/2}\,F(k/n)\,\bigl[1+O(1/\sqrt k)\bigr],\qquad n=D-2 ,
+```
+
+   with logarithms of k in the correction, as at D = ∞.
+3. **On a plateau the phase grows evenly.** *Assumed:* a long plateau adds the same phase in every unit of τ, since the
+   core keeps its shape there and only shrinks. One more solution needs 2π more, so the periods are evenly spaced and F
+   is a straight line, F = A + C k/n. Then
+
+```math
+\Delta(k+1,D)-\Delta(k,D)=C\,(D-2)^{-3/2} .
+```
+
+**Not derived:** C. It is the slope of F at large k/n, and it needs the limit problem of step 2 solved with a plateau.
+
+**What the data say** (`python3 solver/inner_conv/step_scaling.py`; *numerical evidence*). The step times n^1.5:
+
+| (k + ½)/n | 3 to 4 | 4 to 5 | 5 to 6 | 6 to 7 |
+|---|---|---|---|---|
+| 0.2 | 14.74 | 13.83 | 12.99 | 12.23 |
+| 0.4 | 15.34 | 15.14 | 14.88 | 14.62 |
+| 0.6 | 15.27 | 15.27 | 15.15 | 15.01 |
+| 0.9 | 14.94 | 15.32 | 15.32 | not solved |
+
+- **The crossings.** F has its minimum near k/n = 0.2. Below it the higher solution has the shorter period. So neighbors
+  cross at a fixed k/n for large k, and the crossing moves up by a fixed number of dimensions per solution. Solved: the
+  ten crossings lie at D 44.4 to 92.6, and the last rises are 5.45, 5.41, 5.36 and 5.32.
+- **A bar that was missed.** F and one correction G/√k were fitted to solutions 5 to 11 at nine values of k/n, and
+  solutions 3 and 4 had to come out within 2%, a bar set before the run. Solution 4 does (1.1% at most). Solution 3
+  misses by 3.4% at k/n = 0.02 and is inside 2% from 0.15 on. The rivals n^(−1/4) for n^(−1/2) and k/√n for k/n miss by
+  8% and 98% (`misses`, `misses --rival=power|ratio`; all three exit 1).
