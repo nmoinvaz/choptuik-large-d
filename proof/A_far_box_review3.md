@@ -3,7 +3,7 @@
 Reviewed: commit 1510c3c2f, A_far_box.md sections 4 and 5, [A_far_box_review.md](A_far_box_review.md),
 [A_far_box_ends.md](A_far_box_ends.md) and the programs of `git diff 7eff4a963..HEAD -- solver/inner_conv/`. Checks:
 [far_box_review3.py](../solver/inner_conv/far_box_review3.py) (`margins`, `sens` and `tau` import no far_box file;
-`check` plants faults in the author's programs; 26 `--mutate=` controls, each exits 1). Nothing of the author's was
+`check` plants faults in the author's programs; 27 `--mutate=` controls, each exits 1). Nothing of the author's was
 changed.
 
 ## Verdict
@@ -17,10 +17,10 @@ changed.
 2. The closing does not use the nodes' constants: it recomputes a, b_N, c, d_N in float64 and adds the D 100 loss terms
    of node 8, which lack the FFT rounding bound the nodes add (FINDING L). bQ is never compared, and the default
    `--M2q=160` gives 32% less than the node's certified bQ (FINDING B).
-3. The merge and the record let 19 of 28 planted faults through (section 4).
-4. Gate before launch, minutes of work: run `far_box_review3.py tau --dir=DIR` on the 41 refined centre files. If the
+3. The merge and the record let 19 of 28 planted faults through (section 4); `far_box_job.py check` exits 1 at HEAD.
+4. Gate, minutes of work: `far_box_review3.py tau --dir=DIR --n0=NODE0 --n40=NODE40` on the 41 refined centres. If the
    margin with the measured tau (printed) is below about 2, the centres must be stored in double-double before the nodes
-   and defects are run, because both read those files. If it is above, the changes of section 7 suffice.
+   and defects are run, because both read those files. If it is above, the changes of section 7 are what remains.
 
 ## 1. The statement, and the chain
 
@@ -79,9 +79,9 @@ The nodes are planted (the 41 refined files are not here; `tau_files` in longdou
 is the measured one). Margins: section 5. `box()` prints the measured \|bar_i − x_i\| (`tm`) but R uses the model: `tm`
 would show 1e-14 beside R of 3e-16 and nothing refuses.
 
-- H_g (|g| ≤ 1e4·M on ρ = 3): the rounding noise of the kept terms alone needs B ≥ 3.9e-11 at kc 16, H_g gives 7.2e-12.
-  It holds up to kc 14. `--Ks` sets Kc = max(Ks) and is not constrained; with `--Bg` omitted BG is None and the sup step
-  takes B from the interpolant (the flaw of the first round) with no refusal, and the record holds no Bg, ρ_g or Nsim.
+- H_g (|g| ≤ 1e4·M on ρ = 3): the noise of the kept terms needs B ≥ 3.9e-11 at kc 16 (taking |g| ≥ (1 − Z)|x̄ − x*| on
+  the ellipse), H_g gives 7.2e-12; it holds to kc 14. Kc = max(Ks) is not constrained; with `--Bg` omitted the sup step
+  takes B from the interpolant (the first round's flaw) with no refusal, and the record holds no Bg, ρ_g or Nsim.
 - Constants: every site of 1/98, 1/97, 97/99 and D = 100 in the node, defect, refine and job modules is classified
   (`check_constants`, 21 sites): patched (efix 5, defect 3, CenterE), guarded only if the run starts under the guard
   (bounds_main, check_main, quadratic), or the 97/99 above, unpatched and reached. M2q 160, d2 0.08 and cap 0.19 are

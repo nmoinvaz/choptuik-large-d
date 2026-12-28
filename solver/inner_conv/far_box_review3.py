@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """far_box_review3.py: checks of the third independent review of the D 100 to 175 box proof (#89, proof/A_far_box_review3.md)
 
-    far_box_review3.py margins --n0=NODE.json --n40=NODE.json [--bq=NUMBER|node] [--rn= --rr= --kc= --tau=]   closing margins recomputed from the nodes' numbers; imports no far_box_* file
+    far_box_review3.py margins --n0=NODE.json --n40=NODE.json [--rn= --rr= --kc= --tau=]   closing margins recomputed from the nodes' numbers; imports no far_box_* file
     far_box_review3.py sens   --n0=NODE.json --n40=NODE.json                                                  growth of each input that takes the margin to 1
-    far_box_review3.py check [--mutate=NAME]                                                                  the planted checks of the review; exit 1 when one fails
+    far_box_review3.py tau --dir=DIR [--prefix=r --N=41 --kc=12 --J=90 --M=37 --J0=90 --n0= --n40=]            tau of the refined centre files r0..r40 (needs an 80-bit np.longdouble: on ARM it stops with a message)
+    far_box_review3.py check [--mutate=NAME] [--gate=1]                                                       the planted checks of the review; exit 1 when a check fails (--gate=1: or when there is a FINDING)
 
-`margins` and `sens` use numpy and the standard library only: Lemma 2 of proof/A_all.md in the star norm is written out again here from the statement of proof/A_far_box.md 4.1 and 5.1.
+`margins`, `sens` and `tau` use numpy and the standard library only: Lemma 2 of proof/A_all.md in the star norm is written out again here from the statement of proof/A_far_box.md 4.1 and 5.1.
 The other commands import the author's programs to plant faults in them. Run from solver/inner_conv."""
 import json
 import math
@@ -446,14 +447,19 @@ def tau_files(xs, J, M, J0, kc, weighted=True):
     return dict(model=float(sum(mod[kc:N])), float=tau(Cf), rounded=tau(Cr), dropped=float(sum(np.maximum(nB, nF)[kc:N])), ks=ks, q=q, floor=floor)
 
 
-def tau_cmd():
+def tau_run(d, pre="r", N=41, J=90, M=37, J0=90, kc=12):
+    """the files DIR/<pre>0.npz .. <pre>(N-1).npz (k = 0 at the largest e), the vectors scaled to r = 0.04, then tau_files"""
     import os
-    d = os.path.expanduser(KW["dir"]); pre = KW.get("prefix", "r"); N = int(KW.get("N", 41)); J, M, J0, kc = int(KW.get("J", 90)), int(KW.get("M", 37)), int(KW.get("J0", 90)), int(KW.get("kc", 12))
     zs = [np.load(os.path.join(d, f"{pre}{k}.npz")) for k in range(N)]; es = [float(z["e"]) for z in zs]
     if not all(a > b for a, b in zip(es, es[1:])): raise SystemExit("the files' e are not descending in k")
     sc = lambda z: (0.04 / float(z["rho"])) ** np.arange(int(z["J"]) + 1)[:, None, None]
     xs = [np.append((z["x"][:-1].reshape(int(z["J"]) + 1, -1, 2) * sc(z))[:J + 1].ravel(), z["x"][-1]) for z in zs][::-1]
-    r = tau_files(xs, J, M, J0, kc)
+    return tau_files(xs, J, M, J0, kc)
+
+
+def tau_cmd():
+    import os
+    kc = int(KW.get("kc", 12)); r = tau_run(os.path.expanduser(KW["dir"]), KW.get("prefix", "r"), int(KW.get("N", 41)), int(KW.get("J", 90)), int(KW.get("M", 37)), int(KW.get("J0", 90)), kc)
     print(f"kc {kc}: tau of BoxR's model {r['model']:.3e}; measured |x_bar_i - x_i|: float64 coefficients {r['float']:.3e}, exact coefficients rounded once {r['rounded']:.3e}; sum of the dropped terms {r['dropped']:.3e}; ks {r['ks']}, floor {r['floor']:.2e}")
     if "n0" in KW:
         for bq in ("stand-in", "node"):
@@ -508,7 +514,8 @@ def check_defect_statement():
         worst = max(worst, lhs / rhs)
     say(worst <= 1.0, f"|X'v| <= (1 + a1)/(1 - a_s) |X''v| on 300 random cases: largest ratio {worst:.4f}")
     import os
-    base = os.path.expanduser(KW.get("defects", "~/inboxrev3/defect")); rows = []
+    base = os.path.expanduser(KW["defects"]) if KW.get("defects") else None; rows = []
+    if base is None: print("   (no --defects=DIR: the real defect logs are skipped)"); return
     for name, log, js in (("node40", "node40/node.log", "node40/defect.json"), ("node20", "node20/node.log", "node20/defect.json")):
         try:
             txt = open(os.path.join(base, log)).read(); d = json.load(open(os.path.join(base, js)))
@@ -589,8 +596,8 @@ def check_real_defects():
     import shutil
     import subprocess
     import tempfile
-    base = os.path.expanduser(KW.get("defects", "~/inboxrev3/defect"))
-    if not os.path.isdir(base): print("   (no defect folder: skipped)"); return
+    base = os.path.expanduser(KW["defects"]) if KW.get("defects") else None
+    if base is None or not os.path.isdir(base): print("   (no --defects=DIR: skipped)"); return
     fj_ = _import_quiet("far_box_defect_join"); fd_ = _import_quiet("far_box_defect"); commit = subprocess.run(["git", "rev-parse", "0e86e5775" if mut("wrongcommit") else "1510c3c2f"], capture_output=True, text=True).stdout.strip()
     host = {"dh610-fedora": dict(python="3.14.10", numpy="2.5.4", scipy="1.18.1", python_flint="0.9.0", flint="3.6.0", multidouble="7")}; res = {}
     for fn, i in (("d0.json", "n0"), ("node20/defect.json", "n20"), ("node40/defect.json", "n40")):
@@ -599,6 +606,17 @@ def check_real_defects():
         try: fj_.merge(plan, dd, commit, host); res[i] = "accepted"
         except fd_.Refused as ex: res[i] = "refused"
     say(res == {"n0": "refused", "n20": "accepted", "n40": "accepted"}, f"the join at {commit[:9]} on the real defect files: {res}")
+
+
+def check_tau_files():
+    """the command end to end on 41 planted centre files in the layout of conv states (J 3, M 7), weights as for J0 90: the float64 coefficients put x_bar far from the nodes, the exact ones do not"""
+    import os
+    import tempfile
+    xs, ex, nz = planted_nodes(0, nvec=33); d = tempfile.mkdtemp(); N = 41; es = np.linspace(1 / 98, 1 / 173, N)
+    for k in range(N): np.savez(os.path.join(d, f"r{k}.npz"), M=7, J=3, rho=0.05, e=es[k], x=xs[N - 1 - k])
+    r = tau_run(d, "r", N, 3, 7, 90, 12); ratio = r["float"] / r["rounded"]
+    print(f"   tau command on planted files: model {r['model']:.2e}, float64 coefficients {r['float']:.2e}, exact coefficients {r['rounded']:.2e}")
+    say(ratio > (20 if not mut("notaucmd") else 1e9) and r["model"] < 0.01 * r["rounded"], f"the tau command separates the float64 polynomial ({r['float']:.1e}) from the exact one ({r['rounded']:.1e}) by {ratio:.0f}; the model is {r['model']:.1e}")
 
 
 def check_poly():
@@ -618,15 +636,28 @@ def check_poly():
     if "K" not in fr.FIELDS and "Kc" not in fr.FIELDS: finding("P", "the box record holds neither K (terms of X') nor Kc (terms of the centre), so nothing ties POLY.json's term count to the closing that ran")
 
 
+def check_job_check():
+    """the author's own `far_box_job.py check` at this commit: its planted closing has no defect fields (since the record refuses those), so one line fails and its dN-below-the-nodes line passes for the wrong reason"""
+    import os
+    import subprocess
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "far_box_job.py"), "check"], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__)))
+    bad = [v.strip() for v in r.stdout.splitlines() if "FAIL" in v]
+    if r.returncode != 0: finding("J", f"far_box_job.py check exits {r.returncode}: {bad[0][:110] if bad else r.stderr.strip()[-100:]}")
+    wrong = [v for v in r.stdout.splitlines() if "dN below the nodes' is refused" in v and "R_NODE and R_REST" in v]
+    if wrong: finding("J", "its line `a closing with a dN below the nodes' is refused` passes because R_unmeasured is refused first, so the guard of dN is not tested there")
+    say(r.returncode in (0, 1) and ("ok" in r.stdout), "the author's job check ran")
+
+
 def main_check():
     import os
-    n0 = os.path.expanduser(KW.get("n0", "~/inboxrev3/node_n0.json")); n40 = os.path.expanduser(KW.get("n40", "~/inboxrev3/node_n40.json"))
-    print("== item 1: the closing test itself"); check_lemma2(); check_g2(); check_margins(n0, n40)
+    n0 = os.path.expanduser(KW["n0"]) if KW.get("n0") else None; n40 = os.path.expanduser(KW["n40"]) if KW.get("n40") else None
+    if not (n0 and n40): print("no --n0= and --n40= (the two node files): the checks that read them are skipped")
+    print("== item 1: the closing test itself"); check_lemma2(); check_g2(); (check_margins(n0, n40) if n0 and n40 else None)
     print("== item 2: the defect statement"); check_defect_statement()
-    print("== R: the centre's tail"); check_tail(n0, n40); check_hg(n0, n40)
-    print("== the constants the closing carries or is given"); check_losses(n0, n40); check_bq_d2(n0, n40)
-    print("== item 3: constants of the chain, the polynomial"); check_constants(); check_h_sup(); check_poly(); check_tau_cmd(); check_real_defects()
-    print("== item 4: the merge")
+    print("== R: the centre's tail"); check_tail(n0, n40); (check_hg(n0, n40) if n0 and n40 else None)
+    print("== the constants the closing carries or is given"); (check_losses(n0, n40), check_bq_d2(n0, n40)) if n0 and n40 else None
+    print("== item 3: constants of the chain, the polynomial"); check_constants(); check_h_sup(); check_poly(); check_tau_cmd(); check_tau_files(); check_real_defects()
+    print("== item 4: the merge"); check_job_check()
     for name, o, txt, o2, why in merge_faults():
         fault = "control" not in name
         if fault and o == "PASSED": finding("M", f"{name}: the author's merge lets it through")
