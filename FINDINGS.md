@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 776 result · 111 negative · 129 correction · 8 retraction · 70 superseded
+63 discovery · 777 result · 111 negative · 129 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1241"></a>F1241 | 2026-12-28 | 60 old unmerged branches were sorted against main. 44 hold nothing that main lacks; 16 hold files still to be sorted. What was useful and missing is now in main: the review of #413 with an independent inverse, the comparison of two RT walks, the rate of J, three reports, the review of proof A for all harmonics with its Newton-Krylov probe, and a Lean file. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1240"></a>F1240 | 2026-12-28 | The rounding floor of the infinite-D solver's fixed point rises 0.785 decades per solution: 10^(d - 19.27 F) with F fraction words, d 59.3 at solution 75 and 79.0 at 100. For a floor below 1e-22, 8 fraction words should reach solution 167 and 10 words 216 (a line through two solutions, not measured above 100). A step no longer loses digits when more integer words are used. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1239"></a>F1239 | 2026-12-28 | The majorant series of the all-harmonics certificates bounds X'K at a node: proved in Lean 4 (134 theorems, rows 123 to 136), so the bound of the second derivative no longer assumes it. Left as named hypotheses: the field's map contracts on its ball, the norms at the centers, the bound XA, and the program's own test and numbers. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1238"></a>F1238 | 2026-12-28 | The bound of the second derivative used in the all-harmonics certificates, C = 2 (S(t) - S(0) - t S'(0))/(t - r)^2 with S the majorant series, is proved in Lean 4 (61 theorems, rows 118 to 122). One hypothesis is left: that the majorant bounds X'K at a node. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
