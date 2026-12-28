@@ -2,7 +2,7 @@
 """far_box_ends_faults.py: planted faults against far_box_ends.py and far_box_cone.py (#89, proof/A_far_box_ends_review.md section 5)
 
     far_box_ends_faults.py run --data=DIR --tmp=DIR [--full --c175=CENTER.json] [--mutate=baseline|expect]
-    far_box_ends_faults.py cone --data=DIR --tmp=DIR                      the cone program's faults
+    far_box_ends_faults.py cone --poly7=POLY.json --tmp=DIR                   the cone program's faults
 
 DIR holds c90_73_90_100.npz, c90_73r_90_100.npz (and box5_poly.json for --full) of the task folder; CENTER.json is nk_point.py's saved center at D 175 (raw-data folder of #89 boxjoin, centers/c175.json); POLY.json is a polynomial of rho 41/1024 on the box [1/173, 1/98] (the stand-in
 test_poly7.json). Every fault is run through the author's program as a subprocess in a copy of solver/inner_conv made of symbolic links (so a record can be changed in the copy only).
@@ -87,7 +87,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("--data"); ap.add_argument("--poly7"); ap.add_argument("--tmp", default="/tmp"); ap.add_argument("--full", action="store_true"); ap.add_argument("--c175"); ap.add_argument("--mutate")
     a = ap.parse_intermixed_args(); MUT[0] = a.mutate
     if a.cmd not in ("run", "cone") or a.mutate not in (None, "baseline", "expect"): print(__doc__); return 2
-    if a.cmd == "cone": return cone_faults(os.path.expanduser(a.data), os.path.expanduser(a.tmp))
+    if a.cmd == "cone": return cone_faults(os.path.expanduser(a.poly7), os.path.expanduser(a.tmp))
     data = os.path.expanduser(a.data); tmp = os.path.expanduser(a.tmp); os.makedirs(tmp, exist_ok=True); d = mirror(tmp)
     c73r, c73 = os.path.join(data, "c90_73r_90_100.npz"), os.path.join(data, "c90_73_90_100.npz")
     conv = lambda p: dict(kind="conv", path=p, sha256=sha(p)); sp = os.path.join(tmp, "spec.json")
@@ -148,10 +148,11 @@ def run_cone(args):
     return r.returncode, " | ".join(l.strip()[-260:] for l in key[-3:])
 
 
-def cone_faults(data, tmp):
-    """C1 the polynomial read with s reversed, C2 the box declared [1/173, 1/100], C3 a perturbation of omega that vanishes at the three sample points the defect check once used. The stand-in polynomial
-    (7 Chebyshev terms) is made from the state c90_73r of the data folder, and each polynomial has a record that holds its own hash, so a fault is caught by the cone's own checks"""
-    os.makedirs(tmp, exist_ok=True); z = np.load(os.path.join(data, "c90_73r_90_100.npz")); poly7 = poly_from_state(z, os.path.join(tmp, "poly7.json"), w1=1e-3, sign=+1, pad=7)
+def cone_faults(poly7, tmp):
+    """C1 the polynomial read with s reversed, C2 the box declared [1/173, 1/100], C3 a perturbation of omega that vanishes at the three sample points the defect check once used. The stand-in
+    polynomial is POLY.json, a test polynomial of 7 Chebyshev terms through float64 centers at D 100 to 175 (raw-data folder I89-boxjoin-sprite, centers/test_poly7.json). Each polynomial has a record that holds
+    its own hash, so a fault is caught by the cone's own checks"""
+    os.makedirs(tmp, exist_ok=True)
     o = json.load(open(poly7)); box = "--box=1/173,1/98"; common = ["--sub=16", "--maxdepth=0", "--procs=3"]
     rec = lambda name, poly, **kw: "--record=" + mkrec(tmp, "cone_" + name, poly, 1e-14, **kw)
     h = run_cone(["run", poly7, rec("base", poly7), *common])

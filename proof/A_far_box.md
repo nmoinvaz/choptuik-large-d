@@ -579,6 +579,23 @@ halves of 21 to 29 nodes do not close at D 100 to 120 (N 29, M 41: margin 0.01);
 which B_g is not derived. The M 33 value at M2 41 is 1.6×10⁻⁴ below the M2 49 value (0.35240), which the table of the
 box uses.
 
+### 5.9 The lean d_N (`far_box_lean.py`, `partE/lean/peak.log`)
+
+`fb.op_upper` bounds the 2-norm of the tall matrix of d_N by the Gram matrix H = MᴴM and a Cholesky test of t·I − H, and
+holds six or more (2m)² float64 matrices at once. `far_box_lean.op_upper_lean` makes the same float operations in the
+same order: M goes as soon as H exists, H is symmetrized into the real embedding in strips, and the ladder keeps one
+working matrix that is rebuilt from the embedding after every failed Cholesky and factored in place. The result is the
+same number, to the bit, whenever the two ladders agree on a rung (`check`: four shapes, two ladders each, equal and ≥
+the true 2-norm; `--mutate=norestore|nogram|noc` each exit 1).
+
+| shape 27362 × 11442 (M 33), 14 threads | bound | time | peak |
+|---|---|---|---|
+| `fb.op_upper` + `fb.wround` | 0.3850517123870396 | 369 s | 26.30 GiB |
+| `op_upper_lean` | 0.3850517123870396 | 362 s | **11.43 GiB** |
+
+The bound is the same to the last bit and the time the same within 2%. With the lean routine the d_N stage no longer
+sets the node's peak (36.03 GiB at M 29 with the old one, measured in node 8).
+
 ### 5.10 A node as a self-contained job, and the merge (`far_box_job.py`, `far_box_efix.py`)
 
 A node is one spec and one command:
@@ -617,3 +634,33 @@ with another enclosure size. The merge of the two real files prints the table; w
 
 What is not done: a node at another e needs its own centre file, which is the centre task. The efix has been run at 1/98
 and at one float64 near it, not at a node of the box.
+
+### 5.12 The box record (`far_box_record.py`)
+
+The box proof writes one record, and the joins read it instead of numbers typed by a caller. `far_box_job.py merge --plan
+--nodes --close=CLOSE.json --poly=POLY.json --record=REC.json` writes it after the merge of the nodes and a closing run
+(`far_box_close.py box`). It holds:
+
+| field | content |
+|---|---|
+| `poly_sha256` | sha256 of the box's centre file |
+| `e_box` | the box as exact fractions |
+| `rho`, `rho_l1` | 1/25, the block's, and 41/1024, the polynomial's ℓ¹ radius: two numbers, since the block's star norm and the join's ℓ¹ norm have different ρ |
+| `J`, `M`, `J0`, `lam` | the block |
+| `Z`, `C`, `R`, `r` | the closing test's constants, each moved up one double (`r` is the radius of the ball the box proof is unique in) |
+| `constants`, `plan_sha256`, `node_centers` | the largest certified constants of the nodes, the plan's hash, the hash of each node's centre |
+
+`make` refuses a plan with no box or another ρ, a closing that does not close, and a closing that used a constant below
+the merged nodes' largest. `verify` rechecks in 200-bit balls from the stored numbers: Z < 1, (1 − Z)² > 2 C R and r ≥
+2 R / (1 − Z). `load` refuses a centre file whose sha256 is not the record's. `check` plants a record and its
+refusals; each of `--mutate=nohash|noconst|norad` exits 1.
+
+`far_box_ends.py ends` takes ρ, J, M, J₀, λ and r_new from the record (the spec names only the record), refuses a
+declared value, or `--rnew`, that differs, an end outside the record's e-box, and a new centre file that is neither the
+record's nor one of its nodes' centres. `far_box_cone.py run` takes the box, J, M, λ, J₀ and r_new from the record, has no
+default for them, refuses a polynomial file with another hash, and checks the selection equation's defect at the 2 K + 1
+Chebyshev extrema of the box (K the polynomial's number of terms) instead of at three points. The old proofs are
+anchored in the code of `far_box_ends.py`: for D 100 the sha256 of the centre, Z, a† and λ, and the sha256 of the rows
+of `data/far_weighted_cert.csv` that `kz2_of` reads by the centre's name; for box 5 the sha256 of `data/nk_box5.json` and
+its Z, C, R and r.
+
