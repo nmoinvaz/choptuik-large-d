@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 mutate = kw.get("mutate")
 KNOWN = (0.0, 1.0)
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def say(t):
@@ -133,6 +134,11 @@ class Pencil:
         p.lam_y, p.lam_z = (0.0 if mutate == "lam_y" else 1.0), (0.0 if mutate == "lam_z" else 1.0)
         p.Lam = np.concatenate([np.full(Jn * no, p.lam_y), np.full(Jn * no, p.lam_z)])
 
+    def hessenberg(p):
+        """the upper Hessenberg form H of -A after balancing; det(H - lam) = det(-A - lam)"""
+        H = sl.hessenberg(-p.A, calc_q=False, overwrite_a=False, check_finite=False)
+        return H
+
     def mat(p, lam):
         """the matrix whose singular points are the modes: A + lam (lam on the two evolution equations)"""
         return p.A + lam * np.diag(p.Lam)
@@ -199,6 +205,93 @@ def known_check(st, J, M, s=1.0):
     return r
 
 
+def rho_of(st, J):
+    """the radius of convergence in v of the state's series, from the growth of its coefficients between j = J/4 and J/2 .. J"""
+    m = np.abs(st.cplx).max(axis=(1, 2)); a, b = max(J // 3, 2), min(J, st.J) - 1
+    return float((m[a] / m[b]) ** (1 / (b - a)))
+
+
+def state_check(st, J):
+    """the state against conv_v's equations: relative residual of rows j < J (largest of the rows' residual over the largest coefficient up to power j + 1), and Delta against hp/data/solutions_all_D.csv"""
+    from conv_v import ConvV
+    cv = ConvV(st.M, st.J, st.a, st.e); r = cv.res(st.conv_v_x())[:cv.n].reshape(2, st.J + 1, cv.K, 2); m = np.maximum.accumulate(np.abs(st.x).max(axis=(1, 2, 3)))
+    rr = np.abs(r).max(axis=(0, 2, 3))[:J] / m[1:J + 1]; table = None
+    if st.D != np.inf:
+        import csv
+        for row in csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv"))):
+            if row["method"] == "series" and int(row["solution"]) == st.sol and abs(float(row["D"]) - st.D) <= 1e-9 * st.D: table = float(row["Delta"])
+    dd = None if table is None else abs(table - 2 * np.pi / st.w)
+    return float(rr.max()), dd
+
+
+def hess_phase(H, lam):
+    """det(H - lam) of an upper Hessenberg matrix by LU with row pivoting, as (phase, log |det|)"""
+    n = len(H); A = H.copy(); A[np.arange(n), np.arange(n)] -= lam; ph = 1 + 0j; lg = 0.0
+    for k in range(n - 1):
+        if abs(A[k + 1, k]) > abs(A[k, k]): A[[k, k + 1], k:] = A[[k + 1, k], k:]; ph = -ph
+        d = A[k, k]; A[k + 1, k:] -= (A[k + 1, k] / d) * A[k, k:]; ad = abs(d); ph *= d / ad; lg += np.log(ad)
+    d = A[n - 1, n - 1]; ad = abs(d); return ph * d / ad, lg + np.log(ad)
+
+
+def winding(H, a, b, c, d, h0=0.25, ev=None):
+    """the winding of det(H - lam) round the rectangle Re a..b, Im c..d, steps of about h0 (longer where Re lam is large), halved until the phase moves by less than 0.8.
+    ev: the computed eigenvalues; those outside the rectangle are divided out of det (their factors have no zero inside, so the winding is the same and the phase moves slowly)"""
+    out = None if ev is None else ev[~((ev.real > a) & (ev.real < b) & (ev.imag > c) & (ev.imag < d))]
+    ph = lambda l: hess_phase(H, l)[0] * (1 if out is None else np.exp(-1j * np.angle(out - l).sum()))
+    P = [a + 1j * c, b + 1j * c, b + 1j * d, a + 1j * d, a + 1j * c]; tot, pts, worst = 0.0, 0, 0.0
+    for p, q in zip(P, P[1:]):
+        t = [0.0]
+        while t[-1] < 1: t.append(min(1.0, t[-1] + max(h0, 0.06 * (p + t[-1] * (q - p)).real) / abs(q - p)))
+        s0 = ph(p); t0 = 0.0; k = 1; pts += 1
+        while k < len(t):
+            s1 = ph(p + t[k] * (q - p)); pts += 1; z = np.angle(s1 / s0)
+            if abs(z) > 0.8 and t[k] - t0 > 1e-4: t.insert(k, (t0 + t[k]) / 2); continue
+            tot += z; worst = max(worst, abs(z)); s0, t0 = s1, t[k]; k += 1
+    return tot / (2 * np.pi), pts, worst
+
+
+def select(ev, w, line, top):
+    sel = ev[(ev.real > line) & (np.abs(ev.imag) <= top * w) & np.isfinite(ev)]
+    return sel[np.lexsort((-sel.imag, -np.round(sel.real, 9)))]
+
+
+def spectrum():
+    st = State(sys.argv[2]); J, M = int(kw["J"]), int(kw["M"]); line, top = float(kw.get("line", -0.1)), float(kw.get("top", 1.05)); w = st.w
+    rho = rho_of(st, J); s = float(kw["s"]) if "s" in kw else round(float(kw.get("frac", 0.85)) * min(rho, 1.0), 4)
+    relres, dd = state_check(st, J); say(f"{st.name}: D {st.D}, omega {w:.10f}, rho_v {rho:.4f}, s {s}, block J {J} M {M}; state: relative residual {relres:.1e}, Delta - table {dd}")
+    t0 = time.time(); p = Pencil(st, J, M, s, mutate); t1 = time.time(); hs = None
+    if mutate in ("lam_y", "lam_z"): ev = p.eigs()
+    else: hs = p.hessenberg(); ev = sl.eigvals(hs, check_finite=False)
+    t2 = time.time(); lst = select(ev, w, line, top); say(f"  n {p.n}: build {t1 - t0:.0f} s, eig {t2 - t1:.0f} s, {len(lst)} eigenvalues with Re > {line} and |Im| <= {top} omega; largest Re of all {ev[np.isfinite(ev)].real.max():.3f}")
+    known = {}
+    for lam in KNOWN:
+        k = np.argmin(np.abs(lst - lam)) if len(lst) else None; known[lam] = None if k is None else float(abs(lst[k] - lam))
+    say("  known modes: " + ", ".join(f"lam {l:g} off by {v:.1e}" if v is not None else f"lam {l:g} missing" for l, v in known.items()))
+    near = lst[np.argmin(np.abs(lst - 1j * w))] if len(lst) else None; wind = {}
+    if "walk" in kw and hs is not None:
+        R = float(kw.get("R", 6.5)); assert ev[np.isfinite(ev)].real.max() < R - 0.5, "R is not above the spectrum"; Hc = np.ascontiguousarray(hs)
+        rng = np.random.default_rng(1); z0 = [complex(rng.uniform(line, R), rng.uniform(-top * w, top * w)) for _ in range(2)]
+        dets = []
+        for z in z0:
+            ph, lg = hess_phase(Hc, z); sg, lg2 = np.linalg.slogdet(-p.A - z * np.eye(p.n)); dets.append((abs(ph - sg), abs(lg - lg2)))
+        say(f"  Hessenberg determinant against slogdet of -A - lam at two points: phase differs by {max(d[0] for d in dets):.1e}, log |det| by {max(d[1] for d in dets):.1e}")
+        wind["hess_vs_lu"] = [max(d[0] for d in dets), max(d[1] for d in dets)]
+        for h0 in (float(v) for v in kw["walk"].split(",")):
+            t3 = time.time(); k, pts, worst = winding(Hc, line, R, -top * w, top * w, h0, None if mutate == 'nodivide' else ev); wind[str(h0)] = [k, pts, worst]
+            say(f"  winding of det along Re {line}..{R}, Im +-{top} omega, step {h0}: {k:+.6f} ({pts} points, largest phase step {worst:.2f}), list {len(lst)}  {time.time() - t3:.0f} s")
+    out = dict(name=st.name, sha=st.sha, solution=st.sol, D=None if st.D == np.inf else st.D, omega=w, M_state=st.M, J_state=st.J, J=J, M=M, s=s, rho=rho, n=p.n, line=line, top=top,
+               relres=relres, dDelta=dd, winding=wind, known={str(k): v for k, v in known.items()}, mutate=mutate, seconds=dict(build=t1 - t0, eig=t2 - t1), maxRe=float(ev[np.isfinite(ev)].real.max()),
+               nearest_i_omega=None if near is None else [near.real, near.imag], list=[[float(z.real), float(z.imag)] for z in lst],
+               context=[[float(z.real), float(z.imag)] for z in select(ev, w, -1.5, 1.2)])
+    os.makedirs(kw["out"], exist_ok=True); fn = os.path.join(kw["out"], f"{st.name.split('_M')[0]}_M{M}_J{J}_s{s}{'_' + mutate if mutate else ''}.json"); json.dump(out, open(fn, "w"), indent=1); say(f"  wrote {fn}")
+    for z in lst[lst.imag >= -1e-6]: say(f"    {z.real:+.7f} {z.imag:+.7f}i")
+    ok = all(v is not None and v < 1e-3 for v in known.values()); say("known modes " + ("ok" if ok else "FAIL"))
+    nl = len(lst) - (mutate == "drop")
+    for h0, v in wind.items():
+        if h0 != "hess_vs_lu": good = abs(v[0] - nl) < 1e-6; ok &= good; say(f"  winding step {h0}: {v[0]:+.6f} against the list's {nl}: " + ("ok" if good else "FAIL"))
+    sys.exit(0 if ok else 1)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "check":
@@ -207,3 +300,4 @@ if __name__ == "__main__":
             st = State(sys.argv[2]); J, M = int(kw.get("J", 30)), int(kw.get("M", 15)); r = known_check(st, J, M, float(kw.get("s", 1.0)))
             ok = all(v < float(kw.get("tol", 1e-6)) for v in r.values()); bad += not ok; say(f"  [{'ok' if ok else 'FAIL'}] the two known modes as vectors")
         say("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
+    if cmd == "spectrum": spectrum()
