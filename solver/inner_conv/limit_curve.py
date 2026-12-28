@@ -6,8 +6,10 @@
     limit_curve.py shape                                the least value of F and its slope at a few k/n
     limit_curve.py data                                 the solved periods taken to k = infinity at fixed k/n, beside F
     limit_curve.py forecast [--out=FILE]                data/limit_curve_forecast.csv: periods of solutions 15 to 50 from F and solutions 3 to 11
+    limit_curve.py pvcheck [--mutate=oldpv]             the two principal values of the size integral against a 40-digit value, nu from 0.1 to 1e-4; exit 1 above 1e-12 (1e-10 on the far branch, where 2 d - nu g is known to 1e-14 only)
 
 The center tends to the exact curve of notes/LADDER_LAW.md, step 1, whose period has the squared length C^2 = G(th)/G(th0), G = (4/pi^2)(1 - e^(-2 th)) K(e^(-th))^2, th = th0 + 2 B S.
+The principal value at a pole is Re of the integral over a semicircle of radius h about it (F is real on the axis), so that no sum of two large terms and no position of the pole enters; the symmetric sum it replaces, `pv`, lost digits at nu <= 3e-4 (oldpv).
 Mutations: drift doubles the term (2 s/n) f_ss, cone turns the sign of the pole at the light cone, phase counts half of the turns.
 A disturbance e^(-w^2 w0) obeys f_s + (2 s/n) f_ss = f_ll, so w0' = -C^2/(2 S (2 S - nu C^2)), nu = w^2/n: a pole at the center S = 0 and one at the light cone 2 S = nu C^2.
 Size:   PV of the integral of C^2/(2 S (2 S - nu C^2)) from the zigzag at S = -th0/(2 B) to infinity is 0.   It gives th0(nu).
@@ -24,13 +26,21 @@ from scipy.special import ellipkm1
 
 import step_scaling
 
-HERE = os.path.dirname(os.path.abspath(__file__)); GX, GW = np.polynomial.legendre.leggauss(40); MUTATE = ""; DRIFT = 1.0
+HERE = os.path.dirname(os.path.abspath(__file__)); GX, GW = np.polynomial.legendre.leggauss(40); GX2, GW2 = np.polynomial.legendre.leggauss(80); MUTATE = ""; DRIFT = 1.0
 NUS = (3e-4, .001, .003, .006, .01, .015, .02, .03, .04, .05, .06, .07, .08, .09, .1, .11, .115, .12, .123, .126, .1275); FAR = (22, 24, 26, 28, 30, 34, 40, 60, 100, 200)
 
 
 def G(t): p = -np.expm1(-2 * t); return (4 / math.pi ** 2) * p * ellipkm1(p) ** 2
+def agm(a, b):
+    for _ in range(30): m = (a + b) / 2; g = np.sqrt(a * b); a, b = m, np.where(abs(m - g) > abs(m + g), -g, g)
+    return a
+
+
+def Gc(t): p = -np.expm1(-2 * t); return p / agm(1, np.sqrt(p)) ** 2
 def gl(f, a, b): return (b - a) / 2 * float(np.dot(GW, f((a + b) / 2 + (b - a) / 2 * GX)))
+def tsub(a, b): s = a - b; z = s - a; return s, (a - (s - z)) - (b + z)
 def pv(f, c, h): return gl(lambda s: f(c + s) + f(c - s), 0, h)
+def pvc(f, h): u = h * np.exp(1j * math.pi / 2 * (1 + GX2)); return -float(np.real(math.pi / 2 * np.dot(GW2, f(u) * 1j * u)))
 
 
 def slope(y, h=1e-4): return (math.log(G(math.exp(y + h))) - math.log(G(math.exp(y - h)))) / (2 * h)
@@ -43,7 +53,9 @@ def size(y0, nu, step=.5):
     yc = brentq(gap, y0 + 1e-13, hi, xtol=1e-14)
 
     def F(y): t = np.exp(y); d = t0 * np.expm1(y - y0); g = G(t); return t * g / (2 * d * (2 * d - nu * g))
-    d = yc - y0; h = min(d / 2, 1.0); total = pv(F, y0, h) + pv(F, yc, h) * (-1 if MUTATE == "cone" else 1); end = math.log(300)
+    def Fc(tc, dw, u): hi, lo = dw; big = abs(hi) > 1; ew = math.exp(hi) * np.exp(u) if big else np.exp(hi + u); e = (ew - 1 if big else np.expm1(hi + u)) + lo * ew; g = Gc(tc * np.exp(u)); return ew * g / (2 * e * (2 * t0 * e - nu * g))
+    d = yc - y0; h = min(d / 2, 1.0); end = math.log(300)
+    a0, ac = (pv(F, y0, h), pv(F, yc, h)) if MUTATE == "oldpv" else (pvc(lambda u: Fc(t0, (0.0, 0.0), u), h), pvc(lambda u: Fc(math.exp(yc), tsub(yc, y0), u), h)); size.pv = a0, ac; total = a0 + ac * (-1 if MUTATE == "cone" else 1)
     if d > 2 * h + 1e-12:
         N = math.ceil((d - 2 * h) / step); total += sum(gl(F, y0 + h + (d - 2 * h) * i / N, y0 + h + (d - 2 * h) * (i + 1) / N) for i in range(N))
     s, c = h, yc + h
@@ -110,6 +122,27 @@ def check():
     print("PASS" if ok else "FAIL"); return 0 if ok else 1
 
 
+def pvcheck():
+    """the two principal values of size() at the root y0 of the size condition, for nu = 0.1 ... 1e-4, against the same integrals in 40 digits: [c - h, c + h] about the pole, as F - R/(y - pole) plus the logarithm of the pole's place"""
+    import mpmath as mp
+    mp.mp.dps = 40; ok = True; print("  nu        h      y0          relative error at y0, at the light cone")
+    for nu, b in ((.1, -1), (.01, -1), (.003, -1), (.001, -1), (3e-4, -1), (1e-4, -1), ((2 * math.pi / 600) ** 2, 0)):
+        y0 = roots(nu)[b][2]; size(y0, nu); f0, fc = size.pv; Y0 = mp.mpf(y0); t0 = mp.exp(Y0); N = mp.mpf(nu)
+        def Gm(t):
+            p = -mp.expm1(-2 * t)
+            with mp.workdps(45 + max(0, int(-mp.log10(p)))): return 4 / mp.pi ** 2 * p * mp.ellipk(1 - p) ** 2
+        a = lambda y: 2 * t0 * mp.expm1(y - Y0) - N * Gm(mp.exp(y)); Yc = mp.findroot(lambda y: a(y) / Gm(mp.exp(y)), mp.mpf(size(y0, nu)[1]), tol=mp.mpf(10) ** -70, maxsteps=100)
+        F = lambda y: mp.exp(y) * Gm(mp.exp(y)) / (2 * t0 * mp.expm1(y - Y0) * a(y)); h = min((Yc - Y0) / 2, mp.mpf(1)); yc = mp.mpf(size(y0, nu)[1])
+        R = [Gm(t0) / (2 * a(Y0)), mp.exp(Yc) * Gm(mp.exp(Yc)) / (2 * t0 * mp.expm1(Yc - Y0) * (a(Yc + mp.mpf(10) ** -15) - a(Yc - mp.mpf(10) ** -15)) / 2e-15)]
+        errs = []
+        for c, pole, r, f in ((Y0, Y0, R[0], f0), (yc, Yc, R[1], fc)):
+            hh = min((yc - Y0) / 2, mp.mpf(1))
+            v = mp.quad(lambda y: F(y) - r / (y - pole), [c - hh, c + hh / 3, c + hh], method="gauss-legendre") + r * mp.log((c + hh - pole) / (pole - c + hh))
+            errs.append(abs(f - v) / abs(v))
+        good = max(errs) <= (1e-12 if abs(y0) < 10 else 1e-10); ok &= good; print(f"{'ok  ' if good else 'FAIL'} {nu:7.1e} {float(h):.1e} {y0:9.5f}  {float(errs[0]):.1e} {float(errs[1]):.1e}")
+    print("PASS" if ok else "FAIL"); return 0 if ok else 1
+
+
 def shape(P):
     f = CubicSpline(np.log([p[0] for p in P]), np.log([p[1] for p in P])); d = f.derivative(); x = brentq(lambda y: d(y), math.log(.15), math.log(.4)); print(f"least F {math.exp(f(x)):.3f} at k/n {math.exp(x):.4f}")
     for v in (.05, .1, .2, .4, .6, .9, 1.5, 3, 6, 12): y = math.log(v); F = math.exp(f(y)); print(f"k/n {v:g}: F {F:.3f}, slope {F * d(y) / v:.2f}")
@@ -121,6 +154,7 @@ if __name__ == "__main__":
     if a == ["check"] and MUTATE in ("", "drift", "cone", "phase"):
         try: sys.exit(check())
         except ValueError as e: print(f"FAIL {e}"); sys.exit(1)
+    if a == ["pvcheck"] and MUTATE in ("", "oldpv"): sys.exit(pvcheck())
     if a == ["table"]:
         P = curve(); out = kw.get("out", f"{HERE}/data/limit_curve.csv")
         with open(out, "w", newline="") as fh: w = csv.writer(fh, lineterminator="\n"); w.writerow(["k_over_n", "F", "nu", "theta0", "theta_cone"]); w.writerows([f"{x:.8f}", f"{F:.6f}", f"{(2 * math.pi / F) ** 2:.8g}", f"{math.exp(y):.8g}", f"{math.exp(c):.8g}"] for x, F, y, c in P)
