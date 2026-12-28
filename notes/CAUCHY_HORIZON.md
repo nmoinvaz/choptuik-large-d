@@ -89,7 +89,7 @@ part of m goes like $`K^{-\varepsilon}`$ with ε = (n/2 − 1 + x)/(1 − x), an
 At n = 2 this is Eq. (42) of [1], and the argument is theirs. At ε = 0 the free part is periodic too, and a periodic
 forcing could make m grow like ln K. It does not here: p changes sign after half an echo and the free part does not, so
 the two halves of the forcing cancel. The step from these equations to the field is *proved in Lean* for ε < 1, with the
-approach to the limit and a free part that is not 0 as hypotheses ([FORMAL.md](../proof/FORMAL.md), rows 109 to 114).
+approach to the limit and a free part that is not 0 as hypotheses ([FORMAL.md](../proof/FORMAL.md), rows 109 to 117).
 For D < 4 it needs the free part to be there. It is: from K ≈ 10¹¹ to 10¹⁷ the largest |m| grows like K^0.3500 at D 3.3
 and like K^0.2000 at D 3.6.
 
