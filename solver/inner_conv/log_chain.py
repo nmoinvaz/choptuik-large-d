@@ -17,6 +17,7 @@ A step is judged by the residual of the whole system without the shifts, and rep
     log_chain.py check STATE_AT_D12 [--mutate=lnc]     the tangent against differences of the residual
     log_chain.py fine STATE_AT_D12 [--mutate=short]     the residual in quad-double (--fine of solve and walk)
     log_chain.py exact STATE_AT_D12 [--mutate=round]     the tangent and the step of --exact in quad-double
+    log_chain.py floor [--mutate=cut|step]     the stop rule of the step loop (log_colloc.py's `newton`: max|dz| at most 1e-12 and max|F| cut by less than 10) on planted step sequences
     log_chain.py compare STATE D M:N:UEND:U0[:BEND:CUT] [--dir=FOLDER] [--plant=PIECE[+PIECE]] [--mutate=lnc|noshift]     the step against that of one dense matrix
 --plant makes the blocks of those pieces singular by rank-one changes of the tangent; with --mutate=noshift that must fail; --mutate=lnc drops ln c at the cuts and must fail"""
 import copy
@@ -503,6 +504,7 @@ if __name__ == "__main__":
     if a[:1] == ["check"]: sys.exit(not check(a[1], kw.get("mutate")))
     if a[:1] == ["fine"]: sys.exit(not fine(a[1], kw.get("mutate")))
     if a[:1] == ["exact"]: sys.exit(not exact(a[1], kw.get("mutate")))
+    if a[:1] == ["floor"]: sys.exit(not lc.floor_check(kw.get("mutate")))
     if a[:1] == ["compare"]: sys.exit(not compare(a[1], a[2], a[3], kw))
     Pieces.folder = kw.get("dir"); kw["make"] = Pieces
     if kw.get("mutate") in ("round", "entry"): Pieces.mutate2 = kw.pop("mutate")

@@ -17,6 +17,7 @@ All arithmetic is in double-double (multidouble's Python package): the linear sy
     log_colloc.py against solutions_all_D.csv SOLUTION:RUN.jsonl ... [--mutate=shift]    each D's last solve minus the stored value of the series; 1e-6 added must fail
     log_colloc.py steps OUT_points.jsonl RUN.jsonl ... point records from single solves
     log_colloc.py check STATE_AT_D12 [--mutate=jac]
+    log_colloc.py floor [--mutate=cut|step]            the stop rule on planted step sequences (a floor stops, the quadratic regime and a large stalled step do not); each control must fail
     log_colloc.py warn [--mutate=nowarn]               the line "WARNING cone" (ratio above 1) on planted and stored records; with the control it must fail
 STATE is a file of ladder/ or an npz of this program; several npz are extrapolated in ln(D - 3).  Each M:N:UEND:U0:BEND (harmonics, degree in the
 radius, outer end, scale of the logarithm, see Log) starts from the one before.  A solve stops with a message when the rank of the shift is too small
@@ -166,6 +167,28 @@ def wide(a, b, cut=1024):
 
 
 class Weak(ArithmeticError): pass
+
+
+FLOOR_STEP, FLOOR_CUT = 1e-12, 10.0                                                            # a step of at most this size that cuts max|F| by less than FLOOR_CUT is at the floor
+
+
+def floor_reached(step, before, after, mutate=None):
+    """the stop rule for Newton-type runs (AGENTS.md): max|dz| at most 1e-12 and max|F| cut by less than 10.  A larger step that stalls is not at a floor, and in the quadratic regime the cut is far above 10"""
+    return (mutate == "step" or step <= FLOOR_STEP) and (mutate == "cut" or not after < before / FLOOR_CUT)
+
+
+def floor_check(mutate=None):
+    """planted sequences of (step, max|F| after it) from max|F| 1: one that falls and then stalls at 1e-13 must stop at its first stalled step; the quadratic one, with c|F| above 0.1 until the steps pass
+    1e-12, and a stall at steps of 1e-6 must not stop.  --mutate=cut drops the cut test and --mutate=step the step test: each must fail"""
+    runs = dict(floor=([(1e-2, 1e-4), (1e-5, 1e-9), (2e-9, 1e-14), (3e-13, 5e-15), (3e-13, 4e-15), (3e-13, 4e-15)], 3), quadratic=([(1e-1, 1e-2), (1e-2, 1e-4), (1e-4, 1e-8), (1e-8, 1e-16), (1e-16, 1e-32)], None),
+                large_stall=([(1e-2, 1e-4), (1e-6, 8e-5), (1e-6, 7e-5), (1e-6, 7e-5), (1e-6, 6.5e-5)], None)); ok = True
+    for name, (seq, want) in runs.items():
+        before, got = 1.0, None
+        for i, (st, after) in enumerate(seq):
+            if floor_reached(st, before, after, mutate): got = i; break
+            before = after
+        good = got == want; ok &= good; print(f"{'ok  ' if good else 'FAIL'} {name}: stops at step {got}, expected {want}")
+    return ok
 
 
 class Factors:
@@ -393,17 +416,20 @@ class Log:
         if fine:
             s.join(x); fine.bends(s.gam); fine.k = [quad(v) for v in getattr(s, "k", [])]; x = fine.clean(quad(x)) if exact and fine.keep else quad(x); res = fine.res if exact else lambda v: low(fine.res(v))
         else: res = s.res
-        rank = 2 * s.K + 30 if rank is None else rank; F = None; fine or s.join(x); st = least = np.inf; s.count = s.made = 0; s.info = ""
+        rank = 2 * s.K + 30 if rank is None else rank; F = None; fine or s.join(x); st = least = np.inf; s.count = s.made = 0; s.info = ""; s.at_floor = None
         while s.count < it:
-            t = time.time(); d = None
+            t = time.time(); d = None; before = None
             if F and lam == 1 and st < 0.01:
-                d = F.solve(-res(x)); d = d if d.max() < 0.1 * st else None
+                before = res(x); d = F.solve(-before); d = d if d.max() < 0.1 * st else None
             old = d is not None
             if not old and exact and least < tol: break                                                                                  # as far down as these factors go
-            if not old: F = None; f, J = s.res(low(x), True); f, Jq = fine.res(x, True) if exact else (res(x) if fine else f, None); F = s.factors(J, rank, Jq); d = F.solve(-f); s.made += 1; s.info = F.info
+            if not old: F = None; f, J = s.res(low(x), True); f, Jq = fine.res(x, True) if exact else (res(x) if fine else f, None); F = s.factors(J, rank, Jq); d = F.solve(-f); s.made += 1; s.info = F.info; before = f
             st = d.max(); lam = min(1.0, 0.1 / abs(d.h[-1]), near / st); x = x + (d if lam == 1 else d * lam); s.count += 1
             if show: print(f"  it {s.count}: step {st:.2e}  dw {d.h[-1]:+.2e}  damping {lam:.2g}  Delta {s.period(x):.13f}  {time.time() - t:.1f} s  {'old factors' if old else F.info}", flush=True)
             least = min(least, st)
+            if st <= FLOOR_STEP and lam == 1:
+                a, b = before.max(), res(x).max()
+                if floor_reached(st, a, b): s.at_floor = (st, a, b); print(f"  Newton floor reached at step {s.count}: step {st:.1e}, max|F| {a:.1e} to {b:.1e}, a cut of {a / b:.1f}", flush=True); break
             if exact and st < tol and res(x).max() > 1e3 * fine.floor(x): continue                                                       # a small step alone proves nothing: down to what rounding leaves
             if st < tol or not np.isfinite(st) or st > 100 * (max(least, 1e-3) if exact else least): break
         s.step = st; s.whole = x; s.used = F; s.weakest = getattr(F, "least", None); s.end = (res(x).max(), (fine or s).floor(x)); return low(x)
@@ -766,6 +792,7 @@ def steps(out, files):
 
 if __name__ == "__main__":
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[2:] if v.startswith("--")); a = [v for v in sys.argv[2:] if not v.startswith("--")]
+    if sys.argv[1] == "floor": sys.exit(0 if floor_check(kw.get("mutate")) else 1)
     if sys.argv[1] == "warn": sys.exit(0 if warn_check(kw.get("mutate")) else 1)
     if sys.argv[1] == "check": sys.exit(0 if check(a[0], kw.get("mutate"), kw.get("bend", "n1")) else 1)
     if sys.argv[1] == "rows": sys.exit(rows(a[0], a[1:]) if a else not rows_check(kw.get("mutate")))
