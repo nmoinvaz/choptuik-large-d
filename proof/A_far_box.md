@@ -749,15 +749,18 @@ merge (`far_box_job.py`) and `far_box_close_files.py` refuse a missing, foreign 
 closed on the D 100 constants. Bars: with dH × 1.05 and the other constant at its forecast, R_NODE ≤ 3.4×10⁻¹⁶ (R_REST
 3.43×10⁻¹⁶) and R_REST ≤ 4.5×10⁻¹⁶ (R_NODE 2.7×10⁻¹⁶) keep the margin (1 − Z)²/(2CR) at 1.5.
 
-| centre | block | rest | time, peak | margin at dH × 1, × 1.05 (forecast a, a†, b_N, c, d_N) |
+| centre | block | rest | time, peak | margin at dH × 1, × 1.05 (test C's certified constants of n0 and n40) |
 |---|---|---|---|---|
-| r0 | 2.7198×10⁻¹⁶ | 3.4286×10⁻¹⁶ | | 3.596, 1.890 |
-| old r40 (step 0) | 2.9267×10⁻¹³ | 1.8256×10⁻¹⁶ | | 0.0033, 0.0018 |
-| new r40 (5.13) | 2.3710×10⁻¹⁶ | 1.8256×10⁻¹⁶ | 2508 s, 3.83 GiB | not yet run with its own R_REST: with r0's rest, 3.596 and 1.890 (R_NODE below r0's) |
+| r0 (older program) | 2.7198×10⁻¹⁶ | 3.4286×10⁻¹⁶ | | 3.596, 1.885 (this R, the largest of the three) |
+| old r40 (step 0) | 2.9267×10⁻¹³ | 1.8256×10⁻¹⁶ | | 0.0033, 0.0018 (R_REST of r0) |
+| new r40 (5.13) | 2.3710×10⁻¹⁶ | 1.8256×10⁻¹⁶ | 2508 s, 3.83 GiB (dh370: 2302 s, same numbers) | at most r0's R: 3.596, 1.885 |
+| r20 | 2.2918×10⁻¹⁶ | 2.5178×10⁻¹⁶ | 4140 s under load, 3.84 GiB | at most r0's R: 3.596, 1.885 |
 
-(`partF/defect/`, `partF/C/margins_r17.txt`. The new-r40 row's margin in the table is that of R_NODE 2.7198×10⁻¹⁶: the
-block of the new r40 is smaller, so its margin is at least that.) Each value is a bound from the program, not an error
-bar of a fit.
+(`partF/defect/`, `partF/C/margins_C.txt`: the margins are those of closing at R_NODE 2.7198×10⁻¹⁶ and R_REST
+3.4286×10⁻¹⁶, the largest of the three nodes' bounds, with the constants that test C certified at n0 and n40 (a
+0.052341, a† 8.8927×10⁷, b_N 0.59585, c 0.070694, d_N 0.33585); with a† × 3 on n0 the margin is 1.199 and 0.628, so the
+closing sees the constant. With the old r40's block bound the margin falls to 0.0018, 10³ times smaller.) Each value is a bound
+from the program, not an error bar of a fit.
 
 The defect bounds of the nodes are made on more than one machine (dh610 and dh370), and `far_box_defect.py merge` does
 not look at the code or the machine of a file. `far_box_defect_join.py merge --commit=SHA --hosts=HOSTS.json` is the
