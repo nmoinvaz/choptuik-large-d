@@ -4238,3 +4238,226 @@ is new here.
 - Also read for their outlooks: Pretorius, arXiv:2612.21206; Dias, Gundlach, Santos, Way, arXiv:2610.22475; Wu,
   arXiv:2610.20705 and arXiv:2606.17135; Bambague et al., arXiv:2610.01964; Redondo-Yuste, Aurrekoetxea,
   arXiv:2607.27343; Clark, Pimentel, arXiv:2612.11898. Not read in full: arXiv:2612.15843.
+
+## Addendum (2026-12-28, issue #1326): the period law
+
+The question: what is in print on six statements behind [EVEN_SPACING.md](EVEN_SPACING.md) sections 4 and 7 and
+[LIMIT_CURVE_SECOND.md](LIMIT_CURVE_SECOND.md). Ours: the periods of echoing solutions 3 to 11 step by about
+15.3 (D − 2)^(−3/2) at D 7 to 9, and Δ√n tends to one curve F(k/n) with its least 17.58 near k/n = 0.24. No sentence
+here says a result is new, and "the works read do not have it" names the works. Stored sections are cited, not
+searched again: the addenda of 2026-12-24 (issues #1326 and #361), 2026-12-26 (citation lists; formulas for the
+rates) and 2026-12-27, [SELECTION_PRIOR.md](SELECTION_PRIOR.md), [ECHO_ANALOGUES.md](ECHO_ANALOGUES.md). Locators of
+the form "Sec. 4.5.1" for Lechner's thesis are inferred from the order of its `\include` lines (the preface is
+unnumbered), so chapter 4 is its "Self-similar solutions" chapter.
+
+### Verdict, one row per statement
+
+| # | Statement | Closest work, as read | What it has | What it does not have | Must be cited? |
+|---|---|---|---|---|---|
+| 1 | A numbered list of echoing solutions of one matter model at one D, with periods | Bizoń, Chmaj, Schmidt, PRL 97, 131101 (2006), gr-qc/0608102 | Introduction: "tempting to conjecture ... a countable family of DSS solutions with increasing number of unstable modes"; Numerics: a second DSS solution, Δ₂ ≈ 0.395, two unstable modes (5D vacuum, triaxial Bianchi IX) | the scalar field; a third member; a list of periods; any D but 5 | yes (already in the papers) |
+| 1 | same, in another problem | Aichelburg, Bizoń, Tabor, CQG 23, S299 (2006), gr-qc/0512136, "The model"; Glogić, Hilditch, Wallauch, arXiv:2512.16623 (L27) | a countable list CSS_n numbered by nodes, n unstable modes (sigma model with gravity, D = 4); a countable DSS list in every dimension with periods 2π/n (S¹ wave map, proved, not re-read here) | an echo in the sigma-model list (one DSS solution only: Lechner's thesis, Sec. 4.4.7); the scalar field with gravity; periods that grow | yes, as "same idea in another problem" |
+| 1 | the scalar field at large D | Ecker, Ecker, Grumiller, PRL 136, 191401 (2026), arXiv:2601.14358, Intro and "Properties of leading order solution" | "an infinite family of DSS solutions" at leading order: "any periodic function β(τ) with any echoing period Δ solves our equations"; Summary: expects "DSS solutions are unique at finite D" | a numbered list; periods fixed one by one; an excited solution | yes, as the contrast: their family is a continuum, ours a list |
+| 2 | Periods growing by a fixed step per number, or without bound near a static or CSS solution | Lechner, Thornburg, Husa, Aichelburg, PRD 65, 081501 (2002), gr-qc/0112008; Lechner's thesis, gr-qc/0507009, Sec. 4.5.1 | Δ = 2T + T_turn, T = −(1/λ) ln A₀ + const, A₀ ∼ η − η_c, so Δ = −(2/λ) ln(η − η_c) + const; it lingers at the two CSS fixed points ±φ_CSS (one unstable mode, λ ≈ 5.14); a fit within 7% of 2/λ | a number k; any step per number; a static solution that is not CSS; large D | yes, for any text on why a period grows near a self-similar solution |
+| 2 | evenly spaced after a power | Bizoń, Breitenlohner, Maison, Wasserman, Nonlinearity 23, 225 (2010), arXiv:0905.3834, Sec. 4 | c_n^(1/3) linear in n + 1, from an amplitude condition and a phase condition that each member adds a fixed phase to | periods; echoing; D | yes, as the nearest "two conditions, phase grows by a fixed amount per member" |
+| 3 | A law joining k with D (period × √(D − 2) against k/(D − 2)) | none | Rozali, Way, JHEP 11 (2018) 106, Sec. 2.2: time rescaled τ = √D t, equations free of D, Eq. (2.8); Emparan, Herzog, RMP 92, 045005, Sec. X.C: "The behavior with D of the echoing period is less clear"; Ecker, Ecker, Grumiller arXiv:2611.07007, Sec. 4: Δ of solution 1 to D = 200, Δ ≈ 1.6439 + 10.37/D | any excited solution at large D; any function of k/n | Rozali–Way and the two Ecker papers: yes, as the large-D setting; no source for the curve |
+| 4 | A condition on exponentially small disturbances that picks a countable list | Kruskal, Segur, Stud. Appl. Math. 85, 129 (1991); Combescot et al. PRL 56, 2036 (1986), Phys. Rev. A 37, 1270 (1988); Chapman, Eur. J. Appl. Math. 10, 513 (1999) | selection by the vanishing of an exponentially small term at a singularity of the complex continuation (finger, needle crystal) | self-similar collapse; curve flows; a center pole and a light-cone pole | yes: Kruskal–Segur and the two finger papers (see below) |
+| 4 | two poles that lie on each other when a small parameter is 0 | Trinh, Chapman, Nonlinearity 28, 1229 (2015), arXiv:1403.7182, Secs. 1, 5, 7 | two singularities that coalesce, late terms "exponential-over-power" in place of factorial-over-power; the Saffman–Taylor late terms stay factorial-over-power | a quantization condition; a center and a cone; collapse | yes, as the nearest for the two-pole step |
+| 5 | Growing modes of the n-th member | see the table of counts below | +1 per member (one wave map family, sigma-model CSS, Yang–Mills, fluid at D = ∞), n + 1 negative eigenvalues of the cubic wave equation; two for the second DSS solution of 5D vacuum | +2 per member, or 2n − 1, for any list | yes, each as the count of its model |
+| 6 | The center's exact curve | Halldórsson, J. reine angew. Math. 704 (2015), 209–243, arXiv:1212.0276, Sec. 11 | sin y = e^(−t) sin x, t > 0, "in some sense the Minkowski analogue of the Euclidean Grim Reaper wave"; "comes out of the triangle wave at t = 0" | a link to gravity; an echo | yes; LADDER_LAW.md quotes it correctly except that the curve is **not** self-similar (below) |
+
+### Statement 1 and 2: what the sigma-model papers have
+
+**Lechner, Thornburg, Husa, Aichelburg** (PRD 65, 081501; TeX read whole; no numbered sections). In the self-gravitating
+SU(2) σ-model a single DSS solution exists for η ≥ η_c ≈ 0.17, and its period Δ rises sharply as η falls (Fig. 1).
+The paragraph that begins "When the DSS evolution is close to one of the CSS fixed points" gives the law: the unstable
+mode of the CSS solution grows from A₀ to a fixed size in T = −(1/λ) ln A₀ + const; this happens twice per cycle;
+so Δ = 2T + T_turn, and with A₀ ∼ η − η_c and a constant T_turn, Δ = −(2/λ) ln(η − η_c) + const. A fit on η from 0.1726
+to 0.195 has a maximum error of 0.3% and a slope within about 7% of 2/λ for λ ≈ 5.14. What the period lingers at: the
+CSS first excitation and its negative, joined to the DSS cycle in "a heteroclinic loop bifurcation", conjectured.
+The Introduction states that a countable family of CSS solutions exists, indexed by nodes, and that the one-node
+member has one unstable mode.
+
+**Lechner's thesis** (gr-qc/0507009; the TeX read in Sec. 4.5.1, in the DSS construction and stability sections of
+chapter 4 and in the chapter 5 summary). The same argument with more steps: Δ = 2T + 2T_rem, the amplitude Ã₀ at the
+moment the stable modes have shrunk to ε, T = −(1/λ₁) ln Ã₀ + (1/λ₁) ln(ε/‖y‖), and Δ(η) = −(2/λ₁) ln(η − η_C) + const.
+The fit gives a = 0.36278, so λ₁ = 5.51298 against the computed 5.14282 (7%). A footnote says "This argument was pointed
+out by C. Gundlach ... on the basis that a second unstable mode of the CSS solution appears at the bifurcation". For a
+homoclinic loop the thesis cites Strogatz (textbook, not read) for a period of order ln(η − η_C). Sec. 4.4.7: the DSS
+solution has one unstable mode for η ≥ 0.18, and the Discussion chapter gives λ ≈ 9.0. The thesis has one DSS solution
+and no list of them.
+
+**Aichelburg, Bizoń, Tabor** (CQG 23, S299; TeX read whole; sections unnumbered). "The model": CSS_n, n = 0, 1, …
+exist for 0 ≤ η < 0.5; "the 'ground state' CSS₀ is stable while the excitations CSS_n have exactly n unstable modes"
+(cited to Bizoń; Bizoń and Wasserman). "Numerical results", Fig. 3: Δ = a ln|η − η_c| + const with η_c = 0.1701 and
+a = −0.389 = −2/λ_CSS. Table 1 and the next display: parameters p_n converge with
+(p_n − p*)/(p_{n+1} − p*) ≈ exp(Δ/2γ_DSS), a Shil'nikov picture, "Interpretation". The evenly spaced quantity here is
+ln(p_n − p*), by one period of the DSS solution per member, and it is a property of data near one solution, not of
+a list of solutions.
+
+**Against our law.** The EVEN_SPACING.md section 2 test (a), "2 ln F / rate" with a saddle passage, has the form of
+Lechner's T. The derivation there is the usual one for a saddle. The step 15.3 (D − 2)^(−3/2), the dependence on a
+discrete k and on D, and the lingering at a static scale-invariant solution (Wyman IIa) are not in these texts.
+Frolov (PRD 61, 084006, gr-qc/9908046; abstract only) gets Δ = √2 π from the growing
+perturbation of the Roberts CSS solution at D = 4, which is again the period of one solution.
+
+**Bizoń, Breitenlohner, Maison, Wasserman** (Nonlinearity 23, 225; Secs. 4 and 5 read). Sec. 4 matches a solution
+started at x = 0 with one started at x = ∞: "two conditions matching amplitudes and phases", c_n^(1/3) A₀ = b_n^(2/3) A₁
+and a sum of t-intervals; the result for n ≫ 1 is c_n = (((n + 1)τ/2 − (θ₀ + θ₁))/(A₀ T))³. So the n-th member adds a
+fixed phase τ/2 at each end, and c_n^(1/3) is linear in n. The earlier entry (2026-12-26) gives this as Eq. (42), and
+the equation number was not rechecked. Sec. 5: "L_n has exactly n + 1 negative eigenvalues". The equation is a cubic
+wave equation, the solutions are CSS, and the parameter is a shooting parameter, not a period. The condition
+is a Sturm-type phase count of an ODE, with no exponentially small term.
+
+### Statement 3: the large-D works
+
+**Rozali, Way** (arXiv:1807.10283, TeX read: Introduction, Secs. 2.2, 2.3 and the Conclusions). Sec. 2.2: "we move to
+the time coordinate τ = √D t", leading equations Eq. (2.8) free of D, "the scalar field equation resembles a heat
+equation with spatial and temporal coordinates swapped". Sec. 2.3: the exact solution φ₀ = tanh⁻¹(ε e^(−ω²r²/2)
+sin(ωτ − τ₀)), γ = 1/2, and "Our solutions, however, do not exhibit self symmetry of any sort". Conclusions: "The metric
+we have chosen cannot have the continuous or discrete self-similarity exhibited by the finite D critical solution".
+So the √D of √(D − 2) in Δ√n is their time scaling, and no echo or period is in the paper.
+
+**Emparan, Herzog** (arXiv:2003.11394, RMP 92, 045005; Sec. X.C "Critical collapse and Choptuik scaling", which the
+entry of 2026-10-21 marks as unread, read now). It gives γ ≈ (1/2)(1 − 1/D) from the numerics of Sorkin–Oren and
+Bland et al. and writes: "The behavior with D of the echoing period is less clear, since this quantity is in general
+hard to extract numerically". It describes Rozali–Way's solution as "not self-similar, and it is not a collapse".
+
+**Ecker, Ecker, Grumiller** (arXiv:2601.14358 and 2611.07007; TeX searched for the word list, the passages named read):
+the leading-order family above; in 2611.07007 Δ against D to 200, the fit Δ ≈ 1.6439 + 10.37/D, a footnote that credits
+this repository for solutions to D = 61, and no excited solution (the entries of 2026-12-26 and 2026-12-27 record the
+rest). **Ecker, Ecker, Grumiller, Jechtl** (SciPost Phys. 20, 176): the conjecture Δ → 0, which 2611.07007 (abstract,
+Sec. 4) says its data are "incompatible with". **Emparan, Suzuki, Tanabe**: a 2026-12 INSPIRE query for their
+critical-collapse papers returned only arXiv:1802.08191 (non-uniform black strings), none on collapse. **Bland et al.**
+(CQG 22, 5355) and **Sorkin, Oren** (PRD 71, 124005): γ(D) and Δ(D) up to D ≈ 14, from the stored entries. **Clark,
+Pimentel** (arXiv:2504.10590): CSS at D = ∞ only. The works read do not have a law that joins the number of an echoing
+solution with D, or any excited echoing solution at large D.
+
+### Statement 4: which works are the method, and the two poles
+
+For the two conditions of EVEN_SPACING.md section 7 (size: a principal value is zero; phase: half turns about two poles
+add to 2πk) the sources, with what was read:
+
+| Work | Read | What it gives the two conditions | Must be cited? |
+|---|---|---|---|
+| Kruskal, Segur 1991 | stored entries (DINF_ANALYTIC, PROOF.md 3); not reread | selection by an exponentially small term that must vanish at a singularity of the continuation | yes |
+| Combescot et al. 1986 (PRL 56, 2036), 1988 (PRA 37, 1270); Hong, Langer 1986 | records only | the same for the Saffman–Taylor finger | yes (both PRL papers), as in SELECTION_PRIOR.md 4 |
+| Saffman, Taylor 1958 | record only | the finger | yes, as the problem |
+| Chapman, King, Adams 1998; Chapman 1999 (Eur. J. Appl. Math. 10, 513) | abstract of the 1999 paper (page of the author's group and the journal listing) | surface tension selects a discrete set of fingers; exponentially small terms switched on across Stokes lines | yes |
+| Berry 1989 (Proc. R. Soc. A 422, 7) | abstract through search results; record by Crossref | a Stokes line is crossed smoothly, with the error function form: the "half turn above a pole" of EVEN_SPACING.md section 7 has this form | yes, for the half turn |
+| Trinh, Chapman 2015 | Introduction and Discussion read; Sec. 5 skimmed | two singularities close to each other; the late terms are no longer factorial-over-power; Sec. 7 says the Saffman–Taylor problem stays factorial-over-power because its late terms couple only over a distance of order ε | yes, for the coalescence |
+| Bizoń et al. 2010, Sec. 4 | read | an amplitude condition and a phase condition that give a list, in a Sturm setting | yes |
+| Dunster, arXiv:2510.24104 | abstract only | a linear equation whose turning point coalesces with a double pole, uniform Bessel approximations | no, until read |
+| Dunham 1932, Voros 1983, Noreen–Olaussen 2013 | the entry of 2026-12-26 | the 2πk (Bohr–Sommerfeld) form of a phase condition, with half turns | yes, as there |
+
+**Self-similar collapse and curve flows.** Three web searches for exponentially small selection together with
+self-similar blow-up, a sonic point or a light cone, and with curve shortening or mean curvature flow returned no work
+that has it. The nearest is Clark and Pimentel's fluid at D = ∞ (SELECTION_PRIOR.md), where the jump sits at one
+sonic point. **Two poles, one at the center and one at a light cone.** No work read has this pair. Trinh and Chapman
+have two coalescing singularities in a linear forced problem with no selection; Clark and Pimentel have one surface.
+The reading of the pair as a pole and a cone, and the choice of both half turns above, are in LIMIT_CURVE_SECOND.md
+section 1 and are assumed there.
+
+### Statement 5: counts of growing modes, by model
+
+| Model | Member | Growing modes | Source, as read |
+|---|---|---|---|
+| Einstein–SU(2) σ-model, CSS, D = 4 | CSS_n, n = 0, 1, … | n; CSS₀ stable | Aichelburg, Bizoń, Tabor, "The model"; Lechner's thesis, Sec. 4.3 (ground state stable, first excitation one) |
+| same, DSS | the one DSS solution | 1 (λ ≈ 9.0) | Lechner's thesis, Sec. 4.4.7 and the Discussion chapter |
+| Yang–Mills 5 + 1, CSS | W_n | exactly n, "apart from the unphysical zero mode" | Bizoń, Acta Phys. Polon. B 33, 1893 (2002), math-ph/0206004, Sec. 4 (TeX sentence read) |
+| Wave maps into S³, CSS | n-th | n (Sturm) | Bizoń 2000, as in L18 (stored) |
+| Focusing cubic wave, CSS | n-th | n + 1 negative eigenvalues, one a gauge mode | Bizoń et al. 2010, abstract and Sec. 5 |
+| Einstein–Yang–Mills, static | Bartnik–McKinnon n-th | n odd-parity; 2n in all, from the literature | Volkov et al., L23 (stored; the 2n is a search snippet) |
+| 5D vacuum, triaxial, DSS | DSS₂ | 2 | Bizoń, Chmaj, Schmidt, Numerics and "Heuristics" |
+| Perfect fluid, D = ∞, CSS | each higher branch | one more | Clark, Pimentel, arXiv:2612.11918, Summary and Outlook: "has one additional physical growing mode"; Sec. 5 ends "A rigorous proof would require an exclusion argument" |
+| Massless scalar, DSS, finite D | solution k = 2, 3, 4, 5 | 3, 5, 7, 9 (2k − 1) | [MODES_FINITE_D.md](MODES_FINITE_D.md) Sec. 2, float64, not a certificate |
+
+The works read give +1 per member, or n + 1 with a gauge mode, and +2 only for the one step from the first to the
+second member of the 5D vacuum family. A count of 2n − 1 for a list is not in them.
+
+### Statement 6: the center's curve
+
+LADDER_LAW.md step 1 quotes: "Halldórsson's exact solution sin y = e^(−t) sin x [1, Theorem 11.1]", "in some sense
+the Minkowski analogue of the Grim Reaper wave", and "starts at his t = 0 from the triangle wave". Checked against the
+TeX of arXiv:1212.0276 (the same version v2 that the note names):
+
+| Item in the note | The paper | Verdict |
+|---|---|---|
+| Title: Self-similar solutions to the mean curvature flow in the Minkowski plane R^{1,1} | same | matches |
+| Journal | Crelle: J. reine angew. Math. 704 (2015), 209–243, DOI 10.1515/crelle-2013-0054 (Crossref: online 2013-07-12, print 2015-07-01) | the note gives arXiv only; add the journal |
+| Theorem 11.1 | Sec. 11 "Other exact solutions" opens: "five simple exact solutions to the flow that are not self-similar"; Theorem 11.1 lists four, the last sin y = e^(−t) sin x, t > 0 | number matches |
+| "in some sense the Minkowski analogue of Grim Reaper wave" | "in some sense the Minkowski analogue of the Euclidean Grim Reaper wave" | quote drops "Euclidean" |
+| "from the triangle wave at t = 0" | "comes out of the triangle wave at t = 0, leaving each corner like the expanding hyperbola", periodic in x with period 2π, tends to the x-axis as t → ∞ | matches |
+| **Class of curves** (the issue text: "self-similar curves in the Lorentz plane") | **Not self-similar.** The classification of self-similar space-like solutions is Theorem 1.1 (Secs. 5 to 10), with 3 + 6 + 1 + 3 + 18 + 7 + 5 + 3 translation, expansion, contraction, rotation and mixed types; the curve of the note is outside it | **the note is right and the issue text is not** |
+
+The paper finds the curve by the ansatz k² = A(θ) + B(t) in the PDE k_t = k² k_θθ − k³ (end of Sec. 11): "k² =
+−cosh 2θ + coth 2t, t > 0: X is (after rescaling) the solution sin y = e^(−t) sin x, t > 0". The center of LADDER_LAW.md
+has the form κ² t²/ω² = a(S) − B cosh 2φ, which is this ansatz. The Euclidean wave it continues is cited there as
+Broadbridge, Vassiliou, SIGMA 7 (2011), 052, and King, Philos. Trans. R. Soc. A 358 (2000), 3–19 (entries of the
+bibliography of 1212.0276, not read). Halldórsson's Euclidean classification is Trans. AMS 364 (2012), 5285–5309,
+Crossref-verified here, not read.
+
+### Works read, and works seen only as an abstract or a search result
+
+| Work | Read |
+|---|---|
+| gr-qc/0112008 (Lechner et al.), gr-qc/0512136 (Aichelburg, Bizoń, Tabor) | TeX, whole |
+| gr-qc/0507009 (Lechner's thesis) | TeX of 14 files; Sec. 4.5.1, the DSS results and stability sections, the abstract, the Zusammenfassung and the Discussion chapter; the other chapters searched for "heteroclinic", "logarithm", "unstable mode" |
+| arXiv:1212.0276 (Halldórsson) | TeX: Sec. 1 with Theorem 1.1, Sec. 9 first theorem, Sec. 11 whole; the others by section list |
+| arXiv:1807.10283 (Rozali, Way) | TeX: Introduction, Secs. 2.2, 2.3, Conclusions |
+| arXiv:2003.11394 (Emparan, Herzog) | TeX: Sec. X.C whole |
+| arXiv:0905.3834 (Bizoń et al.) | TeX: abstract, Sec. 4 formulas, Sec. 5 first lines |
+| arXiv:1403.7182 (Trinh, Chapman) | TeX: Introduction and Discussion; section list |
+| gr-qc/0608102, math-ph/0206004, gr-qc/0201046, gr-qc/9908046, arXiv:2612.11918, 2601.14358, 2611.07007 | TeX, word-list hits with their paragraphs (list: several, excited, countable, unstable mode, period, family) |
+| Abstract or search result only | Berry 1989; Chapman 1999; Combescot et al.; Dunster arXiv:2510.24104 and 2504.19405; Strogatz (as cited by the thesis); Olver, Asymptotics and Special Functions (a search for its chapter on turning points and poles returned papers that cite it, not the chapter) |
+| Not obtained | Kruskal–Segur 1991 (record only); Saffman–Taylor 1958; Broadbridge–Vassiliou; King 2000 |
+
+Text addressed to an AI agent: none seen.
+
+### References checked
+
+`python3 solver/lit/ref_list_check.py OUT.csv` compares year, journal, volume and first page of 27 entries (the works
+above, with the three selection papers) with INSPIRE or Crossref: exit 0, 27 of 27 equal. Two corrections came out of
+it: the DOIs written from memory for Chapman 1999 and Berry 1989 (10.1017/S0956792599003915 and 10.1098/rspa.1989.0010)
+were other papers (Eur. J. Appl. Math. 10, 477; Proc. R. Soc. A 421, 227), and the right ones are
+10.1017/s0956792599003848 and 10.1098/rspa.1989.0018. With `--mutate=planted`, which adds Lechner et al. with the year
+2003 and the journal PRL, it exits 1. Two titles differ between arXiv and the journal and are not errors: Rozali, Way
+(arXiv "Gravitating Scalars and Critical Collapse in the Large D Limit", JHEP "Gravitating scalar stars in the large D
+limit") and Trinh, Chapman (arXiv "... problems with coalescing singularities", Nonlinearity "Exponential asymptotics
+with coalescing singularities"). INSPIRE has no record of Halldórsson, Trinh–Chapman or Dunster; `bib_check.py` reports
+the first two as missing. Not journal-verified: arXiv:2611.07007, arXiv:2510.24104 (no journal version found).
+
+### Search ledger (2026-12-28)
+
+| Channel | Query | Result |
+|---|---|---|
+| WebSearch (standard) | Berry, "Uniform asymptotic smoothing of Stokes's discontinuities" | the record; Crossref confirms Proc. R. Soc. A 422, 7–21 |
+| WebSearch | exponential asymptotics, selection of a countable family of self-similar solutions, Stokes constant, blow-up | Trinh–Chapman; Costin et al.; no selection of a family |
+| WebSearch | excited DSS solutions, massless scalar, second echoing solution | Gundlach 1997; Frolov; EEG 2601.14358; none on excited solutions |
+| WebSearch | period of higher self-similar solutions and unstable modes | Aichelburg, Bizoń, Tabor; Bizoń, Chmaj, Schmidt; none on periods |
+| WebSearch | large D, echoing period against dimension, excited solutions | EEGJ; EEG; Sorkin–Oren; Emparan–Herzog; none on excited solutions |
+| WebSearch | period near a homoclinic bifurcation, logarithm | arXiv nlin/0411047 and others: T ∝ −(1/λ) ln of the distance to the bifurcation |
+| WebSearch | Saffman–Taylor selection, Stokes lines, Chapman 1999 | the abstract; Andersen, Lustri (arXiv:2403.08671) |
+| WebSearch | curve shortening or mean curvature flow with exponentially small selection | none |
+| WebSearch | Olver, turning point and pole, coalescing | Dunster 2025 papers |
+| WebSearch | Stokes phenomenon, two coalescing regular singular points, quantization | Bohr–Sommerfeld rigor papers; none for two poles |
+| WebSearch | self-similar blow-up selected beyond all orders, sonic point or light cone | thin-film and Burgers papers; none |
+| WebSearch | Chapman, Kruskal, Segur, dendrite selection | review of dendrite selection; none with a countable list from a cone |
+| INSPIRE (7) | DSS and date after 2026-12-15 (0); critical collapse and date after 2026-12-15 (2, unrelated); large D and self-similar after 2026-11-01 (1, arXiv:2612.11898); echoing and excited after 2026-06-01 (0); DSS or echoing period with large D or higher dimension (4: 2611.07007, 2610.04960, 2602.10185, 2601.14358); large D, collapse, scalar (5); Emparan, Suzuki, Tanabe on critical collapse (1: black strings) | nothing new since 2026-12-26 |
+| INSPIRE, Crossref, arXiv API | records of the 27 entries (`ref_list_check.py`) and of 10 ids (`bib_check.py`) | as above |
+| arXiv e-prints (15) | the TeX of the works read | as above |
+
+### Discrepancies and proposed text (for the coordinator)
+
+- The issue text calls Halldórsson's curves "self-similar"; the curve of LADDER_LAW.md is one of his non-self-similar
+  exact solutions (Sec. 11). LADDER_LAW.md [1] names arXiv only; the journal is Crelle 704 (2015), 209–243.
+- EVEN_SPACING.md [1], [2] cite "Franzin, Smolić, Class. Quantum Grav. (2021)"; the record is CQG 38, 115004,
+  "Stationary spacetimes with time-dependent real scalar fields". [3] Frolov, arXiv:gr-qc/9908046, is "Continuous
+  selfsimilarity breaking in critical collapse", PRD 61, 084006 (2000). Both are in section 4 of that note, which now
+  says so.
+- The table of section 1 marks Emparan–Herzog Sec. X.C unread; it is read above (it has no period law).
+- Wording for a text that mentions the mechanism: "When the period of a self-similar solution grows without bound as a
+  parameter tends to a bifurcation value, it grows like −(2/λ) ln(η − η_c), because the solution lingers near a
+  continuously self-similar one with a single growing mode of rate λ (Lechner et al. 2002; Aichelburg, Bizoń, Tabor
+  2006). The works read do not have a growth of the period with the number of the solution."
+- Cite for the method: Kruskal–Segur 1991, Combescot et al. 1986, Hong–Langer 1986, Chapman 1999, Berry 1989 (half
+  turns), Trinh–Chapman 2015 (coalescing singularities), Bizoń et al. 2010, Sec. 4 (two conditions, a list).
