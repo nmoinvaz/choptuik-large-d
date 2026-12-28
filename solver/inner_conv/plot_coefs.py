@@ -47,8 +47,8 @@ def main(argv):
     harm = sorted(m for c, m in size if c == "solved")
     top = {label: {j: max(size[c, m][j] for m in harm) for j in size[c, 1]} for c, label in CASES}
     svg = Svg(900)
-    y = panel(svg, 26, 330, "The coefficients of the new method, at infinite dimension",
-              "Each line is one harmonic of the wave. Every coefficient is solved at once, and the sizes fall in both directions, so the sum is finite.",
+    y = panel(svg, 26, 330, "The coefficients of the center series, at infinite dimension",
+              "Each line is one harmonic of the wave, 1 to 13. Every coefficient is solved at once. Higher harmonics rise before they fall with the power, and all are falling at power 40.",
               "size of the term at u = 0.05", {f"harmonic {m}": size["solved", m] for m in harm}, 1e-10, 1e2)
     y = panel(svg, y + 84, 300, "The same first coefficients, with the echo period slightly wrong",
               "The largest harmonic at each power. Only the right period keeps the terms small. That is what picks out the solution.",
