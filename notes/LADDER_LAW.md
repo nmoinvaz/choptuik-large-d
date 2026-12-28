@@ -294,8 +294,8 @@ the larger of the last two steps in M from 65 up. At 90 there is only one such s
 
 ## The solver, and how many digits it needs
 
-`ladder_newton.cpp` solves the linear system of a Newton step by running the powers upward. There is one part for each
-harmonic at power 0, and they grow at different speeds.
+`ladder_newton.cpp` of 645e0ec79 solves the linear system of a Newton step by running the powers upward. There is one
+part for each harmonic at power 0, and they grow at different speeds.
 
 **The first solver** let them grow and kept enough digits for the largest. The parts grew like e^(πMω/2 + 12), as the
 solver of commit 18cc38bde prints:
@@ -1367,12 +1367,13 @@ part of the list, never the whole of it.
 
 ## Scripts, data and controls
 
-Build the solver from the repository's root. It needs GMP, MPFR and a BLAS. Solutions from 68 on use `-DFL=5`, those
-from 91 on `-DFL=6`.
+The tables here were made with `ladder_newton.cpp` of 645e0ec79, built with `-DFL=4`, `-DFL=5` for solutions from 68 on
+and `-DFL=6` from 91 on. The crate that replaced it solves by default in fixed point of 4 fraction words, and takes 6
+only when the integer words overflow. The solutions from 68 on need 5 or 6, so `ladder_climb.py` and
+`ladder_law_tail.py` run it in octo-double. Build it from the repository's root:
 
 ```sh
-clang++ -O3 -mcpu=native -std=c++17 -DFL=4 -I/opt/homebrew/include -L/opt/homebrew/lib \
-  solver/inner_conv/ladder_newton.cpp -o ladder_newton -lmpfr -lgmp -framework Accelerate
+(cd solver/inner_conv/ladder && RUSTFLAGS="-C target-cpu=native" cargo build --release --locked)
 ```
 
 | file in `solver/inner_conv/data/` | command in `solver/inner_conv/` |

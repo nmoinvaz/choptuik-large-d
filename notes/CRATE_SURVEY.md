@@ -6,6 +6,8 @@ A survey of 2026-12-26. The crates are multidouble 10.6.0, multishoot 14.0.0 and
 Reiterer and Trubowitz's equations (`solver/rt/shoot`, "rtshoot") pins 10.5.1, 14.0.0 and 0.11.0. Nothing in the crates
 was changed.
 
+The C++ files named here are those of 645e0ec79.
+
 Speed is given as the change of time in percent. A number is *measured* when a log is named, and a *guess* is called
 one.
 
