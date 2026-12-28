@@ -4,6 +4,9 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Normed.Lp.PiLp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Normed.Module.Multilinear.Curry
+import Mathlib.Analysis.Normed.Ring.InfiniteSum
+import Mathlib.Analysis.Normed.Algebra.Exponential
 
 /-!
 # The sharper bound of the second derivative (`nk_point.py` `curvature`, `grow`, `slope`; #1329, leancurv2, rows 118 and on)
@@ -14,6 +17,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 * `curv_scalar` (item 1): for `sₖ ≥ 0`, `0 ≤ r < t` and `Σ sₖ tᵏ` summable, `Σ k(k−1) sₖ r^(k−2) ≤ 2 (S(t) − s₀ − t s₁)/(t − r)²`; `curv_scalar_bound` with an upper bound for `S(t)`,
   lower bounds for `s₀`, `s₁`, and any `C` at least the right side (the program's arithmetic).
 -/
+
+set_option linter.unusedSectionVars false
 
 namespace DSS.NKMajorant
 
@@ -347,5 +352,106 @@ theorem one_direction_not_enough :
     norm_num
 
 end Polarization
+
+section Prod
+
+variable {V A : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedCommRing A] [NormedAlgebra ℂ A]
+
+/-- the CLM `a ↦ (x ↦ a * q x)` -/
+noncomputable def mulMap {j : ℕ} (q : ContinuousMultilinearMap ℂ (fun _ : Fin j => V) A) :
+    A →L[ℂ] ContinuousMultilinearMap ℂ (fun _ : Fin j => V) A :=
+  ((ContinuousLinearMap.compContinuousMultilinearMapL ℂ (fun _ : Fin j => V) A A).comp (ContinuousLinearMap.mul ℂ A)).flip q
+
+theorem mulMap_apply {j : ℕ} (q : ContinuousMultilinearMap ℂ (fun _ : Fin j => V) A) (a : A) (m : Fin j → V) :
+    mulMap q a m = a * q m := by
+  simp [mulMap]
+
+theorem norm_mulMap_le {j : ℕ} (q : ContinuousMultilinearMap ℂ (fun _ : Fin j => V) A) : ‖mulMap q‖ ≤ ‖q‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg q) (fun a => ?_)
+  refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) (fun m => ?_)
+  rw [mulMap_apply]
+  calc ‖a * q m‖ ≤ ‖a‖ * ‖q m‖ := norm_mul_le _ _
+    _ ≤ ‖a‖ * (‖q‖ * ∏ i, ‖m i‖) := by gcongr; exact q.le_opNorm m
+    _ = _ := by ring
+
+/-- The `(i, j)` term of the Cauchy product, a continuous `k`-linear map for `i + j = k`: `(m) ↦ p (m₀..m_{i-1}) * q (m_i..m_{k-1})`. -/
+noncomputable def mulTerm {i j k : ℕ} (hk : i + j = k) (p : ContinuousMultilinearMap ℂ (fun _ : Fin i => V) A)
+    (q : ContinuousMultilinearMap ℂ (fun _ : Fin j => V) A) : ContinuousMultilinearMap ℂ (fun _ : Fin k => V) A :=
+  ContinuousMultilinearMap.domDomCongr (finSumFinEquiv.trans (finCongr hk)) ((((mulMap q).compContinuousMultilinearMap p)).uncurrySum)
+
+theorem mulTerm_diag {i j k : ℕ} (hk : i + j = k) (p : ContinuousMultilinearMap ℂ (fun _ : Fin i => V) A)
+    (q : ContinuousMultilinearMap ℂ (fun _ : Fin j => V) A) (h : V) :
+    mulTerm hk p q (fun _ => h) = p (fun _ => h) * q (fun _ => h) := by
+  simp [mulTerm, ContinuousMultilinearMap.domDomCongr_apply, ContinuousMultilinearMap.uncurrySum_apply, mulMap_apply]
+  rfl
+
+
+theorem norm_mulTerm_le {i j k : ℕ} (hk : i + j = k) (p : ContinuousMultilinearMap ℂ (fun _ : Fin i => V) A)
+    (q : ContinuousMultilinearMap ℂ (fun _ : Fin j => V) A) : ‖mulTerm hk p q‖ ≤ ‖p‖ * ‖q‖ := by
+  unfold mulTerm
+  rw [ContinuousMultilinearMap.norm_domDomCongr]
+  have h1 : ‖(((mulMap q).compContinuousMultilinearMap p)).uncurrySum‖ = ‖(mulMap q).compContinuousMultilinearMap p‖ :=
+    (ContinuousMultilinearMap.currySumEquiv ℂ (Fin i) (Fin j) V A).symm.norm_map _
+  rw [h1]
+  calc _ ≤ ‖mulMap q‖ * ‖p‖ := ContinuousLinearMap.norm_compContinuousMultilinearMap_le _ _
+    _ ≤ ‖q‖ * ‖p‖ := by gcongr; exact norm_mulMap_le q
+    _ = _ := by ring
+
+/-- The Cauchy product of two formal multilinear series, by multiplication in `A`. -/
+noncomputable def mulSeries (p q : FormalMultilinearSeries ℂ V A) : FormalMultilinearSeries ℂ V A := fun k =>
+  ∑ x : antidiagonal k, mulTerm (mem_antidiagonal.1 x.2) (p x.1.1) (q x.1.2)
+
+theorem mulSeries_diag (p q : FormalMultilinearSeries ℂ V A) (k : ℕ) (h : V) :
+    mulSeries p q k (fun _ => h) = ∑ x ∈ antidiagonal k, p x.1 (fun _ => h) * q x.2 (fun _ => h) := by
+  unfold mulSeries
+  rw [_root_.sum_apply]
+  simp only [mulTerm_diag]
+  exact Finset.sum_coe_sort (antidiagonal k) (fun x => p x.1 (fun _ => h) * q x.2 (fun _ => h))
+
+theorem norm_mulSeries_le (p q : FormalMultilinearSeries ℂ V A) (k : ℕ) :
+    ‖mulSeries p q k‖ ≤ ∑ x ∈ antidiagonal k, ‖p x.1‖ * ‖q x.2‖ := by
+  unfold mulSeries
+  refine (norm_sum_le _ _).trans ?_
+  rw [← Finset.sum_coe_sort (antidiagonal k) (fun x => ‖p x.1‖ * ‖q x.2‖)]
+  exact Finset.sum_le_sum fun x _ => norm_mulTerm_le _ _ _
+
+end Prod
+
+section Maj
+
+variable {V A : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+
+/-- **`f` has the majorant `Σ sₖ tᵏ` at `x₀` on the ball of radius `t`**: `f (x₀ + h) = Σ p k (h, …, h)` for `‖h‖ < t`, with `p k` a continuous `k`-linear map (not
+symmetrized) of norm at most `sₖ`. -/
+def HasMaj (f : V → A) (x₀ : V) (t : ℝ) (s : ℕ → ℝ) : Prop :=
+  ∃ p : FormalMultilinearSeries ℂ V A, (∀ k, ‖p k‖ ≤ s k) ∧ ∀ h : V, ‖h‖ < t → HasSum (fun k => p k (fun _ => h)) (f (x₀ + h))
+
+/-- The Cauchy product of two coefficient sequences. -/
+def cauchy (s s' : ℕ → ℝ) (k : ℕ) : ℝ := ∑ x ∈ antidiagonal k, s x.1 * s' x.2
+
+theorem norm_diag_le {k : ℕ} (q : ContinuousMultilinearMap ℂ (fun _ : Fin k => V) A) (h : V) : ‖q (fun _ => h)‖ ≤ ‖q‖ * ‖h‖ ^ k := by
+  refine (q.le_opNorm _).trans (le_of_eq ?_)
+  simp
+
+/-- **Sums.** -/
+theorem hasMaj_add {f g : V → A} {x₀ : V} {t : ℝ} {s s' : ℕ → ℝ} (hf : HasMaj f x₀ t s) (hg : HasMaj g x₀ t s') :
+    HasMaj (fun x => f x + g x) x₀ t (fun k => s k + s' k) := by
+  obtain ⟨p, hp, hpf⟩ := hf
+  obtain ⟨q, hq, hqg⟩ := hg
+  refine ⟨p + q, fun k => ?_, fun h hh => ?_⟩
+  · exact (norm_add_le _ _).trans (add_le_add (hp k) (hq k))
+  · exact (hpf h hh).add (hqg h hh)
+
+/-- **Constants.** -/
+theorem hasMaj_const (c : A) (x₀ : V) (t : ℝ) : HasMaj (fun _ => c) x₀ t (fun k => if k = 0 then ‖c‖ else 0) := by
+  refine ⟨constFormalMultilinearSeries ℂ V c, fun k => ?_, fun h _ => ?_⟩
+  · rcases k with _ | k
+    · simp [constFormalMultilinearSeries]
+    · simp [constFormalMultilinearSeries]
+  · have := hasSum_single (f := fun k => constFormalMultilinearSeries ℂ V c k (fun _ => h)) 0
+      (fun k hk => by obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk; simp [constFormalMultilinearSeries])
+    simpa [constFormalMultilinearSeries] using this
+
+end Maj
 
 end DSS.NKMajorant
