@@ -507,6 +507,42 @@ theorem hasMaj_mul {f g : V → A} {x₀ : V} {t : ℝ} {s s' : ℕ → ℝ} (hf
     have h3 : HasSum (fun k => mulSeries p q k (fun _ => h)) (∑' n, mulSeries p q n (fun _ => h)) := hsm.of_norm.hasSum
     exact Eq.subst (motive := fun a => HasSum (fun k => mulSeries p q k (fun _ => h)) a) e.symm h3
 
+
+/-- **Convergent sums of majorized functions.** `f n` has the majorant `s n`, `0 < t`, and `Σₙ Σₖ s n k tᵏ` converges as a double series: `Σₙ f n` has the majorant `Σₙ s n k`. -/
+theorem hasMaj_tsum {f : ℕ → V → A} {x₀ : V} {t : ℝ} (ht : 0 < t) {s : ℕ → ℕ → ℝ} (hf : ∀ n, HasMaj (f n) x₀ t (s n))
+    (hsum : Summable (fun nk : ℕ × ℕ => s nk.1 nk.2 * t ^ nk.2)) :
+    HasMaj (fun x => ∑' n, f n x) x₀ t (fun k => ∑' n, s n k) := by
+  choose p hp hpf using hf
+  have hs : ∀ n k, 0 ≤ s n k := fun n k => (norm_nonneg _).trans (hp n k)
+  have hsw : Summable (fun kn : ℕ × ℕ => s kn.2 kn.1 * t ^ kn.1) := (Equiv.prodComm ℕ ℕ).summable_iff.2 hsum
+  have hcol : ∀ k, Summable (fun n => s n k) := fun k => by
+    have h2 := (hsw.prod_factor k).mul_right ((t ^ k)⁻¹)
+    refine h2.congr fun n => ?_
+    field_simp
+  have hq : ∀ k, Summable (fun n => p n k) := fun k => Summable.of_norm_bounded (hcol k) (fun n => hp n k)
+  refine ⟨fun k => ∑' n, p n k, fun k => ?_, fun h hh => ?_⟩
+  · exact tsum_of_norm_bounded (hcol k).hasSum (fun n => hp n k)
+  · have ht0 : 0 ≤ ‖h‖ := norm_nonneg _
+    have hle : ‖h‖ ≤ t := hh.le
+    have hb : ∀ nk : ℕ × ℕ, ‖p nk.1 nk.2 (fun _ => h)‖ ≤ s nk.1 nk.2 * t ^ nk.2 := fun nk =>
+      (norm_diag_le _ h).trans (mul_le_mul (hp _ _) (pow_le_pow_left₀ ht0 hle _) (pow_nonneg ht0 _) (hs _ _))
+    have hsa : Summable (fun nk : ℕ × ℕ => p nk.1 nk.2 (fun _ => h)) := Summable.of_norm_bounded hsum hb
+    have hrow : ∀ n, HasSum (fun k => p n k (fun _ => h)) (f n (x₀ + h)) := fun n => hpf n h hh
+    have hev : ∀ k, (∑' n, p n k) (fun _ => h) = ∑' n, p n k (fun _ => h) := fun k => by
+      have := (ContinuousMultilinearMap.apply ℂ (fun _ : Fin k => V) A (fun _ => h)).map_tsum (hq k)
+      simpa using this
+    have hswap : Summable (fun kn : ℕ × ℕ => p kn.2 kn.1 (fun _ => h)) := (Equiv.prodComm ℕ ℕ).summable_iff.2 hsa
+    have hT : ∑' kn : ℕ × ℕ, p kn.2 kn.1 (fun _ => h) = ∑' nk : ℕ × ℕ, p nk.1 nk.2 (fun _ => h) :=
+      (Equiv.prodComm ℕ ℕ).tsum_eq (fun nk : ℕ × ℕ => p nk.1 nk.2 (fun _ => h))
+    have h1 : HasSum (fun k => ∑' n, p n k (fun _ => h)) (∑' nk : ℕ × ℕ, p nk.1 nk.2 (fun _ => h)) := by
+      rw [← hT]
+      exact hswap.hasSum.prod_fiberwise (fun k => (hswap.prod_factor k).hasSum)
+    have h2 : HasSum (fun n => f n (x₀ + h)) (∑' nk : ℕ × ℕ, p nk.1 nk.2 (fun _ => h)) :=
+      hsa.hasSum.prod_fiberwise (fun n => hrow n)
+    simp_rw [hev]
+    rw [h2.tsum_eq]
+    exact h1
+
 end Maj
 
 end DSS.NKMajorant
