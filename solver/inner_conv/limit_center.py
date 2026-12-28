@@ -17,16 +17,20 @@ The hierarchy is formal for S >= 0 and not used for S < 0 (the zigzag at S = -S_
     limit_center.py hier --csv=OUT [--theta0=a,b,..] [--smax=8]   a(S), b(S) as C0^2 and 2 C0 C2 for nu = 0 and 1 (about 15 minutes per theta_0 on one core; run in parts)
     limit_center.py hier --merge=OUT PART...       the parts into one table
     limit_center.py compare [--csv=OUT] STATE...   each state's C^2 against the hierarchy, S = 0.02 to 3
-    limit_center.py law table|leftover|gaps|delta|measured|forecasts3 [--csv=OUT] [--tail] [STATE...]   the period law with the center's terms, beside limit_next.py's; --tail adds limit_left.py's tail term
+    limit_center.py zigzag [--csv=OUT] STATE...    the state's C^2 against the closed form for S < 0
+    limit_center.py law table|leftover|gaps|delta|measured|start|forecasts3 [--csv=OUT] [--tail] [STATE...]   the period law with the center's terms, beside limit_next.py's; --tail adds limit_left.py's tail term
 
 Data in data/, made by (P1, P2, P3 are the parts):
     limit_center_hier.csv       hier --theta0=0.008,0.02,0.07 --csv=P1; hier --theta0=0.012,0.03,0.1 --csv=P2; hier --theta0=0.016,0.045,0.15 --csv=P3; hier --theta0=0.25 --csv=P4; hier --merge=data/limit_center_hier.csv P1 P2 P3 P4
     limit_center_compare.csv    compare --csv=data/limit_center_compare.csv STATE...  (solutions 8, 12, 16, 24, 47 at D = infinity; 15, 15, 20 at D 152, 302, 402)
+    limit_center_zigzag.csv     zigzag --csv=data/limit_center_zigzag.csv STATE...  (solutions 12, 24, 47 at D = infinity)
     limit_center_table.csv      law table --csv=data/limit_center_table.csv
     limit_center_left.csv       law leftover --csv=data/limit_center_left.csv
     limit_center_delta.csv      law delta --csv=data/limit_center_delta.csv
+    limit_center_measured.csv   law measured --csv=data/limit_center_measured.csv STATE...  (the full states of solutions 4, 5, 5, 9, 15, 15, 20, 30 at finite D)
+    limit_center_start.csv      law start --csv=data/limit_center_start.csv  (the hierarchy started at S < 0 from the closed form)
     limit_curve_forecast3.csv   law forecasts3 --csv=data/limit_curve_forecast3.csv
-Needs scipy, numpy; `derive` needs sympy (run it under ulimit -v).
+Needs scipy and numpy, no long double; `derive` needs sympy (run it under ulimit -v).
 """
 import csv
 import math
@@ -197,6 +201,29 @@ def hier_rows(th0, smax=8.0):
 def hier(out, th0s, smax):
     f = open(out, "w", newline="") if out else sys.stdout; w = csv.writer(f, lineterminator="\n"); w.writerow(["theta0", "nu", "S", "C0_sq", "closed_sq", "two_C0_C2", "C1_mean"])
     for th0 in th0s: w.writerows(hier_rows(th0, smax)); f.flush(); print("theta0", th0, time.strftime("%H:%M:%S"), file=sys.stderr)
+
+
+class Limit:
+    """the closed-form limit fields at any S > -S_0 in the label theta: tanh phi(S, theta) = tanh phi(0, theta) e^(-2BS), q = a(S) - B cosh 2 phi with a = B coth 2B(S + S_0), c = exp int q dS along the label"""
+    def __init__(s, th0, N):
+        s.B, s.a0, s.y0, s.phi0 = pendulum(th0, N); s.S0 = th0 / (2 * s.B); s.sg = np.where(s.y0 >= 0, 1.0, -1.0)
+
+    def at(s, S, nq=64):
+        x, w = np.polynomial.legendre.leggauss(nq); q = lambda S_, ph: s.B / math.tanh(2 * s.B * (S_ + s.S0)) - s.B * np.cosh(2 * ph)
+        ph = lambda S_: np.arctanh(np.tanh(s.phi0) * math.exp(-2 * s.B * S_)); c = np.exp(sum(wi * q(S / 2 * (xi + 1), ph(S / 2 * (xi + 1))) for wi, xi in zip(w, x)) * S / 2)
+        return s.sg * np.sqrt(np.maximum(2 * q(S, ph(S)), 0)), c
+
+
+def start_rows(th0, fracs, Sout, N=128):
+    """a(S) when the hierarchy starts at S_a = -frac S_0 from the closed form with no correction (c from the label flow), the slope at S = 0 matched again by moving theta_0"""
+    rows = []
+    for fr in fracs:
+        Lm = Limit(th0, N); Sa = -fr * Lm.S0; y0, c0 = Lm.at(Sa) if fr else (Lm.y0, np.ones(N)); H = Hier(N); H.nu = 0.0; U0 = np.zeros((2, ORD, N)); U0[0, 0] = y0; U0[1, 0] = c0
+        Sv = sorted(set([0.0] + list(Sout))); sol = solve_ivp(H.rhs, [Sa, max(Sv)], U0.ravel(), method="DOP853", t_eval=np.array(Sv), rtol=1e-9, atol=1e-12); U = sol.y.reshape(2, ORD, N, -1); c, y = U[1], U[0]
+        d2 = np.mean(2 * y[0, :, 0] * y[2, :, 0]); h = 1e-5 * th0; dth = d2 / ((float(Gs(th0 + h)) - float(Gs(th0 - h))) / (2 * h)); cl = lambda t, S: float(G(t + float(G(t)) * S)) / float(G(t))
+        for i, S in enumerate(Sv):
+            if S > 0: rows.append([f"{th0:g}", f"{fr:g}", f"{S:g}", f"{(2 * c[0, :, i].mean() * c[2, :, i].mean() - dth * (cl(th0 + h, S) - cl(th0 - h, S)) / (2 * h)) / (c[0, :, i].mean() ** 2 - 1):+.4f}", f"{dth:+.4f}"])
+    return rows
 
 
 def derive(write):
@@ -478,14 +505,20 @@ def law_measured(paths, out):
     """the same integrals with the state's own C^2(S) for S > 0 (r = (C^2 - closed)/(closed - 1), S = 0 .. 3, held beyond; r(0) is the slope law) in the place of the hierarchy's: what the center alone does to the gaps"""
     from scipy.interpolate import CubicSpline
     N, size, ph, pc = setup(); cv = curves(); f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n")
-    c.writerow(["solution", "D", "omega", "theta0", "nu", "size_gap_next", "phase_gap_next", "dsize_hierarchy", "dphase_hierarchy", "dsize_state", "dphase_state", "size_gap_hierarchy", "phase_gap_hierarchy", "size_gap_state", "phase_gap_state"])
+    c.writerow(["solution", "D", "omega", "theta0", "nu", "size_gap_next", "phase_gap_next", "dsize_hierarchy", "dphase_hierarchy", "dsize_state", "dphase_state", "size_gap_hierarchy", "phase_gap_hierarchy", "size_gap_state", "phase_gap_state", "dsize_state_to_-0.5S0", "dphase_state_to_-0.5S0"])
     for p in sorted(paths, key=lambda p: (state_k(p), State(p).D)):
         st = State(p); k = state_k(p); n = st.D - 2; th = st.theta0(); g0 = float(G(th)); Sn = np.array([0.0005, 0.005, 0.01, 0.02, 0.035, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.45, 0.6, 0.8, 1, 1.5, 2, 3.0]); Sn = Sn[[abs(np.polynomial.polynomial.polyval(st.at(S)["v"], st.c[:-30]).mean() / st.at(S)["c"].mean() - 1) < 1e-6 for S in Sn]]
         rel = lambda S: (st.at(S)["c"].mean() ** 2 - float(G(th + g0 * S)) / g0) / (float(G(th + g0 * S)) / g0 - 1)
         r = np.array([rel(S) for S in Sn]); sp = CubicSpline(np.concatenate([[0.0], Sn]), np.concatenate([[r[0]], r])); B0 = Bal(th); L0 = B0.L(st.w, n); Bm = Bal(th); Bm.r = lambda S, w_, n_: np.where(S > 0, sp(np.clip(S, 0, Sn[-1])), 0.0)
+        S0 = th / g0; Sneg = -S0 * np.array([0.5, 0.4, 0.3, 0.2, 0.1]); csn = CubicSpline(np.concatenate([Sneg, [0.0], Sn]), np.concatenate([[rel(S) for S in Sneg], [r[0]], r])); Bn = Bal(th)
+        Bn.r = lambda S, w_, n_: np.where(S >= Sneg[0], csn(np.clip(S, Sneg[0], Sn[-1])), 0.0); dn = Bn.L(st.w, n) - L0
         dm = Bm.L(st.w, n) - L0; dh = Bal(th, cv).L(st.w, n) - L0; l0 = N.BASE_BALANCE(st.w, n, th); g_s, g_p = l0.real - N.SIZE[k], l0.imag / 2 / math.pi - k - N.phase_left(st.w)
         c.writerow([k, f"{st.D:g}", f"{st.w:.4f}", f"{th:.5f}", f"{st.nu:.4f}", f"{g_s:+.3f}", f"{g_p:+.4f}", f"{dh.real:+.3f}", f"{dh.imag / 2 / math.pi:+.4f}", f"{dm.real:+.3f}", f"{dm.imag / 2 / math.pi:+.4f}",
-                    f"{g_s + dh.real - (size[k] - N.SIZE[k]):+.3f}", f"{g_p + dh.imag / 2 / math.pi - (pc(st.w) - N.phase_left(st.w)):+.4f}", f"{g_s + dm.real - (size[k] - N.SIZE[k]):+.3f}", f"{g_p + dm.imag / 2 / math.pi - (pc(st.w) - N.phase_left(st.w)):+.4f}"])
+                    f"{g_s + dh.real - (size[k] - N.SIZE[k]):+.3f}", f"{g_p + dh.imag / 2 / math.pi - (pc(st.w) - N.phase_left(st.w)):+.4f}", f"{g_s + dm.real - (size[k] - N.SIZE[k]):+.3f}", f"{g_p + dm.imag / 2 / math.pi - (pc(st.w) - N.phase_left(st.w)):+.4f}", f"{dn.real:+.3f}", f"{dn.imag / 2 / math.pi:+.4f}"])
+
+
+def law_start(out):
+    f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n"); c.writerow(["theta0", "start_frac_of_S0", "S", "a", "dtheta0_omega2"]); c.writerows(start_rows(0.0454, (0.0, 0.1, 0.2, 0.3), (0.02, 0.05, 0.12, 0.3, 1.0, 2.0, 3.0)))
 
 
 def forecasts3(out):
@@ -549,6 +582,18 @@ def compare(paths, out):
             m = float(a(S)) + st.nu * float(b(S)); d = st.dev(S); c.writerow([f"{st.D:g}", f"{st.w:.4f}", f"{th:.5f}", f"{st.nu:.4f}", f"{S:g}", f"{d:.4f}", f"{m:.4f}", f"{float(a(S)):.4f}", f"{float(b(S)):.4f}", f"{d / st.w ** 2:+.5f}", f"{m / st.w ** 2:+.5f}"])
 
 
+def zigzag(paths, out):
+    """the state's C^2 against the closed form for S < 0, at fractions of S_0 = theta_0/G(theta_0) where the series converge: (C^2 - closed) omega^2, and the shift of S_0 that would account for it, -(C^2 - closed)/closed' omega^2"""
+    f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n"); c.writerow(["D", "omega", "theta0", "S0", "S_over_S0", "dC2_omega2", "shift_S0_omega2"])
+    for p in sorted(paths):
+        st = State(p); th = st.theta0(); g0 = float(G(th)); S0 = th / g0
+        for fr in (-0.7, -0.6, -0.5, -0.4, -0.3, -0.2, -0.1):
+            S = fr * S0; v = st.at(S)["v"]
+            if abs(v) >= 0.995: continue
+            d = (st.at(S)["c"].mean() ** 2 - float(G(th + g0 * S)) / g0) * st.w ** 2; h = 1e-4 * S0; dc = (float(G(th + g0 * (S + h))) - float(G(th + g0 * (S - h)))) / (2 * h * g0)
+            c.writerow([f"{st.D:g}", f"{st.w:.4f}", f"{th:.5f}", f"{S0:.4f}", f"{fr:g}", f"{d:+.4f}", f"{-d / dc:+.4f}"])
+
+
 def merge(out, parts):
     rows = []
     for p in parts: rows += list(csv.reader(open(p)))[1:]
@@ -560,12 +605,14 @@ if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--") and "=" in v)
     if a[:1] == ["derive"]: sys.exit(derive("--write" in sys.argv))
     elif a[:1] == ["check"]: sys.exit(1 if check(a[1:]) else 0)
+    elif a[:1] == ["zigzag"]: zigzag(a[1:], kw.get("csv", ""))
     elif a[:1] == ["compare"]: compare(a[1:], kw.get("csv", ""))
     elif a[:1] == ["hier"] and "merge" in kw: merge(kw["merge"], a[1:])
     elif a[:1] == ["hier"]: hier(kw.get("csv", ""), [float(v) for v in kw["theta0"].split(",")] if "theta0" in kw else TH0S, float(kw.get("smax", 8)))
     elif a[:2] == ["law", "table"]: law_table(kw.get("csv", ""))
     elif a[:2] == ["law", "leftover"]: law_leftover(kw.get("csv", ""))
     elif a[:2] == ["law", "gaps"]: law_gaps(a[2:])
+    elif a[:2] == ["law", "start"]: law_start(kw.get("csv", ""))
     elif a[:2] == ["law", "measured"]: law_measured(a[2:], kw.get("csv", ""))
     elif a[:2] == ["law", "delta"]: law_delta(kw.get("csv", ""))
     elif a[:2] == ["law", "forecasts3"]: forecasts3(kw.get("csv", ""))
