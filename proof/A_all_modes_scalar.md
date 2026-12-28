@@ -117,7 +117,7 @@ Controls, l = 1 (`translation`), D = 10000: λ − 1 = −3.5×10⁻⁸ (M 19), 
 eigenvector against the closed form 6.2×10⁻⁶, 1.5×10⁻⁵, 1.6×10⁻⁵, 8.8×10⁻⁵. The script's own limit of 10⁻⁵ is met only
 at M = 19, and there its J − 8 neighbour fails (2×10⁻³); M = 29 does not fit in 5 GB (6909 × 6909 complex matrices). The
 state's harmonic tail (8×10⁻⁴ at M 25, 4×10⁻⁴ at M 29) falls slowly, so the eigenvector does not improve with M. At D =
-2002: λ − 1 = −4.4×10⁻⁸, eigenvector 1.1×10⁻⁵ (M 21) and 1.3×10⁻⁵ (M 19): above the 10⁻⁵ by a hair. `resid` at D = 10000, l = 2: 5×10⁻⁸.
+2002: λ − 1 = −4.4×10⁻⁸, eigenvector 1.1×10⁻⁵ (M 21), 1.3×10⁻⁵ (M 19): above 10⁻⁵. `resid` (D 10000): 5×10⁻⁸.
 
 ## 6. Not done, not proved
 (a) D = ∞, D < 70, Martín-García and Gundlach's table. (b) l = 5 and ≥ 7; solution 2 for D < 2002 and l ≥ 5. (c) That
