@@ -90,14 +90,14 @@ class BoxR:
         s.nB, s.nF, s.Kc, s.N, s.R0b, s.R0f, s.a = np.asarray(nB, float), np.asarray(nF, float), Kc, N, R0b, R0f, a; s.info = None
 
     def __call__(s, lam, Z, C):
-        lf = float(lam); N, Kc = s.N, s.Kc; nk = np.maximum(s.nB, lf * s.nF); R0 = max((1 + s.a) * s.R0b, lf * s.R0f); tau = float(nk[Kc:N].sum()); Zf, Cf = float(Z), float(C)
+        lf = float(lam); N, Kc = s.N, s.Kc; Ns = (NSIM or N) if BG is not None else N; nk = np.maximum(s.nB, lf * s.nF); R0 = max((1 + s.a) * s.R0b, lf * s.R0f); tau = float(nk[Kc:N].sum()); Zf, Cf = float(Z), float(C)
         r_node = 2 * R0 / (1 - Zf); m = nk.copy(); m[:Kc] = 2 * r_node; fac = (1.0 if MUTATE == "nofz" else 1 + Zf) + Cf * tau; k = np.arange(len(m)); Mf = R0 + fac * tau
         best = None
         for rho in (np.geomspace(1.05, 80.0, 60) if BG is None else [RHOG]):
             with np.errstate(over="ignore", invalid="ignore"): Bf = fac * float(np.sum(m * (rho ** k + rho ** -k.astype(float)) / 2)) if BG is None else BG * Mf
             if not np.isfinite(Bf): continue
-            for d in range(1, N):
-                cs = np.cos(np.pi * d / (2 * N)) - d * N * 2.0 ** -30
+            for d in range(1, Ns):
+                cs = np.cos(np.pi * d / (2 * Ns)) - d * Ns * 2.0 ** -30
                 if MUTATE == "nofactor": cs = 1.0
                 if cs <= 0: continue
                 eps = 2 * Bf * rho ** (-float(d)) / (rho - 1); v = (Mf + eps) / cs + eps
@@ -106,7 +106,7 @@ class BoxR:
         _, d, rho = best; rho = arb(float(rho)); one = arb(1); fac_a = up((1 if MUTATE == "nofz" else 1 + Z) + C * up(sum((arb(float(x)) for x in nk[Kc:N]), arb(0))))
         tau_a = up(sum((arb(float(x)) for x in nk[Kc:N]), arb(0))); R0_a = up(max(float(1 + s.a) * s.R0b, lf * s.R0f) * (1 + 1e-12)); M_a = up(R0_a + fac_a * tau_a)
         mm = [arb(2 * float(r_node))] * Kc + [arb(float(x)) for x in nk[Kc:]]; B_a = up(fac_a * sum((mm[kk] * (rho ** kk + rho ** (-kk)) / 2 for kk in range(len(mm))), arb(0))) if BG is None else up(arb(BG) * M_a)
-        cs = (arb.pi() * d / (2 * N)).cos() - d * N * arb(2) ** -30
+        cs = (arb.pi() * d / (2 * Ns)).cos() - d * Ns * arb(2) ** -30
         if MUTATE == "nofactor": cs = one
         if not cs > 0: return None
         eps = up(2 * B_a * rho ** (-d) / (rho - 1)); cs = arb(cs.lower()); R = up((M_a + eps) / cs + eps); s.info = dict(d=d, rho=float(rho), tau=float(tau_a), R0=float(R0_a), M=float(M_a), eps=float(eps), cs=float(cs), B=float(B_a))
