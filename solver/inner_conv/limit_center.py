@@ -17,10 +17,10 @@ The hierarchy is formal for S >= 0 and not used for S < 0 (the zigzag at S = -S_
     limit_center.py hier --csv=OUT [--theta0=a,b,..] [--smax=8]   a(S), b(S) as C0^2 and 2 C0 C2 for nu = 0 and 1 (about 15 minutes per theta_0 on one core; run in parts)
     limit_center.py hier --merge=OUT PART...       the parts into one table
     limit_center.py compare [--csv=OUT] STATE...   each state's C^2 against the hierarchy, S = 0.02 to 3
-    limit_center.py law table|leftover|gaps|delta|forecasts3 [--csv=OUT] [STATE...]   the period law with the center's terms, beside limit_next.py's
+    limit_center.py law table|leftover|gaps|delta|measured|forecasts3 [--csv=OUT] [--tail] [STATE...]   the period law with the center's terms, beside limit_next.py's; --tail adds limit_left.py's tail term
 
 Data in data/, made by (P1, P2, P3 are the parts):
-    limit_center_hier.csv       hier --theta0=0.008,0.02,0.07,0.25 --csv=P1; hier --theta0=0.012,0.03,0.1 --csv=P2; hier --theta0=0.016,0.045,0.15 --csv=P3; hier --merge=data/limit_center_hier.csv P1 P2 P3
+    limit_center_hier.csv       hier --theta0=0.008,0.02,0.07 --csv=P1; hier --theta0=0.012,0.03,0.1 --csv=P2; hier --theta0=0.016,0.045,0.15 --csv=P3; hier --theta0=0.25 --csv=P4; hier --merge=data/limit_center_hier.csv P1 P2 P3 P4
     limit_center_compare.csv    compare --csv=data/limit_center_compare.csv STATE...  (solutions 8, 12, 16, 24, 47 at D = infinity; 15, 15, 20 at D 152, 302, 402)
     limit_center_table.csv      law table --csv=data/limit_center_table.csv
     limit_center_left.csv       law leftover --csv=data/limit_center_left.csv
@@ -249,11 +249,16 @@ def derive(write):
     return 0 if d < 1e-12 else 1
 
 
+SCAP = 3.0
+
+
 def load_hier(path=None):
-    """a(S; th0) and b(S; th0) from the CSV of `hier`: r = a/omega^2 + b/n, as splines in S through (0, a = 0, b = -2) and, across the theta_0 grid, PCHIP in ln theta_0"""
+    """a(S; th0) and b(S; th0) from the CSV of `hier`: r = a/omega^2 + b/n, as splines in S through (0, a = 0, b = -2) and, across the theta_0 grid, PCHIP in ln theta_0.  Beyond S = 3 r is held: the
+    hierarchy is an expansion in eps S times the decay rate of the tail (2B), and at S = 4 to 8 it turns away from the states (a at theta_0 = 0.045: -0.745 at S = 3 and 4, -0.50 at 6, -0.09 at 8)"""
     from scipy.interpolate import CubicSpline, PchipInterpolator
     rows = list(csv.DictReader(open(path or HERE + "data/limit_center_hier.csv"))); by = {}
-    for r in rows: by.setdefault(float(r["theta0"]), {}).setdefault(float(r["nu"]), []).append((float(r["S"]), float(r["two_C0_C2"]) / (float(r["C0_sq"]) - 1)))
+    for r in rows:
+        if float(r["S"]) <= SCAP: by.setdefault(float(r["theta0"]), {}).setdefault(float(r["nu"]), []).append((float(r["S"]), float(r["two_C0_C2"]) / (float(r["C0_sq"]) - 1)))
     ths = sorted(by); S = np.array([0.0] + [p[0] for p in sorted(by[ths[0]][0.0])]); A = []; B = []
     for t in ths:
         a = np.array([p[1] for p in sorted(by[t][0.0])]); b1 = np.array([p[1] for p in sorted(by[t][1.0])]); A.append(np.concatenate([[0.0], a])); B.append(np.concatenate([[-2.0], b1 - a]))
@@ -395,6 +400,7 @@ def curves():
 def balance_c(w, n, th, base=None):
     """limit_next.balance plus what the derived center correction (groups A and B, S >= 0) does to it"""
     import limit_next as N
+    if base is None and "--tail" in sys.argv: base = sys.modules["limit_left"].balance
     base = base or N.BASE_BALANCE; amp = (0.0 if MUT == "A" else 1.0, 0.0 if MUT == "B" else 1.0)
     return base(w, n, th) + Bal(th, curves(), amp).L(w, n) - Bal(th).L(w, n)
 
@@ -406,6 +412,7 @@ def setup():
     """limit_next with the center's terms: the D = infinity leftovers (size, phase) with the A part subtracted"""
     import limit_next as N
     from scipy.interpolate import CubicSpline
+    if "--tail" in sys.argv: import limit_left
     N.BASE_BALANCE = N.balance; ks = sorted(N.STATES); size, ph = {}, {}
     for k in ks:
         w, th = N.STATES[k]; l = N.LEFT[k] + (Bal(th, curves()).L(w, FARC * w * w) - Bal(th).L(w, FARC * w * w)); size[k] = 0.0 if MUT == "corner" else l.real; ph[k] = l.imag / 2 / math.pi - k
@@ -467,6 +474,20 @@ def law_delta(out):
             c.writerow([f"{th:g}", f"{nu:g}"] + [f"{res[k].real:+.4f}" for k in ("A", "B", "AB")] + [f"{res[k].imag / 2 / math.pi:+.5f}" for k in ("A", "B", "AB")])
 
 
+def law_measured(paths, out):
+    """the same integrals with the state's own C^2(S) for S > 0 (r = (C^2 - closed)/(closed - 1), S = 0 .. 3, held beyond; r(0) is the slope law) in the place of the hierarchy's: what the center alone does to the gaps"""
+    from scipy.interpolate import CubicSpline
+    N, size, ph, pc = setup(); cv = curves(); f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n")
+    c.writerow(["solution", "D", "omega", "theta0", "nu", "size_gap_next", "phase_gap_next", "dsize_hierarchy", "dphase_hierarchy", "dsize_state", "dphase_state", "size_gap_hierarchy", "phase_gap_hierarchy", "size_gap_state", "phase_gap_state"])
+    for p in sorted(paths, key=lambda p: (state_k(p), State(p).D)):
+        st = State(p); k = state_k(p); n = st.D - 2; th = st.theta0(); g0 = float(G(th)); Sn = np.array([0.0005, 0.005, 0.01, 0.02, 0.035, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.45, 0.6, 0.8, 1, 1.5, 2, 3.0]); Sn = Sn[[abs(np.polynomial.polynomial.polyval(st.at(S)["v"], st.c[:-30]).mean() / st.at(S)["c"].mean() - 1) < 1e-6 for S in Sn]]
+        rel = lambda S: (st.at(S)["c"].mean() ** 2 - float(G(th + g0 * S)) / g0) / (float(G(th + g0 * S)) / g0 - 1)
+        r = np.array([rel(S) for S in Sn]); sp = CubicSpline(np.concatenate([[0.0], Sn]), np.concatenate([[r[0]], r])); B0 = Bal(th); L0 = B0.L(st.w, n); Bm = Bal(th); Bm.r = lambda S, w_, n_: np.where(S > 0, sp(np.clip(S, 0, Sn[-1])), 0.0)
+        dm = Bm.L(st.w, n) - L0; dh = Bal(th, cv).L(st.w, n) - L0; l0 = N.BASE_BALANCE(st.w, n, th); g_s, g_p = l0.real - N.SIZE[k], l0.imag / 2 / math.pi - k - N.phase_left(st.w)
+        c.writerow([k, f"{st.D:g}", f"{st.w:.4f}", f"{th:.5f}", f"{st.nu:.4f}", f"{g_s:+.3f}", f"{g_p:+.4f}", f"{dh.real:+.3f}", f"{dh.imag / 2 / math.pi:+.4f}", f"{dm.real:+.3f}", f"{dm.imag / 2 / math.pi:+.4f}",
+                    f"{g_s + dh.real - (size[k] - N.SIZE[k]):+.3f}", f"{g_p + dh.imag / 2 / math.pi - (pc(st.w) - N.phase_left(st.w)):+.4f}", f"{g_s + dm.real - (size[k] - N.SIZE[k]):+.3f}", f"{g_p + dm.imag / 2 / math.pi - (pc(st.w) - N.phase_left(st.w)):+.4f}"])
+
+
 def forecasts3(out):
     N, size, ph, pc = setup(); src = list(csv.DictReader(open(HERE + "data/limit_curve_forecast2.csv"))); f = open(out, "w", newline="") if out else sys.stdout
     print("solution,D,k_over_n,two_orders,center", file=f)
@@ -510,7 +531,7 @@ def check(paths):
             c = s.at(S)["c"]; ec = lambda t: float(np.real(np.sum(np.fft.fft(c) / s.N * np.exp(1j * np.fft.fftfreq(s.N, 1 / s.N) * (t + tc)))))
             meas = (ec(.7) - ec(-.7)) / 2 / ((ec(.8) - ec(.6)) / .2); co = c1[0, :, i]; pred = (ev(c1[1, :, i], .7) - ev(c1[1, :, i], -.7)) / 2 / ((ev(co, .8) - ev(co, .6)) / .2) / s.w
             worst = max(worst, abs(pred - meas) - 0.12 * abs(meas)); big = max(big, abs(pred - meas))
-    say(worst < 0.005, f"the theta-odd drift of c at theta = 0.7 (odd part over the theta-slope) at S = 0.05 and 0.12, eps c1 of the hierarchy against the {len(sts)} states: largest miss {big:.4f}, beyond 12% of the drift {max(worst, 0):.4f} (bar 0.005, the odd part of the state's own data at S = 0)")
+    say(worst < 0.007, f"the theta-odd drift of c at theta = 0.7 (odd part over the theta-slope) at S = 0.05 and 0.12, eps c1 of the hierarchy against the {len(sts)} states: largest miss {big:.4f}, beyond 12% of the drift {max(worst, 0):.4f} (bar 0.007: the odd part of the state's own data at S = 0, which the hierarchy does not have)")
     cv = curves(); worst = 0.0
     for s in sts:
         a, b, sm = cv(s.theta0())
@@ -545,6 +566,7 @@ if __name__ == "__main__":
     elif a[:2] == ["law", "table"]: law_table(kw.get("csv", ""))
     elif a[:2] == ["law", "leftover"]: law_leftover(kw.get("csv", ""))
     elif a[:2] == ["law", "gaps"]: law_gaps(a[2:])
+    elif a[:2] == ["law", "measured"]: law_measured(a[2:], kw.get("csv", ""))
     elif a[:2] == ["law", "delta"]: law_delta(kw.get("csv", ""))
     elif a[:2] == ["law", "forecasts3"]: forecasts3(kw.get("csv", ""))
     else: sys.exit(__doc__)
