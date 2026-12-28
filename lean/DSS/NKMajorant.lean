@@ -1,6 +1,7 @@
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Analysis.Complex.Basic
 
 /-!
 # The sharper bound of the second derivative (`nk_point.py` `curvature`, `grow`, `slope`; #1329, leancurv2, rows 118 and on)
@@ -102,5 +103,116 @@ theorem curv_scalar_bound {s : ℕ → ℝ} (hs : ∀ k, 0 ≤ s k) {r t : ℝ} 
   refine (curv_scalar hs hr hrt hsum).trans (le_trans ?_ hC)
   refine div_le_div_of_nonneg_right ?_ hd.le
   nlinarith [mul_le_mul_of_nonneg_left h1 ht]
+
+
+section Series
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W]
+
+/-- The derivative at `h` of the term `h ↦ g (h, …, h)` of a power series: `u ↦ Σᵢ g (h, …, u, …, h)` (`u` in slot `i`). `g` need not be symmetric. -/
+noncomputable def diagDeriv {k : ℕ} (g : ContinuousMultilinearMap ℂ (fun _ : Fin k => V) W) (h : V) : V →L[ℂ] W :=
+  (g.linearDeriv (fun _ => h)).comp (ContinuousLinearMap.pi (fun _ => ContinuousLinearMap.id ℂ V))
+
+theorem diagDeriv_apply {k : ℕ} (g : ContinuousMultilinearMap ℂ (fun _ : Fin k => V) W) (h u : V) :
+    diagDeriv g h u = ∑ i : Fin k, g (Function.update (fun _ => h) i u) := by
+  simp [diagDeriv, ContinuousMultilinearMap.linearDeriv_apply]
+
+theorem hasFDerivAt_diag {k : ℕ} (g : ContinuousMultilinearMap ℂ (fun _ : Fin k => V) W) (x₀ y : V) :
+    HasFDerivAt (fun y : V => g (fun _ => y - x₀)) (diagDeriv g (y - x₀)) y := by
+  have h1 : HasFDerivAt (fun y : V => fun _ : Fin k => y - x₀) (ContinuousLinearMap.pi (fun _ => ContinuousLinearMap.id ℂ V)) y :=
+    hasFDerivAt_pi.2 (fun _ => (hasFDerivAt_id y).sub_const x₀)
+  exact (g.hasFDerivAt (fun _ : Fin k => y - x₀)).comp y h1
+
+theorem norm_diagDeriv_apply_le {k : ℕ} (g : ContinuousMultilinearMap ℂ (fun _ : Fin k => V) W) (h u : V) :
+    ‖diagDeriv g h u‖ ≤ k * ‖g‖ * ‖h‖ ^ (k - 1) * ‖u‖ := by
+  rw [diagDeriv_apply]
+  refine (norm_sum_le _ _).trans ?_
+  have hi : ∀ i : Fin k, ‖g (Function.update (fun _ => h) i u)‖ ≤ ‖g‖ * (‖h‖ ^ (k - 1) * ‖u‖) := fun i => by
+    refine (g.le_opNorm _).trans (le_of_eq ?_)
+    have e : (fun j => ‖Function.update (fun _ : Fin k => h) i u j‖) = Function.update (fun _ => ‖h‖) i ‖u‖ := by
+      funext j; exact Function.apply_update (fun _ (x : V) => ‖x‖) (fun _ => h) i u j
+    rw [e, Finset.prod_update_of_mem (Finset.mem_univ i)]
+    have hc : (Finset.univ \ {i}).card = k - 1 := by
+      rw [Finset.sdiff_singleton_eq_erase, Finset.card_erase_of_mem (Finset.mem_univ i)]; simp
+    rw [Finset.prod_const, hc]; ring
+  refine (Finset.sum_le_sum fun i _ => hi i).trans (le_of_eq ?_)
+  simp; ring
+
+
+theorem diagDeriv_zero_apply {k : ℕ} (hk : k ≠ 1) (g : ContinuousMultilinearMap ℂ (fun _ : Fin k => V) W) (u : V) :
+    diagDeriv g 0 u = 0 := by
+  rw [diagDeriv_apply]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  have : ∃ j : Fin k, j ≠ i := by
+    by_contra hcon
+    push Not at hcon
+    have h1 : Fintype.card (Fin k) ≤ 1 := Fintype.card_le_one_iff.2 fun a b => (hcon a).trans (hcon b).symm
+    simp at h1
+    rcases k with _ | _ | m
+    · exact i.elim0
+    · exact hk rfl
+    · omega
+  obtain ⟨j, hj⟩ := this
+  exact g.map_coord_zero j (by simp [Function.update_of_ne hj])
+
+theorem diagDeriv_sub_zero_le {k : ℕ} (g : ContinuousMultilinearMap ℂ (fun _ : Fin k => V) W) {ρ : ℝ} (h u : V)
+    (hh : ‖h‖ ≤ ρ) :
+    ‖diagDeriv g h u - diagDeriv g 0 u‖ ≤ k * ((k : ℝ) - 1) * ‖g‖ * ρ ^ (k - 2) * ‖h‖ * ‖u‖ := by
+  have hρ : 0 ≤ ρ := (norm_nonneg _).trans hh
+  rcases k with _ | _ | m
+  · simp [diagDeriv_apply]
+  · have e : ∀ x : V, diagDeriv g x u = g (fun _ => u) := fun x => by
+      rw [diagDeriv_apply]; simp
+      congr 1; funext j; simp [Subsingleton.elim j 0]
+    simp [e]
+  · rw [diagDeriv_zero_apply (by omega) g u, sub_zero]
+    refine (norm_diagDeriv_apply_le g h u).trans ?_
+    have e : m + 2 - 1 = m + 1 := by omega
+    have e2 : m + 2 - 2 = m := by omega
+    rw [e, e2]
+    have h1 : ‖h‖ ^ (m + 1) ≤ ρ ^ m * ‖h‖ := by
+      have := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg h) hh m) (norm_nonneg h)
+      calc ‖h‖ ^ (m + 1) = ‖h‖ * ‖h‖ ^ m := by ring
+        _ ≤ ‖h‖ * ρ ^ m := this
+        _ = ρ ^ m * ‖h‖ := by ring
+    have hg : 0 ≤ ‖g‖ := norm_nonneg _
+    have hu : 0 ≤ ‖u‖ := norm_nonneg _
+    push_cast
+    have hm : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+    have h2 : ((m : ℝ) + 2) * ‖g‖ * ‖h‖ ^ (m + 1) * ‖u‖ ≤ ((m : ℝ) + 2) * ‖g‖ * (ρ ^ m * ‖h‖) * ‖u‖ := by gcongr
+    have h3 : ((m : ℝ) + 2) * ‖g‖ * (ρ ^ m * ‖h‖) * ‖u‖ ≤ ((m : ℝ) + 2) * ((m : ℝ) + 2 - 1) * ‖g‖ * ρ ^ m * ‖h‖ * ‖u‖ := by
+      have : 0 ≤ ((m : ℝ) + 2) * ‖g‖ * (ρ ^ m * ‖h‖) * ‖u‖ := by positivity
+      nlinarith [mul_nonneg this hm]
+    linarith
+
+
+theorem summable_deriv_majorant {s : ℕ → ℝ} (hs : ∀ k, 0 ≤ s k) {t ρ : ℝ} (hρ : 0 < ρ) (hρt : ρ < t)
+    (hsum : Summable (fun k => s k * t ^ k)) :
+    Summable (fun k : ℕ => (k : ℝ) * s k * ρ ^ (k - 1)) := by
+  have ht : 0 < t := hρ.trans hρt
+  set B := ∑' k, s k * t ^ k with hB
+  have hbd : ∀ k, s k * t ^ k ≤ B := fun k => hsum.le_tsum k (fun j _ => mul_nonneg (hs j) (pow_nonneg ht.le j))
+  have ha : ‖ρ / t‖ < 1 := by
+    rw [Real.norm_eq_abs, abs_of_pos (div_pos hρ ht), div_lt_one ht]; exact hρt
+  have hgeo := (summable_pow_mul_geometric_of_norm_lt_one 1 ha).mul_left (B / ρ)
+  refine Summable.of_nonneg_of_le (fun k => ?_) (fun k => ?_) hgeo
+  · exact mul_nonneg (mul_nonneg (Nat.cast_nonneg k) (hs k)) (pow_nonneg hρ.le _)
+  · rcases k with _ | m
+    · simp
+    · have hρm : ρ ^ m = ρ ^ (m + 1) / ρ := by rw [pow_succ]; field_simp
+      have h1 : s (m + 1) * ρ ^ (m + 1) = (s (m + 1) * t ^ (m + 1)) * (ρ / t) ^ (m + 1) := by
+        rw [div_pow]; field_simp
+      have h2 : ((m + 1 : ℕ) : ℝ) * s (m + 1) * ρ ^ (m + 1 - 1) = ((m + 1 : ℕ) : ℝ) * (s (m + 1) * t ^ (m + 1)) * (ρ / t) ^ (m + 1) / ρ := by
+        rw [Nat.add_sub_cancel, hρm]
+        calc ((m + 1 : ℕ) : ℝ) * s (m + 1) * (ρ ^ (m + 1) / ρ) = ((m + 1 : ℕ) : ℝ) * (s (m + 1) * ρ ^ (m + 1)) / ρ := by ring
+          _ = _ := by rw [h1]; ring
+      rw [h2]
+      have h3 := hbd (m + 1)
+      have h4 : 0 ≤ (ρ / t) ^ (m + 1) := pow_nonneg (div_pos hρ ht).le _
+      calc ((m + 1 : ℕ) : ℝ) * (s (m + 1) * t ^ (m + 1)) * (ρ / t) ^ (m + 1) / ρ
+          ≤ ((m + 1 : ℕ) : ℝ) * B * (ρ / t) ^ (m + 1) / ρ := by gcongr
+        _ = B / ρ * (((m + 1 : ℕ) : ℝ) ^ 1 * (ρ / t) ^ (m + 1)) := by ring
+
+end Series
 
 end DSS.NKMajorant
