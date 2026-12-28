@@ -284,6 +284,28 @@ theorem second_diff_series {p : FormalMultilinearSeries ℂ V W} {s : ℕ → �
         have := mul_le_mul_of_nonneg_right (hps k) hq
         nlinarith [this]
 
+
+/-- **Items 1 and 2 together, with the program's arithmetic**: `S(t)` replaced by an upper bound `Sup`, `S(0)` and `S′(0) = s₁` by lower bounds, `C` at least `2 (Sup − s₀ − t s₁)/(t − r)²`. -/
+theorem second_diff_C {p : FormalMultilinearSeries ℂ V W} {s : ℕ → ℝ} (hps : ∀ k, ‖p k‖ ≤ s k) {t : ℝ}
+    (hsum : Summable (fun k => s k * t ^ k)) {f : V → W} {x₀ : V}
+    (hf : ∀ h : V, ‖h‖ < t → HasSum (fun k => p k (fun _ => h)) (f (x₀ + h))) {r : ℝ} (hrt : r < t) {x : V}
+    (hx : ‖x - x₀‖ ≤ r) (u : V) {Sup s0 s1 C : ℝ} (hS : ∑' k : ℕ, s k * t ^ k ≤ Sup) (h0 : s0 ≤ s 0) (h1 : s1 ≤ s 1)
+    (hC : 2 * (Sup - s0 - t * s1) / (t - r) ^ 2 ≤ C) :
+    ‖fderiv ℂ f x u - fderiv ℂ f x₀ u‖ ≤ C * ‖x - x₀‖ * ‖u‖ := by
+  have hs : ∀ k, 0 ≤ s k := fun k => (norm_nonneg _).trans (hps k)
+  have hr : 0 ≤ r := (norm_nonneg _).trans hx
+  refine (second_diff_series hps hsum hf hrt hx u).trans ?_
+  have := curv_scalar_bound hs hr hrt hsum hS h0 h1 hC
+  have h2 : 0 ≤ ‖x - x₀‖ * ‖u‖ := by positivity
+  nlinarith [mul_le_mul_of_nonneg_right this h2]
+
+/-- The same for Mathlib's `HasFPowerSeriesOnBall` of radius `t`. -/
+theorem second_diff_power_series {p : FormalMultilinearSeries ℂ V W} {s : ℕ → ℝ} (hps : ∀ k, ‖p k‖ ≤ s k) {t : ℝ}
+    (hsum : Summable (fun k => s k * t ^ k)) {f : V → W} {x₀ : V} (hf : HasFPowerSeriesOnBall f p x₀ (ENNReal.ofReal t))
+    {r : ℝ} (hrt : r < t) {x : V} (hx : ‖x - x₀‖ ≤ r) (u : V) :
+    ‖fderiv ℂ f x u - fderiv ℂ f x₀ u‖ ≤ (∑' k : ℕ, (k : ℝ) * ((k : ℝ) - 1) * s k * r ^ (k - 2)) * ‖x - x₀‖ * ‖u‖ :=
+  second_diff_series hps hsum (fun h hh => hf.hasSum (by rw [Metric.mem_eball, edist_dist, dist_zero_right]; exact (ENNReal.ofReal_lt_ofReal_iff ((norm_nonneg h).trans_lt hh)).2 hh)) hrt hx u
+
 end Series
 
 end DSS.NKMajorant
