@@ -4,7 +4,7 @@ Pure Python (no numpy), exact fractions (Gaussian rationals where a complex numb
 
     python3 review/check_leancurv3.py                   exit 0
     python3 review/check_leancurv3.py --mutate=NAME     exit 1, for each NAME in
-                                                        D_low diff step_sign grow_k tight0 split_a ops_theta prog_text
+                                                        D_low diff step_sign grow_k tight0 split_a ops_theta prog_text bridge_kone expdiff
 
   fix_iter      `fixed_point_majorant`: F(h, d) = sum f_ij h^i d^j (signed rational f_ij), phi_ij = |f_ij|. The iterates d_0 = 0, d_(m+1)(h) = F(h, d_m(h)) as series in h have
                 |coefficient k of d_m| <= e^m_k, and |coefficient k of d_(m+1) - d_m| <= e^(m+1)_k - e^m_k, with e^(m+1) = Phi(X, e^m) (the iterates of `implicit_series`)
@@ -148,6 +148,9 @@ def sc2(c, a): return {ij: c * x for ij, x in a.items()}
 def cst2(c): return {(0, 0): F(c)}
 
 
+ETA = [F(0)]
+
+
 def program_step_series(n, t_series_k):
     """the series in (t, d) of grow's step, from the program's text: every operation on series, the subtraction coefficientwise"""
     Y, c, Z0, E0, r, e, w, dE, gH = (n[x] for x in ("Y", "c", "Z", "E", "r", "e", "w", "dE", "gH"))
@@ -167,6 +170,7 @@ def program_step_series(n, t_series_k):
     base = maj(cst2(Y), cst2(Z0), cst2(E0))
     eta = F(1, 10 ** 12) * base[(0, 0)]
     step = add2(add2(cst2(dE), sc2(gH, add2(maj(y, Zs, Es), sc2(-1, base)))), cst2(eta))
+    ETA[0] = eta
     return step
 
 
@@ -296,8 +300,60 @@ def check_chain():
     check("chain: the zeroth coefficient of the majorant is XA G0", abs(kS[0] - XA * G0) < 1e-12 and (G0 == float(n["G"]) or mut("tight0")))
 
 
+def check_bridge():
+    """`re_TE_eq`: the coefficients of sum phi_ij X^i E^j (phi from the program's step as a series in (t, d), E a series with E_0 = 0 and coefficients >= 0) are those of `stepPoly` of the atoms
+    X, E, kone = sum_{k >= 1} theta^k X^k, xm = sum_{n >= 1} (r E/2)^n / n!, with the constants of `blk_Ffun` (exact fractions, degrees < K)"""
+    n = SAMPLE
+    ser = program_step_series(n, "right")
+    E = [F(0)] + [F(random.randint(0, 5), 11) for _ in range(K - 1)]
+    X = [F(0), F(1)] + [F(0)] * (K - 2)
+    lhs = [F(0)] * K
+    for (i, j), c in ser.items():
+        term = smul(spow(X, i), spow(E, j))
+        lhs = sadd(lhs, [c * x for x in term])
+    r, e, w = n["r"], n["e"], n["w"]; tau = e / (1 - e); theta = 1 / w
+    kone = [F(0)] + [theta ** k * (F(1, 2) if mut("bridge_kone") and k == 2 else 1) for k in range(1, K)]
+    rE = [r / 2 * x for x in E]; xm = [F(0)] * K; pw = sconst(1)
+    for m in range(1, K + 1):
+        pw = smul(pw, rE); xm = sadd(xm, [x / math.factorial(m) for x in pw])
+    Y, Z, E0, c, gH, de = n["Y"], n["Z"], n["E"], n["c"], n["gH"], n["dE"] + ETA[0]
+    C = sconst
+    one = sconst(1)
+    zeta = sadd(smul(kone, C(Z)), smul(smul(sadd(one, kone), C(c / r)), sadd(smul(C(Y), xm), smul(X, sadd(one, xm)))))
+    dp = [F(1, 2) * x for x in sadd(sadd(smul(C(2 * Y), X), smul(X, X)), smul(C(e * r), sadd(smul(C(2 * Z), zeta), smul(zeta, zeta))))]
+    p0 = F(1, 2) * (Y * Y + e * r * Z * Z)
+    inner = sadd(smul(C(E0), sadd(dp, E)), smul(E, sadd(sadd(sadd(C(p0), C(E0)), dp), E)))
+    rhs = sadd(C(de), smul(C(gH), sadd(dp, smul(C(tau * r), inner))))
+    check("bridge: the coefficients of sum phi_ij X^i E^j are those of stepPoly of the atoms of `blk_Ffun` (re_TE_eq; exact, degrees < %d)" % K, lhs == rhs)
+
+
+def check_expdiff():
+    """`hmP_exp_sub`: |coefficient k of exp f - exp g| <= (xm S - xm S')_k when |f| <= S, |g| <= S', |f - g| <= S - S' coefficientwise (f, g polynomials with f_0 = g_0 = 0)"""
+    ok = True
+    for _ in range(60):
+        g = [F(0)] + [F(random.randint(-3, 3), 7) for _ in range(K - 1)]
+        d = [F(0)] + [F(random.randint(-3, 3), 9) for _ in range(K - 1)]
+        f = sadd(g, d)
+        Sp = [abs(x) for x in g]; S = [abs(a) + abs(b) for a, b in zip(g, d)]            # S - S' = |d| bounds |f - g| and S >= |f|
+        if mut("expdiff"): S = [abs(x) for x in f]                                       # S - S' too small
+        def xm(a):
+            out = [F(0)] * K; pw = sconst(1)
+            for m in range(1, K + 1):
+                pw = smul(pw, a); out = sadd(out, [x / math.factorial(m) for x in pw])
+            return out
+        def ex(a):
+            out = [F(0)] * K; pw = sconst(1)
+            for m in range(0, K + 1):
+                out = sadd(out, [x / math.factorial(m) for x in pw]); pw = smul(pw, a)
+            return out
+        lhs = [abs(x - y) for x, y in zip(ex(f), ex(g))]
+        rhs = [x - y for x, y in zip(xm(S), xm(Sp))]
+        ok &= all(l <= r_ for l, r_ in zip(lhs, rhs))
+    check("expdiff: |coefficient k of exp f - exp g| <= (xm S - xm S')_k, 60 random pairs", ok)
+
+
 def main():
-    check_fix(); check_grow(); check_ops(); check_chain()
+    check_fix(); check_grow(); check_ops(); check_chain(); check_bridge(); check_expdiff()
     if MUT and not fails:
         print("MUTATION NOT DETECTED:", MUT)
     sys.exit(1 if fails else 0)
