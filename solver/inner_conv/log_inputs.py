@@ -17,7 +17,7 @@
                                                        spoils one value of the function by 1e-30 and must fail
     log_inputs.py step STATE.npz... [--out=FILE.jsonl] one Newton step from each state with a new tangent and new factors, then more with the same factors: the period before and
                                                        after, the residual and its floor
-    log_inputs.py back STATE.npz --off=1e-5 [--keep=1e-29] [--save]
+    log_inputs.py back STATE.npz --off=1e-5 [--keep=1e-29] [--tol=1e-14] [--save]
                                                        Newton's iteration from STATE with its fields and its period changed by that factor, and the
                                                        test of `solver` on the factors it made; --save puts the state it
                                                        comes back to, all four parts, over STATE
@@ -212,8 +212,8 @@ def step(paths, out):
         if out: print(json.dumps(r), file=open(out, "a"), flush=True)
 
 
-def back(path, off, keep, save, points):
-    s, q, x = system(path); nf = s.nf; X = lc.QD(*(v.copy() for v in x.p)); X[:nf] = x[:nf] * (1 + off); X[-1:] = x[-1:] * (1 + off); q.keep = keep; r = s.newton(X, 20, 1e-14, fine=q, exact=True); a, b = s.period(x), s.period(r); ok = abs(a - b) < 1e-9 and s.step < 1e-9
+def back(path, off, keep, save, points, tol=1e-14):
+    s, q, x = system(path); nf = s.nf; X = lc.QD(*(v.copy() for v in x.p)); X[:nf] = x[:nf] * (1 + off); X[-1:] = x[-1:] * (1 + off); q.keep = keep; r = s.newton(X, 20, tol, fine=q, exact=True); a, b = s.period(x), s.period(r); ok = abs(a - b) < 1e-9 and s.step < 1e-9
     print(f"{'ok  ' if ok else 'FAIL'} D {s.D} M {s.M} {s.degrees}: from {s.period(X) - a:+.1e} off back to {b:.13f}, {b - a:+.1e} from the stored {a:.13f}, last step {s.step:.0e}, residual {s.end[0]:.1e}, floor {s.end[1]:.1e}")
     worst = planted(s, s.used, q.res(s.whole)); ok &= worst < 1e-3
     if points: record(points, path, s, x, back_off=s.period(X) - a, back_error=b - a, last_step=float(s.step), residual=s.end[0], floor=s.end[1], returns=float(worst), **lc.ratio(s, s.whole))
@@ -228,5 +228,5 @@ if __name__ == "__main__":
     if a[:1] == ["solver"]: sys.exit(not solver(a[1], kw.get("mutate"), kw.get("points")))
     if a[:1] == ["tails"]: sys.exit(tails(a[1:], kw["runs"].split(",") if "runs" in kw else (), kw.get("out"), "brief" in kw) if a[1:] else not tails_check(kw.get("mutate")))
     if a[:1] == ["step"]: sys.exit(step(a[1:], kw.get("out")))
-    if a[:1] == ["back"]: sys.exit(not back(a[1], float(kw.get("off", 1e-5)), float(kw.get("keep", 1e-29)), "save" in kw, kw.get("points")))
+    if a[:1] == ["back"]: sys.exit(not back(a[1], float(kw.get("off", 1e-5)), float(kw.get("keep", 1e-29)), "save" in kw, kw.get("points"), float(kw.get("tol", 1e-14))))
     sys.exit(__doc__)
