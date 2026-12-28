@@ -115,8 +115,8 @@ center of the second pass (`ver_third60.log`, `y0est.log`). On the final center 
 block's rows give 9×10⁻²⁷ of it and the rest is the residual outside.
 
 **A check of the center.** `third_361_check.py` compares it with a state of `ladder_newton.cpp` (branch
-`wip/i1326-rule`), a second program that shares the equations and nothing else: M 81, J 130, series in u/(u + a),
-a = 0.035483196.
+`wip/i1326-rule`, last in 645e0ec79), a second program that shares the equations and nothing else: M 81, J 130, series
+in u/(u + a), a = 0.035483196.
 
 ```sh
 python third_361_check.py n3_M81_J130.txt third_56.json

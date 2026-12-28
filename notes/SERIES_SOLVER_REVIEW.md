@@ -20,9 +20,10 @@ here is a proof, and nothing excludes a further solution between these.
 
 ## What was reviewed, and by what
 
-The solver is `solver/inner_conv/ladder_newton.cpp` with its driver `ladder_climb.py`, on `origin/wip/i1326-rule`. It
-reports echoing solutions 8 to 11 of the center series at D = ∞. The states here were made with commit 47ee44188, and
-the review is of that commit. Main has since taken a later version of both files (read here at 64a117205).
+The solver is `solver/inner_conv/ladder_newton.cpp` (last in 645e0ec79) with its driver `ladder_climb.py`, on
+`origin/wip/i1326-rule`. It reports echoing solutions 8 to 11 of the center series at D = ∞. The states here were made
+with commit 47ee44188, and the review is of that commit. Main has since taken a later version of both files (read here
+at 64a117205).
 
 The second program is [series_state_check.py](../solver/inner_conv/series_state_check.py). It was written from
 [proof/A_all.md](../proof/A_all.md) 1 and 2 and [CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) 1 to 3. The author's
