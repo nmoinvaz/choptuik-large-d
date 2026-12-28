@@ -213,6 +213,45 @@ theorem summable_deriv_majorant {s : ℕ → ℝ} (hs : ∀ k, 0 ≤ s k) {t ρ 
           ≤ ((m + 1 : ℕ) : ℝ) * B * (ρ / t) ^ (m + 1) / ρ := by gcongr
         _ = B / ρ * (((m + 1 : ℕ) : ℝ) ^ 1 * (ρ / t) ^ (m + 1)) := by ring
 
+
+variable [CompleteSpace W]
+
+/-- **The derivative of the series is the series of the derivatives.** `p k` is a continuous `k`-linear map (not necessarily symmetric) with `‖p k‖ ≤ s k`,
+`Σ s k tᵏ` converges, and `f (x₀ + h) = Σ p k (h, …, h)` for `‖h‖ < t`: then on `‖y − x₀‖ < ρ < t`, `Df(y) = Σ diagDeriv (p k) (y − x₀)`. -/
+theorem hasSum_fderiv_series {p : FormalMultilinearSeries ℂ V W} {s : ℕ → ℝ} (hps : ∀ k, ‖p k‖ ≤ s k) {t : ℝ}
+    (hsum : Summable (fun k => s k * t ^ k)) {f : V → W} {x₀ : V}
+    (hf : ∀ h : V, ‖h‖ < t → HasSum (fun k => p k (fun _ => h)) (f (x₀ + h))) {ρ : ℝ} (hρt : ρ < t) {y : V}
+    (hy : ‖y - x₀‖ < ρ) : HasSum (fun k => diagDeriv (p k) (y - x₀)) (fderiv ℂ f y) := by
+  have hs : ∀ k, 0 ≤ s k := fun k => (norm_nonneg _).trans (hps k)
+  have hρ : 0 < ρ := (norm_nonneg _).trans_lt hy
+  have hu := summable_deriv_majorant hs hρ hρt hsum
+  have hbd : ∀ (k : ℕ) (z : V), z ∈ Metric.ball x₀ ρ → ‖diagDeriv (p k) (z - x₀)‖ ≤ (k : ℝ) * s k * ρ ^ (k - 1) := by
+    intro k z hz
+    have hz' : ‖z - x₀‖ ≤ ρ := (mem_ball_iff_norm.1 hz).le
+    refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (mul_nonneg (Nat.cast_nonneg k) (hs k)) (pow_nonneg hρ.le _)) (fun u => ?_)
+    refine (norm_diagDeriv_apply_le (p k) (z - x₀) u).trans ?_
+    have h1 : ‖z - x₀‖ ^ (k - 1) ≤ ρ ^ (k - 1) := pow_le_pow_left₀ (norm_nonneg _) hz' _
+    have h2 : ‖p k‖ ≤ s k := hps k
+    have h3 : 0 ≤ ‖p k‖ := norm_nonneg _
+    have h4 : 0 ≤ ‖z - x₀‖ ^ (k - 1) := by positivity
+    have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    have h5 : 0 ≤ (k : ℝ) * s k := mul_nonneg hk (hs k)
+    calc (k : ℝ) * ‖p k‖ * ‖z - x₀‖ ^ (k - 1) * ‖u‖ ≤ (k : ℝ) * s k * ρ ^ (k - 1) * ‖u‖ := by gcongr
+      _ = _ := by ring
+  have hder : ∀ z ∈ Metric.ball x₀ ρ, HasFDerivAt (fun y : V => ∑' k, p k (fun _ => y - x₀)) (∑' k, diagDeriv (p k) (z - x₀)) z := by
+    intro z hz
+    refine hasFDerivAt_tsum_of_isPreconnected (f := fun k y => p k (fun _ => y - x₀)) (f' := fun k y => diagDeriv (p k) (y - x₀)) hu
+      Metric.isOpen_ball (convex_ball x₀ ρ).isPreconnected (fun k z _ => hasFDerivAt_diag (p k) x₀ z) hbd (Metric.mem_ball_self hρ) ?_ hz
+    have := (hf 0 (by rw [norm_zero]; exact hρ.trans hρt)).summable
+    simpa using this
+  have hfd : HasFDerivAt f (∑' k, diagDeriv (p k) (y - x₀)) y := by
+    refine (hder y (mem_ball_iff_norm.2 hy)).congr_of_eventuallyEq ?_
+    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_iff_norm.2 hy)] with z hz
+    have := (hf (z - x₀) ((mem_ball_iff_norm.1 hz).trans hρt)).tsum_eq
+    simpa using this.symm
+  rw [hfd.fderiv]
+  exact (Summable.of_norm_bounded hu (fun k => hbd k y (mem_ball_iff_norm.2 hy))).hasSum
+
 end Series
 
 end DSS.NKMajorant
