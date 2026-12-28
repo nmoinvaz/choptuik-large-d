@@ -72,6 +72,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LARGE_D_WALL.md](LARGE_D_WALL.md) | Why the continuation stalls at large D: the weak directions, the drop-offs and the horizon-series wall |
 | [LAYER_B_DOCS.md](LAYER_B_DOCS.md) | Layer B documentation pass (2026-10-22) |
 | [LEAN_REVIEW_1077.md](LEAN_REVIEW_1077.md) | independent review of the Lean Krawczyk step (#1077) |
+| [LIMIT_CURVE_SECOND.md](LIMIT_CURVE_SECOND.md) | The limit curve of the echoing periods, a second derivation (#1326) |
 | [LIT_GAPS_DSS.md](LIT_GAPS_DSS.md) | how DSS critical solutions are constructed and proved, read against the large-D problem |
 | [LIT_GAPS_EEG.md](LIT_GAPS_EEG.md) | the large-D papers of Ecker, Ecker and Grumiller and their inputs, read for the large-D quest |
 | [LIT_GAPS_LARGED.md](LIT_GAPS_LARGED.md) | large-D gravity methods and asymptotics against the DSS problem |
@@ -94,6 +95,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
 | [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |
 | [MODES_6_7.md](MODES_6_7.md) | Growing modes of echoing solutions 6 to 10 at D = ∞, counted on a test field (#1330) |
+| [MODES_FINITE_D.md](MODES_FINITE_D.md) | Growing modes of echoing solutions 2 to 5 at finite D (#1326) |
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
 | [MODE_ZEROS.md](MODE_ZEROS.md) | do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13) |
