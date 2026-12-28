@@ -427,7 +427,7 @@ mod tests {
         assert_eq!(at(half + half.ldexp(-20)), unit);
         assert!(Fixed::<4, 2>::from_big(Big::<6>::pow2(127)).is_none());
         assert!(Fixed::<4, 2>::from_big(Big::<6>::pow2(126)).is_some());
-        // rounded twice, as the C++ does: 64 bits first, where the last term is lost and a tie is left
+        // rounded twice: 64 bits first, where the last term is lost and a tie is left
         let p = |e| Big::<6>::pow2(e);
         let x = Fixed::<4, 2>::from_big(p(0) + p(-53) + p(-70)).unwrap();
         assert_eq!(x.to_f64(), 1.0);

@@ -41,7 +41,7 @@ pub trait Num: Copy + Send + Sync + 'static {
     const DIGITS: usize;
     /// a solve counts as solved below this residual
     const SOLVED: f64;
-    /// a sum is cut off at the last place, not rounded, so the order of the operations shows: it is the C++ solvers'
+    /// a sum is cut off at the last place, not rounded, so the order of the operations is part of the result
     const TRUNCATES: bool = false;
     /// the bits above the point, where numbers have a largest size
     const INTEGER_BITS: Option<i32> = None;
