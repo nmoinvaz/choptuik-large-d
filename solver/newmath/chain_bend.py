@@ -298,5 +298,92 @@ def ends_cmd():
     print("PASS" if not bad else f"{bad} FAILED"); return bad
 
 
+XG, WG = np.polynomial.legendre.leggauss(12)
+
+
+def limit_pieces(k):
+    """omega, theta and, for the paths s = +1, -1 of cone_law_echo.limit, dG/dX and ln(t - theta) on its grid E.X (t = exp(X + 0.4 i s)); copied from limit()"""
+    w, th = E.L.STATES[k]
+    def side(s):
+        t = np.exp(E.X + 0.4j * s); e = 1e-4; return (E.L.G(t * np.exp(e)) - E.L.G(t * np.exp(-e))) / (2 * e), np.log(t - th)
+    return w, th, {s: side(s) for s in (1, -1)}
+
+
+def row_a(lam, w, th, g, s=-1, tail=None):
+    """a_s(lam) = (omega^2/4) I_s(lam, 2) + T_s(lam), the first entry of limit()'s row s; tail(lam) replaces T_s"""
+    dG, ls = g[s]; I = 0.02 * np.sum(np.exp((lam - 2) * ls) * dG); T = np.exp(lam * (math.log(w / 2) + 1j * s * math.pi / 2)) if tail is None else tail(lam)
+    return w * w / 4 * I + T
+
+
+def det_limit(lam, w, th, g):
+    """limit()'s det"""
+    def row(s):
+        dG, ls = g[s]; I = lambda a: 0.02 * np.sum(np.exp((lam - a) * ls) * dG); T = np.exp(lam * (math.log(w / 2) + 1j * s * math.pi / 2)); Z = np.exp(lam * (math.log(th) + 1j * s * math.pi))
+        return w * w / 4 * I(2) + T, w * lam / 2 * I(1) + 1j * s * (T - Z)
+    (a, b), (c, d) = row(1), row(-1); return (a * d - b * c) / w ** 3
+
+
+def newton(f, z, steps=100):
+    for _ in range(steps):
+        dz = f(z) / ((f(z + 1e-5) - f(z - 1e-5)) / 2e-5); z = z - dz * min(1, 0.3 / abs(dz))
+        if abs(dz) < 1e-10: return z
+    return complex("nan")
+
+
+def dlnA(lam, g):
+    """d ln I_-(lam, 2)/d lam on the grid of limit_pieces"""
+    dG, ls = g[-1]; e = np.exp((lam - 2) * ls) * dG; return np.sum(ls * e) / np.sum(e)
+
+
+def per_dot(dots, g, c, gam=0.0):
+    """for each pair of neighbouring dots, (Phi(L_{m+1}) - Phi(L_m))/(-2 pi i) by Gauss-Legendre along the segment, Phi' = d ln A/d lam - c - gam lam: 1 where the phase condition holds"""
+    out = []
+    for a, b in zip(dots[:-1], dots[1:]):
+        pts = (a + b) / 2 + (b - a) / 2 * XG; out.append((b - a) / 2 * sum(w * (dlnA(p, g) - c - gam * p) for w, p in zip(WG, pts)) / (-2j * math.pi))
+    return np.array(out)
+
+
+def fit_c(dots, g, with_gamma=False):
+    x0 = [1.9, -0.6] + ([0.0, 0.0] if with_gamma else [])
+    def res(p):
+        d = per_dot(dots, g, complex(p[0], p[1]), complex(p[2], p[3]) if with_gamma else 0.0) - 1; return np.r_[d.real, d.imag]
+    r = least_squares(res, x0); return complex(r.x[0], r.x[1]), (complex(r.x[2], r.x[3]) if with_gamma else 0j), float(np.sqrt(np.mean(r.fun ** 2) * 2))
+
+
+def derive_cmd():
+    bad = 0; data = chains(); rows = []; rng = np.random.default_rng(1326)
+    # plant: chain = roots of (omega^2/4) I(lam, 2) + exp(lam c0) with a known c0; the fit must return c0 and a per-dot phase of 1
+    c0 = 1.9 - 0.6j; w, th, g = limit_pieces(9); seeds = data[9][1]; tl = lambda l: np.exp(l * c0 * (1 if MUT != "planted" else 1.3))
+    ch = [newton(lambda z: row_a(z, w, th, g, -1, tl), z) for z in seeds]; dd = np.array(ch); ok = np.all(np.isfinite(dd))
+    cf, _, rms = fit_c(list(dd), g); bad += say(ok and abs(cf - 1.9 + 0.6j) < 1e-6 and rms < 1e-6, f"plant: roots of (w^2/4) I + exp(lam c0), c0 = 1.9-0.6i: the fit returns {cf:.6f}, rms miss of the per-dot phase {rms:.1e}")
+    bad += say(not np.any(np.abs(per_dot(list(dd), g, c0 + 0.3) - 1) < 0.05), "control: the per-dot phase with c off by 0.3 is not 1 at any dot")
+    row = 1 if MUT == "row" else -1; miss = []
+    for k in (8, 10, 11):
+        w, th, g = limit_pieces(k); full = []
+        z = newton(lambda q: det_limit(q, w, th, g), 2 + 1.5j); full.append(z); full.append(newton(lambda q: det_limit(q, w, th, g), z + 0.6 + 1.4j))
+        for _ in range(k - 3): full.append(newton(lambda q: det_limit(q, w, th, g), 2 * full[-1] - full[-2]))
+        one = [newton(lambda q: row_a(q, w, th, g, row), z + 0.05 * (full[1] - full[0])) for z in full]; st = abs(np.diff(full).mean()); miss.append(np.abs(np.array(one) - np.array(full)) / st)
+    mm = [np.nan_to_num(m, nan=9.0) for m in miss]; bad += say(all(m[0] < 0.15 and np.all(m[2:] < 0.03) for m in mm), f"the roots of the single row a_-(lam) = 0 are the limit's det roots: first root off by {', '.join(f'{100 * m[0]:.1f}%' for m in mm)} of a step (bar 15%), the third and later by at most {100 * max(m[2:].max() for m in mm):.1f}% (bar 3%), solutions 8, 10, 11")
+    worst_limit, slopes = [], []
+    print("k   omega  theta   T_lim middle  ln(w/2th)+i pi/2   T_seg (stored)   variants: mean per-dot phase and its worst miss from 1 (limit's tail; w e^{-i pi/4}; fitted c; fitted c and gamma)")
+    for k in range(5, 12):
+        w, th, g = limit_pieces(k); dots = list(data[k][1]); mid = dots[len(dots) // 2]; Tl = -dlnA(mid, g) + math.log(w / 2) - 1j * math.pi / 2; Tc = math.log(w / (2 * th)) + 1j * math.pi / 2
+        Ts = 2j * math.pi / (dots[len(dots) // 2 + 1] - dots[len(dots) // 2]); vs = []
+        for c in (math.log(w / 2) - 1j * math.pi / 2, math.log(w) - 1j * math.pi / 4): d = per_dot(dots, g, c); vs.append((d.mean(), np.abs(d - 1).max()))
+        c1, _, r1 = fit_c(dots, g); d = per_dot(dots, g, c1); vs.append((d.mean(), np.abs(d - 1).max())); c2, g2, r2 = fit_c(dots, g, True); d = per_dot(dots, g, c2, g2); vs.append((d.mean(), np.abs(d - 1).max()))
+        print(f"{k:2d} {w:6.3f} {th:6.4f}  {Tl:.3f}  {Tc:.3f}  {Ts:.3f}  " + "  ".join(f"{m:.3f}/{x:.3f}" for m, x in vs) + f"   c {c1:.3f}  c, gamma {c2:.3f}, {g2:.4f}")
+        rows.append([k, f"{w:.6f}", f"{th:.6f}", f"{Tl.real:.4f}", f"{Tl.imag:.4f}", f"{Tc.real:.4f}", f"{Tc.imag:.4f}", f"{Ts.real:.4f}", f"{Ts.imag:.4f}", *[f"{v:.4f}" for v in (vs[0][1], vs[1][1], vs[2][1], vs[3][1])], f"{c1.real:.4f}", f"{c1.imag:.4f}", f"{c2.real:.4f}", f"{c2.imag:.4f}", f"{g2.real:.5f}", f"{g2.imag:.5f}", f"{r1:.4f}", f"{r2:.4f}"])
+        if k in (8, 9, 10, 11):
+            bad += say(abs(Tl - Tc) < 0.15, f"solution {k}: T of the limit at the middle dot {Tl:.3f} against ln(omega/2theta) + i pi/2 = {Tc:.3f} (bar 0.15)")
+            bad += say(vs[2][1] < 0.06, f"solution {k}: with one complex constant c = {c1:.3f} in the tail's exponent the worst per-dot phase miss is {vs[2][1]:.3f} (bar 0.06); with a gamma lam term {vs[3][1]:.3f}")
+        worst_limit.append(vs[0][1])
+        Tm = np.array([2j * math.pi / (b - a) for a, b in zip(dots[:-1], dots[1:])]); Tp = np.array([-0.5 * (dlnA(a, g) + dlnA(b, g)) for a, b in zip(dots[:-1], dots[1:])]); slopes.append((float(np.polyfit(np.arange(len(Tm)), Tm.imag, 1)[0]), float(np.polyfit(np.arange(len(Tp)), Tp.imag, 1)[0])))
+    bad += say(min(worst_limit) > 0.2, f"the limit's own tail does not close: the worst per-dot phase miss is {min(worst_limit):.3f} to {max(worst_limit):.3f} at k = 5 to 11 (a statement of the known miss; bar: above 0.2)")
+    bad += say(all(a < 0 < b for a, b in slopes), f"the Im part of T falls along the stored chains ({min(a for a, _ in slopes):.3f} to {max(a for a, _ in slopes):.3f} per dot) and rises along the limit's integral ({min(b for _, b in slopes):.3f} to {max(b for _, b in slopes):.3f} per dot): the bend has the wrong sign")
+    if "csv" in KW:
+        with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "omega", "theta", "T_limit_mid_re", "T_limit_mid_im", "T_closed_re", "T_closed_im", "T_stored_re", "T_stored_im", "worst_phase_miss_limit_tail", "worst_phase_miss_w_e_i_pi_4", "worst_phase_miss_fit_c", "worst_phase_miss_fit_c_gamma", "c_re", "c_im", "c2_re", "c2_im", "gamma_re", "gamma_im", "rms_c", "rms_c_gamma"]] + rows)
+    print("PASS" if not bad else f"{bad} FAILED"); return bad
+
+
 if __name__ == "__main__":
-    fs = {"delay": delay_cmd, "curve": curve_cmd, "ends": ends_cmd}; a = [x for x in sys.argv[1:] if not x.startswith("--")]; bad = sum(int(fs[x]()) for x in (a or ["delay"])); sys.exit(bool(bad))
+    fs = {"delay": delay_cmd, "curve": curve_cmd, "ends": ends_cmd, "derive": derive_cmd}; a = [x for x in sys.argv[1:] if not x.startswith("--")]; bad = sum(int(fs[x]()) for x in (a or ["delay"])); sys.exit(bool(bad))
