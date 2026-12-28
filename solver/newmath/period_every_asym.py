@@ -53,7 +53,7 @@ def fit(ks, vals, terms):
 
 def table(sp):
     out = []
-    for D in (3.1, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20):
+    for D in (3.01, 3.03, 3.05, 3.1, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20):
         n = D - 2
         ks = [k for k in sorted(sp) if k >= 2 and sp[k][1] <= D <= sp[k][2]]
         ks = [k for k in ks if all(j in ks for j in range(2, k + 1))]
