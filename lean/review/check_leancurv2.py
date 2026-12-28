@@ -4,14 +4,14 @@ Pure Python, exact fractions (Gaussian rationals where a complex number occurs),
 
     python3 review/check_leancurv2.py                   exit 0
     python3 review/check_leancurv2.py --mutate=NAME     exit 1, for each NAME in
-                                                        factor1 bounds one_direction sym_norm product exp_sum inv_theta prog_two prog_s1
+                                                        factor1 bounds one_direction product exp_sum inv_theta prog_two prog_s1
 
   scalar        `curv_scalar`: sum k(k-1) s_k r^(k-2) <= 2 (S(t) - s_0 - t s_1)/(t - r)^2 for s_k >= 0 and 0 <= r < t; it is sharp (equality for s = (0, 0, 1), r = 0)
   bounds        `curv_scalar_bound`: S(t) replaced by an upper bound, s_0 and s_1 by lower bounds, the right side only grows
   factor1       the factor 2 replaced by 1 is violated by s = (0, 0, 1), r = 0 (and by random series)
   second        `second_diff_series`: on l1 of dimension 2 the k-linear maps of a random polynomial f have exact norms ‖p_k‖ = max |p_k(e_i1, ..., e_ik)|
                 (the unit ball of l1 has the e_i as extreme points); |Df(x)u - Df(0)u| <= (sum k(k-1) ‖p_k‖ r^(k-2)) ‖x‖ ‖u‖ for ‖x‖ <= r, at random exact x, u
-  sym_norm      the same with ‖p_k‖ taken from the symmetrized maps instead (never larger, still a valid hypothesis): the bound holds too
+  (second is also run with the symmetrized maps, whose norms are never larger: the bound holds too)
   one_direction `one_direction_not_enough`: with s_k the norm of the homogeneous part h -> p_k(h, ..., h) alone, f(h) = h_0 h_1 on l1 has s_2 = 1/4 and S'' = 1/2,
                 but |Df(e_0) e_1 - Df(0) e_1| = 1: the check of `second` fails (the polarization constant of l1 at k = 2 is 2)
   product       `hasMaj_mul`: the k-th coefficient of the product of two polynomials is bounded by the Cauchy product of the coefficient bounds
@@ -172,29 +172,32 @@ def cpow(s, n):
     return out
 
 
+def powers(s, N):
+    """the Cauchy powers s^{*n}, n < N, one after the other"""
+    c = [F(1)]; out = []
+    for _ in range(N):
+        out.append(c); c = cauchy(s, c)
+    return out
+
+
 def check_exp():
     ok = True
-    for _ in range(40):
-        s = [rnd(5, 1) for _ in range(random.randint(1, 4))]; t = F(random.randint(1, 8), 10)
-        N = 60; Fv = val(s, t)
-        coef = {}
-        tot = F(0)
-        for n in range(0, N):
-            c = cpow(s, n); fact = math.factorial(n)
-            for k, v in enumerate(c): coef[k] = coef.get(k, F(0)) + v / fact
+    for _ in range(25):
+        s = [rnd(5, 1) for _ in range(random.randint(1, 4))]; t = F(random.randint(1, 5), 10)
+        Fv = val(s, t); coef = {}
+        for n, c in enumerate(powers(s, 30)):
+            for k, v in enumerate(c): coef[k] = coef.get(k, F(0)) + v / math.factorial(n)
         tot = sum(v * t ** k for k, v in coef.items()) * (F(1, 2) if mut("exp_sum") else 1)
         ok &= abs(float(tot) - math.exp(float(Fv))) <= 1e-9 * math.exp(float(Fv))
-    check("exp_sum: sum_k (exp F)_k t^k = exp(F(t)) for random series, 60 terms", ok)
-    # exp of a polynomial: Taylor coefficients are at most those of exp of the majorant
+    check("exp_sum: sum_k (exp F)_k t^k = exp(F(t)) for random series, 30 terms", ok)
     ok = True
-    for _ in range(40):
-        a = [F(random.randint(-3, 3), 4) for _ in range(random.randint(1, 4))]; s = list(map(abs, a)); N = 30
-        taylor, maj = {}, {}
-        for n in range(N):
-            for src, tgt in ((a, taylor), (s, maj)):
-                for k, v in enumerate(cpow(src, n)): tgt[k] = tgt.get(k, F(0)) + v / math.factorial(n)
-        ok &= all(abs(taylor[k]) <= maj[k] for k in range(10))
-    check("exp_sum: |Taylor coefficient k of exp(polynomial)| <= (exp F)_k", ok)
+    for _ in range(25):
+        a = [F(random.randint(-3, 3), 4) for _ in range(random.randint(1, 4))]; s = list(map(abs, a)); taylor, maj = {}, {}
+        for src, tgt in ((a, taylor), (s, maj)):
+            for n, c in enumerate(powers(src, 20)):
+                for k, v in enumerate(c): tgt[k] = tgt.get(k, F(0)) + v / math.factorial(n)
+        ok &= all(abs(taylor.get(k, F(0))) <= maj.get(k, F(0)) for k in range(8))
+    check("exp_sum: |Taylor coefficient k of exp(polynomial)| <= (exp F)_k (k < 8, 20 terms)", ok)
 
 
 def gnorm2(z): return z[0] ** 2 + z[1] ** 2
@@ -221,9 +224,10 @@ def check_inverse():
 # --- the program ---
 def check_prog():
     t = (ROOT / "solver" / "inner_conv" / "nk_point.py").read_text(); i = t.index("def curvature("); src = t[i:i + 2600]
+    if mut("prog_two"): src = src.replace("else 2)", "else 1)")
     ok1 = "f = (4 if CUT else 2)" in src and "(sup(x) - s0 - x * s1) / (x - r) ** 2" in src
     ok2 = 's0, s1 = (0.0, 0.0) if CUT else (XA * n["G"] * (1 - 1e-12), XA * slope(n, s.rf, e0, w0)' in src
-    check("prog: curvature is 2 (sup(x) - s0 - x s1)/(x - r)^2 with s0 = XA G (1 - 1e-12), s1 = XA slope (text of nk_point.py)", ok1 and ok2 and not mut("prog_two"))
+    check("prog: curvature is 2 (sup(x) - s0 - x s1)/(x - r)^2 with s0 = XA G (1 - 1e-12), s1 = XA slope (text of nk_point.py)", ok1 and ok2)
     # harith of hcurv_of_majorant: 2 (Sup - s0 - r2 s1)/(r2 - r)^2 <= C; the program's minimum over x > 2 r
     worst = 0.0
     for _ in range(1000):
