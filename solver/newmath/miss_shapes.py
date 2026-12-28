@@ -99,11 +99,44 @@ def lagrange(vs, v):
     return np.array([np.prod([(v - vj) / (vi - vj) for j, vj in enumerate(vs) if j != i]) for i, vi in enumerate(vs)])
 
 
-def values(entry, keys=None):
+LAG = int(OPT.get("lag", 0))
+VAR = OPT.get("var", "k")
+VARS = ("k", "inv", "sqrt")
+
+
+def tr(entry, key, var):
+    if entry.var == "ln B":
+        return key
+    return {"k": key, "inv": 1 / key, "sqrt": key ** -0.5}[var]
+
+
+def values(entry, keys=None, var=None):
+    var = var or VAR
+    if var == "auto":
+        return values_auto(entry, keys)
+    return values_fixed(entry, keys, var)
+
+
+def values_auto(entry, keys=None):
+    runs = {v: values_fixed(entry, keys, v) for v in VARS}
+    ids = [r.id for r in sorted(entry.rows, key=lambda r: r.key)]
+    out = []
+    for ti, rid in enumerate(ids):
+        if ti == 0:
+            continue
+        prev = ids[ti - 1]
+        score = {v: max((abs(x[3]) for x in runs[v] if x[0] == prev), default=math.inf) for v in VARS}
+        if min(score.values()) == math.inf:
+            continue
+        best = min(VARS, key=lambda v: score[v])
+        out += [x for x in runs[best] if x[0] == rid]
+    return out
+
+
+def values_fixed(entry, keys=None, var="k"):
     rows = entry.rows
     if keys is not None:
-        rows = sorted((r for r in rows), key=lambda r: r.key)
-        order = [r for r in rows]
+        order = sorted(rows, key=lambda r: r.id)
         for r, k in zip(order, keys):
             r.key = k
         rows = sorted(order, key=lambda r: r.key)
@@ -114,12 +147,14 @@ def values(entry, keys=None):
             if OPT.get("cover") == "nearest":
                 cover = [r for r in before if r.lo <= s <= r.hi][-3:]
             else:
-                cover = before[-3:]
+                if len(before) < 3 + LAG:
+                    continue
+                cover = before[len(before) - 3 - LAG: len(before) - LAG]
                 if any(not r.lo <= s <= r.hi for r in cover):
                     continue
             if len(cover) < 3:
                 continue
-            w = lagrange([r.key for r in cover], t.key)
+            w = lagrange([tr(entry, r.key, var) for r in cover], tr(entry, t.key, var))
             m = sum(wi * r.cm(s) for wi, r in zip(w, cover))
             y = sum(wi * r.cy(s) for wi, r in zip(w, cover))
             m0 = t.r[i] - t.y[i]
@@ -272,8 +307,8 @@ def build_f():
     rows = []
     for k, v in by.items():
         D = [f(r["D"]) for r in v]
-        rows.append(Row(k, [math.log(d) for d in D], [f(r["eps"]) for r in v], [(d - 4) / 2 for d in D], [1e-6] * len(v), 0.02))
-    return Entry("f", "exponent at the Cauchy horizon", "epsilon = (D - 4)/2", "cauchy_horizon.csv", rows, scale=1.0, unit="abs")
+        rows.append(Row(k, [math.log(d) for d in D], [math.log(f(r["eps"])) for r in v], [math.log((d - 4) / 2) for d in D], [1e-6 / f(r["eps"]) for r in v], 0.02))
+    return Entry("f", "exponent at the Cauchy horizon", "epsilon = (D - 4)/2", "cauchy_horizon.csv", rows)
 
 
 def entries():
@@ -322,18 +357,22 @@ def write(path, head, rows):
             c.writerows(rows)
 
 
+def variables():
+    return [OPT["var"]] if "var" in OPT else ["k", "auto"]
+
+
 def cmd_test(out=None, summ=None):
     lines, srows = [], []
-    for e in entries():
-        vals = values(e)
+    for var, e in ((v, e) for v in variables() for e in entries()):
+        vals = values(e, var=var)
         for key, s, m0, mb, mr, err, cov in vals:
-            lines.append([e.name, f"{key:.5g}", f"{s:.5f}", f"{m0 * e.scale:+.5f}", f"{mb * e.scale:+.5f}", f"{mr * e.scale:+.5f}", f"{err * e.scale:.2g}", " ".join(f"{c:.4g}" for c in cov)])
+            lines.append([e.name, var, f"{key:.5g}", f"{s:.5f}", f"{m0 * e.scale:+.5f}", f"{mb * e.scale:+.5f}", f"{mr * e.scale:+.5f}", f"{err * e.scale:.2g}", " ".join(f"{c:.4g}" for c in cov)])
         for gname, pred in e.groups:
             v = verdict(pick(vals, pred), e.scale)
-            srows.append([gname, e.unit, v["n"], v["rows"], v["rows_better"], f"{v['worst_rule']:.4g}", f"{v['worst_bend']:.4g}", f"{v['worst_rival']:.4g}", f"{v['med_rule']:.4g}", f"{v['med_bend']:.4g}", f"{v['med_rival']:.4g}", f"{v['err']:.2g}", int(v["helps"]), int(v["over_rival"])])
-            print(f"{gname:7s} n={v['n']:3d} rows={v['rows']:2d} better={v['rows_better']:2d}  worst rule {v['worst_rule']:.4g} bend {v['worst_bend']:.4g} rival {v['worst_rival']:.4g} {e.unit}; median {v['med_rule']:.4g} {v['med_bend']:.4g} {v['med_rival']:.4g}; stored err {v['err']:.2g}; helps {v['helps']} over rival {v['over_rival']}")
-    write(out, ["entry", "row", "place", "rule_miss", "bend_miss", "rival_miss", "stored_error", "rows_used"], lines)
-    write(summ, ["entry", "unit", "values", "rows", "rows_better", "worst_rule", "worst_bend", "worst_rival", "median_rule", "median_bend", "median_rival", "stored_error", "helps", "bend_beats_rival"], srows)
+            srows.append([gname, var, e.unit, v["n"], v["rows"], v["rows_better"], f"{v['worst_rule']:.4g}", f"{v['worst_bend']:.4g}", f"{v['worst_rival']:.4g}", f"{v['med_rule']:.4g}", f"{v['med_bend']:.4g}", f"{v['med_rival']:.4g}", f"{v['err']:.2g}", int(v["helps"]), int(v["over_rival"])])
+            print(f"{gname:7s} {var:4s} n={v['n']:3d} rows={v['rows']:2d} better={v['rows_better']:2d}  worst rule {v['worst_rule']:.4g} bend {v['worst_bend']:.4g} rival {v['worst_rival']:.4g} {e.unit}; median {v['med_rule']:.4g} {v['med_bend']:.4g} {v['med_rival']:.4g}; stored err {v['err']:.2g}; helps {v['helps']} over rival {v['over_rival']}")
+    write(out, ["entry", "variable", "row", "place", "rule_miss", "bend_miss", "rival_miss", "stored_error", "rows_used"], lines)
+    write(summ, ["entry", "variable", "unit", "values", "rows", "rows_better", "worst_rule", "worst_bend", "worst_rival", "median_rule", "median_bend", "median_rival", "stored_error", "helps", "bend_beats_rival"], srows)
     return srows
 
 
@@ -362,31 +401,31 @@ def plant(e, kind, rng):
 
 def cmd_plant(out=None, seeds=20):
     rows = []
-    for e in entries():
+    for var, e in ((v, e) for v in variables() for e in entries()):
         for gname, pred in e.groups:
-            real = verdict(pick(values(e), pred), e.scale)
+            real = verdict(pick(values(e, var=var), pred), e.scale)
             res = {}
             for kind in ("bend", "scatter"):
                 h, ratio = [], []
                 for sd in range(seeds):
-                    v = verdict(pick(values(plant(e, kind, np.random.default_rng(1000 + sd))), pred), e.scale)
+                    v = verdict(pick(values(plant(e, kind, np.random.default_rng(1000 + sd)), var=var), pred), e.scale)
                     h.append(v["helps"])
                     ratio.append(v["worst_bend"] / v["worst_rule"] if v["n"] else math.nan)
                 res[kind] = (float(np.mean(h)), float(np.nanmedian(ratio)))
-            rows.append([gname, real["n"], f"{res['bend'][0]:.2f}", f"{res['bend'][1]:.3f}", f"{res['scatter'][0]:.2f}", f"{res['scatter'][1]:.3f}"])
-            print(f"{gname:7s} values {real['n']:3d}  planted bend helps in {res['bend'][0]:.2f} of {seeds} seeds (median worst ratio {res['bend'][1]:.3f}); planted scatter helps in {res['scatter'][0]:.2f} (ratio {res['scatter'][1]:.3f})")
-    write(out, ["entry", "values", "bend_plant_help_fraction", "bend_plant_median_ratio", "scatter_plant_help_fraction", "scatter_plant_median_ratio"], rows)
+            rows.append([gname, var, real["n"], f"{res['bend'][0]:.2f}", f"{res['bend'][1]:.3f}", f"{res['scatter'][0]:.2f}", f"{res['scatter'][1]:.3f}"])
+            print(f"{gname:7s} {var:4s} values {real['n']:3d}  planted bend helps in {res['bend'][0]:.2f} of {seeds} seeds (median worst ratio {res['bend'][1]:.3f}); planted scatter helps in {res['scatter'][0]:.2f} (ratio {res['scatter'][1]:.3f})")
+    write(out, ["entry", "variable", "values", "bend_plant_help_fraction", "bend_plant_median_ratio", "scatter_plant_help_fraction", "scatter_plant_median_ratio"], rows)
     return rows
 
 
-def shuffled(e, pred, n=200):
+def shuffled(e, pred, var, n=200):
     import copy
     rng = np.random.default_rng(7)
     h, ratio = [], []
     keys = [r.id for r in e.rows]
     for _ in range(n):
         e2 = copy.deepcopy(e)
-        v = verdict(pick(values(e2, rng.permutation(keys) if MUT != "labels" else keys), pred), e.scale)
+        v = verdict(pick(values(e2, rng.permutation(keys) if MUT != "labels" else keys, var=var), pred), e.scale)
         h.append(v["helps"])
         ratio.append(v["worst_bend"] / v["worst_rule"] if v["n"] else math.nan)
     return float(np.mean(h)), float(np.nanmedian(ratio))
@@ -394,17 +433,239 @@ def shuffled(e, pred, n=200):
 
 def cmd_shuffle(out=None):
     rows = []
-    for e in entries():
+    for var, e in ((v, e) for v in variables() for e in entries()):
         for gname, pred in e.groups:
-            real = verdict(pick(values(e), pred), e.scale)
-            fh, med = shuffled(e, pred)
-            rows.append([gname, real["n"], int(real["helps"]), f"{real['worst_bend'] / real['worst_rule']:.3f}" if real["n"] else "", f"{fh:.3f}", f"{med:.3f}"])
-            print(f"{gname:7s} real helps {real['helps']}, ratio {rows[-1][3]}; labels shuffled: helps in {fh:.3f} of 200, median ratio {med:.3f}")
-    write(out, ["entry", "values", "real_helps", "real_worst_ratio", "shuffle_help_fraction", "shuffle_median_ratio"], rows)
+            real = verdict(pick(values(e, var=var), pred), e.scale)
+            fh, med = shuffled(e, pred, var)
+            rows.append([gname, var, real["n"], int(real["helps"]), f"{real['worst_bend'] / real['worst_rule']:.3f}" if real["n"] else "", f"{fh:.3f}", f"{med:.3f}"])
+            print(f"{gname:7s} {var:4s} real helps {real['helps']}, ratio {rows[-1][4]}; labels shuffled: helps in {fh:.3f} of 200, median ratio {med:.3f}")
+    write(out, ["entry", "variable", "values", "real_helps", "real_worst_ratio", "shuffle_help_fraction", "shuffle_median_ratio"], rows)
     return rows
 
 
-if __name__ == "__main__":
+def ellipse(vecs):
+    M = np.array(vecs, float)
+    C = (M.T @ M) / len(M)
+    e = la.eigh(C)
+    w, v = e.w, e.v
+    ang = math.degrees(math.atan2(v[1, 1], v[0, 1])) % 180
+    return M.mean(0), math.sqrt(max(w[1], 0)), math.sqrt(max(w[0], 0)), ang, float(w[1] / (w[0] + w[1]))
+
+
+def quad(xs, ys, x):
+    return float(np.dot(lagrange(xs, x), ys))
+
+
+def climb_misses():
+    S = {int(r["solution"]): (f(r["omega"]), f(r["A"])) for r in rd("solver/inner_conv/data/ladder_law_states.csv")}
+    ks = sorted(S)
+    rows = []
+    for n in ks:
+        prev = [m for m in ks if m < n][-3:]
+        if len(prev) < 3 or n < 4:
+            continue
+        P = [math.sqrt(quad([math.sqrt(m + 1) for m in prev], [S[m][c] ** 2 for m in prev], math.sqrt(n + 1))) for c in (0, 1)]
+        last = S[prev[-1]]
+        a = [S[n][0] - P[0], S[n][1] - P[1]]
+        step = [P[0] - last[0], P[1] - last[1]]
+        rows.append(dict(n=n, prev=prev, a=a, off=[a[0] / step[0], a[1] / step[1]], step=step))
+    for i, r in enumerate(rows):
+        pr = [q for q in rows[:i] if q["n"] in range(r["prev"][0], r["n"] + 1)][-3:]
+        r["bend"] = None
+        if len(pr) == 3:
+            ext = [quad([q["n"] for q in pr], [q["a"][c] for q in pr], r["n"]) for c in (0, 1)]
+            r["bend"] = [(r["a"][c] - ext[c]) / r["step"][c] for c in (0, 1)]
+    return rows
+
+
+def lowd_misses(q2):
+    out = []
+    for k, v in sorted(points_rows().items()):
+        v = sorted(v, key=lambda r: -f(r["D"]))
+        t = [math.log(f(r["D"]) - 3) for r in v]
+        Y = [[math.log(f(r["Delta"])) for r in v], [math.log(f(r[q2])) for r in v]]
+        rows = []
+        for i in range(3, len(v)):
+            pi = [i - 3, i - 2, i - 1]
+            P = [quad([t[j] for j in pi], [Y[c][j] for j in pi], t[i]) for c in (0, 1)]
+            a = [Y[c][i] - P[c] for c in (0, 1)]
+            step = [P[c] - Y[c][i - 1] for c in (0, 1)]
+            rows.append(dict(n=k, i=i, a=a, off=[a[c] / step[c] for c in (0, 1)], step=step, t=t[i], bend=None))
+        for j, r in enumerate(rows):
+            if j >= 3:
+                pr = rows[j - 3:j]
+                ext = [quad([q["t"] for q in pr], [q["a"][c] for q in pr], r["t"]) for c in (0, 1)]
+                r["bend"] = [(r["a"][c] - ext[c]) / r["step"][c] for c in (0, 1)]
+        out += rows
+    return out
+
+
+def cmd_directions(out=None):
+    res = []
+
+    def add(pair, block, rows):
+        for ver, key in (("rule", "off"), ("bend", "bend")):
+            vec = [r[key] for r in rows if r[key] is not None]
+            if len(vec) < 3:
+                continue
+            m, L, S_, ang, share = ellipse(vec)
+            res.append([pair, block, ver, len(vec), f"{m[0]:+.3e}", f"{m[1]:+.3e}", f"{L:.3e}", f"{S_:.3e}", f"{L / max(S_, 1e-300):.2f}", f"{ang:.1f}", f"{share:.3f}"])
+            print(f"{pair:22s} {block:10s} {ver:5s} n={len(vec):3d} mean ({m[0]:+.1e}, {m[1]:+.1e}) long {L:.2e} short {S_:.2e} axis ratio {L / max(S_, 1e-300):6.2f} angle {ang:6.1f} deg  share {share:.3f}")
+    R = climb_misses()
+    for lo, hi in ((4, 10), (11, 20), (21, 35), (36, 50), (55, 100), (4, 50)):
+        add("omega,A at D=inf", f"{lo}-{hi}", [r for r in R if lo <= r["n"] <= hi])
+    for q2, name in (("cone_max", "Delta,cone_max low D"), ("cone_min", "Delta,cone_min low D")):
+        L_ = lowd_misses(q2)
+        for lo, hi in ((4, 6), (7, 11), (4, 11)):
+            add(name, f"{lo}-{hi}", [r for r in L_ if lo <= r["n"] <= hi])
+    write(out, ["pair", "block", "version", "n", "mean_x", "mean_y", "long_semi_axis", "short_semi_axis", "axis_ratio", "angle_deg", "share_of_long_axis"], res)
+    t = rd("solver/inner_conv/data/ladder_law_times.csv")
+    st = sorted(int(r["steps"]) for r in t)
+    sec = sorted(f(r["seconds"]) for r in t)
+    print(f"D=inf solves (ladder_law_times.csv): {len(t)} solves, steps median {st[len(st) // 2]} (min {st[0]}, max {st[-1]}), seconds median {sec[len(sec) // 2]:.0f} (max {sec[-1]:.0f}), total {sum(sec) / 3600:.2f} h")
+    P = [r for rs in points_rows().values() for r in rs]
+    tot = sum(f(r["seconds_all"]) for r in P)
+    one = sum(f(r["seconds"]) for r in P)
+    print(f"low-D points (points_log_*.csv): {len(P)} points, total seconds_all {tot / 3600:.2f} h, of which the last solves {one / 3600:.2f} h; the rest, {(tot - one) / 3600:.2f} h ({100 * (tot - one) / tot:.0f}%), is earlier attempts")
+    return res
+
+
+def prev_id(e, tid):
+    ids = sorted(r.id for r in e.rows)
+    return max(i for i in ids if i < tid)
+
+
+def extend(e, tid, s, var, slack=0.0):
+    rows = sorted(e.rows, key=lambda r: r.key)
+    before = [r for r in rows if r.id < tid and r.ok]
+    cover = [r for r in before[-3:]]
+    note = "the three rows below"
+    if any(not r.lo - slack <= s <= r.hi + slack for r in cover):
+        cover = [r for r in before if r.lo - slack <= s <= r.hi + slack][-3:]
+        note = "nearest rows that reach the place"
+    if slack and any(not r.lo <= s <= r.hi for r in cover):
+        note += f" (spline extended by at most {max(max(s - r.hi, r.lo - s) for r in cover):.2f})"
+    if len(cover) < 3:
+        return None
+    w = lagrange([tr(e, r.key, var) for r in cover], tr(e, tid, var))
+    return sum(wi * r.cm(s) for wi, r in zip(w, cover)), sum(wi * r.cy(s) for wi, r in zip(w, cover)), [r.id for r in cover], note
+
+
+def best_var(e, tid):
+    p = prev_id(e, tid)
+    if e.var == "ln B":
+        return "k"
+    sc = {v: max((abs(x[3]) for x in values_fixed(e, None, v) if x[0] == p), default=math.inf) for v in VARS}
+    return min(VARS, key=lambda v: sc[v]) if min(sc.values()) < math.inf else "k"
+
+
+def cmd_forecast(out=None):
+    rows = []
+    E = {e.name: e for e in entries()}
+    a = E["a"]
+    for r in rd("solver/inner_conv/data/limit_miss_forecast.csv"):
+        k, D, x, law = int(r["solution"]), f(r["D"]), f(r["x"]), f(r["Delta_law"])
+        s = math.log(x)
+        bv = best_var(a, k)
+        res = {v: extend(a, k, s, v) for v in VARS}
+        m, yv, ids, note = res[bv]
+        rows.append(["a", k, f"{D:g}", f"x={x:.4f}", f"{law:.5f}", f"{law * math.exp(-m):.5f}", f"{law * math.exp(-res['k'][0]):.5f}", f"{math.exp(res[bv][1]):.5f}", f"{f(r['Delta_c1_c2_c3']):.5f}", bv, " ".join(map(str, ids)), note])
+    S, _ = ladder_inf()
+    bc = fit_b(S, 50, 100)
+    b = E["b"]
+    B = 100.0
+    for k in (110, 125, 150, 175, 200):
+        s = math.log(k / B) / math.log(2)
+        m, yv, ids, note = extend(b, math.log(B), s, "k", 0.1)
+        law = math.exp(law_b(bc, k))
+        rows.append(["b", k, "inf", f"s={s:.3f}", f"{law:.6f}", f"{law * math.exp(-m):.6f}", f"{law * math.exp(-m):.6f}", f"{math.exp(yv):.6f}", "", "ln B", " ".join(f"{math.exp(i):.1f}" for i in ids), "windows B (fit to B/2..B)"])
+    beyond = {int(r["solution"]): f(r["Delta"]) for r in rd("solver/inner_conv/data/ladder_inf_beyond.csv")}
+    for r in rows:
+        if r[0] == "b":
+            r.append(f"{beyond[int(r[1])]:.6f}")
+        else:
+            r.append("")
+    by = {}
+    for r in rd("hp/data/solutions_all_D.csv"):
+        if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and 4 <= int(r["solution"]) <= 11:
+            by.setdefault(int(r["solution"]), {})[float(r["D"])] = f(r["Delta"])
+    for k in sorted(by):
+        Ds = sorted(by[k])
+        rows.append(["c", k, f"{3 + 0.9 * (Ds[0] - 3):.3f}", f"below {Ds[0]:g}", "", "", "", "", "", "", "", "not given: the polynomial's extrapolation missed by 2% to 960% in the test (c, c2) and the bend did not help", ""])
+    head = ["entry", "solution", "D", "place", "rule_forecast", "bend_forecast", "bend_forecast_v_k", "plain_polynomial", "stored_fit_forecast", "variable", "rows_used", "note", "stored_beyond_table"]
+    rows = [r + [""] * (len(head) - len(r)) for r in rows]
+    write(out, head, rows)
+    for r in rows:
+        print(" | ".join(map(str, r)))
+    return rows
+
+
+def cmd_verdict(out=None, seeds=20, shuffles=200):
+    rows = {}
+    for e in entries():
+        for g, pred in e.groups:
+            k_, a_ = (verdict(pick(values(e, var=v), pred), e.scale) for v in ("k", "auto"))
+            pl = np.mean([verdict(pick(values(plant(e, "bend", np.random.default_rng(1000 + sd)), var="auto"), pred), e.scale)["helps"] for sd in range(seeds)])
+            sc = np.mean([verdict(pick(values(plant(e, "scatter", np.random.default_rng(1000 + sd)), var="auto"), pred), e.scale)["helps"] for sd in range(seeds)])
+            fh, _ = shuffled(e, pred, "auto", shuffles)
+            rows[g] = dict(e=e, k=k_, a=a_, plant=pl, scatter=sc, shuffle=fh, est=bool(a_["helps"] and pl >= 0.8 and sc <= 0.05 and fh <= 0.05))
+    order = sorted(rows, key=lambda g: -(rows[g]["a"]["worst_rule"] / max(rows[g]["a"]["worst_bend"], 1e-300)))
+    table = [[g, f"{rows[g]['a']['worst_rule']:.4g}", f"{rows[g]['k']['worst_bend']:.4g}", f"{rows[g]['a']['worst_bend']:.4g}", f"{rows[g]['a']['worst_rival']:.4g}", f"{rows[g]['a']['worst_rule'] / max(rows[g]['a']['worst_bend'], 1e-300):.3g}", int(rows[g]["k"]["helps"]), int(rows[g]["a"]["helps"]), f"{rows[g]['plant']:.2f}", f"{rows[g]['scatter']:.2f}", f"{rows[g]['shuffle']:.3f}", int(rows[g]["est"])] for g in order]
+    for t in table:
+        print(" | ".join(map(str, t)))
+    write(out, ["entry", "worst_rule_pct", "worst_bend_v_k_pct", "worst_bend_chosen_variable_pct", "worst_rival_pct", "gain_factor", "helps_v_k", "helps_chosen_variable", "planted_bend_found", "planted_scatter_helps", "shuffle_helps", "established"], table)
+    return rows, order
+
+
+def cmd_svg(out):
+    rows, order = cmd_verdict(None, 10, 100)
+    svg = G.Svg(860)
+    y0 = G.caption(svg, 16, 26, "Does the shape of the misses help? Where a rule is smooth in k, yes", "Worst miss on left-out values, in % of the quantity, log axis. Orange: the rule in use. Blue: with the bend carried on from three rows.") + 14
+    h = 24 * len(order) + 20
+    xm, ym = G.axes(svg, 300, y0, 520, h, (1e-3, 1e4, "log"), (0, 1), "worst miss on left-out values (%)", "entry", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "")
+    names = {"a6-11": "a  period law, solutions 6 to 11", "a15-50": "a  period law, solutions 15 to 50", "b": "b  Delta at D = inf, to 100", "c": "c  polynomial in D, 30% out", "c2": "c2 polynomial in D, 10% out", "c3": "c3 8 solves per solution", "d": "d  step between solutions", "e1": "e1 walk's cone_max", "e2": "e2 walk's cone_min", "e3": "e3 walk's u0", "f": "f  Cauchy exponent"}
+    for i, g in enumerate(order):
+        y = y0 + 20 + 24 * i
+        r = rows[g]
+        a, b = r["a"], r["k"]
+        svg.text(16, y + 4, names[g] + ("" if r["est"] else " (not shown to help)"), size=12, weight="bold" if r["est"] else "normal")
+        lo = lambda v: xm(max(v, 1e-3))
+        svg.line(lo(a["worst_bend"]), y, lo(a["worst_rule"]), y, G.GRID, 3)
+        svg.add(f'<circle cx="{lo(a["worst_rule"]):.1f}" cy="{y:.1f}" r="5" fill="{G.SERIES[1]}"><title>{g}: rule {a["worst_rule"]:.3g}%</title></circle>')
+        svg.add(f'<circle cx="{lo(b["worst_bend"]):.1f}" cy="{y:.1f}" r="4" fill="none" stroke="{G.SERIES[0]}" stroke-width="2"><title>{g}: bend, v = k: {b["worst_bend"]:.3g}%</title></circle>')
+        svg.add(f'<circle cx="{lo(a["worst_bend"]):.1f}" cy="{y:.1f}" r="5" fill="{G.SERIES[0]}"><title>{g}: bend, variable chosen from earlier rows: {a["worst_bend"]:.3g}%</title></circle>')
+    hh = G.footnote(svg, ["solver/newmath/miss_shapes.py; filled blue: carry-on variable chosen from the rows before; ring: k"], None, [], y0 + h + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+    open(out, "w").write(svg.finish(hh))
+
+
+def cmd_check():
+    bad = 0
+
+    def say(ok, text):
+        nonlocal bad
+        bad += not ok
+        print(("ok   " if ok else "FAIL ") + text, flush=True)
+    E = entries()
+    for e in E:
+        for g, pred in e.groups:
+            if g not in ("a6-11", "a15-50", "b", "f"):
+                continue
+            h = np.mean([verdict(pick(values(plant(e, "bend", np.random.default_rng(1000 + sd)), var="auto"), pred), e.scale)["helps"] for sd in range(10)])
+            sc = np.mean([verdict(pick(values(plant(e, "scatter", np.random.default_rng(1000 + sd)), var="auto"), pred), e.scale)["helps"] for sd in range(10)])
+            say(h >= 0.8, f"{g}: a planted bend of the data's size helps in {h:.2f} of 10 seeds (bar 0.8)")
+            say(sc <= 0.05, f"{g}: planted scatter helps in {sc:.2f} of 10 seeds (bar 0.05)")
+    for g in ("a6-11", "a15-50", "b"):
+        e = next(e for e in E if any(n == g for n, _ in e.groups))
+        pred = dict(e.groups)[g]
+        v = verdict(pick(values(e, var="auto"), pred), e.scale)
+        fh, _ = shuffled(e, pred, "auto", 100)
+        say(v["helps"], f"{g}: the real table helps ({v['worst_rule']:.3g}% to {v['worst_bend']:.3g}%)")
+        say(fh <= 0.05, f"{g}: with row labels shuffled it helps in {fh:.3f} of 100 shuffles (bar 0.05)")
+    print("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
+def main():
     c = CMD[0] if CMD else ""
     if c == "list":
         cmd_list(OPT.get("csv"))
@@ -414,5 +675,19 @@ if __name__ == "__main__":
         cmd_plant(OPT.get("csv"))
     elif c == "shuffle":
         cmd_shuffle(OPT.get("csv"))
+    elif c == "directions":
+        cmd_directions(OPT.get("csv"))
+    elif c == "forecast":
+        cmd_forecast(OPT.get("csv"))
+    elif c == "verdict":
+        cmd_verdict(OPT.get("csv"))
+    elif c == "svg":
+        cmd_svg(OPT["out"])
+    elif c == "check":
+        sys.exit(1 if cmd_check() else 0)
     else:
         sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
