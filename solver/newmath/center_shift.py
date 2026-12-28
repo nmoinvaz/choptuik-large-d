@@ -285,7 +285,7 @@ def offrun(state, W, out):
         lr = np.log(g) - tail.late(k, W, a, J)
         c = tail.conditions(k, W)
         Yc = state_[0]
-        js = np.array([j for j in range(J - 1, J - 1 - 150, -5) if j >= 1 and abs(Yc[j + 1, 0]) > np.exp(20)])
+        js = np.array([j for j in range(J - 1, J - 1 - 75, -3) if j >= 1 and abs(Yc[j + 1, 0]) > np.exp(8)])
         S0 = tail.action(k)[1]
         t, Sj = tail.late(k, W, a, js, at=True, top=3 * S0)
         x = np.array([np.log(tail.unmixed(Yc[j + 1], k, W, s_)) for j, s_ in zip(js, Sj)]) - t
