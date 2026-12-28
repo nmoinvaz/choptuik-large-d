@@ -583,6 +583,24 @@ def check_tau_cmd():
     say(worst < 0.03, f"tau_files (longdouble) against the mpmath evaluation of the same planted nodes, kc 12 and 16: worst relative difference {worst:.1e}")
 
 
+def check_real_defects():
+    """the join on the three real defect files (d0.json, node20, node40 of the inbox) at commit 1510c3c2f: d0.json was made by an older far_box_defect.py and is refused, the other two are accepted"""
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    base = os.path.expanduser(KW.get("defects", "~/inboxrev3/defect"))
+    if not os.path.isdir(base): print("   (no defect folder: skipped)"); return
+    fj_ = _import_quiet("far_box_defect_join"); fd_ = _import_quiet("far_box_defect"); commit = subprocess.run(["git", "rev-parse", "0e86e5775" if mut("wrongcommit") else "1510c3c2f"], capture_output=True, text=True).stdout.strip()
+    host = {"dh610-fedora": dict(python="3.14.10", numpy="2.5.4", scipy="1.18.1", python_flint="0.9.0", flint="3.6.0", multidouble="7")}; res = {}
+    for fn, i in (("d0.json", "n0"), ("node20/defect.json", "n20"), ("node40/defect.json", "n40")):
+        z = json.load(open(os.path.join(base, fn))); dd = tempfile.mkdtemp(); shutil.copy(os.path.join(base, fn), os.path.join(dd, f"d{i[1:]}.json"))
+        plan = dict(nodes=[i], centers={i: z["center_sha256"]}, e={i: z["e"]}, fixed=dict(J=90, M=37, J0=90))
+        try: fj_.merge(plan, dd, commit, host); res[i] = "accepted"
+        except fd_.Refused as ex: res[i] = "refused"
+    say(res == {"n0": "refused", "n20": "accepted", "n40": "accepted"}, f"the join at {commit[:9]} on the real defect files: {res}")
+
+
 def check_poly():
     """the polynomial of the box: far_box_ends.mkcheb and far_box_close.bar_vectors give the same coefficients to the bit from the same files in the same order; mkcheb does not look at the order of
     the files or at their e; the record holds neither K nor Kc"""
@@ -607,7 +625,7 @@ def main_check():
     print("== item 2: the defect statement"); check_defect_statement()
     print("== R: the centre's tail"); check_tail(n0, n40); check_hg(n0, n40)
     print("== the constants the closing carries or is given"); check_losses(n0, n40); check_bq_d2(n0, n40)
-    print("== item 3: constants of the chain, the polynomial"); check_constants(); check_h_sup(); check_poly(); check_tau_cmd()
+    print("== item 3: constants of the chain, the polynomial"); check_constants(); check_h_sup(); check_poly(); check_tau_cmd(); check_real_defects()
     print("== item 4: the merge")
     for name, o, txt, o2, why in merge_faults():
         fault = "control" not in name
