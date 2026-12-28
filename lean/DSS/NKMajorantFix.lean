@@ -10,8 +10,8 @@ This file shows that the FIELD, the fixed point of a contraction in a complete n
   (`HasMaj`, at the center `0` of the increments `h`), and with `a − b` majorized by `e − e'`, `h ↦ F h (a h)` has the majorant `TE φ e`, and `h ↦ F h (a h) − F h (b h)` has `TE φ e − TE φ e'`
   (for `F h a = a * a` this is `a² − b² = (a − b)(a + b)`, with `e² − e'² = (e − e')(e + e')`; the sums, products, powers, exp and the linear maps of row 120 all have this form). `FMaj` is not proved
   here for the field's `F`: item 3 names it as a hypothesis.
-* `fixed_point_majorant`: let `d` satisfy `d h = F h (d h)` for `‖h‖ < t`, `‖d h‖ ≤ ε`, and let `F h` be `q`-Lipschitz on the ball `‖a‖ ≤ ε` (`q < 1`, the contraction of `FieldContr`), `D ≤ ε`, and
-  `Φ(t, D) ≤ D`. Then `d` has the majorant `supS (iterE φ)` on `‖h‖ < t`, whose sum at `t` is at most `D`. The iterates `d₀ = 0`, `d_{m+1}(h) = F h (d_m h)` have the majorants `iterE φ m`
+* `fixed_point_majorant`: let `d` satisfy `d h = F h (d h)` for `‖h‖ < t`, `‖d h‖ ≤ ε`, and let `F h` map the ball `‖a‖ ≤ ε` into itself and be `q`-Lipschitz there (`q < 1`, `ε` and `q` may depend on `h`; the
+  contraction of `FieldContr`; the iterates stay in the ball, so `D ≤ ε` is not needed), and `Φ(t, D) ≤ D`. Then `d` has the majorant `supS (iterE φ)` on `‖h‖ < t`, whose sum at `t` is at most `D`. The iterates `d₀ = 0`, `d_{m+1}(h) = F h (d_m h)` have the majorants `iterE φ m`
   and the differences `d_{m+1} − d_m` have `iterE φ (m+1) − iterE φ m` (the sums telescope, so the `k`-linear parts are Cauchy: `hasMaj_tsum` over `m`), and the limit is `d` by the contraction.
   What the file does not show: that the field's `F` has `FMaj` (the form of `grow`'s step: `NKMajorantGrow.lean` for the scalar series).
 -/
