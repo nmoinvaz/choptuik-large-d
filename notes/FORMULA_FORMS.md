@@ -232,6 +232,9 @@ cells).
 and 196, every direct row in, the seven #1205 flagged included), P's 11 tilted rows at D ≥ 3.031, and 153 new rows below
 D 3.031. A row's error bar is a truncation estimate, not a bound. D is read as each solve read it: the decimal for
 direct rows, the double for the others (dd rows after round(D, 6)).
+`hp/delta_rows.py pair` shows why the seven rows misfit #1205's series: the pair D 259.9 and 259.903 meets the
+37-row fit when D is read as the decimal (z −0.0005, median over K) and misses it at float64 (z 368);
+`pair --mutate=d` moves one D by 10⁻⁴ and exits 1.
 
 | class | rows | σ | what σ is |
 |---|---|---|---|
