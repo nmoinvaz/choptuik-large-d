@@ -454,5 +454,39 @@ def forecast_cmd():
     print("PASS" if not bad else f"{bad} FAILED"); return bad
 
 
+def svg_cmd():
+    """chain_bend_delay.svg: T between neighboring dots of solutions 7 to 11, the limit's T from the limit curve (nothing fitted) and the same with one fitted constant"""
+    sys.path[:0] = [os.path.join(HERE, "..", "..", "hp")]; import data_graphs as G
+    data = chains(); svg = G.Svg(860); mids = {}
+    for k in range(7, 12):
+        d = list(data[k][1]); w, th, g = limit_pieces(k); c, _, _ = fit_c(d, g); m = [(a + b) / 2 for a, b in zip(d[:-1], d[1:])]
+        mids[k] = (m, np.array([2j * math.pi / (b - a) for a, b in zip(d[:-1], d[1:])]), np.array([-dlnA(z, g) + math.log(w / 2) - 1j * math.pi / 2 for z in m]), np.array([-dlnA(z, g) + c for z in m]))
+    y0 = G.caption(svg, 16, 26, "The delay along each chain, measured and derived", "T = 2 pi i over the step between neighboring dots, against the place along the chain (Im of the rate).") + 14; yt = y0
+    for part, (lo, hi), name in ((np.real, (2.5, 5.0), "Re T"), (np.imag, (1.2, 3.2), "Im T")):
+        xm, ym = G.axes(svg, 66, yt, 640, 200, (1, 11), (lo, hi), "Im of the rate", name, xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        for c_, k in enumerate(range(7, 12)):
+            m, Tm, Tl, Tc = mids[k]; x = [z.imag for z in m]
+            svg.add(f'<polyline points="{" ".join(f"{xm(a):.1f},{ym(b):.1f}" for a, b in zip(x, part(Tm)))}" fill="none" stroke="{G.SERIES[c_]}" stroke-width="2.5"/>')
+            if k in (7, 11):
+                for T_, dash in ((Tl, "6 4"), (Tc, "2 3")): svg.add(f'<polyline points="{" ".join(f"{xm(a):.1f},{ym(b):.1f}" for a, b in zip(x, part(T_)))}" fill="none" stroke="{G.SERIES[c_]}" stroke-width="1.8" stroke-dasharray="{dash}"/>')
+        yt += 200 + 70
+    for c_, k in enumerate(range(7, 12)):
+        svg.line(726, y0 + 30 + 22 * c_, 746, y0 + 30 + 22 * c_, G.SERIES[c_], 3); svg.text(754, y0 + 34 + 22 * c_, f"solution {k}", size=12)
+    svg.text(726, y0 + 160, "dashed: the limit,", size=11); svg.text(726, y0 + 174, "nothing fitted", size=11); svg.text(726, y0 + 192, "dotted: its integral with", size=11); svg.text(726, y0 + 206, "one constant fitted", size=11)
+    h = G.footnote(svg, ["Infinite D; solver/newmath/chain_bend.py; solutions 7 and 11 shown for the derived curves"], None, [], yt, "https://github.com/nmoinvaz/choptuik-large-d")
+    out = KW.get("svg", os.path.join(HERE, "chain_bend_delay.svg")); open(out, "w").write(svg.finish(h)); print("wrote", out); return 0
+
+
+def check_cmd():
+    """every command at its plain setting (exit 0 wanted) and with each of its --mutate= settings (exit 1 wanted)"""
+    import subprocess
+    plan = {"delay": ("line", "shift", "shuffle"), "curve": ("swap",), "ends": ("tilt",), "derive": ("row", "planted"), "forecast": ("plant",)}; bad = 0
+    for cmd, muts in plan.items():
+        for m in ("",) + muts:
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), cmd] + ([f"--mutate={m}"] if m else []), capture_output=True, text=True); want = 1 if m else 0
+            bad += say(r.returncode == want, f"{cmd}{' --mutate=' + m if m else ''}: exit {r.returncode}, wanted {want}")
+    print("PASS" if not bad else f"{bad} FAILED"); return bad
+
+
 if __name__ == "__main__":
-    fs = {"delay": delay_cmd, "curve": curve_cmd, "ends": ends_cmd, "derive": derive_cmd, "forecast": forecast_cmd}; a = [x for x in sys.argv[1:] if not x.startswith("--")]; bad = sum(int(fs[x]()) for x in (a or ["delay"])); sys.exit(bool(bad))
+    fs = {"delay": delay_cmd, "curve": curve_cmd, "ends": ends_cmd, "derive": derive_cmd, "forecast": forecast_cmd, "check": check_cmd, "svg": svg_cmd}; a = [x for x in sys.argv[1:] if not x.startswith("--")]; bad = sum(int(fs[x]()) for x in (a or ["delay"])); sys.exit(bool(bad))
