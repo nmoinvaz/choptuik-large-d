@@ -13,7 +13,7 @@ The background E, c is built with the truncation of the state's own solve, |mu| 
     mode_finite.py check STATE [--mutate=lam_y|lam_z|dc|jac]    the operator against conv_v.py's Jacobian, the scaling, the two known modes as vectors; exit 1 when one fails
     mode_finite.py spectrum STATE --J= --M= --out=DIR [--s=] [--line=-0.1] [--top=1.05] [--mutate=...]     the list of eigenvalues, known modes, scalings; DIR/NAME.json
     mode_finite.py walk STATE --J= --M= --out=DIR [--pieces=1] [--mutate=drop]    the winding of det(A + lam) along the rectangle of the list, against the list's length
-    mode_finite.py batch INDIR DIR --solutions=3,2 [--only=D,...]     spectrum at blocks A (J 60, the state's M, winding at two step sizes), B (J 50, M - 4, winding), C (the other stored state)
+    mode_finite.py batch INDIR DIR --solutions=3,2 [--only=D,...]     spectrum at blocks A (J 60, the state's M, winding at two step sizes), B (J 60, M - 4, winding), C (the other stored state)
     mode_finite.py table DIR --csv=solver/inner_conv/data/mode_finite.csv --counts=solver/inner_conv/data/mode_finite_counts.csv     the tables of every DIR/sol*/*.json"""
 import hashlib
 import json
@@ -319,7 +319,7 @@ def table():
         for t, j in g.items():
             for x, role in cl[t]:
                 if x.imag < -1e-6 and abs(x.imag + w) > 1e-6: continue
-                ref = "B" if "C" in g and (g["C"]["J"], g["C"]["M"]) == (g["B"]["J"], g["B"]["M"]) else "A"
+                ref = "B" if "C" in g and "B" in g and (g["C"]["J"], g["C"]["M"]) == (g["B"]["J"], g["B"]["M"]) else "A"
                 other = {"A": ("B", "C" if ref == "A" else None), "B": ("A", "C" if ref == "B" else None), "C": (None, ref)}[t]
                 cb = dist(x, [y for y, _ in cl.get(other[0], [])], w) if other[0] in cl else None; cs = dist(x, [y for y, _ in cl.get(other[1], [])], w) if other[1] in cl else None
                 rows.append((sol, "inf" if D is None else D, j["M"], j["J"], t, f"{x.real:.9f}", f"{x.imag:.9f}", role, "" if cb is None else f"{cb:.1e}", "" if cs is None else f"{cs:.1e}", j["name"].split("_M")[1].split("_a")[0], j["sha"]))
@@ -363,15 +363,15 @@ def files_of(indir, sol):
 
 
 def batch():
-    """for each D of the solutions: block A (J 60, the state's M) with winding at two step sizes, block B (J 50, M - 4, another scaling) with winding, block C (the other stored state at block B)"""
+    """for each D of the solutions: block A (J 60, the state's M) with winding at two step sizes, block B (J 60, M - 4, another scaling) with winding, block C (the other stored state at block B)"""
     import subprocess
     indir, outdir = sys.argv[2], sys.argv[3]; only = kw.get("only"); os.makedirs(os.path.join(outdir, "logs"), exist_ok=True); fails = 0
     for sol in (int(v) for v in kw["solutions"].split(",")):
         g = files_of(indir, sol)
         for d in sorted(g, key=lambda v: float("inf") if v == "inf" else float(v)):
             if only and d not in only.split(","): continue
-            v = g[d]; M, J, f = v[0]; jobs = [("A", f, 60, M, 0.85, "0.25,0.125"), ("B", f, 50, M - 4, 0.7, "0.25")]
-            if len(v) > 1: jobs.append(("C", v[1][2], 50, M - 4, 0.7, None))
+            v = g[d]; M, J, f = v[0]; jobs = [("A", f, 60, M, 0.85, "0.25,0.125"), ("B", f, 60, M - 4, 0.7, "0.25")]
+            if len(v) > 1: jobs.append(("C", v[1][2], 60, M - 4, 0.7, None))
             for tag, path, Jb, Mb, frac, walk in jobs:
                 name = f"s{sol}_D{d}_{tag}"; log = os.path.join(outdir, "logs", name + ".log")
                 if os.path.exists(log) and "known modes" in open(log).read(): continue
