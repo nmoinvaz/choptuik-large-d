@@ -311,4 +311,69 @@ theorem hXA_of_nodes (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : ℝ
 
 end Node
 
+
+section Final
+
+open Metric Set DSS.NKMajorant DSS.NKMajorantFix DSS.NKMajorantGrow DSS.NKHypCurv3 DSS.NKMajorantCalc DSS.NKMajorantSlope DSS.NKHypCurv4
+open DSS.NKHypCurv DSS.NKHypCurv2
+open DSS.NKWideBound DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg DSS.NKContrNumbers DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF DSS.NKBindNorm DSS.NKHypGrow DSS.NKHypParity DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKCertificate DSS.NKFinalReal DSS.NKFinalSmooth DSS.NKBindOne DSS.NKNodes DSS.NKWideTau5 DSS.NKBindContr DSS.NKBindRes DSS.NKHigh Filter Topology
+open scoped NNReal
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+/-- **`hcurv` from the numbers of the nodes and of the program** (item 4). `hcurv_of_nodes4` with `hnode` replaced by `fields_at_center` (`BallContr` and the norms at the center) and `hXA_of_nodes` (`XA`).
+Every hypothesis left, and the number of the program it is:
+
+* The certificate's data, as in `reach_at`: `NodeOK` at each node (the values at the node's center, `step(d) ≤ d`, the row's `Wb, Zb, Pb, Eb, q`), `hy`, `hw` (the reach `y1`, `w1` of a node, with the margin `R′`),
+  `hynorm`, `hwnorm`, `homegas` (the norms and values of the coefficients of the center).
+* **`hrad`, not in the program as it stands**: at each node, `2 · step(0)/(1 − q) + step(0) ≤ (1 − q) ε₁` with the node's `step(0) = stepG … 0` (`NodeOK` has `step(0) < (1 − q) ε₁` only). It makes the ball about
+  the center's fixed point lie in the node's ball, mapped into itself by `Φ_h` for `‖h‖ < r₂`.
+* The program's numbers for `grow` at the center: `g` (`GrowNums`) with `g.gH = 1`, `g.r = ρ`, `g.w = wlow`, `n.c + n.h s ≤ g.e` (`hemax`), `r₂ = t < g.w`; `hgY, hgc, hgZ, hGn, hgE`: `n["Y"], n["c"], n["Z"], n["G"], n["E"]`
+  of `grow` are at least the box's `nY, cn, Zn, Gn, nE`; `htest`: `grow`'s test `step(D) ≤ D`.
+* `XA`: the column sums at the nodes `hnodeXA` (values at one point), `hnum` (the arithmetic of `nk_box.py:97`), `hnM` (the row sums of `M`), `hAf`.
+* The program's arithmetic as numbers: `hSup` (`Sup ≥ XA k(r₂) G(r₂)`), `hs0`, `hs1` (`s1 ≤ XA · slopeG`), `harith`. -/
+theorem hcurv_of_nodes5 (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (Mat : ℕ → Co → Co → ℂ) (nd : ℕ → NodeD)
+    (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ))
+    (hynorm : ∀ k < n.K, ‖yR (cx k)‖ ≤ (n.yk.getD k 0 : ℚ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
+    (hy : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.y1.getD i 0)
+    (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.w1.getD i 0)
+    (hok : ∀ i < n.N, NodeOK n cx (nd i) i)
+    (hrad : ∀ i < n.N, 2 * (stepG ρ (ekB n i) (deB n i) (n.y1.getD i 0 : ℚ) (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) (nd i).dE1 1 (nd i).g1 0 /
+        (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ))) +
+      stepG ρ (ekB n i) (deB n i) (n.y1.getD i 0 : ℚ) (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) (nd i).dE1 1 (nd i).g1 0 ≤
+      (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ)) * (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1)
+    {r₂ : ℝ} (hr₂ : (n.r : ℝ) < r₂) (hr₂R : r₂ < n.R') (hr₂w : r₂ < n.fld.wlow)
+    (g : GrowNums) (Gn : ℝ≥0) {t D : ℝ≥0} (htr : (t : ℝ) = r₂) (ht : t < g.w) (hgw : (g.w : ℝ) = n.fld.wlow) (htest : growStep g t D ≤ D)
+    (hgH : (g.gH : ℝ) = 1) (hgr : (g.r : ℝ) = ρ) (hemax : ∀ s : ℝ, |s| ≤ 1 → n.c + n.h * s ≤ (g.e : ℝ))
+    (hgY : (n.fld.nY : ℝ) ≤ g.Y) (hgc : (n.fld.cn : ℝ) ≤ g.c) (hgZ : (n.fld.Zn : ℝ) ≤ g.Z) (hGn : (n.fld.Gn : ℝ) ≤ Gn) (hgE : (n.fld.nE : ℝ) ≤ g.E)
+    (hnM : ∀ k < n.K', ∀ c ∈ blockCo n.J n.M, ∑ i ∈ blockCo n.J n.M, ‖Mat k i c‖ ≤ (n.nX.getD k 0 : ℚ))
+    (xa0 : ℕ → Idx → ℝ) {XA : ℝ}
+    (hnodeXA : ∀ i < n.N, ∀ ω₀ : ℝ, (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2 = (ω₀ : ℂ) →
+      ∀ p : Idx, some p ∈ blockCo n.J n.M →
+        ‖(1 + ((ekB n i : ℝ) : ℂ) * (2 * p.1 + 1)) / ((2 * p.1 + 1 : ℂ) + Complex.I * p.2 * (ω₀ : ℂ))‖ *
+          ∑ i' ∈ blockCo n.J n.M, ‖∑ k ∈ Finset.range n.K', (Polynomial.Chebyshev.T ℂ (k : ℤ)).eval ((rnode n.N i : ℝ) : ℂ) * Mat k i' (some p)‖ ≤ xa0 i p)
+    (hnum : ∀ i < n.N, ∀ p : Idx, some p ∈ blockCo n.J n.M → xa0 i p * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) +
+      (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ)) * (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) * deB n i +
+      (∑ k ∈ Finset.range n.K', (n.nX.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta)))) *
+        (1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + n.ef) ≤ XA)
+    (hAf : 1 / Real.sqrt (1 + (n.fld.wlow : ℝ) ^ 2) + (n.ef : ℝ) ≤ XA)
+    {Sup s0 s1 : ℝ} (hSup : XA * ((1 - 1 / g.w * (t : ℝ))⁻¹ * growG g.c g.Y g.Z Gn ρ (1 / g.w) t D) ≤ Sup) (hs0 : s0 ≤ XA * Gn)
+    (hs1 : s1 ≤ XA * slopeG g.Y g.c g.Z g.E ρ g.e g.τ g.w Gn)
+    (harith : 2 * (Sup - s0 - r₂ * s1) / (r₂ - n.r) ^ 2 ≤ n.C) :
+    ∀ e ∈ Icc (n.a : ℝ) n.b, ∀ x ∈ closedBall (chebPoly n.K cx n.a n.b e) (n.r : ℝ),
+      ‖XPoly n.K' (blockCo n.J n.M) Mat n.a n.b e ∘L (dFodd (fun e => parityPres e) e x -
+        dFodd (fun e => parityPres e) e (chebPoly n.K cx n.a n.b e))‖ ≤ (n.C : ℝ) * ‖x - chebPoly n.K cx n.a n.b e‖ := by
+  have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
+  have ha0 : (0 : ℝ) ≤ n.a := by exact_mod_cast hn.ha
+  have hef0 : (0 : ℝ) ≤ n.ef := ha0.trans (hab'.le.trans (by exact_mod_cast hn.hef))
+  have hXA0 : 0 ≤ XA := le_trans (add_nonneg (by positivity) hef0) hAf
+  have htR : (t : ℝ) ≤ n.R' := by rw [htr]; exact hr₂R.le
+  have hXA := hXA_of_nodes n hn hr0 cx Mat homegas hwnorm hw hnM xa0 hnodeXA hnum hAf
+  refine hcurv_of_nodes4 n hn hr0 cx Mat nd homegas hynorm hwnorm hy hw hok hr₂ hr₂R hr₂w g Gn htr ht hgw htest hgH hgr hemax hXA0
+    (fun s hs ω hω hωc hwω => ?_) hSup hs0 hs1 harith
+  obtain ⟨Y₀, E₀, hY₀, hE₀, hb, hY, hc, hZ, hG, hE⟩ := fields_at_center n hn hr0 cx nd homegas hynorm hwnorm hy hw hok hrad htR s hs ω hω hωc
+  exact ⟨Y₀, E₀, hY₀, hE₀, hXA s hs ω hω hωc (hgw ▸ hwω), hb, hY.trans hgY, hc.trans hgc, hZ.trans hgZ, hG.trans hGn, hE.trans hgE⟩
+
+end Final
+
 end DSS.NKHypCurv5
