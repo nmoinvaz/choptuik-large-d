@@ -14,7 +14,8 @@ lam and lam + 2 i omega are the same mode, and the modes with even harmonics in 
     mode_pilot.py STATE.npz --count=a:b:c:d,... [--want=3,0]                                       winding of det(1 - K) on Re a..b, Im c..d (in units of omega)
     mode_pilot.py STATE.npz --arcs=-0.1:16:4 --norms=1                                         what a proof of the count would need
     mode_pilot.py STATE.npz --limit=STATE_INF.npz                                              n |K at 1/n - K at 0|, bounded if K converges in norm
-    [--rho=0.036] [--csv=data/mode_pilot.csv] [--mutate=half|energy|center]          half: lam left out of B; energy: d = 0; center: the time shift tested with 2T + omega d_theta     exit 1 when a check fails"""
+    [--rho=0.036] [--csv=data/mode_pilot.csv] [--mutate=half|energy|center]          half: lam left out of B; energy: d = 0; center: the time shift tested with 2T + omega d_theta     exit 1 when a check fails
+data/mode_pilot.csv keeps every row.  Its rows of D 45.05 at J 24 and 30 are unresolved: they count 6 and 4 zeros in Im -0.5 to 0.5 omega and 2 and 3 in Im 0.5 to 1.5 omega, where J 44 and 54 count 3 and 0.  Read the rows of J 44 and above."""
 import os
 import sys
 import time
