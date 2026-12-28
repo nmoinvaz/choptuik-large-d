@@ -297,6 +297,13 @@ ones. A search over the 129024 structures for the best left-out score (`period_e
 0.22%). `cvtune` tuned the shape constants of the 37 candidates of 18 to 40 coefficients for that score
 (`period_every_cvtune.csv`); the best is G, score 4.4 (26 coefficients, in-fit 0.19%): no structure meets the bars.
 
+**A baseline with no fit** (`period_every_asym.py`, `period_every_asym_interp.csv`): the period of solution k taken as
+the average of solutions k − 1 and k + 1 at the same D (spline values, over the D where all three are solved). Worst
+miss in %: solution 3: 0.85, 4: 0.61, 5: 0.46, 6: 0.78, 7: 0.78, 8: 0.70, 9: 0.20, 10: 0.17, and 2: 4.4 (1.2 from D
+5.1). E010 left out does no better than this for solutions 3 and 4 (0.88, 0.74), G does 2 to 5 times better for
+solutions 3 to 5 (0.40, 0.13, 0.083) and E010 is 20 to 90 times better for solutions 6 to 11. The bars of 0.1% and 0.03%
+for solutions 2 to 5 were tighter than what an average of neighbours gives by a factor 5 to 40.
+
 **Estimate by region** (worst left-out miss, rounded up; `period_every_est_E010.csv`, `_est_G.csv`): E010: k 2 to 3:
 20%; k 4 to 50 with x up to 0.3: 0.02%; x 0.3 to 1: 0.1%; x above 1: 1% (5 rows only); solution 1: no estimate
 (extrapolation, 89%). G: 1%, 0.1%, 0.2%, 0.5% and 10%. The regions hold left-out rows of solutions up to 11 only where x
