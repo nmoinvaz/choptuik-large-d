@@ -72,6 +72,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LARGE_D_WALL.md](LARGE_D_WALL.md) | Why the continuation stalls at large D: the weak directions, the drop-offs and the horizon-series wall |
 | [LAYER_B_DOCS.md](LAYER_B_DOCS.md) | Layer B documentation pass (2026-10-22) |
 | [LEAN_REVIEW_1077.md](LEAN_REVIEW_1077.md) | independent review of the Lean Krawczyk step (#1077) |
+| [LIMIT_CURVE_CENTER.md](LIMIT_CURVE_CENTER.md) | The first correction of the echoing wave's center, and what it does to the period law (#1326) |
 | [LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) | What limit_next.py leaves over: the size a_k and the phase b(ω) (#1326) |
 | [LIMIT_CURVE_SECOND.md](LIMIT_CURVE_SECOND.md) | The limit curve of the echoing periods, a second derivation (#1326) |
 | [LIT_GAPS_DSS.md](LIT_GAPS_DSS.md) | how DSS critical solutions are constructed and proved, read against the large-D problem |
