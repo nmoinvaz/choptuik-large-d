@@ -5,6 +5,27 @@ import DSS.NKField
 import DSS.NKFieldWF
 import DSS.NKHypCurv2
 
+/-!
+# The majorant of `X′K` at a node, from the field's majorant (`nk_point.py` `grow`, `slope`, `curvature`; #1329, leancurv3, proof/FORMAL.md rows 125 to 130)
+
+`NKHypCurv2.hcurv_of_majorant` (row 122) takes the majorant of `gK = X′K` at the nodes as the hypothesis `hmaj`. This file builds it.
+
+* **Rules (row 125).** `hasMaj_clm`, `hasMaj_clm_self` (a continuous linear map), `hasMaj_tight0` (the zeroth coefficient may be `‖f x₀‖`), `hasMaj_linear` (`L (x₀ + h) = L x₀ + L h`), `hasMaj_congr`,
+  `hasMaj_opfam`: for operators `Tₖ` with `‖Tₖ‖ ≤ ϑᵏ` and `T(z) = Σ zᵏ Tₖ` (strongly), `h ↦ T(δ h)(U h)` has the majorant `Σ_{i+j=k} ϑⁱ uⱼ` when `U` has `u` (`δ` a linear form of norm `≤ 1`).
+* **The factors `A(ω)` and `B(ω)` (row 126).** `Tk`, `Tfam`: the multiplier `1/(1 + z g)`, `g = iμ/(a + iμω₀)`, `|g| ≤ 1/|Re ω₀|` (`norm_Tk_le`, `coef_Tfam`). `Aop_split`: `A_e(ω₀ + z) = A_e(ω₀) ∘ T(z)` with
+  `a = 2j + 1`; `Bop_split`: `B(ω₀ + z) = T′(z) ∘ B(ω₀)` with `a = 2(j + 1)` (the multiplier is on the output index of `B`, so that the zeroth coefficient of `Z` is the norm `‖Z₀‖` and not `‖B‖ ‖W₀‖`).
+  `hasMaj_Tfam`: `h ↦ T(δ h)(U h)` has `Σ ϑⁱ uⱼ`, `ϑ ≥ 1/|Re ω₀|`.
+* **The chain (row 127).** `cOf_add`, `hasMaj_cfun` (`c = c₀ exp(½ ∫ d)`: `cSer`), `hasMaj_yfun` (`Y₀ + hY`: `ySer`), `hasMaj_zfun` (`Z = B(ω₀ + δ h) W`: `zSer`), `hasMaj_gfun` (`G = c Z`, zeroth coefficient `G₀`: `gSer`),
+  `hasMaj_kfun` (`X′K = L (A_e(ω₀ + δ h) G)`: `kSer`, `‖L ∘ A_e(ω₀)‖ ≤ XA`). The sums at `t` (`cSer_sum`, `ySer_sum`, `vSer_sum`, `zSer_sum`, `gSer_sum`, `kSer_sum`) and `curvSer_sum_le`: the sum of the majorant
+  `curvSer` at `t` is at most `XA k(t) G(t)` with `G = n["G"] + c z − n["c"] n["Z"]` of `grow` (`growG`), `curvSer_zero`: its zeroth coefficient is `XA G₀`.
+* **The field (row 128).** `fieldF`, `fieldD`, `BallContr` (a hypothesis: `Φ(·; ω₀ + δ h, Y₀ + L h)` maps `B(E₀, ε)` into itself and is `q`-Lipschitz there, `q < 1`, for every `‖h‖ < t`: the `contr` of `FieldContr` on the ball),
+  `fieldD_fix`, `field_majorant`: with `FMaj` (`NKMajorantFix`) the increment of the field has the majorant `eStar = supS (iterE (stepPhi n))`, whose sum at `t` is at most `D` when `grow`'s test `step(D) ≤ D` holds.
+* **Item 3 (rows 129, 130).** `hasMaj_gK`: `y ↦ X′K` has the majorant `curvSer` on `‖h‖ < t` and the sum bound. `hcurv_of_nodes3`: `hcurv_of_majorant` without `hmaj`, `sq = curvSer`.
+
+**What stays a hypothesis** (each is a named argument): `FMaj` of `fieldF` with `stepPhi n` (that the field's equation `Φ` is built from the rules of row 120 with exactly the coefficients of `grow`'s `step`); `BallContr`; the norms of the
+center's fields `‖Y₀‖ ≤ n["Y"]`, `‖c₀‖ ≤ n["c"]`, `‖Z₀‖ ≤ n["Z"]`, `‖G₀‖ ≤ n["G"]`; `‖L ∘ A_e(ω₀)‖ ≤ XA`; `s1 ≤ curvSer … 1` (`slope`); `Sup`, `s0`, `harith`. At every node `ω` is real, `ω ≠ 0`, `w₀ ≤ |ω|`.
+-/
+
 set_option linter.unusedSectionVars false
 
 namespace DSS.NKHypCurv3
