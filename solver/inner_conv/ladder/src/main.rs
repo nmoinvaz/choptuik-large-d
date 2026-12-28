@@ -6,8 +6,9 @@
 //! tol = 1e-6 is enough for 1e-12. f64 = 1 takes the parts in float64 first, about 1/10 of the work. Such steps stall where float64 has no
 //! digits left, so the steps after that take double-doubles, and only one of those can end the run.
 //!
-//! LADDER_NUM=od (the default) solves in octo-double, LADDER_NUM=big in binary floating point of 5 limbs (320 bits) and
-//! LADDER_NUM=dd in double-double. f64 = 1 needs dd.
+//! LADDER_NUM=od (the default) solves in octo-double, LADDER_NUM=big in binary floating point of 5 limbs (320 bits),
+//! LADDER_NUM=fixed in fixed point of 4 fraction and 2 integer words and LADDER_NUM=dd in double-double. f64 = 1 needs
+//! dd. Fixed point starts again with 4 + 3 or 6 + 4 words when a number passes the integer words, and says which it took.
 //!
 //! IN, OUT: "M J a", omega, then for each power j = 0..J the re and im of the K harmonics of Y_j and then of Z_j. Y_(0,1) is real
 //! (conv_v.py's state has it imaginary). LADDER_FAULT=1 puts an error into a product (conv_v.py must find it), LADDER_FAULT=2 leaves
