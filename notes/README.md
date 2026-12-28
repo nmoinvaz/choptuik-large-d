@@ -164,6 +164,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SOLUTION_SHEETS.md](SOLUTION_SHEETS.md) | Are the echoing solutions sheets of one function of complex D? (#1326, #1236) |
 | [SOLVER_HP.md](SOLVER_HP.md) | The double-double solver: how it works, benchmarks, spacing, a sample of points, error indicators |
 | [SOLVER_SURVEY.md](SOLVER_SURVEY.md) | Survey: the double-double solver (`hp/`) against existing tools, and whether to split it out |
+| [STATIC_BALL.md](STATIC_BALL.md) | The static ball as the core of the plateau (#1326) |
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
 | [STOKES_LINES.md](STOKES_LINES.md) | do the zeros of S₁ follow a two-endpoint law in the amplitude down to the physical one? (#357) |
 | [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
