@@ -80,4 +80,197 @@ theorem recenter_ball {Φ : A → A} {E₁ E₀ : A} {ε₁ q r d₀ : ℝ} (hε
 
 end Abstract
 
+
+section Node
+
+open Metric Set DSS.NKHypCurv3
+open DSS.NKHypCurv DSS.NKHypCurv2
+open DSS.NKWideBound DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg DSS.NKContrNumbers DSS.NKBindForm DSS.NKWideOm DSS.NKLipT DSS.NKComplexCol DSS.NKCenterData DSS.NKConcrete DSS.NKColumnBound DSS.NKBoxLocal DSS.NKBoxCover DSS.NKCenters DSS.NKCheb DSS.NKReal DSS.NKBoxArith DSS.NKBindCol DSS.NKBindNums DSS.NKAlgebra DSS.NKWide DSS.NKWideColumn DSS.NKWideTau DSS.NKWideB DSS.NKWideDelta DSS.NKComplexE DSS.NKFieldWF DSS.NKBindNorm DSS.NKHypGrow DSS.NKHypParity DSS.NKCert DSS.NKBox DSS.NKNumbers DSS.NKCertificate DSS.NKFinalReal DSS.NKFinalSmooth DSS.NKBindOne DSS.NKNodes DSS.NKWideTau5 DSS.NKBindContr DSS.NKBindRes DSS.NKHigh Filter Topology
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+/-- **The residual of the node's fixed point at every point of its reach**: `‖Φ_{e′}(E₁; Y, ω) − E₁‖ ≤ step(0)` (the program's `stepG` at `d = 0`). The second half of `nodeBd_of_numbers`, with the bound `step(0)` kept. -/
+theorem res_at_node {P : Set ℝ} {x₀ : ℝ → EOdd ρ} {ek de y1 w1 s dE : ℝ} (hek : 0 ≤ ek) (hde : 0 ≤ de) (hb : ek + de < 1)
+    {n : GN} {ω₀ : ℝ} (hω₀ : ω₀ ≠ 0) (hθ : (thetaX ρ (x₀ ek : XP ρ)).2 = (ω₀ : ℂ)) {E : S ρ}
+    (hn : FieldNorms ρ 0 (ek : ℂ) (tp ek : ℂ) (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E n)
+    (hfix : E = Phi ρ ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E) (hs0 : 0 ≤ s) (hs : s < 1) (hw1 : w1 ≤ s * |ω₀|)
+    (hdE : ∀ e' ∈ P, |e' - ek| ≤ de → ‖Hop ρ 0 e' (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E) -
+      Hop ρ 0 ek (Qof ek (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E)‖ ≤ dE) :
+    ∀ e' ∈ P, |e' - ek| ≤ de → ∀ y : S ρ × ℂ, ‖y.1 - (thetaX ρ (x₀ ek : XP ρ)).1‖ ≤ y1 → ‖y.2 - (thetaX ρ (x₀ ek : XP ρ)).2‖ ≤ w1 →
+      ‖Phi ρ e' y.2 y.1 E - E‖ ≤ stepG ρ ek de y1 (1 / (1 - s)) dE 1 n 0 := by
+  have hs1 : 0 < 1 - s := by linarith
+  have hk1 : 1 ≤ 1 / (1 - s) := by rw [le_div_iff₀ hs1]; linarith
+  have hnorm : ∀ e' : ℝ, |e' - ek| ≤ de → ‖(e' : ℂ) - (ek : ℂ)‖ ≤ de ∧ ‖(e1 e' : ℂ) - (tp ek : ℂ)‖ ≤ tp (ek + de) - tp ek := by
+    intro e' he'
+    have hee : ‖(e' : ℂ) - (ek : ℂ)‖ ≤ de := by
+      rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]; exact he'
+    refine ⟨hee, ?_⟩
+    have h1 := norm_tt_sub hde hb hee
+    have : ((e1 e' : ℝ) : ℂ) = (e' : ℂ) / (1 - (e' : ℂ)) := by unfold e1; push_cast; ring
+    rwa [this]
+  have hmult : ∀ y : S ρ × ℂ, ‖y.2 - (thetaX ρ (x₀ ek : XP ρ)).2‖ ≤ w1 → ∀ (g : S ρ) (p : Idx),
+      ‖Alg.coef p (Bop ρ 0 y.2 g) - Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ ≤ (1 / (1 - s) - 1) * ‖Alg.coef p (Bop ρ 0 (ω₀ : ℂ) g)‖ := by
+    intro y hy g p
+    rw [hθ] at hy
+    exact bop_mult_near hω₀ hs (hy.trans hw1) g p
+  have hfixg : E = Hop ρ 0 ek (Qg (tp ek : ℂ) (ek : ℂ) (ω₀ : ℂ) (thetaX ρ (x₀ ek : XP ρ)).1 E) := hfix
+  have hgH' : ∀ (e' : ℝ) (f : S ρ), ‖Hop ρ 0 e' f‖ ≤ 1 * ‖f‖ := fun e' f => by
+    rw [one_mul]; exact ((Hop ρ 0 e').le_opNorm f).trans (mul_le_of_le_one_left (norm_nonneg _) (norm_Hop_le ρ 0 e'))
+  intro e' he' hd y hy1 hy2
+  obtain ⟨hee, htt⟩ := hnorm e' hd
+  exact res_bound (d₁ := 0) (dE := dE) (gH := 1) hek hde hb hk1 hω₀ (ω' := y.2) (ee' := (e' : ℂ)) (tt' := (e1 e' : ℂ))
+    (Y' := y.1) (E₁ := E) hn hy1 (by simp) hee htt (hmult y hy2) (H := Hop ρ 0 ek) (H' := Hop ρ 0 e') hfixg (hdE e' he' hd)
+    (hgH' e') zero_le_one
+
+/-- **Items 1 and 2: the contraction about the center and the norms at the center, from the node's data.** At every real `e = c + h x` of the box, with `ω` the real value of the center's
+`ω`-component (`ω ≠ 0`), the center `(Y₀, ω)` has the fixed point `E₀ = Efix` and:
+
+* `BallContr e ω Y₀ E₀ (omegaL ρ) (yL ρ) t` for every `t ≤ R′` (item 1). The node `i` whose cell holds `e` has the ball `B(E_i, ε₁)` of its row, which `nodeBd_fixed` maps into itself for every point within
+  `y1`, `w1` of the node's center. These contain the `R′`-neighborhood of the center (`hy`, `hw`), so every `Φ_h` with `‖h‖ < t ≤ R′` is `q`-Lipschitz on it.
+  `B(E₀, ε₁ − d₀)` lies in it and is mapped into itself by `Φ_h` (`recenter`) when `hrad` holds: `2 d₀ + step(0) ≤ (1 − q) ε₁` with `d₀ = step(0)/(1 − q)`, at the node. The program's test, `hres` of `NodeOK`,
+  is `step(0) < (1 − q) ε₁`; `hrad` is the extra inequality, in the numbers of the row and of `NodeD`.
+* `‖Y₀‖ ≤ nY`, `‖c₀‖ ≤ cn`, `‖Z₀‖ ≤ Zn`, `‖G₀‖ ≤ Gn`, `‖E₀‖ ≤ nE`, the box's numbers `n.fld` (item 2; `FldCover` of `NodeOK`, with `cell_norms1`). -/
+theorem fields_at_center (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (nd : ℕ → NodeD)
+    (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ))
+    (hynorm : ∀ k < n.K, ‖yR (cx k)‖ ≤ (n.yk.getD k 0 : ℚ)) (hwnorm : ∀ k < n.K, ‖omegaR (cx k)‖ ≤ (n.wk.getD k 0 : ℚ))
+    (hy : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.yk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.y1.getD i 0)
+    (hw : ∀ i < n.N, ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) + n.R' ≤ n.w1.getD i 0)
+    (hok : ∀ i < n.N, NodeOK n cx (nd i) i)
+    (hrad : ∀ i < n.N, 2 * (stepG ρ (ekB n i) (deB n i) (n.y1.getD i 0 : ℚ) (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) (nd i).dE1 1 (nd i).g1 0 /
+        (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ))) +
+      stepG ρ (ekB n i) (deB n i) (n.y1.getD i 0 : ℚ) (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) (nd i).dE1 1 (nd i).g1 0 ≤
+      (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ)) * (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1)
+    {t : ℝ} (ht : t ≤ n.R') :
+    ∀ x : ℝ, |x| ≤ 1 → ∀ ω : ℝ, ω ≠ 0 → (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).2 = (ω : ℂ) →
+      ∃ Y₀ E₀ : S ρ, (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 = Y₀ ∧ E₀ = Efix ρ (n.c + n.h * x) (ω : ℂ) Y₀ ∧
+        BallContr (n.c + n.h * x) (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) t ∧
+        ‖Y₀‖ ≤ n.fld.nY ∧ ‖cOf ρ E₀‖ ≤ n.fld.cn ∧ ‖Zof ρ (ω : ℂ) Y₀ E₀‖ ≤ n.fld.Zn ∧ ‖Gof ρ (ω : ℂ) Y₀ E₀‖ ≤ n.fld.Gn ∧ ‖E₀‖ ≤ n.fld.nE := by
+  have hab' : (n.a : ℝ) < n.b := by exact_mod_cast hn.hab
+  have hρn : (n.rho : ℝ) = ρ := hn.hρ
+  have hρ : 0 < ρ := Fact.out
+  have hη : (0 : ℝ) < n.eta := by exact_mod_cast hn.hη
+  have hsx : ∀ x : ℝ, sOf (n.a : ℝ) n.b (n.c + n.h * x) = x := fun x => sOf_node hab' x
+  have hRR : (0 : ℝ) < n.R' := lt_of_le_of_lt hr0 (by exact_mod_cast hn.hRR)
+  intro x hx ω hωne hωc
+  have he := hmemBox n hab' hx
+  obtain ⟨i, hi, hlt⟩ := cover_lt hn.hN2 (fun j hj => rnode_strictAnti hn.hN2 hn.hN1000 hj) hη hx
+  have hh : 0 < ((n.b : ℝ) - n.a) / 2 := by linarith
+  have hgap := gapAt_pos hn.hN2 (fun j hj => rnode_strictAnti hn.hN2 hn.hN1000 hj) hi
+  have hekmem : ekB n i ∈ Icc (n.a : ℝ) n.b := by
+    have h1 := abs_le.1 (abs_rnode_le n.N i)
+    unfold ekB
+    constructor <;> nlinarith [h1.1, h1.2]
+  have hsk : sOf (n.a : ℝ) n.b (ekB n i) = rnode n.N i := sOf_node hab' _
+  have hlt' : |sOf (n.a : ℝ) n.b (n.c + n.h * x) - sOf (n.a : ℝ) n.b (ekB n i)| ≤ gapAt n.N (rnode n.N) i * (1 + n.eta) := by
+    rw [hsx x, hsk]; exact hlt.le
+  have hdiff : (n.c + n.h * x) - ekB n i = ((n.b : ℝ) - n.a) / 2 * (x - rnode n.N i) := by
+    unfold ekB BoxNumbers.c BoxNumbers.h; ring
+  have hde : |(n.c + n.h * x) - ekB n i| ≤ deB n i := by
+    rw [hdiff, abs_mul, abs_of_pos hh]
+    exact mul_le_mul_of_nonneg_left hlt.le hh.le
+  have hde0 : 0 ≤ deB n i := by
+    unfold deB; exact mul_nonneg hh.le (mul_nonneg hgap.le (by linarith))
+  have hok' := hok i hi
+  have hrad' := hrad i hi
+  dsimp only [NodeOK] at hok'
+  obtain ⟨E, ω₀, hω₀, hθ, hfix, hn1, hnx, hdE, hdEx, hWb, hZb, hPb, hEb, hres, hd1, hstep, hdx, hstepx, hcov⟩ := hok'
+  have har := hn.hrows i hi
+  dsimp only [NodeArith] at har
+  have hωsum : ω₀ = ∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i)) * (n.om.getD k 0 : ℚ) := by
+    have h1 := omegaR_chebPoly (ρ := ρ) n.K cx n.a n.b (ekB n i)
+    rw [hsk, omegaR_apply, hθ] at h1
+    have h2 : ((∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i)) * (n.om.getD k 0 : ℚ) : ℝ) : ℂ) =
+        ∑ k ∈ Finset.range n.K, ((Polynomial.Chebyshev.T ℝ (k : ℤ)).eval (rnode n.N i) : ℝ) • omegaR (cx k) := by
+      push_cast
+      refine Finset.sum_congr rfl fun k hk => ?_
+      rw [← Complex.coe_smul, homegas k (by rw [hn.hlen]; exact Finset.mem_range.1 hk)]
+      simp
+    exact_mod_cast h1.trans h2.symm
+  obtain ⟨hω0', hs1, hw1, hK, hε, hq0, hq1, hK0, hW0, hZ0, hP0, hE0, hρε, hqb, hbk0, hbk1, hbk⟩ := har
+  rw [← hωsum] at hw1
+  have hyb : ∀ (r' σ : ℝ), 0 < r' → ∀ (yw : ℕ → ℝ), (∀ k < n.K, Bd (uW r' σ) (yw k) (yR (cx k))) →
+      Bd (uW r' σ) (∑ k ∈ Finset.range n.K, yw k * min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))))
+        ((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 -
+          (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1) := fun r' σ hr' yw hc =>
+    center_move_Y hr' hab' he hekmem cx hc hlt'
+  have hy1' : ‖(thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 -
+      (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1‖ + n.R' ≤ (n.y1.getD i 0 : ℚ) := by
+    have := (bd_iff_norm.1 (hyb ρ 0 hρ (fun k => (n.yk.getD k 0 : ℚ)) (fun k hk => bd_iff_norm.2 (hynorm k hk))))
+    linarith [hy i hi]
+  have hw1' : ‖(thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).2 -
+      (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2‖ + n.R' ≤ (n.w1.getD i 0 : ℚ) := by
+    have := center_move_ω hab' he hekmem (K := n.K) cx hlt'
+    have h2 : ‖(thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).2 -
+        (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2‖ ≤ ∑ k ∈ Finset.range n.K, (n.wk.getD k 0 : ℝ) *
+          min 2 ((k : ℝ) ^ 2 * (gapAt n.N (rnode n.N) i * (1 + n.eta))) :=
+      this.trans (Finset.sum_le_sum fun k hk =>
+        mul_le_mul_of_nonneg_right (hwnorm k (Finset.mem_range.1 hk)) (le_min (by norm_num) (by positivity)))
+    linarith [hw i hi]
+  rw [hωc] at hw1'
+  have hw1nn : (0 : ℝ) ≤ (n.w1.getD i 0 : ℚ) := by linarith [norm_nonneg ((ω : ℂ) - (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2)]
+  have hωpos : 0 < |ω₀| := abs_pos.2 hω₀
+  have hs0 : (0 : ℝ) ≤ (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s := by
+    by_contra hneg
+    push Not at hneg
+    exact absurd (mul_neg_of_neg_of_pos hneg hωpos) (not_lt.2 (hw1nn.trans hw1))
+  have hbkl : ekB n i + deB n i < 1 := lt_of_le_of_lt hbk (by exact_mod_cast hbk1)
+  have hek0 : 0 ≤ ekB n i := le_trans (by exact_mod_cast hn.ha) hekmem.1
+  have hnode := nodeBd_of_numbers (P := Icc (n.a : ℝ) n.b) (x₀ := chebPoly n.K cx n.a n.b) hek0 hde0
+    hbkl hω₀ hθ hn1 hfix hs0 hs1 hw1 hdE (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩) hWb hZb hPb hEb hres
+  have hfx := nodeBd_fixed (P := Icc (n.a : ℝ) n.b) (x₀ := chebPoly n.K cx n.a n.b) hρn.symm hω₀ hθ hs1 hw1 hK hε hq0 hq1 hK0 hW0 hZ0 hP0 hE0 hρε hqb
+    hbk0 hbk1 hbk (fun e' he' => le_trans (by exact_mod_cast hn.ha) he'.1) hnode
+  have hresn := res_at_node (P := Icc (n.a : ℝ) n.b) (x₀ := chebPoly n.K cx n.a n.b) (y1 := (n.y1.getD i 0 : ℚ)) (w1 := (n.w1.getD i 0 : ℚ))
+    hek0 hde0 hbkl hω₀ hθ hn1 hfix hs0 hs1 hw1 hdE
+  have hq0' : (0 : ℝ) ≤ (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q := by exact_mod_cast hq0
+  have hq1' : ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ) < 1 := by exact_mod_cast hq1
+  have hε' : (0 : ℝ) < (n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1 := by exact_mod_cast hε
+  have hy1b : ‖(thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 -
+      (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1‖ ≤ (n.y1.getD i 0 : ℚ) := by linarith
+  have hw1b : ‖(ω : ℂ) - (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2‖ ≤ (n.w1.getD i 0 : ℚ) := by linarith
+  have hlipR : ∀ (y : S ρ × ℂ), ‖y.1 - (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1‖ ≤ (n.y1.getD i 0 : ℚ) →
+      ‖y.2 - (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2‖ ≤ (n.w1.getD i 0 : ℚ) →
+      ∀ E₂ ∈ closedBall E ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1 : ℝ), ∀ E₃ ∈ closedBall E ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).eps1 : ℝ),
+        ‖Phi ρ (n.c + n.h * x) y.2 y.1 E₂ - Phi ρ (n.c + n.h * x) y.2 y.1 E₃‖ ≤ ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ) * ‖E₂ - E₃‖ := by
+    intro y hy1 hy2 E₂ hE₂ E₃ hE₃
+    obtain ⟨-, hL, -⟩ := hfx _ he hde y hy1 hy2
+    have := hL.dist_le_mul E₂ hE₂ E₃ hE₃
+    rw [Real.coe_toNNReal _ hq0', dist_eq_norm, dist_eq_norm] at this
+    exact this
+  -- the fixed point at the center
+  obtain ⟨-, -, E₀, hE₀B, hfixE⟩ := hfx _ he hde ((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1, (ω : ℂ)) hy1b hw1b
+  have hEfix : E₀ = Efix ρ (n.c + n.h * x) (ω : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 :=
+    (Efix_eq ρ _ _ _ E₀ (existsUnique_of_exists _ _ _ ⟨E₀, hfixE⟩) hfixE).symm
+  have hd0 : ‖E₀ - E‖ ≤ stepG ρ (ekB n i) (deB n i) (n.y1.getD i 0 : ℚ) (1 / (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).s : ℝ))) (nd i).dE1 1 (nd i).g1 0 /
+      (1 - ((n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩).q : ℝ)) := by
+    refine fix_dist_le (Φ := Phi ρ (n.c + n.h * x) (ω : ℂ) (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1) hq1'
+      (hlipR ((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1, (ω : ℂ)) hy1b hw1b) hE₀B (mem_closedBall_self hε'.le) hfixE.symm ?_
+    exact hresn _ he hde ((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1, (ω : ℂ)) hy1b hw1b
+  refine ⟨_, E₀, rfl, hEfix, ?_, ?_⟩
+  · intro h hh
+    have hLh : ‖yL ρ h‖ ≤ ‖h‖ := by simpa using ((yL ρ).le_opNorm h).trans (mul_le_mul_of_nonneg_right (norm_yL_le (ρ := ρ)) (norm_nonneg h))
+    have hOh : ‖omegaL ρ h‖ ≤ ‖h‖ := by simpa using ((omegaL ρ).le_opNorm h).trans (mul_le_mul_of_nonneg_right (norm_omegaL_le (ρ := ρ)) (norm_nonneg h))
+    have hy1h : ‖((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 + yL ρ h) -
+        (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1‖ ≤ (n.y1.getD i 0 : ℚ) := by
+      have e1' : (thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 + yL ρ h -
+          (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1 =
+          ((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 -
+            (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).1) + yL ρ h := by abel
+      rw [e1']
+      exact (norm_add_le _ _).trans (by linarith)
+    have hw2h : ‖((ω : ℂ) + omegaL ρ h) - (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2‖ ≤ (n.w1.getD i 0 : ℚ) := by
+      have e2' : (ω : ℂ) + omegaL ρ h - (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2 =
+          ((ω : ℂ) - (thetaX ρ ((chebPoly n.K cx n.a n.b (ekB n i) : EOdd ρ) : XP ρ)).2) + omegaL ρ h := by abel
+      rw [e2']
+      exact (norm_add_le _ _).trans (by linarith)
+    exact recenter_ball (Φ := Phi ρ (n.c + n.h * x) ((ω : ℂ) + omegaL ρ h) ((thetaX ρ ((chebPoly n.K cx n.a n.b (n.c + n.h * x) : EOdd ρ) : XP ρ)).1 + yL ρ h))
+      hε' hq0' hq1' (hlipR (_, _) hy1h hw2h) (hresn _ he hde (_, _) hy1h hw2h) hd0 hrad'
+  · have hFN := cell_norms1 (P := Icc (n.a : ℝ) n.b) (x₀ := chebPoly n.K cx n.a n.b) (ek := ekB n i) (de := deB n i)
+      (r := n.rows.getD i ⟨0, 0, 0, 0, 0, 0, 0, 0, 0⟩) hρn.symm hω₀ hθ hek0 hde0 hs0 hs1 hw1 hK hε hq0 hq1 hK0
+      hW0 hZ0 hP0 hE0 hρε hqb hbk0 hbk1 hbk (fun e' he' => le_trans (by exact_mod_cast hn.ha) he'.1) hn1 hfix hdE hWb hZb hPb hEb hres
+      hd1 hstep he hde hy1b hw1b hfixE
+    exact ⟨(bd_iff_norm.1 hFN.hY).trans hcov.nY, (bd_iff_norm.1 hFN.hc).trans hcov.cn, (bd_iff_norm.1 hFN.hZ).trans hcov.Zn,
+      (bd_iff_norm.1 hFN.hG).trans hcov.Gn, (bd_iff_norm.1 hFN.hE).trans hcov.nE⟩
+
+end Node
+
 end DSS.NKHypCurv5
