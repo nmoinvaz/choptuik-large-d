@@ -241,3 +241,5 @@ import DSS.StripDiagStep3
 
 import DSS.MainEchoFreeLemmas
 import DSS.MainEchoFree
+
+import DSS.HorizonExponent

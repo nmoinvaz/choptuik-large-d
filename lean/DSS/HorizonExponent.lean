@@ -479,6 +479,185 @@ theorem m_decomp {T n : ℝ} {g p m mP : ℝ → ℝ} (hT : 0 < T) (hg : Continu
   linarith
 
 
+theorem eps_mul {n x : ℝ} (hx : x < 1) : eps n x * (1 - x) = n / 2 - 1 + x := by
+  unfold eps
+  have : (1 - x) ≠ 0 := by linarith
+  field_simp
+
+/-- Item 6: `ε < 0 ↔ D < 4 − 2x` (`n = D − 2`). -/
+theorem eps_neg_iff {D x : ℝ} (hx : x < 1) : eps (D - 2) x < 0 ↔ D < 4 - 2 * x := by
+  have h := eps_mul (n := D - 2) hx
+  have h1 : 0 < 1 - x := by linarith
+  constructor
+  · intro he
+    have := mul_neg_of_neg_of_pos he h1
+    linarith
+  · intro hD
+    by_contra hc
+    push Not at hc
+    have := mul_nonneg hc h1.le
+    linarith
+
+/-- Item 6: `ε = 0 ↔ D = 4 − 2x`. -/
+theorem eps_zero_iff {D x : ℝ} (hx : x < 1) : eps (D - 2) x = 0 ↔ D = 4 - 2 * x := by
+  have h := eps_mul (n := D - 2) hx
+  have h1 : 0 < 1 - x := by linarith
+  constructor
+  · intro he
+    rw [he, zero_mul] at h
+    linarith
+  · intro hD
+    have : eps (D - 2) x * (1 - x) = 0 := by rw [h]; linarith
+    exact (mul_eq_zero.1 this).resolve_right h1.ne'
+
+/-- Item 6: `ε > −1/2` for `D > 3` and `0 ≤ x < 1`. -/
+theorem eps_gt_neg_half {D x : ℝ} (hx0 : 0 ≤ x) (hx : x < 1) (hD : 3 < D) : -1 / 2 < eps (D - 2) x := by
+  have h := eps_mul (n := D - 2) hx
+  have h1 : 0 < 1 - x := by linarith
+  by_contra hc
+  push Not at hc
+  have := mul_le_mul_of_nonneg_right hc h1.le
+  nlinarith
+
+/-- Item 6: `ε ≥ 0` for `D ≥ 4`. -/
+theorem eps_nonneg {D x : ℝ} (hx0 : 0 ≤ x) (hx : x < 1) (hD : 4 ≤ D) : 0 ≤ eps (D - 2) x := by
+  have h := eps_mul (n := D - 2) hx
+  have h1 : 0 < 1 - x := by linarith
+  by_contra hc
+  push Not at hc
+  have := mul_neg_of_neg_of_pos hc h1
+  linarith
+
+/-- Item 6: `ε > 0` for `D > 4` or `x > 0` (with `D ≥ 4`). -/
+theorem eps_pos {D x : ℝ} (hx0 : 0 ≤ x) (hx : x < 1) (hD : 4 ≤ D) (hs : 4 < D ∨ 0 < x) :
+    0 < eps (D - 2) x := by
+  have h := eps_mul (n := D - 2) hx
+  have h1 : 0 < 1 - x := by linarith
+  by_contra hc
+  push Not at hc
+  have := mul_nonpos_of_nonpos_of_nonneg hc h1.le
+  rcases hs with hs | hs <;> linarith
+
+/-- Item 6, general form: if `K ≥ c₁ exp (κ s)` for `s ≥ 0` with `κ > 0` and `ε > −1/2`, then
+`(K^(−ε))² / K` is integrable on `[0, ∞)`. -/
+theorem slope_sq_integrable_gen {K : ℝ → ℝ} {c₁ κ ε : ℝ} (hKc : Continuous K) (hpos : ∀ s, 0 < K s)
+    (hc₁ : 0 < c₁) (hκ : 0 < κ) (hlow : ∀ s, 0 ≤ s → c₁ * Real.exp (κ * s) ≤ K s) (hε : -1 / 2 < ε) :
+    IntegrableOn (fun s => (K s ^ (-ε)) ^ 2 / K s) (Ici 0) := by
+  set a : ℝ := -(2 * ε + 1) with ha
+  have hneg : a < 0 := by rw [ha]; linarith
+  have hexp : ∀ s, (K s ^ (-ε)) ^ 2 / K s = K s ^ a := by
+    intro s
+    have hk := hpos s
+    have e : K s ^ a = K s ^ (-ε) * K s ^ (-ε) * K s ^ (-1 : ℝ) := by
+      rw [← Real.rpow_add hk, ← Real.rpow_add hk, ha]; congr 1; ring
+    rw [e, Real.rpow_neg_one, sq, div_eq_mul_inv]
+  simp_rw [hexp]
+  have hint : IntegrableOn (fun s => c₁ ^ a * Real.exp ((κ * a) * s)) (Ioi 0) :=
+    (integrableOn_exp_mul_Ioi (by nlinarith) 0).const_mul _
+  rw [← integrableOn_Ici_iff_integrableOn_Ioi] at hint
+  refine Integrable.mono' hint ?_ ?_
+  · exact (hKc.rpow_const (fun s => Or.inl (hpos s).ne')).aestronglyMeasurable
+  · refine (ae_restrict_iff' measurableSet_Ici).2 (Filter.Eventually.of_forall fun s hs => ?_)
+    have hs0 : 0 ≤ s := hs
+    have hk := hpos s
+    have h1 : c₁ * Real.exp (κ * s) ≤ K s := hlow s hs0
+    have h2 : K s ^ a ≤ (c₁ * Real.exp (κ * s)) ^ a :=
+      Real.rpow_le_rpow_of_nonpos (by positivity) h1 hneg.le
+    rw [Real.norm_eq_abs, abs_of_pos (Real.rpow_pos_of_pos hk _)]
+    refine h2.trans (le_of_eq ?_)
+    rw [Real.mul_rpow hc₁.le (Real.exp_pos _).le, ← Real.exp_mul]
+    congr 2; ring
+
+/-- Item 6: the square of `K^(−ε)` is integrable against `ds/K` on `[0, ∞)` for `D > 3`. -/
+theorem slope_sq_integrable {D T : ℝ} {g K : ℝ → ℝ} (hT : 0 < T) (hg : Continuous g)
+    (hp : Function.Periodic g T) (hx0 : 0 ≤ mean T g) (hx : mean T g < 1) (hD : 3 < D)
+    (hK : ∀ s, HasDerivAt K (K s * (1 - g s)) s) (hpos : ∀ s, 0 < K s) :
+    IntegrableOn (fun s => (K s ^ (-eps (D - 2) (mean T g))) ^ 2 / K s) (Ici 0) := by
+  obtain ⟨c₁, c₂, hc₁, _, hb⟩ := K_bounds hT hg hp hK hpos
+  exact slope_sq_integrable_gen (c₁ := c₁) (κ := 1 - mean T g)
+    (continuous_iff_continuousAt.2 fun s => (hK s).continuousAt) hpos hc₁ (by linarith)
+    (fun s _ => (hb s).1) (eps_gt_neg_half hx0 hx hD)
+
+/-- The difference of two solutions of the forced equation solves the free equation. -/
+theorem diff_hom {n : ℝ} {g p m mP : ℝ → ℝ}
+    (hmP : ∀ s, HasDerivAt mP ((1 - g s - n / 2) * mP s - n / 2 * p s) s)
+    (hm : ∀ s, HasDerivAt m ((1 - g s - n / 2) * m s - n / 2 * p s) s) (s : ℝ) :
+    HasDerivAt (fun s => m s - mP s) ((1 - g s - n / 2) * (m s - mP s)) s := by
+  have := (hm s).sub (hmP s)
+  convert this using 1; ring
+
+/-- The note's `m_s = m − g m − (n/2)(p + m)` is `(1 − g − n/2) m − (n/2) p`. -/
+theorem note_form (n g p m : ℝ) : m - g * m - n / 2 * (p + m) = (1 - g - n / 2) * m - n / 2 * p := by
+  ring
+
+/-- Item 7, the capstone: the limit system of the note as `K → ∞` (`p` of `τ − s` alone, so `T`-periodic in `s`). With
+`n = D − 2` (no sign condition on `n` is used), `x` the mean of `2 p²` and `x < 1` (`hx`, a number of the note, not proved here):
+the mean of `g` is `x ≥ 0`; `K` is `exp ((1 − x) s)` times a positive periodic function; `1 + ε = (D − 2)/(2 (1 − x))`;
+for `D ≠ 4 − 2x` there is exactly one periodic solution of the forced equation for `m`; the difference of any two solutions
+of that equation, when it is not 0, has `|m − m_P| K^ε` between two positive constants and `ε` is the only exponent with
+that property; the signs of `ε`; and `∫₀^∞ (K^(−ε))² / K < ∞` for `D > 3`. -/
+theorem horizon_exponent {D T x : ℝ} {g p b K : ℝ → ℝ} (hT : 0 < T)
+    (hg : Continuous g) (hgp : Function.Periodic g T) (hpc : Continuous p) (hpp : Function.Periodic p T)
+    (hbpos : ∀ s, 0 < b s) (hbper : Function.Periodic b T)
+    (hbd : ∀ s, HasDerivAt b (b s * (2 * p s ^ 2 - g s)) s)
+    (hK : ∀ s, HasDerivAt K (K s * (1 - g s)) s) (hKpos : ∀ s, 0 < K s)
+    (hxdef : x = mean T (fun s => 2 * p s ^ 2)) (hx : x < 1) :
+    mean T g = x ∧ 0 ≤ x ∧
+    (∃ q : ℝ → ℝ, Continuous q ∧ Function.Periodic q T ∧ (∀ s, 0 < q s) ∧
+      ∀ s, K s = Real.exp ((1 - x) * s) * q s) ∧
+    (∃ c₁ c₂ : ℝ, 0 < c₁ ∧ c₁ ≤ c₂ ∧ ∀ s, c₁ * Real.exp ((1 - x) * s) ≤ K s ∧
+      K s ≤ c₂ * Real.exp ((1 - x) * s)) ∧
+    1 + eps (D - 2) x = (D - 2) / (2 * (1 - x)) ∧
+    (D ≠ 4 - 2 * x → ∃! mP : ℝ → ℝ, Function.Periodic mP T ∧
+      ∀ s, HasDerivAt mP (mP s - g s * mP s - (D - 2) / 2 * (p s + mP s)) s) ∧
+    (∀ m mP : ℝ → ℝ,
+      (∀ s, HasDerivAt mP (mP s - g s * mP s - (D - 2) / 2 * (p s + mP s)) s) →
+      (∀ s, HasDerivAt m (m s - g s * m s - (D - 2) / 2 * (p s + m s)) s) →
+      (∃ s₀, m s₀ ≠ mP s₀) →
+      (∃ a b : ℝ, 0 < a ∧ ∀ s, a ≤ |m s - mP s| * K s ^ eps (D - 2) x ∧
+        |m s - mP s| * K s ^ eps (D - 2) x ≤ b) ∧
+      ∀ δ : ℝ, (∃ a b : ℝ, 0 < a ∧ ∀ s, 0 ≤ s → a ≤ |m s - mP s| * K s ^ δ ∧
+        |m s - mP s| * K s ^ δ ≤ b) → δ = eps (D - 2) x) ∧
+    (eps (D - 2) x < 0 ↔ D < 4 - 2 * x) ∧ (eps (D - 2) x = 0 ↔ D = 4 - 2 * x) ∧
+    (3 < D → -1 / 2 < eps (D - 2) x) ∧ (4 ≤ D → 0 ≤ eps (D - 2) x) ∧
+    (4 ≤ D → (4 < D ∨ 0 < x) → 0 < eps (D - 2) x) ∧
+    (3 < D → IntegrableOn (fun s => (K s ^ (-eps (D - 2) x)) ^ 2 / K s) (Ici 0)) := by
+  have hmean : mean T g = x := by rw [hxdef]; exact mean_g_eq hg hpc hbpos hbper hbd
+  have hx0 : 0 ≤ x := by rw [hxdef]; exact mean_nonneg hT
+  have hforms : ∀ (n : ℝ) (m : ℝ → ℝ), (∀ s, HasDerivAt m (m s - g s * m s - n / 2 * (p s + m s)) s) →
+      ∀ s, HasDerivAt m ((1 - g s - n / 2) * m s - n / 2 * p s) s := by
+    intro n m h s
+    have := h s
+    rwa [note_form] at this
+  refine ⟨hmean, hx0, ?_, ?_, one_add_eps hx, ?_, ?_, eps_neg_iff hx, eps_zero_iff hx,
+    fun h3 => eps_gt_neg_half hx0 hx h3, fun h4 => eps_nonneg hx0 hx h4,
+    fun h4 h5 => eps_pos hx0 hx h4 h5, fun h3 => ?_⟩
+  · have := K_form hT hg hgp hK hKpos
+    rwa [hmean] at this
+  · have := K_bounds hT hg hgp hK hKpos
+    rwa [hmean] at this
+  · intro hD4
+    have hlam : (D - 2) / 2 - 1 + mean T g ≠ 0 := by
+      rw [hmean]; intro h; apply hD4; linarith
+    have := periodic_unique (n := D - 2) hT hg hgp hpc hpp hlam
+    obtain ⟨mP, ⟨hper, hsol⟩, huniq⟩ := this
+    refine ⟨mP, ⟨hper, fun s => ?_⟩, fun m' ⟨hper', hsol'⟩ => huniq m' ⟨hper', hforms _ m' hsol'⟩⟩
+    have := hsol s
+    rwa [← note_form] at this
+  · intro m mP hmP hm hfree
+    have hmP' := hforms _ mP hmP
+    have hm' := hforms _ m hm
+    have hd := diff_hom hmP' hm'
+    have hx' : mean T g < 1 := by rw [hmean]; exact hx
+    have hfμ : ∃ s₀, m s₀ - mP s₀ ≠ 0 := hfree.imp fun s hs => sub_ne_zero.2 hs
+    refine ⟨?_, fun δ hδ => ?_⟩
+    · have := exponent_bounded hT hg hgp hx' hK hKpos hd hfμ
+      rwa [hmean] at this
+    · have := exponent_unique (δ := δ) hT hg hgp hx' hK hKpos hd hfμ hδ
+      rwa [hmean] at this
+  · have := slope_sq_integrable hT hg hgp (by rw [hmean]; exact hx0) (by rw [hmean]; exact hx) h3 hK hKpos
+    rwa [hmean] at this
+
 end
 
 end DSS.HorizonExponent
