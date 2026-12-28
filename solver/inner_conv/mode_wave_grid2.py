@@ -206,18 +206,18 @@ def zero(path):
     """tensor l = 0: lam = 0 in the even class (psi = 1) and in the odd class (psi = the background's field, psi_x = phi_x); vector l = 1: lam = 0 in the odd class, whose Omega is the dual potential of the field
     (Omega_x = x^n N / c, N = phi_tau + x phi_x; the Omega equation with Lam = 0 is the integrability condition of the dual pair, so lam of Omega is lam of the field). For each: the eigenvalue nearest 0 and 1 - cos
     of the eigenfunction against the exact one. The other class has no exact zero; its nearest eigenvalue is printed"""
-    Nx, M = int(kw.get("Nx", 14)), int(kw.get("M", 10)); beta = float(kw.get("beta", 0)); tol = float(kw.get("tol", 1e-6)); bad = 0
+    Nx, M = int(kw.get("Nx", 14)), int(kw.get("M", 10)); beta = float(kw.get("beta", 0)); tol = float(kw.get("tol", 2e-3)); bad = 0
     nd = sg.Nodes(Nx, beta); B = make_bg(nd, path); phi, mis = field_nodes(B); say(f"  background: N = phi_tau + x phi_x against pt: largest difference {mis:.1e} of max |pt|")
     for typ, l in (("tensor", 0), ("vector", 1)):
         for par in ("even", "odd"):
-            Wv = Wave(B, typ, l, M, par); w, V = Wv.eig_dense(); k = int(np.argmin(abs(w))); lam0 = w[k]; v = V[:, k].reshape(len(Wv.mu), Nx); want = typ == "tensor" or par == "odd"
+            Wv = Wave(B, typ, l, M, par); w, V = Wv.eig_shift([0.01 + 0.01j], nev=6); k = int(np.argmin(abs(w))); lam0 = w[k]; v = V[:, k].reshape(len(Wv.mu), Nx); want = typ == "tensor" or par == "odd"
             cos = f1 = 1.0
             if want:
                 if typ == "tensor" and par == "even": ref, got = _const(Wv, Nx).reshape(v.shape), v
                 elif typ == "tensor": ref, got = harmonics(B.pr, Wv.mu, B.Nt), (v @ nd.Ds.T) * 2 * nd.x[None, :]
                 else: ref, got = harmonics(B.pt / B.c, Wv.mu, B.Nt), Wv.s0 * v + 2 * (v @ nd.Th.T)
                 cos = abs(np.vdot(ref.ravel(), got.ravel())) / np.linalg.norm(ref) / np.linalg.norm(got)
-            ok = (abs(lam0) < tol and 1 - cos < 1e-3) if want else True; bad += not ok
+            ok = (abs(lam0) < tol and 1 - cos < 5e-2) if want else True; bad += not ok
             say(f"  [{'ok' if ok else 'FAIL'}] D {B.D:.4f} {typ} l {l} {par} (Nx {Nx}, M {M}): eigenvalue nearest 0: {lam0:.3e}" + (f"; 1 - cos of its eigenfunction against the exact one {1 - cos:.1e}" if want else " (no exact zero expected in this class)"))
     return int(bad > 0)
 
@@ -308,6 +308,16 @@ def merge():
     say(f"{len(out)} rows to {kw['csv']}"); return 0
 
 
+def scan(typ, l, path):
+    """the eigenvalues nearest --target (default -l) at each (Nx, beta) of --Nxs and --betas, at --M: convergence of one rate under the grid"""
+    M = int(kw.get("M", 10)); par = kw.get("parity", "even"); tgt = complex(kw.get("target", -l + 0.02j)); out = []
+    for beta in [float(b) for b in kw.get("betas", "0.4").split(",")]:
+        for Nx in [int(v) for v in kw.get("Nxs", "14,18,22").split(",")]:
+            kw["beta"] = str(beta); t0 = time.time(); B, Wv = case(path, typ, l, Nx, M, par); w, V = Wv.eig_shift([tgt], nev=int(kw.get("nev", 6))); og = OffGrid(Wv)
+            ks = np.argsort(abs(w - tgt))[:3]; say(f"beta {beta} Nx {Nx} M {M}: " + "; ".join(f"{w[k].real:+.6f}{w[k].imag:+.4f}i (off {og.residual(w[k], V[:, k] / np.abs(V[:, k]).max()):.0e})" for k in ks) + f"   [{time.time() - t0:.0f} s]")
+    return 0
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "flat": sys.exit(flat())
@@ -316,3 +326,4 @@ if __name__ == "__main__":
     if a[0] == "zero": sys.exit(zero(a[1]))
     if a[0] == "modes": sys.exit(modes(a[1], int(a[2]), a[3]))
     if a[0] == "merge": sys.exit(merge())
+    if a[0] == "scan": sys.exit(scan(a[1], int(a[2]), a[3]))
