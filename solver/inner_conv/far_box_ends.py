@@ -428,6 +428,22 @@ def check():
     say(s1["ok"] and not s2["ok"], "dist + kappa r <= r_u: equality passes, one hundredth more fails")
     kk = kappa_star(dict(J=90, M=29, lam=0.8), dict(J=90, M=33, lam=0.799969)); say(abs(kk - 1.6008) < 5e-4, f"kappa new (M 29, 0.8) -> old (M 33, 0.799969): {kk:.4f} (A_far_box.md 5.6: 1.6008)")
     kl = fj.kappa_l1(dict(J=90, M=29, lam=0.8, J0=90)); say(abs(kl - 59.154) < 5e-3, f"kappa new -> l1: {kl:.3f} (A_far_box.md 5.6: 59.154)")
+    od = dict(proof="planted", norm="star", rho="1/25", J=90, M=33, J0=90, lam=0.8, r=1e-9, r_unique=1e-8, center_sha256="0" * 64); nw = dict(rho="41/1024", J=90, M=29, J0=90, lam=0.8)
+    for name, nw_, dec in (("rho_new 1/25 against an old 41/1024", dict(nw, rho="1/25"), {"rho": "1/25"}), ("J0 45 against 90", dict(nw, J0=45), {}), ("old M declared 29", nw, {"M": 29}), ("old J declared 80", nw, {"J": 80}),
+                           ("old lambda declared 0.7", nw, {"lam": 0.7}), ("old rho declared 1/30", nw, {"rho": "1/30"})):
+        o2 = dict(od, rho="41/1024") if name.startswith("rho_new") else od
+        try: refuse_unless_belongs(name, nw_, o2, dec); got = False
+        except Refused: got = True
+        say(got, f"refused: {name}")
+    try: refuse_unless_belongs("same", nw, od, {"M": 33, "J": 90, "J0": 90, "lam": 0.8, "rho": "1/25"}); got = True
+    except Refused: got = False
+    say(got, "the declared fields of the proof itself are accepted")
+    import tempfile
+    with tempfile.NamedTemporaryFile(suffix=".npz") as f:
+        f.write(b"not the center"); f.flush()
+        try: end_verdict("sha", dict(old_center=dict(path=f.name, kind="conv"), new_center=dict(path=f.name, kind="conv")), nw, od, Fraction(1, 98), Fraction(1, 10 ** 15)); got = False
+        except Refused: got = True
+    say(got, "refused: an old center whose sha256 is not the proof's")
     for name, want, what, got in planted_ends(): say(got == want, f"planted end '{name}': join {'holds' if got else 'does not hold'} ({what}); expected {'to hold' if want else 'not to hold'}")
     print("exit", 1 if FAILS else 0)
     return 1 if FAILS else 0
