@@ -12,13 +12,28 @@ import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Algebra.Order.Antidiag.Prod
 
 /-!
-# The sharper bound of the second derivative (`nk_point.py` `curvature`, `grow`, `slope`; #1329, leancurv2, rows 118 and on)
+# The sharper bound of the second derivative (`nk_point.py` `curvature`, `grow`, `slope`; #1329, leancurv2, proof/FORMAL.md rows 118 to 122)
 
-`NKHypCurv.lean` (row 102) bounds the second derivative by Cauchy's estimate, `C = 4M/(r₂ − r)²`. The program takes instead a majorant `S(t) = Σ sₖ tᵏ`, `sₖ ≥ 0`, of the map
-`X′K(x₀ + h)` and `C = 2 (S(t) − S(0) − t S′(0))/(t − r)²` (proof/A_all.md section 6, "Second derivative").
+`NKHypCurv.lean` (row 102) bounds the second derivative by Cauchy's estimate, `C = 4M/(r₂ − r)²`. The program takes instead a majorant `S(t) = Σ sₖ tᵏ`, `sₖ ≥ 0`, of the map `X′K(x₀ + h)`
+and `C = 2 (S(t) − S(0) − t S′(0))/(t − r)²` (proof/A_all.md section 6, "Second derivative"). This file proves the arguments of that paragraph.
 
-* `curv_scalar` (item 1): for `sₖ ≥ 0`, `0 ≤ r < t` and `Σ sₖ tᵏ` summable, `Σ k(k−1) sₖ r^(k−2) ≤ 2 (S(t) − s₀ − t s₁)/(t − r)²`; `curv_scalar_bound` with an upper bound for `S(t)`,
-  lower bounds for `s₀`, `s₁`, and any `C` at least the right side (the program's arithmetic).
+* **Item 1.** `curv_scalar`: `Σ k(k−1) sₖ r^(k−2) ≤ 2 (S(t) − s₀ − t s₁)/(t − r)²` for `sₖ ≥ 0`, `0 ≤ r < t`, `Σ sₖ tᵏ` summable (from `k(k−1) r^(k−2)(t−r)² ≤ 2 tᵏ`, `term_le`, the binomial theorem).
+  `curv_scalar_bound`: with an upper bound for `S(t)`, lower bounds for `s₀`, `s₁` and any `C` at least the right side, as the program does. `curv_scalar_factor_sharp`: the `2` cannot be `1`.
+* **Item 2.** `second_diff_series`: `V`, `W` normed spaces over `ℂ`, `W` complete, `f (x₀ + h) = Σ pₖ (h, …, h)` for `‖h‖ < t` with `pₖ` a continuous `k`-linear map, **not assumed symmetric**, and
+  **`‖pₖ‖ ≤ sₖ` for the `k`-linear map** (`FormalMultilinearSeries`): `‖Df(x)u − Df(x₀)u‖ ≤ (Σ k(k−1) sₖ r^(k−2)) ‖x − x₀‖ ‖u‖` for `‖x − x₀‖ ≤ r < t`. `second_diff_C`: with the program's `C`.
+  `second_diff_power_series`: the same from Mathlib's `HasFPowerSeriesOnBall`. The proof differentiates the series term by term (`hasSum_fderiv_series`, `hasFDerivAt_tsum_of_isPreconnected`); the term `h ↦ pₖ(h, …, h)` has the
+  derivative `u ↦ Σᵢ pₖ(h, …, u, …, h)` (`diagDeriv`), and `pₖ(0, …, u, …, 0)` vanishes for `k ≠ 1`. The center `x₀` is used: the bound compares `Df(x)` with `Df(x₀)` (as `hcurv` does), so it does not need the
+  two-point form `‖Df(x) − Df(y)‖ ≤ S″(r) ‖x − y‖`.
+  `one_direction_not_enough`: a bound on the homogeneous part `h ↦ pₖ(h, …, h)` along one direction does NOT give the bound: on `ℓ¹` of dimension two `f(h) = h₀ h₁` has `|f(h)| ≤ ¼ ‖h‖²` (so `s₂ = ¼`,
+  `S″ = ½`), but `Df(e₀) e₁ − Df(0) e₁ = 1` (the polarization constant of `ℓ¹` at `k = 2` is `2`).
+* **Item 3.** `HasMaj f x₀ t s` (`f (x₀ + h) = Σ pₖ (h, …, h)` on `‖h‖ < t`, `‖pₖ‖ ≤ sₖ`) in a complete normed commutative algebra `A` over `ℂ` (`‖1‖ = 1` for powers and exp): sums (`hasMaj_add`), constants (`hasMaj_const`), scalar multiples
+  (`hasMaj_smul`), larger coefficients (`hasMaj_mono`), products with the Cauchy product `cauchy s s'` (`hasMaj_mul`; the product of two `k`-linear maps is built with `ContinuousMultilinearMap.uncurrySum`, `mulTerm`),
+  powers (`hasMaj_pow`, `cpow`), convergent sums of majorized functions (`hasMaj_tsum`), the exponential with the constant part included (`hasMaj_exp`, `expMaj`, whose sum at `t` is `exp (Σ sₖ tᵏ)`,
+  `hasSum_expMaj`), the factor `1/(D₀ + c δ(x − x₀))` with `δ` a linear form of norm at most one (`hasMaj_inv_affine`: majorant `‖D₀‖⁻¹ θᵏ` for `‖c‖ ≤ ‖D₀‖ θ`, sum `‖D₀‖⁻¹/(1 − θ t)`; for `D₀ = a + iμω₀`,
+  `c = iμ`, `θ = 1/ω₀` it is `1/(1 − t/ω₀)` times the norm), a scalar function inside the algebra (`hasMaj_algebraMap`). `second_diff_maj` chains `HasMaj` with item 2.
+* **Item 4.** `implicit_series`: `φᵢⱼ ∈ [0, ∞]`, `Φ(t, d) = Σ φᵢⱼ tⁱ dʲ`; if `Φ(t, D) ≤ D` (`grow`'s test `step(d) ≤ d`) the least power series solution of `E = Φ(X, E)` (the limit of the iterates from
+  `0`, a fixed point, below every other one: `TE φ e = e`, `e ≤ e'` when `TE φ e' ≤ e'`) has `Σ Eₖ tᵏ ≤ D`. Coefficients and sums are in `[0, ∞]`, so no summability is assumed. What it does not do: it does not
+  show that the coefficients of the field `E` of the certificate are bounded by those of this series, nor that `grow`'s `step` is of this form with `φᵢⱼ ≥ 0` (the expansion of `maj`, `exp`, `Z(d)` in `d`).
 -/
 
 set_option linter.unusedSectionVars false

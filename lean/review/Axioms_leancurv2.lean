@@ -2,7 +2,7 @@ import DSS.NKMajorant
 import DSS.NKHypCurv2
 
 /-!
-Axioms of the theorems of `DSS/NKMajorant.lean`, `DSS/NKHypCurv2.lean` (#1329, leancurv2, proof/FORMAL.md rows 118 to 123). Run from `lean/` after `lake build`:
+Axioms of the theorems of `DSS/NKMajorant.lean`, `DSS/NKHypCurv2.lean` (#1329, leancurv2, proof/FORMAL.md rows 118 to 122). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leancurv2.lean
 

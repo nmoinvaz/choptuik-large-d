@@ -2,7 +2,7 @@ import DSS.NKHypCurv
 import DSS.NKMajorant
 
 /-!
-# `hcurv` with the majorant of `X′K` (`nk_point.py` `curvature`, `grow`, `slope`; #1329, leancurv2, row 123)
+# `hcurv` with the majorant of `X′K` (`nk_point.py` `curvature`, `grow`, `slope`; #1329, leancurv2, proof/FORMAL.md row 122)
 
 `hcurv_of_majorant` is `NKHypCurv.hcurv_of_nodes` with `C = 2 (S(t) − S(0) − t S′(0))/(t − r)²` in place of Cauchy's `4M/(r₂ − r)²`. What replaces the bound `M` of `X′K` on the ball of radius `r₂` is the majorant of
 `gK` (`= X′K` of the node's field, as a function of `y` near the center): at each node, `gK(x₀ + h) = Σₖ pₖ(h, …, h)` for `‖h‖ < r₂` with `pₖ` continuous `k`-linear and `‖pₖ‖ ≤ sₖ`, `sₖ ≥ 0`. That is the hypothesis `hmaj`

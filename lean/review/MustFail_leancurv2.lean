@@ -2,7 +2,7 @@ import DSS.NKMajorant
 import DSS.NKHypCurv2
 
 /-!
-#1329 (leancurv2, proof/FORMAL.md rows 118 to 123): for every theorem of `DSS/NKMajorant.lean`, `DSS/NKHypCurv2.lean`, a copy `wrong_<name>` whose
+#1329 (leancurv2, proof/FORMAL.md rows 118 to 122): for every theorem of `DSS/NKMajorant.lean`, `DSS/NKHypCurv2.lean`, a copy `wrong_<name>` whose
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
