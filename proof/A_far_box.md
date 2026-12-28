@@ -295,6 +295,32 @@ added). For an analytic f bounded by B on the ellipse of ρ, f is P plus a tail 
 at d), so sup |f| ≤ (M + ε)/cos(πd/2N) + ε (far_box_plan.box_from_nodes). The program checks it on the extremal
 polynomial T_d, on 1/(1.6 − s), and on random complex matrix polynomials (mutation `nofactor` exit 1).
 
+**4.3b Lemma S (a sum of norms before the maximum).** Let P_1, …, P_m be matrix polynomials of degree at most d < N in s,
+and p_j ≥ 0 fixed numbers. Then
+
+    sup_s Σ_j p_j |P_j(s)|₂  ≤  max_i Σ_j p_j |P_j(s_i)|₂ / cos(πd/2N),
+
+and the same holds with the Euclidean combination (Σ_j (p_j |P_j|₂)²)^{1/2} in place of the sum. *Proof.* p|P|₂ = max over
+unit vectors x, y of Re y*Px, so Σ_j p_j |P_j(s)|₂ is the maximum over unit vectors (x_j, y_j), j = 1…m, of Re Σ_j p_j
+y_j*P_j(s)x_j. For one fixed choice of the vectors this is the real part of a scalar polynomial of degree at most d, and
+Lemma B (Ehlich–Zeller) bounds its values on [−1, 1] by its node maximum over cos(πd/2N), which is at most the node
+maximum of the sum. Taking the maximum over the vectors gives the claim. The Euclidean combination is the maximum over
+fixed unit weights u_j ≥ 0 of Σ_j u_j p_j |P_j|₂, which is a maximum of sums of this kind. ∎ For analytic f_j bounded by
+B_j on the ellipse of ρ, the tails are ε_j = 2B_jρ^{−d}/(ρ − 1) as in 4.3, and with ε = Σ_j p_j ε_j
+
+    sup_s Σ_j p_j |f_j(s)|  ≤  (max_i Σ_j p_j |f_j(s_i)| + ε) / cos(πd/2N) + ε.
+
+*Conditions.* The weights p_j are the same numbers at every node, and so are λ and the weights of the norm. Z₁ = a +
+hypot(b_N, b_Q)/λ and Z₂ = λc + (d_N² + D2² + d_H²)^{1/2} are of this form at a fixed λ, with b_Q, D2 and d_H taken as
+their own suprema where they are constants of the box. A factor that depends on e (a†·K Z̃₂ in C, the terms of R) is not
+of this form: it takes its own maximum, or goes inside one of the norms. The use of sums for products of two
+e-dependent norms would need polynomials of degree 2d and is not made. The program far_box_sum.py check plants two
+families, one rising and one falling in s (true sup 2.0000; sum first 2.1872 at N 49 and 2.2252 at N 45; the sum of the
+separate maxima 3.0616 and 3.1147), random matrix polynomials of the degrees 8, 13 and 20 and the extremal polynomials T_d
+(*numerical evidence* of the bound, the proof is above). Mutations: `nofactor` (the factor 1/cos dropped) exits 1
+and `max_of_sums` (the sum of the separate maxima, which is valid but loose, compared as if it were the sum's bound)
+exits 1.
+
 **4.4 Lemma R (the defect over the box).** Put g(e) = X′(e)F(x₀(e); e). Since F(x*(e); e) = 0, g = X′(F(x₀) − F(x*))
 and, along the segment from x* to x₀, X′F′(x) = 1 − (1 − X′F′(x)), whose second term is at most Z + C|x − x₀|_* in
 |·|_*. So, with τ(e) = |x₀(e) − x*(e)|_*,
