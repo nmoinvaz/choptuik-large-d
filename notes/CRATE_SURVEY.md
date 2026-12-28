@@ -132,6 +132,10 @@ These are forecasts from each line's own discs (13:01 UTC). In use since 13:34 U
 
 ### 4.3 `ladder_newton_n.cpp`: a stop at 10⁻⁶, and first steps with float64 parts
 
+Since 2026-12-27 the program is the Rust crate `solver/inner_conv/ladder` (multidouble =10.8.0, `Cargo.toml`), which has
+both options (`tol=`, `f64=0|1`, off by default) and replaces the C++ files; its timing is in
+[CONVERGENT_SERIES.md](CONVERGENT_SERIES.md). The numbers below are the C++ program's.
+
 *The stop.* The program ends at the first step below its tolerance, 10⁻¹² by default. Its error after a step s is about
 s². In the logs of two walks the steps that came after one below 10⁻⁶ were at most 3.7×10⁻¹².
 

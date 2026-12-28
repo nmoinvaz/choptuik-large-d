@@ -105,6 +105,7 @@ n^0.31), `nolip_rec` (record without the contraction), `nolip` (Lipschitz matrix
   2.08×10⁻¹³, not the L₀ = 20 record's 3.4×10⁻⁴); the ln n = 73 row's d_H1 is to be rerun with it; rows 82 to 100 are
   unchanged."
 - **B7_M3.md** row "B8(3), LC(3), J-arc": "certified; J-arc *certified* (J_arc.md; no reader of `jarc_cert.py`)".
+  Later: B7_M3.md's row says "2 readers" ([J_arc_review.md](J_arc_review.md), F950).
   **B7_M3_complex.md** 5: "the J-arc is *certified* at b = 2×10⁻⁹". **B3_scope.md** 17.5 H1 and **notes/PROOF_QUEUE.md**
   P2: "J-arc(M) certified (J_arc.md); sampled second implementation".
 ## 9. Not done, reproduce

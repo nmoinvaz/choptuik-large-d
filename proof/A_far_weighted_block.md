@@ -18,7 +18,8 @@ far_weighted_whole.py on the same section, within 2.3×10⁻⁶ of it for a†, 
 for the full case is *numerical evidence* from the enclosure of c90_73 and from the three runs: **it would close, with Z
 0.79 to 0.84 and a margin of 8 to 12 on the defect, but not with the box of the float64 run.** The strip σ ≤ 0.19, the
 most that the enclosure of far_weighted_cert.py holds, replaces σ 0.32, so the columns must go to M2 160 (not 127), the
-rows to harmonic 210 (not 141) and the powers to J + 50 (not J + 12). Nothing of this was run at full size. (Run since: section 8 closes, F1171.)
+rows to harmonic 210 (not 141) and the powers to J + 50 (not J + 12). Nothing of this was run at full size. (Run
+since: section 8 closes, F1171.)
 
 ## 1. The plan
 
@@ -150,7 +151,8 @@ Since then: the run is section 8 (F1171), and D2, dH and K Z̃₂ at c90_73r are
 
 *Certified* only on the small case and only given Lemma R, the strip lemmas, Higham's theorem *(unverified)* and
 LAPACK's Cholesky (blocked, assumed to obey it); the float sums carry a 10⁻⁹ margin as in the cert note. Not done: the
-full run (done: section 8), D2/dH/Z̃₂ for the new boxes (done: section 7, far_weighted_cert.csv), a second implementation of the
+full run (done: section 8), D2/dH/Z̃₂ for the new boxes (done: section 7, far_weighted_cert.csv), a second
+implementation of the
 full case (still open: A_all.md, "no second program for the block's bounds"). Raw output: folder I89-farblock-sprite
 (JSON of the three cases, logs, the two enclosures) of the second raw-data repository.
 
