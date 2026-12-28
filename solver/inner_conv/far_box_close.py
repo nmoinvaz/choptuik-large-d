@@ -2,7 +2,7 @@
 """far_box_close.py: the closing test of the box certificate, in balls, in the weighted norm (#89, proof/A_far_box.md section 4).
 
     far_box_close.py check [--mutate=norm|nob|nod|noc|nofactor|nofz|own]  planted checks of the test, of the box lemma and of the defect lemma; exit 1 when one fails
-    far_box_close.py box --ea= --eb= --N= --Ks=4,5,6 --J= --M= --Jc= --Mc= --M2q= --cap= --d2= --start=S --tmp=DIR [--out=JSONL] [--mutate=inverse0|center]
+    far_box_close.py box --ea= --eb= --N= --Ks=4,5,6 --J= --M= --Jc= --Mc= --M2q= --cap= --d2= --start=S --tmp=DIR [--out=JSONL] [--defects=JSON, {"node": [R_NODE_i], "rest": [R_REST_i]} from the nodes' 200-bit `far_weighted_defect.py bound`] [--mutate=inverse0|center]
                                                                           the whole test on one piece in float64 (acceptance); exit 1 when no K closes
 
 The test is Lemma 2 of proof/A_all.md in |x|_* = max(|x_B|, lambda ||x_F||_w), |x_B|^2 = ||Y_B||_w^2 + omega^2 (block unknowns), ||x_F||_w the weighted l2 norm of the other coordinates:
@@ -248,6 +248,11 @@ def box():
         most_ = max(getattr(b, nm) for b in nodes_); cn = bp.cheb_coeff_norms(desc([getattr(b, att) for b in nodes_]), bp.opn); v, d, rho, B, eps = bp.ell_bound(most_, cn); cd_info[key] = v
     for b in nodes_: b.Dc = b.Dd = None
     T = lambda s_, K: np.polynomial.chebyshev.chebvander(np.array([s_]), K - 1)[0]; sh = lambda e: 2 * (e - ea) / (eb - ea) - 1
+    if "defects" in KW:
+        dd = json.load(open(KW["defects"])); rnode, rrest = max(dd["node"]), max(dd["rest"]); rsrc = f"{KW['defects']}: max over {len(dd['node'])} nodes"
+        if len(dd["node"]) != N: print(f"FAIL --defects has {len(dd['node'])} nodes, the piece {N}"); return 1
+    else: rnode, rrest, rsrc = bp.R_NODE, bp.R_REST, "D 100 values of far_box_plan (not measured for this box)"
+    print(f"R_NODE {rnode:.3e} R_REST {rrest:.3e}: {rsrc}", flush=True); out.update(R_NODE=rnode, R_REST=rrest, R_source=rsrc)
     variants = [(K, Kb, "base") for K in Ks]
     if KW.get("controls") == "1": variants += [(1, 1, "inverse0")] + [(K, 1, "center") for K in Ks]
     for K, Kc, label in variants:
@@ -261,8 +266,8 @@ def box():
         adag = most["a_dag"] * bp.ez_factor(K - 1, N) if K - 1 < N else np.inf; kz2 = max(b.kz2 for b in nodes_); dH = max(b.dH for b in nodes_)
         bq = [per[i]["a_dag"] * np.sqrt(2) * min(op * np.exp(-g * (M2q + 1 - M)) for op, g in zip(bd.ops, bp.SIGS) if g <= cap + 1e-12) for i, bd in enumerate(nodes_)]; bQ = max(bq) * bp.ez_factor(K - 1, N)
         a = sup["a"] + adag * 4.06e-10; bN = sup["bN"] + adag * 3.93e-10; c = cd_info["c"] + bp.LOSS["c_add"]; dN = cd_info["dN"] + bp.LOSS["d_add"]
-        qd = dict(a=a, adag=adag, bN=bN, bQ=bQ, c=c, dN=dN, d2=d2, dH=dH, kz2=kz2); br = BoxR(nB, nF, Kc, N, bp.R_NODE, bp.R_REST, a); t = closing(qd, br)
-        rec = dict(variant=label, K=K, Kc=Kc, **qd, closes=bool(t is not None and t["ok"]), test=None if t is None else {k: v for k, v in t.items() if k != "arb"}, defect=br.info)
+        qd = dict(a=a, adag=adag, bN=bN, bQ=bQ, c=c, dN=dN, d2=d2, dH=dH, kz2=kz2); br = BoxR(nB, nF, Kc, N, rnode, rrest, a); t = closing(qd, br)
+        rec = dict(variant=label, K=K, Kc=Kc, R_NODE=rnode, R_REST=rrest, R_source=rsrc, R_allowed=None if t is None else t["R"] * t["margin"], **qd, closes=bool(t is not None and t["ok"]), test=None if t is None else {k: v for k, v in t.items() if k != "arb"}, defect=br.info)
         out["K"].append(rec); print(json.dumps(rec, default=float), flush=True)
     if "out" in KW:
         with open(KW["out"], "a") as fh: fh.write(json.dumps(out, default=float) + "\n")
