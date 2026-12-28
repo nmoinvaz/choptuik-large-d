@@ -373,6 +373,43 @@ jobs:
           test $rc -eq 1
           grep -q "text missing.*3.2217019446" "$RUNNER_TEMP/planted_readme.out"
 
+  lean_review:
+    name: Lean statements against the programs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install the pinned packages
+        run: python -m pip install -r requirements.txt
+
+      # Some of these read the text of the solver programs, so a change of a program can break them without touching lean/.
+      - name: Every lean/review check passes
+        run: |
+          one() {
+            log="$RUNNER_TEMP/$(basename "$1").log"
+            python -B "$1" > "$log" 2>&1 && return
+            echo "::error::$1 fails"; grep -E "FAIL|Error" "$log" | head -5; return 1
+          }
+          export -f one
+          ls lean/review/check_*.py | xargs -P 4 -I{} bash -c 'one {}'
+
+      - name: A wrong constant is caught
+        run: |
+          rc=0; python -B lean/review/check_leancurv.py --mutate=prog_curv > mutated.log || rc=$?; test $rc -eq 1
+          grep -q "^FAIL prog_curv" mutated.log
+
   text:
     name: Proof table, README bars, doc index, raw-type files, prose width, import precision
     runs-on: ubuntu-latest
