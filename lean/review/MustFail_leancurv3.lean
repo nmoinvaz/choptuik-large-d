@@ -7,7 +7,7 @@ import DSS.NKHypCurv3
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leancurv3.lean     -- exit 1, with 68 errors
+    lake env lean review/MustFail_leancurv3.lean     -- exit 1, with 72 errors
 
 Made by `review/make_mustfail_leancurv3.py` from the sources.
 -/
@@ -19,6 +19,55 @@ open Finset DSS.NKMajorant
 open scoped ENNReal
 section Main
 variable {V A : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+theorem wrong_fmaj_id (t : ℝ) : ¬ (FMaj (fun (_ : V) (a : A) => a) phiId t) := by
+  have hTE : ∀ e : Sq, TE phiId e = e := fun e => by
+    funext k
+    unfold TE phiId
+    rw [tsum_eq_single (0, 1)]
+    · simp only [ite_true, one_mul]
+      show shE 0 (cpE e 1) k = e k
+      simp only [shE, zero_le, ite_true, Nat.sub_zero, cpE, cE]
+      rw [Finset.sum_eq_single (k, 0)]
+      · simp [oneS]
+      · intro x hx hne
+        have := Finset.mem_antidiagonal.1 hx
+        have h2 : x.2 ≠ 0 := fun h0 => hne (Prod.ext (by omega) h0)
+        simp [oneS, h2]
+      · intro hn; exfalso; exact hn (by simp)
+    · intro ij hij
+      simp [hij]
+  refine ⟨fun a e _ ha => ?_, fun a b e e' _ _ ha hb hab => ?_⟩
+  · rw [hTE]; exact ha
+  · rw [hTE, hTE]; exact hab
+theorem wrong_fmaj_const {g : V → A} {t : ℝ} {s : ℕ → ℝ} (hg : HasMaj g 0 t s) : ¬ (FMaj (fun (h : V) (_ : A) => g h) (phiConst s) t) := by
+  have hs : ∀ k, 0 ≤ s k := by
+    obtain ⟨p, hp, -⟩ := hg
+    exact fun k => (norm_nonneg _).trans (hp k)
+  have hTE : ∀ e : Sq, re (TE (phiConst s) e) = s := fun e => by
+    funext k
+    unfold re TE phiConst
+    rw [tsum_eq_single (k, 0)]
+    · simp only [ite_true]
+      have : shE k (cpE e 0) k = 1 := by simp [shE, cpE, oneS]
+      rw [this, mul_one, ENNReal.toReal_ofReal (hs k)]
+    · intro ij hij
+      by_cases hj : ij.2 = 0
+      · have hi : ij.1 ≠ k := fun h => hij (Prod.ext h hj)
+        have : shE ij.1 (cpE e 0) k = 0 := by
+          simp only [shE, cpE, oneS]
+          split_ifs with h1 h2
+          · omega
+          · rfl
+          · rfl
+        simp [hj, this]
+      · simp [hj]
+  refine ⟨fun a e _ _ => ?_, fun a b e e' _ _ _ _ _ => ?_⟩
+  · rw [hTE]; exact hg
+  · rw [hTE, hTE]
+    have e0 : (fun h : V => g h - g h) = fun _ => (0 : A) := funext fun h => sub_self _
+    rw [e0]
+    refine hasMaj_mono (hasMaj_const (0 : A) (0 : V) t) fun k => ?_
+    simp
 theorem wrong_re_summable {e : Sq} {t : ℝ} (ht : 0 < t) (he : wE (ENNReal.ofReal t) e ≠ ⊤) : ¬ ((∀ k, e k ≠ ⊤) ∧ Summable (fun k => re e k * t ^ k) ∧ ∑' k, re e k * t ^ k = (wE (ENNReal.ofReal t) e).toReal) := by
   have hpos : ∀ k, ENNReal.ofReal t ^ k ≠ 0 := fun k => pow_ne_zero _ (by simpa using ht)
   have hle : ∀ k, e k * ENNReal.ofReal t ^ k ≤ wE (ENNReal.ofReal t) e := fun k => ENNReal.le_tsum (f := fun k => e k * ENNReal.ofReal t ^ k) k

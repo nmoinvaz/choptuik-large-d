@@ -24,7 +24,7 @@ FILES = ["NKMajorantFix", "NKMajorantGrow", "NKHypCurv3"]
 IMPORTS = [f"import DSS.{f}" for f in FILES]
 AXOUT = LEAN / "review" / "Axioms_leancurv3.lean"
 # (file, source modules, errors read off a run)
-PARTS = [("MustFail_leancurv3", FILES, 68, (0, 1000))]
+PARTS = [("MustFail_leancurv3", FILES, 72, (0, 1000))]
 
 
 def sections(files, emit, rng=(0, 10 ** 6)):

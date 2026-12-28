@@ -18,6 +18,8 @@ open Finset DSS.NKMajorant
 open scoped ENNReal
 section Main
 variable {V A : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+#print axioms fmaj_id
+#print axioms fmaj_const
 #print axioms re_summable
 #print axioms norm_le_of_hasMaj
 #print axioms fixed_point_majorant
