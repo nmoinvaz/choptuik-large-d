@@ -35,12 +35,14 @@ program agrees on seven of the states ([CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON
   than about 2.4 the size of solutions 2 to 5 nearly vanishes between D 26 and 31 (1.2×10⁻⁵ to 2.1×10⁻⁵ at the lowest
   dimension solved) and then levels off.
 - **The dip is a near change of sign.** Take the wave as a complex number, its angle measured from the wave on the past
-  light cone (`horizon_phase.py`, 12 cases, one grid each). For solution 3 the angle falls from 53° to 39° between D
-  20.1 and 24.5, is 170° at D 27.9 and falls to 133° at D 39.1. For solution 1 it stays between 53° and −23° from D 16.8
-  to 60.3, and there is no dip. This looks like two waves: one that fades along the curve above, at 39° to 53° in
-  solutions 1, 2 and 3 alike, and a small one that is left at large D, nearly opposite for solution 3 but not for
-  solution 1. The split is a reading of the angles, not a derivation. The step of solution 3's angle is 131°, not 180°,
-  so the wave need not be zero at any real D.
+  light cone (`horizon_phase.py`, 12 cases, each on two grids that agree in all seven stored digits; both grids start
+  from one stored solution, and solution 1 at D 20.04 gives the same from another one,
+  `run 20.043653:32:1 --points=48`). For solution 3 the angle falls from 53° to 39° between D 20.1 and 24.5, is 170° at
+  D 27.9 and falls to 133° at D 39.1. For solution 1 it stays between 53° and −23° from D 16.8 to 60.3, and there is no
+  dip. This looks like two waves: one that fades along the curve above, at 39° to 53° in solutions 1, 2 and 3 alike, and
+  a small one that is left at large D, nearly opposite for solution 3 but not for solution 1. The split is a reading of
+  the angles, not a derivation. The step of solution 3's angle is 131°, not 180°, so the wave need not be zero at any
+  real D.
 
 ![The exponent at the Cauchy horizon, and the size of the wave that runs along it](../solver/cauchy/data/cauchy_horizon.svg)
 
