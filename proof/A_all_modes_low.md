@@ -2,8 +2,9 @@
 
 Status words as in [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_wave_grid.py` (with `mode_tensor.py`,
 `mode_vector.py`), table `solver/inner_conv/data/mode_wave_grid.csv`. Logs and small states: raw folder `I1335-low/`
-(README.md). Nothing here is reviewed. Older notes: [tensor](A_all_modes_tensor.md), [vector](A_all_modes_vector.md),
-[scalar](A_all_modes_scalar.md).
+(README.md). The checks, their controls and the rates of l = 2 and 4 at D = 150, 60.01 and 45.05 were rerun on a second
+machine. No second program and no independent review. Older notes: [tensor](A_all_modes_tensor.md),
+[vector](A_all_modes_vector.md), [scalar](A_all_modes_scalar.md).
 
 **Verdict.** From D = 150 down to D = 45.05 no tensor or vector mode of solution 1 grows, for l = 2, 3, 4, 6
 (*numerical evidence*). The tensor rate is −l to within 4×10⁻⁶ at l = 2 for D from 150 to 50 and shows no trend toward
@@ -78,17 +79,14 @@ at D = 10000, 3.4×10⁻³ and 1.8×10⁻³ at D = 2002 (changes under J − 8, 
   Nq 10, 12, 14, 16) and at D = 67.74 spurious Re λ grows with Nq (1.3 to 7.1). `lowD_scan.log` (second-order form, Nq
   12, 14, 16, Mp 12): at D = 10 the l = 2 tensor mode that should sit at −2 comes out at −1.25 to −1.44. At D = 8, 6,
   5, 4 eigenvalues with Re λ from +0.1 to +1.8 appear (Im 1 to 17) for l = 0 and 2, both types, and the field zero is
-  off by 0.01 to 0.3. I do not read them as growing modes: their values move with Nq, the exact zeros fail, and the
+  off by 0.01 to 0.3. They are not read as growing modes: their values move with Nq, the exact zeros fail, and the
   first-order grid at D = 10 showed spurious +4 in the 256-bit run. Nothing is established there. The grid gave no
   rate. A grid with characteristic variables, or shooting in x per harmonic, would be the next try.
-- Martín-García and Gundlach (D = 4) and Porto Veronese and Gundlach (D = 5) find decay; I did not reproduce either.
+- Martín-García and Gundlach (D = 4) and Porto Veronese and Gundlach (D = 5) find decay; neither is reproduced here.
 
-## 5. What to change in the older notes (not done here)
-(a) Tensor note section 7 says the series cannot supply D = 5: `conv.py go` states reach D = 45 here. The harmonic
-count stops them before the radius does (0.077 at D = 67.74, 0.126 at D = 13). (b) Scalar note: its l = 1 control
-fails at D = 50 and 45.05 on states for which tensor `zero` passes (3.5×10⁻⁸, 4.4×10⁻⁷), so the cause is not the
-states alone. (c) Vector note section 5 can add D = 150 to 45.05; the complex pairs at l ≥ 4 are not in its D ≥ 200
-table.
+## 5. A loose end
+The scalar note's l = 1 control fails at D = 50 and 45.05 on states for which the tensor `zero` passes (3.5×10⁻⁸,
+4.4×10⁻⁷). So the states alone are not the cause.
 
 ## 6. Commands (from `solver/inner_conv`; `S` = states folder, `first_<D>.npz`)
     mode_wave_grid.py ladder --type=tensor|vector --states=S --Ds=150,100,70,67.74,60.01,55,50,45.05 --out=FILE   (one type per process)

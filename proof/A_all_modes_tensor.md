@@ -164,10 +164,10 @@ small a, g; the certificates of A_all_modes_box.md for l = 0 include the gravita
 redone without them. For l ≳ n a high-frequency argument is needed.
 
 The comparison with [^PVG] at D = 5 (n = 3, the squashing T = σ₁² − σ₂² of S³ is the l = 2 harmonic of section 1) needs:
-the D = 5 critical solution (conv.py's series has radius ≈ 0.07 in u, and 1/n = 0.33, so it cannot supply it; hp's grid
-solution with the light-cone condition would), the pair solved by shooting in x from the center to the light cone with
-harmonics in θ, and their stated decay rate, which was not read here (only the abstract; LIT_REVIEW.md L2122 records the
-source read in part).
+the D = 5 critical solution (conv.py's harmonics run out below D = 45, [A_all_modes_low.md](A_all_modes_low.md); hp's
+grid solution with the light-cone condition would), the pair solved by shooting in x from the center to the light cone
+with harmonics in θ, and their stated decay rate, which was not read here (only the abstract; LIT_REVIEW.md L2122
+records the source read in part).
 
 ## 8. Commands (from `solver/inner_conv`, exit codes in `REPORT.md` of raw folder `I361-tensor-sprite`)
 

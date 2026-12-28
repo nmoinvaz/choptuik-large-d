@@ -2,7 +2,8 @@
 
 Status words as in [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_scalar_grid.py`, table
 `solver/inner_conv/data/mode_scalar_grid.csv`. Equations: [SCALAR_MODES_EQS.md](../notes/SCALAR_MODES_EQS.md). The
-series route, D ≥ 70: [A_all_modes_scalar.md](A_all_modes_scalar.md). Nothing here is reviewed.
+series route, D ≥ 70: [A_all_modes_scalar.md](A_all_modes_scalar.md). The checks, their controls and the l = 2 rates
+at D = 8 and 6 were rerun on a second machine. No independent review.
 
 **Verdict.** The grid solver works at D = 10, 8, 6 and 5 and fails at D = 4, 30.07 and 67.74; no state exists between 10
 and 30, so D = 10 to 54 is not covered. **No mode grows where a rate converged** (*numerical evidence*): l = 2 at D =
@@ -11,8 +12,9 @@ and 30, so D = 10 to 54 is not covered. **No mode grows where a rate converged**
 −0.0870 (A) and −0.0544 (B, real); D = 55 −0.1215 and −0.0681. Of the eigenvalues that shift-invert returns (20 at each
 of three shifts) at D = 10, 8, 6, 5, none with Re > −1.8 fails to be reproduced by two other grids. **D = 4 is not
 reproduced.** The l = 1 test passes (6×10⁻⁴), but for l = 2 no eigenvalue is stable under two grids, and there are
-eigenvalues with Re up to +0.6 (+0.45 at (30, 44), +0.19 at (24, 52)) that move by 0.06 to 0.7 between grids. I read
-them as spectral pollution, so I neither confirm nor contradict κΔ = −0.07, ωΔ/2π = 0.3 (section 4). **l = 3:** section
+eigenvalues with Re up to +0.6 (+0.45 at (30, 44), +0.19 at (24, 52)) that move by 0.06 to 0.7 between grids. They are
+read as spectral pollution, so this neither confirms nor contradicts κΔ = −0.07, ωΔ/2π = 0.3 (section 4). **l = 3:**
+section
 3. **Not done:** D between 10 and 55, D = 70 and 100 on the grid, D = 4, l ≥ 4.
 
 ![Rates of the slowest disturbances of solution 1 by dimension and number of lobes](../solver/inner_conv/data/disturbances.svg)
@@ -86,7 +88,7 @@ slow modes: the slowest is a complex pair, Re −0.44, −0.46 and Im/ω = 0.44,
 −0.5121 appear whose mean, −0.4623, continues −0.4571 of D = 8, as after a collision of that pair on the real axis
 between D = 8 and 6 (D = 7 not computed: the Newton step in D from the D = 6 state did not move, |F| = 1.1). At D = 5
 the pair is complex again (−0.370 ± 0.8097i in the odd class). Between D = 10 and 55 the rates go from −0.44 to −0.07
-and a real pair becomes complex somewhere; I do not know where, and I did not follow a mode through it.
+and a real pair becomes complex somewhere; where is not known, and no mode was followed through it.
 
 ## 4. D = 4 and Martín-García and Gundlach
 Δ(4) = 3.44545 gives κ = −0.0203 and Im λ = 0.547 (0.3 ω, ω = 1.8236) in τ, per echo −0.07; the even class lists it at

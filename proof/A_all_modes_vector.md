@@ -103,7 +103,8 @@ Forecast (`forecast.md` of the raw folder): first solution 1 − l at D = ∞ wi
 l, none right of 0 for l ≥ 2. Score: right, except l = 10 at D = 200 (shift 0.42).
 
 ## 6. Not proved, not done
-(a) Any statement at finite D for all l; the table has l ≤ 10. (b) That the series exhaust the modes; the caveats of
+(a) Any statement at finite D for all l; the table has l ≤ 10. The rates from D = 150 down to 45.05 are in
+[A_all_modes_low.md](A_all_modes_low.md). (b) That the series exhaust the modes; the caveats of
 [A_all_modes_tensor.md](A_all_modes_tensor.md) section 4(b) apply. (c) The converse of the Proposition. (d) l = 1: J = 0
 follows from J being constant and F_a/r smooth at the center, which I did not prove for this background.
 
