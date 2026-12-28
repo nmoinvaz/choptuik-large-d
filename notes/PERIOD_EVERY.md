@@ -301,8 +301,9 @@ ones. A search over the 129024 structures for the best left-out score (`period_e
 the average of solutions k − 1 and k + 1 at the same D (spline values, over the D where all three are solved). Worst
 miss in %: solution 3: 0.85, 4: 0.61, 5: 0.46, 6: 0.78, 7: 0.78, 8: 0.70, 9: 0.20, 10: 0.17, and 2: 4.4 (1.2 from D
 5.1). E010 left out does no better than this for solutions 3 and 4 (0.88, 0.74), G does 2 to 5 times better for
-solutions 3 to 5 (0.40, 0.13, 0.083) and E010 is 20 to 90 times better for solutions 6 to 11. The bars of 0.1% and 0.03%
-for solutions 2 to 5 were tighter than what an average of neighbours gives by a factor 5 to 40.
+solutions 3 to 5 (0.40, 0.13, 0.083) and E010 is 9 to 80 times better for
+solutions 6 to 10 (11 has no neighbour above). The bars of 0.1% and 0.03%
+for solutions 2 to 5 were tighter than what an average of neighbours gives by a factor 8 to 44.
 
 **Estimate by region** (worst left-out miss, rounded up; `period_every_est_E010.csv`, `_est_G.csv`): E010: k 2 to 3:
 20%; k 4 to 50 with x up to 0.3: 0.02%; x 0.3 to 1: 0.1%; x above 1: 1% (5 rows only); solution 1: no estimate
