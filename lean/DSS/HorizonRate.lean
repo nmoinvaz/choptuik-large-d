@@ -5,7 +5,7 @@ import DSS.HorizonPerturbed
 
 `HorizonExponent.lean` proves the exponent for the limit system (`g`, `p` periodic) and `HorizonPerturbed.lean` for the free
 part when `g` differs from the periodic one by an integrable function. This file adds two steps. Everything is on one line
-`τ = const`, in `s ≥ 0` (right derivatives), with `γ = g_per`, `π = p_per` continuous and `T`-periodic.
+`τ = const`, in `s ≥ 0` (right derivatives), with `γ = g_per`, `pP = p_per` continuous and `T`-periodic.
 
 **Item 2, the rate.** `K' = K (1 − g)` on `s ≥ 0`, `K(0) > 0`, `mean T γ < 1`, `|g − γ| ≤ C/K`.
 
@@ -18,8 +18,8 @@ part when `g` differs from the periodic one by an integrable function. This file
 * `rate_K_bounds`: with `|Pf T γ| ≤ B`, `K(0) exp (−(B + C/(c a))) exp ((1 − ḡ) s) ≤ K ≤ K(0) exp (B + C/(c a)) exp ((1 − ḡ) s)`.
   The constants are explicit, so they are the same for every line whose data have the same `B, C, c, a, K(0)`.
 
-**Item 3, the whole `m`.** `m' = (1 − g − n/2) m − (n/2) p` with `p − π` also bounded by `C/K`, and `m_P` a bounded solution of
-the limit equation (`m_P' = (1 − γ − n/2) m_P − (n/2) π`; the periodic solution of `periodic_unique` for `ε ≠ 0`).
+**Item 3, the whole `m`.** `m' = (1 − g − n/2) m − (n/2) p` with `p − pP` also bounded by `C/K`, and `m_P` a bounded solution of
+the limit equation (`m_P' = (1 − γ − n/2) m_P − (n/2) pP`; the periodic solution of `periodic_unique` for `ε ≠ 0`).
 `E = Eint (1 − g − n/2)` is the homogeneous solution with `E(0) = 1`.
 
 * `E_K_bounds`: `E K^ε` lies between `K(0)^ε exp (−|1 + ε| M)` and `K(0)^ε exp (|1 + ε| M)`, `M = B + C/(c a)`.
@@ -28,10 +28,10 @@ the limit equation (`m_P' = (1 − γ − n/2) m_P − (n/2) π`; the periodic s
 * `m_limit_neg` (`ε < 0`, 3 < D < 4 − 2x): `m/E → A` as well, since `m_P/E → 0`; `A ≠ 0` gives `|m| K^ε` between two positive
   constants, so `|m| → ∞` like `K^(−ε)`: the slope across the horizon grows without bound.
 * `w_bound_gt_one`, `w_bound_eq_one` (`ε ≥ 1`): `|m − m_P| ≤ C max (K^(−1), K^(−ε))`, and `≤ C (1 + s) K^(−1)` at `ε = 1`. There the
-  corrections of size `1/K` (from `g − γ`, `p − π`) are as large as the free part or larger, so the free part cannot be read from
+  corrections of size `1/K` (from `g − γ`, `p − pP`) are as large as the free part or larger, so the free part cannot be read from
   sizes; the split needs smoothness of the solution in `s`, not estimates of size.
 
-What is NOT proved here, and is assumed: the rate `C/K` for `g − γ` and `p − π`; `hgrow`; that `m_P` is bounded (`hBm`); `B` bounds
+What is NOT proved here, and is assumed: the rate `C/K` for `g − γ` and `p − pP`; `hgrow`; that `m_P` is bounded (`hBm`); `B` bounds
 `|Pf T γ|` (`Pf_bounded` proves it exists, the constant is an input so that it is the same on every line).
 -/
 
@@ -244,16 +244,31 @@ theorem E_K_eps {T n : ℝ} {γ g K : ℝ → ℝ} (hg : Continuous g) (hγ : Co
   congr 2
   linear_combination s * h
 
-/-- Item 3: `E K^ε` lies between `K(0)^ε exp (−|1 + ε| M)` and `K(0)^ε exp (|1 + ε| M)`, `M = B + C/(c a)`. -/
+/-- The homogeneous solution `E = exp (∫₀ˢ (1 − g − n/2))` of the free equation, with `E(0) = 1`. -/
+def Eg (n : ℝ) (g : ℝ → ℝ) (s : ℝ) : ℝ := Eint (fun t => 1 - g t - n / 2) s
+
+/-- The lower constant `K(0)^ε exp (−|1 + ε| M)` of `E K^ε`. -/
+def Elo (K0 ε M : ℝ) : ℝ := K0 ^ ε * Real.exp (-(|1 + ε| * M))
+
+/-- The upper constant `K(0)^ε exp (|1 + ε| M)` of `E K^ε`. -/
+def Ehi (K0 ε M : ℝ) : ℝ := K0 ^ ε * Real.exp (|1 + ε| * M)
+
+theorem Elo_pos {K0 : ℝ} (ε M : ℝ) (hK0 : 0 < K0) : 0 < Elo K0 ε M := by
+  unfold Elo; positivity
+
+theorem Elo_le_Ehi {K0 : ℝ} (ε : ℝ) {M : ℝ} (hK0 : 0 < K0) (hM : 0 ≤ M) : Elo K0 ε M ≤ Ehi K0 ε M := by
+  unfold Elo Ehi
+  have : 0 < K0 ^ ε := Real.rpow_pos_of_pos hK0 _
+  exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by nlinarith [abs_nonneg (1 + ε)])) this.le
+
+/-- Item 3: `E K^ε` lies between `Elo` and `Ehi` with `M = B + C/(c a)`. -/
 theorem E_K_bounds {T n : ℝ} {γ g K : ℝ → ℝ} {B C c a : ℝ} (hg : Continuous g) (hγ : Continuous γ)
     (hx : mean T γ < 1) (hc : 0 < c) (ha : 0 < a)
     (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0)
     (hB : ∀ s, |Pf T γ s| ≤ B) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
     (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) {s : ℝ} (hs : 0 ≤ s) :
-    K 0 ^ eps n (mean T γ) * Real.exp (-(|1 + eps n (mean T γ)| * (B + C / (c * a)))) ≤
-        Eint (fun t => 1 - g t - n / 2) s * K s ^ eps n (mean T γ) ∧
-      Eint (fun t => 1 - g t - n / 2) s * K s ^ eps n (mean T γ) ≤
-        K 0 ^ eps n (mean T γ) * Real.exp (|1 + eps n (mean T γ)| * (B + C / (c * a))) := by
+    Elo (K 0) (eps n (mean T γ)) (B + C / (c * a)) ≤ Eg n g s * K s ^ eps n (mean T γ) ∧
+      Eg n g s * K s ^ eps n (mean T γ) ≤ Ehi (K 0) (eps n (mean T γ)) (B + C / (c * a)) := by
   have h1 := (abs_add_le (Pf T γ s) (∫ t in (0 : ℝ)..s, (g t - γ t))).trans
     (add_le_add (hB s) (delta_int_le hg hγ hc ha hgrow hrate hs))
   have h2 : |-(1 + eps n (mean T γ)) * (Pf T γ s + ∫ t in (0 : ℝ)..s, (g t - γ t))| ≤
@@ -261,6 +276,7 @@ theorem E_K_bounds {T n : ℝ} {γ g K : ℝ → ℝ} {B C c a : ℝ} (hg : Cont
     rw [abs_mul, abs_neg]
     exact mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
   have h3 := abs_le.1 h2
+  unfold Eg Elo Ehi
   rw [E_K_eps hg hγ hx hK hK0 hs]
   have hp : 0 < K 0 ^ eps n (mean T γ) := Real.rpow_pos_of_pos hK0 _
   exact ⟨mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) hp.le,
@@ -333,6 +349,151 @@ theorem forced_tail {a f w : ℝ → ℝ} {R η : ℝ} (ha : Continuous a) (hf :
     have h5 : |w 0 - (w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t)| = |(w 0 + ∫ t in Ioi (0 : ℝ), f t / Eint a t) - w 0| :=
       abs_sub_comm _ _
     linarith
+
+/-- `|f/E| ≤ R exp (−η s)` from `|f| ≤ Cf/K`, `E K^ε ≥ Elo` and `K ≥ c exp (a s)`, for `ε < 1`: `R = Cf/(Elo c^(1−ε))`, `η = (1 − ε) a`. -/
+theorem tail_F_bound {E K f : ℝ → ℝ} {Cf c a ε El : ℝ} (hc : 0 < c) (hε : ε < 1)
+    (hEl : 0 < El) (hCf : 0 ≤ Cf) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hE : ∀ s, 0 ≤ s → 0 < E s ∧ El ≤ E s * K s ^ ε) (hf : ∀ s, 0 ≤ s → |f s| ≤ Cf / K s) :
+    ∀ s, 0 ≤ s → |f s / E s| ≤ Cf / (El * c ^ (1 - ε)) * Real.exp (-((1 - ε) * a) * s) := by
+  intro s hs
+  have hKpos : 0 < K s := lt_of_lt_of_le (by positivity) (hgrow s hs)
+  have hEpos := (hE s hs).1
+  have hq : 0 < 1 - ε := by linarith
+  have h1 : K s ^ ε * K s ^ (1 - ε) = K s := by
+    rw [← Real.rpow_add hKpos]; simp
+  have h2 : (c * Real.exp (a * s)) ^ (1 - ε) ≤ K s ^ (1 - ε) :=
+    Real.rpow_le_rpow (by positivity) (hgrow s hs) hq.le
+  have h3 : El * (c * Real.exp (a * s)) ^ (1 - ε) ≤ K s * E s := by
+    have := mul_le_mul (hE s hs).2 h2 (by positivity) (by have := (hE s hs).2; positivity)
+    calc El * (c * Real.exp (a * s)) ^ (1 - ε) ≤ E s * K s ^ ε * K s ^ (1 - ε) := this
+      _ = K s * E s := by rw [mul_assoc, h1]; ring
+  have h4 : (c * Real.exp (a * s)) ^ (1 - ε) = c ^ (1 - ε) * Real.exp ((1 - ε) * a * s) := by
+    rw [Real.mul_rpow hc.le (Real.exp_pos _).le, ← Real.exp_mul]; congr 2; ring
+  have hcq : 0 < c ^ (1 - ε) := Real.rpow_pos_of_pos hc _
+  have hden : 0 < El * (c ^ (1 - ε) * Real.exp ((1 - ε) * a * s)) := by positivity
+  rw [abs_div, abs_of_pos hEpos, div_le_iff₀ hEpos]
+  have h5 : |f s| ≤ Cf / K s := hf s hs
+  rw [h4] at h3
+  have e : Cf / (El * c ^ (1 - ε)) * Real.exp (-((1 - ε) * a) * s) * E s =
+      Cf * E s / (El * (c ^ (1 - ε) * Real.exp ((1 - ε) * a * s))) := by
+    rw [neg_mul, Real.exp_neg]; field_simp
+  rw [e]
+  refine h5.trans ?_
+  rw [div_le_div_iff₀ hKpos hden]
+  nlinarith [mul_le_mul_of_nonneg_left h3 hCf]
+
+/-- The rate constant `C` is not negative. -/
+theorem rate_C_nonneg {γ g K : ℝ → ℝ} {C c a : ℝ} (hc : 0 < c)
+    (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) : 0 ≤ C := by
+  by_contra hneg
+  push Not at hneg
+  have hK0 : 0 < K 0 := lt_of_lt_of_le (by positivity) (hgrow 0 le_rfl)
+  have h1 := (abs_nonneg _).trans (hrate 0 le_rfl)
+  have h2 : C / K 0 < 0 := div_neg_of_neg_of_pos hneg hK0
+  linarith
+
+/-- `w = m − m_P` solves `w' = (1 − g − n/2) w + f` with `f = −(g − γ) m_P − (n/2)(p − pP)`. -/
+theorem w_deriv {n : ℝ} {γ pP g p m mP : ℝ → ℝ}
+    (hm : ∀ s, 0 ≤ s → HasDerivWithinAt m ((1 - g s - n / 2) * m s - n / 2 * p s) (Ici 0) s)
+    (hmP : ∀ s, HasDerivAt mP ((1 - γ s - n / 2) * mP s - n / 2 * pP s) s) :
+    ∀ s, 0 ≤ s → HasDerivWithinAt (fun s => m s - mP s)
+      ((1 - g s - n / 2) * (m s - mP s) + (-(g s - γ s) * mP s - n / 2 * (p s - pP s))) (Ici 0) s := by
+  intro s hs
+  have := (hm s hs).sub (hmP s).hasDerivWithinAt
+  convert this using 1
+  ring
+
+/-- `|f| ≤ (B_m + |n|/2) C/K`. -/
+theorem w_f_bound {n C Bm : ℝ} {γ pP g p K mP : ℝ → ℝ}
+    (hBm : ∀ s, |mP s| ≤ Bm) (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s)
+    (hratep : ∀ s, 0 ≤ s → |p s - pP s| ≤ C / K s) :
+    ∀ s, 0 ≤ s → |-(g s - γ s) * mP s - n / 2 * (p s - pP s)| ≤ (Bm + |n| / 2) * C / K s := by
+  intro s hs
+  have h1 : |(g s - γ s) * mP s| ≤ C / K s * Bm := by
+    rw [abs_mul]
+    exact mul_le_mul (hrate s hs) (hBm s) (abs_nonneg _) ((abs_nonneg _).trans (hrate s hs))
+  have h2 : |n / 2 * (p s - pP s)| ≤ |n| / 2 * (C / K s) := by
+    rw [abs_mul, abs_div, abs_two]
+    exact mul_le_mul_of_nonneg_left (hratep s hs) (by positivity)
+  have h3 : |-(g s - γ s) * mP s - n / 2 * (p s - pP s)| ≤ |(g s - γ s) * mP s| + |n / 2 * (p s - pP s)| := by
+    rw [neg_mul]
+    have := abs_sub (-((g s - γ s) * mP s)) (n / 2 * (p s - pP s))
+    rwa [abs_neg] at this
+  have h4 : (Bm + |n| / 2) * C / K s = C / K s * Bm + |n| / 2 * (C / K s) := by ring
+  linarith
+
+/-- If `|y/E − A| ≤ |A|/2` and `E K^ε` is between `El ≥ 0` and `Eh`, then `|y| K^ε` is between `|A| El/2` and `3 |A| Eh/2`. -/
+theorem two_sided_of_close {E K y : ℝ → ℝ} {A El Eh ε : ℝ} {s : ℝ} (hEpos : 0 < E s) (hEl : 0 ≤ El)
+    (hE : El ≤ E s * K s ^ ε ∧ E s * K s ^ ε ≤ Eh) (hclose : |y s / E s - A| ≤ |A| / 2) :
+    |A| / 2 * El ≤ |y s| * K s ^ ε ∧ |y s| * K s ^ ε ≤ 3 / 2 * |A| * Eh := by
+  have h1 : |y s| = |y s / E s| * E s := by
+    rw [abs_div, abs_of_pos hEpos]; field_simp
+  have h2 : |A| / 2 ≤ |y s / E s| := by
+    have := abs_sub_abs_le_abs_sub A (y s / E s)
+    rw [abs_sub_comm] at this
+    linarith
+  have h3 : |y s / E s| ≤ 3 / 2 * |A| := by
+    have := abs_sub_abs_le_abs_sub (y s / E s) A
+    linarith
+  have h4 : |y s| * K s ^ ε = |y s / E s| * (E s * K s ^ ε) := by rw [h1]; ring
+  rw [h4]
+  have hEK : 0 ≤ E s * K s ^ ε := hEl.trans hE.1
+  have hy : 0 ≤ |y s / E s| := abs_nonneg _
+  constructor
+  · exact mul_le_mul h2 hE.1 hEl hy
+  · exact mul_le_mul h3 hE.2 hEK (by linarith [abs_nonneg A])
+
+/-- `exp (−η s) → 0`. -/
+theorem exp_tendsto_zero {η : ℝ} (hη : 0 < η) : Tendsto (fun s : ℝ => Real.exp (-η * s)) atTop (𝓝 0) := by
+  have := Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hη)
+  simpa [Function.comp_def, neg_mul] using this
+
+/-- The constant `R` of `|w/E − A| ≤ (R/η) exp (−η s)`. -/
+def tailR (n C Bm K0 ε M c : ℝ) : ℝ := (Bm + |n| / 2) * C / (Elo K0 ε M * c ^ (1 - ε))
+
+/-- Item 3b (and 3a): for `ε < 1` the free part `w = m − m_P` has `w/E → A`, `|w/E − A| ≤ (R/η) exp (−η s)`, with `R`, `η`
+the explicit `tailR`, `(1 − ε) a`. -/
+theorem w_limit {T n : ℝ} {γ pP g p K m mP : ℝ → ℝ} {B C c a Bm : ℝ} (hg : Continuous g)
+    (hγ : Continuous γ) (hp : Continuous p) (hpP : Continuous pP) (hx : mean T γ < 1) (hc : 0 < c) (ha : 0 < a)
+    (hK : ∀ s, 0 ≤ s → HasDerivWithinAt K (K s * (1 - g s)) (Ici 0) s) (hK0 : 0 < K 0)
+    (hB : ∀ s, |Pf T γ s| ≤ B) (hgrow : ∀ s, 0 ≤ s → c * Real.exp (a * s) ≤ K s)
+    (hrate : ∀ s, 0 ≤ s → |g s - γ s| ≤ C / K s) (hratep : ∀ s, 0 ≤ s → |p s - pP s| ≤ C / K s)
+    (hmP : ∀ s, HasDerivAt mP ((1 - γ s - n / 2) * mP s - n / 2 * pP s) s) (hBm : ∀ s, |mP s| ≤ Bm)
+    (hm : ∀ s, 0 ≤ s → HasDerivWithinAt m ((1 - g s - n / 2) * m s - n / 2 * p s) (Ici 0) s)
+    (hε : eps n (mean T γ) < 1) :
+    ∃ A : ℝ, Tendsto (fun s => (m s - mP s) / Eg n g s) atTop (𝓝 A) ∧
+      (∀ s, 0 ≤ s → |(m s - mP s) / Eg n g s - A| ≤
+        tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c / ((1 - eps n (mean T γ)) * a) *
+          Real.exp (-((1 - eps n (mean T γ)) * a) * s)) ∧
+      |A| ≤ |m 0 - mP 0| + tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c / ((1 - eps n (mean T γ)) * a) ∧
+      (∀ s, 0 ≤ s → tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c / ((1 - eps n (mean T γ)) * a) *
+          Real.exp (-((1 - eps n (mean T γ)) * a) * s) ≤ |A| / 2 →
+        |A| / 2 * Elo (K 0) (eps n (mean T γ)) (B + C / (c * a)) ≤ |m s - mP s| * K s ^ eps n (mean T γ) ∧
+          |m s - mP s| * K s ^ eps n (mean T γ) ≤ 3 / 2 * |A| * Ehi (K 0) (eps n (mean T γ)) (B + C / (c * a))) := by
+  have hKpos : ∀ s, 0 ≤ s → 0 < K s := fun s hs => lt_of_lt_of_le (by positivity) (hgrow s hs)
+  have hC := rate_C_nonneg hc hgrow hrate
+  have hBm0 : 0 ≤ Bm := (abs_nonneg _).trans (hBm 0)
+  have hmPc : Continuous mP := continuous_iff_continuousAt.2 fun s => (hmP s).continuousAt
+  have hEl := Elo_pos (eps n (mean T γ)) (B + C / (c * a)) hK0
+  have hq : 0 < 1 - eps n (mean T γ) := by linarith
+  have hfc : Continuous fun s => -(g s - γ s) * mP s - n / 2 * (p s - pP s) := by fun_prop
+  have hac : Continuous fun t => 1 - g t - n / 2 := by fun_prop
+  have hF := tail_F_bound (E := Eint fun t => 1 - g t - n / 2) (K := K)
+    (f := fun s => -(g s - γ s) * mP s - n / 2 * (p s - pP s))
+    (Cf := (Bm + |n| / 2) * C) hc hε hEl (by positivity) hgrow
+    (fun s hs => ⟨Eint_pos _ s, (E_K_bounds hg hγ hx hc ha hK hK0 hB hgrow hrate hs).1⟩)
+    (w_f_bound hBm hrate hratep)
+  obtain ⟨A, h1, h2, h3⟩ := forced_tail (a := fun t => 1 - g t - n / 2) (w := fun s => m s - mP s) hac hfc
+    (R := tailR n C Bm (K 0) (eps n (mean T γ)) (B + C / (c * a)) c) (η := (1 - eps n (mean T γ)) * a)
+    (by unfold tailR; positivity) (by positivity) (w_deriv hm hmP) hF
+  refine ⟨A, h1, h2, h3, fun s hs hsm => ?_⟩
+  have hM : 0 ≤ B + C / (c * a) := by
+    have := (abs_nonneg _).trans (hB 0)
+    have : 0 ≤ C / (c * a) := by positivity
+    linarith
+  exact two_sided_of_close (y := fun s => m s - mP s) (E := Eg n g) (K := K) (Eint_pos _ s)
+    (Elo_pos _ _ hK0).le (E_K_bounds hg hγ hx hc ha hK hK0 hB hgrow hrate hs) ((h2 s hs).trans hsm)
 
 end
 
