@@ -1,14 +1,26 @@
 #!/usr/bin/env python3
 """center_shift.py: is the miss of the period law and of the growing-rate chain a phase that one region adds? (#1326; notes/CENTER_SHIFT.md)
 
-  plant  [--csv=FILE] [--mutate=core|norm|levels]     item 1: levels, defects and the phase between them for a solvable radial problem
-  table  [--csv=FILE]                                 item 2, on the solutions: timing and size remainders of the law, solutions 1 to 100
-  offrun STATE W OUT.csv --exe=FILE [--J=150 --M=17 --half=0.8 --step=0.1 --threads=2]
-                                                      item 2, off the solutions: held solves at omega = W, a row of g for each A
-  offfit OUT.csv [...] [--csv=FILE] [--mutate=shift|shuffle]   tau and K from the rows, and the miss functions against the solved ones
-  (more commands are added below their sections)
+All commands run from the repository's root as `python3 solver/newmath/center_shift.py CMD ...`; each exits 1 when a bar is missed, and each --mutate must exit 1.
 
-The planted problem (atomic units, angular parameter lam = 0.4 so that no logarithm enters): -u''/2 + [lam(lam+1)/(2 r^2) + V(r)] u = E u, with
+  plant [--csv=center_shift_plant.csv] [--mutate=core|norm|levels]    item 1: levels, defects and the phase between them for a solvable radial problem
+  table [--csv=center_shift_table.csv]                               item 2, on the solutions: the law's timing (half phase - n) and size remainders, solutions 1 to 100
+  offrun STATE W OUT.csv --exe=FILE [--J=150 --M=17 --half=0.7 --step=0.1 --threads=2 --center=0 --keep=FILE.npz]
+                                                                     item 2, off the solutions: held solves of the ladder at omega = W, a row of g for each A.  Needs the built ladder
+                                                                     (solver/inner_conv/ladder_n.py), a state nN.txt of ladder_climb.py and the folder RAW of the raw-data repository
+  offfit RAW/off_w*.csv [--csv=center_shift_off.csv] [--mutate=shift]  tau and K at each omega, their zero (size*, half-phase*) against the solved remainders, and the bars
+  split [--csv=center_shift_split.csv] [--mutate=tail]               item 3: the misses at the solutions where the two parts were read, split into the center's source and the tail's factor
+  profile RAW/profile_w12_tail.npz [--csv=center_shift_profile.csv]   item 3: the tail's factor power by power (S = what that power sees) from one held solve below solution 12
+  chain [--csv=center_shift_chain.csv] [--phase_csv=center_shift_chain_phase.csv] [--mutate=conj] [--xcut=5]    item 4: the delay T of the stored chains against the limit row, solutions 5 to 11
+  light [--mutate=wave]                                              item 5: sympy, the test field after eliminating Q, and the wave equation's scaling at large n
+  svg center_shift_table.csv center_shift_off.csv center_shift_chain.csv center_shift.svg    item 6: the graph
+  check [RAW]                                                        every command plain and with each mutation
+
+Files, all made by the commands above: center_shift_plant.csv (plant), center_shift_table.csv (table), center_shift_off.csv (offfit), center_shift_split.csv (split),
+center_shift_profile.csv (profile), center_shift_chain.csv and center_shift_chain_phase.csv (chain, --phase_csv=), center_shift.svg (svg).  Raw rows of offrun are in RAW = I1326-centershift-sprite/ of choptuik-large-d-raw2.
+Float64 and python-flint; no np.longdouble.
+
+The planted problem (atomic units, angular parameter lam = 3/8, so that no logarithm enters and every number is exact in binary): -u''/2 + [lam(lam+1)/(2 r^2) + V(r)] u = E u, with
 V = -V0 for r < a (a flat core) and -1/r beyond.  Outside the core u = alpha f + beta g, with f = r^(lam+1)(1+...) and g = r^(-lam)(1+...) the two
 Frobenius solutions of the Coulomb equation, analytic in E.  The decaying wave W_{nu,lam+1/2}(2r/nu), nu = (-2E)^(-1/2), is c_f f + c_g g, and
 c_g/c_f = -G(nu) sin(pi(nu - lam))/sin(pi(nu + lam)) with G smooth.  A level needs beta/alpha = c_g/c_f.  With rho = -(beta/alpha)/G this is
@@ -209,6 +221,15 @@ def table_cmd():
         c = np.polyfit(ls, y, 2)
         rms = np.sqrt(np.mean((np.polyval(c, ls) - y) ** 2))
         print(f"{name}: quadratic in ell (3 numbers) over {len(y)} solutions, rms {rms:.4f}; range {y.min():.3f} to {y.max():.3f}")
+    ns = list(S)
+    for name, y in (("half phase - n", hs), ("size", qs)):
+        errs = []
+        for i in range(2, len(ns) - 2):
+            if ns[i + 2] - ns[i - 2] != 4:
+                continue
+            idx = [i - 2, i - 1, i + 1, i + 2]
+            errs.append(abs(np.polyval(np.polyfit(ws[idx], y[idx], 3), ws[i]) - y[i]))
+        print(f"{name}: leave-one-out error of the cubic through the four nearest solutions (solutions 3 to 48, where the four are consecutive): median {np.median(errs):.2e}, worst {max(errs):.2e}")
     if "csv" in KW:
         with open(KW["csv"], "w", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
@@ -285,7 +306,7 @@ def read_rows(path):
     return r
 
 
-def fit_one(rows, lref, half, lines=True):
+def fit_one(rows, lref, half, lines=True, use="mixed"):
     """g/tail = tau(l) + K(l) exp(size + 2 pi i half_phase) over |l - lref| <= half, ln tau and ln K straight lines in l (or constants):
     returns (ln tau, ln K at lref, rms of the log miss, number of rows)"""
     from scipy.optimize import least_squares
@@ -294,7 +315,12 @@ def fit_one(rows, lref, half, lines=True):
     if len(R) < (5 if lines else 3):
         return None
     x = np.array([r["ell"] - lref for r in R])
-    lg = np.array([complex(r["ln_ratio_re"], r["ln_ratio_im"]) for r in R])
+    def value(r):
+        if use == "mixed" and r.get("n_powers", 0) >= 8:
+            return complex(r["ln_unmixed"], 2 * np.pi * r["turns_unmixed"])
+        return complex(r["ln_ratio_re"], r["ln_ratio_im"])
+
+    lg = np.array([value(r) for r in R])
     psi = np.array([r["size"] + 2j * np.pi * r["half_phase"] for r in R])
     o = np.argsort(x)
     a0, b0 = lg[o[0]], lg[o[-1]] - psi[o[-1]]
@@ -333,19 +359,20 @@ def offfit_cmd(files):
     S = solved()
     sols = {n: d["w"] for n, d in S.items()}
     out, bad = [], 0
-    print("omega     ell_sol  window lines   rows  rms    size*    half*     |  solved: size   half-n   |  miss: size   half (turns)")
+    print("omega     ell_sol  window lines  data   rows  rms    size*    half*     |  solved: size   half-n   |  miss: size   half (turns)")
     for f in files:
         rows = read_rows(f)
         W = rows[0]["omega"]
         ref = reference(S, W)
         outs = []
-        for half in (0.25, 0.35, 0.5):
-            for lines in (True, False):
-                r = fit_one(rows, ref["l"], half, lines)
-                if r is None:
-                    continue
-                q, h = miss_from(r[0], r[1])
-                outs.append((q, h, half, lines, r[2], r[3], r[0], r[1]))
+        for use in ("mixed", "raw"):
+            for half in (0.25, 0.35, 0.5):
+                for lines in (True, False):
+                    r = fit_one(rows, ref["l"], half, lines, use)
+                    if r is None:
+                        continue
+                    q, h = miss_from(r[0], r[1])
+                    outs.append((q, h, half, lines, r[2], r[3], r[0], r[1], use))
         qs = np.array([o[0] for o in outs])
         hs = np.array([wrap(o[1] - ref["h"]) for o in outs])
         # in-between: the solved values at W by the cubic through the four nearest solutions
@@ -361,7 +388,7 @@ def offfit_cmd(files):
         dq, dh = float(np.median(qs) - ref["q"]), float(np.median(hs))
         spq, sph = float(qs.max() - qs.min()), float(hs.max() - hs.min())
         for o in outs:
-            print(f"{W:.5f}  {ref['l']:.4f}  {o[2]:.2f}  {str(o[3]):5s}  {o[5]:3d}  {o[4]:.3f}  {o[0]:+.4f}  {o[1]:.4f}")
+            print(f"{W:.5f}  {ref['l']:.4f}  {o[2]:.2f}  {str(o[3]):5s}  {o[8]:5s}  {o[5]:3d}  {o[4]:.3f}  {o[0]:+.4f}  {o[1]:.4f}")
         lt = np.array([o[6].real for o in outs]); tt = np.array([wrap(o[6].imag / 2 / np.pi) for o in outs])
         lk = np.array([o[7].real for o in outs]); tk = np.array([wrap(o[7].imag / 2 / np.pi) for o in outs])
         out.append(dict(lt=float(np.median(lt)), tt=float(np.median(tt)), lk=float(np.median(lk)), tk=float(np.median(tk)), W=W, gap=gap, dq=dq, dh=dh, spq=spq, sph=sph, q=float(np.median(qs)), h=float(np.median(hs)) + ref["h"], refq=ref["q"], refh=ref["h"], solved=gap < 1e-5))
@@ -484,6 +511,29 @@ def chain_cmd():
         print(f"{k:3d}  {w:.4f}  {n:3d}   {d['mi']:+.4f}  {d['li']:+.4f}  {d['si']:+.4f}   | {d['mr']:+.4f}  {d['lr']:+.4f} |  {abs(d['li'] / d['mi']) - 1:+.3f}   {d['pd']:.3f}")
         for m in range(n):
             rows.append([k, m + 1, f"{dots[m].real:.6f}", f"{dots[m].imag:.6f}", f"{Tm[m].real:.4f}", f"{Tm[m].imag:.4f}", f"{Tl[m].real:.4f}", f"{Tl[m].imag:.4f}"])
+    # the limit row's phase for continuous L: Phi(L) = ln rho, rho = -T(L)/A(L) = e^{i pi}... roots at Phi = 2 pi i m; solution 11, from 0.4 steps before the first dot to 1.4 steps after the last
+    w, th, dots = data[11]
+    _, _, g = CB.pieces_at(w, th)
+    dG, ls = g[-1]
+    mk = CB.E.X <= XCUT
+    Alog = lambda lam: np.log(w * w / 4 * 0.02 * np.sum(np.exp((lam - 2) * ls[mk]) * dG[mk]))
+    c_lim = math.log(w / 2) - 1j * math.pi / 2
+    step = (dots[-1] - dots[0]) / (len(dots) - 1)
+    path = [dots[0] + step * t for t in np.arange(-1.6, len(dots) - 1 + 1.61, 0.1)]
+    ln_rho = np.array([c_lim * z - Alog(z) for z in path])
+    ln_rho = ln_rho.real + 1j * np.unwrap(ln_rho.imag)
+    Tpath = np.array([-dlnA_cut(CB, z, g) + c_lim for z in path])
+    prow = []
+    for t, z, f, T in zip(np.arange(-1.6, len(dots) - 1 + 1.61, 0.1), path, ln_rho, Tpath):
+        prow.append([f"{t + 1:.2f}", f"{z.real:.5f}", f"{z.imag:.5f}", f"{f.real:.5f}", f"{(f.imag) / 2 / np.pi:.5f}", f"{T.real:.4f}", f"{T.imag:.4f}"])
+    inside = [r for r in prow if 0.99 <= float(r[0]) <= len(dots) + 0.01]
+    pick = lambda m: Tpath[int(np.argmin([abs(float(r[0]) - m) for r in prow]))]
+    print(f"solution 11, the limit row's phase on the line through the dots: T = dPhi/dL at m = -0.6, 1, {len(dots)}, {len(dots) + 1.6:.1f}: " + ", ".join(f"{pick(m):.3f}" for m in (-0.6, 1, len(dots), len(dots) + 1.6)) + "  (beyond the last dot the grid's cut at X = 5 sets the value: not a result)")
+    if "phase_csv" in KW:
+        with open(KW["phase_csv"], "w", newline="") as f:
+            w_ = csv.writer(f, lineterminator="\n")
+            w_.writerow("m L_re L_im ln_rho_re turns_ln_rho T_limit_re T_limit_im".split())
+            w_.writerows(prow)
     s7 = [out[k] for k in range(7, 12)]
     bad += say(all(d["mi"] < 0 < d["li"] for d in s7), "Im T falls along the stored chains and rises along the limit's: the sign is wrong, solutions 7 to 11 (the finding; a limit with the right sign fails this line)")
     bad += say(all(abs(abs(d["li"] / d["mi"]) - 1) < 0.2 for d in s7), "but the size is right: |slope of Im T limit| within 20% of the measured one, solutions 7 to 11 (bar written before the run: 20%)")
@@ -511,7 +561,7 @@ def profile_cmd(path):
     js = np.arange(20, J - 1, 3)
     t, S = tail.late(k, w, a, js, at=True, top=3 * S0)
     u = np.array([np.log(tail.unmixed(Y[j + 1], k, w, s)) for j, s in zip(js, S)]) - t
-    rows = [[int(j), f"{s / S0:.4f}", f"{x.real:.4f}", f"{x.imag / 2 / np.pi:.4f}"] for j, s, x in zip(js, S, u)]
+    rows = [[int(j), f"{s / S0:.4f}", f"{x.real:.4f}", f"{x.imag / 2 / np.pi:.4f}"] for j, s, x in zip(js, S, u) if s < 2.9 * S0 and j >= 120]
     print(f"omega {w:.5f}, k {k:.5f}, ell {tail.ell(k, w):.4f}, J {J}: ln|g_j / tail_j| and its turns against the S that power j sees")
     for r in rows[:: max(1, len(rows) // 24)]:
         print("  j %4d  S/S0 %7s   ln %9s  turns %8s" % tuple(r))
@@ -539,7 +589,7 @@ def split_cmd():
     for r in rows:
         n = int(r["solution"])
         d = S[n]
-        lt, tt = float(r["ln_factor"]), float(r["turns_of_factor"])
+        lt, tt = float(r["ln_factor"]) + (0.1 if MUT == "tail" else 0), float(r["turns_of_factor"])
         lk, tk = float(r["ln_K"]), float(r["turns_of_K"])
         ft = lt - lk
         h = (0.5 + tt - tk) % 1.0
@@ -591,17 +641,15 @@ def svg_cmd(table, off, chain, dst):
         return col
 
     svg = G.Svg(1000, surface="#ffffff")
-    y = G.caption(svg, 16, 26, "The period law's two misses, solved and between the solutions; the chain's bend", "Big dots: the misses at each solved solution (1 to 100). Curves: a quadratic in ln of the law's shape variable, three numbers fitted to the dots, not calculated. Diamonds: the same two numbers read from held solves at omega between solutions.")
+    y = G.caption(svg, 16, 26, "The period law's two misses, solved and between the solutions; the chain's bend", "Big dots: the misses at each solved solution (1 to 100). Curves: a cubic spline through the dots, not calculated. Diamonds: the same two numbers read from held solves at omega, at and between solutions.")
     for pan, (key, label, lo, hi, okey, skey) in enumerate((("half_phase_minus_n", "timing miss: half phase - n (turns)", -1.75, -1.0, "half_fit", "half_spread"), ("size", "size miss: omega^2 Re E + pi omega / 2", -9.2, -2.5, "size_fit", "size_spread"))):
         X, Yp = G.axes(svg, 80, y + 6, 860, 190, (3, 16), (lo, hi), "frequency omega of the solution", label, xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
         ys = np.array([r[key] for r in T])
         ell = np.array([r["ell"] for r in T])
-        c = np.polyfit(ell, ys, 2)
-        grid = np.linspace(w.min(), w.max(), 200)
         from scipy.interpolate import CubicSpline
 
-        lg = CubicSpline(w, ell)(grid)
-        svg.add(f'<polyline fill="none" stroke="{G.INK_SOFT}" stroke-width="1.8" points="' + " ".join(f"{X(a):.1f},{Yp(b):.1f}" for a, b in zip(grid, np.polyval(c, lg))) + '"/>')
+        grid = np.linspace(w.min(), w.max(), 300)
+        svg.add(f'<polyline fill="none" stroke="{G.INK_SOFT}" stroke-width="1.8" points="' + " ".join(f"{X(a):.1f},{Yp(b):.1f}" for a, b in zip(grid, CubicSpline(w, ys)(grid))) + '"/>')
         for r in T:
             col = ramp((r["omega"] - w.min()) / (w.max() - w.min()))
             svg.add(f'<circle cx="{X(r["omega"]):.1f}" cy="{Yp(r[key]):.1f}" r="5.2" fill="{col}" stroke="{G.SURFACE}" stroke-width="1.2"><title>solution {int(r["solution"])}, omega {r["omega"]:.4f}: {r[key]:.4f}</title></circle>')
@@ -641,8 +689,29 @@ def svg_cmd(table, off, chain, dst):
     return 0
 
 
+def check_cmd(raw=None):
+    """runs every command plain (must exit 0) and with each mutation (must exit 1); offfit only with RAW, the folder of the held solves"""
+    import subprocess
+
+    plan = [("plant", []), ("plant", ["--mutate=core"]), ("plant", ["--mutate=norm"]), ("plant", ["--mutate=levels"]), ("light", []), ("light", ["--mutate=wave"]), ("chain", []), ("chain", ["--mutate=conj"]),
+            ("split", []), ("split", ["--mutate=tail"]), ("table", [])]
+    if raw:
+        fs = sorted(os.path.join(raw, f) for f in os.listdir(raw) if f.startswith("off_w") and f.endswith(".csv"))
+        plan += [("offfit", fs), ("offfit", fs + ["--mutate=shift"])]
+    bad = 0
+    for cmd, extra in plan:
+        mut = any(x.startswith("--mutate") for x in extra)
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), cmd] + extra, capture_output=True, text=True)
+        want = 1 if mut else 0
+        bad += say(r.returncode == want, f"{cmd} {' '.join(x for x in extra if x.startswith('--'))}: exit {r.returncode} (wanted {want})")
+    print("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "plant"
+    if cmd == "check":
+        sys.exit(int(bool(check_cmd(ARGS[1] if len(ARGS) > 1 else None))))
     if cmd == "svg":
         sys.exit(svg_cmd(*ARGS[1:5]))
     if cmd == "profile":
