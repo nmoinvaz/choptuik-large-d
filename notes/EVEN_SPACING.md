@@ -111,16 +111,27 @@ regime; the value of the step and the k-dependence are not explained.
 
 ## 4. Prior work
 
+The full entry, with the sections read, is "Addendum (2026-12-28, issue #1326): the period law" in
+[LIT_REVIEW.md](LIT_REVIEW.md). Rows [1] to Gundlach are the earlier reading of the static solution.
+
 | Source | Read | Has | Does not have |
 |---|---|---|---|
-| [1] Franzin, Smolić, Class. Quantum Grav. (2021), arXiv:2101.05816 | Sec. 3 and App. B | Wyman's classification, IIa/IIb, IIa in D dimensions, the oscillation at large r (D = 4) | perturbations of IIa in D, echoing, critical collapse |
+| [1] Franzin, Smolić, Class. Quantum Grav. 38, 115004 (2021), arXiv:2101.05816, "Stationary spacetimes with time-dependent real scalar fields" | Sec. 3 and App. B | Wyman's classification, IIa/IIb, IIa in D dimensions, the oscillation at large r (D = 4) | perturbations of IIa in D, echoing, critical collapse |
 | [2] same, Eqs. 3.6 to 3.8 | as above | R = −1/r² singularity, the √3 oscillation at n = 2 | n ≠ 2 oscillation, rates in τ |
-| [3] Frolov, arXiv:gr-qc/9908046 | abstract and introduction | the Roberts solution (a CSS one, not static), a perturbative argument for Δ = π√2 at D = 4 | the static cone, higher solutions, spacing |
-| Wyman, Phys. Rev. D 24, 839 (1981) | not read; only through [1] | (classification, per [1]) | unknown |
-| Gundlach, Martín-García, Living Rev. Relativ. 10, 5 (2007) | not read (search result only) | critical solutions as one-mode attractors | unknown for the spacing |
+| [3] Frolov, Phys. Rev. D 61, 084006 (2000), arXiv:gr-qc/9908046, "Continuous selfsimilarity breaking in critical collapse" | abstract | Δ = √2 π from the growing perturbation of the Roberts CSS solution | the static cone, higher solutions, spacing |
+| Wyman, Phys. Rev. D 24, 839 (1981) | record only (Crossref); the content through [1] | (classification, per [1]) | unknown |
+| Gundlach, Martín-García, Living Rev. Relativ. 10, 5 (2007) | search result only | critical solutions as one-mode attractors | unknown for the spacing |
+| Lechner, Thornburg, Husa, Aichelburg, Phys. Rev. D 65, 081501 (2002), gr-qc/0112008; Lechner's thesis, gr-qc/0507009, Sec. 4.5.1 | whole; the section | σ-model with gravity: Δ = −(2/λ) ln(η − η_c) + const, since the DSS solution lingers at two CSS fixed points of one unstable mode (λ ≈ 5.14) | a number k, a step per number, a static solution, large D |
+| Aichelburg, Bizoń, Tabor, Class. Quantum Grav. 23, S299 (2006), gr-qc/0512136 | whole | the same law with η_c = 0.1701, a = −0.389 = −2/λ; CSS_n with n unstable modes | as above |
+| Bizoń, Breitenlohner, Maison, Wasserman, Nonlinearity 23, 225 (2010), arXiv:0905.3834, Sec. 4 | Secs. 4, 5 | c_n^(1/3) linear in n + 1 from an amplitude and a phase condition; n + 1 negative eigenvalues | periods, echoing, D |
+| Trinh, Chapman, Nonlinearity 28, 1229 (2015), arXiv:1403.7182 | Introduction, Discussion | two coalescing singularities, "exponential-over-power" late terms | a list, collapse |
+| Halldórsson, J. reine angew. Math. 704, 209 (2015), arXiv:1212.0276, Sec. 11 | Sec. 11 | sin y = e^(−t) sin x, a non-self-similar exact solution of the flow (the center's curve, section 7) | a link to gravity |
 
-No source found that has the spacing of periods of higher echoing solutions, or echoing solutions that linger at a
-static cone. Four searches; absence of a result is not a statement about the literature. No novelty claim.
+The works read do not have the spacing of the periods of higher echoing solutions, an echoing solution that lingers at
+a static cone, or a law that joins the number of a solution with D. The nearest are the logarithmic law of Lechner et
+al. (a period that grows near one parameter value) and the linear law of Bizoń et al. 2010 (a parameter linear in the
+number, with two conditions). Searches: 12 web searches, 7 INSPIRE queries and 15 e-prints on 2026-12-28; the others
+in the entries of 2026-12-24 and 2026-12-26. No claim of priority.
 
 ## 5. Open
 
