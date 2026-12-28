@@ -4,6 +4,10 @@
     far_box_ends.py unique [--out=FILE.json]                 the radius in which each old proof's zero is unique (Lemma 2 of proof/A_all.md), every rounding outward
     far_box_ends.py dist SPECA SPECB --norm=l1|star --rho=R [--J=90 --M=33 --J0=90 --lam=0.8] [--e=1/98]     the distance of two stored centers at one e, in balls
     far_box_ends.py ends SPEC.json [--mutate=...]            the verdict at each end for the box record's r_new (spec.new.record: far_box_record.py); exit 0 when every end joins
+        SPEC = {"new": {"record": REC.json}, "ends": [{"label", "e": "1/173", "old": "box5", "new_center": C, "old_center": C, "old_declared": {...}}, ...]}
+        the new center of every end is the file of the record's poly_sha256, far_box_cone.py topoly's poly.json: {"kind": "nk_poly", "path", "sha256", "box": [A, B]}, A, B the record's e-box.
+        mkcheb's npz (conv_cheb) has another hash and is refused; so is any file that is neither the record's polynomial nor a node center of its plan. The old center is the proof's own file: box 5 at e = 1/173 (nk_poly poly.json, sha256 c67f8449..., box [1/198, 1/173], r_unique 4.1431e-12), D 100 at
+        e = 1/98 (conv c90_73r_90_100.npz, sha256 7600ed7d..., J0 90, r_unique 7.6074e-14). The record's J0 must be the old proof's (D 100: 90).
     far_box_ends.py mkcheb OUT.npz --box=A,B --Kc=K NODE.npz ...   Chebyshev coefficients (Kc terms) of conv.py states at the Chebyshev nodes of the box, ascending in e (far_box_close.bar_vectors)
     far_box_ends.py check [--mutate=...]                      planted checks of the conversion, the distance, the uniqueness radius and the verdict
     mutations (each must exit 1, with a FAIL line): shift (a center moved by 1e-11), rho (rho mixed up in the conversion), tail (coefficients beyond the smaller support
