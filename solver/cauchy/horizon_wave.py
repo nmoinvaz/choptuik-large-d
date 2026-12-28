@@ -96,10 +96,16 @@ def coarse(f, M2):
     return np.array([sum((a * gmpy2.cos(pi * k * j / M2) + b * gmpy2.sin(pi * k * j / M2) for k, a, b in zip(odd, c, d)), mp(0)) for j in range(M2)], dtype=object)
 
 
+PHASES = {}
+
+
 def tone(f):
     """the first harmonic of an antiperiodic function on M points of the half period, as the complex amplitude of e^{i w tau}"""
     M, pi = len(f), gmpy2.const_pi()
-    return sum((f[k] * gmpy2.mpc(gmpy2.cos(pi * k / M), -gmpy2.sin(pi * k / M)) for k in range(M)), Z) * 2 / M
+    key = (M, gmpy2.get_context().precision)
+    if key not in PHASES:
+        PHASES[key] = [gmpy2.mpc(gmpy2.cos(pi * k / M), -gmpy2.sin(pi * k / M)) for k in range(M)]
+    return sum((f[k] * PHASES[key][k] for k in range(M)), Z) * 2 / M
 
 
 def taper(M, M2, jmax):
@@ -128,7 +134,7 @@ class Replay:
         self.m0, self.TT, self.tol = m0, T.T, tol
         self.lam = lam * (1 + mp("1e-6")) if mutate == "g" else lam
         self.state, self.sub, self.tail = None, 0, 0.0
-        self.mutate = mutate
+        self.mutate, self.scut = mutate, None
 
     def g_of(self, gfull):
         return (gfull @ self.TT) * self.lam
@@ -172,8 +178,19 @@ class Replay:
     def limit(self, X, J):
         return min(10 ** ((np.log10(self.tol) + lgc(X[0]) - lgc(X[k])) / k) for k in (J, J - 1))
 
-    def advance(self, gfull, h, J):
+    def advance(self, gfull, h, J, s=None):
         g = self.g_of(gfull)
+        if self.scut is not None and s is not None:
+            if s >= self.scut:
+                g = g * 0
+            elif s + h > self.scut:
+                h1 = self.scut - s
+                self.adv(g, h1, J)
+                self.adv(g * 0, h - h1, J)
+                return
+        self.adv(g, h, J)
+
+    def adv(self, g, h, J):
         t = mp(0)
         while h - t > h * mp("1e-14"):
             gt = shift(g, t) if t else g
@@ -216,12 +233,18 @@ def lockstep(path, kw, log=print):
         specs += [("m1", Mb, Ab, m1, Tc, 1), ("mr", Mb, Ab, mb0 - m1, Tc, 1)]
     if "fl" in groups:
         specs += [("fl+", Mb, Ab, mb0, Tmean_b + lam * (Tc - Tmean_b), 1), ("fl-", Mb, Ab, mb0, Tmean_b - lam * (Tc - Tmean_b), 1)]
+    cuts = [g for g in groups if g.startswith("cut")]
+    for g in sorted(cuts):
+        specs.append((g, Mb, Ab, mb0, Tc, 1))
     for g in sorted(groups):
         if g[0] == "h" and g[1:].isdigit():
             specs.append((g, Mb, Ab, mb0, taper(M, Mb, int(g[1:])), 1))
     if "full" in groups:
         specs.append(("full", M, o.A, o.m0, np.array([[mp(int(i == j)) for j in range(M)] for i in range(M)], dtype=object), 1))
     reps = [Replay(nm, n, A, m, T, mp(l), tol, mutate if nm == "full" else None) for nm, V, A, m, T, l in specs]
+    for r in reps:
+        if r.name.startswith("cut"):
+            r.scut = mp(r.name[3:]) / n
     S = o.cone_series(Jc)
     e0 = np.zeros((Jc + 1, 1), dtype=object)
     e0[0, 0] = mp(1)
@@ -231,6 +254,7 @@ def lockstep(path, kw, log=print):
     s = mp(s0)
     b, m, K, p = (op.horner(A, s) for A in S)
     steps, worst, show = 0, 0.0, min(1.0, 2 * s0)
+    prof, row_sol = [], (path + ":1").split(":")[2]
     e1 = np.zeros((J + 1, 1), dtype=object)
     e1[0, 0] = mp(1)
     while s < send:
@@ -244,9 +268,14 @@ def lockstep(path, kw, log=print):
         worst = max(worst, now)
         gfull = (n - 1) * (A[0] - e1)
         for r in reps:
-            r.advance(gfull, mp(h), J)
+            r.advance(gfull, mp(h), J, s)
         b, m, K, p = (op.horner(X, mp(h)) for X in A)
         s, steps = s + mp(h), steps + 1
+        if "profile" in kw:
+            gg = [float((n - 1) * (x - 1)) for x in b]
+            prof.append([row_sol, f"{o.D:.6f}".rstrip("0").rstrip("."), f"{float(s):.6f}", f"{sum(gg) / M:.6e}", f"{min(gg):.6e}", f"{max(gg):.6e}",
+                         f"{float(2 * sum(x * x for x in p) / M):.6e}", f"{float(min(K)):.6e}", f"{float(max(K)):.6e}",
+                         f"{float(abs(tone(p))):.6e}", f"{float(abs(tone(m))):.6e}"])
         if s >= show - 1e-12 or s >= send:
             log(f"  s {float(s):6.2f} steps {steps:4d} {time.time() - t0:.0f} s")
             show *= 2
@@ -258,6 +287,9 @@ def lockstep(path, kw, log=print):
     for r in reps:
         pp = r.state[2]
         out[r.name] = (pp[0] if r.V == 1 else tone(pp)) * rot
+    for nm in [r.name for r in reps if r.name.endswith("+")]:
+        if nm[:-1] + "-" in out:
+            out["born_" + nm[:-1]] = (out[nm] - out[nm[:-1] + "-"]) / (2 * lam)
     free = float(closed(float(n), float(w))) * float(abs(c))
     row = dict(solution=(path + ":1").split(":")[2], D=f"{o.D:.6f}".rstrip("0").rstrip("."), M=M, points=int(kw.get("points", 0)), Mb=Mb,
                Delta=f"{o.Delta:.12f}", omega=f"{float(w):.12f}", m1=f"{float(abs(c)):.9e}", p1_table=kw.get("p1", ""), p1_run=f"{float(abs(run)):.9e}",
@@ -268,6 +300,13 @@ def lockstep(path, kw, log=print):
     for nm, v in res.items():
         row[f"re_{nm}"], row[f"im_{nm}"] = f"{v.real:.9e}", f"{v.imag:.9e}"
     row["re_run"], row["im_run"] = f"{float(run.real):.9e}", f"{float(run.imag):.9e}"
+    if "profile" in kw:
+        new = not os.path.exists(kw["profile"])
+        with open(kw["profile"], "a", newline="") as f:
+            w_ = csv.writer(f, lineterminator="\n")
+            if new:
+                w_.writerow(["solution", "D", "s", "mean_g", "min_g", "max_g", "two_p2", "K_min", "K_max", "p1_abs", "m1_abs"])
+            w_.writerows(prof)
     row["subdivided"] = "/".join(f"{r.name}:{r.sub}" for r in reps if r.sub)
     row["worst_constraint"] = f"{worst:.1e}"
     return row
@@ -348,6 +387,71 @@ def check_stored(say):
     return ok
 
 
+KEYS = ["run", "flat", "a", "a+", "a-", "born_a", "born_b", "born_c", "b", "h1", "h2", "h3", "h4", "h5", "c", "m1", "mr", "full", "cut2", "cut4", "cut8", "cut16", "cut32", "cut64"]
+COLS = ["solution", "D", "M", "points", "Mb", "Delta", "omega", "m1", "p1_table", "p1_run", "free", "bits", "J", "Jc", "s0", "send", "tol", "lam",
+        "seconds", "worst_constraint", "subdivided"] + [f"{p}_{k}" for k in KEYS for p in ("re", "im")]
+
+
+def cplx(r, k):
+    return complex(float(r[f"re_{k}"]), float(r[f"im_{k}"])) if r.get(f"re_{k}") else None
+
+
+def table(paths):
+    rows = [r for p in paths for r in csv.DictReader(open(p))]
+    rows.sort(key=lambda r: (int(r["solution"]), float(r["D"])))
+    with open(os.path.join(HERE, "data", "horizon_wave.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, COLS, extrasaction="ignore", lineterminator="\n")
+        w.writeheader()
+        w.writerows({**{k: "" for k in COLS}, **r} for r in rows)
+    print(len(rows), "rows")
+    return 0
+
+
+def ang(z, ref):
+    return math.degrees(math.atan2((z / ref).imag, (z / ref).real))
+
+
+def merged(rows):
+    """one record per (solution, D): each wave from the row with the most points Mb that has it"""
+    cases = {}
+    for r in sorted(rows, key=lambda r: int(r["Mb"])):
+        c = cases.setdefault((int(r["solution"]), float(r["D"])), {"row": r})
+        c["row"] = r if int(r["Mb"]) >= int(c["row"]["Mb"]) else c["row"]
+        for k in KEYS:
+            if cplx(r, k) is not None:
+                c[k] = (cplx(r, k), int(r["Mb"]))
+    return cases
+
+
+BAR = (0.05, 5.0)
+
+
+def ok(z, ref):
+    return abs(abs(z) / abs(ref) - 1) < BAR[0] and abs(ang(z, ref)) < BAR[1]
+
+
+def report(path=None):
+    """the tables of notes/HORIZON_WAVE.md from data/horizon_wave.csv"""
+    rows = list(csv.DictReader(open(path or os.path.join(HERE, "data", "horizon_wave.csv"))))
+    print("| sol | D | omega | p1 | free/p1 | a: size, angle | b: size, angle | all of g (m1+mr) | Mb |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for (sol, D), c in merged(rows).items():
+        r = c["row"]
+        run = cplx(r, "run")
+        out = [f"{sol}", f"{D:g}", f"{float(r['omega']):.3f}", f"{abs(run):.3e}", f"{abs(c['flat'][0]) / abs(run):.3g}"]
+        for k in ("a", "h1"):
+            z = c.get(k, (None,))[0]
+            out.append(f"{abs(z) / abs(run) - 1:+.1e}, {ang(z, run):+.1f}{'' if ok(z, run) else ' x'}" if z is not None else "")
+        if "m1" in c and "mr" in c:
+            z = c["m1"][0] + c["mr"][0]
+            out.append(f"{abs(z) / abs(run) - 1:+.1e}, {ang(z, run):+.2f}{'' if ok(z, run) else ' x'}")
+        else:
+            out.append("")
+        out.append(f"{c['m1'][1] if 'm1' in c else r['Mb']}")
+        print("| " + " | ".join(out) + " |")
+    return 0
+
+
 def write(path, row):
     new = not os.path.exists(path)
     with open(path, "a", newline="") as f:
@@ -367,6 +471,10 @@ def main(a):
             if "csv" in kw:
                 write(kw["csv"], row)
         return 0
+    if cmd == "table":
+        return table(args)
+    if cmd == "report":
+        return report(args[0] if args else None)
     if cmd == "check":
         return check(kw.get("mutate"), "stored" in kw)
     return 2
