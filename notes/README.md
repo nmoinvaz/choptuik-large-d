@@ -118,6 +118,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [NUMERICS_REVIEW.md](NUMERICS_REVIEW.md) | Independent review of the numerics behind Δ∞ |
 | [OCTO_DOUBLE.md](OCTO_DOUBLE.md) | The Taylor series in octo-double (2026-11-06) |
 | [OLD_ISSUES.md](OLD_ISSUES.md) | which of the six oldest open issues still matter (#363, #364, #366, #1076, #89, #1128) |
+| [ONE_LAW.md](ONE_LAW.md) | Do the echoing law and the echo-free law come from one equation? (#1326) |
 | [OTHER_ZEROS.md](OTHER_ZEROS.md) | Is there a zero of the selection rule off the ladder? (#1326) |
 | [P2_remaining.md](P2_remaining.md) | P2's remaining items: a review plan, and Lemma J's θ₀ checked independently |
 | [P6_REVIEW_93.md](P6_REVIEW_93.md) | Review of the draft reduction in P6_scope.md §9.3 (#365) |
