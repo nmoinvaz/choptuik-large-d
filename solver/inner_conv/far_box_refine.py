@@ -2,7 +2,7 @@
 """far_box_refine.py: far_weighted_defect.py's `refine` at the e of the centre file instead of 1/98 (#89, proof/A_far_box.md 5.13)
 
     far_box_refine.py refine --fields=F.pkl --center=C.npz --out=NEW.npz [--steps=2 --Mc=73 --L=130 --N=96 --J=90]
-    far_box_refine.py many --fields=F.pkl --in=DIR --out=DIR --ks=0:41 --xcache=X.npz [--steps=8 --tol=2e-17 --Mc=73 --L=130 --N=96 --J=90]
+    far_box_refine.py many --fields=F.pkl --in=DIR --out=DIR --ks=0:41 --xcache=X.npz [--steps=8 --tol=2e-17 --noverify=1 --Mc=73 --L=130 --N=96 --J=90]
                                                                    every node's c<k>.npz in DIR refined to r<k>.npz in OUT with one block inverse (made once, kept in X.npz)
     far_box_refine.py check [--mutate=nofix]      the centre's e is the file's float64 and its e1 = e/(1 - e); exit 1 when it is not
 
@@ -53,6 +53,7 @@ def many():
             if v < tol or (last is not None and v > 0.9 * last): break
             last = v
             if it < steps: z = fd.moved(z, full, full.solve(F))
+            if it < steps and KW.get("noverify") == "1": np.savez(out, **z); v = float("nan"); fd.say(f"node {k} moved once, not evaluated again"); break
         fd.say(f"node {k} saved {out}, |X'PF| {v:.4e}")
     return 0
 
