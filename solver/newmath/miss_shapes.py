@@ -25,7 +25,8 @@ Rows, places and the left-out values (all from stored tables; no value is solved
      ln(D - 3) through the four highest D; place ln((D4 - 3)/(D - 3)) below the fourth
   f  the exponent at the Cauchy horizon (solver/cauchy/data/cauchy_horizon.csv): rows are solutions, place ln D; the rule is (D - 4)/2, y = epsilon
 
-For each left-out value at place s of row k (the three nearest rows below k whose places cover s):
+For each left-out value at place s of row k (the three rows immediately below k, all of whose places must cover s; --cover=nearest takes
+the three nearest rows that cover s instead, which at k = 15 and up reaches back to solutions 5 to 7):
   rule   the rule's miss r - y
   bend   rule's miss minus the Lagrange extrapolation, in the key of the row, of those three rows' misses at s
   rival  the Lagrange extrapolation of the same three rows' y at s, with no rule
@@ -62,7 +63,10 @@ def rd(path):
 
 
 def f(x, d=0.0):
-    return float(x) if x not in ("", None) else d
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return d
 
 
 class Row:
@@ -105,7 +109,12 @@ def values(entry, keys=None):
     for t in rows:
         before = [r for r in rows if r.key < t.key and r.ok]
         for i, s in enumerate(t.s):
-            cover = [r for r in before if r.lo <= s <= r.hi][-3:]
+            if OPT.get("cover") == "nearest":
+                cover = [r for r in before if r.lo <= s <= r.hi][-3:]
+            else:
+                cover = before[-3:]
+                if any(not r.lo <= s <= r.hi for r in cover):
+                    continue
             if len(cover) < 3:
                 continue
             w = lagrange([r.key for r in cover], t.key)
@@ -175,7 +184,7 @@ def build_b():
     return Entry("b", "Delta at D = infinity, solutions to 100", "omega^2 = STEP k + b sqrt k + c", "ladder_law_states.csv", rows, var="ln B")
 
 
-def build_c():
+def build_c(frac=0.3, deg=6, name="c"):
     by = {}
     for r in rd("hp/data/solutions_all_D.csv"):
         if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and 3 <= int(r["solution"]) <= 11:
@@ -184,13 +193,34 @@ def build_c():
     for k, d in by.items():
         Ds = sorted(d, reverse=True)
         n = len(Ds)
-        cut = n - int(0.3 * n)
+        cut = n - max(1, int(frac * n))
         keep, hid = Ds[:cut], Ds[cut:]
         z = lambda D: 1 / (D - 2)
         zc = z(keep[-1])
-        c = la.polyfit([z(D) / zc for D in keep], [math.log(d[D][0]) for D in keep], 6)
+        c = la.polyfit([z(D) / zc for D in keep], [math.log(d[D][0]) for D in keep], deg)
         rows.append(Row(k, [z(D) / zc - 1 for D in hid], [math.log(d[D][0]) for D in hid], [float(np.polyval(c, z(D) / zc)) for D in hid], [d[D][1] / d[D][0] for D in hid], 0.02))
-    return Entry("c", "period against D, below the lowest kept D", "polynomial of degree 6 in 1/(D - 2)", "solutions_all_D.csv", rows)
+    return Entry(name, f"period against D, lowest {int(frac * 100)}% left out", f"polynomial of degree {deg} in 1/(D - 2)", "solutions_all_D.csv", rows)
+
+
+def build_c3(m=8):
+    by = {}
+    for r in rd("hp/data/solutions_all_D.csv"):
+        if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and 3 <= int(r["solution"]) <= 11:
+            by.setdefault(int(r["solution"]), {})[float(r["D"])] = (f(r["Delta"]), f(r["error"], 1e-12))
+    rows = []
+    for k, d in by.items():
+        Ds = sorted(d, reverse=True)
+        zs = [1 / (D - 2) for D in Ds]
+        lo, hi = zs[0], zs[-1]
+        want = [lo + (hi - lo) * (1 - math.cos(math.pi * i / (m - 1))) / 2 for i in range(m)]
+        keep = sorted({min(range(len(zs)), key=lambda j: abs(zs[j] - w)) for w in want})
+        if len(keep) < m:
+            continue
+        sc = lambda z: 2 * (z - lo) / (hi - lo) - 1
+        c = la.polyfit([sc(zs[j]) for j in keep], [math.log(d[Ds[j]][0]) for j in keep], m - 1)
+        hid = [j for j in range(len(zs)) if j not in keep]
+        rows.append(Row(k, [(zs[j] - lo) / (hi - lo) for j in hid], [math.log(d[Ds[j]][0]) for j in hid], [float(np.polyval(c, sc(zs[j]))) for j in hid], [d[Ds[j]][1] / d[Ds[j]][0] for j in hid], 0.005))
+    return Entry("c3", f"period against D from {m} solves at Chebyshev nodes", f"polynomial of degree {m - 1} in 1/(D - 2) through {m} points", "solutions_all_D.csv", rows)
 
 
 def build_d():
@@ -245,7 +275,7 @@ def build_f():
 
 
 def entries():
-    return [build_a(), build_b(), build_c(), build_d(), build_e("cone_max", "e1"), build_e("cone_min", "e2"), build_e("u0", "e3"), build_f()]
+    return [build_a(), build_b(), build_c(), build_c(0.1, 4, "c2"), build_c3(), build_d(), build_e("cone_max", "e1"), build_e("cone_min", "e2"), build_e("u0", "e3"), build_f()]
 
 
 SKIPPED = [
