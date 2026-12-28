@@ -251,6 +251,10 @@ def curve_cmd():
             if len(data[k][1]) - j < 5: continue
             sc = score(data[k][1], j); print(f"{k:5d} {j}   " + "  ".join(f"{100 * sc[m][0]:7.2f}/{100 * sc[m][1]:7.2f} " for m in MODELS))
             for m in MODELS: rows.append([k, j, m, f"{sc[m][0]:.5f}", f"{sc[m][1]:.5f}", f"{sc[m][2]:.5f}"]); agg[m].append(sc[m][1] if j else sc[m][2])
+    for k in (9, 10, 11):
+        z = np.array(data[k][1]); x, y = z.real, z.imag; stp = abs(np.diff(z).mean()); A = np.c_[2 * x, 2 * y, np.ones(len(z))]; cx, cy, cc = np.linalg.lstsq(A, x ** 2 + y ** 2, rcond=None)[0]
+        r = least_squares(lambda q: np.hypot(x - q[0], y - q[1]) - q[2], [cx, cy, math.sqrt(cc + cx ** 2 + cy ** 2)]); v = [float(np.abs(np.polyval(np.polyfit(x, y, d), x) - y).max() / stp) for d in (1, 2)]
+        print(f"     vertical distance (the coordinator's look), solution {k}: line {100 * v[0]:.2f}%, parabola y(x) {100 * v[1]:.2f}%, circle radius {r.x[2]:.1f} centered at {complex(r.x[0], r.x[1]):.1f}, its largest miss {100 * np.abs(r.fun).max() / stp:.2f}%")
     j2 = {m: np.mean([float(r[4]) for r in rows if r[2] == m and r[1] in (1, 2, 3)]) for m in MODELS}
     worst = lambda m, ref: min(float(r[4]) / float(q[4]) for r, q in zip([r for r in rows if r[2] == m and r[1] > 0], [r for r in rows if r[2] == ref and r[1] > 0]))
     ratio = [float(r[4]) / float(q[4]) for r, q in zip([r for r in rows if r[2] == "circle" and r[1] > 0], [r for r in rows if r[2] == "parabola" and r[1] > 0])]
@@ -293,6 +297,20 @@ def ends_cmd():
             except Exception: inf.append(float("nan")); rms.append(float("inf"))
             hv = getv(np.array([h]))[0]; ok = [i for i in range(4) if rms[i] <= 2 * min(rms) and not math.isnan(inf[i])]; sp = max(abs(np.array(inf)[ok] - hv)); rows.append([name, part, *[f"{v:.4f}" for v in inf], f"{hv:.4f}"])
             bad += say(sp < 0.10, f"{name} {part}: limit as omega grows by 1/omega^p (p = 1, 2, 3) and exp(-c omega): {', '.join(f'{v:.3f}' for v in inf)}; fit rms {', '.join(f'{v:.4f}' for v in rms)}; models within twice the best rms: {[('p1', 'p2', 'p3', 'exp')[i] for i in ok]}; hypothesis {hv:g}, worst miss {sp:.3f} (bar 0.10)")
+    rr = []
+    for k in (8, 10, 11):
+        w, th, g = limit_pieces(k); dots = list(data[k][1]); c, _, _ = fit_c(dots, g); kap = np.array([A_of(z, w, g) * np.exp(-c * z) for z in dots]); K = np.exp(np.mean(np.log(np.abs(kap))) + 1j * np.angle(kap.mean()))
+        f = lambda z: A_of(z, w, g) - K * np.exp(c * z); stp = np.diff(dots).mean(); keep = max(abs(newton(f, z) - z) for z in dots) / abs(stp)
+        z = dots[0]; before = []
+        for _ in range(2): z = newton(f, z - stp); before.append(z)
+        z = dots[-1]; beyond = []
+        for _ in range(3): z = newton(f, z + stp); beyond.append(z)
+        ph = per_dot([2 + 0j, dots[0]], g, c)[0]
+        print(f"solution {k}: condition A(lam) = K exp(c lam), c = {c:.3f}, keeps the dots within {100 * keep:.1f}% of a step; roots one and two steps before dot 1: {before[0]:.3f}, {before[1]:.3f}; first roots beyond the last dot: " + ", ".join(f"{b:.3f}" for b in beyond) + f"; phase from the real rate 2 to dot 1: {ph:.3f} of 2 pi i")
+        bad += say(abs(ph - 1) < 0.2, f"solution {k}: the phase from the real rate 2 to the first dot is {ph:.3f} of a step (bar: within 0.2 of 1)")
+        rr += [[k, "before_1", f"{before[0].real:.4f}", f"{before[0].imag:.4f}"], [k, "before_2", f"{before[1].real:.4f}", f"{before[1].imag:.4f}"]] + [[k, f"beyond_{j}", f"{b.real:.4f}", f"{b.imag:.4f}"] for j, b in enumerate(beyond, 1)] + [[k, "phase_from_2_to_dot_1", f"{ph.real:.4f}", f"{ph.imag:.4f}"]]
+    if "roots" in KW:
+        with open(KW["roots"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "what", "re", "im"]] + rr)
     if "csv" in KW:
         with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["quantity", "part", "limit_p1", "limit_p2", "limit_p3", "limit_exp", "hypothesis"]] + rows)
     print("PASS" if not bad else f"{bad} FAILED"); return bad
@@ -342,7 +360,7 @@ def per_dot(dots, g, c, gam=0.0):
     """for each pair of neighbouring dots, (Phi(L_{m+1}) - Phi(L_m))/(-2 pi i) by Gauss-Legendre along the segment, Phi' = d ln A/d lam - c - gam lam: 1 where the phase condition holds"""
     out = []
     for a, b in zip(dots[:-1], dots[1:]):
-        pts = (a + b) / 2 + (b - a) / 2 * XG; out.append((b - a) / 2 * sum(w * (dlnA(p, g) - c - gam * p) for w, p in zip(WG, pts)) / (-2j * math.pi))
+        pts = (a + b) / 2 + (b - a) / 2 * XG; out.append((b - a) / 2 * sum(w * (dlnA(p, g) - (c(p) if callable(c) else c) - gam * p) for w, p in zip(WG, pts)) / (-2j * math.pi))
     return np.array(out)
 
 
@@ -367,7 +385,7 @@ def derive_cmd():
         for _ in range(k - 3): full.append(newton(lambda q: det_limit(q, w, th, g), 2 * full[-1] - full[-2]))
         one = [newton(lambda q: row_a(q, w, th, g, row), z + 0.05 * (full[1] - full[0])) for z in full]; st = abs(np.diff(full).mean()); miss.append(np.abs(np.array(one) - np.array(full)) / st)
     mm = [np.nan_to_num(m, nan=9.0) for m in miss]; bad += say(all(m[0] < 0.15 and np.all(m[2:] < 0.03) for m in mm), f"the roots of the single row a_-(lam) = 0 are the limit's det roots: first root off by {', '.join(f'{100 * m[0]:.1f}%' for m in mm)} of a step (bar 15%), the third and later by at most {100 * max(m[2:].max() for m in mm):.1f}% (bar 3%), solutions 8, 10, 11")
-    worst_limit, slopes = [], []
+    worst_limit, slopes, trows = [], [], []
     print("k   omega  theta   T_lim middle  ln(w/2th)+i pi/2   T_seg (stored)   variants: mean per-dot phase and its worst miss from 1 (limit's tail; w e^{-i pi/4}; fitted c; fitted c and gamma)")
     for k in range(5, 12):
         w, th, g = limit_pieces(k); dots = list(data[k][1]); mid = dots[len(dots) // 2]; Tl = -dlnA(mid, g) + math.log(w / 2) - 1j * math.pi / 2; Tc = math.log(w / (2 * th)) + 1j * math.pi / 2
@@ -381,10 +399,20 @@ def derive_cmd():
             bad += say(vs[2][1] < 0.06, f"solution {k}: with one complex constant c = {c1:.3f} in the tail's exponent the worst per-dot phase miss is {vs[2][1]:.3f} (bar 0.06); with a gamma lam term {vs[3][1]:.3f}")
         worst_limit.append(vs[0][1])
         Tm = np.array([2j * math.pi / (b - a) for a, b in zip(dots[:-1], dots[1:])]); Tp = np.array([-0.5 * (dlnA(a, g) + dlnA(b, g)) for a, b in zip(dots[:-1], dots[1:])]); slopes.append((float(np.polyfit(np.arange(len(Tm)), Tm.imag, 1)[0]), float(np.polyfit(np.arange(len(Tp)), Tp.imag, 1)[0])))
+    from scipy.special import digamma
+    gv = {"Gamma(-iw+lam)/(Gamma(-iw) 2^lam)": lambda w: (lambda p: digamma(-1j * w + p) - math.log(2)), "2^lam Gamma(-iw)/Gamma(-iw+lam)": lambda w: (lambda p: -digamma(-1j * w + p) + math.log(2)), "w e^{-i pi/4} (read off the data)": lambda w: math.log(w) - 1j * math.pi / 4}
+    print("tail exponents tried, k = 10 and 11: mean per-dot phase (1 wanted) and the worst miss")
+    for k in (10, 11):
+        w, th, g = limit_pieces(k); dots = list(data[k][1])
+        for name, mk_ in gv.items():
+            d = per_dot(dots, g, mk_(w)); print(f"   k = {k:2d}  {name:36s} mean {d.mean():.3f}  worst miss {np.abs(d - 1).max():.3f}  first, last dot {d[0]:.2f}, {d[-1]:.2f}"); trows.append([k, name, f"{d.mean().real:.4f}", f"{d.mean().imag:.4f}", f"{np.abs(d - 1).max():.4f}", f"{d[0].real:.3f}", f"{d[0].imag:.3f}", f"{d[-1].real:.3f}", f"{d[-1].imag:.3f}"])
+            if name.startswith(("Gamma", "2^")): bad += say(np.abs(d - 1).max() > 0.1, f"k = {k}: the tail exponent {name} does not close (worst miss {np.abs(d - 1).max():.3f}, bar: above 0.1)")
     bad += say(min(worst_limit) > 0.2, f"the limit's own tail does not close: the worst per-dot phase miss is {min(worst_limit):.3f} to {max(worst_limit):.3f} at k = 5 to 11 (a statement of the known miss; bar: above 0.2)")
     bad += say(all(a < 0 < b for a, b in slopes), f"the Im part of T falls along the stored chains ({min(a for a, _ in slopes):.3f} to {max(a for a, _ in slopes):.3f} per dot) and rises along the limit's integral ({min(b for _, b in slopes):.3f} to {max(b for _, b in slopes):.3f} per dot): the bend has the wrong sign")
     if "csv" in KW:
         with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "omega", "theta", "T_limit_mid_re", "T_limit_mid_im", "T_closed_re", "T_closed_im", "T_stored_re", "T_stored_im", "worst_phase_miss_limit_tail", "worst_phase_miss_w_e_i_pi_4", "worst_phase_miss_fit_c", "worst_phase_miss_fit_c_gamma", "c_re", "c_im", "c2_re", "c2_im", "gamma_re", "gamma_im", "rms_c", "rms_c_gamma"]] + rows)
+    if "tails" in KW:
+        with open(KW["tails"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "tail_exponent", "mean_phase_re", "mean_phase_im", "worst_miss", "first_dot_re", "first_dot_im", "last_dot_re", "last_dot_im"]] + trows)
     print("PASS" if not bad else f"{bad} FAILED"); return bad
 
 
