@@ -1036,8 +1036,9 @@ def floor(logs):
     measures the error of the state it starts from, or of its own sums if those keep fewer words, so the floor of W
     fraction words is 10^(d - 19.27 W) and d belongs to the solution.  LOG has lines `== n N words F,I from STATE` with
     the solver's lines below; STATE is sN_W.txt, solved with W words, or a state of the runs to 100 (4 words below 68,
-    5 to 90, 6 above).  Exit 1 when two values of d at one solution differ by more than a decade.  --mutate=words takes
-    18 decades a word and must fail"""
+    5 to 90, 6 above).  A solution with one step only is left out, since the step may be what Newton had left to do.
+    Exit 1 when two values of d at one solution differ by more than a decade.  --mutate=words takes 18 decades a word
+    and must fail"""
     rows, now, per = [], None, 18.0 if OPT.get("mutate") == "words" else 64 * math.log10(2)
     for p in logs:
         for x in open(p):
@@ -1053,6 +1054,10 @@ def floor(logs):
     spread = {}
     for n in sorted({r[0] for r in rows}):
         d = [float(r[6]) for r in rows if r[0] == n]
+        if len(d) < 2:
+            print(f"solution {n}: one step only, left out")
+            rows = [r for r in rows if r[0] != n]
+            continue
         spread[n] = max(d) - min(d)
         print(f"solution {n}: d {min(d):.2f} to {max(d):.2f} from {len(d)} steps")
     if rows and "mutate" not in OPT:
