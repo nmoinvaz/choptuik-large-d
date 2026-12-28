@@ -641,6 +641,25 @@ theorem hasSum_expMaj {s : ℕ → ℝ} (hs : ∀ k, 0 ≤ s k) {t : ℝ} (ht : 
   unfold expMaj
   rw [← tsum_mul_right]
 
+
+/-- **The exponential** (the constant part of `f` is part of `s₀`): `exp f` has the majorant `expMaj s`, whose sum at `t` is `exp (Σ sₖ tᵏ)`. -/
+theorem hasMaj_exp [NormOneClass A] {f : V → A} {x₀ : V} {t : ℝ} {s : ℕ → ℝ} (hf : HasMaj f x₀ t s) (ht : 0 < t)
+    (h1 : Summable (fun k => s k * t ^ k)) : HasMaj (fun x => NormedSpace.exp (f x)) x₀ t (expMaj s) := by
+  have hs : ∀ k, 0 ≤ s k := by
+    obtain ⟨p, hp, -⟩ := hf
+    exact fun k => (norm_nonneg _).trans (hp k)
+  have hn : ∀ n : ℕ, ‖(((n.factorial : ℕ) : ℂ))⁻¹‖ = ((n.factorial : ℝ))⁻¹ := fun n => by
+    rw [norm_inv, Complex.norm_natCast]
+  have hterm : ∀ n : ℕ, HasMaj (fun x => (((n.factorial : ℕ) : ℂ))⁻¹ • f x ^ n) x₀ t (fun k => ((n.factorial : ℝ))⁻¹ * cpow s n k) := fun n => by
+    have := hasMaj_smul (((n.factorial : ℕ) : ℂ))⁻¹ (hasMaj_pow hf h1 n)
+    simpa only [hn] using this
+  have hsum := hasMaj_tsum ht hterm (by simpa [mul_assoc] using expMaj_summable hs ht.le h1)
+  have hfun : (fun x => ∑' n : ℕ, (((n.factorial : ℕ) : ℂ))⁻¹ • f x ^ n) = fun x => NormedSpace.exp (f x) := by
+    funext x
+    rw [NormedSpace.exp_eq_tsum ℂ]
+  rw [hfun] at hsum
+  exact hsum
+
 end Maj
 
 end DSS.NKMajorant
