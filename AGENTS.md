@@ -92,6 +92,9 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   the double `float(D)`, and the dd rows at `round(D, 6)` as a double (`hp/scan_hp.py`), so those are read as doubles:
   at the decimal they scatter by 10⁻¹⁷. The low-D tilted rows (`hp/data/delta_tilted_lowD.csv`, the walk of #1153) were
   solved at the double too: `hp/i1153/pilot.py` passes `float(meta["D"])` to the solver. The pinned rows' D is untested.
+  The RT rows (`solver/rt/data/rt_values.csv`) round `D` to 12 decimals; the D of the solve is the column `D_solved`, a
+  decimal string with all the digits the solver took (a double's, or 30 digits near D 3), which is the one to read, as
+  a `Decimal`, for a difference below 1e-12, since dΔ/dD is 1e5 near D 3 (`solver/rt/rt_values.py`).
   `hp/i1087/band_check.py` checks the ladder band at the decimal. In code, read a row's D with `dd_parts.D_exact(row)`
   (a Fraction), `D_mp` (an mpf) or `algfit.arb_D`: `python3 hp/dd_parts.py check` fails on a raw conversion in a file
   that opens a Delta table and is not listed in `D_SITES` with its reason.
