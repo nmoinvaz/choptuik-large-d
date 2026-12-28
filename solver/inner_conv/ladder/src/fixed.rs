@@ -88,8 +88,8 @@ impl<const F: usize, const I: usize> Fixed<F, I> {
     pub fn dot<'a>(terms: impl Iterator<Item = (&'a Self, &'a Self)> + Clone) -> Self {
         const {
             assert!(
-                I >= 1 && 2 * F + I <= 16,
-                "columns 0 to 15 are written out below"
+                I >= 1 && 2 * F + I <= 32,
+                "columns 0 to 31 are written out below"
             )
         }
         let mut carry = 0;
@@ -100,7 +100,7 @@ impl<const F: usize, const I: usize> Fixed<F, I> {
             };
         }
         #[cfg(not(feature = "mutate_column"))]
-        columns!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15);
+        columns!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31);
         // the control leaves out the lowest column that is kept
         #[cfg(feature = "mutate_column")]
         {
@@ -111,7 +111,7 @@ impl<const F: usize, const I: usize> Fixed<F, I> {
                     })+
                 };
             }
-            kept!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15);
+            kept!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31);
         }
         r
     }
@@ -403,6 +403,9 @@ mod tests {
             check::<4, 2>(len, 1);
             check::<4, 3>(len, 2);
             check::<6, 4>(len, 3);
+            check::<8, 4>(len, 4);
+            check::<10, 4>(len, 5);
+            check::<11, 3>(len, 6);
         }
     }
 
