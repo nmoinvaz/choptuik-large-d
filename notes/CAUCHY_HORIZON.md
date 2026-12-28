@@ -177,8 +177,9 @@ python solver/cauchy/horizon_phase.py check
 python3 solver/cauchy/plot_cauchy.py
 ```
 
-Raw output: folder I1332-horizon of the second raw-data repository, with the options of every run. It also holds the
-stored solutions of the 27 dimensions whose data on the cone are not in `data/cone_data.csv`.
+Raw output: folder I1332-horizon of the second raw-data repository, with the options of every run. The runs above D = 50
+with two starts are in I1332-horizon-harmonics and I1332-horizon-reruns. It also holds the stored solutions of the 27
+dimensions whose data on the cone are not in `data/cone_data.csv`.
 
 [1] J. M. Martín-García and C. Gundlach, *Global structure of Choptuik's critical solution in scalar field collapse*,
 Phys. Rev. D 68, 024011 (2003), arXiv:gr-qc/0304070, Eqs. (36), (42) and (63). Christian Ecker, Florian Ecker, Daniel
