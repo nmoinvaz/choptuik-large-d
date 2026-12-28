@@ -119,7 +119,7 @@ of `data/nk_box5.json` (the program refuses a polynomial that differs).
 | `dist` box 4 against box 5 polynomials at e = 1/198, ℓ¹, ρ 41/1024 | **4.1196×10⁻²⁵** (ball radius 1.5×10⁻³³); `data/nk_box_joins.csv` stores 4.12×10⁻²⁵ | 0 |
 | `ends`, 1/98: new = old = c90_73r, r_new 2×10⁻¹⁵ | dist 1.6×10⁻⁵⁹ (0 up to the balls' radii), κ 1.6008, unique radius 7.6074×10⁻¹⁴: **holds for r_new up to 4.7523×10⁻¹⁴**; `far_box_join.py numbers` allows 1.449×10⁻¹⁵ (÷32.8) | 0 |
 | `ends`, 1/98: new = c90_73, old = c90_73r | dist **4.636×10⁻¹³** in the star norm (block 4.6×10⁻¹³; ℓ¹ 1.716×10⁻¹²); needs 4.67×10⁻¹³ against 7.61×10⁻¹⁴: **FAIL**, as forecast, but 4.6 times farther than forecast | 1 |
-| `ends`, 1/173: new = float64 center of `nk_point.py` at D 175 (J 76, M 31, Jc 130, Mc 71, ρ 41/1024, 24 Newton steps, \|F\| 9.6×10⁻¹⁵), old = box 5 polynomial at s = 1 | dist 3.17×10⁻¹⁴, κ 59.1542, r_new 10⁻¹⁴: **holds for r_new up to 6.95×10⁻¹⁴**. Its Δ(175) = 1.7022961956062 is the record's 1.702296195606 | 0 |
+| `ends`, 1/173: new = float64 center of `nk_point.py` at D 175 (J 76, M 31, Jc 130, Mc 71, ρ 41/1024, 23 Newton steps, \|F\| 9.6×10⁻¹⁵), old = box 5 polynomial at s = 1 | dist 3.17×10⁻¹⁴, κ 59.1542, r_new 10⁻¹⁴: **holds for r_new up to 6.95×10⁻¹⁴**. Its Δ(175) = 1.7022961956062 is the record's 1.702296195606 | 0 |
 
 | `dist` of `nk_point.py`'s float64 center at D 100 (e = float(1/98); Δ = 1.74502648443282, `delta_all.csv`'s) against c90_73r | ℓ¹ at 41/1024: **2.52×10⁻¹⁴**; ℓ¹ at 1/25: 2.51×10⁻¹⁴; star norm of D 100: 8.05×10⁻¹⁵; with `--mutate=rho`: 28.09 | 0 |
 | the same at the e of node 0 of `D150nodes/` (conv.py M 21, J 75): nk_point's center there against the node | ℓ¹ 6.2×10⁻⁵ (on the common support, p ≤ 75 and \|μ\| ≤ 21: 2.1×10⁻⁶: the M = 21 system is not the full one) | 0 |
@@ -197,10 +197,10 @@ every piece closing up to r_t = 4.76×10⁻² (0.047), defect 6.6×10⁻¹² (ex
 ### 4.4 A test polynomial through centers at D 100 to 175, and the run over the box
 
 The box's own center does not exist, so the run is on a stand-in: `nk_point.py` solved (float64 goal, |F| ≤ 10⁻¹⁴, J 76,
-M 31, Jc 130, Mc 71, M₂ 161, ρ = 41/1024, each started from the previous one, from the D = ∞ center
+M 31, Jc 130, Mc 71, M₂ 161, ρ = 41/1024, each started from a neighboring one, from the D = ∞ center
 `centre_sol1_inf130.json` through D 300, 250, 200 and 175) the centers at the 7 Chebyshev nodes of [1/173, 1/98] (D
 100.54, 104.87, 113.71, 127.12, 144.20, 161.67, 173.36), and `far_box_cone.py nkpoly` interpolates them in balls (200
-bits; the nodes are the dyadic nodes of `nk_box.py`). The Chebyshev coefficients of ω fall by about 1/50 per degree
+bits; the nodes are the dyadic nodes of `nk_box.py`). The Chebyshev coefficients of ω fall by about 1/80 per degree
 (3.6, 4.5×10⁻², 4.9×10⁻⁴, 6.0×10⁻⁶, 7.9×10⁻⁸, 1.1×10⁻⁹, 1.6×10⁻¹¹), and the selection equation holds for the polynomial
 at three interior points to 1.2×10⁻¹¹. It is a center of the box to that accuracy, *numerical evidence* since its nodes
 are float64, and it is not the box's center.
@@ -240,10 +240,11 @@ bisection:
 
 | command | what it does | result |
 |---|---|---|
-| `check` | the two planted refusals and the accepted base | 5 checks ok, exit 0 |
-| `check --mutate=nochange` | m = n_c: the ball's part left out | the ball is accepted, FAIL line, exit 1 |
-| `check --mutate=nodes` | e m² at the 8 nodes only | the peak is accepted (and the ball, since the top node lies below e = 1/98), FAIL lines, exit 1 |
+| `check` | the base accepted, the ball and the peak refused | 4 checks ok, exit 0 |
+| `check --mutate=nochange` | m = n_c: the ball's part left out | the ball is accepted: 1 FAIL line, exit 1 |
+| `check --mutate=nodes` | e m² at the 8 nodes only | the peak is accepted, and the ball too (the top node lies below e = 1/98): 2 FAIL lines, exit 1 |
 | `run --mutate=cone` on box 5 | m times 3 | e m² 0.122 > 0.0400, "2 pieces do not close", exit 1 |
+| `run --mutate=nochange` on box 5 | m = n_c | exit 0: a run alone cannot see the fault, since box 5 has room (3.0 times). Only the planted center of `check` can |
 
 ## 5. What is proved, what is computed in balls, what waits for the box
 
