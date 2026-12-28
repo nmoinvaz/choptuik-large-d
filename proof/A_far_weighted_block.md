@@ -18,7 +18,7 @@ far_weighted_whole.py on the same section, within 2.3×10⁻⁶ of it for a†, 
 for the full case is *numerical evidence* from the enclosure of c90_73 and from the three runs: **it would close, with Z
 0.79 to 0.84 and a margin of 8 to 12 on the defect, but not with the box of the float64 run.** The strip σ ≤ 0.19, the
 most that the enclosure of far_weighted_cert.py holds, replaces σ 0.32, so the columns must go to M2 160 (not 127), the
-rows to harmonic 210 (not 141) and the powers to J + 50 (not J + 12). Nothing of this was run at full size.
+rows to harmonic 210 (not 141) and the powers to J + 50 (not J + 12). Nothing of this was run at full size. (Run since: section 8 closes, F1171.)
 
 ## 1. The plan
 
@@ -143,11 +143,15 @@ min, d_N and c ≥ 7 min (float Cholesky of 29440; flops give 20 min); peak ≈ 
 Gram's embedding 6.5 GiB), not 3 GB. Not formed: D2 and dH at these boxes (cert has them), the enclosure of c90 at X 1.2
 (q 0.61 says it closes), K Z̃₂ at J₀ 90 is the certified 6901.
 
+Since then: the run is section 8 (F1171), and D2, dH and K Z̃₂ at c90_73r are certified in
+[far_weighted_cert.csv](../solver/inner_conv/data/far_weighted_cert.csv) (section 7).
+
 ## 6. Not done, and what to check
 
 *Certified* only on the small case and only given Lemma R, the strip lemmas, Higham's theorem *(unverified)* and
 LAPACK's Cholesky (blocked, assumed to obey it); the float sums carry a 10⁻⁹ margin as in the cert note. Not done: the
-full run, D2/dH/Z̃₂ for the new boxes, a second implementation of the full case. Raw output: folder I89-farblock-sprite
+full run (done: section 8), D2/dH/Z̃₂ for the new boxes (done: section 7, far_weighted_cert.csv), a second implementation of the
+full case (still open: A_all.md, "no second program for the block's bounds"). Raw output: folder I89-farblock-sprite
 (JSON of the three cases, logs, the two enclosures) of the second raw-data repository.
 
 ## 7. The closing test at the refined centre, written before the block's run
