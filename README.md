@@ -51,7 +51,7 @@ it is.
 | [Toward D = 3](#below-d--4-and-the-limit-d--3) | Δ has a minimum near D = 3.0011 and rises below it | numerical evidence; the limit is open |
 | [At the Cauchy horizon](#past-the-light-cone) | the field's slope stays finite for D ≥ 4, not below | numerical evidence |
 | [Further echoing solutions](#further-echoing-solutions) | ten more, each at every D from 56 up | numerical evidence |
-| [Growing modes of solution n](#further-echoing-solutions) | 2n − 1 at D = ∞, for n = 1 to 10 | certified for n = 1 and 2; else numerical evidence |
+| [Growing modes of solution n](#further-echoing-solutions) | 2n − 1 at D = ∞, for n = 1 to 11 | certified for n = 1 and 2; else numerical evidence |
 | [Solutions without an echo](#solutions-without-an-echo) | infinitely many at every real D > 3 | computer-assisted proof |
 | [Their drift rates](#solutions-without-an-echo) | one formula for every D | numerical evidence |
 | [Why Δ∞ has its value](SELECTION.md) | the selection rule | conjecture; certified for a model with one harmonic |
@@ -331,8 +331,8 @@ solved, and their periods fall to 0.4076 ([notes/LADDER_LAW.md](notes/LADDER_LAW
 
 **Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 11: 1, 3, 5, … 21 (certified for 1 and
 2, numerical evidence for the others, [notes/MODES_6_7.md](notes/MODES_6_7.md)). One of them grows at the rate 2, and
-each solution has one more oscillating pair than the last. Why, and whether it goes on, is not known. At finite D only
-solutions 1 and 2 were counted: one and three.
+each solution has one more oscillating pair than the last. Why, and whether it goes on, is not known. The
+counts of solutions 1 to 5 are the same at every D tried from 105 to 1,468.
 
 The number says how many quantities must be tuned to reach a solution. A family of collapses with one tuned strength
 reaches solution 1 only, which is why simulations find Choptuik's solution and not the others.
