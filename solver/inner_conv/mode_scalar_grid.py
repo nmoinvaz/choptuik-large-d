@@ -14,6 +14,7 @@ equations use R_ab = kappa d_a phi d_b phi, kappa = 1, hence phi = sqrt(2 n) phi
 
     mode_scalar_grid.py flat [--M= --Nx= --beta= --mutate=angular]               flat background: the rates -l - k of the test field and of the wave, each class, at the sizes of FLAT_CASES
     mode_scalar_grid.py bgcheck STATE --Nx= [--beta= --spectral --mutate=norm]   the background equations (tt, tr, rr, fibre, field, th th) on the nodes, relative to the sum of their terms
+    mode_scalar_grid.py cond [--csv=data/mode_scalar_grid_cond.csv]              the condition number of the flat background's eigenvalue problem, D = 6 to 66, Nx = 4 to 12
     mode_scalar_grid.py deltacheck STATE...                                      the period of each state against hp/data/solutions_all_D.csv
     mode_scalar_grid.py merge --grid=RAW.csv,RAW3.csv --series=A.csv,B.csv --csv=data/mode_scalar_grid.csv   the table of the note: the rows of `modes` and of mode_scalar.py `modes` (D = 67.74217, 60.0056, 55)
     mode_scalar_grid.py translation STATE --Nx= --M= [--beta= --tol= --mutate=coupling|gauge|norm]   l = 1: the closed form of the translation in every equation, and the eigenvector nearest to it at (Nx, M), (Nx - 2, M), (Nx, M - 4)
@@ -486,12 +487,12 @@ def constraint_residuals(S, U, lam, v, mcut=3):
 
 
 # ------------------------------------------------------------------------------------------------ 6. flat
-FLAT_CASES = ((6, 8), (12, 6), (30, 6), (66, 5))      # (D, Nx): the number of nodes that the eigenvalue problem's conditioning allows at that D (section 3 of the note)
+FLAT_CASES = ((6, 8), (12, 6), (30, 6), (66, 5))      # (D, Nx): the number of nodes that the eigenvalue problem's conditioning allows at that D (`cond`)
 
 
 def flat():
     """flat background, l = 2, 3, both classes: eigenvalues -l - k, k = 0..2, each once, with every constraint at rounding level (as mode_scalar.py flat, whose D = 200 and 1114 need more nodes than float64 can keep: the
-    eigenvalue problem's condition number grows as about (n / 2)^Nx / Nx!, n = D - 2). By hand: chi decouples and obeys the wave equation with angular number l (class `odd`, m = 0), the metric part is one gravitational wave (class `even`, m = 0)"""
+    eigenvalue problem's condition number, `cond`). By hand: chi decouples and obeys the wave equation with angular number l (class `odd`, m = 0), the metric part is one gravitational wave (class `even`, m = 0)"""
     bad = 0; M = int(kw.get("M", 2)); tol = float(kw.get("tol", 1e-2))
     for l in (2, 3):
         for D, Nx in FLAT_CASES:
@@ -634,9 +635,28 @@ def merge():
     say(f"{len(out)} rows to {kw['csv']}"); return 0
 
 
+COND_D, COND_NX = (6, 12, 30, 66), (4, 6, 8, 10, 12)
+
+
+def cond():
+    """the condition number of the eigenvalue problem on the flat background (l = 2, M = 2, beta = 0, Nt = 16): the largest over the smallest singular value of the companion matrix G of `companion`
+    (rows and columns scaled), for each class, at D in COND_D and Nx in COND_NX.  --csv=FILE writes the table.  A measurement, not a check; needs about 1 GB"""
+    import csv
+    rows = []
+    for D in COND_D:
+        for Nx in COND_NX:
+            for par in ("even", "odd"):
+                S = GSys(BgG(Nodes(Nx, 0.0), flat=True, n=D - 2.0, w=1.0, Nt=16), 2, 2, par); G = companion(S, pencil(S))[0]; s = np.linalg.svd(G, compute_uv=False)
+                rows.append([D, Nx, par, G.shape[0], f"{s[0] / s[-1]:.3e}"]); say(f"D {D} Nx {Nx} {par}: {G.shape[0]} unknowns, condition number {rows[-1][4]}")
+    if "csv" in kw:
+        with open(kw["csv"], "w", newline="") as h: w = csv.writer(h, lineterminator="\n"); w.writerow(["D", "Nx", "class", "size", "condition"]); w.writerows(rows)
+    return 0
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "flat": sys.exit(flat())
+    if a[0] == "cond": sys.exit(cond())
     if a[0] == "deltacheck": sys.exit(deltacheck(a[1:]))
     if a[0] == "merge": sys.exit(merge())
     if a[0] == "bgcheck": sys.exit(bgcheck(a[1], int(kw.get("Nx", 24))))

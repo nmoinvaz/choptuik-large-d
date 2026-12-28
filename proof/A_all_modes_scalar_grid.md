@@ -43,9 +43,12 @@ dss.py's time is allowed.
   conditions there (`--herm`): no gain at K = 2 (D = 4), worse at K = 4 (D = 4) and erratic at K = 9, 12 (D = 10, 8).
   Not used.
 - **Limits.** The unknowns cap at 4 Nx (M + 1) ≈ 5000 (5 GB). The pencil is nearly singular at every λ (smallest
-  singular value 10⁻¹² of the largest), and an equation error of 10⁻⁷ moves an eigenvalue by 10⁻². The condition number
-  grows like (n/2)^Nx/Nx!, so above D = 10 the Nx the background needs is more than float64 keeps (section 2, last
-  rows).
+  singular value 10⁻¹² of the largest), and an equation error of 10⁻⁷ moves an eigenvalue by 10⁻². The condition
+  number of the eigenvalue problem (largest over smallest singular value of the scaled companion matrix, flat
+  background, l = 2, M = 2, β = 0, even class: `mode_scalar_grid.py cond`, `data/mode_scalar_grid_cond.csv`) at Nx = 12
+  is 2.6×10⁴ at D = 6, 4.6×10⁷ at D = 12, 6.1×10¹² at D = 30 and 2.5×10¹⁷ at D = 66, and it gains 1.5 to 3 decades per
+  two nodes at D = 30 and 66. At D = 66 it passes float64's 10¹⁶ between Nx = 10 and 12, so the Nx that the background
+  needs at larger D is more than float64 keeps (section 2, last rows).
 
 ## 2. Tests (logs in the raw folder `I1335-grid/logs/`; each control exits 1, each test 0)
 | test | result | control |
