@@ -111,7 +111,7 @@ stands as t5 leaves it. Only the form changes, to two columns.
 | Limit and its error, full solves (355–408) | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | holds (numerical evidence, spread over fits), inside the certified ball | 1.6439: Ecker–Ecker–Grumiller (L13) | one paragraph |
 | Δ → 0 (410) | a power law is excluded, a logarithm is not | superseded: Paper 1 proves the limit of this branch | the conjecture is theirs (R5), and L13 gives it up | one sentence |
 | Closed forms (421, table) | nine are excluded | holds | | drop |
-| γ → 1/2 (455, figure) | to 5×10⁻⁷ from D ≤ 61 | out of date: 21 values to D 32,000 | Rozali–Way's heuristic; "arguments suggest", R5 | one paragraph |
+| γ → 1/2 (455, figure) | to 5×10⁻⁷ from D ≤ 61 | out of date: 35 form-S values, D 74 to 32,000, and 39 above D 61 with the dd ones (21 on 2026-12-25; 14 added in 059dbfb92; `hp/data/gamma_all.csv`) | Rozali–Way's heuristic; "arguments suggest", R5 | one paragraph |
 | Large-D picture (486–689) | scaling, free wave, inner region, r²-shift, rule | the threshold e^89.75 (645) is e^62.5; the rest holds | Rozali–Way for the inner region | drop; one paragraph pointing to Paper 1 |
 | Next-to-leading-order condition (691) | does not select Δ | holds | theirs | one sentence |
 | Other matter (711–826, table) | axion–dilaton γ → 1/2; σ-model fold at D 8.5444; ℓ = 1 undecided | holds as dated | axion–dilaton, σ-model solutions: published for D = 4 (Hirschmann–Eardley and others) | move to a note |
