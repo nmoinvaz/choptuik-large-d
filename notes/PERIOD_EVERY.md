@@ -8,7 +8,9 @@ With 45 coefficients it holds to D 3.5 (0.036%), D 3.1 (0.053%) and D 3.03 (0.21
 The fit does not predict where data are scarce. Of the 12 left-out tests with bars set before the runs, E010 passes 6
 (solutions 6 to 11, at most 0.026%) and fails 6: solutions 2, 3, 4 and 5 (0.14 to 16%) and the blocks D 4 to 5 (19%) and
 D 6 to 8 (0.28%). Below D 5.08 only solutions 1 to 3 exist, so leaving one out leaves an extrapolation. The
-planted-table bar also failed (section 6). Solution 1 left out is missed by 89%.
+planted-table bar also failed (section 6). Solution 1 left out is missed by 89%. A second form G (26 coefficients, tuned
+for the left-out tests) fits 0.19% and misses every left-out test but solution 1 by 0.03 to 0.7%: it passes none of the
+bars, and no structure scored passes them all.
 
 "No upper limit on x" is not met by the fitted correction. Solutions 4 and up have no solved row above x = k/(D − 2) =
 1.33. The polynomial runs away from x about 2.5 on. From x = 1.6 on the code continues the period linearly in k at fixed
@@ -21,7 +23,7 @@ were scored in the kept scan, about 4×10⁵ more in exploratory scans that were
 
 Code `solver/newmath/period_every.py` (`period_every.py K D [FORM]` prints a period), forms `period_every_forms.csv`,
 coefficients `period_every_coef.csv`, tables `solver/newmath/period_every_*.csv`, picture `plot_period_every.py`.
-`check` exits 0, and each of `--mutate=move|labels|coef|plant` exits 1.
+`check` exits 0, and each of `--mutate=move|labels|coef|plant|formula` exits 1.
 
 ## 0. Rules, written before any run (2026-12-28 22:30 UTC)
 
@@ -100,6 +102,10 @@ l = 1
 | 3 | −514.751279362 | −109892.826946 | −344640.770378 | | |
 | 4 | +10621.7278765 | +69869.8823184 | | | |
 | 5 | +10028.5169127 | | | | |
+
+**G** (26 coefficients, a least-squares fit, base `sq1`; x from ω∞, v from k): c = 1.0713, c₂ = 0.84111, c₃ = 1.9872, p
+= 0.52251, C = 15.188, a₁ = 8.4709; I = 4, J = 3, L = 2, s_t = 1, s_l = 1. Its coefficients are in the CSV
+(`period_every.py table G`).
 
 **E100** (24 coefficients; x from k, v from ω∞; D from 4): c = 0.69864, c₂ = 3.6387, c₃ = 0.764, p = 1.0229, C = 11.828,
 a₁ = 8.7457; I = 4, J = 4, L = 2, s_t = 0.5, s_l = 2.
@@ -278,16 +284,20 @@ run, to separate the data-poor region); E010 first (`period_every_folds_E010.csv
 | D 4 to 5 | 0.3 | **19.2** | | **20.6** | **23.7** |
 | D 6 to 8 | 0.1 | **0.282** | 0.282 | 0.085 | **0.125** |
 | solution 1 (no bar) | | 89.3 | | 12.6 | 45.5 |
+| G, in the same order | | 0.39, 0.40, 0.13, 0.083, 0.059, 0.115, 0.074, 0.073, 0.053, 0.126; D 4 to 5 0.72, D 6 to 8 0.19; solution 1: 8.5 | | | |
 | solutions 15, 20, 30, 40, 50 (no bar) | | 0.008, 0.014, 0.005, 0.006, 0.013 | | 0.02 to 0.05 | 0.04 to 0.07 |
 
 Bold: bar missed. E010 passes 6 of 12, E030 5 of 12, E100 none. Leave-one-out costs the low-D rows their only support:
 at D below 5.08 solutions 1 to 3 are the only data. More coefficients help the high solutions (E010) and hurt the low
 ones. A search over the 129024 structures for the best left-out score (`period_every.py scan_cv`,
 `period_every_scan_cv.csv`; the score is the worst fold miss over its bar) found none under 5.9 (29 coefficients, in-fit
-0.22%): no structure meets the bars.
+0.22%). `cvtune` tuned the shape constants of the 37 candidates of 18 to 40 coefficients for that score
+(`period_every_cvtune.csv`); the best is G, score 4.4 (26 coefficients, in-fit 0.19%): no structure meets the bars.
 
-**Estimate by region** (worst left-out miss of E010, rounded up; `period_every_est_E010.csv`): k 2 to 3: 20%; k 4 to 50
-with x up to 0.3: 0.02%; x 0.3 to 1: 0.1%; x above 1: 1% (5 rows only); solution 1: no estimate (extrapolation, 89%).
+**Estimate by region** (worst left-out miss, rounded up; `period_every_est_E010.csv`, `_est_G.csv`): E010: k 2 to 3:
+20%; k 4 to 50 with x up to 0.3: 0.02%; x 0.3 to 1: 0.1%; x above 1: 1% (5 rows only); solution 1: no estimate
+(extrapolation, 89%). G: 1%, 0.1%, 0.2%, 0.5% and 10%. The regions hold left-out rows of solutions up to 11 only where x
+is above 0.3.
 
 **Planted table** (`period_every.py plant`). With each row's own error as noise (rule of section 0) the refit is 0.179%
 from the planted formula, bar 0.001%: **failed**. One row, solution 2 at D 48, carries a stated error of 0.15%, and the
@@ -304,20 +314,21 @@ exchanged) 1; `coef` (one coefficient of E010 changed by 0.1%) 1; `plant` (a ter
 Each is below the lowest D solved for that solution (4 at D 5, 5 at 6.25, 6 at 8, 7 at 9.7, 8 at 12.1, 10 at 18, 11 at
 22, 20 at 102).
 
-| solution, D | x | E100 | E030 | E010 | E010s | estimate |
-|---|---|---|---|---|---|---|
-| 4, D 4.6 | 1.54 | 12.4841 | 12.4857 | 12.4900 | 12.4874 | 1% |
-| 5, D 5.5 | 1.43 | 12.0089 | 11.9686 | 11.9875 | 11.9829 | 1% |
-| 6, D 7 | 1.20 | 9.6742 | 9.6555 | 9.6660 | 9.6639 | 1% |
-| 7, D 9 | 1.00 | 7.5908 | 7.5868 | 7.5909 | 7.5912 | 0.1% |
-| 8, D 11.6 | 0.83 | 6.0297 | 6.0289 | 6.0290 | 6.0296 | 0.1% |
-| 10, D 16 | 0.71 | 4.8152 | 4.8090 | 4.8067 | 4.8068 | 0.1% |
-| 11, D 21.5 | 0.56 | 3.7601 | 3.7581 | 3.7578 | 3.7577 | 0.1% |
-| 20, D 45 | 0.47 | 2.5447 | 2.5409 | 2.5420 | 2.5437 | 0.1% |
+| solution, D | x | E100 | E030 | E010 | E010s | G | spread | estimate |
+|---|---|---|---|---|---|---|---|---|
+| 4, D 4.6 | 1.54 | 12.4841 | 12.4857 | 12.4900 | 12.4874 | 12.5604 | 0.61% | 1% |
+| 5, D 5.5 | 1.43 | 12.0089 | 11.9686 | 11.9875 | 11.9829 | 12.0033 | 0.34% | 1% |
+| 6, D 7 | 1.20 | 9.6742 | 9.6555 | 9.6660 | 9.6639 | 9.6725 | 0.19% | 1% |
+| 7, D 9 | 1.00 | 7.5908 | 7.5868 | 7.5909 | 7.5912 | 7.5866 | 0.06% | 0.1% |
+| 8, D 11.6 | 0.83 | 6.0297 | 6.0289 | 6.0290 | 6.0296 | 6.0239 | 0.10% | 0.1% |
+| 10, D 16 | 0.71 | 4.8152 | 4.8090 | 4.8067 | 4.8068 | 4.8026 | 0.26% | 0.5% |
+| 11, D 21.5 | 0.56 | 3.7601 | 3.7581 | 3.7578 | 3.7577 | 3.7547 | 0.14% | 0.2% |
+| 20, D 45 | 0.47 | 2.5447 | 2.5409 | 2.5420 | 2.5437 | 2.5133 | 1.24% | 2% |
 
-The estimate is E010's region value (section 6); the forms differ by 0.05% (solution 4), 0.3% (solution 5) and 0.15%
-(solution 20). Solution 20 at D 45 lies below solution 20's lowest solved D with x = 0.47 where solutions 15 to 50 have
-no row (only 4 to 11 do).
+The estimate is the larger of E010's worst left-out miss in the region of x (section 6) and the spread of the five forms
+(largest minus smallest, over the mean), rounded up. Solution 20 at D 45 lies below that solution's lowest solved D, at
+x = 0.47 where solutions 15 to 50 have no row (only 4 to 11 do): the five forms differ by 1.2% there, so the region
+value of 0.1% would have been too small.
 
 ## 8. Not done, and what is wrong elsewhere
 
