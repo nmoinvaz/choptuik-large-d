@@ -637,9 +637,9 @@ and at one float64 near it, not at a node of the box.
 
 ### 5.12 The box record (`far_box_record.py`)
 
-The box proof writes one record, and the joins read it instead of numbers typed by a caller. `far_box_job.py merge --plan
---nodes --close=CLOSE.json --poly=POLY.json --record=REC.json` writes it after the merge of the nodes and a closing run
-(`far_box_close.py box`). It holds:
+The box proof writes one record, and the joins read it instead of numbers typed by a caller.
+`far_box_job.py merge --plan --nodes --close=CLOSE.json --poly=POLY.json --record=REC.json` writes it after the merge of
+the nodes and a closing run (`far_box_close.py box`). It holds:
 
 | field | content |
 |---|---|
@@ -657,10 +657,10 @@ refusals; each of `--mutate=nohash|noconst|norad` exits 1.
 
 `far_box_ends.py ends` takes ρ, J, M, J₀, λ and r_new from the record (the spec names only the record), refuses a
 declared value, or `--rnew`, that differs, an end outside the record's e-box, and a new centre file that is neither the
-record's nor one of its nodes' centres. `far_box_cone.py run` takes the box, J, M, λ, J₀ and r_new from the record, has no
-default for them, refuses a polynomial file with another hash, and checks the selection equation's defect at the 2 K + 1
-Chebyshev extrema of the box (K the polynomial's number of terms) instead of at three points. The old proofs are
+record's nor one of its nodes' centres. `far_box_cone.py run` takes the box, J, M, λ, J₀ and r_new from the record, has
+no default for them, refuses a polynomial file with another hash, and checks the selection equation's defect at the 2 K
++ 1 Chebyshev extrema of the box (K the polynomial's number of terms) instead of at three points. The old proofs are
 anchored in the code of `far_box_ends.py`: for D 100 the sha256 of the centre, Z, a† and λ, and the sha256 of the rows
-of `data/far_weighted_cert.csv` that `kz2_of` reads by the centre's name; for box 5 the sha256 of `data/nk_box5.json` and
-its Z, C, R and r.
+of `data/far_weighted_cert.csv` that `kz2_of` reads by the centre's name; for box 5 the sha256 of `data/nk_box5.json`
+and its Z, C, R and r.
 
