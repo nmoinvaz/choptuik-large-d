@@ -75,8 +75,12 @@ at D = 10000, 3.4×10⁻³ and 1.8×10⁻³ at D = 2002 (changes under J − 8, 
   Nq 18, 256 bits: rightmost Floquet exponents +4.08 ± 0.66i, +3.84 ± 2.09i, so the truncation itself has unstable
   spurious modes. The second-order form (`--second`, coefficient 4q(q − c²) zero at the cone) removes them at D = 10
   for Nq ≥ 14 (rightmost Re 0, the ψ = 1 copies) but the field zero drifts (nearest 0: 0.0024, 0.060, −0.16, −0.47 at
-  Nq 10, 12, 14, 16) and at D = 67.74 spurious Re λ grows with Nq (1.3 to 7.1). The grid gave no rate. A grid with
-  characteristic variables, or shooting in x per harmonic, would be the next try.
+  Nq 10, 12, 14, 16) and at D = 67.74 spurious Re λ grows with Nq (1.3 to 7.1). `lowD_scan.log` (second-order form, Nq
+  12, 14, 16, Mp 12): at D = 10 the l = 2 tensor mode that should sit at −2 comes out at −1.25 to −1.44. At D = 8, 6,
+  5, 4 eigenvalues with Re λ from +0.1 to +1.8 appear (Im 1 to 17) for l = 0 and 2, both types, and the field zero is
+  off by 0.01 to 0.3. I do not read them as growing modes: their values move with Nq, the exact zeros fail, and the
+  first-order grid at D = 10 showed spurious +4 in the 256-bit run. Nothing is established there. The grid gave no
+  rate. A grid with characteristic variables, or shooting in x per harmonic, would be the next try.
 - Martín-García and Gundlach (D = 4) and Porto Veronese and Gundlach (D = 5) find decay; I did not reproduce either.
 
 ## 5. What to change in the older notes (not done here)

@@ -359,7 +359,7 @@ def scan(path):
     typ, l, par, Mp = kw.get("type", "tensor"), int(kw.get("l", 0)), kw.get("parity", "odd"), int(kw["mp"])
     for Nq in [int(v) for v in kw["nqs"].split(",")]:
         F, om, n = get_bg(path, Nq, kw["bg"]); op = (Op2 if "second" in kw else Op)(typ, l, F, om, n, Nq, Mp, par); ev, vec = op.spectrum(); ok = np.abs(op.centre(vec)) < 0.6 + Mp / 4; e = ev[ok]
-        say(f"{typ} l {l} {par} {os.path.basename(path)} {'second-order' if 'second' in kw else 'first-order'} Nq {Nq} Mp {Mp}: nearest {-l}: {np.round(e[np.argsort(abs(e + l))[:1]], 4)}, rightmost {np.round(e[np.argsort(-e.real)[:3]], 3)}")
+        tg = float(kw.get("target", -l)); say(f"{typ} l {l} {par} {os.path.basename(path)} {'second-order' if 'second' in kw else 'first-order'} Nq {Nq} Mp {Mp}: nearest {tg}: {np.round(e[np.argsort(abs(e - tg))[:1]], 4)}, rightmost {np.round(e[np.argsort(-e.real)[:3]], 3)}")
     return 0
 
 
