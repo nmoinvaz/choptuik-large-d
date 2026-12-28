@@ -297,7 +297,7 @@ def ends_cmd():
             except Exception: inf.append(float("nan")); rms.append(float("inf"))
             hv = getv(np.array([h]))[0]; ok = [i for i in range(4) if rms[i] <= 2 * min(rms) and not math.isnan(inf[i])]; sp = max(abs(np.array(inf)[ok] - hv)); rows.append([name, part, *[f"{v:.4f}" for v in inf], f"{hv:.4f}"])
             bad += say(sp < 0.10, f"{name} {part}: limit as omega grows by 1/omega^p (p = 1, 2, 3) and exp(-c omega): {', '.join(f'{v:.3f}' for v in inf)}; fit rms {', '.join(f'{v:.4f}' for v in rms)}; models within twice the best rms: {[('p1', 'p2', 'p3', 'exp')[i] for i in ok]}; hypothesis {hv:g}, worst miss {sp:.3f} (bar 0.10)")
-    rr = []
+    rr = [[k, "dot0_by_cubic", f"{L0[i][0].real:.4f}", f"{L0[i][0].imag:.4f}"] for i, k in enumerate(ks) if k in (8, 10, 11)]
     for k in (8, 10, 11):
         w, th, g = limit_pieces(k); dots = list(data[k][1]); c, _, _ = fit_c(dots, g); kap = np.array([A_of(z, w, g) * np.exp(-c * z) for z in dots]); K = np.exp(np.mean(np.log(np.abs(kap))) + 1j * np.angle(kap.mean()))
         f = lambda z: A_of(z, w, g) - K * np.exp(c * z); stp = np.diff(dots).mean(); keep = max(abs(newton(f, z) - z) for z in dots) / abs(stp)
@@ -398,9 +398,9 @@ def derive_cmd():
             bad += say(abs(Tl - Tc) < 0.15, f"solution {k}: T of the limit at the middle dot {Tl:.3f} against ln(omega/2theta) + i pi/2 = {Tc:.3f} (bar 0.15)")
             bad += say(vs[2][1] < 0.06, f"solution {k}: with one complex constant c = {c1:.3f} in the tail's exponent the worst per-dot phase miss is {vs[2][1]:.3f} (bar 0.06); with a gamma lam term {vs[3][1]:.3f}")
         worst_limit.append(vs[0][1])
-        Tm = np.array([2j * math.pi / (b - a) for a, b in zip(dots[:-1], dots[1:])]); Tp = np.array([-0.5 * (dlnA(a, g) + dlnA(b, g)) for a, b in zip(dots[:-1], dots[1:])]); slopes.append((float(np.polyfit(np.arange(len(Tm)), Tm.imag, 1)[0]), float(np.polyfit(np.arange(len(Tp)), Tp.imag, 1)[0])))
+        Tm = np.array([2j * math.pi / (b - a) for a, b in zip(dots[:-1], dots[1:])]); Tp = np.array([-0.5 * (dlnA(a, g) + dlnA(b, g)) for a, b in zip(dots[:-1], dots[1:])]); slopes.append((float(np.polyfit(np.arange(len(Tm)), Tm.imag, 1)[0]), float(np.polyfit(np.arange(len(Tp)), Tp.imag, 1)[0]))); rows[-1] += [f"{slopes[-1][0]:.5f}", f"{slopes[-1][1]:.5f}"]
     from scipy.special import digamma
-    gv = {"Gamma(-iw+lam)/(Gamma(-iw) 2^lam)": lambda w: (lambda p: digamma(-1j * w + p) - math.log(2)), "2^lam Gamma(-iw)/Gamma(-iw+lam)": lambda w: (lambda p: -digamma(-1j * w + p) + math.log(2)), "w e^{-i pi/4} (read off the data)": lambda w: math.log(w) - 1j * math.pi / 4}
+    gv = {"limit: ln(w/2) - i pi/2": lambda w: math.log(w / 2) - 1j * math.pi / 2, "Gamma(-iw+lam)/(Gamma(-iw) 2^lam)": lambda w: (lambda p: digamma(-1j * w + p) - math.log(2)), "2^lam Gamma(-iw)/Gamma(-iw+lam)": lambda w: (lambda p: -digamma(-1j * w + p) + math.log(2)), "w e^{-i pi/4} (read off the data)": lambda w: math.log(w) - 1j * math.pi / 4}
     print("tail exponents tried, k = 10 and 11: mean per-dot phase (1 wanted) and the worst miss")
     for k in (10, 11):
         w, th, g = limit_pieces(k); dots = list(data[k][1])
@@ -410,7 +410,7 @@ def derive_cmd():
     bad += say(min(worst_limit) > 0.2, f"the limit's own tail does not close: the worst per-dot phase miss is {min(worst_limit):.3f} to {max(worst_limit):.3f} at k = 5 to 11 (a statement of the known miss; bar: above 0.2)")
     bad += say(all(a < 0 < b for a, b in slopes), f"the Im part of T falls along the stored chains ({min(a for a, _ in slopes):.3f} to {max(a for a, _ in slopes):.3f} per dot) and rises along the limit's integral ({min(b for _, b in slopes):.3f} to {max(b for _, b in slopes):.3f} per dot): the bend has the wrong sign")
     if "csv" in KW:
-        with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "omega", "theta", "T_limit_mid_re", "T_limit_mid_im", "T_closed_re", "T_closed_im", "T_stored_re", "T_stored_im", "worst_phase_miss_limit_tail", "worst_phase_miss_w_e_i_pi_4", "worst_phase_miss_fit_c", "worst_phase_miss_fit_c_gamma", "c_re", "c_im", "c2_re", "c2_im", "gamma_re", "gamma_im", "rms_c", "rms_c_gamma"]] + rows)
+        with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "omega", "theta", "T_limit_mid_re", "T_limit_mid_im", "T_closed_re", "T_closed_im", "T_stored_re", "T_stored_im", "worst_phase_miss_limit_tail", "worst_phase_miss_w_e_i_pi_4", "worst_phase_miss_fit_c", "worst_phase_miss_fit_c_gamma", "c_re", "c_im", "c2_re", "c2_im", "gamma_re", "gamma_im", "rms_c", "rms_c_gamma", "slope_ImT_stored", "slope_ImT_limit"]] + rows)
     if "tails" in KW:
         with open(KW["tails"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "tail_exponent", "mean_phase_re", "mean_phase_im", "worst_miss", "first_dot_re", "first_dot_im", "last_dot_re", "last_dot_im"]] + trows)
     print("PASS" if not bad else f"{bad} FAILED"); return bad
@@ -464,10 +464,12 @@ def forecast_cmd():
         pl[j] = (w, [newton(lambda z: A_of(z, w, g) - np.exp(lj + cj * z), z) for z in data[j][1]])
     w, th = E.L.STATES[11]; got, cc, lk, _ = predict(train(pl, range(7, 11)), w, th, 10); e = float(np.abs(np.array(got) - np.array(pl[11][1])).max() / abs(np.diff(pl[11][1]).mean()))
     bad += say(e < 1e-4, f"plant: chains from roots of A(lam) = exp(ln K + c lam), c and ln K linear in 1/omega, solutions 7 to 10 train and 11 is predicted within {e:.1e} of a step (bar 1e-4); c back {cc:.4f} against {c0 + c1 / w:.4f}")
+    retro = []
     print("retro: solutions 9, 10, 11 from the four before (omega and theta of the target as solved), worst dot off in % of a step; the rival is the bend rule of plot_chain_forecast.py")
     for k in (9, 10, 11):
         w, th = E.L.STATES[k]; rows = train(data, range(k - 4, k)); dots, c, lk, _ = predict(rows, w, th, k - 1); st = abs(np.diff(data[k][1]).mean())
         e = np.abs(np.array(dots) - np.array(data[k][1])) / st; rival = bend_rule_miss(data, k)
+        retro.append([k, f"{100 * float(np.nanmax(e)):.3f}", f"{100 * rival:.3f}"])
         bad += say(np.all(np.isfinite(e)) and e.max() < tol, f"solution {k}: rule A worst dot off by {100 * np.nanmax(e):.2f}% of a step (bar {100 * tol:.0f}%); the bend rule {100 * rival:.2f}%")
     print("forecast: solutions 12, 15, 20 with omega and theta from the period forecast of LADDER_LAW.md (ladder_law_forms_forecast_2_9.csv, tail 6), training on solutions 8 to 11")
     rows = train(data, range(8, 12))
@@ -477,6 +479,11 @@ def forecast_cmd():
             print(f"  solution {k} ({tag}): omega {w:.6f}, theta {th:.5f}; c {c:.3f}; first {dots[0]:.4f}, last {dots[-1]:.4f}, mean step {np.diff(dots).mean():.4f}")
             for m, z in enumerate(dots, 1): out.append([k, m, f"{z.real:.5f}", f"{z.imag:.5f}", tag, f"{w:.6f}", f"{th:.5f}"])
             bad += say(ok, f"solution {k} ({tag}): {k - 1} roots found")
+    a12 = [complex(float(r["rate_re"]), float(r["rate_im"])) for r in csv.DictReader(open(os.path.join(HERE, "chain_forecast_12.csv")))]
+    p12 = [complex(float(r[2]), float(r[3])) for r in out if r[0] == 12 and r[4] == "period forecast"]; d12 = np.abs(np.array(a12) - np.array(p12)) / abs(np.diff(a12).mean()) * 100
+    print(f"solution 12: rule A against chain_forecast_12.csv (the bend rule): {d12.min():.1f} to {d12.max():.1f}% of a step"); retro.append(["12 against chain_forecast_12.csv", f"{d12.max():.3f}", f"{d12.min():.3f}"])
+    if "retro" in KW:
+        with open(KW["retro"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "rule_A_worst_percent_of_step", "bend_rule_worst_percent_of_step (for row 12: smallest difference)"]] + retro)
     if "csv" in KW:
         with open(KW["csv"], "w", newline="") as f: csv.writer(f, lineterminator="\n").writerows([["solution", "pair", "rate_re", "rate_im", "omega_from", "omega", "theta"]] + out)
     print("PASS" if not bad else f"{bad} FAILED"); return bad
