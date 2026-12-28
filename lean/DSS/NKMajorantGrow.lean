@@ -208,6 +208,13 @@ noncomputable def stepN (n : GrowNums) (t d : ℝ≥0) : ℝ≥0 :=
 theorem w_inv_mul_lt (n : GrowNums) {t : ℝ≥0} (ht : t < n.w) : n.w⁻¹ * t < 1 := by
   rw [inv_mul_lt_iff₀ n.hw]; simpa using ht
 
+/-- `growStep` as a polynomial of real numbers, with `k − 1` and `exp(r d/2) − 1` as the numbers. -/
+theorem growStep_real (n : GrowNums) (t d : ℝ) : growStep n t d = stepPoly (n.Y : ℝ) n.Z n.E ((n.c : ℝ) / n.r) ((n.e : ℝ) * n.r) ((n.τ : ℝ) * n.r) n.gH ((n.dE : ℝ) + n.eta)
+    (2⁻¹ : ℝ) t d (1 / (1 - t / n.w) - 1) (Real.exp (n.r * d / 2) - 1) := by
+  unfold growStep stepPoly
+  simp only
+  ring
+
 theorem growStep_eq (n : GrowNums) {t d : ℝ≥0} (ht : t < n.w) : growStep n t d = (stepN n t d : ℝ) := by
   have hw : (0 : ℝ) < n.w := by exact_mod_cast n.hw
   have hr : (0 : ℝ) < n.r := by exact_mod_cast n.hr
@@ -241,9 +248,7 @@ theorem growStep_eq (n : GrowNums) {t d : ℝ≥0} (ht : t < n.w) : growStep n t
     refine h.trans ?_
     simp [halfN]
   rw [h', hk1, hxm]
-  unfold growStep stepPoly
-  simp only
-  ring
+  exact growStep_real n t d
 
 
 /-- **Item 2.** `grow`'s step is the series `Σ φᵢⱼ tⁱ dʲ`, `φᵢⱼ = stepPhi n (i, j) ≥ 0`, for `t < w₀` (`k = 1/(1 − t/w₀)` finite): the sum is `growStep n t d`, the program's `step(d)`. -/
