@@ -1,0 +1,152 @@
+import DSS.HorizonRate
+
+/-!
+# From the slope to the field at the Cauchy horizon (#1329; proof/FORMAL.md row 114)
+
+The note's sentence: "near the horizon the field has a part (distance)^(1 + ε)". This file proves the integral statement
+behind it, and chains it with the ODE statements of `HorizonExponent.lean`, `HorizonRate.lean`.
+
+**The derivation** (checked with sympy in `review/derive_leanhorizon2.py` from the definitions of `solver/cauchy/equations.py`:
+metric `−2 f du dv + r² dΩ`, `s = ln (r/(−u))`, `τ = −ln (−u)`, `K = r/(u ∂ᵤ r)`, `p`, `m` the slopes `r ∂φ/∂r` along the outgoing and
+the ingoing ray). Along an ingoing ray (`v = const`), `dτ = −du/u`, so
+
+    d ln r = (∂ᵤ r / r) du = −(u ∂ᵤ r / r) dτ = −dτ/K,         dφ = m d ln r = −(m/K) dτ,         ds = (1 − 1/K) dτ.
+
+So with `K(τ)`, `m(τ)` taken on the ray, `ln r` decreases with `τ`, and its limit `ℓ∞` exists when `1/K` is integrable. The
+distance to the horizon in `ln r` is `y(τ) = ln r − ℓ∞ = ∫_τ^∞ dτ'/K`, and `φ(τ) − φ∞ = ∫_τ^∞ (m/K) dτ'` (`ftc_tail`).
+
+**Which line each statement is on.** `HorizonExponent.lean`, `HorizonRate.lean` are statements on a line `τ = const`, `s → ∞`
+(the limit functions `g_per`, `p_per`, `m_P` are periodic in `s` there, being functions of `ln r = s − τ` alone). The field
+statements are on an ingoing ray, where `s = τ + ln r → ∞` together with `τ` while `ln r → ℓ∞`. The step between them needs
+the constants of the line statements to be the same on every line (the data are periodic in `τ`, and `HorizonRate.lean` has
+explicit constants for this), and that the ray stays at `ln r ≥ ℓ_lo` (`hℓlo` of `horizon_field`).
+
+* `ftc_tail`: `φ' = −h` and `h` integrable on `(τ₀, ∞)` give `φ(τ) − φ∞ = ∫_τ^∞ h`.
+* `dist_bounds`, `dist_K_bounds` (distance): if `c₁ exp (a τ) ≤ K ≤ c₂ exp (a τ)` for `τ ≥ τ₀`, `a > 0`, then
+  `c₁/(a c₂) · 1/K ≤ y ≤ c₂/(a c₁) · 1/K`.
+* `field_upper`, `field_lower` (the exponent): `|μ| ≤ C K^(−ε)`, `ε > −1` give `|∫_τ^∞ μ/K| ≤ C' y^(1+ε)`; with `μ` of one
+  sign and `|μ| ≥ c K^(−ε)` also `≥ c' y^(1+ε)`. The condition `ε > −1` is needed: for `ε = −1`, `μ = K` gives `μ/K = 1`, not integrable.
+* `horizon_field` (capstone): chains `horizon_exponent` (`1 + ε = (D − 2)/(2 (1 − x))`, mean of `g_per` = x), `rate_K_bounds`,
+  `w_limit` (items 2, 3) and the two above. Its named hypotheses are listed in its docstring.
+-/
+
+namespace DSS.HorizonField
+
+open Set Filter Topology MeasureTheory Real intervalIntegral DSS.HorizonExponent DSS.HorizonPerturbed DSS.HorizonRate
+
+noncomputable section
+
+/-- `∫_{(τ, ∞)} exp (−β t) = exp (−β τ)/β`. -/
+theorem exp_tail {β : ℝ} (hβ : 0 < β) (τ : ℝ) :
+    ∫ t in Ioi τ, Real.exp (-β * t) = Real.exp (-β * τ) / β := by
+  rw [integral_exp_mul_Ioi (by linarith) τ]
+  field_simp
+
+/-- A function dominated by `R exp (−β t)` on `(τ, ∞)` (and measurable there) is integrable. -/
+theorem integrable_of_exp_dom {h : ℝ → ℝ} {R β τ : ℝ} (hβ : 0 < β) (hm : ContinuousOn h (Ioi τ))
+    (hb : ∀ t, τ < t → |h t| ≤ R * Real.exp (-β * t)) : IntegrableOn h (Ioi τ) := by
+  have h1 : IntegrableOn (fun t => R * Real.exp ((-β) * t)) (Ioi τ) :=
+    (integrableOn_exp_mul_Ioi (by linarith) τ).const_mul _
+  refine Integrable.mono' h1 (hm.aestronglyMeasurable measurableSet_Ioi) ?_
+  refine (ae_restrict_iff' measurableSet_Ioi).2 (Filter.Eventually.of_forall fun t ht => ?_)
+  rw [Real.norm_eq_abs]
+  exact hb t ht
+
+/-- The derivation: `φ' = −h` with `h` integrable on `(τ₀, ∞)` gives a limit `φ∞` and `φ(τ) − φ∞ = ∫_τ^∞ h`. -/
+theorem ftc_tail {ph h : ℝ → ℝ} {τ₀ : ℝ} (hph : ∀ t, τ₀ ≤ t → HasDerivAt ph (-h t) t)
+    (hint : IntegrableOn h (Ioi τ₀)) :
+    ∃ phI : ℝ, Tendsto ph atTop (𝓝 phI) ∧ ∀ τ, τ₀ ≤ τ → ph τ - phI = ∫ t in Ioi τ, h t := by
+  have hd : ∀ x ∈ Ioi τ₀, HasDerivAt ph (-h x) x := fun x hx => hph x (le_of_lt hx)
+  have hint' : IntegrableOn (fun t => -h t) (Ioi τ₀) := hint.neg
+  have hlim := tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi hd hint'
+  refine ⟨atTop.limUnder ph, hlim, fun τ hτ => ?_⟩
+  have hi : IntegrableOn (fun t => -h t) (Ioi τ) := hint'.mono_set (Ioi_subset_Ioi hτ)
+  have := integral_Ioi_of_hasDerivAt_of_tendsto (f := ph) (f' := fun t => -h t) (a := τ)
+    (hph τ hτ).continuousAt.continuousWithinAt
+    (fun x hx => hph x (hτ.trans (le_of_lt hx))) hi hlim
+  rw [MeasureTheory.integral_neg] at this
+  linarith
+
+section Dist
+
+variable {K : ℝ → ℝ} {c₁ c₂ a τ₀ : ℝ}
+
+theorem K_pos_of_lo (hc₁ : 0 < c₁) (hlo : ∀ τ, τ₀ ≤ τ → c₁ * Real.exp (a * τ) ≤ K τ) {τ : ℝ} (hτ : τ₀ ≤ τ) :
+    0 < K τ := lt_of_lt_of_le (by positivity) (hlo τ hτ)
+
+/-- `1/K` is integrable on `(τ, ∞)`, and `∫_τ^∞ 1/K` lies between `exp (−a τ)/(a c₂)` and `exp (−a τ)/(a c₁)`. -/
+theorem dist_bounds (hc₁ : 0 < c₁) (ha : 0 < a) (hKc : ContinuousOn K (Ici τ₀))
+    (hlo : ∀ τ, τ₀ ≤ τ → c₁ * Real.exp (a * τ) ≤ K τ) (hhi : ∀ τ, τ₀ ≤ τ → K τ ≤ c₂ * Real.exp (a * τ))
+    {τ : ℝ} (hτ : τ₀ ≤ τ) :
+    IntegrableOn (fun t => 1 / K t) (Ioi τ) ∧
+      1 / (a * c₂) * Real.exp (-a * τ) ≤ ∫ t in Ioi τ, 1 / K t ∧
+      ∫ t in Ioi τ, 1 / K t ≤ 1 / (a * c₁) * Real.exp (-a * τ) := by
+  have hKp : ∀ t, τ₀ ≤ t → 0 < K t := fun t ht => K_pos_of_lo hc₁ hlo ht
+  have hc₂ : 0 < c₂ := by
+    have := (hlo τ₀ le_rfl).trans (hhi τ₀ le_rfl)
+    nlinarith [Real.exp_pos (a * τ₀), mul_pos hc₁ (Real.exp_pos (a * τ₀))]
+  have hcont : ContinuousOn (fun t => 1 / K t) (Ioi τ) :=
+    (continuousOn_const.div (hKc.mono (Ioi_subset_Ici hτ)) (fun t ht => (hKp t (hτ.trans (le_of_lt ht))).ne'))
+  have hup : ∀ t, τ < t → |1 / K t| ≤ 1 / c₁ * Real.exp (-a * t) := by
+    intro t ht
+    have hk := hKp t (hτ.trans (le_of_lt ht))
+    rw [abs_of_pos (by positivity)]
+    have h1 := hlo t (hτ.trans (le_of_lt ht))
+    have : 1 / K t ≤ 1 / (c₁ * Real.exp (a * t)) := one_div_le_one_div_of_le (by positivity) h1
+    refine this.trans (le_of_eq ?_)
+    rw [neg_mul, Real.exp_neg]; field_simp
+  have hint := integrable_of_exp_dom ha hcont hup
+  refine ⟨hint, ?_, ?_⟩
+  · have h2 : IntegrableOn (fun t => 1 / c₂ * Real.exp ((-a) * t)) (Ioi τ) :=
+      (integrableOn_exp_mul_Ioi (by linarith) τ).const_mul _
+    have := setIntegral_mono_on h2 hint measurableSet_Ioi (fun t ht => by
+      have hk := hKp t (hτ.trans (le_of_lt ht))
+      have h1 := hhi t (hτ.trans (le_of_lt ht))
+      have : 1 / (c₂ * Real.exp (a * t)) ≤ 1 / K t := one_div_le_one_div_of_le hk h1
+      refine le_trans (le_of_eq ?_) this
+      rw [neg_mul, Real.exp_neg]; field_simp)
+    rw [MeasureTheory.integral_const_mul, exp_tail ha] at this
+    refine le_trans (le_of_eq ?_) this
+    field_simp
+  · have h2 : IntegrableOn (fun t => 1 / c₁ * Real.exp ((-a) * t)) (Ioi τ) :=
+      (integrableOn_exp_mul_Ioi (by linarith) τ).const_mul _
+    have := setIntegral_mono_on hint h2 measurableSet_Ioi (fun t ht => by
+      have := hup t ht
+      rwa [abs_of_pos (by have := hKp t (hτ.trans (le_of_lt ht)); positivity)] at this)
+    rw [MeasureTheory.integral_const_mul, exp_tail ha] at this
+    refine this.trans (le_of_eq ?_)
+    field_simp
+
+/-- The distance `y(τ) = ∫_τ^∞ 1/K` is between `c₁/(a c₂) · 1/K(τ)` and `c₂/(a c₁) · 1/K(τ)`. -/
+theorem dist_K_bounds (hc₁ : 0 < c₁) (ha : 0 < a) (hKc : ContinuousOn K (Ici τ₀))
+    (hlo : ∀ τ, τ₀ ≤ τ → c₁ * Real.exp (a * τ) ≤ K τ) (hhi : ∀ τ, τ₀ ≤ τ → K τ ≤ c₂ * Real.exp (a * τ))
+    {τ : ℝ} (hτ : τ₀ ≤ τ) :
+    c₁ / (a * c₂) * (1 / K τ) ≤ ∫ t in Ioi τ, 1 / K t ∧
+      ∫ t in Ioi τ, 1 / K t ≤ c₂ / (a * c₁) * (1 / K τ) := by
+  obtain ⟨-, h1, h2⟩ := dist_bounds hc₁ ha hKc hlo hhi hτ
+  have hk := K_pos_of_lo hc₁ hlo hτ
+  have hc₂ : 0 < c₂ := by
+    have := (hlo τ₀ le_rfl).trans (hhi τ₀ le_rfl)
+    nlinarith [Real.exp_pos (a * τ₀), mul_pos hc₁ (Real.exp_pos (a * τ₀))]
+  have e1 : c₁ * Real.exp (a * τ) ≤ K τ := hlo τ hτ
+  have e2 : K τ ≤ c₂ * Real.exp (a * τ) := hhi τ hτ
+  have eneg : Real.exp (-a * τ) = (Real.exp (a * τ))⁻¹ := by rw [neg_mul, Real.exp_neg]
+  have ep := Real.exp_pos (a * τ)
+  constructor
+  · refine le_trans ?_ h1
+    have : c₁ / K τ ≤ Real.exp (-a * τ) := by
+      rw [eneg, ← one_div, div_le_div_iff₀ hk ep]; linarith
+    calc c₁ / (a * c₂) * (1 / K τ) = 1 / (a * c₂) * (c₁ / K τ) := by field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_left this (by positivity)
+  · refine h2.trans ?_
+    have : Real.exp (-a * τ) ≤ c₂ / K τ := by
+      rw [eneg, ← one_div, div_le_div_iff₀ ep hk]; linarith
+    calc 1 / (a * c₁) * Real.exp (-a * τ) ≤ 1 / (a * c₁) * (c₂ / K τ) :=
+          mul_le_mul_of_nonneg_left this (by positivity)
+      _ = c₂ / (a * c₁) * (1 / K τ) := by field_simp
+
+end Dist
+
+end
+
+end DSS.HorizonField
