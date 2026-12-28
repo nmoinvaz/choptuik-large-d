@@ -36,7 +36,7 @@ def chains():
     for k in range(4, 12):
         w, v = st[k] if k in st else SOL11
         ch = E.chain(w, v)[1] if k in st else sorted(v, key=lambda z: z.real)
-        out[k] = (w, list(ch if ch[0].real < ch[-1].real else ch[::-1]))
+        ch = np.array(ch if ch[0].real < ch[-1].real else ch[::-1]); out[k] = (w, list(ch if ch[0].imag < ch[-1].imag else ch.conj() + 2j * w))      # of the two mirror copies, the one that starts at the slowest swing
     return out
 
 

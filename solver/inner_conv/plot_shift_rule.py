@@ -6,7 +6,7 @@ weak field on it, plus 2 (#361, #1330).
     python3 solver/inner_conv/plot_shift_rule.py [--out=FILE]     data/shift_rule.svg and the rates as a table
     python3 solver/inner_conv/plot_shift_rule.py check [--mutate]  exit 1 when a computed pair is not 2 apart to 1e-6
 
-The weak field: mode_field.csv (mode_field.py, solutions 1 to 10, its rates minus 2). The solution itself:
+The weak field: mode_field.csv (mode_field.py, solutions 1 to 11, its rates minus 2). The solution itself:
 modes_by_solution.csv (the linearized equations with the metric, solutions 1 to 5). The programs share the background's
 equations. Left out: the rates 0 and 1, the two shifts of time.
 """
@@ -85,12 +85,12 @@ def planes(svg, y, F, O):
 
 def ladder(svg, y, F, O):
     x0, w, h = 70, 760, 380
-    xm, ym = G.axes(svg, x0, y, w, h, (0.4, 10.6), (-0.6, 7.2), "solution number", "rate of growth", xfmt=lambda v: "", yfmt=lambda v: f"{v:g}")
+    xm, ym = G.axes(svg, x0, y, w, h, (0.4, 11.6), (-0.6, 7.8), "solution number", "rate of growth", xfmt=lambda v: "", yfmt=lambda v: f"{v:g}")
     svg.line(x0, ym(0), x0 + w, ym(0), G.INK, 1.2)
     for n, rates in F.items():
         x = xm(n)
         svg.text(x, y + h + 16, str(n), size=12, anchor="middle")
-        svg.text(x, ym(6.82), str(2 * n - 1), size=14, fill=G.INK, anchor="middle", weight="bold")
+        svg.text(x, ym(7.35), str(2 * n - 1), size=14, fill=G.INK, anchor="middle", weight="bold")
         for a in sorted({round(a, 6) for a, _ in rates}):
             dot(svg, x - 9, ym(a), FIELD, f"weak field on solution {n}: rate {a:.6f}", True, 4.5)
         top = max(a for a, _ in rates)
@@ -127,7 +127,7 @@ def main(argv):
              f"the solution itself. Two programs computed the two kinds of dots, and they agree to within {math.ceil(worst * 1e9)} billionths.")
     key(svg, y + 22)
     y = planes(svg, y + 58, F, O)
-    y = head(svg, y + 74, "The same for ten solutions", "Up is faster growth. A dot off the axis of the graph above stands for two disturbances, one turning each way.",
+    y = head(svg, y + 74, "The same for eleven solutions", "Up is faster growth. A dot off the axis of the graph above stands for two disturbances, one turning each way.",
              "Solutions 1 to 5: both kinds computed. Dashed circles: only the weak field was computed, and the rule gives the rest.")
     y = ladder(svg, y + 12, F, O)
     h = G.footnote(svg, ["solver/inner_conv/data/mode_field.csv, modes_by_solution.csv; proof/A_all_modes_shift.md"], None,
