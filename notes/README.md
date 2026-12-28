@@ -16,6 +16,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
 | [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
 | [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
+| [CONNECTION_LAWS.md](CONNECTION_LAWS.md) | One exponent at every light cone, and what it ties together (#1326) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
 | [CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) | The echoing solution as a convergent series at the center (#361) |
 | [CORRECTOR_BASIN.md](CORRECTOR_BASIN.md) | The corrector's basin: Kantorovich estimates of the chain's attempts (#655) |
