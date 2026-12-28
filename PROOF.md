@@ -84,7 +84,7 @@ then ω∞ = ω*, and Δ∞ = 2π/ω* is determined by the inner problem alone.
 
 The numerics so far are consistent with all three: at twelve orders the amplitude expansion gives ω*/ω∞ =
 0.99915–1.00011 (two estimators, not a bracket) with Padé estimates 0.9999, and the five-, seven- and nine-harmonic
-truncations give 0.999228, 1.000026 and 0.9999994 (README, "Limits and open problems"). A planted-truth test of those
+truncations give 0.999228, 1.000026 and 0.9999994 (README, "Open questions"). A planted-truth test of those
 estimators (notes/PLANTED_SELECTION.md) puts the zero at 0.999975–1.00005 over the fourteenth to twenty-second orders
 (an estimator range, which contains the finite-D value) if S₁ has no zeros closer to the origin than x₀. Those
 coefficients rejected every ring of such zeros constructed so far, and the rings with zeros just beyond x₀ each survived

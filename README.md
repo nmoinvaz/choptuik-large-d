@@ -422,8 +422,18 @@ Our values beside the published ones:
 They agree, with these exceptions. The published values at D = 5 are 5.8×10⁻⁵ and 9.3×10⁻⁵ high, a resolution effect in
 them. At D = 3.5 ours agrees with the first value only. The limits 0 and 5/2 are excluded.
 
+<a id="further-references"></a>
+[notes/PUBLISHED_WORK.md](notes/PUBLISHED_WORK.md) has the comparison point by point and further references. Every
+published value of Δ is set against ours in
+[`delta_published_compare.csv`](hp/data/delta_published_compare.csv), and those of other matter models in
+[`published_compare.csv`](matter/published_compare.csv).
+
+## Open questions
 <a id="questions-in-print"></a>
-Questions that recent papers leave open, and what is found here:
+
+### Answered
+
+Questions that recent papers ask. Each answer holds in the range it names.
 
 | Question | Answer here |
 |---|---|
@@ -431,34 +441,24 @@ Questions that recent papers leave open, and what is found here:
 | Does γ tend to 0 as D → 3?[^5] | It stops falling: [lowest](#the-critical-exponent), 0.0681, near D = 3.0000111 |
 | Does γ tend to 1/2 at large D?[^5] | Yes: the growth rate at D = ∞ is [certified](#what-is-proved-and-how) |
 | Is the Cauchy horizon as smooth at large D as at D = 4?[^23] | Smoother: the power is about [(D − 2)/2](#past-the-light-cone) |
+| Are there solutions whose field also climbs with each echo?[^5] | None found: none [splits off](notes/WINDING_MODES.md) a known solution in the cases tested |
 
 Apart from the certified rate these answers are numerical evidence.
 [notes/LIT_REVIEW.md](notes/LIT_REVIEW.md) (addendum of 27 December 2026) says who asks what, and where.
 
-<a id="further-references"></a>
-[notes/PUBLISHED_WORK.md](notes/PUBLISHED_WORK.md) has the comparison point by point and further references. Every
-published value of Δ is set against ours in
-[`delta_published_compare.csv`](hp/data/delta_published_compare.csv), and those of other matter models in
-[`published_compare.csv`](matter/published_compare.csv).
+### Unanswered
 
-## Limits and open problems
-
-- Analyticity: both fitted values of Δ∞, from the points to D = 67.77 and from the full solves, assume that Δ is
-  analytic in 1/D. The points support it but do not prove it. The enclosure does not need it.
-- The limit D → 3: Ecker et al. read Δ → 0, and our points rise down to D = 3.0000056. A turn below that is not
-  excluded.
-- <a id="closed-forms-tested-and-excluded"></a>A closed form for Δ∞ is open. Nine constants were tried, and none is Δ∞:
-  the closest is 1.3×10⁻⁵ away ([notes/CLOSED_FORMS.md](notes/CLOSED_FORMS.md)).
-- The selection rule, our explanation of the value of Δ∞, is a conjecture. No computed value uses it
-  ([SELECTION.md](SELECTION.md)).
-- Growing modes below D = 772 are counted at a few D only. Lower D with complex λ and Re λ > 6.6
-  are not covered ([notes/MODE_COUNT.md](notes/MODE_COUNT.md#summary)).
-- Of the disturbances of solution 1 that are not spherical, the [rotational](proof/A_all_modes_vector.md) and the
-  [gravitational-wave](proof/A_all_modes_tensor.md) kinds die out in every case computed, D = 200 to ∞ (numerical
-  evidence). The [third kind](proof/A_all_modes_scalar.md), which carries the scalar field with it, dies out at D = 200
-  to 10,000 for ℓ = 2, 3, 4 and 6, slowest at ℓ = 2, with a rate of −0.0003 at D = 10,000. Below D = 200 it is open.
-- Collapses evolved above D = 14 ([#358](https://github.com/nmoinvaz/choptuik-large-d/issues/358)) decide nothing yet, so
-  a continuously self-similar solution[^7] taking over the threshold is not excluded.
+| Question | What we know |
+|---|---|
+| Where does Δ go as D → 3? | It still rises at D = 3.0000056. A turn below that is not excluded |
+| <a id="closed-forms-tested-and-excluded"></a>Is there a closed form for Δ∞? | [Nine constants](notes/CLOSED_FORMS.md) were tried. The closest is 1.3×10⁻⁵ away, so none is Δ∞ |
+| Why does Δ∞ have its value? | Our explanation, the [selection rule](SELECTION.md), is a conjecture. No computed value uses it |
+| Is Δ analytic in 1/D? | The points support it. Both fitted values of Δ∞ assume it, the enclosure does not |
+| Why does solution n have 2n − 1 growing modes, and does the list of solutions end? | The [count](#further-echoing-solutions) holds for n = 1 to 10 at D = ∞ |
+| Has solution 1 one growing mode at every D? | Certified from D = 772 up. [Below](notes/MODE_COUNT.md#summary) it is counted at a few D, without complex λ of Re λ > 6.6 |
+| Do its non-spherical disturbances all die out? | In every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 200 up, [scalar](proof/A_all_modes_scalar.md) from D = 70 up |
+| Is solution 1 the threshold of collapse, as a theorem?[^9] | Not proved. The [steps of a proof](notes/THRESHOLD_THEOREM.md) are listed, some are open |
+| Does a solution without an echo[^7] take over the threshold at large D? | Not excluded: [collapses](https://github.com/nmoinvaz/choptuik-large-d/issues/358) evolved above D = 14 decide nothing yet |
 
 ## Computations and checks
 <a id="how-this-work-was-done"></a>
