@@ -12,7 +12,12 @@ speed x - c = 0 and the other family leaves the domain), the system is first ord
     Theta_tau = -(s + 2 D_q + 1 - sigma) Theta + c [4 q chi_qq + 2 (2 s + 1 + nu) chi_q] + c g [((n - 1) s - Lam) chi + 2 (n - 1) q chi_q]
 (c_x = c (n - 1)(a^2 - 1)/x is the background's own equation). The coefficients c, c g are periodic in tau with the background's period: harmonics mu of omega, two classes (mu even / odd).
 
-    mode_wave_grid.py flat [--mutate=...]                     c = 1, a = 1: lam = -l - k (tensor), l and 1 - l - k.. (vector)
+    mode_wave_grid.py flat [--mutate=parity] [--nq=NQ]         c = 1, a = 1: lam = -l - k for both types, the first four, at the grid size that fits n
+    The table data/mode_wave_grid.csv (series route: conv.py states, mode_tensor.py / mode_vector.py operators, where the grid fails) is written by
+      mode_wave_grid.py ladder --type=tensor --states=S --Ds=150,100,70,67.74,60.01,55,50,45.05 --out=T.csv   (and --type=vector --out=V.csv, two processes)
+      mode_wave_grid.py zerocheck --states=S --Ds=150,100,70,67.74,60.01,55,50,45.05 --tol=1e-5 --out=Z.csv
+      mode_wave_grid.py merge --parts=T.csv,V.csv --zero=Z.csv --states=S --csv=data/mode_wave_grid.csv;   mode_wave_grid.py md data/mode_wave_grid.csv
+    mode_wave_grid.py controls --which=a1|nfriction | deltacheck --files=A,B --out=FILE | scan STATE --nqs=.. --mp=.. [--second] | mp_monodromy STATE --nq=..
     mode_wave_grid.py bgcheck STATE --nq=NQ --bg=DIR          the sampled background against its own equations
     mode_wave_grid.py zero STATE --nq=NQ --bg=DIR             l = 0 tensor: lam = 0 with psi = 1 (even class) and psi = the background's field (odd class)
     mode_wave_grid.py modes TYPE L STATE --nq=NQ --mp=MP --bg=DIR [--csv=FILE]   the rightmost rates of each class
