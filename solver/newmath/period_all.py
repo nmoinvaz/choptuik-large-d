@@ -17,6 +17,8 @@ B needs nothing else.  The terms j <= J run over i <= I - stair j.  Weights 1/ma
     period_all.py suspects [--out=FILE] rows that stand off their neighbors: period_all_suspects.csv
     period_all.py range [--out=FILE]    values outside the fitted range (solutions 1 and 2, x above 0.5 and below 0.02): period_all_range.csv
     period_all.py forecast [--out=FILE] the values asked for, before they are solved: period_all_forecast.csv
+    period_all.py est [--out=FILE]      the error estimate by region: period_all_est.csv (from folds, range and limit)
+    period_all.py table                 the coefficients of A and B01 as markdown tables
     period_all.py plant                 a planted table (a known formula and the rows' own errors) must be recovered
     period_all.py svg [--out=FILE]      period_all.svg
     period_all.py check [--mutate=NAME] refit, compare with the stored coefficients, left-out tests, planted table.  NAME: move (one solution's
@@ -648,7 +650,7 @@ def cmd_svg(out):
     coefs = load_coef()
     ks = [k for k in sorted(set(D.k[~D.inf]))]
     svg = G.Svg(860)
-    y0 = G.caption(svg, 16, 26, "One formula for the period of every echoing solution at every D", "Top: period against D, lines the corrected law (form A), dots solved values. Bottom: miss of form A on each solution left out of its own fit, in %.") + 14
+    y0 = G.caption(svg, 16, 26, "One formula for the period of every echoing solution at every D", "Top: period against D, lines the corrected law (form A), dots solved values. Bottom: miss of form A on each solution left out of its own fit, in %. Color: solution 3 (blue) to 50 (red); labels at the right end.") + 14
     h1, h2 = 300, 230
     xm, ym = G.axes(svg, 70, y0, 740, h1, (3.5, 3000, "log"), (0.4, 3.2, "log"), "D", "period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     for n, k in enumerate(ks):
@@ -661,7 +663,8 @@ def cmd_svg(out):
         s = (D.k == k) & ~D.inf
         for d, v in zip(D.D[s], D.d[s]):
             svg.add(f'<circle cx="{xm(d):.1f}" cy="{ym(v):.1f}" r="1.6" fill="{col}"><title>solution {k}, D {d:g}: {v:.6f}</title></circle>')
-        svg.text(xm(min(3000, Ds[-1])) + 3, ym(pts[-1][1]) + 3, str(k), size=9, fill=col) if pts else None
+        if pts and k in (3, 5, 8, 11, 15, 20, 30, 40, 50):
+            svg.text(xm(pts[-1][0]) + 3, ym(pts[-1][1]) + 3, str(k), size=9, fill=col)
     y1 = y0 + h1 + 70
     lim = 0.06
     xm2, ym2 = G.axes(svg, 70, y1, 740, h2, (3.5, 3000, "log"), (-lim, lim), "D", "left-out miss of form A (%)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
@@ -682,6 +685,18 @@ def cmd_svg(out):
         svg.text(70, y1 + h2 + 50, "off the scale: " + ", ".join(f"solution {k} left out alone: {w:.2f}%" for k, w in off), size=11)
     hh = G.footnote(svg, ["solver/newmath/period_all.py svg; coefficients period_all_coef.csv; solved values limit_miss_table.csv"], None, [], y1 + h2 + 70, "https://github.com/nmoinvaz/choptuik-large-d")
     open(path(out), "w").write(svg.finish(hh))
+
+
+def cmd_table():
+    for name, (st, tm, c) in load_coef().items():
+        if name == "B001":
+            continue
+        js = sorted({j for i, j in tm})
+        print(f"{name}: rows i (power of u = 2k/(D-2)), columns j (power of v = (3/k)" + ("" if st[1] == 1 else f"^(1/{st[1]})") + ")")
+        print("| i \\ j | " + " | ".join(map(str, js)) + " |")
+        print("|---|" + "---|" * len(js))
+        for i in sorted({i for i, j in tm}):
+            print(f"| {i} | " + " | ".join(f"{c[tm.index((i, j))]:+.5g}" if (i, j) in tm else "" for j in js) + " |")
 
 
 def main():
@@ -705,6 +720,8 @@ def main():
         cmd_forecast(out)
     elif cmd == ["plant"]:
         sys.exit(1 if cmd_plant() else 0)
+    elif cmd == ["table"]:
+        cmd_table()
     elif cmd == ["svg"]:
         cmd_svg(out)
     elif cmd == ["check"]:
