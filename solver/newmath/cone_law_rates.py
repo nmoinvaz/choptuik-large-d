@@ -1,83 +1,83 @@
 #!/usr/bin/env python3
 """cone_law_rates.py: the rough part at the light cone of a disturbance e^(lam tau) of a solution without an echo, for large r (notes/CONNECTION_LAWS.md, 3).
 
-n = D - 2, Q = r^2/n, al = 1 - Q, J = N - n/2 with N = n/(2 al), th = 0.9102722 (1 - Q/2)/r.  Derived for r -> infinity at fixed Q and lam:
+n = D - 2, Q = r^2/n, al = 1 - Q, N = n/(2 al), J = N - n/2, th = 0.9102722 (1 - Q/2)/r, X = x^2, Y = al X - 1 (0 at the cone, -1/Q where c = 0).  Derived formally for
+r -> infinity at fixed Q and lam, for dphi/dtau = r/sqrt(2n) at the center and 1 for the disturbance.  Beyond the cone, continued around it through complex x, the parts that are
+not smooth there are the imaginary parts, and
 
-    rough part of the disturbance/rough part of the solution = (n sqrt(2Q)/lam) (1 - lam)/(lam - al) Q^(-lam/al) sin pi(J - lam/al - 3/4 - th) sin(pi N)/(sin pi(J - 3/4 - th) sin pi(N - lam/al)),
+  Im(disturbance)/Im(solution) = (n sqrt(2Q)/(lam al)) [1 + lam/((lam - al) Y) - al (lam - 1)/(lam - al) (Q Y)^(-lam/al) sin pi(J - lam/al - 3/4 - th)/sin pi(J - 3/4 - th)].
 
-in powers of 1 - (1 - Q) x^2 at the cone, for dphi/dtau = r at the center (the disturbance: 1).  On a solution that is smooth at the cone J = 3/4 + th + a whole number, so the
+The last term is the disturbance's own rough part: its exponent at the cone is N - lam/al.  On a solution that is smooth at the cone J = 3/4 + th + a whole number, so the
 rates of its modes are lam = 1 and lam = p (1 - Q), p = 2, 3, ... and -1, -2, ...
 
   derive [--mutate=tip|focus]       the algebra of the derivation, symbolic
-  planted [--mutate=nu]             the extractor on made-up series with known rough parts
+  shift [--mutate=late]             the continuation against the exact mode lam = 1 (a shift of t)
   rates [--csv=FILE] [--mutate=al]  rates of the members of MEMBERS against p (1 - Q); --mutate=al drops the factor 1 - Q
   stored [--mutate=al]              the same on the rates of no_echo_pairs.csv (made before the law)
-  trial [--csv=FILE] [--mutate=quarter]   trial r between two members: zeros in lam and the ratio above; --mutate=quarter puts 1/4 for 3/4
-Exit 1 when a bar of notes/CONNECTION_LAWS.md 3 is missed.  python-flint, one process, under 5 minutes each."""
+  trial [--csv=FILE] [--mutate=quarter]   trial r between two members: the ratio above; --mutate=quarter puts 1/4 for 3/4
+Exit 1 when a bar of notes/CONNECTION_LAWS.md 3 is missed.  python-flint for the series, float64 for the continuation, one process, under 5 minutes each."""
 import csv
 import math
 import os
 import sys
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); ARGS = sys.argv[:]; sys.argv = ARGS[:1]
 import no_echo as ne  # noqa: E402
 import no_echo_modes as nm  # noqa: E402
-from flint import acb, acb_mat, arb, ctx  # noqa: E402
+from flint import acb, arb, ctx  # noqa: E402
 
-sys.argv = ARGS; KW = dict((a[2:].split("=", 1) + ["1"])[:2] for a in ARGS[1:] if a.startswith("--")); MUT = KW.get("mutate", ""); ctx.prec = 700; Z = arb(0); B0 = 0.9102722
-MEMBERS = ((12, 10, 200), (23.7, 9, 200), (60, 12, 280), (100, 10, 320), (100, 20, 360))      # n, number (0 is the first), series length
+sys.argv = ARGS; KW = dict((a[2:].split("=", 1) + ["1"])[:2] for a in ARGS[1:] if a.startswith("--")); MUT = KW.get("mutate", ""); ctx.prec = 700; B0 = 0.9102722
+MEMBERS = ((23.7, 9, 200), (60, 12, 280), (100, 10, 320), (100, 20, 360))      # n, number (0 is the first), series length; Q < 1/2, where the cone is the series' nearest singularity
 
 
 def theta(n, r): return B0 * (1 - (r * r / n / 2 if n else 0)) / r
 
 
-def disturbance(B, lam, K):
-    """no_echo_modes.mode's recursion, every coefficient of o = delta(p - m)/(2x) kept"""
-    n, c, E, O, q, cw = B; cv = nm.cv
+def start(n, r, lam, u, K=70):
+    """E, c and the disturbance e, o, delta c, delta B/B at x^2 = u from the center's series (the recursion of no_echo_modes.mode, every unknown kept)"""
+    n, c, E, O, q, cw = nm.back(arb(repr(float(n))), arb(r), K); cv = nm.cv; lam = acb(complex(lam).real, complex(lam).imag)
     e, o, d, g, b = [lam * 0], [lam * 0 + 1], [lam * 0], [lam * 0], [lam * 0]; G = [2 * k * v for k, v in enumerate(c)]; h = [(2 * k + n - 1) * v for k, v in enumerate(E)]; O2 = [2 * k * v for k, v in enumerate(O)]; he, oo = [lam * 0], [lam * 0]
     for k in range(1, K):
         s = (2 * k - 1 + lam) * o[k - 1] - cv(he, c, k, 0, k - 1) - cv(d, h, k, 0, k - 1) - cv(e, G, k, 0, k - 1) - cv(g, E, k, 0, k - 1)
         e.append(s / (2 * k + n - 1)); he.append((2 * k + n - 1) * e[k]); b.append(-(4 * cv(e, E, k) + 4 * cv(o, O, k - 1) + cv(b, q, k, 0, k - 1)) / (2 * k + n - 1))
         g.append(cv(d, q, k, 0, k - 1) - cv(b, cw, k)); d.append(g[k] / (2 * k))
         o.append(((2 * k + lam) * e[k] - cv(oo, c, k, 0, k - 1) - cv(d, O2, k) - cv(o, G, k, 0, k - 1) - cv(g, O, k)) / (2 * k)); oo.append(2 * k * o[k])
-    return o
+    return np.array([np.polyval(np.array([complex(v) for v in a])[::-1], u) for a in (E, c, e, o, d, b)])
 
 
-def cone(c):
-    """u = x^2 where c(x) = x"""
-    f = lambda u: sum((v * u**i for i, v in enumerate(c)), Z) - u.sqrt(); a, b = arb("0.9"), arb("1.2")
-    while f(b) > 0: b = b * arb("1.2")
-    for _ in range(int(ctx.prec * 0.9)): m = ((a + b) / 2).mid(); a, b = (m, b) if f(m) > 0 else (a, m)
-    return ((a + b) / 2).mid()
+def rhs(n, b, lam):
+    """d/d ln u of (E, c, e, o, delta c, delta B/B), the equations behind those series; O = (E + b)/c"""
+    def f(L, y):
+        u = np.exp(L); E, c, e, o, d, B = y; O = (E + b) / c; q = 2 * E * E + 2 * u * O * O - 4 * c * E * O; G = c * q; D = c * c - u
+        a0 = -(n - 1) * c * E - E * G + u * O; b0 = -O * G; tE, tO = (c * a0 + u * b0) / D, (a0 + c * b0) / D; g = d * q - B * c * (q + n - 1)
+        a = -(n - 1) * c * e - e * G - d * (tE + (n - 1) * E) - g * E + u * (1 + lam) * o; h = lam * e - o * G - d * tO - g * O
+        return np.array([tE, G, (c * a + u * h) / D, (a + c * h) / D, g, -(n - 1) * B - 4 * (e * E + u * o * O) - B * q]) / 2
+    return f
 
 
-def rough(co, uc, fams, terms):
-    """leading coefficients of (1 - u/uc)^nu, nu in fams: coefficients of the series' second half are a sum over nu + i, i < terms, solved exactly"""
-    U = terms * len(fams); K = len(co) - 1; gap = max(1, K // (2 * U)); ks = [K - gap * i for i in range(U)]; cols = []
-    for nu in fams:
-        for i in range(terms):
-            a = acb(-(nu + i)); cols.append([a.rising(ks[0]) / acb(arb(ks[0] + 1).gamma())]); v = cols[-1][0]
-            for k0, k1 in zip(ks, ks[1:]):
-                for k in range(k0, k1, -1): v = v * k / (a + k - 1)
-                cols[-1].append(v)
-    A = acb_mat([[cols[j][i] for j in range(U)] for i in range(U)]); y = acb_mat([[acb(co[k]) * acb(uc)**k] for k in ks]); s = A.solve(y)
-    return [complex(s[j * terms, 0]) for j in range(len(fams))]
+def beyond(n, r, lam, us):
+    """[(Im p of the disturbance, Im p of the solution, Im of x dE/dx/b)] at real x^2 = u past the cone, reached above it"""
+    from scipy.integrate import solve_ivp
+    b, uc, L = r / math.sqrt(2 * n), 1 / (1 - r * r / n), math.log(0.15); f = rhs(n, b, complex(lam)); out = []; H = 0.9j
+
+    def go(y, a, z): return solve_ivp(lambda t, y: f(a + (z - a) * t, y) * (z - a), (0, 1), y, rtol=1e-13, atol=1e-16, method="DOP853").y[:, -1]
+    y = go(start(n, r, lam, 0.15), L, L + 0.4 + H); a = L + 0.4 + H
+    for u in us:
+        z = math.log(u); y = go(y, a, z + H); a = z + H; w = go(y, a, z); E, c, e, o = w[:4]; x = math.sqrt(u); out.append(((e + x * o).imag, (E + x * (E + b) / c).imag, e.imag, 2 * f(z, w)[0].imag / b))
+    return out
 
 
-def case(n, r, K):
-    B = nm.back(arb(n) if n == int(n) else arb(str(n)), r, K); return B, cone(B[1])
+def height(n, Q, u):
+    """Re S at x^2 = u past the cone: the log of the size of the solution's rough part over that at its birth"""
+    return n / (2 * (1 - Q)) * math.log(Q * ((1 - Q) * u - 1)) - n / 2 * math.log(Q * u)
 
 
-def ratio(n, r, B, uc, lam, terms=4):
-    """rough part of the disturbance over that of the solution, both of the field phi: p's exponent is one less, so divide by the exponent"""
-    Q = r * r / arb(str(n)); al = 1 - Q; N = arb(str(n)) / (2 * al); l = lam / al if isinstance(lam, acb) else acb(lam) / al; o = disturbance(B, lam, len(B[1]))
-    c0 = rough(B[3], uc, [acb(N - 1)], terms)[0]; c2 = rough(o, uc, [acb(N - 2), acb(N - 1) - l], terms)[1]; return c2 / complex(acb(N) - l) / (c0 / float(N))
-
-
-def formula(n, r, lam):
+def formula(n, r, lam, u):
     import cmath
-    Q = r * r / n; al = 1 - Q; N = n / (2 * al); J = N - n / 2; s = lambda z: cmath.sin(math.pi * z); q = 0.25 if MUT == "quarter" else 0.75; t = theta(n, r); l = lam / al
-    return n * math.sqrt(2 * Q) / lam * (1 - lam) / (lam - al) * cmath.exp(-l * math.log(Q)) * s(J - l - q - t) * s(N) / (s(J - q - t) * s(N - l))
+    Q = r * r / n; al = 1 - Q; J = n / 2 * Q / al; Y = al * u - 1; s = lambda z: cmath.sin(math.pi * z); q = (0.25 if MUT == "quarter" else 0.75) + theta(n, r); l = lam / al
+    return n * math.sqrt(2 * Q) / (lam * al) * (1 + lam / ((lam - al) * Y) - al * (lam - 1) / (lam - al) * cmath.exp(-l * math.log(Q * Y)) * s(J - l - q) / s(J - q))
 
 
 def secant(f, a, tol=1e-9):
@@ -113,20 +113,10 @@ def derive():
     return bad
 
 
-def planted():
-    uc, K, nu, lam = arb("1.3"), 240, arb("17.37"), arb("2.21"); bad = 0
-
-    def series(parts, K):
-        out = [acb(0)] * (K + 1)
-        for a, v in parts:
-            t = acb(a)
-            for k in range(K + 1): out[k] += t / acb(uc)**k; t = t * (k - acb(v)) / (k + 1)
-        return out
-    co = series([(2.5, nu - 1), (0.3, nu), (-1.7, nu - lam), (0.4, nu - lam + 1), (0.1, nu - lam + 3), (0.2, 2 * nu)], K)
-    co = [v + acb((2 * uc)**(-k)) for k, v in enumerate(co)]                          # an analytic part that ends at twice the cone's radius
-    d = 0.05 if MUT == "nu" else 0; a, b = rough(co, uc, [acb(nu - 1), acb(nu - lam) + d], 4)
-    bad += say(abs(a - 2.5) < 1e-5 and abs(b + 1.7) < 1e-5, f"planted 2.5 and -1.7, found {a.real:.9f} and {b.real:.9f} (bar 1e-5)")
-    return bad
+def shift():
+    """lam = 1 is a shift of t: its e is x dE/dx/b exactly, on any r"""
+    n, J = 40.0, 9.25; Q = 2 * J / (n + 2 * J); r = math.sqrt(Q * n); w = beyond(n, r, 1.0 if MUT != "late" else 1.01, [5.0 / (1 - Q), 7.0 / (1 - Q)]); e = max(abs(v[2] / v[3] - 1) for v in w)
+    return say(e < 1e-6, f"past the cone the mode lam = 1 is the shift of t: relative difference {e:.1e} (bar 1e-6)")
 
 
 def rates():
@@ -156,21 +146,27 @@ def stored():
     return bad
 
 
-TRIAL = ((40, 9.25, 240), (40, 9.5, 240), (40, 14.0, 240), (90, 12.4, 300))                  # n, J, series length
+TRIAL = ((0.20, 20.30), (0.45, 20.60), (0.30, 41.00), (0.30, 80.45), (0.10, 41.45))              # Q, J
+SPOTS = (0.4, 1.3, 1.75, 2.6, -0.45, -1.6, complex(1.2, 1.5), complex(0.5, 3))                  # lam/(1 - Q)
 
 
 def trial():
     bad, rows = 0, []
-    for n, J, K in TRIAL:
-        Q = 2 * J / (n + 2 * J); al = 1 - Q; r = arb(Q * n).sqrt().mid(); rf = float(r); B, uc = case(n, r, K); t = theta(n, rf); q = 0.25 if MUT == "quarter" else 0.75; frac = (J - q - t) % 1
-        want = [frac + p for p in (1, 2, 3) if 1.4 < frac + p < 3.6]; got = [secant(lambda l: ratio(n, r, B, uc, arb(l)), w * al) / al for w in want]
-        bad += say(all(abs(a - b) < 0.05 for a, b in zip(got, want)), f"n {n} J {J} r {rf:.4f} Q {Q:.4f}: rates over 1 - Q " + " ".join(f"{a:.4f}" for a in got) + " against " + " ".join(f"{b:.4f}" for b in want) + " (bar 0.05)")
-        for a, b in zip(got, want): rows.append([n, J, f"{rf:.8f}", "zero", f"{b:.6f}", "0", f"{a:.6f}", "0", f"{abs(a - b):.2e}"])
-        for l in (-1.6, -0.45, 0.4, 1.3, 1.75, 2.6, complex(1.2, 1.5), complex(0.5, 3)):
-            lam = acb(complex(l).real, complex(l).imag) * al if isinstance(l, complex) else arb(l) * al; a = ratio(n, r, B, uc, lam); b = formula(n, rf, l * al); e = abs(a / b - 1)
-            bad += say(e < 3 / rf, f"   lam/(1 - Q) = {l}: ratio {a:.5g}, formula {b:.5g}, relative miss {e:.3f} (bar 3/r = {3 / rf:.2f})")
-            rows.append([n, J, f"{rf:.8f}", "ratio", complex(l).real, complex(l).imag, f"{a.real:.8g}{a.imag:+.8g}i", f"{b.real:.8g}{b.imag:+.8g}i", f"{e:.2e}"])
-    if "csv" in KW: write(KW["csv"], ["n", "J", "r", "kind", "re_lambda_over_1_minus_Q_or_formula", "im", "computed", "formula", "miss"], rows)
+    for Q, J in TRIAL:
+        n = 2 * J * (1 - Q) / Q; r = math.sqrt(Q * n); us = []
+        for h in (-14.0, -8.0):
+            a, b = 1.01 / (1 - Q), 1e4
+            for _ in range(80): m = math.sqrt(a * b); a, b = (m, b) if height(n, Q, m) < h else (a, m)
+            us.append(a)
+        worst = 0
+        for l in SPOTS:
+            for u, w in zip(us, beyond(n, r, l * (1 - Q), us)):
+                if isinstance(l, complex): w2 = beyond(n, r, (l * (1 - Q)).conjugate(), us)[us.index(u)]; a = (w[0] + w2[0]) / 2 / w[1]; f = (formula(n, r, l * (1 - Q), u) + formula(n, r, (l * (1 - Q)).conjugate(), u)).real / 2
+                else: a = w[0] / w[1]; f = formula(n, r, l * (1 - Q), u).real
+                size = n * math.sqrt(2 * Q) / abs(l * (1 - Q)**2) * max(1, abs((l * (1 - Q) - 1) / (l - 1)) * (Q * ((1 - Q) * u - 1))**(-complex(l).real) / abs(math.sin(math.pi * (J - 0.75 - theta(n, r)))) * math.cosh(math.pi * complex(l).imag))
+                e = abs(a - f) / size; worst = max(worst, e); rows.append([Q, J, f"{r:.8f}", complex(l).real, complex(l).imag, f"{u:.6f}", f"{a:.8g}", f"{f:.8g}", f"{e:.2e}"])
+        bad += say(worst < 1.5 / r, f"Q {Q} J {J} n {n:.2f} r {r:.4f}: largest miss over the size of its terms {worst:.4f}, times r {worst * r:.3f} (bar 1.5/r)")
+    if "csv" in KW: write(KW["csv"], ["Q", "J", "r", "re_lambda_over_1_minus_Q", "im", "x2", "ratio_computed", "ratio_formula", "miss_over_size"], rows)
     return bad
 
 
@@ -179,5 +175,5 @@ def write(name, head, rows):
 
 
 if __name__ == "__main__":
-    todo = [a for a in ARGS[1:] if not a.startswith("--")] or ["derive", "planted", "stored", "rates", "trial"]; bad = sum({"derive": derive, "planted": planted, "rates": rates, "stored": stored, "trial": trial}[t]() for t in todo)
+    todo = [a for a in ARGS[1:] if not a.startswith("--")] or ["derive", "shift", "stored", "rates", "trial"]; bad = sum({"derive": derive, "shift": shift, "rates": rates, "stored": stored, "trial": trial}[t]() for t in todo)
     print("PASS" if not bad else f"{bad} FAILED"); sys.exit(1 if bad else 0)
