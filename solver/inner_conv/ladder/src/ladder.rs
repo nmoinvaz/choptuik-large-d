@@ -51,9 +51,9 @@ pub struct Tables<N: Num> {
     nb: usize,
     pub finite: bool,
     pub fault: Fault,
-    /// column i holds cos and -sin of mu theta_i over G, mu in the order of the projected values; odd and even mu
+    /// cos and -sin of mu theta_i over G at [b*G + i], lane j of it the projected value 8b + j; odd and even mu
     to_modes: [Vec<N::Block>; 2],
-    /// column m holds what mode value m adds to the grid, the real part's mean once
+    /// what mode value m adds to grid block b at [b*values + m], the real part's mean once
     to_grid: [Vec<N::Block>; 2],
     half_a: N::T,
     two_a: N::T,
@@ -132,14 +132,14 @@ impl<N: Num> Tables<N> {
                         let col = 2 * h + part;
                         // where sums are cut off, 1/G, the doubling and the mean come after the sum
                         let scaled = if N::TRUNCATES { v } else { v * inv_g };
-                        N::set(&mut modes[i * hb + col / W], col % W, narrow(scaled));
+                        N::set(&mut modes[col / W * g + i], col % W, narrow(scaled));
                         let v = match (even, h, part) {
                             (1, 0, 0) if !N::TRUNCATES => w(1.0),
                             (1, 0, _) => w(0.0),
                             _ if N::TRUNCATES => v,
                             _ => v + v,
                         };
-                        N::set(&mut grid[col * nb + i / W], i % W, narrow(v));
+                        N::set(&mut grid[i / W * 2 * m + col], i % W, narrow(v));
                     }
                 }
             }

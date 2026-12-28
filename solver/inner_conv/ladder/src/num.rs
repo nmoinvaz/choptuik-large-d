@@ -591,7 +591,7 @@ impl<const F: usize, const I: usize, const N: usize> Num for Fix<F, I, N> {
         after: Option<Self::Block>,
         lanes: usize,
     ) -> Self::Block {
-        std::array::from_fn(|j| {
+        let lane = |j: usize| {
             // no vector does the spare lanes for free
             if j >= lanes {
                 return Fixed::ZERO;
@@ -604,6 +604,17 @@ impl<const F: usize, const I: usize, const N: usize> Num for Fix<F, I, N> {
                 s = s + x[j];
             }
             s
-        })
+        };
+        // written out so that each lane's place is known when compiled
+        [
+            lane(0),
+            lane(1),
+            lane(2),
+            lane(3),
+            lane(4),
+            lane(5),
+            lane(6),
+            lane(7),
+        ]
     }
 }

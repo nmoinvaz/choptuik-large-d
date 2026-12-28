@@ -19,9 +19,13 @@ fn along<'a, N: Num, S: Simd>(
     let terms = (k + 1).saturating_sub(lo);
     let x = &x[at..][..k + 1][k + 1 - terms..];
     let y = &y[at..][..terms];
-    x.iter()
-        .zip(y.iter().rev())
-        .map(|(x, y)| (N::factor::<S>(x), N::factor::<S>(y)))
+    // SAFETY: x and y hold `terms` numbers each. By index the loop takes fewer instructions than through `zip`.
+    (0..terms).map(move |l| unsafe {
+        (
+            N::factor::<S>(x.get_unchecked(l)),
+            N::factor::<S>(y.get_unchecked(terms - 1 - l)),
+        )
+    })
 }
 
 struct Conv<'a, 'p, N: Num> {
@@ -109,20 +113,24 @@ impl<N: Num, X: Fn(usize) -> N::T> Kernel for Apply<'_, N, X> {
             a,
             points,
         } = self;
-        let nb = out.len();
         let x: Vec<N::T> = (0..n).map(x).collect();
         for (b, o) in out.iter_mut().enumerate() {
-            let products = x
-                .iter()
-                .enumerate()
-                .map(|(m, x)| (N::single::<S>(x), N::factor::<S>(&a[m * nb + b])));
+            let a = &a[b * n..][..n];
+            // SAFETY: x and a hold n each
+            let products = (0..n).map(|m| unsafe {
+                (
+                    N::single::<S>(x.get_unchecked(m)),
+                    N::factor::<S>(a.get_unchecked(m)),
+                )
+            });
             let lanes = points.saturating_sub(b * W).min(W);
             N::store::<S>(N::sum::<S>(None, products, None, lanes), o);
         }
     }
 }
 
-/// out = sum over m < n of x(m) times column m of a, the columns out.len() blocks each, at the first `points` lanes
+/// out[b] = sum of x(m) a[b*n + m] over m < n, at the first `points` lanes. The table goes by output block, so that a sum
+/// reads it straight through.
 pub fn apply<N: Num>(
     out: &mut [N::Block],
     n: usize,
@@ -130,7 +138,7 @@ pub fn apply<N: Num>(
     a: &[N::Block],
     points: usize,
 ) {
-    assert!(a.len() >= n * out.len());
+    assert_eq!(a.len(), n * out.len());
     simd::dispatch(Apply::<N, _> {
         out,
         n,
