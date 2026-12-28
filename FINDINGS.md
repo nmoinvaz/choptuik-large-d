@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 762 result · 106 negative · 129 correction · 8 retraction · 70 superseded
+63 discovery · 762 result · 107 negative · 129 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -843,6 +843,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1222"></a>F1222 | 2026-12-28 | The period of an echoing solution does not grow as c - a ln(D - D_c) toward an end D_c above 3, the law known in the sigma model: as a pure three-constant law it is excluded for solutions 1 and 2, and for 3 above D - 3 = 1.7e-3. No window of 3 to 5 solved points predicts a neighbor within 5 sigma; solved points lie below solution 1's fitted end, and 2 and 3 fall. Laws with corrections: not tested. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1218"></a>F1218 | 2026-12-28 | What the period law leaves over at finite D is not derived. Its terms of order omega hold (formal). One further phase term, 2 omega/n, is derived and lowers the mean miss of solutions 3 to 11 from 2.40% to 2.13%, but it moves the measured phase the wrong way, so it is no evidence. The largest term must come from the center's own correction of relative size 1/n. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1216"></a>F1216 | 2026-12-28 | The core of the long plateau of solutions 3 to 5 at D = 8.5 to 10 matches a static ball with a regular center to 2 to 8%, but the ball shrinks with the light cone, by 15 to 26% over the middle third of the plateau, where 5% was allowed. A ball of fixed size therefore does not explain the even spacing of the periods. | negative result | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1202"></a>F1202 | 2026-12-28 | No solution whose field also grows by a constant per echo branches off echoing solutions 1 to 7 at D = infinity: the only rate 0 of the opposite parity is the constant shift of the field, a symmetry, and the next real one is below -0.9. For solution 1 at real D >= 10026/13 the box count excludes a branch (certified). At D 70 to 10000 its rate is -1.11 to -1.38, with no sign change. | numerical evidence | stability mode count | [#1333](https://github.com/nmoinvaz/choptuik-large-d/issues/1333) |
