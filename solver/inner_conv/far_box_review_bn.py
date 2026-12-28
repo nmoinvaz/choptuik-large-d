@@ -221,6 +221,12 @@ def compare():
         Xn = np.array([[complex(float(a), float(b)) for a, b in r] for r in X]); Vn = np.array([[complex(float(a), float(b)) for a, b in r] for r in V]); B = bn.product_bound(Xn, Vn, u=2.0 ** -53, mutate=KW.get("mutate"))
         for i, j in itertools.product(range(2), range(2)): nu += 1; fu += not (ee[i][j] <= B[i][j])
     print(f"p 53, emin -1074, products in the subnormal range: {nu} entries, {fu} above far_box_bn's bound"); bad += [None] * fu
+    n32 = 0; f32 = 0
+    for tag in range(4):
+        X = randc(rng, 24, -149, -45, -42, 2, 40); V = randc(rng, 24, -149, 24, 28, 40, 2); G, E = cprod(X, V, 24, -149, rng); ee = errors(G, E)
+        Xn = np.array([[complex(float(a), float(b)) for a, b in r] for r in X]); Vn = np.array([[complex(float(a), float(b)) for a, b in r] for r in V]); B = bn.product_bound(Xn, Vn, u=2.0 ** -24, mutate=KW.get("mutate"))
+        for i, j in itertools.product(range(2), range(2)): n32 += 1; f32 += not (ee[i][j] <= B[i][j])
+    print(f"p 24, emin -149 (float32 subnormals) with huge V: {n32} entries, {f32} above far_box_bn's bound"); bad += [None] * f32
     X, V = planted(8, 100); G, E = cprod(X, V, 8, -1000, rng, orders=("seq",), fma=False); ee = errors(G, E); B = bn.product_bound(np.array([[complex(float(a), float(b)) for a, b in r] for r in X]), np.array([[complex(float(a), float(b)) for a, b in r] for r in V]), u=2.0 ** -8, mutate=KW.get("mutate"))
     pl = bool(ee[0][0] <= B[0][0]); print(f"entries {n}; entries where far_box_bn's bound is below the actual error: {len(bad)}; largest error/bound {worst:.3f}; planted p 8: error {float(ee[0][0]):.4g}, bound {B[0][0]:.4g}, holds {pl}")
     for b in bad[:5]: print("  ", b)

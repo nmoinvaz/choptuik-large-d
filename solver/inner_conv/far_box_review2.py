@@ -10,6 +10,7 @@ F3  G / a_dag < lambda: the closing test's margin against the planted majorant w
 F4  field constants by the nodes' maximum or Bg: a planted Op(e) with a peak between nodes
 F5  defects file: R_NODE values 1000 times too small, right length
 F6  join: weights J0 of the two certificates differ (far_box_join ignores J0 in star to star); distance too large (control); rho gap at 1/173 (control); rho_new = rho_old (positive control)
+F7  size of Bg: the ratio sup over the ellipse / node maximum that H_g would need for a = |1 - X' T|, from the decay of the X' coefficients (0.14 per degree, A_far_box_plan.md section 2; an estimate)
 Imports the author's modules read-only; run from solver/inner_conv."""
 import json
 import os
@@ -22,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 KW = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
 MUT = KW.get("mutate")
-ONLY = KW.get("only", "F1,F2,F3,F4,F5,F6").split(",")
+ONLY = KW.get("only", "F1,F2,F3,F4,F5,F6,F7").split(",")
 _argv = sys.argv; sys.argv = sys.argv[:1]
 import far_box_close as fcl  # noqa: E402
 import far_box_plan as bp  # noqa: E402
@@ -95,8 +96,18 @@ def f6():
     verdict("F6d", r.returncode == 0, f"positive control, rho_new = 41/1024 (what a join needs), distance 0: exit {r.returncode}, lines: {r.stdout.strip().splitlines()[0][:160] if r.stdout.strip() else ''}")
 
 
+def f7():
+    ea, eb = 1 / 173, 1 / 98; t_ = (ea + eb) / (eb - ea); rho = 0.97 * (t_ + np.sqrt(t_ * t_ - 4)) / 2; K, N = 12, 41; q = 0.14; adag = 8.9e7
+    tk = np.array([(rho ** k + rho ** -k) / 2 for k in range(K)]); Xell = adag * float(np.sum(q ** np.arange(K) * tk)); Ba = 1 + Xell * 2.0; most = 0.01
+    rows = []
+    for d in range(1, N):
+        eps = 2 * Ba * rho ** (-float(d)) / (rho - 1)
+        if eps < 1e-3 * most: rows.append(d); break
+    d = rows[0]; verdict("F7", False, f"rho_g {rho:.2f} (far_box_close's rule), K {K}: sup of |X'| on the ellipse ~ {Xell:.2e} (a_dag x {Xell / adag:.2f}), B for a ~ {Ba:.2e} = {Ba / most:.1e} x the node maximum 0.01 (the Bg that H_g would need; one --Bg serves all quantities); eps < 1e-5 needs d {d}, factor {1 / np.cos(np.pi * d / (2 * N)):.3f} at N 41 (estimate from the plan's decay 0.14)")
+
+
 if __name__ == "__main__":
-    for name, fn in (("F1", f1), ("F2", f2), ("F3", f3), ("F4", f4), ("F5", f5), ("F6", f6)):
+    for name, fn in (("F1", f1), ("F2", f2), ("F3", f3), ("F4", f4), ("F5", f5), ("F6", f6), ("F7", f7)):
         if name in ONLY: fn()
     if "out" in KW: json.dump(out, open(KW["out"], "w"), indent=1)
     sys.exit(0)
