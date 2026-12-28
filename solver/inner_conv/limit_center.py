@@ -13,9 +13,19 @@ phi'' = -B sinh 2 phi) and gives r(S) = (C^2 - closed)/(closed - 1) = eps^2 (a(S
 The hierarchy is formal for S >= 0 and not used for S < 0 (the zigzag at S = -S_0 is where the expansion fails).
 
     limit_center.py derive [--write]               rebuild the generated block with sympy and compare it with the one in this file
-    limit_center.py check [--mutate=NAME] STATE... audits; STATE are text states of the series solver (D from the file name sK_D<D>_ or nK*.txt with D = infinity)
-    limit_center.py hier --csv=OUT [--theta0=a,b,..] [--smax=8]   a(S), b(S) as C0^2 and 2 C0 C2 for nu = 0 and 1
-    limit_center.py law ...                         (below)
+    limit_center.py check [--mutate=NAME] STATE... audits (STATE: text states of the series solver, see the note for where they are); NAME = p1, p2, nu, A, B each exit 1; derive --mutate=dA|dB exit 1
+    limit_center.py hier --csv=OUT [--theta0=a,b,..] [--smax=8]   a(S), b(S) as C0^2 and 2 C0 C2 for nu = 0 and 1 (about 15 minutes per theta_0 on one core; run in parts)
+    limit_center.py hier --merge=OUT PART...       the parts into one table
+    limit_center.py compare [--csv=OUT] STATE...   each state's C^2 against the hierarchy, S = 0.02 to 3
+    limit_center.py law table|leftover|gaps|delta|forecasts3 [--csv=OUT] [STATE...]   the period law with the center's terms, beside limit_next.py's
+
+Data in data/, made by (P1, P2, P3 are the parts):
+    limit_center_hier.csv       hier --theta0=0.008,0.02,0.07,0.25 --csv=P1; hier --theta0=0.012,0.03,0.1 --csv=P2; hier --theta0=0.016,0.045,0.15 --csv=P3; hier --merge=data/limit_center_hier.csv P1 P2 P3
+    limit_center_compare.csv    compare --csv=data/limit_center_compare.csv STATE...  (solutions 8, 12, 16, 24, 47 at D = infinity; 15, 15, 20 at D 152, 302, 402)
+    limit_center_table.csv      law table --csv=data/limit_center_table.csv
+    limit_center_left.csv       law leftover --csv=data/limit_center_left.csv
+    limit_center_delta.csv      law delta --csv=data/limit_center_delta.csv
+    limit_curve_forecast3.csv   law forecasts3 --csv=data/limit_curve_forecast3.csv
 Needs scipy, numpy; `derive` needs sympy (run it under ulimit -v).
 """
 import csv
@@ -216,9 +226,10 @@ def derive(write):
     Py = sp.diff(sp.diff(y, th) / c, th) / c - y ** 3 / 2; Pc = c * y ** 2 / 2
     for _ in range(3):
         yth = sp.diff(y, th); A_y = 2 * S * Py + y; A_yth = 2 * S * sp.diff(Py, th) + yth
-        z = (yth + eps * A_y - nu * eps ** 2 * A_yth) / c; p = y ** 2 / 2 + nu * eps ** 2 * S * (yth / c) ** 2
-        ee = p - nu * eps ** 2 * (2 * S * y * Py + y ** 2); zS = reduce(sp.diff(z, S), Py, Pc)
-        Pc_new = trunc(c * ee); Py = trunc(sp.series(sp.expand((sp.diff(z, th) + eps * (2 * S * zS + 2 * z)) / c - y * ee), eps, 0, 3).removeO()); Pc = Pc_new
+        kA, kB = (0 if MUT == "dA" else 1), (0 if MUT == "dB" else 1)
+        z = (yth + kA * eps * A_y - kB * nu * eps ** 2 * A_yth) / c; p = y ** 2 / 2 + kB * nu * eps ** 2 * S * (yth / c) ** 2
+        ee = p - kB * nu * eps ** 2 * (2 * S * y * Py + y ** 2); zS = reduce(sp.diff(z, S), Py, Pc)
+        Pc_new = trunc(c * ee); Py = trunc(sp.series(sp.expand((sp.diff(z, th) + kA * eps * (2 * S * zS + 2 * z)) / c - y * ee), eps, 0, 3).removeO()); Pc = Pc_new
         if any(d.expr in (y, c) and S in [v for v, _ in d.variable_count] for d in Py.atoms(sp.Derivative)): Py = trunc(reduce(Py, Py, Pc))
     assert not any(S in [v for v, _ in d.variable_count] for E in (Py, Pc) for d in E.atoms(sp.Derivative)), "an S-derivative is left"
 
@@ -260,11 +271,11 @@ class Bal:
     X, W = np.polynomial.legendre.leggauss(14)
 
     def __init__(s, th0, curves=None, amp=1.0):
-        s.th0 = th0; s.G0 = float(G(th0)); s.amp = amp; s.a, s.b, s.smax = curves(th0) if curves else (None, None, 0)
+        s.th0 = th0; s.G0 = float(G(th0)); s.amp = amp if isinstance(amp, tuple) else (amp, amp); s.a, s.b, s.smax = curves(th0) if curves else (None, None, 0)
 
     def r(s, S, w, n):
         if s.a is None: return 0.0 * S
-        Sc = np.clip(S, 0, s.smax); return np.where(S > 0, s.amp * (s.a(Sc) / w ** 2 + s.b(Sc) / n), 0.0)
+        Sc = np.clip(S, 0, s.smax); return np.where(S > 0, s.amp[0] * s.a(Sc) / w ** 2 + s.amp[1] * s.b(Sc) / n, 0.0)
 
     def Gc(s, t, w, n):
         g = G(t); return s.G0 + (g - s.G0) * (1 + s.r((t - s.th0) / s.G0, w, n))
@@ -324,6 +335,14 @@ class State:
         r1 = (2 * dY + Y + w * L(Y)) - (cZ + e * (2 * d_cZ + cZ)); r2 = u * (2 * dZ + 2 * Z + w * L(Z)) - 2 * (dc * Y + c * dY); r4 = 2 * dc - c * u * E
         P = (Y ** 2 + e * u * Z ** 2) / 2; r3 = (E + e1 * (2 * dE + 2 * E)) - (P + e1 * u * E * (P - E))
         return [np.abs(r).max() / max(np.abs(t).max(), 1e-300) for r, t in ((r1, w * L(Y)), (r2, u * w * L(Z)), (r3, E), (r4, dc))]
+
+    def center(s):
+        """the theta of the state's even point of y at S = 0 (mod pi): where the odd part of y is least"""
+        F = np.fft.fft(s.Y[0]) / s.N; k = np.fft.fftfreq(s.N, 1 / s.N); xs = np.linspace(0, math.pi, 90)
+        yv = lambda t: np.real(np.exp(1j * np.outer(np.atleast_1d(t), k)) @ F); odd = lambda tc: float(np.sum((yv(tc + xs) - yv(tc - xs)) ** 2))
+        g = np.linspace(0, math.pi, 200, endpoint=False); t0 = g[np.argmin([odd(t) for t in g])]
+        from scipy.optimize import minimize_scalar
+        return float(minimize_scalar(odd, bracket=(t0 - .02, t0, t0 + .02)).x)
 
     def theta0(s):
         """the shape number: <y^2> = G'(theta_0) at S = 0 (y = Y/omega)"""
@@ -404,6 +423,12 @@ def periods_c(N, size, pc, k, Ds):
 def state_k(p): return int(re.search(r"s(\d+)_D", os.path.basename(p)).group(1))
 
 
+def light(path):
+    """(k, D, omega, theta_0) of a state file from its first numbers only (limit_meas.py's reading: <y^2> = 2 sum |Y_0mu|^2/omega^2 = G'(theta_0))"""
+    t = open(path).read(60000).split(); M = int(t[0]); w = float(t[3]); sm = sum(float(v) ** 2 for v in t[4:4 + 2 * ((M + 1) // 2)])
+    return state_k(path), float(re.search(r"_D([\d.]+)_", os.path.basename(path)).group(1)), w, brentq(lambda x: float(Gs(x)) - 2 * sm / w ** 2, 1e-7, 3)
+
+
 def law_leftover(out):
     N, size, ph, pc = setup(); f = open(out, "w", newline="") if out else sys.stdout; w_ = csv.writer(f, lineterminator="\n")
     w_.writerow(["solution", "omega", "theta0", "a_k_next", "a_k_center", "delta_size", "b_next", "b_center", "delta_phase_turns"])
@@ -426,9 +451,20 @@ def law_table(out, summary=True):
 
 def law_gaps(paths):
     N, size, ph, pc = setup(); print("solution D n omega nu theta0 | gap of limit_next: size, phase (turns) | gap with the center terms: size, phase | delta of the terms: size, phase")
-    for p in sorted(paths, key=lambda p: (state_k(p), State(p).D)):
-        st = State(p); k = state_k(p); n = st.D - 2; th = st.theta0(); l0 = N.BASE_BALANCE(st.w, n, th); l1 = balance_c(st.w, n, th)
-        print(f"{k:3d} {st.D:8g} {n:7.1f} {st.w:6.3f} {st.nu:5.3f} {th:.4f} | {l0.real - N.SIZE[k]:+.3f} {l0.imag / 2 / math.pi - k - N.phase_left(st.w):+.4f} | {l1.real - size[k]:+.3f} {l1.imag / 2 / math.pi - k - pc(st.w):+.4f} | {l1.real - l0.real:+.3f} {(l1 - l0).imag / 2 / math.pi:+.4f}", flush=True)
+    for k, D, w, th in sorted(light(p) for p in paths):
+        n = D - 2; l0 = N.BASE_BALANCE(w, n, th); l1 = balance_c(w, n, th)
+        print(f"{k:3d} {D:8g} {n:7.1f} {w:6.3f} {w * w / n:5.3f} {th:.4f} | {l0.real - N.SIZE[k]:+.3f} {l0.imag / 2 / math.pi - k - N.phase_left(w):+.4f} | {l1.real - size[k]:+.3f} {l1.imag / 2 / math.pi - k - pc(w):+.4f} | {l1.real - l0.real:+.3f} {(l1 - l0).imag / 2 / math.pi:+.4f}", flush=True)
+
+
+def law_delta(out):
+    """the change of L by the center's terms as a function of (theta_0, nu): the part of order omega^0 (omega^2 times the change of the size integral, by Richardson in 1/omega from omega = 40 and 80) for the groups A, B and both"""
+    f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n"); c.writerow(["theta0", "nu", "dsize_A", "dsize_B", "dsize_AB", "dphase_turns_A", "dphase_turns_B", "dphase_turns_AB"]); cv = curves()
+    for th in (.01, .015, .02, .03, .045, .07, .1, .15):
+        for nu in (.02, .05, .1, .15, .2):
+            res = {}
+            for lab, amp in (("A", (1, 0)), ("B", (0, 1)), ("AB", (1, 1))):
+                d = [(Bal(th, cv, amp).L(w, w * w / nu) - Bal(th).L(w, w * w / nu)) for w in (40.0, 80.0)]; res[lab] = 2 * d[1] - d[0]
+            c.writerow([f"{th:g}", f"{nu:g}"] + [f"{res[k].real:+.4f}" for k in ("A", "B", "AB")] + [f"{res[k].imag / 2 / math.pi:+.5f}" for k in ("A", "B", "AB")])
 
 
 def forecasts3(out):
@@ -465,12 +501,31 @@ def check(paths):
         say(1.6 < sl[0] < 2.4 and 3.4 < sl[1] < 4.6, f"{len(inf)} states at D = infinity, error of <c> at S = 0.05 against eps: slope {sl[0]:.2f} for order 0 (bar 1.6 to 2.4) and {sl[1]:.2f} for order 2 (bar 3.4 to 4.6)")
     if fin:
         e2 = max(err[id(s)][2][1] / err[id(s)][0][1] for s in fin); say(e2 < 0.2, f"{len(fin)} states at finite D, error of <c> at S = 0.05, order 2 over order 0: largest {e2:.2f} (bar 0.2)")
+    worst = -1.0; big = 0.0; Sd = np.array([0.05, 0.12])
+    for s in sts:
+        c1 = Hier(128, drop=MUT if MUT in ("p1", "p2") else "").run(s.theta0(), Sd, 0.0)[1]; k = np.fft.fftfreq(128, 1 / 128)
+        ev = lambda f, t: float(np.real(np.sum(np.fft.fft(f) / 128 * np.exp(1j * k * t))))
+        tc = s.center()
+        for i, S in enumerate(Sd):
+            c = s.at(S)["c"]; ec = lambda t: float(np.real(np.sum(np.fft.fft(c) / s.N * np.exp(1j * np.fft.fftfreq(s.N, 1 / s.N) * (t + tc)))))
+            meas = (ec(.7) - ec(-.7)) / 2 / ((ec(.8) - ec(.6)) / .2); co = c1[0, :, i]; pred = (ev(c1[1, :, i], .7) - ev(c1[1, :, i], -.7)) / 2 / ((ev(co, .8) - ev(co, .6)) / .2) / s.w
+            worst = max(worst, abs(pred - meas) - 0.12 * abs(meas)); big = max(big, abs(pred - meas))
+    say(worst < 0.005, f"the theta-odd drift of c at theta = 0.7 (odd part over the theta-slope) at S = 0.05 and 0.12, eps c1 of the hierarchy against the {len(sts)} states: largest miss {big:.4f}, beyond 12% of the drift {max(worst, 0):.4f} (bar 0.005, the odd part of the state's own data at S = 0)")
     cv = curves(); worst = 0.0
     for s in sts:
         a, b, sm = cv(s.theta0())
         for S in (0.05, 0.12, 0.3, 1.0, 2.0): worst = max(worst, abs(s.dev(S) - (0.0 if MUT == "A" else float(a(S))) / 1 - (0.0 if MUT == "B" else float(b(S))) * s.nu))
     say(worst < 0.12, f"hierarchy table, a(S) + nu b(S) at the state's theta_0 against (C^2 - closed)/(closed - 1) omega^2 of the {len(sts)} states at S = 0.05 to 2: largest miss {worst:.3f} (bar 0.12)")
     print("PASS" if not bad else f"{bad} FAILED"); return bad
+
+
+def compare(paths, out):
+    """(C^2 - closed)/(closed - 1) omega^2 of each state (closed: theta_0 from <y^2> at S = 0) beside the hierarchy's a(S) + nu b(S) at the same theta_0, and at S = 0.02 the relative change of C^2 - 1 itself"""
+    cv = curves(); f = open(out, "w", newline="") if out else sys.stdout; c = csv.writer(f, lineterminator="\n"); c.writerow(["D", "omega", "theta0", "nu", "S", "state", "hierarchy", "a", "b", "rel_change_state", "rel_change_hierarchy"])
+    for p in sorted(paths):
+        st = State(p); th = st.theta0(); a, b, sm = cv(th)
+        for S in (0.02, 0.05, 0.12, 0.3, 0.6, 1.0, 2.0, 3.0):
+            m = float(a(S)) + st.nu * float(b(S)); d = st.dev(S); c.writerow([f"{st.D:g}", f"{st.w:.4f}", f"{th:.5f}", f"{st.nu:.4f}", f"{S:g}", f"{d:.4f}", f"{m:.4f}", f"{float(a(S)):.4f}", f"{float(b(S)):.4f}", f"{d / st.w ** 2:+.5f}", f"{m / st.w ** 2:+.5f}"])
 
 
 def merge(out, parts):
@@ -484,10 +539,12 @@ if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]; kw = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--") and "=" in v)
     if a[:1] == ["derive"]: sys.exit(derive("--write" in sys.argv))
     elif a[:1] == ["check"]: sys.exit(1 if check(a[1:]) else 0)
+    elif a[:1] == ["compare"]: compare(a[1:], kw.get("csv", ""))
     elif a[:1] == ["hier"] and "merge" in kw: merge(kw["merge"], a[1:])
     elif a[:1] == ["hier"]: hier(kw.get("csv", ""), [float(v) for v in kw["theta0"].split(",")] if "theta0" in kw else TH0S, float(kw.get("smax", 8)))
     elif a[:2] == ["law", "table"]: law_table(kw.get("csv", ""))
     elif a[:2] == ["law", "leftover"]: law_leftover(kw.get("csv", ""))
     elif a[:2] == ["law", "gaps"]: law_gaps(a[2:])
+    elif a[:2] == ["law", "delta"]: law_delta(kw.get("csv", ""))
     elif a[:2] == ["law", "forecasts3"]: forecasts3(kw.get("csv", ""))
     else: sys.exit(__doc__)
