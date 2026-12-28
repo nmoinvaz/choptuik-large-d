@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """#1329 (leancurv2, rows 118 to 123): a check of the statements of `lean/DSS/NKMajorant.lean` and `NKHypCurv2.lean` that shares only the statements with the Lean.
-Pure Python, exact fractions (Gaussian rationals where a complex number occurs), no numpy.
+Pure Python, exact fractions (Gaussian rationals where a complex number occurs; floats only in `implicit`, `exp_sum`'s comparison with exp, and the program's `curvature`), no numpy.
 
     python3 review/check_leancurv2.py                   exit 0
     python3 review/check_leancurv2.py --mutate=NAME     exit 1, for each NAME in
-                                                        factor1 bounds one_direction product exp_sum inv_theta prog_two prog_s1
+                                                        factor1 bounds one_direction product exp_sum inv_theta implicit prog_two prog_s1
 
   scalar        `curv_scalar`: sum k(k-1) s_k r^(k-2) <= 2 (S(t) - s_0 - t s_1)/(t - r)^2 for s_k >= 0 and 0 <= r < t; it is sharp (equality for s = (0, 0, 1), r = 0)
   bounds        `curv_scalar_bound`: S(t) replaced by an upper bound, s_0 and s_1 by lower bounds, the right side only grows
@@ -20,6 +20,8 @@ Pure Python, exact fractions (Gaussian rationals where a complex number occurs),
   inverse       `hasMaj_inv_affine`: 1/(D + c z) = sum (-c)^k z^k/D^(k+1), |(-c)^k/D^(k+1)| <= |D|^-1 theta^k when |c| <= |D| theta (exact on Gaussian rationals);
                 the sum at t is |D|^-1/(1 - theta t) = 1/(1 - t/w0) |D|^-1 for theta = 1/w0
   inv_theta     theta smaller than |c|/|D| violates the coefficient bound
+  implicit      `implicit_series`: for Phi(t, d) = a + b t + c d^2 + g d^3 the iterates E <- Phi(X, E) from 0 (truncated series) have sum_k E_k t^k <= D when Phi(t, D) <= D;
+                with D below the least fixed point the test fails (`--mutate=implicit`)
   prog          `curvature` of nk_point.py is `2 (S(t) - S(0) - t S'(0))/(t - r)^2` with S(0) = XA G (1 - 1e-12) and S'(0) = XA slope (text of the file), as `harith` of `hcurv_of_majorant`
   prog_two      the program's factor replaced by 1 is not what the file says
   prog_s1       a doubled S'(0), the mutation `--mutate=slope` of the program, raises the bound: the arithmetic of `harith` with it is not the program's
@@ -221,6 +223,35 @@ def check_inverse():
     check("inverse: the sum at t is 1/(1 - t/w0) times |D|^-1", F(1) / (1 - t / w0) == sum((t / w0) ** k for k in range(200)) + (t / w0) ** 200 / (1 - t / w0))
 
 
+# --- item 4: the least series solution of d = Phi(t, d) ---
+def fcauchy(a, b, K): return [sum(a[i] * b[k - i] for i in range(k + 1)) for k in range(K)]
+
+
+def check_implicit():
+    """floats (the values and the truncated series): Phi(t, d) = a + b t + c d^2 + g d^3, coefficients phi_ij >= 0"""
+    K = 30; ok = True; detail = []
+    for _ in range(12):
+        a, b, c, g = random.random() / 8 + 0.02, random.random() / 8, random.random() / 4 + 0.1, random.random() / 4
+        t = random.randint(1, 8) / 10
+        Phi = lambda d: a + b * t + c * d ** 2 + g * d ** 3
+        d = 0.0
+        for _ in range(4000): d = Phi(d)                                                         # the least fixed point of the values
+        if abs(Phi(d) - d) > 1e-12 or d > 5: continue                                          # no fixed point at this t (the iteration diverges)
+        D = d * (0.99 if mut("implicit") else 1.01) + 1e-6
+        test = Phi(D) <= D
+        e = [0.0] * K
+        for _ in range(80):
+            e2 = fcauchy(e, e, K); e3 = fcauchy(e2, e, K)
+            new = [c * e2[k] + g * e3[k] for k in range(K)]
+            new[0] += a; new[1] += b
+            e = new
+        part = sum(e[k] * t ** k for k in range(K))
+        ok &= test and part <= D
+        detail.append(part / D)
+    check("implicit: when Phi(t, D) <= D, the least series solution of E = Phi(X, E) has sum_k E_k t^k <= D (partial sums to order 30)", ok and len(detail) > 3,
+          f"{len(detail)} cases, worst partial sum/D {max(detail):.4f}")
+
+
 # --- the program ---
 def check_prog():
     t = (ROOT / "solver" / "inner_conv" / "nk_point.py").read_text(); i = t.index("def curvature("); src = t[i:i + 2600]
@@ -240,7 +271,7 @@ def check_prog():
 
 
 def main():
-    check_scalar(); check_bounds(); check_second("given"); check_second("sym"); check_one_direction(); check_product(); check_exp(); check_inverse(); check_prog()
+    check_scalar(); check_bounds(); check_second("given"); check_second("sym"); check_one_direction(); check_product(); check_exp(); check_inverse(); check_implicit(); check_prog()
     if MUT and not fails:
         print("MUTATION NOT DETECTED:", MUT)
     sys.exit(1 if fails else 0)
