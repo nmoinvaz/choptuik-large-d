@@ -15,6 +15,7 @@ multidouble = "=10.8.0"
 mutate_equation = []
 mutate_sum = []
 mutate_nan = []
+mutate_column = []
 
 [profile.release]
 opt-level = 3
