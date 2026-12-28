@@ -4,7 +4,7 @@ Pure Python (no numpy), exact fractions (Gaussian rationals where a complex numb
 
     python3 review/check_leancurv3.py                   exit 0
     python3 review/check_leancurv3.py --mutate=NAME     exit 1, for each NAME in
-                                                        D_low diff step_sign grow_k tight0 split_a ops_theta prog_text bridge_kone expdiff
+                                                        D_low diff step_sign grow_k tight0 split_a ops_theta prog_text bridge_kone expdiff slope_q
 
   fix_iter      `fixed_point_majorant`: F(h, d) = sum f_ij h^i d^j (signed rational f_ij), phi_ij = |f_ij|. The iterates d_0 = 0, d_(m+1)(h) = F(h, d_m(h)) as series in h have
                 |coefficient k of d_m| <= e^m_k, and |coefficient k of d_(m+1) - d_m| <= e^(m+1)_k - e^m_k, with e^(m+1) = Phi(X, e^m) (the iterates of `implicit_series`)
@@ -22,6 +22,7 @@ import math
 import random
 import sys
 from fractions import Fraction as F
+Fraction = F
 from pathlib import Path
 
 MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
@@ -352,8 +353,48 @@ def check_expdiff():
     check("expdiff: |coefficient k of exp f - exp g| <= (xm S - xm S')_k, 60 random pairs", ok)
 
 
+def check_slope():
+    """`stepPhi_10_eq`, `stepPhi_01_eq`, `slope_le`: the coefficients of t and of d of grow's step (exact fractions) are the `a = f (Y + e r Z z)` and `q` of `slope` in nk_point.py (with gH = 1), and
+    `XA slope <= curvSer 1` (floats, from the iterates of E <- Phi(X, E))"""
+    n = SAMPLE; ser = program_step_series(n, "right")
+    Y, c, Z, E, r, e, w = (n[x] for x in ("Y", "c", "Z", "E", "r", "e", "w")); tau = e / (1 - e); f = 1 + tau * r * E
+    z = Z / w + c / r; zE = c * Y / 2
+    a = f * (Y + e * r * Z * z)
+    q = tau * r * ((Y * Y + e * r * Z * Z) / 2 + 2 * E) + (f if not mut("slope_q") else 1) * e * r * Z * zE
+    check("slope: the coefficient of t in grow's step is f (Y + e r Z z) and the coefficient of d is q (exact)", ser[(1, 0)] == a and ser[(0, 1)] == q)
+    src = (ROOT / "solver" / "inner_conv" / "nk_point.py").read_text(); i = src.index("def slope("); sl = src[i:i + 900]
+    texts = ['t = e / (1 - e); f = 1 + t * r * E; z, zE = Z / w0 + c / r, c * Y / 2', 'q = t * r * ((Y * Y + e * r * Z * Z) / 2 + 2 * E) + f * e * r * Z * zE', 'if not q < 1: return 0.0',
+             'dE = f * (Y + e * r * Z * z) / (1 - q); return (n["G"] / w0 + c * r * dE / 2 * Z + c * (z + zE * dE)) * (1 - 1e-12)']
+    check("slope: the text of `slope` in nk_point.py is the formula of `slopeG`", all(t_ in sl for t_ in texts), "missing " + str([t_ for t_ in texts if t_ not in sl]))
+    # the iterates: e*_1 >= a/(1 - q), and XA slope <= the coefficient of t of the majorant of X'K
+    Kc = 8; fl = {ij: float(v) for ij, v in ser.items()}
+    def powk(a_, m):
+        o = [1.0] + [0.0] * (Kc - 1)
+        for _ in range(m): o = cauchy(o, a_, Kc)
+        return o
+    es = [0.0] * Kc
+    for _ in range(60):
+        pw = [powk(es, j) for j in range(N2)]; new = [0.0] * Kc
+        for (i_, j_), v in fl.items():
+            for k in range(Kc - i_): new[k + i_] += v * pw[j_][k]
+        es = new
+    dE = float(a) / (1 - float(q)) if q < 1 else 0.0
+    check("slope: the coefficient e*_1 of the least solution is at least a/(1 - q)", es[1] >= dE * (1 - 1e-9), f"e*_1 {es[1]:.6f}, a/(1-q) {dE:.6f}")
+    rho, th, XA = float(r), 1 / float(w), 2.0
+    G0 = float(Fraction(1, 2)) if False else 0.5
+    c0, Y0, Z0 = float(c), float(Y), float(Z)
+    s_ = [rho / 2 * x for x in es]; cp = [1.0] + [0.0] * (Kc - 1); ex = [0.0] * Kc
+    for m in range(30):
+        ex = [u + v / math.factorial(m) for u, v in zip(ex, cp)]; cp = cauchy(s_, cp, Kc)
+    cS = [c0 * x for x in ex]; wS = cauchy(cS, [Y0, 1.0] + [0.0] * (Kc - 2), Kc)
+    zS = cauchy([th ** k for k in range(Kc)], [Z0] + [wS[k] / rho for k in range(1, Kc)], Kc)
+    gS = [G0] + cauchy(cS, zS, Kc)[1:]; kS = [XA * x for x in cauchy([th ** k for k in range(Kc)], gS, Kc)]
+    slope = G0 * th + c0 * rho * dE / 2 * Z0 + c0 * (float(z) + float(zE) * dE)
+    check("slope: XA slope <= curvSer 1 (the coefficient of t of the majorant of X'K)", XA * slope <= kS[1] * (1 + 1e-9), f"{XA * slope:.6f} <= {kS[1]:.6f}")
+
+
 def main():
-    check_fix(); check_grow(); check_ops(); check_chain(); check_bridge(); check_expdiff()
+    check_fix(); check_grow(); check_ops(); check_chain(); check_bridge(); check_expdiff(); check_slope()
     if MUT and not fails:
         print("MUTATION NOT DETECTED:", MUT)
     sys.exit(1 if fails else 0)

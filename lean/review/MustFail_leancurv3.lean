@@ -2,10 +2,11 @@ import DSS.NKMajorantFix
 import DSS.NKMajorantGrow
 import DSS.NKHypCurv3
 import DSS.NKMajorantCalc
+import DSS.NKMajorantSlope
 import DSS.NKHypCurv4
 
 /-!
-#1329 (leancurv3, proof/FORMAL.md rows 123 to 135): for every theorem of `DSS/NKMajorantFix.lean`, `DSS/NKMajorantGrow.lean`, `DSS/NKHypCurv3.lean`, a copy `wrong_<name>` whose
+#1329 (leancurv3, proof/FORMAL.md rows 123 to 136): for every theorem of `DSS/NKMajorantFix.lean`, `DSS/NKMajorantGrow.lean`, `DSS/NKHypCurv3.lean`, a copy `wrong_<name>` whose
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
