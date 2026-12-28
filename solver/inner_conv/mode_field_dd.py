@@ -35,6 +35,7 @@ check compares M(z) with flint's block by block (1e-27 of the largest entry), de
 --mutate=term leaves a term out of M, q halves the Q term, f64 rounds the entries to float64: each must exit 1.  Numerical evidence, not a certificate.
 """
 import hashlib
+import json
 import os
 import sys
 import tempfile
@@ -657,14 +658,14 @@ def bench(path, kw):
     for g in range(0, J + 1, max(1, (J + 1) // 8)):
         P.rows(g, z4)
     rows_s = (time.time() - t2) / len(range(0, J + 1, max(1, (J + 1) // 8)))
-    t3 = time.time()
+    t3 = time.time(); c3 = sum(os.times()[:2])
     keep = kw.get("keep", "1") != "0"
     f = factor(P, z4, None, None, "dd", keep=keep)
-    t4 = time.time()
+    t4 = time.time(); c4 = sum(os.times()[:2])
     ld = f.logdet()
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
     say(f"order {P.N} (J {J}, n {S.n}), threads {os.environ.get('RAYON_NUM_THREADS', 'all')}: state {t1 - t0:.0f} s, rows {rows_s:.2f} s a block row (about {rows_s * (J + 1) / 2:.0f} s in all, "
-        f"half-size rows on average), factorization {t4 - t3:.0f} s, logdet {ld.real:.6f}, peak memory {rss:.2f} GB, keep={int(keep)}")
+        f"half-size rows on average), factorization {t4 - t3:.1f} s wall, {c4 - c3:.1f} s cpu, logdet {ld.real:.6f}, peak memory {rss:.2f} GB, keep={int(keep)}")
     return 0
 
 
