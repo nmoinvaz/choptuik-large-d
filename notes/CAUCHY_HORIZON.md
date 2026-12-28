@@ -118,6 +118,28 @@ Taylor steps in s then lead to s = 36 or 40, where 1/K is below 10⁻¹⁵.
   solution 2 at D 6.23125 and solution 3 at D 3.3. It works in 64-bit arithmetic, so it stops near D 10.
 - What all checks share: the field on the past light cone, from our own solvers.
 
+**The fast loop.** `outer_patch.py run ... --fast [--threads=N]` runs the cone series, the Taylor steps and the check in
+the Rust program [`outer_fast`](../solver/cauchy/outer_fast) (`cargo build --release --locked` there). Its numbers are
+multidouble's `Big<N>`, with N the bits rounded up to a multiple of 64, from 2 to 15 limbs (960 bits). The Python loop
+stays the reference.
+- **Same results.** `outer_patch.py compare D:M:SOLUTION [options]` runs both loops with the same options, at whole
+  limbs, and compares the step sizes, x, mean g, ε, b, m, K, p, the harmonics and the equation left out. x, mean g and ε
+  must agree to 10 digits less than tol (1e-78 at tol 1e-88). `check --fast` passes and `delta`, `half` and `sign` fail
+  it. `--mutate=fast` moves one coefficient of one product by 1e-40, and `compare` catches it (the bar is 1e-50 at tol
+  1e-60).
+- **Step sizes.** With more bits than the job's, both loops take the same steps bit for bit (case 12:64:4 at 640 and 704
+  bits). At the job's own 576 bits the step sizes are at their noise floor: the Python loop at 576 and at 640 bits
+  differs from itself by 6.5e-11 of a step, and the fast loop from the wider Python run by 1.3e-10. `compare --noise`
+  therefore judges the step sizes against the Python loop 64 bits wider (within 3 times its own difference, or x inside
+  the bar) and prints both.
+- **Speed.** On 64 and 128 points at 572 to 576 bits the loop takes 21% of the Python time on one thread (−79%), 15% on
+  2 threads on 128 points and 8% on 4. The gain falls with the width, since `Big<N>` multiplies in N² limb products:
+  −45% at 960 bits, −45% at 1152, −20% at 1536 and about 0 at 1792, the last three on a scratch build of `Big<N>` for N
+  up to 32. Above 960 bits `--fast` stops with a message, and the Python loop is the one to use. Times, the forecast for
+  D 200 to 500 and the width table are in the raw folder `I1332-fast-dh370`.
+- `compare` reads the cone data from `OUTER_CONE` (a file) when it is set, and `--fast` runs `OUTER_FAST` when it is
+  set.
+
 ## 4. Open
 
 - The approach to D = 3 (solution 1 at D 3.05 did not finish in 4 hours on 480 points), and solutions 4 and up near
@@ -134,6 +156,8 @@ From the root, with python-flint's or any other environment that has numpy, gmpy
 ```
 python solver/cauchy/equations.py
 python solver/cauchy/outer_patch.py check
+python solver/cauchy/outer_patch.py check --fast
+python solver/cauchy/outer_patch.py compare 4:64 --bits=483 --J=53 --Jc=240 --tol=1e-60 --s0=0.12 --send=12 --fast
 python solver/cauchy/outer_patch.py run 10:48 --s0=0.1
 python solver/cauchy/horizon_phase.py check
 python3 solver/cauchy/plot_cauchy.py
