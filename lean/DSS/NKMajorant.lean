@@ -662,4 +662,66 @@ theorem hasMaj_exp [NormOneClass A] {f : V → A} {x₀ : V} {t : ℝ} {s : ℕ 
 
 end Maj
 
+section Inv
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+/-- The `k`-th term of the geometric series of `1/(D₀ + c δ(h))`: `(−c)ᵏ/D₀^(k+1)` times `δ(h₁) ⋯ δ(h_k)`. -/
+noncomputable def geomTerm (δ : V →L[ℂ] ℂ) (D₀ c : ℂ) (k : ℕ) : ContinuousMultilinearMap ℂ (fun _ : Fin k => V) ℂ :=
+  ((-c) ^ k / D₀ ^ (k + 1)) • (ContinuousMultilinearMap.mkPiAlgebra ℂ (Fin k) ℂ).compContinuousLinearMap (fun _ => δ)
+
+/-- **The factor `1/(a + iμ w)`** for `w` moved by `δ h` with `‖δ‖ ≤ 1` (`D₀ = a + iμ w₀`, `c = iμ`, `θ = 1/w₀` with `‖c‖ ≤ ‖D₀‖ θ`, as in `norm_den_ge`): the function
+`x ↦ 1/(D₀ + c δ(x − x₀))` has the majorant `‖D₀‖⁻¹ θᵏ`, whose sum at `t` is `‖D₀‖⁻¹/(1 − θ t)`: `1/(1 − t/w₀)` times the norm of the factor at the center. -/
+theorem hasMaj_inv_affine (δ : V →L[ℂ] ℂ) (hδ : ‖δ‖ ≤ 1) {D₀ c : ℂ} (hD : D₀ ≠ 0) {θ t : ℝ} (hθ : ‖c‖ ≤ ‖D₀‖ * θ) (x₀ : V)
+    (ht : θ * t < 1) :
+    HasMaj (A := ℂ) (fun x => (D₀ + c * δ (x - x₀))⁻¹) x₀ t (fun k => ‖D₀‖⁻¹ * θ ^ k) := by
+  have hDpos : 0 < ‖D₀‖ := norm_pos_iff.2 hD
+  have hθ0 : 0 ≤ θ := by
+    by_contra hneg
+    push Not at hneg
+    nlinarith [norm_nonneg c, mul_pos hDpos (neg_pos.2 hneg)]
+  refine ⟨fun k => geomTerm δ D₀ c k, fun k => ?_, fun h hh => ?_⟩
+  · unfold geomTerm
+    refine (norm_smul _ _).le.trans ?_
+    have h1 : ‖(ContinuousMultilinearMap.mkPiAlgebra ℂ (Fin k) ℂ).compContinuousLinearMap (fun _ : Fin k => δ)‖ ≤ 1 := by
+      refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
+      rw [ContinuousMultilinearMap.norm_mkPiAlgebra, one_mul, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      exact pow_le_one₀ (norm_nonneg _) hδ
+    have h2 : ‖(-c) ^ k / D₀ ^ (k + 1)‖ ≤ ‖D₀‖⁻¹ * θ ^ k := by
+      rw [norm_div, norm_pow, norm_pow, norm_neg, pow_succ]
+      rw [div_le_iff₀ (by positivity)]
+      calc ‖c‖ ^ k ≤ (‖D₀‖ * θ) ^ k := pow_le_pow_left₀ (norm_nonneg _) hθ k
+        _ = ‖D₀‖⁻¹ * θ ^ k * (‖D₀‖ ^ k * ‖D₀‖) := by rw [mul_pow]; field_simp
+    calc _ ≤ ‖(-c) ^ k / D₀ ^ (k + 1)‖ * 1 := mul_le_mul_of_nonneg_left h1 (norm_nonneg _)
+      _ ≤ _ := by rw [mul_one]; exact h2
+  · have hz : ‖c * δ h / D₀‖ < 1 := by
+      rw [norm_div, div_lt_one hDpos, norm_mul]
+      have h3 : ‖δ h‖ ≤ ‖h‖ := by simpa using (δ.le_opNorm h).trans (mul_le_mul_of_nonneg_right hδ (norm_nonneg _))
+      calc ‖c‖ * ‖δ h‖ ≤ (‖D₀‖ * θ) * ‖h‖ := mul_le_mul hθ h3 (norm_nonneg _) (by positivity)
+        _ = ‖D₀‖ * (θ * ‖h‖) := by ring
+        _ < ‖D₀‖ * 1 := by
+          apply mul_lt_mul_of_pos_left _ hDpos
+          calc θ * ‖h‖ ≤ θ * t := mul_le_mul_of_nonneg_left hh.le hθ0
+            _ < 1 := ht
+        _ = ‖D₀‖ := mul_one _
+    have hg := (hasSum_geometric_of_norm_lt_one (norm_neg (c * δ h / D₀) ▸ hz : ‖-(c * δ h / D₀)‖ < 1)).mul_left D₀⁻¹
+    have hne : D₀ + c * δ h ≠ 0 := by
+      intro h0
+      have : c * δ h / D₀ = -1 := by
+        field_simp; linear_combination h0
+      rw [this] at hz; simp at hz
+    have hterm : ∀ k, geomTerm δ D₀ c k (fun _ => h) = D₀⁻¹ * (-(c * δ h / D₀)) ^ k := fun k => by
+      have e : -(c * δ h / D₀) = (-c * δ h) / D₀ := by ring
+      simp only [geomTerm, _root_.smul_apply, ContinuousMultilinearMap.compContinuousLinearMap_apply,
+        ContinuousMultilinearMap.mkPiAlgebra_apply, Finset.prod_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+      rw [e, div_pow, mul_pow, pow_succ]
+      field_simp
+    simp only [hterm, add_sub_cancel_left]
+    convert hg using 1
+    have : 1 - -(c * δ h / D₀) = (D₀ + c * δ h) / D₀ := by field_simp; ring
+    rw [this, inv_div]
+    field_simp
+
+end Inv
+
 end DSS.NKMajorant
