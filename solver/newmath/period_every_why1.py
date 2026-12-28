@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Why solution 1 leaves the line of solutions 2 and 3 below D 6 (#1326, notes/PERIOD_EVERY.md section 4).
 
-    python3 solver/newmath/period_every_why1.py OUT.csv [OUT_EK.csv] [--mutate=swap]     # the second file: e_k(D) of solutions 1 to 6, each against the line of the next two
+    python3 solver/newmath/period_every_why1.py OUT.csv [OUT_EK.csv [OUT_PEAKS.csv]] [--mutate=swap]     # the second file: e_k(D) of solutions 1 to 6, each against the line of the next two
 
 For each quantity q of solutions 1, 2, 3 that the repository holds (Delta; x and J of the light cone, solver/newmath/cone_law_J.csv; the least d and the
 width of the plateau, solver/cauchy/data/plateau.csv), e_q(D) = (q1 - (2 q2 - q3)) / (q3 - q2): how far solution 1 stands off the straight line through
@@ -108,7 +108,20 @@ def ek_table(path):
     c.writerow(["D"] + [f"e_{k}" for k in range(1, 7)]); c.writerows(rows); f.close()
 
 
+def peaks(path):
+    """D of the maximum of Delta(D) and of the light-cone x(D) for solutions 1, 2, 3 (PCHIP in ln(D - 2), on a grid of 20000 values inside the solved range)"""
+    S = series(); rows = []
+    for q in ("Delta", "x"):
+        for k in (1, 2, 3):
+            f, a, b = curve(S[q][k]); g = np.linspace(math.log(max(a, 3.0005) - 2), math.log(min(b, 12) - 2), 20000); v = f(g); i = int(np.argmax(v))
+            rows.append([q, k, f"{2 + math.exp(g[i]):.4f}", f"{v[i]:.5f}", "interior" if 0 < i < len(g) - 1 else "at the edge of the solved range"])
+    f = open(path, "w", newline=""); c = csv.writer(f, lineterminator="\n")
+    c.writerow(["quantity", "solution", "D_at_max", "max", "where"]); c.writerows(rows); f.close()
+
+
 def main():
+    if len(ARGS) > 2:
+        peaks(ARGS[2])
     if len(ARGS) > 1:
         ek_table(ARGS[1])
     S = series(); grid = np.round(np.arange(3.3, 8.0001, 0.1), 3)
