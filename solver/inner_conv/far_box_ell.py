@@ -32,10 +32,11 @@ MARG = fc.MARG
 MUTS = ("nodh", "nok", "noy", "node", "noq")
 
 
-def h_bounds(e0, de):
+def h_bounds(e0, de, ere=None):
     """(d0, dH): sup over |e' - e0| <= de and m = 2p + 2 >= 2 of |H'| and of |H' - H|; the sup of m/((1 + (m - 1) a)(1 + (m - 1) b)) is at the root of a b u^2 + 2 a b u + (a + b - 1)
     (u = m - 1), a = e0 - de, b = e0; the sup over even integers is at most the one over real m >= 2"""
-    a, b = e0 - de, e0
+    ere = e0 if ere is None else ere
+    a, b = ere - de, ere
     assert a > 0, "the disc contains the pole e' = -1/(m - 1) or reaches 0"
     d0 = (1 - e0 + de) / (1 + a)
     u = max(1.0, -1 + math.sqrt(1 + (1 - a - b) / (a * b))); m = u + 1
@@ -51,32 +52,32 @@ def norms_of(res, r, e):
     return n
 
 
-def lip(n, e0, de, y1, k, eps, dP, mutate=None):
+def lip(n, e0, de, y1, k, eps, dP, mutate=None, ere=None, s=1.0):
     """the Lipschitz constant of G' on the ball of radius eps around E0 (far_weighted_cert.lipschitz with the new parameters)"""
-    tau, a = n["tau"], n["tau"] / 2; eb = e0 + de; tb = eb / (1 - eb); d0, _ = h_bounds(e0, de); g = math.exp(a * eps)
+    tau, a = n["tau"], n["tau"] / 2; eb = e0 + de; tb = eb / (1 - eb); d0, _ = h_bounds(e0, de, ere); g = math.exp(a * eps)
     w0 = n["W"] + n["c"] * y1
-    Zn = k * (n["Z"] + n["c"] * y1 / tau); Lz = k * (w0 / 2) * g ** 3; Zb = Zn + k * (w0 / tau) * (g - 1); Lp = eb * tau * Zb * Lz
+    Zn = k * (n["Z"] + s * n["c"] * y1 / tau); Lz = k * s * (w0 / 2) * g ** 3; Zb = Zn + k * s * (w0 / tau) * (g - 1); Lp = eb * tau * Zb * Lz
     return d0 * (Lp * (1 + tb * tau * (n["E"] + eps)) + tb * tau * (n["PE2"] + dP + Lp * eps + 2 * eps)) * MARG
 
 
-def grow(n, e0, de, y1, w1, omega0, mutate=None):
+def grow(n, e0, de, y1, w1, omega0, mutate=None, ere=None, s=1.0):
     """norms of the fields at every (e', Y', omega') with |e' - e0| <= de, |Y' - Y0| <= y1, |omega' - omega0| <= w1; None when the fixed point's equation does not close"""
     tau = n["tau"]; eb = e0 + de; tb = eb / (1 - eb); k = 1 / (1 - w1 / omega0)
     if mutate == "nok": k = 1.0
     if mutate == "noy": y1 = 0.0
     if mutate == "node": de = 0.0
-    d0, dH = h_bounds(e0, de) if de > 0 else (1.0, 0.0)
+    d0, dH = h_bounds(e0, de, ere) if de > 0 else (1.0, 0.0)
     if mutate == "nodh": dH = 0.0
     dle1 = de / ((1 - eb) * (1 - e0))
-    Zn = k * (n["Z"] + n["c"] * y1 / tau); dZ = (k - 1) * n["Z"] + k * n["c"] * y1 / tau
+    Zn = k * (n["Z"] + s * n["c"] * y1 / tau); dZ = (k - 1) * n["Z"] + k * s * n["c"] * y1 / tau
     dP = (y1 * (2 * n["Y"] + y1) + tau * (de * Zn ** 2 + e0 * dZ * (Zn + n["Z"]))) / 2 * MARG
     dinner = dP * (1 + tb * tau * n["E"]) + dle1 * tau * n["E"] * n["PE"]
     dG = (dH * n["inner"] + d0 * dinner) * MARG
-    q = lip(n, e0, de, y1, k, 0.0, dP)
+    q = lip(n, e0, de, y1, k, 0.0, dP, None, ere, s)
     if not q < 1: return None
     eps = 1.01 * dG / (1 - q) + 1e-300
     for _ in range(200):
-        q = lip(n, e0, de, y1, k, eps, dP)
+        q = lip(n, e0, de, y1, k, eps, dP, None, ere, s)
         if not q < 1: return None
         new = 1.01 * dG / (1 - q) + 1e-300
         if mutate == "noq": new = 1.01 * dG
@@ -84,13 +85,13 @@ def grow(n, e0, de, y1, w1, omega0, mutate=None):
         eps = new
     else:
         return None
-    eps = new * (1 + 1e-9); q = lip(n, e0, de, y1, k, eps, dP)
+    eps = new * (1 + 1e-9); q = lip(n, e0, de, y1, k, eps, dP, None, ere, s)
     if not (q < 1 and eps >= dG / (1 - q) or mutate == "noq"): return None
     g = math.exp(tau / 2 * eps) * MARG; w0 = n["W"] + n["c"] * y1
-    cN = n["c"] * g; WN = w0 + n["c"] * (g - 1) * (n["Y"] + y1); ZN = Zn + k * (w0 / tau) * (g - 1)
+    cN = n["c"] * g; WN = w0 + n["c"] * (g - 1) * (n["Y"] + y1); ZN = Zn + k * s * (w0 / tau) * (g - 1)
     PN = n["P"] + dP + eb * tau / 2 * (ZN ** 2 - Zn ** 2)
     out = dict(E=n["E"] + eps, c=cN, W=WN, Z=ZN, P=PN, Y=n["Y"] + y1, eps=eps, q=q, dG=dG, k=k, dP=dP,
-               dc=n["c"] * (g - 1), dW=n["c"] * (g - 1) * (n["Y"] + y1) + n["c"] * y1, dZ=dZ + k * (w0 / tau) * (g - 1), dPf=dP + eb * tau / 2 * (ZN ** 2 - Zn ** 2))
+               dc=n["c"] * (g - 1), dW=n["c"] * (g - 1) * (n["Y"] + y1) + n["c"] * y1, dZ=dZ + k * s * (w0 / tau) * (g - 1), dPf=dP + eb * tau / 2 * (ZN ** 2 - Zn ** 2))
     return {a: float(v) * (MARG if a not in ("q", "k") else 1.0) for a, v in out.items()}
 
 
