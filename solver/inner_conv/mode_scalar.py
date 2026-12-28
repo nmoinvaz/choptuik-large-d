@@ -365,9 +365,9 @@ def eig_shift(S, A, shifts, nev=8, tol=1e-12):
     """the nev eigenvalues nearest each shift, by Arnoldi on (G - shift B)^-1 B (one dense LU per shift)"""
     import scipy.linalg as sl
     import scipy.sparse.linalg as sla
-    G, Bm, cs = companion(S, A); n = G.shape[0]; out_w, out_v = [], []
+    G, Bm, cs = companion(S, A); n = G.shape[0]; out_w, out_v = [], []; A.clear()      # A is not needed again: this frees its memory
     for sg in shifts:
-        lu = sl.lu_factor(G - sg * Bm, check_finite=False)
+        M_ = G - sg * Bm; lu = sl.lu_factor(M_, overwrite_a=True, check_finite=False); del M_
         op = sla.LinearOperator((n, n), matvec=lambda x: sl.lu_solve(lu, Bm @ x, check_finite=False), dtype=complex)
         mu, V = sla.eigs(op, k=nev, which="LM", tol=tol, ncv=max(3 * nev, 24), v0=np.random.default_rng(1).normal(size=n) + 0j)
         out_w.append(sg + 1 / mu); out_v.append(V / cs[:, None])
@@ -588,23 +588,28 @@ def md(path):
     import csv
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
     import la
-    allrows = list(csv.DictReader(open(path))); rows = [r for r in allrows if r["solution"] == "first"]; Ds = ["10000", "2002", "1114", "500", "200"]; ls = sorted({int(r["l"]) for r in rows})
+    allrows = list(csv.DictReader(open(path))); rows = [r for r in allrows if r["solution"] == "first"]; Ds = ["10000", "2002", "1114", "500", "200"]; Dlow = ["150", "100", "70"]; ls = sorted({int(r["l"]) for r in rows})
     get = lambda l, D, cls, k: next((r for r in rows if int(r["l"]) == l and r["D"] == D and r["class"] == cls and int(r["rank"]) == k), None)
     cell = lambda r: "" if r is None else f"{float(r['lambda_re']):.6f}" + (f" {float(r['lambda_im']):+.4f}i" if abs(float(r["lambda_im"])) > 1e-6 else "")
     for cls in ("even", "odd"):
-        print(f"\n{cls} class, the first three distinct physical eigenvalues (Re, and Im when not real):\n\n| l | rank | " + " | ".join(f"D {d}" for d in Ds) + " |\n|---|---|" + "---|" * len(Ds))
+        print(f"\n{cls} class, the first three distinct physical eigenvalues (Re, and Im when not real):\n\n| l | rank | " + " | ".join(f"D {d}" for d in Ds + Dlow) + " |\n|---|---|" + "---|" * len(Ds + Dlow))
         for l in ls:
-            for k in (1, 2, 3): print(f"| {l} | {k} | " + " | ".join(cell(get(l, d, cls, k)) for d in Ds) + " |")
-    print("\nsecond solution, D 10000, l 2 (class, rank, lambda, change under J - 8, change under M - 4, constraints):")
+            for k in (1, 2, 3): print(f"| {l} | {k} | " + " | ".join(cell(get(l, d, cls, k)) for d in Ds + Dlow) + " |")
+    print("\nsecond solution (D, l, M, class, rank, lambda, change under J - 8, change under M - 4, constraints):")
     for r in allrows:
-        if r["solution"] == "second": print(f"  {r['class']} #{r['rank']}: {float(r['lambda_re']):+.6f} {float(r['lambda_im']):+.6f}i  {r['change_J']}  {r['change_M']}  {r['constraint_max']}")
+        if r["solution"] == "second": print(f"  D {r['D']} l {r['l']} M {r['M']} {r['class']} #{r['rank']}: {float(r['lambda_re']):+.6f} {float(r['lambda_im']):+.6f}i  {r['change_J']}  {r['change_M']}  {r['constraint_max']}")
     print("\nlargest of the changes under J - 8 and M - 4 among the rank 1 and 2 entries:", max(max(float(r["change_J"]), float(r["change_M"])) for r in rows if int(r["rank"]) <= 2 and abs(float(r["lambda_im"])) < 1e-6))
-    print("\nl = 2: lam (D - 2), the real eigenvalue of the even class (A) and of the odd class (B):\n\n| D | D - 2 | A | B | A at D = inf, fit | B |\n|---|---|---|---|---|---|")
+    print("\nl = 2: lam (D - 2), the real eigenvalue of the even class (A) and of the odd class (B):\n\n| D | D - 2 | A (D - 2) | B (D - 2) | A | B |\n|---|---|---|---|---|---|")
     ev = {}
-    for d in Ds:
+    for d in Ds + Dlow:
         n = float(d) - 2; A_ = [float(r["lambda_re"]) for r in rows if int(r["l"]) == 2 and r["D"] == d and r["class"] == "even" and abs(float(r["lambda_im"])) < 1e-6]
         B_ = [float(r["lambda_re"]) for r in rows if int(r["l"]) == 2 and r["D"] == d and r["class"] == "odd" and abs(float(r["lambda_im"])) < 1e-6]
-        ev[d] = (n, A_[0] * n if A_ else np.nan, B_[0] * n if B_ else np.nan); print(f"| {d} | {n:.0f} | {ev[d][1]:.5f} | {ev[d][2]:.5f} | | |")
+        ev[d] = (n, A_[0] * n if A_ else np.nan, B_[0] * n if B_ else np.nan); print(f"| {d} | {n:.0f} | {ev[d][1]:.5f} | {ev[d][2]:.5f} | {A_[0] if A_ else np.nan:.6f} | {B_[0] if B_ else np.nan:.6f} |")
+    dl = {}
+    for r in csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp", "data", "solutions_all_D.csv"))):
+        if r["solution"] == "1" and (r["best"] == "1" or r["D"] not in dl): dl[r["D"]] = float(r["Delta"])
+    print("\nper period, kappa Delta (Delta of the first solution from hp/data/solutions_all_D.csv; the issue's D = 4 value for the slowest polar l = 2 mode is -0.07, Delta(4) = %.5f):\n\n| D | Delta | A Delta | B Delta |\n|---|---|---|---|" % dl["4"])
+    for d in [x for x in Ds + Dlow if x in dl]: print(f"| {d} | {dl[d]:.5f} | {ev[d][1] / ev[d][0] * dl[d]:.4f} | {ev[d][2] / ev[d][0] * dl[d]:.4f} |")
     for nm, ix in (("A", 1), ("B", 2)):
         eps = np.array([1 / ev[d][0] for d in Ds]); y = np.array([ev[d][ix] for d in Ds]); out = []
         for deg, use in ((1, Ds[:3]), (1, Ds[:4]), (2, Ds), (2, Ds[:4]), (3, Ds), (1, Ds[:2])):
