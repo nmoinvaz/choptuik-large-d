@@ -17,13 +17,13 @@ def best(N, rho, Bg):
 
 def main():
     rows = [("N", "rho", "Bg", "d", "factor")]; ok = True
-    for N in (13, 25, 41):
-        for rho in (5.0, 7.0, 10.0):
-            for Bg in (1.0, 1e3, 1e6, 1e9, 1e12):
+    for N in (13, 21, 25, 41):
+        for rho in (3.0, 5.0, 7.0, 10.0):
+            for Bg in (1.0, 1e2, 1e3, 1e4, 1e6, 1e9, 1e12):
                 v, d = best(N, rho, Bg); rows.append((N, rho, f"{Bg:.0e}", d, f"{v:.4f}"))
     for r in rows: print("  ".join(f"{x:>7}" for x in r))
-    v7, _ = best(41, 7.0, 1e9); v10, _ = best(41, 10.0, 1e9); v13, _ = best(13, 10.0, 1e9)
-    for good, msg in ((1.10 < v10 < 1.13, f"N 41 rho 10 Bg 1e9: {v10:.4f} (the review's 1.116)"), (1.12 < v7 < 1.25, f"N 41 rho 7 Bg 1e9: {v7:.4f}"), (v13 > 2.5, f"N 13 rho 10 Bg 1e9: {v13:.3f} (the 13-node runs' 2.7)")):
+    v7, _ = best(41, 7.0, 1e9); v10, _ = best(41, 10.0, 1e9); v13, _ = best(13, 10.0, 1e9); v3, _ = best(41, 3.0, 1e4)
+    for good, msg in ((1.10 < v10 < 1.13, f"N 41 rho 10 Bg 1e9: {v10:.4f} (the review's 1.116)"), (1.12 < v7 < 1.25, f"N 41 rho 7 Bg 1e9: {v7:.4f}"), (v13 > 2.5, f"N 13 rho 10 Bg 1e9: {v13:.3f} (the 13-node runs' 2.7)"), (1.14 < v3 < 1.16, f"N 41 rho 3 Bg 1e4: {v3:.4f} (the centre's ellipse, 5.2)")):
         print(("ok   " if good else "FAIL ") + msg); ok &= good
     return 0 if ok else 1
 

@@ -451,6 +451,12 @@ of a, b_N, c, d_N, the defect g, b_Q, d_H and K Z̃₂. Its costs are in
 `partB/factor_table.txt` of the raw folder). With 13 nodes the factor 2.85 multiplies c, d_N and d_H and the box test
 does not close at D 150 (5.6): the hypothesis is affordable only at N 41.
 
+**The centre on its own ellipse (ϱ = 3).** The box's centre is refined node by node and interpolated (option b), so its
+constants need only a smaller ellipse. At ϱ = 3 the factor is 1.152 for B_g = 10⁴ and
+N = 41 (`far_box_factor.py`: N 41, ϱ 3: 1.027 at B_g 1, 1.073 at 10², 1.152 at 10⁴, 1.274 at 10⁶; N 25: 1.416 and N 21:
+1.610 at 10⁴; the same exit 0 and `--mutate=noB` exit 1). The hypothesis for the centre is a B_g of 10⁴ on this
+smaller ellipse, not 10⁹ on ϱ 7, and N 41 is what keeps it cheap: N 25 costs 1.42 for the same B_g.
+
 **Why B_g is not derived here: the growth of the fields in e′ (`far_box_ell.py`, step 5).** The only tool in the
 repository that bounds the fields at e′ ≠ e₀ from a node's enclosure is a contraction in the algebra norm Om
 (`far_box_ell.grow`; planted checks and mutations `nodh`, `nok`, `noy`, `node`, `noq`, each exit 1). At e₀ = 1/98 it
@@ -634,6 +640,32 @@ with another enclosure size. The merge of the two real files prints the table; w
 
 What is not done: a node at another e needs its own centre file, which is the centre task. The efix has been run at 1/98
 and at one float64 near it, not at a node of the box.
+
+### 5.11 The time of one node and what the threads buy (`partE/stages/`, `partE/split.py`)
+
+One D 100 node (J 90, M 37, M2 158, L_m 216, N1 140, J0 90, lean d_N), run alone on dh610 (20 cores) at 14 and at 20
+threads, with the old routine at M 29 and 8 threads (`step5/node8.json`) beside them. Seconds per stage:
+
+| stage | 8 threads (M 29, old d_N) | 14 threads | 20 threads |
+|---|---|---|---|
+| enclosure (two processes) | 635 | 629 | 585 |
+| section FFT | 3648 | 3898 | 4498 |
+| certified a | 195 | 252 | 250 |
+| d_N | 557 | 392 | 308 |
+| the rest | 168 | 161 | 126 |
+| total | 5203 | 5332 | 5766 |
+| peak memory (GiB) | 36.0 | 20.95 | 20.95 |
+
+More threads do not shorten the node: the section FFT, three quarters of the time, is slower at 20 threads (+15.4%)
+than at 14, and the total at 20 is +8.2% against 14. The 14-thread run had this agent's tests beside it (three or four
+processes at nice 10 for 70 min) and the other job of the machine, so its section time is an upper reading. The peak is
+set by d_N (20.95 GiB; 8.63 GiB in the section, 14.77 in the certified a). The certified constants of the two runs are
+not bit-equal (a: 0.05239170798706377 and 0.05239183332096745, 2.4×10⁻⁶ relative; a† 2×10⁻¹², b_N 2×10⁻¹³, c and d_N
+10⁻¹⁶): the float
+products add in the order of the threads. Both are valid bounds; a rerun is bit-equal at the same thread count (the
+small node at 2 threads, twice). A node therefore takes about 1.48 h at any thread count from 8 up, and a box of 41
+nodes about 61 h one node at a time. Two or three nodes side by side at 8 to 10 threads are the way to use the cores
+(not measured: `partE/split.py` assumes no slowdown): 31 h for two on dh610, 13 h with mm5 and win2 added.
 
 ### 5.12 The box record (`far_box_record.py`)
 
