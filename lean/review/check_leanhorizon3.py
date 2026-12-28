@@ -5,7 +5,7 @@ floats (RK4, Simpson) where an exp of an integral is needed. The constants of th
 
     python3 review/check_leanhorizon3.py                  exit 0
     python3 review/check_leanhorizon3.py --mutate=NAME    exit 1, for each NAME in
-        m0_sign bound anti_control res_int res_log eps_scale counter_tail inst_exp cell p_shift
+        m0_sign bound anti_control res_int res_log eps_scale counter_tail inst_exp cell p_shift forced_x
 
   m0_sign       item 1: m(0) = +E_h J_h/(1 + E_h) (sign of the formula), so m(s + h) = -m(s) fails
   bound         item 1: the bound |n| P h exp(2 Ag h) has the exponent -2 Ag h
@@ -16,6 +16,7 @@ floats (RK4, Simpson) where an exp of an integral is needed. The constants of th
   counter_tail  item 4: the counterexample F is replaced by one with a bounded tail, so "sup over tau grows" fails
   inst_exp      item 5: the exponent of the instance is e = (D - 2)/2 + 1 instead of (D - 2)/2
   cell          item 4: the compact cell [0, Theta] x [0, T] is replaced by [0, Theta/4] x [0, T], so "it bounds the whole plane" fails
+  forced_x      item 5, second instance: the exponent uses x = 1/2 instead of the mean 1/4 of 2 pP^2
   p_shift       item 3: the shift of p is h/2 instead of h in the antiperiodicity test
 """
 import math
@@ -257,6 +258,44 @@ for D in (3.0, 4.0, 5.5):
     check(f"item 5: D = {D}: eps = (D - 4)/2 < 1 and 1 + eps = (D - 2)/(2 (1 - x)) (exact, x = 0)",
           epsq == (Dq - 4) / 2 and epsq < 1 and 1 + epsq == (Dq - 2) / (2 * (1 - 0)))
     check(f"item 5: D = {D}: free part mu_r = (e^tau + 1)^(1 - n/2) is never 0", all((math.exp(t) + 1) ** (1 - nD / 2) > 0 for t in (0.0, 5.0)))
+
+# ---- item 5, second instance: pP = cos(pi s)/2 (h = 1), gamma = g = 1/4 constant, b = exp(sin(2 pi s)/(8 pi)), K = e^{3 s/4}
+pPf2 = lambda t: math.cos(math.pi * t) / 2
+mean2 = simpson(lambda t: 2 * pPf2(t) ** 2, 0.0, 2.0, 4000) / 2
+check("item 5b: x = mean over [0, 2h] of 2 pP^2 = 1/4", abs(mean2 - 0.25) < 1e-12, f"{mean2:.15f}")
+bf = lambda t: math.exp(math.sin(2 * math.pi * t) / (8 * math.pi))
+errb = max(abs((bf(t + 1e-6) - bf(t - 1e-6)) / 2e-6 - bf(t) * (2 * pPf2(t) ** 2 - 0.25)) for t in (0.0, 0.3, 0.77, 1.4, 1.9))
+check("item 5b: b' = b (2 pP^2 - gamma), b positive, b(s + 2h) = b(s)", errb < 1e-8 and abs(bf(0.3) - bf(2.3)) < 1e-12, f"{errb:.1e}")
+check("item 5b: pP(s + h) = -pP(s), pP != 0", all(abs(pPf2(t + 1) + pPf2(t)) < 1e-12 for t in (0.1, 0.5, 0.9)) and abs(pPf2(0.0) - 0.5) < 1e-15)
+U = lambda t: math.log(1 + math.exp(0.75 * t)) / 0.75
+Krf = lambda t: 1 + math.exp(0.75 * t)
+errl = max(abs(((U(t + 1e-6) - t - 1e-6) - (U(t - 1e-6) - t + 1e-6)) / 2e-6 + 1 / Krf(t)) for t in (0.0, 1.0, 4.0))
+check("item 5b: along the ray l = U - tau: l' = -1/Kr, Kr = K(tau + l) = 1 + e^{3 tau/4}",
+      errl < 1e-8 and all(abs(math.exp(0.75 * U(t)) - Krf(t)) < 1e-9 * Krf(t) for t in (0.0, 2.0, 7.0)), f"{errl:.1e}")
+check("item 5b: l >= 0 and tau + l >= 0 for tau >= 0", all(U(t) - t >= 0 and U(t) >= 0 for t in (0.0, 1.0, 5.0, 20.0)))
+for D in (3.0, 3.5, 4.5):
+    nD = D - 2
+    # the antiperiodic solution for g = 1/4, p = pP: m(0) = -E_h J_h/(1 + E_h), E = exp((3/4 - n/2) s)
+    lam = 0.75 - nD / 2
+    Eh = math.exp(lam)
+    Jh = -(nD / 2) * simpson(lambda t: pPf2(t) * math.exp(-lam * t), 0.0, 1.0, 2000)
+    m0 = -Eh * Jh / (1 + Eh)
+    rhs = lambda sv, y: [(lam) * y[0] - nD / 2 * pPf2(sv)]
+    mh = rk4(rhs, [m0], 0.0, 1.0, 2000)[0]
+    mmax = max(abs(rk4(rhs, [m0], 0.0, j / 10, 200 * max(j, 1))[0]) for j in range(0, 21))
+    check(f"item 5b: D = {D}: mA(h) = -mA(0), mA != 0 (forced part), sup {mmax:.4f}", abs(mh + m0) < 1e-10 and mmax > 1e-3)
+    kap = 0.75
+    xx = 0.5 if mut("forced_x") else 0.25
+    e = nD / (2 * (1 - xx))
+    y2 = lambda t: simpson(lambda u: 1 / (1 + math.exp(0.75 * u)), t, t + 80, 40000)
+    mu = lambda t: math.exp((0.75 - nD / 2) * U(t))
+    ph2 = lambda t: simpson(lambda u: mu(u) / (1 + math.exp(0.75 * u)), t, t + 160 / nD, 60000)
+    ratios = [ph2(t) / y2(t) ** e for t in (2.0, 5.0, 8.0, 12.0)]
+    lim = (2 / nD) * (0.75) ** e
+    check(f"item 5b: D = {D}: (ph - ph_inf)/y^e between positive constants, e = (D - 2)/(2 (1 - x)) = 1 + eps, x = 1/4",
+          abs(ratios[-1] / lim - 1) < 0.02 and all(0.3 * lim < r < 3 * lim for r in ratios), "ratios " + " ".join(f"{r:.4f}" for r in ratios) + f" limit {lim:.4f}")
+    check(f"item 5b: D = {D}: eps = ((D - 2)/2 - 3/4)/(3/4) < 1 (D < 5)", F(str(D)) < 5 and ((F(str(D)) - 2) / 2 - F(3, 4)) / F(3, 4) < 1)
+
 
 print("exit", 1 if fails else 0)
 sys.exit(1 if fails else 0)
