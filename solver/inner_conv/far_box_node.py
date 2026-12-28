@@ -11,6 +11,7 @@ The certified a and b_N carry a_dag times the FFT's rounding bound of the block 
 import hashlib
 import json
 import os
+import platform
 import resource
 import subprocess
 import sys
@@ -24,6 +25,10 @@ KW = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith
 POS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUTATE = KW.get("mutate")
 _argv = sys.argv; sys.argv = sys.argv[:1]
+if KW.get("e"):
+    import far_box_efix  # noqa: E402
+    from fractions import Fraction  # noqa: E402
+    far_box_efix.install(Fraction(KW["e"]))
 import far_box_bn as bn  # noqa: E402
 import far_box_fft as ff  # noqa: E402
 import far_weighted_block as fb  # noqa: E402
@@ -31,6 +36,20 @@ import far_box_lean as lean  # noqa: E402
 sys.argv = _argv
 LEAN = KW.get("lean", "0") == "1"
 SELF_HASH = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
+
+
+def versions():
+    import flint
+    import scipy
+    return dict(python_flint=flint.__version__, flint=getattr(flint, "__FLINT_VERSION__", "?"), numpy=np.__version__, scipy=scipy.__version__, python=platform.python_version(),
+                machine=platform.machine(), system=platform.system())
+
+
+def source_hashes():
+    """sha256 of every module loaded from this repository's solver tree (the patched far_weighted_block is hashed as its file plus e)"""
+    root = os.path.abspath(os.path.join(HERE, ".."))
+    return {n: hashlib.sha256(open(m.__file__, "rb").read()).hexdigest() for n, m in sorted(sys.modules.items())
+            if getattr(m, "__file__", None) and os.path.abspath(m.__file__).startswith(root) and os.path.isfile(m.__file__)}
 
 
 def rss_gib():
@@ -109,7 +128,7 @@ def run():
     t0 = time.time(); out["tail"] = fb.tail_rows(res, resx, J, M, M2, Lm, N1, J0, sig, int(sw)); out["y0"] = {str(k): v for k, v in fb.y0_cert(res, [J0], int(sw)).items()}
     out["y0_float"] = fb.fwh.centre(center, J0s=(float(J0),))[f"H{float(J0):g}"]; log.part("tails and defect of the centre", t0)
     out["time"] = {r["part"]: r["s"] for r in log.rows}; out["time"]["total"] = time.time() - T0; out["parts"] = log.rows; out["rss_gib"] = rss_gib()
-    out["meta"] = dict(code=SELF_HASH, center=hashlib.sha256(open(center, "rb").read()).hexdigest(), threads=threads, python_flint="0.9.0", numpy=np.__version__)
+    out["meta"] = dict(code=SELF_HASH, center=hashlib.sha256(open(center, "rb").read()).hexdigest(), threads=threads, e=KW.get("e", "1/98"), omega=repr(float(fl.omega)), rho="1/25", sources=source_hashes(), versions=versions(), host=platform.node())
     if "ref" in KW:
         ref = json.load(open(KW["ref"]))["float"]; out["vs_ref"] = {k: (out["float"][k], ref[k], out["float"][k] - ref[k]) for k in ("a_dag", "bN", "c", "dN")}
         for k, v in out["vs_ref"].items(): print(f"vs blk_full3 float {k}: new {v[0]:.10g} old {v[1]:.10g} diff {v[2]:.3g}")
