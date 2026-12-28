@@ -9,6 +9,7 @@
     far_box_ends_review.py cone1 POLY.json --box=A,B --e=1/98 [--rho=41/1024]    e |c|_1^2 and e sup c^2 of the polynomial's center at one e, by plain evaluation (float64)
     far_box_ends_review.py cert POLY.json --box=A,B --points=1/98,1/123,1/173 [--rt=6e-13 --pieces=3|16 --plant=P:MU:VAL --tmp=DIR]
                                                        cone_range.py's certified e m^2 on the pieces of the author's run against my plain value at each point (code under test: cone_range.py)
+    far_box_ends_review.py m33 --npz=c90_73r_90_100.npz     what the block M 33 in place of M 29 changes: kappa, the largest r_new at each end, the cone's r_t
     far_box_ends_review.py ball POLY.json --box=A,B --e=1/98 --rt=1e-6,1e-4,1e-3     my |c(x + d) - c(x)|_1 in some directions of the ball against the certificate's allowed change a
     far_box_ends_review.py check --data=DIR [--fast] [--poly=POLY.json --box=A,B] [--mutate=...]     planted checks; each mutation must exit 1 with a FAIL line
 
@@ -422,6 +423,19 @@ def cmd_ball(poly, box, e, radii, tmp):
     print("exit", 1 if FAILS else 0); return 1 if FAILS else 0
 
 
+def cmd_m33(data, npz):
+    """what the block M 33 in place of M 29 changes at the two ends and in the cone's r_t (J 90, J0 90): kappa of both joins, the largest r_new each end allows for a given distance, the cone's kappa_l1"""
+    lam_o = 0.7999691981405367; d = unique_d100(data, npz); r5, _ = unique_box5(os.path.join(data, "nk_box5.json")); r5 = float(r5); sb29, tot = sums(90, 90, 29); sb33, _ = sums(90, 90, 33)
+    print(f"D 100 end (star norm of D 100, unique in {d['r_unique']:.5e}), distance 0: block M, lambda_new -> kappa_new_to_old, largest r_new, rule (b) of A_far_box.md 5.6 (r_old/kappa, r_old {d['r']:.5e})")
+    for M_ in (29, 33):
+        for lam in (0.8, 0.79, 0.75):
+            k = kappa_formula((90, M_), lam, (90, 33), lam_o); print(f"   M {M_}, lambda {lam}: kappa {k:.5f}, r_new <= {d['r_unique'] / k:.4e}, rule (b) {d['r'] / k:.4e}")
+    print(f"1/173 end (l1 at 41/1024, box 5 unique in {r5:.5e}), distance 3.17e-14 (the test center): kappa_l1 and the largest r_new, and the cone's r_t = kappa_l1 r_new at r_new 2e-15 and 1e-14")
+    for M_, s_ in ((29, sb29), (33, sb33)):
+        k = math.sqrt(float(s_) + 1) + math.sqrt(float(tot - s_)) / 0.8; print(f"   M {M_}, lambda 0.8: kappa_l1 {k:.5f}, r_new <= {(r5 - 3.17e-14) / k:.4e}; r_t {k * 2e-15:.5e} and {k * 1e-14:.5e}")
+    return 0
+
+
 def pieces_of(lo, hi, n):
     """the pieces of the author's runs: n = 16 equal ones, or n = 3: the lower half and the upper half cut in two"""
     if n == 16: return [(lo + (hi - lo) * i / 16, lo + (hi - lo) * (i + 1) / 16) for i in range(16)]
@@ -430,7 +444,9 @@ def pieces_of(lo, hi, n):
 
 def plant_tail(poly, out, spec):
     """the polynomial with one more coefficient Y_(p, mu) rho^p = val (and its mirror -mu) in term 0: p, mu beyond the cone program's window when p > 100 or |mu| > 64 (a planted fault: not a center)"""
-    p, mu, val = spec.split(":"); o = json.load(open(poly)); o["Y"][0] += [[int(p), int(mu), float(val), 0.0, 0.0, 0.0], [int(p), -int(mu), float(val), 0.0, 0.0, 0.0]]; json.dump(o, open(out, "w")); return out
+    p, mu, val = spec.split(":"); o = json.load(open(poly))
+    assert not any(v[0] == int(p) and abs(v[1]) == abs(int(mu)) for y in o["Y"] for v in y), f"({p}, +-{mu}) is already in the polynomial: cone_range.read_poly keeps the last of two entries, my solver adds them"
+    o["Y"][0] += [[int(p), int(mu), float(val), 0.0, 0.0, 0.0], [int(p), -int(mu), float(val), 0.0, 0.0, 0.0]]; json.dump(o, open(out, "w")); return out
 
 
 def cmd_cert(poly, box, points, rt, n, N, L, procs, plant, tmp):
@@ -468,6 +484,7 @@ def main():
     if a.cmd == "cone1":
         r = cone_point(a.args[0], a.box.split(","), a.e, Fraction(a.rho)); print(json.dumps(r)); return 0
     if a.cmd == "cert": return cmd_cert(a.args[0], a.box, a.points, a.rt, a.pieces, a.N, a.L, a.procs, a.plant, a.tmp)
+    if a.cmd == "m33": return cmd_m33(dd, a.npz)
     if a.cmd == "ball": return cmd_ball(a.args[0], a.box.split(","), a.e, [float(v) for v in a.rt.split(",")], a.tmp)
     if a.cmd == "check": return check(a.data, a.fast, a.poly, a.box.split(",") if a.box else None)
     print(__doc__); return 2
