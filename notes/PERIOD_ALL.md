@@ -36,8 +36,8 @@ Form B at 0.1% (20 numbers) and 0.01% (51) is in `period_all_coef.csv`.
 
 ## 2. Terms needed (items 2, 3)
 
-1475 structures (a polynomial in u times one in v^(1/p), p = 1 or 2, its degree in u falling by `stair` per power of v)
-were scored on 12 left-out folds (`period_all_scan.csv`). Worst left-out miss in %, and the numbers it takes:
+1475 structures (u^i v^(j/p), the degree in u falling by `stair` per power of v) were scored on 12 left-out folds
+(`period_all_scan.csv`). The data pick p = 1 for A (p = 2 also gets 0.0100% at 29) and 2 for B. Worst miss, in %:
 
 | bar | A | B | B on the confirmation folds |
 |---|---|---|---|
