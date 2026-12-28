@@ -15,6 +15,12 @@ eigenvalues with Re up to +0.6 (+0.45 at (30, 44), +0.19 at (24, 52)) that move 
 them as spectral pollution, so I neither confirm nor contradict κΔ = −0.07, ωΔ/2π = 0.3 (section 4). **l = 3:** section
 3. **Not done:** D between 10 and 55, D = 70 and 100 on the grid, D = 4, l ≥ 4.
 
+![Rates of the slowest disturbances of solution 1 by dimension and number of lobes](../solver/inner_conv/data/disturbances.svg)
+
+The graph (`python3 solver/inner_conv/plot_disturbances.py`) sets these rates beside the other kinds: spherical, vector
+type ([A_all_modes_vector.md](A_all_modes_vector.md)) and tensor type
+([A_all_modes_tensor.md](A_all_modes_tensor.md)).
+
 ## 1. What is solved
 The equations of `mode_scalar.py` (Regge-Wheeler gauge, H1, H2, K, χ; E_rθ, E_tθ, E_tr and the field equation solved,
 the Hamiltonian constraint, E_rr, the trace of E_θθ and E_rθ at its lowest power checked on every eigenvector), taken

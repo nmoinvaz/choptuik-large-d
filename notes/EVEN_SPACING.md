@@ -7,6 +7,10 @@ That explains why only the plateau grows from one solution to the next and how f
 not fix the step, $`\approx 15.3\,(D-2)^{-3/2}`$ at D 7 to 9, and a radial boundary condition at the core is missing.
 Status of the numbers: *numerical evidence*; the relation is *checked symbolically*.
 
+![Waves of solutions 3 to 6 at D 8.5, and the step between neighbors in every dimension](../hp/data/solution_spacing.svg)
+
+The graph is made by `python3 hp/plot_spacing.py`.
+
 ## 1. What was computed
 
 | Item | File | Command (from the root) |
