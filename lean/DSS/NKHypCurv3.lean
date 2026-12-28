@@ -3,6 +3,7 @@ import DSS.NKMajorantGrow
 import DSS.NKMap
 import DSS.NKField
 import DSS.NKFieldWF
+import DSS.NKHypCurv2
 
 set_option linter.unusedSectionVars false
 
@@ -93,7 +94,7 @@ theorem cauchy_delta (k : ℕ) (v : ℕ → ℝ) (n : ℕ) : cauchy (fun j => if
       · exfalso; apply hne; have := mem_antidiagonal.1 hx; ext <;> simp <;> omega
       · simp [h1]
     · intro hn; exfalso; apply hn; rw [mem_antidiagonal]; simp; omega
-  · rw [if_neg hk]
+  · simp only [hk, ite_false]
     refine Finset.sum_eq_zero fun x hx => ?_
     have := mem_antidiagonal.1 hx
     have : x.1 ≠ k := by omega
@@ -138,12 +139,12 @@ theorem hasMaj_opfam [NormOneClass A] (δ : V →L[ℂ] ℂ) (hδ : ‖δ‖ ≤
     rw [← hasSum_nat_add_iff' k]
     have h0 : ∑ i ∈ range k, cauchy (fun j => if j = k then (1 : ℝ) else 0) (fun n => ϑ ^ k * u n) i * t ^ i = 0 :=
       Finset.sum_eq_zero fun i hi => by
-        rw [cauchy_delta, if_neg (by simpa using hi), zero_mul]
+        rw [cauchy_delta]; simp only [show ¬ k ≤ i by simpa using hi, ite_false, zero_mul]
     rw [h0, sub_zero]
     have := hus.hasSum.mul_left (ϑ ^ k * t ^ k)
     convert this using 1
     funext j
-    rw [cauchy_delta, if_pos (Nat.le_add_left k j), Nat.add_sub_cancel, pow_add]
+    rw [cauchy_delta]; simp only [Nat.le_add_left k j, ite_true, Nat.add_sub_cancel, pow_add]
     ring
   have hsum2 : Summable (fun nk : ℕ × ℕ => cauchy (fun j => if j = nk.1 then (1 : ℝ) else 0) (fun n => ϑ ^ nk.1 * u n) nk.2 * t ^ nk.2) := by
     refine (summable_prod_of_nonneg (fun nk => hsd nk.1 nk.2)).2 ⟨fun k => (hrow k).summable, ?_⟩
@@ -175,7 +176,7 @@ theorem hasMaj_opfam [NormOneClass A] (δ : V →L[ℂ] ℂ) (hδ : ‖δ‖ ≤
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   rw [hc]
   refine Finset.sum_congr rfl fun k hk => ?_
-  rw [cauchy_delta, if_pos (by simpa [Nat.lt_succ_iff] using hk)]
+  rw [cauchy_delta]; simp only [show k ≤ n by simpa [Nat.lt_succ_iff] using hk, ite_true]
 
 end Rules
 
@@ -217,7 +218,7 @@ theorem coef_Tfam {a : Idx → ℝ} (ha : ∀ p, 0 ≤ a p) {ω₀ : ℂ} (hω :
   have h2 := (hasSum_geometric_of_norm_lt_one (by rw [norm_neg]; exact hg : ‖-(z * ggf a ω₀ p)‖ < 1)).mul_right (Alg.coef p f)
   have h3 : (fun k => (Alg.coef p) (z ^ k • Tk (ρ := ρ) a ω₀ k f)) = fun k => (-(z * ggf a ω₀ p)) ^ k * Alg.coef p f := by
     funext k
-    simp only [Tk, ContinuousLinearMap.coe_smul', Pi.smul_apply, map_smul, smul_eq_mul, coef_diagA]
+    simp only [Tk, map_smul, smul_eq_mul, coef_diagA]
     rw [BoundedContinuousFunction.coe_pow, Pi.pow_apply, BoundedContinuousFunction.coe_neg, Pi.neg_apply, gg_apply a ha ω₀ hω, neg_mul_eq_neg_mul, mul_pow]
     ring
   rw [h3] at h1
@@ -598,5 +599,187 @@ theorem field_majorant (n : GrowNums) {t D : ℝ≥0} (ht0 : 0 < t) (ht : t < n.
   exact key
 
 end Field
+
+section Arith
+
+/-- The majorant of `X′K`, from the numbers `c₀, Y₀, Z₀, G₀` (upper bounds of the norms at the center), `ρ`, `ϑ = 1/w₀`, `XA` and the majorant `e` of the increment of the field. -/
+noncomputable def curvSer (c0 Y0 Z0 G0 ρ ϑ XA : ℝ) (e : ℕ → ℝ) : ℕ → ℝ :=
+  kSer XA ϑ (gSer G0 (cSer c0 ρ e) (zSer Z0 ρ ϑ (cauchy (cSer c0 ρ e) (ySer Y0))))
+
+/-- `grow`'s `G` (`nk_point.py` `grow`): `G₀ + c z − c₀ Z₀`, `c = c₀ exp(ρ d/2)`, `z = k (Z₀ + W(d)/ρ)`, `W(d) = c₀ (exp(ρ d/2) (Y₀ + t) − Y₀)`, `k = 1/(1 − ϑ t)`. -/
+noncomputable def growG (c0 Y0 Z0 G0 ρ ϑ t D : ℝ) : ℝ :=
+  G0 + (c0 * Real.exp (ρ * D / 2)) * ((1 - ϑ * t)⁻¹ * (Z0 + (c0 * (Real.exp (ρ * D / 2) * (Y0 + t) - Y0)) / ρ)) - c0 * Z0
+
+theorem cauchy_zero (s s' : ℕ → ℝ) : cauchy s s' 0 = s 0 * s' 0 := by
+  simp [cauchy]
+
+theorem curvSer_zero (c0 Y0 Z0 G0 ρ ϑ XA : ℝ) (e : ℕ → ℝ) : curvSer c0 Y0 Z0 G0 ρ ϑ XA e 0 = XA * G0 := by
+  simp [curvSer, kSer, gSer, cauchy_zero]
+
+/-- **The sum of the majorant at `t`** is at most `XA k(t) G(t)`, the program's `sup(r₂)`. -/
+theorem curvSer_sum_le {c0 Y0 Z0 G0 ρ ϑ XA t D : ℝ} {e : ℕ → ℝ} (hc0 : 0 ≤ c0) (hY0 : 0 ≤ Y0) (hZ0 : 0 ≤ Z0) (hρ : 0 < ρ) (hϑ : 0 ≤ ϑ) (hXA : 0 ≤ XA)
+    (ht : 0 < t) (hϑt : ϑ * t < 1) (he : ∀ k, 0 ≤ e k) (hes : Summable (fun k => e k * t ^ k)) (hD : ∑' k, e k * t ^ k ≤ D) :
+    Summable (fun k => curvSer c0 Y0 Z0 G0 ρ ϑ XA e k * t ^ k) ∧
+      ∑' k, curvSer c0 Y0 Z0 G0 ρ ϑ XA e k * t ^ k ≤ XA * ((1 - ϑ * t)⁻¹ * growG c0 Y0 Z0 G0 ρ ϑ t D) := by
+  have hk0 : 0 < 1 - ϑ * t := by linarith
+  have hkk : 0 ≤ (1 - ϑ * t)⁻¹ := inv_nonneg.2 hk0.le
+  have hC := cSer_sum (c0 := c0) (ρ := ρ) he hρ.le ht hes
+  have hY := ySer_sum (t := t) Y0
+  have hW := hasSum_cauchy hC.summable hY.summable
+  rw [hC.tsum_eq, hY.tsum_eq] at hW
+  have hZ := zSer_sum (Z0 := Z0) (ρ := ρ) hϑ ht hϑt hW.summable
+  rw [hW.tsum_eq] at hZ
+  have hG := gSer_sum (G0 := G0) hC.summable hZ.summable
+  rw [hC.tsum_eq, hZ.tsum_eq] at hG
+  have hK := kSer_sum (XA := XA) hϑ ht hϑt hG.summable
+  rw [hG.tsum_eq] at hK
+  refine ⟨hK.summable, ?_⟩
+  unfold curvSer
+  rw [hK.tsum_eq]
+  -- the numbers
+  have hc00 : c0 ≤ cSer c0 ρ e 0 := cSer_zero_ge hc0 he hρ.le ht hes
+  have hw0 : cauchy (cSer c0 ρ e) (ySer Y0) 0 = cSer c0 ρ e 0 * Y0 := by rw [cauchy_zero]; simp [ySer]
+  have hz0 : zSer Z0 ρ ϑ (cauchy (cSer c0 ρ e) (ySer Y0)) 0 = Z0 := by simp [zSer, cauchy_zero]
+  rw [hw0] at hZ
+  rw [hw0, hz0]
+  have hSC : c0 * Real.exp (ρ / 2 * ∑' k, e k * t ^ k) ≤ c0 * Real.exp (ρ * D / 2) := by
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hc0
+    nlinarith
+  have hSC0 : 0 ≤ c0 * Real.exp (ρ / 2 * ∑' k, e k * t ^ k) := by positivity
+  have hcg : ∀ k, 0 ≤ cSer c0 ρ e k := fun k => by
+    unfold cSer
+    refine cauchy_nonneg (fun j => by split_ifs <;> simp [hc0]) (fun j => ?_) k
+    unfold expMaj
+    exact tsum_nonneg fun n => mul_nonneg (by positivity) (cpow_nonneg (fun i => mul_nonneg (by positivity) (he i)) n j)
+  have hyg : ∀ k, 0 ≤ ySer Y0 k := fun k => by unfold ySer; split_ifs <;> simp [hY0]
+  have hwg : ∀ k, 0 ≤ cauchy (cSer c0 ρ e) (ySer Y0) k := fun k => cauchy_nonneg hcg hyg k
+  have hzg : ∀ k, 0 ≤ zSer Z0 ρ ϑ (cauchy (cSer c0 ρ e) (ySer Y0)) k := fun k => by
+    unfold zSer
+    refine cauchy_nonneg (fun j => pow_nonneg hϑ j) (fun j => ?_) k
+    split_ifs
+    · exact hZ0
+    · exact mul_nonneg (by positivity) (hwg j)
+  have hSZ0 : 0 ≤ (1 - ϑ * t)⁻¹ * (Z0 + 1 / ρ * (c0 * Real.exp (ρ / 2 * ∑' k, e k * t ^ k) * (Y0 + t) - cSer c0 ρ e 0 * Y0)) := by
+    rw [← hZ.tsum_eq]
+    exact tsum_nonneg fun k => mul_nonneg (hzg k) (by positivity)
+  have hSZ : (1 - ϑ * t)⁻¹ * (Z0 + 1 / ρ * (c0 * Real.exp (ρ / 2 * ∑' k, e k * t ^ k) * (Y0 + t) - cSer c0 ρ e 0 * Y0)) ≤
+      (1 - ϑ * t)⁻¹ * (Z0 + (c0 * (Real.exp (ρ * D / 2) * (Y0 + t) - Y0)) / ρ) := by
+    refine mul_le_mul_of_nonneg_left ?_ hkk
+    have h1 : c0 * Real.exp (ρ / 2 * ∑' k, e k * t ^ k) * (Y0 + t) - cSer c0 ρ e 0 * Y0 ≤ c0 * (Real.exp (ρ * D / 2) * (Y0 + t) - Y0) := by
+      nlinarith [mul_le_mul_of_nonneg_right hSC (by positivity : 0 ≤ Y0 + t), mul_le_mul_of_nonneg_right hc00 hY0]
+    have : (c0 * (Real.exp (ρ * D / 2) * (Y0 + t) - Y0)) / ρ = 1 / ρ * (c0 * (Real.exp (ρ * D / 2) * (Y0 + t) - Y0)) := by ring
+    rw [this]
+    have := mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ 1 / ρ)
+    linarith
+  have hgg : G0 + (c0 * Real.exp (ρ / 2 * ∑' k, e k * t ^ k) * ((1 - ϑ * t)⁻¹ * (Z0 + 1 / ρ * (c0 * Real.exp (ρ / 2 * ∑' k, e k * t ^ k) * (Y0 + t) - cSer c0 ρ e 0 * Y0))) - cSer c0 ρ e 0 * Z0) ≤
+      growG c0 Y0 Z0 G0 ρ ϑ t D := by
+    unfold growG
+    have h1 := mul_le_mul hSC hSZ hSZ0 (by positivity)
+    nlinarith [mul_le_mul_of_nonneg_right hc00 hZ0]
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hgg hkk) hXA
+
+end Arith
+
+section Assembly
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+open DSS.NKHypCurv
+
+/-- The `ω`-component of the displacement `h ∈ XP ρ` (a linear form of norm at most `1`). -/
+noncomputable def omegaL (ρ : ℝ) [Fact (0 < ρ)] : XP ρ →L[ℂ] ℂ := (ContinuousLinearMap.snd ℂ (S ρ) ℂ).comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)
+
+/-- The `Y`-component of the displacement. -/
+noncomputable def yL (ρ : ℝ) [Fact (0 < ρ)] : XP ρ →L[ℂ] S ρ := (ContinuousLinearMap.fst ℂ (S ρ) ℂ).comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)
+
+/-- `a ↦ X̂ (a, 0)`. -/
+noncomputable def kInj (ρ : ℝ) [Fact (0 < ρ)] (Xs : XP ρ →L[ℂ] XP ρ) : S ρ →L[ℂ] XP ρ :=
+  Xs.comp (((thetaX ρ).symm : S ρ × ℂ →L[ℂ] XP ρ).comp (ContinuousLinearMap.inl ℂ (S ρ) ℂ))
+
+/-- `X′K` as a function of the point: `y ↦ X̂ (K(θ y), 0)` (`gK` of `NKHypCurv2`). -/
+noncomputable def gKe (ρ : ℝ) [Fact (0 < ρ)] (e : ℝ) (Xs : XP ρ →L[ℂ] XP ρ) (y : XP ρ) : XP ρ := Xs ((thetaX ρ).symm (Kt ρ e (thetaX ρ y), 0))
+
+theorem norm_omegaL_le : ‖omegaL ρ‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun h => ?_
+  simp only [omegaL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', ContinuousLinearEquiv.coe_coe, one_mul]
+  rw [norm_XP]
+  linarith [norm_nonneg (thetaX ρ h).1]
+
+theorem norm_yL_le : ‖yL ρ‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun h => ?_
+  simp only [yL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst', ContinuousLinearEquiv.coe_coe, one_mul]
+  rw [norm_XP]
+  linarith [norm_nonneg (thetaX ρ h).2]
+
+end Assembly
+
+section Main
+
+variable {ρ : ℝ} [Fact (0 < ρ)]
+
+open DSS.NKHypCurv
+
+/-- **Item 3.** At a center `x₀` with `ω` real, the function `y ↦ X′K(y)` has the majorant `curvSer` on the ball of radius `t`, and the sum of the majorant at `t` is at most `XA k(t) G(t)` of `grow`.
+Hypotheses, each named: `hF` (the field's equation is built from the rules of row 120 with the coefficients `stepPhi` of `grow`'s step: `FMaj`), `hb` (the contraction of `Φ` on the ball about `E₀`,
+the content of `FieldContr` at every point of the ball), `htest` (`grow`'s test `step(D) ≤ D`), the norms of the center's fields `hY hc hZ hG` (the program's `n["Y"]`, `n["c"]`, `n["Z"]`, `n["G"]`
+are upper bounds), `hXA` (`|X′A| ≤ XA`), `hwω` (`w₀ ≤ |ω|`). -/
+theorem hasMaj_gK (n : GrowNums) (Gn : ℝ≥0) {t D : ℝ≥0} (ht0 : 0 < t) (ht : t < n.w) (htest : growStep n t D ≤ D) (e : ℝ) (Xs : XP ρ →L[ℂ] XP ρ) (x₀ : XP ρ) {ω : ℝ}
+    (hω : ω ≠ 0) (hωc : (thetaX ρ x₀).2 = (ω : ℂ)) (hwω : (n.w : ℝ) ≤ |ω|) {Y₀ E₀ : S ρ} (hY₀ : (thetaX ρ x₀).1 = Y₀) (hE₀ : E₀ = Efix ρ e (ω : ℂ) Y₀)
+    {XA : ℝ} (hXA0 : 0 ≤ XA) (hXA : ‖(kInj ρ Xs).comp (Aop ρ 0 e (ω : ℂ))‖ ≤ XA)
+    (hF : FMaj (fieldF e (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ)) (stepPhi n) t) (hb : BallContr e (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) t)
+    (hY : ‖Y₀‖ ≤ n.Y) (hc : ‖cOf ρ E₀‖ ≤ n.c) (hZ : ‖Zof ρ (ω : ℂ) Y₀ E₀‖ ≤ n.Z) (hG : ‖Gof ρ (ω : ℂ) Y₀ E₀‖ ≤ (Gn : ℝ)) :
+    (∃ p : FormalMultilinearSeries ℂ (XP ρ) (XP ρ), (∀ k, ‖p k‖ ≤ curvSer n.c n.Y n.Z (Gn : ℝ) ρ (1 / n.w) XA (eStar n) k) ∧
+      ∀ h : XP ρ, ‖h‖ < t → HasSum (fun k => p k fun _ => h) (gKe ρ e Xs (x₀ + h))) ∧
+    Summable (fun k => curvSer n.c n.Y n.Z (Gn : ℝ) ρ (1 / n.w) XA (eStar n) k * (t : ℝ) ^ k) ∧
+    ∑' k, curvSer n.c n.Y n.Z (Gn : ℝ) ρ (1 / n.w) XA (eStar n) k * (t : ℝ) ^ k ≤
+      XA * ((1 - 1 / n.w * (t : ℝ))⁻¹ * growG n.c n.Y n.Z (Gn : ℝ) ρ (1 / n.w) t D) ∧
+    curvSer n.c n.Y n.Z (Gn : ℝ) ρ (1 / n.w) XA (eStar n) 0 = XA * (Gn : ℝ) := by
+  have hρ : 0 < ρ := Fact.out
+  have hw0 : (0 : ℝ) < n.w := by exact_mod_cast n.hw
+  have htw : (t : ℝ) < n.w := by exact_mod_cast ht
+  have ht0' : (0 : ℝ) < t := by exact_mod_cast ht0
+  have hϑ0 : (0 : ℝ) ≤ 1 / n.w := by positivity
+  have hϑt : 1 / (n.w : ℝ) * t < 1 := by
+    rw [one_div, inv_mul_lt_iff₀ hw0]; simpa using htw
+  have hϑω : 1 / |ω| ≤ 1 / (n.w : ℝ) := one_div_le_one_div_of_le hw0 hwω
+  have hcn0 : (0 : ℝ) ≤ n.c := n.c.coe_nonneg
+  have hYn0 : (0 : ℝ) ≤ n.Y := n.Y.coe_nonneg
+  have hZn0 : (0 : ℝ) ≤ n.Z := n.Z.coe_nonneg
+  -- the field
+  obtain ⟨hdm, hes, hesum⟩ := field_majorant n ht0 ht htest hF hb
+  have he0 : ∀ k, 0 ≤ eStar n k := by
+    obtain ⟨p, hp, -⟩ := hdm
+    exact fun k => (norm_nonneg _).trans (hp k)
+  have hd0 : fieldD e (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) 0 = 0 := by
+    simp [fieldD, hE₀]
+  -- the pieces
+  have hcM := hasMaj_cfun hc hdm ht0' hes
+  have hYM := hasMaj_yfun hY (yL ρ) norm_yL_le (t : ℝ)
+  have hCsum := cSer_sum (c0 := (n.c : ℝ)) (ρ := ρ) he0 hρ.le ht0' hes
+  have hYsum := ySer_sum (t := (t : ℝ)) (n.Y : ℝ)
+  have hWM := hasMaj_mul hcM hYM hCsum.summable hYsum.summable
+  have hWsum := hasSum_cauchy hCsum.summable hYsum.summable
+  have hZ0 : ‖Bop ρ 0 (ω : ℂ) (cOf ρ (E₀ + fieldD e (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) 0) * (Y₀ + yL ρ 0))‖ ≤ n.Z := by
+    simpa [hd0, Zof, Wof] using hZ
+  have hZM := hasMaj_zfun hω hϑω ht0' hϑt (omegaL ρ) norm_omegaL_le hWM hWsum.summable hZ0
+  have hZsum := zSer_sum (Z0 := (n.Z : ℝ)) (ρ := ρ) hϑ0 ht0' hϑt hWsum.summable
+  have hG0 : ‖cOf ρ (E₀ + fieldD e (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) 0) *
+      Bop ρ 0 ((ω : ℂ) + omegaL ρ 0) (cOf ρ (E₀ + fieldD e (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) 0) * (Y₀ + yL ρ 0))‖ ≤ (Gn : ℝ) := by
+    simpa [hd0, Gof, Zof, Wof] using hG
+  have hGM := hasMaj_gfun ht0' hcM hZM hCsum.summable hZsum.summable hG0
+  have hGsum := gSer_sum (G0 := ((Gn : ℝ) : ℝ)) hCsum.summable hZsum.summable
+  obtain ⟨p, hp, hpf⟩ := hasMaj_kfun e hω hϑω ht0' hϑt (omegaL ρ) norm_omegaL_le hGM hGsum.summable (kInj ρ Xs) hXA
+  have hsum := curvSer_sum_le (c0 := (n.c : ℝ)) (Y0 := (n.Y : ℝ)) (Z0 := (n.Z : ℝ)) (G0 := ((Gn : ℝ) : ℝ)) (ρ := ρ) (ϑ := 1 / (n.w : ℝ)) (XA := XA) (t := (t : ℝ)) (D := (D : ℝ))
+    hcn0 hYn0 hZn0 hρ hϑ0 hXA0 ht0' hϑt he0 hes hesum
+  refine ⟨⟨p, hp, fun h hh => ?_⟩, hsum.1, hsum.2, curvSer_zero _ _ _ _ _ _ _ _⟩
+  have := hpf h hh
+  have hθ : thetaX ρ (x₀ + h) = (Y₀ + yL ρ h, (ω : ℂ) + omegaL ρ h) := by
+    rw [map_add, ← hY₀, ← hωc]; rfl
+  have hE : Efix ρ e ((ω : ℂ) + omegaL ρ h) (Y₀ + yL ρ h) = E₀ + fieldD e (ω : ℂ) Y₀ E₀ (omegaL ρ) (yL ρ) h := by
+    simp [fieldD]
+  convert this using 2
+  simp only [gKe, hθ, Kt, Gof, Zof, Wof, hE, kInj, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, ContinuousLinearEquiv.coe_coe]
+
+end Main
 
 end DSS.NKHypCurv3
