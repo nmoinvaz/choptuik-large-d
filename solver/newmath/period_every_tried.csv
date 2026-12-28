@@ -1,0 +1,3 @@
+stage,structures_scored,note
+scan,129024,576 variable settings x distinct term sets of 6 to 47 numbers; float64 least squares on the thinned rows
+pareto,100,"structures tuned by Nelder-Mead over 4 or 6 shape constants, at most 120 evaluations each, then exact minimax"
