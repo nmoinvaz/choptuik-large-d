@@ -327,6 +327,19 @@ def tables():
         cells = [f"{t[(d, l, k)]:+.3f}" if (d, l, k) in t else "" for k in ("0", "2", "4", "10")]; real = f"{f(by[(d, l)]['re']):+.3f}" if (d, l) in by else ""; print(f"| {d:g} | {l} | " + " | ".join(cells) + f" | {real} |")
     for d, l in sorted({(k[0], k[1]) for k in t}):
         if (d, l, "10") in t and (d, l) in by: bad += abs(t[(d, l, "10")] - f(by[(d, l)]["re"])) > 1e-2 and (d, l, "all") in t
+    base = {(f(r["D"]), int(r["l"])): f(r["re"]) for r in csv.DictReader(open(os.path.join(OPTS.get("dir", HERE), "ring_waves_rates.csv"))) if r["rank"] == "1" and not r["mutate"] and f(r["D"]) in (3.5,)}
+    realv = {k: f(v["re"]) for k, v in by.items()}; realv.update(base)
+    def cross(vals):
+        pts = sorted(vals.items())
+        for (d0, v0), (d1, v1) in zip(pts[:-1], pts[1:]):
+            if v0 > 0 >= v1: return d0 + v0 * (d1 - d0) / (v0 - v1)
+        return None
+    print("\n### D where the leading Re lambda crosses 0 (linear between the two D around it; a blank is no crossing in the range)\n\n| l | frozen kmax 0 | frozen kmax 10 | real |\n|---|---|---|---|")
+    for l in sorted({k[1] for k in t}):
+        cells = []
+        for src in ({d: v for (d, ll, k), v in t.items() if ll == l and k == "0"}, {d: v for (d, ll, k), v in t.items() if ll == l and k == "10"}, {d: v for (d, ll), v in realv.items() if ll == l}):
+            c = cross(src); cells.append("" if c is None else f"{c:.3f}")
+        print(f"| {l} | " + " | ".join(cells) + " |")
     sec = load("second"); print("\n### Second method (monodromy on Chebyshev nodes) against the time-domain solver, l = 2\n\n| D | N | delta | monodromy Re | time-domain Re | distance |\n|---|---|---|---|---|---|")
     for r in sec: bad += f(r["distance"]) > 1e-2; print(f"| {r['D']} | {r['N']} | {r['delta']} | {f(r['re']):+.6f} | {f(r['re_time_domain']):+.6f} | {f(r['distance']):.1e} |")
     print("\n### Rings of the echo average (c, a replaced by their mean over tau)\n\n| D | x stable | x unstable | distance | trace of the half echo (stable) |\n|---|---|---|---|---|")
