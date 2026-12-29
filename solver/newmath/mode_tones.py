@@ -23,6 +23,8 @@
                                                                 j-th tone with growth >= --above=1.9, which leaves out the front tone's analog and the slower tones
     mode_tones.py ends mode_tones_table.csv --solved20=mode_tones_solved_20.csv --out=mode_tones_ends.csv
                                                                 the highest solved tone of each solution (20: tone 19) and |lam'| u_s, u_s = theta0/beta of `leading`
+    mode_tones.py turning mode_tones_lead_6.csv,mode_tones_lead_10.csv,mode_tones_lead_20.csv --out=mode_tones_turning.csv
+                                                                the root u_t of c0^2 = 4 lam' u of the leading curve for each tone and three rungs above the top
     mode_tones.py steps TABLE,TABLE,... --merged=FILE --out=FILE
                                                                 the tables of `table` joined into one, and the step from each dot to the next (growth and
                                                                 frequency; solved, corrected, averaged) and how the step changes from rung to rung
@@ -467,6 +469,46 @@ def ends(table, solved20, out):
         sys.exit("the top tone's |lam'| u_s is not constant to 12%")
 
 
+def turning(leads, out):
+    """root u_t of c0(u)^2 = 4 lam' u on the leading curve for each tone of a `leading` list and three more rungs above its top,
+    started from the root for constant c0 (c_inf^2/(4 lam')); mpmath for the root (acb has none for a function)"""
+    import mpmath as mp
+    mp.mp.dps = 25
+    law = {int(r["solution"]): r for r in csv.DictReader(open(KW.get("law", os.path.join(ROOT, "solver", "inner_conv", "data", "ladder_law_states.csv"))))}
+    res, ok = [], True
+    for lf in leads:
+        k = int(os.path.splitext(os.path.basename(lf))[0].rsplit("_", 1)[1])
+
+        def G(t):
+            m = mp.e ** (-2 * t)
+            return 4 / mp.pi ** 2 * (1 - m) * mp.ellipk(m) ** 2
+
+        w, th = mp.mpf(law[k]["omega"]), mp.atanh(mp.mpf(law[k]["k"]))
+        g0 = G(th)
+        b = w * w * g0 / 2
+        us = th / b
+        z = sorted((float(r["growth"]) - 2, float(r["lam_im"])) for r in csv.DictReader(open(lf))
+                   if float(r["lam_im"]) > 1e-6 and float(r["growth"]) >= float(KW.get("above", 1.9)))
+        n = len(z)
+        z += [(z[-1][0] + i * (z[-1][0] - z[-2][0]), z[-1][1] + i * (z[-1][1] - z[-2][1])) for i in (1, 2, 3)]
+        arg = []
+        for i, (p, q) in enumerate(z):
+            lam = mp.mpc(p, q)
+            c2 = (lambda u: mp.mpf(1)) if MUT == "c1" else (lambda u: G(th + b * u) / g0)
+            ut = mp.findroot(lambda u: c2(u) - 4 * lam * u, (1 / g0 if MUT != "c1" else 1) / (4 * lam))
+            arg.append(float(mp.arg(ut)) * 180 / math.pi)
+            res.append((k, i + 1, "tone" if i < n else "above the top", 2 + p, q, float(abs(ut) / us), arg[-1]))
+        low = arg.index(min(arg)) + 1
+        say(f"solution {k}: {n} tones; arg u_t smallest at tone {low} ({min(arg):.1f} deg), top tone's arg {arg[n - 1]:.1f}, next {arg[n]:.1f}")
+        ok &= low == n
+    with open(out, "w") as f:
+        f.write("solution,tone,kind,growth,lam_im,abs_u_t_over_u_s,arg_u_t_deg\n")
+        for r in res:
+            f.write(",".join(f"{x:.5f}" if isinstance(x, float) else str(x) for x in r) + "\n")
+    if not ok:
+        sys.exit("the argument of u_t does not turn at the top tone")
+
+
 def steps(tables, merged, out):
     rows = []
     for t in tables:
@@ -579,6 +621,8 @@ def main():
         leadscore(ARGS[1].split(","), KW["table"], KW["solved20"], KW["out"])
     elif cmd == "ends":
         ends(ARGS[1], KW["solved20"], KW["out"])
+    elif cmd == "turning":
+        turning(ARGS[1].split(","), KW["out"])
     elif cmd == "steps":
         steps(ARGS[1].split(","), KW["merged"], KW["out"])
     elif cmd == "score":
