@@ -10,6 +10,8 @@ pictures to [LIGHT_RAYS.md](LIGHT_RAYS.md), section 3a, and solve nothing anew. 
 
 ![Of 2000 rays, how many are still inside after 1 to 5 half echoes](../solver/newmath/light_stay.svg)
 
+[LIGHT_TRAP.md](LIGHT_TRAP.md) adds where light could circle at each moment of the echo.
+
 ## What the pictures show
 
 Each is the flat slice through the center in the shrinking coordinates x = r/(−t). The outer circle is the light cone

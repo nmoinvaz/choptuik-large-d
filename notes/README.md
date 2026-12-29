@@ -81,6 +81,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LEAN_REVIEW_1077.md](LEAN_REVIEW_1077.md) | independent review of the Lean Krawczyk step (#1077) |
 | [LIGHT_MOVIE.md](LIGHT_MOVIE.md) | Moving pictures of light near the middle of solution 1 around D = 3.5 (#1335) |
 | [LIGHT_RAYS.md](LIGHT_RAYS.md) | Do circling light rays set the ringing of waves on the echoing solutions? (#1326, #1335) |
+| [LIGHT_TRAP.md](LIGHT_TRAP.md) | How the echo opens and closes a trap for light, D = 3.4 to 3.8 (#1335) |
 | [LIMIT_CURVE_CENTER.md](LIMIT_CURVE_CENTER.md) | The first correction of the echoing wave's center, and what it does to the period law (#1326) |
 | [LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) | What limit_next.py leaves over: the size a_k and the phase b(ω) (#1326) |
 | [LIMIT_CURVE_MISS.md](LIMIT_CURVE_MISS.md) | What the period law still misses (#1326) |
