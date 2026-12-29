@@ -93,8 +93,8 @@ TABLES
   differ by up to 0.17.
 - **Second method** (`second`: the whole map over half a period as a matrix on Chebyshev nodes, no dissipation). It
   confirms the leading rate at (D, l) = (3.2, 2), (3.4, 2), (3.5, 2), (3.5, 6), (3.55, 4) for the vector type and (3.55,
-  2) for the test field, to 3×10⁻⁴ (`vector_waves_second.csv`, `vector_waves_second_test.csv`). The last is +0.0022. With
-  `--mutate=notwist` it exits 1. **It does not work at D = 4:** its two grids give −0.72 and −0.62.
+  2) for the test field, to 3×10⁻⁴ (`vector_waves_second.csv`, `vector_waves_second_test.csv`). The last is +0.0022.
+  With `--mutate=notwist` it exits 1. **It does not work at D = 4:** its two grids give −0.72 and −0.62.
 - **Short waves.** A short wave on the light ring has rate n/2. At l = 24 the vector rate falls short of it by 0.005,
   0.014 and 0.014 at D = 3.2, 3.3 and 3.4, as the test field's does. At l = 64 it is within L64 of n/2
   (`vector_waves_l64.csv`). The bar was first set at l = 24 and failed there.
@@ -146,5 +146,5 @@ The equations are those of [SCALAR_MODES_EQS.md](SCALAR_MODES_EQS.md); the large
 - **The center.** The regular solution has K, H2, χ ~ x^l. The excluded exponents are −(l + D − 3) and 4 − D. Below D =
   4 the second lies between 0 and 1 here, so it is bounded: boundedness does not exclude it, and the inner condition
   must impose smoothness.
-- **Gauge.** Whether the Regge-Wheeler system is stable when evolved in time is not known. The l = 1 translation, rate 1,
-  and the flat rates are the planted truths to start from.
+- **Gauge.** Whether the Regge-Wheeler system is stable when evolved in time is not known. The l = 1 translation, rate
+  1, and the flat rates are the planted truths to start from.
