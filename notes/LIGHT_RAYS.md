@@ -4,8 +4,9 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 2, τ = −ln(−t), x = r/(−t), Δ the echo period. Code [light_rays.py](../solver/newmath/light_rays.py), tables
 `solver/newmath/light_rays_*.csv`, graph [light_rays.svg](../solver/newmath/light_rays.svg).
 
-**Verdict.** **No.** In the ten stored states of solution 1 (D = 4 to 67.74) we find no light ring, that is no ray with
-angular momentum that stays at bounded x (*numerical evidence*, two programs).
+**Verdict.** **Not at D ≥ 3.5; between D = 3.5 and 3.4 a pair of light rings appears** (section 3a). In the ten stored
+states of solution 1 (D = 4 to 67.74) we find no light ring, that is no ray with angular momentum that stays at bounded
+x (*numerical evidence*, two programs).
 
 - From a grid of 7200 starts per state every ray leaves through the light cone x = 1 within 4 half echoes, and Newton
   finds no fixed point of the return map over Δ/2 or over Δ. A ray that has crossed x = 1 does not return (x' = 1 + s
@@ -109,6 +110,53 @@ x, 0.0337 in s) would be missed by the escape test; the Newton starts are 24 × 
 with the same code (`static`, `planted`). The claim is *numerical evidence*, for the ten states only. A monotone
 quantity exists from D = 30: x'' > 0 on x' = 0 means that every critical point of x(τ) is a strict minimum.
 
+## 3a. Below D = 4: a pair of light rings appears between D = 3.5 and 3.4 (*numerical evidence*)
+
+![Light paths at D = 10, 4 and 3.4, the most turns of a ray, and the two rings by dimension](../solver/newmath/light_rays_rings.svg)
+
+**The most turns.** Followed backward, every ray inside comes in along the cone. So rays that start at x = 0.995, at
+every aim and echo phase, meet all of them except the caught ones. `light_rays_check.py turns` finds the ray that goes
+around the center most often (`light_rays_turns.csv`). Half a turn is a straight line.
+
+| D | ≥ 10 | 8 | 6 | 5 | 4 | 3.8 | 3.5 |
+|---|---|---|---|---|---|---|---|
+| most turns | 0.500 | 0.525 | 0.637 | 0.799 | 1.370 | 1.731 | 4.104 |
+
+**The rings.** `light_rays.py rings` looks for rays that come back to the same x and direction after half an echo, by
+Newton from 546 starts (`light_rays_rings.csv`). It finds none at D = 4, 3.8 and 3.5, and two at D = 3.4, 3.3 and 3.2.
+The return map keeps areas, so its trace tells the kind: between −2 and 2 the ring is stable.
+
+| D | stable ring: x, turns, trace | unstable ring: x, turns, trace |
+|---|---|---|
+| 3.4 | 0.06401, 1.0495, −1.95 | 0.09498, 1.0702, 9.56 |
+| 3.3 | 0.04396, 1.1660, −1.67 | 0.08363, 1.2841, 18.74 |
+| 3.2 | 0.02971, 1.3174, −0.23 | 0.06579, 1.6800, 34.86 |
+
+Here x is the place at the start of an echo and the turns are per half echo. One stable and one unstable ring is what a
+pair born together looks like. `light_rays_check.py rings`, with its own equations and its own interpolation, follows
+each ring for half an echo: it is back within 1.6e-7 at D = 3.4 and 3.3 and within 5.2e-5 at D = 3.2. With x moved by 1%
+(`--mutate=x`) every state fails.
+
+**Light that stays.** A stable ring keeps the rays near it. `light_rays_check.py caught` starts 4000 rays inside, x from
+0.005 to 0.6, in any direction and at any phase (`light_rays_caught.csv`):
+
+| D | inside after 5, 12, 30, 60 half echoes | the last stay between |
+|---|---|---|
+| flat space, 10, 5, 4, 3.8 | 0, 0, 0, 0 | |
+| 3.5 | 1, 0, 0, 0 | |
+| 3.4 | 44, 22, 15, 10 | x = 0.029 and 0.088 |
+| 3.3 | 108, 21, 15, 14 | x = 0.015 and 0.056 |
+| 3.2 | 229, 94, 51, 44 | x = 0.006 and 0.066 |
+
+A caught ray shrinks with the solution: it stays at bounded x = r/(−t) and is carried into the collapse point.
+
+**The grid matters here.** `slope_miss` in `light_rays_rings.csv` is the largest relative miss of the stored lapse's
+slope against the slicing equation, x from 0.02 to 0.9. With 57 nodes in x² it was 0.40 at D = 3.4, and the stable ring
+came out unstable there (`light_rays_rings_grid.csv`: x = 0.0617, trace −2.50, against 0.0640 and −1.95 with 241 and
+with 401 nodes). The rows above use 161 nodes at D = 4 to 6, 241 at 3.8 and 3.5, and 401 at 3.4 to 3.2
+(`light_rays.py sample --Nq=400 --refine=20`). At D = 3.1 even 401 nodes leave a miss of 0.05. The search finds no
+closed ray there, and whether the rings go on to D = 3.1 is not settled.
+
 ## 4. The ray on the cone (*derived*)
 
 The radial ingoing ray s = −1 at x = 1 stays at bounded x. Linearized, d(x − 1)/dτ = (1 − c_x)(x − 1), with c_x(τ, 1) =
@@ -170,10 +218,11 @@ negative: the evenly spaced, bent chain is not set by a ray, and what sets it is
 | rightmost reproduced rate of every l within 0.5 of −l | tensor met, vector missed at l = 2, 4 |
 | \|Im λ\| at l = 24 above 5ω as the sign of a swing | not testable (folded; no l = 24 rate reproduced) |
 
-Not done: x > 1 (the stored states end at the cone; the exterior is the chart of `outer_patch.py` and the ray equations
-there are not written); an enclosure instead of a grid; l ≥ 12 at D = 10 with a finer grid; D = 10 to 30; solution 2.
-Nothing found wrong in the notes; the tensor l = 2 pair at D = 10 (−1.883 ± 0.975i) passes the 16-grid cluster of
-A_all_modes_wave_grid.md and misses the two-grid bar used here (change 4.7×10⁻²).
+Not done: solutions 2 and up at any D; what caught light means for waves; x > 1 (the stored states end at the cone; the
+exterior is the chart of `outer_patch.py` and the ray equations there are not written); an enclosure instead of a grid;
+l ≥ 12 at D = 10 with a finer grid; D = 10 to 30; solution 2. Nothing found wrong in the notes; the tensor l = 2 pair at
+D = 10 (−1.883 ± 0.975i) passes the 16-grid cluster of A_all_modes_wave_grid.md and misses the two-grid bar used here
+(change 4.7×10⁻²).
 
 ## 8. Prior work (read as search results only; no paper was read in full)
 
