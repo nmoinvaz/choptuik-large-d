@@ -69,8 +69,16 @@ check.
 | 48 |  |  |  | -0.390 \* | +0.681 | +0.647 | +0.597 |
 | 64 |  |  |  | -0.533 \* | +0.697 | +0.648 | +0.597 |
 
-At D = 3.8, 4 and 5 the leading state peaks at x = 1. At the light cone a solution can lose smoothness, and a grid holds
-such states too. These rows therefore say that nothing grows, and their numbers are not rates of smooth modes.
+**Where the leading wave sits** (the peak of its |φ| x^(n/2)):
+
+| D | ring at x | l = 2 | l = 8 | l = 16 | l = 64 |
+|---|---|---|---|---|---|
+| 3.4 | 0.0640 | 0.583 | 0.070 | 0.066 | 0.064 |
+| 3.3 | 0.0440 | 0.047 | 0.041 | 0.044 | 0.044 |
+| 3.2 | 0.0297 | 0.028 | 0.029 | 0.030 | 0.030 |
+
+At D = 3.8, 4 and 5 most leading states peak at x = 1. At the light cone a solution can lose smoothness, and a grid
+holds such states too. These rows therefore say that nothing grows, and their numbers are not rates of smooth modes.
 
 D = 5, l = 2 shows it. The leading value is −1.044 + 1.323i at spacing 0.02 in ln x, −1.062 + 1.429i at 0.01 and
 −1.031 + 1.159i at 0.0067, while the row passes the scan's check. The wave-grid note
