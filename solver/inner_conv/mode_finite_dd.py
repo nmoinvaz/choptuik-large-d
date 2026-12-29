@@ -11,7 +11,9 @@ g of T = A^T, which is what multidouble's HessenbergCLu wants (nonzero from the 
     mode_finite_dd.py check [STATE] [--J=--M=] [--mutate=term|f64]                                       A against mode_finite.py's float64 operator, a flint-exact one, the known vectors
     mode_finite_dd.py spectrum DIR [--list=FILE.json] [--shifts=re+imj,...] [--count=4] [--procs=N] [--walk=0.25,0.125] [--out=FILE.json]
                                                                                                          roots (Arnoldi shifts, Newton on the eigenpair, dd residual), known modes, winding
-    mode_finite_dd.py csv FILE.json ... --out=FILE.csv                                                   the spectrum files as rows
+    mode_finite_dd.py winding DIR --spec=FILE.json --walk=0.5,0.25 [--procs=N]                           the winding, written into the spectrum file
+    mode_finite_dd.py compare FILE.json --ref=re+imj,... [--tol=2e-3]                                    each reference rate against the nearest of the list, exit 1 when one is off
+    mode_finite_dd.py csv FILE.json ... --out=data/mode_finite_dd.csv                                    the spectrum files as rows (solver/inner_conv/data/mode_finite_dd.csv)
 """
 import hashlib
 import json

@@ -32,7 +32,7 @@ def load(path, solution):
     return runs
 
 
-def first_pair(lst, tol=0.5):
+def first_pair(lst, tol=0.05):
     """the two rates after the lowest growing one: (mean of real parts, signed square of the half-difference)"""
     g = sorted((z for z in lst if abs(z) > tol and abs(z - 1) > tol and z.real > 1.0), key=lambda z: (round(z.real, 9), -z.imag))
     a, b = g[1], g[2]
