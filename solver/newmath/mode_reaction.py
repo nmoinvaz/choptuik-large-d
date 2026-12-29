@@ -7,10 +7,13 @@ A test field u on the background (mode_tones_finite.py's equation) gives p = D^2
 and the rates of the solution are the roots of rho1, at lam = lam_test + 2.  On the powers of v = u/(u + a) and the odd harmonics |mu| <= M.
 
     mode_reaction.py rates STATE [--J=40 --M=17 --lam=... --scale=1]  roots of rho1 near each --lam (a list, mode rates), scale x e R
-    mode_reaction.py check STATE [--J --M]                            e = 0 equals the test field's operator, the constraint holds, the controls fail; exit 1 when one fails
+    mode_reaction.py check [--states=DIR --rates]                     the constraint holds, e = 0 equals the test field's operator, with --rates the steady rate of s2 D 18.058; exit 1 when one fails
+    mode_reaction.py chain SOL D [--J --M --scales=0,1 --out=CSV]     the steady rate and the pair against the solved ones
+    mode_reaction.py slope SOL D [--J --M --out=CSV]                  (rate at scale 1 - rate at scale 0) / e against FRONT_SLOPE.md's a1
+    mode_reaction.py pair SOL D [--harms=0,2,-1 --steps=0,0.5,1 --out=CSV]  the first pair, continued in the scale of the reaction, for each harmonic cut
 The explicit e terms of the reaction are switched off one at a time with --off=pz,f1,lop,dw,ze (mode_tones_finite.py ablate's names).
 --harm=H keeps only the harmonics |h| <= H of every background series (H = 0: the echo means, with Y, Z, W, which are odd, at zero).
-Controls (--mutate=): mom (the constraint with 1 + e), sign (the kappa f term of g with the other sign), gauge (a(0) = 0), noeps (drops the eps term of the wave equation), nog (g = 0).
+Controls (--mutate=): mom (the constraint with 1 + e), sign (the kappa f term of g with the other sign), noeps (drops the eps term of the wave equation), nog (g = 0).
 Numerical evidence.  Float64, dense matrices; needs the states of mode_finite.py."""
 import os
 import sys
@@ -27,7 +30,7 @@ ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUT = KW.get("mutate")
 HARM = int(KW["harm"]) if "harm" in KW else None
 OFF = set(KW.get("off", "").split(","))
-assert MUT in (None, "sign", "gauge", "noeps", "nog", "mom", "avgc")
+assert MUT in (None, "sign", "noeps", "nog", "mom", "avgc")
 assert OFF <= {"", "pz", "f1", "lop", "dw", "ze"}
 _argv, sys.argv = sys.argv, [sys.argv[0]]
 import mode_finite as MF  # noqa: E402
@@ -122,8 +125,6 @@ class RX:
         src = SIGMA * (Ya @ f1 - mm("W", me, mo) @ f0)
         a_rest = sl.solve_triangular(Gm, src[:J * ne], lower=True, check_finite=False)
         a0 = -SIGMA * (Ya @ f0)[:ne] / (lt + 1 + 1j * me * self.w)[:, None]
-        if MUT == "gauge":
-            a0 = 0 * a0
         a_rest = a_rest - sl.solve_triangular(Gm, C0 @ a0, lower=True, check_finite=False)
         amat = np.vstack([a0, a_rest])
         Ymo = mm("Y", mo, me)
