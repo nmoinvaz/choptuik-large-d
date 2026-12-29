@@ -67,8 +67,8 @@ Each exits 1 where it must, from `solver/inner_conv` (`checks.log`, `spec/`):
 ## Time and memory
 
 One factorization of M(z), the state's cache read, `RAYON_NUM_THREADS=4`, a machine shared with another job
-(`bench2.log`, `bench3.log`). The state at J 119 and 179 is solution 11's M = 49 file (the times do not depend on the
-values).
+(`bench2.log`, `bench3.log`). The states are solution 11's M = 49 file at 192 bits, which `bench` uses unless
+`--prec` is given (the times do not depend on the values).
 
 | N = (J + 1)(M + 1) | J, n | wall s | cpu s | memory, factors kept | memory, determinant only | Arnoldi pass (`around`) s |
 |---|---|---|---|---|---|---|
