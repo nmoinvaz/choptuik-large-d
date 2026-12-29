@@ -10,7 +10,7 @@
 //! LADDER_NUM=big in binary floating point of 5 limbs (320 bits) and LADDER_NUM=dd in double-double. f64 = 1 needs dd.
 //! Fixed point starts again with 4 + 3 or 6 + 4 words when a number passes the integer words, and says which it took.
 //! LADDER_WORDS=F,I takes that one size instead: the higher solutions at infinity need more than 6 fraction words, and the first
-//! steps of a solve from a leap more than 4 integer words. F + I is at most 15, the largest Big<N> of multidouble. A step that
+//! steps of a solve from a leap more than 4 integer words. F + I is at most 19, the largest Big<N> of multidouble. A step that
 //! reaches 2^(64 I - 24) ends the run.
 //!
 //! IN, OUT: "M J a", omega, then for each power j = 0..J the re and im of the K harmonics of Y_j and then of Z_j. Y_(0,1) is real
@@ -76,7 +76,7 @@ fn sized(name: &str, args: &[String]) -> i32 {
             }
         };
     }
-    sizes!(4 2 6, 4 3 7, 5 4 9, 6 4 10, 7 4 11, 8 4 12, 9 4 13, 5 8 13, 8 5 13, 10 4 14, 6 8 14, 9 6 15, 10 5 15, 11 4 15, 12 3 15)
+    sizes!(4 2 6, 4 3 7, 5 4 9, 6 4 10, 7 4 11, 8 4 12, 9 4 13, 5 8 13, 8 5 13, 10 4 14, 6 8 14, 9 6 15, 10 5 15, 11 4 15, 12 3 15, 10 7 17)
 }
 
 /// the fixed point of the first size that holds the solve, from the start each time

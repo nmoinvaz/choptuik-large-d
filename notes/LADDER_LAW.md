@@ -1375,7 +1375,21 @@ harmonics come from series in big integers. The default output on solution 50 is
 
 The sizes 5,8 and 6,8 have 8 integer words, for the first steps from a leap. `LADDER_DRAFT=1` writes such a state once
 a taken step is below the tolerance although the residual is not small enough. It is a start for a second solve, not a
-solution. F + I is at most 15, the largest `Big<N>` of multidouble 10.8.0.
+solution. F + I is at most 19, the largest `Big<N>` of multidouble 10.10.0.
+
+The parts of a step are combined before they grow past 2¹⁸⁸, whatever the number of integer words, since that growth
+comes off the fraction words. More than 4 integer words serve only a large step. `check_ladder_limit.py` takes steps of
+10⁷⁰ and 10¹¹² with enough words and with too few.
+
+### Solved (`data/ladder_inf_high.csv`)
+
+| solution | Δ | forecast | forecast off by | change with M 97 → 105 | with 20 more powers |
+|---|---|---|---|---|---|
+| 110 | 0.390708678795 | 0.390738 | +0.0075% | 2.1×10⁻⁹ | 3.3×10⁻²⁷ |
+
+The forecast is `data/ladder_inf_beyond.csv`, stored before the solve. The changes are one step each, not bounds. The
+phase of the center gives the number 110.002, so it is solution 110. The solve took 16,000 s and its two checks 19,200 s
+on 4 threads of an Apple M5 Pro, with 6 fraction words, 4 integer words and at most 6.8 GB.
 
 ### How many words
 
@@ -1458,11 +1472,13 @@ only when the integer words overflow. The solutions from 68 on need 5 or 6, so `
 | ladder_law_fixed_unmixed.csv | `ladder_law_tail.py fixed FILE 12 600 13 75 0.99,0.95,0.9,... --exe=FILE --dd` |
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
 | ladder_law_centers.csv | `ladder_law.py centers DIR` |
+| ladder_inf_high.csv | `ladder_climb.py high OUT LOG` with the states and the log of `I1326-k500-mm5/s110` in the second raw-data repository |
 | ladder_inf_high_floor.csv | `ladder_climb.py floor LOG ...` with the floor logs of I1326-k500-mm5 in the second raw-data repository |
 | ladder_law_forecast.csv | `ladder_law.py forecast --write` |
 | ladder_law_far_forecast.csv | `ladder_law.py far --write` |
 | ladder_inf_forecast.csv | `plot_ladder_inf.py forecast` |
 | ladder_inf_center.csv | `plot_ladder_inf.py center FILES` |
+| ladder_inf_beyond.csv | `plot_ladder_inf.py beyond`: a forecast of the period to solution 100,000, ω² = 1.89506 n + b √n + c with b and c fitted to solutions 50 to 100, stored before any solution above 100 was solved |
 | ladder_law.svg, ladder_inf.svg | `plot_ladder_law.py, plot_ladder_inf.py` |
 
 The files of forecasts stay as they were committed. `--write` on an existing one prints the largest difference instead,

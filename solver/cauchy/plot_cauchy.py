@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """data/cauchy_horizon.svg from data/cauchy_horizon.csv: the exponent at the Cauchy horizon and the wave that runs along it, against D, for every solution.
-A filled dot was solved on two grids in time whose waves agree to 1e-3; a hollow one on one grid so far. A run counts only if the equation it leaves out holds to 1e-9 and its
+The waves of a filled dot's two finest grids in time agree to 1e-3; a hollow one has one grid so far. A run counts only if the equation it leaves out holds to 1e-9 and its
 highest harmonics stay below 1e-5 of the first: too few digits show up there first. The run magnifies what the start's highest harmonics lack, more so at larger D, and two
 grids from one start share that error: above D = 50 a dimension of solutions 4 and up counts only when starts with two numbers of harmonics agree to 1e-3. `table` prints the note's table and writes nothing; `--mutate=noise` lets every run count."""
 import collections
@@ -23,11 +23,12 @@ for r in csv.DictReader(open(os.path.join(HERE, "data", "cauchy_horizon.csv"))):
             at[k] = int(r["bits"]), 1 + float(r["eps"]), math.sqrt(float(r["two_p2"])), float(r["Delta"])
 
 
-def agree(v):
-    return max(abs(q[2] / v[max(v)][2] - 1) for q in v.values()) < 1e-3
+def agree(v, last=2):
+    """the waves of the last finest runs, 0 for all runs"""
+    return max(abs(v[k][2] / v[max(v)][2] - 1) for k in sorted(v)[-last:]) < 1e-3
 
 
-grids = {k: v for k, v in grids.items() if NOISE or k[0] < 4 or k[1] < 50 or len({h for h, _ in v if h}) > 1 and agree(v)}
+grids = {k: v for k, v in grids.items() if NOISE or k[0] < 4 or k[1] < 50 or len({h for h, _ in v if h}) > 1 and agree(v, 0)}
 sols = collections.defaultdict(list)
 for (sol, D), v in sorted(grids.items()):
     _, power, wave, echo = v[max(v)]

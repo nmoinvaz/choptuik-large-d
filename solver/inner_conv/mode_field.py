@@ -11,17 +11,18 @@ The powers 0..J of v and the harmonics |mu| <= M of chi and Q are kept: (lam - L
 M(lam) chi = 0, M = (lam - D) C^-1 (lam - A) - Qb of order N, block Hessenberg in the power (C^-1 the inverse of the truncated product by c), det M = +-det(lam - L).
 
     mode_field.py spectrum STATE --J= --M= --out=DIR [--line=-2.1] [--top=1.05] [--tj=0.7] [--tj_check=0.85] [--procs=1] [--mutate=q|shift]
-    mode_field.py walk STATE --J= --M= --out=DIR --list=SPECTRUM.json [--pieces=48] [--procs=1] [--mutate=scale|drop]
-    mode_field.py check STATE [--mutate=term]
+    mode_field.py spectrum STATE … --start=FORECAST.csv
+    mode_field.py walk STATE --J= --M= --out=DIR --list=SPECTRUM.json [--line=] [--pieces=48] [--procs=1] [--mutate=scale|drop]
+    mode_field.py check STATE [--mutate=term|row]
     mode_field.py table DIR [--csv=data/mode_field.csv] [--check] [--mutate=mode|count|state2]
 
 STATE is a state of the ladder (M J a, omega, then Y_j and Z_j on the odd harmonics).  spectrum takes the dense eigenvalues of L with Re lam > line and
 |Im lam| <= top omega and refines each by Newton on the bordered M(lam), at both radial scalings; it exits 1 unless the three known rates come out at
-lam = -2, -1, 0 (rates L = 0, 1, 2) to 1e-3, no root is found twice and none lies near the top side.  The test field also has -2, -1, 0 at Im = +-omega, which are
+lam = -2, -1, 0 (rates L = 0, 1, 2), those right of the line, to 1e-3, no root is found twice and none lies near the top side.  The test field also has -2, -1, 0 at Im = +-omega, which are
 no spherical modes of dphi (0 is the constant shift of phi, notes/WINDING_MODES.md 3.1); how far those are off is printed, and table needs all three within 1e-3 at both blocks to tell them from spherical ones.  walk is the winding of det M along the rectangle line <= Re <= R, |Im| <= top omega,
 R the largest row sum of L plus 1, and exits 1 unless it is a count equal to the number of listed eigenvalues in the rectangle.  A step is taken as in
 mode_walk_dd.py; repeat a walk with --pieces=96, since a turn of a whole circle between samples is not seen.  Its mutations: scale turns the phase of the
-second scaling, drop takes one eigenvalue from the list.  check compares det M with det(lam - L); its mutation term leaves out a term of M.
+second scaling, drop takes one eigenvalue from the list.  check compares det M with det(lam - L); its mutation term leaves out a term of M, row one of the bound R.
 
 table writes data/mode_field.csv from DIR/sN/spectrum_*.json and walk_*_summary.json.  DIR/sN/state2/ holds the list of another state of solution N (another
 a, J or M) at a block; from solution 8 on it is required, and its spherical rates must be those of the larger block to 1e-3 (mutation state2 moves one):
@@ -40,6 +41,8 @@ import sys
 import time
 
 import numpy as np
+
+from scipy.sparse.linalg import LinearOperator, eigs
 
 import mode_hlu as hlu
 
@@ -159,6 +162,21 @@ class State:
         return z, size
 
 
+    def around(s, z, tj, count=8, basis=48, mutate=""):
+        """the `count` roots of det M nearest to z, by Arnoldi's method on the inverse of the quadratic pencil shifted to z, from one factorization of M(z)"""
+        T = s.pencil(z, tj, mutate)
+        up, dn = s.pencil(z + 1, tj, mutate), s.pencil(z - 1, tj, mutate)
+        up += dn; up /= 2; dn -= up; dn *= -1; up -= T                       # M(z + t) = T + t dn + t^2 up
+        f = hlu.HessLU(T.T.copy(), s.n); del T
+
+        def step(v):
+            p, q = v[:s.N], v[s.N:]
+            return np.concatenate([-f.solve_t(dn @ p + up @ q), p])
+        op = LinearOperator((2 * s.N, 2 * s.N), matvec=step, dtype=complex)
+        w = eigs(op, k=count, ncv=basis, which="LM", tol=1e-10, return_eigenvectors=False, v0=np.random.default_rng(1).standard_normal(2 * s.N) + 0j)
+        return [complex(v) for v in z + 1 / w]
+
+
 W = {}
 
 
@@ -194,33 +212,44 @@ def options(argv):
     return arg, kw
 
 
+def told(z0, z, dz, sd):
+    say(f"  lam {z.real:+.12f} {z.imag:+.12f}i  L {z.real + 2:+.12f}  step {dz:.1e}  scalings {sd:.1e}  from start {abs(z - z0):.1e}")
+
+
 def spectrum(path, kw):
     t0 = time.time()
     J, M = int(kw["J"]), int(kw["M"]); tj, tc = float(kw.get("tj", 0.7)), float(kw.get("tj_check", 0.85))
     line, top = float(kw.get("line", -2.1)), float(kw.get("top", 1.05)); mutate = kw.get("mutate", ""); procs = int(kw.get("procs", 1))
     S = State(path, J, M); om = S.omega
-    L = S.dense(tj, mutate)
-    right = float(np.abs(L).sum(1).max()) + 1
-    say(f"state {path} ({S.sha[:16]}), block ({J}, {M}), order {len(L)}, omega {om!r}")
-    ev = np.linalg.eigvals(L); del L
+    say(f"state {path} ({S.sha[:16]}), block ({J}, {M}), order {2 * S.N}, omega {om!r}")
+    if "start" in kw:
+        right = row_sum(S, tj) + 1
+        ev = gather(S, starts(kw["start"], om, top, line), tj, float(kw.get("reach", 0.7)), mutate)
+    else:
+        L = S.dense(tj, mutate)
+        right = float(np.abs(L).sum(1).max()) + 1
+        ev = np.linalg.eigvals(L); del L
     t1 = time.time()
-    say(f"dense eigenvalues in {t1 - t0:.0f} s")
+    say(f"{len(ev)} roots near the rates of {kw['start']}" if "start" in kw else f"dense eigenvalues in {t1 - t0:.0f} s")
     near = [z for z in ev if z.real > line - 0.2 and abs(abs(z.imag) - top * om) < 0.02 * om]
     cand = sorted((z for z in ev if z.real > line and abs(z.imag) <= top * om), key=lambda z: (-z.real, -z.imag))
     say(f"{len(cand)} with Re > {line} and |Im| <= {top} omega; {len(near)} near the top side")
     with mp.get_context("spawn").Pool(procs, initializer=attach, initargs=(path, J, M)) as pool:
-        got = pool.map(refine, [(z, tj, tc, mutate) for z in cand], chunksize=1)
-    out = []
-    for z0, z, dz, sd in got:
-        out.append(dict(re=z.real, im=z.imag, dense_re=z0.real, dense_im=z0.imag, newton_step=dz, scalings_differ=sd))
-        say(f"  lam {z.real:+.12f} {z.imag:+.12f}i  L {z.real + 2:+.12f}  step {dz:.1e}  scalings {sd:.1e}  from dense {abs(z - z0):.1e}")
+        got = []
+        for g in pool.imap(refine, [(z, tj, tc, mutate) for z in cand]):
+            got.append(g); told(*g)
+    out = [dict(re=z.real, im=z.imag, dense_re=z0.real, dense_im=z0.imag, newton_step=dz, scalings_differ=sd) for z0, z, dz, sd in got]
     zs = [complex(e["re"], e["im"]) for e in out]
-    off = lambda hs: max(min((abs(z - (k + 1j * h * om)) for z in zs), default=np.inf) for k in KNOWN for h in hs)
+    off = lambda hs: max((min((abs(z - (k + 1j * h * om)) for z in zs), default=np.inf) for k in KNOWN if k > line for h in hs), default=0.0)
     miss, copies = off((0,)), off((-1, 1))
     twice = sum(abs(z - w) < 1e-6 for i, z in enumerate(zs) for w in zs[:i])
     ok = miss < 1e-3 and not twice and not near
+    if "start" in kw:
+        far = [z for z in zs if z.real <= line or abs(z.imag) > top * om]
+        say(f"largest way from a start {max(abs(z - z0) for z0, z, _, _ in got):.1e}, largest last step {max(dz for _, _, dz, _ in got):.1e}; {len(far)} left the window")
+        ok = ok and not far and max(dz for _, _, dz, _ in got) < 1e-6
     res = dict(state=os.path.basename(path), state_sha256=S.sha, J=J, M=M, order=2 * S.N, tj=tj, tj_check=tc, line=line, top=top, right=right, omega=om,
-               mutate=mutate, known_missed_by=float(miss), copies_missed_by=float(copies), found_twice=int(twice), near_top=len(near), eigen=out, dense_seconds=t1 - t0, seconds=time.time() - t0, ok=ok)
+               mutate=mutate, known_missed_by=float(miss), copies_missed_by=float(copies), found_twice=int(twice), near_top=len(near), start=os.path.basename(kw.get("start", "")), eigen=out, dense_seconds=t1 - t0, seconds=time.time() - t0, ok=bool(ok))
     os.makedirs(kw["out"], exist_ok=True)
     stem = f"{kw['out']}/spectrum_J{J}_M{M}{('_' + mutate) if mutate else ''}"
     json.dump(res, open(stem + ".json", "w"), indent=1)
@@ -229,14 +258,57 @@ def spectrum(path, kw):
     return 0 if ok else 1
 
 
+def gather(S, shifts, tj, reach, mutate=""):
+    """the roots within `reach` of the shifts with Im >= 0, one `around` for each shift that no root found before lies within 0.05 of, and their conjugates;
+    M is singular at a known rate, so it is factorized 0.01 + 0.01i beside a shift"""
+    found = []
+    for z in sorted((z for z in shifts if z.imag >= 0), key=lambda z: (-z.real, z.imag)):
+        if any(abs(z - w) < 0.05 for w in found):
+            continue
+        t = time.time()
+        new = [w for w in S.around(z + 0.01 + 0.01j, tj, mutate=mutate) if abs(w - z) < reach and not any(abs(w - v) < 1e-4 for v in found)]
+        found += new
+        say(f"  near L {z.real + 2:.3f} {z.imag:+.3f}i, {time.time() - t:.0f} s: " + ", ".join(f"{w.real + 2:.6f} {w.imag:+.6f}i" for w in new))
+    return found + [w.conjugate() for w in found if w.imag > 1e-6 and not any(abs(w.conjugate() - v) < 1e-4 for v in found)]
+
+
+def starts(file, om, top, line):
+    """with --start the dense eigenvalues are not made: the roots are looked for near the rates L of a table (columns rate, swing), at their conjugates, all mod 2 i omega,
+    and at the known rates.  Nothing says then that the list is whole: the count of `walk` does"""
+    with open(file, newline="") as f:
+        zs = [complex(float(r["rate"]) - 2, float(r["swing"])) for r in csv.DictReader(f)]
+    out = [complex(k, h * om) for k in KNOWN if k > line for h in (0, -1, 1)]
+    for z in zs:
+        for w in (z, z.conjugate()):
+            out += [v for v in (w + 2j * om * k for k in range(-3, 4)) if abs(v.imag) <= top * om]
+    return out
+
+
+def row_sum(S, tj, mutate=""):
+    """the largest row sum of |L|, a power at a time"""
+    J, n, im = S.J, S.n, 1j * S.mu * S.omega
+    most = 0.0
+    for j in range(J + 1):
+        diag = 2 * (j - 1) / tj if j and mutate != "row" else 0.0
+        i = np.arange(j + 1)
+        up = np.abs(S.c[j - i] * (tj ** (i - j))[:, None, None]).sum((0, 2))
+        i = np.arange(1, min(j + 2, J + 1))
+        q = S.c[S.k(j - i + 1)] - 2 * S.c[S.k(j - i)] + S.c[S.k(j - i - 1)]
+        low = np.abs((2 * i / S.a * tj ** (i - j))[:, None, None] * q).sum((0, 2))
+        most = max(most, float((np.abs(2 * j + im) + diag + up).max()), float((np.abs(2 * j + 1 + im) + diag + low).max()))
+    return most
+
+
 def walk(path, kw):
     t0 = time.time()
     ref = json.load(open(kw["list"]))
     J, M = int(kw.get("J", ref["J"])), int(kw.get("M", ref["M"])); tj, tc = ref["tj"], ref["tj_check"]
-    line, top, right = ref["line"], ref["top"], ref["right"]; mutate = kw.get("mutate", ""); procs = int(kw.get("procs", 1))
+    line, top, right = float(kw.get("line", ref["line"])), ref["top"], ref["right"]; mutate = kw.get("mutate", ""); procs = int(kw.get("procs", 1))
     S = State(path, J, M); om = S.omega
     if ref["state_sha256"] != S.sha or (J, M) != (ref["J"], ref["M"]) or ref["mutate"]:
         raise SystemExit("--list is of another state or block, or of a mutated run")
+    if line < ref["line"]:
+        raise SystemExit("--line is left of the list's own line")
     pieces = int(kw.get("pieces", 48))
     ytop = top * om
     listed = sum(e["re"] >= line and abs(e["im"]) <= ytop for e in ref["eigen"]) - (mutate == "drop")
@@ -247,7 +319,7 @@ def walk(path, kw):
                     left=[complex(line, ytop * i / pieces) for i in range(pieces, -1, -1)])
     head = dict(state_sha256=S.sha, J=J, M=M, tj=tj, tj_check=tc, line=line, right=right, top=top, mutate=mutate)
     os.makedirs(kw["out"], exist_ok=True)
-    stem = f"{kw['out']}/walk_J{J}_M{M}_p{pieces}{('_' + mutate) if mutate else ''}"
+    stem = f"{kw['out']}/walk_J{J}_M{M}_p{pieces}{f'_line{line:g}' if 'line' in kw else ''}{('_' + mutate) if mutate else ''}"
     cache, path_points = {}, stem + ".jsonl"
     if os.path.exists(path_points):
         with open(path_points) as f:
@@ -317,9 +389,10 @@ def check(path, kw):
     """det M(z) against det(z - L), the sign apart, on a small block at both scalings"""
     mutate = kw.get("mutate", "")
     S = State(path, 12, 7)
-    worst = 0.0
+    worst = rows = 0.0
     for tj in (0.7, 1.0):
         L = S.dense(tj)
+        rows = max(rows, abs(np.abs(L).sum(1).max() / row_sum(S, tj, mutate) - 1))
         for z in (-2.1 + 0.5j, 0.3 + 4j, 2 + 1j, 7 - 3j):
             s1, l1 = np.linalg.slogdet(z * np.eye(len(L)) - L)
             s2, l2 = np.linalg.slogdet(S.pencil(z, tj, mutate))
@@ -327,8 +400,8 @@ def check(path, kw):
             T = S.pencil(z, tj, mutate).T.copy()
             r2 = np.exp(hlu.HessLU(T, S.n).logdet() - l1) / s1
             worst = max(worst, abs(r - 1), abs(r2 - 1))
-    say(f"det M(z) / det(z - L) - 1: at most {worst:.1e} over 8 points")
-    ok = worst < 1e-9
+    say(f"det M(z) / det(z - L) - 1: at most {worst:.1e} over 8 points; largest row sum against the full matrix's: {rows:.1e}")
+    ok = worst < 1e-9 and rows < 1e-12
     say(("PASS" if ok else "FAIL") + " check" + (f" (mutation {mutate})" if mutate else ""))
     return 0 if ok else 1
 

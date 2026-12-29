@@ -529,7 +529,8 @@ impl<const F: usize, const I: usize, const N: usize> Num for Fix<F, I, N> {
     type Acc<S: Simd> = [Fixed<F, I>; W];
     type F<'a, S: Simd> = Lanes<'a, Fixed<F, I>>;
     const ZERO: Self::Block = [Fixed::ZERO; W];
-    const TOP: i32 = 64 * I as i32 - 68;
+    // the growth between two eliminations comes off the fraction words, so more than 4 integer words serve only a large step
+    const TOP: i32 = 64 * (if I < 4 { I } else { 4 }) as i32 - 68;
     const DIGITS: usize = 19 * F + 4;
     const SOLVED: f64 = 1e-20;
     const TRUNCATES: bool = true;

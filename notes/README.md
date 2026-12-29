@@ -14,8 +14,12 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
 | [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | The echoing solutions from their past light cone to their future one (the Cauchy horizon) |
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
+| [CENTER_SHIFT.md](CENTER_SHIFT.md) | Is a miss a phase that one region adds? The period law and the growing-rate chain (#1326) |
+| [CHAIN_BEND.md](CHAIN_BEND.md) | The bend of the growing-rate chain at D = ∞ (#1326) |
+| [CHAIN_FINITE_D.md](CHAIN_FINITE_D.md) | The growing rates of solutions 2 to 5 at finite D (#1326) |
 | [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
 | [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
+| [CONNECTION_LAWS.md](CONNECTION_LAWS.md) | One exponent at every light cone, and what it ties together (#1326) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
 | [CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) | The echoing solution as a convergent series at the center (#361) |
 | [CORRECTOR_BASIN.md](CORRECTOR_BASIN.md) | The corrector's basin: Kantorovich estimates of the chain's attempts (#655) |
@@ -26,6 +30,8 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [DINF_FITS.md](DINF_FITS.md) | The fits for Delta at infinite D: analyticity, the f64 limit, the transseries test and the data range |
 | [DINF_WINDOW.md](DINF_WINDOW.md) | Δ∞ with the fit window to D = 67.77 (#1189 part 1) |
 | [DIRECTION_REVIEW.md](DIRECTION_REVIEW.md) | which lines can still produce a discovery, and what has not been tried |
+| [DOTS_MOVE.md](DOTS_MOVE.md) | Moving pictures of the growth dots as D falls (#1326) |
+| [DOT_SLOPE.md](DOT_SLOPE.md) | The first slopes of the growth dots from D = ∞ (#1326) |
 | [D_UNIFORM_QUESTIONS.md](D_UNIFORM_QUESTIONS.md) | questions 3 and 4 of #1128 (what RT's quadratic form gives, and a reduction near the horizon) |
 | [ECHO_ANALOGUES.md](ECHO_ANALOGUES.md) | Echo analogues in other fields: discrete self-similarity, log-periodicity and the Hopf route |
 | [ECHO_LADDER.md](ECHO_LADDER.md) | The ladder of echoing solutions near D 46 (#1326) |
@@ -73,6 +79,8 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LARGE_D_WALL.md](LARGE_D_WALL.md) | Why the continuation stalls at large D: the weak directions, the drop-offs and the horizon-series wall |
 | [LAYER_B_DOCS.md](LAYER_B_DOCS.md) | Layer B documentation pass (2026-10-22) |
 | [LEAN_REVIEW_1077.md](LEAN_REVIEW_1077.md) | independent review of the Lean Krawczyk step (#1077) |
+| [LIGHT_MOVIE.md](LIGHT_MOVIE.md) | Moving pictures of light near the middle of solution 1 around D = 3.5 (#1335) |
+| [LIGHT_RAYS.md](LIGHT_RAYS.md) | Do circling light rays set the ringing of waves on the echoing solutions? (#1326, #1335) |
 | [LIMIT_CURVE_CENTER.md](LIMIT_CURVE_CENTER.md) | The first correction of the echoing wave's center, and what it does to the period law (#1326) |
 | [LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) | What limit_next.py leaves over: the size a_k and the phase b(ω) (#1326) |
 | [LIMIT_CURVE_MISS.md](LIMIT_CURVE_MISS.md) | What the period law still misses (#1326) |
@@ -97,11 +105,17 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_MATH_REVIEW.md](LOW_D_MATH_REVIEW.md) | an independent review of log_colloc.py and its rows (#1326) |
 | [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
+| [MISS_SHAPES.md](MISS_SHAPES.md) | Does the shape of the misses help the other calculations? (#1326) |
 | [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |
-| [MODES_6_7.md](MODES_6_7.md) | Growing modes of echoing solutions 6 to 10 at D = ∞, counted on a test field (#1330) |
+| [MODES_6_7.md](MODES_6_7.md) | Growing modes of echoing solutions 6 to 11 at D = ∞, counted on a test field (#1330) |
 | [MODES_FINITE_D.md](MODES_FINITE_D.md) | Growing modes of echoing solutions 2 to 5 at finite D (#1326) |
+| [MODES_FINITE_D_DD.md](MODES_FINITE_D_DD.md) | Solution 5's growing rates at D 35.5 to 49.8 in double-double, and where its first pair meets (#1326) |
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
+| [MODE_FIELD_DD.md](MODE_FIELD_DD.md) | The test field's growing rates in double-double (#1326) |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
+| [MODE_REACTION.md](MODE_REACTION.md) | The metric's reaction on the shift map at finite D (#1326) |
+| [MODE_TONES.md](MODE_TONES.md) | The growth dots as tones of the echo-averaged background (#1326) |
+| [MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) | Do the tones of the averaged background meet at finite D? (#1326) |
 | [MODE_ZEROS.md](MODE_ZEROS.md) | do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13) |
 | [MULTIDOUBLE_AUDIT.md](MULTIDOUBLE_AUDIT.md) | What of hp could move into multidouble (audit of 2026-11-04) |
 | [NEAR_SECOND.md](NEAR_SECOND.md) | can a collapse be evolved near the second echoing solution? (#1331, step 1) |
@@ -127,6 +141,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [P6_scope.md](P6_scope.md) | P6 scoping note: uniformity in the number of harmonics |
 | [P7_scope.md](P7_scope.md) | P7 scoping note: what Corollary C needs, and the RT system at D 40.02 |
 | [PADE_FAR_END.md](PADE_FAR_END.md) | The Borel geometry of S₁ from 23 coefficients: the far end (#547), and chord against arc (#548) |
+| [PAIR_PULL.md](PAIR_PULL.md) | How the two lowest swinging growth rates pull each other together |
 | [PAPERS_AUDIT.md](PAPERS_AUDIT.md) | The papers: what each claims, what still holds, and what to print |
 | [PAPERS_OLD.md](PAPERS_OLD.md) | The two old papers, item by item: what was new, and is there a paper left in it |
 | [PAPER_CROSSCHECK.md](PAPER_CROSSCHECK.md) | Cross-check of the physics and mathematics papers |
@@ -134,6 +149,8 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PAPER_FIXES.md](PAPER_FIXES.md) | Fixes applied to the two papers from notes/PAPER_CROSSCHECK.md |
 | [PAPER_MATH_REVIEW.md](PAPER_MATH_REVIEW.md) | Referee's report on paper/math (draft of December 2026) |
 | [PAPER_PHYSICS_REVIEW.md](PAPER_PHYSICS_REVIEW.md) | Referee's report on paper/physics (draft of December 2026) |
+| [PERIOD_ALL.md](PERIOD_ALL.md) | One formula for the period of every echoing solution (#1326) |
+| [PERIOD_EVERY.md](PERIOD_EVERY.md) | One formula for the period of every echoing solution, 1 to 50, from low D up (#1326) |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
 | [POINTS_1326s3.md](POINTS_1326s3.md) | The third echoing solution below D 14 (#1326) |
 | [POINTS_1326s34.md](POINTS_1326s34.md) | Solutions 3 and 4 at 48 points, D 50 to 519 (#1326) |
@@ -150,9 +167,14 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REDUCED_CUBIC.md](REDUCED_CUBIC.md) | The strong-row term S of the reduced cubic at the D 242.5 starts (#528) |
 | [REFEREE_SIM.md](REFEREE_SIM.md) | Referee simulation: "Choptuik's echo period at large dimension" |
 | [REF_CHECK.md](REF_CHECK.md) | Reference check: paper, README, PROOF.md |
+| [REPORT_1326d.md](REPORT_1326d.md) | #1326 task d (dh370): the second echoing solution, form S walk from D 50 to D 7 |
+| [REPORT_1326hi.md](REPORT_1326hi.md) | #1326: solutions 4 and 5 walked up to large D (mm5, 2026-12-24) |
+| [REPORT_1326n.md](REPORT_1326n.md) | #1326 third and fourth solutions, growing modes (dh610, 2026-12-24, stopped at the 13:00 UTC cap) |
 | [REPRODUCTION.md](REPRODUCTION.md) | Reproduction test of the README's commands |
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
+| [RING_WAVES.md](RING_WAVES.md) | Do waves with many lobes grow around the light ring of solution 1? (#1335) |
+| [RING_WAVES_CAUSE.md](RING_WAVES_CAUSE.md) | What feeds the growth of waves on solution 1 at D = 3.5, where no light circles? (#1335) |
 | [RT_FORMULATION.md](RT_FORMULATION.md) | the Reiterer–Trubowitz formulation of arXiv:2611.07007, evaluated for the large-D chain |
 | [RT_LARGE_D.md](RT_LARGE_D.md) | Reiterer–Trubowitz's equations at large D: the lost digits and the cure (#1328) |
 | [RT_LOW_END.md](RT_LOW_END.md) | Δ of the first solution down to D 3.0000056 |
@@ -181,6 +203,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md) | The third echoing solution below D 45 (#1326, #1328) |
 | [THRESHOLD_THEOREM.md](THRESHOLD_THEOREM.md) | Threshold of collapse: what a theorem for solution 1 would need (#1334) |
 | [THRESHOLD_THEOREM_REVIEW.md](THRESHOLD_THEOREM_REVIEW.md) | Review of THRESHOLD_THEOREM.md against the three papers (#1334) |
+| [TURNOVER.md](TURNOVER.md) | Why each solution leaves the common curve near D = 3, and how steep a curve can get (#1326) |
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |
 | [WINDING_MODES.md](WINDING_MODES.md) | Echoing solutions whose scalar also grows per echo: the equations and the branch test (#1333) |
 | [YANG_MILLS_AI.md](YANG_MILLS_AI.md) | Yang–Mills results made with AI, 2024–2026, and what they mean for this project |

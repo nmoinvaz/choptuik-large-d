@@ -4,7 +4,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.DiffContOnCl
 
 /-!
-# `hcurv` from the numbers at the nodes (`nk_point.py:360` `curvature`; #1329, leancurv, row 102)
+# `hcurv` from the numbers at the nodes (`nk_point.py` `curvature`; #1329, leancurv, row 102)
 
 `box_certificate` asks for a second-derivative bound `‖X′(e) (F′(x) − F′(x₀))‖ ≤ C ‖x − x₀‖` on the ball of radius `r` about the center at every real `e`. The program gets `C`
 from Cauchy's estimate: `F = lin − (K, 0)`, `K(y) = A_ω(G(y))`; `X′K` is bounded by `M = XA k G` on the ball of radius `r₂` (`k = 1/(1 − r₂/w₀)`, `G` from `grow` at the reach `r₂`),
@@ -450,7 +450,7 @@ theorem Fmap_eq (e : ℝ) (z : S ρ × ℂ) : Fmap ρ e z = linF ρ z - (Kt ρ e
   unfold Fmap Fgen linF Kt
   ext <;> simp
 
-/-- **`hcurv` from the numbers at the nodes** (nk_point.py:360 `curvature`). `F = lin − (K, 0)`, `X′K` is bounded by `M = XA/(1 − r₂/wlow) · Gn` on the ball of radius `r₂`
+/-- **`hcurv` from the numbers at the nodes** (nk_point.py `curvature`). `F = lin − (K, 0)`, `X′K` is bounded by `M = XA/(1 − r₂/wlow) · Gn` on the ball of radius `r₂`
 about the center (`hXA_odd_c`, `reach_at`), differentiable there (`FieldContr`, `hasFDerivAt_Fmap`), and Cauchy (`second_diff_cauchy`) gives
 `‖X′(F′(x) − F′(x₀))‖ ≤ M/ρ₁² ‖x − x₀‖` with `ρ₁ = (r₂ − r)/2`. `r₂` is a free radius with `r < r₂ < R′`, `r₂ < wlow`; `harith` is the program's `C`
 (`4 XA k Gn/(r₂ − r)²`, `k = 1/(1 − r₂/wlow)`). -/

@@ -211,7 +211,9 @@ last three are read by hand.
   64). A false root keeps it: the one known for solution 2, at D 3.43, has 0.23.
 
 By these rules 69 of solution 3's points count, D 9.1 to 3.0017 (`hp/data/points_rt_third.csv`). Below D 3.05 each has
-its own second value or lies between two that have one. The lowest points:
+its own second value or lies between two that have one. `python3 solver/rt/rt_walk_compare.py
+hp/data/points_rt_third.csv --solution=3` checks a walk's rows against the series rows at their D and against the
+polynomial through the four rows before them (exit 0; `--mutate=shift` exits 1). The lowest points:
 
 | D | points | Δ | constraint | second setting off by | its constraint | 192 points off by | their constraint | off the polynomial in ln(D - 3) | seconds |
 |---|---|---|---|---|---|---|---|---|---|

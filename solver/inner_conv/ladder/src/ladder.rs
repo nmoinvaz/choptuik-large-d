@@ -964,12 +964,11 @@ pub fn newton_step<N: Num>(
     let (mut count, mut grown) = (0, 0.0);
     for k in 0..=j {
         parallel(threads, parts, |r| linear(t, v, r, k, w, r1, r2));
-        let mut top = 0.0;
-        for r in parts.iter() {
-            for &x in &r.y[k + 1] {
-                top = top_of(top, mag::<N>(x));
-            }
-        }
+        let largest = |r: &Run<N>| r.y[k + 1].iter().fold(0.0, |a, &x| top_of(a, mag::<N>(x)));
+        // the last part carries the step's own size, which no elimination takes away
+        let own = largest(&parts[m]);
+        let growth = parts[..m].iter().fold(0.0, |a, r| top_of(a, largest(r)));
+        let top = top_of(own, growth);
         if let Some(bits) = N::INTEGER_BITS {
             if top > 2f64.powi(bits - 24) {
                 return Err(TooLarge(format!(
@@ -978,7 +977,8 @@ pub fn newton_step<N: Num>(
                 )));
             }
         }
-        if k < j && top > 2f64.powi(N::TOP) {
+        let room = N::INTEGER_BITS.map_or(N::TOP, |bits| bits - 68);
+        if k < j && (growth > 2f64.powi(N::TOP) || own > 2f64.powi(room)) {
             eliminate(t, parts, k, o, threads)?;
             count += 1;
             grown += top.log10();

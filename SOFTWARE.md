@@ -367,7 +367,7 @@ The tree above names the main files. The table below lists every folder that hol
 
 | folder | files | what it holds |
 |---|---|---|
-| `hp/` | 472 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/` | 476 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
 | `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
 | `hp/data/` | 1 | How close an ingoing ray comes to closing, against D (ingoing_ray.csv, written by hp/ingoing_ray.py table), and each solution's extrapolation to D = 3. |
 | `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
@@ -396,7 +396,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `hp/review/` | 10 | Review RV2: audit of hp/data/delta_dd.csv against the run files it is built from. |
 | `hp/src/` | 24 | Double-double DSS solver kernel. |
 | `hp/trackb2/` | 45 | B2's real problem (no manufactured source) solved by plain Newton from a stored full solve resampled to M 8 (stored_start.py), #1154 step 0 … |
-| `lean/review/` | 66 | Reads the output of `lean MustFail_*.lean` and reports each `wrong_` theorem without an error, and errors that are not from a wrong statement (unknown … |
+| `lean/review/` | 76 | Reads the output of `lean MustFail_*.lean` and reports each `wrong_` theorem without an error, and errors that are not from a wrong statement (unknown … |
 | `lean/tools/` | 5 | Write a Krawczyk instance as a Lean file of exact rationals for DSS/Krawczyk.lean (#1077). |
 | `matter/sigma_ms/` | 13 | A chain of run_eta.py runs in eps = 1/eta at one M: each coupling seeded by the secant through the two previous states (the first two from a given state and … |
 | `matter/sigma_ms/python/sigmams/` | 1 | The sigma-model DSS kernel on multishoot (matter/sigma_ms): Solver and isa. |
@@ -434,7 +434,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
-| `solver/inner_conv/` | 294 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
+| `solver/inner_conv/` | 302 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
 | `solver/inner_conv/ladder/src/` | 8 | Newton's iteration for the convergent center series at finite D. |
 | `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
 | `solver/inner_pert/` | 41 | The D = infinity amplitude of the finite-D states against the selection's (agent-comms#54, notes/EEG_PROFILE.md 3.5.1). |
@@ -448,7 +448,8 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
 | `solver/matter/` | 149 | Every published value of matter/published_values.csv against ours, in matter/published_compare.csv. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 66 | center.py: the center series of an echoing solution at D = infinity on a grid in theta, with the plane curve built from it (#1326). |
+| `solver/newmath/` | 115 | center.py: the center series of an echoing solution at D = infinity on a grid in theta, with the plane curve built from it (#1326). |
+| `solver/newmath/review/front_slope/` | 7 | cert_scaled.py: front_slope_cert.py with the r1 term of its right side multiplied by a factor, to see whether the enclosure moves as the center does (#1326 … |
 | `solver/proof/` | 248 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
 | `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |
 | `solver/proof/capd_flow/` | 7 | Start sets of capd_flow for the point certificate's path at M harmonics, and the certified state further along the start ray that a run's first leg is … |
@@ -462,6 +463,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/proof/review_365/` | 3 | The weight e^{pi \|mu\| omega / 2} at the arc to the anti-Stokes line (P6_scope.md 9.1, 9.3 item 4; #365). |
 | `solver/proof/review_366/` | 5 | Issue #366 review of B8's arc mode (proof/B8_arc_review.md): its scripts and runner. |
 | `solver/proof/review_39/` | 9 | A double-precision control of lemma 6a's stored backward enclosure B (#39 review; NOT rigorous). |
+| `solver/proof/review_413/` | 1 | Review of #413: a second enclosure of G_slow^-1 that shares no code with lemma6_jump_M.inv_precond, and its comparison with inv_precond's on stored B files. |
 | `solver/proof/review_867/` | 4 | Review of fixed_point_M_b.py (#867), check K4: the precision at which the command line reads its point. |
 | `solver/proof/review_894/` | 1 | Review of lemma LC's matrix floor (#894): b8m_lc.lipschitz writes every entry of the Lipschitz matrix below --lipfloor (1e-50) as the floor (#891). |
 | `solver/proof/review_a3/` | 4 | Review A3, check K3: the inclusions that Theorem A(3) (proof/A_lemmas_M.md sections 6-7) needs between the point certificate's parallelepiped P and the boxes … |
@@ -470,7 +472,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/proof/review_p2c/` | 13 | P2c review (#1019): Lemma B5(1) (B5_inner.md sections 1-4) recomputed independently (P2_remaining.md section 6). |
 | `solver/proof/review_p6/` | 8 | PC1 of notes/P6_route3_review.md: the review's model against amp_flint.py's own passes and S_at. |
 | `solver/quadform/` | 5 | Algebraic approximants of Delta(D) fitted to points: sum_k A_k(eps) Delta^k = 0, eps = 1 / (D - 2). |
-| `solver/rt/` | 80 | The map from our gauge (hp/src/model.rs: x, tau, p, m, a, c, Delta) to the Reiterer-Trubowitz gauge (t, xi, mu, omega_i), applied to an hp state. |
+| `solver/rt/` | 81 | The map from our gauge (hp/src/model.rs: x, tau, p, m, a, c, Delta) to the Reiterer-Trubowitz gauge (t, xi, mu, omega_i), applied to an hp state. |
 | `solver/rt/review/` | 9 | d1_check4.py [--mutate]: my own warped-product reduction of Ric = 2 dphi dphi, box phi = 0 in the (tau, xi) gauge of Reiterer-Trubowitz (1203.3766), n = D-2 … |
 | `solver/rt/shoot/examples/` | 3 |  |
 | `solver/rt/shoot/src/` | 7 | Command line of the RT shooting solver (solver/rt/shoot, the equations in `eqs`). |

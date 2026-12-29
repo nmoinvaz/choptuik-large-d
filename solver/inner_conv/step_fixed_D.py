@@ -6,6 +6,8 @@
     python3 solver/inner_conv/step_fixed_D.py planted [--mutate=refuse|truth]   known limits through the same code, and lists with none
     python3 solver/inner_conv/step_fixed_D.py guess                step(j) - s against the least d of the plateau (data/plateau.csv)
                                                 against a plain power of 1/k: rms of each fit (data/step_fixed_D_guess.csv)
+    python3 solver/inner_conv/step_fixed_D.py turn [--out=FILE] [--mutate=turn]   steps between solutions solved at the same D, no
+                                                spline: do they fall or rise with k (data/step_fixed_D_turn.csv)
 Exit 1 when a check fails.  Needs numpy and scipy only (float64).
 
 The limit.  Steps t_j for j >= KMIN, at k = j + 1/2.  Two ways, both on the last four steps:
@@ -173,8 +175,38 @@ def ratios():
     return out
 
 
+def trend(t, e):
+    """falls, rises, turns (falls, then rises) or unclear, for steps t with errors e; a change inside its error is unclear"""
+    s = [0 if abs(b - a) <= ea + eb else (1 if b > a else -1) for a, b, ea, eb in zip(t, t[1:], e, e[1:])]
+    if 0 in s or s != sorted(s): return "unclear"
+    return "falls" if s[-1] < 0 else "rises" if s[0] > 0 else "turns"
+
+
+def turn(out):
+    known = [([3, 2, 1.5, 1.2], "falls"), ([1, 2, 2.5, 2.7], "rises"), ([3, 2, 1.9, 2.1], "turns"), ([3, 2, 2.0005, 2.1], "unclear"), ([1, 2, 1.5, 1.7], "unclear")]
+    if mutate == "turn": known[0][0][3] = 1.7
+    bad = [k for k, v in known if trend(k, [1e-3] * 4) != v]
+    print("planted lists: " + (f"FAIL {bad}" if bad else f"all {len(known)} read as planted"))
+    P = {}
+    for r in csv.DictReader(open(CSV_ALL)):
+        if r["best"] == "1" and r["D"] != "inf" and r["grade"] == "solved" and 10 <= float(r["D"]) <= 32: P.setdefault(float(r["D"]), {})[int(r["solution"])] = (float(r["Delta"]), float(r["error"] or 0))
+    rows = []
+    for D in sorted(P):
+        ks = sorted(P[D]); run = [ks[-1]]
+        while run[0] - 1 in P[D] and run[0] > KMIN: run.insert(0, run[0] - 1)
+        if len(run) < 4: continue
+        c = (D - 2) ** 1.5; t = [(P[D][b][0] - P[D][a][0]) * c for a, b in zip(run, run[1:])]; e = [(P[D][b][1] + P[D][a][1]) * c for a, b in zip(run, run[1:])]
+        v = trend(t, e); i = int(np.argmin(t))
+        rows.append([f"{D:g}", run[0], run[-1], " ".join(f"{x:.5f}" for x in t), f"{max(e):.1e}", f"{run[i]}-{run[i + 1]}" if v == "turns" else "", v])
+        print(f"D {D:<6g} solutions {run[0]}-{run[-1]}: " + " ".join(f"{x:.4f}" for x in t) + f"  (error {max(e):.0e})  {v}" + (f", least at {run[i]}-{run[i + 1]}" if v == "turns" else ""))
+    if out and not mutate:
+        with open(out, "w", newline="") as fh: w = csv.writer(fh, lineterminator="\n"); w.writerow(["D", "first", "last", "steps_times_n15", "largest_error", "least_step", "trend"]); w.writerows(rows)
+    return bool(bad)
+
+
 if __name__ == "__main__":
     o = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+    if "turn" in sys.argv: sys.exit(1 if turn(o.get("out", f"{HERE}/data/step_fixed_D_turn.csv")) else 0)
     if "planted" in sys.argv: sys.exit(1 if planted() else 0)
     if "guess" in sys.argv: guess(); sys.exit(0)
     if "ratios" in sys.argv: ratios(); sys.exit(0)

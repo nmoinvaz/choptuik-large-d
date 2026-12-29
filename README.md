@@ -51,7 +51,7 @@ it is.
 | [Toward D = 3](#below-d--4-and-the-limit-d--3) | Δ has a minimum near D = 3.0011 and rises below it | numerical evidence; the limit is open |
 | [At the Cauchy horizon](#past-the-light-cone) | the field's slope stays finite for D ≥ 4, not below | numerical evidence |
 | [Further echoing solutions](#further-echoing-solutions) | ten more, each at every D from 56 up | numerical evidence |
-| [Growing modes of solution n](#further-echoing-solutions) | 2n − 1 at D = ∞, for n = 1 to 10 | certified for n = 1 and 2; else numerical evidence |
+| [Growing modes of solution n](#further-echoing-solutions) | 2n − 1 at D = ∞, for n = 1 to 11 | certified for n = 1 and 2; else numerical evidence |
 | [Solutions without an echo](#solutions-without-an-echo) | infinitely many at every real D > 3 | computer-assisted proof |
 | [Their drift rates](#solutions-without-an-echo) | one formula for every D | numerical evidence |
 | [Why Δ∞ has its value](SELECTION.md) | the selection rule | conjecture; certified for a model with one harmonic |
@@ -309,14 +309,14 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 |---|---|---|
 | 2 | 3.00009, with preliminary points to 3.00005 | 12 |
 | 3 | 3.0017 | 16 |
-| 4 | 5.08 | 22 |
+| 4 | 5 | 22 |
 | 5 | 6.25 | 46 |
-| 6 | 8 | 46 |
-| 7 | 10.9 | 56 |
-| 8 | 14.9 | 56 |
-| 9 | 19 | 56 |
-| 10 | 20.5 | 56 |
-| 11 | 24 | 56 |
+| 6 | 7.4 | 46 |
+| 7 | 9.7 | 56 |
+| 8 | 11.6 | 56 |
+| 9 | 17.7 | 56 |
+| 10 | 18 | 56 |
+| 11 | 20 | 56 |
 
 [![Every solved point of the 11 solutions by dimension, colored by the method that solved it, with one lane per solution](hp/data/solutions_by_method_small.svg)](hp/data/solutions_by_method.svg)
 
@@ -329,10 +329,10 @@ The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 
 solved, and their periods fall to 0.4076 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),
 [notes/ECHO_LADDER.md](notes/ECHO_LADDER.md)).
 
-**Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 10: 1, 3, 5, … 19 (certified for 1 and
+**Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 11: 1, 3, 5, … 21 (certified for 1 and
 2, numerical evidence for the others, [notes/MODES_6_7.md](notes/MODES_6_7.md)). One of them grows at the rate 2, and
-each solution has one more oscillating pair than the last. Why, and whether it goes on, is not known. At finite D only
-solutions 1 and 2 were counted: one and three.
+each solution has one more oscillating pair than the last. Why, and whether it goes on, is not known. The
+counts of solutions 1 to 5 are the same at every D tried from 105 to 1,468.
 
 The number says how many quantities must be tuned to reach a solution. A family of collapses with one tuned strength
 reaches solution 1 only, which is why simulations find Choptuik's solution and not the others.

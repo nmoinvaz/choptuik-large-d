@@ -476,6 +476,7 @@ target DSS.NKConcrete.wrong_BoxHyp_local_cont DSS.NKConcrete.BoxHyp.local_cont
 unbroken DSS.NKAlgebra.Fin1.ext_iff instance
 unbroken DSS.NKAlgebra.Fin1.instNormOneClass instance
 unbroken DSS.NKAlgebra.instCompleteSpaceEOdd instance
+unbroken DSS.NKHypCurv3.instNormOneS instance
 unbroken DSS.NKAlgebra.weight_wt instance
 
 # leanwhole Rows 58-60 (#1329 part 3): the controls are the theorems about the zero n = 4 of S, a_j(4) = 0 for j >= 2 (S(4) = 0)
@@ -496,3 +497,17 @@ target DSS.EchoFreeCenter.wrong_Ok_X DSS.EchoFreeCenter.Ok.X
 target DSS.EchoFreeCenter.wrong_Ok_mul DSS.EchoFreeCenter.Ok.mul
 target DSS.EchoFreeCenter.wrong_Ok_pow2 DSS.EchoFreeCenter.Ok.pow2
 target DSS.EchoFreeCenter.wrong_Ok_deriv DSS.EchoFreeCenter.Ok.deriv
+
+# hook-1129 HookDefect.lean (#1129, H3): MustFail1129 breaks the product and the defect lemmas; the others are its sums, constants and recurrence steps.
+control DSS.HookDefect.not_affine_sq sharpness of the lemmas (kappa^2 is not affine)
+control DSS.HookDefect.cauchy_not_affine_at_two_mul sharpness of 2N
+control DSS.HookDefect.defect_eq_needs_vanishing the vanishing hypothesis is needed
+unbroken DSS.HookDefect.affine_const hook-1129
+unbroken DSS.HookDefect.affine_add hook-1129
+unbroken DSS.HookDefect.affine_const_mul hook-1129
+unbroken DSS.HookDefect.affine_mul_const hook-1129
+unbroken DSS.HookDefect.affine_sum hook-1129
+unbroken DSS.HookDefect.hook_start hook-1129
+unbroken DSS.HookDefect.recomputed hook-1129
+unbroken DSS.HookDefect.lt_or_lt_of_add_lt_two_mul hook-1129
+unbroken DSS.HookDefect.cauchy3_hookedAffine hook-1129

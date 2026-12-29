@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="790" viewBox="0 0 860 790" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="860" height="790" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Solution 12 landed on its forecast, all eleven dots</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Each dot is one way solution 12 can grow. The crosses were stored before the result came in.</text>
+<line x1="134.9" y1="86.0" x2="134.9" y2="416.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="134.9" y="431.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="362.6" y1="86.0" x2="362.6" y2="416.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="362.6" y="431.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="590.3" y1="86.0" x2="590.3" y2="416.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="590.3" y="431.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="818.0" y1="86.0" x2="818.0" y2="416.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="818.0" y="431.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="78.0" y1="416.0" x2="818.0" y2="416.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="420.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="78.0" y1="284.0" x2="818.0" y2="284.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="288.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="78.0" y1="152.0" x2="818.0" y2="152.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="156.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="78.0" y1="416.0" x2="818.0" y2="416.0" stroke="#52514e" stroke-width="1"/>
+<line x1="78.0" y1="86.0" x2="78.0" y2="416.0" stroke="#52514e" stroke-width="1"/>
+<text x="448.0" y="450.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">how fast it grows</text>
+<text x="47.2" y="251.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 47.2 251.0)">how fast it swings</text>
+<line x1="128.8" y1="387.9" x2="150.8" y2="387.9" stroke="#eb6834" stroke-width="2"/>
+<line x1="139.8" y1="376.9" x2="139.8" y2="398.9" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="139.8" cy="387.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>2.04317+1.06356j</title></g>
+<line x1="191.7" y1="360.6" x2="213.7" y2="360.6" stroke="#eb6834" stroke-width="2"/>
+<line x1="202.7" y1="349.6" x2="202.7" y2="371.6" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="202.6" cy="360.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>2.59480+2.09999j</title></g>
+<line x1="251.4" y1="333.5" x2="273.4" y2="333.5" stroke="#eb6834" stroke-width="2"/>
+<line x1="262.4" y1="322.5" x2="262.4" y2="344.5" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="262.4" cy="333.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>3.11970+3.12598j</title></g>
+<line x1="311.9" y1="306.3" x2="333.9" y2="306.3" stroke="#eb6834" stroke-width="2"/>
+<line x1="322.9" y1="295.3" x2="322.9" y2="317.3" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="322.9" cy="306.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>3.65121+4.15411j</title></g>
+<line x1="372.6" y1="279.1" x2="394.6" y2="279.1" stroke="#eb6834" stroke-width="2"/>
+<line x1="383.6" y1="268.1" x2="383.6" y2="290.1" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="383.7" cy="279.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>4.18478+5.18392j</title></g>
+<line x1="433.4" y1="251.9" x2="455.4" y2="251.9" stroke="#eb6834" stroke-width="2"/>
+<line x1="444.4" y1="240.9" x2="444.4" y2="262.9" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="444.3" cy="251.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>4.71792+6.21742j</title></g>
+<line x1="493.9" y1="224.4" x2="515.9" y2="224.4" stroke="#eb6834" stroke-width="2"/>
+<line x1="504.9" y1="213.4" x2="504.9" y2="235.4" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="504.9" cy="224.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>5.24942+7.25611j</title></g>
+<line x1="554.1" y1="196.8" x2="576.1" y2="196.8" stroke="#eb6834" stroke-width="2"/>
+<line x1="565.1" y1="185.8" x2="565.1" y2="207.8" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="565.1" cy="196.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>5.77865+8.30138j</title></g>
+<line x1="614.1" y1="169.0" x2="636.1" y2="169.0" stroke="#eb6834" stroke-width="2"/>
+<line x1="625.1" y1="158.0" x2="625.1" y2="180.0" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="625.1" cy="169.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>6.30570+9.35408j</title></g>
+<line x1="673.9" y1="141.0" x2="695.9" y2="141.0" stroke="#eb6834" stroke-width="2"/>
+<line x1="684.9" y1="130.0" x2="684.9" y2="152.0" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="684.9" cy="141.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>6.83057+10.41490j</title></g>
+<line x1="733.4" y1="112.8" x2="755.4" y2="112.8" stroke="#eb6834" stroke-width="2"/>
+<line x1="744.4" y1="101.8" x2="744.4" y2="123.8" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="744.4" cy="112.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>7.35331+11.48441j</title></g>
+<line x1="423.0" y1="388.0" x2="437.0" y2="388.0" stroke="#eb6834" stroke-width="2"/>
+<line x1="430.0" y1="381.0" x2="430.0" y2="395.0" stroke="#eb6834" stroke-width="2"/>
+<text x="444.0" y="392.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">forecast from solutions 9 to 11</text>
+<g><circle cx="660.0" cy="388.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>what the solver found</title></g>
+<text x="672.0" y="392.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">what the solver found</text>
+<text x="16.0" y="496.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">How far off was each one?</text>
+<text x="16.0" y="512.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">In % of the gap between two neighboring dots. A bar above the line would have sunk the forecast.</text>
+<line x1="381.9" y1="556.0" x2="381.9" y2="706.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="381.9" y="721.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="712.3" y1="556.0" x2="712.3" y2="706.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="712.3" y="721.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="78.0" y1="706.0" x2="818.0" y2="706.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="710.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="78.0" y1="676.0" x2="818.0" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="680.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="78.0" y1="646.0" x2="818.0" y2="646.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="650.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="78.0" y1="616.0" x2="818.0" y2="616.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="620.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.15</text>
+<line x1="78.0" y1="586.0" x2="818.0" y2="586.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="590.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="78.0" y1="556.0" x2="818.0" y2="556.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="560.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.25</text>
+<line x1="78.0" y1="706.0" x2="818.0" y2="706.0" stroke="#52514e" stroke-width="1"/>
+<line x1="78.0" y1="556.0" x2="78.0" y2="706.0" stroke="#52514e" stroke-width="1"/>
+<text x="448.0" y="740.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">way to grow, slowest swing first</text>
+<text x="34.5" y="631.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 34.5 631.0)">off by (%)</text>
+<rect x="103.6" y="703.5" width="28" height="2.5" fill="#2a78d6"/>
+<rect x="169.7" y="700.8" width="28" height="5.2" fill="#2a78d6"/>
+<rect x="235.8" y="695.1" width="28" height="10.9" fill="#2a78d6"/>
+<rect x="301.9" y="692.2" width="28" height="13.8" fill="#2a78d6"/>
+<rect x="367.9" y="700.0" width="28" height="6.0" fill="#2a78d6"/>
+<rect x="434.0" y="696.0" width="28" height="10.0" fill="#2a78d6"/>
+<rect x="500.1" y="655.1" width="28" height="50.9" fill="#2a78d6"/>
+<rect x="566.1" y="679.2" width="28" height="26.8" fill="#2a78d6"/>
+<rect x="632.2" y="698.2" width="28" height="7.8" fill="#2a78d6"/>
+<rect x="698.3" y="695.8" width="28" height="10.2" fill="#2a78d6"/>
+<rect x="764.4" y="699.5" width="28" height="6.5" fill="#2a78d6"/>
+<line x1="78.0" y1="586.0" x2="818.0" y2="586.0" stroke="#eb6834" stroke-width="2"/>
+<text x="818.0" y="580.0" font-size="12" fill="#52514e" text-anchor="end" font-weight="normal">limit set beforehand</text>
+<text x="16.0" y="778.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Infinite D; solver/newmath/plot_carry_on.py</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="778" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

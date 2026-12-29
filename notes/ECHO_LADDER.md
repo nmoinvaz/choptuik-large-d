@@ -3,9 +3,9 @@
 **Verdict.** Eleven echoing solutions are solved from D 56 to infinity. The first is Choptuik's critical solution and is
 solved from D 3 to 10⁵. The periods of solutions 2 to 11 are known at every D up to infinity, from D 12, 16 and 22 for 2
 to 4, from 46 for 5 and 6 and from 56 for 7 to 11, each as one polynomial (section 1.1). Downward, the second is solved
-to D 3.00009, with preliminary points to D 3.00005, the third to D 3.0017, the fourth to D 5.08, the fifth to D 6.25,
-the sixth to D 8, the seventh to D 10.9, the eighth to D 14.9, the ninth to D 19, the tenth to D 20.5 and the eleventh
-to D 24 ([LOW_D_MATH.md](LOW_D_MATH.md), [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
+to D 3.00009, with preliminary points to D 3.00005, the third to D 3.0017, the fourth to D 5, the fifth to D 6.25,
+the sixth to D 7.4, the seventh to D 9.7, the eighth to D 11.6, the ninth to D 17.7, the tenth to D 18 and the eleventh
+to D 20 ([LOW_D_MATH.md](LOW_D_MATH.md), [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
 [FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md), [LOW_D.md](../solver/rt/shoot/LOW_D.md)). The fifth's 32-point solves
 down to D 33.25 stay preliminary ([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ in echo period Δ, in
 strength A at the center and in the size of the third harmonic. Their periods cross each other between D 44 and 93.
@@ -49,14 +49,14 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 | 1 | 3.00001 to 10⁵ | 2728 | 32 to 512 | solved |
 | 2 | 3.00005 to ∞ | 213 | 32 to 192; series, M 33 | 200 solved, 13 preliminary |
 | 3 | 3.0017 to ∞ | 158 | 32 to 64; RT, M 64 to 256; series, M 33 to 49 | 146 solved, 12 preliminary |
-| 4 | 5.08 to ∞ | 97 | 32, 48; series, M 33 to 57; log radius, M 57 to 149 | 92 solved, 5 preliminary |
-| 5 | 6.25 to ∞ | 107 | 32; series, M 33 to 65; log radius, M 81 to 181 | 88 solved, 19 preliminary, 18 of these on 32 points |
-| 6 | 8 to ∞ | 150 | 32, 48; series, M 41 to 65; log radius, M 81 to 161 | 142 solved, 8 preliminary |
-| 7 | 10.9 to ∞ | 55 | series, M 41 to 73; log radius, M 81 to 113 | solved |
-| 8 | 14.3 to ∞ | 39 | series, M 41 to 73; log radius, M 81 to 129 | 38 solved, 1 preliminary |
-| 9 | 18.6 to ∞ | 32 | series, M 41 to 81; log radius, M 97, 113 | 31 solved, 1 preliminary |
-| 10 | 20 to ∞ | 40 | series, M 41 to 89; log radius, M 113, 121 | 39 solved, 1 preliminary |
-| 11 | 24 to ∞ | 37 | series, M 41 to 89; log radius, M 113 | solved |
+| 4 | 5 to ∞ | 98 | 32, 48; series, M 33 to 57; log radius, M 57 to 189 | 93 solved, 5 preliminary |
+| 5 | 6.25 to ∞ | 109 | 32; series, M 33 to 65; log radius, M 81 to 189 | 89 solved, 20 preliminary, 18 of these on 32 points |
+| 6 | 7.4 to ∞ | 153 | 32, 48; series, M 41 to 65; log radius, M 81 to 181 | 145 solved, 8 preliminary |
+| 7 | 9.7 to ∞ | 58 | series, M 41 to 73; log radius, M 81 to 137 | solved |
+| 8 | 11.6 to ∞ | 44 | series, M 41 to 73; log radius, M 81 to 169 | solved |
+| 9 | 17.7 to ∞ | 35 | series, M 41 to 81; log radius, M 97 to 145 | solved |
+| 10 | 18 to ∞ | 44 | series, M 41 to 89; log radius, M 113 to 153 | solved |
+| 11 | 20 to ∞ | 45 | series, M 41 to 89; log radius, M 113 to 153 | 44 solved, 1 preliminary |
 
 Preliminary means fewer than 48 points for solutions 5 and 6, a row 10⁻⁶ or more from its solution's polynomial, a
 series solve without a second number of harmonics, and for solution 1 an RT row whose constraint is above 10⁻⁴ or a row
@@ -97,19 +97,24 @@ Below these ranges there are single solves of the same series (`hp/data/points_s
 
 | solution | D | Δ |
 |---|---|---|
-| 4 | 5.08 | 10.923286 |
+| 4 | 5 | 11.169551 |
 | 5 | 6.25 | 9.818631 |
-| 6 | 8 | 7.927955 |
-| 7 | 10.9 | 5.941274 |
-| 8 | 14.9 | 4.561322 |
-| 9 | 19 | 3.825544 |
-| 10 | 20.5 | 3.751394 |
-| 11 | 24 | 3.398575 |
+| 6 | 7.4 | 8.874015 |
+| 7 | 9.7 | 6.869861 |
+| 8 | 11.6 | 6.030010 |
+| 9 | 17.7 | 4.092044 |
+| 10 | 18 | 4.254072 |
+| 11 | 20 | 4.028353 |
 
 Solution 3 goes on with the shooting solver of RT's equations from a converted series state
 ([LOW_D.md](../solver/rt/shoot/LOW_D.md), `hp/data/points_rt_third.csv`). Where the two methods meet, D 9.1 to 7.6, they
 agree to 2×10⁻⁹. Its period has a maximum of 14.97754 at D 3.0675 (preliminary, ± 3×10⁻⁵ over the fits), as those of
 solutions 1 and 2 have maxima near D 3.
+
+The J step of solution 5's series below D 12 falls geometrically with J, by one e-fold in J 46 (D 11, M 57, J 1590 to
+1935), 63 and 60 (D 10.5), 73 (D 10); at D 9.5 (M 65, J 3100 to 3570) it is 6.9×10⁻¹⁰ per unit of J, and no second
+window measures its rate (`solver/inner_conv/j_rate.py` on the walks of raw `I1326-s5low-dh610`; `--selftest
+--mutate=sign` exits 1).
 
 On the nodes, from 33 to 41 harmonics Δ moves by at most 4×10⁻¹¹ for solution 3 and 8×10⁻⁹ for solution 4, both at
 the lowest D; from 41 to 49 at D 22 by 2.5×10⁻¹² (`hp/data/all_D_msteps.csv`).
@@ -140,6 +145,10 @@ The same test moved 56 rows of solutions 5 and 6 to preliminary. The 28 rows wit
   polynomial in 1/(D − 2) through the nearest solved states.
 - **The held harmonics** follow the last free one: each is tied to the one below, by a table of quotients. Held at fixed
     values they put Δ 10⁻⁴ off at D 51.
+- **Solutions 4 and 5 at large D.** The walks of solution 4 (D 140 to 1291) and solution 5 (D 92 to 200) behind
+  `hp/data/ladder_high_D.csv` are reported in [REPORT_1326hi.md](REPORT_1326hi.md). Their D = ∞ estimates (solution 4:
+  Δ 1.2986141345, a spread over K of 2.15×10⁻⁷) miss the bar of their left-out test, 1.73×10⁻⁹ against 10⁻⁹, so they are
+  estimates, not limits. The scripts, `ladder_high_*.py`, are on branch `wip/i1326-highladder`.
 - **The recipe near D 45** (no file holds these runs): first grid node at x = 0.15, center series of 260 terms, horizon
   series of 500 terms, Möbius horizon variable with parameter 0, tails tied to the solution's own quotients.
 
@@ -307,8 +316,9 @@ The 32-point value of solution 7 it rests on is 1.5×10⁻³ low.
 | 6 | eleven | at D = ∞, by two programs ([MODES_6_7.md](MODES_6_7.md)) |
 | 7 | thirteen | at D = ∞, by two programs, one of them at one size ([MODES_6_7.md](MODES_6_7.md)) |
 | 8, 9, 10 | fifteen, seventeen, nineteen | at D = ∞, by two programs on the same states ([MODES_6_7.md](MODES_6_7.md)) |
+| 11 | twenty-one | at D = ∞, by one program ([MODES_6_7.md](MODES_6_7.md)) |
 
-So solution n has 2n − 1 growing modes at D = ∞ for n = 1 to 10. For every n this is a *conjecture*. Sources:
+So solution n has 2n − 1 growing modes at D = ∞ for n = 1 to 11. For every n this is a *conjecture*. Sources:
 SECOND_SOLUTION.md sections 3 and 5, and [GAMMA.md](../GAMMA.md), "The count at the second zero". With three growing
 modes the second solution should not be the threshold of a one-parameter family.
 
@@ -346,14 +356,13 @@ known one, and neither reports a search for another. These quotations are from
 
 - **Solutions 7 to 11** are solved by the series only at finite D. No full solve on a grid confirms them: 7 needs more
   than 32 points, and 8 to 11 have not been tried from the series' fields. The solver in pieces
-  (`hp/data/solutions_all_D.csv`, method pieces) reaches 7 at D 10.9 and 11 at D 24 (F1206), and agrees with the series
+  (`hp/data/solutions_all_D.csv`, method pieces) reaches 7 at D 9.7 and 11 at D 20, and agrees with the series
   where both solve for 4 and 6 only (F1179).
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solutions 11 and up (section 8).
-- **Below D 46** the third is solved to D 3.0017, the fourth to D 5.08, the fifth to D 6.25, the sixth to D 8, the
-  seventh to D 10.9, the eighth to D 14.9, the ninth to D 19, the tenth to D 20.5 and the eleventh to D 24. So whether
-  solutions 4 to 11 reach D = 3 as the first and second do is not known. Preliminary rows of 8, 9 and 10 at D 14.3,
-  18.6 and 20 exist (F1206, `hp/data/solutions_all_D.csv`).
+- **Below D 46** the third is solved to D 3.0017, the fourth to D 5, the fifth to D 6.25, the sixth to D 7.4, the
+  seventh to D 9.7, the eighth to D 11.6, the ninth to D 17.7, the tenth to D 18 and the eleventh to D 20. So whether
+  solutions 4 to 11 reach D = 3 as the first and second do is not known.
 
 ## 12. Commands
 

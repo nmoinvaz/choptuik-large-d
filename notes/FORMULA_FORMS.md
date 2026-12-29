@@ -187,7 +187,11 @@ by Frazer (Phys. Rev. 123, 2180 (1961)).
   at 256 bits by `hp/formula_cut_refit.py` (#1206). Evaluate it with the file's `n_s_exact`, the double nearest −18.2,
   not with the decimal. The 49-term fit beside it (`_K48_`) is the comparison fit.
 - **Fit.** It reproduces all 1411 points within 1.15 times their errors and gives Δ∞ = 1.6438937451253575137. The cut's
-  lower end, D = −16.2, is where the large-D series in 1/n puts Δ's nearest singularity (#1205).
+  lower end, D = −16.2, is where the large-D series in 1/n puts Δ's nearest singularity (#1205). `hp/delta_end.py` reads
+  it from the table's rows at the blob it pins, with each D at its exact decimal: `real` gives −15.86 to −15.76 over the
+  two D_min levels of set A that fit, and `sens --set A --drop 7` −16.11 to −15.86 (spreads over D_min, not error
+  bars).
+  Its `controls` command fires all four of its controls (exit 0).
 - **Accuracy.** With each of the 118 full solves from D = 74 to 215 left out in turn, the fit predicts it within
   1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.18 of their errors. Below D = 3.02 it
   extrapolates: at the 58 walk points from D = 3.00915625 to 3.0109375 it lies 3.2×10⁻⁵ to 8.9×10⁻⁵ below the solves,
@@ -228,6 +232,9 @@ cells).
 and 196, every direct row in, the seven #1205 flagged included), P's 11 tilted rows at D ≥ 3.031, and 153 new rows below
 D 3.031. A row's error bar is a truncation estimate, not a bound. D is read as each solve read it: the decimal for
 direct rows, the double for the others (dd rows after round(D, 6)).
+`hp/delta_rows.py pair` shows why the seven rows misfit #1205's series: the pair D 259.9 and 259.903 meets the
+37-row fit when D is read as the decimal (z −0.0005, median over K) and misses it at float64 (z 368);
+`pair --mutate=d` moves one D by 10⁻⁴ and exits 1.
 
 | class | rows | σ | what σ is |
 |---|---|---|---|

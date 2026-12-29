@@ -21,7 +21,7 @@ distance to the light cone, which explodes toward D 3. A logarithmic radius pays
   solution 4. In pieces it goes like N: solution 4 at D 5.18 took 10 GB.
 - **3. The residual in quad-double (`--fine`) carries solutions 4 and 5.** Without it solution 5 stalled near 1e-8.
 - **4. The weak directions at the light cone in quad-double (`--exact`) open solutions 6 to 11.** Lowest D with both
-  steps: 4 at D 5.08, 5 at D 6.25, 6 at D 8, 7 at D 10.9, 8 at D 14.9, 9 at D 19, 10 at D 20.5, 11 at D 24.
+  steps: 4 at D 5, 5 at D 6.25, 6 at D 7.4, 7 at D 9.7, 8 at D 11.6, 9 at D 17.7, 10 at D 18, 11 at D 20.
 - **5. These rows agree with the series** wherever main's table has one (`against`: 17 rows, largest 4.8e-8).
 
 ## Recipe: a solution from its stored series states
@@ -155,23 +155,43 @@ bound**.
 |---|---|---|---|---|---|---|---|---|---|
 | 4, 5.18 | 10.62517396931 | 133, 359 | -5.5e-09 | +6.2e-09 | +7.3e-05 |  |  |  |  |
 | 4, 5.08 | 10.92328625176 | 149, 434 | -2.7e-07 | +4.1e-08 | +7.4e-05 |  | 1.1e-40 | 2e+03 |  |
+| 4, 5 | 11.16955146069 | 189, 406 | -5.1e-10 | -1.4e-07 | -1.1e-04 | 7.6e-30 | 3.2e-22 | 9e+03 |  |
 | 5, 7 | 8.278286184495 | 125, 270 | -2.7e-08 | -2.8e-08 | +6.0e-05 |  |  |  |  |
 | 5, 6.25 | 9.818630875883 | 181, 394 | +5.1e-08 | -4.4e-08 | -3.4e-05 |  |  |  |  |
+| 5, 6.4 | 9.465228863638 | 189, 426 | +3.6e-08 | +2.4e-08 |  |  | 9.6e-39 | 2e+08 |  |
 | 6, 9.4 | 6.401467418206 | 97, 182 | -9.5e-08 | +2.5e-08 |  |  | 3.3e-29 | 1e+00 |  |
-| 6, 8 | 7.927955356294 | 161, 360 | -2.1e-09 | -2.7e-09 |  |  | 1.2e-35 | 2e-01 |  |
+| 6, 8 | 7.927955356294 | 161, 360 | -2.1e-09 | -2.7e-09 | -7.9e-05 | 1.2e-26 | 1.2e-35 | 2e-01 |  |
+| 6, 7.8 | 8.217893361082 | 173, 400 | +9.0e-10 | -7.6e-10 | -8.2e-05 | 9.0e-26 | 5.1e-37 | 6e+00 |  |
+| 6, 7.6 | 8.532258085112 | 177, 420 | -6.3e-11 | +5.8e-11 | -8.5e-05 | 9.9e-24 | 5.3e-34 | 8e+00 |  |
+| 6, 7.4 | 8.874014998613 | 181, 434 | -9.3e-12 | -2.3e-12 | -8.9e-05 | 1.4e-22 | 1.9e-33 | 2e+02 |  |
 | 7, 12.2 | 5.218390946017 | 97, 282 | +1.0e-08 | +2.2e-12 | +1.9e-07 |  | 2.1e-36 | 1e-08 |  |
 | 7, 11.3 | 5.693605403245 | 105, 330 | -6.5e-08 | +8.0e-12 | -5.7e-05 | 9.0e-27 | 1.3e-37 | 4e-07 |  |
 | 7, 10.9 | 5.941274245577 | 113, 375 | +2.8e-08 | +6.0e-13 | -5.9e-05 | 1.9e-26 | 5.8e-36 | 5e-07 |  |
+| 7, 10.1 | 6.524145846407 | 129, 424 | -2.4e-09 | -1.5e-12 | -6.5e-05 | 2.9e-25 | 5.1e-36 | 7e-06 |  |
+| 7, 9.7 | 6.869860953559 | 137, 477 | +4.7e-09 | +4.5e-11 | -6.9e-05 | 2.3e-22 | 1.8e-28 | 4e-07 |  |
 | 8, 17.6 | 3.877295601772 | 97, 188 | +1.9e-10 | -2.3e-10 | -3.9e-05 | 1.6e-21 | 1.4e-28 | 9e-04 |  |
 | 8, 15.5 | 4.382107916571 | 113, 194 | -1.3e-07 | +2.4e-07 | -4.4e-05 | 8.8e-22 | 5.1e-27 | 1e+01 |  |
 | 8, 14.9 | 4.561322385404 | 121, 251 | +9.9e-12 | -9.7e-12 | -4.6e-05 | 3.5e-21 | 1.8e-31 | 4e-06 |  |
-| 8, 14.3 | 4.760851560989 | 129, 256 | -6.8e-11 | +6.6e-11 | +1.5e-07 |  | 3.7e-29 | 7e-07 |  |
+| 8, 14.3 | 4.760851560989 | 129, 256 | -6.8e-11 | +6.6e-11 | -4.8e-05 | 4.3e-21 | 3.7e-29 | 7e-07 |  |
+| 8, 13.1 | 5.236029143328 | 145, 307 | -6.0e-13 | +5.0e-13 | -5.2e-05 | 1.8e-19 | 5.7e-30 | 4e-08 |  |
+| 8, 12.1 | 5.734469148920 | 161, 364 | +0.0e+00 | +0.0e+00 | -5.7e-05 | 4.7e-18 | 1.4e-33 | 2e-10 |  |
+| 8, 11.6 | 6.030010484181 | 169, 416 | +0.0e+00 | +0.0e+00 | -6.0e-05 | 2.6e-17 | 1.5e-35 | 1e-09 |  |
 | 9, 19 | 3.825543993708 | 97, 210 | -8.9e-11 | -5.6e-12 | -3.8e-05 | 8.6e-17 | 5.9e-21 | 9e-05 | +1.2e-08 |
-| 9, 18.6 | 3.902480145587 | 113, 214 | +2.0e-07 | -2.0e-07 | -2.2e-07 |  | 8.3e-23 | 7e+00 |  |
+| 9, 18.6 | 3.902480145601 | 113, 238 | +2.0e-07 | +1.4e-11 | -3.9e-05 | 1.3e-15 | 4.8e-25 | 2e-07 |  |
+| 9, 18 | 4.026145588567 | 137, 260 | -1.6e-11 | -3.1e-10 | -4.0e-05 | 4.2e-11 | 6.2e-20 | 7e-07 |  |
+| 9, 17.7 | 4.092043500019 | 145, 267 | -1.2e-09 | +7.3e-11 | -4.1e-05 | 9.1e-11 | 1.4e-23 | 2e-06 |  |
 | 10, 21 | 3.668837317393 | 113, 198 | -1.1e-08 | -3.1e-10 | -3.7e-05 | 3.2e-18 | 5.6e-27 | 7e-03 | +5.1e-09 |
 | 10, 20.5 | 3.751394287306 | 113, 220 | -2.2e-09 | +1.4e-10 | -3.8e-05 | 6.5e-20 | 1.1e-26 | 2e-03 |  |
-| 10, 20 | 3.839196232948 | 121, 208 | -2.7e-09 | -2.1e-12 |  |  | 1.2e-27 | 3e-04 |  |
+| 10, 20 | 3.839196232948 | 121, 208 | -2.7e-09 | -2.1e-12 | -3.8e-05 | 5.0e-19 | 1.2e-27 | 3e-04 |  |
+| 10, 19 | 4.032631729679 | 137, 224 | -1.9e-11 | -4.0e-12 | -4.0e-05 | 2.3e-17 | 1.2e-29 | 5e-06 |  |
+| 10, 18 | 4.254071569961 | 153, 240 | -6.2e-10 | +8.7e-10 | -4.3e-05 | 8.2e-16 | 1.2e-23 | 1e+00 |  |
 | 11, 24 | 3.398575376785 | 113, 218 | -2.1e-10 | +1.2e-10 | -3.4e-05 | 7.3e-14 | 6.7e-21 | 2e-03 |  |
+| 11, 23 | 3.530523874605 | 129, 218 | +2.8e-08 | -2.0e-08 | -3.5e-05 | 2.3e-13 | 2.6e-19 | 4e-03 |  |
+| 11, 22 | 3.677560349418 | 145, 242 | -6.2e-11 | -8.3e-11 | -3.7e-05 | 2.1e-12 | 8.0e-23 | 2e-05 |  |
+| 11, 21.5 | 3.757555177566 | 145, 242 | +7.7e-10 | +1.4e-10 | -3.8e-05 | 1.7e-12 | 4.8e-19 | 6e-05 |  |
+| 11, 21 | 3.842381105854 | 145, 242 | -4.9e-09 | +1.5e-09 | -3.8e-05 | 2.9e-12 | 2.7e-20 | 9e-06 |  |
+| 11, 20.5 | 3.932481158217 | 145, 242 | -2.0e-08 | -2.1e-09 | -3.9e-05 | 8.4e-13 | 5.0e-18 | 6e-04 |  |
+| 11, 20 | 4.028353274846 | 145, 242 | +3.6e-08 | -4.1e-08 | -4.0e-05 | 4.3e-13 | 7.0e-17 | 7e-04 |  |
 
 Solution 3 agrees with the RT solver to 4e-11 at D 12 and 3.6e-9 at D 5.4. The stored solution 4 at D 12,
 3.881116833604, is 2.8e-8 too high: 3.881116805639 at M 57, J 800.
@@ -179,7 +199,8 @@ Solution 3 agrees with the RT solver to 4e-11 at D 12 and 3.6e-9 at D 5.4. The s
 **Checks,** all exit 0, and their controls, all exit 1: `log_chain.py check` (the tangent, M 9), `--mutate=lnc`;
 `compare` (the step against one dense matrix) `--plant=1+2`, `--mutate=noshift` and `nosmall`; `exact` (M 9: tangent
 9e-37, step 4e-56), `--mutate=round`; `$TEST tables`, `--mutate=entry` and `cache`; `$TEST solver`, `--mutate=blind` and
-`double`; `$TEST tails` and `log_colloc.py rows`, `--mutate=one`; `log_colloc.py against`, `--mutate=shift`.
+`double`; `$TEST tails` and `log_colloc.py rows`, `--mutate=one`, `zero` (rows); `log_colloc.py against`,
+`--mutate=shift`.
 
 **Fewer harmonics in the outer pieces failed** (`--thin`): at D 12 a drop from M 45 to 41 moves the period by -1.1e-5.
 
@@ -190,6 +211,93 @@ Solution 3 agrees with the RT solver to 4e-11 at D 12 and 3.6e-9 at D 5.4. The s
 Solution 4 with both steps then takes 14 GB and 1 h at D 5, 72 GB and 9 h at D 4, 210 GB and 38 h at D 3.55; at D 5
 solution 5 takes 43 GB and 3.5 h, solution 6 100 GB and 9.4 h (weaker).
 
+## Solutions 12 and 15
+
+Status: numerical evidence.
+
+**Points.** Solution 15 is walked down with the series solver (`ladder/`) from its states above D 53. **No point counts
+yet:** a point needs a step in J and a step in M, both below 10⁻⁶. `solver/inner_conv/highlow_points.py` writes those
+that count to `data/points_log_s15.csv` beside it (in the columns of the point logs of `hp/data`, with J in the column
+N; now empty), and every point, with its status and both predictions, to `data/highlow_compare_s15.csv`. Its commands
+are in `data/csv_makers.csv`. `--selftest` classifies planted solves; `--selftest --mutate=bar` and `--mutate=rate`
+exit 1.
+
+| D | x = 15/(D − 2) | Δ | M | J | status | law above by | E010 above by |
+|---:|---:|---:|---:|---:|---|---:|---:|
+| 58.7946 | 0.264 | 1.939614392402 | 57 | 1700 | J step only, 0 at 10⁻¹² | 0.475% | 0.010% |
+| 53.9674 | 0.289 | 2.045736707772 | 81 | 1300 | fails: M step −5.1×10⁻⁵ | 0.566% | 0.000% |
+| 50.6788 | 0.308 | 2.131022621806 | 69 | 1300 | fails: M step −1.6×10⁻³ | 0.646% | −0.001% |
+| 48 | 0.326 | 2.210205271729 | 81 | 1300 | fails: M step +5.7×10⁻⁵ | 0.729% | 0.006% |
+
+**Harmonics.** Do not use an M 57 point of solution 15 below D 54 (x above 0.29). A step in J does not see the error:
+J 1300 and 1700 at M 57 agree to 10⁻¹² at D 53.97 and to 4×10⁻⁶ at D 48. Every change with M in the series solves of
+solutions 15 and 20 (`data/highlow_harmonics.csv`, at one J except in the last row):
+
+| solution | D | x = k/(D − 2) | M | change of Δ |
+|---:|---:|---:|---|---:|
+| 15 | 302 | 0.05 | 41 → 57 | −4×10⁻⁷ |
+| 15 | 152 | 0.10 | 41 → 57 | −7×10⁻⁶ |
+| 15 | 53.97 | 0.29 | 57 → 69 | +8.7×10⁻⁵ |
+| 15 | 53.97 | 0.29 | 69 → 81 | −5.1×10⁻⁵ |
+| 15 | 50.68 | 0.31 | 57 → 69 | −1.6×10⁻³ |
+| 15 | 48 | 0.33 | 57 → 69 | −6.5×10⁻³ |
+| 15 | 48 | 0.33 | 69 → 81 | +5.7×10⁻⁵ |
+| 20 | 402 | 0.05 | 41 → 57 | +5×10⁻⁶ |
+| 20 | 202 | 0.10 | 41 → 57 | +1.9×10⁻⁵ |
+| 20 | 102 | 0.20 | 57 → 65, J 800 → 900 | −2×10⁻⁶ |
+
+- The count needed grows steeply with x, and at one x it grows with k (41 → 57 at x = 0.05 and 0.10: larger at 20
+  than at 15).
+- From M 69 to 81 the change is 5×10⁻⁵ to 6×10⁻⁵ at both D 53.97 and 48, with the sign opposite to the one before. J
+  is not stepped above M 69.
+- No law of the needed count against x is fitted. If the changes kept shrinking by the factor of the last two, a change
+  of 12 harmonics would first fall below 10⁻⁶ at M 177 for D 53.97 and at M 93 for D 48. Fewer harmonics at the lower D
+  is against all the rest of the table, so the changes do not shrink by a steady factor.
+
+**Law and E010.**
+
+- At D 53.97, M 57, 69 and 81 give 2.045700, 2.045787 and 2.045737, so Δ is known to about 10⁻⁴. E010 is within 0.003%
+  of all three, and the law is 0.57% high.
+- At D 50.68 the M 69 value is 0.001% from E010, and at D 48 the M 81 value is 0.006%. The law is 0.65% and 0.73%
+  above them.
+- E010 was fitted on solution 15 down to D 53.97, with the J 1000 value there (2.0456165727), so D 50.68 and 48 test
+  it. So far E010 is right to 0.01% and the law is not: its miss is more than eight times the last M step at both.
+- The steepness −d ln Δ / d ln(D − 2) between neighbors, at D 58.79, 53.97, 50.68 and 48:
+
+  | | first pair | second | third |
+  |---|---:|---:|---:|
+  | series | 0.600 | 0.625 | 0.645 |
+  | E010 | 0.599 | 0.625 | 0.646 |
+  | law | 0.610 | 0.637 | 0.659 |
+  | limit curve (`data/limit_curve.csv`, k → ∞) | 0.555 | 0.569 | 0.596 |
+
+- These D reach x = 0.33 only. Nothing here tests either formula at x above 0.6, where they differ by 2.5% and more.
+- Law: `solver/inner_conv/limit_next.py forecast 15 D...`. E010: `solver/newmath/period_every.py 15 D E010`.
+
+**Solution 12** was not attempted: it has a series state only at D = ∞.
+
+**The collocation solver does not take solution 15 over at D 53.97.** The cone exponent there is 59.65; the exact weak
+directions of this note had been used up to about 35. Six runs from the M 57 series state, on five grids, end at
+Δ from 1.623 to 2.115 against the series 2.0457.
+
+| grid | start | Δ | steps | end |
+|---|---|---:|---:|---|
+| 2×36+64, uend 1.3 | series | 1.6471 | 8 | not solved |
+| 2×30+36 | series | 1.8378 | 4 | not solved |
+| 2×30+36 | series, cone iterated | 1.92422 | 6 | residual 3×10⁻¹², and false |
+| 2×22+26 | series, cone iterated | 1.6230 | 8 | not solved |
+| 2×34+40 | series, cone iterated | 2.0544 | 8 | not solved |
+| 2×40+48 | series, cone iterated | 2.1145 | 2 | not solved |
+
+- uend is 1.6 except in the first row. Every run warns that the last coefficient at the cone is far above the weakest
+  singular value (4×10² to 8×10⁶ times).
+- The start itself is not the trouble. The cone function made from the series by `log_colloc.cone()` was off by about
+  2×10⁻⁵; iterating it alone against the collocation brings its residual to 3×10⁻¹⁵. From that start the first Newton
+  step on 2×40+48 gives 2.0456989828, 1.1×10⁻⁶ below the M 57 series, and the second step leaves.
+- Control: the same start of solution 9 at D 22 stays put. Three Newton steps move Δ by 3×10⁻⁶, the last of size
+  2×10⁻⁵. It was not run to convergence.
+- Logs, grids and the iteration script: folder `I1326-highlow-mm5` of choptuik-large-d-raw2.
+
 ## RESUME
 
 No job of this stretch runs any more. States and logs: raw2 `I1326-lowdmath-mm5`, `I1326-lowdmath-dh370`; live in `st/`
@@ -197,16 +305,16 @@ of `~/Source/out-1326math` on the Mac mini (python `~/Source/venv-1326k/bin/pyth
 `recipe` on dh370 (`venv/bin/python`). **dh370's `tool19` and older have the 50-digit tables: copy this branch's three
 programs there first.** One D at a time, with both steps, and from solution 8 up `$TEST back`.
 
-| solution | lowest finished row | next D | cost of a solve | states on |
+| solution | lowest finished row | next D | all solves at the lowest row (`points_log_*.csv`) | states on |
 |---|---|---|---|---|
-| 4 | 5.08 | 5 | 1 to 2 h on 5 threads, 23 GB | desktop-pc |
-| 5 | 6.25 | 6.8 and 6.4 as more states, then 6.1 | 2.6 h on 8 threads, 20 GB | desktop-pc |
-| 6 | 8 | 7.8 | 35 min on 8 threads, 20 GB | desktop-pc |
-| 7 | 10.9 | 10.5 | 25 min on 4 threads, 13 GB | dh170 |
-| 8 | 14.9 | 14.3 (start test), then 13.7 | 15 min on 5 threads, 16 GB | dh370 |
-| 9 | 19 | 18.6 (start test), then 18.3 with 106 points at the cone | 25 min on 5 threads, 13 GB | Mac mini |
-| 10 | 20.5 | 20 (start test), then 19.5 | 15 min on 5 threads, 13 GB | desktop-pc |
-| 11 | 24 | 23.5, then 23 | 20 min on 7 threads, 13 GB | surface-laptop-4 |
+| 4 | 5 | 4.92 (one try failed) | 2.4 h, 36 GB | desktop-pc, dh610 |
+| 5 | 6.25 | 6.1 (one try did not converge) | at D 6.4: 4.1 h, 33 GB | desktop-pc |
+| 6 | 7.4 | 7.2 | 6.5 h, 43 GB | desktop-pc |
+| 7 | 9.7 | 9.3 | 2.9 h, 32 GB | dh170, dh610 |
+| 8 | 11.6 | 11.2 | 3.8 h, 46 GB | desktop-pc |
+| 9 | 17.7 | 17.3, with 138 points at the cone | 3.5 h, 29 GB | Mac mini |
+| 10 | 18 | 17.5 | 2.6 h, 19 GB | macbook-air-m3 |
+| 11 | 20 | 19.5 | 2.5 h, 24 GB | surface-laptop-4 |
 
 The commands of the earlier stretch, with the paths of the Mac mini:
 

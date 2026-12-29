@@ -6,6 +6,9 @@ of three of them (#1326).
         fitted to solutions 15 to 50, committed before 51 was solved (from ladder_law_next_forecast_15_50.csv)
     plot_ladder_inf.py center N.txt ...    data/ladder_inf_center.csv: the center's harmonics of the states nN.txt of
         ladder_climb.py
+    plot_ladder_inf.py beyond [--mutate]   data/ladder_inf_beyond.csv: the period from 100 to 100,000 by
+        omega^2 = STEP n + b sqrt(n) + c, b and c fitted to solutions 50 to 100. First the same fit to 25 to 50 must
+        give 55 to 100 to 2e-4, else exit 1 and no table (--mutate: a STEP 10% higher must fail)
     plot_ladder_inf.py                     data/ladder_inf.svg, and the plotted numbers
 """
 
@@ -19,6 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 D = f"{HERE}/data"
 sys.path.insert(0, f"{HERE}/../../hp")
 import data_graphs as G
+
+STEP = 1.89506  # growth of omega^2 per solution in the derived law, notes/LIMIT_CURVE_SECOND.md
 
 
 def forecast():
@@ -46,6 +51,31 @@ def center(paths):
         ]
     with open(f"{D}/ladder_inf_center.csv", "w", newline="") as o:
         csv.writer(o, lineterminator="\n").writerows(rows)
+
+
+def growth(S, ns, step=STEP):
+    """omega^2 = step n + b sqrt(n) + c by least squares over the solutions ns, as a function that gives the period"""
+    y = [(2 * math.pi / S[n]) ** 2 - step * n for n in ns]
+    q = [math.sqrt(n) for n in ns]
+    mq, my = sum(q) / len(q), sum(y) / len(y)
+    b = sum((u - mq) * (v - my) for u, v in zip(q, y)) / sum((u - mq) ** 2 for u in q)
+    return b, my - b * mq, lambda n: 2 * math.pi / math.sqrt(step * n + b * math.sqrt(n) + my - b * mq)
+
+
+def beyond(bad):
+    S = {int(r["solution"]): float(r["Delta"]) for r in csv.DictReader(open(f"{D}/ladder_law_states.csv"))}
+    step = STEP * (1.1 if bad else 1)
+    _, _, f = growth(S, [n for n in S if 25 <= n <= 50], step)
+    miss = max(abs(f(n) - S[n]) for n in S if 50 < n <= 100)
+    print(f"{'ok  ' if miss < 2e-4 else 'FAIL'} fitted to 25 to 50, the period of 55 to 100 is off by at most {miss:.1e}")
+    if miss >= 2e-4:
+        sys.exit(1)
+    b, c, f = growth(S, [n for n in S if 50 <= n <= 100], step)
+    print(f"omega^2 = {step} n + {b:.4f} sqrt(n) + {c:.4f}, fitted to 50 to 100")
+    N = sorted({round(10 ** (2 + i / 20)) for i in range(61)} | {110, 125, 150, 175, 200, 250, 300, 400, 500, 1000, 2000, 5000})
+    with open(f"{D}/ladder_inf_beyond.csv", "w", newline="") as o:
+        csv.writer(o, lineterminator="\n").writerows([["solution", "Delta"]] + [[n, f"{f(n):.6f}"] for n in N])
+    [print(f"{n:8d}  {f(n):.4f}") for n in (200, 500, 2000, 100000)]
 
 
 def draw():
@@ -86,6 +116,40 @@ def draw():
     m = max(S)
     f0 = dict(P)[m][0]
     G.callout(svg, xm(m), ym(S[m]), f"solution {m}: {S[m]:.4f}, forecast {f0:.4f}", -70, -60)
+    y = G.caption(
+        svg,
+        16,
+        y + 330 + 74,
+        "The limit is zero, by our law",
+        "The same dots on a wider scale. Dashed: an estimate. Far out, (2π/Δ)² grows by the same 1.895 for each solution, by "
+        "our law.",
+    )
+    xm, ym = G.axes(
+        svg,
+        x,
+        y,
+        w,
+        260,
+        (1, 100000, "log"),
+        (0, 1.8),
+        "number of the solution",
+        "echo period Δ at D = ∞",
+        xfmt=lambda v: f"{v:,.0f}" if f"{v:.0f}"[0] == "1" else "",
+        yfmt=lambda v: f"{v:.1f}",
+    )
+    B = {int(r["solution"]): float(r["Delta"]) for r in csv.DictReader(open(f"{D}/ladder_inf_beyond.csv"))}
+    svg.add(
+        '<polyline points="'
+        + " ".join(f"{xm(n):.1f},{ym(d):.1f}" for n, d in sorted(B.items()))
+        + f'" fill="none" stroke="{G.SERIES[1]}" stroke-width="2" stroke-dasharray="6 5"/>'
+    )
+    for n, d in sorted(S.items()):
+        svg.add(
+            f'<circle cx="{xm(n):.1f}" cy="{ym(d):.1f}" r="4" fill="{G.SERIES[0]}"><title>solution {n}: Δ {d:.6f}</title></circle>'
+        )
+    G.legend(svg, x + w, y - 46, [("solved", G.SERIES[0]), ("estimate, not solved", G.SERIES[1])])
+    G.callout(svg, xm(2000), ym(B[2000]), f"solution 2,000: about {B[2000]:.1f}", -40, -60)
+    y -= 70
     C = {}
     for r in csv.DictReader(open(f"{D}/ladder_inf_center.csv")):
         C.setdefault(int(r["solution"]), []).append(
@@ -127,9 +191,9 @@ def draw():
     G.legend(svg, x + w, y - 46, [(f"solution {n}", k) for n, k in zip(sorted(C), col)])
     h = G.footnote(
         svg,
-        ["solver/inner_conv/data/ladder_law_states.csv, ladder_inf_forecast.csv, ladder_inf_center.csv"],
+        ["solver/inner_conv/data/ladder_law_states.csv, ladder_inf_forecast.csv, ladder_inf_beyond.csv, ladder_inf_center.csv"],
         None,
-        ["Every solved \u0394 stands to 5 decimals or more when harmonics or powers are added; no forecast is proved"],
+        ["Every solved \u0394 stands to 5 decimals or more when harmonics or powers are added; no forecast or limit is proved"],
         y + 260 + 40,
         "https://github.com/nmoinvaz/choptuik-large-d",
     )
@@ -146,5 +210,7 @@ if __name__ == "__main__":
         forecast()
     elif v[:1] == ["center"]:
         center(v[1:])
+    elif v[:1] == ["beyond"]:
+        beyond("--mutate" in v)
     else:
         draw()

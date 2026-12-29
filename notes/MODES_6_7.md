@@ -1,7 +1,7 @@
-# Growing modes of echoing solutions 6 to 10 at D = ∞, counted on a test field (#1330)
+# Growing modes of echoing solutions 6 to 11 at D = ∞, counted on a test field (#1330)
 
-**Verdict.** Solutions 6 to 10 have 11, 13, 15, 17 and 19 growing spherical modes, besides the two shifts 0 and 1
-(*numerical evidence*, float64). So solution n has 2n − 1 of them for every n from 1 to 10.
+**Verdict.** Solutions 6 to 11 have 11, 13, 15, 17, 19 and 21 growing spherical modes, besides the two shifts 0 and 1
+(*numerical evidence*, float64). So solution n has 2n − 1 of them for every n from 1 to 11.
 
 **Tensor-type gravitational waves grow from solution 6 on.** A wave of angular number l has the rate L − 2 − l for a
 spherical rate L ([A_all_modes_shift.md](../proof/A_all_modes_shift.md), section 3). Below is the number of growing
@@ -59,8 +59,11 @@ from the known rates (1, 3 to 5) or from a second state at the larger block (8 t
 | 8 | (100, 35), (110, 39) | 4440 | 23, 23, 23 | 15 | 3.7×10⁻⁸ | 2.1×10⁻¹⁰ | 458 s | 256, 320 s | 4.6 GB |
 | 9 | (110, 37), (120, 41) | 5082 | 27, 27, 27 | 17 | 7.1×10⁻⁸ | 2.5×10⁻⁸ | 673 s | 402, 601 s | 6.0 GB |
 | 10 | (120, 43), (130, 45) | 6026 | 29, 29, 29 | 19 | 1.7×10⁻⁸ | 1.4×10⁻⁸ | 1550 s | 1068, 1243 s | 8.4 GB |
+| 11 | (130, 47), (140, 51) | 7332 | 31, 31, 31 | 21 | 1.1×10⁻⁵ | 1.5×10⁻⁵ | 1227 s | 1255, 1340 s | |
 
-Times and memory are of the larger block, on 2 processes (3 for solution 6). The rates are in
+Times and memory are of the larger block, on 2 processes (3 for solution 6). Solution 11 ran on
+another machine with one program (raw folder `I1326-modes11-macm3`), and its rates were forecast
+([CONNECTION_LAWS.md](CONNECTION_LAWS.md) 8). The rates are in
 [mode_field.csv](../solver/inner_conv/data/mode_field.csv). Every new check has a `--mutate` that exits 1.
 
 - From solution 1 on, the fastest rate rises by 0.207, 0.551, 0.533, 0.524, 0.517, 0.512, 0.508, 0.504, 0.501.

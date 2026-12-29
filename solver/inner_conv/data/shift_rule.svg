@@ -100,167 +100,192 @@
 <circle cx="773.2" cy="229.1" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 3 itself: rate 2.167013, turning +1.149527</title></circle>
 <circle cx="803.9" cy="372.0" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 3 itself: rate 2.757804, turning -2.280365</title></circle>
 <circle cx="803.9" cy="182.0" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 3 itself: rate 2.757804, turning +2.280365</title></circle>
-<text x="16.0" y="476.0" font-size="16" fill="#0b0b0b" text-anchor="start" font-weight="bold">The same for ten solutions</text>
+<text x="16.0" y="476.0" font-size="16" fill="#0b0b0b" text-anchor="start" font-weight="bold">The same for eleven solutions</text>
 <text x="16.0" y="496.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">Up is faster growth. A dot off the axis of the graph above stands for two disturbances, one turning each way.</text>
 <text x="16.0" y="513.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">Solutions 1 to 5: both kinds computed. Dashed circles: only the weak field was computed, and the rule gives the rest.</text>
-<line x1="412.7" y1="542.0" x2="412.7" y2="922.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="412.7" y="937.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
-<line x1="785.3" y1="542.0" x2="785.3" y2="922.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="785.3" y="937.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
-<line x1="70.0" y1="892.8" x2="830.0" y2="892.8" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="896.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
-<line x1="70.0" y1="795.3" x2="830.0" y2="795.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="799.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
-<line x1="70.0" y1="697.9" x2="830.0" y2="697.9" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="701.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
-<line x1="70.0" y1="600.5" x2="830.0" y2="600.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="604.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="382.1" y1="542.0" x2="382.1" y2="922.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="382.1" y="937.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="721.4" y1="542.0" x2="721.4" y2="922.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="721.4" y="937.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="70.0" y1="894.9" x2="830.0" y2="894.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="898.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="804.4" x2="830.0" y2="804.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="808.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="70.0" y1="713.9" x2="830.0" y2="713.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="717.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="70.0" y1="623.4" x2="830.0" y2="623.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="627.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
 <line x1="70.0" y1="922.0" x2="830.0" y2="922.0" stroke="#52514e" stroke-width="1"/>
 <line x1="70.0" y1="542.0" x2="70.0" y2="922.0" stroke="#52514e" stroke-width="1"/>
 <text x="450.0" y="956.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution number</text>
 <text x="45.6" y="732.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 45.6 732.0)">rate of growth</text>
-<line x1="70.0" y1="892.8" x2="830.0" y2="892.8" stroke="#0b0b0b" stroke-width="1.2"/>
-<text x="114.7" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">1</text>
-<text x="114.7" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">1</text>
-<circle cx="105.7" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 1: rate 0.000000</title></circle>
-<line x1="107.7" y1="886.8" x2="121.7" y2="802.3" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="123.7" cy="795.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 1 itself: rate 2.000000</title></circle>
-<text x="189.2" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">2</text>
-<text x="189.2" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">3</text>
-<circle cx="180.2" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 2: rate 0.000000</title></circle>
-<circle cx="180.2" cy="882.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 2: rate 0.206976</title></circle>
-<line x1="182.2" y1="876.7" x2="196.2" y2="792.2" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="198.2" cy="795.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 2 itself: rate 2.000000</title></circle>
-<circle cx="198.2" cy="785.2" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 2 itself: rate 2.206980</title></circle>
-<text x="263.7" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">3</text>
-<text x="263.7" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">5</text>
-<circle cx="254.7" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 3: rate 0.000000</title></circle>
-<circle cx="254.7" cy="884.6" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 3: rate 0.167013</title></circle>
-<circle cx="254.7" cy="855.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 3: rate 0.757804</title></circle>
-<line x1="256.7" y1="849.9" x2="270.7" y2="765.4" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="272.7" cy="795.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 3 itself: rate 2.000000</title></circle>
-<circle cx="272.7" cy="787.2" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 3 itself: rate 2.167010</title></circle>
-<circle cx="272.7" cy="758.4" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 3 itself: rate 2.757800</title></circle>
-<text x="338.2" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">4</text>
-<text x="338.2" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">7</text>
-<circle cx="329.2" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 4: rate 0.000000</title></circle>
-<circle cx="329.2" cy="886.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 4: rate 0.139273</title></circle>
-<circle cx="329.2" cy="857.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 4: rate 0.720351</title></circle>
-<circle cx="329.2" cy="829.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 4: rate 1.290424</title></circle>
-<line x1="331.2" y1="823.9" x2="345.2" y2="739.5" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="347.2" cy="795.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 4 itself: rate 2.000000</title></circle>
-<circle cx="347.2" cy="788.5" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 4 itself: rate 2.139270</title></circle>
-<circle cx="347.2" cy="760.2" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 4 itself: rate 2.720350</title></circle>
-<circle cx="347.2" cy="732.5" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 4 itself: rate 3.290420</title></circle>
-<text x="412.7" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">5</text>
-<text x="412.7" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">9</text>
-<circle cx="403.7" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 0.000000</title></circle>
-<circle cx="403.7" cy="887.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 0.118374</title></circle>
-<circle cx="403.7" cy="859.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 0.692783</title></circle>
-<circle cx="403.7" cy="831.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 1.253125</title></circle>
-<circle cx="403.7" cy="804.4" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 1.814531</title></circle>
-<line x1="405.7" y1="798.4" x2="419.7" y2="713.9" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="421.7" cy="795.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 2.000000</title></circle>
-<circle cx="421.7" cy="789.6" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 2.118370</title></circle>
-<circle cx="421.7" cy="761.6" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 2.692780</title></circle>
-<circle cx="421.7" cy="734.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 3.253130</title></circle>
-<circle cx="421.7" cy="706.9" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 3.814530</title></circle>
-<text x="487.3" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">6</text>
-<text x="487.3" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">11</text>
-<circle cx="478.3" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 0.000000</title></circle>
-<circle cx="478.3" cy="887.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 0.101784</title></circle>
-<circle cx="478.3" cy="860.1" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 0.671164</title></circle>
-<circle cx="478.3" cy="833.1" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 1.223846</title></circle>
-<circle cx="478.3" cy="806.1" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 1.778897</title></circle>
-<circle cx="478.3" cy="779.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 2.331879</title></circle>
-<line x1="480.3" y1="773.2" x2="494.3" y2="688.7" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="496.3" cy="795.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 2.000000</title></circle>
-<circle cx="496.3" cy="790.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 2.101784</title></circle>
-<circle cx="496.3" cy="762.6" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 2.671164</title></circle>
-<circle cx="496.3" cy="735.7" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 3.223846</title></circle>
-<circle cx="496.3" cy="708.7" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 3.778897</title></circle>
-<circle cx="496.3" cy="681.7" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 4.331879</title></circle>
-<text x="561.8" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">7</text>
-<text x="561.8" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">13</text>
-<circle cx="552.8" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 0.000000</title></circle>
-<circle cx="552.8" cy="888.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 0.088129</title></circle>
-<circle cx="552.8" cy="860.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 0.653458</title></circle>
-<circle cx="552.8" cy="834.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 1.199839</title></circle>
-<circle cx="552.8" cy="807.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 1.749632</title></circle>
-<circle cx="552.8" cy="780.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 2.298209</title></circle>
-<circle cx="552.8" cy="754.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 2.843937</title></circle>
-<line x1="554.8" y1="748.2" x2="568.8" y2="663.8" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="570.8" cy="795.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 2.000000</title></circle>
-<circle cx="570.8" cy="791.0" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 2.088129</title></circle>
-<circle cx="570.8" cy="763.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 2.653458</title></circle>
-<circle cx="570.8" cy="736.9" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 3.199839</title></circle>
-<circle cx="570.8" cy="710.1" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 3.749632</title></circle>
-<circle cx="570.8" cy="683.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 4.298209</title></circle>
-<circle cx="570.8" cy="656.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 4.843937</title></circle>
-<text x="636.3" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">8</text>
-<text x="636.3" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">15</text>
-<circle cx="627.3" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 0.000000</title></circle>
-<circle cx="627.3" cy="889.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 0.076586</title></circle>
-<circle cx="627.3" cy="861.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 0.638497</title></circle>
-<circle cx="627.3" cy="835.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 1.179511</title></circle>
-<circle cx="627.3" cy="808.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 1.724801</title></circle>
-<circle cx="627.3" cy="782.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 2.269666</title></circle>
-<circle cx="627.3" cy="755.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 2.812148</title></circle>
-<circle cx="627.3" cy="729.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 3.351770</title></circle>
-<line x1="629.3" y1="723.5" x2="643.3" y2="639.0" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="645.3" cy="795.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 2.000000</title></circle>
-<circle cx="645.3" cy="791.6" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 2.076586</title></circle>
-<circle cx="645.3" cy="764.2" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 2.638497</title></circle>
-<circle cx="645.3" cy="737.9" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 3.179511</title></circle>
-<circle cx="645.3" cy="711.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 3.724801</title></circle>
-<circle cx="645.3" cy="684.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 4.269666</title></circle>
-<circle cx="645.3" cy="658.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 4.812148</title></circle>
-<circle cx="645.3" cy="632.0" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 5.351770</title></circle>
-<text x="710.8" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">9</text>
-<text x="710.8" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">17</text>
-<circle cx="701.8" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate -0.000000</title></circle>
-<circle cx="701.8" cy="889.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 0.066627</title></circle>
-<circle cx="701.8" cy="862.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 0.625558</title></circle>
-<circle cx="701.8" cy="836.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 1.161882</title></circle>
-<circle cx="701.8" cy="809.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 1.703211</title></circle>
-<circle cx="701.8" cy="783.4" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 2.244829</title></circle>
-<circle cx="701.8" cy="757.1" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 2.784582</title></circle>
-<circle cx="701.8" cy="730.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 3.321670</title></circle>
-<circle cx="701.8" cy="704.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 3.856136</title></circle>
-<line x1="703.8" y1="698.9" x2="717.8" y2="614.5" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="719.8" cy="795.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 2.000000</title></circle>
-<circle cx="719.8" cy="792.1" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 2.066627</title></circle>
-<circle cx="719.8" cy="764.9" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 2.625558</title></circle>
-<circle cx="719.8" cy="738.7" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 3.161882</title></circle>
-<circle cx="719.8" cy="712.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 3.703211</title></circle>
-<circle cx="719.8" cy="686.0" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 4.244829</title></circle>
-<circle cx="719.8" cy="659.7" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 4.784582</title></circle>
-<circle cx="719.8" cy="633.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 5.321670</title></circle>
-<circle cx="719.8" cy="607.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 5.856136</title></circle>
-<text x="785.3" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">10</text>
-<text x="785.3" y="560.5" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">19</text>
-<circle cx="776.3" cy="892.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate -0.000000</title></circle>
-<circle cx="776.3" cy="889.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 0.057895</title></circle>
-<circle cx="776.3" cy="862.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 0.614165</title></circle>
-<circle cx="776.3" cy="836.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 1.146308</title></circle>
-<circle cx="776.3" cy="810.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 1.684079</title></circle>
-<circle cx="776.3" cy="784.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 2.222785</title></circle>
-<circle cx="776.3" cy="758.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 2.760135</title></circle>
-<circle cx="776.3" cy="732.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 3.295101</title></circle>
-<circle cx="776.3" cy="706.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 3.827560</title></circle>
-<circle cx="776.3" cy="680.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 4.357586</title></circle>
-<line x1="778.3" y1="674.5" x2="792.3" y2="590.0" stroke="#52514e" stroke-width="1.1"/>
-<circle cx="794.3" cy="795.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 2.000000</title></circle>
-<circle cx="794.3" cy="792.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 2.057895</title></circle>
-<circle cx="794.3" cy="765.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 2.614165</title></circle>
-<circle cx="794.3" cy="739.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 3.146308</title></circle>
-<circle cx="794.3" cy="713.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 3.684079</title></circle>
-<circle cx="794.3" cy="687.0" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 4.222785</title></circle>
-<circle cx="794.3" cy="660.9" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 4.760135</title></circle>
-<circle cx="794.3" cy="634.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 5.295101</title></circle>
-<circle cx="794.3" cy="608.9" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 5.827560</title></circle>
-<circle cx="794.3" cy="583.0" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 6.357586</title></circle>
-<text x="77.5" y="583.4" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">number of growing disturbances: 1, 3, 5, …</text>
+<line x1="70.0" y1="894.9" x2="830.0" y2="894.9" stroke="#0b0b0b" stroke-width="1.2"/>
+<text x="110.7" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">1</text>
+<text x="110.7" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">1</text>
+<circle cx="101.7" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 1: rate 0.000000</title></circle>
+<line x1="103.7" y1="888.9" x2="117.7" y2="811.4" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="119.7" cy="804.4" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 1 itself: rate 2.000000</title></circle>
+<text x="178.6" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">2</text>
+<text x="178.6" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">3</text>
+<circle cx="169.6" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 2: rate 0.000000</title></circle>
+<circle cx="169.6" cy="885.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 2: rate 0.206976</title></circle>
+<line x1="171.6" y1="879.5" x2="185.6" y2="802.0" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="187.6" cy="804.4" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 2 itself: rate 2.000000</title></circle>
+<circle cx="187.6" cy="795.0" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 2 itself: rate 2.206980</title></circle>
+<text x="246.4" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">3</text>
+<text x="246.4" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">5</text>
+<circle cx="237.4" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 3: rate 0.000000</title></circle>
+<circle cx="237.4" cy="887.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 3: rate 0.167013</title></circle>
+<circle cx="237.4" cy="860.6" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 3: rate 0.757804</title></circle>
+<line x1="239.4" y1="854.6" x2="253.4" y2="777.1" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="255.4" cy="804.4" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 3 itself: rate 2.000000</title></circle>
+<circle cx="255.4" cy="796.8" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 3 itself: rate 2.167010</title></circle>
+<circle cx="255.4" cy="770.1" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 3 itself: rate 2.757800</title></circle>
+<text x="314.3" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">4</text>
+<text x="314.3" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">7</text>
+<circle cx="305.3" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 4: rate 0.000000</title></circle>
+<circle cx="305.3" cy="888.6" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 4: rate 0.139273</title></circle>
+<circle cx="305.3" cy="862.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 4: rate 0.720351</title></circle>
+<circle cx="305.3" cy="836.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 4: rate 1.290424</title></circle>
+<line x1="307.3" y1="830.5" x2="321.3" y2="753.0" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="323.3" cy="804.4" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 4 itself: rate 2.000000</title></circle>
+<circle cx="323.3" cy="798.1" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 4 itself: rate 2.139270</title></circle>
+<circle cx="323.3" cy="771.8" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 4 itself: rate 2.720350</title></circle>
+<circle cx="323.3" cy="746.0" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 4 itself: rate 3.290420</title></circle>
+<text x="382.1" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">5</text>
+<text x="382.1" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">9</text>
+<circle cx="373.1" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 0.000000</title></circle>
+<circle cx="373.1" cy="889.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 0.118374</title></circle>
+<circle cx="373.1" cy="863.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 0.692783</title></circle>
+<circle cx="373.1" cy="838.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 1.253125</title></circle>
+<circle cx="373.1" cy="812.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 5: rate 1.814531</title></circle>
+<line x1="375.1" y1="806.8" x2="389.1" y2="729.3" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="391.1" cy="804.4" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 2.000000</title></circle>
+<circle cx="391.1" cy="799.0" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 2.118370</title></circle>
+<circle cx="391.1" cy="773.0" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 2.692780</title></circle>
+<circle cx="391.1" cy="747.7" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 3.253130</title></circle>
+<circle cx="391.1" cy="722.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"><title>solution 5 itself: rate 3.814530</title></circle>
+<text x="450.0" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">6</text>
+<text x="450.0" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">11</text>
+<circle cx="441.0" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 0.000000</title></circle>
+<circle cx="441.0" cy="890.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 0.101784</title></circle>
+<circle cx="441.0" cy="864.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 0.671164</title></circle>
+<circle cx="441.0" cy="839.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 1.223846</title></circle>
+<circle cx="441.0" cy="814.4" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 1.778897</title></circle>
+<circle cx="441.0" cy="789.4" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 6: rate 2.331879</title></circle>
+<line x1="443.0" y1="783.4" x2="457.0" y2="705.9" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="459.0" cy="804.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 2.000000</title></circle>
+<circle cx="459.0" cy="799.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 2.101784</title></circle>
+<circle cx="459.0" cy="774.0" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 2.671164</title></circle>
+<circle cx="459.0" cy="749.0" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 3.223846</title></circle>
+<circle cx="459.0" cy="723.9" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 3.778897</title></circle>
+<circle cx="459.0" cy="698.9" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 6, by the rule: rate 4.331879</title></circle>
+<text x="517.9" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">7</text>
+<text x="517.9" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">13</text>
+<circle cx="508.9" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 0.000000</title></circle>
+<circle cx="508.9" cy="890.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 0.088129</title></circle>
+<circle cx="508.9" cy="865.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 0.653458</title></circle>
+<circle cx="508.9" cy="840.6" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 1.199839</title></circle>
+<circle cx="508.9" cy="815.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 1.749632</title></circle>
+<circle cx="508.9" cy="790.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 2.298209</title></circle>
+<circle cx="508.9" cy="766.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 7: rate 2.843937</title></circle>
+<line x1="510.9" y1="760.2" x2="524.9" y2="682.7" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="526.9" cy="804.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 2.000000</title></circle>
+<circle cx="526.9" cy="800.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 2.088129</title></circle>
+<circle cx="526.9" cy="774.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 2.653458</title></circle>
+<circle cx="526.9" cy="750.1" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 3.199839</title></circle>
+<circle cx="526.9" cy="725.2" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 3.749632</title></circle>
+<circle cx="526.9" cy="700.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 4.298209</title></circle>
+<circle cx="526.9" cy="675.7" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 7, by the rule: rate 4.843937</title></circle>
+<text x="585.7" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">8</text>
+<text x="585.7" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">15</text>
+<circle cx="576.7" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 0.000000</title></circle>
+<circle cx="576.7" cy="891.4" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 0.076586</title></circle>
+<circle cx="576.7" cy="866.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 0.638497</title></circle>
+<circle cx="576.7" cy="841.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 1.179511</title></circle>
+<circle cx="576.7" cy="816.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 1.724801</title></circle>
+<circle cx="576.7" cy="792.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 2.269666</title></circle>
+<circle cx="576.7" cy="767.6" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 2.812148</title></circle>
+<circle cx="576.7" cy="743.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 8: rate 3.351770</title></circle>
+<line x1="578.7" y1="737.2" x2="592.7" y2="659.8" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="594.7" cy="804.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 2.000000</title></circle>
+<circle cx="594.7" cy="800.9" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 2.076586</title></circle>
+<circle cx="594.7" cy="775.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 2.638497</title></circle>
+<circle cx="594.7" cy="751.0" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 3.179511</title></circle>
+<circle cx="594.7" cy="726.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 3.724801</title></circle>
+<circle cx="594.7" cy="701.7" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 4.269666</title></circle>
+<circle cx="594.7" cy="677.2" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 4.812148</title></circle>
+<circle cx="594.7" cy="652.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 8, by the rule: rate 5.351770</title></circle>
+<text x="653.6" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">9</text>
+<text x="653.6" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">17</text>
+<circle cx="644.6" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate -0.000000</title></circle>
+<circle cx="644.6" cy="891.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 0.066627</title></circle>
+<circle cx="644.6" cy="866.6" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 0.625558</title></circle>
+<circle cx="644.6" cy="842.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 1.161882</title></circle>
+<circle cx="644.6" cy="817.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 1.703211</title></circle>
+<circle cx="644.6" cy="793.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 2.244829</title></circle>
+<circle cx="644.6" cy="768.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 2.784582</title></circle>
+<circle cx="644.6" cy="744.6" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 3.321670</title></circle>
+<circle cx="644.6" cy="720.4" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 9: rate 3.856136</title></circle>
+<line x1="646.6" y1="714.4" x2="660.6" y2="636.9" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="662.6" cy="804.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 2.000000</title></circle>
+<circle cx="662.6" cy="801.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 2.066627</title></circle>
+<circle cx="662.6" cy="776.1" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 2.625558</title></circle>
+<circle cx="662.6" cy="751.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 3.161882</title></circle>
+<circle cx="662.6" cy="727.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 3.703211</title></circle>
+<circle cx="662.6" cy="702.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 4.244829</title></circle>
+<circle cx="662.6" cy="678.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 4.784582</title></circle>
+<circle cx="662.6" cy="654.1" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 5.321670</title></circle>
+<circle cx="662.6" cy="629.9" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 9, by the rule: rate 5.856136</title></circle>
+<text x="721.4" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">10</text>
+<text x="721.4" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">19</text>
+<circle cx="712.4" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate -0.000000</title></circle>
+<circle cx="712.4" cy="892.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 0.057895</title></circle>
+<circle cx="712.4" cy="867.1" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 0.614165</title></circle>
+<circle cx="712.4" cy="843.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 1.146308</title></circle>
+<circle cx="712.4" cy="818.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 1.684079</title></circle>
+<circle cx="712.4" cy="794.3" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 2.222785</title></circle>
+<circle cx="712.4" cy="770.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 2.760135</title></circle>
+<circle cx="712.4" cy="745.8" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 3.295101</title></circle>
+<circle cx="712.4" cy="721.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 3.827560</title></circle>
+<circle cx="712.4" cy="697.7" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 10: rate 4.357586</title></circle>
+<line x1="714.4" y1="691.7" x2="728.4" y2="614.3" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="730.4" cy="804.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 2.000000</title></circle>
+<circle cx="730.4" cy="801.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 2.057895</title></circle>
+<circle cx="730.4" cy="776.6" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 2.614165</title></circle>
+<circle cx="730.4" cy="752.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 3.146308</title></circle>
+<circle cx="730.4" cy="728.2" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 3.684079</title></circle>
+<circle cx="730.4" cy="703.8" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 4.222785</title></circle>
+<circle cx="730.4" cy="679.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 4.760135</title></circle>
+<circle cx="730.4" cy="655.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 5.295101</title></circle>
+<circle cx="730.4" cy="631.2" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 5.827560</title></circle>
+<circle cx="730.4" cy="607.3" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 10, by the rule: rate 6.357586</title></circle>
+<text x="789.3" y="938.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">11</text>
+<text x="789.3" y="562.4" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">21</text>
+<circle cx="780.3" cy="894.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate -0.000000</title></circle>
+<circle cx="780.3" cy="892.6" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 0.050137</title></circle>
+<circle cx="780.3" cy="867.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 0.603990</title></circle>
+<circle cx="780.3" cy="843.6" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 1.132350</title></circle>
+<circle cx="780.3" cy="819.5" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 1.666873</title></circle>
+<circle cx="780.3" cy="795.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 2.202913</title></circle>
+<circle cx="780.3" cy="771.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 2.738087</title></circle>
+<circle cx="780.3" cy="746.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 3.271210</title></circle>
+<circle cx="780.3" cy="722.9" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 3.801957</title></circle>
+<circle cx="780.3" cy="699.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 4.330383</title></circle>
+<circle cx="780.3" cy="675.2" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>weak field on solution 11: rate 4.856536</title></circle>
+<line x1="782.3" y1="669.2" x2="796.3" y2="591.7" stroke="#52514e" stroke-width="1.1"/>
+<circle cx="798.3" cy="804.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 2.000000</title></circle>
+<circle cx="798.3" cy="802.1" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 2.050137</title></circle>
+<circle cx="798.3" cy="777.1" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 2.603990</title></circle>
+<circle cx="798.3" cy="753.2" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 3.132350</title></circle>
+<circle cx="798.3" cy="729.0" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 3.666873</title></circle>
+<circle cx="798.3" cy="704.7" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 4.202913</title></circle>
+<circle cx="798.3" cy="680.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 4.738087</title></circle>
+<circle cx="798.3" cy="656.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 5.271210</title></circle>
+<circle cx="798.3" cy="632.4" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 5.801957</title></circle>
+<circle cx="798.3" cy="608.5" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 6.330383</title></circle>
+<circle cx="798.3" cy="584.7" r="4" fill="none" stroke="#e34948" stroke-width="1.4" stroke-dasharray="2 2"><title>solution 11, by the rule: rate 6.856536</title></circle>
+<text x="76.8" y="607.6" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">number of growing disturbances: 1, 3, 5, …</text>
 <text x="16.0" y="998.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/inner_conv/data/mode_field.csv, modes_by_solution.csv; proof/A_all_modes_shift.md</text>
 <text x="16.0" y="982.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="982.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the rule is proved at infinite D; the rates and the counts are numerical; the two shifts of time (rates 0 and 1) are left out</text>

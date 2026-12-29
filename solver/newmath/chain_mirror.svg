@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="708" viewBox="0 0 1000 708" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="708" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Solution 15: a pair of dots that met in the mirror</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Each dot is one way a small disturbance can grow: how fast it grows (across) and how fast it swings (up).</text>
+<line x1="80.6" y1="98.0" x2="80.6" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.6" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="191.1" y1="98.0" x2="191.1" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="191.1" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="301.6" y1="98.0" x2="301.6" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="301.6" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="412.2" y1="98.0" x2="412.2" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="412.2" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="64.0" y1="618.0" x2="484.0" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="622.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="64.0" y1="449.2" x2="484.0" y2="449.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="453.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="64.0" y1="280.3" x2="484.0" y2="280.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="284.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="64.0" y1="111.5" x2="484.0" y2="111.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="115.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="64.0" y1="618.0" x2="484.0" y2="618.0" stroke="#52514e" stroke-width="1"/>
+<line x1="64.0" y1="98.0" x2="64.0" y2="618.0" stroke="#52514e" stroke-width="1"/>
+<text x="274.0" y="652.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">how fast it grows</text>
+<text x="33.2" y="358.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 33.2 358.0)">how fast it swings</text>
+<line x1="64.0" y1="375.6" x2="484.0" y2="375.6" stroke="#eb6834" stroke-width="1.6"/>
+<text x="72.0" y="367.6" font-size="12" fill="#eb6834" text-anchor="start" font-weight="normal">the mirror</text>
+<circle cx="82.0" cy="168.9" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 1: 2.0258+13.2995j</title></circle>
+<circle cx="112.2" cy="203.7" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 2: 2.5715+12.2685j</title></circle>
+<circle cx="140.7" cy="238.0" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 3: 3.0875+11.2530j</title></circle>
+<circle cx="169.6" cy="272.4" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 4: 3.6111+10.2362j</title></circle>
+<circle cx="198.7" cy="306.7" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 5: 4.1381+9.2202j</title></circle>
+<circle cx="227.9" cy="341.0" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 6: 4.6658+8.2028j</title></circle>
+<circle cx="286.1" cy="410.1" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 8: 5.7184+6.1583j</title></circle>
+<circle cx="315.0" cy="444.8" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 9: 6.2421+5.1290j</title></circle>
+<circle cx="343.9" cy="479.8" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 10: 6.7640+4.0938j</title></circle>
+<circle cx="372.6" cy="514.9" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 11: 7.2840+3.0523j</title></circle>
+<circle cx="401.2" cy="550.3" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 12: 7.8021+2.0039j</title></circle>
+<circle cx="429.8" cy="586.0" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 13: 8.3184+0.9481j</title></circle>
+<circle cx="458.2" cy="614.1" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>twin of pair 14: 8.8329+0.1152j</title></circle>
+<circle cx="82.0" cy="582.4" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 1: 2.025753+1.055781j</title></circle>
+<circle cx="112.2" cy="547.5" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 2: 2.571548+2.086692j</title></circle>
+<circle cx="140.7" cy="513.2" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 3: 3.087535+3.102264j</title></circle>
+<circle cx="169.6" cy="478.9" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 4: 3.611058+4.118984j</title></circle>
+<circle cx="198.7" cy="444.6" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 5: 4.138058+5.135022j</title></circle>
+<circle cx="227.9" cy="410.3" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 6: 4.665764+6.152445j</title></circle>
+<circle cx="256.9" cy="375.6" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 7: 5.189895+7.177617j</title></circle>
+<circle cx="257.2" cy="375.6" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 7: 5.195839+7.177617j</title></circle>
+<circle cx="286.1" cy="341.2" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 8: 5.718408+8.196884j</title></circle>
+<circle cx="315.0" cy="306.5" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 9: 6.242121+9.226249j</title></circle>
+<circle cx="343.9" cy="271.5" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 10: 6.763996+10.261410j</title></circle>
+<circle cx="372.6" cy="236.3" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 11: 7.284001+11.302957j</title></circle>
+<circle cx="401.2" cy="200.9" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 12: 7.802144+12.351383j</title></circle>
+<circle cx="429.8" cy="165.3" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 13: 8.318448+13.407100j</title></circle>
+<circle cx="458.2" cy="129.4" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="1"><title>pair 14: 8.832938+14.470448j</title></circle>
+<circle cx="82" cy="116" r="5" fill="#2a78d6"/>
+<text x="94.0" y="120.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">the 14 dots, on one curve</text>
+<circle cx="82" cy="136" r="4.5" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"/>
+<text x="94.0" y="140.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">their twins in the mirror</text>
+<line x1="628.0" y1="158.0" x2="628.0" y2="498.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="628.0" y="513.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5.185</text>
+<line x1="728.0" y1="158.0" x2="728.0" y2="498.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="728.0" y="513.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5.190</text>
+<line x1="828.0" y1="158.0" x2="828.0" y2="498.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="828.0" y="513.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5.195</text>
+<line x1="928.0" y1="158.0" x2="928.0" y2="498.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="928.0" y="513.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5.200</text>
+<line x1="610.0" y1="480.3" x2="950.0" y2="480.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="604.0" y="484.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">7.170</text>
+<line x1="610.0" y1="380.3" x2="950.0" y2="380.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="604.0" y="384.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">7.175</text>
+<line x1="610.0" y1="280.3" x2="950.0" y2="280.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="604.0" y="284.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">7.180</text>
+<line x1="610.0" y1="180.3" x2="950.0" y2="180.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="604.0" y="184.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">7.185</text>
+<line x1="610.0" y1="498.0" x2="950.0" y2="498.0" stroke="#52514e" stroke-width="1"/>
+<line x1="610.0" y1="158.0" x2="610.0" y2="498.0" stroke="#52514e" stroke-width="1"/>
+<text x="780.0" y="532.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">how fast it grows</text>
+<text x="560.1" y="328.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 560.1 328.0)">how fast it swings</text>
+<text x="610.0" y="120.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">Where the seventh dot meets its twin</text>
+<text x="610.0" y="140.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">about 350 times larger</text>
+<line x1="610.0" y1="328.0" x2="950.0" y2="328.0" stroke="#eb6834" stroke-width="1.6"/>
+<text x="618.0" y="320.0" font-size="12" fill="#eb6834" text-anchor="start" font-weight="normal">the mirror</text>
+<rect x="248.0" y="366.6" width="18" height="18" fill="none" stroke="#0b0b0b" stroke-width="1.2"/>
+<line x1="266.0" y1="366.6" x2="610.0" y2="158.0" stroke="#e7e6e2" stroke-width="1"/>
+<line x1="266.0" y1="384.6" x2="610.0" y2="498.0" stroke="#e7e6e2" stroke-width="1"/>
+<line x1="773.0" y1="398.3" x2="787.0" y2="398.3" stroke="#52514e" stroke-width="2"/>
+<line x1="780.0" y1="391.3" x2="780.0" y2="405.3" stroke="#52514e" stroke-width="2"/>
+<text x="794.0" y="402.3" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">forecast dot</text>
+<line x1="773.0" y1="257.7" x2="787.0" y2="257.7" stroke="#52514e" stroke-width="2"/>
+<line x1="780.0" y1="250.7" x2="780.0" y2="264.7" stroke="#52514e" stroke-width="2"/>
+<text x="794.0" y="261.7" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">its twin</text>
+<circle cx="725.9" cy="328.0" r="8" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>5.189895+7.177617j</title></circle>
+<text x="725.9" y="354.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">5.1899</text>
+<circle cx="844.8" cy="328.0" r="8" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>5.195839+7.177617j</title></circle>
+<text x="844.8" y="354.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">5.1958</text>
+<text x="610.0" y="568.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Forecast: a dot just below the mirror and its twin just above.</text>
+<text x="610.0" y="588.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Found: both sit on the mirror, side by side.</text>
+<text x="16.0" y="696.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Infinite D, numerical; solver/newmath/chain_high.py, chain_high.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="696" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

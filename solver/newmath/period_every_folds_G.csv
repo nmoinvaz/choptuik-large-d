@@ -1,0 +1,19 @@
+form,fold,rows,bar_pct,worst_miss_pct,pass,worst_miss_from_D5.1_pct
+G,leave out solution 2,130,0.1,0.39302,0,0.39302
+G,leave out solution 3,105,0.1,0.40276,0,0.40276
+G,leave out solution 4,92,0.03,0.13145,0,0.13111
+G,leave out solution 5,86,0.03,0.08256,0,0.08256
+G,leave out solution 6,197,0.03,0.05863,0,0.05863
+G,leave out solution 7,64,0.03,0.11515,0,0.11515
+G,leave out solution 8,42,0.03,0.07433,0,0.07433
+G,leave out solution 9,34,0.03,0.07308,0,0.07308
+G,leave out solution 10,43,0.03,0.05316,0,0.05316
+G,leave out solution 11,39,0.03,0.12551,0,0.12551
+G,leave out solution 1,2508,,8.54949,,8.54949
+G,leave out solution 15,13,,0.06040,,0.06040
+G,leave out solution 20,8,,0.03217,,0.03217
+G,leave out solution 30,6,,0.03382,,0.03382
+G,leave out solution 40,5,,0.06077,,0.06077
+G,leave out solution 50,5,,0.06948,,0.06948
+G,leave out D 4 to 5,28,0.3,0.72091,0,
+G,leave out D 6 to 8,86,0.1,0.19026,0,0.19026

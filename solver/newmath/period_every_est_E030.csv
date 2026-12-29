@@ -1,0 +1,7 @@
+form,region,rows,worst_left_out_pct,estimate_pct
+E030,"k 2 to 3, x any",235,12.65692,20
+E030,"k 4 to 11, x up to 0.5",528,0.03510,0.05
+E030,"k 4 to 11, x 0.5 to 1",64,0.07972,0.1
+E030,"k 4 to 11, x above 1",5,0.08464,0.1
+E030,k 12 to 50,37,0.04734,0.05
+E030,k 1 (extrapolation),2508,20.64295,50

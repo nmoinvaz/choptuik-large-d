@@ -4470,3 +4470,47 @@ the first two as missing. Not journal-verified: arXiv:2611.07007, arXiv:2510.241
   2006). The works read do not have a growth of the period with the number of the solution."
 - Cite for the method: Kruskal–Segur 1991, Combescot et al. 1986, Hong–Langer 1986, Chapman 1999, Berry 1989 (half
   turns), Trinh–Chapman 2015 (coalescing singularities), Bizoń et al. 2010, Sec. 4 (two conditions, a list).
+
+## Addendum: the exponent at a light cone, rates as multiples of it, and connection formulas (#1326, 2026-12-28)
+
+For [CONNECTION_LAWS.md](CONNECTION_LAWS.md). The question: is the exponent (n/2 − λ)/(1 − x) at a self-similar light
+cone in print, are growth rates that are whole multiples of 1 − x, and is there a formula that carries a wave across?
+n = D − 2, x is the mean of the field's squared slope along the cone in that note's scale.
+
+**Answer.** The exponent is in print at D = 4 for a test wave without an echo (C1), and its geometric half, 1 − x as a
+surface gravity, for solutions with and without an echo (C2). Rates that are whole multiples of 1 − x are in print at
+D = 3 (C3), where the paper gives them as m/(2n) and does not name the cone's surface gravity. No text read has general
+D, a complex rate, or the rough part's size for a disturbance of a gravitating solution.
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| C1 | **J. Singh**, *High regularity waves on self-similar naked singularity interiors: decay and the role of blue-shift*, arXiv:2402.00062 (2024) | TeX: the introduction's blue-shift part and its proposition on exterior perturbations, in full; the rest by search | D = 4, Christodoulou's CSS metrics, a spherical test wave with ∂_vφ ∼ v^(α−1) outside the cone: self-similar bounds for α ≥ 1/(1 − k²), else ∂_vφ/∂_v r ∼ abs(u)^(−1−k²+(1−k²)(α−1)). That is the rate λ = 1 − (1 − k²)α, the lemma at n = 2, x = k² | gravity's own disturbance (called an expectation there); echoes; other D |
+| C2 | **C. Gundlach, D. Hilditch, J. M. Martín-García**, *Critical Phenomena in Gravitational Collapse*, arXiv:2507.07636 (2025) | TeX: "Surface gravity of the similarity and Cauchy horizons of CSS and DSS spacetimes" in full, the blue-shift passage; read in full for #380 | D = 4. A coordinate v̂ = V^ν is regular across the horizon; ν − 1 = −(mean of 2m/(r − 2m)); for a scalar field ν = 1 − 4πG⟨φ_τ²⟩, so ν is 1 − x; ν = 1 − k² for Christodoulou's solutions, 0.6138 for Choptuik's past cone; a DSS test field blows up like (−U)^(ν−2) on average | the exponent of a disturbance of any rate; other D |
+| C3 | **D. Garfinkle, C. Gundlach**, *Perturbations of an exact solution for 2+1 dimensional critical collapse*, Phys. Rev. D 66, 044015 (2002), arXiv:gr-qc/0205107 | TeX in full | D = 3, no Λ, one solution per whole number n. Growing rates k = m/(2n), m = 2 to n − 1 and 2n − 1; near the cone δφ has the power x^(n−m), x = w. `cone_law.py d3` checks that 1 − x of our scale is 1/(2n) | D above 3; it does not say that 1/(2n) belongs to the cone |
+| C4 | **P. Bizoń, P. Breitenlohner, D. Maison, A. Wasserman**, Nonlinearity 23, 225 (2010), arXiv:0905.3834 | TeX: Secs. 4 and 5 by search (Sec. 4 read for EVEN_SPACING.md) | The cubic wave equation: a list of self-similar solutions by matched expansions, two conditions for amplitude and phase; the linearized operator at the n-th has n + 1 negative eigenvalues, by Sturm's theorem | gravity; echoes; the eigenvalues at large n |
+| C5 | **P. R. Brady, M. W. Choptuik, C. Gundlach, D. W. Neilsen**, *Black-hole threshold solutions in stiff fluid collapse*, Class. Quantum Grav. 19, 6359 (2002), arXiv:gr-qc/0207096 | as read for NEW_MATH.md | D = 4: smooth members at 4πκ² = 1/3 and 0.577 with 0 and 1 growing modes; `cone_law_d3.py` gives 0.5761 and one | the other numbers; other D |
+| C6 | **R. Ghoshal, S. Maulik, N. Kundu, S. Bhattacharjee**, *Particle creation in self-similar charged Vaidya spacetime*, arXiv:2612.14637 (2026) | TeX by search for "surface gravity" | The wave equation's exponent at a homothetic horizon is its conformally invariant surface gravity | a scalar field's own collapse; rates |
+| C7 | **J. Li, T. Li**, *Interior gravitational perturbations to naked singularities of a scalar field*, arXiv:2609.15107 (2026) | TeX: abstract and introduction by search | D = 4, k-self-similar: instability in every Hölder class below k²/(1 − k²), without spherical symmetry | rates; other D |
+| C8 | **A. J. M. Medved, D. Martin, M. Visser**, Class. Quantum Grav. 21, 1393 (2004), arXiv:gr-qc/0310009; **T. Padmanabhan**, Class. Quantum Grav. 21, L1 (2004), arXiv:gr-qc/0310027 | search extracts only | Static black holes: highly damped quasinormal modes are spaced by the horizon's surface gravity. The same kind of statement as rates spaced by 1 − x | self-similar solutions; growing modes |
+| C9 | **O. Morikawa, S. Ogawa**, *Exact WKB method for radial Schrödinger equation*, J. Phys. A 59, 145202 (2026), arXiv:2510.11766 | TeX: abstract, introduction | The origin (a regular singular point) adds the phase l + ½ to the quantization condition, as a small-circle monodromy: the role of n/2 in J = N − n/2 | two singular points with a turning point between them at a complex place |
+| C10 | **H. P. Halldórsson**, J. reine angew. Math. 704, 209 (2015), arXiv:1212.0276 | Sec. 11 for EVEN_SPACING.md; search extracts here | The curve of LADDER_LAW.md; length can grow or fall in the Minkowski plane | averages over a period; area and chord laws |
+
+**Not found:** a D-dimensional form of C1 or C2, a rule for the rates of echoing solutions, a connection formula with a
+disturbance's rate in it. **Not read:** Christodoulou 1994 (no open copy); the Painlevé connection papers that the
+search returned (titles only).
+
+| Channel | Query | Result |
+|---|---|---|
+| WebSearch (standard) | self-similar horizon, surface gravity, mode rates | C2, C6; nothing on rates as its multiples |
+| WebSearch | Gundlach, Martín-García, global structure, fine structure | gr-qc/0304070, gr-qc/0306001 (by search) |
+| WebSearch | connection formula, regular singular points, exact WKB, double pole, quantization | C9; difference equations (1604.01690); double wells (2008.00379) |
+| WebSearch | curve shortening flow in the Minkowski plane, conserved quantities | C10; boundary-value papers; no averages over a period |
+| WebSearch | countable self-similar families, large index, growing modes | C4; gr-qc/0201046; 2504.10590; 2601.14358 |
+| WebSearch | perturbation modes at a homothetic horizon, multiples, higher D | C6; Nolan's Vaidya papers; no rates |
+| WebSearch | Singh, blue-shift | C1; arXiv:2605.16095, 2605.16235, C7 |
+| WebSearch | CSS scalar spectrum, multiples of 1 − k² | Frolov gr-qc/9704040 (Roberts, continuous spectrum); C3 through its citation |
+| WebSearch | Garfinkle, Gundlach, rates m/(2n), higher dimensions | C3; no extension to higher D |
+| WebSearch | Painlevé connection, sine of an exponent, large n | exact-WKB papers on Painlevé I to III; not read |
+| WebSearch | Cauchy horizon, higher D, Hölder exponent (D − 2)/2 | arXiv:2607.07134 (D = 4, by its abstract); no general D |
+| WebSearch | quasinormal modes, spacing by surface gravity | C8 |
+| arXiv API (Crossref for some) | records of C1 to C9 | equal to the entries above; C1, C2, C6, C7 have no journal version there; C10 as recorded for EVEN_SPACING.md |

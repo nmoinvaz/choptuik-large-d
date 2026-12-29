@@ -317,8 +317,8 @@ mod tests {
     }
 
     /// what the columns below F - 1 of one product hold
-    fn left_out<const F: usize, const I: usize>(a: &Fixed<F, I>, b: &Fixed<F, I>) -> Big<15> {
-        let mut sum = Big::<15>::ZERO;
+    fn left_out<const F: usize, const I: usize>(a: &Fixed<F, I>, b: &Fixed<F, I>) -> Big<19> {
+        let mut sum = Big::<19>::ZERO;
         for c in 0..F - 1 {
             for i in 0..=c {
                 let p = a.words()[i] as u128 * b.words()[c - i] as u128;
@@ -329,17 +329,17 @@ mod tests {
         sum
     }
 
-    /// the dot of `x` and `y` against the same sum in Big<15>, which holds every product exactly
+    /// the dot of `x` and `y` against the same sum in Big<19>, which holds every product exactly
     fn compare<const F: usize, const I: usize>(x: &[Fixed<F, I>], y: &[Fixed<F, I>]) {
-        let got = Fixed::dot(x.iter().zip(y)).to_big::<15>();
-        let (mut exact, mut out) = (Big::<15>::ZERO, Big::<15>::ZERO);
+        let got = Fixed::dot(x.iter().zip(y)).to_big::<19>();
+        let (mut exact, mut out) = (Big::<19>::ZERO, Big::<19>::ZERO);
         for (a, b) in x.iter().zip(y) {
-            exact = exact + a.to_big::<15>() * b.to_big::<15>();
+            exact = exact + a.to_big::<19>() * b.to_big::<19>();
             out = out + left_out(a, b);
         }
         // the last place is cut off, nothing else
         let cut = exact - out - got;
-        let unit = Big::<15>::pow2(-64 * F as i64);
+        let unit = Big::<19>::pow2(-64 * F as i64);
         assert!(
             !cut.is_negative() && (unit - cut).to_f64() > 0.0,
             "{F}+{I} words, {} terms: {} units from the columns that are kept",
@@ -410,6 +410,7 @@ mod tests {
             check::<6, 8>(len, 8);
             check::<8, 5>(len, 9);
             check::<9, 6>(len, 10);
+            check::<10, 7>(len, 11);
         }
     }
 

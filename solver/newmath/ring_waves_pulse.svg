@@ -1,0 +1,467 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="680" viewBox="0 0 900 680" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="900" height="680" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">When in the half echo a wave on solution 1 gains and when it loses, D 3.5, l = 4</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Per unit tau over the energy at each moment. Shaded: no minimum of V at that moment. Outlined: the same spell moved by the travel time of light from x = 0.1 to 1.</text>
+<text x="16.0" y="58.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Thick lines: weight x^0. Thin dashed: weight 1. Thin dotted: weight x^-n.</text>
+<line x1="80.0" y1="106.0" x2="80.0" y2="376.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="228.0" y1="106.0" x2="228.0" y2="376.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="228.0" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="376.0" y1="106.0" x2="376.0" y2="376.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="376.0" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="524.0" y1="106.0" x2="524.0" y2="376.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="524.0" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="672.0" y1="106.0" x2="672.0" y2="376.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="672.0" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="820.0" y1="106.0" x2="820.0" y2="376.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="820.0" y="391.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="80.0" y1="280.1" x2="820.0" y2="280.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="284.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="80.0" y1="177.9" x2="820.0" y2="177.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="181.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="80.0" y1="376.0" x2="820.0" y2="376.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="106.0" x2="80.0" y2="376.0" stroke="#52514e" stroke-width="1"/>
+<text x="450.0" y="410.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">moment in the half echo (fraction of T)</text>
+<text x="55.6" y="241.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 55.6 241.0)">per unit tau (energy terms over the energy)</text>
+<rect x="358.7" y="106" width="236.7" height="270" fill="#52514e" fill-opacity="0.14"/>
+<rect x="703.3" y="106" width="116.7" height="270" fill="none" stroke="#0b0b0b" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="80.0" y="106" width="120.0" height="270" fill="none" stroke="#0b0b0b" stroke-width="1.5" stroke-dasharray="5 4"/>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2.4" points="80.0,228.7 87.6,227.5 95.3,226.3 103.3,225.1 110.9,223.9 118.5,222.8 126.2,221.7 133.8,220.6 141.8,219.4 149.4,218.3 157.1,217.3 164.7,216.2 172.3,215.2 180.3,214.1 187.9,213.1 195.6,212.0 203.2,211.0 211.2,210.0 218.8,209.0 226.5,207.9 234.1,206.9 241.7,205.9 249.7,204.9 257.4,203.9 265.0,202.9 272.6,202.0 280.3,201.0 288.3,200.1 295.9,199.2 303.5,198.4 311.2,197.6 318.8,196.9 326.8,196.3 334.4,195.8 342.1,195.4 349.7,195.1 357.7,195.1 365.3,195.2 372.9,195.5 380.6,196.0 388.2,196.8 396.2,197.8 403.8,199.1 411.5,200.6 419.1,202.4 426.7,204.3 434.7,206.6 442.4,208.9 450.0,211.3 457.6,213.7 465.3,215.9 473.3,218.1 480.9,219.8 488.5,221.3 496.2,222.6 503.8,223.9 511.8,225.5 519.4,227.5 527.1,230.1 534.7,233.2 542.3,236.5 550.3,240.0 557.9,243.1 565.6,245.9 573.2,248.2 581.2,250.3 588.8,251.8 596.5,252.9 604.1,253.6 611.7,254.1 619.7,254.2 627.4,254.1 635.0,253.9 642.6,253.4 650.3,252.8 658.3,252.1 665.9,251.3 673.5,250.5 681.2,249.5 688.8,248.6 696.8,247.5 704.4,246.4 712.1,245.3 719.7,244.2 727.7,243.0 735.3,241.9 742.9,240.7 750.6,239.6 758.2,238.4 766.2,237.1 773.8,235.9 781.5,234.7 789.1,233.5 796.7,232.3 804.7,231.0 812.4,229.8 820.0,228.7"><title>gain, x^0 (c x^p, p = 0)</title></polyline>
+<polyline fill="none" stroke="#eb6834" stroke-width="2.4" points="80.0,240.2 87.6,238.8 95.3,237.3 103.3,235.7 110.9,234.1 118.5,232.5 126.2,230.9 133.8,229.2 141.8,227.5 149.4,225.8 157.1,224.2 164.7,222.7 172.3,221.2 180.3,219.8 187.9,218.6 195.6,217.4 203.2,216.4 211.2,215.6 218.8,214.9 226.5,214.4 234.1,214.0 241.7,213.8 249.7,213.8 257.4,213.9 265.0,214.2 272.6,214.7 280.3,215.3 288.3,216.0 295.9,216.9 303.5,217.8 311.2,218.9 318.8,220.0 326.8,221.3 334.4,222.6 342.1,223.9 349.7,225.3 357.7,226.7 365.3,228.2 372.9,229.6 380.6,231.0 388.2,232.4 396.2,233.9 403.8,235.2 411.5,236.5 419.1,237.8 426.7,239.0 434.7,240.3 442.4,241.4 450.0,242.4 457.6,243.4 465.3,244.4 473.3,245.3 480.9,246.2 488.5,247.0 496.2,247.7 503.8,248.4 511.8,249.1 519.4,249.8 527.1,250.4 534.7,250.9 542.3,251.4 550.3,251.8 557.9,252.2 565.6,252.5 573.2,252.8 581.2,253.0 588.8,253.2 596.5,253.3 604.1,253.4 611.7,253.5 619.7,253.6 627.4,253.6 635.0,253.6 642.6,253.5 650.3,253.5 658.3,253.4 665.9,253.2 673.5,253.1 681.2,252.9 688.8,252.6 696.8,252.4 704.4,252.0 712.1,251.7 719.7,251.3 727.7,250.8 735.3,250.3 742.9,249.8 750.6,249.2 758.2,248.5 766.2,247.7 773.8,246.9 781.5,246.0 789.1,245.0 796.7,243.9 804.7,242.7 812.4,241.5 820.0,240.2"><title>loss, x^0 (c x^p, p = 0)</title></polyline>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.2" stroke-dasharray="6 3" points="80.0,205.2 87.6,205.7 95.3,206.2 103.3,206.8 110.9,207.3 118.5,207.8 126.2,208.3 133.8,208.9 141.8,209.5 149.4,210.0 157.1,210.6 164.7,211.2 172.3,211.8 180.3,212.5 187.9,213.1 195.6,213.8 203.2,214.5 211.2,215.3 218.8,216.0 226.5,216.8 234.1,217.6 241.7,218.5 249.7,219.4 257.4,220.4 265.0,221.4 272.6,222.4 280.3,223.5 288.3,224.7 295.9,225.9 303.5,227.2 311.2,228.5 318.8,229.9 326.8,231.4 334.4,232.9 342.1,234.5 349.7,236.1 357.7,237.9 365.3,239.6 372.9,241.3 380.6,243.0 388.2,244.7 396.2,246.4 403.8,247.9 411.5,249.2 419.1,250.3 426.7,251.0 434.7,251.2 442.4,250.8 450.0,249.6 457.6,247.6 465.3,244.5 473.3,240.0 480.9,234.5 488.5,227.8 496.2,220.3 503.8,212.3 511.8,204.1 519.4,197.0 527.1,191.3 534.7,187.0 542.3,184.2 550.3,182.5 557.9,181.9 565.6,182.0 573.2,182.5 581.2,183.3 588.8,184.3 596.5,185.4 604.1,186.5 611.7,187.6 619.7,188.6 627.4,189.6 635.0,190.6 642.6,191.5 650.3,192.3 658.3,193.2 665.9,193.9 673.5,194.7 681.2,195.3 688.8,196.0 696.8,196.7 704.4,197.3 712.1,197.9 719.7,198.4 727.7,199.0 735.3,199.5 742.9,200.1 750.6,200.6 758.2,201.1 766.2,201.7 773.8,202.2 781.5,202.7 789.1,203.2 796.7,203.7 804.7,204.2 812.4,204.7 820.0,205.2"><title>gain, weight 1</title></polyline>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.2" stroke-dasharray="6 3" points="80.0,209.9 87.6,210.2 95.3,210.6 103.3,210.9 110.9,211.3 118.5,211.7 126.2,212.0 133.8,212.4 141.8,212.9 149.4,213.4 157.1,213.9 164.7,214.5 172.3,215.1 180.3,215.9 187.9,216.7 195.6,217.6 203.2,218.5 211.2,219.6 218.8,220.8 226.5,222.0 234.1,223.3 241.7,224.8 249.7,226.3 257.4,227.9 265.0,229.6 272.6,231.3 280.3,233.1 288.3,235.0 295.9,236.9 303.5,238.8 311.2,240.7 318.8,242.7 326.8,244.7 334.4,246.6 342.1,248.5 349.7,250.3 357.7,252.1 365.3,253.7 372.9,255.3 380.6,256.6 388.2,257.9 396.2,259.0 403.8,259.8 411.5,260.4 419.1,260.8 426.7,260.9 434.7,260.7 442.4,260.3 450.0,259.6 457.6,258.7 465.3,257.5 473.3,256.2 480.9,254.8 488.5,253.3 496.2,251.8 503.8,250.1 511.8,248.1 519.4,245.8 527.1,243.1 534.7,240.0 542.3,236.6 550.3,232.9 557.9,229.3 565.6,225.9 573.2,222.7 581.2,219.7 588.8,217.0 596.5,214.7 604.1,212.7 611.7,210.9 619.7,209.4 627.4,208.2 635.0,207.2 642.6,206.4 650.3,205.7 658.3,205.2 665.9,204.9 673.5,204.7 681.2,204.6 688.8,204.5 696.8,204.6 704.4,204.7 712.1,204.9 719.7,205.2 727.7,205.4 735.3,205.7 742.9,206.1 750.6,206.4 758.2,206.8 766.2,207.2 773.8,207.6 781.5,208.0 789.1,208.4 796.7,208.7 804.7,209.1 812.4,209.5 820.0,209.9"><title>loss, weight 1</title></polyline>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.2" stroke-dasharray="2 3" points="80.0,196.0 87.6,196.4 95.3,196.8 103.3,197.3 110.9,197.7 118.5,198.2 126.2,198.6 133.8,199.1 141.8,199.6 149.4,200.2 157.1,200.7 164.7,201.3 172.3,201.9 180.3,202.6 187.9,203.2 195.6,203.9 203.2,204.6 211.2,205.4 218.8,206.2 226.5,207.0 234.1,207.9 241.7,208.9 249.7,209.9 257.4,210.9 265.0,212.0 272.6,213.2 280.3,214.4 288.3,215.8 295.9,217.2 303.5,218.7 311.2,220.2 318.8,221.9 326.8,223.8 334.4,225.6 342.1,227.6 349.7,229.7 357.7,232.0 365.3,234.4 372.9,236.8 380.6,239.3 388.2,241.9 396.2,244.7 403.8,247.4 411.5,250.0 419.1,252.5 426.7,254.8 434.7,256.7 442.4,258.0 450.0,258.4 457.6,257.7 465.3,255.3 473.3,250.6 480.9,243.5 488.5,233.4 496.2,220.2 503.8,204.6 511.8,187.8 519.4,173.9 527.1,164.1 534.7,158.6 542.3,156.6 550.3,157.2 557.9,159.2 565.6,162.0 573.2,165.0 581.2,168.1 588.8,171.0 596.5,173.5 604.1,175.9 611.7,177.9 619.7,179.8 627.4,181.4 635.0,182.8 642.6,184.0 650.3,185.0 658.3,186.0 665.9,186.8 673.5,187.6 681.2,188.2 688.8,188.9 696.8,189.4 704.4,189.9 712.1,190.4 719.7,190.9 727.7,191.3 735.3,191.7 742.9,192.1 750.6,192.5 758.2,192.9 766.2,193.3 773.8,193.7 781.5,194.0 789.1,194.4 796.7,194.8 804.7,195.2 812.4,195.6 820.0,196.0"><title>gain, weight x^-n</title></polyline>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.2" stroke-dasharray="2 3" points="80.0,172.6 87.6,175.0 95.3,177.4 103.3,179.9 110.9,182.4 118.5,185.0 126.2,187.6 133.8,190.3 141.8,193.2 149.4,196.0 157.1,198.9 164.7,201.8 172.3,204.9 180.3,208.2 187.9,211.5 195.6,214.8 203.2,218.2 211.2,222.0 218.8,225.6 226.5,229.4 234.1,233.3 241.7,237.3 249.7,241.7 257.4,246.0 265.0,250.4 272.6,254.9 280.3,259.6 288.3,264.6 295.9,269.5 303.5,274.6 311.2,279.8 318.8,285.2 326.8,290.9 334.4,296.5 342.1,302.2 349.7,308.0 357.7,314.2 365.3,320.1 372.9,326.1 380.6,332.1 388.2,337.9 396.2,343.9 403.8,349.4 411.5,354.6 419.1,359.3 426.7,363.3 434.7,366.6 442.4,368.5 450.0,368.9 457.6,367.3 465.3,363.2 473.3,355.5 480.9,344.2 488.5,328.4 496.2,307.7 503.8,282.7 511.8,253.8 519.4,226.1 527.1,200.9 534.7,179.4 542.3,162.1 550.3,148.2 557.9,138.3 565.6,131.1 573.2,126.0 581.2,122.5 588.8,120.4 596.5,119.2 604.1,118.9 611.7,119.1 619.7,119.9 627.4,120.9 635.0,122.3 642.6,123.8 650.3,125.5 658.3,127.4 665.9,129.3 673.5,131.2 681.2,133.2 688.8,135.3 696.8,137.4 704.4,139.5 712.1,141.6 719.7,143.7 727.7,145.9 735.3,148.1 742.9,150.2 750.6,152.4 758.2,154.5 766.2,156.8 773.8,159.0 781.5,161.1 789.1,163.4 796.7,165.6 804.7,168.0 812.4,170.3 820.0,172.6"><title>loss, weight x^-n</title></polyline>
+<line x1="80.0" y1="280.1" x2="820.0" y2="280.1" stroke="#0b0b0b" stroke-width="1.2"/>
+<text x="814.0" y="98.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">loss (flux and transport)</text>
+<circle cx="644.5" cy="94" r="4.5" fill="#eb6834"/>
+<text x="628.5" y="98.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">gain (feed)</text>
+<circle cx="548.3" cy="94" r="4.5" fill="#2a78d6"/>
+<line x1="80.0" y1="432.0" x2="80.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="228.0" y1="432.0" x2="228.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="228.0" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="376.0" y1="432.0" x2="376.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="376.0" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="524.0" y1="432.0" x2="524.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="524.0" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="672.0" y1="432.0" x2="672.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="672.0" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="820.0" y1="432.0" x2="820.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="820.0" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="80.0" y1="576.0" x2="820.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="580.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="547.2" x2="820.0" y2="547.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="551.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="518.4" x2="820.0" y2="518.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="522.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="489.6" x2="820.0" y2="489.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="493.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="460.8" x2="820.0" y2="460.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="464.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="432.0" x2="820.0" y2="432.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="436.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="576.0" x2="820.0" y2="576.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="432.0" x2="80.0" y2="576.0" stroke="#52514e" stroke-width="1"/>
+<text x="450.0" y="610.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">moment in the half echo (fraction of T)</text>
+<text x="62.0" y="504.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 62.0 504.0)">sign of d ln E / d tau</text>
+<text x="84.0" y="451.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">x^0 (c x^p, p = 0)</text>
+<rect x="80.0" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.000 T: gain</title></rect>
+<rect x="87.6" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.010 T: gain</title></rect>
+<rect x="95.3" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.021 T: gain</title></rect>
+<rect x="103.3" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.031 T: gain</title></rect>
+<rect x="110.9" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.042 T: gain</title></rect>
+<rect x="118.5" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.052 T: gain</title></rect>
+<rect x="126.2" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.062 T: gain</title></rect>
+<rect x="133.8" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.073 T: gain</title></rect>
+<rect x="141.8" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.083 T: gain</title></rect>
+<rect x="149.4" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.094 T: gain</title></rect>
+<rect x="157.1" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.104 T: gain</title></rect>
+<rect x="164.7" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.114 T: gain</title></rect>
+<rect x="172.3" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.125 T: gain</title></rect>
+<rect x="180.3" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.136 T: gain</title></rect>
+<rect x="187.9" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.146 T: gain</title></rect>
+<rect x="195.6" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.156 T: gain</title></rect>
+<rect x="203.2" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.167 T: gain</title></rect>
+<rect x="211.2" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.177 T: gain</title></rect>
+<rect x="218.8" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.188 T: gain</title></rect>
+<rect x="226.5" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.198 T: gain</title></rect>
+<rect x="234.1" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.208 T: gain</title></rect>
+<rect x="241.7" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.219 T: gain</title></rect>
+<rect x="249.7" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.229 T: gain</title></rect>
+<rect x="257.4" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.240 T: gain</title></rect>
+<rect x="265.0" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.250 T: gain</title></rect>
+<rect x="272.6" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.260 T: gain</title></rect>
+<rect x="280.3" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.271 T: gain</title></rect>
+<rect x="288.3" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.281 T: gain</title></rect>
+<rect x="295.9" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.292 T: gain</title></rect>
+<rect x="303.5" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.302 T: gain</title></rect>
+<rect x="311.2" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.312 T: gain</title></rect>
+<rect x="318.8" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.323 T: gain</title></rect>
+<rect x="326.8" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.333 T: gain</title></rect>
+<rect x="334.4" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.344 T: gain</title></rect>
+<rect x="342.1" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.354 T: gain</title></rect>
+<rect x="349.7" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.364 T: gain</title></rect>
+<rect x="357.7" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.375 T: gain</title></rect>
+<rect x="365.3" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.386 T: gain</title></rect>
+<rect x="372.9" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.396 T: gain</title></rect>
+<rect x="380.6" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.406 T: gain</title></rect>
+<rect x="388.2" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.417 T: gain</title></rect>
+<rect x="396.2" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.427 T: gain</title></rect>
+<rect x="403.8" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.438 T: gain</title></rect>
+<rect x="411.5" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.448 T: gain</title></rect>
+<rect x="419.1" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.458 T: gain</title></rect>
+<rect x="426.7" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.469 T: gain</title></rect>
+<rect x="434.7" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.479 T: gain</title></rect>
+<rect x="442.4" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.490 T: gain</title></rect>
+<rect x="450.0" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.500 T: gain</title></rect>
+<rect x="457.6" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.510 T: gain</title></rect>
+<rect x="465.3" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.521 T: gain</title></rect>
+<rect x="473.3" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.531 T: gain</title></rect>
+<rect x="480.9" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.542 T: gain</title></rect>
+<rect x="488.5" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.552 T: gain</title></rect>
+<rect x="496.2" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.562 T: gain</title></rect>
+<rect x="503.8" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.573 T: gain</title></rect>
+<rect x="511.8" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.583 T: gain</title></rect>
+<rect x="519.4" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.594 T: gain</title></rect>
+<rect x="527.1" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.604 T: gain</title></rect>
+<rect x="534.7" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.614 T: gain</title></rect>
+<rect x="542.3" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.625 T: gain</title></rect>
+<rect x="550.3" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.636 T: gain</title></rect>
+<rect x="557.9" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.646 T: gain</title></rect>
+<rect x="565.6" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.656 T: gain</title></rect>
+<rect x="573.2" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.667 T: gain</title></rect>
+<rect x="581.2" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.677 T: gain</title></rect>
+<rect x="588.8" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.688 T: gain</title></rect>
+<rect x="596.5" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.698 T: gain</title></rect>
+<rect x="604.1" y="454.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>x^0 (c x^p, p = 0), moment 0.708 T: loss</title></rect>
+<rect x="611.7" y="454.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>x^0 (c x^p, p = 0), moment 0.719 T: loss</title></rect>
+<rect x="619.7" y="454.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>x^0 (c x^p, p = 0), moment 0.729 T: loss</title></rect>
+<rect x="627.4" y="454.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>x^0 (c x^p, p = 0), moment 0.740 T: loss</title></rect>
+<rect x="635.0" y="454.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>x^0 (c x^p, p = 0), moment 0.750 T: loss</title></rect>
+<rect x="642.6" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.760 T: gain</title></rect>
+<rect x="650.3" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.771 T: gain</title></rect>
+<rect x="658.3" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.781 T: gain</title></rect>
+<rect x="665.9" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.792 T: gain</title></rect>
+<rect x="673.5" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.802 T: gain</title></rect>
+<rect x="681.2" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.812 T: gain</title></rect>
+<rect x="688.8" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.823 T: gain</title></rect>
+<rect x="696.8" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.833 T: gain</title></rect>
+<rect x="704.4" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.844 T: gain</title></rect>
+<rect x="712.1" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.854 T: gain</title></rect>
+<rect x="719.7" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.864 T: gain</title></rect>
+<rect x="727.7" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.875 T: gain</title></rect>
+<rect x="735.3" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.886 T: gain</title></rect>
+<rect x="742.9" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.896 T: gain</title></rect>
+<rect x="750.6" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.906 T: gain</title></rect>
+<rect x="758.2" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.917 T: gain</title></rect>
+<rect x="766.2" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.927 T: gain</title></rect>
+<rect x="773.8" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.938 T: gain</title></rect>
+<rect x="781.5" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.948 T: gain</title></rect>
+<rect x="789.1" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.958 T: gain</title></rect>
+<rect x="796.7" y="454.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.969 T: gain</title></rect>
+<rect x="804.7" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.979 T: gain</title></rect>
+<rect x="812.4" y="454.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>x^0 (c x^p, p = 0), moment 0.990 T: gain</title></rect>
+<text x="84.0" y="481.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">weight 1</text>
+<rect x="80.0" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.000 T: gain</title></rect>
+<rect x="87.6" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.010 T: gain</title></rect>
+<rect x="95.3" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.021 T: gain</title></rect>
+<rect x="103.3" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.031 T: gain</title></rect>
+<rect x="110.9" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.042 T: gain</title></rect>
+<rect x="118.5" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.052 T: gain</title></rect>
+<rect x="126.2" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.062 T: gain</title></rect>
+<rect x="133.8" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.073 T: gain</title></rect>
+<rect x="141.8" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.083 T: gain</title></rect>
+<rect x="149.4" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.094 T: gain</title></rect>
+<rect x="157.1" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.104 T: gain</title></rect>
+<rect x="164.7" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.114 T: gain</title></rect>
+<rect x="172.3" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.125 T: gain</title></rect>
+<rect x="180.3" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.136 T: gain</title></rect>
+<rect x="187.9" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.146 T: gain</title></rect>
+<rect x="195.6" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.156 T: gain</title></rect>
+<rect x="203.2" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.167 T: gain</title></rect>
+<rect x="211.2" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.177 T: gain</title></rect>
+<rect x="218.8" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.188 T: gain</title></rect>
+<rect x="226.5" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.198 T: gain</title></rect>
+<rect x="234.1" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.208 T: gain</title></rect>
+<rect x="241.7" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.219 T: gain</title></rect>
+<rect x="249.7" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.229 T: gain</title></rect>
+<rect x="257.4" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.240 T: gain</title></rect>
+<rect x="265.0" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.250 T: gain</title></rect>
+<rect x="272.6" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.260 T: gain</title></rect>
+<rect x="280.3" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.271 T: gain</title></rect>
+<rect x="288.3" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.281 T: gain</title></rect>
+<rect x="295.9" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.292 T: gain</title></rect>
+<rect x="303.5" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.302 T: gain</title></rect>
+<rect x="311.2" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.312 T: gain</title></rect>
+<rect x="318.8" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.323 T: gain</title></rect>
+<rect x="326.8" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.333 T: gain</title></rect>
+<rect x="334.4" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.344 T: gain</title></rect>
+<rect x="342.1" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.354 T: gain</title></rect>
+<rect x="349.7" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.364 T: gain</title></rect>
+<rect x="357.7" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.375 T: gain</title></rect>
+<rect x="365.3" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.386 T: gain</title></rect>
+<rect x="372.9" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.396 T: gain</title></rect>
+<rect x="380.6" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.406 T: gain</title></rect>
+<rect x="388.2" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.417 T: gain</title></rect>
+<rect x="396.2" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.427 T: gain</title></rect>
+<rect x="403.8" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.438 T: gain</title></rect>
+<rect x="411.5" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.448 T: gain</title></rect>
+<rect x="419.1" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.458 T: gain</title></rect>
+<rect x="426.7" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.469 T: gain</title></rect>
+<rect x="434.7" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.479 T: gain</title></rect>
+<rect x="442.4" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.490 T: gain</title></rect>
+<rect x="450.0" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.500 T: gain</title></rect>
+<rect x="457.6" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.510 T: gain</title></rect>
+<rect x="465.3" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.521 T: gain</title></rect>
+<rect x="473.3" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.531 T: gain</title></rect>
+<rect x="480.9" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.542 T: gain</title></rect>
+<rect x="488.5" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.552 T: gain</title></rect>
+<rect x="496.2" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.562 T: gain</title></rect>
+<rect x="503.8" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.573 T: gain</title></rect>
+<rect x="511.8" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.583 T: gain</title></rect>
+<rect x="519.4" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.594 T: gain</title></rect>
+<rect x="527.1" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.604 T: gain</title></rect>
+<rect x="534.7" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.614 T: gain</title></rect>
+<rect x="542.3" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.625 T: gain</title></rect>
+<rect x="550.3" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.636 T: gain</title></rect>
+<rect x="557.9" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.646 T: gain</title></rect>
+<rect x="565.6" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.656 T: gain</title></rect>
+<rect x="573.2" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.667 T: gain</title></rect>
+<rect x="581.2" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.677 T: gain</title></rect>
+<rect x="588.8" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.688 T: gain</title></rect>
+<rect x="596.5" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.698 T: gain</title></rect>
+<rect x="604.1" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.708 T: gain</title></rect>
+<rect x="611.7" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.719 T: gain</title></rect>
+<rect x="619.7" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.729 T: gain</title></rect>
+<rect x="627.4" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.740 T: gain</title></rect>
+<rect x="635.0" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.750 T: gain</title></rect>
+<rect x="642.6" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.760 T: gain</title></rect>
+<rect x="650.3" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.771 T: gain</title></rect>
+<rect x="658.3" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.781 T: gain</title></rect>
+<rect x="665.9" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.792 T: gain</title></rect>
+<rect x="673.5" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.802 T: gain</title></rect>
+<rect x="681.2" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.812 T: gain</title></rect>
+<rect x="688.8" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.823 T: gain</title></rect>
+<rect x="696.8" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.833 T: gain</title></rect>
+<rect x="704.4" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.844 T: gain</title></rect>
+<rect x="712.1" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.854 T: gain</title></rect>
+<rect x="719.7" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.864 T: gain</title></rect>
+<rect x="727.7" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.875 T: gain</title></rect>
+<rect x="735.3" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.886 T: gain</title></rect>
+<rect x="742.9" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.896 T: gain</title></rect>
+<rect x="750.6" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.906 T: gain</title></rect>
+<rect x="758.2" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.917 T: gain</title></rect>
+<rect x="766.2" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.927 T: gain</title></rect>
+<rect x="773.8" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.938 T: gain</title></rect>
+<rect x="781.5" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.948 T: gain</title></rect>
+<rect x="789.1" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.958 T: gain</title></rect>
+<rect x="796.7" y="484.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.969 T: gain</title></rect>
+<rect x="804.7" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.979 T: gain</title></rect>
+<rect x="812.4" y="484.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight 1, moment 0.990 T: gain</title></rect>
+<text x="84.0" y="511.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">weight x^-n</text>
+<rect x="80.0" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.000 T: loss</title></rect>
+<rect x="87.6" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.010 T: loss</title></rect>
+<rect x="95.3" y="514.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.021 T: loss</title></rect>
+<rect x="103.3" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.031 T: loss</title></rect>
+<rect x="110.9" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.042 T: loss</title></rect>
+<rect x="118.5" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.052 T: loss</title></rect>
+<rect x="126.2" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.062 T: loss</title></rect>
+<rect x="133.8" y="514.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.073 T: loss</title></rect>
+<rect x="141.8" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.083 T: loss</title></rect>
+<rect x="149.4" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.094 T: loss</title></rect>
+<rect x="157.1" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.104 T: loss</title></rect>
+<rect x="164.7" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.114 T: gain</title></rect>
+<rect x="172.3" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.125 T: gain</title></rect>
+<rect x="180.3" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.136 T: gain</title></rect>
+<rect x="187.9" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.146 T: gain</title></rect>
+<rect x="195.6" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.156 T: gain</title></rect>
+<rect x="203.2" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.167 T: gain</title></rect>
+<rect x="211.2" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.177 T: gain</title></rect>
+<rect x="218.8" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.188 T: gain</title></rect>
+<rect x="226.5" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.198 T: gain</title></rect>
+<rect x="234.1" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.208 T: gain</title></rect>
+<rect x="241.7" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.219 T: gain</title></rect>
+<rect x="249.7" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.229 T: gain</title></rect>
+<rect x="257.4" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.240 T: gain</title></rect>
+<rect x="265.0" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.250 T: gain</title></rect>
+<rect x="272.6" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.260 T: gain</title></rect>
+<rect x="280.3" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.271 T: gain</title></rect>
+<rect x="288.3" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.281 T: gain</title></rect>
+<rect x="295.9" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.292 T: gain</title></rect>
+<rect x="303.5" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.302 T: gain</title></rect>
+<rect x="311.2" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.312 T: gain</title></rect>
+<rect x="318.8" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.323 T: gain</title></rect>
+<rect x="326.8" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.333 T: gain</title></rect>
+<rect x="334.4" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.344 T: gain</title></rect>
+<rect x="342.1" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.354 T: gain</title></rect>
+<rect x="349.7" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.364 T: gain</title></rect>
+<rect x="357.7" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.375 T: gain</title></rect>
+<rect x="365.3" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.386 T: gain</title></rect>
+<rect x="372.9" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.396 T: gain</title></rect>
+<rect x="380.6" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.406 T: gain</title></rect>
+<rect x="388.2" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.417 T: gain</title></rect>
+<rect x="396.2" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.427 T: gain</title></rect>
+<rect x="403.8" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.438 T: gain</title></rect>
+<rect x="411.5" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.448 T: gain</title></rect>
+<rect x="419.1" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.458 T: gain</title></rect>
+<rect x="426.7" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.469 T: gain</title></rect>
+<rect x="434.7" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.479 T: gain</title></rect>
+<rect x="442.4" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.490 T: gain</title></rect>
+<rect x="450.0" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.500 T: gain</title></rect>
+<rect x="457.6" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.510 T: gain</title></rect>
+<rect x="465.3" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.521 T: gain</title></rect>
+<rect x="473.3" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.531 T: gain</title></rect>
+<rect x="480.9" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.542 T: gain</title></rect>
+<rect x="488.5" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.552 T: gain</title></rect>
+<rect x="496.2" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.562 T: gain</title></rect>
+<rect x="503.8" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.573 T: gain</title></rect>
+<rect x="511.8" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.583 T: gain</title></rect>
+<rect x="519.4" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.594 T: gain</title></rect>
+<rect x="527.1" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.604 T: gain</title></rect>
+<rect x="534.7" y="514.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.614 T: gain</title></rect>
+<rect x="542.3" y="514.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>weight x^-n, moment 0.625 T: gain</title></rect>
+<rect x="550.3" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.636 T: loss</title></rect>
+<rect x="557.9" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.646 T: loss</title></rect>
+<rect x="565.6" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.656 T: loss</title></rect>
+<rect x="573.2" y="514.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.667 T: loss</title></rect>
+<rect x="581.2" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.677 T: loss</title></rect>
+<rect x="588.8" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.688 T: loss</title></rect>
+<rect x="596.5" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.698 T: loss</title></rect>
+<rect x="604.1" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.708 T: loss</title></rect>
+<rect x="611.7" y="514.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.719 T: loss</title></rect>
+<rect x="619.7" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.729 T: loss</title></rect>
+<rect x="627.4" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.740 T: loss</title></rect>
+<rect x="635.0" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.750 T: loss</title></rect>
+<rect x="642.6" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.760 T: loss</title></rect>
+<rect x="650.3" y="514.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.771 T: loss</title></rect>
+<rect x="658.3" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.781 T: loss</title></rect>
+<rect x="665.9" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.792 T: loss</title></rect>
+<rect x="673.5" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.802 T: loss</title></rect>
+<rect x="681.2" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.812 T: loss</title></rect>
+<rect x="688.8" y="514.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.823 T: loss</title></rect>
+<rect x="696.8" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.833 T: loss</title></rect>
+<rect x="704.4" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.844 T: loss</title></rect>
+<rect x="712.1" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.854 T: loss</title></rect>
+<rect x="719.7" y="514.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.864 T: loss</title></rect>
+<rect x="727.7" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.875 T: loss</title></rect>
+<rect x="735.3" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.886 T: loss</title></rect>
+<rect x="742.9" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.896 T: loss</title></rect>
+<rect x="750.6" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.906 T: loss</title></rect>
+<rect x="758.2" y="514.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.917 T: loss</title></rect>
+<rect x="766.2" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.927 T: loss</title></rect>
+<rect x="773.8" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.938 T: loss</title></rect>
+<rect x="781.5" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.948 T: loss</title></rect>
+<rect x="789.1" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.958 T: loss</title></rect>
+<rect x="796.7" y="514.00" width="6.0" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.969 T: loss</title></rect>
+<rect x="804.7" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.979 T: loss</title></rect>
+<rect x="812.4" y="514.00" width="5.6" height="18.00" rx="2" fill="#eb6834"><title>weight x^-n, moment 0.990 T: loss</title></rect>
+<text x="84.0" y="541.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">real (all three agree)</text>
+<rect x="80.0" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.000 T: disputed</title></rect>
+<rect x="87.6" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.010 T: disputed</title></rect>
+<rect x="95.3" y="544.00" width="6.0" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.021 T: disputed</title></rect>
+<rect x="103.3" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.031 T: disputed</title></rect>
+<rect x="110.9" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.042 T: disputed</title></rect>
+<rect x="118.5" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.052 T: disputed</title></rect>
+<rect x="126.2" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.062 T: disputed</title></rect>
+<rect x="133.8" y="544.00" width="6.0" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.073 T: disputed</title></rect>
+<rect x="141.8" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.083 T: disputed</title></rect>
+<rect x="149.4" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.094 T: disputed</title></rect>
+<rect x="157.1" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.104 T: disputed</title></rect>
+<rect x="164.7" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.114 T: gain</title></rect>
+<rect x="172.3" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.125 T: gain</title></rect>
+<rect x="180.3" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.136 T: gain</title></rect>
+<rect x="187.9" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.146 T: gain</title></rect>
+<rect x="195.6" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.156 T: gain</title></rect>
+<rect x="203.2" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.167 T: gain</title></rect>
+<rect x="211.2" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.177 T: gain</title></rect>
+<rect x="218.8" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.188 T: gain</title></rect>
+<rect x="226.5" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.198 T: gain</title></rect>
+<rect x="234.1" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.208 T: gain</title></rect>
+<rect x="241.7" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.219 T: gain</title></rect>
+<rect x="249.7" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.229 T: gain</title></rect>
+<rect x="257.4" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.240 T: gain</title></rect>
+<rect x="265.0" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.250 T: gain</title></rect>
+<rect x="272.6" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.260 T: gain</title></rect>
+<rect x="280.3" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.271 T: gain</title></rect>
+<rect x="288.3" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.281 T: gain</title></rect>
+<rect x="295.9" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.292 T: gain</title></rect>
+<rect x="303.5" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.302 T: gain</title></rect>
+<rect x="311.2" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.312 T: gain</title></rect>
+<rect x="318.8" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.323 T: gain</title></rect>
+<rect x="326.8" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.333 T: gain</title></rect>
+<rect x="334.4" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.344 T: gain</title></rect>
+<rect x="342.1" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.354 T: gain</title></rect>
+<rect x="349.7" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.364 T: gain</title></rect>
+<rect x="357.7" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.375 T: gain</title></rect>
+<rect x="365.3" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.386 T: gain</title></rect>
+<rect x="372.9" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.396 T: gain</title></rect>
+<rect x="380.6" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.406 T: gain</title></rect>
+<rect x="388.2" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.417 T: gain</title></rect>
+<rect x="396.2" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.427 T: gain</title></rect>
+<rect x="403.8" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.438 T: gain</title></rect>
+<rect x="411.5" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.448 T: gain</title></rect>
+<rect x="419.1" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.458 T: gain</title></rect>
+<rect x="426.7" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.469 T: gain</title></rect>
+<rect x="434.7" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.479 T: gain</title></rect>
+<rect x="442.4" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.490 T: gain</title></rect>
+<rect x="450.0" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.500 T: gain</title></rect>
+<rect x="457.6" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.510 T: gain</title></rect>
+<rect x="465.3" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.521 T: gain</title></rect>
+<rect x="473.3" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.531 T: gain</title></rect>
+<rect x="480.9" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.542 T: gain</title></rect>
+<rect x="488.5" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.552 T: gain</title></rect>
+<rect x="496.2" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.562 T: gain</title></rect>
+<rect x="503.8" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.573 T: gain</title></rect>
+<rect x="511.8" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.583 T: gain</title></rect>
+<rect x="519.4" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.594 T: gain</title></rect>
+<rect x="527.1" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.604 T: gain</title></rect>
+<rect x="534.7" y="544.00" width="5.6" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.614 T: gain</title></rect>
+<rect x="542.3" y="544.00" width="6.0" height="18.00" rx="2" fill="#2a78d6"><title>real (all three agree), moment 0.625 T: gain</title></rect>
+<rect x="550.3" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.636 T: disputed</title></rect>
+<rect x="557.9" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.646 T: disputed</title></rect>
+<rect x="565.6" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.656 T: disputed</title></rect>
+<rect x="573.2" y="544.00" width="6.0" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.667 T: disputed</title></rect>
+<rect x="581.2" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.677 T: disputed</title></rect>
+<rect x="588.8" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.688 T: disputed</title></rect>
+<rect x="596.5" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.698 T: disputed</title></rect>
+<rect x="604.1" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.708 T: disputed</title></rect>
+<rect x="611.7" y="544.00" width="6.0" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.719 T: disputed</title></rect>
+<rect x="619.7" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.729 T: disputed</title></rect>
+<rect x="627.4" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.740 T: disputed</title></rect>
+<rect x="635.0" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.750 T: disputed</title></rect>
+<rect x="642.6" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.760 T: disputed</title></rect>
+<rect x="650.3" y="544.00" width="6.0" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.771 T: disputed</title></rect>
+<rect x="658.3" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.781 T: disputed</title></rect>
+<rect x="665.9" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.792 T: disputed</title></rect>
+<rect x="673.5" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.802 T: disputed</title></rect>
+<rect x="681.2" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.812 T: disputed</title></rect>
+<rect x="688.8" y="544.00" width="6.0" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.823 T: disputed</title></rect>
+<rect x="696.8" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.833 T: disputed</title></rect>
+<rect x="704.4" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.844 T: disputed</title></rect>
+<rect x="712.1" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.854 T: disputed</title></rect>
+<rect x="719.7" y="544.00" width="6.0" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.864 T: disputed</title></rect>
+<rect x="727.7" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.875 T: disputed</title></rect>
+<rect x="735.3" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.886 T: disputed</title></rect>
+<rect x="742.9" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.896 T: disputed</title></rect>
+<rect x="750.6" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.906 T: disputed</title></rect>
+<rect x="758.2" y="544.00" width="6.0" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.917 T: disputed</title></rect>
+<rect x="766.2" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.927 T: disputed</title></rect>
+<rect x="773.8" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.938 T: disputed</title></rect>
+<rect x="781.5" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.948 T: disputed</title></rect>
+<rect x="789.1" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.958 T: disputed</title></rect>
+<rect x="796.7" y="544.00" width="6.0" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.969 T: disputed</title></rect>
+<rect x="804.7" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.979 T: disputed</title></rect>
+<rect x="812.4" y="544.00" width="5.6" height="18.00" rx="2" fill="#e7e6e2"><title>real (all three agree), moment 0.990 T: disputed</title></rect>
+<text x="814.0" y="424.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">disputed</text>
+<circle cx="753.0" cy="420" r="4.5" fill="#e7e6e2"/>
+<text x="737.0" y="424.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">loss</text>
+<circle cx="701.4" cy="420" r="4.5" fill="#eb6834"/>
+<text x="685.4" y="424.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">gain</text>
+<circle cx="649.9" cy="420" r="4.5" fill="#2a78d6"/>
+<text x="16.0" y="668.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">plot_ring_waves_pulse.py  ·  ring_waves_pulse_{series,spells}.csv</text>
+<text x="16.0" y="652.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="652.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="668" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

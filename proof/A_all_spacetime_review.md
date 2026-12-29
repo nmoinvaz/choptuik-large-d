@@ -218,7 +218,7 @@ directions: at most 4 singular values are below 0.1. With those four set aside a
 bordered inverse is at most 13.3 in the column-sum norm at D = ∞, ρ = 0.045, and 77 arcs, on each of which one inverse
 serves, cover the contour to Re λ = 112 (`--arcs=-0.1:112:4`; 75 arcs at D = 1000). From there on ‖K(λ)‖ < 1 by norms
 alone (`--norms=1`). `nk_cert.py` already bounds the paths that leave the block and return with weights ‖X′‖ of 5×10⁵ to
-8×10⁶ at λ = 0 (`solver/inner_conv/data/nk_review_runs.csv` on branch wip/i361-nk-review), so its tail bounds are of the
+8×10⁶ at λ = 0 (`solver/inner_conv/data/nk_review_runs.csv`), so its tail bounds are of the
 strength this needs.
 
 ## 6. The large gaps
@@ -293,7 +293,7 @@ exists: every real D ≥ 200 by `nk_box.py` (A_all.md 7) and by `nk_box_second.p
 
 | rank | gap | value | effort |
 |---|---|---|---|
-| 1 | a second implementation of the D = ∞ certificate | everything rests on it | not mine to estimate. The independent review is done and did not break it (`proof/A_all_review.md` on wip/i361-nk-review, cd504f1a2). Done since: `nk_second.py` and `nk_box_second.py` are second programs ([A_all.md](A_all.md) table) |
+| 1 | a second implementation of the D = ∞ certificate | everything rests on it | not mine to estimate. The independent review is done and did not break it ([A_all_review.md](A_all_review.md), first made at cd504f1a2 on wip/i361-nk-review). Done since: `nk_second.py` and `nk_box_second.py` are second programs ([A_all.md](A_all.md) table) |
 | 2 | (c) compare the stored solutions with each certified ball | ties the theorem to every number in the tables | minutes per D |
 | 3 | (a) the count at D = ∞ | with Theorem M: one growing mode and γ → 1/2 for every large D | 1.3 to 5 hours of computing, 15 with splitting, plus new code. Done: [A_all_modes.md](A_all_modes.md) |
 | 4 | (d) an explicit N₀ | "every large D" becomes "every D ≥ N₀ + 2" | `nk_box.py`; no box had closed by A_all.md 7 at 34fc5c69d. Done: every real D ≥ 200, see (c) |
