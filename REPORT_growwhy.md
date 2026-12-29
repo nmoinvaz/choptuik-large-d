@@ -2,9 +2,19 @@
 
 ## Verdict (numerical evidence; a test field on the fixed background, l = 2 to 24)
 
-- **Feed and leak.** The volume terms that feed the wave energy are about 1.1 per unit tau at D 3.4 to 3.8 (l = 4) and hardly change with D. The flux through x = 1 is 0.24, 0.83, 1.53 and 2.79 at D 3.4, 3.5, 3.6, 3.8 and takes the feed away near D 3.53; the largest real rate crosses 0 at D 3.551. The leak of light (K_2_3) follows the flux (ratio 0.52 to 0.95 from D 3.425 to 3.55) but its prediction n/2 - K_2_3/2 crosses 0 at 3.629, not 3.551. The work term carries 102%, 110% and 115% of the change of 2 Re lambda for p = 0, 1, 2. Unaffected by the correction.
-- **Echo average.** On the two consistent static backgrounds the growth is larger than on the real one at every D (3.4, 3.5, 3.55, 3.6) and l (2, 4), so the statement is kept: (ii) means of a and c with c_xi from the derivative of the mean c, +0.05 to +0.14; (i) means of ln c and a^2, +0.22 to +0.72. The size of the margin depends strongly on the pair. (ii) crosses 0 at 3.580 (l 2) and 3.582 (l 4); (i) is still positive at 3.6.
-- **Rings on average depend on the average.** Extrema of V = alpha^2/x^2 - a^2 (table in note section 3): A means of a, c: D 3.5 yes (x 0.0740), 3.55 none; B means of a, alpha: none at 3.5; C means of a^2, alpha^2: none at 3.4; D means of ln a, ln alpha and F means of ln c, a^2: to D 3.65; E ray energy: 0.0744 at 3.475, none at 3.5. "A ring on average at D 3.5" is not a conclusion; the earlier avgring table and its 3.656 extrapolation are withdrawn and removed.
+- **Feed and leak.** The volume terms that feed the wave energy are about 1.1 per unit tau at D 3.4 to 3.8 (l = 4) and
+  hardly change with D. The flux through x = 1 is 0.24, 0.83, 1.53 and 2.79 at D 3.4, 3.5, 3.6, 3.8 and takes the feed
+  away near D 3.53; the largest real rate crosses 0 at D 3.551. The leak of light (K_2_3) follows the flux (ratio 0.52
+  to 0.95 from D 3.425 to 3.55) but its prediction n/2 - K_2_3/2 crosses 0 at 3.629, not 3.551. The work term carries
+  102%, 110% and 115% of the change of 2 Re lambda for p = 0, 1, 2. Unaffected by the correction.
+- **Echo average.** On the two consistent static backgrounds the growth is larger than on the real one at every D (3.4,
+  3.5, 3.55, 3.6) and l (2, 4), so the statement is kept: (ii) means of a and c with c_xi from the derivative of the
+  mean c, +0.05 to +0.14; (i) means of ln c and a^2, +0.22 to +0.72. The size of the margin depends strongly on the
+  pair. (ii) crosses 0 at 3.580 (l 2) and 3.582 (l 4); (i) is still positive at 3.6.
+- **Rings on average depend on the average.** Extrema of V = alpha^2/x^2 - a^2 (table in note section 3): A means of a,
+  c: D 3.5 yes (x 0.0740), 3.55 none; B means of a, alpha: none at 3.5; C means of a^2, alpha^2: none at 3.4; D means of
+  ln a, ln alpha and F means of ln c, a^2: to D 3.65; E ray energy: 0.0744 at 3.475, none at 3.5. "A ring on average at
+  D 3.5" is not a conclusion; the earlier avgring table and its 3.656 extrapolation are withdrawn and removed.
 - **Real ring.** The real ring pair is gone between D 3.45 and 3.475, so D 3.475 to 3.55 grows with no real ring.
 
 ## Commits on wip/i1335-growwhy (tip 9da6d518e, 17 over origin/main)
@@ -54,7 +64,9 @@ Earlier controls (flat, identity, energy, leak, frozen --mutate=noharm) are in n
 
 ## Forecast scores
 
-F12 part 1 (V table repeats t5's five readings) met, D and F run one step further than forecast (3.65). F12 part 2 (neither pair above real at 3.55 and 3.6) refuted. F5 row 2 (ring to 3.6, frozen zero near ring loss) withdrawn with avgring.
+F12 part 1 (V table repeats t5's five readings) met, D and F run one step further than forecast (3.65). F12 part 2
+(neither pair above real at 3.55 and 3.6) refuted. F5 row 2 (ring to 3.6, frozen zero near ring loss) withdrawn with
+avgring.
 
 ## Not done
 
@@ -64,15 +76,25 @@ F12 part 1 (V table repeats t5's five readings) met, D and F run one step furthe
 
 ## Wrong or changed
 
-- avgring (old table, section 3) used x c_x = (n-1) c (a^2-1) with averaged a and c, which do not satisfy it. Replaced by avgV; its CSV is deleted.
-- The kmax 0 frozen rates use the same inconsistent coefficient. The rows stay in ring_waves_cause_frozen.csv, labeled "not a wave on an averaged metric", and the consistent pairs are the result.
+- avgring (old table, section 3) used x c_x = (n-1) c (a^2-1) with averaged a and c, which do not satisfy it. Replaced
+  by avgV; its CSV is deleted.
+- The kmax 0 frozen rates use the same inconsistent coefficient. The rows stay in ring_waves_cause_frozen.csv, labeled
+  "not a wave on an averaged metric", and the consistent pairs are the result.
 - The real-background consist bar (1e-3) was set after the first run (3.1e-4 at D 3.2).
 - Not touched, per scope: RING_WAVES.md and ring_waves_rates.csv.
 
 ## Proposed findings row
 
-friction: a pre-checked identity (x c_x = (n-1) c (a^2-1)) was not tested before a frozen-background solver was built on averaged a and c; a consistency check of every averaged background against the identity belongs next to the solver. Status: numerical evidence (note RING_WAVES_CAUSE.md section 3).
+friction: a pre-checked identity (x c_x = (n-1) c (a^2-1)) was not tested before a frozen-background solver was built on
+averaged a and c; a consistency check of every averaged background against the identity belongs next to the solver.
+Status: numerical evidence (note RING_WAVES_CAUSE.md section 3).
 
 ## Proposed issue comment
 
-On a static background built from the echo series the waves grow faster than on the real background at D 3.4 to 3.6, l = 2 and 4, for both consistent averages tried (means of ln c and a^2: +0.22 to +0.72; means of a and c with the coefficient from c_x: +0.05 to +0.14), so the margin depends on the average. Whether the average has a light ring also depends on it: at D 3.5 two of six have an extremum of V, at 3.55 only the log means do. At D 3.5 the growth is fed by the volume terms (about 1.1 per unit tau), and the flux through x = 1 takes the feed away near D 3.53 (real rate zero at 3.551); the leak of light follows that flux but is not exact. Numerical evidence; note notes/RING_WAVES_CAUSE.md on wip/i1335-growwhy.
+On a static background built from the echo series the waves grow faster than on the real background at D 3.4 to 3.6, l =
+2 and 4, for both consistent averages tried (means of ln c and a^2: +0.22 to +0.72; means of a and c with the
+coefficient from c_x: +0.05 to +0.14), so the margin depends on the average. Whether the average has a light ring also
+depends on it: at D 3.5 two of six have an extremum of V, at 3.55 only the log means do. At D 3.5 the growth is fed by
+the volume terms (about 1.1 per unit tau), and the flux through x = 1 takes the feed away near D 3.53 (real rate zero at
+3.551); the leak of light follows that flux but is not exact. Numerical evidence; note notes/RING_WAVES_CAUSE.md on
+wip/i1335-growwhy.
