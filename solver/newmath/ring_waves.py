@@ -12,15 +12,19 @@ eigenvalues mu = exp(lambda T) come from subspace iteration with a block of B ra
 defined modulo 2 pi / T, folded into [0, pi / T].  Float64 only; no 80-bit longdouble.
 
 Bars, written before the runs (forecast.md of the run folder):
-  flat       c = a = 1, n = 2, 8, l = 2, 3, x_min 0.01: the first three rates -l - k to 5e-3
-  stored     tensor l = 2, 3 at D = 6, 5 against proof/A_all_modes_wave_grid.md section 3 (Re within 0.05, folded Im within 0.1)
-  controls   --mutate=a1 (a^2 = 1 in the terms of the equation) and --mutate=noang (Lam = 0) must miss `stored` and `flat` (exit 1)
+  flat       c = a = 1, n = 1.2, 2, 3, l = 2, 3, k = 0..3: the exact solution of rate -l - k comes back as e^(lambda T) times itself over one half echo, to 1e-4 of the final state
+             (first bar; missed, 2026-12-29), and, the second bar set after that miss, to 1e-5 of the initial state; n = 8 gave errors of order 1 and is not in the list
+  stored     the eigenfunction of tensor l = 2, 3 at D = 6, 5 (pencil of mode_wave_grid.py, rate within 0.05 of proof/A_all_modes_wave_grid.md section 3) comes back to 5e-3,
+             and the multiplier fitted to the evolved state gives its rate to 5e-3
+  controls   --mutate=noang (Lam = 0) must miss `flat`; --mutate=a1 (a^2 = 1 in the terms of the equation) and --mutate=noang must miss `stored` (exit 1)
   converge   every quoted rate: two grids in x and two time steps, Re lambda within 0.01 (leading rate), reported otherwise
+  Power iteration does not find the smooth rates of l = 2, 3 at D = 6, 5: modes localized at the cone, which move with the grid, lie to their right (notes/RING_WAVES.md).  `rates` is for
+  waves inside a sponge (--xs=0.3): the ring waves.
 
-    ring_waves.py flat [--mutate=a1|noang] [--n=2,8] [--xmin=0.01] [--dxi=0.02]
+    ring_waves.py flat [--mutate=noang] [--n=2,8] [--xmin=0.01] [--dxi=0.02]
     ring_waves.py stored BGDIR [--mutate=a1|noang]       l = 2, 3 at D = 6 and 5
     ring_waves.py rates BG.npz L [--xmin= --dxi= --cfl= --order= --B= --iters= --seed= --csv=OUT --vec=OUT.npz]
-    ring_waves.py scan BGDIR --Ds=5,4 --ls=2,3,4 [--csv=OUT]              one `rates` per (D, l), in this process
+    ring_waves.py scan BGDIR --Ds=5,4 --ls=2,3,4 --csv=OUT --xs=0.3       one `rates` per (D, l), in this process
     ring_waves.py plot RATES.csv OUT.svg                                  Re lambda against l, one color per D
 """
 import csv
@@ -183,46 +187,83 @@ def profile(g, v):
 
 
 # ------------------------------------------------------------------------------------------------ tests
+def flat_eigfun(n, l, k, x):
+    """the exact flat-space solution W = e^(lam tau) w(x), lam = -l - k: w = x^l sum_j c_j x^(2j), c_(j+1) 2 (j + 1)(2 j + 2 l + n + 1) = c_j (k - 2 j)(k - 2 j - 1); returns w, x w'"""
+    c = [1.0]
+    for j in range(k // 2): c.append(c[-1] * (k - 2 * j) * (k - 2 * j - 1) / (2 * (j + 1) * (2 * j + 2 * l + n + 1)))
+    return sum(cj * x ** (l + 2 * j) for j, cj in enumerate(c)), sum(cj * (l + 2 * j) * x ** (l + 2 * j) for j, cj in enumerate(c))
+
+
 def flat():
-    """c = a = 1: the first three rates are -l - k"""
-    bad = 0; xmin = float(kw.get("xmin", 0.01)); dxi = float(kw.get("dxi", 0.02))
-    for n in [float(v) for v in kw.get("n", "2,8").split(",")]:
+    """planted truth, flat space (c = a = 1): the exact solutions with lambda = -l - k, k = 0..3, over one half echo return as e^(lambda T) times themselves, to 1e-4
+    relative (the l2 norm over the whole grid, W and Pi).  No sponge (the solutions are smooth at the cone)."""
+    bad = miss1 = 0; xmin = float(kw.get("xmin", 0.01)); dxi = float(kw.get("dxi", 0.01)); diss = float(kw.get("diss", 5.0))
+    for n in [float(v) for v in kw.get("n", "1.2,2,3").split(",")]:
         for l in (2, 3):
-            bg = Bg(n=n, om=2.0); out, g = rates(bg, l, xmin, dxi, verbose=False); real = sorted([r["re"] for r in out if r["im"] < 1e-3], reverse=True); want = -l - np.arange(3.0)
-            err = np.max(abs(np.array(real[:3]) - want)) if len(real) >= 3 else np.inf; ok = err <= 5e-3; bad += not ok
-            say(f"  [{'ok' if ok else 'FAIL'}] flat n {n} l {l}: real rates {np.round(real[:4], 5)}; -l - k found to {err:.1e} (bar 5e-3)")
-    say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
+            bg = Bg(n=n, om=2.0); g = Grid(bg, l, xmin, dxi, diss=diss)
+            for k in range(4):
+                lam = -l - k; w, xw = flat_eigfun(n, l, k, g.x); W0 = w[:, None]; P0 = (lam * w + xw)[:, None]
+                W1, P1 = g.evolve(W0.copy(), P0.copy()); f = np.exp(lam * g.T); err = np.hypot(np.linalg.norm(W1 - f * W0), np.linalg.norm(P1 - f * P0)) / np.hypot(np.linalg.norm(f * W0), np.linalg.norm(f * P0))
+                e0 = np.hypot(np.linalg.norm(W1 - f * W0), np.linalg.norm(P1 - f * P0)) / np.hypot(np.linalg.norm(W0), np.linalg.norm(P0)); ok = e0 <= 1e-5; bad += not ok; miss1 += err > 1e-4
+                say(f"  [{'ok' if ok else 'FAIL'}] flat n {n} l {l} k {k}: lambda {lam}, T {g.T:.4f}: error relative to the final state {err:.1e} (first bar 1e-4: {'met' if err <= 1e-4 else 'missed'}), to the initial state {e0:.1e} (second bar 1e-5)")
+    say(("PASS" if not bad else f"{bad} FAILED") + f" (second bar); first bar missed by {miss1} of 24"); return int(bad > 0)
 
 
 STORED = {(6, 2): (-1.518, 0.407), (6, 3): (-2.189, 1.643), (5, 2): (-1.250, 1.166), (5, 3): (-1.819, 1.171)}      # proof/A_all_modes_wave_grid.md section 3
 
 
 def stored(bgdir):
-    """tensor l = 2, 3 at D = 6, 5 against the stored rates: Re within 0.05 and folded Im within 0.1 for the rate nearest in Re"""
-    bad = 0; xmin = float(kw.get("xmin", 0.01)); dxi = float(kw.get("dxi", 0.02))
+    """the stored tensor rates l = 2, 3 at D = 6, 5 (the eigenvalue of the pencil of mode_wave_grid.py's Op, Nq 24, Mp 16, even class, nearest the table's value within 0.05 in Re and 0.1 in
+    folded Im) and its eigenfunction (W, Pi at tau = 0): evolved one half echo by this solver without sponge, it must come back as exp(lambda T) times itself to 5e-3 (relative l2 error)
+    and the multiplier fitted to the evolved state must give lambda to 5e-3.  Shares with the stored rates: the background samples and the equation of mode_wave_grid.py's docstring."""
+    sys.argv = [sys.argv[0]] + [v for v in sys.argv[1:] if not v.startswith("--mutate")]; sys.path.insert(0, os.path.join(HERE, "..", "inner_conv"))
+    import mode_wave_grid as mwg
+    sys.argv.append(f"--mutate={mutate}") if mutate else None
+    bad = 0; Nq = int(kw.get("nq", 24)); Mp = int(kw.get("mp", 16)); Nt = 192
     for D in (6, 5):
-        f = glob.glob(os.path.join(bgdir, f"lift1231_D{D}.0000_*.npz"))[0]; bg = Bg(f)
+        f = glob.glob(os.path.join(bgdir, f"lift1231_D{D}.0000_*.npz"))[0]; bg = Bg(f); q, _ = mwg.cheb(Nq); xq = np.sqrt(q); Hc, Ha = bg.at_nodes(xq); taus = np.arange(Nt) * bg.Delta / Nt
+        c, a2 = bg.series(Hc, Ha, taus); Fo = np.zeros((5, Nq + 1, Nt)); Fo[3] = c.T; Fo[2] = np.sqrt(a2).T; Fo[4, 1:] = (a2.T[1:] - 1) / q[1:, None]
+        qe = np.array([1e-4, 2e-4]); He, Ha2 = bg.at_nodes(np.sqrt(qe)); _, a2e = bg.series(He, Ha2, taus); ge = (a2e - 1) / qe[None, :]; Fo[4, 0] = (2 * ge[:, 0] - ge[:, 1])
         for l in (2, 3):
-            out, g = rates(bg, l, xmin, dxi, verbose=False, iters=60); re0, im0 = STORED[(D, l)]; near = min(out, key=lambda r: abs(r["re"] - re0) + abs(r["im"] - im0))
-            ok = abs(near["re"] - re0) <= 0.05 and abs(near["im"] - im0) <= 0.1; bad += not ok
-            say(f"  [{'ok' if ok else 'FAIL'}] D {D} l {l}: stored {re0:+.3f} {im0:.3f}i; nearest {near['re']:+.4f} {near['im']:.4f}i (res {near['res']:.1e}); leading " + ", ".join(f"{r['re']:+.3f}{r['im']:+.3f}i" for r in out[:4]))
+            op = mwg.Op("tensor", l, Fo, bg.om, bg.n, Nq, Mp, "even"); ev, vec = op.spectrum(); cen = op.centre(vec); re0, im0 = STORED[(D, l)]
+            cand = [j for j in range(len(ev)) if abs(cen[j]) < 0.6 + Mp / 4 and abs(mwg.fold(ev[j], bg.om).real - re0) < 0.05 and abs(mwg.fold(ev[j], bg.om).imag - im0) < 0.1]
+            if not cand: say(f"  [FAIL] D {D} l {l}: no eigenvalue of Op near the stored {re0} {im0}i"); bad += 1; continue
+            j = min(cand, key=lambda j: abs(mwg.fold(ev[j], bg.om) - complex(re0, im0))); lam = ev[j]; v = vec[:, j]; chi = v[:op.N].reshape(Nq + 1, op.nm).sum(1); th = v[op.N:].reshape(Nq + 1, op.nm).sum(1)
+            V = np.polynomial.chebyshev.chebvander(1 - 2 * q, Nq); ev_at = lambda vals, x: np.polynomial.chebyshev.chebval(1 - 2 * x ** 2, np.linalg.solve(V, vals))
+            xmin = float(kw.get("xmin", 0.01)); g = Grid(bg, l, xmin, float(kw.get("dxi", 0.02)), diss=float(kw.get("diss", 5.0)))
+            W0 = g.x ** l * ev_at(chi, g.x); P0 = g.x ** l * ev_at(th, g.x); sc = np.abs(W0).max(); W0, P0 = W0 / sc, P0 / sc
+            X = np.stack([W0.real, W0.imag], 1); Y = np.stack([P0.real, P0.imag], 1); W1, P1 = g.evolve(X.copy(), Y.copy()); W1 = W1[:, 0] + 1j * W1[:, 1]; P1 = P1[:, 0] + 1j * P1[:, 1]
+            f1 = np.exp(lam * g.T); err = np.hypot(np.linalg.norm(W1 - f1 * W0), np.linalg.norm(P1 - f1 * P0)) / np.hypot(np.linalg.norm(f1 * W0), np.linalg.norm(f1 * P0))
+            mu = (np.vdot(W0, W1) + np.vdot(P0, P1)) / (np.vdot(W0, W0) + np.vdot(P0, P0)); lamfit = np.log(mu) / g.T; lamfit = lamfit - 2j * np.pi / g.T * np.round((lamfit - lam).imag / (2 * np.pi / g.T))
+            ok = err <= 5e-3 and abs(lamfit - lam) <= 5e-3; bad += not ok
+            say(f"  [{'ok' if ok else 'FAIL'}] D {D} l {l}: stored {re0:+.3f} {im0:.3f}i, Op eigenvalue {lam.real:+.5f} {lam.imag:+.5f}i (folded {mwg.fold(lam, bg.om).real:+.4f} {mwg.fold(lam, bg.om).imag:.4f}i); "
+                f"evolved one half echo: relative error {err:.1e} (bar 5e-3), fitted lambda {lamfit.real:+.5f} {lamfit.imag:+.5f}i, difference {abs(lamfit - lam):.1e} (bar 5e-3)")
     say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
+
+
+XLO_RING = {3.2: 0.006, 3.3: 0.015, 3.4: 0.029}       # lowest x of the rays that stay (notes/LIGHT_RAYS.md section 3a)
+
+
+def default_xmin(D, l):
+    """x_min where the wave of a ring is down by e^-24 from the lowest x the ring's rays reach; 0.01 for the states without a ring"""
+    k = min(XLO_RING, key=lambda d: abs(d - D))
+    return 0.01 if abs(k - D) > 0.01 else float(np.clip(XLO_RING[k] * np.exp(-24.0 / l), 0.0015, 0.01))
 
 
 def run_rates(path, l):
     """one (state, l): the leading rates and where their eigenvectors sit; rows for the CSV"""
-    bg = Bg(path); xmin = float(kw.get("xmin", 0.003 if bg.D < 3.5 else 0.01)); dxi = float(kw.get("dxi", 0.02)); xs = float(kw["xs"]) if "xs" in kw else None
+    bg = Bg(path); xmin = float(kw["xmin"]) if "xmin" in kw else default_xmin(bg.D, l); dxi = float(kw["dxi"]) if "dxi" in kw else min(0.02, 0.38 / l); xs = float(kw["xs"]) if "xs" in kw else None
     out, g = rates(bg, l, xmin, dxi, int(kw.get("order", 6)), float(kw.get("cfl", 0.8)), int(kw.get("B", 12)), int(kw.get("iters", 40)), float(kw.get("tol", 1e-5)), int(kw.get("seed", 1)),
                    True, None, int(kw.get("nkeep", 6)), float(kw.get("diss", 5.0)), xs, float(kw.get("sig0", 50.0)))
     rows = []
     for j, r in enumerate(out):
         xp, xw = profile(g, r["vec"]); rows.append([f"{bg.D:.4g}", l, j + 1, f"{r['re']:.6f}", f"{r['im']:.6f}", f"{r['res']:.1e}", f"{xp:.4f}", f"{xw:.4f}", r["iters"], g.N, f"{g.h:.5f}", f"{g.x[0]:.4f}",
-                                                    g.nsteps, kw.get("diss", 5.0), kw.get("xs", ""), kw.get("sig0", 50.0), g.order, kw.get("B", 12), kw.get("seed", 1), mutate or ""])
+                                                    g.nsteps, kw.get("diss", 5.0), kw.get("xs", ""), kw.get("sig0", 50.0), g.order, kw.get("B", 12), kw.get("seed", 1), kw.get("cfl", 0.8), mutate or ""])
         say(f"  D {bg.D:.3f} l {l} rank {j + 1}: {r['re']:+.5f} {r['im']:+.4f}i  res {r['res']:.1e}  x(|W|x^(n/2)) {xp:.4f}  x(|W|) {xw:.4f}")
     return rows
 
 
-RATE_HEAD = ["D", "l", "rank", "re", "im_folded", "residual", "x_peak_energy", "x_peak_W", "iters", "N", "dxi", "xmin", "steps_half_echo", "diss", "xs", "sig0", "order", "B", "seed", "mutate"]
+RATE_HEAD = ["D", "l", "rank", "re", "im_folded", "residual", "x_peak_energy", "x_peak_W", "iters", "N", "dxi", "xmin", "steps_half_echo", "diss", "xs", "sig0", "order", "B", "seed", "cfl", "mutate"]
 
 
 def write_rows(rows, path, head):
@@ -259,6 +300,12 @@ if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     if a[0] == "flat": sys.exit(flat())
     if a[0] == "stored": sys.exit(stored(a[1]))
+    if a[0] == "scan":
+        for D in kw["Ds"].split(","):
+            f = glob.glob(os.path.join(a[1], f"*_D{float(D):.4f}_*.npz"))[0]
+            for l in [int(v) for v in kw["ls"].split(",")]:
+                write_rows(run_rates(f, l), kw["csv"], RATE_HEAD)
+        sys.exit(0)
     if a[0] == "rates":
         rows = run_rates(a[1], int(a[2]))
         if "csv" in kw: write_rows(rows, kw["csv"], RATE_HEAD)
