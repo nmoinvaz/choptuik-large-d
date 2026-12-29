@@ -283,3 +283,5 @@ import DSS.ModeShiftSurj3
 import DSS.ModeShiftSurj4
 import DSS.ModeShiftSurj5
 import DSS.ModeShiftSurj6
+import DSS.ModeShiftBgM
+import DSS.ModeShiftBgFix
