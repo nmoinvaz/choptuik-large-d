@@ -55,7 +55,8 @@ selection itself (Conjecture 1 and the lemma chain of C_selection.md, applied on
 numerical evidence from truncated models: the truncation error at M = 5, estimated from the sequences and from the
 gauge dependence of the models (which vanishes in the full problem), is ~0.2% for ω₁ and ~0.3–0.8% for λ₁, and is the
 dominant uncertainty (the relative numerical error of the M = 5 values is ~10⁻⁵ for ω₁ and 3×10⁻⁴ for λ₁, §6). M = 7
-and an untruncated computation were not done.
+was not done. The untruncated λ₁ is 3.0324521676, from the solution at D = ∞ alone
+([proof/FRONT_SLOPE.md](../proof/FRONT_SLOPE.md)); ω₁ without truncation was not done here.
 
 ## 1. The inner equations to O(1/n)
 

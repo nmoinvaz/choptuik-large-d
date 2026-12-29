@@ -329,14 +329,13 @@ mode at D = ∞ apart from the shift of time, and λ(D) tends to 2 ([proof/A_all
   *only* one apart from λ = 1, the shift of time, is certified at D = ∞, and one growing mode is certified for every D ≥
   772 ([proof/A_all_modes_box.md](proof/A_all_modes_box.md)). Non-spherical modes are not covered. A real-axis scan of
   the M = 3 and 5 inner models finds no other zero with 0.05 < λ < 12 (6.1).
-- **The 1/n coefficient.** λ₁ = 3.0324 should follow from first-order perturbation theory in the symmetry breaking: with
-  the O(1/n) corrections to the inner equations (which break the s-translation),
-  $`\lambda_1 = -\,S_{1/n}/\partial_\lambda S\,\big|_{\lambda=2}`$, where S(λ) is the perturbation's fast-mode
-  multiplier and $`S_{1/n}`$ the multiplier induced on the λ = 2 mode by the O(1/n) terms. Now computed in the
-  M-harmonic truncations ([notes/FIRST_ORDER.md](notes/FIRST_ORDER.md)): λ₁ = 7.76, 3.080 and 3.023 for M = 1, 3, 5,
-  against the fitted 3.0324, which lies between the M = 3 and M = 5 values. The symmetry route above agrees with the
-  direct one to 3×10⁻¹⁵ at the series level, but in truncated models it depends on the matching radius, so the
-  M-sequence uses the direct route. Not done without truncation.
+- **The 1/n coefficient** is settled: [proof/FRONT_SLOPE.md](proof/FRONT_SLOPE.md) derives λ₁ from the solution at D = ∞
+  alone. Two terms of the equations at finite n do not respect the shift of s, and
+  $`\lambda_1 = -\langle\psi, R\rangle/\langle\psi, (Y_u, Z_u)\rangle`$, with ψ the left null vector of the mode
+  operator at λ = 2 and R those two terms. It gives 3.0324521676, the fitted value to 4×10⁻¹³. That this is λ′(0) is
+  *proved* for solution 1; the enclosure λ₁ ∈ [2.5432, 3.5217] is *certified*. The truncations with M = 1, 3, 5
+  harmonics ([notes/FIRST_ORDER.md](notes/FIRST_ORDER.md)) give 7.76, 3.080 and 3.023. What is open is the next
+  coefficient, −34.38 in the fit.
 - **The eigenvector.** The predicted leading profile f(θ) in §4 can be compared with the unstable eigenvector of the
   double-double solver at large D (from `Solver.mode_matrix`), mapped to the outer leading-order profile. Not done here.
 - **Rigor.** The certified solution needs no conjecture. The argument from the selection rule inherits the status of
