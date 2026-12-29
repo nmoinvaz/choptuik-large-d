@@ -266,6 +266,60 @@ theorem ds_Sr (B : Base K R) (x : R⟦X⟧) : ds B (Sr B x) = (B.ℓ * B.ℓ) �
   simp only [map_mul, map_add, _root_.map_natCast, map_one, Algebra.smul_def] at h ⊢
   linear_combination (-(B.T (coeff (n + 1) x) * ((n : R) + 1))) * h
 
+/-- A background on the base: the coefficient `a` of D = a (∂_τ − 2 X ∂_X) (the note's −e^{−τ}/c, a unit), the
+rapidity `φ` and the constant `σ`, with the two equations of the note and the invariance under the change of scale
+by half an echo. `S_a`: ℓ S a = a (so D carries the factor ℓ), `S_φ`: S φ = ε φ. -/
+structure Back (B : Base K R) where
+  a : R⟦X⟧
+  φ : R⟦X⟧
+  σ : K
+  ε : K
+  a_unit : IsUnit a
+  ε_sq : ε * ε = 1
+  /-- φ_s = D² φ -/
+  heat : ds B φ = a * Tz B (a * Tz B φ)
+  /-- a_s = −σ κ² a, the commutator [∂_s, D] = −σ κ² D (c_s = σ κ² c) -/
+  ds_a : ds B a = -(algebraMap K R⟦X⟧ σ * (a * Tz B φ) ^ 2) * a
+  S_a : B.ℓ • Sr B a = a
+  S_φ : Sr B φ = ε • φ
+
+namespace Back
+
+variable {B : Base K R} (b : Back B)
+
+/-- D = a (∂_τ − 2 X ∂_X). -/
+def Dd : Derivation K R⟦X⟧ R⟦X⟧ := b.a • Tz B
+
+theorem Dd_apply (x : R⟦X⟧) : b.Dd x = b.a * Tz B x := rfl
+
+/-- The curve of the background. -/
+def curve : Curve K R⟦X⟧ where
+  ds := ds B
+  D := b.Dd
+  φ := b.φ
+  σ := algebraMap K R⟦X⟧ b.σ
+  ds_σ := Derivation.map_algebraMap _ _
+  D_σ := Derivation.map_algebraMap _ _
+  comm x := by
+    simp only [Dd_apply, Derivation.leibniz, smul_eq_mul, ds_Tz, b.ds_a]
+    ring
+  heat := b.heat
+
+theorem const_fixed (x : R⟦X⟧) (h1 : ds B x = 0) (h2 : b.Dd x = 0) : Sr B x = x := by
+  have hs : ∀ n, coeff (n + 1) x = 0 := fun n => by rw [coeff_succ_of_ds B h1, map_zero, mul_zero]
+  have hT : Tz B x = 0 := by
+    rw [Dd_apply] at h2
+    exact (b.a_unit.mul_right_eq_zero).1 h2
+  have h0 : B.d (coeff 0 x) = 0 := by
+    have := congrArg (coeff 0) hT
+    simpa [coeff_Tz] using this
+  ext n
+  rcases n with _ | n
+  · rw [coeff_Sr, B.const _ h0]
+  · rw [coeff_Sr, hs, map_zero]
+
+end Back
+
 end
 
 end DSS.ModeShift.Series
