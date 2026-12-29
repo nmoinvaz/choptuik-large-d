@@ -19,6 +19,7 @@ on the powers of v = u/(u + a), theta = u d/du. At e = 0 it is the equation of m
     mode_tones_finite.py high [--ks=10,20 --xs=0.1,0.2,0.3,0.35,0.4 --Jk=14 --arb=1 --x0=0.001 --out=FILE]
                                                                                  mode_tones_finite_high.csv and _high_fits.csv: the first dot of c0 of the limit curve alone, no stored state
                                                                                  (float64 up to k 10; --arb=1 adds the arb eigenvalues for larger k, slow); the fits in 1/k and 1/omega^2
+    mode_tones_finite.py merge --in=FILE,FILE,... [--maxd=1e-4 --kmin=6]         mode_tones_finite_high.csv and _high_fits.csv from the files of the runs of high (the rows whose first tone agrees with J - 8 to --maxd)
     mode_tones_finite.py ablate STATE... [--J= --M=]                            the full operator of mode_finite.py with its feedback terms switched on one at a time
 
 Controls (--mutate=): c1 (c0 = 1), half (c0/2), sign (second-order term of the wrong sign, mode_tones.py's), ecoef (drops the e terms of the operator), e0 (e = 0),
@@ -597,6 +598,48 @@ def high_fits(rows):
     return out
 
 
+def merge_cmd():
+    """the rows of the --in= CSVs of high (comma list) with dJ8 below --maxd (1e-4), each (x, k) once, to --out, and per x and quantity the fits q = q_inf + b g over k >= --kmin
+    (g = 1/k, 1/omega^2, and 1/k with 1/k^2) by la.polyfit; rms is the fit's residual rms, not an error bar of the limit"""
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    import la
+    maxd = float(KW.get("maxd", 1e-4))
+    rows = {}
+    for p in KW["in"].split(","):
+        for r in csv.DictReader(open(os.path.expanduser(p))):
+            r = {q: (float(v) if q != "k" else int(v)) for q, v in r.items()}
+            if r["dJ8"] < maxd:
+                rows[(r["x"], r["k"])] = r
+    rows = [rows[q] for q in sorted(rows)]
+    out = KW.get("out", os.path.join(HERE, "mode_tones_finite_high.csv"))
+    with open(out, "w", newline="") as h:
+        wr = csv.DictWriter(h, HCOLS)
+        wr.writeheader()
+        for r in rows:
+            wr.writerow({q: (f"{v:.9f}" if isinstance(v, float) else v) for q, v in r.items()})
+    say(f"wrote {out}: {len(rows)} rows with dJ8 below {maxd:g}")
+    kmin = int(KW.get("kmin", 6))
+    fits = []
+    for x in sorted({r["x"] for r in rows}):
+        pts = [r for r in rows if r["x"] == x and r["k"] >= kmin]
+        if len(pts) < 4:
+            continue
+        for q in ("mean", "sq", "Im_L"):
+            y = np.array([r[q] for r in pts])
+            for model, g, deg in (("1/k", [1 / r["k"] for r in pts], 1), ("1/omega^2", [1 / r["omega"] ** 2 for r in pts], 1), ("1/k + 1/k^2", [1 / r["k"] for r in pts], 2)):
+                co = la.polyfit(np.array(g), y, deg)
+                res = y - np.polyval(co, np.array(g))
+                fits.append(dict(x=x, quantity=q, model=model, limit=co[-1], slope=co[-2], rms=float(np.sqrt(np.mean(res ** 2))), ks=len(pts)))
+                say(f"x {x:.2f} {q:5s} {model:12s} limit {co[-1]:.5f} slope {co[-2]:+.4f} rms {fits[-1]['rms']:.1e}  k {pts[0]['k']}-{pts[-1]['k']} ({len(pts)})")
+    fo = KW.get("fits", out.replace(".csv", "_fits.csv"))
+    with open(fo, "w", newline="") as h:
+        wr = csv.DictWriter(h, FITCOLS)
+        wr.writeheader()
+        for r in fits:
+            wr.writerow({q: (f"{v:.9f}" if isinstance(v, float) else v) for q, v in r.items()})
+    say(f"wrote {fo}")
+
+
 def high_cmd():
     frac = float(KW.get("frac", 0.65))
     jk = float(KW.get("Jk", 14))
@@ -929,6 +972,8 @@ def main():
         check_cmd()
     elif cmd == "high":
         high_cmd()
+    elif cmd == "merge":
+        merge_cmd()
     elif cmd == "forms":
         forms_cmd()
     elif cmd == "slopes":
