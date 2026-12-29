@@ -72,7 +72,7 @@ theorem D_apply (x : R⟦X⟧) : b.bg.D x = b.a * Tz B x := by
 
 theorem ds_apply (x : R⟦X⟧) : b.bg.ds x = ds B x := by rw [b.hds]
 
-theorem S_D (x : R⟦X⟧) : b.bg.D (Sr B x) = B.ℓ • Sr B (b.bg.D x) := by
+theorem S_D_fb (x : R⟦X⟧) : b.bg.D (Sr B x) = B.ℓ • Sr B (b.bg.D x) := by
   rw [D_apply, D_apply, Tz_Sr, map_mul, ← smul_mul_assoc, b.S_a]
 
 /-- ∂_s of X a' minus h κ² X a', whose lowest coefficient is e² (n + 1) a'_n. -/
@@ -153,7 +153,7 @@ theorem a_form {a : R⟦X⟧} (h : coeff 0 a = 0) : ∃ a', a = X * a' := by
   exact ⟨a', ha'⟩
 
 /-- **The solution of the amplitude equation with a(0) = 0 is unique.** -/
-theorem a_unique {u a a2 : R⟦X⟧} (h0 : coeff 0 a = 0) (h : b.bg.AEq u a) (h0' : coeff 0 a2 = 0)
+theorem aeq_unique {u a a2 : R⟦X⟧} (h0 : coeff 0 a = 0) (h : b.bg.AEq u a) (h0' : coeff 0 a2 = 0)
     (h' : b.bg.AEq u a2) : a = a2 := by
   obtain ⟨c, rfl⟩ := a_form h0
   obtain ⟨c', rfl⟩ := a_form h0'
@@ -194,7 +194,7 @@ theorem aOf_spec (u : R⟦X⟧) : coeff 0 (b.aOf u) = 0 ∧ b.bg.AEq u (b.aOf u)
   Classical.choose_spec (b.a_exists u)
 
 theorem aOf_unique {u a : R⟦X⟧} (h0 : coeff 0 a = 0) (h : b.bg.AEq u a) : a = b.aOf u :=
-  b.a_unique h0 h (b.aOf_spec u).1 (b.aOf_spec u).2
+  b.aeq_unique h0 h (b.aOf_spec u).1 (b.aOf_spec u).2
 
 /-- u ↦ a(u) is K-linear. -/
 def aMap : R⟦X⟧ →ₗ[K] R⟦X⟧ where
@@ -206,19 +206,19 @@ def aMap : R⟦X⟧ →ₗ[K] R⟦X⟧ where
 
 theorem aMap_spec (u : R⟦X⟧) : coeff 0 (b.aMap u) = 0 ∧ b.bg.AEq u (b.aMap u) := b.aOf_spec u
 
-theorem S_κ : B.ℓ • Sr B b.bg.κ = b.ε • b.bg.κ := by
-  have h := b.S_D b.bg.φ
+theorem Sκ_fb : B.ℓ • Sr B b.bg.κ = b.ε • b.bg.κ := by
+  have h := b.S_D_fb b.bg.φ
   rw [b.S_φ, Derivation.map_smul] at h
   exact h.symm
 
-theorem S_Dκ : (B.ℓ * B.ℓ) • Sr B (b.bg.D b.bg.κ) = b.ε • b.bg.D b.bg.κ := by
-  have h := b.S_D b.bg.κ
-  have h1 := congrArg b.bg.D b.S_κ
+theorem Sκ_D_fb : (B.ℓ * B.ℓ) • Sr B (b.bg.D b.bg.κ) = b.ε • b.bg.D b.bg.κ := by
+  have h := b.S_D_fb b.bg.κ
+  have h1 := congrArg b.bg.D b.Sκ_fb
   rw [Derivation.map_smul, Derivation.map_smul, h, smul_smul] at h1
   exact h1
 
 theorem S_DDu (u : R⟦X⟧) : b.bg.D (b.bg.D (Sr B u)) = (B.ℓ * B.ℓ) • Sr B (b.bg.D (b.bg.D u)) := by
-  rw [b.S_D, Derivation.map_smul, b.S_D, smul_smul]
+  rw [b.S_D_fb, Derivation.map_smul, b.S_D_fb, smul_smul]
 
 theorem S_h : Sr B b.bg.h = b.bg.h := by
   rw [b.h_eq]; exact (Sr B).commutes _
@@ -227,9 +227,9 @@ theorem aMap_S (u : R⟦X⟧) : b.aMap (Sr B u) = (B.ℓ * b.ε) • Sr B (b.aMa
   obtain ⟨h0, h⟩ := b.aMap_spec u
   refine (b.aOf_unique (a := (B.ℓ * b.ε) • Sr B (b.aMap u)) ?_ ?_).symm
   · rw [coeff_smul, coeff_Sr, h0, map_zero, smul_zero]
-  have e1 := b.S_κ
-  have e2 := b.S_Dκ
-  have e3 := b.S_D u
+  have e1 := b.Sκ_fb
+  have e2 := b.Sκ_D_fb
+  have e3 := b.S_D_fb u
   have e4 := b.S_DDu u
   have e5 := b.S_h
   unfold Bg.AEq at h ⊢
@@ -266,7 +266,7 @@ theorem Phi_S (u : R⟦X⟧) : b.Phi (Sr B u) = (B.ℓ * B.ℓ) • Sr B (b.Phi 
     (B.ℓ * B.ℓ) • Sr B (b.bg.D (b.bg.D u) + b.bg.κ * b.aMap u)
   rw [b.S_DDu, b.aMap_S, map_add, map_mul, smul_add, mul_smul_comm]
   congr 1
-  have h1 : (B.ℓ * B.ℓ) • Sr B b.bg.κ = (B.ℓ * b.ε) • b.bg.κ := by rw [mul_smul, b.S_κ, smul_smul]
+  have h1 : (B.ℓ * B.ℓ) • Sr B b.bg.κ = (B.ℓ * b.ε) • b.bg.κ := by rw [mul_smul, b.Sκ_fb, smul_smul]
   rw [← smul_mul_assoc (B.ℓ * B.ℓ), h1, smul_mul_assoc]
 
 theorem Tz_X_pow_mul (n : ℕ) (k : R⟦X⟧) : Tz B (X ^ n * k) = X ^ n * (Tz B k - (2 * (n : R⟦X⟧)) * k) := by
