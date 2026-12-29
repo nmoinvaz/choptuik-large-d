@@ -50,7 +50,7 @@ def cheb(Nq):
 
 
 # ------------------------------------------------------------------------------------------------ the background on the grid
-def sample(path, Nq, qlo=0.0):
+def sample(path, Nq, qlo=0.0, refine=1):
     """p, m, a, c of a stored state at the nodes x_i = sqrt(q_i) and at N = 2 M equally spaced tau of one period: array (4, Nq + 1, N), and omega, n"""
     zh, meta = dss_colloc.load_state(path); nodes0 = list(meta["nodes"])
     sm = DSSMulti(nodes=nodes0, u0=1 - nodes0[-1], n=meta["D"] - 2, N=2 * meta["M"], Kc=meta["kc"], Ks=meta["ks"], x0=nodes0[0], log_steps=400); N = sm.N
@@ -62,7 +62,7 @@ def sample(path, Nq, qlo=0.0):
         elif x >= nodes[-1]:
             s = np.stack([sm.eval_series(S, 1 - x) for S in (Ps, Ms, As, Cs)])
         else:
-            k = max(j for j in range(len(nodes)) if nodes[j] <= x); s = states[k] if x == nodes[k] else sm.seg(states[k], nodes[k], x, om)
+            k = max(j for j in range(len(nodes)) if nodes[j] <= x); s = states[k] if x == nodes[k] else sm.seg(states[k], nodes[k], x, om) if refine == 1 or nodes[k] >= 0.4 else sm.integrate(states[k], nodes[k], x, refine * sm.nseg(nodes[k], x, om), om)
         out[:4, i] = s[:, 0]
     out[4, 1:] = (out[2, 1:] ** 2 - 1) / q[1:, None]; out[4, 0] = 2 * Ac[2][0]
     return out, float(om[0]), float(meta["D"]) - 2
