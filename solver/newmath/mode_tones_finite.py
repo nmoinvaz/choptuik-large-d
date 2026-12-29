@@ -607,7 +607,7 @@ def merge_cmd():
     rows = {}
     for p in KW["in"].split(","):
         for r in csv.DictReader(open(os.path.expanduser(p))):
-            r = {q: (float(v) if q != "k" else int(v)) for q, v in r.items()}
+            r = {q: (float(v) if q not in ("k", "J") else int(float(v))) for q, v in r.items()}
             if r["dJ8"] < maxd:
                 rows[(r["x"], r["k"])] = r
     rows = [rows[q] for q in sorted(rows)]
@@ -784,6 +784,10 @@ def check_cmd():
     del KW["arb"]
     miss = abs(pf["s1"] - pa["s1"]) if pf and pa else float("inf")
     verdict("float64 and arb eigenvalues of the first tone, k 6, x 0.1, J 80", miss < 1e-7, f"{pf['s1']:.8f} and {pa['s1']:.8f}, miss {miss:.1e} (bound 1e-7)" if pf and pa else "no tone")
+    st = [r for r in csv.DictReader(open(os.path.join(HERE, "mode_tones_finite_high.csv"))) if r["k"] == "6" and r["x"].startswith("0.1000")][0]
+    ph = high_point(6, 0.1 / (4 * 0.9), int(st["J"]), float(st["frac"]), None)
+    miss = max(abs(ph["mean"] - float(st["mean"])), abs(ph["im"] - float(st["Im_L"]))) if ph else float("inf")
+    verdict("high reproduces its stored row, k 6, x 0.1", miss < 1e-6, f"mean {ph['mean']:.8f} and Im L {ph['im']:.8f} against {st['mean']} and {st['Im_L']}, miss {miss:.1e} (bound 1e-6)" if ph else "no tone")
     fo = forms_fit(os.path.expanduser("~/Source/out-fintones/states_inf"))
     q = [r for r in fo if r["quantity"] == "growth_solved" and r["form"] == "1/omega^2"][0]
     verdict("growth of dot 1 against 1/omega^2, solutions 4-8", abs(q["limit"] - 1.9398) < 5e-4 and abs(q["slope"] - 4.672) < 5e-3, f"limit {q['limit']:.4f} slope {q['slope']:.4f} (the quoted 1.9398 and 4.672, bound 5e-4, 5e-3)")
