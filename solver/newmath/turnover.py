@@ -7,8 +7,7 @@
     python3 solver/newmath/turnover.py tail [--out=FILE]       turnover_tail.csv: F - 16 x - 4 of the law against its derived size
     python3 solver/newmath/turnover.py tests [--out=DIR]       the peel-off rules of notes/TURNOVER.md section 3 (rules in turnover_rules.md)
     python3 solver/newmath/turnover.py forecast [--out=FILE]   turnover_forecast.csv: stored before anyone solves solutions 4 to 6 lower
-    python3 solver/newmath/turnover.py scalar [--out=FILE]     turnover_cone.csv: the stored cone x at the peel-off of solutions 4 and 5
-    python3 solver/newmath/turnover.py graph [--out=FILE]      turnover.svg
+    python3 solver/newmath/turnover.py end [--out=FILE]        turnover_end.csv: how fast Delta rises toward D = 3, solutions 1 to 3\n    python3 solver/newmath/turnover.py graph [--out=FILE]      turnover.svg
 
 Definitions.  n = D - 2, x = k/n, s = -d ln Delta / d ln n.  s comes from the derivative of the cubic spline of ln Delta against ln n through all
 best solved rows of a solution (hp/data/solutions_all_D.csv, and solver/inner_conv/data/limit_walk_points.csv above solution 14).
@@ -185,21 +184,28 @@ def planted():
 
 def law(out):
     P, sp = law_s(); x = np.array([p[0] for p in P]); F = np.array([p[1] for p in P]); rows = []
+    fp = lambda xi: float(math.exp(sp(math.log(xi))) / xi * sp(math.log(xi), 1))
     for xi, Fi in zip(x, F):
-        s = 0.5 + sp(math.log(xi), 1); big = 1.5 - 4 / (16 * xi + 4); rows.append([f"{xi:.6g}", f"{Fi:.6f}", f"{s:.5f}", f"{big:.5f}", f"{16 * xi + 4:.5f}"])
-    with open(out, "w", newline="") as fh: w = csv.writer(fh, lineterminator="\n"); w.writerow(["k_over_n", "F", "s_law", "s_large_x", "F_large_x"]); w.writerows(rows)
-    print(f"{len(rows)} rows in {out}; largest s_law {max(float(r[2]) for r in rows):.4f} at x {x[int(np.argmax([float(r[2]) for r in rows]))]:.3g}")
+        s = 0.5 + sp(math.log(xi), 1); big = 1.5 - 4 / (16 * xi + 4); rows.append([f"{xi:.6g}", f"{Fi:.6f}", f"{s:.5f}", f"{big:.5f}", f"{16 * xi + 4:.5f}", f"{fp(xi):.4f}"])
+    with open(out, "w", newline="") as fh: w = csv.writer(fh, lineterminator="\n"); w.writerow(["k_over_n", "F", "s_law", "s_large_x", "F_large_x", "step_times_n_1_5"]); w.writerows(rows)
+    sl = [float(r[2]) for r in rows]; i = int(np.argmax(sl))
+    print(f"{len(rows)} rows in {out}; largest s_law {sl[i]:.4f} at x {x[i]:.3g}; s_law rises at every row above x = 0.3: {all(b > a for a, b in zip(sl, sl[1:]) if True) or [r[0] for a, b, r in zip(sl, sl[1:], rows) if b <= a]}")
+    for target in (15.02, 14.71, 14.43):
+        lo = [xi for xi in x if fp(xi) <= target]; hi = [xi for xi in x if fp(xi) > target]
+        print(f"step times n^1.5 = {target}: the law's F' reaches it at x = {brentq(lambda v: fp(v) - target, 0.3, 30):.3f}")
 
 
 def tail(out):
+    """F - 16 x - 4 of the law at large F against its derived size (F^2/4) exp(-(V-1) F/2 - c), V = coth V, c = -ln(V^2-1)/V^2; exits 1 when a bar fails"""
     sys.path.insert(0, os.path.join(ROOT, "solver/inner_conv")); import limit_curve as L
-    V = brentq(lambda v: v - 1 / math.tanh(v), 1.1, 1.3); c = -math.log(V * V - 1) / V ** 2; rows = []
-    for F in (30, 40, 50, 60, 84.166, 100, 120, 150, 200):
+    V = brentq(lambda v: v - 1 / math.tanh(v), 1.1, 1.3) * (1.02 if MUTATE == "V" else 1); c = 0.0 if MUTATE == "c" else -math.log(V * V - 1) / V ** 2; rows = []; bad = 0
+    for F in (30, 40, 50, 60, 84.166, 100, 120, 150, 200, 300):
         x, Fv, y0, yc = L.roots((2 * math.pi / F) ** 2)[0]; L0 = math.log(8) - y0; Lc = math.log(8) - yc; eps = Fv - 16 * x - 4; z = math.exp(Lc - L0)
         pred = F * F / 4 * math.exp(-(V - 1) * F / 2 - c); rows.append([f"{x:.6f}", f"{Fv:.6f}", f"{L0 - V * F / 2:.5f}", f"{eps:.4e}", f"{F * F / 4 * z:.4e}", f"{pred:.4e}"])
-        print(rows[-1])
+        if 150 <= F <= 200: good = abs(pred / eps - 1) < 0.2; bad += not good; print(f"{'ok  ' if good else 'FAIL'} F {F}: F - 16x - 4 = {eps:.3e}, derived {pred:.3e} ({100 * (pred / eps - 1):+.0f}%, bar 20%)")
+        if F == 300: good = abs(L0 - V * F / 2 - c) < 0.1; bad += not good; print(f"{'ok  ' if good else 'FAIL'} F 300: ln(8/theta0) - V F/2 = {L0 - V * F / 2:.4f}, derived c = {c:.4f} (bar 0.1)")
     with open(out, "w", newline="") as fh: w = csv.writer(fh, lineterminator="\n"); w.writerow(["k_over_n", "F", "L0_minus_VF_over_2", "F_minus_16x_minus_4", "F2_over_4_z", "derived_size"]); w.writerows(rows)
-    print(f"V = {V:.10f}, c = -ln(V^2-1)/V^2 = {c:.6f}")
+    print(f"V = {V:.10f}, c = -ln(V^2-1)/V^2 = {c:.6f}"); print("PASS" if not bad else f"FAIL: {bad} checks"); return 1 if bad else 0
 
 
 def interp_cone(k, D):
@@ -286,12 +292,57 @@ def forecast(out):
     return 0
 
 
+def end(out):
+    """-d ln Delta / d ln (D - 3) between neighboring stored rows of solutions 1 to 3 at the lowest D (raw rows, no thinning): how fast Delta rises toward D = 3"""
+    T = load(); rows = []
+    for k in (1, 2, 3):
+        D, v, e = T[k]; keep = np.ones(len(D), bool)
+        for i in range(0, min(len(D) - 1, 60)):
+            a, b = i, i + 1
+            if D[b] - D[a] < 1e-3 * (D[a] - 3) or D[a] - 3 > 2e-3: continue
+            q = -(math.log(v[b]) - math.log(v[a])) / (math.log(D[b] - 3) - math.log(D[a] - 3)); rows.append([k, f"{math.sqrt((D[a] - 3) * (D[b] - 3)):.6g}", f"{v[a]:.6f}", f"{v[b]:.6f}", f"{q:.3f}", f"{abs(v[b] - v[a]) / (D[b] - D[a]):.4g}"])
+    with open(out, "w", newline="") as fh: w = csv.writer(fh, lineterminator="\n"); w.writerow(["solution", "D_minus_3", "Delta_low", "Delta_high", "minus_dlnDelta_dln_D_minus_3", "abs_dDelta_dD"]); w.writerows(rows)
+    for r in rows[:14]: print(r)
+    print(f"{len(rows)} rows in {out}")
+
+
+def graph(out):
+    sys.path[:0] = [os.path.join(ROOT, "hp"), HERE]
+    import data_graphs as G
+    from plot_period_all import ramp
+    C = curves(); col = ramp(range(1, 51)); P, sp = law_s(); svg = G.Svg(1000, surface="#ffffff")
+    y = G.caption(svg, 16, 26, "Each solution's curve climbs the common curve, then falls away from it", "Steepness s of Delta against D, for solutions 1 to 6, against x = solution number / (D \u2212 2). Low D is on the right. s = 0 is the top of a curve.")
+    sx, sy = G.axes(svg, 80, 72, 870, 480, (0.05, 30, "log"), (-0.6, 1.8), "solution number divided by (D \u2212 2): low D is on the right", "steepness s", lambda v: f"{v:g}", lambda v: f"{v:.1f}")
+    y15 = sy(1.5); svg.add(f'<path d="M80 {y15:.1f} H950" fill="none" stroke="{G.SERIES[7]}" stroke-width="2" stroke-dasharray="7 5"/>'); svg.text(92, y15 - 9, "1.5, the limit of the calculated rule", size=14, fill=G.INK, weight="600")
+    y0 = sy(0); svg.line(80, y0, 950, y0, G.INK, 1); svg.text(92, y0 + 17, "s = 0: the top of a curve; below it the curve turns down toward D = 3", size=12, fill=G.INK_SOFT)
+    xs = [p[0] for p in P if p[0] > 0.05]; svg.add('<path d="M' + ' L'.join(f"{sx(v):.1f} {sy(0.5 + float(sp(math.log(v), 1))):.1f}" for v in xs) + f'" fill="none" stroke="{G.INK_SOFT}" stroke-width="2.5"/>')
+    svg.text(sx(1.1) + 8, sy(0.5 + float(sp(math.log(1.1), 1))) + 30, "calculated rule for high solutions", size=13, fill=G.INK)
+    for k in (1, 2, 3, 4, 5, 6, 8, 11):
+        c = C[k]; s = c.s(c.ln); last = -9
+        for i in range(c.N):
+            x = k / (c.D[i] - 2)
+            if not (0.05 < x < 30) or not (-0.6 < s[i] < 1.8) or c.D[i] < 3.002 or math.log(x) - last < 0.07: continue
+            last = math.log(x); G.marker(svg, "circle", sx(x), sy(s[i]), col[k], f"solution {k} at D {c.D[i]:.4g}: s = {s[i]:.2f}")
+    for r in csv.DictReader(open(os.path.join(HERE, "turnover_forecast.csv"))):
+        k = int(r["solution"])
+        if r["kind"].startswith("forecast") and r["s_or_top"] == "top": G.marker(svg, "triangle", sx(k / (float(r["D"]) - 2)), sy(0), col[k], f"forecast: top of solution {k} at D {float(r['D']):.4f}")
+        elif r["kind"].startswith("forecast"): G.marker(svg, "diamond", sx(k / (float(r["D"]) - 2)), sy(float(r["s_or_top"])), col[k], f"forecast: solution {k} at D {r['D']}: s = {float(r['s_or_top']):.2f}")
+        elif r["kind"] == "solved": G.marker(svg, "square", sx(k / (float(r["D"]) - 2)), sy(0), col[k], f"solved: top of solution {k} at D {float(r['D']):.4f}")
+    x = 100
+    for k in (1, 2, 3, 4, 5, 6, 8, 11): G.marker(svg, "circle", x, 610, col[k], f"solution {k}"); svg.text(x + 11, 614, f"{k}", size=13, fill=G.INK); x += 52
+    svg.text(x + 4, 614, "solution number; round dots are solved, squares are solved tops, diamonds and triangles are forecasts", size=13, fill=G.INK_SOFT)
+    G.footnote(svg, ["turnover_steepness.csv, turnover_forecast.csv, limit_curve.csv"], None, [], 634, "https://github.com/nmoinvaz/choptuik-large-d")
+    open(out, "w").write(svg.finish(696)); print("wrote", out)
+
+
 if __name__ == "__main__":
     kw = dict((a[2:].split("=") + [""])[:2] for a in sys.argv[1:] if a.startswith("--")); a = [a for a in sys.argv[1:] if not a.startswith("--")]; MUTATE = kw.get("mutate", "")
     if a == ["table"]: table(kw.get("out", HERE))
     elif a == ["planted"] and MUTATE in ("", "shift", "sign", "floor"): sys.exit(planted())
     elif a == ["tests"]: sys.exit(tests(kw.get("out", HERE)))
     elif a == ["forecast"]: sys.exit(forecast(kw.get("out", HERE)))
+    elif a == ["end"]: end(kw.get("out", os.path.join(HERE, "turnover_end.csv")))
+    elif a == ["graph"]: graph(kw.get("out", os.path.join(HERE, "turnover.svg")))
     elif a == ["law"]: law(kw.get("out", os.path.join(HERE, "turnover_law.csv")))
-    elif a == ["tail"]: tail(kw.get("out", os.path.join(HERE, "turnover_tail.csv")))
+    elif a == ["tail"] and MUTATE in ("", "c", "V"): sys.exit(tail(kw.get("out", os.path.join(HERE, "turnover_tail.csv"))))
     else: sys.exit(__doc__)
