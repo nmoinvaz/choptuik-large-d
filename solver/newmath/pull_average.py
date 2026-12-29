@@ -10,6 +10,10 @@ Inputs that come from the solved state: omega, omega1 (the background's), the st
     pull_average.py harmonics STATE [--J= --M= --H=all,12,8,4,2,0 --guess=RE,IM --csv=FILE --mutate=x1|cutx1]
         one row per H: Re and Im of L0 and a1, omega, omega1, d ln omega^2/de, R; written to --csv (rows are appended).  The first pair is the root near --guess, else the second
         eigenvalue of pull_strength.py's first_guess.  --mutate=x1 scales x1 by 1.01, which the check of `check` must see.
+    pull_average.py terms STATE [--J= --M= --H=all,8,4,2,0 --csv=FILE --mutate=maskres]
+        the same a1 split by the term of the equations that carries e (pull_strength.py's dw, uez, pz, e2, e3), each into its explicit part and the part by the background's
+        change; the operator of the mode is applied by pull_strength.Field with the cut on the series of the mode's operator only, the response x1 of each term is the uncut one.
+        The terms' sum must equal `harmonics` at the same H (1e-6 of Im a1 at the cut); --mutate=maskres cuts the background's own residual too, which must break the sum.
     pull_average.py check STATE [--J= --M=]                the H = all row against pull_strength_terms.csv at the same block (bar 2e-5 relative in Im a1), and H = 2 L (every harmonic kept) against H = all
                                                            (bar 1e-9, same start shift); exit 1 when one fails (--mutate=x1 must fail the first)
     pull_average.py collect CSV...                         pull_average_harmonics.csv from the CSVs of `harmonics` (--csv)
@@ -166,6 +170,69 @@ def harmonics():
     return rows
 
 
+def masked(f, H):
+    """a copy of the series of Field f, cut at |h| <= H, and the toeplitz forms rebuilt"""
+    w = np.where(np.abs(np.arange(-f.L, f.L + 1)) <= H, 1.0, 0.0)[None, :]
+    g = object.__new__(type(f))
+    g.__dict__.update(f.__dict__)
+    for name in ("Y", "Z", "E", "c", "uE", "W", "B", "G"):
+        setattr(g, name, getattr(f, name) * w)
+    g.TY, g.TZ, g.TE, g.Tc, g.TuE, g.TG, g.TW, g.TB = (g.toep(getattr(g, n)) for n in ("Y", "Z", "E", "c", "uE", "G", "W", "B"))
+    return g
+
+
+def terms():
+    import pull_strength as P
+    path = ARGS[1]
+    J, M = int(OPT.get("J", 60)), int(OPT.get("M", 17))
+    t0 = time.time()
+    b = D.Back(path, J, M)
+    set_cut(None)
+    guess = complex(*[float(v) for v in OPT["guess"].split(",")]) if "guess" in OPT else start_guess(b)
+    L, v, psi, res = first_pair(b, guess)
+    Fe = {n: D.diff1(lambda e: P.Field(b, b.x0, e, {n: 1}).residual(), D.H1) for n in P.TERMS}
+    _, Jm = b.cv(0.0).res(b.x0, True)
+    sol = np.linalg.solve(Jm, -np.array([Fe[n] for n in P.TERMS]).T)
+    x1 = {n: sol[:, i] for i, n in enumerate(P.TERMS)}
+    x1all = sum(x1.values())
+    say(f"{b.name} J {b.J} M {b.M}: first pair {L:.8f}, x1 of the terms {time.time() - t0:.0f} s, omega1 {x1all[-1]:+.6f}")
+    rows = []
+    for H in parse_H(OPT.get("H", "all,8,4,2,0")):
+        if H is None:
+            Lh, vh, ph = L, v, psi
+        else:
+            Lh, vh, ph, resh, steps, _ = cut_root(b, H, L)
+        cut = (lambda f: f) if H is None else (lambda f: masked(f, H))
+        den = np.vdot(ph, vh)
+        tot = 0
+        for n in P.TERMS:
+            def ex(e):
+                f = P.Field(b, b.x0, e, {n: 1})
+                return (f if MUT == "maskres" else cut(f)).apply(vh)
+            explicit = D.diff1(ex, D.H1)
+            back = D.diff1(lambda h: cut(P.Field(b, b.x0 + h * x1[n], 0.0, {})).apply(vh), D.H1)
+            u, w = -np.vdot(ph, explicit) / den, -np.vdot(ph, back) / den
+            tot += u + w
+            rows.append([b.sol, b.J, b.M, "all" if H is None else H, n, f"{Lh.real:.9f}", f"{Lh.imag:.9f}", f"{u.imag:.5f}", f"{w.imag:.5f}", f"{(u + w).imag:.5f}", f"{x1[n][-1]:.6f}", MUT, b.sha])
+            say(",".join(str(c) for c in rows[-1]) + f"  [{time.time() - t0:.0f} s]")
+        set_cut(None if H is None else H, 0.0)
+        ref = a1_of(b, vh, ph, x1all)
+        set_cut(None)
+        rows.append([b.sol, b.J, b.M, "all" if H is None else H, "sum", f"{Lh.real:.9f}", f"{Lh.imag:.9f}", "", "", f"{tot.imag:.5f}", f"{x1all[-1]:.6f}", MUT, b.sha])
+        say(f"  H {H}: sum of terms Im a1 {tot.imag:.5f}, harmonics' Im a1 {ref.imag:.5f}, relative miss {abs(tot.imag / ref.imag - 1):.1e} (bar 1e-6)  [{time.time() - t0:.0f} s]")
+        if "csv" in OPT:
+            new = not os.path.exists(OPT["csv"])
+            with open(OPT["csv"], "a", newline="") as h:
+                w = csv.writer(h, lineterminator="\n")
+                if new:
+                    w.writerow(THEAD)
+                w.writerows(rows[-len(P.TERMS) - 1:])
+    return rows
+
+
+THEAD = ["solution", "J", "M", "H", "term", "L0_re", "L0_im", "explicit_im", "background_im", "a1_im", "omega1_of_term", "mutate", "state_sha256_16"]
+
+
 def stored(sol, J, M):
     """Im a1 and R of the first pair at this block in pull_strength_terms.csv (term all), None when it has no such block"""
     import pull_strength as P
@@ -225,6 +292,8 @@ if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     if cmd == "harmonics":
         harmonics()
+    elif cmd == "terms":
+        terms()
     elif cmd == "check":
         sys.exit(1 if check() else 0)
     elif cmd == "collect":
