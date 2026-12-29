@@ -205,7 +205,7 @@ exit 1.
 |---:|---:|---:|---:|---:|---|---:|---:|
 | 58.7946 | 0.264 | 1.939614392402 | 57 | 1700 | J step only, 0 at 10⁻¹² | 0.475% | 0.010% |
 | 53.9674 | 0.289 | 2.045736707772 | 81 | 1300 | fails: M step −5.1×10⁻⁵ | 0.566% | 0.000% |
-| 50.6788 | 0.308 | 2.132656292236 | 57 | 1300 | unchecked: do not use | 0.569% | −0.077% |
+| 50.6788 | 0.308 | 2.131022621806 | 69 | 1300 | fails: M step −1.6×10⁻³ | 0.646% | −0.001% |
 | 48 | 0.326 | 2.210148344302 | 69 | 1300 | fails: M step −6.5×10⁻³ | 0.731% | 0.008% |
 
 **Harmonics.** Do not use an M 57 point of solution 15 below D 54 (x above 0.29). A step in J does not see the error:
@@ -218,6 +218,7 @@ solutions 15 and 20 (`data/highlow_harmonics.csv`, at one J except in the last r
 | 15 | 152 | 0.10 | 41 → 57 | −7×10⁻⁶ |
 | 15 | 53.97 | 0.29 | 57 → 69 | +8.7×10⁻⁵ |
 | 15 | 53.97 | 0.29 | 69 → 81 | −5.1×10⁻⁵ |
+| 15 | 50.68 | 0.31 | 57 → 69 | −1.6×10⁻³ |
 | 15 | 48 | 0.33 | 57 → 69 | −6.5×10⁻³ |
 | 20 | 402 | 0.05 | 41 → 57 | +5×10⁻⁶ |
 | 20 | 202 | 0.10 | 41 → 57 | +1.9×10⁻⁵ |
@@ -232,11 +233,19 @@ solutions 15 and 20 (`data/highlow_harmonics.csv`, at one J except in the last r
 **Law and E010.**
 
 - At D 53.97, M 57, 69 and 81 give 2.045700, 2.045787 and 2.045737, so Δ is known to about 10⁻⁴. E010 is within 0.003%
-  of all three, and the law is 0.57% high. At D 48 the M 69 value is 0.008% from E010 and 0.73% below the law.
-- E010 was fitted on solution 15 down to D 53.97, with the J 1000 value there (2.0456165727), so of these only D 48
-  tests it. So far E010 is right to 0.01% and the law is not: its miss is more than twice the last M step at D 48.
-- The steepness −d ln Δ / d ln(D − 2) between D 58.79 and 53.97 is 0.600. The law gives 0.610, E010 0.599, and the limit
-  curve (`data/limit_curve.csv`, the k → ∞ curve) 0.555.
+  of all three, and the law is 0.57% high.
+- At D 50.68 and 48 the M 69 values are 0.001% and 0.008% from E010, and 0.65% and 0.73% below the law.
+- E010 was fitted on solution 15 down to D 53.97, with the J 1000 value there (2.0456165727), so D 50.68 and 48 test
+  it. So far E010 is right to 0.01% and the law is not: its miss is more than twice the last M step at both.
+- The steepness −d ln Δ / d ln(D − 2) between neighbors, at D 58.79, 53.97, 50.68 and 48:
+
+  | | first pair | second | third |
+  |---|---:|---:|---:|
+  | series | 0.600 | 0.625 | 0.644 |
+  | E010 | 0.599 | 0.625 | 0.646 |
+  | law | 0.610 | 0.637 | 0.659 |
+  | limit curve (`data/limit_curve.csv`, k → ∞) | 0.555 | 0.569 | 0.596 |
+
 - Law: `solver/inner_conv/limit_next.py forecast 15 D...`. E010: `solver/newmath/period_every.py 15 D E010` of branch
   wip/i1326-allform at 692acf26a.
 
