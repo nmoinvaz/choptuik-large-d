@@ -317,8 +317,14 @@ def tables():
             two = f(r["two_re"]) + (0.01 if mutate == "gap" else 0.0); dc = f(r["dc_t"]) + f(r["dc_x"]); da = f(r["da_t"]) + f(r["da_x"]); feed = f(r["vol"]) + dc + da; work = f(r["flux"]) + f(r["transport"]); gap = two - f(r["sum"])
             bad += abs(gap) > 1e-3; print(f"| {r['D']} | {two:+.4f} | {feed:+.4f} | {f(r['vol']):+.4f} | {dc:+.4f} | {da:+.4f} | {f(r['transport']):+.4f} | {f(r['flux']):+.4f} | {work:+.4f} | {f(r['sum']):+.4f} | {gap:+.1e} |")
     for r in E:
-        if int(r["p"]) != 0 or int(r["l"]) == 4: continue
+        if int(r["l"]) == 4: continue
         two = f(r["two_re"]) + (0.01 if mutate == "gap" else 0.0); bad += abs(two - f(r["sum"])) > 1e-3
+    print("\n### Change of each part from D 3.4 to 3.8, l = 4, as a share of the change of 2 Re lambda\n\n| weight | change of 2 Re lambda | change of feed | share | change of work | share |\n|---|---|---|---|---|---|")
+    for pv in sorted({int(r["p"]) for r in E}):
+        e = {f(r["D"]): r for r in E if int(r["p"]) == pv and int(r["l"]) == 4}
+        if 3.4 in e and 3.8 in e:
+            g = lambda r: (f(r["two_re"]), f(r["vol"]) + f(r["dc_t"]) + f(r["dc_x"]) + f(r["da_t"]) + f(r["da_x"]), f(r["flux"]) + f(r["transport"]))
+            (t0, f0, w0), (t1, f1, w1) = g(e[3.4]), g(e[3.8]); print(f"| x^{pv} | {t1 - t0:+.4f} | {f1 - f0:+.4f} | {(f1 - f0) / (t1 - t0):.3f} | {w1 - w0:+.4f} | {(w1 - w0) / (t1 - t0):.3f} |")
     Fz = load("frozen"); t = {}
     for r in Fz:
         if r["rank"] == "1": t[(f(r["D"]), int(r["l"]), r["kmax"])] = f(r["re"])
