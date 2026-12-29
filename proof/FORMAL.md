@@ -905,7 +905,8 @@ on a ball around the center, and the ball on the ellipse from the uniqueness of 
 XA`, was asked for the even harmonic 0, whose multiplier has the size `1 + e`, and it is false for the stored numbers,
 where `XA` is below 1. So the theorem of rows 94 to 96 cannot be applied to the boxes with these numbers, and this one
 replaces it. It runs the same chain on the odd fields only. What it still trusts is in
-[lean/review/leancurv_table.md](../lean/review/leancurv_table.md).
+[lean/review/leancurv_table.md](../lean/review/leancurv_table.md); for row 146,
+[lean/review/leancap_table.md](../lean/review/leancap_table.md), whose first finding (the box-wide `C`) is open.
 
 Findings: (1) The tail needs the norm centered at the column's harmonic, `Σ|f|ρ^j e^{σ|μ−μ₀|}`, not `Σ|f|ρ^j e^{σ|μ|}`
 of the column (`e^{σ|μ₀|}` is large): the program's `op_σ` is the centered one. (2) The note does not write out the
