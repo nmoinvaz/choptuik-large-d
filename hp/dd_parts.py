@@ -288,6 +288,7 @@ D_SITES = {
     "solver/harmony/dss_explosions/hopf_vs_delta.py": "float64 interpolation, printed to 8 digits",
     "solver/inner_conv/plot_spacetime.py": "a figure",
     "solver/inner_conv/series_second_tables.py": "float64 table, compared to 1e-10",
+    "solver/newmath/vector_waves.py": "the D = 4 row of delta_all.csv, exact as a double; the other D are its own tables'",
     "solver/rt/rt_run.py": "matches a row within 1e-9",
     "solver/rt/rt_values.py": "keys of 12 digits to match a stored D; the D each solve used is its own column, D_solved",
     "video/quest_large_d.py": "video",
