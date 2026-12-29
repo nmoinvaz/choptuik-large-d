@@ -46,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OPTS = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 mutate = OPTS.get("mutate")
-assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm", "notrans", "novterm", "nolog", "nocx", "gap"), mutate
+assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm", "notrans", "novterm", "nolog", "nocx", "gap", "nowt"), mutate
 sys.path.insert(0, HERE)
 _argv, sys.argv = sys.argv, sys.argv[:1]
 import ring_waves as rw
@@ -105,6 +105,16 @@ def terms(g, bg, Hs, W, P, tau, p=0):
     if mutate == "noda": dens["da_t"], dens["da_x"] = 0 * dens["da_t"], 0 * dens["da_x"]
     Fd = -x * dens["energy"] + c ** 2 * xn * (P * Wx).sum(1); dens["transport"] = -p * Fd / x if p else 0 * Fd
     if mutate == "notrans": dens["transport"] = 0 * dens["transport"]
+    if isinstance(p, str):
+        u, ux, ut = ulike(p, x, n, c, dct, dcx)
+        for k in ("vol", "dc_t", "dc_x", "da_t", "da_x"): dens[k] = dens[k] * u
+        dens["transport"] = -ux * Fd; dens["dw_t"] = ut * dens["energy"]; dens["energy"] = u * dens["energy"]
+        if mutate == "notrans": dens["transport"] = 0 * dens["transport"]
+        if mutate == "nowt": dens["dw_t"] = 0 * dens["dw_t"]
+        I = {k: float(simpson(v * x, x=g.xi)) for k, v in dens.items()}; flux = float(u[-1] * Fd[-1])
+        if mutate == "noflux": flux = 0.0
+        if mutate == "signflux": flux = -flux
+        return I, flux, dens, c[-1]
     I = {k: float(simpson(v * x ** (p + 1), x=g.xi)) for k, v in dens.items()}
     flux = float(Fd[-1])
     if mutate == "noflux": flux = 0.0
@@ -112,7 +122,16 @@ def terms(g, bg, Hs, W, P, tau, p=0):
     return I, flux, dens, c[-1]
 
 
-def tsum(I): return I["vol"] + I["dc_t"] + I["dc_x"] + I["da_t"] + I["da_x"] + I["transport"]
+def ulike(name, x, n, c, dct, dcx):
+    """the weight u(x, tau) that multiplies the energy density e = x^n c G for the energies of the pulse study, with its x and tau derivatives: `one` is E = int x^n G dx (u = 1 / c),
+    `xn` is E = int G dx (u = x^-n / c); dcx is x d(c)/dx"""
+    cx = dcx / x
+    if name == "one": return 1 / c, -cx / c ** 2, -dct / c ** 2
+    if name == "xn": return x ** -n / c, -n * x ** (-n - 1) / c - x ** -n * cx / c ** 2, -x ** -n * dct / c ** 2
+    raise ValueError(name)
+
+
+def tsum(I): return I["vol"] + I["dc_t"] + I["dc_x"] + I["da_t"] + I["da_x"] + I["transport"] + I.get("dw_t", 0.0)
 
 
 def hs_of(bg, x): Hc, Ha = bg.at_nodes(x); Hcx, Hax = bg.at_nodes_x(x); return Hc, Ha, Hcx, Hax
@@ -162,7 +181,7 @@ def identity():
     L = sp.diff(W, x, 2) + (1 + (n - 1) * a2) * sp.diff(W, x) / x - a2 * Lam * W / x ** 2; S = sp.diff(P, t) - (-x * sp.diff(P, x) - P + c * L)
     G = (P ** 2 + sp.diff(W, x) ** 2 + a2 * Lam / x ** 2 * W ** 2) / 2; e = x ** n * c * G; Dr = lambda f: sp.diff(f, t) + x * sp.diff(f, x)
     Fd = -x * e + c ** 2 * x ** n * P * sp.diff(W, x)
-    pieces = dict(de=sp.diff(e, t), vol=x ** n * (n - 1) * c * G, dc=x ** n * Dr(c) * G, da=sp.Rational(1, 2) * x ** (n - 2) * c * Lam * Dr(a2) * W ** 2, extra=x ** n * c * P * S, F=Fd)
+    pieces = dict(dct=sp.diff(c, t), dcx=x * sp.diff(c, x), cc=c, de1=sp.diff(e / c, t), de2=sp.diff(e * x ** -n / c, t), de=sp.diff(e, t), vol=x ** n * (n - 1) * c * G, dc=x ** n * Dr(c) * G, da=sp.Rational(1, 2) * x ** (n - 2) * c * Lam * Dr(a2) * W ** 2, extra=x ** n * c * P * S, F=Fd, e=e)
     u, wt = np.polynomial.legendre.leggauss(80); xq = 0.5 * (u + 1); wq = 0.5 * wt; bad = 0; fn = {k: sp.lambdify((t, x), v, "numpy") for k, v in pieces.items()}
     for tv in (0.3, 1.1):
         for p in (0, 1, 2):
@@ -175,6 +194,20 @@ def identity():
             if mutate == "notrans": tr = 0.0
             miss = abs(I["de"] - (I["vol"] + I["dc"] + I["da"] + tr + flux + I["extra"])) / abs(I["de"]); ok = miss <= 1e-9; bad += not ok
             rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv} p {p}: dE/dtau {I['de']:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} transport {tr:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
+    for tv in (0.3, 1.1):
+        for name, key in (("one", "de1"), ("xn", "de2")):
+            cn, dct, dcx = fn["cc"](tv, xq), fn["dct"](tv, xq), fn["dcx"](tv, xq); uu, ux, ut = ulike(name, xq, float(n), cn, dct, dcx); F = fn["F"](tv, xq)
+            I = {k: float((f(tv, xq) * uu * wq).sum()) for k, f in fn.items() if k in ("vol", "dc", "da", "extra")}; de = float((fn[key](tv, xq) * wq).sum())
+            flux = float(fn["F"](tv, 1.0) * ulike(name, np.array([1.0]), float(n), fn["cc"](tv, np.array([1.0])), 0.0, 0.0)[0][0]); tr = float((-ux * F * wq).sum()); wt = float((ut * fn["e"](tv, xq) * wq).sum())
+            if mutate == "novol": I["vol"] = 0.0
+            if mutate == "nodc": I["dc"] = 0.0
+            if mutate == "noda": I["da"] = 0.0
+            if mutate == "noflux": flux = 0.0
+            if mutate == "signflux": flux = -flux
+            if mutate == "notrans": tr = 0.0
+            if mutate == "nowt": wt = 0.0
+            miss = abs(de - (I["vol"] + I["dc"] + I["da"] + tr + flux + wt + I["extra"])) / abs(de); ok = miss <= 1e-9; bad += not ok
+            rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv} weight {name}: dE/dtau {de:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} transport {tr:+.4e} dw_t {wt:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
     rw.say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
 
 
