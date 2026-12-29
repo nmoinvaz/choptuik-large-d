@@ -194,7 +194,7 @@ def coefs(mutate):
 
 
 # ------------------------------------------------------------------------------------------------ 2. the background
-BLOCK, CACHE = 512, 1.2e9                                    # coefficient tables: time points per block, largest table kept whole
+BLOCK, CACHE = 512, 1.6e9                                    # coefficient tables: time points per block, largest table kept whole
 XCONE = 0.9                                                  # p_x from the field equation up to here, from the interpolant beyond
 
 
@@ -969,9 +969,10 @@ BAR_CONS = 1e-3            # the filter: a mode is kept if it breaks neither con
 BAR_CONV = 0.01            # Re lambda moves by no more under each refinement
 
 
-def default_xmin(D):
-    """0.01; 0.004 at D 3.4, where the light ring of ring_waves.py sits near x = 0.029"""
-    return 0.004 if D < 3.45 else 0.01
+def default_xmin(l):
+    """0.003 at l = 2 and 0.006 at l = 3, else 0.01.  The rates hardly depend on it, but the constraint residual of a kept mode does, about as x_min^(2 l + 2): at D = 3.8, l = 2 it is 1e-2 at
+    x_min = 0.01 and 7e-6 at 0.003, so 0.01 would drop physical modes"""
+    return {1: 0.003, 2: 0.003, 3: 0.006}.get(l, 0.01)
 
 
 def regrid(Q, g, h):
@@ -986,9 +987,9 @@ def regrid(Q, g, h):
 
 
 def options(bg, l):
-    xmin = float(kw["xmin"]) if "xmin" in kw else default_xmin(bg.D)
+    xmin = float(kw["xmin"]) if "xmin" in kw else default_xmin(l)
     dxi = float(kw["dxi"]) if "dxi" in kw else min(0.02, 0.38 / max(l, 1))
-    return xmin, dxi, int(kw.get("order", 6)), float(kw.get("cfl", 0.8)), float(kw.get("diss", 5.0)), int(kw.get("B", 20)), int(kw.get("seed", 1))
+    return xmin, dxi, int(kw.get("order", 6)), float(kw.get("cfl", 0.8)), float(kw.get("diss", 5.0)), int(kw.get("B", 14)), int(kw.get("seed", 1))
 
 
 def kept(cons):
