@@ -3,7 +3,7 @@
 <rect width="1100" height="928" fill="#fcfcfb"/>
 <text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Waves with l = 2 to 16 stop growing between D = 3.50 and 3.56, after the light ring has gone</text>
 <text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Top: one growing wave (angular number l = 4) over one echo, split three ways. In minus out is the same in all three. How the change with D is shared between the two is not.</text>
-<text x="66.0" y="98.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="700">Kodama energy (the physical one)</text>
+<text x="66.0" y="98.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="700">Kodama energy, weight a⁻²</text>
 <line x1="90.2" y1="112.0" x2="90.2" y2="382.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="90.2" y="397.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.40</text>
 <line x1="150.6" y1="112.0" x2="150.6" y2="382.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -45,7 +45,7 @@
 <g><polygon points="211.0,243.8 217.5,250.3 211.0,256.8 204.5,250.3" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>in minus out, 2 Re λ, D 3.5: 0.2780</title></g>
 <g><polygon points="271.4,296.2 277.9,302.7 271.4,309.2 264.9,302.7" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>in minus out, 2 Re λ, D 3.55: -0.0715</title></g>
 <g><polygon points="331.8,346.8 338.3,353.3 331.8,359.8 325.3,353.3" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>in minus out, 2 Re λ, D 3.6: -0.4085</title></g>
-<text x="421.0" y="98.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="700">energy with no weight a⁻²</text>
+<text x="421.0" y="98.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="700">energy of weight 1</text>
 <line x1="445.2" y1="112.0" x2="445.2" y2="382.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="445.2" y="397.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.40</text>
 <line x1="505.6" y1="112.0" x2="505.6" y2="382.0" stroke="#e7e6e2" stroke-width="1"/>

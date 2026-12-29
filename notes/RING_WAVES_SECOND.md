@@ -12,11 +12,13 @@ background.
 
 - A second program gives the same rates: within 0.0011 of `ring_waves_rates.csv` at D = 3.4 and 3.5, l = 2 to 16.
 - Growth does not end at one D. It ends at D = 3.551, 3.540, 3.521 and 3.504 for l = 2, 4, 8 and 16.
-- The two light rings merge at D ≈ 3.462. These waves keep growing past that point, by less the larger l is.
-- In all three energies tried, what the background puts into the growing wave falls with D and what leaves through the
-  light cone rises.
-- How much of the change each side carries depends on the energy. In the Kodama energy the input carries 19 to 29% of
-  the fall from D = 3.4 to 3.6, and in an energy without the volume factor it carries 84 to 96%.
+- The two light rings merge at D ≈ 3.46. These waves keep growing past that point, by less the larger l is.
+- What leaves through the light cone, per unit energy, rises with D in every energy tried (section 3, section 5).
+- How much of the fall of 2 Re λ that accounts for depends on the energy. In the Kodama energy the input carries 19 to
+  29% of the fall from D = 3.4 to 3.6, and in an energy without the volume factor 84 to 96%.
+- This disagrees with `RING_WAVES_CAUSE.md`, where the input hardly changes with D and the flux
+  does the work. Its numbers are reproduced here to 6×10⁻⁴, apart from one row. Its conclusion holds for its own
+  energies only.
 - Nothing in solution 1 itself does anything special at D = 3.5. The one event found between 3.4 and 3.6 is the merger
   of the rings near 3.46.
 
@@ -127,7 +129,8 @@ The part of the fall of 2 Re λ from D = 3.4 to 3.6 that the input carries (`wav
 | 8 | 29% | 41% | 93% |
 | 16 | 23% | 32% | 84% |
 
-- **What survives a change of energy:** the input falls and the outflux rises, for every l and every weight here.
+- **What survives a change of energy:** the input falls and the outflux rises, for every l and each of these three
+  weights. With the weights of section 5 only the rise of the outflux remains.
 - **What does not:** which one is the main cause. The flux is the same boundary expression in all three. The energy it
   is divided by differs: with ρ = x⁻ⁿ the wave near the center counts for much more, and the cone for little.
 - So "waves stop growing because more leaves" and "because less is put in" are both statements about a chosen energy.
@@ -164,8 +167,8 @@ D = 3.5 and 4 give the turns of `light_rays_turns.csv`. A control with c × 1.02
 | 3.475 | none | none |
 
 The two approach each other and are gone between D = 3.45 and 3.475. Taking the square of the difference of their traces
-to zero gives D = 3.462, with a spread of 0.001 over which two D are used. LIGHT_RAYS.md section 3a has them between 3.4
-and 3.5.
+to zero gives D = 3.4625, with a spread of 0.0012 over which two D are used. LIGHT_RAYS.md section 3a has them between
+3.4 and 3.5.
 
 **Against what was expected.**
 
@@ -180,5 +183,40 @@ and 3.5.
 `light_rays_check.py turns` stops after 12 half echoes, so below D = 3.475 it would report its own cap as the most
 turns. The table above uses 30.
 
-**Not done:** l above 16 and D outside 3.4 to 3.6 for the rates; an energy balance for the decaying ranks; D = 3.45 and
-3.475 by the `rings` search from more than its usual starts.
+## 5. Against the other program
+
+`RING_WAVES_CAUSE.md` asks the same question with the solver of `ring_waves.py`
+(`ring_waves_cause.py`). It was read after the numbers of sections 1 to 4 were committed. Its energies carry the weight
+ρ = c xᵖ, p = 0, 1, 2. Because c = 1 at the cone, its flux over energy is this program's outflux over energy at that
+weight, so `compare` computes it here (`wave_second_compare.csv`).
+
+| quantity | rows | largest difference | bar |
+|---|---|---|---|
+| outflux over energy, D 3.4 to 3.6, l 2, 4, 8, p 0 to 2 | 29 | 7×10⁻³ at D 3.6, l 8; else 6×10⁻⁴ | 0.01 |
+| 2 Re λ of the energy runs | 11 | 7×10⁻³ at D 3.6, l 8; else 5×10⁻⁴ | 0.01 |
+| input's share of the fall at p = 0, l 2, 4, 8 | 3 | 8×10⁻⁵ | 0.01 |
+| leading Re λ, D 3.45, 3.55, 3.6, l 2 to 16 | 12 | 0.154 at D 3.6, l 16; else 4×10⁻³ | 0.005 |
+
+- **One row fails**, so `compare` exits 1. At D = 3.6, l = 16 the other program has −0.926 and this one −1.080. Theirs
+  is marked unconverged there (it moves by 0.038 under its own grid). This one moves by 3×10⁻⁴ from degree 160 to 192.
+- At D = 3.6, l = 8 the difference of 7×10⁻³ in 2 Re λ matches the 6×10⁻³ that their Re λ moves under their grid.
+- Control `--mutate=weight` (weight 1 in place of c): 3 of 4 rows fail.
+- Where growth ends, their note gives D = 3.551, 3.540 and 3.521 for l = 2, 4 and 8, within 0.001 of section 2.
+- Both put the end of the rings between 3.45 and 3.475. That search is `light_rays.py` in both, so it is no check.
+
+**Where the two readings differ.** The input's part of the fall of 2 Re λ from D = 3.4 to 3.6:
+
+| l | ρ = c (theirs, reproduced) | Kodama | ρ = 1 | ρ = x⁻ⁿ |
+|---|---|---|---|---|
+| 2 | −4% | 19% | 35% | 96% |
+| 4 | 5% | 28% | 42% | 95% |
+| 8 | 11% | 29% | 41% | 93% |
+
+So "the input hardly changes with D, what changes is the flux" is true at ρ = c and at ρ = c x, c x², and false at
+ρ = x⁻ⁿ. Their note limits its verdict to the energies it tried. The limit matters: the split does not survive a change
+of energy, and the wave equation picks none of these weights.
+
+Their frozen backgrounds, averaged rings and count of leaking light have no second program here and were not checked.
+
+**Not done:** l above 16 and D outside 3.4 to 3.6 for the rates; an energy balance for the decaying ranks; a search for
+the rings from more starts than `rings` takes.

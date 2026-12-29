@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "..", "hp")]
 import data_graphs as G  # noqa: E402
 
-ENERGY = (("kodama", "Kodama energy (the physical one)"), ("flat", "energy with no weight a⁻²"),
+ENERGY = (("kodama", "Kodama energy, weight a⁻²"), ("flat", "energy of weight 1"),
           ("novolume", "energy with no volume factor xⁿ"))
 
 
