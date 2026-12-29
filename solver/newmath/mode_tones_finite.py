@@ -7,9 +7,10 @@ on the powers of v = u/(u + a), theta = u d/du. At e = 0 it is the equation of m
 
     mode_tones_finite.py tones STATE... [--J=60 --K=6 --D=D --tol=3e-3]      per state: averaged tones, second-order tone of the first pair, harmonic stack
     mode_tones_finite.py check [--states=DIR --J=60]                            checks and controls; exit 1 when one fails
-    mode_tones_finite.py forecast --states=DIR --out=FILE [--solutions=2,3,4,5,6] [--J=100 --K=6 --procs=3 --keep=1]
-                                                                                 mode_tones_finite_forecast.csv: one row per state of solutions 2-6 (written before the scoring; run
-                                                                                 as --solutions=23 --J=60, --solutions=4 ... in pieces; its rows carry the J, J - 12 convergence)
+    mode_tones_finite.py forecast [--solutions=234 --J=60 --K=6 --procs=3 --keep=1]
+                                                                                 mode_tones_finite_forecast.csv: one row per state of chain_finite_rates.csv, written before the scoring, by
+                                                                                 --solutions=234 --J=60, then --solutions=56 --J=90 --keep=1, then --solutions=456 --J=120 --keep=1
+                                                                                 (--keep=1 leaves the rows of the other solutions); dmean_J12 and dsq_J12 are the changes from J - 12
     mode_tones_finite.py score                                                   mode_tones_finite_table.csv: forecast against the solved rows of chain_finite_rates.csv / chain_finite_pairs.csv
     mode_tones_finite.py slopes                                                  mode_tones_finite_slopes.csv: dX/de between the two largest-D rows of the table
     mode_tones_finite.py twin [--solutions=23456 --maxd=1e-3]                    mode_tones_finite_twin.csv: the first pair's 2 x 2 block with its twin, and the chain of dots
