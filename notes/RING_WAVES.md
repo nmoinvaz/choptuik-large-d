@@ -12,6 +12,7 @@ it; logs and forecasts in the raw folder `I1335-mm5/` of choptuik-large-d-raw2. 
 - At l = 64 the rate is within 0.003 of n/2 = D/2 − 1, and the wave sits on the stable ring.
 - D = 3.5 has no ring, and waves still grow there, for l = 2 to 16. From l = 24 they decay. The growth of the l = 2 wave
   ends at D = 3.551 ([RING_WAVES_CAUSE.md](RING_WAVES_CAUSE.md), which looks for the cause).
+- The metric's own waves of vector type grow too, below D ≈ 3.52 ([VECTOR_WAVES.md](VECTOR_WAVES.md)).
 - At D = 3.8, 4 and 5 no run shows growth. 28 of their 33 leading rows are not converged.
 - No integer D lies in the range where growth was found. See section 8 for what this does not say.
 

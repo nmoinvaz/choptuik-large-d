@@ -82,7 +82,8 @@ numerically at l = 0.
 So "the rightmost" is not only what the eigenvalue solver found: the winding number of det(1 − K_l) counts exactly one
 eigenvalue right of −1.5 and none right of −0.5, at l = 2 for D = ∞ and D = 200. The l = 0 count at a = −0.1 (D = ∞) is
 +2 with 3 eigenvalues and 1 pole in the window (not used). The D = 4 axial rates of Martin-Garcia and Gundlach
-(gr-qc/9809059, Table 1) were not read and are not compared: our series states do not reach D = 4.
+(gr-qc/9809059, Table 1) are not reached by our series states. [VECTOR_WAVES.md](../notes/VECTOR_WAVES.md) compares them
+with a solver in time.
 
 ## 5. Table (*numerical evidence*, even class; the odd class differs by at most 3e-9)
 J = 46, M = 17. The change of an entry under J − 8 and M − 4 is at most 2.9e-6 for the first solution and 4.3e-6 for the
