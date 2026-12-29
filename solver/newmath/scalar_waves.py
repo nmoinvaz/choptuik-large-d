@@ -2,21 +2,22 @@
 """scalar_waves.py: time-domain waves of scalar type (field and metric together) on the echoing solution 1, D = 3.2 to 6 (#1335, notes/SCALAR_WAVES.md).
 
 The equations are those of solver/inner_pert/scalar_modes_eqs.py (Regge-Wheeler gauge, H0, H1, H2, K, chi, n = D - 2), which this file imports.  The unknowns are
-    K, chi,  P = (H0 + H2) / 2,  Q = H1 / (alpha a),     with the traceless relation H0 - H2 = (n - 2) K.
+    W = (H0 + H2 - n K) / 2,  Q = H1 / (alpha a),  K,  chi,     with the traceless relation H0 - H2 = (n - 2) K.
 The two first-order equations E_t,theta and E_r,theta are the constraints M_a = 2 E_a,theta (coefficient of dY/dtheta) = 0.  The reduced equations
     E_mn - nabla_(m M_n) = 0,     box(delta phi) + M^a d_a phi = 0
-(M_theta = 0) give every unknown a wave equation with principal part -alpha^-2 d_t^2 + a^-2 d_r^2 and no other second derivative (`eqs`).  By the contracted Bianchi identity M_a obeys
-homogeneous wave equations of its own, so a solution that starts on the constraint surface solves all of Einstein's equations; the others are not physical, and every rate comes with the size
-of each constraint on its eigenvector.
+(M_theta = 0), with 2 r^c M_c / r also taken from W's equation, give every unknown a wave equation with principal part -alpha^-2 d_t^2 + a^-2 d_r^2 and no other second derivative (`eqs`).
+The added term makes the center regular: on flat space W, Q, K, chi go as r^(l+2), r^(l+1), r^l, r^l and couple only downwards.  Without it W and Q couple by -+(2/r) d_t and the grid blows up.
+By the contracted Bianchi identity M_a obeys homogeneous wave equations of its own, so a solution that starts on the constraint surface solves all of Einstein's equations; the others are not
+physical, and every rate comes with the size of each constraint on its eigenvector.
 
-In xi = ln x, x = r / (-t), tau = -ln(-t), c = alpha / a, u = (P, Q, K, chi), Pi = (u_tau + u_xi) / c:
+In xi = ln x, x = r / (-t), tau = -ln(-t), c = alpha / a, u = (W, Q, K, chi), Pi = (u_tau + u_xi) / c:
     u_tau  = -u_xi + c Pi
     Pi_tau = -Pi_xi - (1 + (c_tau + c_xi) / c) Pi + c e^(-2 xi) [u_xi,xi - u_xi + Bx u_xi + C0 u] + c e^(-xi) Bt Pi
-with 4 x 4 matrices Bx, C0, Bt of the background.  No condition at x = 1 (nothing comes in).  At x_min the ghost points of P, K, chi are those of x^l and of Q those of x^(l+1).  The map over
+with 4 x 4 matrices Bx, C0, Bt of the background.  No condition at x = 1 (nothing comes in).  At x_min the ghost points are those of x^(l+2), x^(l+1), x^l, x^l.  The map over
 half an echo ends with chi -> -chi (the background field changes sign); its leading eigenvalues mu = exp(lambda T) come from subspace iteration.  Im lambda is folded into [0, pi / T].
 Growth is Re lambda > 0.  The rate is that of the metric perturbation in an orthonormal frame and of delta phi.
 
-    scalar_waves.py eqs [--mutate=chat|coupling|angular]     sympy: the reduced equations have the stated principal part and follow from the stored ones; the constraints' own equations
+    scalar_waves.py eqs [--mutate=chat|coupling|nodamp]      sympy: the reduced equations have the stated principal part and follow from the stored ones; the constraints' own equations
     scalar_waves.py bg BG.npz .. [--mutate=norm]             the background equations of the stored file on the grid, from the derivatives this file uses
     scalar_waves.py mms [--mutate=chat]                      the solver's right-hand side on a manufactured background and field
     scalar_waves.py flat [--mutate=chat|angular]             planted: exact solutions of the stored equations on flat space, rates -l - k, come back over one half echo
@@ -36,7 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 MUT = kw.get("mutate")
-assert MUT in (None, "chat", "coupling", "angular", "norm", "noflip"), MUT
+assert MUT in (None, "chat", "coupling", "angular", "norm", "noflip", "nodamp"), MUT
 T0 = time.time()
 
 
@@ -44,7 +45,8 @@ def say(*v):
     print(f"[{time.time() - T0:6.0f} s]", *v, flush=True)
 
 
-FIELDS = ("P", "Q", "K", "chi")
+FIELDS = ("W", "Q", "K", "chi")
+CENTER = {"W": 2, "Q": 1, "K": 0, "chi": 0}                              # u ~ x^(l + CENTER) at x = 0
 ND = ((0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2))                     # (t order, r order)
 BG_NAMES = [f"{f}_{i}{j}" for f in ("al", "a") for i, j in ND] + [f"ph_{i}{j}" for i, j in ND[1:]]
 
@@ -70,9 +72,9 @@ def derive(mutate=None):
     sm.mutate = "coupling" if mutate == "coupling" else None
     t, r, q, L, kap = sm.t, sm.r, sm.q, sm.L, sm.kap
     al, a, ph0, H0, H1, H2, K, chi = sm.al, sm.a, sm.ph0, sm.H0, sm.H1, sm.H2, sm.K, sm.chi
-    P, Q = sp.Function("P")(t, r), sp.Function("Q")(t, r)
+    W, Q = sp.Function("W")(t, r), sp.Function("Q")(t, r)
     c = sm.coeffs()
-    sub = {H0: P + (q - 1) * K / 2, H2: P - (q - 1) * K / 2, H1: Q * al * a, kap: 1}
+    sub = {H0: W + q * K, H2: W + K, H1: Q * al * a, kap: 1}                 # (H0 + H2) / 2 = W + (q + 1) K / 2, H0 - H2 = (q - 1) K
     E = {k: c[k].subs(sub, simultaneous=True).doit() for k in ("tt", "tr", "rr", "W", "tth", "rth", "thth", "Gtt")}
     Nt, Nr = 2 * E["tth"], 2 * E["rth"]                                     # M_a = C_a - (terms without derivatives)
     Nt_use, Nr_use = Nt, Nr + (K / r if mutate == "chat" else 0)            # --mutate=chat: a wrong multiple of K in M_r
@@ -90,10 +92,12 @@ def derive(mutate=None):
     Eth = E["thth"] - r * N[1] / a ** 2
     EW = E["W"] - N[0] * ph_t / al ** 2 + N[1] * ph_r / a ** 2
     half = -sp.Rational(1, 2)
-    eqs = {"P": (Ett / al ** 2 + Err / a ** 2) / 2 / half, "Q": Etr / (al * a) / half, "K": Eth / r ** 2 / half, "chi": EW,
+    Ep, Ek = (Ett / al ** 2 + Err / a ** 2) / 2 / half, Eth / r ** 2 / half
+    damp = 0 if mutate == "nodamp" else 2
+    eqs = {"W": Ep - (q + 1) * Ek / 2 - damp * N[1] / (a ** 2 * r), "Q": Etr / (al * a) / half, "K": Ek, "chi": EW,
            "M_t": Nt, "M_r": Nr, "E_tr": E["tr"], "G_tt": E["Gtt"]}
     psym = {(n, d): sp.Symbol(f"{n}_{d[0]}{d[1]}") for n in FIELDS for d in ND}
-    F = {"P": P, "Q": Q, "K": K, "chi": chi}
+    F = {"W": W, "Q": Q, "K": K, "chi": chi}
 
     def dd(f, i, j):
         e = f
@@ -170,7 +174,7 @@ _COEFS = {}
 
 
 def coefs(mutate):
-    key = mutate if mutate in ("chat", "coupling") else None
+    key = mutate if mutate in ("chat", "coupling", "nodamp") else None
     if key not in _COEFS: _COEFS[key] = Coefs(key)
     return _COEFS[key]
 
@@ -321,7 +325,7 @@ class Grid:
         s.n = bg.n; q = bg.n - 1; s.L = 0.0 if mutate == "angular" else l * (l + q)
         s.N = int(round(-np.log(xmin) / dxi)) + 1; s.h = -np.log(xmin) / (s.N - 1)
         s.xi = -s.h * np.arange(s.N - 1, -1, -1.0); s.x = np.exp(s.xi); x = s.x
-        pw = {"P": l, "Q": l + 1, "K": l, "chi": l}
+        pw = {f: l + k for f, k in CENTER.items()}
         st = {p: stencils(s.N, s.h, order, p) for p in set(pw.values())}
         s.D1 = [st[pw[f]][0] for f in FIELDS]; s.D2 = [st[pw[f]][1] for f in FIELDS]
         s.Dd = dissipation(s.N) * (diss / 256.0)
@@ -511,31 +515,22 @@ def cmd_eqs():
         ok = set(second) == set(want) and all(sp.simplify(second[k] - want[k]) == 0 for k in want)
         ck(f"equation of {f}: the only second derivatives are -{f}_tt / alpha^2 + {f}_rr / a^2", ok, "" if ok else str(sorted(second)))
     r, q, L = sp.Symbol("r", positive=True), sp.Symbol("q"), sp.Symbol("L")
-    r_ = next((s for e in res["P"].values() for s in e.free_symbols if str(s) == "r"), r)
-    q_ = next(s for e in res["P"].values() for s in e.free_symbols if str(s) == "q")
-    L_ = next(s for e in res["P"].values() for s in e.free_symbols if str(s) == "L")
+    r_, q_, L_ = (next(s for f in FIELDS for e in res[f].values() for s in e.free_symbols if str(s) == nm) for nm in ("r", "q", "L"))
     flat = {al00: 1, a00: 1}
     for n in BG_NAMES:
         if n not in ("al_00", "a_00"): flat[sp.Symbol(n)] = 0
     s_, l_ = sp.symbols("s l")
-    # static powers on flat space: P, K together
-    M = sp.zeros(2, 2)
-    for i, f in enumerate(("P", "K")):
-        for j, g in enumerate(("P", "K")):
-            e = 0
-            for d, fac in (((0, 0), 1), ((0, 1), s_), ((0, 2), s_ * (s_ - 1))):
-                if (g, d) in res[f]: e += res[f][(g, d)].xreplace(flat) * fac * r_ ** (-d[1])
-            M[i, j] = sp.simplify((e * r_ ** 2).xreplace({L_: l_ * (l_ + q_)}))
-    det = sp.factor(M.det())
+    # flat space: who couples to whom, and the powers of each diagonal operator
     n_ = q_ + 1
-    want = (s_ - l_) * (s_ + l_ + n_ - 1) * (s_ ** 2 + (n_ - 3) * s_ - l_ * (l_ + n_ - 1) + 2)
-    ok = sp.simplify(det - want) == 0 or sp.simplify(det + want) == 0
-    ck("flat space, static (P, K) = (p, k) r^s: det = (s - l)(s + l + n - 1)(s^2 + (n - 3) s - L + 2)", ok, f"(det = {det})")
-    reg = M.subs(s_, l_) * sp.Matrix([n_ / 2, 1])
-    ck("at s = l the solution is P = n K / 2 (H0 = (n - 1) K, H2 = K)", all(sp.simplify(e) == 0 for e in reg), f"({[sp.factor(e) for e in reg]})")
-    qeq = sum(res["Q"].get(("Q", d), 0).xreplace(flat) * fac * r_ ** (-d[1]) for d, fac in (((0, 0), 1), ((0, 1), s_), ((0, 2), s_ * (s_ - 1))))
-    qeq = sp.factor((qeq * r_ ** 2).xreplace({L_: l_ * (l_ + q_)}))
-    ck("flat space, static Q = r^s: s = l + 1 or s = 2 - n - l", sp.simplify(qeq - (s_ - l_ - 1) * (s_ + l_ + n_ - 2)) == 0, f"({qeq})")
+    couple = {(f, g) for f in FIELDS for (g, d), v in res[f].items() if f != g and sp.simplify(v.xreplace(flat)) != 0}
+    want = {("Q", "W"), ("K", "W")}
+    ck("flat space: W and chi couple to nothing, Q and K only to W", couple == want, "" if couple == want else str(sorted(couple)))
+    roots = {"W": (l_ + 2, 3 - l_ - n_), "Q": (l_ + 1, 2 - l_ - n_), "K": (l_, 1 - l_ - n_), "chi": (l_, 1 - l_ - n_)}
+    for f in FIELDS:
+        e = sum(res[f].get((f, d), 0).xreplace(flat) * fac * r_ ** (-d[1]) for d, fac in (((0, 0), 1), ((0, 1), s_), ((0, 2), s_ * (s_ - 1))))
+        e = sp.factor((e * r_ ** 2).xreplace({L_: l_ * (l_ + q_)}))
+        a_, b_ = roots[f]
+        ck(f"flat space, static {f} = r^s: s = l + {CENTER[f]} or s = {b_}", sp.simplify(e - (s_ - a_) * (s_ - b_)) == 0, f"({e})")
     # (b) the coefficients against the stored operator on explicit functions
     mms_eqs(ck)
     # (c) the constraints obey equations of their own
@@ -564,8 +559,8 @@ def mms_eqs(ck):
     al = sp.exp(r ** 2 * (sp.Rational(3, 10) + t / 7)) / 2
     a = 1 + r ** 2 * (sp.Rational(1, 5) + t / 11)
     ph = t * r ** 2 / 3 + t ** 2 / 5
-    fields = {"P": r ** 3 * (1 + t * r ** 2 / 2), "Q": r ** 4 * (t + r ** 2 / 3), "K": r ** 3 * (t ** 2 + r ** 2 / 5), "chi": r ** 3 * (1 - t + r ** 2 / 7)}
-    P = dict(H0=fields["P"] + (q - 1) * fields["K"] / 2, H2=fields["P"] - (q - 1) * fields["K"] / 2, H1=fields["Q"] * al * a, K=fields["K"], chi=fields["chi"], J0=0, J1=0, G=0)
+    fields = {"W": r ** 5 * (1 + t * r ** 2 / 2), "Q": r ** 4 * (t + r ** 2 / 3), "K": r ** 3 * (t ** 2 + r ** 2 / 5), "chi": r ** 3 * (1 - t + r ** 2 / 7)}
+    P = dict(H0=fields["W"] + q * fields["K"], H2=fields["W"] + fields["K"], H1=fields["Q"] * al * a, K=fields["K"], chi=fields["chi"], J0=0, J1=0, G=0)
     pt = {t: sp.Rational(-7, 10), r: sp.Rational(2, 5)}
     Yf = sm.Yf
     out = sm.lin({k: (sp.Function(k + "f")(t, r) if k in ("H0", "H1", "H2", "K", "chi") else 0) for k in ("H0", "H1", "H2", "J0", "J1", "K", "G", "chi")}, Yf)
@@ -589,8 +584,9 @@ def mms_eqs(ck):
     def symd(i, j):
         return (sp.diff(N[j], X[i]) + sp.diff(N[i], X[j])) / 2 - sum(gam(c_, i, j) * N[c_] for c_ in range(2))
 
-    stored = {"P": -(E["tt"] - symd(0, 0)) / al ** 2 - (E["rr"] - symd(1, 1)) / a ** 2, "Q": -2 * (E["tr"] - symd(0, 1)) / (al * a),
+    stored = {"Q": -2 * (E["tr"] - symd(0, 1)) / (al * a),
               "K": -2 * (E["thth"] - r * Nr / a ** 2) / r ** 2, "chi": E["W"] - Nt * sp.diff(ph, t) / al ** 2 + Nr * sp.diff(ph, r) / a ** 2}
+    stored["W"] = -(E["tt"] - symd(0, 0)) / al ** 2 - (E["rr"] - symd(1, 1)) / a ** 2 - (q + 1) * stored["K"] / 2 - 2 * Nr / (a ** 2 * r)
     co = coefs(MUT)
     bg = {"al": al, "a": a, "ph": ph}
     vals = {"r": pt[r], "q": q, "L": L}
@@ -612,8 +608,9 @@ def mms_eqs(ck):
 
 
 def constraint_eqs(ck):
-    """on the exact backgrounds flat space and al^2 = 1 / a^2 = 1 - mu / r^q (phi = 0): for arbitrary fields that satisfy the four reduced equations, the constraints M_a = 2 E_a,theta obey
-    box M_a + nabla-terms = 0, the contracted Bianchi identity of E = nabla_(m M_n) + (T / 2) g_ab with T = 2 r^c M_c / r.  Both time derivatives are removed with the reduced equations."""
+    """on the exact backgrounds flat space and al^2 = 1 / a^2 = 1 - mu / r^q (phi = 0): for arbitrary fields that satisfy the four reduced equations, the constraints M_a = 2 E_a,theta obey the
+    contracted Bianchi identity of E = nabla_(m M_n) + E_red, where E_red is what the reduced equations leave: its trace 2 r^c M_c / r and the term added to W.  Second time derivatives are removed
+    with the reduced equations."""
     import sympy as sp
     mine = coefs(MUT); true = coefs(None)
     t, r = sp.symbols("t r")
@@ -662,7 +659,10 @@ def constraint_eqs(ck):
         gi = [1 / g[0], 1 / g[1]]
         rM = M[1] / a ** 2 / r                                                        # r^c M_c / r
         div = gi[0] * nab[0][0] + gi[1] * nab[1][1]
-        Eab = [[(nab[i][j] + nab[j][i]) / 2 + (g[i] if i == j else 0) * rM for j in range(2)] for i in range(2)]
+        S = 0 if MUT == "nodamp" else 2                                            # the term added to W's equation: E_red_tt = 2 g_tt r^c M_c / r, E_red_rr = 0
+        Ered = [[0, 0], [0, 0]]
+        Ered[0][0], Ered[1][1] = (g[0] * S * rM, g[1] * (2 - S) * rM) if S else (g[0] * rM, g[1] * rM)
+        Eab = [[(nab[i][j] + nab[j][i]) / 2 + Ered[i][j] for j in range(2)] for i in range(2)]
         Efib = rM
         trace = gi[0] * Eab[0][0] + gi[1] * Eab[1][1] + n_ * Efib
         G = [[Eab[i][j] - (g[i] if i == j else 0) * trace / 2 for j in range(2)] for i in range(2)]
@@ -741,7 +741,7 @@ def cmd_mms():
     with analytic derivatives), and the error of d_tau (u, Pi) must fall at the order of the stencils.  With --mutate=chat the solver takes the mutated coefficients and the source the right ones."""
     import sympy as sp
     l = 3; n = 1.4; bg = MadeBg(n); tau, x = manufactured()[:2]
-    U = {"P": x ** l * (1 + x ** 2 * sp.sin(2 * tau) / 2), "Q": x ** (l + 1) * (sp.cos(2 * tau) + x ** 2 / 3), "K": x ** l * (1 + x ** 4 * sp.cos(tau) / 4) * sp.exp(3 * tau / 10), "chi": x ** l * (sp.sin(tau) + x ** 2 / 5)}
+    U = {"W": x ** (l + 2) * (1 + x ** 2 * sp.sin(2 * tau) / 2), "Q": x ** (l + 1) * (sp.cos(2 * tau) + x ** 2 / 3), "K": x ** l * (1 + x ** 4 * sp.cos(tau) / 4) * sp.exp(3 * tau / 10), "chi": x ** l * (sp.sin(tau) + x ** 2 / 5)}
     c = manufactured()[2]
     Dt = lambda f: sp.diff(f, tau) + x * sp.diff(f, x)
     tau0 = 0.4; bad = 0; errs = []
@@ -790,14 +790,14 @@ def flat_solutions(n, l, k):
     n_ = sp.nsimplify(n); q = n_ - 1; L = l * (l + q); d = l + k
     cf = {}
     fl = {}
-    for f, shift in (("P", 0), ("K", 0), ("chi", 0), ("Q", 1)):
+    for f, shift in CENTER.items():
         terms = []
         for i in range(0, d + 1):
             p = d - i                                           # power of r
             if p < l + shift or (p - l - shift) % 2: continue
             c = sp.Symbol(f"c_{f}_{i}"); cf[(f, i)] = c; terms.append(c * t ** i * r ** p)
         fl[f] = sum(terms)
-    P = dict(H0=fl["P"] + (q - 1) * fl["K"] / 2, H2=fl["P"] - (q - 1) * fl["K"] / 2, H1=fl["Q"], K=fl["K"], chi=fl["chi"])
+    P = dict(H0=fl["W"] + q * fl["K"], H2=fl["W"] + fl["K"], H1=fl["Q"], K=fl["K"], chi=fl["chi"])
     co = sm.coeffs()
     sub = {sm.al: 1, sm.a: 1, sm.ph0: 0, sm.q: q, sm.L: L, sm.kap: 1}
     rep = {sm.H0: P["H0"], sm.H1: P["H1"], sm.H2: P["H2"], sm.K: P["K"], sm.chi: P["chi"]}
@@ -876,7 +876,7 @@ def regrid(Q, g, h):
     """a basis on the grid g taken to the grid h"""
     from scipy.interpolate import CubicSpline
     out = []
-    pw = [g.l, g.l + 1, g.l, g.l] * 2
+    pw = [g.l + CENTER[f] for f in FIELDS] * 2
     for f in range(8):
         F = Q[f * g.N:(f + 1) * g.N]
         G = CubicSpline(g.xi, F)(np.maximum(h.xi, g.xi[0])); G *= np.exp(pw[f] * np.minimum(h.xi - g.xi[0], 0.0))[:, None]; out.append(G)
