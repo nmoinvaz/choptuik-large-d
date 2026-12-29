@@ -406,18 +406,33 @@ def test(model=1):
 
 
 def dips(model=1):
+    """the D of the smallest p1 in D 20 to 40 for every solution, solved and by the rule (solution 2's features extrapolated, exact 2); `dip` is 1
+    when the smallest p1 over D 15 to 80 is inside that range and at most 0.8 of both neighbors' (the depth is the smallest p1 over the smaller neighbor; solution 1's p1 falls to a floor within 1%)"""
     c = read_fit(model)
     obs = horizon_p1()
-    pred = p1_predictions(c)
+    pred = p1_predictions(c, None, True)
     out = []
+
+    def interior(pairs):
+        v = sorted((D, y) for D, y in pairs if 15.0 <= D <= 80.0)
+        if len(v) < 3:
+            return 0, ""
+        i = min(range(len(v)), key=lambda k: v[k][1])
+        if not 0 < i < len(v) - 1:
+            return 0, ""
+        depth = v[i][1] / min(v[i - 1][1], v[i + 1][1])
+        return int(depth <= 0.8), depth
     for sol in range(1, 12):
-        o, no = dip_of([(D, p[0]) for (s, D), p in obs.items() if s == sol], 15.0, 60.0)
+        po = [(D, p[0]) for (s, D), p in obs.items() if s == sol]
         pp = [(float(r["D"]), r["pred"]) for r in pred if r["solution"] == sol]
-        g, ng = dip_of(pp, 15.0, 60.0)
-        lows = sorted(v for D, v in pp if 15.0 <= D <= 60.0)
+        o, no = dip_of(po)
+        g, ng = dip_of(pp)
+        lows = sorted(v for D, v in pp if DMIN <= D <= 40.0)
+        (dob, depo), (dpr, depp) = interior(po), interior(pp)
         out.append(dict(solution=sol, D_observed=o if o is not None else "", n_observed=no, D_predicted=g if g is not None else "", n_predicted=ng,
-                        min_pred=lows[0] if lows else ""))
-    write_csv(os.path.join(DATA, "horizon_rule_dips.csv" if model == 1 else "horizon_rule_dips2.csv"), ["solution", "D_observed", "n_observed", "D_predicted", "n_predicted", "min_pred"], out)
+                        min_pred=lows[0] if lows else "", dip_observed=dob, depth_observed=depo, dip_predicted=dpr, depth_predicted=depp))
+    write_csv(os.path.join(DATA, "horizon_rule_dips.csv" if model == 1 else "horizon_rule_dips2.csv"),
+              ["solution", "D_observed", "n_observed", "D_predicted", "n_predicted", "min_pred", "dip_observed", "depth_observed", "dip_predicted", "depth_predicted"], out)
     return 0
 
 
