@@ -996,7 +996,7 @@ def high(out, logs):
         for x in open(p):
             if m := re.match(r"## solution (\d+) step (\S+) words (\S+) threads (\d+)", x):
                 key = int(m[1]), m[2]
-                words[key[0]], threads[key] = m[3], m[4]
+                words[key], threads[key] = m[3], m[4]
             elif m := re.match(r"## solution (\d+) has no step in J", x):
                 no_J.add(int(m[1]))
             elif key and (m := re.search(r"number (-?[\d.]+)$", x)):
@@ -1016,10 +1016,11 @@ def high(out, logs):
         in_J = None if n in no_J else delta(up) - delta(dict(states)[read_M(up)]) + (2e-6 if mutate == "J" else 0)
         num = number[n] + (mutate == "number")
         law.mp.mp.dps = 30
-        row = [n, M, J, f"{a:.8f}", words[n], f"{w:.15f}", law.mp.nstr(d, 20), f"{abs(Y[0, 0]):.12f}"]
-        row += [law.mp.nstr(in_M, 3), "" if in_J is None else law.mp.nstr(in_J, 3), f"{num:.5f}"]
         done = [k for k in seconds if k[0] == n]
-        row += [sum(seconds[k] for k in done), "+".join(dict.fromkeys(threads[k] for k in done))]
+        used, on = ("+".join(dict.fromkeys(by[k] for k in done)) for by in (words, threads))
+        row = [n, M, J, f"{a:.8f}", used, f"{w:.15f}", law.mp.nstr(d, 20), f"{abs(Y[0, 0]):.12f}"]
+        row += [law.mp.nstr(in_M, 3), "" if in_J is None else law.mp.nstr(in_J, 3), f"{num:.5f}"]
+        row += [sum(seconds[k] for k in done), on]
         law.mp.mp.dps = 15
         rows.append(row)
         for what, ok in (("number", abs(num - n) < 0.1), ("M", abs(in_M) < 1e-5), ("J", in_J is None or abs(in_J) < 1e-6)):
