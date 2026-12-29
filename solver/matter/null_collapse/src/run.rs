@@ -23,6 +23,8 @@ pub struct Params {
     pub theta: f64,
     /// regrid when a cell is this many times the wanted size
     pub trig: f64,
+    /// radius of the ingoing ray beyond which nodes are dropped (0 keeps all); it moves with the flow
+    pub rcut: f64,
     /// write the fields at the first step at or after each of these u
     pub dump: Vec<f64>,
 }
@@ -100,6 +102,7 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
     let mut zeros = Vec::new();
     let mut mmax = 0.0f64;
     let mut mbh = 0.0f64;
+    let mut rcut = p.rcut;
     let mut ohist: Vec<f64> = Vec::new();
     let (mut steps, mut regrids) = (0usize, 0usize);
     let verdict;
@@ -114,6 +117,14 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
             st.r.remove(1);
             st.phi.remove(1);
             changed = true;
+        }
+        if rcut > 0.0 {
+            let keep = st.r.iter().position(|&x| x > rcut).map_or(st.r.len(), |i| (i + 4).min(st.r.len()));
+            if keep < st.r.len() && keep >= 16 {
+                st.r.truncate(keep);
+                st.phi.truncate(keep);
+                changed = true;
+            }
         }
         if p.adapt > 0.0 {
             let s = feature_scale(&st.r, &st.phi, p.theta);
@@ -156,6 +167,14 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
         sch.step(&mut st, dt, &mut wk);
         steps += 1;
         let a = &wk.a0;
+        if rcut > 0.0 {
+            let j = rs.iter().position(|&x| x >= rcut).unwrap_or(rs.len() - 1).max(1);
+            let t = ((rcut - rs[j - 1]) / (rs[j] - rs[j - 1])).clamp(0.0, 1.0);
+            rcut -= dt * (a.w[j - 1] + t * (a.w[j] - a.w[j - 1]));
+            if rcut <= rs[1] {
+                rcut = rs[1];
+            }
+        }
         let u = st.u - dt;
         let omg = a.g.iter().map(|g| 1.0 - g).fold(f64::NEG_INFINITY, f64::max);
         let m = (1..rs.len()).map(|i| rs[i] * a.phir[i].abs()).fold(0.0, f64::max);

@@ -20,13 +20,16 @@ fn main() {
         process::exit(2)
     });
     let mut n = f64::NAN;
+    let mut rcut = 0.0;
     let (mut r, mut phi) = (Vec::new(), Vec::new());
     for line in text.lines() {
         let line = line.trim();
         if let Some(rest) = line.strip_prefix('#') {
             let mut it = rest.split_whitespace();
-            if it.next() == Some("n") {
-                n = it.next().and_then(|v| v.parse().ok()).unwrap_or(f64::NAN);
+            match it.next() {
+                Some("n") => n = it.next().and_then(|v| v.parse().ok()).unwrap_or(f64::NAN),
+                Some("rcut") => rcut = it.next().and_then(|v| v.parse().ok()).unwrap_or(0.0),
+                _ => {}
             }
         } else if !line.is_empty() {
             let v: Vec<f64> = line.split_whitespace().map(|x| x.parse().expect("number")).collect();
@@ -54,6 +57,7 @@ fn main() {
         theta: 0.1,
         trig: 1.6,
         dp: 6,
+        rcut,
         dump: Vec::new(),
     };
     let mut i = 2;

@@ -420,7 +420,7 @@ class Maker:
         if self.spec.startswith("gauss"):
             write_data(path, self.n, self.r, p * np.exp(-self.r ** 2))
         else:
-            write_data(path, self.n, self.r, self.phi + self.S * p * self.h)
+            write_data(path, self.n, self.r, self.phi + self.S * p * self.h, rcut=self.R1)
 
 
 def half_periods(zeros):
