@@ -52,7 +52,7 @@ MUT = OPT.get("mutate", "")
 SCALE = float(OPT.get("s", 1.0))                              # powers scaled by SCALE^j: a similarity, so only the rounding of the eigensolve moves with it
 WEIGHT = 0.6                                                  # weight^j of the norm in which x1 is compared with stored states
 BLOCKS = {"A": (60, 17), "B": (80, 21)}
-BLOCKS_HIGH = {6: {"A": (80, 21), "B": (100, 25)}, 7: {"A": (80, 21), "B": (100, 25)}}
+BLOCKS_HIGH = {k: {"A": (80, 21), "B": (100, 25)} for k in (4, 5, 6, 7)}      # (60, 17) against (80, 21) moves a1 of solutions 4 and 5 by up to 0.07
 H1 = 1e-4                                                     # step in e of F_e and of A'
 H2 = 5e-4                                                     # step in e of the solved backgrounds of `second`
 
@@ -261,6 +261,9 @@ def sol6_fits(d, inf):
             continue
         w = j["omega"]
         z = sorted((complex(*v) for v in j["list"] if v[0] > 1e-3 and -1e-6 < v[1] <= w * (1 + 1e-9) and abs(complex(*v) - 1) > 0.01), key=lambda v: v.imag)
+        top = [v for v in z if abs(v.imag - w) < 1e-6]
+        if len(top) == 2:                  # the last pair has met on Im L = omega: the mean of its two rates runs on smoothly, its Im does not
+            z = [v for v in z if v not in top] + [complex(sum(v.real for v in top) / 2, np.nan)]
         if len(z) != len(inf):
             raise SystemExit(f"{f}: {len(z)} growing rates, {len(inf)} at D = infinity")
         got.append((float(j["D"]), w, z))
@@ -271,8 +274,9 @@ def sol6_fits(d, inf):
             if (m == 0 and part == "Im") or (m > 0 and part == "omega"):
                 continue
             y = np.array([w - w0 if part == "omega" else (z[m].real - L0.real if part == "Re" else z[m].imag - L0.imag) for _, w, z in got])
-            c = fits(es, y)
-            out[m, part] = (c[4][0], abs(c[4][0] - c[3][0]), c[4][1], abs(c[4][1] - c[3][1]), len(got))
+            ok = ~np.isnan(y)
+            c = fits(es[ok], y[ok])
+            out[m, part] = (c[4][0], abs(c[4][0] - c[3][0]), c[4][1], abs(c[4][1] - c[3][1]), int(ok.sum()))
     return out
 
 
