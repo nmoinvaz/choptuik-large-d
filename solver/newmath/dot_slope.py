@@ -20,6 +20,9 @@ F_e and A' are five-point differences in e of the two operators at the fixed D =
     dot_slope.py compare --sol6=DIR --csv=FILE [--order=2] [--mutate=nox1]   the tables against the fits of solves at finite D (chain_finite_powers.csv; for solution 6 the solves of DIR);
                                                              exit 1 when a slope misses its bar.  solver/newmath/dot_slope_compare.csv is written by
                                                              `dot_slope.py compare --sol6=DIR --csv=solver/newmath/dot_slope_compare.csv`, dot_slope_compare2.csv (a2) by the same with --order=2
+    dot_slope.py direct STATEDIR_FINITE --csv=FILE [--solutions=] [--mutate=nox1]   a1 against (L(D) - L0)/e of the stored states of largest D, extrapolated to e = 0;
+                                                             exit 1 when a slope misses.  solver/newmath/dot_slope_direct.csv is written by
+                                                             `dot_slope.py direct STATEDIR_FINITE --csv=solver/newmath/dot_slope_direct.csv`
     dot_slope.py meet STATEDIR_FINITE --csv=FILE             where the series of sq = (Im L)^2 of the first pair, cut after 1, 2, 3 terms, meets 0; solver/newmath/dot_slope_meet.csv is
                                                              written by `dot_slope.py meet STATEDIR_FINITE --csv=solver/newmath/dot_slope_meet.csv`
     dot_slope.py check STATE [--states=DIR] [--mutate=nox1|x1|sign|explicit|x2]   the checks of notes/DOT_SLOPE.md 3; exit 1 when one fails
@@ -332,6 +335,54 @@ def compare():
     return bad
 
 
+def direct():
+    """a1 against (L(D) - L0)/e of the stored states of largest D, each on the table's block B, extrapolated to e = 0 through 3 and 4 of them: no fit over small D and no truncation
+    difference.  Bar: 0.1% of a1, or the change from 3 to 4 points where that is larger"""
+    bare = "_without_x1" if MUT == "nox1" else ""
+    table = [r for r in read("dot_slope.csv") if r["block"] == "B"]
+    rows, bad = [], 0
+    for sol in (int(v) for v in OPT.get("solutions", "2,3,4,5,6").split(",")):
+        mine = sorted((r for r in table if int(r["solution"]) == sol), key=lambda r: int(r["m"]))
+        fin = finite_states(ARGS[1], sol)
+        Ds = sorted(fin, reverse=True)[:4]
+        es = [1 / (D - 2) for D in Ds]
+        q = []
+        for D, e in zip(Ds, es):
+            st = F.State(fin[D], D=D)
+            J, M = int(mine[0]["J"]), int(mine[0]["M"])
+            if J > st.J or M > st.M:
+                raise SystemExit(f"{fin[D]}: smaller than the block ({J}, {M}) of the table")
+            A = F.Pencil(st, J, M, SCALE).A
+            row = []
+            for r in mine:
+                L0 = complex(float(r["L0_re"]), float(r["L0_im"]))
+                L = eigen(A, L0 + complex(float(r["a1_re"]), float(r["a1_im"])) * e)[0]
+                row.append((L - L0) / e)
+            q.append(row + [(st.w - float(mine[0]["omega0"])) / e])
+            say(f"# solution {sol} D {D}: (L - L0)/e " + " ".join(f"{complex(v):.4f}" for v in row))
+        lim = {n: np.linalg.solve(np.vander(es[:n], n, increasing=True), np.array(q[:n]))[0] for n in (3, 4)}
+        for m, r in enumerate(mine):
+            for part in ("Re", "Im", "omega"):
+                if (m == 0 and part == "Im") or (m > 0 and part == "omega"):
+                    continue
+                if part == "omega":
+                    a, v3, v4 = float(r["omega1"]), lim[3][-1].real, lim[4][-1].real
+                else:
+                    a = float(r[f"a1_{part.lower()}{bare}"])
+                    v3, v4 = (lim[3][m].real, lim[4][m].real) if part == "Re" else (lim[3][m].imag, lim[4][m].imag)
+                ok = int(abs(a - v4) <= max(1e-3 * abs(a), abs(v4 - v3)))
+                bad += not ok
+                rows.append([sol, m, part, f"{a:.6f}", f"{v4:.6f}", f"{abs(v4 - v3):.1e}", f"{a - v4:+.2e}", f"{abs((a - v4) / a):.1e}", ok, " ".join(f"{D:g}" for D in Ds)])
+                say(",".join(str(v) for v in rows[-1]))
+    head = ["solution", "m", "part", "a1", "from_states", "three_against_four", "a1_minus_states", "relative", "within_bar", "D"]
+    with open(OPT["csv"], "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n")
+        w.writerow(head)
+        w.writerows(rows)
+    say(f"{len(rows)} slopes, {bad} outside max(0.1%, three against four points), {sum(float(r[7]) <= 1e-3 for r in rows)} within 0.1%")
+    return bad
+
+
 def cone_of_states(sdir, sol, Dmin, Dmax):
     sys.path.insert(0, os.path.join(ROOT, "solver", "cauchy"))
     argv, sys.argv = sys.argv, sys.argv[:1]
@@ -585,6 +636,8 @@ if __name__ == "__main__":
         write_csv(CONE_HEAD, cone_csv_rows)
     elif cmd == "compare":
         sys.exit(1 if compare() else 0)
+    elif cmd == "direct":
+        sys.exit(1 if direct() else 0)
     elif cmd == "meet":
         meet()
     elif cmd == "second":
