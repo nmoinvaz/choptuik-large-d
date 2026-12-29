@@ -424,7 +424,7 @@ def cmd_table():
     for f in ARGS[1:]:
         st = State(f); r = survey(st, **opt); r["state"] = os.path.basename(f)[:-4]; r["max_gone_half_periods"] = r["max_gone"]
         rows.append([r.get(c, "") if not isinstance(r.get(c, ""), float) else f"{r[c]:.9g}" for c in TABLE_COLS]); print(r["state"], {c: r.get(c) for c in ("D", "alive_1", "alive_2", "alive_4", "alive_24", "fixed_P1", "fixed_P2")}, flush=True)
-    new = not os.path.exists(kw["out"]); 
+    new = not os.path.exists(kw["out"])
     with open(kw["out"], "a", newline="") as h:
         w = csv.writer(h, lineterminator="\n")
         if new: w.writerow(TABLE_COLS)
@@ -450,7 +450,7 @@ def cmd_paths():
         a0 = st.eval(0.0, X)[0]; z = np.stack([X, a0 * Sg / np.sqrt(1 - Sg ** 2)]); nst = 600; T = 4 * st.Delta / 2
         _, _, _, alive, (ts, path), tl = rk4(st, 0.0, T, z, nst, (st.XLO, 1.0), record=nst)
         for j in range(X.size):
-            keep = [(t, x) for t, x in zip(ts, path[:, 0, j]) if not np.isfinite(tl[j]) or t < tl[j]]
+            keep = [(t, x) for t, x in zip(ts, path[:, 0, j]) if not np.isfinite(tl[j]) or t < tl[j] - 1e-9]
             if np.isfinite(tl[j]): keep.append((tl[j], 1.0))
             for t, x in keep: rows.append([name, st.n + 2, st.Delta, j, f"{X[j]:g}", f"{Sg[j]:g}", f"{t / st.Delta:.6f}", f"{x:.6f}"])
     with open(kw["out"], "w", newline="") as h:
@@ -462,26 +462,27 @@ def cmd_plot():
     import csv, math
     sys.path.insert(0, os.path.join(HERE, "..", "..", "hp")); import data_graphs as G
     tab = list(csv.DictReader(open(kw["table"]))); pts = list(csv.DictReader(open(kw["paths"])))
-    svg = G.Svg(1000, surface="#ffffff"); y = G.caption(svg, 16, 26, "No light ray stays inside the light cone", "Every ray leaves through x = 1 within one echo. Twelve rays per state, x = r/(-t) against time in echoes; big dots mark the exits.")
+    svg = G.Svg(1000, surface="#ffffff"); y = G.caption(svg, 16, 26, "No light ring: rays leave through the light cone", "Twelve rays each in solution 1 at D = 4 and D = 10. Dots on the top line mark the exits, all within one echo.")
     ordered = sorted({(float(r["D"]), r["state"]) for r in tab}); Ds = [d for d, _ in ordered]
     panels = [(4.0, "D = 4"), (10.0, "D = 10")]
     for ip, (D0, label) in enumerate(panels):
         x0 = 70 + ip * 470; X, Y = G.axes(svg, x0, y + 20, 400, 300, (0, 4, "lin"), (0, 1.05, "lin"), "time since the start (echoes)", "x = r / (-t)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}") if False else G.axes(svg, x0, y + 20, 400, 300, (0, 1), (0, 1.05), "time since the start (echoes)", "x = r / (-t)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-        svg.text(x0 + 8, y + 40, label, size=13, fill=G.INK, weight="bold")
+        svg.text(x0 + 392, Y(0.04), label, size=14, fill=G.INK, weight=700, anchor="end")
         svg.line(x0, Y(1.0), x0 + 400, Y(1.0), G.INK, 1.5); svg.text(x0 + 392, Y(1.0) - 5, "light cone x = 1", size=11, fill=G.INK, anchor="end")
         rs = [r for r in pts if abs(float(r["D"]) - D0) < 0.5]
         for j in sorted({int(r["ray"]) for r in rs}):
             rr = [r for r in rs if int(r["ray"]) == j]; col = G.SERIES[j % 8]
             svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="1.4" stroke-opacity="0.8" points="' + " ".join(f"{X(float(r['tau_over_Delta'])):.1f},{Y(min(float(r['x']), 1.05)):.1f}" for r in rr) + '"/>')
             e = rr[-1]; svg.add(f'<circle cx="{X(float(e["tau_over_Delta"])):.1f}" cy="{Y(min(float(e["x"]), 1.0)):.1f}" r="4.5" fill="{col}" stroke="{G.SURFACE}" stroke-width="1"><title>x0 {e["x0"]}, s0 {e["s0"]}: leaves at {float(e["tau_over_Delta"]):.3f} echoes</title></circle>')
-    y2 = y + 380; y2 = G.caption(svg, 16, y2, "How many of the 7200 starts are still inside", "Each line is one state, D = 4 to 67.7. Starts: 60 x 60 grid in x and in the direction cosine s, two phases of the echo.")
+    y2 = y + 380; y2 = G.caption(svg, 16, y2, "How many of the 7200 starts are still inside", "One line per dimension D, 4 to 67.7. Starts: a 60 x 60 grid of places and directions at two times in the echo.")
     ks = [0, 1, 2, 3, 4, 5, 6]; lo = 5e-5; X2, Y2 = G.axes(svg, 70, y2 + 20, 860, 230, (0, 6), (lo, 1.0, "log"), "time since the start (half echoes)", "share still inside (bottom edge: none)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    rows = sorted(tab, key=lambda r: float(r["D"]))
+    rows = sorted((r for r in tab if "M48" not in r["state"]), key=lambda r: float(r["D"]))
     for i, r in enumerate(rows):
-        col = G.SERIES[i % 8]; v = [max(int(r[f"alive_{k}"]) / int(r["starts"]), lo) for k in ks]
+        col = G.SERIES[i]; v = [max(int(r[f"alive_{k}"]) / int(r["starts"]), lo) for k in ks]
         svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="1.6" points="' + " ".join(f"{X2(k):.1f},{Y2(a):.1f}" for k, a in zip(ks, v)) + '"/>')
         for k, a in zip(ks, v): svg.add(f'<circle cx="{X2(k):.1f}" cy="{Y2(a):.1f}" r="4" fill="{col}" stroke="{G.SURFACE}" stroke-width="1"><title>D {float(r["D"]):g}: {int(r[f"alive_{k}"])} of {r["starts"]} inside after {k} half echoes</title></circle>')
-        if i in (0, 5, len(rows) - 1): svg.text(X2(0) + 8, Y2(v[1]) - 6 - 12 * (i == 5), f"D {float(r['D']):g}", size=11, fill=col)
+        if i < 2: svg.text(X2(3) + 9, Y2(v[3]) - 3, f"D = {float(r['D']):g}", size=12, fill=col, weight=700)
+    svg.text(X2(3) - 10, Y2(lo) - 8, "D = 6 to 67.7: none", size=12, fill=G.INK, anchor="end")
     h = G.footnote(svg, ["light_rays.py; light_rays_table.csv, light_rays_paths.csv"], None, [], y2 + 310, "https://github.com/nmoinvaz/choptuik-large-d")
     open(kw["out"], "w").write(svg.finish(h)); print("wrote", kw["out"])
 

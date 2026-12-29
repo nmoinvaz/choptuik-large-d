@@ -4,23 +4,28 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 2, τ = −ln(−t), x = r/(−t), Δ the echo period. Code [light_rays.py](../solver/newmath/light_rays.py), tables
 `solver/newmath/light_rays_*.csv`, graph [light_rays.svg](../solver/newmath/light_rays.svg).
 
-**Verdict.** **No.** In the ten stored states of solution 1 (D = 4 to 67.74) no light ray with angular momentum stays at
-bounded x. Rays from 7200 starts per state (a 60 × 60 grid in x and in the direction cosine s, two phases) all leave
-through the light cone x = 1 within 4 half echoes at D = 4 and 5 and within 3 elsewhere, and Newton from a grid of
-starts finds no fixed point of the return map over Δ/2 or over Δ (*numerical evidence*). A ray that has crossed x = 1
-does not return (x' = 1 + s ≥ 0 there). From D = 30 up a sign argument closes the case: at every point where x' = 0, x''
-is positive, so x has no maximum (*numerical evidence*, a grid of 300 × 25 points; the margin goes to 0 at the cone). At
-D ≤ 10 that argument fails and only the scan speaks. The one ray that stays at bounded x is the radial ray on the cone.
-It does not circle, and its Lyapunov exponent is 1 − x, the cone's surface gravity, to 3×10⁻⁸ (*derived*, section 4).
-Without a ring there is no ringing law to test. The rates of tensor and vector waves that a second grid reproduces sit
-on the flat ladder −l − k (shifts up to 0.12, section 5), with a step of 0.86 to 0.97, not the cone's 0.680 at D = 10.
-**Not done:** the region x > 1; D = 10 to 30 (no state); D = ∞ (there is no ray equation: the test field is a heat
-equation); l ≥ 12 at D = 10 and every l ≥ 4 at D = 4 on the grid.
+**Verdict.** **No.** In the ten stored states of solution 1 (D = 4 to 67.74) we find no light ring, that is no ray with
+angular momentum that stays at bounded x (*numerical evidence*, two programs).
+
+- From a grid of 7200 starts per state every ray leaves through the light cone x = 1 within 4 half echoes, and Newton
+  finds no fixed point of the return map over Δ/2 or over Δ. A ray that has crossed x = 1 does not return (x' = 1 + s
+  ≥ 0 there).
+- A second program with 20000 random starts asks where the longest-lived rays hang (section 3). They fall almost
+  straight inward, as in flat space, and none circles for half of its life. Around a planted ring they do.
+- From D = 30 up a sign argument agrees: at every point where x' = 0, x'' is positive, so x has no maximum (a grid of
+  300 × 25 points; the margin goes to 0 at the cone). At D ≤ 10 that argument fails and only the scans speak.
+- The one ray that stays at bounded x is the radial ray on the cone. It does not circle, and its Lyapunov exponent is
+  1 − x, the cone's surface gravity, to 3×10⁻⁸ (*derived*, section 4).
+
+There is no upper bound on a life: a ray that starts closer to the radial ray on the cone hangs longer. So without a
+ring there is no ringing law to test. The rates of tensor and vector waves that a second grid reproduces sit on the flat
+ladder −l − k (shifts up to 0.12, section 5), with a step of 0.86 to 0.97, not the cone's 0.680 at D = 10. **Not done:**
+the region x > 1; D = 10 to 30 (no state); D = ∞ (there is no ray equation: the test field is a heat equation); l ≥ 12
+at D = 10 and every l ≥ 4 at D = 4 on the grid.
 
 ![Rays leave through the light cone](../solver/newmath/light_rays.svg)
 
-*Drawn by `light_rays.py plot` from `light_rays_paths.csv` and `light_rays_table.csv`. Not previewed: the sprite has
-no SVG viewer.*
+*Drawn by `light_rays.py plot` from `light_rays_paths.csv` and `light_rays_table.csv`.*
 
 ## 1. The rays (*derived*, checked symbolically)
 
@@ -80,6 +85,24 @@ gives the same rows at D = 4 and 10 (`light_rays_table_nq56.csv`: 785, 120, 15 a
 5×10⁻¹¹). Two earlier versions of the survey gave longer lives at D = 4 (up to 10 half echoes) and are not the table: a
 step that overshot x = 1 read the Chebyshev interpolant outside [0, 1], where it blows up. The slowest rays start at s =
 −0.995, nearly radial, at x = 0.61 to 0.78, which fits a hang near the cone ray (not fitted).
+
+**Where the long-lived rays hang** ([light_rays_check.py](../solver/newmath/light_rays_check.py),
+`light_rays_check.csv`). This program shares only the stored backgrounds with the first. It runs the rays in Cartesian
+coordinates, where the center is an ordinary point and no ray is reflected. Counting exits alone cannot exclude an
+unstable ring, since almost every ray leaves one too. So the test is on the rays that live 4 half echoes or more: does
+any have a radial cosine between −1/2 and 1/2 for half of its life?
+
+| state | rays inside after 1 to 5 (of 20000) | long-lived | cosine at half of life | largest share of a life circling |
+|---|---|---|---|---|
+| D = 4 | 3842, 1024, 176, 22, 7 | 23 | −1.000 to −0.852 | 0.31 |
+| D = 5 | 3157, 658, 93, 14, 4 | 14 | −1.000 to −0.953 | 0.23 |
+| D = 6 to 67.74 | the lowest: 2528, 387, 55, 15, 4 | 15 to 17 | −1.000 to −0.964 | 0.13 to 0.22 |
+| flat space | 2232, 210, 26, 8, 1 | 8 | −1.000 to −0.990 | 0.13 |
+| planted ring at x = 1/3 | 10093, 2577, 568, 104, 23 | 105 | −0.103 to 0.124 | 0.95 (least 0.52) |
+
+The first form of this test asked for a cosine below −0.9 at half of life. It failed at D = 4, where one ray was passing
+the center at that moment (x = 0.27, cosine −0.852). In flat space the ends agree with the exact straight lines to
+9×10⁻¹⁰. `light_rays_check.py ring` must exit 1.
 
 **What the scan does not show.** It is a grid, not a proof: an island of bounded rays narrower than the grid (0.0167 in
 x, 0.0337 in s) would be missed by the escape test; the Newton starts are 24 × 23. The controls find the planted rings
