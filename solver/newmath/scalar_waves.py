@@ -26,6 +26,18 @@ Growth is Re lambda > 0.  The rate is that of the metric perturbation in an orth
     scalar_waves.py gauge BG.npz [--csv=CSV --mutate=gauge] the l = 1 gauge equation alone, to set beside `rates BG.npz 1`
     scalar_waves.py plant [BG.npz L] [--eps=0 --mutate=chat] the filter on planted modes that must be kept and dropped
     scalar_waves.py cross m1=CSV m2=CSV --csv=OUT            the kept rate by D and the sign changes, on two grids and two harmonic counts
+The sampled backgrounds BG.npz are made by  light_rays.py sample STATE.npz --out=BGDIR --Nq=240 --refine=20  (Nq 160 at D 4 to 6 in one set, 400 at D 3.4); SETS names the file of each D, and
+the states are hp/data/lowD_states (d4hm, lowDhm, lowDmac15, lowDvh, highm15) and the raw folder I1231 (lift1231).  Below, BG is the folder of samples and W the folder of the parts.
+
+The CSVs and the commands that write them (solver/newmath):
+    scalar_waves_rates.csv    the scan, first harmonic count: scalar_waves.py scan BG --set=m1 --Ds=D --ls=l --csv=W/m1_lL_DD.csv for each D and l (side by side), then
+                              scalar_waves.py merge W/m1_*.csv --csv=scalar_waves_rates.csv
+    scalar_waves_m2.csv       the same with --set=m2 and W/m2_*.csv
+    scalar_waves_cross.csv    scalar_waves.py cross m1=scalar_waves_rates.csv m2=scalar_waves_m2.csv --csv=scalar_waves_cross.csv
+    scalar_waves_planted.csv  scalar_waves.py rates BG/lift1231_D6.0000_M96_nq160.npz 2 --csv=scalar_waves_planted.csv, and the same for lift1231_D5.0000_M96_nq160 and d4hm_D4.0000_M96_nq160
+    scalar_waves_control.csv  scalar_waves.py rates BG/lift1231_D6.0000_M96_nq160.npz 2 --checks=0 --mutate=ends --iters=20 --csv=scalar_waves_control.csv
+    scalar_waves_gauge.csv    scalar_waves.py gauge BG/lift1231_D5.0000_M96_nq160.npz --csv=scalar_waves_gauge.csv
+    scalar_waves_l1.csv       scalar_waves.py rates BG/lift1231_D5.0000_M96_nq160.npz 1 --checks=0 --csv=scalar_waves_l1.csv
 Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy."""
 import csv
 import os
