@@ -23,10 +23,10 @@ within 0.5 %) is **not met**.
   dispersed run was redone. No result of solution 2's bump scans changes, since they contain no dispersed run.
 
 Every number below is printed by `solver/matter/near_null.py` or `solver/matter/plot_near_null.py` from the raw folder
-`I1331-nullcone-dh370` of the raw-data repository (jsonl records, logs, the forecasts and the run scripts). The table of
-runs is `solver/matter/data/near_null.csv` (`python3 solver/matter/near_null.py table data/near_null.csv ...`, the
-command is in the script's header), the picture `solver/matter/data/near_null.svg`
-(`python3 solver/matter/plot_near_null.py`).
+`I1331-nullcone-dh370` of the raw-data repository (commit 4634df1) (jsonl records, logs, the forecasts and the run
+scripts). The table of runs is `solver/matter/data/near_null.csv`
+(`python3 solver/matter/near_null.py table data/near_null.csv ...`, the command is in the script's header), the picture
+`solver/matter/data/near_null.svg` (`python3 solver/matter/plot_near_null.py`).
 
 ## 1. What was asked
 
