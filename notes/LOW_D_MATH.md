@@ -194,21 +194,27 @@ solution 5 takes 43 GB and 3.5 h, solution 6 100 GB and 9.4 h (weaker).
 
 Status: numerical evidence.
 
-**Points.** Solution 15 is walked down with the series solver (`ladder/`, M 57) from its states above D 53.
-`solver/inner_conv/highlow_points.py` makes the points (`data/points_log_s15.csv` beside it, in the columns of the point
-logs of `hp/data`, with J in the column N) and the comparison (`data/highlow_compare_s15.csv`). Its command is in
-`data/csv_makers.csv`; `--mutate=step` moves the shorter solves by 2×10⁻⁶ and exits 1. A point is accepted when a second
-series length or harmonic count moves Δ by less than 10⁻⁶.
+**Points.** Solution 15 is walked down with the series solver (`ladder/`) from its states above D 53. **No point counts
+yet:** a point needs a step in J and a step in M, both below 10⁻⁶. `solver/inner_conv/highlow_points.py` writes those
+that count to `data/points_log_s15.csv` beside it (in the columns of the point logs of `hp/data`, with J in the column
+N; now empty), and every point, with its status and both predictions, to `data/highlow_compare_s15.csv`. Its command is
+in `data/csv_makers.csv`. `--selftest` classifies planted solves, and `--selftest --mutate=bar` exits 1.
 
-| D | x = 15/(D − 2) | Δ | second solve | law above by | E010 above by |
-|---:|---:|---:|---|---:|---:|
-| 58.7946 | 0.264 | 1.939614392402 | J 1300 and 1700 agree to 10⁻¹² | 0.475% | 0.010% |
-| 53.9674 | 0.289 | 2.045700065165 | J 1300 and 1700 agree to 10⁻¹² | 0.568% | 0.002% |
+| D | x = 15/(D − 2) | Δ | M | J | status | law above by | E010 above by |
+|---:|---:|---:|---:|---:|---|---:|---:|
+| 58.7946 | 0.264 | 1.939614392402 | 57 | 1700 | J step only, 10⁻¹² | 0.475% | 0.010% |
+| 53.9674 | 0.289 | 2.045787270501 | 69 | 1300 | fails: M step 8.7×10⁻⁵ | 0.563% | −0.003% |
+| 50.6788 | 0.308 | 2.132656292236 | 57 | 1300 | unchecked | 0.569% | −0.077% |
+| 48 | 0.326 | 2.216631984021 | 57 | 1300 | unchecked | 0.437% | −0.284% |
 
-- The steepness −d ln Δ / d ln(D − 2) between them is 0.5995. The law gives 0.6098, E010 0.5986, and the limit curve
-  (`data/limit_curve.csv`, the k → ∞ curve) 0.5546.
-- E010 is closer than the law at both. These two D do not test E010: it was fitted on solution 15 down to D 53.97. It
-  used the J 1000 value there, 2.0456165727, which is 4×10⁻⁵ short.
+- **M 57 is too few harmonics at D 53.97.** M 69 moves Δ by 8.7×10⁻⁵ (4×10⁻⁵ relative), while J 1300 and 1700 at M 57
+  agree to 10⁻¹². A J step alone would have passed the point. D 58.7946 has no M step.
+- That error is small against the law's miss: the law is high by about 0.5% at D 58.79 and 53.97.
+- E010 was fitted on solution 15 down to D 53.97, with the J 1000 value there (2.0456165727), so those two D do not test
+  it. Below, the series departs from E010, by 0.08% at D 50.68 and 0.28% at D 48. Do not read that as E010's error yet:
+  the two D are unchecked, and a series that is too short errs fast here (J 1000 is 0.5% off J 1300 at D 52.0111).
+- The steepness −d ln Δ / d ln(D − 2) between D 58.79 and 53.97 is 0.600. The law gives 0.610, E010 0.599, and the limit
+  curve (`data/limit_curve.csv`, the k → ∞ curve) 0.555.
 - Law: `solver/inner_conv/limit_next.py forecast 15 D...`. E010: `solver/newmath/period_every.py 15 D E010` of branch
   wip/i1326-allform at 692acf26a.
 

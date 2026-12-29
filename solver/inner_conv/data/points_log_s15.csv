@@ -1,3 +1,1 @@
 solution,D,Delta,error,M,N,M_step,N_step,start_off,uend,u0,shape,cone_min,cone_max,seconds,seconds_all,GB,machine,utc,residual,floor,returns,back_off,back_error,map_step,table_step,cone_tail,weakest,tail_ratio,missing
-15,58.7946,1.939614392402,1.0e-12,57,1700,,+0.0e+00,,,,series a0.0121713,,,5116,7949,,mm5,,,,,,,,,,,,"series solve: N is J; no start test, returns or residual"
-15,53.9674,2.045700065165,1.0e-12,57,1700,,+0.0e+00,,,,series a0.0121713,,,3611,18853,,mm5,,,,,,,,,,,,"series solve: N is J; no start test, returns or residual"
