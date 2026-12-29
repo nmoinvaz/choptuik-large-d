@@ -22,6 +22,17 @@ is ln|mu| / T for the larger eigenvalue mu of dP.  Float64 only.
     light_rays.py nullcline SAMPLE.npz..                    sign of x'' where x' = 0 (a monotone argument that closes only for D >= 30)
     light_rays.py waves --grid=CSV,.. --out=CSV [--mutate=delta]   the rates of mode_wave_grid2.py `modes --all=1` against -l
     light_rays.py plot --table=CSV --paths=CSV --out=SVG
+Files and the commands that write them (from the repository root; S = the folder of the stored states, BG = the folder `sample` writes, RAW = the raw-data folder):
+    light_rays.py sample S/*.npz --out=BG --Nq=40            (Nq = 56 for the two states of light_rays_table_nq56.csv; one run is 70 to 250 s per state)
+    light_rays.py table BG/*_nq40.npz --nhalf=24 --out=solver/newmath/light_rays_table.csv          (rows in the order of the arguments)
+    light_rays.py table BG/d4hm_D4.0000_M96_nq56.npz BG/up_D10.0000_nq56.npz --nhalf=24 --out=solver/newmath/light_rays_table_nq56.csv
+    light_rays.py paths BG/d4hm_D4.0000_M96_nq40.npz BG/up_D10.0000_nq40.npz --out=solver/newmath/light_rays_paths.csv
+    light_rays.py cone BG/*_nq40.npz --J=solver/newmath/cone_law_J.csv --out=solver/newmath/light_rays_cone.csv
+    light_rays.py waves --grid=RAW/D10_all.csv,RAW/D4_vector_all.csv --out=solver/newmath/light_rays_waves.csv
+        RAW/D10_all.csv: mode_wave_grid2.py modes TYPE L S/up_D10.0000.npz --Nx=20 --M=12 --beta=0.3 --show=8 --all=1 --stab=1e-2 --csv=RAW/D10_all.csv   (TYPE tensor, vector; L 2 4 8 12 16 24)
+        RAW/D4_vector_all.csv: the same for S/d4hm_D4.0000_M96.npz, vector, L = 2, --Nx=28 --M=24 --beta=0.1
+    light_rays.py plot --table=solver/newmath/light_rays_table.csv --paths=solver/newmath/light_rays_paths.csv --out=solver/newmath/light_rays.svg
+Every command exits 0 and prints its checks; `--mutate=` makes the checks of derive, flat, static, planted, cone and waves fail (exit 1).  Float64 only; no 80-bit longdouble.
 Needs numpy, scipy, sympy.
 """
 import os
@@ -438,9 +449,9 @@ def cmd_paths():
         a0 = st.eval(0.0, X)[0]; z = np.stack([X, a0 * Sg / np.sqrt(1 - Sg ** 2)]); nst = 600; T = 4 * st.Delta / 2
         _, _, _, alive, (ts, path), tl = rk4(st, 0.0, T, z, nst, (st.XLO, 1.0), record=nst)
         for j in range(X.size):
-            for t, x in zip(ts, path[:, 0, j]):
-                rows.append([name, st.n + 2, st.Delta, j, f"{X[j]:g}", f"{Sg[j]:g}", f"{t / st.Delta:.6f}", f"{x:.6f}"])
-                if x >= 1.0: break
+            keep = [(t, x) for t, x in zip(ts, path[:, 0, j]) if not np.isfinite(tl[j]) or t < tl[j]]
+            if np.isfinite(tl[j]): keep.append((tl[j], 1.0))
+            for t, x in keep: rows.append([name, st.n + 2, st.Delta, j, f"{X[j]:g}", f"{Sg[j]:g}", f"{t / st.Delta:.6f}", f"{x:.6f}"])
     with open(kw["out"], "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "Delta", "ray", "x0", "s0", "tau_over_Delta", "x"]); w.writerows(rows)
 
@@ -450,11 +461,11 @@ def cmd_plot():
     import csv, math
     sys.path.insert(0, os.path.join(HERE, "..", "..", "hp")); import data_graphs as G
     tab = list(csv.DictReader(open(kw["table"]))); pts = list(csv.DictReader(open(kw["paths"])))
-    svg = G.Svg(1000, surface="#ffffff"); y = G.caption(svg, 16, 26, "No light ray stays inside the light cone", "Every ray leaves through x = 1 within two echoes. Rays are followed in x = r/(-t) against time in echoes.")
+    svg = G.Svg(1000, surface="#ffffff"); y = G.caption(svg, 16, 26, "No light ray stays inside the light cone", "Every ray leaves through x = 1 within one echo. Twelve rays per state, x = r/(-t) against time in echoes; big dots mark the exits.")
     ordered = sorted({(float(r["D"]), r["state"]) for r in tab}); Ds = [d for d, _ in ordered]
     panels = [(4.0, "D = 4"), (10.0, "D = 10")]
     for ip, (D0, label) in enumerate(panels):
-        x0 = 70 + ip * 470; X, Y = G.axes(svg, x0, y + 20, 400, 300, (0, 4, "lin"), (0, 1.05, "lin"), "time since the start (echoes)", "x = r / (-t)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}") if False else G.axes(svg, x0, y + 20, 400, 300, (0, 4), (0, 1.05), "time since the start (echoes)", "x = r / (-t)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        x0 = 70 + ip * 470; X, Y = G.axes(svg, x0, y + 20, 400, 300, (0, 4, "lin"), (0, 1.05, "lin"), "time since the start (echoes)", "x = r / (-t)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}") if False else G.axes(svg, x0, y + 20, 400, 300, (0, 1), (0, 1.05), "time since the start (echoes)", "x = r / (-t)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
         svg.text(x0 + 8, y + 40, label, size=13, fill=G.INK, weight="bold")
         svg.line(x0, Y(1.0), x0 + 400, Y(1.0), G.INK, 1.5); svg.text(x0 + 392, Y(1.0) - 5, "light cone x = 1", size=11, fill=G.INK, anchor="end")
         rs = [r for r in pts if abs(float(r["D"]) - D0) < 0.5]
@@ -462,15 +473,14 @@ def cmd_plot():
             rr = [r for r in rs if int(r["ray"]) == j]; col = G.SERIES[j % 8]
             svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="1.4" stroke-opacity="0.8" points="' + " ".join(f"{X(float(r['tau_over_Delta'])):.1f},{Y(min(float(r['x']), 1.05)):.1f}" for r in rr) + '"/>')
             e = rr[-1]; svg.add(f'<circle cx="{X(float(e["tau_over_Delta"])):.1f}" cy="{Y(min(float(e["x"]), 1.0)):.1f}" r="4.5" fill="{col}" stroke="{G.SURFACE}" stroke-width="1"><title>x0 {e["x0"]}, s0 {e["s0"]}: leaves at {float(e["tau_over_Delta"]):.3f} echoes</title></circle>')
-    y2 = y + 380; y2 = G.caption(svg, 16, y2, "How many of the 7200 starts are still inside", "Each line is one state, from D = 4 to 67.7. Starts: 60 x 60 grid in x and in the direction cosine s, two phases.")
-    ks = [0, 1, 2, 3, 4, 5, 6, 8]; X2, Y2 = G.axes(svg, 70, y2 + 20, 860, 230, (0, 8), (0, 1.0), "time since the start (half echoes)", "share still inside", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    anchors = [G.SERIES[i] for i in (6, 0, 2, 3, 1, 7)]
-    for i, r in enumerate(sorted(tab, key=lambda r: float(r["D"]))):
-        col = anchors[i * (len(anchors) - 1) // max(1, len(tab) - 1)] if False else G.SERIES[i % 8]
-        v = [int(r[f"alive_{k}"]) / int(r["starts"]) for k in ks]
+    y2 = y + 380; y2 = G.caption(svg, 16, y2, "How many of the 7200 starts are still inside", "Each line is one state, D = 4 to 67.7. Starts: 60 x 60 grid in x and in the direction cosine s, two phases of the echo.")
+    ks = [0, 1, 2, 3, 4, 5, 6]; lo = 5e-5; X2, Y2 = G.axes(svg, 70, y2 + 20, 860, 230, (0, 6), (lo, 1.0, "log"), "time since the start (half echoes)", "share still inside (bottom edge: none)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    rows = sorted(tab, key=lambda r: float(r["D"]))
+    for i, r in enumerate(rows):
+        col = G.SERIES[i % 8]; v = [max(int(r[f"alive_{k}"]) / int(r["starts"]), lo) for k in ks]
         svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="1.6" points="' + " ".join(f"{X2(k):.1f},{Y2(a):.1f}" for k, a in zip(ks, v)) + '"/>')
-        for k, a in zip(ks, v): svg.add(f'<circle cx="{X2(k):.1f}" cy="{Y2(a):.1f}" r="4" fill="{col}" stroke="{G.SURFACE}" stroke-width="1"><title>D {float(r["D"]):g}: {a:.4f} inside after {k} half echoes</title></circle>')
-        svg.text(X2(8) + 8, Y2(v[-1]) - 4 * (i % 3), f"D {float(r['D']):g}", size=11, fill=col)
+        for k, a in zip(ks, v): svg.add(f'<circle cx="{X2(k):.1f}" cy="{Y2(a):.1f}" r="4" fill="{col}" stroke="{G.SURFACE}" stroke-width="1"><title>D {float(r["D"]):g}: {int(r[f"alive_{k}"])} of {r["starts"]} inside after {k} half echoes</title></circle>')
+        if i in (0, 5, len(rows) - 1): svg.text(X2(0) + 8, Y2(v[1]) - 6 - 12 * (i == 5), f"D {float(r['D']):g}", size=11, fill=col)
     h = G.footnote(svg, ["light_rays.py; light_rays_table.csv, light_rays_paths.csv"], None, [], y2 + 310, "https://github.com/nmoinvaz/choptuik-large-d")
     open(kw["out"], "w").write(svg.finish(h)); print("wrote", kw["out"])
 
@@ -511,6 +521,9 @@ def cmd_waves():
             if ok and (ty, D, l) not in right: right[(ty, D, l)] = (lam + l, lam, float(r["lambda_im"]))
     with open(kw["out"], "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n"); w.writerow(["type", "D", "l", "rank_by_Re", "lambda_re", "lambda_im", "delta", "change", "reproduced"]); w.writerows(out)
+    for (ty, D, l), g in sorted(groups.items()):
+        real = sorted((r for r in g if abs(float(r["lambda_im"])) < 1e-3 and max(float(r["change_Nx"]), float(r["change_M"])) <= 3e-2), key=lambda r: -float(r["lambda_re"]))
+        if len(real) > 1: print(f"  {ty} D {D} l {l}: steps between reproduced real rates " + ", ".join(f"{float(a['lambda_re']) - float(b['lambda_re']):.4f}" for a, b in zip(real, real[1:])))
     for ty in ("tensor", "vector"):
         for D in sorted({k[1] for k in groups if k[0] == ty}, key=float):
             sel = {k[2]: v for k, v in right.items() if k[0] == ty and k[1] == D}; bad = {l: v[0] for l, v in sel.items() if abs(v[0]) > 0.5}
