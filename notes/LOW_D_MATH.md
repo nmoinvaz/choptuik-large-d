@@ -219,14 +219,15 @@ in `data/csv_makers.csv`. `--selftest` classifies planted solves, and `--selftes
 | 58.7946 | 0.264 | 1.939614392402 | 57 | 1700 | J step only, 10⁻¹² | 0.475% | 0.010% |
 | 53.9674 | 0.289 | 2.045787270501 | 69 | 1300 | fails: M step 8.7×10⁻⁵ | 0.563% | −0.003% |
 | 50.6788 | 0.308 | 2.132656292236 | 57 | 1300 | unchecked | 0.569% | −0.077% |
-| 48 | 0.326 | 2.216631984021 | 57 | 1300 | unchecked | 0.437% | −0.284% |
+| 48 | 0.326 | 2.216635987693 | 57 | 1700 | fails: J step 4.0×10⁻⁶ | 0.436% | −0.285% |
 
 - **M 57 is too few harmonics at D 53.97.** M 69 moves Δ by 8.7×10⁻⁵ (4×10⁻⁵ relative), while J 1300 and 1700 at M 57
   agree to 10⁻¹². A J step alone would have passed the point. D 58.7946 has no M step.
 - That error is small against the law's miss: the law is high by about 0.5% at D 58.79 and 53.97.
 - E010 was fitted on solution 15 down to D 53.97, with the J 1000 value there (2.0456165727), so those two D do not test
-  it. Below, the series departs from E010, by 0.08% at D 50.68 and 0.28% at D 48. Do not read that as E010's error yet:
-  the two D are unchecked, and a series that is too short errs fast here (J 1000 is 0.5% off J 1300 at D 52.0111).
+  it. Below, the series departs from E010, by 0.08% at D 50.68 and 0.29% at D 48. A short series does not explain that:
+  J 1700 moves Δ at D 48 by only 4×10⁻⁶. M 57 is not tested there, so this is not yet E010's error. At D 53.97 more
+  harmonics raised Δ, away from E010.
 - The steepness −d ln Δ / d ln(D − 2) between D 58.79 and 53.97 is 0.600. The law gives 0.610, E010 0.599, and the limit
   curve (`data/limit_curve.csv`, the k → ∞ curve) 0.555.
 - Law: `solver/inner_conv/limit_next.py forecast 15 D...`. E010: `solver/newmath/period_every.py 15 D E010` of branch
