@@ -268,3 +268,7 @@ import DSS.ModeShiftOnto
 import DSS.ModeShiftMult
 import DSS.ModeShiftSeries
 import DSS.ModeShiftSmooth
+import DSS.ModeShiftODE
+import DSS.ModeShiftODE0
+import DSS.ModeShiftSmoothBack
+import DSS.ModeShiftConv
