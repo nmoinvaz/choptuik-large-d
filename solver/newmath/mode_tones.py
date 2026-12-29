@@ -10,6 +10,9 @@
     mode_tones.py check [--mutate=c1|half|fold|recur|corr|count]      planted and mutation checks; exit 1 when one fails
     mode_tones.py forecast --avg=AVERAGED.csv --cor=CORRECTED.csv --out=FILE [--M=81]
                                                                 every tone of one state, front tone first: L, Im L unfolded and folded, averaged and corrected
+    mode_tones.py score --forecast=FILE --solved=FILE --out=FILE
+                                                                the forecast of one state against solved tones (mode_tones_solved_20.csv: float64 solves of
+                                                                solution 20, tones 10, 11, 13 to 19, block J 210 M 79, refined to 1e-4) and the steps between them
     mode_tones.py graph TABLE --out=FILE.svg
 
 Numerical evidence, not a proof.  Rates L are defined modulo 2 i omega.  The solved lists of mode_field.csv give Im L in (0, omega]: a dot whose true Im L
@@ -323,6 +326,32 @@ def forecast(avg, cor, M, out):
             f.write(",".join(f"{x:.9f}" if isinstance(x, float) else str(x) for x in v) + "\n")
 
 
+def score(fc, solved, out):
+    F = {int(r["tone"]): r for r in csv.DictReader(open(fc))}
+    S = {int(r["tone"]): (float(r["growth"]), float(r["ImL_unfolded"])) for r in csv.DictReader(open(solved))}
+    rows = []
+    for t in sorted(S):
+        g, im = S[t]
+        r = F[t]
+        ga, ia = float(r["L_re_averaged"]), float(r["ImL_averaged"])
+        gc, ic = float(r["L_re_corrected"]), float(r["ImL_corrected"])
+        v = dict(tone=t, growth_solved=g, ImL_solved=im, growth_averaged=ga, ImL_averaged=ia, miss_averaged=abs(complex(ga - g, ia - im)),
+                 growth_corrected=gc, ImL_corrected=ic, miss_corrected=abs(complex(gc - g, ic - im)))
+        v["step_growth_solved"] = v["step_ImL_solved"] = v["step_growth_corrected"] = v["step_ImL_corrected"] = ""
+        if t - 1 in S:
+            pc = F[t - 1]
+            v.update(step_growth_solved=g - S[t - 1][0], step_ImL_solved=im - S[t - 1][1],
+                     step_growth_corrected=gc - float(pc["L_re_corrected"]), step_ImL_corrected=ic - float(pc["ImL_corrected"]))
+        rows.append(v)
+    with open(out, "w") as f:
+        keys = list(rows[0])
+        f.write(",".join(keys) + "\n")
+        for v in rows:
+            f.write(",".join(f"{x:.6f}" if isinstance(x, float) else str(x) for x in v.values()) + "\n")
+    for v in rows:
+        say(f"tone {v['tone']:2d}: corrected miss {v['miss_corrected']:.4f}, averaged miss {v['miss_averaged']:.4f}")
+
+
 def chain_dots(k):
     """(growth, swing, omega) of the solved dots of chain_high.csv for solution k, one per pair"""
     rows = [r for r in csv.DictReader(open(CHAIN_HIGH)) if r["solution"] == str(k)]
@@ -398,6 +427,8 @@ def main():
             f.write(",".join(keys) + "\n")
             for r in out:
                 f.write(",".join(f"{r[x]:.6f}" if isinstance(r[x], float) else str(r[x]) for x in keys) + "\n")
+    elif cmd == "score":
+        score(KW["forecast"], KW["solved"], KW["out"])
     elif cmd == "forecast":
         forecast(KW["avg"], KW["cor"], int(KW.get("M", 81)), KW["out"])
     elif cmd == "check":
