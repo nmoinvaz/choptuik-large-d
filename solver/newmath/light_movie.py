@@ -470,12 +470,12 @@ def counters(svg, cx, y, phis, left):
     turns = phis.max(axis=1) / (2 * math.pi)
     steps = [(0.0, 0)]
     for k, v in enumerate(turns):
-        t = int(v * 5 + 1e-9)
+        t = int(v * 10 + 0.5)
         if t > steps[-1][1]:
             steps.append((k / PER_HALF, t))
     for i, (when, t) in enumerate(steps):
         svg.add(f'<g opacity="0">{shown(when, steps[i + 1][0] if i + 1 < len(steps) else None)}')
-        svg.text(cx, y + 20, f"turns made: {t / 5:.1f}", size=14, fill=G.INK, anchor="middle", tabular=True)
+        svg.text(cx, y + 20, f"turns made: {t / 10:.1f}", size=14, fill=G.INK, anchor="middle", tabular=True)
         svg.add("</g>")
 
 
