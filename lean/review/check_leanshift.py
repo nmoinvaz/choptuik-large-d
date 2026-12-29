@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""check_leanshift.py: the formulas of lean/DSS/ModeShift*.lean on an explicit series solution, with exact rationals
+and no Lean (proof/A_all_modes_shift.md).
+
+The background is the series in s of kappa and c with kappa(0, t) = 1/t, c(0, t) = 1, from c_s = sigma kappa^2 c,
+kappa_s = D^2 kappa - sigma kappa^3, D = (1/c) d_t, sigma = 1/4. It scales exactly: kappa(mu^2 s, mu t) = kappa / mu.
+The test field u has u(0, t) = t^-3 and u_s = D^2 u. The checks use only these series, not the jets of
+solver/inner_conv/mode_shift_check.py.
+
+    check_leanshift.py [--mutate=sign|gauge|coef|rate]   the Proposition (Lin) and the power of the pair (3 + 2)
+    check_leanshift.py converse [--mutate=drift|metric]   the error equations, from a start that does not solve E = 0
+"""
+import sys
+
+import sympy as sp
+
+mutate = next((v[9:] for v in sys.argv[1:] if v.startswith("--mutate=")), None)
+assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric")
+s, t = sp.symbols("s t"); N = 5; sg = sp.Rational(1, 4); lam = 3
+
+
+def tr(e):
+    e = sp.expand(e)
+    return sum(e.coeff(s, n) * s ** n for n in range(N + 1))
+
+
+def integ(e): return sum(sp.expand(e).coeff(s, n) * s ** (n + 1) / (n + 1) for n in range(N))
+
+
+def inv(c):
+    r = 1; x = 1 - c
+    for _ in range(N): r = tr(1 + x * r)
+    return r
+
+
+def solve():
+    kap, c = 1 / t, sp.Integer(1)
+    for _ in range(N + 2):
+        ci = inv(c); D = lambda e: tr(ci * sp.diff(e, t))
+        kap, c = tr(1 / t + integ(D(D(kap)) - sg * kap ** 3)), tr(1 + integ(sg * kap ** 2 * c))
+    return kap, c, inv(c)
+
+
+kap, c, ci = solve(); D = lambda e: tr(ci * sp.diff(e, t)); ds = lambda e: sp.diff(e, s)
+# the background's own equations hold to order N - 1
+for what, e in (("kappa_s - (D^2 kappa - sigma kappa^3)", ds(kap) - D(D(kap)) + sg * kap ** 3), ("c_s - sigma kappa^2 c", ds(c) - sg * kap ** 2 * c)):
+    for n in range(N): assert sp.simplify(sp.expand(e).coeff(s, n)) == 0, (what, n)
+
+
+def cont(start, src):
+    """x = start + int_0^s src(x) ds, by iteration"""
+    x = start
+    for _ in range(N + 2): x = tr(start + integ(src(x)))
+    return x
+
+
+def zero(e, what):
+    bad = [n for n in range(N) if sp.simplify(sp.expand(e).coeff(s, n)) != 0]
+    print(f"  [{'ok' if not bad else 'FAIL'}] {what}" + (f": orders {bad}" if bad else "")); return not bad
+
+
+ok = True
+if "converse" not in sys.argv[1:]:
+    u = cont(t ** -lam, lambda u: D(D(u))); f = D(u)
+    a0 = sp.integrate(-sg * sp.expand(kap.coeff(s, 0) * f.coeff(s, 0)), t)
+    last = 0 if mutate == "gauge" else 1
+    a = cont(a0, lambda a: sg * (kap ** 2 * a + kap * D(f) - last * f * D(kap)))
+    p = (2 if mutate == "coef" else 1) * D(f) + kap * a; g = D(a) + (-sg if mutate == "sign" else sg) * kap * f
+    dk = tr(D(p) - g * kap)
+    ok &= zero(ds(p) - (D(dk) - g * D(kap)), "d_s dphi = D dkappa - g D kappa")
+    ok &= zero(ds(g) - 2 * sg * kap * dk, "d_s g = 2 sigma kappa dkappa")
+    ok &= zero(ds(u) - D(D(u)), "u_s = D^2 u")
+    pw = lam + (1 if mutate == "rate" else 2)
+    for nm, e in (("dphi", p), ("g", g)):
+        bad = [n for n in range(N) if sp.simplify(sp.expand(e).coeff(s, n) * t ** (pw + 2 * n)).has(t)]
+        print(f"  [{'ok' if not bad else 'FAIL'}] {nm} is homogeneous of degree -{pw}: the s^n coefficient is a multiple of t^-{pw}-2n" + (f", not at n = {bad}" if bad else ""))
+        ok &= not bad
+else:
+    u = cont(t ** -lam, lambda u: D(D(u))); f = D(u)
+    a0 = sp.integrate(-sg * sp.expand(kap.coeff(s, 0) * f.coeff(s, 0)), t)
+    a = cont(a0, lambda a: sg * (kap ** 2 * a + kap * D(f) - f * D(kap)))
+    p = D(f) + kap * a; g = D(a) + sg * kap * f
+    if mutate == "metric": g = g + s
+    dk = tr(D(p) - g * kap)
+    # start of (f, a) at s = 0 off the solution: f0 + t^-2, a0 - t^-1, so that E is not 0
+    F0 = f.coeff(s, 0) + t ** -2; A0 = a.coeff(s, 0) - 1 / t
+    F, A = F0, A0
+    for _ in range(N + 3):
+        F, A = (tr(F0 + integ(dk - A * D(kap) * (0 if mutate == "drift" else 1))), tr(A0 + integ(sg * (kap * p - F * D(kap)))))
+    E1 = D(F) + kap * A - p; E2 = D(A) + sg * kap * F - g
+    ok &= zero(ds(E1) + sg * kap ** 2 * E1 + D(kap) * E2, "d_s E1 = -sigma kappa^2 E1 - D kappa E2")
+    ok &= zero(ds(E2) + sg * kap ** 2 * E2 + sg * D(kap) * E1, "d_s E2 = -sigma kappa^2 E2 - sigma D kappa E1")
+    nz = sp.expand(E1).coeff(s, 0) != 0 or sp.expand(E2).coeff(s, 0) != 0
+    print(f"  [{'ok' if nz else 'FAIL'}] the start has E != 0 (so the equations are not vacuous)"); ok &= nz
+print("PASS" if ok else "FAIL"); sys.exit(0 if ok else 1)
