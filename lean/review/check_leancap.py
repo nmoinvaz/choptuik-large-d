@@ -17,6 +17,8 @@ again below from their statements (NKMajorantGrow, NKHypCurv3, NKMajorantSlope, 
   nodes   the program's `join` takes C = max over the nodes of `curvature` at each node's own norms; `hcurv_of_nodes6` has ONE `g` (`hgY` ... `hgE`: g >= the box's `n.fld`, which are maxima over the nodes),
           `n.ell.XA`, `g.w = wlow` (a minimum), `hemax` (a maximum). On the planted nodes the Lean's threshold at the componentwise extremes is above the program's C: FINDING, printed, ratio checked > 1.
           Taking `join`'s C from `curvature` at those extremes (one call, in nk_box.py) makes the Lean's threshold at most it: checked.
+  point   D = infinity (e = 0, tau = 0, one center): the program's `grow` accepts a planted center (Y = 12.3, E = Y^2/2, c = exp(rho E/2)), the Lean's `htest`, `hSup`, `hs0`, `hs1` hold with the program's d, the
+          threshold of `harith` is at most the program's C, and 0.999 C is refused (`--mutate=C_low` also breaks this check).
   lean    no sorry, axiom, native_decide in NKHypNodes3.lean; the old `hcurv_of_nodes` and the nodes2 names `xa0`, `hnumXA`, `hnodeXAW`, `xaW` are not in it (`--mutate=lean_old_curv`, `lean_dup`).
 """
 import math
@@ -218,6 +220,21 @@ def check_box5(dirname):
         check_nodes(vs, f"box 5, r {r:g}")
 
 
+# ---------------------------------------------------------------- point
+def check_point():
+    Y = 12.3; E = Y * Y / 2; c = math.exp(RHO * E / 2); Z = 80.0
+    n = dict(Y=Y, c=c, W=c * Y, Z=Z, G=c * Z, E=E, P=Y * Y / 2, Y1=Y, Z1=0.0, R1=0.0)
+    v = dict(n=n, XA=3.0e5, w0=3.8, e=0.0)
+    C, x = program_C(v, r=1e-18)
+    r = lean_side(v, x, r=1e-18)
+    ok = r is not None and r["test"]
+    thr = r["thr"] if r else math.inf
+    Cc = C * 0.999 if mut("C_low") else C
+    check("point: at e = 0 the program's grow accepts the planted center and the Lean's htest holds at its d", ok, f"C {C:.6e}, t {x:.3f}")
+    check("point: the Lean's threshold of harith (Sup, s0, s1 as in hSup, hs0, hs1) is at most the program's C at e = 0", ok and thr <= Cc, f"threshold/C {thr / C:.12f}")
+    check("point: a C one part in 1000 below the program's is refused at e = 0", ok and not thr <= C * 0.999)
+
+
 # ---------------------------------------------------------------- lean
 def check_lean():
     text = (ROOT / "lean" / "DSS" / "NKHypNodes3.lean").read_text()
@@ -227,11 +244,14 @@ def check_lean():
     code = re.sub(r"--.*", "", re.sub(r"/-.*?-/", "", text, flags=re.S))
     check("lean: no sorry, axiom, native_decide in NKHypNodes3.lean", not re.search(r"\b(sorry|axiom|native_decide)\b", code))
     check("lean: the curvature comes from hcurv_of_nodes6, not from the old hcurv_of_nodes", "hcurv_of_nodes6" in code and not re.search(r"hcurv_of_nodes(?!6)", code))
+    need_pt = ["theorem certificate_point_tests", "theorem certificate_inf_tests", "theorem hcur_inf_of_tests", "theorem ballContrC_zero", "theorem fixed_point_majorant_of_c",
+               "(hs1 : s1 ≤ XA * slopeG g.Y g.c g.Z g.E ρ g.e g.τ g.w Gn)", "(harith : 2 * (Sup - s0 - (t : ℝ) * s1) / ((t : ℝ) - m.r) ^ 2 ≤ m.C)"]
+    check("lean: the point theorems are there, with hs1 on slopeG and harith on m.C", all(w in code for w in need_pt), "missing " + str([w for w in need_pt if w not in code]))
     check("lean: no hypothesis of nodes2 that nodes3 merged (xa0, hnumXA, hnodeXAW, xaW, hr₂w, harith of the old form)", not re.search(r"\b(xa0|hnumXA|hnodeXAW|xaW|hr₂w)\b", code) and "1 / (1 - r₂ / n.fld.wlow)" not in code)
 
 
 def main():
-    check_text(); check_tests(); check_harith(); check_nodes_planted(); check_lean()
+    check_text(); check_tests(); check_harith(); check_nodes_planted(); check_point(); check_lean()
     if BOX5: check_box5(BOX5)
     if MUT and not fails:
         print("MUTATION NOT DETECTED:", MUT)

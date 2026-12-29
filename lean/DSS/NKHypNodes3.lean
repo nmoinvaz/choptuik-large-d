@@ -34,6 +34,15 @@ and matrices and their norms); `hykx`, `hykσ` (norms of the center's `Y` in the
 **Arithmetic between numbers** (no field appears): `hy`, `hw`, `hy1x`, `hy1σ`, `hw1nn`, `hσ0`, `haw0`, `hkk` (reach and weights); `hnum`, `hnumAW`, `hAf` (`XA`, `Af`); `hr₂ : r < t`, `hr₂R : t < R′`,
 `ht : t < g.w`, `hgw : g.w = wlow`, `hgH : g.gH = 1`, `hgr : g.r = ρ`, `hemax : e ≤ g.e`, `hgY`, `hgc`, `hgZ`, `hGn`, `hgE` (the numbers of `grow` against the box's `n.fld`),
 `hSup`, `hs0`, `hs1`, `harith` (the program's `curvature`).
+
+**The point version, D = ∞** (section `Point`, rows 147, 148): `hcur_inf_of_majorant` is `hcurv_of_majorant` at one center (`e = 0`, no contraction hypothesis for the differentiability of `F`);
+`ballContrC_zero` is `BallContrC` at `e = 0` (`Φ₀(E) = Y²/2` is constant); `hcur_inf_of_tests` takes `hcur` from `grow`'s numbers and tests at the center (`hasMaj_gK_c`, `fmaj_field`, `slope_le`);
+`certificate_point_tests` (any `m : Nums` that closes) and `certificate_inf_tests` (`m = inf`) are `certificate_inf_final` with `hcur` replaced by them. The hypotheses left are the tests above that concern one point:
+`htest`, `hY … hE` (the norms of the center's fields), `hXA` (`‖X′A‖ ≤ XA`), `hSup`, `hs0`, `hs1`, `harith`, and `hres`, `hcon`, `hid` of the certificate. A finite D is not done: the contraction of `Φ` on the ball
+about the node's fixed point for every `(Y, ω)` of the reach (`nodeBd_fixed`, with `de = 0`) would have to be assembled for one point, as `node_at_center` does for a cell; the node theorems are stated for
+a `BoxNumbers` (`a < b`, `N ≥ 2`), so they do not specialize to a point as they stand.
+
+**Row 123** (section `Row123`, row 149): `fixed_point_majorant_of_c` is the statement of `NKMajorantFix.fixed_point_majorant`, proved from `fixed_point_majorant_c` with `c = 0`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -307,5 +316,26 @@ theorem certificate_inf_tests {X : EOdd ρ →L[ℂ] EOdd ρ} (Xs : XP ρ →L[�
   certificate_point_tests inf inf_check Xs hXe hid hres hcon hω hωc g Gn hrt ht hwω htest hgH hgr hXA0 hXA hY hc hZ hG hE hSup hs0 hs1 harith
 
 end Point
+
+section Row123
+
+open DSS.NKMajorant DSS.NKMajorantFix
+
+variable {V A : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+
+/-- **Row 123 from the ball about any point** (`fixed_point_majorant_c` with `c = 0`): the statement of `NKMajorantFix.fixed_point_majorant`, proved from `NKHypCurv6.fixed_point_majorant_c`, whose `hcon` asks for a ball
+about any `c` with `‖c‖ ≤ ε` and `‖d h − c‖ ≤ ε`. -/
+theorem fixed_point_majorant_of_c {F : V → A → A} {φ : ℕ × ℕ → ℝ≥0∞} {t D : ℝ} (ht : 0 < t) (hD : 0 ≤ D) (hF : FMaj F φ t)
+    (hstep : ∑' ij : ℕ × ℕ, φ ij * (ENNReal.ofReal t ^ ij.1 * ENNReal.ofReal D ^ ij.2) ≤ ENNReal.ofReal D)
+    {d : V → A}
+    (hcon : ∀ h : V, ‖h‖ < t → ∃ (ε : ℝ) (q : NNReal), q < 1 ∧ Set.MapsTo (F h) (Metric.closedBall 0 ε) (Metric.closedBall 0 ε) ∧
+      LipschitzOnWith q (F h) (Metric.closedBall 0 ε) ∧ ‖d h‖ ≤ ε)
+    (hfix : ∀ h : V, ‖h‖ < t → d h = F h (d h)) :
+    HasMaj d 0 t (re (supS (iterE φ))) ∧ Summable (fun k => re (supS (iterE φ)) k * t ^ k) ∧ ∑' k, re (supS (iterE φ)) k * t ^ k ≤ D :=
+  DSS.NKHypCurv6.fixed_point_majorant_c ht hD hF hstep (fun h hh => by
+    obtain ⟨ε, q, hq, hmap, hlip, hd⟩ := hcon h hh
+    exact ⟨0, ε, q, hq, hmap, hlip, (norm_zero (E := A)).le.trans ((norm_nonneg _).trans hd), by simpa using hd⟩) hfix
+
+end Row123
 
 end DSS.NKHypNodes3
