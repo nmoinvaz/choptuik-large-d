@@ -169,8 +169,8 @@ def unfold(pairs, w):
             continue
         prev = out[-1]
         step = out[-1] - (out[-2] if n > 1 else 0.0)
-        pred = prev + step
-        cand = sorted({s * im + 2 * m * w for s in (1, -1) for m in range(0, 8)} - {x for x in []}, key=lambda x: abs(x - pred))
+        pred = prev if MUT == "fold" else prev + step
+        cand = sorted({s * im + 2 * m * w for s in (1, -1) for m in range(0, 8)}, key=lambda x: abs(x - pred))
         cand = [x for x in cand if x > 0]
         out.append(cand[0])
         margin.append(abs(cand[1] - pred) - abs(cand[0] - pred))
@@ -230,7 +230,7 @@ def corrected_tone(H, V, w, z0, n2):
     Ht = Hs.transpose()
     x = acb_mat(n2, 1, [acb(math.sin(1 + 7 * i), math.cos(2 + 3 * i)) for i in range(n2)])
     y = acb_mat(n2, 1, [acb(math.cos(5 + 11 * i), math.sin(3 + 5 * i)) for i in range(n2)])
-    for _ in range(4):
+    for _ in range(3):
         x = Hs.solve(x, algorithm="approx")
         y = Ht.solve(y, algorithm="approx")
         nx = sum((abs(x[i, 0]) ** 2 for i in range(n2)), arb(0)).sqrt()
@@ -247,8 +247,16 @@ def corrected_tone(H, V, w, z0, n2):
     return z, dl
 
 
-def corrected(path, J, tol, D):
-    st, c0, cd, z = averaged(path, J, tol, show=False)
+def corrected(path, J, tol, D, pre=None):
+    """--from=CSV takes the averaged tones from the file `averaged --out` wrote instead of solving them again; --tones=I:K corrects only those of them"""
+    if pre is None and KW.get("from"):
+        st = State(path)
+        c0, cd = background(st, J)
+        z = [complex(float(r["lam_re"]), float(r["lam_im"])) for r in csv.DictReader(open(KW["from"]))]
+        lo, hi = (int(x) for x in KW.get("tones", f"0:{len(z)}").split(":"))
+        z = [x for x in z if x.imag > 1e-6 and x.real > -0.5][lo:hi]
+        pre = (st, c0, cd, z)
+    st, c0, cd, z = pre or averaged(path, J, tol, show=False)
     n2 = 2 * (J + 1)
     H = blocks(c0, st.a, J)
     V = {d: blocks(cd[d], st.a, J, diag=False) for d in cd if 1 <= abs(d) <= D}
@@ -259,12 +267,67 @@ def corrected(path, J, tol, D):
         zz, dl = corrected_tone(H, V, st.w, acb(z0.real, z0.imag), n2)
         rows.append((z0, cx(zz), cx(zz + dl)))
         say(f"  averaged {z0.real:9.5f} {z0.imag:9.5f}   again {cx(zz).real:9.5f} {cx(zz).imag:9.5f}   corrected {cx(zz + dl).real:9.5f} {cx(zz + dl).imag:9.5f}")
-    if KW.get("out"):
+    if KW.get("out") and not pre:
         with open(KW["out"], "w") as f:
             f.write("avg_re,avg_im,cor_re,cor_im,omega,sha,J,D\n")
             for z0, zz, zc in rows:
                 f.write(f"{z0.real:.9f},{z0.imag:.9f},{zc.real:.9f},{zc.imag:.9f},{st.wf:.12f},{st.sha},{J},{D}\n")
     return rows
+
+
+def table_rows(k, path, J, tol, D):
+    """one row per solved dot of solution k: solved, averaged and corrected lam' = (growth - 2) + i (Im L + omega), and the misses |lam' - solved|.
+    Solutions above 11 have no corrected-by-hand rows, the dots come from chain_high.csv (already unfolded)"""
+    pre = averaged(path, J, tol, show=False)
+    st = pre[0]
+    cor = corrected(path, J, tol, D, pre=pre)
+    if k <= 11:
+        dots = [(g, i) for g, i, _ in table_row_dots(k, st.wf)]
+    else:
+        dots = [(g, sw) for g, sw, _ in chain_dots(k)]
+    cors = [(a, c) for a, _, c in cor]
+    front = [a for a, _ in cors if a.real < 0 and a.imag > 1]
+    rows = []
+    for n, (g, im) in enumerate(dots, 1):
+        t = complex(g - 2, im + st.wf)
+        a, c = min(cors, key=lambda ac: abs(ac[0] - t))
+        rows.append(dict(solution=k, dot=n, growth_solved=g, freq_solved=im + st.wf, growth_averaged=2 + a.real, freq_averaged=a.imag,
+                         miss_averaged=abs(a - t), growth_corrected=2 + c.real, freq_corrected=c.imag, miss_corrected=abs(c - t)))
+    above = [a for a, _ in cors if a.real > 0 and a.imag > 1]
+    return rows, len(above), st, cors
+
+
+def fold(x, w):
+    x = x % (2 * w)
+    return 2 * w - x if x > w else x
+
+
+def chain_dots(k):
+    """(growth, swing, omega) of the solved dots of chain_high.csv for solution k, one per pair"""
+    rows = [r for r in csv.DictReader(open(CHAIN_HIGH)) if r["solution"] == str(k)]
+    seen, out = set(), []
+    for r in sorted(rows, key=lambda r: float(r["rate"])):
+        if r["pair"] not in seen:
+            seen.add(r["pair"])
+            out.append((float(r["rate"]), float(r["swing"]), float(r["omega"])))
+    return out
+
+
+def check_unfold():
+    """the unfolding rule gives back the swings of chain_high.csv folded into (0, omega] (solutions 12, 15) and the hand-unfolded solution 10"""
+    res = []
+    for k in (12, 15):
+        d = chain_dots(k)
+        w = d[0][2]
+        back, mg = unfold([(g, fold(sw, w)) for g, sw, _ in d], w)
+        bad = [i + 1 for i, ((_, sw, _), b) in enumerate(zip(d, back)) if abs(sw - b) > 1e-6]
+        res.append((f"unfold of the folded swings, solution {k}, {len(d)} dots", not bad, f"wrong pairs {bad}, least margin {min(mg[1:]):.3f}"))
+    w10 = 6.2621559
+    dots = table_row_dots(10, w10)
+    hand = [1.071, 2.114, 3.150, 4.190, 5.233, 6.2828, 7.340, 8.406, 9.481]
+    bad = [i + 1 for i, (d, h) in enumerate(zip(dots, hand)) if abs(d[1] - h) > 2e-3]
+    res.append(("unfold of mode_field.csv, solution 10 against the hand-unfolded Im L", len(dots) == 9 and not bad, f"wrong dots {bad}"))
+    return res
 
 
 def main():
@@ -274,6 +337,23 @@ def main():
         averaged(ARGS[1], J, tol)
     elif cmd == "corrected":
         corrected(ARGS[1], J, tol, int(KW.get("d", 3)))
+    elif cmd == "table":
+        sols = [int(x) for x in KW.get("solutions", "2,3,4,5,6").split(",")]
+        out = []
+        for k in sols:
+            rows, n_above, st, _ = table_rows(k, os.path.join(ARGS[1], f"n{k}.txt"), J, tol, int(KW.get("d", 3)))
+            say(f"solution {k}: {len(rows)} solved dots, {n_above} averaged tones above the front one, state sha {st.sha}")
+            out += rows
+        with open(KW["out"], "w") as f:
+            keys = list(out[0])
+            f.write(",".join(keys) + "\n")
+            for r in out:
+                f.write(",".join(f"{r[x]:.6f}" if isinstance(r[x], float) else str(r[x]) for x in keys) + "\n")
+    elif cmd == "check":
+        res = check_unfold()
+        for name, ok, detail in res:
+            say(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}")
+        sys.exit(0 if all(ok for _, ok, _ in res) else 1)
     else:
         sys.exit(__doc__)
 
