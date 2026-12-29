@@ -582,6 +582,53 @@ def selftest(mutate=None):
     return ok
 
 
+def score_free(files, mutate=None):
+    """forecasts (d) and (e): the p = 0 runs of solution 1 (at least 5 zeros) and solution 2 (at least 4) hold their Delta
+    within PERIOD_TOL on every interval pair. The mutation shifts the target Delta by 1 %"""
+    import json
+    ok = True
+    need = {"s1": (5, D1), "s2": (4, D2)}
+    for path in files:
+        for line in open(path):
+            r = json.loads(line)
+            if r["p"] != 0.0:
+                continue
+            nz, target = need[r["spec"][:2]]
+            target *= 1.01 if mutate == "shift" else 1.0
+            ds = half_periods(r["zeros"]) if len(r["zeros"]) >= 3 else []
+            good = len(r["zeros"]) >= nz and all(abs(d / target - 1) < PERIOD_TOL for d in ds)
+            print("%s N %d zeros %d Delta %s %s" % (r["spec"], r["N"], len(r["zeros"]), ["%.4f" % d for d in ds],
+                                                    "ok" if good else "FAILED"))
+            ok = ok and good
+    return ok
+
+
+def cres_main(args, mutate=None):
+    """near_null.py cres NDIR N1 N2 ...: smooth D = 4 data (phi = 0.5 exp(-r^2) on [0, 8]) at each N; the median of cres
+    over u in [0.25, 0.35] and the order log2(cres_N / cres_2N) between consecutive N; exits 1 when an order is below 2.
+    The mutation 'same' runs the first N every time, so the orders are 0"""
+    nd = args[0]
+    os.makedirs(nd, exist_ok=True)
+    mk = Maker("gauss2")
+    vals = []
+    Ns = [int(args[1])] * (len(args) - 1) if mutate == "same" else list(map(int, args[1:]))
+    for N in Ns:
+        d = os.path.join(nd, "c%d.txt" % N)
+        mk.write(0.5, d)
+        r = run_cone(d, "c%d" % N, nd, adapt=N, theta=0.3, bh=0.9, disp=0.1, umax=0.36, every=2)
+        rows = np.loadtxt(r["csv"], delimiter=",", skiprows=1)
+        sel = rows[(rows[:, 0] >= 0.25) & (rows[:, 0] <= 0.35)]
+        vals.append((N, float(np.median(sel[:, 8])), int(round(np.median(sel[:, 6]))), len(sel)))
+        print("N %d cres %.4e nodes %d rows %d" % vals[-1], flush=True)
+    ok = True
+    for a, b in zip(vals, vals[1:]):
+        order = np.log2(a[1] / b[1])
+        print("N %d -> %d order %.2f" % (a[0], b[0], order))
+        ok = ok and order >= 2.0
+    print("all checks passed" if ok else "CHECK FAILED")
+    return ok
+
+
 def one_run(maker, p, N, out, workdir, umax=30.0, nzero=60):
     """one cone run at strength p and N nodes per e-fold; appends its record to the jsonl file out"""
     import json
@@ -650,6 +697,12 @@ if __name__ == "__main__":
         ok = selftest(mut)
         print("all checks passed" if ok else "CHECK FAILED")
         sys.exit(0 if ok else 1)
+    if args[:1] == ["score"]:
+        ok = score_free(args[1:], mut)
+        print("all checks passed" if ok else "CHECK FAILED")
+        sys.exit(0 if ok else 1)
+    if args[:1] == ["cres"]:
+        sys.exit(0 if cres_main(args[1:], mut) else 1)
     if args[:1] == ["val"]:
         val_main(args[1:])
         sys.exit(0)
