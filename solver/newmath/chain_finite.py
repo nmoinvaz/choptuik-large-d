@@ -11,6 +11,7 @@
     python3 solver/newmath/chain_finite.py powers             the power of 1/n of each rate between its two largest n (chain_finite_powers.csv)
     python3 solver/newmath/chain_finite.py check              planted power recovery and the residual bar on the real rates; --mutate=swap must exit 1
     python3 solver/newmath/chain_finite.py forecast 3:44 ...  forecast of solution:D from the models fitted on every row (chain_finite_forecast.csv)
+    python3 solver/newmath/chain_finite.py scorenew RAWDIR CSV  the dots of the new runs (mode_finite.py table output CSV) against the forecast; --mutate=shift must move the miss
     python3 solver/newmath/chain_finite.py plot               chain_finite.svg and its numbers on stdout
 
 The script needs only float64 and solver/proof/la.py (no 80-bit longdouble).
@@ -56,10 +57,10 @@ def omegas(raw):
     return out
 
 
-def table(raw):
+def finite_rows(raw, csvfile):
     om = omegas(raw)
     blocks = defaultdict(lambda: defaultdict(list))
-    for r in csv.DictReader(open(os.path.join(DATA, "mode_finite.csv"))):
+    for r in csv.DictReader(open(csvfile)):
         if r["role"] != "growing" or r["block"] not in ("A", "B") or r["D"] == "inf":
             continue
         blocks[(int(r["solution"]), r["D"])][r["block"]].append((float(r["rate_re"]), float(r["rate_im"])))
@@ -73,7 +74,12 @@ def table(raw):
             continue
         for m, (a, b) in enumerate(zip(A, B)):
             ch = max(abs(a[0] - b[0]), abs(a[1] - b[1]))
-            out.append([k, Ds, D - 2, w, m, a[0], a[1], a[1] / w, ch, int(ch <= BAR), "mode_finite.csv"])
+            out.append([k, Ds, D - 2, w, m, a[0], a[1], a[1] / w, ch, int(ch <= BAR), os.path.basename(csvfile)])
+    return out
+
+
+def table(raw):
+    out = finite_rows(raw, os.path.join(DATA, "mode_finite.csv"))
     for k in range(2, 6):
         rows = [r for r in csv.DictReader(open(os.path.join(DATA, "mode_field.csv"))) if r["solution"] == str(k)]
         w = [float(r["rate_im"]) for r in rows if r["role"] == "test_only"][0]
@@ -392,6 +398,33 @@ FORECAST = os.path.join(HERE, "chain_finite_forecast.csv")
 FMODELS = [3, 6, 7, 9, 10]
 
 
+def scorenew(raw, newcsv):
+    """the new runs against chain_finite_forecast.csv: miss of each dot in % of STEP, per model"""
+    rows = finite_rows(raw, newcsv)
+    fc = {}
+    for r in csv.DictReader(open(FORECAST)):
+        fc[(int(r["solution"]), r["D"], r["model"], int(r["m"]))] = (float(r["Re"]), float(r["Im"]))
+    out = []
+    for r in rows:
+        for mod in FMODELS:
+            f = fc.get((r[0], r[1], NAMES[mod], r[4]))
+            if f is None: continue
+            re, im = f
+            if MUT == "shift": re += STEP * 0.1
+            out.append([r[0], r[1], NAMES[mod], r[4], r[5], r[6], re, im, math.hypot(r[5] - re, r[6] - im) / STEP * 100, r[8]])
+    path = os.path.join(HERE, "chain_finite_new.csv")
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["solution", "D", "model", "m", "Re", "Im", "forecast_Re", "forecast_Im", "miss_pct_of_step", "change"])
+        for o in out: w.writerow([o[0], o[1], o[2], o[3], f"{o[4]:.9f}", f"{o[5]:.9f}", f"{o[6]:.9f}", f"{o[7]:.9f}", f"{o[8]:.3f}", f"{o[9]:.2e}"])
+    print(f"wrote {len(out)} scored dots to {path}")
+    print("model              solution D        dots  worst miss  mean miss  (% of a step of 1.18)")
+    for mod in FMODELS:
+        for key in sorted({(o[0], o[1]) for o in out}):
+            ms = [o[8] for o in out if o[2] == NAMES[mod] and (o[0], o[1]) == key]
+            if ms: print(f"{NAMES[mod]:18s} {key[0]:8d} {key[1]:8s} {len(ms):4d} {max(ms):10.2f} {sum(ms) / len(ms):10.2f}")
+    return 0
+
+
 def forecast(targets, out=FORECAST):
     """the dots of solution k at D from the models fitted on every row of chain_finite_rates.csv (omega is not an input, so M1 and M2 are not forecast); targets is
     a list of (k, D string)"""
@@ -479,6 +512,8 @@ if __name__ == "__main__":
         compare(os.path.join(HERE, "chain_finite_compare.csv") if not MUT else None); sys.exit(0)
     if cmd == "plot":
         plot(); sys.exit(0)
+    if cmd == "scorenew":
+        sys.exit(scorenew(ARGS[1], ARGS[2]))
     if cmd == "forecast":
         forecast([(int(a.split(":")[0]), a.split(":")[1]) for a in ARGS[1:]]); sys.exit(0)
     if cmd == "powers":
