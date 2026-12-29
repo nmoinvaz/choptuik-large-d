@@ -36,6 +36,14 @@ checks: on the planted metric standing still the first kind turn back up to the 
 says, H = sqrt(V_wall); and at D 3.5 the second integrator turns a ray back just inside the stored x and not just outside it.  --mutate=angle
 starts the first kind at the held place's angle and --mutate=still follows the echoing columns in the still metric; both must exit 1.
 
+    light_trap.py drift --bg=DIR [--mutate=field|start]
+                                  light_trap_drift.csv, light_trap_drift_path.csv and light_trap_edge.csv: the closed ray of D 3.45 started
+                                  at tau = 0 in the metrics of D 3.45, 3.475 and 3.5, where it is each time the trap reopens, and the cells
+                                  of (x, y) at a reopening from which a ray stays inside x = 0.3 for 1 and for 6 more half echoes
+
+`drift` checks that the second integrator puts the ray at the same places, and that at D 3.45 the closed ray returns to itself.  --mutate=field
+drops the term of the equation of motion as for `rays`, and --mutate=start moves the second integrator's start by 1 %; both must exit 1.
+
 DIR holds the samples of light_movie.py (its docstring)."""
 import math
 import os
@@ -54,6 +62,9 @@ OPEN_CSV = os.path.join(HERE, "light_trap_open.csv")
 RAYS_CSV = os.path.join(HERE, "light_trap_rays.csv")
 EXIT_CSV = os.path.join(HERE, "light_trap_exit.csv")
 TURN_CSV = os.path.join(HERE, "light_trap_turn.csv")
+PATH_CSV = os.path.join(HERE, "light_trap_drift_path.csv")
+PULSE_CSV = os.path.join(HERE, "light_trap_drift.csv")
+EDGE_CSV = os.path.join(HERE, "light_trap_edge.csv")
 NSTART, TURN_STEPS = 200, 320                              # start places tried in each of two passes, and steps in a half echo
 NRAY, HALVES, XOUT, BINS = 4000, 8, (0.12, 0.3), 20        # 0.12 lies inside the wall at D 3.8; 0.3 is outside every wall
 SETTINGS = ((192, 480, 320), (288, 720, 640))              # moments and x points of the table, steps in a half echo; the first is the table's
@@ -503,13 +514,122 @@ def cmd_turn(bgdir, mutate):
     return 0
 
 
+# ---------------------------------------------------------------------------------------------- from one reopening to the next
+RING_D, DRIFT_D = 3.45, (3.45, 3.475, 3.5)                 # the ring ray of RING_D, started at tau = 0 in each of DRIFT_D
+PULSES, MORE, STAY_OUT = 10, 6, 0.3                        # reopenings recorded; half echoes of the longer set; a ray that goes beyond has left
+EX, EY = (0.02, 0.2, 180), (-2.0, 0.4, 160)                # x and y of the cells of the sets: low edge, high edge, number
+RETURNS = 1e-4                                             # how closely the ring ray must come back at D 3.45
+DOTS = np.linspace(0, 2, 81)                               # moments, in half echoes, at which the paths of the start are written
+
+
+def follow(tab, q, u, y, halves, steps, mutate=""):
+    """one ray from the moment q = tau/T: ln x and y after every step"""
+    u, y = np.array([u], float), np.array([y], float); q = np.array([q], float); h = tab.T / steps; d = 1 / steps; out = [(u[0], y[0])]
+    for k in range(int(round(halves * steps))):
+        s = q + k * d; k1 = slope(tab, s, u, y, mutate); k2 = slope(tab, s + d / 2, u + h / 2 * k1[0], y + h / 2 * k1[1], mutate)
+        k3 = slope(tab, s + d / 2, u + h / 2 * k2[0], y + h / 2 * k2[1], mutate); k4 = slope(tab, s + d, u + h * k3[0], y + h * k3[1], mutate)
+        u = u + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); y = y + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+        out.append((u[0], y[0]))
+        if not math.log(0.01) < u[0] < 0:
+            break
+    return np.array(out)
+
+
+def pulses_stayed(tab, q, u, y, halves, steps):
+    """for rays from the moment q: how many whole half echoes each goes on without passing STAY_OUT or coming near the center"""
+    n = u.size; u, y = u.copy(), y.copy(); done = np.zeros(n, int); live = np.arange(n); h = tab.T / steps; d = 1 / steps
+    for m in range(halves):
+        for k in range(steps):
+            if not live.size:
+                return done
+            s = np.full(live.size, q + m + k * d); v, w = u[live], y[live]
+            k1 = slope(tab, s, v, w); k2 = slope(tab, s + d / 2, v + h / 2 * k1[0], w + h / 2 * k1[1])
+            k3 = slope(tab, s + d / 2, v + h / 2 * k2[0], w + h / 2 * k2[1]); k4 = slope(tab, s + d, v + h * k3[0], w + h * k3[1])
+            u[live] = v + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); y[live] = w + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+            live = live[(u[live] < math.log(STAY_OUT)) & (u[live] > math.log(0.01))]
+        done[live] = m + 1
+    return done
+
+
+def second_path(b, x, y, ts, T):
+    """x and y of the ray started at (x, y) at tau = 0, at the moments ts = tau/T, by the second integrator"""
+    from scipy.integrate import solve_ivp
+    a = float(b["a"].ev(x, 0.0)); th = math.atan2(1, y / a)
+
+    def f(t, v):
+        dX, dp, _ = lrc.flow(b, np.array([t]), v[:2, None], v[2:, None]); return np.concatenate([dX.ravel(), dp.ravel()])
+
+    def left(t, v):
+        return math.hypot(v[0], v[1]) - 0.8
+    left.terminal = True
+    sol = solve_ivp(f, (0, ts[-1] * T), [x, 0, math.cos(th) * a, math.sin(th)], method="DOP853", rtol=1e-11, atol=1e-13, dense_output=True,
+                    events=left)
+    ts = ts[ts * T <= sol.t[-1]]; v = sol.sol(ts * T); r = np.hypot(v[0], v[1])
+    return ts, r, (v[0] * v[2] + v[1] * v[3]) / (v[0] * v[3] - v[1] * v[2])
+
+
+def cmd_drift(bgdir, mutate):
+    opens = {float(r["D"]): (float(r["closes"]), float(r["opens"])) for r in M.read_csv(OPEN_CSV)}
+    ring = lr.State(M.bg_path(bgdir, RING_D))
+    z, Phi, _, nr = lr.newton_scan(ring, 0.0, ring.Delta / 2, np.geomspace(0.06, 0.11, 6), np.linspace(-0.8, 0.0, 9), nsteps=400,
+                                   xlim=(ring.XLO, 1.0), iters=30)
+    stable = [j for j in np.flatnonzero(nr < 1e-9) if abs(Phi[0, 0, j] + Phi[1, 1, j]) < 2]
+    assert stable, "no stable closed ray found"
+    x0, y0 = float(z[0, stable[0]]), float(z[1, stable[0]])
+    print(f"start: the stable closed ray of D {RING_D:g} at tau = 0, x = {x0:.6f}, y = {y0:.6f}", flush=True)
+    path_rows, pulse_rows, edge_rows, good = [], [], [], True
+    for D in DRIFT_D:
+        bg = lr.State(M.bg_path(bgdir, D)); T = bg.Delta / 2; tab = Table(bg, T, *SETTINGS[0][:2]); steps = 2 * TURN_STEPS
+        closes, again = opens[D]; halves = PULSES + 1
+        full = follow(tab, 0.0, math.log(x0), y0, halves, steps, mutate); s = np.arange(len(full)) / steps
+        at = [again + k for k in range(PULSES) if again + k <= s[-1]]
+        pts = [(math.exp(np.interp(v, s, full[:, 0])), float(np.interp(v, s, full[:, 1]))) for v in at]
+        for v in DOTS:
+            if v <= s[-1]:
+                path_rows.append([f"{D:g}", f"{v:.6f}", f"{math.exp(np.interp(v, s, full[:, 0])):.6f}", f"{np.interp(v, s, full[:, 1]):.6f}"])
+        xc = EX[0] + (EX[1] - EX[0]) * (np.arange(EX[2]) + 0.5) / EX[2]; yc = EY[0] + (EY[1] - EY[0]) * (np.arange(EY[2]) + 0.5) / EY[2]
+        X, Y = np.meshgrid(xc, yc)
+        kept = pulses_stayed(tab, again, np.log(X.ravel()), Y.ravel(), MORE, TURN_STEPS).reshape(X.shape)
+        for level in (1, MORE):
+            for j in range(EY[2]):
+                on = np.concatenate([[False], kept[j] >= level, [False]]); edge = np.flatnonzero(on[1:] != on[:-1])
+                edge_rows += [[f"{D:g}", level, f"{yc[j]:.5f}", f"{EX[0] + (EX[1] - EX[0]) * a / EX[2]:.5f}",
+                               f"{EX[0] + (EX[1] - EX[0]) * b / EX[2]:.5f}"] for a, b in zip(edge[::2], edge[1::2])]
+        still_in = pulses_stayed(tab, again, np.log(np.array([p[0] for p in pts])), np.array([p[1] for p in pts]), 1, steps)
+        for k, ((x, y), v) in enumerate(zip(pts, at)):
+            pulse_rows.append([f"{D:g}", k + 1, f"{v:.5f}", f"{x:.6f}", f"{y:.6f}", int(still_in[k] >= 1 and x < STAY_OUT)])
+        first_out = next((k + 1 for k, p in enumerate(pulse_rows[-len(pts):]) if not p[5]), 0) if pts else 1
+        moved = max(math.hypot(x - pts[0][0], y - pts[0][1]) for x, y in pts)
+        # the second program follows the same start as far as the third reopening
+        b2 = M.second(bgdir, D, "echo"); ts = np.array(at[:3]); t2, r2, y2 = second_path(b2, x0 * (1.01 if mutate == "start" else 1), y0, ts, T)
+        miss = max(math.hypot(r - p[0], q - p[1]) for r, q, p in zip(r2, y2, pts)) if t2.size else math.inf
+        agrees = t2.size == ts.size and miss < 1e-4
+        print(f"{'PASS' if agrees else 'FAIL'} D {D:g}: the second integrator puts the ray at the first {t2.size} reopenings within {miss:.1e} of "
+              f"these (bar 1e-4)", flush=True)
+        good &= agrees
+        if D == RING_D:
+            back = len(pts) == PULSES and moved < RETURNS
+            print(f"{'PASS' if back else 'FAIL'} D {D:g}: the closed ray is at the same x and y at all {len(pts)} reopenings within {moved:.1e} "
+                  f"(bar {RETURNS:g})", flush=True)
+            good &= back
+        print(f"D {D:g}: reopens at {again:.4f}; at the reopenings x = " + " ".join(f"{p[0]:.4f}" for p in pts) +
+              f"; first reopening from which it does not stay one more pulse: {first_out or 'none'} (0 = all {len(pts)} stay); "
+              f"cells that stay 1 more pulse {int((kept >= 1).sum())}, {MORE} more {int((kept >= MORE).sum())}", flush=True)
+    if not good:
+        return 1
+    M.write_csv(PATH_CSV, "D moment x y".split(), path_rows)
+    M.write_csv(PULSE_CSV, "D reopening moment x y stays_one_more".split(), pulse_rows)
+    M.write_csv(EDGE_CSV, "D more_pulses y x_from x_to".split(), edge_rows)
+    return 0
+
+
 def main(argv):
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
     cmd = next((v for v in argv if not v.startswith("--")), "")
     mutate = kw.get("mutate", "")
-    mutations = {"trap": ("c", "floor"), "rays": ("field", "still"), "turn": ("angle", "still")}
+    mutations = {"trap": ("c", "floor"), "rays": ("field", "still"), "turn": ("angle", "still"), "drift": ("field", "start")}
     assert cmd in mutations and mutate in ("", *mutations[cmd]) and "bg" in kw, __doc__
-    return {"trap": cmd_trap, "rays": cmd_rays, "turn": cmd_turn}[cmd](kw["bg"], mutate)
+    return {"trap": cmd_trap, "rays": cmd_rays, "turn": cmd_turn, "drift": cmd_drift}[cmd](kw["bg"], mutate)
 
 
 if __name__ == "__main__":
