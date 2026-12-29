@@ -11,6 +11,10 @@ compared afterwards with solves that took no part, agree within 0.1%. The second
 series to second order do **not** say where the first pair meets: in e the three-term series has no zero, and in the
 cone's x it puts the meeting at D 25.1, 34.8, 44.0, 52.9 instead of 19.2, 25.7, 32.3, 39.0.
 
+![Seven growth rates of solution 7 in the plane of growth and swing. Gray paths worked out from infinite D run through the solved dots at D 682, 315 and 187 and pass beside those at D 128](../solver/newmath/dot_slope.svg)
+
+Drawn by `solver/newmath/plot_dot_slope.py`.
+
 ## 1. The formula (*proved*, for a simple rate of the truncated system)
 
 x = (Y, Z, ω) solves F(x, e) = 0, the equations of `conv_v.py` with c(0) = 1 and the phase row Re Y₍₀,₁₎ = 0. Both rows
