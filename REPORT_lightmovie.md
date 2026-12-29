@@ -15,9 +15,10 @@ Branch `wip/i1335-lightmovie`. Open `notes/LIGHT_MOVIE.md` for the three picture
   same rings.
 - `light_movie.py averages` writes `light_movie_averages.csv`: seven ways, with the planted case and the controls
   `--mutate=apart` and `--mutate=slope` (each exit 1).
-- One difference from the request: the average of ln a and ln alpha keeps a stable ring up to D 3.6, so "no average keeps
-  one at 3.55 or 3.6" is not true. The note's table has it.
-- Note: three-panel movie first, the table, the two numbers. Movie 1 subtitle: one way of averaging, others leave no ring.
+- One difference from the request: the average of ln a and ln alpha keeps a stable ring up to D 3.6, so "no average
+  keeps one at 3.55 or 3.6" is not true. The note's table has it.
+- Note: three-panel movie first, the table, the two numbers. Movie 1 subtitle: one way of averaging, others leave no
+  ring.
 
 ## Differences from the premise
 
@@ -47,7 +48,8 @@ and 3.4; the counts are in line with light_rays_caught.csv.
 | 00c58ba51 | newmath: find the averaged ring of solution 1 by seven averages |
 | ef87b8d69 | notes: re-wrap the end of the averaging section of LIGHT_MOVIE |
 
-The branch has two report commits, a8dcec2d4 and the last one, both to be dropped. The last adds `REPORT_lightmovie.md` (this file), to be dropped.
+The branch has two report commits, a8dcec2d4 and the last one, both to be dropped. The last adds `REPORT_lightmovie.md`
+(this file), to be dropped.
 
 ## Commands
 

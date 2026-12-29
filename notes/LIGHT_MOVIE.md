@@ -1,4 +1,4 @@
-# Moving pictures of light near the middle of solution 1 around D = 3.5 (#1335)
+# Moving pictures of light near the middle of solutions 1 and 2 (#1335)
 
 Can light keep circling there? These pictures follow rays of light on the stored states of solution 1. They add
 pictures to [LIGHT_RAYS.md](LIGHT_RAYS.md), section 3a, and solve nothing anew. Everything here is *numerical evidence*.
@@ -42,6 +42,37 @@ With the echo no ray makes two turns before it leaves.
 **2000 rays, the still picture.** They start as in `light_rays_check.py caught`: x from 0.005 to 0.6, any direction,
 any moment of the echo. [light_movie_counts.csv](../solver/newmath/light_movie_counts.csv) goes to 20 half echoes. With
 the echo, rays are left after 20 half echoes at D = 3.4 and 3.45 and none from D = 3.475 up.
+
+## Where the ring of solution 2 ends
+
+![The same twelve rays on solution 2 at D = 3.73, 3.93 and 4.53](../solver/newmath/light_movie_second.svg)
+
+Solution 2 has a closed ray at D = 3.73125, at ξ = 0.286. The search over its states found none at D = 3.93125 or
+4.53125, and D = 3.73125 is the last of its D with one. Twelve rays start on that ray, within 0.3° of its direction,
+and run on all three states. The search, not the movie, says where the ring ends: rays lost at another D could also
+have missed a ring that moved.
+[light_movie_second.py](../solver/newmath/light_movie_second.py) draws it.
+
+| D | rays gone | turns made |
+|---|---|---|
+| 3.73125 | none in 6 half echoes | 9.2 |
+| 3.93125 | all, at 1.37 to 1.39 half echoes | 1.7 to 1.8 |
+| 4.53125 | all, at 1.00 to 1.01 half echoes | 0.9 |
+
+The bundle is narrower than in the movies of solution 1, because this ring holds fewer directions. Of 12 rays on
+D = 3.73125 itself
+([light_movie_second_spread.csv](../solver/newmath/light_movie_second_spread.csv)):
+
+| spread of directions | inside after 6 half echoes | after 20 | after 40 |
+|---|---|---|---|
+| ±0.1° | 12 | 12 | 12 |
+| ±0.3° (the movie) | 12 | 12 | 12 |
+| ±0.5° | 12 | 9 | 8 |
+| ±1° | 10 | 6 | 5 |
+| ±2.5° (solution 1) | 4 | 2 | 2 |
+
+The distance here is the coordinate ξ of the stored states, not x = r/(−t). Turns and whether there is a ray that closes
+do not depend on the coordinate; the place does. So the two solutions' rings cannot be compared in size.
 
 ## "Averaged out" depends on what is averaged
 
@@ -117,3 +148,31 @@ the rays with the echo, and `--mutate=count` recounts D = 3.4 on the D = 3.45 st
 
 Its two controls each exit 1: `--mutate=apart` averages c and √(y² + a²) separately, and `--mutate=slope` takes the
 slope of c from the field equation.
+
+### The movie of solution 2
+
+The states come from the ring search for solution 2, raw folder `I1335-ringsup-dh610`. `DIR` holds their samples and
+the closed rays found on them:
+
+```sh
+python3 solver/newmath/light_rays_higher.py sample D3.731250000000008.rts D3.9312500000000083.rts \
+    D4.531250000000008.rts --out=DIR --Nq=160
+python3 solver/newmath/light_rays_higher.py rings DIR/*.npz --out=DIR/rings.csv
+python3 solver/newmath/light_rays_check.py rings DIR/rings.csv DIR/D3.731250000000008_nq160.npz
+python3 solver/newmath/light_movie_second.py spread --bg=DIR
+python3 solver/newmath/light_movie_second.py draw --bg=DIR
+python3 solver/newmath/light_movie_second.py --check --bg=DIR
+```
+
+The second program follows both closed rays of D = 3.73125 once round and finds them closed within its bar of 10⁻³.
+Here each dot is stored as a distance and an angle, so between two frames it moves along an arc.
+
+| check | largest value | bar |
+|---|---|---|
+| drawn frames against the second integrator (light cone radius 1) | 9.2×10⁻⁴ | 10⁻³ |
+| halfway between frames | 9.5×10⁻⁴ | 10⁻³ |
+| trails against the drawn frames | 3.8×10⁻⁴ | 10⁻³ |
+| rays that leave in one and not the other | 0 | 0 |
+
+The two controls each exit 1: `--mutate=shift` moves one drawn frame, and `--mutate=state` follows the D = 3.73125 panel
+on the D = 3.93125 state.
