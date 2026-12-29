@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="616" viewBox="0 0 900 616" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="900" height="616" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The more lobes a wave has, the sooner it stops growing as D rises</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">The D where the growth rate of a test wave on solution 1 changes sign. Forecasts were written from l = 2 to 16, before l = 32 and up were computed.</text>
+<line x1="112.4" y1="88.0" x2="112.4" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="112.4" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="262.0" y1="88.0" x2="262.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="262.0" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="375.2" y1="88.0" x2="375.2" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="375.2" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="488.4" y1="88.0" x2="488.4" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="488.4" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="638.0" y1="88.0" x2="638.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="638.0" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="751.2" y1="88.0" x2="751.2" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="751.2" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="76.0" y1="508.0" x2="856.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="512.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.45</text>
+<line x1="76.0" y1="317.1" x2="856.0" y2="317.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="321.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.50</text>
+<line x1="76.0" y1="126.2" x2="856.0" y2="126.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="130.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.55</text>
+<line x1="76.0" y1="508.0" x2="856.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<line x1="76.0" y1="88.0" x2="76.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<text x="466.0" y="542.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">lobes across, l (log scale)</text>
+<text x="32.5" y="298.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.5 298.0)">D where growth ends</text>
+<rect x="76.0" y="455.7" width="780.0" height="9.2" fill="#52514e" opacity="0.18"/>
+<path d="M76.0 460.3H856.0" stroke="#52514e" stroke-width="1.6" stroke-dasharray="7 4"/>
+<text x="85.9" y="477.3" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">the two light rings merge, D ≈ 3.4625</text>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" stroke-dasharray="3 4" points="452.0,300.4 565.1,346.5 678.3,379.7 791.5,403.0"/>
+<polyline fill="none" stroke="#eda100" stroke-width="2" stroke-dasharray="9 4" points="452.0,300.4 565.1,357.9 678.3,389.3 791.5,408.0"/>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="112.4,122.0 225.6,165.5 338.8,236.4 452.0,300.4 565.1,349.7 678.3,385.0 791.5,409.7"/>
+<g><rect x="333.3" y="230.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>finite differences, l = 8: 3.52113</title></g>
+<text x="347.8" y="227.4" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.5211</text>
+<g><rect x="446.5" y="294.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>finite differences, l = 16: 3.50436</title></g>
+<text x="461.0" y="291.4" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.5044</text>
+<g><rect x="559.6" y="344.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>finite differences, l = 32: 3.49146</title></g>
+<text x="574.1" y="340.7" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.4915</text>
+<g><rect x="672.8" y="379.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>finite differences, l = 64: 3.48221</title></g>
+<text x="687.3" y="376.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.4822</text>
+<g><rect x="786.0" y="404.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>finite differences, l = 128: 3.47575</title></g>
+<text x="800.5" y="400.7" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.4758</text>
+<g><circle cx="112.4" cy="122.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>polynomials, l = 2: 3.5511</title></g>
+<text x="121.4" y="113.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.5511</text>
+<g><circle cx="225.6" cy="165.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>polynomials, l = 4: 3.5397</title></g>
+<text x="234.6" y="156.5" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.5397</text>
+<g><circle cx="338.8" cy="236.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>polynomials, l = 8: 3.5212</title></g>
+<g><circle cx="452.0" cy="300.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>polynomials, l = 16: 3.5044</title></g>
+<g><circle cx="80.0" cy="562.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>computed, polynomials</title></g>
+<text x="94.0" y="566.0" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">computed, polynomials</text>
+<g><rect x="274.5" y="556.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>computed, finite differences</title></g>
+<text x="294.0" y="566.0" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">computed, finite differences</text>
+<path d="M490 562h24" stroke="#1baf7a" stroke-width="2.5" stroke-dasharray="3 4"/>
+<text x="520.0" y="566.0" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">forecast: a power of l</text>
+<path d="M685 562h24" stroke="#eda100" stroke-width="2.5" stroke-dasharray="9 4"/>
+<text x="715.0" y="566.0" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">forecast: log law</text>
+<text x="16.0" y="604.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">wave_second_zeros.csv (wave_second.py), wave_lobes_zeros.csv and wave_lobes_forecast.csv (wave_lobes.py)</text>
+<text x="16.0" y="588.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="588.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence; float64; a test wave</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="604" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
