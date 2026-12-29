@@ -16,12 +16,12 @@ crosses 0 at D 19.22 to 19.23 against the solved 19.23 (*numerical evidence*). (
 gives a₁ = −0.4732, FRONT_SLOPE.md's −0.472663 within 5×10⁻⁴. (4) The echo mean of the background (H = 0) does not make
 the pair meet; neither does the stack cut at H ≤ 4. The pair follows the full one from H = 8 on. (5) One term of the
 reaction does it: the variation of E answered at its own radius, `lop`. With it off sq is 0.47 at D 20.47 where the full
-one is 0.024; the other three switches move sq by less than 0.01 each at D 20.47, and with all three off the pair
-still meets, at D 17.5. With `dw` off no pair is near 2.3 at all. Only solution 2 was tested.
-(6) Assumed, not proved: the map is onto the modes at finite e.
+one is 0.024; the other three switches move sq by less than 0.01 each at D 20.47, and with all three off the pair still
+meets, at D 17.5. With `dw` off no pair is near 2.3 at all. Only solution 2 was tested. (6) *Proved* for formal series
+in s: every mode comes from exactly one u ([A_all_modes_shift.md](../proof/A_all_modes_shift.md) section 5).
 
 **What the agreement in (2) means.** With the whole reaction kept, the equation on u is the full linearized system in a
-new variable. So the match with the solved rates tests the rewriting and assumption (6). It names no cause. The cuts and
+new variable. So the match with the solved rates tests the rewriting and (6). It names no cause. The cuts and
 the switches in (4) and (5) do that.
 
 ![Swing of the two lowest rates of solution 2: light alone, without the term lop, and solved](../solver/newmath/mode_reaction.svg)
@@ -36,7 +36,8 @@ the switches in (4) and (5) do that.
 - *Proved* from the identity: if u solves ρ₁(u) = 0, with g the solution of ρ₂ = 0, g(0) = 0, then (p, g) is a
   perturbation of the solution with the rate of u plus 2. Here g = Da + κf/2 + g̃ and g̃ is nonlocal in s, driven by τ.
   So the naive map alone is not an eigenproblem, and at e = 0 the new operator agrees with D²τ on solutions only.
-- *Assumed*: every mode comes from some u. Section 3 to 5 test it.
+- *Proved* for formal series in s: every mode comes from exactly one u, unless its rate is 2 − 2n or 1 − 2n up to a
+  multiple of the echo's frequency. Convergence is not shown. Sections 3 to 5 test it.
 
 ## 2. Numbers
 

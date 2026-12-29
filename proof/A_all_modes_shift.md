@@ -172,9 +172,35 @@ The naive map is not an eigenproblem on u: ρ₂ = 0 fixes g by an equation in s
 g̃ nonlocal in s, driven by τ. With g the exact solution of ρ₂ = 0 and g(0) = 0, one equation ρ₁(u) = 0 is left.
 
 - *Proved* (by the identity): if u solves it, then (p, g) is a mode of the solution with the rate of u plus 2.
-- *Assumed*: every mode comes from some u at finite e. The numbers of [MODE_REACTION.md](../notes/MODE_REACTION.md) are
-  *numerical evidence* for it.
+- *Proved* for formal series in s (below; Lean rows 166 to 170 of [FORMAL.md](FORMAL.md)): every mode comes from exactly
+  one u, unless its rate is 2 − 2n or 1 − 2n (n ≥ 0) up to a multiple of the echo's frequency. The numbers of
+  [MODE_REACTION.md](../notes/MODE_REACTION.md) agree with it (*numerical evidence*).
 - At e = 0, ρ₁ = D²τ and g̃ = 0 only where τ = 0, so the two operators agree on solutions, not on arbitrary vectors.
+
+### Every mode comes from exactly one u
+
+Take series in s whose coefficients are functions of τ = ln(−t), with s = e^(2τ)X. Let T shift τ by half an echo h and
+ℓ = eʰ, so that a function with T w = ν w has the rate λ with ν = ℓ^(−λ). Then D = (1/c)∂_t = α(∂_τ − 2X∂_X) with α₀ ≠
+0. For a series u let a(u) solve a_s = (κ²a + κD²u − DuDκ)/2 with a(0) = 0, and put Φ(u) = D²u + κa(u).
+
+**Proposition.** Let e be finite with D > 2, let ν ≠ ℓ^(2n) and ν ≠ ℓ^(2n+1) for every n ≥ 0, and let p be a series with
+(ℓ²T − ν)ᵏp = 0. Then p = Φ(u) for exactly one series u with (T − ν)ᵏu = 0, and ρ₂(p, g) = 0 has exactly one solution g
+with g(0) = 0. So u ↦ (Φ(u), g) is one to one from the solutions of ρ₁(Φ(u), g) = 0 onto the modes.
+
+*Proof.* (i) The coefficient n + 1 of a depends on the coefficients of u up to n only. So if u starts at order n, then
+Φ(u) starts there too, with the coefficient ξ_n(ξ_n u_n), ξ_n w = α₀(∂_τw − 2nw). (ii) ξ_n is onto, since ∂_τ is. On its
+kernel w = Ce^(2nτ) the shift T acts as ℓ^(2n). It obeys ξ_nT = ℓTξ_n. Hence it maps ker(T − ν)ᵏ one to one onto ker(ℓT
+− ν)ᵏ when ν ≠ ℓ^(2n), and ker(ℓT − ν)ᵏ onto ker(ℓ²T − ν)ᵏ when ν ≠ ℓ^(2n+1): a preimage x of y has (T − ν)ᵏx in the
+kernel of ξ_n, where (T − ν)ᵏ is a nonzero number, so x can be corrected in exactly one way. (iii) Φ carries the class
+of u to that of p, so the coefficients of u follow one after another. (iv) With g = Xg′ the coefficient n of ρ₂(0, Xg′)
+is e^(−2τ)(n + 1)(1 + 2e₁(n + 1))g′_n plus terms in lower coefficients, e₁ = e/(1 − e). The factor is not zero for D >
+2, so g′ is found in the same way. ∎
+
+- For a growing mode only n = 0 matters: the rates 2 and 1. The rate 1 is the shift of the time of collapse.
+- With a(0) = 0 the naive g = Da + κf/2 is not zero at s = 0. The equation on u is therefore ρ₁(Φ(u), g) = 0 with the
+  exact g.
+- *Not shown*: that the series converge, that they are regular at the center, and that a background with κ ≠ 0 exists at
+  finite e. The Lean statement takes the background's equations as hypotheses, and the one it exhibits has no matter.
 
 ## 6. Checks (from `solver/inner_conv`)
 
