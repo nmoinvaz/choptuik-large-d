@@ -69,8 +69,8 @@ iteration are the test field's. `--var=omega` solves for Ω directly, with weigh
 on the equation (`resid200`, a second route that shares only the background state), and the time-domain solver on the
 wave-grid rates at D = 6 and 5 (`stored`), which share with it the background samples and the equations.
 
-The shift control of `flat` is caught in 19 of its 24 cases: the bar is relative to the initial state and is weak for the
-fastest decaying solution.
+The shift control of `flat` is caught in 19 of its 24 cases: the bar is relative to the initial state and is weak for
+the fastest decaying solution.
 
 `exact` runs without the solver's dissipation term. With it (diss 0.5) the error at D = 5 and 6 is 1.1×10⁻⁴ and
 2.7×10⁻³, over the bar: the solution decays by e^(−nT) in half a period and the term's error does not.
