@@ -210,33 +210,87 @@ def fit(rows):
     return dict(d=d, k=k, q3=q3, f0=f0, n=len(use), rms_lnA=rmsA, spread_q3=sq3, spread_f0=sf)
 
 
+def f_of(c, w):
+    """arg(B / A) - chi in degrees: the constant f0 of R, or the ramp of R2 from f_lo to f_hi over omega_c +- width"""
+    if "f_hi" not in c:
+        return c["f0"]
+    t = min(1.0, max(0.0, (w - c["w_c"] + c["w_w"]) / (2 * c["w_w"])))
+    return c["f_lo"] + (c["f_hi"] - c["f_lo"]) * t
+
+
 def predict(c, r, mutate=None):
     """(|A|, |B|, p1) from the constants c and a case's features"""
-    a = r["abs_m1"] * (math.exp(-math.pi * (r["omega"] + c["d"])) + c["k"])
+    s = math.exp(-math.pi * (r["omega"] + c["d"]))
+    a = r["abs_m1"] * (math.hypot(s, c["k"]) if "f_hi" in c else s + c["k"])
     b = r["abs_m3"] * math.exp(-math.pi * c["q3"])
-    f0 = c["f0"] + (180.0 if mutate == "phase" else 0.0)
+    f0 = f_of(c, r["omega"]) + (180.0 if mutate == "phase" else 0.0)
     if mutate == "swap":
         a, b = b, a
     z = a + (0 if mutate == "dropB" else b * np.exp(1j * math.radians(r["chi"] + f0)))
     return a, b, abs(z)
 
 
-def fit_table():
-    c = fit(ab_rows())
-    with open(os.path.join(DATA, "horizon_rule_fit.csv"), "w", newline="") as f:
+def fit_a2(rows):
+    """d and k of |A| / |m1| = sqrt(exp(-2 pi (omega + d)) + k^2): the pieces added in quadrature, the same search as fit_a"""
+    y = np.array([math.log(r["abs_A"] / r["abs_m1"]) for r in rows])
+    w = np.array([r["omega"] for r in rows])
+
+    def sse(d, lk):
+        return float(((0.5 * np.log(np.exp(-2 * math.pi * (w + d)) + math.exp(2 * lk)) - y) ** 2).sum())
+    s, d, lk = min(((sse(d, lk), d, lk) for d in np.linspace(-0.5, 1.0, 61) for lk in np.linspace(-16, -6, 101)))
+    sd, sk = 0.025, 0.1
+    for _ in range(60):
+        for dd, dk in ((sd, 0), (-sd, 0), (0, sk), (0, -sk)):
+            t = sse(d + dd, lk + dk)
+            if t < s:
+                s, d, lk = t, d + dd, lk + dk
+                break
+        else:
+            sd, sk = sd / 2, sk / 2
+    return d, math.exp(lk), math.sqrt(s / len(rows))
+
+
+W_C, W_W = 2.95, 0.10
+
+
+def fit2(rows):
+    """R2, exploratory (fitted after the test cases were seen under R, so not a blind test): A in quadrature, and f a ramp between the
+    medians of f at omega below and above W_C, with the ramp's centre and half width fixed at W_C and W_W"""
+    use = [r for r in rows if int(r["solution"]) in FIT_SOLS and float(r["D"]) >= DMIN]
+    d, k, rmsA = fit_a2(use)
+    q3, sq3 = fit_mean([r["q3"] for r in use])
+    lo = [r["f"] for r in use if r["omega"] < W_C]
+    hi = [r["f"] for r in use if r["omega"] >= W_C]
+    return dict(d=d, k=k, q3=q3, f_lo=float(np.median(lo)), f_hi=float(np.median(hi)), w_c=W_C, w_w=W_W, n=len(use), n_lo=len(lo), n_hi=len(hi),
+                rms_lnA=rmsA, spread_q3=sq3, spread_f_lo=float(np.std(lo)), spread_f_hi=float(np.std(hi)))
+
+
+FIT_WHAT = dict(d="shift of omega in exp(-pi (omega + d)), fit", k="level of the saturated part of |A| / |m1|, fit",
+                q3="|B| = |m3| exp(-pi q3), mean", f0="arg(B / A) - chi in degrees, mean", f_lo="R2: arg(B / A) - chi in degrees below w_c, median",
+                f_hi="R2: the same above w_c, median", w_c="R2: centre of the ramp in omega, chosen", w_w="R2: half width of the ramp, chosen",
+                n="cases fitted", n_lo="R2: cases below w_c", n_hi="R2: cases above w_c", rms_lnA="rms of ln|A| over the fitted cases",
+                spread_q3="standard deviation of the cases' q3 (a spread over cases, not an error of the mean)",
+                spread_f0="standard deviation of the cases' f in degrees (a spread over cases)",
+                spread_f_lo="R2: standard deviation of the f below w_c (a spread over cases)", spread_f_hi="R2: the same above w_c")
+
+
+def fit_table(model=1):
+    c = fit(ab_rows()) if model == 1 else fit2(ab_rows())
+    with open(fit_path(model), "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["name", "value", "what"])
-        for k, what in (("d", "shift of omega in exp(-pi (omega + d)), fit"), ("k", "level of the saturated part of |A| / |m1|, fit"), ("q3", "|B| = |m3| exp(-pi q3), mean"),
-                        ("f0", "arg(B / A) - chi in degrees, mean"), ("n", "cases fitted"), ("rms_lnA", "rms of ln|A| over the fitted cases"),
-                        ("spread_q3", "standard deviation of the cases' q3 (a spread over cases, not an error of the mean)"),
-                        ("spread_f0", "standard deviation of the cases' f in degrees (a spread over cases)")):
-            w.writerow([k, f"{c[k]:.8g}", what])
+        for k in c:
+            w.writerow([k, f"{c[k]:.8g}", FIT_WHAT[k]])
     print(c)
     return 0
 
 
-def read_fit():
-    return {r["name"]: float(r["value"]) for r in csv.DictReader(open(os.path.join(DATA, "horizon_rule_fit.csv")))}
+def fit_path(model):
+    return os.path.join(DATA, "horizon_rule_fit.csv" if model == 1 else "horizon_rule_fit2.csv")
+
+
+def read_fit(model=1):
+    return {r["name"]: float(r["value"]) for r in csv.DictReader(open(fit_path(model)))}
 
 
 def features_at(sol, D, cone, exact):
@@ -258,22 +312,22 @@ def feature_table(cone):
     return best
 
 
-def interp(sol, D, best):
+def interp(sol, D, best, extrap=False):
     pts = sorted((d, c) for (s, d), c in best.items() if s == sol)
     ds = [d for d, _ in pts]
     if D in dict(pts):
         c = dict(pts)[D]
         return dict(omega=float(c["omega"]), abs_m1=float(c["abs_m1"]), abs_m3=float(c["abs_m3"]), chi=float(c["chi"]), exact=True)
-    if not pts or D < ds[0] or D > ds[-1]:
+    if not pts or D < ds[0] or (D > ds[-1] and not extrap):
         return None
-    j = max(i for i, d in enumerate(ds) if d < D)
+    j = max(i for i, d in enumerate(ds) if d < D) if D <= ds[-1] else len(ds) - 2
     (d0, c0), (d1, c1) = pts[j], pts[j + 1]
     t = (D - d0) / (d1 - d0)
     ch0, ch1 = float(c0["chi"]), float(c1["chi"])
     ch1 = ch0 + wrap(ch1 - ch0)
     lin = lambda a, b: a + t * (b - a)
     return dict(omega=lin(float(c0["omega"]), float(c1["omega"])), abs_m1=math.exp(lin(math.log(float(c0["abs_m1"])), math.log(float(c1["abs_m1"])))),
-                abs_m3=math.exp(lin(math.log(float(c0["abs_m3"])), math.log(float(c1["abs_m3"])))), chi=lin(ch0, ch1), exact=False)
+                abs_m3=math.exp(lin(math.log(float(c0["abs_m3"])), math.log(float(c1["abs_m3"])))), chi=lin(ch0, ch1), exact=2 if D > ds[-1] else False)
 
 
 def horizon_p1():
@@ -286,11 +340,13 @@ def horizon_p1():
     return {k: (float(r["p1"]), float(r["Delta"])) for k, r in best.items()}
 
 
-def p1_predictions(c, mutate=None):
+def p1_predictions(c, mutate=None, extrap=False):
+    """a row per (solution, D) of data/cauchy_horizon.csv with features: exact is 1 for the set of that D, 0 interpolated within the
+    solution's cone sets, 2 extrapolated linearly beyond its last set (only with extrap, for the dip of solution 2)"""
     best = feature_table(cone_rows())
     out = []
     for (sol, D), (p1, Delta) in sorted(horizon_p1().items()):
-        f = interp(sol, D, best)
+        f = interp(sol, D, best, extrap)
         if f is None:
             continue
         f = {**f, "omega": 2 * math.pi / Delta}
@@ -325,7 +381,7 @@ def test_bars(c, mutate=None, verbose=True):
     dd = {}
     for sol in (2, 3, 4, 5):
         seen = dip_of([(D, p[0]) for (s, D), p in obs.items() if s == sol])[0]
-        got = dip_of([(float(r["D"]), r["pred"]) for r in p1_predictions(c, mutate) if r["solution"] == sol])[0]
+        got = dip_of([(float(r["D"]), r["pred"]) for r in p1_predictions(c, mutate, True) if r["solution"] == sol])[0]
         dd[sol] = (seen, got)
     miss = {s: (None if v[0] is None or v[1] is None else abs(v[0] - v[1])) for s, v in dd.items()}
     okd = all(m is not None and m <= BARS["dip_window"] for m in miss.values())
@@ -333,20 +389,21 @@ def test_bars(c, mutate=None, verbose=True):
     return res
 
 
-def test():
-    c = read_fit()
+def test(model=1):
+    c = read_fit(model)
+    sfx = "" if model == 1 else "2"
     pr = p1_predictions(c)
-    write_csv(os.path.join(DATA, "horizon_rule_p1.csv"), ["solution", "D", "omega", "p1", "pred", "ratio", "abs_A", "abs_B", "exact"], pr)
+    write_csv(os.path.join(DATA, f"horizon_rule_p1{sfx}.csv"), ["solution", "D", "omega", "p1", "pred", "ratio", "abs_A", "abs_B", "exact"], pr)
     res = test_bars(c)
     rows = [dict(bar=k, value=v[0], limit=v[1], passed=int(v[2]), note=v[3]) for k, v in res.items()]
-    write_csv(os.path.join(DATA, "horizon_rule_test.csv"), ["bar", "value", "limit", "passed", "note"], rows)
+    write_csv(os.path.join(DATA, f"horizon_rule_test{sfx}.csv"), ["bar", "value", "limit", "passed", "note"], rows)
     for r in rows:
         print(r)
     return 0 if all(r["passed"] for r in rows) else 1
 
 
-def dips():
-    c = read_fit()
+def dips(model=1):
+    c = read_fit(model)
     obs = horizon_p1()
     pred = p1_predictions(c)
     out = []
@@ -357,7 +414,7 @@ def dips():
         lows = sorted(v for D, v in pp if 15.0 <= D <= 60.0)
         out.append(dict(solution=sol, D_observed=o if o is not None else "", n_observed=no, D_predicted=g if g is not None else "", n_predicted=ng,
                         min_pred=lows[0] if lows else ""))
-    write_csv(os.path.join(DATA, "horizon_rule_dips.csv"), ["solution", "D_observed", "n_observed", "D_predicted", "n_predicted", "min_pred"], out)
+    write_csv(os.path.join(DATA, "horizon_rule_dips.csv" if model == 1 else "horizon_rule_dips2.csv"), ["solution", "D_observed", "n_observed", "D_predicted", "n_predicted", "min_pred"], out)
     return 0
 
 
@@ -445,12 +502,12 @@ def main(argv):
         return put_rows(argv[2:])
     if cmd == "table":
         return ab_table()
-    if cmd == "fit":
-        return fit_table()
-    if cmd == "test":
-        return test()
-    if cmd == "dips":
-        return dips()
+    if cmd in ("fit", "fit2"):
+        return fit_table(1 if cmd == "fit" else 2)
+    if cmd in ("test", "test2"):
+        return test(1 if cmd == "test" else 2)
+    if cmd in ("dips", "dips2"):
+        return dips(1 if cmd == "dips" else 2)
     if cmd == "parts":
         return parts()
     if cmd == "check":
