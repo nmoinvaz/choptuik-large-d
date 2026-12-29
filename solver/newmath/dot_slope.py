@@ -380,25 +380,7 @@ def cone_of_states(sdir, sol, Dmin, Dmax):
     return out
 
 
-def solved_meeting(sdir, sol, Ds, J=80, M=21):
-    """the meeting D of the first pair from the stored states at Ds, where the chain's tables have none: sq = (Im L)^2 of a pair, -(half the gap)^2 of two real rates above the front;
-    a quadratic in n through the three rows of smallest |sq|"""
-    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
-    import la
-    fin, rows = finite_states(sdir, sol), []
-    for D in Ds:
-        st = F.State(fin[D], D=D)
-        z = growing(F.Pencil(st, min(J, st.J), min(M, st.M), SCALE).A, st.w)
-        real = sorted(v.real for v in z if abs(v.imag) < 1e-6)
-        if len(real) == 3:
-            sq = -((real[2] - real[1]) / 2) ** 2
-        else:
-            sq = min((v for v in z if v.imag > 1e-6), key=lambda v: v.imag).imag ** 2
-        rows.append((D - 2, float(sq)))
-        say(f"# solution {sol} D {D}: {len(z)} growing rates, {len(real)} real, sq {sq:+.6f}")
-    near = sorted(rows, key=lambda r: abs(r[1]))[:3]
-    c = la.polyfit([r[0] for r in near], [r[1] for r in near], 2)
-    return 2 + min((v.real for v in np.roots(c) if abs(v.imag) < 1e-9), key=lambda v: abs(v - near[0][0]))
+SOL5_MEETING = (39.0, "double-double rates of finite_dd_meeting.py (38.95 to 39.03)")        # float64 rates are wrong at these D
 
 
 def meet():
@@ -420,11 +402,10 @@ def meet():
         sq = [b0 ** 2, 2 * b0 * b1, b1 ** 2 + 2 * b0 * b2]
         sx = [sq[0], sq[1] / x1, sq[2] / x1 ** 2 - sq[1] * x2 / x1 ** 3]
         solved = sorted(float(r["meeting_D"]) for r in meetings if int(r["solution"]) == sol)
-        if solved:
-            D0, src = float(np.median(solved)), "chain_finite_meetings.csv"
-        else:
-            D0, src = solved_meeting(ARGS[1], sol, (35.5, 38.0, 40.5, 43.0)), "stored states"
+        D0, src = (float(np.median(solved)), "chain_finite_meetings.csv") if solved else SOL5_MEETING
         line = -b1 / b0
+        x_of_e = PchipInterpolator(*zip(*sorted([(0, 0)] + [(e, x) for x, e in pts])))
+        at_meet = {"e": 1 / (D0 - 2), "x": float(x_of_e(1 / (D0 - 2)))}
         for var, series in (("e", sq), ("x", sx)):
             for terms in (1, 2, 3):
                 z = [v.real for v in np.roots(series[:terms][::-1]) if abs(v.imag) < 1e-12 and v.real > 0] if terms > 1 else []
@@ -436,8 +417,9 @@ def meet():
                     elif root <= pts[-1][0]:
                         D = 2 + 1 / float(e_of_x(root))
                 rows.append([sol, var, terms, " ".join(f"{v:.6g}" for v in series[:terms]), "" if root is None else f"{root:.6g}", "" if D is None else f"{D:.4f}",
-                             f"{D0:.4f}", src, "" if D is None else f"{(D - 2) / (D0 - 2):.4f}", f"{line:.5f}", f"{(D0 - 2) / line:.5f}", f"{b0 * b2 / b1 ** 2:.5f}"])
-    head = ["solution", "variable", "terms", "coefficients", "root", "D_of_root", "D_meet_solved", "meet_from", "n_root_over_n_solved", "n_line", "n_solved_over_n_line", "b0_b2_over_b1_squared"]
+                             f"{D0:.4f}", src, "" if D is None else f"{(D - 2) / (D0 - 2):.4f}", f"{line:.5f}", f"{(D0 - 2) / line:.5f}", f"{b0 * b2 / b1 ** 2:.5f}",
+                             f"{at_meet[var]:.6g}", f"{series[terms - 1] * at_meet[var] ** (terms - 1):.5g}"])
+    head = ["solution", "variable", "terms", "coefficients", "root", "D_of_root", "D_meet_solved", "meet_from", "n_root_over_n_solved", "n_line", "n_solved_over_n_line", "b0_b2_over_b1_squared", "variable_at_D_meet_solved", "last_term_at_D_meet_solved"]
     with open(OPT["csv"], "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n")
         w.writerow(head)
