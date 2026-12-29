@@ -220,7 +220,7 @@ exit 1.
 | 58.7946 | 0.264 | 1.939614392402 | 57 | 1700 | J step only, 0 at 10⁻¹² | 0.475% | 0.010% |
 | 53.9674 | 0.289 | 2.045736707772 | 81 | 1300 | fails: M step −5.1×10⁻⁵ | 0.566% | 0.000% |
 | 50.6788 | 0.308 | 2.131022621806 | 69 | 1300 | fails: M step −1.6×10⁻³ | 0.646% | −0.001% |
-| 48 | 0.326 | 2.210148344302 | 69 | 1300 | fails: M step −6.5×10⁻³ | 0.731% | 0.008% |
+| 48 | 0.326 | 2.210205271729 | 81 | 1300 | fails: M step +5.7×10⁻⁵ | 0.729% | 0.006% |
 
 **Harmonics.** Do not use an M 57 point of solution 15 below D 54 (x above 0.29). A step in J does not see the error:
 J 1300 and 1700 at M 57 agree to 10⁻¹² at D 53.97 and to 4×10⁻⁶ at D 48. Every change with M in the series solves of
@@ -234,28 +234,32 @@ solutions 15 and 20 (`data/highlow_harmonics.csv`, at one J except in the last r
 | 15 | 53.97 | 0.29 | 69 → 81 | −5.1×10⁻⁵ |
 | 15 | 50.68 | 0.31 | 57 → 69 | −1.6×10⁻³ |
 | 15 | 48 | 0.33 | 57 → 69 | −6.5×10⁻³ |
+| 15 | 48 | 0.33 | 69 → 81 | +5.7×10⁻⁵ |
 | 20 | 402 | 0.05 | 41 → 57 | +5×10⁻⁶ |
 | 20 | 202 | 0.10 | 41 → 57 | +1.9×10⁻⁵ |
 | 20 | 102 | 0.20 | 57 → 65, J 800 → 900 | −2×10⁻⁶ |
 
 - The count needed grows steeply with x, and at one x it grows with k (41 → 57 at x = 0.05 and 0.10: larger at 20
   than at 15).
-- At x = 0.29 the changes alternate and shrink slowly. If they keep shrinking by the same factor, 0.58 per 12 harmonics,
-  a step of 12 first falls below 10⁻⁶ at M 177. That is an extrapolation from two changes, not a solve.
-- No law of the needed count against x is fitted: only that one D has two changes.
+- From M 69 to 81 the change is 5×10⁻⁵ to 6×10⁻⁵ at both D 53.97 and 48, with the sign opposite to the one before. J
+  is not stepped above M 69.
+- No law of the needed count against x is fitted. If the changes kept shrinking by the factor of the last two, a change
+  of 12 harmonics would first fall below 10⁻⁶ at M 177 for D 53.97 and at M 93 for D 48. Fewer harmonics at the lower D
+  is against all the rest of the table, so the changes do not shrink by a steady factor.
 
 **Law and E010.**
 
 - At D 53.97, M 57, 69 and 81 give 2.045700, 2.045787 and 2.045737, so Δ is known to about 10⁻⁴. E010 is within 0.003%
   of all three, and the law is 0.57% high.
-- At D 50.68 and 48 the M 69 values are 0.001% and 0.008% from E010, and 0.65% and 0.73% below the law.
+- At D 50.68 the M 69 value is 0.001% from E010, and at D 48 the M 81 value is 0.006%. The law is 0.65% and 0.73%
+  above them.
 - E010 was fitted on solution 15 down to D 53.97, with the J 1000 value there (2.0456165727), so D 50.68 and 48 test
-  it. So far E010 is right to 0.01% and the law is not: its miss is more than twice the last M step at both.
+  it. So far E010 is right to 0.01% and the law is not: its miss is more than eight times the last M step at both.
 - The steepness −d ln Δ / d ln(D − 2) between neighbors, at D 58.79, 53.97, 50.68 and 48:
 
   | | first pair | second | third |
   |---|---:|---:|---:|
-  | series | 0.600 | 0.625 | 0.644 |
+  | series | 0.600 | 0.625 | 0.645 |
   | E010 | 0.599 | 0.625 | 0.646 |
   | law | 0.610 | 0.637 | 0.659 |
   | limit curve (`data/limit_curve.csv`, k → ∞) | 0.555 | 0.569 | 0.596 |
