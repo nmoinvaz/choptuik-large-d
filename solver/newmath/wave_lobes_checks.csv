@@ -1,0 +1,9 @@
+check,value,bar,ok
+"flat static solution, l = 8, error in W over its largest initial value",2.972e-10,1e-06,yes
+"flat static solution, l = 32, error in W over its largest initial value",4.149e-10,1e-06,yes
+"D = 3.45, l = 8, |Re| difference from wave_second_rates.csv",1.303e-06,2e-03,yes
+"D = 3.5, l = 8, |Re| difference from wave_second_rates.csv",4.354e-05,2e-03,yes
+"D = 3.55, l = 8, |Re| difference from wave_second_rates.csv",1.465e-05,2e-03,yes
+"D = 3.5, l = 16, |Re| difference from wave_second_rates.csv",1.475e-05,2e-03,yes
+"D = 3.475, l = 16, background from its neighbours against the stored state",4.908e-04,2e-03,yes
+"D = 3.475, l = 32, background from its neighbours against the stored state",1.016e-03,2e-03,yes
