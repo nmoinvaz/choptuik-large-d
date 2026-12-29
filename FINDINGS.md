@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-67 discovery · 812 result · 115 negative · 130 correction · 8 retraction · 70 superseded
+67 discovery · 813 result · 115 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -80,6 +80,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1286"></a>F1286 | 2026-12-29 | At finite D the growth equations are a weak test field's plus the metric's reaction, written out in 54 and 62 terms (checked symbolically). For solution 2 the reaction brings the two lowest swinging rates together: they meet at D 19.23, stay apart at D 18 to 28.5 when the outward-summed response of the metric is left out, and still meet at D 17.5 when the three small terms are. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1285"></a>F1285 | 2026-12-29 | Lean 4: the shift theorem at D = infinity on formal series now holds with its s = 0 conditions proved (sigma not 0, nu not e^h or eps e^h), and on a background that is not zero: for any data phi0, a0 at s = 0 exactly one series background exists, and for phi0 = cos(2 pi tau/T) the map is onto, one to one and keeps multiplicity. Not covered: convergence of the series, a regular center. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1284"></a>F1284 | 2026-12-29 | Solution 1 at D = 3.5: twelve light rays that circle for ever at D 3.4 leave after 1.4 turns, and after 0.65 at D 3.8. With the echo averaged out, whether a ring is left at D 3.5 depends on the average: the first-order average of the ray equations has none, the means of a and alpha/a keep one. An echo's half period (1.71) is about one turn (1.78), so no average is accurate. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1283"></a>F1283 | 2026-12-29 | As D falls, the two lowest swinging growth rates of solutions 2 to 7, 9 and 10 run together, meet and part, at D 19.2, 25.7, 32.3, 39.0, 45.9, 52.9, 67.4 and 74.6. On the scale k/(D - 2) that is 0.116 to 0.138. Read from curves through solved D. Solution 8 is followed only to D 60.7, just before its meeting. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
