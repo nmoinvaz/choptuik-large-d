@@ -48,11 +48,11 @@ kw, say = rw.kw, rw.say
 TYPE, VAR = kw.get("type", "vector"), kw.get("var", "psi")
 assert TYPE in ("vector", "test") and VAR in ("psi", "omega")
 
-# the states of the two harmonic counts, by D: the names of the sampled backgrounds in BG
+# the states of the two harmonic counts, by D: the names of the sampled backgrounds in BG (lift1231: raw I1231; d4hm, lowDhm, lowDvh: hp/data/lowD_states)
 SETS = {"m1": {3.2: "lift1231_D3.2000_M256_nq400", 3.3: "lift1231_D3.3000_M192_nq400", 3.4: "lift1231_D3.4000_M192_nq400", 3.5: "lift1231_D3.5000_M192_nq240", 3.55: "lift1231_D3.5500_M256_nq240",
-               3.6: "lift1231e_D3.6000_M192_nq240", 3.8: "lift1231_D3.8000_M160_nq240", 4.0: "d4hm_D4.0000_M96_nq160", 5.0: "lift1231_D5.0000_M96_nq160", 6.0: "lift1231_D6.0000_M96_nq160"},
-        "m2": {3.2: "lift1231_D3.2000_M320_nq400", 3.3: "lift1231_D3.3000_M256_nq400", 3.4: "lift1231_D3.4000_M256_nq400", 3.5: "lift1231_D3.5000_M256_nq240", 3.55: "lift1231_D3.5500_M192_nq240",
-               3.6: "lift1231_D3.6000_M160_nq240", 3.8: "lift1231_D3.8000_M128_nq240", 4.0: "d4hm_p1_D4.0000_M128_nq240", 5.0: "lift1231_D5.0000_M128_nq240"}}
+               3.6: "lift1231_D3.6000_M160_nq240", 3.8: "lift1231_D3.8000_M160_nq240", 4.0: "d4hm_D4.0000_M96_nq160", 5.0: "lift1231_D5.0000_M96_nq160", 6.0: "lift1231_D6.0000_M96_nq160"},
+        "m2": {3.2: "lowDhm_x0.000625-0.95_D3.2000_M192_rn_nq400", 3.3: "lift1231_D3.3000_M256_nq400", 3.4: "lift1231_D3.4000_M256_nq400", 3.5: "lift1231_D3.5000_M256_nq240", 3.55: "lift1231_D3.5500_M192_nq240",
+               3.6: "lowDvh_D3.6000_M128_nq240", 3.8: "lift1231_D3.8000_M128_nq240", 4.0: "d4hm_p1_D4.0000_M128_nq240", 5.0: "lift1231_D5.0000_M128_nq240"}}
 
 
 def bg_file(bgdir, D, which="m1"):
