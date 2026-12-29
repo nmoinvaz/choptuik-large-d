@@ -321,7 +321,7 @@ def graph(out):
         c = C[k]; s = c.s(c.ln); last = -9
         for i in range(c.N):
             x = k / (c.D[i] - 2)
-            if not (0.05 < x < 30) or not (-0.6 < s[i] < 1.8) or c.D[i] < 3.002 or math.log(x) - last < 0.07: continue
+            if not (0.05 < x < 30) or not (-0.6 < s[i] < 1.8) or c.D[i] < 3.002 or abs(math.log(x) - last) < 0.07: continue
             last = math.log(x); G.marker(svg, "circle", sx(x), sy(s[i]), col[k], f"solution {k} at D {c.D[i]:.4g}: s = {s[i]:.2f}")
     for r in csv.DictReader(open(os.path.join(HERE, "turnover_forecast.csv"))):
         k = int(r["solution"])
