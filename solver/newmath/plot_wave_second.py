@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """plot_wave_second.py [--check] [--mutate=ring]: where growth and the light ring end, and what goes in and what leaves (#1335).
 
-Writes solver/newmath/wave_second_zeros.csv and solver/newmath/wave_second.svg from wave_second_rates.csv,
+Writes solver/newmath/wave_second_zeros.csv, wave_second_shares.csv and wave_second.svg there, from wave_second_rates.csv,
 wave_second_balance.csv and wave_second_rings.csv.  wave_second_zeros.csv holds, for each l, the D where Re lambda changes
 sign (polynomial interpolation through the computed rates: degree 3, with the spread over degrees 1 to 4) and the D where the
 two light rings merge ((trace_unstable - trace_stable)^2 taken to zero: the last two D with rings, with the spread over the
-pairs of the three).  --check writes nothing and exits 1 when either file differs from what the data give.  --mutate=ring
+pairs of the three).  wave_second_shares.csv holds, for each energy and l, what goes in and what leaves at D = 3.4 and 3.6.
+--check writes nothing and exits 1 when a file differs from what the data give.  --mutate=ring
 moves the trace of the last unstable ring by 10%, so --check must fail.
 """
 import csv
@@ -76,6 +77,19 @@ def table(mutate):
     return text + "light rings merge,,%.4f,%.4f\n" % end, rates, zeros, end
 
 
+def shares():
+    """for each energy and l, from D = 3.4 to 3.6: what goes in, what leaves, and the part of the fall of 2 Re lambda that
+    the fall of what goes in makes up."""
+    rows = {(r["energy"], int(r["l"]), r["D"]): r for r in read("wave_second_balance.csv")}
+    text = "energy,l,in_3.4,in_3.6,out_3.4,out_3.6,share_of_in\n"
+    for key, _ in ENERGY:
+        for l in (2, 4, 8, 16):
+            (i0, o0), (i1, o1) = [(float(r["scaling"]) + float(r["weight"]) + float(r["gravity"]), float(r["flux"]))
+                                  for r in (rows[key, l, "3.4"], rows[key, l, "3.6"])]
+            text += "%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f\n" % (key, l, i0, i1, o0, o1, (i0 - i1) / (i0 - i1 + o1 - o0))
+    return text
+
+
 def line(svg, X, Y, pts, color, width=2.2, dash=None):
     extra = ' stroke-dasharray="%s"' % dash if dash else ""
     svg.add('<polyline fill="none" stroke="%s" stroke-width="%g"%s points="%s"/>'
@@ -142,7 +156,10 @@ def main():
     mutate = next((v.split("=", 1)[1] for v in sys.argv[1:] if v.startswith("--mutate=")), None)
     text, rates, zeros, end = table(mutate)
     sys.stdout.write(text)
-    files = (("wave_second_zeros.csv", text), ("wave_second.svg", figure(rates, zeros, end)))
+    share = shares()
+    sys.stdout.write(share)
+    files = (("wave_second_zeros.csv", text), ("wave_second_shares.csv", share),
+             ("wave_second.svg", figure(rates, zeros, end)))
     if "--check" in sys.argv:
         bad = False
         for name, want in files:
