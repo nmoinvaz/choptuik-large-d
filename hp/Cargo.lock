@@ -75,18 +75,18 @@ dependencies = [
 
 [[package]]
 name = "multidouble"
-version = "10.5.1"
+version = "10.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1dc1567af3c49785013b36f0bd3c489cc12290d38a575eede00946611759f6ef"
+checksum = "f18cb0655777631d205ff61bd75dbec7fa2e52e6ac46e928da76ec710ad755ef"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "multishoot"
-version = "10.2.2"
+version = "15.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dd4e652b4756eb96e53cfc28c5a0ba7d4de76741744fe8764c975985c25e50d8"
+checksum = "4b096aa62962fb83fbf7c7e92973836183fe3033a66af7db5508fdab8336faf1"
 dependencies = [
  "multidouble",
  "multisolver",
@@ -95,9 +95,9 @@ dependencies = [
 
 [[package]]
 name = "multisolver"
-version = "0.9.3"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b4b6dcdd6d531b23f9521d4cdc1b4ccc6893fd5f201cbcea0a3a2c54a2eac42"
+checksum = "568c4fd181677ba9e8acac3f081a6c8d1dc5da25006394846d4e8fe9efb63b9f"
 dependencies = [
  "multidouble",
  "rayon",
