@@ -129,8 +129,8 @@ has not been built in 426 bits. The walk was run at 24 pieces at (90, 31) only; 
 
 ## Reproducing
 
-From `solver/inner_conv` in the venv of `requirements-dd.txt`, with the states of `I1326-*` of the raw-data repository. Solutions 7 and
-11 need `--top=1.08`: at 1.05 a copy of a pair lies near the top side and `spectrum` exits 1.
+From `solver/inner_conv` in the venv of `requirements-dd.txt`, with the states of `I1326-*` of the raw-data repository.
+Solutions 7 and 11 need `--top=1.08`: at 1.05 a copy of a pair lies near the top side and `spectrum` exits 1.
 
 ```sh
 python3 mode_field_dd.py check STATE5
@@ -145,6 +145,6 @@ python3 mode_field_dd.py tj STATE11 --J=120 --M=43 --cache=CACHE --refine=1
 python3 mode_field_dd.py f64 STATE11 --list=OUT/s11/spectrum_J120_M43.json --line=-2.1 --upper=-0.5 --top=1.08
 ```
 
-`starts` writes the table's rates plus 0.02 and swings plus 0.01 (columns `rate`, `swing`), so that the starts are not the
-answers. The known rates at Im 0 and ±ω are added by `spectrum`. Logs of the runs above: raw `I1326-fielddd`
+`starts` writes the table's rates plus 0.02 and swings plus 0.01 (columns `rate`, `swing`), so that the starts are not
+the answers. The known rates at Im 0 and ±ω are added by `spectrum`. Logs of the runs above: raw `I1326-fielddd`
 (choptuik-large-d-raw2).
