@@ -79,6 +79,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LAYER_B_DOCS.md](LAYER_B_DOCS.md) | Layer B documentation pass (2026-10-22) |
 | [LEAN_REVIEW_1077.md](LEAN_REVIEW_1077.md) | independent review of the Lean Krawczyk step (#1077) |
 | [LIGHT_RAYS.md](LIGHT_RAYS.md) | Do circling light rays set the ringing of waves on the echoing solutions? (#1326, #1335) |
+| [LIGHT_RAYS_HIGHER.md](LIGHT_RAYS_HIGHER.md) | Where do the light rings of solutions 2, 3 and 4 end? (#1335) |
 | [LIMIT_CURVE_CENTER.md](LIMIT_CURVE_CENTER.md) | The first correction of the echoing wave's center, and what it does to the period law (#1326) |
 | [LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) | What limit_next.py leaves over: the size a_k and the phase b(ω) (#1326) |
 | [LIMIT_CURVE_MISS.md](LIMIT_CURVE_MISS.md) | What the period law still misses (#1326) |
