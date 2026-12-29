@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-66 discovery · 804 result · 115 negative · 130 correction · 8 retraction · 70 superseded
+66 discovery · 805 result · 115 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -79,6 +79,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1277"></a>F1277 | 2026-12-29 | The first two growth rates of solution 5 meet at D 39.0 (38.95 to 39.06 over fit choices): a swinging pair at D 40.5, two real rates at 38. Double-double rates, 9 growing rates and matching winding at all seven D from 49.8 to 35.5. The meetings of solutions 2 to 5 are then at D 19.2, 25.7, 32.3 and 39.0. How much more harmonics move it is not measured. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1275"></a>F1275 | 2026-12-29 | A weak test wave with l lobes on solution 1 grows at D 3.2, 3.3 and 3.4 for every l run, 2 to 64. At l = 64 it sits on the stable light ring and its rate is within 0.003 of D/2 - 1, the short-wave forecast. At D 3.5, which has no ring, it still grows for l = 2 to 16, against the forecast. No growth at D 3.8, 4 and 5. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1274"></a>F1274 | 2026-12-29 | Solutions 4, 6 and 11 are solved lower, to D 5, 7.6 and 21 (periods 11.169551, 8.532258, 3.842381), each on two grids and with two numbers of harmonics, and each comes back from a start moved off. The one formula (E010) misses the points solved since its fit by 0.040% (6 at 7.6), 0.021% (6 at 7.8), 0.006% (11 at 21.5) and 0.003% (11 at 21). | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1273"></a>F1273 | 2026-12-29 | Solution 15's period at D 58.79, 53.97, 50.68 and 48 agrees with the one formula (E010) to 0.01%, at two of the four D outside its fit, while the period law is 0.47 to 0.73% high. None of the four is converged to 1e-6 in the harmonics: 57 are short by 6.5e-3 at D 48, and 69 to 81 still moves the period by 6e-5. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
