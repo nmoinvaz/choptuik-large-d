@@ -10,6 +10,7 @@ With psi the left null vector of A + 2 and b = (Y_u, Z_u):    a1 = - <psi, R> / 
 
     front_slope.py check STATE [--J=44 --M=13 --s=0.6] [--mutate=r1|rE|g|gauge]     the two identities symbolically, a1 of STATE (solution 1) against the fit of
                                                                                       hp/data/gamma_form_s_fit.csv, psi against the relabeled time vectors; exit 1 when one fails
+    front_slope.py symmetries [--mutate=weight]                                      the point symmetries of phi_s = D^2 phi, c_s = sigma kappa^2 c and their weights (proof/FRONT_SLOPE.md 5)
     front_slope.py a1 STATE... [--J= --M= --s=] [--mutate=r1|rE|g]                    a1 of each state, with the residuals of psi and of the known modes
     front_slope.py table STATEDIR --csv=FILE [--solutions=1,2,3,4,5,6,7]              a1 of n1.txt .. n7.txt on two blocks each (table below), FILE is written
 
@@ -184,6 +185,84 @@ def symbolic(mutate=""):
     return bad
 
 
+def symmetries(mutate=""):
+    """the point symmetries of phi_s = D^2 phi, c_s = sigma kappa^2 c (D = (1/c) d_t, kappa = D phi): the determining equations on the jets up to order 5 in t, the
+    generators of FRONT_SLOPE.md 5 against them, and their weights under S = t d_t + 2 s d_s. Returns the number of failures."""
+    import sympy as sp
+    t, s, sig, lam, gam, beta, m = sp.symbols("t s sigma lambda gamma beta m")
+    K = 6
+    p = sp.symbols(f"p0:{K + 1}")
+    q = sp.symbols(f"q0:{K + 1}")
+    xt, xs, ep, ec = [sp.Function(n)(t, s, p[0], q[0]) for n in ("xt", "xs", "ep", "ec")]
+    Phi = p[2] / q[0] ** 2 - p[1] * q[1] / q[0] ** 3
+    Gam = sig * p[1] ** 2 / q[0]
+
+    def Dt(f):
+        r = sp.diff(f, t)
+        for k in range(K):
+            r += sp.diff(f, p[k]) * p[k + 1] + sp.diff(f, q[k]) * q[k + 1]
+        return r
+
+    def Dtn(f, n):
+        for _ in range(n):
+            f = Dt(f)
+        return f
+
+    ps = [Dtn(Phi, k) for k in range(K - 1)]
+    qs = [Dtn(Gam, k) for k in range(K - 1)]
+
+    def Ds(f):
+        r = sp.diff(f, s)
+        for k in range(K - 1):
+            r += sp.diff(f, p[k]) * ps[k] + sp.diff(f, q[k]) * qs[k]
+        return r
+
+    Qp, Qc = ep - xt * p[1] - xs * Phi, ec - xt * q[1] - xs * Gam
+    L1 = Ds(Qp) - (sp.diff(Phi, q[0]) * Qc + sp.diff(Phi, p[1]) * Dt(Qp) + sp.diff(Phi, q[1]) * Dt(Qc) + sp.diff(Phi, p[2]) * Dt(Dt(Qp)))
+    L2 = Ds(Qc) - (sp.diff(Gam, q[0]) * Qc + sp.diff(Gam, p[1]) * Dt(Qp))
+    eqs = []
+    for L in (L1, L2):
+        num = sp.expand(sp.numer(sp.together(sp.expand(L))))
+        for _, co in sp.Poly(num, *(list(p[1:K]) + list(q[1:K]))).terms():
+            eqs.append(co)
+    print(f"  {len(eqs)} determining equations (coefficients of the monomials in the jets p1..p5, q1..q5)")
+    f = sp.Function("f")(t)
+    gens = {"d_s": (0, 1, 0, 0), "d_phi": (0, 0, 1, 0), "s d_s + c/2 d_c": (0, s, 0, q[0] / 2), "f(t) d_t - f'(t) c d_c": (f, 0, 0, -sp.diff(f, t) * q[0])}
+    if mutate == "weight":
+        gens["f(t) d_t - f'(t) c d_c"] = (f, 0, 0, sp.diff(f, t) * q[0])
+    bad = 0
+    for name, (a, b, c_, d) in gens.items():
+        rep = {xt: a, xs: b, ep: c_, ec: d}
+        ok = all(sp.simplify(sp.expand(e_.subs(rep).doit())) == 0 for e_ in eqs)
+        bad += not ok
+        print(f"  [{'ok' if ok else 'FAIL'}] {name} satisfies all determining equations")
+    general = {xt: f, xs: lam * s + gam, ep: beta, ec: q[0] * (lam / 2 - sp.diff(f, t))}
+    ok = all(sp.simplify(sp.expand(e_.subs(general).doit())) == 0 for e_ in eqs)
+    bad += not ok
+    print(f"  [{'ok' if ok else 'FAIL'}] the family f(t) d_t + (lambda s + gamma) d_s + beta d_phi + c (lambda/2 - f') d_c satisfies all of them")
+    # a coefficient the family leaves out must be refuted: add a multiple of d_c and of s d_t
+    for name, extra in (("extra d_c", {ec: general[ec] + 1}), ("extra s d_t", {xt: f + s}), ("extra phi d_phi", {ep: beta + p[0]})):
+        rep = dict(general)
+        rep.update(extra)
+        refuted = any(sp.simplify(sp.expand(e_.subs(rep).doit())) != 0 for e_ in eqs)
+        bad += not refuted
+        print(f"  [{'ok' if refuted else 'FAIL'}] {name} is refuted by the determining equations")
+    # weights: S = t d_t + 2 s d_s, [S, X] = -w X
+    coords = (t, s, p[0], q[0])
+    S = (t, 2 * s, 0, 0)
+    for name, vec, w in (("d_s", (0, 1, 0, 0), 2), ("d_phi", (0, 0, 1, 0), 0), ("s d_s + c/2 d_c", (0, s, 0, q[0] / 2), 0), ("t^m d_t - m t^(m-1) c d_c", (t ** m, 0, 0, -m * t ** (m - 1) * q[0]), 1 - m)):
+        br = [sum(S[j] * sp.diff(vec[i], coords[j]) - vec[j] * sp.diff(S[i], coords[j]) for j in range(4)) for i in range(4)]
+        ok = all(sp.simplify(br[i] + w * vec[i]) == 0 for i in range(4))
+        bad += not ok
+        print(f"  [{'ok' if ok else 'FAIL'}] weight of {name}: {w}")
+    S0 = (t, 2 * s, 0, 0)
+    comb = (t, 0, 0, -q[0])
+    ok = all(sp.simplify(S0[i] - (comb[i] + 2 * (0, s, 0, q[0] / 2)[i])) == 0 for i in range(4))
+    bad += not ok
+    print(f"  [{'ok' if ok else 'FAIL'}] S = (t d_t - c d_c) + 2 (s d_s + c/2 d_c)")
+    return bad
+
+
 def check():
     path = ARGS[1]
     J, M, s = int(OPT.get("J", 44)), int(OPT.get("M", 13)), float(OPT.get("s", 0.6))
@@ -236,6 +315,10 @@ if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     if cmd == "check":
         sys.exit(1 if check() else 0)
+    elif cmd == "symmetries":
+        n = symmetries(MUT)
+        print("PASS" if not n else f"{n} FAILED")
+        sys.exit(1 if n else 0)
     elif cmd == "a1":
         run_a1()
     elif cmd == "table":
