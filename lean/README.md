@@ -191,6 +191,7 @@ The present math paper has its own numbers.
 | `DSS/NKHypCurv4.lean` | `hcurv` from the numbers of `grow`, `FMaj` and the slope proved (#1329, row 135): `hcurv_of_nodes4` | 135 | propext, Classical.choice, Quot.sound |
 | `DSS/NKHypCurv5.lean` | `BallContr` and the norms at the center from a node's data (with the inequality `hrad`), `‖L ∘ A_e(ω)‖ ≤ XA` from the column sums, `hcurv` from the nodes' data (#1329, rows 137 to 140): `recenter`, `node_at_center`, `fields_at_center`, `hXA_of_nodes`, `hcurv_of_nodes5` | 137 to 140 | propext, Classical.choice, Quot.sound |
 | `DSS/NKHypCurv6.lean` | the contraction on a ball about any point of the node's ball, `hcurv` from the nodes' data without `hrad` (#1329, rows 141 to 145): `fixed_point_majorant_c`, `BallContrC`, `ballContrC_of_nodes`, `hcurv_of_nodes6` | 141 to 145 | propext, Classical.choice, Quot.sound |
+| `DSS/NKHypNodes3.lean` | the capstone with the program's own curvature bound, and its one-point version at D = ∞ (#1329, rows 146 to 149): `box_certificate_nodes3`, `hcur_inf_of_majorant`, `hcur_inf_of_tests`, `certificate_point_tests`, `certificate_inf_tests`, `fixed_point_majorant_of_c` | 146 to 149 | propext, Classical.choice, Quot.sound |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
 equations and their differential consequences hypotheses) and prove each hand-written derivative to be the true one.
@@ -554,3 +555,7 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail_leancurv4.lean          # #1329: must fail (22 errors; 17 wrong_ copies)
     cd lean && python3 review/make_mustfail_leancurv4.py --check     # #1329: the Axioms and MustFail files are what the sources give (exit 0)
     cd lean && python3 review/check_leancurv4.py                     # #1329: recentering, the reach, the norms at the center, the Lean text (exit 0; --mutate=rad_weak|d0_half|reach_small|cheb_bound|norm_1000|shift_out|lean_sorry|hrad_text each exit 1)
+    cd lean && lake env lean review/Axioms_leancap.lean              # #1329 rows 146-149: propext, Classical.choice, Quot.sound (7 theorems)
+    cd lean && lake env lean review/MustFail_leancap.lean            # #1329: must fail (7 errors; 7 wrong_ copies)
+    cd lean && python3 review/make_mustfail_leancap.py --check       # #1329: the Axioms and MustFail files are what the sources give (exit 0)
+    cd lean && python3 review/check_leancap.py                       # #1329: the program's curvature against the Lean's harith, the point at e = 0, the Lean text (exit 0; --mutate=C_low|test_fail|s0_big|s1_big|sup_small|lean_sorry|lean_old_curv|lean_dup each exit 1; --box5=DIR with numpy prints the finding on real samples)
