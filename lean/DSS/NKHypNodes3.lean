@@ -13,7 +13,7 @@ How the two sets of hypotheses overlap (one of each pair is kept):
 * `NodeOK2` gives `NodeOK` (`nodeOK_of_ok2`), the form `hcurv_of_nodes6` takes: `hok` stays `NodeOK2` and the proof passes `(nd i).toD n i`.
 * `xa0 : ℕ → ℝ` with `hnodeXA`, `hnumXA` (nodes2, one number per node) is the case `xa0 i p = xa0 i` of the column version of `hcurv_of_nodes6` (`xa : ℕ → Idx → ℝ`, one number per
   node and column). `hnodeXAW`, `xaW` is the same statement as that `hnodeXA` with `xaW` in place of `xa`. So one `xa`, one `hnodeXA` stay. `hnum` (`… ≤ XA`, `XA = n.ell.XA`) and
-  `hnumAW` (`… ≤ aw |ν|`, the wide columns' weights) are different arithmetic on the same `xa`; both stay.
+  `hnumAW` (`… ≤ aw |ν|`, the wide columns' weights) are different arithmetic on the same `xa`; both stay. Nothing is lost: both are monotone in `xa`, so the exact column value serves both if any `xa0`, `xaW` did.
 * `XA` of `hcurv_of_nodes6` is `n.ell.XA`; `hAf` is one hypothesis for `box_certificate2` and for `hcurv_of_nodes6`.
 * `hnM`, `hy`, `hw` (with the `R′` margin), `hynorm`, `hwnorm`, `homegas`, `hr0`, `hn` are shared. `hw'` (without `R′`) is derived.
 * The radius is `t` (a `ℝ≥0`): `r₂ = t`, so `htr` and `hr₂w : r₂ < wlow` (`t < g.w = wlow`) are derived and not hypotheses. nodes2's `r₂`, `hr₂w`, `harith` go.
