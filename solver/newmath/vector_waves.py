@@ -556,7 +556,10 @@ def score():
         ok = worst <= 0.01 and not missing and not unconv; bad += not ok
         print(f"  [{'ok' if ok else 'FAIL'}] {name}: second harmonic count on {len(have)} rows; growing rows differ by at most {worst:.4f} (bar 0.01), the others by at most {rest:.3f}; growing rows without it {missing}; growing rows not converged {unconv}")
     for D in (3.2, 3.3, 3.4):
-        r = T["l64"][(D, 64)]; d_ = float(r["re"]) - (D - 2) / 2
+        r = T["l64"].get((D, 64))
+        if r is None:
+            bad += 1; print(f"  [FAIL] D {D:g} l 64: no row in vector_waves_l64.csv"); continue
+        d_ = float(r["re"]) - (D - 2) / 2
         ok = abs(d_) <= 0.01 and r["converged"] == "1"; bad += not ok
         print(f"  [{'ok' if ok else 'FAIL'}] D {D:g} l 64: vector rate minus n / 2 = {d_:+.4f} (bar 0.01); at l = 24 it is {float(T['vector'][(D, 24)]['re']) - (D - 2) / 2:+.4f}")
     with open(os.path.join(HERE, "..", "..", "hp", "data", "delta_all.csv"), newline="") as h:
