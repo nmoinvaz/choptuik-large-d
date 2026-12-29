@@ -191,12 +191,24 @@ def frozen(path, l):
     return rows
 
 
+def decay(a, b, ka, kb, T):
+    return float(np.log(max(a, 1) / max(b, 1)) / ((kb - ka) * T)) * (2.0 if mutate == "nonorm" else 1.0)
+
+
+def leak_planted(K0=0.7, T=1.7, bar=1e-3):
+    """counts that fall as exp(-K0 tau) at the half echoes 1, 2, 3, 5 give back K0 through the same formula"""
+    N = [round(4e6 * np.exp(-K0 * k * T)) for k in (1, 2, 3, 5)]; ks = (1, 2, 3, 5); bad = 0
+    for i, j in ((0, 1), (1, 2), (2, 3)):
+        K = decay(N[i], N[j], ks[i], ks[j], T); ok = abs(K / K0 - 1) <= bar; bad += not ok
+        rw.say(f"  [{'ok' if ok else 'FAIL'}] planted K0 {K0}: K_{ks[i]}_{ks[j]} {K:.5f}, relative miss {abs(K / K0 - 1):.1e} (bar {bar:g})")
+    return bad
+
+
 def leak(path):
     """K from the count of rays still inside after 1, 2, 3 and 5 half echoes (light_rays_check.py caught, --rays of them): K_a_b = ln(N_a / N_b) / ((b - a) T_half), T_half = pi / omega;
     lambda_pred = n / 2 - K_3_5 / 2.  K_3_5 is a lower bound when N_5 < 20 (then N_5 is set to 20)"""
     z = np.load(path); om, n = float(z["om"]), float(z["n"]); T = np.pi / om; num = int(OPTS.get("rays", 20000)); lrc.KW.update(halves="5", steps="200")
-    _, row = lrc.caught(path, num); N = [int(v) for v in row[4:8]]; fac = 1.0 if mutate != "nonorm" else 2.0
-    K = lambda a, b, ka, kb: float(np.log(max(a, 1) / max(b, 1)) / ((kb - ka) * T)) * fac
+    _, row = lrc.caught(path, num); N = [int(v) for v in row[4:8]]; K = lambda a, b, ka, kb: decay(a, b, ka, kb, T)
     bound = N[3] < 20; N5 = max(N[3], 20); K35 = K(N[2], N5, 3, 5)
     return [os.path.basename(path)[:-4], f"{n + 2:g}", f"{n:g}", f"{T:.5f}", num, *N, f"{K(N[0], N[1], 1, 2):.4f}", f"{K(N[1], N[2], 2, 3):.4f}", f"{K35:.4f}", int(bound), f"{n / 2 - K35 / 2:.4f}", mutate or ""]
 
@@ -219,6 +231,8 @@ if __name__ == "__main__":
     if cmd == "identity": sys.exit(identity())
     if cmd == "merge": merge(a[0], a[1:]); sys.exit(0)
     if cmd == "leak":
+        bad = leak_planted()
+        if bad: sys.exit(1)
         rows = [leak(p) for p in a]
         if "csv" in OPTS: write(rows, OPTS["csv"], LEAK_HEAD)
         for r in rows: rw.say("  " + ", ".join(f"{h} {v}" for h, v in zip(LEAK_HEAD, r)))
