@@ -28,7 +28,7 @@ Bars, written before the runs (forecast.md of the run folder):
 
 The files beside this script, BGDIR the folder of the sampled backgrounds (raw output of the run):
     ring_waves.py merge ring_waves_rates.csv scan_A.csv scan_B.csv scan_C.csv       the outputs of `scan`
-    ring_waves.py second BGDIR/BG.npz L --at=RE,IM --grids=Nx:M:beta,.. --csv=ring_waves_second.csv
+    ring_waves.py second BGDIR/BG.npz L --at=RE,IM --Ns=80,120 [--delta=0.1] --csv=ring_waves_second.csv [--mutate=a1]
     ring_waves.py area BGDIR/*_D3.[234]000_*.npz --rings=light_rays_rings.csv --csv=ring_waves_area.csv
     ring_waves.py score ring_waves_rates.csv light_rays_rings.csv BGDIR [--mutate=noL]
     ring_waves.py plot ring_waves_rates.csv ring_waves.svg
@@ -305,23 +305,50 @@ def write_rows(rows, path, head):
         w.writerows(rows)
 
 
-# ------------------------------------------------------------------------------------------------ the second method: a collocation pencil on nodes drawn to the ring
+# ------------------------------------------------------------------------------------------------ the second method: the full monodromy on Chebyshev nodes in x
+def cheb_parity(N, l):
+    """the N positive Chebyshev-Lobatto points of [-1, 1] (x = 1 among them, x = 0 not) and d/dx, d2/dx2 there on functions of the parity of x^l"""
+    M = 2 * N - 1; x = np.cos(np.pi * np.arange(M + 1) / M); c = np.ones(M + 1); c[[0, M]] = 2; c *= (-1.0) ** np.arange(M + 1)
+    D = np.outer(c, 1 / c) / (x[:, None] - x[None, :] + np.eye(M + 1)); D -= np.diag(D.sum(1))
+    fold_ = lambda A: A[:N, :N] + (-1.0) ** l * A[:N, :N - 1:-1]
+    return x[:N], fold_(D), fold_(D @ D)
+
+
+def monodromy(bg, l, N, delta=0.0, cfl=2.0):
+    """the eigenvalues lambda of the map over one half echo, all 2 N of them: W_tau = -x W_x + c Pi, Pi_tau = -x Pi_x - Pi + c (W_xx + (1 + (n - 1) a^2) W_x / x - a^2 Lam W / x^2), no condition at x = 1,
+    RK4 on the unit matrix; the step is cfl / (the largest modulus of the eigenvalues of the frozen operator at 9 times).  delta > 0 takes the points through the odd map x = delta sinh(k X), which draws
+    them to the center and keeps the parity"""
+    x, D1, D2 = cheb_parity(N, l)
+    if delta > 0:
+        k = np.arcsinh(1 / delta); d1 = delta * k * np.cosh(k * x); x = delta * np.sinh(k * x); D2 = D2 / d1[:, None] ** 2 - (k * k * x / d1 ** 3)[:, None] * D1; D1 = D1 / d1[:, None]
+    Hc, Ha = bg.at_nodes(x); n = bg.n; T = np.pi / bg.om; Lam = 0.0 if mutate == "noang" else l * (l + n - 1.0); adv = -x[:, None] * D1; Z = np.eye(N)
+
+    def operator(c, a2):
+        if mutate == "a1": a2 = np.ones_like(a2)
+        return np.block([[adv, np.diag(c)], [c[:, None] * (D2 + ((1 + (n - 1) * a2) / x)[:, None] * D1 - np.diag(Lam * a2 / x ** 2)), adv - Z]])
+
+    rho = max(np.abs(np.linalg.eigvals(operator(c, a2))).max() for c, a2 in zip(*bg.series(Hc, Ha, np.linspace(0, T, 9))))
+    ns = int(np.ceil(T * rho / cfl)); h = T / ns; C, A2 = bg.series(Hc, Ha, 0.5 * h * np.arange(2 * ns + 1)); Y = np.eye(2 * N); left = operator(C[0], A2[0])
+    for i in range(ns):
+        mid, right = operator(C[2 * i + 1], A2[2 * i + 1]), operator(C[2 * i + 2], A2[2 * i + 2])
+        k1 = left @ Y; k2 = mid @ (Y + 0.5 * h * k1); k3 = mid @ (Y + 0.5 * h * k2); k4 = right @ (Y + h * k3); Y = Y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4); left = right
+    mu = np.linalg.eigvals(Y); mu = mu[np.abs(mu) > 1e-12]
+    return np.array([fold(z, T) for z in np.log(mu.astype(complex)) / T]), ns
+
+
 def second(path, l):
-    """the eigenvalue nearest --at=re,im of the pencil of mode_wave_grid2.py (class Wave: Fourier in tau, Chebyshev in z = x^2 / (x^2 + beta), no condition at x = 1, shift-and-invert) on each grid of
-    --grids=Nx:M:beta,..; shares with the time-domain solver the background samples and the equations, and no stencil, inner condition or stepper"""
-    sys.path.insert(0, os.path.join(HERE, "..", "inner_conv"))
-    import mode_wave_grid2 as mw                                                                 # takes --mutate=a1 out of sys.argv and applies it to the pencil
-    bg = Bg(path); at = complex(*[float(v) for v in kw["at"].split(",")]); rows = []
-    for grid in kw["grids"].split(","):
-        Nx, M, beta = grid.split(":"); Nx, M, beta = int(Nx), int(M), float(beta); nd = mw.sg.Nodes(Nx, beta)
-        ev, _ = mw.Wave(Nodal(bg, nd, max(192, 8 * M)), "tensor", l, M, "even").eig_shift([at], nev=int(kw.get("nev", 6)))
-        T = np.pi / bg.om; z = fold(min(ev, key=lambda u: abs(fold(u, T) - fold(at, T))), T); d = abs(z - fold(at, T))
-        rows.append([f"{bg.D:.4g}", l, Nx, M, beta, f"{z.real:.6f}", f"{z.imag:.6f}", f"{at.real:.6f}", f"{at.imag:.6f}", f"{d:.2e}", mutate or ""])
-        say(f"  second D {bg.D:.3f} l {l} Nx {Nx} M {M} beta {beta}: {z.real:+.5f} {z.imag:.5f}i, from the time domain's {at.real:+.5f} {at.imag:.5f}i by {d:.1e}")
-    return rows
+    """the monodromy on each N of --Ns=a,b against --at=re,im of the time-domain solver: the nearest eigenvalue within 0.01 and no eigenvalue to its right by more than 0.01.  Shares with that solver the background
+    samples and the equations; not the basis (global polynomials in x against stencils in ln x), the inner condition (parity against x^l ghosts at x_min), the dissipation or the eigenvalue iteration.
+    Returns the rows and the exit code."""
+    bg = Bg(path); at = complex(*[float(v) for v in kw["at"].split(",")]); rows = []; bad = 0; T = np.pi / bg.om; delta = float(kw.get("delta", 0.1))
+    for N in [int(v) for v in kw["Ns"].split(",")]:
+        ev, ns = monodromy(bg, l, N, delta); z = min(ev, key=lambda u: abs(u - fold(at, T))); top = max(ev, key=lambda u: u.real); d = abs(z - fold(at, T)); ok = d <= 0.01 and top.real <= z.real + 0.01; bad += not ok
+        rows.append([f"{bg.D:.4g}", l, N, delta, ns, f"{z.real:.6f}", f"{z.imag:.6f}", f"{at.real:.6f}", f"{at.imag:.6f}", f"{d:.2e}", f"{top.real:.6f}", f"{top.imag:.6f}", int(ok), mutate or ""])
+        say(f"  [{'ok' if ok else 'FAIL'}] D {bg.D:.3f} l {l} N {N}, {ns} steps: nearest {z.real:+.5f} {z.imag:.5f}i, from the time domain's {at.real:+.5f} {at.imag:.5f}i by {d:.1e}; rightmost {top.real:+.5f} {top.imag:.5f}i")
+    return rows, int(bad > 0)
 
 
-SECOND_HEAD = ["D", "l", "Nx", "M", "beta", "re", "im_folded", "re_time_domain", "im_time_domain", "distance", "mutate"]
+SECOND_HEAD = ["D", "l", "N", "delta", "steps", "re", "im_folded", "re_time_domain", "im_time_domain", "distance", "re_rightmost", "im_rightmost", "pass", "mutate"]
 
 
 def ring_phase(path, rings_csv):
@@ -432,9 +459,9 @@ if __name__ == "__main__":
     if a[0] == "score": sys.exit(score(a[1], a[2], a[3]))
     if a[0] == "plot": plot(a[1], a[2]); sys.exit(0)
     if a[0] == "second":
-        rows = second(a[1], int(a[2]))
+        rows, code = second(a[1], int(a[2]))
         if "csv" in kw: write_rows(rows, kw["csv"], SECOND_HEAD)
-        sys.exit(0)
+        sys.exit(code)
     if a[0] == "rates":
         rows = run_rates(a[1], int(a[2]))
         if "csv" in kw: write_rows(rows, kw["csv"], RATE_HEAD)
