@@ -28,7 +28,7 @@ Bars, written before the runs (forecast.md of the run folder):
 
 The files beside this script, BGDIR the folder of the sampled backgrounds (raw output of the run):
     ring_waves.py merge ring_waves_rates.csv scan_A.csv scan_B.csv scan_C.csv       the outputs of `scan`
-    ring_waves.py second BGDIR/BG.npz L --at=RE,IM --Ns=80,120 [--delta=0.1] --csv=ring_waves_second.csv [--mutate=a1]
+    ring_waves.py second BGDIR/BG.npz L --at=RE,IM --grids=140:0.1,200:0.1 --csv=ring_waves_second.csv [--mutate=a1]
     ring_waves.py area BGDIR/*_D3.[234]000_*.npz --rings=light_rays_rings.csv --csv=ring_waves_area.csv
     ring_waves.py score ring_waves_rates.csv light_rays_rings.csv BGDIR [--mutate=noL]
     ring_waves.py plot ring_waves_rates.csv ring_waves.svg
@@ -337,18 +337,22 @@ def monodromy(bg, l, N, delta=0.0, cfl=2.0):
 
 
 def second(path, l):
-    """the monodromy on each N of --Ns=a,b against --at=re,im of the time-domain solver: the nearest eigenvalue within 0.01 and no eigenvalue to its right by more than 0.01.  Shares with that solver the background
-    samples and the equations; not the basis (global polynomials in x against stencils in ln x), the inner condition (parity against x^l ghosts at x_min), the dissipation or the eigenvalue iteration.
-    Returns the rows and the exit code."""
-    bg = Bg(path); at = complex(*[float(v) for v in kw["at"].split(",")]); rows = []; bad = 0; T = np.pi / bg.om; delta = float(kw.get("delta", 0.1))
-    for N in [int(v) for v in kw["Ns"].split(",")]:
-        ev, ns = monodromy(bg, l, N, delta); z = min(ev, key=lambda u: abs(u - fold(at, T))); top = max(ev, key=lambda u: u.real); d = abs(z - fold(at, T)); ok = d <= 0.01 and top.real <= z.real + 0.01; bad += not ok
-        rows.append([f"{bg.D:.4g}", l, N, delta, ns, f"{z.real:.6f}", f"{z.imag:.6f}", f"{at.real:.6f}", f"{at.imag:.6f}", f"{d:.2e}", f"{top.real:.6f}", f"{top.imag:.6f}", int(ok), mutate or ""])
-        say(f"  [{'ok' if ok else 'FAIL'}] D {bg.D:.3f} l {l} N {N}, {ns} steps: nearest {z.real:+.5f} {z.imag:.5f}i, from the time domain's {at.real:+.5f} {at.imag:.5f}i by {d:.1e}; rightmost {top.real:+.5f} {top.imag:.5f}i")
+    """the monodromy on each grid of --grids=N:delta,N:delta against --at=re,im of the time-domain solver.  A grid passes if its nearest eigenvalue is within 0.01 and no eigenvalue that it shares (within 0.02) with
+    the grid before it lies to the right of --at by more than 0.01; a polynomial basis has eigenvalues far to the right that move with the grid, so one grid cannot say which is rightmost.  Shares with
+    the time-domain solver the background samples and the equations; not the basis (global polynomials in x against stencils in ln x), the inner condition (parity against x^l ghosts at x_min), the
+    dissipation or the eigenvalue iteration.  Returns the rows and the exit code."""
+    bg = Bg(path); at = complex(*[float(v) for v in kw["at"].split(",")]); rows = []; bad = 0; T = np.pi / bg.om; before = None
+    for grid in kw["grids"].split(","):
+        N, delta = int(grid.split(":")[0]), float(grid.split(":")[1]); ev, ns = monodromy(bg, l, N, delta); z = min(ev, key=lambda u: abs(u - fold(at, T))); d = abs(z - fold(at, T))
+        shared = [] if before is None else [u for u in ev if np.abs(before - u).min() <= 0.02]; top = max(shared, key=lambda u: u.real) if shared else None
+        ok = bool(d <= 0.01 and (before is None or (top is not None and top.real <= at.real + 0.01))); bad += not ok; before = ev
+        rows.append([f"{bg.D:.4g}", l, N, delta, ns, f"{z.real:.6f}", f"{z.imag:.6f}", f"{at.real:.6f}", f"{at.imag:.6f}", f"{d:.2e}", "" if top is None else f"{top.real:.6f}", "" if top is None else f"{top.imag:.6f}", int(ok), mutate or ""])
+        say(f"  [{'ok' if ok else 'FAIL'}] D {bg.D:.3f} l {l} N {N} delta {delta}, {ns} steps: nearest {z.real:+.5f} {z.imag:.5f}i, from the time domain's {at.real:+.5f} {at.imag:.5f}i by {d:.1e}; rightmost shared "
+            + ("(first grid)" if rows and len(rows) == 1 else "none" if top is None else f"{top.real:+.5f} {top.imag:.5f}i"))
     return rows, int(bad > 0)
 
 
-SECOND_HEAD = ["D", "l", "N", "delta", "steps", "re", "im_folded", "re_time_domain", "im_time_domain", "distance", "re_rightmost", "im_rightmost", "pass", "mutate"]
+SECOND_HEAD = ["D", "l", "N", "delta", "steps", "re", "im_folded", "re_time_domain", "im_time_domain", "distance", "re_rightmost_shared", "im_rightmost_shared", "pass", "mutate"]
 
 
 def ring_phase(path, rings_csv):
