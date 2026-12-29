@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-66 discovery · 804 result · 114 negative · 130 correction · 8 retraction · 70 superseded
+66 discovery · 804 result · 115 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -888,6 +888,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1276"></a>F1276 | 2026-12-29 | A weak test field on the echoing background does not explain why the first two growth rates of solutions 2, 3 and 4 meet: at D 18.06, 24.48 and 30.54, where the solved rates are already real, its pair still swings with squared swing 0.826, 0.700 and 0.640. Its real rate stays 2, the solved one falls to 1.39 to 1.56. The field leaves out the metric's reaction. Two programs agree. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1270"></a>F1270 | 2026-12-29 | Every growing rate of solutions 2 to 5 runs smoothly into its value at infinite D, the offset falling like 1/(D - 2) in 25 of 28 series. No common unit makes the rates of different solutions one chain: the six units fixed beforehand miss by 20% of a step or more on one of two splits, and four chosen afterwards also fail one split. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1258"></a>F1258 | 2026-12-29 | No light ring in solution 1 at D = 4 to 67.74: 20000 random light rays per stored state all fall almost straight in when they live long, and none circles for half of its life (at most 31%). Around a planted ring each does (52 to 95%). A second program finds no closed ray from 552 starts. So the ringing of waves is not set by circling light. x > 1 and D = 10 to 30 are not covered. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1252"></a>F1252 | 2026-12-29 | The bend of the chain of growing rates does not come from the center alone: the center-only calculation bends the other way, with the same average size (1 to 6%) but another shape (up to 46% of the range off at solution 11). Whether the period law's misses are a smooth phase between the solutions is undecided: six solves between them are too noisy. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
