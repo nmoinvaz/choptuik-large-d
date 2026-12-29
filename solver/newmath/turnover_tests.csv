@@ -1,0 +1,12 @@
+rule,threshold,verdict,numbers
+R1,0.02,fails,"n at the leaving point of solutions 2, 3, 4: 17.1, 14, 8.08"
+R2,0.02,fails,"x at the leaving point of solutions 2, 3, 4: 0.117, 0.214, 0.495"
+R3,0.02,fails,"n_leave = A k^(-0.484) from solutions 2, 3 gives 12.2 for solution 4, solved 8.08 (+51%)"
+R4,0.02,undetermined,"solution 5 has no leaving point in its solved range; solution 4 at cone_min 0.885, cone_max 1.93"
+R1,0.05,fails,"n at the leaving point of solutions 2, 3, 4: 10.4, 5.89, 4.6"
+R2,0.05,fails,"x at the leaving point of solutions 2, 3, 4: 0.192, 0.509, 0.87"
+R3,0.05,fails,"n_leave = A k^(-1.401) from solutions 2, 3 gives 3.93 for solution 4, solved 4.6 (-14%)"
+R4,0.05,undetermined,"solution 5 has no leaving point in its solved range; solution 4 at cone_min 5.66, cone_max 27.7"
+R5,x 0.4,fails,"b_3..b_6 = 0.1032, 0.0441, 0.0191, 0.0074; r = 0.430 from 3 to 5 predicts b_6 0.0082, measured 0.0074 (+10.3%)"
+R5,x 0.5,passes,"b_3..b_6 = 0.1000, 0.0418, 0.0180, 0.0071; r = 0.424 from 3 to 5 predicts b_6 0.0076, measured 0.0071 (+7.0%)"
+R5,x 0.6,passes,"b_3..b_6 = 0.1024, 0.0405, 0.0168, 0.0065; r = 0.405 from 3 to 5 predicts b_6 0.0068, measured 0.0065 (+5.1%)"
