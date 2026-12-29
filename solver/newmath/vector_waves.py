@@ -26,6 +26,8 @@ The files beside this script and the commands that write them (from the reposito
     vector_waves.py scan BG --set=m1 --type=test --Ds=3.6,3.55 --ls=.. --csv=OUT.csv; merge solver/newmath/vector_waves_test.csv OUT*.csv
     vector_waves.py scan BG --set=m1 --var=omega --nochecks --Ds=.. --ls=.. --csv=OUT.csv; merge solver/newmath/vector_waves_omega.csv OUT*.csv
     vector_waves.py scan BG --set=m2 --type=test --nochecks --Ds=3.6,3.55 --ls=.. --csv=OUT.csv; merge solver/newmath/vector_waves_test_m2.csv OUT*.csv
+    vector_waves.py rates BG/STATE.npz 64 --csv=OUT.csv; merge solver/newmath/vector_waves_l64.csv OUT*.csv    (D = 3.2, 3.3, 3.4)
+    vector_waves.py rates BG/STATE.npz L --diss=0.5|2 --nochecks --csv=OUT.csv; merge solver/newmath/vector_waves_diss.csv OUT*.csv    (dissipation; the rows of diss 5 are in vector_waves_rates.csv)
     vector_waves.py score                                          writes solver/newmath/vector_waves_ends.csv
     vector_waves.py second BG/STATE.npz L --at=.. --grids=.. --csv=solver/newmath/vector_waves_second.csv
     vector_waves.py exact BG/*.npz --csv=solver/newmath/vector_waves_exact.csv
@@ -295,10 +297,11 @@ EXACT_HEAD = ["state", "D", "l", "var", "rate", "err", "pass", "mutate"]
 
 
 def exact(paths):
-    """psi = x^l, Pi = 0 at l = n solves the vector equation on every background: e^(-n tau) x^l is r^l.  One half echo of the solver must give e^(-n T) x^l and Pi = 0.  Bar 1e-4 of the final state."""
+    """psi = x^l, Pi = 0 at l = n solves the vector equation on every background: e^(-n tau) x^l is r^l.  One half echo of the solver must give e^(-n T) x^l and Pi = 0.  Bar 1e-4 of the final state.
+    No dissipation term: on a solution this fast to decay its error exceeds the bar at D 5 and 6 (--diss=0.5 shows it)."""
     bad = 0; rows = []
     for f in paths:
-        bg = rw.Bg(f); n = bg.n; l = n; g = VGrid(bg, l, float(kw.get("xmin", 0.01)), float(kw.get("dxi", 0.01)), diss=float(kw.get("diss", 0.5)))
+        bg = rw.Bg(f); n = bg.n; l = n; g = VGrid(bg, l, float(kw.get("xmin", 0.01)), float(kw.get("dxi", 0.01)), diss=float(kw.get("diss", 0)))
         lam = -n; psi0 = g.x ** l; xpsi = l * psi0
         if VAR == "psi":
             W0 = psi0[:, None]; P0 = (lam * psi0 + xpsi)[:, None] / bg.series(g.Hc, g.Ha, [0.0])[0].T
@@ -313,7 +316,7 @@ def exact(paths):
 
 
 STORED = {(6, 2): (-1.145, 0.442), (6, 3): (-1.951, 0.989), (5, 2): (-1.042, 0.236), (5, 3): (-1.692, 1.844)}      # proof/A_all_modes_wave_grid.md section 3
-STORED_HEAD = ["D", "l", "stored_re", "stored_im", "pencil_re", "pencil_im", "evolved_error", "fitted_re", "fitted_im", "difference", "pass", "mutate"]
+STORED_HEAD = ["D", "l", "stored_re", "stored_im", "pencil_re", "pencil_im", "evolved_error", "fitted_re", "fitted_im", "difference", "pass", "var", "mutate"]
 
 
 def stored(bgdir):
@@ -339,7 +342,7 @@ def stored(bgdir):
             f1 = np.exp(lam_f * g.T); err = float(np.hypot(np.linalg.norm(W1 - f1 * W0), np.linalg.norm(P1 - f1 * P0)) / np.hypot(np.linalg.norm(f1 * W0), np.linalg.norm(f1 * P0)))
             mu = (np.vdot(W0, W1) + np.vdot(P0, P1)) / (np.vdot(W0, W0) + np.vdot(P0, P0)); fit = np.log(mu) / g.T; fit = fit - 2j * np.pi / g.T * np.round((fit - lam_f).imag / (2 * np.pi / g.T)); fit = fit + (lam - lam_f)
             ok = bool(err <= 5e-3 and abs(fit - lam) <= 5e-3); bad += not ok
-            rows.append([D, l, re0, im0, f"{lam.real:.6f}", f"{lam.imag:.6f}", f"{err:.2e}", f"{fit.real:.6f}", f"{fit.imag:.6f}", f"{abs(fit - lam):.2e}", int(ok), MUT or ""])
+            rows.append([D, l, re0, im0, f"{lam.real:.6f}", f"{lam.imag:.6f}", f"{err:.2e}", f"{fit.real:.6f}", f"{fit.imag:.6f}", f"{abs(fit - lam):.2e}", int(ok), VAR, MUT or ""])
             say(f"  [{'ok' if ok else 'FAIL'}] D {D} l {l}: stored {re0:+.3f} {im0:.3f}i, pencil {lam.real:+.5f} {lam.imag:+.5f}i; evolved one half echo: relative error {err:.1e} (bar 5e-3), "
                 f"fitted rate {fit.real:+.5f} {fit.imag:+.5f}i, difference {abs(fit - lam):.1e} (bar 5e-3)")
     if "csv" in kw: rw.write_rows(rows, kw["csv"], STORED_HEAD)
@@ -484,7 +487,7 @@ def leading(files):
 def tables():
     """the leading rows: vector and test field, first and second harmonic count"""
     test = leading(["ring_waves_rates.csv", "vector_waves_test.csv"])
-    return dict(vector=leading(["vector_waves_rates.csv"]), test=test, vector2=leading(["vector_waves_m2.csv"]), test2=leading(["vector_waves_test_m2.csv"]), omega=leading(["vector_waves_omega.csv"]))
+    return dict(vector=leading(["vector_waves_rates.csv"]), test=test, vector2=leading(["vector_waves_m2.csv"]), test2=leading(["vector_waves_test_m2.csv"]), omega=leading(["vector_waves_omega.csv"]), l64=leading(["vector_waves_l64.csv"]))
 
 
 def growth_end(rows, l):
@@ -500,14 +503,20 @@ def growth_end(rows, l):
     return (D0, re[D0], D1, re[D1], D0 + (D1 - D0) * re[D0] / (re[D0] - re[D1]), rows[(D0, l)]["converged"] == "1" and rows[(D1, l)]["converged"] == "1")
 
 
+PUBLISHED = {2: (-2.30, 1.9), 3: (-3.28, 1.4)}                    # l: (kappa Delta, omega Delta / 2 pi)
+
+
 def score():
     """prints the markdown tables of notes/VECTOR_WAVES.md from the CSVs beside this file and writes vector_waves_ends.csv.  Checks, exit 1 if one fails:
     (a) every growing row is converged, and the second harmonic count of the background gives the same rate within 0.01 where the first grows;
-    (b) at the states with a light ring (D = 3.2, 3.3, 3.4) the vector rate at the largest l is within 0.01 of n / 2, the rate of a short wave on the ring (--mutate=shift moves the vector rates by 1 and must fail);
-    (c) the runs in Omega give the runs in psi within 0.01."""
+    (b) at the states with a light ring (D = 3.2, 3.3, 3.4) the vector rate at l = 64 is within 0.01 of n / 2, the rate of a short wave on the ring;
+    (c) the runs in Omega give the runs in psi within 0.01;
+    (d) at D = 4 the rates are those of the odd perturbations of Martin-Garcia and Gundlach, PRD 59, 064031 (1999), Table I, 800 points: Re lambda Delta within 0.05, and
+        Im lambda Delta / 2 pi within 0.1 of the table's value minus 1.
+    --mutate=shift moves the vector rates by 1 and must fail (b) and (d)."""
     T = tables(); bad = 0
     if MUT == "shift":
-        for r in T["vector"].values():
+        for r in list(T["vector"].values()) + list(T["l64"].values()):
             r["re"] = str(float(r["re"]) + 1.0)
 
     def table(rows, title):
@@ -546,9 +555,16 @@ def score():
         ok = worst <= 0.01 and not missing and not unconv; bad += not ok
         print(f"  [{'ok' if ok else 'FAIL'}] {name}: second harmonic count on {len(have)} rows; growing rows differ by at most {worst:.4f} (bar 0.01), the others by at most {rest:.3f}; growing rows without it {missing}; growing rows not converged {unconv}")
     for D in (3.2, 3.3, 3.4):
-        l = max(l for d, l in T["vector"] if d == D); d_ = float(T["vector"][(D, l)]["re"]) - (D - 2) / 2
-        ok = abs(d_) <= 0.01; bad += not ok
-        print(f"  [{'ok' if ok else 'FAIL'}] D {D:g} l {l}: vector rate minus n / 2 = {d_:+.4f} (bar 0.01)")
+        r = T["l64"][(D, 64)]; d_ = float(r["re"]) - (D - 2) / 2
+        ok = abs(d_) <= 0.01 and r["converged"] == "1"; bad += not ok
+        print(f"  [{'ok' if ok else 'FAIL'}] D {D:g} l 64: vector rate minus n / 2 = {d_:+.4f} (bar 0.01); at l = 24 it is {float(T['vector'][(D, 24)]['re']) - (D - 2) / 2:+.4f}")
+    with open(os.path.join(HERE, "..", "..", "hp", "data", "delta_all.csv"), newline="") as h:
+        Delta = next(float(r["Delta"]) for r in csv.DictReader(h) if float(r["D"]) == 4)
+    for l, (kD, wD) in PUBLISHED.items():
+        r = T["vector"][(4.0, l)]; re_ = float(r["re"]) * Delta; im = float(r["im_folded"]) * Delta / (2 * np.pi)
+        d_ = abs((im - (wD - 1) + 1) % 2 - 1); d2 = abs((-im - (wD - 1) + 1) % 2 - 1)
+        ok = abs(re_ - kD) <= 0.05 and min(d_, d2) <= 0.1 and r["converged"] == "1"; bad += not ok
+        print(f"  [{'ok' if ok else 'FAIL'}] D 4 l {l}: Re lambda Delta {re_:+.3f} against {kD:+.2f} (bar 0.05); Im lambda Delta / 2 pi {im:.3f} against {wD:.1f} - 1 = {wD - 1:.1f}, up to sign and 2: off by {min(d_, d2):.3f} (bar 0.1)")
     both = [k for k in T["omega"] if k in T["vector"]]
     worst = max((abs(float(T["omega"][k]["re"]) - float(T["vector"][k]["re"])) for k in both), default=float("inf"))
     grow = [k for k in both if float(T["vector"][k]["re"]) > 0]
