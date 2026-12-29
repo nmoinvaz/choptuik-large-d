@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-67 discovery · 814 result · 116 negative · 130 correction · 8 retraction · 70 superseded
+67 discovery · 815 result · 116 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -80,6 +80,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1289"></a>F1289 | 2026-12-29 | Proved by hand and in Lean, for formal series in s at finite D: every mode of an echoing solution comes from exactly one test field u through p = D^2 u + k a(u), a(0) = 0, unless its rate is 2 - 2n or 1 - 2n up to a multiple of the echo's frequency; g with g(0) = 0 is then unique. Convergence, regularity at the center and a background with matter are not shown. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1287"></a>F1287 | 2026-12-29 | Proved in Lean: over a field of characteristic 0 with e, s and 1 - e nonzero, the finite-D growth equations of a test field u mapped by p = Df + ka, g = Da + kf/2 are D^2 tau + e R1 and -k D tau/(2(1 - e)) + e R2, with R1 and R2 the 54 and 62 terms derived with sympy. At e = 0 it gives back the shift map of D = infinity. Existence of a background is not covered. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1286"></a>F1286 | 2026-12-29 | At finite D the growth equations are a weak test field's plus the metric's reaction, written out in 54 and 62 terms (checked symbolically). For solution 2 the reaction brings the two lowest swinging rates together: they meet at D 19.23, stay apart at D 18 to 28.5 when the outward-summed response of the metric is left out, and still meet at D 17.5 when the three small terms are. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1285"></a>F1285 | 2026-12-29 | Lean 4: the shift theorem at D = infinity on formal series now holds with its s = 0 conditions proved (sigma not 0, nu not e^h or eps e^h), and on a background that is not zero: for any data phi0, a0 at s = 0 exactly one series background exists, and for phi0 = cos(2 pi tau/T) the map is onto, one to one and keeps multiplicity. Not covered: convergence of the series, a regular center. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
