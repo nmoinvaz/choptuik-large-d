@@ -510,6 +510,13 @@ def free_table():
         out.append(dict(solution=r["solution"], D=r["D"], n=r["n"], omega=r["omega"], abs_A_over_m1=a, free=fr, free_large_omega=flo, A_over_free=a / fr if fr > 0 else float("nan"),
                         A_exp_pi_omega=a * math.exp(math.pi * r["omega"]), abs_sin=sn))
     write_csv(os.path.join(DATA, "horizon_rule_free.csv"), FREE_COLS, out)
+    lo = [o["A_exp_pi_omega"] for o in out if o["omega"] < 2.9]
+    near = [o["A_exp_pi_omega"] for o in out if o["abs_sin"] < 0.3 and o["omega"] < 2.9]
+    far = [o["A_exp_pi_omega"] for o in out if o["abs_sin"] > 0.7 and o["omega"] < 2.9]
+    summ = [dict(what="A e^(pi omega) / |m1|, omega < 2.9, all cases", n=len(lo), mean=np.mean(lo), spread=np.std(lo), minimum=min(lo), maximum=max(lo)),
+            dict(what="the same, |sin(pi n / 2)| < 0.3", n=len(near), mean=np.mean(near) if near else "", spread=np.std(near) if near else "", minimum=min(near, default=""), maximum=max(near, default="")),
+            dict(what="the same, |sin(pi n / 2)| > 0.7", n=len(far), mean=np.mean(far) if far else "", spread=np.std(far) if far else "", minimum=min(far, default=""), maximum=max(far, default=""))]
+    write_csv(os.path.join(DATA, "horizon_rule_free_summary.csv"), ["what", "n", "mean", "spread", "minimum", "maximum"], summ)
     return 0
 
 
