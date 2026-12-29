@@ -382,3 +382,423 @@ def chunk_columns(S, g0, g1):
 
 def make_series(path, J, M, s, mutate=""):
     return Series(path, J, M, s, mutate=mutate)
+
+
+# ---- the blocks on disk, the factorization ------------------------------------------------------------------------------------------------------------------
+
+import mode_dd as mdd
+import mode_hlu as hlu
+
+_SERIES = {}
+
+
+def _chunk_job(job):
+    path, J, M, s, mutate, g0, g1, folder = job
+    key = (path, J, M, s, mutate)
+    if key not in _SERIES:
+        _SERIES.clear(); _SERIES[key] = Series(path, J, M, s, mutate=mutate)
+    S = _SERIES[key]; t0 = time.time()
+    for g, Tg in chunk_columns(S, g0, g1).items():
+        np.save(os.path.join(folder, f"T_{g}.npy"), Tg)
+    return g0, time.time() - t0, S.radius
+
+
+def build(path, J, M, folder, s=None, frac=0.85, procs=1, chunk=8, mutate=""):
+    """the block of A as folder/T_<g>.npy ([4, nb, (J + 1 - first) nb], row block g of T = A^T) and folder/meta.json"""
+    import mode_finite as mf
+    st = mf.State(path)
+    rho = mf.rho_of(st, J)
+    s = float(s) if s else round(frac * min(rho, 1.0), 4)
+    os.makedirs(folder, exist_ok=True)
+    t0 = time.time()
+    jobs = [(path, J, M, s, mutate, g0, min(J + 1, g0 + chunk), folder) for g0 in range(0, J + 1, chunk)]
+    if procs > 1:
+        import multiprocessing as mp
+        with mp.get_context("spawn").Pool(procs) as pool:
+            res = list(pool.imap_unordered(_chunk_job, jobs, 1))
+    else:
+        res = [_chunk_job(j) for j in jobs]
+    for g0, dt, rad in sorted(res):
+        say(f"  chunk {g0}: {dt:.0f} s")
+    no = len(range(-M, M + 1, 2)); nb = 2 * no
+    meta = dict(state=os.path.abspath(path), sha=hashlib.sha256(open(path, "rb").read()).hexdigest(), name=os.path.basename(path)[:-4], D=state_D(path), J=J, M=M, s=s, frac=frac,
+                rho=rho, omega=st.w, no=no, nb=nb, N=nb * (J + 1), mutate=mutate, radius=max(r[2] for r in res), build_seconds=time.time() - t0,
+                chunk_cpu_seconds=sum(r[1] for r in res))
+    json.dump(meta, open(os.path.join(folder, "meta.json"), "w"), indent=1)
+    say(f"built {folder}: N {meta['N']}, {meta['build_seconds']:.0f} s wall, {meta['chunk_cpu_seconds']:.0f} s cpu in the chunks, ball radius {meta['radius']:.1e}")
+    return meta
+
+
+class Pencil:
+    """A + lam of a built block as T = (A + lam)^T by row blocks, for multidouble's HessenbergCLu"""
+
+    def __init__(s, folder):
+        s.folder = folder; s.meta = json.load(open(os.path.join(folder, "meta.json")))
+        s.J, s.M, s.nb, s.N, s.omega = s.meta["J"], s.meta["M"], s.meta["nb"], s.meta["N"], s.meta["omega"]
+
+    def rows(s, g, z4, bcol=None, brow=None):
+        J, nb, N = s.J, s.nb, s.N
+        border = 0 if bcol is None else 1
+        if g == J + 1:
+            out = np.zeros((4, 1, N + 1))
+            out[0, 0, :N], out[2, 0, :N] = brow.real, brow.imag
+            return list(out)
+        first = max(g - 1, 0); nj = J + 1 - first
+        T = np.load(os.path.join(s.folder, f"T_{g}.npy"))
+        out = np.zeros((4, nb, nj * nb + border)); out[:, :, :nj * nb] = T
+        q = np.arange(nb); c = (g - first) * nb + q
+        re = _f(md.add, out[0, q, c], out[1, q, c], np.full(nb, z4[0]), np.full(nb, z4[1]))
+        im = _f(md.add, out[2, q, c], out[3, q, c], np.full(nb, z4[2]), np.full(nb, z4[3]))
+        out[0, q, c], out[1, q, c], out[2, q, c], out[3, q, c] = re[0], re[1], im[0], im[1]
+        if border:
+            out[0, :, -1], out[2, :, -1] = bcol[g * nb:(g + 1) * nb].real, bcol[g * nb:(g + 1) * nb].imag
+        return list(out)
+
+    def factor(s, z4, bcol=None, brow=None, keep=True):
+        border = 0 if bcol is None else 1
+        return hlu.HessDD(md.HessenbergCLu(lambda g: s.rows(g, z4, bcol, brow), s.nb, s.J + 1, border, keep, "none"))
+
+    def mul(s, z4, x):
+        """(A + lam) x in double-double, x four arrays of length N"""
+        nb, J, N = s.nb, s.J, s.N
+        y = [np.zeros(N) for _ in range(4)]
+        for g in range(J + 1):
+            R = s.rows(g, z4); lo = max(g - 1, 0) * nb
+            c = mdd.mv([np.ascontiguousarray(r.T) for r in R], [v[g * nb:(g + 1) * nb] for v in x])
+            new = mdd.cadd([v[lo:] for v in y], c)
+            for v, w in zip(y, new):
+                v[lo:] = w
+        return y
+
+    def dense(s):
+        """A of complex128 (the hi parts), for float64 eigenvalues of small blocks"""
+        nb, J, N = s.nb, s.J, s.N
+        A = np.zeros((N, N), complex)
+        for g in range(J + 1):
+            first = max(g - 1, 0); T = np.load(os.path.join(s.folder, f"T_{g}.npy"))
+            A[first * nb:, g * nb:(g + 1) * nb] = (T[0] + T[1] + 1j * (T[2] + T[3])).T
+        return A
+
+
+def dd_complex(z):
+    return [z.real, 0.0, z.imag, 0.0]
+
+
+def dd_value(z4):
+    return complex(z4[0] + z4[1], z4[2] + z4[3])
+
+
+def dd_shift(z4, dz):
+    re = md.add(np.array([z4[0]]), np.array([z4[1]]), np.array([dz.real]), np.zeros(1))
+    im = md.add(np.array([z4[2]]), np.array([z4[3]]), np.array([dz.imag]), np.zeros(1))
+    return [float(re[0][0]), float(re[1][0]), float(im[0][0]), float(im[1][0])]
+
+
+def cfrom_(v):
+    return [v.real.copy(), np.zeros(len(v)), v.imag.copy(), np.zeros(len(v))]
+
+
+def ctop_(a):
+    return a[0] + 1j * a[2]
+
+
+def newton(P, lam, x0=None, steps=40, seed=5):
+    """a root of det(A + lam) as the eigenpair (A + lam) x = 0, w^H x = 1 by Newton: the residual in double-double, the correction from the bordered matrix
+    [[A + lam, x], [w^H, 0]] (lam' = 1 for this pencil), chord until the steps stop falling.  x0: a start vector, else inverse iteration at lam.
+    Returns dict(lam, z4, size of the last step, relative residual, factorizations, steps)"""
+    N = P.N; z4 = dd_complex(complex(lam)); nf = 0
+    if x0 is None:
+        f0 = P.factor(z4, keep=True); nf += 1
+        rng = np.random.default_rng(seed)
+        x = rng.standard_normal(N) + 1j * rng.standard_normal(N)
+        for _ in range(4):
+            x = f0.solve_t(x); x /= np.linalg.norm(x)
+        del f0
+    else:
+        x = np.asarray(x0, complex)
+    xd = cfrom_(x / np.linalg.norm(x))
+    w = ctop_(xd) / np.vdot(ctop_(xd), ctop_(xd)).real
+    f, last, size, ratio, hist, bad, resid = None, np.inf, np.inf, 0.0, [], 0, np.inf
+    it = 0
+    for it in range(steps):
+        r = P.mul(z4, xd)
+        nr = complex(np.vdot(w, ctop_(xd)) - 1)
+        rhs = np.concatenate([-ctop_(r), [-nr]])
+        if f is None or ratio > 0.1:
+            f = P.factor(z4, w.conj(), ctop_(xd), keep=True); nf += 1
+        sol = f.solve_t(rhs)
+        if not np.all(np.isfinite(sol)):
+            f = None; ratio = 1.0
+            continue
+        dz = sol[N]
+        if abs(dz) > 0.1:
+            sol = sol * (0.1 / abs(dz)); dz = sol[N]
+        xd = mdd.cadd(xd, cfrom_(sol[:N]))
+        z4 = dd_shift(z4, dz)
+        size = abs(dz); ratio = size / last if np.isfinite(last) else 0.0
+        hist.append(size)
+        resid = float(np.linalg.norm(ctop_(r)) / np.linalg.norm(ctop_(xd)))
+        if size < 1e-27 or (size > last / 2 and size < 1e-20 and it > 2):
+            break
+        bad = bad + 1 if it >= 2 and size > 1e-4 and size > last / 2 else 0
+        if bad >= 2:
+            break
+        if ratio > 0.1 and size > 1e-6:
+            f = None
+        last = size
+        if size > 1e-6 and it < 6:
+            x64 = ctop_(xd); w = x64 / np.vdot(x64, x64).real
+            f = None
+    return dict(lam=dd_value(z4), z4=z4, size=size, resid=resid, nfact=nf, steps=it + 1, sizes=hist, x=ctop_(xd))
+
+
+def around(P, sigma, count=8, basis=40, tol=1e-10):
+    """the `count` eigenvalues of A + lam nearest to sigma by Arnoldi's method on the inverse of A + sigma, solved by the double-double LU: (lam, vector)"""
+    from scipy.sparse.linalg import LinearOperator, eigs
+    f = P.factor(dd_complex(complex(sigma)), keep=True)
+    op = LinearOperator((P.N, P.N), matvec=f.solve_t, dtype=complex)
+    mu, V = eigs(op, k=count, ncv=min(basis, P.N - 1), which="LM", tol=tol, v0=np.random.default_rng(1).standard_normal(P.N) + 0j)
+    return [(complex(sigma - 1 / m), V[:, i]) for i, m in enumerate(mu)]
+
+
+# ---- spectrum and winding -----------------------------------------------------------------------------------------------------------------------------------
+
+LINE, TOP = -0.1, 1.05
+_P = {}
+
+
+def _pen(folder):
+    if folder not in _P:
+        _P.clear(); _P[folder] = Pencil(folder)
+    return _P[folder]
+
+
+def in_window(lam, w, line=LINE, top=TOP, pad=0.0):
+    return lam.real > line - pad and abs(lam.imag) <= top * w + pad
+
+
+def _arnoldi_job(a):
+    folder, sigma, count, basis = a
+    return [(lam, v) for lam, v in around(_pen(folder), sigma, count, basis)]
+
+
+def _newton_job(a):
+    folder, lam, x0 = a
+    r = newton(_pen(folder), lam, x0)
+    r.pop("x")
+    return r
+
+
+def mirror(x, P):
+    """the eigenvector of conj(lam) from that of lam: (R x)_mu = conj(x_-mu) in each (power, y or z) block"""
+    return np.conj(np.asarray(x).reshape(P.J + 1, 2, P.nb // 2)[:, :, ::-1]).reshape(-1)
+
+
+def _mirror_job(a):
+    folder, lam, x0 = a
+    P = _pen(folder)
+    r = newton(P, np.conj(lam), mirror(x0, P))
+    r.pop("x")
+    return r
+
+
+def _phase_job(a):
+    folder, z = a
+    f = _pen(folder).factor(dd_complex(complex(z)), keep=False)
+    return z, complex(f.logdet())
+
+
+def _key(z):
+    return (round(z.real, 10), round(z.imag, 10))
+
+
+def winding(folder, a, b, c, d, h0, pool, cache):
+    """the winding of det(A + lam) round the rectangle Re a..b, Im c..d: the phases of the double-double LU's determinant at points spaced h0 (longer where Re lam is large), the
+    points of every round evaluated in the pool, a step halved until the phase moves by at most 0.8"""
+    P4 = [a + 1j * c, b + 1j * c, b + 1j * d, a + 1j * d, a + 1j * c]; edges = []
+    for p, q in zip(P4, P4[1:]):
+        t = [0.0]
+        while t[-1] < 1:
+            t.append(min(1.0, t[-1] + max(h0, 0.06 * (p + t[-1] * (q - p)).real) / abs(q - p)))
+        edges.append((p, q, t))
+    while True:
+        need = {}
+        for p, q, t in edges:
+            for tt in t:
+                z = p + tt * (q - p)
+                if _key(z) not in cache:
+                    need[_key(z)] = z
+        if need:
+            jobs = [(folder, z) for z in need.values()]
+            for z, ld in (pool.imap_unordered(_phase_job, jobs, 1) if pool else map(_phase_job, jobs)):
+                cache[_key(z)] = np.exp(1j * ld.imag)
+        split = False; tot = 0.0; worst = 0.0
+        for p, q, t in edges:
+            k = 1
+            while k < len(t):
+                z0, z1 = p + t[k - 1] * (q - p), p + t[k] * (q - p)
+                ang = float(np.angle(cache[_key(z1)] / cache[_key(z0)]))
+                if abs(ang) > 0.8 and t[k] - t[k - 1] > 1e-4:
+                    t.insert(k, (t[k - 1] + t[k]) / 2); split = True; k += 2
+                else:
+                    tot += ang; worst = max(worst, abs(ang)); k += 1
+        if not split:
+            return tot / (2 * np.pi), len(cache), worst
+
+
+def parse_list(txt):
+    return [complex(v.replace("i", "j")) for v in txt.split(",") if v]
+
+
+def starts_from(path):
+    d = json.load(open(path))
+    lst = d["list"] if isinstance(d, dict) else d
+    return [complex(a, b) for a, b in lst]
+
+
+def order(lst):
+    return sorted(lst, key=lambda z: (-round(z.real, 9), -z.imag))
+
+
+def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=0.3, mirror_all=True):
+    P = _pen(folder); meta = P.meta; w = meta["omega"]
+    pool = None
+    if procs > 1:
+        import multiprocessing as mp
+        pool = mp.get_context("spawn").Pool(procs)
+    pm = pool.map if pool else map
+    t0 = time.time()
+    cand = []
+    for lam, v in sum(pm(_arnoldi_job, [(folder, sg, count, basis) for sg in shifts]), []):
+        if in_window(lam, w, pad=pad) and not any(abs(lam - c[0]) < 1e-3 for c in cand):
+            cand.append((lam, v))
+    say(f"  Arnoldi from {len(shifts)} shifts: {len(cand)} candidates in the window, {time.time() - t0:.0f} s")
+    res = pm(_newton_job, [(folder, lam, v) for lam, v in cand])
+    roots = []
+    for r in res:
+        if r["size"] < 1e-12 and not any(abs(r["lam"] - q["lam"]) < 1e-8 for q in roots):
+            roots.append(r)
+        elif r["size"] >= 1e-12:
+            say(f"  Newton from {r['lam']:.6f} did not converge (last step {r['size']:.1e}, residual {r['resid']:.1e})")
+    if mirror_all:
+        vec = {id(r): v for r, (lam, v) in zip(res, cand)}
+        todo = [(folder, r["lam"], vec[id(r)]) for r in roots if r["lam"].imag > 1e-9]
+        for r in pm(_mirror_job, todo):
+            if r["size"] < 1e-12 and not any(abs(r["lam"] - q["lam"]) < 1e-8 for q in roots):
+                roots.append(r)
+            elif r["size"] >= 1e-12:
+                say(f"  mirror Newton from {r['lam']:.6f} did not converge (last step {r['size']:.1e})")
+    roots = [r for r in roots if in_window(r["lam"], w)]
+    roots.sort(key=lambda r: (-round(r["lam"].real, 9), -r["lam"].imag))
+    lst = [r["lam"] for r in roots]
+    known = {k: min(abs(z - k) for z in lst) if lst else None for k in (0.0, 1.0)}
+    say(f"  {len(lst)} roots in the window, {time.time() - t0:.0f} s; known modes off by 0: {known[0.0]:.1e}, 1: {known[1.0]:.1e}")
+    for i, r in enumerate(roots):
+        say(f"   {i:2d}  {r['lam'].real:.12f} {r['lam'].imag:+.12f}i   step {r['size']:.0e}  resid {r['resid']:.0e}  factorizations {r['nfact']}")
+    wind = {}
+    if walk:
+        R = max(6.5, max(z.real for z in lst) + 1.0); cache = {}
+        for h0 in walk:
+            t1 = time.time(); k, pts, worst = winding(folder, LINE, R, -TOP * w, TOP * w, h0, pool, cache)
+            wind[str(h0)] = [k, pts, worst]
+            say(f"  winding along Re {LINE}..{R}, Im +-{TOP} omega, step {h0}: {k:+.6f} ({pts} points, largest phase step {worst:.2f}), list {len(lst)}, {time.time() - t1:.0f} s")
+    if pool:
+        pool.close(); pool.join()
+    rec = dict(meta=meta, list=[[z.real, z.imag] for z in lst], list_dd=[r["z4"] for r in roots], steps=[r["size"] for r in roots], resid=[r["resid"] for r in roots],
+               known=known, winding=wind, seconds=time.time() - t0)
+    if out:
+        json.dump(rec, open(out, "w"), indent=1)
+    return rec
+
+
+# ---- checks ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+DEFAULT_STATE = os.path.expanduser("~/Source/rawpush-rt3/I1326-ninth-mm5/newton/nodes/s3b/s3_D24.4812_M33_J160_a0.08.txt")
+
+
+def compare_f64(path, J, M, s, folder):
+    """the largest entry-wise difference of the block on disk from mode_finite.Pencil's float64 A, over the largest entry"""
+    import mode_finite as mf
+    st = mf.State(path); Jn = J + 1; P = Pencil(folder); no = len(range(-M, M + 1, 2))
+    perm = np.array([(pt * Jn + j) * no + i for j in range(Jn) for pt in (0, 1) for i in range(no)])
+    Af = mf.Pencil(st, J, M, s).A[np.ix_(perm, perm)]; A = P.dense()
+    return float(np.abs(A - Af).max() / np.abs(Af).max())
+
+
+def check(path, J, M, mutate="", tol=1e-14, procs=1):
+    """the block against float64's operator, against itself at doubled precision, its known modes, and the winding against a dense float64 list (--mutate=term|f64|drop)"""
+    import tempfile
+    import mode_finite as mf
+    import scipy.linalg as sl
+    st = mf.State(path); rho = mf.rho_of(st, J); s = round(0.85 * min(rho, 1.0), 4); w = st.w
+    base = os.environ.get("MODE_FINITE_DD_TMP") or tempfile.mkdtemp(prefix="mfdd_check_")
+    fa = os.path.join(base, "a"); fb = os.path.join(base, "b")
+    say(f"{os.path.basename(path)}: D {state_D(path)}, block J {J} M {M}, s {s}, mutation '{mutate}'")
+    mut = mutate if mutate in ("term", "f64") else ""
+    build(path, J, M, fa, s=s, procs=procs, mutate=mut)
+    ok = True
+    d = compare_f64(path, J, M, s, fa)
+    flag = d <= tol; ok &= flag
+    say(f"  (a) block against mode_finite.Pencil.A, largest difference / largest entry: {d:.1e}  limit {tol:.0e}  {'ok' if flag else 'FAIL'}")
+    old = _SERIES.pop((path, J, M, s, mut), None)
+    S2 = Series(path, J, M, s, prec=max(512, 2 * int(3.33 * (60 + 0.5 * J))))
+    os.makedirs(fb, exist_ok=True)
+    for g, Tg in chunk_columns(S2, 0, J + 1).items():
+        np.save(os.path.join(fb, f"T_{g}.npy"), Tg)
+    json.dump(json.load(open(os.path.join(fa, "meta.json"))), open(os.path.join(fb, "meta.json"), "w"))
+    worst = 0.0
+    for g in range(J + 1):
+        Ta = np.load(os.path.join(fa, f"T_{g}.npy")); Tb = np.load(os.path.join(fb, f"T_{g}.npy"))
+        da = Ta[0] + 1j * Ta[2]; db = Tb[0] + 1j * Tb[2]
+        lo = (Ta[1] - Tb[1]) + 1j * (Ta[3] - Tb[3])
+        worst = max(worst, float(np.abs(lo + (da - db)).max() / np.abs(db).max()))
+    flag = worst <= 1e-28; ok &= flag
+    say(f"  (b) block at {S2.prec} bits, unmutated, against the block, largest difference / largest entry: {worst:.1e}  limit 1e-28  {'ok' if flag else 'FAIL'}")
+    P = Pencil(fa); A = P.dense()
+    ev = sl.eigvals(-A, check_finite=False)
+    lst = np.array(order([z for z in ev if in_window(z, w)]))
+    ref = np.array(order([z for z in lst]))
+    if mutate == "drop":
+        lst = lst[1:]
+    R = max(6.5, float(lst.real.max()) + 1.0); cache = {}
+    k, pts, worst = winding(fa, LINE, R, -TOP * w, TOP * w, 0.5, None, cache)
+    flag = abs(k - len(lst)) < 0.05; ok &= flag
+    say(f"  (c) winding of det round Re {LINE}..{R:.2f}, Im +-{TOP} omega at step 0.5: {k:+.4f} ({pts} points) against the float64 list's {len(lst)}  {'ok' if flag else 'FAIL'}")
+    z = min(ref, key=lambda q: abs(q))
+    r = newton(P, complex(z))
+    flag = r["size"] < 1e-12 and abs(r["lam"] - z) < 1e-6; ok &= flag
+    say(f"  (d) Newton from float64's eigenvalue {z:.8f}: {r['lam']:.14f}, last step {r['size']:.1e}, residual {r['resid']:.1e}, {r['nfact']} factorizations  {'ok' if flag else 'FAIL'}")
+    kn = {kk: min(abs(q - kk) for q in lst) for kk in (0.0, 1.0)}
+    flag = "known_tol" not in kw or max(kn.values()) < float(kw["known_tol"]); ok &= flag
+    say(f"  (e) known modes 0 and 1 of the float64 list off by {kn[0.0]:.1e} and {kn[1.0]:.1e}" + (f", limit {kw['known_tol']}  {'ok' if flag else 'FAIL'}" if "known_tol" in kw else " (no limit set)"))
+    say(("PASS" if ok else "FAIL") + (f" (mutation {mutate})" if mutate else ""))
+    return 0 if ok else 1
+
+
+def main():
+    argv = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if not argv:
+        print(__doc__); return 2
+    cmd = argv[0]; procs = int(kw.get("procs", 1))
+    if cmd == "build":
+        build(argv[1], int(kw["J"]), int(kw["M"]), kw["out"], s=kw.get("s"), frac=float(kw.get("frac", 0.85)), procs=procs, chunk=int(kw.get("chunk", 8)), mutate=kw.get("mutate", ""))
+        return 0
+    if cmd == "check":
+        return check(argv[1] if len(argv) > 1 else DEFAULT_STATE, int(kw.get("J", 12)), int(kw.get("M", 9)), kw.get("mutate", ""), procs=procs)
+    if cmd == "spectrum":
+        folder = argv[1]; shifts = [0.5 + 0j]
+        if "list" in kw:
+            shifts += [z for z in starts_from(kw["list"]) if z.imag > -1e-6]
+        if "shifts" in kw:
+            shifts += parse_list(kw["shifts"])
+        dedup = []
+        for z in shifts:
+            if all(abs(z - q) > float(kw.get("merge", 0.3)) for q in dedup):
+                dedup.append(z)
+        spectrum(folder, dedup, procs, int(kw.get("count", 4)), int(kw.get("basis", 40)), [float(v) for v in kw["walk"].split(",")] if "walk" in kw else (), kw.get("out"))
+        return 0
+    print(__doc__); return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
