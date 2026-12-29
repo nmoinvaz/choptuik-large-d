@@ -13,7 +13,9 @@ F_e and A' are five-point differences in e of the two operators at the fixed D =
                                                              `dot_slope.py table STATEDIR --csv=solver/newmath/dot_slope.csv`
     dot_slope.py second STATEDIR --csv=FILE [--solutions=]   a1 and a2 from eigenvalues on backgrounds solved at e = +-h, +-2h; solver/newmath/dot_slope_second.csv is written by
                                                              `dot_slope.py second STATEDIR --csv=solver/newmath/dot_slope_second.csv`
-    dot_slope.py check STATE [--states=DIR] [--mutate=nox1|x1|sign|explicit]      the checks of notes/DOT_SLOPE.md 3; exit 1 when one fails
+    dot_slope.py cone STATEDIR --csv=FILE [--solutions=]     x = mean of 2 (dphi/d ln r)^2 on the light cone to second order, x = x1 e + x2 e^2; solver/newmath/dot_slope_cone.csv is written by
+                                                             `dot_slope.py cone STATEDIR --csv=solver/newmath/dot_slope_cone.csv`
+    dot_slope.py check STATE [--states=DIR] [--mutate=nox1|x1|sign|explicit|x2]   the checks of notes/DOT_SLOPE.md 3; exit 1 when one fails
 
 STATE is nK.txt at D = infinity, STATEDIR holds n1.txt .. n7.txt (the raw-data repository's folder I1326-slopeproof-sprite, states/); --states=DIR holds the finite-D states sK_D..txt
 of the same solutions.  float64 and complex128 only."""
@@ -175,6 +177,59 @@ def differences(b, mm, x1, guess, h=H2):
     return d1(lam), d2(lam) / 2, d1(w), d2(w) / 2
 
 
+def cone(b, x1):
+    """(x1, x2) of x = x1 e + x2 e^2 on the light cone u = e x_h(theta)^2, w x_h' = x_h - c, from the values at u = 0.  There dc/du = Y0^2/4 and x_h = 1 + e s with w s' = s - Y0^2/4,
+    and the mean is over ln r, which gives the weight 1 - e w s'"""
+    K, G = (b.M + 1) // 2, 4 * b.M + 8
+    th = np.pi * np.arange(G) / G
+    m = np.arange(1, b.M + 1, 2)
+    ex = np.exp(1j * np.outer(th, m))
+    coef = lambda x: (lambda z: z[..., 0] + 1j * z[..., 1])(x[:-1].reshape(2, b.J + 1, K, 2))[:, 0]        # [part, i], the values at u = 0
+    c0, c1, w = coef(b.x0), coef(x1), b.omega
+    Y, Z, Y1 = (2 * (ex @ c).real for c in (c0[0], c0[1], c1[0]))
+    dZ = 2 * (ex @ (1j * m * c0[1])).real
+    Yu = (2 * Z + w * dZ - Y ** 3 / 2) / 2                                                                  # dY/du at u = 0
+    f = np.fft.rfft(Y ** 2 / 4)
+    k = 2 * np.arange(len(f))
+    s = np.fft.irfft(f / (1 - 1j * k * w), G)
+    if MUT == "x2":
+        Y1 = 0 * Y1
+    return float(np.mean(Y ** 2) / 2), float(np.mean(s * Y ** 2 / 2 + Y ** 4 / 8 + Y * (Yu + Y1 - Z)))
+
+
+CONE_HEAD = ["solution", "block", "J", "M", "x1", "x2", "state_sha256_16"]
+
+
+def cone_csv_rows(path, sol):
+    rows = []
+    for tag, (J, M) in blocks(sol).items():
+        b = Back(path, J, M)
+        v = cone(b, b.x1())
+        rows.append([sol, tag, b.J, b.M, f"{v[0]:.8f}", f"{v[1]:.6f}", b.sha])
+        say(",".join(str(v) for v in rows[-1]))
+    return rows
+
+
+def cone_against_states(b, sdir, x1c):
+    """x(D) of the stored states of largest D, by solver/cauchy/cone_states.py (its own recursion for c and its own light cone), and (x(D) - x1 e)/e^2 extrapolated in e"""
+    sys.path.insert(0, os.path.join(ROOT, "solver", "cauchy"))
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import cone_states as C
+    sys.argv = argv
+    C.gmpy2.get_context().precision = C.BITS
+    fin = finite_states(sdir, b.sol)
+    Ds = sorted(fin, reverse=True)[:4]
+    q = []
+    for D in Ds:
+        m = C.field(fin[D], 64)[2]
+        x = float(sum(2 * v * v for v in m) / len(m))
+        e = 1 / (D - 2)
+        q.append((x - x1c * e) / e ** 2)
+    es = [1 / (D - 2) for D in Ds]
+    lim = {n: float(np.linalg.solve(np.vander(es[:n], n, increasing=True), np.array(q[:n]))[0]) for n in (3, len(Ds))}
+    return dict(D=Ds, q=q, lim=lim)
+
+
 def blocks(sol):
     return BLOCKS_HIGH.get(sol, BLOCKS)
 
@@ -306,7 +361,7 @@ def check():
     miss = max(abs(a1[i] - d1[i]) / abs(d1[i]) for i in grow)
     ck("every growing rate against the eigenvalues on solved backgrounds", miss < 1e-6, f"largest relative miss {miss:.1e} < 1e-6 (omega1 {abs(x1[-1] / w1 - 1):.1e})")
     if len(grow) > 1:
-        gap = min(abs(a1[i] - bare[i]) / abs(a1[i] - 0) for i in grow[1:]) if MUT != "nox1" else 0.0
+        gap = min(abs(a1[i] - bare[i]) / abs(a1[i]) for i in grow[1:]) if MUT != "nox1" else 0.0
         ck("x1 left out misses the pairs", gap > 0.02, f"smallest relative change of a pair's a1 {gap:.2f} > 0.02; the front changes by {abs(a1[0] - bare[0]):.1e}")
     if "states" in OPT:
         r = x1_against_states(path, OPT["states"], J, M)
@@ -314,6 +369,13 @@ def check():
         ck("x1 against the stored states of largest D", r["lim"][n] < 2e-4 and r["lim"][n] < r["miss"][0] / 10 and r["omega"][n] < 1e-4,
            f"D {', '.join(f'{v:g}' for v in r['D'])}: relative miss of (x(D) - x(inf))/e {', '.join(f'{v:.2e}' for v in r['miss'])}; extrapolated in e from 2 and {n} of them "
            f"{r['lim'][2]:.1e}, {r['lim'][n]:.1e} (bar 2e-4); omega1 {r['omega'][2]:.1e}, {r['omega'][n]:.1e}")
+    if "states" in OPT:
+        v = cone(b, x1)
+        r = cone_against_states(b, OPT["states"], v[0])
+        n = len(r["D"])
+        miss = abs(r["lim"][n] / v[1] - 1)
+        ck("x2 of the light cone against the stored states", miss < 1e-3, f"x1 {v[0]:.6f}, x2 {v[1]:+.4f}; (x(D) - x1 e)/e^2 {', '.join(f'{q:+.2f}' for q in r['q'])}, extrapolated from 3 and {n} "
+           f"{r['lim'][3]:+.4f}, {r['lim'][n]:+.4f}: relative miss {miss:.1e} < 1e-3")
     say(("PASS" if not bad else f"{bad} FAILED") + f"  [{time.time() - t:.0f} s]")
     return bad
 
@@ -328,6 +390,8 @@ if __name__ == "__main__":
         run_slopes()
     elif cmd == "table":
         write_csv(TABLE_HEAD, table_rows)
+    elif cmd == "cone":
+        write_csv(CONE_HEAD, cone_csv_rows)
     elif cmd == "second":
         write_csv(SECOND_HEAD, second_rows)
     else:
