@@ -4,9 +4,9 @@ Can light keep circling there? These pictures follow rays of light on the stored
 pictures to [LIGHT_RAYS.md](LIGHT_RAYS.md), section 3a, and solve nothing anew. Everything here is *numerical evidence*.
 [light_movie.py](../solver/newmath/light_movie.py) draws it.
 
-![Twelve rays at D = 3.5, as the solution is and with the echo averaged out](../solver/newmath/light_movie_35.svg)
-
 ![The same twelve rays at D = 3.4, 3.5 and 3.8](../solver/newmath/light_movie_three.svg)
+
+![Twelve rays at D = 3.5, as the solution is and with the echo averaged out](../solver/newmath/light_movie_35.svg)
 
 ![Of 2000 rays, how many are still inside after 1 to 5 half echoes](../solver/newmath/light_stay.svg)
 
@@ -16,16 +16,8 @@ Each is the flat slice through the center in the shrinking coordinates x = r/(�
 x = 1, and a ray that crosses it does not come back. The drawn distance from the center goes as √x. Time runs in half
 echoes: the metric repeats after half of the echo period Δ.
 
-**D = 3.5, the first movie.** Twelve rays start at one point of the averaged ring, within 2.5° of its direction.
-
-| panel | rays gone | turns made |
-|---|---|---|
-| as the solution is | all twelve, between 1.83 and 2.02 half echoes | 1.5 to 1.7 |
-| echo averaged out | none in the 6 half echoes shown | 5.8 |
-
-With the echo no ray makes two turns before it leaves.
-
-**Three dimensions, the second movie.** The same twelve rays, started on the closed ray of D = 3.4, with the echo.
+**Three dimensions, the first movie.** Twelve rays, started on the closed ray of D = 3.4, with the echo.
+Nothing is averaged.
 
 | D | rays gone | turns made |
 |---|---|---|
@@ -37,32 +29,49 @@ At D = 3.5 the rays are not nearly held: they stay only 0.6 half echoes longer t
 depends on the moment of the echo at which they start. All here start at τ = 0, where the closed ray of D = 3.4 was
 found.
 
+**D = 3.5, the second movie.** Twelve rays start at one point of an averaged ring, within 2.5° of its direction.
+The average is one of the seven below.
+
+| panel | rays gone | turns made |
+|---|---|---|
+| as the solution is | all twelve, between 1.83 and 2.02 half echoes | 1.5 to 1.7 |
+| echo averaged out | none in the 6 half echoes shown | 5.8 |
+
+With the echo no ray makes two turns before it leaves.
+
 **2000 rays, the still picture.** They start as in `light_rays_check.py caught`: x from 0.005 to 0.6, any direction,
 any moment of the echo. [light_movie_counts.csv](../solver/newmath/light_movie_counts.csv) goes to 20 half echoes. With
 the echo, rays are left after 20 half echoes at D = 3.4 and 3.45 and none from D = 3.475 up.
 
 ## "Averaged out" depends on what is averaged
 
+Whether a ring is left at D = 3.5 depends on the average. The average that follows from the ray equations has none.
+
 The metric has two functions: the stretch of distances a and the clock rate α. Their ratio c = α/a is the speed of
-light. Holding each at a mean over one echo can be done in more than one way, and the answers differ. In both ways
-below the slope of α is the slope of the averaged α itself
-([light_movie_rings.csv](../solver/newmath/light_movie_rings.csv)). x of the stable closed ray:
+light. Holding the metric at a mean over one echo can be done in more than one way. A ring of a metric that does not
+change is a minimum of α²/x² − a². With y = x p_x/L a ray has the energy y + (c/x) √(y² + a²) per unit of
+its angular momentum, and first-order averaging of the ray equations averages that energy at fixed x and y. x of the
+stable closed ray ([light_movie_averages.csv](../solver/newmath/light_movie_averages.csv)); at D = 3.8 no way has one:
 
-| D | a and c averaged | a and α averaged |
-|---|---|---|
-| 3.4 | 0.0508 | 0.0572 |
-| 3.45 | 0.0608 | 0.0698 |
-| 3.475 | 0.0667 | 0.0786 |
-| 3.5 | 0.0740 | none |
-| 3.55, 3.6, 3.8 | none | none |
+| what is averaged | 3.4 | 3.45 | 3.475 | 3.5 | 3.55 | 3.6 |
+|---|---|---|---|---|---|---|
+| the ray energy | 0.0554 | 0.0670 | 0.0744 | none | none | none |
+| a and c (the pictures) | 0.0508 | 0.0608 | 0.0667 | 0.0740 | none | none |
+| a and α | 0.0572 | 0.0698 | 0.0786 | none | none | none |
+| a² and c | 0.0509 | 0.0607 | 0.0664 | 0.0733 | none | none |
+| a² and c² | 0.0558 | none | none | none | none | none |
+| a² and α² | none | none | none | none | none | none |
+| ln a and ln α | 0.0487 | 0.0568 | 0.0611 | 0.0657 | 0.0759 | 0.0882 |
 
-- The pictures average a and c. That is the one of the two that keeps a ring at D = 3.5.
-- So the ring "only on average" at D = 3.5 depends on this choice. With α averaged there is none.
-- Neither keeps a ring at D = 3.55 or 3.6. The 2000 rays agree: none is left after 20 half echoes there.
+No average is a good approximation here. At D = 3.5 the metric repeats every 1.71 units of τ, and one turn of the light
+on the ring of the pictures takes 1.78. The echo is as quick as the light, so it cannot be averaged away. With the echo,
+no ray of the 2000 is left after 20 half echoes at D = 3.55 or 3.6, where one average still keeps a ring.
 
-A third recipe gives rings up to D = 3.6. It averages a and c but keeps taking the slope of c from the field equation
-x c′ = (n − 1) c (a² − 1), which the averages do not satisfy. The slope is then not that of the averaged α, and the
-flow is not that of light in any metric. Its closed point is not a stable ring: nearby rays spiral slowly outward, at
+The pictures average a and c. So the ring "only on average" at D = 3.5 belongs to that choice.
+
+Another recipe also gives rings up to D = 3.6. It averages a and c but keeps taking the slope of c from the field
+equation x c′ = (n − 1) c (a² − 1), which the averages do not satisfy. The slope is then not that of the averaged α,
+and the flow is not that of light in any metric. Its closed point is not a stable ring: nearby rays spiral slowly outward, at
 0.018 to 0.037 per unit of τ from D = 3.4 to 3.6 (rows `formula_slope` of the same table).
 
 ## Checks
@@ -73,6 +82,7 @@ names `light_movie.py` lists:
 ```sh
 python3 solver/newmath/light_rays.py sample hp/data/lowD_states/lift1231_D3.5000_M192.npz --out=DIR --Nq=240 --refine=20
 python3 solver/newmath/light_movie.py rings --bg=DIR
+python3 solver/newmath/light_movie.py averages --bg=DIR
 python3 solver/newmath/light_movie.py counts --bg=DIR
 python3 solver/newmath/light_movie.py draw --bg=DIR
 python3 solver/newmath/light_movie.py --check --bg=DIR
@@ -94,3 +104,15 @@ them back there instead of taking them through, which changes when they reach th
 
 The three controls each exit 1: `--mutate=shift` moves one drawn frame, `--mutate=echo` holds the averaged panel to
 the rays with the echo, and `--mutate=count` recounts D = 3.4 on the D = 3.45 state.
+
+`averages` checks itself before it writes its table. The planted case has a ring at x = 0.07 by construction.
+
+| check of `averages` | largest value | bar |
+|---|---|---|
+| planted ring, the six averages of the metric: x | 1.1×10⁻¹⁵ | 10⁻⁸ |
+| planted ring, the ray energy: x, y and angle turned per unit of τ | 8.1×10⁻⁹ | 10⁻⁶ |
+| rows a and c, a and α against the closed rays of the ray equations: x | 4.1×10⁻⁷ | 2×10⁻⁶ |
+| ray energy with the echo removed first against row a and c: x | 2.2×10⁻¹⁵ | 10⁻⁹ |
+
+Its two controls each exit 1: `--mutate=apart` averages c and √(y² + a²) separately, and `--mutate=slope` takes the
+slope of c from the field equation.

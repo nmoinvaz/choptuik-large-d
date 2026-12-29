@@ -4,6 +4,9 @@
 Run from the repository root.
 
     light_movie.py rings  --bg=DIR      solver/newmath/light_movie_rings.csv: closed rays with the echo averaged out, three ways of averaging
+    light_movie.py averages --bg=DIR [--mutate=apart|slope]
+                                        solver/newmath/light_movie_averages.csv: closed rays with the echo averaged out, seven ways of averaging,
+                                        after a planted case with a known ring
     light_movie.py counts --bg=DIR      solver/newmath/light_movie_counts.csv: of 2000 rays, how many are still inside (needs no other CSV)
     light_movie.py draw   --bg=DIR      light_movie_35.svg, light_movie_three.svg, light_stay.svg and solver/newmath/light_movie_rays.csv
     light_movie.py --check --bg=DIR [--mutate=shift|echo|count]
@@ -18,6 +21,14 @@ own interpolation of the same background.
 "echo" is the solution as it is.  "averaged" holds a and c = alpha/a at their means over one echo at every x, alpha = <a><c>.  "averaged_lapse" holds a
 and alpha at their means.  In both the slope of alpha is that of the averaged alpha itself.  "formula_slope" (rings only) takes the slope of c from
 x c_x = (n - 1) c (a^2 - 1) with the averaged a and c, which those do not satisfy.
+
+averages: with y = x p_x / L the energy of a ray per unit angular momentum is H = y + (c/x) sqrt(y^2 + a^2), and (ln x, y) are a canonical pair.
+In a metric that does not change, H is least over y at sqrt(alpha^2/x^2 - a^2), so closed rays are the extrema of V = alpha^2/x^2 - a^2 and the
+stable ones its minima; six of the seven ways average the metric and take those.  "ray_energy" averages H over the echo at fixed (ln x, y), the
+first-order average of the ray equations, and takes the extrema of its least value over y.  At a closed ray that least value is the angle turned
+per unit of tau.  averages exits 1 unless the planted ring is found, "a_c" and "a_alpha" give the closed rays of light_movie_rings.csv (found
+there from the ray equations), and "ray_energy" with the echo removed first gives "a_c"; it writes the CSV only without --mutate.
+--mutate=apart averages c and sqrt(y^2 + a^2) separately; --mutate=slope takes the slope of c from the field equation.
 
 DIR holds `light_rays.py sample STATE.npz --out=DIR --Nq=N --refine=20` of the states of hp/data/lowD_states named in BGS below (N is the number
 after _nq).  Those of D = 3.4 and 3.5 are also in choptuik-large-d-raw2, I1335-mm5/in/bg."""
@@ -47,6 +58,7 @@ BGS = {3.4: "lift1231_D3.4000_M192_nq400", 3.45: "lowDmac15_D3.4500_M160_nq400",
 RINGS_CSV = os.path.join(HERE, "light_movie_rings.csv")
 COUNTS_CSV = os.path.join(HERE, "light_movie_counts.csv")
 RAYS_CSV = os.path.join(HERE, "light_movie_rays.csv")
+AVERAGES_CSV = os.path.join(HERE, "light_movie_averages.csv")
 ECHO_RINGS = os.path.join(HERE, "light_rays_rings.csv")
 SVGS = {"35": "light_movie_35.svg", "three": "light_movie_three.svg", "stay": "light_stay.svg"}
 MARKS = (1, 2, 3, 4, 5, 10, 20)
@@ -197,6 +209,134 @@ def write_csv(path, head, rows):
 def read_csv(path):
     with open(path) as h:
         return list(csv.DictReader(h))
+
+
+# ---------------------------------------------------------------------------------------------- seven averages
+XGRID = np.geomspace(0.015, 0.9, 500)
+
+
+def cheb(nodes):
+    """coefficients in u = 1 - 2 x^2 of a function given at the Chebyshev points of u"""
+    N = nodes.shape[0] - 1
+    return np.linalg.solve(C.chebvander(np.cos(np.pi * np.arange(N + 1) / N), N), nodes)
+
+
+def with_slope(coef, x):
+    """values and slopes in x, shape (len(x),) + the trailing shape of the coefficients"""
+    u = 1 - 2 * x ** 2; v = C.chebval(u, coef); d = C.chebval(u, C.chebder(coef))
+    return np.moveaxis(v, -1, 0) if v.ndim > 1 else v, np.moveaxis(d, -1, 0) * (-4 * x).reshape((-1,) + (1,) * (d.ndim - 1)) if d.ndim > 1 else -4 * x * d
+
+
+def mean_metrics(a, c):
+    """way of averaging to (a, c or alpha, which of the two) at the points of u, from a and c there over one echo (points, times)"""
+    m = lambda q: q.mean(-1); al = a * c
+    return {"a_c": (m(a), m(c), "c"), "a_alpha": (m(a), m(al), "alpha"), "a2_alpha2": (np.sqrt(m(a * a)), np.sqrt(m(al * al)), "alpha"),
+            "a2_c2": (np.sqrt(m(a * a)), np.sqrt(m(c * c)), "c"), "ln_a_ln_alpha": (np.exp(m(np.log(a))), np.exp(m(np.log(al))), "alpha"),
+            "a2_c": (np.sqrt(m(a * a)), m(c), "c")}
+
+
+def static_ring(A, K, kind):
+    """x to (slope of V = alpha^2/x^2 - a^2, y of the ray at rest, angle turned per unit of tau), nan where light cannot circle"""
+    ca, ck = cheb(A), cheb(K)
+
+    def at(x):
+        a, ax = with_slope(ca, x); al, alx = with_slope(ck, x)
+        if kind == "c":
+            al, alx = a * al, ax * al + a * alx
+        V = (al / x) ** 2 - a * a
+        with np.errstate(invalid="ignore"):
+            return (np.where(V > 0, 2 * al * alx / x ** 2 - 2 * al ** 2 / x ** 3 - 2 * a * ax, np.nan),
+                    -a * x / np.sqrt((al / a) ** 2 - x ** 2), np.sqrt(V))
+    return at
+
+
+def energy_ring(a, c, n, mutate=""):
+    """the same for H = y + (c/x) sqrt(y^2 + a^2) averaged over the echo at fixed (ln x, y)"""
+    ca, cc = cheb(a), cheb(c)
+
+    def at(x):
+        av, ax = with_slope(ca, x); cv, cx = with_slope(cc, x)
+        if mutate == "slope":
+            cx = (n - 1) * cv * (av ** 2 - 1) / x[:, None]
+        ok = cv.mean(-1) > x; lo, hi = np.full(x.size, -1e3), np.zeros(x.size)
+
+        for _ in range(60):                                                     # dH/dy rises with y
+            y = (lo + hi) / 2; r = np.sqrt(y[:, None] ** 2 + av ** 2)
+            up = 1 + pair(cv, y[:, None] / r, mutate) / x > 0; hi = np.where(up, y, hi); lo = np.where(up, lo, y)
+        y = (lo + hi) / 2; r = np.sqrt(y[:, None] ** 2 + av ** 2)
+        W = y + pair(cv, r, mutate) / x
+        slope = pair(cx, r, mutate) / x - pair(cv, r, mutate) / x ** 2 + pair(cv, av * ax / r, mutate) / x
+        return np.where(ok, slope, np.nan), y, np.where(ok, W, np.nan)
+    return at
+
+
+def pair(f, g, mutate):
+    """the mean of the product over the echo, or with --mutate=apart the product of the means"""
+    return f.mean(-1) * g.mean(-1) if mutate == "apart" else (f * g).mean(-1)
+
+
+def closed(at, grid=XGRID):
+    """[(x, y, angle rate, kind)] where the slope changes sign"""
+    from scipy.optimize import brentq
+    d = at(grid)[0]; out = []
+    for i in np.flatnonzero(d[1:] * d[:-1] < 0):
+        x = brentq(lambda v: at(np.array([v]))[0][0], grid[i], grid[i + 1], xtol=1e-13)
+        _, y, w = at(np.array([x]))
+        out.append((x, float(y[0]), float(w[0]), "stable" if d[i] < 0 else "unstable"))
+    return out
+
+
+def planted(mutate):
+    """a = 1 + 0.3 cos, c = c0(x) (1 + 0.4 cos) with c0 = k (x^2 + x*^2) / (2 x*): c0/x is least at x*, so every way of averaging has its stable
+    ring there; for the ray energy, y and the angle rate follow from a direct minimum over y at c0/x = k"""
+    from scipy.optimize import minimize_scalar
+    xs, k = 0.07, math.sqrt(1 + 1.2 ** 2); u = np.cos(np.pi * np.arange(81) / 80); q = (1 - u) / 2; t = 2 * np.pi * np.arange(64) / 64
+    a = np.ones((u.size, 1)) * (1 + 0.3 * np.cos(t)); c = (k * (q + xs ** 2) / (2 * xs))[:, None] * (1 + 0.4 * np.cos(t))
+    bad = []
+    for name, way in mean_metrics(a, c).items():
+        got = [r for r in closed(static_ring(*way)) if r[3] == "stable"]
+        miss = abs(got[0][0] - xs) if len(got) == 1 else np.inf
+        print(f"{'PASS' if miss < 1e-8 else 'FAIL'} planted {name}: stable ring {miss:.1e} from x = {xs}")
+        bad += [name] if not miss < 1e-8 else []
+    best = minimize_scalar(lambda y: y + k * np.mean((1 + 0.4 * np.cos(t)) * np.sqrt(y * y + (1 + 0.3 * np.cos(t)) ** 2)), bracket=(-2, -0.5, 0), tol=1e-12)
+    got = [r for r in closed(energy_ring(a, c, 3.5, mutate)) if r[3] == "stable"]
+    miss = max(abs(got[0][0] - xs), abs(got[0][1] - best.x), abs(got[0][2] - best.fun)) if len(got) == 1 else np.inf
+    print(f"{'PASS' if miss < 1e-6 else 'FAIL'} planted ray_energy: stable ring, its y and its angle rate within {miss:.1e} of x = {xs}, a direct minimum")
+    return bad + (["ray_energy"] if not miss < 1e-6 else [])
+
+
+def cmd_averages(bg, mutate=""):
+    bad = planted(mutate); rows, miss_flow, miss_removed = [], 0.0, 0.0; flow = read_csv(RINGS_CSV)
+    for D in BGS:
+        z = np.load(bg_path(bg, D)); F, om, n = z["F"], float(z["om"]), float(z["n"]); a, c = F[2], F[3]; half = math.pi / om
+        ways = {name: static_ring(*way) for name, way in mean_metrics(a, c).items()}
+        ways["ray_energy"] = energy_ring(a, c, n, mutate)
+        found = {name: closed(at) for name, at in ways.items()}
+        removed = closed(energy_ring(a.mean(-1, keepdims=True), c.mean(-1, keepdims=True), n, mutate))
+        miss_removed = max(miss_removed, gap([r[0] for r in removed], [r[0] for r in found["a_c"]]))
+        for name, kind in (("a_c", "averaged"), ("a_alpha", "averaged_lapse")):
+            theirs = [float(r["x"]) for r in flow if r["D"] == f"{D:g}" and r["background"] == kind and r["x"]]
+            miss_flow = max(miss_flow, gap([r[0] for r in found[name]], theirs))
+        for name, rings in found.items():
+            for x, y, w, stable in rings:
+                rows.append([f"{D:g}", name, f"{x:.6f}", f"{y:.6f}", stable, f"{half:.4f}", f"{2 * math.pi / w:.4f}"])
+            if not rings:
+                rows.append([f"{D:g}", name, "", "", "none", f"{half:.4f}", ""])
+        print(f"D {D:g}: " + " | ".join(f"{name} " + (" ".join(f"{r[3]} {r[0]:.4f}" for r in v) or "none") for name, v in found.items()), flush=True)
+    for ok, text in ((miss_flow < 2e-6, f"a_c and a_alpha against the closed rays of the ray equations: within {miss_flow:.1e} in x (bar 2e-6)"),
+                     (miss_removed < 1e-9, f"ray_energy with the echo removed first against a_c: within {miss_removed:.1e} in x (bar 1e-9)")):
+        print(("PASS " if ok else "FAIL ") + text)
+        bad += [] if ok else [text]
+    if mutate:
+        print("FAILED" if bad else "all checks passed")
+    elif not bad:
+        write_csv(AVERAGES_CSV, "D average x y kind half_echo turn".split(), rows)
+    return 1 if bad else 0
+
+
+def gap(x, w):
+    """largest distance between two sorted lists of rings, inf if they differ in number"""
+    return max((abs(p - q) for p, q in zip(sorted(x), sorted(w))), default=0.0) if len(x) == len(w) else np.inf
 
 
 # ---------------------------------------------------------------------------------------------- counts
@@ -394,20 +534,23 @@ def cmd_draw(bg):
     svg = G.Svg(880, surface=G.SURFACE)
     svg.text(20, 30, "Can light keep circling? Dimension D = 3.5", size=19, fill=G.INK, weight="bold")
     svg.text(20, 52, "The same twelve rays of light, started together in slightly different directions, in two versions of one space-time.", size=13)
-    for panel, cx, head, sub in (("as-is", 220, "As the solution is", "it echoes: it repeats itself, smaller each time"),
-                                 ("averaged", 660, "With the echo averaged out", "each place keeps its average over one echo")):
-        svg.text(cx, 82, head, size=15, fill=G.INK, anchor="middle", weight="bold"); svg.text(cx, 99, sub, size=12, anchor="middle")
-        stage(svg, panel, cx, 310, 180, (xa, xa), "the averaged ring")
-        xs, phis, left = runs["35", panel]; rays(svg, panel, cx, 310, 180, xs, phis, left); counters(svg, cx, 515, phis, left)
-    clock(svg, 140, 740, 566)
-    legend_lines(svg, 634, (
+    for panel, cx, head, subs in (("as-is", 220, "As the solution is", ("it echoes: it repeats itself, smaller each time",)),
+                                  ("averaged", 660, "With the echo averaged out", ("each place keeps its average over one echo.",
+                                                                                  "One way of averaging: others leave no ring here."))):
+        svg.text(cx, 82, head, size=15, fill=G.INK, anchor="middle", weight="bold")
+        for i, line in enumerate(subs):
+            svg.text(cx, 99 + 16 * i, line, size=12, anchor="middle")
+        stage(svg, panel, cx, 328, 180, (xa, xa), "the averaged ring")
+        xs, phis, left = runs["35", panel]; rays(svg, panel, cx, 328, 180, xs, phis, left); counters(svg, cx, 533, phis, left)
+    clock(svg, 140, 740, 584)
+    legend_lines(svg, 652, (
         "Each dot is a ray of light; its tail shows where it has just been. The picture is the flat slice through the center.",
         "It shrinks along with the solution, so a ray that stays put here is falling into the collapse point.",
         "Outer circle: the light cone of that point. A ray that crosses it never comes back.",
         "Dashed circle: where light circles for ever once the echo is averaged out. The rays start on it, and stay very close together.",
         "The middle is drawn larger: the thin circles lie at 1/10, 1/4 and 1/2 of the way to the light cone.",
         "Averaged here: the stretch of distances and the speed of light. Averaging the clock rate instead leaves no ring at D = 3.5."))
-    finish(svg, 750, SVGS["35"])
+    finish(svg, 768, SVGS["35"])
 
     svg = G.Svg(880, surface=G.SURFACE)
     svg.text(20, 30, "Held at D = 3.4, lost at D = 3.5, lost sooner at D = 3.8", size=19, fill=G.INK, weight="bold")
@@ -455,7 +598,7 @@ def still():
             "A darker box means more rays. A ray that has crossed the light cone never comes back.",
             "Averaged: at every place the stretch of distances and the speed of light are held at their averages over one echo.",
             f"Still inside after 20 half echoes with the echo averaged out, rows top to bottom: {late}.",
-            f"Averaging the clock rate instead of the speed of light: {lapse}. Fewer stay, and none from D = 3.5 up.")):
+            f"Averaging the clock rate instead of the speed of light: {lapse}. Other ways of averaging give other numbers.")):
         svg.text(20, y + 18 * i, line, size=12.5)
     finish(svg, y + 18 * 4, SVGS["stay"])
 
@@ -589,7 +732,10 @@ def main(argv):
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
     cmd = "check" if "check" in kw else next((v for v in argv if not v.startswith("--")), "")
     mutate = kw.get("mutate", "")
-    assert mutate in ("", "shift", "echo", "count") and cmd in ("rings", "counts", "draw", "check") and "bg" in kw, __doc__
+    mutations = {"check": ("shift", "echo", "count"), "averages": ("apart", "slope")}
+    assert cmd in ("rings", "averages", "counts", "draw", "check") and mutate in ("", *mutations.get(cmd, ())) and "bg" in kw, __doc__
+    if cmd == "averages":
+        return cmd_averages(kw["bg"], mutate)
     if cmd == "check":
         return check(kw["bg"], mutate)
     {"rings": cmd_rings, "counts": cmd_counts, "draw": cmd_draw}[cmd](kw["bg"])

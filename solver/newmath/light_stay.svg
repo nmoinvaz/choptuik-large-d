@@ -174,5 +174,5 @@
 <text x="20.0" y="392.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">A darker box means more rays. A ray that has crossed the light cone never comes back.</text>
 <text x="20.0" y="410.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Averaged: at every place the stretch of distances and the speed of light are held at their averages over one echo.</text>
 <text x="20.0" y="428.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Still inside after 20 half echoes with the echo averaged out, rows top to bottom: 54, 22, 12, 3, 0, 0, 0.</text>
-<text x="20.0" y="446.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Averaging the clock rate instead of the speed of light: 33, 11, 2, 0, 0, 0, 0. Fewer stay, and none from D = 3.5 up.</text>
+<text x="20.0" y="446.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Averaging the clock rate instead of the speed of light: 33, 11, 2, 0, 0, 0, 0. Other ways of averaging give other numbers.</text>
 </svg>
