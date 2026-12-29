@@ -8,9 +8,9 @@ that of [A_all_modes_vector.md](../proof/A_all_modes_vector.md), section 1. Not 
 **Verdict** (*numerical evidence*). Yes: the vector type of gravity's own waves grows on solution 1 below D ≈ 3.52.
 
 1. Its growth ends between D = 3.50 and 3.55. The test field's ends at 3.55. By linear interpolation the last vector
-   wave to stop is l = 4 at D = 3.52; the last test wave is l = 2 at D = 3.55.
-2. No. The vector type's l = 2 grows at no D where the test field's does not. It stops earlier, at D ≈ 3.48, so at D =
-   3.5 and 3.55 the test field's l = 2 grows and the vector type's decays.
+   wave of those run to stop is l = 4 at D = 3.52; the last test wave is l = 2 at D = 3.55.
+2. No. The vector type's l = 2 grows at no D run where the test field's does not. It stops earlier, at D ≈ 3.48, so at
+   D = 3.5 and 3.55 the test field's l = 2 grows and the vector type's decays.
 
 D is a real number in these equations, and no whole D lies between 3 and 4. This is growth in the continued equations,
 not in a spacetime with a whole number of dimensions.
@@ -60,7 +60,7 @@ iteration are the test field's. `--var=omega` solves for Ω directly, with weigh
 |---|---|---|---|---|
 | `eqs`: M[Ω] of the proof against the first-order systems in ψ and in Ω, a manufactured solution, the rate, flat space, l = n | symbolic; 10⁻³⁰ at three points | all pass | 0 | `notwist`, `weight`, `shift`, `coord`, 1 |
 | `mms`: the solver's right-hand side on a manufactured background and field, against the source from M[Ω] | error below 10⁻⁶, order above 3 | 1.4×10⁻¹⁰ (ψ, order 5.9), 4.9×10⁻¹¹ (Ω, order 5.8) | 0 | `notwist` (ψ), `weight` (Ω), 1 |
-| `flat`: the exact rates −l − k, n = 1.2, 2, 3, in ψ and in Ω | 10⁻⁵ of the initial state | pass; in ψ this is the test field's check | 0 | `weight`, `shift` (Ω, n = 1.2), 1 |
+| `flat`: the exact rates −l − k, n = 1.2, 2, 3, in ψ and in Ω | 10⁻⁵ of the initial state | pass; in ψ this is the test field's check | 0 | `weight`, `shift` (Ω), 1 |
 | `exact`: ψ = x^l at l = n has rate −n, on the sampled backgrounds at D = 3.2 to 6 (ψ; Ω at D = 3.2 and 3.5) | 10⁻⁴ of the final state | 4×10⁻¹¹ to 6×10⁻⁵ | 0 | `notwist`, 1 |
 | `stored`: the vector rates at D = 6, 5, l = 2, 3 of [A_all_modes_wave_grid.md](../proof/A_all_modes_wave_grid.md), in ψ and in Ω | 5×10⁻³ | 1×10⁻⁵ to 1×10⁻⁴ (ψ), 3×10⁻⁵ to 7×10⁻⁴ (Ω) | 0 | `notwist`: rates off by 0.47 to 0.80, 1 |
 | `resid200`: the eigenvector of `mode_vector.py` at D = 200 in the ψ equation, rate of `mode_vector.csv` | residual 10⁻⁵ of the terms | 3×10⁻⁹ (l = 2, −1.010006), 1×10⁻⁹ (l = 3, −2.026007) | 0 | `notwist`: 4×10⁻², 1 |
@@ -69,7 +69,7 @@ iteration are the test field's. `--var=omega` solves for Ω directly, with weigh
 on the equation (`resid200`, a second route that shares only the background state), and the time-domain solver on the
 wave-grid rates at D = 6 and 5 (`stored`), which share with it the background samples and the equations.
 
-The shift control of `flat` is caught in 7 of its 8 cases: the bar is relative to the initial state and is weak for the
+The shift control of `flat` is caught in 19 of its 24 cases: the bar is relative to the initial state and is weak for the
 fastest decaying solution.
 
 `exact` runs without the solver's dissipation term. With it (diss 0.5) the error at D = 5 and 6 is 1.1×10⁻⁴ and
@@ -80,8 +80,11 @@ fastest decaying solution.
 Half a period of the background is evolved and the largest multipliers are found by subspace iteration, as in
 RING_WAVES.md. Backgrounds are sampled by `light_rays.py sample` with 400 nodes at D ≤ 3.4 and 240 above, except the
 first harmonic count at D = 4 and 5 (160 nodes; the second count there has 240). The harmonic counts M of each pair are
-in `SETS` of the script. An entry with \* changes by more than 0.01 under one of the three refinements (grid, time step,
-inner edge): it is not a mode. At D ≥ 3.8 these are grid states at the light cone.
+in `SETS` of the script. The samples break the background's identity x∂ₓc = (n − 1)c(a² − 1) by 5×10⁻³ at D = 3.2,
+7×10⁻⁴ at 3.3 and at most 2×10⁻⁴ from 3.4 on (`slope_miss`, `vector_waves_slope.csv`).
+
+An entry with \* changes by more than 0.01 under one of the three refinements (grid, time step, inner edge): it is not a
+mode. At large D and l these are grid states at the light cone.
 
 **Vector type**, leading Re λ (rate of the metric perturbation):
 
@@ -135,8 +138,10 @@ inner edge): it is not a mode. At D ≥ 3.8 these are grid states at the light c
   2) for the test field, to 3×10⁻⁴ (`vector_waves_second.csv`, `vector_waves_second_test.csv`). The last is +0.0022.
   With `--mutate=notwist` it exits 1. **It does not work at D = 4:** its two grids give −0.72 and −0.62.
 - **Short waves.** A short wave on the light ring has rate n/2. At l = 24 the vector rate falls short of it by 0.005,
-  0.014 and 0.014 at D = 3.2, 3.3 and 3.4, as the test field's does. At l = 64 it is within L64 of n/2
-  (`vector_waves_l64.csv`). The bar was first set at l = 24 and failed there.
+  0.014 and 0.014 at D = 3.2, 3.3 and 3.4, as the test field's does. At l = 64 it is within 0.003 of n/2
+  (`vector_waves_l64.csv`). The bar, 0.01, was first set at l = 24 and failed there. At l = 64 the iteration stops at
+  its 60-step cap with residual 3×10⁻² at D = 3.2 and 3×10⁻³ at 3.3, and the three refinements agree to 0.003. The
+  other growing rows have residuals of at most 6×10⁻⁵.
 - **Published rates at D = 4.** Martín-García and Gundlach, PRD 59, 064031 (1999), [gr-qc/9809059](https://arxiv.org/abs/gr-qc/9809059),
   Table I, give the odd-parity perturbations of the D = 4 solution from another code in other variables (800 points):
 
