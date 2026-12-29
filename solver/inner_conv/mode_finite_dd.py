@@ -614,14 +614,16 @@ def _key(z):
     return (round(z.real, 10), round(z.imag, 10))
 
 
-def winding(folder, a, b, c, d, h0, pool, cache):
-    """the winding of det(A + lam) round the rectangle Re a..b, Im c..d: the phases of the double-double LU's determinant at points spaced h0 (longer where Re lam is large), the
-    points of every round evaluated in the pool, a step halved until the phase moves by at most 0.8"""
+def winding(folder, a, b, c, d, h0, pool, cache, fine=0.01):
+    """the winding of det(A + lam) round the rectangle Re a..b, Im c..d. The phase of the double-double LU's determinant turns by tens of radians per unit
+    (the eigenvalues far outside), so a step is unwrapped by the slope of the steps before it, two steps of length fine opening each edge, and an interval is halved
+    when the phase misses that prediction by more than 0.8. Points are spaced h0 (longer where Re lam is large), those of every round evaluated in the pool.
+    Returns the winding, the number of points, the worst miss and the distance of the total from an integer."""
     P4 = [a + 1j * c, b + 1j * c, b + 1j * d, a + 1j * d, a + 1j * c]; edges = []
     for p, q in zip(P4, P4[1:]):
-        t = [0.0]
+        L = abs(q - p); t = [0.0, fine / L, 2 * fine / L]
         while t[-1] < 1:
-            t.append(min(1.0, t[-1] + max(h0, 0.06 * (p + t[-1] * (q - p)).real) / abs(q - p)))
+            t.append(min(1.0, t[-1] + max(h0, 0.06 * (p + t[-1] * (q - p)).real) / L))
         edges.append((p, q, t))
     while True:
         need = {}
@@ -636,16 +638,20 @@ def winding(folder, a, b, c, d, h0, pool, cache):
                 cache[_key(z)] = np.exp(1j * ld.imag)
         split = False; tot = 0.0; worst = 0.0
         for p, q, t in edges:
-            k = 1
+            L = abs(q - p); k = 1; slope = None
             while k < len(t):
                 z0, z1 = p + t[k - 1] * (q - p), p + t[k] * (q - p)
+                dl = (t[k] - t[k - 1]) * L
                 ang = float(np.angle(cache[_key(z1)] / cache[_key(z0)]))
-                if abs(ang) > 0.8 and t[k] - t[k - 1] > 1e-4:
-                    t.insert(k, (t[k - 1] + t[k]) / 2); split = True; k += 2
-                else:
-                    tot += ang; worst = max(worst, abs(ang)); k += 1
+                pred = 0.0 if slope is None else slope * dl
+                miss = (ang - pred + np.pi) % (2 * np.pi) - np.pi
+                if abs(miss) > 0.8 and t[k] - t[k - 1] > 1e-5:
+                    t.insert(k, (t[k - 1] + t[k]) / 2); split = True
+                    break
+                tot += pred + miss; worst = max(worst, abs(miss)); slope = (pred + miss) / dl; k += 1
         if not split:
-            return tot / (2 * np.pi), len(cache), worst
+            w = tot / (2 * np.pi)
+            return w, len(cache), worst, abs(w - round(w))
 
 
 def parse_list(txt):
@@ -701,9 +707,9 @@ def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=
     if walk:
         R = max(6.5, max(z.real for z in lst) + 1.0); cache = {}
         for h0 in walk:
-            t1 = time.time(); k, pts, worst = winding(folder, LINE, R, -TOP * w, TOP * w, h0, pool, cache)
-            wind[str(h0)] = [k, pts, worst]
-            say(f"  winding along Re {LINE}..{R}, Im +-{TOP} omega, step {h0}: {k:+.6f} ({pts} points, largest phase step {worst:.2f}), list {len(lst)}, {time.time() - t1:.0f} s")
+            t1 = time.time(); k, pts, worst, off = winding(folder, LINE, R, -TOP * w, TOP * w, h0, pool, cache)
+            wind[str(h0)] = [k, pts, worst, off]
+            say(f"  winding along Re {LINE}..{R}, Im +-{TOP} omega, step {h0}: {k:+.6f} ({pts} points, worst miss of the phase prediction {worst:.2f}, {off:.1e} from an integer), list {len(lst)}, {time.time() - t1:.0f} s")
     if pool:
         pool.close(); pool.join()
     rec = dict(meta=meta, list=[[z.real, z.imag] for z in lst], list_dd=[r["z4"] for r in roots], steps=[r["size"] for r in roots], resid=[r["resid"] for r in roots],
@@ -763,7 +769,7 @@ def check(path, J, M, mutate="", tol=1e-14, procs=1):
     if mutate == "drop":
         lst = lst[1:]
     R = max(6.5, float(lst.real.max()) + 1.0); cache = {}
-    k, pts, worst = winding(fa, LINE, R, -TOP * w, TOP * w, 0.5, None, cache)
+    k, pts, worst, off = winding(fa, LINE, R, -TOP * w, TOP * w, 0.5, None, cache)
     flag = abs(k - len(lst)) < 0.05; ok &= flag
     say(f"  (c) winding of det round Re {LINE}..{R:.2f}, Im +-{TOP} omega at step 0.5: {k:+.4f} ({pts} points) against the float64 list's {len(lst)}  {'ok' if flag else 'FAIL'}")
     z = min(ref, key=lambda q: abs(q))
@@ -775,6 +781,21 @@ def check(path, J, M, mutate="", tol=1e-14, procs=1):
     say(f"  (e) known modes 0 and 1 of the float64 list off by {kn[0.0]:.1e} and {kn[1.0]:.1e}" + (f", limit {kw['known_tol']}  {'ok' if flag else 'FAIL'}" if "known_tol" in kw else " (no limit set)"))
     say(("PASS" if ok else "FAIL") + (f" (mutation {mutate})" if mutate else ""))
     return 0 if ok else 1
+
+
+def add_winding(folder, path, walk, procs):
+    """the winding of the block's determinant against the list of a spectrum file, written into that file"""
+    import multiprocessing as mp
+    rec = json.load(open(path)); w = rec["meta"]["omega"]; n = len(rec["list"])
+    R = max(6.5, max(z[0] for z in rec["list"]) + 1.0); cache = {}
+    pool = mp.get_context("spawn").Pool(procs) if procs > 1 else None
+    for h0 in walk:
+        t1 = time.time(); k, pts, worst, off = winding(folder, LINE, R, -TOP * w, TOP * w, h0, pool, cache)
+        rec["winding"][str(h0)] = [k, pts, worst, off]
+        json.dump(rec, open(path, "w"), indent=1)
+        say(f"  winding along Re {LINE}..{R}, Im +-{TOP} omega, step {h0}: {k:+.6f} ({pts} points, worst miss of the phase prediction {worst:.2f}, {off:.1e} from an integer), list {n}, {time.time() - t1:.0f} s")
+    if pool:
+        pool.close(); pool.join()
 
 
 def main():
@@ -798,6 +819,9 @@ def main():
             if all(abs(z - q) > float(kw.get("merge", 0.3)) for q in dedup):
                 dedup.append(z)
         spectrum(folder, dedup, procs, int(kw.get("count", 4)), int(kw.get("basis", 40)), [float(v) for v in kw["walk"].split(",")] if "walk" in kw else (), kw.get("out"))
+        return 0
+    if cmd == "winding":
+        add_winding(argv[1], kw["spec"], [float(v) for v in kw["walk"].split(",")], procs)
         return 0
     if cmd == "csv":
         return write_csv(argv[1:], kw["out"])
