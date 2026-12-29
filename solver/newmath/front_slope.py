@@ -11,6 +11,8 @@ With psi the left null vector of A + 2 and b = (Y_u, Z_u):    a1 = - <psi, R> / 
     front_slope.py check STATE [--J=44 --M=13 --s=0.6] [--mutate=r1|rE|g|gauge]     the two identities symbolically, a1 of STATE (solution 1) against the fit of
                                                                                       hp/data/gamma_form_s_fit.csv, psi against the relabeled time vectors; exit 1 when one fails
     front_slope.py symmetries [--mutate=weight]                                      the point symmetries of phi_s = D^2 phi, c_s = sigma kappa^2 c and their weights (proof/FRONT_SLOPE.md 5)
+    front_slope.py finite STATEDIR [--csv=FILE] [--mutate=a1]                        the mode near 2 of the pencil at D = 5002, 2002, 1002, 502 against 2 + a1 e + a2 e^2 + a3 e^3 of the fit; solver/newmath/front_slope_finite.csv
+                                                                                      is written by `front_slope.py finite DIR --csv=solver/newmath/front_slope_finite.csv`, DIR from `mode_finite.py continue` (states s1_D..._M49_J36_...txt)
     front_slope.py a1 STATE... [--J= --M= --s=] [--mutate=r1|rE|g]                    a1 of each state, with the residuals of psi and of the known modes
     front_slope.py table STATEDIR --csv=FILE [--solutions=1,2,3,4,5,6,7]              a1 of n1.txt .. n7.txt on two blocks each (J 60 M 17 and J 80 M 21; J 80 M 21 and J 100 M 25 for solutions 6 and 7); solver/newmath/front_slope.csv is
                                                                                       written by `front_slope.py table STATEDIR --csv=solver/newmath/front_slope.csv`
@@ -284,6 +286,40 @@ def check():
     return bad
 
 
+def finite():
+    """the mode of the pencil at finite D near 2, from the states of `mode_finite.py continue` (conv_v's Newton from the D = infinity state), against 2 + a1 e + a2 e^2 + a3 e^3 of the fit"""
+    import glob
+    d, out = ARGS[1], OPT.get("csv")
+    with open(os.path.join(ROOT, "hp", "data", "gamma_form_s_fit.csv")) as h:
+        r0 = next(csv.DictReader(h))
+    a1, a2, a3 = float(r0["a1"]), float(r0["a2"]), float(r0["a3"])
+    if MUT == "a1":
+        a1 += 0.01
+    files = sorted(glob.glob(os.path.join(d, "s1_D*_M*_J*_a*.txt")), key=lambda f: -float(os.path.basename(f).split("_D")[1].split("_")[0]))
+    rows, bad = [], 0
+    for f in files:
+        st = F.State(f)
+        for J, M in ((30, 13), (36, 17)):
+            if J > st.J:
+                continue
+            p = F.Pencil(st, J, M, 0.6)
+            ev = -sl.eigvals(p.A, check_finite=False)
+            lam = ev[np.argmin(abs(ev - 2))]
+            e = st.e
+            ser = 2 + a1 * e + a2 * e ** 2 + a3 * e ** 3
+            ok = abs(lam.real - ser) < 1e-6 and abs(lam.imag) < 1e-9
+            bad += not ok
+            rows.append([f"{st.D:g}", J, M, f"{e:.6e}", f"{lam.real:.12f}", int(abs(lam.imag) < 1e-9), f"{(lam.real - 2) / e:.8f}", f"{(ser - 2) / e:.8f}", f"{lam.real - ser:+.2e}", int(ok), st.sha])
+            print(f"D {st.D:g} J {J} M {M}: lambda {lam.real:.12f} {lam.imag:+.1e}i, (lambda - 2)/e {(lam.real - 2) / e:.8f}, series {(ser - 2) / e:.8f}, difference {lam.real - ser:+.2e}  [{'ok' if ok else 'FAIL'}]", flush=True)
+    if out:
+        with open(out, "w", newline="") as h:
+            w = csv.writer(h)
+            w.writerow(["D", "J", "M", "e", "lambda_re", "lambda_im_below_1e-9", "lambda_minus_2_over_e", "series_minus_2_over_e", "lambda_minus_series", "within_1e-6", "state_sha256_16"])
+            w.writerows(rows)
+    print("PASS" if not bad and rows else f"{bad} FAILED")
+    return bad or not rows
+
+
 def run_a1():
     for path in ARGS[1:]:
         J, M, s = int(OPT.get("J", 44)), int(OPT.get("M", 13)), float(OPT.get("s", 0.6))
@@ -320,6 +356,8 @@ if __name__ == "__main__":
         n = symmetries(MUT)
         print("PASS" if not n else f"{n} FAILED")
         sys.exit(1 if n else 0)
+    elif cmd == "finite":
+        sys.exit(1 if finite() else 0)
     elif cmd == "a1":
         run_a1()
     elif cmd == "table":
