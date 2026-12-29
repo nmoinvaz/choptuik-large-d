@@ -1,4 +1,5 @@
 import DSS.ModeShiftOnto
+import Mathlib.LinearAlgebra.Dimension.Finrank
 
 /-!
 # Test-field modes and spherical modes have the same multiplicity (#1329 items 4 and 6)
@@ -279,6 +280,71 @@ theorem inj {ν : K} (Z : Z0 F ν) (hν : ν ≠ 1) (k : ℕ) {u a : A} (hu : ((
   rw [hu] at this
   have h1 : (1 - ν) ^ k ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hν.symm)
   exact (smul_eq_zero.1 this.symm).resolve_left h1
+
+/-- Membership in `Uk`. -/
+theorem mem_Uk (k : ℕ) (u : A) : u ∈ F.Uk ν k ↔
+    ((F.S.toLinearMap - ν • 1) ^ k) u = 0 ∧ F.C.ds u = F.C.D (F.C.D u) := by
+  simp [Uk, Submodule.mem_inf, LinearMap.mem_ker, sub_eq_zero]
+
+/-- Membership in `Wk`. -/
+theorem mem_Wk (k : ℕ) (y : A × A) : y ∈ F.Wk ν k ↔
+    ((F.SY - ν • 1) ^ k) y = 0 ∧ F.C.Lin y.1 y.2 ∧ F.ev y.2 = 0 := by
+  rw [← F.Linop_eq_zero_iff]
+  simp [Wk, Submodule.mem_inf, LinearMap.mem_ker, and_assoc]
+
+/-- Membership in `Vk`. -/
+theorem mem_Vk (k : ℕ) (x : A × A) : x ∈ F.Vk ν k ↔
+    ((F.S.toLinearMap - ν • 1) ^ k) x.1 = 0 ∧ F.C.ds x.1 = F.C.D (F.C.D x.1) ∧ F.C.AEq x.1 x.2 ∧
+      (((F.ε * F.ℓ) • F.S.toLinearMap - ν • 1) ^ k) x.2 = 0 ∧
+        F.ev (F.C.D x.2 + F.C.σ * F.C.κ * F.C.D x.1) = 0 := by
+  simp [Vk, Submodule.mem_inf, LinearMap.mem_ker, sub_eq_zero, Aeqop, Curve.AEq, and_assoc, mul_assoc]
+
+/-- **Multiplicity** (the note's "Multiplicity", item 6 of #1329). With `Z0` and ν ≠ 1, the generalized modes of
+length k of the test field and those of the spherical field are linearly isomorphic. -/
+theorem multiplicity {ν : K} (Z : Z0 F ν) (hν : ν ≠ 1) (k : ℕ) : Nonempty (F.Uk ν k ≃ₗ[K] F.Wk ν k) := by
+  let π1 : F.Vk ν k →ₗ[K] F.Uk ν k :=
+    (LinearMap.fst K A A ∘ₗ (F.Vk ν k).subtype).codRestrict (F.Uk ν k) (fun x => by
+      have hx := (F.mem_Vk ν k x).1 x.2
+      exact (F.mem_Uk ν k _).2 ⟨hx.1, hx.2.1⟩)
+  let π2 : F.Vk ν k →ₗ[K] F.Wk ν k :=
+    (F.Lop ∘ₗ (F.C.D.toLinearMap.prodMap LinearMap.id) ∘ₗ (F.Vk ν k).subtype).codRestrict (F.Wk ν k) (fun x => by
+      have hx := (F.mem_Vk ν k x).1 x.2
+      obtain ⟨h1, h2⟩ := F.pair_mem k hx.1 hx.2.1 hx.2.2.1 hx.2.2.2.1
+      exact (F.mem_Wk ν k _).2 ⟨h2, h1, hx.2.2.2.2⟩)
+  have b1 : Function.Bijective π1 := by
+    constructor
+    · intro x y hxy
+      have h : x.1.1 = y.1.1 := congrArg Subtype.val hxy
+      have hx := (F.mem_Vk ν k x).1 x.2
+      have hy := (F.mem_Vk ν k y).1 y.2
+      apply Subtype.ext
+      apply Prod.ext h
+      refine F.a_unique Z k (u := x.1.1) hx.2.2.1 (by rw [h]; exact hy.2.2.1) hx.2.2.2.1 hy.2.2.2.1 hx.2.2.2.2 ?_
+      rw [h]; exact hy.2.2.2.2
+    · intro u
+      obtain ⟨a, hA, ha, he⟩ := F.fwd_exists Z k u.1 ((F.mem_Uk ν k _).1 u.2).1
+      have hu := (F.mem_Uk ν k _).1 u.2
+      exact ⟨⟨(u.1, a), (F.mem_Vk ν k _).2 ⟨hu.1, hu.2, hA, ha, he⟩⟩, rfl⟩
+  have b2 : Function.Bijective π2 := by
+    constructor
+    · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+      intro x hx
+      have h0 : F.Lop (F.C.D x.1.1, x.1.2) = 0 := congrArg Subtype.val hx
+      have hx' := (F.mem_Vk ν k x).1 x.2
+      obtain ⟨h1, h2⟩ := F.inj Z hν k hx'.1 hx'.2.1 hx'.2.2.1 hx'.2.2.2.1 h0
+      exact Subtype.ext (Prod.ext h1 h2)
+    · intro w
+      have hw := (F.mem_Wk ν k _).1 w.2
+      obtain ⟨u, a, h1, h2, h3, h4, h5, h6, h7⟩ := F.onto Z k w.1.1 w.1.2 hw.1 hw.2.1 hw.2.2
+      refine ⟨⟨(u, a), (F.mem_Vk ν k _).2 ⟨h1, h2, h3, h4, h5⟩⟩, Subtype.ext (Prod.ext ?_ ?_)⟩
+      · exact h6
+      · exact h7
+  exact ⟨(LinearEquiv.ofBijective π1 b1).symm.trans (LinearEquiv.ofBijective π2 b2)⟩
+
+/-- The two multiplicities agree: the dimensions of the generalized modes of length k are equal. -/
+theorem multiplicity_finrank {ν : K} (Z : Z0 F ν) (hν : ν ≠ 1) (k : ℕ) :
+    Module.finrank K (F.Uk ν k) = Module.finrank K (F.Wk ν k) :=
+  (F.multiplicity Z hν k).some.finrank_eq
 
 end Frame
 
