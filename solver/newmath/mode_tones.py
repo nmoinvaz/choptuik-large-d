@@ -23,7 +23,7 @@
     mode_tones.py leadscore LEAD.csv,... --table=mode_tones_table.csv --solved20=mode_tones_solved_20.csv --out=mode_tones_lead_score.csv
                                                                 the steps of the `leading --out=` tones (files named ..._K.csv, K the solution) against the solved ones; dot j is the
                                                                 j-th tone with growth >= --above=1.9, which leaves out the front tone's analog and the slower tones
-    mode_tones.py ends mode_tones_table.csv --solved20=mode_tones_solved_20.csv --out=mode_tones_ends.csv
+    mode_tones.py ends mode_tones_table.csv --solved20=mode_tones_solved_20.csv --lead=mode_tones_lead_50.csv --out=mode_tones_ends.csv
                                                                 the highest solved tone of each solution (20: tone 19) and |lam'| u_s, u_s = theta0/beta of `leading`
     mode_tones.py turning mode_tones_lead_6.csv,mode_tones_lead_10.csv,mode_tones_lead_20.csv --out=mode_tones_turning.csv
                                                                 the root u_t of c0^2 = 4 lam' u of the leading curve for each tone and three rungs above the top
@@ -450,13 +450,18 @@ def ends(table, solved20, out):
     rows = list(csv.DictReader(open(table)))
     top = {k: max((r for r in rows if int(r["solution"]) == k), key=lambda r: float(r["growth_solved"])) for k in {int(r["solution"]) for r in rows}}
     res = []
-    for k in sorted(top) + [20]:
+    lead = [os.path.splitext(os.path.basename(f))[0].rsplit("_", 1)[1] for f in KW["lead"].split(",")] if KW.get("lead") else []
+    for k in sorted(top) + [20] + [int(x) for x in lead]:
         w = arb(law[k]["omega"])
         th0 = arb(law[k]["k"]).atanh()
         m = acb(-2 * th0).exp()
         g0 = (4 / (arb.pi() ** 2) * (1 - m) * m.elliptic_k() * m.elliptic_k()).real
         us = float(th0 / (w * w * g0 / 2))
-        if k == 20:
+        if k in map(int, lead):
+            f = [f for f in KW["lead"].split(",") if f.endswith(f"_{k}.csv")][0]
+            t = max((r for r in csv.DictReader(open(f)) if float(r["lam_im"]) > 1e-6 and float(r["growth"]) >= 1.9), key=lambda r: float(r["growth"]))
+            g, q = float(t["growth"]), float(t["lam_im"])
+        elif k == 20:
             t = list(csv.DictReader(open(solved20)))[-1]
             g, q = float(t["growth"]), float(t["ImL_unfolded"]) + float(w)
         else:
@@ -469,7 +474,7 @@ def ends(table, solved20, out):
         for r in res:
             f.write(",".join(f"{x:.6f}" if isinstance(x, float) else str(x) for x in r) + "\n")
             say("  ".join(f"{x:.5f}" if isinstance(x, float) else str(x) for x in r))
-    prod = [r[5] for r in res if r[0] >= 3]
+    prod = [r[5] for r in res if 3 <= r[0] <= 20]
     say(f"|lam'| u_s of the top tone, solutions 3 to 20: largest/smallest {max(prod) / min(prod):.4f}")
     if max(prod) / min(prod) > 1.12:
         sys.exit("the top tone's |lam'| u_s is not constant to 12%")

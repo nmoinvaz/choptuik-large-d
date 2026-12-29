@@ -99,9 +99,11 @@ that c0 (`mode_tones_lead_6.csv`, `_10`, `_20`; score `mode_tones_lead_score.csv
 | 20 | 0.4% (1.0097 against 1.0131 at 10-11; 1.0545 against 1.0504 at 17-18) | +5% | +0.32 to +0.49 |
 
 The fall of the growth step per rung is right (−0.0018 against −0.0015 per rung at solution 20), and so is the rise of
-the Im L step. The leading list lacks the top dot (one at solutions 6 and 10, two at 20), and J 170 at solution 6 and
-J 220 at 10 give the same lists: this is not a truncation. Solution 50 (J 480) was started and is scored in
-`forecast.md` if it finished.
+the Im L step. The leading list lacks the top dot (one at solutions 6 and 10, two at 20), and J 170 at solution 6 and J
+220 at 10 give the same lists: this is not a truncation. Solution 50 (J 480, 48 min, `mode_tones_lead_50.csv`) gives 45
+tones with growth above 1.9 where the count would be 49: the top four (one to two at solutions 6 to 20) are missing from
+the leading curve's list, as forecast ("fewer than 49"). Its growth step falls from 0.511 to 0.490 and its Im L step
+rises from 0.968 to 1.042 along the list; there is no solved dot at solution 50 to score them against.
 
 ## 4. WKB: what fails
 
@@ -129,7 +131,9 @@ The averaged spectrum with Re lam' > −4 has few eigenvalues: at solution 6, J 
 real ones, lam' = 0, two extras, and the tones from the front one to the top). The top tone is not J-limited and nothing
 lies above it. The highest solved tone has |lam'| u_s between 0.172 and 0.196 for solutions 2 to 20
 (`mode_tones_ends.csv`), falling slowly and monotonically with k (0.196, 0.187, 0.178, 0.175, 0.1738, 0.1728, 0.1719 at
-k = 2, 3, 6, 10, 12, 15, 20). `mode_tones.py ends --mutate=shift` (u_s of the next solution) fails the 12% bound (ratio
+k = 2, 3, 6, 10, 12, 15, 20). The leading curve's top tone at solution 50, which has no solved dots, is 0.1687, the
+next value of the same fall (`ends --lead=`; the leading list's top is not the solved top, so this is a continuation,
+not a score). `mode_tones.py ends --mutate=shift` (u_s of the next solution) fails the 12% bound (ratio
 1.273 against 1.089 plain). A fixed |lam'|u_s of about 0.175 gives
 N ≈ (0.175/u_s − ω)/1.04 ≈ k − 0.3. This is *numerical evidence* of the count and a *conjecture* for the reason; it was
 fitted to the count's invariant, not derived, and it says nothing about why the constant is 0.175.
