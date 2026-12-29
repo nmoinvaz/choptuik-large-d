@@ -132,6 +132,141 @@ theorem psi_inj {s : ℂ} (hs0 : s ≠ 0) (φ : smoothFns) {A B A' B' : ℂ} (h 
   have ey : (B - B') * y = 0 := by linear_combination (e1 - e2) / 2
   exact ⟨sub_eq_zero.1 ((mul_eq_zero.1 ex).resolve_right hx), sub_eq_zero.1 ((mul_eq_zero.1 ey).resolve_right hy)⟩
 
+theorem shift_Em (h : ℝ) (s : ℂ) (φ : smoothFns) : shiftτ h (Em s φ) = Em s (shiftτ h φ) := by
+  show sexp (shiftτ h (-(𝐂 s * φ))) = sexp (-(𝐂 s * shiftτ h φ))
+  rw [map_neg, map_mul, AlgHom.commutes]
+
+theorem shift_Ep (h : ℝ) (s : ℂ) (φ : smoothFns) : shiftτ h (Ep s φ) = Ep s (shiftτ h φ) := by
+  show sexp (shiftτ h (𝐂 s * φ)) = sexp (𝐂 s * shiftτ h φ)
+  rw [map_mul, AlgHom.commutes]
+
+theorem shift_psi_one (h : ℝ) (s : ℂ) (φ : smoothFns) (hφ : shiftτ h φ = φ) (ℓ ν A B : ℂ) :
+    (ℓ • shiftτ h (psi s φ A B).1 - ν • (psi s φ A B).1, (1 * ℓ) • shiftτ h (psi s φ A B).2 - ν • (psi s φ A B).2) =
+      psi s φ ((ℓ - ν) * A) ((ℓ - ν) * B) := by
+  simp only [psi, map_mul, map_add, map_sub, AlgHom.commutes, shift_Em, shift_Ep, hφ, Algebra.smul_def, one_mul,
+    map_sub]
+  refine Prod.ext ?_ ?_ <;> (show _ = _; ring)
+
+theorem shift_psi_neg (h : ℝ) (s : ℂ) (φ : smoothFns) (hφ : shiftτ h φ = -φ) (ℓ ν A B : ℂ) :
+    (ℓ • shiftτ h (psi s φ A B).1 - ν • (psi s φ A B).1, ((-1) * ℓ) • shiftτ h (psi s φ A B).2 - ν • (psi s φ A B).2) =
+      psi s φ (ℓ * B - ν * A) (ℓ * A - ν * B) := by
+  have e1 : Em s (shiftτ h φ) = Ep s φ := by rw [hφ]; unfold Em Ep; congr 1; ring
+  have e2 : Ep s (shiftτ h φ) = Em s φ := by rw [hφ]; unfold Em Ep; congr 1; ring
+  simp only [psi, map_mul, map_add, map_sub, AlgHom.commutes, shift_Em, shift_Ep, e1, e2, Algebra.smul_def, map_neg,
+    map_one, map_sub]
+  refine Prod.ext ?_ ?_ <;> (show _ = _; ring)
+
+/-- **The kernel under the shift** (`L0_ker`). The solutions of the pair equations are the constant vectors of the
+frame, ψ(A, B). The half-echo shift maps ψ(A, B) to ℓ ψ(A, B) (ε = 1) or ℓ ψ(B, A) (ε = −1). So
+(ℓ T − ν, ε ℓ T − ν) is one to one and onto on them exactly when ν ≠ ℓ and ν ≠ ε ℓ: these are the two exclusions of
+the note on the power of f, λ ≢ 1 (mod iω). Needs σ = s² ≠ 0. -/
+theorem pair_ker {s σ : ℂ} (hs : s * s = σ) (hs0 : s ≠ 0) {α : smoothFns} (hα : IsUnit α) (φ : smoothFns) (h : ℝ)
+    {ε ℓ ν : ℂ} (hε : ε = 1 ∨ ε = -1) (hφ : shiftτ h φ = ε • φ) (h1 : ν ≠ ℓ) (h2 : ν ≠ ε * ℓ)
+    (w : smoothFns × smoothFns) (hw : KerP σ α (smoothD φ) w) :
+    ∃! v : smoothFns × smoothFns, KerP σ α (smoothD φ) v ∧
+      (ℓ • shiftτ h v.1 - ν • v.1, (ε * ℓ) • shiftτ h v.2 - ν • v.2) = w := by
+  obtain ⟨X, Y, hw'⟩ := ker_psi hs hs0 hα φ hw
+  subst hw'
+  rcases hε with rfl | rfl
+  · rw [one_smul] at hφ
+    have hc : ℓ - ν ≠ 0 := sub_ne_zero.2 (Ne.symm h1)
+    refine ⟨psi s φ ((ℓ - ν)⁻¹ * X) ((ℓ - ν)⁻¹ * Y), ⟨psi_ker hs α φ _ _, ?_⟩, ?_⟩
+    · rw [shift_psi_one h s φ hφ, mul_inv_cancel_left₀ hc, mul_inv_cancel_left₀ hc]
+    · rintro v ⟨hk, he⟩
+      obtain ⟨A, B, rfl⟩ := ker_psi hs hs0 hα φ hk
+      rw [shift_psi_one h s φ hφ] at he
+      obtain ⟨e1, e2⟩ := psi_inj hs0 φ he
+      rw [← e1, ← e2, inv_mul_cancel_left₀ hc, inv_mul_cancel_left₀ hc]
+  · rw [neg_one_smul] at hφ
+    have h3 : ν ≠ -ℓ := by simpa using h2
+    have hd : ν ^ 2 - ℓ ^ 2 ≠ 0 := by
+      intro hd
+      have : (ν - ℓ) * (ν + ℓ) = 0 := by linear_combination hd
+      rcases mul_eq_zero.1 this with h | h
+      · exact h1 (sub_eq_zero.1 h)
+      · exact h3 (eq_neg_of_add_eq_zero_left h)
+    refine ⟨psi s φ ((-ν * X - ℓ * Y) / (ν ^ 2 - ℓ ^ 2)) ((-ν * Y - ℓ * X) / (ν ^ 2 - ℓ ^ 2)),
+      ⟨psi_ker hs α φ _ _, ?_⟩, ?_⟩
+    · rw [shift_psi_neg h s φ hφ]
+      congr 1 <;> (field_simp; ring)
+    · rintro v ⟨hk, he⟩
+      obtain ⟨A, B, rfl⟩ := ker_psi hs hs0 hα φ hk
+      rw [shift_psi_neg h s φ hφ] at he
+      obtain ⟨e1, e2⟩ := psi_inj hs0 φ he
+      congr 1
+      · field_simp; linear_combination (-ν) * e1 + (-ℓ) * e2
+      · field_simp; linear_combination (-ℓ) * e1 + (-ν) * e2
+
+namespace Back
+
+variable {h : ℝ} (b : Back (smoothBase h))
+
+/-- α = a(0, τ). -/
+def alpha : smoothFns := evA (K := ℂ) b.a
+
+/-- φ₀ = φ(0, τ). -/
+def phi0 : smoothFns := PowerSeries.coeff 0 b.φ
+
+theorem alpha_unit : IsUnit b.alpha := b.a_unit.map (evA (K := ℂ))
+
+theorem phi0_shift : shiftτ h b.phi0 = b.ε • b.phi0 := by
+  have := congrArg (PowerSeries.coeff 0) b.S_φ
+  have h0 : (smoothBase h).T b.phi0 = b.ε • b.phi0 := by simpa [phi0] using this
+  exact h0
+
+theorem L0_apply (x : smoothFns × smoothFns) :
+    b.frame.L0 x = (b.alpha * smoothD x.1 + b.alpha * smoothD b.phi0 * x.2,
+      b.alpha * smoothD x.2 + 𝐂 b.σ * (b.alpha * smoothD b.phi0) * x.1) := by
+  have hk : b.frame.κ0 = b.alpha * smoothD b.phi0 := by
+    show evA (K := ℂ) (b.a * Tz (smoothBase h) b.φ) = _
+    rw [map_mul]; simp [alpha, phi0, coeff_Tz]; rfl
+  have hs : b.frame.ev b.frame.C.σ = 𝐂 b.σ := by
+    show evA (K := ℂ) (algebraMap ℂ _ b.σ) = _
+    exact AlgHom.commutes _ _
+  show (b.frame.D0 x.1 + b.frame.κ0 * x.2, b.frame.D0 x.2 + b.frame.ev b.frame.C.σ * b.frame.κ0 * x.1) = _
+  rw [hk, hs]; rfl
+
+theorem SXB_apply (x : smoothFns × smoothFns) :
+    b.frame.SXB x = (Complex.exp h • shiftτ h x.1, (b.ε * Complex.exp h) • shiftτ h x.2) := rfl
+
+/-- **`ODE0` for smooth functions of τ.** The three conditions at s = 0 hold on the smooth functions, for every
+background over `smoothBase h`, when σ ≠ 0 and ν ∉ {ℓ, ε ℓ} (ℓ = e^h).
+- `D0_onto`: D₀ = α ∂_τ, solved by integration; no exclusion.
+- `L0_onto`: the pair equations, solved by two variation-of-constants integrals; no exclusion.
+- `L0_ker`: the constant vectors of the frame, one to one and onto under ν − (ℓ T, ε ℓ T): the exclusions
+  λ ≢ 1 (mod iω) of the note, ν ≠ ℓ and ν ≠ ε ℓ.
+The periodicity of the coefficients is `S_a` and `S_φ` of `Back`: ℓ T α = α and T φ₀ = ε φ₀. -/
+theorem ode0 (hσ : b.σ ≠ 0) {ν : ℂ} (h1 : ν ≠ Complex.exp h) (h2 : ν ≠ b.ε * Complex.exp h) : b.ODE0 ν := by
+  obtain ⟨s, hs⟩ : ∃ s : ℂ, s * s = b.σ := ⟨b.σ ^ ((2 : ℕ) : ℂ)⁻¹, by
+    rw [← sq]; exact Complex.cpow_nat_inv_pow _ two_ne_zero⟩
+  have hs0 : s ≠ 0 := fun h0 => hσ (by rw [← hs, h0]; simp)
+  have hε : b.ε = 1 ∨ b.ε = -1 := mul_self_eq_one_iff.1 b.ε_sq
+  obtain ⟨ι, hι⟩ := b.alpha_unit.exists_right_inv
+  refine ⟨?_, ?_, ?_⟩
+  · rintro ⟨p, g⟩
+    obtain ⟨f, a, e1, e2⟩ := pair_solve hσ b.alpha (smoothD b.phi0) b.alpha_unit p g
+    exact ⟨(f, a), by rw [L0_apply]; exact Prod.ext e1 e2⟩
+  · intro w hw
+    rw [L0_apply] at hw
+    obtain ⟨u, hv, hu'⟩ := pair_ker hs hs0 b.alpha_unit b.phi0 h hε b.phi0_shift h1 h2 w
+      ⟨(Prod.ext_iff.1 hw).1, (Prod.ext_iff.1 hw).2⟩
+    have hL : ∀ v : smoothFns × smoothFns, b.frame.L0 v = 0 ↔ KerP b.σ b.alpha (smoothD b.phi0) v := fun v => by
+      rw [L0_apply, Prod.ext_iff]; simp [KerP]
+    have hX : ∀ v : smoothFns × smoothFns, b.frame.SXB v - ν • v =
+        (Complex.exp h • shiftτ h v.1 - ν • v.1, (b.ε * Complex.exp h) • shiftτ h v.2 - ν • v.2) := fun v => by
+      rw [SXB_apply]; rfl
+    exact ⟨u, ⟨(hL u).2 hv.1, by rw [hX]; exact hv.2⟩, fun v' hv' =>
+      hu' v' ⟨(hL v').1 hv'.1, by rw [← hX]; exact hv'.2⟩⟩
+  · intro w
+    obtain ⟨y, hy⟩ := antideriv (ι * w)
+    refine ⟨y, ?_⟩
+    rw [D0_apply]
+    show b.alpha * smoothD y = w
+    rw [hy]
+    linear_combination w * hι
+
+end Back
+
 end
 
 end DSS.ModeShift.Series
