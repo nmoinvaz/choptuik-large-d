@@ -21,6 +21,74 @@ noncomputable section
 
 open Derivation
 
+section Linear
+
+variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+
+/-- An intertwining map takes powers of P − α to powers of Q − α. -/
+theorem pow_intertwine (L : M →ₗ[K] N) (P : Module.End K M) (Q : Module.End K N) (α : K)
+    (hLP : ∀ x, L (P x) = Q (L x)) (k : ℕ) (x : M) :
+    L (((P - α • 1) ^ k) x) = ((Q - α • 1) ^ k) (L x) := by
+  induction k generalizing x with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, Module.End.mul_apply, pow_succ, Module.End.mul_apply, ih]
+    congr 1
+    simp [hLP]
+
+/-- Powers of P × Q − α act on the two components. -/
+theorem prod_pow {M' : Type*} [AddCommGroup M'] [Module K M'] (P : Module.End K M) (Q : Module.End K M')
+    (α : K) (k : ℕ) (x : M × M') :
+    (((P.prodMap Q) - α • 1) ^ k) x = (((P - α • 1) ^ k) x.1, ((Q - α • 1) ^ k) x.2) := by
+  induction k generalizing x with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, Module.End.mul_apply, ih]
+    simp [pow_succ]
+
+/-- **Generalized eigenspaces correspond.** Let L be onto with L P = Q L, and let P − α be a bijection of the
+kernel of L. Then each x of the kernel of (Q − α)^k has exactly one preimage in the kernel of (P − α)^k. -/
+theorem gen_bij (L : M →ₗ[K] N) (P : Module.End K M) (Q : Module.End K N) (α : K)
+    (hLP : ∀ x, L (P x) = Q (L x)) (hsurj : Function.Surjective L)
+    (hker : ∀ w, L w = 0 → ∃! v, L v = 0 ∧ P v - α • v = w) (k : ℕ) (y : N)
+    (hy : ((Q - α • 1) ^ k) y = 0) : ∃! x, ((P - α • 1) ^ k) x = 0 ∧ L x = y := by
+  have key : ∀ k : ℕ, ∀ d : M, L d = 0 → ((P - α • 1) ^ k) d = 0 → d = 0 := by
+    intro k
+    induction k with
+    | zero => intro d _ h; simpa using h
+    | succ k ih =>
+      intro d hd h
+      rw [pow_succ, Module.End.mul_apply] at h
+      have h0 : L ((P - α • 1) d) = 0 := by simp [hLP, hd]
+      have h1 := ih _ h0 h
+      obtain ⟨v, _, hv⟩ := hker 0 (map_zero L)
+      have e1 := hv d ⟨hd, by simpa [sub_eq_zero] using h1⟩
+      have e2 := hv 0 ⟨map_zero L, by simp⟩
+      rw [e1, e2]
+  have ex : ∀ k : ℕ, ∀ y : N, ((Q - α • 1) ^ k) y = 0 → ∃ x, ((P - α • 1) ^ k) x = 0 ∧ L x = y := by
+    intro k
+    induction k with
+    | zero => intro y h; exact ⟨0, by simp, by simpa using h.symm⟩
+    | succ k ih =>
+      intro y h
+      rw [pow_succ, Module.End.mul_apply] at h
+      obtain ⟨x', hx', hLx'⟩ := ih _ h
+      obtain ⟨x₁, hx₁⟩ := hsurj y
+      have hw : L ((P - α • 1) x₁ - x') = 0 := by simp [hLP, hx₁, hLx']
+      obtain ⟨v, ⟨hv1, hv2⟩, _⟩ := hker _ hw
+      refine ⟨x₁ - v, ?_, by simp [hv1, hx₁]⟩
+      rw [pow_succ, Module.End.mul_apply]
+      have : (P - α • 1) (x₁ - v) = x' := by
+        have : (P - α • 1) v = P v - α • v := by simp
+        simp only [map_sub, this, hv2]; abel
+      rw [this]; exact hx'
+  obtain ⟨x, hx1, hx2⟩ := ex k y hy
+  refine ⟨x, ⟨hx1, hx2⟩, fun x' ⟨h1, h2⟩ => ?_⟩
+  have := key k (x' - x) (by simp [h2, hx2]) (by simp [h1, hx1])
+  exact sub_eq_zero.mp this
+
+end Linear
+
 variable {K A B : Type*} [Field K] [CommRing A] [CommRing B] [Algebra K A] [Algebra K B]
 
 /-- The background with its change of scale. -/
@@ -150,6 +218,46 @@ theorem Rop_SY (y : A × A) : F.Rop (F.SY y) = (F.ℓ * F.ℓ) • F.SX (F.Rop y
       (algebraMap K A F.ℓ * algebraMap K A F.ℓ * F.S y.2) * hk
   · linear_combination -(algebraMap K A F.ℓ * algebraMap K A F.ℓ * F.C.σ * F.S y.1 * algebraMap K A F.ε) * hk -
       (algebraMap K A F.ℓ * algebraMap K A F.ℓ * F.C.σ * F.S y.1 * F.C.κ) * hε
+
+/-- The restriction to s = 0 on pairs. -/
+def evP : A × A →ₗ[K] B × B := F.ev.toLinearMap.prodMap F.ev.toLinearMap
+
+/-- κ and σ at s = 0. -/
+def κ0 : B := F.ev F.C.κ
+
+/-- (f, a) ↦ (D₀ f + κ₀ a, D₀ a + σ₀ κ₀ f), the map of the Proposition at s = 0. -/
+def L0 : B × B →ₗ[K] B × B where
+  toFun x := (F.D0 x.1 + F.κ0 * x.2, F.D0 x.2 + F.ev F.C.σ * F.κ0 * x.1)
+  map_add' x y := by
+    simp only [Prod.fst_add, Prod.snd_add, map_add, Prod.mk_add_mk, Prod.mk.injEq]
+    constructor <;> ring
+  map_smul' r x := by
+    simp only [Prod.smul_fst, Prod.smul_snd, Derivation.map_smul, RingHom.id_apply, Prod.smul_mk, Prod.mk.injEq]
+    constructor <;> simp [smul_add, mul_smul_comm]
+
+/-- The change of scale on pairs at s = 0, as `SX` and `SY` are on A. -/
+def SXB : B × B →ₗ[K] B × B := (F.ℓ • F.SB.toLinearMap).prodMap ((F.ε * F.ℓ) • F.SB.toLinearMap)
+
+/-- See `SXB`. -/
+def SYB : B × B →ₗ[K] B × B :=
+  ((F.ℓ * F.ℓ) • F.SB.toLinearMap).prodMap ((F.ε * (F.ℓ * F.ℓ)) • F.SB.toLinearMap)
+
+/-- The restriction to s = 0 carries the maps of A to those of B. -/
+theorem evP_equivariant (x : A × A) :
+    F.evP (F.Lop x) = F.L0 (F.evP x) ∧ F.evP (F.SX x) = F.SXB (F.evP x) ∧ F.evP (F.SY x) = F.SYB (F.evP x) := by
+  refine ⟨?_, ?_, ?_⟩
+  · simp [evP, Lop, L0, κ0, F.ev_D]
+  · simp [evP, SX, SXB, F.ev_S]
+  · simp [evP, SY, SYB, F.ev_S]
+
+/-- A solution of a homogeneous linear system in s that is 0 at s = 0 is 0. -/
+theorem vol_zero (m₁₁ m₁₂ m₂₁ m₂₂ X₁ X₂ : A) (h₁ : F.C.ds X₁ = m₁₁ * X₁ + m₁₂ * X₂)
+    (h₂ : F.C.ds X₂ = m₂₁ * X₁ + m₂₂ * X₂) (e₁ : F.ev X₁ = 0) (e₂ : F.ev X₂ = 0) : X₁ = 0 ∧ X₂ = 0 := by
+  obtain ⟨xy, _, huniq⟩ := F.volterra m₁₁ m₁₂ m₂₁ m₂₂ 0 0 0 0
+  have h1 := huniq (X₁, X₂) ⟨by simpa using h₁, by simpa using h₂, e₁, e₂⟩
+  have h2 := huniq (0, 0) ⟨by simp, by simp, by simp, by simp⟩
+  have := h1.trans h2.symm
+  exact ⟨congrArg Prod.fst this, congrArg Prod.snd this⟩
 
 end Frame
 
