@@ -15,11 +15,17 @@ series at x = 1.  Float64 only.
     wave_second.py check   [--mutate=dtau|flat|field] [--out=CSV]  planted truths: the reading of a state, flat space, the field of solution 1
     wave_second.py rates   --out=CSV [--procs=4] [--mutate=speed]  leading rates at D = 3.4 to 3.6, l = 2, 4, 8, 16
     wave_second.py balance --out=CSV [--procs=4] [--mutate=source] the energy balance of the leading wave, three energies
+    wave_second.py states  --bg=BG --out=CSV [--procs=4] [--mutate=c]  compactness, c at the centre, light times, D = 3.2 to 4
 
 The CSV files and the commands that write them, from the repository root:
     wave_second.py check   --out=solver/newmath/wave_second_checks.csv
     wave_second.py rates   --out=solver/newmath/wave_second_rates.csv
     wave_second.py balance --out=solver/newmath/wave_second_balance.csv
+    wave_second.py states  --bg=BG --out=solver/newmath/wave_second_states.csv
+BG holds the samples of the states, made by light_rays.py (S = hp/data/lowD_states):
+    light_rays.py sample S/STATE.npz --out=BG --Nq=400 --refine=20     (D = 3.4 to 3.475; Nq = 240 to D = 3.7, 160 at D = 4)
+    light_rays.py rings BG/*.npz --out=CSV     (one run for each of D = 3.4, 3.425, 3.45, 3.475; the rows together, by D and x,
+        are solver/newmath/wave_second_rings.csv)
 """
 import argparse
 import csv
@@ -119,7 +125,7 @@ class Background:
             x += h
         return s
 
-    def series(self, kmax=60):
+    def series(self, kmax=120):
         """coefficients in u = 1 - x of p, m, a, c at the cone x = 1, where c = 1."""
         if self._series is not None:
             return self._series
@@ -653,6 +659,159 @@ def cmd_balance(args):
     return 0 if worst <= 1e-3 else 1
 
 
+# ---------------------------------------------------------------- what else changes in solution 1 (no new solve)
+STATES_OF_TABLE = (
+    ("3.2", "lowDhm_x0.000625-0.95_D3.2000_M192_rn"), ("3.25", "lowDhm_x0.000625-0.95_D3.2500_M192_rn"),
+    ("3.3", "lowDhm_D3.3000_M160"), ("3.35", "lowDhm_D3.3500_M160"), ("3.4", "lowDmac_D3.4000_M160"),
+    ("3.425", "lowDmac15_D3.4250_M160"), ("3.45", "lowDmac15_D3.4500_M160"), ("3.475", "lowDmac15_D3.4750_M160"),
+    ("3.5", "lowDmac15_D3.5000_M160"), ("3.55", "lowDmac15_D3.5500_M160"), ("3.6", "lowDhm_D3.6000_M96"),
+    ("3.65", "lowDmac15_D3.6500_M128"), ("3.7", "highm15_D3.7000_M256"), ("4.0", "d4hm_D4.0000_M96"),
+)
+PUBLISHED_TURNS = {"3.5": 4.1037, "4.0": 1.3699}   # light_rays_turns.csv, from other stored states at D = 3.5
+
+
+def crossing_times(c_of, T, phases=64, per=400):
+    """half echoes an outgoing radial ray takes from x = 0 to the cone, dx/dtau = x + c, over the starting phase."""
+    t = np.arange(phases) * T / phases
+    x = np.zeros(phases)
+    out = np.full(phases, np.nan)
+    h = T / per
+    for k in range(40 * per):
+        k1 = x + c_of(x, t)
+        k2 = x + h / 2 * k1 + c_of(x + h / 2 * k1, t + h / 2)
+        k3 = x + h / 2 * k2 + c_of(x + h / 2 * k2, t + h / 2)
+        k4 = x + h * k3 + c_of(x + h * k3, t + h)
+        new = x + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        hit = np.isnan(out) & (new >= 1.0)
+        out[hit] = (k + (1.0 - x[hit]) / (new[hit] - x[hit])) / per
+        x, t = np.minimum(new, 2.0), t + h
+        if not np.isnan(out).any():
+            break
+    return out
+
+
+def c_reader(xs, c, T, scale=1.0):
+    """c(x, tau) from a table (len(xs), M) over half an echo."""
+    from scipy.interpolate import RectBivariateSpline
+    M = c.shape[1]
+    wrap = np.concatenate([c[:, -6:], c, c[:, :7]], axis=1) * scale
+    tg = np.arange(-6, M + 7) * T / M
+    sp = RectBivariateSpline(xs, tg, wrap, kx=5, ky=5)
+    return lambda x, t: sp.ev(np.minimum(x, 1.0), t % T)
+
+
+def ray_values(rays, b, x0, th, t, halves, steps=100):
+    """for each ray from x0: half echoes spent at x < 0.5, turns around the centre, and whether it is still inside."""
+    X = np.stack([x0, 0 * x0])
+    p = np.stack([np.cos(th) * b["a"].ev(x0, t % (2 * b["T"])), np.sin(th)])
+    i = np.arange(x0.size)
+    inner, angle, left = np.zeros(x0.size), np.zeros(x0.size), np.zeros(x0.size, bool)
+    dt = b["T"] / steps
+    for _ in range(halves * steps):
+        k1 = rays.flow(b, t, X, p)
+        k2 = rays.flow(b, t + dt / 2, X + dt / 2 * k1[0], p + dt / 2 * k1[1])
+        k3 = rays.flow(b, t + dt / 2, X + dt / 2 * k2[0], p + dt / 2 * k2[1])
+        k4 = rays.flow(b, t + dt, X + dt * k3[0], p + dt * k3[1])
+        Y = X + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
+        p = p + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+        p, t = p / np.sqrt((p ** 2).sum(0)), t + dt
+        angle[i] += np.arctan2(X[0] * Y[1] - X[1] * Y[0], (X * Y).sum(0))
+        r = np.sqrt((Y ** 2).sum(0))
+        inner[i] += (r < 0.5) / steps
+        ok = r < 1
+        X, p, t, i = Y[:, ok], p[:, ok], t[ok], i[ok]
+        if not i.size:
+            break
+    left[i] = True
+    return inner, np.abs(angle) / (2 * math.pi), left
+
+
+def ray_max(rays, b, which, halves=30, x0=0.995, naim=121, nphase=24, levels=7):
+    """the largest value (which: 0 time inside, 1 turns) over aim and echo phase of rays from x0, refined around the
+    largest as light_rays_check.most_turns does; and whether that ray was still inside at the end."""
+    lo, hi, tc, tw = math.log(1e-6), math.log(math.pi / 2), b["T"], b["T"]
+    best = (-1.0, False)
+    for _ in range(levels):
+        q, t = (v.ravel() for v in np.meshgrid(np.linspace(lo, hi, naim), np.linspace(tc - tw, tc + tw, nphase)))
+        got = ray_values(rays, b, np.full(q.size, x0), math.pi - np.exp(q), t, halves)
+        j = int(np.argmax(got[which]))
+        if got[which][j] > best[0]:
+            best = (float(got[which][j]), bool(got[2][j]))
+        w = (hi - lo) / 20
+        lo, hi = max(math.log(1e-6), q[j] - w), min(math.log(math.pi / 2), q[j] + w)
+        tc, tw, naim, nphase = t[j], tw / 4, 61, 12
+    return best
+
+
+def states_job(job):
+    D, name, sample, ringed, mutate = job
+    sys.path.insert(0, os.path.join(ROOT, "solver", "newmath"))
+    import light_rays_check as rays
+    bg = Background(name)
+    xs = np.concatenate([np.linspace(0.0, 1.0, 1001)])
+    tab = bg.table(xs)
+    a, c = tab[:, 2], tab[:, 3]
+    comp = 1.0 - 1.0 / a ** 2
+    i, j = np.unravel_index(int(np.argmax(comp)), comp.shape)
+    cross = crossing_times(c_reader(xs, c, bg.T, 1.02 if mutate == "c" else 1.0), bg.T)
+    row = {"D": D, "state": name, "M": bg.M, "momentum": "%.1e" % bg.reading_errors()[2], "echo": "%.6f" % bg.Delta,
+           "compact_max": "%.5f" % comp[i, j], "compact_x": "%.3f" % xs[i], "compact_tau_over_echo": "%.3f" % (j / (2 * bg.M)),
+           "c0_min": "%.6f" % c[0].min(), "c0_max": "%.6f" % c[0].max(), "c0_swing": "%.4f" % (c[0].max() / c[0].min()),
+           "cross_min": "%.4f" % cross.min(), "cross_max": "%.4f" % cross.max(), "ring": ringed,
+           "turns": "", "turns_cut": "", "inside": "", "inside_cut": ""}
+    if sample:
+        b = rays.state(sample)
+        if mutate == "c":
+            al = b["al"]
+            b["al"] = type("Scaled", (), {"ev": staticmethod(lambda x, t, dx=0: 1.02 * al.ev(x, t, dx=dx))})
+        for key, which in (("inside", 0), ("turns", 1)):
+            value, cut = ray_max(rays, b, which)
+            row[key], row[key + "_cut"] = "%.4f" % value, "yes" if cut else "no"
+    return row
+
+
+def cmd_states(args):
+    sys.path.insert(0, os.path.join(ROOT, "solver", "newmath"))
+    import light_rays_check as rays
+    scale = 1.02 if args.mutate == "c" else 1.0
+    bad = False
+
+    def check(name, got, want, bar):
+        nonlocal bad
+        ok = abs(got - want) <= bar
+        bad |= not ok
+        print("%-4s %-52s %.5f against %.5f (bar %g)" % ("ok" if ok else "FAIL", name, got, want, bar), flush=True)
+
+    xs, tg = np.linspace(0, 1, 50), np.linspace(-1, 4, 40)
+    flat = rays.flat()
+    flat["al"] = rays.spline(xs, tg, np.full((50, 40), scale))
+    check("flat space: radial crossing time", float(crossing_times(lambda x, t: scale * np.ones_like(x), 1.0)[0]),
+          math.log(2.0), 1e-6)
+    check("flat space: longest time at x < 0.5", ray_max(rays, flat, 0)[0], math.log(3.0), 0.015)
+    ringed = {}
+    for path in ("light_rays_rings.csv", "wave_second_rings.csv"):
+        for r in csv.DictReader(open(os.path.join(ROOT, "solver", "newmath", path))):
+            ringed["%g" % float(r["D"])] = "yes" if r["x"] else "no"
+    jobs = []
+    for D, name in STATES_OF_TABLE:
+        found = [f for f in sorted(os.listdir(args.bg)) if f.startswith(name + "_nq") and f.endswith(".npz")]
+        sample = os.path.join(args.bg, found[0]) if found and float(D) >= 3.45 else None
+        jobs.append((D, name, sample, ringed.get("%g" % float(D), ""), args.mutate))
+    rows = []
+    for row in run(states_job, jobs, args.procs):
+        rows.append(row)
+        print("D=%-5s compactness %s at x %s  c0 %s..%s  crossing %s..%s  ring %-3s turns %s%s  inside %s%s" %
+              (row["D"], row["compact_max"], row["compact_x"], row["c0_min"], row["c0_max"], row["cross_min"],
+               row["cross_max"], row["ring"] or "-", row["turns"] or "-", " (cut)" if row["turns_cut"] == "yes" else "",
+               row["inside"] or "-", " (cut)" if row["inside_cut"] == "yes" else ""), flush=True)
+        if row["D"] in PUBLISHED_TURNS and row["turns"]:
+            check("D = %s: most turns against light_rays_turns.csv" % row["D"], float(row["turns"]),
+                  PUBLISHED_TURNS[row["D"]], 0.01)
+    if args.out:
+        write_csv(args.out, rows)
+    return 1 if bad else 0
+
+
 # ---------------------------------------------------------------- the derivation
 def cmd_derive(args):
     import sympy as sp
@@ -735,12 +894,14 @@ def cmd_derive(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("derive", "check", "rates", "balance"))
+    ap.add_argument("cmd", choices=("derive", "check", "rates", "balance", "states"))
+    ap.add_argument("--bg", help="folder of the samples that light_rays.py sample writes")
     ap.add_argument("--out")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--mutate")
     args = ap.parse_args()
-    return {"derive": cmd_derive, "check": cmd_check, "rates": cmd_rates, "balance": cmd_balance}[args.cmd](args)
+    return {"derive": cmd_derive, "check": cmd_check, "rates": cmd_rates, "balance": cmd_balance,
+            "states": cmd_states}[args.cmd](args)
 
 
 if __name__ == "__main__":
