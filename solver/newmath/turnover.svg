@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="696" viewBox="0 0 1000 696" font-family="system-ui, sans-serif">
-<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#4740ac"]{fill:#6b65d0}[stroke="#4740ac"]{stroke:#6b65d0}[fill="#4347b1"]{fill:#6367d0}[stroke="#4347b1"]{stroke:#6367d0}[fill="#404db5"]{fill:#5c69d1}[stroke="#404db5"]{stroke:#5c69d1}[fill="#3d53ba"]{fill:#556cd2}[stroke="#3d53ba"]{stroke:#556cd2}[fill="#3a5abf"]{fill:#4d6ed3}[stroke="#3a5abf"]{stroke:#4d6ed3}[fill="#3660c4"]{fill:#4670d3}[stroke="#3660c4"]{stroke:#4670d3}[fill="#3366c9"]{fill:#3f72d4}[stroke="#3366c9"]{stroke:#3f72d4}[fill="#306dcd"]{fill:#3774d5}[stroke="#306dcd"]{stroke:#3774d5}[fill="#2d73d2"]{fill:#3076d5}[stroke="#2d73d2"]{stroke:#3076d5}[fill="#2a79d4"]{fill:#2a79d4}[stroke="#2a79d4"]{stroke:#2a79d4}[fill="#287fcb"]{fill:#287fcb}[stroke="#287fcb"]{stroke:#287fcb}[fill="#2784c1"]{fill:#2784c1}[stroke="#2784c1"]{stroke:#2784c1}[fill="#258ab8"]{fill:#258ab8}[stroke="#258ab8"]{stroke:#258ab8}[fill="#2490af"]{fill:#2490af}[stroke="#2490af"]{stroke:#2490af}[fill="#2295a5"]{fill:#2295a5}[stroke="#2295a5"]{stroke:#2295a5}[fill="#219b9c"]{fill:#219b9c}[stroke="#219b9c"]{stroke:#219b9c}[fill="#1fa092"]{fill:#1fa092}[stroke="#1fa092"]{stroke:#1fa092}[fill="#1da689"]{fill:#1da689}[stroke="#1da689"]{stroke:#1da689}[fill="#1cac80"]{fill:#1cac80}[stroke="#1cac80"]{stroke:#1cac80}[fill="#24ae75"]{fill:#22ad75}[stroke="#24ae75"]{stroke:#22ad75}[fill="#39ad69"]{fill:#33a969}[stroke="#39ad69"]{stroke:#33a969}[fill="#4eac5c"]{fill:#43a55c}[stroke="#4eac5c"]{stroke:#43a55c}[fill="#64aa50"]{fill:#54a150}[stroke="#64aa50"]{stroke:#54a150}[fill="#79a943"]{fill:#659d43}[stroke="#79a943"]{stroke:#659d43}[fill="#8fa737"]{fill:#769a37}[stroke="#8fa737"]{stroke:#769a37}[fill="#a4a62a"]{fill:#87962a}[stroke="#a4a62a"]{stroke:#87962a}[fill="#baa41e"]{fill:#98921e}[stroke="#baa41e"]{stroke:#98921e}[fill="#cfa311"]{fill:#a88e11}[stroke="#cfa311"]{stroke:#a88e11}[fill="#e4a205"]{fill:#b98a05}[stroke="#e4a205"]{stroke:#b98a05}[fill="#ed9e03"]{fill:#c28502}[stroke="#ed9e03"]{stroke:#c28502}[fill="#ed9808"]{fill:#c58106}[stroke="#ed9808"]{stroke:#c58106}[fill="#ec920e"]{fill:#c87c0a}[stroke="#ec920e"]{stroke:#c87c0a}[fill="#ec8c13"]{fill:#cb780e}[stroke="#ec8c13"]{stroke:#cb780e}[fill="#ec8618"]{fill:#ce7312}[stroke="#ec8618"]{stroke:#ce7312}[fill="#ec801e"]{fill:#d16f16}[stroke="#ec801e"]{stroke:#d16f16}[fill="#ec7b23"]{fill:#d46a1a}[stroke="#ec7b23"]{stroke:#d46a1a}[fill="#eb7528"]{fill:#d6661d}[stroke="#eb7528"]{stroke:#d6661d}[fill="#eb6f2e"]{fill:#d96121}[stroke="#eb6f2e"]{stroke:#d96121}[fill="#eb6933"]{fill:#dc5d25}[stroke="#eb6933"]{stroke:#dc5d25}[fill="#ea6536"]{fill:#dd5a29}[stroke="#ea6536"]{stroke:#dd5a29}[fill="#ea6238"]{fill:#de592c}[stroke="#ea6238"]{stroke:#de592c}[fill="#e95f3a"]{fill:#df5730}[stroke="#e95f3a"]{stroke:#df5730}[fill="#e85c3c"]{fill:#df5533}[stroke="#e85c3c"]{stroke:#df5533}[fill="#e7593e"]{fill:#e05337}[stroke="#e7593e"]{stroke:#e05337}[fill="#e65640"]{fill:#e1513a}[stroke="#e65640"]{stroke:#e1513a}[fill="#e55242"]{fill:#e14f3e}[stroke="#e55242"]{stroke:#e14f3e}[fill="#e54f44"]{fill:#e24d41}[stroke="#e54f44"]{stroke:#e24d41}[fill="#e44c46"]{fill:#e24b45}[stroke="#e44c46"]{stroke:#e24b45}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
-<rect width="1000" height="696" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="720" viewBox="0 0 1000 720" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#3366c9"]{fill:#3f72d4}[stroke="#3366c9"]{stroke:#3f72d4}[fill="#2490af"]{fill:#2490af}[stroke="#2490af"]{stroke:#2490af}[fill="#39ad69"]{fill:#33a969}[stroke="#39ad69"]{stroke:#33a969}[fill="#cfa311"]{fill:#a88e11}[stroke="#cfa311"]{stroke:#a88e11}[fill="#ec801e"]{fill:#d16f16}[stroke="#ec801e"]{stroke:#d16f16}[fill="#e95f3a"]{fill:#df5730}[stroke="#e95f3a"]{stroke:#df5730}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="720" fill="#ffffff"/>
 <text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Each solution's curve climbs the common curve, then falls away from it</text>
 <text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Steepness s of Delta against D, for solutions 1 to 6, against x = solution number / (D − 2). Low D is on the right. s = 0 is the top of a curve.</text>
 <line x1="80.0" y1="72.0" x2="80.0" y2="552.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -36,11 +36,12 @@
 <text x="515.0" y="586.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution number divided by (D − 2): low D is on the right</text>
 <text x="36.5" y="312.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36.5 312.0)">steepness s</text>
 <path d="M80 132.0 H950" fill="none" stroke="#e34948" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="92.0" y="123.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="600">1.5, the limit of the calculated rule</text>
+<text x="92.0" y="123.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="600">1.5, the limit of the period law</text>
 <line x1="80.0" y1="432.0" x2="950.0" y2="432.0" stroke="#0b0b0b" stroke-width="1"/>
-<text x="92.0" y="449.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">s = 0: the top of a curve; below it the curve turns down toward D = 3</text>
+<text x="92.0" y="466.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">s = 0 is the top of a curve; below the line</text>
+<text x="92.0" y="482.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">the curve comes down again toward D = 3</text>
 <path d="M84.1 401.0 L111.6 395.1 L138.3 388.5 L165.5 380.8 L194.8 371.5 L211.3 365.7 L230.5 358.5 L244.7 352.9 L264.1 344.8 L282.3 336.8 L303.1 327.1 L320.8 318.6 L339.1 309.5 L352.1 302.8 L369.3 293.9 L383.7 286.2 L408.5 273.0 L430.5 261.1 L448.2 251.6 L451.5 249.9 L472.2 238.9 L475.2 237.3 L493.4 227.8 L496.9 226.0 L515.1 216.8 L516.0 216.3 L530.9 209.0 L540.9 204.1 L557.2 196.4 L569.9 190.6 L588.2 182.5 L606.8 174.6 L630.9 165.2 L655.8 156.6 L662.9 154.3 L701.0 145.1 L731.0 140.8 L750.5 139.3 L827.3 136.0 L828.2 136.0 L910.4 134.0" fill="none" stroke="#52514e" stroke-width="2.5"/>
-<text x="508.4" y="254.2" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">calculated rule for high solutions</text>
+<text x="594.7" y="160.0" font-size="13" fill="#0b0b0b" text-anchor="end" font-weight="normal">period law (high solutions)</text>
 <g><circle cx="451.7" cy="534.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1 at D 3.3: s = -0.51</title></g>
 <g><circle cx="441.7" cy="493.8" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1 at D 3.4: s = -0.31</title></g>
 <g><circle cx="430.0" cy="463.2" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1 at D 3.525: s = -0.16</title></g>
@@ -73,241 +74,242 @@
 <g><circle cx="108.9" cy="393.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1 at D 18.18: s = 0.19</title></g>
 <g><circle cx="99.0" cy="394.6" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1 at D 19.39: s = 0.19</title></g>
 <g><circle cx="89.1" cy="395.9" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1 at D 20.7: s = 0.18</title></g>
-<g><circle cx="571.5" cy="540.9" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.078: s = -0.54</title></g>
-<g><circle cx="561.8" cy="450.4" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.158: s = -0.09</title></g>
-<g><circle cx="550.5" cy="409.1" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.257: s = 0.11</title></g>
-<g><circle cx="540.3" cy="387.4" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.356: s = 0.22</title></g>
-<g><circle cx="523.7" cy="363.7" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.531: s = 0.34</title></g>
-<g><circle cx="507.1" cy="344.2" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.731: s = 0.44</title></g>
-<g><circle cx="492.2" cy="328.0" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.931: s = 0.52</title></g>
-<g><circle cx="478.8" cy="314.6" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.131: s = 0.59</title></g>
-<g><circle cx="466.6" cy="304.4" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.331: s = 0.64</title></g>
-<g><circle cx="455.4" cy="297.5" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.531: s = 0.67</title></g>
-<g><circle cx="445.0" cy="293.4" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.731: s = 0.69</title></g>
-<g><circle cx="435.4" cy="291.5" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.931: s = 0.70</title></g>
-<g><circle cx="422.2" cy="291.4" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 5.231: s = 0.70</title></g>
-<g><circle cx="410.1" cy="293.1" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 5.531: s = 0.69</title></g>
-<g><circle cx="399.0" cy="295.9" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 5.831: s = 0.68</title></g>
-<g><circle cx="388.8" cy="299.0" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 6.131: s = 0.67</title></g>
-<g><circle cx="379.2" cy="302.2" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 6.431: s = 0.65</title></g>
-<g><circle cx="369.3" cy="305.7" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 6.766: s = 0.63</title></g>
-<g><circle cx="359.3" cy="309.4" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 7.129: s = 0.61</title></g>
-<g><circle cx="348.3" cy="313.6" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 7.562: s = 0.59</title></g>
-<g><circle cx="338.0" cy="317.5" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 8: s = 0.57</title></g>
-<g><circle cx="327.1" cy="321.6" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 8.5: s = 0.55</title></g>
-<g><circle cx="317.0" cy="325.4" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 9: s = 0.53</title></g>
-<g><circle cx="298.9" cy="331.9" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 10: s = 0.50</title></g>
-<g><circle cx="268.5" cy="342.4" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 12: s = 0.45</title></g>
-<g><circle cx="253.4" cy="347.4" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 13.18: s = 0.42</title></g>
-<g><circle cx="233.6" cy="353.7" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 14.93: s = 0.39</title></g>
-<g><circle cx="222.8" cy="357.0" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 16: s = 0.37</title></g>
-<g><circle cx="204.1" cy="362.5" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 18.06: s = 0.35</title></g>
-<g><circle cx="185.1" cy="367.9" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 20.47: s = 0.32</title></g>
-<g><circle cx="162.5" cy="373.9" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 23.8: s = 0.29</title></g>
-<g><circle cx="136.0" cy="380.6" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 28.51: s = 0.26</title></g>
-<g><circle cx="104.4" cy="387.9" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 35.43: s = 0.22</title></g>
-<g><circle cx="90.6" cy="390.9" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 39: s = 0.21</title></g>
-<g><circle cx="633.1" cy="533.7" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.028: s = -0.51</title></g>
-<g><circle cx="621.4" cy="392.4" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.12: s = 0.20</title></g>
-<g><circle cx="609.8" cy="362.9" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.22: s = 0.35</title></g>
-<g><circle cx="598.6" cy="347.7" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.325: s = 0.42</title></g>
-<g><circle cx="586.3" cy="336.0" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.45: s = 0.48</title></g>
-<g><circle cx="572.9" cy="326.3" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.6: s = 0.53</title></g>
-<g><circle cx="560.7" cy="319.1" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.75: s = 0.56</title></g>
-<g><circle cx="549.5" cy="313.2" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.9: s = 0.59</title></g>
-<g><circle cx="539.2" cy="308.1" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 4.05: s = 0.62</title></g>
-<g><circle cx="528.4" cy="302.5" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 4.22: s = 0.65</title></g>
-<g><circle cx="517.8" cy="296.0" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 4.4: s = 0.68</title></g>
-<g><circle cx="501.8" cy="283.9" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 4.7: s = 0.74</title></g>
-<g><circle cx="487.4" cy="272.1" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 5: s = 0.80</title></g>
-<g><circle cx="470.4" cy="261.9" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 5.4: s = 0.85</title></g>
-<g><circle cx="455.3" cy="259.0" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 5.8: s = 0.86</title></g>
-<g><circle cx="441.7" cy="260.7" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 6.2: s = 0.86</title></g>
-<g><circle cx="426.4" cy="265.4" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 6.7: s = 0.83</title></g>
-<g><circle cx="410.0" cy="272.1" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 7.3: s = 0.80</title></g>
-<g><circle cx="395.4" cy="278.8" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 7.9: s = 0.77</title></g>
-<g><circle cx="382.3" cy="285.0" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 8.5: s = 0.73</title></g>
-<g><circle cx="370.3" cy="290.8" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 9.1: s = 0.71</title></g>
-<g><circle cx="354.0" cy="298.4" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 10: s = 0.67</title></g>
-<g><circle cx="342.6" cy="303.7" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 10.7: s = 0.64</title></g>
-<g><circle cx="332.1" cy="308.5" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 11.4: s = 0.62</title></g>
-<g><circle cx="316.7" cy="315.4" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 12.53: s = 0.58</title></g>
-<g><circle cx="300.8" cy="322.2" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 13.83: s = 0.55</title></g>
-<g><circle cx="288.5" cy="327.4" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 14.95: s = 0.52</title></g>
-<g><circle cx="277.9" cy="331.7" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 16: s = 0.50</title></g>
-<g><circle cx="265.1" cy="336.8" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 17.38: s = 0.48</title></g>
-<g><circle cx="254.0" cy="341.1" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 18.69: s = 0.45</title></g>
-<g><circle cx="243.0" cy="345.2" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 20.1: s = 0.43</title></g>
-<g><circle cx="229.6" cy="350.1" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 21.98: s = 0.41</title></g>
-<g><circle cx="215.6" cy="354.9" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 24.14: s = 0.39</title></g>
-<g><circle cx="203.8" cy="358.9" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 26.14: s = 0.37</title></g>
-<g><circle cx="193.0" cy="362.4" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 28.14: s = 0.35</title></g>
-<g><circle cx="171.9" cy="369.0" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 32.52: s = 0.31</title></g>
-<g><circle cx="145.3" cy="376.7" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 39.11: s = 0.28</title></g>
-<g><circle cx="128.5" cy="381.2" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 44: s = 0.25</title></g>
-<g><circle cx="113.8" cy="385.0" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 48.8: s = 0.24</title></g>
-<g><circle cx="99.5" cy="388.4" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 54: s = 0.22</title></g>
-<g><circle cx="89.4" cy="390.7" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 58: s = 0.21</title></g>
-<g><circle cx="523.0" cy="261.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 5.08: s = 0.86</title></g>
-<g><circle cx="505.6" cy="245.2" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 5.5: s = 0.93</title></g>
-<g><circle cx="487.4" cy="237.4" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 6: s = 0.97</title></g>
-<g><circle cx="457.1" cy="242.8" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 7: s = 0.95</title></g>
-<g><circle cx="444.1" cy="248.5" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 7.5: s = 0.92</title></g>
-<g><circle cx="432.3" cy="254.1" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 8: s = 0.89</title></g>
-<g><circle cx="421.4" cy="259.5" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 8.5: s = 0.86</title></g>
-<g><circle cx="411.3" cy="264.7" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 9: s = 0.84</title></g>
-<g><circle cx="393.2" cy="274.1" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 10: s = 0.79</title></g>
-<g><circle cx="377.1" cy="282.3" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 11: s = 0.75</title></g>
-<g><circle cx="362.8" cy="289.6" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 12: s = 0.71</title></g>
-<g><circle cx="349.8" cy="296.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 13: s = 0.68</title></g>
-<g><circle cx="338.0" cy="301.8" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 14: s = 0.65</title></g>
-<g><circle cx="327.1" cy="307.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 15: s = 0.62</title></g>
-<g><circle cx="317.0" cy="311.7" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 16: s = 0.60</title></g>
-<g><circle cx="298.9" cy="320.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 18: s = 0.56</title></g>
-<g><circle cx="282.9" cy="327.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 20: s = 0.52</title></g>
-<g><circle cx="268.5" cy="333.1" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 22: s = 0.49</title></g>
-<g><circle cx="255.6" cy="338.4" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 24: s = 0.47</title></g>
-<g><circle cx="244.6" cy="342.8" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 25.85: s = 0.45</title></g>
-<g><circle cx="233.6" cy="347.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 27.86: s = 0.43</title></g>
-<g><circle cx="222.8" cy="351.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 30: s = 0.40</title></g>
-<g><circle cx="211.7" cy="355.1" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 32.38: s = 0.38</title></g>
-<g><circle cx="200.4" cy="359.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 35: s = 0.36</title></g>
-<g><circle cx="188.6" cy="363.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 38: s = 0.34</title></g>
-<g><circle cx="178.6" cy="366.3" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 40.75: s = 0.33</title></g>
-<g><circle cx="168.4" cy="369.5" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 43.75: s = 0.31</title></g>
-<g><circle cx="158.3" cy="372.6" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 47: s = 0.30</title></g>
-<g><circle cx="138.6" cy="378.3" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 54: s = 0.27</title></g>
-<g><circle cx="128.5" cy="381.1" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 58: s = 0.25</title></g>
-<g><circle cx="116.9" cy="384.2" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 63: s = 0.24</title></g>
-<g><circle cx="106.2" cy="386.9" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 68: s = 0.23</title></g>
-<g><circle cx="94.3" cy="389.8" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 74: s = 0.21</title></g>
-<g><circle cx="509.5" cy="219.8" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 6.25: s = 1.06</title></g>
-<g><circle cx="487.4" cy="224.9" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 7: s = 1.04</title></g>
-<g><circle cx="474.5" cy="229.9" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 7.5: s = 1.01</title></g>
-<g><circle cx="462.6" cy="235.4" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 8: s = 0.98</title></g>
-<g><circle cx="451.7" cy="240.7" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 8.5: s = 0.96</title></g>
-<g><circle cx="441.7" cy="245.9" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 9: s = 0.93</title></g>
-<g><circle cx="423.5" cy="255.5" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 10: s = 0.88</title></g>
-<g><circle cx="407.5" cy="264.0" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 11: s = 0.84</title></g>
-<g><circle cx="393.2" cy="271.7" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 12: s = 0.80</title></g>
-<g><circle cx="380.2" cy="278.5" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 13: s = 0.77</title></g>
-<g><circle cx="368.4" cy="284.7" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 14: s = 0.74</title></g>
-<g><circle cx="357.5" cy="290.3" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 15: s = 0.71</title></g>
-<g><circle cx="347.4" cy="295.4" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 16: s = 0.68</title></g>
-<g><circle cx="325.1" cy="306.4" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 18.5: s = 0.63</title></g>
-<g><circle cx="313.2" cy="312.1" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 20: s = 0.60</title></g>
-<g><circle cx="302.3" cy="317.2" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 21.5: s = 0.57</title></g>
-<g><circle cx="292.3" cy="321.8" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 23: s = 0.55</title></g>
-<g><circle cx="274.1" cy="329.8" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 26: s = 0.51</title></g>
-<g><circle cx="258.1" cy="336.6" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 29: s = 0.48</title></g>
-<g><circle cx="243.7" cy="342.4" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 32: s = 0.45</title></g>
-<g><circle cx="230.8" cy="347.5" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 35: s = 0.42</title></g>
-<g><circle cx="213.0" cy="354.2" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 39.6: s = 0.39</title></g>
-<g><circle cx="191.7" cy="361.8" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 46: s = 0.35</title></g>
-<g><circle cx="180.4" cy="365.6" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 49.79: s = 0.33</title></g>
-<g><circle cx="168.9" cy="369.3" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 54: s = 0.31</title></g>
-<g><circle cx="158.9" cy="372.5" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 58: s = 0.30</title></g>
-<g><circle cx="147.2" cy="376.0" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 63: s = 0.28</title></g>
-<g><circle cx="136.5" cy="379.1" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 68: s = 0.26</title></g>
-<g><circle cx="124.7" cy="382.3" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 74: s = 0.25</title></g>
-<g><circle cx="110.3" cy="386.1" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 82: s = 0.23</title></g>
-<g><circle cx="94.3" cy="390.0" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 92: s = 0.21</title></g>
-<g><circle cx="487.4" cy="221.1" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 8: s = 1.05</title></g>
-<g><circle cx="476.5" cy="226.3" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 8.5: s = 1.03</title></g>
-<g><circle cx="464.5" cy="232.3" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 9.1: s = 1.00</title></g>
-<g><circle cx="448.3" cy="240.8" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 10: s = 0.96</title></g>
-<g><circle cx="432.3" cy="249.4" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 11: s = 0.91</title></g>
-<g><circle cx="418.0" cy="257.2" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 12: s = 0.87</title></g>
-<g><circle cx="405.0" cy="264.2" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 13: s = 0.84</title></g>
-<g><circle cx="393.2" cy="270.6" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 14: s = 0.81</title></g>
-<g><circle cx="382.3" cy="276.4" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 15: s = 0.78</title></g>
-<g><circle cx="372.2" cy="281.7" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 16: s = 0.75</title></g>
-<g><circle cx="354.0" cy="291.2" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 18: s = 0.70</title></g>
-<g><circle cx="338.0" cy="299.3" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 20: s = 0.66</title></g>
-<g><circle cx="323.7" cy="306.4" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 22: s = 0.63</title></g>
-<g><circle cx="298.9" cy="318.2" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 26: s = 0.57</title></g>
-<g><circle cx="273.2" cy="329.8" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 31: s = 0.51</title></g>
-<g><circle cx="259.8" cy="335.6" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 34: s = 0.48</title></g>
-<g><circle cx="236.4" cy="345.2" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 40: s = 0.43</title></g>
-<g><circle cx="216.5" cy="352.9" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 46: s = 0.40</title></g>
-<g><circle cx="204.6" cy="357.3" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 50: s = 0.37</title></g>
-<g><circle cx="193.7" cy="361.1" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 54: s = 0.35</title></g>
-<g><circle cx="183.7" cy="364.6" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 58: s = 0.34</title></g>
-<g><circle cx="173.4" cy="368.0" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 62.38: s = 0.32</title></g>
-<g><circle cx="163.5" cy="371.2" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 66.94: s = 0.30</title></g>
-<g><circle cx="153.6" cy="374.3" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 71.84: s = 0.29</title></g>
-<g><circle cx="135.1" cy="379.7" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 82: s = 0.26</title></g>
-<g><circle cx="119.1" cy="384.1" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 92: s = 0.24</title></g>
-<g><circle cx="107.5" cy="387.1" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 100: s = 0.22</title></g>
-<g><circle cx="83.9" cy="392.8" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 118.6: s = 0.20</title></g>
-<g><circle cx="422.4" cy="254.0" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 14.9: s = 0.89</title></g>
-<g><circle cx="409.4" cy="261.1" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 16.2: s = 0.85</title></g>
-<g><circle cx="396.6" cy="268.0" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 17.6: s = 0.82</title></g>
-<g><circle cx="384.9" cy="274.3" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 19: s = 0.79</title></g>
-<g><circle cx="369.8" cy="282.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 21: s = 0.75</title></g>
-<g><circle cx="356.2" cy="289.5" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 23: s = 0.71</title></g>
-<g><circle cx="343.8" cy="295.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 25: s = 0.68</title></g>
-<g><circle cx="327.1" cy="304.3" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 28: s = 0.64</title></g>
-<g><circle cx="312.3" cy="311.5" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 31: s = 0.60</title></g>
-<g><circle cx="298.9" cy="317.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 34: s = 0.57</title></g>
-<g><circle cx="286.7" cy="323.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 37: s = 0.54</title></g>
-<g><circle cx="275.5" cy="328.7" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 40: s = 0.52</title></g>
-<g><circle cx="265.2" cy="333.2" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 43: s = 0.49</title></g>
-<g><circle cx="255.6" cy="337.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 46: s = 0.47</title></g>
-<g><circle cx="243.7" cy="342.3" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 50: s = 0.45</title></g>
-<g><circle cx="227.7" cy="348.8" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 56: s = 0.42</title></g>
-<g><circle cx="218.0" cy="352.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 60: s = 0.40</title></g>
-<g><circle cx="202.0" cy="358.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 67.26: s = 0.37</title></g>
-<g><circle cx="188.6" cy="363.3" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 74: s = 0.34</title></g>
-<g><circle cx="151.6" cy="375.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 96.54: s = 0.28</title></g>
-<g><circle cx="112.6" cy="386.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 127.9: s = 0.23</title></g>
-<g><circle cx="393.2" cy="269.9" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 24: s = 0.81</title></g>
-<g><circle cx="381.3" cy="276.3" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 26: s = 0.78</title></g>
-<g><circle cx="370.4" cy="282.1" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 28: s = 0.75</title></g>
-<g><circle cx="360.4" cy="287.4" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 30: s = 0.72</title></g>
-<g><circle cx="346.5" cy="294.6" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 33: s = 0.69</title></g>
-<g><circle cx="335.2" cy="300.4" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 35.7: s = 0.66</title></g>
-<g><circle cx="315.3" cy="310.3" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 41: s = 0.61</title></g>
-<g><circle cx="305.2" cy="315.2" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 44: s = 0.58</title></g>
-<g><circle cx="287.1" cy="323.8" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 50: s = 0.54</title></g>
-<g><circle cx="271.0" cy="331.1" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 56: s = 0.50</title></g>
-<g><circle cx="261.3" cy="335.4" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 60: s = 0.48</title></g>
-<g><circle cx="245.3" cy="342.2" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 67.26: s = 0.45</title></g>
-<g><circle cx="231.9" cy="347.7" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 74: s = 0.42</title></g>
-<g><circle cx="194.9" cy="361.8" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 96.54: s = 0.35</title></g>
-<g><circle cx="155.9" cy="374.8" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 127.9: s = 0.29</title></g>
-<g><circle cx="103.8" cy="389.3" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 186.7: s = 0.21</title></g>
-<g><polygon points="546.0,277.5 552.5,284.0 546.0,290.5 539.5,284.0" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 4 at D 4.6: s = 0.74</title></g>
-<g><polygon points="562.7,290.0 569.2,296.5 562.7,303.0 556.2,296.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 4 at D 4.3: s = 0.68</title></g>
-<g><polygon points="581.7,296.5 588.2,303.0 581.7,309.5 575.2,303.0" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 4 at D 4.0: s = 0.65</title></g>
-<g><polygon points="576.4,275.0 582.9,281.5 576.4,288.0 569.9,281.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 5 at D 4.6: s = 0.75</title></g>
-<g><polygon points="593.0,288.0 599.5,294.5 593.0,301.0 586.5,294.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 5 at D 4.3: s = 0.69</title></g>
-<g><polygon points="612.0,292.3 618.5,298.8 612.0,305.3 605.5,298.8" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 5 at D 4.0: s = 0.67</title></g>
-<g><polygon points="601.2,273.3 607.7,279.8 601.2,286.3 594.7,279.8" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 6 at D 4.6: s = 0.76</title></g>
-<g><polygon points="617.8,286.7 624.3,293.2 617.8,299.7 611.3,293.2" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 6 at D 4.3: s = 0.69</title></g>
-<g><polygon points="636.8,289.5 643.3,296.0 636.8,302.5 630.3,296.0" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 6 at D 4.0: s = 0.68</title></g>
-<g><polygon points="672.3,425.5 678.8,437.5 665.8,437.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>forecast: top of solution 4 at D 3.0272</title></g>
-<g><polygon points="704.5,425.5 711.0,437.5 698.0,437.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>forecast: top of solution 5 at D 3.0134</title></g>
-<g><polygon points="730.0,425.5 736.5,437.5 723.5,437.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>forecast: top of solution 6 at D 3.0083</title></g>
-<g><rect x="552.3" y="426.5" width="11.0" height="11.0" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solved: top of solution 2 at D 3.1924</title></g>
-<g><rect x="622.5" y="426.5" width="11.0" height="11.0" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solved: top of solution 3 at D 3.0675</title></g>
+<g><circle cx="571.5" cy="540.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.078: s = -0.54</title></g>
+<g><circle cx="561.8" cy="450.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.158: s = -0.09</title></g>
+<g><circle cx="550.5" cy="409.1" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.257: s = 0.11</title></g>
+<g><circle cx="540.3" cy="387.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.356: s = 0.22</title></g>
+<g><circle cx="523.7" cy="363.7" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.531: s = 0.34</title></g>
+<g><circle cx="507.1" cy="344.2" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.731: s = 0.44</title></g>
+<g><circle cx="492.2" cy="328.0" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 3.931: s = 0.52</title></g>
+<g><circle cx="478.8" cy="314.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.131: s = 0.59</title></g>
+<g><circle cx="466.6" cy="304.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.331: s = 0.64</title></g>
+<g><circle cx="455.4" cy="297.5" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.531: s = 0.67</title></g>
+<g><circle cx="445.0" cy="293.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.731: s = 0.69</title></g>
+<g><circle cx="435.4" cy="291.5" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 4.931: s = 0.70</title></g>
+<g><circle cx="422.2" cy="291.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 5.231: s = 0.70</title></g>
+<g><circle cx="410.1" cy="293.1" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 5.531: s = 0.69</title></g>
+<g><circle cx="399.0" cy="295.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 5.831: s = 0.68</title></g>
+<g><circle cx="388.8" cy="299.0" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 6.131: s = 0.67</title></g>
+<g><circle cx="379.2" cy="302.2" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 6.431: s = 0.65</title></g>
+<g><circle cx="369.3" cy="305.7" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 6.766: s = 0.63</title></g>
+<g><circle cx="359.3" cy="309.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 7.129: s = 0.61</title></g>
+<g><circle cx="348.3" cy="313.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 7.562: s = 0.59</title></g>
+<g><circle cx="338.0" cy="317.5" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 8: s = 0.57</title></g>
+<g><circle cx="327.1" cy="321.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 8.5: s = 0.55</title></g>
+<g><circle cx="317.0" cy="325.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 9: s = 0.53</title></g>
+<g><circle cx="298.9" cy="331.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 10: s = 0.50</title></g>
+<g><circle cx="268.5" cy="342.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 12: s = 0.45</title></g>
+<g><circle cx="253.4" cy="347.4" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 13.18: s = 0.42</title></g>
+<g><circle cx="233.6" cy="353.7" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 14.93: s = 0.39</title></g>
+<g><circle cx="222.8" cy="357.0" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 16: s = 0.37</title></g>
+<g><circle cx="204.1" cy="362.5" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 18.06: s = 0.35</title></g>
+<g><circle cx="185.1" cy="367.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 20.47: s = 0.32</title></g>
+<g><circle cx="162.5" cy="373.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 23.8: s = 0.29</title></g>
+<g><circle cx="136.0" cy="380.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 28.51: s = 0.26</title></g>
+<g><circle cx="104.4" cy="387.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 35.43: s = 0.22</title></g>
+<g><circle cx="90.6" cy="390.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2 at D 39: s = 0.21</title></g>
+<g><circle cx="633.1" cy="533.7" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.028: s = -0.51</title></g>
+<g><circle cx="621.4" cy="392.4" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.12: s = 0.20</title></g>
+<g><circle cx="609.8" cy="362.9" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.22: s = 0.35</title></g>
+<g><circle cx="598.6" cy="347.7" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.325: s = 0.42</title></g>
+<g><circle cx="586.3" cy="336.0" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.45: s = 0.48</title></g>
+<g><circle cx="572.9" cy="326.3" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.6: s = 0.53</title></g>
+<g><circle cx="560.7" cy="319.1" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.75: s = 0.56</title></g>
+<g><circle cx="549.5" cy="313.2" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 3.9: s = 0.59</title></g>
+<g><circle cx="539.2" cy="308.1" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 4.05: s = 0.62</title></g>
+<g><circle cx="528.4" cy="302.5" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 4.22: s = 0.65</title></g>
+<g><circle cx="517.8" cy="296.0" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 4.4: s = 0.68</title></g>
+<g><circle cx="501.8" cy="283.9" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 4.7: s = 0.74</title></g>
+<g><circle cx="487.4" cy="272.1" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 5: s = 0.80</title></g>
+<g><circle cx="470.4" cy="261.9" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 5.4: s = 0.85</title></g>
+<g><circle cx="455.3" cy="259.0" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 5.8: s = 0.86</title></g>
+<g><circle cx="441.7" cy="260.7" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 6.2: s = 0.86</title></g>
+<g><circle cx="426.4" cy="265.4" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 6.7: s = 0.83</title></g>
+<g><circle cx="410.0" cy="272.1" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 7.3: s = 0.80</title></g>
+<g><circle cx="395.4" cy="278.8" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 7.9: s = 0.77</title></g>
+<g><circle cx="382.3" cy="285.0" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 8.5: s = 0.73</title></g>
+<g><circle cx="370.3" cy="290.8" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 9.1: s = 0.71</title></g>
+<g><circle cx="354.0" cy="298.4" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 10: s = 0.67</title></g>
+<g><circle cx="342.6" cy="303.7" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 10.7: s = 0.64</title></g>
+<g><circle cx="332.1" cy="308.5" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 11.4: s = 0.62</title></g>
+<g><circle cx="316.7" cy="315.4" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 12.53: s = 0.58</title></g>
+<g><circle cx="300.8" cy="322.2" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 13.83: s = 0.55</title></g>
+<g><circle cx="288.5" cy="327.4" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 14.95: s = 0.52</title></g>
+<g><circle cx="277.9" cy="331.7" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 16: s = 0.50</title></g>
+<g><circle cx="265.1" cy="336.8" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 17.38: s = 0.48</title></g>
+<g><circle cx="254.0" cy="341.1" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 18.69: s = 0.45</title></g>
+<g><circle cx="243.0" cy="345.2" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 20.1: s = 0.43</title></g>
+<g><circle cx="229.6" cy="350.1" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 21.98: s = 0.41</title></g>
+<g><circle cx="215.6" cy="354.9" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 24.14: s = 0.39</title></g>
+<g><circle cx="203.8" cy="358.9" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 26.14: s = 0.37</title></g>
+<g><circle cx="193.0" cy="362.4" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 28.14: s = 0.35</title></g>
+<g><circle cx="171.9" cy="369.0" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 32.52: s = 0.31</title></g>
+<g><circle cx="145.3" cy="376.7" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 39.11: s = 0.28</title></g>
+<g><circle cx="128.5" cy="381.2" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 44: s = 0.25</title></g>
+<g><circle cx="113.8" cy="385.0" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 48.8: s = 0.24</title></g>
+<g><circle cx="99.5" cy="388.4" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 54: s = 0.22</title></g>
+<g><circle cx="89.4" cy="390.7" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3 at D 58: s = 0.21</title></g>
+<g><circle cx="523.0" cy="261.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 5.08: s = 0.86</title></g>
+<g><circle cx="505.6" cy="245.2" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 5.5: s = 0.93</title></g>
+<g><circle cx="487.4" cy="237.4" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 6: s = 0.97</title></g>
+<g><circle cx="457.1" cy="242.8" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 7: s = 0.95</title></g>
+<g><circle cx="444.1" cy="248.5" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 7.5: s = 0.92</title></g>
+<g><circle cx="432.3" cy="254.1" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 8: s = 0.89</title></g>
+<g><circle cx="421.4" cy="259.5" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 8.5: s = 0.86</title></g>
+<g><circle cx="411.3" cy="264.7" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 9: s = 0.84</title></g>
+<g><circle cx="393.2" cy="274.1" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 10: s = 0.79</title></g>
+<g><circle cx="377.1" cy="282.3" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 11: s = 0.75</title></g>
+<g><circle cx="362.8" cy="289.6" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 12: s = 0.71</title></g>
+<g><circle cx="349.8" cy="296.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 13: s = 0.68</title></g>
+<g><circle cx="338.0" cy="301.8" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 14: s = 0.65</title></g>
+<g><circle cx="327.1" cy="307.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 15: s = 0.62</title></g>
+<g><circle cx="317.0" cy="311.7" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 16: s = 0.60</title></g>
+<g><circle cx="298.9" cy="320.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 18: s = 0.56</title></g>
+<g><circle cx="282.9" cy="327.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 20: s = 0.52</title></g>
+<g><circle cx="268.5" cy="333.1" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 22: s = 0.49</title></g>
+<g><circle cx="255.6" cy="338.4" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 24: s = 0.47</title></g>
+<g><circle cx="244.6" cy="342.8" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 25.85: s = 0.45</title></g>
+<g><circle cx="233.6" cy="347.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 27.86: s = 0.43</title></g>
+<g><circle cx="222.8" cy="351.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 30: s = 0.40</title></g>
+<g><circle cx="211.7" cy="355.1" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 32.38: s = 0.38</title></g>
+<g><circle cx="200.4" cy="359.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 35: s = 0.36</title></g>
+<g><circle cx="188.6" cy="363.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 38: s = 0.34</title></g>
+<g><circle cx="178.6" cy="366.3" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 40.75: s = 0.33</title></g>
+<g><circle cx="168.4" cy="369.5" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 43.75: s = 0.31</title></g>
+<g><circle cx="158.3" cy="372.6" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 47: s = 0.30</title></g>
+<g><circle cx="138.6" cy="378.3" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 54: s = 0.27</title></g>
+<g><circle cx="128.5" cy="381.1" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 58: s = 0.25</title></g>
+<g><circle cx="116.9" cy="384.2" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 63: s = 0.24</title></g>
+<g><circle cx="106.2" cy="386.9" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 68: s = 0.23</title></g>
+<g><circle cx="94.3" cy="389.8" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4 at D 74: s = 0.21</title></g>
+<g><circle cx="509.5" cy="219.8" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 6.25: s = 1.06</title></g>
+<g><circle cx="487.4" cy="224.9" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 7: s = 1.04</title></g>
+<g><circle cx="474.5" cy="229.9" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 7.5: s = 1.01</title></g>
+<g><circle cx="462.6" cy="235.4" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 8: s = 0.98</title></g>
+<g><circle cx="451.7" cy="240.7" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 8.5: s = 0.96</title></g>
+<g><circle cx="441.7" cy="245.9" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 9: s = 0.93</title></g>
+<g><circle cx="423.5" cy="255.5" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 10: s = 0.88</title></g>
+<g><circle cx="407.5" cy="264.0" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 11: s = 0.84</title></g>
+<g><circle cx="393.2" cy="271.7" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 12: s = 0.80</title></g>
+<g><circle cx="380.2" cy="278.5" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 13: s = 0.77</title></g>
+<g><circle cx="368.4" cy="284.7" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 14: s = 0.74</title></g>
+<g><circle cx="357.5" cy="290.3" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 15: s = 0.71</title></g>
+<g><circle cx="347.4" cy="295.4" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 16: s = 0.68</title></g>
+<g><circle cx="325.1" cy="306.4" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 18.5: s = 0.63</title></g>
+<g><circle cx="313.2" cy="312.1" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 20: s = 0.60</title></g>
+<g><circle cx="302.3" cy="317.2" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 21.5: s = 0.57</title></g>
+<g><circle cx="292.3" cy="321.8" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 23: s = 0.55</title></g>
+<g><circle cx="274.1" cy="329.8" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 26: s = 0.51</title></g>
+<g><circle cx="258.1" cy="336.6" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 29: s = 0.48</title></g>
+<g><circle cx="243.7" cy="342.4" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 32: s = 0.45</title></g>
+<g><circle cx="230.8" cy="347.5" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 35: s = 0.42</title></g>
+<g><circle cx="213.0" cy="354.2" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 39.6: s = 0.39</title></g>
+<g><circle cx="191.7" cy="361.8" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 46: s = 0.35</title></g>
+<g><circle cx="180.4" cy="365.6" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 49.79: s = 0.33</title></g>
+<g><circle cx="168.9" cy="369.3" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 54: s = 0.31</title></g>
+<g><circle cx="158.9" cy="372.5" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 58: s = 0.30</title></g>
+<g><circle cx="147.2" cy="376.0" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 63: s = 0.28</title></g>
+<g><circle cx="136.5" cy="379.1" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 68: s = 0.26</title></g>
+<g><circle cx="124.7" cy="382.3" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 74: s = 0.25</title></g>
+<g><circle cx="110.3" cy="386.1" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 82: s = 0.23</title></g>
+<g><circle cx="94.3" cy="390.0" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5 at D 92: s = 0.21</title></g>
+<g><circle cx="487.4" cy="221.1" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 8: s = 1.05</title></g>
+<g><circle cx="476.5" cy="226.3" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 8.5: s = 1.03</title></g>
+<g><circle cx="464.5" cy="232.3" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 9.1: s = 1.00</title></g>
+<g><circle cx="448.3" cy="240.8" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 10: s = 0.96</title></g>
+<g><circle cx="432.3" cy="249.4" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 11: s = 0.91</title></g>
+<g><circle cx="418.0" cy="257.2" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 12: s = 0.87</title></g>
+<g><circle cx="405.0" cy="264.2" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 13: s = 0.84</title></g>
+<g><circle cx="393.2" cy="270.6" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 14: s = 0.81</title></g>
+<g><circle cx="382.3" cy="276.4" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 15: s = 0.78</title></g>
+<g><circle cx="372.2" cy="281.7" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 16: s = 0.75</title></g>
+<g><circle cx="354.0" cy="291.2" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 18: s = 0.70</title></g>
+<g><circle cx="338.0" cy="299.3" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 20: s = 0.66</title></g>
+<g><circle cx="323.7" cy="306.4" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 22: s = 0.63</title></g>
+<g><circle cx="298.9" cy="318.2" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 26: s = 0.57</title></g>
+<g><circle cx="273.2" cy="329.8" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 31: s = 0.51</title></g>
+<g><circle cx="259.8" cy="335.6" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 34: s = 0.48</title></g>
+<g><circle cx="236.4" cy="345.2" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 40: s = 0.43</title></g>
+<g><circle cx="216.5" cy="352.9" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 46: s = 0.40</title></g>
+<g><circle cx="204.6" cy="357.3" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 50: s = 0.37</title></g>
+<g><circle cx="193.7" cy="361.1" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 54: s = 0.35</title></g>
+<g><circle cx="183.7" cy="364.6" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 58: s = 0.34</title></g>
+<g><circle cx="173.4" cy="368.0" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 62.38: s = 0.32</title></g>
+<g><circle cx="163.5" cy="371.2" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 66.94: s = 0.30</title></g>
+<g><circle cx="153.6" cy="374.3" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 71.84: s = 0.29</title></g>
+<g><circle cx="135.1" cy="379.7" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 82: s = 0.26</title></g>
+<g><circle cx="119.1" cy="384.1" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 92: s = 0.24</title></g>
+<g><circle cx="107.5" cy="387.1" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 100: s = 0.22</title></g>
+<g><circle cx="83.9" cy="392.8" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6 at D 118.6: s = 0.20</title></g>
+<g><circle cx="422.4" cy="254.0" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 14.9: s = 0.89</title></g>
+<g><circle cx="409.4" cy="261.1" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 16.2: s = 0.85</title></g>
+<g><circle cx="396.6" cy="268.0" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 17.6: s = 0.82</title></g>
+<g><circle cx="384.9" cy="274.3" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 19: s = 0.79</title></g>
+<g><circle cx="369.8" cy="282.4" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 21: s = 0.75</title></g>
+<g><circle cx="356.2" cy="289.5" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 23: s = 0.71</title></g>
+<g><circle cx="343.8" cy="295.9" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 25: s = 0.68</title></g>
+<g><circle cx="327.1" cy="304.3" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 28: s = 0.64</title></g>
+<g><circle cx="312.3" cy="311.5" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 31: s = 0.60</title></g>
+<g><circle cx="298.9" cy="317.9" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 34: s = 0.57</title></g>
+<g><circle cx="286.7" cy="323.6" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 37: s = 0.54</title></g>
+<g><circle cx="275.5" cy="328.7" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 40: s = 0.52</title></g>
+<g><circle cx="265.2" cy="333.2" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 43: s = 0.49</title></g>
+<g><circle cx="255.6" cy="337.4" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 46: s = 0.47</title></g>
+<g><circle cx="243.7" cy="342.3" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 50: s = 0.45</title></g>
+<g><circle cx="227.7" cy="348.8" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 56: s = 0.42</title></g>
+<g><circle cx="218.0" cy="352.6" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 60: s = 0.40</title></g>
+<g><circle cx="202.0" cy="358.6" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 67.26: s = 0.37</title></g>
+<g><circle cx="188.6" cy="363.3" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 74: s = 0.34</title></g>
+<g><circle cx="151.6" cy="375.4" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 96.54: s = 0.28</title></g>
+<g><circle cx="112.6" cy="386.4" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8 at D 127.9: s = 0.23</title></g>
+<g><circle cx="393.2" cy="269.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 24: s = 0.81</title></g>
+<g><circle cx="381.3" cy="276.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 26: s = 0.78</title></g>
+<g><circle cx="370.4" cy="282.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 28: s = 0.75</title></g>
+<g><circle cx="360.4" cy="287.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 30: s = 0.72</title></g>
+<g><circle cx="346.5" cy="294.6" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 33: s = 0.69</title></g>
+<g><circle cx="335.2" cy="300.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 35.7: s = 0.66</title></g>
+<g><circle cx="315.3" cy="310.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 41: s = 0.61</title></g>
+<g><circle cx="305.2" cy="315.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 44: s = 0.58</title></g>
+<g><circle cx="287.1" cy="323.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 50: s = 0.54</title></g>
+<g><circle cx="271.0" cy="331.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 56: s = 0.50</title></g>
+<g><circle cx="261.3" cy="335.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 60: s = 0.48</title></g>
+<g><circle cx="245.3" cy="342.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 67.26: s = 0.45</title></g>
+<g><circle cx="231.9" cy="347.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 74: s = 0.42</title></g>
+<g><circle cx="194.9" cy="361.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 96.54: s = 0.35</title></g>
+<g><circle cx="155.9" cy="374.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 127.9: s = 0.29</title></g>
+<g><circle cx="103.8" cy="389.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11 at D 186.7: s = 0.21</title></g>
+<g><polygon points="546.0,277.5 552.5,284.0 546.0,290.5 539.5,284.0" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 4 at D 4.6: s = 0.74</title></g>
+<g><polygon points="562.7,290.0 569.2,296.5 562.7,303.0 556.2,296.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 4 at D 4.3: s = 0.68</title></g>
+<g><polygon points="581.7,296.5 588.2,303.0 581.7,309.5 575.2,303.0" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 4 at D 4.0: s = 0.65</title></g>
+<g><polygon points="576.4,275.0 582.9,281.5 576.4,288.0 569.9,281.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 5 at D 4.6: s = 0.75</title></g>
+<g><polygon points="593.0,288.0 599.5,294.5 593.0,301.0 586.5,294.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 5 at D 4.3: s = 0.69</title></g>
+<g><polygon points="612.0,292.3 618.5,298.8 612.0,305.3 605.5,298.8" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 5 at D 4.0: s = 0.67</title></g>
+<g><polygon points="601.2,273.3 607.7,279.8 601.2,286.3 594.7,279.8" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 6 at D 4.6: s = 0.76</title></g>
+<g><polygon points="617.8,286.7 624.3,293.2 617.8,299.7 611.3,293.2" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 6 at D 4.3: s = 0.69</title></g>
+<g><polygon points="636.8,289.5 643.3,296.0 636.8,302.5 630.3,296.0" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>forecast: solution 6 at D 4.0: s = 0.68</title></g>
+<g><polygon points="672.3,425.5 678.8,437.5 665.8,437.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>forecast: top of solution 4 at D 3.0272</title></g>
+<g><polygon points="704.5,425.5 711.0,437.5 698.0,437.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>forecast: top of solution 5 at D 3.0134</title></g>
+<g><polygon points="730.0,425.5 736.5,437.5 723.5,437.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>forecast: top of solution 6 at D 3.0083</title></g>
+<g><rect x="552.3" y="426.5" width="11.0" height="11.0" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solved: top of solution 2 at D 3.1924</title></g>
+<g><rect x="622.5" y="426.5" width="11.0" height="11.0" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solved: top of solution 3 at D 3.0675</title></g>
 <g><circle cx="100.0" cy="610.0" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1</title></g>
 <text x="111.0" y="614.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">1</text>
-<g><circle cx="152.0" cy="610.0" r="5.5" fill="#4740ac" stroke="#ffffff" stroke-width="2"/><title>solution 2</title></g>
+<g><circle cx="152.0" cy="610.0" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 2</title></g>
 <text x="163.0" y="614.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">2</text>
-<g><circle cx="204.0" cy="610.0" r="5.5" fill="#4347b1" stroke="#ffffff" stroke-width="2"/><title>solution 3</title></g>
+<g><circle cx="204.0" cy="610.0" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>solution 3</title></g>
 <text x="215.0" y="614.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">3</text>
-<g><circle cx="256.0" cy="610.0" r="5.5" fill="#404db5" stroke="#ffffff" stroke-width="2"/><title>solution 4</title></g>
+<g><circle cx="256.0" cy="610.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>solution 4</title></g>
 <text x="267.0" y="614.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">4</text>
-<g><circle cx="308.0" cy="610.0" r="5.5" fill="#3d53ba" stroke="#ffffff" stroke-width="2"/><title>solution 5</title></g>
+<g><circle cx="308.0" cy="610.0" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>solution 5</title></g>
 <text x="319.0" y="614.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">5</text>
-<g><circle cx="360.0" cy="610.0" r="5.5" fill="#3a5abf" stroke="#ffffff" stroke-width="2"/><title>solution 6</title></g>
+<g><circle cx="360.0" cy="610.0" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>solution 6</title></g>
 <text x="371.0" y="614.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">6</text>
-<g><circle cx="412.0" cy="610.0" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>solution 8</title></g>
+<g><circle cx="412.0" cy="610.0" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>solution 8</title></g>
 <text x="423.0" y="614.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">8</text>
-<g><circle cx="464.0" cy="610.0" r="5.5" fill="#2a79d4" stroke="#ffffff" stroke-width="2"/><title>solution 11</title></g>
+<g><circle cx="464.0" cy="610.0" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 11</title></g>
 <text x="475.0" y="614.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">11</text>
-<text x="520.0" y="614.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">solution number; round dots are solved, squares are solved tops, diamonds and triangles are forecasts</text>
-<text x="16.0" y="650.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">turnover_steepness.csv, turnover_forecast.csv, limit_curve.csv</text>
-<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="650" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+<text x="520.0" y="614.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">solution number</text>
+<text x="92.0" y="638.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">Round dots: solved. Squares: solved tops. Diamonds and triangles: forecasts, not solved yet.</text>
+<text x="16.0" y="674.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">turnover_steepness.csv, turnover_forecast.csv, limit_curve.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="674" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>

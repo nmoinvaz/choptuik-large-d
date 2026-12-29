@@ -310,13 +310,13 @@ def graph(out):
     sys.path[:0] = [os.path.join(ROOT, "hp"), HERE]
     import data_graphs as G
     from plot_period_all import ramp
-    C = curves(); col = ramp(range(1, 51)); P, sp = law_s(); svg = G.Svg(1000, surface="#ffffff")
+    C = curves(); col = ramp([1, 2, 3, 4, 5, 6, 8, 11]); P, sp = law_s(); svg = G.Svg(1000, surface="#ffffff")
     y = G.caption(svg, 16, 26, "Each solution's curve climbs the common curve, then falls away from it", "Steepness s of Delta against D, for solutions 1 to 6, against x = solution number / (D \u2212 2). Low D is on the right. s = 0 is the top of a curve.")
     sx, sy = G.axes(svg, 80, 72, 870, 480, (0.05, 30, "log"), (-0.6, 1.8), "solution number divided by (D \u2212 2): low D is on the right", "steepness s", lambda v: f"{v:g}", lambda v: f"{v:.1f}")
-    y15 = sy(1.5); svg.add(f'<path d="M80 {y15:.1f} H950" fill="none" stroke="{G.SERIES[7]}" stroke-width="2" stroke-dasharray="7 5"/>'); svg.text(92, y15 - 9, "1.5, the limit of the calculated rule", size=14, fill=G.INK, weight="600")
-    y0 = sy(0); svg.line(80, y0, 950, y0, G.INK, 1); svg.text(92, y0 + 17, "s = 0: the top of a curve; below it the curve turns down toward D = 3", size=12, fill=G.INK_SOFT)
+    y15 = sy(1.5); svg.add(f'<path d="M80 {y15:.1f} H950" fill="none" stroke="{G.SERIES[7]}" stroke-width="2" stroke-dasharray="7 5"/>'); svg.text(92, y15 - 9, "1.5, the limit of the period law", size=14, fill=G.INK, weight="600")
+    y0 = sy(0); svg.line(80, y0, 950, y0, G.INK, 1); svg.text(92, y0 + 34, "s = 0 is the top of a curve; below the line", size=12, fill=G.INK_SOFT); svg.text(92, y0 + 50, "the curve comes down again toward D = 3", size=12, fill=G.INK_SOFT)
     xs = [p[0] for p in P if p[0] > 0.05]; svg.add('<path d="M' + ' L'.join(f"{sx(v):.1f} {sy(0.5 + float(sp(math.log(v), 1))):.1f}" for v in xs) + f'" fill="none" stroke="{G.INK_SOFT}" stroke-width="2.5"/>')
-    svg.text(sx(1.1) + 8, sy(0.5 + float(sp(math.log(1.1), 1))) + 30, "calculated rule for high solutions", size=13, fill=G.INK)
+    svg.text(sx(2.2), sy(1.36), "period law (high solutions)", size=13, fill=G.INK, anchor="end")
     for k in (1, 2, 3, 4, 5, 6, 8, 11):
         c = C[k]; s = c.s(c.ln); last = -9
         for i in range(c.N):
@@ -330,9 +330,9 @@ def graph(out):
         elif r["kind"] == "solved": G.marker(svg, "square", sx(k / (float(r["D"]) - 2)), sy(0), col[k], f"solved: top of solution {k} at D {float(r['D']):.4f}")
     x = 100
     for k in (1, 2, 3, 4, 5, 6, 8, 11): G.marker(svg, "circle", x, 610, col[k], f"solution {k}"); svg.text(x + 11, 614, f"{k}", size=13, fill=G.INK); x += 52
-    svg.text(x + 4, 614, "solution number; round dots are solved, squares are solved tops, diamonds and triangles are forecasts", size=13, fill=G.INK_SOFT)
-    G.footnote(svg, ["turnover_steepness.csv, turnover_forecast.csv, limit_curve.csv"], None, [], 634, "https://github.com/nmoinvaz/choptuik-large-d")
-    open(out, "w").write(svg.finish(696)); print("wrote", out)
+    svg.text(x + 4, 614, "solution number", size=13, fill=G.INK_SOFT); svg.text(92, 638, "Round dots: solved. Squares: solved tops. Diamonds and triangles: forecasts, not solved yet.", size=13, fill=G.INK_SOFT)
+    G.footnote(svg, ["turnover_steepness.csv, turnover_forecast.csv, limit_curve.csv"], None, [], 658, "https://github.com/nmoinvaz/choptuik-large-d")
+    open(out, "w").write(svg.finish(720)); print("wrote", out)
 
 
 if __name__ == "__main__":

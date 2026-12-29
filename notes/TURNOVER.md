@@ -30,11 +30,10 @@ ln n and 0.02 in ln(D − 3) are thinned (solution 6 has two rows 10⁻¹⁰ apa
 | 5 | 87 | at least 1.06 | 6.25 | yes | not reached | | 6.25 |
 | 6 | 122 | at least 1.05 | 8 | yes | not reached | | 8 |
 
-The ± of a top is the shift of the zero when either neighboring row is left out. The tops read by the coordinator
-(3.76, 3.20, 3.07) are right. Solution 1 also has a bottom, Δ 1.9170 at D 3.00115 ± 6×10⁻⁶ (RT_LOW_END.md has 1.917 near
-3.00115), below which Δ rises toward D = 3. For 5 and 6 the largest s is the value at the lowest solved D, so it is a
-lower bound; for solution 4 s_err_nodes there is 0.002, for 5 0.012. All 15 solutions and their error columns are in
-`turnover_summary.csv`.
+The ± of a top is the shift of the zero when either neighboring row is left out. Solution 1 also has a bottom, Δ 1.9170
+at D 3.00115 ± 6×10⁻⁶ (RT_LOW_END.md has 1.917 near 3.00115), below which Δ rises toward D = 3. For 5 and 6 the largest
+s is the value at the lowest solved D, so it is a lower bound; for solution 4 s_err_nodes there is 0.002, for 5 0.012.
+All 15 solutions and their error columns are in `turnover_summary.csv`.
 
 **Planted truth first** (`planted`, exit 0). A family with s of the law minus a known logistic step in ln x (width 0.15,
 height 1.4), on the rows' own D grids and with noise of 10⁻⁷ Δ, for solutions 3, 4 and 5, beside reference solutions
@@ -258,8 +257,8 @@ linear system F_z is singular (z includes Δ), while along a walk in D Newton fa
 Fitted constants: table none (thinning gap 0.002 and floor 10⁻⁹ are choices, the floor does not change s); the
 thresholds 0.02 and 0.05 are choices; R3 two; R5 one ratio per x; the forecast none; the derivation none (V and c come
 out of the conditions). Not done: the O(1/F) exponent of the tail, a computed 1/n term at finite k, solutions 4 to 6
-below their solved range, stored cone states for solutions 1 to 3. Two claims in notes are not what the data say, listed
-in the report.
+below their solved range, stored cone states for solutions 1 to 3. The measured steps of
+STEP_FIXED_D.md at D 11 to 20 are not the step of the law at many echoes (section 2).
 
 Code: `solver/newmath/turnover.py` (`table`, `planted`, `law`, `tail`, `tests`, `forecast`, `end`, `graph`). Data:
 `turnover_steepness.csv`, `turnover_summary.csv`, `turnover_law.csv`, `turnover_tail.csv`, `turnover_tests.csv`,
