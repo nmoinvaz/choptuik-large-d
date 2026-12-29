@@ -559,7 +559,7 @@ coordinator's `in/`).
 | `python3 solver/newmath/front_slope.py table STATEDIR --csv=solver/newmath/front_slope.csv` | 0 |
 | `python3 solver/inner_conv/mode_finite.py check` | 0 |
 | `python3 solver/inner_conv/mode_finite.py continue s1_Dinf_M49_J70_….txt --J=36 --steps=5002,2002,1002,502 --out=DIR --it=10` (the D = ∞ state is `n1.txt` under that name), then `python3 solver/newmath/front_slope.py finite DIR --csv=solver/newmath/front_slope_finite.csv` | 0 (`--mutate=a1` 1) |
-| `python3 solver/newmath/front_slope_cert.py run CENTER --J=56 --M=41 --x=4/5 --k=2 --csv=solver/newmath/front_slope_cert.csv` (111 s, 4 GB, CENTER = `in361/inf130.json`) | 0 |
+| `python3 solver/newmath/front_slope_cert.py run CENTER --J=56 --M=41 --x=4/5 --k=2 --csv=solver/newmath/front_slope_cert.csv` (111 s, 4 GB, CENTER = that `inf130.json`) | 0 |
 | the same with `--J=52 --M=43 --x=3/4` | 0 |
 | the same at `--J=48 --M=41` with `--mutate=g`, `rE`, `gauge`, `columns`, `border` | 1 each |
 | the same with `--mutate=r1` | 0 (not detected, section 4) |
