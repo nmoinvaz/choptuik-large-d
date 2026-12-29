@@ -3,7 +3,7 @@
 **Verdict.** [mode_field_dd.py](../solver/inner_conv/mode_field_dd.py) finds the growing rates of
 [mode_field.py](../solver/inner_conv/mode_field.py)'s test field with exact entries and double-double solves. On
 solutions 5, 7 and 11 it agrees with the float64 table to the table's nine decimals where float64 is good, and it shows
-where float64 is not (*numerical evidence*, not a certificate). The one miss the brief named, the rate 0 at Im λ = ω of
+where float64 is not (*numerical evidence*, not a certificate). The one large miss of float64, the rate 0 at Im λ = ω of
 solution 11 at (120, 43), is the block's and not the arithmetic's: double-double gives the same −0.0565 that float64
 does. Solutions 15 and 20 have not been run. The sizes below say what they need.
 
@@ -128,8 +128,9 @@ starts print as they finish.
 ## What is not shown
 
 Solutions 15 and 20 have not been run and nothing about their rates follows from this note. The block's truncation is
-not removed: solution 11's rate 0 at Im ω needs a larger block, the table's (140, 51) gives 5.5e-5. The state at J 210
-has not been built in 426 bits. The walk was run at 24 pieces at (90, 31) only; its second run at 48 was not made.
+not removed: solution 11's rate 0 at Im ω needs a larger block, the table's (140, 51) gives 5.5e-5. The state of
+solution 20 itself has not been built in 426 bits (the 1447 s above are solution 11's file). The walk was run at 24
+pieces at (90, 31) only; its second run at 48 was not made.
 
 ## Reproducing
 
@@ -150,5 +151,5 @@ python3 mode_field_dd.py f64 STATE11 --list=OUT/s11/spectrum_J120_M43.json --lin
 ```
 
 `starts` writes the table's rates plus 0.02 and swings plus 0.01 (columns `rate`, `swing`), so that the starts are not
-the answers. The known rates at Im 0 and ±ω are added by `spectrum`. Logs of the runs above: raw `I1326-fielddd`
+the answers. The known rates at Im 0 and ±ω are added by `spectrum`. Logs of the runs above: raw `I1326-fielddd-sprite`
 (choptuik-large-d-raw2).

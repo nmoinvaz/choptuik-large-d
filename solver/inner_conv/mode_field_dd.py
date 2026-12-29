@@ -12,7 +12,7 @@ factorizes the pencil M(z) in float64.  From about solution 15 on that loses the
     HessenbergCLu reads (block Hessenberg: row block g holds the blocks (j, g) of M, j >= g - 1).  Its rows are made on demand: no dense matrix is held;
   * newton refines a root by Newton on the eigenpair, M(z) x = 0, w^H x = 1.  The residual M(z) x is formed in double-double from the exact entries and the
     correction comes from the bordered matrix [[M, M' x], [w^H, 0]] of one factorization: a float64 LU (mode_hlu.HessLU, dense, up to --limit64 = 3000 unknowns)
-    or multidouble's HessenbergCLu, chord Newton until the steps stop falling.  Newton on the bordered g(z) of State.newton, which the task named, was tried first:
+    or multidouble's HessenbergCLu, chord Newton until the steps stop falling.  Newton on the bordered g(z) of State.newton does not serve:
     at J 120, n 44, tj 0.7 its g is 3e-17 both 1e-6 and 1e-4 from the root while g' at the root is 0.07, so a step from 3e-4 away jumps to another root;
   * around is mode_field.State.around with solves in double-double; logdet is the log of the double-double LU's pivots; walk, spectrum and table are mode_field.py's
     own, run on this State (the solves are the only change).
