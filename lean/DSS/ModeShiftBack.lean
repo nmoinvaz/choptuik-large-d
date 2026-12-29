@@ -1,4 +1,5 @@
 import DSS.ModeShiftSeries
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # A background from its data at s = 0 (#1329, third piece, item 1)
@@ -169,6 +170,73 @@ theorem eqs_unique (B : Base K R) (σ : K) {φ a φ' a' : R⟦X⟧} (h1 : ds B �
   have := k1.trans k2.symm
   exact ⟨PowerSeries.ext fun n => congrArg Prod.fst (congrFun this n),
     PowerSeries.ext fun n => congrArg Prod.snd (congrFun this n)⟩
+
+/-- The change of scale carries a solution to a solution: ε S φ and ℓ S a solve the same two equations (ε² = 1). -/
+theorem equiv_eqs (B : Base K R) (σ ε : K) (hε : ε * ε = 1) {φ a : R⟦X⟧} (h1 : ds B φ = rφ B φ a)
+    (h2 : ds B a = ra B σ φ a) :
+    ds B (ε • Sr B φ) = rφ B (ε • Sr B φ) (B.ℓ • Sr B a) ∧
+      ds B (B.ℓ • Sr B a) = ra B σ (ε • Sr B φ) (B.ℓ • Sr B a) := by
+  constructor
+  · rw [Derivation.map_smul, ds_Sr, h1]
+    simp only [rφ, map_mul, ← Tz_Sr, Derivation.map_smul, smul_mul_assoc, mul_smul_comm, smul_smul]
+    module
+  · rw [Derivation.map_smul, ds_Sr, h2]
+    simp only [ra, map_mul, map_neg, map_pow, AlgHom.commutes, ← Tz_Sr, Derivation.map_smul, smul_mul_assoc,
+      mul_smul_comm, smul_smul, smul_neg, neg_mul, mul_pow, smul_pow]
+    rw [show ε ^ 2 = 1 by rw [sq]; exact hε]
+    module
+
+namespace Back
+
+/-- **Existence.** For φ₀ with T φ₀ = ε φ₀ and a unit a₀ with ℓ T a₀ = a₀ there is a background with φ = φ₀ and
+a = a₀ at z = 0, for each σ. -/
+theorem exists_of_data (B : Base K R) {σ ε : K} (hε : ε * ε = 1) {φ₀ a₀ : R} (ha : IsUnit a₀)
+    (hφ : B.T φ₀ = ε • φ₀) (hS : B.ℓ • B.T a₀ = a₀) :
+    ∃ b : Back B, b.σ = σ ∧ b.ε = ε ∧ coeff 0 b.φ = φ₀ ∧ coeff 0 b.a = a₀ := by
+  have e := equiv_eqs B σ ε hε (sol_heat B σ φ₀ a₀) (sol_ds_a B σ φ₀ a₀)
+  have c1 : coeff 0 (solφ B σ φ₀ a₀) = coeff 0 (ε • Sr B (solφ B σ φ₀ a₀)) := by
+    rw [coeff_zero_solφ, coeff_smul, coeff_Sr, coeff_zero_solφ, hφ, smul_smul, hε, one_smul]
+  have c2 : coeff 0 (sola B σ φ₀ a₀) = coeff 0 (B.ℓ • Sr B (sola B σ φ₀ a₀)) := by
+    rw [coeff_zero_sola, coeff_smul, coeff_Sr, coeff_zero_sola, hS]
+  obtain ⟨u1, u2⟩ := eqs_unique B σ (sol_heat B σ φ₀ a₀) (sol_ds_a B σ φ₀ a₀) e.1 e.2 c1 c2
+  have hu : IsUnit (sola B σ φ₀ a₀) := by
+    rw [PowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, coeff_zero_sola]
+    exact ha
+  have hSφ : Sr B (solφ B σ φ₀ a₀) = ε • solφ B σ φ₀ a₀ := by
+    calc Sr B (solφ B σ φ₀ a₀) = (ε * ε) • Sr B (solφ B σ φ₀ a₀) := by rw [hε, one_smul]
+      _ = ε • solφ B σ φ₀ a₀ := by rw [mul_smul, ← u1]
+  exact ⟨{
+    a := sola B σ φ₀ a₀
+    φ := solφ B σ φ₀ a₀
+    σ := σ
+    ε := ε
+    a_unit := hu
+    ε_sq := hε
+    heat := sol_heat B σ φ₀ a₀
+    ds_a := sol_ds_a B σ φ₀ a₀
+    S_a := u2.symm
+    S_φ := hSφ }, rfl, rfl, coeff_zero_solφ B σ φ₀ a₀, coeff_zero_sola B σ φ₀ a₀⟩
+
+/-- **Uniqueness.** Two backgrounds with the same σ, ε, φ(0, τ) and a(0, τ) are equal. -/
+theorem unique_of_data {B : Base K R} (b b' : Back B) (hσ : b.σ = b'.σ) (hε : b.ε = b'.ε)
+    (hφ : coeff 0 b.φ = coeff 0 b'.φ) (ha : coeff 0 b.a = coeff 0 b'.a) : b = b' := by
+  have h2' : ds B b'.a = ra B b.σ b'.φ b'.a := by rw [hσ]; exact b'.ds_a
+  obtain ⟨u1, u2⟩ := eqs_unique B b.σ b.heat b.ds_a b'.heat h2' hφ ha
+  cases b
+  cases b'
+  simp only at hσ hε u1 u2
+  subst hσ hε u1 u2
+  rfl
+
+/-- **Existence and uniqueness** of the background with the given data at s = 0. -/
+theorem existsUnique_of_data (B : Base K R) {σ ε : K} (hε : ε * ε = 1) {φ₀ a₀ : R} (ha : IsUnit a₀)
+    (hφ : B.T φ₀ = ε • φ₀) (hS : B.ℓ • B.T a₀ = a₀) :
+    ∃! b : Back B, b.σ = σ ∧ b.ε = ε ∧ coeff 0 b.φ = φ₀ ∧ coeff 0 b.a = a₀ := by
+  obtain ⟨b, h⟩ := exists_of_data B hε ha hφ hS
+  exact ⟨b, h, fun b' h' => unique_of_data b' b (h'.1.trans h.1.symm) (h'.2.1.trans h.2.1.symm)
+    (h'.2.2.1.trans h.2.2.1.symm) (h'.2.2.2.trans h.2.2.2.symm)⟩
+
+end Back
 
 end Data
 
