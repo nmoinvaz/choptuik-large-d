@@ -11,16 +11,20 @@ Three tests on the solver of ring_waves.py (imported, not copied), each with a f
   leak     (a) K, the decay rate of the number of rays still inside (light_rays_check.py caught), and lambda = n/2 - K/2.
   flat     planted truth: the exact flat-space solutions (rate -l - k) and the same with a constant c = 1.3 (x -> x / 1.3) must sum to 2 lambda; the static background
            of D = 3.4 (echo average) gives the same rates from the time-domain solver and from the eigenvalues of its operator (ring_waves.py monodromy)
-  avgring  the rings of the echo average: the points (x, y = x pi) where the ray flow of light_rays.py is at rest in the background with c and a replaced by their echo mean
-           (x' = y' = 0, a ring of every period), by Newton from a grid of starts, with the eigenvalues of the flow's Jacobian there (a stable ring: purely imaginary)
+  avgV     the rings of a static metric built from each state by an average over tau, as the extrema in x of V = alpha^2 / x^2 - a^2 (alpha = c a): A means of a and c, B means of
+           a and alpha, C means of a^2 and alpha^2, D means of ln a and ln alpha, F means of ln c and a^2; E the stationary points of the tau mean of the ray energy
+           h = p + (c / x) sqrt(p^2 + a^2) in (x, p).  Planted: c = 1.3, a = 1 + 6 x^2 (roots of a polynomial).  The answer depends on the average
+  consist  the residual of x c_x = (n - 1) c (a^2 - 1) for the stored series, for (i) c = exp(<ln c>), a^2 = <a^2> and (ii) the means of c and a
+  frozen   with --kmax=i or ii: the rates on the backgrounds (i) and (ii) of `consist`; (ii) takes the coefficient of W_x / x as n + x c_x / c from the derivative of the mean c
   identity the energy identity on an exact, time-dependent test background with fields that do not solve the equations (the equations' residual enters as a term)
-Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux|notrans on `identity` and `energy` (and the first four on `flat`); --mutate=sh0 on `avgring`; --mutate=noharm on `frozen` (ignores --kmax; exit 1 when a row keeps more than 2 kmax + 1 harmonics); --mutate=nonorm on `leak`.
+Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux|notrans on `identity` and `energy` (and the first four on `flat`); --mutate=novterm on `avgV` (drops the a term of V; exit 1 from the planted check); --mutate=nolog on `consist` (builds (i) from the mean of c); --mutate=nocx on `frozen --kmax=i,ii` (the old coefficient; exit 1 from the coefficient check); --mutate=noharm on `frozen` (ignores --kmax; exit 1 when a row keeps more than 2 kmax + 1 harmonics); --mutate=nonorm on `leak`.
 
     ring_waves_cause.py flat [--mutate=...]
     ring_waves_cause.py identity [--mutate=...]
     ring_waves_cause.py energy BG.npz L ... [--csv=ring_waves_cause_energy.csv --prof=ring_waves_cause_profile.csv --S=48]
     ring_waves_cause.py frozen BG.npz L --kmax=0,2,4,10,all [--nochecks] [--csv=ring_waves_cause_frozen.csv]
-    ring_waves_cause.py avgring STATE.npz ... [--csv=ring_waves_cause_avgring.csv]
+    ring_waves_cause.py avgV STATE.npz ... [--csv=ring_waves_cause_avgV.csv]
+    ring_waves_cause.py consist STATE.npz ... [--csv=ring_waves_cause_consist.csv]    bars: real 1e-3 (set after the first run, which gave 3.1e-4 at D 3.2), (i) 1e-5, (ii) must be above 1e-3, all of the scale |x c_x|
     ring_waves_cause.py leak STATE.npz ... [--rays=20000] [--csv=ring_waves_cause_leak.csv]
     ring_waves_cause.py merge ring_waves_cause_rates.csv scan_*.csv
     ring_waves_cause.py merge_rings ring_waves_cause_birth.csv light_rays_rings.csv rings_*.csv     the rows of `light_rays.py rings` below D 3.5
@@ -28,7 +32,7 @@ Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux|notrans on
                                                   harmonic counts 1e-2, half-echo trace of the rings 1e-5); --mutate=gap adds 0.01 to 2 Re lambda and to the stable ring at nq 240, and must exit 1
 
 Files in this folder: ring_waves_cause_rates.csv (merge), ring_waves_cause_energy.csv, ring_waves_cause_profile.csv (energy), ring_waves_cause_frozen.csv (frozen),
-ring_waves_cause_leak.csv (leak), ring_waves_cause_avgring.csv (avgring), ring_waves_cause_birth.csv (merge_rings), ring_waves_cause_second.csv (the rows of `ring_waves.py second` for D 3.55 and 3.7, l = 2).
+ring_waves_cause_leak.csv (leak), ring_waves_cause_avgV.csv (avgV), ring_waves_cause_consist.csv (consist), ring_waves_cause_birth.csv (merge_rings), ring_waves_cause_second.csv (the rows of `ring_waves.py second` for D 3.55 and 3.7, l = 2).
 
 Float64 only; no 80-bit longdouble."""
 import csv
@@ -42,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OPTS = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 mutate = OPTS.get("mutate")
-assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm", "notrans", "sh0", "gap"), mutate
+assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm", "notrans", "novterm", "nolog", "nocx", "gap"), mutate
 sys.path.insert(0, HERE)
 _argv, sys.argv = sys.argv, sys.argv[:1]
 import ring_waves as rw
@@ -69,6 +73,12 @@ class VBg(rw.Bg):
     def static(cls, n, om, c0, a0=1.0):
         s = cls.__new__(cls); s.flat = False; s.n = n; s.om = om; s.Delta = 2 * np.pi / om; s.D = n + 2; s.Nq1 = 1; s.half = 0.0
         s.kk = np.array([0]); s.ww = np.array([1.0]); s.Ck = np.array([[[a0]], [[c0]]]); return s
+
+    @classmethod
+    def logmean(cls, path):
+        """the static background c = exp(<ln c>), a^2 = <a^2> (means over tau of the stored series): x c_x = (n - 1) c (a^2 - 1) holds for it since the equation is linear in ln c"""
+        s = cls(path); z = np.load(path); a, c = z["F"][2], z["F"][3]; u = np.cos(np.pi * np.arange(s.Nq1) / (s.Nq1 - 1)); V = np.polynomial.chebyshev.chebvander(u, s.Nq1 - 1)
+        s.kk = np.array([0]); s.ww = np.array([1.0]); s.Ck = np.stack([np.linalg.solve(V, np.sqrt((a * a).mean(1))), np.linalg.solve(V, np.exp(np.log(c).mean(1)))])[:, :, None]; return s
 
     def at_nodes_x(s, xs):
         """harmonic coefficients of x d/dx of c and a at the points xs"""
@@ -206,14 +216,38 @@ def energy(path, l):
     return rows, prows, gaps
 
 
+COEFFS0 = rw.Grid.coeffs
+
+
+def coeffs_cx(s, taus):
+    """Grid.coeffs with the coefficient of W_xi in E (W_xi,xi + E1 / E W_xi) taken as (n - 1) + x c_x / c, the general form of (n - 1) a^2, from the derivative of the background's c"""
+    if mutate == "nocx": return COEFFS0(s, taus)
+    c, a2 = s.bg.series(s.Hc, s.Ha, taus); Hcx, _ = s.bg.at_nodes_x(s.x); taus = np.asarray(taus); Ex = s.bg.ww[None, :] * np.exp(1j * s.bg.om * s.bg.kk[None, :] * taus[:, None])
+    cx = Ex.real @ Hcx.real.T - Ex.imag @ Hcx.imag.T; c = np.broadcast_to(c, (len(taus), s.N)); a2 = np.broadcast_to(a2, c.shape); E = c * s.e2
+    return c, E, E * ((s.n - 1) + cx / c), E * s.Lam * a2
+
+
+def coeff_check(path, l=2, bar_same=1e-6, bar_differ=1e-3):
+    """coeffs_cx must equal Grid.coeffs on the log-mean background (consistent: relative difference of E1 below bar_same) and differ from it on the background of the means (above bar_differ)"""
+    bad = 0
+    for name, mk, want in (("i", VBg.logmean, "same"), ("ii", lambda p: VBg(p, kmax=0), "differ")):
+        g = rw.Grid(mk(path), l, xmin=0.05, dxi=0.1); t = np.array([0.0, 0.5]); e0 = COEFFS0(g, t)[2]; e1 = coeffs_cx(g, t)[2]; rel = float(np.abs(e1 - e0).max() / np.abs(e0).max())
+        ok = rel < bar_same if want == "same" else rel > bar_differ; bad += not ok
+        rw.say(f"  [{'ok' if ok else 'FAIL'}] ({name}) relative difference of E1, coefficient from c_x against (n - 1) a^2: {rel:.2e} (must be {'below ' + format(bar_same, 'g') if want == 'same' else 'above ' + format(bar_differ, 'g')})")
+    return bad
+
+
 def frozen(path, l):
     """rates on the background cut to the harmonics --kmax (a list, `all` = no cut): rank 1 and 2 rows, with the convergence checks of ring_waves.py unless --nochecks"""
     rows = []; D = VBg(path).D
     for kv in OPTS.get("kmax", "all").split(","):
-        km = None if kv == "all" or mutate == "noharm" else int(kv)
-        rw.Bg = lambda p, km=km: VBg(p, kmax=km); rw.kw.clear(); rw.kw.update({k: v for k, v in OPTS.items() if k in ("xmin", "dxi", "nochecks", "B", "iters", "tol", "seed", "nkeep", "cfl", "order", "diss", "sig0", "xs")})
-        for r in rw.run_rates(path, l)[:2]:
-            rows.append([r[0], l, kv, len(VBg(path, kmax=km).kk), r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[13], r[14], r[15], mutate or ""])
+        km = None if kv in ("all", "i", "ii") or mutate == "noharm" else int(kv)
+        rw.Bg = (VBg.logmean if kv == "i" else (lambda p: VBg(p, kmax=0)) if kv == "ii" else lambda p, km=km: VBg(p, kmax=km)); rw.kw.clear(); rw.kw.update({k: v for k, v in OPTS.items() if k in ("xmin", "dxi", "nochecks", "B", "iters", "tol", "seed", "nkeep", "cfl", "order", "diss", "sig0", "xs")})
+        rw.Grid.coeffs = coeffs_cx if kv == "ii" else COEFFS0
+        try:
+            for r in rw.run_rates(path, l)[:2]:
+                rows.append([r[0], l, kv, len(rw.Bg(path).kk), r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[13], r[14], r[15], mutate or ""])
+        finally: rw.Grid.coeffs = COEFFS0
     return rows
 
 
@@ -242,56 +276,101 @@ def leak(path):
 def write(rows, path, head): rw.write_rows(rows, path, head)
 
 
-AVG_HEAD = ["state", "D", "x", "y", "re", "im", "det", "trace_half", "trace_half_integrated", "kind", "mutate"]
+AVGV_HEAD = ["state", "D", "average", "kind", "x", "V", "Vxx", "mutate"]
+AVERAGES = {"A": "means of a and c", "B": "means of a and alpha", "C": "means of a^2 and alpha^2", "D": "means of ln a and ln alpha", "E": "mean of the ray energy p + (c/x) sqrt(p^2 + a^2)", "F": "means of ln c and a^2"}
+CONS_HEAD = ["state", "D", "background", "residual", "scale", "mutate"]
 
 
-def equilibria(bg, xs, ss, tol=1e-12, iters=80):
-    """the points (x, y) where the ray flow of the background bg is at rest, by damped Newton from the grid xs x ss (ss: s = direction cosine), with the Jacobian of the flow there"""
-    X, Sg = np.meshgrid(xs, ss); x, sg = X.ravel(), Sg.ravel(); a0 = bg.eval(0.0, x)[0]; z = np.stack([x, a0 * sg / np.sqrt(1 - sg ** 2)])
-    def F(z): Xd, Yd, _, J = lr.field_y(bg, 0.0, z[0], z[1]); return np.stack([Xd, Yd]), J
-    f, J = F(z); nr = np.abs(f).max(0)
-    for _ in range(iters):
-        det = J[0, 0] * J[1, 1] - J[0, 1] * J[1, 0]; det = np.where(np.abs(det) < 1e-14, 1e-14, det)
-        dz = -np.stack([(J[1, 1] * f[0] - J[0, 1] * f[1]) / det, (-J[1, 0] * f[0] + J[0, 0] * f[1]) / det])
-        lim = np.minimum(1.0, 0.25 * (0.2 + np.abs(z)) / np.maximum(np.abs(dz), 1e-300)); zn = z + lim * dz; zn[0] = np.clip(zn[0], 1e-3, 1.0)
-        fn, Jn = F(zn); nn = np.abs(fn).max(0); ok = np.isfinite(nn) & (nn < nr)
-        z = np.where(ok, zn, z); f = np.where(ok, fn, f); J = np.where(ok, Jn, J); nr = np.where(ok, nn, nr)
-        if (nr < tol).all(): break
-    found = []
-    for j in np.flatnonzero((nr < tol) & (z[0] >= lr.State.XLO) & (z[0] <= 1.0)):
-        if all(abs(z[0, j] - o[0]) > 1e-6 or abs(z[1, j] - o[1]) > 1e-5 for o in found): found.append((z[0, j], z[1, j], J[:, :, j]))
-    found.sort(key=lambda o: o[0]); return found, float(nr[nr >= tol].min()) if (nr >= tol).any() else float("nan")
+def cheb_nodes(N):
+    """u_j = cos(pi j / (N - 1)), x_j = sqrt((1 - u_j) / 2) (increasing from 0 to 1) and the matrix of d/du"""
+    k = N - 1; u = np.cos(np.pi * np.arange(N) / k); c = np.ones(N); c[0] = c[-1] = 2; c = c * (-1.0) ** np.arange(N)
+    dX = u[:, None] - u[None, :]; D = np.outer(c, 1 / c) / (dX + np.eye(N)); D -= np.diag(D.sum(1)); return np.sqrt((1 - u) / 2), D
 
 
-def ring_row(bg, name, D, o, T):
-    """one equilibrium: eigenvalues of the Jacobian, det, the trace of the half-echo map from the matrix exponential and from the integrated variational equation"""
-    from scipy.linalg import expm
-    x, y, J = o; ev = np.linalg.eigvals(J); i = int(np.argmax(ev.imag)); stable = abs(ev.real).max() < 1e-7 and abs(ev.imag).max() > 0
-    _, Phi, _ = lr.flow_ivp(bg, 0.0, T, np.array([x, y])); tr = float(np.trace(expm(J * T))); tri = float(Phi[0, 0] + Phi[1, 1])
-    return [name, f"{D:.6g}", f"{x:.9f}", f"{y:.9f}", f"{ev[i].real:.6e}", f"{ev[i].imag:.9f}", f"{np.linalg.det(J):.9e}", f"{tr:.9f}", f"{tri:.9f}", "stable" if stable else "unstable", mutate or ""]
+def ddx(x, D, f):
+    """d/dx of f(x^2) on the Chebyshev nodes x: -4 x d/du with u = 1 - 2 x^2, D the matrix of d/du from cheb_nodes"""
+    return -4 * x[:, None] * (D @ f) if f.ndim == 2 else -4 * x * (D @ f)
 
 
-def avgring_planted():
-    """planted truth: light_rays.py's Planted background has a ray at rest at x0 = 0.6, built by hand; flat space has none.  The finder must return x0 to 1e-9 and nothing on flat space"""
-    bg = lr.Planted(); bg.sh = 0 if mutate == "sh0" else 1; xs = np.linspace(0.1, 0.95, 18); ss = np.linspace(-0.95, 0.95, 15); fo, _ = equilibria(bg, xs, ss); fl = lr.Flat(); fl.n = 0.0; fl.sh = 1
-    ff, _ = equilibria(fl, xs, ss); ok = any(abs(o[0] - bg.x0) < 1e-9 and abs(o[1] - bg.pi0 * bg.x0) < 1e-9 for o in fo) and len(ff) == 0
-    rw.say(f"  [{'ok' if ok else 'FAIL'}] planted ring at x0 {bg.x0}: found {[(round(float(o[0]), 9), round(float(o[1]), 9)) for o in fo]}, planted ({bg.x0}, {bg.pi0 * bg.x0:.9f}); flat space: {len(ff)} rings (must be 0)"); return int(not ok)
+def extrema(x, g, m=8):
+    """sign changes in 0 < x < 1 of g(x) (a function of s = x^2 on Chebyshev nodes), refined by brentq on the polynomial through the m nearest nodes in s; kind is the sign of the change: - to + is a minimum of V"""
+    from scipy.interpolate import BarycentricInterpolator
+    from scipy.optimize import brentq
+    s = x * x; out = []
+    for j in range(len(s) - 1):
+        if s[j] > 0 and g[j] * g[j + 1] < 0:
+            lo = min(max(j - m // 2 + 1, 0), len(s) - m); P = BarycentricInterpolator(s[lo:lo + m], g[lo:lo + m])
+            r = brentq(P, s[j], s[j + 1], xtol=1e-15); out.append((float(np.sqrt(r)), "min" if g[j] < 0 else "max"))
+    return out
 
 
-def avgring(paths):
-    """the rings of the echo average of each state (c and a replaced by their mean over tau), and the rings of the full echo when --full=1 is not used.  Rows for the avgring file"""
-    bad = avgring_planted(); rows = []
+def vgrad(x, D, a, al):
+    """x^3 V_x / 2 = x al al_x - al^2 - x^3 a a_x for V = al^2 / x^2 - a^2, on the nodes (a, al: nodal arrays, functions of x^2); --mutate=novterm drops the a term"""
+    a_x, al_x = ddx(x, D, a), ddx(x, D, al); return x * al * al_x - al ** 2 - (0.0 if mutate == "novterm" else 1.0) * x ** 3 * a * a_x
+
+
+def energy_grad(x, D, a, c):
+    """for the ray energy h = p + (c / x) sqrt(p^2 + a^2) averaged over tau (a, c: (nodes, taus)): p(x) from <dh/dp> = 0, then x^2 <dh/dx> at fixed p there; the zeros of this are the stationary points of <h> (the node x = 1 is left out: there p goes to -infinity)"""
+    from scipy.optimize import brentq
+    cx, ax = ddx(x, D, c), ddx(x, D, a); g = np.zeros(len(x) - 1)
+    for j in range(len(x) - 1):
+        if x[j] == 0.0: g[j] = -np.mean(c[j] * a[j]); continue
+        f = lambda p: 1 + np.mean(c[j] * p / np.sqrt(p * p + a[j] ** 2)) / x[j]
+        p = brentq(f, -1e4, 0.0, xtol=1e-15); S = np.sqrt(p * p + a[j] ** 2)
+        g[j] = np.mean((x[j] * cx[j] - c[j]) * S + (0.0 if mutate == "novterm" else 1.0) * c[j] * x[j] * a[j] * ax[j] / S)
+    return g
+
+
+def average_extrema(a, c, which):
+    """the extrema in x of the static V (A to D, F) or the stationary points of the averaged ray energy (E) for the series a, c at the Chebyshev nodes: arrays (nodes, taus)"""
+    N = a.shape[0]; x, D = cheb_nodes(N); al = a * c; m = lambda f: f.mean(1)
+    if which == "E": g = energy_grad(x, D, a, c); return x[:-1], D, g, None
+    if which == "A": av, alv = m(a), m(c) * m(a)
+    elif which == "B": av, alv = m(a), m(al)
+    elif which == "C": av, alv = np.sqrt(m(a * a)), np.sqrt(m(al * al))
+    elif which == "D": av, alv = np.exp(m(np.log(a))), np.exp(m(np.log(al)))
+    else: av, alv = np.sqrt(m(a * a)), np.exp(m(np.log(c))) * np.sqrt(m(a * a))
+    g = vgrad(x, D, av, alv); V = alv ** 2 / np.where(x > 0, x, 1) ** 2 - av ** 2; return x, D, g, V
+
+
+def avgV_planted(c0=1.3, beta=6.0, bar=1e-9):
+    """planted truth: c = 1.3 and a = 1 + 6 x^2 give V = (1 + b s)^2 (c^2 - s) / s with s = x^2, whose extrema are the roots of 2 b s^2 - b c^2 s + c^2 = 0 (x 0.4779 and 0.7855); every average of a series constant in tau, and the ray energy, must return them"""
+    N = 121; x, _ = cheb_nodes(N); a = np.tile((1 + beta * x ** 2)[:, None], (1, 4)); c = np.full_like(a, c0); truth = sorted(np.sqrt(np.roots([2 * beta, -beta * c0 ** 2, c0 ** 2]).real)); bad = 0
+    for w in "ABCDEF":
+        xx, D, g, _ = average_extrema(a, c, w); got = sorted(r for r, _ in extrema(xx, g)); ok = len(got) == 2 and max(abs(np.array(got) - truth)) < bar; bad += not ok
+        rw.say(f"  [{'ok' if ok else 'FAIL'}] planted c 1.3, a 1 + 6 x^2, average {w}: found {[round(v, 9) for v in got]}, roots {[round(float(v), 9) for v in truth]} (bar {bar:g})")
+    return bad
+
+
+def state_series(path):
+    z = np.load(path); F = z["F"]; return float(z["n"]), F[2], F[3]
+
+
+def avgV(paths):
+    """the extrema of V (and for E the stationary points of the averaged ray energy) of each average of each state; rows for the avgV file"""
+    bad = avgV_planted(); rows = []
     if bad: rw.say("planted check FAILED"); return 1
     for path in paths:
-        b = lr.State(path); name = os.path.basename(path)[:-4]; D = b.n + 2; T = b.Delta / 2; m = b.kk == 0; b.Ck = b.Ck[:, :, m]; b.kk = b.kk[m]; b.ww = b.ww[m]
-        if mutate == "sh0": b.sh = 0
-        found, best = equilibria(b, np.geomspace(0.012, 0.99, 60), np.linspace(-0.97, 0.97, 41))
-        for o in found: rows.append(ring_row(b, name, D, o, T))
-        if not found: rows.append([name, f"{D:.6g}", "", "", "", "", "", "", "", "none", mutate or ""])
-        rw.say(f"  D {D:.4f}: {len(found)} rings at rest" + "".join(f"; x {o[0]:.6f} y {o[1]:+.5f} " + rows[len(rows) - len(found) + k][9] for k, o in enumerate(found)) + (f"; best residual of the other starts {best:.1e}" if not found else ""))
-        bad += any(abs(float(r[7]) - float(r[8])) > 1e-5 * max(1, abs(float(r[7]))) for r in rows if r[0] == name and r[2])
-    if "csv" in OPTS: write(rows, OPTS["csv"], AVG_HEAD)
-    return int(bad > 0)
+        n, a, c = state_series(path); name = os.path.basename(path)[:-4]; D = n + 2; line = f"  D {D:.4f}:"
+        for w in "ABCDEF":
+            x, Dm, g, V = average_extrema(a, c, w); ex = extrema(x, g)
+            for xv, kind in ex: rows.append([name, f"{D:.6g}", w, kind, f"{xv:.9f}", "" if V is None else f"{float(np.interp(xv, x, V)):.9e}", "", mutate or ""])
+            if not ex: rows.append([name, f"{D:.6g}", w, "none", "", "", "", mutate or ""])
+            line += f" {w} " + (", ".join(f"{k} {xv:.4f}" for xv, k in ex) if ex else "none") + ";"
+        rw.say(line)
+    if "csv" in OPTS: write(rows, OPTS["csv"], AVGV_HEAD)
+    return 0
+
+
+def consist_rows(path):
+    """residual of x c_x = (n - 1) c (a^2 - 1) for the real background (the worst of 6 times), (i) c = exp(<ln c>), a^2 = <a^2>, (ii) means of a and c; --mutate=nolog builds (i) from the means of c and a^2"""
+    n, a, c = state_series(path); N = a.shape[0]; x, D = cheb_nodes(N); name = os.path.basename(path)[:-4]; m = (x > 0.05) & (x < 0.95); rows = []
+    def res(cc, a2):
+        r = x * ddx(x, D, cc) - (n - 1) * cc * (a2 - 1); return float(np.abs(r[m]).max()), float(np.abs(x * ddx(x, D, cc))[m].max())
+    ks = np.linspace(0, a.shape[1], 7, dtype=int)[:-1]; worst = max((res(c[:, k], a[:, k] ** 2) for k in ks), key=lambda t: t[0])
+    ci = np.exp(np.log(c).mean(1)) if mutate != "nolog" else c.mean(1); a2i = (a * a).mean(1)
+    for label, (r, s) in (("real", worst), ("i", res(ci, a2i)), ("ii", res(c.mean(1), a.mean(1) ** 2))): rows.append([name, f"{n + 2:.6g}", label, f"{r:.4e}", f"{s:.4e}", mutate or ""])
+    return rows
 
 
 def load(name):
@@ -328,35 +407,49 @@ def tables():
     Fz = load("frozen"); t = {}
     for r in Fz:
         if r["rank"] == "1": t[(f(r["D"]), int(r["l"]), r["kmax"])] = f(r["re"])
-    print("\n### Frozen background: leading Re lambda by the harmonics kept (0 = echo average, real = ring_waves_cause_rates.csv)\n\n| D | l | kmax 0 | kmax 2 | kmax 4 | kmax 10 | all (real) |\n|---|---|---|---|---|---|---|")
-    for d, l in sorted({(k[0], k[1]) for k in t}):
+    print("\n### Frozen background: leading Re lambda by the harmonics kept (kmax 0 = means of c and a with the coefficient 1 + (n - 1) a^2, which is not a wave on an averaged metric; real = ring_waves_cause_rates.csv)\n\n| D | l | kmax 0 | kmax 2 | kmax 4 | kmax 10 | all (real) |\n|---|---|---|---|---|---|---|")
+    for d, l in sorted({(k[0], k[1]) for k in t if k[2] in ("0", "2", "4", "10")}):
         cells = [f"{t[(d, l, k)]:+.3f}" if (d, l, k) in t else "" for k in ("0", "2", "4", "10")]; real = f"{f(by[(d, l)]['re']):+.3f}" if (d, l) in by else ""; print(f"| {d:g} | {l} | " + " | ".join(cells) + f" | {real} |")
     for d, l in sorted({(k[0], k[1]) for k in t}):
         if (d, l, "10") in t and (d, l) in by: bad += abs(t[(d, l, "10")] - f(by[(d, l)]["re"])) > 1e-2 and (d, l, "all") in t
     base = {(f(r["D"]), int(r["l"])): f(r["re"]) for r in csv.DictReader(open(os.path.join(OPTS.get("dir", HERE), "ring_waves_rates.csv"))) if r["rank"] == "1" and not r["mutate"]}
     realv = {k: f(v["re"]) for k, v in by.items()}; realv.update(base)
+    cons = sorted({(k[0], k[1]) for k in t if k[2] in ("i", "ii")})
+    if cons:
+        print("\n### Frozen background with a consistent pair: leading Re lambda (i) c = exp(mean ln c), a^2 = mean a^2; (ii) means of a and c, coefficient n + x c_x / c from the derivative of the mean c\n\n| D | l | (i) | (ii) | real | (i) - real | (ii) - real | kmax 0 (inconsistent) |\n|---|---|---|---|---|---|---|---|")
+        for d, l in cons:
+            vi, vii = t.get((d, l, "i")), t.get((d, l, "ii")); rv = realv.get((d, l)); fm = lambda v: "" if v is None else f"{v:+.3f}"; df = lambda v: "" if v is None or rv is None else f"{v - rv:+.3f}"
+            print(f"| {d:g} | {l} | {fm(vi)} | {fm(vii)} | {fm(rv)} | {df(vi)} | {df(vii)} | {fm(t.get((d, l, '0')))} |")
     def cross(vals):
         pts = sorted(vals.items())
         for (d0, v0), (d1, v1) in zip(pts[:-1], pts[1:]):
             if v0 > 0 >= v1: return d0 + v0 * (d1 - d0) / (v0 - v1)
         return None
-    print("\n### D where the leading Re lambda crosses 0 (linear between the two D around it; a blank is no crossing in the range)\n\n| l | frozen kmax 0 | frozen kmax 10 | real |\n|---|---|---|---|")
+    print("\n### D where the leading Re lambda crosses 0 (linear between the two D around it; a blank is no crossing in the range)\n\n| l | frozen kmax 0 | frozen kmax 10 | frozen (i) | frozen (ii) | real |\n|---|---|---|---|---|---|")
     for l in sorted({k[1] for k in t}):
         cells = []
-        for src in ({d: v for (d, ll, k), v in t.items() if ll == l and k == "0"}, {d: v for (d, ll, k), v in t.items() if ll == l and k == "10"}, {d: v for (d, ll), v in realv.items() if ll == l}):
+        for src in ({d: v for (d, ll, k), v in t.items() if ll == l and k == "0"}, {d: v for (d, ll, k), v in t.items() if ll == l and k == "10"}, {d: v for (d, ll, k), v in t.items() if ll == l and k == "i"}, {d: v for (d, ll, k), v in t.items() if ll == l and k == "ii"}, {d: v for (d, ll), v in realv.items() if ll == l}):
             c = cross(src); cells.append("" if c is None else f"{c:.3f}")
         print(f"| {l} | " + " | ".join(cells) + " |")
     sec = load("second"); print("\n### Second method (monodromy on Chebyshev nodes) against the time-domain solver, l = 2\n\n| D | N | delta | monodromy Re | time-domain Re | distance |\n|---|---|---|---|---|---|")
     for r in sec: bad += f(r["distance"]) > 1e-2; print(f"| {r['D']} | {r['N']} | {r['delta']} | {f(r['re']):+.6f} | {f(r['re_time_domain']):+.6f} | {f(r['distance']):.1e} |")
-    print("\n### Rings of the echo average (c, a replaced by their mean over tau)\n\n| D | x stable | x unstable | distance | trace of the half echo (stable) |\n|---|---|---|---|---|")
-    A = load("avgring"); ds = sorted({f(r["D"]) for r in A})
-    for d in ds:
-        rr = [r for r in A if f(r["D"]) == d and r["x"]]; st = [r for r in rr if r["kind"] == "stable"]; un = [r for r in rr if r["kind"] == "unstable"]
-        bad += any(abs(f(r["trace_half"]) - f(r["trace_half_integrated"])) > 1e-5 * max(1, abs(f(r["trace_half"]))) for r in rr)
-        print(f"| {d:g} | " + (f"{f(st[0]['x']):.5f} | {f(un[0]['x']):.5f} | {f(un[0]['x']) - f(st[0]['x']):.5f} | {f(st[0]['trace_half']):+.4f} |" if st and un else "none | none | | |"))
-    dd = [(d, f([r for r in A if f(r["D"]) == d and r["kind"] == "unstable"][0]["x"]) - f([r for r in A if f(r["D"]) == d and r["kind"] == "stable"][0]["x"])) for d in ds if any(f(r["D"]) == d and r["kind"] == "stable" for r in A)]
-    if len(dd) >= 2:
-        (da, xa), (db, xb) = dd[-2:]; print(f"\nDistance^2 linear in D through the last two D with a ring ({da:g}, {db:g}) reaches 0 at D {db - xb * xb * (db - da) / (xb * xb - xa * xa):.4f}.")
+    V = load("avgV"); print("\n### Extrema in x of V = alpha^2 / x^2 - a^2 for static metrics built from the series by each average (E: stationary points of the averaged ray energy); min x / max x, none = no extremum in 0 < x < 1\n\n| D | " + " | ".join(f"{k}" for k in AVERAGES) + " |\n|---|" + "---|" * len(AVERAGES))
+    byD = {}
+    for r in V: byD.setdefault((f(r["D"]), r["state"].rsplit("nq", 1)[-1]), {}).setdefault(r["average"], []).append(r)
+    for d in sorted({k[0] for k in byD}):
+        use = "240" if (d, "240") in byD else "400"; cells = []
+        for w in AVERAGES:
+            rr = byD[(d, use)][w]; cells.append("none" if rr[0]["kind"] == "none" else " / ".join(f"{f(r['x']):.4f}" for r in sorted(rr, key=lambda r: f(r["x"] or 0))))
+            if (d, "240") in byD and (d, "400") in byD:
+                o = byD[(d, "400")][w]; bad += (len(o) != len(rr)) or any(abs(f(p["x"]) - f(q["x"])) > 1e-4 for p, q in zip(sorted(rr, key=lambda r: f(r["x"] or 0)), sorted(o, key=lambda r: f(r["x"] or 0))) if p["x"] and q["x"])
+        print(f"| {d:g} | " + " | ".join(cells) + " |")
+    print("\n" + "; ".join(f"{k} {v}" for k, v in AVERAGES.items()) + ".")
+    C = load("consist"); print("\n### Does the series satisfy x c_x = (n - 1) c (a^2 - 1)? Largest residual over 0.05 < x < 0.95 and the largest |x c_x|\n\n| D | real (worst of 6 times) | (i) | (ii) | scale |\n|---|---|---|---|---|")
+    for st in sorted({r["state"] for r in C}, key=lambda n: (f([r for r in C if r["state"] == n][0]["D"]), n)):
+        rr = {r["background"]: r for r in C if r["state"] == st}
+        for k, lim in (("real", 1e-3), ("i", 1e-5)): bad += f(rr[k]["residual"]) >= lim * f(rr[k]["scale"])
+        bad += f(rr["ii"]["residual"]) <= 1e-3 * f(rr["ii"]["scale"])
+        print(f"| {f(rr['real']['D']):g} ({st.rsplit('nq', 1)[-1]}) | {f(rr['real']['residual']):.1e} | {f(rr['i']['residual']):.1e} | {f(rr['ii']['residual']):.1e} | {f(rr['i']['scale']):.2f} |")
     B = load("birth"); print("\n### Rings of the real background near their end (light_rays.py rings, one half echo)\n\n| D | nq | x stable | x unstable | distance | distance^2 | trace (stable) | slope_miss |\n|---|---|---|---|---|---|---|---|")
     pairs = {}
     for r in B:
@@ -419,7 +512,14 @@ if __name__ == "__main__":
     if cmd == "identity": sys.exit(identity())
     if cmd == "merge": merge(a[0], a[1:]); sys.exit(0)
     if cmd == "merge_rings": merge_rings(a[0], a[1:]); sys.exit(0)
-    if cmd == "avgring": sys.exit(avgring(a))
+    if cmd == "avgV": sys.exit(avgV(a))
+    if cmd == "consist":
+        rows = [r for p in a for r in consist_rows(p)]; bad = 0; bars = {"real": 1e-3, "i": 1e-5, "ii": 1e-3}
+        for r in rows:
+            ok = float(r[3]) > bars["ii"] * float(r[4]) if r[2] == "ii" else float(r[3]) < bars[r[2]] * float(r[4]); bad += not ok
+            rw.say(f"  [{'ok' if ok else 'FAIL'}] {r[0]} {r[2]}: residual {r[3]}, scale {r[4]} (bar {'above' if r[2] == 'ii' else 'below'} {bars[r[2]]:g} of the scale)")
+        if "csv" in OPTS: write(rows, OPTS["csv"], CONS_HEAD)
+        sys.exit(int(bad > 0))
     if cmd == "tables": sys.exit(tables())
     if cmd == "leak":
         bad = leak_planted()
@@ -436,9 +536,9 @@ if __name__ == "__main__":
             if "prof" in OPTS: write(prows, OPTS["prof"], PROF_HEAD)
         rw.say("PASS" if not bad else f"{bad} FAILED (the terms miss 2 Re lambda by more than the bar)"); sys.exit(int(bad > 0))
     if cmd == "frozen":
-        bad = 0
+        bad = coeff_check(path) if set(OPTS.get("kmax", "").split(",")) & {"i", "ii"} else 0
         for l in [int(v) for v in a[1:]]:
-            rows = frozen(path, l); bad += sum(r[2] != "all" and int(r[3]) > 2 * int(r[2]) + 1 for r in rows)
+            rows = frozen(path, l); bad += sum(r[2] != "all" and int(r[3]) > 2 * (int(r[2]) if r[2].isdigit() else 0) + 1 for r in rows)
             if "csv" in OPTS: write(rows, OPTS["csv"], FROZEN_HEAD)
         rw.say("PASS" if not bad else f"{bad} rows kept more harmonics than --kmax"); sys.exit(int(bad > 0))
     sys.exit(__doc__)

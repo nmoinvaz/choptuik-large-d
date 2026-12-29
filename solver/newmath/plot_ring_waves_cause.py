@@ -2,8 +2,9 @@
 """plot_ring_waves_cause.py [--check] [--mutate=shift]: solver/newmath/ring_waves_cause.svg, what feeds the growth of waves on solution 1 and what takes it away (notes/RING_WAVES_CAUSE.md).
 
 Top: for l = 4 the feed (volume terms of the energy), the flux through x = 1 (ring_waves_cause_energy.csv, x^0), and the leak rate K_2_3 of the ray count (ring_waves_cause_leak.csv).
-Bottom: the largest leading Re lambda over the l that were run, for the real background and for the echo average (ring_waves_cause_frozen.csv, kmax 0), and the D where light rings exist
-(ring_waves_cause_birth.csv, ring_waves_cause_avgring.csv).  --check compares the drawing with the committed file and exits 1 if they differ; --mutate=shift moves the balance point by
+Middle: the D where light rings exist on the real background (ring_waves_cause_birth.csv) and where the static V = alpha^2 / x^2 - a^2 of each average of the echo series has an extremum
+(ring_waves_cause_avgV.csv).  Bottom: the largest leading Re lambda over the l that were run for the real background, and for l = 4 the real background and the two consistent frozen
+backgrounds (i) and (ii) (ring_waves_cause_frozen.csv).  --check compares the drawing with the committed file and exits 1 if they differ; --mutate=shift moves the balance point by
 0.05 and must make --check fail.  Float64 only."""
 import csv
 import os
@@ -30,10 +31,10 @@ def cross(pts, level=0.0):
     return None
 
 
-def top_rate(rows, kmax=None):
+def top_rate(rows, kmax=None, l=None):
     best = {}
     for r in rows:
-        if r["rank"] != "1" or (kmax is not None and r["kmax"] != kmax):
+        if r["rank"] != "1" or (kmax is not None and r["kmax"] != kmax) or (l is not None and r["l"] != str(l)):
             continue
         d, v = float(r["D"]), float(r["re"])
         best[d] = max(best.get(d, -9.0), v)
@@ -49,14 +50,22 @@ def data():
     real = dict(top_rate(read("ring_waves_rates.csv")))
     for d, v in top_rate(read("ring_waves_cause_rates.csv")):
         real[d] = max(real.get(d, -9.0), v)
-    frozen = top_rate(read("ring_waves_cause_frozen.csv"), "0")
+    fz = {k: top_rate(read("ring_waves_cause_frozen.csv"), k, 4) for k in ("i", "ii")}
+    real4 = dict(top_rate(read("ring_waves_rates.csv"), None, 4))
+    real4.update(top_rate(read("ring_waves_cause_rates.csv"), None, 4))
     B = read("ring_waves_cause_birth.csv")
     ring_real = sorted({f(r["D"]) for r in B if r["kind"] == "stable"})
     no_ring_real = sorted({f(r["D"]) for r in B if r["kind"] == "none"})
-    A = read("ring_waves_cause_avgring.csv")
-    ring_avg = sorted({f(r["D"]) for r in A if r["kind"] == "stable"})
-    no_ring_avg = sorted({f(r["D"]) for r in A if r["kind"] == "none"})
-    return feed, flux, leak, sorted(real.items()), frozen, ring_real, no_ring_real, ring_avg, no_ring_avg
+    A = read("ring_waves_cause_avgV.csv")
+    avg = {}
+    for w in "ABCDEF":
+        has = sorted({f(r["D"]) for r in A if r["average"] == w and r["kind"] != "none"})
+        none = sorted({f(r["D"]) for r in A if r["average"] == w and r["kind"] == "none"})
+        avg[w] = (has[-1], none[0]) if not [d for d in has if d > none[0]] else None
+    return feed, flux, leak, sorted(real.items()), fz, sorted(real4.items()), ring_real, no_ring_real, avg
+
+
+AVG = {"A": "means of a and c", "B": "means of a and alpha", "C": "means of a^2 and alpha^2", "D": "means of ln a and ln alpha", "E": "ray energy", "F": "means of ln c and a^2"}
 
 
 def interp(pts, d):
@@ -67,20 +76,21 @@ def interp(pts, d):
 
 
 def main():
-    feed, flux, leak, real, frozen, ring_real, no_ring_real, ring_avg, no_ring_avg = data()
+    feed, flux, leak, real, fz, real4, ring_real, no_ring_real, avg = data()
     gap = [(d, v - interp(feed, d)) for d, v in leak if interp(feed, d) is not None]
     bal = cross([(d, -g) for d, g in gap])
     zero = cross(real)
-    zero_frozen = cross(frozen)
     shift = 0.05 if MUT == "shift" else 0.0
     bal = bal + shift
     print("| quantity | D |\n|---|---|")
-    print(f"| K_2_3 meets the feed (l 4, x^0) | {bal - shift:.3f} |\n| largest real Re lambda crosses 0 | {zero:.3f} |\n| largest frozen (kmax 0) Re lambda crosses 0 | {zero_frozen:.3f} |")
-    print(f"| last D with a real ring / first without | {ring_real[-1]:g} / {no_ring_real[0]:g} |\n| last D with a ring of the echo average / first without | {ring_avg[-1]:g} / {no_ring_avg[0]:g} |")
+    print(f"| K_2_3 meets the feed (l 4, x^0) | {bal - shift:.3f} |\n| largest real Re lambda crosses 0 | {zero:.3f} |")
+    print(f"| last D with a real ring / first without | {ring_real[-1]:g} / {no_ring_real[0]:g} |")
+    for w in "ABCDEF":
+        print(f"| last D with an extremum of V, average {w} / first without | {avg[w][0]:g} / {avg[w][1]:g} |")
     c0, c1, c2, c3 = G.SERIES[0], G.SERIES[1], G.SERIES[2], G.SERIES[3]
     svg = G.Svg(900, surface="#ffffff")
     y = G.caption(svg, 16, 26, "What feeds the waves on solution 1, and what takes them out",
-                  "l = 4 above: the feed hardly changes with D, the flux through x = 1 does the work, and the leak of light follows the flux. Below: the largest rate and where light rings exist.")
+                  "l = 4 above: the feed hardly changes with D, the flux through x = 1 does the work, and the leak of light follows the flux. Below: where light rings exist (it depends on the average) and the rates.")
     lo, hi, left, w = 3.2, 3.85, 80, 740
     ta, ha = y + 10, 230
     X, Y = G.axes(svg, left, ta, w, ha, (lo, hi), (0, 3.0), "D", "per unit tau (energy terms over the energy, leak rate)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
@@ -94,21 +104,25 @@ def main():
     svg.line(X(zero), ta, X(zero), ta + ha, c3, 1.2)
     svg.text(X(zero) + 6, ta + 30, f"largest rate = 0, D {zero:.2f}", size=12, fill=G.INK)
     G.legend(svg, left + 330, ta + 60, [("feed", c0), ("- flux", c1), ("leak K_2_3", c2)])
-    tb, hb = ta + ha + 70, 250
-    X2, Y2 = G.axes(svg, left, tb, w, hb, (lo, hi), (-0.5, 1.2), "D", "largest leading Re lambda over the l run", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    names = (("real background (light_rays.py rings)", ring_real[-1], no_ring_real[0]),) + tuple((f"V, average {w}: " + AVG[w], avg[w][0], avg[w][1]) for w in "ABCDEF")
+    tr = ta + ha + 40
+    G.axes(svg, left, tr, w, 22 * len(names) + 14, (lo, hi), (0, 1), "D", "ring present (bar), none (line)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "")
+    for k, (name, last, first) in enumerate(names):
+        yy = tr + 22 + 22 * k
+        col = c1 if k == 0 else c0
+        svg.line(X(lo), yy, X(last), yy, col, 5)
+        svg.line(X(last), yy, X(first), yy, col, 2)
+        svg.text(X(lo) + 6, yy - 7, name, size=11, fill=G.INK)
+    tb, hb = tr + 22 * len(names) + 80, 250
+    X2, Y2 = G.axes(svg, left, tb, w, hb, (lo, hi), (-0.5, 1.2), "D", "leading Re lambda", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     svg.line(left, Y2(0), left + w, Y2(0), G.INK, 1.2)
-    for pts, col, name in ((real, c1, "real background"), (frozen, c0, "echo average (kmax 0)")):
+    for pts, col, name in ((real, c1, "real, largest over l"), (real4, c3, "real, l = 4"), (fz["i"], c0, "(i) ln c mean, l = 4"), (fz["ii"], c2, "(ii) c and a means, l = 4")):
         svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="2" points="' + " ".join(f"{X2(d):.1f},{Y2(v):.1f}" for d, v in pts if lo <= d <= hi) + '"/>')
         for d, v in pts:
             if lo <= d <= hi:
                 G.marker(svg, "circle", X2(d), Y2(v), col, f"{name}, D {d:g}: {v:+.4f}")
-    for k, (last, first, col, name) in enumerate(((ring_real[-1], no_ring_real[0], c1, "light ring, real background"), (ring_avg[-1], no_ring_avg[0], c0, "light ring, echo average"))):
-        yy = tb + 14 + 18 * k
-        svg.line(X2(lo), yy, X2(last), yy, col, 5)
-        svg.line(X2(last), yy, X2(first), yy, col, 2)
-        svg.text(X2(lo) + 6, yy - 7, name, size=11, fill=G.INK)
-    G.legend(svg, left + w - 6, tb + 100, [("real", c1), ("echo average", c0)])
-    h = G.footnote(svg, ["plot_ring_waves_cause.py", "ring_waves_cause_{energy,leak,frozen,birth,avgring,rates}.csv, ring_waves_rates.csv"], None, ["numerical evidence"], tb + hb + 56, "https://github.com/nmoinvaz/choptuik-large-d")
+    G.legend(svg, left + w - 6, tb + 20, [("real, largest over l", c1), ("real, l = 4", c3), ("(i) l = 4", c0), ("(ii) l = 4", c2)])
+    h = G.footnote(svg, ["plot_ring_waves_cause.py", "ring_waves_cause_{energy,leak,frozen,birth,avgV,rates}.csv, ring_waves_rates.csv"], None, ["numerical evidence"], tb + hb + 56, "https://github.com/nmoinvaz/choptuik-large-d")
     text, out = svg.finish(h), os.path.join(HERE, "ring_waves_cause.svg")
     if "--check" in sys.argv:
         with open(out) as fh:
