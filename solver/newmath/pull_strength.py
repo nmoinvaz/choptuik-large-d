@@ -223,7 +223,7 @@ class Slope:
         if guess is None:
             guess = first_guess(b.sol)
         L, v, psi = D.eigen(A, guess)
-        for _ in range(2):
+        if np.linalg.norm(A @ v + L * v) > 1e-8 * abs(L):
             L, v, psi = D.eigen(A, L)
         if MUT == "psi":
             psi = v.copy()
