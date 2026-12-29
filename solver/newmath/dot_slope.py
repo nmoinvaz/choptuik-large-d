@@ -380,7 +380,7 @@ def cone_of_states(sdir, sol, Dmin, Dmax):
     return out
 
 
-SOL5_MEETING = (39.0, "double-double rates of finite_dd_meeting.py (38.95 to 39.03)")        # float64 rates are wrong at these D
+SOL5_MEETING, SOL5_RANGE = (39.0, "double-double rates of finite_dd_meeting.py"), (38.953, 39.029)      # float64 rates are wrong at these D
 
 
 def meet():
@@ -403,6 +403,7 @@ def meet():
         sx = [sq[0], sq[1] / x1, sq[2] / x1 ** 2 - sq[1] * x2 / x1 ** 3]
         solved = sorted(float(r["meeting_D"]) for r in meetings if int(r["solution"]) == sol)
         D0, src = (float(np.median(solved)), "chain_finite_meetings.csv") if solved else SOL5_MEETING
+        span = (solved[0], solved[-1]) if solved else SOL5_RANGE
         line = -b1 / b0
         x_of_e = PchipInterpolator(*zip(*sorted([(0, 0)] + [(e, x) for x, e in pts])))
         at_meet = {"e": 1 / (D0 - 2), "x": float(x_of_e(1 / (D0 - 2)))}
@@ -418,8 +419,9 @@ def meet():
                         D = 2 + 1 / float(e_of_x(root))
                 rows.append([sol, var, terms, " ".join(f"{v:.6g}" for v in series[:terms]), "" if root is None else f"{root:.6g}", "" if D is None else f"{D:.4f}",
                              f"{D0:.4f}", src, "" if D is None else f"{(D - 2) / (D0 - 2):.4f}", f"{line:.5f}", f"{(D0 - 2) / line:.5f}", f"{b0 * b2 / b1 ** 2:.5f}",
-                             f"{at_meet[var]:.6g}", f"{series[terms - 1] * at_meet[var] ** (terms - 1):.5g}"])
-    head = ["solution", "variable", "terms", "coefficients", "root", "D_of_root", "D_meet_solved", "meet_from", "n_root_over_n_solved", "n_line", "n_solved_over_n_line", "b0_b2_over_b1_squared", "variable_at_D_meet_solved", "last_term_at_D_meet_solved"]
+                             f"{at_meet[var]:.6g}", f"{series[terms - 1] * at_meet[var] ** (terms - 1):.5g}",
+                             f"{np.polyval(series[:terms][::-1], at_meet[var]):.5g}", f"{(span[0] - 2) / line:.5f}", f"{(span[1] - 2) / line:.5f}"])
+    head = ["solution", "variable", "terms", "coefficients", "root", "D_of_root", "D_meet_solved", "meet_from", "n_root_over_n_solved", "n_line", "n_solved_over_n_line", "b0_b2_over_b1_squared", "variable_at_D_meet_solved", "last_term_at_D_meet_solved", "series_at_D_meet_solved", "n_solved_over_n_line_lo", "n_solved_over_n_line_hi"]
     with open(OPT["csv"], "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n")
         w.writerow(head)
