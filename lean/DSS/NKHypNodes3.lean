@@ -2,7 +2,38 @@ import DSS.NKHypNodes2
 import DSS.NKHypCurv6
 
 /-!
-# TMPDOC
+# `box_certificate_nodes3`: the capstone with the program's own curvature bound (#1329, leancap, row 146)
+
+`NKHypNodes2.box_certificate_nodes2` took `hcurv` from `hcurv_of_nodes`, whose arithmetic `harith` uses the cruder `C = 1/(1 − r₂/wlow) · XA · Gn/((r₂ − r)/2)²`.
+`box_certificate_nodes3` takes it from `NKHypCurv6.hcurv_of_nodes6`, the bound that `nk_point.py` `curvature` computes and `grow`'s test backs:
+`C ≥ 2 (Sup − s0 − t s1)/(t − r)²` with `Sup ≥ XA k(t) G(t)`, `s0 ≤ XA Gn`, `s1 ≤ XA · slopeG`. So one theorem says: if the program's tests pass, the solution exists.
+
+How the two sets of hypotheses overlap (one of each pair is kept):
+
+* `NodeOK2` gives `NodeOK` (`nodeOK_of_ok2`), the form `hcurv_of_nodes6` takes: `hok` stays `NodeOK2` and the proof passes `(nd i).toD n i`.
+* `xa0 : ℕ → ℝ` with `hnodeXA`, `hnumXA` (nodes2, one number per node) is the case `xa0 i p = xa0 i` of the column version of `hcurv_of_nodes6` (`xa : ℕ → Idx → ℝ`, one number per
+  node and column). `hnodeXAW`, `xaW` is the same statement as that `hnodeXA` with `xaW` in place of `xa`. So one `xa`, one `hnodeXA` stay. `hnum` (`… ≤ XA`, `XA = n.ell.XA`) and
+  `hnumAW` (`… ≤ aw |ν|`, the wide columns' weights) are different arithmetic on the same `xa`; both stay.
+* `XA` of `hcurv_of_nodes6` is `n.ell.XA`; `hAf` is one hypothesis for `box_certificate2` and for `hcurv_of_nodes6`.
+* `hnM`, `hy`, `hw` (with the `R′` margin), `hynorm`, `hwnorm`, `homegas`, `hr0`, `hn` are shared. `hw'` (without `R′`) is derived.
+* The radius is `t` (a `ℝ≥0`): `r₂ = t`, so `htr` and `hr₂w : r₂ < wlow` (`t < g.w = wlow`) are derived and not hypotheses. nodes2's `r₂`, `hr₂w`, `harith` go.
+
+Every hypothesis left, in three groups. Program lines are in `proof/FORMAL.md` row 146 and `lean/review/leancap_table.md`.
+
+**Data of the certificate** (the stored center, the matrices and the values of the fields at one point; nothing here is tested by the program as such):
+`cx`, `Mat`, `E₁`, `nd`, `nodeσ`, `xa`, `aw`, `ykx`, `ykσ`, `σ`, `L`, `mv`, `kk` (the objects); `homegas`, `hreal`, `hynorm`, `hwnorm`, `hMrefl`, `hgaugek`, `hnM` (the stored polynomial
+and matrices and their norms); `hykx`, `hykσ` (norms of the center's `Y` in the weights `ρx′`, `(ρ, σ)`); `hnodeXA` (the column sums of `X̂ A` at each node, values at one point);
+`hnode`, `hnodeW`, `hnodeR` (the values of `‖(1 − X′F′) e_p‖`, of the column of `ω` and of `‖X′F‖` at each node); the fields, enclosures and norms inside `hok : NodeOK2`,
+`hokσ : NodeSigOK2`, `hell : EllData2` (`E`, `ω₀`, `FieldNorms`, `DEHyp`).
+
+**Tests the program runs** (in the program they are asserts or branches that end the run):
+`hok`, `hokσ`, `hell` also hold `step(0) < (1 − q) ε₁`, `step(d) ≤ d` (`grow`'s test), `qmov ≤ 2 eps` and `η_j ≤ η_max`; `hqn` (`q ≤ qq`); `hq`, `hqx` (`q < 1` of `far`);
+`hwide` (the number `wide` of `bounds`) and `hmv` (the moved weights); `hn` (`CheckP`: `join`'s closing test `R + (Z − 1) r + C r²/2 < 0`, `Z + C r < 1` and the ranges); `htest`
+(`grow`'s `step(D) ≤ D` at `y1 = t`, the new one here).
+
+**Arithmetic between numbers** (no field appears): `hy`, `hw`, `hy1x`, `hy1σ`, `hw1nn`, `hσ0`, `haw0`, `hkk` (reach and weights); `hnum`, `hnumAW`, `hAf` (`XA`, `Af`); `hr₂ : r < t`, `hr₂R : t < R′`,
+`ht : t < g.w`, `hgw : g.w = wlow`, `hgH : g.gH = 1`, `hgr : g.r = ρ`, `hemax : e ≤ g.e`, `hgY`, `hgc`, `hgZ`, `hGn`, `hgE` (the numbers of `grow` against the box's `n.fld`),
+`hSup`, `hs0`, `hs1`, `harith` (the program's `curvature`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -15,7 +46,8 @@ open scoped ENNReal NNReal
 
 variable {ρ : ℝ} [Fact (0 < ρ)]
 
-/-- TMP -/
+/-- **`box_certificate_nodes3`**: `box_certificate_nodes2` with `hcurv` from `hcurv_of_nodes6` (the program's `curvature`, `grow`'s test and `slope`) in place of `hcurv_of_nodes`.
+The hypotheses and the groups they fall in are in the header of this file. `r₂ = t`: the ball on which `grow` is run, with `r < t < R′` and `t < wlow`. -/
 theorem box_certificate_nodes3 (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ (n.r : ℝ)) (cx : ℕ → EOdd ρ) (Mat : ℕ → Co → Co → ℂ) (E₁ : S ρ)
     (nd : ℕ → NodeD2)
     (homegas : ∀ k < n.om.length, omegaR (cx k) = ((n.om.getD k 0 : ℚ) : ℂ))
