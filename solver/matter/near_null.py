@@ -514,6 +514,28 @@ def val_main(args):
     print("changes of outcome", changes(recs))
 
 
+D1, D2 = 2.3891885536409085, 2.90255922803807
+PERIOD_TOL = 0.005
+
+
+def label_periods(zeros, tol=PERIOD_TOL):
+    """Delta of each pair of consecutive zero intervals, with the solution it is within tol of ('2' for solution 2, '1'
+    for solution 1, '-' for neither)"""
+    out = []
+    for d in half_periods(zeros):
+        tag = "2" if abs(d / D2 - 1) < tol else "1" if abs(d / D1 - 1) < tol else "-"
+        out.append((d, tag))
+    return out
+
+
+def sequence_ok(zeros, need1=2):
+    """the periods are solution 2 first and then need1 of solution 1: the labels, once the leading unlabeled ones are
+    skipped, read 2+ then 1+ (a '-' may sit between), with at least need1 ones"""
+    tags = "".join(t for _, t in label_periods(zeros))
+    s = tags.lstrip("-")
+    return s.startswith("2") and s.replace("-", "").count("1") >= need1 and "12" not in s.replace("-", "")
+
+
 def one_run(maker, p, N, out, workdir, umax=30.0, nzero=60):
     """one cone run at strength p and N nodes per e-fold; appends its record to the jsonl file out"""
     import json
@@ -535,12 +557,14 @@ def outcome(rec):
 
 
 def scan_main(args):
-    """near_null.py scan SPEC N LO HI NP OUT: NP runs on a uniform p grid, 6 at a time, then the changes of outcome"""
+    """near_null.py scan SPEC N LO HI NP OUT [PROCS]: NP runs on a uniform p grid, PROCS at a time, then the changes of
+    outcome"""
     from concurrent.futures import ThreadPoolExecutor
     spec, N, lo, hi, npts, out = args[0], int(args[1]), float(args[2]), float(args[3]), int(args[4]), args[5]
+    procs = int(args[6]) if len(args) > 6 else 6
     mk = Maker(spec)
     ps = np.linspace(lo, hi, npts)
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(procs) as ex:
         recs = list(ex.map(lambda p: one_run(mk, float(p), N, out, os.path.dirname(out) + "/work"), ps))
     seq = [outcome(r) for r in recs]
     print(" ".join("%g:%s" % (r["p"], o) for r, o in zip(recs, seq)))
