@@ -142,6 +142,119 @@ def cmd_sample():
         print(o, f"D {D:g} M {M} mu {mu:.9g} rho/mu in {rho.min() / mu:.4f} .. {rho.max() / mu:.4f}, series and integration meet within {join:.1e}", flush=True)
 
 
+def load_check():
+    """light_rays_check.py parses sys.argv when imported"""
+    keep = sys.argv; sys.argv = sys.argv[:1]
+    sys.path.insert(0, HERE)
+    try:
+        import light_rays_check as K
+    finally:
+        sys.argv = keep
+    return K
+
+
+def cmd_polish():
+    """light_rays_higher.py polish SAMPLE.npz ... [--out=CSV] [--mutate=step]: the most turns of a ray, to 1e-4.  light_rays_check.py's `turns` takes the best ray of a grid zoomed in seven times and
+    reports it at the steps of its levels, which moves by 1e-3 from level to level; here that ray is the start of Nelder-Mead on (log aim, phase) at 200 and then at 400 steps per half echo, from the
+    ray's aim and phase, and the value at 800 steps is the answer (the three must agree within 2e-4: the step has converged).  --mutate=step reports the 200-step value as the answer, and the
+    check of the three must exit 1"""
+    from scipy.optimize import minimize
+    K = load_check(); rows = []; bad = False
+    for f in ARGS[1:]:
+        b = K.state(f); name = os.path.basename(f)[:-4]
+        row = K.most_turns(f)[1]; aim0, ph0 = float(row[-2]), float(row[-1]); x0 = 0.995
+        def val(v, steps):
+            q, ph = v; aim = np.exp(q)
+            if not (1e-6 <= aim <= np.pi / 2):
+                return 0.0
+            return float(K.turns(b, np.array([x0]), np.array([np.pi - aim]), np.array([ph * 2 * b["T"]]), steps)[0])
+        v = np.array([np.log(aim0), ph0])
+        for st in (200, 400):
+            v = minimize(lambda w: -val(w, st), v, method="Nelder-Mead", options=dict(xatol=1e-9, fatol=1e-10, maxiter=400)).x
+        vals = [val(v, st) for st in (200, 400, 800)]; spread = max(vals) - min(vals); ans = vals[0] if MUT == "step" else vals[2]
+        ok = spread < 2e-4; bad |= not ok
+        print(f"{'ok  ' if ok else 'FAIL'} {name}: most turns {ans:.5f} at aim {np.exp(v[0]):.3e} phase {v[1] % 1:.4f}; at 200, 400, 800 steps {vals[0]:.5f} {vals[1]:.5f} {vals[2]:.5f}, spread {spread:.1e} (bar 2e-4)", flush=True)
+        rows.append([name, f"{b['D']:g}", f"{ans:.6f}", f"{vals[0]:.6f}", f"{vals[1]:.6f}", f"{vals[2]:.6f}", f"{np.exp(v[0]):.6e}", f"{v[1] % 1:.5f}"])
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "most_turns", "steps_200", "steps_400", "steps_800", "aim_rad", "phase"]); w.writerows(rows)
+    sys.exit(1 if bad else 0)
+
+
+# ---------------------------------------------------------------------------------------------- the log-radius sampler
+def log_lines(path, cache=None):
+    """D, n, w, the cone's x_h(theta_g), and E, c, u on the G lines of an npz of log_colloc.py (read with solver/cauchy/ball_slice.py's LogLines, 50 s a state, kept in CACHE/NAME.npz)"""
+    c = os.path.join(cache, os.path.basename(path)) if cache else None
+    if c and os.path.exists(c):
+        z = np.load(c); return {k: z[k] for k in z.files}
+    keep = sys.argv; sys.argv = sys.argv[:1]
+    sys.path[:0] = [os.path.join(HERE, "..", "cauchy"), os.path.join(HERE, "..", "inner_conv")]
+    try:
+        import ball_slice as BS
+    finally:
+        sys.argv = keep
+    D = float(np.load(path, allow_pickle=True)["D"]); Ln = BS.LogLines(path, D)
+    d = dict(D=D, n=Ln.n, w=Ln.w, xh=Ln.xh, u=Ln.u, E=Ln.E, c=Ln.c)
+    if c:
+        os.makedirs(cache, exist_ok=True); np.savez(c, **d)
+    return d
+
+
+def cheb_coef(f):
+    """Chebyshev coefficients of the values f[0..N] at y_k = -cos(pi k / N) (increasing, along the last axis), exact interpolation"""
+    from scipy.fft import dct
+    N = f.shape[-1] - 1; c = dct(f[..., ::-1], type=1, axis=-1) / N; c[..., 0] /= 2; c[..., N] /= 2
+    return c
+
+
+def trig_eval(P, th):
+    """sum over the harmonics of period pi of P (..., G) = fft over the lines g (theta_g = pi g / G) at the angles th (J,): (..., J) real, and the derivative in theta"""
+    G = P.shape[-1]; k = np.fft.fftfreq(G, 1.0 / G); E = np.exp(2j * np.outer(k, th))
+    nyq = np.abs(k) == G // 2
+    if G % 2 == 0:
+        E[nyq] = np.cos(G * th)[None, :]
+    dE = 1j * 2 * k[:, None] * E
+    if G % 2 == 0:
+        dE[nyq] = -G * np.sin(G * th)[None, :]
+    return (P @ E).real, (P @ dE).real
+
+
+def cmd_samplelog():
+    """light_rays_higher.py samplelog STATE.npz ... --out=DIR [--Nq=160] [--over=1] [--cache=DIR]: the background of a state of log_colloc.py in the frame of light_rays.py (cone at x = 1), as `light_rays.py sample`
+    writes it: F (5, Nq + 1, 2 G) with rows 2 and 3 = a and c = alpha / a, om, n, rho_x = d a / d x at the nodes.
+    The state's gauge has c = 1 at the center, t the proper time of the central observer, tau = -ln(-t), theta = w tau and x = r e^tau, with the cone at x_h(theta) = sqrt(n h(theta)).  The
+    time t' = -x_h e^(-tau) has the cone at r = -t' (a function of t only, so the polar gauge stays); with tau' = -ln(-t') = tau - ln x_h, x' = x / x_h(theta) and
+        a'(x', tau') = a(x' x_h, tau),   alpha' = alpha / (x_h - dx_h/dtau),   c' = c / (x_h - dx_h/dtau),   a^2 = 1 + u E / (n - 1),   u = x^2 / n.
+    On each line E and c are Chebyshev series in the line's own radial points; they are evaluated at u = x'^2 h(theta_g) (the nodes of the sample in x'), and theta is interpolated by the harmonics of\n    period pi.  tau' is solved for each column by Newton (the map must be monotone: x_h - dx_h/dtau > 0, checked)"""
+    from numpy.polynomial import chebyshev as C
+    nq = int(KW.get("Nq", 160)); os.makedirs(KW["out"], exist_ok=True)
+    for f in ARGS[1:]:
+        d = log_lines(f, KW.get("cache")); n, w, xh, u, E, c = (d[k] for k in ("n", "w", "xh", "u", "E", "c")); G, N1 = u.shape; n = float(n); w = float(w); h = xh ** 2 / n
+        yk = -np.cos(np.pi * np.arange(N1) / (N1 - 1)); cu, cE, cC = cheb_coef(u), cheb_coef(E), cheb_coef(c)
+        xs = np.sqrt((1 - np.cos(np.pi * np.arange(nq + 1) / nq)) / 2); Ex, Cx, dEx = (np.zeros((nq + 1, G)) for _ in range(3))
+        for g in range(G):
+            ut = xs ** 2 * h[g]; y = np.interp(ut, u[g], yk); du = C.chebder(cu[g])
+            for _ in range(8):
+                y = np.clip(y - (C.chebval(y, cu[g]) - ut) / C.chebval(y, du), -1, 1)
+            assert np.abs(C.chebval(y, cu[g]) - ut).max() < 1e-13 * max(1.0, ut.max()), f"line {g}: the radial map is not inverted"
+            Ex[:, g], Cx[:, g] = C.chebval(y, cE[g]), C.chebval(y, cC[g]); dEx[:, g] = C.chebval(y, C.chebder(cE[g])) / C.chebval(y, du) * 2 * xs * h[g]
+        PE, PC, PD, PX = (np.fft.fft(v, axis=-1) / G for v in (Ex, Cx, dEx, xh[None, :]))
+        over = int(KW.get("over", 1)); th_hp = np.pi * np.arange(G * over) / (G * over); th = th_hp.copy()
+        for _ in range(60):
+            xv, dxv = (v[0] for v in trig_eval(PX, th)); r = th - w * np.log(xv) - th_hp; th = th - r / (1 - w * dxv / xv)
+            if np.abs(r).max() < 1e-14:
+                break
+        xv, dxv = (v[0] for v in trig_eval(PX, th)); den = xv - w * dxv
+        assert den.min() > 0.05 * xv.min(), f"time map not monotone: x_h - dx_h/dtau down to {den.min():.3g}"
+        Ev, Cv, dEv = (trig_eval(P, th)[0] for P in (PE, PC, PD)); hv = xv ** 2 / n
+        uu = xs[:, None] ** 2 * hv[None, :]; a = np.sqrt(1 + uu * Ev / (n - 1))
+        a_x = (2 * xs[:, None] * hv[None, :] * Ev + uu * dEv) / (n - 1) / (2 * a)
+        F = np.zeros((5, nq + 1, 2 * G * over)); F[2] = np.tile(a, 2); F[3] = np.tile(Cv / den[None, :], 2)
+        o = os.path.join(KW["out"], f"{os.path.basename(f)[:-4]}_nq{nq}{'_o%d' % over if over > 1 else ''}.npz")
+        np.savez(o, F=F, om=w, n=n, rho_x=np.tile(a_x, 2), gauge="log", D=n + 2, mu=0.0, den_min=den.min(), xh_min=xv.min(), xh_max=xv.max())
+        print(o, f"D {n + 2:g} G {G} w {w:.9g} Delta {2 * np.pi / w:.9g} x_h {xv.min():.3f}..{xv.max():.3f} x_h - dx_h/dtau >= {den.min():.3f} a in {a.min():.4f}..{a.max():.4f}", flush=True)
+
+
 # ---------------------------------------------------------------------------------------------- the rays
 def rt_state_class(L):
     class RTState(L.State):
@@ -156,10 +269,11 @@ def rt_state_class(L):
 
 
 def slope_miss(b, z):
-    """worst relative miss of the interpolant's d rho / d xi against the solver's own, at the nodes xi from 0.02 to 0.98 and the t points of the state"""
+    """worst relative miss of the interpolant's d rho / d xi (d a / d x of a log sample) against the solver's own, at the nodes xi from 0.02 to 0.98 and the t points of the state"""
     F = z["F"]; m, N = F.shape[1], F.shape[2] // 2; xi = np.sqrt((1 - np.cos(np.pi * np.arange(m) / (m - 1))) / 2); sel = (xi > 0.02) & (xi < 0.98); worst = 0.0
     for j in range(0, N, max(1, N // 12)):
-        ax = b.eval(j * 2 * np.pi * float(z["mu"]) / N, xi[sel])[1]; ref = z["rho_x"][sel, j] / float(z["mu"])
+        log = str(z["gauge"]) == "log"; mu = 1.0 if log else float(z["mu"])
+        ax = b.eval(j * b.Delta / 2 / N if log else j * 2 * np.pi * mu / N, xi[sel])[1]; ref = z["rho_x"][sel, j] / mu
         worst = max(worst, float((np.abs(ax - ref) / (np.abs(ref) + 1e-3)).max()))
     return worst
 
@@ -179,7 +293,7 @@ def cmd_rings():
 
 def found_rings(f, S, L, mult=1, nsteps=200):
     """(x, y, turns, trace, det, slope_miss) of the closed rays of one sample, sorted by xi"""
-    z = np.load(f); b = S(f); found = []
+    z = np.load(f); b = (L.State if str(z["gauge"]) == "log" else S)(f); found = []
     if MUT == "x":
         b0 = b.eval
         b.eval = lambda tau, x: b0(tau, np.asarray(x, float) * 1.01)
@@ -302,4 +416,4 @@ def cmd_table():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    {"inputs": cmd_inputs, "sample": cmd_sample, "rings": cmd_rings, "selftest": cmd_selftest, "merge": cmd_merge, "interp": cmd_interp, "mergeturns": cmd_mergeturns, "table": cmd_table}.get(ARGS[0], lambda: sys.exit(__doc__))()
+    {"inputs": cmd_inputs, "sample": cmd_sample, "rings": cmd_rings, "selftest": cmd_selftest, "merge": cmd_merge, "samplelog": cmd_samplelog, "polish": cmd_polish, "interp": cmd_interp, "mergeturns": cmd_mergeturns, "table": cmd_table}.get(ARGS[0], lambda: sys.exit(__doc__))()
