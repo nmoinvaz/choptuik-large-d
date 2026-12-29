@@ -31,7 +31,7 @@
     mode_tones.py steps TABLE,TABLE,... --merged=FILE --out=FILE
                                                                 the tables of `table` joined into one, and the step from each dot to the next (growth and
                                                                 frequency; solved, corrected, averaged) and how the step changes from rung to rung
-    mode_tones.py graph TABLE --out=FILE.svg
+    mode_tones.py graph mode_tones_steps.csv --score20=mode_tones_score_20.csv --out=mode_tones_steps.svg
 
 Numerical evidence, not a proof.  Rates L are defined modulo 2 i omega.  The solved lists of mode_field.csv give Im L in (0, omega]: a dot whose true Im L
 lies above omega is stored as 2 omega - Im L.  `unfold` restores it: the dots go by growth, the first has Im L < omega, and each later one takes the value
@@ -559,6 +559,59 @@ def front(path, J, tol, D):
     return st, zf, a, b, cx(P), cx(dl), two, rest
 
 
+def graph(steps_csv, score20, out):
+    """the step from each dot to the next, solved (circles) and corrected (diamonds), one color per solution; the averaged step is the thin line"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.join(here, "..", "..", "hp"))
+    sys.path.insert(0, here)
+    import data_graphs as G
+    import plot_period_all as PP
+
+    S = {}
+    for r in csv.DictReader(open(steps_csv)):
+        S.setdefault(int(r["solution"]), []).append((int(r["rung"].split("-")[0]), {k: float(r[k]) if r[k] else None for k in r if k not in ("solution", "rung")}))
+    r20 = [r for r in csv.DictReader(open(score20)) if r["step_growth_solved"]]
+    S[20] = [(int(r["tone"]) - 1, dict(dg_solved=float(r["step_growth_solved"]), dg_corrected=float(r["step_growth_corrected"]), dg_averaged=None,
+                                       df_solved=float(r["step_ImL_solved"]), df_corrected=float(r["step_ImL_corrected"]), df_averaged=None)) for r in r20]
+    if MUT == "swap":
+        for k in S:
+            S[k] = [(j, dict(v, dg_solved=v["dg_corrected"], dg_corrected=v["dg_solved"])) for j, v in S[k]]
+    ks = sorted(S)
+    color = PP.ramp(ks)
+    svg = G.Svg(1000, surface="#ffffff")
+    y = G.caption(svg, 16, 26, "The step of the ladder of growth dots", "Step from one dot to the next, at D = infinity. Circles: solved. Diamonds: second-order correction of the averaged tone. Thin line: averaged only.")
+    rows = []
+    h = 0
+    for n, (what, lo, hi, lab) in enumerate((("g", 0.45, 0.62, "growth step, solved against corrected"), ("f", 0.98, 1.14, "step in Im L, solved against corrected"))):
+        X, Y = G.axes(svg, 70, y + 20, 860, 250, (0, 20), (lo, hi), "rung j (step from dot j to dot j + 1)", lab)
+        for k in ks:
+            pts = [(j, v) for j, v in S[k] if v[f"d{what}_averaged"] is not None]
+            if pts:
+                svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="1" stroke-opacity="0.5" points="' + " ".join(f"{X(j + 0.5):.1f},{Y(v[f'd{what}_averaged']):.1f}" for j, v in pts) + '"/>')
+            for j, v in S[k]:
+                a, b = v[f"d{what}_solved"], v[f"d{what}_corrected"]
+                PP.diamond(svg, X(j + 0.5), Y(b), 5.6, color[k], f"solution {k}, rung {j}: corrected {b:.4f}")
+                svg.add(f'<circle cx="{X(j + 0.5):.1f}" cy="{Y(a):.1f}" r="3.6" fill="{color[k]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, rung {j}: solved {a:.4f}</title></circle>')
+                rows.append((what, k, j, a, b))
+        y += 310
+    lx, y = 70, y + 14
+    for k in ks:
+        svg.add(f'<circle cx="{lx}" cy="{y - 4}" r="4.5" fill="{color[k]}"/>')
+        svg.text(lx + 9, y, f"solution {k}", size=11, fill=G.INK)
+        lx += 74
+    bot = G.footnote(svg, ["mode_tones.py graph; mode_tones_steps.csv, mode_tones_score_20.csv"], None, [], y + 10, "https://github.com/nmoinvaz/choptuik-large-d")
+    ref = {(int(r["solution"]), r["rung"]): float(r["dg_solved"]) for r in csv.DictReader(open(steps_csv))}
+    drawn = {(k, f"{j}-{j + 1}"): a for what, k, j, a, b in rows if what == "g"}
+    bad = [key for key, v in ref.items() if abs(drawn[key] - v) > 1e-9]
+    if bad:
+        sys.exit(f"the picture's solved growth steps differ from {steps_csv} at {bad[:3]}")
+    open(out, "w").write(svg.finish(bot))
+    for what, k, j, a, b in rows:
+        if j in (1, 5, 10):
+            say(f"{what} solution {k:2d} rung {j:2d}: solved {a:.4f} corrected {b:.4f}")
+    say(f"wrote {out}")
+
+
 def steps(tables, merged, out):
     rows = []
     for t in tables:
@@ -681,6 +734,8 @@ def main():
         say(f"twin rate {b.real:.5f} {b.imag:.5f}, gap {abs(a - b):.5f}, coupling product {abs(P):.5f}, second-order term {abs(dl):.5f}")
         if abs(two + rest - complex(0, w)) >= abs(a - complex(0, w)):
             sys.exit("the 2 x 2 block does not bring the front tone nearer L = 2")
+    elif cmd == "graph":
+        graph(ARGS[1], KW["score20"], KW["out"])
     elif cmd == "steps":
         steps(ARGS[1].split(","), KW["merged"], KW["out"])
     elif cmd == "score":

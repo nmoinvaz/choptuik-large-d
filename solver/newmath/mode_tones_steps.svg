@@ -1,0 +1,396 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="744" viewBox="0 0 1000 744" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#3b56bc"]{fill:#516dd2}[stroke="#3b56bc"]{stroke:#516dd2}[fill="#2d72d2"]{fill:#3176d5}[stroke="#2d72d2"]{stroke:#3176d5}[fill="#258cb5"]{fill:#258cb5}[stroke="#258cb5"]{stroke:#258cb5}[fill="#1ea58b"]{fill:#1ea58b}[stroke="#1ea58b"]{stroke:#1ea58b}[fill="#54ab59"]{fill:#48a459}[stroke="#54ab59"]{stroke:#48a459}[fill="#b4a521"]{fill:#939321}[stroke="#b4a521"]{stroke:#939321}[fill="#ed9709"]{fill:#c58007}[stroke="#ed9709"]{stroke:#c58007}[fill="#ec7d21"]{fill:#d26c18}[stroke="#ec7d21"]{stroke:#d26c18}[fill="#ea6536"]{fill:#de5a29}[stroke="#ea6536"]{stroke:#de5a29}[fill="#e7573f"]{fill:#e05239}[stroke="#e7573f"]{stroke:#e05239}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="744" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The step of the ladder of growth dots</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Step from one dot to the next, at D = infinity. Circles: solved. Diamonds: second-order correction of the averaged tone. Thin line: averaged only.</text>
+<line x1="70.0" y1="92.0" x2="70.0" y2="342.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="357.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="285.0" y1="92.0" x2="285.0" y2="342.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="285.0" y="357.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="500.0" y1="92.0" x2="500.0" y2="342.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="500.0" y="357.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="715.0" y1="92.0" x2="715.0" y2="342.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="715.0" y="357.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="930.0" y1="92.0" x2="930.0" y2="342.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="930.0" y="357.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="70.0" y1="342.0" x2="930.0" y2="342.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="346.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.45</text>
+<line x1="70.0" y1="268.5" x2="930.0" y2="268.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="272.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="70.0" y1="194.9" x2="930.0" y2="194.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="198.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.55</text>
+<line x1="70.0" y1="121.4" x2="930.0" y2="121.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="125.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="70.0" y1="342.0" x2="930.0" y2="342.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="92.0" x2="70.0" y2="342.0" stroke="#52514e" stroke-width="1"/>
+<text x="500.0" y="376.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">rung j (step from dot j to dot j + 1)</text>
+<text x="26.5" y="217.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 26.5 217.0)">growth step, solved against corrected</text>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1" stroke-opacity="0.5" points="134.5,208.4"/>
+<path d="M134.5 115.1L140.1 120.7L134.5 126.3L128.9 120.7Z" fill="#4a3aa7" stroke="#ffffff" stroke-width="1.5"><title>solution 3, rung 1: corrected 0.6005</title></path>
+<circle cx="134.5" cy="135.0" r="3.6" fill="#4a3aa7" stroke="#ffffff" stroke-width="1"><title>solution 3, rung 1: solved 0.5908</title></circle>
+<polyline fill="none" stroke="#3b56bc" stroke-width="1" stroke-opacity="0.5" points="134.5,229.1 177.5,203.0"/>
+<path d="M134.5 131.3L140.1 136.9L134.5 142.5L128.9 136.9Z" fill="#3b56bc" stroke="#ffffff" stroke-width="1.5"><title>solution 4, rung 1: corrected 0.5895</title></path>
+<circle cx="134.5" cy="149.2" r="3.6" fill="#3b56bc" stroke="#ffffff" stroke-width="1"><title>solution 4, rung 1: solved 0.5811</title></circle>
+<path d="M177.5 152.5L183.1 158.1L177.5 163.7L171.9 158.1Z" fill="#3b56bc" stroke="#ffffff" stroke-width="1.5"><title>solution 4, rung 2: corrected 0.5751</title></path>
+<circle cx="177.5" cy="165.4" r="3.6" fill="#3b56bc" stroke="#ffffff" stroke-width="1"><title>solution 4, rung 2: solved 0.5701</title></circle>
+<polyline fill="none" stroke="#2d72d2" stroke-width="1" stroke-opacity="0.5" points="134.5,243.3 177.5,217.7 220.5,207.6"/>
+<path d="M134.5 147.0L140.1 152.6L134.5 158.2L128.9 152.6Z" fill="#2d72d2" stroke="#ffffff" stroke-width="1.5"><title>solution 5, rung 1: corrected 0.5788</title></path>
+<circle cx="134.5" cy="159.0" r="3.6" fill="#2d72d2" stroke="#ffffff" stroke-width="1"><title>solution 5, rung 1: solved 0.5744</title></circle>
+<path d="M177.5 167.9L183.1 173.5L177.5 179.1L171.9 173.5Z" fill="#2d72d2" stroke="#ffffff" stroke-width="1.5"><title>solution 5, rung 2: corrected 0.5646</title></path>
+<circle cx="177.5" cy="179.7" r="3.6" fill="#2d72d2" stroke="#ffffff" stroke-width="1"><title>solution 5, rung 2: solved 0.5603</title></circle>
+<path d="M220.5 163.5L226.1 169.1L220.5 174.7L214.9 169.1Z" fill="#2d72d2" stroke="#ffffff" stroke-width="1.5"><title>solution 5, rung 3: corrected 0.5676</title></path>
+<circle cx="220.5" cy="178.2" r="3.6" fill="#2d72d2" stroke="#ffffff" stroke-width="1"><title>solution 5, rung 3: solved 0.5614</title></circle>
+<polyline fill="none" stroke="#258cb5" stroke-width="1" stroke-opacity="0.5" points="134.5,254.3 177.5,228.3 220.5,218.5 263.5,214.0"/>
+<path d="M134.5 162.8L140.1 168.4L134.5 174.0L128.9 168.4Z" fill="#258cb5" stroke="#ffffff" stroke-width="1.5"><title>solution 6, rung 1: corrected 0.5681</title></path>
+<circle cx="134.5" cy="166.4" r="3.6" fill="#258cb5" stroke="#ffffff" stroke-width="1"><title>solution 6, rung 1: solved 0.5694</title></circle>
+<path d="M177.5 179.4L183.1 185.0L177.5 190.6L171.9 185.0Z" fill="#258cb5" stroke="#ffffff" stroke-width="1.5"><title>solution 6, rung 2: corrected 0.5568</title></path>
+<circle cx="177.5" cy="191.0" r="3.6" fill="#258cb5" stroke="#ffffff" stroke-width="1"><title>solution 6, rung 2: solved 0.5527</title></circle>
+<path d="M220.5 174.3L226.1 179.9L220.5 185.5L214.9 179.9Z" fill="#258cb5" stroke="#ffffff" stroke-width="1.5"><title>solution 6, rung 3: corrected 0.5603</title></path>
+<circle cx="220.5" cy="187.5" r="3.6" fill="#258cb5" stroke="#ffffff" stroke-width="1"><title>solution 6, rung 3: solved 0.5551</title></circle>
+<path d="M263.5 177.0L269.1 182.6L263.5 188.2L257.9 182.6Z" fill="#258cb5" stroke="#ffffff" stroke-width="1.5"><title>solution 6, rung 4: corrected 0.5584</title></path>
+<circle cx="263.5" cy="190.6" r="3.6" fill="#258cb5" stroke="#ffffff" stroke-width="1"><title>solution 6, rung 4: solved 0.5530</title></circle>
+<polyline fill="none" stroke="#1ea58b" stroke-width="1" stroke-opacity="0.5" points="134.5,263.4 177.5,236.6 220.5,226.6 263.5,222.2 306.5,220.5"/>
+<path d="M134.5 177.9L140.1 183.5L134.5 189.1L128.9 183.5Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 1: corrected 0.5578</title></path>
+<circle cx="134.5" cy="172.4" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 1: solved 0.5653</title></circle>
+<path d="M177.5 189.5L183.1 195.1L177.5 200.7L171.9 195.1Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 2: corrected 0.5499</title></path>
+<circle cx="177.5" cy="200.3" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 2: solved 0.5464</title></circle>
+<path d="M220.5 183.0L226.1 188.6L220.5 194.2L214.9 188.6Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 3: corrected 0.5543</title></path>
+<circle cx="220.5" cy="195.2" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 3: solved 0.5498</title></circle>
+<path d="M263.5 182.7L269.1 188.3L263.5 193.9L257.9 188.3Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 4: corrected 0.5545</title></path>
+<circle cx="263.5" cy="197.0" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 4: solved 0.5486</title></circle>
+<path d="M306.5 191.1L312.1 196.7L306.5 202.3L300.9 196.7Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 5: corrected 0.5488</title></path>
+<circle cx="306.5" cy="201.2" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 5: solved 0.5457</title></circle>
+<polyline fill="none" stroke="#54ab59" stroke-width="1" stroke-opacity="0.5" points="134.5,271.3 177.5,243.5 220.5,233.0 263.5,228.5 306.5,226.7 349.5,226.6"/>
+<path d="M134.5 192.1L140.1 197.7L134.5 203.3L128.9 197.7Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 1: corrected 0.5481</title></path>
+<circle cx="134.5" cy="177.4" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 1: solved 0.5619</title></circle>
+<path d="M177.5 199.1L183.1 204.7L177.5 210.3L171.9 204.7Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 2: corrected 0.5434</title></path>
+<circle cx="177.5" cy="208.2" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 2: solved 0.5410</title></circle>
+<path d="M220.5 190.8L226.1 196.4L220.5 202.0L214.9 196.4Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 3: corrected 0.5490</title></path>
+<circle cx="220.5" cy="201.9" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 3: solved 0.5453</title></circle>
+<path d="M263.5 188.3L269.1 193.9L263.5 199.5L257.9 193.9Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 4: corrected 0.5507</title></path>
+<circle cx="263.5" cy="202.5" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 4: solved 0.5449</title></circle>
+<path d="M306.5 193.4L312.1 199.0L306.5 204.6L300.9 199.0Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 5: corrected 0.5472</title></path>
+<circle cx="306.5" cy="206.0" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 5: solved 0.5425</title></circle>
+<path d="M349.5 202.9L355.1 208.5L349.5 214.1L343.9 208.5Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 6: corrected 0.5408</title></path>
+<circle cx="349.5" cy="210.2" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 6: solved 0.5396</title></circle>
+<polyline fill="none" stroke="#b4a521" stroke-width="1" stroke-opacity="0.5" points="134.5,278.4 177.5,249.5 220.5,238.4 263.5,233.7 306.5,231.6 349.5,231.4 392.5,232.2"/>
+<path d="M134.5 205.3L140.1 210.9L134.5 216.5L128.9 210.9Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 1: corrected 0.5392</title></path>
+<circle cx="134.5" cy="181.8" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 1: solved 0.5589</title></circle>
+<path d="M177.5 208.1L183.1 213.7L177.5 219.3L171.9 213.7Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 2: corrected 0.5372</title></path>
+<circle cx="177.5" cy="215.1" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 2: solved 0.5363</title></circle>
+<path d="M220.5 198.0L226.1 203.6L220.5 209.2L214.9 203.6Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 3: corrected 0.5441</title></path>
+<circle cx="220.5" cy="207.7" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 3: solved 0.5413</title></circle>
+<path d="M263.5 194.4L269.1 200.0L263.5 205.6L257.9 200.0Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 4: corrected 0.5466</title></path>
+<circle cx="263.5" cy="207.3" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 4: solved 0.5416</title></circle>
+<path d="M306.5 194.7L312.1 200.3L306.5 205.9L300.9 200.3Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 5: corrected 0.5464</title></path>
+<circle cx="306.5" cy="210.0" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 5: solved 0.5397</title></circle>
+<path d="M349.5 205.7L355.1 211.3L349.5 216.9L343.9 211.3Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 6: corrected 0.5389</title></path>
+<circle cx="349.5" cy="213.9" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 6: solved 0.5371</title></circle>
+<path d="M392.5 211.3L398.1 216.9L392.5 222.5L386.9 216.9Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 7: corrected 0.5351</title></path>
+<circle cx="392.5" cy="217.8" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 7: solved 0.5345</title></circle>
+<polyline fill="none" stroke="#ed9709" stroke-width="1" stroke-opacity="0.5" points="134.5,285.0 177.5,254.8 220.5,242.6 263.5,237.7 306.5,235.5 349.5,234.9 392.5,235.6 435.5,237.1"/>
+<path d="M134.5 217.0L140.1 222.6L134.5 228.2L128.9 222.6Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 1: corrected 0.5312</title></path>
+<circle cx="134.5" cy="185.7" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 1: solved 0.5563</title></circle>
+<path d="M177.5 216.4L183.1 222.0L177.5 227.6L171.9 222.0Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 2: corrected 0.5316</title></path>
+<circle cx="177.5" cy="221.2" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 2: solved 0.5321</title></circle>
+<path d="M220.5 204.3L226.1 209.9L220.5 215.5L214.9 209.9Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 3: corrected 0.5398</title></path>
+<circle cx="220.5" cy="212.9" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 3: solved 0.5378</title></circle>
+<path d="M263.5 199.6L269.1 205.2L263.5 210.8L257.9 205.2Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 4: corrected 0.5430</title></path>
+<circle cx="263.5" cy="211.5" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 4: solved 0.5387</title></circle>
+<path d="M306.5 197.7L312.1 203.3L306.5 208.9L300.9 203.3Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 5: corrected 0.5443</title></path>
+<circle cx="306.5" cy="213.5" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 5: solved 0.5373</title></circle>
+<path d="M349.5 206.4L355.1 212.0L349.5 217.6L343.9 212.0Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 6: corrected 0.5384</title></path>
+<circle cx="349.5" cy="217.0" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 6: solved 0.5350</title></circle>
+<path d="M392.5 213.1L398.1 218.7L392.5 224.3L386.9 218.7Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 7: corrected 0.5338</title></path>
+<circle cx="392.5" cy="220.7" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 7: solved 0.5325</title></circle>
+<path d="M435.5 218.4L441.1 224.0L435.5 229.6L429.9 224.0Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 8: corrected 0.5303</title></path>
+<circle cx="435.5" cy="224.3" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 8: solved 0.5300</title></circle>
+<polyline fill="none" stroke="#ec7d21" stroke-width="1" stroke-opacity="0.5" points="134.5,291.2 177.5,260.3 220.5,247.3 263.5,241.8 306.5,239.2 349.5,238.4 392.5,238.9 435.5,240.1 478.5,241.9"/>
+<path d="M134.5 229.2L140.1 234.8L134.5 240.4L128.9 234.8Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 1: corrected 0.5229</title></path>
+<circle cx="134.5" cy="189.3" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 1: solved 0.5538</title></circle>
+<path d="M177.5 224.9L183.1 230.5L177.5 236.1L171.9 230.5Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 2: corrected 0.5258</title></path>
+<circle cx="177.5" cy="226.8" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 2: solved 0.5284</title></circle>
+<path d="M220.5 211.0L226.1 216.6L220.5 222.2L214.9 216.6Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 3: corrected 0.5353</title></path>
+<circle cx="220.5" cy="217.7" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 3: solved 0.5345</title></circle>
+<path d="M263.5 205.3L269.1 210.9L263.5 216.5L257.9 210.9Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 4: corrected 0.5392</title></path>
+<circle cx="263.5" cy="215.5" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 4: solved 0.5360</title></circle>
+<path d="M306.5 201.6L312.1 207.2L306.5 212.8L300.9 207.2Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 5: corrected 0.5417</title></path>
+<circle cx="306.5" cy="216.7" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 5: solved 0.5352</title></circle>
+<path d="M349.5 207.3L355.1 212.9L349.5 218.5L343.9 212.9Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 6: corrected 0.5378</title></path>
+<circle cx="349.5" cy="219.8" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 6: solved 0.5331</title></circle>
+<path d="M392.5 215.0L398.1 220.6L392.5 226.2L386.9 220.6Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 7: corrected 0.5325</title></path>
+<circle cx="392.5" cy="223.2" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 7: solved 0.5308</title></circle>
+<path d="M435.5 220.0L441.1 225.6L435.5 231.2L429.9 225.6Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 8: corrected 0.5292</title></path>
+<circle cx="435.5" cy="226.7" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 8: solved 0.5284</title></circle>
+<path d="M478.5 224.9L484.1 230.5L478.5 236.1L472.9 230.5Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 9: corrected 0.5258</title></path>
+<circle cx="478.5" cy="230.0" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 9: solved 0.5262</title></circle>
+<polyline fill="none" stroke="#ea6536" stroke-width="1" stroke-opacity="0.5" points="134.5,297.0 177.5,265.1 220.5,251.2 263.5,245.2 306.5,242.4 349.5,241.3 392.5,241.4 435.5,242.5 478.5,244.1 521.5,246.0"/>
+<path d="M134.5 239.9L140.1 245.5L134.5 251.1L128.9 245.5Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 1: corrected 0.5156</title></path>
+<circle cx="134.5" cy="192.5" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 1: solved 0.5516</title></circle>
+<path d="M177.5 232.6L183.1 238.2L177.5 243.8L171.9 238.2Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 2: corrected 0.5206</title></path>
+<circle cx="177.5" cy="231.9" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 2: solved 0.5249</title></circle>
+<path d="M220.5 217.0L226.1 222.6L220.5 228.2L214.9 222.6Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 3: corrected 0.5312</title></path>
+<circle cx="220.5" cy="222.1" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 3: solved 0.5315</title></circle>
+<path d="M263.5 210.6L269.1 216.2L263.5 221.8L257.9 216.2Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 4: corrected 0.5355</title></path>
+<circle cx="263.5" cy="219.1" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 4: solved 0.5336</title></circle>
+<path d="M306.5 206.0L312.1 211.6L306.5 217.2L300.9 211.6Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 5: corrected 0.5386</title></path>
+<circle cx="306.5" cy="219.7" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 5: solved 0.5331</title></circle>
+<path d="M349.5 207.4L355.1 213.0L349.5 218.6L343.9 213.0Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 6: corrected 0.5377</title></path>
+<circle cx="349.5" cy="222.2" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 6: solved 0.5315</title></circle>
+<path d="M392.5 216.7L398.1 222.3L392.5 227.9L386.9 222.3Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 7: corrected 0.5314</title></path>
+<circle cx="392.5" cy="225.5" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 7: solved 0.5292</title></circle>
+<path d="M435.5 221.1L441.1 226.7L435.5 232.3L429.9 226.7Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 8: corrected 0.5284</title></path>
+<circle cx="435.5" cy="228.7" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 8: solved 0.5271</title></circle>
+<path d="M478.5 225.8L484.1 231.4L478.5 237.0L472.9 231.4Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 9: corrected 0.5252</title></path>
+<circle cx="478.5" cy="231.9" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 9: solved 0.5249</title></circle>
+<path d="M521.5 230.4L527.1 236.0L521.5 241.6L515.9 236.0Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 10: corrected 0.5221</title></path>
+<circle cx="521.5" cy="235.0" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 10: solved 0.5227</title></circle>
+<polyline fill="none" stroke="#e7573f" stroke-width="1" stroke-opacity="0.5" points="134.5,312.4 177.5,278.5 220.5,261.8 263.5,254.1 306.5,250.3 349.5,248.3 392.5,247.7 435.5,247.9 478.5,248.9 521.5,250.4 564.5,252.2 607.5,254.3 650.5,256.4"/>
+<path d="M134.5 268.8L140.1 274.4L134.5 280.0L128.9 274.4Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 1: corrected 0.4960</title></path>
+<circle cx="134.5" cy="201.1" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 1: solved 0.5458</title></circle>
+<path d="M177.5 252.9L183.1 258.5L177.5 264.1L171.9 258.5Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 2: corrected 0.5068</title></path>
+<circle cx="177.5" cy="245.0" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 2: solved 0.5160</title></circle>
+<path d="M220.5 233.5L226.1 239.1L220.5 244.7L214.9 239.1Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 3: corrected 0.5200</title></path>
+<circle cx="220.5" cy="233.9" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 3: solved 0.5235</title></circle>
+<path d="M263.5 224.9L269.1 230.5L263.5 236.1L257.9 230.5Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 4: corrected 0.5258</title></path>
+<circle cx="263.5" cy="228.8" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 4: solved 0.5270</title></circle>
+<path d="M306.5 219.4L312.1 225.0L306.5 230.6L300.9 225.0Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 5: corrected 0.5296</title></path>
+<circle cx="306.5" cy="227.7" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 5: solved 0.5277</title></circle>
+<path d="M349.5 213.4L355.1 219.0L349.5 224.6L343.9 219.0Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 6: corrected 0.5336</title></path>
+<circle cx="349.5" cy="233.0" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 6: solved 0.5241</title></circle>
+<path d="M392.5 218.9L398.1 224.5L392.5 230.1L386.9 224.5Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 7: corrected 0.5299</title></path>
+<circle cx="392.5" cy="226.5" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 7: solved 0.5285</title></circle>
+<path d="M435.5 224.4L441.1 230.0L435.5 235.6L429.9 230.0Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 8: corrected 0.5261</title></path>
+<circle cx="435.5" cy="233.6" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 8: solved 0.5237</title></circle>
+<path d="M478.5 227.8L484.1 233.4L478.5 239.0L472.9 233.4Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 9: corrected 0.5238</title></path>
+<circle cx="478.5" cy="236.3" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 9: solved 0.5219</title></circle>
+<path d="M521.5 231.8L527.1 237.4L521.5 243.0L515.9 237.4Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 10: corrected 0.5212</title></path>
+<circle cx="521.5" cy="239.0" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 10: solved 0.5200</title></circle>
+<path d="M564.5 235.7L570.1 241.3L564.5 246.9L558.9 241.3Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 11: corrected 0.5185</title></path>
+<circle cx="564.5" cy="241.8" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 11: solved 0.5181</title></circle>
+<path d="M607.5 239.6L613.1 245.2L607.5 250.8L601.9 245.2Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 12: corrected 0.5158</title></path>
+<circle cx="607.5" cy="244.5" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 12: solved 0.5163</title></circle>
+<path d="M650.5 243.5L656.1 249.1L650.5 254.7L644.9 249.1Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 13: corrected 0.5132</title></path>
+<circle cx="650.5" cy="247.2" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 13: solved 0.5145</title></circle>
+<path d="M521.5 234.8L527.1 240.4L521.5 246.0L515.9 240.4Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 10: corrected 0.5191</title></path>
+<circle cx="521.5" cy="243.8" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 10: solved 0.5168</title></circle>
+<path d="M650.5 243.1L656.1 248.7L650.5 254.3L644.9 248.7Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 13: corrected 0.5135</title></path>
+<circle cx="650.5" cy="250.3" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 13: solved 0.5123</title></circle>
+<path d="M693.5 246.1L699.1 251.7L693.5 257.3L687.9 251.7Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 14: corrected 0.5114</title></path>
+<circle cx="693.5" cy="252.5" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 14: solved 0.5109</title></circle>
+<path d="M736.5 249.1L742.1 254.7L736.5 260.3L730.9 254.7Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 15: corrected 0.5094</title></path>
+<circle cx="736.5" cy="254.7" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 15: solved 0.5094</title></circle>
+<path d="M779.5 252.1L785.1 257.7L779.5 263.3L773.9 257.7Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 16: corrected 0.5073</title></path>
+<circle cx="779.5" cy="256.9" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 16: solved 0.5079</title></circle>
+<path d="M822.5 255.1L828.1 260.7L822.5 266.3L816.9 260.7Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 17: corrected 0.5053</title></path>
+<circle cx="822.5" cy="259.1" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 17: solved 0.5064</title></circle>
+<path d="M865.5 258.2L871.1 263.8L865.5 269.4L859.9 263.8Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 18: corrected 0.5032</title></path>
+<circle cx="865.5" cy="261.3" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 18: solved 0.5049</title></circle>
+<line x1="70.0" y1="402.0" x2="70.0" y2="652.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="667.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="285.0" y1="402.0" x2="285.0" y2="652.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="285.0" y="667.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="500.0" y1="402.0" x2="500.0" y2="652.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="500.0" y="667.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="715.0" y1="402.0" x2="715.0" y2="652.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="715.0" y="667.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="930.0" y1="402.0" x2="930.0" y2="652.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="930.0" y="667.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="70.0" y1="620.8" x2="930.0" y2="620.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="624.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.0</text>
+<line x1="70.0" y1="542.6" x2="930.0" y2="542.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="546.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.05</text>
+<line x1="70.0" y1="464.5" x2="930.0" y2="464.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="468.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.1</text>
+<line x1="70.0" y1="652.0" x2="930.0" y2="652.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="402.0" x2="70.0" y2="652.0" stroke="#52514e" stroke-width="1"/>
+<text x="500.0" y="686.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">rung j (step from dot j to dot j + 1)</text>
+<text x="26.5" y="527.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 26.5 527.0)">step in Im L, solved against corrected</text>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1" stroke-opacity="0.5" points="134.5,385.3"/>
+<path d="M134.5 439.8L140.1 445.4L134.5 451.0L128.9 445.4Z" fill="#4a3aa7" stroke="#ffffff" stroke-width="1.5"><title>solution 3, rung 1: corrected 1.1122</title></path>
+<circle cx="134.5" cy="416.3" r="3.6" fill="#4a3aa7" stroke="#ffffff" stroke-width="1"><title>solution 3, rung 1: solved 1.1308</title></circle>
+<polyline fill="none" stroke="#3b56bc" stroke-width="1" stroke-opacity="0.5" points="134.5,434.3 177.5,417.5"/>
+<path d="M134.5 486.6L140.1 492.2L134.5 497.8L128.9 492.2Z" fill="#3b56bc" stroke="#ffffff" stroke-width="1.5"><title>solution 4, rung 1: corrected 1.0823</title></path>
+<circle cx="134.5" cy="462.1" r="3.6" fill="#3b56bc" stroke="#ffffff" stroke-width="1"><title>solution 4, rung 1: solved 1.1016</title></circle>
+<path d="M177.5 440.2L183.1 445.8L177.5 451.4L171.9 445.8Z" fill="#3b56bc" stroke="#ffffff" stroke-width="1.5"><title>solution 4, rung 2: corrected 1.1120</title></path>
+<circle cx="177.5" cy="437.3" r="3.6" fill="#3b56bc" stroke="#ffffff" stroke-width="1"><title>solution 4, rung 2: solved 1.1174</title></circle>
+<polyline fill="none" stroke="#2d72d2" stroke-width="1" stroke-opacity="0.5" points="134.5,468.3 177.5,456.2 220.5,440.1"/>
+<path d="M134.5 514.8L140.1 520.4L134.5 526.0L128.9 520.4Z" fill="#2d72d2" stroke="#ffffff" stroke-width="1.5"><title>solution 5, rung 1: corrected 1.0642</title></path>
+<circle cx="134.5" cy="492.0" r="3.6" fill="#2d72d2" stroke="#ffffff" stroke-width="1"><title>solution 5, rung 1: solved 1.0824</title></circle>
+<path d="M177.5 481.8L183.1 487.4L177.5 493.0L171.9 487.4Z" fill="#2d72d2" stroke="#ffffff" stroke-width="1.5"><title>solution 5, rung 2: corrected 1.0854</title></path>
+<circle cx="177.5" cy="475.4" r="3.6" fill="#2d72d2" stroke="#ffffff" stroke-width="1"><title>solution 5, rung 2: solved 1.0930</title></circle>
+<path d="M220.5 456.1L226.1 461.7L220.5 467.3L214.9 461.7Z" fill="#2d72d2" stroke="#ffffff" stroke-width="1.5"><title>solution 5, rung 3: corrected 1.1018</title></path>
+<circle cx="220.5" cy="456.2" r="3.6" fill="#2d72d2" stroke="#ffffff" stroke-width="1"><title>solution 5, rung 3: solved 1.1053</title></circle>
+<polyline fill="none" stroke="#258cb5" stroke-width="1" stroke-opacity="0.5" points="134.5,493.3 177.5,484.1 220.5,473.5 263.5,455.8"/>
+<path d="M134.5 533.9L140.1 539.5L134.5 545.1L128.9 539.5Z" fill="#258cb5" stroke="#ffffff" stroke-width="1.5"><title>solution 6, rung 1: corrected 1.0520</title></path>
+<circle cx="134.5" cy="512.8" r="3.6" fill="#258cb5" stroke="#ffffff" stroke-width="1"><title>solution 6, rung 1: solved 1.0691</title></circle>
+<path d="M177.5 511.6L183.1 517.2L177.5 522.8L171.9 517.2Z" fill="#258cb5" stroke="#ffffff" stroke-width="1.5"><title>solution 6, rung 2: corrected 1.0662</title></path>
+<circle cx="177.5" cy="503.2" r="3.6" fill="#258cb5" stroke="#ffffff" stroke-width="1"><title>solution 6, rung 2: solved 1.0753</title></circle>
+<path d="M220.5 487.7L226.1 493.3L220.5 498.9L214.9 493.3Z" fill="#258cb5" stroke="#ffffff" stroke-width="1.5"><title>solution 6, rung 3: corrected 1.0816</title></path>
+<circle cx="220.5" cy="488.1" r="3.6" fill="#258cb5" stroke="#ffffff" stroke-width="1"><title>solution 6, rung 3: solved 1.0849</title></circle>
+<path d="M263.5 472.6L269.1 478.2L263.5 483.8L257.9 478.2Z" fill="#258cb5" stroke="#ffffff" stroke-width="1.5"><title>solution 6, rung 4: corrected 1.0912</title></path>
+<circle cx="263.5" cy="470.7" r="3.6" fill="#258cb5" stroke="#ffffff" stroke-width="1"><title>solution 6, rung 4: solved 1.0960</title></circle>
+<polyline fill="none" stroke="#1ea58b" stroke-width="1" stroke-opacity="0.5" points="134.5,512.4 177.5,505.2 220.5,498.6 263.5,485.5 306.5,467.4"/>
+<path d="M134.5 547.9L140.1 553.5L134.5 559.1L128.9 553.5Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 1: corrected 1.0430</title></path>
+<circle cx="134.5" cy="527.9" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 1: solved 1.0595</title></circle>
+<path d="M177.5 533.2L183.1 538.8L177.5 544.4L171.9 538.8Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 2: corrected 1.0525</title></path>
+<circle cx="177.5" cy="524.1" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 2: solved 1.0618</title></circle>
+<path d="M220.5 513.8L226.1 519.4L220.5 525.0L214.9 519.4Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 3: corrected 1.0649</title></path>
+<circle cx="220.5" cy="512.4" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 3: solved 1.0694</title></circle>
+<path d="M263.5 496.7L269.1 502.3L263.5 507.9L257.9 502.3Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 4: corrected 1.0758</title></path>
+<circle cx="263.5" cy="498.6" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 4: solved 1.0782</title></circle>
+<path d="M306.5 485.4L312.1 491.0L306.5 496.6L300.9 491.0Z" fill="#1ea58b" stroke="#ffffff" stroke-width="1.5"><title>solution 7, rung 5: corrected 1.0831</title></path>
+<circle cx="306.5" cy="481.8" r="3.6" fill="#1ea58b" stroke="#ffffff" stroke-width="1"><title>solution 7, rung 5: solved 1.0890</title></circle>
+<polyline fill="none" stroke="#54ab59" stroke-width="1" stroke-opacity="0.5" points="134.5,527.5 177.5,521.4 220.5,518.0 263.5,508.6 306.5,494.2 349.5,476.5"/>
+<path d="M134.5 558.7L140.1 564.3L134.5 569.9L128.9 564.3Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 1: corrected 1.0361</title></path>
+<circle cx="134.5" cy="539.1" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 1: solved 1.0523</title></circle>
+<path d="M177.5 548.9L183.1 554.5L177.5 560.1L171.9 554.5Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 2: corrected 1.0424</title></path>
+<circle cx="177.5" cy="540.5" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 2: solved 1.0514</title></circle>
+<path d="M220.5 534.7L226.1 540.3L220.5 545.9L214.9 540.3Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 3: corrected 1.0515</title></path>
+<circle cx="220.5" cy="531.3" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 3: solved 1.0573</title></circle>
+<path d="M263.5 519.3L269.1 524.9L263.5 530.5L257.9 524.9Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 4: corrected 1.0613</title></path>
+<circle cx="263.5" cy="520.5" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 4: solved 1.0641</title></circle>
+<path d="M306.5 507.6L312.1 513.2L306.5 518.8L300.9 513.2Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 5: corrected 1.0689</title></path>
+<circle cx="306.5" cy="506.8" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 5: solved 1.0729</title></circle>
+<path d="M349.5 491.7L355.1 497.3L349.5 502.9L343.9 497.3Z" fill="#54ab59" stroke="#ffffff" stroke-width="1.5"><title>solution 8, rung 6: corrected 1.0790</title></path>
+<circle cx="349.5" cy="490.3" r="3.6" fill="#54ab59" stroke="#ffffff" stroke-width="1"><title>solution 8, rung 6: solved 1.0835</title></circle>
+<polyline fill="none" stroke="#b4a521" stroke-width="1" stroke-opacity="0.5" points="134.5,539.9 177.5,534.3 220.5,533.1 263.5,526.8 306.5,515.6 349.5,500.9 392.5,483.9"/>
+<path d="M134.5 567.5L140.1 573.1L134.5 578.7L128.9 573.1Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 1: corrected 1.0305</title></path>
+<circle cx="134.5" cy="547.7" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 1: solved 1.0468</title></circle>
+<path d="M177.5 560.8L183.1 566.4L177.5 572.0L171.9 566.4Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 2: corrected 1.0348</title></path>
+<circle cx="177.5" cy="553.5" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 2: solved 1.0431</title></circle>
+<path d="M220.5 551.2L226.1 556.8L220.5 562.4L214.9 556.8Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 3: corrected 1.0409</title></path>
+<circle cx="220.5" cy="546.3" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 3: solved 1.0476</title></circle>
+<path d="M263.5 537.5L269.1 543.1L263.5 548.7L257.9 543.1Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 4: corrected 1.0497</title></path>
+<circle cx="263.5" cy="538.1" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 4: solved 1.0529</title></circle>
+<path d="M306.5 527.1L312.1 532.7L306.5 538.3L300.9 532.7Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 5: corrected 1.0563</title></path>
+<circle cx="306.5" cy="526.9" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 5: solved 1.0601</title></circle>
+<path d="M349.5 512.4L355.1 518.0L349.5 523.6L343.9 518.0Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 6: corrected 1.0657</title></path>
+<circle cx="349.5" cy="512.9" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 6: solved 1.0690</title></circle>
+<path d="M392.5 498.4L398.1 504.0L392.5 509.6L386.9 504.0Z" fill="#b4a521" stroke="#ffffff" stroke-width="1.5"><title>solution 9, rung 7: corrected 1.0747</title></path>
+<circle cx="392.5" cy="497.3" r="3.6" fill="#b4a521" stroke="#ffffff" stroke-width="1"><title>solution 9, rung 7: solved 1.0790</title></circle>
+<polyline fill="none" stroke="#ed9709" stroke-width="1" stroke-opacity="0.5" points="134.5,549.8 177.5,544.7 220.5,545.2 263.5,541.2 306.5,532.8 349.5,520.7 392.5,506.0 435.5,489.8"/>
+<path d="M134.5 574.4L140.1 580.0L134.5 585.6L128.9 580.0Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 1: corrected 1.0261</title></path>
+<circle cx="134.5" cy="554.3" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 1: solved 1.0425</title></circle>
+<path d="M177.5 569.8L183.1 575.4L177.5 581.0L171.9 575.4Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 2: corrected 1.0290</title></path>
+<circle cx="177.5" cy="564.0" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 2: solved 1.0363</title></circle>
+<path d="M220.5 564.0L226.1 569.6L220.5 575.2L214.9 569.6Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 3: corrected 1.0327</title></path>
+<circle cx="220.5" cy="558.5" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 3: solved 1.0398</title></circle>
+<path d="M263.5 552.7L269.1 558.3L263.5 563.9L257.9 558.3Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 4: corrected 1.0400</title></path>
+<circle cx="263.5" cy="552.5" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 4: solved 1.0437</title></circle>
+<path d="M306.5 546.0L312.1 551.6L306.5 557.2L300.9 551.6Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 5: corrected 1.0443</title></path>
+<circle cx="306.5" cy="541.2" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 5: solved 1.0509</title></circle>
+<path d="M349.5 528.3L355.1 533.9L349.5 539.5L343.9 533.9Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 6: corrected 1.0556</title></path>
+<circle cx="349.5" cy="531.1" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 6: solved 1.0574</title></circle>
+<path d="M392.5 516.2L398.1 521.8L392.5 527.4L386.9 521.8Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 7: corrected 1.0633</title></path>
+<circle cx="392.5" cy="518.0" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 7: solved 1.0658</title></circle>
+<path d="M435.5 504.0L441.1 509.6L435.5 515.2L429.9 509.6Z" fill="#ed9709" stroke="#ffffff" stroke-width="1.5"><title>solution 10, rung 8: corrected 1.0711</title></path>
+<circle cx="435.5" cy="503.1" r="3.6" fill="#ed9709" stroke="#ffffff" stroke-width="1"><title>solution 10, rung 8: solved 1.0753</title></circle>
+<polyline fill="none" stroke="#ec7d21" stroke-width="1" stroke-opacity="0.5" points="134.5,558.5 177.5,553.4 220.5,555.6 263.5,553.5 306.5,547.2 349.5,537.3 392.5,524.9 435.5,510.6 478.5,495.2"/>
+<path d="M134.5 580.4L140.1 586.0L134.5 591.6L128.9 586.0Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 1: corrected 1.0223</title></path>
+<circle cx="134.5" cy="559.6" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 1: solved 1.0391</title></circle>
+<path d="M177.5 577.2L183.1 582.8L177.5 588.4L171.9 582.8Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 2: corrected 1.0243</title></path>
+<circle cx="177.5" cy="572.8" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 2: solved 1.0307</title></circle>
+<path d="M220.5 574.6L226.1 580.2L220.5 585.8L214.9 580.2Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 3: corrected 1.0260</title></path>
+<circle cx="220.5" cy="568.5" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 3: solved 1.0334</title></circle>
+<path d="M263.5 566.0L269.1 571.6L263.5 577.2L257.9 571.6Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 4: corrected 1.0314</title></path>
+<circle cx="263.5" cy="564.3" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 4: solved 1.0361</title></circle>
+<path d="M306.5 552.9L312.1 558.5L306.5 564.1L300.9 558.5Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 5: corrected 1.0398</title></path>
+<circle cx="306.5" cy="556.9" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 5: solved 1.0409</title></circle>
+<path d="M349.5 551.7L355.1 557.3L349.5 562.9L343.9 557.3Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 6: corrected 1.0406</title></path>
+<circle cx="349.5" cy="547.2" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 6: solved 1.0471</title></circle>
+<path d="M392.5 532.7L398.1 538.3L392.5 543.9L386.9 538.3Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 7: corrected 1.0528</title></path>
+<circle cx="392.5" cy="535.3" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 7: solved 1.0547</title></circle>
+<path d="M435.5 520.4L441.1 526.0L435.5 531.6L429.9 526.0Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 8: corrected 1.0606</title></path>
+<circle cx="435.5" cy="522.2" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 8: solved 1.0631</title></circle>
+<path d="M478.5 508.9L484.1 514.5L478.5 520.1L472.9 514.5Z" fill="#ec7d21" stroke="#ffffff" stroke-width="1.5"><title>solution 11, rung 9: corrected 1.0680</title></path>
+<circle cx="478.5" cy="508.0" r="3.6" fill="#ec7d21" stroke="#ffffff" stroke-width="1"><title>solution 11, rung 9: solved 1.0722</title></circle>
+<polyline fill="none" stroke="#ea6536" stroke-width="1" stroke-opacity="0.5" points="134.5,565.9 177.5,560.5 220.5,563.9 263.5,563.5 306.5,559.0 349.5,551.1 392.5,540.5 435.5,528.1 478.5,514.4 521.5,499.8"/>
+<path d="M134.5 585.4L140.1 591.0L134.5 596.6L128.9 591.0Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 1: corrected 1.0191</title></path>
+<circle cx="134.5" cy="563.8" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 1: solved 1.0364</title></circle>
+<path d="M177.5 583.0L183.1 588.6L177.5 594.2L171.9 588.6Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 2: corrected 1.0206</title></path>
+<circle cx="177.5" cy="580.1" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 2: solved 1.0260</title></circle>
+<path d="M220.5 582.7L226.1 588.3L220.5 593.9L214.9 588.3Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 3: corrected 1.0208</title></path>
+<circle cx="220.5" cy="576.8" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 3: solved 1.0281</title></circle>
+<path d="M263.5 576.8L269.1 582.4L263.5 588.0L257.9 582.4Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 4: corrected 1.0245</title></path>
+<circle cx="263.5" cy="574.2" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 4: solved 1.0298</title></circle>
+<path d="M306.5 568.1L312.1 573.7L306.5 579.3L300.9 573.7Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 5: corrected 1.0301</title></path>
+<circle cx="306.5" cy="568.4" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 5: solved 1.0335</title></circle>
+<path d="M349.5 562.6L355.1 568.2L349.5 573.8L343.9 568.2Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 6: corrected 1.0337</title></path>
+<circle cx="349.5" cy="560.3" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 6: solved 1.0387</title></circle>
+<path d="M392.5 547.3L398.1 552.9L392.5 558.5L386.9 552.9Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 7: corrected 1.0434</title></path>
+<circle cx="392.5" cy="550.0" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 7: solved 1.0453</title></circle>
+<path d="M435.5 535.4L441.1 541.0L435.5 546.6L429.9 541.0Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 8: corrected 1.0511</title></path>
+<circle cx="435.5" cy="538.4" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 8: solved 1.0527</title></circle>
+<path d="M478.5 523.9L484.1 529.5L478.5 535.1L472.9 529.5Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 9: corrected 1.0584</title></path>
+<circle cx="478.5" cy="525.7" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 9: solved 1.0608</title></circle>
+<path d="M521.5 513.0L527.1 518.6L521.5 524.2L515.9 518.6Z" fill="#ea6536" stroke="#ffffff" stroke-width="1.5"><title>solution 12, rung 10: corrected 1.0654</title></path>
+<circle cx="521.5" cy="512.1" r="3.6" fill="#ea6536" stroke="#ffffff" stroke-width="1"><title>solution 12, rung 10: solved 1.0695</title></circle>
+<polyline fill="none" stroke="#e7573f" stroke-width="1" stroke-opacity="0.5" points="134.5,582.9 177.5,576.0 220.5,581.8 263.5,584.8 306.5,584.4 349.5,581.0 392.5,575.0 435.5,567.0 478.5,557.4 521.5,546.7 564.5,535.2 607.5,523.1 650.5,510.4"/>
+<path d="M134.5 596.8L140.1 602.4L134.5 608.0L128.9 602.4Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 1: corrected 1.0117</title></path>
+<circle cx="134.5" cy="572.5" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 1: solved 1.0309</title></circle>
+<path d="M177.5 595.0L183.1 600.6L177.5 606.2L171.9 600.6Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 2: corrected 1.0129</title></path>
+<circle cx="177.5" cy="596.4" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 2: solved 1.0156</title></circle>
+<path d="M220.5 598.4L226.1 604.0L220.5 609.6L214.9 604.0Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 3: corrected 1.0108</title></path>
+<circle cx="220.5" cy="594.6" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 3: solved 1.0167</title></circle>
+<path d="M263.5 599.6L269.1 605.2L263.5 610.8L257.9 605.2Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 4: corrected 1.0100</title></path>
+<circle cx="263.5" cy="595.7" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 4: solved 1.0160</title></circle>
+<path d="M306.5 594.6L312.1 600.2L306.5 605.8L300.9 600.2Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 5: corrected 1.0131</title></path>
+<circle cx="306.5" cy="593.5" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 5: solved 1.0174</title></circle>
+<path d="M349.5 599.9L355.1 605.5L349.5 611.1L343.9 605.5Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 6: corrected 1.0097</title></path>
+<circle cx="349.5" cy="581.4" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 6: solved 1.0252</title></circle>
+<path d="M392.5 575.7L398.1 581.3L392.5 586.9L386.9 581.3Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 7: corrected 1.0253</title></path>
+<circle cx="392.5" cy="590.6" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 7: solved 1.0193</title></circle>
+<path d="M435.5 572.1L441.1 577.7L435.5 583.3L429.9 577.7Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 8: corrected 1.0276</title></path>
+<circle cx="435.5" cy="574.9" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 8: solved 1.0294</title></circle>
+<path d="M478.5 561.9L484.1 567.5L478.5 573.1L472.9 567.5Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 9: corrected 1.0341</title></path>
+<circle cx="478.5" cy="565.8" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 9: solved 1.0352</title></circle>
+<path d="M521.5 551.9L527.1 557.5L521.5 563.1L515.9 557.5Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 10: corrected 1.0405</title></path>
+<circle cx="521.5" cy="555.8" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 10: solved 1.0415</title></circle>
+<path d="M564.5 541.9L570.1 547.5L564.5 553.1L558.9 547.5Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 11: corrected 1.0469</title></path>
+<circle cx="564.5" cy="545.1" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 11: solved 1.0484</title></circle>
+<path d="M607.5 531.9L613.1 537.5L607.5 543.1L601.9 537.5Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 12: corrected 1.0533</title></path>
+<circle cx="607.5" cy="533.7" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 12: solved 1.0557</title></circle>
+<path d="M650.5 522.3L656.1 527.9L650.5 533.5L644.9 527.9Z" fill="#e7573f" stroke="#ffffff" stroke-width="1.5"><title>solution 15, rung 13: corrected 1.0594</title></path>
+<circle cx="650.5" cy="521.8" r="3.6" fill="#e7573f" stroke="#ffffff" stroke-width="1"><title>solution 15, rung 13: solved 1.0634</title></circle>
+<path d="M521.5 597.2L527.1 602.8L521.5 608.4L515.9 602.8Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 10: corrected 1.0115</title></path>
+<circle cx="521.5" cy="600.3" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 10: solved 1.0131</title></circle>
+<path d="M650.5 573.5L656.1 579.1L650.5 584.7L644.9 579.1Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 13: corrected 1.0266</title></path>
+<circle cx="650.5" cy="578.3" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 13: solved 1.0272</title></circle>
+<path d="M693.5 565.3L699.1 570.9L693.5 576.5L687.9 570.9Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 14: corrected 1.0319</title></path>
+<circle cx="693.5" cy="569.8" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 14: solved 1.0326</title></circle>
+<path d="M736.5 556.9L742.1 562.5L736.5 568.1L730.9 562.5Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 15: corrected 1.0373</title></path>
+<circle cx="736.5" cy="560.9" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 15: solved 1.0383</title></circle>
+<path d="M779.5 548.6L785.1 554.2L779.5 559.8L773.9 554.2Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 16: corrected 1.0426</title></path>
+<circle cx="779.5" cy="551.6" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 16: solved 1.0442</title></circle>
+<path d="M822.5 540.2L828.1 545.8L822.5 551.4L816.9 545.8Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 17: corrected 1.0479</title></path>
+<circle cx="822.5" cy="542.0" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 17: solved 1.0504</title></circle>
+<path d="M865.5 532.1L871.1 537.7L865.5 543.3L859.9 537.7Z" fill="#e34948" stroke="#ffffff" stroke-width="1.5"><title>solution 20, rung 18: corrected 1.0532</title></path>
+<circle cx="865.5" cy="532.2" r="3.6" fill="#e34948" stroke="#ffffff" stroke-width="1"><title>solution 20, rung 18: solved 1.0567</title></circle>
+<circle cx="70" cy="702" r="4.5" fill="#4a3aa7"/>
+<text x="79.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3</text>
+<circle cx="144" cy="702" r="4.5" fill="#3b56bc"/>
+<text x="153.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
+<circle cx="218" cy="702" r="4.5" fill="#2d72d2"/>
+<text x="227.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<circle cx="292" cy="702" r="4.5" fill="#258cb5"/>
+<text x="301.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 6</text>
+<circle cx="366" cy="702" r="4.5" fill="#1ea58b"/>
+<text x="375.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 7</text>
+<circle cx="440" cy="702" r="4.5" fill="#54ab59"/>
+<text x="449.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 8</text>
+<circle cx="514" cy="702" r="4.5" fill="#b4a521"/>
+<text x="523.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 9</text>
+<circle cx="588" cy="702" r="4.5" fill="#ed9709"/>
+<text x="597.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 10</text>
+<circle cx="662" cy="702" r="4.5" fill="#ec7d21"/>
+<text x="671.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 11</text>
+<circle cx="736" cy="702" r="4.5" fill="#ea6536"/>
+<text x="745.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 12</text>
+<circle cx="810" cy="702" r="4.5" fill="#e7573f"/>
+<text x="819.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 15</text>
+<circle cx="884" cy="702" r="4.5" fill="#e34948"/>
+<text x="893.0" y="706.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 20</text>
+<text x="16.0" y="732.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">mode_tones.py graph; mode_tones_steps.csv, mode_tones_score_20.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="732" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
