@@ -7,18 +7,22 @@ E, c functions of (u, θ), ω∂_θ the derivative along the echo, A the operato
 
 **Verdict.**
 
-- **The formula is right and complete.** a₁ = −⟨ψ, R⟩/⟨ψ, b⟩ with b = (Y_u, Z_u), ψ the left null vector of A + 2 at e =
+- **The formula is correct.** a₁ = −⟨ψ, R⟩/⟨ψ, b⟩ with b = (Y_u, Z_u), ψ the left null vector of A + 2 at e =
   0, and R built from the two terms c e (2Z_u + EZ) and e (Z²/2 − 2E_u) is the first slope of the mode that starts at λ
   = 2. The coordinator's code needs no fix. What the coordinator did not write down is why the relabeling of time and
   the first correction of the background do not appear (1.4 and 1.5). Both drop out, and both are *proved* below.
-- **The identity** (the shifted fields leave the residual e h e^{2τ} (r₁, 0, r_E, 0) in the four equations, exactly in
-  e) is *checked symbolically*, and so is the relabeling identity (section 1).
-- **The theorem** (section 2) is *proved* from three hypotheses. For solution 1 all three are *certified*: it needs no
-  unproved hypothesis. For solution 2 two are *certified* and one is *numerical evidence*. Solution 3 needs two that are
-  not established.
-- **The consequence** is γ = 1/2 − a₁/(4n) + O(1/n²) for solution 1, with a₁ = 3.03245216758… (*numerical evidence*, the
-  digits; the O(1/n²) is *proved* with the theorem, its constant is not evaluated).
-- **Certified digits** (section 4): see there.
+- **The identity** (the shifted fields leave the residual h e^{2τ} (e r₁, 0, ρ_E, 0) in the four equations, with ρ_E
+  exact in e) is *checked symbolically*, and so is the relabeling identity (section 1).
+- **The theorem** (section 2) is *proved* from two hypotheses, a branch X_e and a simple mode. For solution 1 both are
+  *certified*: it needs no unproved hypothesis. For solution 2 the branch is *certified* and the simplicity of the mode
+  is *numerical evidence*. Solution 3 needs a branch that is not established, and its simplicity is *numerical
+  evidence*.
+- **The consequence** is γ = 1/2 − a₁/(4n) + O(1/n²) for solution 1 (*proved* with the theorem; the constant of the
+  O(1/n²) is not evaluated), with a₁ = 3.03245216758… (*numerical evidence*, the digits).
+- **Certified digits** (section 4): a₁ ∈ [2.5433, 3.5216] for solution 1 (*certified* by `front_slope_cert.py`, whose
+  code has had no review, so nothing relies on it yet), hence a₁ > 0 and γ < 1/2 for all large D. Its center is the
+  stored value 3.032452167583 of the fit to 2×10⁻¹³; the half-width 0.49 is the rigorous bound, not the accuracy of the
+  center.
 - **The lemma on symmetries** (section 5) is *proved*, with its hypotheses. The point symmetries of the equations are
   *checked symbolically* to be d_s, d_φ, s d_s + ½ c d_c and the relabelings f(t) d_t − f′(t) c d_c.
 
@@ -33,10 +37,11 @@ E, c functions of (u, θ), ω∂_θ the derivative along the echo, A the operato
   found λ′(0) = 3.0324521615 by finite differences of the operator K_e along the zeros of the states.
   [FIRST_ORDER.md](../notes/FIRST_ORDER.md) has the truncated models, 7.76, 3.080 and 3.023.
 - First-order perturbation of a simple eigenvalue by its left and right vectors is textbook (Kato, *Perturbation Theory
-  for Linear Operators*, II.2). The residual form used in section 2 is the same argument with an approximate right
-  vector.
+  for Linear Operators*, II.2 *(unverified)*). The residual form used in section 2 is the same argument with an
+  approximate right vector.
 - The variation of a point symmetry into a mode of the linearization is classical (Olver, *Applications of Lie Groups to
-  Differential Equations*, 5.1). I did not look for prior use of the shift for the 1/n term of an echoing solution.
+  Differential Equations*, 5.1 *(unverified)*). I did not look for prior use of the shift for the 1/n term of an echoing
+  solution.
 
 ## 1. The identity
 
@@ -307,69 +312,117 @@ section 7; I did not recheck it.
 *proved* from Theorem 1, with the O(1/n²) from the O(e²) of Theorem 1(c): |1/(2 + x) − 1/2 + x/4| = x²/(4(2 + x)) ≤ x²/8
 for x ≥ 0 and |x| ≤ 1. a₁ is 3.03245216758 (*numerical evidence*: the formula on the block J 60, M 17 gives 3.032452168,
 minus the fit of `hp/data/gamma_form_s_fit.csv`, 3.032452167583: −2.5×10⁻¹³; the block J 70, M 21 gives +3.6×10⁻¹³), so
-a₁ > 0 and γ < 1/2 for large D (*conditional* on the digits, since section 4 does not certify them; *proved* only that
-a₁ is given by the formula). The coefficient of 1/n in γ is −0.7581130419 = −a₁/4, GAMMA.md's number. The constant in
-the remainder is not evaluated; the second coefficient of the fit is −34.38, so |λ − 2 − a₁e| ≈ 34 e² at the sizes the
-fits cover (*numerical evidence*).
+a₁ > 0 and γ < 1/2 for large D: *certified* by section 4's enclosure a₁ ∈ [2.5433, 3.5216] (the new code of that section
+has had no review) together with Theorem 1. The coefficient of 1/n in γ is −0.7581130419 = −a₁/4, GAMMA.md's number. The
+constant in the remainder is not evaluated; the second coefficient of the fit is −34.38, so |λ − 2 − a₁e| ≈ 34 e² at the
+sizes the fits cover (*numerical evidence*).
 
 ## 4. Certified digits
 
-**Not closed.** I do not give an enclosure of a₁. What follows is the route, the norms it needs, the pilot of its
-hardest step, and how far off it is. Nothing in this section is *certified*; the numbers are *numerical evidence* unless
-a line says otherwise.
+**Result** (*certified* by `solver/newmath/front_slope_cert.py`, *with the trusted code named below; the new code has
+had no review, so nothing relies on it yet*). For solution 1, with the center of its certificate at D = ∞ and the radius
+2.2×10⁻¹⁵ of that certificate's verdict:
 
-**The route** (the ratio of two bordered solves). Let F = 1 − K(2, 0) on X = 𝒜₁(r′)², r′ < ρ, h₀ its null vector, ℓ₀ its
-left null functional, p̄ ∈ X any vector with ℓ₀(p̄) ≠ 0 and ℓ̄ ∈ X* with ℓ̄(h₀) ≠ 0, and 𝔅 = [[F, p̄], [ℓ̄, 0]] on X ⊕
-ℂ. If (v, a) solves 𝔅(v, a) = (−r̃, 0), applying ℓ₀ to the first row gives a ℓ₀(p̄) = −ℓ₀(r̃). The same with the right
-side (−K_λh₀, 0) gives a′ ℓ₀(p̄) = −ℓ₀(K_λh₀). So a₁ = a/a′ exactly, for any p̄, and ℓ₀ is never needed. Both right
-sides are explicit in the D = ∞ solution: r̃ = D₂⁻¹R₀ and h₀ = y-part of x₀ = x_s − η̂ x_time (1.4), K_λh₀ = −D₂⁻¹x₀.
-The enclosure is then |a − ā| ≤ ‖𝔅⁻¹‖·‖𝔅(v̄, ā) + (r̃, 0)‖ for an approximate solution (v̄, ā), and the same for a′; the
-width of a₁ is about |a₁|(δa/|a| + δa′/|a′|).
+```math
+\ell_0(\tilde r)/\ell_0(K_\lambda h_0)\ \in\ [\,2.5433,\ 3.5216\,],\qquad\text{centered at } 3.032452167583 .
+```
 
-**The norms.** All in ‖·‖_{r′} = Σ|f_{jμ}|r′^j on 𝒜₁(r′)² and the matching dual norm for the functional (ℓ₀ ∈ ℓ^∞ with
-weights r′^{−j}; it is bounded because 𝔅⁻¹ is). (i) For ⟨ψ, R⟩ and ⟨ψ, b⟩ the vectors need Y_u, Z_u, E_u in 𝒜(r′) from Y
-∈ 𝒜(ρ): with x = r′/ρ, ‖f_u‖_{r′} ≤ (sup_j j x^{j−1})‖f‖_ρ/ρ, which is 25‖f‖_ρ for x = 1/2 and 97‖f‖_ρ for x = 0.9 (ρ =
-41/1024). The center is known to the power 130 and the harmonic 71, with one error radius in ‖·‖_ρ for the rest, so the
-part beyond the power 130 costs at most sup_{j>130} j x^{j−1}/ρ × 2.2×10⁻¹⁵, below 10⁻¹⁷ for x ≤ 0.9. (ii) The block is
-J ≥ 48, M ≥ 25 for r′ = ρ (the size at which `mode_cert.py` closes, below). For r′ = ρ/2 the constant C(r′) of
-[A_all_modes_disc.md](A_all_modes_disc.md) 1.1 doubles, so I expect J and M to roughly double and the block to have four
-times the entries (not run). r′ close to ρ keeps the block and costs the factor 97/25 in (i). (iii) ‖𝔅⁻¹‖ in the same
-norm: the block's bordered inverse, then the Neumann series on the columns beyond the block with the three numbers near,
-high and wide.
+That number is the a₁ of Theorem 1, so a₁ > 0, and by section 3 γ < 1/2 for every D beyond some D₁ (*certified* for the
+number, *proved* for the step to λ′(0) by Theorem 1, which needs (T1) and (T2), both *certified* for solution 1). The ±
+is a rigorous bound (every error in a norm is added, none is a spread over choices): the center of the interval is the
+stored fit value to 2×10⁻¹³, and that is not an error bar; the enclosure's half-width is 0.489.
 
-**The center.** `in361/inf130.json` (sha256 prefix b8c874d4107d8b16, the center of solution 1 in
-`data/modes_by_solution.csv`; solution 1 at D = ∞, ρ = 41/1024, powers to 130, harmonics to 71, ω =
-3.82213590495805008538969537483) is the output of `nk_point.py` (sha256 prefix 2e56cf44b967), and its log says "CLOSES:
-D inf J 60 M 31 rho 41/1024: one solution within 2.1×10⁻¹⁵ of the centre; Δ = 1.64389374512536 ± 3.4×10⁻¹⁵"
-(*certified*, as that note's status; I did not rerun its 824 s). The error radius is in |(Y, ω)| = ‖Y‖_ρ + |ω|. Its ω
-agrees with the state `n1.txt` to 10⁻³¹.
+**What the code proves, exactly.** If the zero of F at D = ∞ lies within 2.2×10⁻¹⁵ of the center `inf130.json` (raw
+folder I1326-slopeproof-sprite, `center/`; made by
+`nk_point.py inf130.json inf 60 31 --Jc=130 --Mc=71 --M2=101 --goal=1e-20 --rho=41/1024`) in ‖Y‖_ρ + |ω| (that is the
+verdict of `nk_point.py`, log line "CLOSES: … within 2.1×10⁻¹⁵", sha256 prefix of the center b8c874d4107d8b16, which I
+did not rerun), then ℓ₀(r̃)/ℓ₀(K_λh₀), with r̃ and K_λh₀ the vectors of 1.4 formed from the true solution, lies in the
+interval. It does not prove that the number is λ′(0) (Theorem 1 does), nor anything about e > 0.
 
-**The pilot of the hardest step: the inverse of the bordered operator and its tails.**
-- The block's bordered inverse is mild. On the pencil of `mode_finite.py` (J 44, M 13 and J 60, M 17, scale 0.6) the
-  border from the singular vectors of A + 2 gives ‖𝔅⁻¹‖₂ = 15.64 on both blocks and a last row of 1-norm 6.56, with the
-  smallest singular value of A + 2 at 1.6×10⁻¹¹ (the zero) and the next at 6.4×10⁻². A residual δ of the bordered system
-  moves a by at most 6.6 δ in this norm (*numerical evidence*, float64; scratch `pilot1.py`, not in the repository). F
-  itself has an inverse of 10⁷ near the zero (`mode_cert.py`: |X| 9.7×10⁶ at distance 0.01 and 1.4×10⁷ at 0.007), so the
-  border is what makes it work.
-- The tails close with room. `mode_cert.py run inf130.json 48 25 --radius=2.2e-15 --from=2.5,0 --to=2.52,0` (a piece 0.5
-  from the zero at 2, 121 s, exit 0): near 0.6549 (of which 0.396 is the regular part, the border 6.8×10⁻⁷, the cuts
-  6.4×10⁻³, the errors 4.2×10⁻⁹), high 0.6106, wide 0.7562, all below 1, with ‖X′A‖ at the largest harmonic 1.1×10⁻², so
-  the Neumann factor for the columns outside the block is 1/(1 − 0.76) = 4.2. The same program refuses the piece at Re λ
-  = 2.01 and 2.007 (r 0.01 and 0.007: "near 9"), because its scalar s(t) of the border vanishes inside the piece (the
-  zero at 2): it counts zeros and is built to keep them off its pieces.
-- So the infinite-dimensional part is not what stops the enclosure.
+**The route** (the ratio of bordered solves). Let X = 𝒜₁(r′), r′ = ⅘ρ = 41/1280, with the norm Σ|f_{jμ}|r′^j, F = 1 −
+K(2, 0), the y-only operator of [A_all_modes.md](A_all_modes.md), h₀ its null vector, ℓ₀ its left null functional
+(bounded on X), r̃ = lim (1 − K)y₀/e and K_λh₀ as in 1.4 and 2: with g = −c I(r_E),
 
-**What stops it, and how far off it is.** The program certifies the operator on pieces that avoid the zero. The route
-above needs, at λ = 2 exactly: (a) the border of k = 1 with p̄, ℓ̄ of my choice and no series for s(t) (the block of
-`Count.piece` from "the columns Z and the rows Y" to `inverse_series` is the part to remove); (b) the vectors r̃ and
-K_λh₀ in the u-power basis of the center (Y_u, Z_u, E_u by Cauchy, the series g of 1.4, W, B, products), with their
-errors in ‖·‖_{r′}; (c) the block solve with a rigorous residual (ball arithmetic for the right sides, which are
-explicit, and float64 with the program's γ_k bounds for the block). I did not write (a) to (c). If they close with the
-program's margins, the width is set by ‖𝔅⁻¹‖ ≈ 12 to 15 times the residual, which is the center's error 2×10⁻¹⁵ times
-the Lipschitz constants of the vectors (10² to 10³) and the rounding of the block: about 10⁻¹¹ to 10⁻⁹ (an estimate, not
-a bound). A bound a₁ = 3.03 ± 0.01 or only a₁ > 0 needs only ‖𝔅⁻¹‖ below 10³ and a residual below 10⁻³, six orders of
-slack, which the pilot's numbers meet; the work is the code, not the margin.
+```math
+\tilde r = A_2\big[\,2G_u - gZ - c\,B_2(Yg)\,\big],\qquad h_0 = Y_u - \hat\eta\,G,\qquad \hat\eta_\mu = \frac{E(0)_\mu/2}{1 + i\mu\omega},
+```
 
+I = ½∫₀^u, G = cZ, and K_λh₀ = A′_2(Nh₀) + A_2 c B′_2(W I(Yh₀) + c h₀), N h = G I(Yh) + c B_2(W I(Yh) + c h) (the
+expressions of `front_slope_cert.py`; their center value, 3.032452167583 to 2×10⁻¹³, is the check of these formulas
+against the fit).
+
+**Lemma 6** (*proved*). Let F be Fredholm of index 0 on X with a one-dimensional kernel, ℓ₀ its left null functional, P:
+ℂ^k → X and V: X → ℂ^k bounded, and 𝔅 = [[F, P], [V, 0]] invertible on X ⊕ ℂ^k, with S the block of 𝔅⁻¹ from ℂ^k to ℂ^k.
+Put π = ℓ₀P ∈ ℂ^{1×k}. Then (i) πS = 0 and π ≠ 0; (ii) if 𝔅(v, a) = (x, 0), then π·a = ℓ₀(x). *Proof.* (ii): F v + P a =
+x, apply ℓ₀. (i): (ℓ₀, 0)𝔅 = (ℓ₀F, ℓ₀P) = (0, π), so (ℓ₀, 0) = (0, π)𝔅⁻¹, whose ℂ^k part is πS and must be 0; if π = 0
+then (ℓ₀, 0) would be a left null vector of 𝔅. ∎
+
+So with 𝔅(v, a) = (−r̃, 0) and 𝔅(v′, a′) = (−K_λh₀, 0): a₁ = ℓ₀(r̃)/ℓ₀(K_λh₀) = π·a/π·a′, where π is the left null
+vector of the 2 × 2 matrix S. No functional is ever needed, and the border is free. The program takes k = 2: the left
+and right singular vectors of the block of F for its two smallest singular values (7.5×10⁻¹⁷ for the zero, 1.8×10⁻⁶ for
+a near-zero of the same operator, then 1.6×10⁻²), scaled as in `mode_cert.py`. The second border direction is what makes
+the bordered inverse mild: with k = 1 the largest column of the block's inverse is 4.8×10⁵ and the enclosure is 100
+times wider than a, with k = 2 it is 102.7.
+
+**The norms.** The columns of operators are bounded in the ℓ¹ norm of the weights r′^j (column sums), the functionals in
+the dual ℓ^∞. (i) The two inner products ⟨ψ, R⟩ and ⟨ψ, b⟩ are the two applications of ℓ₀ in Lemma 6, to r̃ and to
+K_λh₀. They need r̃ and h₀ in X, which needs Y_u, Z_u, G_u in 𝒜(r′) from fields in 𝒜(ρ): ‖f_u‖_{r′} ≤ κ‖f‖_ρ/ρ with κ =
+sup_j j(r′/ρ)^{j−1} = 2.048 for r′ = ⅘ρ. (ii) The operator's errors from the center's errors are in the norm of r′,
+bounded by the program's `defect`; the right sides' errors by propagating the field errors through the products with
+‖fg‖ ≤ ‖f‖‖g‖ ([fixedpoint.py](../solver/newmath/fixedpoint.py): exact integer arithmetic at 2⁻²⁰⁰ with FLINT's
+fmpz_poly, the discarded and rounding parts added to the error).
+
+**The bound of 𝔅⁻¹.** The block (J 56, M 41, 2394 coordinates, border 2) is inverted in float64 (X̂). The columns of 1 −
+X̂𝔅 outside the block are bounded by `mode_cert.py`'s three numbers, `Count.piece` run at one point λ = 2 and without
+its zero count: near 0.6221, high 0.5081, wide 0.3335, so θ = 0.6221 < 1, ν = 9.0×10⁻⁹ for the block, ‖X̂‖ columns
+102.7, ‖X̂A‖ 3.2, the operator's defect 1.2×10⁻¹². Then ‖𝔅⁻¹ϱ‖₁ ≤ ‖X̂ϱ‖₁/(1 − θ) (with the Neumann factor 1/(1 − ν) for
+X̂ itself). What I changed in `piece`: the border has k = 2 columns of my choice, the scalar s(t) of the border and its
+inverse series (the part that counts zeros, and which fails at the zero) are gone, the piece has radius 0.
+
+**Four solves.** 𝔅(v, a) = (−r̃, 0), (−K_λh₀, 0), and the unit vectors of the two border rows (whose border parts are
+the columns of S). The run's log (raw folder I1326-slopeproof, `cert/b_main.log`):
+
+| solve | border part | error (‖·‖₁) | residual | operator | right side | outside the block |
+|---|---|---|---|---|---|---|
+| r̃ | (3.88+4.30i, 3.47+0.21i)×10⁻⁶ | 1.40×10⁻⁷ | 3.2×10⁻⁸ | 1.3×10⁻⁹ | 2.0×10⁻⁸ | 4.0×10⁻⁹ |
+| K_λh₀ | (−1.74−1.93i, 1.14+0.07i)×10⁻⁶ | 4.6×10⁻⁸ | 4.9×10⁻⁹ | 2.3×10⁻¹⁰ | 1.2×10⁻⁸ | 3.4×10⁻¹¹ |
+| e₀ | S[:, 0] = (−1.0856×10⁻⁸, −5×10⁻¹⁷) | 1.8×10⁻¹⁰ | 6.4×10⁻¹¹ | 3.9×10⁻¹² | 0 | 0 |
+| e₁ | S[:, 1] = (−5×10⁻¹⁹, 1.4×10⁻²²) | 2.0×10⁻¹⁰ | 7.1×10⁻¹¹ | 3.9×10⁻¹² | 0 | 0 |
+
+S is rank one to 10⁻²² (singular values 1.09×10⁻⁸ and 1.5×10⁻²²), as Lemma 6 says. The null vector π = (s, 1) has s =
+−S₁₀/S₀₀ ∈ ±1.7×10⁻² (S₀₀ = −1.0856×10⁻⁸ ± 1.8×10⁻¹⁰), and a₁ = (s a₀ + a₁)/(s a′₀ + a′₁) is enclosed by disc
+arithmetic. The budget: the relative error of each of a, a′ is 4% and the part from s is 3%, the sum is the 16% of the
+half-width 0.489. The largest single parts are the center's error carried to the right sides through the derivative (the
+"right side" column, 2×10⁻⁸ for r̃ and 1.2×10⁻⁸ for K_λh₀: field errors of G = cZ of 7×10⁻¹³, times κ/ρ) and the factor
+1/(1 − θ) = 2.6.
+
+**Runs.** `solver/newmath/front_slope_cert.csv` (`front_slope_cert.py run … --csv=…`), `exit` is the program's:
+
+| J, M, r′/ρ, border | mutation | a₁ enclosed | half-width | θ | exit |
+|---|---|---|---|---|---|
+| 56, 41, 4/5, 2 | none | [2.5433, 3.5216] | 0.489 | 0.622 | 0 |
+| 52, 43, 3/4, 2 | none | [0.2109, 5.8541] | 2.822 | 0.735 | 0 |
+| 48, 41, 4/5, 2 | g or rE (the same in the y-only form: g = −cI(r_E) is the only place r_E enters) | [−0.446, 0.597] | 0.522 | 0.777 | 1 (does not contain 3.0325) |
+| 48, 41, 4/5, 2 | gauge (η̂ = 0: the shift vector without the relabeling) | [1.868, 2.587] | 0.359 | 0.777 | 1 |
+| 48, 41, 4/5, 2 | columns (the columns' bound × 1.6) | – | – | 1.24 | 1 (does not close) |
+| 48, 41, 4/5, 2 | border (the border row zeroed) | – | – | – | 1 (singular matrix) |
+| 48, 41, 4/5, 2 | r1 (the term 2G_u left out) | [2.2185, 3.6948] | 0.738 | 0.777 | 0 (**not detected**: its effect, −0.076, is below the half-width) |
+
+The control `r1` is not caught by the enclosure; the float64 check (`front_slope.py check --mutate=r1`) does catch it.
+The second block (52, 43, ¾) encloses the same number with a wider interval: its inverse's columns are 194, its θ 0.735.
+
+**Trusted code.** `mode_cert.py` (`Count`, `Fields`, `Tail`, `defect`, as reviewed for [A_all_modes.md](A_all_modes.md);
+sha256 prefix eca058d1ea34), `nk_point.py`'s certificate of the center, python-flint 0.9.0 and FLINT 3.6.0 (fmpz_poly,
+exact), and the error bound of float64 matrix products that `Count` uses. New and unreviewed: `front_slope_cert.py`,
+`fixedpoint.py`, the border, Lemma 6's use, the propagation of the errors through the vectors. Per
+[AGENTS.md](../AGENTS.md) the new code needs an independent review and ideally a second implementation before this
+section is relied on. I have not done either.
+
+**How the width could shrink** (not done): a third border direction (the next singular value is 1.6×10⁻², the column
+bound would fall from 102.7), a bound of the border rows of 𝔅⁻¹ in place of the whole-vector bound (the rows are small,
+5×10⁻³ in the k = 1 run, against the bound 103/(1 − θ)), a larger block (θ 0.62 → 0.4 gives the factor 1/(1 − θ) 2.6 →
+1.7), and a sharper center (the verdict's 2.2×10⁻¹⁵ enters through the "right side" column). I have tried none of them,
+and do not know how much of the width they remove.
 
 ## 5. A lemma on exact symmetries
 
@@ -489,11 +542,15 @@ coordinator's `in/`).
 | `python3 solver/newmath/front_slope.py symmetries` | 0; `--mutate=weight` 1 |
 | `python3 solver/newmath/front_slope.py table STATEDIR --csv=solver/newmath/front_slope.csv` | 0 |
 | `python3 solver/inner_conv/mode_finite.py check` | 0 |
+| `python3 solver/newmath/front_slope_cert.py run CENTER --J=56 --M=41 --x=4/5 --k=2 --csv=solver/newmath/front_slope_cert.csv` (111 s, 4 GB, CENTER = `in361/inf130.json`) | 0 |
+| the same with `--J=52 --M=43 --x=3/4` | 0 |
+| the same at `--J=48 --M=41` with `--mutate=g`, `rE`, `gauge`, `columns`, `border` | 1 each |
+| the same with `--mutate=r1` | 0 (not detected, section 4) |
 
 ## 8. What is not done
 
 - The constants e₁ and C₁ of Theorem 1; the comparison of e₁ with the range D ≥ 772 of the box.
-- A certified enclosure of a₁ (section 4).
+- A narrower enclosure of a₁, and the review of the code of section 4.
 - (T2) for solutions 2 and 3, (T1) for solution 3.
 - Independent review.
 - Generalized and nonlocal symmetries (section 5).
