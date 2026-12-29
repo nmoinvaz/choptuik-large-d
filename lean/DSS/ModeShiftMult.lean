@@ -23,6 +23,16 @@ open Derivation
 
 variable {K A B : Type*} [Field K] [CommRing A] [CommRing B] [Algebra K A] [Algebra K B]
 
+/-- On an eigenvector, a power of P − α is the power of its eigenvalue minus α. -/
+theorem pow_eigen {M : Type*} [AddCommGroup M] [Module K M] (P : Module.End K M) (α c : K) (x : M)
+    (hx : P x = c • x) (k : ℕ) : ((P - α • 1) ^ k) x = (c - α) ^ k • x := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, Module.End.mul_apply]
+    have : (P - α • 1) x = (c - α) • x := by simp [hx, sub_smul]
+    rw [this, _root_.map_smul, ih, smul_smul, pow_succ, mul_comm]
+
 namespace Frame
 
 variable (F : Frame K A B) (ν : K)
@@ -179,6 +189,96 @@ theorem fwd_exists {ν : K} (Z : Z0 F ν) (k : ℕ) (u : A) (hu : ((F.S.toLinear
   · have : F.ev (F.C.D a) = F.D0 (F.ev a) := F.ev_D a
     rw [map_add, this, hea, show F.D0 a0 = _ from hDa0]
     simp [F.ev_D, map_mul, κ0]
+
+/-- **The gauge field is unique** (the note's "exactly one solution"; uses ν ≠ εℓ through `Z0`). Two fields a, a'
+that solve the equation of a for u, have the generalized eigenvalue ν and satisfy D a + σ κ D u = 0 at s = 0 are
+equal. -/
+theorem a_unique {ν : K} (Z : Z0 F ν) (k : ℕ) {u a a' : A} (hA : F.C.AEq u a) (hA' : F.C.AEq u a')
+    (ha : (((F.ε * F.ℓ) • F.S.toLinearMap - ν • 1) ^ k) a = 0)
+    (ha' : (((F.ε * F.ℓ) • F.S.toLinearMap - ν • 1) ^ k) a' = 0)
+    (he : F.ev (F.C.D a + F.C.σ * F.C.κ * F.C.D u) = 0) (he' : F.ev (F.C.D a' + F.C.σ * F.C.κ * F.C.D u) = 0) :
+    a = a' := by
+  have hP : ∀ b : B, F.D0.toLinearMap (((F.ε * F.ℓ) • F.SB.toLinearMap) b) =
+      ((F.ε * (F.ℓ * F.ℓ)) • F.SB.toLinearMap) (F.D0.toLinearMap b) := fun b => by
+    simp only [Derivation.coeFn_coe, LinearMap.smul_apply, AlgHom.toLinearMap_apply, Derivation.map_smul,
+      F.D0_SB, smul_smul, mul_assoc]
+  have hd : (((F.ε * F.ℓ) • F.SB.toLinearMap - ν • 1) ^ k) (F.ev (a - a')) = 0 := by
+    have := pow_intertwine F.ev.toLinearMap ((F.ε * F.ℓ) • F.S.toLinearMap) ((F.ε * F.ℓ) • F.SB.toLinearMap) ν
+      (fun x => by simp [F.ev_S]) k (a - a')
+    simp only [AlgHom.toLinearMap_apply] at this
+    rw [← this, map_sub, ha, ha', sub_zero, map_zero]
+  have hD : F.D0.toLinearMap (F.ev (a - a')) = 0 := by
+    simp only [Derivation.coeFn_coe, map_sub, ← F.ev_D]
+    simp only [map_add, map_sub] at he he'
+    linear_combination he - he'
+  obtain ⟨x, -, hx⟩ := gen_bij F.D0.toLinearMap ((F.ε * F.ℓ) • F.SB.toLinearMap)
+    ((F.ε * (F.ℓ * F.ℓ)) • F.SB.toLinearMap) ν hP Z.D0_onto Z.D0_ker_a k 0 (by simp)
+  have h0 := hx _ ⟨hd, hD⟩
+  have h1 := hx 0 ⟨by simp, by simp⟩
+  have hz : F.ev (a - a') = 0 := h0.trans h1.symm
+  unfold Curve.AEq at hA hA'
+  have := F.vol_zero (F.C.σ * F.C.κ ^ 2) 0 0 0 (a - a') 0
+    (by rw [map_sub, hA, hA']; ring) (by simp) hz (by simp)
+  exact sub_eq_zero.1 this.1
+
+/-- The pair (D u, a) of a generalized mode has the generalized eigenvalue ν under (ℓ S, ε ℓ S). -/
+theorem SX_pow_zero {ν : K} (k : ℕ) {u a : A} (hu : ((F.S.toLinearMap - ν • 1) ^ k) u = 0)
+    (ha : (((F.ε * F.ℓ) • F.S.toLinearMap - ν • 1) ^ k) a = 0) : ((F.SX - ν • 1) ^ k) (F.C.D u, a) = 0 := by
+  have h : ((F.SX - ν • 1) ^ k) (F.C.D u, a) = _ := prod_pow (F.ℓ • F.S.toLinearMap)
+    ((F.ε * F.ℓ) • F.S.toLinearMap) ν k (F.C.D u, a)
+  have h1 := pow_intertwine F.C.D.toLinearMap F.S.toLinearMap (F.ℓ • F.S.toLinearMap) ν (fun x => F.S_D x) k u
+  simp only [Derivation.coeFn_coe] at h1
+  rw [h]
+  simp only [← h1, hu, map_zero, ha]
+  rfl
+
+/-- **The image is a generalized mode of the linearized equations** (the Proposition with its powers, for chains). -/
+theorem pair_mem {ν : K} (k : ℕ) {u a : A} (hu : ((F.S.toLinearMap - ν • 1) ^ k) u = 0)
+    (hds : F.C.ds u = F.C.D (F.C.D u)) (hA : F.C.AEq u a)
+    (ha : (((F.ε * F.ℓ) • F.S.toLinearMap - ν • 1) ^ k) a = 0) :
+    F.C.Lin (F.C.D (F.C.D u) + F.C.κ * a) (F.C.D a + F.C.σ * F.C.κ * F.C.D u) ∧
+      ((F.SY - ν • 1) ^ k) (F.Lop (F.C.D u, a)) = 0 := by
+  refine ⟨F.C.shift_lin hds hA, ?_⟩
+  rw [← pow_intertwine F.Lop F.SX F.SY ν (fun x => F.Lop_SX x) k, F.SX_pow_zero k hu ha, map_zero]
+
+/-- A pair of the linearized equations as an element of the kernel of `Linop`. -/
+theorem Linop_eq_zero_iff (y : A × A) : F.Linop y = 0 ↔ F.C.Lin y.1 y.2 := by
+  simp only [Linop, LinearMap.coe_mk, AddHom.coe_mk, Curve.Lin, Curve.dκ, Prod.ext_iff, Prod.fst_zero,
+    Prod.snd_zero, sub_eq_zero]
+
+/-- **One to one** (the note's "One to one"; uses ν ≠ 1, that is λ ≢ 2 + iω, and `Z0`). If the image of (u, a) is 0,
+then u = 0 and a = 0. -/
+theorem inj {ν : K} (Z : Z0 F ν) (hν : ν ≠ 1) (k : ℕ) {u a : A} (hu : ((F.S.toLinearMap - ν • 1) ^ k) u = 0)
+    (hds : F.C.ds u = F.C.D (F.C.D u)) (hA : F.C.AEq u a)
+    (ha : (((F.ε * F.ℓ) • F.S.toLinearMap - ν • 1) ^ k) a = 0)
+    (h0 : F.Lop (F.C.D u, a) = 0) : u = 0 ∧ a = 0 := by
+  have hp : F.C.D (F.C.D u) + F.C.κ * a = 0 := congrArg Prod.fst h0
+  have hg : F.C.D a + F.C.σ * F.C.κ * F.C.D u = 0 := congrArg Prod.snd h0
+  unfold Curve.AEq at hA
+  have hc : F.C.ds (F.C.D u) = F.C.D (F.C.D (F.C.D u)) - F.C.σ * F.C.κ ^ 2 * F.C.D u := by
+    rw [F.C.comm, hds]; rfl
+  have hDp := congrArg F.C.D hp
+  simp only [map_add, Derivation.leibniz, smul_eq_mul, map_zero] at hDp
+  have hN : F.Nop (F.C.D u, a) = 0 := by
+    ext
+    · simp only [Nop, LinearMap.coe_mk, AddHom.coe_mk, Prod.fst_zero, hc]
+      linear_combination hDp - F.C.κ * hg
+    · simp only [Nop, LinearMap.coe_mk, AddHom.coe_mk, Prod.snd_zero]
+      linear_combination hA + (F.C.σ * F.C.κ) * hp
+  have hx := gen_bij F.L0 F.SXB F.SYB ν F.L0_SX Z.L0_onto Z.L0_ker k 0 (by simp)
+  obtain ⟨x, -, hxu⟩ := hx
+  have e1 : F.evP (F.C.D u, a) = x := hxu _ ⟨by
+    rw [← pow_intertwine F.evP F.SX F.SXB ν (fun y => (F.evP_equivariant y).2.1) k, F.SX_pow_zero k hu ha, map_zero], by
+    rw [← (F.evP_equivariant _).1, h0, map_zero]⟩
+  have e2 : (0 : B × B) = x := hxu _ ⟨by simp, by simp⟩
+  have hz := F.Nop_eq_zero _ hN (e1.trans e2.symm)
+  have hDu : F.C.D u = 0 := congrArg Prod.fst hz
+  refine ⟨?_, congrArg Prod.snd hz⟩
+  have hS : F.S u = u := F.const_fixed u (by rw [hds, hDu, map_zero]) hDu
+  have := pow_eigen F.S.toLinearMap ν 1 u (by simpa using hS) k
+  rw [hu] at this
+  have h1 : (1 - ν) ^ k ≠ 0 := pow_ne_zero _ (sub_ne_zero.2 hν.symm)
+  exact (smul_eq_zero.1 this.symm).resolve_left h1
 
 end Frame
 
