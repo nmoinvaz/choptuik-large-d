@@ -13,7 +13,7 @@ series at x = 1.  Float64 only.
 
     wave_second.py derive  [--mutate=drop_a|flux]                the wave equation from the metric and the energy identity (sympy)
     wave_second.py check   [--mutate=dtau|flat|field] [--out=CSV]  planted truths: the reading of a state, flat space, the field of solution 1
-    wave_second.py rates   --out=CSV [--procs=4] [--mutate=speed]  leading rates at D = 3.4 to 3.6, l = 2, 4, 8, 16
+    wave_second.py rates   --out=CSV [--procs=4] [--mutate=speed|degree]  leading rates at D = 3.4 to 3.6, l = 2, 4, 8, 16
     wave_second.py balance --out=CSV [--procs=4] [--mutate=source] the energy balance of the leading wave, three energies
     wave_second.py states  --bg=BG --out=CSV [--procs=4] [--mutate=c]  compactness, c at the centre, light times, D = 3.2 to 4
 
@@ -521,7 +521,9 @@ def ring_rates():
 
 
 def rates_job(job):
-    D, l, speed = job
+    D, l, speed, low = job
+    if low:
+        globals()["degrees"] = lambda l: (96, 128)
     bg = Background(STATE_OF_D[D])
     got = modes_of(lambda N: make_wave(bg, l, N, speed=speed), l, steps(l), 3)
     half = smooth_modes(make_wave(bg, l, degrees(l)[0], speed=speed), 2 * steps(l))
@@ -531,9 +533,10 @@ def rates_job(job):
 
 def cmd_rates(args):
     speed = 1.02 if args.mutate == "speed" else 1.0
-    jobs = [(D, l, speed) for D in STATE_OF_D for l in LS]
+    low = args.mutate == "degree"
+    jobs = [(D, l, speed, low) for D in STATE_OF_D for l in LS]
     if args.mutate:
-        jobs = [("3.5", l, speed) for l in LS]
+        jobs = [("3.5", l, speed, low) for l in ((16,) if low else LS)]
     ring = ring_rates()
     rows, worst, res = [], 0.0, 0.0
     for D, l, name, got in run(rates_job, jobs, args.procs):
@@ -552,9 +555,13 @@ def cmd_rates(args):
             rows.append(r)
     if args.out:
         write_csv(args.out, rows)
+    found = {(r["D"], r["l"]) for r in rows}
+    missing = [(D, l) for D, l, _, _ in jobs if (D, l) not in found]
+    for D, l in missing:
+        print("FAIL no smooth mode found twice at D = %s, l = %d" % (D, l))
     print("worst |difference| from ring_waves_rates.csv %.2e (bar 5e-3); worst change with resolution %.2e (bar 2e-3)"
           % (worst, res))
-    return 0 if worst <= 5e-3 and res <= 2e-3 else 1
+    return 0 if not missing and worst <= 5e-3 and res <= 2e-3 else 1
 
 
 def run(fn, jobs, procs):
