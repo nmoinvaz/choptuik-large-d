@@ -13,6 +13,9 @@
     mode_tones.py score --forecast=FILE --solved=FILE --out=FILE
                                                                 the forecast of one state against solved tones (mode_tones_solved_20.csv: float64 solves of
                                                                 solution 20, tones 10, 11, 13 to 19, block J 210 M 79, refined to 1e-4) and the steps between them
+    mode_tones.py steps TABLE,TABLE,... --merged=FILE --out=FILE
+                                                                the tables of `table` joined into one, and the step from each dot to the next (growth and
+                                                                frequency; solved, corrected, averaged) and how the step changes from rung to rung
     mode_tones.py graph TABLE --out=FILE.svg
 
 Numerical evidence, not a proof.  Rates L are defined modulo 2 i omega.  The solved lists of mode_field.csv give Im L in (0, omega]: a dot whose true Im L
@@ -352,6 +355,37 @@ def score(fc, solved, out):
         say(f"tone {v['tone']:2d}: corrected miss {v['miss_corrected']:.4f}, averaged miss {v['miss_averaged']:.4f}")
 
 
+def steps(tables, merged, out):
+    rows = []
+    for t in tables:
+        rows += list(csv.DictReader(open(t)))
+    with open(merged, "w") as f:
+        f.write(",".join(rows[0]) + "\n")
+        for r in rows:
+            f.write(",".join(r.values()) + "\n")
+    keys = ["solution", "rung", "dg_solved", "dg_corrected", "dg_averaged", "df_solved", "df_corrected", "df_averaged",
+            "bend_g_solved", "bend_g_corrected", "bend_g_averaged", "bend_f_solved", "bend_f_corrected", "bend_f_averaged"]
+    res = []
+    for k in sorted({int(r["solution"]) for r in rows}):
+        R = [r for r in rows if int(r["solution"]) == k]
+        prev = None
+        for j in range(len(R) - 1):
+            v = {}
+            for q, (x, y) in {"g": ("growth", "growth"), "f": ("freq", "freq")}.items():
+                for kind in ("solved", "corrected", "averaged"):
+                    v[f"d{q}_{kind}"] = float(R[j + 1][f"{x}_{kind}"]) - float(R[j][f"{y}_{kind}"])
+            row = dict(solution=k, rung=f"{j + 1}-{j + 2}", **v)
+            for name in ("dg", "df"):
+                for kind in ("solved", "corrected", "averaged"):
+                    row[f"bend_{name[1]}_{kind}"] = v[f"{name}_{kind}"] - prev[f"{name}_{kind}"] if prev else ""
+            prev = v
+            res.append(row)
+    with open(out, "w") as f:
+        f.write(",".join(keys) + "\n")
+        for r in res:
+            f.write(",".join(f"{r[x]:.5f}" if isinstance(r[x], float) else str(r[x]) for x in keys) + "\n")
+
+
 def chain_dots(k):
     """(growth, swing, omega) of the solved dots of chain_high.csv for solution k, one per pair"""
     rows = [r for r in csv.DictReader(open(CHAIN_HIGH)) if r["solution"] == str(k)]
@@ -427,6 +461,8 @@ def main():
             f.write(",".join(keys) + "\n")
             for r in out:
                 f.write(",".join(f"{r[x]:.6f}" if isinstance(r[x], float) else str(r[x]) for x in keys) + "\n")
+    elif cmd == "steps":
+        steps(ARGS[1].split(","), KW["merged"], KW["out"])
     elif cmd == "score":
         score(KW["forecast"], KW["solved"], KW["out"])
     elif cmd == "forecast":
