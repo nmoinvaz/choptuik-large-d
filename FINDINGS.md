@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 785 result · 111 negative · 129 correction · 8 retraction · 70 superseded
+63 discovery · 786 result · 111 negative · 129 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1250"></a>F1250 | 2026-12-29 | One fitted formula (45 numbers, 6 shape constants) gives every solved period of solutions 1 to 50 from D 4 up to 0.0090%; 24 numbers reach 0.065%. Left out of the fit, solutions 6 to 11 return to 0.026%, solutions 1 to 5 miss by 0.14 to 89%. Past k/(D - 2) = 0.6 solutions 12 and up are only carried on. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1249"></a>F1249 | 2026-12-28 | The curvature hypothesis of the box certificates at infinite D (hcurv) is proved in Lean 4 from what the program computes and tests at its nodes (17 theorems, rows 137 to 145), with no extra inequality: the contraction may live on a ball about any point near the center. The certificate's data, the column sums and grow's numbers stay hypotheses. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1248"></a>F1248 | 2026-12-28 | The period law's miss at fixed k/(D - 2) is smooth in the solution number, so three solutions give the next one's: the worst miss falls from 3.1% to 0.0047% (solutions 6 to 11) and from 0.57% to 0.0085% (15 to 50). The same step does not help the polynomial in D or the walk's grid and start. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1247"></a>F1247 | 2026-12-28 | The growing rates of echoing solutions 3 to 11 at infinite D lie on nearly one curve: those of solutions 3 to 10 are within 5.3, 4.2, 3.4, 2.8, 2.3, 1.7, 1.1 and 0.5% of a step of the curve through solution 11's. Whether the curves have a limit is not shown. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
