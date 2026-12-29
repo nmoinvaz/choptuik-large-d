@@ -162,17 +162,17 @@ def start_block(g, B, rng):
     return W, P
 
 
-def rates(bg, l, xmin=0.01, dxi=0.02, order=6, cfl=0.8, B=12, iters=40, tol=2e-5, seed=1, verbose=True, g=None, nkeep=6, diss=20.0, xs=None, sig0=30.0):
-    """leading Floquet exponents lambda of the half-echo map P, by subspace iteration: list of dicts, rightmost first; the grid; the vectors"""
-    g = g or Grid(bg, l, xmin, dxi, order, cfl, diss, xs, sig0); rng = np.random.default_rng(seed); W, P = start_block(g, B, rng); N = g.N
+def rates(bg, l, xmin=0.01, dxi=0.02, order=6, cfl=0.8, B=12, iters=40, tol=2e-5, seed=1, verbose=True, g=None, nkeep=6, diss=20.0, xs=None, sig0=30.0, start=None, ntop=3, minit=8):
+    """leading Floquet exponents lambda of the half-echo map P, by subspace iteration: list of dicts, rightmost first; the grid; a real basis of the block (2 N, B).  `start` is such a basis on the same grid."""
+    g = g or Grid(bg, l, xmin, dxi, order, cfl, diss, xs, sig0); rng = np.random.default_rng(seed); W, P = (start[:g.N], start[g.N:]) if start is not None else start_block(g, B, rng); N = g.N
     if verbose: say(f"D {bg.D:.3f} l {l}: N {g.N} h {g.h:.4f} x_min {g.x[0]:.4f} steps/half echo {g.nsteps} dt {g.dt:.2e} T {g.T:.4f} nk {0 if bg.flat else len(bg.kk)}")
     Z = np.vstack([W, P]); prev = None
     for it in range(iters):
         Q, _ = np.linalg.qr(Z); W, P = g.evolve(Q[:N].copy(), Q[N:].copy()); Z = np.vstack([W, P]); H = Q.T @ Z
         mu, y = np.linalg.eig(H); lam = np.log(mu.astype(complex)) / g.T; o = np.argsort(-lam.real); lam = lam[o]; y = y[:, o]
-        top = lam[:6]
+        top = lam[:ntop]
         if verbose: say(f"  iter {it + 1}: " + "  ".join(f"{z.real:+.5f}{z.imag:+.3f}i" for z in lam[:4]))
-        if prev is not None and np.all(abs(top.real - prev.real) < tol) and it >= 7: break
+        if prev is not None and np.all(abs(top.real - prev.real) < tol) and it >= minit - 1: break
         prev = top
     V = Q @ y; res = np.linalg.norm(Z @ y - (Q @ y) * mu[o], axis=0) / np.linalg.norm(Z @ y, axis=0)
     out = []; used = set()
@@ -180,7 +180,7 @@ def rates(bg, l, xmin=0.01, dxi=0.02, order=6, cfl=0.8, B=12, iters=40, tol=2e-5
         z = fold(lam[j], g.T)
         if any(abs(z - u) < 1e-9 for u in used): continue
         used.add(z); out.append(dict(re=z.real, im=z.imag, res=float(res[j]), vec=V[:, j], iters=it + 1))
-    return out[:nkeep], g
+    return out[:nkeep], g, Q
 
 
 def profile(g, v):
@@ -214,58 +214,83 @@ def flat():
 STORED = {(6, 2): (-1.518, 0.407), (6, 3): (-2.189, 1.643), (5, 2): (-1.250, 1.166), (5, 3): (-1.819, 1.171)}      # proof/A_all_modes_wave_grid.md section 3
 
 
+class Nodal:
+    """the background of a Bg on the radial nodes of mode_wave_grid2.py and Nt times of one period, in the form its class Wave reads"""
+
+    def __init__(b, bg, nd, Nt=192):
+        Hc, Ha = bg.at_nodes(nd.x); b.nd, b.n, b.D, b.bg_w, b.Nt, b.flat = nd, bg.n, bg.D, bg.om, Nt, False
+        c, a2 = bg.series(Hc, Ha, np.arange(Nt) * bg.Delta / Nt); b.c, b.a = c.T, np.sqrt(a2).T
+
+    def dtau(b, g):
+        k = np.fft.fftfreq(b.Nt, 1 / b.Nt); k[b.Nt // 2] = 0; return np.fft.ifft(np.fft.fft(g, axis=1) * 1j * b.bg_w * k, axis=1).real
+
+
 def stored(bgdir):
-    """the stored tensor rates l = 2, 3 at D = 6, 5 (the eigenvalue of the pencil of mode_wave_grid.py's Op, Nq 24, Mp 16, even class, nearest the table's value within 0.05 in Re and 0.1 in
-    folded Im) and its eigenfunction (W, Pi at tau = 0): evolved one half echo by this solver without sponge, it must come back as exp(lambda T) times itself to 5e-3 (relative l2 error)
-    and the multiplier fitted to the evolved state must give lambda to 5e-3.  Shares with the stored rates: the background samples and the equation of mode_wave_grid.py's docstring."""
-    sys.argv = [sys.argv[0]] + [v for v in sys.argv[1:] if not v.startswith("--mutate")]; sys.path.insert(0, os.path.join(HERE, "..", "inner_conv"))
-    import mode_wave_grid as mwg
-    sys.argv.append(f"--mutate={mutate}") if mutate else None
-    bad = 0; Nq = int(kw.get("nq", 24)); Mp = int(kw.get("mp", 16)); Nt = 192
+    """the stored tensor rates l = 2, 3 at D = 6, 5: the eigenvalue of the pencil of mode_wave_grid2.py (class Wave, Nx 36 nodes, M = 24, beta 0.1, shift-and-invert at the table's value) within 0.05 in Re and 0.1
+    in Im, and its eigenfunction (W, Pi at tau = 0): evolved one half echo by this solver without sponge it must come back as exp(lambda T) times itself to 5e-3 (relative l2 error) and the multiplier fitted to
+    the evolved state must give lambda to 5e-3.  Shares with the stored rates: the background samples and the equations."""
+    sys.argv = [v for v in sys.argv if not v.startswith("--mutate")]; sys.path.insert(0, os.path.join(HERE, "..", "inner_conv"))
+    import mode_wave_grid2 as mw
+    bad = 0; Nx = int(kw.get("nx", 36)); M = int(kw.get("M", 24)); beta = float(kw.get("beta", 0.1))
     for D in (6, 5):
-        f = glob.glob(os.path.join(bgdir, f"lift1231_D{D}.0000_*.npz"))[0]; bg = Bg(f); q, _ = mwg.cheb(Nq); xq = np.sqrt(q); Hc, Ha = bg.at_nodes(xq); taus = np.arange(Nt) * bg.Delta / Nt
-        c, a2 = bg.series(Hc, Ha, taus); Fo = np.zeros((5, Nq + 1, Nt)); Fo[3] = c.T; Fo[2] = np.sqrt(a2).T; Fo[4, 1:] = (a2.T[1:] - 1) / q[1:, None]
-        qe = np.array([1e-4, 2e-4]); He, Ha2 = bg.at_nodes(np.sqrt(qe)); _, a2e = bg.series(He, Ha2, taus); ge = (a2e - 1) / qe[None, :]; Fo[4, 0] = (2 * ge[:, 0] - ge[:, 1])
+        bg = Bg(glob.glob(os.path.join(bgdir, f"*_D{D:.4f}_*.npz"))[0]); nd = mw.sg.Nodes(Nx, beta); B = Nodal(bg, nd)
         for l in (2, 3):
-            op = mwg.Op("tensor", l, Fo, bg.om, bg.n, Nq, Mp, "even"); ev, vec = op.spectrum(); cen = op.centre(vec); re0, im0 = STORED[(D, l)]
-            cand = [j for j in range(len(ev)) if abs(cen[j]) < 0.6 + Mp / 4 and abs(mwg.fold(ev[j], bg.om).real - re0) < 0.05 and abs(mwg.fold(ev[j], bg.om).imag - im0) < 0.1]
-            if not cand: say(f"  [FAIL] D {D} l {l}: no eigenvalue of Op near the stored {re0} {im0}i"); bad += 1; continue
-            j = min(cand, key=lambda j: abs(mwg.fold(ev[j], bg.om) - complex(re0, im0))); lam = ev[j]; v = vec[:, j]; chi = v[:op.N].reshape(Nq + 1, op.nm).sum(1); th = v[op.N:].reshape(Nq + 1, op.nm).sum(1)
-            V = np.polynomial.chebyshev.chebvander(1 - 2 * q, Nq); ev_at = lambda vals, x: np.polynomial.chebyshev.chebval(1 - 2 * x ** 2, np.linalg.solve(V, vals))
+            Wv = mw.Wave(B, "tensor", l, M, "even"); re0, im0 = STORED[(D, l)]; ev, vec = Wv.eig_shift([complex(re0, im0)], nev=4); j = int(np.argmin(abs(ev - complex(re0, im0)))); lam = ev[j]
+            if abs(lam.real - re0) > 0.05 or abs(lam.imag - im0) > 0.1: say(f"  [FAIL] D {D} l {l}: no eigenvalue of the pencil near the stored {re0} {im0}i (nearest {lam:.4f})"); bad += 1; continue
+            f = vec[:, j].reshape(len(Wv.mu), Nx); bf = (1j * Wv.mu * B.bg_w)[:, None] * f + l * f + 2 * f @ nd.Th.T
             xmin = float(kw.get("xmin", 0.01)); g = Grid(bg, l, xmin, float(kw.get("dxi", 0.02)), diss=float(kw.get("diss", 5.0)))
-            W0 = g.x ** l * ev_at(chi, g.x); P0 = g.x ** l * ev_at(th, g.x); sc = np.abs(W0).max(); W0, P0 = W0 / sc, P0 / sc
+            z = g.x ** 2 / (g.x ** 2 + beta) if beta > 0 else g.x ** 2; d = z[:, None] - nd.z[None, :]; d[np.abs(d) < 1e-15] = 1e-15; L = nd.w[None, :] / d; L = L / L.sum(1, keepdims=True)
+            c0 = bg.series(*bg.at_nodes(g.x), [0.0])[0][0]; W0 = g.x ** l * (L @ f.sum(0)); P0 = g.x ** l * (L @ (lam * f.sum(0) + bf.sum(0))) / c0; sc = np.abs(W0).max(); W0, P0 = W0 / sc, P0 / sc
             X = np.stack([W0.real, W0.imag], 1); Y = np.stack([P0.real, P0.imag], 1); W1, P1 = g.evolve(X.copy(), Y.copy()); W1 = W1[:, 0] + 1j * W1[:, 1]; P1 = P1[:, 0] + 1j * P1[:, 1]
             f1 = np.exp(lam * g.T); err = np.hypot(np.linalg.norm(W1 - f1 * W0), np.linalg.norm(P1 - f1 * P0)) / np.hypot(np.linalg.norm(f1 * W0), np.linalg.norm(f1 * P0))
-            mu = (np.vdot(W0, W1) + np.vdot(P0, P1)) / (np.vdot(W0, W0) + np.vdot(P0, P0)); lamfit = np.log(mu) / g.T; lamfit = lamfit - 2j * np.pi / g.T * np.round((lamfit - lam).imag / (2 * np.pi / g.T))
-            ok = err <= 5e-3 and abs(lamfit - lam) <= 5e-3; bad += not ok
-            say(f"  [{'ok' if ok else 'FAIL'}] D {D} l {l}: stored {re0:+.3f} {im0:.3f}i, Op eigenvalue {lam.real:+.5f} {lam.imag:+.5f}i (folded {mwg.fold(lam, bg.om).real:+.4f} {mwg.fold(lam, bg.om).imag:.4f}i); "
-                f"evolved one half echo: relative error {err:.1e} (bar 5e-3), fitted lambda {lamfit.real:+.5f} {lamfit.imag:+.5f}i, difference {abs(lamfit - lam):.1e} (bar 5e-3)")
+            mu = (np.vdot(W0, W1) + np.vdot(P0, P1)) / (np.vdot(W0, W0) + np.vdot(P0, P0)); fit = np.log(mu) / g.T; fit = fit - 2j * np.pi / g.T * np.round((fit - lam).imag / (2 * np.pi / g.T))
+            ok = err <= 5e-3 and abs(fit - lam) <= 5e-3; bad += not ok
+            say(f"  [{'ok' if ok else 'FAIL'}] D {D} l {l}: stored {re0:+.3f} {im0:.3f}i, pencil {lam.real:+.5f} {lam.imag:+.5f}i; evolved one half echo: relative error {err:.1e} (bar 5e-3), "
+                f"fitted lambda {fit.real:+.5f} {fit.imag:+.5f}i, difference {abs(fit - lam):.1e} (bar 5e-3)")
     say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
 
 
 XLO_RING = {3.2: 0.006, 3.3: 0.015, 3.4: 0.029}       # lowest x of the rays that stay (notes/LIGHT_RAYS.md section 3a)
+BAR = 0.01                                             # the leading Re lambda of the three checks against the run's
 
 
 def default_xmin(D, l):
-    """x_min where the wave of a ring is down by e^-24 from the lowest x the ring's rays reach; 0.01 for the states without a ring"""
+    """x_min where the wave of a ring is down by e^-24 from the lowest x the ring's rays reach, within [0.0015, 0.004]; 0.01 for the states without a ring"""
     k = min(XLO_RING, key=lambda d: abs(d - D))
-    return 0.01 if abs(k - D) > 0.01 else float(np.clip(XLO_RING[k] * np.exp(-24.0 / l), 0.0015, 0.01))
+    return 0.01 if abs(k - D) > 0.01 else float(np.clip(XLO_RING[k] * np.exp(-24.0 / l), 0.0015, 0.004))
+
+
+def regrid(Q, g, h):
+    """a basis on the grid g taken to the grid h (cubic splines in xi; below g's x_min the regular solution x^l)"""
+    from scipy.interpolate import CubicSpline
+    out = []
+    for F in (Q[:g.N], Q[g.N:]):
+        G = CubicSpline(g.xi, F)(np.maximum(h.xi, g.xi[0])); G *= np.exp(h.l * np.minimum(h.xi - g.xi[0], 0.0))[:, None]; out.append(G)
+    return np.vstack(out)
 
 
 def run_rates(path, l):
-    """one (state, l): the leading rates and where their eigenvectors sit; rows for the CSV"""
+    """one (state, l): the leading rates and where their eigenvectors sit, then the same from that subspace on a finer grid (dxi x 0.75), with half the time step and with x_min halved; rows for the CSV"""
     bg = Bg(path); xmin = float(kw["xmin"]) if "xmin" in kw else default_xmin(bg.D, l); dxi = float(kw["dxi"]) if "dxi" in kw else min(0.02, 0.38 / l); xs = float(kw["xs"]) if "xs" in kw else None
-    out, g = rates(bg, l, xmin, dxi, int(kw.get("order", 6)), float(kw.get("cfl", 0.8)), int(kw.get("B", 16)), int(kw.get("iters", 60)), float(kw.get("tol", 1e-5)), int(kw.get("seed", 1)),
-                   True, None, int(kw.get("nkeep", 6)), float(kw.get("diss", 5.0)), xs, float(kw.get("sig0", 50.0)))
+    order, cfl, B, diss, sig0 = int(kw.get("order", 6)), float(kw.get("cfl", 0.8)), int(kw.get("B", 16)), float(kw.get("diss", 5.0)), float(kw.get("sig0", 50.0))
+    opt = dict(order=order, B=B, iters=int(kw.get("iters", 60)), tol=float(kw.get("tol", 1e-5)), seed=int(kw.get("seed", 1)), nkeep=int(kw.get("nkeep", 4)), diss=diss, xs=xs, sig0=sig0)
+    out, g, Q = rates(bg, l, xmin, dxi, cfl=cfl, **opt); checks = []
+    for name, x_, d_, c_ in (("grid", xmin, 0.75 * dxi, cfl), ("dt", xmin, dxi, 0.5 * cfl), ("xmin", 0.5 * xmin, dxi, cfl)):
+        if "nochecks" in kw: checks.append(None); continue
+        h = Grid(bg, l, x_, d_, order, c_, diss, xs, sig0); o2, _, _ = rates(bg, l, g=h, start=regrid(Q, g, h), minit=4, **{**opt, "nkeep": B}); checks.append([complex(r["re"], r["im"]) for r in o2])
+        say(f"  check {name}: leading {checks[-1][0].real:+.5f} {checks[-1][0].imag:.4f}i against {out[0]['re']:+.5f} {out[0]['im']:.4f}i")
     rows = []
     for j, r in enumerate(out):
-        xp, xw = profile(g, r["vec"]); rows.append([f"{bg.D:.4g}", l, j + 1, f"{r['re']:.6f}", f"{r['im']:.6f}", f"{r['res']:.1e}", f"{xp:.4f}", f"{xw:.4f}", r["iters"], g.N, f"{g.h:.5f}", f"{g.x[0]:.4f}",
-                                                    g.nsteps, kw.get("diss", 5.0), kw.get("xs", ""), kw.get("sig0", 50.0), g.order, kw.get("B", 16), kw.get("seed", 1), kw.get("cfl", 0.8), mutate or ""])
-        say(f"  D {bg.D:.3f} l {l} rank {j + 1}: {r['re']:+.5f} {r['im']:+.4f}i  res {r['res']:.1e}  x(|W|x^(n/2)) {xp:.4f}  x(|W|) {xw:.4f}")
+        z = complex(r["re"], r["im"]); near = [None if c is None else min(c, key=lambda u: abs(u - z)) for c in checks]; dre = ["" if u is None else f"{u.real - z.real:.2e}" for u in near]
+        ok = "" if None in near else int(all(abs(u.real - z.real) <= BAR for u in near) and (j > 0 or all(c[0].real - z.real <= BAR for c in checks)))
+        xp, xw = profile(g, r["vec"]); rows.append([f"{bg.D:.4g}", l, j + 1, f"{r['re']:.6f}", f"{r['im']:.6f}", f"{r['res']:.1e}", *dre, ok, f"{xp:.4f}", f"{xw:.4f}", r["iters"], g.N, f"{g.h:.5f}", f"{g.x[0]:.4f}",
+                                                    g.nsteps, diss, kw.get("xs", ""), sig0, g.order, B, opt["seed"], cfl, mutate or ""])
+        say(f"  D {bg.D:.3f} l {l} rank {j + 1}: {r['re']:+.5f} {r['im']:+.4f}i  res {r['res']:.1e}  d(grid, dt, x_min) {' '.join(dre)}  ok {ok}  x(|W|x^(n/2)) {xp:.4f}  x(|W|) {xw:.4f}")
     return rows
 
 
-RATE_HEAD = ["D", "l", "rank", "re", "im_folded", "residual", "x_peak_energy", "x_peak_W", "iters", "N", "dxi", "xmin", "steps_half_echo", "diss", "xs", "sig0", "order", "B", "seed", "cfl", "mutate"]
+RATE_HEAD = ["D", "l", "rank", "re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "x_peak_energy", "x_peak_W", "iters", "N", "dxi", "xmin", "steps_half_echo", "diss", "xs",
+             "sig0", "order", "B", "seed", "cfl", "mutate"]
 
 
 def write_rows(rows, path, head):
@@ -314,22 +339,22 @@ def second(path, l):
     return rows
 
 
-def ring_phase(path, rings_csv, kind="stable"):
-    """the closed ray of a state over one half echo, from the point of light_rays_rings.csv, polished by Newton (light_rays.polish): the angle phi_T = 2 pi turns, the action integral
-    I = int (pi x' - h) dtau, the trace of the return map, theta (cos theta = trace / 2) or Lambda (cosh) per half echo, and T"""
+def ring_phase(path, rings_csv):
+    """the closed ray of the stable ring over one half echo, from the point of light_rays_rings.csv, polished by Newton (light_rays.polish): phi = the angle it advances, I = int (pi x' - h) dtau
+    (equal to -phi, h being of degree 1 in (pi, angular momentum)), Theta = the whole clockwise angle of the linearized flow in (x, pi), and T"""
     sys.argv = [sys.argv[0]] + [v for v in sys.argv[1:] if not v.startswith("--mutate")]; sys.path.insert(0, HERE); import light_rays as lr
     from scipy.integrate import solve_ivp
     b = lr.State(path); b.XLO = 0.002; name = os.path.basename(path)[:-4]; T = b.Delta / 2
-    row = [r for r in csv.DictReader(open(rings_csv)) if r["state"] == name and r["kind"] == kind][0]; z0 = np.array([float(row["x"]), float(row["y"])])
-    z, Phi, ang, res = lr.polish(b, 0.0, T, z0)
+    row = [r for r in csv.DictReader(open(rings_csv)) if r["state"] == name and r["kind"] == "stable"][0]; z0 = np.array([float(row["x"]), float(row["y"])])
+    z, M, _, res = lr.polish(b, 0.0, T, z0)
     def f(t, u):
-        x, y = u[0:1], u[1:2]; X, Yd, Ph, _ = lr.field_y(b, t, x, y); a, _, _, al, _, _ = b.eval(t, x); pi = y / x; S = np.sqrt(pi ** 2 / a ** 2 + 1 / x ** 2); h = x * pi + al * S
-        return np.concatenate([X, Yd, pi * X - h, Ph])
-    r = solve_ivp(f, (0.0, T), np.concatenate([z, [0.0, 0.0]]), method="DOP853", rtol=1e-12, atol=1e-13); I, phi = r.y[2, -1], r.y[3, -1]; tr = Phi[0, 0] + Phi[1, 1]
-    out = dict(x=z[0], y=z[1], I=I, phi=phi, trace=tr, T=T, n=b.n, resid=res, closed=float(np.abs(r.y[:2, -1] - z).max()))
-    if abs(tr) < 2: out["theta"] = float(np.arccos(tr / 2)); out["Lambda"] = 0.0
-    else: out["theta"] = 0.0; out["Lambda"] = float(np.arccosh(abs(tr) / 2) / T)
-    return out
+        x, y = u[0:1], u[1:2]; X, Yd, Ph, J = lr.field_y(b, t, x, y); a, _, _, al, _, _ = b.eval(t, x); pi = y / x; h = x * pi + al * np.sqrt(pi ** 2 / a ** 2 + 1 / x ** 2)
+        return np.concatenate([X, Yd, pi * X - h, Ph, (J[:, :, 0] @ u[4:].reshape(2, 2)).ravel()])
+    r = solve_ivp(f, (0.0, T), np.concatenate([z, [0.0, 0.0], np.eye(2).ravel()]), method="DOP853", rtol=1e-12, atol=1e-13, max_step=T / 800)
+    I, phi = r.y[2, -1], r.y[3, -1]; tr = M[0, 0] + M[1, 1]; assert abs(tr) < 2, ("the ring is not stable", tr)
+    ang = -np.unwrap(np.arctan2(r.y[[6, 7]], r.y[[4, 5]]), axis=1); vec = float((ang[:, -1] - ang[:, 0]).mean())          # clockwise angle of the two columns of the variational matrix
+    base = np.arccos(tr / 2); base = base if M[0, 1] > 0 else 2 * np.pi - base; Th = base + 2 * np.pi * np.round((vec - base) / (2 * np.pi))
+    return dict(x=z[0], y=z[1], I=I, phi=phi, trace=tr, Theta=float(Th), Theta_vectors=vec, T=T, n=b.n, resid=res)
 
 
 def plot(path, out):
