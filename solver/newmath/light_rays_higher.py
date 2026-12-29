@@ -20,7 +20,8 @@ return map and the existence of a closed ray do not depend on the gauge; the pla
                                                                           800 steps; exit 1 when the three differ by more than 2e-4 (--mutate=step reports the 200-step value, which must exit 1)
     light_rays_higher.py interp S1.rts S2.rts S3.rts --D=D --out=START.rts   the quadratic in D through three states, a start for `rtshoot newton`
     light_rays_higher.py merge CHUNK.csv ... --out=light_rays_higher_rings.csv   the rings CSVs of several scans, a ring found twice kept once
-    light_rays_higher.py mergeturns CHUNK.csv ... --out=light_rays_higher_turns.csv   the CSVs of `light_rays_check.py turns` with a solution column
+    light_rays_higher.py mergeturns CHUNK.csv ... --out=light_rays_higher_turns.csv   the CSVs of `light_rays_check.py turns` with a solution column; the same with the CSVs of
+                                                                          `caught` and --out=light_rays_higher_caught.csv
     light_rays_higher.py table CSV [--out=light_rays_higher.csv] [--mutate=flip]   the D interval where a pair appears, from rings CSVs
 
 SAMPLE.npz are the files of `sample`.  `light_rays_check.py turns|caught|rings` runs unchanged on them (it reads only rows 2 and 3, a and alpha = a c).  Float64 only; no 80-bit

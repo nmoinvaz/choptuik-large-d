@@ -107,3 +107,29 @@ with k by about 0.8 per step (D−2 = 1.99, 2.81, 3.56, 4.28, 5.40 for k = 1, 2,
 
 The comparison of the largest 2m/r^(n−1) and the smallest α/a at the center against D was to be made only if the lines
 fell together in D. They do not, so it is not made.
+
+## 4. Which solutions trap light at D = 4, 5 and 6 (*numerical evidence*)
+
+`light_rays_check.py caught` starts 4000 rays inside the cone and counts those still inside after 1, 2, 3, 5, … 60 half
+echoes (`light_rays_higher_caught.csv`; solution 1 from `light_rays_caught.csv`). A ray that stays for 60 half echoes
+would be trapped by a ring or a nearby orbit. Rays inside after 1, 2 and 3 half echoes:
+
+| solution | D | after 1 | after 2 | after 3 |
+|---|---|---|---|---|
+| 1 | 4 | 579 | 65 | 0 |
+| 1 | 5 | 296 | 9 | 0 |
+| 2 | 4.13125 | 219 | 0 | 0 |
+| 2 | 5.03125 | 215 | 0 | 0 |
+| 2 | 5.93125 | 246 | 0 | 0 |
+| 3 | 4 | 274 | 7 | 0 |
+| 3 | 5 | 274 | 0 | 0 |
+| 3 | 6 | 309 | 0 | 0 |
+| 4 | 5 | 324 | 38 | 0 |
+| 4 | 6 | 215 | 19 | 0 |
+
+**No solution traps light at D = 4, 5 or 6**: no ray of the 4000 is inside after 3 half echoes, in any state. Solution 2
+has states at D = 3.93, 4.13, 5.03, 5.93 (the whole numbers 4, 5 and 6 are not on its grid; D ≡ 0.03125 mod 0.1), so
+"D = 4" means 4.13125 there and the others are 1 % off the whole number. Solution 1 at D = 6 has no stored row and
+was not run. Solution 4 keeps more rays at the second half echo (38 at D = 5) than solutions 2 and 3, which is the
+order of their most turns (2.41 for solution 4 at D = 5, 1.81 for solution 3).
+
