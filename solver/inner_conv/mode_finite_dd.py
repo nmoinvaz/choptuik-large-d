@@ -9,7 +9,9 @@ g of T = A^T, which is what multidouble's HessenbergCLu wants (nonzero from the 
 
     mode_finite_dd.py build STATE --J= --M= --out=DIR [--frac=0.85 | --s=] [--procs=N] [--chunk=8]       A of the block, as DIR/T_<g>.npy and DIR/meta.json
     mode_finite_dd.py check [STATE] [--J=--M=] [--mutate=term|f64]                                       A against mode_finite.py's float64 operator, a flint-exact one, the known vectors
-    mode_finite_dd.py spectrum DIR [--starts=FILE | --around=re+imj,...] [--walk=0.25,0.125]            roots (Newton on the eigenpair, dd residual), known modes, winding
+    mode_finite_dd.py spectrum DIR [--list=FILE.json] [--shifts=re+imj,...] [--count=4] [--procs=N] [--walk=0.25,0.125] [--out=FILE.json]
+                                                                                                         roots (Arnoldi shifts, Newton on the eigenpair, dd residual), known modes, winding
+    mode_finite_dd.py csv FILE.json ... --out=FILE.csv                                                   the spectrum files as rows
 """
 import hashlib
 import json
@@ -797,7 +799,29 @@ def main():
                 dedup.append(z)
         spectrum(folder, dedup, procs, int(kw.get("count", 4)), int(kw.get("basis", 40)), [float(v) for v in kw["walk"].split(",")] if "walk" in kw else (), kw.get("out"))
         return 0
+    if cmd == "csv":
+        return write_csv(argv[1:], kw["out"])
     print(__doc__); return 2
+
+
+CSV_COLUMNS = ["solution", "D", "J", "M", "position", "Re", "Im", "known_0", "known_1", "winding", "state_sha"]
+
+
+def write_csv(files, out):
+    """one row per root of each spectrum file, in the order of its list"""
+    import csv
+    rows = []
+    for f in files:
+        d = json.load(open(f)); m = d["meta"]; wd = d["winding"]
+        wnd = "" if not wd else min(wd.items(), key=lambda kv: float(kv[0]))[1][0]
+        for i, (re, im) in enumerate(d["list"]):
+            rows.append([m["name"].split("_")[0][1:], m["D"], m["J"], m["M"], i, f"{re:.17g}", f"{im:.17g}", f"{d['known']['0.0']:.3e}", f"{d['known']['1.0']:.3e}",
+                         "" if wnd == "" else f"{wnd:.4f}", m["sha"][:16]])
+    rows.sort(key=lambda r: (int(r[0]), -float(r[1]), -int(r[2]) * int(r[3]), int(r[4])))
+    with open(out, "w", newline="") as fh:
+        wr = csv.writer(fh); wr.writerow(CSV_COLUMNS); wr.writerows(rows)
+    say(f"wrote {out}: {len(rows)} rows from {len(files)} files")
+    return 0
 
 
 if __name__ == "__main__":
