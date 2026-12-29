@@ -550,7 +550,7 @@ def manufactured():
     w = 2
     c = sp.exp(x ** 2 * (sp.Rational(3, 10) + sp.cos(w * tau) / 10)) / 2
     a = 1 + x ** 2 * (sp.Rational(1, 5) + sp.sin(w * tau) / 20) - x ** 4 / 17
-    ph = sp.sin(tau) * (x ** 2 / 3 + x ** 4 / 11) + sp.cos(tau) / 5
+    ph = sp.sin(w * tau) * (x ** 2 / 3 + x ** 4 / 11) + sp.cos(w * tau) / 5
     return tau, x, c, a, ph
 
 
@@ -761,13 +761,13 @@ def cmd_mms():
         dn = {k: sp.lambdify((tau, x), e, "numpy")(tau0, xs) * np.ones_like(xs) for k, e in d.items()}
         v = {k: bg.fn[k](tau0, xs) * np.ones_like(xs) for k in bg.fn if "_" in k}
         cn, an = bg.fn["c"](tau0, xs), bg.fn["a"](tau0, xs)
-        # exact operator G_f = sum coefficient x derivative; the solver solves G = 0, so d_tau Pi(solver) = d_tau Pi(manufactured) - c a^2 G
+        # exact operator G_f = sum coefficient x derivative = (-D Pi - k Pi + source) / (c a^2), so d_tau Pi(solver) = d_tau Pi(manufactured) + c a^2 G
         Gop = []
         for f in FIELDS:
             ev = right.ev(f, xs, n - 1, l * (l + n - 1), {k: a_[None, :] for k, a_ in v.items()})
             Gop.append(sum(arr[0] * dn[key] for key, arr in ev.items()))
         want_u = np.stack([sp.lambdify((tau, x), sp.diff(U[f], tau), "numpy")(tau0, xs) * np.ones_like(xs) for f in FIELDS])
-        want_w = np.stack([sp.lambdify((tau, x), sp.diff(Pi[f], tau), "numpy")(tau0, xs) * np.ones_like(xs) - cn * an ** 2 * Gop[i] for i, f in enumerate(FIELDS)])
+        want_w = np.stack([sp.lambdify((tau, x), sp.diff(Pi[f], tau), "numpy")(tau0, xs) * np.ones_like(xs) + cn * an ** 2 * Gop[i] for i, f in enumerate(FIELDS)])
         u0 = np.stack([sp.lambdify((tau, x), U[f], "numpy")(tau0, xs) * np.ones_like(xs) for f in FIELDS])[..., None]
         w0 = np.stack([sp.lambdify((tau, x), Pi[f], "numpy")(tau0, xs) * np.ones_like(xs) for f in FIELDS])[..., None]
         dU, dW = g.rhs(g.coeffs(np.array([tau0]))[0], u0, w0)
