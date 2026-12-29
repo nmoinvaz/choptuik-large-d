@@ -17,7 +17,7 @@ return map and the existence of a closed ray do not depend on the gauge; the pla
     light_rays_higher.py samplelog STATE.npz ... --out=DIR [--Nq=160] [--over=2] [--cache=DIR]   a state of the log-radius solver (one block or Chebyshev pieces, solver/inner_conv/
                                                                           log_colloc.py, log_chain.py) in the same frame; the columns are 2 G over for G lines.  Below D = 6 use --Nq=640
     light_rays_higher.py polish SAMPLE.npz [--out=CSV] [--mutate=step]    the most turns of a ray, refined by Nelder-Mead from the best ray of `light_rays_check.py turns` at 200, 400 and
-                                                                          800 steps; exit 1 when the three differ by more than 2e-4 (--mutate=step reports the 200-step value, which must exit 1)
+                                                                          800 steps; exit 1 when the three differ by more than 2e-4 (--mutate=step uses 25, 50 and 100 steps, which must exit 1)
     light_rays_higher.py interp S1.rts S2.rts S3.rts --D=D --out=START.rts   the quadratic in D through three states, a start for `rtshoot newton`
     light_rays_higher.py merge CHUNK.csv ... --out=light_rays_higher_rings.csv   the rings CSVs of several scans, a ring found twice kept once
     light_rays_higher.py mergeturns CHUNK.csv ... --out=light_rays_higher_turns.csv   the CSVs of `light_rays_check.py turns` with a solution column; the same with the CSVs of
@@ -164,10 +164,10 @@ def load_check():
 def cmd_polish():
     """light_rays_higher.py polish SAMPLE.npz ... [--out=CSV] [--mutate=step]: the most turns of a ray, to 1e-4.  light_rays_check.py's `turns` takes the best ray of a grid zoomed in seven times and
     reports it at the steps of its levels, which moves by 1e-3 from level to level; here that ray is the start of Nelder-Mead on (log aim, phase) at 200 and then at 400 steps per half echo, from the
-    ray's aim and phase, and the value at 800 steps is the answer (the three must agree within 2e-4: the step has converged).  --mutate=step reports the 200-step value as the answer, and the
+    ray's aim and phase, and the value at 800 steps is the answer (the three must agree within 2e-4: the step has converged).  --mutate=step uses 25, 50 and 100 steps, and the
     check of the three must exit 1"""
     from scipy.optimize import minimize
-    K = load_check(); rows = []; bad = False
+    K = load_check(); rows = []; bad = False; S3 = (25, 50, 100) if MUT == "step" else (200, 400, 800)
     for f in ARGS[1:]:
         b = K.state(f); name = os.path.basename(f)[:-4]
         row = K.most_turns(f)[1]; aim0, ph0 = float(row[-2]), float(row[-1]); x0 = 0.995
@@ -177,11 +177,11 @@ def cmd_polish():
                 return 0.0
             return float(K.turns(b, np.array([x0]), np.array([np.pi - aim]), np.array([ph * 2 * b["T"]]), steps)[0])
         v = np.array([np.log(aim0), ph0])
-        for st in (200, 400):
+        for st in S3[:2]:
             v = minimize(lambda w: -val(w, st), v, method="Nelder-Mead", options=dict(xatol=1e-9, fatol=1e-10, maxiter=400)).x
-        vals = [val(v, st) for st in (200, 400, 800)]; spread = max(vals) - min(vals); ans = vals[0] if MUT == "step" else vals[2]
+        vals = [val(v, st) for st in S3]; spread = max(vals) - min(vals); ans = vals[2]
         ok = spread < 2e-4; bad |= not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {name}: most turns {ans:.5f} at aim {np.exp(v[0]):.3e} phase {v[1] % 1:.4f}; at 200, 400, 800 steps {vals[0]:.5f} {vals[1]:.5f} {vals[2]:.5f}, spread {spread:.1e} (bar 2e-4)", flush=True)
+        print(f"{'ok  ' if ok else 'FAIL'} {name}: most turns {ans:.5f} at aim {np.exp(v[0]):.3e} phase {v[1] % 1:.4f}; at {S3[0]}, {S3[1]}, {S3[2]} steps {vals[0]:.5f} {vals[1]:.5f} {vals[2]:.5f}, spread {spread:.1e} (bar 2e-4)", flush=True)
         rows.append([name, f"{b['D']:g}", f"{ans:.6f}", f"{vals[0]:.6f}", f"{vals[1]:.6f}", f"{vals[2]:.6f}", f"{np.exp(v[0]):.6e}", f"{v[1] % 1:.5f}"])
     if "out" in KW:
         with open(KW["out"], "w", newline="") as h:

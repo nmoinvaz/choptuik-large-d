@@ -10,7 +10,8 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 ring at any scanned D above, up to 5.93 and 8.5. Solution 4 has no ring at any of the 22 D from 5 to 16 that we scanned,
 and solution 6 has none at D = 7.4. Solution 1 ends between D = 3.3 and 3.5 (LIGHT_RAYS.md section 3a). The most turns
 of a ray by D do not fall together, in D or in k/(D−2) (section 3): the spread over solutions 1 to 4 at the same turns
-is 39 % in D and 64 % in k/(D−2) (medians), so D is the closer, and neither is a collapse.
+is 38.9 % in D
+and 63.5 % in k/(D−2) (medians), so D is the closer, and neither is a collapse.
 
 | k | last D with a ring | first D scanned with none | k/(D−2) there | x_cone there |
 |---|---|---|---|---|
@@ -127,9 +128,17 @@ would be trapped by a ring or a nearby orbit. Rays inside after 1, 2 and 3 half 
 | 4 | 5 | 324 | 38 | 0 |
 | 4 | 6 | 215 | 19 | 0 |
 
-**No solution traps light at D = 4, 5 or 6**: no ray of the 4000 is inside after 3 half echoes, in any state. Solution 2
-has states at D = 3.93, 4.13, 5.03, 5.93 (the whole numbers 4, 5 and 6 are not on its grid; D ≡ 0.03125 mod 0.1), so
-"D = 4" means 4.13125 there and the others are 1 % off the whole number. Solution 1 at D = 6 has no stored row and
-was not run. Solution 4 keeps more rays at the second half echo (38 at D = 5) than solutions 2 and 3, which is the
-order of their most turns (2.41 for solution 4 at D = 5, 1.81 for solution 3).
+**No solution traps light at D = 4, 5 or 6**: no ray of the 4000 is inside after 3 half echoes, in any state. Solution
+2's grid is D = 3.93125 + 0.1 m, so D = 4, 5 and 6 stand for 4.13125, 5.03125 and 5.93125 there (3.3 %, 0.6 % and 1.2 %
+off). Solution 1 at D = 6 has no stored row and was not run. Solution 4 keeps more rays at the second half echo (38 at D
+= 5) than solutions 2 and 3, which is the order of their most turns (2.41 for solution 4 at D = 5, 1.81 for solution 3).
+
+## 5. The figure
+
+[light_rays_higher.svg](../solver/newmath/light_rays_higher.svg) (made by `plot_light_rings_higher.py`) shows three rays
+through each of solutions 1 to 4 at D = 5 (5.03125 for solution 2), where the rings are found, and the most turns of a
+ray against D and against k/(D−2), one line and one color per solution (solution 6 is one dot). The ring panel is
+drawn from `light_rays_higher_rings.csv` and `light_rays_rings.csv`, the lines from `light_rays_higher_turns.csv` and
+`light_rays_turns.csv`. `plot_light_rings_higher.py --check` reads the SVG back and exits 0 (220 dots, smallest 8 px, 49
+ring dots, 150 turn dots, five colors); with `--mutate=small` (3 px dots) it exits 1.
 
