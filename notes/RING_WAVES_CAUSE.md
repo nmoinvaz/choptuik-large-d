@@ -22,6 +22,9 @@ was written in `forecast.md` of the raw folder before its run, and section 8 sco
   D = 3.5 two of six averages have an extremum of V and four have none, and at D = 3.55 only the two log means do, so
   "a ring on average at D = 3.5" is not a result. The real ring pair is gone between D = 3.45 and 3.475, so
   D = 3.475 to 3.55 is growth with no real ring, for which the flux against the leak is the only account tested here.
+- Moment by moment, the sign of the rate also depends on the weight (section 10): at D = 3.5, l = 4 the three weights
+  agree on gain at 50 of 96 moments of the half echo and disagree at 46, and the lag of the loss behind the closed spell
+  is 0.19 to 0.78 of the half echo against a light travel time of 0.47.
 
 ![Feed, flux, leak and rings against D](../solver/newmath/ring_waves_cause.svg)
 
@@ -374,3 +377,143 @@ Each command runs from `solver/newmath` with `~/Source/venv-1326k/bin/python`; t
 Regenerate: `python3 solver/newmath/ring_waves_cause.py tables` (exit 0; the file bars are the sum rule 1e-3, the second
 method 1e-2, the harmonic counts 1e-2, the half-echo trace 1e-5, and nq 240 against 400 within 1e-4);
 `python3 solver/newmath/plot_ring_waves_cause.py --check` for the picture.
+
+## 10. When in the half echo the wave gains and loses (#1335)
+
+Code `solver/newmath/ring_waves_pulse.py` and `plot_ring_waves_pulse.py`; tables `ring_waves_pulse.csv`,
+`ring_waves_pulse_spells.csv` and `ring_waves_pulse_series.csv` (the 97 moments of every run); raw output in
+`I1335-pulse-dh370/`, round `r4/` (the rounds before it are void, see its README). `ring_waves_cause.py energy
+--series=` writes, at every whole time step of the half echo, each term of the energy identity over the energy E for
+the weights x⁰ (c xᵖ with p = 0), 1 (E = ∫ xⁿ G dx) and x⁻ⁿ (E = ∫ G dx). The identity has one more term than section 1
+lists: the energy does not vanish at the inner edge, so every weight has −u F at x_min (`inner`). Without it the weight
+x⁰ missed the pointwise rate by 1.3×10⁻² at D = 3.45, l = 2 in an earlier round.
+
+![When in the half echo a wave gains and loses, D 3.5, l = 4](../solver/newmath/ring_waves_pulse.svg)
+
+**Verdict** (*numerical evidence*, D = 3.4 to 3.8, l = 2, 4, 8, the same states and grids as section 2).
+
+- Only the mean over the half echo is fixed. For each weight the mean of d ln E/dτ is 2 Re λ to 5×10⁻⁴ (the check
+  below), but the rate at a moment is not: at D = 3.5, l = 4 the three weights agree on the sign at 50 of 96 moments
+  (all gain), and disagree at 46. So "the wave gains here and loses there" is a statement about a weight, as the split
+  of feed and flux is (section 1). Where the three agree, the table below gives real gain and real loss; the rest is
+  disputed.
+- The real gain falls and the real loss rises with D, as the mean does: l = 4 has real gain at 0.66 of the moments at
+  D = 3.4 and none at 3.8, where all the moments are real loss. At D = 3.5 there is real gain and no real loss for
+  l = 4 and 8; l = 2 has 0.17 real loss.
+- The flux does not lag the closed spell by the travel time of light. The travel time from x = 0.1 to 1 is 0.465 to
+  0.472 T at every D. The measured lag of the loss behind the closed spell is 0.50 to 0.78 T for p = 0, 0.25 to 0.62 T
+  for the weight 1 and 0.19 to 0.40 T for x⁻ⁿ, so it moves with the weight and with D; within 0.10 T of the travel time
+  at 2, 8 and 2 of 18 runs. The correlation behind each lag is 0.64 to 0.92.
+- The share of the loss that falls into the closed spell moved by the travel time depends on the weight. For p = 0 it is
+  about the share of time (0.23 to 0.55 against 0.27 to 0.47); for the weight 1 it is above the share of time at every
+  D and l, and for x⁻ⁿ it is 0.5 to 1.05. Including the whole stretch from the start of the spell to its end plus the
+  travel time, p = 0 puts 0.59 to 0.94 of the loss into 0.74 to 0.94 of the time. No weight-free statement about where
+  the loss falls is made here.
+
+*Names.* The closed spell is the moment range where the V of section 3, frozen at that moment, has no minimum in
+0.01 < x < 1, so light cannot circle ("nowell"); the open spell ("well") is its complement. At D = 3.5 the closed spell
+runs from 0.377 to 0.697 of the half echo (τ = 0 at the start of the saved state); another program has "about 0.39 to
+0.69". Both spells are in `ring_waves_pulse_spells.csv`; the tables below use the closed one. A share is the integral of
+the loss over the window divided by the integral over the half echo; the loss is −(flux + transport + inner) and the
+gain is the feed (`vol` + `dc_t` + `dc_x` + `da_t` + `da_x` + `dw_t`), so rate = gain − loss. A share above 1 means the
+loss outside the window is negative there.
+
+*Travel time.* A ray launched at a moment of the closed spell from x = 0.1 follows dx/dτ = x + c on the background of
+that moment and the later ones; the table gives the mean of the time to x = 1 over the launches in the spell, in
+fractions of T (0.52 to 0.54 for the open spell). The lag is the lag of the peak of the cyclic cross correlation of the
+spell's 0/1 indicator with the loss, with a parabola through the peak, in fractions of T. The shifted spell is the
+closed spell moved by the travel time; the extended spell runs from its start to its end plus the travel time.
+
+Lag against travel time:
+
+| D | l | light travel x 0.1 to 1 | delay p = 0 | delay weight 1 | delay weight x^-n |
+|---|---|---|---|---|---|
+| 3.4 | 2 | 0.472 | 0.679 | 0.261 | 0.190 |
+| 3.4 | 4 | 0.472 | 0.781 | 0.259 | 0.203 |
+| 3.4 | 8 | 0.472 | 0.499 | 0.252 | 0.210 |
+| 3.45 | 2 | 0.468 | 0.655 | 0.297 | 0.213 |
+| 3.45 | 4 | 0.468 | 0.725 | 0.289 | 0.226 |
+| 3.45 | 8 | 0.468 | 0.497 | 0.292 | 0.238 |
+| 3.5 | 2 | 0.466 | 0.641 | 0.367 | 0.231 |
+| 3.5 | 4 | 0.466 | 0.696 | 0.339 | 0.247 |
+| 3.5 | 8 | 0.466 | 0.752 | 0.339 | 0.264 |
+| 3.55 | 2 | 0.465 | 0.626 | 0.441 | 0.248 |
+| 3.55 | 4 | 0.465 | 0.673 | 0.478 | 0.265 |
+| 3.55 | 8 | 0.465 | 0.722 | 0.539 | 0.287 |
+| 3.6 | 2 | 0.465 | 0.624 | 0.482 | 0.275 |
+| 3.6 | 4 | 0.465 | 0.665 | 0.542 | 0.294 |
+| 3.6 | 8 | 0.465 | 0.708 | 0.624 | 0.324 |
+| 3.8 | 2 | 0.470 | 0.602 | 0.527 | 0.344 |
+| 3.8 | 4 | 0.470 | 0.627 | 0.580 | 0.372 |
+| 3.8 | 8 | 0.470 | 0.573 | 0.543 | 0.400 |
+
+Share of the total loss in the shifted spell and in the extended spell, against their shares of the time:
+
+| D | l | closed spell, share of time | loss in the shifted spell, p = 0 / 1 / x^-n | extended spell, share of time | loss in the extended spell, p = 0 / 1 / x^-n |
+|---|---|---|---|---|---|
+| 3.4 | 2 | 0.273 | 0.28 / 0.40 / 0.61 | 0.744 | 0.59 / 0.88 / 1.09 |
+| 3.4 | 4 | 0.273 | 0.23 / 0.45 / 0.74 | 0.744 | 0.66 / 0.97 / 1.24 |
+| 3.4 | 8 | 0.273 | 0.44 / 0.56 / 1.05 | 0.744 | 0.82 / 1.13 / 1.56 |
+| 3.45 | 2 | 0.296 | 0.33 / 0.41 / 0.56 | 0.764 | 0.65 / 0.83 / 0.97 |
+| 3.45 | 4 | 0.296 | 0.27 / 0.42 / 0.60 | 0.764 | 0.65 / 0.86 / 1.02 |
+| 3.45 | 8 | 0.296 | 0.32 / 0.46 / 0.67 | 0.764 | 0.75 / 0.91 / 1.07 |
+| 3.5 | 2 | 0.320 | 0.37 / 0.43 / 0.55 | 0.786 | 0.70 / 0.81 / 0.92 |
+| 3.5 | 4 | 0.320 | 0.32 / 0.42 / 0.55 | 0.786 | 0.68 / 0.81 / 0.93 |
+| 3.5 | 8 | 0.320 | 0.30 / 0.41 / 0.55 | 0.786 | 0.72 / 0.82 / 0.93 |
+| 3.55 | 2 | 0.345 | 0.41 / 0.45 / 0.55 | 0.810 | 0.74 / 0.82 / 0.90 |
+| 3.55 | 4 | 0.345 | 0.36 / 0.43 / 0.53 | 0.810 | 0.73 / 0.81 / 0.90 |
+| 3.55 | 8 | 0.345 | 0.33 / 0.40 / 0.51 | 0.810 | 0.74 / 0.79 / 0.88 |
+| 3.6 | 2 | 0.370 | 0.44 / 0.47 / 0.56 | 0.835 | 0.78 / 0.83 / 0.90 |
+| 3.6 | 4 | 0.370 | 0.40 / 0.45 / 0.53 | 0.835 | 0.77 / 0.82 / 0.89 |
+| 3.6 | 8 | 0.370 | 0.37 / 0.41 / 0.50 | 0.835 | 0.78 / 0.80 / 0.87 |
+| 3.8 | 2 | 0.474 | 0.54 / 0.56 / 0.63 | 0.943 | 0.93 / 0.94 / 0.95 |
+| 3.8 | 4 | 0.474 | 0.53 / 0.54 / 0.59 | 0.943 | 0.93 / 0.94 / 0.95 |
+| 3.8 | 8 | 0.474 | 0.55 / 0.55 / 0.56 | 0.943 | 0.94 / 0.94 / 0.95 |
+
+Mean rate and the moments where all three weights agree in sign (the fractions are of the 96 moments):
+
+| D | l | 2 Re lambda | mean rate p = 0 / 1 / x^-n | real gain | real loss | disputed |
+|---|---|---|---|---|---|---|
+| 3.4 | 2 | +0.6527 | +0.6527 / +0.6527 / +0.6527 | 0.562 | 0.000 | 0.438 |
+| 3.4 | 4 | +0.9463 | +0.9463 / +0.9463 / +0.9463 | 0.656 | 0.000 | 0.344 |
+| 3.4 | 8 | +1.2109 | +1.2109 / +1.2109 / +1.2109 | 0.719 | 0.000 | 0.281 |
+| 3.45 | 2 | +0.4262 | +0.4262 / +0.4261 / +0.4262 | 0.521 | 0.000 | 0.479 |
+| 3.45 | 4 | +0.6270 | +0.6269 / +0.6269 / +0.6269 | 0.594 | 0.000 | 0.406 |
+| 3.45 | 8 | +0.8132 | +0.8132 / +0.8131 / +0.8132 | 0.656 | 0.000 | 0.344 |
+| 3.5 | 2 | +0.2089 | +0.2089 / +0.2089 / +0.2091 | 0.406 | 0.167 | 0.427 |
+| 3.5 | 4 | +0.2780 | +0.2780 / +0.2780 / +0.2781 | 0.521 | 0.000 | 0.479 |
+| 3.5 | 8 | +0.2548 | +0.2548 / +0.2548 / +0.2549 | 0.521 | 0.000 | 0.479 |
+| 3.55 | 2 | +0.0043 | +0.0044 / +0.0043 / +0.0048 | 0.292 | 0.385 | 0.323 |
+| 3.55 | 4 | -0.0715 | -0.0714 / -0.0715 / -0.0712 | 0.094 | 0.385 | 0.521 |
+| 3.55 | 8 | -0.3564 | -0.3563 / -0.3564 / -0.3561 | 0.000 | 0.510 | 0.490 |
+| 3.6 | 2 | -0.1861 | -0.1861 / -0.1861 / -0.1860 | 0.073 | 0.469 | 0.458 |
+| 3.6 | 4 | -0.4088 | -0.4088 / -0.4088 / -0.4088 | 0.042 | 0.531 | 0.427 |
+| 3.6 | 8 | -0.9608 | -0.9608 / -0.9608 / -0.9608 | 0.000 | 0.823 | 0.177 |
+| 3.8 | 2 | -0.8136 | -0.8136 / -0.8136 / -0.8136 | 0.000 | 0.750 | 0.250 |
+| 3.8 | 4 | -1.5365 | -1.5365 / -1.5365 / -1.5365 | 0.000 | 1.000 | 0.000 |
+| 3.8 | 8 | -2.4504 | -2.4504 / -2.4504 / -2.4504 | 0.000 | 1.000 | 0.000 |
+
+**Forecasts scored** (written in `forecast.md` of the raw folder before the runs).
+
+| forecast | result | score |
+|---|---|---|
+| the lag is within 0.10 T of the travel time at 14 of 18 runs | 2 (p = 0), 8 (weight 1), 2 (x⁻ⁿ) of 18 | refuted |
+| the loss share of the window exceeds its time share at 14 of 18 | shifted spell 12, 18, 18; extended spell 1, 10, 18 (p = 0, 1, x⁻ⁿ) | met for the weights 1 and x⁻ⁿ in the shifted spell; refuted for p = 0 there (12) and for p = 0 and 1 in the extended spell |
+| the three weights agree in sign at more than 70 % of the moments | 5 of 18 runs (agreement 0.48 to 1.00 of the moments) | refuted |
+
+**Checks.** Each command runs from `solver/newmath` with `~/Source/venv-1326k/bin/python`; logs in `r4/logs/` of the raw
+folder. The bars were set before the runs: the sum over the half echo 1e-3, the table 1e-3, the pointwise rate 1e-2.
+
+| command | exit | decisive line |
+|---|---|---|
+| `ring_waves_pulse.py planted` | 0 | spell finder 0 of 200 differ, ray 1.9e-6, lag 16.397 for 16.4, window share exact, FFT rate 4.6e-14 |
+| `planted --mutate=wrongdv` / `wrongray` / `lag` / `nofft` | 1 each | 1 FAILED |
+| `run` (18 runs) | 0 | PASS; sum gap at most 4.6e-4, table gap 5e-7, pointwise miss at most 1.9e-4 |
+| `run --mutate=signflux` / `notrans` | 1 / 1 | 18 FAILED each |
+| `ring_waves_cause.py identity` / `--mutate=noinner` | 0 / 1 | PASS / FAILED |
+| `plot_ring_waves_pulse.py --check` / `--mutate=shift` | 0 / 1 | is current / DIFFERS |
+
+Regenerate: `ring_waves_cause.py energy ... --series=` per (D, l) (the commands are in `r4/jobs/energy.txt`), then
+`ring_waves_pulse.py merge ring_waves_pulse_series.csv series_*.csv` and `ring_waves_pulse.py run
+ring_waves_pulse_series.csv ring_waves_cause_energy.csv <bg dir> --csv=ring_waves_pulse.csv
+--spells=ring_waves_pulse_spells.csv` (it appends, so start from empty files).
