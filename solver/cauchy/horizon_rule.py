@@ -254,6 +254,7 @@ def fit_a2(rows):
 
 
 W_C, W_W = 2.95, 0.10
+ANGLE_TOL = 3.5
 
 
 def fit2(rows):
@@ -437,7 +438,7 @@ def dips(model=1):
 
 
 def planted(model=1):
-    """cases from the stored cone features with A and B made by the rule with known constants and 2% noise: the fit must give them back"""
+    """cases from the stored cone features with A and B made by the rule with known constants and 2% noise (2 degrees on f): the fit must give them back, the angles within ANGLE_TOL (3 standard errors of a median of 5 values), the rest within 5%"""
     rng = np.random.default_rng(1332)
     truth = dict(d=0.17, k=6e-5, q3=2.45, f0=33.0) if model == 1 else dict(d=0.17, k=6e-5, q3=2.45, f_lo=20.0, f_hi=50.0)
     rows = []
@@ -475,12 +476,16 @@ def check(argv):
     for model in (1, 2):
         truth, got, err = planted(model)
         if mutate == "plant":
-            got = {**got, "q3": got["q3"] * 1.05}
-            err["q3"] = 0.05
+            got = {**got, "q3": got["q3"] * 1.06}
         for k in truth:
-            good = err[k] < 0.05
+            if k.startswith("f"):
+                good = abs(got[k] - truth[k]) < ANGLE_TOL
+                print(f"R{model} planted {k}: truth {truth[k]:g}, fit {got[k]:.5g}, error {abs(got[k] - truth[k]):.2g} deg {'ok' if good else 'FAIL'}")
+            else:
+                e = abs(got[k] - truth[k]) / truth[k]
+                good = e < 0.05
+                print(f"R{model} planted {k}: truth {truth[k]:g}, fit {got[k]:.5g}, relative error {e:.2g} {'ok' if good else 'FAIL'}")
             ok &= good
-            print(f"R{model} planted {k}: truth {truth[k]:g}, fit {got[k]:.5g}, relative error {err[k]:.2g} {'ok' if good else 'FAIL'}")
     rows = ab_rows()
     if mutate == "stale":
         next(r for r in rows if int(r["solution"]) in FIT_SOLS and float(r["D"]) >= DMIN)["abs_A"] *= 2

@@ -1,9 +1,9 @@
 name,value,what
-d,0.30597182,"shift of omega in exp(-pi (omega + d)), fit"
-k,5.6333398e-05,"level of the saturated part of |A| / |m1|, fit"
-q3,2.2456353,"|B| = |m3| exp(-pi q3), mean"
-f0,18.584806,"arg(B / A) - chi in degrees, mean"
-n,11,cases fitted
-rms_lnA,0.51727705,rms of ln|A| over the fitted cases
-spread_q3,0.089172004,"standard deviation of the cases' q3 (a spread over cases, not an error of the mean)"
-spread_f0,47.857564,standard deviation of the cases' f in degrees (a spread over cases)
+d,0.30581216,"shift of omega in exp(-pi (omega + d)), fit"
+k,5.634424e-05,"level of the saturated part of |A| / |m1|, fit"
+q3,2.2604221,"|B| = |m3| exp(-pi q3), mean"
+f0,21.328353,"arg(B / A) - chi in degrees, mean"
+n,12,cases fitted
+rms_lnA,0.49525613,rms of ln|A| over the fitted cases
+spread_q3,0.098458922,"standard deviation of the cases' q3 (a spread over cases, not an error of the mean)"
+spread_f0,46.7149,standard deviation of the cases' f in degrees (a spread over cases)
