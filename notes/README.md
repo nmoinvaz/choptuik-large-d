@@ -116,6 +116,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODE_ZEROS.md](MODE_ZEROS.md) | do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13) |
 | [MULTIDOUBLE_AUDIT.md](MULTIDOUBLE_AUDIT.md) | What of hp could move into multidouble (audit of 2026-11-04) |
 | [NEAR_SECOND.md](NEAR_SECOND.md) | can a collapse be evolved near the second echoing solution? (#1331, step 1) |
+| [NEAR_SECOND_NULL.md](NEAR_SECOND_NULL.md) | does data near solution 2 end on solution 1? Outgoing null cones at D = 12 (#1331) |
 | [NEG_N.md](NEG_N.md) | Form S at negative n = D − 2 (#1107) |
 | [NEW_MATH.md](NEW_MATH.md) | Mathematics from our own equations and data: a running notebook (#1326, #361) |
 | [NO_ECHO_EVERY_D_FORMULA_review.md](NO_ECHO_EVERY_D_FORMULA_review.md) | Review of the echo-free formula at every D (#1326) |
