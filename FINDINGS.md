@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-66 discovery · 802 result · 114 negative · 130 correction · 8 retraction · 70 superseded
+66 discovery · 803 result · 114 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -79,6 +79,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1274"></a>F1274 | 2026-12-29 | Solutions 4, 6 and 11 are solved lower, to D 5, 7.6 and 21 (periods 11.169551, 8.532258, 3.842381), each on two grids and with two numbers of harmonics, and each comes back from a start moved off. The one formula (E010) misses the points solved since its fit by 0.040% (6 at 7.6), 0.021% (6 at 7.8), 0.006% (11 at 21.5) and 0.003% (11 at 21). | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1273"></a>F1273 | 2026-12-29 | Solution 15's period at D 58.79, 53.97, 50.68 and 48 agrees with the one formula (E010) to 0.01%, at two of the four D outside its fit, while the period law is 0.47 to 0.73% high. None of the four is converged to 1e-6 in the harmonics: 57 are short by 6.5e-3 at D 48, and 69 to 81 still moves the period by 6e-5. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1272"></a>F1272 | 2026-12-29 | Echoing solution 110 at infinite D is solved: period 0.390708678795. Eight more harmonics move it by 2.1e-9 and 20 more powers by 3.3e-27; the phase of the center gives the number 110.002. The forecast stored before the solve, 0.390738, is 0.0075% high. It took 9.8 hours on 4 threads and 6.8 GB. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1271"></a>F1271 | 2026-12-29 | Continuing a stored solution to lower D on 60 powers of the series can settle on a state whose period is wrong by up to 7e-2 at D 28 (solution 3) while its residual looks small. Only the period against the table shows it, so mode_finite.py refuses a state whose period is more than 1e-6 off its row. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
