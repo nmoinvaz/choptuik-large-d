@@ -8,6 +8,8 @@
                                                                 every solved dot against its averaged and corrected tone (solutions 2 to 11 from
                                                                 solver/inner_conv/data/mode_field.csv, 12 and 15 from chain_high.csv, 20 forecasts only)
     mode_tones.py check [--mutate=c1|half|fold|recur|corr|count]      planted and mutation checks; exit 1 when one fails
+    mode_tones.py forecast --avg=AVERAGED.csv --cor=CORRECTED.csv --out=FILE [--M=81]
+                                                                every tone of one state, front tone first: L, Im L unfolded and folded, averaged and corrected
     mode_tones.py graph TABLE --out=FILE.svg
 
 Numerical evidence, not a proof.  Rates L are defined modulo 2 i omega.  The solved lists of mode_field.csv give Im L in (0, omega]: a dot whose true Im L
@@ -249,7 +251,8 @@ def corrected_tone(H, V, w, z0, n2):
 
 def corrected(path, J, tol, D, pre=None):
     """--from=CSV takes the averaged tones from the file `averaged --out` wrote instead of solving them again; --tones=I:K corrects only those of them"""
-    if pre is None and KW.get("from"):
+    own = pre is None
+    if own and KW.get("from"):
         st = State(path)
         c0, cd = background(st, J)
         z = [complex(float(r["lam_re"]), float(r["lam_im"])) for r in csv.DictReader(open(KW["from"]))]
@@ -267,7 +270,7 @@ def corrected(path, J, tol, D, pre=None):
         zz, dl = corrected_tone(H, V, st.w, acb(z0.real, z0.imag), n2)
         rows.append((z0, cx(zz), cx(zz + dl)))
         say(f"  averaged {z0.real:9.5f} {z0.imag:9.5f}   again {cx(zz).real:9.5f} {cx(zz).imag:9.5f}   corrected {cx(zz + dl).real:9.5f} {cx(zz + dl).imag:9.5f}")
-    if KW.get("out") and not pre:
+    if KW.get("out") and own:
         with open(KW["out"], "w") as f:
             f.write("avg_re,avg_im,cor_re,cor_im,omega,sha,J,D\n")
             for z0, zz, zc in rows:
@@ -302,6 +305,24 @@ def fold(x, w):
     return 2 * w - x if x > w else x
 
 
+def forecast(avg, cor, M, out):
+    """one row per tone of the list the corrected run used (Im lam' > 0 and Re lam' > -0.5), front tone first"""
+    A = [r for r in csv.DictReader(open(avg)) if float(r["lam_im"]) > 1e-6 and float(r["lam_re"]) > -0.5]
+    C = list(csv.DictReader(open(cor)))
+    assert len(A) == len(C), f"{len(A)} averaged tones, {len(C)} corrected"
+    cols = ["tone", "L_re_averaged", "ImL_averaged", "ImL_averaged_folded", "L_re_corrected", "ImL_corrected", "ImL_corrected_folded",
+            "omega", "M", "J", "bits", "state_sha", "written_utc"]
+    now = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
+    with open(out, "w") as f:
+        f.write(",".join(cols) + "\n")
+        for i, (a, c) in enumerate(zip(A, C)):
+            w = float(a["omega"])
+            assert abs(float(a["lam_re"]) - float(c["avg_re"])) < 2e-5 and abs(float(a["lam_im"]) - float(c["avg_im"])) < 2e-5, f"tone {i}: the two files disagree"
+            ia, ic = float(a["lam_im"]) - w, float(c["cor_im"]) - w
+            v = [i, 2 + float(a["lam_re"]), ia, fold(ia, w), 2 + float(c["cor_re"]), ic, fold(ic, w), a["omega"], M, a["J"], PREC, a["sha"], now]
+            f.write(",".join(f"{x:.9f}" if isinstance(x, float) else str(x) for x in v) + "\n")
+
+
 def chain_dots(k):
     """(growth, swing, omega) of the solved dots of chain_high.csv for solution k, one per pair"""
     rows = [r for r in csv.DictReader(open(CHAIN_HIGH)) if r["solution"] == str(k)]
@@ -330,6 +351,34 @@ def check_unfold():
     return res
 
 
+def check_state(path, k, J):
+    """solution k from its state: the float64 series of mode_finite.py agrees with c0 here; averaged tones above the front one number k - 1;
+    with c0 = 1 there are none; the corrected tones lie within 0.02 of the solved dots"""
+    res = []
+    st, c0, cd, z = averaged(path, J, 3e-3, show=False)
+    sys.path.insert(0, os.path.join(ROOT, "solver", "inner_conv"))
+    try:
+        import mode_finite as F
+        ref = F.State(path, D="inf").series(12)["c"][:, st.L].real
+        err = max(abs(float(c0[i]) - ref[i]) for i in range(13))
+        res.append((f"solution {k}: c0 powers 0..12 of the flint recursion against mode_finite.py's float64", err < 1e-9, f"largest difference {err:.2e}"))
+    except ImportError:
+        res.append((f"solution {k}: mode_finite.py not importable", False, ""))
+    above = [x for x in z if x.real > 0 and x.imag > 1]
+    res.append((f"solution {k}: averaged tones above the front one number {k - 1}", len(above) == k - 1, f"{len(above)} found at J {J}"))
+    ones = tones([arb(1)] + [arb(0)] * J, st.a, J, 3e-3)
+    res.append((f"solution {k}: c0 = 1 gives no tone with growth above 2", not [x for x in ones if x.real > -0.5 and x.imag > 1], f"{len(ones)} tones, largest growth {max([2 + x.real for x in ones] + [0]):.3f}"))
+    pre = (st, c0, cd, z)
+    cor = corrected(path, J, 3e-3, 3, pre=pre)
+    dots = table_row_dots(k, st.wf)
+    miss = []
+    for g, im, _ in dots:
+        t = complex(g - 2, im + st.wf)
+        miss.append(min([abs(c - t) for _, _, c in cor] + [9.0]))
+    res.append((f"solution {k}: corrected tones within 0.02 of the {len(dots)} solved dots", max(miss) < 0.02, f"largest miss {max(miss):.4f}"))
+    return res
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
     J, tol = int(KW.get("J", 100)), float(KW.get("tol", 3e-3))
@@ -349,8 +398,12 @@ def main():
             f.write(",".join(keys) + "\n")
             for r in out:
                 f.write(",".join(f"{r[x]:.6f}" if isinstance(r[x], float) else str(r[x]) for x in keys) + "\n")
+    elif cmd == "forecast":
+        forecast(KW["avg"], KW["cor"], int(KW.get("M", 81)), KW["out"])
     elif cmd == "check":
         res = check_unfold()
+        if KW.get("states"):
+            res += check_state(os.path.join(KW["states"], "n3.txt"), 3, int(KW.get("J", 50)))
         for name, ok, detail in res:
             say(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}")
         sys.exit(0 if all(ok for _, ok, _ in res) else 1)
