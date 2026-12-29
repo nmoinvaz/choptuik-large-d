@@ -67,6 +67,7 @@ def spread(v):
 def collapse(C, step=0.05):
     """rows [k, level, D, k/(D-2)] per solution and level, and the spreads per level"""
     F = {k: falling(p) for k, p in C.items()}
+    F = {k: p for k, p in F.items() if len(p) > 1}
     lo = max(min(t for _, t in p) for p in F.values()); hi = min(max(t for _, t in p) for p in F.values())
     levels = np.arange(np.ceil(lo / step) * step, hi + 1e-9, step)
     rows, spr = [], []
@@ -76,8 +77,20 @@ def collapse(C, step=0.05):
             continue
         s = {k: k / (D[k] - 2) for k in D}
         rows += [[k, f"{L:.2f}", f"{D[k]:.4f}", f"{s[k]:.4f}"] for k in D]
-        spr.append((float(L), spread(list(D.values())), spread(list(s.values()))))
+        spr.append((float(L), spread(list(D.values())), spread(list(s.values())), spread([(D[k] - 2) / np.sqrt(k) for k in D])))
     return F, rows, spr
+
+
+def single(C, F):
+    """one row per solution with a single point (a lone D): its D, and where each other solution's curve reaches its turns; the spreads over all of them"""
+    out = []
+    for k, p in C.items():
+        if k in F:
+            continue
+        D0, L = falling(p)[0]; D = {j: crossing(q, L) for j, q in F.items()}; D[k] = D0
+        ok = {j: v for j, v in D.items() if v is not None}
+        out.append((k, L, ok, spread(list(ok.values())), spread([j / (v - 2) for j, v in ok.items()])))
+    return out
 
 
 def selftest():
@@ -99,15 +112,24 @@ def selftest():
 
 
 def main():
-    C = curves(); F, rows, spr = collapse(C)
+    C = curves(); F, rows, spr = collapse(C); one = single(C, F)
     for k, p in F.items():
         print(f"solution {k}: {len(p)} points on the falling branch, D {p[0][0]:.4g} to {p[-1][0]:.4g}, turns {p[0][1]:.3f} to {p[-1][1]:.3f}")
     with open(OUT, "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n"); w.writerow(COLS); w.writerows(rows)
-        w.writerow([]); w.writerow(["level", "spread_D", "spread_k_over_Dm2"]); w.writerows([[f"{a:.2f}", f"{b:.4f}", f"{c:.4f}"] for a, b, c in spr])
+        w.writerow([]); w.writerow(["level", "spread_D", "spread_k_over_Dm2", "spread_Dm2_over_sqrt_k_post_hoc"]); w.writerows([[f"{a:.2f}", f"{b:.4f}", f"{c:.4f}", f"{d:.4f}"] for a, b, c, d in spr])
+    for k, L, ok, a, b in one:
+        print(f"solution {k} alone, {L:.3f} turns at D {ok[k]:.3f}: the others reach it at " + ", ".join(f"{j}: {v:.3f}" for j, v in ok.items() if j != k)
+              + f"; spread in D {a:.3f}, in k/(D-2) {b:.3f}")
+    with open(OUT, "a", newline="") as h:
+        w = csv.writer(h, lineterminator="\n")
+        if one:
+            w.writerow([]); w.writerow(["alone", "level", "k", "D", "k_over_Dm2", "spread_D", "spread_k_over_Dm2"])
+            w.writerows([[k, f"{L:.3f}", j, f"{v:.4f}", f"{j / (v - 2):.4f}", f"{a:.4f}", f"{b:.4f}"] for k, L, ok, a, b in one for j, v in ok.items()])
     if spr:
         print(f"{len(spr)} levels {spr[0][0]:.2f} to {spr[-1][0]:.2f}: spread in D median {np.median([s[1] for s in spr]):.3f} largest {max(s[1] for s in spr):.3f}; "
-              f"in k/(D-2) median {np.median([s[2] for s in spr]):.3f} largest {max(s[2] for s in spr):.3f}")
+              f"in k/(D-2) median {np.median([s[2] for s in spr]):.3f} largest {max(s[2] for s in spr):.3f}; "
+              f"in (D-2)/sqrt(k), chosen after seeing the data, median {np.median([s[3] for s in spr]):.3f} largest {max(s[3] for s in spr):.3f}")
     else:
         print("no level is covered by every solution")
 

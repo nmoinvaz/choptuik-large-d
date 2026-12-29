@@ -6,9 +6,11 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 `solver/newmath/light_rays_higher*.csv`.
 
 **Verdict (*numerical evidence*, two programs, two start grids).** The ring pair of solution 2 ends between D = 3.73125
-(two rings) and D = 3.83125 (none). That of solution 3 ends between D = 3.85 and D = 3.90. Solutions 2 and 3 have no ring
-at any scanned D above, up to 5.93 and 8.5. Solution 4 has no ring at any of the 22 D from 5 to 16 that we scanned, and
-solution 6 has none at D = 7.4. Solution 1 ends between D = 3.3 and 3.5 (LIGHT_RAYS.md section 3a).
+(two rings) and D = 3.83125 (none). That of solution 3 ends between D = 3.85 and D = 3.90. Solutions 2 and 3 have no
+ring at any scanned D above, up to 5.93 and 8.5. Solution 4 has no ring at any of the 22 D from 5 to 16 that we scanned,
+and solution 6 has none at D = 7.4. Solution 1 ends between D = 3.3 and 3.5 (LIGHT_RAYS.md section 3a). The most turns
+of a ray by D do not fall together, in D or in k/(D−2) (section 3): the spread over solutions 1 to 4 at the same turns
+is 39 % in D and 64 % in k/(D−2) (medians), so D is the closer, and neither is a collapse.
 
 | k | last D with a ring | first D scanned with none | k/(D−2) there | x_cone there |
 |---|---|---|---|---|
@@ -38,22 +40,22 @@ k/(D−2) at the end at the 0.667–0.714 of solution 1. The scans find none the
 
 - Solutions 2 to 4 come from `.rts` states (the RT gauge: a = α = ρ/μ, c = 1, time μt). `light_rays_higher.py sample`
   writes them in the frame of `light_rays.py` (a and c = α/a on Chebyshev nodes in u = 1 − 2x² and equal steps of τ over
-  an echo, even harmonics only). The slope check of the sample, d a/d x of the interpolant against the solver's, is below
-  0.005 for every state (largest 2.5×10⁻³ for solution 3, 8.9×10⁻⁵ for solution 1).
-- Solution 4 below D = 7 and solution 6 come from the states of the log-radius solver (`solver/inner_conv/log_colloc.py`,
-  `log_chain.py`). `light_rays_higher.py samplelog` reads their lines and puts them in the same frame: the cone is moved to
-  x = 1 by x = x_hp·x_h(θ), the time by θ_hp = θ − ω ln x_h(θ), and c_hp = c/(x_h − dx_h/dτ). The slope check there
-  compares with d a/d x from the solver's own d E/d u. Two choices matter:
+  an echo, even harmonics only). The slope check of the sample, d a/d x of the interpolant against the solver's, is
+  below 0.005 for every state (largest 2.5×10⁻³ for solution 3, 8.9×10⁻⁵ for solution 1).
+- Solution 4 below D = 7 and solution 6 come from the states of the log-radius solver
+  (`solver/inner_conv/log_colloc.py`, `log_chain.py`). `light_rays_higher.py samplelog` reads their lines and puts them
+  in the same frame: the cone is moved to x = 1 by x = x_hp·x_h(θ), the time by θ_hp = θ − ω ln x_h(θ), and c_hp =
+  c/(x_h − dx_h/dτ). The slope check there compares with d a/d x from the solver's own d E/d u. Two choices matter:
   - the columns of the sample are twice the number of lines (`--over=2`): with one column per line the fit misses by
     0.073 at D = 7;
   - 160 nodes in x resolve a only for D ≥ 6. At D = 5.39 the Chebyshev coefficients of a in x fall by a factor of 10 per
-    about 40 degrees and the slope check reads 6.5 with 160 nodes, 0.033 with 320, 4.9×10⁻⁷ with 640. All S4 samples below
-    D = 6 use 640 nodes (`--Nq=640`): slope check 2.2×10⁻⁹ to 5.0×10⁻⁵.
+    about 40 degrees and the slope check reads 6.5 with 160 nodes, 0.033 with 320, 4.9×10⁻⁷ with 640. All S4 samples
+    below D = 6 use 640 nodes (`--Nq=640`): slope check 2.2×10⁻⁹ to 5.0×10⁻⁵.
 
 ## 2. Solution 4 below D = 7 and solution 6 (*numerical evidence*)
 
-26 × 21 Newton starts on each sample (`light_rays_higher.py rings`), the same start grid as the other solutions. No closed
-ray of the return map over Δ/2 at any of the ten samples (two are at D = 6):
+26 × 21 Newton starts on each sample (`light_rays_higher.py rings`), the same start grid as the other solutions. No
+closed ray of the return map over Δ/2 at any of the ten samples (two are at D = 6):
 
 | D | 5 | 5.08 | 5.18 | 5.28 | 5.39 | 5.5 | 5.62 | 5.75 | 6 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -61,3 +63,47 @@ ray of the return map over Δ/2 at any of the ten samples (two are at D = 6):
 | slope check | 5.0e-05 | 4.2e-06 | 2.0e-06 | 7.7e-08 | 4.9e-07 | 9.6e-09 | 9.2e-09 | 2.6e-09 | 2.2e-09 |
 
 Solution 6 at D = 7.4 (states of 181 modes, ten pieces): no ring, slope check 1.2×10⁻⁴.
+
+## 3. Most turns of a ray against D (*numerical evidence*)
+
+`light_rays_check.py turns` gives the most turns a ray makes in one half echo, `level_7` of its nested grid, which
+jitters by about 1e-3 (its bar is 0.01). Solution 4 below D = 7 and solution 6 use the log-radius samples of section 1,
+solution 4 from D = 7 on and solutions 2 and 3 the RT samples, solution 1 `light_rays_turns.csv`. Most turns of solution
+4 on the log samples, `light_rays_higher_turns.csv`:
+
+| D | 5 | 5.08 | 5.18 | 5.28 | 5.39 | 5.5 | 5.62 | 5.75 | 6 | 7 (log) | 7 (RT) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| turns | 2.4056 | 2.2947 | 2.1553 | 2.0394 | 1.9260 | 1.8256 | 1.7290 | 1.6369 | 1.4892 | 1.1279 | 1.1239 |
+
+Solution 6 at D = 7.4: 1.3857 turns. At D = 7 the two formats of solution 4 differ by 4×10⁻³, which is the jitter of the
+levels, not a measured difference of the rays (the polish check is not finished).
+
+`light_rays_higher_collapse.py` takes each solution's falling branch, reads the D at which it crosses each level of
+turns (steps of 0.05, 30 levels from 0.95 to 2.40, which solutions 1 to 4 all cover), and gives the spread (largest −
+smallest) / mean of those D and of k/(D−2). Rows at four levels, from `light_rays_higher_collapse.csv`:
+
+| turns | D of 1 | D of 2 | D of 3 | D of 4 | spread in D | spread in k/(D−2) |
+|---|---|---|---|---|---|---|
+| 2.00 | 3.766 | 4.305 | 4.838 | 5.318 | 0.341 | 0.692 |
+| 1.50 | 3.928 | 4.674 | 5.368 | 5.982 | 0.412 | 0.615 |
+| 1.20 | 4.297 | 5.102 | 5.960 | 6.792 | 0.450 | 0.598 |
+| 1.00 | 4.648 | 5.602 | 6.650 | 7.606 | 0.483 | 0.586 |
+
+Over the 30 levels the spread in D has median 0.389 and largest 0.502; that in k/(D−2) median 0.635 and largest 0.747.
+Each is a spread over solutions of the crossing at one level (not an error bar). Solution 6, which has one point,
+reaches 1.386 turns at D = 7.4; solutions 1 to 4 reach it at D = 3.991, 4.808, 5.556, 6.283, so the spread of the five
+is 0.608 in D and 0.742 in k/(D−2).
+
+**The lines fall together in neither.** In D they are 30–50 % apart, in k/(D−2) 57–75 %. The spread in D is smaller at
+higher turns (0.30 at 2.40) and larger at lower. The planted check of the script (`--selftest`: curves that collapse
+exactly in D, then in k/(D−2)) gives 0 in the own coordinate and above 1.3 in the other, exit 0; its `--mutate=swap`
+exits 1.
+
+The ring ends agree better in D (13 %) than the most-turns curves do (39 %). So the place where a ring pair appears is
+not the place where the most turns reach a fixed value. One reading that is not a collapse: the D at fixed turns grows
+with k by about 0.8 per step (D−2 = 1.99, 2.81, 3.56, 4.28, 5.40 for k = 1, 2, 3, 4, 6 at 1.386 turns), and
+(D−2)/√k is 1.99, 1.99, 2.05, 2.14, 2.20 there. Its spread over the 30 levels is a median 0.086 (column
+`spread_Dm2_over_sqrt_k_post_hoc`). That form was chosen after seeing the data, so it is *conjecture*, not a finding.
+
+The comparison of the largest 2m/r^(n−1) and the smallest α/a at the center against D was to be made only if the lines
+fell together in D. They do not, so it is not made.
