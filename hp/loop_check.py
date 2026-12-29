@@ -16,7 +16,10 @@ right-hand side), or the error both raised. The cases on each state:
   refuse  the stall case with max_halvings=0: the full step at the floor is refused (line search)
   f64     the delta start with jac f64: linear steps to tol, then the last step taken (polished)
   f64h    the same with jac f64h (the horizon block in double-double)
-  f64floor  jac f64h past the floor (tol 1e-40, stall=2): steps retried with the exact Jacobian, then exact (switch_dd)
+  f64floor  jac f64h past the floor (tol 1e-40, stall=2): every step is accepted at lam 1, none is retried, and the
+            stall rule ends the run
+  f64hcut   the same with the stall rule off: steps past the floor are cut, and the run goes on with exact steps
+            (switch_dd)
   f64retry  jac f64 past the floor: retries that stay with the f64 Jacobian
   dd4     jac f64 in block storage with DENSE_M_MAX taken as 64: retries with the dd4 Jacobian
   retry   the delta start with jac f64 in block storage and its tau derivative dropped (jac_mutate 1): no trial of
@@ -42,6 +45,7 @@ block's state tangent from its correction loop's products J v (model.rs JVP_MUT_
 solve with a wrong Jacobian. A run of every case also fails when no case took
 a step with lam < 1, ended at the stall rule, refused a step, retried one, switched to exact steps or took the last
 step, since those paths would go untested.
+Every run prints the paths its cases reached and did not reach.
 --limit checks the dense limit instead, in a child process with HP_DENSE_M_MAX 64 below the state's M (the kernel reads
 it once): in block storage a refused f64 step (the retry case) retried without retry_dd4 must raise the dense limit's
 error, not form newton's dense LU, and with retry_dd4 the same run must go through. A build without that limit fails it.
@@ -58,8 +62,8 @@ import numpy as np
 from hpkernel import driver as drv
 
 STATES = "data/lowD_states/highm15_D3.7000_M80.npz"
-CASES = ("delta", "far", "stall", "calls", "refuse", "f64", "f64h", "f64floor", "f64retry", "dd4", "retry", "dd4retry",
-         "f64g", "f64hg", "f64gblock", "f64gfar")
+CASES = ("delta", "far", "stall", "calls", "refuse", "f64", "f64h", "f64floor", "f64hcut", "f64retry", "dd4", "retry",
+         "dd4retry", "f64g", "f64hg", "f64gblock", "f64gfar")
 SIZED = ("f64g", "f64hg", "f64gblock", "f64gfar")
 KEYS = ("it", "F", "dz", "lam", "dDelta", "Delta", "piv", "failed", "F_from", "steps", "jac", "retry_dd", "switch_dd",
         "polished", "F_polished", "exact_last", "F_last", "exact_last_rejected", "dDelta_est")
@@ -184,6 +188,7 @@ def cases(zh, zl):
             ("f64", (d, zl), dict(tol=1e-27, it_max=20, jac="f64"), 1),
             ("f64h", (d, zl), dict(tol=1e-27, it_max=20, jac="f64h"), 1),
             ("f64floor", (d, zl), dict(stall, it_max=16, jac="f64h"), 1),
+            ("f64hcut", (d, zl), dict(tol=1e-40, it_max=16, jac="f64h"), 1),
             ("f64retry", (d, zl), dict(stall, it_max=16, jac="f64"), 1),
             ("dd4", (d, zl), dict(stall, it_max=16, jac="f64", mixed=dict(block=True), dense_max=64), 1),
             ("retry", (d, zl), dict(tol=1e-27, it_max=12, jac="f64", mixed=dict(block=True, jac_mutate=1)), 1),
@@ -284,12 +289,15 @@ def main():
             last = h[-1] if h else {}
             end = last.get("failed") or ("converged" if "lam" not in last else "steps")
             lams = [r["lam"] for r in h if "lam" in r]
-            print(f"{path.split('/')[-1]} {name:6s}: {len(lams)} steps, lam {lams}, end {end}, "
+            marks = "".join(f" {k} at {i}," for k in ("retry_dd", "switch_dd")
+                            for i, r in enumerate(r for r in h if "lam" in r) if r.get(k))
+            print(f"{path.split('/')[-1]} {name:6s}: {len(lams)} steps, lam {lams},{marks} end {end}, "
                   f"{'bit for bit' if not diff else 'DIFFERS'}  ({time.time() - t0:.0f} s)", flush=True)
             for line in diff[:6]:
                 print("    " + line)
             bad += bool(diff)
     need = {"lam < 1", "stall", "line search", "retry_dd", "switch_dd", "polished", "dd4 retry", "products"}
+    print(f"reached {sorted(seen)}, not reached {sorted(need - seen)}")
     if set(a.cases.split(",")) >= set(CASES) and need - seen:
         print(f"FAIL: the cases did not reach {sorted(need - seen)}")
         sys.exit(1)
