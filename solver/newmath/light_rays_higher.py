@@ -244,6 +244,18 @@ def cmd_mergeturns():
     print(f"{len(rows)} rows in {KW['out']}")
 
 
+def cmd_interp():
+    """light_rays_higher.py interp S1.rts S2.rts S3.rts --D=D --out=START.rts: the state at D by the quadratic through three states of the same M and nodes, every number of
+    the state in the parameter D.  It is a start for `rtshoot newton`, not a solution; --mutate=D moves the target D by 0.01 (its start then misses the solve's Delta by more)"""
+    sys.path.insert(0, os.path.join(HERE, "..", "rt")); import rt_shoot as R
+    st = [R.read(f) for f in ARGS[1:]]; Ds = [h["D"] + h["D_lo"] for h, _ in st]; D = float(KW["D"]) + (0.01 if MUT == "D" else 0.0)
+    assert all(h["M"] == st[0][0]["M"] and h["nodes"] == st[0][0]["nodes"] and z.shape == st[0][1].shape for h, z in st), "states differ in M or nodes"
+    w = [np.prod([(D - Ds[j]) / (Ds[i] - Ds[j]) for j in range(3) if j != i]) for i in range(3)]
+    z = sum(wi * zi for wi, (_, zi) in zip(w, st))
+    R.write(KW["out"], float(KW["D"]), st[0][0]["M"], st[0][0]["nodes"], list(z))
+    print(f"{KW['out']}: D {KW['D']} from D {Ds}, weights {[round(float(v), 4) for v in w]}")
+
+
 def onsets(rows, flip=False):
     """{solution: (largest scanned D with a ring, the next scanned D above it, scanned D below it with no ring, all scanned D)} from the rows of rings.  Rows from a state whose slope
     miss is not under the bar count as no state.  flip reverses which D have a ring (the control of `table`)"""
@@ -290,4 +302,4 @@ def cmd_table():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    {"inputs": cmd_inputs, "sample": cmd_sample, "rings": cmd_rings, "selftest": cmd_selftest, "merge": cmd_merge, "mergeturns": cmd_mergeturns, "table": cmd_table}.get(ARGS[0], lambda: sys.exit(__doc__))()
+    {"inputs": cmd_inputs, "sample": cmd_sample, "rings": cmd_rings, "selftest": cmd_selftest, "merge": cmd_merge, "interp": cmd_interp, "mergeturns": cmd_mergeturns, "table": cmd_table}.get(ARGS[0], lambda: sys.exit(__doc__))()
