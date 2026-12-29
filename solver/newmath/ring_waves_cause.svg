@@ -74,10 +74,13 @@
 <text x="450.0" y="666.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
 <text x="36.5" y="507.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36.5 507.0)">largest leading Re lambda over the l run</text>
 <line x1="80.0" y1="558.5" x2="820.0" y2="558.5" stroke="#0b0b0b" stroke-width="1.2"/>
-<polyline fill="none" stroke="#eb6834" stroke-width="2" points="80.0,470.6 193.8,463.1 307.7,455.9 421.5,538.0 478.5,558.2 535.4,572.2 592.3,585.1 649.2,597.1 763.1,618.3"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="80.0,470.6 193.8,463.1 307.7,455.9 336.2,458.5 364.6,478.0 393.1,515.7 421.5,538.0 478.5,558.2 535.4,572.2 592.3,585.1 649.2,597.1 763.1,618.3"/>
 <g><circle cx="80.0" cy="470.6" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real background, D 3.2: +0.5974</title></g>
 <g><circle cx="193.8" cy="463.1" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real background, D 3.3: +0.6482</title></g>
 <g><circle cx="307.7" cy="455.9" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real background, D 3.4: +0.6972</title></g>
+<g><circle cx="336.2" cy="458.5" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real background, D 3.425: +0.6796</title></g>
+<g><circle cx="364.6" cy="478.0" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real background, D 3.45: +0.5475</title></g>
+<g><circle cx="393.1" cy="515.7" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real background, D 3.475: +0.2908</title></g>
 <g><circle cx="421.5" cy="538.0" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real background, D 3.5: +0.1390</title></g>
 <g><circle cx="478.5" cy="558.2" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real background, D 3.55: +0.0022</title></g>
 <g><circle cx="535.4" cy="572.2" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real background, D 3.6: -0.0930</title></g>

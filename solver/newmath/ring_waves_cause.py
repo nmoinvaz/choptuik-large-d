@@ -14,7 +14,7 @@ Three tests on the solver of ring_waves.py (imported, not copied), each with a f
   avgring  the rings of the echo average: the points (x, y = x pi) where the ray flow of light_rays.py is at rest in the background with c and a replaced by their echo mean
            (x' = y' = 0, a ring of every period), by Newton from a grid of starts, with the eigenvalues of the flow's Jacobian there (a stable ring: purely imaginary)
   identity the energy identity on an exact, time-dependent test background with fields that do not solve the equations (the equations' residual enters as a term)
-Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux|notrans on `identity` and `energy` (and the first four on `flat`); --mutate=sh0 on `avgring`; --mutate=noharm on `frozen` (ignores --kmax); --mutate=nonorm on `leak`.
+Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux|notrans on `identity` and `energy` (and the first four on `flat`); --mutate=sh0 on `avgring`; --mutate=noharm on `frozen` (ignores --kmax; exit 1 when a row keeps more than 2 kmax + 1 harmonics); --mutate=nonorm on `leak`.
 
     ring_waves_cause.py flat [--mutate=...]
     ring_waves_cause.py identity [--mutate=...]
@@ -430,8 +430,9 @@ if __name__ == "__main__":
             if "prof" in OPTS: write(prows, OPTS["prof"], PROF_HEAD)
         rw.say("PASS" if not bad else f"{bad} FAILED (the terms miss 2 Re lambda by more than the bar)"); sys.exit(int(bad > 0))
     if cmd == "frozen":
+        bad = 0
         for l in [int(v) for v in a[1:]]:
-            rows = frozen(path, l)
+            rows = frozen(path, l); bad += sum(r[2] != "all" and int(r[3]) > 2 * int(r[2]) + 1 for r in rows)
             if "csv" in OPTS: write(rows, OPTS["csv"], FROZEN_HEAD)
-        sys.exit(0)
+        rw.say("PASS" if not bad else f"{bad} rows kept more harmonics than --kmax"); sys.exit(int(bad > 0))
     sys.exit(__doc__)
