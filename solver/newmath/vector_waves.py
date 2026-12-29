@@ -30,6 +30,7 @@ The files beside this script and the commands that write them (from the reposito
     vector_waves.py rates BG/STATE.npz L --diss=0.5|2 --nochecks --csv=OUT.csv; merge solver/newmath/vector_waves_diss.csv OUT*.csv    (dissipation; the rows of diss 5 are in vector_waves_rates.csv)
     vector_waves.py score                                          writes solver/newmath/vector_waves_ends.csv
     vector_waves.py second BG/STATE.npz L --at=.. --grids=.. --csv=solver/newmath/vector_waves_second.csv
+    vector_waves.py second BG/STATE.npz L --type=test --at=.. --grids=.. --csv=solver/newmath/vector_waves_second_test.csv
     vector_waves.py exact BG/*.npz --csv=solver/newmath/vector_waves_exact.csv
     vector_waves.py stored BG --csv=solver/newmath/vector_waves_stored.csv
     vector_waves.py resid200 STATES/first_200.npz --csv=solver/newmath/vector_waves_resid200.csv
