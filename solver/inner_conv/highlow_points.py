@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """highlow_points.py: the finite-D points of a high solution from the walk.csv files of the series walk, and their periods against both predictions.
 
-    highlow_points.py SOLUTION WALK.csv ... --D=D,D... --points=OUT.csv --compare=OUT2.csv --e010=DIR [--machine=NAME]
+    highlow_points.py SOLUTION WALK.csv ... --D=D,D... --points=OUT.csv --compare=OUT2.csv [--machine=NAME]
     highlow_points.py --harmonics=OUT3.csv WALK.csv ...
     highlow_points.py --selftest [--mutate=bar|rate]
 
@@ -13,8 +13,7 @@ the bar is 1e-3 and it must exit 1.
 OUT3.csv holds every change of Delta between two harmonic counts of one solution at one D, at the longest J both have (at two J only where no J is
 shared).  Where two changes of equal width follow each other, M_counts_at is the M at which a change of that width falls below 1e-6 if the changes keep
 shrinking by the same factor: an extrapolation, not a solve.  --mutate=rate halves that factor's logarithm and must exit 1.
-OUT2.csv sets every point, whatever its status, against limit_next.py's law and the formula E010 (branch wip/i1326-allform, extracted into DIR by
-`git archive origin/wip/i1326-allform solver hp/data`), and the steepness -d ln Delta / d ln(D - 2) between neighbors against 1/2 + d ln F / d ln x of
+OUT2.csv sets every point, whatever its status, against limit_next.py's law and the formula E010 (solver/newmath/period_every.py), and the steepness -d ln Delta / d ln(D - 2) between neighbors against 1/2 + d ln F / d ln x of
 data/limit_curve.csv at the geometric mean of the two x = k/(D - 2).
 """
 import csv
@@ -125,8 +124,8 @@ def selftest(bar, rate):
     return int(bad > 0)
 
 
-def e010(tree, k, D):
-    r = subprocess.run([sys.executable, os.path.join(tree, "solver", "newmath", "period_every.py"), str(k), D, "E010"], capture_output=True, text=True, check=True)
+def e010(k, D):
+    r = subprocess.run([sys.executable, os.path.join(HERE, "..", "newmath", "period_every.py"), str(k), D, "E010"], capture_output=True, text=True, check=True)
     return float(r.stdout.split()[0])
 
 
@@ -178,7 +177,7 @@ def main(argv):
         prev = None
         for r in points:
             D, d = float(r["D"]), float(r["Delta"])
-            A, B = law[D], e010(kw["e010"], k, r["D"])
+            A, B = law[D], e010(k, r["D"])
             step = [""] * 5
             if prev:
                 D0, d0, A0, B0 = prev
