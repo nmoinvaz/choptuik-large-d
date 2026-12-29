@@ -9,13 +9,15 @@ solver/inner_conv/mode_shift_check.py.
 
     check_leanshift.py [--mutate=sign|gauge|coef|rate]   the Proposition (Lin) and the power of the pair (3 + 2)
     check_leanshift.py converse [--mutate=drift|metric]   the error equations, from a start that does not solve E = 0
+    check_leanshift.py volterra [--mutate=weight|index]   the coefficient recursion of `Series.volterra` against the
+                                                          exact solution of e^2 x' = M x + r (e = 2, M and r constant)
 """
 import sys
 
 import sympy as sp
 
 mutate = next((v[9:] for v in sys.argv[1:] if v.startswith("--mutate=")), None)
-assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric")
+assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric", "weight", "index")
 s, t = sp.symbols("s t"); N = 5; sg = sp.Rational(1, 4); lam = 3
 
 
@@ -60,7 +62,7 @@ def zero(e, what):
 
 
 ok = True
-if "converse" not in sys.argv[1:]:
+if "converse" not in sys.argv[1:] and "volterra" not in sys.argv[1:]:
     u = cont(t ** -lam, lambda u: D(D(u))); f = D(u)
     a0 = sp.integrate(-sg * sp.expand(kap.coeff(s, 0) * f.coeff(s, 0)), t)
     last = 0 if mutate == "gauge" else 1
@@ -74,6 +76,22 @@ if "converse" not in sys.argv[1:]:
     for nm, e in (("dphi", p), ("g", g)):
         bad = [n for n in range(N) if sp.simplify(sp.expand(e).coeff(s, n) * t ** (pw + 2 * n)).has(t)]
         print(f"  [{'ok' if not bad else 'FAIL'}] {nm} is homogeneous of degree -{pw}: the s^n coefficient is a multiple of t^-{pw}-2n" + (f", not at n = {bad}" if bad else ""))
+        ok &= not bad
+elif "volterra" in sys.argv[1:]:
+    from fractions import Fraction as Fr
+    e2 = Fr(4); M = [[Fr(1), Fr(2)], [Fr(-3), Fr(5, 2)]]; r = [Fr(1, 3), Fr(-2)]; x0 = [Fr(1), Fr(-1, 2)]
+    # the recursion of the Lean proof: x_{n+1} = e^-2 / (n + 1) * (M x_n + r_n), r a constant series (r_n = 0 for n > 0)
+    xs = [x0]
+    for n in range(N + 3):
+        rn = r if n == 0 else [Fr(0), Fr(0)]
+        w = (Fr(1) if mutate == "weight" else 1 / e2) / (n + (2 if mutate == "index" else 1))
+        xs.append([w * (M[i][0] * xs[n][0] + M[i][1] * xs[n][1] + rn[i]) for i in range(2)])
+    # exact: x(X) = exp(M X / e^2) (x0 + M^-1 r) - M^-1 r, with exp summed as a series of exact matrices
+    Mm = sp.Matrix(M); Ms = Mm / 4; rv = sp.Matrix(r); v0 = sp.Matrix(x0); Minv_r = Mm.inv() * rv
+    for i in range(2):
+        co = [((Ms ** n / sp.factorial(n)) * (v0 + Minv_r))[i] - (Minv_r[i] if n == 0 else 0) for n in range(N + 3)]
+        bad = [n for n in range(N + 3) if co[n] != sp.Rational(Fr(xs[n][i]).numerator, Fr(xs[n][i]).denominator)]
+        print(f"  [{'ok' if not bad else 'FAIL'}] component {i}: the recursion's coefficients are those of the exact solution" + (f", not at n = {bad}" if bad else ""))
         ok &= not bad
 else:
     u = cont(t ** -lam, lambda u: D(D(u))); f = D(u)
