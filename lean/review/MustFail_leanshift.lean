@@ -12,7 +12,7 @@ import DSS.ModeShiftSmooth
 proof/A_all_modes_shift.md; proof/FORMAL.md rows 150 on).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanshift.lean     -- exit 1, with 86 errors
+    lake env lean review/MustFail_leanshift.lean     -- exit 1, with 87 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. Made by copying the true theorems and changing one thing in
@@ -679,7 +679,7 @@ theorem wrong_mem_Vk (k : ℕ) (x : A × A) : x ∈ F.Vk ν k ↔
         F.ev (F.C.D x.2 + F.C.σ * F.C.κ * F.C.D x.1) = 0 := by
   simp [Vk, Submodule.mem_inf, LinearMap.mem_ker, sub_eq_zero, Aeqop, Curve.AEq, and_assoc, mul_assoc]
 
-theorem wrong_multiplicity {ν : K} (Z : Z0 F ν) (hν : ν ≠ 2) (k : ℕ) : Nonempty (F.Uk ν k ≃ₗ[K] F.Wk ν k) := by
+theorem wrong_multiplicity {ν : K} (Z : Z0 F ν) (hν : ν ≠ 1) (k : ℕ) : Nonempty (F.Uk ν k ≃ₗ[K] F.Wk ν (k + 1)) := by
   let π1 : F.Vk ν k →ₗ[K] F.Uk ν k :=
     (LinearMap.fst K A A ∘ₗ (F.Vk ν k).subtype).codRestrict (F.Uk ν k) (fun x => by
       have hx := (F.mem_Vk ν k x).1 x.2
@@ -719,8 +719,8 @@ theorem wrong_multiplicity {ν : K} (Z : Z0 F ν) (hν : ν ≠ 2) (k : ℕ) : N
       · exact h7
   exact ⟨(LinearEquiv.ofBijective π1 b1).symm.trans (LinearEquiv.ofBijective π2 b2)⟩
 
-theorem wrong_multiplicity_finrank {ν : K} (Z : Z0 F ν) (hν : ν ≠ 2) (k : ℕ) :
-    Module.finrank K (F.Uk ν k) = Module.finrank K (F.Wk ν k) :=
+theorem wrong_multiplicity_finrank {ν : K} (Z : Z0 F ν) (hν : ν ≠ 1) (k : ℕ) :
+    Module.finrank K (F.Uk ν k) = Module.finrank K (F.Wk ν (k + 1)) :=
   (F.multiplicity Z hν k).some.finrank_eq
 
 end Frame
@@ -990,8 +990,8 @@ theorem wrong_series_inj {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 1) (h2 : ν ≠ b
     (h0 : b.frame.Lop (b.frame.C.D u, a) = 0) : u = 0 ∧ a = 1 :=
   b.frame.inj (b.z0_of O h1 h2) h1 k hu hds hA ha h0
 
-theorem wrong_series_multiplicity {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 2) (h2 : ν ≠ b.ε * B.ℓ) (k : ℕ) :
-    Nonempty (b.frame.Uk ν k ≃ₗ[K] b.frame.Wk ν k) :=
+theorem wrong_series_multiplicity {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 1) (h2 : ν ≠ b.ε * B.ℓ) (k : ℕ) :
+    Nonempty (b.frame.Uk ν k ≃ₗ[K] b.frame.Wk ν (k + 1)) :=
   b.frame.multiplicity (b.z0_of O h1 h2) h1 k
 
 end Back
