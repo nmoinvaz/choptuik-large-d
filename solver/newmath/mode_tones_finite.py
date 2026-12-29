@@ -12,6 +12,7 @@ on the powers of v = u/(u + a), theta = u d/du. At e = 0 it is the equation of m
                                                                                  --solutions=234 --J=60, then --solutions=56 --J=90 --keep=1, then --solutions=456 --J=120 --keep=1
                                                                                  (--keep=1 leaves the rows of the other solutions); dmean_J12 and dsq_J12 are the changes from J - 12
     mode_tones_finite.py score                                                   mode_tones_finite_table.csv: forecast against the solved rows of chain_finite_rates.csv / chain_finite_pairs.csv
+    mode_tones_finite.py forms [--states=DIR_INF]                                mode_tones_finite_forms.csv: the growth of dot 1 at D = inf against 1/k and 1/omega^2, fitted on solutions 4-8
     mode_tones_finite.py slopes                                                  mode_tones_finite_slopes.csv: dX/de between the two largest-D rows of the table
     mode_tones_finite.py twin [--solutions=23456 --maxd=1e-3]                    mode_tones_finite_twin.csv: the first pair's 2 x 2 block with its twin, and the chain of dots
     mode_tones_finite.py twin_dots [--solutions=2,...,10 --states=DIR_INF]       mode_tones_finite_twin_dots.csv: the same per dot, at D = inf (states of ~/Source/out-fintones/states_inf)
@@ -21,7 +22,8 @@ on the powers of v = u/(u + a), theta = u d/du. At e = 0 it is the equation of m
     mode_tones_finite.py ablate STATE... [--J= --M=]                            the full operator of mode_finite.py with its feedback terms switched on one at a time
 
 Controls (--mutate=): c1 (c0 = 1), half (c0/2), sign (second-order term of the wrong sign, mode_tones.py's), ecoef (drops the e terms of the operator), e0 (e = 0),
-shift (L = lam' + 1 - i omega), twin (the wrong sign of the lower coupling of the twin block), chain (dot 1 read at 1.5 instead of 1 in the chain of dots).
+shift (L = lam' + 1 - i omega), twin (the wrong sign of the lower coupling of the twin block), chain (dot 1 read at 1.5 instead of 1 in the chain of dots), arbe (e doubled in the arb route of high),
+omega (omega x 1.1 in forms).
 Numerical evidence. Float64 (eigenvalues of dense matrices); mode_tones.py needs python-flint. States are `M J a` / omega / digits text files of mode_finite.py."""
 import csv
 import math
@@ -633,6 +635,43 @@ def high_cmd():
     say(f"wrote {fo}")
 
 
+FOCOLS = ["quantity", "form", "limit", "slope", "miss_9", "miss_10"]
+
+
+def forms_fit(d):
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    import la
+    T = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "mode_tones_table.csv"))):
+        if r["dot"] == "1":
+            T[int(r["solution"])] = r
+    om = {k: float(open(os.path.join(d, f"n{k}.txt")).read().split("\n")[1]) * (1.1 if MUT == "omega" else 1) for k in range(4, 11)}
+    out = []
+    for col in ("growth_solved", "growth_averaged", "growth_corrected"):
+        y = {k: float(T[k][col]) for k in om}
+        for form, g in (("1/k", lambda k: 1 / k), ("1/omega^2", lambda k: 1 / om[k] ** 2)):
+            tr = [k for k in om if k <= 8]
+            b, c = la.polyfit(np.array([g(k) for k in tr]), np.array([y[k] for k in tr]), 1)
+            miss = {k: c + b * g(k) - y[k] for k in (9, 10)}
+            out.append(dict(quantity=col, form=form, limit=c, slope=b, miss_9=miss[9], miss_10=miss[10]))
+    return out
+
+
+def forms_cmd():
+    """at D = infinity, the growth of dot 1 of solutions 4-8 (solved, averaged, corrected; mode_tones_table.csv) fitted by q = q_inf + b g, g = 1/k or 1/omega^2 (omega of
+    the states of --states), by la.polyfit; miss_k is the fit minus the table at the solutions 9 and 10 that the fit did not use (a miss, not an error bar)"""
+    out = forms_fit(os.path.expanduser(KW.get("states", "~/Source/out-fintones/states_inf")))
+    for r in out:
+        say(f"{r['quantity']:16s} {r['form']:10s} limit {r['limit']:.4f} slope {r['slope']:+.4f} miss at 9 {r['miss_9']:+.4f}, at 10 {r['miss_10']:+.4f}")
+    fo = KW.get("out", os.path.join(HERE, "mode_tones_finite_forms.csv"))
+    with open(fo, "w", newline="") as h:
+        wr = csv.DictWriter(h, FOCOLS)
+        wr.writeheader()
+        for r in out:
+            wr.writerow({q: (f"{v:.6g}" if isinstance(v, float) else v) for q, v in r.items()})
+    say(f"wrote {fo}")
+
+
 SLCOLS = ["solution", "e1", "e2", "front_solved", "sq_solved", "sq_stack", "mean_solved", "mean_stack", "mean_avg"]
 
 
@@ -659,7 +698,7 @@ def slopes_cmd():
 
 def check_cmd():
     """every check prints PASS or FAIL and the exit code is 1 if any fails; --mutate= breaks one input: c1, half (the mean c), sign (second order), ecoef (the e terms of the
-    lower rows), e0 (e set to 0), shift (L = lam' + 1 for lam' + 2), twin, chain, arbe (e doubled in the arb route of high)"""
+    lower rows), e0 (e set to 0), shift (L = lam' + 1 for lam' + 2), twin, chain, arbe (e doubled in the arb route of high), omega (omega x 1.1 in forms)"""
     d = os.path.expanduser(KW.get("states", "~/Source/out-fintones/states"))
     fin = os.path.join(d, "s2_D35.4278_M33_J200_a0.08.txt")
     tab = {(r["solution"], r["dot"]): r for r in csv.DictReader(open(os.path.join(HERE, "mode_tones_table.csv")))}
@@ -702,6 +741,9 @@ def check_cmd():
     del KW["arb"]
     miss = abs(pf["s1"] - pa["s1"]) if pf and pa else float("inf")
     verdict("float64 and arb eigenvalues of the first tone, k 6, x 0.1, J 80", miss < 1e-7, f"{pf['s1']:.8f} and {pa['s1']:.8f}, miss {miss:.1e} (bound 1e-7)" if pf and pa else "no tone")
+    fo = forms_fit(os.path.expanduser("~/Source/out-fintones/states_inf"))
+    q = [r for r in fo if r["quantity"] == "growth_solved" and r["form"] == "1/omega^2"][0]
+    verdict("growth of dot 1 against 1/omega^2, solutions 4-8", abs(q["limit"] - 1.9398) < 5e-4 and abs(q["slope"] - 4.672) < 5e-3, f"limit {q['limit']:.4f} slope {q['slope']:.4f} (the quoted 1.9398 and 4.672, bound 5e-4, 5e-3)")
     rng = np.random.default_rng(7)
     n, w = 7, 2.3
     S = rng.normal(size=(n, n)) + 3 * np.eye(n)
@@ -887,6 +929,8 @@ def main():
         check_cmd()
     elif cmd == "high":
         high_cmd()
+    elif cmd == "forms":
+        forms_cmd()
     elif cmd == "slopes":
         slopes_cmd()
     elif cmd == "ablate":
