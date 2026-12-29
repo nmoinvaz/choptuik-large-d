@@ -10,7 +10,7 @@ with the constants d, k, q3, f0 fitted on solutions 1, 3, 5 (`fit`) and tested o
 constants are fits, and the notes say which of its parts follow from the equations.
 
 usage: horizon_rule.py cone                        data/horizon_rule_cone.csv: the cone's features for every set of data/cone_data.csv
-       horizon_rule.py replay SOL:D:M ...  [--csv=FILE]   the A/B replays of horizon_wave.py (run ... --groups=split --mb=8) with the options of
+       horizon_rule.py replay SOL:D:M ...  [--csv=FILE]   the A/B replays of horizon_wave.py (run ... --groups=split --mb=M) with the options of
                                                    data/cauchy_horizon.csv's row of that case, one after the other; about 10 to 15 min a case
        horizon_rule.py rows FILE ...               puts the --csv files of `replay` together as data/horizon_rule_rows.csv
        horizon_rule.py table                       data/horizon_rule_ab.csv: A, B and the cone's features for every case of horizon_wave.csv
@@ -38,6 +38,7 @@ TABLE = os.path.join(DATA, "horizon_wave.csv")
 ROWS = os.path.join(DATA, "horizon_rule_rows.csv")
 FIT_SOLS = (1, 3, 5)
 DMIN = 20.0
+CONSISTENT = 1e-3
 BARS = dict(ab_factor=1.5, ab_share=0.75, p1_median=0.30, p1_factor=2.0, p1_share=0.80, dip_window=3.0, no_dip=0.6)
 
 
@@ -109,7 +110,7 @@ def replay(argv):
         if r is None:
             print("no row", case, flush=True)
             continue
-        opt = [f"--bits={r['bits']}", f"--J={r['J']}", f"--Jc={r['Jc']}", f"--s0={r['s0']}", f"--send={r['send']}", f"--tol={r['tol']}", "--mb=8",
+        opt = [f"--bits={r['bits']}", f"--J={r['J']}", f"--Jc={r['Jc']}", f"--s0={r['s0']}", f"--send={r['send']}", f"--tol={r['tol']}", f"--mb={M}",
                "--groups=split", f"--csv={out}"]
         p = subprocess.run(["nice", "-n", "10", sys.executable, os.path.join(HERE, "horizon_wave.py"), "run", f"{D}:{M}:{sol}"] + opt, cwd=HERE, env=env,
                            capture_output=True, text=True)
@@ -154,8 +155,11 @@ def ab_table():
         if k is None:
             print("no cone data:", sol, D, r["M"])
             continue
-        A = c["m1"][0]
-        B = c["mr"][0] if "mr" in c else hw.cplx(r, "run") - A
+        A, run = c["m1"][0], hw.cplx(r, "run")
+        if "mr" in c and abs(A + c["mr"][0] - run) > CONSISTENT * abs(run):
+            print("A + B differs from the run, row dropped:", sol, D, r["Mb"])
+            continue
+        B = c["mr"][0] if "mr" in c else run - A
         m1, m3, chi = float(k["abs_m1"]), float(k["abs_m3"]), float(k["chi"])
         out.append(dict(solution=sol, D=f"{D:g}", M=int(r["M"]), n=D - 2, omega=float(k["omega"]), abs_m1=m1, abs_m3=m3, chi=chi, gbar=float(k["gbar"]), xp=float(k["xp"]),
                         A_re=A.real, A_im=A.imag, B_re=B.real, B_im=B.imag, abs_A=abs(A), abs_B=abs(B), arg_A=deg(A), arg_B=deg(B),
