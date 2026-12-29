@@ -138,6 +138,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [P6_scope.md](P6_scope.md) | P6 scoping note: uniformity in the number of harmonics |
 | [P7_scope.md](P7_scope.md) | P7 scoping note: what Corollary C needs, and the RT system at D 40.02 |
 | [PADE_FAR_END.md](PADE_FAR_END.md) | The Borel geometry of S₁ from 23 coefficients: the far end (#547), and chord against arc (#548) |
+| [PAIR_PULL.md](PAIR_PULL.md) | How the two lowest swinging growth rates pull each other together |
 | [PAPERS_AUDIT.md](PAPERS_AUDIT.md) | The papers: what each claims, what still holds, and what to print |
 | [PAPERS_OLD.md](PAPERS_OLD.md) | The two old papers, item by item: what was new, and is there a paper left in it |
 | [PAPER_CROSSCHECK.md](PAPER_CROSSCHECK.md) | Cross-check of the physics and mathematics papers |
