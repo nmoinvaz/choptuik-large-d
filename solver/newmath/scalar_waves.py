@@ -25,6 +25,7 @@ Growth is Re lambda > 0.  The rate is that of the metric perturbation in an orth
     scalar_waves.py scan BGDIR --Ds=.. --ls=.. --csv=CSV [--set=m1|m2 --checks=0]
     scalar_waves.py gauge BG.npz [--csv=CSV --mutate=gauge] the l = 1 gauge equation alone, to set beside `rates BG.npz 1`
     scalar_waves.py plant [BG.npz L] [--eps=0 --mutate=chat] the filter on planted modes that must be kept and dropped
+    scalar_waves.py truths CSV .. [--l1=CSV --gauge=CSV]     stored and published rates against the rows; exits 1 on a miss
     scalar_waves.py cross m1=CSV m2=CSV --csv=OUT            the kept rate by D and the sign changes, on two grids and two harmonic counts
 The sampled backgrounds BG.npz are made by  light_rays.py sample STATE.npz --out=BGDIR --Nq=240 --refine=20  (Nq 160 at D 4 to 6 in one set, 400 at D 3.4); SETS names the file of each D, and
 the states are hp/data/lowD_states (d4hm, lowDhm, lowDmac15, lowDvh, highm15) and the raw folder I1231 (lift1231).  Below, BG is the folder of samples and W the folder of the parts.
@@ -1118,6 +1119,41 @@ def cmd_cross():
     return 0
 
 
+# (D, l): [(Re lambda, |Im| folded, bar on Re, bar on Im, source)].  D 6 and 5: proof/A_all_modes_scalar_grid.md (another program and gauge; its D 6 pair is real in the odd class, Im = omega here).
+# D 4: Table I of Martin-Garcia and Gundlach, arXiv:gr-qc/9809059: (kappa Delta, omega Delta / 2 pi) = (-0.07, 0.3) at l = 2 and (-1.65, 1.6) at l = 3, so Re = kappa Delta / Delta and the
+# frequency omega Delta / 2 pi times omega, folded.  Bars set before the runs.
+TRUTHS = {(6.0, 2): [(-0.41249, 2.0878, 5e-3, 5e-3, "grid"), (-0.51209, 2.0878, 5e-3, 5e-3, "grid")], (5.0, 2): [(-0.36975, 1.1406, 5e-3, 5e-3, "grid")], (4.0, 2): [(-0.0203, 0.547, 0.02, 0.05, "published")],
+          (6.0, 3): [(-1.3561, 0.7223, 1e-2, 1e-2, "grid")], (5.0, 3): [(-1.1333, 0.5366, 1e-2, 1e-2, "grid")], (4.0, 3): [(-0.479, 0.729, 0.03, 0.05, "published")]}
+
+
+def cmd_truths():
+    """the stored and published rates against the rows of the CSVs given (each truth that has rows of its (D, l): the nearest rate, its distance and whether the filter keeps it), and with
+    --l1=CSV --gauge=CSV the constraint-keeping l = 1 rates above -0.5 against the gauge equation's, bar 1e-3.  Exits 1 on a miss"""
+    rows = []
+    for path in ARGS[1:]:
+        with open(path, encoding="utf-8") as h:
+            rows += [r for r in csv.DictReader(h)]
+    bad = 0; seen = 0
+    for (D, l), wants in TRUTHS.items():
+        here = [r for r in rows if abs(float(r["D"]) - D) < 1e-6 and int(r["l"]) == l and float(r["residual"]) < 1e-3]
+        for re_, im, bre, bim, src in wants if here else []:
+            r = min(here, key=lambda r: abs(float(r["re"]) - re_) + abs(float(r["im_folded"]) - im))
+            d1, d2 = float(r["re"]) - re_, float(r["im_folded"]) - im; ok = abs(d1) <= bre and abs(d2) <= bim; bad += not ok; seen += 1
+            say(f"  [{'ok' if ok else 'FAIL'}] D {D:g} l {l}: {float(r['re']):+.5f} {float(r['im_folded']):.4f}i, {src} {re_:+.5f} {im:.4f}i, difference {d1:+.1e} {d2:+.1e} (bars {bre} {bim}); "
+                f"M_t {r['M_t']} M_r {r['M_r']}, {'kept' if r['physical'] == '1' else 'dropped'}")
+    if "l1" in kw:
+        with open(kw["l1"], encoding="utf-8") as h:
+            full = [r for r in csv.DictReader(h) if r["physical"] == "1" and float(r["re"]) > -0.5]
+        with open(kw["gauge"], encoding="utf-8") as h:
+            gauge = [(float(r["re"]), float(r["im_folded"])) for r in csv.DictReader(h)]
+        for r in full:
+            z = complex(float(r["re"]), float(r["im_folded"])); g = min((complex(*v) for v in gauge), key=lambda w: abs(w - z)); ok = abs(g - z) <= 1e-3 + (3e-3 if z.real < 0 else 0)
+            bad += not ok; seen += 1
+            say(f"  [{'ok' if ok else 'FAIL'}] D {float(r['D']):g} l 1: full system {z:.5f}, gauge equation {g:.5f}, difference {abs(g - z):.1e} (bar {'4e-3' if z.real < 0 else '1e-3'})")
+        if not full: bad += 1
+    say(("PASS" if not bad and seen else f"{bad} FAILED") + f" ({seen} compared)"); return int(bad > 0 or not seen)
+
+
 def cmd_plant():
     """the filter on planted modes whose verdict is known.  (a) flat space, n = 2, l = 2, degree l + k: exact solutions of the stored equations must be kept, and solutions of the four reduced equations
     with the stored ones' part taken out, which solve everything the grid evolves and break a constraint, must be dropped.  (b) with BG.npz L: the leading kept mode must be kept, and the same vector with a
@@ -1167,6 +1203,7 @@ if __name__ == "__main__":
     if cmd == "mms": sys.exit(cmd_mms())
     if cmd == "flat": sys.exit(cmd_flat())
     if cmd == "plant": sys.exit(cmd_plant())
+    if cmd == "truths": sys.exit(cmd_truths())
     if cmd == "cross": sys.exit(cmd_cross())
     if cmd == "gauge": sys.exit(cmd_gauge())
     if cmd == "scan": sys.exit(cmd_scan())
