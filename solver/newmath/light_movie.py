@@ -51,7 +51,7 @@ ECHO_RINGS = os.path.join(HERE, "light_rays_rings.csv")
 SVGS = {"35": "light_movie_35.svg", "three": "light_movie_three.svg", "stay": "light_stay.svg"}
 MARKS = (1, 2, 3, 4, 5, 10, 20)
 NRAYS, SPREAD, NBUNDLE = 2000, 2.5, 12                     # rays counted; half-width of the bundle in degrees; rays in the bundle
-HALVES, PER_HALF = 6, 40                                   # half echoes shown and drawn frames in each
+HALVES, PER_HALF = 6, 48                                   # half echoes shown and drawn frames in each
 DUR, MOVE = 14.0, 12.5                                     # seconds of a loop and of motion in it
 TOL = 1e-3
 
@@ -450,11 +450,12 @@ def still():
         for x in (50, 460):
             svg.text(x, top + i * h + 22, f"D {D:g}", size=13, fill=G.INK, anchor="middle")
     y = top + len(Ds) * h + 26
-    late = ", ".join(f"{rows[f'{D:g}', 'averaged']['after_20']} at D = {D:g}" for D in Ds)
+    late, lapse = (", ".join(rows[f"{D:g}", kind]["after_20"] for D in Ds) for kind in ("averaged", "averaged_lapse"))
     for i, line in enumerate((
             "A darker box means more rays. A ray that has crossed the light cone never comes back.",
             "Averaged: at every place the stretch of distances and the speed of light are held at their averages over one echo.",
-            "Still inside after 20 half echoes with the echo averaged out:", late + ".")):
+            f"Still inside after 20 half echoes with the echo averaged out, rows top to bottom: {late}.",
+            f"Averaging the clock rate instead of the speed of light: {lapse}. Fewer stay, and none from D = 3.5 up.")):
         svg.text(20, y + 18 * i, line, size=12.5)
     finish(svg, y + 18 * 4, SVGS["stay"])
 
@@ -474,7 +475,7 @@ def drawn(name):
             continue
         panel, j = c.get("data-panel"), int(c.get("data-ray")); cx, cy, R = frames[panel]; an = {a.get("attributeName"): a for a in c.findall(ns + "animate")}
         kt = np.array(an["cx"].get("keyTimes").split(";"), float); px = np.array(an["cx"].get("values").split(";"), float); py = np.array(an["cy"].get("values").split(";"), float)
-        halves = kt * DUR / MOVE * HALVES
+        halves = np.minimum(kt * DUR / MOVE * HALVES, HALVES)          # the key times are written to five places
         out.setdefault(panel, {})[j] = (halves, np.stack([px - cx, cy - py], 1) / R, (trails[f"{panel}-{j}"] - [cx, cy]) * [1, -1] / R)
     return out
 
@@ -531,10 +532,10 @@ def check(bg, mutate):
             h, p = h[use[j]], plane(q[use[j]])
             r = ref[np.searchsorted(halves, h), j]
             miss = np.hypot(*(p - r).T)
-            at = max(at, float(np.nan_to_num(miss, nan=9).max()))
+            at = max(at, float(np.where(np.isnan(miss), np.inf, miss).max()))
             qm = (q[use[j]][1:] + q[use[j]][:-1]) / 2
             miss = np.hypot(*(plane(qm) - ref[np.searchsorted(halves, mids[j]), j]).T)
-            corners = max(corners, float(np.nan_to_num(miss, nan=9).max()))
+            corners = max(corners, float(np.where(np.isnan(miss), np.inf, miss).max()))
             trail = max(trail, float(np.abs(tr - q[:len(tr)]).max()))
             end = np.hypot(*ref[np.searchsorted(halves, h[-1]), j])
             out += int((left[j] < HALVES) != (abs(end - 1) < 0.01))
@@ -554,32 +555,34 @@ def check(bg, mutate):
         say(same, f"D {D:g}: recount of {NRAYS} rays gives {[left[m].size for m in left]} after {list(left)} half echoes, the table's numbers")
         x0, th, t = starts(b2, NRAYS)
         b1 = Vec(bg_path(bg, 3.45 if mutate == "count" and D == 3.4 else D))
-        worst = first_inside(b1, x0[pick], th[pick], t[pick], b2["T"], left, pick)
-        say(worst <= 2, f"D {D:g}: the first program, {num_first} of the same rays: inside or out as the second says but for {worst} (bar 2)")
+        worst, central = first_inside(b1, x0[pick], th[pick], t[pick], b2["T"], left, pick)
+        say(worst == 0, f"D {D:g}: the first program, {num_first} of the same rays, {central} of them through the very center left out: "
+                        f"{worst} inside by one program and out by the other (bar 0)")
     print("FAILED" if bad else "all checks passed")
     return 1 if bad else 0
 
 
 def first_inside(b, x0, th, t0, T, left, pick, steps=100):
-    """the same rays by the first program; the most rays that differ from `left` after any of its half echoes"""
-    a = b.eval(t0, x0)[0]; x, y = x0.copy(), a / np.tan(th); inside = np.ones(x.size, bool); h = T / steps; worst = 0
+    """the same rays by the first program: the most rays that differ from `left` after any of its half echoes, and the number left out.  Left out
+    are rays that come within XLO of the center, where this program turns them back instead of taking them through."""
+    a = b.eval(t0, x0)[0]; x, y = x0.copy(), a / np.tan(th); inside = np.ones(x.size, bool); central = x0 <= b.XLO; h = T / steps; worst = 0
 
     def f(t, u, v):
         X, P, _, _ = lr.field_y(b, t, u, v); return X, P
     for half in range(1, max(left) + 1):
         for k in range(steps):
-            i = np.flatnonzero(inside)
+            i = np.flatnonzero(inside & ~central)
             if not i.size:
                 break
             u, v, t = x[i], y[i], t0[i] + ((half - 1) * steps + k) * h
             k1 = f(t, u, v); k2 = f(t + h / 2, u + h / 2 * k1[0], v + h / 2 * k1[1]); k3 = f(t + h / 2, u + h / 2 * k2[0], v + h / 2 * k2[1])
             k4 = f(t + h, u + h * k3[0], v + h * k3[1])
             u, v = (w + h / 6 * (k1[c] + 2 * k2[c] + 2 * k3[c] + k4[c]) for c, w in enumerate((u, v)))
-            wall = u < lr.State.XLO; u = np.where(wall, lr.State.XLO, u); v = np.where(wall, np.abs(v), v)
+            central[i] |= u <= b.XLO
             out = ~(u < 1); x[i] = np.where(out, 0.5, u); y[i] = np.where(out, 0, v); inside[i[out]] = False
         if half in left:
-            worst = max(worst, int((inside != np.isin(pick, left[half])).sum()))
-    return worst
+            worst = max(worst, int(((inside != np.isin(pick, left[half])) & ~central).sum()))
+    return worst, int(central.sum())
 
 
 def main(argv):

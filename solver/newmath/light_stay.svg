@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="464" viewBox="0 0 880 464" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2a78d6"]{fill:#2a78d6}[stroke="#2a78d6"]{stroke:#2a78d6}[fill="#1baf7a"]{fill:#1baf7a}[stroke="#1baf7a"]{stroke:#1baf7a}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="880" height="464" fill="#fcfcfb"/>
+<text x="20.0" y="30.0" font-size="19" fill="#0b0b0b" text-anchor="start" font-weight="bold">How many of 2000 rays of light are still inside the light cone</text>
+<text x="20.0" y="52.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">Rays are started all over the middle, in every direction. Each box counts those that have not yet left.</text>
+<text x="255.0" y="82.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">as the solution is (it echoes)</text>
+<text x="255.0" y="101.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">after this many half echoes</text>
+<text x="123.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<text x="189.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<text x="255.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<text x="321.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<text x="387.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<rect class="cell" data-d="3.4" data-background="echo" data-mark="1" data-n="724" x="91" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.520" stroke="#e7e6e2"/>
+<text x="123.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">724</text>
+<rect class="cell" data-d="3.4" data-background="echo" data-mark="2" data-n="142" x="157" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.392" stroke="#e7e6e2"/>
+<text x="189.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">142</text>
+<rect class="cell" data-d="3.4" data-background="echo" data-mark="3" data-n="56" x="223" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.319" stroke="#e7e6e2"/>
+<text x="255.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">56</text>
+<rect class="cell" data-d="3.4" data-background="echo" data-mark="4" data-n="34" x="289" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.281" stroke="#e7e6e2"/>
+<text x="321.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">34</text>
+<rect class="cell" data-d="3.4" data-background="echo" data-mark="5" data-n="27" x="355" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.263" stroke="#e7e6e2"/>
+<text x="387.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">27</text>
+<rect class="cell" data-d="3.45" data-background="echo" data-mark="1" data-n="660" x="91" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.513" stroke="#e7e6e2"/>
+<text x="123.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">660</text>
+<rect class="cell" data-d="3.45" data-background="echo" data-mark="2" data-n="112" x="157" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.373" stroke="#e7e6e2"/>
+<text x="189.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">112</text>
+<rect class="cell" data-d="3.45" data-background="echo" data-mark="3" data-n="33" x="223" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.278" stroke="#e7e6e2"/>
+<text x="255.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">33</text>
+<rect class="cell" data-d="3.45" data-background="echo" data-mark="4" data-n="17" x="289" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.228" stroke="#e7e6e2"/>
+<text x="321.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">17</text>
+<rect class="cell" data-d="3.45" data-background="echo" data-mark="5" data-n="11" x="355" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.196" stroke="#e7e6e2"/>
+<text x="387.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">11</text>
+<rect class="cell" data-d="3.475" data-background="echo" data-mark="1" data-n="637" x="91" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.510" stroke="#e7e6e2"/>
+<text x="123.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">637</text>
+<rect class="cell" data-d="3.475" data-background="echo" data-mark="2" data-n="108" x="157" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.370" stroke="#e7e6e2"/>
+<text x="189.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">108</text>
+<rect class="cell" data-d="3.475" data-background="echo" data-mark="3" data-n="27" x="223" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.263" stroke="#e7e6e2"/>
+<text x="255.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">27</text>
+<rect class="cell" data-d="3.475" data-background="echo" data-mark="4" data-n="10" x="289" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.189" stroke="#e7e6e2"/>
+<text x="321.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<rect class="cell" data-d="3.475" data-background="echo" data-mark="5" data-n="0" x="355" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="387.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<rect class="cell" data-d="3.5" data-background="echo" data-mark="1" data-n="609" x="91" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.506" stroke="#e7e6e2"/>
+<text x="123.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">609</text>
+<rect class="cell" data-d="3.5" data-background="echo" data-mark="2" data-n="96" x="157" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.361" stroke="#e7e6e2"/>
+<text x="189.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">96</text>
+<rect class="cell" data-d="3.5" data-background="echo" data-mark="3" data-n="21" x="223" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.244" stroke="#e7e6e2"/>
+<text x="255.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">21</text>
+<rect class="cell" data-d="3.5" data-background="echo" data-mark="4" data-n="6" x="289" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.154" stroke="#e7e6e2"/>
+<text x="321.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<rect class="cell" data-d="3.5" data-background="echo" data-mark="5" data-n="1" x="355" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.055" stroke="#e7e6e2"/>
+<text x="387.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<rect class="cell" data-d="3.55" data-background="echo" data-mark="1" data-n="552" x="91" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.498" stroke="#e7e6e2"/>
+<text x="123.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">552</text>
+<rect class="cell" data-d="3.55" data-background="echo" data-mark="2" data-n="79" x="157" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.346" stroke="#e7e6e2"/>
+<text x="189.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">79</text>
+<rect class="cell" data-d="3.55" data-background="echo" data-mark="3" data-n="15" x="223" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.219" stroke="#e7e6e2"/>
+<text x="255.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<rect class="cell" data-d="3.55" data-background="echo" data-mark="4" data-n="2" x="289" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.087" stroke="#e7e6e2"/>
+<text x="321.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<rect class="cell" data-d="3.55" data-background="echo" data-mark="5" data-n="0" x="355" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="387.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<rect class="cell" data-d="3.6" data-background="echo" data-mark="1" data-n="500" x="91" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.491" stroke="#e7e6e2"/>
+<text x="123.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<rect class="cell" data-d="3.6" data-background="echo" data-mark="2" data-n="68" x="157" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.334" stroke="#e7e6e2"/>
+<text x="189.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">68</text>
+<rect class="cell" data-d="3.6" data-background="echo" data-mark="3" data-n="10" x="223" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.189" stroke="#e7e6e2"/>
+<text x="255.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<rect class="cell" data-d="3.6" data-background="echo" data-mark="4" data-n="0" x="289" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="321.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<rect class="cell" data-d="3.6" data-background="echo" data-mark="5" data-n="0" x="355" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="387.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<rect class="cell" data-d="3.8" data-background="echo" data-mark="1" data-n="358" x="91" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.464" stroke="#e7e6e2"/>
+<text x="123.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">358</text>
+<rect class="cell" data-d="3.8" data-background="echo" data-mark="2" data-n="37" x="157" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.287" stroke="#e7e6e2"/>
+<text x="189.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">37</text>
+<rect class="cell" data-d="3.8" data-background="echo" data-mark="3" data-n="2" x="223" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.087" stroke="#e7e6e2"/>
+<text x="255.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<rect class="cell" data-d="3.8" data-background="echo" data-mark="4" data-n="0" x="289" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="321.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<rect class="cell" data-d="3.8" data-background="echo" data-mark="5" data-n="0" x="355" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="387.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<text x="665.0" y="82.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="bold">with the echo averaged out</text>
+<text x="665.0" y="101.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">after this many half echoes</text>
+<text x="533.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<text x="599.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<text x="665.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<text x="731.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<text x="797.0" y="120.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<rect class="cell" data-d="3.4" data-background="averaged" data-mark="1" data-n="650" x="501" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.511" stroke="#e7e6e2"/>
+<text x="533.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">650</text>
+<rect class="cell" data-d="3.4" data-background="averaged" data-mark="2" data-n="166" x="567" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.404" stroke="#e7e6e2"/>
+<text x="599.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">166</text>
+<rect class="cell" data-d="3.4" data-background="averaged" data-mark="3" data-n="77" x="633" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.344" stroke="#e7e6e2"/>
+<text x="665.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">77</text>
+<rect class="cell" data-d="3.4" data-background="averaged" data-mark="4" data-n="58" x="699" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.322" stroke="#e7e6e2"/>
+<text x="731.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">58</text>
+<rect class="cell" data-d="3.4" data-background="averaged" data-mark="5" data-n="54" x="765" y="129" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.316" stroke="#e7e6e2"/>
+<text x="797.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">54</text>
+<rect class="cell" data-d="3.45" data-background="averaged" data-mark="1" data-n="600" x="501" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.505" stroke="#e7e6e2"/>
+<text x="533.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">600</text>
+<rect class="cell" data-d="3.45" data-background="averaged" data-mark="2" data-n="134" x="567" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.387" stroke="#e7e6e2"/>
+<text x="599.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">134</text>
+<rect class="cell" data-d="3.45" data-background="averaged" data-mark="3" data-n="40" x="633" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.293" stroke="#e7e6e2"/>
+<text x="665.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<rect class="cell" data-d="3.45" data-background="averaged" data-mark="4" data-n="25" x="699" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.257" stroke="#e7e6e2"/>
+<text x="731.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">25</text>
+<rect class="cell" data-d="3.45" data-background="averaged" data-mark="5" data-n="23" x="765" y="163" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.251" stroke="#e7e6e2"/>
+<text x="797.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">23</text>
+<rect class="cell" data-d="3.475" data-background="averaged" data-mark="1" data-n="576" x="501" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.502" stroke="#e7e6e2"/>
+<text x="533.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">576</text>
+<rect class="cell" data-d="3.475" data-background="averaged" data-mark="2" data-n="118" x="567" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.377" stroke="#e7e6e2"/>
+<text x="599.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">118</text>
+<rect class="cell" data-d="3.475" data-background="averaged" data-mark="3" data-n="31" x="633" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.274" stroke="#e7e6e2"/>
+<text x="665.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">31</text>
+<rect class="cell" data-d="3.475" data-background="averaged" data-mark="4" data-n="15" x="699" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.219" stroke="#e7e6e2"/>
+<text x="731.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<rect class="cell" data-d="3.475" data-background="averaged" data-mark="5" data-n="14" x="765" y="197" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.214" stroke="#e7e6e2"/>
+<text x="797.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">14</text>
+<rect class="cell" data-d="3.5" data-background="averaged" data-mark="1" data-n="548" x="501" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.498" stroke="#e7e6e2"/>
+<text x="533.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">548</text>
+<rect class="cell" data-d="3.5" data-background="averaged" data-mark="2" data-n="108" x="567" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.370" stroke="#e7e6e2"/>
+<text x="599.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">108</text>
+<rect class="cell" data-d="3.5" data-background="averaged" data-mark="3" data-n="22" x="633" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.247" stroke="#e7e6e2"/>
+<text x="665.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">22</text>
+<rect class="cell" data-d="3.5" data-background="averaged" data-mark="4" data-n="9" x="699" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.182" stroke="#e7e6e2"/>
+<text x="731.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">9</text>
+<rect class="cell" data-d="3.5" data-background="averaged" data-mark="5" data-n="7" x="765" y="231" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.164" stroke="#e7e6e2"/>
+<text x="797.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">7</text>
+<rect class="cell" data-d="3.55" data-background="averaged" data-mark="1" data-n="505" x="501" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.491" stroke="#e7e6e2"/>
+<text x="533.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">505</text>
+<rect class="cell" data-d="3.55" data-background="averaged" data-mark="2" data-n="86" x="567" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.353" stroke="#e7e6e2"/>
+<text x="599.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">86</text>
+<rect class="cell" data-d="3.55" data-background="averaged" data-mark="3" data-n="15" x="633" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.219" stroke="#e7e6e2"/>
+<text x="665.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<rect class="cell" data-d="3.55" data-background="averaged" data-mark="4" data-n="4" x="699" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.127" stroke="#e7e6e2"/>
+<text x="731.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<rect class="cell" data-d="3.55" data-background="averaged" data-mark="5" data-n="0" x="765" y="265" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="797.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<rect class="cell" data-d="3.6" data-background="averaged" data-mark="1" data-n="466" x="501" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.485" stroke="#e7e6e2"/>
+<text x="533.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">466</text>
+<rect class="cell" data-d="3.6" data-background="averaged" data-mark="2" data-n="70" x="567" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.336" stroke="#e7e6e2"/>
+<text x="599.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">70</text>
+<rect class="cell" data-d="3.6" data-background="averaged" data-mark="3" data-n="12" x="633" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.202" stroke="#e7e6e2"/>
+<text x="665.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">12</text>
+<rect class="cell" data-d="3.6" data-background="averaged" data-mark="4" data-n="0" x="699" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="731.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<rect class="cell" data-d="3.6" data-background="averaged" data-mark="5" data-n="0" x="765" y="299" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="797.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<rect class="cell" data-d="3.8" data-background="averaged" data-mark="1" data-n="346" x="501" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.462" stroke="#e7e6e2"/>
+<text x="533.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">346</text>
+<rect class="cell" data-d="3.8" data-background="averaged" data-mark="2" data-n="37" x="567" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.287" stroke="#e7e6e2"/>
+<text x="599.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">37</text>
+<rect class="cell" data-d="3.8" data-background="averaged" data-mark="3" data-n="3" x="633" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.109" stroke="#e7e6e2"/>
+<text x="665.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<rect class="cell" data-d="3.8" data-background="averaged" data-mark="4" data-n="0" x="699" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="731.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<rect class="cell" data-d="3.8" data-background="averaged" data-mark="5" data-n="0" x="765" y="333" width="64" height="32" rx="4" fill="#2a78d6" fill-opacity="0.000" stroke="#e7e6e2"/>
+<text x="797.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<text x="50.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.4</text>
+<text x="460.0" y="150.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.4</text>
+<text x="50.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.45</text>
+<text x="460.0" y="184.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.45</text>
+<text x="50.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.475</text>
+<text x="460.0" y="218.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.475</text>
+<text x="50.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.5</text>
+<text x="460.0" y="252.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.5</text>
+<text x="50.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.55</text>
+<text x="460.0" y="286.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.55</text>
+<text x="50.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.6</text>
+<text x="460.0" y="320.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.6</text>
+<text x="50.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.8</text>
+<text x="460.0" y="354.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D 3.8</text>
+<text x="20.0" y="392.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">A darker box means more rays. A ray that has crossed the light cone never comes back.</text>
+<text x="20.0" y="410.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Averaged: at every place the stretch of distances and the speed of light are held at their averages over one echo.</text>
+<text x="20.0" y="428.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Still inside after 20 half echoes with the echo averaged out, rows top to bottom: 54, 22, 12, 3, 0, 0, 0.</text>
+<text x="20.0" y="446.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Averaging the clock rate instead of the speed of light: 33, 11, 2, 0, 0, 0, 0. Fewer stay, and none from D = 3.5 up.</text>
+</svg>
