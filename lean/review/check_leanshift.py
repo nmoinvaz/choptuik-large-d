@@ -13,6 +13,10 @@ solver/inner_conv/mode_shift_check.py.
                                                           exact solution of e^2 x' = M x + r (e = 2, M and r constant)
     check_leanshift.py ode0 [--mutate=sign]               the kernel psi of `ode0` (smooth functions of tau, sigma = s^2)
                                                           solves the pair at s = 0 for a generic phi
+    check_leanshift.py back [--mutate=eps|weight|sign]    `Back.exists_of_data`: the recursion in z from phi_0 = cos tau,
+                                                          a_0 = e^-tau (h = pi, eps = -1) solves phi_s = D^2 phi and
+                                                          a_s = -sigma (a D phi)^2 a, and every coefficient has the
+                                                          period (T phi_n = eps phi_n, l T a_n = a_n)
     check_leanshift.py conv [--mutate=Q]                  `coeff_bound`: the recursion with coefficients A q^i stays
                                                           under K Q^n, Q = max 1 (max q (3 c0 A)); the mutant drops 3 c0 A
 """
@@ -21,7 +25,7 @@ import sys
 import sympy as sp
 
 mutate = next((v[9:] for v in sys.argv[1:] if v.startswith("--mutate=")), None)
-assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric", "weight", "index", "Q")
+assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric", "weight", "index", "Q", "eps")
 s, t = sp.symbols("s t"); N = 5; sg = sp.Rational(1, 4); lam = 3
 
 
@@ -66,7 +70,7 @@ def zero(e, what):
 
 
 ok = True
-if "converse" not in sys.argv[1:] and "volterra" not in sys.argv[1:] and "ode0" not in sys.argv[1:] and "conv" not in sys.argv[1:]:
+if not any(m in sys.argv[1:] for m in ("converse", "volterra", "ode0", "conv", "back")):
     u = cont(t ** -lam, lambda u: D(D(u))); f = D(u)
     a0 = sp.integrate(-sg * sp.expand(kap.coeff(s, 0) * f.coeff(s, 0)), t)
     last = 0 if mutate == "gauge" else 1
@@ -88,6 +92,32 @@ elif "ode0" in sys.argv[1:]:
     for nm, e in (("alpha (f' + k a) = 0", al * (sp.diff(f, tau) + k * a)), ("alpha (a' + sigma k f) = 0", al * (sp.diff(a, tau) + sv ** 2 * k * f))):
         z = sp.simplify(e) == 0
         print(f"  [{'ok' if z else 'FAIL'}] {nm}"); ok &= z
+elif "back" in sys.argv[1:]:
+    # E = e^{i tau}, X = e^{-tau}: every function here is a Laurent polynomial in E, X, so zero tests are exact
+    E_, X_, z = sp.symbols("E X z"); Nz = 3; eps = 1 if mutate == "eps" else -1
+    dtau = lambda x: sp.expand(sp.I * E_ * sp.diff(x, E_) - X_ * sp.diff(x, X_))
+    ccf = lambda x, n: sp.expand(x).coeff(z, n)
+    Tzf = lambda x: sp.expand(dtau(x) - 2 * z * sp.diff(x, z))
+    wt = lambda n: (1 if mutate == "weight" else X_ ** -2) / (n + 1)
+    ph0, a0 = (E_ + 1 / E_) / 2, X_
+    ph, a = ph0, a0
+    for _ in range(Nz + 1):
+        r1 = sp.expand(a * Tzf(a * Tzf(ph))); r2 = sp.expand((1 if mutate == "sign" else -1) * sg * (a * Tzf(ph)) ** 2 * a)
+        ph, a = (ph0 + sum(wt(n) * ccf(r1, n) * z ** (n + 1) for n in range(Nz)),
+                 a0 + sum(wt(n) * ccf(r2, n) * z ** (n + 1) for n in range(Nz)))
+    dsz = lambda x: sp.expand(X_ ** 2 * sp.diff(x, z))
+    r1 = sp.expand(a * Tzf(a * Tzf(ph))); r2 = sp.expand(-sg * (a * Tzf(ph)) ** 2 * a)
+    for nm, e in (("phi_s = D^2 phi", dsz(ph) - r1), ("a_s = -sigma (a D phi)^2 a", dsz(a) - r2)):
+        bad = [n for n in range(Nz) if sp.expand(ccf(e, n)) != 0]
+        print(f"  [{'ok' if not bad else 'FAIL'}] {nm}, orders 0..{Nz - 1}" + (f": fails at {bad}" if bad else "")); ok &= not bad
+    # T x(tau) = x(tau + pi): E -> -E, X -> e^{-pi} X; l = e^{pi}
+    Tsh = lambda x: sp.expand(x.subs({E_: -E_, X_: sp.exp(-sp.pi) * X_}, simultaneous=True))
+    bp = [n for n in range(Nz + 1) if sp.expand(Tsh(ccf(ph, n)) - eps * ccf(ph, n)) != 0]
+    ba = [n for n in range(Nz + 1) if sp.expand(sp.exp(sp.pi) * Tsh(ccf(a, n)) - ccf(a, n)) != 0]
+    print(f"  [{'ok' if not bp else 'FAIL'}] T phi_n = eps phi_n, eps = {eps}" + (f": fails at {bp}" if bp else "")); ok &= not bp
+    print(f"  [{'ok' if not ba else 'FAIL'}] l T a_n = a_n" + (f": fails at {ba}" if ba else "")); ok &= not ba
+    nz = ccf(ph, 1) != 0 and ccf(a, 1) != 0
+    print(f"  [{'ok' if nz else 'FAIL'}] phi and a depend on z (the background is not the trivial one)"); ok &= nz
 elif "conv" in sys.argv[1:]:
     from fractions import Fraction as Fr
     A0, q, K, c0 = Fr(10), Fr(2), Fr(1), Fr(1)
