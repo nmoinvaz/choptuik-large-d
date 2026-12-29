@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-67 discovery · 813 result · 115 negative · 130 correction · 8 retraction · 70 superseded
+67 discovery · 814 result · 115 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -80,6 +80,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1287"></a>F1287 | 2026-12-29 | Proved in Lean: over a field of characteristic 0 with e, s and 1 - e nonzero, the finite-D growth equations of a test field u mapped by p = Df + ka, g = Da + kf/2 are D^2 tau + e R1 and -k D tau/(2(1 - e)) + e R2, with R1 and R2 the 54 and 62 terms derived with sympy. At e = 0 it gives back the shift map of D = infinity. Existence of a background is not covered. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1286"></a>F1286 | 2026-12-29 | At finite D the growth equations are a weak test field's plus the metric's reaction, written out in 54 and 62 terms (checked symbolically). For solution 2 the reaction brings the two lowest swinging rates together: they meet at D 19.23, stay apart at D 18 to 28.5 when the outward-summed response of the metric is left out, and still meet at D 17.5 when the three small terms are. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1285"></a>F1285 | 2026-12-29 | Lean 4: the shift theorem at D = infinity on formal series now holds with its s = 0 conditions proved (sigma not 0, nu not e^h or eps e^h), and on a background that is not zero: for any data phi0, a0 at s = 0 exactly one series background exists, and for phi0 = cos(2 pi tau/T) the map is onto, one to one and keeps multiplicity. Not covered: convergence of the series, a regular center. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1284"></a>F1284 | 2026-12-29 | Solution 1 at D = 3.5: twelve light rays that circle for ever at D 3.4 leave after 1.4 turns, and after 0.65 at D 3.8. With the echo averaged out, whether a ring is left at D 3.5 depends on the average: the first-order average of the ray equations has none, the means of a and alpha/a keep one. An echo's half period (1.71) is about one turn (1.78), so no average is accurate. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
