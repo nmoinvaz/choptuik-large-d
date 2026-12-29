@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 787 result · 112 negative · 129 correction · 8 retraction · 70 superseded
+63 discovery · 789 result · 112 negative · 129 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1254"></a>F1254 | 2026-12-29 | Solutions 1, 2 and 3 have the top of Delta(D) at D 3.7557, 3.1924 and 3.0675. A solution leaves the common curve smoothly, and its gap is about 0.42 times the gap of the solution before. Stored forecasts from even steps: tops of 4, 5 and 6 at D 3.027, 3.013 and 3.008. A turn of a curve is neither seen nor excluded. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1253"></a>F1253 | 2026-12-29 | The period law's curve gets steeper and steeper but never passes 3/2: at many echoes per dimension Delta sqrt(n) = 16x + 4 plus an exponentially small term, x = solution number/(D - 2), so its steepness tends to 3/2 from below. Derived by hand from the law's two conditions; within 12 to 14% of the law's own numbers for that small term. | conditional | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1251"></a>F1251 | 2026-12-29 | At infinite D the weak test field on an echoing solution obeys an equation of heat type once the metric part is eliminated, so it has no light rays there. The known tie between a black hole's ringing and circling light does not carry over at infinite D as it stands. | checked symbolically | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1250"></a>F1250 | 2026-12-29 | One fitted formula (45 numbers, 6 shape constants) gives every solved period of solutions 1 to 50 from D 4 up to 0.0090%; 24 numbers reach 0.065%. Left out of the fit, solutions 6 to 11 return to 0.026%, solutions 1 to 5 miss by 0.14 to 89%. Past k/(D - 2) = 0.6 solutions 12 and up are only carried on. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1249"></a>F1249 | 2026-12-28 | The curvature hypothesis of the box certificates at infinite D (hcurv) is proved in Lean 4 from what the program computes and tests at its nodes (17 theorems, rows 137 to 145), with no extra inequality: the contraction may live on a ball about any point near the center. The certificate's data, the column sums and grow's numbers stay hypotheses. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
