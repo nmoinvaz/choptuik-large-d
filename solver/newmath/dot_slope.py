@@ -15,12 +15,18 @@ F_e and A' are five-point differences in e of the two operators at the fixed D =
                                                              `dot_slope.py second STATEDIR --csv=solver/newmath/dot_slope_second.csv`
     dot_slope.py cone STATEDIR --csv=FILE [--solutions=]     x = mean of 2 (dphi/d ln r)^2 on the light cone to second order, x = x1 e + x2 e^2; solver/newmath/dot_slope_cone.csv is written by
                                                              `dot_slope.py cone STATEDIR --csv=solver/newmath/dot_slope_cone.csv`
+    dot_slope.py compare --sol6=DIR --csv=FILE [--order=2] [--mutate=nox1]   the tables against the fits of solves at finite D (chain_finite_powers.csv; for solution 6 the solves of DIR);
+                                                             exit 1 when a slope misses its bar.  solver/newmath/dot_slope_compare.csv is written by
+                                                             `dot_slope.py compare --sol6=DIR --csv=solver/newmath/dot_slope_compare.csv`, dot_slope_compare2.csv (a2) by the same with --order=2
+    dot_slope.py meet STATEDIR_FINITE --csv=FILE             where the series of sq = (Im L)^2 of the first pair, cut after 1, 2, 3 terms, meets 0; solver/newmath/dot_slope_meet.csv is
+                                                             written by `dot_slope.py meet STATEDIR_FINITE --csv=solver/newmath/dot_slope_meet.csv`
     dot_slope.py check STATE [--states=DIR] [--mutate=nox1|x1|sign|explicit|x2]   the checks of notes/DOT_SLOPE.md 3; exit 1 when one fails
 
-STATE is nK.txt at D = infinity, STATEDIR holds n1.txt .. n7.txt (the raw-data repository's folder I1326-slopeproof-sprite, states/); --states=DIR holds the finite-D states sK_D..txt
+STATE is nK.txt at D = infinity, STATEDIR holds n1.txt .. n7.txt (folder I1326-slopeproof-sprite, states/, of the second raw-data repository); --states=DIR holds the finite-D states sK_D..txt
 of the same solutions.  float64 and complex128 only."""
 import csv
 import glob
+import json
 import os
 import re
 import sys
@@ -230,6 +236,152 @@ def cone_against_states(b, sdir, x1c):
     return dict(D=Ds, q=q, lim=lim)
 
 
+def read(name):
+    with open(os.path.join(HERE, name)) as h:
+        return list(csv.DictReader(h))
+
+
+def fits(es, y):
+    """the coefficients of y = c1 e + ... + cP e^P for P = 3 and 4, by solver/proof/la.py"""
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    import la
+    return {P: la.lstsq(np.stack(la.fpow_columns(es, range(1, P + 1)), 1), y, cov=False).x for P in (3, 4)}
+
+
+def sol6_fits(d, inf):
+    """{(m, part): (a1, spread of a1, a2, spread of a2, points, sha)} from the solves of solution 6 at D >= 196 (spread: 3 against 4 terms, no bound); inf = [(L0, omega0)] by m"""
+    got = []
+    for f in sorted(glob.glob(os.path.join(d, "s6_D*_J110M33_*.json"))):
+        with open(f) as h:
+            j = json.load(h)
+        if j["D"] < 196:
+            continue
+        w = j["omega"]
+        z = sorted((complex(*v) for v in j["list"] if v[0] > 1e-3 and -1e-6 < v[1] <= w * (1 + 1e-9) and abs(complex(*v) - 1) > 0.01), key=lambda v: v.imag)
+        if len(z) != len(inf):
+            raise SystemExit(f"{f}: {len(z)} growing rates, {len(inf)} at D = infinity")
+        got.append((float(j["D"]), w, z))
+    es = np.array([1 / (D - 2) for D, _, _ in got])
+    out = {}
+    for m, (L0, w0) in enumerate(inf):
+        for part in ("Re", "Im", "omega"):
+            if (m == 0 and part == "Im") or (m > 0 and part == "omega"):
+                continue
+            y = np.array([w - w0 if part == "omega" else (z[m].real - L0.real if part == "Re" else z[m].imag - L0.imag) for _, w, z in got])
+            c = fits(es, y)
+            out[m, part] = (c[4][0], abs(c[4][0] - c[3][0]), c[4][1], abs(c[4][1] - c[3][1]), len(got))
+    return out
+
+
+def compare():
+    """a1 (or a2) of the tables against the fits.  Bar of a1: 0.1% of it, or the fit's spread where that is larger"""
+    order = int(OPT.get("order", 1))
+    table = read("dot_slope.csv" if order == 1 else "dot_slope_second.csv")
+    T = {(int(r["solution"]), r["block"], int(r["m"])): r for r in table}
+    powers = {(int(r["solution"]), int(r["m"]), r["component"]): r for r in read("chain_finite_powers.csv")}
+    six = {}
+    if "sol6" in OPT:
+        inf = [(complex(float(r["L0_re"]), float(r["L0_im"])), float(T[6, "B", int(r["m"])].get("omega0", 0) or 0)) for r in table if r["solution"] == "6" and r["block"] == "B"]
+        if order == 2:
+            first = {(int(r["solution"]), r["block"], int(r["m"])): r for r in read("dot_slope.csv")}
+            inf = [(L0, float(first[6, "B", m]["omega0"])) for m, (L0, _) in enumerate(inf)]
+        six = sol6_fits(OPT["sol6"], inf)
+    bare = "_without_x1" if MUT == "nox1" else ""
+    rows, bad = [], 0
+    for (sol, block, m), r in sorted(T.items()):
+        if block != "B":
+            continue
+        for part in ("Re", "Im", "omega"):
+            if (m == 0 and part == "Im") or (m > 0 and part == "omega"):
+                continue
+            if part == "omega":
+                key = "omega1" if order == 1 else "omega2"
+                mine, other = float(r[key]), float(T[sol, "A", m][key])
+            else:
+                key = f"a{order}_{part.lower()}{bare}"
+                mine, other = float(r[key]), float(T[sol, "A", m][key])
+            if (sol, m, part) in powers:
+                q = powers[sol, m, part]
+                fit, spread, n, src = float(q[f"a{order}_4terms"]), float(q["a1_spread"]) if order == 1 else None, int(q["points"]), "chain_finite_powers.csv"
+            elif sol == 6 and (m, part) in six:
+                v = six[m, part]
+                fit, spread, n, src = v[0 if order == 1 else 2], v[1 if order == 1 else 3], v[4], "solves of solution 6"
+            else:
+                continue
+            diff = mine - fit
+            bar = max(1e-3 * abs(mine), spread) if spread is not None else None
+            ok = "" if bar is None else int(abs(diff) <= bar)
+            bad += ok == 0
+            rows.append([sol, m, part, f"{mine:.6f}", f"{abs(mine - other):.1e}", f"{fit:.6f}", "" if spread is None else f"{spread:.2e}", f"{diff:+.2e}", f"{abs(diff / mine):.1e}", ok, n, src])
+    head = ["solution", "m", "part", f"a{order}", "between_blocks", "fit", "fit_spread", "a_minus_fit", "relative", "within_bar", "points", "fit_from"]
+    with open(OPT["csv"], "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n")
+        w.writerow(head)
+        w.writerows(rows)
+    for r in rows:
+        say(",".join(str(v) for v in r))
+    if order == 1:
+        say(f"{len(rows)} slopes, {bad} outside max(0.1%, the fit's spread), {sum(float(r[8]) <= 1e-3 for r in rows)} within 0.1%")
+    return bad
+
+
+def cone_of_states(sdir, sol, Dmin, Dmax):
+    sys.path.insert(0, os.path.join(ROOT, "solver", "cauchy"))
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import cone_states as C
+    sys.argv = argv
+    C.gmpy2.get_context().precision = C.BITS
+    out = []
+    for D, f in sorted(finite_states(sdir, sol).items()):
+        if Dmin <= D <= Dmax:
+            m = C.field(f, 64)[2]
+            out.append((D, float(sum(2 * v * v for v in m) / len(m))))
+    return out
+
+
+def meet():
+    """sq = b^2, b = Im L of the first pair: in e, sq = b0^2 + 2 b0 b1 e + (b1^2 + 2 b0 b2) e^2; in x = x1 e + x2 e^2 the same series rewritten.  D of a root in x from x(D) of the solution"""
+    from scipy.interpolate import PchipInterpolator
+    pick = lambda name, sol, m: next(r for r in read(name) if (int(r["solution"]), r["block"], int(r["m"])) == (sol, "B", m))
+    meetings = read("chain_finite_meetings.csv")
+    cone_rows = read("cone_law_J.csv")
+    rows = []
+    for sol in (2, 3, 4, 5):
+        a, c = pick("dot_slope.csv", sol, 1), pick("dot_slope_second.csv", sol, 1)
+        X = next(r for r in read("dot_slope_cone.csv") if (int(r["solution"]), r["block"]) == (sol, "B"))
+        b0, b1, b2, x1, x2 = float(a["L0_im"]), float(a["a1_im"]), float(c["a2_im"]), float(X["x1"]), float(X["x2"])
+        pts = {float(r["D"]): float(r["x"]) for r in cone_rows if int(r["solution"]) == sol and r["D"] != "inf"}
+        if sol == 2:
+            pts.update(cone_of_states(ARGS[1], 2, 16.2, 50))
+        pts = sorted(((x, 1 / (D - 2)) for D, x in pts.items() if D >= 16))
+        e_of_x = PchipInterpolator([0] + [p[0] for p in pts], [0] + [p[1] for p in pts])
+        sq = [b0 ** 2, 2 * b0 * b1, b1 ** 2 + 2 * b0 * b2]
+        sx = [sq[0], sq[1] / x1, sq[2] / x1 ** 2 - sq[1] * x2 / x1 ** 3]
+        solved = sorted(float(r["meeting_D"]) for r in meetings if int(r["solution"]) == sol)
+        D0 = float(np.median(solved)) if solved else None
+        line = -b1 / b0
+        for var, series in (("e", sq), ("x", sx)):
+            for terms in (1, 2, 3):
+                z = [v.real for v in np.roots(series[:terms][::-1]) if abs(v.imag) < 1e-12 and v.real > 0] if terms > 1 else []
+                root = min(z) if z else None
+                D = None
+                if root is not None:
+                    if var == "e":
+                        D = 2 + 1 / root
+                    elif root <= pts[-1][0]:
+                        D = 2 + 1 / float(e_of_x(root))
+                rows.append([sol, var, terms, " ".join(f"{v:.6g}" for v in series[:terms]), "" if root is None else f"{root:.6g}", "" if D is None else f"{D:.4f}",
+                             "" if D0 is None else f"{D0:.4f}", "" if D0 is None or D is None else f"{(D - 2) / (D0 - 2):.4f}", f"{line:.5f}",
+                             "" if D0 is None else f"{(D0 - 2) / line:.5f}", f"{b0 * b2 / b1 ** 2:.5f}"])
+    head = ["solution", "variable", "terms", "coefficients", "root", "D_of_root", "D_meet_solved", "n_root_over_n_solved", "n_line", "n_solved_over_n_line", "b0_b2_over_b1_squared"]
+    with open(OPT["csv"], "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n")
+        w.writerow(head)
+        w.writerows(rows)
+    for r in [head] + rows:
+        say(",".join(str(v) for v in r))
+
+
 def blocks(sol):
     return BLOCKS_HIGH.get(sol, BLOCKS)
 
@@ -392,6 +544,10 @@ if __name__ == "__main__":
         write_csv(TABLE_HEAD, table_rows)
     elif cmd == "cone":
         write_csv(CONE_HEAD, cone_csv_rows)
+    elif cmd == "compare":
+        sys.exit(1 if compare() else 0)
+    elif cmd == "meet":
+        meet()
     elif cmd == "second":
         write_csv(SECOND_HEAD, second_rows)
     else:
