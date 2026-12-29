@@ -22,7 +22,7 @@ factorizes the pencil M(z) in float64.  From about solution 15 on that loses the
     mode_field_dd.py table DIR [--csv=...]                     (as mode_field.py's)
     mode_field_dd.py diff A.json --with=B.json [--max=] [--min=]   the roots of two spectrum files against each other
     mode_field_dd.py vs_table SPECTRUM.json --solution=N [--csv=] [--times=10] [--floor=1e-9] [--perturb=]   the roots against a table's rows of one solution
-    mode_field_dd.py f64 STATE --list=SPECTRUM.json [--tj=0.7] [--offset=1e-4] [--max=]   float64's Newton from each double-double root: its distance
+    mode_field_dd.py f64 STATE --list=SPECTRUM.json [--tj=0.7] [--offset=1e-4] [--max=] [--line=-1.5] [--upper=]   float64's Newton from each double-double root: its distance
     mode_field_dd.py check STATE [--J=8 --M=7] [--mutate=term|q|f64]
     mode_field_dd.py entries STATE --J= --M= [--prec=]         the balls' radius and how far float64's c and d are from the exact ones
     mode_field_dd.py tj STATE --J= --M= [--tjs=0.5,0.6,0.7,0.8,0.9] [--entries=f64,exact64,dd] [--target=Z]    the roots nearest to Z (default i omega) at each scaling
@@ -758,7 +758,7 @@ def f64_errors(path, kw):
     rows = []
     for e in sorted(ref["eigen"], key=lambda e: -e["re"]):
         z = complex(e["re"], e["im"])
-        if abs(z.imag) > F.omega * float(kw.get("top", 1.05)) or z.imag < -1e-9 or z.real < float(kw.get("line", -1.5)):
+        if abs(z.imag) > F.omega * float(kw.get("top", 1.05)) or z.imag < -1e-9 or z.real < float(kw.get("line", -1.5)) or z.real > float(kw.get("upper", np.inf)):
             continue
         t = time.time()
         z64, dz = F.newton(z + off, tj, "", 12)
