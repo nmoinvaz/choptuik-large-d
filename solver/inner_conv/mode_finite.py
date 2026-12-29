@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 mutate = kw.get("mutate")
 KNOWN = (0.0, 1.0)
+PERIOD_TOL = 1e-6
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -261,7 +262,10 @@ def select(ev, w, line, top):
 def spectrum():
     st = State(sys.argv[2]); J, M = int(kw["J"]), int(kw["M"]); line, top = float(kw.get("line", -0.1)), float(kw.get("top", 1.05)); w = st.w
     rho = rho_of(st, J); s = float(kw["s"]) if "s" in kw else round(float(kw.get("frac", 0.85)) * min(rho, 1.0), 4)
+    if mutate == "period": st.w /= 1 + 1e-5
     relres, dd = state_check(st, J); say(f"{st.name}: D {st.D}, omega {w:.10f}, rho_v {rho:.4f}, s {s}, block J {J} M {M}; state: relative residual {relres:.1e}, Delta - table {dd}")
+    if "nocheck" not in kw and (dd is None or dd > PERIOD_TOL):
+        say(f"state refused: Delta differs from the table by {dd} (limit {PERIOD_TOL:g}; none means no series row at this D); --nocheck skips this"); sys.exit(2)
     t0 = time.time(); p = Pencil(st, J, M, s, mutate); t1 = time.time(); hs = None
     if mutate in ("lam_y", "lam_z"): ev = p.eigs()
     else: hs = p.hessenberg(); ev = sl.eigvals(hs, check_finite=False)
