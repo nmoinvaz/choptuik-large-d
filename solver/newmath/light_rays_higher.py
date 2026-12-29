@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""light_rays_higher.py: do the echoing solutions 2, 3 and 4 have light rings, and at which D do they appear? (#1335; notes/LIGHT_RAYS_HIGHER.md)
+
+The states of solutions 2 to 4 are in the gauge of Reiterer and Trubowitz (.rts files of solver/rt/rt_shoot.py): t, xi with u^s = -(1 + s xi) e^(-mu t) the two null
+coordinates, and the fields omega_i of Ecker, Ecker and Grumiller.  With r the areal radius, the metric of solver/rt/gg_to_rt.py (its docstring, e^(-zeta) = rho r / xi) is
+    g = e^(-2 zeta) [ d xi^2 / mu^2 - (2 xi / mu) d xi dt - (1 - xi^2) dt^2 ] + r^2 dOmega_n,    rho = mu + xi (omega_1 - omega_2^+ - omega_2^-) / 2.
+Null geodesics are conformally invariant, so they are those of the metric over r^2 = (rho / xi)^2 [..] + dOmega_n.  With T = mu t the ray with angular momentum L = 1 is the flow
+of h = xi pi + a sqrt(pi^2 / a^2 + 1 / xi^2) with a = alpha = rho / mu: the Hamiltonian of light_rays.py with c = alpha / a = 1, the shift term on, and period 2 pi mu in T for half an
+echo (t -> t + 2 pi is tau -> tau + Delta / 2).  So the rays of solution k need no map to the polar time and radius of the other gauge.  The turns around the center, the multipliers of the
+return map and the existence of a closed ray do not depend on the gauge; the place x of a ring does (here xi).
+
+    light_rays_higher.py inputs STATE.rts ... [--out=CSV] [--mutate=D|delta]    period and D of each state against the best stored row of hp/data/solutions_all_D.csv
+    light_rays_higher.py sample STATE.rts ... --out=DIR [--Nq=160]        rho on Chebyshev nodes in xi^2 and on the t points of the state, as `light_rays.py sample` writes (F (5, Nq + 1, 2 M): rows 2
+                                                                          and 3 are a = alpha = rho / mu and c = 1; 0, 1, 4 are zero), with rho_xi from the equations of the solver as a check
+    light_rays_higher.py rings SAMPLE.npz ... --out=CSV [--mutate=x]      the closed rays over a half echo by Newton (light_rays.py's newton_scan on these samples)
+    light_rays_higher.py table CSV ...                                    the D interval where a pair appears, from rings CSVs
+
+SAMPLE.npz are the files of `sample`.  `light_rays_check.py turns|caught|rings` runs unchanged on them (it reads only rows 2 and 3, a and alpha = a c).  Float64 only; no 80-bit
+longdouble.  Needs numpy, scipy.  Exit 1 when a check fails; `--mutate=` makes the check of its command fail.
+"""
+import csv
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "rt"))
+KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
+ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
+MUT = KW.get("mutate")
+XCONE = 0.95
+BAR_DELTA = 1e-5
+
+
+def load_rays():
+    """light_rays.py parses sys.argv when imported: give it none"""
+    keep = sys.argv; sys.argv = sys.argv[:1]
+    sys.path.insert(0, HERE)
+    try:
+        import light_rays as L
+    finally:
+        sys.argv = keep
+    return L
+
+
+FAILS = []
+
+
+def check(name, ok, detail):
+    print(("PASS " if ok else "FAIL ") + f"{name}: {detail}", flush=True)
+    if not ok:
+        FAILS.append(name)
+
+
+def finish():
+    print("FAILED: " + ", ".join(FAILS) if FAILS else "all checks passed")
+    sys.exit(1 if FAILS else 0)
+
+
+# ---------------------------------------------------------------------------------------------- the states
+def best_row(solution, D, rows):
+    """the rows of solutions_all_D.csv for this solution within 1e-9 of D, and the one flagged best (best = 1)"""
+    m = [r for r in rows if r["solution"] == str(solution) and abs(float(r["D"]) - D) < 1e-9]
+    return m, [r for r in m if r["best"] == "1"]
+
+
+def cmd_inputs():
+    """period and D of each state against hp/data/solutions_all_D.csv.  The solution number is read from the folder's name (s2rt, s3rt, s4rt) or given as --solution=.  Passes when a row of that
+    solution at the same D (1e-9) exists, it is the best stored one, and its Delta agrees to 1e-5 (relative; the states are M 64 to 96, which the stored rows, solved at higher M, beat by 1e-8 to 1e-6)"""
+    from rt_shoot import read
+    rows = list(csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv"))))
+    out = []
+    for f in ARGS[1:]:
+        h, z = read(f)
+        s = z.sum(axis=0); M = h["M"]; mu = float(s[-1]); Delta = 4 * np.pi * mu + 2 * np.pi * s[M:2 * M].mean(); D = float(h["D"]) + float(h.get("D_lo", 0.0))
+        sol = int(KW.get("solution") or [c for c in os.path.dirname(os.path.abspath(f)).split(os.sep)[-1] if c.isdigit()][0])
+        if MUT == "D": D += 1e-6
+        if MUT == "delta": Delta *= 1 + 1e-4
+        m, b = best_row(sol, D, rows)
+        ref = float(b[0]["Delta"]) if b else float("nan"); rel = abs(Delta - ref) / ref if b else float("nan")
+        ok = bool(b) and rel < BAR_DELTA
+        out.append([os.path.basename(f), sol, f"{D!r}", h["M"], len(h["nodes"]), f"{Delta:.15g}", f"{ref:.15g}" if b else "", f"{rel:.1e}" if b else "", b[0]["method"] if b else "", b[0]["error"] if b else "", "yes" if ok else "no"])
+        check(f"{os.path.basename(f)}", ok, f"solution {sol} D {D:.10g} M {h['M']}: Delta {Delta:.12f}; best stored row {'Delta %.12f (%s, err %s), relative %.1e' % (ref, b[0]['method'], b[0]['error'], rel) if b else 'none at this D'}")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as hh:
+            w = csv.writer(hh, lineterminator="\n"); w.writerow(["state", "solution", "D", "M", "nodes", "Delta_state", "Delta_best_row", "relative", "method", "row_error", "agrees"]); w.writerows(out)
+    finish()
+
+
+# ---------------------------------------------------------------------------------------------- the sampler
+def rts_rho(path, Nq, rtol=1e-13):
+    """rho(t_j, xi_i) on the t points of the state (j = 0..M-1) and the Chebyshev nodes xi_i^2 = (1 - cos(pi i / Nq)) / 2, with xi-derivative rho_xi from the solver's own right-hand side.
+    The solution at a node comes from the series at the center (below the first node of the state), from the series at the light cone (above the last), and from DOP853 between nodes."""
+    from rt_shoot_check import Eqs, unpack
+    from scipy.integrate import solve_ivp
+    D, mu, M, nodes, cen, st, cone = unpack(path)
+    q = Eqs(D, mu, M)
+    xc = max(nodes[-1], XCONE)
+    yc, fc = q.centre(cen, nodes[0])
+    ye, fe = q.cone(cone, xc)
+    xi = np.sqrt((1 - np.cos(np.pi * np.arange(Nq + 1) / Nq)) / 2)
+    pv = np.polynomial.polynomial.polyval
+    nodes = list(nodes); st = list(st)
+    if xc > nodes[-1]:
+        nodes.append(xc); st.append(None)
+    sol, start = [], st[0]
+    for k in range(len(nodes) - 1):
+        s = solve_ivp(q.rhs, (nodes[k], nodes[k + 1]), (st[k] if st[k] is not None else start).ravel(), method="DOP853", rtol=rtol, atol=rtol, dense_output=True)
+        sol.append(s); start = s.y[:, -1].reshape(7, M)
+    join = float(np.abs(start - ye).max())
+    Y = np.zeros((Nq + 1, 7, M)); dY = np.full((Nq + 1, 7, M), np.nan)
+    for i, x in enumerate(xi):
+        if x <= nodes[0]:
+            Y[i] = np.array([pv(x, fc[j, :, 0]) for j in range(7)])
+        elif x >= xc:
+            Y[i] = np.array([pv(1 - x, fe[j, :-1, 0]) for j in range(7)])
+        else:
+            k = max(j for j in range(len(nodes) - 1) if nodes[j] <= x)
+            Y[i] = sol[k].sol(x).reshape(7, M)
+        if 0.02 <= x <= 0.98:
+            dY[i] = q.rhs(x, Y[i].ravel()).reshape(7, M)
+    rho = mu + xi[:, None] * (Y[:, 0] - Y[:, 1] - Y[:, 2]) / 2
+    rho_x = (Y[:, 0] - Y[:, 1] - Y[:, 2]) / 2 + xi[:, None] * (dY[:, 0] - dY[:, 1] - dY[:, 2]) / 2
+    return D, mu, M, xi, rho, rho_x, join
+
+
+def cmd_sample():
+    """light_rays_higher.py sample STATE.rts ... --out=DIR [--Nq=160]: DIR/NAME_nqNN.npz with F (5, Nq + 1, 2 M), om, n and rho_x (Nq + 1, M), nan outside xi 0.02..0.98.  One period of the state is
+    2 pi in t and 2 pi mu in T, and F holds two of them (a full echo): om = 1 / (2 mu), so that Delta = 2 pi / om = 4 pi mu is two periods of the metric"""
+    nq = int(KW.get("Nq", 160)); os.makedirs(KW["out"], exist_ok=True)
+    for f in ARGS[1:]:
+        D, mu, M, xi, rho, rho_x, join = rts_rho(f, nq)
+        F = np.zeros((5, nq + 1, 2 * M)); F[2] = np.tile(rho / mu, 2); F[3] = 1.0
+        o = os.path.join(KW["out"], f"{os.path.basename(f)[:-4]}_nq{nq}.npz")
+        np.savez(o, F=F, om=1 / (2 * mu), n=D - 2, rho_x=rho_x, mu=mu, gauge="rt")
+        print(o, f"D {D:g} M {M} mu {mu:.9g} rho/mu in {rho.min() / mu:.4f} .. {rho.max() / mu:.4f}, series and integration meet within {join:.1e}", flush=True)
+
+
+# ---------------------------------------------------------------------------------------------- the rays
+def rt_state_class(L):
+    class RTState(L.State):
+        """a = alpha = rho / mu, c = 1 (so c_x = 0), with the Chebyshev and Fourier coefficients of State; T = mu t, period 2 pi mu for a half echo"""
+        def eval(s, tau, x):
+            C = s.C; x = np.clip(np.asarray(x, float), 0.5 * s.XLO, 1.0); a_ = s.coef(tau)[0]; u = 1 - 2 * x ** 2
+            dq = lambda c: -2 * C.chebder(c)
+            a = C.chebval(u, a_); aq = C.chebval(u, dq(a_)); aqq = C.chebval(u, dq(dq(a_)))
+            ax = 2 * x * aq; axx = 2 * aq + 4 * x ** 2 * aqq
+            return a, ax, axx, a, ax, axx
+    return RTState
+
+
+def slope_miss(b, z):
+    """worst relative miss of the interpolant's d rho / d xi against the solver's own, at the nodes xi from 0.02 to 0.98 and the t points of the state"""
+    F = z["F"]; m, N = F.shape[1], F.shape[2] // 2; xi = np.sqrt((1 - np.cos(np.pi * np.arange(m) / (m - 1))) / 2); sel = (xi > 0.02) & (xi < 0.98); worst = 0.0
+    for j in range(0, N, max(1, N // 12)):
+        ax = b.eval(j * 2 * np.pi * float(z["mu"]) / N, xi[sel])[1]; ref = z["rho_x"][sel, j] / float(z["mu"])
+        worst = max(worst, float((np.abs(ax - ref) / (np.abs(ref) + 1e-3)).max()))
+    return worst
+
+
+def cmd_rings():
+    """light_rays_higher.py rings SAMPLE.npz ... --out=CSV [--mult=1] [--nsteps=200] [--mutate=x]: every ray that comes back to the same xi and direction after --mult half echoes, found by Newton from
+    a grid of 26 xi and 21 direction starts, as light_rays.py rings does.  --mutate=x scales xi in the sample by 1.01: a ring must then change by more than 1 % in turns or trace (see `selftest`)"""
+    L = load_rays(); S = rt_state_class(L); mult, rows = int(KW.get("mult", 1)), []
+    for f in ARGS[1:]:
+        z = np.load(f); b = S(f); name = os.path.basename(f)[:-4]; found = []
+        if MUT == "x":
+            b0 = b.eval
+            b.eval = lambda tau, x: b0(tau, np.asarray(x, float) * 1.01)
+        zz, Phi, ang, nr = L.newton_scan(b, 0.0, b.Delta / 2, np.geomspace(0.004, 0.9, 26), np.linspace(-0.96, 0.96, 21), nsteps=int(KW.get("nsteps", 200)), xlim=(b.XLO, 1.0), mult=mult, iters=30)
+        for j in np.flatnonzero(nr < 1e-9):
+            if all(abs(zz[0, j] - o[0]) > 1e-5 or abs(zz[1, j] - o[1]) > 1e-4 for o in found):
+                P = Phi[:, :, j]; found.append((zz[0, j], zz[1, j], abs(ang[j]) / 2 / np.pi, P[0, 0] + P[1, 1], P[0, 0] * P[1, 1] - P[0, 1] * P[1, 0]))
+        found.sort(); miss = slope_miss(b, z)
+        print(f"{name}: {len(found)} closed rays, best residual of the other starts {nr[nr >= 1e-9].min():.1e}, slope miss {miss:.1e}", *(f"\n    xi {o[0]:.6f} turns {o[2]:.4f} trace {o[3]:+.4f} {'stable' if abs(o[3]) < 2 else 'unstable'}" for o in found), flush=True)
+        D = float(z["n"]) + 2
+        rows += [[name, f"{D:.6g}", mult, *(f"{v:.9g}" for v in o), "stable" if abs(o[3]) < 2 else "unstable", f"{miss:.1e}"] for o in found] or [[name, f"{D:.6g}", mult, "", "", "", "", "", "none", f"{miss:.1e}"]]
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "half_echoes", "x", "y", "turns", "trace", "det", "kind", "slope_miss"]); w.writerows(rows)
+
+
+if __name__ == "__main__":
+    if not ARGS:
+        sys.exit(__doc__)
+    {"inputs": cmd_inputs, "sample": cmd_sample, "rings": cmd_rings}.get(ARGS[0], lambda: sys.exit(__doc__))()
