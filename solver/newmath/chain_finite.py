@@ -380,11 +380,32 @@ def write_powers():
     print("wrote", POWERS, len(ps), "series")
 
 
+FORECAST = os.path.join(HERE, "chain_finite_forecast.csv")
+FMODELS = [3, 6, 7, 9, 10]
+
+
+def forecast(targets, out=FORECAST):
+    """the dots of solution k at D from the models fitted on every row of chain_finite_rates.csv (omega is not an input, so M1 and M2 are not forecast); targets is
+    a list of (k, D string)"""
+    cs = cases(); jf = jx(); tr = list(cs)
+    for k, D in targets:
+        n = float(D) - 2; e = 1 / n; J = jval(jf, k, e)
+        cs[(k, D)] = dict(k=k, D=D, n=n, omega=float("nan"), e=e, J=J, x=J / (J + n / 2), N=J + n / 2, Re={m: 0.0 for m in range(k)}, Im={m: 0.0 for m in range(k)})
+    pr = predict_all(cs, tr, [(k, D) for k, D in targets])
+    with open(out, "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["solution", "D", "model", "m", "Re", "Im"])
+        for (t, m, mod), (re, im) in sorted(pr.items(), key=lambda a: (a[0][0][0], float(a[0][0][1]), a[0][2], a[0][1])):
+            if mod in FMODELS: w.writerow([t[0], t[1], NAMES[mod], m, f"{re:.6f}", f"{im:.6f}"])
+    print("wrote", out)
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     sys.path.insert(0, os.path.join(HERE, "..", "proof"))
     if cmd == "compare":
         compare(os.path.join(HERE, "chain_finite_compare.csv") if not MUT else None); sys.exit(0)
+    if cmd == "forecast":
+        forecast([(int(a.split(":")[0]), a.split(":")[1]) for a in ARGS[1:]]); sys.exit(0)
     if cmd == "powers":
         write_powers(); sys.exit(0)
     if cmd == "check":
