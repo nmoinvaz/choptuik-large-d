@@ -328,7 +328,7 @@ def reaction():
 
 
 def chord_root(rx, z, scale, tol=1e-7, it=14, h=1e-5):
-    """mode_reaction.py's inverse iteration with N' formed once, at the start"""
+    """mode_reaction.py's inverse iteration with N' formed once, at the start, and at least three steps"""
     import scipy.linalg as sl
     N = rx.parts(z, scale)["N"]
     d = (rx.parts(z + h, scale)["N"] - rx.parts(z - h, scale)["N"]) / (2 * h)
@@ -338,7 +338,7 @@ def chord_root(rx, z, scale, tol=1e-7, it=14, h=1e-5):
         y = sl.lu_solve(sl.lu_factor(N, check_finite=False), d @ x, check_finite=False)
         step = -np.vdot(x, x) / np.vdot(x, y)
         z, x = z + step, y / np.linalg.norm(y)
-        if abs(step) < tol or k == it:
+        if (k >= 3 and abs(step) < tol) or k == it:          # the first steps, from a random x, can be tiny far from a root
             break
         N = rx.parts(z, scale)["N"]
     return z, k, abs(step)
