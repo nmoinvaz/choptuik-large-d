@@ -318,6 +318,36 @@ theorem const_fixed (x : R⟦X⟧) (h1 : ds B x = 0) (h2 : b.Dd x = 0) : Sr B x 
   · rw [coeff_Sr, B.const _ h0]
   · rw [coeff_Sr, hs, map_zero]
 
+theorem S_D (x : R⟦X⟧) : b.Dd (Sr B x) = B.ℓ • Sr B (b.Dd x) := by
+  rw [Dd_apply, Dd_apply, Tz_Sr, map_mul, ← smul_mul_assoc, b.S_a]
+
+theorem S_φ' : Sr B b.φ = b.ε • b.φ := b.S_φ
+
+/-- The frame of the series background. -/
+def frame : Frame K R⟦X⟧ R where
+  C := b.curve
+  ev := evA (K := K)
+  D0 := evA (K := K) b.a • B.d
+  ev_D x := by
+    show evA (K := K) (b.a * Tz B x) = evA (K := K) b.a * B.d (evA (K := K) x)
+    rw [map_mul]
+    simp [coeff_Tz]
+  ev_surj r := ⟨PowerSeries.C r, by simp [evA]⟩
+  S := Sr B
+  SB := B.T
+  ev_S x := by simp
+  ℓ := B.ℓ
+  ε := b.ε
+  ℓ_ne := B.ℓ_ne
+  ε_sq := b.ε_sq
+  S_D := b.S_D
+  S_ds := ds_Sr B
+  S_φ := b.S_φ
+  S_σ := (Sr B).commutes b.σ
+  volterra := fun m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ => by
+    exact volterra B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀
+  const_fixed := b.const_fixed
+
 end Back
 
 end
