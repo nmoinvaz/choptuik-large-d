@@ -83,7 +83,46 @@ first harmonic count at D = 4 and 5 (160 nodes; the second count there has 240).
 in `SETS` of the script. An entry with \* changes by more than 0.01 under one of the three refinements (grid, time step,
 inner edge): it is not a mode. At D ≥ 3.8 these are grid states at the light cone.
 
-TABLES
+**Vector type**, leading Re λ (rate of the metric perturbation):
+
+| l | D 3.2 | D 3.3 | D 3.4 | D 3.5 | D 3.55 | D 3.6 | D 3.8 | D 4 | D 5 |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | +0.554 | +0.420 | +0.175 | -0.046 | -0.142 | -0.228 | -0.494 | -0.678 | -0.939 \* |
+| 3 | +0.544 | +0.571 | +0.341 | +0.047 | -0.092 | -0.221 | -0.643 | -0.945 | -1.218 \* |
+| 4 | +0.585 | +0.613 | +0.431 | +0.084 | -0.091 | -0.258 | -0.837 | -1.150 \* | -1.364 \* |
+| 6 | +0.595 | +0.614 | +0.536 | +0.108 | -0.135 | -0.372 | -1.122 \* | -1.310 \* | -1.582 \* |
+| 8 | +0.587 | +0.601 | +0.596 | +0.106 | -0.201 | -0.506 | -1.239 \* | -1.426 \* | -1.691 \* |
+| 12 | +0.591 | +0.602 | +0.657 | +0.078 | -0.353 | -0.803 \* | -1.379 \* | -1.535 \* | -1.969 \* |
+| 16 | +0.597 | +0.628 | +0.679 | +0.035 | -0.516 | -0.927 \* | -1.431 \* | -1.607 \* | -1.939 \* |
+| 24 | +0.595 | +0.636 | +0.686 | -0.059 | -0.758 \* | -0.968 \* | -1.421 \* | -1.632 \* | -1.847 \* |
+
+**Test field**, leading Re λ (D = 3.2 to 3.5 and 3.8 to 5 from `ring_waves_rates.csv`):
+
+| l | D 3.2 | D 3.3 | D 3.4 | D 3.5 | D 3.55 | D 3.6 | D 3.8 | D 4 | D 5 |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | +0.557 | +0.528 | +0.326 | +0.104 | +0.002 | -0.093 | -0.407 | -0.646 | -1.044 |
+| 3 | +0.548 | +0.597 | +0.413 | +0.129 | -0.010 | -0.143 | -0.596 | -0.920 \* | -1.237 \* |
+| 4 | +0.593 | +0.617 | +0.473 | +0.139 | -0.036 | -0.204 | -0.768 \* | -1.090 \* | -1.372 \* |
+| 6 | +0.594 | +0.613 | +0.554 | +0.139 | -0.102 | -0.341 | -1.154 | -1.320 \* | -1.583 \* |
+| 8 | +0.588 | +0.598 | +0.605 | +0.127 | -0.178 | -0.480 | -1.225 \* | -1.422 \* | -1.690 \* |
+| 12 | +0.592 | +0.606 | +0.660 | +0.090 | -0.340 | -0.810 \* | -1.377 \* | -1.566 \* | -1.969 \* |
+| 16 | +0.597 | +0.628 | +0.679 | +0.044 | -0.509 | -0.926 \* | -1.396 \* | -1.605 \* | -1.939 \* |
+| 24 | +0.595 | +0.636 | +0.686 | -0.053 | -0.761 \* | -0.967 \* | -1.420 \* | -1.631 \* | -1.844 \* |
+
+**Where growth ends** (crossing by a straight line between the two D; `vector_waves_ends.csv`):
+
+| l | vector: last growing D | vector: next D | vector: crossing | test: last growing D | test: next D | test: crossing |
+|---|---|---|---|---|---|---|
+| 2 | 3.4 (+0.175) | 3.5 (-0.046) | 3.479 | 3.55 (+0.002) | 3.6 (-0.093) | 3.551 |
+| 3 | 3.5 (+0.047) | 3.55 (-0.092) | 3.517 | 3.5 (+0.129) | 3.55 (-0.010) | 3.546 |
+| 4 | 3.5 (+0.084) | 3.55 (-0.091) | 3.524 | 3.5 (+0.139) | 3.55 (-0.036) | 3.540 |
+| 6 | 3.5 (+0.108) | 3.55 (-0.135) | 3.522 | 3.5 (+0.139) | 3.55 (-0.102) | 3.529 |
+| 8 | 3.5 (+0.106) | 3.55 (-0.201) | 3.517 | 3.5 (+0.127) | 3.55 (-0.178) | 3.521 |
+| 12 | 3.5 (+0.078) | 3.55 (-0.353) | 3.509 | 3.5 (+0.090) | 3.55 (-0.340) | 3.510 |
+| 16 | 3.5 (+0.035) | 3.55 (-0.516) | 3.503 | 3.5 (+0.044) | 3.55 (-0.509) | 3.504 |
+| 24 | 3.4 (+0.686) | 3.5 (-0.059) | 3.492 | 3.4 (+0.686) | 3.5 (-0.053) | 3.493 |
+
+![Leading rate against D, vector type beside test field](../solver/newmath/vector_waves.svg)
 
 ## 4. Checks on the rates
 
@@ -110,7 +149,10 @@ TABLES
   frequencies agree only after 1 is taken off the published ones, up to sign and multiples of 2. *Inferred*, not
   settled: the scalar field flips sign in half a period, so the paper reads a scalar variable's frequency from spectral
   peaks at ωΔ/2π + 1 + 2N, and the same rule on a metric variable, whose peaks are at ω + 2N, would give this shift.
-- **Dissipation.** The three refinements do not vary it. DISS
+- **Dissipation.** The three refinements do not vary it (`vector_waves_diss.csv`). At diss 2 instead of 5 the rates at
+  (D, l) = (3.5, 2), (3.5, 8) and (3.55, 4) move by less than 10⁻⁴ and at (3.5, 24) by 0.0012, with no change of sign.
+  At D = 4, l = 3 it is −0.955 for −0.945. With diss 0.5 the iteration finds no eigenvalue at (3.5, 24) and (4, 3): the
+  leading residual is 0.9 and 0.15.
 
 ## 5. Forecasts, written before the runs
 
