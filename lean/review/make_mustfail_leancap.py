@@ -25,7 +25,7 @@ IMPORTS = [f"import DSS.{f}" for f in FILES]
 INSTANCES = []
 AXOUT = LEAN / "review" / "Axioms_leancap.lean"
 # (file, source modules, errors read off a run)
-PARTS = [("MustFail_leancap", FILES, 1, (0, 1000))]
+PARTS = [("MustFail_leancap", FILES, 7, (0, 1000))]
 
 
 def sections(files, emit, rng=(0, 10 ** 6)):

@@ -17,5 +17,19 @@ open Metric Set DSS.NKWideBound DSS.NKBindBox DSS.NKWideContr DSS.NKColumnProg D
 open scoped ENNReal NNReal
 variable {ρ : ℝ} [Fact (0 < ρ)]
 #print axioms box_certificate_nodes3
+section Point
+open DSS.NKHigh DSS.NKMajorant DSS.NKStored
+#print axioms hcur_inf_of_majorant
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+#print axioms ballContrC_zero
+#print axioms hcur_inf_of_tests
+#print axioms certificate_point_tests
+#print axioms certificate_inf_tests
+end Point
+section Row123
+open DSS.NKMajorant DSS.NKMajorantFix
+variable {V A : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedCommRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+#print axioms fixed_point_majorant_of_c
+end Row123
 end DSS.NKHypNodes3
 
