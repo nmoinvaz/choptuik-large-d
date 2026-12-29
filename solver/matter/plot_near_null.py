@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """data/near_null.svg from data/near_null.csv: the end of every scored run of the null-cone program against the strength p of the
-bump, one panel per solution and bump. A dot sits at the central proper time u where the run ended: blue for a black hole, orange for
+bump, one panel per solution and family (bump a, bump b, or the whole cone scaled). A dot sits at the central proper time u where the run ended: blue for a black hole, orange for
 dispersal, grey for neither (the state became non-finite or left the grid before a rule fired). Circles are the first continuation
 of the data outside the cone's edge, squares the second; a hollow center marks the finer grid.
 
@@ -25,9 +25,9 @@ SVG = os.path.join(HERE, "data", "near_null.svg")
 COLOR = {"black_hole": SERIES[0], "dispersed": SERIES[1]}
 OTHER = INK_SOFT
 SHAPE = {"1": "circle", "2": "square"}
-PANELS = [("s2", "a"), ("s2", "b"), ("s1", "a"), ("s1", "b")]
+PANELS = [("s2", "a"), ("s2", "b"), ("s1", "a"), ("s1", "b"), ("s2", "c"), ("s1", "c")]
 NAME = {"s1": "solution 1 (control)", "s2": "solution 2"}
-BUMP = {"a": "bump a", "b": "bump b"}
+BUMP = {"a": "bump a", "b": "bump b", "c": "the whole cone scaled by 1 + p"}
 
 
 def rows():
@@ -60,16 +60,16 @@ def build(data, mutate=None):
         mine = [r for r in data if r["sol"] == sol and r["bump"] == bump]
         if not mine:
             continue
-        caption(svg, px, py - 38, f"{NAME[sol]}, {BUMP[bump]}", "central time u at the end of each run, against the strength p")
+        caption(svg, px, py - 38, f"{NAME[sol]}, {BUMP[bump]}", "central time u at the end of each run, against p")
         pm = max(abs(r["p"]) for r in mine)
-        xa, ya = axes(svg, px, py, w, h, (-pm, pm), (lo, 1.0, "log"), "strength p of the bump", "u at the end of the run",
+        xa, ya = axes(svg, px, py, w, h, (-pm, pm), (lo, 1.0, "log"), "strength p", "u at the end of the run",
                       xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
         for r in sorted(mine, key=lambda q: q["N"]):
             color = COLOR.get(r["verdict"], OTHER)
             marker(svg, SHAPE[r["cont"]], xa(r["p"]), ya(r["u"]), color, title(r))
             if r["N"] == Ns[-1] and len(Ns) > 1:
                 svg.add(f'<circle cx="{xa(r["p"]):.1f}" cy="{ya(r["u"]):.1f}" r="2.4" fill="{SURFACE}"/>')
-    bottom = y + 2 * (h + gap) - gap + 56
+    bottom = y + ((len(PANELS) + 1) // 2) * (h + gap) - gap + 56
     legend(svg, 900 - 16, 30, [("black hole", COLOR["black_hole"]), ("dispersed", COLOR["dispersed"]), ("neither", OTHER)])
     svg.text(16, 30, "Outcome of the null-cone runs near the second echoing solution, D = 12", size=14, fill=INK, weight=700)
     svg.text(16, 48, f"circle: continuation 1, square: continuation 2, hollow center: grid N = {Ns[-1]}; the other grid is N = {Ns[0]}", size=11)

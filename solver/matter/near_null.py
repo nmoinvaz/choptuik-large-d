@@ -3,6 +3,7 @@ program in null_collapse/.
 
     python3 near_null.py eqs [--mutate=NAME]       the equations against the covariant ones (sympy, about a minute)
     python3 near_null.py selftest [--mutate=NAME]  the period labels, outcome counts and gamma fit on planted data
+    python3 near_null.py dispcheck OUT SPEC N DISP P...  reruns strengths with another dispersal fraction
     python3 near_null.py summary RAW/*.jsonl       per scan: runs per verdict, changes of outcome and where
     python3 near_null.py table data/near_null.csv RAW/*.jsonl
                                                    data/near_null.csv, one row per scored run (RAW is the raw-data
@@ -672,17 +673,18 @@ def summary_main(args):
             stem, spec, N, recs[0]["p"], recs[-1]["p"], len(recs), kinds, changes(ok), at, len(seqs)))
 
 
-def one_run(maker, p, N, out, workdir, umax=30.0, nzero=60):
+def one_run(maker, p, N, out, workdir, umax=30.0, nzero=60, disp=None):
     """one cone run at strength p and N nodes per e-fold; appends its record to the jsonl file out"""
     import json
+    disp = float(os.environ.get("NN_DISP", "0.1")) if disp is None else disp
     os.makedirs(workdir, exist_ok=True)
-    tag = "%s_N%d_%.17g" % (maker.spec.replace(":", "_"), N, p)
+    tag = "%s_N%d_%.17g_d%g" % (maker.spec.replace(":", "_"), N, p, disp)
     d = os.path.join(workdir, tag + ".txt")
     maker.write(p, d)
-    r = run_cone(d, tag, workdir, adapt=N, theta=0.3, bh=0.9, disp=0.1, umax=umax, nzero=nzero, every=100)
+    r = run_cone(d, tag, workdir, adapt=N, theta=0.3, bh=0.9, disp=disp, umax=umax, nzero=nzero, every=100)
     os.remove(d)
     os.remove(r.pop("csv"))
-    rec = dict(spec=maker.spec, N=N, p=p, **r)
+    rec = dict(spec=maker.spec, N=N, p=p, disp=disp, **r)
     with open(out, "a") as f:
         f.write(json.dumps(rec) + "\n")
     return rec
@@ -722,6 +724,18 @@ def tune_main(args):
     print("final %.17g %.17g" % (r[0], r[1]))
 
 
+def dispcheck_main(args):
+    """near_null.py dispcheck OUT.jsonl SPEC N DISP P...: reruns the strengths P with the dispersal fraction DISP (0.1 in every
+    scan) and prints the verdict and the end u of each; a dispersal that is a lull before a later collapse shows as a black hole"""
+    from concurrent.futures import ThreadPoolExecutor
+    out, spec, N, disp = args[0], args[1], int(args[2]), float(args[3])
+    mk = Maker(spec)
+    ps = [float(a) for a in args[4:]]
+    with ThreadPoolExecutor(3) as ex:
+        for p, rec in zip(ps, ex.map(lambda q: one_run(mk, q, N, out, os.path.dirname(out) + "/work", disp=disp), ps)):
+            print("%s N %d p %.12g disp %g: %s u=%.5f zeros %d" % (spec, N, p, disp, rec["verdict"], rec["u"], len(rec["zeros"])), flush=True)
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     mut = None
@@ -746,6 +760,9 @@ if __name__ == "__main__":
         sys.exit(0 if ok else 1)
     if args[:1] == ["cres"]:
         sys.exit(0 if cres_main(args[1:], mut) else 1)
+    if args[:1] == ["dispcheck"]:
+        dispcheck_main(args[1:])
+        sys.exit(0)
     if args[:1] == ["table"]:
         table_main(args[1:])
         sys.exit(0)
