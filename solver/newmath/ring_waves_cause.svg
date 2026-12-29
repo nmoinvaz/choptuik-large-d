@@ -23,28 +23,39 @@
 <line x1="80.0" y1="82.0" x2="80.0" y2="312.0" stroke="#52514e" stroke-width="1"/>
 <text x="450.0" y="346.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
 <text x="55.6" y="197.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 55.6 197.0)">per unit tau (energy terms over the energy, leak rate)</text>
-<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="307.7,220.7 421.5,226.9 535.4,226.1 763.1,216.1"/>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="307.7,220.7 336.2,223.1 364.6,224.9 393.1,226.2 421.5,226.9 478.5,227.1 535.4,226.1 763.1,216.1"/>
 <g><circle cx="307.7" cy="220.7" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.4: 1.1905</title></g>
+<g><circle cx="336.2" cy="223.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.425: 1.1595</title></g>
+<g><circle cx="364.6" cy="224.9" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.45: 1.1358</title></g>
+<g><circle cx="393.1" cy="226.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.475: 1.1196</title></g>
 <g><circle cx="421.5" cy="226.9" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.5: 1.1102</title></g>
+<g><circle cx="478.5" cy="227.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.55: 1.1076</title></g>
 <g><circle cx="535.4" cy="226.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.6: 1.1205</title></g>
 <g><circle cx="763.1" cy="216.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.8: 1.2505</title></g>
-<polyline fill="none" stroke="#eb6834" stroke-width="2" points="307.7,293.3 421.5,248.2 535.4,194.8 763.1,98.3"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="307.7,293.3 336.2,283.9 364.6,273.0 393.1,261.0 421.5,248.2 478.5,221.6 535.4,194.8 763.1,98.3"/>
 <g><circle cx="307.7" cy="293.3" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.4: 0.2442</title></g>
+<g><circle cx="336.2" cy="283.9" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.425: 0.3664</title></g>
+<g><circle cx="364.6" cy="273.0" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.45: 0.5089</title></g>
+<g><circle cx="393.1" cy="261.0" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.475: 0.6659</title></g>
 <g><circle cx="421.5" cy="248.2" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.5: 0.8322</title></g>
+<g><circle cx="478.5" cy="221.6" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.55: 1.1790</title></g>
 <g><circle cx="535.4" cy="194.8" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.6: 1.5293</title></g>
 <g><circle cx="763.1" cy="98.3" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.8: 2.7869</title></g>
-<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="80.0,280.5 193.8,275.9 307.7,262.6 421.5,238.1 478.5,216.7 535.4,195.8 592.3,180.8 649.2,177.2 763.1,135.8"/>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="80.0,280.5 193.8,275.9 307.7,262.6 336.2,257.4 364.6,253.0 393.1,246.4 421.5,238.1 478.5,216.7 535.4,195.8 592.3,180.8 649.2,177.2 763.1,135.8"/>
 <g><circle cx="80.0" cy="280.5" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.2: 0.4103</title></g>
 <g><circle cx="193.8" cy="275.9" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.3: 0.4705</title></g>
 <g><circle cx="307.7" cy="262.6" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.4: 0.6437</title></g>
+<g><circle cx="336.2" cy="257.4" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.425: 0.7118</title></g>
+<g><circle cx="364.6" cy="253.0" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.45: 0.7690</title></g>
+<g><circle cx="393.1" cy="246.4" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.475: 0.8553</title></g>
 <g><circle cx="421.5" cy="238.1" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.5: 0.9635</title></g>
 <g><circle cx="478.5" cy="216.7" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.55: 1.2434</title></g>
 <g><circle cx="535.4" cy="195.8" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.6: 1.5161</title></g>
 <g><circle cx="592.3" cy="180.8" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.65: 1.7111</title></g>
 <g><circle cx="649.2" cy="177.2" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.7: 1.7583</title></g>
 <g><circle cx="763.1" cy="135.8" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.8: 2.2978</title></g>
-<line x1="451.9" y1="82.0" x2="451.9" y2="312.0" stroke="#52514e" stroke-width="1.2"/>
-<text x="457.9" y="96.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">leak = feed, D 3.53</text>
+<line x1="451.1" y1="82.0" x2="451.1" y2="312.0" stroke="#52514e" stroke-width="1.2"/>
+<text x="457.1" y="96.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">leak = feed, D 3.53</text>
 <line x1="479.8" y1="82.0" x2="479.8" y2="312.0" stroke="#eda100" stroke-width="1.2"/>
 <text x="485.8" y="112.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">largest rate = 0, D 3.55</text>
 <text x="410.0" y="142.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">leak K_2_3</text>
