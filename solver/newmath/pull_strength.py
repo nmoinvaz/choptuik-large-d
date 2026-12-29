@@ -16,6 +16,8 @@ in the powers of v (no matrix), so the terms can be switched one at a time; the 
                                                                     STATE a finite-D state (I1326-ninth-mm5/newton/nodes of choptuik-large-d-raw)
     pull_strength.py waves STATE... [--csv=FILE] [--mutate=wave]    waves per echo outward from the center; pull_strength_waves.csv is written by
                                                                     `pull_strength.py waves STATEDIR/n2.txt ... --csv=pull_strength_waves.csv`
+    pull_strength.py table                                          pull_strength.csv, one row per state from the largest block in pull_strength_terms.csv
+    pull_strength.py limit [--mutate=plant]                          pull_strength_limit.csv, the constant at z = 0 by fits and from the limit curve; exit 1 when the planted check fails
 STATE of slope, waves and check is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
 import csv
 import os
@@ -303,13 +305,13 @@ def run_slope():
         t = time.time()
         J, M = int(OPT.get("J", 80)), int(OPT.get("M", 21))
         rows = slope_rows(path, J, M)
-        key = {(str(r[0]), str(r[1]), str(r[2])) for r in rows}
-        old = [r for r in old if (r[0], r[1], r[2]) not in key] + rows
+        key = {(str(r[0]), str(r[1]), str(r[2]), str(r[7])) for r in rows}
+        old = [r for r in old if (r[0], r[1], r[2], r[7]) not in key] + [[str(v) for v in r] for r in rows]
         if out:
             with open(out, "w", newline="") as h:
                 w = csv.writer(h, lineterminator="\n")
                 w.writerow(HEAD)
-                w.writerows(sorted(old, key=lambda r: (int(r[0]), int(r[1]), int(r[2]))))
+                w.writerows(sorted(old, key=lambda r: (int(r[0]), int(r[2]), int(r[1]))))
         say(f"  [{time.time() - t:.0f} s]")
 
 
@@ -386,6 +388,115 @@ def switch():
             fh.flush()
             say(f"solution {sol} D {Dstr} J {J} M {M} {name} scale {sc:.4f}: rate {z.real + 2:.7f} {z.imag:+.7f}i sq {sq:.6f} (solved {want:.6f}); {its} iterations, last {last:.0e}, "
                 f"{abs(z - guess):.1e} off the prediction [{time.time() - t:.0f} s]")
+
+
+THEAD = ["solution", "J", "M", "omega", "count_J", "inv_omega2", "L0_re", "L0_im", "a1_im", "dS_dz", "dw", "uez_pz", "e2", "e3", "alpha", "dln_omega2_de", "R", "block_change"]
+
+
+def read_here(name):
+    with open(os.path.join(HERE, name), newline="") as h:
+        return list(csv.DictReader(h))
+
+
+def write_here(name, head, rows):
+    with open(os.path.join(HERE, name), "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n")
+        w.writerow(head)
+        w.writerows(rows)
+
+
+def table():
+    """one row per state from the largest block of pull_strength_terms.csv: dS/dz, the terms, alpha = -Im a1 / J with J of cone_law_J.csv, R = Im a1 / (Im L0 2 omega1/omega);
+    block_change is the relative change of Im a1 from the next smaller block"""
+    count = {int(r["solution"]): float(r["J"]) for r in read_here("cone_law_J.csv") if r["D"] == "inf"}
+    blocks = {}
+    for r in read_here("pull_strength_terms.csv"):
+        blocks.setdefault(int(r["solution"]), {}).setdefault((int(r["M"]), int(r["J"])), {})[r["term"]] = r
+    rows = []
+    for k, per in sorted(blocks.items()):
+        keys = sorted(per)
+        im = {key: float(per[key]["all"]["explicit_im"]) + float(per[key]["all"]["background_im"]) for key in keys}
+        best = per[keys[-1]]
+        a = im[keys[-1]]
+        t = {name: float(best[name]["explicit_im"]) + float(best[name]["background_im"]) for name in TERMS}
+        al = best["all"]
+        w, L0 = float(al["omega0"]), float(al["L0_im"])
+        dln = 2 * float(al["omega1_of_term"]) / w
+        change = f"{abs(im[keys[-2]] / a - 1):.1e}" if len(keys) > 1 else ""
+        rows.append([k, keys[-1][1], keys[-1][0], f"{w:.8f}", f"{count[k]:.6f}", f"{1 / w ** 2:.8f}", al["L0_re"], al["L0_im"], f"{a:.5f}", f"{2 * L0 * a / k:.5f}", f"{t['dw']:.5f}",
+                     f"{t['uez'] + t['pz']:.5f}", f"{t['e2']:.5f}", f"{t['e3']:.5f}", f"{-a / count[k]:.5f}", f"{dln:.5f}", f"{a / (L0 * dln):.5f}", change])
+    write_here("pull_strength.csv", THEAD, rows)
+    for r in rows:
+        say(f"  k {r[0]:2d} (J {r[1]}, M {r[2]}): dS/dz {r[9]:>10}  1/omega^2 {r[5]}  alpha {r[14]}  R {r[16]}  change {r[17]}")
+
+
+BASES = ((0, 1, 2), (0, 0.5, 1), (0, 1, 1.5), (0, 1, 2, 3), (0, 1.5, 2))       # powers of 1/J in the fits
+M_CONVERGED = 29                                                                # M = 25 is off by up to 8e-4 at k = 10
+
+
+def fit_limit(J, y, ks):
+    """the constant term of each fit of y in powers of 1/J, over the states k >= lo for lo = 4, 5, 6, where two points are left over"""
+    sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+    import la
+    out = []
+    for powers in BASES:
+        for lo in (4, 5, 6):
+            sel = [i for i, k in enumerate(ks) if k >= lo]
+            if len(sel) < len(powers) + 2:
+                continue
+            A = np.array([[J[i] ** -p for p in powers] for i in sel])
+            b = np.array([y[i] for i in sel])
+            x = la.lstsq(A, b, cov=False).x
+            out.append((powers, lo, float(x[0]), float(np.abs(A @ x - b).max())))
+    return out
+
+
+def matching_c1():
+    """d ln(omega^2/k) / d(k/n) at k/n = 0 on the limit curve of solver/inner_conv/limit_curve.py, by Richardson from nu = omega^2/n = 2e-4 and 1e-4"""
+    import math
+    sys.path.insert(0, os.path.join(HERE, "..", "inner_conv"))
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import limit_curve as LC
+    sys.argv = argv
+
+    def c1(nu):
+        p = [(x, math.log(nu * f / x)) for f in (0.99, 1.01) for x in (LC.roots(nu * f)[-1][0],)]
+        return (p[1][1] - p[0][1]) / (p[1][0] - p[0][0])
+
+    return 2 * c1(1e-4) - c1(2e-4)
+
+
+def limit():
+    """the constant of dS/dz at z = 0 as k grows: from fits of dS/dz itself, from fits of alpha (C = -4 alpha, with Im L0 -> 1 and J/k -> 2) and from R and the limit curve (C = 2 c1 R).
+    The planted check runs the same fits on alpha = 3.3 + 1.2/J + 0.8/J^2 with noise 1e-4 at the states' J and must return 3.3 within 0.02.  The basis 1, J^-1/2, 1/J,
+    J^-3/2 is left out: that noise alone moves its constant by 0.027."""
+    rows = [r for r in read_here("pull_strength.csv") if int(r["M"]) >= M_CONVERGED]
+    ks = [int(r["solution"]) for r in rows]
+    J = [float(r["count_J"]) for r in rows]
+    al = [float(r["alpha"]) for r in rows]
+    rng = np.random.default_rng(1)
+    plant = [3.3 + 1.2 / j + 0.8 / j ** 2 + 1e-4 * rng.standard_normal() + (1.0 / j ** 0.25 if MUT == "plant" else 0.0) for j in J]
+    got = fit_limit(J, plant, ks)
+    miss = max(abs(f[2] - 3.3) for f in got)
+    ok = miss < 0.02
+    say(f"  [{'ok' if ok else 'FAIL'}] planted alpha = 3.3: {len(got)} fits, farthest {miss:.4f} from 3.3 (< 0.02)")
+    c1 = matching_c1()
+    out = []
+    for powers, lo, x, res in fit_limit(J, [float(r["dS_dz"]) for r in rows], ks):
+        out.append(["dSdz_fit", " ".join(map(str, powers)), lo, f"{x:.3f}", f"{res:.1e}", f"{x:.3f}"])
+    for powers, lo, x, res in fit_limit(J, al, ks):
+        out.append(["alpha_fit", " ".join(map(str, powers)), lo, f"{x:.4f}", f"{res:.1e}", f"{-4 * x:.3f}"])
+    R = [float(r["R"]) for r in rows if int(r["solution"]) >= 6]
+    for name, v in (("R_min", min(R)), ("R_mean", float(np.mean(R))), ("R_max", max(R))):
+        out.append(["limit_curve", name, 6, f"{v:.5f}", "", f"{2 * c1 * v:.3f}"])
+    out.append(["limit_curve", "c1", "", f"{c1:.5f}", "", ""])
+    write_here("pull_strength_limit.csv", ["estimator", "basis", "from_k", "value", "largest_residual", "C"], out)
+    say(f"  c1 = {c1:.5f}; states used: {ks}")
+    for est in ("dSdz_fit", "alpha_fit"):
+        C = [float(r[5]) for r in out if r[0] == est]
+        say(f"  C from {len(C)} fits of {est[:-4]}: {min(C):.3f} to {max(C):.3f}, median {np.median(C):.3f}")
+    say(f"  C = 2 c1 R over k >= 6: {2 * c1 * max(R):.3f} to {2 * c1 * min(R):.3f}, mean {2 * c1 * np.mean(R):.3f}")
+    return 0 if ok else 1
 
 
 VS = (0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
@@ -469,6 +580,10 @@ if __name__ == "__main__":
         run_slope()
     elif cmd == "switch":
         switch()
+    elif cmd == "table":
+        table()
+    elif cmd == "limit":
+        sys.exit(limit())
     elif cmd == "waves":
         sys.exit(1 if waves() else 0)
     elif cmd == "check":
