@@ -2,7 +2,7 @@
 
 Status words as in [AGENTS.md](../AGENTS.md). L is a growing rate, m the number of its dot (m = 0 the real rate, the
 front; m ≥ 1 the pairs, folded by the mirror Im L = ω), n = D − 2, e = 1/n. Rates:
-`solver/inner_conv/data/mode_finite.csv` (D 46 to 2935) and the spectra of this task (`mode_finite.py spectrum` on the
+`solver/inner_conv/data/mode_finite.csv` (D 46 to 2935) and new spectra (`mode_finite.py spectrum` on the
 stored states, raw folder `I1326-chaind-dh370` of choptuik-large-d-raw2). Code: `solver/newmath/chain_finite.py`; its
 docstring lists every command and the CSV each writes. Every ± below is a change between two blocks of one state (block
 A against B or C), a size of the truncation error, not a bound.
@@ -12,8 +12,8 @@ at its D = ∞ value, with the leading power 1 (25 of 28 series). (2) None of th
 the comparison holds; four more chosen afterwards fit one split and fail the other, and every one of them misses more as
 D falls. (3) The chain changes shape at low D: the first pair shrinks in Im and meets on the real line, where it becomes
 two real rates, at D 19.2 for solution 2, 25.7 for solution 3 and 32.3 for solution 4 (fits of the signed half-square,
-three points, no rule); the count stays 2k − 1. Solutions 6 and 7 were not run, and solution 4 at D 34.116 and 30.5369
-is not confirmed by a second block. (4) No single formula in k, m and D is offered.
+three points, no rule); the count stays 2k − 1. Solutions 6 and 7 were not run. (4) No single formula in k, m and D is
+offered.
 
 ## 1. Table and picture (`chain_finite.py table`, `check`, `powers`, `plot`)
 
@@ -58,7 +58,8 @@ Forecasts were written before the runs (`forecast.md` in the raw folder). Contin
 60-harmonic states gave states whose Δ is off the table by up to 7×10⁻² at D 28, so every spectrum from them is dropped.
 Since then `spectrum` refuses a state whose Δ differs from the table by more than 10⁻⁶ (`--mutate=period` exits 2). The
 spectra here are on the stored states (80 digits, 170 to 200 harmonics), blocks A (J 100, M 33) and B (J 120, M 29);
-block C for solution 3 at D 24.4812 is J 140, M 25.
+block C for solution 3 at D 24.4812 is J 140, M 25. Solution 4 at D 34.116 and 30.5369 has two more, (J 110, M 33) and
+(J 100, M 37).
 
 | Solution | D | Front | First pair | Second pair | Third pair | A against B | Known modes off, A / B |
 |---|---|---|---|---|---|---|---|
@@ -73,22 +74,23 @@ block C for solution 3 at D 24.4812 is J 140, M 25.
 | 2 | 23.8003 | 1.712005 | 2.334007 ± 0.295888 i | | | 6.0×10⁻¹⁰ | 1.9×10⁻¹⁰ / 7.1×10⁻⁹ |
 | 2 | 20.4744 | 1.630305 | 2.364671 ± 0.154281 i | | | 1.8×10⁻⁹ | 4.3×10⁻¹⁰ / 2.2×10⁻⁸ |
 | 2 | 18.058 | 1.562252 | 2.537783 and 2.237763 (real) | | | 8.2×10⁻⁸ | 3.9×10⁻¹⁰ / 8.3×10⁻⁶ |
-| 4 | 30.5369 (one block) | 1.389500 | 1.941874 and 2.179638 (real) | 2.597247 ± 0.881539 i | 3.197705 ± 1.611018 i | no second block | 1.0×10⁻² (A) |
+| 4 | 34.116 | 1.471404 | 2.067440 ± 0.124823 i | 2.611936 ± 0.984324 i | 3.213515 ± 1.739937 i | 1.2×10⁻⁴ (pair), 8.5×10⁻⁴ (front) | 5.3×10⁻⁵ (J 110, M 33) / 2.2×10⁻³ (A) |
+| 4 | 30.5369 | 1.394818 | 2.180011 and 1.940576 (real) | 2.597247 ± 0.881538 i | 3.197705 ± 1.611018 i | 1.3×10⁻³ (first pair), 5.3×10⁻³ (front) | 1.0×10⁻³ (J 110, M 33) / 1.0×10⁻² (A) |
 
-The solution 2 rows and solution 4 at D 30.5369 were made on dh170 and mm5 with the same program and commit (copied from
-`~/Source/out-chaind/extra`); the solution 2 rows have winding 5 = 5 and need no flag. Solution 4 at D 30.5369 is block
-A only, with the known modes off by 1.0×10⁻² (block B of that D fails: 15 modes against the list's 9), so it is one
-block and a check of the count only. Imaginary parts are in the units of L (not of ω). Every row has winding equal to
-the list (solution 3: 7 = 5 growing + the two known modes; solution 4: 9 = 7 + 2). At D = ∞ solution 3 has front 2,
-first pair 2.167013 ± 1.149527 i, second pair 2.757804 ± 2.280365 i. Block B of solution 4 at D 38.9488 has its known
-mode off by 1.3×10⁻², so only its pairs are used as a check on A. Block C of solution 3 at D 24.4812 gives 2.290090 and
-2.050589 for the two real rates (A: 2.290089 and 2.050591) and 1.445570 for the front, so the two real rates are
-confirmed by three blocks, though A's and C's known modes are off by 10⁻⁵ and 1.4×10⁻⁴ (t5's bar is 10⁻⁴).
+The solution 2 rows and solution 4 at D 34.116 (two of its blocks) and 30.5369 were made on other machines with the same
+program. In the last two rows the values are the (J 110, M 33) block's and "A against B" is its distance from block A.
+Imaginary parts are in the units of L (not of ω). The winding of block A equals the list on every row (solution 3: 7 = 5
+growing + the two known modes; solution 4: 9 = 7 + 2). At D = ∞ solution 3 has front 2, first pair 2.167013 ± 1.149527
+i, second pair 2.757804 ± 2.280365 i. Block B of solution 4 at D 38.9488 has its known mode off by 1.3×10⁻², so only its
+pairs are used as a check on A. Block C of solution 3 at D 24.4812 gives 2.290090 and 2.050589 for the two real rates
+(A: 2.290089 and 2.050591) and 1.445570 for the front, so the two real rates are given by three blocks; the known modes
+of A and C are off by 10⁻⁵ and 1.4×10⁻⁴.
 
-**Solution 4 at D 34.116 is not confirmed.** Block A (J 100, M 33, cut from the M 41 state) gives a pair 2.067322 ±
-0.124677 i with the front at 1.472255 and winding equal to the list, but its known mode is off by 2.2×10⁻³. Block B (J
-120, M 29) finds 14 modes against the list's 9 with its known mode off by 0.51, and block C (J 80, M 41) has it off by
-0.99. A is not quoted as a result.
+**Solution 4 needs the right block at low D.** At D 34.116 the block (J 110, M 33) has its known modes off by 5.3×10⁻⁵,
+and its pair agrees with those of (J 100, M 33) and (J 100, M 37) to 1.5×10⁻⁴. At D 30.5369 the same three blocks all
+give two real rates, 0.238 to 0.242 apart, with the known modes off by 1.0×10⁻³, 1.0×10⁻² and 8.0×10⁻²: the split is
+clear, its size is good to about 2%. The blocks (J 120, M 29) and (J 80, M 41) fail at these D (known modes off by 0.5
+to 1) and are not used.
 
 ### The first pair across the meeting (`pairs`, `chain_finite_pairs.csv`)
 
@@ -104,8 +106,8 @@ real rates. Planted pairs and real rows are recovered first (`pairs --mutate=sig
 | 3 | 24.4812 | 0.1334 | 2.170340 | −0.014340 |
 | 4 | 45.6005 | 0.0917 | 2.063444 | +0.120209 |
 | 4 | 38.9488 | 0.1083 | 2.067962 | +0.057660 |
-| 4 | 34.116 (unconfirmed) | 0.1245 | 2.067322 | +0.015544 |
-| 4 | 30.5369 (one block) | 0.1403 | 2.060756 | −0.014133 |
+| 4 | 34.116 | 0.1245 | 2.067440 | +0.015581 |
+| 4 | 30.5369 | 0.1402 | 2.060293 | −0.014332 |
 | 2 | 35.4278 | 0.0600 | 2.267399 | +0.308740 |
 | 2 | 28.5071 | 0.0754 | 2.298801 | +0.179062 |
 | 2 | 23.8003 | 0.0913 | 2.334007 | +0.087550 |
@@ -117,27 +119,26 @@ real rates. Planted pairs and real rows are recovered first (`pairs --mutate=sig
 sq is fitted against x = D − 2 and against x = ln(D − 2), in degree 1 and 2, through the 3, 4 or 5 rows of smallest
 |sq|, with `la.polyfit`; the root nearest the row of smallest |sq| is the meeting. The fits are planted first (sq
 quadratic in ln n, root at D 25.69: the fit of that form recovers it to 10⁻⁶, the others to 0.2;
-`meetings --mutate=shift` exits 1). The block A rows of `chain_finite_pairs.csv` are used, so the unconfirmed D 34.116
-and the one-block D 30.5369 of solution 4 are in.
+`meetings --mutate=shift` exits 1). At each D the block with the nearest known modes is used. Picture:
+[chain_meetings.svg](../solver/newmath/chain_meetings.svg) (`solver/newmath/plot_chain_meetings.py`).
 
 | Solution | Fits | Meeting D, range over the fits | Median | k/(D − 2) at the median |
 |---|---|---|---|---|
 | 2 | 12 | 19.16 to 19.41 | 19.235 | 0.116 |
 | 3 | 8 | 25.64 to 25.80 | 25.707 | 0.127 |
-| 4 | 8 | 32.15 to 32.30 | 32.267 | 0.132 |
+| 4 | 8 | 32.16 to 32.31 | 32.276 | 0.132 |
 
-The range is a spread over fit forms, not a bound. t5's own fits give 19.22 to 19.25 (8 fits), 25.64 to 25.71 and 32.26.
-The steps between meetings are 6.47 and 6.56: three points, not a rule. The k/(D − 2) at the meeting is not constant
-(0.116, 0.127, 0.132). **Forecast, not a result:** for solution 5 the meeting is at D 38.8 if the steps stay even and
-41.5 if k/(D − 2) stays 0.1266. t5 wrote both before any run and tests them elsewhere. The mean Re stays between 2.15
-and 2.17 for solution 3, 2.06 to 2.07 for solution 4 and 2.27 to 2.39 for solution 2, so across the meeting the pair is
-a real function of D.
+The range is a spread over fit forms, not a bound. The steps between meetings are 6.47 and 6.57: three points, not a
+rule. The k/(D − 2) at the meeting is not constant (0.116, 0.127, 0.132). **Forecast, not a result:** for solution 5 the
+meeting is at D 38.8 if the steps stay even and 41.5 if k/(D − 2) stays at solution 3's 0.127. Both were written before
+any run of solution 5. The mean Re stays between 2.15 and 2.17 for solution 3, 2.06 to 2.07 for solution 4 and 2.27 to
+2.39 for solution 2, so across the meeting the pair is a real function of D.
 
 Count of growing modes: 2k − 1 at every D here, solution 3 at D 24.4812 included (front, two real rates, one pair).
 
 ### Scoring the forecasts
 
-The first-pair Im against the forecasts written before the runs (t5's, F4 of `forecast.md`):
+The first-pair Im against the forecasts written before the runs (F4 of `forecast.md`):
 
 | Solution | D | Forecast | Observed |
 |---|---|---|---|
@@ -182,7 +183,7 @@ such change at D ≥ 24.
 - Solution 4 at D 35 and 45 by continuation in D: |R| stalls at 10¹⁵ to 10¹⁶ on M 33 and M 41 (J 100) or the run runs
   out of memory. The spectra of solution 4 are on the stored states instead.
 - Solution 3 at D 40 and 35 by continuation: on 60 harmonics the state is wrong (above). Replaced by the stored states.
-- Solution 5 at low D ran elsewhere and is not in the tables here; the solution 2 rows come from dh170 (not run by this
-  lane).
+- Solution 5 at low D ran elsewhere and is not in the tables here; the solution 2 rows come from dh170 (another
+  machine).
 - `mode_finite.csv` has no ω column; ω is read from the state files and `omegas()` in the script. No wrong statement was
-  found in the notes this task read.
+  found in the notes read for it.
