@@ -14,21 +14,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 MUT = "--mutate=shift" in sys.argv; TABLE = "table" in sys.argv; sys.argv = sys.argv[:1]
 import data_graphs as G
 import period_all as P
+from solution_colors import ramp
 CSV, SVG = os.path.join(HERE, "period_all_unseen.csv"), os.path.join(HERE, "period_all.svg")
 COLUMNS = ["solution", "D", "x", "Delta_solved", "source", "Delta_law", "Delta_formula", "law_miss_percent", "miss_percent", "estimate_percent"]
-
-
-def ramp(ks):
-    """one color per solution, blended between six colors of the palette (purple, blue, green, yellow, orange, red) in light and in dark mode"""
-    anchors = [G.SERIES[i] for i in (6, 0, 2, 3, 1, 7)]
-    rgb = lambda c: [int(c[i:i + 2], 16) for i in (1, 3, 5)]
-    out = {}
-    for i, k in enumerate(ks):
-        t = i / (len(ks) - 1) * (len(anchors) - 1); a = min(int(t), len(anchors) - 2)
-        mix = lambda f: "#%02x%02x%02x" % tuple(round(u + (t - a) * (v - u)) for u, v in zip(rgb(f(anchors[a])), rgb(f(anchors[a + 1]))))
-        out[k] = mix(lambda c: c)
-        G.DARK.setdefault(out[k], mix(lambda c: G.DARK.get(c, c)))
-    return out
 
 
 def diamond(svg, x, y, r, color, tip):

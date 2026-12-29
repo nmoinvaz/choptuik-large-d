@@ -42,12 +42,13 @@ from decimal import Decimal
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import delta_nodes  # noqa: E402
-from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, callout, caption, footnote, host_specs, legend, marker  # noqa: E402
+from data_graphs import INK, INK_SOFT, SURFACE, Svg, axes, callout, caption, footnote, host_specs, legend, marker  # noqa: E402
+from solution_colors import ramp  # noqa: E402
 
 REPO, TABLE = "https://github.com/nmoinvaz/choptuik-large-d", os.path.join(HERE, "data", "solutions_all_D.csv")
 BAR = Decimal("1e-12")
 NAMES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh"]; INF = 1e9
-SHAPE = ["circle", "square", "diamond", "triangle", "cross", "triangle-down", "circle", "square", "diamond", "triangle", "cross"]; COLOR = [*SERIES, SERIES[-1]]
+SHAPE = ["circle", "square", "diamond", "triangle", "cross", "triangle-down", "circle", "square", "diamond", "triangle", "cross"]; COLOR = list(ramp(range(11)).values())
 
 
 def read(name): return list(csv.DictReader(open(name, newline="")))
@@ -214,7 +215,7 @@ def main(argv):
             for line in runs: len(line) > 1 and svg.add(f'<path d="M{" L".join(f"{xm(a):.1f},{ym(f(a, b)):.1f}" for a, b in line)}" fill="none" stroke="{c}" stroke-width="2"/>')
             for a, b in sorted(keep, key=lambda p: (n, p[0]) in open_):
                 if all(abs(xm(a) - q) >= step for q in put_): marker(svg, SHAPE[i], xm(a), ym(f(a, b)), c, f"{n}, D {a:g}: {b:.6f}" + (" (not final)" if (n, a) in open_ else "")); put_.append(xm(a)); (n, a) in open_ and svg.add(f'<circle cx="{xm(a):.1f}" cy="{ym(f(a, b)):.1f}" r="2.2" fill="{SURFACE}" pointer-events="none"/>')
-    names = [(n, COLOR[i]) for i, n in enumerate(NAMES)]
+    names = [(str(i + 1), COLOR[i]) for i in range(len(NAMES))]
     y = caption(svg, 16, 26, "Every echoing solution found so far", "The echo period by dimension. Marks are solved points (where they are dense, one mark stands for several), a mark with a hole is not final, and dashed lines run to the limit at infinite D."); legend(svg, 985, y + 4, names); y += 26; h = 390
     xm, ym = axes(svg, x0, y, w, h, (3, END, "log"), (1.0, top), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: "" if v == END else f"{v:,.0f}", yfmt=lambda v: f"{v:.1f}"); svg.line(xl, y, xl, y + h, INK_SOFT); svg.text(xl, y + h + 15, "∞", size=13, fill=INK, anchor="middle"); at = y + h - 14 * len(lim) - 4; svg.text(xl + 12, at - 2, "limit", size=11, fill=INK_SOFT)
     for i, n in enumerate(NAMES):
@@ -222,7 +223,7 @@ def main(argv):
     curves(xm, ym, lambda D, v: True, lambda D, v: v, 9); y = caption(svg, 16, y + h + 84, "Toward D = 3", "White rings are published values: Bland 2007 at D 3.02, Martín-García and Gundlach 2003 at D 4, Ecker et al. 2026 at the rest."); y += 8; h = 330
     xm, ym = axes(svg, x0, y, w, h, (2.9, 45, "log"), (1.8, top), "dimension of spacetime D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}"); curves(xm, ym, lambda D, v: D <= 45, lambda D, v: v, 9)
     for r in read(os.path.join(HERE, "data", "published_lowD_marks.csv")): X, Y = xm(float(r["D"])), ym(float(r["Delta"])); svg.add(f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="7" fill="none" stroke="{INK}" stroke-width="1.5"><title>{r["ref"]}, D {r["D"]}: {r["Delta"]}</title></circle>')
-    a, b = pts["first"][0]; callout(svg, xm(a), ym(b), f"first: {b:.3f} at D {a:.6g}", 40, min(30, ym(1.8) - ym(b) - 14)); a, b = min(p for p in pts["second"] if ("second", p[0]) not in open_); callout(svg, xm(a), ym(b), f"second: {b:.3f} at D {a:.6g}", 40, ym(4.4) - ym(b)); y = caption(svg, 16, y + h + 84, "Where they change order", "The same points, less the first solution's period. " + f"From the longest echo down, the order is {order(45)} at D 45 and {order(74)} at D 74."); y += 8; h = 300
+    a, b = pts["first"][0]; callout(svg, xm(a), ym(b), f"solution 1: {b:.3f} at D {a:.6g}", 40, min(30, ym(1.8) - ym(b) - 14)); a, b = min(p for p in pts["second"] if ("second", p[0]) not in open_); callout(svg, xm(a), ym(b), f"solution 2: {b:.3f} at D {a:.6g}", 40, ym(4.4) - ym(b)); y = caption(svg, 16, y + h + 84, "Where they change order", "The same points, less the first solution's period. " + f"From the longest echo down, the order is {order(45)} at D 45 and {order(74)} at D 74."); y += 8; h = 300
     gap = [v - first(D) for n in NAMES for D, v in pts[n] if 44 <= D <= 82]
     xm, ym = axes(svg, x0, y, w, h, (44, 82), (math.floor(20 * min(gap)) / 20, math.ceil(20 * max(gap)) / 20), "dimension of spacetime D", "Δ less Δ of the first", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:+.2f}"); curves(xm, ym, lambda D, v: 44 <= D <= 82, lambda D, v: v - first(D), 9); y += h
     num = [(int(r["solution"]), r["D"]) for r in csv.DictReader(open(os.path.join(HERE, "data", "solutions_all_D.csv")))]; top = max(k for k, d in num if d != "inf"); last = max(k for k, _ in num)
