@@ -48,7 +48,8 @@ variable {K R : Type*} [Field K] [CharZero K] [CommRing R] [Algebra K R]
 /-- ∂_τ on each coefficient. -/
 def dcoFun (d : Derivation K R R) (x : R⟦X⟧) : R⟦X⟧ := PowerSeries.mk fun n => d (coeff n x)
 
-@[simp] theorem coeff_dcoFun (d : Derivation K R R) (x : R⟦X⟧) (n : ℕ) :
+@[simp]
+theorem coeff_dcoFun (d : Derivation K R R) (x : R⟦X⟧) (n : ℕ) :
     coeff n (dcoFun d x) = d (coeff n x) := by simp [dcoFun]
 
 /-- ∂_τ on each coefficient, as a derivation. -/
@@ -70,7 +71,8 @@ def dco (d : Derivation K R R) : Derivation K R⟦X⟧ R⟦X⟧ where
     rw [← Finset.Nat.sum_antidiagonal_swap]
     exact Finset.sum_congr rfl fun p _ => by simp [mul_comm]
 
-@[simp] theorem coeff_dco (d : Derivation K R R) (x : R⟦X⟧) (n : ℕ) : coeff n (dco d x) = d (coeff n x) :=
+@[simp]
+theorem coeff_dco (d : Derivation K R R) (x : R⟦X⟧) (n : ℕ) : coeff n (dco d x) = d (coeff n x) :=
   coeff_dcoFun d x n
 
 /-- ∂_X. -/
@@ -244,7 +246,8 @@ theorem volterra (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R�
 /-- The change of scale on series: T on each coefficient. -/
 def Sr (B : Base K R) : R⟦X⟧ →ₐ[K] R⟦X⟧ := mapAlgHom B.T
 
-@[simp] theorem coeff_Sr (B : Base K R) (x : R⟦X⟧) (n : ℕ) : coeff n (Sr B x) = B.T (coeff n x) := by
+@[simp]
+theorem coeff_Sr (B : Base K R) (x : R⟦X⟧) (n : ℕ) : coeff n (Sr B x) = B.T (coeff n x) := by
   simp [Sr, mapAlgHom_apply, coeff_map]
 
 /-- The value at z = 0. -/
@@ -252,7 +255,8 @@ def evA : R⟦X⟧ →ₐ[K] R :=
   { (constantCoeff : R⟦X⟧ →+* R) with
     commutes' := fun r => by simp [PowerSeries.algebraMap_apply] }
 
-@[simp] theorem evA_apply (x : R⟦X⟧) : evA (K := K) x = coeff 0 x := by
+@[simp]
+theorem evA_apply (x : R⟦X⟧) : evA (K := K) x = coeff 0 x := by
   simp [evA, coeff_zero_eq_constantCoeff_apply]
 
 theorem Tz_Sr (B : Base K R) (x : R⟦X⟧) : Tz B (Sr B x) = Sr B (Tz B x) := by

@@ -266,3 +266,4 @@ import DSS.ModeShiftReal
 import DSS.ModeShiftModes
 import DSS.ModeShiftOnto
 import DSS.ModeShiftMult
+import DSS.ModeShiftSeries

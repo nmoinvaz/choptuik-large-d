@@ -3,6 +3,7 @@ import DSS.ModeShiftReal
 import DSS.ModeShiftModes
 import DSS.ModeShiftOnto
 import DSS.ModeShiftMult
+import DSS.ModeShiftSeries
 
 /-!
 Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`,
@@ -55,3 +56,33 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.ModeShift.Frame.mem_Vk
 #print axioms DSS.ModeShift.Frame.multiplicity
 #print axioms DSS.ModeShift.Frame.multiplicity_finrank
+#print axioms DSS.ModeShift.Series.coeff_dcoFun
+#print axioms DSS.ModeShift.Series.coeff_dco
+#print axioms DSS.ModeShift.Series.coeff_dz
+#print axioms DSS.ModeShift.Series.coeff_ds
+#print axioms DSS.ModeShift.Series.coeff_Tz
+#print axioms DSS.ModeShift.Series.ds_Tz
+#print axioms DSS.ModeShift.Series.w_mul
+#print axioms DSS.ModeShift.Series.w_cancel
+#print axioms DSS.ModeShift.Series.coeff_succ_of_ds
+#print axioms DSS.ModeShift.Series.ds_of_coeff
+#print axioms DSS.ModeShift.Series.coeff_rhs
+#print axioms DSS.ModeShift.Series.Zs_agree
+#print axioms DSS.ModeShift.Series.stepF_congr
+#print axioms DSS.ModeShift.Series.Xs_succ
+#print axioms DSS.ModeShift.Series.volterra
+#print axioms DSS.ModeShift.Series.coeff_Sr
+#print axioms DSS.ModeShift.Series.evA_apply
+#print axioms DSS.ModeShift.Series.Tz_Sr
+#print axioms DSS.ModeShift.Series.ds_Sr
+#print axioms DSS.ModeShift.Series.Back.Dd_apply
+#print axioms DSS.ModeShift.Series.Back.const_fixed
+#print axioms DSS.ModeShift.Series.Back.S_D
+#print axioms DSS.ModeShift.Series.Back.S_φ'
+#print axioms DSS.ModeShift.Series.Back.D0_apply
+#print axioms DSS.ModeShift.Series.Back.D0_ker
+#print axioms DSS.ModeShift.Series.Back.D0_solve
+#print axioms DSS.ModeShift.Series.Back.z0_of
+#print axioms DSS.ModeShift.Series.Back.series_onto
+#print axioms DSS.ModeShift.Series.Back.series_inj
+#print axioms DSS.ModeShift.Series.Back.series_multiplicity

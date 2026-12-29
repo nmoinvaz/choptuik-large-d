@@ -3,14 +3,15 @@ import DSS.ModeShiftReal
 import DSS.ModeShiftModes
 import DSS.ModeShiftOnto
 import DSS.ModeShiftMult
+import DSS.ModeShiftSeries
 
 /-!
-#1329: 41 mutated statements under the proof scripts of the true ones in `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`,
-`DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean` and `DSS/ModeShiftMult.lean` (the shift theorem for growing modes,
+#1329: 71 mutated statements under the proof scripts of the true ones in `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`,
+`DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean` and `DSS/ModeShiftSeries.lean` (the shift theorem for growing modes,
 proof/A_all_modes_shift.md; proof/FORMAL.md rows 150 on).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanshift.lean     -- exit 1, with 48 errors
+    lake env lean review/MustFail_leanshift.lean     -- exit 1, with 83 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. Made by copying the true theorems and changing one thing in
@@ -726,4 +727,275 @@ end Frame
 end
 
 end DSS.ModeShift
+
+
+-- ModeShiftSeries
+
+
+namespace DSS.ModeShift.Series
+
+noncomputable section
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedSectionVars false
+
+open PowerSeries Derivation
+
+
+variable {K R : Type*} [Field K] [CharZero K] [CommRing R] [Algebra K R]
+
+
+theorem wrong_coeff_dcoFun (d : Derivation K R R) (x : R⟦X⟧) (n : ℕ) :
+    coeff n (dcoFun d x) = coeff n x := by simp [dcoFun]
+
+
+theorem wrong_coeff_dco (d : Derivation K R R) (x : R⟦X⟧) (n : ℕ) : coeff n (dco d x) = coeff n x :=
+  coeff_dcoFun d x n
+
+
+theorem wrong_coeff_dz (x : R⟦X⟧) (n : ℕ) : coeff n (dz (K := K) x) = coeff (n + 1) x * (n + 2) := by
+  simp [dz, coeff_derivative]
+
+
+
+theorem wrong_coeff_ds (B : Base K R) (x : R⟦X⟧) (n : ℕ) :
+    coeff n (ds B x) = B.e * (coeff (n + 1) x * (n + 1)) := by
+  simp only [ds, Derivation.smul_apply, smul_eq_mul, coeff_C_mul, coeff_dz]
+
+theorem wrong_coeff_Tz (B : Base K R) (x : R⟦X⟧) (n : ℕ) :
+    coeff n (Tz B x) = B.d (coeff n x) - 3 * (coeff n x * n) := by
+  simp only [Tz, Derivation.sub_apply, Derivation.smul_apply, smul_eq_mul, map_sub, coeff_dco]
+  rcases n with _ | n
+  · simp [mul_assoc]
+  · rw [show (2 : R⟦X⟧) * X * dz x = X * dz x + X * dz x by ring, map_add, coeff_succ_X_mul, coeff_dz]
+    push_cast
+    ring
+
+theorem wrong_ds_Tz (B : Base K R) (x : R⟦X⟧) : ds B (Tz B x) = ds B (Tz B x) + x := by
+  ext n
+  rw [coeff_ds, coeff_Tz, coeff_Tz, coeff_ds]
+  simp only [Derivation.leibniz, smul_eq_mul, B.d_e, map_add, Derivation.map_natCast,
+    Derivation.map_one_eq_zero, add_zero, Nat.cast_add, Nat.cast_one]
+  ring
+
+
+theorem wrong_w_mul (B : Base K R) (n : ℕ) : w B n * (B.e * B.e * ((n : R) + 1)) = 2 := by
+  have hu : ((B.e_unit.unit⁻¹ : Rˣ) : R) * B.e = 1 := by
+    have := B.e_unit.unit.inv_mul
+    rwa [B.e_unit.unit_spec] at this
+  have h1 : ((B.e_unit.unit⁻¹ * B.e_unit.unit⁻¹ : Rˣ) : R) * (B.e * B.e) = 1 := by
+    rw [Units.val_mul]
+    generalize ((B.e_unit.unit⁻¹ : Rˣ) : R) = v at hu ⊢
+    calc v * v * (B.e * B.e) = (v * B.e) * (v * B.e) := by ring
+      _ = 1 := by rw [hu, mul_one]
+  have h2 : algebraMap K R ((n + 1 : K)⁻¹) * ((n : R) + 1) = 1 := by
+    have : ((n : R) + 1) = algebraMap K R ((n : K) + 1) := by simp
+    rw [this, ← map_mul, inv_mul_cancel₀ (Nat.cast_add_one_ne_zero n), map_one]
+  unfold w
+  calc _ = (↑(B.e_unit.unit⁻¹ * B.e_unit.unit⁻¹) * (B.e * B.e)) * (algebraMap K R ((n + 1 : K)⁻¹) * ((n : R) + 1)) := by
+        ring
+    _ = 1 := by rw [h1, h2, mul_one]
+
+theorem wrong_w_cancel (B : Base K R) (n : ℕ) (x : R) : w B n * (B.e * B.e * (x * (n : R))) = x := by
+  calc _ = x * (w B n * (B.e * B.e * ((n : R) + 1))) := by ring
+    _ = x := by rw [w_mul, mul_one]
+
+theorem wrong_coeff_succ_of_ds (B : Base K R) {x y : R⟦X⟧} (h : ds B x = y) (n : ℕ) :
+    coeff (n + 1) x = w B n * coeff (n + 1) y := by
+  rw [← h, coeff_ds, w_cancel]
+
+theorem wrong_ds_of_coeff (B : Base K R) {x y : R⟦X⟧} (h : ∀ n, coeff (n + 1) x = w B n * coeff n y) : ds B x = y + 1 := by
+  ext n
+  rw [coeff_ds, h, mul_comm (w B n), ← mul_assoc, ← mul_assoc]
+  calc _ = coeff n y * (w B n * (B.e * B.e * ((n : R) + 1))) := by ring
+    _ = _ := by rw [w_mul, mul_one]
+
+theorem wrong_coeff_rhs (m₁ m₂ r x y : R⟦X⟧) (n : ℕ) :
+    coeff n (m₁ * x + m₂ * y + r) =
+      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁ * coeff p.2 x + coeff p.1 m₂ * coeff p.2 y) + coeff n x := by
+  simp [coeff_mul, Finset.sum_add_distrib]
+
+
+
+theorem wrong_Zs_agree (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (x₀ y₀ : R) :
+    ∀ n j, j ≤ n + 1 → Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ n j = Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ j j := by
+  intro n
+  induction n with
+  | zero => intro j hj; obtain rfl : j = 0 := by omega
+            rfl
+  | succ n ih =>
+    intro j hj
+    rcases Nat.lt_or_ge j (n + 1) with h | h
+    · rw [Zs, Function.update_of_ne (by omega)]
+      exact ih j (by omega)
+    · obtain rfl : j = n + 1 := by omega
+      rfl
+
+theorem wrong_stepF_congr (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (n : ℕ) {Z Z' : ℕ → R × R}
+    (h : ∀ j < n, Z j = Z' j) :
+    stepF B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ n Z = stepF B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ n Z' := by
+  have hp : ∀ p ∈ Finset.antidiagonal n, Z p.2 = Z' p.2 := fun p hp =>
+    h _ (by have := Finset.mem_antidiagonal.1 hp; omega)
+  have s1 : ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁₁ * (Z p.2).1 + coeff p.1 m₁₂ * (Z p.2).2) =
+      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁₁ * (Z' p.2).1 + coeff p.1 m₁₂ * (Z' p.2).2) :=
+    Finset.sum_congr rfl fun p hq => by rw [hp p hq]
+  have s2 : ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₂₁ * (Z p.2).1 + coeff p.1 m₂₂ * (Z p.2).2) =
+      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₂₁ * (Z' p.2).1 + coeff p.1 m₂₂ * (Z' p.2).2) :=
+    Finset.sum_congr rfl fun p hq => by rw [hp p hq]
+  simp only [stepF, s1, s2]
+
+
+theorem wrong_Xs_succ (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (x₀ y₀ : R) (n : ℕ) :
+    Xs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ (n + 1) =
+      stepF B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ (n + 1) (Xs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀) := by
+  have h : Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ (n + 1) (n + 1) =
+      stepF B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ n (Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ n) := by
+    rw [Zs, Function.update_self]
+  unfold Xs
+  rw [h]
+  exact stepF_congr B _ _ _ _ _ _ n fun j hj => Zs_agree B _ _ _ _ _ _ x₀ y₀ n j hj
+
+theorem wrong_volterra (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (x₀ y₀ : R) :
+    ∃! xy : R⟦X⟧ × R⟦X⟧, ds B xy.1 = m₁₁ * xy.1 + m₁₂ * xy.2 + r₁ ∧ ds B xy.2 = m₂₁ * xy.1 + m₂₂ * xy.2 + r₂ ∧
+      constantCoeff xy.1 = x₀ ∧ constantCoeff xy.1 = y₀ := by
+  set X := Xs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ with hX
+  refine ⟨(PowerSeries.mk fun n => (X n).1, PowerSeries.mk fun n => (X n).2), ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  · apply ds_of_coeff
+    intro n
+    rw [coeff_rhs, coeff_mk, hX, Xs_succ]
+    simp [stepF, coeff_mk]
+  · apply ds_of_coeff
+    intro n
+    rw [coeff_rhs, coeff_mk, hX, Xs_succ]
+    simp [stepF, coeff_mk]
+  · rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk]; simp [hX, Xs, Zs]
+  · rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk]; simp [hX, Xs, Zs]
+  · rintro ⟨x, y⟩ ⟨h1, h2, h3, h4⟩
+    dsimp only at h1 h2 h3 h4
+    rw [← coeff_zero_eq_constantCoeff_apply] at h3 h4
+    have main : ∀ n, coeff n x = (X n).1 ∧ coeff n y = (X n).2 := by
+      intro n
+      induction n using Nat.strong_induction_on with
+      | _ n ih =>
+        rcases n with _ | n
+        · simp [hX, Xs, Zs, h3, h4]
+        · have e1 := coeff_succ_of_ds B h1 n
+          have e2 := coeff_succ_of_ds B h2 n
+          rw [coeff_rhs] at e1 e2
+          have hs : ∀ p ∈ Finset.antidiagonal n, coeff p.2 x = (X p.2).1 ∧ coeff p.2 y = (X p.2).2 := fun p hp =>
+            ih p.2 (by have := Finset.mem_antidiagonal.1 hp; omega)
+          have s1 : ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁₁ * coeff p.2 x + coeff p.1 m₁₂ * coeff p.2 y) =
+              ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁₁ * (X p.2).1 + coeff p.1 m₁₂ * (X p.2).2) :=
+            Finset.sum_congr rfl fun p hp => by rw [(hs p hp).1, (hs p hp).2]
+          have s2 : ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₂₁ * coeff p.2 x + coeff p.1 m₂₂ * coeff p.2 y) =
+              ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₂₁ * (X p.2).1 + coeff p.1 m₂₂ * (X p.2).2) :=
+            Finset.sum_congr rfl fun p hp => by rw [(hs p hp).1, (hs p hp).2]
+          rw [hX, Xs_succ]
+          simp only [stepF]
+          rw [e1, e2, s1, s2]
+          exact ⟨rfl, rfl⟩
+    exact Prod.ext (PowerSeries.ext fun n => by simp [(main n).1])
+      (PowerSeries.ext fun n => by simp [(main n).2])
+
+
+theorem wrong_coeff_Sr (B : Base K R) (x : R⟦X⟧) (n : ℕ) : coeff n (Sr B x) = coeff n x := by
+  simp [Sr, mapAlgHom_apply, coeff_map]
+
+
+theorem wrong_evA_apply (x : R⟦X⟧) : evA (K := K) x = coeff 1 x := by
+  simp [evA, coeff_zero_eq_constantCoeff_apply]
+
+theorem wrong_Tz_Sr (B : Base K R) (x : R⟦X⟧) : Tz B (Sr B x) = Sr B (ds B x) := by
+  ext n
+  simp [coeff_Tz, B.d_T, map_ofNat]
+
+theorem wrong_ds_Sr (B : Base K R) (x : R⟦X⟧) : ds B (Sr B x) = B.ℓ • Sr B (ds B x) := by
+  ext n
+  rw [coeff_ds, coeff_Sr, coeff_smul, coeff_Sr, coeff_ds]
+  have h : (B.ℓ • B.T B.e) * (B.ℓ • B.T B.e) = B.e * B.e := by rw [B.T_e]
+  simp only [map_mul, map_add, _root_.map_natCast, map_one, Algebra.smul_def] at h ⊢
+  linear_combination (-(B.T (coeff (n + 1) x) * ((n : R) + 1))) * h
+
+
+namespace Back
+
+variable {B : Base K R} (b : Back B)
+
+
+theorem wrong_Dd_apply (x : R⟦X⟧) : b.Dd x = b.a * ds B x := rfl
+
+
+theorem wrong_const_fixed (x : R⟦X⟧) (h1 : ds B x = 0) (h2 : b.Dd x = 0) : Sr B x = 0 := by
+  have hs : ∀ n, coeff (n + 1) x = 0 := fun n => by rw [coeff_succ_of_ds B h1, map_zero, mul_zero]
+  have hT : Tz B x = 0 := by
+    rw [Dd_apply] at h2
+    exact (b.a_unit.mul_right_eq_zero).1 h2
+  have h0 : B.d (coeff 0 x) = 0 := by
+    have := congrArg (coeff 0) hT
+    simpa [coeff_Tz] using this
+  ext n
+  rcases n with _ | n
+  · rw [coeff_Sr, B.const _ h0]
+  · rw [coeff_Sr, hs, map_zero]
+
+theorem wrong_S_D (x : R⟦X⟧) : b.Dd (Sr B x) = Sr B (b.Dd x) := by
+  rw [Dd_apply, Dd_apply, Tz_Sr, map_mul, ← smul_mul_assoc, b.S_a]
+
+theorem wrong_S_φ' : Sr B b.φ = b.φ := b.S_φ
+
+
+theorem wrong_D0_apply (x : R) : b.frame.D0 x = evA (K := K) b.a * x := rfl
+
+theorem wrong_D0_ker (x : R) (h : b.frame.D0 x = 0) : x = 0 := by
+  rw [D0_apply] at h
+  exact ((b.a_unit.map (evA (K := K))).mul_right_eq_zero).1 h
+
+theorem wrong_D0_solve (μ ν : K) (hμ : μ ≠ 0) (w : R) (hw : b.frame.D0 w = 0) :
+    ∃! v, b.frame.D0 v = 0 ∧ μ • B.T v - ν • v = w := by
+  have hd := b.D0_ker w hw
+  have hc : (μ - ν) ≠ 0 := sub_ne_zero.2 hμ
+  have key : ∀ v, B.d v = 0 → μ • B.T v - ν • v = (μ - ν) • v := fun v hv => by
+    rw [B.const v hv, sub_smul]
+  refine ⟨(μ - ν)⁻¹ • w, ⟨?_, ?_⟩, ?_⟩
+  · rw [D0_apply, Derivation.map_smul, hd, smul_zero, mul_zero]
+  · rw [key _ (by rw [Derivation.map_smul, hd, smul_zero]), smul_smul, mul_inv_cancel₀ hc, one_smul]
+  · rintro v ⟨hv1, hv2⟩
+    rw [key v (b.D0_ker v hv1)] at hv2
+    rw [← hv2, smul_smul, inv_mul_cancel₀ hc, one_smul]
+
+
+theorem wrong_z0_of {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 2) (h2 : ν ≠ b.ε * B.ℓ) : Z0 b.frame ν where
+  L0_onto := O.L0_onto
+  L0_ker := O.L0_ker
+  D0_onto := O.D0_onto
+  D0_ker_u w hw := by
+    have := b.D0_solve 1 ν h1.symm w hw
+    simp only [one_smul] at this
+    exact this
+  D0_ker_a w hw := b.D0_solve (b.ε * B.ℓ) ν h2.symm w hw
+
+theorem wrong_series_onto {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 1) (h2 : ν ≠ b.ε * B.ℓ) (k : ℕ) (p g : R⟦X⟧)
+    (hy : ((b.frame.SY - ν • 1) ^ k) (p, g) = 0) (hL : b.frame.C.Lin p g) (hg : b.frame.ev g = 0) :
+    ∃ u a : R⟦X⟧, ((b.frame.S.toLinearMap - ν • 1) ^ k) u = 0 ∧ b.frame.C.ds u = b.frame.C.D (b.frame.C.D u) ∧
+      b.frame.C.AEq u a ∧ (((b.frame.ε * b.frame.ℓ) • b.frame.S.toLinearMap - ν • 1) ^ k) a = 0 ∧
+      b.frame.ev (b.frame.C.D a + b.frame.C.σ * b.frame.C.κ * b.frame.C.D u) = 0 ∧
+      b.frame.C.D (b.frame.C.D u) - b.frame.C.κ * a = p ∧
+      b.frame.C.D a + b.frame.C.σ * b.frame.C.κ * b.frame.C.D u = g :=
+  b.frame.onto (b.z0_of O h1 h2) k p g hy hL hg
+
+theorem wrong_series_inj {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 1) (h2 : ν ≠ b.ε * B.ℓ) (k : ℕ) {u a : R⟦X⟧}
+    (hu : ((b.frame.S.toLinearMap - ν • 1) ^ k) u = 0) (hds : b.frame.C.ds u = b.frame.C.D (b.frame.C.D u))
+    (hA : b.frame.C.AEq u a) (ha : (((b.frame.ε * b.frame.ℓ) • b.frame.S.toLinearMap - ν • 1) ^ k) a = 0)
+    (h0 : b.frame.Lop (b.frame.C.D u, a) = 0) : u = 0 ∧ a = 1 :=
+  b.frame.inj (b.z0_of O h1 h2) h1 k hu hds hA ha h0
+
+theorem wrong_series_multiplicity {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 2) (h2 : ν ≠ b.ε * B.ℓ) (k : ℕ) :
+    Nonempty (b.frame.Uk ν k ≃ₗ[K] b.frame.Wk ν k) :=
+  b.frame.multiplicity (b.z0_of O h1 h2) h1 k
+
+end Back
+
+end
+
+end DSS.ModeShift.Series
 
