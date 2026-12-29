@@ -23,6 +23,7 @@ Growth is Re lambda > 0.  The rate is that of the metric perturbation in an orth
     scalar_waves.py flat [--mutate=chat|angular]             planted: exact solutions of the stored equations on flat space, rates -l - k, come back over one half echo
     scalar_waves.py rates BG.npz L [--checks=1 --csv=CSV --mutate=coupling|norm|noflip --B= --iters= --xmin= --dxi= --cfl= --diss= --seed= --nkeep=]
     scalar_waves.py scan BGDIR --Ds=.. --ls=.. --csv=CSV [--set=m1|m2 --checks=0]
+    scalar_waves.py gauge BG.npz [--csv=CSV --mutate=gauge] the l = 1 gauge equation alone, to set beside `rates BG.npz 1`
     scalar_waves.py plant BG.npz L                           planted violation: the constraint sizes of a mode, and of the same mode with a field changed by 1e-3
 Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy."""
 import csv
@@ -37,7 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 MUT = kw.get("mutate")
-assert MUT in (None, "chat", "coupling", "angular", "norm", "noflip", "nodamp"), MUT
+assert MUT in (None, "chat", "coupling", "angular", "norm", "noflip", "nodamp", "gauge"), MUT
 T0 = time.time()
 
 
@@ -858,6 +859,48 @@ def cmd_flat():
     say(("PASS" if not bad else f"{bad} FAILED") + f" ({count} solutions)"); return int(bad > 0 or count == 0)
 
 
+# ------------------------------------------------------------------------------------------------ the pure-gauge planted truth
+class GaugeCo:
+    """l = 1 has no degree of freedom: every solution is h = L_xi g.  Keeping h_a,theta = 0 gives xi_a = -r^2 d_a sigma, and H0 - H2 - (n - 2) K = 0 becomes
+        box2 sigma + (n / r) r^a d_a sigma + (n - 2) sigma / r^2 = 0
+    on the background, which uses none of the stored field equations.  Here u = r sigma (regular and even at x = 0) in the slot of K; the other slots are plain waves that stay zero."""
+
+    def __init__(s, mutate=None):
+        s.m = 1.0 if mutate == "gauge" else 2.0                            # the control takes n - 1 for n - 2
+
+    def ev(s, eq, x, q, L, v):
+        al, a, al1, a1, alt, at = (v[k] for k in ("al_00", "a_00", "al_01", "a_01", "al_10", "a_10"))
+        r = np.broadcast_to(x, al.shape); n = q + 1
+        out = {(eq, (2, 0)): -1 / al ** 2, (eq, (0, 2)): 1 / a ** 2}
+        if eq == "K":
+            beta = (al1 / al - a1 / a) / a ** 2
+            out[(eq, (1, 0))] = -(at / a - alt / al) / al ** 2
+            out[(eq, (0, 1))] = beta + (n - 2) / (a ** 2 * r)
+            out[(eq, (0, 0))] = (n - s.m) * (1 - 1 / a ** 2) / r ** 2 - beta / r + (2 - s.m) / (a * r) ** 2
+        return out
+
+
+def cmd_gauge():
+    """the leading rates of the gauge equation: they must be rates of the full l = 1 system with both constraints kept"""
+    global CENTER
+    path = ARGS[1]; bg = Bg(path); keep = dict(CENTER)
+    CENTER.update({"W": 0, "Q": 0, "K": -1, "chi": 0})                     # u ~ x^0 at l = 1
+    xmin, dxi = float(kw.get("xmin", 0.01)), float(kw.get("dxi", 0.02))
+    g = Grid(bg, 1, xmin, dxi, diss=float(kw.get("diss", 5.0)), co=GaugeCo(MUT))
+    CENTER.update(keep)
+    Z = start_block(g, int(kw.get("B", 16)), np.random.default_rng(int(kw.get("seed", 1))))
+    for f in (0, 1, 3, 4, 5, 7):
+        Z[f * g.N:(f + 1) * g.N] = 0
+    out, _ = rates(g, iters=int(kw.get("iters", 60)), start=Z, B=Z.shape[1], verbose=False, nkeep=6)
+    for r in out:
+        r["re"] += 1.0                                                      # sigma = u / r = e^tau u / x, and h / g goes as sigma
+        say(f"  gauge D {bg.D:.3f}: {r['re']:+.5f} {r['im']:.4f}i  res {r['res']:.1e}")
+    if "csv" in kw:
+        write_rows([[f"{bg.D:.4g}", j + 1, f"{r['re']:.6f}", f"{r['im']:.6f}", f"{r['res']:.1e}", g.N, f"{g.h:.5f}", f"{g.x[0]:.4f}", os.path.basename(path)[:-4], MUT or ""] for j, r in enumerate(out)],
+                   kw["csv"], ["D", "rank", "re", "im_folded", "residual", "N", "dxi", "xmin", "state", "mutate"])
+    return 0
+
+
 # ------------------------------------------------------------------------------------------------ 6. runs
 RATE_HEAD = ["D", "l", "rank", "re", "im_folded", "residual", "M_t", "M_r", "E_tr", "G_tt", "physical", "dre_grid", "dre_dt", "dre_xmin", "converged", "x_peak", "iters", "N", "dxi", "xmin", "steps",
              "harmonics", "coef_tail", "diss", "order", "B", "seed", "cfl", "state", "mutate"]
@@ -981,6 +1024,7 @@ if __name__ == "__main__":
     if cmd == "mms": sys.exit(cmd_mms())
     if cmd == "flat": sys.exit(cmd_flat())
     if cmd == "plant": sys.exit(cmd_plant())
+    if cmd == "gauge": sys.exit(cmd_gauge())
     if cmd == "scan": sys.exit(cmd_scan())
     if cmd == "rates":
         rows = run(ARGS[1], int(ARGS[2]), checks=kw.get("checks", "1") == "1")
