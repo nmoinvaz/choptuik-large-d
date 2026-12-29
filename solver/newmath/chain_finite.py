@@ -112,8 +112,11 @@ def load():
 #   scored dots of a split.  A candidate HOLDS when its worst is at most 5% in both splits.  The best is the lowest of the larger of the two worst misses; a tie
 #   (within 10% of it) goes to the one with fewer parameters.  Planted truth: `plant` builds data from each candidate with known coefficients on the real design
 #   (same k, D, omega, x) and noise 1e-4; `compare` is run on it and must name the planted candidate and hold; --mutate=labels shuffles the dot numbers.
+#   Added before `plant` was first run: worst misses below 0.2% count as equal in the tie rule (the noise floor of the planted data), so a null planted truth is
+#   not lost to a model with parameters that fits it as well.
 STEP = 1.18
 BARPCT = 5.0
+FLOORPCT = 0.2
 NAMES = ["M0 null", "M1 omega", "M2 omega,x", "M3 N", "M4 1/n", "M5 k/n"]
 NPAR = [0, 3, 3, 2, 1, 1]
 
@@ -236,7 +239,7 @@ def verdict(sc):
         rows.append((w, NPAR[mod], mod, d))
     rows.sort()
     best = rows[0][0]
-    pick = min([r for r in rows if r[0] <= 1.1 * best], key=lambda r: r[1])
+    pick = min([r for r in rows if r[0] <= max(1.1 * best, FLOORPCT)], key=lambda r: (r[1], r[0]))
     return rows, pick
 
 
@@ -254,11 +257,50 @@ def compare(csvfile=None, planted=None):
                 wr.writerow([r["split"], NAMES[r["model"]], NPAR[r["model"]], f"{r['worst']:.3f}", r["where"][0][0], r["where"][0][1], r["where"][1], f"{r['rms']:.3f}", r["count"], int(r["worst"] <= BARPCT)])
     return rows, pick
 
+def planted_rows(mod, seed=20261229, noise=1e-4):
+    """rows of load() with Re, Im of every dot replaced by candidate mod with known coefficients: per m and component a base value (the mean D = infinity dot
+    of that m) and coefficients that move the finite-D dots by a few tenths over the design"""
+    rng = np.random.default_rng(seed)
+    rows = [dict(r) for r in load()]
+    cs = cases(rows)
+    coef = {}
+    for r in rows:
+        k, m, key = r["solution"], r["m"], (r["solution"], r["D"])
+        c = cs[key]
+        inf = cs[(k, "inf")]
+        for comp in ("Re", "Im"):
+            if (m, comp) not in coef:
+                base = float(np.mean([cs[(kk, "inf")][comp][m] for kk in range(2, 6) if m in cs[(kk, "inf")][comp]]))
+                coef[(m, comp)] = (base, rng.normal(size=3))
+            base, g = coef[(m, comp)]
+            if mod == 0: v = inf[comp][m]
+            elif mod in (4, 5): v = inf[comp][m] + 3.0 * g[0] * (0.0 if c["D"] == "inf" else 1 / c["n"]) * (k if mod == 5 else 1)
+            else:
+                f = np.array(features(mod, c, None)); f0 = np.array(features(mod, cs[(2, "inf")], None))
+                v = base + 0.3 * float(np.dot(g[:len(f)], f - f0)) / (1 + abs(f0).max())
+            r[comp] = v + (0 if mod in (0, 4, 5) and c["D"] == "inf" else rng.normal() * noise)
+    return rows
+
+
+def plant():
+    bad = 0
+    for mod in range(6):
+        rows = planted_rows(mod)
+        cs = cases(rows)
+        rws, pick = verdict(score(cs, MUT))
+        ok = pick[2] == mod and pick[0] <= BARPCT
+        bad += not ok
+        print(f"planted {NAMES[mod]:11s} -> named {NAMES[pick[2]]:11s} larger worst {pick[0]:7.3f}%   {'ok' if ok else 'FAIL'}")
+    return int(bad > 0)
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     sys.path.insert(0, os.path.join(HERE, "..", "proof"))
     if cmd == "compare":
         compare(os.path.join(HERE, "chain_finite_compare.csv") if not MUT else None); sys.exit(0)
+    if cmd == "plant":
+        sys.exit(plant())
     if cmd == "table":
         sys.exit(table(ARGS[1]))
     print(__doc__)
