@@ -11,8 +11,8 @@ failed: held solves at four solution frequencies return the solved misses (size 
 turn), but at six frequencies between solutions the fit has a resolution of about 0.5 in size and 0.1 turn, and the
 misses there (0.08 to 0.53; 0.001 to 0.114 turn) are inside it at 4 of 6, 5 of 6 miss the bar written before. (3) The
 miss is not one region's phase: the timing miss varies with the tail's factor, the size miss with the center's source.
-(4) The limit row, calculated from the center with nothing fitted, does not give the chain's bend: its Im T falls where
-the stored one rises, with the right size (1 to 6%). (5) The test field is of heat type after eliminating Q. *Numerical
+(4) The limit row, calculated from the center with nothing fitted, does not give the chain's bend: its Im T rises where
+the stored one falls. The average slopes have the same size (1 to 6%), the shapes differ. (5) The test field is of heat type after eliminating Q. *Numerical
 evidence* throughout; nothing here is derived except the atom's identity.
 
 ![The misses, solved and between the solutions, and the bend of the chain](../solver/newmath/center_shift.svg)
@@ -23,7 +23,7 @@ evidence* throughout; nothing here is derived except the atom's identity.
 | 2 period law, on the solutions | both remainders are smooth in ω: cubic through the four nearest solutions misses by 1×10⁻⁷ turn and 3×10⁻⁶ in size (median) | *numerical evidence*; no test of a phase, see below |
 | 2 off the solutions | controls pass (0.033, 0.003 turn); 6 midpoints: bar missed at 5, outside the planted-noise error at 2 | *numerical evidence*, inconclusive |
 | 3 where | the timing miss varies with the tail's factor, the size miss with the center's source | *numerical evidence*, from stored readings |
-| 4 chain | the limit row's bend is the mirror image of the measured one, size right to 1 to 6%, sign wrong | *numerical evidence*; not derived |
+| 4 chain | the limit row does not give the measured bend: wrong sign, equal average size (1 to 6%), another shape | *numerical evidence*; not derived |
 | 5 light | after eliminating Q the test field is parabolic in the variables of `mode_field.py` | *checked symbolically* |
 
 ## 1. The planted atom (item 1)
@@ -142,8 +142,13 @@ noise (5.6×10⁻¹³ at X = 8), which exp((λ−2)X) amplifies at the high dots
 The bar written before the run was: Im T falls along the chain (sign as stored) and the size is within 20% for solutions
 7 to 11, then 12 and 15. **Not met: the sign is wrong for every solution.** The size is right to 1 to 6%, and Im T of
 the stored chain plus Im T of the limit is flat along the chain (slope 0.0002 to 0.0018 per dot, under 8% of either). Re
-T does not mirror (−0.0079 stored, −0.0597 limit at solution 8). Where this mirror comes from is not known; no
-derivation is claimed. The limit's own step is off by 20 to 26% (per-dot phase 0.74 to 0.81 of the wanted 1,
+T does not cancel (−0.0079 stored, −0.0597 limit at solution 8).
+
+**The two are not mirror images.** Only the average slopes cancel. The stored Im T falls faster and faster along the
+chain and the limit's rises fast at first and then levels off. Dot by dot, the sum strays from a constant by at most
+6% of the stored spread at solution 6, 14% at 7, 25% at 8, 33% at 9, 40% at 10, 46% at 11, 50% at 12 and 58% at 15
+(`chain`, last column; `--mutate=mirror`, a true mirror, fails). It grows with the solution number, so the equal
+average size is taken as chance and nothing is built on it. The limit's own step is off by 20 to 26% (per-dot phase 0.74 to 0.81 of the wanted 1, 0.41 at 15 where one pair is two rates;
 `center_shift_chain.csv`), so even the mean delay is not calculated from the center and the pure-power tail. The row's
 phase Φ = ln ρ exists for every L (`center_shift_chain_phase.csv`, solution 11, from 0.6 steps before the first dot to
 1.6 after the last) and runs through the dots at 0.80 − 0.10i per dot, not 1. Beyond the last dot the cut sets T, so the
@@ -175,8 +180,7 @@ sets timing. A comparison with light is possible at finite D, where the cones ex
 | the eliminated test-field equation and its square-symbol | *checked symbolically* |
 | the large-n limit of the wave equation as the same structure | *formal* |
 | timing from the tail's factor, size from the center's source | *numerical evidence*, stored readings at seven solutions |
-| the limit row's bend mirrors the stored one | *numerical evidence*, solutions 5 to 15 |
-| why the mirror | not derived |
+| the limit row gives the chain's bend | no: wrong sign and another shape, solutions 5 to 15 |
 | fitted constants | none added; the splits use no fit; the off-solution fit has 8 real numbers per ω (named in 2) |
 
 ## Commands

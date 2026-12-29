@@ -12,7 +12,7 @@ All commands run from the repository's root as `python3 solver/newmath/center_sh
   offfit RAW/off_w*.csv [--csv=center_shift_off.csv] [--mutate=shift]  tau and K at each omega, their zero (size*, half-phase*) against the solved remainders, and the bars
   split [--csv=center_shift_split.csv] [--mutate=tail]               item 3: the misses at the solutions where the two parts were read, split into the center's source and the tail's factor
   profile RAW/profile_w12_tail.npz [--csv=center_shift_profile.csv]   item 3: the tail's factor power by power (S = what that power sees) from one held solve below solution 12
-  chain [--csv=center_shift_chain.csv] [--phase_csv=center_shift_chain_phase.csv] [--mutate=conj] [--xcut=5]    item 4: the delay T of the stored chains against the limit row, solutions 5 to 11
+  chain [--csv=center_shift_chain.csv] [--phase_csv=center_shift_chain_phase.csv] [--mutate=conj|mirror] [--xcut=5]    item 4: the delay T of the stored chains against the limit row, solutions 5 to 11
   light [--mutate=wave]                                              item 5: sympy, the test field after eliminating Q, and the wave equation's scaling at large n
   svg center_shift_table.csv center_shift_off.csv center_shift_chain.csv center_shift.svg    item 6: the graph
   check [RAW]                                                        every command plain and with each mutation
@@ -549,7 +549,7 @@ def chain_cmd():
     rows = []
     sgn = -1 if MUT == "conj" else 1
     print(f"limit's grid cut at X <= {XCUT}")
-    print("sol  omega   dots  slope per dot: Im T meas, Im T limit, Im sum  | Re T meas, Re T limit | |Im lim|/|Im meas| - 1   per-dot phase of the limit (1 wanted)")
+    print("sol  omega   dots  slope per dot: Im T meas, Im T limit, Im sum  | Re T meas, Re T limit | |Im lim|/|Im meas| - 1   per-dot phase of the limit (1 wanted)   how far from a mirror, worst dot, % of the stored spread")
     out = {}
     for k in sorted(data):
         if k < 5:
@@ -559,12 +559,16 @@ def chain_cmd():
         n = len(dots)
         Tm = CB.delay(dots)
         Tl = sgn * np.array([-dlnA_cut(CB, z, g) + math.log(w / 2) - 1j * math.pi / 2 for z in dots])
+        if MUT == "mirror":
+            Tl = Tl.real + 1j * (2 * Tm.imag.mean() - Tm.imag)
         sl = lambda f: float(np.polyfit(np.arange(n), f, 1)[0])
         d = dict(k=k, w=w, n=n, mi=sl(Tm.imag), li=sl(Tl.imag), si=sl(Tm.imag + Tl.imag), mr=sl(Tm.real), lr=sl(Tl.real))
+        both = Tm.imag + Tl.imag
+        d["sh"] = 100 * float(np.max(np.abs(both - both.mean())) / np.ptp(Tm.imag))
         pd = CB.per_dot(dots, g, math.log(w / 2) - 1j * math.pi / 2)
         d["pd"] = complex(pd.mean())
         out[k] = d
-        print(f"{k:3d}  {w:.4f}  {n:3d}   {d['mi']:+.4f}  {d['li']:+.4f}  {d['si']:+.4f}   | {d['mr']:+.4f}  {d['lr']:+.4f} |  {abs(d['li'] / d['mi']) - 1:+.3f}   {d['pd']:.3f}")
+        print(f"{k:3d}  {w:.4f}  {n:3d}   {d['mi']:+.4f}  {d['li']:+.4f}  {d['si']:+.4f}   | {d['mr']:+.4f}  {d['lr']:+.4f} |  {abs(d['li'] / d['mi']) - 1:+.3f}   {d['pd']:.3f}   {d['sh']:.0f}%")
         for m in range(n):
             rows.append([k, m + 1, f"{dots[m].real:.6f}", f"{dots[m].imag:.6f}", f"{Tm[m].real:.4f}", f"{Tm[m].imag:.4f}", f"{Tl[m].real:.4f}", f"{Tl[m].imag:.4f}"])
     # the limit row's phase for continuous L: Phi(L) = ln rho, rho = -T(L)/A(L) = e^{i pi}... roots at Phi = 2 pi i m; solution 11, from 0.4 steps before the first dot to 1.4 steps after the last
@@ -596,6 +600,7 @@ def chain_cmd():
     bad += say(all(d["mi"] < 0 < d["li"] for d in s7), "Im T falls along the stored chains and rises along the limit's: the sign is wrong, solutions 7 to 11 (the finding; a limit with the right sign fails this line)")
     bad += say(all(abs(abs(d["li"] / d["mi"]) - 1) < 0.2 for d in s7), "but the size is right: |slope of Im T limit| within 20% of the measured one, solutions 7 to 11 (bar written before the run: 20%)")
     bad += say(all(abs(d["si"]) < 0.1 * abs(d["mi"]) for d in s7), "and Im T measured + Im T limit is flat along the chain: its slope is under 10% of the measured one, solutions 7 to 11")
+    bad += say(out[11]["sh"] > 30 and out[15]["sh"] > 30, "the average slopes cancel but the shapes differ: dot by dot the sum strays from a constant by over 30% of the stored spread at solutions 11 and 15 (a true mirror gives 0 and fails this line)")
     print("item 4's criterion (sign right and within 20% for solutions 7 to 11): " + ("met" if all(d["mi"] * d["li"] > 0 and abs(d["li"] / d["mi"] - 1) < 0.2 for d in s7) else "NOT met"))
     if "csv" in KW:
         with open(KW["csv"], "w", newline="") as f:
@@ -699,7 +704,7 @@ def svg_cmd(table, off, chain, dst):
         return col
 
     svg = G.Svg(1000, surface="#ffffff")
-    y = G.caption(svg, 16, 26, "The period law's two misses, solved and between the solutions; the chain's bend", "Big dots: the misses at each solved solution (1 to 100). Curves: a cubic spline through the dots, not calculated. Diamonds: the same two numbers read from held solves at omega, at and between solutions.")
+    y = G.caption(svg, 16, 26, "The period law's two misses, solved and between the solutions; the chain's bend", "Big dots: solved solutions 1 to 100. Lines: a smooth curve through them. Diamonds: solves held at a frequency, with their error.")
     for pan, (key, label, lo, hi, okey, skey) in enumerate((("half_phase_minus_n", "timing miss: half phase - n (turns)", -1.75, -1.0, "half_fit", "half_spread"), ("size", "size miss: omega^2 Re E + pi omega / 2", -9.2, -2.5, "size_fit", "size_spread"))):
         X, Yp = G.axes(svg, 80, y + 6, 860, 190, (3, 16), (lo, hi), "frequency omega of the solution", label, xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
         ys = np.array([r[key] for r in T])
@@ -722,9 +727,9 @@ def svg_cmd(table, off, chain, dst):
     kx, ky = 100, y - 190
     svg.add(f'<path d="M{kx} {ky - 6}L{kx + 6} {ky}L{kx} {ky + 6}L{kx - 6} {ky}Z" fill="{G.INK}"/>'); svg.text(kx + 14, ky + 4, "held solves at a solution's omega (control)", size=12, fill=G.INK)
     svg.add(f'<path d="M{kx} {ky + 16}L{kx + 6} {ky + 22}L{kx} {ky + 28}L{kx - 6} {ky + 22}Z" fill="{G.SERIES[1]}"/>'); svg.text(kx + 14, ky + 26, "held solves between two solutions", size=12, fill=G.INK)
-    y = G.caption(svg, 16, y + 10, "The bend of the growing-rate chain: Im T per dot, minus its mean", "Dots: T = 2 pi i / (dL/dm) of the stored rates. Curves: T of the limit row a_-(lambda) with nothing fitted. Solutions 7 to 11; the curves bend the other way.")
+    y = G.caption(svg, 16, y + 10, "The bend of the growing-rate chain: Im T per dot, minus its mean", "Dots: T = 2 pi i / (dL/dm) of the stored rates. Curves: calculated from the center alone, solutions 7 to 11. They rise where the dots fall, and in another shape.")
     ks = sorted({int(r["solution"]) for r in C if 7 <= r["solution"] <= 11})
-    X, Yp = G.axes(svg, 80, y + 6, 860, 190, (0.5, 10.5), (-0.14, 0.14), "dot number m along the chain", "Im T - its mean", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    X, Yp = G.axes(svg, 80, y + 6, 860, 190, (0.5, 10.5), (-0.16, 0.12), "dot number m along the chain", "Im T - its mean", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     for k in ks:
         col = ramp((k - 7) / 4)
         rows = [r for r in C if int(r["solution"]) == k]
@@ -737,7 +742,7 @@ def svg_cmd(table, off, chain, dst):
             else:
                 for a, b in zip(m, v):
                     svg.add(f'<circle cx="{X(a):.1f}" cy="{Yp(b):.1f}" r="5.2" fill="{col}" stroke="{G.SURFACE}" stroke-width="1.2"><title>solution {k}, dot {int(a)}: {b:+.4f}</title></circle>')
-        svg.text(X(10.5) + 4, Yp(-(rows[-1]["T_dots_im"] - np.mean([r["T_dots_im"] for r in rows]))) + 4, str(k), size=11, fill=col)
+        svg.text(X(m[-1]) + 11, Yp(rows[-1]["T_dots_im"] - np.mean([r["T_dots_im"] for r in rows])) + 4, str(k), size=12, fill=col, weight=700)
     h = G.footnote(svg, ["center_shift.py; tables center_shift_table.csv, center_shift_off.csv, center_shift_chain.csv"], None, [], y + 235, "https://github.com/nmoinvaz/choptuik-large-d")
     open(dst, "w").write(svg.finish(h))
     print("wrote", dst)
@@ -748,7 +753,7 @@ def check_cmd(raw=None):
     """runs every command plain (must exit 0) and with each mutation (must exit 1); offfit only with RAW, the folder of the held solves"""
     import subprocess
 
-    plan = [("plant", []), ("plant", ["--mutate=core"]), ("plant", ["--mutate=norm"]), ("plant", ["--mutate=levels"]), ("light", []), ("light", ["--mutate=wave"]), ("chain", []), ("chain", ["--mutate=conj"]),
+    plan = [("plant", []), ("plant", ["--mutate=core"]), ("plant", ["--mutate=norm"]), ("plant", ["--mutate=levels"]), ("light", []), ("light", ["--mutate=wave"]), ("chain", []), ("chain", ["--mutate=conj"]), ("chain", ["--mutate=mirror"]),
             ("split", []), ("split", ["--mutate=tail"]), ("table", [])]
     if raw:
         fs = sorted(os.path.join(raw, f) for f in os.listdir(raw) if f.startswith("off_w") and f.endswith(".csv"))
