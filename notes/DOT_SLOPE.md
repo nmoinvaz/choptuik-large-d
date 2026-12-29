@@ -1,11 +1,15 @@
 # The first slopes of the growth dots from D = ∞ (#1326)
 
-Status words as in [AGENTS.md](../AGENTS.md). L is a growing rate, m the number of its dot (m = 0 the front, L = 2 at
-D = ∞; m ≥ 1 the pairs, taken with 0 ≤ Im L ≤ ω), e = 1/(D − 2), L = L₀ + a₁e + a₂e² + …. Code:
-`solver/newmath/dot_slope.py`; its docstring lists every command and the CSV each writes. States: folder
-`I1326-slopeproof-sprite/states/` of choptuik-large-d-raw2 for D = ∞.
+Status words as in [AGENTS.md](../AGENTS.md). L is a growing rate, m its dot (m = 0 the front, L = 2 at D = ∞; m ≥ 1
+the pairs, with 0 ≤ Im L ≤ ω), e = 1/(D − 2), L = L₀ + a₁e + a₂e² + …. `solver/newmath/dot_slope.py` lists its commands
+and CSVs in its docstring. D = ∞ states: `I1326-slopeproof-sprite/states/` of choptuik-large-d-raw2.
 
-**Verdict.** VERDICT
+**Verdict.** The first slope of every growing rate follows from the D = ∞ solution alone, by first-order perturbation
+with the background's own slope x₁ (*numerical evidence*, solutions 1 to 7). Against fits of solves, 38 of 40 slopes of
+solutions 2 to 6 pass the bar; two of solution 5 miss by about 1%, so the comparison command exits 1. The second order
+is computed by differences. The series to second order do **not** say where the first pair meets: in e the three-term
+series has no zero, and in the cone's x it puts the meeting at D 25.1, 34.8, 44.0, 52.9 instead of 19.2, 25.7, 32.3,
+39.0.
 
 ## 1. The formula (*proved*, for a simple rate of the truncated system)
 
@@ -18,29 +22,21 @@ unknown and moves with e. The modes solve (A(x, e) + L) v = 0 (`mode_finite.py`)
 F_x\,x_1=-F_e,\qquad a_1=-\frac{\psi^H A'\,v}{\psi^H v},\qquad A'=\partial_eA+\partial_xA\cdot x_1 .
 ```
 
-- Another phase row adds a multiple of ∂_θx to x₁. That is a shift of θ, the pencil changes by a similarity, and a₁
-  does not change.
-- For the front, [FRONT_SLOPE.md](../proof/FRONT_SLOPE.md) 1 trades x₁ for ∂_eF by the shift symmetry. The pairs have no
-  such symmetry, so x₁ enters.
-- F_e and A′ are five-point differences in e at the fixed D = ∞ solution (step 10⁻⁴).
-- Float64 is enough, with one change: the powers in the pencil are scaled by 1, not 0.6. The scaling is a similarity, so
-  it moves only the rounding. At 0.6 the eigenvalue condition reaches 10¹³ and the plain eigenvalue solve lists wrong
-  rates for solutions 6 and 7. The refined rates and a₁ are the same at 0.6, 0.85 and 1 to the digits printed.
-- The script stops unless solution k lists k rates with the front first.
+Another phase row adds a multiple of ∂_θx to x₁, a shift of θ, which changes the pencil by a similarity and leaves a₁.
+For the front, [FRONT_SLOPE.md](../proof/FRONT_SLOPE.md) 1 trades x₁ for ∂_eF by the shift symmetry; the pairs have no
+such symmetry. F_e and A′ are five-point differences in e (step 10⁻⁴). Float64 is enough if the pencil's powers are
+scaled by 1, not 0.6: at 0.6 the eigenvalue condition reaches 10¹³ and solutions 6 and 7 get wrong rates. The script
+stops unless solution k lists k rates with the front first. The second order a₂ is not a perturbation formula: it is the
+second difference of the eigenvalues on backgrounds solved again at e = ±h, ±2h (h = 5×10⁻⁴), so X₂ is never formed.
 
-The second order a₂ is not a perturbation formula. It is the second difference of the eigenvalues on backgrounds solved
-again at e = ±h, ±2h (h = 5×10⁻⁴), so X₂ is never formed.
-
-**Light cone.** x = the mean of 2(dφ/d ln r)² on the cone, uniform in ln r, is x₁e + x₂e² + …. The cone is
-u = e x_h(θ)² with ωx_h′ = x_h − c, and x_h = 1 + es + O(e²) with ω₀s′ = s − Y₀²/4, all at u = 0. Then
+**Light cone.** x, the mean of 2(dφ/d ln r)² on the cone, uniform in ln r, is x₁e + x₂e² + …. The cone is u = e x_h(θ)²
+with ωx_h′ = x_h − c, and x_h = 1 + es + O(e²) with ω₀s′ = s − Y₀²/4, all at u = 0. With Y₁ = ∂_eY at fixed u,
 
 ```math
 x_1=\tfrac12\langle Y_0^2\rangle,\qquad
 x_2=\Big\langle \tfrac12 sY_0^2+\tfrac18 Y_0^4+Y_0\,(\partial_uY_0+Y_1-Z_0)\Big\rangle,\qquad
-\partial_uY_0=\tfrac12\big((2+\omega_0\partial_\theta)Z_0-\tfrac12Y_0^3\big),
+\partial_uY_0=\tfrac12\big((2+\omega_0\partial_\theta)Z_0-\tfrac12Y_0^3\big).
 ```
-
-with Y₁ = ∂_eY at fixed u, from x₁.
 
 ## 2. The slopes (*numerical evidence*)
 
@@ -74,10 +70,8 @@ to 0.07.
 | Front against `front_slope.csv` | −0.472662 against −0.472663 | 5×10⁻⁴, relative | `nox1`, `x1`, `sign`, `explicit` |
 | Every rate against backgrounds solved at e = ±h, ±2h | 4.4×10⁻⁷, relative | 10⁻⁶ | `nox1`, `x1`, `sign`, `explicit` |
 | x₁ left out must miss | the pair's a₁ changes by 213% | over 2% | `nox1` |
-| x₁ against stored states at D 96.8 to 1468, extrapolated in e | 3.0×10⁻⁵ from four | 2×10⁻⁴ | `x1` |
+| x₁ against stored states, extrapolated in e (unextrapolated: 1.6% at D 1468, 20% at D 97) | 3.0×10⁻⁵ from four | 2×10⁻⁴ | `x1` |
 | x₂ of the cone against the same states | 1.9×10⁻⁵ | 10⁻³ | `x2` |
-
-Before extrapolation (x(D) − x(∞))/e misses x₁ by 1.6% at D 1468 and 20% at D 97: the error falls like e.
 
 ## 4. Against solves at finite D
 
@@ -93,22 +87,64 @@ within 0.1% or within the fit's own spread (3 against 4 terms, no bound).
 | 5 | −52.435327 | −52.4568 | 4.1×10⁻⁴ |
 | 6 | −60.803346 | −60.8119 | 1.4×10⁻⁴ |
 
-- **38 of 40 slopes pass and 26 are within 0.1%.** All 11 of solution 6 and its ω₁ pass, within 6.7×10⁻⁴.
+- **38 of 40 slopes pass and 26 are within 0.1%.** All 11 of solution 6 and its ω₁ pass, within 6.7×10⁻⁴. The
+  control `--mutate=nox1` (x₁ left out) puts 35 of 40 outside, exit 1.
 - **Two miss, both of solution 5:** the front, −9.568 against −9.657 (spread 0.040), and the first pair's Re, −8.607
   against −8.699 (spread 0.074). The command exits 1 and the bar stays.
 - **Likely cause, the solves.** The four-term fit gives the rate at D 2174 a weight of 2310. That rate's own change
   between solves is 1.8×10⁻⁵. Moving every rate by its change can move the fitted a₁ by 0.20 and 0.094 (column
-  `solves_allow`). With a₁ held at the values here the rates fit to 2×10⁻⁵. The blocks differ by 4×10⁻³ at most.
-- **The control** `--mutate=nox1` (x₁ left out) puts 35 of 40 outside, exit 1.
+  `solves_allow`). With a₁ held at the values here the rates fit to 2×10⁻⁵. Solution 5's blocks differ by 4.3×10⁻³.
 - **Not blind.** The fits' values for the first pairs were known before the slopes were computed. The table was
-  committed before the comparison (5e578085a); solutions 4 and 5 then moved to the larger blocks, by 4×10⁻³ at most.
+  committed before the comparison (5e578085a); solutions 4 and 5 then moved to the larger blocks, by 4.3×10⁻³ at most.
 - At D 196 the highest pair of solution 6 has met on the line Im L = ω = 4.67359 and split into 4.309531 and 4.309062.
   Its mean is used for Re, and its Im is left out there.
 
 ## 5. Second order and the meeting
 
-SECOND
+[dot_slope_second.csv](../solver/newmath/dot_slope_second.csv), block B. Its a₁ by differences agrees with §2 to
+1.5×10⁻⁶. The two blocks differ by at most 3×10⁻³ of a₂ up to solution 6 and by 1.4×10⁻² for solution 7.
+
+| Solution | a₂ of the front | a₂ of the first pair | First pair, Im: solves, free fit | a₁ held |
+|---|---|---|---|---|
+| 1 | −34.38 | | | |
+| 2 | −116.59 | −8.96 + 273.74i | 269.8 | 272.82 |
+| 3 | −200.61 | −17.39 + 491.26i | 487.9 | 487.78 |
+| 4 | −286.10 | −24.52 + 766.61i | 759.3 | 764.97 |
+| 5 | −373.19 | −32.18 + 1097.35i | 1112.7 | 1079.38 |
+| 6 | −462.00 | −41.68 + 1482.19i | 1483.1 | 1468.51 |
+| 7 | −553.75 | −53.36 + 1917.97i | | |
+
+Against the solves ([dot_slope_compare2.csv](../solver/newmath/dot_slope_compare2.csv)):
+
+- **Solutions 2 to 4.** With a₁ held at the values of §2, the solves give a₂ within 7.1×10⁻³ (front, ω and Im) and
+  7.7×10⁻² (the small Re of the pairs), 16 of 18 inside that fit's 3-against-4-term spread. A free fit is off by up to
+  3.4×10⁻² and 0.32. The held fit is not independent of a₁.
+- **Solution 5.** The solves do not fix a₂: their own changes allow 169 for the front's.
+- **Solution 6.** 11 of 12 are within the free fit's spread. The miss is m = 1, Re: −41.68 against −37.40 (spread
+  0.68). The command exits 1.
+
+**The meeting.** sq = (Im L)² of the first pair is −(half the gap)² below the meeting, so it is smooth there. One term
+of its series is a constant. [dot_slope_meet.csv](../solver/newmath/dot_slope_meet.csv):
+
+| Solution | Meeting of solves, D | e, 2 terms | e, 3 terms | x, 2 terms | x, 3 terms | (D − 2)/(−a₁/Im L₀) |
+|---|---|---|---|---|---|---|
+| 2 | 19.24 | 46.0 | none | 25.8 | 25.1 | 0.783 |
+| 3 | 25.71 | 63.2 | none | 37.3 | 34.8 | 0.775 |
+| 4 | 32.28 | 80.0 | none | 48.4 | 44.0 | 0.776 |
+| 5 | 39.0 | 96.5 | none | 59.4 | 52.9 | 0.783 |
+
+- Solution 5's meeting is from double-double rates (`finite_dd_meeting.py`, 38.95 to 39.03 over fit choices; not on
+  main). Float64 rates on the stored states are wrong below about D 50 for solution 5: its two blocks disagree.
+- **In e the series is of no use at the meeting.** For solution 2 its terms there are 1.41, −3.60, 4.49: they grow.
+- **In x it converges better but not enough.** The third term is 0.03 to 0.13, yet the three-term sum at the meeting is
+  −0.22 to −0.24, where sq is 0.
+- **The lead 0.7794 is not explained.** It is the mean of four ratios, 0.775 to 0.783, whose ranges over the meeting
+  fits do not all overlap (0.772 to 0.778 for solution 3, 0.782 to 0.784 for solution 5). So it is not one constant, and
+  no cut of either series gives it. What is missing is the third and higher orders, or a variable in which sq is closer
+  to a polynomial.
 
 ## 6. Not done
 
-NOTDONE
+- No perturbation formula at second order, and no order above two.
+- Solution 7 has nothing to compare with, and solutions 8 to 10 were not run.
+- Solution 5's two misses are not settled. Solves at larger D than 2174, or tighter ones, would settle them.
