@@ -8,11 +8,13 @@ was written in `forecast.md` of the raw folder before its run, and section 8 sco
 
 **Verdict** (*numerical evidence*, a test field on the fixed background, l = 2 to 24).
 
-- What feeds the growth at D = 3.5 are the volume terms of the wave energy, about 1.1 per unit τ at D = 3.4 to 3.8 for
-  l = 4, and they hardly change with D; what changes is the flux through x = 1, which is 0.24, 0.83, 1.53 and 2.79 at
-  D = 3.4, 3.5, 3.6 and 3.8, and takes the feed away near D = 3.54. The leak of light follows that flux (the ratio of
-  flux to leak rate is 0.66 to 0.95 from D = 3.45 to 3.55) but is not exact: its prediction crosses 0 at D = 3.63
-  against 3.551 measured.
+- No single cause can be read from the split of the energy balance into feed and flux, because the split depends on the
+  energy weight and only 2 Re λ is fixed (section 1). For the weight c xᵖ with p = 0 the volume terms are about 1.1 per
+  unit τ at D = 3.4 to 3.8 for l = 4 and hardly change with D, while the flux through x = 1 is 0.24, 0.83, 1.53 and 2.79
+  at D = 3.4, 3.5, 3.6 and 3.8 and equals the feed near D = 3.54; for other weights the feed carries a different share
+  of the fall (section 2; the weights 1 and x⁻ⁿ are not run in this section). The leak of light follows the p = 0 flux (the
+  ratio of flux to leak rate is 0.66 to 0.95 from D = 3.45 to 3.55) but is not exact: its prediction crosses 0 at
+  D = 3.63 against 3.551 measured.
 - The echo does not feed the wave, it weakens it: on a static background made from the echo series the growth is larger
   than on the real one, and rises with l, as on a ring. This holds for both averages tried that are consistent
   metrics, with a margin that depends strongly on the average (+0.05 to +0.14 for one, +0.2 to +0.7 for the other, at
@@ -32,8 +34,11 @@ was written in `forecast.md` of the raw folder before its run, and section 8 sco
   to 2 Re λ for every weight p. That sum is true by construction, and the code checks the algebra, not the physics: the
   planted tests (`flat`, `identity`) and the file bar below.
 - vol = n − 1 exactly (0.4 at D = 3.4, 0.5 at 3.5, 0.6 at 3.6, 0.8 at 3.8).
-- The split into feed (vol + dc + da) and work (flux + transport) depends on the weight p. Only the sum does not.
-  Section 2 shows the same change of 2 Re λ shared differently for p = 0, 1 and 2.
+- The split into feed (vol + dc + da) and work (flux + transport) depends on the weight. Only the sum does not. For the
+  energy E_w = ∫ w ε dx, integrating the flux density F by parts gives −w(1) F(1) + ∫ w′ F dx for the work: a weight
+  with w(1) = 0 has no flux through x = 1 at all, and what the flux carried for w = 1 sits in the volume terms and in
+  the interior transport. So the share of the fall of 2 Re λ that the feed carries is a choice of w, and no single cause
+  may be read from it. Section 2 shows the same change of 2 Re λ shared differently for p = 0, 1 and 2.
 - The bar 1e-3 on the sum rule for every energy row was set after the runs. The first mutation run, `noda` (drop the
   da terms, which are about 0.006 at D = 3.5), passed at the earlier bar 1e-2 and fails at 1e-3 (gap −6.1e-3), so the
   tighter bar was chosen after seeing it. All 40 rows close to 1.1e-4 or better (largest |gap| 1.02e-4).
@@ -61,8 +66,10 @@ Tables from `ring_waves_cause.py energy` with weight x⁰ (rows D 3.4 to 3.8) an
 | x^1 | -2.4828 | +0.2423 | -0.098 | -2.7250 | 1.098 |
 | x^2 | -2.4828 | +0.3667 | -0.148 | -2.8494 | 1.148 |
 
-The feed changes by 2.4%, 9.8% and 14.8% of the change of 2 Re λ from D = 3.4 to 3.8 for p = 0, 1 and 2. The work
-carries 102%, 110% and 115% of it. At p = 2 the flux alone (−3.39 → −6.07) is larger than the change and the transport
+The feed changes by 2.4%, 9.8% and 14.8% of the change of 2 Re λ from D = 3.4 to 3.8 for p = 0, 1 and 2, and the work
+carries 102%, 110% and 115% of it. These shares hold for the weights c xᵖ only. Another program with other weights
+(a⁻², 1 and x⁻ⁿ) finds the feed carrying 19 to 29%, 32 to 42% and 84 to 96% of the fall from D = 3.4 to 3.6, so the
+shares are not a cause. At p = 2 the flux alone (−3.39 → −6.07) is larger than the change and the transport
 (+3.52 → +3.35) offsets it, so the split of one weight is not a measurement of another.
 
 The volume term sits near the center and not at x > 0.7: the share of the vol integral at x > 0.7 is 4.6%, 14.8%,
@@ -277,16 +284,17 @@ is not a law. It is a monotone companion of the flux, which is shown in section 
 
 The flux per unit energy through x = 1 against the leak rate of light, l = 4. The ratio rises smoothly from 0.38 at D =
 3.4 to 1.21 at D = 3.8 and passes 1 near D = 3.6. There is no jump at the death of the ring pair (D = 3.45 to 3.475).
-The feed (vol + dc + da) is 1.11 to 1.19 from D = 3.4 to 3.55, so growth continues exactly as long as the flux stays
-below it: the flux equals the feed at D = 3.54, K₂₃ at 3.53, and 2 Re λ = 0 at D = 3.54 (l = 4). Whether the flux
+For the weight x⁰ the feed (vol + dc + da) is 1.11 to 1.19 from D = 3.4 to 3.55, so growth continues exactly as long as
+the flux stays below it: the flux equals the feed at D = 3.54, K₂₃ at 3.53, and 2 Re λ = 0 at D = 3.54 (l = 4). Whether the flux
 follows how long light stays is read as K₂₃ against −flux: within 6% at D = 3.55 and 3.6, 14% below at D = 3.5, and 34%
 below at D = 3.45, where a ring holds light that the count of two to three half echoes does not see yet. K₂₃ was chosen
 after seeing the table, over K₁₂ (1.0 to 1.1, nearly flat) and K₃₅ (a bound).
 
 ## 7. What this does not say
 
-- The energy split is one of many: the verdict "the flux does the work" holds for the energies tried (p = 0, 1, 2, with
-  the share of the work 1.02 to 1.15) and not for every positive energy.
+- The energy split is one of many: the shares of section 2 (work 1.02 to 1.15 of the fall) hold for the weights c xᵖ
+  with p = 0, 1, 2 only, and are not a statement about the cause. With a weight that vanishes at x = 1 there is no
+  flux through x = 1 to be the cause.
 - The leak is a count of null rays on the fixed background, and the wave's flux is a field quantity. Their agreement
   within 5% to 35% over the window is a correlation along D, with each measured at the same D, not a derivation.
 - The averaged and frozen backgrounds are not solutions of Einstein's equations, and which of them has a ring, and how
@@ -310,10 +318,10 @@ after seeing the table, over K₁₂ (1.0 to 1.1, nearly flat) and K₃₅ (a bo
 | F2(b): growth dies on the echo average at D = 3.5 (55%) | kmax 0 (inconsistent) +0.31 against +0.14 at l = 4; consistent pairs (i) +0.66, (ii) +0.27 | refuted |
 | F2(b): D = 3.2 to 3.4 keep growth on the echo average | yes (+0.41 to +0.73) | met |
 | F2(c)1: the terms sum to 2 Re λ | all 40 rows to 1.1e-4 | met, true by construction |
-| F2(c)2: the flux changes little, the volume terms carry the sign change | the work carries 102%, the feed 2.4% | refuted |
+| F2(c)2: the flux changes little, the volume terms carry the sign change | the work carries 102%, the feed 2.4% (weight c x^p only) | refuted for c x^p |
 | F2(c)3: the volume growth sits at x > 0.7 (at least 60%) | 4.6% to 43% of the vol integral | refuted |
 | F2(c)4: the planted flat-space test sums to the exact rate | `flat` PASS, relative 3.4e-6 at most | met |
-| F5 row 1: the sum rule for p = 1, 2; the work carries over 70% | gap ≤ 1.1e-4; 110% and 115% | met (after the transport weight was fixed, F8) |
+| F5 row 1: the sum rule for p = 1, 2; the work carries over 70% | gap ≤ 1.1e-4; 110% and 115% (weight c x^p only) | met (after the transport weight was fixed, F8) |
 | F5 row 2: the averaged state has a ring at D = 3.5 and none at 3.8, lost between 3.6 and 3.7 | withdrawn: the ring equation was not that of a metric; see F12 | withdrawn |
 | F5 row 2: the frozen zero is at 3.62 (3.58 to 3.70) and within 0.05 of the ring loss | (ii) 3.580 and 3.582, (i) none by D = 3.6; the ring loss is withdrawn | withdrawn |
 | F5 row 3: the first D without a closed ray is 3.475 | 3.475 | met |

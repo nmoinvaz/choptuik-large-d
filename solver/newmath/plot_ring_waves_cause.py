@@ -90,7 +90,7 @@ def main():
     c0, c1, c2, c3 = G.SERIES[0], G.SERIES[1], G.SERIES[2], G.SERIES[3]
     svg = G.Svg(900, surface="#ffffff")
     y = G.caption(svg, 16, 26, "What feeds the waves on solution 1, and what takes them out",
-                  "l = 4 above: the feed hardly changes with D, the flux through x = 1 does the work, and the leak of light follows the flux. Below: where light rings exist (it depends on the average) and the rates.")
+                  "l = 4, weight x^0, above: the feed hardly changes with D and the flux through x = 1 takes it away, but the split depends on the energy weight, so no single cause is read from it. Below: where light rings exist (it depends on the average) and the rates.")
     lo, hi, left, w = 3.2, 3.85, 80, 740
     ta, ha = y + 10, 230
     X, Y = G.axes(svg, left, ta, w, ha, (lo, hi), (0, 3.0), "D", "per unit tau (energy terms over the energy, leak rate)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
