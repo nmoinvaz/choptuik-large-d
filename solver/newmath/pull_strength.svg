@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="868" viewBox="0 0 1000 868" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="868" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">At large D the pull that brings the two lowest rates together grows with k/(D − 2); its strength heads toward 13</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">S is the square of the first pair's swing and z = k/(D − 2). The slope dS/dz at D = infinity, for solutions k = 2 to 14 (open: 25 harmonics), and its parts.</text>
+<line x1="80.0" y1="108.0" x2="80.0" y2="438.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="453.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="355.0" y1="108.0" x2="355.0" y2="438.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="355.0" y="453.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="630.0" y1="108.0" x2="630.0" y2="438.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="630.0" y="453.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="905.0" y1="108.0" x2="905.0" y2="438.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="905.0" y="453.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.15</text>
+<line x1="80.0" y1="408.0" x2="960.0" y2="408.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="412.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-30</text>
+<line x1="80.0" y1="333.0" x2="960.0" y2="333.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="337.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-25</text>
+<line x1="80.0" y1="258.0" x2="960.0" y2="258.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="262.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-20</text>
+<line x1="80.0" y1="183.0" x2="960.0" y2="183.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="187.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-15</text>
+<line x1="80.0" y1="108.0" x2="960.0" y2="108.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="112.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-10</text>
+<line x1="80.0" y1="438.0" x2="960.0" y2="438.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="108.0" x2="80.0" y2="438.0" stroke="#52514e" stroke-width="1"/>
+<text x="520.0" y="472.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">1 / J, with J about 2k (the limit is at the left edge)</text>
+<text x="42.9" y="273.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 42.9 273.0)">slope dS/dz at z = 0</text>
+<line x1="80.0" y1="153.1" x2="960.0" y2="153.1" stroke="#52514e" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="949.0" y="146.1" font-size="12" fill="#52514e" text-anchor="end" font-weight="normal">2 c₁ R = -13.01</text>
+<circle cx="892.5" cy="423.5" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 2: -31.0337</title></circle>
+<text x="896.5" y="413.5" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">2</text>
+<circle cx="652.6" cy="362.4" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 3: -26.9629</title></circle>
+<text x="656.6" y="352.4" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">3</text>
+<circle cx="526.5" cy="328.9" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 4: -24.7257</title></circle>
+<text x="530.5" y="318.9" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">4</text>
+<circle cx="447.8" cy="307.2" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 5: -23.2808</title></circle>
+<circle cx="393.7" cy="291.9" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 6: -22.2577</title></circle>
+<text x="397.7" y="281.9" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">6</text>
+<circle cx="354.0" cy="280.3" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 7: -21.4888</title></circle>
+<circle cx="323.7" cy="271.3" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 8: -20.8854</title></circle>
+<circle cx="299.6" cy="264.0" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 9: -20.3982</title></circle>
+<circle cx="280.0" cy="258.0" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 10: -19.9985</title></circle>
+<circle cx="263.7" cy="252.9" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 11: -19.6581</title></circle>
+<circle cx="250.0" cy="248.4" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 12: -19.3611</title></circle>
+<circle cx="228.1" cy="241.6" r="5.5" fill="#ffffff" stroke="#2a78d6" stroke-width="2"><title>solution 14: -18.9033</title></circle>
+<text x="232.1" y="231.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">14</text>
+<line x1="80.0" y1="518.0" x2="80.0" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="783.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="203.4" y1="518.0" x2="203.4" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="203.4" y="783.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="326.9" y1="518.0" x2="326.9" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="326.9" y="783.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="450.3" y1="518.0" x2="450.3" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="450.3" y="783.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.15</text>
+<line x1="80.0" y1="768.0" x2="475.0" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="772.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.92</text>
+<line x1="80.0" y1="684.7" x2="475.0" y2="684.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="688.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.94</text>
+<line x1="80.0" y1="601.3" x2="475.0" y2="601.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="605.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.96</text>
+<line x1="80.0" y1="518.0" x2="475.0" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="522.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.98</text>
+<line x1="80.0" y1="768.0" x2="475.0" y2="768.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="518.0" x2="80.0" y2="768.0" stroke="#52514e" stroke-width="1"/>
+<text x="277.5" y="802.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">1 / J, with J about 2k (the limit is at the left edge)</text>
+<text x="36.5" y="643.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36.5 643.0)">mode's shift over background's, R</text>
+<line x1="80.0" y1="698.8" x2="475.0" y2="698.8" stroke="#52514e" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="470.1" y="691.8" font-size="12" fill="#52514e" text-anchor="end" font-weight="normal">0.937</text>
+<circle cx="444.7" cy="542.1" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 2: 0.9742</title></circle>
+<text x="448.7" y="532.1" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">2</text>
+<circle cx="337.0" cy="626.4" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 3: 0.9540</title></circle>
+<text x="341.0" y="616.4" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">3</text>
+<circle cx="280.4" cy="663.0" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 4: 0.9452</title></circle>
+<text x="284.4" y="653.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">4</text>
+<circle cx="245.1" cy="681.4" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 5: 0.9408</title></circle>
+<circle cx="220.8" cy="691.2" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 6: 0.9384</title></circle>
+<text x="224.8" y="681.2" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">6</text>
+<circle cx="203.0" cy="696.7" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 7: 0.9371</title></circle>
+<circle cx="189.4" cy="699.8" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 8: 0.9364</title></circle>
+<circle cx="178.6" cy="701.2" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 9: 0.9360</title></circle>
+<circle cx="169.8" cy="700.7" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 10: 0.9362</title></circle>
+<circle cx="162.5" cy="700.5" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 11: 0.9362</title></circle>
+<circle cx="156.3" cy="701.6" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 12: 0.9359</title></circle>
+<circle cx="146.5" cy="692.0" r="5.5" fill="#ffffff" stroke="#2a78d6" stroke-width="2"><title>solution 14: 0.9382</title></circle>
+<text x="150.5" y="682.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">14</text>
+<line x1="565.0" y1="518.0" x2="565.0" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="565.0" y="783.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="688.4" y1="518.0" x2="688.4" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="688.4" y="783.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="811.9" y1="518.0" x2="811.9" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="811.9" y="783.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="935.3" y1="518.0" x2="935.3" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="935.3" y="783.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.15</text>
+<line x1="565.0" y1="768.0" x2="960.0" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="772.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.30</text>
+<line x1="565.0" y1="705.5" x2="960.0" y2="705.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="709.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.35</text>
+<line x1="565.0" y1="643.0" x2="960.0" y2="643.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="647.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.40</text>
+<line x1="565.0" y1="580.5" x2="960.0" y2="580.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="584.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.45</text>
+<line x1="565.0" y1="518.0" x2="960.0" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="522.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.50</text>
+<line x1="565.0" y1="768.0" x2="960.0" y2="768.0" stroke="#52514e" stroke-width="1"/>
+<line x1="565.0" y1="518.0" x2="565.0" y2="768.0" stroke="#52514e" stroke-width="1"/>
+<text x="762.5" y="802.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">1 / J, with J about 2k (the limit is at the left edge)</text>
+<text x="521.5" y="643.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 521.5 643.0)">background's shift of ln ω², over J</text>
+<line x1="565.0" y1="553.6" x2="960.0" y2="553.6" stroke="#52514e" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="955.1" y="546.6" font-size="12" fill="#52514e" text-anchor="end" font-weight="normal">limit curve, −c₁/2 = 3.47</text>
+<circle cx="929.7" cy="720.9" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 2: 3.3376</title></circle>
+<text x="933.7" y="710.9" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">2</text>
+<circle cx="822.0" cy="717.6" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 3: 3.3403</title></circle>
+<text x="826.0" y="707.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">3</text>
+<circle cx="765.4" cy="706.5" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 4: 3.3492</title></circle>
+<text x="769.4" y="696.5" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">4</text>
+<circle cx="730.1" cy="695.7" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 5: 3.3578</title></circle>
+<circle cx="705.8" cy="686.5" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 6: 3.3652</title></circle>
+<text x="709.8" y="676.5" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">6</text>
+<circle cx="688.0" cy="678.6" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 7: 3.3715</title></circle>
+<circle cx="674.4" cy="671.9" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 8: 3.3768</title></circle>
+<circle cx="663.6" cy="666.2" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 9: 3.3814</title></circle>
+<circle cx="654.8" cy="661.2" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 10: 3.3854</title></circle>
+<circle cx="647.5" cy="656.6" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 11: 3.3891</title></circle>
+<circle cx="641.3" cy="652.6" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 12: 3.3923</title></circle>
+<circle cx="631.5" cy="645.5" r="5.5" fill="#ffffff" stroke="#2a78d6" stroke-width="2"><title>solution 14: 3.3980</title></circle>
+<text x="635.5" y="635.5" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">14</text>
+<text x="16.0" y="856.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/pull_strength.csv and pull_strength_limit.csv, pull_strength.py; J from cone_law_J.csv; c₁ from the limit curve</text>
+<text x="16.0" y="840.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="840.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence; the level 2 c₁ R uses the measured R</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="856" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
