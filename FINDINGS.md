@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 790 result · 112 negative · 130 correction · 8 retraction · 70 superseded
+63 discovery · 791 result · 112 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1257"></a>F1257 | 2026-12-29 | Solutions 6 to 11 are solved lower: to D 7.8, 9.7, 12.1, 17.7, 18 and 21.5 (periods 8.217893, 6.869861, 5.734469, 4.092044, 4.254072, 3.757555), each on two grids and with two numbers of harmonics, and each comes back from a start moved off. The one formula's stored forecast for solution 11 at D 21.5 missed by 0.0056%. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1255"></a>F1255 | 2026-12-29 | Lean now proves that a box of dimensions holds a solution from the same curvature bound C that the all-harmonics program computes, no longer from a cruder one, and proves the case of infinite D from the program's tests (box_certificate_nodes3, certificate_inf_tests). No sorry, standard axioms. The numbers of a stored box are not yet put in. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1254"></a>F1254 | 2026-12-29 | Solutions 1, 2 and 3 have the top of Delta(D) at D 3.7557, 3.1924 and 3.0675. A solution leaves the common curve smoothly, and its gap is about 0.42 times the gap of the solution before. Stored forecasts from even steps: tops of 4, 5 and 6 at D 3.027, 3.013 and 3.008. A turn of a curve is neither seen nor excluded. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1253"></a>F1253 | 2026-12-29 | The period law's curve gets steeper and steeper but never passes 3/2: at many echoes per dimension Delta sqrt(n) = 16x + 4 plus an exponentially small term, x = solution number/(D - 2), so its steepness tends to 3/2 from below. Derived by hand from the law's two conditions; within 12 to 14% of the law's own numbers for that small term. | conditional | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
