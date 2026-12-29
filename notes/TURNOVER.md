@@ -123,8 +123,10 @@ since the same note finds the steps still rising with k at D 24 to 60.
 
 ## 3. What makes a solution peel off (`turnover.py tests`; rules in `turnover_rules.md`, committed before the run)
 
-The common curve of solution k is the mean s of solutions 6 to 11 other than k at the same x. The gap
-dev = s_k − common is smooth in x and monotone in k. At x = 0.5, with solutions 8 to 11 as the common curve:
+The common curve of solution k is the mean s of solutions 6 to 11 other than k at the same x. It is not the law: at the
+same x the solved s of solutions 4 to 11 lies 0.05 above the law (0.319 against 0.269 at x = 0.1, 0.811 against 0.754 at
+0.5), since the law is the leading order in k. The gap dev = s_k − common is smooth in x and monotone in k. At x = 0.5,
+with solutions 8 to 11 as the common curve:
 
 | solution | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
