@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-66 discovery · 806 result · 115 negative · 130 correction · 8 retraction · 70 superseded
+66 discovery · 807 result · 115 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -79,6 +79,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1279"></a>F1279 | 2026-12-29 | At finite D the two lowest swinging growth rates are pulled toward each other by an amount that follows from solutions 5 and 6 alone, straight in one over the solution number: 11 of 11 runs of solutions 7, 8 and 9 on a list fixed beforehand agree within 0.0053 (bar 0.008). Below height 0.45 the rule is 0.003 to 0.008 too low. The cause is not proved. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1278"></a>F1278 | 2026-12-29 | How every growth rate of a solution first moves away from infinite D follows from the D = infinity solution alone (solutions 1 to 8, first order in 1/(D-2)). 38 of 40 slopes of solutions 2 to 6 match fits of solves; two of solution 5 miss by 1%. Solutions 7 and 8 agree within 0.1% with solves that took no part. Two orders do not say where the first pair meets. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1277"></a>F1277 | 2026-12-29 | The first two growth rates of solution 5 meet at D 39.0 (38.95 to 39.06 over fit choices): a swinging pair at D 40.5, two real rates at 38. Double-double rates, 9 growing rates and matching winding at all seven D from 49.8 to 35.5. The meetings of solutions 2 to 5 are then at D 19.2, 25.7, 32.3 and 39.0. How much more harmonics move it is not measured. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1275"></a>F1275 | 2026-12-29 | A weak test wave with l lobes on solution 1 grows at D 3.2, 3.3 and 3.4 for every l run, 2 to 64. At l = 64 it sits on the stable light ring and its rate is within 0.003 of D/2 - 1, the short-wave forecast. At D 3.5, which has no ring, it still grows for l = 2 to 16, against the forecast. No growth at D 3.8, 4 and 5. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
