@@ -293,7 +293,7 @@ def run_rates(path, l):
     return rows
 
 
-RATE_HEAD = ["D", "l", "rank", "re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "x_peak_energy", "x_peak_W", "iters", "N", "dxi", "xmin", "steps_half_echo", "diss", "xs",
+RATE_HEAD = ["D", "l", "rank", "re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "x_peak_phi", "x_peak_absW", "iters", "N", "dxi", "xmin", "steps_half_echo", "diss", "xs",
              "sig0", "order", "B", "seed", "cfl", "mutate"]
 
 
@@ -355,7 +355,7 @@ def plot(path, out):
         rr = sorted((r for r in rows if float(r["D"]) == D), key=lambda r: int(r["l"]))
         svg.add(f'<polyline fill="none" stroke="{col[D]}" stroke-width="1.8" points="' + " ".join(f"{X(int(r['l'])):.1f},{Y(float(r['re'])):.1f}" for r in rr) + '"/>')
         for r in rr:
-            G.marker(svg, "circle" if r["converged"] == "1" else "cross", X(int(r["l"])), Y(float(r["re"])), col[D], f"D {D:g}, l {r['l']}: Re lambda {float(r['re']):+.4f}, Im {float(r['im_folded']):.3f}, at x = {float(r['x_peak_energy']):.4f}")
+            G.marker(svg, "circle" if r["converged"] == "1" else "cross", X(int(r["l"])), Y(float(r["re"])), col[D], f"D {D:g}, l {r['l']}: Re lambda {float(r['re']):+.4f}, Im {float(r['im_folded']):.3f}, at x = {float(r['x_peak_phi']):.4f}")
         if D < 3.45: svg.line(812, Y((D - 2) / 2), 826, Y((D - 2) / 2), col[D], 2.5)
     G.legend(svg, 810, y + 490, [(f"D = {D:g}", col[D]) for D in Ds])
     h = G.footnote(svg, ["ring_waves.py plot", "ring_waves_rates.csv"], None, [], y + 500, "https://github.com/nmoinvaz/choptuik-large-d")
@@ -365,7 +365,8 @@ def plot(path, out):
 def merge(files, out):
     """the rows of the per-D files in one file, D from the top, l, rank"""
     rows = []
-    for f in files: rows += list(csv.DictReader(open(f)))
+    old = {"x_peak_energy": "x_peak_phi", "x_peak_W": "x_peak_absW"}                             # the headers of outputs made before the columns were renamed
+    for f in files: rows += [{old.get(k, k): v for k, v in r.items()} for r in csv.DictReader(open(f))]
     rows.sort(key=lambda r: (-float(r["D"]), int(r["l"]), int(r["rank"]), r["mutate"], r["xs"], r["dxi"], r["cfl"], r["diss"]))
     with open(out, "w", newline="") as h:
         w = csv.DictWriter(h, fieldnames=RATE_HEAD, lineterminator="\n"); w.writeheader(); w.writerows(rows)
@@ -391,7 +392,7 @@ def score(rates_csv, rings_csv, bgdir):
             r = by[(d, l)]; im = float(r["im_folded"]); L = l + (0 if mutate == "noL" else (n - 1) / 2)
             d1 = im - abs(wrap((L * p["phi"] + 0.5 * p["Theta"]) / T)); d0 = im - abs(wrap((l * p["phi"] + 0.5 * np.arccos(p["trace"] / 2)) / T))
             bad += d < 3.35 and l >= 8 and abs(d1) > 0.05
-            print(f"| {d:g} | {l} | {float(r['re']):+.4f} | {float(r['re']) - n / 2:+.4f} | {float(r['x_peak_energy']):.4f} | {float(ring[round(d, 3)]['x']):.4f} | {im:.4f} | {d1:+.4f} | {d0:+.4f} |")
+            print(f"| {d:g} | {l} | {float(r['re']):+.4f} | {float(r['re']) - n / 2:+.4f} | {float(r['x_peak_phi']):.4f} | {float(ring[round(d, 3)]['x']):.4f} | {im:.4f} | {d1:+.4f} | {d0:+.4f} |")
     say("PASS" if not bad else f"{bad} off by more than 0.05"); return int(bad > 0)
 
 
