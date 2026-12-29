@@ -24,6 +24,18 @@ rays inside the wall with H below sqrt(V_wall) are exactly those that stay; and 
 integrator (light_rays_check.py's flow, DOP853, its own table).  --mutate=field drops the term (n - 1)(a^2 - 1) from the equation of motion, and
 --mutate=still follows the rays in the metric of one moment; both must exit 1.
 
+    light_trap.py turn --bg=DIR [--mutate=angle|still]
+                                  light_trap_turn.csv: at each moment, the largest x from which a ray that starts moving neither out nor in still
+                                  turns back within a half echo, in the echoing metric and in the metric of that moment
+
+`turn`: a ray at the held place moves neither out nor in.  Rays are started that way at every x above it, cos theta = -x / c(x), and one turns
+back if it moves inward at any time in the half echo.  With the metric still these are exactly the rays inside the wall, so the echoing flow is
+compared with the wall itself.  The table also has the rays that all start at the held place's angle, cos theta = -x_held / c(x_held), where a turn
+is a change from moving out to moving in; while the trap is closed they take the angle at which it closed or opens again, whichever is nearer.  Its
+checks: on the planted metric standing still the first kind turn back up to the wall and the second, given 12 half echoes, up to where the energy
+says, H = sqrt(V_wall); and at D 3.5 the second integrator turns a ray back just inside the stored x and not just outside it.  --mutate=angle
+starts the first kind at the held place's angle and --mutate=still follows the echoing columns in the still metric; both must exit 1.
+
 DIR holds the samples of light_movie.py (its docstring)."""
 import math
 import os
@@ -41,6 +53,8 @@ TRAP_CSV = os.path.join(HERE, "light_trap.csv")
 OPEN_CSV = os.path.join(HERE, "light_trap_open.csv")
 RAYS_CSV = os.path.join(HERE, "light_trap_rays.csv")
 EXIT_CSV = os.path.join(HERE, "light_trap_exit.csv")
+TURN_CSV = os.path.join(HERE, "light_trap_turn.csv")
+NSTART, TURN_STEPS = 200, 320                              # start places tried in each of two passes, and steps in a half echo
 NRAY, HALVES, XOUT, BINS = 4000, 8, (0.12, 0.3), 20        # 0.12 lies inside the wall at D 3.8; 0.3 is outside every wall
 SETTINGS = ((192, 480, 320), (288, 720, 640))              # moments and x points of the table, steps in a half echo; the first is the table's
 XMIN, XMAX = 0.01, 0.7
@@ -347,13 +361,155 @@ def cmd_rays(bgdir, mutate):
     return 0 if good else 1
 
 
+# ---------------------------------------------------------------------------------------------- the wall against the real flow
+def turns_back(tab, q, u, y, halves, steps, still, fixed):
+    """which of the rays started at the moments q turn back within `halves` half echoes, before the light cone, and when (in half echoes).  A turn
+    is a change from moving out to moving in.  A ray started level (not fixed) that begins to fall inward has turned back at once."""
+    n = q.size; u, y = u.copy(), y.copy(); turned = np.zeros(n, bool); when = np.full(n, np.nan); h = tab.T / steps; d = 0.0 if still else 1 / steps
+    was_out = np.zeros(n, bool)
+    if not fixed:                                             # level rays: the sign of the radial acceleration at the start
+        e = 1e-6; v0, w0 = slope(tab, q, u, y)
+        turned = slope(tab, q if still else q + e / tab.T, u + e * v0, y + e * w0)[0] - v0 < 0; when[turned] = 0.0
+    live = np.flatnonzero(~turned)
+    for k in range(halves * steps + 1):
+        if not live.size:
+            break
+        s = q[live] + k * d; v, w = u[live], y[live]
+        k1 = slope(tab, s, v, w)
+        back = was_out[live] & (k1[0] <= 0)
+        turned[live[back]] = True; when[live[back]] = k / steps; was_out[live] = k1[0] > 1e-12
+        if k == halves * steps:                              # the velocity at the very end is looked at, and no further step taken
+            break
+        k2 = slope(tab, s + d / 2, v + h / 2 * k1[0], w + h / 2 * k1[1]); k3 = slope(tab, s + d / 2, v + h / 2 * k2[0], w + h / 2 * k2[1])
+        k4 = slope(tab, s + d, v + h * k3[0], w + h * k3[1])
+        u[live] = v + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); y[live] = w + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+        live = live[~back & (u[live] < 0)]
+    return turned, when
+
+
+def farthest(tab, q, x_from, still, cot=None, halves=1, steps=TURN_STEPS):
+    """for each moment q: the largest start x, above x_from, that turns back (nan if none), and how often the answer changes along x.  cot: the
+    fixed starting angle of each moment; without it every ray starts level, moving neither out nor in.  Also returns when the farthest one turns."""
+    n = q.size; top = np.minimum(20 * x_from, 0.9)
+    grid = x_from[:, None] * (top / x_from * (1 / 1.001))[:, None] ** (np.arange(NSTART) / (NSTART - 1)) * 1.001
+
+    def run(x):
+        xs, qq = x.ravel(), np.repeat(q, x.shape[1]); u = np.log(xs); a, c, _ = tab(qq, u)
+        if cot is None:
+            cos = np.clip(-xs / c, -0.999999, 0); y = a * cos / np.sqrt(1 - cos * cos)
+        else:
+            y = a * np.repeat(cot, x.shape[1])
+        t, w = turns_back(tab, qq, u, y, halves, steps, still, cot is not None); return t.reshape(x.shape), w.reshape(x.shape)
+    t = run(grid)[0]; last = np.where(t.any(1), NSTART - 1 - np.argmax(t[:, ::-1], 1), 0); flips = (t[:, 1:] != t[:, :-1]).sum(1)
+    lo, hi = grid[np.arange(n), last], grid[np.arange(n), np.minimum(last + 1, NSTART - 1)]
+    fine = lo[:, None] + (hi - lo)[:, None] * (np.arange(NSTART) / NSTART)[None]; f, when = run(fine); j = NSTART - 1 - np.argmax(f[:, ::-1], 1)
+    best = np.where(f.any(1), fine[np.arange(n), j], lo)
+    return np.where(t.any(1), best, np.nan), flips, np.where(t.any(1) & f.any(1), when[np.arange(n), j], np.nan)
+
+
+def aim(bg, tau, held):
+    """cot theta of the ray that moves neither out nor in at x = held: cos theta = -held / c"""
+    a, _, _, al, _, _ = bg.eval(tau, np.array([held])); cos = -held * a[0] / al[0]; return float(cos / math.sqrt(1 - cos * cos))
+
+
+def frozen_by_energy(bg, tau, t, cot):
+    """the largest start x with H = a (cos theta + c / x) / sin theta below sqrt(V_wall), from the held place t[0] outward"""
+    sin = 1 / math.sqrt(1 + cot * cot); cos = cot * sin
+
+    def over(x):
+        a, _, _, al, _, _ = bg.eval(tau, x); return a * (cos + al / a / x) / sin - math.sqrt(t[4])
+    return float(bisect(over, [t[0]], [t[1] * 1.001])[0])
+
+
+def planted_turn(mutate):
+    bg = planted(PLANTED[0], 0.0); tab = Table(bg, PT, 8, SETTINGS[0][1]); t = trap(bg, 0.0); cot = aim(bg, 0.0, t[0]); at = np.array([t[0]])
+    level = farthest(tab, np.zeros(1), at, True, np.array([cot]) if mutate == "angle" else None)[0][0]
+    ok = abs(level / t[1] - 1) < 1e-4
+    print(f"{'PASS' if ok else 'FAIL'} planted, standing still: rays started level turn back from up to x = {level:.6f}, the wall is at {t[1]:.6f} "
+          f"(bar 1e-4 of it)", flush=True)
+    want = frozen_by_energy(bg, 0.0, t, cot); got = farthest(tab, np.zeros(1), at, True, np.array([cot]), 12)[0][0]
+    two = abs(got / want - 1) < 1e-4
+    print(f"{'PASS' if two else 'FAIL'} planted, standing still, 12 half echoes: rays at the held place's angle turn back from up to x = {got:.6f}, "
+          f"the energy says {want:.6f} (bar 1e-4 of it)", flush=True)
+    return ok and two
+
+
+def second_turns(b, q, x, T):
+    """does the ray started level at x at the moment q turn back within a half echo, by the second integrator"""
+    from scipy.integrate import solve_ivp
+    a, al = float(b["a"].ev(x, q * T)), float(b["al"].ev(x, q * T)); cos = -x * a / al
+
+    def f(t, v):
+        dX, dp, _ = lrc.flow(b, np.array([t]), v[:2, None], v[2:, None]); return np.concatenate([dX.ravel(), dp.ravel()])
+    sol = solve_ivp(f, (q * T, (q + 1) * T), [x, 0, cos * a, math.sqrt(1 - cos * cos)], method="DOP853", rtol=1e-11, atol=1e-13, dense_output=True)
+    ts = np.concatenate([[q * T + 1e-6], np.linspace(q * T, (q + 1) * T, 2001)[1:]]); d = f_all(b, ts, sol.sol(ts))
+    return bool(d[0] < 0 or ((d[:-1] > 0) & (d[1:] <= 0)).any())
+
+
+def f_all(b, ts, v):
+    """the radial velocity of the second integrator's states"""
+    dX = lrc.flow(b, ts, v[:2], v[2:])[0]; return (dX * v[:2]).sum(0)
+
+
+def cmd_turn(bgdir, mutate):
+    if not planted_turn(mutate) or mutate == "angle":
+        return 1
+    opens = {r["D"]: (float(r["closes"]), float(r["opens"])) for r in M.read_csv(OPEN_CSV)}
+    rows = []
+    for D in M.BGS:
+        bg = lr.State(M.bg_path(bgdir, D)); T = bg.Delta / 2; tab = Table(bg, T, *SETTINGS[0][:2]); closes, again = opens[f"{D:g}"]
+        merge = {}                                                  # held place and angle at the two moments the trap is shut
+        for name, s in (("closes", closes - 2e-4), ("opens", again + 2e-4)):
+            h = trap(bg, s * T)[0]; merge[name] = (h, aim(bg, s * T, h))
+        q = np.arange(NMOMENT[0]) / NMOMENT[0]; held = np.empty(q.size); cot = np.empty(q.size); wall = np.full(q.size, np.nan)
+        is_open = np.zeros(q.size, bool)
+        for i, s in enumerate(q):
+            t = trap(bg, s * T)
+            if t is None:
+                held[i], cot[i] = merge["closes" if s - closes < again - s else "opens"]
+            else:
+                is_open[i] = True; held[i], wall[i] = t[:2]; cot[i] = aim(bg, s * T, t[0])
+        frozen = mutate == "still"
+        still = farthest(tab, q, held, True)[0]; real, f2, when = farthest(tab, q, held, frozen)
+        astill = farthest(tab, q, held, True, cot)[0]; areal = farthest(tab, q, held, frozen, cot)[0]
+        if np.array_equal(real, still, equal_nan=True):
+            print(f"FAIL D {D:g}: the echoing columns equal the still ones"); return 1
+        fine = farthest(Table(bg, T, *SETTINGS[1][:2]), q, held, False, steps=2 * TURN_STEPS)[0]
+        both = np.isfinite(fine) & np.isfinite(real); unsure = int((np.isfinite(fine) != np.isfinite(real)).sum())
+        miss = np.abs(fine[both] / real[both] - 1)
+        for i, s in enumerate(q):
+            rows.append([f"{D:g}", f"{s:.6f}", int(is_open[i]), f"{held[i]:.6f}",
+                         *("" if np.isnan(v) else f"{v:.6f}" for v in (wall[i], still[i], real[i], astill[i], areal[i])),
+                         "" if np.isnan(when[i]) else f"{when[i]:.3f}", int(f2[i])])
+        o = is_open & np.isfinite(real); w = real[o] / wall[o] - 1
+        sv = is_open & np.isfinite(still); sm = np.abs(still[sv] / wall[sv] - 1)
+        print(f"D {D:g}: open moments: still metric against the wall, median {100 * np.median(sm):.2f}%; echoing against the wall "
+              f"{100 * w.min():+.0f}% to {100 * w.max():+.0f}% (median {100 * np.median(w):+.0f}%), {int((is_open & ~np.isfinite(real)).sum())} with none.  "
+              f"Closed moments: {int((~is_open & np.isfinite(real)).sum())} of {int((~is_open).sum())} still turn rays back, up to x = "
+              f"{np.nanmax(np.where(is_open, np.nan, real)) if np.isfinite(real[~is_open]).any() else float('nan'):.4f}.  Finer table and steps: "
+              f"{unsure} moments differ in whether any turns back, median change {np.median(miss):.1e}, largest {miss.max():.1e}.  At "
+              f"{int((np.isfinite(when) & (when == 0)).sum())} of {int(np.isfinite(when).sum())} moments the farthest ray turns at the very start", flush=True)
+        if D == 3.5:
+            b = M.second(bgdir, D, "echo"); used = bad = 0
+            for i in range(0, q.size, 6):
+                if np.isfinite(real[i]) and f2[i] == 1:
+                    used += 1; bad += (not second_turns(b, q[i], real[i] * 0.997, T)) + second_turns(b, q[i], real[i] * 1.003, T)
+            ok = used >= 8 and bad == 0
+            print(f"{'PASS' if ok else 'FAIL'} D {D:g}: at {used} moments the second integrator turns a ray back 0.3% inside the stored x and not 0.3% "
+                  f"outside it; {bad} disagree (bar 0)", flush=True)
+            if not ok:
+                return 1
+    M.write_csv(TURN_CSV, "D moment open x_held x_wall x_still x_echoing x_angle_still x_angle_echoing echoing_turns_at answer_changes".split(), rows)
+    return 0
+
+
 def main(argv):
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
     cmd = next((v for v in argv if not v.startswith("--")), "")
     mutate = kw.get("mutate", "")
-    mutations = {"trap": ("c", "floor"), "rays": ("field", "still")}
+    mutations = {"trap": ("c", "floor"), "rays": ("field", "still"), "turn": ("angle", "still")}
     assert cmd in mutations and mutate in ("", *mutations[cmd]) and "bg" in kw, __doc__
-    return {"trap": cmd_trap, "rays": cmd_rays}[cmd](kw["bg"], mutate)
+    return {"trap": cmd_trap, "rays": cmd_rays, "turn": cmd_turn}[cmd](kw["bg"], mutate)
 
 
 if __name__ == "__main__":
