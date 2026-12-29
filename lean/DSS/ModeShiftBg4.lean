@@ -22,25 +22,25 @@ open PowerSeries Derivation
 open scoped ContDiff
 
 /-- cos τ. -/
-def cosτ : smoothFns :=
+def cosBg : smoothFns :=
   ⟨fun τ => Complex.cos (τ : ℂ),
     show ContDiff ℝ ∞ fun τ : ℝ => Complex.cos (τ : ℂ) from (ContDiff.restrict_scalars ℝ Complex.contDiff_cos).comp Complex.ofRealCLM.contDiff⟩
 
-theorem T_cos : (smoothBase Real.pi).T cosτ = (-1 : ℂ) • cosτ :=
+theorem T_cos : (smoothBase Real.pi).T cosBg = (-1 : ℂ) • cosBg :=
   Subtype.ext (funext fun τ => by
     show Complex.cos ((τ + Real.pi : ℝ) : ℂ) = -1 * Complex.cos τ
     push_cast
     rw [Complex.cos_add_pi]; ring)
 
-theorem d_cos (τ : ℝ) : (smoothD cosτ).1 τ = -Complex.sin τ := by
+theorem d_cos (τ : ℝ) : (smoothD cosBg).1 τ = -Complex.sin τ := by
   show deriv (fun τ : ℝ => Complex.cos (τ : ℂ)) τ = _
   have : HasDerivAt (fun τ : ℝ => Complex.cos (τ : ℂ)) (-Complex.sin (τ : ℂ)) τ :=
     (Complex.hasStrictDerivAt_cos (τ : ℂ)).hasDerivAt.comp_ofReal
   rw [this.deriv]
 
 theorem cos_FBack : ∃ b : FBack (smoothBase Real.pi), b.bg.e = algebraMap ℂ (smoothFns)⟦X⟧ (1 / 2) ∧
-    coeff 0 b.bg.φ = cosτ ∧ coeff 0 b.a = expNeg ∧ b.e10 = 1 ∧ b.ε = -1 ∧ b.bg.κ ≠ 0 := by
-  obtain ⟨b, h1, h2, h3, h4, h5, h6⟩ := exists_FBack (smoothBase Real.pi) (1 / 2) (1 / 2) 1 (-1) cosτ expNeg
+    coeff 0 b.bg.φ = cosBg ∧ coeff 0 b.a = expNeg ∧ b.e10 = 1 ∧ b.ε = -1 ∧ b.bg.κ ≠ 0 := by
+  obtain ⟨b, h1, h2, h3, h4, h5, h6⟩ := exists_FBack (smoothBase Real.pi) (1 / 2) (1 / 2) 1 (-1) cosBg expNeg
     (by norm_num) T_cos (smoothBase Real.pi).T_e
     (isUnit_iff_exists_inv.2 ⟨expPos, Subtype.ext (funext fun τ => by
       show Complex.exp (-(τ : ℂ)) * Complex.exp (τ : ℂ) = 1
@@ -53,14 +53,14 @@ theorem cos_FBack : ∃ b : FBack (smoothBase Real.pi), b.bg.e = algebraMap ℂ 
       have : (1 + 2 * (1 : ℂ) * ((n : ℂ) + 1)) = ((2 * n + 3 : ℕ) : ℂ) := by push_cast; ring
       rw [this]; exact Nat.cast_ne_zero.2 (by omega))
   refine ⟨b, h1, h2, h3, h5, h6, fun hk => ?_⟩
-  have hκ : coeff 0 b.bg.κ = expNeg * smoothD cosτ := by
+  have hκ : coeff 0 b.bg.κ = expNeg * smoothD cosBg := by
     rw [DSS.ModeShiftReact.Bg.κ, b.D_apply, coeff_zero_eq_constantCoeff_apply, map_mul, ← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply, coeff_Tz, h2, h3]
     simp
     rfl
   rw [hk, map_zero] at hκ
   have := congrFun (congrArg Subtype.val hκ) (Real.pi / 2)
   have e1 : (expNeg : smoothFns).1 (Real.pi / 2) ≠ 0 := Complex.exp_ne_zero _
-  have e2 : (smoothD cosτ).1 (Real.pi / 2) = -1 := by
+  have e2 : (smoothD cosBg).1 (Real.pi / 2) = -1 := by
     rw [d_cos]; simp [Complex.sin_pi_div_two]
   simp only [Subalgebra.coe_mul, Pi.mul_apply, e2] at this
   exact e1 (by simpa using this.symm)

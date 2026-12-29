@@ -25,13 +25,18 @@ solver/inner_conv/mode_shift_check.py.
                                                           a(0) = 0), and the level by level inversion of xi_n^2 recovers
                                                           u* from p alone; Phi (T u) = l^2 T (Phi u). e = 0 only: the
                                                           finite-e background has no stored series here.
+    check_leanshift.py bg [--mutate=bgsE|bgdiag|bgmom|bgeps]  `exists_FBack` at e = 1/2 (e1 = 1, h = 1/2) from
+                                                          phi_0 = cos tau, a_0 = e^-tau (h = pi, eps = -1): the level by
+                                                          level recursion solves wave, ds a = -E a and metric, and the
+                                                          momentum constraint, which is not imposed, holds too (orders
+                                                          0..2); T phi_n = eps phi_n, l T a_n = a_n; kappa != 0
 """
 import sys
 
 import sympy as sp
 
 mutate = next((v[9:] for v in sys.argv[1:] if v.startswith("--mutate=")), None)
-assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric", "weight", "index", "Q", "eps", "xi", "nokappa", "kernel", "equiv")
+assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric", "weight", "index", "Q", "eps", "xi", "nokappa", "kernel", "equiv", "bgsE", "bgdiag", "bgmom", "bgeps")
 s, t = sp.symbols("s t"); N = 5; sg = sp.Rational(1, 4); lam = 3
 
 
@@ -76,7 +81,7 @@ def zero(e, what):
 
 
 ok = True
-if not any(m in sys.argv[1:] for m in ("converse", "volterra", "ode0", "conv", "back", "surj")):
+if not any(m in sys.argv[1:] for m in ("converse", "volterra", "ode0", "conv", "back", "surj", "bg")):
     u = cont(t ** -lam, lambda u: D(D(u))); f = D(u)
     a0 = sp.integrate(-sg * sp.expand(kap.coeff(s, 0) * f.coeff(s, 0)), t)
     last = 0 if mutate == "gauge" else 1
@@ -124,6 +129,45 @@ elif "back" in sys.argv[1:]:
     print(f"  [{'ok' if not ba else 'FAIL'}] l T a_n = a_n" + (f": fails at {ba}" if ba else "")); ok &= not ba
     nz = ccf(ph, 1) != 0 and ccf(a, 1) != 0
     print(f"  [{'ok' if nz else 'FAIL'}] phi and a depend on z (the background is not the trivial one)"); ok &= nz
+elif "bg" in sys.argv[1:]:
+    Ec, X_, z = sp.symbols("Ec X z"); Nz = 3; eps = 1 if mutate == "bgeps" else -1
+    e0, h0, e10 = sp.Rational(1, 2), sp.Rational(1, 2), 1
+    dtau = lambda x: sp.expand(sp.I * Ec * sp.diff(x, Ec) - X_ * sp.diff(x, X_))
+    ccf = lambda x, n: sp.expand(x).coeff(z, n)
+    trz = lambda x: sum(ccf(x, n) * z ** n for n in range(Nz + 1))
+    Tzf = lambda x: sp.expand(dtau(x) - 2 * z * sp.diff(x, z))
+    dsz = lambda x: sp.expand(X_ ** 2 * sp.diff(x, z))
+    sE = z / X_ ** 2
+    ph0, a0 = (Ec + 1 / Ec) / 2, X_
+    ph, a, Em = ph0, a0, sp.Integer(0)
+    d1 = 2 if mutate == "bgdiag" else 1 + e0
+    for _ in range(Nz + 2):
+        kp, zt = sp.expand(a * Tzf(ph)), dsz(ph)
+        r1 = sp.expand(a * Tzf(a * Tzf(ph)) - (0 if mutate == "bgsE" else 2 * e0) * sE * Em * zt)
+        ph_n = ph0 + sum(ccf(r1, n) / (X_ ** 2 * (n + 1) * (d1 + 2 * e0 * n)) * z ** (n + 1) for n in range(Nz))
+        a_n = a0 + sum(-ccf(Em * a, n) / (X_ ** 2 * (n + 1)) * z ** (n + 1) for n in range(Nz))
+        kp, zt = sp.expand(a_n * Tzf(ph_n)), dsz(ph_n)
+        S = kp ** 2 + 2 * e0 * sE * zt ** 2
+        rhs = sp.expand(h0 * S + 2 * e10 * sE * Em * (h0 * S - Em))
+        Em_n = sum(ccf(rhs, n) / (1 + 2 * e10 * (n + 1)) * z ** n for n in range(Nz + 1))
+        ph, a, Em = trz(ph_n), trz(a_n), trz(Em_n)
+    kp, zt = sp.expand(a * Tzf(ph)), dsz(ph)
+    S = kp ** 2 + 2 * e0 * sE * zt ** 2
+    mom_c = (1 + e0 if mutate == "bgmom" else 1 - e0)
+    res = (("wave", a * Tzf(a * Tzf(ph)) - ((1 + e0) * zt + 2 * e0 * sE * dsz(zt) + 2 * e0 * sE * Em * zt)),
+           ("comm ds a = -E a", dsz(a) + Em * a),
+           ("metric", Em + 2 * e10 * (Em + sE * dsz(Em)) - h0 * S - 2 * e10 * sE * Em * (h0 * S - Em)),
+           ("mom D E = kappa zeta (1 - e + 2 e s E)", a * Tzf(Em) - kp * zt * (mom_c + 2 * e0 * sE * Em)))
+    for nm, e in res:
+        bad = [n for n in range(Nz) if sp.expand(ccf(sp.expand(e), n)) != 0]
+        print(f"  [{'ok' if not bad else 'FAIL'}] {nm}, orders 0..{Nz - 1}" + (f": fails at {bad}" if bad else "")); ok &= not bad
+    Tsh = lambda x: sp.expand(x.subs({Ec: -Ec, X_: sp.exp(-sp.pi) * X_}, simultaneous=True))
+    bp = [n for n in range(Nz + 1) if sp.expand(Tsh(ccf(ph, n)) - eps * ccf(ph, n)) != 0]
+    ba = [n for n in range(Nz + 1) if sp.expand(sp.exp(sp.pi) * Tsh(ccf(a, n)) - ccf(a, n)) != 0]
+    print(f"  [{'ok' if not bp else 'FAIL'}] T phi_n = eps phi_n, eps = {eps}" + (f": fails at {bp}" if bp else "")); ok &= not bp
+    print(f"  [{'ok' if not ba else 'FAIL'}] l T a_n = a_n" + (f": fails at {ba}" if ba else "")); ok &= not ba
+    nz = all(ccf(x, 1) != 0 for x in (ph, a, Em)) and ccf(kp, 0) != 0
+    print(f"  [{'ok' if nz else 'FAIL'}] phi, a, E depend on z and kappa(0) != 0 (the background is not the trivial one)"); ok &= nz
 elif "surj" in sys.argv[1:]:
     E_, X_, z = sp.symbols("E X z"); Nz = 4; NL = 3
     dtau = lambda x: sp.expand(sp.I * E_ * sp.diff(x, E_) - X_ * sp.diff(x, X_))

@@ -20,9 +20,15 @@ import DSS.ModeShiftSurj3
 import DSS.ModeShiftSurj4
 import DSS.ModeShiftSurj5
 import DSS.ModeShiftSurj6
+import DSS.ModeShiftBgM
+import DSS.ModeShiftBgFix
+import DSS.ModeShiftBg
+import DSS.ModeShiftBg2
+import DSS.ModeShiftBg3
+import DSS.ModeShiftBg4
 
 /-!
-Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean`, `DSS/ModeShiftODE.lean`, `DSS/ModeShiftODE0.lean`, `DSS/ModeShiftSmoothBack.lean`, `DSS/ModeShiftConv.lean`, `DSS/ModeShiftBack.lean`, `DSS/ModeShiftNontriv.lean`, `DSS/ModeShiftReactR.lean`, `DSS/ModeShiftReact.lean`, `DSS/ModeShiftTri.lean`, `DSS/ModeShiftSurj.lean`, `DSS/ModeShiftSurj2.lean`, `DSS/ModeShiftSurj3.lean`, `DSS/ModeShiftSurj4.lean`, `DSS/ModeShiftSurj5.lean`, `DSS/ModeShiftSurj6.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
+Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean`, `DSS/ModeShiftODE.lean`, `DSS/ModeShiftODE0.lean`, `DSS/ModeShiftSmoothBack.lean`, `DSS/ModeShiftConv.lean`, `DSS/ModeShiftBack.lean`, `DSS/ModeShiftNontriv.lean`, `DSS/ModeShiftReactR.lean`, `DSS/ModeShiftReact.lean`, `DSS/ModeShiftTri.lean`, `DSS/ModeShiftSurj.lean`, `DSS/ModeShiftSurj2.lean`, `DSS/ModeShiftSurj3.lean`, `DSS/ModeShiftSurj4.lean`, `DSS/ModeShiftSurj5.lean`, `DSS/ModeShiftSurj6.lean`, `DSS/ModeShiftBgM.lean`, `DSS/ModeShiftBgFix.lean`, `DSS/ModeShiftBg.lean`, `DSS/ModeShiftBg2.lean`, `DSS/ModeShiftBg3.lean`, `DSS/ModeShiftBg4.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
 proof/FORMAL.md rows 150 on). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanshift.lean
@@ -291,3 +297,28 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.ModeShift.Series.smoothF_diag
 #print axioms DSS.ModeShift.Series.smoothF_nu
 #print axioms DSS.ModeShift.Series.smooth_u_of_mode
+#print axioms DSS.ModeShiftReact.theta_mom
+#print axioms DSS.ModeShift.Series.cg_add
+#print axioms DSS.ModeShift.Series.cg_sub
+#print axioms DSS.ModeShift.Series.cg_mul
+#print axioms DSS.ModeShift.Series.cg_ds
+#print axioms DSS.ModeShift.Series.cg_Tz
+#print axioms DSS.ModeShift.Series.cg_sEl
+#print axioms DSS.ModeShift.Series.cg_sc
+#print axioms DSS.ModeShift.Series.cg_sh
+#print axioms DSS.ModeShift.Series.cg_trans
+#print axioms DSS.ModeShift.Series.cg_coeff
+#print axioms DSS.ModeShift.Series.fix_existsUnique
+#print axioms DSS.ModeShift.Series.phi_contr
+#print axioms DSS.ModeShift.Series.coeff_sEl_ds
+#print axioms DSS.ModeShift.Series.phi_fix_iff
+#print axioms DSS.ModeShift.Series.T_einv
+#print axioms DSS.ModeShift.Series.Sr_sEl
+#print axioms DSS.ModeShift.Series.exists_unique_Eqs
+#print axioms DSS.ModeShift.Series.Eqs_equiv
+#print axioms DSS.ModeShift.Series.mom_zero
+#print axioms DSS.ModeShift.Series.exists_FBack
+#print axioms DSS.ModeShift.Series.T_cos
+#print axioms DSS.ModeShift.Series.d_cos
+#print axioms DSS.ModeShift.Series.cos_FBack
+#print axioms DSS.ModeShift.Series.cos_u_of_mode
