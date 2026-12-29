@@ -71,8 +71,9 @@ The pictures average a and c. So the ring "only on average" at D = 3.5 belongs t
 
 Another recipe also gives rings up to D = 3.6. It averages a and c but keeps taking the slope of c from the field
 equation x c′ = (n − 1) c (a² − 1), which the averages do not satisfy. The slope is then not that of the averaged α,
-and the flow is not that of light in any metric. Its closed point is not a stable ring: nearby rays spiral slowly outward, at
-0.018 to 0.037 per unit of τ from D = 3.4 to 3.6 (rows `formula_slope` of the same table).
+and the flow is not that of light in any metric. Its closed point is not a stable ring: nearby rays spiral slowly
+outward, at 0.018 to 0.037 per unit of τ from D = 3.4 to 3.6 (rows `formula_slope` of
+[light_movie_rings.csv](../solver/newmath/light_movie_rings.csv)).
 
 ## Checks
 
