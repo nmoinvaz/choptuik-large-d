@@ -19,7 +19,7 @@
                                                                 the averaged tones with c0 taken from the exact curve alone, no stored state:
                                                                 c0^2 = G(theta0 + beta u)/G(theta0), theta0 = atanh(shape number), beta = omega^2 G(theta0)/2,
                                                                 G(theta) = (4/pi^2)(1 - e^(-2 theta)) K(e^(-2 theta))^2 (the inputs are the row's omega and shape number)
-                                                                mode_tones_lead_6.csv, _10.csv, _20.csv: `leading --solution=K --J=J --out=mode_tones_lead_K.csv` with J = 110, 130, 260
+                                                                mode_tones_lead_6.csv, _10.csv, _20.csv and mode_tones_lead_50.csv: `leading --solution=K --J=J --out=mode_tones_lead_K.csv` with J = 110, 130, 260, 480
     mode_tones.py leadscore LEAD.csv,... --table=mode_tones_table.csv --solved20=mode_tones_solved_20.csv --out=mode_tones_lead_score.csv
                                                                 the steps of the `leading --out=` tones (files named ..._K.csv, K the solution) against the solved ones; dot j is the
                                                                 j-th tone with growth >= --above=1.9, which leaves out the front tone's analog and the slower tones
