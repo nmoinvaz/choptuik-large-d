@@ -11,13 +11,14 @@ constants are fits, and the notes say which of its parts follow from the equatio
 
 usage: horizon_rule.py cone                        data/horizon_rule_cone.csv: the cone's features for every set of data/cone_data.csv
        horizon_rule.py replay SOL:D:M ...  [--csv=FILE]   the A/B replays of horizon_wave.py (run ... --groups=split --mb=M) with the options of
-                                                   data/cauchy_horizon.csv's row of that case, one after the other; about 10 to 15 min a case
+                                                   data/cauchy_horizon.csv's row of that case (the same M, else the fewest bits), one after the other; about 10 to 15 min a case
        horizon_rule.py rows FILE ...               puts the --csv files of `replay` together as data/horizon_rule_rows.csv
        horizon_rule.py table                       data/horizon_rule_ab.csv: A, B and the cone's features for every case of horizon_wave.csv
                                                    and horizon_rule_rows.csv that has both
        horizon_rule.py fit                         data/horizon_rule_fit.csv: the constants, from solutions 1, 3, 5 at D >= 20
        horizon_rule.py test                        data/horizon_rule_test.csv and data/horizon_rule_p1.csv: the bars of notes/HORIZON_RULE.md
        horizon_rule.py dips                        data/horizon_rule_dips.csv: the minimum of p1 near D 20 to 40, observed and by the rule
+       horizon_rule.py parts                       data/horizon_rule_parts.csv: B by cone harmonic and the cuts of g's harmonics, from the stored rows
        horizon_rule.py check [--mutate=NAME]       planted constants recovered, and the stored tables against the rule's own bars
 Mutations (each must exit 1): swap, the roles of A and B exchanged in the prediction; phase, f0 turned by 180 degrees; plant, a planted
 constant moved by 5% after the fit; dropB, B left out of the prediction; stale, one stored A scaled by 2.
@@ -106,7 +107,8 @@ def replay(argv):
     env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
     for case in [a for a in argv if not a.startswith("--")]:
         sol, D, M = case.split(":")
-        r = next((x for x in rows if x["solution"] == sol and float(x["D"]) == float(D) and x["M"] == M), None)
+        same = [x for x in rows if x["solution"] == sol and float(x["D"]) == float(D)]
+        r = next((x for x in same if x["M"] == M), None) or min(same, key=lambda x: int(x["bits"]), default=None)
         if r is None:
             print("no row", case, flush=True)
             continue
@@ -404,6 +406,35 @@ def check(argv):
     return 0 if ok else 1
 
 
+PART_COLS = ["solution", "D", "what", "part", "abs_part", "abs_B", "share", "abs_B_without", "ratio_without"]
+
+
+def parts():
+    """what B is made of, from the stored rows that have the single-harmonic responses k1..kr (cone harmonics 1, 3, 5, 7, 9, rest, with
+    g of the full run) and the cuts h1..h5 (g kept to its harmonic J of 2 omega, all of the cone's data): for each case |k_j| / |B| and
+    |B - k_j| / |B| (B without that cone harmonic), and |h_J - run| / |run|. Linear in the cone data, so B = sum of the k_j up to the rounding"""
+    import horizon_wave as hw
+    rows = [r for p in (TABLE, ROWS) if os.path.exists(p) for r in csv.DictReader(open(p))]
+    out = []
+    for (sol, D), c in sorted(hw.merged(rows).items()):
+        if "k3" not in c or "mr" not in c:
+            continue
+        B, run = c["mr"][0], c["run"][0]
+        kk = {k: c[k][0] for k in ("k3", "k5", "k7", "k9", "kr") if k in c}
+        for k, z in kk.items():
+            out.append(dict(solution=sol, D=f"{D:g}", what="cone harmonic", part=k, abs_part=abs(z), abs_B=abs(B), share=abs(z) / abs(B),
+                            abs_B_without=abs(B - z), ratio_without=abs(B - z) / abs(B)))
+        out.append(dict(solution=sol, D=f"{D:g}", what="cone harmonic", part="sum k", abs_part=abs(sum(kk.values())), abs_B=abs(B), share=abs(sum(kk.values())) / abs(B),
+                        abs_B_without=abs(B - sum(kk.values())), ratio_without=abs(B - sum(kk.values())) / abs(B)))
+        for j in range(1, 6):
+            if f"h{j}" in c:
+                z = c[f"h{j}"][0]
+                out.append(dict(solution=sol, D=f"{D:g}", what="g harmonic cut", part=f"h{j}", abs_part=abs(z), abs_B=abs(run), share=abs(z) / abs(run),
+                                abs_B_without=abs(z - run), ratio_without=abs(z - run) / abs(run)))
+    write_csv(os.path.join(DATA, "horizon_rule_parts.csv"), PART_COLS, out)
+    return 0
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else ""
     if cmd == "cone":
@@ -420,6 +451,8 @@ def main(argv):
         return test()
     if cmd == "dips":
         return dips()
+    if cmd == "parts":
+        return parts()
     if cmd == "check":
         return check(argv[2:])
     print(__doc__)
