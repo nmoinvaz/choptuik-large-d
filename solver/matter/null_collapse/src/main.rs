@@ -4,7 +4,7 @@ use std::{env, fs, process};
 fn usage() -> ! {
     eprintln!(
         "usage: null_collapse DATA.txt OUT.csv [--cfl X] [--umax X] [--nzero K] [--grid N] [--every K]\n\
-         \x20      [--bh X] [--disp X] [--rmin X] [--maxsteps K]\n\
+         \x20      [--bh X] [--disp X] [--rmin X] [--maxsteps K] [--eps X] [--dp P]\n\
          DATA.txt: lines '# n 10' (key value), then rows 'r phi' with r increasing and r[0] = 0"
     );
     process::exit(2)
@@ -49,6 +49,8 @@ fn main() {
         disp: 0.0,
         rmin: 1e-9,
         maxsteps: usize::MAX,
+        eps: 1.0,
+        dp: 6,
         dump: Vec::new(),
     };
     let mut i = 2;
@@ -65,6 +67,8 @@ fn main() {
             "--disp" => p.disp = x,
             "--rmin" => p.rmin = x,
             "--maxsteps" => p.maxsteps = x as usize,
+            "--eps" => p.eps = x,
+            "--dp" => p.dp = x as usize,
             "--dump" => p.dump.push(x),
             _ => usage(),
         }

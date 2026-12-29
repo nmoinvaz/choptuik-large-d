@@ -25,33 +25,9 @@ pub struct Scheme {
     pub n: f64,
     xg: Vec<f64>,
     wg: Vec<f64>,
-    cen: bool,
-    lo: usize,
-    qlo: usize,
-    alg: usize,
+    /// Kreiss-Oliger strength, in units of 1 / (2^p h), and the even order p of the difference
     eps: f64,
     dp: usize,
-}
-
-fn ev(k: &str, d: usize) -> usize {
-    std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d)
-}
-
-fn lagrange_at(x: &[f64], t: f64) -> Vec<f64> {
-    let k = x.len();
-    let mut w = vec![1.0; k];
-    for j in 0..k {
-        for m in 0..k {
-            if m != j {
-                w[j] *= (t - x[m]) / (x[j] - x[m]);
-            }
-        }
-    }
-    w
-}
-
-fn evf(k: &str, d: f64) -> f64 {
-    std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d)
 }
 
 fn binom_alt(p: usize) -> Vec<f64> {
@@ -106,24 +82,10 @@ fn deriv5(x: &[f64], i: usize) -> [f64; 5] {
     d
 }
 
-/// weights d_j with p'(t) = sum_j d_j f(x_j) for the polynomial through the 5 nodes x
-fn deriv_at(x: &[f64], t: f64) -> [f64; 5] {
-    let mut d = [0.0; 5];
-    for j in 0..5 {
-        let den: f64 = (0..5).filter(|&m| m != j).map(|m| x[j] - x[m]).product();
-        let mut num = 0.0;
-        for k in (0..5).filter(|&k| k != j) {
-            num += (0..5).filter(|&m| m != j && m != k).map(|m| t - x[m]).product::<f64>();
-        }
-        d[j] = num / den;
-    }
-    d
-}
-
 impl Scheme {
-    pub fn new(n: f64) -> Self {
+    pub fn new(n: f64, eps: f64, dp: usize) -> Self {
         let (xg, wg) = legendre(GL);
-        Scheme { n, xg, wg, cen: std::env::var("NC_CEN").is_ok(), lo: ev("NC_LO", 2), qlo: ev("NC_QLO", 2), alg: ev("NC_ALG", 0), eps: evf("NC_EPS", 0.0), dp: ev("NC_P", 4) }
+        Scheme { n, xg, wg, eps, dp }
     }
 
     /// forms f_r, d, w, g, fdot at the nodes r (r[0] = 0) of the field phi
@@ -131,12 +93,6 @@ impl Scheme {
         let m = r.len();
         assert!(m >= 8);
         let n = self.n;
-        let mut pe = phi.to_vec();
-        if self.alg > 0 {
-            let l = lagrange_at(&r[1..1 + self.alg], 0.0);
-            pe[0] = (0..self.alg).map(|j| l[j] * phi[1 + j]).sum();
-        }
-        let phi = &pe[..];
         a.phir.resize(m, 0.0);
         a.delta.resize(m, 0.0);
         a.w.resize(m, 0.0);
@@ -146,22 +102,17 @@ impl Scheme {
         a.work.resize(m, 0.0);
         let ni = m - 1;
         for i in 0..m {
-            let s = i.saturating_sub(self.lo).min(m - 5);
+            let s = i.saturating_sub(2).min(m - 5);
             let d = deriv5(&r[s..s + 5], i - s);
             a.phir[i] = (0..5).map(|j| d[j] * phi[s + j]).sum();
         }
-        a.cen = if self.cen {
-            let d = deriv_at(&r[1..6], 0.0);
-            (0..5).map(|j| d[j] * phi[1 + j]).sum()
-        } else {
-            a.phir[0]
-        };
+        a.cen = a.phir[0];
         a.abscissa.resize(ni * GL, 0.0);
         a.weight.resize(ni * GL, 0.0);
         a.lag.resize(ni * GL, [0.0; ST]);
         a.start.resize(ni, 0);
         for k in 0..ni {
-            let s = k.saturating_sub(self.qlo).min(m - ST);
+            let s = k.saturating_sub(2).min(m - ST);
             a.start[k] = s;
             let half = (r[k + 1] - r[k]) / 2.0;
             for q in 0..GL {
@@ -252,7 +203,7 @@ impl Scheme {
         for i in 1..r.len() {
             kr[i] = -aux.w[i];
         }
-        kp[0] = if self.alg > 0 { 0.0 } else { aux.cen };
+        kp[0] = aux.cen;
         kp[1..].copy_from_slice(&aux.phid[1..]);
         if self.eps > 0.0 {
             let p = self.dp;
@@ -294,10 +245,6 @@ impl Scheme {
         for i in 0..m {
             st.r[i] += dt / 6.0 * (kr[0][i] + 2.0 * kr[1][i] + 2.0 * kr[2][i] + kr[3][i]);
             st.phi[i] += dt / 6.0 * (kp[0][i] + 2.0 * kp[1][i] + 2.0 * kp[2][i] + kp[3][i]);
-        }
-        if self.alg > 0 {
-            let l = lagrange_at(&st.r[1..1 + self.alg], 0.0);
-            st.phi[0] = (0..self.alg).map(|j| l[j] * st.phi[1 + j]).sum();
         }
         st.u += dt;
     }

@@ -15,6 +15,8 @@ pub struct Params {
     /// undecided when the domain edge falls below this fraction of its start
     pub rmin: f64,
     pub maxsteps: usize,
+    pub eps: f64,
+    pub dp: usize,
     /// write the fields at the first step at or after each of these u
     pub dump: Vec<f64>,
 }
@@ -59,7 +61,7 @@ fn cubic_zero(t: &[f64; 4], f: &[f64; 4]) -> f64 {
 
 /// data: nodes r (r[0] = 0, increasing) and the field there
 pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
-    let sch = Scheme::new(p.n);
+    let sch = Scheme::new(p.n, p.eps, p.dp);
     let mut st = State { u: 0.0, r: r0, phi: phi0 };
     let mut wk = Work::default();
     let redge0 = *st.r.last().unwrap();
@@ -82,7 +84,7 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
             st.phi.remove(1);
             changed = true;
         }
-        if st.r.len() <= p.grid / 2 + 1 || std::env::var("NC_RG").is_ok() {
+        if st.r.len() <= p.grid / 2 + 1 {
             let phi00 = st.phi[0];
             let nn = p.grid;
             let edge = *st.r.last().unwrap();
