@@ -7,8 +7,8 @@ flat l=4 rate -4,2.140e-12,1e-06,yes
 flat l=4 rate -5,1.513e-08,1e-06,yes
 flat l=8 rate -8,5.128e-11,1e-06,yes
 flat l=8 rate -9,4.521e-08,1e-06,yes
-flat l=16 rate -16,7.004e-09,1e-06,yes
-flat l=16 rate -17,1.298e-08,1e-06,yes
+flat l=16 rate -16,7.218e-09,1e-06,yes
+flat l=16 rate -17,1.824e-08,1e-06,yes
 D=3.4 node to node in x,2.350e-09,1e-08,yes
 D=3.4 series at x=1 against the node at 0.9,1.860e-15,1e-08,yes
 D=3.4 momentum constraint at the nodes,6.969e-06,1e-08,no

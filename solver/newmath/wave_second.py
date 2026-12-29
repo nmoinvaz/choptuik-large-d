@@ -7,7 +7,7 @@ orthonormalized by the Arnoldi recurrence and projected (Galerkin) in the inner 
 energy estimate of the equations holds for the discrete system; nothing is imposed at x = 1, the light cone.  Time is Radau IIA
 (3 stages), and the rates are the eigenvalues of the matrix of the map over half an echo.  The cone x = 1 lets non-smooth
 solutions of every rate below (n-1)/2 into the energy space, so a mode counts only when its eigenvector is smooth (its last
-quarter of coefficients below 1e-3) and degree 128 has one within 1e-3 of it.  Nothing is shared with ring_waves.py: the
+quarter of coefficients below 1e-3) and a higher degree has one within 1e-3 of it.  Nothing is shared with ring_waves.py: the
 background is read here from the stored state and integrated between its nodes by this file's own equations and its own
 series at x = 1.  Float64 only.
 
@@ -46,10 +46,20 @@ STATE_OF_D = {
 }
 LS = (2, 4, 8, 16)
 X_SERIES = 0.9   # beyond this x the background is the series in 1 - x
-NBASE, NFINE = 96, 128   # degree of the wave's polynomials in y^2
+NBASE = 96       # degree of the field of solution 1's polynomials in y^2
 KAPPA = 3.5      # x = sinh(KAPPA y) / sinh(KAPPA): the points crowd at the centre, where the background varies on x ~ 0.05
 TAIL = 1e-3      # a mode counts as smooth when the last quarter of its coefficients is this small
-SAME = 1e-3      # and as found again when degree NFINE has one this close in Re plus |Im|
+SAME = 1e-3      # and as found again when the higher degree has one this close in Re plus |Im|
+
+
+def degrees(l):
+    """degree of the wave's polynomials in y^2, and the higher one: l = 16 is not resolved below 160."""
+    return (96, 128) if l <= 8 else (160, 192)
+
+
+def steps(l):
+    """time steps in half an echo: at l = 16, 200 steps leave an error of 6e-3 in Re lambda."""
+    return 200 if l <= 4 else 400 if l <= 8 else 800
 
 
 # ---------------------------------------------------------------- the background
@@ -388,11 +398,11 @@ def partner(mode, others):
     return others[i], dist[i]
 
 
-def modes_of(make, nt, count):
-    """the leading modes of make(NBASE) that are smooth and found again by make(NFINE):
-    (Re, |Im|, eigenvector, tail, modes above it that were turned down, Re at NFINE)."""
-    base = smooth_modes(make(NBASE), nt)
-    fine = smooth_modes(make(NFINE), nt)
+def modes_of(make, l, nt, count):
+    """the leading modes of make(degree) that are smooth and found again at the higher degree:
+    (Re, |Im|, eigenvector, tail, modes above it that were turned down, Re at the higher degree)."""
+    base = smooth_modes(make(degrees(l)[0]), nt)
+    fine = smooth_modes(make(degrees(l)[1]), nt)
     out = []
     for i, (re, im, v, tail, rough) in enumerate(base):
         other, dist = partner((re, im), fine)
@@ -439,7 +449,7 @@ def cmd_check(args):
                     w.l = l + 0.001      # the damping of f and g, not the weight
                 return w
 
-            got = modes_of(make, 100, 2)
+            got = modes_of(make, l, 100, 2)
             while len(got) < 2:
                 got.append((math.inf, math.inf))
             for k in (0, 1):
@@ -465,7 +475,7 @@ def cmd_check(args):
             if mut in (None, "field"):
                 n = bg.n + 0.01 if mut == "field" else None
                 w = make_wave(bg, 0, NBASE, n=n)
-                got = modes_of(lambda N: make_wave(bg, 0, N, n=n), 200, None)
+                got = modes_of(lambda N: make_wave(bg, 0, N, n=n), 0, 200, None)
                 # the field of solution 1 flips sign over half an echo: Im = pi / T
                 lam = min(got, key=lambda g: abs(g[1] - math.pi / bg.T) + abs(g[0]))
                 good &= report(rows, "D=%s field of solution 1: |Re lambda|" % D, abs(lam[0]), 1e-3, abs(lam[0]) <= 1e-3)
@@ -507,8 +517,8 @@ def ring_rates():
 def rates_job(job):
     D, l, speed = job
     bg = Background(STATE_OF_D[D])
-    got = modes_of(lambda N: make_wave(bg, l, N, speed=speed), 200, 3)
-    half = smooth_modes(make_wave(bg, l, NBASE, speed=speed), 400)
+    got = modes_of(lambda N: make_wave(bg, l, N, speed=speed), l, steps(l), 3)
+    half = smooth_modes(make_wave(bg, l, degrees(l)[0], speed=speed), 2 * steps(l))
     rows = [(re, im, tail, out, finer, partner((re, im), half)[0][0]) for re, im, _, tail, out, finer in got]
     return D, l, bg.name, rows
 
@@ -522,8 +532,8 @@ def cmd_rates(args):
     rows, worst, res = [], 0.0, 0.0
     for D, l, name, got in run(rates_job, jobs, args.procs):
         for rank, (re, im, tail, out, finer, half) in enumerate(got, 1):
-            r = {"D": D, "l": l, "rank": rank, "re": "%.6f" % re, "im_folded": "%.6f" % im, "state": name, "N": NBASE,
-                 "Nt": 200, "re_N%d" % NFINE: "%.6f" % finer, "re_Nt400": "%.6f" % half, "tail": "%.1e" % tail,
+            r = {"D": D, "l": l, "rank": rank, "re": "%.6f" % re, "im_folded": "%.6f" % im, "state": name, "N": degrees(l)[0],
+                 "Nt": steps(l), "N_high": degrees(l)[1], "re_N_high": "%.6f" % finer, "re_2Nt": "%.6f" % half, "tail": "%.1e" % tail,
                  "turned_down_above": out, "ring_re": "", "diff": ""}
             if rank == 1:
                 res = max(res, abs(finer - re), abs(half - re))
@@ -559,10 +569,11 @@ def balance_of(bg, l, nt, mutate=None):
     """the split of 2 Re lambda of the leading smooth wave, for three energies."""
     n, T = bg.n, bg.T
     Lam = l * (l + n - 1.0)
-    wave = make_wave(bg, l, NBASE)
-    re, im, v = modes_of(lambda N: wave if N == NBASE else make_wave(bg, l, N), nt, 1)[0][:3]
+    low = degrees(l)[0]
+    wave = make_wave(bg, l, low)
+    re, im, v = modes_of(lambda N: wave if N == low else make_wave(bg, l, N), l, nt, 1)[0][:3]
     traj = evolve(wave, v[:, None].astype(complex), nt, keep=True)
-    b, N = wave.basis, NBASE
+    b, N = wave.basis, low
     m = N + 1
     # int_0^1 x^power F dx, F = the energy density over x^(2l-2), with the points of the basis
     t_, wt = leggauss(3 * N + 80)
@@ -618,7 +629,7 @@ def balance_of(bg, l, nt, mutate=None):
 def balance_job(job):
     D, l, mutate = job
     bg = Background(STATE_OF_D[D])
-    return (D, l, bg.n) + balance_of(bg, l, 200, mutate)
+    return (D, l, bg.n) + balance_of(bg, l, steps(l), mutate)
 
 
 def cmd_balance(args):
