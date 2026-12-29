@@ -45,7 +45,7 @@ fn main() {
         nzero: usize::MAX,
         grid: r.len() - 1,
         every: 20,
-        bh: 0.5,
+        bh: 0.9,
         disp: 0.0,
         rmin: 1e-9,
         maxsteps: usize::MAX,

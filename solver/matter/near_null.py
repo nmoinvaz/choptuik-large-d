@@ -378,9 +378,49 @@ def run_cone(data, tag, workdir, **flags):
     return d
 
 
-def gauss_data(path, n, amp, K=4000, L=3.0, r0=1.0):
-    r = np.linspace(0.0, L, K + 1)
-    write_data(path, n, r, amp * np.exp(-((r / r0) ** 2)))
+CONTS = {0: (1.0, None), 1: (1.2, (1.0, 1.2)), 2: (1.4, (1.2, 1.4))}
+STORE = os.path.expanduser("~/Source/out-nullcone")
+
+
+def base_main(args):
+    """near_null.py base s1|s2 CONT [K]: writes the unperturbed cone of solution s with the continuation CONT of CONTS
+    (edge xe R1, step window) to the base cache"""
+    name, cont = args[0], int(args[1])
+    K = int(args[2]) if len(args) > 2 else 4000
+    st = os.path.join(STORE, "in/I1331-tuned-win2/st/")
+    P = Profile(st + {"s1": "s1_D12_M25_J130_a0.07.npz", "s2": "s2_D12.npz"}[name], st + "like.npz",
+                cache=os.path.join(STORE, "prof_%s.npz" % name))
+    tau0 = 53 * P.delta / 256
+    xe, win = CONTS[cont]
+    r, phi, R1, x = cone_field(ConeData(P, tau0, sub=2), K, xe, win)
+    S = np.max(np.abs(phi[r <= R1]))
+    np.savez(os.path.join(STORE, "base_%s_c%d_K%d.npz" % (name, cont, K)), r=r, phi=phi, R1=R1, S=S, delta=P.delta,
+             tau0=tau0)
+    print("base %s cont %d K %d R1 %.12g S %.12g edge %.12g" % (name, cont, K, R1, S, r[-1]))
+
+
+class Maker:
+    """cone data as a function of one strength p. Specs: gaussN (phi = p exp(-r^2) on [0, 3], n = N) and
+    s1:BUMP:CONT, s2:BUMP:CONT (base cone of the solution plus S p h(r / R1), h of BUMPS[BUMP] and the continuation
+    CONT of CONTS)"""
+
+    def __init__(self, spec, K=4000):
+        self.spec = spec
+        if spec.startswith("gauss"):
+            self.n = float(spec[5:])
+            self.r = np.linspace(0.0, 3.0, K + 1)
+            return
+        name, bump, cont = spec.split(":")
+        z = np.load(os.path.join(STORE, "base_%s_c%d_K%d.npz" % (name, int(cont), K)))
+        self.n, self.r, self.phi, self.R1, self.S = 10.0, z["r"], z["phi"], float(z["R1"]), float(z["S"])
+        self.h = BUMPS[bump][1](self.r / self.R1)
+        self.delta = float(z["delta"])
+
+    def write(self, p, path):
+        if self.spec.startswith("gauss"):
+            write_data(path, self.n, self.r, p * np.exp(-self.r ** 2))
+        else:
+            write_data(path, self.n, self.r, self.phi + self.S * p * self.h)
 
 
 def half_periods(zeros):
@@ -419,6 +459,53 @@ def ksect(f, lo, hi, procs, tol, maxit, log=None):
     return lo, hi, flo, fhi, recs
 
 
+def one_run(maker, p, N, out, workdir, umax=30.0, nzero=60):
+    """one cone run at strength p and N nodes per e-fold; appends its record to the jsonl file out"""
+    import json
+    os.makedirs(workdir, exist_ok=True)
+    tag = "%s_N%d_%.17g" % (maker.spec.replace(":", "_"), N, p)
+    d = os.path.join(workdir, tag + ".txt")
+    maker.write(p, d)
+    r = run_cone(d, tag, workdir, adapt=N, theta=0.3, bh=0.9, disp=0.1, umax=umax, nzero=nzero, every=100)
+    os.remove(d)
+    os.remove(r.pop("csv"))
+    rec = dict(spec=maker.spec, N=N, p=p, **r)
+    with open(out, "a") as f:
+        f.write(json.dumps(rec) + "\n")
+    return rec
+
+
+def outcome(rec):
+    return SHORT.get(rec["verdict"], rec["verdict"])
+
+
+def scan_main(args):
+    """near_null.py scan SPEC N LO HI NP OUT: NP runs on a uniform p grid, 6 at a time, then the changes of outcome"""
+    from concurrent.futures import ThreadPoolExecutor
+    spec, N, lo, hi, npts, out = args[0], int(args[1]), float(args[2]), float(args[3]), int(args[4]), args[5]
+    mk = Maker(spec)
+    ps = np.linspace(lo, hi, npts)
+    with ThreadPoolExecutor(6) as ex:
+        recs = list(ex.map(lambda p: one_run(mk, float(p), N, out, os.path.dirname(out) + "/work"), ps))
+    seq = [outcome(r) for r in recs]
+    print(" ".join("%g:%s" % (r["p"], o) for r, o in zip(recs, seq)))
+    print("changes", sum(a != b for a, b in zip(seq, seq[1:])))
+
+
+def tune_main(args):
+    """near_null.py tune SPEC N LO HI TOL OUT: k-section on p between two runs with different outcomes"""
+    spec, N, lo, hi, tol, out = args[0], int(args[1]), float(args[2]), float(args[3]), float(args[4]), args[5]
+    mk = Maker(spec)
+
+    def f(p):
+        rec = one_run(mk, p, N, out, os.path.dirname(out) + "/work")
+        print("%.17g %s u=%.6f z=%d" % (p, rec["verdict"], rec["u"], len(rec["zeros"])), flush=True)
+        return outcome(rec)
+
+    r = ksect(f, lo, hi, 6, tol, 60, log=lambda a, b: print("bracket %.17g %.17g" % (a, b), flush=True))
+    print("final %.17g %.17g" % (r[0], r[1]))
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     mut = None
@@ -432,6 +519,15 @@ if __name__ == "__main__":
         sys.exit(0 if ok else 1)
     if args[:1] == ["cone"]:
         cone_main(args[1:])
+        sys.exit(0)
+    if args[:1] == ["scan"]:
+        scan_main(args[1:])
+        sys.exit(0)
+    if args[:1] == ["tune"]:
+        tune_main(args[1:])
+        sys.exit(0)
+    if args[:1] == ["base"]:
+        base_main(args[1:])
         sys.exit(0)
     print(__doc__)
     sys.exit(2)
