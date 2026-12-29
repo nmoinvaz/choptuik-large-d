@@ -12,9 +12,9 @@ was written in `forecast.md` of the raw folder before its run, and section 8 sco
   energy weight and only 2 Re λ is fixed (section 1). For the weight c xᵖ with p = 0 the volume terms are about 1.1 per
   unit τ at D = 3.4 to 3.8 for l = 4 and hardly change with D, while the flux through x = 1 is 0.24, 0.83, 1.53 and 2.79
   at D = 3.4, 3.5, 3.6 and 3.8 and equals the feed near D = 3.54; for other weights the feed carries a different share
-  of the fall (section 2; the weights 1 and x⁻ⁿ are not run in this section). The leak of light follows the p = 0 flux (the
-  ratio of flux to leak rate is 0.66 to 0.95 from D = 3.45 to 3.55) but is not exact: its prediction crosses 0 at
-  D = 3.63 against 3.551 measured.
+  of the fall (section 2; the weights 1 and x⁻ⁿ are not run in this section). The leak of light follows the p = 0 flux
+  (the ratio of flux to leak rate is 0.66 to 0.95 from D = 3.45 to 3.55) but is not exact: its prediction crosses 0 at D
+  = 3.63 against 3.551 measured.
 - The echo does not feed the wave, it weakens it: on a static background made from the echo series the growth is larger
   than on the real one, and rises with l, as on a ring. This holds for both averages tried that are consistent
   metrics, with a margin that depends strongly on the average (+0.05 to +0.14 for one, +0.2 to +0.7 for the other, at
@@ -285,10 +285,10 @@ is not a law. It is a monotone companion of the flux, which is shown in section 
 The flux per unit energy through x = 1 against the leak rate of light, l = 4. The ratio rises smoothly from 0.38 at D =
 3.4 to 1.21 at D = 3.8 and passes 1 near D = 3.6. There is no jump at the death of the ring pair (D = 3.45 to 3.475).
 For the weight x⁰ the feed (vol + dc + da) is 1.11 to 1.19 from D = 3.4 to 3.55, so growth continues exactly as long as
-the flux stays below it: the flux equals the feed at D = 3.54, K₂₃ at 3.53, and 2 Re λ = 0 at D = 3.54 (l = 4). Whether the flux
-follows how long light stays is read as K₂₃ against −flux: within 6% at D = 3.55 and 3.6, 14% below at D = 3.5, and 34%
-below at D = 3.45, where a ring holds light that the count of two to three half echoes does not see yet. K₂₃ was chosen
-after seeing the table, over K₁₂ (1.0 to 1.1, nearly flat) and K₃₅ (a bound).
+the flux stays below it: the flux equals the feed at D = 3.54, K₂₃ at 3.53, and 2 Re λ = 0 at D = 3.54 (l = 4). Whether
+the flux follows how long light stays is read as K₂₃ against −flux: within 6% at D = 3.55 and 3.6, 14% below at D = 3.5,
+and 34% below at D = 3.45, where a ring holds light that the count of two to three half echoes does not see yet. K₂₃ was
+chosen after seeing the table, over K₁₂ (1.0 to 1.1, nearly flat) and K₃₅ (a bound).
 
 ## 7. What this does not say
 
