@@ -12,7 +12,8 @@
   0.27 to 0.47), above it for weight 1 at all 18 runs, and 0.5 to 1.05 for x^-n. The location of the loss is a weight
   choice, like the feed/flux split.
 - Naming: "closed" is the spell with no minimum of V in 0.01 < x < 1 at the frozen moment (D 3.5: 0.377 to 0.697 of the
-  half echo). The open spell is the complement; both are in `ring_waves_pulse_spells.csv`. The tables use the closed one.
+  half echo). The open spell is the complement; both are in `ring_waves_pulse_spells.csv`. The tables use the closed
+  one.
 
 ## Commits on wip/i1335-pulse (tip 83d956c82 before this file; branch merges wip/i1335-growwhy at e6ba6066e)
 
@@ -46,14 +47,14 @@ Raw folder: I1335-pulse-dh370 in choptuik-large-d-raw2 (round r4; the first roun
 - No ordering of the weights by physical meaning: the pointwise rate and the loss location depend on the weight, and
   no weight is singled out.
 - The tracked `ring_waves_cause_energy.csv` is not regenerated with the inner-edge term for the numeric weights; its
-  means were checked against 2 Re lambda to 1e-3 before and are unchanged by the new column in the series runs.
+  rows were made before the term was added and are not compared with it.
 - l 16 and above, D below 3.4, and the l = 3 case are not run.
 
 ## Wrong in notes
 
-- Section 1 of RING_WAVES_CAUSE said the identity had no inner term; the energy has -u F at x_min for every weight
-  (section 10). The first three rounds of runs missed it (weights 1 and x^-n 1.4e-3, x^0 1.3e-2 at l 2); a bar set
-  before the run caught it, and it was not loosened.
+- Nothing found wrong in the earlier sections. The identity of `ring_waves_cause.py` lacked the inner-edge term -u F at
+  x_min for every weight; the first three rounds of runs missed it (weights 1 and x^-n 1.4e-3, x^0 1.3e-2 at l 2), a
+  bar set before the run caught it, and it was not loosened.
 
 ## Proposed findings row (numerical evidence)
 
