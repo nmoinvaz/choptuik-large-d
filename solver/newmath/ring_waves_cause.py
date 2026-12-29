@@ -23,11 +23,12 @@ Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux|notrans on
     ring_waves_cause.py avgring STATE.npz ... [--csv=ring_waves_cause_avgring.csv]
     ring_waves_cause.py leak STATE.npz ... [--rays=20000] [--csv=ring_waves_cause_leak.csv]
     ring_waves_cause.py merge ring_waves_cause_rates.csv scan_*.csv
+    ring_waves_cause.py merge_rings ring_waves_cause_birth.csv light_rays_rings.csv rings_*.csv     the rows of `light_rays.py rings` below D 3.5
     ring_waves_cause.py tables [--dir=.]          the markdown tables of notes/RING_WAVES_CAUSE.md from the csv files; exit 1 if a file's own bar fails (sum rule 1e-3, second method 1e-2,
-                                                  harmonic counts 1e-2, half-echo trace of the rings 1e-5); --mutate=gap adds 0.01 to 2 Re lambda and must exit 1
+                                                  harmonic counts 1e-2, half-echo trace of the rings 1e-5); --mutate=gap adds 0.01 to 2 Re lambda and to the stable ring at nq 240, and must exit 1
 
 Files in this folder: ring_waves_cause_rates.csv (merge), ring_waves_cause_energy.csv, ring_waves_cause_profile.csv (energy), ring_waves_cause_frozen.csv (frozen),
-ring_waves_cause_leak.csv (leak), ring_waves_cause_avgring.csv (avgring), ring_waves_cause_second.csv (the rows of `ring_waves.py second` for D 3.55 and 3.7, l = 2).
+ring_waves_cause_leak.csv (leak), ring_waves_cause_avgring.csv (avgring), ring_waves_cause_birth.csv (merge_rings), ring_waves_cause_second.csv (the rows of `ring_waves.py second` for D 3.55 and 3.7, l = 2).
 
 Float64 only; no 80-bit longdouble."""
 import csv
@@ -334,6 +335,26 @@ def tables():
         rr = [r for r in A if f(r["D"]) == d and r["x"]]; st = [r for r in rr if r["kind"] == "stable"]; un = [r for r in rr if r["kind"] == "unstable"]
         bad += any(abs(f(r["trace_half"]) - f(r["trace_half_integrated"])) > 1e-5 * max(1, abs(f(r["trace_half"]))) for r in rr)
         print(f"| {d:g} | " + (f"{f(st[0]['x']):.5f} | {f(un[0]['x']):.5f} | {f(un[0]['x']) - f(st[0]['x']):.5f} | {f(st[0]['trace_half']):+.4f} |" if st and un else "none | none | | |"))
+    B = load("birth"); print("\n### Rings of the real background near their end (light_rays.py rings, one half echo)\n\n| D | nq | x stable | x unstable | distance | distance^2 | trace (stable) | slope_miss |\n|---|---|---|---|---|---|---|---|")
+    pairs = {}
+    for r in B:
+        nq = r["state"].rsplit("nq", 1)[-1]; pairs.setdefault((f(r["D"]), nq), []).append(r)
+    dist = {}
+    for (d, nq), rr in sorted(pairs.items()):
+        st = [r for r in rr if r["kind"] == "stable"]; un = [r for r in rr if r["kind"] == "unstable"]
+        if st and un:
+            xs = f(st[0]["x"]) + (0.01 if mutate == "gap" and nq == "240" else 0.0); dd = f(un[0]["x"]) - xs; dist[(d, nq)] = (dd, xs, f(un[0]["x"]))
+            print(f"| {d:g} | {nq} | {xs:.5f} | {f(un[0]['x']):.5f} | {dd:.5f} | {dd * dd:.3e} | {f(st[0]['trace']):+.4f} | {rr[0]['slope_miss']} |")
+        else: print(f"| {d:g} | {nq} | none | none | | | | {rr[0]['slope_miss']} |")
+    for d in sorted({k[0] for k in dist}):
+        if (d, "240") in dist and (d, "400") in dist: bad += abs(dist[(d, "240")][1] - dist[(d, "400")][1]) > 1e-4
+    for d in sorted({k[0] for k in pairs}):
+        if ((d, "240") in pairs and (d, "400") in pairs): bad += (((d, "240") in dist) != ((d, "400") in dist))
+    last = sorted(d for (d, nq) in dist if nq == "400")
+    if len(last) >= 3:
+        print("\n| fit of distance^2 linear in D through two consecutive D, zero at | D |\n|---|---|")
+        for a, b in zip(last[:-1], last[1:]):
+            da, db = dist[(a, "400")][0] ** 2, dist[(b, "400")][0] ** 2; print(f"| consecutive D {a:g}, {b:g} | {b - db * (b - a) / (db - da):.4f} |")
     L = load("leak"); print("\n### Rays inside after k half echoes (20000 rays) and the leak rates\n\n| D | after 1 | after 2 | after 3 | after 5 | K_1_2 | K_2_3 | K_3_5 | n/2 - K_2_3/2 |\n|---|---|---|---|---|---|---|---|---|")
     for r in sorted(L, key=lambda r: f(r["D"])): print(f"| {f(r['D']):g} | {r['after_1']} | {r['after_2']} | {r['after_3']} | {r['after_5']} | {f(r['K_1_2']):.4f} | {f(r['K_2_3']):.4f} | {f(r['K_3_5']):.4f}{' (bound)' if r['K_3_5_is_bound'] == '1' else ''} | {f(r['n']) / 2 - f(r['K_2_3']) / 2:+.4f} |")
     kb = {f(r["D"]): f(r["K_2_3"]) for r in L}
@@ -342,6 +363,17 @@ def tables():
         if int(r["p"]) != 0 or int(r["l"]) != 4: continue
         d = f(r["D"]); feed = f(r["vol"]) + f(r["dc_t"]) + f(r["dc_x"]) + f(r["da_t"]) + f(r["da_x"]); fl = -f(r["flux"]) * (-1 if mutate == "signflux" else 1); print(f"| {d:g} | {f(r['two_re']):+.4f} | {feed:+.4f} | {fl:.4f} | {kb[d]:.4f} | {fl / kb[d]:.3f} |" if d in kb else f"| {d:g} | {f(r['two_re']):+.4f} | {feed:+.4f} | {fl:.4f} | | |")
     rw.say("tables: PASS" if not bad else f"tables: {bad} file bars failed"); return int(bad > 0)
+
+
+RING_HEAD = ["state", "D", "half_echoes", "x", "y", "turns", "trace", "det", "kind", "slope_miss"]
+
+
+def merge_rings(out, ins):
+    rows = []
+    for p in ins: rows += [[r[h] for h in RING_HEAD] for r in csv.DictReader(open(p)) if r["state"].split("_D")[0] in ("lowDmac15", "lift1231") and float(r["D"]) < 3.5]
+    rows.sort(key=lambda r: (float(r[1]), r[0].rsplit("nq", 1)[-1], r[8]))
+    with open(out, "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n"); w.writerow(RING_HEAD); w.writerows(rows)
 
 
 def merge(out, ins):
@@ -358,6 +390,7 @@ if __name__ == "__main__":
     if cmd == "flat": sys.exit(flat())
     if cmd == "identity": sys.exit(identity())
     if cmd == "merge": merge(a[0], a[1:]); sys.exit(0)
+    if cmd == "merge_rings": merge_rings(a[0], a[1:]); sys.exit(0)
     if cmd == "avgring": sys.exit(avgring(a))
     if cmd == "tables": sys.exit(tables())
     if cmd == "leak":
