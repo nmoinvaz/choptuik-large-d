@@ -57,6 +57,17 @@ class Bg:
         self.DL = np.diag(k * 1.0) - np.diag((k[1:] - 1) * self.s, -1)
         self.DV = np.diag(-2.0 * k) + np.diag(k[1:] / self.s, 1) + np.diag((k[1:] - 1) * self.s, -1)
 
+    @classmethod
+    def from_c0(cls, c0, a, e, w, J, s=0.85):
+        """a background that has only the mean c0 (a list of floats, the powers of v) of c, for the averaged equation of a state not stored"""
+        b = cls.__new__(cls)
+        b.st, b.J, b.a, b.w, b.L, b.e, b.s = None, J, a, w, 0, e, s
+        b.c = np.array(c0[:J + 1], dtype=float)[:, None].astype(complex)
+        k = np.arange(J + 1)
+        b.DL = np.diag(k * 1.0) - np.diag((k[1:] - 1) * s, -1)
+        b.DV = np.diag(-2.0 * k) + np.diag(k[1:] / s, 1) + np.diag((k[1:] - 1) * s, -1)
+        return b
+
     def harmonic(self, h):
         """the series of the harmonic h of c, as a lower triangular Toeplitz matrix on the scaled powers"""
         n = self.J + 1
@@ -231,9 +242,9 @@ def ablate_cmd():
             say(f"  {name:20s} " + "  ".join(f"{z.real:.5f}{z.imag:+.5f}i" for z in sel[:8]))
 
 
-def classify(L, w):
-    """(front, kind, L1, L2) of a stack spectrum: tones folded to |Im| <= omega / 2, the real one nearest 2 is the front, the first pair is the complex tone of lowest Re above 1.5,
-    else the two lowest other real tones"""
+def classify(L, w, ref=None):
+    """(front, kind, L1, L2) of a stack spectrum: tones folded to |Im| <= omega / 2, the real one nearest 2 is the front, the first pair is the complex tone nearest ref (the pair at the
+    next higher D; with no ref the one of lowest Re above 1.5), else the two real tones nearest ref"""
     L = L[np.isfinite(L)]
     L = L[np.abs(L.imag) <= w * 1.0001]
     im = ((L.imag + w / 2) % w) - w / 2
@@ -242,10 +253,12 @@ def classify(L, w):
     cx = [(a, b) for a, b in t if b >= 2e-3]
     front = min(real, key=lambda a: abs(a - 2)) if real and min(abs(a - 2) for a in real) < 0.05 else float("nan")
     rest = [a for a in real if abs(a - front) > 5e-3] if front == front else real
-    if cx:
-        a, b = min(cx)
+    r0 = ref if ref is not None else None
+    if cx and (r0 is None or min(abs(complex(*c) - r0) for c in cx) < 0.5):
+        a, b = min(cx) if r0 is None else min(cx, key=lambda c: abs(complex(*c) - r0))
         return front, "pair", complex(a, b), complex(a, -b)
     if len(rest) >= 2:
+        rest = sorted(rest) if r0 is None else sorted(sorted(rest, key=lambda a: abs(a - r0.real))[:2])
         return front, "real", complex(rest[0]), complex(rest[1])
     return front, "none", complex("nan"), complex("nan")
 
@@ -257,42 +270,92 @@ def mean_sq(kind, L1, L2):
 
 
 def cone_x():
-    out = {}
+    """{(solution, D text): x} of cone_law_J.csv, and for every other finite D the x of J(1/n) interpolated by a cubic spline through the table's rows and its D = infinity row"""
+    from scipy.interpolate import CubicSpline
+    rows = {}
     for r in csv.DictReader(open(os.path.join(HERE, "cone_law_J.csv"))):
-        out[(r["solution"], r["D"])] = float(r["x"])
+        rows.setdefault(r["solution"], []).append((r["D"], float(r["J"]), float(r["x"])))
+    out = {}
+    for k, v in rows.items():
+        for d, J, x in v:
+            out[(k, d)] = (x, "table")
+        pts = sorted({(0.0 if d == "inf" else 1 / (float(d) - 2), J) for d, J, x in v})
+        if len(pts) > 3:
+            out[(k, "spline")] = CubicSpline([p[0] for p in pts], [p[1] for p in pts])
     return out
 
 
-FCOLS = ["solution", "D", "e", "omega", "x", "avg_Re", "avg_Im", "pt2_Re", "pt2_Im", "stack_front", "stack_kind", "L1_Re", "L1_Im", "L2_Re", "L2_Im", "stack_mean", "stack_sq", "J", "K"]
+def x_of(tab, sol, dtxt):
+    """(x, how) of a state: the table's, or from the spline of J(1/n) (inside the table's range of 1/n only)"""
+    if (sol, dtxt) in tab:
+        return tab[(sol, dtxt)]
+    sp = tab.get((sol, "spline"))
+    if sp is None or not (sp.x[0] <= 1 / (float(dtxt) - 2) <= sp.x[-1]):
+        return float("nan"), ""
+    n = float(dtxt) - 2
+    J = float(sp(1 / n))
+    return J / (J + n / 2), "spline"
 
 
-def forecast_row(path, J, K, D=None):
-    bg = Bg(path, J, D)
+FCOLS = ["solution", "D", "e", "omega", "x", "avg_Re", "avg_Im", "pt2_Re", "pt2_Im", "stack_front", "stack_kind", "L1_Re", "L1_Im", "L2_Re", "L2_Im", "stack_mean", "stack_sq", "dmean_J12", "dsq_J12", "J", "K"]
+
+
+def first_dot(sol, w):
+    """the references of the first dot at D = infinity from mode_tones_table.csv: the averaged tone, and the corrected one as the stack's pair"""
+    r = next(r for r in csv.DictReader(open(os.path.join(HERE, "mode_tones_table.csv"))) if r["solution"] == str(sol) and r["dot"] == "1")
+    s1 = complex(float(r["growth_averaged"]) - 2, float(r["freq_averaged"]))
+    im = abs(((float(r["freq_corrected"]) - w + w / 2) % w) - w / 2)
+    return s1, complex(float(r["growth_corrected"]), im)
+
+
+def forecast_row(path, J, K, D=None, ref=(None, None)):
+    """one row and the references (the averaged tone, the stack's pair) the next lower D follows"""
     name = os.path.basename(path)
-    sol, dtxt = name.split("_")[0][1:], name.split("_")[1][1:]
+    bg = Bg(path, J, "inf" if name[0] == "n" else D)
+    sol, dtxt = name.split("_")[0][1:] if name[0] == "s" else name[1:-4], name.split("_")[1][1:] if name[0] == "s" else "inf"
     t = avg_tones(bg)
-    cand = [z for z in t if 0.1 < z.real < 1.2 and z.imag > 0.3 * bg.w]
-    s1 = min(cand, key=lambda z: z.imag) if cand else None
+    cand = [z for z in t if -0.5 < z.real < 1.5 and z.imag > 0.3 * bg.w and z.real > 0.05]
+    if ref[0] is None and dtxt == "inf":
+        ref = first_dot(sol, bg.w)
+    if cand and ref[0] is not None:
+        s1 = min(cand, key=lambda z: abs(z - ref[0]))
+    else:
+        c2 = [z for z in cand if z.real > 0.1]
+        s1 = min(c2, key=lambda z: z.imag) if c2 else None
     nan = complex("nan")
     a = complex(SHIFT + s1.real, s1.imag - bg.w) if s1 is not None else nan
     p = pt2(bg, s1) if s1 is not None else nan
     p = complex(SHIFT + p.real, p.imag - bg.w) if s1 is not None else nan
-    front, kind, L1, L2 = classify(stack(bg, K), bg.w)
+    front, kind, L1, L2 = classify(stack(bg, K), bg.w, ref[1])
     mean, sq = mean_sq(kind, L1, L2)
-    return dict(solution=sol, D=dtxt, e=bg.e, omega=bg.w, x=cone_x().get((sol, dtxt), ""), avg_Re=a.real, avg_Im=a.imag, pt2_Re=p.real, pt2_Im=p.imag, stack_front=front, stack_kind=kind,
-                L1_Re=L1.real, L1_Im=L1.imag, L2_Re=L2.real, L2_Im=L2.imag, stack_mean=mean, stack_sq=sq, J=J, K=K)
+    bg2 = Bg(path, J - 12, "inf" if name[0] == "n" else D)
+    _, kind2, M1, M2 = classify(stack(bg2, K), bg.w, ref[1])
+    mean2, sq2 = mean_sq(kind2, M1, M2)
+    dmean, dsq = abs(mean - mean2), abs(sq - sq2)
+    row = dict(solution=sol, D=dtxt, e=bg.e, omega=bg.w, x="", avg_Re=a.real, avg_Im=a.imag, pt2_Re=p.real, pt2_Im=p.imag, stack_front=front, stack_kind=kind,
+               L1_Re=L1.real, L1_Im=L1.imag, L2_Re=L2.real, L2_Im=L2.imag, stack_mean=mean, stack_sq=sq, dmean_J12=dmean, dsq_J12=dsq, J=J, K=K)
+    return row, (s1, complex(mean, abs(L1.imag)) if kind != "none" else ref[1])
 
 
 def _job(a):
-    return forecast_row(*a)
+    """the states of one solution from D = infinity down: each follows the pair of the one before"""
+    J, K, paths = a[0], a[1], a[2]
+    ref, rows = (None, None), []
+    for q in paths:
+        row, ref = forecast_row(q, J, K, None, ref)
+        rows.append(row)
+    return rows
 
 
 def state_paths(d, sols):
-    out = []
-    for f in sorted(os.listdir(d)):
-        if f.endswith(".txt") and f[0] == "s" and f[1] in sols:
-            out.append(os.path.join(d, f))
-    return sorted(out, key=lambda q: (os.path.basename(q)[1], float(os.path.basename(q).split("_")[1][1:])))
+    """{solution: [D = infinity state, then the finite D states from high to low D]}"""
+    inf = os.path.join(os.path.dirname(d), "states_inf")
+    out = {}
+    for k in sols:
+        fs = [os.path.join(d, f) for f in os.listdir(d) if f.startswith(f"s{k}_D") and f.endswith(".txt")]
+        fs.sort(key=lambda q: -float(os.path.basename(q).split("_")[1][1:]))
+        out[k] = [os.path.join(inf, f"n{k}.txt")] + fs
+    return out
 
 
 def forecast_cmd():
@@ -302,17 +365,20 @@ def forecast_cmd():
     sols = KW.get("solutions", "23456").replace(",", "")
     J, K = int(KW.get("J", 60)), int(KW.get("K", 6))
     paths = state_paths(d, sols)
-    say(f"{len(paths)} states, J {J}, K {K}, procs {KW.get('procs', 3)}")
+    say(f"{sum(map(len, paths.values()))} states, J {J}, K {K}, procs {KW.get('procs', 3)}")
     with cf.ProcessPoolExecutor(int(KW.get("procs", 3)), mp_context=mp.get_context("spawn")) as ex:
-        rows = list(ex.map(_job, [(q, J, K) for q in paths]))
+        rows = [r for part in ex.map(_job, [(J, K, q) for q in paths.values()]) for r in part]
     out = KW.get("out", os.path.join(HERE, "mode_tones_finite_forecast.csv"))
+    old = [r for r in csv.DictReader(open(out)) if r["solution"] not in set(sols)] if KW.get("keep") and os.path.exists(out) else []
     with open(out, "w", newline="") as h:
         wr = csv.DictWriter(h, FCOLS)
         wr.writeheader()
+        for r in old:
+            wr.writerow(r)
         for r in rows:
             wr.writerow({k: (f"{v:.9f}" if isinstance(v, float) else v) for k, v in r.items()})
     for r in rows:
-        say(f"s{r['solution']} D {r['D']:>9} {r['stack_kind']:5s} front {r['stack_front']:.5f} mean {r['stack_mean']:.5f} sq {r['stack_sq']:+.5f}   avg {r['avg_Re']:.5f}{r['avg_Im']:+.5f}i")
+        say(f"s{r['solution']} D {r["D"]:>9} {r['stack_kind']:5s} front {r['stack_front']:.5f} mean {r['stack_mean']:.5f} sq {r['stack_sq']:+.5f}   avg {r['avg_Re']:.5f}{r['avg_Im']:+.5f}i")
     say(f"wrote {out}")
 
 
@@ -337,12 +403,13 @@ def solved_rows():
     return out
 
 
-SCOLS = ["solution", "D", "x", "kind_solved", "front_solved", "mean_solved", "sq_solved", "front_avg", "mean_avg", "sq_avg", "miss_mean_avg", "miss_sq_avg", "mean_pt2", "sq_pt2", "miss_mean_pt2", "miss_sq_pt2",
+SCOLS = ["solution", "D", "x", "x_from", "kind_solved", "front_solved", "mean_solved", "sq_solved", "front_avg", "mean_avg", "sq_avg", "miss_mean_avg", "miss_sq_avg", "mean_pt2", "sq_pt2", "miss_mean_pt2", "miss_sq_pt2",
          "kind_stack", "front_stack", "mean_stack", "sq_stack", "miss_front_stack", "miss_mean_stack", "miss_sq_stack", "source"]
 
 
 def score_cmd():
     sv = solved_rows()
+    tab = cone_x()
     rows = []
     for r in csv.DictReader(open(KW.get("forecast", os.path.join(HERE, "mode_tones_finite_forecast.csv")))):
         key = (r["solution"], r["D"])
@@ -352,7 +419,8 @@ def score_cmd():
         am, asq = float(r["avg_Re"]), float(r["avg_Im"]) ** 2
         pm, psq = float(r["pt2_Re"]), float(r["pt2_Im"]) ** 2
         tm, tsq, tf = float(r["stack_mean"]), float(r["stack_sq"]), float(r["stack_front"])
-        rows.append(dict(solution=r["solution"], D=r["D"], x=r["x"], kind_solved=s["kind"], front_solved=s["front"], mean_solved=s["mean"], sq_solved=s["sq"], front_avg=2.0 if MUT != "shift" else 1.0,
+        x, how = x_of(tab, r["solution"], r["D"])
+        rows.append(dict(solution=r["solution"], D=r["D"], x=x, x_from=how, kind_solved=s["kind"], front_solved=s["front"], mean_solved=s["mean"], sq_solved=s["sq"], front_avg=2.0 if MUT != "shift" else 1.0,
                          mean_avg=am, sq_avg=asq, miss_mean_avg=am - s["mean"], miss_sq_avg=asq - s["sq"], mean_pt2=pm, sq_pt2=psq, miss_mean_pt2=pm - s["mean"], miss_sq_pt2=psq - s["sq"],
                          kind_stack=r["stack_kind"], front_stack=tf, mean_stack=tm, sq_stack=tsq, miss_front_stack=tf - s["front"], miss_mean_stack=tm - s["mean"], miss_sq_stack=tsq - s["sq"], source=s["src"]))
     out = KW.get("out", os.path.join(HERE, "mode_tones_finite_table.csv"))
@@ -382,6 +450,163 @@ def score_cmd():
             say(f"solution {k} {name}: meeting at D {min(Dm):.3f} to {max(Dm):.3f} ({len(f)} fits)")
 
 
+def c0_curve(th0, beta, a, J, N=None, r=None):
+    """the powers of v of c0 = sqrt(G(th0 + beta u) / G(th0)), u = a v / (1 - v), as mode_tones.leading builds them"""
+    arb, acb = MT.arb, MT.acb
+    pi = arb.pi()
+
+    def G(t):
+        m = acb(-2 * t).exp()
+        kk = m.elliptic_k()
+        return 4 / (pi * pi) * (1 - m) * kk * kk
+
+    g0 = G(th0).real
+    N = N or max(512, 1 << (4 * J - 1).bit_length())
+    r = r or (0.9 if J <= 100 else math.exp(-8.0 / J))
+    f = np.empty(N, complex)
+    for mm in range(N):
+        v = arb(r) * acb(0, 2 * pi * mm / N).exp()
+        z = (G(th0 + beta * a * v / (1 - v)) / g0).sqrt()
+        f[mm] = complex(float(z.real), float(z.imag))
+    out = np.fft.fft(f)[: J + 1].real / (N * r ** np.arange(J + 1))
+    return [float(x) for x in out], g0
+
+
+def curve_point(rho):
+    """(F, theta0) of the limit curve at k/n = rho: cubic splines of ln F and ln theta0 against ln rho through data/limit_curve.csv"""
+    from scipy.interpolate import CubicSpline
+    rows = sorted((float(r["k_over_n"]), float(r["F"]), float(r["theta0"])) for r in csv.DictReader(open(os.path.join(ROOT, "solver", "inner_conv", "data", "limit_curve.csv"))))
+    x = np.log([r[0] for r in rows])
+    return math.exp(CubicSpline(x, np.log([r[1] for r in rows]))(math.log(rho))), math.exp(CubicSpline(x, np.log([r[2] for r in rows]))(math.log(rho)))
+
+
+def high_point(k, rho, J, frac, ref=None, tol=3e-3):
+    """the first dot of the averaged equation of a high solution k at k/n = rho: n = k / rho, omega = 2 pi sqrt(n) / F, c0 of the limit curve, e = 1/n.
+    The first dot is the lowest tone of growth above 2.05, or with a ref the tone nearest to it"""
+    arb = MT.arb
+    n = k / rho
+    F, th0 = curve_point(rho)
+    w = 2 * math.pi * math.sqrt(n) / F
+    g0 = c0_curve(arb(th0), arb(0), arb(1), 0)[1]
+    beta = w * w * float(g0) / 2
+    a = frac * 2 * th0 / beta
+    c0, _ = c0_curve(arb(th0), arb(beta), arb(a), J)
+    if MUT == "c1":
+        c0 = [1.0] + [0.0] * J
+    bg = Bg.from_c0(c0, a, 0.0 if MUT == "e0" else 1 / n, w, J)
+    cand = [z for z in avg_tones(bg, tol) if z.real > 0.05 and z.imag > 1e-6]
+    if not cand:
+        return None
+    s1 = min(cand, key=lambda z: z.real) if ref is None else min(cand, key=lambda z: abs(z - ref))
+    im = ((s1.imag + w / 2) % w) - w / 2
+    return dict(k=k, rho=rho, n=n, omega=w, mean=SHIFT + s1.real, im=im, sq=im * im, s1=s1, ntones=len(cand))
+
+
+HCOLS = ["x", "k_over_n", "k", "D", "omega", "front", "mean", "Im_L", "sq", "J", "frac"]
+FITCOLS = ["x", "quantity", "model", "limit", "slope", "rms", "ks"]
+
+
+def high_fits(rows):
+    """per x and quantity, the fit q = q_inf + b g(k) over the k's, g = 1/k or 1/omega^2, by la.polyfit; rms is the fit's residual rms, not an error bar of q_inf"""
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    import la
+    out = []
+    for x in sorted({r["x"] for r in rows}):
+        pts = [r for r in rows if r["x"] == x]
+        if len(pts) < 3:
+            continue
+        for q in ("mean", "sq"):
+            y = np.array([r[q] for r in pts])
+            for model, g in (("1/k", [1 / r["k"] for r in pts]), ("1/omega^2", [1 / r["omega"] ** 2 for r in pts])):
+                g = np.array(g)
+                b, c = la.polyfit(g, y, 1)
+                out.append(dict(x=x, quantity=q, model=model, limit=c, slope=b, rms=float(np.sqrt(np.mean((y - (b * g + c)) ** 2))), ks=len(pts)))
+    return out
+
+
+def high_cmd():
+    frac = float(KW.get("frac", 0.65))
+    jk = float(KW.get("Jk", 22))
+    xs = [float(v) for v in KW.get("xs", "0.1,0.2,0.3,0.35,0.4").split(",")]
+    ks = [int(v) for v in KW.get("ks", "10,20,50,100").split(",")]
+    x0 = float(KW.get("x0", 0.001))
+    rows = []
+    for k in ks:
+        J = int(jk * k + 40)
+        ref = None
+        for x in [x0] + xs:
+            rho = x / (4 * (1 - x))
+            p = high_point(k, rho, J, frac, ref)
+            if p is None:
+                say(f"k {k} x {x}: no tone")
+                continue
+            ref = p["s1"]
+            say(f"k {k:3d} x {x:.3f} n {p['n']:8.2f} omega {p['omega']:7.3f}  mean {p['mean']:.6f}  Im L {p['im']:+.6f}  sq {p['sq']:+.6f}  J {J}")
+            if x in xs:
+                rows.append(dict(x=x, k_over_n=rho, k=k, D=p["n"] + 2, omega=p["omega"], front=2.0, mean=p["mean"], Im_L=p["im"], sq=p["sq"], J=J, frac=frac))
+    out = KW.get("out", os.path.join(HERE, "mode_tones_finite_high.csv"))
+    with open(out, "w", newline="") as h:
+        wr = csv.DictWriter(h, HCOLS)
+        wr.writeheader()
+        for r in rows:
+            wr.writerow({q: (f"{v:.9f}" if isinstance(v, float) else v) for q, v in r.items()})
+    say(f"wrote {out}")
+    fits = high_fits(rows)
+    fo = KW.get("fits", out.replace(".csv", "_fits.csv"))
+    with open(fo, "w", newline="") as h:
+        wr = csv.DictWriter(h, FITCOLS)
+        wr.writeheader()
+        for r in fits:
+            wr.writerow({q: (f"{v:.9f}" if isinstance(v, float) else v) for q, v in r.items()})
+            say(f"x {r['x']:.2f} {r['quantity']:4s} {r['model']:10s} limit {r['limit']:.5f} slope {r['slope']:+.4f} rms {r['rms']:.2e}")
+    say(f"wrote {fo}")
+
+
+def check_cmd():
+    """every check prints PASS or FAIL and the exit code is 1 if any fails; --mutate= breaks one input: c1, half (the mean c), sign (second order), ecoef (the e terms of the
+    lower rows), e0 (e set to 0), shift (L = lam' + 1 for lam' + 2)"""
+    d = os.path.expanduser(KW.get("states", "~/Source/out-fintones/states"))
+    fin = os.path.join(d, "s2_D35.4278_M33_J200_a0.08.txt")
+    tab = {(r["solution"], r["dot"]): r for r in csv.DictReader(open(os.path.join(HERE, "mode_tones_table.csv")))}
+    bad = []
+
+    def verdict(name, ok, detail):
+        say(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}")
+        if not ok:
+            bad.append(name)
+
+    for k in (2, 3):
+        t = tab[(str(k), "1")]
+        bg = Bg(os.path.join(d.replace("states", "states_inf"), f"n{k}.txt"), 60, "inf")
+        s1 = first_pair_avg(avg_tones(bg), bg.w)
+        g, f = float(t["growth_averaged"]), float(t["freq_averaged"])
+        if s1 is None:
+            verdict(f"e = 0 first order, solution {k}", False, "no first tone")
+            continue
+        miss = max(abs(2 + s1.real - g), abs(s1.imag - f))
+        verdict(f"e = 0 first order, solution {k}", miss < 5e-6, f"averaged tone {2 + s1.real:.6f} {s1.imag:.6f} against the table {g:.6f} {f:.6f}, miss {miss:.1e} (bound 5e-6)")
+        p = pt2(bg, s1)
+        g, f = float(t["growth_corrected"]), float(t["freq_corrected"])
+        miss = max(abs(2 + p.real - g), abs(p.imag - f))
+        verdict(f"e = 0 second order, solution {k}", miss < 2e-4, f"corrected tone {2 + p.real:.6f} {p.imag:.6f} against the table {g:.6f} {f:.6f}, miss {miss:.1e} (bound 2e-4)")
+    bg1 = Bg(os.path.join(d.replace("states", "states_inf"), "n2.txt"), 80, "inf")
+    bg0 = Bg(os.path.join(d.replace("states", "states_inf"), "n2.txt"), 60, "inf")
+    a1, a0 = first_pair_avg(avg_tones(bg1), bg1.w), first_pair_avg(avg_tones(bg0), bg0.w)
+    dj = abs(a1 - a0) if a1 is not None and a0 is not None else float("inf")
+    verdict("J 60 and J 80, solution 2", dj < 1e-6, f"first tones differ by {dj:.1e} (bound 1e-6)")
+    bg = Bg(fin, 40, None)
+    fr, kind, L1, L2 = classify(stack(bg, 6), bg.w, None)
+    verdict("front L = 2 at finite e, solution 2 D 35.4278", abs(fr - 2) < 3e-3, f"the stack's real tone is {fr:.5f} (K 6, J 40; bound 3e-3 of truncation)")
+    e_on = mean_sq(*classify(stack(bg, 6), bg.w, None)[1:])
+    bg.e = 0.0
+    e_off = mean_sq(*classify(stack(bg, 6), bg.w, None)[1:])
+    verdict("e changes the pair, solution 2 D 35.4278", abs(e_on[1] - e_off[1]) > 0.05, f"sq {e_on[1]:+.4f} with e, {e_off[1]:+.4f} with e = 0 (bound 0.05)")
+    if bad:
+        say("FAILED: " + ", ".join(bad))
+        sys.exit(1)
+    say("all checks passed")
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
     if cmd == "tones":
@@ -390,6 +615,10 @@ def main():
         forecast_cmd()
     elif cmd == "score":
         score_cmd()
+    elif cmd == "check":
+        check_cmd()
+    elif cmd == "high":
+        high_cmd()
     elif cmd == "ablate":
         ablate_cmd()
     else:
