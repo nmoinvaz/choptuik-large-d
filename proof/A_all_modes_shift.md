@@ -151,8 +151,35 @@ is for l = 2, the slowest to decay.
 - Whether the count 1, 3, 5, …, 19 (n = 1 to 10) follows from the heat equation is open. It is now a question about one
   linear equation.
 
+## 6. At finite D
+
+The equations of a solution at e = 1/(D − 2) are, with E = c_s/c, ζ = φ_s and [∂_s, D] = −E D,
+the wave equation Dκ = (1 + e)ζ + 2esζ_s + 2esEζ, the metric equation, and the momentum constraint
+DE = κζ(1 − e + 2esE). A test field obeys τ(u) = D²u − (1 + e)u_s − 2esu_ss − 2esEu_s = 0.
+The map of section 1 is kept, p = Df + κa and g = Da + κf/2 with f = Du, and a_s = (κ²a + κDf − fDκ)/2.
+`solver/newmath/mode_reaction_check.py` expands the linearized wave equation ρ₁ and metric equation ρ₂ on it
+(*checked symbolically*, sympy, to the fourth derivative):
+
+```math
+\rho_1 = D^2\tau + eR_1,\qquad \rho_2 = -\frac{\kappa D\tau}{2(1-e)} + eR_2 .
+```
+
+R₁ and R₂ are polynomials in the jets of κ, ζ, f, u_s, a and in E and s, with 54 and 62 terms. Their parts of order e⁰ in
+e vanish, which is the statement of section 1; the coefficients of e¹ are in `solver/newmath/mode_reaction_R.txt`. A
+wrong sign, a wrong coefficient, a dropped term of a_s or a wrong constraint each makes the check exit 1.
+
+The naive map is not an eigenproblem on u: ρ₂ = 0 fixes g by an equation in s with source Dτ, so g = Da + κf/2 + g̃ with
+g̃ nonlocal in s, driven by τ. With g the exact solution of ρ₂ = 0 and g(0) = 0, one equation ρ₁(u) = 0 is left.
+
+- *Proved* (by the identity): if u solves it, then (p, g) is a mode of the solution with the rate of u plus 2.
+- *Assumed*: every mode comes from some u at finite e. The numbers of [MODE_REACTION.md](../notes/MODE_REACTION.md) are
+  *numerical evidence* for it.
+- At e = 0, ρ₁ = D²τ and g̃ = 0 only where τ = 0, so the two operators agree on solutions, not on arbitrary vectors.
+
 ## 5. Checks (from `solver/inner_conv`)
 
     mode_shift_check.py                                 exit 0;  --mutate=sign | gauge | coef exit 1
     mode_shift_check.py converse                        exit 0;  --mutate=drift | metric exit 1
     mode_shift_check.py modes --states=DIR              exit 0;  --mutate=rate exit 1
+
+    solver/newmath/mode_reaction_check.py               exit 0;  --mutate=sign | gauge | coef | mom exit 1

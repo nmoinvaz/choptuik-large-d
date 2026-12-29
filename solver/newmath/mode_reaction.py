@@ -10,11 +10,13 @@ and the rates of the solution are the roots of rho1, at lam = lam_test + 2.  On 
     mode_reaction.py check [--states=DIR --rates]                     the constraint holds, e = 0 equals the test field's operator, with --rates the steady rate of s2 D 18.058; exit 1 when one fails
     mode_reaction.py chain SOL D [--J --M --scales=0,1 --out=CSV]     the steady rate and the pair against the solved ones
     mode_reaction.py slope SOL D [--J --M --out=CSV]                  (rate at scale 1 - rate at scale 0) / e against FRONT_SLOPE.md's a1
+    mode_reaction.py cross --in=CSV,CSV --out=CSV                       the D where the first pair's sq at scale 1 crosses zero, by a line and a parabola through the lowest D
     mode_reaction.py pair SOL D [--harms=0,2,-1 --steps=0,0.5,1 --out=CSV]  the first pair, continued in the scale of the reaction, for each harmonic cut
 The explicit e terms of the reaction are switched off one at a time with --off=pz,f1,lop,dw,ze (mode_tones_finite.py ablate's names).
 --harm=H keeps only the harmonics |h| <= H of every background series (H = 0: the echo means, with Y, Z, W, which are odd, at zero).
 Controls (--mutate=): mom (the constraint with 1 + e), sign (the kappa f term of g with the other sign), noeps (drops the eps term of the wave equation), nog (g = 0).
 Numerical evidence.  Float64, dense matrices; needs the states of mode_finite.py."""
+import csv
 import os
 import sys
 
@@ -318,6 +320,31 @@ def check(states):
     return 1 if bad else 0
 
 
+def cross(files, out):
+    rows = {}
+    for f in files:
+        for r in csv.DictReader(open(os.path.expanduser(f))):
+            if r["solution"] == "solution" or float(r["scale"]) != 1.0 or float(r["sq"]) > 5:
+                continue
+            rows.setdefault((r["solution"], r["harm"], r["off"], r["mutate"]), {})[float(r["D"])] = float(r["sq"])
+    with open(out, "w", newline="") as fh:
+        wr = csv.writer(fh)
+        wr.writerow(["solution", "harm", "off", "mutate", "n_D", "D_list", "sq_list", "zero_D_linear", "zero_D_quadratic"])
+        for (sol, h, off, mu), d in sorted(rows.items()):
+            Ds = sorted(d)
+            sq = [d[x] for x in Ds]
+            lin = quad = ""
+            if len(Ds) >= 2:
+                c = np.polyfit(Ds[:2], sq[:2], 1)
+                lin = f"{-c[1] / c[0]:.4f}"
+            if len(Ds) >= 3:
+                rt = np.roots(np.polyfit(Ds[:3], sq[:3], 2))
+                rt = rt[np.isreal(rt)].real
+                if len(rt):
+                    quad = f"{rt[np.argmin(abs(rt - Ds[0]))]:.4f}"
+            wr.writerow([sol, h, off, mu, len(Ds), " ".join(map(str, Ds)), " ".join(f"{x:.6f}" for x in sq), lin, quad])
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
     J, M = int(KW.get("J", 40)), int(KW.get("M", 17))
@@ -328,6 +355,9 @@ def main():
         return check(KW.get("states", "~/Source/out-fintones/states"))
     if cmd == "pair":
         pair(KW.get("states", "~/Source/out-fintones/states"), int(ARGS[1]), ARGS[2], J, M, [int(v) for v in KW.get("harms", "0").split(",")], [float(v) for v in KW.get("steps", "0,0.5,1").split(",")], KW.get("out", "mode_reaction_pairs.csv"))
+        return 0
+    if cmd == "cross":
+        cross(KW["in"].split(","), KW.get("out", "mode_reaction_cross.csv"))
         return 0
     if cmd == "slope":
         slope(KW.get("states", "~/Source/out-fintones/states"), int(ARGS[1]), ARGS[2], J, M, KW.get("out", "mode_reaction_slope.csv"))
