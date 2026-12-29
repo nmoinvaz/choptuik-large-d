@@ -164,6 +164,9 @@ mode. At large D and l these are grid states at the light cone.
   At D = 4, l = 3 it is −0.955 for −0.945. With diss 0.5 the iteration finds no eigenvalue at (3.5, 24) and (4, 3): the
   leading residual is 0.9 and 0.15.
 
+A second program with another method in space and time gives where growth ends for the vector type to within 0.0015 in
+D, for l = 2 to 16 ([RING_WAVES_SECOND.md](RING_WAVES_SECOND.md), section 7). Both read the same stored states.
+
 ## 5. Forecasts, written before the runs
 
 | forecast | outcome |
@@ -180,7 +183,6 @@ mode. At large D and l these are grid states at the light cone.
 - No D below 3.2. No l above 24 except l = 64 at D = 3.2 to 3.4. A vector wave with l > 24 that grows at D ≥ 3.5 is not
   excluded; the test field's l = 32 to 64 decay there.
 - No second method at D = 4 and above that works.
-- No second program for the vector type at these D.
 - The scalar type.
 
 ## 7. What the scalar type needs at these D (not started)
