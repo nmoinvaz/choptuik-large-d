@@ -354,6 +354,9 @@ def tables():
         rr = [r for r in A if f(r["D"]) == d and r["x"]]; st = [r for r in rr if r["kind"] == "stable"]; un = [r for r in rr if r["kind"] == "unstable"]
         bad += any(abs(f(r["trace_half"]) - f(r["trace_half_integrated"])) > 1e-5 * max(1, abs(f(r["trace_half"]))) for r in rr)
         print(f"| {d:g} | " + (f"{f(st[0]['x']):.5f} | {f(un[0]['x']):.5f} | {f(un[0]['x']) - f(st[0]['x']):.5f} | {f(st[0]['trace_half']):+.4f} |" if st and un else "none | none | | |"))
+    dd = [(d, f([r for r in A if f(r["D"]) == d and r["kind"] == "unstable"][0]["x"]) - f([r for r in A if f(r["D"]) == d and r["kind"] == "stable"][0]["x"])) for d in ds if any(f(r["D"]) == d and r["kind"] == "stable" for r in A)]
+    if len(dd) >= 2:
+        (da, xa), (db, xb) = dd[-2:]; print(f"\nDistance^2 linear in D through the last two D with a ring ({da:g}, {db:g}) reaches 0 at D {db - xb * xb * (db - da) / (xb * xb - xa * xa):.4f}.")
     B = load("birth"); print("\n### Rings of the real background near their end (light_rays.py rings, one half echo)\n\n| D | nq | x stable | x unstable | distance | distance^2 | trace (stable) | slope_miss |\n|---|---|---|---|---|---|---|---|")
     pairs = {}
     for r in B:
