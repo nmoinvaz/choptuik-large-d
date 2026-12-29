@@ -287,3 +287,4 @@ import DSS.ModeShiftBgM
 import DSS.ModeShiftBgFix
 import DSS.ModeShiftBg
 import DSS.ModeShiftBg2
+import DSS.ModeShiftBg3
