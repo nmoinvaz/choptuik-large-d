@@ -45,6 +45,7 @@ block's state tangent from its correction loop's products J v (model.rs JVP_MUT_
 solve with a wrong Jacobian. A run of every case also fails when no case took
 a step with lam < 1, ended at the stall rule, refused a step, retried one, switched to exact steps or took the last
 step, since those paths would go untested.
+Every run prints the paths its cases reached and did not reach.
 --limit checks the dense limit instead, in a child process with HP_DENSE_M_MAX 64 below the state's M (the kernel reads
 it once): in block storage a refused f64 step (the retry case) retried without retry_dd4 must raise the dense limit's
 error, not form newton's dense LU, and with retry_dd4 the same run must go through. A build without that limit fails it.
