@@ -24,7 +24,8 @@ Growth is Re lambda > 0.  The rate is that of the metric perturbation in an orth
     scalar_waves.py rates BG.npz L [--checks=1 --csv=CSV --mutate=coupling|norm|noflip --B= --iters= --xmin= --dxi= --cfl= --diss= --seed= --nkeep=]
     scalar_waves.py scan BGDIR --Ds=.. --ls=.. --csv=CSV [--set=m1|m2 --checks=0]
     scalar_waves.py gauge BG.npz [--csv=CSV --mutate=gauge] the l = 1 gauge equation alone, to set beside `rates BG.npz 1`
-    scalar_waves.py plant BG.npz L                           planted violation: the constraint sizes of a mode, and of the same mode with a field changed by 1e-3
+    scalar_waves.py plant [BG.npz L] [--eps=0 --mutate=chat] the filter on planted modes that must be kept and dropped
+    scalar_waves.py cross m1=CSV m2=CSV --csv=OUT            the kept rate by D and the sign changes, on two grids and two harmonic counts
 Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy."""
 import csv
 import os
@@ -474,7 +475,7 @@ CONS = ("M_t", "M_r", "E_tr", "G_tt")
 
 def constraint_sizes(g, vec, xlo=0.0, fractions=(0.0, 0.37)):
     """for each constraint: ||sum of its terms|| / ||sum of the sizes of its terms||, l2 over x >= xlo, the largest over times tau = f T on the way through the half echo.
-    u_t = e^tau c Pi; u_tr = e^(2 tau) (c Pi)_x.  The equations of M_t, M_r are E_t,theta and E_r,theta; E_tr and G_tt are the stored ones, not used in the evolution."""
+    u_t = e^tau c Pi; u_tr = e^(2 tau) (c Pi)_x.  Each denominator is at least 1e-6 of the largest constraint's.  The equations of M_t, M_r are E_t,theta and E_r,theta; E_tr and G_tt are the stored ones, not used in the evolution."""
     N = g.N; x = g.x; out = {k: 0.0 for k in CONS}
     U = vec[:4 * N].reshape(4, N); W = vec[4 * N:].reshape(4, N)
     U = np.stack([U.real, U.imag], -1); W = np.stack([W.real, W.imag], -1)
@@ -494,14 +495,17 @@ def constraint_sizes(g, vec, xlo=0.0, fractions=(0.0, 0.37)):
             der[(name, (0, 1))] = d1 / x
             der[(name, (0, 2))] = (d2 - d1) / x ** 2
             der[(name, (1, 1))] = (g.D1[f] @ ut) / x
-        sel = x >= xlo
+        sel = x >= xlo; tot = {}; siz = {}
         for eq in CONS:
             ev = g.co.ev(eq, x, g.n - 1, g.L, {k: vv[None, :] for k, vv in v.items()})
             total = np.zeros(N, complex); size = np.zeros(N)
             for key, arr in ev.items():
                 assert key[1] != (2, 0), (eq, "has a second time derivative")
                 term = arr[0] * der[key]; total += term; size += np.abs(term)
-            out[eq] = max(out[eq], float(np.linalg.norm(total[sel]) / max(np.linalg.norm(size[sel]), 1e-300)))
+            tot[eq] = np.linalg.norm(total[sel]); siz[eq] = np.linalg.norm(size[sel])
+        floor = max(1e-6 * max(siz.values()), 1e-300)                  # a constraint whose terms all vanish is kept, not 0 / 0 of roundoff
+        for eq in CONS:
+            out[eq] = max(out[eq], float(tot[eq] / max(siz[eq], floor)))
     return out
 
 
@@ -805,8 +809,26 @@ def cmd_mms():
     say("PASS" if not bad else "FAILED"); return int(bad > 0)
 
 
-def flat_solutions(n, l, k):
-    """exact solutions of ALL stored first-order equations on flat space, homogeneous of degree l + k in (t, r), K, H2, chi = sum t^i r^(l+k-i) with parity r^l in r: rate -l - k.
+def flat_reduced_eqs(fl, t, r, q, L):
+    """the four reduced equations on flat space, applied to the fields fl (sympy)"""
+    import sympy as sp
+    co = coefs(None)
+    flat = {n: 0 for n in BG_NAMES}; flat["al_00"] = flat["a_00"] = 1
+    out = []
+    for eq in FIELDS:
+        e = 0
+        for (f, (i, j)), cf in co.res[eq].items():
+            val = cf.xreplace({s_: {"r": r, "q": q, "L": L}[str(s_)] if str(s_) in ("r", "q", "L") else sp.Integer(flat[str(s_)]) for s_ in cf.free_symbols})
+            d = fl[f]
+            if i: d = sp.diff(d, t, i)
+            if j: d = sp.diff(d, r, j)
+            e += val * d
+        out.append(e)
+    return out
+
+
+def flat_solutions(n, l, k, reduced=False):
+    """exact solutions of ALL stored first-order equations on flat space (reduced=True: of the four reduced equations only, which need not keep the constraints), homogeneous of degree l + k in (t, r), K, H2, chi = sum t^i r^(l+k-i) with parity r^l in r: rate -l - k.
     Returns a list of dicts of coefficient arrays {field: {i: coefficient}} spanning the solution space"""
     import sympy as sp
     sm = load_stored()
@@ -826,7 +848,11 @@ def flat_solutions(n, l, k):
     sub = {sm.al: 1, sm.a: 1, sm.ph0: 0, sm.q: q, sm.L: L, sm.kap: 1}
     rep = {sm.H0: P["H0"], sm.H1: P["H1"], sm.H2: P["H2"], sm.K: P["K"], sm.chi: P["chi"]}
     eqs = []
-    for name in ("tt", "tr", "rr", "tth", "rth", "thth", "W"):
+    if reduced:
+        for e in flat_reduced_eqs(fl, t, r, q, sp.sympify(L)):
+            num = sp.expand(sp.fraction(sp.together(sp.expand(e)))[0])
+            if num != 0: eqs += sp.Poly(num, t, r).coeffs()
+    for name in () if reduced else ("tt", "tr", "rr", "tth", "rth", "thth", "W"):
         e = co[name].xreplace({sm.al: sp.Integer(1), sm.a: sp.Integer(1), sm.ph0: sp.Integer(0), sm.q: q, sm.L: sp.sympify(L), sm.kap: sp.Integer(1)})
         e = e.subs(rep, simultaneous=True).doit()
         e = sp.expand(sp.together(e))
@@ -927,15 +953,13 @@ def cmd_gauge():
 # ------------------------------------------------------------------------------------------------ 6. runs
 RATE_HEAD = ["D", "l", "rank", "re", "im_folded", "residual", "M_t", "M_r", "E_tr", "G_tt", "physical", "dre_grid", "dre_dt", "dre_xmin", "converged", "x_peak", "iters", "N", "dxi", "xmin", "steps",
              "harmonics", "coef_tail", "diss", "order", "B", "seed", "cfl", "state", "mutate"]
-BAR_CONS = 1e-3            # a physical mode breaks neither constraint by more than this
+BAR_CONS = 1e-3            # the filter: a mode is kept if it breaks neither constraint, M_t or M_r, by more than this, else dropped (CSV column `physical` 1 or 0)
 BAR_CONV = 0.01            # Re lambda moves by no more under each refinement
 
 
-def default_xmin(D, l):
-    """as ring_waves.default_xmin, for the states with a light ring"""
-    ring = {3.2: 0.006, 3.3: 0.015, 3.4: 0.029}
-    k = min(ring, key=lambda d: abs(d - D))
-    return 0.01 if abs(k - D) > 0.01 else float(np.clip(ring[k] * np.exp(-24.0 / max(l, 1)), 0.0015, 0.004))
+def default_xmin(D):
+    """0.01; 0.004 at D 3.4, where the light ring of ring_waves.py sits near x = 0.029"""
+    return 0.004 if D < 3.45 else 0.01
 
 
 def regrid(Q, g, h):
@@ -950,9 +974,14 @@ def regrid(Q, g, h):
 
 
 def options(bg, l):
-    xmin = float(kw["xmin"]) if "xmin" in kw else default_xmin(bg.D, l)
+    xmin = float(kw["xmin"]) if "xmin" in kw else default_xmin(bg.D)
     dxi = float(kw["dxi"]) if "dxi" in kw else min(0.02, 0.38 / max(l, 1))
     return xmin, dxi, int(kw.get("order", 6)), float(kw.get("cfl", 0.8)), float(kw.get("diss", 5.0)), int(kw.get("B", 20)), int(kw.get("seed", 1))
+
+
+def kept(cons):
+    """the filter"""
+    return max(cons["M_t"], cons["M_r"]) <= BAR_CONS
 
 
 def run(path, l, checks=True):
@@ -976,7 +1005,7 @@ def run(path, l, checks=True):
         z = complex(r["re"], r["im"])
         dre = [f"{min(o, key=lambda u: abs(u - z)).real - z.real:.2e}" for o in others] or ["", "", ""]
         ok = "" if not others else int(all(abs(float(v)) <= BAR_CONV for v in dre))
-        phys = int(max(c["M_t"], c["M_r"]) <= BAR_CONS)
+        phys = int(kept(c))
         rows.append([f"{bg.D:.4g}", l, j + 1, f"{r['re']:.6f}", f"{r['im']:.6f}", f"{r['res']:.1e}", *[f"{c[k]:.1e}" for k in CONS], phys, *dre, ok, f"{profile(g, r['vec']):.4f}", r["iters"], g.N, f"{g.h:.5f}",
                      f"{g.x[0]:.4f}", g.nsteps, len(g.kk), f"{g.tail:.1e}", diss, order, B, seed, cfl, os.path.basename(path)[:-4], MUT or ""])
     return rows
@@ -991,9 +1020,9 @@ def write_rows(rows, path, head):
 
 
 # the states of the two harmonic counts, by D: the sampled backgrounds by light_rays.py (lift1231: raw I1231; d4hm, lowDhm, lowDvh, highm15: hp/data/lowD_states)
-SETS = {"m1": {3.4: "lift1231_D3.4000_M192_nq400", 3.5: "lift1231_D3.5000_M192_nq240", 3.55: "lift1231_D3.5500_M256_nq240", 3.6: "lift1231_D3.6000_M160_nq240", 3.7: "highm15_D3.7000_M160_nq240",
+SETS = {"m1": {3.4: "lift1231_D3.4000_M192_nq400", 3.5: "lift1231_D3.5000_M192_nq240", 3.55: "lift1231_D3.5500_M256_nq240", 3.6: "lift1231_D3.6000_M160_nq240", 3.65: "lowDhm_D3.6500_M96_nq240", 3.7: "highm15_D3.7000_M160_nq240",
                3.8: "lift1231_D3.8000_M160_nq240", 4.0: "d4hm_D4.0000_M96_nq160", 5.0: "lift1231_D5.0000_M96_nq160", 6.0: "lift1231_D6.0000_M96_nq160"},
-        "m2": {3.4: "lift1231_D3.4000_M256_nq400", 3.5: "lift1231_D3.5000_M256_nq240", 3.55: "lift1231_D3.5500_M192_nq240", 3.6: "lowDvh_D3.6000_M128_nq240", 3.7: "highm15_D3.7000_M192_nq240",
+        "m2": {3.4: "lift1231_D3.4000_M256_nq400", 3.5: "lift1231_D3.5000_M256_nq240", 3.55: "lift1231_D3.5500_M192_nq240", 3.6: "lowDvh_D3.6000_M128_nq240", 3.65: "lowDmac15_D3.6500_M128_nq240", 3.7: "highm15_D3.7000_M192_nq240",
                3.8: "lift1231_D3.8000_M128_nq240", 4.0: "d4hm_p1_D4.0000_M128_nq240", 5.0: "lift1231_D5.0000_M128_nq240"}}
 
 
@@ -1002,6 +1031,19 @@ def bg_path(dirs, which, D):
         p = os.path.join(d, SETS[which][D] + ".npz")
         if os.path.exists(p): return p
     raise SystemExit(f"no background {SETS[which][D]} in {dirs}")
+
+
+def cmd_merge():
+    """the parts that `scan` made with one D and one l each (run side by side) into one CSV, sorted by l, D, rank"""
+    rows = []
+    for path in ARGS[1:]:
+        with open(path, encoding="utf-8") as h:
+            rows += list(csv.reader(h))[1:]
+    col = {n: i for i, n in enumerate(RATE_HEAD)}
+    rows.sort(key=lambda r: (int(r[col["l"]]), float(r[col["D"]]), r[col["state"]], int(r[col["rank"]])))
+    if os.path.exists(kw["csv"]): os.remove(kw["csv"])
+    write_rows(rows, kw["csv"], RATE_HEAD)
+    return 0
 
 
 def cmd_scan():
@@ -1018,26 +1060,87 @@ def cmd_scan():
     return 0
 
 
-def cmd_plant():
-    """planted violation: the constraint sizes of the leading physical mode, and of the same vector with 1e-3 of the size of K added to K as a smooth bump: the second must be above the bar"""
-    bg = Bg(ARGS[1]); l = int(ARGS[2]); xmin, dxi, order, cfl, diss, B, seed = options(bg, l)
-    g = Grid(bg, l, xmin, dxi, order, cfl, diss, MUT)
-    out, _ = rates(g, B=B, iters=int(kw.get("iters", 60)), seed=seed, verbose=False, nkeep=8)
+CROSS_HEAD = ["l", "set", "grid", "D", "re", "im_folded", "M_t", "M_r", "converged", "dropped_to_the_right", "zero_between", "D_zero_linear", "D_zero_quadratic"]
+
+
+def cmd_cross():
+    """from the rate CSVs (set=path ..), for each l, harmonic count and grid (base; fine: the rate on dxi x 0.75 from dre_grid): the rightmost kept rate at each D, how many dropped converged rates
+    (residual below 1e-4) lie to its right, and where Re lambda changes sign between neighboring D: linearly, and by the parabola through those two and the next D"""
+    out = []
+    for spec in ARGS[1:]:
+        name, path = spec.split("=", 1)
+        with open(path, encoding="utf-8") as h:
+            rows = [r for r in csv.DictReader(h) if not r["mutate"]]
+        for l in sorted({int(r["l"]) for r in rows}):
+            for grid in ("base", "fine"):
+                pts = []
+                Ds = sorted({float(r["D"]) for r in rows if int(r["l"]) == l})
+                for D in Ds:
+                    here = [r for r in rows if int(r["l"]) == l and float(r["D"]) == D]
+                    good = [r for r in here if r["physical"] == "1" and float(r["residual"]) < 1e-4]
+                    if not good: continue
+                    b = max(good, key=lambda r: float(r["re"]))
+                    if grid == "fine" and not b["dre_grid"]: continue
+                    re_ = float(b["re"]) + (float(b["dre_grid"]) if grid == "fine" else 0.0)
+                    pts.append((D, re_, b, sum(r["physical"] != "1" and float(r["re"]) > float(b["re"]) and float(r["residual"]) < 1e-4 for r in here)))
+                for i_, (D, re_, b, nd) in enumerate(pts):
+                    zb = zl = zq = ""
+                    if i_ and (pts[i_ - 1][1] > 0) != (re_ > 0):
+                        D0, r0 = pts[i_ - 1][:2]; zb = f"{D0:g}..{D:g}"; zl = D0 + (D - D0) * r0 / (r0 - re_)
+                        third = pts[i_ - 2] if i_ >= 2 else (pts[i_ + 1] if i_ + 1 < len(pts) else None)
+                        if third:
+                            c2 = np.polyfit([D0, D, third[0]], [r0, re_, third[1]], 2)
+                            zs = [z.real for z in np.roots(c2) if abs(z.imag) < 1e-12 and D0 - 1e-9 <= z.real <= D + 1e-9]
+                            zq = f"{zs[0]:.3f}" if len(zs) == 1 else ""
+                        zl = f"{zl:.3f}"
+                    out.append([l, name, grid, f"{D:g}", f"{re_:.6f}", b["im_folded"], b["M_t"], b["M_r"], b["converged"], nd, zb, zl, zq])
+    if os.path.exists(kw["csv"]): os.remove(kw["csv"])
+    write_rows(out, kw["csv"], CROSS_HEAD)
     for r in out:
-        c = constraint_sizes(g, r["vec"])
-        if max(c["M_t"], c["M_r"]) <= BAR_CONS: break
-    else:
-        say("  [FAIL] no mode with both constraints below the bar"); return 1
-    v = r["vec"].copy(); N = g.N
-    size = np.abs(v[2 * N:3 * N]).max()
-    eps = 0.0 if kw.get("eps") == "0" else float(kw.get("eps", 1e-2))
-    v[2 * N:3 * N] += eps * size * (g.x / 0.5) ** l * np.exp(-((g.x - 0.5) / 0.2) ** 2)
-    c2 = constraint_sizes(g, v)
-    say(f"  mode {r['re']:+.5f} {r['im']:.4f}i: " + " ".join(f"{k} {x_:.1e}" for k, x_ in c.items()))
-    say(f"  with {eps:g} added to K:  " + " ".join(f"{k} {x_:.1e}" for k, x_ in c2.items()))
-    ok = max(c2["M_t"], c2["M_r"]) > BAR_CONS
-    say(f"  [{'ok' if ok else 'FAIL'}] the planted violation is seen (above {BAR_CONS})")
-    return int(not ok)
+        if r[10]: say(f"  l {r[0]} {r[1]} {r[2]}: Re lambda changes sign between D {r[10]}: {r[11]} (linear), {r[12] or '-'} (parabola)")
+    return 0
+
+
+def cmd_plant():
+    """the filter on planted modes whose verdict is known.  (a) flat space, n = 2, l = 2, degree l + k: exact solutions of the stored equations must be kept, and solutions of the four reduced equations
+    with the stored ones' part taken out, which solve everything the grid evolves and break a constraint, must be dropped.  (b) with BG.npz L: the leading kept mode must be kept, and the same vector with a
+    smooth bump of --eps (1e-2) of its size added to K must be dropped.  --eps=0 plants nothing and must fail; --mutate=chat spoils M_r and must fail"""
+    bad = 0
+    def judge(label, c, want):
+        nonlocal bad
+        ok = kept(c) == want; bad += not ok
+        say(f"  [{'ok' if ok else 'FAIL'}] {label}: " + " ".join(f"{k} {v:.1e}" for k, v in c.items()) + f" -> {'kept' if kept(c) else 'dropped'} (must be {'kept' if want else 'dropped'})")
+
+    n, l = 2.0, 2
+    bg = FlatBg(n); g = Grid(bg, l, 0.01, 0.02, diss=0.5, mutate=MUT)
+    for k in (1, 2):
+        stored, d = flat_solutions(n, l, k); red, _ = flat_solutions(n, l, k, reduced=True)
+        vec = lambda sol: np.concatenate([v.ravel() for v in flat_state(sol, d, g)])
+        S = np.array([vec(v) for v in stored]).T; R = np.array([vec(v) for v in red]).T
+        for j_ in range(S.shape[1]):
+            judge(f"flat rate {-d}, exact solution {j_ + 1}", constraint_sizes(g, S[:, j_]), True)
+        Q_ = np.linalg.qr(S)[0]; extra = R - Q_ @ (Q_.T @ R)
+        u_, sv, _ = np.linalg.svd(extra, full_matrices=False)
+        nv = int((sv > 1e-8 * sv[0]).sum()) if len(sv) and sv[0] > 0 else 0
+        say(f"  flat rate {-d}: {len(red)} solutions of the reduced equations, {len(stored)} of the stored ones, {nv} that break a constraint")
+        if nv == 0: bad += 1
+        for j_ in range(min(nv, 2)):
+            judge(f"flat rate {-d}, planted violation {j_ + 1}", constraint_sizes(g, u_[:, j_]), False)
+    if len(ARGS) > 2:
+        bg = Bg(ARGS[1]); l = int(ARGS[2]); xmin, dxi, order, cfl, diss, B, seed = options(bg, l)
+        g = Grid(bg, l, xmin, dxi, order, cfl, diss, MUT)
+        out, _ = rates(g, B=B, iters=int(kw.get("iters", 20)), seed=seed, verbose=False, nkeep=8)
+        for r in out:
+            c = constraint_sizes(g, r["vec"])
+            if kept(c): break
+        else:
+            say("  [FAIL] no mode is kept"); return 1
+        v = r["vec"].copy(); N = g.N; size = np.abs(v[2 * N:3 * N]).max()
+        eps = float(kw.get("eps", 1e-2))
+        judge(f"mode {r['re']:+.5f} {r['im']:.4f}i", c, True)
+        v[2 * N:3 * N] += eps * size * (g.x / 0.5) ** l * np.exp(-((g.x - 0.5) / 0.2) ** 2)
+        judge(f"the same with {eps:g} added to K", constraint_sizes(g, v), False)
+    say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
 
 
 if __name__ == "__main__":
@@ -1047,8 +1150,10 @@ if __name__ == "__main__":
     if cmd == "mms": sys.exit(cmd_mms())
     if cmd == "flat": sys.exit(cmd_flat())
     if cmd == "plant": sys.exit(cmd_plant())
+    if cmd == "cross": sys.exit(cmd_cross())
     if cmd == "gauge": sys.exit(cmd_gauge())
     if cmd == "scan": sys.exit(cmd_scan())
+    if cmd == "merge": sys.exit(cmd_merge())
     if cmd == "rates":
         rows = run(ARGS[1], int(ARGS[2]), checks=kw.get("checks", "1") == "1")
         if "csv" in kw: write_rows(rows, kw["csv"], RATE_HEAD)
