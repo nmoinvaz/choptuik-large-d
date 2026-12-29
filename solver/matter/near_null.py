@@ -3,6 +3,10 @@ program in null_collapse/.
 
     python3 near_null.py eqs [--mutate=NAME]       the equations against the covariant ones (sympy, about a minute)
     python3 near_null.py selftest [--mutate=NAME]  the period labels, outcome counts and gamma fit on planted data
+    python3 near_null.py summary RAW/*.jsonl       per scan: runs per verdict, changes of outcome and where
+    python3 near_null.py table data/near_null.csv RAW/*.jsonl
+                                                   data/near_null.csv, one row per scored run (RAW is the raw-data
+                                                   folder I1331-nullcone-dh370/scans)
 
 Metric (Garfinkle, PRD 51, 5558 (1995), after Goldwirth and Piran, PRD 36, 3575 (1987)), u = const the outgoing cones,
 r the areal radius:
