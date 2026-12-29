@@ -499,7 +499,7 @@ def pairs(rawdir):
     path = os.path.join(HERE, "chain_finite_pairs.csv"); out = []
     for f in sorted(glob.glob(os.path.join(rawdir, "sol*", "*.json"))):
         d = json.load(open(f))
-        if d.get("mutate") or d.get("dDelta") is None or d["dDelta"] > 1e-6: continue
+        if d.get("mutate") or d.get("dDelta") is None or d["dDelta"] > 1e-6 or max(d["known"].values()) > 5e-2: continue
         modes = [(a, b) for a, b in d["list"] if min(abs(complex(a, b)), abs(complex(a - 1, b))) > 0.05 and a > 0]
         kind, front, mean, sq, L1, L2 = first_pair(modes, d["omega"]); k = d["solution"]; n = d["D"] - 2
         out.append([k, d["D"], d["tag"], d["M"], d["J"], kind, f"{front:.9f}", f"{mean:.9f}", f"{sq:.9f}", f"{L1.real:.9f}", f"{L1.imag:.9f}", f"{L2.real:.9f}", f"{L2.imag:.9f}", f"{k / n:.6f}", f"{max(d['known'].values()):.1e}"])
