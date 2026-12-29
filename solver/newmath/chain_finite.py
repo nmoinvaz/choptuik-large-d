@@ -11,6 +11,7 @@
     python3 solver/newmath/chain_finite.py powers             the power of 1/n of each rate between its two largest n (chain_finite_powers.csv)
     python3 solver/newmath/chain_finite.py check              planted power recovery and the residual bar on the real rates; --mutate=swap must exit 1
     python3 solver/newmath/chain_finite.py forecast 3:44 ...  forecast of solution:D from the models fitted on every row (chain_finite_forecast.csv)
+    python3 solver/newmath/chain_finite.py show RAWDIR         the growing modes, known-mode offsets, winding and A against B of each spectrum JSON
     python3 solver/newmath/chain_finite.py scorenew RAWDIR CSV  the dots of the new runs (mode_finite.py table output CSV) against the forecast; --mutate=shift must move the miss
     python3 solver/newmath/chain_finite.py plot               chain_finite.svg and its numbers on stdout
 
@@ -398,6 +399,30 @@ FORECAST = os.path.join(HERE, "chain_finite_forecast.csv")
 FMODELS = [3, 6, 7, 9, 10]
 
 
+def show(rawdir):
+    """each spectrum JSON of RAWDIR/sol*: the growing modes (conjugate pairs counted once, a real rate once each), the known modes' offsets, the winding, and block A against B"""
+    out = defaultdict(dict)
+    for f in sorted(glob.glob(os.path.join(rawdir, "sol*", "*.json"))):
+        d = json.load(open(f))
+        if d.get("mutate"): continue
+        w = d["omega"]
+        modes = [(a, b) for a, b in d["list"] if min(abs(complex(a, b)), abs(complex(a - 1, b))) > 0.05 and a > 0]
+        gm = len(modes)
+        dots = sorted([(a, fold(b, w)) for a, b in modes], key=lambda t: (t[1] > 1e-3, t[1], -t[0]))
+        single = [t for t in dots if t[1] <= 1e-3]; pairs = [t for t in dots if t[1] > 1e-3][::2]
+        dots = single + pairs
+        out[(d["solution"], d["D"])][d["tag"]] = (dots, gm, d["known"], d["winding"], w, d["n"], d["M"], d["J"])
+    print("solution  D      block  M   J   growing  winding(0.25)  known off  dots (Re, folded Im, Im/omega)")
+    for key in sorted(out):
+        for tag in sorted(out[key]):
+            dots, gm, kn, wd, w, n, M, J = out[key][tag]
+            print(f"{key[0]:8d} {key[1]:6g} {tag:5s} {M:3d} {J:3d} {gm:7d} {wd['0.25'][0]:13.6f} {max(kn.values()):10.1e}  " + "  ".join(f"({a:.6f}, {b:.6f}, {b / w:.6f})" for a, b in dots))
+        if "A" in out[key] and "B" in out[key] and len(out[key]["A"][0]) == len(out[key]["B"][0]):
+            ch = max(max(abs(a[0] - b[0]), abs(a[1] - b[1])) for a, b in zip(out[key]["A"][0], out[key]["B"][0]))
+            print(f"{key[0]:8d} {key[1]:6g} A against B: largest change {ch:.2e}")
+    return 0
+
+
 def scorenew(raw, newcsv):
     """the new runs against chain_finite_forecast.csv: miss of each dot in % of STEP, per model"""
     rows = finite_rows(raw, newcsv)
@@ -512,6 +537,8 @@ if __name__ == "__main__":
         compare(os.path.join(HERE, "chain_finite_compare.csv") if not MUT else None); sys.exit(0)
     if cmd == "plot":
         plot(); sys.exit(0)
+    if cmd == "show":
+        sys.exit(show(ARGS[1]))
     if cmd == "scorenew":
         sys.exit(scorenew(ARGS[1], ARGS[2]))
     if cmd == "forecast":
