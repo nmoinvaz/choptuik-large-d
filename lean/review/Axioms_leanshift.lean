@@ -11,9 +11,11 @@ import DSS.ModeShiftSmoothBack
 import DSS.ModeShiftConv
 import DSS.ModeShiftBack
 import DSS.ModeShiftNontriv
+import DSS.ModeShiftReactR
+import DSS.ModeShiftReact
 
 /-!
-Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean`, `DSS/ModeShiftODE.lean`, `DSS/ModeShiftODE0.lean`, `DSS/ModeShiftSmoothBack.lean`, `DSS/ModeShiftConv.lean`, `DSS/ModeShiftBack.lean`, `DSS/ModeShiftNontriv.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
+Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean`, `DSS/ModeShiftODE.lean`, `DSS/ModeShiftODE0.lean`, `DSS/ModeShiftSmoothBack.lean`, `DSS/ModeShiftConv.lean`, `DSS/ModeShiftBack.lean`, `DSS/ModeShiftNontriv.lean`, `DSS/ModeShiftReactR.lean`, `DSS/ModeShiftReact.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
 proof/FORMAL.md rows 150 on). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanshift.lean
@@ -168,3 +170,28 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.ModeShift.Series.cosBack_onto
 #print axioms DSS.ModeShift.Series.cosBack_inj
 #print axioms DSS.ModeShift.Series.cosBack_multiplicity
+#print axioms DSS.ModeShiftReact.R1_add
+#print axioms DSS.ModeShiftReact.R1_smul
+#print axioms DSS.ModeShiftReact.R1_zero
+#print axioms DSS.ModeShiftReact.R2_add
+#print axioms DSS.ModeShiftReact.R2_smul
+#print axioms DSS.ModeShiftReact.R2_zero
+#print axioms DSS.ModeShiftReact.D_ofNat
+#print axioms DSS.ModeShiftReact.Bg.heat0
+#print axioms DSS.ModeShiftReact.Bg.e1_zero
+#print axioms DSS.ModeShiftReact.Bg.E_zero
+#print axioms DSS.ModeShiftReact.Bg.rho1_zero
+#print axioms DSS.ModeShiftReact.Bg.rho2_zero
+#print axioms DSS.ModeShiftReact.Bg.toCurve_AEq
+#print axioms DSS.ModeShiftReact.Bg.lin_iff
+#print axioms DSS.ModeShiftReact.Bg.shift_lin_zero
+#print axioms DSS.ModeShiftReact.Bg.h_eq
+#print axioms DSS.ModeShiftReact.Bg.e1_eq
+#print axioms DSS.ModeShiftReact.Bg.ds_ζ
+#print axioms DSS.ModeShiftReact.Bg.ds_E
+#print axioms DSS.ModeShiftReact.Bg.rho1_eq
+#print axioms DSS.ModeShiftReact.Bg.rho2_eq
+#print axioms DSS.ModeShiftReact.R1_jets_add
+#print axioms DSS.ModeShiftReact.R1_jets_smul
+#print axioms DSS.ModeShiftReact.R2_jets_add
+#print axioms DSS.ModeShiftReact.R2_jets_smul
