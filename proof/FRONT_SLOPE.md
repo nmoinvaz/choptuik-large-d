@@ -317,6 +317,22 @@ has had no review) together with Theorem 1. The coefficient of 1/n in γ is −0
 constant in the remainder is not evaluated; the second coefficient of the fit is −34.38, so |λ − 2 − a₁e| ≈ 34 e² at the
 sizes the fits cover (*numerical evidence*).
 
+**A check at finite D** (*numerical evidence*; it uses the operator of `mode_finite.py`, the one the formula is built
+from, so it checks the theorem's content, not the operator). The D = ∞ state of solution 1 continued by conv_v's Newton
+to D = 5002, 2002, 1002 and 502 (`mode_finite.py continue`, J 36, M 49, |R| < 4×10⁻¹⁴), and the eigenvalue of the pencil
+near 2 on the block J 36, M 17:
+
+| D | e = 1/(D − 2) | λ | (λ − 2)/e | the fit's 2 + a₁e + a₂e² + a₃e³, over e | λ − fit |
+|---|---|---|---|---|---|
+| 5002 | 2.0×10⁻⁴ | 2.000605119375 | 3.02559688 | 3.02559694 | −1.3×10⁻¹¹ |
+| 2002 | 5.0×10⁻⁴ | 2.001507695981 | 3.01539196 | 3.01539298 | −5.1×10⁻¹⁰ |
+| 1002 | 1.0×10⁻³ | 2.002998588658 | 2.99858866 | 2.99859670 | −8.0×10⁻⁹ |
+| 502 | 2.0×10⁻³ | 2.005931459114 | 2.96572956 | 2.96579289 | −1.3×10⁻⁷ |
+
+(λ − 2)/e falls from 3.0325 at e = 0 by 34.4 e, as the O(e²) of Theorem 1 says, and the differences from the fit grow as
+e⁴ (the fit's a₄ is not used). `front_slope.py finite DIR --csv=solver/newmath/front_slope_finite.csv` exit 0; with
+`--mutate=a1` (a₁ + 0.01) exit 1.
+
 ## 4. Certified digits
 
 **Result** (*certified* by `solver/newmath/front_slope_cert.py`, *with the trusted code named below; the new code has
@@ -542,6 +558,7 @@ coordinator's `in/`).
 | `python3 solver/newmath/front_slope.py symmetries` | 0; `--mutate=weight` 1 |
 | `python3 solver/newmath/front_slope.py table STATEDIR --csv=solver/newmath/front_slope.csv` | 0 |
 | `python3 solver/inner_conv/mode_finite.py check` | 0 |
+| `python3 solver/inner_conv/mode_finite.py continue s1_Dinf_M49_J70_….txt --J=36 --steps=5002,2002,1002,502 --out=DIR --it=10` (the D = ∞ state is `n1.txt` under that name), then `python3 solver/newmath/front_slope.py finite DIR --csv=solver/newmath/front_slope_finite.csv` | 0 (`--mutate=a1` 1) |
 | `python3 solver/newmath/front_slope_cert.py run CENTER --J=56 --M=41 --x=4/5 --k=2 --csv=solver/newmath/front_slope_cert.csv` (111 s, 4 GB, CENTER = `in361/inf130.json`) | 0 |
 | the same with `--J=52 --M=43 --x=3/4` | 0 |
 | the same at `--J=48 --M=41` with `--mutate=g`, `rE`, `gauge`, `columns`, `border` | 1 each |
