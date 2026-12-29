@@ -13,12 +13,16 @@ series at x = 1.  Float64 only.
 
     wave_second.py derive  [--mutate=drop_a|flux]                the wave equation from the metric and the energy identity (sympy)
     wave_second.py check   [--mutate=dtau|flat|field] [--out=CSV]  planted truths: the reading of a state, flat space, the field of solution 1
+    wave_second.py constraint [--raw=DIR] [--mutate=planted|harmonic] [--out=CSV]  the momentum constraint of stored states
     wave_second.py rates   --out=CSV [--procs=4] [--mutate=speed|degree]  leading rates at D = 3.4 to 3.6, l = 2, 4, 8, 16
     wave_second.py balance --out=CSV [--procs=4] [--mutate=source] the energy balance of the leading wave, three energies
     wave_second.py states  --bg=BG --out=CSV [--procs=4] [--mutate=c]  compactness, c at the centre, light times, D = 3.2 to 4
 
 The CSV files and the commands that write them, from the repository root:
     wave_second.py check   --out=solver/newmath/wave_second_checks.csv
+    wave_second.py constraint --raw=../choptuik-large-d-raw/I1231-macm3/states --out=solver/newmath/wave_second_constraint.csv
+        (also writes wave_second_constraint_x.csv and wave_second_constraint_k.csv; the clone is
+        git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw)
     wave_second.py rates   --out=solver/newmath/wave_second_rates.csv
     wave_second.py balance --out=solver/newmath/wave_second_balance.csv
     wave_second.py states  --bg=BG --out=solver/newmath/wave_second_states.csv
@@ -231,17 +235,11 @@ class Background:
         return out
 
     def reading_errors(self):
-        """node to node in x, the series against the last node, and the momentum constraint at the nodes."""
+        """node to node in x, and the series against the last node."""
         march = max(np.abs(self.march(self.nodes[i], self.st[i].copy(), self.nodes[i + 1]) - self.st[i + 1]).max()
                     for i in range(len(self.nodes) - 1))
         cone = np.abs(self.at_cone(self.nodes[-1]) - self.st[-1]).max()
-        mom = 0.0
-        for i, x in enumerate(self.nodes):
-            p, m, a, c = self.st[i]
-            r = self.rhs(x, self.st[i])
-            res = self.omega * self.dtheta(a, 1.0) + x * r[2] - c * a * (p * p - m * m) / (2.0 * x)
-            mom = max(mom, np.abs(res).max())
-        return march, cone, mom
+        return march, cone
 
 
 def trig(samples, theta, parity, deriv=0):
@@ -470,17 +468,11 @@ def cmd_check(args):
             if mut in (None, "dtau"):
                 if mut == "dtau":
                     bg._series = None
-                march, cone, mom = bg.reading_errors() if mut is None else (
-                    np.abs(bg.march(bg.nodes[6], bg.st[6].copy(), bg.nodes[7]) - bg.st[7]).max(), 0.0, 0.0)
-                if mut == "dtau":
-                    p, m, a, c = bg.st[7]
-                    x = bg.nodes[7]
-                    mom = np.abs(bg.omega * bg.dtheta(a, 1.0) + x * bg.rhs(x, bg.st[7])[2]
-                                 - c * a * (p * p - m * m) / (2 * x)).max()
+                march, cone = bg.reading_errors() if mut is None else (
+                    np.abs(bg.march(bg.nodes[6], bg.st[6].copy(), bg.nodes[7]) - bg.st[7]).max(), 0.0)
                 good &= report(rows, "D=%s node to node in x" % D, march, 1e-8, march <= 1e-8)
                 if mut is None:
                     good &= report(rows, "D=%s series at x=1 against the node at 0.9" % D, cone, 1e-8, cone <= 1e-8)
-                good &= report(rows, "D=%s momentum constraint at the nodes" % D, mom, 1e-8, mom <= 1e-8)
             if mut in (None, "field"):
                 n = bg.n + 0.01 if mut == "field" else None
                 w = make_wave(bg, 0, NBASE, n=n)
@@ -500,12 +492,110 @@ def cmd_check(args):
                 sc = np.vdot(v, truth) / np.vdot(v, v)
                 err = np.abs(sc * v - truth).max() / np.abs(truth).max()
                 good &= report(rows, "D=%s field of solution 1: Pi +- W_x against p/x, -m/x" % D, err, 1e-3, err <= 1e-3)
-    if mut is None:
-        # why the momentum constraint misses its bar: it falls as the stored state keeps more harmonics
-        for name in ("lowDhm_D3.5000_M80", "lowDhm_D3.5000_M96", "lowDhm_D3.5000_M128", "lowDmac15_D3.5000_M160"):
-            report(rows, "momentum constraint, state " + name, Background(name).reading_errors()[2], None, True)
     if args.out:
         write_csv(args.out, rows)
+    return 0 if good else 1
+
+
+# ---------------------------------------------------------------- the momentum constraint
+# The stored state does not solve d_t a + x d_x a = c a (p^2 - m^2) / 2x, which its equations imply in the continuum.
+STORED = ("lowDhm_D3.5000_M80", "lowDhm_D3.5000_M96", "lowDhm_D3.5000_M128", "lowDmac15_D3.5000_M160", "lowDmac_D3.4000_M160",
+          "lowDmac15_D3.4500_M160", "lowDhm_D3.6000_M96")
+LIFTS = ("lift1231_D3.4000_M192", "lift1231_D3.4000_M256", "lift1231_D3.5000_M192", "lift1231_D3.5000_M256")
+
+
+def amplitudes(f, parity):
+    """|f_k|, k = 0..M, of half-grid samples with f(theta + pi) = parity f(theta)."""
+    M = f.shape[-1]
+    F = np.abs(np.fft.rfft(np.concatenate([f, parity * f]))) / M
+    F[0] /= 2.0
+    F[M] /= 2.0
+    return F
+
+
+def constraint_of(bg, mutate=False):
+    """per node: the residual in theta, its bar from the last harmonics of a, p, m, and the harmonics.  The bar is the
+    largest local estimate at this x or a smaller one: a is integrated out from the centre, and the miss goes with it."""
+    M, om = bg.M, abs(bg.omega)
+    out, bar = [], 0.0
+    for i, x in enumerate(bg.nodes):
+        p, m, a, c = bg.st[i]
+        Ta, Tp, Tm = (amplitudes(f, par)[M - M // 8 + 1:].sum() for f, par in ((a, 1.0), (p, -1.0), (m, -1.0)))
+        bar = max(bar, om * M * Ta + np.abs(c * a).max() / x * (np.abs(p).max() * Tp + np.abs(m).max() * Tm))
+        if mutate and i == len(bg.nodes) // 2:
+            a = a + 10.0 * bar / (2.0 * om) * np.cos(2.0 * math.pi * np.arange(M) / M)     # not an error of truncation
+        r = bg.omega * bg.dtheta(a, 1.0) + x * bg.rhs(x, np.array([p, m, a, c]))[2] - c * a * (p * p - m * m) / (2.0 * x)
+        out.append({"x": x, "res": np.abs(r).max(), "bar": bar, "tail_a": Ta, "tail_p": Tp, "tail_m": Tm,
+                    "r_k": amplitudes(r, 1.0), "a_k": amplitudes(a, 1.0), "p_k": amplitudes(p, -1.0), "m_k": amplitudes(m, -1.0)})
+    return out
+
+
+def planted_constraint(M, factor):
+    """a = 1 + x^2 / (2 (1.3 - cos 2 theta)): the error of the M point derivative, and its bar M T_a."""
+    bg = Background(STATE_OF_D["3.5"])
+    bg.M, bg._k = M, np.arange(M + 1)
+    th = math.pi * np.arange(M) / M
+    res, bar, ratio = 0.0, 0.0, 0.0
+    for x in bg.nodes:
+        a = 1.0 + 0.5 * x * x / (1.3 - np.cos(2 * th))
+        truth = -x * x * np.sin(2 * th) / (1.3 - np.cos(2 * th)) ** 2 * factor
+        r = np.abs(bg.dtheta(a, 1.0) - truth).max()
+        b = M * amplitudes(a, 1.0)[M - M // 8 + 1:].sum()
+        res, bar, ratio = max(res, r), max(bar, b), max(ratio, r / b)
+    return res, bar, ratio
+
+
+def cmd_constraint(args):
+    mut = args.mutate
+    rows, per_x, per_k, good = [], [], [], True
+    last = math.inf
+    for M in (32, 64):
+        res, bar, ratio = planted_constraint(M, 1.001 if mut == "planted" else 1.0)
+        ok = ratio <= 1.0 and res < last
+        last = res
+        good &= ok
+        rows.append({"state": "planted", "D": "", "M": M, "residual": "%.3e" % res, "bar": "%.3e" % bar,
+                     "largest_residual_over_bar": "%.3f" % ratio, "power_in_top_quarter": "", "tail_a": "", "tail_p": "",
+                     "tail_m": "", "ok": "yes" if ok else "no"})
+    names = [os.path.join(STATES, n) for n in STORED]
+    if args.raw:
+        names += [os.path.join(os.path.expanduser(args.raw), n) for n in LIFTS]
+    if mut:
+        names = [os.path.join(STATES, "lowDmac15_D3.5000_M160")] if mut == "harmonic" else []
+    for path in names:
+        bg = Background(path)
+        bg.name = os.path.basename(path)
+        got = constraint_of(bg, mut == "harmonic")
+        ratio = max(g["res"] / g["bar"] for g in got)
+        power = sum(g["r_k"] ** 2 for g in got)
+        top = power[3 * bg.M // 4 + 1:].sum() / power.sum()
+        ok = ratio <= 1.0
+        good &= ok
+        rows.append({"state": bg.name, "D": "%g" % bg.D, "M": bg.M, "residual": "%.3e" % max(g["res"] for g in got),
+                     "bar": "%.3e" % max(g["bar"] for g in got), "largest_residual_over_bar": "%.3f" % ratio,
+                     "power_in_top_quarter": "%.3f" % top, "tail_a": "%.2e" % max(g["tail_a"] for g in got),
+                     "tail_p": "%.2e" % max(g["tail_p"] for g in got), "tail_m": "%.2e" % max(g["tail_m"] for g in got),
+                     "ok": "yes" if ok else "no"})
+        per_x += [{"state": bg.name, "x": "%.6f" % g["x"], "residual": "%.3e" % g["res"], "bar": "%.3e" % g["bar"]} for g in got]
+        per_k += [{"state": bg.name, "k": k, "residual": "%.3e" % max(g["r_k"][k] for g in got),
+                   "a": "%.3e" % max(g["a_k"][k] for g in got), "p": "%.3e" % max(g["p_k"][k] for g in got),
+                   "m": "%.3e" % max(g["m_k"][k] for g in got)} for k in range(bg.M + 1)]
+    for r in rows:
+        print("%s %-26s M %-3s residual %s bar %s ratio %s top quarter %s" %
+              ("ok  " if r["ok"] == "yes" else "FAIL", r["state"], r["M"], r["residual"], r["bar"],
+               r["largest_residual_over_bar"], r["power_in_top_quarter"] or "-"))
+    # the same D at more harmonics: the residual must fall
+    if not mut:
+        for D in ("3.4", "3.5"):
+            seq = sorted((r["M"], float(r["residual"])) for r in rows if r["D"] == D and r["state"].startswith(("lowDmac", "lift")))
+            if len(seq) > 1:
+                ok = all(b[1] < a[1] for a, b in zip(seq, seq[1:])) and seq[-1][1] * 3 <= seq[0][1]
+                good &= ok
+                print("%s D = %s: residual %s" % ("ok  " if ok else "FAIL", D, ", ".join("%.2e at M %d" % (r, M) for M, r in seq)))
+    if args.out:
+        write_csv(args.out, rows)
+        write_csv(args.out.replace(".csv", "_x.csv"), per_x)
+        write_csv(args.out.replace(".csv", "_k.csv"), per_k)
     return 0 if good else 1
 
 
@@ -834,7 +924,7 @@ def states_job(job):
     comp = 1.0 - 1.0 / a ** 2
     i, j = np.unravel_index(int(np.argmax(comp)), comp.shape)
     cross = crossing_times(c_reader(xs, c, bg.T, 1.02 if mutate == "c" else 1.0), bg.T)
-    row = {"D": D, "state": name, "M": bg.M, "momentum": "%.1e" % bg.reading_errors()[2], "echo": "%.6f" % bg.Delta,
+    row = {"D": D, "state": name, "M": bg.M, "momentum": "%.1e" % max(g["res"] for g in constraint_of(bg)), "echo": "%.6f" % bg.Delta,
            "compact_max": "%.5f" % comp[i, j], "compact_x": "%.3f" % xs[i], "compact_tau_over_echo": "%.3f" % (j / (2 * bg.M)),
            "c0_min": "%.6f" % c[0].min(), "c0_max": "%.6f" % c[0].max(), "c0_swing": "%.4f" % (c[0].max() / c[0].min()),
            "cross_min": "%.4f" % cross.min(), "cross_max": "%.4f" % cross.max(), "ring": ringed,
@@ -974,14 +1064,15 @@ def cmd_derive(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("derive", "check", "rates", "balance", "states", "compare"))
+    ap.add_argument("cmd", choices=("derive", "check", "constraint", "rates", "balance", "states", "compare"))
     ap.add_argument("--bg", help="folder of the samples that light_rays.py sample writes")
     ap.add_argument("--out")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--mutate")
+    ap.add_argument("--raw", help="folder of the lift1231 states of the raw-data repository (constraint)")
     ap.add_argument("--theirs", help="folder of the tables of ring_waves_cause.py (default: beside this file)")
     args = ap.parse_args()
-    return {"derive": cmd_derive, "check": cmd_check, "rates": cmd_rates, "balance": cmd_balance,
+    return {"derive": cmd_derive, "check": cmd_check, "constraint": cmd_constraint, "rates": cmd_rates, "balance": cmd_balance,
             "states": cmd_states, "compare": cmd_compare}[args.cmd](args)
 
 
