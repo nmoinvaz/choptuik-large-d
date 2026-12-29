@@ -6,17 +6,17 @@ argument, every control a `--mutate=`); its docstring gives each command and the
 one of those CSVs.
 
 **Verdict.** (1) *Numerical evidence.* The averaged equation (the echo mean c0 of c, one harmonic of the tone) has the
-dots as its tones. It gives every dot of solutions 2 to 12 and 15 to 0.07 to 0.15 in lam', and with the echoing part of c
-added at second order to 0.005 to 0.064. The solution 20 forecast, committed before it was scored, missed the float64
+dots as its tones. It gives every dot of solutions 2 to 12 and 15 to 0.07 to 0.15 in lam', and with the echoing part of
+c added at second order to 0.005 to 0.064. The solution 20 forecast, committed before it was scored, missed the float64
 solves of nine tones by 0.0047 to 0.0147 (corrected) and 0.080 to 0.144 (averaged). (2) *Numerical evidence.* The step
 of the ladder and its bend come out without a fit. The rising step in Im L is already in the averaged equation, and the
-falling growth step needs the second-order term. With c0 taken from the exact curve alone (the elliptic-integral G of the
-period law, no stored state) the frequency steps match the solved ones to 3.3% at solutions 6 and 10 and to 0.4% at solution 20, and the growth steps are 5 to 14% too
-large. (3) *Numerical evidence.* The list ends at k − 1 dots because the averaged spectrum has nothing above the top
-tone, whose |lam'| u_s is 0.17 to 0.20 for every solution; *conjecture* that this is a turning point of c0 leaving the
-disc of convergence. It is not derived. (4) Not done: the WKB quantization condition (no turning point inside the
-series disc, section 4), the first order of dot 1's growing miss, and the front dot, where the 2 × 2 block with its twin
-helps at solutions 6 and 10 and fails at solution 3.
+falling growth step needs the second-order term. With c0 taken from the exact curve alone (the elliptic-integral G of
+the period law, no stored state) the frequency steps match the solved ones to 3.3% at solutions 6 and 10 and to 0.4% at
+solution 20, and the growth steps are 5 to 14% too large. (3) *Numerical evidence.* The list ends at k − 1 dots because
+the averaged spectrum has nothing above the top tone, whose |lam'| u_s is 0.17 to 0.20 for every solution; *conjecture*
+that this is a turning point of c0 leaving the disc of convergence. It is not derived. (4) Not done: the WKB
+quantization condition (no turning point inside the series disc, section 4), the first order of dot 1's growing miss,
+and the front dot, where the 2 × 2 block with its twin helps at solutions 6 and 10 and fails at solution 3.
 
 ## 1. Method
 
@@ -44,8 +44,8 @@ chain_high.csv for solutions 12 and 15 and the hand-unfolded dots of solution 10
 
 ## 2. Solved, averaged, corrected
 
-Miss = |lam'_solved − lam'_tone|. Dot 1 is the lowest dot above the front. Table: `mode_tones_table.csv`; solution 20 has
-float64 solves for tones 10, 11, 13 to 19 only (`mode_tones_solved_20.csv`, entered by hand from them).
+Miss = |lam'_solved − lam'_tone|. Dot 1 is the lowest dot above the front. Table: `mode_tones_table.csv`; solution 20
+has float64 solves for tones 10, 11, 13 to 19 only (`mode_tones_solved_20.csv`, entered by hand from them).
 
 | solution | dots | averaged miss | corrected miss | corrected, dot 1 | corrected, top dot |
 |---|---|---|---|---|---|
@@ -145,14 +145,14 @@ fitted to the count's invariant, not derived, and it says nothing about why the 
 ## 7. The front dot (L = 2 exactly)
 
 The averaged front tone misses L = 2 by 0.261, 0.184 and 0.114 in lam' at k = 3, 6 and 10 (*numerical evidence*). Its
-conjugate twin, shifted by 2iω through c₂, is 0.088, 0.068 and 0.061 away. The one-tone second-order sum is wrong by
-0.6 to 1.1 because it contains the twin's pole (P/gap ≈ 0.9 to 1.1). Treating the two as a 2 × 2 block
+conjugate twin, shifted by 2iω through c₂, is 0.088, 0.068 and 0.061 away. The one-tone second-order sum is wrong by 0.6
+to 1.1 because it contains the twin's pole (P/gap ≈ 0.9 to 1.1). Treating the two as a 2 × 2 block
 (`mode_tones.py front`) gives misses 0.671 (worse), 0.113 and 0.0905; the sign control (`--mutate=sign`, miss 1.416)
-exits 1, and so does the command itself at solution 3. The coupling product P is 0.089, 0.052 and 0.032 at k = 3, 6 and 10,
-about forty times (gap/2)², so the block's splitting √P (0.30, 0.23, 0.18) is not small against the front tone's own
-distance to L = 2 (0.26, 0.18, 0.11). The block treats only the twin: the other poles of the front tone's second-order sum are
-left in `rest`, and nothing shows the result is stable against them. So the miss falls by 39% at solution 6 and 21% at
-10, which is the size a mirror-twin coupling can give, and it rises at solution 3. Not settled.
+exits 1, and so does the command itself at solution 3. The coupling product P is 0.089, 0.052 and 0.032 at k = 3, 6 and
+10, about forty times (gap/2)², so the block's splitting √P (0.30, 0.23, 0.18) is not small against the front tone's own
+distance to L = 2 (0.26, 0.18, 0.11). The block treats only the twin: the other poles of the front tone's second-order
+sum are left in `rest`, and nothing shows the result is stable against them. So the miss falls by 39% at solution 6 and
+21% at 10, which is the size a mirror-twin coupling can give, and it rises at solution 3. Not settled.
 
 ## 8. What is wrong or open in other notes
 
