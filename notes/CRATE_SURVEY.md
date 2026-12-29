@@ -4,7 +4,7 @@ A survey of 2026-12-26. The crates are multidouble 10.6.0, multishoot 14.0.0 and
 ([multidouble](https://github.com/nmoinvaz/multidouble), [multishoot](https://github.com/nmoinvaz/multishoot),
 [multisolver](https://github.com/nmoinvaz/multisolver)). `hp` pins 10.5.1, 10.2.2 and 0.9.3, and the shooting solver of
 Reiterer and Trubowitz's equations (`solver/rt/shoot`, "rtshoot") pins 10.5.1, 14.0.0 and 0.11.0. Nothing in the crates
-was changed.
+was changed. Since 2026-12-29 `hp` is on multidouble 10.11.0, multishoot 15.0.0 and multisolver 0.12.0 (section 7).
 
 The C++ files named here are those of 645e0ec79.
 
@@ -253,7 +253,7 @@ last run.
 | 9 | rtshoot: several directions at once in the small matrix | about −5 % | guess: a quarter of a part that is 19 % | about 1 h of 23 h | 1 h | not now: saves what it costs |
 | 10 | solution 2's certificate in cosines and sines | about −30 % a sample | guess, from one matrix pass that was measured (−75.7 % in place of −55.1 %) | 0 h: running samples keep their program | 1.5 h and a review | not now; before the next certificate of this size |
 | 11 | series solver: long sums by fast Fourier products | about −20 % at J 2800 | guess, from counted operations | under 3 h | 2 h | not now; it matters from J 3000 up |
-| 12 | `hp` to the current crates | 0 % | no `hp` run is planned | 0 h | 0.1 h, then 2.5 h of waiting for CI | not now; with the next `hp` run (section 7) |
+| 12 | `hp` to the current crates | 0 % | no `hp` run is planned | 0 h | 0.1 h, then 2.5 h of waiting for CI | done on 2026-12-29 (section 7) |
 
 Rows 4, 6, 7, 8 and 9 belong in rtshoot, rows 1, 2, 3, 5 and 10 in this repository's `solver/inner_conv`. No crate needs
 a change for rows 1 to 8. Row 9 would be easier with a multishoot `Jvp` that takes several directions, and row 11's
@@ -287,6 +287,12 @@ not in their main: `perf/survey-lu` of multidouble and `feat/locate-signal` of m
   stay so.
 
 ## 7. hp's move to the current releases
+
+Done on 2026-12-29, to multidouble 10.11.0, multishoot 15.0.0 and multisolver 0.12.0. It took two lines in
+`hp/src/python.rs`, which only a check with `--features python` compiles: a stop reason (`Stop::Slow`) and a field of
+`GcrOpts`. The risk named at the end of this section does not reach `hp`: multisolver 0.11 changed refused steps under
+the floor rule only, and no caller in `hp` turns that rule on (`floor_cut` 0). The rest of this section is the survey's
+text of 2026-12-26.
 
 From multidouble 10.5.1, multishoot 10.2.2 and multisolver 0.9.3 to 10.6.0, 14.0.0 and 0.11.0.
 
