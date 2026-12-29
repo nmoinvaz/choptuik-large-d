@@ -142,8 +142,9 @@ mode. At large D and l these are grid states at the light cone.
   (`vector_waves_l64.csv`). The bar, 0.01, was first set at l = 24 and failed there. At l = 64 the iteration stops at
   its 60-step cap with residual 3×10⁻² at D = 3.2 and 3×10⁻³ at 3.3, and the three refinements agree to 0.003. The
   other growing rows have residuals of at most 6×10⁻⁵.
-- **Published rates at D = 4.** Martín-García and Gundlach, PRD 59, 064031 (1999), [gr-qc/9809059](https://arxiv.org/abs/gr-qc/9809059),
-  Table I, give the odd-parity perturbations of the D = 4 solution from another code in other variables (800 points):
+- **Published rates at D = 4.** Martín-García and Gundlach, PRD 59, 064031 (1999),
+  [gr-qc/9809059](https://arxiv.org/abs/gr-qc/9809059), Table I, give the odd-parity perturbations of the D = 4 solution
+  from another code in other variables (800 points):
 
   | l | κΔ, published | Re λ Δ, here | ωΔ/2π, published | Im λ Δ/2π, here |
   |---|---|---|---|---|
