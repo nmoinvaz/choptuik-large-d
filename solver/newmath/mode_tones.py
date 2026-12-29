@@ -25,6 +25,9 @@
                                                                 the highest solved tone of each solution (20: tone 19) and |lam'| u_s, u_s = theta0/beta of `leading`
     mode_tones.py turning mode_tones_lead_6.csv,mode_tones_lead_10.csv,mode_tones_lead_20.csv --out=mode_tones_turning.csv
                                                                 the root u_t of c0^2 = 4 lam' u of the leading curve for each tone and three rungs above the top
+    mode_tones.py front STATE --from=AVERAGED.csv [--J= --d=3]
+                                                                the front tone (the one with Im lam' nearest omega) of the averaged equation, with second-order
+                                                                perturbation and with its conjugate twin treated as a 2 x 2 block; L = 2 exactly is the target
     mode_tones.py steps TABLE,TABLE,... --merged=FILE --out=FILE
                                                                 the tables of `table` joined into one, and the step from each dot to the next (growth and
                                                                 frequency; solved, corrected, averaged) and how the step changes from rung to rung
@@ -37,6 +40,7 @@ The averaged equation keeps the harmonic 0 of c (its echo mean c0) and one harmo
     (lam' + 2 theta) chi = c0 Q,   (lam' + 1 + 2 theta) Q = 2 c0 chi_u,        L = 2 + lam' - i omega            (proof/A_all_modes_shift.md: shift by 2).
 The background c comes from the state's digits as text, at --prec bits, in balls: E = (Y Y)/2 and (1 - v)^2 c_v = a c E / 2 on the harmonics |mu| <= M + 1,
 as solver/inner_conv/mode_finite.py builds it in float64.  Needs python-flint; the eigenvalues are approximate (no enclosure)."""
+import cmath
 import csv
 import hashlib
 import math
@@ -509,6 +513,52 @@ def turning(leads, out):
         sys.exit("the argument of u_t does not turn at the top tone")
 
 
+def front(path, J, tol, D):
+    """the front tone (the averaged tone nearest Im lam' = omega) with its conjugate twin treated as a 2 x 2 block: the twin on harmonic -1 of
+    the echo has the rate lam_t + 2 i omega, a few hundredths from the front tone's, and the harmonic +-2 of c couples them"""
+    if KW.get("from"):
+        st = State(path)
+        c0, cd = background(st, J)
+        z = [complex(float(r["lam_re"]), float(r["lam_im"])) for r in csv.DictReader(open(KW["from"]))]
+    else:
+        st, c0, cd, z = averaged(path, J, tol, show=False)
+    n2 = 2 * (J + 1)
+    H = blocks(c0, st.a, J)
+    V = {d: blocks(cd[d], st.a, J, diag=False) for d in cd if 1 <= abs(d) <= D}
+    zf = min((x for x in z if x.real > -0.5 and x.imag > 1e-6), key=lambda x: abs(x.imag - st.wf))
+    eye = acb_mat(n2, n2)
+    for i in range(n2):
+        eye[i, i] = 1
+
+    def pair(z0):
+        Hs = H - eye * acb(z0.real + 1e-6, z0.imag)
+        Ht = Hs.transpose()
+        x = acb_mat(n2, 1, [acb(math.sin(1 + 7 * i), math.cos(2 + 3 * i)) for i in range(n2)])
+        y = acb_mat(n2, 1, [acb(math.cos(5 + 11 * i), math.sin(3 + 5 * i)) for i in range(n2)])
+        for _ in range(3):
+            x = Hs.solve(x, algorithm="approx")
+            y = Ht.solve(y, algorithm="approx")
+            x, y = x * (1 / sum((abs(x[i, 0]) ** 2 for i in range(n2)), arb(0)).sqrt()), y * (1 / sum((abs(y[i, 0]) ** 2 for i in range(n2)), arb(0)).sqrt())
+        yx = (y.transpose() * x)[0, 0]
+        return x, y, (y.transpose() * (H * x))[0, 0] / yx, yx
+
+    xf, yf, lf, ynf = pair(zf)
+    xt, yt, lt, ynt = pair(zf.conjugate())
+    w = st.w
+    dl = acb(0)
+    for d in V:
+        A = eye * (lf + acb(0, 2 * d) * w) - H
+        dl += (yf.transpose() * (V[-d] * A.solve(V[d] * xf, algorithm="approx")))[0, 0] / ynf
+    tw = acb(0, 2) * w
+    P = (yf.transpose() * (V[1] * xt))[0, 0] * (yt.transpose() * (V[-1] * xf))[0, 0] / (ynf * ynt)
+    a, b = cx(lf), cx(lt + tw)
+    P = -P if MUT == "sign" else P
+    r = cmath.sqrt(((a - b) / 2) ** 2 + cx(P))
+    two = min(((a + b) / 2 + r, (a + b) / 2 - r), key=lambda x: abs(x - a))
+    rest = cx(dl) - cx(P) / (a - b)
+    return st, zf, a, b, cx(P), cx(dl), two, rest
+
+
 def steps(tables, merged, out):
     rows = []
     for t in tables:
@@ -623,6 +673,14 @@ def main():
         ends(ARGS[1], KW["solved20"], KW["out"])
     elif cmd == "turning":
         turning(ARGS[1].split(","), KW["out"])
+    elif cmd == "front":
+        st, zf, a, b, P, dl, two, rest = front(ARGS[1], J, tol, int(KW.get("d", 3)))
+        w = st.wf
+        for name, v in (("averaged", a), ("second order (sum)", a + dl), ("2 x 2 block with the twin", two + rest)):
+            say(f"{name}: lam' {v.real:.5f} {v.imag:.5f}   L growth {2 + v.real:.5f}  Im L {v.imag - w:.5f}   miss against L = 2: {abs(v - complex(0, w)):.5f}")
+        say(f"twin rate {b.real:.5f} {b.imag:.5f}, gap {abs(a - b):.5f}, coupling product {abs(P):.5f}, second-order term {abs(dl):.5f}")
+        if abs(two + rest - complex(0, w)) >= abs(a - complex(0, w)):
+            sys.exit("the 2 x 2 block does not bring the front tone nearer L = 2")
     elif cmd == "steps":
         steps(ARGS[1].split(","), KW["merged"], KW["out"])
     elif cmd == "score":
