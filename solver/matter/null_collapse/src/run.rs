@@ -99,7 +99,8 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
     let mut hist: Vec<(f64, f64)> = Vec::new();
     let mut zeros = Vec::new();
     let mut mmax = 0.0f64;
-    let mut mbh;
+    let mut mbh = 0.0f64;
+    let mut ohist: Vec<f64> = Vec::new();
     let (mut steps, mut regrids) = (0usize, 0usize);
     let verdict;
     let mut prev: Option<(Vec<f64>, f64, Vec<f64>)> = None;
@@ -160,7 +161,9 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
         let m = (1..rs.len()).map(|i| rs[i] * a.phir[i].abs()).fold(0.0, f64::max);
         mmax = mmax.max(m);
         let ib = (0..rs.len()).max_by(|&i, &j| (1.0 - a.g[i]).total_cmp(&(1.0 - a.g[j]))).unwrap();
-        mbh = omg * rs[ib].powf(p.n - 1.0) / 2.0;
+        if omg.is_finite() {
+            mbh = omg * rs[ib].powf(p.n - 1.0) / 2.0;
+        }
         if let Some((pg, pdt, pp)) = &prev {
             let mut worst = 0.0f64;
             let mut scale = 0.0f64;
@@ -195,9 +198,12 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
             dumps.push((u, t));
         }
         if !(omg.is_finite() && m.is_finite() && st.phi.iter().all(|x| x.is_finite())) {
-            verdict = "undecided_nan";
+            let rising = ohist.len() >= 10 && ohist[ohist.len() - 1] >= 0.5 && ohist[ohist.len() - 1] > ohist[ohist.len() - 10];
+            verdict = if rising { "black_hole" } else { "undecided_nan" };
+            mbh = f64::NAN;
             break;
         }
+        ohist.push(omg);
         if omg >= p.bh {
             verdict = "black_hole";
             break;

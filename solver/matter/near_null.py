@@ -488,7 +488,7 @@ def gamma_fit(recs, pstar, lo=1e-8, hi=1e-3):
     x, y = [], []
     for r in recs:
         d = (r["p"] - pstar) / pstar
-        if r["verdict"] == "black_hole" and lo <= d <= hi:
+        if r["verdict"] == "black_hole" and lo <= d <= hi and np.isfinite(r["mbh"]):
             x.append(np.log(r["p"] - pstar))
             y.append(np.log(r["mbh"]))
     if len(x) < 4:
