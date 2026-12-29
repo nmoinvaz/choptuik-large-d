@@ -272,3 +272,5 @@ import DSS.ModeShiftODE
 import DSS.ModeShiftODE0
 import DSS.ModeShiftSmoothBack
 import DSS.ModeShiftConv
+import DSS.ModeShiftBack
+import DSS.ModeShiftNontriv
