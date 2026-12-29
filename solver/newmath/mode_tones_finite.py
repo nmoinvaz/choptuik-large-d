@@ -656,10 +656,173 @@ def check_cmd():
     bg.e = 0.0
     e_off = mean_sq(*classify(stack(bg, 6), bg.w, None)[1:])
     verdict("e changes the pair, solution 2 D 35.4278", abs(e_on[1] - e_off[1]) > 0.05, f"sq {e_on[1]:+.4f} with e, {e_off[1]:+.4f} with e = 0 (bound 0.05)")
+    rng = np.random.default_rng(7)
+    n, w = 7, 2.3
+    S = rng.normal(size=(n, n)) + 3 * np.eye(n)
+    lam = np.array([0.6 + 3.7j, 0.6 - 3.7j, 1.1 + 5.9j, 1.1 - 5.9j, 0.9 + 8.1j, 0.9 - 8.1j, 0.0 + 0j])
+    Si = np.linalg.inv(S)
+    H = S @ np.diag(lam) @ Si
+    E = lambda a, b, v: S @ (v * np.outer(np.eye(n)[a], np.eye(n)[b])) @ Si
+    Cp, Cm = E(0, 1, 0.31 + 0.1j), E(1, 0, 0.27 - 0.1j)
+    ex = np.linalg.eigvals(np.block([[H - 1j * w * np.eye(n), Cp], [Cm, H + 1j * w * np.eye(n)]]))
+    P, La, Lb = twin_block(sl.eig(H, left=True, right=True), lam[0], w, Cp, Cm)
+    miss = max(min(abs(ex + SHIFT - q)) for q in (La, Lb))
+    verdict("planted twin block", miss < 1e-9 and abs(P - (0.31 + 0.1j) * (0.27 - 0.1j)) < 1e-12, f"the two block eigenvalues are {miss:.1e} from the exact stack's (bound 1e-9), P {P:.6f}")
+    ms = np.arange(2, 6, dtype=float)
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    h = chain_h({int(m): 0.7 + 1.1 * m - 0.03 * m * m + 0.002 * m ** 3 for m in ms})
+    verdict("planted chain of dots", abs(h - (0.7 + 1.1 - 0.03 + 0.002)) < 1e-9, f"dot 1 from the cubic through dots 2 to 5: {h:.9f} against {0.7 + 1.1 - 0.03 + 0.002:.9f} (bound 1e-9)")
     if bad:
         say("FAILED: " + ", ".join(bad))
         sys.exit(1)
     say("all checks passed")
+
+
+TCOLS = ["solution", "D", "omega", "J", "gap_ref", "sq_avg", "P_Re", "P_Im", "sq_blk", "h0", "P0", "hb", "Pb", "sq_pt2", "sq_full", "n_dots", "h_chain", "sq_solved", "P_solved"]
+
+
+def chain_h(dots):
+    """Im of dot 1 from the polynomial in the dot number through the dots 2 and up (degree at most 3): {m: Im}"""
+    ms = sorted(m for m in dots if m >= 2)
+    if len(ms) < 2:
+        return None
+    deg = min(len(ms) - 1, 3)
+    import la
+    c = la.polyfit(np.array(ms[:deg + 1], float), np.array([dots[m] for m in ms[:deg + 1]]), deg)
+    return float(np.polyval(c, 1.0 if MUT != "chain" else 1.5))
+
+
+def rate_dots():
+    """{(solution, D text): {m: Im L}} of the kept solved rates of chain_finite_rates.csv"""
+    out = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "chain_finite_rates.csv"))):
+        if r["keep"] == "1":
+            out.setdefault((r["solution"], r["D"]), {})[int(r["m"])] = float(r["Im"])
+    return out
+
+
+def twin_block(eig, s, w, Cp, Cm):
+    """the 2 x 2 block of the tone s (family mu = 1, L = 2 + s - i w) and its conjugate twin conj(s) (family mu = -1) coupled through the harmonics +-2 of c: (V12 V21, the two L)"""
+    ev, vl, vr = eig
+    i = int(np.argmin(abs(ev - s)))
+    j = int(np.argmin(abs(ev - s.conjugate())))
+    v12 = (vl[:, i].conj() @ Cp @ vr[:, j]) / (vl[:, i].conj() @ vr[:, i])
+    v21 = (vl[:, j].conj() @ Cm @ vr[:, i]) / (vl[:, j].conj() @ vr[:, j])
+    if MUT == "twin":
+        v21 = -v21
+    d1, d2 = ev[i] - 1j * w, ev[j] + 1j * w
+    mid, half = (d1 + d2) / 2, np.sqrt(((d1 - d2) / 2) ** 2 + v12 * v21)
+    return v12 * v21, SHIFT + mid + half, SHIFT + mid - half
+
+
+def dots_avg(bg, w, nd):
+    """the first nd averaged dots in the order of Im L (growth above 2.05): [(b, Im of the block's pair, P)] with b = Im s - omega"""
+    tones = sorted([z for z in avg_tones(bg) if z.real > 0.05 and z.imag > w], key=lambda z: z.imag)[:nd]
+    if len(tones) < nd:
+        return None
+    eig = sl.eig(bg.H0(), left=True, right=True)
+    Cp, Cm = bg.coupling(2), bg.coupling(-2)
+    out = []
+    for z in tones:
+        P, La, Lb = twin_block(eig, z, w, Cp, Cm)
+        out.append((z.imag - w, abs(La.imag), P))
+    return out
+
+
+def chain_P(dd):
+    """(h0, P0, hb, Pb): Im of dot 1 from the polynomial through dots 2 and up (degree at most 3) of the tones alone and of the twin blocks, and h^2 - Im(dot 1)^2 of each"""
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    import la
+    nan = float("nan")
+    if len(dd) < 3:
+        return nan, nan, nan, nan
+    ms = np.arange(2, len(dd) + 1, dtype=float)
+    deg = min(len(ms) - 1, 3)
+    ex = lambda y: float(np.polyval(la.polyfit(ms[:deg + 1], np.array(y[:deg + 1]), deg), 1.0 if MUT != "chain" else 1.5))
+    h0, hb = ex([q[0] for q in dd[1:]]), ex([q[1] for q in dd[1:]])
+    return h0, h0 * h0 - dd[0][0] ** 2, hb, hb * hb - dd[0][1] ** 2
+
+
+def twin_cmd():
+    """the first pair of the averaged tone s alone (one harmonic, sq_avg = Im L^2), with its conjugate twin in a 2 x 2 block (P = V12 V21, sq_blk = sq_avg - P), the one-tone second order (sq_pt2)
+    and the full stack (sq_full), beside the solved P = h^2 - sq_solved of the chain of dots 2 and up (h = Im of dot 1 from the polynomial in the dot number)"""
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    d = os.path.expanduser(KW.get("states", "~/Source/out-fintones/states"))
+    sols = KW.get("solutions", "456").replace(",", "")
+    rd = rate_dots()
+    paths = {}
+    for k, ps in state_paths(d, sols).items():
+        for q in ps:
+            nm = os.path.basename(q)
+            paths[(k, "inf" if nm[0] == "n" else nm.split("_")[1][1:])] = q
+    rows = []
+    for r in csv.DictReader(open(KW.get("forecast", os.path.join(HERE, "mode_tones_finite_forecast.csv")))):
+        if r["solution"] not in sols or r["stack_kind"] != "pair" or float(r["dsq_J12"]) > float(KW.get("maxd", 1e-3)):
+            continue
+        J, w = int(r["J"]), float(r["omega"])
+        bg = Bg(paths[(r["solution"], r["D"])], J, "inf" if r["D"] == "inf" else r["D"])
+        ref = complex(float(r["stack_mean"]), abs(float(r["L1_Im"])))
+        want = [complex(ref.real - SHIFT, w + ref.imag), complex(ref.real - SHIFT, w - ref.imag)]
+        cand = [z for z in avg_tones(bg) if z.real > 0.05]
+        s1 = min(cand, key=lambda z: min(abs(z - q) for q in want), default=None)
+        gap = min(abs(s1 - q) for q in want) if s1 is not None else float("nan")
+        nan = float("nan")
+        nd = int(r["solution"]) - 1
+        dd = dots_avg(bg, w, nd)
+        if s1 is None or gap > 0.3 or dd is None:
+            P, La, Lb = complex(nan), complex(nan), complex(nan)
+            h0 = hb = P0 = Pb = nan
+        else:
+            P, La, Lb = dd[0][2], None, None
+            h0, P0, hb, Pb = chain_P(dd)
+        dots = rd.get((r["solution"], r["D"])) or {}
+        h = chain_h(dots) if len(dots) >= 3 else None
+        sqa = (s1.imag - w) ** 2 if s1 is not None else nan
+        rows.append(dict(solution=r["solution"], D=r["D"], omega=w, J=J, gap_ref=gap, sq_avg=sqa, P_Re=P.real, P_Im=P.imag, sq_blk=sqa - P.real if MUT != "sign" else sqa + P.real,
+                         h0=h0, P0=P0, hb=hb, Pb=Pb, sq_pt2=float(r["pt2_Im"]) ** 2, sq_full=float(r["stack_sq"]),
+                         n_dots=len([m for m in dots if m >= 2]) if h is not None else 0, h_chain=h if h is not None else nan, sq_solved=dots[1] ** 2 if h is not None and 1 in dots else nan,
+                         P_solved=h * h - dots[1] ** 2 if h is not None and 1 in dots else nan))
+        say(" ".join(f"{k} {v:.4f}" if isinstance(v, float) else f"{k} {v}" for k, v in rows[-1].items() if k != "omega"))
+    out = KW.get("out", os.path.join(HERE, "mode_tones_finite_twin.csv"))
+    with open(out, "w", newline="") as h:
+        wr = csv.DictWriter(h, TCOLS)
+        wr.writeheader()
+        for r in rows:
+            wr.writerow({k: (f"{v:.6f}" if isinstance(v, float) else v) for k, v in r.items()})
+    say(f"wrote {out}")
+
+
+DCOLS = ["solution", "D", "dot", "J", "b_avg", "b_blk", "P_Re", "P_Im", "h0", "P0", "hb", "Pb"]
+
+
+def twin_dots_cmd():
+    """the twin block of every averaged dot m = 1 .. k - 1 of the states given (--states=DIR, --solutions=, --J=): b = Im L of the tone alone, b_blk with the twin, P = V12 V21"""
+    d = os.path.expanduser(KW.get("states", "~/Source/out-fintones/states_inf"))
+    rows = []
+    for k in KW.get("solutions", "2,3,4,5,6,7,8,9,10").split(","):
+        q = os.path.join(d, f"n{k}.txt")
+        for J in (int(KW.get("J", 90)), int(KW.get("J", 90)) + 20):
+            bg = Bg(q, J, "inf")
+            dd = dots_avg(bg, bg.w, int(k) - 1)
+            if dd is not None:
+                break
+        if dd is None:
+            say(f"solution {k}: fewer than {int(k) - 1} converged dots at J {J}")
+            continue
+        ch = chain_P(dd)
+        for m, (b, bb, P) in enumerate(dd, 1):
+            rows.append(dict(solution=k, D="inf", dot=m, J=J, b_avg=b, b_blk=bb, P_Re=P.real, P_Im=P.imag, **(dict(zip(("h0", "P0", "hb", "Pb"), ch)) if m == 1 else {})))
+            say(f"solution {k} dot {m} J {J} b {b:.4f} b_blk {bb:.4f} P {P.real:+.4f}{P.imag:+.4f}i")
+    out = KW.get("out", os.path.join(HERE, "mode_tones_finite_twin_dots.csv"))
+    with open(out, "w", newline="") as h:
+        wr = csv.DictWriter(h, DCOLS)
+        wr.writeheader()
+        for r in rows:
+            wr.writerow({k: (f"{v:.6f}" if isinstance(v, float) else v) for k, v in r.items()})
+    for r in rows:
+        if r["dot"] == 1 and "h0" in r:
+            say(f"solution {r['solution']} chain: h0 {r['h0']:.4f} P0 {r['P0']:+.4f} | with the twin block h {r['hb']:.4f} P {r['Pb']:+.4f}")
+    say(f"wrote {out}")
 
 
 def main():
@@ -670,6 +833,10 @@ def main():
         forecast_cmd()
     elif cmd == "score":
         score_cmd()
+    elif cmd == "twin_dots":
+        twin_dots_cmd()
+    elif cmd == "twin":
+        twin_cmd()
     elif cmd == "check":
         check_cmd()
     elif cmd == "high":
