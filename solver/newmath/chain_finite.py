@@ -399,11 +399,78 @@ def forecast(targets, out=FORECAST):
     print("wrote", out)
 
 
+SVG = os.path.join(HERE, "chain_finite.svg")
+REPO_URL = "https://github.com/nmoinvaz/choptuik-large-d"
+
+
+def chains(rows):
+    """{(k, D string): [(m, Re, Im / omega)] in the order of m}"""
+    out = defaultdict(list)
+    for r in rows: out[(r["solution"], r["D"])].append((r["m"], r["Re"], r["Im"] / r["omega"]))
+    return {key: sorted(v) for key, v in out.items()}
+
+
+def plot():
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp")); sys.path.insert(0, HERE)
+    import data_graphs as G
+    import plot_period_all as PP
+    rows = load(); ch = chains(rows)
+    svg = G.Svg(1000, surface="#ffffff")
+    y = G.caption(svg, 16, 26, "The growing rates of one solution at several D", "Each dot is one rate of solution 5, plotted as its real part against its imaginary part in units of the echo frequency. A line joins the dots of one D. Black is D = infinity.")
+    k5 = sorted([key for key in ch if key[0] == 5], key=lambda t: -(math.inf if t[1] == "inf" else float(t[1])))
+    col = PP.ramp([float(i) for i in range(len(k5))])
+    X, Y = G.axes(svg, 70, y + 8, 860, 300, (1.85, 3.95), (-0.03, 0.92), "real part of the rate L (the growth rate)", "imaginary part of L / echo frequency")
+    for i, key in enumerate(k5):
+        c = G.INK if key[1] == "inf" else col[float(i)]
+        pts = ch[key]
+        svg.add(f'<polyline fill="none" stroke="{c}" stroke-width="1.4" stroke-opacity="0.6" points="' + " ".join(f"{X(a):.1f},{Y(b):.1f}" for _, a, b in pts) + '"/>')
+        for m, a, b in pts:
+            svg.add(f'<circle cx="{X(a):.1f}" cy="{Y(b):.1f}" r="6.5" fill="{c}" stroke="{G.SURFACE}" stroke-width="1.5"><title>solution 5, D {key[1]}, dot {m}: L = {a:.5f} + {b:.5f} omega i</title></circle>')
+        svg.text(X(pts[0][1]) - 10, Y(pts[0][2]) - 10 - 0 * i, "D " + ("infinity" if key[1] == "inf" else f"{float(key[1]):g}"), size=11, fill=c, anchor="end") if False else None
+    for i, key in enumerate(k5):
+        c = G.INK if key[1] == "inf" else col[float(i)]
+        lx, ly = 90 + 118 * i, y + 374
+        svg.add(f'<circle cx="{lx}" cy="{ly - 4}" r="6" fill="{c}"/>'); svg.text(lx + 12, ly, "D " + ("infinity" if key[1] == "inf" else f"{float(key[1]):g}"), size=12, fill=G.INK)
+    y2 = G.caption(svg, 16, y + 410, "The growing rates of solutions 2 to 5 at about one D", "Colored dots: D between 234 and 371 (D 371, 234, 334, 300 for solutions 2 to 5). Black dots: the same solutions at D = infinity.")
+    sol = {2: "371.121", 3: "234.315", 4: "333.878", 5: "300.0"}
+    cs = PP.ramp([2.0, 3.0, 4.0, 5.0])
+    X2, Y2 = G.axes(svg, 70, y2 + 8, 860, 300, (1.85, 3.95), (-0.03, 0.92), "real part of the rate L (the growth rate)", "imaginary part of L / echo frequency")
+    for k in sorted(sol):
+        for D, c, r, op in (("inf", G.INK, 4.0, 0.9), (sol[k], cs[float(k)], 6.5, 1.0)):
+            pts = ch[(k, D)]
+            svg.add(f'<polyline fill="none" stroke="{c}" stroke-width="1.4" stroke-opacity="0.5" points="' + " ".join(f"{X2(a):.1f},{Y2(b):.1f}" for _, a, b in pts) + '"/>')
+            for m, a, b in pts:
+                svg.add(f'<circle cx="{X2(a):.1f}" cy="{Y2(b):.1f}" r="{r}" fill="{c}" stroke="{G.SURFACE}" stroke-width="1.5"><title>solution {k}, D {D}, dot {m}: L = {a:.5f} + {b:.5f} omega i</title></circle>')
+        lx, ly = 90 + 150 * (k - 2), y2 + 374
+        svg.add(f'<circle cx="{lx}" cy="{ly - 4}" r="6" fill="{cs[float(k)]}"/>'); svg.text(lx + 12, ly, f"solution {k}", size=12, fill=G.INK)
+    y3 = G.caption(svg, 16, y2 + 410, "How far each rate is from its D = infinity value, times n = D - 2", "Circles: solution 3. Squares: solution 5. One color per dot, counted from the real rate (dot 0). A flat line is a rate that moves as 1/n.")
+    X3, Y3 = G.axes(svg, 70, y3 + 8, 860, 300, (40, 3500, "log"), (0, 140), "number of dimensions D", "n times the distance of the rate from D = infinity", xfmt=lambda v: f"{v:g}")
+    dcol = [G.SERIES[i] for i in range(5)]
+    for k, shape in ((3, "circle"), (5, "square")):
+        for m in range(k):
+            pts = []
+            for r in rows:
+                if r["solution"] == k and r["m"] == m and r["D"] != "inf":
+                    inf = [q for q in rows if q["solution"] == k and q["m"] == m and q["D"] == "inf"][0]
+                    pts.append((float(r["D"]), r["n"] * math.hypot(r["Re"] - inf["Re"], r["Im"] - inf["Im"]), r["D"]))
+            pts.sort()
+            svg.add(f'<polyline fill="none" stroke="{dcol[m]}" stroke-width="1.4" stroke-opacity="0.55" points="' + " ".join(f"{X3(a):.1f},{Y3(b):.1f}" for a, b, _ in pts) + '"/>')
+            for a, b, D in pts: G.marker(svg, shape, X3(a), Y3(b), dcol[m], f"solution {k}, dot {m}, D {D}: n |L - L_inf| = {b:.3f}")
+    for m in range(5):
+        lx, ly = 90 + 120 * m, y3 + 374
+        svg.add(f'<circle cx="{lx}" cy="{ly - 4}" r="6" fill="{dcol[m]}"/>'); svg.text(lx + 12, ly, f"dot {m}", size=12, fill=G.INK)
+    h = G.footnote(svg, ["chain_finite.py, chain_finite_rates.csv (mode_finite.csv rates, folded by the mirror)"], None, [], y3 + 410, REPO_URL)
+    open(SVG, "w").write(svg.finish(h)); print("wrote", SVG)
+    for key in k5: print("solution 5 D", key[1], " ".join(f"({a:.4f}, {b:.4f})" for _, a, b in ch[key]))
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     sys.path.insert(0, os.path.join(HERE, "..", "proof"))
     if cmd == "compare":
         compare(os.path.join(HERE, "chain_finite_compare.csv") if not MUT else None); sys.exit(0)
+    if cmd == "plot":
+        plot(); sys.exit(0)
     if cmd == "forecast":
         forecast([(int(a.split(":")[0]), a.split(":")[1]) for a in ARGS[1:]]); sys.exit(0)
     if cmd == "powers":
