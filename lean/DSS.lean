@@ -279,3 +279,4 @@ import DSS.ModeShiftReact
 import DSS.ModeShiftTri
 import DSS.ModeShiftSurj
 import DSS.ModeShiftSurj2
+import DSS.ModeShiftSurj3
