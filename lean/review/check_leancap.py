@@ -26,6 +26,7 @@ import re
 import sys
 import textwrap
 import types
+from fractions import Fraction
 from pathlib import Path
 
 MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
@@ -218,6 +219,15 @@ def check_box5(dirname):
         global RT
         RT = r
         check_nodes(vs, f"box 5, r {r:g}")
+    import json
+    om = [Fraction(v) for v in json.load(open(ROOT / "solver" / "inner_conv" / "data" / "nk_box5.json"))["w"]]
+    floor = float(abs(om[0]) - sum(abs(v) for v in om[1:]))
+    wmin = min(v["w0"] for v in vs)
+    ex = extremes(vs); Cx, xx = program_C(ex)
+    ex_floor = dict(ex, w0=floor)
+    r = lean_side(ex_floor, xx, ext=ex_floor)
+    print(f"     box 5: floor om = {floor:.9f} (the Lean's wlow at most), min over the nodes of w0/k = {wmin:.9f}; at g.w = floor the threshold is {r['thr'] / Cx:.9f} of C at the extremes")
+    check("nodes (box 5): the Lean's htest holds at g.w = floor om, below the nodes' w0/k", r is not None and r["test"] and floor <= wmin, f"floor {floor:.9f} <= {wmin:.9f}")
 
 
 # ---------------------------------------------------------------- point

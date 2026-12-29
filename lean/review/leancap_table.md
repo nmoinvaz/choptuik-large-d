@@ -11,13 +11,14 @@ ten norms `n`; per box the ellipse's `B`), `nk_box_extra.json` (center distances
 
 1. **`C` is the program's maximum over the nodes, the Lean needs it at the box-wide extremes (NOT closed).** `join` (nk_box.py:170) takes `C = max_i curvature(r, XA_i, n_i, w0_i, e_i)`, each node with its own
    `XA`, ten norms, `w0` and `e`. `hcurv_of_nodes6` has one `g`: `hgY … hgE` ask `g ≥ n.fld` (the box's norms, maxima over the nodes), `hemax` asks `e ≤ g.e` for all of the box, `hgw` asks `g.w = wlow`
-   (a minimum), `XA = n.ell.XA` (a maximum). `S(t) = k(t) G(t)` is a series whose coefficients are polynomials with nonnegative coefficients in these numbers, so the Lean's `harith` threshold (a remainder `Σ_{k≥2} s_k t^k`) is at least every node's, and is above the maximum when the nodes differ. On the 61 stored samples of
+   (a minimum, and `wlow ≤ floor om = |om₀| − Σ|om_k|`, below the nodes' `w0/k`: box 5, 3.690977 against 3.690998, which raises the threshold by 3e-6, inside the margin of the stored `C`), `XA = n.ell.XA` (a maximum). `S(t) = k(t) G(t)` is a series whose coefficients are polynomials with nonnegative coefficients in these numbers, so the Lean's `harith` threshold (a remainder `Σ_{k≥2} s_k t^k`) is at least every node's, and is above the maximum when the nodes differ. On the 61 stored samples of
    box 5 (the run of `nk_box5.json`, code 127a62bd8, samples `s61_<i>.npz` in the folder `inbox5/box5` of the sprite that ran it; `check_leancap.py --box5=DIR`): the program's `C` is 7.9812e8 and the threshold at the extremes 8.1552e8, **+2.18%** (r = 1e-11 and 1e-8
    alike); on 8 planted nodes that differ by up to 1% it is +0.70%. A `C` taken from the program as it is does not satisfy `harith` (the stored `C` is the printed value plus one unit of its last digit, `gen_nk_numbers.py`: 0.1% to 1%, below the 2.18%). Fix, in the program (`join`), one call at the extremes (on the data it is above every node's: checked in `check_leancap.py`, `nodes`):
    ```diff
    -        for v in f: C = top(C, p.curvature(r, float(v["XA"]), dict(zip(names, map(float, v["n"]))), float(v["w0"]), float(v["e"]))[0])
    +        ext = {k: top(*[float(v["n"][i]) for v in f]) for i, k in enumerate(names)}
-   +        C = p.curvature(r, top(*[float(v["XA"]) for v in f]), ext, min(float(v["w0"]) for v in f), top(*[float(v["e"]) for v in f]))[0]
+   +        wl = min(min(float(v["w0"]) for v in f), float(abs(om[0]) - sum(abs(v) for v in om[1:])))          # the Lean's wlow <= floor om, om as in the last line of join
+   +        C = p.curvature(r, top(*[float(v["XA"]) for v in f]), ext, wl, top(*[float(v["e"]) for v in f]))[0]
    ```
    The Lean side would need `g`, `Gn`, `D` per node and the norms of the center at node `i` rather than the box's (`node_at_center` ends with `FldCover`, which hides the node's own `growOut`): not done.
 2. **The node rows are computed without the margin `R′`.** `hy` and `hw` ask `y1, w1 ≥ (move of the center over the cell) + R′`, with `R′ > t ≥ r` and `t = r₂` the radius of `curvature` (0.02 at the least on box 5, the lower end of its search).
