@@ -186,15 +186,30 @@ def log_lines(path, cache=None):
     """D, n, w, the cone's x_h(theta_g), and E, c, u on the G lines of an npz of log_colloc.py (read with solver/cauchy/ball_slice.py's LogLines, 50 s a state, kept in CACHE/NAME.npz)"""
     c = os.path.join(cache, os.path.basename(path)) if cache else None
     if c and os.path.exists(c):
-        z = np.load(c); return {k: z[k] for k in z.files}
+        z = np.load(c)
+        if "degs" in z.files:
+            return {k: z[k] for k in z.files}
     keep = sys.argv; sys.argv = sys.argv[:1]
     sys.path[:0] = [os.path.join(HERE, "..", "cauchy"), os.path.join(HERE, "..", "inner_conv")]
     try:
+        import log_colloc as LC
         import ball_slice as BS
     finally:
         sys.argv = keep
-    D = float(np.load(path, allow_pickle=True)["D"]); Ln = BS.LogLines(path, D)
-    d = dict(D=D, n=Ln.n, w=Ln.w, xh=Ln.xh, u=Ln.u, E=Ln.E, c=Ln.c)
+    orig = LC.load
+
+    def load(p, make=None):
+        q = np.load(p)
+        if "degrees" in q and "+" in str(q["degrees"]):
+            import log_chain as CH
+            return orig(p, make=CH.Pieces)
+        return orig(p, make=make) if make else orig(p)
+    LC.load = load
+    try:
+        q = np.load(path); D = float(q["D"]); Ln = BS.LogLines(path, D); degs = LC.split(str(q["degrees"]) if "degrees" in q else int(q["N"]))
+    finally:
+        LC.load = orig
+    d = dict(D=D, n=Ln.n, w=Ln.w, xh=Ln.xh, u=Ln.u, E=Ln.E, c=Ln.c, degs=np.array(degs))
     if c:
         os.makedirs(cache, exist_ok=True); np.savez(c, **d)
     return d
@@ -230,14 +245,23 @@ def cmd_samplelog():
     nq = int(KW.get("Nq", 160)); os.makedirs(KW["out"], exist_ok=True)
     for f in ARGS[1:]:
         d = log_lines(f, KW.get("cache")); n, w, xh, u, E, c = (d[k] for k in ("n", "w", "xh", "u", "E", "c")); G, N1 = u.shape; n = float(n); w = float(w); h = xh ** 2 / n
-        yk = -np.cos(np.pi * np.arange(N1) / (N1 - 1)); cu, cE, cC = cheb_coef(u), cheb_coef(E), cheb_coef(c)
+        degs = [int(v) for v in d["degs"]]; assert sum(degs) + 1 == N1, "the pieces do not add up to the nodes"; org = np.cumsum([0] + degs[:-1])
+        assert (u[:, -1] >= h * (1 + 1e-12)).all(), f"a line ends before its cone (u_end {u[:, -1].min():.4g}, h {h.max():.4g})"
         xs = np.sqrt((1 - np.cos(np.pi * np.arange(nq + 1) / nq)) / 2); Ex, Cx, dEx = (np.zeros((nq + 1, G)) for _ in range(3))
+        pc = []
+        for o, k in zip(org, degs):
+            sl = slice(o, o + k + 1); pc.append((o, k, -np.cos(np.pi * np.arange(k + 1) / k), cheb_coef(u[:, sl]), cheb_coef(E[:, sl]), cheb_coef(c[:, sl])))
         for g in range(G):
-            ut = xs ** 2 * h[g]; y = np.interp(ut, u[g], yk); du = C.chebder(cu[g])
-            for _ in range(8):
-                y = np.clip(y - (C.chebval(y, cu[g]) - ut) / C.chebval(y, du), -1, 1)
-            assert np.abs(C.chebval(y, cu[g]) - ut).max() < 1e-13 * max(1.0, ut.max()), f"line {g}: the radial map is not inverted"
-            Ex[:, g], Cx[:, g] = C.chebval(y, cE[g]), C.chebval(y, cC[g]); dEx[:, g] = C.chebval(y, C.chebder(cE[g])) / C.chebval(y, du) * 2 * xs * h[g]
+            ut = xs ** 2 * h[g]; j = np.clip(np.searchsorted(u[g, org], ut, side="right") - 1, 0, len(degs) - 1)
+            for q, (o, k, yk, cu, cE, cC) in enumerate(pc):
+                m = j == q
+                if not m.any():
+                    continue
+                y = np.interp(ut[m], u[g, o:o + k + 1], yk); du = C.chebder(cu[g])
+                for _ in range(8):
+                    y = np.clip(y - (C.chebval(y, cu[g]) - ut[m]) / C.chebval(y, du), -1, 1)
+                assert np.abs(C.chebval(y, cu[g]) - ut[m]).max() < 1e-13 * max(1.0, ut.max()), f"line {g}, piece {q}: the radial map is not inverted"
+                Ex[m, g], Cx[m, g] = C.chebval(y, cE[g]), C.chebval(y, cC[g]); dEx[m, g] = C.chebval(y, C.chebder(cE[g])) / C.chebval(y, du) * 2 * xs[m] * h[g]
         PE, PC, PD, PX = (np.fft.fft(v, axis=-1) / G for v in (Ex, Cx, dEx, xh[None, :]))
         over = int(KW.get("over", 1)); th_hp = np.pi * np.arange(G * over) / (G * over); th = th_hp.copy()
         for _ in range(60):
