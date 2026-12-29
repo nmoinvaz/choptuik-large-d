@@ -250,6 +250,18 @@ impl Scheme {
     }
 }
 
+/// f_r at the nodes by the five-point formulas the scheme uses
+pub fn phir_nodes(r: &[f64], phi: &[f64]) -> Vec<f64> {
+    let m = r.len();
+    (0..m)
+        .map(|i| {
+            let s = i.saturating_sub(2).min(m - 5);
+            let d = deriv5(&r[s..s + 5], i - s);
+            (0..5).map(|j| d[j] * phi[s + j]).sum()
+        })
+        .collect()
+}
+
 /// 8-point Lagrange interpolation of f given on the increasing nodes x at the points t
 pub fn interp8(x: &[f64], f: &[f64], t: &[f64]) -> Vec<f64> {
     let m = x.len();

@@ -4,7 +4,7 @@ use std::{env, fs, process};
 fn usage() -> ! {
     eprintln!(
         "usage: null_collapse DATA.txt OUT.csv [--cfl X] [--umax X] [--nzero K] [--grid N] [--every K]\n\
-         \x20      [--bh X] [--disp X] [--rmin X] [--maxsteps K] [--eps X] [--dp P]\n\
+         \x20      [--bh X] [--disp X] [--rmin X] [--maxsteps K] [--eps X] [--dp P] [--adapt N] [--theta X] [--trig X]\n\
          DATA.txt: lines '# n 10' (key value), then rows 'r phi' with r increasing and r[0] = 0"
     );
     process::exit(2)
@@ -50,6 +50,9 @@ fn main() {
         rmin: 1e-9,
         maxsteps: usize::MAX,
         eps: 1.0,
+        adapt: 0.0,
+        theta: 0.1,
+        trig: 1.6,
         dp: 6,
         dump: Vec::new(),
     };
@@ -68,6 +71,9 @@ fn main() {
             "--rmin" => p.rmin = x,
             "--maxsteps" => p.maxsteps = x as usize,
             "--eps" => p.eps = x,
+            "--adapt" => p.adapt = x,
+            "--theta" => p.theta = x,
+            "--trig" => p.trig = x,
             "--dp" => p.dp = x as usize,
             "--dump" => p.dump.push(x),
             _ => usage(),
@@ -84,6 +90,7 @@ fn main() {
     let zs: Vec<String> = out.zeros.iter().map(|z| format!("{z:.15e}")).collect();
     println!("verdict {}", out.verdict);
     println!("u {:.15e}", out.u);
+    println!("mbh {:.15e}", out.mbh);
     println!("steps {} regrids {}", out.steps, out.regrids);
     println!("zeros {}", zs.join(" "));
 }

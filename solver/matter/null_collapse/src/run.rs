@@ -1,4 +1,4 @@
-use crate::cone::{interp8, Scheme, State, Work};
+use crate::cone::{interp8, phir_nodes, Scheme, State, Work};
 use std::fmt::Write as _;
 
 pub struct Params {
@@ -17,6 +17,12 @@ pub struct Params {
     pub maxsteps: usize,
     pub eps: f64,
     pub dp: usize,
+    /// nodes per e-fold of radius for the geometric grid; 0 keeps a uniform grid
+    pub adapt: f64,
+    /// a feature counts when |r f_r| reaches this fraction of its maximum
+    pub theta: f64,
+    /// regrid when a cell is this many times the wanted size
+    pub trig: f64,
     /// write the fields at the first step at or after each of these u
     pub dump: Vec<f64>,
 }
@@ -25,6 +31,7 @@ pub struct Out {
     pub rows: String,
     pub zeros: Vec<f64>,
     pub verdict: &'static str,
+    pub mbh: f64,
     pub u: f64,
     pub steps: usize,
     pub regrids: usize,
@@ -59,6 +66,28 @@ fn cubic_zero(t: &[f64; 4], f: &[f64; 4]) -> f64 {
     0.5 * (lo + hi)
 }
 
+/// radius of the innermost feature of the profile: first r where |r f_r| reaches theta of its maximum
+fn feature_scale(r: &[f64], phi: &[f64], theta: f64) -> f64 {
+    let fr = phir_nodes(r, phi);
+    let psi: Vec<f64> = r.iter().zip(&fr).map(|(x, d)| (x * d).abs()).collect();
+    let top = psi.iter().cloned().fold(0.0, f64::max);
+    for i in 1..r.len() {
+        if psi[i] >= theta * top {
+            let t = (theta * top - psi[i - 1]) / (psi[i] - psi[i - 1]);
+            return r[i - 1] + t.clamp(0.0, 1.0) * (r[i] - r[i - 1]);
+        }
+    }
+    *r.last().unwrap()
+}
+
+/// geometric nodes s((1 + 1/N)^j - 1) from 0 to edge, with edge hit exactly
+fn geometric(s: f64, edge: f64, n: f64) -> Vec<f64> {
+    let x = 1.0 + edge / s;
+    let j = (x.ln() / (1.0 + 1.0 / n).ln()).ceil().max(8.0) as usize;
+    let q = x.powf(1.0 / j as f64);
+    (0..=j).map(|k| if k == j { edge } else { s * (q.powi(k as i32) - 1.0) }).collect()
+}
+
 /// data: nodes r (r[0] = 0, increasing) and the field there
 pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
     let sch = Scheme::new(p.n, p.eps, p.dp);
@@ -70,6 +99,7 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
     let mut hist: Vec<(f64, f64)> = Vec::new();
     let mut zeros = Vec::new();
     let mut mmax = 0.0f64;
+    let mut mbh = 0.0f64;
     let (mut steps, mut regrids) = (0usize, 0usize);
     let verdict;
     let mut prev: Option<(Vec<f64>, f64, Vec<f64>)> = None;
@@ -84,7 +114,25 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
             st.phi.remove(1);
             changed = true;
         }
-        if st.r.len() <= p.grid / 2 + 1 {
+        if p.adapt > 0.0 {
+            let s = feature_scale(&st.r, &st.phi, p.theta);
+            let worst = (0..st.r.len() - 1)
+                .map(|i| (st.r[i + 1] - st.r[i]) * p.adapt / (s + st.r[i]))
+                .fold(0.0, f64::max);
+            if worst > p.trig || regrids == 0 {
+                let phi00 = st.phi[0];
+                let edge = *st.r.last().unwrap();
+                let rn = geometric(s, edge, p.adapt);
+                let shifted: Vec<f64> = st.phi.iter().map(|x| x - phi00).collect();
+                let mut pn = interp8(&st.r, &shifted, &rn);
+                pn.iter_mut().for_each(|x| *x += phi00);
+                st.r = rn;
+                st.phi = pn;
+                regrids += 1;
+                changed = true;
+            }
+        }
+        if p.adapt <= 0.0 && st.r.len() <= p.grid / 2 + 1 {
             let phi00 = st.phi[0];
             let nn = p.grid;
             let edge = *st.r.last().unwrap();
@@ -111,6 +159,7 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
         let omg = a.g.iter().map(|g| 1.0 - g).fold(f64::NEG_INFINITY, f64::max);
         let m = (1..rs.len()).map(|i| rs[i] * a.phir[i].abs()).fold(0.0, f64::max);
         mmax = mmax.max(m);
+        mbh = (1..rs.len()).map(|i| (1.0 - a.g[i]) * rs[i].powf(p.n - 1.0) / 2.0).fold(0.0, f64::max);
         if let Some((pg, pdt, pp)) = &prev {
             let mut worst = 0.0f64;
             let mut scale = 0.0f64;
@@ -165,5 +214,5 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
             break;
         }
     }
-    Out { rows, zeros, verdict, u: st.u, steps, regrids, dumps }
+    Out { rows, zeros, verdict, mbh, u: st.u, steps, regrids, dumps }
 }

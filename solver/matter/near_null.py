@@ -17,6 +17,7 @@ R_ur is then the wave equation times f_r. On a cone the first three are ordinary
 center, with no boundary condition, so the cone's inner part does not depend on the data outside it.
 """
 import os
+import subprocess
 import sys
 import numpy as np
 import sympy as sp
@@ -341,6 +342,81 @@ def cone_main(args):
     write_data(out, 10.0, r, phi, source=name, R1=R1, S=S, delta=P.delta, tau0=tau0, K=K, xe=opts["xe"],
                win=opts["win"], E=opts["E"], p=opts["p"], bump=opts["bump"])
     print("R1 %.12g S %.12g edge %.12g" % (R1, S, r[-1]))
+
+
+BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "null_collapse", "target", "release", "null_collapse")
+SHORT = {"black_hole": "bh", "dispersed": "dis"}
+
+
+def parse_out(text):
+    """verdict, u, mbh, steps, regrids and the zeros from the program's stdout"""
+    d = {"zeros": []}
+    for line in text.splitlines():
+        t = line.split()
+        if not t:
+            continue
+        if t[0] == "verdict":
+            d["verdict"] = t[1]
+        elif t[0] in ("u", "mbh"):
+            d[t[0]] = float(t[1])
+        elif t[0] == "steps":
+            d["steps"], d["regrids"] = int(t[1]), int(t[3])
+        elif t[0] == "zeros":
+            d["zeros"] = [float(x) for x in t[1:]]
+    return d
+
+
+def run_cone(data, tag, workdir, **flags):
+    """runs the cone program on a data file, returns the parsed output; flags become --name value"""
+    csv = os.path.join(workdir, tag + ".csv")
+    cmd = [BIN, data, csv]
+    for k, v in flags.items():
+        cmd += ["--" + k, repr(v) if isinstance(v, float) else str(v)]
+    res = subprocess.run(["nice", "-n", "10"] + cmd, capture_output=True, text=True, check=True)
+    d = parse_out(res.stdout)
+    d["csv"] = csv
+    return d
+
+
+def gauss_data(path, n, amp, K=4000, L=3.0, r0=1.0):
+    r = np.linspace(0.0, L, K + 1)
+    write_data(path, n, r, amp * np.exp(-((r / r0) ** 2)))
+
+
+def half_periods(zeros):
+    """Delta from consecutive zero intervals: Delta = 2 ln(interval_k / interval_k+1)"""
+    z = np.asarray(zeros)
+    iv = np.diff(z)
+    return list(2.0 * np.log(iv[:-1] / iv[1:]))
+
+
+def ksect(f, lo, hi, procs, tol, maxit, log=None):
+    """f(p) -> 'bh' or 'dis' or None; f(lo) and f(hi) differ. Splits [lo, hi] into procs + 1 parts per round
+    and keeps the part where the verdict changes. Returns the final bracket and the per-run records."""
+    from concurrent.futures import ThreadPoolExecutor
+    recs = []
+    flo, fhi = f(lo), f(hi)
+    recs += [(lo, flo), (hi, fhi)]
+    assert flo != fhi and flo in ("bh", "dis") and fhi in ("bh", "dis"), (flo, fhi)
+    for _ in range(maxit):
+        if abs(hi - lo) <= tol * max(abs(lo), abs(hi)):
+            break
+        pts = [lo + (hi - lo) * k / (procs + 1) for k in range(1, procs + 1)]
+        with ThreadPoolExecutor(procs) as ex:
+            res = list(ex.map(f, pts))
+        recs += list(zip(pts, res))
+        seq = [(lo, flo)] + list(zip(pts, res)) + [(hi, fhi)]
+        nxt = None
+        for (p1, v1), (p2, v2) in zip(seq, seq[1:]):
+            if v1 in ("bh", "dis") and v2 in ("bh", "dis") and v1 != v2:
+                nxt = (p1, v1, p2, v2)
+                break
+        if nxt is None:
+            break
+        lo, flo, hi, fhi = nxt
+        if log:
+            log(lo, hi)
+    return lo, hi, flo, fhi, recs
 
 
 if __name__ == "__main__":
