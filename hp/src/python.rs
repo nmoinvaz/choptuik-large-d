@@ -255,7 +255,7 @@ macro_rules! od_sizes {
         let me: &mut dyn std::any::Any = $me;
         if let Some($c) = me.downcast_mut::<Ctx<4>>() {
             $c.mutate = $mutate;
-            // reset on a panic too (series_split's fast form asserts its exactness), then unwind as before
+            // reset on a panic too (a fast product of the series asserts its exactness), then unwind as before
             let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
             $c.mutate = 0;
             r.unwrap_or_else(|p| std::panic::resume_unwind(p))
@@ -2116,13 +2116,11 @@ impl Solver {
     /// when given, which returns the b to solve (the held rows, a perturbation), and is solved by the octo-double LU of
     /// the last newton_o (as olu_solve), which must have been taken at z0. Returns the eight-part tuples z_1..z_n.
     /// mutate: Ctx::mutate for the call (model::JET_MUT_AT_KEEP, the control). split: the horizon series' form
-    /// (Ctx::series_split; 0, the default, as before; 1, model::SPLIT_MIDDLE, each Cauchy sum's middle terms formed
-    /// ahead of the order, in parallel, the same sums in another order, so other bits at most at the octo-double
-    /// rounding, hp/series_split_check.py; 2, model::SPLIT_FAST, those middle terms by the block-scaled exact products
-    /// of multidouble's series module, other bits at about the octo-double rounding). tangent_from: the orders from it on formed
-    /// once and moved by their tangents (multishoot's JetSession::tangent_from; JET_MUT_TANGENT_KEEP = 28 its
-    /// control), which agree with the series formed twice to rounding rather than bit for bit; None forms every order
-    /// twice. M = 32 only.
+    /// (Ctx::series_split; 0, the default, each Cauchy sum term by term; 1 or 2, the same form, model::SPLIT_MIDDLE,
+    /// each sum's middle terms formed ahead of the order by fast exact products, other bits at about the octo-double
+    /// rounding, hp/series_split_check.py). tangent_from: the orders from it on formed once and moved by their tangents
+    /// (multishoot's JetSession::tangent_from; JET_MUT_TANGENT_KEEP = 28 its control), which agree with the series
+    /// formed twice to rounding rather than bit for bit; None forms every order twice. M = 32 only.
     #[pyo3(signature = (z0, n, rhs=None, mutate=0, split=0, tangent_from=None))]
     #[allow(clippy::too_many_arguments)]
     fn series_o<'py>(
@@ -2135,13 +2133,10 @@ impl Solver {
         split: u8,
         tangent_from: Option<usize>,
     ) -> PyResult<Vec<T8<'py>>> {
-        if split > model::SPLIT_FAST {
-            return Err(PyValueError::new_err(format!(
-                "split must be 0, {} or {}, not {split}",
-                model::SPLIT_MIDDLE,
-                model::SPLIT_FAST
-            )));
+        if split > 2 {
+            return Err(PyValueError::new_err(format!("split must be 0, 1 or 2, not {split}")));
         }
+        let split = split.min(model::SPLIT_MIDDLE);
         let l = self.api.len();
         let z0 = parts8(&z0, l)?;
         let lu = self.olu.as_ref().map(|o| &o.lu).ok_or_else(|| PyValueError::new_err("no octo-double LU (call newton_o at z0 first)"))?;

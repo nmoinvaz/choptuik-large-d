@@ -394,7 +394,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `hp/proto/` | 6 | f64 prototype of the high-precision solver's building blocks (checks the recursions before the Rust port). |
 | `hp/python/hpkernel/` | 2 | Driver for the double-double solver: set-up (grid, d/dtheta, phase row), seeds from the f64 solutions, Newton. |
 | `hp/review/` | 10 | Review RV2: audit of hp/data/delta_dd.csv against the run files it is built from. |
-| `hp/src/` | 24 | Double-double DSS solver kernel. |
+| `hp/src/` | 23 | Double-double DSS solver kernel. |
 | `hp/trackb2/` | 45 | B2's real problem (no manufactured source) solved by plain Newton from a stored full solve resampled to M 8 (stored_start.py), #1154 step 0 … |
 | `lean/review/` | 76 | Reads the output of `lean MustFail_*.lean` and reports each `wrong_` theorem without an error, and errors that are not from a wrong statement (unknown … |
 | `lean/tools/` | 5 | Write a Krawczyk instance as a Lean file of exact rationals for DSS/Krawczyk.lean (#1077). |

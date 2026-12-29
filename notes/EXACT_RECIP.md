@@ -41,8 +41,8 @@ With the flag off, `mul_recip` returns `x.muls(recip_int(k))`, the expression th
 `recip_int(k)` is 1/k's nearest double-double at every k from 1 to 4096 (`recip_tests`), so the flag changes nothing
 in the double-double and f64 lanes. It changes the quad- and octo-double lanes, at every k that is not a power of two.
 
-The flag covers the three products by 1/(k + 1) per order of the horizon series (c, a and m), in its three forms:
-`horizon_series`, `horizon_series_at` and `series_split`'s split form. These factors keep their double-double values
+The flag covers the three products by 1/(k + 1) per order of the horizon series (c, a and m), in `horizon_series` and in
+`horizon_series_at` with either form of its sums (`Ctx::series_split`). These factors keep their double-double values
 in every lane, flag or not:
 - the centre series: (n − 1)/k from `recip_int(k)`, 1/(k + n − 1) and the inverse determinant of its 2×2 solve;
 - the Taylor recursion: 1/(k + 1), and 1/(x₀ (k + 1)) as the double-double 1/x₀ times `recip_int(k + 1)`;
