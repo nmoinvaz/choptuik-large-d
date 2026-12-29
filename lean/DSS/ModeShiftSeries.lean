@@ -241,6 +241,31 @@ theorem volterra (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R�
     exact Prod.ext (PowerSeries.ext fun n => by simp [(main n).1])
       (PowerSeries.ext fun n => by simp [(main n).2])
 
+/-- The change of scale on series: T on each coefficient. -/
+def Sr (B : Base K R) : R⟦X⟧ →ₐ[K] R⟦X⟧ := mapAlgHom B.T
+
+@[simp] theorem coeff_Sr (B : Base K R) (x : R⟦X⟧) (n : ℕ) : coeff n (Sr B x) = B.T (coeff n x) := by
+  simp [Sr, mapAlgHom_apply, coeff_map]
+
+/-- The value at z = 0. -/
+def evA : R⟦X⟧ →ₐ[K] R :=
+  { (constantCoeff : R⟦X⟧ →+* R) with
+    commutes' := fun r => by simp [PowerSeries.algebraMap_apply] }
+
+@[simp] theorem evA_apply (x : R⟦X⟧) : evA (K := K) x = coeff 0 x := by
+  simp [evA, coeff_zero_eq_constantCoeff_apply]
+
+theorem Tz_Sr (B : Base K R) (x : R⟦X⟧) : Tz B (Sr B x) = Sr B (Tz B x) := by
+  ext n
+  simp [coeff_Tz, B.d_T, map_ofNat]
+
+theorem ds_Sr (B : Base K R) (x : R⟦X⟧) : ds B (Sr B x) = (B.ℓ * B.ℓ) • Sr B (ds B x) := by
+  ext n
+  rw [coeff_ds, coeff_Sr, coeff_smul, coeff_Sr, coeff_ds]
+  have h : (B.ℓ • B.T B.e) * (B.ℓ • B.T B.e) = B.e * B.e := by rw [B.T_e]
+  simp only [map_mul, map_add, _root_.map_natCast, map_one, Algebra.smul_def] at h ⊢
+  linear_combination (-(B.T (coeff (n + 1) x) * ((n : R) + 1))) * h
+
 end
 
 end DSS.ModeShift.Series
