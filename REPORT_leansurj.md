@@ -13,8 +13,9 @@ with `g(0) = 0` and `ρ2(p, g) = 0`. So `u ↦ (Φ u, g(Φ u))` is a bijection o
 The sketch holds with three corrections.
 
 * The condition on `ν` is not `ν ≠ 1`. The lowest coefficient of `Φ` at level `n` is `ξ_n²` with
-  `ξ_n w = a₀ (∂_τ w − 2 n w)`, and `ξ_n` is a bijection of generalized eigenspaces in two stages: `ν ≠ ℓ^(2n)` and `ν ≠ ℓ^(2n+1)`. At `n = 0` the
-  first is `ν ≠ 1`. The sign class of `κ` and `p` does not enter these; it enters the equivariance only (`ε² = 1`).
+  `ξ_n w = a₀ (∂_τ w − 2 n w)`, and `ξ_n` is a bijection of generalized eigenspaces in two stages:
+  `ν ≠ ℓ^(2n)` and `ν ≠ ℓ^(2n+1)`. At `n = 0` the first is `ν ≠ 1`. The sign class of `κ` and `p` does not enter
+  these; it enters the equivariance only (`ε² = 1`).
 * `ρ1(u) = 0` must read `Ψ u = ρ1(Φ u, g(Φ u)) = 0`. With `a(0) = 0` the naive `g = D a + h κ D u` has
   `g(0) = h κ₀ f₀ ≠ 0`, so it is not the `g` with `g(0) = 0`.
 * The `a(0) = 0` parametrization is not the `e = 0` theorem's (`D a = −σ κ f` at `s = 0`). The `u` is another `u`.
@@ -89,7 +90,7 @@ Hypotheses of `u_of_mode`: `hd` (`∂_τ` onto the functions), `Diag` (`1 + 2 e�
 ## Proposed findings row
 
 ```
-Lean proves, for formal series in s at finite e, that Φ u = D²u + κ a(u) with a(0) = 0 is a bijection of the u in ker (T−ν)^k onto the p in ker (ℓ²T−ν)^k when ν ≠ ℓ^(2n), ℓ^(2n+1) for all n, that g with g(0) = 0 is unique given p, and so modes and solutions of Ψ(u) = 0 correspond one to one (proved in Lean; numerical evidence at e = 0; convergence, regularity and a background with κ ≠ 0 not shown)
+Lean proves, for formal series in s at finite e, that Φ u = D²u + κ a(u) with a(0) = 0 is a bijection of the u in ker (T−ν)^k onto the p in ker (ℓ²T−ν)^k when ν ≠ ℓ^(2n), ℓ^(2n+1) for all n, that g with g(0) = 0 is unique given p, and so modes and solutions of Ψ(u) = 0 correspond one to one (proved in Lean; evidence at e = 0; convergence, regularity and a background with κ ≠ 0 not shown)
 ```
 
 ## Proposed issue comment
