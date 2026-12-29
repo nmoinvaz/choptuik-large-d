@@ -75,10 +75,13 @@ One factorization of M(z), the state's cache read, `RAYON_NUM_THREADS=4`, a mach
 | 3000 | 59, 50 | 2.9 | 2.9 | 0.24 GB | 0.13 GB | 14 |
 | 6000 | 119, 50 | 11.9 | 11.6 | 0.68 GB | 0.19 GB | 53 |
 | 9000 | 179, 50 | 29.2 | 28.6 | 1.39 GB | 0.24 GB | 120 |
+| 12238 | 210, 58 | 48.5 | 47.8 | 2.53 GB | not run | not run |
 
-At N = 9000 eight threads take 27.6 s, so a factorization is one thread. Wall equals cpu. The time follows 6.2e-9 (J +
-1)² n³ s (6.4, 5.8, 6.5e-9 at the three orders), the memory with the factors kept follows 16 N² bytes, and the Arnoldi
-pass 1.5e-6 N² s. `mode_field_dd.py forecast --J= --M=` prints them.
+The row at N = 12238 (`bench210.log`: solution 11's M 57 file at 192 bits, which is too few for J 210, so only its
+time and memory count) was forecast at 54 s and 2.4 GB before the run. At N = 9000 eight threads take 27.6 s, so a
+factorization is one thread. Wall equals cpu. The time follows 6.2e-9 (J + 1)² n³ s (6.4, 5.8, 6.5 and 5.6e-9 at the
+four orders), the memory with the factors kept follows 16 N² bytes, and the Arnoldi pass 1.5e-6 N² s.
+`mode_field_dd.py forecast --J= --M=` prints them.
 
 | solution | block | N | factorization | memory, factors kept | memory, determinant only | Arnoldi pass |
 |---|---|---|---|---|---|---|
