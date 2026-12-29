@@ -359,7 +359,7 @@ def survey(st, nx=60, ns=60, nhalf=40, nsteps=120, phases=(0.0, 0.5), nfix=24):
             new = alive & ~al; gone_at[ip, new] = k + 1; side[ip, new] = np.sign(zz[0][new] - 0.5); alive &= al; z = zz
             if not alive.any(): break
     out["starts"] = gone_at.size
-    for k in (1, 2, 4, 8, 16, 32):
+    for k in (0, 1, 2, 3, 4, 5, 6, 8, 12, 16, 24, 32):
         if k <= nhalf: out[f"alive_{k}"] = int((gone_at > k).sum())
     fin = gone_at[np.isfinite(gone_at)]; out["alive_end"] = int(np.isinf(gone_at).sum()); out["max_gone"] = float(fin.max()) if fin.size else 0.0
     out["via_cone"] = int((side > 0).sum()); out["via_center"] = int((side < 0).sum())
@@ -387,11 +387,82 @@ def cmd_planted():
     finish()
 
 
+TABLE_COLS = ["state", "D", "Delta", "starts", "alive_0", "alive_1", "alive_2", "alive_3", "alive_4", "alive_5", "alive_6", "alive_8", "alive_12", "alive_16", "alive_24", "max_gone_half_periods",
+              "via_cone", "via_center", "slowest_start_x", "slowest_start_s", "fixed_P1", "best_res_P1", "fixed_P2", "best_res_P2"]
+
+
+def cmd_table():
+    """light_rays.py table STATE.npz ... --out=light_rays_table.csv [--nhalf= --nx= --ns= --nsteps=]: one row per state.  STATE.npz are the samples made by
+    `light_rays.py sample STATE --out=DIR`"""
+    import csv
+    opt = {k: int(v) for k, v in kw.items() if k in ("nx", "ns", "nhalf", "nsteps")}; rows = []
+    for f in ARGS[1:]:
+        st = State(f); r = survey(st, **opt); r["state"] = os.path.basename(f)[:-4]; r["max_gone_half_periods"] = r["max_gone"]
+        rows.append([r.get(c, "") if not isinstance(r.get(c, ""), float) else f"{r[c]:.9g}" for c in TABLE_COLS]); print(r["state"], {c: r.get(c) for c in ("D", "alive_1", "alive_2", "alive_4", "alive_24", "fixed_P1", "fixed_P2")}, flush=True)
+    new = not os.path.exists(kw["out"]); 
+    with open(kw["out"], "a", newline="") as h:
+        w = csv.writer(h, lineterminator="\n")
+        if new: w.writerow(TABLE_COLS)
+        w.writerows(rows)
+
+
+def cmd_sample():
+    """light_rays.py sample STATE.npz --out=DIR [--Nq=40]: the background on Chebyshev nodes in x^2 and equally spaced tau, made with mode_wave_grid.py's sampler (the stored
+    states' own series and integrator).  DIR/NAME_nqNN.npz holds F (5, Nq + 1, N) = p, m, a, c, g and omega, n."""
+    sys.path.insert(0, os.path.join(HERE, "..", "inner_conv")); sys.argv = sys.argv[:1]
+    import mode_wave_grid as W
+    nq = int(kw.get("Nq", 40)); os.makedirs(kw["out"], exist_ok=True)
+    for f in ARGS[1:]:
+        F, om, n = W.sample(f, nq); np.savez(os.path.join(kw["out"], f"{os.path.basename(f)[:-4]}_nq{nq}.npz"), F=F, om=om, n=n)
+
+
+def cmd_paths():
+    """light_rays.py paths STATE.npz ... --out=light_rays_paths.csv: twelve rays (x0 in 0.2, 0.5, 0.8; s0 in -0.9, -0.5, 0, 0.5) from tau = 0, until they cross x = 1"""
+    import csv
+    rows = []
+    for f in ARGS[1:]:
+        st = State(f); name = os.path.basename(f)[:-4]; X, Sg = np.meshgrid([0.2, 0.5, 0.8], [-0.9, -0.5, 0.0, 0.5]); X, Sg = X.ravel(), Sg.ravel()
+        a0 = st.eval(0.0, X)[0]; z = np.stack([X, a0 * Sg / np.sqrt(1 - Sg ** 2)]); nst = 600; T = 4 * st.Delta / 2
+        _, _, _, alive, (ts, path), tl = rk4(st, 0.0, T, z, nst, (st.XLO, 1.0), record=nst)
+        for j in range(X.size):
+            for t, x in zip(ts, path[:, 0, j]):
+                rows.append([name, st.n + 2, st.Delta, j, f"{X[j]:g}", f"{Sg[j]:g}", f"{t / st.Delta:.6f}", f"{x:.6f}"])
+                if x >= 1.0: break
+    with open(kw["out"], "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "Delta", "ray", "x0", "s0", "tau_over_Delta", "x"]); w.writerows(rows)
+
+
+def cmd_plot():
+    """light_rays.py plot --table=CSV --paths=CSV --out=SVG: rays in the (x, tau) plane at two D, and how many starts are still inside the light cone"""
+    import csv, math
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp")); import data_graphs as G
+    tab = list(csv.DictReader(open(kw["table"]))); pts = list(csv.DictReader(open(kw["paths"])))
+    svg = G.Svg(1000, surface="#ffffff"); y = G.caption(svg, 16, 26, "No light ray stays inside the light cone", "Every ray leaves through x = 1 within two echoes. Rays are followed in x = r/(-t) against time in echoes.")
+    ordered = sorted({(float(r["D"]), r["state"]) for r in tab}); Ds = [d for d, _ in ordered]
+    panels = [(4.0, "D = 4"), (10.0, "D = 10")]
+    for ip, (D0, label) in enumerate(panels):
+        x0 = 70 + ip * 470; X, Y = G.axes(svg, x0, y + 20, 400, 300, (0, 4, "lin"), (0, 1.05, "lin"), "time since the start (echoes)", "x = r / (-t)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}") if False else G.axes(svg, x0, y + 20, 400, 300, (0, 4), (0, 1.05), "time since the start (echoes)", "x = r / (-t)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        svg.text(x0 + 8, y + 40, label, size=13, fill=G.INK, weight="bold")
+        svg.line(x0, Y(1.0), x0 + 400, Y(1.0), G.INK, 1.5); svg.text(x0 + 392, Y(1.0) - 5, "light cone x = 1", size=11, fill=G.INK, anchor="end")
+        rs = [r for r in pts if abs(float(r["D"]) - D0) < 0.5]
+        for j in sorted({int(r["ray"]) for r in rs}):
+            rr = [r for r in rs if int(r["ray"]) == j]; col = G.SERIES[j % 8]
+            svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="1.4" stroke-opacity="0.8" points="' + " ".join(f"{X(float(r['tau_over_Delta'])):.1f},{Y(min(float(r['x']), 1.05)):.1f}" for r in rr) + '"/>')
+            e = rr[-1]; svg.add(f'<circle cx="{X(float(e["tau_over_Delta"])):.1f}" cy="{Y(min(float(e["x"]), 1.0)):.1f}" r="4.5" fill="{col}" stroke="{G.SURFACE}" stroke-width="1"><title>x0 {e["x0"]}, s0 {e["s0"]}: leaves at {float(e["tau_over_Delta"]):.3f} echoes</title></circle>')
+    y2 = y + 380; y2 = G.caption(svg, 16, y2, "How many of the 7200 starts are still inside", "Each line is one state, from D = 4 to 67.7. Starts: 60 x 60 grid in x and in the direction cosine s, two phases.")
+    ks = [0, 1, 2, 3, 4, 5, 6, 8]; X2, Y2 = G.axes(svg, 70, y2 + 20, 860, 230, (0, 8), (0, 1.0), "time since the start (half echoes)", "share still inside", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    anchors = [G.SERIES[i] for i in (6, 0, 2, 3, 1, 7)]
+    for i, r in enumerate(sorted(tab, key=lambda r: float(r["D"]))):
+        col = anchors[i * (len(anchors) - 1) // max(1, len(tab) - 1)] if False else G.SERIES[i % 8]
+        v = [int(r[f"alive_{k}"]) / int(r["starts"]) for k in ks]
+        svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="1.6" points="' + " ".join(f"{X2(k):.1f},{Y2(a):.1f}" for k, a in zip(ks, v)) + '"/>')
+        for k, a in zip(ks, v): svg.add(f'<circle cx="{X2(k):.1f}" cy="{Y2(a):.1f}" r="4" fill="{col}" stroke="{G.SURFACE}" stroke-width="1"><title>D {float(r["D"]):g}: {a:.4f} inside after {k} half echoes</title></circle>')
+        svg.text(X2(8) + 8, Y2(v[-1]) - 4 * (i % 3), f"D {float(r['D']):g}", size=11, fill=col)
+    h = G.footnote(svg, ["light_rays.py; light_rays_table.csv, light_rays_paths.csv"], None, [], y2 + 310, "https://github.com/nmoinvaz/choptuik-large-d")
+    open(kw["out"], "w").write(svg.finish(h)); print("wrote", kw["out"])
+
+
 if __name__ == "__main__":
-    def cmd_survey():
-        import json
-        for f in ARGS[1:]:
-            st = State(f); r = survey(st, **{k: int(v) for k, v in kw.items() if k in ("nx", "ns", "nhalf", "nsteps")}); print(os.path.basename(f), json.dumps(r), flush=True)
-    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "survey": cmd_survey}
+    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "paths": cmd_paths, "plot": cmd_plot}
     if not ARGS or ARGS[0] not in cmds: sys.exit(__doc__)
     cmds[ARGS[0]]()
