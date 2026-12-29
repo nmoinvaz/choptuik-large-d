@@ -73,7 +73,7 @@ def fit(path, solution, which, dmax):
     Ds = sorted(pts, reverse=True); Ds = [d for d in Ds if d <= dmax]
     s = [first_pair(pts[d][3])[1] for d in Ds]; m = [first_pair(pts[d][3])[0] for d in Ds]
     print(f"solution {solution}, {which} blocks, D {Ds[0]:g} to {Ds[-1]:g} ({len(Ds)} points)")
-    print("| subset | degree | zero of s (D) | zero of mean (D) | residual of s |\n|---|---|---|---|---|")
+    print("| subset | degree | zero of s (D) | mean of the pair at the zero | largest residual of s |\n|---|---|---|---|---|")
     found = []
     for name, sel in (("all", slice(None)), ("D <= 46.91", [i for i, d in enumerate(Ds) if d <= 46.9097])):
         idx = range(len(Ds))[sel] if isinstance(sel, slice) else sel
@@ -83,8 +83,9 @@ def fit(path, solution, which, dmax):
                 continue
             z, c = zeros(x, y, deg)
             res = float(np.abs(np.polyval(c, x - D0) - y).max())
-            zm, _ = zeros(x, mm, deg, 0, 100)
-            print(f"| {name} | {deg} | {', '.join(f'{v:.3f}' for v in z) or '-'} | - | {res:.1e} |")
+            cm = la.polyfit(x - D0, mm, deg)
+            at = ", ".join(f"{np.polyval(cm, v - D0):.5f}" for v in z) or "-"
+            print(f"| {name} | {deg} | {', '.join(f'{v:.3f}' for v in z) or '-'} | {at} | {res:.1e} |")
             found += z
     if found:
         print(f"zeros of s: {min(found):.3f} to {max(found):.3f}  (range over degrees 1 to 3 and the two subsets: a spread over fit choices, not an error bar)")
