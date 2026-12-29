@@ -683,7 +683,7 @@ def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=
         if in_window(lam, w, pad=pad) and not any(abs(lam - c[0]) < 1e-3 for c in cand):
             cand.append((lam, v))
     say(f"  Arnoldi from {len(shifts)} shifts: {len(cand)} candidates in the window, {time.time() - t0:.0f} s")
-    res = pm(_newton_job, [(folder, lam, v) for lam, v in cand])
+    res = list(pm(_newton_job, [(folder, lam, v) for lam, v in cand]))
     roots = []
     for r in res:
         if r["size"] < 1e-12 and not any(abs(r["lam"] - q["lam"]) < 1e-8 for q in roots):
