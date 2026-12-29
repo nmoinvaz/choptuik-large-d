@@ -6,7 +6,7 @@ s = Im^2 of a complex pair, or minus the squared half-difference of two real rat
 degree 1 to 3 (solver/proof/la.polyfit, D - 43 as the variable), over all D, and over the D of at most 46.91.
 
     finite_dd_meeting.py table CSV [--solution=5]                    the pair at each D and block
-    finite_dd_meeting.py fit CSV [--solution=5] [--block=large|small] [--dmax=] zeros of s(D) for each degree and subset
+    finite_dd_meeting.py fit CSV [--solution=5] [--block=large|small|J:M] [--dmin=] [--dmax=] zeros of s(D) for each degree and subset
     finite_dd_meeting.py selftest [--mutate=shift]                    planted zero at 38.8: recovered by every degree, exit 1 when D is shifted by 0.5
 """
 import csv
@@ -50,7 +50,12 @@ def blocks(runs, which):
     out = {}
     for D, v in by.items():
         v.sort()
-        out[D] = v[-1] if which == "large" else v[0]
+        if ":" in which:
+            J0, M0 = (int(t) for t in which.split(":"))
+            v = [b for b in v if (b[1], b[2]) == (J0, M0)]
+            if not v:
+                continue
+        out[D] = v[0] if which == "small" else v[-1]
     return out
 
 
@@ -68,9 +73,9 @@ def table(path, solution):
         print(f"| {D:g} | {J} | {M} | {a.real:.8f}{a.imag:+.8f}i | {b.real:.8f}{b.imag:+.8f}i | {m:.8f} | {s:+.6e} |")
 
 
-def fit(path, solution, which, dmax):
+def fit(path, solution, which, dmax, dmin=0.0):
     pts = blocks(load(path, solution), which)
-    Ds = sorted(pts, reverse=True); Ds = [d for d in Ds if d <= dmax]
+    Ds = sorted(pts, reverse=True); Ds = [d for d in Ds if dmin <= d <= dmax]
     s = [first_pair(pts[d][3])[1] for d in Ds]; m = [first_pair(pts[d][3])[0] for d in Ds]
     print(f"solution {solution}, {which} blocks, D {Ds[0]:g} to {Ds[-1]:g} ({len(Ds)} points)")
     print("| subset | degree | zero of s (D) | mean of the pair at the zero | largest residual of s |\n|---|---|---|---|---|")
@@ -111,6 +116,6 @@ if __name__ == "__main__":
     if cmd and cmd[0] == "table":
         table(cmd[1], int(kw.get("solution", 5)))
     elif cmd and cmd[0] == "fit":
-        fit(cmd[1], int(kw.get("solution", 5)), kw.get("block", "large"), float(kw.get("dmax", 1e9)))
+        fit(cmd[1], int(kw.get("solution", 5)), kw.get("block", "large"), float(kw.get("dmax", 1e9)), float(kw.get("dmin", 0)))
     else:
         print(__doc__); sys.exit(2)
