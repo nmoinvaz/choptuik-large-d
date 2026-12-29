@@ -21,6 +21,7 @@ factorizes the pencil M(z) in float64.  From about solution 15 on that loses the
     mode_field_dd.py walk STATE --J= --M= --out=DIR --list=SPECTRUM.json [--cache=DIR] [--pieces=48] [--procs=N]
     mode_field_dd.py table DIR [--csv=...]                     (as mode_field.py's)
     mode_field_dd.py diff A.json --with=B.json [--max=] [--min=]   the roots of two spectrum files against each other
+    mode_field_dd.py vs_table SPECTRUM.json --solution=N [--csv=] [--times=10] [--floor=1e-9] [--perturb=]   the roots against a table's rows of one solution
     mode_field_dd.py f64 STATE --list=SPECTRUM.json [--tj=0.7] [--offset=1e-4] [--max=]   float64's Newton from each double-double root: its distance
     mode_field_dd.py check STATE [--J=8 --M=7] [--mutate=term|q|f64]
     mode_field_dd.py entries STATE --J= --M= [--prec=]         the balls' radius and how far float64's c and d are from the exact ones
@@ -713,6 +714,38 @@ def diff(a, kw):
     return 0 if ok else 1
 
 
+def vs_table(a, kw):
+    """the roots of a spectrum file against a table's rows of one solution (--solution=N, --csv=data/mode_field.csv): each spherical row's rate L = lam + 2 against the nearest root,
+    next to the row's own `change` (float64's change from its smaller block to its larger).  Exit 1 if a spherical row is off by more than --times (default 10) of its change plus --floor
+    (default 1e-9), or has no root.  --perturb=X moves one root by X first: the control, which must exit 1 at X = 1e-5"""
+    A = json.load(open(a))
+    sol = kw["solution"]
+    import csv
+    rows = [r for r in csv.DictReader(open(kw.get("csv", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "mode_field.csv")))) if r["solution"] == sol]
+    za = [complex(e["re"], e["im"]) for e in A["eigen"]]
+    if "perturb" in kw:
+        za[0] += float(kw["perturb"])
+    times, floor = float(kw.get("times", 10)), float(kw.get("floor", 1e-9))
+    ok, worst = True, 0.0
+    for r in rows:
+        L = complex(float(r["rate_re"]), float(r["rate_im"]))
+        lam = L - 2
+        best = min(za, key=lambda z: abs(z - lam))
+        d = abs(best - lam)
+        if r["role"] == "spherical":
+            ch = float(r["change"])
+            good = d <= times * ch + floor
+            worst = max(worst, d / (times * ch + floor))
+            ok &= good
+            say(f"  L {L.real:+.9f} {L.imag:+.9f}i  table (J {r['J']}, M {r['M']}) against ours: {d:.1e}; table's own change {ch:.1e}  {'ok' if good else 'OFF'}")
+        else:
+            say(f"  L {L.real:+.9f} {L.imag:+.9f}i  {r['role']}: {d:.1e} from our nearest root, which is at L {best.real + 2:+.9f} {best.imag:+.9f}i")
+    spherical = sum(r["role"] == "spherical" for r in rows)
+    say(f"solution {sol}: {spherical} spherical rows of the table, our block (J {A['J']}, M {A['M']}); the largest difference is {worst:.2f} of its allowance (times {times:g} the change + {floor:g})")
+    say(("PASS" if ok else "FAIL") + " vs_table")
+    return 0 if ok else 1
+
+
 def f64_errors(path, kw):
     """float64's own Newton (mode_field.State.newton, float64 entries) from each root of a spectrum file (--list=, double-double or float64 values) moved by --offset
     (default 1e-4) at --tj (default 0.7): how far the float64 pencil's roots are from the double-double ones, root by root; exit 1 if --max is given and exceeded"""
@@ -778,12 +811,12 @@ def attach(path, J, M):
 
 def main():
     arg, kw = options(sys.argv[1:])
-    if len(arg) != 2 or arg[0] not in ("check", "entries", "bench", "tj", "diff", "f64", "spectrum", "walk", "table"):
+    if len(arg) != 2 or arg[0] not in ("check", "entries", "bench", "tj", "diff", "vs_table", "f64", "spectrum", "walk", "table"):
         print(__doc__)
         return 2
     if arg[0] in ("spectrum", "walk", "table"):
         return patched(arg[0], arg[1], kw)
-    return dict(check=check, entries=entries, bench=bench, tj=scan_tj, diff=diff, f64=f64_errors)[arg[0]](arg[1], kw)
+    return dict(check=check, entries=entries, bench=bench, tj=scan_tj, diff=diff, vs_table=vs_table, f64=f64_errors)[arg[0]](arg[1], kw)
 
 
 if __name__ == "__main__":
