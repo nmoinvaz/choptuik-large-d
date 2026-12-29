@@ -11,10 +11,12 @@ quarter of coefficients below 1e-3) and a higher degree has one within 1e-3 of i
 background is read here from the stored state and integrated between its nodes by this file's own equations and its own
 series at x = 1.  Float64 only.
 
-    wave_second.py derive  [--mutate=drop_a|flux]                the wave equation from the metric and the energy identity (sympy)
+    wave_second.py derive  [--mutate=drop_a|flux|vector]         the wave equations from the metric and the energy identity (sympy)
     wave_second.py check   [--mutate=dtau|flat|field] [--out=CSV]  planted truths: the reading of a state, flat space, the field of solution 1
     wave_second.py constraint [--raw=DIR] [--mutate=planted|harmonic] [--out=CSV]  the momentum constraint of stored states
     wave_second.py rates   --out=CSV [--procs=4] [--mutate=speed|degree]  leading rates at D = 3.4 to 3.6, l = 2, 4, 8, 16
+    wave_second.py rates   --field=vector --out=CSV [--procs=2] [--mutate=term]  the vector type beside the test wave, and
+        where each stops growing (also writes _ends.csv)
     wave_second.py balance --out=CSV [--procs=4] [--mutate=source] the energy balance of the leading wave, three energies
     wave_second.py states  --bg=BG --out=CSV [--procs=4] [--mutate=c]  compactness, c at the centre, light times, D = 3.2 to 4
 
@@ -24,6 +26,8 @@ The CSV files and the commands that write them, from the repository root:
         (also writes wave_second_constraint_x.csv and wave_second_constraint_k.csv; the clone is
         git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw)
     wave_second.py rates   --out=solver/newmath/wave_second_rates.csv
+    wave_second.py rates   --field=vector --out=solver/newmath/wave_second_vector.csv --procs=2
+        (also writes wave_second_vector_ends.csv)
     wave_second.py balance --out=solver/newmath/wave_second_balance.csv
     wave_second.py states  --bg=BG --out=solver/newmath/wave_second_states.csv
     wave_second.py compare --out=solver/newmath/wave_second_compare.csv [--theirs=DIR] [--mutate=weight]
@@ -320,10 +324,10 @@ class Wave:
         d_tau g = -x g_x - (l+1) g - c l^2 (a^2-1) f / x^2 + c x^-d (x^d f_x)_x + c_x f_x    projected in int x^d u v,
     the last two terms integrated by parts to -int x^d c v' f_x + v(1) f_x(1).  Nothing is imposed at x = 1."""
 
-    def __init__(self, basis, l, n, c, a, k, T, omega, speed=1.0):
-        """c, a, k = (a^2 - 1)/x^2: callables of theta returning values at basis.x."""
+    def __init__(self, basis, l, n, c, a, k, T, omega, speed=1.0, shift=0.0):
+        """c, a, k = (a^2 - 1)/x^2: callables of theta returning values at basis.x; l^2 - shift multiplies k in the g equation."""
         self.basis, self.l, self.n, self.c, self.a, self.k = basis, l, n, c, a, k
-        self.T, self.omega, self.speed = T, omega, speed
+        self.T, self.omega, self.speed, self.shift = T, omega, speed, shift
         self.size = 2 * (basis.N + 1)
 
     def operators(self, taus):
@@ -347,7 +351,7 @@ class Wave:
             O = np.empty((self.size, self.size))
             O[:m, :m] = Off
             O[:m, m:] = Fx.T @ ((w * cx)[:, None] * Gv + (w * c)[:, None] * Gx) + Fv.T @ ((w * c)[:, None] * Gv)
-            O[m:, :m] = edge - Gx.T @ ((w * c)[:, None] * Fx) - Gv.T @ ((w * c * l * l * k)[:, None] * Fv)
+            O[m:, :m] = edge - Gx.T @ ((w * c)[:, None] * Fx) - Gv.T @ ((w * c * (l * l - self.shift) * k)[:, None] * Fv)
             O[m:, m:] = Ogg
             out.append(O)
         return out
@@ -420,14 +424,14 @@ def modes_of(make, l, nt, count):
     return out
 
 
-def make_wave(bg, l, N, speed=1.0, n=None):
+def make_wave(bg, l, N, speed=1.0, n=None, shift=0.0):
     n = bg.n if n is None else n
     basis = Basis(l, n, N)
     table = bg.table(basis.x)
     cs, as_ = table[:, 3], table[:, 2]
     ks = (as_ ** 2 - 1.0) / basis.x[:, None] ** 2
     return Wave(basis, l, n, lambda th: trig(cs, th, 1.0), lambda th: trig(as_, th, 1.0), lambda th: trig(ks, th, 1.0),
-                bg.T, bg.omega, speed=speed)
+                bg.T, bg.omega, speed=speed, shift=shift)
 
 
 def flat_wave(l, n, N, T=0.5):
@@ -625,6 +629,8 @@ def rates_job(job):
 
 
 def cmd_rates(args):
+    if args.field == "vector":
+        return cmd_vector(args)
     speed = 1.02 if args.mutate == "speed" else 1.0
     low = args.mutate == "degree"
     jobs = [(D, l, speed, low) for D in STATE_OF_D for l in LS]
@@ -655,6 +661,96 @@ def cmd_rates(args):
     print("worst |difference| from ring_waves_rates.csv %.2e (bar 5e-3); worst change with resolution %.2e (bar 2e-3)"
           % (worst, res))
     return 0 if not missing and worst <= 5e-3 and res <= 2e-3 else 1
+
+
+# ---------------------------------------------------------------- the vector type of gravity's own waves
+# Its equation (derive) is the test wave's with c n^2 (a^2 - 1) psi / x^2 added to d_tau Pi, so l^2 (a^2 - 1) becomes
+# (l^2 - n^2)(a^2 - 1) in the g equation.  psi = x^n at l = n, rate -n, solves it on any background with this a and c.
+VECTOR_D = ("3.45", "3.475", "3.5", "3.55")
+VECTOR_LS = (2, 3, 4, 6, 8, 12, 16)
+STATE_OF_VECTOR_D = dict(STATE_OF_D, **{"3.475": "lowDmac15_D3.4750_M160"})
+RATES_TABLE = os.path.join(ROOT, "solver", "newmath", "wave_second_rates.csv")
+
+
+def exact_job(job):
+    """distance of the nearest smooth mode from rate -n, at l = n."""
+    D, keep = job
+    bg = Background(STATE_OF_VECTOR_D[D])
+    wave = make_wave(bg, bg.n, degrees(bg.n)[0], shift=keep * bg.n ** 2)
+    modes = smooth_modes(wave, steps(bg.n))
+    return D, bg.n, min(abs(m[0] + bg.n) + abs(m[1]) for m in modes)
+
+
+def vector_job(job):
+    D, l, field = job
+    bg = Background(STATE_OF_VECTOR_D[D])
+    shift = bg.n ** 2 if field == "vector" else 0.0
+    got = modes_of(lambda N: make_wave(bg, l, N, shift=shift), l, steps(l), 1)
+    half = smooth_modes(make_wave(bg, l, degrees(l)[0], shift=shift), 2 * steps(l))
+    row = None
+    for re, im, _, tail, out, finer in got:
+        row = (re, im, tail, out, finer, partner((re, im), half)[0][0])
+    return D, l, field, bg.name, row
+
+
+def end_of_growth(Ds, res):
+    """the zero in D of the cubic through the four rates, and its distance from the zero of the parabola through the three
+    D nearest to it."""
+    def zero(x, y, near):
+        roots = np.roots(np.polyfit(x, y, len(x) - 1))
+        roots = roots[np.abs(roots.imag) < 1e-12].real
+        return float(roots[np.argmin(np.abs(roots - near))])
+
+    i = next(i for i in range(len(Ds) - 1) if res[i] > 0.0 >= res[i + 1]) if res[-1] <= 0.0 else len(Ds) - 2
+    near = Ds[i] - res[i] * (Ds[i + 1] - Ds[i]) / (res[i + 1] - res[i])
+    cubic = zero(Ds, res, near)
+    three = sorted(np.argsort(np.abs(np.array(Ds) - cubic))[:3])
+    return cubic, abs(cubic - zero([Ds[j] for j in three], [res[j] for j in three], cubic))
+
+
+def cmd_vector(args):
+    keep = 0.0 if args.mutate == "term" else 1.0
+    good, rows, ends = True, [], []
+    for D, n, dist in run(exact_job, [(D, keep) for D in VECTOR_D], args.procs):
+        ok = dist <= 1e-6
+        good &= ok
+        print("%-4s D=%-5s psi = x^n at l = n = %g: nearest rate to -n is off by %.3e (bar 1e-06)" %
+              ("ok" if ok else "FAIL", D, n, dist), flush=True)
+    if args.mutate:
+        return 0 if good else 1
+    with open(RATES_TABLE) as f:
+        known = {(r["D"], int(r["l"])): float(r["re"]) for r in csv.DictReader(f) if r["rank"] == "1"}
+    jobs = [(D, l, field) for field in ("test", "vector") for l in VECTOR_LS for D in VECTOR_D]
+    res, worst, same = 0.0, 0.0, 0.0
+    for D, l, field, name, got in run(vector_job, jobs, args.procs):
+        if got is None:
+            print("FAIL no smooth mode found twice at D = %s, l = %d, %s" % (D, l, field))
+            good = False
+            continue
+        re, im, tail, out, finer, half = got
+        res = max(res, abs(finer - re), abs(half - re))
+        if field == "test" and (D, l) in known:
+            same = max(same, abs(re - known[D, l]))
+        rows.append({"field": field, "D": D, "l": l, "re": "%.6f" % re, "im_folded": "%.6f" % im, "state": name,
+                     "N": degrees(l)[0], "Nt": steps(l), "N_high": degrees(l)[1], "re_N_high": "%.6f" % finer,
+                     "re_2Nt": "%.6f" % half, "tail": "%.1e" % tail, "turned_down_above": out})
+        print("%-6s D=%-5s l=%-2d re %+.6f im %.6f  finer %+.1e  dt/2 %+.1e  turned down above %d" %
+              (field, D, l, re, im, finer - re, half - re, out), flush=True)
+    for field in ("test", "vector"):
+        for l in VECTOR_LS:
+            got = [(float(r["D"]), float(r["re"])) for r in rows if r["field"] == field and r["l"] == l]
+            if len(got) != len(VECTOR_D):
+                continue
+            end, spread = end_of_growth([g[0] for g in got], [g[1] for g in got])
+            worst = max(worst, spread)
+            ends.append({"field": field, "l": l, "growth_ends": "%.4f" % end, "cubic_against_parabola": "%.4f" % spread,
+                         "beyond_the_last_D": "yes" if end > float(VECTOR_D[-1]) else "no"})
+            print("%-6s l=%-2d growth ends at D = %.4f (parabola differs by %.4f)" % (field, l, end, spread))
+    if args.out:
+        write_csv(args.out, rows)
+        write_csv(args.out.replace(".csv", "_ends.csv"), ends)
+    print("worst change with resolution %.2e (bar 2e-3); test wave against wave_second_rates.csv %.2e (bar 1e-5)" % (res, same))
+    return 0 if good and res <= 2e-3 and same <= 1e-5 else 1
 
 
 def run(fn, jobs, procs):
@@ -1059,6 +1155,25 @@ def cmd_derive(args):
     short = k * ((n - 1) * ee + c / x * (mf ** 2 * (Ps + Vs) ** 2 - pf ** 2 * (Ps - Vs) ** 2))
     say("with rho = a^-2 the source is a^-2 ((n-1) e + (c/x)(m^2 (Pi+W_x)^2 - p^2 (Pi-W_x)^2))",
         sp.together(full - short))
+
+    # 4. the vector type of gravity's own waves: r^n D_a(r^-n D^a Omega) = (l - 1)(l + n) Omega / r^2, Omega = r^n psi
+    l = sp.symbols("l", positive=True)
+    cx = c * (n - 1) * (aa ** 2 - 1) / x                       # the background's equation for c = alpha / a
+    box_r = (-Dt(aa / al * Dt(r)) + Dr(al / aa * Dr(r))) / (al * aa)
+    say("the background has r box r = (n - 1)(1 - (Dr)^2)",
+        (r * box_r - (n - 1) * (1 - Dr(r) ** 2 / aa ** 2)).subs(sp.diff(c, x), cx).doit())
+    Omega = r ** n * w
+    eigen = (l - 1) * (l + n)
+    if args.mutate == "vector":
+        eigen = l * (l + n - 1) - 1
+    theirs = r ** n * (-Dt(aa / al * r ** -n * Dt(Omega)) + Dr(al / aa * r ** -n * Dr(Omega))) / (al * aa) - eigen * Omega / r ** 2
+    Pi = sp.Function("Pi")(x, tau)
+    vector = -sp.diff(Pi, tau) - x * sp.diff(Pi, x) - Pi + c * (
+        sp.diff(w, x, 2) + (n / x + sp.diff(c, x) / c) * sp.diff(w, x) - aa ** 2 * l * (l + n - 1) * w / x ** 2
+        + n ** 2 * (aa ** 2 - 1) * w / x ** 2)
+    vector = vector.subs(Pi, (sp.diff(w, tau) + x * sp.diff(w, x)) / c).doit()
+    say("the vector type is d_tau Pi = (the test wave's) + c n^2 (a^2 - 1) psi / x^2",
+        sp.powsimp(sp.expand((theirs / r ** n * c * aa ** 2 * sc ** 2 - vector).subs(sp.diff(c, x), cx).doit()), force=True))
     return 0 if good else 1
 
 
@@ -1069,6 +1184,7 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--mutate")
+    ap.add_argument("--field", choices=("test", "vector"), default="test", help="rates of the test wave, or of both kinds")
     ap.add_argument("--raw", help="folder of the lift1231 states of the raw-data repository (constraint)")
     ap.add_argument("--theirs", help="folder of the tables of ring_waves_cause.py (default: beside this file)")
     args = ap.parse_args()

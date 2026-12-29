@@ -1,0 +1,15 @@
+field,l,growth_ends,cubic_against_parabola,beyond_the_last_D
+test,2,3.5511,0.0000,yes
+test,3,3.5462,0.0000,no
+test,4,3.5396,0.0001,no
+test,6,3.5288,0.0002,no
+test,8,3.5210,0.0002,no
+test,12,3.5108,0.0002,no
+test,16,3.5043,0.0001,no
+vector,2,3.4776,0.0000,no
+vector,3,3.5166,0.0000,no
+vector,4,3.5238,0.0001,no
+vector,6,3.5221,0.0002,no
+vector,8,3.5173,0.0002,no
+vector,12,3.5093,0.0002,no
+vector,16,3.5035,0.0001,no
