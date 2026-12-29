@@ -176,6 +176,9 @@ def coefs(mutate):
 
 
 # ------------------------------------------------------------------------------------------------ 2. the background
+XCONE = 0.9                                                  # p_x from the field equation up to here, from the interpolant beyond
+
+
 def cheb_fit(u, f):
     """Chebyshev coefficients of the interpolant through (u_j, f[j]); f (Nq, ...)"""
     V = np.polynomial.chebyshev.chebvander(u, len(u) - 1)
@@ -215,17 +218,28 @@ class Bg:
         pi, sg = ev(s.Cpi), ev(s.Csg); piq, sgq = ev(dq(s.Cpi)), ev(dq(s.Csg))
         pix, sgx = 2 * x * piq, 2 * x * sgq
         p, m = (x ** 2 * sg + x * pi) / 2, (x ** 2 * sg - x * pi) / 2
-        px = (2 * x * sg + x ** 2 * sgx + pi + x * pix) / 2; mx = (2 * x * sg + x ** 2 * sgx - pi - x * pix) / 2
+        cx = c * (n - 1) * (a * a - 1) / x
+        dt = s.dtau; pc = n * c * x * sg / 2                                       # n c (p + m) / (2 x)
+        mx = (-dt(m) - cx * m + c * m / x - pc) / (x + c)
+        px = (2 * x * sg + x ** 2 * sgx + pi + x * pix) / 2                        # p's own equation is 0 / 0 on the cone x = c
+        inner = x <= XCONE
+        px[:, inner] = ((-dt(p) + cx * p - c * p / x + pc)[:, inner]) / (x - c)[:, inner]
+        sgx = (px + mx - 2 * x * sg) / x ** 2; pix = (px - mx - pi) / x
         Q = p * p + m * m + (n - 1) * (1 - a * a); ax = a * Q / (2 * x); Qx = 2 * p * px + 2 * m * mx - 2 * (n - 1) * a * ax
         axx = ax * Q / (2 * x) + a * Qx / (2 * x) - a * Q / (2 * x * x)
-        cx = c * (n - 1) * (a * a - 1) / x; cxx = (n - 1) * (cx * (a * a - 1) / x + c * 2 * a * ax / x - c * (a * a - 1) / (x * x))
+        cxx = (n - 1) * (cx * (a * a - 1) / x + c * 2 * a * ax / x - c * (a * a - 1) / (x * x))
         g = 1.0 if mutate == "norm" else np.sqrt(2 * n)
-        dt = s.dtau; v = {}
-        for nm, f, f1, f2 in (("al", c * a, cx * a + c * ax, cxx * a + 2 * cx * ax + c * axx), ("a", a, ax, axx)):
-            f10 = dt(f) + x * f1
-            v[f"{nm}_00"], v[f"{nm}_01"], v[f"{nm}_02"], v[f"{nm}_10"] = f, f1, f2, f10
-            v[f"{nm}_20"] = dt(f10) + x * (dt(f1) + f1 + x * f2) + f10
-            v[f"{nm}_11"] = dt(f1) + x * f2 + f1
+        v = {}
+        al, al1, al2 = c * a, cx * a + c * ax, cxx * a + 2 * cx * ax + c * axx
+        a10 = a * c * x ** 2 * pi * sg / 2                                         # a_t from the momentum constraint
+        a11 = a10 * (ax / a + cx / c) + a * c * (x * pi * sg + x ** 2 * (pix * sg + pi * sgx) / 2)
+        a20 = dt(a10) + x * a11 + a10
+        al10 = (dt(c) + x * cx) * a + c * a10
+        al11 = (dt(cx) + cx + x * cxx) * a + (dt(c) + x * cx) * ax + cx * a10 + c * a11
+        al20 = dt(al10) + x * al11 + al10
+        for nm, vals in (("al", (al, al10, al1, al20, al11, al2)), ("a", (a, a10, ax, a20, a11, axx))):
+            for (i, j), f in zip(ND, vals):
+                v[f"{nm}_{i}{j}"] = f
         pt, pr = g * c * pi / 2, g * x * sg / 2
         ptx = g * (cx * pi + c * pix) / 2; prx = g * (sg + x * sgx) / 2
         v["ph_10"], v["ph_01"], v["ph_02"] = pt, pr, prx
