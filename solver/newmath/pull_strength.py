@@ -20,7 +20,6 @@ in the powers of v (no matrix), so the terms can be switched one at a time; the 
     pull_strength.py limit [--mutate=plant]                          pull_strength_limit.csv, the constant at z = 0 by fits and from the limit curve; exit 1 when the planted check fails
     pull_strength.py scaling [--mutate=power]                       the large-omega form of the equations, checked symbolically
     pull_strength.py collect CSV...                                 pull_strength_switch.csv from the CSVs of `switch` runs (--csv)
-    pull_strength.py meetings                                       pull_strength_meet.csv, sq at the three D of each solution and its zero
 STATE of slope, waves and check is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
 import csv
 import os
@@ -415,29 +414,6 @@ def collect():
     say(f"  {len(rows)} rows")
 
 
-def meetings():
-    """pull_strength_meet.csv: sq at scale 1 per solution, switches and block at its three D, and the z = k/(D - 2) where a parabola through the three crosses zero"""
-    data = {}
-    for r in read_here("pull_strength_switch.csv"):
-        if float(r["scale"]) == 1.0:
-            data.setdefault((int(r["solution"]), r["switch"], int(r["J"]), int(r["M"])), {})[float(r["D"])] = (float(r["sq"]), float(r["solved_sq"]))
-    out = []
-    for (sol, name, J, M), per in sorted(data.items()):
-        Ds = sorted(per)
-        zs = [sol / (D - 2) for D in Ds]
-        sq = [per[D][0] for D in Ds]
-        zero = D0 = ""
-        if len(Ds) == 3:
-            roots = np.roots(np.polyfit(zs, sq, 2))
-            roots = [float(x.real) for x in roots if abs(x.imag) < 1e-12 and max(zs) < x.real < 2 * max(zs)]
-            if roots:
-                zero, D0 = f"{min(roots):.5f}", f"{2 + sol / min(roots):.3f}"
-        out.append([sol, name, J, M, " ".join(f"{D:g}" for D in Ds), " ".join(f"{v:.6f}" for v in sq), " ".join(f"{per[D][1]:.6f}" for D in Ds), zero, D0])
-    write_here("pull_strength_meet.csv", ["solution", "switch", "J", "M", "D", "sq", "solved_sq", "zero_z", "zero_D"], out)
-    for r in out:
-        say(f"  solution {r[0]} {r[1]:8s} (J {r[2]}, M {r[3]}) at D {r[4]}: sq {r[5]}; zero at D {r[8] or 'none in z < twice the largest'}")
-
-
 THEAD = ["solution", "J", "M", "omega", "count_J", "inv_omega2", "L0_re", "L0_im", "a1_im", "dS_dz", "dw", "uez_pz", "e2", "e3", "alpha", "dln_omega2_de", "R", "block_change"]
 
 
@@ -535,6 +511,8 @@ def limit():
         out.append(["dSdz_fit", " ".join(map(str, powers)), lo, f"{x:.3f}", f"{res:.1e}", f"{x:.3f}"])
     for powers, lo, x, res in fit_limit(J, al, ks):
         out.append(["alpha_fit", " ".join(map(str, powers)), lo, f"{x:.4f}", f"{res:.1e}", f"{-4 * x:.3f}"])
+    for powers, lo, x, res in fit_limit(J, [-float(r["dln_omega2_de"]) / float(r["count_J"]) for r in rows], ks):       # to be set beside -c1/2
+        out.append(["background_fit", " ".join(map(str, powers)), lo, f"{x:.4f}", f"{res:.1e}", ""])
     R = [float(r["R"]) for r in rows if int(r["solution"]) >= 6]
     for name, v in (("R_min", min(R)), ("R_mean", float(np.mean(R))), ("R_max", max(R))):
         out.append(["limit_curve", name, 6, f"{v:.5f}", "", f"{2 * c1 * v:.3f}"])
@@ -544,6 +522,8 @@ def limit():
     for est in ("dSdz_fit", "alpha_fit"):
         C = [float(r[5]) for r in out if r[0] == est]
         say(f"  C from {len(C)} fits of {est[:-4]}: {min(C):.3f} to {max(C):.3f}, median {np.median(C):.3f}")
+    b = [float(r[3]) for r in out if r[0] == "background_fit"]
+    say(f"  background -dln omega^2/de / J: fits give {min(b):.3f} to {max(b):.3f}, the limit curve -c1/2 = {-c1 / 2:.3f}")
     say(f"  C = 2 c1 R over k >= 6: {2 * c1 * max(R):.3f} to {2 * c1 * min(R):.3f}, mean {2 * c1 * np.mean(R):.3f}")
     return 0 if ok else 1
 
@@ -669,8 +649,6 @@ if __name__ == "__main__":
         sys.exit(switch())
     elif cmd == "collect":
         collect()
-    elif cmd == "meetings":
-        meetings()
     elif cmd == "table":
         table()
     elif cmd == "limit":
