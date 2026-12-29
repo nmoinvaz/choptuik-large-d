@@ -16,7 +16,9 @@ fdot = f_u - w f_r, the derivative along them:
 R_ur is then the wave equation times f_r. On a cone the first three are ordinary differential equations in r from the
 center, with no boundary condition, so the cone's inner part does not depend on the data outside it.
 """
+import os
 import sys
+import numpy as np
 import sympy as sp
 from struct_common import sphere, report
 
@@ -147,6 +149,124 @@ def check_eqs(mutate=None):
     e_uu = sub(e_uu.subs(sp.Derivative(g, u), gu))
     ck("R_uu - 2 n f_u^2 = 2 w (R_ur - 2 n f_u f_r) once g_u is the program's", e_uu - 2 * w * e_ur)
     return all(res)
+
+
+N_X = 256   # the stored profile's x spacing is 1 / N_X
+
+
+class Profile:
+    """p, m, a, c of a series state at any tau and x <= xmax: the half-period grid of near_start.SeriesProfile (M = 128
+    points over Delta / 2, tau_j = j Delta / (2 M)), a trigonometric interpolant in tau over the full period (p and m
+    change sign over a half period, a and c do not) and 8-point Lagrange in x"""
+
+    def __init__(self, state, like, xmax=1.4, M=128, cache=None):
+        self.M = M
+        if cache and os.path.exists(cache):
+            z = np.load(cache)
+            self.delta, self.x, self.G = float(z["delta"]), z["x"], z["G"]
+        else:
+            import near_start as ns
+            truth = ns.SeriesProfile(state, like, M)
+            self.delta = float(truth.delta)
+            self.x = np.arange(int(round(xmax * N_X)) + 1) / N_X
+            F = sum(truth(self.x, range(M)))                 # (x, p m a c, tau)
+            odd = np.concatenate([F[:, :2, :], -F[:, :2, :]], axis=2)
+            even = np.concatenate([F[:, 2:, :], F[:, 2:, :]], axis=2)
+            self.G = np.concatenate([np.fft.fft(odd, axis=2), np.fft.fft(even, axis=2)], axis=1) / (2 * M)
+            if cache:
+                np.savez(cache, delta=self.delta, x=self.x, G=self.G)
+        self.k = np.fft.fftfreq(2 * M, 1.0 / (2 * M))
+        self.G[:, 0:2, np.abs(self.k) % 2 == 0] = 0
+        self.G[:, 2:4, np.abs(self.k) % 2 == 1] = 0
+
+    def at(self, tau, x):
+        """(p, m, a, c) at one tau and the points x (array)"""
+        e = np.exp(1j * self.k * (2 * np.pi * tau / self.delta))
+        x = np.atleast_1d(x)
+        i0 = np.clip(np.floor(x * N_X).astype(int) - 3, 0, self.x.size - 8)
+        out = np.zeros((4, x.size))
+        for q in range(x.size):
+            nodes = self.x[i0[q]:i0[q] + 8]
+            w = np.ones(8)
+            for a_ in range(8):
+                for b_ in range(8):
+                    if a_ != b_:
+                        w[a_] *= (x[q] - nodes[b_]) / (nodes[a_] - nodes[b_])
+            out[:, q] = (np.einsum("i,ijk,k->j", w, self.G[i0[q]:i0[q] + 8], e)).real
+        return out
+
+
+class ConeData:
+    """The outgoing cone from the centre at tau0 of a Profile: tau(r) from dr/dtau = c e^{-(tau - tau0)} (so r = x
+    e^{-(tau - tau0)} and the units are those of the slice at tau0, x = r there), and f_r = p / r on it"""
+
+    def __init__(self, prof, tau0, sub=6):
+        self.prof, self.tau0, self.sub = prof, tau0, sub
+
+    def rhs(self, r, tau):
+        s = np.exp(tau - self.tau0)
+        return s / self.prof.at(tau, np.array([r * s]))[3, 0]
+
+    def march(self, rs):
+        """tau at the radii rs (increasing, rs[0] = 0), RK4 with self.sub steps per interval"""
+        tau = np.zeros(rs.size)
+        tau[0] = self.tau0
+        for k in range(1, rs.size):
+            h = (rs[k] - rs[k - 1]) / self.sub
+            t, r = tau[k - 1], rs[k - 1]
+            for _ in range(self.sub):
+                k1 = self.rhs(r, t)
+                k2 = self.rhs(r + h / 2, t + h / 2 * k1)
+                k3 = self.rhs(r + h / 2, t + h / 2 * k2)
+                k4 = self.rhs(r + h, t + h * k3)
+                t += h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+                r += h
+            tau[k] = t
+        return tau
+
+    def reach(self, xmax, step=0.01):
+        """the radius at which the cone is at x = xmax"""
+        r, t = 0.0, self.tau0
+        while True:
+            tau = self.march(np.array([0.0, step]))[1] if r == 0 else None
+            if tau is not None:
+                break
+        rs = np.arange(0.0, 3.0, step)
+        taus = self.march(rs)
+        xs = rs * np.exp(taus - self.tau0)
+        j = int(np.nonzero(xs >= xmax)[0][0])
+        lo, hi = rs[j - 1], rs[j]
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            tm = self.march(np.array([0.0, mid]))[1]
+            if mid * np.exp(tm - self.tau0) < xmax:
+                lo = mid
+            else:
+                hi = mid
+        return (lo + hi) / 2
+
+    def fields(self, rs):
+        """tau, x, p, m, a, c, f_r = p / r on the cone at rs (rs[0] = 0 allowed: p / r there is dp/dx)"""
+        tau = self.march(rs)
+        x = rs * np.exp(tau - self.tau0)
+        pm = np.array([self.prof.at(tau[k], x[k:k + 1])[:, 0] for k in range(rs.size)])
+        fr = np.zeros(rs.size)
+        nz = rs > 0
+        fr[nz] = pm[nz, 0] / rs[nz]
+        h = 1.0 / N_X
+        x6 = np.arange(8) * h
+        d0 = np.array([self.prof.at(tau[0], np.array([xi]))[0, 0] for xi in x6])
+        w = np.zeros(8)
+        for a_ in range(8):
+            num = np.poly1d([1.0])
+            den = 1.0
+            for b_ in range(8):
+                if b_ != a_:
+                    num = num * np.poly1d([1.0, -x6[b_]])
+                    den *= x6[a_] - x6[b_]
+            w[a_] = np.polyder(num)(0.0) / den
+        fr[0] = float(w @ d0)
+        return tau, x, pm, fr
 
 
 if __name__ == "__main__":
