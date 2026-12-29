@@ -11,10 +11,9 @@ ten norms `n`; per box the ellipse's `B`), `nk_box_extra.json` (center distances
 
 1. **`C` is the program's maximum over the nodes, the Lean needs it at the box-wide extremes (NOT closed).** `join` (nk_box.py:170) takes `C = max_i curvature(r, XA_i, n_i, w0_i, e_i)`, each node with its own
    `XA`, ten norms, `w0` and `e`. `hcurv_of_nodes6` has one `g`: `hgY … hgE` ask `g ≥ n.fld` (the box's norms, maxima over the nodes), `hemax` asks `e ≤ g.e` for all of the box, `hgw` asks `g.w = wlow`
-   (a minimum), `XA = n.ell.XA` (a maximum). `curvature` is monotone in all of them, so the Lean's `harith` threshold is at least the program's `C`, and is above it when the nodes differ. On the 61 stored samples of
+   (a minimum), `XA = n.ell.XA` (a maximum). `S(t) = k(t) G(t)` is a series whose coefficients are polynomials with nonnegative coefficients in these numbers, so the Lean's `harith` threshold (a remainder `Σ_{k≥2} s_k t^k`) is at least every node's, and is above the maximum when the nodes differ. On the 61 stored samples of
    box 5 (`~/inbox5/box5`, `check_leancap.py --box5=DIR`, output in `~/outleancap/check_box5.out`): the program's `C` is 7.9812e8 and the threshold at the extremes 8.1552e8, **+2.18%** (r = 1e-11 and 1e-8
-   alike); on 8 planted nodes that differ by up to 1% it is +0.70%. A `C` taken from the program as it is does not satisfy `harith`. Fix, in the program (`join`), one call at the extremes (`curvature` is monotone,
-   so this is at least every node's):
+   alike); on 8 planted nodes that differ by up to 1% it is +0.70%. A `C` taken from the program as it is does not satisfy `harith`. Fix, in the program (`join`), one call at the extremes (on the data it is above every node's: checked in `check_leancap.py`, `nodes`):
    ```diff
    -        for v in f: C = top(C, p.curvature(r, float(v["XA"]), dict(zip(names, map(float, v["n"]))), float(v["w0"]), float(v["e"]))[0])
    +        ext = {k: top(*[float(v["n"][i]) for v in f]) for i, k in enumerate(names)}
