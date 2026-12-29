@@ -349,7 +349,7 @@ class Grid:
         hat = np.fft.rfft(stack, axis=1) / Nt                                                                                    # (50, Nt/2+1, N)
         hat[:, 1:Nt // 2] *= 2; hat[:, Nt // 2] = hat[:, Nt // 2].real
         size = np.abs(hat).max(axis=(0, 2)); keep = size > 1e-13 * size.max(); keep[0] = True; s.kk = np.nonzero(keep)[0]
-        s.tail = float((np.abs(hat[:, -max(4, Nt // 16):]).max(axis=(1, 2)) / np.maximum(np.abs(hat).max(axis=(1, 2)), 1e-300)).max())
+        s.tail = float(np.abs(hat[:, -max(4, Nt // 16):]).max() / np.abs(hat).max())      # the highest harmonics against the largest coefficient
         s.hat = np.ascontiguousarray(hat[:, s.kk].transpose(1, 0, 2).reshape(len(s.kk), -1))                                    # (nk, 50 N)
         s.T = bg.T; ratio = 1.0 + float((c / x[None, :]).max())
         s.dt_max = cfl * 2.83 / (1.6 / s.h + 2.0 * ratio / s.h)
@@ -924,6 +924,34 @@ def write_rows(rows, path, head):
         w.writerows(rows)
 
 
+# the states of the two harmonic counts, by D: the sampled backgrounds by light_rays.py (lift1231: raw I1231; d4hm, lowDhm, lowDvh, highm15: hp/data/lowD_states)
+SETS = {"m1": {3.4: "lift1231_D3.4000_M192_nq400", 3.5: "lift1231_D3.5000_M192_nq240", 3.55: "lift1231_D3.5500_M256_nq240", 3.6: "lift1231_D3.6000_M160_nq240", 3.7: "highm15_D3.7000_M160_nq240",
+               3.8: "lift1231_D3.8000_M160_nq240", 4.0: "d4hm_D4.0000_M96_nq160", 5.0: "lift1231_D5.0000_M96_nq160", 6.0: "lift1231_D6.0000_M96_nq160"},
+        "m2": {3.4: "lift1231_D3.4000_M256_nq400", 3.5: "lift1231_D3.5000_M256_nq240", 3.55: "lift1231_D3.5500_M192_nq240", 3.6: "lowDvh_D3.6000_M128_nq240", 3.7: "highm15_D3.7000_M192_nq240",
+               3.8: "lift1231_D3.8000_M128_nq240", 4.0: "d4hm_p1_D4.0000_M128_nq240", 5.0: "lift1231_D5.0000_M128_nq240"}}
+
+
+def bg_path(dirs, which, D):
+    for d in dirs.split(","):
+        p = os.path.join(d, SETS[which][D] + ".npz")
+        if os.path.exists(p): return p
+    raise SystemExit(f"no background {SETS[which][D]} in {dirs}")
+
+
+def cmd_scan():
+    """rates for every D in --Ds and l in --ls (l the outer loop), rows appended to --csv; a (D, l, state) already there is skipped"""
+    dirs, path = ARGS[1], kw["csv"]; which = kw.get("set", "m1"); done = set()
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as h:
+            done = {(float(r["D"]), int(r["l"]), r["state"]) for r in csv.DictReader(h)}
+    for l in [int(v) for v in kw["ls"].split(",")]:
+        for D in [float(v) for v in kw["Ds"].split(",")]:
+            state = SETS[which][D]
+            if (D, l, state) in done: continue
+            write_rows(run(bg_path(dirs, which, D), l, checks=kw.get("checks", "1") == "1"), path, RATE_HEAD)
+    return 0
+
+
 def cmd_plant():
     """planted violation: the constraint sizes of the leading physical mode, and of the same vector with 1e-3 of the size of K added to K as a smooth bump: the second must be above the bar"""
     bg = Bg(ARGS[1]); l = int(ARGS[2]); xmin, dxi, order, cfl, diss, B, seed = options(bg, l)
@@ -953,6 +981,7 @@ if __name__ == "__main__":
     if cmd == "mms": sys.exit(cmd_mms())
     if cmd == "flat": sys.exit(cmd_flat())
     if cmd == "plant": sys.exit(cmd_plant())
+    if cmd == "scan": sys.exit(cmd_scan())
     if cmd == "rates":
         rows = run(ARGS[1], int(ARGS[2]), checks=kw.get("checks", "1") == "1")
         if "csv" in kw: write_rows(rows, kw["csv"], RATE_HEAD)
