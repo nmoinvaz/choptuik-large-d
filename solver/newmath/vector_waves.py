@@ -19,11 +19,14 @@ the test field unchanged.  Float64 only; no 80-bit longdouble.
     vector_waves.py second BG.npz L --at=RE,IM --grids=N:delta,.. [--csv=CSV --mutate=notwist]    the full monodromy on Chebyshev nodes in x
     vector_waves.py slope BGDIR .. --csv=CSV                              how far each sampled background breaks x c_x = (n - 1) c (a^2 - 1)
     vector_waves.py merge OUT.csv IN.csv ..                               one file, D from the top, l, rank
+    vector_waves.py score [--mutate=shift]                                the tables of the note from the CSVs beside this file, their checks, and vector_waves_ends.csv
 The files beside this script and the commands that write them (from the repository root; BG the folder of the sampled backgrounds, raw output of the run; set m1 and m2 are two harmonic counts of the state):
     vector_waves.py scan BG --set=m1 --Ds=.. --ls=.. --csv=OUT.csv; merge solver/newmath/vector_waves_rates.csv OUT*.csv
     vector_waves.py scan BG --set=m2 --nochecks --Ds=.. --ls=.. --csv=OUT.csv; merge solver/newmath/vector_waves_m2.csv OUT*.csv
     vector_waves.py scan BG --set=m1 --type=test --Ds=3.6,3.55 --ls=.. --csv=OUT.csv; merge solver/newmath/vector_waves_test.csv OUT*.csv
-    vector_waves.py scan BG --set=m1 --var=omega --Ds=.. --ls=.. --csv=OUT.csv; merge solver/newmath/vector_waves_omega.csv OUT*.csv
+    vector_waves.py scan BG --set=m1 --var=omega --nochecks --Ds=.. --ls=.. --csv=OUT.csv; merge solver/newmath/vector_waves_omega.csv OUT*.csv
+    vector_waves.py scan BG --set=m2 --type=test --nochecks --Ds=3.6,3.55 --ls=.. --csv=OUT.csv; merge solver/newmath/vector_waves_test_m2.csv OUT*.csv
+    vector_waves.py score                                          writes solver/newmath/vector_waves_ends.csv
     vector_waves.py second BG/STATE.npz L --at=.. --grids=.. --csv=solver/newmath/vector_waves_second.csv
     vector_waves.py exact BG/*.npz --csv=solver/newmath/vector_waves_exact.csv
     vector_waves.py stored BG --csv=solver/newmath/vector_waves_stored.csv
@@ -464,6 +467,97 @@ def merge(out, files):
     return 0
 
 
+# ------------------------------------------------------------------------------------------------ 5. the tables of the note
+ENDS_HEAD = ["type", "l", "D_last_growing", "rate_there", "D_first_decaying", "rate_next", "D_end_linear", "converged_both"]
+
+
+def leading(files):
+    """(D, l) -> the rank-1 row of the unmutated rows of the files"""
+    out = {}
+    for f in files:
+        for r in csv.DictReader(open(os.path.join(HERE, f))):
+            if r["rank"] == "1" and not r["mutate"]:
+                out[(float(r["D"]), int(r["l"]))] = r
+    return out
+
+
+def tables():
+    """the leading rows: vector and test field, first and second harmonic count"""
+    test = leading(["ring_waves_rates.csv", "vector_waves_test.csv"])
+    return dict(vector=leading(["vector_waves_rates.csv"]), test=test, vector2=leading(["vector_waves_m2.csv"]), test2=leading(["vector_waves_test_m2.csv"]), omega=leading(["vector_waves_omega.csv"]))
+
+
+def growth_end(rows, l):
+    """the last D with a growing wave of angular number l and the first above it without: (D0, rate0, D1, rate1, D where the line between them crosses 0, both converged)"""
+    Ds = sorted(D for D, ll in rows if ll == l); re = {D: float(rows[(D, l)]["re"]) for D in Ds}
+    grow = [D for D in Ds if re[D] > 0]
+    if not grow:
+        return None
+    D0 = max(grow); above = [D for D in Ds if D > D0]
+    if not above:
+        return (D0, re[D0], None, None, None, rows[(D0, l)]["converged"] == "1")
+    D1 = min(above)
+    return (D0, re[D0], D1, re[D1], D0 + (D1 - D0) * re[D0] / (re[D0] - re[D1]), rows[(D0, l)]["converged"] == "1" and rows[(D1, l)]["converged"] == "1")
+
+
+def score():
+    """prints the markdown tables of notes/VECTOR_WAVES.md from the CSVs beside this file and writes vector_waves_ends.csv.  Checks, exit 1 if one fails:
+    (a) every growing row is converged, and the second harmonic count of the background gives the same rate within 0.01 where the first grows;
+    (b) at the states with a light ring (D = 3.2, 3.3, 3.4) the vector rate at the largest l is within 0.01 of n / 2, the rate of a short wave on the ring (--mutate=shift moves the vector rates by 1 and must fail);
+    (c) the runs in Omega give the runs in psi within 0.01."""
+    T = tables(); bad = 0
+    if MUT == "shift":
+        for r in T["vector"].values():
+            r["re"] = str(float(r["re"]) + 1.0)
+
+    def table(rows, title):
+        Ds = sorted({d for d, _ in rows}); ls = sorted({l for _, l in rows if l <= 24})
+        print(f"\n{title}\n\n| l | " + " | ".join(f"D {d:g}" for d in Ds) + " |\n|---|" + "---|" * len(Ds))
+        for l in ls:
+            print(f"| {l} | " + " | ".join((f"{float(rows[(d, l)]['re']):+.3f}" + ("" if rows[(d, l)]["converged"] == "1" else " \\*") if (d, l) in rows else "") for d in Ds) + " |")
+    table(T["vector"], "Vector type, leading Re lambda (rate of the metric perturbation)")
+    table(T["test"], "Test field, leading Re lambda")
+
+    ends = []
+    print("\nWhere growth ends\n\n| l | vector: last growing D | vector: next D | vector: crossing | test: last growing D | test: next D | test: crossing |\n|---|---|---|---|---|---|---|")
+    ls = sorted({l for _, l in T["vector"]})
+    for l in ls:
+        cells = [str(l)]
+        for name in ("vector", "test"):
+            e = growth_end(T[name], l)
+            if e is None:
+                cells += ["none", "", ""]; continue
+            D0, r0, D1, r1, Dx, conv = e
+            cells += [f"{D0:g} ({r0:+.3f})", "" if D1 is None else f"{D1:g} ({r1:+.3f})", "" if Dx is None else f"{Dx:.3f}" + ("" if conv else " \\*")]
+            ends.append([name, l, f"{D0:g}", f"{r0:.6f}", "" if D1 is None else f"{D1:g}", "" if r1 is None else f"{r1:.6f}", "" if Dx is None else f"{Dx:.4f}", int(conv)])
+        print("| " + " | ".join(cells) + " |")
+    if not MUT:
+        with open(os.path.join(HERE, "vector_waves_ends.csv"), "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(ENDS_HEAD); w.writerows(ends)
+
+    print("\nChecks")
+    for name, second_ in (("vector", "vector2"), ("test", "test2")):
+        have = [k for k in T[second_] if k in T[name]]
+        grow = [k for k in have if float(T[name][k]["re"]) > 0]
+        worst = max((abs(float(T[name][k]["re"]) - float(T[second_][k]["re"])) for k in grow), default=0.0)
+        rest = max((abs(float(T[name][k]["re"]) - float(T[second_][k]["re"])) for k in have if k not in grow), default=0.0)
+        missing = [k for k in T[name] if float(T[name][k]["re"]) > 0 and k not in T[second_] and (name == "vector" or k[0] in (3.55, 3.6))]
+        unconv = [k for k in T[name] if float(T[name][k]["re"]) > 0 and T[name][k]["converged"] != "1"]
+        ok = worst <= 0.01 and not missing and not unconv; bad += not ok
+        print(f"  [{'ok' if ok else 'FAIL'}] {name}: second harmonic count on {len(have)} rows; growing rows differ by at most {worst:.4f} (bar 0.01), the others by at most {rest:.3f}; growing rows without it {missing}; growing rows not converged {unconv}")
+    for D in (3.2, 3.3, 3.4):
+        l = max(l for d, l in T["vector"] if d == D); d_ = float(T["vector"][(D, l)]["re"]) - (D - 2) / 2
+        ok = abs(d_) <= 0.01; bad += not ok
+        print(f"  [{'ok' if ok else 'FAIL'}] D {D:g} l {l}: vector rate minus n / 2 = {d_:+.4f} (bar 0.01)")
+    both = [k for k in T["omega"] if k in T["vector"]]
+    worst = max((abs(float(T["omega"][k]["re"]) - float(T["vector"][k]["re"])) for k in both), default=float("inf"))
+    grow = [k for k in both if float(T["vector"][k]["re"]) > 0]
+    wg = max((abs(float(T["omega"][k]["re"]) - float(T["vector"][k]["re"])) for k in grow), default=float("inf"))
+    ok = bool(grow) and wg <= 0.01; bad += not ok
+    print(f"  [{'ok' if ok else 'FAIL'}] Omega against psi on {len(both)} rows: growing rows differ by at most {wg:.4f} (bar 0.01), all rows by at most {worst:.4f}")
+    print("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
+
+
 if __name__ == "__main__":
     a = [v for v in sys.argv[1:] if not v.startswith("--")]
     cmd = a[0]
@@ -481,4 +575,5 @@ if __name__ == "__main__":
     if cmd == "scan": sys.exit(scan(a[1]) or 0)
     if cmd == "slope": sys.exit(slope(a[1:]))
     if cmd == "merge": sys.exit(merge(a[1], a[2:]))
+    if cmd == "score": sys.exit(score())
     raise SystemExit(f"unknown command {cmd}")
