@@ -170,6 +170,77 @@ theorem Zs_agree (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R�
     · obtain rfl : j = n + 1 := by omega
       rfl
 
+theorem stepF_congr (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (n : ℕ) {Z Z' : ℕ → R × R}
+    (h : ∀ j ≤ n, Z j = Z' j) :
+    stepF B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ n Z = stepF B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ n Z' := by
+  have hp : ∀ p ∈ Finset.antidiagonal n, Z p.2 = Z' p.2 := fun p hp =>
+    h _ (by have := Finset.mem_antidiagonal.1 hp; omega)
+  have s1 : ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁₁ * (Z p.2).1 + coeff p.1 m₁₂ * (Z p.2).2) =
+      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁₁ * (Z' p.2).1 + coeff p.1 m₁₂ * (Z' p.2).2) :=
+    Finset.sum_congr rfl fun p hq => by rw [hp p hq]
+  have s2 : ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₂₁ * (Z p.2).1 + coeff p.1 m₂₂ * (Z p.2).2) =
+      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₂₁ * (Z' p.2).1 + coeff p.1 m₂₂ * (Z' p.2).2) :=
+    Finset.sum_congr rfl fun p hq => by rw [hp p hq]
+  simp only [stepF, s1, s2]
+
+/-- The coefficients of the solution. -/
+def Xs (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (x₀ y₀ : R) (n : ℕ) : R × R :=
+  Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ n n
+
+theorem Xs_succ (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (x₀ y₀ : R) (n : ℕ) :
+    Xs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ (n + 1) =
+      stepF B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ n (Xs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀) := by
+  have h : Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ (n + 1) (n + 1) =
+      stepF B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ n (Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ n) := by
+    rw [Zs, Function.update_self]
+  unfold Xs
+  rw [h]
+  exact stepF_congr B _ _ _ _ _ _ n fun j hj => Zs_agree B _ _ _ _ _ _ x₀ y₀ n j hj
+
+/-- A linear system in s has exactly one series solution for each value at z = 0: the hypothesis of analysis
+`Frame.volterra` of the series frame. -/
+theorem volterra (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (x₀ y₀ : R) :
+    ∃! xy : R⟦X⟧ × R⟦X⟧, ds B xy.1 = m₁₁ * xy.1 + m₁₂ * xy.2 + r₁ ∧ ds B xy.2 = m₂₁ * xy.1 + m₂₂ * xy.2 + r₂ ∧
+      constantCoeff xy.1 = x₀ ∧ constantCoeff xy.2 = y₀ := by
+  set X := Xs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ with hX
+  refine ⟨(PowerSeries.mk fun n => (X n).1, PowerSeries.mk fun n => (X n).2), ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  · apply ds_of_coeff
+    intro n
+    rw [coeff_rhs, coeff_mk, hX, Xs_succ]
+    simp [stepF, coeff_mk]
+  · apply ds_of_coeff
+    intro n
+    rw [coeff_rhs, coeff_mk, hX, Xs_succ]
+    simp [stepF, coeff_mk]
+  · rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk]; simp [hX, Xs, Zs]
+  · rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk]; simp [hX, Xs, Zs]
+  · rintro ⟨x, y⟩ ⟨h1, h2, h3, h4⟩
+    dsimp only at h1 h2 h3 h4
+    rw [← coeff_zero_eq_constantCoeff_apply] at h3 h4
+    have main : ∀ n, coeff n x = (X n).1 ∧ coeff n y = (X n).2 := by
+      intro n
+      induction n using Nat.strong_induction_on with
+      | _ n ih =>
+        rcases n with _ | n
+        · simp [hX, Xs, Zs, h3, h4]
+        · have e1 := coeff_succ_of_ds B h1 n
+          have e2 := coeff_succ_of_ds B h2 n
+          rw [coeff_rhs] at e1 e2
+          have hs : ∀ p ∈ Finset.antidiagonal n, coeff p.2 x = (X p.2).1 ∧ coeff p.2 y = (X p.2).2 := fun p hp =>
+            ih p.2 (by have := Finset.mem_antidiagonal.1 hp; omega)
+          have s1 : ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁₁ * coeff p.2 x + coeff p.1 m₁₂ * coeff p.2 y) =
+              ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁₁ * (X p.2).1 + coeff p.1 m₁₂ * (X p.2).2) :=
+            Finset.sum_congr rfl fun p hp => by rw [(hs p hp).1, (hs p hp).2]
+          have s2 : ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₂₁ * coeff p.2 x + coeff p.1 m₂₂ * coeff p.2 y) =
+              ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₂₁ * (X p.2).1 + coeff p.1 m₂₂ * (X p.2).2) :=
+            Finset.sum_congr rfl fun p hp => by rw [(hs p hp).1, (hs p hp).2]
+          rw [hX, Xs_succ]
+          simp only [stepF]
+          rw [e1, e2, s1, s2]
+          exact ⟨rfl, rfl⟩
+    exact Prod.ext (PowerSeries.ext fun n => by simp [(main n).1])
+      (PowerSeries.ext fun n => by simp [(main n).2])
+
 end
 
 end DSS.ModeShift.Series
