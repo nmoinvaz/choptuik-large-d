@@ -28,8 +28,9 @@ Bars, written before the runs (forecast.md of the run folder):
 
 The files beside this script, BGDIR the folder of the sampled backgrounds (raw output of the run):
     ring_waves.py merge ring_waves_rates.csv scan_A.csv scan_B.csv scan_C.csv       the outputs of `scan`
-    ring_waves.py second BGDIR/BG.npz L --at=RE,IM --grids=140:0.1,200:0.1 --csv=ring_waves_second.csv [--mutate=a1]
-    ring_waves.py area BGDIR/*_D3.[234]000_*.npz --rings=light_rays_rings.csv --csv=ring_waves_area.csv
+    ring_waves.py second BGDIR/BG.npz L --at=RE,IM --grids=200:0.04,240:0.1 --csv=ring_waves_second.csv [--mutate=a1]
+    ring_waves.py area BGDIR/*_D3.[234]000_*.npz --rings=light_rays_rings.csv --csv=ring_waves_area.csv      appends; then the finer grid, one D at a time:
+        --nhalf=200 --ndir=96 with --rmax=0.4 --dr=0.01 (D 3.4), --rmax=0.8 --dr=0.015 (D 3.3), --rmax=1.4 --dr=0.02 (D 3.2)
     ring_waves.py score ring_waves_rates.csv light_rays_rings.csv BGDIR [--mutate=noL]
     ring_waves.py plot ring_waves_rates.csv ring_waves.svg
 """
@@ -473,5 +474,8 @@ if __name__ == "__main__":
     if a[0] == "area":
         rows = [area(f, kw["rings"]) for f in a[1:]]
         if "csv" in kw:
-            with open(kw["csv"], "w", newline="") as h:
-                w = csv.writer(h, lineterminator="\n"); w.writerow(["D", "x_ring", "y_ring", "half_echoes", "nsteps", "ndir", "dr", "area_first_loss", "area_survivors", "r_min", "r_max", "l_one_level"]); w.writerows(rows)
+            head = not os.path.exists(kw["csv"])
+            with open(kw["csv"], "a", newline="") as h:
+                w = csv.writer(h, lineterminator="\n")
+                if head: w.writerow(["D", "x_ring", "y_ring", "half_echoes", "nsteps", "ndir", "dr", "area_first_loss", "area_survivors", "r_min", "r_max", "l_one_level"])
+                w.writerows(rows)
