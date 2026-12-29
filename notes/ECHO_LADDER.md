@@ -4,8 +4,8 @@
 solved from D 3 to 10⁵. The periods of solutions 2 to 11 are known at every D up to infinity, from D 12, 16 and 22 for 2
 to 4, from 46 for 5 and 6 and from 56 for 7 to 11, each as one polynomial (section 1.1). Downward, the second is solved
 to D 3.00009, with preliminary points to D 3.00005, the third to D 3.0017, the fourth to D 5.08, the fifth to D 6.25,
-the sixth to D 8, the seventh to D 10.9, the eighth to D 14.9, the ninth to D 19, the tenth to D 20.5 and the eleventh
-to D 24 ([LOW_D_MATH.md](LOW_D_MATH.md), [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
+the sixth to D 7.8, the seventh to D 9.7, the eighth to D 12.1, the ninth to D 17.7, the tenth to D 18 and the eleventh
+to D 21.5 ([LOW_D_MATH.md](LOW_D_MATH.md), [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
 [FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md), [LOW_D.md](../solver/rt/shoot/LOW_D.md)). The fifth's 32-point solves
 down to D 33.25 stay preliminary ([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ in echo period Δ, in
 strength A at the center and in the size of the third harmonic. Their periods cross each other between D 44 and 93.
@@ -49,14 +49,14 @@ Where each was solved (`hp/data/solutions_all_D.csv`, the rows marked best; `pyt
 | 1 | 3.00001 to 10⁵ | 2728 | 32 to 512 | solved |
 | 2 | 3.00005 to ∞ | 213 | 32 to 192; series, M 33 | 200 solved, 13 preliminary |
 | 3 | 3.0017 to ∞ | 158 | 32 to 64; RT, M 64 to 256; series, M 33 to 49 | 146 solved, 12 preliminary |
-| 4 | 5.08 to ∞ | 97 | 32, 48; series, M 33 to 57; log radius, M 57 to 149 | 92 solved, 5 preliminary |
-| 5 | 6.25 to ∞ | 107 | 32; series, M 33 to 65; log radius, M 81 to 181 | 88 solved, 19 preliminary, 18 of these on 32 points |
-| 6 | 8 to ∞ | 150 | 32, 48; series, M 41 to 65; log radius, M 81 to 161 | 142 solved, 8 preliminary |
-| 7 | 10.9 to ∞ | 55 | series, M 41 to 73; log radius, M 81 to 113 | solved |
-| 8 | 14.3 to ∞ | 39 | series, M 41 to 73; log radius, M 81 to 129 | 38 solved, 1 preliminary |
-| 9 | 18.6 to ∞ | 32 | series, M 41 to 81; log radius, M 97, 113 | 31 solved, 1 preliminary |
-| 10 | 20 to ∞ | 40 | series, M 41 to 89; log radius, M 113, 121 | 39 solved, 1 preliminary |
-| 11 | 24 to ∞ | 37 | series, M 41 to 89; log radius, M 113 | solved |
+| 4 | 5 to ∞ | 98 | 32, 48; series, M 33 to 57; log radius, M 57 to 189 | 92 solved, 6 preliminary (D 5 among them) |
+| 5 | 6.25 to ∞ | 109 | 32; series, M 33 to 65; log radius, M 81 to 189 | 89 solved, 20 preliminary, 18 of these on 32 points |
+| 6 | 7.8 to ∞ | 151 | 32, 48; series, M 41 to 65; log radius, M 81 to 173 | 143 solved, 8 preliminary |
+| 7 | 9.7 to ∞ | 58 | series, M 41 to 73; log radius, M 81 to 137 | solved |
+| 8 | 12.1 to ∞ | 43 | series, M 41 to 73; log radius, M 81 to 161 | solved |
+| 9 | 17.7 to ∞ | 35 | series, M 41 to 81; log radius, M 97 to 145 | solved |
+| 10 | 18 to ∞ | 44 | series, M 41 to 89; log radius, M 113 to 153 | solved |
+| 11 | 21.5 to ∞ | 42 | series, M 41 to 89; log radius, M 113 to 153 | 41 solved, 1 preliminary |
 
 Preliminary means fewer than 48 points for solutions 5 and 6, a row 10⁻⁶ or more from its solution's polynomial, a
 series solve without a second number of harmonics, and for solution 1 an RT row whose constraint is above 10⁻⁴ or a row
@@ -99,12 +99,12 @@ Below these ranges there are single solves of the same series (`hp/data/points_s
 |---|---|---|
 | 4 | 5.08 | 10.923286 |
 | 5 | 6.25 | 9.818631 |
-| 6 | 8 | 7.927955 |
-| 7 | 10.9 | 5.941274 |
-| 8 | 14.9 | 4.561322 |
-| 9 | 19 | 3.825544 |
-| 10 | 20.5 | 3.751394 |
-| 11 | 24 | 3.398575 |
+| 6 | 7.8 | 8.217893 |
+| 7 | 9.7 | 6.869861 |
+| 8 | 12.1 | 5.734469 |
+| 9 | 17.7 | 4.092044 |
+| 10 | 18 | 4.254072 |
+| 11 | 21.5 | 3.757555 |
 
 Solution 3 goes on with the shooting solver of RT's equations from a converted series state
 ([LOW_D.md](../solver/rt/shoot/LOW_D.md), `hp/data/points_rt_third.csv`). Where the two methods meet, D 9.1 to 7.6, they
@@ -356,14 +356,14 @@ known one, and neither reports a search for another. These quotations are from
 
 - **Solutions 7 to 11** are solved by the series only at finite D. No full solve on a grid confirms them: 7 needs more
   than 32 points, and 8 to 11 have not been tried from the series' fields. The solver in pieces
-  (`hp/data/solutions_all_D.csv`, method pieces) reaches 7 at D 10.9 and 11 at D 24 (F1206), and agrees with the series
+  (`hp/data/solutions_all_D.csv`, method pieces) reaches 7 at D 9.7 and 11 at D 21.5, and agrees with the series
   where both solve for 4 and 6 only (F1179).
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solutions 11 and up (section 8).
-- **Below D 46** the third is solved to D 3.0017, the fourth to D 5.08, the fifth to D 6.25, the sixth to D 8, the
-  seventh to D 10.9, the eighth to D 14.9, the ninth to D 19, the tenth to D 20.5 and the eleventh to D 24. So whether
-  solutions 4 to 11 reach D = 3 as the first and second do is not known. Preliminary rows of 8, 9 and 10 at D 14.3,
-  18.6 and 20 exist (F1206, `hp/data/solutions_all_D.csv`).
+- **Below D 46** the third is solved to D 3.0017, the fourth to D 5.08, the fifth to D 6.25, the sixth to D 7.8, the
+  seventh to D 9.7, the eighth to D 12.1, the ninth to D 17.7, the tenth to D 18 and the eleventh to D 21.5. So whether
+  solutions 4 to 11 reach D = 3 as the first and second do is not known. A preliminary row of 4 at D 5 exists
+  (`hp/data/solutions_all_D.csv`).
 
 ## 12. Commands
 
