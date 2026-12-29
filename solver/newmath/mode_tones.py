@@ -19,7 +19,7 @@
                                                                 G(theta) = (4/pi^2)(1 - e^(-2 theta)) K(e^(-2 theta))^2 (the inputs are the row's omega and shape number)
                                                                 mode_tones_lead_6.csv, _10.csv, _20.csv: `leading --solution=K --J=J --out=mode_tones_lead_K.csv` with J = 110, 130, 260
     mode_tones.py leadscore LEAD.csv,... --table=mode_tones_table.csv --solved20=mode_tones_solved_20.csv --out=mode_tones_lead_score.csv
-                                                                the steps of the `leading --out=` tones (files named lead_K.csv, K the solution) against the solved ones; dot j is the
+                                                                the steps of the `leading --out=` tones (files named ..._K.csv, K the solution) against the solved ones; dot j is the
                                                                 j-th tone with growth >= --above=1.9, which leaves out the front tone's analog and the slower tones
     mode_tones.py steps TABLE,TABLE,... --merged=FILE --out=FILE
                                                                 the tables of `table` joined into one, and the step from each dot to the next (growth and
@@ -411,7 +411,7 @@ def leadscore(leads, solved_tab, solved20, out):
     rows = []
     sol = list(csv.DictReader(open(solved_tab)))
     for lf in leads:
-        k = int(os.path.basename(lf).split("_")[1].split(".")[0])
+        k = int(os.path.splitext(os.path.basename(lf))[0].rsplit("_", 1)[1])
         z = sorted((float(r["growth"]), float(r["lam_im"])) for r in csv.DictReader(open(lf))
                    if float(r["lam_im"]) > 1e-6 and float(r["growth"]) >= float(KW.get("above", 1.9)))
         if k == 20:
