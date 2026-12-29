@@ -10,7 +10,7 @@ forecasts in the raw folder `I1335-mm5/` of choptuik-large-d-raw2. The rings are
 - At D = 3.2, 3.3 and 3.4 a wave grows for every l run, from 2 to 64.
 - At l = 64 the rate is within 0.003 of n/2 = D/2 − 1, and the wave sits on the stable ring.
 - D = 3.5 has no ring, and waves still grow there, for l = 2 to 16. From l = 24 they decay.
-- At D = 3.8, 4 and 5 no run shows growth. Most of those rows are not converged.
+- At D = 3.8, 4 and 5 no run shows growth. 28 of their 33 leading rows are not converged.
 - No integer D lies in the range where growth was found. See section 8 for what this does not say.
 
 ![Leading rate against l](../solver/newmath/ring_waves.svg)
@@ -58,16 +58,16 @@ check.
 | l | D 5 | D 4 | D 3.8 | D 3.5 | D 3.4 | D 3.3 | D 3.2 |
 |---|---|---|---|---|---|---|---|
 | 2 | -1.044 | -0.646 | -0.407 | +0.104 | +0.326 | +0.528 | +0.557 |
-| 3 |  | -0.920 \* | -0.596 | +0.129 | +0.413 | +0.597 | +0.548 |
+| 3 | -1.237 \* | -0.920 \* | -0.596 | +0.129 | +0.413 | +0.597 | +0.548 |
 | 4 | -1.372 \* | -1.090 \* | -0.768 \* | +0.139 | +0.473 | +0.617 | +0.593 |
-| 6 |  |  | -1.154 | +0.139 | +0.554 | +0.613 | +0.594 |
+| 6 | -1.583 \* | -1.320 \* | -1.154 | +0.139 | +0.554 | +0.613 | +0.594 |
 | 8 | -1.690 \* | -1.422 \* | -1.225 \* | +0.127 | +0.605 | +0.598 | +0.588 |
-| 12 |  |  |  | +0.090 | +0.660 | +0.606 | +0.592 |
+| 12 | -1.969 \* | -1.566 \* | -1.377 \* | +0.090 | +0.660 | +0.606 | +0.592 |
 | 16 | -1.939 \* | -1.605 \* | -1.396 \* | +0.044 | +0.679 | +0.628 | +0.597 |
-| 24 |  |  |  | -0.053 | +0.686 | +0.636 | +0.595 |
+| 24 | -1.844 \* | -1.631 \* | -1.420 \* | -0.053 | +0.686 | +0.636 | +0.595 |
 | 32 | -1.622 \* | -1.633 \* | -1.417 \* | -0.158 | +0.685 | +0.641 | +0.596 |
-| 48 |  |  |  | -0.390 \* | +0.681 | +0.647 | +0.597 |
-| 64 |  |  |  | -0.533 \* | +0.697 | +0.648 | +0.597 |
+| 48 | -1.901 \* | -1.689 \* | -1.444 \* | -0.390 \* | +0.681 | +0.647 | +0.597 |
+| 64 | -1.930 \* | -1.509 \* | -1.391 \* | -0.533 \* | +0.697 | +0.648 | +0.597 |
 
 **Where the leading wave sits** (the peak of its |φ| x^(n/2)):
 
@@ -77,7 +77,8 @@ check.
 | 3.3 | 0.0440 | 0.047 | 0.041 | 0.044 | 0.044 |
 | 3.2 | 0.0297 | 0.028 | 0.029 | 0.030 | 0.030 |
 
-At D = 3.8, 4 and 5 most leading states peak at x = 1. At the light cone a solution can lose smoothness, and a grid
+At D = 3.8, 4 and 5, 28 of the 33 leading rows are not converged, and no rank of any row is above −0.40. 19 of the 33
+leading states peak at x = 1. At the light cone a solution can lose smoothness, and a grid
 holds such states too. These rows therefore say that nothing grows, and their numbers are not rates of smooth modes.
 
 D = 5, l = 2 shows it. The leading value is −1.044 + 1.323i at spacing 0.02 in ln x, −1.062 + 1.429i at 0.01 and
