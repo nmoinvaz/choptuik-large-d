@@ -19,6 +19,8 @@ in the powers of v (no matrix), so the terms can be switched one at a time; the 
     pull_strength.py table                                          pull_strength.csv, one row per state from the largest block in pull_strength_terms.csv
     pull_strength.py limit [--mutate=plant]                          pull_strength_limit.csv, the constant at z = 0 by fits and from the limit curve; exit 1 when the planted check fails
     pull_strength.py scaling [--mutate=power]                       the large-omega form of the equations, checked symbolically
+    pull_strength.py collect CSV...                                 pull_strength_switch.csv from the CSVs of `switch` runs (--csv)
+    pull_strength.py meetings                                       pull_strength_meet.csv, sq at the three D of each solution and its zero
 STATE of slope, waves and check is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
 import csv
 import os
@@ -36,6 +38,7 @@ import dot_slope as D  # noqa: E402
 
 sys.argv = _argv
 STEP = 0.0625
+SQ_BAR = 0.003                                                # sq with every term on against the solved one
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OPT = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 MUT = OPT.get("mutate", "")
@@ -367,7 +370,7 @@ def switch():
     out = OPT.get("csv", "pull_strength_switch.csv")
     new = not os.path.exists(out)
     steps = [1.0] if start != "test" else [i * STEP for i in range(int(round(1 / STEP)) + 1)]
-    seen = []
+    seen, bad = [], 0
     with open(out, "a", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         if new:
@@ -389,6 +392,50 @@ def switch():
             fh.flush()
             say(f"solution {sol} D {Dstr} J {J} M {M} {name} scale {sc:.4f}: rate {z.real + 2:.7f} {z.imag:+.7f}i sq {sq:.6f} (solved {want:.6f}); {its} iterations, last {last:.0e}, "
                 f"{abs(z - guess):.1e} off the prediction [{time.time() - t:.0f} s]")
+    if name == "none":
+        bad = abs(sq - want) > SQ_BAR
+        say(f"  [{'FAIL' if bad else 'ok'}] with every term on, sq at scale 1 is the solved one within {SQ_BAR}: off by {abs(sq - want):.1e}")
+    return int(bad)
+
+
+SWHEAD = SHEAD
+
+
+def collect():
+    """pull_strength_switch.csv from the CSVs of `switch` runs.  Left out: roots accepted before the third step or not converged, mutated runs, and solution 4 at J 60, which
+    is too short for it"""
+    rows = {}
+    for path in ARGS[1:]:
+        with open(path, newline="") as h:
+            for r in csv.DictReader(h):
+                if r["mutate"] or int(r["iterations"]) < 3 or float(r["last_step"]) > 1e-5 or (int(r["solution"]) == 4 and int(r["J"]) < 80):
+                    continue
+                rows[int(r["solution"]), float(r["D"]), r["switch"], int(r["J"]), int(r["M"]), r["start"], float(r["scale"])] = [r[k] for k in SWHEAD]
+    write_here("pull_strength_switch.csv", SWHEAD, [rows[k] for k in sorted(rows)])
+    say(f"  {len(rows)} rows")
+
+
+def meetings():
+    """pull_strength_meet.csv: sq at scale 1 per solution, switches and block at its three D, and the z = k/(D - 2) where a parabola through the three crosses zero"""
+    data = {}
+    for r in read_here("pull_strength_switch.csv"):
+        if float(r["scale"]) == 1.0:
+            data.setdefault((int(r["solution"]), r["switch"], int(r["J"]), int(r["M"])), {})[float(r["D"])] = (float(r["sq"]), float(r["solved_sq"]))
+    out = []
+    for (sol, name, J, M), per in sorted(data.items()):
+        Ds = sorted(per)
+        zs = [sol / (D - 2) for D in Ds]
+        sq = [per[D][0] for D in Ds]
+        zero = D0 = ""
+        if len(Ds) == 3:
+            roots = np.roots(np.polyfit(zs, sq, 2))
+            roots = [float(x.real) for x in roots if abs(x.imag) < 1e-12 and max(zs) < x.real < 2 * max(zs)]
+            if roots:
+                zero, D0 = f"{min(roots):.5f}", f"{2 + sol / min(roots):.3f}"
+        out.append([sol, name, J, M, " ".join(f"{D:g}" for D in Ds), " ".join(f"{v:.6f}" for v in sq), " ".join(f"{per[D][1]:.6f}" for D in Ds), zero, D0])
+    write_here("pull_strength_meet.csv", ["solution", "switch", "J", "M", "D", "sq", "solved_sq", "zero_z", "zero_D"], out)
+    for r in out:
+        say(f"  solution {r[0]} {r[1]:8s} (J {r[2]}, M {r[3]}) at D {r[4]}: sq {r[5]}; zero at D {r[8] or 'none in z < twice the largest'}")
 
 
 THEAD = ["solution", "J", "M", "omega", "count_J", "inv_omega2", "L0_re", "L0_im", "a1_im", "dS_dz", "dw", "uez_pz", "e2", "e3", "alpha", "dln_omega2_de", "R", "block_change"]
@@ -481,7 +528,8 @@ def limit():
     miss = max(abs(f[2] - 3.3) for f in got)
     ok = miss < 0.02
     say(f"  [{'ok' if ok else 'FAIL'}] planted alpha = 3.3: {len(got)} fits, farthest {miss:.4f} from 3.3 (< 0.02)")
-    c1 = matching_c1()
+    with np.errstate(all="ignore"):                           # limit_curve.py divides by zero at the ends of its grid
+        c1 = matching_c1()
     out = []
     for powers, lo, x, res in fit_limit(J, [float(r["dS_dz"]) for r in rows], ks):
         out.append(["dSdz_fit", " ".join(map(str, powers)), lo, f"{x:.3f}", f"{res:.1e}", f"{x:.3f}"])
@@ -618,7 +666,11 @@ if __name__ == "__main__":
     if cmd == "slope":
         run_slope()
     elif cmd == "switch":
-        switch()
+        sys.exit(switch())
+    elif cmd == "collect":
+        collect()
+    elif cmd == "meetings":
+        meetings()
     elif cmd == "table":
         table()
     elif cmd == "limit":
