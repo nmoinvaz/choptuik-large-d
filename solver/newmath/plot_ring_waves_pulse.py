@@ -50,8 +50,9 @@ def main():
     c0, c1, c2 = G.SERIES[0], G.SERIES[1], G.SERIES[2]
     svg = G.Svg(900, surface="#ffffff")
     y = G.caption(svg, 16, 26, f"When in the half echo a wave on solution 1 gains and when it loses, D {D}, l = {L}",
-                  "Per unit tau over the energy at each moment. The shaded spell has no minimum of V at that moment, the outlined one is the same spell moved by the travel time of light from x = 0.1 to 1. Thick lines: weight x^0, thin: weights 1 and x^-n.")
-    left, w, ta, ha = 80, 740, y + 10, 270
+                  "Per unit tau over the energy at each moment. Shaded: no minimum of V at that moment. Outlined: the same spell moved by the travel time of light from x = 0.1 to 1.")
+    svg.text(16, y - 14, "Thick lines: weight x^0. Thin dashed: weight 1. Thin dotted: weight x^-n.", size=10)
+    left, w, ta, ha = 80, 740, y + 34, 270
     hi = max(max(gain[k].max(), loss[k].max()) for k in gain) * 1.08
     lo = min(min(gain[k].min(), loss[k].min()) for k in gain)
     lo = min(lo, 0.0) * 1.08
@@ -70,20 +71,19 @@ def main():
             dash = "" if thick else ' stroke-dasharray="6 3"' if name == "one" else ' stroke-dasharray="2 3"'
             svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="{2.4 if thick else 1.2}"{dash} points="{pts}"><title>{what}, {label}</title></polyline>')
     svg.line(X(0), Y(0), X(1), Y(0), G.INK, 1.2)
-    G.legend(svg, left + w - 6, ta + 16, [("gain (feed)", c0), ("loss (flux and transport)", c1)])
-    svg.text(left + 8, ta + 16, "thick x^0, dashed weight 1, dotted weight x^-n", size=11, fill=G.INK)
+    G.legend(svg, left + w - 6, ta - 8, [("gain (feed)", c0), ("loss (flux and transport)", c1)])
     tb = ta + ha + 56
     rows = [(label, sg[name], None) for name, label in NAMES] + [("real (all three agree)", real, True)]
-    G.axes(svg, left, tb, w, 30 * len(rows) + 10, (0, 1), (0, 1), "moment in the half echo (fraction of T)", "sign of d ln E / d tau", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "")
+    G.axes(svg, left, tb, w, 30 * len(rows) + 24, (0, 1), (0, 1), "moment in the half echo (fraction of T)", "sign of d ln E / d tau", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "")
     colour = {1: c0, -1: c1, 0: G.GRID}
     word = {1: "gain", -1: "loss", 0: "disputed"}
     for k, (label, signs, _) in enumerate(rows):
-        yy = tb + 8 + 30 * k
-        svg.text(left + 4, yy - 2, label, size=11, fill=G.INK)
+        yy = tb + 22 + 30 * k
+        svg.text(left + 4, yy - 3, label, size=11, fill=G.INK)
         for j in range(n):
             G.segment(svg, X(t[j]), X(t[j + 1] if j + 1 < n else 1.0), yy, 18, colour[signs[j]], f"{label}, moment {t[j]:.3f} T: {word[signs[j]]}")
     G.legend(svg, left + w - 6, tb - 8, [("gain", c0), ("loss", c1), ("disputed", G.GRID)])
-    h = G.footnote(svg, ["plot_ring_waves_pulse.py", "ring_waves_pulse_{series,spells}.csv"], None, ["numerical evidence"], tb + 30 * len(rows) + 70, "https://github.com/nmoinvaz/choptuik-large-d")
+    h = G.footnote(svg, ["plot_ring_waves_pulse.py", "ring_waves_pulse_{series,spells}.csv"], None, ["numerical evidence"], tb + 30 * len(rows) + 84, "https://github.com/nmoinvaz/choptuik-large-d")
     text, out = svg.finish(h), os.path.join(HERE, "ring_waves_pulse.svg")
     if "--check" in sys.argv:
         with open(out) as fh:
