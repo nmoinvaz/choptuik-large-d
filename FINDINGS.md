@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-67 discovery · 815 result · 116 negative · 130 correction · 8 retraction · 70 superseded
+67 discovery · 817 result · 116 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -80,6 +80,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1291"></a>F1291 | 2026-12-29 | Gravity's own waves of vector type grow on solution 1 below D 3.52: l = 2 to 24 at D 3.2 to 3.4, l = 3 to 16 at 3.5, none at 3.55 and above. A test field's growth ends at 3.55. The l = 2 wave stops at D 3.48. At D 4 the l = 2, 3 decay rates agree with Martin-Garcia and Gundlach's table to 0.035 per echo. No whole D lies between 3 and 4. The scalar type is not computed there. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
+| <a id="f1290"></a>F1290 | 2026-12-29 | On solution 1 at D 3.4 to 3.8 the place where light could circle, with the metric held still, closes once per half echo (open 72.8 % of the time at 3.4, 52.6 % at 3.8). A closed spell alone does not lose light: at D 3.45 one ray returns to the same place at each of 10 reopenings, while the same start drifts out at 3.475 and 3.5. The echo turns level rays back 6 to 166 % beyond the held-still wall. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1289"></a>F1289 | 2026-12-29 | Proved by hand and in Lean, for formal series in s at finite D: every mode of an echoing solution comes from exactly one test field u through p = D^2 u + k a(u), a(0) = 0, unless its rate is 2 - 2n or 1 - 2n up to a multiple of the echo's frequency; g with g(0) = 0 is then unique. Convergence, regularity at the center and a background with matter are not shown. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1287"></a>F1287 | 2026-12-29 | Proved in Lean: over a field of characteristic 0 with e, s and 1 - e nonzero, the finite-D growth equations of a test field u mapped by p = Df + ka, g = Da + kf/2 are D^2 tau + e R1 and -k D tau/(2(1 - e)) + e R2, with R1 and R2 the 54 and 62 terms derived with sympy. At e = 0 it gives back the shift map of D = infinity. Existence of a background is not covered. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1286"></a>F1286 | 2026-12-29 | At finite D the growth equations are a weak test field's plus the metric's reaction, written out in 54 and 62 terms (checked symbolically). For solution 2 the reaction brings the two lowest swinging rates together: they meet at D 19.23, stay apart at D 18 to 28.5 when the outward-summed response of the metric is left out, and still meet at D 17.5 when the three small terms are. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
