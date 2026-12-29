@@ -27,7 +27,7 @@ Bars, written before the runs (forecast.md of the run folder):
     ring_waves.py scan BGDIR --Ds=5,4 --ls=2,3,4 --csv=OUT    `rates` for every (D, l) not yet in OUT, small index of --ls first
 
 The files beside this script, BGDIR the folder of the sampled backgrounds (raw output of the run):
-    ring_waves.py merge ring_waves_rates.csv scan_A.csv scan_B.csv scan_C.csv       the outputs of `scan`
+    ring_waves.py merge ring_waves_rates.csv scan_*.csv       the outputs of `scan`
     ring_waves.py second BGDIR/BG.npz L --at=RE,IM --grids=200:0.04,240:0.1 --csv=ring_waves_second.csv [--mutate=a1]
     ring_waves.py area BGDIR/*_D3.[234]000_*.npz --rings=light_rays_rings.csv --csv=ring_waves_area.csv      appends; then the finer grid, one D at a time:
         --nhalf=200 --ndir=96 with --rmax=0.4 --dr=0.01 (D 3.4), --rmax=0.8 --dr=0.015 (D 3.3), --rmax=1.4 --dr=0.02 (D 3.2)
