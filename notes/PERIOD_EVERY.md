@@ -7,7 +7,7 @@ With 45 coefficients it holds to D 3.5 (0.036%), D 3.1 (0.053%) and D 3.03 (0.21
 
 The fit does not predict where data are scarce. Of the 12 left-out tests with bars set before the runs, E010 passes 6
 (solutions 6 to 11, at most 0.026%) and fails 6: solutions 2, 3, 4 and 5 (0.14 to 16%) and the blocks D 4 to 5 (19%) and
-D 6 to 8 (0.28%). Below D 5.08 only solutions 1 to 3 exist, so leaving one out leaves an extrapolation. The
+D 6 to 8 (0.28%). Below D 5 only solutions 1 to 3 are solved, so leaving one out leaves an extrapolation. The
 planted-table bar also failed (section 6). Solution 1 left out is missed by 89%. A second form G (26 coefficients, tuned
 for the left-out tests) fits 0.19% and misses every left-out test but solution 1 by 0.03 to 0.7%: it passes none of the
 bars, and no structure scored passes them all.
@@ -254,7 +254,7 @@ steps. `period_every_why1.csv`, `_ek.csv`, `_peaks.csv`:
 miss grows to −18% of a step at D 3.8 and falls to −12% at D 3.3. Above D 6.8 it is slightly negative and smooth: e_k
 shrinks with k (at D 15, k = 1 to 6: −0.047, −0.022, −0.012, −0.007, −0.004, −0.003), so solution 1 is the first of a
 regular sequence there. The sequence changes sign at D 6.8 for k = 1, near 8 for k = 2 and between 8 and 10 for k = 3.
-Solution 4 exists only from D 5.08, so the same test for solutions 2 and 3 cannot go below it.
+Solution 4 is solved only down to D 5, so the same test for solutions 2 and 3 cannot go below it.
 
 **What was tested** (rules in `period_every_why1.py`, written with the script; the first rule let one hypothesis hold by
 chance and was tightened after that run, see its docstring). A hypothesis "q carries the departure" holds when e_q has
@@ -351,6 +351,19 @@ The estimate is the larger of E010's worst left-out miss in the region of x (sec
 (largest minus smallest, over the mean), rounded up. Solution 20 at D 45 lies below that solution's lowest solved D, at
 x = 0.47 where solutions 15 to 50 have no row (only 4 to 11 do): the five forms differ by 1.2% there, so the region
 value of 0.1% would have been too small.
+
+**Solved since** (`hp/data/points_log_s6_s11.csv`; none of these rows was in the fit, whose lowest D are 8 for solution
+6 and 22 for 11; `period_every.py K D` prints E010):
+
+| solution, D | x | E010 | solved | miss |
+|---|---|---|---|---|
+| 6, D 7.8 | 1.03 | 8.21962 | 8.21789 | +0.021% |
+| 6, D 7.6 | 1.07 | 8.53565 | 8.53226 | +0.040% |
+| 11, D 21.5 | 0.56 | 3.75777 | 3.75756 | +0.006% |
+| 11, D 21 | 0.58 | 3.84251 | 3.84238 | +0.003% |
+
+The miss of solution 6 nearly doubles from D 7.8 to 7.6, both beyond x = 1. It is above the 0.009% of the fit's own rows
+and far below the 1% estimated for that region.
 
 ## 8. Not done, and what is wrong elsewhere
 
