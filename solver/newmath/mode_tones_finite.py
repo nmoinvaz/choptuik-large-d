@@ -96,7 +96,7 @@ class Bg:
         return self.diag() + self.coupling(0)
 
 
-def avg_tones(bg, tol=3e-3, step=8):
+def avg_tones(bg, tol=3e-3, step=8, raw=False):
     """eigenvalues lam' of the averaged equation that agree between J and J - step, Im >= 0 and Re > -1.5"""
     ev = sl.eigvals(bg.H0())
     sub = Bg.__new__(Bg)
@@ -107,7 +107,8 @@ def avg_tones(bg, tol=3e-3, step=8):
     sub.DV = np.diag(-2.0 * np.arange(sub.J + 1)) + np.diag(np.arange(1, sub.J + 1) / bg.s, 1) + np.diag((np.arange(1, sub.J + 1) - 1) * bg.s, -1)
     ev2 = sl.eigvals(sub.H0())
     good = [z for z in ev if np.isfinite(z) and z.imag >= -1e-9 and z.real > -1.5 and np.abs(ev2 - z).min() < tol]
-    return sorted(good, key=lambda z: z.imag)
+    good = sorted(good, key=lambda z: z.imag)
+    return (good, [z for z in ev2 if np.isfinite(z)]) if raw else good
 
 
 def to_L(s, w):
@@ -466,10 +467,11 @@ def blocks_e(c0, a, J, e):
     return H
 
 
-def tones_arb(c0, a, J, e, tol, step=8):
+def tones_arb(c0, a, J, e, tol, step=8, raw=False):
     ev = lambda JJ: [MT.cx(z) for z in blocks_e(c0[:JJ + 1], a, JJ, e).eig(algorithm="approx")]
     e1, e2 = ev(J), ev(J - step)
-    return sorted([z for z in e1 if min(abs(z - y) for y in e2) < tol and z.imag >= -1e-12 and z.real > -1.5], key=lambda z: z.imag)
+    good = sorted([z for z in e1 if min(abs(z - y) for y in e2) < tol and z.imag >= -1e-12 and z.real > -1.5], key=lambda z: z.imag)
+    return (good, e2) if raw else good
 
 
 def c0_curve_arb(th0, beta, a, J, N=1024, r=0.9):
@@ -542,22 +544,27 @@ def high_point(k, rho, J, frac, ref=None, tol=3e-3):
         if MUT == "c1":
             c0 = [arb(1)] + [arb(0)] * J
         e = arb(0) if MUT == "e0" else arb(1) / n
-        ts = tones_arb(c0, arb(a), J, e, tol)
+        ts, r2 = tones_arb(c0, arb(a), J, e, tol, raw=True)
         cand = [complex(z.real, z.imag) for z in ts if z.real > 0.05 and z.imag > 1e-6]
+        raw2 = [z for z in r2 if z.real > 0.05 and z.imag > 1e-6]
     else:
         c0, _ = c0_curve(arb(th0), arb(beta), arb(a), J)
         if MUT == "c1":
             c0 = [1.0] + [0.0] * J
         bg = Bg.from_c0(c0, a, 0.0 if MUT == "e0" else 1 / n, w, J)
-        cand = [z for z in avg_tones(bg, tol) if z.real > 0.05 and z.imag > 1e-6]
+        ts, r2 = avg_tones(bg, tol, raw=True)
+        cand = [z for z in ts if z.real > 0.05 and z.imag > 1e-6]
+        raw2 = [z for z in r2 if z.real > 0.05 and z.imag > 1e-6]
     if not cand:
         return None
     s1 = min(cand, key=lambda z: z.real) if ref is None else min(cand, key=lambda z: abs(z - ref))
     im = ((s1.imag + w / 2) % w) - w / 2
-    return dict(k=k, rho=rho, n=n, omega=w, mean=SHIFT + s1.real, im=im, sq=im * im, s1=s1, ntones=len(cand))
+    low2 = min((z for z in raw2 if abs(z - s1) < 1.0), key=lambda z: abs(z - s1), default=None)
+    dj = abs(low2 - s1) if low2 is not None else float("inf")
+    return dict(k=k, rho=rho, n=n, omega=w, mean=SHIFT + s1.real, im=im, sq=im * im, s1=s1, ntones=len(cand), dJ8=dj)
 
 
-HCOLS = ["x", "k_over_n", "k", "D", "omega", "front", "mean", "Im_L", "sq", "J", "frac"]
+HCOLS = ["x", "k_over_n", "k", "D", "omega", "front", "mean", "Im_L", "sq", "J", "frac", "dJ8"]
 FITCOLS = ["x", "quantity", "model", "limit", "slope", "rms", "ks"]
 
 
@@ -581,24 +588,24 @@ def high_fits(rows):
 
 def high_cmd():
     frac = float(KW.get("frac", 0.65))
-    jk = float(KW.get("Jk", 22))
+    jk = float(KW.get("Jk", 14))
     xs = [float(v) for v in KW.get("xs", "0.1,0.2,0.3,0.35,0.4").split(",")]
     ks = [int(v) for v in KW.get("ks", "10,20,50,100").split(",")]
     x0 = float(KW.get("x0", 0.001))
     rows = []
     for k in ks:
-        J = int(jk * k + 40)
         ref = None
-        for x in [x0] + xs:
+        for x in ([x0] if x0 > 0 else []) + xs:
+            J = int(jk * (1 + x) * k + 20) if "J" not in KW else int(KW["J"])
             rho = x / (4 * (1 - x))
             p = high_point(k, rho, J, frac, ref)
             if p is None:
                 say(f"k {k} x {x}: no tone")
                 continue
             ref = p["s1"]
-            say(f"k {k:3d} x {x:.3f} n {p['n']:8.2f} omega {p['omega']:7.3f}  mean {p['mean']:.6f}  Im L {p['im']:+.6f}  sq {p['sq']:+.6f}  J {J}")
+            say(f"k {k:3d} x {x:.3f} n {p['n']:8.2f} omega {p['omega']:7.3f}  mean {p['mean']:.6f}  Im L {p['im']:+.6f}  sq {p['sq']:+.6f}  J {J}  dJ8 {p['dJ8']:.1e}")
             if x in xs:
-                rows.append(dict(x=x, k_over_n=rho, k=k, D=p["n"] + 2, omega=p["omega"], front=2.0, mean=p["mean"], Im_L=p["im"], sq=p["sq"], J=J, frac=frac))
+                rows.append(dict(x=x, k_over_n=rho, k=k, D=p["n"] + 2, omega=p["omega"], front=2.0, mean=p["mean"], Im_L=p["im"], sq=p["sq"], J=J, frac=frac, dJ8=p["dJ8"]))
     out = KW.get("out", os.path.join(HERE, "mode_tones_finite_high.csv"))
     with open(out, "w", newline="") as h:
         wr = csv.DictWriter(h, HCOLS)
