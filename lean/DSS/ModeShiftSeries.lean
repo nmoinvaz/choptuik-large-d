@@ -348,6 +348,73 @@ def frame : Frame K R⟦X⟧ R where
     exact volterra B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀
   const_fixed := b.const_fixed
 
+theorem D0_apply (x : R) : b.frame.D0 x = evA (K := K) b.a * B.d x := rfl
+
+theorem D0_ker (x : R) (h : b.frame.D0 x = 0) : B.d x = 0 := by
+  rw [D0_apply] at h
+  exact ((b.a_unit.map (evA (K := K))).mul_right_eq_zero).1 h
+
+/-- ∂_τ v = 0 and μ T v − ν v = w has exactly one solution, for μ ≠ ν and ∂_τ w = 0. -/
+theorem D0_solve (μ ν : K) (hμ : μ ≠ ν) (w : R) (hw : b.frame.D0 w = 0) :
+    ∃! v, b.frame.D0 v = 0 ∧ μ • B.T v - ν • v = w := by
+  have hd := b.D0_ker w hw
+  have hc : (μ - ν) ≠ 0 := sub_ne_zero.2 hμ
+  have key : ∀ v, B.d v = 0 → μ • B.T v - ν • v = (μ - ν) • v := fun v hv => by
+    rw [B.const v hv, sub_smul]
+  refine ⟨(μ - ν)⁻¹ • w, ⟨?_, ?_⟩, ?_⟩
+  · rw [D0_apply, Derivation.map_smul, hd, smul_zero, mul_zero]
+  · rw [key _ (by rw [Derivation.map_smul, hd, smul_zero]), smul_smul, mul_inv_cancel₀ hc, one_smul]
+  · rintro v ⟨hv1, hv2⟩
+    rw [key v (b.D0_ker v hv1)] at hv2
+    rw [← hv2, smul_smul, inv_mul_cancel₀ hc, one_smul]
+
+/-- The conditions at z = 0 that need ordinary differential equations in τ: the pair (f, a) ↦ (D f + κ a,
+D a + σ κ f) is onto on functions of τ, its kernel is moved by the shift as the exclusion of the note allows
+(λ ≢ 1, 1 + iω), and D = a₀ ∂_τ is onto. Nothing here is proved for the base `B`: they hold for smooth
+functions of τ and need the global solution of a linear system in τ. -/
+structure ODE0 (ν : K) : Prop where
+  L0_onto : Function.Surjective b.frame.L0
+  L0_ker : ∀ w, b.frame.L0 w = 0 → ∃! v, b.frame.L0 v = 0 ∧ b.frame.SXB v - ν • v = w
+  D0_onto : Function.Surjective b.frame.D0
+
+/-- The conditions of `Z0` that need no analysis follow from the exclusions λ ≢ 2 + iω (ν ≠ 1) and λ ≢ 1
+(ν ≠ ε ℓ): the constants of ∂_τ are fixed by the shift. -/
+theorem z0_of {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 1) (h2 : ν ≠ b.ε * B.ℓ) : Z0 b.frame ν where
+  L0_onto := O.L0_onto
+  L0_ker := O.L0_ker
+  D0_onto := O.D0_onto
+  D0_ker_u w hw := by
+    have := b.D0_solve 1 ν h1.symm w hw
+    simp only [one_smul] at this
+    exact this
+  D0_ker_a w hw := b.D0_solve (b.ε * B.ℓ) ν h2.symm w hw
+
+/-- **Onto** (item 5), for the series background: every pair (p, g) in the generalized ν-eigenspace of the shift that
+solves the linearized equations, with g = 0 at z = 0, is (D f + κ a, D a + σ κ f) for a test field u (u_s = D² u,
+f = D u) of the same generalized eigenvalue and an a with the gauge D a + σ κ f = 0 at z = 0. Series in z only; the
+`ODE0` conditions at z = 0 are assumed. -/
+theorem series_onto {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 1) (h2 : ν ≠ b.ε * B.ℓ) (k : ℕ) (p g : R⟦X⟧)
+    (hy : ((b.frame.SY - ν • 1) ^ k) (p, g) = 0) (hL : b.frame.C.Lin p g) (hg : b.frame.ev g = 0) :
+    ∃ u a : R⟦X⟧, ((b.frame.S.toLinearMap - ν • 1) ^ k) u = 0 ∧ b.frame.C.ds u = b.frame.C.D (b.frame.C.D u) ∧
+      b.frame.C.AEq u a ∧ (((b.frame.ε * b.frame.ℓ) • b.frame.S.toLinearMap - ν • 1) ^ k) a = 0 ∧
+      b.frame.ev (b.frame.C.D a + b.frame.C.σ * b.frame.C.κ * b.frame.C.D u) = 0 ∧
+      b.frame.C.D (b.frame.C.D u) + b.frame.C.κ * a = p ∧
+      b.frame.C.D a + b.frame.C.σ * b.frame.C.κ * b.frame.C.D u = g :=
+  b.frame.onto (b.z0_of O h1 h2) k p g hy hL hg
+
+/-- **One to one** (item 4), for the series background. -/
+theorem series_inj {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 1) (h2 : ν ≠ b.ε * B.ℓ) (k : ℕ) {u a : R⟦X⟧}
+    (hu : ((b.frame.S.toLinearMap - ν • 1) ^ k) u = 0) (hds : b.frame.C.ds u = b.frame.C.D (b.frame.C.D u))
+    (hA : b.frame.C.AEq u a) (ha : (((b.frame.ε * b.frame.ℓ) • b.frame.S.toLinearMap - ν • 1) ^ k) a = 0)
+    (h0 : b.frame.Lop (b.frame.C.D u, a) = 0) : u = 0 ∧ a = 0 :=
+  b.frame.inj (b.z0_of O h1 h2) h1 k hu hds hA ha h0
+
+/-- **Multiplicity** (item 6), for the series background: the generalized eigenspace of the test fields at ν and
+the one of the spherical modes have the same dimension, chain by chain. -/
+theorem series_multiplicity {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 1) (h2 : ν ≠ b.ε * B.ℓ) (k : ℕ) :
+    Nonempty (b.frame.Uk ν k ≃ₗ[K] b.frame.Wk ν k) :=
+  b.frame.multiplicity (b.z0_of O h1 h2) h1 k
+
 end Back
 
 end
