@@ -462,7 +462,27 @@ def cmd_plot():
     open(kw["out"], "w").write(svg.finish(h)); print("wrote", kw["out"])
 
 
+def cmd_cone():
+    """light_rays.py cone STATE.npz ... --J=cone_law_J.csv --out=light_rays_cone.csv: the radial ray that stays on the light cone (s = -1, x = 1) has the linearization
+    d(x - 1)/dtau = (1 - c_x)(x - 1), c_x(tau, 1) = (n - 1)(a(tau, 1)^2 - 1) from x c_x = (n - 1) c (a^2 - 1) at c = 1.  Its Lyapunov exponent is the mean of 1 - c_x over an
+    echo; the claim to test is that it equals 1 - x of cone_law_J.csv (the surface gravity of Gundlach, Hilditch and Martin-Garcia)."""
+    import csv
+    J = [r for r in csv.DictReader(open(kw["J"])) if r["solution"] == "1"]; rows = []
+    for f in ARGS[1:]:
+        z = np.load(f); n = float(z["n"]); acone = z["F"][2, -1, :]; kappa = float(np.mean(1 - (n - 1) * (acone ** 2 - 1))); D = n + 2
+        if MUT == "k": kappa += 1e-3
+        m = [r for r in J if abs(float(r["D"]) - D) < 2e-3]; ref = 1 - float(m[0]["x"]) if m else float("nan")
+        rows.append([os.path.basename(f)[:-4], f"{D:.6g}", f"{kappa:.9f}", "" if not m else f"{ref:.9f}", "" if not m else f"{kappa - ref:.2e}"])
+        print(rows[-1], flush=True)
+    bad = [r for r in rows if r[3] and abs(float(r[4])) > 5e-5]
+    if "out" in kw:
+        with open(kw["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "cone_lyapunov", "one_minus_x", "difference"]); w.writerows(rows)
+    check("cone exponent = 1 - x", not bad and any(r[3] for r in rows), f"{sum(1 for r in rows if r[3])} states with a row in cone_law_J.csv, worst difference {max((abs(float(r[4])) for r in rows if r[3]), default=float('nan')):.1e} (bar 5e-5)")
+    finish()
+
+
 if __name__ == "__main__":
-    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "paths": cmd_paths, "plot": cmd_plot}
+    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "paths": cmd_paths, "cone": cmd_cone, "plot": cmd_plot}
     if not ARGS or ARGS[0] not in cmds: sys.exit(__doc__)
     cmds[ARGS[0]]()
