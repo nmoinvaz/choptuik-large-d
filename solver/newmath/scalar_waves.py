@@ -1077,12 +1077,12 @@ def cmd_scan():
     return 0
 
 
-CROSS_HEAD = ["l", "set", "grid", "D", "re", "im_folded", "M_t", "M_r", "converged", "dropped_to_the_right", "zero_between", "D_zero_linear", "D_zero_quadratic"]
+CROSS_HEAD = ["l", "set", "grid", "D", "re", "im_folded", "M_t", "M_r", "converged", "marginal_to_the_right", "zero_between", "D_zero_linear", "D_zero_quadratic"]
 
 
 def cmd_cross():
-    """from the rate CSVs (set=path ..), for each l, harmonic count and grid (base; fine: the rate on dxi x 0.75 from dre_grid): the rightmost kept rate at each D, how many dropped converged rates
-    (residual below 1e-4) lie to its right, and where Re lambda changes sign between neighboring D: linearly, and by the parabola through those two and the next D"""
+    """from the rate CSVs (set=path ..), for each l, harmonic count and grid (base; fine: the rate on dxi x 0.75 from dre_grid): the rightmost kept rate at each D, how many marginal rates (dropped,
+    but breaking the constraints by less than 0.1, iteration residual below 1e-4) lie to its right, and where Re lambda changes sign between neighboring D: linearly, and by the parabola through those two and the next D"""
     out = []
     for spec in ARGS[1:]:
         name, path = spec.split("=", 1)
@@ -1099,7 +1099,7 @@ def cmd_cross():
                     b = max(good, key=lambda r: float(r["re"]))
                     if grid == "fine" and not b["dre_grid"]: continue
                     re_ = float(b["re"]) + (float(b["dre_grid"]) if grid == "fine" else 0.0)
-                    pts.append((D, re_, b, sum(r["physical"] != "1" and float(r["re"]) > float(b["re"]) and float(r["residual"]) < 1e-4 for r in here)))
+                    pts.append((D, re_, b, sum(r["physical"] != "1" and float(r["re"]) > float(b["re"]) and float(r["residual"]) < 1e-4 and max(float(r["M_t"]), float(r["M_r"])) < 0.1 for r in here)))
                 for i_, (D, re_, b, nd) in enumerate(pts):
                     zb = zl = zq = ""
                     if i_ and (pts[i_ - 1][1] > 0) != (re_ > 0):
