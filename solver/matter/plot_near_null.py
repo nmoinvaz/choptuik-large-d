@@ -31,12 +31,17 @@ BUMP = {"a": "bump a", "b": "bump b", "c": "the whole cone scaled by 1 + p"}
 
 
 def rows():
-    out = []
+    """one row per (spec, N, p): the run with dispersal fraction 0.001 when there is one, else the run at 0.1 (a black hole at 0.1
+    is one at 0.001 too); a dispersal at 0.1 that was not rerun is dropped, since it may be a lull before a collapse"""
+    best = {}
     for r in csv.DictReader(open(CSV)):
         sol, bump, cont = r["spec"].split(":")
-        if cont in SHAPE:
-            out.append({"sol": sol, "bump": bump, "cont": cont, "N": int(r["N"]), "p": float(r["p"]), "u": float(r["u"]), "verdict": r["verdict"]})
-    return out
+        if cont in SHAPE and not (float(r["disp"]) > 0.01 and r["verdict"] == "dispersed"):
+            key = (r["spec"], int(r["N"]), float(r["p"]))
+            if key not in best or float(r["disp"]) < best[key][0]:
+                best[key] = (float(r["disp"]), {"sol": sol, "bump": bump, "cont": cont, "N": int(r["N"]), "p": float(r["p"]),
+                                                "u": float(r["u"]), "verdict": r["verdict"]})
+    return [v[1] for k, v in sorted(best.items())]
 
 
 def title(r):

@@ -3,11 +3,18 @@ program in null_collapse/.
 
     python3 near_null.py eqs [--mutate=NAME]       the equations against the covariant ones (sympy, about a minute)
     python3 near_null.py selftest [--mutate=NAME]  the period labels, outcome counts and gamma fit on planted data
+    python3 near_null.py base s1|s2 CONT [K]       the unperturbed cone of a solution, cached in ~/Source/out-nullcone
+    python3 near_null.py scan SPEC N LO HI NP OUT [PROCS]    NP runs on a uniform grid of p (OUT: absolute path, jsonl)
+    python3 near_null.py tune SPEC N LO HI TOL OUT [PROCS]   k-section of p between two runs with different outcomes
+    python3 near_null.py val OUT.jsonl             threshold, Delta of the runs next to it and gamma of one tuning
+    python3 near_null.py score OUT.jsonl...        the p = 0 runs hold their Delta (exit 1 if not; --mutate=shift)
+    python3 near_null.py cres NDIR 40 80 160 320 convergence order of the constraint residual (--mutate=same)
     python3 near_null.py dispcheck OUT SPEC N DISP P...  reruns strengths with another dispersal fraction
+    NN_DISP=0.001 near_null.py scan|tune ...       dispersal fraction of scan and tune runs (default 0.1)
     python3 near_null.py summary RAW/*.jsonl       per scan: runs per verdict, changes of outcome and where
-    python3 near_null.py table data/near_null.csv RAW/*.jsonl
-                                                   data/near_null.csv, one row per scored run (RAW is the raw-data
-                                                   folder I1331-nullcone-dh370/scans)
+    python3 near_null.py table data/near_null.csv RAW/scans/*.jsonl RAW/tunes_r0/*.jsonl RAW/tunes_r4/*.jsonl RAW/dispcheck/*.jsonl
+                                                   data/near_null.csv, one row per run (RAW is the raw-data folder
+                                                   I1331-nullcone-dh370)
 
 Metric (Garfinkle, PRD 51, 5558 (1995), after Goldwirth and Piran, PRD 36, 3575 (1987)), u = const the outgoing cones,
 r the areal radius:
@@ -647,15 +654,15 @@ def runs_of(files):
 
 
 def table_main(args):
-    """near_null.py table solver/matter/data/near_null.csv RAWDIR/*.jsonl: one row per run (file, spec, N, p, verdict, u, mbh,
-    the zeros of f_r(0) joined by ';', and the label of each Delta: 2, 1 or -)"""
+    """near_null.py table solver/matter/data/near_null.csv RAWDIR/*.jsonl: one row per run (file, spec, N, p, disp, verdict, u,
+    mbh, the zeros of f_r(0) joined by ';', and the label of each Delta: 2, 1 or -); disp is the dispersal fraction of the run"""
     out = args[0]
     with open(out, "w") as f:
-        f.write("file,spec,N,p,verdict,u,mbh,zeros,labels\n")
+        f.write("file,spec,N,p,disp,verdict,u,mbh,zeros,labels\n")
         for (spec, N, stem), recs in runs_of(args[1:]).items():
             for r in recs:
                 lab = "".join(t for _, t in label_periods(r["zeros"])) if len(r["zeros"]) >= 3 else ""
-                f.write("%s,%s,%d,%.17g,%s,%.10g,%.6g,%s,%s\n" % (stem, spec, N, r["p"], r["verdict"], r["u"], r.get("mbh", float("nan")),
+                f.write("%s,%s,%d,%.17g,%g,%s,%.10g,%.6g,%s,%s\n" % (stem, spec, N, r["p"], r.get("disp", 0.1), r["verdict"], r["u"], r.get("mbh", float("nan")),
                                                            ";".join("%.10g" % z for z in r["zeros"]), lab))
 
 
