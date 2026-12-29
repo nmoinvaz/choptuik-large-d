@@ -274,3 +274,5 @@ import DSS.ModeShiftSmoothBack
 import DSS.ModeShiftConv
 import DSS.ModeShiftBack
 import DSS.ModeShiftNontriv
+import DSS.ModeShiftReactR
+import DSS.ModeShiftReact
