@@ -13,6 +13,13 @@
     mode_tones.py score --forecast=FILE --solved=FILE --out=FILE
                                                                 the forecast of one state against solved tones (mode_tones_solved_20.csv: float64 solves of
                                                                 solution 20, tones 10, 11, 13 to 19, block J 210 M 79, refined to 1e-4) and the steps between them
+    mode_tones.py leading --solution=K [--J= --tol= --frac=0.65 --law=ladder_law_states.csv]
+                                                                the averaged tones with c0 taken from the exact curve alone, no stored state:
+                                                                c0^2 = G(theta0 + beta u)/G(theta0), theta0 = atanh(shape number), beta = omega^2 G(theta0)/2,
+                                                                G(theta) = (4/pi^2)(1 - e^(-2 theta)) K(e^(-2 theta))^2 (the inputs are the row's omega and shape number)
+    mode_tones.py leadscore LEAD.csv,... --table=mode_tones_table.csv --solved20=mode_tones_solved_20.csv --out=FILE
+                                                                the steps of the `leading --out=` tones (files lead_K.csv, K the solution) against the solved ones; dot j is the
+                                                                j-th tone with growth >= --above=1.9, which leaves out the front tone's analog and the slower tones
     mode_tones.py steps TABLE,TABLE,... --merged=FILE --out=FILE
                                                                 the tables of `table` joined into one, and the step from each dot to the next (growth and
                                                                 frequency; solved, corrected, averaged) and how the step changes from rung to rung
@@ -355,6 +362,77 @@ def score(fc, solved, out):
         say(f"tone {v['tone']:2d}: corrected miss {v['miss_corrected']:.4f}, averaged miss {v['miss_averaged']:.4f}")
 
 
+def leading(k, J, tol, frac):
+    row = next(r for r in csv.DictReader(open(KW.get("law", os.path.join(ROOT, "solver", "inner_conv", "data", "ladder_law_states.csv"))))
+               if int(r["solution"]) == k)
+    w, kap = arb(row["omega"]), arb(row["k"])
+    th0 = kap.atanh()
+    pi = arb.pi()
+
+    def G(t):
+        m = acb(-2 * t).exp()
+        kk = m.elliptic_k()
+        return 4 / (pi * pi) * (1 - m) * kk * kk
+
+    g0 = G(th0).real
+    beta = w * w * g0 / 2
+    a = arb(KW["a"]) if KW.get("a") else frac * 2 * th0 / beta
+    N, r = 512, arb("0.9")
+    f = []
+    for mm in range(N):
+        v = r * acb(0, 2 * pi * mm / N).exp()
+        f.append((G(th0 + beta * a * v / (1 - v)) / g0).sqrt())
+    c0 = []
+    for j in range(J + 1):
+        tot = acb(0)
+        for mm in range(N):
+            tot += f[mm] * acb(0, -2 * pi * ((j * mm) % N) / N).exp()
+        c0.append((tot / (N * r ** j)).real)
+    if MUT == "c1":
+        c0 = [arb(1)] + [arb(0)] * J
+    t0 = time.time()
+    z = tones(c0, a, J, tol)
+    say(f"solution {k}: omega {float(w):.9f} theta0 {float(th0):.9f} beta {float(beta):.6f} a {float(a):.8f} J {J}  c0 powers 1..4: "
+        + " ".join(f"{float(x):.6f}" for x in c0[1:5]) + f"  {time.time() - t0:.0f} s")
+    if KW.get("out"):
+        with open(KW["out"], "w") as fo:
+            fo.write("lam_re,lam_im,growth,im_L,omega,J\n")
+            for x in z:
+                fo.write(f"{x.real:.9f},{x.imag:.9f},{2 + x.real:.9f},{x.imag - float(w):.9f},{float(w):.12f},{J}\n")
+    for x in z:
+        say(f"  lam' {x.real:10.5f} {x.imag:10.5f}   L growth {2 + x.real:9.5f}  Im L {x.imag - float(w):9.5f}")
+    if not any(x.imag > 1e-6 and 2 + x.real >= 1.9 for x in z):
+        sys.exit("no tone with growth >= 1.9 and Im lam' > 0 (c0 = 1 has none)")
+    return z
+
+
+def leadscore(leads, solved_tab, solved20, out):
+    rows = []
+    sol = list(csv.DictReader(open(solved_tab)))
+    for lf in leads:
+        k = int(os.path.basename(lf).split("_")[1].split(".")[0])
+        z = sorted((float(r["growth"]), float(r["lam_im"])) for r in csv.DictReader(open(lf))
+                   if float(r["lam_im"]) > 1e-6 and float(r["growth"]) >= float(KW.get("above", 1.9)))
+        if k == 20:
+            ref = {int(r["tone"]): (float(r["growth"]), float(r["ImL_unfolded"])) for r in csv.DictReader(open(solved20))}
+        else:
+            ref = {int(r["dot"]): (float(r["growth_solved"]), float(r["freq_solved"])) for r in sol if int(r["solution"]) == k}
+        for j in range(1, len(z)):
+            row = dict(solution=k, rung=f"{j}-{j + 1}", dg_lead=z[j][0] - z[j - 1][0], df_lead=z[j][1] - z[j - 1][1])
+            if j in ref and j + 1 in ref:
+                row["dg_solved"] = ref[j + 1][0] - ref[j][0]
+                row["df_solved"] = ref[j + 1][1] - ref[j][1]
+            rows.append(row)
+        for j in range(len(z)):
+            if j + 1 in ref:
+                say(f"solution {k} dot {j + 1}: lead growth {z[j][0]:.4f}  solved {ref[j + 1][0]:.4f}  miss {z[j][0] - ref[j + 1][0]:+.4f}")
+    keys = ["solution", "rung", "dg_lead", "dg_solved", "df_lead", "df_solved"]
+    with open(out, "w") as f:
+        f.write(",".join(keys) + "\n")
+        for r in rows:
+            f.write(",".join(f"{r[x]:.5f}" if isinstance(r.get(x), float) else str(r.get(x, "")) for x in keys) + "\n")
+
+
 def steps(tables, merged, out):
     rows = []
     for t in tables:
@@ -461,6 +539,10 @@ def main():
             f.write(",".join(keys) + "\n")
             for r in out:
                 f.write(",".join(f"{r[x]:.6f}" if isinstance(r[x], float) else str(r[x]) for x in keys) + "\n")
+    elif cmd == "leading":
+        leading(int(KW["solution"]), J, tol, float(KW.get("frac", 0.65)))
+    elif cmd == "leadscore":
+        leadscore(ARGS[1].split(","), KW["table"], KW["solved20"], KW["out"])
     elif cmd == "steps":
         steps(ARGS[1].split(","), KW["merged"], KW["out"])
     elif cmd == "score":
