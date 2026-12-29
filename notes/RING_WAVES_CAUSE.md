@@ -206,10 +206,16 @@ Rates at D = 3.425, 3.45 and 3.475, l = 2 to 24 (`ring_waves_rates.csv` and the 
 | 6 | +0.470 | +0.369 | +0.257 | -0.102 | -0.341 | -0.568 | -0.791 \* |
 | 8 | +0.521 | +0.407 | +0.273 | -0.178 | -0.480 | -0.781 | -1.011 |
 | 12 | +0.590 | +0.459 | +0.287 | -0.340 | -0.810 \* | -1.106 \* | -1.240 \* |
-| 16 | +0.633 | +0.496 | +0.291 | -0.509 | -0.926 \* | -1.126 \* | -1.136 \* |
+| 16 | +0.633 | +0.496 | +0.291 | -0.509 | not settled | -1.126 \* | -1.136 \* |
 | 24 | +0.680 | +0.547 | +0.285 | -0.761 \* | -0.967 \* | -1.161 \* | -1.298 \* |
 
 \* moved by more than 0.01 in one of the three checks of ring_waves.py.
+
+D = 3.6, l = 16 is not settled. The leading Re λ at the step dξ = 0.02, 0.0125, 0.01, 0.0075, 0.006 and 0.005 is −0.926,
+−1.021, −1.064, −1.072, −1.036 and −1.042 (`scan/l16_dxi*.csv` of the raw folder, one run each, the same state and
+x_min), so the four finest steps spread over 0.036 and no digit past the first is read. The row of dξ = 0.02 is dropped
+from `ring_waves_cause_rates.csv`. A second program's −1.080 lies 0.01 to 0.04 below the finer values (*numerical
+evidence*, the value is about −1.04 to −1.08).
 
 | D | best l | largest Re lambda |
 |---|---|---|

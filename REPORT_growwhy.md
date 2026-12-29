@@ -2,11 +2,14 @@
 
 ## Verdict (numerical evidence; a test field on the fixed background, l = 2 to 24)
 
-- **Feed and leak.** The volume terms that feed the wave energy are about 1.1 per unit tau at D 3.4 to 3.8 (l = 4) and
-  hardly change with D. The flux through x = 1 is 0.24, 0.83, 1.53 and 2.79 at D 3.4, 3.5, 3.6, 3.8 and takes the feed
-  away near D 3.53; the largest real rate crosses 0 at D 3.551. The leak of light (K_2_3) follows the flux (ratio 0.52
-  to 0.95 from D 3.425 to 3.55) but its prediction n/2 - K_2_3/2 crosses 0 at 3.629, not 3.551. The work term carries
-  102%, 110% and 115% of the change of 2 Re lambda for p = 0, 1, 2. Unaffected by the correction.
+- **Feed and leak.** The split of the energy change into feed and flux is a choice of weight: a weight that vanishes at
+  x = 1 has no flux through it, so only 2 Re lambda is fixed. With the weight c x^p the volume terms are about 1.1 per
+  unit tau at D 3.4 to 3.8 (l = 4) and the flux through x = 1 is 0.24, 0.83, 1.53 and 2.79 at D 3.4, 3.5, 3.6, 3.8,
+  which takes the feed away near D 3.53; the largest real rate crosses 0 at D 3.551. Another program finds that with the
+  weights a^-2, 1 and x^-n the input carries 19 to 29 %, 32 to 42 % and 84 to 96 % of the fall of 2 Re lambda. So no
+  single cause is read from the split, and "the flux does the work" holds for c x^p only. The leak of light (K_2_3)
+  follows the flux of c x^p (ratio 0.52 to 0.95 from D 3.425 to 3.55) but its prediction n/2 - K_2_3/2 crosses 0 at
+  3.629, not 3.551.
 - **Echo average.** On the two consistent static backgrounds the growth is larger than on the real one at every D (3.4,
   3.5, 3.55, 3.6) and l (2, 4), so the statement is kept: (ii) means of a and c with c_xi from the derivative of the
   mean c, +0.05 to +0.14; (i) means of ln c and a^2, +0.22 to +0.72. The size of the margin depends strongly on the
@@ -40,6 +43,13 @@ Titles over 72 characters, not rewritten because they are pushed: 60b484f1b (80)
 - 9da6d518e ring_waves_cause: rewrite the note for V extrema and frozen pairs
 
 Raw folder: I1335-growwhy-dh370 in choptuik-large-d-raw2, commit dc657eb (rebased on origin/main, no force).
+
+## D 3.6, l 16
+
+The leading Re lambda at dxi 0.02, 0.0125, 0.01, 0.0075, 0.006, 0.005 is -0.926, -1.021, -1.064, -1.072, -1.036, -1.042.
+It does not settle (the four finest spread over 0.036; the other program has -1.080), so the starred row is dropped
+from `ring_waves_cause_rates.csv` and shown as "not settled" in the note. Forecast F13: the value at dxi 0.0075 in the
+predicted range, met; the three finer values within 0.02, refuted.
 
 ## Commands (from solver/newmath, venv-1326k) and exit codes
 
