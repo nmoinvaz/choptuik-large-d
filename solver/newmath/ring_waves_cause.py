@@ -226,7 +226,7 @@ if __name__ == "__main__":
     path = a[0]; bad = 0
     if cmd == "energy":
         for l in [int(v) for v in a[1:]]:
-            row, prows, gap = energy(path, l); bad += abs(gap) > float(OPTS.get("bar", 0.02))
+            row, prows, gap = energy(path, l); bad += abs(gap) > float(OPTS.get("bar", 1e-3))
             if "csv" in OPTS: write([row], OPTS["csv"], ENERGY_HEAD)
             if "prof" in OPTS: write(prows, OPTS["prof"], PROF_HEAD)
         rw.say("PASS" if not bad else f"{bad} FAILED (the terms miss 2 Re lambda by more than the bar)"); sys.exit(int(bad > 0))
