@@ -6,9 +6,11 @@
                                                                 the same tones with the echoing part of c added by second-order perturbation
     mode_tones.py table STATEDIR --out=FILE [--solutions=2,3,...] [--J=...] [--mutate=...]
                                                                 every solved dot against its averaged and corrected tone (solutions 2 to 11 from
-                                                                solver/inner_conv/data/mode_field.csv, 12 and 15 from chain_high.csv, 20 forecasts only)
+                                                                solver/inner_conv/data/mode_field.csv, 12 and 15 from chain_high.csv; solution 20 is in `score`)
     mode_tones.py check [--mutate=c1|half|fold|recur|corr|count]      planted and mutation checks; exit 1 when one fails
     mode_tones.py forecast --avg=AVERAGED.csv --cor=CORRECTED.csv --out=FILE [--M=81]
+                                                                mode_tones_forecast_15.csv and mode_tones_forecast_20.csv: `averaged STATE --J=J --out=avg.csv` and `corrected STATE --from=avg.csv --out=cor.csv`
+                                                                (solution 15 J 145, solution 20 J 260), then `forecast --avg=avg.csv --cor=cor.csv --out=mode_tones_forecast_K.csv`
                                                                 every tone of one state, front tone first: L, Im L unfolded and folded, averaged and corrected
     mode_tones.py score --forecast=FILE --solved=FILE --out=FILE
                                                                 the forecast of one state against solved tones (mode_tones_solved_20.csv: float64 solves of
