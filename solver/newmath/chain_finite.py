@@ -16,6 +16,7 @@
                                                                the modes and the counts of the new runs (RAWDIR = I1326-chaind-dh370, its sol3/ and sol4/ folders)
     python3 solver/newmath/chain_finite.py scorenew RAWDIR CSV  the dots of the new runs (mode_finite.py table output CSV) against the forecast; --mutate=shift must move the miss
     python3 solver/newmath/chain_finite.py pairs RAWDIR       the first pair of each spectrum as mean and sq = -((L1 - L2)/2)^2 (chain_finite_pairs.csv); --mutate=sign must exit 1
+    python3 solver/newmath/chain_finite.py meetings           where sq of the first pair crosses zero, from every fit of sq against D - 2 and ln(D - 2) (chain_finite_meetings.csv); --mutate=shift must exit 1
     python3 solver/newmath/chain_finite.py plot               chain_finite.svg and its numbers on stdout
 
 The script needs only float64 and solver/proof/la.py (no 80-bit longdouble).
@@ -510,6 +511,54 @@ def pairs(rawdir):
     print("wrote", path); return 0
 
 
+def meeting_roots(ds, sq):
+    """every fit of sq against x = D - 2 or ln(D - 2), degree 1 or 2, through the p (3 to 5, at most the rows there are) rows of smallest |sq|: the root D nearest
+    the row of smallest |sq|.  Returns [(variable, degree, p, D of the meeting)]"""
+    import la
+    ds, sq = np.array(ds, dtype=float), np.array(sq, dtype=float)
+    o = np.argsort(np.abs(sq)); out = []
+    for var in ("n", "ln n"):
+        for deg in (1, 2):
+            for p in (3, 4, 5):
+                if p > len(ds) or p <= deg: continue
+                idx = o[:p]; x = ds[idx] - 2 if var == "n" else np.log(ds[idx] - 2)
+                c = la.polyfit(x, sq[idx], deg)
+                rts = [r.real for r in np.roots(c) if abs(r.imag) < 1e-9]
+                if not rts: continue
+                x0 = (ds[o[0]] - 2) if var == "n" else math.log(ds[o[0]] - 2)
+                r = min(rts, key=lambda t: abs(t - x0))
+                out.append((var, deg, p, (r if var == "n" else math.exp(r)) + 2))
+    return out
+
+
+def plant_meetings():
+    """planted sq = 0.03 (ln n - ln n0) - 0.004 (ln n - ln n0)^2 at the D of solution 3 rows, n0 = 23.69; the fits of the truth's own form (ln n, degree 2) must give n0 + 2 to 1e-6 and every other fit within 0.2 (the spread over forms)"""
+    ds = [39.11, 32.5204, 27.8642, 24.4812]; n0 = 23.69; bad = 0
+    sq = [0.03 * (math.log(d - 2) - math.log(n0)) - 0.004 * (math.log(d - 2) - math.log(n0)) ** 2 for d in ds]
+    if MUT == "shift": ds = [d + 0.5 for d in ds]
+    for v, g, p, D in meeting_roots(ds, sq): bad += abs(D - (n0 + 2)) > (1e-6 if (v, g) == ("ln n", 2) else 0.2)
+    return bad
+
+
+def meetings():
+    """chain_finite_meetings.csv: where sq of the first pair crosses zero, per solution, from every fit of meeting_roots on the block A rows of chain_finite_pairs.csv
+    (every D that has a row, the unconfirmed ones included: the column rows says which D)"""
+    if plant_meetings(): print("planted meetings FAILED"); return 1
+    rows = [r for r in csv.DictReader(open(os.path.join(HERE, "chain_finite_pairs.csv"))) if r["block"] == "A"]
+    out = []
+    for k in sorted({int(r["solution"]) for r in rows}):
+        rk = [r for r in rows if int(r["solution"]) == k]
+        ds = [float(r["D"]) for r in rk]; sq = [float(r["sq"]) for r in rk]
+        if min(sq) > 0 or max(sq) < 0: print(f"solution {k}: sq does not change sign over D {min(ds)} to {max(ds)}; no meeting"); continue
+        fits = meeting_roots(ds, sq)
+        for v, g, p, D in fits: out.append([k, v, g, p, f"{D:.4f}", " ".join(f"{d:g}" for d in sorted(ds))])
+        Dm = [f[3] for f in fits]
+        print(f"solution {k}: {len(fits)} fits, meeting at D {min(Dm):.3f} to {max(Dm):.3f}, median {float(np.median(Dm)):.3f}; rows D {' '.join(f'{d:g}' for d in sorted(ds))}")
+    with open(os.path.join(HERE, "chain_finite_meetings.csv"), "w", newline="") as h:
+        wr = csv.writer(h); wr.writerow(["solution", "variable", "degree", "rows", "meeting_D", "pair_rows_D"]); wr.writerows(out)
+    return 0
+
+
 SVG = os.path.join(HERE, "chain_finite.svg")
 REPO_URL = "https://github.com/nmoinvaz/choptuik-large-d"
 
@@ -586,6 +635,8 @@ if __name__ == "__main__":
         sys.exit(show(ARGS[1]))
     if cmd == "pairs":
         sys.exit(pairs(ARGS[1]))
+    if cmd == "meetings":
+        sys.exit(meetings())
     if cmd == "scorenew":
         sys.exit(scorenew(ARGS[1], ARGS[2]))
     if cmd == "forecast":
