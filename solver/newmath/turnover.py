@@ -33,10 +33,10 @@ CURVE = os.path.join(ROOT, "solver/inner_conv/data/limit_curve.csv")
 
 
 def thin(D):
-    """rows to keep: from the lowest D up, a row is dropped when ln(D - 2) is within GAP of the last kept row (near-duplicate D, and the packed rows next to D = 3)"""
-    keep = np.zeros(len(D), bool); last = -9.0
+    """rows to keep: from the lowest D up, a row is dropped when both ln(D - 2) is within GAP and ln(D - 3) within 0.02 of the last kept row (near-duplicate D)"""
+    keep = np.zeros(len(D), bool); last = last3 = -99.0
     for i, d in enumerate(D):
-        if math.log(d - 2) - last >= GAP: keep[i] = True; last = math.log(d - 2)
+        if math.log(d - 2) - last >= GAP or math.log(d - 3) - last3 >= 0.02: keep[i] = True; last = math.log(d - 2); last3 = math.log(d - 3)
     return keep
 
 
@@ -93,18 +93,25 @@ def crossing(xs, dev, thr):
     return None
 
 
+def zeros(c):
+    """every zero of s between rows: (kind, D, Delta, D error), kind "top" where Delta(D) has a maximum, "bottom" a minimum; the error is the change of the zero
+    when either neighbor row is left out"""
+    s = c.s(c.ln); out = []
+    for i in range(len(s) - 1):
+        if s[i] * s[i + 1] > 0 or not (abs(s[i]) < 1e3 and abs(s[i + 1]) < 1e3): continue
+        l = brentq(lambda t: c.s(t), c.ln[i], c.ln[i + 1]); errs = []
+        for drop in (i, i + 1):
+            keep = np.arange(c.N) != drop; ds = CubicSpline(c.ln[keep], c.y[keep]).derivative()
+            try: errs.append(abs(brentq(lambda t: ds(t), c.ln[i], c.ln[i + 1]) - l))
+            except ValueError: pass
+        out.append(("top" if s[i] < 0 else "bottom", math.exp(l) + 2, float(math.exp(c.cs(l))), max(errs + [0.0]) * math.exp(l)))
+    return out
+
+
 def top(c):
-    """D, Delta and s_nodes-based error of the top (s = 0) of one curve, None if s does not change sign"""
-    s = c.s(c.ln); j = [i for i in range(len(s) - 1) if s[i] > 0 >= s[i + 1] or s[i] < 0 <= s[i + 1]]
-    if not j: return None
-    i = j[-1] if len(j) == 1 else max(j, key=lambda i: abs(s[i] - s[i + 1]))
-    l = brentq(lambda t: c.s(t), c.ln[i], c.ln[i + 1]); out = []
-    for drop in (i, i + 1):
-        keep = np.arange(c.N) != drop; cs = CubicSpline(c.ln[keep], c.y[keep]).derivative(); a, b = c.ln[max(i - 1, 0)], c.ln[min(i + 2, c.N - 1)]
-        try: out.append(brentq(lambda t: cs(t), a, b))
-        except ValueError: pass
-    err = max([abs(o - l) for o in out] + [0.0])
-    return math.exp(l) + 2, float(math.exp(c.cs(l))), err * math.exp(l)
+    """the top of Delta(D) at the largest D: (D, Delta, D error), None when s has no such sign change"""
+    z = [q for q in zeros(c) if q[0] == "top"]
+    return max(z, key=lambda q: q[1])[1:] if z else None
 
 
 def summary(C, k):
@@ -112,6 +119,7 @@ def summary(C, k):
     c = C[k]; m = (c.D > 3.15) & (c.s(c.ln) == c.s(c.ln)); s = c.s(c.ln); i = int(np.argmax(np.where(m, s, -9)))
     row = {"solution": k, "rows": c.N, "s_max": s[i], "D_at_s_max": c.D[i], "x_at_s_max": k / (c.D[i] - 2), "s_max_err_rows": c.s_rows[i], "s_max_err_nodes": c.s_nodes[i], "D_lowest": c.D[0]}
     t = top(c); row.update(D_top=t[0] if t else "", Delta_top=t[1] if t else "", D_top_err=t[2] if t else "")
+    z = [q for q in zeros(c) if q[0] == "bottom"]; row.update(D_bottom=z[0][1] if z else "", Delta_bottom=z[0][2] if z else "", D_bottom_err=z[0][3] if z else "")
     xs = k / (c.D - 2); o = np.argsort(xs); xs = xs[o]; dev = []
     for j in o:
         r = common(C, k, k / (c.D[j] - 2)); dev.append(np.nan if r is None else s[j] - r[0])
@@ -194,10 +202,96 @@ def tail(out):
     print(f"V = {V:.10f}, c = -ln(V^2-1)/V^2 = {c:.6f}")
 
 
+def interp_cone(k, D):
+    """cone_min and cone_max of the stored state of solution k at D, log-linear between the two states around D (hp/data/points_log_*.csv); None outside"""
+    P = []
+    for f in ("s4", "s5", "s6_s11"):
+        for r in csv.DictReader(open(os.path.join(ROOT, f"hp/data/points_log_{f}.csv"), newline="")):
+            if int(r["solution"]) == k: P.append((float(r["D"]), float(r["cone_min"]), float(r["cone_max"])))
+    P.sort()
+    for a, b in zip(P, P[1:]):
+        if a[0] <= D <= b[0]:
+            w = (math.log(D - 2) - math.log(a[0] - 2)) / (math.log(b[0] - 2) - math.log(a[0] - 2)); return tuple(math.exp((1 - w) * math.log(u) + w * math.log(v)) for u, v in ((a[1], b[1]), (a[2], b[2])))
+    return None
+
+
+def leaves(C, ks=(2, 3, 4, 5)):
+    out = {}
+    for k in ks: r = summary(C, k); out[k] = {thr: (r[f"x_leave_{thr:g}"], r[f"D_leave_{thr:g}"]) for thr in THRESH}
+    return out
+
+
+def tests(out):
+    global REF
+    C = curves(); L = leaves(C); rows = []; ok = {}
+    def put(rule, thr, passes, text): rows.append([rule, thr, passes, text]); print(f"{rule} thr {thr}: {passes}: {text}")
+    for thr in THRESH:
+        have = {k: L[k][thr] for k in L if L[k][thr][0] != ""}; ks = [k for k in (2, 3, 4) if k in have]
+        if len(ks) < 3: put("R1", thr, "undetermined", f"leaving points only for solutions {ks}"); continue
+        n = [float(have[k][1]) - 2 for k in ks]; x = [float(have[k][0]) for k in ks]
+        put("R1", thr, "fails" if max(n) / min(n) > 1.05 else "passes", "n at the leaving point of solutions 2, 3, 4: " + ", ".join(f"{v:.3g}" for v in n))
+        put("R2", thr, "fails" if max(x) / min(x) > 1.05 else "passes", "x at the leaving point of solutions 2, 3, 4: " + ", ".join(f"{v:.3g}" for v in x))
+        b = math.log(n[1] / n[0]) / math.log(3 / 2); pred = n[1] * (4 / 3) ** b
+        put("R3", thr, "fails" if abs(pred / n[2] - 1) > 0.05 else "passes", f"n_leave = A k^({b:.3f}) from solutions 2, 3 gives {pred:.3g} for solution 4, solved {n[2]:.3g} ({100 * (pred / n[2] - 1):+.0f}%)")
+        c = {k: interp_cone(k, float(have[k][1])) for k in (4, 5) if k in have}
+        if 5 in have and all(c.values()):
+            d = max(abs(c[4][i] / c[5][i] - 1) for i in (0, 1)); put("R4", thr, "fails" if d > 0.1 else "passes", f"cone_min, cone_max {c[4]} against {c[5]}")
+        else: put("R4", thr, "undetermined", "solution 5 has no leaving point in its solved range; solution 4 at " + (f"cone_min {c[4][0]:.3g}, cone_max {c[4][1]:.3g}" if 4 in c and c[4] else "no stored state"))
+    REF = (8, 9, 10, 11); import numpy as np
+    for x in (0.4, 0.5, 0.6):
+        r = common(C, 99, x); b = {k: -(C[k].s(math.log(k / x)) - r[0]) / x for k in (3, 4, 5, 6)}; q = math.sqrt(b[5] / b[3]); pred = b[5] * q
+        put("R5", f"x {x}", "passes" if abs(pred / b[6] - 1) <= 0.1 else "fails", f"b_3..b_6 = " + ", ".join(f"{b[k]:.4f}" for k in (3, 4, 5, 6)) + f"; r = {q:.3f} from 3 to 5 predicts b_6 {pred:.4f}, measured {b[6]:.4f} ({100 * (pred / b[6] - 1):+.1f}%)")
+    with open(os.path.join(out, "turnover_tests.csv"), "w", newline="") as fh: w = csv.writer(fh, lineterminator="\n"); w.writerow(["rule", "threshold", "verdict", "numbers"]); w.writerows(rows)
+    REF = tuple(range(6, 12))
+    return 0
+
+
+def line(C, k, D):
+    """(Delta, dDelta/dD) of solution k at D from the line through solutions 2 and 3 at that D"""
+    l = math.log(D - 2); v = [(float(math.exp(C[j].cs(l))), float(-C[j].s(l) * math.exp(C[j].cs(l)) / (D - 2))) for j in (2, 3)]
+    return tuple(v[0][i] + (k - 2) * (v[1][i] - v[0][i]) for i in (0, 1))
+
+
+def line_via(C, k, j, D):
+    """the line through solutions 2 and j at D, read at solution k: (Delta, dDelta/dD)"""
+    l = math.log(D - 2); v = [(float(math.exp(C[m].cs(l))), float(-C[m].s(l) * math.exp(C[m].cs(l)) / (D - 2))) for m in (2, j)]
+    return tuple(v[0][i] + (k - 2) / (j - 2) * (v[1][i] - v[0][i]) for i in (0, 1))
+
+
+def forecast(out):
+    C = curves(); rows = []; miss = []
+    for D in (5.2, 6, 7, 8, 9, 10, 12):
+        for j in (4, 5):
+            if not (C[j].inside(math.log(D - 2)) and C[2].inside(math.log(D - 2))): continue
+            a, da = line_via(C, 3, j, D); l = math.log(D - 2); b = float(math.exp(C[3].cs(l))); sb = float(C[3].s(l)); miss.append((D, j, 100 * (a / b - 1), -(D - 2) * da / a - sb))
+    err_s = max(abs(m[3]) / (m[1] - 3) for m in miss); err_d = max(abs(m[2]) / (m[1] - 3) for m in miss)
+    print(f"leave solution 3 out: line through 2 and j predicts 3 at {len(miss)} (D, j); a departure c (k - 2)(k - j) from the line gives c = {err_s:.4f} in s and {err_d:.3f}% in Delta")
+    for k in (4, 5, 6):
+        for D in (4.6, 4.3, 4.0):
+            a, da = line(C, k, D); s = -(D - 2) * da / a; sc = err_s * (k - 2) * (k - 3)
+            rows.append([k, D, f"{a:.4f}", f"{s:.4f}", f"{sc:.4f}", f"forecast; Delta +-{err_d * (k - 2) * (k - 3):.2f}%"])
+    for k in (4, 5, 6):
+        g = lambda D, k=k: line(C, k, D)[1]; Ds = np.linspace(3.003, 3.3, 600); v = [g(D) for D in Ds]; hit = [i for i in range(len(Ds) - 1) if v[i] * v[i + 1] <= 0]
+        if hit:
+            i = hit[-1]; Dt = brentq(g, Ds[i], Ds[i + 1]); a, _ = line(C, k, Dt); h = 1e-4; slope = (-(Dt + h - 2) * line(C, k, Dt + h)[1] / line(C, k, Dt + h)[0] + (Dt - h - 2) * line(C, k, Dt - h)[1] / line(C, k, Dt - h)[0]) / (2 * h)
+            e = err_s * (k - 2) * (k - 3) / abs(slope); rows.append([k, f"{Dt:.5f}", f"{a:.4f}", "top", f"{e:.5f}", "forecast"]); print(f"top of solution {k}: D {Dt:.5f} +- {e:.4f}, Delta {a:.4f}")
+        else: rows.append([k, "", "", "top", "", "no zero of dDelta/dD in D 3.003 to 3.3"])
+    for k in (2, 3):
+        t = top(C[k]); rows.append([k, f"{t[0]:.5f}", f"{t[1]:.4f}", "top", f"{t[2]:.5f}", "solved"])
+    with open(os.path.join(out, "turnover_forecast.csv"), "w", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n"); w.writerow(["solution", "D", "Delta", "s_or_top", "error_in_s_or_D", "kind"]); w.writerows(rows)
+    with open(os.path.join(out, "turnover_forecast_leave3out.csv"), "w", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n"); w.writerow(["D", "line_through", "Delta3_miss_percent", "s3_miss"]); w.writerows([[m[0], f"2 and {m[1]}", f"{m[2]:+.4f}", f"{m[3]:+.4f}"] for m in miss])
+    for r in rows: print(r)
+    return 0
+
+
 if __name__ == "__main__":
     kw = dict((a[2:].split("=") + [""])[:2] for a in sys.argv[1:] if a.startswith("--")); a = [a for a in sys.argv[1:] if not a.startswith("--")]; MUTATE = kw.get("mutate", "")
     if a == ["table"]: table(kw.get("out", HERE))
     elif a == ["planted"] and MUTATE in ("", "shift", "sign", "floor"): sys.exit(planted())
+    elif a == ["tests"]: sys.exit(tests(kw.get("out", HERE)))
+    elif a == ["forecast"]: sys.exit(forecast(kw.get("out", HERE)))
     elif a == ["law"]: law(kw.get("out", os.path.join(HERE, "turnover_law.csv")))
     elif a == ["tail"]: tail(kw.get("out", os.path.join(HERE, "turnover_tail.csv")))
     else: sys.exit(__doc__)
