@@ -26,6 +26,7 @@ factorizes the pencil M(z) in float64.  From about solution 15 on that loses the
     mode_field_dd.py check STATE [--J=8 --M=7] [--mutate=term|q|f64]
     mode_field_dd.py entries STATE --J= --M= [--prec=]         the balls' radius and how far float64's c and d are from the exact ones
     mode_field_dd.py tj STATE --J= --M= [--tjs=0.5,0.6,0.7,0.8,0.9] [--entries=f64,exact64,dd] [--target=Z]    the roots nearest to Z (default i omega) at each scaling
+    mode_field_dd.py starts --solution=N [--csv=]    a start file from a table's pairs (rate + 0.02, swing + 0.01), to stdout
     mode_field_dd.py forecast [--J= --M=] [--k=6.2e-9]    the time and memory of one block from the benchmarks of bench
     mode_field_dd.py bench STATE --J= --M= [--keep=0|1] [--prec=192] [--around=1]    one factorization: seconds, peak memory (and one start's Arnoldi and Newton)
 
@@ -739,6 +740,18 @@ def diff(a, kw):
     return 0 if ok else 1
 
 
+def starts_of(kw):
+    """prints a start file (columns rate, swing) for --start from a table's spherical pairs of --solution=N (--csv=data/mode_field.csv): each rate plus 0.02 and each swing
+    plus 0.01, so that the starts are not the answers; the known rates at Im 0 and +-omega are added by mode_field.starts"""
+    import csv
+    path = kw.get("csv", os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "mode_field.csv"))
+    say("rate,swing")
+    for r in csv.DictReader(open(path)):
+        if r["solution"] == kw["solution"] and r["role"] == "spherical" and float(r["rate_im"]) > 0 and float(r["rate_re"]) > 2.05:
+            say(f"{float(r['rate_re']) + 0.02!r},{float(r['rate_im']) + 0.01!r}")
+    return 0
+
+
 def vs_table(a, kw):
     """the roots of a spectrum file against a table's rows of one solution (--solution=N, --csv=data/mode_field.csv): each spherical row's rate L = lam + 2 against the nearest root,
     next to the row's own `change` (float64's change from its smaller block to its larger).  Exit 1 if a spherical row is off by more than --times (default 10) of its change plus --floor
@@ -871,6 +884,8 @@ def main():
     arg, kw = options(sys.argv[1:])
     if arg == ["forecast"]:
         return forecast(kw)
+    if arg == ["starts"]:
+        return starts_of(kw)
     if len(arg) != 2 or arg[0] not in ("check", "entries", "bench", "tj", "diff", "vs_table", "f64", "spectrum", "walk", "table"):
         print(__doc__)
         return 2
