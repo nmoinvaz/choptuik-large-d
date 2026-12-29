@@ -26,7 +26,7 @@ factorizes the pencil M(z) in float64.  From about solution 15 on that loses the
     mode_field_dd.py check STATE [--J=8 --M=7] [--mutate=term|q|f64]
     mode_field_dd.py entries STATE --J= --M= [--prec=]         the balls' radius and how far float64's c and d are from the exact ones
     mode_field_dd.py tj STATE --J= --M= [--tjs=0.5,0.6,0.7,0.8,0.9] [--entries=f64,exact64,dd] [--target=Z]    the roots nearest to Z (default i omega) at each scaling
-    mode_field_dd.py bench STATE --J= --M= [--keep=0|1] [--prec=192]    one factorization: seconds, peak memory
+    mode_field_dd.py bench STATE --J= --M= [--keep=0|1] [--prec=192] [--around=1]    one factorization: seconds, peak memory (and one start's Arnoldi and Newton)
 
 --cache=DIR keeps the exact arrays (c, d) of each block in an npz, so that a pool's workers read them (default: a folder in the temporary directory).  Without
 --start, spectrum takes its starts from the dense float64 eigenvalues of the exact entries rounded to float64, as mode_field.py does, which is only for blocks
@@ -667,6 +667,17 @@ def bench(path, kw):
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
     say(f"order {P.N} (J {J}, n {S.n}), threads {os.environ.get('RAYON_NUM_THREADS', 'all')}: state {t1 - t0:.0f} s, rows {rows_s:.2f} s a block row (about {rows_s * (J + 1) / 2:.0f} s in all, "
         f"half-size rows on average), factorization {t4 - t3:.1f} s wall, {c4 - c3:.1f} s cpu, logdet {ld.real:.6f}, peak memory {rss:.2f} GB, keep={int(keep)}")
+    if kw.get("around", "0") != "0":
+        D = FieldDD(path, J, M, cache=kw.get("cache"), factor_kind="dd")
+        z0 = 1j * S.omega + 0.01 + 0.01j
+        t5 = time.time(); c5 = sum(os.times()[:2])
+        roots = D.around(z0, 0.7, count=8)
+        t6 = time.time(); c6 = sum(os.times()[:2])
+        z, dz = D.newton(min(roots, key=lambda w: abs(w - z0)), 0.7)
+        t7 = time.time()
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
+        say(f"order {P.N}: around (8 roots, one factorization and the Arnoldi solves) {t6 - t5:.0f} s wall, {c6 - c5:.0f} s cpu; Newton from its nearest root {t7 - t6:.0f} s "
+            f"(step {dz:.1e}, stats {D.stats}); peak memory {rss:.2f} GB")
     return 0
 
 
@@ -771,10 +782,41 @@ def f64_errors(path, kw):
     return 0 if ok else 1
 
 
+PROCS, ARGS = 1, ()
+
+
+def gather_job(job):
+    """one start of gather_dd, in a pool worker: the polished roots near it"""
+    z, tj, reach, mutate = job
+    S = mf.W["S"]
+    t = time.time()
+    kept, dropped = [], 0
+    for w in sorted((w for w in S.around(z + 0.01 + 0.01j, tj, mutate=mutate) if abs(w - z) < reach), key=lambda w: abs(w - z)):
+        if any(abs(w - v) < 1e-4 for v in kept):
+            continue
+        r, size = S.newton(w, tj, mutate, 12)
+        if size < 1e-12 and abs(r - w) < 0.3 and not any(abs(r - v) < 1e-6 for v in kept):
+            kept.append(r)
+        else:
+            dropped += 1
+    return z, kept, dropped, time.time() - t
+
+
 def gather_dd(S, shifts, tj, reach, mutate=""):
     """mode_field.gather with each Arnoldi value polished by Newton at once and kept only if the polish converges (to 1e-12, within 0.3 of the value): the values
     that fail are float64 noise of the Krylov vectors, not roots (J 120: 0.03 to 0.1 from the known rate at Im omega); the polished roots are cached for refine"""
     found = []
+    if PROCS > 1:
+        starts = []
+        for z in sorted((z for z in shifts if z.imag >= 0), key=lambda z: (-z.real, z.imag)):
+            if not any(abs(z - w) < 0.05 for w in starts):
+                starts.append(z)
+        with mf.mp.get_context("spawn").Pool(PROCS, initializer=mf.attach, initargs=ARGS) as pool:
+            for z, kept, dropped, sec in pool.imap(gather_job, [(z, tj, reach, mutate) for z in starts]):
+                new = [r for r in kept if not any(abs(r - v) < 1e-6 for v in found)]
+                found += new
+                say(f"  near L {z.real + 2:.3f} {z.imag:+.3f}i, {sec:.0f} s: " + ", ".join(f"{w.real + 2:.6f} {w.imag:+.6f}i" for w in new) + (f"; {dropped} values dropped" if dropped else ""))
+        return found + [w.conjugate() for w in found if w.imag > 1e-6 and not any(abs(w.conjugate() - v) < 1e-4 for v in found)]
     for z in sorted((z for z in shifts if z.imag >= 0), key=lambda z: (-z.real, z.imag)):
         if any(abs(z - w) < 0.05 for w in found):
             continue
@@ -799,6 +841,8 @@ def patched(cmd, path, kw):
     os.environ["MODE_FIELD_DD_CACHE"] = os.path.abspath(kw.get("cache") or os.path.join(tempfile.gettempdir(), "mode_field_dd_cache"))
     if "factor" in kw:
         os.environ["MODE_FIELD_DD_FACTOR"] = kw["factor"]
+    global PROCS, ARGS
+    PROCS, ARGS = int(kw.get("procs", 1)), (path, int(kw["J"]), int(kw["M"]))
     mf.State = lambda p, J, M: FieldDD(p, J, M)
     mf.attach = attach
     mf.gather = gather_dd
