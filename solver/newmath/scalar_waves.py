@@ -975,7 +975,7 @@ def default_xmin(l, D):
     l = 2 it is 1e-2 at x_min = 0.01 and 7e-6 at 0.003, with the same rate, and at D = 3.5 it is 2e-2 at 0.003.  So a coarse x_min would drop physical modes and hide their growth"""
     if D < 3.58:
         return 0.0015 if l <= 2 else 0.003
-    if l <= 2:
+    if l <= 2 or (l == 3 and D < 3.63):
         return 0.003
     return 0.006 if l == 3 or D < 3.75 else 0.01
 
