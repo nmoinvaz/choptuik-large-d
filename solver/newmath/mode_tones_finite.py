@@ -552,7 +552,7 @@ def high_point(k, rho, J, frac, ref=None, tol=3e-3):
         c0, _ = c0_curve_arb(arb(th0), arb(beta), arb(a), J)
         if MUT == "c1":
             c0 = [arb(1)] + [arb(0)] * J
-        e = arb(0) if MUT == "e0" else arb(1) / n
+        e = arb(0) if MUT == "e0" else arb(2 if MUT == "arbe" else 1) / n
         ts, r2 = tones_arb(c0, arb(a), J, e, tol, raw=True)
         cand = [complex(z.real, z.imag) for z in ts if z.real > 0.05 and z.imag > 1e-6]
         raw2 = [z for z in r2 if z.real > 0.05 and z.imag > 1e-6]
@@ -659,7 +659,7 @@ def slopes_cmd():
 
 def check_cmd():
     """every check prints PASS or FAIL and the exit code is 1 if any fails; --mutate= breaks one input: c1, half (the mean c), sign (second order), ecoef (the e terms of the
-    lower rows), e0 (e set to 0), shift (L = lam' + 1 for lam' + 2)"""
+    lower rows), e0 (e set to 0), shift (L = lam' + 1 for lam' + 2), twin, chain, arbe (e doubled in the arb route of high)"""
     d = os.path.expanduser(KW.get("states", "~/Source/out-fintones/states"))
     fin = os.path.join(d, "s2_D35.4278_M33_J200_a0.08.txt")
     tab = {(r["solution"], r["dot"]): r for r in csv.DictReader(open(os.path.join(HERE, "mode_tones_table.csv")))}
@@ -696,6 +696,12 @@ def check_cmd():
     bg.e = 0.0
     e_off = mean_sq(*classify(stack(bg, 6), bg.w, None)[1:])
     verdict("e changes the pair, solution 2 D 35.4278", abs(e_on[1] - e_off[1]) > 0.05, f"sq {e_on[1]:+.4f} with e, {e_off[1]:+.4f} with e = 0 (bound 0.05)")
+    pf = high_point(6, 0.1 / (4 * 0.9), 80, 0.65, None)
+    KW["arb"] = "1"
+    pa = high_point(6, 0.1 / (4 * 0.9), 80, 0.65, None)
+    del KW["arb"]
+    miss = abs(pf["s1"] - pa["s1"]) if pf and pa else float("inf")
+    verdict("float64 and arb eigenvalues of the first tone, k 6, x 0.1, J 80", miss < 1e-7, f"{pf['s1']:.8f} and {pa['s1']:.8f}, miss {miss:.1e} (bound 1e-7)" if pf and pa else "no tone")
     rng = np.random.default_rng(7)
     n, w = 7, 2.3
     S = rng.normal(size=(n, n)) + 3 * np.eye(n)
