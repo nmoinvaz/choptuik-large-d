@@ -21,6 +21,8 @@
     mode_tones.py leadscore LEAD.csv,... --table=mode_tones_table.csv --solved20=mode_tones_solved_20.csv --out=mode_tones_lead_score.csv
                                                                 the steps of the `leading --out=` tones (files named ..._K.csv, K the solution) against the solved ones; dot j is the
                                                                 j-th tone with growth >= --above=1.9, which leaves out the front tone's analog and the slower tones
+    mode_tones.py ends mode_tones_table.csv --solved20=mode_tones_solved_20.csv --out=mode_tones_ends.csv
+                                                                the highest solved tone of each solution (20: tone 19) and |lam'| u_s, u_s = theta0/beta of `leading`
     mode_tones.py steps TABLE,TABLE,... --merged=FILE --out=FILE
                                                                 the tables of `table` joined into one, and the step from each dot to the next (growth and
                                                                 frequency; solved, corrected, averaged) and how the step changes from rung to rung
@@ -434,6 +436,37 @@ def leadscore(leads, solved_tab, solved20, out):
             f.write(",".join(f"{r[x]:.5f}" if isinstance(r.get(x), float) else str(r.get(x, "")) for x in keys) + "\n")
 
 
+def ends(table, solved20, out):
+    """the top solved tone of each solution against u_s = theta0/beta, the distance from u = 0 to the singularity of the leading curve"""
+    law = {int(r["solution"]): r for r in csv.DictReader(open(KW.get("law", os.path.join(ROOT, "solver", "inner_conv", "data", "ladder_law_states.csv"))))}
+    rows = list(csv.DictReader(open(table)))
+    top = {k: max((r for r in rows if int(r["solution"]) == k), key=lambda r: float(r["growth_solved"])) for k in {int(r["solution"]) for r in rows}}
+    res = []
+    for k in sorted(top) + [20]:
+        w = arb(law[k]["omega"])
+        th0 = arb(law[k]["k"]).atanh()
+        m = acb(-2 * th0).exp()
+        g0 = (4 / (arb.pi() ** 2) * (1 - m) * m.elliptic_k() * m.elliptic_k()).real
+        us = float(th0 / (w * w * g0 / 2))
+        if k == 20:
+            t = list(csv.DictReader(open(solved20)))[-1]
+            g, q = float(t["growth"]), float(t["ImL_unfolded"]) + float(w)
+        else:
+            g, q = float(top[k]["growth_solved"]), float(top[k]["freq_solved"])
+        res.append([k, float(w), us, g - 2, q, abs(complex(g - 2, q))])
+    for i, r in enumerate(res):
+        r[5] *= res[min(i + 1, len(res) - 1)][2] if MUT == "shift" else r[2]
+    with open(out, "w") as f:
+        f.write("solution,omega,u_s,top_p,top_q,abs_lam_times_u_s\n")
+        for r in res:
+            f.write(",".join(f"{x:.6f}" if isinstance(x, float) else str(x) for x in r) + "\n")
+            say("  ".join(f"{x:.5f}" if isinstance(x, float) else str(x) for x in r))
+    prod = [r[5] for r in res if r[0] >= 3]
+    say(f"|lam'| u_s of the top tone, solutions 3 to 20: largest/smallest {max(prod) / min(prod):.4f}")
+    if max(prod) / min(prod) > 1.12:
+        sys.exit("the top tone's |lam'| u_s is not constant to 12%")
+
+
 def steps(tables, merged, out):
     rows = []
     for t in tables:
@@ -544,6 +577,8 @@ def main():
         leading(int(KW["solution"]), J, tol, float(KW.get("frac", 0.65)))
     elif cmd == "leadscore":
         leadscore(ARGS[1].split(","), KW["table"], KW["solved20"], KW["out"])
+    elif cmd == "ends":
+        ends(ARGS[1], KW["solved20"], KW["out"])
     elif cmd == "steps":
         steps(ARGS[1].split(","), KW["merged"], KW["out"])
     elif cmd == "score":
