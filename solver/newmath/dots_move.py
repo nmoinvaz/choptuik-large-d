@@ -266,20 +266,16 @@ class Solution:
         a, b = [d["1"] for d in self.at], [d["1'"] for d in self.at]
         half = [u.imag ** 2 if abs(u.imag) > 0 else -((u.real - v.real) / 2) ** 2 for u, v in zip(a, b)]
         mean = [(u.real + v.real) / 2 for u, v in zip(a, b)]
-        self.sum = pchip(self.e, [2 * c for c in mean])
-        self.product = pchip(self.e, [c * c + s for c, s in zip(mean, half)])
+        self.mean, self.half_square = pchip(self.e, mean), pchip(self.e, half)
         self.f = {}
         for n in self.names:
             if n not in ("1", "1'"):
                 z = [d.get(n, d.get(n.rstrip("'"))) for d in self.at]
                 self.f[n] = pchip(self.e, [v.real for v in z]), pchip(self.e, [v.imag for v in z])
 
-    def half_square(self, e):
-        return self.product(e) - (self.sum(e) / 2) ** 2
-
     def dot(self, name, e):
         if name in ("1", "1'"):
-            c, s, sign = self.sum(e) / 2, self.half_square(e), 1 if name == "1" else -1
+            c, s, sign = self.mean(e), self.half_square(e), 1 if name == "1" else -1
             return complex(c, sign * math.sqrt(s)) if s >= 0 else complex(c + sign * math.sqrt(-s), 0.0)
         re_, im = self.f[name]
         return complex(re_(e), im(e))
@@ -301,21 +297,23 @@ def load():
 
 
 def jumps(S):
-    """largest miss of a dot from the straight continuation (in e) of its last two solves, over the step between dots"""
+    """largest miss of a dot from the straight continuation (in e) of its last two solves, over the step between dots;
+    the first move is checked backwards"""
     worst = (0.0, None)
     for k, s in S.items():
         for i in range(1, len(s.e)):
+            p, q = (i - 1, i - 2) if i > 1 else (1, 2)
+            here = i if i > 1 else 0
+
             def ahead(f):
-                if i == 1:
-                    return f(0)
-                return f(i - 1) + (f(i - 1) - f(i - 2)) * (s.e[i] - s.e[i - 1]) / (s.e[i - 1] - s.e[i - 2])
+                return f(p) + (f(p) - f(q)) * (s.e[here] - s.e[p]) / (s.e[p] - s.e[q])
 
             def part(n, m):
                 return s.at[m].get(n, s.at[m].get(n.rstrip("'")))
 
-            chain = [s.at[i][str(j)] for j in range(1, k)]
+            chain = [s.at[here][str(j)] for j in range(1, k)]
             if k == 2:
-                chain = [s.at[i]["steady"], chain[0]]
+                chain = [s.at[here]["steady"], chain[0]]
             gaps = sorted(abs(v - u) for u, v in zip(chain, chain[1:]))
             step = gaps[len(gaps) // 2]
             mean = ahead(lambda m: (part("1", m).real + part("1'", m).real) / 2)
@@ -327,9 +325,9 @@ def jumps(S):
                     want = complex(mean, sign * root) if half >= 0 else complex(mean + sign * root, 0)
                 else:
                     want = complex(ahead(lambda m: part(n, m).real), ahead(lambda m: part(n, m).imag))
-                miss = abs(part(n, i) - want) / step
+                miss = abs(part(n, here) - want) / step
                 if miss > worst[0]:
-                    worst = (miss, f"solution {k}, dot {n}, D {s.D[i]:g}")
+                    worst = (miss, f"solution {k}, dot {n}, D {s.D[here]:g}")
     return worst
 
 
@@ -462,7 +460,7 @@ def movie_one(S, colors, out):
     svg.text(465, 608, "growth rate", size=14, fill=G.INK, anchor="middle")
     svg.add(f'<text x="28" y="350" font-size="14" fill="{G.INK}" text-anchor="middle" transform="rotate(-90 28 350)">swing rate</text>')
     for n in s.names:
-        p.path(s, n, color, n=400, width=2, opacity=0.4)
+        p.path(s, n, color, n=400, width=2, opacity=0.6)
     for d in s.at:
         for n, z in d.items():
             svg.add(f'<circle class="solved" {p.data(4)} data-name="{n}" data-D="{s.D[s.at.index(d)]:g}" cx="{num(p.x(z.real))}" cy="{num(p.y(z.imag))}" r="2.2" fill="{G.INK_SOFT}"/>')
@@ -478,12 +476,13 @@ def movie_one(S, colors, out):
         svg.add(f'<g>{clock.steps("opacity", lambda e: "1" if e < 0.25 * m else "0")}'
                 f'<text x="{p.x(z[n].real) + dx:.0f}" y="{p.y(z[n].imag) - 10:.0f}" font-size="13" fill="{G.INK}" '
                 f'text-anchor="{"end" if dx < 0 else "start"}">{text}</text></g>')
-    mx = p.x(s.sum(m) / 2)
+    mx = p.x(s.mean(m))
+    tx, ty = p.x(2.36), p.y(-0.62)
     svg.add(f'<g opacity="0">{clock.steps("opacity", lambda e: "1" if e >= m else "0")}'
             f'<circle cx="{mx:.1f}" cy="{p.y(0):.1f}" r="17" fill="none" stroke="{G.INK}" stroke-width="1.5"/>'
-            f'<line x1="{mx:.1f}" y1="{p.y(0) + 17:.1f}" x2="{mx:.1f}" y2="{p.y(0) + 46:.1f}" stroke="{G.INK}" stroke-width="1"/>'
-            f'<text x="{mx:.1f}" y="{p.y(0) + 64:.1f}" font-size="15" font-weight="bold" fill="{G.INK}" text-anchor="middle">the two lowest dots meet, at D {m and 1 / m + 2:.0f}</text>'
-            f'<text x="{mx:.1f}" y="{p.y(0) + 83:.1f}" font-size="13" fill="{G.INK_SOFT}" text-anchor="middle">then they part along the middle line: neither swings</text></g>')
+            f'<line x1="{mx + 13:.1f}" y1="{p.y(0) + 13:.1f}" x2="{tx - 8:.1f}" y2="{ty - 8:.1f}" stroke="{G.INK}" stroke-width="1"/>'
+            f'<text x="{tx:.1f}" y="{ty:.1f}" font-size="15" font-weight="bold" fill="{G.INK}">the two lowest dots meet, near D {1 / m + 2:.1f}</text>'
+            f'<text x="{tx:.1f}" y="{ty + 20:.1f}" font-size="13" fill="{G.INK_SOFT}">then they part along the middle line: neither swings</text></g>')
     ticks = [(inverse(D), dtext(D)) for D in (math.inf, 200, 100, 70, 50, 40, 34)] + [(end, dtext(lo_D))]
     at = slider(svg, clock, "e", 70, 860, 648, 0, end, ticks, "slider")
     for e in s.e:
@@ -498,7 +497,7 @@ def nine(S, colors, out, name, kind):
     meets = {k: s.meeting() for k, s in S.items()}
     if kind == "strength":
         title = "Solutions 2 to 10 on one scale: k / (D − 2), k the number of the solution"
-        lead = "On this scale all the meetings come close together. The movie pauses there."
+        lead = "Ring: the two lowest dots have met. On this scale all meet close together; the movie pauses there."
         top = max(k * s.e[-1] for k, s in S.items())
         mid = sorted(k * m for k, m in meets.items() if m is not None)
         stop = mid[-1]
@@ -507,7 +506,7 @@ def nine(S, colors, out, name, kind):
         e_of = {k: (lambda v, k=k: v / k) for k in KS}
     else:
         title = "Solutions 2 to 10 in the dimension D itself"
-        lead = "In D the meetings come one after another: the higher the solution, the higher the D."
+        lead = "Ring: the two lowest dots have met. In D they meet one after another, higher solutions first."
         hi, low = 150.0, min(s.D[-1] for s in S.values())
         inside = {D for s in S.values() for D in s.D if low <= D <= hi}
         stops = sorted(inside | {1 / m + 2 for m in meets.values() if m})
@@ -536,15 +535,15 @@ def nine(S, colors, out, name, kind):
                 moving_dot(p, clock, s, n, color, e_of[k], radius=5.5)
         svg.add("</g></g>")
         if m is not None:
-            mx = p.x(s.sum(m) / 2)
+            mx = p.x(s.mean(m))
             svg.add(f'<g opacity="0">{clock.steps("opacity", lambda v, k=k, m=m: "1" if e_of[k](v) >= m - 1e-12 else "0")}'
                     f'<circle cx="{mx:.1f}" cy="{p.y(0):.1f}" r="12" fill="none" stroke="{G.INK}" stroke-width="1.2"/>'
-                    f'<text x="{x + 276}" y="{y + 204}" font-size="12" font-weight="bold" fill="{G.INK}" text-anchor="end">the two lowest dots met at D {1 / m + 2:.0f}</text></g>')
+                    f'<text x="{x + 6}" y="{y + 192}" font-size="12" font-weight="bold" fill="{G.INK}">met near D {1 / m + 2:.0f}</text></g>')
         else:
-            svg.text(x + 276, y + 204, f"not yet met at D {dtext(s.D[-1])}, the last solve", size=12, anchor="end")
+            svg.text(x + 6, y + 182, "not met by", size=12)
+            svg.text(x + 6, y + 198, f"D {dtext(s.D[-1])}", size=12)
     base = 148 + 268 * 3 + 28
-    for ax, label in ((34, "swing rate"),):
-        svg.add(f'<text x="14" y="520" font-size="13" fill="{G.INK}" text-anchor="middle" transform="rotate(-90 14 520)">{label}</text>')
+    svg.add(f'<text x="14" y="520" font-size="13" fill="{G.INK}" text-anchor="middle" transform="rotate(-90 14 520)">swing rate</text>')
     svg.text(500, base - 26, "growth rate", size=13, fill=G.INK, anchor="middle")
     line = base + 22
     if kind == "strength":
