@@ -128,4 +128,184 @@ theorem box_certificate_nodes3 (n : BoxNumbers) (hn : n.CheckP ρ) (hr0 : 0 ≤ 
     (hW_of_nodesP n hn hr0 cx Mat (fun i => (nd i).toD n i) homegas hynorm hwnorm hy hw ykx hykx hy1x hnd hqn hnM xa aw hnodeXA hnumAW L σ hσ0 ykσ hykσ
       (fun i l => (nodeσ i l).toS n i) hy1σ hokσ' mv hmv kk hkk haw0 hq hqx hwide) hcurv hAf
 
+section Point
+
+open DSS.NKHigh DSS.NKMajorant DSS.NKStored
+
+/-- **`hcurv_of_majorant` at one point, D = ∞** (`e = 0`): `hcur` of `certificate_inf_final` from the majorant of `gKe ρ 0 Xs` about the center `x₀` on the ball of radius `t > r`. `Xs` is the extension of the
+certificate's `X` to `XP ρ` (`hXe`), `ω` the real `ω`-component of `x₀`, `t ≤ |ω|` keeps `Re ω ≠ 0` on the ball. `F` is differentiable at every point of the ball with no contraction hypothesis (`hasFDerivAt_Fmap_zero`). -/
+theorem hcur_inf_of_majorant {X : EOdd ρ →L[ℂ] EOdd ρ} (Xs : XP ρ →L[ℂ] XP ρ) (hXe : ∀ w : EOdd ρ, Xs (w : XP ρ) = ((X w : EOdd ρ) : XP ρ))
+    {x₀ : EOdd ρ} {ω : ℝ} (hωc : (thetaX ρ (x₀ : XP ρ)).2 = (ω : ℂ)) {r t : ℝ} (hr0 : 0 ≤ r) (hrt : r < t) (hωt : t ≤ |ω|) {C : ℝ} (hC0 : 0 ≤ C)
+    (sq : ℕ → ℝ) (hsum : Summable (fun k => sq k * t ^ k)) {Sup s0 s1 : ℝ} (hS : ∑' k, sq k * t ^ k ≤ Sup) (h0 : s0 ≤ sq 0) (h1 : s1 ≤ sq 1)
+    (hmaj : ∃ p : FormalMultilinearSeries ℂ (XP ρ) (XP ρ), (∀ k, ‖p k‖ ≤ sq k) ∧
+      ∀ h : XP ρ, ‖h‖ < t → HasSum (fun k => p k fun _ => h) (gKe ρ 0 Xs ((x₀ : XP ρ) + h)))
+    (harith : 2 * (Sup - s0 - t * s1) / (t - r) ^ 2 ≤ C) :
+    ∀ x ∈ closedBall x₀ r, ‖X ∘L (dFodd (fun e => parityPres e) 0 x - dFodd (fun e => parityPres e) 0 x₀)‖ ≤ C * ‖x - x₀‖ := by
+  intro x hx
+  set Fm : S ρ × ℂ → S ρ × ℂ := Fmap ρ 0 with hFm
+  set linC : XP ρ →L[ℂ] XP ρ := ((thetaX ρ).symm : S ρ × ℂ →L[ℂ] XP ρ).comp ((linF ρ).comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)) with hlinC
+  let g : XP ρ → XP ρ := fun y => Xs ((thetaX ρ).symm (Kt ρ 0 (thetaX ρ y), 0))
+  have hxn : ‖(x : XP ρ) - (x₀ : XP ρ)‖ ≤ r := mem_closedBall_iff_norm.1 hx
+  have hnorm_y : ∀ y : XP ρ, ‖y - (x₀ : XP ρ)‖ = ‖(thetaX ρ y).1 - (thetaX ρ (x₀ : XP ρ)).1‖ + ‖(thetaX ρ y).2 - (ω : ℂ)‖ := by
+    intro y
+    rw [norm_XP]
+    simp [hωc]
+  have hre : ∀ y : XP ρ, ‖y - (x₀ : XP ρ)‖ ≤ r → (thetaX ρ y).2.re ≠ 0 := by
+    intro y hy h0'
+    have h1' : ‖(thetaX ρ y).2 - (ω : ℂ)‖ ≤ r := by
+      have := hnorm_y y
+      have h2 := norm_nonneg ((thetaX ρ y).1 - (thetaX ρ (x₀ : XP ρ)).1)
+      linarith
+    have h3 : |ω| ≤ ‖(thetaX ρ y).2 - (ω : ℂ)‖ := by
+      have := Complex.abs_re_le_norm ((thetaX ρ y).2 - (ω : ℂ))
+      rw [Complex.sub_re, h0', Complex.ofReal_re, zero_sub, abs_neg] at this
+      exact this
+    linarith
+  have hderiv : ∀ y : XP ρ, ‖y - (x₀ : XP ρ)‖ ≤ r → ∃ L : S ρ × ℂ →L[ℂ] S ρ × ℂ, HasFDerivAt (Fmap ρ 0) L (thetaX ρ y) := fun y hy => by
+    obtain ⟨L, hL, -⟩ := hasFDerivAt_Fmap_zero (ρ := ρ) (thetaX ρ y) (hre y hy)
+    exact ⟨L, hL⟩
+  have hgeq : ∀ y : XP ρ, g y = Xs (linC y) - Xs (Fx ρ 0 y) := by
+    intro y
+    have h1 : (thetaX ρ).symm (Fmap ρ 0 (thetaX ρ y)) = (thetaX ρ).symm (linF ρ (thetaX ρ y)) - (thetaX ρ).symm (Kt ρ 0 (thetaX ρ y), 0) := by
+      rw [Fmap_eq, map_sub]
+    simp only [g, Fx, hlinC, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, h1]
+    rw [← map_sub]; congr 1; abel
+  have hg_hasD : ∀ (y : XP ρ) (L : S ρ × ℂ →L[ℂ] S ρ × ℂ), HasFDerivAt (Fmap ρ 0) L (thetaX ρ y) →
+      HasFDerivAt g (Xs.comp linC - Xs.comp (((thetaX ρ).symm : S ρ × ℂ →L[ℂ] XP ρ).comp (L.comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)))) y := by
+    intro y L hL
+    have h1 : HasFDerivAt (fun y => Xs (linC y)) (Xs.comp linC) y := (Xs.comp linC).hasFDerivAt
+    have h2 : HasFDerivAt (fun y => Xs (Fx ρ 0 y)) (Xs.comp (((thetaX ρ).symm : S ρ × ℂ →L[ℂ] XP ρ).comp (L.comp (thetaX ρ : XP ρ →L[ℂ] S ρ × ℂ)))) y :=
+      Xs.hasFDerivAt.comp y (hasFDerivAt_Fx ρ hL)
+    have h3 : g = fun y => Xs (linC y) - Xs (Fx ρ 0 y) := funext hgeq
+    rw [h3]; exact h1.sub h2
+  have hx0r : ‖(x₀ : XP ρ) - (x₀ : XP ρ)‖ ≤ r := by rw [sub_self, norm_zero]; exact hr0
+  obtain ⟨Lx, hLx⟩ := hderiv (x : XP ρ) hxn
+  obtain ⟨L0, hL0⟩ := hderiv (x₀ : XP ρ) hx0r
+  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hC0 (norm_nonneg _)) fun v => ?_
+  obtain ⟨pS, hpS, hfS⟩ := hmaj
+  have hcau := DSS.NKMajorant.second_diff_C (f := g) (x₀ := (x₀ : XP ρ)) hpS hsum hfS hrt hxn (v : XP ρ) hS h0 h1 harith
+  have e1 := coe_dFodd (fun e => parityPres e) hLx v
+  have e2 := coe_dFodd (fun e => parityPres e) hL0 v
+  have hfx : fderiv ℂ g (x : XP ρ) (v : XP ρ) = Xs (linC (v : XP ρ)) - Xs ((thetaX ρ).symm (Lx (thetaX ρ (v : XP ρ)))) := by
+    rw [(hg_hasD _ Lx hLx).fderiv]; rfl
+  have hf0 : fderiv ℂ g (x₀ : XP ρ) (v : XP ρ) = Xs (linC (v : XP ρ)) - Xs ((thetaX ρ).symm (L0 (thetaX ρ (v : XP ρ)))) := by
+    rw [(hg_hasD _ L0 hL0).fderiv]; rfl
+  have hnormE : ‖(X ∘L (dFodd (fun e => parityPres e) 0 x - dFodd (fun e => parityPres e) 0 x₀)) v‖ =
+      ‖fderiv ℂ g (x : XP ρ) (v : XP ρ) - fderiv ℂ g (x₀ : XP ρ) (v : XP ρ)‖ := by
+    rw [hfx, hf0]
+    have h1 : ‖(X ∘L (dFodd (fun e => parityPres e) 0 x - dFodd (fun e => parityPres e) 0 x₀)) v‖ =
+        ‖((X (dFodd (fun e => parityPres e) 0 x v - dFodd (fun e => parityPres e) 0 x₀ v) : EOdd ρ) : XP ρ)‖ := rfl
+    rw [h1, ← hXe, Submodule.coe_sub, e1, e2, map_sub, ← norm_neg]
+    congr 1; abel
+  rw [hnormE]
+  refine hcau.trans ?_
+  have hvn : ‖(v : XP ρ)‖ = ‖v‖ := rfl
+  have hxx : ‖(x : XP ρ) - (x₀ : XP ρ)‖ = ‖x - x₀‖ := rfl
+  rw [hvn, hxx]
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+/-- **`BallContrC` at `e = 0` (D = ∞)**: `Φ_0(E; ω, Y) = Y²/2` does not depend on `E`, so the ball of radius `‖Y′²/2 − E₀‖ + 1` about `E₀` is mapped into itself by a constant map (`q = 0`). -/
+theorem ballContrC_zero (ω₀ : ℂ) (Y₀ E₀ : S ρ) (δ : V →L[ℂ] ℂ) (L : V →L[ℂ] S ρ) (t : ℝ) : DSS.NKHypCurv6.BallContrC (ρ := ρ) 0 ω₀ Y₀ E₀ δ L t := by
+  intro h _
+  refine ⟨E₀, ‖(1 / 2 : ℂ) • ((Y₀ + L h) * (Y₀ + L h)) - E₀‖ + 1, 0, by positivity, by simp, Metric.mem_closedBall_self (by positivity), ?_, ?_⟩
+  · intro a _
+    rw [Phi_zero, mem_closedBall_iff_norm]
+    linarith
+  · exact LipschitzOnWith.of_dist_le_mul fun a _ b _ => by simp [Phi_zero]
+
+/-- **`hcur` of `certificate_inf_final` from the program's tests** (D = ∞, `e = 0`). The majorant of `X′K` at the center `x₀` is built by `hasMaj_gK_c` from `grow`'s numbers, with `BallContrC` proved
+(`ballContrC_zero`) and `FMaj` of the field proved (`fmaj_field`); `hcur_inf_of_majorant` turns it into the bound on `X(F′(x) − F′(x₀))`.
+Hypotheses left, each the number or the test of `nk_point.py` at the D = ∞ center: `Xs` and `hXe` (the operator `X̂ ∘ P` of the certificate: `X` on the odd part), `hXA` (`‖X′A‖ ≤ XA`: `bounds` line 340
+`XA = top(Amax, (wt * mt.ar).max())`), `g`, `Gn`, `t`, `D`, `htest` (`grow`'s `step(D) ≤ D` at `y1 = t`, `k = 1/(1 − t/w₀)`), `hgH`, `hgr`, `ht : t < g.w`, `hwω : g.w ≤ |ω|`, the norms of the
+center's fields `hY`, `hc`, `hZ`, `hG`, `hE` (`n["Y"], n["c"], n["Z"], n["G"], n["E"]` of `Norms(mt, extra=True)` at the center), `hSup`, `hs0`, `hs1`, `harith` (`curvature`'s `C`). `g.e` and `g.τ` are not required to be `0`. -/
+theorem hcur_inf_of_tests {X : EOdd ρ →L[ℂ] EOdd ρ} (Xs : XP ρ →L[ℂ] XP ρ) (hXe : ∀ w : EOdd ρ, Xs (w : XP ρ) = ((X w : EOdd ρ) : XP ρ))
+    {x₀ : EOdd ρ} {ω : ℝ} (hω : ω ≠ 0) (hωc : (thetaX ρ (x₀ : XP ρ)).2 = (ω : ℂ)) {r : ℝ} (hr0 : 0 ≤ r) {C : ℝ} (hC0 : 0 ≤ C)
+    (g : GrowNums) (Gn : ℝ≥0) {t D : ℝ≥0} (hrt : r < t) (ht : t < g.w) (hwω : (g.w : ℝ) ≤ |ω|) (htest : growStep g t D ≤ D)
+    (hgH : (g.gH : ℝ) = 1) (hgr : (g.r : ℝ) = ρ) {XA : ℝ} (hXA0 : 0 ≤ XA) (hXA : ‖(kInj ρ Xs).comp (Aop ρ 0 0 (ω : ℂ))‖ ≤ XA)
+    (hY : ‖(thetaX ρ (x₀ : XP ρ)).1‖ ≤ g.Y) (hc : ‖cOf ρ (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1)‖ ≤ g.c)
+    (hZ : ‖Zof ρ (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1 (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1)‖ ≤ g.Z)
+    (hG : ‖Gof ρ (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1 (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1)‖ ≤ Gn)
+    (hE : ‖Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1‖ ≤ g.E)
+    {Sup s0 s1 : ℝ} (hSup : XA * ((1 - 1 / g.w * (t : ℝ))⁻¹ * growG g.c g.Y g.Z Gn ρ (1 / g.w) t D) ≤ Sup) (hs0 : s0 ≤ XA * Gn)
+    (hs1 : s1 ≤ XA * slopeG g.Y g.c g.Z g.E ρ g.e g.τ g.w Gn)
+    (harith : 2 * (Sup - s0 - (t : ℝ) * s1) / ((t : ℝ) - r) ^ 2 ≤ C) :
+    ∀ x ∈ closedBall x₀ r, ‖X ∘L (dFodd (fun e => parityPres e) 0 x - dFodd (fun e => parityPres e) 0 x₀)‖ ≤ C * ‖x - x₀‖ := by
+  have ht0 : 0 < t := by
+    have : (0 : ℝ) < t := lt_of_le_of_lt hr0 hrt
+    exact_mod_cast this
+  have ht0' : (0 : ℝ) < t := by exact_mod_cast ht0
+  have hρ : 0 < ρ := Fact.out
+  have htw : (t : ℝ) < g.w := by exact_mod_cast ht
+  have hw0 : (0 : ℝ) < g.w := by exact_mod_cast g.hw
+  have hb := ballContrC_zero (ρ := ρ) (V := XP ρ) (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1 (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1) (omegaL ρ) (yL ρ) (t : ℝ)
+  have hfix : Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1 = Phi ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1 (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1) := by
+    rw [Phi_zero, Efix_zero]
+  have hF := DSS.NKMajorantCalc.fmaj_field g ht0' htw hgr (le_refl (0 : ℝ)) (by simp) hω hwω (omegaL ρ) norm_omegaL_le (yL ρ) norm_yL_le (thetaX ρ (x₀ : XP ρ)).1
+    (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1) (by rw [hgH]) hY hc hZ hE hfix
+  obtain ⟨⟨p, hp, hpf⟩, hsum, hS, h0⟩ := DSS.NKHypCurv6.hasMaj_gK_c g Gn ht0 ht htest 0 Xs (x₀ : XP ρ) hω hωc hwω rfl rfl hXA0 hXA hF hb hY hc hZ hG
+  refine hcur_inf_of_majorant Xs hXe hωc hr0 hrt (htw.trans_le hwω).le hC0 (curvSer g.c g.Y g.Z Gn ρ (1 / g.w) XA (eStar g)) hsum (hS.trans hSup) ?_ (hs1.trans (slope_le g Gn ht0 ht htest hρ hgr hgH hXA0)) ⟨p, hp, hpf⟩ harith
+  rw [h0]; exact hs0
+
+/-- **The D = ∞ certificate from the program's tests, for any numbers `m` that close** (`m = inf` is `certificate_inf_final`): `certificate_inf_final` with `hcur` replaced by `hcur_inf_of_tests`
+at the center. `m.r < t` is the program's `x > 2 r` of `curvature`; `m.C` the program's `C`. -/
+theorem certificate_point_tests (m : Nums) (hm : m.check) {X : EOdd ρ →L[ℂ] EOdd ρ} (Xs : XP ρ →L[ℂ] XP ρ) (hXe : ∀ w : EOdd ρ, Xs (w : XP ρ) = ((X w : EOdd ρ) : XP ρ))
+    {x₀ : EOdd ρ} (hid : IdPlusFinRank X) (hres : ‖X (Fodd ρ 0 (parityPres 0) x₀)‖ ≤ (m.R : ℝ))
+    (hcon : ‖ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dFodd (fun e => parityPres e) 0 x₀‖ ≤ m.Z)
+    {ω : ℝ} (hω : ω ≠ 0) (hωc : (thetaX ρ (x₀ : XP ρ)).2 = (ω : ℂ))
+    (g : GrowNums) (Gn : ℝ≥0) {t D : ℝ≥0} (hrt : (m.r : ℝ) < t) (ht : t < g.w) (hwω : (g.w : ℝ) ≤ |ω|) (htest : growStep g t D ≤ D)
+    (hgH : (g.gH : ℝ) = 1) (hgr : (g.r : ℝ) = ρ) {XA : ℝ} (hXA0 : 0 ≤ XA) (hXA : ‖(kInj ρ Xs).comp (Aop ρ 0 0 (ω : ℂ))‖ ≤ XA)
+    (hY : ‖(thetaX ρ (x₀ : XP ρ)).1‖ ≤ g.Y) (hc : ‖cOf ρ (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1)‖ ≤ g.c)
+    (hZ : ‖Zof ρ (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1 (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1)‖ ≤ g.Z)
+    (hG : ‖Gof ρ (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1 (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1)‖ ≤ Gn)
+    (hE : ‖Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1‖ ≤ g.E)
+    {Sup s0 s1 : ℝ} (hSup : XA * ((1 - 1 / g.w * (t : ℝ))⁻¹ * growG g.c g.Y g.Z Gn ρ (1 / g.w) t D) ≤ Sup) (hs0 : s0 ≤ XA * Gn)
+    (hs1 : s1 ≤ XA * slopeG g.Y g.c g.Z g.E ρ g.e g.τ g.w Gn)
+    (harith : 2 * (Sup - s0 - (t : ℝ) * s1) / ((t : ℝ) - m.r) ^ 2 ≤ m.C) :
+    ∃! x, x ∈ closedBall x₀ (m.r : ℝ) ∧ Fodd ρ 0 (parityPres 0) x = 0 := by
+  have hc' := (Nums.check_iff m).1 hm
+  have htw : (t : ℝ) < g.w := by exact_mod_cast ht
+  have hr : (m.r : ℝ) < |(thetaX ρ (x₀ : XP ρ)).2.re| := by
+    rw [hωc, Complex.ofReal_re]
+    exact lt_of_lt_of_le (hrt.trans htw) hwω
+  have hcur := hcur_inf_of_tests Xs hXe hω hωc hc'.1.le hc'.2.1 g Gn hrt ht hwω htest hgH hgr hXA0 hXA hY hc hZ hG hE hSup hs0 hs1 harith
+  refine lemma2 (F := Fodd ρ 0 (parityPres 0)) (F' := dFodd (fun e => parityPres e) 0) hid hc'.1 hc'.2.1 (fun x hx => ?_) hres hcon hcur hc'.2.2.1 hc'.2.2.2
+  have hd : dist x x₀ ≤ m.r := hx
+  have h1 : ‖(thetaX ρ (x : XP ρ)).2 - (thetaX ρ (x₀ : XP ρ)).2‖ ≤ m.r := by
+    have h2 : ‖(x : XP ρ) - (x₀ : XP ρ)‖ ≤ m.r := by simpa [dist_eq_norm] using hd
+    have h3 := norm_XP ρ ((x : XP ρ) - (x₀ : XP ρ))
+    have h4 : thetaX ρ ((x : XP ρ) - (x₀ : XP ρ)) = thetaX ρ (x : XP ρ) - thetaX ρ (x₀ : XP ρ) := map_sub _ _ _
+    rw [h4, Prod.fst_sub, Prod.snd_sub] at h3
+    nlinarith [norm_nonneg ((thetaX ρ (x : XP ρ)).1 - (thetaX ρ (x₀ : XP ρ)).1), norm_nonneg ((thetaX ρ (x : XP ρ)).2 -
+      (thetaX ρ (x₀ : XP ρ)).2)]
+  have h5 : |(thetaX ρ (x₀ : XP ρ)).2.re| - |(thetaX ρ (x : XP ρ)).2.re| ≤ ‖(thetaX ρ (x : XP ρ)).2 -
+      (thetaX ρ (x₀ : XP ρ)).2‖ := by
+    have := Complex.abs_re_le_norm ((thetaX ρ (x : XP ρ)).2 - (thetaX ρ (x₀ : XP ρ)).2)
+    rw [Complex.sub_re] at this
+    calc _ ≤ |(thetaX ρ (x₀ : XP ρ)).2.re - (thetaX ρ (x : XP ρ)).2.re| := abs_sub_abs_le_abs_sub _ _
+      _ = |(thetaX ρ (x : XP ρ)).2.re - (thetaX ρ (x₀ : XP ρ)).2.re| := abs_sub_comm _ _
+      _ ≤ _ := this
+  have hω' : (thetaX ρ (x : XP ρ)).2.re ≠ 0 := by
+    intro h0; rw [h0] at h5; simp at h5; linarith
+  exact (DSS.NKFinal.hasFDerivAt_Fodd_zero hω').hasFDerivWithinAt
+
+/-- **`certificate_inf_final` with `hcur` replaced by the program's tests**: the D = ∞ certificate of solution 1 (`m = inf`). -/
+theorem certificate_inf_tests {X : EOdd ρ →L[ℂ] EOdd ρ} (Xs : XP ρ →L[ℂ] XP ρ) (hXe : ∀ w : EOdd ρ, Xs (w : XP ρ) = ((X w : EOdd ρ) : XP ρ))
+    {x₀ : EOdd ρ} (hid : IdPlusFinRank X) (hres : ‖X (Fodd ρ 0 (parityPres 0) x₀)‖ ≤ (inf.R : ℝ))
+    (hcon : ‖ContinuousLinearMap.id ℂ (EOdd ρ) - X ∘L dFodd (fun e => parityPres e) 0 x₀‖ ≤ inf.Z)
+    {ω : ℝ} (hω : ω ≠ 0) (hωc : (thetaX ρ (x₀ : XP ρ)).2 = (ω : ℂ))
+    (g : GrowNums) (Gn : ℝ≥0) {t D : ℝ≥0} (hrt : (inf.r : ℝ) < t) (ht : t < g.w) (hwω : (g.w : ℝ) ≤ |ω|) (htest : growStep g t D ≤ D)
+    (hgH : (g.gH : ℝ) = 1) (hgr : (g.r : ℝ) = ρ) {XA : ℝ} (hXA0 : 0 ≤ XA) (hXA : ‖(kInj ρ Xs).comp (Aop ρ 0 0 (ω : ℂ))‖ ≤ XA)
+    (hY : ‖(thetaX ρ (x₀ : XP ρ)).1‖ ≤ g.Y) (hc : ‖cOf ρ (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1)‖ ≤ g.c)
+    (hZ : ‖Zof ρ (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1 (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1)‖ ≤ g.Z)
+    (hG : ‖Gof ρ (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1 (Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1)‖ ≤ Gn)
+    (hE : ‖Efix ρ 0 (ω : ℂ) (thetaX ρ (x₀ : XP ρ)).1‖ ≤ g.E)
+    {Sup s0 s1 : ℝ} (hSup : XA * ((1 - 1 / g.w * (t : ℝ))⁻¹ * growG g.c g.Y g.Z Gn ρ (1 / g.w) t D) ≤ Sup) (hs0 : s0 ≤ XA * Gn)
+    (hs1 : s1 ≤ XA * slopeG g.Y g.c g.Z g.E ρ g.e g.τ g.w Gn)
+    (harith : 2 * (Sup - s0 - (t : ℝ) * s1) / ((t : ℝ) - inf.r) ^ 2 ≤ inf.C) :
+    ∃! x, x ∈ closedBall x₀ (inf.r : ℝ) ∧ Fodd ρ 0 (parityPres 0) x = 0 :=
+  certificate_point_tests inf inf_check Xs hXe hid hres hcon hω hωc g Gn hrt ht hwω htest hgH hgr hXA0 hXA hY hc hZ hG hE hSup hs0 hs1 harith
+
+end Point
+
 end DSS.NKHypNodes3
