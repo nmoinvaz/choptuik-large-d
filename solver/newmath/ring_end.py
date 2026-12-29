@@ -60,7 +60,7 @@ def finish():
 
 def ring_numbers(L, b, z0, nsteps=None):
     """polish a closed ray of the half-echo map from z0 = (x, y): (x, y, turns, trace, det) or None"""
-    r = L.polish(b, 0.0, b.Delta / 2, z0)
+    r = L.polish(b, 0.0, b.Delta / 2, z0, tol=float(KW.get("tol", 1e-11)))
     if r is None:
         return None
     z, Phi, ang, res = r
