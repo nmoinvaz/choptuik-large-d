@@ -104,6 +104,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODES_6_7.md](MODES_6_7.md) | Growing modes of echoing solutions 6 to 10 at D = ∞, counted on a test field (#1330) |
 | [MODES_FINITE_D.md](MODES_FINITE_D.md) | Growing modes of echoing solutions 2 to 5 at finite D (#1326) |
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
+| [MODE_FIELD_DD.md](MODE_FIELD_DD.md) | The test field's growing rates in double-double (#1326) |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
 | [MODE_ZEROS.md](MODE_ZEROS.md) | do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13) |
 | [MULTIDOUBLE_AUDIT.md](MULTIDOUBLE_AUDIT.md) | What of hp could move into multidouble (audit of 2026-11-04) |
