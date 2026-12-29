@@ -1,0 +1,11 @@
+law,l,D_end,constants,fitted_to
+power,32,3.4923,A=0.1681 p=0.4982,l=8 and 16
+log,32,3.4893,K=0.5675,l=16
+power,64,3.4836,A=0.1681 p=0.4982,l=8 and 16
+log,64,3.4811,K=0.5675,l=16
+power,128,3.4775,A=0.1681 p=0.4982,l=8 and 16
+log,128,3.4762,K=0.5675,l=16
+log constant at known l,2,3.5511,K=0.2063,
+log constant at known l,4,3.5397,K=0.3852,
+log constant at known l,8,3.5212,K=0.5038,
+log constant at known l,16,3.5044,K=0.5675,
