@@ -261,3 +261,8 @@ import DSS.NKHypCurv6
 import DSS.NKMajorantSlope
 import DSS.HookDefect
 import DSS.NKHypNodes3
+import DSS.ModeShift
+import DSS.ModeShiftReal
+import DSS.ModeShiftModes
+import DSS.ModeShiftOnto
+import DSS.ModeShiftMult
