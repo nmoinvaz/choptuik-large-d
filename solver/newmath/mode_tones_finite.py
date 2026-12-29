@@ -19,7 +19,7 @@ on the powers of v = u/(u + a), theta = u d/du. At e = 0 it is the equation of m
     mode_tones_finite.py high [--ks=10,20 --xs=0.1,0.2,0.3,0.35,0.4 --Jk=14 --arb=1 --x0=0.001 --out=FILE]
                                                                                  mode_tones_finite_high.csv and _high_fits.csv: the first dot of c0 of the limit curve alone, no stored state
                                                                                  (float64 up to k 10; --arb=1 adds the arb eigenvalues for larger k, slow); the fits in 1/k and 1/omega^2
-    mode_tones_finite.py merge --in=FILE,FILE,... [--maxd=1e-4 --kmin=6]         mode_tones_finite_high.csv and _high_fits.csv from the files of the runs of high (the rows whose first tone agrees with J - 8 to --maxd)
+    mode_tones_finite.py merge --in=FILE,FILE,... [--maxd=1e-4 --kmin=6]         mode_tones_finite_high.csv and mode_tones_finite_high_fits.csv from the files of the runs of high (the rows whose first tone agrees with J - 8 to --maxd)
     mode_tones_finite.py ablate STATE... [--J= --M=]                            the full operator of mode_finite.py with its feedback terms switched on one at a time
 
 Controls (--mutate=): c1 (c0 = 1), half (c0/2), sign (second-order term of the wrong sign, mode_tones.py's), ecoef (drops the e terms of the operator), e0 (e = 0),
