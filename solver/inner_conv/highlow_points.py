@@ -2,13 +2,17 @@
 """highlow_points.py: the finite-D points of a high solution from the walk.csv files of the series walk, and their periods against both predictions.
 
     highlow_points.py SOLUTION WALK.csv ... --D=D,D... --points=OUT.csv --compare=OUT2.csv --e010=DIR [--machine=NAME]
-    highlow_points.py --selftest [--mutate=bar]
+    highlow_points.py --harmonics=OUT3.csv WALK.csv ...
+    highlow_points.py --selftest [--mutate=bar|rate]
 
 A point is Delta at one D from the solve of the most harmonics M, then the most terms J.  M_step is its change from the next smaller M at the longest
 J both have.  N_step is the change from the next shorter series at the largest M solved at two J.  Its status is "counts" (both steps, each below
 1e-6), "J step only" or "M step only" (one step, below 1e-6), "fails" (a step of 1e-6 or more) or "unchecked".  Only points that count go to OUT.csv,
 where the column N holds J; error is the largest step, at least the last digit kept, 1e-12.  --selftest classifies planted solves; with --mutate=bar
 the bar is 1e-3 and it must exit 1.
+OUT3.csv holds every change of Delta between two harmonic counts of one solution at one D, at the longest J both have (at two J only where no J is
+shared).  Where two changes of equal width follow each other, M_counts_at is the M at which a change of that width falls below 1e-6 if the changes keep
+shrinking by the same factor: an extrapolation, not a solve.  --mutate=rate halves that factor's logarithm and must exit 1.
 OUT2.csv sets every point, whatever its status, against limit_next.py's law and the formula E010 (branch wip/i1326-allform, extracted into DIR by
 `git archive origin/wip/i1326-allform solver hp/data`), and the steepness -d ln Delta / d ln(D - 2) between neighbors against 1/2 + d ln F / d ln x of
 data/limit_curve.csv at the geometric mean of the two x = k/(D - 2).
@@ -54,7 +58,55 @@ def point(rows, bar=1e-6):
     return dict(best=v[M, J], M_step=M_step, N_step=N_step, steps=steps, status=status)
 
 
-def selftest(bar):
+def walks(paths):
+    out = []
+    for p in paths:
+        with open(p) as f:
+            out += list(csv.DictReader(f, fieldnames="solution,D,Delta,M,J,a,decades,steps,seconds".split(",")))
+    return out
+
+
+def counts_at(M, first, last, width, bar=1e-6, mutate=False):
+    """the M whose change from M - width is below bar, from the changes first and last, the last ending at M; None if they do not shrink"""
+    q = abs(last / first)
+    if mutate: q = math.sqrt(q)
+    if abs(last) < bar: return M
+    if not q < 1: return None
+    n = 0
+    while abs(last) * q**n >= bar: n += 1
+    return M + n * width
+
+
+def harmonics(rows, mutate=False):
+    """the changes with M, per solution and D"""
+    v = {}
+    for r in rows:
+        v.setdefault((int(r["solution"]), float(r["D"])), {})[int(r["M"]), int(r["J"])] = r
+    out = []
+    for (k, D), s in sorted(v.items(), key=lambda t: (t[0][0], -t[0][1])):
+        pairs = {}
+        for J in sorted({j for _, j in s}):
+            ms = sorted(m for m, j in s if j == J)
+            for a, b in zip(ms, ms[1:]):
+                pairs[a, b] = (J, J)
+        if not pairs:
+            ms = sorted({m for m, _ in s})
+            for a, b in zip(ms, ms[1:]):
+                pairs[a, b] = (max(j for m, j in s if m == a), max(j for m, j in s if m == b))
+        moves = {}
+        for (a, b), (Ja, Jb) in sorted(pairs.items()):
+            lo, hi = s[a, Ja], s[b, Jb]
+            move = float(hi["Delta"]) - float(lo["Delta"])
+            M_counts = None
+            prev = moves.get(a)
+            if prev and Ja == Jb and prev[1] == b - a: M_counts = counts_at(b, prev[0], move, b - a, mutate=mutate)
+            if Ja == Jb: moves[b] = move, b - a
+            out.append(dict(solution=k, D=lo["D"], x=f"{k / (D - 2):.4f}", M_from=a, M_to=b, J_from=Ja, J_to=Jb, Delta_from=lo["Delta"],
+                            Delta_to=hi["Delta"], move=f"{move:+.1e}", M_counts_at=M_counts or ""))
+    return out
+
+
+def selftest(bar, rate):
     solve = lambda M, J, d: dict(M=M, J=J, Delta=d)
     cases = [("counts", [solve(57, 1300, 2.0), solve(57, 1700, 2.0 + 1e-8), solve(69, 1700, 2.0 + 2e-8)]),
              ("J step only", [solve(57, 1300, 2.0), solve(57, 1700, 2.0 + 1e-8)]),
@@ -66,6 +118,10 @@ def selftest(bar):
         got = point(rows, bar)["status"]
         bad += got != want
         print(f"{'ok  ' if got == want else 'FAIL'} planted {want}: {got}")
+    planted = [solve(M, 1300, 2.0 - d) | dict(solution=15, D="48") for M, d in ((57, 2.2e-3), (69, 2e-4), (81, 0.0))]
+    got = harmonics(planted, rate)[-1]["M_counts_at"]
+    bad += got != 117
+    print(f"{'ok  ' if got == 117 else 'FAIL'} planted changes shrinking tenfold per 12 harmonics, counts at 117: {got}")
     return int(bad > 0)
 
 
@@ -84,12 +140,17 @@ def limit_steepness(x):
 def main(argv):
     a = [v for v in argv if not v.startswith("--")]
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in argv if v.startswith("--"))
-    if "selftest" in kw: return selftest(1e-3 if kw.get("mutate") == "bar" else 1e-6)
+    if "selftest" in kw: return selftest(1e-3 if kw.get("mutate") == "bar" else 1e-6, kw.get("mutate") == "rate")
+    if "harmonics" in kw:
+        out = harmonics(walks(a))
+        with open(kw["harmonics"], "w", newline="") as f:
+            w = csv.DictWriter(f, list(out[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(out)
+        print(f"{len(out)} changes with M -> {kw['harmonics']}")
+        return 0
     k = int(a[0])
-    solves = []
-    for p in a[1:]:
-        with open(p) as f:
-            solves += list(csv.DictReader(f, fieldnames="solution,D,Delta,M,J,a,decades,steps,seconds".split(",")))
+    solves = walks(a[1:])
     points, out = [], []
     for D in sorted(kw["D"].split(","), key=float, reverse=True):
         rows = [r for r in solves if int(r["solution"]) == k and r["D"] == D]
