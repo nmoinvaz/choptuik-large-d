@@ -47,8 +47,10 @@ k/(D−2) at the end at the 0.667–0.714 of solution 1. The scans find none the
   (`solver/inner_conv/log_colloc.py`, `log_chain.py`). `light_rays_higher.py samplelog` reads their lines and puts them
   in the same frame: the cone is moved to x = 1 by x = x_hp·x_h(θ), the time by θ_hp = θ − ω ln x_h(θ), and c_hp =
   c/(x_h − dx_h/dτ). The slope check there compares with d a/d x from the solver's own d E/d u. Two choices matter:
-  - the columns of the sample are twice the number of lines (`--over=2`): with one column per line the fit misses by
-    0.073 at D = 7;
+  - the columns of the sample are twice the number of lines (`--over=2`, the default), read by trigonometric
+    interpolation in θ. The first sample at D = 7 with one column per line missed by 0.073 in our first run, and
+    2.2×10⁻⁴ with two; a rerun of the slope check now reads 1.9×10⁻⁸ with either, so that number is not reproduced and
+    the choice is kept as a precaution, not a measured need;
   - 160 nodes in x resolve a only for D ≥ 6. At D = 5.39 the Chebyshev coefficients of a in x fall by a factor of 10 per
     about 40 degrees and the slope check reads 6.5 with 160 nodes, 0.033 with 320, 4.9×10⁻⁷ with 640. All S4 samples
     below D = 6 use 640 nodes (`--Nq=640`): slope check 2.2×10⁻⁹ to 5.0×10⁻⁵.
@@ -141,4 +143,23 @@ ray against D and against k/(D−2), one line and one color per solution (soluti
 drawn from `light_rays_higher_rings.csv` and `light_rays_rings.csv`, the lines from `light_rays_higher_turns.csv` and
 `light_rays_turns.csv`. `plot_light_rings_higher.py --check` reads the SVG back and exits 0 (220 dots, smallest 8 px, 49
 ring dots, 150 turn dots, five colors); with `--mutate=small` (3 px dots) it exits 1.
+
+## 6. Checks and what is not done
+
+| check | result |
+|---|---|
+| `light_rays_higher_collapse.py --selftest` | exit 0; with `--mutate=swap` exit 1 |
+| `plot_light_rings_higher.py --check` | exit 0; plot made with `--mutate=small`, exit 1 |
+| `light_rays_higher.py samplelog` on solution 4 D = 6 | exit 0, slope miss 2.0×10⁻⁴; with `--mutate=nq` (an eighth of the nodes) exit 1, miss 143 |
+| `light_rays_higher.py polish` on solution 4 D = 16 (`s4_16_nq160`) | exit 0, spread 9.8×10⁻⁹; with `--mutate=step` (steps 25, 50, 100) exit 1, spread 9.8×10⁻⁴ against the bar 2×10⁻⁴ |
+| `polish` on solution 4 D = 7, RT sample | FAIL, levels 1.12051, 1.12137, 1.12094 at 200, 400, 800 steps, spread 8.5×10⁻⁴ |
+
+Not done:
+- The log sampler was to be tested against the RT sample of solution 4 at D = 7 to 10⁻⁴ in the rays. It is not: the RT
+  polish fails its bar, and the polish on the log sample did not finish (one `turns` evaluation takes 33 s there, 13×
+  the RT sample's, and a polish needs more than 800). What exists is the levels, 1.1279 (log) against 1.1239 (RT).
+- No state was rerun with a second harmonic count (`sample --harm=K`) or a second node count in x (160 against 320),
+  except solution 4 below D = 6 (Nq 160 against 640, section 1). The start grids are 26 × 21, and 52 × 41 on a few
+  states (solution 4 at D = 5, solution 6 at D = 7.4: no closed ray in either).
+- Solution 1 at D = 6 for the caught table; solution 6 above D = 7.4; the leading waves of solution 2 (`ring_waves.py`).
 

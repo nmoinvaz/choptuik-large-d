@@ -243,14 +243,14 @@ def trig_eval(P, th):
 
 
 def cmd_samplelog():
-    """light_rays_higher.py samplelog STATE.npz ... --out=DIR [--Nq=160] [--over=1] [--cache=DIR]: the background of a state of log_colloc.py in the frame of light_rays.py (cone at x = 1), as `light_rays.py sample`
+    """light_rays_higher.py samplelog STATE.npz ... --out=DIR [--Nq=160] [--over=2] [--cache=DIR] [--mutate=nq]: exit 1 when the slope miss of a sample is not below 0.005 (--mutate=nq takes an eighth of the nodes in x, which must exit 1): the background of a state of log_colloc.py in the frame of light_rays.py (cone at x = 1), as `light_rays.py sample`
     writes it: F (5, Nq + 1, 2 G) with rows 2 and 3 = a and c = alpha / a, om, n, rho_x = d a / d x at the nodes.
     The state's gauge has c = 1 at the center, t the proper time of the central observer, tau = -ln(-t), theta = w tau and x = r e^tau, with the cone at x_h(theta) = sqrt(n h(theta)).  The
     time t' = -x_h e^(-tau) has the cone at r = -t' (a function of t only, so the polar gauge stays); with tau' = -ln(-t') = tau - ln x_h, x' = x / x_h(theta) and
         a'(x', tau') = a(x' x_h, tau),   alpha' = alpha / (x_h - dx_h/dtau),   c' = c / (x_h - dx_h/dtau),   a^2 = 1 + u E / (n - 1),   u = x^2 / n.
     On each line E and c are Chebyshev series in the line's own radial points; they are evaluated at u = x'^2 h(theta_g) (the nodes of the sample in x'), and theta is interpolated by the harmonics of\n    period pi.  tau' is solved for each column by Newton (the map must be monotone: x_h - dx_h/dtau > 0, checked)"""
     from numpy.polynomial import chebyshev as C
-    nq = int(KW.get("Nq", 160)); os.makedirs(KW["out"], exist_ok=True)
+    nq = int(KW.get("Nq", 160)) // (8 if MUT == "nq" else 1); os.makedirs(KW["out"], exist_ok=True); bad = False
     for f in ARGS[1:]:
         d = log_lines(f, KW.get("cache")); n, w, xh, u, E, c = (d[k] for k in ("n", "w", "xh", "u", "E", "c")); G, N1 = u.shape; n = float(n); w = float(w); h = xh ** 2 / n
         degs = [int(v) for v in d["degs"]]; assert sum(degs) + 1 == N1, "the pieces do not add up to the nodes"; org = np.cumsum([0] + degs[:-1])
@@ -271,7 +271,7 @@ def cmd_samplelog():
                 assert np.abs(C.chebval(y, cu[g]) - ut[m]).max() < 1e-13 * max(1.0, ut.max()), f"line {g}, piece {q}: the radial map is not inverted"
                 Ex[m, g], Cx[m, g] = C.chebval(y, cE[g]), C.chebval(y, cC[g]); dEx[m, g] = C.chebval(y, C.chebder(cE[g])) / C.chebval(y, du) * 2 * xs[m] * h[g]
         PE, PC, PD, PX = (np.fft.fft(v, axis=-1) / G for v in (Ex, Cx, dEx, xh[None, :]))
-        over = int(KW.get("over", 1)); th_hp = np.pi * np.arange(G * over) / (G * over); th = th_hp.copy()
+        over = int(KW.get("over", 2)); th_hp = np.pi * np.arange(G * over) / (G * over); th = th_hp.copy()
         for _ in range(60):
             xv, dxv = (v[0] for v in trig_eval(PX, th)); r = th - w * np.log(xv) - th_hp; th = th - r / (1 - w * dxv / xv)
             if np.abs(r).max() < 1e-14:
@@ -285,6 +285,9 @@ def cmd_samplelog():
         o = os.path.join(KW["out"], f"{os.path.basename(f)[:-4]}_nq{nq}{'_o%d' % over if over > 1 else ''}.npz")
         np.savez(o, F=F, om=w, n=n, rho_x=np.tile(a_x, 2), gauge="log", D=n + 2, mu=0.0, den_min=den.min(), xh_min=xv.min(), xh_max=xv.max())
         print(o, f"D {n + 2:g} G {G} w {w:.9g} Delta {2 * np.pi / w:.9g} x_h {xv.min():.3f}..{xv.max():.3f} x_h - dx_h/dtau >= {den.min():.3f} a in {a.min():.4f}..{a.max():.4f}", flush=True)
+        L = load_rays(); z = np.load(o); miss = slope_miss(L.State(o), z); bad |= not miss < BAR_MISS
+        print(f"{'ok  ' if miss < BAR_MISS else 'FAIL'} slope miss {miss:.2e} (bar {BAR_MISS})", flush=True)
+    sys.exit(1 if bad else 0)
 
 
 # ---------------------------------------------------------------------------------------------- the rays
