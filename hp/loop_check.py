@@ -295,8 +295,8 @@ def main():
             for line in diff[:6]:
                 print("    " + line)
             bad += bool(diff)
-    print(f"reached: {sorted(seen)}")
     need = {"lam < 1", "stall", "line search", "retry_dd", "switch_dd", "polished", "dd4 retry", "products"}
+    print(f"reached {sorted(seen)}, not reached {sorted(need - seen)}")
     if set(a.cases.split(",")) >= set(CASES) and need - seen:
         print(f"FAIL: the cases did not reach {sorted(need - seen)}")
         sys.exit(1)
