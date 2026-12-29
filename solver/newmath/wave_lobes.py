@@ -5,6 +5,8 @@ eigenvalues of the half-echo map by block Arnoldi.
     wave_lobes.py forecast --out=solver/newmath/wave_lobes_forecast.csv
     wave_lobes.py check --out=solver/newmath/wave_lobes_checks.csv [--mutate=mass|phase]
     wave_lobes.py zeros --out=solver/newmath/wave_lobes_zeros.csv [--l=8,16,32,64,128]
+    wave_lobes.py zeros --l=64 --mutate=edge        (the inner edge twice as far out: must exit 1)
+    wave_lobes.py above --out=solver/newmath/wave_lobes_above.csv [--mutate=below]
 
 zeros also writes wave_lobes_rates.csv, every rate it computed.  forecast reads where growth ends at l = 2, 4, 8, 16
 (wave_second_zeros.csv) and writes what two laws give at l = 32, 64, 128.  Both end at D = 3.4625, where the two light
@@ -216,7 +218,7 @@ class Between:
 # ---------------------------------------------------------------- rates and where growth ends
 # l: the inner edge of the grid and two numbers of points
 SETUP = {8: (0.004, 400, 800), 16: (0.012, 800, 1600), 32: (0.025, 1600, 3200), 64: (0.04, 3200, 6400),
-         128: (0.05, 6400, 9600)}
+         128: (0.035, 6400, 9600)}
 NEAR = (3.45, 3.475, 3.5)
 
 
@@ -262,13 +264,18 @@ def cmd_zeros(args):
     jobs = []
     for l in ls:
         x_in, N, N2 = SETUP[l]
+        if args.mutate == "edge":
+            x_in *= 2.0
         jobs += [(l, N, x_in, (3.475, 3.5)), (l, N2, x_in, (3.475, 3.5))]
     zeros, rates, got = [], [], {}
     for l, N, x_in, D, slope, rows in second.run(zero_job, jobs, args.procs):
         got[l, N] = (D, slope)
         rates += rows
+        if args.out:
+            write_csv(args.out.replace("zeros", "rates"), rates)
         print("l=%-3d N=%-5d growth ends at D = %.5f (dRe/dD %.2f)" % (l, N, D, slope), flush=True)
-    halved = [(l, SETUP[l][1], SETUP[l][0] / 2, got[l, SETUP[l][1]][0]) for l in ls]
+    used = {l: SETUP[l][0] * (2.0 if args.mutate == "edge" else 1.0) for l in ls}
+    halved = [(l, SETUP[l][1], used[l] / 2, got[l, SETUP[l][1]][0]) for l in ls]
     edge = {}
     for l, N, x_in, D, r in second.run(edge_job, halved, args.procs):
         rates.append(rate_row(l, D, N, x_in, r))
@@ -276,7 +283,7 @@ def cmd_zeros(args):
     for l in ls:
         x_in, N, N2 = SETUP[l]
         zeros.append({"l": l, "D_end": "%.5f" % got[l, N2][0], "N": N2, "D_end_coarse": "%.5f" % got[l, N][0], "N_coarse": N,
-                      "x_in": "%g" % x_in, "shift_x_in_halved": "%.1e" % edge[l], "slope": "%.2f" % got[l, N2][1]})
+                      "x_in": "%g" % used[l], "shift_x_in_halved": "%.1e" % edge[l], "slope": "%.2f" % got[l, N2][1]})
         print(zeros[-1])
     if args.out:
         write_csv(args.out, zeros)
@@ -289,7 +296,7 @@ def cmd_zeros(args):
     return 1 if bad else 0
 
 
-RESOLVED = 5e-4
+RESOLVED = 5e-5
 
 
 def edge_job(job):
@@ -352,6 +359,36 @@ def cmd_check(args):
     return 0 if ok else 1
 
 
+# ---------------------------------------------------------------- nothing grows above the end
+ABOVE = (0.002, 0.005, 0.01)     # steps above where growth ends; D = 3.5 is added when it lies higher
+
+
+def above_job(job):
+    l, N, x_in, D = job
+    return l, N, x_in, D, rate(l, D, N, x_in)
+
+
+def cmd_above(args):
+    """the secant finds one sign change; another branch must not grow above it.  Every leading rate there is negative."""
+    with open(os.path.join(HERE, "wave_lobes_zeros.csv")) as f:
+        ends = [(int(r["l"]), float(r["D_end"])) for r in csv.DictReader(f) if r["l"] in args.l.split(",")]
+    jobs = []
+    for l, end in ends:
+        x_in, N, N2 = SETUP[l]
+        steps = [-d for d in ABOVE] if args.mutate == "below" else list(ABOVE)
+        Ds = [end + d for d in steps] + ([3.5] if end + max(ABOVE) < 3.5 and args.mutate != "below" else [])
+        jobs += [(l, N, x_in, round(D, 6)) for D in Ds]
+    rows, ok = [], True
+    for l, N, x_in, D, r in second.run(above_job, jobs, args.procs):
+        good = r["re"] < 0 and r["res"] <= TOL
+        ok &= good
+        rows.append(dict(rate_row(l, D, N, x_in, r), ok="yes" if good else "no"))
+        print("%s l=%-3d D=%.6f leading re %+.6f" % ("ok  " if good else "FAIL", l, D, r["re"]), flush=True)
+    if args.out:
+        write_csv(args.out, rows)
+    return 0 if ok else 1
+
+
 # ---------------------------------------------------------------- the forecasts
 def ends_below_32():
     with open(os.path.join(HERE, "wave_second_zeros.csv")) as f:
@@ -400,11 +437,11 @@ def cmd_forecast(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("forecast", "check", "zeros"))
+    ap.add_argument("cmd", choices=("forecast", "check", "zeros", "above"))
     ap.add_argument("--out")
     ap.add_argument("--l", default="8,16,32,64,128")
     ap.add_argument("--procs", type=int, default=4)
-    ap.add_argument("--mutate", choices=("mass", "phase"))
+    ap.add_argument("--mutate", choices=("mass", "phase", "below", "edge"))
     args = ap.parse_args()
     return globals()["cmd_" + args.cmd](args)
 
