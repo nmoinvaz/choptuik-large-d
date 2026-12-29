@@ -537,6 +537,7 @@ if __name__ == "__main__":
         rw.say("PASS" if not bad else f"{bad} FAILED (the terms miss 2 Re lambda by more than the bar)"); sys.exit(int(bad > 0))
     if cmd == "frozen":
         bad = coeff_check(path) if set(OPTS.get("kmax", "").split(",")) & {"i", "ii"} else 0
+        if bad: rw.say("coefficient check FAILED"); sys.exit(1)
         for l in [int(v) for v in a[1:]]:
             rows = frozen(path, l); bad += sum(r[2] != "all" and int(r[3]) > 2 * (int(r[2]) if r[2].isdigit() else 0) + 1 for r in rows)
             if "csv" in OPTS: write(rows, OPTS["csv"], FROZEN_HEAD)

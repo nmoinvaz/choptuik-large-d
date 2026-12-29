@@ -13,10 +13,13 @@ was written in `forecast.md` of the raw folder before its run, and section 8 sco
   D = 3.4, 3.5, 3.6 and 3.8, and takes the feed away near D = 3.54. The leak of light follows that flux (the ratio of
   flux to leak rate is 0.66 to 0.95 from D = 3.45 to 3.55) but is not exact: its prediction crosses 0 at D = 3.63
   against 3.551 measured.
-- The echo does not feed the wave, it weakens it: on the echo average alone the growth is larger and rises with l, as on
-  a ring, and the averaged background keeps a light ring up to D = 3.6. The real ring pair is gone between D = 3.45 and
-  3.475, so D = 3.475 to 3.55 is growth with no real ring, for which the flux against the leak is the only account
-  tested here.
+- The echo does not feed the wave, it weakens it: on a static background made from the echo series the growth is larger
+  than on the real one, and rises with l, as on a ring. This holds for both averages tried that are consistent
+  metrics, with a margin that depends strongly on the average (+0.05 to +0.14 for one, +0.2 to +0.7 for the other, at
+  l = 2 and 4 and D = 3.4 to 3.6). Whether the averaged background has a light ring also depends on the average: at
+  D = 3.5 two of six averages have an extremum of V and four have none, and at D = 3.55 only the two log means do, so
+  "a ring on average at D = 3.5" is not a result. The real ring pair is gone between D = 3.45 and 3.475, so
+  D = 3.475 to 3.55 is growth with no real ring, for which the flux against the leak is the only account tested here.
 
 ![Feed, flux, leak and rings against D](../solver/newmath/ring_waves_cause.svg)
 
@@ -67,40 +70,91 @@ The volume term sits near the center and not at x > 0.7: the share of the vol in
 
 ## 3. Explanation (b), echo pumping: freeze the background
 
-`ring_waves_cause.py frozen` keeps the harmonics up to kmax of c and a. kmax 0 is the echo average. The full table
-(D 3.2 to 3.8, l = 2 to 12, kmax 0, 2, 4, 10 and the real rate) is `ring_waves_cause_frozen.csv`. At D = 3.5 the frozen
-rate is larger than the real one: l = 4 +0.311 against +0.139 and l = 12 +0.492 against +0.090, and it rises with l, as
-on a ring. D where the leading Re λ crosses 0, linear between the two D around it:
+`ring_waves_cause.py frozen` keeps the harmonics up to kmax of c and a. The first table of this section used
+kmax 0 with the coefficient 1 + (n − 1) a², and that is not a wave on any static metric: the coefficient equals
+n + x c_x / c only when x c_x = (n − 1) c (a² − 1), which the means of a and c do not satisfy. So the kmax 0 rows
+(`ring_waves_cause_frozen.csv`, kept) are listed for comparison only, and the echo average is rerun with two consistent
+pairs (`--kmax=i,ii`):
 
-| l | frozen kmax 0 | frozen kmax 10 | real |
-|---|---|---|---|
-| 2 | 3.595 | 3.551 | 3.551 |
-| 4 | 3.594 | 3.539 | 3.540 |
-| 6 | 3.587 | 3.528 | 3.529 |
-| 8 | 3.581 | 3.520 | 3.521 |
-| 12 | 3.572 | 3.510 | 3.510 |
+- (i) c = exp(mean ln c), a² = mean a². The identity holds by construction, since it is linear in ln c and a².
+- (ii) means of a and c, with the coefficient n + x c_x / c from the derivative of the mean c in place of
+  1 + (n − 1) a².
 
-Echo average of the background, light rings found by Newton on the flow of light_rays.py (`avgring`, one half echo):
+The series itself satisfies the identity (residual of x c_x − (n − 1) c (a² − 1) over 0.05 < x < 0.95, `consist`;
+bars: real 1e-3, set after the first run, which gave 3.1e-4 at D = 3.2; (i) 1e-5; (ii) must be above 1e-3):
 
-| D | x stable | x unstable | distance | trace of the half echo (stable) |
+| D | real (worst of 6 times) | (i) | (ii) | scale |
 |---|---|---|---|---|
-| 3.2 | 0.02244 | 0.06291 | 0.04048 | +0.8087 |
-| 3.3 | 0.03447 | 0.08186 | 0.04739 | -0.1045 |
-| 3.4 | 0.04851 | 0.09797 | 0.04946 | -1.1315 |
-| 3.5 | 0.06532 | 0.11033 | 0.04501 | -1.9214 |
-| 3.55 | 0.07539 | 0.11445 | 0.03906 | -1.9739 |
-| 3.6 | 0.08764 | 0.11608 | 0.02844 | -1.4301 |
-| 3.65 | none | none | | |
-| 3.7 | none | none | | |
-| 3.8 | none | none | | |
-| 4 | none | none | | |
+| 3.2 (400) | 1.1e-04 | 1.6e-07 | 1.8e-02 | 0.35 |
+| 3.3 (400) | 7.1e-07 | 4.7e-09 | 2.0e-02 | 0.36 |
+| 3.4 (400) | 1.6e-08 | 4.7e-10 | 2.1e-02 | 0.37 |
+| 3.425 (240) | 3.5e-06 | 7.4e-09 | 2.1e-02 | 0.37 |
+| 3.425 (400) | 7.3e-09 | 2.1e-10 | 2.1e-02 | 0.37 |
+| 3.45 (240) | 1.8e-06 | 5.2e-09 | 2.2e-02 | 0.37 |
+| 3.45 (400) | 2.3e-09 | 9.2e-11 | 2.2e-02 | 0.37 |
+| 3.475 (240) | 7.2e-07 | 3.7e-09 | 2.2e-02 | 0.37 |
+| 3.475 (400) | 2.5e-10 | 3.9e-11 | 2.2e-02 | 0.37 |
+| 3.5 (240) | 7.9e-08 | 2.6e-09 | 2.2e-02 | 0.37 |
+| 3.55 (240) | 5.1e-08 | 9.6e-10 | 2.3e-02 | 0.38 |
+| 3.6 (240) | 1.4e-08 | 3.1e-10 | 2.3e-02 | 0.38 |
+| 3.65 (240) | 2.9e-09 | 9.7e-11 | 2.4e-02 | 0.39 |
+| 3.7 (240) | 6.9e-11 | 2.2e-11 | 2.4e-02 | 0.39 |
+| 3.8 (240) | 4.0e-12 | 3.4e-12 | 2.5e-02 | 0.40 |
 
-Distance^2 linear in D through the last two D with a ring (3.55, 3.6) reaches 0 at D 3.6564.
+Both pairs rerun at D = 3.4, 3.5, 3.55, 3.6 for l = 2 and 4, leading Re λ against the real rate:
 
-So the averaged background has a stable ring up to D = 3.6 and none at 3.65. The frozen rate crosses 0 at 3.572 to
-3.595, between the last D with a ring and the first without, and 0.06 below the extrapolated loss of the ring (3.656).
-A ring that exists is necessary and not sufficient: at D = 3.55 to 3.6 the ring exists and the frozen rate is already
-at or below 0. The harmonic counts of the real background agree (kmax 10 against all: |Δ| ≤ 6e-3 at D = 3.55 to 3.7,
+| D | l | (i) | (ii) | real | (i) - real | (ii) - real | kmax 0 (inconsistent) |
+|---|---|---|---|---|---|---|---|
+| 3.4 | 2 | +0.617 | +0.385 | +0.326 | +0.291 | +0.059 | +0.414 |
+| 3.4 | 4 | +0.694 | +0.563 | +0.473 | +0.221 | +0.090 | +0.595 |
+| 3.5 | 2 | +0.519 | +0.164 | +0.104 | +0.414 | +0.060 | +0.194 |
+| 3.5 | 4 | +0.660 | +0.274 | +0.139 | +0.521 | +0.135 | +0.311 |
+| 3.55 | 2 | +0.457 | +0.059 | +0.002 | +0.455 | +0.057 | +0.089 |
+| 3.55 | 4 | +0.595 | +0.107 | -0.036 | +0.631 | +0.142 | +0.146 |
+| 3.6 | 2 | +0.394 | -0.040 | -0.093 | +0.487 | +0.053 | -0.010 |
+| 3.6 | 4 | +0.510 | -0.060 | -0.204 | +0.715 | +0.144 | -0.020 |
+
+Both consistent averages stay above the real rate at every D and l, so the statement that the averaged background
+grows faster than the real one is kept. The margin is +0.05 to +0.14 for (ii) and +0.22 to +0.72 for (i), so how much
+faster depends on the average. D where the leading Re λ crosses 0, linear between the two D around it (blank: none
+in the range; (i) is still positive at D = 3.6, (ii) was run only at l = 2 and 4):
+
+| l | frozen kmax 0 | frozen kmax 10 | frozen (i) | frozen (ii) | real |
+|---|---|---|---|---|---|
+| 2 | 3.595 | 3.551 |  | 3.580 | 3.551 |
+| 4 | 3.594 | 3.539 |  | 3.582 | 3.540 |
+| 6 | 3.587 | 3.528 |  |  | 3.529 |
+| 8 | 3.581 | 3.520 |  |  | 3.521 |
+| 12 | 3.572 | 3.510 |  |  | 3.510 |
+
+Light rings of the averaged backgrounds. The rings of a static metric are the extrema of V = α² / x² − a²
+(`avgV`; with g = x α α_x − α² − x³ a a_x = x³ V_x / 2, the sign changes of g). The planted case c = 1.3, a = 1 + 6 x²
+has its extrema at x = 0.477917228 and 0.785235712 (roots of 2 β s² − β c² s + c² = 0, s = x²) and every average
+reproduces them to 1e-9. Each column is one way to average the series (min x / max x):
+
+- A means of a and c; B means of a and α; C means of a² and α²; D means of ln a and ln α;
+- E the stationary points of the mean ray energy p + (c / x) √(p² + a²) at fixed p and x;
+- F means of ln c and a² (the pair (i)).
+
+| D | A | B | C | D | E | F |
+|---|---|---|---|---|---|---|
+| 3.2 | 0.0220 / 0.0571 | 0.0238 / 0.0653 | 0.0275 / 0.0631 | 0.0225 / 0.0670 | 0.0235 / 0.0639 | 0.0223 / 0.0642 |
+| 3.3 | 0.0348 / 0.0734 | 0.0384 / 0.0822 | 0.0490 / 0.0754 | 0.0345 / 0.0863 | 0.0376 / 0.0802 | 0.0346 / 0.0839 |
+| 3.4 | 0.0508 / 0.0859 | 0.0572 / 0.0936 | none | 0.0487 / 0.1025 | 0.0554 / 0.0916 | 0.0487 / 0.1009 |
+| 3.425 | 0.0555 / 0.0882 | 0.0630 / 0.0951 | none | 0.0527 / 0.1060 | 0.0609 / 0.0933 | 0.0526 / 0.1046 |
+| 3.45 | 0.0608 / 0.0899 | 0.0698 / 0.0956 | none | 0.0568 / 0.1092 | 0.0670 / 0.0943 | 0.0567 / 0.1080 |
+| 3.475 | 0.0667 / 0.0909 | 0.0786 / 0.0939 | none | 0.0611 / 0.1122 | 0.0744 / 0.0938 | 0.0610 / 0.1112 |
+| 3.5 | 0.0740 / 0.0904 | none | none | 0.0657 / 0.1148 | none | 0.0654 / 0.1141 |
+| 3.55 | none | none | none | 0.0759 / 0.1188 | none | 0.0752 / 0.1189 |
+| 3.6 | none | none | none | 0.0882 / 0.1205 | none | 0.0867 / 0.1216 |
+| 3.65 | none | none | none | 0.1101 / 0.1122 | none | 0.1026 / 0.1196 |
+| 3.7 | none | none | none | none | none | none |
+| 3.8 | none | none | none | none | none | none |
+
+The answer depends on the average. At D = 3.5 A has an extremum (x = 0.074), while B, C and E have none; at D = 3.55
+only the log means D and F still have one, and they keep it to D = 3.65. An extremum is necessary and not sufficient
+for growth: (ii) has Re λ ≤ 0 at D = 3.6 while D and F still have a ring there, and no loss of the ring is
+extrapolated here. The harmonic counts of the real background agree (kmax 10 against all: |Δ| ≤ 6e-3 at D = 3.55 to 3.7,
 l = 2 to 12, and the crossing agrees to 0.001).
 
 ## 4. Where the real ring is born
@@ -235,7 +289,9 @@ after seeing the table, over K₁₂ (1.0 to 1.1, nearly flat) and K₃₅ (a bo
   the share of the work 1.02 to 1.15) and not for every positive energy.
 - The leak is a count of null rays on the fixed background, and the wave's flux is a field quantity. Their agreement
   within 5% to 35% over the window is a correlation along D, with each measured at the same D, not a derivation.
-- The averaged and frozen backgrounds are not solutions of Einstein's equations.
+- The averaged and frozen backgrounds are not solutions of Einstein's equations, and which of them has a ring, and how
+  much faster it grows than the real background, depends on how the series is averaged. Six averages are tried; the
+  list is not exhaustive.
 - D = 3.1 was not run.
 - The error bars in the tables are not error bars: the rows carry the convergence checks of `ring_waves.py` (grid,
   time step, x_min; \* marks a move above 0.01) and the second method's distance. The ± of a crossing is the spacing of
@@ -251,15 +307,15 @@ after seeing the table, over K₁₂ (1.0 to 1.1, nearly flat) and K₃₅ (a bo
 | F1: two harmonic counts of the background agree to 0.01 | 6e-3 at most (D = 3.6, l = 12) | met |
 | F2(a): K large (1.5 to 3) at D = 3.5 | K₂₃ = 0.96 | missed |
 | F2(a): refuted if the prediction is off by more than 0.15 at D = 3.8 or the zero is more than 0.05 away | +0.158 at 3.8; zero 3.629 against 3.551 | (a) is not exact: its refutation bars are met |
-| F2(b): growth dies on the echo average at D = 3.5 (55%) | +0.31 against +0.14 at l = 4, rising with l | refuted |
+| F2(b): growth dies on the echo average at D = 3.5 (55%) | kmax 0 (inconsistent) +0.31 against +0.14 at l = 4; consistent pairs (i) +0.66, (ii) +0.27 | refuted |
 | F2(b): D = 3.2 to 3.4 keep growth on the echo average | yes (+0.41 to +0.73) | met |
 | F2(c)1: the terms sum to 2 Re λ | all 40 rows to 1.1e-4 | met, true by construction |
 | F2(c)2: the flux changes little, the volume terms carry the sign change | the work carries 102%, the feed 2.4% | refuted |
 | F2(c)3: the volume growth sits at x > 0.7 (at least 60%) | 4.6% to 43% of the vol integral | refuted |
 | F2(c)4: the planted flat-space test sums to the exact rate | `flat` PASS, relative 3.4e-6 at most | met |
 | F5 row 1: the sum rule for p = 1, 2; the work carries over 70% | gap ≤ 1.1e-4; 110% and 115% | met (after the transport weight was fixed, F8) |
-| F5 row 2: the averaged state has a ring at D = 3.5 and none at 3.8, lost between 3.6 and 3.7 | ring up to 3.6, none at 3.65 and above | met |
-| F5 row 2: the frozen zero is at 3.62 (3.58 to 3.70) and within 0.05 of the ring loss | 3.595 for l = 2; 0.06 below the extrapolated loss 3.656 | first met, second not met (the refutation bar, 0.1, is not met either) |
+| F5 row 2: the averaged state has a ring at D = 3.5 and none at 3.8, lost between 3.6 and 3.7 | withdrawn: the ring equation was not that of a metric; see F12 | withdrawn |
+| F5 row 2: the frozen zero is at 3.62 (3.58 to 3.70) and within 0.05 of the ring loss | (ii) 3.580 and 3.582, (i) none by D = 3.6; the ring loss is withdrawn | withdrawn |
 | F5 row 3: the first D without a closed ray is 3.475 | 3.475 | met |
 | F5 row 3: S2 (the stable ring's trace passes −2) at 60% | the trace turns back from −1.95 to −0.25 | refuted |
 | F5 row 3: rates positive for l = 2 to 16 at D = 3.425 to 3.475 | +0.158 to +0.633 | met |
@@ -271,6 +327,9 @@ after seeing the table, over K₁₂ (1.0 to 1.1, nearly flat) and K₃₅ (a bo
 | F9: the l of the largest rate is 4 to 12 at D = 3.475 | l = 16 (+0.2908 against +0.287 at l = 12) | missed by one grid step |
 | F10: −flux / K₂₃ below 0.7 at D = 3.425, 3.45 and in 0.7 to 1.3 at D = 3.475, 3.55 | 0.515, 0.662, 0.779, 0.948 | met |
 | F10: 2 Re λ at l = 4, D = 3.55 in 0 to −0.07 | −0.0715 | 0.0015 outside |
+| F11: every plain control run exits 0 and every mutated one exits 1 | all as forecast for the controls of section 9 that it named; its `avgring` runs are replaced by the F12 runs | met |
+| F12: the V table repeats the five earlier readings; D has extrema at D = 3.5 | A, B, C, E, D as read; D and F to 3.65, not 3.6 | met, one step more for D and F |
+| F12: neither consistent pair is above the real rate at D = 3.55 and 3.6 (the statement is withdrawn there) | both above at every D and l, by +0.05 to +0.72 | refuted |
 | F8: the weighted sum rule closes after the transport weight is corrected | gap ≤ 1.1e-4 | met (the first run double-weighted the transport, gap 0.4 to 1.8, and was rerun) |
 
 F2(a) was "supported only if both agree within 0.1 at every D from 3.2 to 4": it does not (differences −0.32 to
@@ -280,7 +339,7 @@ forecast.
 ## 9. Checks
 
 Each command runs from `solver/newmath` with `~/Source/venv-1326k/bin/python`; the logs are in `mut/` of the raw folder
-(`final_*.log`, `flat_*.log`, `energy_notrans.log`, `frozen_noharm.log`) and `logs/mut_energy_*.log`.
+(`final_*.log`, `final2_*.log`, `flat_*.log`, `energy_notrans.log`, `frozen_noharm.log`) and `logs/mut_energy_*.log`.
 
 | command | exit | decisive line |
 |---|---|---|
@@ -291,7 +350,9 @@ Each command runs from `solver/newmath` with `~/Source/venv-1326k/bin/python`; t
 | `energy ... --mutate=nodc`, `novol`, `noflux`, `signflux`, `notrans` | 1 each | 1 FAILED (the terms miss 2 Re lambda by more than the bar) |
 | `energy ... --mutate=noda` | 0 at bar 1e-2, 1 at bar 1e-3 | gap −6.1e-3 (the bar was tightened after this run) |
 | `frozen ... --kmax=0` / `--mutate=noharm` | 0 / 1 | PASS / 2 rows kept more harmonics than --kmax |
-| `avgring` D = 3.5 / `--mutate=sh0` | 0 / 1 | 2 rings at rest / planted check FAILED |
+| `avgV` (15 states) / `--mutate=novterm` | 0 / 1 | planted extrema to 1e-9 / planted check FAILED |
+| `consist` / `--mutate=nolog` | 0 / 1 | PASS / 15 FAIL rows, the (i) rows |
+| `frozen ... --kmax=i,ii` / `--mutate=nocx` | 0 / 1 | PASS / the (ii) coefficient check FAILED |
 | `leak` / `--mutate=nonorm` | 0 / 1 | K₃₅ relative miss 1.0e+00 against the bar 0.001 |
 | `tables` / `--mutate=gap` | 0 / 1 | PASS / 42 file bars failed |
 | `plot_ring_waves_cause.py --check` / `--mutate=shift` | 0 / 1 | is current / DIFFERS |
