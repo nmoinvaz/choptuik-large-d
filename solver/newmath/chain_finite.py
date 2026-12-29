@@ -12,6 +12,8 @@
     python3 solver/newmath/chain_finite.py check              planted power recovery and the residual bar on the real rates; --mutate=swap must exit 1
     python3 solver/newmath/chain_finite.py forecast 3:44 ...  forecast of solution:D from the models fitted on every row (chain_finite_forecast.csv)
     python3 solver/newmath/chain_finite.py show RAWDIR         the growing modes, known-mode offsets, winding and A against B of each spectrum JSON
+    python3 solver/inner_conv/mode_finite.py table RAWDIR --csv=solver/newmath/chain_finite_modes_new.csv --counts=solver/newmath/chain_finite_counts_new.csv
+                                                               the modes and the counts of the new runs (RAWDIR = I1326-chaind-dh370, its sol3/ and sol4/ folders)
     python3 solver/newmath/chain_finite.py scorenew RAWDIR CSV  the dots of the new runs (mode_finite.py table output CSV) against the forecast; --mutate=shift must move the miss
     python3 solver/newmath/chain_finite.py pairs RAWDIR       the first pair of each spectrum as mean and sq = -((L1 - L2)/2)^2 (chain_finite_pairs.csv); --mutate=sign must exit 1
     python3 solver/newmath/chain_finite.py plot               chain_finite.svg and its numbers on stdout
