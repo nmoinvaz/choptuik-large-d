@@ -5,8 +5,11 @@ Run from the repository root. Standard library only.
 
     dots_move.py table --raw=DIR/I1326-pair-pull --spectra=DIR   solver/newmath/dots_move.csv from the solved spectra
     dots_move.py draw                                            the four SVGs beside it, from dots_move.csv alone
-    dots_move.py --check [--mutate=shift]                        the dots of the SVGs against dots_move.csv; exit 1 on a miss
+    dots_move.py --check [--mutate=shift|swap]                   dots of the SVGs against dots_move.csv, and no dot jumps; exit 1 on a miss
     dots_move.py meet                                            the D where the two lowest dots meet, on the drawn curve
+
+--check must fail with --mutate=shift (moves a drawn dot) and --mutate=swap (swaps two dots at one D). table must fail with
+--mutate=drop (loses a growing rate) and --mutate=rate (moves the raw rates off pair_pull_rates.csv).
 
 --raw is the folder I1326-pair-pull of choptuik-large-d-raw2 (git clone git@github.com:nmoinvaz/choptuik-large-d-raw2), --spectra a
 folder of spec_s<k>_D<D>_J<J>_M<M>.json files.
@@ -197,17 +200,23 @@ def pair_pull_listed(runs):
     return n
 
 
-def table(raw, spectra, out=TABLE):
+def table(raw, spectra, mutate="", out=TABLE):
     runs = csv_runs()
     pp = json_runs(raw, "I1326-pair-pull/")
+    if mutate == "rate":
+        for r in pp:
+            r["rates"] = [z + 1e-4 for z in r["rates"]]
     print(f"pair_pull_rates.csv: {pair_pull_listed(pp)} rows found in the raw lists")
     runs += pp + json_runs(spectra, "in/spectra/")
     used = best_runs(runs)
+    if mutate == "drop":
+        top = max((z for z in used[-1]["rates"]), key=lambda z: z.real)
+        used[-1]["rates"] = [z for z in used[-1]["rates"] if abs(z.real - top.real) > 1e-2]
+    rows = [row for r in used for row in rows_of(r)]
     with open(out, "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n")
         w.writerow(COLUMNS)
-        for r in used:
-            w.writerows(rows_of(r))
+        w.writerows(rows)
     print(f"{len(runs)} runs read, {len(used)} used (one per solution and D, exact rates within {MISS}), wrote {out}")
     for k in KS:
         D = [r["D"] for r in used if r["k"] == k]
@@ -672,7 +681,11 @@ def check(mutate):
         ok = size < 400_000 and n > 0
         bad += not ok
         print(f"{name}: {size / 1000:.0f} kB, {n} dot values at solved D, largest miss {worst:.1e} ({where}){'' if ok else ' FAIL'}")
-    miss, where = jumps(load())
+    S = load()
+    if mutate == "swap":
+        d = S[10].at[3]
+        d["2"], d["3"] = d["3"], d["2"]
+    miss, where = jumps(S)
     print(f"largest miss from the continuation of the last two solves: {miss:.3f} of the step between dots ({where}); bar 1/3")
     bad += miss > 1 / 3
     print("FAIL" if bad else "PASS")
@@ -693,13 +706,14 @@ def meet():
 def main(argv):
     kw = dict(a[2:].split("=", 1) for a in argv if a.startswith("--") and "=" in a)
     words = [a for a in argv if not (a.startswith("--") and "=" in a)]
-    if words == ["--check"] and kw.get("mutate", "shift") == "shift":
-        return check(kw.get("mutate", ""))
-    if words == ["table"] and "raw" in kw and "spectra" in kw:
-        return table(kw["raw"], kw["spectra"])
-    if words == ["draw"]:
+    mutate = kw.get("mutate", "")
+    if words == ["--check"] and mutate in ("", "shift", "swap"):
+        return check(mutate)
+    if words == ["table"] and "raw" in kw and "spectra" in kw and mutate in ("", "drop", "rate"):
+        return table(kw["raw"], kw["spectra"], mutate)
+    if words == ["draw"] and not kw:
         return draw()
-    if words == ["meet"]:
+    if words == ["meet"] and not kw:
         return meet()
     sys.exit(__doc__)
 

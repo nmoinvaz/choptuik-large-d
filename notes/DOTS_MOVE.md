@@ -69,4 +69,6 @@ Solution 8 has no run within 0.008 below D 60.66, so its pictures stop there, be
 `--check` reads the keyframes of the three movies and the marks of the still picture. Wherever a solved D is reached,
 each dot drawn must show the table's value to 1e-3; the largest miss is 2.1e-4. It also follows each dot from one solve
 to the next: no dot may miss the continuation of its last two moves by more than a third of the step between dots
-(largest 0.31, solution 10 at D 78.30). `--mutate=shift` moves one dot by 0.01 and must fail.
+(largest 0.31, solution 10 at D 78.30). `--mutate=shift` moves one drawn dot by 0.01 and `--mutate=swap` swaps two
+dots at one D; both must fail. `table` stops if a run does not give 2k − 1 growing rates, or if a row of
+`pair_pull_rates.csv` within 0.008 is not in the raw spectra; `--mutate=drop` and `--mutate=rate` must make it stop.
