@@ -26,11 +26,13 @@ factorizes the pencil M(z) in float64.  From about solution 15 on that loses the
     mode_field_dd.py check STATE [--J=8 --M=7] [--mutate=term|q|f64]
     mode_field_dd.py entries STATE --J= --M= [--prec=]         the balls' radius and how far float64's c and d are from the exact ones
     mode_field_dd.py tj STATE --J= --M= [--tjs=0.5,0.6,0.7,0.8,0.9] [--entries=f64,exact64,dd] [--target=Z]    the roots nearest to Z (default i omega) at each scaling
+    mode_field_dd.py forecast [--J= --M=] [--k=6.2e-9]    the time and memory of one block from the benchmarks of bench
     mode_field_dd.py bench STATE --J= --M= [--keep=0|1] [--prec=192] [--around=1]    one factorization: seconds, peak memory (and one start's Arnoldi and Newton)
 
---cache=DIR keeps the exact arrays (c, d) of each block in an npz, so that a pool's workers read them (default: a folder in the temporary directory).  Without
+--procs=N runs the starts of --start, and then the refinements, in N worker processes, each holding its own factorization (16 N^2 bytes with the factors kept; `forecast` prints it).  A factorization is one thread whatever
+RAYON_NUM_THREADS says (bench, 2026-12-29: 26.5 s at 4 threads and 26.0 s at 8, cpu seconds equal to wall), so the cores are used by --procs, not by threads.  --cache=DIR keeps the exact arrays (c, d) of each block in an npz, so that a pool's workers read them (default: a folder in the temporary directory).  Without
 --start, spectrum takes its starts from the dense float64 eigenvalues of the exact entries rounded to float64, as mode_field.py does, which is only for blocks
-below about 3000 unknowns; with --start=FORECAST.csv (columns rate, swing) it uses `around`.  RAYON_NUM_THREADS sets the threads of multidouble's kernel.
+below about 3000 unknowns; with --start=FORECAST.csv (columns rate, swing) it uses `around`.
 
 check compares M(z) with flint's block by block (1e-27 of the largest entry), det M with det(z - L) of float64's dense L (1e-9), and a root with float64's (1e-9);
 --mutate=term leaves a term out of M, q halves the Q term, f64 rounds the entries to float64: each must exit 1.  Numerical evidence, not a certificate.
@@ -681,6 +683,18 @@ def bench(path, kw):
     return 0
 
 
+def forecast(kw):
+    """the cost of one block from the benchmarks of bench (J + 1 blocks of n = M + 1, N = (J + 1) n): a factorization takes k (J + 1)^2 n^3 seconds on one thread (k = 6.2e-9,
+    from N 3000, 6000 and 9000 at n 50: 6.4, 5.8 and 6.5 e-9; threads change nothing), holds 16 N^2 bytes with its factors kept and about 0.07 GB + 1.9e-5 N n / 50 GB without them,
+    and an Arnoldi pass (`around`, kept factors) takes 1.5e-6 N^2 seconds (14, 53 and 120 s on a loaded machine).  The same formulas are printed for the measured orders to compare"""
+    k = float(kw.get("k", 6.2e-9))
+    say(f"{'J':>4} {'M':>3} {'N':>6} {'factorization s':>16} {'keep=1 GB':>10} {'keep=0 GB':>10} {'Arnoldi s':>10}")
+    for J, M in [(59, 49), (119, 49), (179, 49)] + ([(int(kw["J"]), int(kw["M"]))] if "J" in kw else []):
+        n = M + 1; N = (J + 1) * n
+        say(f"{J:>4} {M:>3} {N:>6} {k * (J + 1) ** 2 * n ** 3:>16.0f} {0.1 + 1.6e-8 * N * N:>10.2f} {0.07 + 1.9e-5 * N * n / 50:>10.2f} {1.5e-6 * N * N:>10.0f}")
+    return 0
+
+
 def scan_tj(path, kw):
     """the roots nearest to a target (default i omega, the known rate 0 of the test field) from Arnoldi's method at each radial scaling --tjs, with float64's own entries
     (f64), the exact entries rounded once to float64 (exact64) and double-double (dd); the nearest root is the known one, the others show where the arithmetic's
@@ -855,6 +869,8 @@ def attach(path, J, M):
 
 def main():
     arg, kw = options(sys.argv[1:])
+    if arg == ["forecast"]:
+        return forecast(kw)
     if len(arg) != 2 or arg[0] not in ("check", "entries", "bench", "tj", "diff", "vs_table", "f64", "spectrum", "walk", "table"):
         print(__doc__)
         return 2
