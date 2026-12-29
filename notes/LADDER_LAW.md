@@ -1381,6 +1381,16 @@ The parts of a step are combined before they grow past 2¹⁸⁸, whatever the n
 comes off the fraction words. More than 4 integer words serve only a large step. `check_ladder_limit.py` takes steps of
 10⁷⁰ and 10¹¹² with enough words and with too few.
 
+### Solved (`data/ladder_inf_high.csv`)
+
+| solution | Δ | forecast | forecast off by | change with M 97 → 105 | with 20 more powers |
+|---|---|---|---|---|---|
+| 110 | 0.390708678795 | 0.390738 | +0.0075% | 2.1×10⁻⁹ | 3.3×10⁻²⁷ |
+
+The forecast is `data/ladder_inf_beyond.csv`, stored before the solve. The changes are one step each, not bounds. The
+phase of the center gives the number 110.002, so it is solution 110. The solve took 16,000 s and its two checks 19,200 s
+on 4 threads of an Apple M5 Pro, with 6 fraction words, 4 integer words and at most 6.8 GB.
+
 ### How many words
 
 The size of one Newton step is the error of the state it starts from, or of its own sums if those keep fewer words. So
@@ -1462,6 +1472,7 @@ only when the integer words overflow. The solutions from 68 on need 5 or 6, so `
 | ladder_law_fixed_unmixed.csv | `ladder_law_tail.py fixed FILE 12 600 13 75 0.99,0.95,0.9,... --exe=FILE --dd` |
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
 | ladder_law_centers.csv | `ladder_law.py centers DIR` |
+| ladder_inf_high.csv | `ladder_climb.py high OUT LOG` with the states and the log of `I1326-k500-mm5/s110` in the second raw-data repository |
 | ladder_inf_high_floor.csv | `ladder_climb.py floor LOG ...` with the floor logs of I1326-k500-mm5 in the second raw-data repository |
 | ladder_law_forecast.csv | `ladder_law.py forecast --write` |
 | ladder_law_far_forecast.csv | `ladder_law.py far --write` |
