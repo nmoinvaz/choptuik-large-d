@@ -740,28 +740,34 @@ def error(r):
     return max(3 * abs(r["M_step"]), abs(r["N_step"]), abs(r.get("map_step") or 0), abs(r.get("table_step") or 0)) if None not in (r.get("M_step"), r.get("N_step")) else None
 
 
+def last_digit(text): return 10.0 ** -len(text.split(".")[1])
+
+
 def rows(out, files):
-    """the table of the solved points: SOLUTION:MACHINE:FILE_points.jsonl..., the last solve of each D; error is that of `error` and empty without both steps; missing says what a first solve lacks"""
+    """the table of the solved points: SOLUTION:MACHINE:FILE_points.jsonl..., the last solve of each D; error is that of `error`, at least the last digit the table keeps, and empty without both steps; missing says what a first solve lacks"""
     got = {}; g = lambda r, k, f="": "" if r.get(k) is None else f"{r[k]:{f}}"
     for f in files:
         k, m, f = f.split(":"); k = int(k)
         for r in map(json.loads, open(f)):
             e = error(r); c = r.get("cone") or ["", ""]
+            if e is not None: e = max(e, last_digit(r["Delta"][:14]))
             got[k, float(r["D"])] = [k, r["D"], r["Delta"][:14], "" if e is None else f"{e:.1e}", r["M"], r["N"], g(r, "M_step", "+.1e"), g(r, "N_step", "+.1e"), g(r, "start_off", "+.1e"), g(r, "uend"), g(r, "u0"), g(r, "bend"), *c[:2], g(r, "seconds_last"), g(r, "seconds_all"), g(r, "GB"), m, g(r, "utc"), g(r, "residual", ".1e"), g(r, "floor", ".0e"), g(r, "returns", ".1e"), g(r, "back_off", "+.1e"), g(r, "back_error", "+.1e"), g(r, "map_step", "+.1e"), g(r, "table_step", "+.1e"), *(g(r, k, ".0e") for k in RATIO), " + ".join(lacks(k, r))]
     with open(out, "w") as h: h.write("\n".join(",".join(map(str, v)) for v in [HEAD] + [got[k] for k in sorted(got, key=lambda k: (k[0], -k[1]))]) + "\n")
     print(len(got), "points,", sum(not v[-1] for v in got.values()), "of them complete"); return 0
 
 
 def rows_check(mutate):
-    """solution 6 at D 12 as it was stored: the step in points alone, 1.5e-8, while the period was 3.0e-8 off.  Such a record gets no error and is named a first solve"""
-    global error; r = dict(D="12", Delta="4.8391788740539", M=65, N=160, M_step=None, N_step=-1.5e-8, start_off=1e-4, residual=1e-30, floor=1e-58); real = error
+    """solution 6 at D 12 as it was stored: the step in points alone, 1.5e-8, while the period was 3.0e-8 off.  Such a record gets no error and is named a first solve.
+    Steps that round to zero (solution 8 at D 12.6) must not give an error of zero"""
+    global error, last_digit; keep = last_digit; r = dict(D="12", Delta="4.8391788740539", M=65, N=160, M_step=None, N_step=-1.5e-8, start_off=1e-4, residual=1e-30, floor=1e-58); real = error
     if mutate == "one": error = lambda r: max(abs(r[k]) for k in ("M_step", "N_step") if r[k] is not None)
+    if mutate == "zero": last_digit = lambda text: 0.0
     import tempfile
     with tempfile.TemporaryDirectory() as d:
-        with open(f"{d}/p.jsonl", "w") as h: h.writelines(json.dumps(v) + "\n" for v in (r, dict(r, D="13", M_step=1e-10)))
-        rows(f"{d}/t.csv", [f"6:planted:{d}/p.jsonl"]); full, lone = [dict(zip(HEAD, v.split(","))) for v in open(f"{d}/t.csv").read().split("\n")[1:3]]
-    error = real; ok = lone["error"] == "" and lone["missing"] == "M step" and full["error"] == "1.5e-08" and full["missing"] == ""
-    print(f"{'ok  ' if ok else 'FAIL'} a point without its step in M: error '{lone['error']}', missing '{lone['missing']}'; the same with it: error '{full['error']}', missing '{full['missing']}'"); return ok
+        with open(f"{d}/p.jsonl", "w") as h: h.writelines(json.dumps(v) + "\n" for v in (r, dict(r, D="13", M_step=1e-10), dict(r, D="11", M_step=0.0, N_step=0.0)))
+        rows(f"{d}/t.csv", [f"6:planted:{d}/p.jsonl"]); full, lone, same = [dict(zip(HEAD, v.split(","))) for v in open(f"{d}/t.csv").read().split("\n")[1:4]]
+    error = real; last_digit = keep; ok = same["error"] == "1.0e-12" and lone["error"] == "" and lone["missing"] == "M step" and full["error"] == "1.5e-08" and full["missing"] == ""
+    print(f"{'ok  ' if ok else 'FAIL'} a point without its step in M: error '{lone['error']}', missing '{lone['missing']}'; the same with it: error '{full['error']}', missing '{full['missing']}'; steps of zero: error '{same['error']}'"); return ok
 
 
 def against(table, files, mutate=None):

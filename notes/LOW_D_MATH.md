@@ -179,7 +179,7 @@ Solution 3 agrees with the RT solver to 4e-11 at D 12 and 3.6e-9 at D 5.4. The s
 **Checks,** all exit 0, and their controls, all exit 1: `log_chain.py check` (the tangent, M 9), `--mutate=lnc`;
 `compare` (the step against one dense matrix) `--plant=1+2`, `--mutate=noshift` and `nosmall`; `exact` (M 9: tangent
 9e-37, step 4e-56), `--mutate=round`; `$TEST tables`, `--mutate=entry` and `cache`; `$TEST solver`, `--mutate=blind` and
-`double`; `$TEST tails` and `log_colloc.py rows`, `--mutate=one`; `log_colloc.py against`, `--mutate=shift`.
+`double`; `$TEST tails` and `log_colloc.py rows`, `--mutate=one`, `zero` (rows); `log_colloc.py against`, `--mutate=shift`.
 
 **Fewer harmonics in the outer pieces failed** (`--thin`): at D 12 a drop from M 45 to 41 moves the period by -1.1e-5.
 
