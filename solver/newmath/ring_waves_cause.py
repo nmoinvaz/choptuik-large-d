@@ -40,8 +40,8 @@ import ring_waves as rw
 import light_rays_check as lrc
 sys.argv = _argv
 
-ENERGY_HEAD = ["D", "l", "re", "im", "res", "xmin", "dxi", "S", "vol", "dc", "da", "flux", "sum", "two_re", "gap", "vol_x_above_0.7", "da_x_above_0.7", "c_at_1", "c1_miss", "mutate"]
-PROF_HEAD = ["D", "l", "x", "vol", "dc", "da", "energy"]
+ENERGY_HEAD = ["D", "l", "re", "im", "res", "xmin", "dxi", "S", "vol", "dc_t", "dc_x", "da_t", "da_x", "flux", "sum", "two_re", "gap", "vol_x_above_0.7", "dc_x_above_0.7", "c_at_1", "c1_miss", "mutate"]
+PROF_HEAD = ["D", "l", "x", "vol", "dc_t", "dc_x", "da_t", "da_x", "energy"]
 FROZEN_HEAD = ["D", "l", "kmax", "nk", "rank", "re", "im", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "N", "dxi", "xmin", "mutate"]
 LEAK_HEAD = ["state", "D", "n", "T_half", "rays", "after_1", "after_2", "after_3", "after_5", "K_1_2", "K_2_3", "K_3_5", "K_3_5_is_bound", "n_over_2_minus_K_3_5_over_2", "mutate"]
 RATES_HEAD = rw.RATE_HEAD
@@ -67,21 +67,21 @@ class VBg(rw.Bg):
         return (-4 * xs ** 2)[:, None] * (V @ dC[1]), (-4 * xs ** 2)[:, None] * (V @ dC[0])
 
     def fields(s, Hs, tau):
-        """c, D c, a^2, D a^2 at the nodes of Hs = (Hc, Ha, Hcx, Hax) and the time tau"""
+        """c, its tau and x d/dx derivatives, a^2 and its two derivatives at the nodes of Hs = (Hc, Ha, Hcx, Hax) and the time tau; D = tau + x d/dx derivatives added"""
         Hc, Ha, Hcx, Hax = Hs; E = s.ww * np.exp(1j * s.om * s.kk * tau); dE = 1j * s.om * s.kk * E
-        c = (Hc @ E).real; a = (Ha @ E).real; dc = (Hc @ dE).real + (Hcx @ E).real; da = (Ha @ dE).real + (Hax @ E).real
-        return c, dc, a * a, 2 * a * da
+        c = (Hc @ E).real; a = (Ha @ E).real; return c, (Hc @ dE).real, (Hcx @ E).real, a * a, 2 * a * (Ha @ dE).real, 2 * a * (Hax @ E).real
 
 
 def terms(g, bg, Hs, W, P, tau):
     """the integrands and the flux of the energy identity for the (complex, as columns re, im) fields W, P (N, B) of the grid g at tau:
-    returns the integrals (vol, dc, da, flux) and the energy E, and the densities over x"""
-    x, n = g.x, g.n; c, dc, a2, da2 = bg.fields(Hs, tau); Wx = (g.D1 @ W) / x[:, None]; q = (a2 * g.Lam / x ** 2)[:, None]
+    returns the integrals of the terms (vol, dc_t, dc_x, da_t, da_x, and the energy E), the flux, the densities over x and c(1)"""
+    x, n = g.x, g.n; c, dct, dcx, a2, dat, dax = bg.fields(Hs, tau); Wx = (g.D1 @ W) / x[:, None]; q = (a2 * g.Lam / x ** 2)[:, None]
     G = 0.5 * (P ** 2 + Wx ** 2 + q * W ** 2).sum(1); xn = x ** n
-    dens = dict(energy=xn * c * G, vol=xn * (n - 1) * c * G, dc=xn * dc * G, da=0.5 * xn / x ** 2 * c * g.Lam * da2 * (W ** 2).sum(1))
+    w2 = 0.5 * xn / x ** 2 * c * g.Lam * (W ** 2).sum(1)
+    dens = dict(energy=xn * c * G, vol=xn * (n - 1) * c * G, dc_t=xn * dct * G, dc_x=xn * dcx * G, da_t=w2 * dat, da_x=w2 * dax)
     if mutate == "novol": dens["vol"] = 0 * dens["vol"]
-    if mutate == "nodc": dens["dc"] = 0 * dens["dc"]
-    if mutate == "noda": dens["da"] = 0 * dens["da"]
+    if mutate == "nodc": dens["dc_t"], dens["dc_x"] = 0 * dens["dc_t"], 0 * dens["dc_x"]
+    if mutate == "noda": dens["da_t"], dens["da_x"] = 0 * dens["da_t"], 0 * dens["da_x"]
     I = {k: float(simpson(v * x, x=g.xi)) for k, v in dens.items()}
     flux = -c[-1] * G[-1] + c[-1] ** 2 * float((P[-1] * Wx[-1]).sum())
     if mutate == "noflux": flux = 0.0
@@ -89,12 +89,15 @@ def terms(g, bg, Hs, W, P, tau):
     return I, flux, dens, c[-1]
 
 
+def tsum(I): return I["vol"] + I["dc_t"] + I["dc_x"] + I["da_t"] + I["da_x"]
+
+
 def hs_of(bg, x): Hc, Ha = bg.at_nodes(x); Hcx, Hax = bg.at_nodes_x(x); return Hc, Ha, Hcx, Hax
 
 
 def flat():
     """planted truth: flat space and a constant c (x -> x / c0), k = 0..3, n = 1.2, 2, 3, l = 2, 3.  At tau = 0 the four terms over E add up to 2 lambda = -2 (l + k), to --bar (1e-4 relative);
-    the same for the exact solution evolved one half echo by the solver, over the half echo (the second bar, 1e-3: the dissipation of the solver)"""
+    the same after the exact solution is evolved one half echo by the solver (the second bar, 1e-3: the dissipation of the solver; c = 1 only, since with c(1) > 1 the edge x = 1 takes waves in)"""
     bad = 0; bar = float(OPTS.get("bar", 1e-4)); bar2 = 1e-3
     for c0 in (1.0, 1.3):
         for n in (1.2, 2.0, 3.0):
@@ -102,8 +105,10 @@ def flat():
                 bg = VBg.static(n, 2.0, c0); g = rw.Grid(bg, l, 0.01, 0.01, diss=0.5); Hs = hs_of(bg, g.x)
                 for k in range(4):
                     lam = -l - k; w, xw = rw.flat_eigfun(n, l, k, g.x / c0); W = w[:, None]; P = ((lam * w + xw) / c0)[:, None]
-                    I, fl, _, _ = terms(g, bg, Hs, W, P, 0.0); s = (I["vol"] + I["dc"] + I["da"] + fl) / I["energy"]; err = abs(s - 2 * lam) / abs(2 * lam)
-                    W1, P1 = g.evolve(W.copy(), P.copy(), 0.0); I1, fl1, _, _ = terms(g, bg, Hs, W1, P1, g.T); s1 = (I1["vol"] + I1["dc"] + I1["da"] + fl1) / I1["energy"]; err1 = abs(s1 - 2 * lam) / abs(2 * lam)
+                    I, fl, _, _ = terms(g, bg, Hs, W, P, 0.0); s = (tsum(I) + fl) / I["energy"]; err = abs(s - 2 * lam) / abs(2 * lam)
+                    if c0 == 1.0: W1, P1 = g.evolve(W.copy(), P.copy(), 0.0); I1, fl1, _, _ = terms(g, bg, Hs, W1, P1, g.T); s1 = (tsum(I1) + fl1) / I1["energy"]
+                    else: s1 = np.nan
+                    err1 = 0.0 if np.isnan(s1) else abs(s1 - 2 * lam) / abs(2 * lam)
                     ok = err <= bar and err1 <= bar2; bad += not ok
                     rw.say(f"  [{'ok' if ok else 'FAIL'}] c0 {c0} n {n} l {l} k {k}: terms/E {s:+.6f}, after one half echo {s1:+.6f}, 2 lambda {2 * lam:+.1f}; relative {err:.1e} (bar {bar:g}), {err1:.1e} (bar {bar2:g})")
     bad += static_rates()
@@ -142,7 +147,7 @@ def identity():
         if mutate == "noda": I["da"] = 0.0
         if mutate == "noflux": flux = 0.0
         if mutate == "signflux": flux = -flux
-        miss = abs(I["de"] - (I["vol"] + I["dc"] + I["da"] + flux + I["extra"])) / abs(I["de"]); ok = miss <= 1e-9; bad += not ok
+        miss = abs(I["de"] - (tsum(I) + flux + I["extra"])) / abs(I["de"]); ok = miss <= 1e-9; bad += not ok
         rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv}: dE/dtau {I['de']:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
     rw.say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
 
@@ -156,22 +161,22 @@ def energy(path, l):
     """the terms of the identity for the leading mode at (path, l), averaged over a half echo; rows for the energy and profile files"""
     bg = VBg(path); xmin, dxi, opt = run_opts(l, bg.D); out, g, _ = rw.rates(bg, l, xmin, dxi, cfl=0.8, verbose=False, **opt); r = out[0]; lam = complex(r["re"], r["im"]); N = g.N
     v = r["vec"]; W = np.stack([v[:N].real, v[:N].imag], 1); P = np.stack([v[N:].real, v[N:].imag], 1); Hs = hs_of(bg, g.x); S = int(OPTS.get("S", 48)); marks = np.round(np.arange(S + 1) * g.nsteps / S).astype(int)
-    tot = dict(vol=0.0, dc=0.0, da=0.0, flux=0.0); prof = {k: np.zeros(N) for k in ("vol", "dc", "da", "energy")}; E0 = None; c1 = 0.0; keep = g.nsteps; E_end = None
+    KEYS = ("vol", "dc_t", "dc_x", "da_t", "da_x"); tot = dict.fromkeys(KEYS + ("flux",), 0.0); prof = {k: np.zeros(N) for k in KEYS + ("energy",)}; E0 = None; c1 = 0.0; keep = g.nsteps; E_end = None
     for j in range(S + 1):
         tau = marks[j] * g.dt; I, fl, dens, cc = terms(g, bg, Hs, W, P, tau); E = I["energy"]; E0 = E if E0 is None else E0
         if j == S: E_end = E; break
-        for k in ("vol", "dc", "da"): tot[k] += I[k] / E / S
+        for k in KEYS: tot[k] += I[k] / E / S
         tot["flux"] += fl / E / S; c1 = cc
         for k in prof: prof[k] += dens[k] / E / S
         g.nsteps = marks[j + 1] - marks[j]; W, P = g.evolve(W, P, tau0=tau); g.nsteps = keep
     s = sum(tot.values()); two = 2 * lam.real; xa = g.x > 0.7; w = g.x
     sh = lambda a: float(simpson((a * w)[xa], x=g.xi[xa]) / simpson(a * w, x=g.xi))
     gap = two - s; grow = np.log(E_end / E0) / g.T
-    rw.say(f"  D {bg.D:.3f} l {l}: 2 Re lambda {two:+.5f} (log E over the half echo {grow:+.5f}), terms vol {tot['vol']:+.4f} dc {tot['dc']:+.4f} da {tot['da']:+.4f} flux {tot['flux']:+.4f}, sum {s:+.5f}, gap {gap:+.1e}")
-    row = [f"{bg.D:.4g}", l, f"{lam.real:.6f}", f"{lam.imag:.6f}", f"{r['res']:.1e}", f"{g.x[0]:.4f}", f"{g.h:.5f}", S, *(f"{tot[k]:.6f}" for k in ("vol", "dc", "da", "flux")), f"{s:.6f}", f"{two:.6f}", f"{gap:.2e}",
-           f"{sh(prof['vol']):.4f}", f"{sh(prof['da']):.4f}" if abs(prof['da']).max() > 0 else "", f"{c1:.6f}", f"{float(np.abs(c1 - 1)):.1e}", mutate or ""]
+    rw.say(f"  D {bg.D:.3f} l {l}: 2 Re lambda {two:+.5f} (log E over the half echo {grow:+.5f}), terms vol {tot['vol']:+.4f} dc_t {tot['dc_t']:+.4f} dc_x {tot['dc_x']:+.4f} da_t {tot['da_t']:+.4f} da_x {tot['da_x']:+.4f} flux {tot['flux']:+.4f}, sum {s:+.5f}, gap {gap:+.1e}")
+    row = [f"{bg.D:.4g}", l, f"{lam.real:.6f}", f"{lam.imag:.6f}", f"{r['res']:.1e}", f"{g.x[0]:.4f}", f"{g.h:.5f}", S, *(f"{tot[k]:.6f}" for k in KEYS + ("flux",)), f"{s:.6f}", f"{two:.6f}", f"{gap:.2e}",
+           f"{sh(prof['vol']):.4f}", f"{sh(prof['dc_x']):.4f}", f"{c1:.6f}", f"{abs(c1 - 1):.1e}", mutate or ""]
     xs = np.unique(np.round(np.geomspace(0.02, 1.0, 60), 4)); prows = []
-    for xv in xs: i = int(np.argmin(np.abs(g.x - xv))); prows.append([f"{bg.D:.4g}", l, f"{g.x[i]:.4f}", *(f"{prof[k][i] * g.x[i]:.5e}" for k in ("vol", "dc", "da", "energy"))])
+    for xv in xs: i = int(np.argmin(np.abs(g.x - xv))); prows.append([f"{bg.D:.4g}", l, f"{g.x[i]:.4f}", *(f"{prof[k][i] * g.x[i]:.5e}" for k in KEYS + ("energy",))])
     return row, prows, gap
 
 
