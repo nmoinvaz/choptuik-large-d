@@ -1,4 +1,5 @@
 import Mathlib.RingTheory.Derivation.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The shift theorem at D = ∞, algebraic part (proof/A_all_modes_shift.md §1; #1329 items 1 and 2)
@@ -15,7 +16,7 @@ A *curve* is a commutative algebra `A` over `R` with two derivations, `ds` (the 
 
 `shift_lin` is the Proposition: for a test field `u` (u_s = D² u) and `a` with
 a_s = σ(κ² a + κ D f − f D κ), f = D u, the pair (D f + κ a, D a + σ κ f) solves `Lin`.
-`err_ds₁` and `err_ds₂` are the error equations of the converse (the note's "Onto", step 2).
+`err_ds` states the error equations of the converse (the note's "Onto", step 2).
 Nothing here is analysis: the derivations are abstract, and `DSS/ModeShiftReal.lean` makes them
 partial derivatives of smooth functions of (s, t).
 -/
@@ -92,6 +93,35 @@ theorem err_ds (C : Curve R A) {p g f a : A} (hL : C.Lin p g) (hf : C.ds f = C.d
   · simp only [E₁, E₂, dκ, κ, map_add, map_sub, Derivation.leibniz, smul_eq_mul, C.D_σ, C.ds_σ, C.comm, C.heat, hf,
       ha, hp, hg] at *
     ring
+
+/-- **The powers** (item 3 of #1329). Let `S` be the change of scale by one echo, an algebra map with
+D S = ℓ S D (ℓ = e^Δ, so that D has the power 1), S φ = ε φ (ε = 1 for the echo, ε = −1 for the half echo of an
+odd field) and S σ = σ (`hσ`). If the test field has S u = ν u and a has ℓ S a = ε ν a (the power λ + 1 of the note),
+then ℓ² S δφ = ν δφ and ℓ² S g = ε ν g: the pair has the power of u, lowered by 2 (ℓ² = e^{2Δ} is the factor of
+−2). `hε` says ε² = 1; it is used for δφ only. `hσ` says σ is a constant. -/
+theorem shift_power (C : Curve R A) (S : A →ₐ[R] A) {ℓ ε ν : R}
+    (hD : ∀ x, C.D (S x) = algebraMap R A ℓ * S (C.D x)) (hφ : S C.φ = algebraMap R A ε * C.φ)
+    (hσ : S C.σ = C.σ) (hε : ε * ε = 1) {u a : A} (hu : S u = algebraMap R A ν * u)
+    (ha : algebraMap R A ℓ * S a = algebraMap R A (ε * ν) * a) :
+    algebraMap R A ℓ ^ 2 * S (C.D (C.D u) + C.κ * a) = algebraMap R A ν * (C.D (C.D u) + C.κ * a) ∧
+      algebraMap R A ℓ ^ 2 * S (C.D a + C.σ * C.κ * C.D u) =
+        algebraMap R A (ε * ν) * (C.D a + C.σ * C.κ * C.D u) := by
+  have Dc : ∀ (r : R) x, C.D (algebraMap R A r * x) = algebraMap R A r * C.D x := by
+    intro r x; rw [Derivation.leibniz, Derivation.map_algebraMap]; simp
+  have hf : algebraMap R A ℓ * S (C.D u) = algebraMap R A ν * C.D u := by rw [← hD, hu, Dc]
+  have hk : algebraMap R A ℓ * S C.κ = algebraMap R A ε * C.κ := by unfold κ; rw [← hD, hφ, Dc]
+  have hff : algebraMap R A ℓ ^ 2 * S (C.D (C.D u)) = algebraMap R A ν * C.D (C.D u) := by
+    rw [sq, mul_assoc, ← hD, ← Dc, hf, Dc]
+  have hDa : algebraMap R A ℓ ^ 2 * S (C.D a) = algebraMap R A (ε * ν) * C.D a := by
+    rw [sq, mul_assoc, ← hD, ← Dc, ha, Dc]
+  have hε' : algebraMap R A ε * algebraMap R A ε = 1 := by rw [← map_mul, hε, map_one]
+  simp only [map_mul] at *
+  constructor
+  · simp only [map_add, map_mul, mul_add]
+    linear_combination hff + (algebraMap R A ℓ * S a) * hk + (algebraMap R A ε * C.κ) * ha +
+      (algebraMap R A ν * C.κ * a) * hε'
+  · simp only [map_add, map_mul, mul_add, hσ]
+    linear_combination hDa + (C.σ * (algebraMap R A ℓ * S (C.D u))) * hk + (C.σ * algebraMap R A ε * C.κ) * hf
 
 end Curve
 
