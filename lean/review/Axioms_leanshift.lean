@@ -13,9 +13,16 @@ import DSS.ModeShiftBack
 import DSS.ModeShiftNontriv
 import DSS.ModeShiftReactR
 import DSS.ModeShiftReact
+import DSS.ModeShiftTri
+import DSS.ModeShiftSurj
+import DSS.ModeShiftSurj2
+import DSS.ModeShiftSurj3
+import DSS.ModeShiftSurj4
+import DSS.ModeShiftSurj5
+import DSS.ModeShiftSurj6
 
 /-!
-Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean`, `DSS/ModeShiftODE.lean`, `DSS/ModeShiftODE0.lean`, `DSS/ModeShiftSmoothBack.lean`, `DSS/ModeShiftConv.lean`, `DSS/ModeShiftBack.lean`, `DSS/ModeShiftNontriv.lean`, `DSS/ModeShiftReactR.lean`, `DSS/ModeShiftReact.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
+Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean`, `DSS/ModeShiftODE.lean`, `DSS/ModeShiftODE0.lean`, `DSS/ModeShiftSmoothBack.lean`, `DSS/ModeShiftConv.lean`, `DSS/ModeShiftBack.lean`, `DSS/ModeShiftNontriv.lean`, `DSS/ModeShiftReactR.lean`, `DSS/ModeShiftReact.lean`, `DSS/ModeShiftTri.lean`, `DSS/ModeShiftSurj.lean`, `DSS/ModeShiftSurj2.lean`, `DSS/ModeShiftSurj3.lean`, `DSS/ModeShiftSurj4.lean`, `DSS/ModeShiftSurj5.lean`, `DSS/ModeShiftSurj6.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
 proof/FORMAL.md rows 150 on). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanshift.lean
@@ -195,3 +202,92 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.ModeShiftReact.R1_jets_smul
 #print axioms DSS.ModeShiftReact.R2_jets_add
 #print axioms DSS.ModeShiftReact.R2_jets_smul
+#print axioms DSS.ModeShift.Tri.sol_eq
+#print axioms DSS.ModeShift.Tri.tri_unique
+#print axioms DSS.ModeShift.Tri.tri_order
+#print axioms DSS.ModeShift.Tri.tri_exists
+#print axioms DSS.ModeShift.Series.vz_iff
+#print axioms DSS.ModeShift.Series.vz_mul
+#print axioms DSS.ModeShift.Series.vz_add
+#print axioms DSS.ModeShift.Series.vz_sub
+#print axioms DSS.ModeShift.Series.vz_X_mul
+#print axioms DSS.ModeShift.Series.vz_mono
+#print axioms DSS.ModeShift.Series.FBack.D_apply
+#print axioms DSS.ModeShift.Series.FBack.ds_apply
+#print axioms DSS.ModeShift.Series.FBack.S_D_fb
+#print axioms DSS.ModeShift.Series.FBack.coeff_Pa
+#print axioms DSS.ModeShift.Series.Δa_surj
+#print axioms DSS.ModeShift.Series.Δa_inj
+#print axioms DSS.ModeShift.Series.FBack.Pa_tri
+#print axioms DSS.ModeShift.Series.FBack.AEq_iff
+#print axioms DSS.ModeShift.Series.FBack.Pa_exists
+#print axioms DSS.ModeShift.Series.FBack.Pa_order
+#print axioms DSS.ModeShift.Series.FBack.Pa_unique
+#print axioms DSS.ModeShift.Series.FBack.a_exists
+#print axioms DSS.ModeShift.Series.FBack.a_form
+#print axioms DSS.ModeShift.Series.FBack.aeq_unique
+#print axioms DSS.ModeShift.Series.FBack.vz_Tz
+#print axioms DSS.ModeShift.Series.FBack.vz_D
+#print axioms DSS.ModeShift.Series.FBack.a_vz
+#print axioms DSS.ModeShift.Series.FBack.AEq_add
+#print axioms DSS.ModeShift.Series.FBack.AEq_smul
+#print axioms DSS.ModeShift.Series.FBack.aOf_spec
+#print axioms DSS.ModeShift.Series.FBack.aOf_unique
+#print axioms DSS.ModeShift.Series.FBack.aMap_spec
+#print axioms DSS.ModeShift.Series.FBack.Sκ_fb
+#print axioms DSS.ModeShift.Series.FBack.Sκ_D_fb
+#print axioms DSS.ModeShift.Series.FBack.S_DDu
+#print axioms DSS.ModeShift.Series.FBack.S_h
+#print axioms DSS.ModeShift.Series.FBack.aMap_S
+#print axioms DSS.ModeShift.Series.FBack.Phi_S
+#print axioms DSS.ModeShift.Series.FBack.Tz_X_pow_mul
+#print axioms DSS.ModeShift.Series.FBack.D_X_pow_mul
+#print axioms DSS.ModeShift.Series.FBack.ξ_apply
+#print axioms DSS.ModeShift.Series.FBack.coeff_zero_Dn
+#print axioms DSS.ModeShift.Series.FBack.Phi_tri
+#print axioms DSS.ModeShift.Series.d_e_pow
+#print axioms DSS.ModeShift.Series.ker_T
+#print axioms DSS.ModeShift.Series.d_pow_mul
+#print axioms DSS.ModeShift.Series.FBack.a0_unit
+#print axioms DSS.ModeShift.Series.FBack.a0_S
+#print axioms DSS.ModeShift.Series.FBack.ξ_T
+#print axioms DSS.ModeShift.Series.FBack.ker_ξ
+#print axioms DSS.ModeShift.Series.FBack.ξ_onto
+#print axioms DSS.ModeShift.Series.FBack.ker_bij
+#print axioms DSS.ModeShift.Series.FBack.ker_T_ξ
+#print axioms DSS.ModeShift.Series.FBack.stage1
+#print axioms DSS.ModeShift.Series.FBack.stage2
+#print axioms DSS.ModeShift.Series.FBack.Delta_surj
+#print axioms DSS.ModeShift.Series.FBack.Delta_inj
+#print axioms DSS.ModeShift.Series.FBack.coeff_pow_Sop
+#print axioms DSS.ModeShift.Series.FBack.Phi_mem
+#print axioms DSS.ModeShift.Series.FBack.Phi_exists
+#print axioms DSS.ModeShift.Series.FBack.Phi_unique
+#print axioms DSS.ModeShift.Series.FBack.Phi_order
+#print axioms DSS.ModeShift.Series.vz_ds
+#print axioms DSS.ModeShift.Series.coeff_sEl_mul_succ
+#print axioms DSS.ModeShift.Series.coeff_zero_sEl_mul
+#print axioms DSS.ModeShift.Series.vz_sEl_mul
+#print axioms DSS.ModeShift.Series.coeff_alg_mul
+#print axioms DSS.ModeShift.Series.Δg_surj
+#print axioms DSS.ModeShift.Series.Δg_inj
+#print axioms DSS.ModeShift.Series.FBack.dS_zero
+#print axioms DSS.ModeShift.Series.FBack.ρ2_split
+#print axioms DSS.ModeShift.Series.FBack.Pg_apply
+#print axioms DSS.ModeShift.Series.FBack.coeff_ds_X
+#print axioms DSS.ModeShift.Series.FBack.coeff_sEl_ds_ds
+#print axioms DSS.ModeShift.Series.FBack.coeff_Pg
+#print axioms DSS.ModeShift.Series.FBack.g_exists
+#print axioms DSS.ModeShift.Series.FBack.g_unique
+#print axioms DSS.ModeShift.Series.FBack.gOf_spec
+#print axioms DSS.ModeShift.Series.FBack.mode_of_u
+#print axioms DSS.ModeShift.Series.FBack.u_of_mode
+#print axioms DSS.ModeShift.Series.einv_sq
+#print axioms DSS.ModeShift.Series.d_einv
+#print axioms DSS.ModeShift.Series.coeff_sEl
+#print axioms DSS.ModeShift.Series.ds_sEl
+#print axioms DSS.ModeShift.Series.Tz_sEl
+#print axioms DSS.ModeShift.Series.two_half
+#print axioms DSS.ModeShift.Series.smoothF_diag
+#print axioms DSS.ModeShift.Series.smoothF_nu
+#print axioms DSS.ModeShift.Series.smooth_u_of_mode
