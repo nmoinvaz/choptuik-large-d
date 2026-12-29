@@ -20,6 +20,7 @@ usage: horizon_rule.py cone                        data/horizon_rule_cone.csv: t
        horizon_rule.py test                        data/horizon_rule_test.csv and data/horizon_rule_p1.csv: the bars of notes/HORIZON_RULE.md
        horizon_rule.py dips                        data/horizon_rule_dips.csv: the minimum of p1 near D 20 to 40, observed and by the rule
        horizon_rule.py parts                       data/horizon_rule_parts.csv: B by cone harmonic and the cuts of g's harmonics, from the stored rows
+       horizon_rule.py free                        data/horizon_rule_free.csv: |A| / |m1| against the free wave of the same n and omega
        horizon_rule.py check [--mutate=NAME]       planted constants recovered, the stored fits and bars reproduced, the feature extrapolation
 Mutations (each must exit 1): swap, the roles of A and B exchanged in the prediction; phase, f0 turned by 180 degrees; plant, a planted
 constant moved by 5% after the fit; dropB, B left out of the prediction; stale, one stored A scaled by 2; extrap, the extrapolated |m3| doubled.
@@ -491,6 +492,27 @@ def check(argv):
     return 0 if ok else 1
 
 
+FREE_COLS = ["solution", "D", "n", "omega", "abs_A_over_m1", "free", "free_large_omega", "A_over_free", "A_exp_pi_omega", "abs_sin"]
+
+
+def free_wave(n, w):
+    """|P| / |m1| of the flat problem (g = 0): |sin(pi n / 2)| / sqrt(sin^2(pi n / 2) + sinh^2(pi omega)), notes/HORIZON_WAVE.md 2"""
+    sn = abs(math.sin(math.pi * n / 2))
+    return sn / math.hypot(sn, math.sinh(math.pi * w)), 2 * sn * math.exp(-math.pi * w), sn
+
+
+def free_table():
+    """A / m1 of each case of data/horizon_rule_ab.csv with the free wave of the same (n, omega): their ratio, and A e^(pi omega) / m1 against 2 |sin(pi n / 2)|"""
+    out = []
+    for r in ab_rows():
+        fr, flo, sn = free_wave(r["n"], r["omega"])
+        a = r["abs_A"] / r["abs_m1"]
+        out.append(dict(solution=r["solution"], D=r["D"], n=r["n"], omega=r["omega"], abs_A_over_m1=a, free=fr, free_large_omega=flo, A_over_free=a / fr if fr > 0 else float("nan"),
+                        A_exp_pi_omega=a * math.exp(math.pi * r["omega"]), abs_sin=sn))
+    write_csv(os.path.join(DATA, "horizon_rule_free.csv"), FREE_COLS, out)
+    return 0
+
+
 PART_COLS = ["solution", "D", "what", "part", "abs_part", "abs_B", "share", "abs_B_without", "ratio_without"]
 
 
@@ -536,6 +558,8 @@ def main(argv):
         return test(1 if cmd == "test" else 2)
     if cmd in ("dips", "dips2"):
         return dips(1 if cmd == "dips" else 2)
+    if cmd == "free":
+        return free_table()
     if cmd == "parts":
         return parts()
     if cmd == "check":
