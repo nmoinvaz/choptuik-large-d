@@ -1,0 +1,426 @@
+#!/usr/bin/env python3
+"""A rule for the wave left at the inner horizon (notes/HORIZON_RULE.md, #1332).
+
+The wave on the Cauchy horizon is p1 = A + B (notes/HORIZON_WAVE.md 4): A from the first harmonic of m on the past light cone, B from the
+others. Rule R, for D >= 20, from omega, n = D - 2 and the cone's m1, m3 (chi = arg(m3 conj(m1)^3), which does not depend on the origin of tau):
+
+    |A| = |m1| (exp(-pi (omega + d)) + k)        |B| = |m3| exp(-pi q3)        arg(B / A) = chi + f0        p1 = |A + B|
+
+with the constants d, k, q3, f0 fitted on solutions 1, 3, 5 (`fit`) and tested on the rest (`test`, `dips`). It has no derivation: the
+constants are fits, and the notes say which of its parts follow from the equations.
+
+usage: horizon_rule.py cone                        data/horizon_rule_cone.csv: the cone's features for every set of data/cone_data.csv
+       horizon_rule.py replay SOL:D:M ...  [--csv=FILE]   the A/B replays of horizon_wave.py (run ... --groups=split --mb=8) with the options of
+                                                   data/cauchy_horizon.csv's row of that case, one after the other; about 10 to 15 min a case
+       horizon_rule.py rows FILE ...               puts the --csv files of `replay` together as data/horizon_rule_rows.csv
+       horizon_rule.py table                       data/horizon_rule_ab.csv: A, B and the cone's features for every case of horizon_wave.csv
+                                                   and horizon_rule_rows.csv that has both
+       horizon_rule.py fit                         data/horizon_rule_fit.csv: the constants, from solutions 1, 3, 5 at D >= 20
+       horizon_rule.py test                        data/horizon_rule_test.csv and data/horizon_rule_p1.csv: the bars of notes/HORIZON_RULE.md
+       horizon_rule.py dips                        data/horizon_rule_dips.csv: the minimum of p1 near D 20 to 40, observed and by the rule
+       horizon_rule.py check [--mutate=NAME]       planted constants recovered, and the stored tables against the rule's own bars
+Mutations (each must exit 1): swap, the roles of A and B exchanged in the prediction; phase, f0 turned by 180 degrees; plant, a planted
+constant moved by 5% after the fit; dropB, B left out of the prediction; stale, one stored A scaled by 2.
+Needs numpy, python-flint-free; the fits go through solver/proof/la.py (multidouble's double-double); no 80-bit np.longdouble."""
+import csv
+import math
+import os
+import subprocess
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+DATA = os.path.join(HERE, "data")
+CONE = os.path.join(DATA, "cone_data.csv")
+TABLE = os.path.join(DATA, "horizon_wave.csv")
+ROWS = os.path.join(DATA, "horizon_rule_rows.csv")
+FIT_SOLS = (1, 3, 5)
+DMIN = 20.0
+BARS = dict(ab_factor=1.5, ab_share=0.75, p1_median=0.30, p1_factor=2.0, p1_share=0.80, dip_window=3.0, no_dip=0.6)
+
+
+def derivs(M, w):
+    N = 2 * M
+    c = np.zeros(N)
+    for k in range(1, N):
+        c[k] = w / 2 * (-1) ** k / math.tan(math.pi * k / N)
+    full = np.array([[c[(i - j) % N] for j in range(N)] for i in range(M)])
+    return full[:, :M] - full[:, M:], full[:, :M] + full[:, M:]
+
+
+def harm(f, k):
+    M = len(f)
+    return (f * np.exp(-1j * math.pi * k * np.arange(M) / M)).sum() * 2 / M
+
+
+def cone_features():
+    """one dict per (solution, D, M) of cone_data.csv. g on the cone from b0 = 1 / B, (P - diag(2 m^2 + n - 1)) B = -(n - 1);
+    p on the cone from (A + diag((1 - g0) - n/2)) p = (n/2) m; x_p = 2 <p^2>; both solves refuse (la.IllConditioned) what double-double cannot keep"""
+    import la
+    sets = {}
+    for r in csv.DictReader(open(CONE)):
+        sets.setdefault((int(r["solution"]), r["D"], int(r["M"])), []).append((float(r["Delta"]), float(r["m"])))
+    out = []
+    for (sol, D, M), v in sets.items():
+        Delta, m = v[0][0], np.array([x[1] for x in v])
+        n, w = float(D) - 2, 2 * math.pi / Delta
+        A, P = derivs(M, w)
+        B = la.solve(P - np.diag(2 * m * m + n - 1), -(n - 1) * np.ones(M))
+        g0 = (n - 1) * (1 / B - 1)
+        p0 = la.solve(A + np.diag((1 - g0) - n / 2), n / 2 * m)
+        m1, m3, m5 = harm(m, 1), harm(m, 3), harm(m, 5)
+        out.append(dict(solution=sol, D=D, M=M, Delta=repr(Delta), omega=w, n=n, abs_m1=abs(m1), abs_m3=abs(m3), abs_m5=abs(m5),
+                        chi=math.degrees(math.atan2((m3 * m1.conjugate() ** 3).imag, (m3 * m1.conjugate() ** 3).real)),
+                        gbar=g0.mean(), xp=2 * (p0 * p0).mean()))
+    return out
+
+
+CONE_COLS = ["solution", "D", "M", "Delta", "omega", "n", "abs_m1", "abs_m3", "abs_m5", "chi", "gbar", "xp"]
+
+
+def write_csv(path, cols, rows, fmt="{:.12g}"):
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(cols)
+        for r in rows:
+            w.writerow([fmt.format(r[c]) if isinstance(r[c], float) else r[c] for c in cols])
+    print(path, len(rows), "rows")
+
+
+def cone_table():
+    out = sorted(cone_features(), key=lambda o: (o["solution"], float(o["D"]), o["M"]))
+    write_csv(os.path.join(DATA, "horizon_rule_cone.csv"), CONE_COLS, out)
+    return 0
+
+
+def cone_rows():
+    return list(csv.DictReader(open(os.path.join(DATA, "horizon_rule_cone.csv"))))
+
+
+def replay(argv):
+    out = next((a.split("=", 1)[1] for a in argv if a.startswith("--csv=")), "new_rows.csv")
+    rows = list(csv.DictReader(open(os.path.join(DATA, "cauchy_horizon.csv"))))
+    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+    for case in [a for a in argv if not a.startswith("--")]:
+        sol, D, M = case.split(":")
+        r = next((x for x in rows if x["solution"] == sol and float(x["D"]) == float(D) and x["M"] == M), None)
+        if r is None:
+            print("no row", case, flush=True)
+            continue
+        opt = [f"--bits={r['bits']}", f"--J={r['J']}", f"--Jc={r['Jc']}", f"--s0={r['s0']}", f"--send={r['send']}", f"--tol={r['tol']}", "--mb=8",
+               "--groups=split", f"--csv={out}"]
+        p = subprocess.run(["nice", "-n", "10", sys.executable, os.path.join(HERE, "horizon_wave.py"), "run", f"{D}:{M}:{sol}"] + opt, cwd=HERE, env=env,
+                           capture_output=True, text=True)
+        print(case, "exit", p.returncode, (p.stdout + p.stderr).strip().splitlines()[-1][:200], flush=True)
+    return 0
+
+
+def put_rows(paths):
+    import horizon_wave as hw
+    rows = [r for p in paths for r in csv.DictReader(open(p))]
+    rows.sort(key=lambda r: (int(r["solution"]), float(r["D"]), int(r["Mb"])))
+    with open(ROWS, "w", newline="") as f:
+        w = csv.DictWriter(f, hw.COLS, extrasaction="ignore", lineterminator="\n")
+        w.writeheader()
+        w.writerows({**{k: "" for k in hw.COLS}, **r} for r in rows)
+    print(ROWS, len(rows), "rows")
+    return 0
+
+
+AB_COLS = ["solution", "D", "M", "n", "omega", "abs_m1", "abs_m3", "chi", "gbar", "xp", "A_re", "A_im", "B_re", "B_im", "abs_A", "abs_B", "arg_A", "arg_B", "qA", "q3", "f"]
+
+
+def deg(z):
+    return math.degrees(math.atan2(z.imag, z.real))
+
+
+def wrap(a):
+    return (a + 180) % 360 - 180
+
+
+def ab_table():
+    """A and B in the frame where m1 is real (horizon_wave.py's), so arg A is the angle from the cone's wave"""
+    import horizon_wave as hw
+    rows = [r for p in (TABLE, ROWS) if os.path.exists(p) for r in csv.DictReader(open(p))]
+    cones = {(int(c["solution"]), float(c["D"]), int(c["M"])): c for c in cone_rows()}
+    out = []
+    for (sol, D), c in sorted(hw.merged(rows).items()):
+        if "m1" not in c:
+            continue
+        r = c["row"]
+        k = cones.get((sol, D, int(r["M"])))
+        if k is None:
+            print("no cone data:", sol, D, r["M"])
+            continue
+        A = c["m1"][0]
+        B = c["mr"][0] if "mr" in c else hw.cplx(r, "run") - A
+        m1, m3, chi = float(k["abs_m1"]), float(k["abs_m3"]), float(k["chi"])
+        out.append(dict(solution=sol, D=f"{D:g}", M=int(r["M"]), n=D - 2, omega=float(k["omega"]), abs_m1=m1, abs_m3=m3, chi=chi, gbar=float(k["gbar"]), xp=float(k["xp"]),
+                        A_re=A.real, A_im=A.imag, B_re=B.real, B_im=B.imag, abs_A=abs(A), abs_B=abs(B), arg_A=deg(A), arg_B=deg(B),
+                        qA=-math.log(abs(A) / m1) / math.pi, q3=-math.log(abs(B) / m3) / math.pi, f=wrap(deg(B / A) - chi)))
+    write_csv(os.path.join(DATA, "horizon_rule_ab.csv"), AB_COLS, out)
+    return 0
+
+
+def ab_rows():
+    return [{k: (float(v) if k not in ("solution", "D", "M") else v) for k, v in r.items()} for r in csv.DictReader(open(os.path.join(DATA, "horizon_rule_ab.csv")))]
+
+
+def fit_a(rows):
+    """d and k of |A| / |m1| = exp(-pi (omega + d)) + k, least squares of ln(|A| / |m1|) on a grid in d and log k, refined by halving the steps"""
+    y = np.array([math.log(r["abs_A"] / r["abs_m1"]) for r in rows])
+    w = np.array([r["omega"] for r in rows])
+
+    def sse(d, lk):
+        return float(((np.log(np.exp(-math.pi * (w + d)) + math.exp(lk)) - y) ** 2).sum())
+    best = min(((sse(d, lk), d, lk) for d in np.linspace(-0.5, 1.0, 61) for lk in np.linspace(-16, -6, 101)))
+    s, d, lk = best
+    sd, sk = 0.025, 0.1
+    for _ in range(60):
+        for dd, dk in ((sd, 0), (-sd, 0), (0, sk), (0, -sk)):
+            t = sse(d + dd, lk + dk)
+            if t < s:
+                s, d, lk = t, d + dd, lk + dk
+                break
+        else:
+            sd, sk = sd / 2, sk / 2
+    return d, math.exp(lk), math.sqrt(s / len(rows))
+
+
+def fit_mean(x):
+    """the mean as a least-squares fit of a constant, through la.lstsq; the standard deviation of the values is the spread"""
+    import la
+    r = la.lstsq(np.ones((len(x), 1)), np.array(x), cov=True)
+    return float(r.x[0]), float(np.std(x))
+
+
+def fit(rows):
+    use = [r for r in rows if int(r["solution"]) in FIT_SOLS and float(r["D"]) >= DMIN]
+    d, k, rmsA = fit_a(use)
+    q3, sq3 = fit_mean([r["q3"] for r in use])
+    f0, sf = fit_mean([r["f"] for r in use])
+    return dict(d=d, k=k, q3=q3, f0=f0, n=len(use), rms_lnA=rmsA, spread_q3=sq3, spread_f0=sf)
+
+
+def predict(c, r, mutate=None):
+    """(|A|, |B|, p1) from the constants c and a case's features"""
+    a = r["abs_m1"] * (math.exp(-math.pi * (r["omega"] + c["d"])) + c["k"])
+    b = r["abs_m3"] * math.exp(-math.pi * c["q3"])
+    f0 = c["f0"] + (180.0 if mutate == "phase" else 0.0)
+    if mutate == "swap":
+        a, b = b, a
+    z = a + (0 if mutate == "dropB" else b * np.exp(1j * math.radians(r["chi"] + f0)))
+    return a, b, abs(z)
+
+
+def fit_table():
+    c = fit(ab_rows())
+    with open(os.path.join(DATA, "horizon_rule_fit.csv"), "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["name", "value", "what"])
+        for k, what in (("d", "shift of omega in exp(-pi (omega + d)), fit"), ("k", "level of the saturated part of |A| / |m1|, fit"), ("q3", "|B| = |m3| exp(-pi q3), mean"),
+                        ("f0", "arg(B / A) - chi in degrees, mean"), ("n", "cases fitted"), ("rms_lnA", "rms of ln|A| over the fitted cases"),
+                        ("spread_q3", "standard deviation of the cases' q3 (a spread over cases, not an error of the mean)"),
+                        ("spread_f0", "standard deviation of the cases' f in degrees (a spread over cases)")):
+            w.writerow([k, f"{c[k]:.8g}", what])
+    print(c)
+    return 0
+
+
+def read_fit():
+    return {r["name"]: float(r["value"]) for r in csv.DictReader(open(os.path.join(DATA, "horizon_rule_fit.csv")))}
+
+
+def features_at(sol, D, cone, exact):
+    """|m1|, |m3|, chi at (sol, D): the cone set of that D (largest M) or a linear interpolation in D within the solution, None outside it"""
+    got = exact.get((sol, D))
+    if got:
+        return got
+    v = sorted(((float(c["D"]), c) for c in cone if int(c["solution"]) == sol and abs(float(c["D"]) - D) > 1e-9), key=lambda t: t[0])
+    return None if not v or D < v[0][0] or D > v[-1][0] else v
+
+
+def feature_table(cone):
+    """per solution, per D: the features of the set with the largest M"""
+    best = {}
+    for c in cone:
+        k = (int(c["solution"]), float(c["D"]))
+        if k not in best or int(c["M"]) > int(best[k]["M"]):
+            best[k] = c
+    return best
+
+
+def interp(sol, D, best):
+    pts = sorted((d, c) for (s, d), c in best.items() if s == sol)
+    ds = [d for d, _ in pts]
+    if D in dict(pts):
+        c = dict(pts)[D]
+        return dict(omega=float(c["omega"]), abs_m1=float(c["abs_m1"]), abs_m3=float(c["abs_m3"]), chi=float(c["chi"]), exact=True)
+    if not pts or D < ds[0] or D > ds[-1]:
+        return None
+    j = max(i for i, d in enumerate(ds) if d < D)
+    (d0, c0), (d1, c1) = pts[j], pts[j + 1]
+    t = (D - d0) / (d1 - d0)
+    ch0, ch1 = float(c0["chi"]), float(c1["chi"])
+    ch1 = ch0 + wrap(ch1 - ch0)
+    lin = lambda a, b: a + t * (b - a)
+    return dict(omega=lin(float(c0["omega"]), float(c1["omega"])), abs_m1=math.exp(lin(math.log(float(c0["abs_m1"])), math.log(float(c1["abs_m1"])))),
+                abs_m3=math.exp(lin(math.log(float(c0["abs_m3"])), math.log(float(c1["abs_m3"])))), chi=lin(ch0, ch1), exact=False)
+
+
+def horizon_p1():
+    """(solution, D) -> (p1, Delta) of the row of data/cauchy_horizon.csv with the largest M"""
+    best = {}
+    for r in csv.DictReader(open(os.path.join(DATA, "cauchy_horizon.csv"))):
+        k = (int(r["solution"]), float(r["D"]))
+        if k not in best or int(r["M"]) > int(best[k]["M"]):
+            best[k] = r
+    return {k: (float(r["p1"]), float(r["Delta"])) for k, r in best.items()}
+
+
+def p1_predictions(c, mutate=None):
+    best = feature_table(cone_rows())
+    out = []
+    for (sol, D), (p1, Delta) in sorted(horizon_p1().items()):
+        f = interp(sol, D, best)
+        if f is None:
+            continue
+        f = {**f, "omega": 2 * math.pi / Delta}
+        a, b, p = predict(c, f, mutate)
+        out.append(dict(solution=sol, D=f"{D:g}", omega=f["omega"], p1=p1, pred=p, ratio=p / p1, abs_A=a, abs_B=b, exact=int(f["exact"])))
+    return out
+
+
+def dip_of(pairs, lo=DMIN, hi=40.0):
+    """the D of the smallest value among the (D, value) pairs between lo and hi, with the number of pairs"""
+    v = [(x, y) for x, y in pairs if lo <= x <= hi]
+    return (min(v, key=lambda t: t[1])[0], len(v)) if v else (None, 0)
+
+
+def test_bars(c, mutate=None, verbose=True):
+    """the bars of notes/HORIZON_RULE.md: returns {name: (value, bar, passed)}"""
+    res = {}
+    ab = [r for r in ab_rows() if int(r["solution"]) not in FIT_SOLS and float(r["D"]) >= DMIN]
+    lnr = []
+    for r in ab:
+        a, b, _ = predict(c, r, mutate)
+        lnr += [math.log(a / r["abs_A"]), math.log(b / r["abs_B"])]
+    inside = np.mean([abs(x) <= math.log(BARS["ab_factor"]) for x in lnr]) if lnr else float("nan")
+    res["ab_share"] = (float(inside), BARS["ab_share"], bool(inside >= BARS["ab_share"]), f"{len(lnr)} values of {len(ab)} cases")
+    pr = [r for r in p1_predictions(c, mutate) if r["solution"] not in FIT_SOLS and float(r["D"]) >= DMIN]
+    e = np.array([abs(math.log(r["ratio"])) for r in pr])
+    med = float(np.median(e)) if len(e) else float("nan")
+    share = float(np.mean(e <= math.log(BARS["p1_factor"]))) if len(e) else float("nan")
+    res["p1_median"] = (med, BARS["p1_median"], bool(med <= BARS["p1_median"]), f"{len(pr)} rows")
+    res["p1_share"] = (share, BARS["p1_share"], bool(share >= BARS["p1_share"]), f"{len(pr)} rows")
+    obs = horizon_p1()
+    dd = {}
+    for sol in (2, 3, 4, 5):
+        seen = dip_of([(D, p[0]) for (s, D), p in obs.items() if s == sol])[0]
+        got = dip_of([(float(r["D"]), r["pred"]) for r in p1_predictions(c, mutate) if r["solution"] == sol])[0]
+        dd[sol] = (seen, got)
+    miss = {s: (None if v[0] is None or v[1] is None else abs(v[0] - v[1])) for s, v in dd.items()}
+    okd = all(m is not None and m <= BARS["dip_window"] for m in miss.values())
+    res["dips"] = (max((m for m in miss.values() if m is not None), default=float("nan")), BARS["dip_window"], bool(okd), f"observed, predicted: {dd}")
+    return res
+
+
+def test():
+    c = read_fit()
+    pr = p1_predictions(c)
+    write_csv(os.path.join(DATA, "horizon_rule_p1.csv"), ["solution", "D", "omega", "p1", "pred", "ratio", "abs_A", "abs_B", "exact"], pr)
+    res = test_bars(c)
+    rows = [dict(bar=k, value=v[0], limit=v[1], passed=int(v[2]), note=v[3]) for k, v in res.items()]
+    write_csv(os.path.join(DATA, "horizon_rule_test.csv"), ["bar", "value", "limit", "passed", "note"], rows)
+    for r in rows:
+        print(r)
+    return 0 if all(r["passed"] for r in rows) else 1
+
+
+def dips():
+    c = read_fit()
+    obs = horizon_p1()
+    pred = p1_predictions(c)
+    out = []
+    for sol in range(1, 12):
+        o, no = dip_of([(D, p[0]) for (s, D), p in obs.items() if s == sol], 15.0, 60.0)
+        pp = [(float(r["D"]), r["pred"]) for r in pred if r["solution"] == sol]
+        g, ng = dip_of(pp, 15.0, 60.0)
+        lows = sorted(v for D, v in pp if 15.0 <= D <= 60.0)
+        out.append(dict(solution=sol, D_observed=o if o is not None else "", n_observed=no, D_predicted=g if g is not None else "", n_predicted=ng,
+                        min_pred=lows[0] if lows else ""))
+    write_csv(os.path.join(DATA, "horizon_rule_dips.csv"), ["solution", "D_observed", "n_observed", "D_predicted", "n_predicted", "min_pred"], out)
+    return 0
+
+
+def planted():
+    """cases from the stored cone features with A and B made by the rule with known constants and 2% noise: the fit must give them back"""
+    rng = np.random.default_rng(1332)
+    truth = dict(d=0.17, k=6e-5, q3=2.45, f0=33.0)
+    rows = []
+    for r in ab_rows():
+        a, b, _ = predict(truth, r)
+        r = dict(r)
+        r["abs_A"], r["abs_B"] = a * math.exp(0.02 * rng.standard_normal()), b * math.exp(0.02 * rng.standard_normal())
+        r["q3"] = -math.log(r["abs_B"] / r["abs_m3"]) / math.pi
+        r["f"] = truth["f0"] + 2.0 * rng.standard_normal()
+        rows.append(r)
+    got = fit(rows)
+    err = {k: abs(got[k] - truth[k]) / max(abs(truth[k]), 1e-30) for k in truth}
+    return truth, got, err
+
+
+def check(argv):
+    mutate = next((a.split("=", 1)[1] for a in argv if a.startswith("--mutate=")), None)
+    ok = True
+    truth, got, err = planted()
+    if mutate == "plant":
+        got = {**got, "q3": got["q3"] * 1.05}
+        err["q3"] = 0.05
+    for k in truth:
+        good = err[k] < 0.05
+        ok &= good
+        print(f"planted {k}: truth {truth[k]:g}, fit {got[k]:.5g}, relative error {err[k]:.2g} {'ok' if good else 'FAIL'}")
+    rows = ab_rows()
+    if mutate == "stale":
+        rows[0]["abs_A"] *= 2
+    stored = read_fit()
+    refit = fit(rows)
+    for k in ("d", "k", "q3", "f0"):
+        good = abs(refit[k] - stored[k]) <= 1e-6 * max(1.0, abs(stored[k])) + 1e-6 * abs(stored[k])
+        ok &= good
+        print(f"stored {k} {stored[k]:.8g}, refit {refit[k]:.8g} {'ok' if good else 'FAIL'}")
+    res = test_bars(stored, mutate if mutate in ("swap", "phase", "dropB") else None)
+    for k, v in res.items():
+        print(f"bar {k}: {v[0]:.4g} against {v[1]:g} ({v[3][:80]}) {'ok' if v[2] else 'FAIL'}")
+        ok &= v[2]
+    print("check", "passed" if ok else "FAILED")
+    return 0 if ok else 1
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else ""
+    if cmd == "cone":
+        return cone_table()
+    if cmd == "replay":
+        return replay(argv[2:])
+    if cmd == "rows":
+        return put_rows(argv[2:])
+    if cmd == "table":
+        return ab_table()
+    if cmd == "fit":
+        return fit_table()
+    if cmd == "test":
+        return test()
+    if cmd == "dips":
+        return dips()
+    if cmd == "check":
+        return check(argv[2:])
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
