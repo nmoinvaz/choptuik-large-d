@@ -19,7 +19,7 @@ is ln|mu| / T for the larger eigenvalue mu of dP.  Float64 only.
     light_rays.py table SAMPLE.npz.. --out=CSV [--nhalf=24] one row per state: rays from 7200 starts followed to the light cone, Newton for fixed points of P and P^2
     light_rays.py paths SAMPLE.npz.. --out=CSV              twelve rays per state for the graph
     light_rays.py cone SAMPLE.npz.. --J=cone_law_J.csv [--out=CSV] [--mutate=k]   Lyapunov exponent of the radial ray on the cone against 1 - x
-    light_rays.py nullcline SAMPLE.npz..                    sign of x'' where x' = 0 (a monotone argument that closes only for D >= 30)
+    light_rays.py nullcline SAMPLE.npz.. [--out=CSV]          sign of x'' where x' = 0 (a monotone argument that closes only for D >= 30)
     light_rays.py waves --grid=CSV,.. --out=CSV [--mutate=delta]   the rates of mode_wave_grid2.py `modes --all=1` against -l
     light_rays.py plot --table=CSV --paths=CSV --out=SVG
 Files and the commands that write them (from the repository root; S = the folder of the stored states, BG = the folder `sample` writes, RAW = the raw-data folder):
@@ -28,11 +28,12 @@ Files and the commands that write them (from the repository root; S = the folder
     light_rays.py table BG/d4hm_D4.0000_M96_nq56.npz BG/up_D10.0000_nq56.npz --nhalf=24 --out=solver/newmath/light_rays_table_nq56.csv
     light_rays.py paths BG/d4hm_D4.0000_M96_nq40.npz BG/up_D10.0000_nq40.npz --out=solver/newmath/light_rays_paths.csv
     light_rays.py cone BG/*_nq40.npz --J=solver/newmath/cone_law_J.csv --out=solver/newmath/light_rays_cone.csv
+    light_rays.py nullcline BG/*_nq40.npz --out=solver/newmath/light_rays_nullcline.csv
     light_rays.py waves --grid=RAW/D10_all.csv,RAW/D4_vector_all.csv --out=solver/newmath/light_rays_waves.csv
         RAW/D10_all.csv: mode_wave_grid2.py modes TYPE L S/up_D10.0000.npz --Nx=20 --M=12 --beta=0.3 --show=8 --all=1 --stab=1e-2 --csv=RAW/D10_all.csv   (TYPE tensor, vector; L 2 4 8 12 16 24)
         RAW/D4_vector_all.csv: the same for S/d4hm_D4.0000_M96.npz, vector, L = 2, --Nx=28 --M=24 --beta=0.1
     light_rays.py plot --table=solver/newmath/light_rays_table.csv --paths=solver/newmath/light_rays_paths.csv --out=solver/newmath/light_rays.svg
-Every command exits 0 and prints its checks; `--mutate=` makes the checks of derive, flat, static, planted, cone and waves fail (exit 1).  Float64 only; no 80-bit longdouble.
+Every command exits 0 and prints its checks, except `waves`, which exits 1 for the vector rates that miss its bar (the note says so); `--mutate=` makes the checks of derive, flat, static, planted, cone and waves fail (exit 1).  Float64 only; no 80-bit longdouble.
 Needs numpy, scipy, sympy.
 """
 import os
@@ -535,6 +536,7 @@ def cmd_waves():
 def cmd_nullcline():
     """light_rays.py nullcline STATE.npz ...: x'' at the points where x' = 0 (s = -x/c), over tau in one half echo and 0 < x < 1.  If it were positive everywhere, x would have no maximum, and no
     ray could stay at bounded x.  It is not (this is a negative result: the sign argument does not close, and the scan carries the claim)."""
+    rows = []
     for f in ARGS[1:]:
         b = State(f); xs = np.linspace(0.005, 0.999, 300); out = []; d = 1e-5
         for t in np.linspace(0, b.Delta / 2, 25, endpoint=False):
@@ -544,6 +546,11 @@ def cmd_nullcline():
             out.append(ft + J[0, 1] * Y)
         out = np.array(out); i = np.unravel_index(out.argmin(), out.shape)
         print(f"{os.path.basename(f)[:-4]}: x'' on x' = 0: min {out.min():+.4f} at x = {xs[i[1]]:.3f}, max {out.max():+.3f}")
+        rows.append([os.path.basename(f)[:-4], f"{b.n + 2:.6g}", f"{out.min():+.5f}", f"{xs[i[1]]:.3f}", f"{out.max():+.3f}"])
+    if "out" in kw:
+        import csv
+        with open(kw["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "xdd_min", "x_at_min", "xdd_max"]); w.writerows(rows)
 
 
 if __name__ == "__main__":
