@@ -541,10 +541,14 @@ def plant_meetings():
 
 
 def meetings():
-    """chain_finite_meetings.csv: where sq of the first pair crosses zero, per solution, from every fit of meeting_roots on the block A rows of chain_finite_pairs.csv
-    (every D that has a row, the unconfirmed ones included: the column rows says which D)"""
+    """chain_finite_meetings.csv: where sq of the first pair crosses zero, per solution, from every fit of meeting_roots on the rows of chain_finite_pairs.csv, at each D the
+    block whose known modes 0 and 1 are the nearest (the column pair_rows_D says which D)"""
     if plant_meetings(): print("planted meetings FAILED"); return 1
-    rows = [r for r in csv.DictReader(open(os.path.join(HERE, "chain_finite_pairs.csv"))) if r["block"] == "A"]
+    best = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "chain_finite_pairs.csv"))):
+        key = r["solution"], r["D"]
+        if key not in best or float(r["known_modes_off_by"]) < float(best[key]["known_modes_off_by"]): best[key] = r
+    rows = list(best.values())
     out = []
     for k in sorted({int(r["solution"]) for r in rows}):
         rk = [r for r in rows if int(r["solution"]) == k]
