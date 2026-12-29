@@ -38,7 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 MUT = kw.get("mutate")
-assert MUT in (None, "chat", "coupling", "angular", "norm", "noflip", "nodamp", "gauge"), MUT
+assert MUT in (None, "chat", "coupling", "angular", "norm", "noflip", "nodamp", "gauge", "ends"), MUT
 T0 = time.time()
 
 
@@ -308,14 +308,18 @@ def stencils(N, h, order, power):
     return out
 
 
-def dissipation(N):
-    """G^T G with G the 4th difference on the interior rows"""
+def dissipation(N, ends=8):
+    """the rows of G^T G, G the 4th difference, that are a whole 8th difference, and none within `ends` of either end.  The end rows of G^T G are only a 4th difference, and with them
+    (ends = 0, the control --mutate=ends) this system's rates move by 0.01 at D = 6 and break the constraints at that level"""
     from math import comb
     m = 4; G = sparse.lil_matrix((N - m, N))
     for i in range(N - m):
         for j in range(m + 1): G[i, i + j] = (-1) ** (m - j) * comb(m, j)
     G = G.tocsr()
-    return (G.T @ G).tocsr()
+    D = (G.T @ G).tolil()
+    for i in list(range(ends)) + list(range(N - ends, N)):
+        D.rows[i] = []; D.data[i] = []
+    return D.tocsr()
 
 
 class Grid:
@@ -329,7 +333,7 @@ class Grid:
         pw = {f: l + k for f, k in CENTER.items()}
         st = {p: stencils(s.N, s.h, order, p) for p in set(pw.values())}
         s.D1 = [st[pw[f]][0] for f in FIELDS]; s.D2 = [st[pw[f]][1] for f in FIELDS]
-        s.Dd = dissipation(s.N) * (diss / 256.0)
+        s.Dd = dissipation(s.N, 0 if mutate == "ends" else 8) * (diss / 256.0)
         s.co = co or coefs(mutate)
         v, c, a, k = bg.extras(x, mutate)
         s.v = v
@@ -351,7 +355,14 @@ class Grid:
         hat[:, 1:Nt // 2] *= 2; hat[:, Nt // 2] = hat[:, Nt // 2].real
         size = np.abs(hat).max(axis=(0, 2)); keep = size > 1e-13 * size.max(); keep[0] = True; s.kk = np.nonzero(keep)[0]
         s.tail = float(np.abs(hat[:, -max(4, Nt // 16):]).max() / np.abs(hat).max())      # the highest harmonics against the largest coefficient
+        big = np.abs(hat).max(axis=(1, 2)); s.rows = [i for i in range(50) if i < 2 or big[i] > 1e-12 * big.max()]                 # the couplings that are not zero
         s.hat = np.ascontiguousarray(hat[:, s.kk].transpose(1, 0, 2).reshape(len(s.kk), -1))                                    # (nk, 50 N)
+        s.hat_rows = np.ascontiguousarray(hat[s.rows][:, s.kk].transpose(1, 0, 2).reshape(len(s.kk), -1))
+        s.Bxs = [(f, g, 2 + 4 * f + g) for f in range(4) for g in range(4) if 2 + 4 * f + g in s.rows]
+        s.C0s = [(f, g, 18 + 4 * f + g) for f in range(4) for g in range(4) if 18 + 4 * f + g in s.rows]
+        s.Bts = [(f, g, 34 + 4 * f + g) for f in range(4) for g in range(4) if 34 + 4 * f + g in s.rows]
+        s.A = sparse.block_diag([d + s.Dd for d in s.D1], format="csr"); s.A1 = sparse.block_diag(s.D1, format="csr"); s.A2 = sparse.block_diag(s.D2, format="csr")
+        s.table = None
         s.T = bg.T; ratio = 1.0 + float((c / x[None, :]).max())
         s.dt_max = cfl * 2.83 / (1.6 / s.h + 2.0 * ratio / s.h)
         s.nsteps = int(np.ceil(s.T / s.dt_max)); s.nsteps += s.nsteps % 2; s.dt = s.T / s.nsteps
@@ -363,33 +374,44 @@ class Grid:
         return (E.real @ s.hat.real - E.imag @ s.hat.imag).reshape(len(taus), 50, s.N)
 
     def rhs(s, co, U, W):
-        """U, W = Pi: (4, N, B); co (50, N)"""
-        N, B = U.shape[1], U.shape[2]
-        c = co[0]; k = co[1]; Bx = co[2:18].reshape(4, 4, N); C0 = co[18:34].reshape(4, 4, N); Bt = co[34:50].reshape(4, 4, N)
-        e1 = s.e1; E = c * e1 * e1; Ex = c * e1
-        D1U = np.empty_like(U); dU = np.empty_like(U); dW = np.empty_like(W); D2U = np.empty_like(U)
+        """U, W = Pi: (4 N, B) or (4, N, B); co indexed by the row numbers of coeffs()"""
+        shape = U.shape; N = s.N
+        U = U.reshape(4 * N, -1); W = W.reshape(4 * N, -1)
+        c = co[0]; k = co[1]; e1 = s.e1; E = c * e1 * e1; Ex = c * e1
+        D1U = s.A1 @ U
+        dU = -(s.A @ U); dW = -(s.A @ W)
+        src = s.A2 @ U
+        src -= D1U
+        part = [slice(f * N, (f + 1) * N) for f in range(4)]
+        for f, g, r in s.Bxs: src[part[f]] += co[r][:, None] * D1U[part[g]]
+        for f, g, r in s.C0s: src[part[f]] += co[r][:, None] * U[part[g]]
+        for f in range(4): src[part[f]] *= E[:, None]
+        for f, g, r in s.Bts: src[part[f]] += (Ex * co[r])[:, None] * W[part[g]]
         for f in range(4):
-            D1U[f] = s.D1[f] @ U[f]; D2U[f] = s.D2[f] @ U[f]
-        for f in range(4):
-            dU[f] = -D1U[f] + c[:, None] * W[f] - s.Dd @ U[f]
-            dW[f] = -(s.D1[f] @ W[f]) - s.Dd @ W[f] - k[:, None] * W[f]
-        src = D2U - D1U + np.einsum("fgx,gxb->fxb", Bx, D1U, optimize=True) + np.einsum("fgx,gxb->fxb", C0, U, optimize=True)
-        dW += E[None, :, None] * src + Ex[None, :, None] * np.einsum("fgx,gxb->fxb", Bt, W, optimize=True)
-        return dU, dW
+            dU[part[f]] += c[:, None] * W[part[f]]
+            dW[part[f]] += src[part[f]] - k[:, None] * W[part[f]]
+        return dU.reshape(shape), dW.reshape(shape)
 
-    def evolve(s, U, W, tau0=0.0, steps=None, chunk=64):
-        """RK4 over `steps` steps of size dt (default: one half echo)"""
-        h = s.dt; i = 0; steps = s.nsteps if steps is None else steps
-        while i < steps:
-            m = min(chunk, steps - i); taus = tau0 + h * (i + 0.5 * np.arange(2 * m + 1))
-            C = s.coeffs(taus)
-            for t in range(m):
-                a0, b0 = s.rhs(C[2 * t], U, W)
-                a1, b1 = s.rhs(C[2 * t + 1], U + 0.5 * h * a0, W + 0.5 * h * b0)
-                a2, b2 = s.rhs(C[2 * t + 1], U + 0.5 * h * a1, W + 0.5 * h * b1)
-                a3, b3 = s.rhs(C[2 * t + 2], U + h * a2, W + h * b2)
-                U = U + h / 6 * (a0 + 2 * a1 + 2 * a2 + a3); W = W + h / 6 * (b0 + 2 * b1 + 2 * b2 + b3)
-            i += m
+    def at(s, m):
+        """the coefficients at tau = m dt / 2, 0 <= m <= 2 nsteps, from a table made once"""
+        if s.table is None:
+            taus = 0.5 * s.dt * np.arange(2 * s.nsteps + 1)
+            s.table = np.empty((len(taus), len(s.rows), s.N))
+            for i in range(0, len(taus), 512):
+                E = np.exp(1j * s.bg.om * np.outer(taus[i:i + 512], s.kk))
+                s.table[i:i + 512] = (E.real @ s.hat_rows.real - E.imag @ s.hat_rows.imag).reshape(len(E), len(s.rows), s.N)
+        return dict(zip(s.rows, s.table[m]))
+
+    def evolve(s, U, W, start=0, steps=None):
+        """RK4 over `steps` steps of size dt from tau = start dt (default: one half echo)"""
+        h = s.dt; steps = s.nsteps - start if steps is None else steps
+        for t in range(start, start + steps):
+            c1 = s.at(2 * t + 1)
+            a0, b0 = s.rhs(s.at(2 * t), U, W)
+            a1, b1 = s.rhs(c1, U + 0.5 * h * a0, W + 0.5 * h * b0)
+            a2, b2 = s.rhs(c1, U + 0.5 * h * a1, W + 0.5 * h * b1)
+            a3, b3 = s.rhs(s.at(2 * t + 2), U + h * a2, W + h * b2)
+            U = U + h / 6 * (a0 + 2 * a1 + 2 * a2 + a3); W = W + h / 6 * (b0 + 2 * b1 + 2 * b2 + b3)
         return U, W
 
     def half_map(s, Z):
@@ -458,7 +480,7 @@ def constraint_sizes(g, vec, xlo=0.0, fractions=(0.0, 0.37)):
     done = 0
     for frac in fractions:
         upto = int(round(frac * g.nsteps))
-        U, W = g.evolve(U, W, tau0=done * g.dt, steps=upto - done); done = upto
+        U, W = g.evolve(U, W, start=done, steps=upto - done); done = upto
         tau = done * g.dt
         co = g.coeffs(np.array([tau]))[0]; c = co[0]
         v = {nm: interp_tau(g.bg, arr, tau) for nm, arr in g.v.items()}
