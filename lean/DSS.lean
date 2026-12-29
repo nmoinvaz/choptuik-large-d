@@ -260,3 +260,4 @@ import DSS.NKHypCurv5
 import DSS.NKHypCurv6
 import DSS.NKMajorantSlope
 import DSS.HookDefect
+import DSS.NKHypNodes3
