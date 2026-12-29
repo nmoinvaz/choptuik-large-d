@@ -194,6 +194,10 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
             }
             dumps.push((u, t));
         }
+        if !(omg.is_finite() && m.is_finite() && st.phi.iter().all(|x| x.is_finite())) {
+            verdict = "undecided_nan";
+            break;
+        }
         if omg >= p.bh {
             verdict = "black_hole";
             break;
