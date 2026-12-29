@@ -4,10 +4,11 @@ import DSS.ModeShiftModes
 import DSS.ModeShiftOnto
 import DSS.ModeShiftMult
 import DSS.ModeShiftSeries
+import DSS.ModeShiftSmooth
 
 /-!
 Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`,
-`DSS/ModeShiftOnto.lean` and `DSS/ModeShiftMult.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
+`DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean` and `DSS/ModeShiftSmooth.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
 proof/FORMAL.md rows 150 on). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanshift.lean
@@ -86,3 +87,6 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.ModeShift.Series.Back.series_onto
 #print axioms DSS.ModeShift.Series.Back.series_inj
 #print axioms DSS.ModeShift.Series.Back.series_multiplicity
+#print axioms DSS.ModeShift.Series.sm
+#print axioms DSS.ModeShift.Series.sm_deriv
+#print axioms DSS.ModeShift.Series.sm_dat

@@ -4,14 +4,15 @@ import DSS.ModeShiftModes
 import DSS.ModeShiftOnto
 import DSS.ModeShiftMult
 import DSS.ModeShiftSeries
+import DSS.ModeShiftSmooth
 
 /-!
-#1329: 71 mutated statements under the proof scripts of the true ones in `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`,
-`DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean` and `DSS/ModeShiftSeries.lean` (the shift theorem for growing modes,
+#1329: 74 mutated statements under the proof scripts of the true ones in `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`,
+`DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean` and `DSS/ModeShiftSmooth.lean` (the shift theorem for growing modes,
 proof/A_all_modes_shift.md; proof/FORMAL.md rows 150 on).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail_leanshift.lean     -- exit 1, with 83 errors
+    lake env lean review/MustFail_leanshift.lean     -- exit 1, with 86 errors
 
 It shows that those proof scripts do not close a false goal. Each mutation changes only the statement, as the
 `wrong_*` name says: `wrong_x` in namespace N breaks `N.x`. Made by copying the true theorems and changing one thing in
@@ -994,6 +995,36 @@ theorem wrong_series_multiplicity {ν : K} (O : b.ODE0 ν) (h1 : ν ≠ 2) (h2 :
   b.frame.multiplicity (b.z0_of O h1 h2) h1 k
 
 end Back
+
+end
+
+end DSS.ModeShift.Series
+
+
+-- ModeShiftSmooth
+
+
+namespace DSS.ModeShift.Series
+
+noncomputable section
+
+open Derivation
+open scoped ContDiff
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedSectionVars false
+
+
+theorem wrong_sm (f : smoothFns) : f.1 = 0 := f.2
+
+theorem wrong_sm_deriv (f : smoothFns) : deriv f.1 = 0 := (contDiff_infty_iff_deriv.1 (sm f)).2
+
+theorem wrong_sm_dat (f : smoothFns) (x : ℝ) : deriv f.1 x = 0 := (contDiff_infty_iff_deriv.1 (sm f)).1 x
+
+
+
+
+
 
 end
 
