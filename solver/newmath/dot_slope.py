@@ -251,17 +251,28 @@ def fits(es, y):
     return {P: la.lstsq(np.stack(la.fpow_columns(es, range(1, P + 1)), 1), y, cov=False).x for P in (3, 4)}
 
 
-def solves_allow(rates, sol, m, part, order, fit):
-    """how far the 4-term fit of a solve's a1 or a2 moves if every solved rate is off by its own change column: sum of |weight| times change (first order, the worst signs)"""
+def solved(rates, sol, m, part):
+    """(e, r - r at D = infinity, change) of the solves behind chain_finite_powers.csv, r = Re L, Im L or omega"""
     pts = [r for r in rates if int(r["solution"]) == sol and int(r["m"]) == m and r["keep"] == "1"]
     inf = [r for r in pts if r["D"] == "inf"][0]
     fin = [r for r in pts if r["D"] != "inf"]
-    es = np.array([1 / float(r["n"]) for r in fin])
-    y = np.array([float(r[part]) - float(inf[part]) for r in fin])
+    return (np.array([1 / float(r["n"]) for r in fin]), np.array([float(r[part]) - float(inf[part]) for r in fin]), np.array([float(r["change"]) for r in fin]))
+
+
+def held(es, y, a1):
+    """{3, 4: a2} from y - a1 e = a2 e^2 + ... with 3 and 4 terms: a1 is the derived one, so only the higher orders are fitted"""
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    import la
+    return {P: la.lstsq(np.stack(la.fpow_columns(es, range(2, P + 2)), 1), y - a1 * es, cov=False).x[0] for P in (3, 4)}
+
+
+def solves_allow(rates, sol, m, part, order, fit):
+    """how far the 4-term fit of a solve's a1 or a2 moves if every solved rate is off by its own change column: sum of |weight| times change (first order, the worst signs)"""
+    es, y, change = solved(rates, sol, m, part)
     w = np.array([fits(es, unit)[4][order - 1] for unit in np.eye(len(es))])
-    if not abs(w @ y - fit) <= 1e-3 * max(1.0, abs(fit)):
+    if not abs(w @ y - fit) <= max(1e-3 * abs(fit), 1e-3 if order == 1 else 0.06):      # chain_finite_powers.csv prints a2 to one decimal
         raise SystemExit(f"solution {sol} m {m} {part}: these points give a{order} = {w @ y:.4f}, chain_finite_powers.csv has {fit}")
-    return float(np.abs(w) @ [float(r["change"]) for r in fin])
+    return float(np.abs(w) @ change)
 
 
 def sol6_fits(d, inf):
@@ -289,15 +300,16 @@ def sol6_fits(d, inf):
             y = np.array([w - w0 if part == "omega" else (z[m].real - L0.real if part == "Re" else z[m].imag - L0.imag) for _, w, z in got])
             ok = ~np.isnan(y)
             c = fits(es[ok], y[ok])
-            out[m, part] = (c[4][0], abs(c[4][0] - c[3][0]), c[4][1], abs(c[4][1] - c[3][1]), int(ok.sum()))
+            out[m, part] = (c[4][0], abs(c[4][0] - c[3][0]), c[4][1], abs(c[4][1] - c[3][1]), int(ok.sum()), es[ok], y[ok])
     return out
 
 
 def compare():
     """a1 (or a2) of the tables against the fits.  Bar of a1: 0.1% of it, or the fit's spread where that is larger.  solves_allow is not part of the bar: it says what the solves'
-    own changes between blocks leave open"""
+    own changes between blocks leave open.  --order=2 has no bar for solutions 2 to 5 (their file has no spread of a2)"""
     order = int(OPT.get("order", 1))
     table = read("dot_slope.csv" if order == 1 else "dot_slope_second.csv")
+    T1 = {(int(r["solution"]), r["block"], int(r["m"])): r for r in read("dot_slope.csv")}
     T = {(int(r["solution"]), r["block"], int(r["m"])): r for r in table}
     powers = {(int(r["solution"]), int(r["m"]), r["component"]): r for r in read("chain_finite_powers.csv")}
     rates = read("chain_finite_rates.csv")
@@ -305,8 +317,7 @@ def compare():
     if "sol6" in OPT:
         inf = [(complex(float(r["L0_re"]), float(r["L0_im"])), float(T[6, "B", int(r["m"])].get("omega0", 0) or 0)) for r in table if r["solution"] == "6" and r["block"] == "B"]
         if order == 2:
-            first = {(int(r["solution"]), r["block"], int(r["m"])): r for r in read("dot_slope.csv")}
-            inf = [(L0, float(first[6, "B", m]["omega0"])) for m, (L0, _) in enumerate(inf)]
+            inf = [(L0, float(T1[6, "B", m]["omega0"])) for m, (L0, _) in enumerate(inf)]
         six = sol6_fits(OPT["sol6"], inf)
     bare = "_without_x1" if MUT == "nox1" else ""
     rows, bad = [], 0
@@ -332,11 +343,18 @@ def compare():
                 continue
             allow = f"{solves_allow(rates, sol, m, part, order, fit):.2e}" if (sol, m, part) in powers and part != "omega" else ""
             diff = mine - fit
+            more = []
+            if order == 2:                    # the same solves with a1 held at the table's value
+                one = T1[sol, "B", m]
+                a1 = float(one["omega1" if part == "omega" else f"a1_{part.lower()}"])
+                es, y = solved(rates, sol, m, part)[:2] if (sol, m, part) in powers else v[5:7]
+                c = held(es, y, a1)
+                more = [f"{c[4]:.3f}", f"{abs(c[4] - c[3]):.2e}"]
             bar = max(1e-3 * abs(mine), spread) if spread is not None else None
             ok = "" if bar is None else int(abs(diff) <= bar)
             bad += ok == 0
-            rows.append([sol, m, part, f"{mine:.6f}", f"{abs(mine - other):.1e}", f"{fit:.6f}", "" if spread is None else f"{spread:.2e}", f"{diff:+.2e}", f"{abs(diff / mine):.1e}", ok, n, src, allow])
-    head = ["solution", "m", "part", f"a{order}", "between_blocks", "fit", "fit_spread", "a_minus_fit", "relative", "within_bar", "points", "fit_from", "solves_allow"]
+            rows.append([sol, m, part, f"{mine:.6f}", f"{abs(mine - other):.1e}", f"{fit:.6f}", "" if spread is None else f"{spread:.2e}", f"{diff:+.2e}", f"{abs(diff / mine):.1e}", ok, n, src, allow, *more])
+    head = ["solution", "m", "part", f"a{order}", "between_blocks", "fit", "fit_spread", "a_minus_fit", "relative", "within_bar", "points", "fit_from", "solves_allow"] + (["a2_with_a1_held", "three_against_four"] if order == 2 else [])
     with open(OPT["csv"], "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n")
         w.writerow(head)
