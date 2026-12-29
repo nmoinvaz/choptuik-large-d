@@ -629,6 +629,45 @@ def cres_main(args, mutate=None):
     return ok
 
 
+def runs_of(files):
+    """the records of the jsonl files, grouped by (spec, N, file stem)"""
+    import json
+    groups = {}
+    for path in files:
+        stem = os.path.splitext(os.path.basename(path))[0]
+        for line in open(path):
+            r = json.loads(line)
+            groups.setdefault((r["spec"], r["N"], stem), []).append(r)
+    return {k: sorted(v, key=lambda r: r["p"]) for k, v in sorted(groups.items())}
+
+
+def table_main(args):
+    """near_null.py table solver/matter/data/near_null.csv RAWDIR/*.jsonl: one row per run (file, spec, N, p, verdict, u, mbh,
+    the zeros of f_r(0) joined by ';', and the label of each Delta: 2, 1 or -)"""
+    out = args[0]
+    with open(out, "w") as f:
+        f.write("file,spec,N,p,verdict,u,mbh,zeros,labels\n")
+        for (spec, N, stem), recs in runs_of(args[1:]).items():
+            for r in recs:
+                lab = "".join(t for _, t in label_periods(r["zeros"])) if len(r["zeros"]) >= 3 else ""
+                f.write("%s,%s,%d,%.17g,%s,%.10g,%.6g,%s,%s\n" % (stem, spec, N, r["p"], r["verdict"], r["u"], r.get("mbh", float("nan")),
+                                                           ";".join("%.10g" % z for z in r["zeros"]), lab))
+
+
+def summary_main(args):
+    """near_null.py summary RAWDIR/*.jsonl: per file the p range, the runs of each verdict, the changes of outcome and the
+    p of each (the midpoint of the two runs), and whether a run has the period sequence 2 then 1 1 (sequence_ok)"""
+    for (spec, N, stem), recs in runs_of(args).items():
+        ok = [r for r in recs if r["verdict"] in ("dispersed", "black_hole")]
+        kinds = {}
+        for r in recs:
+            kinds[r["verdict"]] = kinds.get(r["verdict"], 0) + 1
+        at = ["%.6g" % (0.5 * (a["p"] + b["p"])) for a, b in zip(ok, ok[1:]) if a["verdict"] != b["verdict"]]
+        seqs = [r["p"] for r in recs if len(r["zeros"]) >= 4 and sequence_ok(r["zeros"])]
+        print("%s %s N %d p %.6g..%.6g runs %d %s changes %d at %s sequence_ok runs %d" % (
+            stem, spec, N, recs[0]["p"], recs[-1]["p"], len(recs), kinds, changes(ok), at, len(seqs)))
+
+
 def one_run(maker, p, N, out, workdir, umax=30.0, nzero=60):
     """one cone run at strength p and N nodes per e-fold; appends its record to the jsonl file out"""
     import json
@@ -703,6 +742,12 @@ if __name__ == "__main__":
         sys.exit(0 if ok else 1)
     if args[:1] == ["cres"]:
         sys.exit(0 if cres_main(args[1:], mut) else 1)
+    if args[:1] == ["table"]:
+        table_main(args[1:])
+        sys.exit(0)
+    if args[:1] == ["summary"]:
+        summary_main(args[1:])
+        sys.exit(0)
     if args[:1] == ["val"]:
         val_main(args[1:])
         sys.exit(0)
