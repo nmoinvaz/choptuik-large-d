@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-67 discovery · 810 result · 115 negative · 130 correction · 8 retraction · 70 superseded
+67 discovery · 811 result · 115 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -80,6 +80,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1284"></a>F1284 | 2026-12-29 | Solution 1 at D = 3.5: twelve light rays that circle for ever at D 3.4 leave after 1.4 turns, and after 0.65 at D 3.8. With the echo averaged out, whether a ring is left at D 3.5 depends on the average: the first-order average of the ray equations has none, the means of a and alpha/a keep one. An echo's half period (1.71) is about one turn (1.78), so no average is accurate. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1283"></a>F1283 | 2026-12-29 | As D falls, the two lowest swinging growth rates of solutions 2 to 7, 9 and 10 run together, meet and part, at D 19.2, 25.7, 32.3, 39.0, 45.9, 52.9, 67.4 and 74.6. On the scale k/(D - 2) that is 0.116 to 0.138. Read from curves through solved D. Solution 8 is followed only to D 60.7, just before its meeting. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1282"></a>F1282 | 2026-12-29 | At D = infinity each growing rate of a solution is 2 above a rate of a weak field on it. The main steps are proved in Lean: the map between the two, its powers, and that it is one to one, onto and keeps multiplicity, on formal series. Assumed there: the equations at s = 0 can be solved. Not covered: convergence of the series. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1280"></a>F1280 | 2026-12-29 | Solutions 6, 8 and 11 are solved at lower D: 8.874015 at D 7.4, 6.030010 at D 11.6 and 4.028353 at D 20. Two sizes and a finer grid agree to 5e-8 or better, and each start test returns to its period. The one formula, fitted without them, is off by 0.064%, 0.016% and 0.005%. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
