@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="726" viewBox="0 0 1000 726" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="726" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The neighboring copies of the ring move each growth dot</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Solution 5 at infinite D. The echo repeats the ring above and below itself; each copy pulls or pushes the dots.</text>
+<text x="235.0" y="88.0" font-size="15" fill="#0b0b0b" text-anchor="middle" font-weight="700">The ring and its two nearest copies</text>
+<line x1="70.0" y1="102.0" x2="70.0" y2="622.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="637.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="161.7" y1="102.0" x2="161.7" y2="622.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="161.7" y="637.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="253.3" y1="102.0" x2="253.3" y2="622.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="253.3" y="637.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="345.0" y1="102.0" x2="345.0" y2="622.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="345.0" y="637.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="70.0" y1="528.3" x2="400.0" y2="528.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="532.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-10</text>
+<line x1="70.0" y1="362.0" x2="400.0" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="366.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="195.7" x2="400.0" y2="195.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="199.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="70.0" y1="622.0" x2="400.0" y2="622.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="102.0" x2="70.0" y2="622.0" stroke="#52514e" stroke-width="1"/>
+<text x="235.0" y="656.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth rate</text>
+<text x="32.9" y="362.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.9 362.0)">swing rate</text>
+<polyline fill="none" stroke="#52514e" stroke-opacity="0.75" stroke-width="2" points="320.5,266.7 270.8,248.1 221.9,229.8 174.5,211.5 161.7,191.8 174.5,172.1 221.9,153.9 270.8,135.5 320.5,116.9"/>
+<circle cx="320.5" cy="266.7" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="270.8" cy="248.1" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="221.9" cy="229.8" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="174.5" cy="211.5" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="161.7" cy="191.8" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="174.5" cy="172.1" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="221.9" cy="153.9" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="270.8" cy="135.5" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="320.5" cy="116.9" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<text x="88.3" y="195.8" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">copy</text>
+<polyline fill="none" stroke="#52514e" stroke-opacity="0.75" stroke-width="2" points="320.5,607.1 270.8,588.5 221.9,570.1 174.5,551.9 161.7,532.2 174.5,512.5 221.9,494.2 270.8,475.9 320.5,457.3"/>
+<circle cx="320.5" cy="607.1" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="270.8" cy="588.5" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="221.9" cy="570.1" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="174.5" cy="551.9" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="161.7" cy="532.2" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="174.5" cy="512.5" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="221.9" cy="494.2" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="270.8" cy="475.9" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<circle cx="320.5" cy="457.3" r="4" fill="#52514e" fill-opacity="0.75" stroke="#ffffff" stroke-width="1"/>
+<text x="88.3" y="536.2" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">copy</text>
+<polyline fill="none" stroke="#ec7627" stroke-opacity="1" stroke-width="2" points="320.5,436.9 270.8,418.3 221.9,399.9 174.5,381.7 161.7,362.0 174.5,342.3 221.9,324.1 270.8,305.7 320.5,287.1"/>
+<circle cx="320.5" cy="436.9" r="5" fill="#ec7627" fill-opacity="1" stroke="#ffffff" stroke-width="1"/>
+<circle cx="270.8" cy="418.3" r="5" fill="#ec7627" fill-opacity="1" stroke="#ffffff" stroke-width="1"/>
+<circle cx="221.9" cy="399.9" r="5" fill="#ec7627" fill-opacity="1" stroke="#ffffff" stroke-width="1"/>
+<circle cx="174.5" cy="381.7" r="5" fill="#ec7627" fill-opacity="1" stroke="#ffffff" stroke-width="1"/>
+<circle cx="161.7" cy="362.0" r="5" fill="#ec7627" fill-opacity="1" stroke="#ffffff" stroke-width="1"/>
+<circle cx="174.5" cy="342.3" r="5" fill="#ec7627" fill-opacity="1" stroke="#ffffff" stroke-width="1"/>
+<circle cx="221.9" cy="324.1" r="5" fill="#ec7627" fill-opacity="1" stroke="#ffffff" stroke-width="1"/>
+<circle cx="270.8" cy="305.7" r="5" fill="#ec7627" fill-opacity="1" stroke="#ffffff" stroke-width="1"/>
+<circle cx="320.5" cy="287.1" r="5" fill="#ec7627" fill-opacity="1" stroke="#ffffff" stroke-width="1"/>
+<path d="M174.5 342.3L94.2 309.3M102.2 309.0L94.2 309.3L99.7 315.1" fill="none" stroke="#2a78d6" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M174.5 342.3L250.9 376.0M242.9 376.1L250.9 376.0L245.6 370.1" fill="none" stroke="#2a78d6" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M221.9 324.1L147.1 286.6M155.1 286.9L147.1 286.6L152.2 292.8" fill="none" stroke="#2a78d6" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M221.9 324.1L297.7 362.9M289.7 362.4L297.7 362.9L292.7 356.6" fill="none" stroke="#2a78d6" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M270.8 305.7L215.2 261.6M223.0 263.6L215.2 261.6L218.9 268.7" fill="none" stroke="#2a78d6" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M270.8 305.7L330.7 351.7M322.9 349.8L330.7 351.7L326.9 344.6" fill="none" stroke="#2a78d6" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M320.5 287.1L299.4 234.9M305.1 240.4L299.4 234.9L299.1 242.9" fill="none" stroke="#2a78d6" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M320.5 287.1L348.9 341.9M342.6 336.9L348.9 341.9L348.4 333.9" fill="none" stroke="#2a78d6" stroke-width="2.4" stroke-linejoin="round"/>
+<text x="745.0" y="88.0" font-size="15" fill="#0b0b0b" text-anchor="middle" font-weight="700">What is left after the two pulls cancel</text>
+<rect x="520" y="124" width="205" height="205" fill="none" stroke="#e7e6e2" stroke-width="1.5"/>
+<text x="520.0" y="117.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">dot 1</text>
+<path d="M580.6 174.4L594.6 188.4M580.6 188.4L594.6 174.4" stroke="#0b0b0b" stroke-width="2.4"/>
+<path d="M587.6 181.4L562.9 206.0M565.8 198.6L562.9 206.0L570.4 203.2" fill="none" stroke="#2a78d6" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="574.9" cy="225.8" r="7" fill="#ec7627" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="770" y="124" width="205" height="205" fill="none" stroke="#e7e6e2" stroke-width="1.5"/>
+<text x="770.0" y="117.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">dot 2</text>
+<path d="M830.6 174.4L844.6 188.4M830.6 188.4L844.6 174.4" stroke="#0b0b0b" stroke-width="2.4"/>
+<path d="M837.6 181.4L845.1 229.9M840.8 223.2L845.1 229.9L847.2 222.2" fill="none" stroke="#2a78d6" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="859.5" cy="235.0" r="7" fill="#ec7627" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="520" y="391" width="205" height="205" fill="none" stroke="#e7e6e2" stroke-width="1.5"/>
+<text x="520.0" y="384.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">dot 3</text>
+<path d="M580.6 441.4L594.6 455.4M580.6 455.4L594.6 441.4" stroke="#0b0b0b" stroke-width="2.4"/>
+<path d="M587.6 448.4L615.2 517.8M609.5 512.2L615.2 517.8L615.6 509.8" fill="none" stroke="#2a78d6" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="625.1" cy="509.4" r="7" fill="#ec7627" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="770" y="391" width="205" height="205" fill="none" stroke="#e7e6e2" stroke-width="1.5"/>
+<text x="770.0" y="384.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">dot 4</text>
+<path d="M830.6 441.4L844.6 455.4M830.6 455.4L844.6 441.4" stroke="#0b0b0b" stroke-width="2.4"/>
+<path d="M837.6 448.4L885.5 538.3M879.2 533.4L885.5 538.3L885.0 530.3" fill="none" stroke="#2a78d6" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="887.1" cy="515.6" r="7" fill="#ec7627" stroke="#ffffff" stroke-width="1.5"/>
+<path d="M520.0 612.0L532.0 624.0M520.0 624.0L532.0 612.0" stroke="#0b0b0b" stroke-width="2.4"/>
+<text x="540.0" y="623.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">averaged tone, without the copies</text>
+<path d="M518.0 640.0L536.0 640.0M528.7 643.3L536.0 640.0L528.7 636.7" fill="none" stroke="#2a78d6" stroke-width="3" stroke-linejoin="round"/>
+<text x="544.0" y="645.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">pull of the two nearest copies, added up</text>
+<circle cx="526" cy="662" r="7" fill="#ec7627"/>
+<text x="540.0" y="667.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solved dot</text>
+<text x="975.0" y="667.0" font-size="12" fill="#52514e" text-anchor="end" font-weight="normal">each box is 0.34 wide</text>
+<text x="16.0" y="714.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">mode_copies.csv (second order in the echo, nothing fitted)</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="714" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

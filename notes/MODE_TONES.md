@@ -45,7 +45,8 @@ chain_high.csv for solutions 12 and 15 and the hand-unfolded dots of solution 10
 ## 2. Solved, averaged, corrected
 
 Miss = |lam'_solved − lam'_tone|. Dot 1 is the lowest dot above the front. Table: `mode_tones_table.csv`; solution 20
-has float64 solves for tones 10, 11, 13 to 19 only (`mode_tones_solved_20.csv`, entered by hand from them).
+has float64 solves for tones 10, 11, 13 to 19 only (`mode_tones_solved_20.csv`, the roots of `mode_field.py`'s
+float64 pencil, block J 210, M 79, whose lowest rates are not converged).
 
 | solution | dots | averaged miss | corrected miss | corrected, dot 1 | corrected, top dot |
 |---|---|---|---|---|---|
@@ -65,7 +66,8 @@ has float64 solves for tones 10, 11, 13 to 19 only (`mode_tones_solved_20.csv`, 
 
 The count of tones above the front one is k − 1 for every solution (*numerical evidence*, solutions 2 to 12 and 15; 20
 has 19 tones in `mode_tones_forecast_20.csv`). Solution 15's forecast CSV was written after its solved dots were stored
-in chain_high.csv, so it is not a blind test; solution 20's was committed before t5 scored it.
+in chain_high.csv, so it is not a blind test; solution 20's was committed before it was
+scored.
 
 Controls, each run as `mode_tones.py check --states=DIR --mutate=NAME` and each exiting 1 (plain: exit 0): `c1` and
 `half` (c0 = 1 or half the background gives no tones), `fold` (the unfolding rule off), `recur` (a wrong series
@@ -148,7 +150,31 @@ fitted to the count's invariant, not derived, and it says nothing about why the 
   dot 1 for k = 6, 10, 15, 20 (averaged tones, `mode_tones.py front` machinery): it falls by 8% and the miss grows
   five-fold, so the nearest pole does not explain it. Open.
 
-## 7. The front dot (L = 2 exactly)
+## 7. Which copy moves a dot
+
+The harmonic 2d of c couples a tone to the copy of the ring of dots shifted by 2dω in Im L. `mode_copies.py table`
+splits the second-order shift of each averaged tone by the copy it comes from (d = ±1, ±2, ±3; float64, solutions 2 to
+6). Its sums give the corrected tones of `mode_tones_table.csv`, made by the other program, to 7×10⁻⁷; with
+`--mutate=sign` or with too short a series (J 56 at solution 6) it exits 1. *Numerical evidence.*
+
+| solution | the two nearest copies explain | all six explain |
+|---|---|---|
+| 2 | 87% | 92% |
+| 3 | 77 to 79% | 87 to 88% |
+| 4 | 60 to 83% | 76 to 90% |
+| 5 | 50 to 82% | 70 to 91% |
+| 6 | 46 to 80% | 69 to 92% |
+
+"Explain" is 1 − |needed − pull|/|needed|, needed = the solved dot minus the averaged tone, lowest to highest over the
+dots. The pulls of the two nearest copies are nearly opposite, each 7 to 48 times larger than their
+sum (`mode_copies.svg`, solution 5). They cancel least at the top of the ring.
+
+Counted from the top, the needed shift is nearly the same vector for every solution (`mode_copies_vectors.svg`, from
+`mode_tones_table.csv`): 0.069 to 0.082 − (0.094 to 0.122)i
+at the top dot (solutions 2 to 12 and 15). It turns down the ring and spreads: 0.032 to 0.073 − (0.085 to 0.114)i at the
+second, −0.021 to 0.054 − (0.074 to 0.101)i at the fourth.
+
+## 8. The front dot (L = 2 exactly)
 
 The averaged front tone misses L = 2 by 0.261, 0.184 and 0.114 in lam' at k = 3, 6 and 10 (*numerical evidence*). Its
 conjugate twin, shifted by 2iω through c₂, is 0.088, 0.068 and 0.061 away. The one-tone second-order sum is wrong by 0.6
@@ -160,7 +186,8 @@ distance to L = 2 (0.26, 0.18, 0.11). The block treats only the twin: the other 
 sum are left in `rest`, and nothing shows the result is stable against them. So the miss falls by 39% at solution 6 and
 21% at 10, which is the size a mirror-twin coupling can give, and it rises at solution 3. Not settled.
 
-## 8. What is wrong or open in other notes
+## 9. The states
 
-Nothing found wrong. The files for the states of solutions 8 to 11 differ in their hashes from the `mode_field.csv`
-entries, and the M25 and M41 variants of the states were used.
+The first 16 digits of each state's sha256 are in the logs `tab/tK.log` of the raw-data repository's folder
+I1326-tones-dh170, and the states are in its `states/`. Those of solutions 8 to 11 are other files than the ones behind
+`mode_field.csv` (M 25 or M 41).
