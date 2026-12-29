@@ -14,7 +14,9 @@ in the powers of v (no matrix), so the terms can be switched one at a time; the 
     pull_strength.py switch SOL D STATE --reaction=DIR [--switch=none|lop_off|lop_dw --start=solved|test|RATE --J= --M= --csv= --mutate=sign]
                                                                     the first pair at finite D with mode_reaction.py's terms switched off; DIR is a checkout of wip/i1326-reaction,
                                                                     STATE a finite-D state (I1326-ninth-mm5/newton/nodes of choptuik-large-d-raw)
-STATE of slope and check is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
+    pull_strength.py waves STATE... [--csv=FILE] [--mutate=wave]    waves per echo outward from the center; pull_strength_waves.csv is written by
+                                                                    `pull_strength.py waves STATEDIR/n2.txt ... --csv=pull_strength_waves.csv`
+STATE of slope, waves and check is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
 import csv
 import os
 import re
@@ -386,6 +388,46 @@ def switch():
                 f"{abs(z - guess):.1e} off the prediction [{time.time() - t:.0f} s]")
 
 
+VS = (0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
+
+
+def waves():
+    """how many waves a D = infinity state has outward from the center: at v = u/(u + a), u = r^2/(n t^2), the sign changes of Y over one echo, and the size and phase of the
+    first harmonic.  Exit 1 unless every state has one wave per echo at every v, |Y1| falls with v and its phase moves by less than pi/2."""
+    rows, bad = [], 0
+    for path in ARGS[1:]:
+        with open(path, encoding="utf-8") as fh:
+            t = fh.read().split()
+        M, J, a, w = int(t[0]), int(t[1]), float(t[2]), float(t[3])
+        sol = int(re.search(r"\d+", os.path.basename(path)).group())
+        x = np.array(t[4:], float).reshape(J + 1, 2, (M + 1) // 2, 2)
+        c = x[:, 0, :, 0] + 1j * x[:, 0, :, 1]
+        th = 2 * np.pi * np.arange(512) / 512
+        phases, sizes, waves_ = [], [], []
+        for v in VS:
+            Y = (c * (v ** np.arange(J + 1))[:, None]).sum(0)
+            if MUT == "wave":
+                Y = Y * np.exp(2j * np.pi * 3 * v)                # a planted wave in v
+            y = 2 * (np.exp(1j * np.outer(th, np.arange(1, M + 1, 2))) @ Y).real
+            n = int(np.sum(np.diff(np.sign(np.r_[y, y[0]])) != 0))
+            tail = float(np.abs(c[-8:] * (v ** np.arange(J - 7, J + 1))[:, None]).max())
+            phases.append(np.angle(Y[0]))
+            sizes.append(abs(Y[0]))
+            waves_.append(n // 2)
+            rows.append([sol, f"{w:.8f}", v, f"{a * v / (1 - v):.6f}", n // 2, f"{np.abs(y).max() / w:.4f}", f"{abs(Y[0]) / w:.4f}", f"{abs(Y[1]) / w:.4f}", f"{np.angle(Y[0]):+.4f}", f"{tail / abs(Y[0]):.0e}"])
+        turn = float(np.ptp(np.unwrap(phases)))
+        ok = set(waves_) == {1} and bool(np.all(np.diff(sizes) < 0)) and turn < np.pi / 2
+        bad += not ok
+        say(f"  [{'ok' if ok else 'FAIL'}] solution {sol}: waves per echo {sorted(set(waves_))} on v 0..{VS[-1]} (u to {a * VS[-1] / (1 - VS[-1]):.3f}); |Y1|/omega {sizes[0] / w:.3f} -> {sizes[-1] / w:.3f}; phase of Y1 moves {turn:.3f} rad")
+    if OPT.get("csv"):
+        with open(OPT["csv"], "w", newline="") as fh:
+            wr = csv.writer(fh, lineterminator="\n")
+            wr.writerow(["solution", "omega", "v", "u", "waves_per_echo", "max_Y_over_omega", "Y1_over_omega", "Y3_over_omega", "Y1_phase", "tail_over_Y1"])
+            wr.writerows(sorted(rows, key=lambda r: (r[0], r[2])))
+    say("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
 def check():
     J, M = int(OPT.get("J", 40)), int(OPT.get("M", 13))
     bad = 0
@@ -427,6 +469,8 @@ if __name__ == "__main__":
         run_slope()
     elif cmd == "switch":
         switch()
+    elif cmd == "waves":
+        sys.exit(1 if waves() else 0)
     elif cmd == "check":
         sys.exit(1 if check() else 0)
     else:
