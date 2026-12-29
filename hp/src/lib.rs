@@ -28,7 +28,6 @@ pub mod lane;
 pub mod memprof;
 pub mod model;
 pub mod plan_auto;
-pub mod series_split;
 pub mod team;
 pub mod trace;
 

@@ -1372,6 +1372,9 @@ at D 225.13 moves Δ by −1.1×10⁻²⁰, so the rungs' lifts belong to the or
 
 ## The series' middle terms by fast exact products (#1034)
 
+`--series_split 1` and `2` now name one form. multidouble's `Middles` forms its middle terms, the long products by split
+2's method. The rest of this section describes the two forms as they were at the commits it names.
+
 `anm_run.py --series_split 2` forms the horizon series' middle terms (jet orders 1 ≤ l ≤ j − 1) as truncated
 u-products by a block-scaled exact FFT convolution (`hp/src/fastmul.rs`, PRs #1041, #1045, #1046; van der Hoeven 2008,
 the blocks of Arb's `arb_poly_mullow_block`). `--series_split 1` (#952) forms the same terms ahead of each order by
