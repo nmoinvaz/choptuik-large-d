@@ -2,9 +2,9 @@
 
 Status words as in [AGENTS.md](../AGENTS.md). This goes with [RING_WAVES.md](RING_WAVES.md), where waves of angular
 number l grow on solution 1 at D = 3.5 although no light ring was found there. Code `solver/newmath/wave_second.py`
-(its docstring has the commands), tables `wave_second_*.csv` and plot `plot_wave_second.py` beside it; logs and
-forecasts in the raw folder `I1335-d35two-mm5/` of choptuik-large-d-raw2. All float64, a test field on the fixed
-background.
+(its docstring has the commands), tables `wave_second_*.csv` and plot `plot_wave_second.py` beside it; section 6 uses
+`wave_lobes.py` and `plot_wave_lobes.py`, and section 7 `plot_wave_vector.py`. Logs and forecasts are in the raw
+folder `I1335-d35two-mm5/` of choptuik-large-d-raw2. All float64, linear waves on the fixed background.
 
 ## Verdict
 
@@ -12,7 +12,11 @@ background.
 
 - A second program gives the same rates: within 0.0011 of `ring_waves_rates.csv` at D = 3.4 and 3.5, l = 2 to 16.
 - Growth does not end at one D. It ends at D = 3.551, 3.540, 3.521 and 3.504 for l = 2, 4, 8 and 16.
-- The two light rings merge at D ≈ 3.46. These waves keep growing past that point, by less the larger l is.
+- The two light rings merge at D ≈ 3.46. These waves keep growing past that point, by less the larger l is: at l = 32,
+  64 and 128 growth ends at D = 3.491, 3.482 and 3.476. As far as l = 128 can tell, the end tends to the merge
+  (section 6).
+- The vector type of gravity's own waves stops growing between D = 3.478 and 3.524, below the test wave at every l
+  from 2 to 16 (section 7).
 - What leaves through the light cone, per unit energy, rises with D in every energy tried (section 3, section 5).
 - How much of the fall of 2 Re λ that accounts for depends on the energy. In the Kodama energy the input carries 19 to
   29% of the fall from D = 3.4 to 3.6, and in an energy without the volume factor 84 to 96%.
@@ -91,7 +95,8 @@ The last column is where an interpolation through the five rates changes sign (`
 interpolation degrees 1 to 4 is at most 0.0005.
 
 The larger l is, the closer that D is to the end of the rings. RING_WAVES.md has decay at D = 3.5 from l = 24, which
-fits the same order. That the end of growth tends to the end of the rings as l grows is a *conjecture*.
+fits the same order. That the end of growth tends to the end of the rings as l grows is a *conjecture*; section 6
+follows it to l = 128.
 
 ## 3. The energy balance
 
@@ -246,7 +251,89 @@ ln x + 4x, with fields W and Π ∓ ∂ₓW, RK4 in time and block Arnoldi on th
 stored states by a cubic in D. It shares the stored states and their reader with `wave_second.py`, and no
 discretization.
 
-[FORECASTS]
+The forecasts were written from l = 2 to 16, before l = 32 and up were computed (`wave_lobes_forecast.csv`). Both end at
+D = 3.4625, where the two rings merge.
 
-[RESULTS]
+| l | power: D_end − 3.4625 = 0.1681 (l + (n − 1)/2)^−0.498 | log law: √(D_end − 3.4625) ln l = 0.5675 |
+|---|---|---|
+| 32 | 3.4923 | 3.4893 |
+| 64 | 3.4836 | 3.4811 |
+| 128 | 3.4775 | 3.4762 |
 
+The power's two constants were fitted to l = 8 and 16, the log law's one to l = 16.
+
+| l | forecast: power | forecast: log | growth ends at D | above 3.4625 | power from l/2 to l | √(excess) ln l |
+|---|---|---|---|---|---|---|
+| 8 | (fitted) | | 3.52113 | 0.0586 | 0.42 | 0.504 |
+| 16 | (fitted) | (fitted) | 3.50436 | 0.0419 | 0.50 | 0.567 |
+| 32 | 3.4923 | 3.4893 | 3.49146 | 0.0290 | 0.54 | 0.590 |
+| 64 | 3.4836 | 3.4811 | 3.48221 | 0.0197 | 0.56 | 0.584 |
+| 128 | 3.4775 | 3.4762 | 3.47575 | 0.0133 | 0.58 | 0.559 |
+
+![The D where growth ends against the number of lobes across](../solver/newmath/ring_waves_lobes.svg)
+
+*Numerical evidence.* As far as l = 128 can tell, the end of growth does tend to the merge of the rings.
+
+- A power law through three successive ends, with its limit left free, gives 3.3823, 3.4510, 3.4593 and 3.4610 for the
+  threes ending at l = 16, 32, 64 and 128. The limit rises toward 3.4625. The merge itself is known to ±0.0012.
+- At l = 32 and 64 the computed ends lie between the two forecasts. At 128 the end is below both.
+- Neither law is exact. The power rises with l, and the log law's constant turns down after l = 32.
+- At these l the excess falls like a power of l, roughly l^(−0.6) at the last step, not like (ln l)⁻².
+- No finite l proves a limit.
+
+The checks (`wave_lobes_checks.csv`, `wave_lobes_zeros.csv`):
+
+- The ends change by at most 1.0×10⁻⁵ under more points and under half the inner edge x_in, against a bar of 5×10⁻⁵.
+- l = 8 and 16 give the polynomial program's 3.5212 and 3.5044 to within 0.0001.
+- A static solution of flat space holds to 4×10⁻¹⁰, and rates at l = 8 and 16 agree with section 2's to 4×10⁻⁵.
+- Between stored states c and a are interpolated in D. Leaving out the state at D = 3.475 moves Re λ by 1×10⁻³ at
+  l = 32, which is 6×10⁻⁵ in D.
+- The secant finds one sign change. At 0.002, 0.005 and 0.01 above each end, and at D = 3.5 where that is higher, the
+  leading rate is negative for l = 8 to 128 (`wave_lobes_above.csv`), so no other branch grows at those D.
+- Controls, each exit 1: `--mutate=mass`, `phase`, `edge`, `below`.
+
+A first run had x_in = 0.05 at l = 128. It passed the bar then set, 5×10⁻⁴, and gave 3.47621, which is 0.0005 too high:
+the rate at that D is −0.00002 there and −0.0227 at x_in from 0.0125 to 0.042. x_in is now 0.035 and the bar 5×10⁻⁵.
+Both were changed after seeing this.
+
+## 7. The vector type of gravity's own waves
+
+The vector type on the n-sphere, n = D − 2, has a master variable Ω. The scalar field gives it no source, and then
+(H. Kodama, A. Ishibashi and O. Seto, Phys. Rev. D 62, 064022 (2000),
+[arXiv:hep-th/0004160](https://arxiv.org/abs/hep-th/0004160), eqs. (35), (36) and (141))
+
+```math
+r^nD_aig(r^{-n}D^a\Omegaig)=rac{(l-1)(l+n)}{r^2}\,\Omega .
+```
+
+Put Ω = rⁿψ and use the background's r□r = (n − 1)(1 − (Dr)²). Then ψ obeys the test wave's equation with one more
+term, ∂τΠ gaining c n²(a² − 1)ψ/x². In the program, l²(a² − 1) in the g equation becomes (l² − n²)(a² − 1). `derive`
+checks this step with sympy (*checked symbolically*, taking the master equation as given; `--mutate=vector`, another
+eigenvalue: exit 1).
+
+ψ = rⁿ at l = n solves the equation exactly on any of these backgrounds, with rate −n. The program finds it to
+4.5×10⁻¹¹ at the four D (bar 1×10⁻⁶). With the term dropped (`--mutate=term`) it misses by 0.11 to 0.24, exit 1.
+
+Where growth ends (`wave_second_vector_ends.csv`; the rates of both kinds are in `wave_second_vector.csv`):
+
+| l | 2 | 3 | 4 | 6 | 8 | 12 | 16 |
+|---|---|---|---|---|---|---|---|
+| test wave | 3.5511 | 3.5462 | 3.5396 | 3.5288 | 3.5210 | 3.5108 | 3.5043 |
+| vector type | 3.4776 | 3.5166 | 3.5238 | 3.5221 | 3.5173 | 3.5093 | 3.5035 |
+
+![Where growth ends against l, for the test wave and the vector type](../solver/newmath/wave_second_vector.svg)
+
+*Numerical evidence.*
+
+- The vector type also keeps growing past the merge of the rings. Its lowest end, at l = 2, is 0.015 above 3.4625.
+- It stops below the test wave at every l tried. Its end is not monotone in l: it rises to l = 4 and then falls.
+- From l = 12 the two kinds are within 0.0015. The added term does not grow with l.
+- Each end is the zero of a cubic through the rates at D = 3.45, 3.475, 3.5 and 3.55. A parabola through three of them
+  differs by at most 0.0002. The test wave's end at l = 2 lies 0.0011 beyond the last D.
+- Rates move by at most 3×10⁻⁴ under a higher degree and half the step (bar 2×10⁻³).
+- At l = 2 one rough mode above the leading one is turned down at each D. Its last coefficients are above 10⁻² and its
+  frequency moves with the degree.
+
+**Not done:** l above 128; l above 16 and D outside 3.4 to 3.6 for the rates of section 2; a second program for the ends
+at l = 32 and up; an energy balance for the decaying ranks; a search for the rings from more starts than `rings` takes;
+the scalar type of gravity's own waves.
