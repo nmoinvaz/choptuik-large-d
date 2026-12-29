@@ -363,6 +363,13 @@ def compare():
         say(",".join(str(v) for v in r))
     if order == 1:
         say(f"{len(rows)} slopes, {bad} outside max(0.1%, the fit's spread), {sum(float(r[8]) <= 1e-3 for r in rows)} within 0.1%")
+    else:
+        for name, group in (("solutions 2 to 4", [r for r in rows if r[0] in (2, 3, 4)]), ("solution 6", [r for r in rows if r[0] == 6])):
+            big = [r for r in group if r[1] == 0 or r[2] == "Im"]
+            rest = [r for r in group if r not in big]
+            worst = lambda g, k: max(abs(float(r[k]) / float(r[3]) - 1) for r in g)
+            say(f"{name}: {len(group)} a2, {sum(abs(float(r[3]) - float(r[13])) <= float(r[14]) for r in group)} within the spread of the fit with a1 held; largest relative difference, "
+                f"front, omega and Im: held {worst(big, 13):.1e}, free {worst(big, 5):.1e}; Re of the pairs: held {worst(rest, 13):.1e}, free {worst(rest, 5):.1e}")
     return bad
 
 
