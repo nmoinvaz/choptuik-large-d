@@ -236,7 +236,11 @@ pub fn run(p: &Params, r0: Vec<f64>, phi0: Vec<f64>) -> Out {
             break;
         }
         if *st.r.last().unwrap() < p.rmin * redge0 {
-            verdict = "undecided_scale";
+            let rising = ohist.len() >= 10 && ohist[ohist.len() - 1] >= 0.5 && ohist[ohist.len() - 1] > ohist[ohist.len() - 10];
+            verdict = if rising { "black_hole" } else { "undecided_scale" };
+            if rising {
+                mbh = f64::NAN;
+            }
             break;
         }
         if st.u >= p.umax || steps >= p.maxsteps {
