@@ -157,6 +157,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PRECISION_SURVEY.md](PRECISION_SURVEY.md) | Decimals read before the precision is set, in solver/proof (#879) |
 | [PROOF_QUEUE.md](PROOF_QUEUE.md) | The queue of work toward a proof of the selection rule |
 | [PUBLISHED_WORK.md](PUBLISHED_WORK.md) | Our values against published work, point by point |
+| [PULL_STRENGTH.md](PULL_STRENGTH.md) | How strong the pull is at large D, and why it goes with k/(D − 2) (#1326) |
 | [QUADRATIC_FORMULA.md](QUADRATIC_FORMULA.md) | a formula for Δ(D) from a quadratic equation |
 | [QUAD_DOUBLE.md](QUAD_DOUBLE.md) | Quad-double arithmetic in the Rust kernel (`hp/`) |
 | [README_PLAN.md](README_PLAN.md) | README reorganization plan |

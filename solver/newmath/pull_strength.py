@@ -20,6 +20,8 @@ in the powers of v (no matrix), so the terms can be switched one at a time; the 
     pull_strength.py limit [--mutate=plant]                          pull_strength_limit.csv, the constant at z = 0 by fits and from the limit curve; exit 1 when the planted check fails
     pull_strength.py scaling [--mutate=power]                       the large-omega form of the equations, checked symbolically
     pull_strength.py collect CSV...                                 pull_strength_switch.csv from the CSVs of `switch` runs (--csv)
+    pull_strength.py curve [--mutate=other]                         pull_strength_curve.csv, pull_strength_curve_fits.csv, pull_strength_curve_meet.csv: S/S(infinity)
+                                                                    against (omega/omega_inf)^2 at the solved runs; exit 1 when it is not one curve
 STATE of slope, waves and check is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
 import csv
 import os
@@ -429,12 +431,17 @@ def write_here(name, head, rows):
         w.writerows(rows)
 
 
+SHORT = {(14, 120, 29)}                                       # 17 powers short of the state's 137: dS/dz -20.62 there, -18.90 at (137, 25)
+
+
 def table():
-    """one row per state from the largest block of pull_strength_terms.csv: dS/dz, the terms, alpha = -Im a1 / J with J of cone_law_J.csv, R = Im a1 / (Im L0 2 omega1/omega);
+    """pull_strength_dots.csv too, R of the higher pairs; one row per state from the largest block of pull_strength_terms.csv: dS/dz, the terms, alpha = -Im a1 / J with J of cone_law_J.csv, R = Im a1 / (Im L0 2 omega1/omega);
     block_change is the relative change of Im a1 from the next smaller block"""
     count = {int(r["solution"]): float(r["J"]) for r in read_here("cone_law_J.csv") if r["D"] == "inf"}
     blocks = {}
     for r in read_here("pull_strength_terms.csv"):
+        if (int(r["solution"]), int(r["J"]), int(r["M"])) in SHORT:
+            continue
         blocks.setdefault(int(r["solution"]), {}).setdefault((int(r["M"]), int(r["J"])), {})[r["term"]] = r
     rows = []
     for k, per in sorted(blocks.items()):
@@ -450,6 +457,10 @@ def table():
         rows.append([k, keys[-1][1], keys[-1][0], f"{w:.8f}", f"{count[k]:.6f}", f"{1 / w ** 2:.8f}", al["L0_re"], al["L0_im"], f"{a:.5f}", f"{2 * L0 * a / k:.5f}", f"{t['dw']:.5f}",
                      f"{t['uez'] + t['pz']:.5f}", f"{t['e2']:.5f}", f"{t['e3']:.5f}", f"{-a / count[k]:.5f}", f"{dln:.5f}", f"{a / (L0 * dln):.5f}", change])
     write_here("pull_strength.csv", THEAD, rows)
+    dln = {r[0]: float(r[15]) for r in rows}                   # R of every pair m of solutions 2 to 7, from dot_slope.csv's rates and slopes
+    dots = [[int(r["solution"]), int(r["m"]), r["L0_re"], r["L0_im"], r["a1_im"], f"{float(r['a1_im']) / (float(r['L0_im']) * dln[int(r['solution'])]):.5f}"]
+            for r in read_here("dot_slope.csv") if r["block"] == "B" and int(r["m"]) >= 1]
+    write_here("pull_strength_dots.csv", ["solution", "m", "L0_re", "L0_im", "a1_im", "R"], sorted(dots))
     for r in rows:
         say(f"  k {r[0]:2d} (J {r[1]}, M {r[2]}): dS/dz {r[9]:>10}  1/omega^2 {r[5]}  alpha {r[14]}  R {r[16]}  change {r[17]}")
 
@@ -525,6 +536,108 @@ def limit():
     b = [float(r[3]) for r in out if r[0] == "background_fit"]
     say(f"  background -dln omega^2/de / J: fits give {min(b):.3f} to {max(b):.3f}, the limit curve -c1/2 = {-c1 / 2:.3f}")
     say(f"  C = 2 c1 R over k >= 6: {2 * c1 * max(R):.3f} to {2 * c1 * min(R):.3f}, mean {2 * c1 * np.mean(R):.3f}")
+    return 0 if ok else 1
+
+
+def la():
+    """solver/proof/la.py, for the fits"""
+    sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+    import la as L
+    return L
+
+
+def periods(sol):
+    """(D, Delta) of solution sol from hp/data/solutions_all_D.csv, one row per D, the best one"""
+    out = {}
+    with open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv"), newline="") as h:
+        for r in csv.DictReader(h):
+            if int(r["solution"]) == sol and (r["best"] == "1" or float(r["D"]) not in out):
+                out[float(r["D"])] = float(r["Delta"])
+    return out
+
+
+def period_at(table, D):
+    """Delta at D: the stored row, or a cubic in 1/(D - 2) through the four nearest; the second value says which"""
+    near = sorted(table, key=lambda x: abs(x - D))
+    if abs(near[0] - D) < 2e-4:
+        return table[near[0]], "solved"
+    return float(np.polyval(la().polyfit([1 / (x - 2) for x in near[:4]], [table[x] for x in near[:4]], 3), 1 / (D - 2))), "interpolated"
+
+
+def finite_runs():
+    """one (k, D, S, source) per solution and D: pair_pull_rates.csv (solutions 5 to 9) and chain_finite_pairs.csv (2 to 4), the block whose known modes are off by least"""
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import pair_pull as Q
+    sys.argv = argv
+    best = {}
+    for r in Q.runs():
+        key = (r["k"], r["D"])
+        if key not in best or r["off"] < best[key][0]:
+            best[key] = (r["off"], r["S"], "pair_pull_rates.csv")
+    for r in read_here("chain_finite_pairs.csv"):
+        key, off = (int(r["solution"]), float(r["D"])), float(r["known_modes_off_by"])
+        if key not in best or off < best[key][0]:
+            best[key] = (off, float(r["sq"]), "chain_finite_pairs.csv")
+    return [(k, D, v[1], v[2]) for (k, D), v in sorted(best.items())]
+
+
+CHEAD = ["solution", "D", "source", "Delta", "Delta_from", "Delta_inf", "q", "z", "S", "S_inf", "S_over_S_inf", "one_minus_over_one_minus_q", "two_R"]
+Q_BAR = 0.007                                                 # rms of S/S_inf about a cubic in q - 1, solutions 5 to 9
+
+
+def curve_rows():
+    inf = {int(r["solution"]): float(r["Delta"]) for r in read_here("cone_law_J.csv") if r["D"] == "inf"}
+    d0 = {int(r["solution"]): r for r in read_here("pull_strength.csv")}
+    rows = []
+    for k, D, S, source in finite_runs():
+        Delta, how = period_at(periods(k), D)
+        q = (inf[k + 1 if MUT == "other" else k] / Delta) ** 2       # --mutate=other: the period at D = infinity of solution k + 1
+        S0 = float(d0[k]["L0_im"]) ** 2
+        rows.append(dict(solution=k, D=D, source=source, Delta=Delta, Delta_from=how, Delta_inf=inf[k], q=q, z=k / (D - 2), S=S, S_inf=S0, S_over_S_inf=S / S0,
+                         one_minus_over_one_minus_q=(1 - S / S0) / (1 - q), two_R=2 * float(d0[k]["R"])))
+    return rows
+
+
+def cubic(x, y):
+    A = np.array([[v ** p for p in range(4)] for v in x])
+    c = la().lstsq(A, np.array(y), cov=False).x
+    res = A @ c - np.array(y)
+    return c, float(np.sqrt(np.mean(res ** 2))), float(np.abs(res).max())
+
+
+def curve():
+    """pull_strength_curve.csv, S/S_inf against q = (omega/omega_inf)^2 at the solved runs, and pull_strength_curve_fits.csv, how near to one curve they lie in q and in
+    other variables; meetings, the q where S = 0 between the two solved runs around it.  Exit 1 when the cubic in q - 1 over solutions 5 to 9 is off by more than Q_BAR rms."""
+    rows = curve_rows()
+    var = {"q - 1": lambda r: r["q"] - 1, "z = k/(D - 2)": lambda r: r["z"], "1/(D - 2)": lambda r: 1 / (r["D"] - 2),
+           "omega^2/(D - 2)": lambda r: (2 * np.pi / r["Delta"]) ** 2 / (r["D"] - 2), "Delta/Delta_inf - 1": lambda r: r["Delta"] / r["Delta_inf"] - 1}
+    fits = []
+    for name, lo in (("q - 1", 5), ("z = k/(D - 2)", 5), ("Delta/Delta_inf - 1", 5), ("omega^2/(D - 2)", 5), ("1/(D - 2)", 5), ("q - 1", 2), ("z = k/(D - 2)", 2)):
+        sel = [r for r in rows if r["solution"] >= lo]
+        c, rms, worst = cubic([var[name](r) for r in sel], [r["S_over_S_inf"] for r in sel])
+        fits.append([name, lo, 9, len(sel), f"{rms:.5f}", f"{worst:.5f}", " ".join(f"{v:.5f}" for v in c)])
+    meet = []
+    for k in sorted({r["solution"] for r in rows}):
+        L = sorted((r for r in rows if r["solution"] == k), key=lambda r: r["D"])
+        for i in range(len(L) - 1):
+            a, b = L[i], L[i + 1]
+            if a["S"] < 0 <= b["S"]:
+                pts = L[max(i - 1, 0):i + 3]
+                c2 = la().polyfit([r["q"] for r in pts], [r["S_over_S_inf"] for r in pts], min(2, len(pts) - 1))
+                roots = [float(x.real) for x in np.roots(c2) if abs(x.imag) < 1e-12 and a["q"] <= x.real <= b["q"]]
+                lin = a["q"] + (b["q"] - a["q"]) * (-a["S"]) / (b["S"] - a["S"])
+                q0 = roots[0] if roots else lin
+                meet.append([k, f"{a['D']:g}", f"{b['D']:g}", f"{q0:.4f}", f"{lin:.4f}", f"{q0 ** -0.5:.4f}"])
+    if not MUT:
+        write_here("pull_strength_curve.csv", CHEAD, [[f"{r[h]:.8g}" if isinstance(r[h], float) else r[h] for h in CHEAD] for r in rows])
+        write_here("pull_strength_curve_fits.csv", ["variable", "k_from", "k_to", "runs", "rms", "largest", "coefficients"], fits)
+        write_here("pull_strength_curve_meet.csv", ["solution", "D_real", "D_swinging", "q_at_zero", "q_at_zero_line", "Delta_over_Delta_inf"], meet)
+    for f in fits:
+        say(f"  cubic in {f[0]:22s} k {f[1]} to {f[2]}: {f[3]} runs, rms {f[4]}, largest {f[5]}")
+    for m in meet:
+        say(f"  solution {m[0]}: S = 0 between D {m[1]} and {m[2]} at q = {m[3]} (line {m[4]}), Delta/Delta_inf = {m[5]}")
+    ok = float(fits[0][4]) <= Q_BAR
+    say(f"  [{'ok' if ok else 'FAIL'}] one curve in q over solutions 5 to 9: rms {fits[0][4]} <= {Q_BAR}")
     return 0 if ok else 1
 
 
@@ -655,6 +768,8 @@ if __name__ == "__main__":
         sys.exit(limit())
     elif cmd == "scaling":
         sys.exit(1 if scaling() else 0)
+    elif cmd == "curve":
+        sys.exit(curve())
     elif cmd == "waves":
         sys.exit(1 if waves() else 0)
     elif cmd == "check":
