@@ -5,7 +5,15 @@
                                                                choptuik-large-d-raw2: git clone git@github.com:nmoinvaz/choptuik-large-d-raw2, then
                                                                git archive origin/main I1326-finite-modes | tar -x -C SOMEWHERE), solver/inner_conv/data/
                                                                mode_finite.csv (rates) and mode_field.csv (D = infinity)
+    python3 solver/newmath/chain_finite.py compare            round 1 of the rule written before any comparison: models 0 to 5, splits A and B (chain_finite_compare.csv)
+    python3 solver/newmath/chain_finite.py compare2           round 2, written after round 1 (post hoc): models 6, 7, 9, 10 (chain_finite_compare2.csv)
+    python3 solver/newmath/chain_finite.py plant              planted truth for every model; --mutate=labels must make it exit 1
+    python3 solver/newmath/chain_finite.py powers             the power of 1/n of each rate between its two largest n (chain_finite_powers.csv)
+    python3 solver/newmath/chain_finite.py check              planted power recovery and the residual bar on the real rates; --mutate=swap must exit 1
+    python3 solver/newmath/chain_finite.py forecast 3:44 ...  forecast of solution:D from the models fitted on every row (chain_finite_forecast.csv)
+    python3 solver/newmath/chain_finite.py plot               chain_finite.svg and its numbers on stdout
 
+The script needs only float64 and solver/proof/la.py (no 80-bit longdouble).
 A rate L is one mode of the list of mode_finite.py, with L and 2 i omega + conj(L) one rate (the mirror Im L = omega).  Each solution at each D gives the
 real rate (m = 0) and k - 1 dots (m = 1 to k - 1) in the order of Im L, folded to Im L in [0, omega].  change is the largest difference of the dot between
 blocks A and B (mode_finite.csv), or the column `change` of mode_field.csv at D = infinity: the size of the error, as the task says; it is no bound.
