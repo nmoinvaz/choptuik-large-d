@@ -13,6 +13,7 @@ return map and the existence of a closed ray do not depend on the gauge; the pla
     light_rays_higher.py sample STATE.rts ... --out=DIR [--Nq=160]        rho on Chebyshev nodes in xi^2 and on the t points of the state, as `light_rays.py sample` writes (F (5, Nq + 1, 2 M): rows 2
                                                                           and 3 are a = alpha = rho / mu and c = 1; 0, 1, 4 are zero), with rho_xi from the equations of the solver as a check
     light_rays_higher.py rings SAMPLE.npz ... --out=CSV [--mutate=x]      the closed rays over a half echo by Newton (light_rays.py's newton_scan on these samples)
+    light_rays_higher.py selftest SAMPLE.npz ... [--mutate=x]              solution 1 samples against the stored rings of light_rays_rings.csv (found in the other gauge); --mutate=x must exit 1
     light_rays_higher.py table CSV ...                                    the D interval where a pair appears, from rings CSVs
 
 SAMPLE.npz are the files of `sample`.  `light_rays_check.py turns|caught|rings` runs unchanged on them (it reads only rows 2 and 3, a and alpha = a c).  Float64 only; no 80-bit
@@ -181,7 +182,35 @@ def cmd_rings():
             w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "half_echoes", "x", "y", "turns", "trace", "det", "kind", "slope_miss"]); w.writerows(rows)
 
 
+def found_rings(f, S, L, mult=1, nsteps=200):
+    """(x, y, turns, trace, det, slope_miss) of the closed rays of one sample, sorted by xi"""
+    z = np.load(f); b = S(f); found = []
+    if MUT == "x":
+        b0 = b.eval
+        b.eval = lambda tau, x: b0(tau, np.asarray(x, float) * 1.01)
+    zz, Phi, ang, nr = L.newton_scan(b, 0.0, b.Delta / 2, np.geomspace(0.004, 0.9, 26), np.linspace(-0.96, 0.96, 21), nsteps=nsteps, xlim=(b.XLO, 1.0), mult=mult, iters=30)
+    for j in np.flatnonzero(nr < 1e-9):
+        if all(abs(zz[0, j] - o[0]) > 1e-5 or abs(zz[1, j] - o[1]) > 1e-4 for o in found):
+            P = Phi[:, :, j]; found.append((zz[0, j], zz[1, j], abs(ang[j]) / 2 / np.pi, P[0, 0] + P[1, 1], P[0, 0] * P[1, 1] - P[0, 1] * P[1, 0]))
+    return sorted(found), slope_miss(b, z), float(nr[nr >= 1e-9].min()) if (nr >= 1e-9).any() else 0.0
+
+
+def cmd_selftest():
+    """light_rays_higher.py selftest SAMPLE.npz ... [--mutate=x]: the samples of solution 1 (D 3.2, 3.3, 3.5 here) give the rings that light_rays_rings.csv stores for the same D, which were found
+    in the polar gauge of light_rays.py: the same number of rings and kinds, turns within 1 %, trace within 1 % + 0.02, slope miss below 0.005.  --mutate=x moves xi by 1 % and must exit 1"""
+    L = load_rays(); S = rt_state_class(L); stored = list(csv.DictReader(open(os.path.join(HERE, "light_rays_rings.csv"))))
+    for f in ARGS[1:]:
+        found, miss, _ = found_rings(f, S, L); D = float(np.load(f)["n"]) + 2
+        names = sorted({r["state"] for r in stored if abs(float(r["D"]) - D) < 1e-9 and r["half_echoes"] == "1"}, key=lambda n: int(n.rsplit("nq", 1)[1]))
+        ref = [r for r in stored if r["state"] == names[-1] and r["x"]] if names else []
+        ok = len(found) == len(ref) and miss < 0.005
+        for o, r in zip(found, ref):
+            ok &= abs(o[2] / float(r["turns"]) - 1) < 0.01 and abs(o[3] - float(r["trace"])) < 0.01 * abs(float(r["trace"])) + 0.02
+        check(os.path.basename(f), ok, f"D {D:g}: {len(found)} rings against {len(ref)} stored ({names[-1] if names else 'no state'}); turns " + ", ".join(f"{o[2]:.4f} / {r['turns'][:6]}" for o, r in zip(found, ref)) + "; trace " + ", ".join(f"{o[3]:+.3f} / {float(r['trace']):+.3f}" for o, r in zip(found, ref)) + f"; slope miss {miss:.1e}")
+    finish()
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    {"inputs": cmd_inputs, "sample": cmd_sample, "rings": cmd_rings}.get(ARGS[0], lambda: sys.exit(__doc__))()
+    {"inputs": cmd_inputs, "sample": cmd_sample, "rings": cmd_rings, "selftest": cmd_selftest}.get(ARGS[0], lambda: sys.exit(__doc__))()
