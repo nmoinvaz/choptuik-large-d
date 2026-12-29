@@ -436,8 +436,7 @@ def cmd_check(args):
             def make(N, l=l):
                 w = flat_wave(l, 1.5, N)
                 if mut == "flat":
-                    ones = w.c
-                    w.c = lambda th: ones(th) * 1.001
+                    w.l = l + 0.001      # the damping of f and g, not the weight
                 return w
 
             got = modes_of(make, 100, 2)
