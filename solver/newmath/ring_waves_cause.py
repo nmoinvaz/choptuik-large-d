@@ -333,7 +333,7 @@ def tables():
         cells = [f"{t[(d, l, k)]:+.3f}" if (d, l, k) in t else "" for k in ("0", "2", "4", "10")]; real = f"{f(by[(d, l)]['re']):+.3f}" if (d, l) in by else ""; print(f"| {d:g} | {l} | " + " | ".join(cells) + f" | {real} |")
     for d, l in sorted({(k[0], k[1]) for k in t}):
         if (d, l, "10") in t and (d, l) in by: bad += abs(t[(d, l, "10")] - f(by[(d, l)]["re"])) > 1e-2 and (d, l, "all") in t
-    base = {(f(r["D"]), int(r["l"])): f(r["re"]) for r in csv.DictReader(open(os.path.join(OPTS.get("dir", HERE), "ring_waves_rates.csv"))) if r["rank"] == "1" and not r["mutate"] and f(r["D"]) in (3.5,)}
+    base = {(f(r["D"]), int(r["l"])): f(r["re"]) for r in csv.DictReader(open(os.path.join(OPTS.get("dir", HERE), "ring_waves_rates.csv"))) if r["rank"] == "1" and not r["mutate"]}
     realv = {k: f(v["re"]) for k, v in by.items()}; realv.update(base)
     def cross(vals):
         pts = sorted(vals.items())
@@ -380,6 +380,12 @@ def tables():
     L = load("leak"); print("\n### Rays inside after k half echoes (20000 rays) and the leak rates\n\n| D | after 1 | after 2 | after 3 | after 5 | K_1_2 | K_2_3 | K_3_5 | n/2 - K_2_3/2 |\n|---|---|---|---|---|---|---|---|---|")
     for r in sorted(L, key=lambda r: f(r["D"])): print(f"| {f(r['D']):g} | {r['after_1']} | {r['after_2']} | {r['after_3']} | {r['after_5']} | {f(r['K_1_2']):.4f} | {f(r['K_2_3']):.4f} | {f(r['K_3_5']):.4f}{' (bound)' if r['K_3_5_is_bound'] == '1' else ''} | {f(r['n']) / 2 - f(r['K_2_3']) / 2:+.4f} |")
     kb = {f(r["D"]): f(r["K_2_3"]) for r in L}
+    print("\n### Explanation (a): lambda = n / 2 - K_2_3 / 2 against the largest measured Re lambda over the l run\n\n| D | n / 2 - K_2_3 / 2 | largest measured Re lambda | at l | prediction - measured |\n|---|---|---|---|---|")
+    for r in sorted(L, key=lambda r: f(r["D"])):
+        d = f(r["D"]); ms = [(v, l) for (dd, l), v in realv.items() if dd == d]
+        if not ms: continue
+        v, l = max(ms); pr = f(r["n"]) / 2 - f(r["K_2_3"]) / 2; print(f"| {d:g} | {pr:+.4f} | {v:+.4f} | {l} | {pr - v:+.4f} |")
+    pa = sorted((f(r["D"]), f(r["n"]) / 2 - f(r["K_2_3"]) / 2) for r in L); print(f"\nThe prediction crosses 0 at D {cross(dict(pa)):.3f}.")
     print("\n### The window: the flux through x = 1 against the leak of light, l = 4, energy x^0 (the choice of K_2_3 was made after seeing the table)\n\n| D | 2 Re lambda | feed | -flux | K_2_3 | -flux / K_2_3 |\n|---|---|---|---|---|---|")
     for r in E:
         if int(r["p"]) != 0 or int(r["l"]) != 4: continue
