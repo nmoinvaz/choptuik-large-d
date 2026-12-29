@@ -512,9 +512,9 @@ def cmd_waves():
     with open(kw["out"], "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n"); w.writerow(["type", "D", "l", "rank_by_Re", "lambda_re", "lambda_im", "delta", "change", "reproduced"]); w.writerows(out)
     for ty in ("tensor", "vector"):
-        for D in sorted({k[1] for k in right if k[0] == ty}):
+        for D in sorted({k[1] for k in groups if k[0] == ty}, key=float):
             sel = {k[2]: v for k, v in right.items() if k[0] == ty and k[1] == D}; bad = {l: v[0] for l, v in sel.items() if abs(v[0]) > 0.5}
-            print(f"  {ty} D {D}: rightmost reproduced Re + l by l: " + ", ".join(f"{l}: {v[0]:+.3f}" for l, v in sorted(sel.items())))
+            print(f"  {ty} D {D}: l computed {sorted({k[2] for k in groups if k[0] == ty and k[1] == D})}; rightmost reproduced Re + l by l: " + (", ".join(f"{l}: {v[0]:+.3f}" for l, v in sorted(sel.items())) or "none"))
             check(f"{ty} D {D}: rightmost reproduced rate within 0.5 of -l", bool(sel) and not bad, f"{len(sel)} of the l values have a reproduced rate" + (f"; missed at l = {sorted(bad)}" if bad else ""))
     finish()
 
