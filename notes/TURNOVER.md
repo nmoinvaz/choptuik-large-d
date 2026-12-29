@@ -98,7 +98,9 @@ F-16x-4\;\approx\;\frac{F^2}{4}\,e^{-(V-1)F/2-c},\qquad (V-1)/2=0.099839 .
 
 The size is within 14% at F 150 and 12% at F 200 (bar 20%, `tail` exit 0) and ln(8/θ₀) − VF/2 tends to c = 0.5716 like c
 + 16/F (about); the misses are the O(1/F) terms in the exponent, which come from the change of a(L) across the
-transition (not derived here). `tail --mutate=c` and `--mutate=V` exit 1.
+transition (not derived here). `tail --mutate=c` and `--mutate=V` exit 1. The hand algebra and `limit_curve.py` share
+the two conditions and the function G; they differ in method (the small-θ form by hand, against a numerical solve of the
+full conditions), so this checks the algebra and not the conditions.
 
 **What this gives.** s = ½ + xF′/F, so with F = 16x + 4 + ε
 
