@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""pull_strength.py: the slope at D = infinity of the square S of the swing of the first pair of growth rates against z = k/(D - 2) (notes/PULL_STRENGTH.md, #1326).
+
+S = (Im L)^2, dS/dz = 2 Im L0 Im a1 / k with a1 = dL/de, e = 1/(D - 2) = z/k.  a1 is that of dot_slope.py, a1 = - <psi, A' v> / <psi, v>, split by the term of the equations
+that carries e (each with the background's own change that the term causes):
+    dw    e (1 + 2 delta) Z in W                uez   e u E Z in W              pz    e u Z^2 in Q
+    e2    2 e1 (1 + delta) E in the E equation  e3    e1 u E (Q/2 - E) in the E equation
+and each term into its explicit part (A at the fixed D = infinity solution) and its background part (x1 = dx/de).  The operator of the modes is applied to v by the recursion
+in the powers of v (no matrix), so the terms can be switched one at a time; the matrix is dot_slope.py's, for v and psi.  float64 only.
+
+    pull_strength.py slope STATE... [--J= --M=] [--csv=FILE]        a1 of the first pair and its terms, one row per state and term; pull_strength_terms.csv is written by
+                                                                    `pull_strength.py slope STATEDIR/n2.txt ... --J=80 --M=21 --csv=pull_strength_terms.csv`
+    pull_strength.py check STATE [--J= --M=] [--mutate=drop|recur|psi]   the recursion against dot_slope.py's matrix, the terms' sum against F_e and against a1; exit 1 when one fails
+STATE is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
+import csv
+import os
+import re
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+_argv = sys.argv
+sys.argv = sys.argv[:1]
+import dot_slope as D  # noqa: E402
+
+sys.argv = _argv
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+OPT = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
+MUT = OPT.get("mutate", "")
+D.MUT = ""                                                    # dot_slope.py reads the same command line
+TERMS = ("dw", "uez", "pz", "e2", "e3")
+H = 1e-4                                                      # step in e, and along x1
+say = D.say
+
+
+class Field:
+    """the linear operator of the modes and the residual of the background at one (x, e), with a weight on each term that carries e"""
+
+    def __init__(f, b, x, e, on):
+        J, M, a = b.J, b.M, b.a
+        L = f.L = M + 1
+        f.J, f.M, f.a, f.w, f.b = J, M, a, float(x[-1]), b
+        e1 = e / (1 - e)
+        f.ew, f.eu, f.ez = (e * on.get(t, 0) for t in ("dw", "uez", "pz"))
+        f.e2, f.e3 = (e1 * on.get(t, 0) for t in ("e2", "e3"))
+        N = 2 * L + 1
+        K = (M + 1) // 2
+        c = x[:-1].reshape(2, J + 1, K, 2)
+        c = c[..., 0] + 1j * c[..., 1]
+        Y, Z = (np.zeros((J + 2, N), complex) for _ in range(2))
+        for i in range(K):
+            m = 2 * i + 1
+            for A, part in ((Y, 0), (Z, 1)):
+                A[:J + 1, L + m] = c[part, :, i]
+                A[:J + 1, L - m] = np.conj(c[part, :, i])
+        f.Y, f.Z = Y[:J + 1], Z[:J + 1]
+        d = np.arange(-L, L + 1)[:, None] - np.arange(-L, L + 1)[None, :]
+        f.ok, f.idx = np.abs(d) <= L, np.clip(d + L, 0, 2 * L)
+        f.odd = np.abs(np.arange(-L, L + 1)) % 2 == 1
+        f.odd &= np.abs(np.arange(-L, L + 1)) <= M
+        f.background()
+
+    def toep(f, F):
+        """T[d, mu_out, mu_in] = F_d(mu_out - mu_in)"""
+        return np.where(f.ok, F[:, f.idx], 0)
+
+    @staticmethod
+    def conv(T, g, k, l0=0):
+        """sum over l0 <= d <= k of F_d g_(k - d); g may have trailing columns"""
+        return np.tensordot(T[l0:k + 1], g[:k - l0 + 1][::-1], axes=([0, 2], [0, 1]))
+
+    def background(f):
+        J, a, L = f.J, f.a, f.L
+        N = 2 * L + 1
+        Y, Z = f.Y, f.Z
+        TY, TZ = f.toep(Y), f.toep(Z)
+        uZZ = np.zeros((J + 1, N), complex)
+        acc = np.zeros(N, complex)
+        for k in range(J + 1):
+            uZZ[k] = a * acc
+            acc = acc + f.conv(TZ, Z, k)
+        E, X, c, uE, Q2 = (np.zeros((J + 1, N), complex) for _ in range(5))
+        c[0, L] = 1
+        cum = np.zeros(N, complex)
+        TuE, Tc = np.zeros((J + 1, N, N), complex), np.zeros((J + 1, N, N), complex)
+        Tc[0] = f.toep(c[:1])[0]
+        for k in range(J + 1):
+            q = (f.conv(TY, Y, k) + f.ez * uZZ[k]) / 2
+            uE[k] = a * cum
+            TuE[k] = f.toep(uE[k:k + 1])[0]
+            h = q.copy()
+            if k:
+                h = h + f.e3 * f.conv(TuE, X, k, 1) + 2 * f.e2 * (k - 1) * E[k - 1]
+            E[k] = h / (1 + 2 * f.e2 * (1 + k))
+            X[k] = q - E[k]
+            Q2[k] = q
+            cum = cum + E[k]
+            if k < J:
+                g = a * f.conv(Tc, E, k) / 2 + 2 * k * c[k]
+                if k > 1:
+                    g = g - (k - 1) * c[k - 1]
+                c[k + 1] = g / (k + 1)
+                Tc[k + 1] = f.toep(c[k + 1:k + 2])[0]
+        TE = f.toep(E)
+        W, B = np.zeros((J + 1, N), complex), np.zeros((J + 1, N), complex)
+        for k in range(J + 1):
+            z = Z[k] * (1 + f.ew * (1 + 2 * k))
+            if k:
+                z = z - 2 * k * f.ew * Z[k - 1] + 2 * f.ew * Z[k - 1]
+                z = z + f.eu * f.conv(TuE, Z, k, 1)
+            W[k] = z
+            v = f.conv(TE, Y, k) - 4 * k / a * Y[k]
+            if k < J:
+                v = v + 2 * (k + 1) / a * Y[k + 1]
+            if k > 1:
+                v = v + 2 * (k - 1) / a * Y[k - 1]
+            B[k] = v
+        f.E, f.c, f.uE, f.W, f.B, f.G = E, c, uE, W, B, Q2 - 2 * E
+        f.TY, f.TZ, f.TE, f.Tc, f.TuE, f.TG = TY, TZ, TE, Tc, TuE, f.toep(f.G)
+        f.TW, f.TB = f.toep(W), f.toep(B)
+
+    def residual(f):
+        """conv_v.ConvV.res: the two evolution equations divided by their diagonal, and the phase row (0 here)"""
+        J, L = f.J, f.L
+        mu = np.arange(-L, L + 1)
+        pos = np.where(f.odd & (mu > 0))[0]
+        R = np.zeros((2, J + 1, len(pos)), complex)
+        for k in range(J + 1):
+            for part, (A, F) in enumerate(((f.Y, f.W), (f.Z, f.B))):
+                la = part + 1 + 2 * k + 1j * mu[pos] * f.w
+                v = la * A[k, pos] - f.conv(f.Tc, F, k)[pos]
+                if k:
+                    v = v - 2 * (k - 1) * A[k - 1, pos]
+                R[part, k] = v / la
+        out = np.empty(f.b.cv(0.0).n + 1)
+        h = R.ravel()
+        out[:-1:2], out[1:-1:2], out[-1] = h.real, h.imag, 0.0
+        return out
+
+    def act(f, y, z):
+        """A (y, z) for y, z of shape (J + 1, M + 1): powers, odd harmonics -M..M"""
+        J, a, L = f.J, f.a, f.L
+        N = 2 * L + 1
+        mu = np.arange(-L, L + 1)
+        o = np.where(f.odd)[0]
+        ev = (mu % 2 == 0)
+        yy, zz = np.zeros((J + 1, N), complex), np.zeros((J + 1, N), complex)
+        yy[:, o], zz[:, o] = y, z
+        ks = np.arange(J + 1)
+        uz = np.zeros((J + 1, N), complex)
+        uz[1:] = a * np.cumsum(zz, 0)[:-1]
+        q = np.zeros((J + 1, N), complex)                     # variation of Q/2
+        for k in range(J + 1):
+            q[k] = (f.conv(f.TY, yy, k) + f.ez * f.conv(f.TZ, uz, k)) * ev
+        eps, gam = np.zeros((J + 1, N), complex), np.zeros((J + 1, N), complex)
+        Geps = np.zeros((J + 1, N), complex)
+        cum = np.zeros(N, complex)
+        for k in range(J + 1):
+            h = q[k] + f.e3 * f.conv(f.TuE, q, k) * ev
+            if k:
+                h = h + 2 * f.e2 * (k - 1) * eps[k - 1] + f.e3 * a * cum
+            eps[k] = h / (1 + 2 * f.e2 * (1 + k))
+            Geps[k] = f.conv(f.TG, eps, k) * ev                # (G eps)_k enters from k + 1 on: u (G eps)
+            cum = cum + Geps[k]
+        Tc = f.Tc
+        for k in range(J):
+            g = a * (f.conv(f.TE, gam, k) + f.conv(Tc, eps, k)) * ev / 2 + 2 * k * gam[k]
+            if k > 1:
+                g = g - (k - 1) * gam[k - 1]
+            gam[k + 1] = g / (k + 1)
+        ueps = np.zeros((J + 1, N), complex)
+        ueps[1:] = a * np.cumsum(eps, 0)[:-1]
+        uEz = np.zeros((J + 1, N), complex)
+        for k in range(J + 1):
+            uEz[k] = f.conv(f.TuE, zz, k)
+        dW = zz * (1 + f.ew * (1 + 2 * ks))[:, None]
+        dW[1:] += f.ew * (-2 * ks[1:] + 2)[:, None] * zz[:-1]
+        dW += f.eu * uEz
+        for k in range(J + 1):
+            dW[k] += f.eu * f.conv(f.TZ, ueps, k)
+        dB = np.zeros((J + 1, N), complex)
+        for k in range(J + 1):
+            v = -4 * k / a * yy[k]
+            if k < J:
+                v = v + 2 * (k + 1) / a * yy[k + 1]
+            if k > 1:
+                v = v + 2 * (k - 1) / a * yy[k - 1]
+            dB[k] = v + f.conv(f.TE, yy, k) + f.conv(f.TY, eps, k)
+        outs = []
+        for p, (vec, dF, TF) in enumerate(((yy, dW, f.TW), (zz, dB, f.TB))):
+            d = (p + 1 + 2 * ks)[:, None] + 1j * mu * f.w
+            out = d * vec
+            out[1:] -= 2 * (ks[1:] - 1)[:, None] * vec[:-1]
+            for k in range(J + 1):
+                out[k] -= f.conv(f.Tc, dF, k) + f.conv(TF, gam, k)
+            outs.append(out[:, o])
+        return outs
+
+    def apply(f, v):
+        n = (f.J + 1) * (f.M + 1)
+        y, z = f.act(v[:n].reshape(f.J + 1, -1), v[n:].reshape(f.J + 1, -1))
+        return np.concatenate([y.ravel(), z.ravel()])
+
+
+def diff1(fun, h=H):
+    return (8 * (fun(h) - fun(-h)) - (fun(2 * h) - fun(-2 * h))) / (12 * h)
+
+
+def names():
+    return [t for t in TERMS if not (MUT == "drop" and t == "e2")]
+
+
+class Slope:
+    """the first pair of one D = infinity state: v, psi, and per term F_e, x1 and a1"""
+
+    def __init__(s, path, J, M, guess=None):
+        t = time.time()
+        s.b = b = D.Back(path, J, M)
+        A = b.A(0.0, b.x0)
+        if guess is None:
+            guess = first_guess(b.sol)
+        L, v, psi = D.eigen(A, guess)
+        for _ in range(2):
+            L, v, psi = D.eigen(A, L)
+        if MUT == "psi":
+            psi = v.copy()
+        s.L, s.v, s.psi = L, v, psi
+        s.res = float(np.linalg.norm(A @ v + L * v))
+        s.den = np.vdot(psi, v)
+        s.A = A
+        s.t_eigen = time.time() - t
+        _, Jm = b.cv(0.0).res(b.x0, True)
+        cols, Fe = [], {}
+        for name in names():
+            Fe[name] = diff1(lambda e: Field(b, b.x0, e, {name: 1}).residual())
+            cols.append(Fe[name])
+        sol = np.linalg.solve(Jm, -np.array(cols).T)
+        s.Fe = Fe
+        s.x1 = {name: sol[:, i] for i, name in enumerate(names())}
+        s.terms = {}
+        for name in names():
+            explicit = diff1(lambda e: Field(b, b.x0, e, {name: 1}).apply(v))
+            back = diff1(lambda h: Field(b, b.x0 + h * s.x1[name], 0.0, {}).apply(v))
+            s.terms[name] = (-np.vdot(psi, explicit) / s.den, -np.vdot(psi, back) / s.den, s.x1[name][-1])
+        s.a1 = sum(u + w for u, w, _ in s.terms.values())
+
+
+def table_rows_known():
+    """the rows of the first pair in dot_slope.csv (block B) and dot_slope_blind_slopes.csv (block (100, 25))"""
+    out = {}
+    for name, keep in (("dot_slope.csv", lambda r: r["block"] == "B"), ("dot_slope_blind_slopes.csv", lambda r: r["J"] == "100")):
+        for r in D.read(name):
+            if r["m"] == "1" and keep(r):
+                out[int(r["solution"])] = (name, r)
+    return out
+
+
+def first_guess(k):
+    """the stored rate of the first pair, or 2 + 0.6/k + (1 + 0.6/k) i for solutions 9 and up"""
+    known = table_rows_known()
+    if k in known:
+        return complex(float(known[k][1]["L0_re"]), float(known[k][1]["L0_im"]))
+    return complex(2 + 0.6 / k, 1 + 0.6 / k)
+
+
+def slope_rows(path, J, M):
+    s = Slope(path, J, M)
+    b = s.b
+    rows = []
+    for name, (u, w, w1) in s.terms.items():
+        rows.append([b.sol, b.J, b.M, f"{b.a!r}", f"{b.omega:.10f}", f"{s.L.real:.9f}", f"{s.L.imag:.9f}", name, f"{u.real:.6f}", f"{u.imag:.6f}", f"{w.real:.6f}", f"{w.imag:.6f}",
+                     f"{w1:.6f}", f"{s.res:.1e}", b.sha])
+    a = s.a1
+    u = sum(v[0] for v in s.terms.values())
+    w = sum(v[1] for v in s.terms.values())
+    rows.append([b.sol, b.J, b.M, f"{b.a!r}", f"{b.omega:.10f}", f"{s.L.real:.9f}", f"{s.L.imag:.9f}", "all", f"{u.real:.6f}", f"{u.imag:.6f}", f"{w.real:.6f}", f"{w.imag:.6f}",
+                 f"{sum(v[2] for v in s.terms.values()):.6f}", f"{s.res:.1e}", b.sha])
+    say(f"solution {b.sol} (J {b.J} M {b.M}): L {s.L.real:.8f} {s.L.imag:+.8f}i  a1 {a.real:+.5f} {a.imag:+.5f}i  dS/dz {2 * s.L.imag * a.imag / b.sol:+.4f}  [eigen {s.t_eigen:.0f} s, residual {s.res:.0e}]")
+    for name, (u, w, _) in s.terms.items():
+        say(f"    {name:4s} explicit {u.imag:+10.4f}  background {w.imag:+10.4f}  sum {u.imag + w.imag:+10.4f} (Im a1)")
+    return rows
+
+
+HEAD = ["solution", "J", "M", "a", "omega0", "L0_re", "L0_im", "term", "explicit_re", "explicit_im", "background_re", "background_im", "omega1_of_term", "eig_residual", "state_sha256_16"]
+
+
+def run_slope():
+    old = []
+    out = OPT.get("csv")
+    if out and os.path.exists(out):
+        with open(out, newline="") as h:
+            old = list(csv.reader(h))[1:]
+    for path in ARGS[1:]:
+        t = time.time()
+        J, M = int(OPT.get("J", 80)), int(OPT.get("M", 21))
+        rows = slope_rows(path, J, M)
+        key = {(str(r[0]), str(r[1]), str(r[2])) for r in rows}
+        old = [r for r in old if (r[0], r[1], r[2]) not in key] + rows
+        if out:
+            with open(out, "w", newline="") as h:
+                w = csv.writer(h, lineterminator="\n")
+                w.writerow(HEAD)
+                w.writerows(sorted(old, key=lambda r: (int(r[0]), int(r[1]), int(r[2]))))
+        say(f"  [{time.time() - t:.0f} s]")
+
+
+def check():
+    J, M = int(OPT.get("J", 40)), int(OPT.get("M", 13))
+    bad = 0
+
+    def ck(name, ok, msg):
+        nonlocal bad
+        bad += not ok
+        say(f"  [{'ok' if ok else 'FAIL'}] {name}: {msg}")
+
+    path = ARGS[1]
+    b = D.Back(path, J, M)
+    rng = np.random.default_rng(5)
+    v = rng.standard_normal(2 * (b.J + 1) * (b.M + 1)) * 0.6 ** np.tile(np.repeat(np.arange(b.J + 1), b.M + 1), 2) + 0j
+    for e in (0.0, 0.01):
+        on = {t: 1 for t in TERMS}
+        f = Field(b, b.x0, e, on)
+        if MUT == "recur":
+            f.Tc = f.Tc * (1 + 1e-6)
+        mine, theirs = f.apply(v), b.A(e, b.x0) @ v
+        d = np.abs(mine - theirs).max() / np.abs(theirs).max()
+        ck(f"recursion against the matrix, e = {e}", d < 1e-9, f"largest relative difference {d:.1e} < 1e-9")
+    s = Slope(path, J, M)
+    whole = D.diff1(lambda e: b.cv(e).res(b.x0), H)
+    d = np.abs(sum(s.Fe.values()) - whole).max() / np.abs(whole).max()
+    ck("the terms' F_e add up to conv_v's", d < 1e-7, f"largest relative difference {d:.1e} < 1e-7")
+    x1 = b.x1()
+    md = [dict(v=s.v, psi=s.psi, L=s.L)]
+    want = D.slopes(b, md, x1)[0][0]
+    ck("the terms' a1 add up to dot_slope.py's", abs(s.a1 - want) < 1e-6 * abs(want), f"{s.a1:.6f} against {want:.6f}: relative {abs(s.a1 / want - 1):.1e} < 1e-6")
+    d1, _, _, _ = D.differences(b, md, x1, [want])
+    ck("a1 against the eigenvalues on solved backgrounds", abs(s.a1 - d1[0]) < 1e-5 * abs(d1[0]), f"{s.a1:.6f} against {d1[0]:.6f}: relative {abs(s.a1 / d1[0] - 1):.1e} < 1e-5")
+    say("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
+if __name__ == "__main__":
+    cmd = ARGS[0] if ARGS else ""
+    if cmd == "slope":
+        run_slope()
+    elif cmd == "check":
+        sys.exit(1 if check() else 0)
+    else:
+        sys.exit(__doc__)
