@@ -21,11 +21,16 @@ is ln|mu| / T for the larger eigenvalue mu of dP.  Float64 only.
     light_rays.py cone SAMPLE.npz.. --J=cone_law_J.csv [--out=CSV] [--mutate=k]   Lyapunov exponent of the radial ray on the cone against 1 - x
     light_rays.py nullcline SAMPLE.npz.. [--out=CSV]          sign of x'' where x' = 0 (a monotone argument that closes only for D >= 30)
     light_rays.py waves --grid=CSV,.. --out=CSV [--mutate=delta]   the rates of mode_wave_grid2.py `modes --all=1` against -l
+    light_rays.py rings SAMPLE.npz.. --out=CSV [--mult=1] [--nsteps=200]   the closed rays: x, y = x pi and turns, and the trace of the return map (between
+        -2 and 2: stable)
     light_rays.py plot --table=CSV --paths=CSV --out=SVG
 Files and the commands that write them (from the repository root; S = the folder of the stored states, BG = the folder `sample` writes, RAW = the raw-data folder):
     light_rays.py sample S/*.npz --out=BG --Nq=40            (Nq = 56 for the two states of light_rays_table_nq56.csv; one run is 70 to 250 s per state)
     light_rays.py table BG/*_nq40.npz --nhalf=24 --out=solver/newmath/light_rays_table.csv          (rows in the order of the arguments)
     light_rays.py table BG/d4hm_D4.0000_M96_nq56.npz BG/up_D10.0000_nq56.npz --nhalf=24 --out=solver/newmath/light_rays_table_nq56.csv
+    light_rays.py sample S/lift1231_D3*.npz --out=BG --Nq=400 --refine=20     (D = 3.8 and 3.5: Nq = 240; D = 4 to 6: 160)
+    light_rays.py rings BG/*_nq160.npz BG/*_nq240.npz BG/*_nq400.npz --out=solver/newmath/light_rays_rings.csv    (D = 4 to 3.2, from the top; one run per state is 30 to 80 s)
+    light_rays.py rings BG/lift1231_D3.4000_M192_nq{56,240,400}.npz BG/lift1231_D3.1000_M384_nq400.npz --out=solver/newmath/light_rays_rings_grid.csv    (the same ring on three grids)
     light_rays.py paths BG/d4hm_D4.0000_M96_nq40.npz BG/up_D10.0000_nq40.npz --out=solver/newmath/light_rays_paths.csv
     light_rays.py cone BG/*_nq40.npz --J=solver/newmath/cone_law_J.csv --out=solver/newmath/light_rays_cone.csv
     light_rays.py nullcline BG/*_nq40.npz --out=solver/newmath/light_rays_nullcline.csv
@@ -432,13 +437,13 @@ def cmd_table():
 
 
 def cmd_sample():
-    """light_rays.py sample STATE.npz --out=DIR [--Nq=40]: the background on Chebyshev nodes in x^2 and equally spaced tau, made with mode_wave_grid.py's sampler (the stored
+    """light_rays.py sample STATE.npz --out=DIR [--Nq=40] [--refine=1]: the background on Chebyshev nodes in x^2 and equally spaced tau, made with mode_wave_grid.py's sampler (the stored
     states' own series and integrator).  DIR/NAME_nqNN.npz holds F (5, Nq + 1, N) = p, m, a, c, g and omega, n."""
     sys.path.insert(0, os.path.join(HERE, "..", "inner_conv")); sys.argv = sys.argv[:1]
     import mode_wave_grid as W
     nq = int(kw.get("Nq", 40)); os.makedirs(kw["out"], exist_ok=True)
     for f in ARGS[1:]:
-        F, om, n = W.sample(f, nq); np.savez(os.path.join(kw["out"], f"{os.path.basename(f)[:-4]}_nq{nq}.npz"), F=F, om=om, n=n)
+        F, om, n = W.sample(f, nq, refine=int(kw.get("refine", 1))); assert np.isfinite(F).all(), "not finite: raise --refine"; np.savez(os.path.join(kw["out"], f"{os.path.basename(f)[:-4]}_nq{nq}.npz"), F=F, om=om, n=n)
 
 
 def cmd_paths():
@@ -485,6 +490,25 @@ def cmd_plot():
     svg.text(X2(3) - 10, Y2(lo) - 8, "D = 6 to 67.7: none", size=12, fill=G.INK, anchor="end")
     h = G.footnote(svg, ["light_rays.py; light_rays_table.csv, light_rays_paths.csv"], None, [], y2 + 310, "https://github.com/nmoinvaz/choptuik-large-d")
     open(kw["out"], "w").write(svg.finish(h)); print("wrote", kw["out"])
+
+
+def cmd_rings():
+    """light_rays.py rings STATE.npz ... --out=light_rays_rings.csv: every ray that comes back to the same x and direction after --mult half echoes, found by Newton from a
+    grid of starts at tau = 0.  slope_miss: how far the interpolated c breaks x c_x = (n - 1) c (a^2 - 1), x from 0.02 to 0.9.  The return map keeps areas (det = 1), so |trace| < 2 is a stable ring and |trace| > 2 an unstable one"""
+    import csv
+    mult, rows = int(kw.get("mult", 1)), []
+    for f in ARGS[1:]:
+        b = State(f); name = os.path.basename(f)[:-4]; found = []
+        z, Phi, ang, nr = newton_scan(b, 0.0, b.Delta / 2, np.geomspace(0.004, 0.9, 26), np.linspace(-0.96, 0.96, 21), nsteps=int(kw.get("nsteps", 200)), xlim=(b.XLO, 1.0), mult=mult, iters=30)
+        for j in np.flatnonzero(nr < 1e-9):
+            if all(abs(z[0, j] - o[0]) > 1e-5 or abs(z[1, j] - o[1]) > 1e-4 for o in found):
+                P = Phi[:, :, j]; found.append((z[0, j], z[1, j], abs(ang[j]) / 2 / np.pi, P[0, 0] + P[1, 1], P[0, 0] * P[1, 1] - P[0, 1] * P[1, 0]))
+        found.sort(); print(f"{name}: {len(found)} closed rays, best residual of the other starts {nr[nr >= 1e-9].min():.1e}", *(f"\n    x {o[0]:.6f} turns {o[2]:.4f} trace {o[3]:+.4f} {'stable' if abs(o[3]) < 2 else 'unstable'}" for o in found))
+        miss = max(b.spectral_cx_miss(t, np.array([0.02, 0.04, 0.06, 0.1, 0.2, 0.4, 0.7, 0.9])).max() for t in np.linspace(0, b.Delta / 2, 21)); print(f"    slope of the lapse: worst relative miss {miss:.1e}")
+        rows += [[name, f"{b.n + 2:.6g}", mult, *(f"{v:.9g}" for v in o), "stable" if abs(o[3]) < 2 else "unstable", f"{miss:.1e}"] for o in found] or [[name, f"{b.n + 2:.6g}", mult, "", "", "", "", "", "none", f"{miss:.1e}"]]
+    if "out" in kw:
+        with open(kw["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "half_echoes", "x", "y", "turns", "trace", "det", "kind", "slope_miss"]); w.writerows(rows)
 
 
 def cmd_cone():
@@ -555,6 +579,6 @@ def cmd_nullcline():
 
 
 if __name__ == "__main__":
-    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "sample": cmd_sample, "paths": cmd_paths, "cone": cmd_cone, "waves": cmd_waves, "nullcline": cmd_nullcline, "plot": cmd_plot}
+    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "sample": cmd_sample, "paths": cmd_paths, "rings": cmd_rings, "cone": cmd_cone, "waves": cmd_waves, "nullcline": cmd_nullcline, "plot": cmd_plot}
     if not ARGS or ARGS[0] not in cmds: sys.exit(__doc__)
     cmds[ARGS[0]]()
