@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-66 discovery · 800 result · 114 negative · 130 correction · 8 retraction · 70 superseded
+66 discovery · 802 result · 114 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -79,6 +79,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1273"></a>F1273 | 2026-12-29 | Solution 15's period at D 58.79, 53.97, 50.68 and 48 agrees with the one formula (E010) to 0.01%, at two of the four D outside its fit, while the period law is 0.47 to 0.73% high. None of the four is converged to 1e-6 in the harmonics: 57 are short by 6.5e-3 at D 48, and 69 to 81 still moves the period by 6e-5. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1272"></a>F1272 | 2026-12-29 | Echoing solution 110 at infinite D is solved: period 0.390708678795. Eight more harmonics move it by 2.1e-9 and 20 more powers by 3.3e-27; the phase of the center gives the number 110.002. The forecast stored before the solve, 0.390738, is 0.0075% high. It took 9.8 hours on 4 threads and 6.8 GB. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1271"></a>F1271 | 2026-12-29 | Continuing a stored solution to lower D on 60 powers of the series can settle on a state whose period is wrong by up to 7e-2 at D 28 (solution 3) while its residual looks small. Only the period against the table shows it, so mode_finite.py refuses a state whose period is more than 1e-6 off its row. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1268"></a>F1268 | 2026-12-29 | Solution 11's known rate 0 at Im = omega misses by 0.057 at the block (120, 43) in double-double arithmetic too, so the miss is the block's truncation and not float64's rounding, which is worth 6e-5 there. Float64 and double-double agree to 6e-10 on the growing rates of solutions 5 and 7. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1267"></a>F1267 | 2026-12-29 | What moves a growth dot off its averaged tone is mostly the two neighboring copies of its ring, one echo frequency pair above and below: they explain 46 to 87% of the shift in solutions 2 to 6, all six copies 69 to 92%. Their pulls are nearly opposite, each 7 to 48 times larger than what is left. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
