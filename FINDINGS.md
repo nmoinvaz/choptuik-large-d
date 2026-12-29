@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 789 result · 112 negative · 129 correction · 8 retraction · 70 superseded
+63 discovery · 790 result · 112 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1255"></a>F1255 | 2026-12-29 | Lean now proves that a box of dimensions holds a solution from the same curvature bound C that the all-harmonics program computes, no longer from a cruder one, and proves the case of infinite D from the program's tests (box_certificate_nodes3, certificate_inf_tests). No sorry, standard axioms. The numbers of a stored box are not yet put in. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1254"></a>F1254 | 2026-12-29 | Solutions 1, 2 and 3 have the top of Delta(D) at D 3.7557, 3.1924 and 3.0675. A solution leaves the common curve smoothly, and its gap is about 0.42 times the gap of the solution before. Stored forecasts from even steps: tops of 4, 5 and 6 at D 3.027, 3.013 and 3.008. A turn of a curve is neither seen nor excluded. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1253"></a>F1253 | 2026-12-29 | The period law's curve gets steeper and steeper but never passes 3/2: at many echoes per dimension Delta sqrt(n) = 16x + 4 plus an exponentially small term, x = solution number/(D - 2), so its steepness tends to 3/2 from below. Derived by hand from the law's two conditions; within 12 to 14% of the law's own numbers for that small term. | conditional | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1251"></a>F1251 | 2026-12-29 | At infinite D the weak test field on an echoing solution obeys an equation of heat type once the metric part is eliminated, so it has no light rays there. The known tie between a black hole's ringing and circling light does not carry over at infinite D as it stands. | checked symbolically | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -987,6 +988,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1256"></a>F1256 | 2026-12-29 | The all-harmonics program takes a box's curvature bound C as the largest over its sample points, but the theorem needs C at the box-wide norms. On box 5's 61 samples that value is 2.18% larger (0.70% on a planted case). The program's join step needs one more call; box 5 has not been joined again with it. | measured | Krawczyk certificates | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1208"></a>F1208 | 2026-12-28 | The wave at the Cauchy horizon from stored solutions of 41 to 57 harmonics was wrong, up to 1000 times too large, for solutions 7 to 11 at D = 67 and above, and three grids from one start agreed on it. With 97 and 113 harmonics at D = 96.5 its square agrees to 3e-10, 3e-8, 8e-6 and 7e-4 for solutions 8 to 11: waves of 8.23e-5 to 8.72e-5. | numerical evidence | numerics method | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1207"></a>F1207 | 2026-12-28 | Low-D walks of solutions 10 and 11 failed because the predicted start was cut at 1e-20 of its largest coefficient. States with four 64-bit parts are smooth to about 1e-40, so the cut was the error, and the weak directions magnify it. Kept to 1e-36, solution 11 returns to its known period at D = 24 within 3.7e-10, and solution 10 is solved at D = 20. | measured | numerics method | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1183"></a>F1183 | 2026-12-27 | A second reader checked the plan for a threshold theorem against its papers: 11 findings, none ends it. The papers show that corrected data exist, not that they are unique. At finite D it is open whether each counted mode is simple, so "exactly one direction" needs one more lemma. A missing estimate in the count's proof (the sum over harmonics) is now written out. | measured | literature | [#1334](https://github.com/nmoinvaz/choptuik-large-d/issues/1334) |
