@@ -211,22 +211,44 @@ Status: numerical evidence.
 **Points.** Solution 15 is walked down with the series solver (`ladder/`) from its states above D 53. **No point counts
 yet:** a point needs a step in J and a step in M, both below 10⁻⁶. `solver/inner_conv/highlow_points.py` writes those
 that count to `data/points_log_s15.csv` beside it (in the columns of the point logs of `hp/data`, with J in the column
-N; now empty), and every point, with its status and both predictions, to `data/highlow_compare_s15.csv`. Its command is
-in `data/csv_makers.csv`. `--selftest` classifies planted solves, and `--selftest --mutate=bar` exits 1.
+N; now empty), and every point, with its status and both predictions, to `data/highlow_compare_s15.csv`. Its commands
+are in `data/csv_makers.csv`. `--selftest` classifies planted solves; `--selftest --mutate=bar` and `--mutate=rate`
+exit 1.
 
 | D | x = 15/(D − 2) | Δ | M | J | status | law above by | E010 above by |
 |---:|---:|---:|---:|---:|---|---:|---:|
 | 58.7946 | 0.264 | 1.939614392402 | 57 | 1700 | J step only, 0 at 10⁻¹² | 0.475% | 0.010% |
-| 53.9674 | 0.289 | 2.045787270501 | 69 | 1700 | fails: M step +8.7×10⁻⁵ | 0.563% | −0.003% |
-| 50.6788 | 0.308 | 2.132656292236 | 57 | 1300 | unchecked | 0.569% | −0.077% |
+| 53.9674 | 0.289 | 2.045736707772 | 81 | 1300 | fails: M step −5.1×10⁻⁵ | 0.566% | 0.000% |
+| 50.6788 | 0.308 | 2.132656292236 | 57 | 1300 | unchecked: do not use | 0.569% | −0.077% |
 | 48 | 0.326 | 2.210148344302 | 69 | 1300 | fails: M step −6.5×10⁻³ | 0.731% | 0.008% |
 
-- **M 57 is too few harmonics below D 54.** M 69 moves Δ by +8.7×10⁻⁵ at D 53.97 and by −6.5×10⁻³ at D 48. J 1300 and
-  1700 at M 57 agree to 10⁻¹² and 4×10⁻⁶ there, so a J step alone would have passed the first. Do not use the D 50.68
-  row: it is at M 57. D 58.7946 has no M step.
-- **So far E010 is closer than the law.** At D 48 the M 69 value is 0.008% from E010 and 0.73% below the law. E010 was
-  fitted on solution 15 down to D 53.97, with the J 1000 value there (2.0456165727), so only D 48 of these tests it.
-  That value is not converged to 10⁻⁶, but the law's miss there is more than twice the last M step.
+**Harmonics.** Do not use an M 57 point of solution 15 below D 54 (x above 0.29). A step in J does not see the error:
+J 1300 and 1700 at M 57 agree to 10⁻¹² at D 53.97 and to 4×10⁻⁶ at D 48. Every change with M in the series solves of
+solutions 15 and 20 (`data/highlow_harmonics.csv`, at one J except in the last row):
+
+| solution | D | x = k/(D − 2) | M | change of Δ |
+|---:|---:|---:|---|---:|
+| 15 | 302 | 0.05 | 41 → 57 | −4×10⁻⁷ |
+| 15 | 152 | 0.10 | 41 → 57 | −7×10⁻⁶ |
+| 15 | 53.97 | 0.29 | 57 → 69 | +8.7×10⁻⁵ |
+| 15 | 53.97 | 0.29 | 69 → 81 | −5.1×10⁻⁵ |
+| 15 | 48 | 0.33 | 57 → 69 | −6.5×10⁻³ |
+| 20 | 402 | 0.05 | 41 → 57 | +5×10⁻⁶ |
+| 20 | 202 | 0.10 | 41 → 57 | +1.9×10⁻⁵ |
+| 20 | 102 | 0.20 | 57 → 65, J 800 → 900 | −2×10⁻⁶ |
+
+- The count needed grows steeply with x, and at one x it grows with k (41 → 57 at x = 0.05 and 0.10: larger at 20
+  than at 15).
+- At x = 0.29 the changes alternate and shrink slowly. If they keep shrinking by the same factor, 0.58 per 12 harmonics,
+  a step of 12 first falls below 10⁻⁶ at M 177. That is an extrapolation from two changes, not a solve.
+- No law of the needed count against x is fitted: only that one D has two changes.
+
+**Law and E010.**
+
+- At D 53.97, M 57, 69 and 81 give 2.045700, 2.045787 and 2.045737, so Δ is known to about 10⁻⁴. E010 is within 0.003%
+  of all three, and the law is 0.57% high. At D 48 the M 69 value is 0.008% from E010 and 0.73% below the law.
+- E010 was fitted on solution 15 down to D 53.97, with the J 1000 value there (2.0456165727), so of these only D 48
+  tests it. So far E010 is right to 0.01% and the law is not: its miss is more than twice the last M step at D 48.
 - The steepness −d ln Δ / d ln(D − 2) between D 58.79 and 53.97 is 0.600. The law gives 0.610, E010 0.599, and the limit
   curve (`data/limit_curve.csv`, the k → ∞ curve) 0.555.
 - Law: `solver/inner_conv/limit_next.py forecast 15 D...`. E010: `solver/newmath/period_every.py 15 D E010` of branch
@@ -251,7 +273,7 @@ directions of this note had been used up to about 35. Six runs from the M 57 ser
   singular value (4×10² to 8×10⁶ times).
 - The start itself is not the trouble. The cone function made from the series by `log_colloc.cone()` was off by about
   2×10⁻⁵; iterating it alone against the collocation brings its residual to 3×10⁻¹⁵. From that start the first Newton
-  step on 2×40+48 gives 2.0456989828, 5×10⁻⁷ from the series, and the second step leaves.
+  step on 2×40+48 gives 2.0456989828, 1.1×10⁻⁶ below the M 57 series, and the second step leaves.
 - Control: the same start of solution 9 at D 22 stays put. Three Newton steps move Δ by 3×10⁻⁶, the last of size
   2×10⁻⁵. It was not run to convergence.
 - Logs, grids and the iteration script: folder `I1326-highlow-mm5` of choptuik-large-d-raw2.
