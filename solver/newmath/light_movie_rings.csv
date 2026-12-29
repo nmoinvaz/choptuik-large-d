@@ -1,0 +1,35 @@
+D,background,x,y,growth,swing,kind,slope_miss
+3.4,averaged,0.050804,-0.647896,-0.0000,2.1031,stable,5.0e-06
+3.4,averaged,0.085884,-0.883737,1.7651,0.0000,unstable,5.0e-06
+3.4,averaged_lapse,0.057166,-0.755417,-0.0000,1.6388,stable,5.0e-06
+3.4,averaged_lapse,0.093606,-0.937392,1.4162,0.0000,unstable,5.0e-06
+3.4,formula_slope,0.048506,-0.618268,0.0175,2.4363,spiral out,5.0e-06
+3.4,formula_slope,0.097968,-0.888829,1.9202,0.0000,unstable,5.0e-06
+3.45,averaged,0.060756,-0.678718,0.0000,1.7592,stable,7.7e-07
+3.45,averaged,0.089902,-0.852145,1.5371,0.0000,unstable,7.7e-07
+3.45,averaged_lapse,0.069787,-0.795903,-0.0000,1.2574,stable,7.7e-07
+3.45,averaged_lapse,0.095589,-0.910857,1.1345,0.0000,unstable,7.7e-07
+3.45,formula_slope,0.056485,-0.634612,0.0229,2.2223,spiral out,7.7e-07
+3.45,formula_slope,0.104710,-0.870542,1.7870,0.0000,unstable,7.7e-07
+3.475,averaged,0.066686,-0.697328,-0.0000,1.5345,stable,2.4e-07
+3.475,averaged,0.090879,-0.833577,1.3770,0.0000,unstable,2.4e-07
+3.475,averaged_lapse,0.078621,-0.824152,0.0000,0.9188,stable,2.4e-07
+3.475,averaged_lapse,0.093930,-0.888994,0.8646,0.0000,unstable,2.4e-07
+3.475,formula_slope,0.060781,-0.643192,0.0255,2.1094,spiral out,2.4e-07
+3.475,formula_slope,0.107678,-0.861465,1.7185,0.0000,unstable,2.4e-07
+3.5,averaged,0.074013,-0.721752,0.0000,1.2048,stable,4.4e-05
+3.5,averaged,0.090403,-0.809426,1.1221,0.0000,unstable,4.4e-05
+3.5,averaged_lapse,,,,,none,4.4e-05
+3.5,formula_slope,0.065325,-0.652227,0.0279,1.9902,spiral out,4.4e-05
+3.5,formula_slope,0.110330,-0.852194,1.6467,0.0000,unstable,4.4e-05
+3.55,averaged,,,,,none,1.3e-05
+3.55,averaged_lapse,,,,,none,1.3e-05
+3.55,formula_slope,0.075388,-0.672503,0.0327,1.7205,spiral out,1.3e-05
+3.55,formula_slope,0.114447,-0.832102,1.4816,0.0000,unstable,1.3e-05
+3.6,averaged,,,,,none,4.3e-06
+3.6,averaged_lapse,,,,,none,4.3e-06
+3.6,formula_slope,0.087640,-0.698753,0.0373,1.3571,spiral out,4.3e-06
+3.6,formula_slope,0.116081,-0.806731,1.2418,0.0000,unstable,4.3e-06
+3.8,averaged,,,,,none,1.3e-08
+3.8,averaged_lapse,,,,,none,1.3e-08
+3.8,formula_slope,,,,,none,1.3e-08
