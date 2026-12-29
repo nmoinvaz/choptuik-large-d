@@ -11,7 +11,8 @@ lower block triangular but for the one upper diagonal of y_v.  The state is resc
 The background E, c is built with the truncation of the state's own solve, |mu| <= M_state + 1, as conv_v.py does.  lam and lam + 2 i omega are one mode.
 
     mode_finite.py check STATE [--mutate=lam_y|lam_z|dc|jac]    the operator against conv_v.py's Jacobian, the scaling, the two known modes as vectors; exit 1 when one fails
-    mode_finite.py spectrum STATE --J= --M= --out=DIR [--s=] [--line=-0.1] [--top=1.05] [--mutate=...]     the list of eigenvalues, known modes, scalings; DIR/NAME.json
+    mode_finite.py spectrum STATE --J= --M= --out=DIR [--s=] [--line=-0.1] [--top=1.05] [--mutate=...]     the list of eigenvalues, known modes, scalings; DIR/NAME.json; exit 2 for a state
+                                                                              whose Delta is more than 1e-6 from its series row of hp/data/solutions_all_D.csv, or has none (--nocheck skips this; --mutate=period plants one)
     mode_finite.py spectrum ... --walk=0.25[,0.125] [--mutate=drop|nodivide]    also the winding of det(A + lam) round the rectangle, against the list's length; drop shortens the list by one and must
                                                                               exit 1, nodivide leaves the outer eigenvalues in the determinant and must give the same winding
     mode_finite.py batch INDIR DIR --solutions=3,2 [--only=D,...] [--JA=60 --JB=60 --MA=99 --MB=M-4 --noC --walkA=0.25,0.125 --fracB=0.7 --bigJ]     spectrum at blocks A (J 60, the state's M, winding at two step sizes), B (J 60, M - 4, winding), C (the other stored state)
@@ -220,10 +221,9 @@ def state_check(st, J):
     from conv_v import ConvV
     cv = ConvV(st.M, st.J, st.a, st.e); r = cv.res(st.conv_v_x())[:cv.n].reshape(2, st.J + 1, cv.K, 2); m = np.maximum.accumulate(np.abs(st.x).max(axis=(1, 2, 3)))
     rr = np.abs(r).max(axis=(0, 2, 3))[:J] / m[1:J + 1]; table = None
-    if st.D != np.inf:
-        import csv
-        for row in csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv"))):
-            if row["method"] == "series" and int(row["solution"]) == st.sol and abs(float(row["D"]) - st.D) <= 1e-9 * st.D: table = float(row["Delta"])
+    import csv
+    for row in csv.DictReader(open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv"))):
+        if row["method"] == "series" and int(row["solution"]) == st.sol and (float(row["D"]) == st.D or st.D != np.inf and abs(float(row["D"]) - st.D) <= 1e-9 * st.D): table = float(row["Delta"])
     dd = None if table is None else abs(table - 2 * np.pi / st.w)
     return float(rr.max()), dd
 
