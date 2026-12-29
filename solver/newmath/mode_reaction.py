@@ -141,36 +141,74 @@ def sigma_min(N):
     return sl.svdvals(N, check_finite=False)[-1]
 
 
-def root_near(rx, lt, scale=1.0, tol=1e-9, it=8, verbose=True):
-    """a root of N(lt) = 0 by the first-order pencil N(l0) + d N'(l0): the eigenvalue d of least size"""
-    l0 = lt
+def root_near(rx, lt, scale=1.0, tol=1e-9, it=12, h=1e-5, seed=0, verbose=True):
+    """a root of N(lt) = 0 near lt by Ruhe's nonlinear inverse iteration: y = N(l)^-1 N'(l) x, l <- l - x'x / x'y"""
+    l0 = complex(lt)
+    n = rx.parts(l0, scale)["N"].shape[0]
+    x = np.random.default_rng(seed).standard_normal(n) + 0j
+    x /= np.linalg.norm(x)
     for k in range(it):
-        h = 1e-4
-        Np = rx.parts(l0 + h, scale)["N"]
-        Nm = rx.parts(l0 - h, scale)["N"]
         N0 = rx.parts(l0, scale)["N"]
-        d = (Np - Nm) / (2 * h)
-        ev = sl.eigvals(N0, -d, check_finite=False)
-        ev = ev[np.isfinite(ev)]
-        step = ev[np.argmin(np.abs(ev))]
+        d = (rx.parts(l0 + h, scale)["N"] - rx.parts(l0 - h, scale)["N"]) / (2 * h)
+        y = sl.lu_solve(sl.lu_factor(N0, check_finite=False), d @ x, check_finite=False)
+        step = -np.vdot(x, x) / np.vdot(x, y)
         l0 = l0 + step
+        x = y / np.linalg.norm(y)
         if verbose:
-            print(f"    newton {k}: lam_test {l0.real:.9f} {l0.imag:+.9f}i  step {abs(step):.2e}", flush=True)
+            print(f"    iter {k}: lam_test {l0.real:.9f} {l0.imag:+.9f}i  step {abs(step):.2e}", flush=True)
         if abs(step) < tol:
             break
     return l0
 
 
+def solved_rows(sol, D):
+    """the solved steady rate and pair of chain_finite_pairs.csv for the lowest-J block (the first row of the state's D)"""
+    import csv
+    for r in csv.DictReader(open(os.path.join(HERE, "chain_finite_pairs.csv"))):
+        if int(r["solution"]) == sol and abs(float(r["D"]) - D) < 1e-9:
+            return float(r["front_Re"]), complex(float(r["L1_Re"]), float(r["L1_Im"])), complex(float(r["L2_Re"]), float(r["L2_Im"]))
+    raise SystemExit(f"no row for solution {sol} D {D}")
+
+
+def state_path(states, sol, D):
+    import glob
+    hits = sorted(glob.glob(os.path.join(os.path.expanduser(states), f"s{sol}_D{D}_*.txt")))
+    if len(hits) != 1:
+        raise SystemExit(f"states of s{sol} D {D}: {hits}")
+    return hits[0]
+
+
+def chain(states, sol, Dstr, J, M, scales, out):
+    """the three rates of chain_finite_pairs.csv for one state, found from the solved values (scale 1) and from the test field's (scale 0)"""
+    import csv
+    path = state_path(states, sol, Dstr)
+    front, L1, L2 = solved_rows(sol, float(Dstr))
+    rx = RX(path, J, M, D=Dstr)
+    guess = {0.0: [0.0, 0.5 * (L1 + L2).real - 2 + 0.7j * (1 - 0.1 * (sol - 2)) + 0.0], 1.0: [front - 2, L1 - 2, L2 - 2]}
+    exist = os.path.exists(out)
+    f = open(out, "a", newline="")
+    wr = csv.writer(f)
+    if not exist:
+        wr.writerow(["solution", "D", "J", "M", "s", "scale", "mutate", "start_Re", "start_Im", "rate_Re", "rate_Im", "solved_Re", "solved_Im", "diff"])
+    for sc in scales:
+        for k, st in enumerate(guess[sc]):
+            r = root_near(rx, complex(st), scale=sc, verbose=False) + 2
+            ref = [front, L1.real, L2.real][k] if sc == 1.0 else float("nan")
+            wr.writerow([sol, Dstr, J, M, rx.s, sc, MUT or "", f"{complex(st).real:.6f}", f"{complex(st).imag:.6f}", f"{r.real:.9f}", f"{r.imag:.9f}", f"{ref:.9f}", 0.0, f"{abs(r.real - ref):.2e}" if sc == 1.0 else ""])
+            f.flush()
+            print(f"solution {sol} D {Dstr} J {J} M {M} scale {sc}: rate {r.real:.9f} {r.imag:+.9f}i  solved {ref:.9f}", flush=True)
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
-    path = ARGS[1]
     J, M = int(KW.get("J", 40)), int(KW.get("M", 17))
-    D = KW.get("D")
+    if cmd == "chain":
+        chain(KW.get("states", "~/Source/out-fintones/states"), int(ARGS[1]), ARGS[2], J, M, [float(v) for v in KW.get("scales", "1").split(",")], KW.get("out", "mode_reaction_rates.csv"))
+        return 0
     if cmd == "rates":
-        rx = RX(path, J, M, D=D)
+        rx = RX(ARGS[1], J, M, D=KW.get("D"))
         for lam in KW.get("lam", "").split(","):
-            l = complex(lam) - 2
-            r = root_near(rx, l, scale=float(KW.get("scale", 1)))
+            r = root_near(rx, complex(lam) - 2, scale=float(KW.get("scale", 1)))
             print(f"mode rate {r.real + 2:.9f} {r.imag:+.9f}i from {lam}", flush=True)
         return 0
     return 2
