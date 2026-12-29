@@ -11,9 +11,21 @@ So the test: no ray that lives 4 half echoes or more has |radial cosine| < 1/2 f
     light_rays_check.py flat                                         also compares positions with the exact straight lines
     light_rays_check.py ring                                         planted light ring at x = 1/3: must exit 1
 
-    light_rays_check.py flat ring STATE.npz ... --out=light_rays_check.csv      the stored table
+    light_rays_check.py flat ring STATE.npz ... --out=light_rays_check.csv      the stored table; with `turns` or
+        `caught` first, light_rays_turns.csv and light_rays_caught.csv
 
-STATE.npz are the samples of `light_rays.py sample` (raw folder I1335-lightrays-sprite, bg/)."""
+    light_rays_check.py turns flat|ring|STATE.npz ... [--out=CSV]    the most turns around the center over all aims and
+        echo phases of rays that start at x = 0.995, refined seven times around the largest: it stops growing without a
+        ring and grows at every level with one (`turns ring` must exit 1).  Followed backward, every ray inside comes in
+        along the cone, so these starts meet all of them
+
+    light_rays_check.py caught flat|STATE.npz ... [--halves=60] [--steps=200] [--out=CSV]    how many of 4000 rays that
+        start inside (x from 0.005 to 0.6, any direction and phase) are still inside after 1 to 60 half echoes; exit 1
+        when some are caught, unless --expect=caught is given, which reverses it
+
+    light_rays_check.py rings light_rays_rings.csv STATE.npz ... [--mutate=x]      follows the closed rays that light_rays.py found
+
+STATE.npz are the samples of `light_rays.py sample` (raw folders I1335-lightrays-sprite, and I1335-lightring-dh610 below D = 6, bg/)."""
 import csv, os, sys
 import numpy as np
 from numpy.polynomial import chebyshev as C
@@ -30,7 +42,7 @@ def spline(xs, tg, v):
 
 def state(path):
     z = np.load(path); F, om, n = z["F"], float(z["om"]), float(z["n"]); m, N = F.shape[1], F.shape[2]
-    u = np.cos(np.pi * np.arange(m) / (m - 1)); xs = np.linspace(0, 1, 301)
+    u = np.cos(np.pi * np.arange(m) / (m - 1)); xs = np.linspace(0, 1, 701) ** 2
     V = C.chebvander(1 - 2 * xs ** 2, m - 1) @ np.linalg.inv(C.chebvander(u, m - 1))
     wrap = lambda G: np.concatenate([G[:, -6:], G, G[:, :7]], axis=1); tg = np.arange(-6, N + 7) * 2 * np.pi / (om * N)
     a, c = V @ F[2], V @ F[3]
@@ -69,8 +81,65 @@ def survey(b, num, seed=11):
     return life, path, x0, th, end
 
 
+def background(name):
+    return ring() if name == "ring" else flat() if name == "flat" else state(name)
+
+
+def turns(b, x0, th, t, steps=100):
+    X = np.stack([x0, 0 * x0]); p = np.stack([np.cos(th) * b["a"].ev(x0, t % (2 * b["T"])), np.sin(th)]); i = np.arange(x0.size); angle = np.zeros(x0.size); dt = b["T"] / steps
+    for _ in range(12 * steps):
+        k1 = flow(b, t, X, p); k2 = flow(b, t + dt / 2, X + dt / 2 * k1[0], p + dt / 2 * k1[1]); k3 = flow(b, t + dt / 2, X + dt / 2 * k2[0], p + dt / 2 * k2[1]); k4 = flow(b, t + dt, X + dt * k3[0], p + dt * k3[1])
+        Y = X + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); p = p + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]); p = p / np.sqrt((p ** 2).sum(0)); t = t + dt
+        angle[i] += np.arctan2(X[0] * Y[1] - X[1] * Y[0], (X * Y).sum(0)); r = np.sqrt((Y ** 2).sum(0)); ok = (r < 1) & ((r > b["lo"] + 1e-3) | (b["lo"] == 0))
+        X, p, t, i = Y[:, ok], p[:, ok], t[ok], i[ok]
+        if not i.size: break
+    return np.abs(angle) / (2 * np.pi)
+
+
+def most_turns(name, x0=0.995, naim=121, nphase=24, levels=7):
+    b = background(name); lo, hi, tc, tw = np.log(1e-6), np.log(np.pi / 2), b["T"], b["T"]; top = []
+    for _ in range(levels):
+        q, t = (v.ravel() for v in np.meshgrid(np.linspace(lo, hi, naim), np.linspace(tc - tw, tc + tw, nphase))); v = turns(b, np.full(q.size, x0), np.pi - np.exp(q), t); j = int(np.argmax(v)); th = np.pi - np.exp(q)
+        top.append(float(v[j])); w = (hi - lo) / 20; lo, hi, tc, tw = max(np.log(1e-6), q[j] - w), min(np.log(np.pi / 2), q[j] + w), t[j], tw / 4; naim, nphase = 61, 12
+    fine = float(turns(b, np.array([x0]), np.array([th[j]]), np.array([t[j]]), 400)[0]); bad = top[-1] - top[-3] > 0.01 or abs(fine - top[-1]) > 0.01
+    print(f"{'FAIL' if bad else 'ok  '} {os.path.basename(name)}: most turns by level {' '.join(f'{v:.4f}' for v in top)}; {fine:.4f} at a quarter of the step (bars 0.01)")
+    return bad, [os.path.basename(name)[:-4] if name.endswith(".npz") else name, f"{b['D']:g}", *(f"{v:.4f}" for v in top), f"{fine:.4f}", f"{np.pi - th[j]:.6f}", f"{(t[j] / (2 * b['T'])) % 1:.4f}"]
+
+
+def caught(name, num=4000):
+    b = background(name); halves, steps = int(KW.get("halves", 60)), int(KW.get("steps", 200)); g = np.random.default_rng(5)
+    x0 = np.exp(g.uniform(np.log(0.005), np.log(0.6), num)); th = np.pi * g.random(num); t = 2 * b["T"] * g.random(num); X = np.stack([x0, 0 * x0]); p = np.stack([np.cos(th) * b["a"].ev(x0, t), np.sin(th)])
+    i = np.arange(num); dt = b["T"] / steps; left = []; lo, hi = np.full(num, 9.0), np.zeros(num)
+    for _ in range(halves):
+        for _ in range(steps if i.size else 0):
+            k1 = flow(b, t, X, p); k2 = flow(b, t + dt / 2, X + dt / 2 * k1[0], p + dt / 2 * k1[1]); k3 = flow(b, t + dt / 2, X + dt / 2 * k2[0], p + dt / 2 * k2[1]); k4 = flow(b, t + dt, X + dt * k3[0], p + dt * k3[1])
+            X = X + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); p = p + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]); p = p / np.sqrt((p ** 2).sum(0)); t = t + dt
+            r = np.sqrt((X ** 2).sum(0)); lo[i], hi[i] = np.minimum(lo[i], r), np.maximum(hi[i], r); ok = r < 1; X, p, t, i = X[:, ok], p[:, ok], t[ok], i[ok]
+            if not i.size: break
+        left.append(int(i.size))
+    marks = [k for k in (1, 2, 3, 5, 8, 12, 20, 30, 45, 60) if k <= halves]; want = KW.get("expect") == "caught"; bad = bool(i.size) != want
+    span = [f"{lo[i].min():.4f}", f"{hi[i].max():.4f}"] if i.size else ["", ""]
+    print(f"{'FAIL' if bad else 'ok  '} {os.path.basename(name)}: inside after {', '.join(map(str, marks))} half echoes: {', '.join(str(left[k - 1]) for k in marks)} of {num}" + (f"; the last stay between x {span[0]} and {span[1]}" if i.size else ""))
+    return bad, [os.path.basename(name)[:-4] if name.endswith(".npz") else name, f"{b['D']:g}", num, steps, *(left[k - 1] for k in marks), *[""] * (10 - len(marks)), *span]
+
+
+def closing(path, name):
+    """the closed rays of `light_rays.py rings` for this state, followed for one closing by this program: relative miss in x, and in turns"""
+    b = state(name); bad, me = False, os.path.basename(name)[:-4]
+    for r in csv.DictReader(open(path)):
+        if r["state"] != me or not r["x"]: continue
+        x0 = float(r["x"]) * (1.01 if KW.get("mutate") == "x" else 1); X = np.array([[x0], [0.0]]); p = np.array([[float(r["y"])], [1.0]]); p = p / np.sqrt((p ** 2).sum(0)); t = np.array([0.0]); dt = b["T"] / 400; turn = 0.0
+        for _ in range(400 * int(r["half_echoes"])):
+            k1 = flow(b, t, X, p); k2 = flow(b, t + dt / 2, X + dt / 2 * k1[0], p + dt / 2 * k1[1]); k3 = flow(b, t + dt / 2, X + dt / 2 * k2[0], p + dt / 2 * k2[1]); k4 = flow(b, t + dt, X + dt * k3[0], p + dt * k3[1])
+            Y = X + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); p = p + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]); p = p / np.sqrt((p ** 2).sum(0)); t = t + dt
+            turn += float(np.arctan2(X[0] * Y[1] - X[1] * Y[0], (X * Y).sum(0))[0]) / 2 / np.pi; X = Y
+        miss, dt_ = abs(float(np.sqrt((X ** 2).sum())) / x0 - 1), abs(abs(turn) - float(r["turns"])); fail = miss > 1e-3 or dt_ > 1e-3; bad |= fail
+        print(f"{'FAIL' if fail else 'ok  '} {me}: ring at x {x0:.6f} ({r['kind']}) is back at x within {miss:.1e} of itself, turns {abs(turn):.4f} against {float(r['turns']):.4f} (bars 1e-3)")
+    return bad
+
+
 def one(name):
-    b = ring() if name == "ring" else flat() if name == "flat" else state(name); num = int(KW.get("rays", 20000)); life, path, x0, th, end = survey(b, num); rows = []; share = np.zeros(num)
+    b = background(name); num = int(KW.get("rays", 20000)); life, path, x0, th, end = survey(b, num); rows = []; share = np.zeros(num)
     for ids, x, s in path: share[ids] += np.abs(s) < 0.5
     for i in np.flatnonzero(life >= LONG - 1e-9):
         ids, x, s = path[int(life[i] * STEPS / 2) - 1]; j = np.searchsorted(ids, i); rows.append((life[i], x[j], s[j], share[i] / (life[i] * STEPS)))
@@ -87,8 +156,10 @@ def one(name):
 
 if __name__ == "__main__":
     if not ARGS: sys.exit(__doc__)
-    res = [one(a) for a in ARGS]
+    if ARGS[0] == "rings": sys.exit(int(any([closing(ARGS[1], a) for a in ARGS[2:]])))
+    mode = {"turns": most_turns, "caught": caught}.get(ARGS[0]); res = [mode(a) for a in ARGS[1:]] if mode else [one(a) for a in ARGS]
+    head = "state,D,rays,steps,after_1,after_2,after_3,after_5,after_8,after_12,after_20,after_30,after_45,after_60,x_min,x_max" if mode is caught else "state,D,level_1,level_2,level_3,level_4,level_5,level_6,level_7,fine_step,aim_rad,phase" if mode else "state,D,rays,after_1,after_2,after_3,after_4,after_5,long,x_min,x_max,cosine_min,cosine_max,circling_min,circling_max"
     if "out" in KW:
         with open(KW["out"], "w", newline="") as h:
-            w = csv.writer(h, lineterminator="\n"); w.writerow("state,D,rays,after_1,after_2,after_3,after_4,after_5,long,x_min,x_max,cosine_min,cosine_max,circling_min,circling_max".split(",")); w.writerows(r for _, r in res)
+            w = csv.writer(h, lineterminator="\n"); w.writerow(head.split(",")); w.writerows(r for _, r in res)
     sys.exit(1 if any(b for b, _ in res) else 0)
