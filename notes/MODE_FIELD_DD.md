@@ -75,12 +75,13 @@ One factorization of M(z), the state's cache read, `RAYON_NUM_THREADS=4`, a mach
 | 3000 | 59, 50 | 2.9 | 2.9 | 0.24 GB | 0.13 GB | 14 |
 | 6000 | 119, 50 | 11.9 | 11.6 | 0.68 GB | 0.19 GB | 53 |
 | 9000 | 179, 50 | 29.2 | 28.6 | 1.39 GB | 0.24 GB | 120 |
-| 12238 | 210, 58 | 48.5 | 47.8 | 2.53 GB | not run | not run |
+| 12238 | 210, 58 | 46.3 | 45.6 | 2.70 GB | not run | not run |
 
-The row at N = 12238 (`bench210.log`: solution 11's M 57 file at 192 bits, which is too few for J 210, so only its
-time and memory count) was forecast at 54 s and 2.4 GB before the run. At N = 9000 eight threads take 27.6 s, so a
+The row at N = 12238 (`bench210_auto.log`, solution 11's M 57 file at 426 bits, the precision `spectrum` picks at J
+210) was forecast at 54 s and 2.4 GB before the run; its peak memory includes the state's arrays, which took 1447 s
+to build (127 s the series, 1315 s c and d, largest ball radius 4.8e-49). At N = 9000 eight threads take 27.6 s, so a
 factorization is one thread. Wall equals cpu. The time follows 6.2e-9 (J + 1)² n³ s (6.4, 5.8, 6.5 and 5.6e-9 at the
-four orders), the memory with the factors kept follows 16 N² bytes, and the Arnoldi pass 1.5e-6 N² s.
+first four orders), the memory with the factors kept follows 16 N² bytes, and the Arnoldi pass 1.5e-6 N² s.
 `mode_field_dd.py forecast --J= --M=` prints them.
 
 | solution | block | N | factorization | memory, factors kept | memory, determinant only | Arnoldi pass |
@@ -115,7 +116,7 @@ workers start.
 
 | step | solution 15 (170, 64) | solution 20 (210, 79) |
 |---|---|---|
-| arrays, one process (373 and 426 bits) | about 20 min | about 45 min (J 119 to 179 at n 50 took 352 to 706 s; memory not measured) |
+| arrays, one process (373 and 426 bits) | about 17 min | about 46 min (1447 s measured at (210, 57), times (80/58)²) |
 | spectrum, 10 processes | 1 to 1.5 h, 25 GB | 2.5 to 5 h, 50 GB |
 | walk, 24 pieces a side, 20 processes | 50 min, 7 GB | 2.4 h, 12 GB |
 
