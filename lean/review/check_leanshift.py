@@ -19,13 +19,19 @@ solver/inner_conv/mode_shift_check.py.
                                                           period (T phi_n = eps phi_n, l T a_n = a_n)
     check_leanshift.py conv [--mutate=Q]                  `coeff_bound`: the recursion with coefficients A q^i stays
                                                           under K Q^n, Q = max 1 (max q (3 c0 A)); the mutant drops 3 c0 A
+    check_leanshift.py surj [--mutate=xi|nokappa|gauge|kernel|equiv]  (kernel plants a constant at level 0, ker xi_0)
+                                                          `Phi_exists`, `Phi_unique`, `Phi_tri`, `Phi_S` at e = 0 on the
+                                                          cos background of `back`: a planted u* gives p = Phi u* (with
+                                                          a(0) = 0), and the level by level inversion of xi_n^2 recovers
+                                                          u* from p alone; Phi (T u) = l^2 T (Phi u). e = 0 only: the
+                                                          finite-e background has no stored series here.
 """
 import sys
 
 import sympy as sp
 
 mutate = next((v[9:] for v in sys.argv[1:] if v.startswith("--mutate=")), None)
-assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric", "weight", "index", "Q", "eps")
+assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric", "weight", "index", "Q", "eps", "xi", "nokappa", "kernel", "equiv")
 s, t = sp.symbols("s t"); N = 5; sg = sp.Rational(1, 4); lam = 3
 
 
@@ -70,7 +76,7 @@ def zero(e, what):
 
 
 ok = True
-if not any(m in sys.argv[1:] for m in ("converse", "volterra", "ode0", "conv", "back")):
+if not any(m in sys.argv[1:] for m in ("converse", "volterra", "ode0", "conv", "back", "surj")):
     u = cont(t ** -lam, lambda u: D(D(u))); f = D(u)
     a0 = sp.integrate(-sg * sp.expand(kap.coeff(s, 0) * f.coeff(s, 0)), t)
     last = 0 if mutate == "gauge" else 1
@@ -118,6 +124,77 @@ elif "back" in sys.argv[1:]:
     print(f"  [{'ok' if not ba else 'FAIL'}] l T a_n = a_n" + (f": fails at {ba}" if ba else "")); ok &= not ba
     nz = ccf(ph, 1) != 0 and ccf(a, 1) != 0
     print(f"  [{'ok' if nz else 'FAIL'}] phi and a depend on z (the background is not the trivial one)"); ok &= nz
+elif "surj" in sys.argv[1:]:
+    E_, X_, z = sp.symbols("E X z"); Nz = 4; NL = 3
+    dtau = lambda x: sp.expand(sp.I * E_ * sp.diff(x, E_) - X_ * sp.diff(x, X_))
+    ccf = lambda x, n: sp.expand(x).coeff(z, n)
+    trz = lambda x: sum(ccf(x, n) * z ** n for n in range(Nz))
+    Tzf = lambda x: sp.expand(dtau(x) - 2 * z * sp.diff(x, z))
+    ph0, a0 = (E_ + 1 / E_) / 2, X_
+    ph, ab = ph0, a0
+    for _ in range(Nz + 1):
+        r1 = sp.expand(ab * Tzf(ab * Tzf(ph))); r2 = sp.expand(-sg * (ab * Tzf(ph)) ** 2 * ab)
+        ph, ab = (ph0 + sum(X_ ** -2 / (n + 1) * ccf(r1, n) * z ** (n + 1) for n in range(Nz - 1)),
+                  a0 + sum(X_ ** -2 / (n + 1) * ccf(r2, n) * z ** (n + 1) for n in range(Nz - 1)))
+    Db = lambda x: trz(sp.expand(ab * Tzf(x)))
+    kp = Db(ph)
+
+    def amap(u, a_start=0):
+        """the a of the momentum map: a_s = sigma (kappa^2 a + kappa D^2 u - D u D kappa), a(0) = a_start"""
+        f = Db(u); rhs0 = sp.expand(kp * Db(f) - f * Db(kp)); a = a_start
+        for n in range(NL):
+            rn = ccf(sp.expand(sg * (kp ** 2 * a) + sg * rhs0), n)
+            a = a + X_ ** -2 / (n + 1) * rn * z ** (n + 1)
+        return trz(sp.expand(a))
+
+    def Phi(u, a_start=0): return trz(sp.expand(Db(Db(u)) + kp * amap(u, a_start)))
+
+    def inv_xi(y, n):
+        """xi_n^-1 on Laurent polynomials, xi_n x = X (d_tau x - 2 n x); None when a monomial is in the kernel"""
+        m = n + 1 if mutate == "xi" else n
+        out = 0
+        for tm in sp.Add.make_args(sp.expand(y)):
+            if tm == 0: continue
+            cst, mon = tm.as_independent(E_, X_); pw = mon.as_powers_dict()
+            k, j = pw.get(E_, 0), pw.get(X_, 0)
+            den = sp.I * k - (j - 1) - 2 * m
+            if sp.simplify(den) == 0: return None
+            out += cst * E_ ** k * X_ ** (j - 1) / den
+        return sp.expand(out)
+
+    ustar = sum(E_ ** (n + 1) * X_ ** (n + 1) * (1 + X_) * z ** n for n in range(NL))
+    if mutate == "kernel": ustar = ustar + 1
+    a_pl = X_ if mutate == "gauge" else 0
+    p = Phi(ustar, a_pl)
+    pk = sp.expand(sum(ccf(kp * amap(ustar, a_pl), n) * z ** n for n in range(NL)))
+    nzk = any(ccf(pk, n) != 0 for n in range(1, NL))
+    print(f"  [{'ok' if nzk else 'FAIL'}] kappa a contributes below the top level (the map is not just D^2)"); ok &= nzk
+    u = 0; sing = None
+    for n in range(NL):
+        d = sp.expand(ccf(p, n) - ccf(Phi(u) if mutate != "nokappa" else Db(Db(u)), n))
+        x = inv_xi(d, n)
+        x = None if x is None else inv_xi(x, n)
+        if x is None: sing = n; break
+        u = u + x * z ** n
+    if sing is not None:
+        print(f"  [FAIL] level {sing}: xi_n^2 is singular on the planted data (kernel monomial)"); ok = False
+    else:
+        bad = [n for n in range(NL) if sp.expand(ccf(u, n) - ccf(ustar, n)) != 0]
+        print(f"  [{'ok' if not bad else 'FAIL'}] the inversion of p = Phi u* recovers u*, levels 0..{NL - 1}" + (f": fails at {bad}" if bad else "")); ok &= not bad
+        bad = [n for n in range(NL) if sp.expand(ccf(Phi(u, 0), n) - ccf(p, n)) != 0] if mutate != "gauge" else []
+        print(f"  [{'ok' if not bad else 'FAIL'}] Phi of the recovered u is p, levels 0..{NL - 1}" + (f": fails at {bad}" if bad else "")); ok &= not bad
+    for n in range(NL):
+        w = E_ ** (n + 1) * X_ ** 2
+        xi = lambda y: X_ * (dtau(y) - 2 * n * y)
+        lo = ccf(Phi(w * z ** n), n); ex = sp.expand(xi(xi(w)))
+        bad = sp.expand(lo - ex) != 0
+        print(f"  [{'ok' if not bad else 'FAIL'}] level {n}: the lowest coefficient of Phi(z^n w) is xi_n(xi_n(w))"); ok &= not bad
+    # T x(tau) = x(tau + pi): E -> -E, X -> e^-pi X; l = e^pi, eps = -1
+    Tsh = lambda x: sp.expand(x.subs({E_: -E_, X_: sp.exp(-sp.pi) * X_}, simultaneous=True))
+    lp = sp.exp(sp.pi) ** (1 if mutate == "equiv" else 2)
+    uu = sum(E_ ** (n + 1) * X_ ** (n + 2) * z ** n for n in range(NL))
+    bad = [n for n in range(NL) if sp.simplify(ccf(Phi(Tsh(uu)), n) - lp * Tsh(ccf(Phi(uu), n))) != 0]
+    print(f"  [{'ok' if not bad else 'FAIL'}] Phi (T u) = l^2 T (Phi u), levels 0..{NL - 1}" + (f": fails at {bad}" if bad else "")); ok &= not bad
 elif "conv" in sys.argv[1:]:
     from fractions import Fraction as Fr
     A0, q, K, c0 = Fr(10), Fr(2), Fr(1), Fr(1)
