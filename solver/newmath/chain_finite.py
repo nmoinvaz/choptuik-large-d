@@ -13,6 +13,7 @@
     python3 solver/newmath/chain_finite.py forecast 3:44 ...  forecast of solution:D from the models fitted on every row (chain_finite_forecast.csv)
     python3 solver/newmath/chain_finite.py show RAWDIR         the growing modes, known-mode offsets, winding and A against B of each spectrum JSON
     python3 solver/newmath/chain_finite.py scorenew RAWDIR CSV  the dots of the new runs (mode_finite.py table output CSV) against the forecast; --mutate=shift must move the miss
+    python3 solver/newmath/chain_finite.py pairs RAWDIR       the first pair of each spectrum as mean and sq = -((L1 - L2)/2)^2 (chain_finite_pairs.csv); --mutate=sign must exit 1
     python3 solver/newmath/chain_finite.py plot               chain_finite.svg and its numbers on stdout
 
 The script needs only float64 and solver/proof/la.py (no 80-bit longdouble).
@@ -465,6 +466,48 @@ def forecast(targets, out=FORECAST):
     print("wrote", out)
 
 
+def first_pair(modes, w):
+    """modes: the growing rates (Re, Im) of one spectrum, conjugates and mirror images included.  The first pair is the conjugate pair of smallest folded Im when
+    only one rate is real, else the two real rates above the front (the smallest real rate).  Returns (kind, front, mean, sq, L1, L2) with
+    sq = -((L1 - L2) / 2)^2: b^2 for a pair a +- i b, minus the squared half gap for two real rates, one real function across the meeting"""
+    dots = sorted([(a, fold(b, w)) for a, b in modes], key=lambda t: (t[1] > 1e-3, t[1], t[0]))
+    reals = sorted(a for a, b in dots if b <= 1e-3); cx = [(a, b) for a, b in dots if b > 1e-3]
+    if len(reals) == 1:
+        a, b = cx[0]; L1, L2 = complex(a, b), complex(a, -b); kind = "pair"
+    elif len(reals) >= 3:
+        L1, L2 = complex(reals[1], 0), complex(reals[2], 0); kind = "real"
+    else:
+        raise ValueError(f"{len(reals)} real rates")
+    sq = -(((L1 - L2) / 2) ** 2).real * (-1 if MUT == "sign" else 1)
+    return kind, reals[0], ((L1 + L2) / 2).real, sq, L1, L2
+
+
+def plant_pairs():
+    w = 3.0; bad = 0
+    for b in (0.3, 0.1):
+        r = first_pair([(1.5, 0.0), (2.1, b), (2.1, -b), (2.7, 1.0), (2.7, -1.0)], w); bad += not (r[0] == "pair" and abs(r[3] - b * b) < 1e-12 and abs(r[2] - 2.1) < 1e-12)
+    r = first_pair([(1.4, 0.0), (2.05, 0.0), (2.29, 0.0), (2.7, 0.9), (2.7, -0.9)], w)
+    bad += not (r[0] == "real" and abs(r[3] + 0.12 ** 2) < 1e-12 and abs(r[2] - 2.17) < 1e-12 and r[1] == 1.4)
+    return bad
+
+
+def pairs(rawdir):
+    """chain_finite_pairs.csv: the first pair of every spectrum JSON of RAWDIR/sol*, as mean and sq = -((L1 - L2)/2)^2, so a reader can follow it across the meeting"""
+    if plant_pairs(): print("planted pairs FAILED"); return 1
+    path = os.path.join(HERE, "chain_finite_pairs.csv"); out = []
+    for f in sorted(glob.glob(os.path.join(rawdir, "sol*", "*.json"))):
+        d = json.load(open(f))
+        if d.get("mutate") or d.get("dDelta") is None or d["dDelta"] > 1e-6: continue
+        modes = [(a, b) for a, b in d["list"] if min(abs(complex(a, b)), abs(complex(a - 1, b))) > 0.05 and a > 0]
+        kind, front, mean, sq, L1, L2 = first_pair(modes, d["omega"]); k = d["solution"]; n = d["D"] - 2
+        out.append([k, d["D"], d["tag"], d["M"], d["J"], kind, f"{front:.9f}", f"{mean:.9f}", f"{sq:.9f}", f"{L1.real:.9f}", f"{L1.imag:.9f}", f"{L2.real:.9f}", f"{L2.imag:.9f}", f"{k / n:.6f}", f"{max(d['known'].values()):.1e}"])
+    out.sort(key=lambda r: (r[0], -r[1], r[2]))
+    with open(path, "w", newline="") as h:
+        wr = csv.writer(h); wr.writerow(["solution", "D", "block", "M", "J", "kind", "front_Re", "mean_Re", "sq", "L1_Re", "L1_Im", "L2_Re", "L2_Im", "k_over_n", "known_modes_off_by"]); wr.writerows(out)
+    for r in out: print(*r[:9])
+    print("wrote", path); return 0
+
+
 SVG = os.path.join(HERE, "chain_finite.svg")
 REPO_URL = "https://github.com/nmoinvaz/choptuik-large-d"
 
@@ -539,6 +582,8 @@ if __name__ == "__main__":
         plot(); sys.exit(0)
     if cmd == "show":
         sys.exit(show(ARGS[1]))
+    if cmd == "pairs":
+        sys.exit(pairs(ARGS[1]))
     if cmd == "scorenew":
         sys.exit(scorenew(ARGS[1], ARGS[2]))
     if cmd == "forecast":
