@@ -9,9 +9,11 @@ import DSS.ModeShiftODE
 import DSS.ModeShiftODE0
 import DSS.ModeShiftSmoothBack
 import DSS.ModeShiftConv
+import DSS.ModeShiftBack
+import DSS.ModeShiftNontriv
 
 /-!
-Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean`, `DSS/ModeShiftODE.lean`, `DSS/ModeShiftODE0.lean`, `DSS/ModeShiftSmoothBack.lean`, `DSS/ModeShiftConv.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
+Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean`, `DSS/ModeShiftODE.lean`, `DSS/ModeShiftODE0.lean`, `DSS/ModeShiftSmoothBack.lean`, `DSS/ModeShiftConv.lean`, `DSS/ModeShiftBack.lean`, `DSS/ModeShiftNontriv.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
 proof/FORMAL.md rows 150 on). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanshift.lean
@@ -134,3 +136,35 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.ModeShift.Series.summable_radius
 #print axioms DSS.ModeShift.Series.supN_mul
 #print axioms DSS.ModeShift.Series.smooth_coeff_bound
+#print axioms DSS.ModeShift.Series.Pre_agree
+#print axioms DSS.ModeShift.Series.Seq_zero
+#print axioms DSS.ModeShift.Series.Seq_succ
+#print axioms DSS.ModeShift.Series.Seq_unique
+#print axioms DSS.ModeShift.Series.agr_mul
+#print axioms DSS.ModeShift.Series.agr_Tz
+#print axioms DSS.ModeShift.Series.agr_neg
+#print axioms DSS.ModeShift.Series.agr_rφ
+#print axioms DSS.ModeShift.Series.agr_ra
+#print axioms DSS.ModeShift.Series.pF_congr
+#print axioms DSS.ModeShift.Series.sol_heat
+#print axioms DSS.ModeShift.Series.sol_ds_a
+#print axioms DSS.ModeShift.Series.coeff_zero_solφ
+#print axioms DSS.ModeShift.Series.coeff_zero_sola
+#print axioms DSS.ModeShift.Series.eqs_unique
+#print axioms DSS.ModeShift.Series.equiv_eqs
+#print axioms DSS.ModeShift.Series.Back.exists_of_data
+#print axioms DSS.ModeShift.Series.Back.unique_of_data
+#print axioms DSS.ModeShift.Series.Back.existsUnique_of_data
+#print axioms DSS.ModeShift.Series.expNeg_mul_unit
+#print axioms DSS.ModeShift.Series.expNeg_mul_period
+#print axioms DSS.ModeShift.Series.dataBack_spec
+#print axioms DSS.ModeShift.Series.dataBack_unique
+#print axioms DSS.ModeShift.Series.smooth_existsUnique
+#print axioms DSS.ModeShift.Series.dataBack_multiplicity
+#print axioms DSS.ModeShift.Series.cosτ_shift
+#print axioms DSS.ModeShift.Series.cosτ_ne_zero
+#print axioms DSS.ModeShift.Series.cosBack_spec
+#print axioms DSS.ModeShift.Series.cosBack_φ_ne
+#print axioms DSS.ModeShift.Series.cosBack_onto
+#print axioms DSS.ModeShift.Series.cosBack_inj
+#print axioms DSS.ModeShift.Series.cosBack_multiplicity
