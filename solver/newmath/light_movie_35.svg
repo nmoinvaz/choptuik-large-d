@@ -114,32 +114,59 @@
 <g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.30032" values="0;1"/>
 <text x="220.0" y="533.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">rays still inside: 0 of 12</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0496" values="1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0155" values="1;0"/>
 <text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.0</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0496;0.0775" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0155;0.0403" values="0;1;0"/>
+<text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.1</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0403;0.0589" values="0;1;0"/>
 <text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.2</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0775;0.09611" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0589;0.0713" values="0;1;0"/>
+<text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.3</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0713;0.08061" values="0;1;0"/>
 <text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.4</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.09611;0.11781" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.08061;0.08991" values="0;1;0"/>
+<text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.5</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.08991;0.09921" values="0;1;0"/>
 <text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.6</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.11781;0.14881" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.09921;0.11161" values="0;1;0"/>
+<text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.7</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.11161;0.12401" values="0;1;0"/>
 <text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.8</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.14881;0.18601" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.12401;0.13951" values="0;1;0"/>
+<text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.9</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.13951;0.15811" values="0;1;0"/>
 <text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.0</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.18601;0.22011" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.15811;0.17671" values="0;1;0"/>
+<text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.1</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.17671;0.19531" values="0;1;0"/>
 <text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.2</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.22011;0.25732" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.19531;0.21081" values="0;1;0"/>
+<text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.3</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.21081;0.22941" values="0;1;0"/>
 <text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.4</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.25732" values="0;1"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.22941;0.24802" values="0;1;0"/>
+<text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.5</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.24802;0.27282" values="0;1;0"/>
 <text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.6</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.27282" values="0;1"/>
+<text x="220.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.7</text>
 </g>
 <text x="660.0" y="82.0" font-size="15" fill="#0b0b0b" text-anchor="middle" font-weight="bold">With the echo averaged out</text>
 <text x="660.0" y="99.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">each place keeps its average over one echo.</text>
@@ -217,92 +244,182 @@
 <g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0" values="1"/>
 <text x="660.0" y="533.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">rays still inside: 12 of 12</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.031" values="1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0093" values="1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.0</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.031;0.062" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0093;0.0248" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.1</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0248;0.0403" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.2</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.062;0.09301" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0403;0.0558" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.3</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0558;0.0713" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.4</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.09301;0.12401" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0713;0.08681" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.5</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.08681;0.09921" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.6</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.12401;0.15501" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.09921;0.11471" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.7</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.11471;0.13021" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.8</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.15501;0.18601" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.13021;0.14571" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 0.9</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.14571;0.16121" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.0</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.18601;0.21701" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.16121;0.17671" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.1</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.17671;0.19221" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.2</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.21701;0.24802" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.19221;0.20771" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.3</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.20771;0.22631" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.4</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.24802;0.27902" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.22631;0.24182" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.5</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.24182;0.25732" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.6</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.27902;0.31002" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.25732;0.27282" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.7</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.27282;0.28522" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.8</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.31002;0.34102" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.28522;0.30072" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 1.9</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.30072;0.31622" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.0</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.34102;0.37202" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.31622;0.33172" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.1</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.33172;0.34722" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.2</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.37202;0.40303" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.34722;0.36272" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.3</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.36272;0.37822" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.4</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.40303;0.43403" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.37822;0.39373" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.5</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.39373;0.40923" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.6</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.43403;0.46503" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.40923;0.42473" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.7</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.42473;0.44333" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.8</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.46503;0.49603" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.44333;0.45883" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 2.9</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.45883;0.47433" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.0</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.49603;0.52703" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.47433;0.48983" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.1</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.48983;0.50533" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.2</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.52703;0.55804" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.50533;0.52083" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.3</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.52083;0.53633" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.4</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.55804;0.58904" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.53633;0.55184" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.5</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.55184;0.56734" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.6</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.58904;0.62004" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.56734;0.57974" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.7</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.57974;0.59524" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.8</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.62004;0.65104" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.59524;0.61074" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 3.9</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.61074;0.62624" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.0</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.65104;0.68204" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.62624;0.64174" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.1</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.64174;0.65724" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.2</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.68204;0.71305" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.65724;0.67274" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.3</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.67274;0.68824" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.4</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.71305;0.74405" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.68824;0.70375" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.5</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.70375;0.71925" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.6</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.74405;0.77505" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.71925;0.73785" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.7</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.73785;0.75335" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.8</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.77505;0.80605" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.75335;0.76575" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 4.9</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.76575;0.78125" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 5.0</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.80605;0.83705" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.78125;0.79675" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 5.1</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.79675;0.81225" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 5.2</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.83705;0.86806" values="0;1;0"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.81225;0.82775" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 5.3</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.82775;0.84325" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 5.4</text>
 </g>
-<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.86806" values="0;1"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.84325;0.85875" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 5.5</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.85875;0.87426" values="0;1;0"/>
 <text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 5.6</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.87426;0.88976" values="0;1;0"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 5.7</text>
+</g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.88976" values="0;1"/>
+<text x="660.0" y="553.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">turns made: 5.8</text>
 </g>
 <line x1="140.0" y1="584.0" x2="740.0" y2="584.0" stroke="#52514e" stroke-width="2"/>
 <line x1="140.0" y1="579.0" x2="140.0" y2="589.0" stroke="#52514e" stroke-width="1"/>

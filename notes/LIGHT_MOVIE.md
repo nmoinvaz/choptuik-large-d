@@ -23,7 +23,7 @@ Nothing is averaged.
 |---|---|---|
 | 3.4 | none in 6 half echoes | 6.3 |
 | 3.5 | all, at 1.61 to 1.64 half echoes | 1.4 |
-| 3.8 | all, at 1.01 to 1.02 half echoes | 0.6 |
+| 3.8 | all, at 1.01 to 1.02 half echoes | 0.65 |
 
 At D = 3.5 the rays are not nearly held: they stay only 0.6 half echoes longer than at D = 3.8. The result also
 depends on the moment of the echo at which they start. All here start at τ = 0, where the closed ray of D = 3.4 was

@@ -10,7 +10,8 @@ it; logs and forecasts in the raw folder `I1335-mm5/` of choptuik-large-d-raw2. 
 
 - At D = 3.2, 3.3 and 3.4 a wave grows for every l run, from 2 to 64.
 - At l = 64 the rate is within 0.003 of n/2 = D/2 − 1, and the wave sits on the stable ring.
-- D = 3.5 has no ring, and waves still grow there, for l = 2 to 16. From l = 24 they decay.
+- D = 3.5 has no ring, and waves still grow there, for l = 2 to 16. From l = 24 they decay. The growth of the l = 2 wave
+  ends at D = 3.551 ([RING_WAVES_CAUSE.md](RING_WAVES_CAUSE.md), which looks for the cause).
 - At D = 3.8, 4 and 5 no run shows growth. 28 of their 33 leading rows are not converged.
 - No integer D lies in the range where growth was found. See section 8 for what this does not say.
 
@@ -203,5 +204,5 @@ l of about 95. The area does not set where growth begins.
   in conflict with the perturbative results; Baumgarte (2018) was opened at its title page and introduction for another
   question, and nothing is recorded on what it says about l = 2.
 
-**Not done:** where between D = 3.5 and 3.8 the growth ends; D below 3.2; l above 64; the unstable ring's family; the
+**Not done:** D below 3.2; l above 64; the unstable ring's family; the
 exterior x > 1; vector and scalar metric perturbations; a second method that works for decaying rates.

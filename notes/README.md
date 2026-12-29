@@ -30,6 +30,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [DINF_FITS.md](DINF_FITS.md) | The fits for Delta at infinite D: analyticity, the f64 limit, the transseries test and the data range |
 | [DINF_WINDOW.md](DINF_WINDOW.md) | Δ∞ with the fit window to D = 67.77 (#1189 part 1) |
 | [DIRECTION_REVIEW.md](DIRECTION_REVIEW.md) | which lines can still produce a discovery, and what has not been tried |
+| [DOTS_MOVE.md](DOTS_MOVE.md) | Moving pictures of the growth dots as D falls (#1326) |
 | [DOT_SLOPE.md](DOT_SLOPE.md) | The first slopes of the growth dots from D = ∞ (#1326) |
 | [D_UNIFORM_QUESTIONS.md](D_UNIFORM_QUESTIONS.md) | questions 3 and 4 of #1128 (what RT's quadratic form gives, and a reduction near the horizon) |
 | [ECHO_ANALOGUES.md](ECHO_ANALOGUES.md) | Echo analogues in other fields: discrete self-similarity, log-periodicity and the Hopf route |
@@ -112,6 +113,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
 | [MODE_FIELD_DD.md](MODE_FIELD_DD.md) | The test field's growing rates in double-double (#1326) |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
+| [MODE_REACTION.md](MODE_REACTION.md) | The metric's reaction on the shift map at finite D (#1326) |
 | [MODE_TONES.md](MODE_TONES.md) | The growth dots as tones of the echo-averaged background (#1326) |
 | [MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) | Do the tones of the averaged background meet at finite D? (#1326) |
 | [MODE_ZEROS.md](MODE_ZEROS.md) | do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13) |
@@ -172,6 +174,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
 | [RING_WAVES.md](RING_WAVES.md) | Do waves with many lobes grow around the light ring of solution 1? (#1335) |
+| [RING_WAVES_CAUSE.md](RING_WAVES_CAUSE.md) | What feeds the growth of waves on solution 1 at D = 3.5, where no light circles? (#1335) |
 | [RT_FORMULATION.md](RT_FORMULATION.md) | the Reiterer–Trubowitz formulation of arXiv:2611.07007, evaluated for the large-D chain |
 | [RT_LARGE_D.md](RT_LARGE_D.md) | Reiterer–Trubowitz's equations at large D: the lost digits and the cure (#1328) |
 | [RT_LOW_END.md](RT_LOW_END.md) | Δ of the first solution down to D 3.0000056 |

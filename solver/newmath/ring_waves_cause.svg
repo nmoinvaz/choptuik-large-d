@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="936" viewBox="0 0 900 936" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="900" height="936" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">What feeds the waves on solution 1, and what takes them out</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">l = 4, weight x^0, above: the feed hardly changes with D and the flux through x = 1 takes it away, but the split depends on the energy weight, so no single cause is read from it. Below: where light rings exist (it depends on the average) and the rates.</text>
+<line x1="80.0" y1="82.0" x2="80.0" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="327.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="307.7" y1="82.0" x2="307.7" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="307.7" y="327.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="535.4" y1="82.0" x2="535.4" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="535.4" y="327.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="763.1" y1="82.0" x2="763.1" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="763.1" y="327.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="80.0" y1="312.0" x2="820.0" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="316.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="80.0" y1="235.3" x2="820.0" y2="235.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="239.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="80.0" y1="158.7" x2="820.0" y2="158.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="162.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="80.0" y1="82.0" x2="820.0" y2="82.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="86.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="80.0" y1="312.0" x2="820.0" y2="312.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="82.0" x2="80.0" y2="312.0" stroke="#52514e" stroke-width="1"/>
+<text x="450.0" y="346.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="55.6" y="197.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 55.6 197.0)">per unit tau (energy terms over the energy, leak rate)</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="307.7,220.7 336.2,223.1 364.6,224.9 393.1,226.2 421.5,226.9 478.5,227.1 535.4,226.1 763.1,216.1"/>
+<g><circle cx="307.7" cy="220.7" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.4: 1.1905</title></g>
+<g><circle cx="336.2" cy="223.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.425: 1.1595</title></g>
+<g><circle cx="364.6" cy="224.9" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.45: 1.1358</title></g>
+<g><circle cx="393.1" cy="226.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.475: 1.1196</title></g>
+<g><circle cx="421.5" cy="226.9" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.5: 1.1102</title></g>
+<g><circle cx="478.5" cy="227.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.55: 1.1076</title></g>
+<g><circle cx="535.4" cy="226.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.6: 1.1205</title></g>
+<g><circle cx="763.1" cy="216.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>feed (volume terms), D 3.8: 1.2505</title></g>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="307.7,293.3 336.2,283.9 364.6,273.0 393.1,261.0 421.5,248.2 478.5,221.6 535.4,194.8 763.1,98.3"/>
+<g><circle cx="307.7" cy="293.3" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.4: 0.2442</title></g>
+<g><circle cx="336.2" cy="283.9" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.425: 0.3664</title></g>
+<g><circle cx="364.6" cy="273.0" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.45: 0.5089</title></g>
+<g><circle cx="393.1" cy="261.0" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.475: 0.6659</title></g>
+<g><circle cx="421.5" cy="248.2" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.5: 0.8322</title></g>
+<g><circle cx="478.5" cy="221.6" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.55: 1.1790</title></g>
+<g><circle cx="535.4" cy="194.8" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.6: 1.5293</title></g>
+<g><circle cx="763.1" cy="98.3" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>- flux through x = 1, D 3.8: 2.7869</title></g>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="80.0,280.5 193.8,275.9 307.7,262.6 336.2,257.4 364.6,253.0 393.1,246.4 421.5,238.1 478.5,216.7 535.4,195.8 592.3,180.8 649.2,177.2 763.1,135.8"/>
+<g><circle cx="80.0" cy="280.5" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.2: 0.4103</title></g>
+<g><circle cx="193.8" cy="275.9" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.3: 0.4705</title></g>
+<g><circle cx="307.7" cy="262.6" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.4: 0.6437</title></g>
+<g><circle cx="336.2" cy="257.4" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.425: 0.7118</title></g>
+<g><circle cx="364.6" cy="253.0" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.45: 0.7690</title></g>
+<g><circle cx="393.1" cy="246.4" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.475: 0.8553</title></g>
+<g><circle cx="421.5" cy="238.1" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.5: 0.9635</title></g>
+<g><circle cx="478.5" cy="216.7" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.55: 1.2434</title></g>
+<g><circle cx="535.4" cy="195.8" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.6: 1.5161</title></g>
+<g><circle cx="592.3" cy="180.8" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.65: 1.7111</title></g>
+<g><circle cx="649.2" cy="177.2" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.7: 1.7583</title></g>
+<g><circle cx="763.1" cy="135.8" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>leak K_2_3 of the ray count, D 3.8: 2.2978</title></g>
+<line x1="451.1" y1="82.0" x2="451.1" y2="312.0" stroke="#52514e" stroke-width="1.2"/>
+<text x="457.1" y="96.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">leak = feed, D 3.53</text>
+<line x1="479.8" y1="82.0" x2="479.8" y2="312.0" stroke="#eda100" stroke-width="1.2"/>
+<text x="485.8" y="112.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">largest rate = 0, D 3.55</text>
+<text x="410.0" y="142.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">leak K_2_3</text>
+<circle cx="336.2" cy="138" r="4.5" fill="#1baf7a"/>
+<text x="320.2" y="142.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">- flux</text>
+<circle cx="271.9" cy="138" r="4.5" fill="#eb6834"/>
+<text x="255.9" y="142.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">feed</text>
+<circle cx="220.4" cy="138" r="4.5" fill="#2a78d6"/>
+<line x1="80.0" y1="352.0" x2="80.0" y2="520.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="535.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="307.7" y1="352.0" x2="307.7" y2="520.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="307.7" y="535.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="535.4" y1="352.0" x2="535.4" y2="520.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="535.4" y="535.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="763.1" y1="352.0" x2="763.1" y2="520.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="763.1" y="535.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="80.0" y1="520.0" x2="820.0" y2="520.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="524.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="486.4" x2="820.0" y2="486.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="490.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="452.8" x2="820.0" y2="452.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="456.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="419.2" x2="820.0" y2="419.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="423.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="385.6" x2="820.0" y2="385.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="389.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="352.0" x2="820.0" y2="352.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="356.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="80.0" y1="520.0" x2="820.0" y2="520.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="352.0" x2="80.0" y2="520.0" stroke="#52514e" stroke-width="1"/>
+<text x="450.0" y="554.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="62.0" y="436.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 62.0 436.0)">ring present (bar), none (line)</text>
+<line x1="80.0" y1="374.0" x2="364.6" y2="374.0" stroke="#eb6834" stroke-width="5"/>
+<line x1="364.6" y1="374.0" x2="393.1" y2="374.0" stroke="#eb6834" stroke-width="2"/>
+<text x="86.0" y="367.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">real background (light_rays.py rings)</text>
+<line x1="80.0" y1="396.0" x2="421.5" y2="396.0" stroke="#2a78d6" stroke-width="5"/>
+<line x1="421.5" y1="396.0" x2="478.5" y2="396.0" stroke="#2a78d6" stroke-width="2"/>
+<text x="86.0" y="389.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">V, average A: means of a and c</text>
+<line x1="80.0" y1="418.0" x2="393.1" y2="418.0" stroke="#2a78d6" stroke-width="5"/>
+<line x1="393.1" y1="418.0" x2="421.5" y2="418.0" stroke="#2a78d6" stroke-width="2"/>
+<text x="86.0" y="411.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">V, average B: means of a and alpha</text>
+<line x1="80.0" y1="440.0" x2="193.8" y2="440.0" stroke="#2a78d6" stroke-width="5"/>
+<line x1="193.8" y1="440.0" x2="307.7" y2="440.0" stroke="#2a78d6" stroke-width="2"/>
+<text x="86.0" y="433.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">V, average C: means of a^2 and alpha^2</text>
+<line x1="80.0" y1="462.0" x2="592.3" y2="462.0" stroke="#2a78d6" stroke-width="5"/>
+<line x1="592.3" y1="462.0" x2="649.2" y2="462.0" stroke="#2a78d6" stroke-width="2"/>
+<text x="86.0" y="455.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">V, average D: means of ln a and ln alpha</text>
+<line x1="80.0" y1="484.0" x2="393.1" y2="484.0" stroke="#2a78d6" stroke-width="5"/>
+<line x1="393.1" y1="484.0" x2="421.5" y2="484.0" stroke="#2a78d6" stroke-width="2"/>
+<text x="86.0" y="477.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">V, average E: ray energy</text>
+<line x1="80.0" y1="506.0" x2="592.3" y2="506.0" stroke="#2a78d6" stroke-width="5"/>
+<line x1="592.3" y1="506.0" x2="649.2" y2="506.0" stroke="#2a78d6" stroke-width="2"/>
+<text x="86.0" y="499.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">V, average F: means of ln c and a^2</text>
+<line x1="80.0" y1="586.0" x2="80.0" y2="836.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="851.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="307.7" y1="586.0" x2="307.7" y2="836.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="307.7" y="851.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="535.4" y1="586.0" x2="535.4" y2="836.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="535.4" y="851.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="763.1" y1="586.0" x2="763.1" y2="836.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="763.1" y="851.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="80.0" y1="836.0" x2="820.0" y2="836.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="840.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.5</text>
+<line x1="80.0" y1="762.5" x2="820.0" y2="762.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="766.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="80.0" y1="688.9" x2="820.0" y2="688.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="692.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="80.0" y1="615.4" x2="820.0" y2="615.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="619.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="80.0" y1="836.0" x2="820.0" y2="836.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="586.0" x2="80.0" y2="836.0" stroke="#52514e" stroke-width="1"/>
+<text x="450.0" y="870.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="36.5" y="711.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36.5 711.0)">leading Re lambda</text>
+<line x1="80.0" y1="762.5" x2="820.0" y2="762.5" stroke="#0b0b0b" stroke-width="1.2"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="80.0,674.6 193.8,667.1 307.7,659.9 336.2,662.5 364.6,682.0 393.1,719.7 421.5,742.0 478.5,762.2 535.4,776.2 592.3,789.1 649.2,801.1 763.1,822.3"/>
+<g><circle cx="80.0" cy="674.6" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.2: +0.5974</title></g>
+<g><circle cx="193.8" cy="667.1" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.3: +0.6482</title></g>
+<g><circle cx="307.7" cy="659.9" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.4: +0.6972</title></g>
+<g><circle cx="336.2" cy="662.5" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.425: +0.6796</title></g>
+<g><circle cx="364.6" cy="682.0" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.45: +0.5475</title></g>
+<g><circle cx="393.1" cy="719.7" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.475: +0.2908</title></g>
+<g><circle cx="421.5" cy="742.0" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.5: +0.1390</title></g>
+<g><circle cx="478.5" cy="762.2" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.55: +0.0022</title></g>
+<g><circle cx="535.4" cy="776.2" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.6: -0.0930</title></g>
+<g><circle cx="592.3" cy="789.1" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.65: -0.1813</title></g>
+<g><circle cx="649.2" cy="801.1" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.7: -0.2628</title></g>
+<g><circle cx="763.1" cy="822.3" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>real, largest over l, D 3.8: -0.4068</title></g>
+<polyline fill="none" stroke="#eda100" stroke-width="2" points="80.0,675.2 193.8,671.8 307.7,692.9 336.2,704.2 364.6,716.4 393.1,729.1 421.5,742.0 478.5,767.7 535.4,792.5 592.3,815.8 649.2,838.4 763.1,875.4"/>
+<g><circle cx="80.0" cy="675.2" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.2: +0.5935</title></g>
+<g><circle cx="193.8" cy="671.8" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.3: +0.6167</title></g>
+<g><circle cx="307.7" cy="692.9" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.4: +0.4732</title></g>
+<g><circle cx="336.2" cy="704.2" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.425: +0.3966</title></g>
+<g><circle cx="364.6" cy="716.4" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.45: +0.3135</title></g>
+<g><circle cx="393.1" cy="729.1" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.475: +0.2269</title></g>
+<g><circle cx="421.5" cy="742.0" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.5: +0.1390</title></g>
+<g><circle cx="478.5" cy="767.7" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.55: -0.0358</title></g>
+<g><circle cx="535.4" cy="792.5" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.6: -0.2044</title></g>
+<g><circle cx="592.3" cy="815.8" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.65: -0.3629</title></g>
+<g><circle cx="649.2" cy="838.4" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.7: -0.5160</title></g>
+<g><circle cx="763.1" cy="875.4" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>real, l = 4, D 3.8: -0.7682</title></g>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="307.7,660.4 421.5,665.4 478.5,675.0 535.4,687.4"/>
+<g><circle cx="307.7" cy="660.4" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>(i) ln c mean, l = 4, D 3.4: +0.6941</title></g>
+<g><circle cx="421.5" cy="665.4" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>(i) ln c mean, l = 4, D 3.5: +0.6598</title></g>
+<g><circle cx="478.5" cy="675.0" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>(i) ln c mean, l = 4, D 3.55: +0.5951</title></g>
+<g><circle cx="535.4" cy="687.4" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>(i) ln c mean, l = 4, D 3.6: +0.5104</title></g>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="307.7,679.6 421.5,722.2 478.5,746.8 535.4,771.3"/>
+<g><circle cx="307.7" cy="679.6" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>(ii) c and a means, l = 4, D 3.4: +0.5632</title></g>
+<g><circle cx="421.5" cy="722.2" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>(ii) c and a means, l = 4, D 3.5: +0.2736</title></g>
+<g><circle cx="478.5" cy="746.8" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>(ii) c and a means, l = 4, D 3.55: +0.1066</title></g>
+<g><circle cx="535.4" cy="771.3" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>(ii) c and a means, l = 4, D 3.6: -0.0600</title></g>
+<text x="814.0" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">(ii) l = 4</text>
+<circle cx="740.2" cy="602" r="4.5" fill="#1baf7a"/>
+<text x="724.2" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">(i) l = 4</text>
+<circle cx="656.8" cy="602" r="4.5" fill="#2a78d6"/>
+<text x="640.8" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">real, l = 4</text>
+<circle cx="560.6" cy="602" r="4.5" fill="#eda100"/>
+<text x="544.6" y="606.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">real, largest over l</text>
+<circle cx="407.0" cy="602" r="4.5" fill="#eb6834"/>
+<text x="16.0" y="924.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">plot_ring_waves_cause.py  ·  ring_waves_cause_{energy,leak,frozen,birth,avgV,rates}.csv, ring_waves_rates.csv</text>
+<text x="16.0" y="908.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="908.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="924" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
