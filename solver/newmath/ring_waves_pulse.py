@@ -266,17 +266,19 @@ def planted():
 
 def tables():
     """markdown tables of the note from ring_waves_pulse.csv (nowell spell, the closed spell of the note)"""
-    with open(ARGS[1]) as h: rows = [r for r in csv.DictReader(h) if not r["mutate"]]
-    f = float; ok = {}
-    print("| D | l | travel x 0.1 to 1 | delay p=0 | delay weight 1 | delay weight x^-n |\n|---|---|---|---|---|---|")
-    for r in rows:
-        if r["spell"] == "nowell" and r["weight"] == "0":
-            d = {w["weight"]: f(w["delay"]) for w in rows if w["D"] == r["D"] and w["l"] == r["l"] and w["spell"] == "nowell"}
-            print(f"| {r['D']} | {r['l']} | {f(r['travel']):.3f} | {d['0']:.3f} | {d['one']:.3f} | {d['xn']:.3f} |")
-    print("\n| D | l | closed spell share of time | weight | loss in the shifted spell | loss in the extended spell | extended spell share of time |\n|---|---|---|---|---|---|---|")
-    for r in rows:
-        if r["spell"] == "nowell" and r["weight"] in ("0", "one", "xn"):
-            print(f"| {r['D']} | {r['l']} | {f(r['time_shift']):.3f} | {r['weight']} | {f(r['share_shift']):.3f} | {f(r['share_ext']):.3f} | {min(f(r['time_ext']), 1):.3f} |")
+    with open(ARGS[1]) as h: rows = [r for r in csv.DictReader(h) if not r["mutate"] and r["spell"] == "nowell"]
+    f = float; by = {(r["D"], r["l"], r["weight"]): r for r in rows}; keys = sorted({(r["D"], r["l"]) for r in rows}, key=lambda k: (f(k[0]), int(k[1])))
+    print("| D | l | light travel x 0.1 to 1 | delay p = 0 | delay weight 1 | delay weight x^-n |\n|---|---|---|---|---|---|")
+    for d, l in keys:
+        print(f"| {d} | {l} | {f(by[d, l, '0']['travel']):.3f} | " + " | ".join(f"{f(by[d, l, w]['delay']):.3f}" for w in ("0", "one", "xn")) + " |")
+    print("\n| D | l | closed spell, share of time | loss in the shifted spell, p = 0 / 1 / x^-n | extended spell, share of time | loss in the extended spell, p = 0 / 1 / x^-n |\n|---|---|---|---|---|---|")
+    for d, l in keys:
+        r = by[d, l, "0"]
+        print(f"| {d} | {l} | {f(r['time_shift']):.3f} | " + " / ".join(f"{f(by[d, l, w]['share_shift']):.2f}" for w in ("0", "one", "xn")) + f" | {min(f(r['time_ext']), 1):.3f} | " + " / ".join(f"{f(by[d, l, w]['share_ext']):.2f}" for w in ("0", "one", "xn")) + " |")
+    print("\n| D | l | 2 Re lambda | mean rate p = 0 / 1 / x^-n | real gain | real loss | disputed |\n|---|---|---|---|---|---|---|")
+    for d, l in keys:
+        r = by[d, l, "0"]
+        print(f"| {d} | {l} | {2 * f(r['re']):+.4f} | " + " / ".join(f"{f(by[d, l, w]['mean_rate']):+.4f}" for w in ("0", "one", "xn")) + f" | {f(r['frac_gain']):.3f} | {f(r['frac_loss']):.3f} | {f(r['frac_disputed']):.3f} |")
     return 0
 
 
