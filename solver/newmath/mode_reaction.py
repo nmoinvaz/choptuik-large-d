@@ -10,7 +10,7 @@ and the rates of the solution are the roots of rho1, at lam = lam_test + 2.  On 
     mode_reaction.py check STATE [--J --M]                            e = 0 equals the test field's operator, the constraint holds, the controls fail; exit 1 when one fails
 The explicit e terms of the reaction are switched off one at a time with --off=pz,f1,lop,dw,ze (mode_tones_finite.py ablate's names).
 --harm=H keeps only the harmonics |h| <= H of every background series (H = 0: the echo means, with Y, Z, W, which are odd, at zero).
-Controls (--mutate=): sign (the kappa f term of g with the other sign), gauge (a(0) = 0), noeps (drops the eps term of the wave equation), nog (g = 0).
+Controls (--mutate=): mom (the constraint with 1 + e), sign (the kappa f term of g with the other sign), gauge (a(0) = 0), noeps (drops the eps term of the wave equation), nog (g = 0).
 Numerical evidence.  Float64, dense matrices; needs the states of mode_finite.py."""
 import os
 import sys
@@ -27,6 +27,7 @@ ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUT = KW.get("mutate")
 HARM = int(KW["harm"]) if "harm" in KW else None
 OFF = set(KW.get("off", "").split(","))
+assert MUT in (None, "sign", "gauge", "noeps", "nog", "mom", "avgc")
 assert OFF <= {"", "pz", "f1", "lop", "dw", "ze"}
 _argv, sys.argv = sys.argv, [sys.argv[0]]
 import mode_finite as MF  # noqa: E402
@@ -272,12 +273,58 @@ def slope(states, sol, Dstr, J, M, out):
     print(f"solution {sol} D {Dstr} e {e:.4e}: rate1-2 {r1.real:.10f}, rate0-2 {r0.real:.10f}, shift/e {sl_:.6f}, a1 {A1[sol]}", flush=True)
 
 
+def momentum_residual(rx):
+    """c^-1 (2 + i mu omega + 2 theta) E - Y Z (1 - e + e u E) on the stored state (the constraint D E = kappa zeta (1 - e + 2 e s E)), relative to the size of both terms, over the powers 0 to 3 (the series are cut at harmonic 34, which spoils the higher ones)"""
+    mo, me, e = rx.mo, rx.me, rx.e
+    sc = rx.s ** np.arange(rx.Jn)
+    vec = lambda name, ms: (rx.bg[name][:, rx.L + ms] * sc[:, None]).reshape(-1)
+    Ev, Zv = vec("E", me), vec("Z", mo)
+    sign = 1 + e if MUT == "mom" else 1 - e
+    yz = rx.mm("Y", me, mo) @ Zv
+    rhs = sign * yz + e * rx.mm("uE", me, me) @ yz
+    lhs = rx.Dop(me, 2) @ Ev
+    keep = (np.arange(rx.Jn) <= 3).repeat(rx.ne)
+    return np.linalg.norm((lhs - rhs)[keep]) / np.linalg.norm(rhs[keep])
+
+
+def check(states):
+    """exit 1 when a check fails: the momentum constraint on a stored state, the rate near 0.207 + 1.187i of the D = infinity state with the reaction equal to the test field's (the two equations agree on solutions only, not on arbitrary u), and with --rates the solved steady rate at D 18.058"""
+    bad = 0
+    J, M = int(KW.get("J", 40)), int(KW.get("M", 33))
+    rx = RX(state_path(states, 2, "18.058"), J, M, D="18.058")
+    r = momentum_residual(rx)
+    ok = r < 1e-6
+    bad += not ok
+    print(f"  [{'ok' if ok else 'FAIL'}] momentum constraint D E = kappa zeta (1 - e + e u E) on s2 D 18.058: relative residual {r:.2e} (limit 1e-6)")
+    inf = RX(os.path.join(os.path.expanduser(states), "..", "states_inf", "n2.txt"), 40, 13, D="inf")
+    start = 0.207 + 1.187j
+    try:
+        z0 = root_near(inf, start, scale=0.0, verbose=False)
+        z1 = root_near(inf, z0, scale=1.0, verbose=False)
+        d = abs(z1 - z0)
+    except Exception:
+        d = float("inf")
+    ok = d < 1e-5
+    bad += not ok
+    print(f"  [{'ok' if ok else 'FAIL'}] e = 0 (n2, J 40, M 13): the reaction's rate near {start} equals the test field's: |z1 - z0| = {d:.1e} (limit 1e-5; at M 9, 13, 17, 21 it is 2.8e-4, 1.3e-6, 2.1e-7, 2.1e-7)")
+    if "rates" in KW:
+        rx = RX(state_path(states, 2, "18.058"), 60, 13, D="18.058")
+        z = root_near(rx, 1.5622 - 2, scale=1.0, verbose=False).real + 2
+        ok = abs(z - 1.562252) < 1e-3
+        bad += not ok
+        print(f"  [{'ok' if ok else 'FAIL'}] steady rate of s2 D 18.058 at J 60 M 13: {z:.6f} against solved 1.562252 (limit 1e-3)")
+    print("PASS" if not bad else f"{bad} FAILED")
+    return 1 if bad else 0
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
     J, M = int(KW.get("J", 40)), int(KW.get("M", 17))
     if cmd == "chain":
         chain(KW.get("states", "~/Source/out-fintones/states"), int(ARGS[1]), ARGS[2], J, M, [float(v) for v in KW.get("scales", "1").split(",")], KW.get("out", "mode_reaction_rates.csv"))
         return 0
+    if cmd == "check":
+        return check(KW.get("states", "~/Source/out-fintones/states"))
     if cmd == "pair":
         pair(KW.get("states", "~/Source/out-fintones/states"), int(ARGS[1]), ARGS[2], J, M, [int(v) for v in KW.get("harms", "0").split(",")], [float(v) for v in KW.get("steps", "0,0.5,1").split(",")], KW.get("out", "mode_reaction_pairs.csv"))
         return 0
