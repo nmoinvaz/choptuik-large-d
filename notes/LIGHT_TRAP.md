@@ -47,8 +47,8 @@ The trap is closed while gravity is near its weakest.
 ## How much does "held still" mean?
 
 A ray circling at the held place moves neither out nor in. Start a ray that way at any x, and ask whether it moves
-inward at any time in the next half echo. With the metric held still, exactly the rays inside the wall do. In the
-echoing metric the largest x that does is compared with the wall
+inward at any time in the next half echo. With the metric held still, the largest x that does so is the wall, within 0.1
+% at all 444 open moments of the seven D. In the echoing metric the largest x that does is compared with the wall
 ([light_trap_turn.csv](../solver/newmath/light_trap_turn.csv), column `x_echoing` against `x_wall`; not every smaller x
 need turn back).
 
