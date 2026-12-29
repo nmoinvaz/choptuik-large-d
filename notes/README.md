@@ -166,6 +166,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REPRODUCTION.md](REPRODUCTION.md) | Reproduction test of the README's commands |
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
+| [RING_WAVES.md](RING_WAVES.md) | Do waves with many lobes grow around the light ring of solution 1? (#1335) |
 | [RT_FORMULATION.md](RT_FORMULATION.md) | the Reiterer–Trubowitz formulation of arXiv:2611.07007, evaluated for the large-D chain |
 | [RT_LARGE_D.md](RT_LARGE_D.md) | Reiterer–Trubowitz's equations at large D: the lost digits and the cure (#1328) |
 | [RT_LOW_END.md](RT_LOW_END.md) | Δ of the first solution down to D 3.0000056 |
