@@ -199,8 +199,34 @@ is e^(−2τ)(n + 1)(1 + 2e₁(n + 1))g′_n plus terms in lower coefficients, e
 - For a growing mode only n = 0 matters: the rates 2 and 1. The rate 1 is the shift of the time of collapse.
 - With a(0) = 0 the naive g = Da + κf/2 is not zero at s = 0. The equation on u is therefore ρ₁(Φ(u), g) = 0 with the
   exact g.
-- *Not shown*: that the series converge, that they are regular at the center, and that a background with κ ≠ 0 exists at
-  finite e. The Lean statement takes the background's equations as hypotheses, and the one it exhibits has no matter.
+- *Not shown*: that the series converge and that they are regular at the center.
+
+### The solution itself is a series in s with two free functions
+
+**Proposition.** Let 0 < e < 1 (D > 3), and let φ₀, α₀ be functions of τ with Tφ₀ = εφ₀ (ε² = 1), ℓTα₀ = α₀ and α₀
+invertible. Then there is exactly one pair of series φ, α with these values at s = 0 that solves the wave equation, the
+metric equation and α_s = −Eα. It keeps the two shift laws, and it obeys the momentum constraint.
+
+*Proof.* With ζ = φ_s and S = κ² + 2esζ², the coefficients n of the three equations read
+
+- wave: (1 + e + 2en)e^(−2τ)(n + 1)φ_{n+1} = (D²φ − 2esEζ)_n,
+- shift relation: e^(−2τ)(n + 1)α_{n+1} = −(Eα)_n,
+- metric: (1 + 2e₁(n + 1))E_n = (S/2 + 2e₁sE(S/2 − E))_n.
+
+Each right side holds only coefficients already found, and the factors on the left are positive. So the series exist
+and are unique. (εTφ, ℓTα) solves the same equations with the same start, so it is the same pair. For the constraint
+let M = DE − κζ(1 − e + 2esE). The other equations give
+
+```math
+2es\,\partial_s M=\big(-(1+e)+2es(es\zeta^2-3E+\kappa^2/2)\big)M .
+```
+
+Its coefficient n is (1 + e + 2en)M_n = terms in M_0, …, M_{n−1}, so M = 0. ∎
+
+- So φ₀ and α₀ are the only free data at finite D, and the momentum constraint adds no condition on them.
+- In Lean (rows 172 to 176) the data φ₀ = cos τ, α₀ = e^(−τ) at e = 1/2 give a background with matter, κ ≠ 0, on which
+  the proposition above on the modes holds.
+- *Not shown*: convergence, and which data give a solution that is regular at the center.
 
 ## 6. Checks (from `solver/inner_conv`)
 
