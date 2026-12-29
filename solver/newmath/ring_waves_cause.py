@@ -23,6 +23,8 @@ Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux|notrans on
     ring_waves_cause.py avgring STATE.npz ... [--csv=ring_waves_cause_avgring.csv]
     ring_waves_cause.py leak STATE.npz ... [--rays=20000] [--csv=ring_waves_cause_leak.csv]
     ring_waves_cause.py merge ring_waves_cause_rates.csv scan_*.csv
+    ring_waves_cause.py tables [--dir=.]          the markdown tables of notes/RING_WAVES_CAUSE.md from the csv files; exit 1 if a file's own bar fails (sum rule 1e-3, second method 1e-2,
+                                                  harmonic counts 1e-2, half-echo trace of the rings 1e-5); --mutate=gap adds 0.01 to 2 Re lambda and must exit 1
 
 Files in this folder: ring_waves_cause_rates.csv (merge), ring_waves_cause_energy.csv, ring_waves_cause_profile.csv (energy), ring_waves_cause_frozen.csv (frozen),
 ring_waves_cause_leak.csv (leak), ring_waves_cause_avgring.csv (avgring), ring_waves_cause_second.csv (the rows of `ring_waves.py second` for D 3.55 and 3.7, l = 2).
@@ -39,7 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OPTS = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 mutate = OPTS.get("mutate")
-assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm", "notrans", "sh0"), mutate
+assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm", "notrans", "sh0", "gap"), mutate
 sys.path.insert(0, HERE)
 _argv, sys.argv = sys.argv, sys.argv[:1]
 import ring_waves as rw
@@ -90,7 +92,7 @@ def terms(g, bg, Hs, W, P, tau, p=0):
     if mutate == "novol": dens["vol"] = 0 * dens["vol"]
     if mutate == "nodc": dens["dc_t"], dens["dc_x"] = 0 * dens["dc_t"], 0 * dens["dc_x"]
     if mutate == "noda": dens["da_t"], dens["da_x"] = 0 * dens["da_t"], 0 * dens["da_x"]
-    Fd = -x * dens["energy"] + c ** 2 * xn * (P * Wx).sum(1); dens["transport"] = -p * x ** (p - 1.0) * Fd if p else 0 * Fd
+    Fd = -x * dens["energy"] + c ** 2 * xn * (P * Wx).sum(1); dens["transport"] = -p * Fd / x if p else 0 * Fd
     if mutate == "notrans": dens["transport"] = 0 * dens["transport"]
     I = {k: float(simpson(v * x ** (p + 1), x=g.xi)) for k, v in dens.items()}
     flux = float(Fd[-1])
@@ -291,6 +293,57 @@ def avgring(paths):
     return int(bad > 0)
 
 
+def load(name):
+    d = OPTS.get("dir", HERE); return [r for r in csv.DictReader(open(os.path.join(d, f"ring_waves_cause_{name}.csv"))) if not r.get("mutate")]
+
+
+def tables():
+    """the tables of the note, from the files only; returns the number of failed file bars"""
+    bad = 0; f = float
+    rates = [r for r in csv.DictReader(open(os.path.join(OPTS.get("dir", HERE), "ring_waves_cause_rates.csv"))) if r["rank"] == "1" and not r["mutate"]]; by = {(f(r["D"]), int(r["l"])): r for r in rates}
+    Ds = sorted({d for d, _ in by}); ls = sorted({l for _, l in by})
+    print("### Leading Re lambda by D and l\n\n| l | " + " | ".join(f"D {d:g}" for d in Ds) + " |\n|---|" + "---|" * len(Ds))
+    for l in ls: print(f"| {l} | " + " | ".join((f"{f(by[(d, l)]['re']):+.3f}" + ("" if by[(d, l)]["converged"] == "1" else " \\*") if (d, l) in by else "") for d in Ds) + " |")
+    print("\n\\* moved by more than 0.01 in one of the three checks of ring_waves.py.")
+    print("\n### Largest rate and where it crosses 0\n\n| D | best l | largest Re lambda |\n|---|---|---|")
+    for d in Ds:
+        b = max((r for (dd, l), r in by.items() if dd == d), key=lambda r: f(r["re"])); print(f"| {d:g} | {b['l']} | {f(b['re']):+.4f} |")
+    E = sorted(load("energy"), key=lambda r: (f(r["D"]), int(r["l"])))
+    for pv in sorted({int(r["p"]) for r in E}):
+        print(f"\n### Energy x^{pv}: terms over E, averaged over a half echo, l = 4 (feed = vol + dc + da, work = flux + transport)\n\n| D | 2 Re lambda | feed | vol | dc | da | transport | flux | work | sum | gap |\n|---|---|---|---|---|---|---|---|---|---|---|")
+        for r in E:
+            if int(r["p"]) != pv or int(r["l"]) != 4: continue
+            two = f(r["two_re"]) + (0.01 if mutate == "gap" else 0.0); dc = f(r["dc_t"]) + f(r["dc_x"]); da = f(r["da_t"]) + f(r["da_x"]); feed = f(r["vol"]) + dc + da; work = f(r["flux"]) + f(r["transport"]); gap = two - f(r["sum"])
+            bad += abs(gap) > 1e-3; print(f"| {r['D']} | {two:+.4f} | {feed:+.4f} | {f(r['vol']):+.4f} | {dc:+.4f} | {da:+.4f} | {f(r['transport']):+.4f} | {f(r['flux']):+.4f} | {work:+.4f} | {f(r['sum']):+.4f} | {gap:+.1e} |")
+    for r in E:
+        if int(r["p"]) != 0 or int(r["l"]) == 4: continue
+        two = f(r["two_re"]) + (0.01 if mutate == "gap" else 0.0); bad += abs(two - f(r["sum"])) > 1e-3
+    Fz = load("frozen"); t = {}
+    for r in Fz:
+        if r["rank"] == "1": t[(f(r["D"]), int(r["l"]), r["kmax"])] = f(r["re"])
+    print("\n### Frozen background: leading Re lambda by the harmonics kept (0 = echo average, real = ring_waves_cause_rates.csv)\n\n| D | l | kmax 0 | kmax 2 | kmax 4 | kmax 10 | all (real) |\n|---|---|---|---|---|---|---|")
+    for d, l in sorted({(k[0], k[1]) for k in t}):
+        cells = [f"{t[(d, l, k)]:+.3f}" if (d, l, k) in t else "" for k in ("0", "2", "4", "10")]; real = f"{f(by[(d, l)]['re']):+.3f}" if (d, l) in by else ""; print(f"| {d:g} | {l} | " + " | ".join(cells) + f" | {real} |")
+    for d, l in sorted({(k[0], k[1]) for k in t}):
+        if (d, l, "10") in t and (d, l) in by: bad += abs(t[(d, l, "10")] - f(by[(d, l)]["re"])) > 1e-2 and (d, l, "all") in t
+    sec = load("second"); print("\n### Second method (monodromy on Chebyshev nodes) against the time-domain solver, l = 2\n\n| D | N | delta | monodromy Re | time-domain Re | distance |\n|---|---|---|---|---|---|")
+    for r in sec: bad += f(r["distance"]) > 1e-2; print(f"| {r['D']} | {r['N']} | {r['delta']} | {f(r['re']):+.6f} | {f(r['re_time_domain']):+.6f} | {f(r['distance']):.1e} |")
+    print("\n### Rings of the echo average (c, a replaced by their mean over tau)\n\n| D | x stable | x unstable | distance | trace of the half echo (stable) |\n|---|---|---|---|---|")
+    A = load("avgring"); ds = sorted({f(r["D"]) for r in A})
+    for d in ds:
+        rr = [r for r in A if f(r["D"]) == d and r["x"]]; st = [r for r in rr if r["kind"] == "stable"]; un = [r for r in rr if r["kind"] == "unstable"]
+        bad += any(abs(f(r["trace_half"]) - f(r["trace_half_integrated"])) > 1e-5 * max(1, abs(f(r["trace_half"]))) for r in rr)
+        print(f"| {d:g} | " + (f"{f(st[0]['x']):.5f} | {f(un[0]['x']):.5f} | {f(un[0]['x']) - f(st[0]['x']):.5f} | {f(st[0]['trace_half']):+.4f} |" if st and un else "none | none | | |"))
+    L = load("leak"); print("\n### Rays inside after k half echoes (20000 rays) and the leak rates\n\n| D | after 1 | after 2 | after 3 | after 5 | K_1_2 | K_2_3 | K_3_5 | n/2 - K_2_3/2 |\n|---|---|---|---|---|---|---|---|---|")
+    for r in sorted(L, key=lambda r: f(r["D"])): print(f"| {f(r['D']):g} | {r['after_1']} | {r['after_2']} | {r['after_3']} | {r['after_5']} | {f(r['K_1_2']):.4f} | {f(r['K_2_3']):.4f} | {f(r['K_3_5']):.4f}{' (bound)' if r['K_3_5_is_bound'] == '1' else ''} | {f(r['n']) / 2 - f(r['K_2_3']) / 2:+.4f} |")
+    kb = {f(r["D"]): f(r["K_2_3"]) for r in L}
+    print("\n### The window: the flux through x = 1 against the leak of light, l = 4, energy x^0 (the choice of K_2_3 was made after seeing the table)\n\n| D | 2 Re lambda | feed | -flux | K_2_3 | -flux / K_2_3 |\n|---|---|---|---|---|---|")
+    for r in E:
+        if int(r["p"]) != 0 or int(r["l"]) != 4: continue
+        d = f(r["D"]); feed = f(r["vol"]) + f(r["dc_t"]) + f(r["dc_x"]) + f(r["da_t"]) + f(r["da_x"]); fl = -f(r["flux"]) * (-1 if mutate == "signflux" else 1); print(f"| {d:g} | {f(r['two_re']):+.4f} | {feed:+.4f} | {fl:.4f} | {kb[d]:.4f} | {fl / kb[d]:.3f} |" if d in kb else f"| {d:g} | {f(r['two_re']):+.4f} | {feed:+.4f} | {fl:.4f} | | |")
+    rw.say("tables: PASS" if not bad else f"tables: {bad} file bars failed"); return int(bad > 0)
+
+
 def merge(out, ins):
     seen = {}
     for p in ins:
@@ -306,6 +359,7 @@ if __name__ == "__main__":
     if cmd == "identity": sys.exit(identity())
     if cmd == "merge": merge(a[0], a[1:]); sys.exit(0)
     if cmd == "avgring": sys.exit(avgring(a))
+    if cmd == "tables": sys.exit(tables())
     if cmd == "leak":
         bad = leak_planted()
         if bad: sys.exit(1)
