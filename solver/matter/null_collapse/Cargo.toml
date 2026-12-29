@@ -1,0 +1,20 @@
+[package]
+name = "null_collapse"
+version = "0.1.0"
+edition = "2021"
+description = "Massless scalar collapse on outgoing null cones in D = n + 2 (n real), float64 (#1331)"
+
+[lib]
+name = "null_collapse"
+
+[[bin]]
+name = "null_collapse"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"
+debug = false

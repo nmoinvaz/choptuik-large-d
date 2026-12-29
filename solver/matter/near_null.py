@@ -269,6 +269,80 @@ class ConeData:
         return tau, x, pm, fr
 
 
+def bump_even(x, c, w):
+    return np.exp(-((x - c) / w) ** 2) + np.exp(-((x + c) / w) ** 2)
+
+
+# (g, h) pairs of the earlier near-second-solution runs; the field gets S (E g(r / R1) + p h(r / R1))
+BUMPS = {
+    "a": (lambda x: bump_even(x, 0.4, 0.15), lambda x: np.exp(-(x / 0.3) ** 2)),
+    "b": (lambda x: (x / 0.35) ** 2 * np.exp(-(x / 0.35) ** 2), lambda x: bump_even(x, 0.6, 0.2)),
+}
+
+
+def step_window(x, lo, hi):
+    """C-infinity step, 1 at x <= lo and 0 at x >= hi"""
+    s = np.clip((x - lo) / (hi - lo), 1e-300, 1 - 1e-16)
+    f, g = np.exp(-1.0 / s), np.exp(-1.0 / (1.0 - s))
+    return np.where(x <= lo, 1.0, np.where(x >= hi, 0.0, g / (f + g)))
+
+
+def gl8():
+    return np.polynomial.legendre.leggauss(8)
+
+
+def cone_field(cone, K, xe, win=None):
+    """r on K + 1 uniform nodes of [0, xe R1] and the field on the cone there (phi(0) = 0): the integral of f_r = p / r
+    by 8-point Gauss-Legendre on each interval; the continuation past x = 1 is f_r times a step from lo to hi in x
+    (win = (lo, hi)). Returns r, phi, R1 and the cone's x at the nodes"""
+    R1 = cone.reach(1.0)
+    r = np.linspace(0.0, xe * R1, K + 1)
+    xg, wg = gl8()
+    half = np.diff(r) / 2
+    pts = (r[:-1, None] + half[:, None] * (1 + xg[None, :])).ravel()
+    order = np.argsort(np.concatenate([r, pts]))
+    allr = np.concatenate([r, pts])[order]
+    tau, x, pm, fr = cone.fields(allr)
+    if win:
+        fr = fr * step_window(x, *win)
+    inv = np.empty_like(order)
+    inv[order] = np.arange(order.size)
+    frn, frp = fr[inv[:K + 1]], fr[inv[K + 1:]].reshape(K, 8)
+    phi = np.concatenate([[0.0], np.cumsum(half * (frp @ wg))])
+    return r, phi, R1, x[inv[:K + 1]]
+
+
+def write_data(path, n, r, phi, **meta):
+    with open(path, "w") as f:
+        f.write("# n %.17g\n" % n)
+        for k, v in meta.items():
+            f.write("# %s %s\n" % (k, v))
+        for a_, b_ in zip(r, phi):
+            f.write("%.17e %.17e\n" % (a_, b_))
+
+
+def cone_main(args):
+    """near_null.py cone s1|s2 OUT [--K 1000] [--xe 1.0] [--win lo,hi] [--E 0] [--p 0] [--bump a|b]"""
+    opts = dict(K=1000, xe=1.0, win=None, E=0.0, p=0.0, bump="a")
+    name, out = args[0], args[1]
+    for a_, v in zip(args[2::2], args[3::2]):
+        key = a_.lstrip("-")
+        opts[key] = tuple(float(t) for t in v.split(",")) if key == "win" else (v if key == "bump" else float(v))
+    st = os.path.expanduser("~/Source/out-nullcone/in/I1331-tuned-win2/st/")
+    P = Profile(st + {"s1": "s1_D12_M25_J130_a0.07.npz", "s2": "s2_D12.npz"}[name], st + "like.npz",
+                cache=os.path.expanduser("~/Source/out-nullcone/prof_%s.npz" % name))
+    tau0 = 53 * P.delta / 256
+    cone = ConeData(P, tau0, sub=2)
+    K = int(opts["K"])
+    r, phi, R1, x = cone_field(cone, K, opts["xe"], opts["win"])
+    S = np.max(np.abs(phi[r <= R1]))
+    g, h = BUMPS[opts["bump"]]
+    phi = phi + S * (opts["E"] * g(r / R1) + opts["p"] * h(r / R1))
+    write_data(out, 10.0, r, phi, source=name, R1=R1, S=S, delta=P.delta, tau0=tau0, K=K, xe=opts["xe"],
+               win=opts["win"], E=opts["E"], p=opts["p"], bump=opts["bump"])
+    print("R1 %.12g S %.12g edge %.12g" % (R1, S, r[-1]))
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     mut = None
@@ -280,5 +354,8 @@ if __name__ == "__main__":
         ok = check_eqs(mut)
         print("all checks passed" if ok else "CHECK FAILED")
         sys.exit(0 if ok else 1)
+    if args[:1] == ["cone"]:
+        cone_main(args[1:])
+        sys.exit(0)
     print(__doc__)
     sys.exit(2)
