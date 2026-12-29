@@ -127,13 +127,17 @@ def rts_rho(path, Nq, rtol=1e-13):
 
 
 def cmd_sample():
-    """light_rays_higher.py sample STATE.rts ... --out=DIR [--Nq=160]: DIR/NAME_nqNN.npz with F (5, Nq + 1, 2 M), om, n and rho_x (Nq + 1, M), nan outside xi 0.02..0.98.  One period of the state is
-    2 pi in t and 2 pi mu in T, and F holds two of them (a full echo): om = 1 / (2 mu), so that Delta = 2 pi / om = 4 pi mu is two periods of the metric"""
+    """light_rays_higher.py sample STATE.rts ... --out=DIR [--Nq=160] [--harm=K]: DIR/NAME_nqNN.npz with F (5, Nq + 1, 2 M), om, n and rho_x (Nq + 1, M), nan outside xi 0.02..0.98.  One period of the state is
+    2 pi in t and 2 pi mu in T, and F holds two of them (a full echo): om = 1 / (2 mu), so that Delta = 2 pi / om = 4 pi mu is two periods of the metric.  --harm=K drops the harmonics of t above K from rho and rho_x (the file name gets `_hK`)"""
     nq = int(KW.get("Nq", 160)); os.makedirs(KW["out"], exist_ok=True)
     for f in ARGS[1:]:
         D, mu, M, xi, rho, rho_x, join = rts_rho(f, nq)
+        if "harm" in KW:
+            def cut(v):
+                g = np.fft.rfft(v, axis=1); g[:, int(KW["harm"]) + 1:] = 0; return np.fft.irfft(g, M, axis=1)
+            rho, rho_x = cut(rho), cut(rho_x)
         F = np.zeros((5, nq + 1, 2 * M)); F[2] = np.tile(rho / mu, 2); F[3] = 1.0
-        o = os.path.join(KW["out"], f"{os.path.basename(f)[:-4]}_nq{nq}.npz")
+        o = os.path.join(KW["out"], f"{os.path.basename(f)[:-4]}{'_h' + KW['harm'] if 'harm' in KW else ''}_nq{nq}.npz")
         np.savez(o, F=F, om=1 / (2 * mu), n=D - 2, rho_x=rho_x, mu=mu, gauge="rt")
         print(o, f"D {D:g} M {M} mu {mu:.9g} rho/mu in {rho.min() / mu:.4f} .. {rho.max() / mu:.4f}, series and integration meet within {join:.1e}", flush=True)
 
@@ -207,37 +211,51 @@ BAR_MISS = 0.005
 
 
 def cmd_merge():
-    """light_rays_higher.py merge CHUNK.csv ... --out=light_rays_higher_rings.csv: the CSVs of `rings`, one state each, sorted by solution and D"""
+    """light_rays_higher.py merge CHUNK.csv ... --out=light_rays_higher_rings.csv: the CSVs of `rings`, one or more scans per state, sorted by solution and D.  A ring found by two scans
+    (same xi to 1e-5 and y to 1e-4) is kept once, and a state's empty row is dropped when any scan of it found a ring"""
     rows = []
     for f in ARGS[1:]:
         rows += list(csv.DictReader(open(f)))
-    rows.sort(key=lambda r: (int(r["solution"]), float(r["D"]), r["state"], r["kind"]))
+    keep = []
+    for r in rows:
+        if r["x"] and any(o["state"] == r["state"] and o["x"] and abs(float(o["x"]) - float(r["x"])) < 1e-5 and abs(float(o["y"]) - float(r["y"])) < 1e-4 for o in keep):
+            continue
+        keep.append(r)
+    has = {r["state"] for r in keep if r["x"]}; seen = set(); rows = []
+    for r in keep:
+        if not r["x"] and (r["state"] in has or r["state"] in seen):
+            continue
+        seen.add(r["state"]) if not r["x"] else None; rows.append(r)
+    rows.sort(key=lambda r: (int(r["solution"]), float(r["D"]), r["state"], r["kind"], float(r["x"] or 0)))
     with open(KW["out"], "w", newline="") as h:
         w = csv.DictWriter(h, RINGS_COLS, lineterminator="\n"); w.writeheader(); w.writerows(rows)
     print(f"{len(rows)} rows of {len({r['state'] for r in rows})} states in {KW['out']}")
 
 
-def has_pair(rows):
-    """a stable and an unstable ring of one state (|trace| < 2 and > 2), from a state whose slope miss is under the bar"""
-    kinds = {r["kind"] for r in rows if float(r["slope_miss"]) < BAR_MISS}
-    return "stable" in kinds and "unstable" in kinds
+def cmd_mergeturns():
+    """light_rays_higher.py mergeturns CHUNK.csv ... --out=light_rays_higher_turns.csv: the CSVs of `light_rays_check.py turns` of the samples named sK_..., with a solution column K in front"""
+    rows = []
+    for f in ARGS[1:]:
+        for r in csv.DictReader(open(f)):
+            rows.append({"solution": r["state"][1], **r})
+    rows = [r for r in rows if r["state"] not in ("flat", "ring")]; rows.sort(key=lambda r: (int(r["solution"]), float(r["D"])))
+    with open(KW["out"], "w", newline="") as h:
+        w = csv.DictWriter(h, list(rows[0]), lineterminator="\n"); w.writeheader(); w.writerows(rows)
+    print(f"{len(rows)} rows in {KW['out']}")
 
 
 def onsets(rows, flip=False):
-    """{solution: (D with a pair, lowest D above it without)} from rows of rings: the pair is present at every D up to the largest D with one, and the interval is that D and the next
-    scanned one above.  Also the list of D where the classification is not monotone (a pair above a state without)"""
+    """{solution: (largest scanned D with a ring, the next scanned D above it, scanned D below it with no ring, all scanned D)} from the rows of rings.  Rows from a state whose slope
+    miss is not under the bar count as no state.  flip reverses which D have a ring (the control of `table`)"""
     out = {}
     for sol in sorted({int(r["solution"]) for r in rows}):
         by = {}
         for r in rows:
-            if int(r["solution"]) == sol:
+            if int(r["solution"]) == sol and float(r["slope_miss"]) < BAR_MISS:
                 by.setdefault(float(r["D"]), []).append(r)
-        Ds = sorted(by); pair = {D: has_pair(by[D]) != flip for D in Ds}
-        withp = [D for D in Ds if pair[D]]
-        top = max(withp) if withp else None
-        above = [D for D in Ds if top is not None and D > top]
-        gaps = [D for D in Ds if not pair[D] and top is not None and D < top]
-        out[sol] = (top, min(above) if above else None, gaps, Ds)
+        Ds = sorted(by); ring = {D: bool(any(r["x"] for r in by[D])) != flip for D in Ds}
+        top = max((D for D in Ds if ring[D]), default=None)
+        out[sol] = (top, min((D for D in Ds if top is not None and D > top), default=None), [D for D in Ds if top is not None and D < top and not ring[D]], Ds)
     return out
 
 
@@ -252,23 +270,24 @@ def x_cone(sol, D):
 
 
 def cmd_table():
-    """light_rays_higher.py table RINGS.csv [--out=light_rays_higher.csv] [--mutate=flip]: for each solution the D interval where the pair appears (the largest scanned D with a pair, and the next
-    one above it), k / (D - 2) at both ends and x_cone (cone_law_J.csv) at both ends.  Fails when a solution has a pair at some D but none at a lower one (not monotone), or has no
-    pair at all; --mutate=flip reverses which states have a pair and must fail"""
+    """light_rays_higher.py table RINGS.csv [--out=light_rays_higher.csv] [--mutate=flip]: for each solution the interval in which rings stop: the largest scanned D with a ring and the next one above
+    it with none, k / (D - 2) at both ends, x_cone (cone_law_J.csv) at both ends, and the scanned D below the top with no ring found (`holes`: a scan misses rings, so these are not proofs of none).
+    A solution with no ring at any scanned D gets the lowest scanned D as the end with none.  Fails when a solution's top ring has no scanned D above it.  --mutate=flip reverses which D have a ring and must fail"""
     rows = list(csv.DictReader(open(ARGS[1]))); res = onsets(rows, flip=MUT == "flip"); out = []
-    for sol, (top, above, gaps, Ds) in res.items():
-        ok = top is not None and not gaps and above is not None
-        xs = [x_cone(sol, D) for D in (top, above)] if ok else [None, None]
-        check(f"solution {sol}", ok, f"scanned D {Ds[0]:g} to {Ds[-1]:g}, pair at D <= {top if top is None else format(top, 'g')}, none from {above if above is None else format(above, 'g')}" + (f", not monotone at D {gaps}" if gaps else ""))
+    for sol, (top, above, holes, Ds) in res.items():
+        ok = top is None or above is not None
+        xs = [x_cone(sol, D) if D is not None else None for D in (top, above if top is not None else Ds[0])] if ok else [None, None]
+        check(f"solution {sol}", ok, f"scanned D {Ds[0]:g} to {Ds[-1]:g}: last ring at D {top if top is None else format(top, 'g')}, none from D {above if above is None else format(above, 'g')}; {len(holes)} holes below")
         if ok:
-            out.append([sol, f"{top:g}", f"{above:g}", f"{sol / (top - 2):.4f}", f"{sol / (above - 2):.4f}", *("" if v is None else f"{v:.4f}" for v in xs)])
+            lo = above if top is not None else Ds[0]
+            out.append([sol, "" if top is None else f"{top:g}", f"{lo:g}", "" if top is None else f"{sol / (top - 2):.4f}", f"{sol / (lo - 2):.4f}", *("" if v is None else f"{v:.4f}" for v in xs), " ".join(f"{d:g}" for d in holes)])
     if "out" in KW and not FAILS:
         with open(KW["out"], "w", newline="") as h:
-            w = csv.writer(h, lineterminator="\n"); w.writerow(["solution", "D_pair", "D_none", "k_over_n_pair", "k_over_n_none", "x_cone_pair", "x_cone_none"]); w.writerows(out)
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["solution", "D_ring", "D_none", "k_over_n_ring", "k_over_n_none", "x_cone_ring", "x_cone_none", "holes"]); w.writerows(out)
     finish()
 
 
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    {"inputs": cmd_inputs, "sample": cmd_sample, "rings": cmd_rings, "selftest": cmd_selftest, "merge": cmd_merge, "table": cmd_table}.get(ARGS[0], lambda: sys.exit(__doc__))()
+    {"inputs": cmd_inputs, "sample": cmd_sample, "rings": cmd_rings, "selftest": cmd_selftest, "merge": cmd_merge, "mergeturns": cmd_mergeturns, "table": cmd_table}.get(ARGS[0], lambda: sys.exit(__doc__))()
