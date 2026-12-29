@@ -104,7 +104,8 @@ e, and ‖I(L_E⁻¹ − 1)‖ ≤ r′e₁ on the diagonal part, since I raises
 The note cites I1326-slopeproof (states n1 to n7, `cert/b_main.log`) and I1326-slopeproof-sprite (`center/`). On
 2026-12-28 neither was on `main` or a branch of choptuik-large-d-raw or choptuik-large-d-raw2. A clone cannot run the
 commands. This review used copies of n1 to n3 and of the center (sha256 prefix b8c874d4107d8b16); n4 to n7 were not
-available. Push the two folders, or name where they are.
+available. Those copies are in the folder `I1326-sloperev-mm5/in/` of choptuik-large-d-raw2 (commit 78da623). Push the
+two folders, or name where they are.
 
 ### 9. gap: the fit values of solutions 2 to 5 have no source
 
@@ -116,7 +117,9 @@ the formula's" is not supported. Replace that sentence's conclusion with:
 > the misses of 3×10⁻⁴ (2), 1×10⁻⁴ (3), 2×10⁻³ (4) and 5×10⁻² (5) cannot be assigned: the fits' accuracy is unknown (the
 > two blocks agree to 10⁻⁶, 3×10⁻⁶, 2×10⁻⁴, 9×10⁻⁴).
 
-The values also have three or four digits, not three.
+The values also have three or four digits, not three. The same source is named in a comment of `front_slope.py`
+("as quoted in the task of #1326"); replace those words and the parenthesis after them with "no file of the repository
+holds them".
 
 ### 10. unclear: Theorem 1 counts the odd harmonics only
 
@@ -233,8 +236,9 @@ Kato and Olver (marked unverified in the note), `fixedpoint.py` line by line.
 
 ## Commands and exits
 
-From `solver/newmath/review/front_slope/`, with STATE and CENTER from the folders of finding 8 (n1.txt sha256 prefix
-3f10a8603a8474d7, n2.txt 69b38d51e95519da, n3.txt d4753962af44bb2c).
+From `solver/newmath/review/front_slope/`, with STATE and CENTER from `I1326-sloperev-mm5/in/` of choptuik-large-d-raw2
+(n1.txt sha256 prefix 3f10a8603a8474d7, n2.txt 69b38d51e95519da, n3.txt d4753962af44bb2c). The logs of the runs are in
+the same folder (commit 78da623).
 
 | command | exit |
 |---|---|
