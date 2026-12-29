@@ -67,10 +67,10 @@ The count of tones above the front one is k − 1 for every solution (*numerical
 has 19 tones in `mode_tones_forecast_20.csv`). Solution 15's forecast CSV was written after its solved dots were stored
 in chain_high.csv, so it is not a blind test; solution 20's was committed before t5 scored it.
 
-Controls, each run as `mode_tones.py check --states=DIR --mutate=NAME` and each exiting 1 (plain: exit 0): `c1` and `half`
-(c0 = 1 or half the background gives no tones), `fold` (the unfolding rule off), `recur` (a wrong series recurrence) and
-`sign` (the correction's sign). The other commands carry their own: `leading --mutate=c1`, `ends --mutate=shift`,
-`turning --mutate=c1`, `front --mutate=sign`, `graph --mutate=swap`.
+Controls, each run as `mode_tones.py check --states=DIR --mutate=NAME` and each exiting 1 (plain: exit 0): `c1` and
+`half` (c0 = 1 or half the background gives no tones), `fold` (the unfolding rule off), `recur` (a wrong series
+recurrence) and `sign` (the correction's sign). The other commands carry their own: `leading --mutate=c1`,
+`ends --mutate=shift`, `turning --mutate=c1`, `front --mutate=sign`, `graph --mutate=swap`.
 
 ## 3. The step of the ladder and its bend
 
