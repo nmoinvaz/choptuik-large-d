@@ -368,8 +368,8 @@ def switch():
     R.OFF, R.MUT = set(ONLY[name].split(",")), MUT or None
     rx = R.RX(path, J, M, D=Dstr)
     want, z_solved = solved_sq(R, sol, Dstr)
-    out = OPT.get("csv", "pull_strength_switch.csv")
-    new = not os.path.exists(out)
+    out = OPT.get("csv", os.devnull)
+    new = out == os.devnull or not os.path.exists(out)
     steps = [1.0] if start != "test" else [i * STEP for i in range(int(round(1 / STEP)) + 1)]
     seen, bad = [], 0
     with open(out, "a", newline="") as fh:
@@ -434,6 +434,23 @@ def write_here(name, head, rows):
 SHORT = {(14, 120, 29)}                                       # 17 powers short of the state's 137: dS/dz -20.62 there, -18.90 at (137, 25)
 
 
+def chain_pairs(dln):
+    """R of every pair of dot_slope.csv, numbered by Re L.  A rate is known up to 2 i omega and conjugation: where Im L falls along the chain, the stored root is the mirror
+    image 2 omega - Im L of the pair, and R is taken for the pair itself (d(2 omega)/de = omega dln omega^2/de)."""
+    out = []
+    stored = [r for r in read_here("dot_slope.csv") if r["block"] == "B" and int(r["m"]) >= 1]
+    for k in sorted({int(r["solution"]) for r in stored}):
+        top = 0.0
+        for n, r in enumerate(sorted((r for r in stored if int(r["solution"]) == k), key=lambda r: float(r["L0_re"])), 1):
+            im, a1, omega = float(r["L0_im"]), float(r["a1_im"]), float(r["omega0"])
+            folded = im < top
+            if folded:
+                im, a1 = 2 * omega - im, omega * dln[k] - a1
+            top = im
+            out.append([k, n, r["L0_re"], r["L0_im"], r["a1_im"], int(folded), f"{a1 / (im * dln[k]):.5f}"])
+    return out
+
+
 def table():
     """pull_strength_dots.csv too, R of the higher pairs; one row per state from the largest block of pull_strength_terms.csv: dS/dz, the terms, alpha = -Im a1 / J with J of cone_law_J.csv, R = Im a1 / (Im L0 2 omega1/omega);
     block_change is the relative change of Im a1 from the next smaller block"""
@@ -458,9 +475,7 @@ def table():
                      f"{t['uez'] + t['pz']:.5f}", f"{t['e2']:.5f}", f"{t['e3']:.5f}", f"{-a / count[k]:.5f}", f"{dln:.5f}", f"{a / (L0 * dln):.5f}", change])
     write_here("pull_strength.csv", THEAD, rows)
     dln = {r[0]: float(r[15]) for r in rows}                   # R of every pair m of solutions 2 to 7, from dot_slope.csv's rates and slopes
-    dots = [[int(r["solution"]), int(r["m"]), r["L0_re"], r["L0_im"], r["a1_im"], f"{float(r['a1_im']) / (float(r['L0_im']) * dln[int(r['solution'])]):.5f}"]
-            for r in read_here("dot_slope.csv") if r["block"] == "B" and int(r["m"]) >= 1]
-    write_here("pull_strength_dots.csv", ["solution", "m", "L0_re", "L0_im", "a1_im", "R"], sorted(dots))
+    write_here("pull_strength_dots.csv", ["solution", "pair", "L0_re", "L0_im", "a1_im", "folded", "R"], chain_pairs(dln))
     for r in rows:
         say(f"  k {r[0]:2d} (J {r[1]}, M {r[2]}): dS/dz {r[9]:>10}  1/omega^2 {r[5]}  alpha {r[14]}  R {r[16]}  change {r[17]}")
 

@@ -4,18 +4,18 @@ Status words as in [AGENTS.md](../AGENTS.md). L is a growing rate, S = (Im L)² 
 z = k/(D − 2), e = 1/(D − 2), ω = 2π/Δ the echo's frequency. J is half the mean of F² on the light cone
 ([cone_law_J.csv](../solver/newmath/cone_law_J.csv)), 2k at leading order.
 
-**Verdict.** The pull follows the echo's own length. At the solved finite D, S/S∞ of solutions 5 to 9 (S∞ is S at
-D = ∞) is one curve of Δ/Δ∞ to 0.0023 rms, with a real pair from Δ/Δ∞ = 1.65 on. In q = ω²/ω∞² the same curve has the
-slope 2R at q = 1, with R = 0.936 at large k. The limit curve makes q a function of k/(D − 2) as k grows, with
-dq/dz → c₁ = −6.943. With S∞ → 1, which is assumed (S∞ is 1.12 at k = 14), the constant at large k is
-dS/dz = 2c₁R = −13.0, and k/(D − 2) is the variable because it is what
-the echo's length depends on. All of this is *numerical evidence*. **Neither the curve nor R is derived.**
+**Verdict.** The pull follows the echo's own length. At the solved finite D, S/S∞ of solutions 5 to 9 (S∞ is S at D = ∞)
+is one curve of Δ/Δ∞ to 0.0023 rms, with a real pair from Δ/Δ∞ = 1.65 on. In q = ω²/ω∞² the same curve has the slope 2R
+at q = 1, with R = 0.936 at large k. The limit curve makes q a function of k/(D − 2) as k grows, with dq/dz → c₁ =
+−6.943. With S∞ → 1, which is assumed (S∞ is 1.12 at k = 14), the constant at large k is dS/dz = 2c₁R = −13.0, and k/(D
+− 2) is the variable because it is what the echo's length depends on. All of this is *numerical evidence*. **Neither the
+curve nor R is derived.**
 
 At D = ∞ one term of the equations carries the growth of the slope with k, `dw` = e(1 + 2u∂u)Z. The slope dS/dz itself
 is still moving at the k reached, −31.0 at k = 2 and −19.4 at k = 12. The explanation asked for, one share per wave,
 does not exist: the D = ∞ solutions have one wave, at every k tried.
 
-![The slope of the squared swing at D = infinity for k = 2 to 12, falling toward 13 in size, and the two factors it is made of](../solver/newmath/pull_strength.svg)
+![The slope of the squared swing at D = infinity for k = 2 to 14, falling toward 13 in size, and the two factors it is made of](../solver/newmath/pull_strength.svg)
 
 Drawn by `solver/newmath/plot_pull_strength.py`.
 
@@ -187,29 +187,32 @@ two solved runs around S = 0:
 
 Solutions 7 to 9 have no solved run with a real pair.
 
-**The slope at q = 1 is 2R by definition:** d(S/S∞)/dq = 2 Im a₁ / (Im L₀ · d ln ω²/de). So its approach at large D, (1
-− S/S∞)/(1 − q) = 1.872 at D 1626 for k = 6 against 2R = 1.877, checks the finite-D rates against the D = ∞ slope. It is
-not a second argument for the curve.
+**The slope at q = 1 is 2R by definition:** d(S/S∞)/dq = 2 Im a₁ / (Im L₀ · d ln ω²/de). So its approach at large D,
+checks the finite-D rates against the D = ∞ slope: (1 − S/S∞)/(1 − q) = 1.872 at D 1626 for k = 6, against 2R = 1.877.
+It is not a second argument for the curve.
 
-**R belongs to the pair, not to the solution.** For pair m of solutions 2 to 7, the same ratio
+**R belongs to the pair, not to the solution.** For each pair of solutions 2 to 7, numbered by Re L, the same ratio
 ([pull_strength_dots.csv](../solver/newmath/pull_strength_dots.csv)):
 
-| k | m = 1 | m = 2 | m = 3 | m = 4 | m = 5 |
-|---|---|---|---|---|---|
-| 2 | 0.974 |  |  |  |  |
-| 3 | 0.954 | 0.692 |  |  |  |
-| 4 | 0.945 | 0.690 | 0.601 |  |  |
-| 5 | 0.941 | 0.688 | 0.605 | 0.555 |  |
-| 6 | 0.938 | 0.687 | 0.608 | 0.560 | 0.472 |
-| 7 | 0.937 | 0.686 | 0.610 | 0.565 | 0.488 |
+| k | pair 1 | pair 2 | pair 3 | pair 4 | pair 5 | pair 6 |
+|---|---|---|---|---|---|---|
+| 2 | 0.974 |  |  |  |  |  |
+| 3 | 0.954 | 0.692 |  |  |  |  |
+| 4 | 0.945 | 0.690 | 0.601 |  |  |  |
+| 5 | 0.941 | 0.688 | 0.605 | 0.555 |  |  |
+| 6 | 0.938 | 0.687 | 0.608 | 0.560 | 0.472 |  |
+| 7 | 0.937 | 0.686 | 0.610 | 0.565 | 0.533 | 0.509 |
 
-Each column is nearly constant in k. If every rate simply scaled with ω, R would be ½, so R is not kinematics.
+- Pairs 1 to 4 are nearly constant in k. The fifth of k = 6 sits next to the mirror Im L = ω and is off.
+- At k = 7 the sixth pair is stored as its mirror image, 2ω − Im L. R is for the pair itself.
+- Along the chain of k = 7, R falls from 0.94 to 0.51. A rate that only scaled with ω would have R = ½, which the first
+  pair is far from.
 
 **The open step: neither `f` nor its slope comes from the equations yet.** It needs the first pair's rate at large ω on
 the limit curve's wave as a function of ν = ω²/(D − 2) (section 3): the slope of ln Im L at ν = 0 is then R, and the
 whole function gives `f`. There is no leading order to expand in ν. The one large-ω theory of the modes
 ([CONNECTION_LAWS.md](CONNECTION_LAWS.md) 6, *formal*, ν = 0) has a step off by 37% at solution 5 and 27% at 10. What it
-lacks is the size and phase that the center sends to the light cone (section 7 there).
+lacks is named in section 7 there: the size and phase of the wave that the center sends to the light cone.
 
 ## 6. Files
 
@@ -219,7 +222,7 @@ lacks is the size and phase that the center sends to the light cone (section 7 t
 | `pull_strength.csv` | `python3 solver/newmath/pull_strength.py table` |
 | `pull_strength_limit.csv` | `python3 solver/newmath/pull_strength.py limit` |
 | `pull_strength_waves.csv` | `python3 solver/newmath/pull_strength.py waves STATE... --csv=` |
-| `pull_strength_switch.csv` | `python3 solver/newmath/pull_strength.py switch ...`, then `collect` |
+| `pull_strength_switch.csv` | `python3 solver/newmath/pull_strength.py switch ... --csv=`, then `collect CSV...` |
 | `pull_strength_dots.csv` | `python3 solver/newmath/pull_strength.py table` |
 | `pull_strength_curve.csv`, `_curve_fits.csv`, `_curve_meet.csv` | `python3 solver/newmath/pull_strength.py curve` |
 | `pull_strength.svg`, `pull_strength_curve.svg` | `python3 solver/newmath/plot_pull_strength.py` |
