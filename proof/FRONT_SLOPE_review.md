@@ -4,6 +4,9 @@ Review of [FRONT_SLOPE.md](FRONT_SLOPE.md) and its code. The reviewer took no pa
 [AGENTS.md](../AGENTS.md). Scripts: [solver/newmath/review/front_slope/](../solver/newmath/review/front_slope/). The
 note itself is not edited; each finding gives the text to change.
 
+The changes of all 17 findings are in the note since then. The words quoted below as standing in the note are those of the
+reviewed text.
+
 ## Verdict
 
 | claim | verdict |
