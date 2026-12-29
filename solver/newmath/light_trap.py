@@ -6,6 +6,9 @@ Run from the repository root.
     light_trap.py trap --bg=DIR [--mutate=c|floor]
                                   light_trap.csv and light_trap_open.csv: with the metric held still at each moment, where light can circle (the
                                   least value of V = alpha^2/x^2 - a^2), where it slips off (the next greatest value), and the largest 2m/r
+    light_trap.py rays --bg=DIR [--mutate=field|still]
+                                  light_trap_rays.csv and light_trap_exit.csv: random rays through the echoing metric, and the moment of the pulse
+                                  at which a ray that had stayed at least a half echo goes out through a sphere for the last time
 
 "Held still" is the metric frozen at one tau.  A ray's energy per unit angular momentum is H = y + (c/x) sqrt(y^2 + a^2), y = x p_x/L, c = alpha/a.
 Its least value over y is sqrt(V), so frozen rays with sqrt(V_held) <= H < sqrt(V_wall) stay inside the wall.  A half echo T = pi/omega is one
@@ -14,6 +17,12 @@ period of the metric; moments are given as tau/T.
 `trap` first runs the same code on a planted metric that obeys the same field equation, x c_x = (n - 1) c (a^2 - 1), and whose answers come from its
 formula.  It exits 1 and writes nothing when the planted answers are missed.  --mutate=c takes V without the factor a^2 on c, and --mutate=floor
 searches for the held place only above x = 0.06; both must exit 1.
+
+`rays` draws NRAY rays: start moment, x in (0.012, 0.1) and direction uniform and independent.  They are followed for 8 half echoes on a table of a
+and c, and those that come within 0.01 of the center are left out.  Its checks: on a planted metric that stands still the energy H is kept, and the
+rays inside the wall with H below sqrt(V_wall) are exactly those that stay; and a sample of the real rays is followed again by the second
+integrator (light_rays_check.py's flow, DOP853, its own table).  --mutate=field drops the term (n - 1)(a^2 - 1) from the equation of motion, and
+--mutate=still follows the rays in the metric of one moment; both must exit 1.
 
 DIR holds the samples of light_movie.py (its docstring)."""
 import math
@@ -27,9 +36,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import light_movie as M  # noqa: E402
 
-lr = M.lr
+lr, lrc = M.lr, M.lrc
 TRAP_CSV = os.path.join(HERE, "light_trap.csv")
 OPEN_CSV = os.path.join(HERE, "light_trap_open.csv")
+RAYS_CSV = os.path.join(HERE, "light_trap_rays.csv")
+EXIT_CSV = os.path.join(HERE, "light_trap_exit.csv")
+NRAY, HALVES, XOUT, BINS = 4000, 8, (0.12, 0.3), 20        # 0.12 lies inside the wall at D 3.8; 0.3 is outside every wall
+SETTINGS = ((192, 480, 320), (288, 720, 640))              # moments and x points of the table, steps in a half echo; the first is the table's
 XMIN, XMAX = 0.01, 0.7
 NX, NMOMENT = (1500, 6000), (96, 384)                      # two x grids and two numbers of moments; the first of each is the table's
 
@@ -187,13 +200,160 @@ def cmd_trap(bgdir, mutate):
     return 0
 
 
+# ---------------------------------------------------------------------------------------------- rays
+class Table:
+    """a, c = alpha/a and x da/dx on a grid in tau/T (periodic) and ln x, read with six-point interpolation in both"""
+
+    def __init__(t, bg, T, nt, nx):
+        t.T, t.n, t.nt, t.nx = T, bg.n, nt, nx; t.u0 = math.log(0.009); t.du = -t.u0 / (nx - 1); x = np.exp(t.u0 + t.du * np.arange(nx))
+        tab = np.empty((3, nt, nx))
+        for i in range(nt):
+            a, ax, _, al, _, _ = bg.eval(i * T / nt, x); tab[:, i] = a, al / a, x * ax
+        t.tab = tab.reshape(3, -1)
+
+    @staticmethod
+    def weights(s):
+        d = s[None] - np.arange(6.0)[:, None]
+        return np.stack([np.prod(d[[j for j in range(6) if j != i]], axis=0) / math.prod(i - j for j in range(6) if j != i) for i in range(6)])
+
+    def __call__(t, s, u):
+        """(a, c, x da/dx) at the moments s = tau/T and u = ln x, arrays of one length"""
+        fi = (s % 1) * t.nt; i0 = fi.astype(int) - 2; fj = (u - t.u0) / t.du; j0 = np.clip(fj.astype(int) - 2, 0, t.nx - 6)
+        idx = ((i0 + np.arange(6)[:, None]) % t.nt)[:, None] * t.nx + (j0 + np.arange(6)[:, None])[None]
+        w = t.weights(fi - i0)[:, None] * t.weights(fj - j0)[None]
+        return np.einsum("fijr,ijr->fr", t.tab[:, idx], w)
+
+
+def slope(tab, s, u, y, mutate=""):
+    """d(ln x)/dtau and dy/dtau of H = y + (c/x) sqrt(y^2 + a^2)"""
+    a, c, au = tab(s, u); S = np.sqrt(y * y + a * a); cx = c * np.exp(-u)
+    k = 0.0 if mutate == "field" else (tab.n - 1) * (a * a - 1)
+    return 1 + cx * y / S, -cx * ((k - 1) * S + a * au / S)
+
+
+def march(tab, q, u, y, halves, steps, mutate="", keep=()):
+    """rays from the moments q = tau/T.  Returns the time, in half echoes since the start, at which each last went out through each sphere of XOUT
+    (nan if never), which went out past the light cone, which came near the center, and the ln x of the rays `keep` after every step."""
+    n = q.size; u, y = u.copy(), y.copy(); last = np.full((len(XOUT), n), np.nan); gone = np.zeros(n, bool); central = np.zeros(n, bool)
+    h = tab.T / steps; path = [u[list(keep)].copy()]
+    for k in range(halves * steps):
+        live = np.flatnonzero(~gone & ~central)
+        if live.size:
+            s = q[live] + (k / steps if mutate != "still" else 0.0); v, w = u[live], y[live]; d = 1 / steps if mutate != "still" else 0.0
+            k1 = slope(tab, s, v, w, mutate); k2 = slope(tab, s + d / 2, v + h / 2 * k1[0], w + h / 2 * k1[1], mutate)
+            k3 = slope(tab, s + d / 2, v + h / 2 * k2[0], w + h / 2 * k2[1], mutate); k4 = slope(tab, s + d, v + h * k3[0], w + h * k3[1], mutate)
+            nv = v + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); nw = w + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+            for i, xo in enumerate(XOUT):
+                lx = math.log(xo); up = (v < lx) & (nv >= lx)
+                last[i, live[up]] = (k + (lx - v[up]) / (nv[up] - v[up])) / steps
+            u[live], y[live] = nv, nw
+            gone[live] = nv >= 0; central[live] = nv < math.log(0.01)
+        if keep:
+            path.append(u[list(keep)].copy())
+    return last, gone, central, np.array(path)
+
+
+def draw(tab, n, seed=1335):
+    g = np.random.default_rng(seed); q = g.random(n); u = np.log(0.012 + 0.088 * g.random(n))
+    a = tab(q, u)[0]
+    return q, u, a / np.tan(math.pi * g.random(n))
+
+
+def planted_rays(mutate):
+    """a planted metric that stands still: H is kept, so which rays stay is known"""
+    bg = planted(PLANTED[0], 0.0); tab = Table(bg, PT, 8, SETTINGS[0][1]); held, wall, _, vh, vw = trap(bg, 0.0)
+    q, u, y = draw(tab, 800); a, c, _ = tab(q, u); H = y + c * np.exp(-u) * np.sqrt(y * y + a * a)
+    stay = (np.exp(u) < wall) & (H < math.sqrt(vw) * (1 - 1e-6))
+    goes = (H > math.sqrt(vw) * (1 + 1e-6)) | ((np.exp(u) > wall) & (H < math.sqrt(vw) * (1 - 1e-6)))
+    h = tab.T / SETTINGS[0][2]; v, w = u.copy(), y.copy(); gone = np.zeros(q.size, bool); near = np.zeros(q.size, bool); drift = 0.0
+    for k in range(HALVES * SETTINGS[0][2]):
+        live = np.flatnonzero(~gone & ~near); s = q[live]; p, r = v[live], w[live]
+        if not live.size:
+            break
+        k1 = slope(tab, s, p, r, mutate); k2 = slope(tab, s, p + h / 2 * k1[0], r + h / 2 * k1[1], mutate)
+        k3 = slope(tab, s, p + h / 2 * k2[0], r + h / 2 * k2[1], mutate); k4 = slope(tab, s, p + h * k3[0], r + h * k3[1], mutate)
+        v[live] = p + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); w[live] = r + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+        a, c, _ = tab(s, v[live]); E = w[live] + c * np.exp(-v[live]) * np.sqrt(w[live] ** 2 + a * a)
+        drift = max(drift, float((np.abs(E - H[live]) / np.abs(H[live])).max()))
+        gone[live] = v[live] >= 0; near[live] = v[live] < math.log(0.01)
+    wrong = int((stay & (gone | near)).sum()); wrong_out = int((goes & ~gone & ~near & (np.exp(v) < wall)).sum())
+    ok = vh > 0 and stay.sum() > 20 and drift < 1e-6 and wrong == 0 and wrong_out == 0
+    print(f"{'PASS' if ok else 'FAIL'} planted, standing still: H kept to {drift:.1e} (bar 1e-6); of {int(stay.sum())} rays the wall must hold, "
+          f"{wrong} left; of {int(goes.sum())} it cannot hold, {wrong_out} are still inside it (bars 0)", flush=True)
+    return ok
+
+
+def against_second(bgdir, D, tab, mutate):
+    """the same rays of the real metric by the second integrator, over two half echoes"""
+    from scipy.integrate import solve_ivp
+    b = M.second(bgdir, D, "echo"); q, u, y = draw(tab, 200); steps = SETTINGS[0][2]
+    _, _, _, path = march(tab, q, u, y, 2, steps, mutate, keep=range(q.size))
+    ts = np.arange(0, 2 * steps + 1, 16); worst = 0.0; used = 0
+    for r in range(q.size):
+        if used == 16:
+            break
+        if np.exp(path[:, r]).min() < 0.02:                 # near the center the two treat rays differently
+            continue
+        x0 = math.exp(u[r]); a = float(b["a"].ev(x0, q[r] * tab.T)); th = math.atan2(1, y[r] / float(tab(q[r:r + 1], u[r:r + 1])[0][0]))
+
+        def f(t, v):
+            dX, dp, _ = lrc.flow(b, np.array([t]), v[:2, None], v[2:, None]); return np.concatenate([dX.ravel(), dp.ravel()])
+        sol = solve_ivp(f, (q[r] * tab.T, (q[r] + 2) * tab.T), [x0, 0, math.cos(th) * a, math.sin(th)], method="DOP853", rtol=1e-11, atol=1e-13,
+                        dense_output=True)
+        xs = np.hypot(*sol.sol(q[r] * tab.T + ts / steps * tab.T)[:2]); inside = np.logical_and.accumulate(xs < 0.9)
+        worst = max(worst, float(np.abs(xs - np.exp(path[ts, r]))[inside].max())); used += 1
+    ok = worst < 1e-4 and used == 16
+    print(f"{'PASS' if ok else 'FAIL'} D {D:g}: {used} rays against the second integrator over 2 half echoes: x differs by at most {worst:.1e} "
+          f"(bar 1e-4)", flush=True)
+    return ok
+
+
+def cmd_rays(bgdir, mutate):
+    if not planted_rays(mutate) and not mutate:
+        return 1
+    good = True
+    for D in (3.4, 3.5) if mutate else ():
+        bg = lr.State(M.bg_path(bgdir, D)); tab = Table(bg, bg.Delta / 2, *SETTINGS[0][:2])
+        good &= against_second(bgdir, D, tab, mutate)
+    if mutate:
+        return 1                                            # the two lines above must both read FAIL
+    opens = {r["D"]: (float(r["closes"]), float(r["opens"])) for r in M.read_csv(OPEN_CSV)}
+    hist, summary = [], []
+    for D in M.BGS:
+        bg = lr.State(M.bg_path(bgdir, D)); T = bg.Delta / 2; closes, again = opens[f"{D:g}"]; res = []
+        for k, (nt, nx, steps) in enumerate(SETTINGS):
+            tab = Table(bg, T, nt, nx)
+            if k == 0 and D in (3.4, 3.5, 3.8) and not against_second(bgdir, D, tab, mutate):
+                return 1
+            q, u, y = draw(tab, NRAY); last, gone, central, _ = march(tab, q, u, y, HALVES, steps)
+            res.append((q, last, gone, central))
+        for i, xo in enumerate(XOUT):
+            row = [f"{D:g}", f"{xo:g}", NRAY]; vals = []
+            for k, (q, last, gone, central) in enumerate(res):
+                use = gone & ~central & (last[i] >= 1); s = (q[use] + last[i][use]) % 1
+                lag = (s - closes) % 1; shut = float((lag < again - closes).mean()) if use.any() else float("nan")
+                vals.append((int(central.sum()), int((~gone & ~central).sum()), int(use.sum()), shut, *(np.percentile(lag, (25, 50, 75)) if use.any() else [float('nan')] * 3)))
+                if k == 0:
+                    for j, c in enumerate(np.histogram(s, BINS, (0, 1))[0]):
+                        hist.append([f"{D:g}", f"{xo:g}", f"{j / BINS:.2f}", int(c)])
+            a, b = vals
+            both = np.isfinite(res[0][1][i]) & np.isfinite(res[1][1][i]) & res[0][2] & res[1][2] & (res[0][1][i] < 3)
+            moved = float(np.median(np.abs(res[0][1][i] - res[1][1][i])[both])) if both.any() else float("nan")
+            row += [a[0], a[1], a[2], f"{a[3]:.4f}", f"{again - closes:.4f}", *(f"{v:.3f}" for v in a[4:]), b[2], f"{b[3]:.4f}", f"{b[5]:.3f}", f"{moved:.1e}"]
+            summary.append(row); print(*row, flush=True)
+    M.write_csv(RAYS_CSV, "D x_out moment_from exits".split(), hist)
+    M.write_csv(EXIT_CSV, ("D x_out rays through_center inside_at_end left_after_a_half_echo share_leaving_while_closed closed_share "
+                           "lag_after_closing_q1 lag_median lag_q3 fine_left fine_share_while_closed fine_lag_median fine_exit_time_change").split(), summary)
+    return 0 if good else 1
+
+
 def main(argv):
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
     cmd = next((v for v in argv if not v.startswith("--")), "")
     mutate = kw.get("mutate", "")
-    mutations = {"trap": ("c", "floor")}
+    mutations = {"trap": ("c", "floor"), "rays": ("field", "still")}
     assert cmd in mutations and mutate in ("", *mutations[cmd]) and "bg" in kw, __doc__
-    return cmd_trap(kw["bg"], mutate)
+    return {"trap": cmd_trap, "rays": cmd_rays}[cmd](kw["bg"], mutate)
 
 
 if __name__ == "__main__":
