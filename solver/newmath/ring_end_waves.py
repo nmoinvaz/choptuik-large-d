@@ -147,7 +147,91 @@ def cmd_planted():
     finish()
 
 
-cmds = {"planted": cmd_planted}
+# ------------------------------------------------------------------------------------------------------------------ rings from files
+def read_rings(files, dirs):
+    """pairs of closed rays below the merger from `ring_end.py track` or `light_rays.py rings` files: rows (D, S_s, S_u, tr_s, tr_u, Delta, name), S the angle turned per half echo.
+    Delta comes from the sample (om) found as NAME.npz in dirs"""
+    rows = {}
+    for f in files:
+        for r in csv.DictReader(open(f)):
+            if r["kind"] not in ("stable", "unstable"):
+                continue
+            rows.setdefault(r["state"], {})[r["kind"]] = (float(r["D"]), 2 * np.pi * float(r["turns"]), float(r["trace"]), float(r["det"]))
+    out = []
+    for name, d in sorted(rows.items(), key=lambda kv: next(iter(kv[1].values()))[0]):
+        if len(d) < 2:
+            continue
+        path = next((os.path.join(x, name + ".npz") for x in dirs if os.path.exists(os.path.join(x, name + ".npz"))), None)
+        Delta = 2 * np.pi / float(np.load(path)["om"]) if path else float("nan")
+        s, u = d["stable"], d["unstable"]
+        out.append((s[0], s[1], u[1], s[2], u[2], Delta, name, max(abs(s[3] - 1), abs(u[3] - 1))))
+    return out
+
+
+def merger_from(D, Ss, Su, ts, tu, deg=1):
+    """D_end from the traces ((tr - 2)^2 of both rings, linear or quadratic in D) and from the angles (g^(2/3), g = (S_u - S_s)/2); each is where the polynomial reaches 0"""
+    D = np.asarray(D, float)
+    res = {}
+    for key, y in (("tr_s", (np.asarray(ts) - 2) ** 2), ("tr_u", (np.asarray(tu) - 2) ** 2), ("angle", ((np.asarray(Su) - np.asarray(Ss)) / 2) ** (2 / 3))):
+        c = pfit(D - D.mean(), y, deg)
+        z = np.roots(c); z = z[np.abs(z.imag) < 1e-12].real
+        z = z[z + D.mean() > D.max()] if len(z) else z
+        res[key] = float(z.min() + D.mean()) if len(z) else float("nan")
+    return res
+
+
+def predict_curve(mod, Delta_fn, D, l, Lkind="half", mut=None):
+    n = D - 2
+    L = {"half": l + (n - 1) / 2, "l": l, "sqrt": np.sqrt(l * (l + n - 1))}[Lkind]
+    return n / 2 + mod.log_extra(D - mod.Dend, L, 0, mut) / (Delta_fn(D) / 2)
+
+
+def zero_of(mod, Delta_fn, l, Lkind, mut=None, hi=4.0):
+    from scipy.optimize import brentq
+    f = lambda D: predict_curve(mod, Delta_fn, D, l, Lkind, mut)
+    lo = mod.Dend + 1e-7
+    return brentq(f, lo, hi, xtol=1e-9) if f(lo) * f(hi) < 0 else float("nan")
+
+
+def cmd_predict():
+    """ring_end_waves.py predict RINGS.csv ... --dirs=DIR,DIR [--lo=D] [--hi=D] [--Dend=trace|angle|VALUE] [--deg=1,1,1] [--rates=CSV --zeros=CSV]: the formula's ends, and with
+    --rates the formula's Re lambda against every row of the rates table"""
+    rows = read_rings(ARGS[1:], KW["dirs"].split(","))
+    lo, hi = float(KW.get("lo", 3.40)), float(KW.get("hi", 9))
+    rows = [r for r in rows if lo <= r[0] <= hi]
+    D, Ss, Su, ts, tu, De = (np.array([r[i] for r in rows]) for i in range(6))
+    print(f"{len(rows)} ring pairs, D {D.min():.5f} to {D.max():.5f}; worst |det - 1| {max(r[7] for r in rows):.1e}")
+    for r in rows:
+        print(f"  {r[6]}  D {r[0]:.6f}  turns {r[1] / 2 / np.pi:.5f} {r[2] / 2 / np.pi:.5f}  trace {r[3]:+.4f} {r[4]:+.4f}  Delta {r[5]:.6f}")
+    Dfit = np.polyfit(D, De, 2)
+    Delta_fn = lambda x: np.polyval(Dfit, x)
+    mer = merger_from(D, Ss, Su, ts, tu, int(KW.get("mdeg", 1)))
+    print("merger from the traces and the angle difference:", {k: round(v, 5) for k, v in mer.items()})
+    sel = KW.get("Dend", "trace")
+    Dend = float(np.nanmean([mer["tr_s"], mer["tr_u"]])) if sel == "trace" else mer["angle"] if sel == "angle" else float(sel)
+    deg = tuple(int(v) for v in KW.get("deg", "1,1,1").split(","))
+    use = D < Dend - 1e-4
+    mod = Model(D[use], Ss[use], Su[use], ts[use], tu[use], Dend, deg=deg)
+    print(f"D_end {Dend:.5f} ({sel}); P {mod.P}, E1 {mod.E1}, Q {mod.Q}; {use.sum()} pairs used")
+    ls = (8, 16, 32, 64, 128)
+    zs = {k: [zero_of(mod, Delta_fn, l, k, MUT) for l in ls] for k in ("half", "l", "sqrt")}
+    print("formula's ends D_zero (distance from D_end in brackets) for l =", ls)
+    for k, v in zs.items():
+        print(f"  L = {k:5s}", "  ".join(f"{z:.5f} ({z - Dend:.5f})" for z in v))
+    if "rates" in KW:
+        z = {int(r["l"]): float(r["D_end"]) for r in csv.DictReader(open(KW["zeros"]))}
+        for k in ("half", "l", "sqrt"):
+            print(f"  L = {k:5s} ends against the table, relative to D_end:", "  ".join(f"{(zs[k][i] - Dend) / (z[l] - Dend) - 1:+.3f}" for i, l in enumerate(ls)))
+        print("l  D  N  table_re  formula_re  difference")
+        worst = 0.0
+        for r in csv.DictReader(open(KW["rates"])):
+            l, Dr = int(r["l"]), float(r["D"])
+            if Dr > Dend + 1e-4:
+                f = predict_curve(mod, Delta_fn, Dr, l, "half", MUT)
+                print(f"{l:4d} {Dr:.6f} {r['N']:>5s} {float(r['re']):+.5f} {f:+.5f} {f - float(r['re']):+.5f}")
+
+
+cmds = {"planted": cmd_planted, "predict": cmd_predict}
 
 if __name__ == "__main__":
     if not ARGS or ARGS[0] not in cmds:

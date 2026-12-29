@@ -99,6 +99,113 @@ def cmd_track():
             w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "gauge", "x", "y", "turns", "trace", "det", "kind"]); w.writerows(rows)
 
 
+# ------------------------------------------------------------------------------------------------------ identities of a closed ray
+def cmd_derive():
+    """ring_end.py derive [--mutate=sign|coef]: sympy check of the identities of a closed ray, for h = x pi + alpha S, S = sqrt(pi^2/a^2 + 1/x^2), s = pi/(a S):
+    x'/x = 1 + (alpha/a) s/x;  y' = alpha S (1 + x s^2 a_x/a - x alpha_x/alpha) for y = x pi;  h' = alpha_tau S - alpha pi^2 a_tau/(a^3 S);  and the two test cases
+    (Schwarzschild r = 3M: x alpha_x/alpha = 1; flat space: 0)"""
+    import sympy as sp
+    t, x = sp.symbols("tau x", positive=True); pi = sp.symbols("pi", real=True)
+    a = sp.Function("a")(t, x); al = sp.Function("alpha")(t, x)
+    S = sp.sqrt(pi ** 2 / a ** 2 + 1 / x ** 2); h = x * pi + al * S
+    X, P = sp.diff(h, pi), -sp.diff(h, x); sn = pi / (a * S)
+    k = 2 if MUT == "coef" else 1
+    claim_x = 1 + al / a * sn / x
+    yd = sp.diff(x * pi, x) * X + sp.diff(x * pi, pi) * P
+    sg = -1 if MUT == "sign" else 1
+    claim_y = al * S * (1 + sg * k * x * sn ** 2 * sp.diff(a, x) / a - x * sp.diff(al, x) / al)
+    claim_h = sp.diff(al, t) * S - al * pi ** 2 * sp.diff(a, t) / (a ** 3 * S)
+    check("x'/x = 1 + c s / x", sp.simplify(X / x - claim_x) == 0)
+    check("y' = alpha S (1 + x s^2 a_x/a - x alpha_x/alpha)", sp.simplify(yd - claim_y) == 0)
+    check("h' = alpha_tau S - alpha pi^2 a_tau/(a^3 S)", sp.simplify(sp.diff(h, t) - claim_h) == 0)
+    r, M = sp.symbols("r M", positive=True)
+    alS = sp.sqrt(1 - 2 * M / r)
+    check("Schwarzschild: x alpha_x/alpha = 1 at r = 3M", sp.simplify((r * sp.diff(alS, r) / alS).subs(r, 3 * M) - 1) == 0)
+    check("flat space: x alpha_x/alpha = 0", sp.simplify(r * sp.diff(sp.Integer(1) + 0 * r, r)) == 0)
+    finish()
+
+
+def ring_path(L, b, z0, N=800):
+    """x(tau), y(tau) of the ray from z0 over a half echo at N + 1 equal times (DOP853)"""
+    from scipy.integrate import solve_ivp
+    T = b.Delta / 2
+    def f(tt, v):
+        X, P, _, _ = L.field_y(b, tt, v[0:1], v[1:2]); return [X[0], P[0]]
+    r = solve_ivp(f, (0.0, T), z0, method="DOP853", rtol=1e-12, atol=1e-13, t_eval=np.linspace(0, T, N + 1))
+    return r.t, r.y
+
+
+def pmean(t, f, w=None):
+    """mean of f over a closed path with weight w (trapezoid)"""
+    w = np.ones_like(f) if w is None else w
+    return np.trapezoid(f * w, t) / np.trapezoid(w, t)
+
+
+WEIGHTS = {"alpha S": lambda al, S, x: al * S, "1": lambda al, S, x: np.ones_like(x), "alpha": lambda al, S, x: al, "S": lambda al, S, x: S, "alpha/x": lambda al, S, x: al / x}
+
+
+def ring_averages(L, b, z0, N=800):
+    """the means along a closed ray: <c s / x> (uniform in tau; the identity says -1) and, for each weight, B = <w (x alpha_x/alpha - s^2 x a_x/a)>; for w = alpha S it must be 1"""
+    t, z = ring_path(L, b, z0, N); x, y = z; pi = y / x
+    a = np.empty_like(x); ax = np.empty_like(x); al = np.empty_like(x); alx = np.empty_like(x)
+    for i in range(len(t)):
+        e = b.eval(t[i], x[i:i + 1]); a[i], ax[i], al[i], alx[i] = e[0][0], e[1][0], e[3][0], e[4][0]
+    S = np.sqrt(pi ** 2 / a ** 2 + 1 / x ** 2); s = pi / (a * S); c = al / a
+    xa, xl = x * alx / al, s ** 2 * x * ax / a
+    if MUT == "weight":
+        al = al * np.exp(0.1 * t)
+    out = {"cs_over_x": pmean(t, c * s / x), "closure": abs(x[-1] - x[0]) + abs(y[-1] - y[0])}
+    for k, w in WEIGHTS.items():
+        W = w(al, S, x); out[f"B[{k}]"] = pmean(t, xa - xl, W); out[f"Balpha[{k}]"] = pmean(t, xa, W); out[f"Ba[{k}]"] = pmean(t, xl, W)
+    return out
+
+
+def supply(L, b, xs, N=200):
+    """the largest mean of x alpha_x/alpha at one x over a half echo, uniform and weighted by alpha/x (the weight alpha S of a ray at fixed x with s = 0), over xs"""
+    t = np.linspace(0, b.Delta / 2, N + 1); res = {"uniform": [], "alpha/x": []}
+    ev = [b.eval(tt, xs) for tt in t]
+    xa = np.array([xs * e[4] / e[3] for e in ev]); al = np.array([e[3] for e in ev])
+    res["uniform"] = np.trapezoid(xa, t, axis=0) / (t[-1] - t[0])
+    wgt = al / xs[None, :]; res["alpha/x"] = np.trapezoid(xa * wgt, t, axis=0) / np.trapezoid(wgt, t, axis=0)
+    return res
+
+
+def cmd_identity():
+    """ring_end.py identity RINGS.csv ... --dirs=DIR,DIR --out=CSV [--mutate=weight]: for each ring row, the means of the identities along the ray (columns of ring_averages), and the
+    supply: the largest mean of x alpha_x/alpha over x in 0.02 to 0.9 of the sample, uniform in tau and weighted by alpha / x"""
+    L = load_rays(); dirs = KW["dirs"].split(","); out = []
+    for f in ARGS[1:]:
+        for r in csv.DictReader(open(f)):
+            if r["kind"] not in ("stable", "unstable"):
+                continue
+            path = next(os.path.join(d, r["state"] + ".npz") for d in dirs if os.path.exists(os.path.join(d, r["state"] + ".npz")))
+            b, _ = state_for(L, path); av = ring_averages(L, b, np.array([float(r["x"]), float(r["y"])]))
+            sp = supply(L, b, np.linspace(0.02, 0.9, 441))
+            xs = np.linspace(0.02, 0.9, 441)
+            row = dict(state=r["state"], D=r["D"], kind=r["kind"], x=r["x"], **av, supply_uniform=sp["uniform"].max(), supply_x_uniform=xs[sp["uniform"].argmax()],
+                       supply_weighted=sp["alpha/x"].max(), supply_x_weighted=xs[sp["alpha/x"].argmax()])
+            out.append(row); print(r["state"], r["kind"], "  ".join(f"{k} {v:.6f}" for k, v in row.items() if k not in ("state", "kind", "D", "x")), flush=True)
+    bad = [r for r in out if abs(r["B[alpha S]"] - 1) > 1e-6 or abs(r["cs_over_x"] + 1) > 1e-6]
+    check("closed rays obey the two identities", out and not bad, f"worst |B - 1| {max(abs(r['B[alpha S]'] - 1) for r in out):.1e}, worst |<c s/x> + 1| {max(abs(r['cs_over_x'] + 1) for r in out):.1e} (bar 1e-6)")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(list(out[0])); w.writerows([[f"{v:.9g}" if isinstance(v, float) else v for v in r.values()] for r in out])
+    finish()
+
+
+def cmd_supply():
+    """ring_end.py supply SAMPLE.npz ... --out=CSV: for each sample the largest over x (0.02 to 0.9) of the half-echo mean of x alpha_x/alpha, uniform in tau and weighted by alpha / x,
+    with the x of the largest, and the value at the x of the best weighted mean of the half-echo mean of s^2 x a_x/a for a ray with s = 1 at that x (the part the ray's own motion takes back)"""
+    L = load_rays(); xs = np.linspace(0.02, 0.9, 441); rows = []
+    for f in ARGS[1:]:
+        b, gauge = state_for(L, f); sp = supply(L, b, xs); name = os.path.basename(f)[:-4]
+        r = [name, f"{b.n + 2:.9g}", gauge, f"{sp['uniform'].max():.6f}", f"{xs[sp['uniform'].argmax()]:.4f}", f"{sp['alpha/x'].max():.6f}", f"{xs[sp['alpha/x'].argmax()]:.4f}"]
+        rows.append(r); print(*r, flush=True)
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "gauge", "supply_uniform", "x_uniform", "supply_weighted", "x_weighted"]); w.writerows(rows)
+
+
 # ---------------------------------------------------------------------------------------------- the end of the pair
 def fit_poly(x, y, deg):
     """coefficients (highest power first) in t = (x - mean) / spread of the least-squares polynomial, through la.polyfit (double-double)"""
@@ -266,7 +373,7 @@ def cmd_planted():
 
 
 if __name__ == "__main__":
-    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted}
+    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted, "derive": cmd_derive, "identity": cmd_identity, "supply": cmd_supply}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     cmds[ARGS[0]]()
