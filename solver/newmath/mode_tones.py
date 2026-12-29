@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """mode_tones.py: the growth dots of an echoing solution at D = infinity as tones of its echo-averaged background (#1326).
 
-    mode_tones.py averaged STATE [--J=100 --prec=240 --tol=3e-3 --mutate=c1|half|c2]      the tones lam' of the averaged equation, as L = 2 + lam' - i omega
+    mode_tones.py averaged STATE [--J=100 --prec=240 --tol=3e-3 --mutate=c1|half]      the tones lam' of the averaged equation, as L = 2 + lam' - i omega
     mode_tones.py corrected STATE --dots=GROWTH:IM[,...] [--J= --prec= --d=3 --mutate=sign]
                                                                 the same tones with the echoing part of c added by second-order perturbation
     mode_tones.py table STATEDIR --out=FILE [--solutions=2,3,...] [--J=...] [--mutate=...]
                                                                 every solved dot against its averaged and corrected tone (solutions 2 to 11 from
                                                                 solver/inner_conv/data/mode_field.csv, 12 and 15 from chain_high.csv; solution 20 is in `score`)
-    mode_tones.py check [--mutate=c1|half|fold|recur|corr|count]      planted and mutation checks; exit 1 when one fails
+    mode_tones.py check [--states=DIR --J=50 --mutate=c1|half|fold|recur|sign]      planted and mutation checks; exit 1 when one fails
     mode_tones.py forecast --avg=AVERAGED.csv --cor=CORRECTED.csv --out=FILE [--M=81]
                                                                 mode_tones_forecast_15.csv and mode_tones_forecast_20.csv: `averaged STATE --J=J --out=avg.csv` and `corrected STATE --from=avg.csv --out=cor.csv`
                                                                 (solution 15 J 145, solution 20 J 260), then `forecast --avg=avg.csv --cor=cor.csv --out=mode_tones_forecast_K.csv`
