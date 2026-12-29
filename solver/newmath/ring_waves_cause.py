@@ -21,7 +21,7 @@ Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux|notrans on
 
     ring_waves_cause.py flat [--mutate=...]
     ring_waves_cause.py identity [--mutate=...]
-    ring_waves_cause.py energy BG.npz L ... [--csv=ring_waves_cause_energy.csv --prof=ring_waves_cause_profile.csv --S=48]
+    ring_waves_cause.py energy BG.npz L ... [--csv=ring_waves_cause_energy.csv --prof=ring_waves_cause_profile.csv --S=48 --series=ring_waves_pulse_series.csv]; --ps=0,2,one,xn adds the energies int x^n G dx and int G dx (--series keeps the terms of every moment)
     ring_waves_cause.py frozen BG.npz L --kmax=0,2,4,10,all [--nochecks] [--csv=ring_waves_cause_frozen.csv]
     ring_waves_cause.py avgV STATE.npz ... [--csv=ring_waves_cause_avgV.csv]
     ring_waves_cause.py consist STATE.npz ... [--csv=ring_waves_cause_consist.csv]    bars: real 1e-3 (set after the first run, which gave 3.1e-4 at D 3.2), (i) 1e-5, (ii) must be above 1e-3, all of the scale |x c_x|
@@ -103,7 +103,7 @@ def terms(g, bg, Hs, W, P, tau, p=0):
     if mutate == "novol": dens["vol"] = 0 * dens["vol"]
     if mutate == "nodc": dens["dc_t"], dens["dc_x"] = 0 * dens["dc_t"], 0 * dens["dc_x"]
     if mutate == "noda": dens["da_t"], dens["da_x"] = 0 * dens["da_t"], 0 * dens["da_x"]
-    Fd = -x * dens["energy"] + c ** 2 * xn * (P * Wx).sum(1); dens["transport"] = -p * Fd / x if p else 0 * Fd
+    Fd = -x * dens["energy"] + c ** 2 * xn * (P * Wx).sum(1); dens["transport"] = -p * Fd / x if p and not isinstance(p, str) else 0 * Fd
     if mutate == "notrans": dens["transport"] = 0 * dens["transport"]
     if isinstance(p, str):
         u, ux, ut = ulike(p, x, n, c, dct, dcx)
@@ -220,14 +220,15 @@ def energy(path, l):
     """the terms of the identity for the leading mode at (path, l), averaged over a half echo, for the weights x^p of --ps=0,1,2; rows for the energy file (one per p) and, for p = 0, the profile file"""
     bg = VBg(path); xmin, dxi, opt = run_opts(l, bg.D); out, g, _ = rw.rates(bg, l, xmin, dxi, cfl=0.8, verbose=False, **opt); r = out[0]; lam = complex(r["re"], r["im"]); N = g.N
     v = r["vec"]; W = np.stack([v[:N].real, v[:N].imag], 1); P = np.stack([v[N:].real, v[N:].imag], 1); Hs = hs_of(bg, g.x); S = int(OPTS.get("S", 48)); marks = np.round(np.arange(S + 1) * g.nsteps / S).astype(int)
-    PS = [int(v) for v in str(OPTS.get("ps", "0")).split(",")]; KEYS = ("vol", "dc_t", "dc_x", "da_t", "da_x", "transport")
+    PS = [int(v) if v.lstrip("-").isdigit() else v for v in str(OPTS.get("ps", "0")).split(",")]; KEYS = ("vol", "dc_t", "dc_x", "da_t", "da_x", "transport", "dw_t"); ser = []
     tot = {p: dict.fromkeys(KEYS + ("flux",), 0.0) for p in PS}; prof = {k: np.zeros(N) for k in KEYS[:-1] + ("energy",)}; E0 = None; c1 = 0.0; keep = g.nsteps; E_end = None
     for j in range(S + 1):
         tau = marks[j] * g.dt; res = {p: terms(g, bg, Hs, W, P, tau, p) for p in PS}
+        ser.append((j, tau, {p: ({k: I.get(k, 0.0) / I["energy"] for k in KEYS}, fl / I["energy"], I["energy"]) for p, (I, fl, _, _) in res.items()}))
         if j == S: E_end = res[PS[0]][0]["energy"]; break
         for p in PS:
             I, fl, dens, cc = res[p]; E = I["energy"]
-            for k in KEYS: tot[p][k] += I[k] / E / S
+            for k in KEYS: tot[p][k] += I.get(k, 0.0) / E / S
             tot[p]["flux"] += fl / E / S
             if p == 0:
                 for k in prof: prof[k] += dens[k] / E / S
@@ -237,6 +238,7 @@ def energy(path, l):
     two = 2 * lam.real; rows = []; prows = []; gaps = []
     for p in PS:
         t = tot[p]; s = sum(t.values()); gap = two - s; gaps.append(gap)
+        if isinstance(p, str): rw.say(f"  D {bg.D:.3f} l {l} weight {p}: 2 Re lambda {two:+.5f}, terms " + " ".join(f"{k} {t[k]:+.4f}" for k in KEYS) + f" flux {t['flux']:+.4f}, sum {s:+.5f}, gap {gap:+.1e}"); continue
         if p == 0:
             xa = g.x > 0.7; w = g.x; sh = lambda a: float(simpson((a * w)[xa], x=g.xi[xa]) / simpson(a * w, x=g.xi)); grow = np.log(E_end / E0) / g.T; shv, shc = sh(prof["vol"]), sh(prof["dc_x"])
         else: shv = shc = float("nan")
@@ -246,7 +248,19 @@ def energy(path, l):
     xs = np.unique(np.round(np.geomspace(0.02, 1.0, 60), 4))
     if 0 in PS:
         for xv in xs: i = int(np.argmin(np.abs(g.x - xv))); prows.append([f"{bg.D:.4g}", l, f"{g.x[i]:.4f}", *(f"{prof[k][i] * g.x[i]:.5e}" for k in KEYS[:-1] + ("energy",))])
+    SERIES[:] = [(bg.D, l, g.T, lam, ser)]
     return rows, prows, gaps
+
+
+SERIES = []
+SERIES_HEAD = ["D", "l", "T", "re", "im", "weight", "j", "tau", "E", "vol", "dc_t", "dc_x", "da_t", "da_x", "transport", "dw_t", "flux", "mutate"]
+
+
+def series_rows():
+    """one row per weight and moment of the last `energy` call: each term over the energy at that moment, the energy of the moment (its first value is 1 only by the normalization of the mode)"""
+    D, l, T, lam, ser = SERIES[0]
+    return [[f"{D:.4g}", l, f"{T:.8f}", f"{lam.real:.6f}", f"{lam.imag:.6f}", p, j, f"{tau:.8f}", f"{E:.10e}", *(f"{t[k]:.8e}" for k in ("vol", "dc_t", "dc_x", "da_t", "da_x", "transport", "dw_t")), f"{fl:.8e}", mutate or ""]
+            for j, tau, res in ser for p, (t, fl, E) in res.items()]
 
 
 COEFFS0 = rw.Grid.coeffs
@@ -567,6 +581,7 @@ if __name__ == "__main__":
             rows, prows, gaps = energy(path, l); bad += sum(abs(gp) > float(OPTS.get("bar", 1e-3)) for gp in gaps)
             if "csv" in OPTS: write(rows, OPTS["csv"], ENERGY_HEAD)
             if "prof" in OPTS: write(prows, OPTS["prof"], PROF_HEAD)
+            if "series" in OPTS: write(series_rows(), OPTS["series"], SERIES_HEAD)
         rw.say("PASS" if not bad else f"{bad} FAILED (the terms miss 2 Re lambda by more than the bar)"); sys.exit(int(bad > 0))
     if cmd == "frozen":
         bad = coeff_check(path) if set(OPTS.get("kmax", "").split(",")) & {"i", "ii"} else 0
