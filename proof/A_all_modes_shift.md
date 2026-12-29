@@ -164,8 +164,8 @@ The map of section 1 is kept, p = Df + κa and g = Da + κf/2 with f = Du, and a
 \rho_1 = D^2\tau + eR_1,\qquad \rho_2 = -\frac{\kappa D\tau}{2(1-e)} + eR_2 .
 ```
 
-R₁ and R₂ are polynomials in the jets of κ, ζ, f, u_s, a and in E and s, with 54 and 62 terms. Their parts of order e⁰ in
-e vanish, which is the statement of section 1; the coefficients of e¹ are in `solver/newmath/mode_reaction_R.txt`. A
+R₁ and R₂ are polynomials in the jets of κ, ζ, f, u_s, a and in E and s, with 54 and 62 terms. Their parts of order e⁰
+in e vanish, which is the statement of section 1; the coefficients of e¹ are in `solver/newmath/mode_reaction_R.txt`. A
 wrong sign, a wrong coefficient, a dropped term of a_s or a wrong constraint each makes the check exit 1.
 
 The naive map is not an eigenproblem on u: ρ₂ = 0 fixes g by an equation in s with source Dτ, so g = Da + κf/2 + g̃ with

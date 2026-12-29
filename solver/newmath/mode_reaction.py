@@ -14,7 +14,12 @@ and the rates of the solution are the roots of rho1, at lam = lam_test + 2.  On 
     mode_reaction.py pair SOL D [--harms=0,2,-1 --steps=0,0.5,1 --out=CSV]  the first pair, continued in the scale of the reaction, for each harmonic cut
 The explicit e terms of the reaction are switched off one at a time with --off=pz,f1,lop,dw,ze (mode_tones_finite.py ablate's names).
 --harm=H keeps only the harmonics |h| <= H of every background series (H = 0: the echo means, with Y, Z, W, which are odd, at zero).
-Controls (--mutate=): mom (the constraint with 1 + e), sign (the kappa f term of g with the other sign), noeps (drops the eps term of the wave equation), nog (g = 0).
+Controls (--mutate=): mom (the constraint with 1 + e), sign (the kappa f term of g with the other sign), noeps (drops the eps term of the wave equation), nog (g = 0), avgc (acts only inside --harm/--harms: the cut's echo-mean coefficients scrambled).
+Tables (stored in this directory; made on dh610 with J 60, M 13 unless the row says otherwise, by the commands above, with --out):
+    mode_reaction_rates.csv       rates STATE for solutions 2, 3, 4 (J 60, 100, 110)
+    mode_reaction_slope.csv       slope SOL D, solution 2 at D 1468.42, 371.121, 167.939 (J 60, M 17), and --mutate=sign at D 1468.42
+    mode_reaction_pairs.csv       pair 2 D --harms=... and --off=... and --mutate=avgc at D 20.4744, 23.8003, 28.5071
+    mode_reaction_cross.csv       cross --in=<pair CSVs> --out=mode_reaction_cross.csv
 Numerical evidence.  Float64, dense matrices; needs the states of mode_finite.py."""
 import csv
 import os

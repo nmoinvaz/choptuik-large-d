@@ -1,0 +1,127 @@
+# The metric's reaction on the shift map at finite D (#1326)
+
+Status words as in [AGENTS.md](../AGENTS.md). e = 1/(D − 2), E = c_s/c, ζ = φ_s, κ = Dφ, u a test field, τ(u) = 0 its
+equation (finite e, [MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) section 1). The code is
+`solver/newmath/mode_reaction_check.py` (sympy) and `solver/newmath/mode_reaction.py` (numbers; imports
+`solver/inner_conv/mode_finite.py`); its docstring has every command. Statement of the identity:
+[A_all_modes_shift.md](../proof/A_all_modes_shift.md) section 6.
+
+**Verdict.** (1) With the map of D = ∞ kept, p = Df + κa and g = Da + κf/2, the linearized wave equation is ρ₁ = D²τ +
+eR₁ and the metric equation ρ₂ = −κDτ/(2(1 − e)) + eR₂. R₁ and R₂ are explicit and linear in u (54 and 62 terms; the
+coefficients of e¹ have 32 and 34, in `mode_reaction_R.txt`). *Checked symbolically.* (2) The eigenproblem on u is the
+test field's plus 2 plus the reaction. Its roots are the solved rates: solution 2 at D 18.058 to 2×10⁻⁶, solution 3 at D
+24.481 to 9×10⁻⁴, solution 4 at D 30.537 to 3×10⁻⁴ once M ≥ 25. The first pair of solution 2 at D 20.474, 23.800 and
+28.507 equals the solved pair to 2×10⁻⁵ (Re), 5×10⁻⁵ (Im); its sq crosses 0 at D 19.22 to 19.23 against the solved 19.23
+(*numerical evidence*). (3) The O(e) change of the steady rate gives a₁ = −0.4732, FRONT_SLOPE.md's −0.472663 within
+5×10⁻⁴. (4) The echo mean of the background (H = 0) does not make the pair meet; neither does the stack cut at H ≤ 4.
+The pair follows the full one from H = 8 on. (5) One term of the reaction does it: the variation of E answered at its
+own radius, `lop`. With it off sq is 0.47 at D 20.47 where the full one is 0.024; the other three switches move sq by
+less than 0.01 at D 20.47. With `dw` off no pair is near 2.3 at all. (6) Assumed, not proved: the map is onto the modes
+at finite e.
+
+## 1. Proved and assumed
+
+- *Checked symbolically*: ρ₁ and ρ₂ above, in the jets of κ, ζ, f = Du, u_s, a and E, s, e (fourth derivative). Both R
+  are divisible by e. Controls of `mode_reaction_check.py`, each exit 1: `--mutate=sign`, `gauge`, `coef`, `mom` (the
+  momentum constraint with 1 + e in place of 1 − e).
+- *Proved* from the identity: if u solves ρ₁(u) = 0, with g the solution of ρ₂ = 0, g(0) = 0, then (p, g) is a
+  perturbation of the solution with the rate of u plus 2. Here g = Da + κf/2 + g̃ and g̃ is nonlocal in s, driven by τ.
+  So the naive map alone is not an eigenproblem, and at e = 0 the new operator agrees with D²τ on solutions only.
+- *Assumed*: every mode comes from some u. Section 3 to 5 test it.
+
+## 2. Numbers
+
+Unknown (χ, Q = Dχ) on the powers of v = u/(u + a), J powers, odd harmonics |μ| ≤ M. Row 2 is τ + x((DD)⁻¹ρ₁ − τ); x = 0
+is the test pencil, x = 1 the full problem. Roots by nonlinear inverse iteration. The first pair is continued from x = 0
+in steps of 0.25. A step that lands far away is a lost root; rows with sq above 5 are lost and not used. Checks
+(`mode_reaction.py check`, exit 0): the momentum constraint DE = κζ(1 − e + 2esE) on solution 2 at D 18.058 (residual
+6.6×10⁻⁸, limit 10⁻⁶); at D = ∞ the root near 0.207 + 1.187i with and without the reaction (1.3×10⁻⁶ at M 13, 2.1×10⁻⁷
+at M 17 and 21); with `--rates` the steady rate. Each exits 1 under `--mutate=mom`, `sign`, `nog` (g = 0); with
+`--rates`, `noeps` too. A fifth, `gauge` (a₀ = 0), did not fail and was removed: a₀ only reparametrizes the map.
+
+## 3. The solved rates
+
+| solution, D | J, M | steady | L1 | L2 | largest difference from solved |
+|---|---|---|---|---|---|
+| 2, 18.058 | 60, 23 | 1.562249 | 2.237764 | 2.537783 | 2.3×10⁻⁶ |
+| 3, 24.4812 | 100, 17 | 1.444849 | 2.051456 | 2.289815 | 8.7×10⁻⁴ |
+| 4, 30.5369 | 110, 13 | 0.863175 | | | |
+| 4, 30.5369 | 110, 17 | 1.465220 | | | 7.0×10⁻² |
+| 4, 30.5369 | 110, 21 | 1.397844 | | | 3.0×10⁻³ |
+| 4, 30.5369 | 110, 25 | 1.394568 | | | 2.5×10⁻⁴ |
+
+The solved value for J 110 is 1.394818 (M 33; `chain_finite_pairs.csv`). Rows 4 / M 21 and 25 were run on another
+machine and sent as numbers; their logs were not read here. Without the reaction solution 2 gives 1.99989 and the pair
+2.33967 ± 0.90876i, the stack's (MODE_TONES_FINITE_D.md section 8). Solution 4's pair and the pairs of solution 3 at M
+17 were not run.
+
+## 4. First order in e
+
+`mode_reaction.py slope`, solution 2: (rate at x = 1 − rate at x = 0)/e against a₁ = −0.472663.
+
+| D | e | (rate₁ − rate₀)/e |
+|---|---|---|
+| 1468.42 | 6.82×10⁻⁴ | −0.551618 |
+| 371.121 | 2.709×10⁻³ | −0.781181 |
+| 167.939 | 6.026×10⁻³ | −1.145114 |
+
+A parabola in e through the three gives −0.4732 at e = 0 (a fit-choice spread, not an enclosure; the e² coefficient is
+about −115). `--mutate=sign` gives −29800 at D 1468.42. Solutions 3 and 4 (a₁ = −3.663, −6.675) were not run.
+
+## 5. The pair of solution 2, sq at x = 1
+
+sq of the first pair; negative means a real pair. Solved: 0.023802, 0.087550, 0.179062 at D 20.4744, 23.8003, 28.5071.
+J 60, M 13. `mode_reaction.py pair`, `cross`; tables `mode_reaction_pairs.csv`, `mode_reaction_cross.csv`.
+
+| harmonics kept | D 20.4744 | D 23.8003 | D 28.5071 | zero of sq, line / parabola through D |
+|---|---|---|---|---|
+| all (stack) | 0.023786 | 0.087534 | 0.179055 | 19.233 / 19.223 (solved 19.23) |
+| 12 | 0.023778 | | | |
+| 8 | 0.022257 | | | |
+| 6 | 0.036547 | 0.097898 | 0.184101 | 18.49 / 18.50 |
+| 4 | lost (x = 0.75: 0.194) | | | |
+| 3 | 0.188109 | | | |
+| 2 | 0.154591 | | | |
+| 1 | 0.785287 | 0.924870 | | no zero (line: D 1.8) |
+| 0 (echo means) | 0.841 at x = 0, 0.888 at 0.5 | | | root lost beyond |
+
+With the test field alone (x = 0) sq is 0.8616, 0.9041 at D 20.47, 23.80. The averaged problem with the reaction does
+not meet: sq grows from 0.841 to 0.888 at x = 0.5 and the root is lost from x = 0.7 on. The forecast that H ≥ 2 merges
+was wrong: H = 2 and 3 are still apart by 0.15 and 0.19; H = 6 and above are close.
+
+## 6. One term of the reaction off, sq at x = 1
+
+| off | D 20.4744 | D 23.8003 | zero of sq, line |
+|---|---|---|---|
+| none | 0.023786 | 0.087534 | 19.23 |
+| pz | 0.030919 | 0.098395 | 18.95 |
+| f1 | 0.028564 | 0.096507 | 19.08 |
+| ze | 0.030351 | 0.088975 | 18.75 |
+| lop | 0.472301 | 0.536176 | none (−4) |
+| dw | lost | lost | |
+
+Steady rates at D 18.058 with one term off (J 60, M 17), against the ablation table sent for J 100, M 29 (≤ 1.5×10⁻⁴):
+pz 1.555104 (1.55511), f1 1.627407 (1.62741), lop 1.719082 + 0.541356i (1.71909 + 0.54133i), dw 1.325242 (1.32539), ze
+1.460934 (1.46094). With dw off, J 60 M 13: 1.859609, 3.133472, 3.465427, 1.067469 + 1.928384i, against 1.86260,
+3.13351, 3.46549, 1.06129 + 1.92519i (3×10⁻³ to 7×10⁻³ off, truncation). The pair of the test field cannot be continued
+to dw off: its root is lost at x = 0.1, so that spectrum has no pair near 2.3.
+
+## 7. How the split maps onto the ablation's names
+
+ρ₁ takes the wave operator's e terms on p, ρ₂ fixes g. Switching a name off changes the equation, not one term of R.
+
+| name | term | where it sits in this split |
+|---|---|---|
+| dw | (1 + e)p_s + 2esp_ss + 2esEp_s in the wave equation of p | the same terms on u go into τ; the part left over by the map is in R₁ |
+| ze | 2es·ζ·g_s in ρ₁ | the ζ terms of R₁, through g̃ |
+| lop | the e₁ terms of the operator on g_s: (1 + 2e₁) + 2e₁θ − e₁u(q − 2E) | g̃, so R₂ and, through it, R₁ |
+| f1 | e₁uE in the source factor of ρ₂ | R₂ |
+| pz | e·u·ζ·p_s in δq | R₂ |
+
+The 32 and 34 terms of R₁, R₂ were not switched off one at a time here.
+
+## 8. Not done
+
+- The pairs of solutions 3 and 4 with the harmonic cuts and the term switches (only solution 2, D 20.47 to 28.51).
+- The slopes of solutions 3 and 4; solution 4's M 29 and its pair.
+- The map's surjectivity at finite e.
