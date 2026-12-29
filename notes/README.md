@@ -30,6 +30,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [DINF_FITS.md](DINF_FITS.md) | The fits for Delta at infinite D: analyticity, the f64 limit, the transseries test and the data range |
 | [DINF_WINDOW.md](DINF_WINDOW.md) | Δ∞ with the fit window to D = 67.77 (#1189 part 1) |
 | [DIRECTION_REVIEW.md](DIRECTION_REVIEW.md) | which lines can still produce a discovery, and what has not been tried |
+| [DOT_SLOPE.md](DOT_SLOPE.md) | The first slopes of the growth dots from D = ∞ (#1326) |
 | [D_UNIFORM_QUESTIONS.md](D_UNIFORM_QUESTIONS.md) | questions 3 and 4 of #1128 (what RT's quadratic form gives, and a reduction near the horizon) |
 | [ECHO_ANALOGUES.md](ECHO_ANALOGUES.md) | Echo analogues in other fields: discrete self-similarity, log-periodicity and the Hopf route |
 | [ECHO_LADDER.md](ECHO_LADDER.md) | The ladder of echoing solutions near D 46 (#1326) |
