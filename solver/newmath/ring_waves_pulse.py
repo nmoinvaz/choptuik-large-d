@@ -2,12 +2,13 @@
 """ring_waves_pulse.py: when in the half echo does a wave on solution 1 gain and when does it lose (notes/RING_WAVES_CAUSE.md section 10)?
 
 Input is the series of `ring_waves_cause.py energy --ps=0,2,one,xn --S=96 --series=...`: for the leading wave of (D, l) and each of 96 moments tau of a half echo T, the terms of the energy identity
-over the energy, for the energies int x^p c x^n G dx (p = 0, 2: `0`, `2`), int x^n G dx (`one`) and int G dx (`xn`).  The feed is vol + dc + da + dw_t, the work is flux + transport, the gain is the
+over the energy, for the energies int x^p c x^n G dx (p = 0, 2: `0`, `2`), int x^n G dx (`one`) and int G dx (`xn`).  The feed is vol + dc + da + dw_t, the work is flux + transport + inner (the edge at x_min, weights 1 and x^-n), the gain is the
 feed, the loss is -work, and the rate d ln E / d tau is feed + work.  A gain or a loss at a moment is real where the three energies `0`, `one` and `xn` agree in the sign of the rate.
   spells   the moments where the frozen V = a^2 (c^2 / x^2 - 1) has a local minimum in 0.01 < x < 1 (a well, a stable light ring) and its complement (no well)
   travel   the time of the outgoing ray dx/dtau = x + c(x, tau) from x = 0.1 to x = 1, by launch moment
   delay    the lag of the peak of the cyclic cross correlation of a spell's 0/1 indicator with the loss, parabolic at the peak, in fractions of T
-  share    the part of the loss in the spell extended by the delay [a, b + d] and in the spell shifted by it [a + d, b + d], against the part of the time
+  share    the part of the loss in the spell extended by the travel time r (mean over the launches in the spell) [a, b + r] and in the spell shifted by it [a + r, b + r], against the part of the time;
+           the measured delay is reported beside, not used for the windows
 Commands:
     ring_waves_pulse.py merge OUT.csv SERIES.csv ...                    concatenate the series of the runs into ring_waves_pulse_series.csv
     ring_waves_pulse.py run SERIES.csv ENERGY.csv BGDIR [--csv=ring_waves_pulse.csv] [--spells=ring_waves_pulse_spells.csv]
@@ -52,7 +53,7 @@ def load_series(path):
         for r in csv.DictReader(h):
             if r["mutate"] and mutate is None: continue
             o = out.setdefault((r["D"], int(r["l"])), dict(T=float(r["T"]), re=float(r["re"]), w={}))
-            w = o["w"].setdefault(r["weight"], {k: [] for k in ("j", "tau", "E", "flux") + TERMS})
+            w = o["w"].setdefault(r["weight"], {k: [] for k in ("j", "tau", "E", "flux", "inner") + TERMS})
             for k in w: w[k].append(float(r[k]))
     for o in out.values():
         for w in o["w"].values():
@@ -62,8 +63,8 @@ def load_series(path):
 
 def rate_terms(w, flip=False):
     """feed, work and rate over j = 0..S-1 for one weight"""
-    s = slice(0, -1); fl = -w["flux"][s] if flip else w["flux"][s]; tr = 0 * w["transport"][s] if mutate == "notrans" else w["transport"][s]
-    feed = sum(w[k][s] for k in ("vol", "dc_t", "dc_x", "da_t", "da_x", "dw_t")); work = fl + tr
+    s = slice(0, -1); fl = -w["flux"][s] if flip else w["flux"][s]; inn = w["inner"][s]; tr = 0 * w["transport"][s] if mutate == "notrans" else w["transport"][s]
+    feed = sum(w[k][s] for k in ("vol", "dc_t", "dc_x", "da_t", "da_x", "dw_t")); work = fl + tr + inn
     return feed, work, feed + work
 
 
@@ -204,7 +205,7 @@ def analyse(key, ser, spell, ray, enrows):
         a, b = win; width = b - a; ind = indicator(win, n); sel = ind > 0; tm = float(np.nanmean(ray[sel]) / T)
         for wname in WEIGHTS:
             lag, cc = delay(ind, losses[wname]); d = lag / n
-            out.append([D, l, f"{T:.6f}", f"{re:.6f}", wname, kind, f"{d:.4f}", f"{cc:.3f}", f"{tm:.4f}", f"{window_mean(losses[wname], a, b + d):.4f}", f"{width + d:.4f}", f"{window_mean(losses[wname], a + d, b + d):.4f}", f"{width:.4f}",
+            out.append([D, l, f"{T:.6f}", f"{re:.6f}", wname, kind, f"{d:.4f}", f"{cc:.3f}", f"{tm:.4f}", f"{window_mean(losses[wname], a, b + tm):.4f}", f"{width + tm:.4f}", f"{window_mean(losses[wname], a + tm, b + tm):.4f}", f"{width:.4f}",
                         f"{fg:.3f}", f"{fl:.3f}", f"{1 - fg - fl:.3f}", f"{rates[wname].mean():.5f}", f"{chk['sum']:.1e}", f"{chk['table']:.1e}", f"{chk['point']:.1e}", mutate or ""])
     return out, chk
 
@@ -263,11 +264,28 @@ def planted():
     rw.say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
 
 
+def tables():
+    """markdown tables of the note from ring_waves_pulse.csv (nowell spell, the closed spell of the note)"""
+    with open(ARGS[1]) as h: rows = [r for r in csv.DictReader(h) if not r["mutate"]]
+    f = float; ok = {}
+    print("| D | l | travel x 0.1 to 1 | delay p=0 | delay weight 1 | delay weight x^-n |\n|---|---|---|---|---|---|")
+    for r in rows:
+        if r["spell"] == "nowell" and r["weight"] == "0":
+            d = {w["weight"]: f(w["delay"]) for w in rows if w["D"] == r["D"] and w["l"] == r["l"] and w["spell"] == "nowell"}
+            print(f"| {r['D']} | {r['l']} | {f(r['travel']):.3f} | {d['0']:.3f} | {d['one']:.3f} | {d['xn']:.3f} |")
+    print("\n| D | l | closed spell share of time | weight | loss in the shifted spell | loss in the extended spell | extended spell share of time |\n|---|---|---|---|---|---|---|")
+    for r in rows:
+        if r["spell"] == "nowell" and r["weight"] in ("0", "one", "xn"):
+            print(f"| {r['D']} | {r['l']} | {f(r['time_shift']):.3f} | {r['weight']} | {f(r['share_shift']):.3f} | {f(r['share_ext']):.3f} | {min(f(r['time_ext']), 1):.3f} |")
+    return 0
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
     if cmd == "run": sys.exit(run())
     if cmd == "merge": sys.exit(merge())
     if cmd == "planted": sys.exit(planted())
+    if cmd == "tables": sys.exit(tables())
     sys.exit(__doc__)
 
 

@@ -46,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OPTS = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 mutate = OPTS.get("mutate")
-assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm", "notrans", "novterm", "nolog", "nocx", "gap", "nowt"), mutate
+assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm", "notrans", "novterm", "nolog", "nocx", "gap", "nowt", "noinner"), mutate
 sys.path.insert(0, HERE)
 _argv, sys.argv = sys.argv, sys.argv[:1]
 import ring_waves as rw
@@ -95,7 +95,7 @@ class VBg(rw.Bg):
 def terms(g, bg, Hs, W, P, tau, p=0):
     """the integrands and the flux of the energy identity for the (complex, as columns re, im) fields W, P (N, B) of the grid g at tau:
     returns the integrals of the terms (vol, dc_t, dc_x, da_t, da_x, transport, and the energy E), the flux, the densities over x and c(1).  The energy is weighted by x^p;
-    the terms of the identity carry the weight, the transport term -p x^(p-1) F(x) is added (F = -x e + c^2 x^n Pi W_x is the flux density), the flux through x = 1 is F(1)"""
+    the terms of the identity carry the weight, the transport term -p x^(p-1) F(x) is added (F = -x e + c^2 x^n Pi W_x is the flux density), the flux through x = 1 is F(1).  A string weight (`one`, `xn`) does not vanish at the inner edge, so its energy also has the term -u F at x_min (key `inner`)"""
     x, n = g.x, g.n; c, dct, dcx, a2, dat, dax = bg.fields(Hs, tau); Wx = (g.D1 @ W) / x[:, None]; q = (a2 * g.Lam / x ** 2)[:, None]
     G = 0.5 * (P ** 2 + Wx ** 2 + q * W ** 2).sum(1); xn = x ** n
     w2 = 0.5 * xn / x ** 2 * c * g.Lam * (W ** 2).sum(1)
@@ -111,7 +111,7 @@ def terms(g, bg, Hs, W, P, tau, p=0):
         dens["transport"] = -ux * Fd; dens["dw_t"] = ut * dens["energy"]; dens["energy"] = u * dens["energy"]
         if mutate == "notrans": dens["transport"] = 0 * dens["transport"]
         if mutate == "nowt": dens["dw_t"] = 0 * dens["dw_t"]
-        I = {k: float(simpson(v * x, x=g.xi)) for k, v in dens.items()}; flux = float(u[-1] * Fd[-1])
+        I = {k: float(simpson(v * x, x=g.xi)) for k, v in dens.items()}; flux = float(u[-1] * Fd[-1]); I["inner"] = 0.0 if mutate == "noinner" else -float(u[0] * Fd[0])
         if mutate == "noflux": flux = 0.0
         if mutate == "signflux": flux = -flux
         return I, flux, dens, c[-1]
@@ -131,7 +131,7 @@ def ulike(name, x, n, c, dct, dcx):
     raise ValueError(name)
 
 
-def tsum(I): return I["vol"] + I["dc_t"] + I["dc_x"] + I["da_t"] + I["da_x"] + I["transport"] + I.get("dw_t", 0.0)
+def tsum(I): return I["vol"] + I["dc_t"] + I["dc_x"] + I["da_t"] + I["da_x"] + I["transport"] + I.get("dw_t", 0.0) + I.get("inner", 0.0)
 
 
 def hs_of(bg, x): Hc, Ha = bg.at_nodes(x); Hcx, Hax = bg.at_nodes_x(x); return Hc, Ha, Hcx, Hax
@@ -194,11 +194,14 @@ def identity():
             if mutate == "notrans": tr = 0.0
             miss = abs(I["de"] - (I["vol"] + I["dc"] + I["da"] + tr + flux + I["extra"])) / abs(I["de"]); ok = miss <= 1e-9; bad += not ok
             rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv} p {p}: dE/dtau {I['de']:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} transport {tr:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
+    x0 = 0.05; xs = x0 + (1 - x0) * xq; ws = (1 - x0) * wq
     for tv in (0.3, 1.1):
         for name, key in (("one", "de1"), ("xn", "de2")):
-            cn, dct, dcx = fn["cc"](tv, xq), fn["dct"](tv, xq), fn["dcx"](tv, xq); uu, ux, ut = ulike(name, xq, float(n), cn, dct, dcx); F = fn["F"](tv, xq)
-            I = {k: float((f(tv, xq) * uu * wq).sum()) for k, f in fn.items() if k in ("vol", "dc", "da", "extra")}; de = float((fn[key](tv, xq) * wq).sum())
-            flux = float(fn["F"](tv, 1.0) * ulike(name, np.array([1.0]), float(n), fn["cc"](tv, np.array([1.0])), 0.0, 0.0)[0][0]); tr = float((-ux * F * wq).sum()); wt = float((ut * fn["e"](tv, xq) * wq).sum())
+            cn, dct, dcx = fn["cc"](tv, xs), fn["dct"](tv, xs), fn["dcx"](tv, xs); uu, ux, ut = ulike(name, xs, float(n), cn, dct, dcx); F = fn["F"](tv, xs)
+            I = {k: float((f(tv, xs) * uu * ws).sum()) for k, f in fn.items() if k in ("vol", "dc", "da", "extra")}; de = float((fn[key](tv, xs) * ws).sum())
+            flux = float(fn["F"](tv, 1.0) * ulike(name, np.array([1.0]), float(n), fn["cc"](tv, np.array([1.0])), 0.0, 0.0)[0][0]); tr = float((-ux * F * ws).sum()); wt = float((ut * fn["e"](tv, xs) * ws).sum())
+            u0 = ulike(name, np.array([x0]), float(n), fn["cc"](tv, np.array([x0])), 0.0, 0.0)[0][0]; inner = -float(fn["F"](tv, x0) * u0)
+            if mutate == "noinner": inner = 0.0
             if mutate == "novol": I["vol"] = 0.0
             if mutate == "nodc": I["dc"] = 0.0
             if mutate == "noda": I["da"] = 0.0
@@ -206,8 +209,8 @@ def identity():
             if mutate == "signflux": flux = -flux
             if mutate == "notrans": tr = 0.0
             if mutate == "nowt": wt = 0.0
-            miss = abs(de - (I["vol"] + I["dc"] + I["da"] + tr + flux + wt + I["extra"])) / abs(de); ok = miss <= 1e-9; bad += not ok
-            rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv} weight {name}: dE/dtau {de:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} transport {tr:+.4e} dw_t {wt:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
+            miss = abs(de - (I["vol"] + I["dc"] + I["da"] + tr + flux + wt + inner + I["extra"])) / abs(de); ok = miss <= 1e-9; bad += not ok
+            rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv} weight {name}: dE/dtau {de:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} transport {tr:+.4e} dw_t {wt:+.4e} inner {inner:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
     rw.say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
 
 
@@ -221,14 +224,14 @@ def energy(path, l):
     bg = VBg(path); xmin, dxi, opt = run_opts(l, bg.D); out, g, _ = rw.rates(bg, l, xmin, dxi, cfl=0.8, verbose=False, **opt); r = out[0]; lam = complex(r["re"], r["im"]); N = g.N
     v = r["vec"]; W = np.stack([v[:N].real, v[:N].imag], 1); P = np.stack([v[N:].real, v[N:].imag], 1); Hs = hs_of(bg, g.x); S = int(OPTS.get("S", 48)); marks = np.round(np.arange(S + 1) * g.nsteps / S).astype(int)
     PS = [int(v) if v.lstrip("-").isdigit() else v for v in str(OPTS.get("ps", "0")).split(",")]; KEYS = ("vol", "dc_t", "dc_x", "da_t", "da_x", "transport", "dw_t"); ser = []
-    tot = {p: dict.fromkeys(KEYS + ("flux",), 0.0) for p in PS}; prof = {k: np.zeros(N) for k in KEYS[:-1] + ("energy",)}; E0 = None; c1 = 0.0; keep = g.nsteps; E_end = None
+    tot = {p: dict.fromkeys(KEYS + ("flux", "inner"), 0.0) for p in PS}; prof = {k: np.zeros(N) for k in KEYS[:-1] + ("energy",)}; E0 = None; c1 = 0.0; keep = g.nsteps; E_end = None
     for j in range(S + 1):
         tau = marks[j] * g.dt; res = {p: terms(g, bg, Hs, W, P, tau, p) for p in PS}
-        ser.append((j, tau, {p: ({k: I.get(k, 0.0) / I["energy"] for k in KEYS}, fl / I["energy"], I["energy"]) for p, (I, fl, _, _) in res.items()}))
+        ser.append((j, tau, {p: ({k: I.get(k, 0.0) / I["energy"] for k in KEYS + ("inner",)}, fl / I["energy"], I["energy"]) for p, (I, fl, _, _) in res.items()}))
         if j == S: E_end = res[PS[0]][0]["energy"]; break
         for p in PS:
             I, fl, dens, cc = res[p]; E = I["energy"]
-            for k in KEYS: tot[p][k] += I.get(k, 0.0) / E / S
+            for k in KEYS + ("inner",): tot[p][k] += I.get(k, 0.0) / E / S
             tot[p]["flux"] += fl / E / S
             if p == 0:
                 for k in prof: prof[k] += dens[k] / E / S
@@ -238,7 +241,7 @@ def energy(path, l):
     two = 2 * lam.real; rows = []; prows = []; gaps = []
     for p in PS:
         t = tot[p]; s = sum(t.values()); gap = two - s; gaps.append(gap)
-        if isinstance(p, str): rw.say(f"  D {bg.D:.3f} l {l} weight {p}: 2 Re lambda {two:+.5f}, terms " + " ".join(f"{k} {t[k]:+.4f}" for k in KEYS) + f" flux {t['flux']:+.4f}, sum {s:+.5f}, gap {gap:+.1e}"); continue
+        if isinstance(p, str): rw.say(f"  D {bg.D:.3f} l {l} weight {p}: 2 Re lambda {two:+.5f}, terms " + " ".join(f"{k} {t[k]:+.4f}" for k in KEYS) + f" flux {t['flux']:+.4f} inner {t['inner']:+.4f}, sum {s:+.5f}, gap {gap:+.1e}"); continue
         if p == 0:
             xa = g.x > 0.7; w = g.x; sh = lambda a: float(simpson((a * w)[xa], x=g.xi[xa]) / simpson(a * w, x=g.xi)); grow = np.log(E_end / E0) / g.T; shv, shc = sh(prof["vol"]), sh(prof["dc_x"])
         else: shv = shc = float("nan")
@@ -253,13 +256,13 @@ def energy(path, l):
 
 
 SERIES = []
-SERIES_HEAD = ["D", "l", "T", "re", "im", "weight", "j", "tau", "E", "vol", "dc_t", "dc_x", "da_t", "da_x", "transport", "dw_t", "flux", "mutate"]
+SERIES_HEAD = ["D", "l", "T", "re", "im", "weight", "j", "tau", "E", "vol", "dc_t", "dc_x", "da_t", "da_x", "transport", "dw_t", "inner", "flux", "mutate"]
 
 
 def series_rows():
     """one row per weight and moment of the last `energy` call: each term over the energy at that moment, the energy of the moment (its first value is 1 only by the normalization of the mode)"""
     D, l, T, lam, ser = SERIES[0]
-    return [[f"{D:.4g}", l, f"{T:.8f}", f"{lam.real:.6f}", f"{lam.imag:.6f}", p, j, f"{tau:.8f}", f"{E:.10e}", *(f"{t[k]:.8e}" for k in ("vol", "dc_t", "dc_x", "da_t", "da_x", "transport", "dw_t")), f"{fl:.8e}", mutate or ""]
+    return [[f"{D:.4g}", l, f"{T:.8f}", f"{lam.real:.6f}", f"{lam.imag:.6f}", p, j, f"{tau:.8f}", f"{E:.10e}", *(f"{t[k]:.8e}" for k in ("vol", "dc_t", "dc_x", "da_t", "da_x", "transport", "dw_t", "inner")), f"{fl:.8e}", mutate or ""]
             for j, tau, res in ser for p, (t, fl, E) in res.items()]
 
 
