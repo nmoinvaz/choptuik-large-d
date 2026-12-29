@@ -264,6 +264,7 @@ solutions 15 and 20 (`data/highlow_harmonics.csv`, at one J except in the last r
   | law | 0.610 | 0.637 | 0.659 |
   | limit curve (`data/limit_curve.csv`, k → ∞) | 0.555 | 0.569 | 0.596 |
 
+- These D reach x = 0.33 only. Nothing here tests either formula at x above 0.6, where they differ by 2.5% and more.
 - Law: `solver/inner_conv/limit_next.py forecast 15 D...`. E010: `solver/newmath/period_every.py 15 D E010` of branch
   wip/i1326-allform at 692acf26a.
 
