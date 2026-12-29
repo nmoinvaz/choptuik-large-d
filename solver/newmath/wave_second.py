@@ -22,6 +22,9 @@ The CSV files and the commands that write them, from the repository root:
     wave_second.py rates   --out=solver/newmath/wave_second_rates.csv
     wave_second.py balance --out=solver/newmath/wave_second_balance.csv
     wave_second.py states  --bg=BG --out=solver/newmath/wave_second_states.csv
+    wave_second.py compare --out=solver/newmath/wave_second_compare.csv [--theirs=DIR] [--mutate=weight]
+compare reads ring_waves_cause_energy.csv and ring_waves_cause_rates.csv (of ring_waves_cause.py, a separate program) from DIR,
+by default this folder.
 BG holds the samples of the states, made by light_rays.py (S = hp/data/lowD_states):
     light_rays.py sample S/STATE.npz --out=BG --Nq=400 --refine=20     (D = 3.4 to 3.475; Nq = 240 to D = 3.7, 160 at D = 4)
     light_rays.py rings BG/*.npz --out=CSV     (one run for each of D = 3.4, 3.425, 3.45, 3.475; the rows together, by D and x,
@@ -578,8 +581,9 @@ def run(fn, jobs, procs):
 ENERGIES = ("kodama", "flat", "novolume")
 
 
-def balance_of(bg, l, nt, mutate=None):
-    """the split of 2 Re lambda of the leading smooth wave, for three energies."""
+def balance_of(bg, l, nt, mutate=None, powers=()):
+    """the split of 2 Re lambda of the leading smooth wave, for three energies.  For each p of powers also the flux
+    through x = 1 over the energy of weight c x^p."""
     n, T = bg.n, bg.T
     Lam = l * (l + n - 1.0)
     low = degrees(l)[0]
@@ -636,6 +640,18 @@ def balance_of(bg, l, nt, mutate=None):
                                                                  (4, "flux"))}
         parts["sum"] = parts["scaling"] + parts["weight"] + parts["gravity"] - parts["flux"]
         out[name] = parts
+    for p in powers:
+        w = wt / 2.0 * xy * x ** (2 * l - 2 + n + p)
+        ratio = np.zeros(nt)
+        for t in range(nt):
+            y = traj[t][:, 0]
+            f, fx, g = Fv @ y[:m], Fx @ y[:m], Gv @ y[m:]
+            a, c = aa_[:-1, t], cc_[:-1, t]
+            F = np.abs(x * g) ** 2 + np.abs(x * fx + l * f) ** 2 + a * a * Lam * np.abs(f) ** 2
+            f1, fx1, g1 = F1[0] @ y[:m], F1x[0] @ y[:m], G1[0] @ y[m:]
+            flux = abs(g1 - fx1 - l * f1) ** 2 + aa_[-1, t] ** 2 * Lam * abs(f1) ** 2
+            ratio[t] = flux / np.sum(w * (1.0 if mutate == "weight" else c) * F)
+        out[p] = float(np.mean(ratio))
     return re, im, out
 
 
@@ -664,6 +680,63 @@ def cmd_balance(args):
         write_csv(args.out, rows)
     print("worst |sum of the parts - 2 Re lambda| %.2e (bar 1e-3)" % worst)
     return 0 if worst <= 1e-3 else 1
+
+
+# ---------------------------------------------------------------- against ring_waves_cause.py, after both were run
+def compare_job(job):
+    D, l, powers, mutate = job
+    bg = Background(STATE_OF_D[D])
+    re, im, out = balance_of(bg, l, steps(l), mutate, powers)
+    return D, l, re, {p: out[p] for p in powers}
+
+
+def cmd_compare(args):
+    """their tables against this program: the flux over the energy of weight c x^p, and the leading Re lambda."""
+    def table(folder, name):
+        with open(os.path.join(folder, name), newline="") as f:
+            return list(csv.DictReader(f))
+    here = os.path.dirname(os.path.abspath(__file__))
+    ds = {float(k): k for k in STATE_OF_D}
+    theirs = {(ds[float(r["D"])], int(r["l"]), int(r["p"])): r
+              for r in table(args.theirs or here, "ring_waves_cause_energy.csv") if float(r["D"]) in ds}
+    wanted = {}
+    for D, l, p in theirs:
+        wanted.setdefault((D, l), []).append(p)
+    if args.mutate:
+        wanted = {("3.5", 4): wanted[("3.5", 4)]}
+    rows, bad = [], 0
+    for D, l, re, out in run(compare_job, [(D, l, tuple(sorted(ps)), args.mutate) for (D, l), ps in sorted(wanted.items())],
+                             args.procs):
+        for p in out:
+            r = theirs[(D, l, p)]
+            rows.append(("flux", D, l, p, -float(r["flux"]), out[p], 0.01))
+            if p == 0:
+                rows.append(("two_re", D, l, p, float(r["two_re"]), 2 * re, 0.01))
+    if not args.mutate:
+        mine = {(float(r["D"]), int(r["l"])): float(r["re"]) for r in table(here, "wave_second_rates.csv") if r["rank"] == "1"}
+        for r in table(args.theirs or here, "ring_waves_cause_rates.csv"):
+            key = (float(r["D"]), int(r["l"]))
+            if r["rank"] == "1" and key in mine:
+                rows.append(("rate", "%g" % key[0], key[1], "", float(r["re"]), mine[key], 0.005))
+    # the part of the change of 2 Re lambda from D = 3.4 to 3.6 that the input 2 Re lambda + flux carries, weight c
+    at = {(k, D, l): (a, b) for k, D, l, p, a, b, bar in rows if p == 0}
+    for l in sorted({l for (k, D, l) in at if D == "3.6"}):
+        if ("flux", "3.4", l) in at:
+            share = [(at["two_re", "3.6", l][i] + at["flux", "3.6", l][i] - at["two_re", "3.4", l][i] - at["flux", "3.4", l][i])
+                     / (at["two_re", "3.6", l][i] - at["two_re", "3.4", l][i]) for i in (0, 1)]
+            rows.append(("share_of_in", "3.4-3.6", l, 0, share[0], share[1], 0.01))
+    worst = {}
+    for kind, D, l, p, a, b, bar in rows:
+        bad += abs(b - a) > bar
+        worst[kind] = max(worst.get(kind, 0.0), abs(b - a))
+        print("%-6s D=%-4s l=%-2d p=%-1s theirs %+.6f mine %+.6f diff %+.1e %s"
+              % (kind, D, l, p, a, b, b - a, "" if abs(b - a) <= bar else "FAIL"))
+    if args.out:
+        write_csv(args.out, [{"quantity": k, "D": D, "l": l, "p": p, "theirs": "%.6f" % a, "mine": "%.6f" % b,
+                              "diff": "%+.2e" % (b - a)} for k, D, l, p, a, b, bar in rows])
+    print("worst differences: " + ", ".join("%s %.2e" % kv for kv in sorted(worst.items())) +
+          "; %d of %d rows over the bar" % (bad, len(rows)))
+    return 1 if bad else 0
 
 
 # ---------------------------------------------------------------- what else changes in solution 1 (no new solve)
@@ -901,14 +974,15 @@ def cmd_derive(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("derive", "check", "rates", "balance", "states"))
+    ap.add_argument("cmd", choices=("derive", "check", "rates", "balance", "states", "compare"))
     ap.add_argument("--bg", help="folder of the samples that light_rays.py sample writes")
     ap.add_argument("--out")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--mutate")
+    ap.add_argument("--theirs", help="folder of the tables of ring_waves_cause.py (default: beside this file)")
     args = ap.parse_args()
     return {"derive": cmd_derive, "check": cmd_check, "rates": cmd_rates, "balance": cmd_balance,
-            "states": cmd_states}[args.cmd](args)
+            "states": cmd_states, "compare": cmd_compare}[args.cmd](args)
 
 
 if __name__ == "__main__":
