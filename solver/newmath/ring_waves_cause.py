@@ -11,15 +11,21 @@ Three tests on the solver of ring_waves.py (imported, not copied), each with a f
   leak     (a) K, the decay rate of the number of rays still inside (light_rays_check.py caught), and lambda = n/2 - K/2.
   flat     planted truth: the exact flat-space solutions (rate -l - k) and the same with a constant c = 1.3 (x -> x / 1.3) must sum to 2 lambda; the static background
            of D = 3.4 (echo average) gives the same rates from the time-domain solver and from the eigenvalues of its operator (ring_waves.py monodromy)
+  avgring  the rings of the echo average: the points (x, y = x pi) where the ray flow of light_rays.py is at rest in the background with c and a replaced by their echo mean
+           (x' = y' = 0, a ring of every period), by Newton from a grid of starts, with the eigenvalues of the flow's Jacobian there (a stable ring: purely imaginary)
   identity the energy identity on an exact, time-dependent test background with fields that do not solve the equations (the equations' residual enters as a term)
-Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux on `flat`, `identity` and `energy`; --mutate=noharm on `frozen` (ignores --kmax); --mutate=nonorm on `leak`.
+Controls (each must exit 1): --mutate=novol|nodc|noda|noflux|signflux|notrans on `identity` and `energy` (and the first four on `flat`); --mutate=sh0 on `avgring`; --mutate=noharm on `frozen` (ignores --kmax); --mutate=nonorm on `leak`.
 
     ring_waves_cause.py flat [--mutate=...]
     ring_waves_cause.py identity [--mutate=...]
     ring_waves_cause.py energy BG.npz L ... [--csv=ring_waves_cause_energy.csv --prof=ring_waves_cause_profile.csv --S=48]
     ring_waves_cause.py frozen BG.npz L --kmax=0,2,4,10,all [--nochecks] [--csv=ring_waves_cause_frozen.csv]
+    ring_waves_cause.py avgring STATE.npz ... [--csv=ring_waves_cause_avgring.csv]
     ring_waves_cause.py leak STATE.npz ... [--rays=20000] [--csv=ring_waves_cause_leak.csv]
     ring_waves_cause.py merge ring_waves_cause_rates.csv scan_*.csv
+
+Files in this folder: ring_waves_cause_rates.csv (merge), ring_waves_cause_energy.csv, ring_waves_cause_profile.csv (energy), ring_waves_cause_frozen.csv (frozen),
+ring_waves_cause_leak.csv (leak), ring_waves_cause_avgring.csv (avgring), ring_waves_cause_second.csv (the rows of `ring_waves.py second` for D 3.55 and 3.7, l = 2).
 
 Float64 only; no 80-bit longdouble."""
 import csv
@@ -33,14 +39,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OPTS = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 mutate = OPTS.get("mutate")
-assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm"), mutate
+assert mutate in (None, "novol", "nodc", "noda", "noflux", "signflux", "noharm", "nonorm", "notrans", "sh0"), mutate
 sys.path.insert(0, HERE)
 _argv, sys.argv = sys.argv, sys.argv[:1]
 import ring_waves as rw
+import light_rays as lr
 import light_rays_check as lrc
 sys.argv = _argv
 
-ENERGY_HEAD = ["D", "l", "re", "im", "res", "xmin", "dxi", "S", "vol", "dc_t", "dc_x", "da_t", "da_x", "flux", "sum", "two_re", "gap", "vol_x_above_0.7", "dc_x_above_0.7", "c_at_1", "c1_miss", "mutate"]
+ENERGY_HEAD = ["D", "l", "p", "re", "im", "res", "xmin", "dxi", "S", "vol", "dc_t", "dc_x", "da_t", "da_x", "transport", "flux", "sum", "two_re", "gap", "vol_x_above_0.7", "dc_x_above_0.7", "c_at_1", "c1_miss", "mutate"]
 PROF_HEAD = ["D", "l", "x", "vol", "dc_t", "dc_x", "da_t", "da_x", "energy"]
 FROZEN_HEAD = ["D", "l", "kmax", "nk", "rank", "re", "im", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "N", "dxi", "xmin", "mutate"]
 LEAK_HEAD = ["state", "D", "n", "T_half", "rays", "after_1", "after_2", "after_3", "after_5", "K_1_2", "K_2_3", "K_3_5", "K_3_5_is_bound", "n_over_2_minus_K_3_5_over_2", "mutate"]
@@ -72,9 +79,10 @@ class VBg(rw.Bg):
         c = (Hc @ E).real; a = (Ha @ E).real; return c, (Hc @ dE).real, (Hcx @ E).real, a * a, 2 * a * (Ha @ dE).real, 2 * a * (Hax @ E).real
 
 
-def terms(g, bg, Hs, W, P, tau):
+def terms(g, bg, Hs, W, P, tau, p=0):
     """the integrands and the flux of the energy identity for the (complex, as columns re, im) fields W, P (N, B) of the grid g at tau:
-    returns the integrals of the terms (vol, dc_t, dc_x, da_t, da_x, and the energy E), the flux, the densities over x and c(1)"""
+    returns the integrals of the terms (vol, dc_t, dc_x, da_t, da_x, transport, and the energy E), the flux, the densities over x and c(1).  The energy is weighted by x^p;
+    the terms of the identity carry the weight, the transport term -p x^(p-1) F(x) is added (F = -x e + c^2 x^n Pi W_x is the flux density), the flux through x = 1 is F(1)"""
     x, n = g.x, g.n; c, dct, dcx, a2, dat, dax = bg.fields(Hs, tau); Wx = (g.D1 @ W) / x[:, None]; q = (a2 * g.Lam / x ** 2)[:, None]
     G = 0.5 * (P ** 2 + Wx ** 2 + q * W ** 2).sum(1); xn = x ** n
     w2 = 0.5 * xn / x ** 2 * c * g.Lam * (W ** 2).sum(1)
@@ -82,14 +90,16 @@ def terms(g, bg, Hs, W, P, tau):
     if mutate == "novol": dens["vol"] = 0 * dens["vol"]
     if mutate == "nodc": dens["dc_t"], dens["dc_x"] = 0 * dens["dc_t"], 0 * dens["dc_x"]
     if mutate == "noda": dens["da_t"], dens["da_x"] = 0 * dens["da_t"], 0 * dens["da_x"]
-    I = {k: float(simpson(v * x, x=g.xi)) for k, v in dens.items()}
-    flux = -c[-1] * G[-1] + c[-1] ** 2 * float((P[-1] * Wx[-1]).sum())
+    Fd = -x * dens["energy"] + c ** 2 * xn * (P * Wx).sum(1); dens["transport"] = -p * x ** (p - 1.0) * Fd if p else 0 * Fd
+    if mutate == "notrans": dens["transport"] = 0 * dens["transport"]
+    I = {k: float(simpson(v * x ** (p + 1), x=g.xi)) for k, v in dens.items()}
+    flux = float(Fd[-1])
     if mutate == "noflux": flux = 0.0
     if mutate == "signflux": flux = -flux
     return I, flux, dens, c[-1]
 
 
-def tsum(I): return I["vol"] + I["dc_t"] + I["dc_x"] + I["da_t"] + I["da_x"]
+def tsum(I): return I["vol"] + I["dc_t"] + I["dc_x"] + I["da_t"] + I["da_x"] + I["transport"]
 
 
 def hs_of(bg, x): Hc, Ha = bg.at_nodes(x); Hcx, Hax = bg.at_nodes_x(x); return Hc, Ha, Hcx, Hax
@@ -129,26 +139,29 @@ def static_rates():
 
 
 def identity():
-    """the identity on a time-dependent test background (a^2 = 1 + s(tau) x^2, c = exp((n - 1) s (x^2 - 1) / 2), c(1) = 1) and fields that are not solutions: dE/dtau against the four terms plus
-    int x^n c Pi S dx, S the residual of the Pi equation, at two times, to 1e-9 relative, by Gauss-Legendre in x and a symbolic derivative"""
+    """the identity on a time-dependent test background (a^2 = 1 + s(tau) x^2, c = exp((n - 1) s (x^2 - 1) / 2), c(1) = 1) and fields that are not solutions, for the energy weighted by x^p, p = 0, 1, 2:
+    dE_p/dtau against the terms (vol, dc, da, each times x^p), the transport term -p x^(p - 1) F, the flux F(1) and int x^p x^n c Pi S dx (S the residual of the Pi equation), F = -x e + c^2 x^n Pi W_x,
+    at two times, to 1e-9 relative, by Gauss-Legendre in x and a symbolic derivative"""
     import sympy as sp
     t, x = sp.symbols("tau x", positive=True); n = sp.Rational(3, 2); Lam = 7; s = 1 + sp.Rational(1, 3) * sp.sin(2 * t)
     a2 = 1 + x ** 2 * s; c = sp.exp((n - 1) * s * (x ** 2 - 1) / 2)
     W = x ** 2 * (1 + x * sp.cos(t) + x ** 2 * sp.sin(2 * t)); P = (sp.diff(W, t) + x * sp.diff(W, x)) / c
     L = sp.diff(W, x, 2) + (1 + (n - 1) * a2) * sp.diff(W, x) / x - a2 * Lam * W / x ** 2; S = sp.diff(P, t) - (-x * sp.diff(P, x) - P + c * L)
     G = (P ** 2 + sp.diff(W, x) ** 2 + a2 * Lam / x ** 2 * W ** 2) / 2; e = x ** n * c * G; Dr = lambda f: sp.diff(f, t) + x * sp.diff(f, x)
-    pieces = dict(de=sp.diff(e, t), vol=x ** n * (n - 1) * c * G, dc=x ** n * Dr(c) * G, da=sp.Rational(1, 2) * x ** (n - 2) * c * Lam * Dr(a2) * W ** 2, extra=x ** n * c * P * S)
-    fl = -e + c ** 2 * P * sp.diff(W, x); u, wt = np.polynomial.legendre.leggauss(80); xq = 0.5 * (u + 1); wq = 0.5 * wt; bad = 0; fn = {k: sp.lambdify((t, x), v, "numpy") for k, v in pieces.items()}
-    ff = sp.lambdify((t, x), fl, "numpy")
+    Fd = -x * e + c ** 2 * x ** n * P * sp.diff(W, x)
+    pieces = dict(de=sp.diff(e, t), vol=x ** n * (n - 1) * c * G, dc=x ** n * Dr(c) * G, da=sp.Rational(1, 2) * x ** (n - 2) * c * Lam * Dr(a2) * W ** 2, extra=x ** n * c * P * S, F=Fd)
+    u, wt = np.polynomial.legendre.leggauss(80); xq = 0.5 * (u + 1); wq = 0.5 * wt; bad = 0; fn = {k: sp.lambdify((t, x), v, "numpy") for k, v in pieces.items()}
     for tv in (0.3, 1.1):
-        I = {k: float((f(tv, xq) * wq).sum()) for k, f in fn.items()}; flux = float(ff(tv, 1.0))
-        if mutate == "novol": I["vol"] = 0.0
-        if mutate == "nodc": I["dc"] = 0.0
-        if mutate == "noda": I["da"] = 0.0
-        if mutate == "noflux": flux = 0.0
-        if mutate == "signflux": flux = -flux
-        miss = abs(I["de"] - (tsum(I) + flux + I["extra"])) / abs(I["de"]); ok = miss <= 1e-9; bad += not ok
-        rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv}: dE/dtau {I['de']:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
+        for p in (0, 1, 2):
+            wx = xq ** p; I = {k: float((f(tv, xq) * wx * wq).sum()) for k, f in fn.items() if k != "F"}; flux = float(fn["F"](tv, 1.0)); tr = float((-p * xq ** (p - 1.0) * fn["F"](tv, xq) * wq).sum()) if p else 0.0
+            if mutate == "novol": I["vol"] = 0.0
+            if mutate == "nodc": I["dc"] = 0.0
+            if mutate == "noda": I["da"] = 0.0
+            if mutate == "noflux": flux = 0.0
+            if mutate == "signflux": flux = -flux
+            if mutate == "notrans": tr = 0.0
+            miss = abs(I["de"] - (I["vol"] + I["dc"] + I["da"] + tr + flux + I["extra"])) / abs(I["de"]); ok = miss <= 1e-9; bad += not ok
+            rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv} p {p}: dE/dtau {I['de']:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} transport {tr:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
     rw.say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
 
 
@@ -158,26 +171,36 @@ def run_opts(l, D):
 
 
 def energy(path, l):
-    """the terms of the identity for the leading mode at (path, l), averaged over a half echo; rows for the energy and profile files"""
+    """the terms of the identity for the leading mode at (path, l), averaged over a half echo, for the weights x^p of --ps=0,1,2; rows for the energy file (one per p) and, for p = 0, the profile file"""
     bg = VBg(path); xmin, dxi, opt = run_opts(l, bg.D); out, g, _ = rw.rates(bg, l, xmin, dxi, cfl=0.8, verbose=False, **opt); r = out[0]; lam = complex(r["re"], r["im"]); N = g.N
     v = r["vec"]; W = np.stack([v[:N].real, v[:N].imag], 1); P = np.stack([v[N:].real, v[N:].imag], 1); Hs = hs_of(bg, g.x); S = int(OPTS.get("S", 48)); marks = np.round(np.arange(S + 1) * g.nsteps / S).astype(int)
-    KEYS = ("vol", "dc_t", "dc_x", "da_t", "da_x"); tot = dict.fromkeys(KEYS + ("flux",), 0.0); prof = {k: np.zeros(N) for k in KEYS + ("energy",)}; E0 = None; c1 = 0.0; keep = g.nsteps; E_end = None
+    PS = [int(v) for v in str(OPTS.get("ps", "0")).split(",")]; KEYS = ("vol", "dc_t", "dc_x", "da_t", "da_x", "transport")
+    tot = {p: dict.fromkeys(KEYS + ("flux",), 0.0) for p in PS}; prof = {k: np.zeros(N) for k in KEYS[:-1] + ("energy",)}; E0 = None; c1 = 0.0; keep = g.nsteps; E_end = None
     for j in range(S + 1):
-        tau = marks[j] * g.dt; I, fl, dens, cc = terms(g, bg, Hs, W, P, tau); E = I["energy"]; E0 = E if E0 is None else E0
-        if j == S: E_end = E; break
-        for k in KEYS: tot[k] += I[k] / E / S
-        tot["flux"] += fl / E / S; c1 = cc
-        for k in prof: prof[k] += dens[k] / E / S
+        tau = marks[j] * g.dt; res = {p: terms(g, bg, Hs, W, P, tau, p) for p in PS}
+        if j == S: E_end = res[PS[0]][0]["energy"]; break
+        for p in PS:
+            I, fl, dens, cc = res[p]; E = I["energy"]
+            for k in KEYS: tot[p][k] += I[k] / E / S
+            tot[p]["flux"] += fl / E / S
+            if p == 0:
+                for k in prof: prof[k] += dens[k] / E / S
+                c1 = cc
+        if E0 is None: E0 = res[PS[0]][0]["energy"]
         g.nsteps = marks[j + 1] - marks[j]; W, P = g.evolve(W, P, tau0=tau); g.nsteps = keep
-    s = sum(tot.values()); two = 2 * lam.real; xa = g.x > 0.7; w = g.x
-    sh = lambda a: float(simpson((a * w)[xa], x=g.xi[xa]) / simpson(a * w, x=g.xi))
-    gap = two - s; grow = np.log(E_end / E0) / g.T
-    rw.say(f"  D {bg.D:.3f} l {l}: 2 Re lambda {two:+.5f} (log E over the half echo {grow:+.5f}), terms vol {tot['vol']:+.4f} dc_t {tot['dc_t']:+.4f} dc_x {tot['dc_x']:+.4f} da_t {tot['da_t']:+.4f} da_x {tot['da_x']:+.4f} flux {tot['flux']:+.4f}, sum {s:+.5f}, gap {gap:+.1e}")
-    row = [f"{bg.D:.4g}", l, f"{lam.real:.6f}", f"{lam.imag:.6f}", f"{r['res']:.1e}", f"{g.x[0]:.4f}", f"{g.h:.5f}", S, *(f"{tot[k]:.6f}" for k in KEYS + ("flux",)), f"{s:.6f}", f"{two:.6f}", f"{gap:.2e}",
-           f"{sh(prof['vol']):.4f}", f"{sh(prof['dc_x']):.4f}", f"{c1:.6f}", f"{abs(c1 - 1):.1e}", mutate or ""]
-    xs = np.unique(np.round(np.geomspace(0.02, 1.0, 60), 4)); prows = []
-    for xv in xs: i = int(np.argmin(np.abs(g.x - xv))); prows.append([f"{bg.D:.4g}", l, f"{g.x[i]:.4f}", *(f"{prof[k][i] * g.x[i]:.5e}" for k in KEYS + ("energy",))])
-    return row, prows, gap
+    two = 2 * lam.real; rows = []; prows = []; gaps = []
+    for p in PS:
+        t = tot[p]; s = sum(t.values()); gap = two - s; gaps.append(gap)
+        if p == 0:
+            xa = g.x > 0.7; w = g.x; sh = lambda a: float(simpson((a * w)[xa], x=g.xi[xa]) / simpson(a * w, x=g.xi)); grow = np.log(E_end / E0) / g.T; shv, shc = sh(prof["vol"]), sh(prof["dc_x"])
+        else: shv = shc = float("nan")
+        rw.say(f"  D {bg.D:.3f} l {l} p {p}: 2 Re lambda {two:+.5f}, terms vol {t['vol']:+.4f} dc_t {t['dc_t']:+.4f} dc_x {t['dc_x']:+.4f} da_t {t['da_t']:+.4f} da_x {t['da_x']:+.4f} transport {t['transport']:+.4f} flux {t['flux']:+.4f}, sum {s:+.5f}, gap {gap:+.1e}")
+        rows.append([f"{bg.D:.4g}", l, p, f"{lam.real:.6f}", f"{lam.imag:.6f}", f"{r['res']:.1e}", f"{g.x[0]:.4f}", f"{g.h:.5f}", S, *(f"{t[k]:.6f}" for k in KEYS + ("flux",)), f"{s:.6f}", f"{two:.6f}", f"{gap:.2e}",
+                     "" if p else f"{shv:.4f}", "" if p else f"{shc:.4f}", f"{c1:.6f}", f"{abs(c1 - 1):.1e}", mutate or ""])
+    xs = np.unique(np.round(np.geomspace(0.02, 1.0, 60), 4))
+    if 0 in PS:
+        for xv in xs: i = int(np.argmin(np.abs(g.x - xv))); prows.append([f"{bg.D:.4g}", l, f"{g.x[i]:.4f}", *(f"{prof[k][i] * g.x[i]:.5e}" for k in KEYS[:-1] + ("energy",))])
+    return rows, prows, gaps
 
 
 def frozen(path, l):
@@ -216,6 +239,58 @@ def leak(path):
 def write(rows, path, head): rw.write_rows(rows, path, head)
 
 
+AVG_HEAD = ["state", "D", "x", "y", "re", "im", "det", "trace_half", "trace_half_integrated", "kind", "mutate"]
+
+
+def equilibria(bg, xs, ss, tol=1e-12, iters=80):
+    """the points (x, y) where the ray flow of the background bg is at rest, by damped Newton from the grid xs x ss (ss: s = direction cosine), with the Jacobian of the flow there"""
+    X, Sg = np.meshgrid(xs, ss); x, sg = X.ravel(), Sg.ravel(); a0 = bg.eval(0.0, x)[0]; z = np.stack([x, a0 * sg / np.sqrt(1 - sg ** 2)])
+    def F(z): Xd, Yd, _, J = lr.field_y(bg, 0.0, z[0], z[1]); return np.stack([Xd, Yd]), J
+    f, J = F(z); nr = np.abs(f).max(0)
+    for _ in range(iters):
+        det = J[0, 0] * J[1, 1] - J[0, 1] * J[1, 0]; det = np.where(np.abs(det) < 1e-14, 1e-14, det)
+        dz = -np.stack([(J[1, 1] * f[0] - J[0, 1] * f[1]) / det, (-J[1, 0] * f[0] + J[0, 0] * f[1]) / det])
+        lim = np.minimum(1.0, 0.25 * (0.2 + np.abs(z)) / np.maximum(np.abs(dz), 1e-300)); zn = z + lim * dz; zn[0] = np.clip(zn[0], 1e-3, 1.0)
+        fn, Jn = F(zn); nn = np.abs(fn).max(0); ok = np.isfinite(nn) & (nn < nr)
+        z = np.where(ok, zn, z); f = np.where(ok, fn, f); J = np.where(ok, Jn, J); nr = np.where(ok, nn, nr)
+        if (nr < tol).all(): break
+    found = []
+    for j in np.flatnonzero((nr < tol) & (z[0] >= lr.State.XLO) & (z[0] <= 1.0)):
+        if all(abs(z[0, j] - o[0]) > 1e-6 or abs(z[1, j] - o[1]) > 1e-5 for o in found): found.append((z[0, j], z[1, j], J[:, :, j]))
+    found.sort(key=lambda o: o[0]); return found, float(nr[nr >= tol].min()) if (nr >= tol).any() else float("nan")
+
+
+def ring_row(bg, name, D, o, T):
+    """one equilibrium: eigenvalues of the Jacobian, det, the trace of the half-echo map from the matrix exponential and from the integrated variational equation"""
+    from scipy.linalg import expm
+    x, y, J = o; ev = np.linalg.eigvals(J); i = int(np.argmax(ev.imag)); stable = abs(ev.real).max() < 1e-7 and abs(ev.imag).max() > 0
+    _, Phi, _ = lr.flow_ivp(bg, 0.0, T, np.array([x, y])); tr = float(np.trace(expm(J * T))); tri = float(Phi[0, 0] + Phi[1, 1])
+    return [name, f"{D:.6g}", f"{x:.9f}", f"{y:.9f}", f"{ev[i].real:.6e}", f"{ev[i].imag:.9f}", f"{np.linalg.det(J):.9e}", f"{tr:.9f}", f"{tri:.9f}", "stable" if stable else "unstable", mutate or ""]
+
+
+def avgring_planted():
+    """planted truth: light_rays.py's Planted background has a ray at rest at x0 = 0.6, built by hand; flat space has none.  The finder must return x0 to 1e-9 and nothing on flat space"""
+    bg = lr.Planted(); bg.sh = 0 if mutate == "sh0" else 1; xs = np.linspace(0.1, 0.95, 18); ss = np.linspace(-0.95, 0.95, 15); fo, _ = equilibria(bg, xs, ss); fl = lr.Flat(); fl.n = 0.0; fl.sh = 1
+    ff, _ = equilibria(fl, xs, ss); ok = any(abs(o[0] - bg.x0) < 1e-9 and abs(o[1] - bg.pi0 * bg.x0) < 1e-9 for o in fo) and len(ff) == 0
+    rw.say(f"  [{'ok' if ok else 'FAIL'}] planted ring at x0 {bg.x0}: found {[(round(float(o[0]), 9), round(float(o[1]), 9)) for o in fo]}, planted ({bg.x0}, {bg.pi0 * bg.x0:.9f}); flat space: {len(ff)} rings (must be 0)"); return int(not ok)
+
+
+def avgring(paths):
+    """the rings of the echo average of each state (c and a replaced by their mean over tau), and the rings of the full echo when --full=1 is not used.  Rows for the avgring file"""
+    bad = avgring_planted(); rows = []
+    if bad: rw.say("planted check FAILED"); return 1
+    for path in paths:
+        b = lr.State(path); name = os.path.basename(path)[:-4]; D = b.n + 2; T = b.Delta / 2; m = b.kk == 0; b.Ck = b.Ck[:, :, m]; b.kk = b.kk[m]; b.ww = b.ww[m]
+        if mutate == "sh0": b.sh = 0
+        found, best = equilibria(b, np.geomspace(0.012, 0.99, 60), np.linspace(-0.97, 0.97, 41))
+        for o in found: rows.append(ring_row(b, name, D, o, T))
+        if not found: rows.append([name, f"{D:.6g}", "", "", "", "", "", "", "", "none", mutate or ""])
+        rw.say(f"  D {D:.4f}: {len(found)} rings at rest" + "".join(f"; x {o[0]:.6f} y {o[1]:+.5f} " + rows[len(rows) - len(found) + k][9] for k, o in enumerate(found)) + (f"; best residual of the other starts {best:.1e}" if not found else ""))
+        bad += any(abs(float(r[7]) - float(r[8])) > 1e-5 * max(1, abs(float(r[7]))) for r in rows if r[0] == name and r[2])
+    if "csv" in OPTS: write(rows, OPTS["csv"], AVG_HEAD)
+    return int(bad > 0)
+
+
 def merge(out, ins):
     seen = {}
     for p in ins:
@@ -230,6 +305,7 @@ if __name__ == "__main__":
     if cmd == "flat": sys.exit(flat())
     if cmd == "identity": sys.exit(identity())
     if cmd == "merge": merge(a[0], a[1:]); sys.exit(0)
+    if cmd == "avgring": sys.exit(avgring(a))
     if cmd == "leak":
         bad = leak_planted()
         if bad: sys.exit(1)
@@ -240,8 +316,8 @@ if __name__ == "__main__":
     path = a[0]; bad = 0
     if cmd == "energy":
         for l in [int(v) for v in a[1:]]:
-            row, prows, gap = energy(path, l); bad += abs(gap) > float(OPTS.get("bar", 1e-3))
-            if "csv" in OPTS: write([row], OPTS["csv"], ENERGY_HEAD)
+            rows, prows, gaps = energy(path, l); bad += sum(abs(gp) > float(OPTS.get("bar", 1e-3)) for gp in gaps)
+            if "csv" in OPTS: write(rows, OPTS["csv"], ENERGY_HEAD)
             if "prof" in OPTS: write(prows, OPTS["prof"], PROF_HEAD)
         rw.say("PASS" if not bad else f"{bad} FAILED (the terms miss 2 Re lambda by more than the bar)"); sys.exit(int(bad > 0))
     if cmd == "frozen":
