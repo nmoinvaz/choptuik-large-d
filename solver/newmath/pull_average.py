@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""pull_average.py: how much of the background carries R, the factor between the first pair's swing and the echo's frequency (notes/PULL_AVERAGE.md, #1326).
+
+R = (d ln Im L / de) / (d ln omega^2 / de) = Im a1 / (Im L0 * 2 omega1 / omega) of the first pair of solution k at D = infinity (notes/PULL_STRENGTH.md), e = 1/(D - 2).
+The operator is dot_slope.py's (mode_finite.py's pencil on the state's own series), with every background series (Y, Z, E, c, uE, W, B, G) multiplied by 1 for the harmonics |h| <= H and
+by 0 above.  The cut is applied in A(e, x0 + e x1) at each e, with the solved x1 = dx/de, so the cut operator's e-derivative is a1 = -psi^H d/de A_H(e, x0 + e x1) v / psi^H v.  The root
+of the cut pencil is continued from the solved one by lowering the weight t of the cut harmonics from 1 to 0 (step halved when the root moves by more than 0.06 or the residual is above 1e-6).
+Inputs that come from the solved state: omega, omega1 (the background's), the start root of the continuation, and x1.  float64 only.
+
+    pull_average.py harmonics STATE [--J= --M= --H=all,12,8,4,2,0 --guess=RE,IM --csv=FILE --mutate=x1|cutx1]
+        one row per H: Re and Im of L0 and a1, omega, omega1, d ln omega^2/de, R; written to --csv (rows are appended).  The first pair is the root near --guess, else the second
+        eigenvalue of pull_strength.py's first_guess.  --mutate=x1 scales x1 by 1.01, which the check of `check` must see.
+    pull_average.py check STATE [--J= --M=]                the H = all row against pull_strength_terms.csv at the same block (bar 2e-5 relative in Im a1), and H = 2 L (every harmonic kept) against H = all
+                                                           (bar 1e-9, same start shift); exit 1 when one fails (--mutate=x1 must fail the first)
+    pull_average.py collect CSV...                         pull_average_harmonics.csv from the CSVs of `harmonics` (--csv)
+
+STATE is nK.txt at D = infinity (I1326-slopeproof-sprite/states of choptuik-large-d-raw2; k = 8 to 10 also as the M 41 states of I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
+import csv
+import os
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_argv = sys.argv
+sys.argv = sys.argv[:1]
+import dot_slope as D  # noqa: E402
+
+sys.argv = _argv
+F = D.F
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+OPT = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
+MUT = OPT.get("mutate", "")
+D.MUT = ""
+say = D.say
+DT_MIN = 1 / 64
+CUT = {"H": None, "t": 0.0}
+_series = F.State.series
+
+
+def cut_series(s, J=None):
+    """State.series with the harmonics |h| > CUT['H'] weighted by CUT['t'] (0 = cut away); H = None keeps everything"""
+    bg = _series(s, J)
+    H = CUT["H"]
+    if H is None:
+        return bg
+    w = np.where(np.abs(np.arange(-s.L, s.L + 1)) <= H, 1.0, CUT["t"])
+    return {k: v * w[None, :] for k, v in bg.items()}
+
+
+F.State.series = cut_series
+
+
+def set_cut(H, t=0.0):
+    CUT["H"], CUT["t"] = H, t
+
+
+def residual(A, L, v):
+    return float(np.linalg.norm(A @ v + L * v))
+
+
+def first_pair(b, guess):
+    """the root of the uncut pencil next to guess, with its vectors"""
+    set_cut(None)
+    A = b.A(0.0, b.x0)
+    L, v, psi = D.eigen(A, guess)
+    return L, v, psi, residual(A, L, v)
+
+
+def cut_root(b, H, lam):
+    """root of the pencil cut at |h| <= H, continued from the uncut root lam by the weight t of the cut harmonics, 1 to 0; (L, v, psi, residual, steps, builds)"""
+    t, dt, steps, builds = 1.0, 1.0, 0, 0
+    while t > 0:
+        tn = max(0.0, t - dt)
+        set_cut(H, tn)
+        A = b.A(0.0, b.x0)
+        builds += 1
+        L, v, psi = D.eigen(A, lam)
+        res = residual(A, L, v)
+        if abs(L - lam) < 0.06 and res < 1e-6:
+            lam, t, steps = L, tn, steps + 1
+            continue
+        dt /= 2
+        if dt < DT_MIN:
+            raise SystemExit(f"H {H}: the root next to {lam:.6f} could not be followed below t = {t:.4f} (the step to {tn:.4f} moved it to {L:.6f}, residual {res:.1e})")
+    return L, v, psi, res, steps, builds
+
+
+def a1_of(b, v, psi, x1):
+    """the cut operator's e-derivative along x0 + e x1, at the cut already set"""
+    acc = D.diff1(lambda e: b.A(e, b.x0 + e * x1) @ v, D.H1)
+    return -np.vdot(psi, acc) / np.vdot(psi, v)
+
+
+def parse_H(text):
+    return [None if h == "all" else int(h) for h in text.split(",")]
+
+
+def start_guess(b):
+    from pull_strength import first_guess
+    return first_guess(b.sol)
+
+
+HEAD = ["solution", "J", "M", "H", "steps", "L0_re", "L0_im", "a1_re", "a1_im", "omega0", "omega1", "dln_omega2_de", "dln_ImL_de", "R", "eig_residual", "mutate", "state_sha256_16"]
+
+
+def harmonics():
+    path = ARGS[1]
+    J, M = int(OPT.get("J", 80)), int(OPT.get("M", 21))
+    t0 = time.time()
+    b = D.Back(path, J, M)
+    set_cut(None)
+    x1 = b.x1()
+    if MUT == "x1":
+        x1 = x1 * 1.01
+    guess = complex(*[float(v) for v in OPT["guess"].split(",")]) if "guess" in OPT else start_guess(b)
+    L, v, psi, res = first_pair(b, guess)
+    say(f"{b.name} J {b.J} M {b.M}: omega {b.omega:.10f} omega1 {x1[-1]:+.6f}, first pair {L:.8f} (guess {guess:.4f}, residual {res:.1e})  [{time.time() - t0:.0f} s]")
+    lam_full, rows = L, []
+    for H in parse_H(OPT.get("H", "all,12,8,4,2,0")):
+        if H is None:
+            Lh, vh, ph, resh, steps = L, v, psi, res, 0
+            set_cut(None)
+        else:
+            Lh, vh, ph, resh, steps, _ = cut_root(b, H, lam_full)
+            set_cut(H, 0.0)
+        a = a1_of(b, vh, ph, x1)
+        dln = 2 * x1[-1] / b.omega
+        R = a.imag / (Lh.imag * dln)
+        rows.append([b.sol, b.J, b.M, "all" if H is None else H, steps, f"{Lh.real:.9f}", f"{Lh.imag:.9f}", f"{a.real:.6f}", f"{a.imag:.6f}", f"{b.omega:.10f}", f"{x1[-1]:.6f}", f"{dln:.5f}",
+                     f"{a.imag / Lh.imag:.5f}", f"{R:.5f}", f"{resh:.1e}", MUT, b.sha])
+        say(",".join(str(c) for c in rows[-1]) + f"  [{time.time() - t0:.0f} s]")
+        if "csv" in OPT:
+            new = not os.path.exists(OPT["csv"])
+            with open(OPT["csv"], "a", newline="") as h:
+                w = csv.writer(h, lineterminator="\n")
+                if new:
+                    w.writerow(HEAD)
+                w.writerow(rows[-1])
+    set_cut(None)
+    return rows
+
+
+def stored(sol, J, M):
+    """Im a1 and R of the first pair at this block in pull_strength_terms.csv (term all), None when it has no such block"""
+    import pull_strength as P
+    for r in P.read_here("pull_strength_terms.csv"):
+        if (int(r["solution"]), int(r["J"]), int(r["M"]), r["term"]) == (sol, J, M, "all"):
+            return float(r["explicit_im"]) + float(r["background_im"]), float(r["L0_im"]), float(r["omega1_of_term"]), float(r["omega0"])
+    return None
+
+
+def check():
+    path = ARGS[1]
+    J, M = int(OPT.get("J", 80)), int(OPT.get("M", 21))
+    bad = 0
+
+    def ck(name, ok, msg):
+        nonlocal bad
+        bad += not ok
+        say(f"  [{'ok' if ok else 'FAIL'}] {name}: {msg}")
+
+    b = D.Back(path, J, M)
+    set_cut(None)
+    x1 = b.x1() * (1.01 if MUT == "x1" else 1.0)
+    g0 = start_guess(b)
+    L, v, psi, res = first_pair(b, g0)
+    a = a1_of(b, v, psi, x1)
+    ref = stored(b.sol, b.J, b.M)
+    if ref is None:
+        ck("H = all against pull_strength_terms.csv", False, f"no row for solution {b.sol}, block ({b.J}, {b.M})")
+    else:
+        miss = abs(a.imag / ref[0] - 1)
+        ck("H = all against pull_strength_terms.csv", miss < 2e-5, f"Im a1 {a.imag:.5f} against {ref[0]:.5f}, relative miss {miss:.1e} (bar 2e-5); Im L0 {L.imag:.8f} against {ref[1]:.8f}")
+    set_cut(2 * b.M + 4, 1.0)
+    A = b.A(0.0, b.x0)
+    L2, v2, p2 = D.eigen(A, g0)
+    a2 = a1_of(b, v2, p2, x1)
+    miss = max(abs(L2 - L), abs(a2 - a))
+    ck("every harmonic kept equals H = all", miss < 1e-9, f"|dL|, |da1| largest {miss:.1e} (bar 1e-9, same start shift)")
+    set_cut(None)
+    say("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
+def collect():
+    rows = []
+    for f in ARGS[1:]:
+        with open(f) as h:
+            rows += list(csv.DictReader(h))
+    rows.sort(key=lambda r: (int(r["solution"]), int(r["J"]), int(r["M"]), 10 ** 6 if r["H"] == "all" else int(r["H"])))
+    with open(os.path.join(HERE, "pull_average_harmonics.csv"), "w", newline="") as h:
+        w = csv.DictWriter(h, HEAD, lineterminator="\n")
+        w.writeheader()
+        w.writerows({k: r[k] for k in HEAD} for r in rows)
+    say(f"{len(rows)} rows")
+
+
+if __name__ == "__main__":
+    cmd = ARGS[0] if ARGS else ""
+    if cmd == "harmonics":
+        harmonics()
+    elif cmd == "check":
+        sys.exit(1 if check() else 0)
+    elif cmd == "collect":
+        collect()
+    else:
+        sys.exit(__doc__)
