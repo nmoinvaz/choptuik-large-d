@@ -399,7 +399,7 @@ def test(model=1):
     write_csv(os.path.join(DATA, f"horizon_rule_p1{sfx}.csv"), ["solution", "D", "omega", "p1", "pred", "ratio", "abs_A", "abs_B", "exact"], pr)
     res = test_bars(c)
     rows = [dict(bar=k, value=v[0], limit=v[1], passed=int(v[2]), note=v[3]) for k, v in res.items()]
-    write_csv(os.path.join(DATA, f"horizon_rule_test{sfx}.csv"), ["bar", "value", "limit", "passed", "note"], rows)
+    write_csv(os.path.join(DATA, "horizon_rule_test.csv" if model == 1 else "horizon_rule_test2.csv"), ["bar", "value", "limit", "passed", "note"], rows)
     for r in rows:
         print(r)
     return 0 if all(r["passed"] for r in rows) else 1

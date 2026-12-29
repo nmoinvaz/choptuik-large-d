@@ -58,6 +58,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [HIGH_FREQUENCY.md](HIGH_FREQUENCY.md) | Echoing solutions at much higher frequency? (#1326) |
 | [HIGH_M.md](HIGH_M.md) | Larger τ resolutions for the double-double solver (`hp/`), and how far toward D = 3 they get |
 | [HORIZON_RADIUS.md](HORIZON_RADIUS.md) | The horizon series' radius at the chain's front (#693) |
+| [HORIZON_RULE.md](HORIZON_RULE.md) | A rule for the wave left at the inner horizon |
 | [HORIZON_WAVE.md](HORIZON_WAVE.md) | What sets the size of the wave on the Cauchy horizon |
 | [INNER_STOKES.md](INNER_STOKES.md) | The inner problem: its properties and the M = 1, 3, 5, 7 computations |
 | [INTEGER_RELATIONS.md](INTEGER_RELATIONS.md) | Integer relations for the limits Delta_k and the echo-free beta (#1098) |
