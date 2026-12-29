@@ -110,6 +110,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODE_FIELD_DD.md](MODE_FIELD_DD.md) | The test field's growing rates in double-double (#1326) |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
 | [MODE_TONES.md](MODE_TONES.md) | The growth dots as tones of the echo-averaged background (#1326) |
+| [MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) | Do the tones of the averaged background meet at finite D? (#1326) |
 | [MODE_ZEROS.md](MODE_ZEROS.md) | do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13) |
 | [MULTIDOUBLE_AUDIT.md](MULTIDOUBLE_AUDIT.md) | What of hp could move into multidouble (audit of 2026-11-04) |
 | [NEAR_SECOND.md](NEAR_SECOND.md) | can a collapse be evolved near the second echoing solution? (#1331, step 1) |
