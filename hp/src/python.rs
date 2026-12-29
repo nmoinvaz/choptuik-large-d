@@ -1316,13 +1316,14 @@ fn ladder_prec(parts: usize) -> PyResult<Prec> {
     }
 }
 
-/// why a ladder's stage ended, with the cut and max |dz| of the floor rule's step (NaN for the other stops)
+/// why a ladder's stage ended, with the cut of the floor or slow rule's step and the floor step's max |dz| (else NaN)
 fn stop_name(s: Stop) -> (&'static str, f64, f64) {
     let nan = f64::NAN;
     match s {
         Stop::Tol => ("tol", nan, nan),
         Stop::TolDz => ("tol_dz", nan, nan),
         Stop::Floor { cut, dz } => ("floor", cut, dz),
+        Stop::Slow { cut } => ("slow", cut, nan),
         Stop::Refused => ("refused", nan, nan),
         Stop::NotFinite => ("not_finite", nan, nan),
         Stop::NoDecrease => ("no_decrease", nan, nan),
@@ -2767,7 +2768,7 @@ impl Solver {
         if gcr.is_some() && !mixed {
             return Err(PyValueError::new_err("gcr refines the mixed steps only (mixed=True)"));
         }
-        let gopts = gcr.map(|(max_products, step_tol, confirm)| GcrOpts { max_products, step_tol, confirm, coef: Coef::F64, nu: 0.9 });
+        let gopts = gcr.map(|(max_products, step_tol, confirm)| GcrOpts { max_products, step_tol, confirm, coef: Coef::F64, nu: 0.9, ..Default::default() });
         // newton's LU and newton_mixed's dense one: block storage alone runs above the dense limit
         if !(mixed && block) {
             self.dense_ok("newton_loop")?;
