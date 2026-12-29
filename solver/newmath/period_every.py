@@ -12,7 +12,7 @@ each k or kw (the form's `xs`, `vs`).  The period is a base times a correction t
 Delta_inf(k) is the table of ladder_law_states.csv (solutions 1 to 50 and 55 to 100 in steps of 5), or with `dinf = series` the closed form
 omega^2 = a0 k + a1 sqrt(k) + a2 + a3/sqrt(k) + a4/k + a5 k^(-3/2) (form INF, six numbers fitted to the 60 states), which needs no table.
 
-    period_every.py K D [FORM]          the period of solution K at D (D = inf allowed) from a stored form (default E010), its error estimate; beyond x = 1.6 for
+    period_every.py K D [FORM]          the period of solution K at D (D = inf allowed) from a stored form (default E010), its error estimate; beyond x = 1.6 (0.6 from K = 12 up) for
                                         K >= 4 it is continued linearly in K (value())
     period_every.py scan                the grid of structures scored in float64 by least squares on the thinned rows: period_every_scan.csv, period_every_pairs.csv
     period_every.py scan_cv             the same structures scored by their left-out fits (CVFOLDS): period_every_scan_cv.csv
@@ -35,7 +35,7 @@ omega^2 = a0 k + a1 sqrt(k) + a2 + a3/sqrt(k) + a4/k + a5 k^(-3/2) (form INF, si
     period_every.py cont                how well the linear continuation holds with the cut lowered: period_every_cont.csv
     period_every.py table [FORM ...]    the stored forms as markdown on the screen
     period_every.py plant               a planted table (stored formula plus the rows' own errors, capped at 1e-5) is refit and must come back within 0.005%
-    period_every.py check [--mutate=NAME]   stored forms against their bars, 40-digit evaluation, planted table.  NAME: move (solution 6 moved by 0.05%), labels
+    period_every.py check [--mutate=NAME]   stored forms against their bars, 40-digit evaluation, planted table.  NAME: flat (no lower cut for the high solutions), move (solution 6 moved by 0.05%), labels
                                         (solutions 6 and 7 exchanged), coef (one stored coefficient changed by 0.1%), plant (a term outside the family planted),
                                         formula (the 40-digit evaluator's constant 1.89506 changed by 1e-4); each must exit 1
     --dmin=3.5 (scan, pareto, recheck) works at a lower D and writes the same files with _D35 added to the name.
@@ -293,7 +293,7 @@ def states():
     return _STATES
 
 
-XCUT = 1.6
+XCUT, XCUT_HIGH, K_HIGH = 1.6, 0.6, 12
 
 
 def raw_value(K, D, S, tm, co):
@@ -309,10 +309,13 @@ def raw_value(K, D, S, tm, co):
     return float(predict(S, co, tm, k, np.array([D - 2.0]), w, dinf)[0])
 
 
-def value(K, D, form="E010", forms=None, coefs=None, cut=XCUT):
+def value(K, D, form="E010", forms=None, coefs=None, cut=None):
     """the period of solution K at D (D = inf allowed) from a stored form.  Solutions 1 to 3 are used at every x.  From solution 4 up the fitted
     correction is used up to x = K/(D - 2) = cut; beyond it the period is continued linearly in K at fixed D from solutions ka and ka - 1, ka = the
-    largest whole number up to cut (D - 2), at least 3 (the data have no k >= 4 above x = 1.33 and the polynomial runs away there)"""
+    largest whole number up to cut (D - 2), at least 3.  The cut is 1.6 for solutions 4 to 11 (their solved rows end at x = 1.33) and 0.6 from solution 12 up
+    (their solved rows end at x = 0.29; beyond x about 0.7 the polynomial's curves flatten, against the calculated law, see steepness())"""
+    if cut is None:
+        cut = XCUT if K < K_HIGH else XCUT_HIGH
     if forms is None:
         forms, coefs = load_forms()
     S = forms[form]; tm, co = coefs[form]
@@ -325,10 +328,23 @@ def value(K, D, form="E010", forms=None, coefs=None, cut=XCUT):
     return raw_value(K, D, S, tm, co)
 
 
+def steepness(K, x, cut=None, h=1.03):
+    """-d ln Delta / d ln (D - 2) of solution K at x = K/(D - 2), from value()"""
+    f, c = load_forms(); n = K / x
+    return -math.log(value(K, 2 + n * h, "E010", f, c, cut) / value(K, 2 + n / h, "E010", f, c, cut)) / (2 * math.log(h))
+
+
+def law_steepness(x):
+    """the same of the calculated law for high solutions, 1/2 + d ln F/d ln x with F of limit_curve.csv (at large x it goes to 3/2)"""
+    c = [(math.log(float(q["k_over_n"])), math.log(float(q["F"]))) for q in rd("solver/inner_conv/data/limit_curve.csv")]
+    m = [((a[0] + b[0]) / 2, 0.5 + (b[1] - a[1]) / (b[0] - a[0])) for a, b in zip(c, c[2:])]
+    return float(np.interp(math.log(x), [q[0] for q in m], [q[1] for q in m]))
+
+
 def cmd_cont(out, name="E010"):
     """how well the linear continuation holds: the cut lowered to 0.8 and to 1.0, scored on every solved row of solutions 4 and up beyond it"""
     forms, coefs = load_forms(); S = forms[name]; tm, co = coefs[name]; R = Rows(4.0); rows = []
-    for cut in (0.8, 1.0, 1.2):
+    for cut in (0.4, 0.6, 0.8, 1.0, 1.2):
         m = (R.kk >= 4) & (R.k / R.n > cut)
         if not m.any():
             continue
@@ -784,6 +800,9 @@ def cmd_check():
     dmp, nmp = mp_agreement("E010", 1.89506 * (1 + 1e-4) if mut == "formula" else 1.89506)
     ok = dmp <= 1e-9; bad += not ok
     print(f"E010 at {nmp} rows in 40-digit mpmath against float64: largest relative difference {dmp:.2e} (bar 1e-9): {'ok' if ok else 'FAIL'}")
+    gaps = [(abs(steepness(K, x, XCUT if mut == "flat" else None) - law_steepness(x)), K, x) for K in (12, 15, 20, 30, 50) for x in (0.6, 0.8, 1.0, 1.5, 2.0)]
+    ok = max(gaps)[0] <= 0.15; bad += not ok
+    print(f"steepness of solutions 12 to 50 at x 0.6 to 2 against the calculated law's: at most {max(gaps)[0]:.3f} apart, at solution {max(gaps)[1]}, x {max(gaps)[2]} (bar 0.15): {'ok' if ok else 'FAIL'}")
     amp = 1e-3 if mut == "plant" else 0.0
     dev0 = cmd_plant("E010", amp)
     print(f"planted table, noise = each row's own error as the rule of section 0 says: the refit is {dev0:.6f}% from the planted formula (bar 0.001%): "
@@ -796,7 +815,7 @@ def cmd_check():
 
 def cmd_limits(out, name="E010"):
     """the limit D -> infinity at fixed k against the solved rows: c1 = n (Delta - Delta_inf) at the largest D of each solution above n = 300.  (The limit k -> infinity
-    at fixed D is not the formula's: beyond x = 1.6 the period is continued linearly, see value(); the solved rows' s, a, b are in period_every_asym.csv)"""
+    at fixed D is not the formula's: beyond a cut in x the period is continued linearly, see value(); the solved rows' s, a, b are in period_every_asym.csv)"""
     forms, coefs = load_forms(); S = forms[name]; tm, co = coefs[name]; rows = []
     R = Rows(4.0)
     for K in (3, 4, 5, 6, 8, 11, 15, 20, 30, 40, 50):
@@ -963,11 +982,12 @@ def main():
             x = K / (D - 2); est = rd("solver/newmath/period_every_est_E010.csv")
             reg = "k 2 to 3, x any" if 2 <= K <= 3 else "k 1 (extrapolation)" if K == 1 else "k 4 to 50, x up to 0.3" if x <= 0.3 else "k 4 to 50, x 0.3 to 1" if x <= 1 else "k 4 to 50, x above 1"
             e = [q for q in est if q["region"] == reg]
-            if K >= 4 and x > XCUT:
+            cut = XCUT if K < K_HIGH else XCUT_HIGH
+            if K >= 4 and x > cut:
                 e = []
             print(f"x = {x:.4f}; error estimate {(str(e[0]['estimate_pct']) + '% (worst left-out miss of ' + repr(reg) + ', E010)') if e else 'none'}; worst miss in the fit {forms[f]['bar']}% or less" + (" ; solution 1: the estimate is for leaving it out" if K == 1 else ""))
-            if K >= 4 and x > XCUT:
-                print(f"outside the solved range: continued linearly in k from x = {XCUT} (the solved rows end at x = 1.33; tested to 0.7% at 0.5 beyond a cut at 0.8)")
+            if K >= 4 and x > cut:
+                print(f"outside the solved range: continued linearly in k from x = {cut} (on solutions 4 to 11, solved to x = 1.33, the same rule with the cut lowered to 0.6 misses by 0.7% at most)")
             if D < forms[f]["Dmin"]:
                 print(f"below the form's lowest D ({forms[f]['Dmin']:g}): not fitted")
         return 0

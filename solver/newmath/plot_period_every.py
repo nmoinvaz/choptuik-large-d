@@ -36,16 +36,15 @@ def main():
     solved = sorted(set(int(k) for k in R.kk))
     color = ramp(ks)
     svg = G.Svg(1000, surface="#ffffff")
-    y = G.caption(svg, 16, 26, "One formula for the echo period of every solution, 1 to 50", f"Lines: the formula ({len(tm)} fitted numbers), solutions 1 to 50, from x = k/(D − 2) = 1.3 on for k ≥ 4. Dots: the 16 solutions solved at finite D (at most 150 rows each in the top panel; every row below). D from 4 up.")
+    y = G.caption(svg, 16, 26, "One formula for the echo period of every solution, 1 to 50", f"Lines: the formula ({len(tm)} fitted numbers), dashed where solutions 12 to 50 are carried on in even steps. Dots: solved.")
     lo, hi = 4.0, 100000.0
     X, Y = G.axes(svg, 70, y + 26, 860, 520, (lo, hi, "log"), (0.4, 14, "log"), "number of dimensions D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     for k in ks:
-        Ds = np.geomspace(max(lo, 2 + k / 1.3) if k >= 4 else lo, hi, 90)
-        kk = np.full(len(Ds), float(k)); n = Ds - 2
-        wk = np.full(len(Ds), R.states[k][1]) if S["dinf"] == "table" else E.omega_inf(kk, True)
-        dk = 2 * math.pi / wk if S["dinf"] == "series" else np.full(len(Ds), R.states[k][0])
-        f = E.predict(S, co, tm, kk, n, wk, dk)
-        svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="1.6" stroke-opacity="0.6" points="' + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in zip(Ds, f)) + '"/>')
+        Ds = np.geomspace(max(lo, 2 + k / 1.6) if k >= 4 else lo, hi, 110); f = [E.value(k, float(D), name, forms, coefs) for D in Ds]
+        edge = 2 + k / E.XCUT_HIGH if k >= E.K_HIGH else 0
+        for part, dash in (([q for q in zip(Ds, f) if q[0] >= edge], ""), ([q for q in zip(Ds, f) if q[0] <= edge * 1.1], ' stroke-dasharray="3 3"')):
+            if part:
+                svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="1.6" stroke-opacity="{0.35 if dash else 0.6}"{dash} points="' + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in part) + '"/>')
         if k in (1, 2, 3, 4, 6, 8, 11, 15, 20, 30, 40, 50):
             svg.text(X(Ds[-1]) + 6, Y(f[-1]) + 4, str(k), size=12, fill=color[k])
     thin = R.thin()

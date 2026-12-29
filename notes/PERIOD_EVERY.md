@@ -12,9 +12,12 @@ planted-table bar also failed (section 6). Solution 1 left out is missed by 89%.
 for the left-out tests) fits 0.19% and misses every left-out test but solution 1 by 0.03 to 0.7%: it passes none of the
 bars, and no structure scored passes them all.
 
-"No upper limit on x" is not met by the fitted correction. Solutions 4 and up have no solved row above x = k/(D − 2) =
-1.33. The polynomial runs away from x about 2.5 on. From x = 1.6 on the code continues the period linearly in k at fixed
-D (0.7% when tested up to 0.5 beyond a cut at 0.8). Solutions 1 to 3 are used at every x, to 10⁵ at D 3.00001.
+"No upper limit on x" is not met by the fitted correction. Solutions 4 to 11 are solved up to x = k/(D − 2) = 1.33 and
+solutions 12 and up only to x = 0.29. Left to itself the polynomial flattens the curves of high solutions from x about
+0.7 on (solution 50 at D 32 came out as 4.45) and runs away from x about 2.5. So beyond a cut in x the code goes on in
+even steps of k at fixed D: from x = 1.6 for solutions 4 to 11 and from 0.6 for solutions 12 and up (then 5.97 there,
+against 6.16 from the calculated law, which is itself a few percent high at low D). Solutions 1 to 3 are used at every
+x, to 10⁵ at D 3.00001.
 
 Nothing in the repository explains why solution 1 leaves the line of 2 and 3 below D 6 (section 5). 129024 structures
 were scored in the kept scan, about 4×10⁵ more in exploratory scans that were not kept, and 226 were tuned.
@@ -23,7 +26,7 @@ were scored in the kept scan, about 4×10⁵ more in exploratory scans that were
 
 Code `solver/newmath/period_every.py` (`period_every.py K D [FORM]` prints a period), forms `period_every_forms.csv`,
 coefficients `period_every_coef.csv`, tables `solver/newmath/period_every_*.csv`, picture `plot_period_every.py`.
-`check` exits 0, and each of `--mutate=move|labels|coef|plant|formula` exits 1.
+`check` exits 0, and each of `--mutate=flat|move|labels|coef|plant|formula` exits 1.
 
 ## 0. Rules, written before any run (2026-12-28 22:30 UTC)
 
@@ -210,11 +213,17 @@ lines. b is small (−0.15 to +0.03) where it can be fitted, which is D 8 and up
 
 The formula does not have this limit. At fixed D its correction is a polynomial in u and v, and at x above about 2.5 for
 k ≥ 4 it runs away (E010 gives 61 for solution 8 at D 4, where the line through solutions 2 and 3 gives 29.5, and 1395
-for 11 at D 3.5). `value()` therefore continues the period linearly in k from solutions ka and ka − 1 for x = k/(D − 2)
-above 1.6 (ka the largest whole number up to 1.6 n, at least 3). Tested with the cut lowered (`period_every_cont.csv`,
-every solved row beyond it): cut 0.8, 17 rows, worst 0.66%; cut 1.0, 5 rows, 0.29%; cut 1.2, 3 rows, 0.15%. The solved
-rows end at x = 1.33, so the continuation above 1.6 is not tested; the steps rise with k at D 8 and below
-(STEP_FIXED_D.md), which the line does not have.
+for 11 at D 3.5). `value()` therefore continues the period linearly in k from solutions ka and ka − 1, ka the largest
+whole number up to cut·n and at least 3. The cut is x = 1.6 for solutions 4 to 11 and 0.6 from solution 12 up. Tested
+with the cut lowered (`period_every_cont.csv`, every solved row of solutions 4 to 11 beyond it): cut 0.4, 104 rows,
+worst 1.0%; cut 0.6, 41 rows, 0.66%; cut 1.0, 5 rows, 0.29%. No solved row of solutions 12 and up lies beyond their cut,
+so there it is not tested; the steps rise with k at D 8 and below (STEP_FIXED_D.md), which the line does not have.
+
+**Why the lower cut.** The steepness −d ln Δ/d ln(D − 2) of the calculated law for high solutions (`limit_curve.csv`)
+rises with x toward 3/2, and the solved rows follow it. With one cut at 1.6 the formula's steepness for solution 50
+fell from 0.90 at x = 0.7 to 0.75 at x = 1 and 0.59 at 1.5. With the cut at 0.6 it is 0.91, 1.02 and 1.15, against 0.88,
+1.00 and 1.14 for the law. `check` holds solutions 12 to 50 within 0.15 of the law from x 0.6 to 2;
+`--mutate=flat`, the single cut, fails.
 
 ## 4. Low D (`period_every.py lowd`)
 
