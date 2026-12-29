@@ -6,7 +6,8 @@ import DSS.NKHypCurv6
 
 `NKHypNodes2.box_certificate_nodes2` took `hcurv` from `hcurv_of_nodes`, whose arithmetic `harith` uses the cruder `C = 1/(1 − r₂/wlow) · XA · Gn/((r₂ − r)/2)²`.
 `box_certificate_nodes3` takes it from `NKHypCurv6.hcurv_of_nodes6`, the bound that `nk_point.py` `curvature` computes and `grow`'s test backs:
-`C ≥ 2 (Sup − s0 − t s1)/(t − r)²` with `Sup ≥ XA k(t) G(t)`, `s0 ≤ XA Gn`, `s1 ≤ XA · slopeG`. So one theorem says: if the program's tests pass, the solution exists.
+`C ≥ 2 (Sup − s0 − t s1)/(t − r)²` with `Sup ≥ XA k(t) G(t)`, `s0 ≤ XA Gn`, `s1 ≤ XA · slopeG`. So one theorem says: if the program's tests pass, the solution exists. The `C` it needs is `curvature` at the box-wide numbers (`hgY … hgE`, `hemax`, `hgw`, `n.ell.XA`), and `join` takes the maximum of the nodes' own `C`, which is lower
+(+2.18% on box 5): finding 1 of `lean/review/leancap_table.md`, with the one-call change of `join`.
 
 How the two sets of hypotheses overlap (one of each pair is kept):
 
