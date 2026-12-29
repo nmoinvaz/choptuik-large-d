@@ -2,12 +2,13 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-67 discovery · 818 result · 116 negative · 130 correction · 8 retraction · 70 superseded
+68 discovery · 818 result · 116 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1293"></a>F1293 | 2026-12-29 | The pull between the two lowest growing rates follows the echo's length. S, the squared swing of the pair over its value at D = infinity, is one curve of Delta/Delta(infinity) for solutions 5 to 9 (43 runs, 0.0023 rms); the pair meets at 1.57, 1.62, 1.64, 1.65, 1.65 for solutions 2 to 6. At first order the swing moves 0.936 times as fast as the frequency. Neither is derived. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1281"></a>F1281 | 2026-12-29 | The step between echoing solutions at one D turns. At D 20, times (D-2)^1.5, it falls from 14.464 (6 to 7) to 14.441 (9 to 10) and rises to 14.445 (10 to 11). It falls throughout at D 19 and below and rises from D 21 to 25, all from solutions solved at the same D. So a flat stretch in k is not a limit. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1269"></a>F1269 | 2026-12-29 | The first pair of growing rates of echoing solutions 2, 3 and 4 closes in as D falls, meets on the real line at D 19.2, 25.7 and 32.3 and is two real rates below. The steps in D are 6.47 and 6.57. The count stays 2k - 1. The ranges over 8 to 12 fits are 19.16 to 19.41, 25.64 to 25.80 and 32.16 to 32.31. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1265"></a>F1265 | 2026-12-29 | At D = infinity the growth dots of solutions 2 to 12 and 15 are the tones of the echo-averaged background to 0.07 to 0.15, and to 0.005 to 0.064 with the echo added at second order; nothing is fitted. A forecast of solution 20 stored before scoring missed nine solved dots by 0.005 to 0.015. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
