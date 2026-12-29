@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""mode_tones.py: the growth dots of an echoing solution at D = infinity as tones of its echo-averaged background (#1326).
+
+    mode_tones.py averaged STATE [--J=100 --prec=240 --tol=3e-3 --mutate=c1|half|c2]      the tones lam' of the averaged equation, as L = 2 + lam' - i omega
+    mode_tones.py corrected STATE --dots=GROWTH:IM[,...] [--J= --prec= --d=3 --mutate=sign]
+                                                                the same tones with the echoing part of c added by second-order perturbation
+    mode_tones.py table STATEDIR --out=FILE [--solutions=2,3,...] [--J=...] [--mutate=...]
+                                                                every solved dot against its averaged and corrected tone (solutions 2 to 11 from
+                                                                solver/inner_conv/data/mode_field.csv, 12 and 15 from chain_high.csv, 20 forecasts only)
+    mode_tones.py check [--mutate=c1|half|fold|recur|corr|count]      planted and mutation checks; exit 1 when one fails
+    mode_tones.py graph TABLE --out=FILE.svg
+
+Numerical evidence, not a proof.  Rates L are defined modulo 2 i omega.  The solved lists of mode_field.csv give Im L in (0, omega]: a dot whose true Im L
+lies above omega is stored as 2 omega - Im L.  `unfold` restores it: the dots go by growth, the first has Im L < omega, and each later one takes the value
+im + 2 m omega or -im + 2 m omega nearest to the straight line through the two before it.
+The averaged equation keeps the harmonic 0 of c (its echo mean c0) and one harmonic of the tone, so that with v = u/(u + a), theta = u d/du = v (1 - v) d/dv,
+    (lam' + 2 theta) chi = c0 Q,   (lam' + 1 + 2 theta) Q = 2 c0 chi_u,        L = 2 + lam' - i omega            (proof/A_all_modes_shift.md: shift by 2).
+The background c comes from the state's digits as text, at --prec bits, in balls: E = (Y Y)/2 and (1 - v)^2 c_v = a c E / 2 on the harmonics |mu| <= M + 1,
+as solver/inner_conv/mode_finite.py builds it in float64.  Needs python-flint; the eigenvalues are approximate (no enclosure)."""
+import csv
+import hashlib
+import math
+import os
+import sys
+import time
+
+import numpy as np
+
+try:
+    import flint
+    from flint import acb, acb_mat, acb_poly, arb
+except ImportError:
+    sys.exit("mode_tones.py needs python-flint (requirements.txt)")
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+MODE_FIELD = os.path.join(ROOT, "solver", "inner_conv", "data", "mode_field.csv")
+CHAIN_HIGH = os.path.join(HERE, "chain_high.csv")
+KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
+ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
+MUT = KW.get("mutate", "")
+PREC = int(KW.get("prec", 240))
+flint.ctx.prec = PREC
+
+
+def say(t):
+    print(t, flush=True)
+
+
+def cx(z):
+    return complex(float(z.real.mid()), float(z.imag.mid()))
+
+
+class State:
+    """a stored state: M J a omega, then [j][Y, Z][harmonic][re, im] as text; D = infinity"""
+
+    def __init__(s, path):
+        data = open(path, "rb").read()
+        s.sha = hashlib.sha256(data).hexdigest()[:16]
+        t = data.split()
+        s.M, s.J = int(t[0]), int(t[1])
+        s.a, s.w = arb(t[2].decode()), arb(t[3].decode())
+        s.af, s.wf = float(s.a), float(s.w)
+        s.K = (s.M + 1) // 2
+        s.L = s.M + 1
+        s.tok = t[4:]
+        assert len(s.tok) == (s.J + 1) * 2 * s.K * 2, "state length"
+
+    def Y_polys(s, J):
+        """Y_k as acb_poly in x = harmonic index mu + L, k = 0..J + 1 (zero beyond the state's powers)"""
+        L, K, n = s.L, s.K, 2 * s.K * 2
+        out = []
+        for k in range(J + 2):
+            co = [acb(0)] * (2 * L + 1)
+            if k <= s.J:
+                for i in range(K):
+                    re = arb(s.tok[k * n + (0 * K + i) * 2].decode())
+                    im = arb(s.tok[k * n + (0 * K + i) * 2 + 1].decode())
+                    m = 2 * i + 1
+                    co[L + m] = acb(re, im)
+                    co[L - m] = acb(re, -im)
+            out.append(acb_poly(co))
+        return out
+
+
+def mul_slice(p, L):
+    """the harmonics -L..L of a product of two harmonic polynomials stored from index 0 = mu -L"""
+    co = p.coeffs()
+    co = co + [acb(0)] * (4 * L + 1 - len(co))
+    return acb_poly(co[L:3 * L + 1])
+
+
+def background(st, J, D=3):
+    """c0 (real arb list, powers 0..J) and c_{2d} (acb lists) for d = +-1..+-D"""
+    L, a = st.L, st.a
+    Y = st.Y_polys(J)
+    half = arb(1) / 2
+    E = []
+    for k in range(J + 1):
+        acc = acb_poly([0])
+        for i in range(k // 2 + (1 if k % 2 else 0)):
+            if i < k - i:
+                acc += 2 * (Y[i] * Y[k - i])
+        if k % 2 == 0:
+            acc += Y[k // 2] * Y[k // 2]
+        E.append(mul_slice(acc * half, L))
+    c = [acb_poly([0])] * (J + 2)
+    one = [acb(0)] * (2 * L + 1)
+    one[L] = acb(1)
+    c[0] = acb_poly(one)
+    for k in range(J + 1):
+        g = acb_poly([0])
+        for i in range(k + 1):
+            g += c[i] * E[k - i]
+        g = mul_slice(g, L) * (a / 2) + c[k] * (2 * k)
+        if k > 1 and MUT != "recur":
+            g = g - c[k - 1] * (k - 1)
+        c[k + 1] = g * (arb(1) / (k + 1))
+    cl = [p.coeffs() + [acb(0)] * (2 * L + 1 - len(p.coeffs())) for p in c[:J + 1]]
+    c0 = [cl[k][L].real for k in range(J + 1)]
+    cd = {d: [cl[k][L + 2 * d] for k in range(J + 1)] for d in range(-D, D + 1) if d and L + 2 * abs(d) <= 2 * L}
+    return c0, cd
+
+
+def blocks(c0, a, J, diag=True):
+    """H = [[-2 DL, C0], [2 C0 DV, -2 DL - 1]] on the powers v^0..v^J of chi and Q; C0 the lower triangular Toeplitz matrix of c0.
+    With diag=False only the coupling [[0, C0], [2 C0 DV, 0]] is built, which is V for a harmonic of c"""
+    n = J + 1
+    m = acb_mat(2 * n, 2 * n)
+    for i in range(n):
+        if diag:
+            m[i, i] = -2 * i
+            m[n + i, n + i] = -2 * i - 1
+            if i:
+                m[i, i - 1] = 2 * (i - 1)
+                m[n + i, n + i - 1] = 2 * (i - 1)
+        for j in range(i + 1):
+            m[i, n + j] = c0[i - j]
+        for j in range(n):
+            s = acb(0)
+            if j <= i:
+                s += c0[i - j] * (-2 * j)
+            if j and j - 1 <= i:
+                s += c0[i - j + 1] * j
+            if j and j + 1 <= i:
+                s += c0[i - j - 1] * j
+            m[n + i, j] = 2 * s / a
+    return m
+
+
+def eigs(c0, a, J):
+    return [cx(z) for z in blocks(c0, a, J).eig(algorithm="approx")]
+
+
+def tones(c0, a, J, tol, step=8):
+    """eigenvalues lam' that agree between the truncations J and J - step to tol, with Im >= 0 and Re > -1.5"""
+    e1, e2 = eigs(c0, a, J), eigs(c0, a, J - step)
+    good = [z for z in e1 if min(abs(z - y) for y in e2) < tol and z.imag >= -1e-12 and z.real > -1.5]
+    return sorted(good, key=lambda z: z.imag)
+
+
+def unfold(pairs, w):
+    """true Im L of dots (growth, listed Im in (0, w]) sorted by growth: the nearest of the folds to the line through the two before"""
+    out, margin = [], []
+    for n, (g, im) in enumerate(pairs):
+        if n == 0:
+            out.append(im)
+            margin.append(float("inf"))
+            continue
+        prev = out[-1]
+        step = out[-1] - (out[-2] if n > 1 else 0.0)
+        pred = prev + step
+        cand = sorted({s * im + 2 * m * w for s in (1, -1) for m in range(0, 8)} - {x for x in []}, key=lambda x: abs(x - pred))
+        cand = [x for x in cand if x > 0]
+        out.append(cand[0])
+        margin.append(abs(cand[1] - pred) - abs(cand[0] - pred))
+    return out, margin
+
+
+def solved_dots(k):
+    """(growth, Im L, margin) of the solved dots of solution k, unfolded, the front dot first"""
+    if k <= 11:
+        rows = [r for r in csv.DictReader(open(MODE_FIELD)) if r["solution"] == str(k) and r["role"] == "spherical"]
+        d = sorted({(round(float(r["rate_re"]), 9), round(float(r["rate_im"]), 9)) for r in rows if float(r["rate_re"]) > 1.5 and float(r["rate_im"]) >= -1e-9})
+        front = [x for x in d if abs(x[0] - 2) < 1e-6 and abs(x[1]) < 1e-6]
+        dots = [x for x in d if x not in front and x[1] > 1e-6]
+        return d, front, dots
+    rows = [r for r in csv.DictReader(open(CHAIN_HIGH)) if r["solution"] == str(k)]
+    dots = sorted({(float(r["rate"]), float(r["swing"])) for r in rows})
+    return dots, [(2.0, 0.0)], dots
+
+
+def table_row_dots(k, w):
+    _, front, dots = solved_dots(k)
+    dots = sorted(dots)
+    if k <= 11:
+        im, mg = unfold(dots, w)
+    else:
+        im, mg = [d[1] for d in dots], [float("inf")] * len(dots)
+    return [(g, i, m) for (g, _), i, m in zip(dots, im, mg)]
+
+
+def averaged(path, J, tol, show=True):
+    st = State(path)
+    t0 = time.time()
+    c0, cd = background(st, J)
+    if MUT == "c1":
+        c0 = [arb(1)] + [arb(0)] * J
+    elif MUT == "half":
+        c0 = [x / 2 for x in c0]
+    z = tones(c0, st.a, J, tol)
+    if show and KW.get("out"):
+        with open(KW["out"], "w") as f:
+            f.write("lam_re,lam_im,growth,im_L,omega,sha,J\n")
+            for x in z:
+                f.write(f"{x.real:.9f},{x.imag:.9f},{2 + x.real:.9f},{x.imag - st.wf:.9f},{st.wf:.12f},{st.sha},{J}\n")
+    if show:
+        say(f"{path} sha {st.sha} M {st.M} J {st.J} a {st.af:.10g} w {st.wf:.10g}  J_used {J}  {time.time() - t0:.0f} s")
+        for x in z:
+            say(f"  lam' {x.real:10.5f} {x.imag:10.5f}   L growth {2 + x.real:9.5f}  Im L {x.imag - st.wf:9.5f}")
+    return st, c0, cd, z
+
+
+def corrected_tone(H, V, w, z0, n2):
+    """lam' of the tone near z0 and its second-order shift from the harmonics +-2d of c (bilinear transposes, no conjugates)"""
+    eye = acb_mat(n2, n2)
+    for i in range(n2):
+        eye[i, i] = 1
+    Hs = H - eye * acb(z0.real + 1e-6, z0.imag)
+    Ht = Hs.transpose()
+    x = acb_mat(n2, 1, [acb(math.sin(1 + 7 * i), math.cos(2 + 3 * i)) for i in range(n2)])
+    y = acb_mat(n2, 1, [acb(math.cos(5 + 11 * i), math.sin(3 + 5 * i)) for i in range(n2)])
+    for _ in range(4):
+        x = Hs.solve(x, algorithm="approx")
+        y = Ht.solve(y, algorithm="approx")
+        nx = sum((abs(x[i, 0]) ** 2 for i in range(n2)), arb(0)).sqrt()
+        ny = sum((abs(y[i, 0]) ** 2 for i in range(n2)), arb(0)).sqrt()
+        x, y = x * (1 / nx), y * (1 / ny)
+    yx = (y.transpose() * x)[0, 0]
+    z = (y.transpose() * (H * x))[0, 0] / yx
+    dl = acb(0)
+    sg = -1 if MUT == "sign" else 1
+    for d in V:
+        A = eye * (z + acb(0, 2 * d) * w) - H
+        t = A.solve(V[d] * x, algorithm="approx")
+        dl += sg * (y.transpose() * (V[-d] * t))[0, 0] / yx
+    return z, dl
+
+
+def corrected(path, J, tol, D):
+    st, c0, cd, z = averaged(path, J, tol, show=False)
+    n2 = 2 * (J + 1)
+    H = blocks(c0, st.a, J)
+    V = {d: blocks(cd[d], st.a, J, diag=False) for d in cd if 1 <= abs(d) <= D}
+    rows = []
+    for z0 in z:
+        if z0.imag < 1e-6 or z0.real < -0.5:
+            continue
+        zz, dl = corrected_tone(H, V, st.w, acb(z0.real, z0.imag), n2)
+        rows.append((z0, cx(zz), cx(zz + dl)))
+        say(f"  averaged {z0.real:9.5f} {z0.imag:9.5f}   again {cx(zz).real:9.5f} {cx(zz).imag:9.5f}   corrected {cx(zz + dl).real:9.5f} {cx(zz + dl).imag:9.5f}")
+    if KW.get("out"):
+        with open(KW["out"], "w") as f:
+            f.write("avg_re,avg_im,cor_re,cor_im,omega,sha,J,D\n")
+            for z0, zz, zc in rows:
+                f.write(f"{z0.real:.9f},{z0.imag:.9f},{zc.real:.9f},{zc.imag:.9f},{st.wf:.12f},{st.sha},{J},{D}\n")
+    return rows
+
+
+def main():
+    cmd = ARGS[0] if ARGS else ""
+    J, tol = int(KW.get("J", 100)), float(KW.get("tol", 3e-3))
+    if cmd == "averaged":
+        averaged(ARGS[1], J, tol)
+    elif cmd == "corrected":
+        corrected(ARGS[1], J, tol, int(KW.get("d", 3)))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
