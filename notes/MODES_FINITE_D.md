@@ -75,7 +75,8 @@ by 2.6e-2 to 1.8) since it needs more J, and block B at s = 0.7 of the radius fa
 0.85 gave 4.9e-4: the eigenvalues of this non-normal A depend on s at the 1e-3 level or worse. Solution 5 at D 55.2: (J
 100, M 21) 0.31 off with 17 eigenvalues; (J 120, M 21) 3.2e-3, count 9; it needs J above 120 and M above 21, and (J 120,
 M 25) is n = 6292, over 5 GB. Float64 and 5 GB carry solutions 2 to 4 over all stored D, and solution 5 down to D ≈ 100;
-the cause is the number of harmonics and powers the eigenvectors need, which rises with n and toward low D.
+the cause is the number of harmonics and powers the eigenvectors need, which rises with n and toward low D. With J 160
+and M 25, in double-double, solution 5 is carried to D 35.5 ([MODES_FINITE_D_DD.md](MODES_FINITE_D_DD.md)).
 
 ## 4. The conflict at D 58
 
@@ -96,4 +97,5 @@ the line Re = −0.1 lie at Re ≈ −0.8 to −1.1 (they move with the block). 
 a solution with a field that also climbs with each echo ([WINDING_MODES.md](WINDING_MODES.md) 3.1) could split off.
 ## 6. Not done
 
-D 54 and 61 of solution 3; solution 5 below D 100; blocks over 5 GB; a second implementation of A.
+D 54 and 61 of solution 3; solution 5 below D 100 other than D 35.5 to 49.8
+([MODES_FINITE_D_DD.md](MODES_FINITE_D_DD.md)); blocks over 5 GB; a second implementation of A.
