@@ -783,6 +783,16 @@ def check(path, J, M, mutate="", tol=1e-14, procs=1):
     return 0 if ok else 1
 
 
+def compare(path, ref, tol):
+    """each reference rate against the nearest rate of a spectrum file; exit 1 when one is farther than tol (the float64 values carry their own error, so tol is theirs)"""
+    rec = json.load(open(path)); lst = [complex(a, b) for a, b in rec["list"]]; ok = True
+    for r in ref:
+        z = min(lst, key=lambda q: abs(q - r)); dist = abs(z - r); flag = dist < tol; ok &= flag
+        say(f"  reference {r.real:.7f}{r.imag:+.7f}i: nearest {z.real:.9f}{z.imag:+.9f}i, distance {dist:.2e}  {'ok' if flag else 'FAIL'}")
+    say(("PASS" if ok else "FAIL") + f": {len(ref)} reference rates within {tol} of the list of {len(lst)} (known modes off by {rec['known']['0.0']:.1e}, {rec['known']['1.0']:.1e})")
+    return 0 if ok else 1
+
+
 def add_winding(folder, path, walk, procs):
     """the winding of the block's determinant against the list of a spectrum file, written into that file"""
     import multiprocessing as mp
@@ -820,6 +830,8 @@ def main():
                 dedup.append(z)
         spectrum(folder, dedup, procs, int(kw.get("count", 4)), int(kw.get("basis", 40)), [float(v) for v in kw["walk"].split(",")] if "walk" in kw else (), kw.get("out"))
         return 0
+    if cmd == "compare":
+        return compare(argv[1], parse_list(kw["ref"]), float(kw.get("tol", 2e-3)))
     if cmd == "winding":
         add_winding(argv[1], kw["spec"], [float(v) for v in kw["walk"].split(",")], procs)
         return 0
