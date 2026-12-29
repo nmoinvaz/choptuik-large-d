@@ -450,6 +450,53 @@ def score_cmd():
             say(f"solution {k} {name}: meeting at D {min(Dm):.3f} to {max(Dm):.3f} ({len(f)} fits)")
 
 
+def blocks_e(c0, a, J, e):
+    """mode_tones.blocks with the rows of the lower coupling times R = (1 + e) + 2 e DL (unscaled powers): row i becomes (1 + e + 2 e i) row i - 2 e (i - 1) row i - 1"""
+    n = J + 1
+    H = MT.blocks(c0, a, J)
+    if MUT == "ecoef":
+        return H
+    low = [[H[n + i, j] for j in range(n)] for i in range(n)]
+    for i in range(n):
+        for j in range(n):
+            v = (1 + e + 2 * e * i) * low[i][j]
+            if i:
+                v = v - 2 * e * (i - 1) * low[i - 1][j]
+            H[n + i, j] = v
+    return H
+
+
+def tones_arb(c0, a, J, e, tol, step=8):
+    ev = lambda JJ: [MT.cx(z) for z in blocks_e(c0[:JJ + 1], a, JJ, e).eig(algorithm="approx")]
+    e1, e2 = ev(J), ev(J - step)
+    return sorted([z for z in e1 if min(abs(z - y) for y in e2) < tol and z.imag >= -1e-12 and z.real > -1.5], key=lambda z: z.imag)
+
+
+def c0_curve_arb(th0, beta, a, J, N=1024, r=0.9):
+    """c0_curve with the sum done in arb at mode_tones.py's precision (aliasing 0.9^(N - J), N 1024, J <= 300)"""
+    arb, acb = MT.arb, MT.acb
+    pi = arb.pi()
+
+    def G(t):
+        m = acb(-2 * t).exp()
+        kk = m.elliptic_k()
+        return 4 / (pi * pi) * (1 - m) * kk * kk
+
+    g0 = G(th0).real
+    r = arb(r)
+    f = []
+    for mm in range(N):
+        v = r * acb(0, 2 * pi * mm / N).exp()
+        f.append((G(th0 + beta * a * v / (1 - v)) / g0).sqrt())
+    out = []
+    for j in range(J + 1):
+        tot = acb(0)
+        for mm in range(N):
+            tot += f[mm] * acb(0, -2 * pi * ((j * mm) % N) / N).exp()
+        out.append((tot / (N * r ** j)).real)
+    return out, g0
+
+
 def c0_curve(th0, beta, a, J, N=None, r=None):
     """the powers of v of c0 = sqrt(G(th0 + beta u) / G(th0)), u = a v / (1 - v), as mode_tones.leading builds them"""
     arb, acb = MT.arb, MT.acb
@@ -490,11 +537,19 @@ def high_point(k, rho, J, frac, ref=None, tol=3e-3):
     g0 = c0_curve(arb(th0), arb(0), arb(1), 0)[1]
     beta = w * w * float(g0) / 2
     a = frac * 2 * th0 / beta
-    c0, _ = c0_curve(arb(th0), arb(beta), arb(a), J)
-    if MUT == "c1":
-        c0 = [1.0] + [0.0] * J
-    bg = Bg.from_c0(c0, a, 0.0 if MUT == "e0" else 1 / n, w, J)
-    cand = [z for z in avg_tones(bg, tol) if z.real > 0.05 and z.imag > 1e-6]
+    if KW.get("arb"):
+        c0, _ = c0_curve_arb(arb(th0), arb(beta), arb(a), J)
+        if MUT == "c1":
+            c0 = [arb(1)] + [arb(0)] * J
+        e = arb(0) if MUT == "e0" else arb(1) / n
+        ts = tones_arb(c0, arb(a), J, e, tol)
+        cand = [complex(z.real, z.imag) for z in ts if z.real > 0.05 and z.imag > 1e-6]
+    else:
+        c0, _ = c0_curve(arb(th0), arb(beta), arb(a), J)
+        if MUT == "c1":
+            c0 = [1.0] + [0.0] * J
+        bg = Bg.from_c0(c0, a, 0.0 if MUT == "e0" else 1 / n, w, J)
+        cand = [z for z in avg_tones(bg, tol) if z.real > 0.05 and z.imag > 1e-6]
     if not cand:
         return None
     s1 = min(cand, key=lambda z: z.real) if ref is None else min(cand, key=lambda z: abs(z - ref))
