@@ -4,7 +4,7 @@
 R = (d ln Im L / de) / (d ln omega^2 / de) = Im a1 / (Im L0 * 2 omega1 / omega) of the first pair of solution k at D = infinity (notes/PULL_STRENGTH.md), e = 1/(D - 2).
 The operator is dot_slope.py's (mode_finite.py's pencil on the state's own series), with every background series (Y, Z, E, c, uE, W, B, G) multiplied by 1 for the harmonics |h| <= H and
 by 0 above.  The cut is applied in A(e, x0 + e x1) at each e, with the solved x1 = dx/de, so the cut operator's e-derivative is a1 = -psi^H d/de A_H(e, x0 + e x1) v / psi^H v.  The root
-of the cut pencil is continued from the solved one by lowering the weight t of the cut harmonics from 1 to 0 (step halved when the root moves by more than 0.06 or the residual is above 1e-6).
+of the cut pencil is continued from the solved one by lowering the weight t of the cut harmonics from 1 to 0 (secant predictor, step halved when the root is more than 0.02 from the prediction or the residual is above 1e-8).
 Inputs that come from the solved state: omega, omega1 (the background's), the start root of the continuation, and x1.  float64 only.
 
     pull_average.py harmonics STATE [--J= --M= --H=all,12,8,4,2,0 --guess=RE,IM --csv=FILE --mutate=x1|cutx1]
@@ -34,7 +34,8 @@ OPT = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1
 MUT = OPT.get("mutate", "")
 D.MUT = ""
 say = D.say
-DT_MIN = 1 / 64
+DT_MIN = 1 / 2048
+TOL = 0.02
 CUT = {"H": None, "t": 0.0}
 _series = F.State.series
 
@@ -68,22 +69,45 @@ def first_pair(b, guess):
     return L, v, psi, residual(A, L, v)
 
 
-def cut_root(b, H, lam):
-    """root of the pencil cut at |h| <= H, continued from the uncut root lam by the weight t of the cut harmonics, 1 to 0; (L, v, psi, residual, steps, builds)"""
-    t, dt, steps, builds = 1.0, 1.0, 0, 0
+def track(A, lam, v=None):
+    """(L, v, psi) next to lam by inverse iteration at the one shift lam"""
+    rng = np.random.default_rng(1)
+    v = rng.standard_normal(len(A)) + 0j if v is None else v
+    psi = rng.standard_normal(len(A)) + 0j
+    Q = A.copy()
+    Q[np.diag_indices_from(Q)] += lam
+    lu = D.sl.lu_factor(Q, check_finite=False, overwrite_a=True)
+    for _ in range(4):
+        v = D.sl.lu_solve(lu, v, check_finite=False)
+        v /= np.linalg.norm(v)
+        psi = D.sl.lu_solve(lu, psi, trans=2, check_finite=False)
+        psi /= np.linalg.norm(psi)
+    return -np.vdot(psi, A @ v) / np.vdot(psi, v), v, psi
+
+
+def cut_root(b, H, lam, dt0=0.02):
+    """root of the pencil cut at |h| <= H, continued from the uncut root lam by the weight t of the cut harmonics, 1 to 0, with a secant predictor; a step is taken when the root is within
+    TOL of the prediction and its residual is below 1e-8, else halved, and a step that agrees to TOL / 4 doubles the next one; (L, v, psi, residual, steps, builds)"""
+    t, dt, steps, builds, prev = 1.0, dt0, 0, 0, None
     while t > 0:
         tn = max(0.0, t - dt)
+        pred = lam if prev is None else lam + (lam - prev[0]) / (t - prev[1]) * (tn - t)
         set_cut(H, tn)
         A = b.A(0.0, b.x0)
         builds += 1
-        L, v, psi = D.eigen(A, lam)
+        L, v, psi = track(A, pred)
+        L, v, psi = track(A, L, v)
         res = residual(A, L, v)
-        if abs(L - lam) < 0.06 and res < 1e-6:
-            lam, t, steps = L, tn, steps + 1
+        miss = abs(L - pred)
+        if miss < TOL and res < 1e-8:
+            prev, lam, t, steps = (lam, t), L, tn, steps + 1
+            say(f"  H {H} t {tn:.4f} L {L.real:.6f} {L.imag:+.6f}i residual {res:.1e}")
+            if miss < TOL / 4:
+                dt *= 2
             continue
         dt /= 2
         if dt < DT_MIN:
-            raise SystemExit(f"H {H}: the root next to {lam:.6f} could not be followed below t = {t:.4f} (the step to {tn:.4f} moved it to {L:.6f}, residual {res:.1e})")
+            raise SystemExit(f"H {H}: the root next to {lam:.6f} could not be followed below t = {t:.4f} (the step to {tn:.4f} gave {L:.6f} for the prediction {pred:.6f}, residual {res:.1e})")
     return L, v, psi, res, steps, builds
 
 
