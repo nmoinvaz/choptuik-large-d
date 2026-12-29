@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="624" viewBox="0 0 1000 624" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#3366c9"]{fill:#3f72d4}[stroke="#3366c9"]{stroke:#3f72d4}[fill="#2490af"]{fill:#2490af}[stroke="#2490af"]{stroke:#2490af}[fill="#39ad69"]{fill:#33a969}[stroke="#39ad69"]{stroke:#33a969}[fill="#cfa311"]{fill:#a88e11}[stroke="#cfa311"]{stroke:#a88e11}[fill="#ec801e"]{fill:#d16f16}[stroke="#ec801e"]{stroke:#d16f16}[fill="#e95f3a"]{fill:#df5730}[stroke="#e95f3a"]{stroke:#df5730}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="624" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Do waves grow on solution 1? The leading rate against the dimension D</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Above the dark line the wave grows. Left: gravity's vector-type perturbations. Right: a weak extra field. D is a real number here.</text>
+<text x="80.0" y="84.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">Vector type: the metric's own waves</text>
+<line x1="153.7" y1="92.0" x2="153.7" y2="512.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="153.7" y="527.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.5</text>
+<line x1="258.9" y1="92.0" x2="258.9" y2="512.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="258.9" y="527.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="364.2" y1="92.0" x2="364.2" y2="512.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="364.2" y="527.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4.5</text>
+<line x1="469.5" y1="92.0" x2="469.5" y2="512.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="469.5" y="527.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="80.0" y1="501.9" x2="480.0" y2="501.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="505.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-2</text>
+<line x1="80.0" y1="354.7" x2="480.0" y2="354.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="358.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="80.0" y1="207.6" x2="480.0" y2="207.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="211.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="80.0" y1="512.0" x2="480.0" y2="512.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="92.0" x2="80.0" y2="512.0" stroke="#52514e" stroke-width="1"/>
+<text x="280.0" y="546.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="49.2" y="302.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 49.2 302.0)">leading Re lambda (per unit tau)</text>
+<line x1="80.0" y1="207.6" x2="480.0" y2="207.6" stroke="#0b0b0b" stroke-width="1.6"/>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1.6" points="90.5,126.1 111.6,145.8 132.6,181.8 153.7,214.4 164.2,228.5 174.7,241.1 216.8,280.3 258.9,307.3 469.5,345.8"/>
+<g><circle cx="90.5" cy="126.1" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 2: Re lambda +0.5543</title></g>
+<g><circle cx="111.6" cy="145.8" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 2: Re lambda +0.4197</title></g>
+<g><circle cx="132.6" cy="181.8" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 2: Re lambda +0.1751</title></g>
+<g><circle cx="153.7" cy="214.4" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 2: Re lambda -0.0464</title></g>
+<g><circle cx="164.2" cy="228.5" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 2: Re lambda -0.1418</title></g>
+<g><circle cx="174.7" cy="241.1" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 2: Re lambda -0.2276</title></g>
+<g><circle cx="216.8" cy="280.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 2: Re lambda -0.4938</title></g>
+<g><circle cx="258.9" cy="307.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 4, l 2: Re lambda -0.6777</title></g>
+<g><polygon points="467.3,339.3 471.7,339.3 471.7,343.6 476.0,343.6 476.0,348.0 471.7,348.0 471.7,352.3 467.3,352.3 467.3,348.0 463.0,348.0 463.0,343.6 467.3,343.6" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 5, l 2: Re lambda -0.9394, not converged</title></g>
+<polyline fill="none" stroke="#3366c9" stroke-width="1.6" points="90.5,127.6 111.6,123.5 132.6,157.5 153.7,200.7 164.2,221.1 174.7,240.2 216.8,302.1 258.9,346.6 469.5,386.9"/>
+<g><circle cx="90.5" cy="127.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 3: Re lambda +0.5436</title></g>
+<g><circle cx="111.6" cy="123.5" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 3: Re lambda +0.5714</title></g>
+<g><circle cx="132.6" cy="157.5" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 3: Re lambda +0.3409</title></g>
+<g><circle cx="153.7" cy="200.7" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 3: Re lambda +0.0470</title></g>
+<g><circle cx="164.2" cy="221.1" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 3: Re lambda -0.0918</title></g>
+<g><circle cx="174.7" cy="240.2" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 3: Re lambda -0.2212</title></g>
+<g><circle cx="216.8" cy="302.1" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 3: Re lambda -0.6425</title></g>
+<g><circle cx="258.9" cy="346.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 4, l 3: Re lambda -0.9447</title></g>
+<g><polygon points="467.3,380.4 471.7,380.4 471.7,384.7 476.0,384.7 476.0,389.1 471.7,389.1 471.7,393.4 467.3,393.4 467.3,389.1 463.0,389.1 463.0,384.7 467.3,384.7" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 5, l 3: Re lambda -1.2184, not converged</title></g>
+<polyline fill="none" stroke="#2490af" stroke-width="1.6" points="90.5,121.6 111.6,117.5 132.6,144.2 153.7,195.2 164.2,221.0 174.7,245.5 216.8,330.8 258.9,376.9 469.5,408.4"/>
+<g><circle cx="90.5" cy="121.6" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 4: Re lambda +0.5846</title></g>
+<g><circle cx="111.6" cy="117.5" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 4: Re lambda +0.6127</title></g>
+<g><circle cx="132.6" cy="144.2" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 4: Re lambda +0.4311</title></g>
+<g><circle cx="153.7" cy="195.2" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 4: Re lambda +0.0844</title></g>
+<g><circle cx="164.2" cy="221.0" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 4: Re lambda -0.0911</title></g>
+<g><circle cx="174.7" cy="245.5" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 4: Re lambda -0.2578</title></g>
+<g><circle cx="216.8" cy="330.8" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 4: Re lambda -0.8374</title></g>
+<g><polygon points="256.7,370.4 261.1,370.4 261.1,374.7 265.4,374.7 265.4,379.1 261.1,379.1 261.1,383.4 256.7,383.4 256.7,379.1 252.4,379.1 252.4,374.7 256.7,374.7" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 4, l 4: Re lambda -1.1502, not converged</title></g>
+<g><polygon points="467.3,401.9 471.7,401.9 471.7,406.2 476.0,406.2 476.0,410.6 471.7,410.6 471.7,414.9 467.3,414.9 467.3,410.6 463.0,410.6 463.0,406.2 467.3,406.2" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 5, l 4: Re lambda -1.3644, not converged</title></g>
+<polyline fill="none" stroke="#39ad69" stroke-width="1.6" points="90.5,120.0 111.6,117.2 132.6,128.8 153.7,191.8 164.2,227.5 174.7,262.3 216.8,372.7 258.9,400.4 469.5,440.4"/>
+<g><circle cx="90.5" cy="120.0" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 6: Re lambda +0.5952</title></g>
+<g><circle cx="111.6" cy="117.2" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 6: Re lambda +0.6144</title></g>
+<g><circle cx="132.6" cy="128.8" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 6: Re lambda +0.5357</title></g>
+<g><circle cx="153.7" cy="191.8" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 6: Re lambda +0.1076</title></g>
+<g><circle cx="164.2" cy="227.5" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 6: Re lambda -0.1352</title></g>
+<g><circle cx="174.7" cy="262.3" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 6: Re lambda -0.3718</title></g>
+<g><polygon points="214.6,366.2 219.0,366.2 219.0,370.5 223.3,370.5 223.3,374.9 219.0,374.9 219.0,379.2 214.6,379.2 214.6,374.9 210.3,374.9 210.3,370.5 214.6,370.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 6: Re lambda -1.1219, not converged</title></g>
+<g><polygon points="256.7,393.9 261.1,393.9 261.1,398.2 265.4,398.2 265.4,402.6 261.1,402.6 261.1,406.9 256.7,406.9 256.7,402.6 252.4,402.6 252.4,398.2 256.7,398.2" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 4, l 6: Re lambda -1.3104, not converged</title></g>
+<g><polygon points="467.3,433.9 471.7,433.9 471.7,438.2 476.0,438.2 476.0,442.6 471.7,442.6 471.7,446.9 467.3,446.9 467.3,442.6 463.0,442.6 463.0,438.2 467.3,438.2" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 5, l 6: Re lambda -1.5822, not converged</title></g>
+<polyline fill="none" stroke="#cfa311" stroke-width="1.6" points="90.5,121.2 111.6,119.2 132.6,119.9 153.7,192.0 164.2,237.2 174.7,282.1 216.8,390.0 258.9,417.4 469.5,456.5"/>
+<g><circle cx="90.5" cy="121.2" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 8: Re lambda +0.5871</title></g>
+<g><circle cx="111.6" cy="119.2" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 8: Re lambda +0.6007</title></g>
+<g><circle cx="132.6" cy="119.9" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 8: Re lambda +0.5961</title></g>
+<g><circle cx="153.7" cy="192.0" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 8: Re lambda +0.1060</title></g>
+<g><circle cx="164.2" cy="237.2" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 8: Re lambda -0.2014</title></g>
+<g><circle cx="174.7" cy="282.1" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 8: Re lambda -0.5063</title></g>
+<g><polygon points="214.6,383.5 219.0,383.5 219.0,387.8 223.3,387.8 223.3,392.2 219.0,392.2 219.0,396.5 214.6,396.5 214.6,392.2 210.3,392.2 210.3,387.8 214.6,387.8" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 8: Re lambda -1.2395, not converged</title></g>
+<g><polygon points="256.7,410.9 261.1,410.9 261.1,415.2 265.4,415.2 265.4,419.6 261.1,419.6 261.1,423.9 256.7,423.9 256.7,419.6 252.4,419.6 252.4,415.2 256.7,415.2" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 4, l 8: Re lambda -1.4261, not converged</title></g>
+<g><polygon points="467.3,450.0 471.7,450.0 471.7,454.3 476.0,454.3 476.0,458.7 471.7,458.7 471.7,463.0 467.3,463.0 467.3,458.7 463.0,458.7 463.0,454.3 467.3,454.3" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 5, l 8: Re lambda -1.6913, not converged</title></g>
+<polyline fill="none" stroke="#ec801e" stroke-width="1.6" points="90.5,120.7 111.6,119.1 132.6,110.9 153.7,196.2 164.2,259.5 174.7,325.7 216.8,410.4 258.9,433.5 469.5,497.2"/>
+<g><circle cx="90.5" cy="120.7" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 12: Re lambda +0.5910</title></g>
+<g><circle cx="111.6" cy="119.1" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 12: Re lambda +0.6016</title></g>
+<g><circle cx="132.6" cy="110.9" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 12: Re lambda +0.6570</title></g>
+<g><circle cx="153.7" cy="196.2" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 12: Re lambda +0.0775</title></g>
+<g><circle cx="164.2" cy="259.5" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 12: Re lambda -0.3528</title></g>
+<g><polygon points="172.5,319.2 176.9,319.2 176.9,323.5 181.2,323.5 181.2,327.9 176.9,327.9 176.9,332.2 172.5,332.2 172.5,327.9 168.2,327.9 168.2,323.5 172.5,323.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 12: Re lambda -0.8028, not converged</title></g>
+<g><polygon points="214.6,403.9 219.0,403.9 219.0,408.2 223.3,408.2 223.3,412.6 219.0,412.6 219.0,416.9 214.6,416.9 214.6,412.6 210.3,412.6 210.3,408.2 214.6,408.2" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 12: Re lambda -1.3785, not converged</title></g>
+<g><polygon points="256.7,427.0 261.1,427.0 261.1,431.3 265.4,431.3 265.4,435.7 261.1,435.7 261.1,440.0 256.7,440.0 256.7,435.7 252.4,435.7 252.4,431.3 256.7,431.3" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 4, l 12: Re lambda -1.5353, not converged</title></g>
+<g><polygon points="467.3,490.7 471.7,490.7 471.7,495.0 476.0,495.0 476.0,499.4 471.7,499.4 471.7,503.7 467.3,503.7 467.3,499.4 463.0,499.4 463.0,495.0 467.3,495.0" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 5, l 12: Re lambda -1.9685, not converged</title></g>
+<polyline fill="none" stroke="#e95f3a" stroke-width="1.6" points="90.5,119.8 111.6,115.2 132.6,107.7 153.7,202.4 164.2,283.5 174.7,344.0 216.8,418.1 258.9,444.1 469.5,492.9"/>
+<g><circle cx="90.5" cy="119.8" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 16: Re lambda +0.5969</title></g>
+<g><circle cx="111.6" cy="115.2" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 16: Re lambda +0.6278</title></g>
+<g><circle cx="132.6" cy="107.7" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 16: Re lambda +0.6788</title></g>
+<g><circle cx="153.7" cy="202.4" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 16: Re lambda +0.0354</title></g>
+<g><circle cx="164.2" cy="283.5" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 16: Re lambda -0.5158</title></g>
+<g><polygon points="172.5,337.5 176.9,337.5 176.9,341.8 181.2,341.8 181.2,346.2 176.9,346.2 176.9,350.5 172.5,350.5 172.5,346.2 168.2,346.2 168.2,341.8 172.5,341.8" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 16: Re lambda -0.9268, not converged</title></g>
+<g><polygon points="214.6,411.6 219.0,411.6 219.0,415.9 223.3,415.9 223.3,420.3 219.0,420.3 219.0,424.6 214.6,424.6 214.6,420.3 210.3,420.3 210.3,415.9 214.6,415.9" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 16: Re lambda -1.4306, not converged</title></g>
+<g><polygon points="256.7,437.6 261.1,437.6 261.1,441.9 265.4,441.9 265.4,446.3 261.1,446.3 261.1,450.6 256.7,450.6 256.7,446.3 252.4,446.3 252.4,441.9 256.7,441.9" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 4, l 16: Re lambda -1.6073, not converged</title></g>
+<g><polygon points="467.3,486.4 471.7,486.4 471.7,490.7 476.0,490.7 476.0,495.1 471.7,495.1 471.7,499.4 467.3,499.4 467.3,495.1 463.0,495.1 463.0,490.7 467.3,490.7" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 5, l 16: Re lambda -1.9388, not converged</title></g>
+<polyline fill="none" stroke="#e34948" stroke-width="1.6" points="90.5,120.1 111.6,114.1 132.6,106.7 153.7,216.3 164.2,319.2 174.7,350.1 216.8,416.7 258.9,447.8 469.5,479.4"/>
+<g><circle cx="90.5" cy="120.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 24: Re lambda +0.5946</title></g>
+<g><circle cx="111.6" cy="114.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 24: Re lambda +0.6358</title></g>
+<g><circle cx="132.6" cy="106.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 24: Re lambda +0.6857</title></g>
+<g><circle cx="153.7" cy="216.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 24: Re lambda -0.0591</title></g>
+<g><polygon points="162.0,312.7 166.4,312.7 166.4,317.0 170.7,317.0 170.7,321.4 166.4,321.4 166.4,325.7 162.0,325.7 162.0,321.4 157.7,321.4 157.7,317.0 162.0,317.0" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 24: Re lambda -0.7581, not converged</title></g>
+<g><polygon points="172.5,343.6 176.9,343.6 176.9,347.9 181.2,347.9 181.2,352.3 176.9,352.3 176.9,356.6 172.5,356.6 172.5,352.3 168.2,352.3 168.2,347.9 172.5,347.9" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 24: Re lambda -0.9682, not converged</title></g>
+<g><polygon points="214.6,410.2 219.0,410.2 219.0,414.5 223.3,414.5 223.3,418.9 219.0,418.9 219.0,423.2 214.6,423.2 214.6,418.9 210.3,418.9 210.3,414.5 214.6,414.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 24: Re lambda -1.4208, not converged</title></g>
+<g><polygon points="256.7,441.3 261.1,441.3 261.1,445.6 265.4,445.6 265.4,450.0 261.1,450.0 261.1,454.3 256.7,454.3 256.7,450.0 252.4,450.0 252.4,445.6 256.7,445.6" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 4, l 24: Re lambda -1.6323, not converged</title></g>
+<g><polygon points="467.3,472.9 471.7,472.9 471.7,477.2 476.0,477.2 476.0,481.6 471.7,481.6 471.7,485.9 467.3,485.9 467.3,481.6 463.0,481.6 463.0,477.2 467.3,477.2" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 5, l 24: Re lambda -1.8474, not converged</title></g>
+<text x="560.0" y="84.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">Test field</text>
+<line x1="633.7" y1="92.0" x2="633.7" y2="512.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="633.7" y="527.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.5</text>
+<line x1="738.9" y1="92.0" x2="738.9" y2="512.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="738.9" y="527.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="844.2" y1="92.0" x2="844.2" y2="512.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="844.2" y="527.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4.5</text>
+<line x1="949.5" y1="92.0" x2="949.5" y2="512.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="949.5" y="527.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="560.0" y1="501.9" x2="960.0" y2="501.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="554.0" y="505.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-2</text>
+<line x1="560.0" y1="354.7" x2="960.0" y2="354.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="554.0" y="358.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="560.0" y1="207.6" x2="960.0" y2="207.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="554.0" y="211.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="560.0" y1="512.0" x2="960.0" y2="512.0" stroke="#52514e" stroke-width="1"/>
+<line x1="560.0" y1="92.0" x2="560.0" y2="512.0" stroke="#52514e" stroke-width="1"/>
+<text x="760.0" y="546.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="529.2" y="302.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 529.2 302.0)">leading Re lambda (per unit tau)</text>
+<line x1="560.0" y1="207.6" x2="960.0" y2="207.6" stroke="#0b0b0b" stroke-width="1.6"/>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1.6" points="570.5,125.7 591.6,129.9 612.6,159.6 633.7,192.2 644.2,207.3 654.7,221.3 696.8,267.5 738.9,302.6 949.5,361.2"/>
+<g><circle cx="570.5" cy="125.7" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 2: Re lambda +0.5570</title></g>
+<g><circle cx="591.6" cy="129.9" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 2: Re lambda +0.5283</title></g>
+<g><circle cx="612.6" cy="159.6" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 2: Re lambda +0.3264</title></g>
+<g><circle cx="633.7" cy="192.2" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 2: Re lambda +0.1045</title></g>
+<g><circle cx="644.2" cy="207.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 2: Re lambda +0.0022</title></g>
+<g><circle cx="654.7" cy="221.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 2: Re lambda -0.0930</title></g>
+<g><circle cx="696.8" cy="267.5" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 2: Re lambda -0.4068</title></g>
+<g><circle cx="738.9" cy="302.6" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 4, l 2: Re lambda -0.6457</title></g>
+<g><circle cx="949.5" cy="361.2" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>D 5, l 2: Re lambda -1.0438</title></g>
+<polyline fill="none" stroke="#3366c9" stroke-width="1.6" points="570.5,127.0 591.6,119.8 612.6,146.9 633.7,188.6 644.2,209.1 654.7,228.7 696.8,295.3 738.9,343.0 949.5,389.6"/>
+<g><circle cx="570.5" cy="127.0" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 3: Re lambda +0.5479</title></g>
+<g><circle cx="591.6" cy="119.8" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 3: Re lambda +0.5970</title></g>
+<g><circle cx="612.6" cy="146.9" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 3: Re lambda +0.4127</title></g>
+<g><circle cx="633.7" cy="188.6" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 3: Re lambda +0.1293</title></g>
+<g><circle cx="644.2" cy="209.1" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 3: Re lambda -0.0104</title></g>
+<g><circle cx="654.7" cy="228.7" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 3: Re lambda -0.1431</title></g>
+<g><circle cx="696.8" cy="295.3" r="5.5" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 3: Re lambda -0.5957</title></g>
+<g><polygon points="736.7,336.5 741.1,336.5 741.1,340.8 745.4,340.8 745.4,345.2 741.1,345.2 741.1,349.5 736.7,349.5 736.7,345.2 732.4,345.2 732.4,340.8 736.7,340.8" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 4, l 3: Re lambda -0.9203, not converged</title></g>
+<g><polygon points="947.3,383.1 951.7,383.1 951.7,387.4 956.0,387.4 956.0,391.8 951.7,391.8 951.7,396.1 947.3,396.1 947.3,391.8 943.0,391.8 943.0,387.4 947.3,387.4" fill="#3366c9" stroke="#ffffff" stroke-width="2"/><title>D 5, l 3: Re lambda -1.2368, not converged</title></g>
+<polyline fill="none" stroke="#2490af" stroke-width="1.6" points="570.5,120.3 591.6,116.9 612.6,138.0 633.7,187.2 644.2,212.9 654.7,237.7 696.8,320.6 738.9,368.0 949.5,409.4"/>
+<g><circle cx="570.5" cy="120.3" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 4: Re lambda +0.5935</title></g>
+<g><circle cx="591.6" cy="116.9" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 4: Re lambda +0.6167</title></g>
+<g><circle cx="612.6" cy="138.0" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 4: Re lambda +0.4732</title></g>
+<g><circle cx="633.7" cy="187.2" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 4: Re lambda +0.1390</title></g>
+<g><circle cx="644.2" cy="212.9" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 4: Re lambda -0.0358</title></g>
+<g><circle cx="654.7" cy="237.7" r="5.5" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 4: Re lambda -0.2044</title></g>
+<g><polygon points="694.6,314.1 699.0,314.1 699.0,318.4 703.3,318.4 703.3,322.8 699.0,322.8 699.0,327.1 694.6,327.1 694.6,322.8 690.3,322.8 690.3,318.4 694.6,318.4" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 4: Re lambda -0.7682, not converged</title></g>
+<g><polygon points="736.7,361.5 741.1,361.5 741.1,365.8 745.4,365.8 745.4,370.2 741.1,370.2 741.1,374.5 736.7,374.5 736.7,370.2 732.4,370.2 732.4,365.8 736.7,365.8" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 4, l 4: Re lambda -1.0901, not converged</title></g>
+<g><polygon points="947.3,402.9 951.7,402.9 951.7,407.2 956.0,407.2 956.0,411.6 951.7,411.6 951.7,415.9 947.3,415.9 947.3,411.6 943.0,411.6 943.0,407.2 947.3,407.2" fill="#2490af" stroke="#ffffff" stroke-width="2"/><title>D 5, l 4: Re lambda -1.3717, not converged</title></g>
+<polyline fill="none" stroke="#39ad69" stroke-width="1.6" points="570.5,120.3 591.6,117.5 612.6,126.1 633.7,187.2 644.2,222.6 654.7,257.7 696.8,377.4 738.9,401.8 949.5,440.5"/>
+<g><circle cx="570.5" cy="120.3" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 6: Re lambda +0.5936</title></g>
+<g><circle cx="591.6" cy="117.5" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 6: Re lambda +0.6126</title></g>
+<g><circle cx="612.6" cy="126.1" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 6: Re lambda +0.5543</title></g>
+<g><circle cx="633.7" cy="187.2" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 6: Re lambda +0.1390</title></g>
+<g><circle cx="644.2" cy="222.6" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 6: Re lambda -0.1020</title></g>
+<g><circle cx="654.7" cy="257.7" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 6: Re lambda -0.3406</title></g>
+<g><circle cx="696.8" cy="377.4" r="5.5" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 6: Re lambda -1.1541</title></g>
+<g><polygon points="736.7,395.3 741.1,395.3 741.1,399.6 745.4,399.6 745.4,404.0 741.1,404.0 741.1,408.3 736.7,408.3 736.7,404.0 732.4,404.0 732.4,399.6 736.7,399.6" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 4, l 6: Re lambda -1.3196, not converged</title></g>
+<g><polygon points="947.3,434.0 951.7,434.0 951.7,438.3 956.0,438.3 956.0,442.7 951.7,442.7 951.7,447.0 947.3,447.0 947.3,442.7 943.0,442.7 943.0,438.3 947.3,438.3" fill="#39ad69" stroke="#ffffff" stroke-width="2"/><title>D 5, l 6: Re lambda -1.5829, not converged</title></g>
+<polyline fill="none" stroke="#cfa311" stroke-width="1.6" points="570.5,121.1 591.6,119.6 612.6,118.5 633.7,188.9 644.2,233.8 654.7,278.3 696.8,387.9 738.9,416.9 949.5,456.3"/>
+<g><circle cx="570.5" cy="121.1" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 8: Re lambda +0.5876</title></g>
+<g><circle cx="591.6" cy="119.6" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 8: Re lambda +0.5982</title></g>
+<g><circle cx="612.6" cy="118.5" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 8: Re lambda +0.6055</title></g>
+<g><circle cx="633.7" cy="188.9" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 8: Re lambda +0.1274</title></g>
+<g><circle cx="644.2" cy="233.8" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 8: Re lambda -0.1782</title></g>
+<g><circle cx="654.7" cy="278.3" r="5.5" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 8: Re lambda -0.4804</title></g>
+<g><polygon points="694.6,381.4 699.0,381.4 699.0,385.7 703.3,385.7 703.3,390.1 699.0,390.1 699.0,394.4 694.6,394.4 694.6,390.1 690.3,390.1 690.3,385.7 694.6,385.7" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 8: Re lambda -1.2252, not converged</title></g>
+<g><polygon points="736.7,410.4 741.1,410.4 741.1,414.7 745.4,414.7 745.4,419.1 741.1,419.1 741.1,423.4 736.7,423.4 736.7,419.1 732.4,419.1 732.4,414.7 736.7,414.7" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 4, l 8: Re lambda -1.4224, not converged</title></g>
+<g><polygon points="947.3,449.8 951.7,449.8 951.7,454.1 956.0,454.1 956.0,458.5 951.7,458.5 951.7,462.8 947.3,462.8 947.3,458.5 943.0,458.5 943.0,454.1 947.3,454.1" fill="#cfa311" stroke="#ffffff" stroke-width="2"/><title>D 5, l 8: Re lambda -1.6900, not converged</title></g>
+<polyline fill="none" stroke="#ec801e" stroke-width="1.6" points="570.5,120.5 591.6,118.5 612.6,110.6 633.7,194.3 644.2,257.6 654.7,326.7 696.8,410.3 738.9,438.0 949.5,497.3"/>
+<g><circle cx="570.5" cy="120.5" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 12: Re lambda +0.5920</title></g>
+<g><circle cx="591.6" cy="118.5" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 12: Re lambda +0.6055</title></g>
+<g><circle cx="612.6" cy="110.6" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 12: Re lambda +0.6596</title></g>
+<g><circle cx="633.7" cy="194.3" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 12: Re lambda +0.0903</title></g>
+<g><circle cx="644.2" cy="257.6" r="5.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 12: Re lambda -0.3398</title></g>
+<g><polygon points="652.5,320.2 656.9,320.2 656.9,324.5 661.2,324.5 661.2,328.9 656.9,328.9 656.9,333.2 652.5,333.2 652.5,328.9 648.2,328.9 648.2,324.5 652.5,324.5" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 12: Re lambda -0.8097, not converged</title></g>
+<g><polygon points="694.6,403.8 699.0,403.8 699.0,408.1 703.3,408.1 703.3,412.5 699.0,412.5 699.0,416.8 694.6,416.8 694.6,412.5 690.3,412.5 690.3,408.1 694.6,408.1" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 12: Re lambda -1.3774, not converged</title></g>
+<g><polygon points="736.7,431.5 741.1,431.5 741.1,435.8 745.4,435.8 745.4,440.2 741.1,440.2 741.1,444.5 736.7,444.5 736.7,440.2 732.4,440.2 732.4,435.8 736.7,435.8" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 4, l 12: Re lambda -1.5657, not converged</title></g>
+<g><polygon points="947.3,490.8 951.7,490.8 951.7,495.1 956.0,495.1 956.0,499.5 951.7,499.5 951.7,503.8 947.3,503.8 947.3,499.5 943.0,499.5 943.0,495.1 947.3,495.1" fill="#ec801e" stroke="#ffffff" stroke-width="2"/><title>D 5, l 12: Re lambda -1.9688, not converged</title></g>
+<polyline fill="none" stroke="#e95f3a" stroke-width="1.6" points="570.5,119.8 591.6,115.2 612.6,107.6 633.7,201.1 644.2,282.5 654.7,343.9 696.8,413.0 738.9,443.7 949.5,492.9"/>
+<g><circle cx="570.5" cy="119.8" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 16: Re lambda +0.5969</title></g>
+<g><circle cx="591.6" cy="115.2" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 16: Re lambda +0.6281</title></g>
+<g><circle cx="612.6" cy="107.6" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 16: Re lambda +0.6794</title></g>
+<g><circle cx="633.7" cy="201.1" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 16: Re lambda +0.0444</title></g>
+<g><circle cx="644.2" cy="282.5" r="5.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 16: Re lambda -0.5091</title></g>
+<g><polygon points="652.5,337.4 656.9,337.4 656.9,341.7 661.2,341.7 661.2,346.1 656.9,346.1 656.9,350.4 652.5,350.4 652.5,346.1 648.2,346.1 648.2,341.7 652.5,341.7" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 16: Re lambda -0.9263, not converged</title></g>
+<g><polygon points="694.6,406.5 699.0,406.5 699.0,410.8 703.3,410.8 703.3,415.2 699.0,415.2 699.0,419.5 694.6,419.5 694.6,415.2 690.3,415.2 690.3,410.8 694.6,410.8" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 16: Re lambda -1.3961, not converged</title></g>
+<g><polygon points="736.7,437.2 741.1,437.2 741.1,441.5 745.4,441.5 745.4,445.9 741.1,445.9 741.1,450.2 736.7,450.2 736.7,445.9 732.4,445.9 732.4,441.5 736.7,441.5" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 4, l 16: Re lambda -1.6047, not converged</title></g>
+<g><polygon points="947.3,486.4 951.7,486.4 951.7,490.7 956.0,490.7 956.0,495.1 951.7,495.1 951.7,499.4 947.3,499.4 947.3,495.1 943.0,495.1 943.0,490.7 947.3,490.7" fill="#e95f3a" stroke="#ffffff" stroke-width="2"/><title>D 5, l 16: Re lambda -1.9388, not converged</title></g>
+<polyline fill="none" stroke="#e34948" stroke-width="1.6" points="570.5,120.1 591.6,114.0 612.6,106.7 633.7,215.5 644.2,319.5 654.7,349.8 696.8,416.5 738.9,447.6 949.5,478.9"/>
+<g><circle cx="570.5" cy="120.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.2, l 24: Re lambda +0.5946</title></g>
+<g><circle cx="591.6" cy="114.0" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.3, l 24: Re lambda +0.6361</title></g>
+<g><circle cx="612.6" cy="106.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.4, l 24: Re lambda +0.6857</title></g>
+<g><circle cx="633.7" cy="215.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.5, l 24: Re lambda -0.0535</title></g>
+<g><polygon points="642.0,313.0 646.4,313.0 646.4,317.3 650.7,317.3 650.7,321.7 646.4,321.7 646.4,326.0 642.0,326.0 642.0,321.7 637.7,321.7 637.7,317.3 642.0,317.3" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.55, l 24: Re lambda -0.7607, not converged</title></g>
+<g><polygon points="652.5,343.3 656.9,343.3 656.9,347.6 661.2,347.6 661.2,352.0 656.9,352.0 656.9,356.3 652.5,356.3 652.5,352.0 648.2,352.0 648.2,347.6 652.5,347.6" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.6, l 24: Re lambda -0.9667, not converged</title></g>
+<g><polygon points="694.6,410.0 699.0,410.0 699.0,414.3 703.3,414.3 703.3,418.7 699.0,418.7 699.0,423.0 694.6,423.0 694.6,418.7 690.3,418.7 690.3,414.3 694.6,414.3" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 3.8, l 24: Re lambda -1.4199, not converged</title></g>
+<g><polygon points="736.7,441.1 741.1,441.1 741.1,445.4 745.4,445.4 745.4,449.8 741.1,449.8 741.1,454.1 736.7,454.1 736.7,449.8 732.4,449.8 732.4,445.4 736.7,445.4" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 4, l 24: Re lambda -1.6310, not converged</title></g>
+<g><polygon points="947.3,472.4 951.7,472.4 951.7,476.7 956.0,476.7 956.0,481.1 951.7,481.1 951.7,485.4 947.3,485.4 947.3,481.1 943.0,481.1 943.0,476.7 947.3,476.7" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>D 5, l 24: Re lambda -1.8436, not converged</title></g>
+<text x="960.0" y="568.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">l = 24</text>
+<circle cx="911.7" cy="564" r="4.5" fill="#e34948"/>
+<text x="895.7" y="568.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">l = 16</text>
+<circle cx="847.4" cy="564" r="4.5" fill="#e95f3a"/>
+<text x="831.4" y="568.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">l = 12</text>
+<circle cx="783.2" cy="564" r="4.5" fill="#ec801e"/>
+<text x="767.2" y="568.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">l = 8</text>
+<circle cx="725.3" cy="564" r="4.5" fill="#cfa311"/>
+<text x="709.3" y="568.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">l = 6</text>
+<circle cx="667.4" cy="564" r="4.5" fill="#39ad69"/>
+<text x="651.4" y="568.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">l = 4</text>
+<circle cx="609.5" cy="564" r="4.5" fill="#2490af"/>
+<text x="593.5" y="568.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">l = 3</text>
+<circle cx="551.6" cy="564" r="4.5" fill="#3366c9"/>
+<text x="535.6" y="568.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">l = 2</text>
+<circle cx="493.7" cy="564" r="4.5" fill="#4a3aa7"/>
+<text x="16.0" y="612.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/vector_waves.py, ring_waves.py and their CSVs</text>
+<text x="16.0" y="596.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="596.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence; crosses: not converged to 0.01, not a mode</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="612" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
