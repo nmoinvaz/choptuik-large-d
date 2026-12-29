@@ -18,6 +18,7 @@ in the powers of v (no matrix), so the terms can be switched one at a time; the 
                                                                     `pull_strength.py waves STATEDIR/n2.txt ... --csv=pull_strength_waves.csv`
     pull_strength.py table                                          pull_strength.csv, one row per state from the largest block in pull_strength_terms.csv
     pull_strength.py limit [--mutate=plant]                          pull_strength_limit.csv, the constant at z = 0 by fits and from the limit curve; exit 1 when the planted check fails
+    pull_strength.py scaling [--mutate=power]                       the large-omega form of the equations, checked symbolically
 STATE of slope, waves and check is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
 import csv
 import os
@@ -539,6 +540,44 @@ def waves():
     return bad
 
 
+def scaling():
+    """sympy: the equations of the modes under Y = w y, Z = w^2 z, E = w^2 f, u = 2 S / w^2, e = 1/(D - 2) = nu / w^2 and d/dtau = w d/dtheta + lam.  nu and lam then enter
+    only through the factors printed, at relative order 1/w^2 (nu) and 1/w (lam, always as 1 + lam)."""
+    import sympy as sp
+    w, S, th, nu, lam = sp.symbols("w S theta nu lam", positive=True)
+    u = sp.symbols("u", positive=True)
+    y, z, f, c = (sp.Function(n)(S, th) for n in ("y", "z", "f", "c"))
+    eps = 1 / w
+    e = nu * eps ** 2
+    e1 = e / (1 - e)
+    at = lambda g: g.subs(S, u * w ** 2 / 2)                          # the field as a function of u
+    back = lambda g: g.subs(u, 2 * S / w ** 2).doit()
+    Y, Z, E, C = w * at(y), w ** 2 * at(z), w ** 2 * at(f), at(c)
+    T = lambda g: u * sp.diff(g, u)
+    dt = lambda g: w * sp.diff(g, th) + lam * g
+    Q = Y ** 2 + e * u * Z ** 2
+    W = Z + e * (Z + 2 * T(Z) + u * E * Z)
+    B = 2 * sp.diff(Y, u) + E * Y
+    eqs = {"Y": back((Y + 2 * T(Y) + dt(Y) - C * W) / w ** 2), "Z": back((2 * Z + 2 * T(Z) + dt(Z) - C * B) / w ** 3),
+           "E": back((E + 2 * e1 * (E + T(E)) - Q / 2 - e1 * u * E * (Q / 2 - E)) / w ** 2), "c": back((2 * sp.diff(C, u) - C * E) / w ** 2)}
+    TS = lambda g: S * sp.diff(g, S)
+    nue = nu * eps ** 2 if MUT != "power" else nu * eps               # e in the scaled variables
+    e1s = nue / (1 - nue)
+    q = y ** 2 + 2 * nu * S * z ** 2 * eps ** 2
+    want = {"Y": sp.diff(y, th) + eps * ((1 + lam) * y + 2 * TS(y)) - c * (z + nue * (z + 2 * TS(z) + 2 * S * f * z)),
+            "Z": sp.diff(z, th) + eps * ((2 + lam) * z + 2 * TS(z)) - c * (sp.diff(y, S) + f * y),
+            "E": f + 2 * e1s * (f + TS(f)) - q / 2 - e1s * 2 * S * f * (q / 2 - f),
+            "c": sp.diff(c, S) - c * f}
+    bad = 0
+    for name in eqs:
+        d = sp.simplify(sp.expand(eqs[name] - want[name]))
+        ok = d == 0
+        bad += not ok
+        say(f"  [{'ok' if ok else 'FAIL'}] equation {name}: {want[name]}")
+    say("PASS" if not bad else f"{bad} FAILED")
+    return bad
+
+
 def check():
     J, M = int(OPT.get("J", 40)), int(OPT.get("M", 13))
     bad = 0
@@ -584,6 +623,8 @@ if __name__ == "__main__":
         table()
     elif cmd == "limit":
         sys.exit(limit())
+    elif cmd == "scaling":
+        sys.exit(1 if scaling() else 0)
     elif cmd == "waves":
         sys.exit(1 if waves() else 0)
     elif cmd == "check":
