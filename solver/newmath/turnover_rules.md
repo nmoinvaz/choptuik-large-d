@@ -26,9 +26,9 @@ Constants fitted: R3 two, R5 one (r) and the b_k themselves, which are measured,
 
 ## Forecast (item 4): the even-step line
 
-At one D the periods of solutions 2 and up lie on a line in k (notes/PERIOD_ALL.md 8). So Δ_k(D) = Δ_2(D) + (k − 2)(Δ_3(D) − Δ_2(D)), and s_k and the top
-(dΔ_k/dD = 0) follow from the spline derivatives of solutions 2 and 3. No number is fitted. The error estimate is the
-miss of the same construction when solution 3 is left out: the line through solutions 2 and 4 (and 2 and 5) predicts
-solution 3, at the D where all of them are solved (D 5.2 to 12). The forecast error is the largest miss of s found
-there, scaled by (k − 2)/(j − 2) when the line passes through j. The forecast is stored in `turnover_forecast.csv` before
-anyone solves solutions 4 to 6 below D 5.08, 6.25 and 8.
+At one D the periods of solutions 2 and up lie on a line in k (notes/PERIOD_ALL.md 8). So Δ_k(D) = Δ_2(D) + (k −
+2)(Δ_3(D) − Δ_2(D)), and s_k and the top (dΔ_k/dD = 0) follow from the spline derivatives of solutions 2 and 3. No
+number is fitted. The error estimate is the miss of the same construction when solution 3 is left out: the line through
+solutions 2 and 4 (and 2 and 5) predicts solution 3, at the D where all of them are solved (D 5.2 to 12). The forecast
+error is the largest miss of s found there, scaled by (k − 2)/(j − 2) when the line passes through j. The forecast is
+stored in `turnover_forecast.csv` before anyone solves solutions 4 to 6 below D 5.08, 6.25 and 8.
