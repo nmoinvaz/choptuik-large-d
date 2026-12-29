@@ -7,12 +7,20 @@ on the powers of v = u/(u + a), theta = u d/du. At e = 0 it is the equation of m
 
     mode_tones_finite.py tones STATE... [--J=60 --K=6 --D=D --tol=3e-3]      per state: averaged tones, second-order tone of the first pair, harmonic stack
     mode_tones_finite.py check [--states=DIR --J=60]                            checks and controls; exit 1 when one fails
-    mode_tones_finite.py forecast --states=DIR --out=FILE [--solutions=2,3,4,5] [--J=100 --K=6]
-                                                                                 mode_tones_finite_forecast.csv: one row per state of chain_finite_rates.csv (written before the scoring)
-    mode_tones_finite.py score --forecast=FILE --out=FILE                       mode_tones_finite_table.csv: forecast against the solved rows of chain_finite_rates.csv / chain_finite_pairs.csv
+    mode_tones_finite.py forecast --states=DIR --out=FILE [--solutions=2,3,4,5,6] [--J=100 --K=6 --procs=3 --keep=1]
+                                                                                 mode_tones_finite_forecast.csv: one row per state of solutions 2-6 (written before the scoring; run
+                                                                                 as --solutions=23 --J=60, --solutions=4 ... in pieces; its rows carry the J, J - 12 convergence)
+    mode_tones_finite.py score                                                   mode_tones_finite_table.csv: forecast against the solved rows of chain_finite_rates.csv / chain_finite_pairs.csv
+    mode_tones_finite.py slopes                                                  mode_tones_finite_slopes.csv: dX/de between the two largest-D rows of the table
+    mode_tones_finite.py twin [--solutions=23456 --maxd=1e-3]                    mode_tones_finite_twin.csv: the first pair's 2 x 2 block with its twin, and the chain of dots
+    mode_tones_finite.py twin_dots [--solutions=2,...,10 --states=DIR_INF]       mode_tones_finite_twin_dots.csv: the same per dot, at D = inf (states of ~/Source/out-fintones/states_inf)
+    mode_tones_finite.py high [--ks=10,20 --xs=0.1,0.2,0.3,0.35,0.4 --Jk=14 --arb=1 --x0=0.001 --out=FILE]
+                                                                                 mode_tones_finite_high.csv and _high_fits.csv: the first dot of c0 of the limit curve alone, no stored state
+                                                                                 (float64 up to k 10; --arb=1 adds the arb eigenvalues for larger k, slow); the fits in 1/k and 1/omega^2
     mode_tones_finite.py ablate STATE... [--J= --M=]                            the full operator of mode_finite.py with its feedback terms switched on one at a time
 
-Controls (--mutate=): c1 (c0 = 1), half (c0/2), sign (second-order term of the wrong sign, mode_tones.py's), ecoef (drops the e terms of the operator), shift (L = lam' + 1 - i omega).
+Controls (--mutate=): c1 (c0 = 1), half (c0/2), sign (second-order term of the wrong sign, mode_tones.py's), ecoef (drops the e terms of the operator), e0 (e = 0),
+shift (L = lam' + 1 - i omega), twin (the wrong sign of the lower coupling of the twin block), chain (dot 1 read at 1.5 instead of 1 in the chain of dots).
 Numerical evidence. Float64 (eigenvalues of dense matrices); mode_tones.py needs python-flint. States are `M J a` / omega / digits text files of mode_finite.py."""
 import csv
 import math
@@ -624,6 +632,30 @@ def high_cmd():
     say(f"wrote {fo}")
 
 
+SLCOLS = ["solution", "e1", "e2", "front_solved", "sq_solved", "sq_stack", "mean_solved", "mean_stack", "mean_avg"]
+
+
+def slopes_cmd():
+    """per solution, the difference quotient dX/de between its two largest-D rows of mode_tones_finite_table.csv, for the solved quantities and the stack's"""
+    rows = {}
+    for r in csv.DictReader(open(KW.get("table", os.path.join(HERE, "mode_tones_finite_table.csv")))):
+        rows.setdefault(r["solution"], []).append(r)
+    out = []
+    for k, v in rows.items():
+        a, b = v[0], v[1]
+        e1, e2 = 1 / (float(a["D"]) - 2), 1 / (float(b["D"]) - 2)
+        d = {c: (float(b[c]) - float(a[c])) / (e2 - e1) for c in SLCOLS[3:]}
+        out.append(dict(solution=k, e1=e1, e2=e2, **{c: d[c] for c in SLCOLS[3:]}))
+        say(f"solution {k}: " + "  ".join(f"d{c}/de {d[c]:+.2f}" for c in SLCOLS[3:]))
+    fo = KW.get("out", os.path.join(HERE, "mode_tones_finite_slopes.csv"))
+    with open(fo, "w", newline="") as h:
+        wr = csv.DictWriter(h, SLCOLS)
+        wr.writeheader()
+        for r in out:
+            wr.writerow({q: (f"{v:.6g}" if isinstance(v, float) else v) for q, v in r.items()})
+    say(f"wrote {fo}")
+
+
 def check_cmd():
     """every check prints PASS or FAIL and the exit code is 1 if any fails; --mutate= breaks one input: c1, half (the mean c), sign (second order), ecoef (the e terms of the
     lower rows), e0 (e set to 0), shift (L = lam' + 1 for lam' + 2)"""
@@ -848,6 +880,8 @@ def main():
         check_cmd()
     elif cmd == "high":
         high_cmd()
+    elif cmd == "slopes":
+        slopes_cmd()
     elif cmd == "ablate":
         ablate_cmd()
     else:
