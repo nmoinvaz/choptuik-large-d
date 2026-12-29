@@ -47,8 +47,8 @@ ring, so the inner edge is at x = 0.004 or below there.
 | each rate: finer grid, half the time step, half the inner edge | Re λ moves by 0.01 or less | column `converged` | – | – |
 | inner edge, D = 3.2, l = 16 | 0.002 between 0.006 and 0.012 | **failed**: +0.273 at 0.012, +0.596 at 0.006, +0.597 at 0.003 | – | the scan uses 0.004 or less and halves it |
 
-At n = 8 the flat test gives errors of order 1 and n = 8 is left out. The stored test failed at first because the grid that made the reference was too coarse. With a finer reference it
-passes with its bar unchanged.
+At n = 8 the flat test gives errors of order 1 and n = 8 is left out. The stored test failed at first because the grid
+that made the reference was too coarse. With a finer reference it passes with its bar unchanged.
 
 ## 4. The scan
 
@@ -142,9 +142,9 @@ in place of θ, the ring's lowest level (j = 0) is
 | 3.3 | at most 0.033 at l = 4, 6, 8 and l ≥ 16; 0.13, 0.08 at l = 2, 3; **0.084 at l = 12** |
 | 3.4 | 0.12, 0.085, 0.069, 0.055, 0.052 at l = 16, 24, 32, 48, 64; 0.11 to 0.21 below |
 
-The bar set for this (0.05 for l ≥ 8 at D = 3.2 and 3.3) is **missed by that one row**, D = 3.3, l = 12: `score` exits 1.
-There the second rate, +0.543, fits j = 0 to 0.011, while the leading one, +0.606, does not. The control `--mutate=noL`
-(L = l) exits 1 with 14 rows out.
+The bar set for this (0.05 for l ≥ 8 at D = 3.2 and 3.3) is **missed by that one row**, D = 3.3, l = 12: `score` exits
+1. There the second rate, +0.543, fits j = 0 to 0.011, while the leading one, +0.606, does not. The control
+`--mutate=noL` (L = l) exits 1 with 14 rows out.
 
 The other ranks are not identified with higher levels j. With twelve values of j to choose from, a random frequency
 also matches one.
