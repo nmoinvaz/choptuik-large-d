@@ -7,6 +7,8 @@ A of solver/inner_conv/mode_finite.py.  At e = 0:
     a1 = - <psi, A' v> / <psi, v>,      A' = d/de A(e, x0 + e x1),      psi^H (A + L0) = 0.
 F_e and A' are five-point differences in e of the two operators at the fixed D = infinity solution: no solve at finite D enters.  Both operators are cut at the same J and M.
 
+    Every command takes --s=, the scale of the powers in the pencil (1.0).
+
     dot_slope.py x1 STATE... [--J= --M=]                     omega1 and the largest coefficients of x1
     dot_slope.py slopes STATE... [--J= --M=] [--mutate=]     a1 of every growing rate (0 <= Im <= omega), with and without x1
     dot_slope.py table STATEDIR --csv=FILE [--solutions=1,2,3,4,5,6,7]      a1 on two blocks; solver/newmath/dot_slope.csv is written by
@@ -47,7 +49,8 @@ sys.argv = _argv
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OPT = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 MUT = OPT.get("mutate", "")
-SCALE = 0.6
+SCALE = float(OPT.get("s", 1.0))                              # powers scaled by SCALE^j: a similarity, so only the rounding of the eigensolve moves with it
+WEIGHT = 0.6                                                  # weight^j of the norm in which x1 is compared with stored states
 BLOCKS = {"A": (60, 17), "B": (80, 21)}
 BLOCKS_HIGH = {6: {"A": (80, 21), "B": (100, 25)}, 7: {"A": (80, 21), "B": (100, 25)}}
 H1 = 1e-4                                                     # step in e of F_e and of A'
@@ -339,6 +342,27 @@ def cone_of_states(sdir, sol, Dmin, Dmax):
     return out
 
 
+def solved_meeting(sdir, sol, Ds, J=80, M=21):
+    """the meeting D of the first pair from the stored states at Ds, where the chain's tables have none: sq = (Im L)^2 of a pair, -(half the gap)^2 of two real rates above the front;
+    a quadratic in n through the three rows of smallest |sq|"""
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    import la
+    fin, rows = finite_states(sdir, sol), []
+    for D in Ds:
+        st = F.State(fin[D], D=D)
+        z = growing(F.Pencil(st, min(J, st.J), min(M, st.M), SCALE).A, st.w)
+        real = sorted(v.real for v in z if abs(v.imag) < 1e-6)
+        if len(real) == 3:
+            sq = -((real[2] - real[1]) / 2) ** 2
+        else:
+            sq = min((v for v in z if v.imag > 1e-6), key=lambda v: v.imag).imag ** 2
+        rows.append((D - 2, float(sq)))
+        say(f"# solution {sol} D {D}: {len(z)} growing rates, {len(real)} real, sq {sq:+.6f}")
+    near = sorted(rows, key=lambda r: abs(r[1]))[:3]
+    c = la.polyfit([r[0] for r in near], [r[1] for r in near], 2)
+    return 2 + min((v.real for v in np.roots(c) if abs(v.imag) < 1e-9), key=lambda v: abs(v - near[0][0]))
+
+
 def meet():
     """sq = b^2, b = Im L of the first pair: in e, sq = b0^2 + 2 b0 b1 e + (b1^2 + 2 b0 b2) e^2; in x = x1 e + x2 e^2 the same series rewritten.  D of a root in x from x(D) of the solution"""
     from scipy.interpolate import PchipInterpolator
@@ -358,7 +382,10 @@ def meet():
         sq = [b0 ** 2, 2 * b0 * b1, b1 ** 2 + 2 * b0 * b2]
         sx = [sq[0], sq[1] / x1, sq[2] / x1 ** 2 - sq[1] * x2 / x1 ** 3]
         solved = sorted(float(r["meeting_D"]) for r in meetings if int(r["solution"]) == sol)
-        D0 = float(np.median(solved)) if solved else None
+        if solved:
+            D0, src = float(np.median(solved)), "chain_finite_meetings.csv"
+        else:
+            D0, src = solved_meeting(ARGS[1], sol, (35.5, 38.0, 40.5, 43.0)), "stored states"
         line = -b1 / b0
         for var, series in (("e", sq), ("x", sx)):
             for terms in (1, 2, 3):
@@ -371,9 +398,8 @@ def meet():
                     elif root <= pts[-1][0]:
                         D = 2 + 1 / float(e_of_x(root))
                 rows.append([sol, var, terms, " ".join(f"{v:.6g}" for v in series[:terms]), "" if root is None else f"{root:.6g}", "" if D is None else f"{D:.4f}",
-                             "" if D0 is None else f"{D0:.4f}", "" if D0 is None or D is None else f"{(D - 2) / (D0 - 2):.4f}", f"{line:.5f}",
-                             "" if D0 is None else f"{(D0 - 2) / line:.5f}", f"{b0 * b2 / b1 ** 2:.5f}"])
-    head = ["solution", "variable", "terms", "coefficients", "root", "D_of_root", "D_meet_solved", "n_root_over_n_solved", "n_line", "n_solved_over_n_line", "b0_b2_over_b1_squared"]
+                             f"{D0:.4f}", src, "" if D is None else f"{(D - 2) / (D0 - 2):.4f}", f"{line:.5f}", f"{(D0 - 2) / line:.5f}", f"{b0 * b2 / b1 ** 2:.5f}"])
+    head = ["solution", "variable", "terms", "coefficients", "root", "D_of_root", "D_meet_solved", "meet_from", "n_root_over_n_solved", "n_line", "n_solved_over_n_line", "b0_b2_over_b1_squared"]
     with open(OPT["csv"], "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n")
         w.writerow(head)
@@ -410,10 +436,18 @@ def run_slopes():
             say(f"  m {m}: L {md['L'].real:+.9f} {md['L'].imag:+.9f}i   a1 {a.real:+.6f} {a.imag:+.6f}i   without x1 {c.real:+.6f} {c.imag:+.6f}i   [residual {md['res']:.0e}, |psi v| {md['overlap']:.1e}]")
 
 
+def all_there(mm, sol):
+    """solution k has k growing rates with 0 <= Im L <= omega: the front and k - 1 pairs"""
+    if len(mm) != sol or abs(mm[0]["L"] - 2) > 1e-3:
+        got = ", ".join(f"{complex(m['L']):.6f}" for m in mm)
+        raise SystemExit(f"solution {sol}: rates {got}; expected {sol} with the front first (s = {SCALE})")
+
+
 def table_rows(path, sol):
     rows, guesses = [], None
     for tag, (J, M) in blocks(sol).items():
         b, x1, mm = one_block(path, J, M, guesses)
+        all_there(mm, sol)
         guesses = [m["L"] for m in mm]
         a1, bare = slopes(b, mm, x1)
         for m, (md, a, c) in enumerate(zip(mm, a1, bare)):
@@ -431,6 +465,7 @@ def second_rows(path, sol):
     rows, guesses = [], None
     for tag, (J, M) in blocks(sol).items():
         b, x1, mm = one_block(path, J, M, guesses)
+        all_there(mm, sol)
         guesses = [m["L"] for m in mm]
         a1, a2, w1, w2 = differences(b, mm, x1, slopes(b, mm, x1)[0])
         for m, md in enumerate(mm):
@@ -465,7 +500,7 @@ def finite_states(d, sol):
 
 def x1_against_states(path, sdir, J, M):
     """x1 against the stored states: (x(D) - x(inf))/e with both x cut from converged files (the truncation of the cut cancels), extrapolated in e from the largest D.
-    Relative misses in the largest coefficient weighted by SCALE^j, in the variable of the D = infinity state."""
+    Relative misses in the largest coefficient weighted by WEIGHT^j, in the variable of the D = infinity state."""
     st0 = F.State(path, D="inf")
     sol = int(re.search(r"\d+", os.path.basename(path)).group())
     fin = finite_states(sdir, sol)
@@ -473,7 +508,7 @@ def x1_against_states(path, sdir, J, M):
     sts = [F.State(fin[D], D=D) for D in Ds]
     b = Back(path, J, M)
     x1 = b.x1()
-    weight = np.concatenate([np.tile(np.repeat(SCALE ** np.arange(b.J + 1.0), (b.M + 1)), 2), [0]])       # [part][j][harmonic][re, im]
+    weight = np.concatenate([np.tile(np.repeat(WEIGHT ** np.arange(b.J + 1.0), (b.M + 1)), 2), [0]])       # [part][j][harmonic][re, im]
     size = lambda d: float(np.abs(d * weight).max() / np.abs(x1 * weight).max())
     es = [1 / (D - 2) for D in Ds]
     q = [(unknowns(s, b.J, b.M, b.a) - unknowns(st0, b.J, b.M, b.a)) / e for s, e in zip(sts, es)]
