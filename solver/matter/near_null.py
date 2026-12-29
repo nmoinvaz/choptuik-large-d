@@ -400,7 +400,7 @@ def base_main(args):
 
 
 class Maker:
-    """cone data as a function of one strength p. Specs: gaussN (phi = p exp(-r^2) on [0, 3], n = N) and
+    """cone data as a function of one strength p. Specs: gaussN (phi = p exp(-r^2) on [0, 8], n = N) and
     s1:BUMP:CONT, s2:BUMP:CONT (base cone of the solution plus S p h(r / R1), h of BUMPS[BUMP] and the continuation
     CONT of CONTS)"""
 
@@ -408,7 +408,7 @@ class Maker:
         self.spec = spec
         if spec.startswith("gauss"):
             self.n = float(spec[5:])
-            self.r = np.linspace(0.0, 3.0, K + 1)
+            self.r = np.linspace(0.0, 8.0, K + 1)
             return
         name, bump, cont = spec.split(":")
         z = np.load(os.path.join(STORE, "base_%s_c%d_K%d.npz" % (name, int(cont), K)))
@@ -459,6 +459,61 @@ def ksect(f, lo, hi, procs, tol, maxit, log=None):
     return lo, hi, flo, fhi, recs
 
 
+def load_records(path):
+    import json
+    return sorted((json.loads(l) for l in open(path)), key=lambda r: r["p"])
+
+
+def threshold(recs):
+    """(p_dis, p_bh): the closest pair of a dispersed run just below and a black hole run just above, in p order
+    (the runs of other kinds are skipped); None when the verdicts are not ordered dispersed then black hole"""
+    ok = [r for r in recs if r["verdict"] in ("dispersed", "black_hole")]
+    best = None
+    for a, b in zip(ok, ok[1:]):
+        if a["verdict"] == "dispersed" and b["verdict"] == "black_hole":
+            if best is None or b["p"] - a["p"] < best[1]["p"] - best[0]["p"]:
+                best = (a, b)
+    return best
+
+
+def changes(recs):
+    """number of changes of outcome along p among the runs with a verdict"""
+    seq = [outcome(r) for r in recs if r["verdict"] in ("dispersed", "black_hole")]
+    return sum(a != b for a, b in zip(seq, seq[1:]))
+
+
+def gamma_fit(recs, pstar, lo=1e-8, hi=1e-3):
+    """slope of ln mbh against ln (p - p*) over the black hole runs with lo <= (p - p*) / p* <= hi (a spread over this
+    range of the fit, not an error bar: the slope has a periodic wiggle of the echoes) and the point count"""
+    x, y = [], []
+    for r in recs:
+        d = (r["p"] - pstar) / pstar
+        if r["verdict"] == "black_hole" and lo <= d <= hi:
+            x.append(np.log(r["p"] - pstar))
+            y.append(np.log(r["mbh"]))
+    if len(x) < 4:
+        return float("nan"), len(x)
+    return float(np.polyfit(x, y, 1)[0]), len(x)
+
+
+def val_main(args):
+    """near_null.py val FILE.jsonl: threshold, Delta from the zero intervals of the run nearest to it, gamma"""
+    recs = load_records(args[0])
+    th = threshold(recs)
+    if th is None:
+        print("no dispersed-then-black-hole pair")
+        sys.exit(1)
+    a, b = th
+    pstar = 0.5 * (a["p"] + b["p"])
+    print("p* %.15g bracket width %.3g" % (pstar, b["p"] - a["p"]))
+    for r in (a, b):
+        z = r["zeros"]
+        print(r["verdict"], "zeros", len(z), "Delta per echo", ["%.4f" % d for d in half_periods(z)])
+    g, n = gamma_fit(recs, pstar)
+    print("gamma %.4f from %d black hole runs" % (g, n))
+    print("changes of outcome", changes(recs))
+
+
 def one_run(maker, p, N, out, workdir, umax=30.0, nzero=60):
     """one cone run at strength p and N nodes per e-fold; appends its record to the jsonl file out"""
     import json
@@ -493,8 +548,9 @@ def scan_main(args):
 
 
 def tune_main(args):
-    """near_null.py tune SPEC N LO HI TOL OUT: k-section on p between two runs with different outcomes"""
+    """near_null.py tune SPEC N LO HI TOL OUT [PROCS]: k-section on p between two runs with different outcomes"""
     spec, N, lo, hi, tol, out = args[0], int(args[1]), float(args[2]), float(args[3]), float(args[4]), args[5]
+    procs = int(args[6]) if len(args) > 6 else 6
     mk = Maker(spec)
 
     def f(p):
@@ -502,7 +558,7 @@ def tune_main(args):
         print("%.17g %s u=%.6f z=%d" % (p, rec["verdict"], rec["u"], len(rec["zeros"])), flush=True)
         return outcome(rec)
 
-    r = ksect(f, lo, hi, 6, tol, 60, log=lambda a, b: print("bracket %.17g %.17g" % (a, b), flush=True))
+    r = ksect(f, lo, hi, procs, tol, 60, log=lambda a, b: print("bracket %.17g %.17g" % (a, b), flush=True))
     print("final %.17g %.17g" % (r[0], r[1]))
 
 
@@ -519,6 +575,9 @@ if __name__ == "__main__":
         sys.exit(0 if ok else 1)
     if args[:1] == ["cone"]:
         cone_main(args[1:])
+        sys.exit(0)
+    if args[:1] == ["val"]:
+        val_main(args[1:])
         sys.exit(0)
     if args[:1] == ["scan"]:
         scan_main(args[1:])
