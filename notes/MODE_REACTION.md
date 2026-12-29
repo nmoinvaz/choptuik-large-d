@@ -4,7 +4,7 @@ Status words as in [AGENTS.md](../AGENTS.md). e = 1/(D − 2), E = c_s/c, ζ = �
 equation (finite e, [MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) section 1). The code is
 `solver/newmath/mode_reaction_check.py` (sympy) and `solver/newmath/mode_reaction.py` (numbers; imports
 `solver/inner_conv/mode_finite.py`); its docstring has every command. Statement of the identity:
-[A_all_modes_shift.md](../proof/A_all_modes_shift.md) section 6.
+[A_all_modes_shift.md](../proof/A_all_modes_shift.md) section 5.
 
 **Verdict.** (1) With the map of D = ∞ kept, p = Df + κa and g = Da + κf/2, the linearized wave equation is ρ₁ = D²τ +
 eR₁ and the metric equation ρ₂ = −κDτ/(2(1 − e)) + eR₂. R₁ and R₂ are explicit and linear in u (54 and 62 terms; the

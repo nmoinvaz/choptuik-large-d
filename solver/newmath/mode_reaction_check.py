@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mode_reaction_check.py: the shift map at finite D leaves a remainder of order e (#1326; notes/MODE_REACTION.md, proof/A_all_modes_shift.md section 6).
+"""mode_reaction_check.py: the shift map at finite D leaves a remainder of order e (#1326; notes/MODE_REACTION.md, proof/A_all_modes_shift.md section 5).
 
 Physical form: s = r^2/(2n), D = (1/c) d_t, kappa = D phi, zeta = phi_s, E = c_s/c, e = 1/(D - 2), e1 = e/(1 - e),
     D kappa = (1 + e) zeta + 2 e s zeta_s + 2 e s E zeta,                       (wave)

@@ -151,7 +151,7 @@ is for l = 2, the slowest to decay.
 - Whether the count 1, 3, 5, …, 19 (n = 1 to 10) follows from the heat equation is open. It is now a question about one
   linear equation.
 
-## 6. At finite D
+## 5. At finite D
 
 The equations of a solution at e = 1/(D − 2) are, with E = c_s/c, ζ = φ_s and [∂_s, D] = −E D,
 the wave equation Dκ = (1 + e)ζ + 2esζ_s + 2esEζ, the metric equation, and the momentum constraint
@@ -176,7 +176,7 @@ g̃ nonlocal in s, driven by τ. With g the exact solution of ρ₂ = 0 and g(0)
   *numerical evidence* for it.
 - At e = 0, ρ₁ = D²τ and g̃ = 0 only where τ = 0, so the two operators agree on solutions, not on arbitrary vectors.
 
-## 5. Checks (from `solver/inner_conv`)
+## 6. Checks (from `solver/inner_conv`)
 
     mode_shift_check.py                                 exit 0;  --mutate=sign | gauge | coef exit 1
     mode_shift_check.py converse                        exit 0;  --mutate=drift | metric exit 1
