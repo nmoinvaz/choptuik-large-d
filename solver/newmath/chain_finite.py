@@ -112,13 +112,29 @@ def load():
 #   scored dots of a split.  A candidate HOLDS when its worst is at most 5% in both splits.  The best is the lowest of the larger of the two worst misses; a tie
 #   (within 10% of it) goes to the one with fewer parameters.  Planted truth: `plant` builds data from each candidate with known coefficients on the real design
 #   (same k, D, omega, x) and noise 1e-4; `compare` is run on it and must name the planted candidate and hold; --mutate=labels shuffles the dot numbers.
+#   A design that la.lstsq refuses as ill-conditioned (the training rows of one dot all of one k, so k/n repeats 1/n) leaves that dot unscored.
 #   Added before `plant` was first run: worst misses below 0.2% count as equal in the tie rule (the noise floor of the planted data), so a null planted truth is
 #   not lost to a model with parameters that fits it as well.
 STEP = 1.18
 BARPCT = 5.0
 FLOORPCT = 0.2
-NAMES = ["M0 null", "M1 omega", "M2 omega,x", "M3 N", "M4 1/n", "M5 k/n"]
-NPAR = [0, 3, 3, 2, 1, 1]
+NAMES = ["M0 null", "M1 omega", "M2 omega,x", "M3 N", "M4 1/n", "M5 k/n",
+         "M6 1/n,k/n", "M7 +1/n^2", "M8 +k/n^2", "M9 1/N,k/N", "M10 +ln"]
+NPAR = [0, 3, 3, 2, 1, 1, 2, 3, 4, 2, 3]
+ROUND1 = range(6)
+ROUND2 = [6, 7, 9, 10]    # M8 dropped: its own planted truth misses 7.8% in split B (4 parameters on 2 to 6 rows of a dot are not identifiable)
+# Round 2 (written after the round 1 table was seen: the choice of these forms is post hoc, so the real data cannot confirm it; item 3's runs do).  Each is
+# L = L_inf(k, m) + sum_j c_j g_j with c_j fitted per m and component on the finite-D training rows, as M4 and M5:
+#   M6 g = 1/n, k/n    M7 g = 1/n, k/n, 1/n^2    M8 g = 1/n, k/n, 1/n^2, k/n^2    M9 g = 1/N, k/N    M10 g = 1/n, k/n, ln(n)/n^2
+def gfun(mod, c):
+    e, k = c["e"], c["k"]
+    if mod == 4: return [e]
+    if mod == 5: return [k * e]
+    if mod == 6: return [e, k * e]
+    if mod == 7: return [e, k * e, e * e]
+    if mod == 8: return [e, k * e, e * e, k * e * e]
+    if mod == 9: return [0.0 if c["N"] == math.inf else 1 / c["N"], k * (0.0 if c["N"] == math.inf else 1 / c["N"])]
+    if mod == 10: return [e, k * e, -e * e * math.log(e) if e > 0 else 0.0]
 
 
 def jx():
@@ -177,22 +193,23 @@ def predict_all(cs, train, test, rowsm=None):
     ms = sorted({m for k in train for m in cs[k]["Re"]})
     for m in ms:
         tr = [k for k in train if m in cs[k]["Re"]]
-        for mod in range(6):
+        for mod in range(len(NAMES)):
             fits = None
             if mod in (1, 2, 3):
                 A = np.array([features(mod, cs[k], None) for k in tr])
                 if len(tr) < NPAR[mod]: continue
                 fits = [la.lstsq(A, np.array([cs[k][comp][m] for k in tr]), cov=False).x for comp in ("Re", "Im")]
-            elif mod in (4, 5):
-                f = lambda k: (1 / cs[k]["n"] if cs[k]["D"] != "inf" else 0.0) * (cs[k]["k"] if mod == 5 else 1)
+            elif mod >= 4:
                 tr2 = [k for k in tr if cs[k]["D"] != "inf"]
-                if len(tr2) < 1: continue
-                a = np.array([f(k) for k in tr2])
+                if len(tr2) < NPAR[mod]: continue
+                a = np.array([gfun(mod, cs[k]) for k in tr2])
                 fits = []
                 for comp in ("Re", "Im"):
                     base = np.array([cs[(cs[k]["k"], "inf")][comp][m] for k in tr2])
                     y = np.array([cs[k][comp][m] for k in tr2]) - base
-                    fits.append(la.lstsq(a[:, None], y, cov=False).x)
+                    try: fits.append(la.lstsq(a, y, cov=False).x)
+                    except la.IllConditioned: fits = None; break
+                if fits is None: continue
             for t in test:
                 c = cs[t]
                 if m not in c["Re"]: continue
@@ -200,8 +217,8 @@ def predict_all(cs, train, test, rowsm=None):
                 if mod == 0: pred = (inf["Re"][m], inf["Im"][m])
                 elif mod in (1, 2, 3): pred = tuple(float(np.dot(fits[i], features(mod, c, None))) for i in (0, 1))
                 else:
-                    g = (1 / c["n"]) * (c["k"] if mod == 5 else 1)
-                    pred = (inf["Re"][m] + fits[0][0] * g, inf["Im"][m] + fits[1][0] * g)
+                    g = np.array(gfun(mod, c))
+                    pred = (inf["Re"][m] + float(fits[0] @ g), inf["Im"][m] + float(fits[1] @ g))
                 res[(t, m, mod)] = pred
     return res
 
@@ -217,7 +234,7 @@ def score(cs, mutate=""):
     out = []
     for name, sp in splits(cs).items():
         pr = predict_all(cs, sp["train"], sp["test"])
-        for mod in range(6):
+        for mod in range(len(NAMES)):
             miss = []
             for (t, m, md), (re, im) in pr.items():
                 if md != mod or m > sp["mmax"]: continue
@@ -229,12 +246,12 @@ def score(cs, mutate=""):
     return out
 
 
-def verdict(sc):
+def verdict(sc, models=ROUND1):
     bym = {}
     for r in sc: bym.setdefault(r["model"], {})[r["split"]] = r
     rows = []
     for mod, d in bym.items():
-        if len(d) < 2: continue
+        if len(d) < 2 or mod not in models: continue
         w = max(d["A"]["worst"], d["B"]["worst"])
         rows.append((w, NPAR[mod], mod, d))
     rows.sort()
@@ -243,10 +260,10 @@ def verdict(sc):
     return rows, pick
 
 
-def compare(csvfile=None, planted=None):
+def compare(csvfile=None, planted=None, models=ROUND1):
     cs = cases(planted)
     sc = score(cs, MUT)
-    rows, pick = verdict(sc)
+    rows, pick = verdict(sc, models)
     for w, npar, mod, d in rows:
         print(f"{NAMES[mod]:11s} params {npar}  split A worst {d['A']['worst']:7.2f}% ({d['A']['count']} dots) rms {d['A']['rms']:6.2f}   split B worst {d['B']['worst']:7.2f}% ({d['B']['count']}) rms {d['B']['rms']:6.2f}   holds {w <= BARPCT}")
     print(f"best: {NAMES[pick[2]]} (larger worst {pick[0]:.2f}%)")
@@ -271,10 +288,12 @@ def planted_rows(mod, seed=20261229, noise=1e-4):
         for comp in ("Re", "Im"):
             if (m, comp) not in coef:
                 base = float(np.mean([cs[(kk, "inf")][comp][m] for kk in range(2, 6) if m in cs[(kk, "inf")][comp]]))
-                coef[(m, comp)] = (base, rng.normal(size=3))
+                coef[(m, comp)] = (base, rng.normal(size=4))
             base, g = coef[(m, comp)]
             if mod == 0: v = inf[comp][m]
-            elif mod in (4, 5): v = inf[comp][m] + 3.0 * g[0] * (0.0 if c["D"] == "inf" else 1 / c["n"]) * (k if mod == 5 else 1)
+            elif mod >= 4:
+                gf = gfun(mod, c)
+                v = inf[comp][m] + 3.0 * sum(g[j] * 10.0 ** (j if mod != 5 else 0) * x for j, x in enumerate(gf))
             else:
                 f = np.array(features(mod, c, None)); f0 = np.array(features(mod, cs[(2, "inf")], None))
                 v = base + 0.3 * float(np.dot(g[:len(f)], f - f0)) / (1 + abs(f0).max())
@@ -282,12 +301,12 @@ def planted_rows(mod, seed=20261229, noise=1e-4):
     return rows
 
 
-def plant():
+def plant(models=ROUND1):
     bad = 0
-    for mod in range(6):
+    for mod in models:
         rows = planted_rows(mod)
         cs = cases(rows)
-        rws, pick = verdict(score(cs, MUT))
+        rws, pick = verdict(score(cs, MUT), models)
         ok = pick[2] == mod and pick[0] <= BARPCT
         bad += not ok
         print(f"planted {NAMES[mod]:11s} -> named {NAMES[pick[2]]:11s} larger worst {pick[0]:7.3f}%   {'ok' if ok else 'FAIL'}")
@@ -300,7 +319,9 @@ if __name__ == "__main__":
     if cmd == "compare":
         compare(os.path.join(HERE, "chain_finite_compare.csv") if not MUT else None); sys.exit(0)
     if cmd == "plant":
-        sys.exit(plant())
+        sys.exit(plant(ROUND1) or plant(ROUND2))
+    if cmd == "compare2":
+        compare(os.path.join(HERE, "chain_finite_compare2.csv") if not MUT else None, None, ROUND2); sys.exit(0)
     if cmd == "table":
         sys.exit(table(ARGS[1]))
     print(__doc__)
