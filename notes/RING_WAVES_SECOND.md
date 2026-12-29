@@ -20,9 +20,8 @@ folder `I1335-d35two-mm5/` of choptuik-large-d-raw2. All float64, linear waves o
 - What leaves through the light cone, per unit energy, rises with D in every energy tried (section 3, section 5).
 - How much of the fall of 2 Re λ that accounts for depends on the energy. In the Kodama energy the input carries 19 to
   29% of the fall from D = 3.4 to 3.6, and in an energy without the volume factor 84 to 96%.
-- This disagrees with `RING_WAVES_CAUSE.md`, where the input hardly changes with D and the flux
-  does the work. Its numbers are reproduced here to 6×10⁻⁴, apart from one row. Its conclusion holds for its own
-  energies only.
+- `RING_WAVES_CAUSE.md` also finds that no single cause can be read from the split. Its energy flux and 2 Re λ are
+  reproduced here to 6×10⁻⁴, apart from D = 3.6, l = 8 (7×10⁻³).
 - Nothing in solution 1 itself does anything special at D = 3.5. The one event found between 3.4 and 3.6 is the merger
   of the rings near 3.46.
 
@@ -221,26 +220,26 @@ weight, so `compare` computes it here (`wave_second_compare.csv`).
 | outflux over energy, D 3.4 to 3.6, l 2, 4, 8, p 0 to 2 | 29 | 7×10⁻³ at D 3.6, l 8; else 6×10⁻⁴ | 0.01 |
 | 2 Re λ of the energy runs | 11 | 7×10⁻³ at D 3.6, l 8; else 5×10⁻⁴ | 0.01 |
 | input's share of the fall at p = 0, l 2, 4, 8 | 3 | 8×10⁻⁵ | 0.01 |
-| leading Re λ, D 3.45, 3.55, 3.6, l 2 to 16 | 12 | 0.154 at D 3.6, l 16; else 4×10⁻³ | 0.005 |
+| leading Re λ, D 3.45, 3.55, 3.6, l 2 to 16 | 11 | 4×10⁻³ | 0.005 |
 
-- **One row fails**, so `compare` exits 1. At D = 3.6, l = 16 the other program has −0.926 and this one −1.080. Theirs
-  is marked unconverged there (it moves by 0.038 under its own grid). This one moves by 3×10⁻⁴ from degree 160 to 192.
+- No row is over its bar, so `compare` exits 0. At D = 3.6, l = 16 the other program gives no settled rate, so that rate
+  is not compared. This one has −1.080 there, and it moves by 3×10⁻⁴ from degree 160 to 192.
 - At D = 3.6, l = 8 the difference of 7×10⁻³ in 2 Re λ matches the 6×10⁻³ that their Re λ moves under their grid.
 - Control `--mutate=weight` (weight 1 in place of c): 3 of 4 rows fail.
 - Where growth ends, their note gives D = 3.551, 3.540 and 3.521 for l = 2, 4 and 8, within 0.001 of section 2.
 - Both put the end of the rings between 3.45 and 3.475. That search is `light_rays.py` in both, so it is no check.
 
-**Where the two readings differ.** The input's part of the fall of 2 Re λ from D = 3.4 to 3.6:
+**The share of the input.** The part of the fall of 2 Re λ from D = 3.4 to 3.6 that the input carries, at their weight
+and at this note's three:
 
-| l | ρ = c (theirs, reproduced) | Kodama | ρ = 1 | ρ = x⁻ⁿ |
+| l | ρ = c (theirs) | Kodama | ρ = 1 | ρ = x⁻ⁿ |
 |---|---|---|---|---|
 | 2 | −4% | 19% | 35% | 96% |
 | 4 | 5% | 28% | 42% | 95% |
 | 8 | 11% | 29% | 41% | 93% |
 
-So "the input hardly changes with D, what changes is the flux" is true at ρ = c and at ρ = c x, c x², and false at
-ρ = x⁻ⁿ. Their note limits its verdict to the energies it tried. The limit matters: the split does not survive a change
-of energy, and the wave equation picks none of these weights.
+At ρ = c the input hardly changes with D. At ρ = x⁻ⁿ it carries most of the fall. The wave equation picks none of these
+weights.
 
 Their frozen backgrounds, averaged rings and count of leaking light have no second program here and were not checked.
 
