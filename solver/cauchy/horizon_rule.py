@@ -16,12 +16,14 @@ usage: horizon_rule.py cone                        data/horizon_rule_cone.csv: t
        horizon_rule.py table                       data/horizon_rule_ab.csv: A, B and the cone's features for every case of horizon_wave.csv
                                                    and horizon_rule_rows.csv that has both
        horizon_rule.py fit                         data/horizon_rule_fit.csv: the constants, from solutions 1, 3, 5 at D >= 20
+       horizon_rule.py fit2, test2, dips2          the same for R2 (data/horizon_rule_fit2.csv, ..._test2.csv, ..._p12.csv, ..._dips2.csv)
        horizon_rule.py test                        data/horizon_rule_test.csv and data/horizon_rule_p1.csv: the bars of notes/HORIZON_RULE.md
        horizon_rule.py dips                        data/horizon_rule_dips.csv: the minimum of p1 near D 20 to 40, observed and by the rule
        horizon_rule.py parts                       data/horizon_rule_parts.csv: B by cone harmonic and the cuts of g's harmonics, from the stored rows
-       horizon_rule.py check [--mutate=NAME]       planted constants recovered, and the stored tables against the rule's own bars
+       horizon_rule.py check [--mutate=NAME]       planted constants recovered, the stored fits and bars reproduced, the feature extrapolation
 Mutations (each must exit 1): swap, the roles of A and B exchanged in the prediction; phase, f0 turned by 180 degrees; plant, a planted
-constant moved by 5% after the fit; dropB, B left out of the prediction; stale, one stored A scaled by 2.
+constant moved by 5% after the fit; dropB, B left out of the prediction; stale, one stored A scaled by 2; extrap, the extrapolated |m3| doubled.
+check exits 0 when the tables reproduce, whether or not the bars pass; `test` exits 1 when a bar fails.
 Needs numpy, python-flint-free; the fits go through solver/proof/la.py (multidouble's double-double); no 80-bit np.longdouble."""
 import csv
 import math
@@ -418,47 +420,73 @@ def dips(model=1):
     return 0
 
 
-def planted():
+def planted(model=1):
     """cases from the stored cone features with A and B made by the rule with known constants and 2% noise: the fit must give them back"""
     rng = np.random.default_rng(1332)
-    truth = dict(d=0.17, k=6e-5, q3=2.45, f0=33.0)
+    truth = dict(d=0.17, k=6e-5, q3=2.45, f0=33.0) if model == 1 else dict(d=0.17, k=6e-5, q3=2.45, f_lo=20.0, f_hi=50.0)
     rows = []
     for r in ab_rows():
-        a, b, _ = predict(truth, r)
+        a, b, _ = predict({**truth, "w_c": W_C, "w_w": W_W} if model == 2 else truth, r)
         r = dict(r)
         r["abs_A"], r["abs_B"] = a * math.exp(0.02 * rng.standard_normal()), b * math.exp(0.02 * rng.standard_normal())
         r["q3"] = -math.log(r["abs_B"] / r["abs_m3"]) / math.pi
-        r["f"] = truth["f0"] + 2.0 * rng.standard_normal()
+        r["f"] = (truth["f0"] if model == 1 else f_of({**truth, "w_c": W_C, "w_w": W_W}, r["omega"])) + 2.0 * rng.standard_normal()
         rows.append(r)
-    got = fit(rows)
+    got = fit(rows) if model == 1 else fit2(rows)
     err = {k: abs(got[k] - truth[k]) / max(abs(truth[k]), 1e-30) for k in truth}
     return truth, got, err
+
+
+def extrap_errors(mutate=None):
+    """features of solutions 3, 4, 5 at their sets beyond D 21, extrapolated from the sets at D <= 21 (the way solution 2 is carried to D 26):
+    the errors of ln|m1|, ln|m3| and chi in degrees"""
+    best = feature_table(cone_rows())
+    out = []
+    for sol in (3, 4, 5):
+        near = {k: v for k, v in best.items() if k[0] == sol and k[1] <= 21.0}
+        for (s_, D), c in sorted(best.items()):
+            if s_ != sol or D <= 24.0 or D > 40.0:
+                continue
+            f = interp(sol, D, near, True)
+            m3 = f["abs_m3"] * (2.0 if mutate == "extrap" else 1.0)
+            out.append((sol, D, math.log(m3 / float(c["abs_m3"])), math.log(f["abs_m1"] / float(c["abs_m1"])), f["chi"] - float(c["chi"])))
+    return out
 
 
 def check(argv):
     mutate = next((a.split("=", 1)[1] for a in argv if a.startswith("--mutate=")), None)
     ok = True
-    truth, got, err = planted()
-    if mutate == "plant":
-        got = {**got, "q3": got["q3"] * 1.05}
-        err["q3"] = 0.05
-    for k in truth:
-        good = err[k] < 0.05
-        ok &= good
-        print(f"planted {k}: truth {truth[k]:g}, fit {got[k]:.5g}, relative error {err[k]:.2g} {'ok' if good else 'FAIL'}")
+    for model in (1, 2):
+        truth, got, err = planted(model)
+        if mutate == "plant":
+            got = {**got, "q3": got["q3"] * 1.05}
+            err["q3"] = 0.05
+        for k in truth:
+            good = err[k] < 0.05
+            ok &= good
+            print(f"R{model} planted {k}: truth {truth[k]:g}, fit {got[k]:.5g}, relative error {err[k]:.2g} {'ok' if good else 'FAIL'}")
     rows = ab_rows()
     if mutate == "stale":
-        rows[0]["abs_A"] *= 2
-    stored = read_fit()
-    refit = fit(rows)
-    for k in ("d", "k", "q3", "f0"):
-        good = abs(refit[k] - stored[k]) <= 1e-6 * max(1.0, abs(stored[k])) + 1e-6 * abs(stored[k])
-        ok &= good
-        print(f"stored {k} {stored[k]:.8g}, refit {refit[k]:.8g} {'ok' if good else 'FAIL'}")
-    res = test_bars(stored, mutate if mutate in ("swap", "phase", "dropB") else None)
-    for k, v in res.items():
-        print(f"bar {k}: {v[0]:.4g} against {v[1]:g} ({v[3][:80]}) {'ok' if v[2] else 'FAIL'}")
-        ok &= v[2]
+        next(r for r in rows if int(r["solution"]) in FIT_SOLS and float(r["D"]) >= DMIN)["abs_A"] *= 2
+    for model, fitter in ((1, fit), (2, fit2)):
+        stored = read_fit(model)
+        refit = fitter(rows)
+        for k in refit:
+            good = abs(refit[k] - stored[k]) <= 1e-6 * max(1.0, abs(stored[k]))
+            ok &= good
+            print(f"R{model} stored {k} {stored[k]:.8g}, refit {refit[k]:.8g} {'ok' if good else 'FAIL'}")
+        res = test_bars(stored, mutate if mutate in ("swap", "phase", "dropB") else None)
+        saved = {r["bar"]: float(r["value"]) for r in csv.DictReader(open(os.path.join(DATA, f"horizon_rule_test{'' if model == 1 else '2'}.csv")))}
+        for k, v in res.items():
+            good = abs(v[0] - saved[k]) <= 1e-9 * max(1.0, abs(saved[k]))
+            ok &= good
+            print(f"R{model} bar {k}: {v[0]:.4g} against the stored {saved[k]:.4g} ({'passes' if v[2] else 'fails'} its limit {v[1]:g}) {'ok' if good else 'FAIL'}")
+    ex = extrap_errors(mutate)
+    worst = (max(abs(e[2]) for e in ex), max(abs(e[3]) for e in ex), max(abs(e[4]) for e in ex))
+    good = worst[0] < 0.35 and worst[1] < 0.1 and worst[2] < 10.0
+    ok &= good
+    print(f"extrapolated features of solutions 3, 4, 5 from D <= 21 ({len(ex)} sets): worst |ln m3| {worst[0]:.2g}, |ln m1| {worst[1]:.2g}, |chi| {worst[2]:.2g} deg "
+          f"{'ok' if good else 'FAIL'}")
     print("check", "passed" if ok else "FAILED")
     return 0 if ok else 1
 
