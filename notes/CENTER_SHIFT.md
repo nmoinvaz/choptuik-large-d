@@ -5,7 +5,15 @@ Status words as in [AGENTS.md](../AGENTS.md). D = ∞ throughout. Code `solver/n
 command plain (exit 0) and with each `--mutate=` (exit 1); RAW is the folder `I1326-centershift-sprite/` of the
 raw-data repository.
 
-**Verdict.** XXX
+**Verdict.** The idea is right in the planted atom and is not established here. (1) In the atom the core alone gives the
+defect at every energy, on the levels and between them. (2) For the period law the same test is neither passed nor
+failed: held solves at four solution frequencies return the solved misses (size within 0.033, half phase within 0.003
+turn), but at six frequencies between solutions the fit has a resolution of about 0.5 in size and 0.1 turn, and the
+misses there (0.08 to 0.53; 0.001 to 0.114 turn) are inside it at 4 of 6, 5 of 6 miss the bar written before. (3) The
+miss is not one region's phase: the timing miss varies with the tail's factor, the size miss with the center's source.
+(4) The limit row, calculated from the center with nothing fitted, does not give the chain's bend: its Im T falls where
+the stored one rises, with the right size (1 to 6%). (5) The test field is of heat type after eliminating Q. *Numerical
+evidence* throughout; nothing here is derived except the atom's identity.
 
 ![The misses, solved and between the solutions, and the bend of the chain](../solver/newmath/center_shift.svg)
 
@@ -13,7 +21,7 @@ raw-data repository.
 |---|---|---|
 | 1 planted atom | the defect from the core alone, at any energy, equals the levels' defects to 2×10⁻⁷ and lies on the Ritz curve between them | *checked numerically*; the Gamma identity behind it *proved* (DLMF 13.14.33) |
 | 2 period law, on the solutions | both remainders are smooth in ω: cubic through the four nearest solutions misses by 1×10⁻⁷ turn and 3×10⁻⁶ in size (median) | *numerical evidence*; no test of a phase, see below |
-| 2 off the solutions | XXX | *numerical evidence* |
+| 2 off the solutions | controls pass (0.033, 0.003 turn); 6 midpoints: bar missed at 5, outside the planted-noise error at 2 | *numerical evidence*, inconclusive |
 | 3 where | the timing miss varies with the tail's factor, the size miss with the center's source | *numerical evidence*, from stored readings |
 | 4 chain | the limit row's bend is the mirror image of the measured one, size right to 1 to 6%, sign wrong | *numerical evidence*; not derived |
 | 5 light | after eliminating Q the test field is parabolic in the variables of `mode_field.py` | *checked symbolically* |
@@ -53,7 +61,42 @@ The test is off the list: at ω between two solutions g does not vanish, but g d
 amplitude K, both slowly varying in the shape variable ℓ. Their zero, ln|τ/K| and arg(−τ/K)/2π, is the pair of misses at
 that ω. At a solution it equals (q, h). At another ω it is the miss function continued, if the idea holds.
 
-XXX
+**Held solves.** `center_shift.py offrun` solves the ladder at J 150, M 17 with ω and A held, from the nearest stored
+state (n7, n8, n10, n11, n12), at 15 values of A (step 0.1) around the solved A at that ω, for the g of the first power
+past the series. `offfit` fits ln(g/tail) = ln(τ + K·exp(size + 2πi·half)) with ln τ and ln K straight lines in ℓ (8
+real numbers) over
+|ℓ − ℓ_sol| ≤ 0.25, 0.35 and 0.5, with and without the slopes. Its pair (ln|τ/K|, arg(−τ/K)/2π) at ℓ_sol(ω) is compared
+with the cubic through the four nearest solved pairs. The ± in the table is the spread over these fit choices, not an
+error bar. Bars written before the run: controls within 0.15 and 0.03 turn, midpoints within the larger
+of these and twice the worst control. The fit's misfit is 0.35 to 0.5 in ln g (rms), since g at one power carries the
+swing. Planted truth: g made from τ and K with the slopes of the real fit, the zero put at the solved pair, complex
+noise of 0.35 in ln g, the same A grid, 30 seeds (`offplant`; without noise the zero comes back to 10⁻³).
+
+| ω | | size miss | half-phase miss (turns) | spread over fits (size; turns) | planted 95% error (size; turns) |
+|---|---|---|---|---|---|
+| 5.8409 | solution 8 | −0.003 | −0.0022 | 0.011; 0.002 | |
+| 6.2622 | solution 10 | −0.033 | +0.0005 | 0.005; 0.002 | |
+| 6.4591 | solution 11 | −0.013 | +0.0013 | 0.005; 0.001 | |
+| 6.6483 | solution 12 | +0.012 | +0.0028 | 0.006; 0.001 | |
+| 5.7273 | between 7 and 8 | +0.078 | −0.0013 | 0.41; 0.067 | 0.50; 0.091 |
+| 5.9487 | between 8 and 9 | −0.221 | +0.0040 | 1.03; 0.113 | 0.52; 0.093 |
+| 6.1593 | between 9 and 10 | −0.300 | +0.0164 | 0.88; 0.103 | 0.52; 0.094 |
+| 6.3606 | between 10 and 11 | +0.091 | +0.0487 | 0.44; 0.119 | 0.51; 0.095 |
+| 6.5537 | between 11 and 12 | −0.207 | +0.1141 | 0.17; 0.023 | 0.50; 0.099 |
+| 6.7395 | between 12 and 13 | +0.529 | +0.0588 | 0.15; 0.109 | 0.45; 0.092 |
+
+At the four solutions the zero is pinned by the rows where g nearly vanishes, and the fit returns the solved pair. At
+the midpoints g has no zero, τ and K are extrapolated from the two flanks, and the error is that of the extrapolation.
+The bar was met at 1 of 6 midpoints. Two of the six are outside the planted-noise 95% error (6.5537 in half phase, 0.114
+against 0.099; 6.7395 in size, 0.529 against 0.452), by factors of 1.15 and 1.17. The solved pair changes by 0.13 in
+size and 0.012 turn from one solution to the next, so the test resolves a few solutions' worth of change, not less. The
+half-phase misses grow with ω (−0.001 at 5.73 to +0.114 at 6.55) as J 150 nears its floor: at ω of solution 15 (7.18)
+the same solves give |g/tail| of about e⁻⁹ over 1.5 units of A and no crossing, and are void (raw folder,
+`j150_too_low_omega15/`). So the off-solution continuation is consistent with a smooth curve through the solved misses
+to about 0.5 in size and 0.1 turn, not shown at the registered bar, and not refuted; a tighter test needs higher J and
+an average over powers that works above the crossing (the unmixed mean has no powers there: the late coefficients are
+smaller than e⁴). The first two passes (g only, J 150, 5 and 4 frequencies) gave the same controls and the same midpoint
+misses 11/12 and 12/13, and are kept in the raw folder.
 
 ## 3. Where the miss is picked up (item 3)
 
