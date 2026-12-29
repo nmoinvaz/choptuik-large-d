@@ -1373,9 +1373,9 @@ The fixed point now has 5 and 7 to 12 fraction words besides 4 and 6. `LADDER_WO
 fraction words and I integer words (`ladder/src/main.rs` lists the sizes). Above 6 words the cosines and sines of the
 harmonics come from series in big integers. The default output on solution 50 is byte for byte what it was.
 
-The sizes 5,8 and 6,8 have 8 integer words, for the first steps from a leap. `LADDER_DRAFT=1` writes such a state once
-a taken step is below the tolerance although the residual is not small enough. It is a start for a second solve, not a
-solution. F + I is at most 19, the largest `Big<N>` of multidouble 10.10.0.
+The sizes 5,8 and 6,8 pair few fraction words with 8 integer words, for the first steps from a leap. `LADDER_DRAFT=1`
+writes such a state once a taken step is below the tolerance although the residual is not small enough. It is a start
+for a second solve, not a solution. F + I is at most 19, the largest `Big<N>` of multidouble 10.10.0.
 
 The parts of a step are combined before they grow past 2¹⁸⁸, whatever the number of integer words, since that growth
 comes off the fraction words. More than 4 integer words serve only a large step. `check_ladder_limit.py` takes steps of
@@ -1386,12 +1386,17 @@ comes off the fraction words. More than 4 integer words serve only a large step.
 | solution | Δ | forecast | forecast off by | change with M 97 → 105 | with 20 more powers |
 |---|---|---|---|---|---|
 | 110 | 0.390708678795 | 0.390738 | +0.0075% | 2.1×10⁻⁹ | 3.3×10⁻²⁷ |
+| 125 | 0.369000341138 | 0.369055 | +0.0148% | 5.2×10⁻⁸ | 4.7×10⁻²⁹ |
 
-The forecast is `data/ladder_inf_beyond.csv`, stored before the solve. The changes are one step each, not bounds. The
-phase of the center gives the number 110.002, so it is solution 110. The solve took 16,000 s and its two checks 19,200 s
-on 4 threads of an Apple M5 Pro, with 6 fraction words, 4 integer words and at most 6.8 GB.
+The forecast is `data/ladder_inf_beyond.csv`, stored before the solves. The changes are one step each, not bounds. The
+phase of the center gives the numbers 110.002 and 125.004. On an Apple M5 Pro:
 
-### How many words
+| solution | words F,I | first solve | its two checks | peak memory |
+|---|---|---|---|---|
+| 110 | 6,4 | 16,000 s, 4 threads | 19,200 s, 4 threads | 6.8 GB |
+| 125 | 7,4 | 22,400 s, 4 threads | 19,800 s, 8 threads | 8.4 GB |
+
+### How many fraction words
 
 The size of one Newton step is the error of the state it starts from, or of its own sums if those keep fewer words. So
 the rounding floor of F fraction words is read from a state solved with at least F words. It is 10^(d − 19.27F), where d
@@ -1418,6 +1423,29 @@ git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-
 cd solver/inner_conv
 python3 ladder_climb.py floor ../../../choptuik-large-d-raw2/I1326-k500-mm5/floor/floor{75,100}.log
 ```
+
+### How many integer words
+
+The first two steps of a solve from a leap are equal and large, and the steps fall from the third. A part of a step must
+stay below 2^(64 I − 24) for I integer words, or the solve stops with `too large for`.
+
+| solution | words F,I | size of the first step | second step |
+|---|---|---|---|
+| 110 | 6,4 | 4.7×10⁴² | passed |
+| 125 | 7,4 | 4.5×10⁴⁹ | passed |
+| 150 | 8,5 | 1.8×10⁶⁹ | stopped, a part reached 4.4×10⁸⁹ |
+
+The sizes are on the `it 0` lines of `x110.txt.log`, `x125.txt.log` and `x150_8_5.txt.log` in I1326-k500-mm5 of the
+second raw-data repository. The last two openings differ by 0.78 decades per solution, and the part that stopped 150 lay
+20 decades above its step. Extrapolated that way:
+
+| solution | parts up to about | integer words | they take | planned words F,I |
+|---|---|---|---|---|
+| 175 | 10¹⁰⁹ | 7 | 10¹²⁷ | 9,7 |
+| 200 | 10¹²⁹ | 8 | 10¹⁴⁶ | 10,8 |
+
+This is an extrapolation from three openings and one overflow, not a measurement at 175 or 200. The run of 150 that
+follows uses 8,6, and takes one more integer word if it stops the same way.
 
 ## Scripts, data and controls
 
@@ -1473,6 +1501,7 @@ only when the integer words overflow. The solutions from 68 on need 5 or 6, so `
 | ladder_law_held.csv | `ladder_law_tail.py held DIR W J A1,A2 --exe=FILE` |
 | ladder_law_centers.csv | `ladder_law.py centers DIR` |
 | ladder_inf_high.csv | `ladder_climb.py high OUT LOG` with the states and the log of `I1326-k500-mm5/s110` in the second raw-data repository |
+| ladder_inf_high.csv | `ladder_climb.py high OUT LOG ...` with the states and chain logs of I1326-k500-mm5 in the second raw-data repository, unpacked into OUT |
 | ladder_inf_high_floor.csv | `ladder_climb.py floor LOG ...` with the floor logs of I1326-k500-mm5 in the second raw-data repository |
 | ladder_law_forecast.csv | `ladder_law.py forecast --write` |
 | ladder_law_far_forecast.csv | `ladder_law.py far --write` |
