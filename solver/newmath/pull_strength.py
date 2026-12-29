@@ -11,7 +11,10 @@ in the powers of v (no matrix), so the terms can be switched one at a time; the 
     pull_strength.py slope STATE... [--J= --M=] [--csv=FILE]        a1 of the first pair and its terms, one row per state and term; pull_strength_terms.csv is written by
                                                                     `pull_strength.py slope STATEDIR/n2.txt ... --J=80 --M=21 --csv=pull_strength_terms.csv`
     pull_strength.py check STATE [--J= --M=] [--mutate=drop|recur|psi]   the recursion against dot_slope.py's matrix, the terms' sum against F_e and against a1; exit 1 when one fails
-STATE is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
+    pull_strength.py switch SOL D STATE --reaction=DIR [--switch=none|lop_off|lop_dw --start=solved|test|RATE --J= --M= --csv= --mutate=sign]
+                                                                    the first pair at finite D with mode_reaction.py's terms switched off; DIR is a checkout of wip/i1326-reaction,
+                                                                    STATE a finite-D state (I1326-ninth-mm5/newton/nodes of choptuik-large-d-raw)
+STATE of slope and check is nK.txt at D = infinity (I1326-slopeproof-sprite/states of the raw-data repository choptuik-large-d-raw2; I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
 import csv
 import os
 import re
@@ -27,6 +30,7 @@ sys.argv = sys.argv[:1]
 import dot_slope as D  # noqa: E402
 
 sys.argv = _argv
+STEP = 0.0625
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OPT = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 MUT = OPT.get("mutate", "")
@@ -307,6 +311,81 @@ def run_slope():
         say(f"  [{time.time() - t:.0f} s]")
 
 
+ONLY = {"none": "", "lop_off": "lop", "lop_dw": "pz,f1,ze"}           # the names of mode_reaction.py's terms that are switched off
+
+
+def reaction():
+    """mode_reaction.py of branch wip/i1326-reaction, from the checkout or extract given by --reaction=DIR"""
+    sys.path.insert(0, os.path.join(os.path.abspath(OPT["reaction"]), "solver", "newmath"))
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import mode_reaction
+    sys.argv = argv
+    return mode_reaction
+
+
+def chord_root(rx, z, scale, tol=1e-7, it=14, h=1e-5):
+    """mode_reaction.py's inverse iteration with N' formed once, at the start"""
+    import scipy.linalg as sl
+    N = rx.parts(z, scale)["N"]
+    d = (rx.parts(z + h, scale)["N"] - rx.parts(z - h, scale)["N"]) / (2 * h)
+    x = np.random.default_rng(0).standard_normal(N.shape[0]) + 0j
+    x /= np.linalg.norm(x)
+    for k in range(1, it + 1):
+        y = sl.lu_solve(sl.lu_factor(N, check_finite=False), d @ x, check_finite=False)
+        step = -np.vdot(x, x) / np.vdot(x, y)
+        z, x = z + step, y / np.linalg.norm(y)
+        if abs(step) < tol or k == it:
+            break
+        N = rx.parts(z, scale)["N"]
+    return z, k, abs(step)
+
+
+SHEAD = ["solution", "D", "J", "M", "s", "switch", "mutate", "start", "scale", "rate_Re", "rate_Im", "sq", "solved_sq", "iterations", "last_step", "off_prediction"]
+
+
+def solved_sq(R, sol, Dstr):
+    r = [r for r in D.read("chain_finite_pairs.csv") if int(r["solution"]) == sol and abs(float(r["D"]) - float(Dstr)) < 1e-9]
+    r = min(r, key=lambda r: float(r["known_modes_off_by"]))
+    return float(r["sq"]), complex(float(r["L1_Re"]) - 2, abs(float(r["L1_Im"])))
+
+
+def switch():
+    """the first pair of one finite-D state with the switches of mode_reaction.py: followed in the scale of the reaction from the test field (--start=test), or found at
+    scale 1 from the solved value (--start=solved)"""
+    R = reaction()
+    sol, Dstr, path = int(ARGS[1]), ARGS[2], ARGS[3]
+    J, M = int(OPT.get("J", 60)), int(OPT.get("M", 17))
+    name, start = OPT.get("switch", "none"), OPT.get("start", "solved")
+    R.OFF, R.MUT = set(ONLY[name].split(",")), MUT or None
+    rx = R.RX(path, J, M, D=Dstr)
+    want, z_solved = solved_sq(R, sol, Dstr)
+    out = OPT.get("csv", "pull_strength_switch.csv")
+    new = not os.path.exists(out)
+    steps = [1.0] if start != "test" else [i * STEP for i in range(int(round(1 / STEP)) + 1)]
+    seen = []
+    with open(out, "a", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        if new:
+            w.writerow(SHEAD)
+        for sc in steps:
+            t = time.time()
+            if start == "solved":
+                guess = z_solved
+            elif start != "test":
+                guess = complex(start) - 2                         # --start=2.17+0.16j, a rate from a smaller block
+            elif not seen:
+                guess = R.stack_start(sol, float(Dstr))[0]
+            else:
+                guess = seen[-1] if len(seen) < 2 else 2 * seen[-1] - seen[-2]
+            z, its, last = chord_root(rx, guess, sc)
+            seen.append(z)
+            sq = z.imag ** 2                                       # a real root has no sq here: its partner is not searched for
+            w.writerow([sol, Dstr, J, M, rx.s, name, MUT, start, sc, f"{z.real + 2:.9f}", f"{z.imag:.9f}", f"{sq:.6f}", f"{want:.6f}", its, f"{last:.1e}", f"{abs(z - guess):.2e}"])
+            fh.flush()
+            say(f"solution {sol} D {Dstr} J {J} M {M} {name} scale {sc:.4f}: rate {z.real + 2:.7f} {z.imag:+.7f}i sq {sq:.6f} (solved {want:.6f}); {its} iterations, last {last:.0e}, "
+                f"{abs(z - guess):.1e} off the prediction [{time.time() - t:.0f} s]")
+
+
 def check():
     J, M = int(OPT.get("J", 40)), int(OPT.get("M", 13))
     bad = 0
@@ -346,6 +425,8 @@ if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     if cmd == "slope":
         run_slope()
+    elif cmd == "switch":
+        switch()
     elif cmd == "check":
         sys.exit(1 if check() else 0)
     else:
