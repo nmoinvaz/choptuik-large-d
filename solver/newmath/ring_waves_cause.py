@@ -95,7 +95,7 @@ class VBg(rw.Bg):
 def terms(g, bg, Hs, W, P, tau, p=0):
     """the integrands and the flux of the energy identity for the (complex, as columns re, im) fields W, P (N, B) of the grid g at tau:
     returns the integrals of the terms (vol, dc_t, dc_x, da_t, da_x, transport, and the energy E), the flux, the densities over x and c(1).  The energy is weighted by x^p;
-    the terms of the identity carry the weight, the transport term -p x^(p-1) F(x) is added (F = -x e + c^2 x^n Pi W_x is the flux density), the flux through x = 1 is F(1).  A string weight (`one`, `xn`) does not vanish at the inner edge, so its energy also has the term -u F at x_min (key `inner`)"""
+    the terms of the identity carry the weight, the transport term -p x^(p-1) F(x) is added (F = -x e + c^2 x^n Pi W_x is the flux density), the flux through x = 1 is F(1).  The energy does not vanish at the inner edge x_min, so every weight also has the term -u F at x_min (key `inner`)"""
     x, n = g.x, g.n; c, dct, dcx, a2, dat, dax = bg.fields(Hs, tau); Wx = (g.D1 @ W) / x[:, None]; q = (a2 * g.Lam / x ** 2)[:, None]
     G = 0.5 * (P ** 2 + Wx ** 2 + q * W ** 2).sum(1); xn = x ** n
     w2 = 0.5 * xn / x ** 2 * c * g.Lam * (W ** 2).sum(1)
@@ -115,7 +115,7 @@ def terms(g, bg, Hs, W, P, tau, p=0):
         if mutate == "noflux": flux = 0.0
         if mutate == "signflux": flux = -flux
         return I, flux, dens, c[-1]
-    I = {k: float(simpson(v * x ** (p + 1), x=g.xi)) for k, v in dens.items()}
+    I = {k: float(simpson(v * x ** (p + 1), x=g.xi)) for k, v in dens.items()}; I["inner"] = 0.0 if mutate == "noinner" else -float(x[0] ** p * Fd[0])
     flux = float(Fd[-1])
     if mutate == "noflux": flux = 0.0
     if mutate == "signflux": flux = -flux
@@ -183,18 +183,19 @@ def identity():
     Fd = -x * e + c ** 2 * x ** n * P * sp.diff(W, x)
     pieces = dict(dct=sp.diff(c, t), dcx=x * sp.diff(c, x), cc=c, de1=sp.diff(e / c, t), de2=sp.diff(e * x ** -n / c, t), de=sp.diff(e, t), vol=x ** n * (n - 1) * c * G, dc=x ** n * Dr(c) * G, da=sp.Rational(1, 2) * x ** (n - 2) * c * Lam * Dr(a2) * W ** 2, extra=x ** n * c * P * S, F=Fd, e=e)
     u, wt = np.polynomial.legendre.leggauss(80); xq = 0.5 * (u + 1); wq = 0.5 * wt; bad = 0; fn = {k: sp.lambdify((t, x), v, "numpy") for k, v in pieces.items()}
+    x0 = 0.05; xs = x0 + (1 - x0) * xq; ws = (1 - x0) * wq
     for tv in (0.3, 1.1):
         for p in (0, 1, 2):
-            wx = xq ** p; I = {k: float((f(tv, xq) * wx * wq).sum()) for k, f in fn.items() if k != "F"}; flux = float(fn["F"](tv, 1.0)); tr = float((-p * xq ** (p - 1.0) * fn["F"](tv, xq) * wq).sum()) if p else 0.0
+            wx = xs ** p; I = {k: float((f(tv, xs) * wx * ws).sum()) for k, f in fn.items() if k != "F"}; flux = float(fn["F"](tv, 1.0)); tr = float((-p * xs ** (p - 1.0) * fn["F"](tv, xs) * ws).sum()) if p else 0.0
+            inner = 0.0 if mutate == "noinner" else -float(x0 ** p * fn["F"](tv, x0))
             if mutate == "novol": I["vol"] = 0.0
             if mutate == "nodc": I["dc"] = 0.0
             if mutate == "noda": I["da"] = 0.0
             if mutate == "noflux": flux = 0.0
             if mutate == "signflux": flux = -flux
             if mutate == "notrans": tr = 0.0
-            miss = abs(I["de"] - (I["vol"] + I["dc"] + I["da"] + tr + flux + I["extra"])) / abs(I["de"]); ok = miss <= 1e-9; bad += not ok
-            rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv} p {p}: dE/dtau {I['de']:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} transport {tr:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
-    x0 = 0.05; xs = x0 + (1 - x0) * xq; ws = (1 - x0) * wq
+            miss = abs(I["de"] - (I["vol"] + I["dc"] + I["da"] + tr + flux + inner + I["extra"])) / abs(I["de"]); ok = miss <= 1e-9; bad += not ok
+            rw.say(f"  [{'ok' if ok else 'FAIL'}] tau {tv} p {p}: dE/dtau {I['de']:+.8e}, terms {I['vol']:+.4e} {I['dc']:+.4e} {I['da']:+.4e} transport {tr:+.4e} inner {inner:+.4e} flux {flux:+.4e} residual {I['extra']:+.4e}; relative miss {miss:.1e} (bar 1e-9)")
     for tv in (0.3, 1.1):
         for name, key in (("one", "de1"), ("xn", "de2")):
             cn, dct, dcx = fn["cc"](tv, xs), fn["dct"](tv, xs), fn["dcx"](tv, xs); uu, ux, ut = ulike(name, xs, float(n), cn, dct, dcx); F = fn["F"](tv, xs)
