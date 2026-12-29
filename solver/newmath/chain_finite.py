@@ -313,11 +313,82 @@ def plant(models=ROUND1):
     return int(bad > 0)
 
 
+# ---- item 1: does each rate end at its D = infinity value with one power of 1/n? ---------------------------------------------------------------
+POWERS = os.path.join(HERE, "chain_finite_powers.csv")
+RESBAR = 1e-4
+
+
+def series_fit(e, y, P):
+    import la
+    A = np.array([[x ** p for p in range(1, P + 1)] for x in e])
+    c = la.lstsq(A, y, cov=False).x
+    return c, float(np.abs(A @ c - y).max())
+
+
+def powers(rows):
+    """per dot (and omega) the finite-D points r(e) - r_inf, e = 1/n: a_1 from fits of 3 and of 4 terms (e, e^2, ...), their spread as the quoted size of a_1 (a
+    spread over two fit orders: no bound), the residual of the 4-term fit, the largest n, n (r - r_inf) there, and the local power between the two largest n"""
+    out = []
+    keys = sorted({(r["solution"], r["m"]) for r in rows})
+    for k, m in keys:
+        pts = [r for r in rows if r["solution"] == k and r["m"] == m]
+        inf = [r for r in pts if r["D"] == "inf"][0]
+        fin = sorted([r for r in pts if r["D"] != "inf"], key=lambda r: -r["n"])
+        e = np.array([1 / r["n"] for r in fin])
+        for comp in ("Re", "Im", "omega"):
+            if (m == 0 and comp == "Im") or (m > 0 and comp == "omega"): continue
+            y = np.array([r[comp] - inf[comp] for r in fin])
+            c4, res4 = series_fit(e, y, 4); c3, res3 = series_fit(e, y, 3)
+            p = math.log(abs(y[0] / y[1])) / math.log(e[0] / e[1])
+            out.append(dict(solution=k, m=m, comp=comp, points=len(fin), n_max=fin[0]["n"], n_dr=fin[0]["n"] * y[0], p_local=p, a1_4=c4[0], a1_3=c3[0],
+                            a1_spread=abs(c4[0] - c3[0]), a2_4=c4[1], resid4=res4))
+    return out
+
+
+def check():
+    rows = [dict(r) for r in load()]
+    if MUT == "swap":
+        i = [j for j, r in enumerate(rows) if r["solution"] == 5 and r["D"] == "256.97"]
+        a, b = [j for j in i if rows[j]["m"] in (2, 3)]
+        for f in ("Re", "Im"): rows[a][f], rows[b][f] = rows[b][f], rows[a][f]
+    bad = 0
+    # planted: r - r_inf = 2.5 e - 300 e^2 + 4000 e^3 on the real design, must give a_1 = 2.5 to 1e-2 and a local power near 1
+    plant = []
+    for r in load():
+        r = dict(r)
+        e = 0.0 if r["D"] == "inf" else 1 / r["n"]
+        for f in ("Re", "Im", "omega"): r[f] = 7.0 + (2.5 * e - 300 * e * e + 4000 * e ** 3 if r["D"] != "inf" else 0.0)
+        plant.append(r)
+    for d in powers(plant):
+        if abs(d["a1_4"] - 2.5) > 1e-2 or abs(d["p_local"] - 1) > 0.3:
+            bad += 1; print("planted power lost", d["solution"], d["m"], d["comp"], d["a1_4"], d["p_local"])
+    ps = powers(rows)
+    worst = max(ps, key=lambda d: d["resid4"])
+    print(f"planted power series recovered: {'no' if bad else 'yes'}; real data {len(ps)} series, worst 4-term residual {worst['resid4']:.2e} (k {worst['solution']}, m {worst['m']}, {worst['comp']}), bar {RESBAR:.0e}")
+    if worst["resid4"] > RESBAR: bad += 1
+    return int(bad > 0)
+
+
+def write_powers():
+    ps = powers(load())
+    with open(POWERS, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["solution", "m", "component", "points", "n_max", "n_times_dr_at_n_max", "local_power", "a1_4terms", "a1_3terms", "a1_spread", "a2_4terms", "resid_4terms"])
+        for d in ps:
+            w.writerow([d["solution"], d["m"], d["comp"], d["points"], f"{d['n_max']:.1f}", f"{d['n_dr']:.4f}", f"{d['p_local']:.3f}", f"{d['a1_4']:.4f}", f"{d['a1_3']:.4f}",
+                        f"{d['a1_spread']:.4f}", f"{d['a2_4']:.1f}", f"{d['resid4']:.2e}"])
+    print("wrote", POWERS, len(ps), "series")
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     sys.path.insert(0, os.path.join(HERE, "..", "proof"))
     if cmd == "compare":
         compare(os.path.join(HERE, "chain_finite_compare.csv") if not MUT else None); sys.exit(0)
+    if cmd == "powers":
+        write_powers(); sys.exit(0)
+    if cmd == "check":
+        sys.exit(check())
     if cmd == "plant":
         sys.exit(plant(ROUND1) or plant(ROUND2))
     if cmd == "compare2":
