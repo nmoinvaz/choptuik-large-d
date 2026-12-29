@@ -11,13 +11,17 @@ solver/inner_conv/mode_shift_check.py.
     check_leanshift.py converse [--mutate=drift|metric]   the error equations, from a start that does not solve E = 0
     check_leanshift.py volterra [--mutate=weight|index]   the coefficient recursion of `Series.volterra` against the
                                                           exact solution of e^2 x' = M x + r (e = 2, M and r constant)
+    check_leanshift.py ode0 [--mutate=sign]               the kernel psi of `ode0` (smooth functions of tau, sigma = s^2)
+                                                          solves the pair at s = 0 for a generic phi
+    check_leanshift.py conv [--mutate=Q]                  `coeff_bound`: the recursion with coefficients A q^i stays
+                                                          under K Q^n, Q = max 1 (max q (3 c0 A)); the mutant drops 3 c0 A
 """
 import sys
 
 import sympy as sp
 
 mutate = next((v[9:] for v in sys.argv[1:] if v.startswith("--mutate=")), None)
-assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric", "weight", "index")
+assert mutate in (None, "sign", "gauge", "coef", "rate", "drift", "metric", "weight", "index", "Q")
 s, t = sp.symbols("s t"); N = 5; sg = sp.Rational(1, 4); lam = 3
 
 
@@ -62,7 +66,7 @@ def zero(e, what):
 
 
 ok = True
-if "converse" not in sys.argv[1:] and "volterra" not in sys.argv[1:]:
+if "converse" not in sys.argv[1:] and "volterra" not in sys.argv[1:] and "ode0" not in sys.argv[1:] and "conv" not in sys.argv[1:]:
     u = cont(t ** -lam, lambda u: D(D(u))); f = D(u)
     a0 = sp.integrate(-sg * sp.expand(kap.coeff(s, 0) * f.coeff(s, 0)), t)
     last = 0 if mutate == "gauge" else 1
@@ -77,6 +81,26 @@ if "converse" not in sys.argv[1:] and "volterra" not in sys.argv[1:]:
         bad = [n for n in range(N) if sp.simplify(sp.expand(e).coeff(s, n) * t ** (pw + 2 * n)).has(t)]
         print(f"  [{'ok' if not bad else 'FAIL'}] {nm} is homogeneous of degree -{pw}: the s^n coefficient is a multiple of t^-{pw}-2n" + (f", not at n = {bad}" if bad else ""))
         ok &= not bad
+elif "ode0" in sys.argv[1:]:
+    tau, A_, B_, sv = sp.symbols("tau A B s"); al = 1 + tau ** 2; ph = sp.Function("phi")(tau); k = sp.diff(ph, tau)
+    Em, Ep = sp.exp(-sv * ph), sp.exp(sv * ph)
+    f = (A_ * Em + B_ * Ep) / 2; a = sv * (A_ * Em + (1 if mutate == "sign" else -1) * B_ * Ep) / 2
+    for nm, e in (("alpha (f' + k a) = 0", al * (sp.diff(f, tau) + k * a)), ("alpha (a' + sigma k f) = 0", al * (sp.diff(a, tau) + sv ** 2 * k * f))):
+        z = sp.simplify(e) == 0
+        print(f"  [{'ok' if z else 'FAIL'}] {nm}"); ok &= z
+elif "conv" in sys.argv[1:]:
+    from fractions import Fraction as Fr
+    A0, q, K, c0 = Fr(10), Fr(2), Fr(1), Fr(1)
+    Q = max(Fr(1), q) if mutate == "Q" else max(Fr(1), q, 3 * c0 * A0)
+    # worst case: every coefficient of M and r is exactly A q^i, e = 1, so w_n = 1 / (n + 1)
+    mc = lambda i: A0 * q ** i
+    X, Y = [K], [K]
+    for n in range(60):
+        sx = sum(mc(i) * X[n - i] + mc(i) * Y[n - i] for i in range(n + 1)) + mc(n)
+        X.append(sx / (n + 1)); Y.append(sx / (n + 1))
+    bad = [n for n in range(61) if X[n] > K * Q ** n]
+    print(f"  [{'ok' if not bad else 'FAIL'}] every coefficient of the recursion is at most K Q^n, Q = {Q}" + (f", not at n = {bad[:5]}" if bad else ""))
+    ok &= not bad
 elif "volterra" in sys.argv[1:]:
     from fractions import Fraction as Fr
     e2 = Fr(4); M = [[Fr(1), Fr(2)], [Fr(-3), Fr(5, 2)]]; r = [Fr(1, 3), Fr(-2)]; x0 = [Fr(1), Fr(-1, 2)]
