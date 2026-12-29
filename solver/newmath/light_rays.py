@@ -24,7 +24,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 MUT = kw.get("mutate")
-assert MUT in (None, "sign", "shift", "jac", "r"), MUT
+assert MUT in (None, "sign", "shift", "jac", "r", "k"), MUT
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 
 
@@ -61,6 +61,22 @@ class Schwarzschild(Bg):
         return a, ax, axx, al, alx, alxx
 
 
+class Planted(Bg):
+    """a self-similar-frame background (sh = 1) built to hold a bounded ray at x0: a = 1, c = alpha with alpha(x0) = alpha0, alpha_x(x0) chosen so that
+    x' = pi' = 0 there, alpha_xx = k.  Constant in tau; the period is whatever the caller takes."""
+    sh = 1
+    XLO = 0.002
+
+    def __init__(s, x0=0.6, al0=0.9, k=-3.0):
+        s.x0, s.al0, s.k = x0, al0, k; s.n, s.Delta = 0.0, 1.0
+        sg = -x0 / al0; y = sg / np.sqrt(1 - sg ** 2); s.pi0 = y / x0; S = np.sqrt(s.pi0 ** 2 + 1 / x0 ** 2)
+        s.al1 = (-s.pi0 + al0 / (x0 ** 3 * S)) / S
+
+    def eval(s, tau, x):
+        u = x - s.x0; one = np.ones_like(x)
+        return one, 0 * one, 0 * one, s.al0 + s.al1 * u + s.k * u ** 2 / 2, s.al1 + s.k * u, s.k * one
+
+
 class TestBg(Bg):
     """analytic functions with nothing special about them, for the checks of `derive`"""
     sh = 1
@@ -70,6 +86,46 @@ class TestBg(Bg):
         al = 0.6 + 0.3 * x ** 2 + 0.05 * np.cos(2 * tau) * x ** 3; alx = 0.6 * x + 0.15 * np.cos(2 * tau) * x ** 2
         alxx = 0.6 + 0.3 * np.cos(2 * tau) * x
         return a, ax, axx, al, alx, alxx
+
+
+class State(Bg):
+    """a and c = alpha / a of a stored echoing state: Chebyshev in u = 1 - 2 x^2 at the nodes of `mode_wave_grid.py sample`, Fourier in tau (period
+    Delta = 2 pi / omega, only even harmonics), with c_x and c_xx from the background's own equation x c_x = (n - 1) c (a^2 - 1) and a_x, a_xx
+    from the interpolant.  The domain is x in (XLO, 1]: the light cone x = 1 is the edge of what a state holds."""
+    sh = 1
+    XLO = 0.002
+
+    def __init__(s, path, Nq=None):
+        from numpy.polynomial import chebyshev as C
+        z = np.load(path); F, om, n = z["F"], float(z["om"]), float(z["n"]); s.om, s.n, s.Delta = om, n, 2 * np.pi / om
+        Nq1, N = F.shape[1], F.shape[2]; u = np.cos(np.pi * np.arange(Nq1) / (Nq1 - 1))        # u = 1 - 2 q at the nodes q = (1 - u) / 2
+        V = C.chebvander(u, Nq1 - 1)
+        s.k = np.arange(N // 2 + 1); s.w = np.where((s.k == 0) | (s.k == N // 2), 1.0, 2.0)
+        s.half = float(np.abs(F[2:4] - np.roll(F[2:4], N // 2, axis=-1)).max())                   # period Delta / 2 holds when 0
+        fk = np.fft.rfft(F[2:4], axis=-1) / N                                                       # (2, Nq+1, N/2+1)
+        s.Ck = np.stack([np.linalg.solve(V, fk[i]) for i in range(2)])                              # (2, Nq+1 coefficients, k)
+        keep = (np.abs(s.Ck).max((0, 1)) > 1e-18) & (s.k % 2 == 0); s.keep = keep; s.Ck = s.Ck[:, :, keep]; s.kk = s.k[keep]; s.ww = s.w[keep]
+        s.C = C
+
+    def coef(s, tau):
+        e = s.ww * np.exp(1j * s.om * s.kk * tau); return np.einsum("imk,k->im", s.Ck, e).real
+
+    def eval(s, tau, x):
+        C = s.C; x = np.asarray(x, float); cf = s.coef(tau); u = 1 - 2 * x ** 2
+        def dq(c):                                              # d/dq = -2 d/du
+            return -2 * C.chebder(c)
+        a_, c_ = cf[0], cf[1]
+        a = C.chebval(u, a_); aq = C.chebval(u, dq(a_)); aqq = C.chebval(u, dq(dq(a_))); c = C.chebval(u, c_)
+        ax = 2 * x * aq; axx = 2 * aq + 4 * x ** 2 * aqq
+        k = s.n - 1; cx = c * k * (a ** 2 - 1) / x
+        cxx = cx * k * (a ** 2 - 1) / x + c * k * (2 * a * ax / x - (a ** 2 - 1) / x ** 2)
+        al = a * c; alx = ax * c + a * cx; alxx = axx * c + 2 * ax * cx + a * cxx
+        return a, ax, axx, al, alx, alxx
+
+    def spectral_cx_miss(s, tau, xs):
+        """relative miss of the interpolant's x c_x against (n - 1) c (a^2 - 1) at tau"""
+        C = s.C; cf = s.coef(tau); u = 1 - 2 * xs ** 2; a = C.chebval(u, cf[0]); c = C.chebval(u, cf[1]); cq = -2 * C.chebval(u, C.chebder(cf[1]))
+        lhs = xs * 2 * xs * cq; rhs = (s.n - 1) * c * (a ** 2 - 1); return np.abs(lhs - rhs) / (np.abs(rhs) + 1e-3)
 
 
 # ---------------------------------------------------------------------------------------------- the flow
@@ -93,13 +149,23 @@ def field(bg, tau, x, pi):
     return X, P, Ph, J
 
 
+def field_y(bg, tau, x, y):
+    """the same flow in (x, y = x pi) = (x, r p_r / L), smooth at the center where pi blows up: x', y', phi' and d(x', y')/d(x, y)"""
+    pi = y / x; X, P, Ph, J = field(bg, tau, x, pi)
+    Yd = pi * X + x * P
+    A = np.stack([np.stack([J[0, 0], J[0, 1]]), np.stack([pi * J[0, 0] + P + x * J[1, 0], X + pi * J[0, 1] + x * J[1, 1]])])
+    one, zero = np.ones_like(x), np.zeros_like(x)
+    N = np.stack([np.stack([one, zero]), np.stack([-y / x ** 2, 1 / x])])
+    return X, Yd, Ph, np.einsum("ijb,jkb->ikb", A, N)
+
+
 def rk4(bg, tau0, T, z, nsteps, xlim=None, record=0):
     """z (2, B) from tau0 over T in nsteps of RK4 with the variational matrix and the angle.  Returns zT, Phi (2, 2, B), angle, alive, and
     the path z(tau) at `record` equally spaced times when asked.  A ray that leaves xlim = (lo, hi) is frozen at the edge, alive False."""
     B = z.shape[1]; z = z.copy(); Phi = np.zeros((2, 2, B)); Phi[0, 0] = Phi[1, 1] = 1; ang = np.zeros(B); alive = np.ones(B, bool)
     h = T / nsteps; path = []; tp = []; tleave = np.full(B, np.nan)
     def f(t, z, Phi):
-        X, P, Ph, J = field(bg, t, z[0], z[1]); return np.stack([X, P]), np.einsum("ijb,jkb->ikb", J, Phi), Ph
+        X, P, Ph, J = field_y(bg, t, z[0], z[1]); return np.stack([X, P]), np.einsum("ijb,jkb->ikb", J, Phi), Ph
     for k in range(nsteps):
         if record and k % max(1, nsteps // record) == 0: path.append(z.copy()); tp.append(tau0 + k * h)
         t = tau0 + k * h
@@ -120,7 +186,7 @@ def flow_ivp(bg, tau0, T, z0, rtol=1e-13, atol=1e-14):
     """one ray with DOP853: (z(T), Phi, angle)"""
     from scipy.integrate import solve_ivp
     def f(t, y):
-        X, P, Ph, J = field(bg, t, y[0:1], y[1:2]); Phi = y[3:].reshape(2, 2); dPhi = J[:, :, 0] @ Phi
+        X, P, Ph, J = field_y(bg, t, y[0:1], y[1:2]); Phi = y[3:].reshape(2, 2); dPhi = J[:, :, 0] @ Phi
         return np.concatenate([X, P, Ph, dPhi.ravel()])
     y0 = np.concatenate([z0, [0.0], np.eye(2).ravel()])
     r = solve_ivp(f, (tau0, tau0 + T), y0, method="DOP853", rtol=rtol, atol=atol)
@@ -144,9 +210,9 @@ def orbit_numbers(Phi, ang, T):
 
 
 def newton_scan(bg, tau0, T, x_grid, s_grid, nsteps=400, xlim=None, iters=40, mult=1):
-    """Newton from a grid of starts (x, pi = a s / (x sqrt(1 - s^2))) for P^mult(z) = z.  Returns the converged points and the best residual of the others"""
+    """Newton from a grid of starts (x, y = a s / sqrt(1 - s^2)) for P^mult(z) = z, z = (x, y = x pi).  Returns the converged points and the best residual of the others"""
     X, Sg = np.meshgrid(x_grid, s_grid); X, Sg = X.ravel(), Sg.ravel()
-    a0 = bg.eval(tau0, X)[0]; z = np.stack([X, a0 * Sg / (X * np.sqrt(1 - Sg ** 2))])
+    a0 = bg.eval(tau0, X)[0]; z = np.stack([X, a0 * Sg / np.sqrt(1 - Sg ** 2)])
     def P(z):
         Phi = None; zz = z; ang = 0; tot = np.eye(2)[:, :, None] * np.ones(z.shape[1])
         al = np.ones(z.shape[1], bool)
@@ -158,7 +224,7 @@ def newton_scan(bg, tau0, T, x_grid, s_grid, nsteps=400, xlim=None, iters=40, mu
         A = Phi - np.eye(2)[:, :, None]; det = A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0]
         det = np.where(np.abs(det) < 1e-14, 1e-14, det)
         dz = np.stack([-(A[1, 1] * r[0] - A[0, 1] * r[1]) / det, -(-A[1, 0] * r[0] + A[0, 0] * r[1]) / det])
-        lim = np.minimum(1.0, 0.25 * (1 + np.abs(z)) / np.maximum(np.abs(dz), 1e-300))
+        lim = np.minimum(1.0, 0.25 * (0.2 + np.abs(z)) / np.maximum(np.abs(dz), 1e-300))
         newz = z + lim * dz; newz[0] = np.maximum(newz[0], 1e-3)
         zT2, Phi2, ang2, alive2 = P(newz); r2 = zT2 - newz; nr2 = np.abs(r2).max(0); nr2[~alive2] = np.inf
         ok = nr2 < nr
@@ -225,6 +291,11 @@ def cmd_derive():
     for j, (dx, dp) in enumerate([(e, 0), (0, e)]):
         X2, P2, _, _ = field(bg, t0, z[0] + dx, z[1] + dp); X1, P1, _, _ = field(bg, t0, z[0] - dx, z[1] - dp)
         err = max(err, np.abs((X2 - X1) / (2 * e) - J[0, j]).max(), np.abs((P2 - P1) / (2 * e) - J[1, j]).max())
+    Xy, Yy, _, Jy = field_y(bg, t0, z[0], z[1]); erry = 0.0
+    for j, (dx, dp) in enumerate([(e, 0), (0, e)]):
+        X2, Y2, _, _ = field_y(bg, t0, z[0] + dx, z[1] + dp); X1, Y1, _, _ = field_y(bg, t0, z[0] - dx, z[1] - dp)
+        erry = max(erry, np.abs((X2 - X1) / (2 * e) - Jy[0, j]).max(), np.abs((Y2 - Y1) / (2 * e) - Jy[1, j]).max())
+    err = max(err, erry)
     sym = np.abs(J[0, 0] + J[1, 1]).max()
     check("Jacobian", err < 1e-7 and sym < 1e-12, f"against central differences {err:.2e}; trace of J (Hamiltonian flow: 0) {sym:.2e}")
     finish()
@@ -245,7 +316,7 @@ def cmd_static():
     rc, Om, lam = exact_schwarzschild(1.0 if MUT == "r" else M)
     bg = Schwarzschild(M); T = 5.0
     z, Phi, ang, nr = newton_scan(bg, 0.0, T, np.geomspace(2.1, 12.0, 12), np.linspace(-0.95, 0.95, 11), nsteps=300)
-    good = nr < 1e-11; check("scan finds the planted ray", good.sum() > 0 and np.allclose(z[0, good], rc, atol=1e-6), f"{good.sum()} of {len(nr)} starts converge, all at x = {np.unique(np.round(z[0, good], 6))}, pi = {np.abs(z[1, good]).max():.1e}")
+    good = nr < 1e-11; check("scan finds the planted ray", good.sum() > 0 and np.allclose(z[0, good], rc, atol=1e-6), f"{good.sum()} of {len(nr)} starts converge, all at x = {np.unique(np.round(z[0, good], 6))}, y = {np.abs(z[1, good]).max():.1e}")
     s = polish(bg, 0.0, T, z[:, good][:, 0]); d = orbit_numbers(s[1], s[2], T)
     check("Omega", abs(d["Omega"] - Om) < 1e-8, f"found {d['Omega']:.12f}, 1/(3 sqrt 3 M) from the formula {Om:.12f}, difference {abs(d['Omega'] - Om):.1e}")
     check("Lyapunov exponent", abs(d["lyap"] - lam) < 1e-8, f"found {d['lyap']:.12f}, Cardoso et al. eq. (11) {lam:.12f}, difference {abs(d['lyap'] - lam):.1e}")
@@ -255,12 +326,12 @@ def cmd_static():
 def cmd_flat():
     bg = Flat()
     # invariant e^tau S: the conserved energy over L, so x >= e^tau / (e^tau S) ... i.e. x >= b e^tau with b = L / E
-    z0 = np.array([[0.2, 0.5, 0.9, 0.3], [-3.0, -0.5, 1.0, 0.0]])
+    z0 = np.array([[0.2, 0.5, 0.9, 0.3], [-0.6, -0.25, 0.9, 0.0]])
     nsteps = 4000; T = 6.0
     zT, Phi, ang, alive, path, _ = rk4(bg, 0.0, T, z0, nsteps, None, record=60)
     ts, path = path
     a = bg.eval(0.0, path[:, 0])[0]
-    S = np.sqrt(path[:, 1] ** 2 / a ** 2 + 1 / path[:, 0] ** 2); I = np.exp(ts)[:, None] * S
+    S = np.sqrt(path[:, 1] ** 2 / a ** 2 + 1) / path[:, 0]; I = np.exp(ts)[:, None] * S
     drift = np.abs(I / I[0] - 1).max()
     check("conserved energy", drift < 1e-9, f"e^tau S = E/L along 4 rays over tau = 0..6: relative drift {drift:.1e}")
     b = 1 / I[0]; lowest = (path[:, 0] / (b * np.exp(ts)[:, None])).min()
@@ -273,7 +344,54 @@ def cmd_flat():
     finish()
 
 
+# ---------------------------------------------------------------------------------------------- the table
+def survey(st, nx=60, ns=60, nhalf=40, nsteps=120, phases=(0.0, 0.5), nfix=24):
+    """For one state: rays from a grid of (x, s) at several phases of the half period, followed for nhalf half periods through the metric's period
+    T = Delta / 2.  A ray that reaches x = 1 never returns (x' = x + c s >= x - c <= ... see the notes) and is counted as gone.  Also Newton for fixed points
+    of P and P^2 (rays of period T and 2T) from a grid of starts."""
+    T = st.Delta / 2; xs = np.linspace(0.01, 0.995, nx); ss = np.linspace(-0.995, 0.995, ns)
+    out = dict(D=st.n + 2, Delta=st.Delta, T=T)
+    X, Sg = np.meshgrid(xs, ss); X, Sg = X.ravel(), Sg.ravel(); gone_at = np.full((len(phases), X.size), np.inf); side = np.zeros((len(phases), X.size))
+    for ip, ph in enumerate(phases):
+        t0 = ph * T; a0 = st.eval(t0, X)[0]; z = np.stack([X, a0 * Sg / np.sqrt(1 - Sg ** 2)]); alive = np.ones(X.size, bool)
+        for k in range(nhalf):
+            zz, _, _, al, _, _ = rk4(st, t0 + k * T, T, z, nsteps, (st.XLO, 1.0))
+            new = alive & ~al; gone_at[ip, new] = k + 1; side[ip, new] = np.sign(zz[0][new] - 0.5); alive &= al; z = zz
+            if not alive.any(): break
+    out["starts"] = gone_at.size
+    for k in (1, 2, 4, 8, 16, 32):
+        if k <= nhalf: out[f"alive_{k}"] = int((gone_at > k).sum())
+    fin = gone_at[np.isfinite(gone_at)]; out["alive_end"] = int(np.isinf(gone_at).sum()); out["max_gone"] = float(fin.max()) if fin.size else 0.0
+    out["via_cone"] = int((side > 0).sum()); out["via_center"] = int((side < 0).sum())
+    slow = np.unravel_index(np.argmax(np.where(np.isfinite(gone_at), gone_at, -1)), gone_at.shape)
+    out["slowest_start_x"] = float(X[slow[1]]); out["slowest_start_s"] = float(Sg[slow[1]])
+    xf = np.linspace(0.05, 0.98, nfix); sf = np.linspace(-0.95, 0.95, nfix - 1)
+    for mult in (1, 2):
+        z, Phi, ang, nr = newton_scan(st, 0.0, T, xf, sf, nsteps=nsteps, xlim=(st.XLO, 1.0), mult=mult); out[f"fixed_P{mult}"] = int((nr < 1e-9).sum()); out[f"best_res_P{mult}"] = float(nr.min())
+    return out
+
+
+def cmd_planted():
+    """planted ray in the self-similar frame (shift term on): the scan finds it, and Omega and the Lyapunov exponent agree with the linearization of the flow at the point"""
+    bg = Planted(k=(3.0 if MUT == "k" else -3.0)); T = 0.9
+    X, P, Ph, J = field(bg, 0.0, np.array([bg.x0]), np.array([bg.pi0])); J = J[:, :, 0]; ev = np.linalg.eigvals(J)
+    check("construction", abs(X[0]) < 1e-13 and abs(P[0]) < 1e-13, f"x' = {X[0]:.1e}, pi' = {P[0]:.1e} at (x0, pi0) = ({bg.x0}, {bg.pi0:.6f}); alpha_x = {bg.al1:.6f}")
+    lam, Om = float(ev.real.max()), float(Ph[0])
+    z, Phi, ang, nr = newton_scan(bg, 0.0, T, np.linspace(0.1, 0.95, 18), np.linspace(-0.95, 0.95, 15), nsteps=200, xlim=(0.002, 1.5))
+    good = nr < 1e-10; check("scan finds the ray", good.sum() > 0 and np.allclose(z[0, good], bg.x0, atol=1e-6), f"{good.sum()} of {len(nr)} starts converge, x = {np.unique(np.round(z[0, good], 6))}")
+    r = polish(bg, 0.0, T, np.array([bg.x0, bg.pi0 * bg.x0])); d = orbit_numbers(r[1], r[2], T)
+    check("Omega", abs(d["Omega"] - Om) < 1e-8, f"found {d['Omega']:.12f}, from phi' at the point {Om:.12f}")
+    check("Lyapunov exponent", abs(d["lyap"] - lam) < 1e-8 and lam > 0.01, f"found {d['lyap']:.12f}, largest Re of the eigenvalues of the flow's Jacobian {lam:.12f}")
+    st = survey(bg, nx=30, ns=30, nhalf=12, nsteps=80, nfix=12)
+    check("survey sees the ray", st["alive_end"] > 0, f"{st['alive_end']} of {st['starts']} starts alive after 12 periods (a planted ray with L > 0 must leave some)")
+    finish()
+
+
 if __name__ == "__main__":
-    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat}
+    def cmd_survey():
+        import json
+        for f in ARGS[1:]:
+            st = State(f); r = survey(st, **{k: int(v) for k, v in kw.items() if k in ("nx", "ns", "nhalf", "nsteps")}); print(os.path.basename(f), json.dumps(r), flush=True)
+    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "survey": cmd_survey}
     if not ARGS or ARGS[0] not in cmds: sys.exit(__doc__)
     cmds[ARGS[0]]()
