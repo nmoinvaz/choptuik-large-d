@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 791 result · 112 negative · 130 correction · 8 retraction · 70 superseded
+63 discovery · 792 result · 113 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1259"></a>F1259 | 2026-12-29 | The ray on the light cone departs at the rate 1 - x, the cone's surface gravity: derived from the constraint equation, and equal to 3e-8 in six stored states of solution 1. The rates of tensor and vector waves at D = 10 do not follow it: their steps are 0.86 to 0.97 against 0.680, near the flat ladder -l - k. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1257"></a>F1257 | 2026-12-29 | Solutions 6 to 11 are solved lower: to D 7.8, 9.7, 12.1, 17.7, 18 and 21.5 (periods 8.217893, 6.869861, 5.734469, 4.092044, 4.254072, 3.757555), each on two grids and with two numbers of harmonics, and each comes back from a start moved off. The one formula's stored forecast for solution 11 at D 21.5 missed by 0.0056%. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1255"></a>F1255 | 2026-12-29 | Lean now proves that a box of dimensions holds a solution from the same curvature bound C that the all-harmonics program computes, no longer from a cruder one, and proves the case of infinite D from the program's tests (box_certificate_nodes3, certificate_inf_tests). No sorry, standard axioms. The numbers of a stored box are not yet put in. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1254"></a>F1254 | 2026-12-29 | Solutions 1, 2 and 3 have the top of Delta(D) at D 3.7557, 3.1924 and 3.0675. A solution leaves the common curve smoothly, and its gap is about 0.42 times the gap of the solution before. Stored forecasts from even steps: tops of 4, 5 and 6 at D 3.027, 3.013 and 3.008. A turn of a curve is neither seen nor excluded. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -872,6 +873,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1258"></a>F1258 | 2026-12-29 | No light ring in solution 1 at D = 4 to 67.74: 20000 random light rays per stored state all fall almost straight in when they live long, and none circles for half of its life (at most 31%). Around a planted ring each does (52 to 95%). A second program finds no closed ray from 552 starts. So the ringing of waves is not set by circling light. x > 1 and D = 10 to 30 are not covered. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1252"></a>F1252 | 2026-12-29 | The bend of the chain of growing rates does not come from the center alone: the center-only calculation bends the other way, with the same average size (1 to 6%) but another shape (up to 46% of the range off at solution 11). Whether the period law's misses are a smooth phase between the solutions is undecided: six solves between them are too noisy. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1237"></a>F1237 | 2026-12-28 | No single formula covers the echoing and the echo-free disturbances. The rough part of an echo-free one is a ratio of two sines without a fitted constant (formal, large r); its blind trial missed the bar at 3 of 5 sizes, only at one rate. For echoing ones the size and phase that the center sends out stay underived: the same method gives a step 27-37% off. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1232"></a>F1232 | 2026-12-28 | What the period law misses, at a fixed number/(D - 2), is not decided by solutions up to 50: a miss that vanishes for high solutions and one that stays near 0.5% both fit. It is no function of omega^2/(D - 2) alone, and the state's own center does not remove it. Solutions 60 to 100 would decide. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
