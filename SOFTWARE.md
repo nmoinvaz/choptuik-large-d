@@ -410,7 +410,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/` | 110 | DSS solver (Python side) |
 | `solver/basics/` | 8 | Symbolic checks of the large-D structure of the DSS equations (#1086, notes/LARGE_D_BASICS.md). |
 | `solver/beyond_lc/` | 7 | Where the double-double solver matches decides its conditioning: a test on the full equations. |
-| `solver/cauchy/` | 12 | ball_slice.py: slices of constant time of a stored echoing solution, against the static ball of static_ball.py (#1326, notes/STATIC_BALL.md). |
+| `solver/cauchy/` | 14 | ball_slice.py: slices of constant time of a stored echoing solution, against the static ball of static_ball.py (#1326, notes/STATIC_BALL.md). |
 | `solver/cauchy/outer_fast/src/` | 3 | The run of `outer_patch.py` from the past light cone to the Cauchy horizon, on multidouble's `Big<N>`. |
 | `solver/cauchy/outer_fast/tests/` | 1 |  |
 | `solver/complexd/` | 28 | Error of the real branch against N (#1232, criteria.md A22, I1232-dh370): e_N(D) = \|Delta_N - Delta_dd\| for N 32, 48, 64 on the real axis, against the stored … |
@@ -448,7 +448,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
 | `solver/matter/` | 149 | Every published value of matter/published_values.csv against ours, in matter/published_compare.csv. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 121 | center.py: the center series of an echoing solution at D = infinity on a grid in theta, with the plane curve built from it (#1326). |
+| `solver/newmath/` | 125 | center.py: the center series of an echoing solution at D = infinity on a grid in theta, with the plane curve built from it (#1326). |
 | `solver/newmath/review/front_slope/` | 7 | cert_scaled.py: front_slope_cert.py with the r1 term of its right side multiplied by a factor, to see whether the enclosure moves as the center does (#1326 … |
 | `solver/proof/` | 248 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
 | `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |

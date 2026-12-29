@@ -59,6 +59,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [HIGH_FREQUENCY.md](HIGH_FREQUENCY.md) | Echoing solutions at much higher frequency? (#1326) |
 | [HIGH_M.md](HIGH_M.md) | Larger τ resolutions for the double-double solver (`hp/`), and how far toward D = 3 they get |
 | [HORIZON_RADIUS.md](HORIZON_RADIUS.md) | The horizon series' radius at the chain's front (#693) |
+| [HORIZON_RULE.md](HORIZON_RULE.md) | A rule for the wave left at the inner horizon |
 | [HORIZON_WAVE.md](HORIZON_WAVE.md) | What sets the size of the wave on the Cauchy horizon |
 | [INNER_STOKES.md](INNER_STOKES.md) | The inner problem: its properties and the M = 1, 3, 5, 7 computations |
 | [INTEGER_RELATIONS.md](INTEGER_RELATIONS.md) | Integer relations for the limits Delta_k and the echo-free beta (#1098) |
@@ -79,8 +80,9 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LARGE_D_WALL.md](LARGE_D_WALL.md) | Why the continuation stalls at large D: the weak directions, the drop-offs and the horizon-series wall |
 | [LAYER_B_DOCS.md](LAYER_B_DOCS.md) | Layer B documentation pass (2026-10-22) |
 | [LEAN_REVIEW_1077.md](LEAN_REVIEW_1077.md) | independent review of the Lean Krawczyk step (#1077) |
-| [LIGHT_MOVIE.md](LIGHT_MOVIE.md) | Moving pictures of light near the middle of solution 1 around D = 3.5 (#1335) |
+| [LIGHT_MOVIE.md](LIGHT_MOVIE.md) | Moving pictures of light near the middle of solutions 1 and 2 (#1335) |
 | [LIGHT_RAYS.md](LIGHT_RAYS.md) | Do circling light rays set the ringing of waves on the echoing solutions? (#1326, #1335) |
+| [LIGHT_RAYS_HIGHER.md](LIGHT_RAYS_HIGHER.md) | Where do the light rings of solutions 2, 3 and 4 end? (#1335) |
 | [LIGHT_TRAP.md](LIGHT_TRAP.md) | How the echo opens and closes a trap for light, D = 3.4 to 3.8 (#1335) |
 | [LIMIT_CURVE_CENTER.md](LIMIT_CURVE_CENTER.md) | The first correction of the echoing wave's center, and what it does to the period law (#1326) |
 | [LIMIT_CURVE_LEFT.md](LIMIT_CURVE_LEFT.md) | What limit_next.py leaves over: the size a_k and the phase b(ω) (#1326) |
