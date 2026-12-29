@@ -9,25 +9,29 @@ on xi_min <= xi <= 0 (x_min <= x <= 1).  No condition at x = 1: both characteris
 0 there).  At x_min the regular solution W, Pi ~ x^l fixes the ghost points of the stencils (W(xi_min - j h) = W(xi_min) e^(-l j h)).
 Centered stencils of order ORDER, one-sided at x = 1, RK4 in tau.  The map over half an echo (the period of c and a) is P; its leading
 eigenvalues mu = exp(lambda T) come from subspace iteration with a block of B random start vectors and Rayleigh-Ritz.  Im lambda is
-defined modulo 2 pi / T, folded into [0, pi / T].  Float64 only; no 80-bit longdouble.
+defined modulo 2 pi / T, folded into [0, pi / T].  --xs=0.3 adds damping of W and Pi beyond x = 0.3 (a check only).  Float64 only; no
+80-bit longdouble.
 
 Bars, written before the runs (forecast.md of the run folder):
-  flat       c = a = 1, n = 1.2, 2, 3, l = 2, 3, k = 0..3: the exact solution of rate -l - k comes back as e^(lambda T) times itself over one half echo, to 1e-4 of the final state
-             (first bar; missed, 2026-12-29), and, the second bar set after that miss, to 1e-5 of the initial state; n = 8 gave errors of order 1 and is not in the list
-  stored     the eigenfunction of tensor l = 2, 3 at D = 6, 5 (pencil of mode_wave_grid.py, rate within 0.05 of proof/A_all_modes_wave_grid.md section 3) comes back to 5e-3,
-             and the multiplier fitted to the evolved state gives its rate to 5e-3
-  controls   --mutate=noang (Lam = 0) must miss `flat`; --mutate=a1 (a^2 = 1 in the terms of the equation) and --mutate=noang must miss `stored` (exit 1)
-  converge   every quoted rate: two grids in x and two time steps, Re lambda within 0.01 (leading rate), reported otherwise
-  Power iteration does not find the smooth rates of l = 2, 3 at D = 6, 5: modes localized at the cone, which move with the grid, lie to their right (notes/RING_WAVES.md).  `rates` is for
-  waves inside a sponge (--xs=0.3): the ring waves.
+  flat       c = a = 1, n = 1.2, 2, 3, l = 2, 3, k = 0..3: the exact solution of rate -l - k comes back as e^(lambda T) times itself over one half echo, to 1e-4 of the final
+             state (first bar; missed by 9 of 24), and, the second bar set after that miss, to 1e-5 of the initial state.  Run with --diss=0.5; n = 8 gave errors of order 1
+             and is not in the list
+  stored     the eigenfunction of tensor l = 2, 3 at D = 6, 5 (pencil of mode_wave_grid2.py, rate near proof/A_all_modes_wave_grid.md section 3) comes back to 5e-3, and
+             the multiplier fitted to the evolved state gives its rate to 5e-3
+  controls   --mutate=noang (Lam = 0) must miss `flat`; --mutate=a1 (a^2 = 1 in the terms of the equation) and --mutate=noang must miss `stored`; --mutate=noL must miss `score`
+  converge   every row of `rates`: a finer grid (dxi x 0.75), half the time step, half of x_min: Re lambda within 0.01
 
-    ring_waves.py flat [--mutate=noang] [--n=2,8] [--xmin=0.01] [--dxi=0.02]
-    ring_waves.py stored BGDIR [--mutate=a1|noang]       l = 2, 3 at D = 6 and 5
-    ring_waves.py rates BG.npz L [--xmin= --dxi= --cfl= --order= --B= --iters= --seed= --csv=OUT --vec=OUT.npz]
-    ring_waves.py scan BGDIR --Ds=5,4 --ls=2,3,4 --csv=OUT --xs=0.3       one `rates` per (D, l), in this process
-    ring_waves.py second BG.npz L [--Nc=300 --xa=0.002 --steps=80 --xs=0.3 --csv=OUT]   monodromy matrix on Chebyshev points in xi, Radau IIA (the second method)
-    ring_waves.py area BG.npz.. --rings=light_rays_rings.csv --csv=OUT                  area of the stable region of the stable ring from rays
-    ring_waves.py plot RATES.csv OUT.svg                                  Re lambda against l, one color per D
+    ring_waves.py flat --diss=0.5 [--mutate=noang] [--n=2,8] [--xmin=0.01] [--dxi=0.01]
+    ring_waves.py stored BGDIR [--mutate=a1|noang]            l = 2, 3 at D = 6 and 5
+    ring_waves.py rates BG.npz L [--xmin= --dxi= --cfl= --order= --B= --iters= --seed= --xs= --nochecks --csv=OUT]
+    ring_waves.py scan BGDIR --Ds=5,4 --ls=2,3,4 --csv=OUT    `rates` for every (D, l) not yet in OUT, small index of --ls first
+
+The files beside this script, BGDIR the folder of the sampled backgrounds (raw output of the run):
+    ring_waves.py merge ring_waves_rates.csv scan_A.csv scan_B.csv scan_C.csv       the outputs of `scan`
+    ring_waves.py second BGDIR/BG.npz L --at=RE,IM --grids=Nx:M:beta,.. --csv=ring_waves_second.csv
+    ring_waves.py area BGDIR/*_D3.[234]000_*.npz --rings=light_rays_rings.csv --csv=ring_waves_area.csv
+    ring_waves.py score ring_waves_rates.csv light_rays_rings.csv BGDIR [--mutate=noL]
+    ring_waves.py plot ring_waves_rates.csv ring_waves.svg
 """
 import csv
 import glob
@@ -41,7 +45,7 @@ import scipy.sparse as sp
 HERE = os.path.dirname(os.path.abspath(__file__))
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 mutate = kw.get("mutate")
-assert mutate in (None, "a1", "noang"), mutate
+assert mutate in (None, "a1", "noang", "noL"), mutate
 T0 = time.time()
 say = lambda *v: print(f"[{time.time() - T0:6.0f} s]", *v, flush=True)
 
@@ -301,42 +305,23 @@ def write_rows(rows, path, head):
         w.writerows(rows)
 
 
-# ------------------------------------------------------------------------------------------------ the second method: monodromy matrix on a Chebyshev basis in xi
-def cheb_xi(N, lo):
-    """Chebyshev-Gauss-Lobatto points xi_j = lo (1 - t_j) / 2 on [lo, 0], t_j = cos(pi j / N) (j = 0 at xi = lo ... N at xi = 0), and the matrix of d/dxi"""
-    j = np.arange(N + 1); t = np.cos(np.pi * j / N)[::-1]; c = np.where((j == 0) | (j == N), 2.0, 1.0) * (-1.0) ** j; D = np.zeros((N + 1, N + 1))
-    for i in range(N + 1):
-        for k in range(N + 1):
-            if i != k: D[i, k] = c[i] / c[k] / (t[i] - t[k])
-    D -= np.diag(D.sum(1)); xi = lo * (1 - t) / 2; return xi, D * (-2.0 / lo)
-
-
+# ------------------------------------------------------------------------------------------------ the second method: a collocation pencil on nodes drawn to the ring
 def second(path, l):
-    """the half-echo monodromy matrix of the same equations on N + 1 Chebyshev points in xi from ln x_a to 0 (dense, no condition at x = 1, W = Pi = 0 at x_a), by three-stage Radau IIA steps with
-    the coefficients taken at the stage times: shares with the time-domain solver the equations and the background samples, and no stencil, boundary condition or stepper"""
-    bg = Bg(path); N = int(kw.get("Nc", 300)); xa = float(kw.get("xa", 0.002)); steps = int(kw.get("steps", 80)); xs = float(kw.get("xs", 0.3)); sig0 = float(kw.get("sig0", 50.0))
-    xi, D1 = cheb_xi(N, np.log(xa)); x = np.exp(xi); D2 = D1 @ D1; Lam = 0.0 if mutate == "noang" else l * (l + bg.n - 1.0); Hc, Ha = bg.at_nodes(x); sg = sig0 * np.clip((x - xs) / (1 - xs), 0, None) ** 2
-    sel = np.arange(1, N + 1); m = N; I = np.eye(m); T = np.pi / bg.om; h = T / steps; r6 = np.sqrt(6.0)
-    cr = np.array([(4 - r6) / 10, (4 + r6) / 10, 1.0]); Ar = np.array([[(88 - 7 * r6) / 360, (296 - 169 * r6) / 1800, (-2 + 3 * r6) / 225], [(296 + 169 * r6) / 1800, (88 + 7 * r6) / 360, (-2 - 3 * r6) / 225], [(16 - r6) / 36, (16 + r6) / 36, 1 / 9]])
-    taus = np.array([i * h + cr[j] * h for i in range(steps) for j in range(3)]); C, A2 = bg.series(Hc, Ha, taus)
-    if mutate == "a1": A2 = np.ones_like(A2)
-    d1, d2 = D1[np.ix_(sel, sel)], D2[np.ix_(sel, sel)]; Phi = np.eye(2 * m); e2 = np.exp(-2 * xi[sel])
-    def mat(k):
-        c = C[k, sel]; a2 = A2[k, sel]; E = c * e2; M = np.zeros((2 * m, 2 * m)); M[:m, :m] = -d1 - np.diag(sg[sel]); M[:m, m:] = np.diag(c)
-        M[m:, :m] = np.diag(E) @ d2 + np.diag(E * (bg.n - 1) * a2) @ d1 - np.diag(E * Lam * a2); M[m:, m:] = -d1 - I - np.diag(sg[sel]); return M
-    for i in range(steps):
-        Ms = [mat(3 * i + j) for j in range(3)]; B = np.eye(6 * m)
-        for a_ in range(3):
-            for b_ in range(3): B[a_ * 2 * m:(a_ + 1) * 2 * m, b_ * 2 * m:(b_ + 1) * 2 * m] -= h * Ar[a_, b_] * Ms[a_]
-        K = np.linalg.solve(B, np.vstack([Ms[a_] @ Phi for a_ in range(3)])); Phi = Phi + h * (Ar[2, 0] * K[:2 * m] + Ar[2, 1] * K[2 * m:4 * m] + Ar[2, 2] * K[4 * m:])
-    mu, V = np.linalg.eig(Phi); lam = np.log(mu.astype(complex)) / T; o = np.argsort(-lam.real); rows = []; seen = []
-    for j in o:
-        z = fold(lam[j], T)
-        if any(abs(z - u) < 1e-6 for u in seen): continue
-        seen.append(z); Wv = np.abs(V[:m, j]); xp = float(x[sel][np.argmax(Wv * x[sel] ** (bg.n / 2))]); rows.append([f"{bg.D:.4g}", l, len(seen), f"{z.real:.6f}", f"{z.imag:.6f}", f"{xp:.4f}", N, xa, steps, xs, sig0, mutate or ""])
-        say(f"  second D {bg.D:.3f} l {l} rank {len(seen)}: {z.real:+.5f} {z.imag:+.4f}i  x(|W|x^(n/2)) {xp:.4f}")
-        if len(seen) >= int(kw.get("nkeep", 6)): break
+    """the eigenvalue nearest --at=re,im of the pencil of mode_wave_grid2.py (class Wave: Fourier in tau, Chebyshev in z = x^2 / (x^2 + beta), no condition at x = 1, shift-and-invert) on each grid of
+    --grids=Nx:M:beta,..; shares with the time-domain solver the background samples and the equations, and no stencil, inner condition or stepper"""
+    sys.path.insert(0, os.path.join(HERE, "..", "inner_conv"))
+    import mode_wave_grid2 as mw                                                                 # takes --mutate=a1 out of sys.argv and applies it to the pencil
+    bg = Bg(path); at = complex(*[float(v) for v in kw["at"].split(",")]); rows = []
+    for grid in kw["grids"].split(","):
+        Nx, M, beta = grid.split(":"); Nx, M, beta = int(Nx), int(M), float(beta); nd = mw.sg.Nodes(Nx, beta)
+        ev, _ = mw.Wave(Nodal(bg, nd, max(192, 8 * M)), "tensor", l, M, "even").eig_shift([at], nev=int(kw.get("nev", 6)))
+        T = np.pi / bg.om; z = fold(min(ev, key=lambda u: abs(fold(u, T) - fold(at, T))), T); d = abs(z - fold(at, T))
+        rows.append([f"{bg.D:.4g}", l, Nx, M, beta, f"{z.real:.6f}", f"{z.imag:.6f}", f"{at.real:.6f}", f"{at.imag:.6f}", f"{d:.2e}", mutate or ""])
+        say(f"  second D {bg.D:.3f} l {l} Nx {Nx} M {M} beta {beta}: {z.real:+.5f} {z.imag:.5f}i, from the time domain's {at.real:+.5f} {at.imag:.5f}i by {d:.1e}")
     return rows
+
+
+SECOND_HEAD = ["D", "l", "Nx", "M", "beta", "re", "im_folded", "re_time_domain", "im_time_domain", "distance", "mutate"]
 
 
 def ring_phase(path, rings_csv):
@@ -358,21 +343,22 @@ def ring_phase(path, rings_csv):
 
 
 def plot(path, out):
-    """Re lambda of the leading rate against l, one color per D (hp/data_graphs.py): the horizontal ticks at the right are n / 2 of each D"""
-    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp")); import data_graphs as G
-    rows = [r for r in csv.DictReader(open(path)) if r["rank"] == "1" and not r["mutate"]]; Ds = sorted({float(r["D"]) for r in rows})
+    """Re lambda of the leading rate against l, one color per D (hp/data_graphs.py): crosses moved by more than 0.01 in a check, the ticks at the right are n / 2 of the D with a light ring"""
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp")); import data_graphs as G; from solution_colors import ramp
+    rows = [r for r in csv.DictReader(open(path)) if r["rank"] == "1" and not r["mutate"]]; Ds = sorted({float(r["D"]) for r in rows}); col = ramp(Ds)
     svg = G.Svg(900, surface="#ffffff"); y = G.caption(svg, 16, 26, "Waves of angular number l on solution 1: the leading Re lambda",
-                                                       "Test field on the fixed background, time domain (ring_waves.py). The tick on the right of each line is n / 2, n = D - 2. Above 0: the wave grows.")
-    lo, hi = min(-0.2, min(float(r["re"]) for r in rows) - 0.1), max(float(r["re"]) for r in rows) + 0.2
-    X, Y = G.axes(svg, 70, y + 10, 740, 360, (1.6, 90, "log"), (lo, hi, "lin"), "angular number l", "leading Re lambda (per unit tau)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+                                                       "Test field on the fixed background. Above 0 the wave grows. Cross: not converged to 0.01. Tick at the right: n / 2, n = D - 2.")
+    lo, hi = min(float(r["re"]) for r in rows) - 0.1, max(float(r["re"]) for r in rows) + 0.2
+    X, Y = G.axes(svg, 70, y + 10, 740, 420, (1.8, 72, "log"), (lo, hi), "angular number l", "leading Re lambda (per unit tau)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     svg.line(70, Y(0), 810, Y(0), G.INK, 1.2)
-    for i, D in enumerate(Ds):
-        col = G.SERIES[i % len(G.SERIES)]; rr = sorted((r for r in rows if abs(float(r["D"]) - D) < 1e-6), key=lambda r: int(r["l"]))
-        svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="1.8" points="' + " ".join(f"{X(int(r['l'])):.1f},{Y(float(r['re'])):.1f}" for r in rr) + '"/>')
-        for r in rr: G.marker(svg, "circle", X(int(r["l"])), Y(float(r["re"])), col, f"D {D:g}, l {r['l']}: Re lambda {float(r['re']):+.4f}, Im {float(r['im_folded']):.3f}, at x = {float(r['x_peak_energy']):.4f}")
-        if D < 3.45: svg.line(812, Y((D - 2) / 2), 826, Y((D - 2) / 2), col, 2.5)
-    G.legend(svg, 810, y + 400, [(f"D = {D:g}", G.SERIES[i % len(G.SERIES)]) for i, D in enumerate(Ds)])
-    h = G.footnote(svg, ["ring_waves.py plot; ring_waves_rates.csv"], None, [], y + 420, "https://github.com/nmoinvaz/choptuik-large-d")
+    for D in Ds:
+        rr = sorted((r for r in rows if float(r["D"]) == D), key=lambda r: int(r["l"]))
+        svg.add(f'<polyline fill="none" stroke="{col[D]}" stroke-width="1.8" points="' + " ".join(f"{X(int(r['l'])):.1f},{Y(float(r['re'])):.1f}" for r in rr) + '"/>')
+        for r in rr:
+            G.marker(svg, "circle" if r["converged"] == "1" else "cross", X(int(r["l"])), Y(float(r["re"])), col[D], f"D {D:g}, l {r['l']}: Re lambda {float(r['re']):+.4f}, Im {float(r['im_folded']):.3f}, at x = {float(r['x_peak_energy']):.4f}")
+        if D < 3.45: svg.line(812, Y((D - 2) / 2), 826, Y((D - 2) / 2), col[D], 2.5)
+    G.legend(svg, 810, y + 490, [(f"D = {D:g}", col[D]) for D in Ds])
+    h = G.footnote(svg, ["ring_waves.py plot", "ring_waves_rates.csv"], None, [], y + 500, "https://github.com/nmoinvaz/choptuik-large-d")
     open(out, "w").write(svg.finish(h)); say("wrote", out)
 
 
@@ -386,22 +372,27 @@ def merge(files, out):
     say(f"wrote {out}: {len(rows)} rows")
 
 
-def score(rates_csv, rings_csv):
-    """markdown tables from the rates file: the leading Re lambda by D and l, and for the ring states the leading wave against the forecast"""
-    rows = [r for r in csv.DictReader(open(rates_csv)) if r["rank"] == "1" and not r["mutate"]]
-    by = {}
-    for r in rows: by.setdefault((float(r["D"]), int(r["l"])), []).append(r)
+def score(rates_csv, rings_csv, bgdir):
+    """markdown tables from the rates file: the leading Re lambda by D and l, and at the ring states the leading wave against n / 2 and against the ring's phase.  A wave running around the ring with L = l + (n - 1) / 2
+    has Im lambda = (L phi + Theta / 2) / T modulo 2 pi / T (ring_phase); the forecast's form is L = l and Theta = arccos(trace / 2).  Exit 1 if at D 3.2 or 3.3 some l >= 8 is off the first form by more than 0.05.
+    --mutate=noL takes L = l in it and must exit 1."""
+    rows = [r for r in csv.DictReader(open(rates_csv)) if r["rank"] == "1" and not r["mutate"]]; by = {(float(r["D"]), int(r["l"])): r for r in rows}
     Ds = sorted({d for d, _ in by}, reverse=True); ls = sorted({l for _, l in by})
     print("| l | " + " | ".join(f"D {d:g}" for d in Ds) + " |\n|---|" + "---|" * len(Ds))
-    for l in ls: print(f"| {l} | " + " | ".join((f"{float(by[(d, l)][0]['re']):+.3f}" if (d, l) in by else "") for d in Ds) + " |")
-    ring = {}
-    for r in csv.DictReader(open(rings_csv)):
-        if r["kind"] == "stable": ring[round(float(r["D"]), 3)] = float(r["x"])
-    print("\n| D | l | Re lambda | n/2 | difference | x of the wave | stable ring x |\n|---|---|---|---|---|---|---|")
+    for l in ls: print(f"| {l} | " + " | ".join((f"{float(by[(d, l)]['re']):+.3f}" + ("" if by[(d, l)]["converged"] == "1" else " \\*") if (d, l) in by else "") for d in Ds) + " |")
+    print("\n\\* moved by more than 0.01 in one of the three checks.\n\n| D | l | Re lambda | minus n/2 | x of the wave | stable ring x | Im lambda | minus the ring's phase | minus the forecast's form |\n|---|---|---|---|---|---|---|---|---|")
+    ring = {round(float(r["D"]), 3): r for r in csv.DictReader(open(rings_csv)) if r["kind"] == "stable"}; bad = 0
     for d in Ds:
-        if round(d, 3) in ring:
-            for l in ls:
-                if (d, l) in by: r = by[(d, l)][0]; print(f"| {d:g} | {l} | {float(r['re']):+.4f} | {(d - 2) / 2:.2f} | {float(r['re']) - (d - 2) / 2:+.4f} | {float(r['x_peak_energy']):.4f} | {ring[round(d, 3)]:.4f} |")
+        if round(d, 3) not in ring: continue
+        p = ring_phase(glob.glob(os.path.join(bgdir, f"*_D{d:.4f}_*.npz"))[0], rings_csv); T, n = p["T"], p["n"]; w = 2 * np.pi / T
+        wrap = lambda u: u - w * np.round(u / w)
+        for l in ls:
+            if (d, l) not in by: continue
+            r = by[(d, l)]; im = float(r["im_folded"]); L = l + (0 if mutate == "noL" else (n - 1) / 2)
+            d1 = im - abs(wrap((L * p["phi"] + 0.5 * p["Theta"]) / T)); d0 = im - abs(wrap((l * p["phi"] + 0.5 * np.arccos(p["trace"] / 2)) / T))
+            bad += d < 3.35 and l >= 8 and abs(d1) > 0.05
+            print(f"| {d:g} | {l} | {float(r['re']):+.4f} | {float(r['re']) - n / 2:+.4f} | {float(r['x_peak_energy']):.4f} | {float(ring[round(d, 3)]['x']):.4f} | {im:.4f} | {d1:+.4f} | {d0:+.4f} |")
+    say("PASS" if not bad else f"{bad} off by more than 0.05"); return int(bad > 0)
 
 
 # ------------------------------------------------------------------------------------------------ the stable region of a ring (rays)
@@ -431,17 +422,17 @@ if __name__ == "__main__":
     if a[0] == "flat": sys.exit(flat())
     if a[0] == "stored": sys.exit(stored(a[1]))
     if a[0] == "scan":
-        for D in kw["Ds"].split(","):
-            f = glob.glob(os.path.join(a[1], f"*_D{float(D):.4f}_*.npz"))[0]
-            for l in [int(v) for v in kw["ls"].split(",")]:
-                write_rows(run_rates(f, l), kw["csv"], RATE_HEAD)
+        done = {(r["D"], int(r["l"])) for r in csv.DictReader(open(kw["csv"]))} if os.path.exists(kw["csv"]) else set()
+        for l in [int(v) for v in kw["ls"].split(",")]:
+            for D in kw["Ds"].split(","):
+                if (f"{float(D):.4g}", l) not in done: write_rows(run_rates(glob.glob(os.path.join(a[1], f"*_D{float(D):.4f}_*.npz"))[0], l), kw["csv"], RATE_HEAD)
         sys.exit(0)
     if a[0] == "merge": merge(a[2:], a[1]); sys.exit(0)
-    if a[0] == "score": score(a[1], a[2]); sys.exit(0)
+    if a[0] == "score": sys.exit(score(a[1], a[2], a[3]))
     if a[0] == "plot": plot(a[1], a[2]); sys.exit(0)
     if a[0] == "second":
         rows = second(a[1], int(a[2]))
-        if "csv" in kw: write_rows(rows, kw["csv"], ["D", "l", "rank", "re", "im_folded", "x_peak_energy", "Nc", "xa", "steps", "xs", "sig0", "mutate"])
+        if "csv" in kw: write_rows(rows, kw["csv"], SECOND_HEAD)
         sys.exit(0)
     if a[0] == "rates":
         rows = run_rates(a[1], int(a[2]))
