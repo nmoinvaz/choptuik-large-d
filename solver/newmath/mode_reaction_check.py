@@ -127,6 +127,8 @@ def main():
             f.write("# rho1 = D^2 tau + R1 and rho2 = -kappa D tau/(2(1 - e)) + R2, symbols k_j = D^j kappa, z_j = D^j zeta, f_j = D^(j+1) u, w_j = D^j u_s, a_j = D^j a, H = E\n")
             for nm, rest in out:
                 f.write(f"{nm.replace('rho', 'R')} = {rest}\n")
+                c1 = sp.expand(sp.cancel(sp.together(rest / e)).subs(e, 0))
+                f.write(f"{nm.replace('rho', 'R')}_e1 = {c1}   # {len(c1.args)} terms, the coefficient of e at e -> 0\n")
     print("PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
 

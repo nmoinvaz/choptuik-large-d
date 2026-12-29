@@ -8,6 +8,8 @@ and the rates of the solution are the roots of rho1, at lam = lam_test + 2.  On 
 
     mode_reaction.py rates STATE [--J=40 --M=17 --lam=... --scale=1]  roots of rho1 near each --lam (a list, mode rates), scale x e R
     mode_reaction.py check STATE [--J --M]                            e = 0 equals the test field's operator, the constraint holds, the controls fail; exit 1 when one fails
+The explicit e terms of the reaction are switched off one at a time with --off=pz,f1,lop,dw,ze (mode_tones_finite.py ablate's names).
+--harm=H keeps only the harmonics |h| <= H of every background series (H = 0: the echo means, with Y, Z, W, which are odd, at zero).
 Controls (--mutate=): sign (the kappa f term of g with the other sign), gauge (a(0) = 0), noeps (drops the eps term of the wave equation), nog (g = 0).
 Numerical evidence.  Float64, dense matrices; needs the states of mode_finite.py."""
 import os
@@ -23,6 +25,9 @@ sys.path.insert(0, HERE)
 KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUT = KW.get("mutate")
+HARM = int(KW["harm"]) if "harm" in KW else None
+OFF = set(KW.get("off", "").split(","))
+assert OFF <= {"", "pz", "f1", "lop", "dw", "ze"}
 _argv, sys.argv = sys.argv, [sys.argv[0]]
 import mode_finite as MF  # noqa: E402
 sys.argv = _argv
@@ -55,6 +60,12 @@ class RX:
         Jn = J + 1
         self.Jn = Jn
         bg = st.series(J)
+        if HARM is not None:
+            keep = np.abs(np.arange(-L, L + 1)) <= HARM
+            for key in list(bg):
+                bg[key] = bg[key] * keep[None, :]
+            if MUT == "avgc":
+                bg["c"][1:, L] = 0.0
         bg["Y2"] = np.array([sum(np.convolve(bg["Y"][i], bg["Y"][k - i])[slice(L, 3 * L + 1)] for i in range(k + 1)) for k in range(Jn)])
         bg["ci"] = inv_series(bg["c"], L)
         self.bg = bg
@@ -118,18 +129,18 @@ class RX:
         p = f1 + Ymo @ amat
         Dp = Do(lt + 2) @ p
         ps = dso @ p
-        F1 = Ie + e1 * mm("uE", me, me)
-        Lop = (1 + 2 * e1) * Ie + 2 * e1 * kr(self.DL, ne) - e1 * UPe @ mm("G", me, me)
+        F1 = Ie if "f1" in OFF else Ie + e1 * mm("uE", me, me)
+        Lop = Ie if "lop" in OFF else (1 + 2 * e1) * Ie + 2 * e1 * kr(self.DL, ne) - e1 * UPe @ mm("G", me, me)
         Mg = Lop @ dse + F1 @ Y2e
-        rhs = F1 @ (Ya @ Dp + e * UPe @ mm("Z", me, mo) @ ps)
+        rhs = F1 @ (Ya @ Dp + (0 if "pz" in OFF else e) * UPe @ mm("Z", me, mo) @ ps)
         gm = sl.solve_triangular(Mg[:J * ne, ne:], rhs[:J * ne], lower=True, check_finite=False)
         g = np.vstack([np.zeros((ne, gm.shape[1]), complex), gm])
         if MUT == "nog":
             g = 0 * g
         eps = dse @ g
         q = Dp - sgn * Ymo @ g
-        dW = (1 + e) * ps + 2 * e * kr(self.DL, no) @ ps + e * mm("uE", mo, mo) @ ps
-        if MUT != "noeps":
+        dW = ps if "dw" in OFF else (1 + e) * ps + 2 * e * kr(self.DL, no) @ ps + e * mm("uE", mo, mo) @ ps
+        if MUT != "noeps" and "ze" not in OFF:
             dW = dW + e * UPo @ mm("Z", mo, me) @ eps
         rho1 = Do(lt + 3) @ q - mm("W", mo, me) @ g - dW
         r2 = sl.solve(DD, tau + scale * (sl.solve(DD, rho1) - tau), check_finite=False) if False else tau + scale * (sl.solve(DD, rho1, check_finite=False) - tau)
@@ -199,11 +210,79 @@ def chain(states, sol, Dstr, J, M, scales, out):
             print(f"solution {sol} D {Dstr} J {J} M {M} scale {sc}: rate {r.real:.9f} {r.imag:+.9f}i  solved {ref:.9f}", flush=True)
 
 
+def stack_start(sol, D):
+    """the first pair of the harmonic stack of the test field (mode_tones_finite_table.csv), as lam_test"""
+    import csv
+    for r in csv.DictReader(open(os.path.join(HERE, "mode_tones_finite_table.csv"))):
+        if int(r["solution"]) == sol and abs(float(r["D"]) - D) < 1e-9:
+            m, sq = float(r["mean_stack"]), float(r["sq_stack"])
+            return complex(m - 2, np.sqrt(sq) if sq > 0 else 0.0), np.sqrt(abs(sq))
+    raise SystemExit(f"no table row for solution {sol} D {D}")
+
+
+def pair(states, sol, Dstr, J, M, harms, steps, out):
+    """the first pair of rates with the background cut to the harmonics |h| <= H, the reaction raised from 0 to 1 in steps; sq = (Im)^2, or minus the squared half difference for a real pair"""
+    import csv
+    global HARM
+    z0, half = stack_start(sol, float(Dstr))
+    path = state_path(states, sol, Dstr)
+    exist = os.path.exists(out)
+    f = open(out, "a", newline="")
+    wr = csv.writer(f)
+    if not exist:
+        wr.writerow(["solution", "D", "J", "M", "s", "harm", "off", "mutate", "scale", "rate_Re", "rate_Im", "partner_Re", "sq"])
+    for H in harms:
+        HARM = None if H < 0 else H
+        rx = RX(path, J, M, D=Dstr)
+        z = z0
+        for sc in steps:
+            z = root_near(rx, z, scale=sc, verbose=False)
+            partner = float("nan")
+            sq = z.imag ** 2
+            if abs(z.imag) < 1e-6:
+                cand = [root_near(rx, z.real + d, scale=sc, verbose=False) for d in (0.3, -0.3)]
+                cand = [c for c in cand if abs(c - z) > 1e-3 and abs(c.imag) < 1e-6]
+                if cand:
+                    pz = min(cand, key=lambda c: abs(c - z))
+                    partner = pz.real + 2
+                    sq = -((z.real - pz.real) / 2) ** 2
+            wr.writerow([sol, Dstr, J, M, rx.s, H, ",".join(sorted(OFF - {""})), MUT or "", sc, f"{z.real + 2:.9f}", f"{z.imag:.9f}", f"{partner:.9f}", f"{sq:.6f}"])
+            f.flush()
+            print(f"solution {sol} D {Dstr} harm {H} scale {sc}: rate {z.real + 2:.7f} {z.imag:+.7f}i partner {partner:.7f} sq {sq:.5f}", flush=True)
+
+
+A1 = {1: 3.032452, 2: -0.472663, 3: -3.663116, 4: -6.67455}
+
+
+def slope(states, sol, Dstr, J, M, out):
+    """the first-order shift of the steady rate: (rate at scale 1 - rate at scale 0) / e against a1 of proof/FRONT_SLOPE.md"""
+    import csv
+    path = state_path(states, sol, Dstr)
+    rx = RX(path, J, M, D=Dstr)
+    e = rx.e
+    r1 = root_near(rx, A1[sol] * e, scale=1.0, verbose=False)
+    r0 = root_near(rx, 0.0, scale=0.0, verbose=False)
+    sl_ = (r1 - r0).real / e
+    exist = os.path.exists(out)
+    with open(out, "a", newline="") as f:
+        wr = csv.writer(f)
+        if not exist:
+            wr.writerow(["solution", "D", "e", "J", "M", "mutate", "rate1_minus_2", "rate0_minus_2", "shift_over_e", "a1", "diff"])
+        wr.writerow([sol, Dstr, f"{e:.6e}", J, M, MUT or "", f"{r1.real:.10f}", f"{r0.real:.10f}", f"{sl_:.6f}", A1[sol], f"{sl_ - A1[sol]:+.2e}"])
+    print(f"solution {sol} D {Dstr} e {e:.4e}: rate1-2 {r1.real:.10f}, rate0-2 {r0.real:.10f}, shift/e {sl_:.6f}, a1 {A1[sol]}", flush=True)
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
     J, M = int(KW.get("J", 40)), int(KW.get("M", 17))
     if cmd == "chain":
         chain(KW.get("states", "~/Source/out-fintones/states"), int(ARGS[1]), ARGS[2], J, M, [float(v) for v in KW.get("scales", "1").split(",")], KW.get("out", "mode_reaction_rates.csv"))
+        return 0
+    if cmd == "pair":
+        pair(KW.get("states", "~/Source/out-fintones/states"), int(ARGS[1]), ARGS[2], J, M, [int(v) for v in KW.get("harms", "0").split(",")], [float(v) for v in KW.get("steps", "0,0.5,1").split(",")], KW.get("out", "mode_reaction_pairs.csv"))
+        return 0
+    if cmd == "slope":
+        slope(KW.get("states", "~/Source/out-fintones/states"), int(ARGS[1]), ARGS[2], J, M, KW.get("out", "mode_reaction_slope.csv"))
         return 0
     if cmd == "rates":
         rx = RX(ARGS[1], J, M, D=KW.get("D"))
