@@ -163,23 +163,14 @@ def slope_miss(b, z):
 def cmd_rings():
     """light_rays_higher.py rings SAMPLE.npz ... --out=CSV [--mult=1] [--nsteps=200] [--mutate=x]: every ray that comes back to the same xi and direction after --mult half echoes, found by Newton from
     a grid of 26 xi and 21 direction starts, as light_rays.py rings does.  --mutate=x scales xi in the sample by 1.01: a ring must then change by more than 1 % in turns or trace (see `selftest`)"""
-    L = load_rays(); S = rt_state_class(L); mult, rows = int(KW.get("mult", 1)), []
+    L = load_rays(); S = rt_state_class(L); mult, rows, sol = int(KW.get("mult", 1)), [], KW.get("solution", "")
     for f in ARGS[1:]:
-        z = np.load(f); b = S(f); name = os.path.basename(f)[:-4]; found = []
-        if MUT == "x":
-            b0 = b.eval
-            b.eval = lambda tau, x: b0(tau, np.asarray(x, float) * 1.01)
-        zz, Phi, ang, nr = L.newton_scan(b, 0.0, b.Delta / 2, np.geomspace(0.004, 0.9, 26), np.linspace(-0.96, 0.96, 21), nsteps=int(KW.get("nsteps", 200)), xlim=(b.XLO, 1.0), mult=mult, iters=30)
-        for j in np.flatnonzero(nr < 1e-9):
-            if all(abs(zz[0, j] - o[0]) > 1e-5 or abs(zz[1, j] - o[1]) > 1e-4 for o in found):
-                P = Phi[:, :, j]; found.append((zz[0, j], zz[1, j], abs(ang[j]) / 2 / np.pi, P[0, 0] + P[1, 1], P[0, 0] * P[1, 1] - P[0, 1] * P[1, 0]))
-        found.sort(); miss = slope_miss(b, z)
-        print(f"{name}: {len(found)} closed rays, best residual of the other starts {nr[nr >= 1e-9].min():.1e}, slope miss {miss:.1e}", *(f"\n    xi {o[0]:.6f} turns {o[2]:.4f} trace {o[3]:+.4f} {'stable' if abs(o[3]) < 2 else 'unstable'}" for o in found), flush=True)
-        D = float(z["n"]) + 2
-        rows += [[name, f"{D:.6g}", mult, *(f"{v:.9g}" for v in o), "stable" if abs(o[3]) < 2 else "unstable", f"{miss:.1e}"] for o in found] or [[name, f"{D:.6g}", mult, "", "", "", "", "", "none", f"{miss:.1e}"]]
+        found, miss, resid = found_rings(f, S, L, mult, int(KW.get("nsteps", 200))); name = os.path.basename(f)[:-4]; D = float(np.load(f)["n"]) + 2
+        print(f"{name}: {len(found)} closed rays, best residual of the other starts {resid:.1e}, slope miss {miss:.1e}", *(f"\n    xi {o[0]:.6f} turns {o[2]:.4f} trace {o[3]:+.4f} {'stable' if abs(o[3]) < 2 else 'unstable'}" for o in found), flush=True)
+        rows += [[sol, name, f"{D:.6g}", mult, *(f"{v:.9g}" for v in o), "stable" if abs(o[3]) < 2 else "unstable", f"{miss:.1e}"] for o in found] or [[sol, name, f"{D:.6g}", mult, "", "", "", "", "", "none", f"{miss:.1e}"]]
     if "out" in KW:
         with open(KW["out"], "w", newline="") as h:
-            w = csv.writer(h, lineterminator="\n"); w.writerow(["state", "D", "half_echoes", "x", "y", "turns", "trace", "det", "kind", "slope_miss"]); w.writerows(rows)
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["solution", "state", "D", "half_echoes", "x", "y", "turns", "trace", "det", "kind", "slope_miss"]); w.writerows(rows)
 
 
 def found_rings(f, S, L, mult=1, nsteps=200):
