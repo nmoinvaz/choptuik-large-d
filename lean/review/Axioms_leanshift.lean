@@ -5,10 +5,13 @@ import DSS.ModeShiftOnto
 import DSS.ModeShiftMult
 import DSS.ModeShiftSeries
 import DSS.ModeShiftSmooth
+import DSS.ModeShiftODE
+import DSS.ModeShiftODE0
+import DSS.ModeShiftSmoothBack
+import DSS.ModeShiftConv
 
 /-!
-Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`,
-`DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean` and `DSS/ModeShiftSmooth.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
+Axioms of the theorems of `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean`, `DSS/ModeShiftODE.lean`, `DSS/ModeShiftODE0.lean`, `DSS/ModeShiftSmoothBack.lean`, `DSS/ModeShiftConv.lean` (the shift theorem for growing modes, proof/A_all_modes_shift.md;
 proof/FORMAL.md rows 150 on). Run from `lean/` after `lake build`:
 
     lake env lean review/Axioms_leanshift.lean
@@ -90,3 +93,44 @@ Each must print only propext, Classical.choice and Quot.sound.
 #print axioms DSS.ModeShift.Series.sm
 #print axioms DSS.ModeShift.Series.sm_deriv
 #print axioms DSS.ModeShift.Series.sm_dat
+#print axioms DSS.ModeShift.Series.smoothD_apply
+#print axioms DSS.ModeShift.Series.antideriv
+#print axioms DSS.ModeShift.Series.smoothD_sexp
+#print axioms DSS.ModeShift.Series.sexp_mul_neg
+#print axioms DSS.ModeShift.Series.ode1
+#print axioms DSS.ModeShift.Series.sexp_neg_mul
+#print axioms DSS.ModeShift.Series.const_of_smoothD
+#print axioms DSS.ModeShift.Series.ode_hom
+#print axioms DSS.ModeShift.Series.dC
+#print axioms DSS.ModeShift.Series.pair_solve
+#print axioms DSS.ModeShift.Series.d_Em
+#print axioms DSS.ModeShift.Series.d_Ep
+#print axioms DSS.ModeShift.Series.Ep_Em
+#print axioms DSS.ModeShift.Series.psi_ker
+#print axioms DSS.ModeShift.Series.ker_psi
+#print axioms DSS.ModeShift.Series.psi1_apply
+#print axioms DSS.ModeShift.Series.psi2_apply
+#print axioms DSS.ModeShift.Series.psi_inj
+#print axioms DSS.ModeShift.Series.shift_Em
+#print axioms DSS.ModeShift.Series.shift_Ep
+#print axioms DSS.ModeShift.Series.shift_psi_one
+#print axioms DSS.ModeShift.Series.shift_psi_neg
+#print axioms DSS.ModeShift.Series.pair_ker
+#print axioms DSS.ModeShift.Series.Back.alpha_unit
+#print axioms DSS.ModeShift.Series.Back.phi0_shift
+#print axioms DSS.ModeShift.Series.Back.L0_apply
+#print axioms DSS.ModeShift.Series.Back.SXB_apply
+#print axioms DSS.ModeShift.Series.Back.ode0
+#print axioms DSS.ModeShift.Series.ds_C
+#print axioms DSS.ModeShift.Series.Sr_C
+#print axioms DSS.ModeShift.Series.Back.smooth_onto
+#print axioms DSS.ModeShift.Series.Back.smooth_inj
+#print axioms DSS.ModeShift.Series.Back.smooth_multiplicity
+#print axioms DSS.ModeShift.Series.smoothBack_multiplicity
+#print axioms DSS.ModeShift.Series.N_w
+#print axioms DSS.ModeShift.Series.term_bound
+#print axioms DSS.ModeShift.Series.step_bound
+#print axioms DSS.ModeShift.Series.coeff_bound
+#print axioms DSS.ModeShift.Series.summable_radius
+#print axioms DSS.ModeShift.Series.supN_mul
+#print axioms DSS.ModeShift.Series.smooth_coeff_bound

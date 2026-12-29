@@ -7,8 +7,7 @@ import DSS.ModeShiftSeries
 import DSS.ModeShiftSmooth
 
 /-!
-#1329: 74 mutated statements under the proof scripts of the true ones in `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`,
-`DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean` and `DSS/ModeShiftSmooth.lean` (the shift theorem for growing modes,
+#1329: 74 mutated statements under the proof scripts of the true ones in `DSS/ModeShift.lean`, `DSS/ModeShiftReal.lean`, `DSS/ModeShiftModes.lean`, `DSS/ModeShiftOnto.lean`, `DSS/ModeShiftMult.lean`, `DSS/ModeShiftSeries.lean`, `DSS/ModeShiftSmooth.lean` (the shift theorem for growing modes,
 proof/A_all_modes_shift.md; proof/FORMAL.md rows 150 on).
 This file must NOT compile. From `lean/`:
 
