@@ -986,16 +986,19 @@ def times(logs):
 
 def high(out, logs):
     """data/ladder_inf_high.csv from the states nN_Mm.txt and nN_Jup.txt of OUT and the logs of chain_high.sh: a row
-    for each solution whose steps are all done.  A row must have its number by the turns of the phase within 0.1, the
+    for each solution whose steps are all done.  A line "## solution N has no step in J" in a log leaves that column of
+    N empty.  A row must have its number by the turns of the phase within 0.1, the
     last step in M below 1e-5 and the step in J below 1e-6; exit 1 otherwise.  --mutate=number, M or J spoils one of
     the three in every row and must fail"""
-    number, words, seconds, threads = {}, {}, {}, {}
+    number, words, seconds, threads, no_J = {}, {}, {}, {}, set()
     for p in logs:
         key = None
         for x in open(p):
             if m := re.match(r"## solution (\d+) step (\S+) words (\S+) threads (\d+)", x):
                 key = int(m[1]), m[2]
                 words[key[0]], threads[key] = m[3], m[4]
+            elif m := re.match(r"## solution (\d+) has no step in J", x):
+                no_J.add(int(m[1]))
             elif key and (m := re.search(r"number (-?[\d.]+)$", x)):
                 number[key[0]] = float(m[1])
             elif key and (m := re.search(r"\d+ steps, (\d+) s, exit 0", x)):
@@ -1004,23 +1007,22 @@ def high(out, logs):
     for n in sorted(number):
         states = sorted((read_M(f), f) for f in glob.glob(f"{out}/n{n}_M*.txt"))
         up = f"{out}/n{n}_Jup.txt"
-        if len(states) < 2 or not os.path.exists(up):
+        if len(states) < 2 or not (n in no_J or os.path.exists(up)):
             continue
         (_, before), (M, last) = states[-2:]
         _, J, a, w, Y, _ = read(last)
         d = delta(last)
-        low = dict(states)[read_M(up)]
         in_M = d - delta(before) - (2e-5 if mutate == "M" else 0)
-        in_J = delta(up) - delta(low) + (2e-6 if mutate == "J" else 0)
+        in_J = None if n in no_J else delta(up) - delta(dict(states)[read_M(up)]) + (2e-6 if mutate == "J" else 0)
         num = number[n] + (mutate == "number")
         law.mp.mp.dps = 30
         row = [n, M, J, f"{a:.8f}", words[n], f"{w:.15f}", law.mp.nstr(d, 20), f"{abs(Y[0, 0]):.12f}"]
-        row += [law.mp.nstr(in_M, 3), law.mp.nstr(in_J, 3), f"{num:.5f}"]
+        row += [law.mp.nstr(in_M, 3), "" if in_J is None else law.mp.nstr(in_J, 3), f"{num:.5f}"]
         done = [k for k in seconds if k[0] == n]
         row += [sum(seconds[k] for k in done), "+".join(dict.fromkeys(threads[k] for k in done))]
         law.mp.mp.dps = 15
         rows.append(row)
-        for what, ok in (("number", abs(num - n) < 0.1), ("M", abs(in_M) < 1e-5), ("J", abs(in_J) < 1e-6)):
+        for what, ok in (("number", abs(num - n) < 0.1), ("M", abs(in_M) < 1e-5), ("J", in_J is None or abs(in_J) < 1e-6)):
             if not ok:
                 bad.append(f"{n}:{what}")
         print(*row)
