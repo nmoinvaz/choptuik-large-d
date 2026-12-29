@@ -31,8 +31,8 @@ TURN_SVG, DRIFT_SVG, MOVIE_SVG = "light_trap_turn.svg", "light_trap_drift.svg", 
 TURN_D = "3.5"
 PANELS = (("D3.4", 3.4, 150), ("D3.5", 3.5, 440), ("D3.8", 3.8, 730))
 CY, R = 244, 132                                            # the circles of the movie
-STRIP = (112, 446, 76, 74, 0.45, 0.8)                       # half width, top, height, and the range of 2m/r of the small strips below
-FRAMES = 48                                                 # keys of the shaded area and of the gravity mark in a half echo
+STRIP = (112, 446, 76, 74, 0.3, 0.85)                       # half width, top, height, and the range of 2m/r of the small strips below
+FRAMES = 32                                                 # keys of the shaded area and of the gravity mark in a half echo
 TOL_X, TOL_G = 2e-4, 2e-3                                   # the shaded area in x, the gravity mark in 2m/r
 SOURCE = "light_trap.py"
 
@@ -182,7 +182,7 @@ def area_keys(bg, D):
     for i in range(FRAMES):
         t = L.trap(bg, i / FRAMES * T); one.append((i / FRAMES, *((np.nan, np.nan) if t is None else (t[2], t[1]))))
     for s, side in ((closes, -1), (again, 1)):              # the area has shrunk to nothing where the trap shuts
-        t = L.trap(bg, (s + side * 1e-6) * T); one.append((s, t[0], t[0]))
+        t = L.trap(bg, (s + side * 2e-5) * T)   # the table rounds the moment to 1e-5; one.append((s, t[0], t[0]))
     one.sort(key=lambda r: r[0])
     rows = [(k + s, a, b) for k in range(M.HALVES) for s, a, b in one]
     rows.append((float(M.HALVES), rows[0][1], rows[0][2]))
@@ -214,15 +214,16 @@ def strip(svg, ident, cx, D, bg):
     half, top, h, _, lo, hi = *STRIP[:3], None, *STRIP[4:]
     T = bg.Delta / 2; closes, again = spells(D); x0, x1 = cx - half, cx + half
     s = np.arange(FRAMES + 1) / FRAMES; g = np.array([L.gravity(bg, v * T)[0] for v in s])
+    assert lo < g.min() and g.max() < hi, (g.min(), g.max())
     px = x0 + (x1 - x0) * s; py = top + h - (g - lo) / (hi - lo) * h
     red = M.colors()["ring"]
     svg.add(f'<rect x="{num(x0)}" y="{top}" width="{num(x1 - x0)}" height="{h}" fill="{red}" fill-opacity="0.3"/>')
     svg.add(f'<rect x="{num(x0 + (x1 - x0) * closes)}" y="{top}" width="{num((x1 - x0) * (again - closes))}" height="{h}" fill="{G.SURFACE}"/>')
-    for v in (0.5, 0.75):
+    for v in (0.4, 0.6, 0.8):
         y = top + h - (v - lo) / (hi - lo) * h
         svg.line(x0, y, x1, y, G.GRID); svg.text(x0 - 4, y + 4, f"{v:g}", size=10, anchor="end")
     svg.line(x0, top + h, x1, top + h, G.INK_SOFT)
-    svg.text(x0 + (x1 - x0) * (closes + again) / 2, top + h - 6, "no trap", size=11, anchor="middle")
+    svg.text(x0 + (x1 - x0) * (closes + again) / 2, top + 13, "no trap", size=11, anchor="middle")
     svg.add(f'<polyline fill="none" stroke="{G.INK_SOFT}" stroke-width="1.8" points="' + " ".join(f"{a:.1f},{b:.1f}" for a, b in zip(px, py)) + '"/>')
     times, xs, ys = [], [], []
     for k in range(M.HALVES):
