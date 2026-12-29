@@ -181,6 +181,7 @@ def coefs(mutate):
 
 
 # ------------------------------------------------------------------------------------------------ 2. the background
+BLOCK, CACHE = 512, 1.2e9                                    # coefficient tables: time points per block, largest table kept whole
 XCONE = 0.9                                                  # p_x from the field equation up to here, from the interpolant beyond
 
 
@@ -353,7 +354,7 @@ class Grid:
         assert np.isfinite(stack).all(), "a coefficient is not finite"
         hat = np.fft.rfft(stack, axis=1) / Nt                                                                                    # (50, Nt/2+1, N)
         hat[:, 1:Nt // 2] *= 2; hat[:, Nt // 2] = hat[:, Nt // 2].real
-        size = np.abs(hat).max(axis=(0, 2)); keep = size > 1e-13 * size.max(); keep[0] = True; s.kk = np.nonzero(keep)[0]
+        size = np.abs(hat).max(axis=(0, 2)); keep = size > 1e-9 * size.max(); keep[0] = True; s.kk = np.nonzero(keep)[0]
         s.tail = float(np.abs(hat[:, -max(4, Nt // 16):]).max() / np.abs(hat).max())      # the highest harmonics against the largest coefficient
         big = np.abs(hat).max(axis=(1, 2)); s.rows = [i for i in range(50) if i < 2 or big[i] > 1e-12 * big.max()]                 # the couplings that are not zero
         s.hat = np.ascontiguousarray(hat[:, s.kk].transpose(1, 0, 2).reshape(len(s.kk), -1))                                    # (nk, 50 N)
@@ -362,7 +363,7 @@ class Grid:
         s.C0s = [(f, g, 18 + 4 * f + g) for f in range(4) for g in range(4) if 18 + 4 * f + g in s.rows]
         s.Bts = [(f, g, 34 + 4 * f + g) for f in range(4) for g in range(4) if 34 + 4 * f + g in s.rows]
         s.A = sparse.block_diag([d + s.Dd for d in s.D1], format="csr"); s.A1 = sparse.block_diag(s.D1, format="csr"); s.A2 = sparse.block_diag(s.D2, format="csr")
-        s.table = None
+        s.table = {}
         s.T = bg.T; ratio = 1.0 + float((c / x[None, :]).max())
         s.dt_max = cfl * 2.83 / (1.6 / s.h + 2.0 * ratio / s.h)
         s.nsteps = int(np.ceil(s.T / s.dt_max)); s.nsteps += s.nsteps % 2; s.dt = s.T / s.nsteps
@@ -393,14 +394,14 @@ class Grid:
         return dU.reshape(shape), dW.reshape(shape)
 
     def at(s, m):
-        """the coefficients at tau = m dt / 2, 0 <= m <= 2 nsteps, from a table made once"""
-        if s.table is None:
-            taus = 0.5 * s.dt * np.arange(2 * s.nsteps + 1)
-            s.table = np.empty((len(taus), len(s.rows), s.N))
-            for i in range(0, len(taus), 512):
-                E = np.exp(1j * s.bg.om * np.outer(taus[i:i + 512], s.kk))
-                s.table[i:i + 512] = (E.real @ s.hat_rows.real - E.imag @ s.hat_rows.imag).reshape(len(E), len(s.rows), s.N)
-        return dict(zip(s.rows, s.table[m]))
+        """the coefficients at tau = m dt / 2, 0 <= m <= 2 nsteps, made in blocks; all blocks are kept if they fit in CACHE bytes, else the last one"""
+        b = m // BLOCK
+        if b not in s.table:
+            if (2 * s.nsteps + 1) * len(s.rows) * s.N * 8 > CACHE: s.table.clear()
+            taus = 0.5 * s.dt * np.arange(b * BLOCK, min((b + 1) * BLOCK, 2 * s.nsteps + 1))
+            E = np.exp(1j * s.bg.om * np.outer(taus, s.kk))
+            s.table[b] = (E.real @ s.hat_rows.real - E.imag @ s.hat_rows.imag).reshape(len(E), len(s.rows), s.N)
+        return dict(zip(s.rows, s.table[b][m - b * BLOCK]))
 
     def evolve(s, U, W, start=0, steps=None):
         """RK4 over `steps` steps of size dt from tau = start dt (default: one half echo)"""
