@@ -138,6 +138,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PAPER_MATH_REVIEW.md](PAPER_MATH_REVIEW.md) | Referee's report on paper/math (draft of December 2026) |
 | [PAPER_PHYSICS_REVIEW.md](PAPER_PHYSICS_REVIEW.md) | Referee's report on paper/physics (draft of December 2026) |
 | [PERIOD_ALL.md](PERIOD_ALL.md) | One formula for the period of every echoing solution (#1326) |
+| [PERIOD_EVERY.md](PERIOD_EVERY.md) | One formula for the period of every echoing solution, 1 to 50, from low D up (#1326) |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
 | [POINTS_1326s3.md](POINTS_1326s3.md) | The third echoing solution below D 14 (#1326) |
 | [POINTS_1326s34.md](POINTS_1326s34.md) | Solutions 3 and 4 at 48 points, D 50 to 519 (#1326) |
