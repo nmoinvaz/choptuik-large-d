@@ -98,6 +98,78 @@ theorem coeff_Tz (B : Base K R) (x : R⟦X⟧) (n : ℕ) :
     push_cast
     ring
 
+theorem ds_Tz (B : Base K R) (x : R⟦X⟧) : ds B (Tz B x) = Tz B (ds B x) := by
+  ext n
+  rw [coeff_ds, coeff_Tz, coeff_Tz, coeff_ds]
+  simp only [Derivation.leibniz, smul_eq_mul, B.d_e, map_add, Derivation.map_natCast,
+    Derivation.map_one_eq_zero, add_zero, Nat.cast_add, Nat.cast_one]
+  ring
+
+/-- e⁻² / (n + 1), the factor that solves the coefficient n + 1 of ∂_s in terms of the coefficient n. -/
+def w (B : Base K R) (n : ℕ) : R :=
+  ↑(B.e_unit.unit⁻¹ * B.e_unit.unit⁻¹) * algebraMap K R ((n + 1 : K)⁻¹)
+
+theorem w_mul (B : Base K R) (n : ℕ) : w B n * (B.e * B.e * ((n : R) + 1)) = 1 := by
+  have hu : ((B.e_unit.unit⁻¹ : Rˣ) : R) * B.e = 1 := by
+    have := B.e_unit.unit.inv_mul
+    rwa [B.e_unit.unit_spec] at this
+  have h1 : ((B.e_unit.unit⁻¹ * B.e_unit.unit⁻¹ : Rˣ) : R) * (B.e * B.e) = 1 := by
+    rw [Units.val_mul]
+    generalize ((B.e_unit.unit⁻¹ : Rˣ) : R) = v at hu ⊢
+    calc v * v * (B.e * B.e) = (v * B.e) * (v * B.e) := by ring
+      _ = 1 := by rw [hu, mul_one]
+  have h2 : algebraMap K R ((n + 1 : K)⁻¹) * ((n : R) + 1) = 1 := by
+    have : ((n : R) + 1) = algebraMap K R ((n : K) + 1) := by simp
+    rw [this, ← map_mul, inv_mul_cancel₀ (Nat.cast_add_one_ne_zero n), map_one]
+  unfold w
+  calc _ = (↑(B.e_unit.unit⁻¹ * B.e_unit.unit⁻¹) * (B.e * B.e)) * (algebraMap K R ((n + 1 : K)⁻¹) * ((n : R) + 1)) := by
+        ring
+    _ = 1 := by rw [h1, h2, mul_one]
+
+theorem w_cancel (B : Base K R) (n : ℕ) (x : R) : w B n * (B.e * B.e * (x * ((n : R) + 1))) = x := by
+  calc _ = x * (w B n * (B.e * B.e * ((n : R) + 1))) := by ring
+    _ = x := by rw [w_mul, mul_one]
+
+theorem coeff_succ_of_ds (B : Base K R) {x y : R⟦X⟧} (h : ds B x = y) (n : ℕ) :
+    coeff (n + 1) x = w B n * coeff n y := by
+  rw [← h, coeff_ds, w_cancel]
+
+theorem ds_of_coeff (B : Base K R) {x y : R⟦X⟧} (h : ∀ n, coeff (n + 1) x = w B n * coeff n y) : ds B x = y := by
+  ext n
+  rw [coeff_ds, h, mul_comm (w B n), ← mul_assoc, ← mul_assoc]
+  calc _ = coeff n y * (w B n * (B.e * B.e * ((n : R) + 1))) := by ring
+    _ = _ := by rw [w_mul, mul_one]
+
+theorem coeff_rhs (m₁ m₂ r x y : R⟦X⟧) (n : ℕ) :
+    coeff n (m₁ * x + m₂ * y + r) =
+      ∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁ * coeff p.2 x + coeff p.1 m₂ * coeff p.2 y) + coeff n r := by
+  simp [coeff_mul, Finset.sum_add_distrib]
+
+/-- The right side of the coefficient n + 1, from the values of a pair at the indices up to n. -/
+def stepF (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (n : ℕ) (Z : ℕ → R × R) : R × R :=
+  (w B n * (∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₁₁ * (Z p.2).1 + coeff p.1 m₁₂ * (Z p.2).2) + coeff n r₁),
+   w B n * (∑ p ∈ Finset.antidiagonal n, (coeff p.1 m₂₁ * (Z p.2).1 + coeff p.1 m₂₂ * (Z p.2).2) + coeff n r₂))
+
+/-- The prefixes of the solution's coefficients. -/
+def Zs (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (x₀ y₀ : R) : ℕ → ℕ → R × R
+  | 0 => fun j => if j = 0 then (x₀, y₀) else 0
+  | n + 1 => Function.update (Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ n) (n + 1)
+      (stepF B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ n (Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ n))
+
+theorem Zs_agree (B : Base K R) (m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ : R⟦X⟧) (x₀ y₀ : R) :
+    ∀ n j, j ≤ n → Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ n j = Zs B m₁₁ m₁₂ m₂₁ m₂₂ r₁ r₂ x₀ y₀ j j := by
+  intro n
+  induction n with
+  | zero => intro j hj; obtain rfl : j = 0 := by omega
+            rfl
+  | succ n ih =>
+    intro j hj
+    rcases Nat.lt_or_ge j (n + 1) with h | h
+    · rw [Zs, Function.update_of_ne (by omega)]
+      exact ih j (by omega)
+    · obtain rfl : j = n + 1 := by omega
+      rfl
+
 end
 
 end DSS.ModeShift.Series
