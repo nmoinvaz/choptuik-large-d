@@ -116,7 +116,7 @@ def top(c):
 def summary(C, k):
     """one row of the per-solution summary"""
     c = C[k]; m = (c.D > 3.15) & (c.s(c.ln) == c.s(c.ln)); s = c.s(c.ln); i = int(np.argmax(np.where(m, s, -9)))
-    row = {"solution": k, "rows": c.N, "s_max": s[i], "D_at_s_max": c.D[i], "x_at_s_max": k / (c.D[i] - 2), "s_max_err_rows": c.s_rows[i], "s_max_err_nodes": c.s_nodes[i], "D_lowest": c.D[0]}
+    row = {"solution": k, "rows": c.N, "s_max": s[i], "D_at_s_max": c.D[i], "x_at_s_max": k / (c.D[i] - 2), "s_max_err_rows": c.s_rows[i], "s_max_err_nodes": c.s_nodes[i], "s_max_at_lowest_D": "yes" if np.flatnonzero(m)[:2].tolist().count(i) else "no", "D_lowest": c.D[0]}
     t = top(c); row.update(D_top=t[0] if t else "", Delta_top=t[1] if t else "", D_top_err=t[2] if t else "")
     z = [q for q in zeros(c) if q[0] == "bottom"]; row.update(D_bottom=z[0][1] if z else "", Delta_bottom=z[0][2] if z else "", D_bottom_err=z[0][3] if z else "")
     xs = k / (c.D - 2); o = np.argsort(xs); xs = xs[o]; dev = []
@@ -124,7 +124,7 @@ def summary(C, k):
         r = common(C, k, k / (c.D[j] - 2)); dev.append(np.nan if r is None else s[j] - r[0])
     dev = np.array(dev); good = np.isfinite(dev); ok = good & (xs > 0.01)
     for thr in THRESH:
-        r = crossing(xs[ok], dev[ok], thr) if ok.sum() > 2 and k >= 2 else None
+        r = crossing(xs[ok], dev[ok], thr) if ok.sum() > 2 and 2 <= k <= 6 else None
         row[f"x_leave_{thr:g}"] = r[0] if r else ""; row[f"x_leave_{thr:g}_lo"] = r[1] if r else ""; row[f"x_leave_{thr:g}_hi"] = r[2] if r else ""
         row[f"D_leave_{thr:g}"] = k / r[0] + 2 if r else ""
     row["dev_x_max"] = xs[ok].max() if ok.any() else ""; row["dev_at_x_max"] = dev[ok][np.argmax(xs[ok])] if ok.any() else ""
