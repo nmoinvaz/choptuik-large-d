@@ -24,7 +24,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 MUT = kw.get("mutate")
-assert MUT in (None, "sign", "shift", "jac", "r", "k"), MUT
+assert MUT in (None, "sign", "shift", "jac", "r", "k", "delta"), MUT
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 
 
@@ -482,7 +482,45 @@ def cmd_cone():
     finish()
 
 
+def cmd_waves():
+    """light_rays.py waves --grid=A.csv,B.csv --out=light_rays_waves.csv: from the `modes` rows of mode_wave_grid2.py (--all=1) every eigenvalue of each (type, D, l), in the order of Re,
+    with delta = Re + l (the distance from the flat -l), the change under Nx - 2 and M - 4, and `reproduced` (both changes at most 3e-2).  The bar written before the run: the
+    rightmost reproduced rate of every l has |delta| <= 0.5.  Reported by type: a type that misses exits 1."""
+    import csv
+    rows = [r for f in kw["grid"].split(",") for r in csv.DictReader(open(f))]; out = []; groups = {}
+    for r in rows: groups.setdefault((r["type"], r["D"], int(r["l"])), []).append(r)
+    right = {}
+    for (ty, D, l), g in sorted(groups.items()):
+        g = sorted(g, key=lambda r: -float(r["lambda_re"]))
+        for k, r in enumerate(g):
+            ch = max(float(r["change_Nx"]), float(r["change_M"])); lam = float(r["lambda_re"]) + (0.6 if MUT == "delta" else 0.0); ok = ch <= 3e-2
+            out.append([ty, D, l, k, f"{lam:.7f}", r["lambda_im"], f"{lam + l:+.5f}", f"{ch:.2e}", "yes" if ok else "no"])
+            if ok and (ty, D, l) not in right: right[(ty, D, l)] = (lam + l, lam, float(r["lambda_im"]))
+    with open(kw["out"], "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n"); w.writerow(["type", "D", "l", "rank_by_Re", "lambda_re", "lambda_im", "delta", "change", "reproduced"]); w.writerows(out)
+    for ty in ("tensor", "vector"):
+        for D in sorted({k[1] for k in right if k[0] == ty}):
+            sel = {k[2]: v for k, v in right.items() if k[0] == ty and k[1] == D}; bad = {l: v[0] for l, v in sel.items() if abs(v[0]) > 0.5}
+            print(f"  {ty} D {D}: rightmost reproduced Re + l by l: " + ", ".join(f"{l}: {v[0]:+.3f}" for l, v in sorted(sel.items())))
+            check(f"{ty} D {D}: rightmost reproduced rate within 0.5 of -l", bool(sel) and not bad, f"{len(sel)} of the l values have a reproduced rate" + (f"; missed at l = {sorted(bad)}" if bad else ""))
+    finish()
+
+
+def cmd_nullcline():
+    """light_rays.py nullcline STATE.npz ...: x'' at the points where x' = 0 (s = -x/c), over tau in one half echo and 0 < x < 1.  If it were positive everywhere, x would have no maximum, and no
+    ray could stay at bounded x.  It is not (this is a negative result: the sign argument does not close, and the scan carries the claim)."""
+    for f in ARGS[1:]:
+        b = State(f); xs = np.linspace(0.005, 0.999, 300); out = []; d = 1e-5
+        for t in np.linspace(0, b.Delta / 2, 25, endpoint=False):
+            a, ax, axx, al, alx, alxx = b.eval(t, xs); c = al / a; s_ = -xs / c; y = a * s_ / np.sqrt(1 - s_ ** 2)
+            X, Y, Ph, J = field_y(b, t, xs, y)
+            ft = (field_y(b, t + d, xs, y)[0] - field_y(b, t - d, xs, y)[0]) / (2 * d)
+            out.append(ft + J[0, 1] * Y)
+        out = np.array(out); i = np.unravel_index(out.argmin(), out.shape)
+        print(f"{os.path.basename(f)[:-4]}: x'' on x' = 0: min {out.min():+.4f} at x = {xs[i[1]]:.3f}, max {out.max():+.3f}")
+
+
 if __name__ == "__main__":
-    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "paths": cmd_paths, "cone": cmd_cone, "plot": cmd_plot}
+    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "paths": cmd_paths, "cone": cmd_cone, "waves": cmd_waves, "nullcline": cmd_nullcline, "plot": cmd_plot}
     if not ARGS or ARGS[0] not in cmds: sys.exit(__doc__)
     cmds[ARGS[0]]()
