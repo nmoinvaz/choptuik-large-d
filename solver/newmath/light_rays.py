@@ -12,8 +12,16 @@ is ln|mu| / T for the larger eigenvalue mu of dP.  Float64 only.
 
     light_rays.py derive [--mutate=sign|shift|jac]      the ray equations against the geodesic equation of g (sympy), the symbol of the wave equation of
                                                        mode_wave_grid.py, and the Jacobian against finite differences
-    light_rays.py flat   [--mutate=shift]               planted: flat space has no bounded ray (monotone: x' = x - 1 ... see notes), and the scan says so
+    light_rays.py flat   [--mutate=shift]               planted: flat space has no bounded ray (e^tau S is conserved, so x >= b e^tau), and the scan says so
     light_rays.py static [--mutate=r]                   planted: Schwarzschild r = 3M, D = 4: Omega and Lyapunov to 1e-8, found by the scan
+    light_rays.py planted [--mutate=k]                  planted: a bounded ray with the shift term on (self-similar frame), found by the scan and by the survey
+    light_rays.py sample STATE.npz.. --out=DIR [--Nq=40]    the background of a stored state on a grid (the sampler of mode_wave_grid.py)
+    light_rays.py table SAMPLE.npz.. --out=CSV [--nhalf=24] one row per state: rays from 7200 starts followed to the light cone, Newton for fixed points of P and P^2
+    light_rays.py paths SAMPLE.npz.. --out=CSV              twelve rays per state for the graph
+    light_rays.py cone SAMPLE.npz.. --J=cone_law_J.csv [--out=CSV] [--mutate=k]   Lyapunov exponent of the radial ray on the cone against 1 - x
+    light_rays.py nullcline SAMPLE.npz..                    sign of x'' where x' = 0 (a monotone argument that closes only for D >= 30)
+    light_rays.py waves --grid=CSV,.. --out=CSV [--mutate=delta]   the rates of mode_wave_grid2.py `modes --all=1` against -l
+    light_rays.py plot --table=CSV --paths=CSV --out=SVG
 Needs numpy, scipy, sympy.
 """
 import os
@@ -93,7 +101,7 @@ class State(Bg):
     Delta = 2 pi / omega, only even harmonics), with c_x and c_xx from the background's own equation x c_x = (n - 1) c (a^2 - 1) and a_x, a_xx
     from the interpolant.  The domain is x in (XLO, 1]: the light cone x = 1 is the edge of what a state holds."""
     sh = 1
-    XLO = 0.002
+    XLO = 0.01
 
     def __init__(s, path, Nq=None):
         from numpy.polynomial import chebyshev as C
@@ -111,7 +119,7 @@ class State(Bg):
         e = s.ww * np.exp(1j * s.om * s.kk * tau); return np.einsum("imk,k->im", s.Ck, e).real
 
     def eval(s, tau, x):
-        C = s.C; x = np.asarray(x, float); cf = s.coef(tau); u = 1 - 2 * x ** 2
+        C = s.C; x = np.clip(np.asarray(x, float), 0.5 * s.XLO, 1.0); cf = s.coef(tau); u = 1 - 2 * x ** 2      # the interpolant is only trusted on [0, 1]; a step that overshoots x = 1 sees the edge value
         def dq(c):                                              # d/dq = -2 d/du
             return -2 * C.chebder(c)
         a_, c_ = cf[0], cf[1]
@@ -163,7 +171,7 @@ def rk4(bg, tau0, T, z, nsteps, xlim=None, record=0):
     """z (2, B) from tau0 over T in nsteps of RK4 with the variational matrix and the angle.  Returns zT, Phi (2, 2, B), angle, alive, and
     the path z(tau) at `record` equally spaced times when asked.  A ray that leaves xlim = (lo, hi) is frozen at the edge, alive False."""
     B = z.shape[1]; z = z.copy(); Phi = np.zeros((2, 2, B)); Phi[0, 0] = Phi[1, 1] = 1; ang = np.zeros(B); alive = np.ones(B, bool)
-    h = T / nsteps; path = []; tp = []; tleave = np.full(B, np.nan)
+    h = T / nsteps; path = []; tp = []; tleave = np.full(B, np.nan); nref = np.zeros(B, int); bad = np.zeros(B, bool)
     def f(t, z, Phi):
         X, P, Ph, J = field_y(bg, t, z[0], z[1]); return np.stack([X, P]), np.einsum("ijb,jkb->ikb", J, Phi), Ph
     for k in range(nsteps):
@@ -176,9 +184,14 @@ def rk4(bg, tau0, T, z, nsteps, xlim=None, record=0):
         z = z + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); Phi = Phi + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
         ang += h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2])
         if xlim is not None:
-            out = (z[0] < xlim[0]) | (z[0] > xlim[1]) | ~np.isfinite(z[0]) | ~np.isfinite(z[1])
+            wall = (z[0] < xlim[0]) & np.isfinite(z[1]) & alive          # a ray that reaches the center region goes straight through the flat core: s -> -s at x = xlim[0]
+            z[0] = np.where(wall, xlim[0], z[0]); z[1] = np.where(wall, np.abs(z[1]), z[1]); nref += wall
+            nonfin = ~np.isfinite(z[0]) | ~np.isfinite(z[1]); bad |= nonfin & alive
+            out = (z[0] > xlim[1]) | nonfin | (z[0] < xlim[0])
             tleave[out & alive] = t + h; alive &= ~out
             z[0] = np.clip(np.nan_to_num(z[0], nan=xlim[1]), *xlim); z[1] = np.nan_to_num(z[1], nan=0.0)
+            z[0] = np.where(alive, z[0], 0.5); z[1] = np.where(alive, z[1], 0.0)          # a ray that has left is parked: what it would do after is not followed
+    rk4.nref = nref; rk4.bad = bad
     return z, Phi, ang, alive, ((np.array(tp), np.array(path)) if record else None), tleave
 
 
@@ -347,22 +360,22 @@ def cmd_flat():
 # ---------------------------------------------------------------------------------------------- the table
 def survey(st, nx=60, ns=60, nhalf=40, nsteps=120, phases=(0.0, 0.5), nfix=24):
     """For one state: rays from a grid of (x, s) at several phases of the half period, followed for nhalf half periods through the metric's period
-    T = Delta / 2.  A ray that reaches x = 1 never returns (x' = x + c s >= x - c <= ... see the notes) and is counted as gone.  Also Newton for fixed points
+    T = Delta / 2.  A ray that reaches x = 1 does not return (x' = 1 + s >= 0 there) and is counted as gone; one that reaches x = XLO is reflected (s -> -s), as in a flat core.  Also Newton for fixed points
     of P and P^2 (rays of period T and 2T) from a grid of starts."""
     T = st.Delta / 2; xs = np.linspace(0.01, 0.995, nx); ss = np.linspace(-0.995, 0.995, ns)
     out = dict(D=st.n + 2, Delta=st.Delta, T=T)
-    X, Sg = np.meshgrid(xs, ss); X, Sg = X.ravel(), Sg.ravel(); gone_at = np.full((len(phases), X.size), np.inf); side = np.zeros((len(phases), X.size))
+    X, Sg = np.meshgrid(xs, ss); X, Sg = X.ravel(), Sg.ravel(); gone_at = np.full((len(phases), X.size), np.inf); side = np.zeros((len(phases), X.size)); nrefl = np.zeros(X.size, int); nfail = np.zeros((len(phases), X.size), bool)
     for ip, ph in enumerate(phases):
         t0 = ph * T; a0 = st.eval(t0, X)[0]; z = np.stack([X, a0 * Sg / np.sqrt(1 - Sg ** 2)]); alive = np.ones(X.size, bool)
         for k in range(nhalf):
-            zz, _, _, al, _, _ = rk4(st, t0 + k * T, T, z, nsteps, (st.XLO, 1.0))
-            new = alive & ~al; gone_at[ip, new] = k + 1; side[ip, new] = np.sign(zz[0][new] - 0.5); alive &= al; z = zz
+            zz, _, _, al, _, _ = rk4(st, t0 + k * T, T, z, nsteps, (st.XLO, 1.0)); nrefl += rk4.nref * alive; nfail[ip] |= rk4.bad & alive
+            new = alive & ~al; gone_at[ip, new] = k + 1; side[ip, new] = 1; alive &= al; z = zz
             if not alive.any(): break
-    out["starts"] = gone_at.size
+    gone_at[nfail] = np.nan; out["starts"] = gone_at.size
     for k in (0, 1, 2, 3, 4, 5, 6, 8, 12, 16, 24, 32):
         if k <= nhalf: out[f"alive_{k}"] = int((gone_at > k).sum())
-    fin = gone_at[np.isfinite(gone_at)]; out["alive_end"] = int(np.isinf(gone_at).sum()); out["max_gone"] = float(fin.max()) if fin.size else 0.0
-    out["via_cone"] = int((side > 0).sum()); out["via_center"] = int((side < 0).sum())
+    fin = gone_at[np.isfinite(gone_at)]; out["alive_end"] = int(np.isposinf(gone_at).sum()); out["max_gone"] = float(fin.max()) if fin.size else 0.0
+    out["via_cone"] = int((side > 0).sum() - nfail.sum()); out["reflected_rays"] = int((nrefl > 0).sum()); out["failed"] = int(nfail.sum())
     slow = np.unravel_index(np.argmax(np.where(np.isfinite(gone_at), gone_at, -1)), gone_at.shape)
     out["slowest_start_x"] = float(X[slow[1]]); out["slowest_start_s"] = float(Sg[slow[1]])
     xf = np.linspace(0.05, 0.98, nfix); sf = np.linspace(-0.95, 0.95, nfix - 1)
@@ -388,7 +401,7 @@ def cmd_planted():
 
 
 TABLE_COLS = ["state", "D", "Delta", "starts", "alive_0", "alive_1", "alive_2", "alive_3", "alive_4", "alive_5", "alive_6", "alive_8", "alive_12", "alive_16", "alive_24", "max_gone_half_periods",
-              "via_cone", "via_center", "slowest_start_x", "slowest_start_s", "fixed_P1", "best_res_P1", "fixed_P2", "best_res_P2"]
+              "via_cone", "reflected_rays", "failed", "slowest_start_x", "slowest_start_s", "fixed_P1", "best_res_P1", "fixed_P2", "best_res_P2"]
 
 
 def cmd_table():
@@ -521,6 +534,6 @@ def cmd_nullcline():
 
 
 if __name__ == "__main__":
-    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "paths": cmd_paths, "cone": cmd_cone, "waves": cmd_waves, "nullcline": cmd_nullcline, "plot": cmd_plot}
+    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "sample": cmd_sample, "paths": cmd_paths, "cone": cmd_cone, "waves": cmd_waves, "nullcline": cmd_nullcline, "plot": cmd_plot}
     if not ARGS or ARGS[0] not in cmds: sys.exit(__doc__)
     cmds[ARGS[0]]()
