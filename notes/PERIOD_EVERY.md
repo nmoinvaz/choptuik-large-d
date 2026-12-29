@@ -353,17 +353,21 @@ x = 0.47 where solutions 15 to 50 have no row (only 4 to 11 do): the five forms 
 value of 0.1% would have been too small.
 
 **Solved since** (`hp/data/points_log_s6_s11.csv`; none of these rows was in the fit, whose lowest D are 8 for solution
-6 and 22 for 11; `period_every.py K D` prints E010):
+6, 12.1 for 8 and 22 for 11; `period_every.py K D` prints E010):
 
 | solution, D | x | E010 | solved | miss |
 |---|---|---|---|---|
 | 6, D 7.8 | 1.03 | 8.21962 | 8.21789 | +0.021% |
 | 6, D 7.6 | 1.07 | 8.53565 | 8.53226 | +0.040% |
+| 6, D 7.4 | 1.11 | 8.87969 | 8.87401 | +0.064% |
+| 8, D 11.6 | 0.83 | 6.02905 | 6.03001 | −0.016% |
 | 11, D 21.5 | 0.56 | 3.75777 | 3.75756 | +0.006% |
 | 11, D 21 | 0.58 | 3.84251 | 3.84238 | +0.003% |
+| 11, D 20.5 | 0.59 | 3.93248 | 3.93248 | under 0.0001% |
+| 11, D 20 | 0.61 | 4.02817 | 4.02835 | −0.0046% |
 
-The miss of solution 6 nearly doubles from D 7.8 to 7.6, both beyond x = 1. It is above the 0.009% of the fit's own rows
-and far below the 1% estimated for that region.
+The miss of solution 6 grows from 0.02% to 0.06% between D 7.8 and 7.4, all beyond x = 1. That is above the 0.009% of
+the fit's own rows and far below the 1% estimated for that region. Solution 11's miss changes sign near D 20.5.
 
 ## 8. Not done, and what is wrong elsewhere
 

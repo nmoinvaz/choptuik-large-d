@@ -3925,6 +3925,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 5,100000,1.228520692348,3.7e-11,fit,33,,solved,1,delta_nodes.py
 5,100000,1.228520699492,3.9e-06,series,25,54,preliminary,0,points_series.csv
 5,inf,1.2282123363690319647066331,1e-12,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+6,7.4,8.874014998613,2.8e-11,pieces,181,2604.0,solved,1,points_log_s6_s11.csv
 6,7.6,8.532258085112,1.9e-10,pieces,177,2262.2,solved,1,points_log_s6_s11.csv
 6,7.8,8.217893361082,2.7e-09,pieces,173,2054.4,solved,1,points_log_s6_s11.csv
 6,8,7.927955356294,6.2e-09,pieces,161,2064.4,solved,1,points_log_s6_s11.csv
@@ -4232,6 +4233,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 7,2668.2,1.133435546995,1.1e-09,series,41,408,solved,1,all_D_nodes.csv
 7,4395.11,1.127864560536,9.4e-13,series,49,189,solved,1,all_D_nodes.csv
 7,inf,1.1192519034455138389471891,1e-8,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+8,11.6,6.030010484181,1.0e-12,pieces,169,2228.6,solved,1,points_log_s6_s11.csv
 8,12.1,5.734469148920,1.0e-12,pieces,161,1782.7,solved,1,points_log_s6_s11.csv
 8,12.6,5.471466882726,1.0e-12,pieces,153,1646.0,solved,1,points_log_s6_s11.csv
 8,13.1,5.236029143328,1.8e-12,pieces,145,1160.9,solved,1,points_log_s6_s11.csv
@@ -4372,6 +4374,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 10,682.33,1.07169910891782,5.8e-12,series,57,576,solved,1,all_D_nodes.csv
 10,2668.2,1.02085293168634,1.4e-12,series,57,588,solved,1,all_D_nodes.csv
 10,inf,1.0033578250455291978641586,1e-6,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
+11,20,4.028353274846,1.1e-07,pieces,145,2263.4,solved,1,points_log_s6_s11.csv
+11,20.5,3.932481158217,5.9e-08,pieces,145,2329.0,solved,1,points_log_s6_s11.csv
 11,21,3.842381105854,1.5e-08,pieces,145,2337.8,solved,1,points_log_s6_s11.csv
 11,21.5,3.757555177566,2.3e-09,pieces,145,2675.6,solved,1,points_log_s6_s11.csv
 11,22,3.677560349418,1.9e-10,pieces,145,12006.7,solved,1,points_log_s6_s11.csv

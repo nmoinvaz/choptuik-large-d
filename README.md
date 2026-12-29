@@ -311,12 +311,12 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 | 3 | 3.0017 | 16 |
 | 4 | 5 | 22 |
 | 5 | 6.25 | 46 |
-| 6 | 7.6 | 46 |
+| 6 | 7.4 | 46 |
 | 7 | 9.7 | 56 |
-| 8 | 12.1 | 56 |
+| 8 | 11.6 | 56 |
 | 9 | 17.7 | 56 |
 | 10 | 18 | 56 |
-| 11 | 21 | 56 |
+| 11 | 20 | 56 |
 
 [![Every solved point of the 11 solutions by dimension, colored by the method that solved it, with one lane per solution](hp/data/solutions_by_method_small.svg)](hp/data/solutions_by_method.svg)
 

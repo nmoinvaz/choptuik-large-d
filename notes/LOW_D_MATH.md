@@ -21,7 +21,7 @@ distance to the light cone, which explodes toward D 3. A logarithmic radius pays
   solution 4. In pieces it goes like N: solution 4 at D 5.18 took 10 GB.
 - **3. The residual in quad-double (`--fine`) carries solutions 4 and 5.** Without it solution 5 stalled near 1e-8.
 - **4. The weak directions at the light cone in quad-double (`--exact`) open solutions 6 to 11.** Lowest D with both
-  steps: 4 at D 5, 5 at D 6.25, 6 at D 7.6, 7 at D 9.7, 8 at D 12.1, 9 at D 17.7, 10 at D 18, 11 at D 21.
+  steps: 4 at D 5, 5 at D 6.25, 6 at D 7.4, 7 at D 9.7, 8 at D 11.6, 9 at D 17.7, 10 at D 18, 11 at D 20.
 - **5. These rows agree with the series** wherever main's table has one (`against`: 17 rows, largest 4.8e-8).
 
 ## Recipe: a solution from its stored series states
@@ -163,6 +163,7 @@ bound**.
 | 6, 8 | 7.927955356294 | 161, 360 | -2.1e-09 | -2.7e-09 | -7.9e-05 | 1.2e-26 | 1.2e-35 | 2e-01 |  |
 | 6, 7.8 | 8.217893361082 | 173, 400 | +9.0e-10 | -7.6e-10 | -8.2e-05 | 9.0e-26 | 5.1e-37 | 6e+00 |  |
 | 6, 7.6 | 8.532258085112 | 177, 420 | -6.3e-11 | +5.8e-11 | -8.5e-05 | 9.9e-24 | 5.3e-34 | 8e+00 |  |
+| 6, 7.4 | 8.874014998613 | 181, 434 | -9.3e-12 | -2.3e-12 | -8.9e-05 | 1.4e-22 | 1.9e-33 | 2e+02 |  |
 | 7, 12.2 | 5.218390946017 | 97, 282 | +1.0e-08 | +2.2e-12 | +1.9e-07 |  | 2.1e-36 | 1e-08 |  |
 | 7, 11.3 | 5.693605403245 | 105, 330 | -6.5e-08 | +8.0e-12 | -5.7e-05 | 9.0e-27 | 1.3e-37 | 4e-07 |  |
 | 7, 10.9 | 5.941274245577 | 113, 375 | +2.8e-08 | +6.0e-13 | -5.9e-05 | 1.9e-26 | 5.8e-36 | 5e-07 |  |
@@ -174,6 +175,7 @@ bound**.
 | 8, 14.3 | 4.760851560989 | 129, 256 | -6.8e-11 | +6.6e-11 | -4.8e-05 | 4.3e-21 | 3.7e-29 | 7e-07 |  |
 | 8, 13.1 | 5.236029143328 | 145, 307 | -6.0e-13 | +5.0e-13 | -5.2e-05 | 1.8e-19 | 5.7e-30 | 4e-08 |  |
 | 8, 12.1 | 5.734469148920 | 161, 364 | +0.0e+00 | +0.0e+00 | -5.7e-05 | 4.7e-18 | 1.4e-33 | 2e-10 |  |
+| 8, 11.6 | 6.030010484181 | 169, 416 | +0.0e+00 | +0.0e+00 | -6.0e-05 | 2.6e-17 | 1.5e-35 | 1e-09 |  |
 | 9, 19 | 3.825543993708 | 97, 210 | -8.9e-11 | -5.6e-12 | -3.8e-05 | 8.6e-17 | 5.9e-21 | 9e-05 | +1.2e-08 |
 | 9, 18.6 | 3.902480145601 | 113, 238 | +2.0e-07 | +1.4e-11 | -3.9e-05 | 1.3e-15 | 4.8e-25 | 2e-07 |  |
 | 9, 18 | 4.026145588567 | 137, 260 | -1.6e-11 | -3.1e-10 | -4.0e-05 | 4.2e-11 | 6.2e-20 | 7e-07 |  |
@@ -188,6 +190,8 @@ bound**.
 | 11, 22 | 3.677560349418 | 145, 242 | -6.2e-11 | -8.3e-11 | -3.7e-05 | 2.1e-12 | 8.0e-23 | 2e-05 |  |
 | 11, 21.5 | 3.757555177566 | 145, 242 | +7.7e-10 | +1.4e-10 | -3.8e-05 | 1.7e-12 | 4.8e-19 | 6e-05 |  |
 | 11, 21 | 3.842381105854 | 145, 242 | -4.9e-09 | +1.5e-09 | -3.8e-05 | 2.9e-12 | 2.7e-20 | 9e-06 |  |
+| 11, 20.5 | 3.932481158217 | 145, 242 | -2.0e-08 | -2.1e-09 | -3.9e-05 | 8.4e-13 | 5.0e-18 | 6e-04 |  |
+| 11, 20 | 4.028353274846 | 145, 242 | +3.6e-08 | -4.1e-08 | -4.0e-05 | 4.3e-13 | 7.0e-17 | 7e-04 |  |
 
 Solution 3 agrees with the RT solver to 4e-11 at D 12 and 3.6e-9 at D 5.4. The stored solution 4 at D 12,
 3.881116833604, is 2.8e-8 too high: 3.881116805639 at M 57, J 800.
@@ -305,12 +309,12 @@ programs there first.** One D at a time, with both steps, and from solution 8 up
 |---|---|---|---|---|
 | 4 | 5 | 4.92 (one try failed) | 2.4 h, 36 GB | desktop-pc, dh610 |
 | 5 | 6.25 | 6.1 (one try did not converge) | at D 6.4: 4.1 h, 33 GB | desktop-pc |
-| 6 | 7.6 | 7.4 | 5.4 h, 39 GB | desktop-pc |
+| 6 | 7.4 | 7.2 | 6.5 h, 43 GB | desktop-pc |
 | 7 | 9.7 | 9.3 | 2.9 h, 32 GB | dh170, dh610 |
-| 8 | 12.1 | 11.6 | 2.1 h, 36 GB | desktop-pc |
+| 8 | 11.6 | 11.2 | 3.8 h, 46 GB | desktop-pc |
 | 9 | 17.7 | 17.3, with 138 points at the cone | 3.5 h, 29 GB | Mac mini |
 | 10 | 18 | 17.5 | 2.6 h, 19 GB | macbook-air-m3 |
-| 11 | 21 | 20.5 | 3.0 h, 24 GB | surface-laptop-4 |
+| 11 | 20 | 19.5 | 2.5 h, 24 GB | surface-laptop-4 |
 
 The commands of the earlier stretch, with the paths of the Mac mini:
 
