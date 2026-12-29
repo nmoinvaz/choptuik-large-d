@@ -10,8 +10,8 @@ with the constants d, k, q3, f0 fitted on solutions 1, 3, 5 (`fit`) and tested o
 constants are fits, and the notes say which of its parts follow from the equations.
 
 usage: horizon_rule.py cone                        data/horizon_rule_cone.csv: the cone's features for every set of data/cone_data.csv
-       horizon_rule.py replay SOL:D:M ...  [--csv=FILE]   the A/B replays of horizon_wave.py (run ... --groups=split --mb=M) with the options of
-                                                   data/cauchy_horizon.csv's row of that case (the same M, else the fewest bits), one after the other; about 10 to 15 min a case
+       horizon_rule.py replay SOL:D:M ...  [--csv=FILE] [--hi]   the A/B replays of horizon_wave.py (run ... --groups=split --mb=M) with the options of
+                                                   data/cauchy_horizon.csv's row of that case (the same M, else the fewest bits, with --hi the most), one after the other; about 10 to 15 min a case
        horizon_rule.py rows FILE ...               puts the --csv files of `replay` together as data/horizon_rule_rows.csv
        horizon_rule.py table                       data/horizon_rule_ab.csv: A, B and the cone's features for every case of horizon_wave.csv
                                                    and horizon_rule_rows.csv that has both
@@ -111,7 +111,8 @@ def replay(argv):
     for case in [a for a in argv if not a.startswith("--")]:
         sol, D, M = case.split(":")
         same = [x for x in rows if x["solution"] == sol and float(x["D"]) == float(D)]
-        r = next((x for x in same if x["M"] == M), None) or min(same, key=lambda x: int(x["bits"]), default=None)
+        pick = max if "--hi" in argv else min
+        r = next((x for x in same if x["M"] == M), None) or (pick(same, key=lambda x: int(x["bits"])) if same else None)
         if r is None:
             print("no row", case, flush=True)
             continue

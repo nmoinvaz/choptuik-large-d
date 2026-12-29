@@ -1,5 +1,5 @@
 bar,value,limit,passed,note
-ab_share,0.833333333333,0.75,1,12 values of 6 cases
+ab_share,0.785714285714,0.75,1,14 values of 7 cases
 p1_median,0.430261585789,0.3,0,90 rows
 p1_share,0.966666666667,0.8,1,90 rows
 dips,2,3,1,"observed, predicted: {2: (26.0, 26.0), 3: (27.8642, 27.8642), 4: (28.0, 30.0), 5: (30.5, 30.5)}"
