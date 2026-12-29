@@ -277,3 +277,4 @@ import DSS.ModeShiftNontriv
 import DSS.ModeShiftReactR
 import DSS.ModeShiftReact
 import DSS.ModeShiftTri
+import DSS.ModeShiftSurj

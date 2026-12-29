@@ -64,6 +64,19 @@ theorem tri_unique
   ext n
   exact sub_eq_zero.1 (by simpa using hv n)
 
+/-- **Triangular solve, order.** A solution with coefficients in `U` vanishes below n if the image does. -/
+theorem tri_order
+    (hΦ : ∀ n u, (∀ j < n, coeff j u = 0) → coeff n (Φ u) = Δ n (coeff n u))
+    (hinj : ∀ n x, x ∈ U → Δ n x = 0 → x = 0) {u : R⟦X⟧} (hu : ∀ n, coeff n u ∈ U) {m : ℕ}
+    (h : ∀ j < m, coeff j (Φ u) = 0) : ∀ j < m, coeff j u = 0 := by
+  intro j
+  induction j using Nat.strong_induction_on with
+  | _ j ih =>
+    intro hj
+    have h1 := hΦ j u fun i hi => ih i hi (hi.trans hj)
+    rw [h j hj] at h1
+    exact hinj j _ (hu j) h1.symm
+
 /-- **Triangular solve, existence.** -/
 theorem tri_exists
     (hΦ : ∀ n u, (∀ j < n, coeff j u = 0) → coeff n (Φ u) = Δ n (coeff n u))
