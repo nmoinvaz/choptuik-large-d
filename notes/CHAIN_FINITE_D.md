@@ -1,40 +1,43 @@
 # The growing rates of solutions 2 to 5 at finite D (#1326)
 
 Status words as in [AGENTS.md](../AGENTS.md). L is a growing rate, m the number of its dot (m = 0 the real rate, the
-front; m ≥ 1 the pairs, folded by the mirror Im L = ω), n = D − 2, e = 1/n. Rates: `solver/inner_conv/data/mode_finite.csv`
-(D 46 to 2935) and the spectra of this task (`mode_finite.py spectrum` on the stored states, raw folder
-`I1326-chaind-dh370` of choptuik-large-d-raw2). Code: `solver/newmath/chain_finite.py`; its docstring lists every command
-and the CSV each writes. Every ± below is a change between two blocks of one state (block A against B or C), a size of
-the truncation error, not a bound.
+front; m ≥ 1 the pairs, folded by the mirror Im L = ω), n = D − 2, e = 1/n. Rates:
+`solver/inner_conv/data/mode_finite.csv` (D 46 to 2935) and the spectra of this task (`mode_finite.py spectrum` on the
+stored states, raw folder `I1326-chaind-dh370` of choptuik-large-d-raw2). Code: `solver/newmath/chain_finite.py`; its
+docstring lists every command and the CSV each writes. Every ± below is a change between two blocks of one state (block
+A against B or C), a size of the truncation error, not a bound.
 
 **Verdict.** No one rule covers all D (*numerical evidence*). (1) Every rate of solutions 2 to 5 is smooth in e and ends
-at its D = ∞ value, with the leading power 1 (25 of 28 series). (2) None of the six candidate units written down before the
-comparison holds; four more chosen afterwards fit one split and fail the other, and every one of them misses more as D
-falls. (3) The chain changes shape at low D: the first pair shrinks in Im and meets on the real line, where it becomes two
-real rates, at D 19.2 for solution 2, 25.7 for solution 3 and 32.3 for solution 4 (fits of the signed half-square, three
-points, no rule); the count stays 2k − 1. Solutions 6 and 7 were not run, and solution 4 at D 34.116 and 30.5369 is not
-confirmed by a second block. (4) No single formula in k, m and D is offered.
+at its D = ∞ value, with the leading power 1 (25 of 28 series). (2) None of the six candidate units written down before
+the comparison holds; four more chosen afterwards fit one split and fail the other, and every one of them misses more as
+D falls. (3) The chain changes shape at low D: the first pair shrinks in Im and meets on the real line, where it becomes
+two real rates, at D 19.2 for solution 2, 25.7 for solution 3 and 32.3 for solution 4 (fits of the signed half-square,
+three points, no rule); the count stays 2k − 1. Solutions 6 and 7 were not run, and solution 4 at D 34.116 and 30.5369
+is not confirmed by a second block. (4) No single formula in k, m and D is offered.
 
 ## 1. Table and picture (`chain_finite.py table`, `check`, `powers`, `plot`)
 
 `chain_finite_rates.csv` has 106 rates of 32 cases (solutions 2 to 5, D 46 to 2935, D = ∞ included). The largest block
 change is 1.5×10⁻⁴, so none passes the 10⁻³ cut and none is dropped (`keep` is 1 on every row).
 
-r(e) − r(0) of each of the 28 series (Re of every dot, Im of the dots m ≥ 1, ω) was fitted with e, e², e³, e⁴ through the
-D = ∞ value (`la.lstsq`). Planted series are recovered first. The worst residual of the 4-term fit is 5.5×10⁻⁵ (bar 10⁻⁴;
-`check --mutate=swap` exits 1). The local power between the two largest n is 0.93 to 1.12 in 25 series. The three others:
-the front of solution 2 (1.25), dot 3 of solution 4 (0.84) and dot 4 of solution 5 (2.30, whose coefficient 0.30 is the
-smallest of all). Their 3-term and 4-term coefficients differ by 0.02 to 0.2 in n × the offset (`chain_finite_powers.csv`).
-The offsets n (L − L∞) are of order 1 to 130 and grow with k (front: −0.5, −3.7, −6.7, −9.7 for solutions 2 to 5).
+r(e) − r(0) of each of the 28 series (Re of every dot, Im of the dots m ≥ 1, ω) was fitted with e, e², e³, e⁴ through
+the D = ∞ value (`la.lstsq`). Planted series are recovered first. The worst residual of the 4-term fit is 5.5×10⁻⁵ (bar
+10⁻⁴; `check --mutate=swap` exits 1). The local power between the two largest n is 0.93 to 1.12 in 25 series. The three
+others: the front of solution 2 (1.25), dot 3 of solution 4 (0.84) and dot 4 of solution 5 (2.30, whose coefficient 0.30
+is the smallest of all). Their 3-term and 4-term coefficients differ by 0.02 to 0.2 in n × the offset
+(`chain_finite_powers.csv`). The offsets n (L − L∞) are of order 1 to 130 and grow with k (front: −0.5, −3.7, −6.7, −9.7
+for solutions 2 to 5).
 
-`chain_finite.svg`: (top) solution 5 at several D, (middle) solutions 2 to 5 at about one D, (bottom) n |L − L∞| against D.
+`chain_finite.svg`: (top) solution 5 at several D, (middle) solutions 2 to 5 at about one D, (bottom) n |L − L∞| against
+D.
 
 ## 2. Natural unit (`compare`, `compare2`, `plant`)
 
 The rule was committed before any comparison (comment above `STEP` in the script): one linear fit per dot and component,
 equal weights, candidates M0 to M5 from ω, x = J/(J + n/2), N = J + n/2, 1/n and k/n; split A fits solutions 2 to 4 and
-scores solution 5, split B fits D above 300 and scores D = 300 and below; a candidate holds when its worst miss is at most
-5% of a step (1.18) in both. Planted truth for every candidate names the planted one (`plant`; `--mutate=labels` exits 1).
+scores solution 5, split B fits D above 300 and scores D = 300 and below; a candidate holds when its worst miss is at
+most 5% of a step (1.18) in both. Planted truth for every candidate names the planted one (`plant`; `--mutate=labels`
+exits 1).
 
 | Model | Parameters | Worst miss, split A | Worst miss, split B |
 |---|---|---|---|
@@ -51,11 +54,11 @@ k/n), M7 (+ 1/n²), M9 (1/N, k/N) and M10 (1/n, k/n, e² ln n). M10 is the best,
 
 ## 3. New runs (`mode_finite.py spectrum`, `chain_finite.py show`, `scorenew`, `pairs`)
 
-Forecasts were written before the runs (`forecast.md` in the raw folder). Continuing solutions 3 and 4 in D on 60-harmonic
-states gave states whose Δ is off the table by up to 7×10⁻² at D 28, so every spectrum from them is dropped. Since then
-`spectrum` refuses a state whose Δ differs from the table by more than 10⁻⁶ (`--mutate=period` exits 2). The spectra here
-are on the stored states (80 digits, 170 to 200 harmonics), blocks A (J 100, M 33) and B (J 120, M 29); block C for
-solution 3 at D 24.4812 is J 140, M 25.
+Forecasts were written before the runs (`forecast.md` in the raw folder). Continuing solutions 3 and 4 in D on
+60-harmonic states gave states whose Δ is off the table by up to 7×10⁻² at D 28, so every spectrum from them is dropped.
+Since then `spectrum` refuses a state whose Δ differs from the table by more than 10⁻⁶ (`--mutate=period` exits 2). The
+spectra here are on the stored states (80 digits, 170 to 200 harmonics), blocks A (J 100, M 33) and B (J 120, M 29);
+block C for solution 3 at D 24.4812 is J 140, M 25.
 
 | Solution | D | Front | First pair | Second pair | Third pair | A against B | Known modes off, A / B |
 |---|---|---|---|---|---|---|---|
@@ -73,19 +76,19 @@ solution 3 at D 24.4812 is J 140, M 25.
 | 4 | 30.5369 (one block) | 1.389500 | 1.941874 and 2.179638 (real) | 2.597247 ± 0.881539 i | 3.197705 ± 1.611018 i | no second block | 1.0×10⁻² (A) |
 
 The solution 2 rows and solution 4 at D 30.5369 were made on dh170 and mm5 with the same program and commit (copied from
-`~/Source/out-chaind/extra`); the solution 2 rows have winding 5 = 5 and need no flag. Solution 4 at D 30.5369 is block A only,
-with the known modes off by 1.0×10⁻² (block B of that D fails: 15 modes against the list's 9), so it is one block and a
-check of the count only. Imaginary parts are in the units of L (not of ω). Every row has winding equal to the list (solution 3: 7 = 5 growing + the
-two known modes; solution 4: 9 = 7 + 2). At D = ∞ solution 3 has front 2, first pair 2.167013 ± 1.149527 i, second pair
-2.757804 ± 2.280365 i. Block B of solution 4 at D 38.9488 has its known mode off by 1.3×10⁻², so only its pairs are used
-as a check on A. Block C of solution 3 at D 24.4812 gives 2.290090 and 2.050589 for the two real rates (A: 2.290089 and
-2.050591) and 1.445570 for the front, so the two real rates are confirmed by three blocks, though A's and C's known modes are
-off by 10⁻⁵ and 1.4×10⁻⁴ (t5's bar is 10⁻⁴).
+`~/Source/out-chaind/extra`); the solution 2 rows have winding 5 = 5 and need no flag. Solution 4 at D 30.5369 is block
+A only, with the known modes off by 1.0×10⁻² (block B of that D fails: 15 modes against the list's 9), so it is one
+block and a check of the count only. Imaginary parts are in the units of L (not of ω). Every row has winding equal to
+the list (solution 3: 7 = 5 growing + the two known modes; solution 4: 9 = 7 + 2). At D = ∞ solution 3 has front 2,
+first pair 2.167013 ± 1.149527 i, second pair 2.757804 ± 2.280365 i. Block B of solution 4 at D 38.9488 has its known
+mode off by 1.3×10⁻², so only its pairs are used as a check on A. Block C of solution 3 at D 24.4812 gives 2.290090 and
+2.050589 for the two real rates (A: 2.290089 and 2.050591) and 1.445570 for the front, so the two real rates are
+confirmed by three blocks, though A's and C's known modes are off by 10⁻⁵ and 1.4×10⁻⁴ (t5's bar is 10⁻⁴).
 
-**Solution 4 at D 34.116 is not confirmed.** Block A (J 100, M 33, cut from the M 41 state) gives a pair 2.067322 ± 0.124677 i
-with the front at 1.472255 and winding equal to the list, but its known mode is off by 2.2×10⁻³. Block B (J 120, M 29) finds
-14 modes against the list's 9 with its known mode off by 0.51, and block C (J 80, M 41) has it off by 0.99. A is not quoted
-as a result.
+**Solution 4 at D 34.116 is not confirmed.** Block A (J 100, M 33, cut from the M 41 state) gives a pair 2.067322 ±
+0.124677 i with the front at 1.472255 and winding equal to the list, but its known mode is off by 2.2×10⁻³. Block B (J
+120, M 29) finds 14 modes against the list's 9 with its known mode off by 0.51, and block C (J 80, M 41) has it off by
+0.99. A is not quoted as a result.
 
 ### The first pair across the meeting (`pairs`, `chain_finite_pairs.csv`)
 
@@ -111,10 +114,11 @@ real rates. Planted pairs and real rows are recovered first (`pairs --mutate=sig
 
 #### Meetings (`meetings`, `chain_finite_meetings.csv`)
 
-sq is fitted against x = D − 2 and against x = ln(D − 2), in degree 1 and 2, through the 3, 4 or 5 rows of smallest |sq|, with
-`la.polyfit`; the root nearest the row of smallest |sq| is the meeting. The fits are planted first (sq quadratic in ln n,
-root at D 25.69: the fit of that form recovers it to 10⁻⁶, the others to 0.2; `meetings --mutate=shift` exits 1). The block A
-rows of `chain_finite_pairs.csv` are used, so the unconfirmed D 34.116 and the one-block D 30.5369 of solution 4 are in.
+sq is fitted against x = D − 2 and against x = ln(D − 2), in degree 1 and 2, through the 3, 4 or 5 rows of smallest
+|sq|, with `la.polyfit`; the root nearest the row of smallest |sq| is the meeting. The fits are planted first (sq
+quadratic in ln n, root at D 25.69: the fit of that form recovers it to 10⁻⁶, the others to 0.2;
+`meetings --mutate=shift` exits 1). The block A rows of `chain_finite_pairs.csv` are used, so the unconfirmed D 34.116
+and the one-block D 30.5369 of solution 4 are in.
 
 | Solution | Fits | Meeting D, range over the fits | Median | k/(D − 2) at the median |
 |---|---|---|---|---|
@@ -122,11 +126,12 @@ rows of `chain_finite_pairs.csv` are used, so the unconfirmed D 34.116 and the o
 | 3 | 8 | 25.64 to 25.80 | 25.707 | 0.127 |
 | 4 | 8 | 32.15 to 32.30 | 32.267 | 0.132 |
 
-The range is a spread over fit forms, not a bound. t5's own fits give 19.22 to 19.25 (8 fits), 25.64 to 25.71 and 32.26. The
-steps between meetings are 6.47 and 6.56: three points, not a rule. The k/(D − 2) at the meeting is not constant (0.116,
-0.127, 0.132). **Forecast, not a result:** for solution 5 the meeting is at D 38.8 if the steps stay even and 41.5 if
-k/(D − 2) stays 0.1266. t5 wrote both before any run and tests them elsewhere. The mean Re stays between 2.15 and 2.17
-for solution 3, 2.06 to 2.07 for solution 4 and 2.27 to 2.39 for solution 2, so across the meeting the pair is a real function of D.
+The range is a spread over fit forms, not a bound. t5's own fits give 19.22 to 19.25 (8 fits), 25.64 to 25.71 and 32.26.
+The steps between meetings are 6.47 and 6.56: three points, not a rule. The k/(D − 2) at the meeting is not constant
+(0.116, 0.127, 0.132). **Forecast, not a result:** for solution 5 the meeting is at D 38.8 if the steps stay even and
+41.5 if k/(D − 2) stays 0.1266. t5 wrote both before any run and tests them elsewhere. The mean Re stays between 2.15
+and 2.17 for solution 3, 2.06 to 2.07 for solution 4 and 2.27 to 2.39 for solution 2, so across the meeting the pair is
+a real function of D.
 
 Count of growing modes: 2k − 1 at every D here, solution 3 at D 24.4812 included (front, two real rates, one pair).
 
@@ -145,11 +150,12 @@ The first-pair Im against the forecasts written before the runs (t5's, F4 of `fo
 | 2 | 28.5071 | 0.416 (0.38 to 0.50) | 0.423157 |
 | 2 | 23.8003 | 0.25 (0.09 to 0.43) | 0.295888 |
 
-Every observed value lies inside its forecast's range. Where the observed value is not the middle (six of eight), it is above it: the first pair's Im falls more slowly than the forecasts had it.
+Every observed value lies inside its forecast's range. Where the observed value is not the middle (six of eight), it is
+above it: the first pair's Im falls more slowly than the forecasts had it.
 
-The models of section 2 (fitted on all of `mode_finite.csv`, no new data) against the dots of the new runs, worst /
-mean miss in percent of a step (`chain_finite_new.csv`; solution 3 at D 24.4812, solution 4 at D 34.116 and 30.5369 and solution 2 at D 18.058 are not counted,
-since their dots number differently from the forecast's):
+The models of section 2 (fitted on all of `mode_finite.csv`, no new data) against the dots of the new runs, worst / mean
+miss in percent of a step (`chain_finite_new.csv`; solution 3 at D 24.4812, solution 4 at D 34.116 and 30.5369 and
+solution 2 at D 18.058 are not counted, since their dots number differently from the forecast's):
 
 | Model | 3 at 39.11 | 3 at 32.5204 | 3 at 27.8642 | 4 at 45.6005 | 4 at 38.9488 | 2 at 28.5071 | 2 at 23.8003 | 2 at 20.4744 |
 |---|---|---|---|---|---|---|---|---|
@@ -158,8 +164,9 @@ since their dots number differently from the forecast's):
 | M9 | 8.6 / 4.1 | 15.4 / 7.2 | 21.9 / 10.4 | 9.9 / 4.3 | 16.4 / 6.9 | 8.9 / 6.4 | 15.1 / 10.7 | 20.9 / 15.0 |
 | M10 | 3.5 / 2.2 | 7.1 / 4.4 | 11.9 / 6.3 | 3.5 / 2.4 | 6.1 / 4.0 | 4.8 / 3.7 | 7.9 / 5.9 | 13.5 / 10.4 |
 
-`scorenew --mutate=shift` moves the miss (exit 0, M7 at D 39.11 from 5.4 to 11.7). The miss of every model grows as D falls,
-and the best (M10) stays within 5% only down to D 45.6005 for solution 4, D 39.11 for solution 3 and D 28.5071 for solution 2.
+`scorenew --mutate=shift` moves the miss (exit 0, M7 at D 39.11 from 5.4 to 11.7). The miss of every model grows as D
+falls, and the best (M10) stays within 5% only down to D 45.6005 for solution 4, D 39.11 for solution 3 and D 28.5071
+for solution 2.
 
 ## 4. One formula
 
@@ -172,9 +179,10 @@ such change at D ≥ 24.
 ## 5. Not done, and what the notes say
 
 - Solutions 6 and 7 at D 300 and 1000: no state is stored for them and the 8 GB limit rules out J above 120 at M 29.
-- Solution 4 at D 35 and 45 by continuation in D: |R| stalls at 10¹⁵ to 10¹⁶ on M 33 and M 41 (J 100) or the run runs out of
-  memory. The spectra of solution 4 are on the stored states instead.
+- Solution 4 at D 35 and 45 by continuation in D: |R| stalls at 10¹⁵ to 10¹⁶ on M 33 and M 41 (J 100) or the run runs
+  out of memory. The spectra of solution 4 are on the stored states instead.
 - Solution 3 at D 40 and 35 by continuation: on 60 harmonics the state is wrong (above). Replaced by the stored states.
-- Solution 5 at low D ran elsewhere and is not in the tables here; the solution 2 rows come from dh170 (not run by this lane).
+- Solution 5 at low D ran elsewhere and is not in the tables here; the solution 2 rows come from dh170 (not run by this
+  lane).
 - `mode_finite.csv` has no ω column; ω is read from the state files and `omegas()` in the script. No wrong statement was
   found in the notes this task read.
