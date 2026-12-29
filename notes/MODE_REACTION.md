@@ -10,14 +10,14 @@ equation (finite e, [MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) section 1).
 eR₁ and the metric equation ρ₂ = −κDτ/(2(1 − e)) + eR₂. R₁ and R₂ are explicit and linear in u (54 and 62 terms; the
 coefficients of e¹ have 32 and 34, in `mode_reaction_R.txt`). *Checked symbolically.* (2) The eigenproblem on u is the
 test field's plus 2 plus the reaction. Its roots are the solved rates: solution 2 at D 18.058 to 2×10⁻⁶, solution 3 at D
-24.481 to 9×10⁻⁴, solution 4 at D 30.537 to 3×10⁻⁴ once M ≥ 25. The first pair of solution 2 at D 20.474, 23.800 and
-28.507 equals the solved pair to 2×10⁻⁵ (Re), 5×10⁻⁵ (Im); its sq crosses 0 at D 19.22 to 19.23 against the solved 19.23
-(*numerical evidence*). (3) The O(e) change of the steady rate gives a₁ = −0.4732, FRONT_SLOPE.md's −0.472663 within
-5×10⁻⁴. (4) The echo mean of the background (H = 0) does not make the pair meet; neither does the stack cut at H ≤ 4.
-The pair follows the full one from H = 8 on. (5) One term of the reaction does it: the variation of E answered at its
-own radius, `lop`. With it off sq is 0.47 at D 20.47 where the full one is 0.024; the other three switches move sq by
-less than 0.01 at D 20.47. With `dw` off no pair is near 2.3 at all. (6) Assumed, not proved: the map is onto the modes
-at finite e.
+24.481 to 9×10⁻⁴, solution 4 at D 30.537 to 3×10⁻⁴ for M ≥ 25 (the M series stops moving at 4×10⁻⁵ between M 25 and 29).
+The first pair of solution 2 at D 20.474, 23.800 and 28.507 equals the solved pair to 2×10⁻⁵ (Re), 5×10⁻⁵ (Im); its sq
+crosses 0 at D 19.22 to 19.23 against the solved 19.23 (*numerical evidence*). (3) The O(e) change of the steady rate
+gives a₁ = −0.4732, FRONT_SLOPE.md's −0.472663 within 5×10⁻⁴. (4) The echo mean of the background (H = 0) does not make
+the pair meet; neither does the stack cut at H ≤ 4. The pair follows the full one from H = 8 on. (5) One term of the
+reaction does it: the variation of E answered at its own radius, `lop`. With it off sq is 0.47 at D 20.47 where the full
+one is 0.024; the other three switches move sq by less than 0.01 at D 20.47. With `dw` off no pair is near 2.3 at all.
+(6) Assumed, not proved: the map is onto the modes at finite e.
 
 ## 1. Proved and assumed
 
@@ -41,19 +41,26 @@ at M 17 and 21); with `--rates` the steady rate. Each exits 1 under `--mutate=mo
 
 ## 3. The solved rates
 
-| solution, D | J, M | steady | L1 | L2 | largest difference from solved |
+Targets are the solved rates of `chain_finite_pairs.csv`, from the block of that D with the smallest
+`known_modes_off_by`: solution 2 block A (J 100, M 33, 3.9×10⁻¹⁰), solution 3 block A (J 100, M 33, 9.7×10⁻⁶), solution
+4 block J110M33 (J 110, M 33, 1.0×10⁻³; block A, J 100, has 1.0×10⁻² and its steady rate 1.389500 is not the solved
+one). `chain_finite_modes_new.csv` and `mode_finite_dd.csv` agree with the targets to 3×10⁻⁶ (solutions 2, 3) and
+1.0×10⁻⁴ (solution 4, dd 1.394719 at J 110 M 33). Solution 4's L1 and L2 were not run.
+
+| solution, D | J, M | steady | L1 | L2 | difference from solved steady |
 |---|---|---|---|---|---|
 | 2, 18.058 | 60, 23 | 1.562249 | 2.237764 | 2.537783 | 2.3×10⁻⁶ |
-| 3, 24.4812 | 100, 17 | 1.444849 | 2.051456 | 2.289815 | 8.7×10⁻⁴ |
-| 4, 30.5369 | 110, 13 | 0.863175 | | | |
+| 3, 24.4812 | 100, 17 | 1.444849 | 2.051456 | 2.289815 | 7.1×10⁻⁴ (L1 8.7×10⁻⁴) |
+| 4, 30.5369 | 110, 13 | 0.863175 | | | 0.53 |
 | 4, 30.5369 | 110, 17 | 1.465220 | | | 7.0×10⁻² |
 | 4, 30.5369 | 110, 21 | 1.397844 | | | 3.0×10⁻³ |
 | 4, 30.5369 | 110, 25 | 1.394568 | | | 2.5×10⁻⁴ |
+| 4, 30.5369 | 110, 29 | 1.394520 | | | 3.0×10⁻⁴ |
 
-The solved value for J 110 is 1.394818 (M 33; `chain_finite_pairs.csv`). Rows 4 / M 21 and 25 were run on another
-machine and sent as numbers; their logs were not read here. Without the reaction solution 2 gives 1.99989 and the pair
-2.33967 ± 0.90876i, the stack's (MODE_TONES_FINITE_D.md section 8). Solution 4's pair and the pairs of solution 3 at M
-17 were not run.
+The solved steady rate of solution 4 is 1.394818 (J 110, M 33); the rows' start 1.3895 is a start only. The M series
+shows a truncation, not a gap. Rows M 21, 25 and 29 were run on another machine (`dh170/rate_M*.log`, `r170.sh`, peak
+6.9, 9.6, 12.8 GB), the others here. Without the reaction solution 2 gives 1.99989 and the pair 2.33967 ± 0.90876i, the
+stack's (MODE_TONES_FINITE_D.md section 8). Solution 4's pair and solution 3's at M 17 were not run.
 
 ## 4. First order in e
 
@@ -79,15 +86,16 @@ J 60, M 13. `mode_reaction.py pair`, `cross`; tables `mode_reaction_pairs.csv`, 
 | 12 | 0.023778 | | | |
 | 8 | 0.022257 | | | |
 | 6 | 0.036547 | 0.097898 | 0.184101 | 18.49 / 18.50 |
-| 4 | lost (x = 0.75: 0.194) | | | |
+| 4 | 0.127001 | | | |
 | 3 | 0.188109 | | | |
 | 2 | 0.154591 | | | |
 | 1 | 0.785287 | 0.924870 | | no zero (line: D 1.8) |
-| 0 (echo means) | 0.841 at x = 0, 0.888 at 0.5 | | | root lost beyond |
+| 0 (echo means) | root lost (x = 1: 4.09, another root) | | | |
 
-With the test field alone (x = 0) sq is 0.8616, 0.9041 at D 20.47, 23.80. The averaged problem with the reaction does
-not meet: sq grows from 0.841 to 0.888 at x = 0.5 and the root is lost from x = 0.7 on. The forecast that H ≥ 2 merges
-was wrong: H = 2 and 3 are still apart by 0.15 and 0.19; H = 6 and above are close.
+With the test field alone (x = 0) sq is 0.8616, 0.9041 at D 20.47, 23.80. At H = 0 the continuation (steps 0, 0.5, 0.7,
+0.8, 0.9, 0.95, 1) goes from sq 0.841 to 0.888 at x = 0.5, then to roots near 0 + 0.6i (sq 0.39 to 0.60), and at x = 1
+lands on another root (sq 4.09). No meeting was found; it is not shown that none exists. H = 2 to 4 stay apart (0.13 to
+0.19); H = 6 and above are close to the full result. My forecast that H ≥ 2 merges was wrong.
 
 ## 6. One term of the reaction off, sq at x = 1
 

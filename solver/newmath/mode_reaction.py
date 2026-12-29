@@ -16,7 +16,7 @@ The explicit e terms of the reaction are switched off one at a time with --off=p
 --harm=H keeps only the harmonics |h| <= H of every background series (H = 0: the echo means, with Y, Z, W, which are odd, at zero).
 Controls (--mutate=): mom (the constraint with 1 + e), sign (the kappa f term of g with the other sign), noeps (drops the eps term of the wave equation), nog (g = 0), avgc (acts only inside --harm/--harms: the cut's echo-mean coefficients scrambled).
 Tables (stored in this directory; made on dh610 with J 60, M 13 unless the row says otherwise, by the commands above, with --out):
-    mode_reaction_rates.csv       rates STATE for solutions 2, 3, 4 (J 60, 100, 110)
+    mode_reaction_rates.csv       chain SOL D for solutions 2, 3 (J 60, 100) and rates STATE, solution 4 at J 110, M 13 to 29 (M 21, 25, 29 on another machine, the rest of the row filled from its log)
     mode_reaction_slope.csv       slope SOL D, solution 2 at D 1468.42, 371.121, 167.939 (J 60, M 17), and --mutate=sign at D 1468.42
     mode_reaction_pairs.csv       pair 2 D --harms=... and --off=... and --mutate=avgc at D 20.4744, 23.8003, 28.5071
     mode_reaction_cross.csv       cross --in=<pair CSVs> --out=mode_reaction_cross.csv
@@ -182,12 +182,13 @@ def root_near(rx, lt, scale=1.0, tol=1e-9, it=12, h=1e-5, seed=0, verbose=True):
 
 
 def solved_rows(sol, D):
-    """the solved steady rate and pair of chain_finite_pairs.csv for the lowest-J block (the first row of the state's D)"""
+    """the solved steady rate and pair of chain_finite_pairs.csv for the block of the state's D whose known modes are off by least"""
     import csv
-    for r in csv.DictReader(open(os.path.join(HERE, "chain_finite_pairs.csv"))):
-        if int(r["solution"]) == sol and abs(float(r["D"]) - D) < 1e-9:
-            return float(r["front_Re"]), complex(float(r["L1_Re"]), float(r["L1_Im"])), complex(float(r["L2_Re"]), float(r["L2_Im"]))
-    raise SystemExit(f"no row for solution {sol} D {D}")
+    rows = [r for r in csv.DictReader(open(os.path.join(HERE, "chain_finite_pairs.csv"))) if int(r["solution"]) == sol and abs(float(r["D"]) - D) < 1e-9]
+    if not rows:
+        raise SystemExit(f"no row for solution {sol} D {D}")
+    r = min(rows, key=lambda r: float(r["known_modes_off_by"]))
+    return float(r["front_Re"]), complex(float(r["L1_Re"]), float(r["L1_Im"])), complex(float(r["L2_Re"]), float(r["L2_Im"]))
 
 
 def state_path(states, sol, D):
@@ -329,7 +330,7 @@ def cross(files, out):
     rows = {}
     for f in files:
         for r in csv.DictReader(open(os.path.expanduser(f))):
-            if r["solution"] == "solution" or float(r["scale"]) != 1.0 or float(r["sq"]) > 5:
+            if r["solution"] == "solution" or float(r["scale"]) != 1.0 or float(r["sq"]) > 1.5:
                 continue
             rows.setdefault((r["solution"], r["harm"], r["off"], r["mutate"]), {})[float(r["D"])] = float(r["sq"])
     with open(out, "w", newline="") as fh:
