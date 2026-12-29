@@ -10,7 +10,10 @@
 //! The nodes are the ingoing rays: r_i' = -w_i, f_i' = fdot_i, and the centre node stays at r = 0. A node that falls
 //! to within half a spacing of the centre is dropped; the nodes are refilled by interpolation when half have gone.
 //! f_r is a 5-point derivative (one-sided at the ends), the integrals are Gauss-Legendre on each interval of the
-//! 6-point interpolants, the step is RK4.
+//! 6-point interpolants, the step is RK4. Every step adds sixth-order Kreiss-Oliger dissipation (--eps, --dp): without
+//! it the one-sided stencils at the ends grow modes under refinement. With --adapt the grid is geometric in r, with that
+//! many nodes per e-fold of radius, and is rebuilt when a cell is --trig times the wanted size. Data with
+//! '# rcut R' lose every node beyond the ingoing ray that leaves r = R, which does not feed the nodes inside it.
 
 pub mod cone;
 pub mod gauss;

@@ -403,7 +403,7 @@ def base_main(args):
 class Maker:
     """cone data as a function of one strength p. Specs: gaussN (phi = p exp(-r^2) on [0, 8], n = N) and
     s1:BUMP:CONT, s2:BUMP:CONT (base cone of the solution plus S p h(r / R1), h of BUMPS[BUMP] and the continuation
-    CONT of CONTS)"""
+    CONT of CONTS; BUMP c scales the whole cone, phi = (1 + p) base, which is not a bump)"""
 
     def __init__(self, spec, K=4000):
         self.spec = spec
@@ -414,7 +414,7 @@ class Maker:
         name, bump, cont = spec.split(":")
         z = np.load(os.path.join(STORE, "base_%s_c%d_K%d.npz" % (name, int(cont), K)))
         self.n, self.r, self.phi, self.R1, self.S = 10.0, z["r"], z["phi"], float(z["R1"]), float(z["S"])
-        self.h = BUMPS[bump][1](self.r / self.R1)
+        self.h = self.phi / self.S if bump == "c" else BUMPS[bump][1](self.r / self.R1)
         self.delta = float(z["delta"])
 
     def write(self, p, path):
