@@ -12,7 +12,8 @@ With psi the left null vector of A + 2 and b = (Y_u, Z_u):    a1 = - <psi, R> / 
                                                                                       hp/data/gamma_form_s_fit.csv, psi against the relabeled time vectors; exit 1 when one fails
     front_slope.py symmetries [--mutate=weight]                                      the point symmetries of phi_s = D^2 phi, c_s = sigma kappa^2 c and their weights (proof/FRONT_SLOPE.md 5)
     front_slope.py a1 STATE... [--J= --M= --s=] [--mutate=r1|rE|g]                    a1 of each state, with the residuals of psi and of the known modes
-    front_slope.py table STATEDIR --csv=FILE [--solutions=1,2,3,4,5,6,7]              a1 of n1.txt .. n7.txt on two blocks each (J 60 M 17 and J 80 M 21; J 80 M 21 and J 100 M 25 for solutions 6 and 7)
+    front_slope.py table STATEDIR --csv=FILE [--solutions=1,2,3,4,5,6,7]              a1 of n1.txt .. n7.txt on two blocks each (J 60 M 17 and J 80 M 21; J 80 M 21 and J 100 M 25 for solutions 6 and 7); solver/newmath/front_slope.csv is
+                                                                                      written by `front_slope.py table STATEDIR --csv=solver/newmath/front_slope.csv`
 
 STATE is a file of mode_finite.py's format at D = infinity (M J a omega, then [j][Y, Z][harmonic][re, im]); n1.txt .. n7.txt of the raw-data repository's I1326-slopeproof folder.
 Needs no 80-bit numbers: float64 and complex128 only."""
