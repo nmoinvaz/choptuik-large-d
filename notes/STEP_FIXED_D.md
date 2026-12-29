@@ -4,10 +4,12 @@
 changed in one point. Status: *numerical evidence*, one *checked symbolically* (the ODE against the exact Friedmann
 solution).
 
-- **The limit** is fixed to 1% only at D 11 to 20. There $`s\,n^{1.5}`$ ($`n=D-2`$) falls from 15.02 to 14.43 as D
-  rises. At D 6.5 to 10 there are too few steps, and at D 24 to 60 the steps still rise with k, so the limit is refused.
-  At D 8 and below the steps rise with k, from D 9 to 20 they fall, from D 24 they rise again. The k → ∞ limit may
-  therefore be a flat stretch before a later rise. Nothing here reaches k/n above 0.6.
+- **The limit** is fixed to 1% only at D 10 to 18. There $`s\,n^{1.5}`$ ($`n=D-2`$) falls from 15.14 to 14.57 as D
+  rises. At D 6.5 to 9 there are too few steps, and at D 24 to 60 the steps still rise with k, so the limit is refused.
+  The largest k/n reached is 1.1, at D 6.5.
+- **The step turns.** At D 20 it falls until solutions 9 and 10, then rises (section 1.1). At D 19 and below it still
+  falls at the last solution solved, and from D 21 on it rises. So the values at D 10 to 18 may be those of a flat
+  stretch before a later rise, not limits for k → ∞.
 - **The limit orbit** does not exist within k = 3 to 7. The arriving side tends to a curve (differences fall, slowly).
   The leaving side does not: its differences stay or grow.
 - **What the plateau is.** Not a static ball. The field is a *drifting* self-similar one: $`\partial_\tau\phi|_x`$ is
@@ -28,16 +30,35 @@ before the run).
 
 | D | steps used | s n^1.5 | ± | p | verdict |
 |---|---|---|---|---|---|
-| 6.5 to 10 | 3 or 4 | | | | few steps |
+| 6.5 to 9 | 2 to 5 | | | | few steps |
+| 10 | 2 to 6 | 15.144 | 0.036 | 2.20 | ok |
 | 11 | 2 to 6 | 15.018 | 0.062 | 1.80 | ok |
-| 12 | 2 to 6 | 14.897 | 0.095 | 1.60 | ok |
-| 20 | 2 to 8 | 14.428 | 0.018 | 3.75 | ok |
+| 12 | 2 to 7 | 14.957 | 0.061 | 2.20 | ok |
+| 14 | 2 to 7 | 14.768 | 0.072 | 1.85 | ok |
+| 16 | 2 to 7 | 14.625 | 0.074 | 1.80 | ok |
+| 18 | 2 to 9 | 14.569 | 0.023 | 3.80 | ok |
+| 20 | 2 to 10 | | | | the last differences do not shrink |
 | 24 to 60 | 2 to 10 | | | 0.25 to 1.0 | p below 1/2 at 24 (steps rise), error above 1% from 28 |
 
 `step_fixed_D.py planted` exits 0: limits 14.5, 15.2, 14.0 and 15.0 (correction k^-1.5, k^-2, 1/k, 0.6^k) come back
 inside the stated error; linear growth, log growth, an oscillation and a rise-then-fall list are refused.
 `--mutate=refuse` and `--mutate=truth` exit 1. The interpolation error (spline with the nearest knot left out) is
 4.5×10⁻³ or less at D 8 to 20, 4×10⁻² at D 6.5 and 7, and 4×10⁻³ to 2×10⁻² at D 24 to 60.
+
+### 1.1 Where the step turns (`step_fixed_D.py turn`, `data/step_fixed_D_turn.csv`)
+
+Only solutions solved at the same D, so no spline enters. Steps times $`n^{1.5}`$ up to the last solution solved there:
+
+| D | first pair | steps | trend |
+|---|---|---|---|
+| 19 | 6, 7 | 14.5579 14.5334 14.5204 14.5154 | falls |
+| 20 | 6, 7 | 14.4638 14.4482 14.4415 14.4412 14.4455 | turns |
+| 21 | 8, 9 | 14.3587 14.3641 14.3727 | rises |
+| 22 | 6, 7 | 14.2536 14.2610 14.2715 14.2839 14.2977 | rises |
+
+The errors of these steps are 10⁻⁴ or less. The full table has 12 dimensions, D 10 to 25: the step falls at each one up
+to D 19 and rises at each one from D 21. Solution 11 at D 20 is what shows the turn there. A solve of solutions 11 and
+12 at D 19 would test whether the turn moves to higher k as D falls. `--mutate=turn` exits 1.
 
 **The guess** (step(k) − s ∝ least d of the plateau) is *not supported*. The fit has data at D 14, 18, 20 only (`guess`;
 plateau.csv has too few solutions at one D elsewhere), and a plain 1/k² beats it at 18 and 20 (rms 3.8×10⁻³ against
