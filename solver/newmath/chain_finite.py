@@ -117,8 +117,148 @@ BARPCT = 5.0
 NAMES = ["M0 null", "M1 omega", "M2 omega,x", "M3 N", "M4 1/n", "M5 k/n"]
 NPAR = [0, 3, 3, 2, 1, 1]
 
+
+def jx():
+    """J(1/n) of solution k from cone_law_J.csv: J = J_inf + a e + b e ln e + c e^2 (e = 1/n), fitted by la.lstsq to the eight rows of smallest e, J_inf the
+    D = infinity row.  The first try, a plain cubic in e through all rows with n above 4, missed J_inf by 0.14 to 0.34 and was dropped before any model was
+    scored with it a second time.  Returns {k: (J_inf, [a, b, c], worst residual)}"""
+    import la
+    out = {}
+    rows = list(csv.DictReader(open(os.path.join(HERE, "cone_law_J.csv"))))
+    for k in range(2, 6):
+        e, J, Jinf = [], [], None
+        for r in rows:
+            if int(r["solution"]) == k:
+                if r["D"] == "inf": Jinf = float(r["J"])
+                else: e.append(1 / (float(r["D"]) - 2)); J.append(float(r["J"]))
+        o = np.argsort(e)[:8]; e = np.array(e)[o]; y = np.array(J)[o] - Jinf
+        A = np.array([e, e * np.log(e), e * e]).T
+        c = la.lstsq(A, y, cov=False).x
+        out[k] = (Jinf, c, float(np.abs(A @ c - y).max()))
+    return out
+
+
+def jval(jf, k, e):
+    Jinf, c, _ = jf[k]
+    return Jinf if e == 0 else Jinf + c[0] * e + c[1] * e * math.log(e) + c[2] * e * e
+
+
+def cases(rows=None):
+    """one dict per (solution, D): n, omega, x, N, and the dots as arrays Re[m], Im[m]; inf holds the D = infinity dots"""
+    import la
+    rows = rows or load(); jf = jx(); out = {}
+    for r in rows:
+        key = (r["solution"], r["D"])
+        c = out.setdefault(key, dict(k=r["solution"], D=r["D"], n=r["n"], omega=r["omega"], Re={}, Im={}))
+        c["Re"][r["m"]] = r["Re"]; c["Im"][r["m"]] = r["Im"]
+    for c in out.values():
+        if c["D"] == "inf":
+            c["J"] = jf[c["k"]][0]; c["x"] = 0.0; c["N"] = math.inf; c["e"] = 0.0
+        else:
+            c["e"] = 1 / c["n"]; c["J"] = jval(jf, c["k"], c["e"]); c["x"] = c["J"] / (c["J"] + c["n"] / 2); c["N"] = c["J"] + c["n"] / 2
+    return out
+
+
+def features(model, c, linf):
+    """the regressors of model 1 to 3 for a case; linf is the D = infinity dot (Re, Im) of the same solution and m"""
+    w, x = c["omega"], c["x"]
+    if model == 1: return [1.0, w, w * w]
+    if model == 2: return [1.0, w, x]
+    if model == 3: return [1.0, 0.0 if c["N"] == math.inf else 1 / c["N"]]
+
+
+def predict_all(cs, train, test, rowsm=None):
+    """for each test case and dot m, the model's (Re, Im) for the six candidates (None where m has too few training rows); train and test are lists of case keys"""
+    import la
+    res = {}
+    ms = sorted({m for k in train for m in cs[k]["Re"]})
+    for m in ms:
+        tr = [k for k in train if m in cs[k]["Re"]]
+        for mod in range(6):
+            fits = None
+            if mod in (1, 2, 3):
+                A = np.array([features(mod, cs[k], None) for k in tr])
+                if len(tr) < NPAR[mod]: continue
+                fits = [la.lstsq(A, np.array([cs[k][comp][m] for k in tr]), cov=False).x for comp in ("Re", "Im")]
+            elif mod in (4, 5):
+                f = lambda k: (1 / cs[k]["n"] if cs[k]["D"] != "inf" else 0.0) * (cs[k]["k"] if mod == 5 else 1)
+                tr2 = [k for k in tr if cs[k]["D"] != "inf"]
+                if len(tr2) < 1: continue
+                a = np.array([f(k) for k in tr2])
+                fits = []
+                for comp in ("Re", "Im"):
+                    base = np.array([cs[(cs[k]["k"], "inf")][comp][m] for k in tr2])
+                    y = np.array([cs[k][comp][m] for k in tr2]) - base
+                    fits.append(la.lstsq(a[:, None], y, cov=False).x)
+            for t in test:
+                c = cs[t]
+                if m not in c["Re"]: continue
+                inf = cs[(c["k"], "inf")]
+                if mod == 0: pred = (inf["Re"][m], inf["Im"][m])
+                elif mod in (1, 2, 3): pred = tuple(float(np.dot(fits[i], features(mod, c, None))) for i in (0, 1))
+                else:
+                    g = (1 / c["n"]) * (c["k"] if mod == 5 else 1)
+                    pred = (inf["Re"][m] + fits[0][0] * g, inf["Im"][m] + fits[1][0] * g)
+                res[(t, m, mod)] = pred
+    return res
+
+
+def splits(cs):
+    fin = [k for k in cs if k[1] != "inf"]
+    A = dict(train=[k for k in cs if k[0] <= 4], test=[k for k in fin if k[0] == 5], mmax=3)
+    B = dict(train=[k for k in cs if k[1] == "inf" or float(k[1]) > 300], test=[k for k in fin if float(k[1]) <= 300], mmax=9)
+    return dict(A=A, B=B)
+
+
+def score(cs, mutate=""):
+    out = []
+    for name, sp in splits(cs).items():
+        pr = predict_all(cs, sp["train"], sp["test"])
+        for mod in range(6):
+            miss = []
+            for (t, m, md), (re, im) in pr.items():
+                if md != mod or m > sp["mmax"]: continue
+                c = cs[t]
+                mm = m if mutate != "labels" else (m + 1) % len(c["Re"])
+                miss.append((100 * math.hypot(re - c["Re"][mm], im - c["Im"][mm]) / STEP, t, m))
+            if miss:
+                out.append(dict(split=name, model=mod, worst=max(miss)[0], where=max(miss)[1:], rms=float(np.sqrt(np.mean([a[0] ** 2 for a in miss]))), count=len(miss)))
+    return out
+
+
+def verdict(sc):
+    bym = {}
+    for r in sc: bym.setdefault(r["model"], {})[r["split"]] = r
+    rows = []
+    for mod, d in bym.items():
+        if len(d) < 2: continue
+        w = max(d["A"]["worst"], d["B"]["worst"])
+        rows.append((w, NPAR[mod], mod, d))
+    rows.sort()
+    best = rows[0][0]
+    pick = min([r for r in rows if r[0] <= 1.1 * best], key=lambda r: r[1])
+    return rows, pick
+
+
+def compare(csvfile=None, planted=None):
+    cs = cases(planted)
+    sc = score(cs, MUT)
+    rows, pick = verdict(sc)
+    for w, npar, mod, d in rows:
+        print(f"{NAMES[mod]:11s} params {npar}  split A worst {d['A']['worst']:7.2f}% ({d['A']['count']} dots) rms {d['A']['rms']:6.2f}   split B worst {d['B']['worst']:7.2f}% ({d['B']['count']}) rms {d['B']['rms']:6.2f}   holds {w <= BARPCT}")
+    print(f"best: {NAMES[pick[2]]} (larger worst {pick[0]:.2f}%)")
+    if csvfile:
+        with open(csvfile, "w", newline="") as f:
+            wr = csv.writer(f); wr.writerow(["split", "model", "params", "worst_percent_of_step", "worst_solution", "worst_D", "worst_m", "rms_percent", "dots", "holds"])
+            for r in sc:
+                wr.writerow([r["split"], NAMES[r["model"]], NPAR[r["model"]], f"{r['worst']:.3f}", r["where"][0][0], r["where"][0][1], r["where"][1], f"{r['rms']:.3f}", r["count"], int(r["worst"] <= BARPCT)])
+    return rows, pick
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
+    sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+    if cmd == "compare":
+        compare(os.path.join(HERE, "chain_finite_compare.csv") if not MUT else None); sys.exit(0)
     if cmd == "table":
         sys.exit(table(ARGS[1]))
     print(__doc__)
