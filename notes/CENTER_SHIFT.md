@@ -12,8 +12,8 @@ turn), but at six frequencies between solutions the fit has a resolution of abou
 misses there (0.08 to 0.53; 0.001 to 0.114 turn) are inside it at 4 of 6, 5 of 6 miss the bar written before. (3) The
 miss is not one region's phase: the timing miss varies with the tail's factor, the size miss with the center's source.
 (4) The limit row, calculated from the center with nothing fitted, does not give the chain's bend: its Im T rises where
-the stored one falls. The average slopes have the same size (1 to 6%), the shapes differ. (5) The test field is of heat type after eliminating Q. *Numerical
-evidence* throughout; nothing here is derived except the atom's identity.
+the stored one falls. The average slopes have the same size (1 to 6%), the shapes differ. (5) The test field is of heat
+type after eliminating Q. *Numerical evidence* throughout; nothing here is derived except the atom's identity.
 
 ![The misses, solved and between the solutions, and the bend of the chain](../solver/newmath/center_shift.svg)
 
@@ -145,14 +145,15 @@ the stored chain plus Im T of the limit is flat along the chain (slope 0.0002 to
 T does not cancel (−0.0079 stored, −0.0597 limit at solution 8).
 
 **The two are not mirror images.** Only the average slopes cancel. The stored Im T falls faster and faster along the
-chain and the limit's rises fast at first and then levels off. Dot by dot, the sum strays from a constant by at most
-6% of the stored spread at solution 6, 14% at 7, 25% at 8, 33% at 9, 40% at 10, 46% at 11, 50% at 12 and 58% at 15
-(`chain`, last column; `--mutate=mirror`, a true mirror, fails). It grows with the solution number, so the equal
-average size is taken as chance and nothing is built on it. The limit's own step is off by 20 to 26% (per-dot phase 0.74 to 0.81 of the wanted 1, 0.41 at 15 where one pair is two rates;
-`center_shift_chain.csv`), so even the mean delay is not calculated from the center and the pure-power tail. The row's
-phase Φ = ln ρ exists for every L (`center_shift_chain_phase.csv`, solution 11, from 0.6 steps before the first dot to
-1.6 after the last) and runs through the dots at 0.80 − 0.10i per dot, not 1. Beyond the last dot the cut sets T, so the
-end of the chain is not read. Solution 15's seventh pair is two rates on the mirror line; the first is used.
+chain and the limit's rises fast at first and then levels off. Dot by dot, the sum strays from a constant by at most 6%
+of the stored spread at solution 6, 14% at 7, 25% at 8, 33% at 9, 40% at 10, 46% at 11, 50% at 12 and 58% at 15
+(`chain`, last column; `--mutate=mirror`, a true mirror, fails). It grows with the solution number, so the equal average
+size is taken as chance and nothing is built on it. The limit's own step is off by 20 to 26% (per-dot phase 0.74 to 0.81
+of the wanted 1, 0.41 at 15 where one pair is two rates; `center_shift_chain.csv`), so even the mean delay is not
+calculated from the center and the pure-power tail. The row's phase Φ = ln ρ exists for every L
+(`center_shift_chain_phase.csv`, solution 11, from 0.6 steps before the first dot to 1.6 after the last) and runs
+through the dots at 0.80 − 0.10i per dot, not 1. Beyond the last dot the cut sets T, so the end of the chain is not
+read. Solution 15's seventh pair is two rates on the mirror line; the first is used.
 
 ## 5. Light (item 5)
 
