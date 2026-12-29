@@ -2,6 +2,7 @@
 program in null_collapse/.
 
     python3 near_null.py eqs [--mutate=NAME]       the equations against the covariant ones (sympy, about a minute)
+    python3 near_null.py selftest [--mutate=NAME]  the period labels, outcome counts and gamma fit on planted data
 
 Metric (Garfinkle, PRD 51, 5558 (1995), after Goldwirth and Piran, PRD 36, 3575 (1987)), u = const the outgoing cones,
 r the areal radius:
@@ -536,6 +537,51 @@ def sequence_ok(zeros, need1=2):
     return s.startswith("2") and s.replace("-", "").count("1") >= need1 and "12" not in s.replace("-", "")
 
 
+def planted_zeros(deltas, dt0=0.1):
+    """zeros whose intervals shrink by exp(-Delta / 2) from one to the next, one Delta per consecutive pair"""
+    iv = [dt0]
+    for d in deltas:
+        iv.append(iv[-1] * np.exp(-0.5 * d))
+    return list(np.concatenate([[0.0], np.cumsum(iv)]))
+
+
+def selftest(mutate=None):
+    """planted truth for half_periods, label_periods, sequence_ok, changes, threshold and gamma_fit. The mutations break
+    the planted input: period (Delta of solution 1 off by 1 %), order (solution 1 before solution 2), count (one more
+    change of outcome), gamma (mass of the black hole runs with another exponent)"""
+    ok = True
+
+    def check(name, cond):
+        nonlocal ok
+        print("%-44s %s" % (name, "ok" if cond else "FAILED"))
+        ok = ok and bool(cond)
+
+    d1 = D1 * (1.01 if mutate == "period" else 1.0)
+    seq = [D1, D1, D2, D2] if mutate == "order" else [D2, D2, d1, d1, d1]
+    z = planted_zeros(seq)
+    check("half_periods recovers the planted Delta", np.allclose(half_periods(z), seq, rtol=0, atol=1e-9))
+    check("labels are 2 2 1 1 1", "".join(t for _, t in label_periods(z)) == "22111")
+    check("sequence_ok: solution 2 then two of solution 1", sequence_ok(z))
+    check("sequence_ok refuses solution 1 only", not sequence_ok(planted_zeros([D1, D1, D1])))
+    pstar, gam = 0.8404, 0.374
+    recs = []
+    for k in range(-30, 31):
+        p = pstar * (1 + 1e-3 * k / 30.0)
+        if k <= 0:
+            recs.append({"p": p, "verdict": "dispersed", "mbh": float("nan"), "zeros": z})
+        else:
+            e = gam * (0.5 if mutate == "gamma" else 1.0)
+            recs.append({"p": p, "verdict": "black_hole", "mbh": (p - pstar) ** e, "zeros": z})
+    if mutate == "count":
+        recs[10]["verdict"] = "black_hole"
+    check("one change of outcome", changes(recs) == 1)
+    th = threshold(recs)
+    check("threshold found at the planted pair", th is not None and th[0]["p"] <= pstar <= th[1]["p"])
+    g, n = gamma_fit(recs, pstar, lo=1e-6, hi=1e-3)
+    check("gamma_fit recovers the planted exponent", abs(g - gam) < 1e-6)
+    return ok
+
+
 def one_run(maker, p, N, out, workdir, umax=30.0, nzero=60):
     """one cone run at strength p and N nodes per e-fold; appends its record to the jsonl file out"""
     import json
@@ -600,6 +646,10 @@ if __name__ == "__main__":
     if args[:1] == ["cone"]:
         cone_main(args[1:])
         sys.exit(0)
+    if args[:1] == ["selftest"]:
+        ok = selftest(mut)
+        print("all checks passed" if ok else "CHECK FAILED")
+        sys.exit(0 if ok else 1)
     if args[:1] == ["val"]:
         val_main(args[1:])
         sys.exit(0)
