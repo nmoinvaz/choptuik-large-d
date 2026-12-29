@@ -106,7 +106,9 @@ Test rates differ by at most 0.0037 on 7 rows (D 3.55, l 16). Log: `vectorw_comp
 
 ## Proposed findings row
 
-*Numerical evidence.* Waves on solution 1 stop growing at D 3.551 (l = 2) falling to 3.504 (16), 3.482 (64) and 3.476 (128), toward the merge of the light rings at 3.4625; gravity's vector type stops at 3.478 to 3.524. The flux out rises with D, but its share of the fall of 2 Re lambda depends on the energy chosen.
+*Numerical evidence.* Waves on solution 1 stop growing at D 3.551 (l = 2) falling to 3.504 (16), 3.482 (64) and 3.476
+(128), toward the merge of the light rings at 3.4625; gravity's vector type stops at 3.478 to 3.524. The flux out rises
+with D, but its share of the fall of 2 Re lambda depends on the energy chosen.
 
 ## Proposed issue comment
 
