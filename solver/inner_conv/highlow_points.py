@@ -4,7 +4,7 @@
     highlow_points.py SOLUTION WALK.csv ... --D=D,D... --points=OUT.csv --compare=OUT2.csv --e010=DIR [--machine=NAME] [--mutate=step]
 
 A point is Delta at one D from the solve of the most harmonics M = M0 (the smallest M there) and the most terms J.  N_step is the change from the next
-shorter series at M0, M_step the change from the next M at that J or, failing that, at the longest J below it.  It is accepted when it has a step and every
+shorter series at M0 (error is the largest step, at least the last digit kept, 1e-12), M_step the change from the next M at that J or, failing that, at the longest J below it.  It is accepted when it has a step and every
 step it has is below 1e-6; a refused point is left out and the exit code is 1.  In OUT.csv the column N holds J.
 OUT2.csv sets each point against limit_next.py's law and the formula E010 (branch wip/i1326-allform, extracted into DIR by
 `git archive origin/wip/i1326-allform solver hp/data`), and the steepness -d ln Delta / d ln(D - 2) between neighbors against 1/2 + d ln F / d ln x of
@@ -75,7 +75,7 @@ def main(argv):
         b = p["best"]
         sign = lambda v: "" if v is None else f"{v:+.1e}"
         row = dict.fromkeys(HEAD, "")
-        row.update(solution=k, D=D, Delta=b["Delta"], error=f"{max(map(abs, p['steps'])):.1e}", M=b["M"], N=b["J"], M_step=sign(p["M_step"]),
+        row.update(solution=k, D=D, Delta=b["Delta"], error=f"{max(1e-12, *map(abs, p['steps'])):.1e}", M=b["M"], N=b["J"], M_step=sign(p["M_step"]),
                    N_step=sign(p["N_step"]), shape=f"series a{b['a']}", seconds=b["seconds"], seconds_all=sum(int(r["seconds"]) for r in rows),
                    machine=kw.get("machine", "mm5"), missing="series solve: N is J; no start test, returns or residual")
         out.append(row)

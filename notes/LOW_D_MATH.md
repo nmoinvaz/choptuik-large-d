@@ -190,6 +190,51 @@ Solution 3 agrees with the RT solver to 4e-11 at D 12 and 3.6e-9 at D 5.4. The s
 Solution 4 with both steps then takes 14 GB and 1 h at D 5, 72 GB and 9 h at D 4, 210 GB and 38 h at D 3.55; at D 5
 solution 5 takes 43 GB and 3.5 h, solution 6 100 GB and 9.4 h (weaker).
 
+## Solutions 12 and 15
+
+Status: numerical evidence.
+
+**Points.** Solution 15 is walked down with the series solver (`ladder/`, M 57) from its states above D 53.
+`solver/inner_conv/highlow_points.py` makes the points (`data/points_log_s15.csv` beside it, in the columns of the point
+logs of `hp/data`, with J in the column N) and the comparison (`data/highlow_compare_s15.csv`). Its command is in
+`data/csv_makers.csv`; `--mutate=step` moves the shorter solves by 2×10⁻⁶ and exits 1. A point is accepted when a second
+series length or harmonic count moves Δ by less than 10⁻⁶.
+
+| D | x = 15/(D − 2) | Δ | second solve | law above by | E010 above by |
+|---:|---:|---:|---|---:|---:|
+| 58.7946 | 0.264 | 1.939614392402 | J 1300 and 1700 agree to 10⁻¹² | 0.475% | 0.010% |
+| 53.9674 | 0.289 | 2.045700065165 | J 1300 and 1700 agree to 10⁻¹² | 0.568% | 0.002% |
+
+- The steepness −d ln Δ / d ln(D − 2) between them is 0.5995. The law gives 0.6098, E010 0.5986, and the limit curve
+  (`data/limit_curve.csv`, the k → ∞ curve) 0.5546.
+- E010 is closer than the law at both. These two D do not test E010: it was fitted on solution 15 down to D 53.97. It
+  used the J 1000 value there, 2.0456165727, which is 4×10⁻⁵ short.
+- Law: `solver/inner_conv/limit_next.py forecast 15 D...`. E010: `solver/newmath/period_every.py 15 D E010` of branch
+  wip/i1326-allform at 692acf26a.
+
+**Solution 12** was not attempted: it has a series state only at D = ∞.
+
+**The collocation solver does not take solution 15 over at D 53.97.** The cone exponent there is 59.65; the exact weak
+directions of this note had been used up to about 35. Six runs from the M 57 series state, on five grids, end at
+Δ from 1.623 to 2.115 against the series 2.0457.
+
+| grid | start | Δ | steps | end |
+|---|---|---:|---:|---|
+| 2×36+64, uend 1.3 | series | 1.6471 | 8 | not solved |
+| 2×30+36 | series | 1.8378 | 4 | not solved |
+| 2×30+36 | series, cone iterated | 1.92422 | 6 | residual 3×10⁻¹², and false |
+| 2×22+26 | series, cone iterated | 1.6230 | 8 | not solved |
+| 2×34+40 | series, cone iterated | 2.0544 | 8 | not solved |
+| 2×40+48 | series, cone iterated | 2.1145 | 2 | not solved |
+
+- uend is 1.6 except in the first row. Every run warns that the last coefficient at the cone is far above the weakest
+  singular value (4×10² to 8×10⁶ times).
+- The start itself is not the trouble. The cone function made from the series by `log_colloc.cone()` was off by about
+  2×10⁻⁵; iterating it alone against the collocation brings its residual to 3×10⁻¹⁵. From that start the first Newton
+  step on 2×40+48 gives 2.0456989828, 5×10⁻⁷ from the series, and the second step leaves.
+- Control: the same start of solution 9 at D 22 contracts, with Newton steps of 4×10⁻³ and then 2×10⁻⁵.
+- Logs, grids and the iteration script: folder `I1326-highlow-mm5` of choptuik-large-d-raw2.
+
 ## RESUME
 
 No job of this stretch runs any more. States and logs: raw2 `I1326-lowdmath-mm5`, `I1326-lowdmath-dh370`; live in `st/`
