@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-63 discovery · 786 result · 111 negative · 129 correction · 8 retraction · 70 superseded
+63 discovery · 787 result · 112 negative · 129 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -76,6 +76,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1251"></a>F1251 | 2026-12-29 | At infinite D the weak test field on an echoing solution obeys an equation of heat type once the metric part is eliminated, so it has no light rays there. The known tie between a black hole's ringing and circling light does not carry over at infinite D as it stands. | checked symbolically | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1250"></a>F1250 | 2026-12-29 | One fitted formula (45 numbers, 6 shape constants) gives every solved period of solutions 1 to 50 from D 4 up to 0.0090%; 24 numbers reach 0.065%. Left out of the fit, solutions 6 to 11 return to 0.026%, solutions 1 to 5 miss by 0.14 to 89%. Past k/(D - 2) = 0.6 solutions 12 and up are only carried on. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1249"></a>F1249 | 2026-12-28 | The curvature hypothesis of the box certificates at infinite D (hcurv) is proved in Lean 4 from what the program computes and tests at its nodes (17 theorems, rows 137 to 145), with no extra inequality: the contraction may live on a ball about any point near the center. The certificate's data, the column sums and grow's numbers stay hypotheses. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1248"></a>F1248 | 2026-12-28 | The period law's miss at fixed k/(D - 2) is smooth in the solution number, so three solutions give the next one's: the worst miss falls from 3.1% to 0.0047% (solutions 6 to 11) and from 0.57% to 0.0085% (15 to 50). The same step does not help the polynomial in D or the walk's grid and start. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -867,6 +868,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1252"></a>F1252 | 2026-12-29 | The bend of the chain of growing rates does not come from the center alone: the center-only calculation bends the other way, with the same average size (1 to 6%) but another shape (up to 46% of the range off at solution 11). Whether the period law's misses are a smooth phase between the solutions is undecided: six solves between them are too noisy. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1237"></a>F1237 | 2026-12-28 | No single formula covers the echoing and the echo-free disturbances. The rough part of an echo-free one is a ratio of two sines without a fitted constant (formal, large r); its blind trial missed the bar at 3 of 5 sizes, only at one rate. For echoing ones the size and phase that the center sends out stay underived: the same method gives a step 27-37% off. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1232"></a>F1232 | 2026-12-28 | What the period law misses, at a fixed number/(D - 2), is not decided by solutions up to 50: a miss that vanishes for high solutions and one that stays near 0.5% both fit. It is no function of omega^2/(D - 2) alone, and the state's own center does not remove it. Solutions 60 to 100 would decide. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1227"></a>F1227 | 2026-12-28 | No solution whose field climbs with each echo branches off echoing solutions 8, 9 or 10 at infinite D. Besides the constant shift of the field, the real rate nearest to 0 in the other parity is -0.83 and -0.92 (solution 8), -0.75 and -0.86 (9), -0.81 and -0.82 (10) on two grids each. The shift is a simple mode on all seven grids. | numerical evidence | inner problem | [#1333](https://github.com/nmoinvaz/choptuik-large-d/issues/1333) |
