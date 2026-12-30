@@ -11,7 +11,18 @@ put D_l at 3.973, 3.673, 3.604, 3.555 and 3.535 for l = 2, 3, 4, 6, 8, from stra
 
 **Verdict** (*numerical evidence*).
 
-VERDICT
+A second program puts D_l at
+
+| l | 2 | 3 | 4 | 5 | 6 | 8 | 10 |
+|---|---|---|---|---|---|---|---|
+| D_l | 3.9729 | 3.6734 | 3.6037 | 3.5727 | 3.5550 | 3.5352 | 3.5241 |
+
+At l = 2, 3, 4, 6, 8 these round to the first program's values. None moves by 10⁻⁴ under the choices of section 2; the
+second center form was not run at l = 10. D_5 and D_10 came out within 0.0004 of values written down before they were
+solved.
+
+The list is still falling at l = 10. The points allow the light ray's end, 3.4627, as its limit and do not show it.
+No power is claimed.
 
 ![D against l for each shape, with the end of the light ray](../solver/newmath/round_edges.svg)
 
@@ -126,8 +137,10 @@ With the second center form at l = 5, D = 3.57 and 24 harmonics, one start of th
 root is gone at 28 harmonics (`round_edges_blind_k.csv`). With `cone_match.py`'s form the three starts agree at every
 point of section 2.
 
-At l = 1, D = 3.7 and 20 harmonics, λ = 1 is exact, since l = 1 is a change of coordinates. The graded step gives
-1.00077 + 0.0046i, the fixed step 1.000002 and the second form 1.00041 (`round_edges_forms.csv`). L1TEXT
+l = 1 is a poor case for the graded step. There λ = 1 is exact, since l = 1 is a change of coordinates. At D = 3.7 the
+graded step gives 1.00077 + 0.0046i with 20 harmonics, 0.99815 − 0.0040i with 24 and 0.99228 + 0.0007i with a quarter
+of the step, while the fixed step gives 1.000002 (`round_edges_forms.csv`). The cause was not found. No such scatter
+shows at l ≥ 2.
 
 ## 6. l = 3 and 4 from D = 4.25 to 6 (*numerical evidence*)
 

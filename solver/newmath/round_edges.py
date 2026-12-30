@@ -20,7 +20,7 @@ cone_match's form, the _k tables the second one.
                   # scalar_waves.py rates BG L --csv=DIR/lL_DD.csv (--refine=0 for D >= 5.5), L = 3, 4, on the samples
                   # light_rays.py sample STATE --Nq=160 --refine=20 of the lifted states, D = 4.25 to 6
     python3 round_edges.py run SET --states=DIR,DIR [--procs=6] [--only=L,L] [--resume] [--form=k]
-                  # SET: two, edge, blind, vary, holes, forms, second, holesj (after holes)
+                  # SET: two, edge, blind, vary, holes, forms, second, holesj (after holes), other
     python3 round_edges.py edges              # round_edges.csv, round_edges_summary.csv (the D where Re lambda is 0)
                   # and round_edges_cross.csv (both programs where they share a D)
     python3 round_edges.py bg STATE.npz...    # round_edges_bg.csv: the smallest c - x and the zeros of the divisor
@@ -32,7 +32,8 @@ D 3.7 in three center forms, l = 4 at D 3.55 with the graded and the fixed step,
 l = 1 at finer settings, l = 4 at D 6 from starts near -2.179); with --form=k round_edges_two_k.csv, round_edges_edge_k.csv, round_edges_blind_k.csv and
 round_edges_holes_k.csv; round_edges_second.csv (run second) follows the second growing mode of l = 8 and 10 up
 from D 3.5; round_edges_holesj.csv (run holesj) takes l = 4 above D 4, where 16 and 20 harmonics differ, on to 24
-and 28.  --states lists the folders of the states of
+and 28; round_edges_other.csv (run other) takes another l = 4 root, found at D = 6 near -2.2 + 0.6i, down in D.
+--states lists the folders of the states of
 solution 1; hp/data/lowD_states is searched too.  Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy, and
 for `edges` the multidouble package of requirements-dd.txt."""
 import csv
@@ -335,7 +336,7 @@ def solve_chain(bg, l, guess, Js, mutate=None, say=None, form=Regular, light=Fal
 PREFIXES = ("d36a_", "d36b_", "lowDhm_", "lowDvh_", "highm15_", "d39c_", "d39b_", "d4hm_", "lowDv_", "lowD_", "lift1231_")
 TABLES = {"two": "round_edges_two.csv", "edge": "round_edges_edge.csv", "blind": "round_edges_blind.csv",
           "holes": "round_edges_holes.csv", "vary": "round_edges_vary.csv", "second": "round_edges_second.csv",
-          "forms": "round_edges_forms.csv", "holesj": "round_edges_holesj.csv"}
+          "forms": "round_edges_forms.csv", "holesj": "round_edges_holesj.csv", "other": "round_edges_other.csv"}
 TABLES_K = {"two": "round_edges_two_k.csv", "edge": "round_edges_edge_k.csv", "blind": "round_edges_blind_k.csv",
             "holes": "round_edges_holes_k.csv"}                                  # the second center form
 FORMS = {"k": Regular, "c": Stepped, "fixed": Problem}      # fixed: cone_match as it is, with its own step and solve
@@ -515,6 +516,17 @@ def jobs_of(name):
             if r["l"] == "4" and float(r["D"]) > 4 and r["start"] in ("0", "last") and r["ok"] == "1":
                 seen[float(r["D"])] = (int(r["M"]), complex(float(r["re"]), float(r["folded"])))
         jobs += [dict(D=D, l=4, M=M, start="last", chain=[24, 28], value=z) for D, (M, z) in seen.items()]
+    if name == "other":                             # the walked l = 4 root is not the slowest to decay above D 4
+        z = -2.196577 + 0.586753j                    # forms: l = 4, D = 6, from -2.179 + 0.3i
+        jobs += [dict(D=5.75, l=4, M=96, chain=[16, 20], start="follow", guess=None, residual=True,
+                      follow=(5.75, 5.5, 5.25, 5.0, 4.75, 4.5), seed=[(6.25, z), (6.0, z)]),
+                 dict(D=6.0, l=4, M=96, chain=[24, 28], start="last", value=z)]
+        jobs += [dict(D=4.75, l=4, M=96, chain=[16, 20], start=f"near{v.real:g}", value=v)      # what the first
+                 for v in (-1.22 + 1.45j, -1.68 + 1.11j)]                   # program saw on the way, unconverged
+        jobs += [dict(D=D, l=4, M=96, chain=[16, 20], start=f"seed{v.imag:g}", value=v)          # along the first
+                 for D, v in ((5.0, -1.837 + 1.640j), (5.25, -1.896 + 1.609j), (5.25, -1.95 + 1.55j),     # program's
+                              (5.5, -1.97 + 1.05j), (5.5, -2.0 + 1.3j), (5.75, -2.08 + 0.3j),            # nearly
+                              (5.75, -2.1 + 0.7j))]                                                      # kept values
     if name == "vary":
         for key, change in VARY.items():
             change = dict(change)
@@ -597,7 +609,7 @@ def run_job(job):
                 want = predicted(seen, D)
                 bg = Bg(path)
                 g = complex(want.real, fold(want.imag, bg.om))
-                out = chain(job, bg, g, job["chain"], light=True)
+                out = chain(job, bg, g, job["chain"], light=not job.get("residual"))
                 rows += [rate_row(dict(job, D=D), path, "follow", g, r) for r in out]
                 seen = [s for s in seen if s[0] != D] + [(D, nearest(complex(out[-1]["re"], out[-1]["im"]), want.imag, bg.om))]
                 print(f"  l {job['l']} D {D:g}: {out[-1]['re']:+.6f} {out[-1]['folded']:.6f}i", flush=True)
