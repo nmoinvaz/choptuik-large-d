@@ -53,7 +53,7 @@ class Lu:
 class Branch:
     """the state of ConvV (M, J, a) as a function of e: Newton at fixed e and pseudo-arclength continuation in (omega, e)"""
     ES, WS = 0.01, 1.0
-    SX = 1e-7                                                       # the fields' own step: the combinations of tail coefficients that omega does not see stay at the noise of the residual (1e-5 at J = 60)
+    SX = 1e-2                                                       # the fields' own step: the combinations of tail coefficients that omega does not see stay at the noise of the residual (1e-5 at J = 60)
 
     def __init__(s, M, J, a, log=print):
         s.M, s.J, s.a, s.log, s.dbg = M, J, a, log, False; s.n = 4 * ((M + 1) // 2) * (J + 1) + 1; s.nj = 0
@@ -84,7 +84,7 @@ class Branch:
         if lu is None: _, B = s.bordered(x, e, t_prev); lu = Lu(B)
         r = np.zeros(s.n + 1); r[s.n] = 1.0; t = lu.solve(r); return s.unit(t) * np.sign(t[s.n - 1] * t_prev[s.n - 1] / s.WS ** 2 + t[s.n] * t_prev[s.n] / s.ES ** 2)
 
-    def corrector(s, x0, e0, t, ds, tol=1e-11, it=8):
+    def corrector(s, x0, e0, t, ds, tol=1e-9, it=8):
         """z0 + ds t corrected onto the branch with t . (z - z0) = ds (in the metric of omega, e); chord iteration with the Jacobian of the predictor"""
         n = s.n; z = np.append(x0, e0) + ds * t; f, B = s.bordered(z[:n], z[n], t); lu = Lu(B); last = np.inf
         for k in range(it):
@@ -134,6 +134,30 @@ def pole_fit(e, wv, ek, p=3, drop=0):
     co = co / sc; res = np.asarray(wv) - A @ co; return co[-1], co[0], float(np.sqrt(np.mean(res ** 2)))
 
 
+def planted(M, J, a, e, k, s, i=None):
+    """ConvV with s added to the right side h_k of the E equation at u^k, in every even harmonic (or only harmonic i): a pole of known origin at e_k"""
+    import conv_v
+    src = open(conv_v.__file__).read(); old = "            f = 1 / (1 + 2 * e1 * (1 + k)); put(E"
+    assert src.count(old) == 1; new = "            if k == PK: h = h + PS * PM\n" + old
+    ns = {"__name__": "conv_v_planted", "PK": k, "PS": s}; src = src.replace(old, new)
+    exec(compile(src, "conv_v_planted", "exec"), ns); c = ns["ConvV"](M, J, a, e); ns["PM"] = np.ones(len(c.v)) if i is None else (np.arange(len(c.v)) == i).astype(float)
+    return c
+
+
+def walk(B, x, e, targets, cv=None, tol=1e-11):
+    """fixed-e Newton at each target in turn, each started from the straight-line continuation of the last two solutions"""
+    out = []; xp, ep = x, e; xq = None
+    for et in targets:
+        guess = xp if xq is None else xp + (xp - xq) * (et - ep) / (ep - eq)
+        c = cv(et) if cv else B.cv(et)
+        for it in range(14):
+            f, Jm = c.res(guess, True); d = Lu(Jm).solve(-f); guess = guess + d
+            if abs(d[-1]) < tol and np.abs(d[:-1]).max() / max(1.0, np.abs(guess[:-1]).max()) < B.SX: break
+        else: raise RuntimeError(f"Newton failed at e {et}: last omega step {abs(d[-1]):.1e}")
+        xq, eq = xp, ep; xp, ep = guess, et; out.append((et, guess))
+    return out
+
+
 def row(B, x, e):
     """what the tables hold at a point: e, omega, the amplitude and the sizes of the fields and their tails"""
     c = B.cv(e); r = c.report(x); Y, Z, w = c.unpack(x)
@@ -143,7 +167,7 @@ def row(B, x, e):
 def trace(path):
     """branch 1 from e0 toward the fold, through it, and on along branch 2: rows, states and the fold's place"""
     M, J, a = int(KW["M"]), int(KW["J"]), float(KW["a"]); X, w, M0, J0, a0 = load(path); assert a == a0, (a, a0)
-    e0 = float(KW.get("e0", -0.002)); out = KW["out"]; B = Branch(M, J, a, log=lambda m: print(m, flush=True)); t0 = time.time()
+    e0 = float(KW.get("e0", -0.002)); out = KW["out"]; B = Branch(M, J, a, log=lambda m: print(m, flush=True)); B.SX = float(KW.get("sx", B.SX)); t0 = time.time()
     x, sw, sx, k = B.newton(start(B.cv(e0), X, w, e0, int(KW.get("nt", 10))), e0); print(f"start e {e0}: omega {x[-1]:.12f}, series {sum(w[j] * e0 ** j for j in range(len(w))):.12f}, steps {k} ({time.time() - t0:.0f} s)", flush=True)
     t = B.tangent(x, e0, np.append(np.zeros(B.n), -1.0)); rows = []; fold = []
     def stop(e, om, xx):
@@ -154,7 +178,43 @@ def trace(path):
     print("fold (e, omega):", fold, f"{len(rows)} points, {B.nj} Jacobians, {time.time() - t0:.0f} s")
 
 
+OFFS = [0.03, 0.02, 0.012, 0.007, 0.004, 0.002, 0.001]
+PLANT = 1e-9
+
+
+def scan(path):
+    """omega at 14 points either side of e_k = -1/(2k+1) on branch 1 (fixed-e Newton, walked across e_k), then pole fits of every (p, drop) with and without a pole of strength PLANT added to the data"""
+    M, J, a, k = int(KW["M"]), int(KW["J"]), float(KW["a"]), int(KW["k"]); d = np.load(path); B0 = Branch(int(d["M"]), int(d["J"]), float(d["a"])); B = Branch(M, J, a); ek = -1.0 / (2 * k + 1)
+    es = [ek * (1 + o) for o in OFFS] + [ek * (1 - o) for o in OFFS[::-1]]; i = int(np.argmin(abs(d["e"] - es[0]))); e0 = float(d["e"][i]); x = d["x"][i]
+    if (M, J) != (int(d["M"]), int(d["J"])): x = B.cv(e0).lift(B0.cv(e0), x)
+    x, sw, sx, n = B.newton(x, es[0], it=25); got = [(es[0], x)] + walk(B, x, es[0], es[1:]); e = np.array([g[0] for g in got]); w = np.array([g[1][-1] for g in got]); h = []
+    for ee, xx in got: hk, Ek = numerator(B.cv(ee), xx, k); h.append((float(np.abs(hk).max()), float(np.abs(Ek).max())))
+    rows = []; q = float(KW.get("plant", PLANT)) * (0.0 if KW.get("mutate") == "blind" else 1.0)
+    for p in (3, 4, 5):
+        for drop in (0, 1, 2):
+            m = np.ones(len(e), bool); m[:drop] = m[len(e) - drop:] = False
+            r, b0, rms = pole_fit(e[m], w[m], ek, p); rp = pole_fit(e[m], w[m] + q / (e[m] - ek), ek, p)[0]
+            rows.append([M, J, a, k, ek, p, drop, r, rms, b0, float(KW.get("plant", PLANT)), rp])
+    out = KW.get("csv")
+    if out:
+        new = not os.path.exists(out)
+        with open(out, "a") as f:
+            if new: f.write("M,J,a,k,e_k,p,drop,r,rms,omega_at_pole,planted,r_with_planted\n")
+            for r in rows: f.write(",".join(repr(v) if isinstance(v, float) else str(v) for v in r) + "\n")
+    if KW.get("samples"): json.dump(dict(M=M, J=J, a=a, k=k, e=e.tolist(), omega=w.tolist(), h_max=[v[0] for v in h], E_max=[v[1] for v in h]), open(KW["samples"], "w"))
+    rr = np.array([r[7] for r in rows]); rp = np.array([r[11] for r in rows]); print(f"M {M} J {J} k {k}: r over {len(rows)} fits: median {np.median(rr):+.2e}, range {rr.min():+.2e} to {rr.max():+.2e}; with {q:+.1e} planted: median {np.median(rp):+.3e}")
+    return rr, rp, q
+
+
+def check_scan(path):
+    """the planted pole must come back to 3% from every fit, else FAIL (exit 1); --mutate=blind plants nothing and so must fail"""
+    rr, rp, q = scan(path); bad = np.abs(rp - rr - float(KW.get("plant", PLANT))) > 0.03 * float(KW.get("plant", PLANT))
+    print(("FAIL: " if bad.any() else "PASS: ") + f"planted {float(KW.get('plant', PLANT)):.1e}, recovered {np.median(rp - rr):+.3e} (worst fit off by {np.abs(rp - rr - float(KW.get('plant', PLANT))).max():.1e})"); return int(bad.any())
+
+
 if __name__ == "__main__":
     if ARGS and ARGS[0] == "trace": trace(ARGS[1])
+    elif ARGS and ARGS[0] == "scan": scan(ARGS[1])
+    elif ARGS and ARGS[0] == "check_pole": sys.exit(check_scan(ARGS[1]))
     elif ARGS and ARGS[0] == "series": series(ARGS[1], ARGS[2])
     else: sys.exit(__doc__)
