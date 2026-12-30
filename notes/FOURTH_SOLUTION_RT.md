@@ -20,6 +20,11 @@ state's own time label: Reiterer and Trubowitz's null coordinates do not depend 
 | 5.08 | 6.4×10⁻⁷ | 2.9×10⁻⁷ |
 | 5 | 5.1×10⁻⁶ | 2.2×10⁻⁶ |
 
+The map was first checked on solution 3 at D 10. RT's formula on the mapped state differs from the log-grid state's
+period by 1.3×10⁻¹¹, and the shooting solver ends SOLVED from it at Δ = 3.911370253241 on 48 points. The converter's four
+mutations each end with a FAIL line and exit 1: the light cone moved, λ scaled by 1 + 10⁻⁵, n in place of n − 1 in the
+constraint, and a derivative dropped from the light rays. Unmutated it exits 0.
+
 ## 2. Against the log-grid periods
 
 Each start solved on 96 points, against `hp/data/points_log_s4.csv`. *Numerical evidence.*
@@ -54,6 +59,7 @@ equations are solved without the step's prior. *Numerical evidence.*
 | 4.8 | 11.817664242517 | 128 | −2.2×10⁻⁷ | +1.5×10⁻⁹ | 2.4×10⁻⁹ | 5.6×10⁻¹³ |
 | 4.7 | 12.160678045778 | 128 | −4.9×10⁻⁸ | | 4.4×10⁻⁹ | 1.7×10⁻¹² |
 | 4.6 | 12.517596592331 | 128 | −3.9×10⁻⁹ | −3.6×10⁻¹⁰ | 3.4×10⁻⁸ | 7.9×10⁻¹² |
+| 4.5 | 12.889412937849 | 128 | −6.1×10⁻¹⁰ | −3.0×10⁻¹⁰ | 2.7×10⁻⁸ | 2.8×10⁻¹¹ |
 
 ## 4. Controls
 
