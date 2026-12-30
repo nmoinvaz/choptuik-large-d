@@ -10,6 +10,7 @@ condition: g = 0 continues the l > 1 system, g = 1 holds the shift of the center
     python3 why_two.py dpath --d5=DIR                        # why_two_dpath.csv: the l = 2 rate followed from D 4 to 5
     python3 why_two.py branches --in=DIR --d5=DIR            # why_two_branches.csv, why_two_at_one.csv: real on the axis
     python3 why_two.py window --in=DIR                       # why_two_window.csv: two real rates near l = 1.7, Im = 0
+    python3 why_two.py step --in=DIR                         # why_two_step.csv: cone_match's fixed step against this one
     python3 why_two.py five --d5=DIR                         # why_two_five.csv: D 5, from the stored l = 1 rates up in l
     python3 why_two.py ends --in=DIR --d5=DIR [--procs=4]    # why_two_ends.csv: the l = 1 limit in the gauge g
     python3 why_two.py accuracy --in=DIR --d5=DIR            # why_two_accuracy.csv: more harmonics, residuals
@@ -599,6 +600,26 @@ def accuracy(dirs, procs):
     write("why_two_accuracy.csv", "D,l,change,re_table,im_table,re,im,moved,residual,converged", out)
 
 
+# ---------------------------------------------------------------- what cone_match's fixed step does at larger l
+def step_job(job):
+    """the tracks' rate again with cone_match.Problem, whose step is h everywhere, from the tracks' rate"""
+    D, l, dirs = job
+    guess = next(complex(float(r[2]), float(r[3])) for r in table("why_two_lobes.csv")
+                 if float(r[0]) == D and abs(float(r[1]) - l) < 1e-9)
+    p = Problem(Bg(state_path(D, dirs)), l, **{**BASE, "J": 16})
+    p.build()
+    lam, ok, _ = p.solve(guess, tol=1e-7, maxit=30)
+    say(f"D {D} l {l}: stepped {guess.real:+.6f} {guess.imag:+.6f}i, fixed step {lam.real:+.6f} {lam.imag:+.6f}i, "
+        f"converged {ok}")
+    return [D, l, f"{guess.real:.8f}", f"{guess.imag:.8f}", f"{lam.real:.8f}", f"{lam.imag:.8f}", f"{abs(lam - guess):.1e}",
+            int(bool(ok))]
+
+
+def step(dirs, procs):
+    out = pool(procs, step_job, [(D, l, dirs) for D in (3.85, 4.0) for l in (2.0, 3.0, 4.0, 6.0, 8.0)])
+    write("why_two_step.csv", "D,l,re_stepped,im_stepped,re_fixed,im_fixed,moved,converged", out)
+
+
 # ---------------------------------------------------------------- step 2: d lambda / dD by part
 SLOTS = ("angular", "fiber", "coupling", "background")
 STENCIL = ((-2, 1.0), (-1, -8.0), (1, 8.0), (2, -1.0))
@@ -1004,6 +1025,8 @@ if __name__ == "__main__":
         d_path(dirs, J)
     elif cmd == "window":
         window(dirs, procs, J)
+    elif cmd == "step":
+        step(dirs, procs)
     elif cmd == "five":
         five(dirs, procs, J)
     elif cmd == "ends":
