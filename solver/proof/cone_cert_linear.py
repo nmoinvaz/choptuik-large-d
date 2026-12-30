@@ -591,7 +591,11 @@ def cmd_closing(outdir, ops_path, nwin, mutate=None):
     if mutate == "nophase":
         M[N, :N] = 0.0
     cond = np.linalg.cond(M)
-    A = np.linalg.inv(M)
+    try:
+        A = np.linalg.inv(M)
+    except np.linalg.LinAlgError:
+        print("FAIL closing: the bordered matrix is singular (no phase condition fixes the orbit's shift)")
+        return 1
     I_AM, bnd = bound_prod(A, M)
     I_AM = np.eye(N + 1) - I_AM
     DD = np.zeros((N + 1, N + 1))
@@ -614,6 +618,8 @@ def main():
                   int(arg("procs", "9")))
     elif cmd == "closing":
         r = cmd_closing(arg("out", ""), arg("ops", ""), int(arg("nwin", "70")), arg("mutate", None))
+        if r == 1:
+            sys.exit(1)
     elif cmd == "win":
         cmd_win(arg("ops", ""), arg("win", ""), arg("out", "win_lin.npz"), int(arg("J", "20")), int(arg("KT", "44")), int(arg("NS", "8")))
     elif cmd == "ops":

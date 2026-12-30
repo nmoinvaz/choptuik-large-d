@@ -226,12 +226,81 @@ def cmd_test(winf, opsf, nfam, mutate):
     print("OK")
 
 
+# ------------------------------------------------------------------------------------------------ the majorant step over time
+def dmap(xs, h, g1):
+    """d(xi) = max(xi, (1 - e^-h) g1 + e^-h xi) of Lemma 20 and the grid d^-1(xs) (points below d(0) have no preimage)."""
+    a = (1.0 - np.exp(-h)) * g1
+    keep = xs >= a
+    xp = np.where(xs[keep] < g1, (xs[keep] - a) * np.exp(h), xs[keep])
+    return keep, xp * (1 - 1e-15)
+
+
+def step(geo, xs, Vq, VW, P, k, h, Rq, RW):
+    """One step of Lemma 20 on the grid xs with values (Vq, VW): the grid moves to d^-1(xs) and (Q) is the least fixed point of
+    Q = T V + h T[Bbar Q + R] found by iteration and then checked with a 1 + 1e-7 margin on every cell."""
+    keep, xn = dmap(xs, h, geo.g1)
+    Tq, TW = Vq[keep], VW[keep]
+    xo = xs[keep]
+    ish = np.minimum(np.searchsorted(xn, xo * (1 - 1e-15), side="left"), len(xn) - 1)
+    Qq, QW = Tq.copy(), TW.copy()
+    for it in range(40):
+        Bq, BW = Bbar(geo, xn, P, k, Qq, QW)
+        nq = Tq + h * (Bq[ish] + Rq)
+        nW = TW + h * (BW[ish] + RW)
+        nq, nW = np.maximum.accumulate(nq) * (1 + 1e-7), np.maximum.accumulate(nW) * (1 + 1e-7)
+        done = np.all(nq <= Qq * (1 + 1e-6)) and np.all(nW <= QW * (1 + 1e-6))
+        Qq, QW = np.maximum(Qq, nq), np.maximum(QW, nW)
+        if done:
+            break
+    else:
+        fail("step", f"the fixed point of Lemma 20 did not settle at h = {h:.3g}")
+    Bq, BW = Bbar(geo, xn, P, k, Qq, QW)
+    if not (np.all(Tq + h * (Bq[ish] + Rq) <= Qq) and np.all(TW + h * (BW[ish] + RW) <= QW)):
+        fail("step", "Q does not dominate T P + h T[B Q + R]")
+    return xn, Qq, QW
+
+
+def run_windows(geo, wins, k, rho, hmax, nsub=None):
+    """The majorant over the windows in order from the constant profile rho on every shell; returns the profile at gauge 1 after
+    each window."""
+    xs = geo.xt[1:].copy()
+    Vq = np.full_like(xs, rho)
+    VW = np.full_like(xs, rho)
+    out = []
+    for win in wins:
+        P = window_profiles(geo, win)
+        wl = float(win["T"]) / 70
+        ns = max(1, int(np.ceil(wl / hmax)))
+        h = wl / ns
+        for _ in range(ns):
+            xs, Vq, VW = step(geo, xs, Vq, VW, P, k, h, P["rq"], P["rW"])
+        j = min(np.searchsorted(xs, 1.0 * (1 - 1e-15)), len(xs) - 1)
+        out.append((float(Vq[j]), float(VW[j]), len(xs), float(xs[-1])))
+        print(f"window {win['i']:2d}: profile at gauge 1  q {out[-1][0]:.4e}  W {out[-1][1]:.4e}  ({len(xs)} cells, steps {ns})", flush=True)
+    return out
+
+
+def cmd_run(winfs, opsf, rho, hmax):
+    import cone_cert_linear as cl
+    ops = cl.load_ops(opsf)
+    k = float(ops["_k"])
+    sa, sb = float(ops["_sc"]) - float(ops["_hw"]), float(ops["_sc"]) + float(ops["_hw"])
+    wins = []
+    for f in winfs:
+        with open(f, "rb") as fh:
+            wins.append(pickle.load(fh))
+    geo = Geo(sa, sb, 0.22, wins[0]["n"])
+    run_windows(geo, wins, k, rho, hmax)
+
+
 def main():
     global MUT
     cmd = sys.argv[1]
     MUT = arg("mutate", None)
     if cmd == "test":
         cmd_test(arg("win", ""), arg("ops", ""), int(arg("nfam", "16")), MUT)
+    elif cmd == "run":
+        cmd_run(arg("wins", "").split(","), arg("ops", ""), float(arg("rho", "1e-5")), float(arg("hmax", "0.000236")))
 
 
 if __name__ == "__main__":
