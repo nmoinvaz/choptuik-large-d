@@ -678,11 +678,35 @@ HIGHER = {2: dict(states={3.43125: "s2_D3.431250000000008", 3.53125: "s2_D3.5312
           3: dict(states={3.75: "s3_3.75", 3.8: "s3_3.8", 3.85: "s3_3.85", 3.9: "s3_3.9", 3.95: "s3_3.95"},
                   real={3.8: ([0.183744552, -0.0146666899], [0.24763797, -0.733225902]), 3.85: ([0.198761568, -0.191774079], [0.234573726, -0.563723504])},
                   D=(3.86, 3.866, 3.87, 3.873, 3.876, 3.88, 3.89, 3.9, 3.95))}
+# the pairs that end below the last one, the same way: the two real rays are picked from ring_map_pairs.csv by their turns at two states below the merger
+LOWER = {(2, "lower turns"): dict(states={3.2975: "s2_D3.297500000000008", 3.3375: "s2_D3.337500000000008", 3.38125: "s2_D3.381250000000008", 3.43125: "s2_D3.431250000000008"},
+                                  real=(3.2975, 3.3375), turns=2.2, D=(3.338, 3.3382, 3.34, 3.345, 3.35, 3.36, 3.38125, 3.43125)),
+         (3, "second"): dict(states={3.45: "s3_3.45", 3.5: "s3_3.5", 3.55: "s3_3.55", 3.6: "s3_3.6"},
+                             real=(3.45, 3.5), turns=2.6, D=(3.503, 3.504, 3.505, 3.506, 3.508, 3.51, 3.52, 3.55, 3.6)),
+         (3, "third"): dict(states={3.2: "s3_3.2", 3.22: "s3_3.22", 3.26: "s3_3.26", 3.3: "s3_3.3"},
+                            real=(3.2, 3.22), turns=3.4, D=(3.23, 3.235, 3.24, 3.245, 3.248, 3.25, 3.252, 3.255, 3.26, 3.28, 3.3))}
 
 
-def cmd_above():
+def lower_table():
+    """LOWER with the two real rays [x, y] at each of its two starting states filled in: the two rays of the state whose turns are nearest the pair's"""
+    with open(os.path.join(HERE, "ring_map_pairs.csv")) as h:
+        R = list(csv.DictReader(h))
+    out = {}
+    for (sol, pair), H in LOWER.items():
+        real = {}
+        for D in H["real"]:
+            v = [r for r in R if int(r["solution"]) == sol and abs(float(r["D"]) - D) < 2e-5 and -4 < float(r["trace"]) < 16]
+            v = sorted(sorted(v, key=lambda r: abs(float(r["turns"]) - H["turns"]))[:2], key=lambda r: float(r["x"]))
+            assert len(v) == 2, (sol, pair, D, len(v))
+            real[D] = tuple([float(r["x"]), float(r["y"])] for r in v)
+        out[sol, pair] = dict(H, real=real)
+    return out
+
+
+def cmd_above(table=None, name="ring_map_above.csv"):
     """the last real pair of solutions 2 and 3 up to its merger, and the complex ring above it.  RT samples in a window, quadratic in D between states"""
-    out = KW["out"]; os.makedirs(out, exist_ok=True); KW["csv"] = os.path.join(HERE, "ring_map_above.csv"); assert not os.path.exists(KW["csv"]), KW["csv"]
+    table = table or {(sol, "last"): H for sol, H in HIGHER.items()}
+    out = KW["out"]; os.makedirs(out, exist_ok=True); KW["csv"] = os.path.join(HERE, name); assert not os.path.exists(KW["csv"]), KW["csv"]
     lo, X = 0.08, 0.6
 
     def state(name):
@@ -694,7 +718,7 @@ def cmd_above():
         return o
 
     def solve(sol, D, z, terms):
-        KW["terms"] = str(terms); states = HIGHER[sol]["states"]
+        KW["terms"] = str(terms); states = H["states"]
         if D in states:
             path = state(states[D])
         else:
@@ -705,7 +729,7 @@ def cmd_above():
         bg = load(path); r = newton(bg, z, 0.0, 200)
         if r is None:
             print(f"solution {sol} D {D:g} terms {terms}: no ring from {z}", flush=True); return None
-        show(bg, 200, 0.0, r); rr = dict(zip(FIELDS, row(bg, 200, 0.0, r))); rr["solution"] = sol; write_one(rr)
+        show(bg, 200, 0.0, r); rr = dict(zip(FIELDS, row(bg, 200, 0.0, r))); rr["solution"] = sol; write_one(rr if name == "ring_map_above.csv" else dict(rr, pair=pair_name))
         return np.array([r["x"], r["y"]]), r["trace"]
 
     def write_one(rr):
@@ -716,7 +740,7 @@ def cmd_above():
                 w.writeheader()
             w.writerow(rr)
 
-    for sol, H in HIGHER.items():
+    for (sol, pair_name), H in table.items():
         (D1, p1), (D2, p2) = H["real"].items(); p1, p2 = np.array(p1), np.array(p2); found = []
         for D, pair in ((D1, p1), (D2, p2)):
             got = [solve(sol, D, z, 45)[0].real for z in pair]; found.append((D, np.array(got)))
@@ -1003,11 +1027,18 @@ def cmd_merger():
             w = csv.DictWriter(h, list(rows[0]), lineterminator="\n"); w.writeheader(); w.writerows(rows)
 
 
+def cmd_lower():
+    """the same for the pairs that end below the last one"""
+    cmd_above(lower_table(), "ring_map_above_lower.csv")
+
+
 class Shifted:
     """control: the background a quarter echo late for the third quarter of the path"""
     def __init__(s, bg):
         s.b = bg
-        s.__dict__.update({k: v for k, v in bg.__dict__.items() if k != "b"})
+
+    def __getattr__(s, k):
+        return getattr(s.b, k)
 
     def eval(s, tau, x):
         T = s.Delta / 2
@@ -1028,6 +1059,8 @@ def cmd_check():
     start = np.array([0.094619 - 0.014231j, -0.896872 + 0.044495j])
     if mut == "real":
         start = start.real
+    if mut == "neighbor":
+        start = np.array([0.101941 - 0.023409j, -0.913527 + 0.075311j])   # its own ring, so that the comparisons are what fails
     try:
         r = newton(bg, start, 0.0, 400)
     except np.linalg.LinAlgError:
@@ -1102,4 +1135,4 @@ def cmd_low():
 
 if __name__ == "__main__":
     {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "complex": cmd_complex, "bridge": cmd_bridge, "low": cmd_low,
-     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "check": cmd_check, "pairs": cmd_pairs, "shoot": cmd_shoot, "merger": cmd_merger}[ARGS[0]]()
+     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "lower": cmd_lower, "check": cmd_check, "pairs": cmd_pairs, "shoot": cmd_shoot, "merger": cmd_merger}[ARGS[0]]()
