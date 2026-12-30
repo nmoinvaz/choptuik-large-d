@@ -25,7 +25,7 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         `feature_scale`) times 120 directions pi (k + 1/2) / 120 off the outward one, counted to the end of 1 .. --halves half echoes.
         A ray leaves at the radius 30 s the program uses (a fixed r, so x = 30 s e^(tau - tau0)) or at the cone.  The level at
         each number of half echoes is the largest over phases.  Control: it may not exceed the level of `echo` for the same
-        state (every ray inside comes in along the cone); --mutate=twice counts every step twice and must exit 1.  --xsfac scales s (the sensitivity to the slice and the rule)
+        state (every ray inside comes in along the cone), and the largest ray recounted by `turned` (not exiting at the fixed radius) may not be below it; --mutate=twice counts every step twice and must exit 1.  --xsfac scales s (the sensitivity to the slice and the rule)
     turns_collapse.py replay RAYS --bg=NPZ --fixed=USTAR,OFFSET [--out=CSV] [--dx=1.3] [--dpsi=0.05] [--dphase=0.05] [--halves=6]
         the largest-turning ray of each group of a collapse's .rays file, started in the stored solution NPZ at the phase and radius of the fit
         (`phasemap`), counted to the end of --halves half echoes, beside the collapse's own number; nearby starts are the largest over a window
@@ -394,6 +394,7 @@ def matched_one(name, halves, nph, theta, fac, steps=100, phases=None):
     best = np.zeros(halves)
     where = [(0.0, 0.0)] * halves
     per = np.zeros((nph, halves))
+    top = (-1.0, None)
     for ph in range(nph):
         t0 = T2 * ((ph + 0.5) / nph if phases is None else phases[ph])
         xs0 = float(np.interp(t0 / T2 * Nt, np.arange(Nt + 1), np.append(xs_t, xs_t[0])))
@@ -407,7 +408,9 @@ def matched_one(name, halves, nph, theta, fac, steps=100, phases=None):
             if v[i] > best[h]:
                 best[h] = v[i]
                 where[h] = (t0 / T2, xs0)
-    return b, best, where, xs_t, per
+            if h == halves - 1 and v[i] > top[0]:
+                top = (float(v[i]), (x0[i], th[i], t0))
+    return b, best, where, xs_t, per, top
 
 
 def cmd_phasemap():
@@ -566,14 +569,16 @@ def cmd_matched():
     halves = int(KW.get("halves", 12))
     for name in ARGS[1:]:
         phases = [float(v) for v in open(KW["phases"]).read().split()] if "phases" in KW else None
-        b, best, where, xs_t, per = matched_one(name, halves, len(phases) if phases else int(KW.get("nph", 24)), float(KW.get("theta", 0.3)),
+        b, best, where, xs_t, per, top1 = matched_one(name, halves, len(phases) if phases else int(KW.get("nph", 24)), float(KW.get("theta", 0.3)),
                                                 float(KW.get("xsfac", 1)), phases=phases)
         D = b["D"]
         top = ref.get(round(D, 6), float("nan"))
         over = bool(np.isfinite(top) and best.max() > top * 1.001)
+        again = float(turned(b, np.array([top1[1][0]]), np.array([top1[1][1]]), np.array([top1[1][2]]), halves=halves)[0][0])
+        over |= best[-1] > again + 1e-6
         bad |= over
         print(f"{'FAIL' if over else 'ok  '} D {D:g}: matched start set, most turning /pi at 1..{halves} half echoes: " + " ".join(f"{v:.3f}" for v in best)
-              + f"; x_s {xs_t.min():.4f} to {xs_t.max():.4f}" + (f"; the cone starts give {top:.3f}" if np.isfinite(top) else ""))
+              + f"; the largest ray counted again by the cone-exit integrator {again:.3f}; x_s {xs_t.min():.4f} to {xs_t.max():.4f}" + (f"; the cone starts give {top:.3f}" if np.isfinite(top) else ""))
         nph = per.shape[0]
         if "perphase" in KW:
             with open(KW["perphase"], "w", newline="") as h:
