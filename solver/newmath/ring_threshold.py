@@ -9,7 +9,7 @@ Run from the repository root.  Float64 only; no 80-bit longdouble.  Needs numpy,
     ring_threshold.py static [--mutate=exp|noring]
         controls of the held-still ring search: Schwarzschild in D dimensions against its exact photon sphere, a metric without a ring, and a metric
         with one at a known place
-    ring_threshold.py held --bg=DIR [--out=ring_threshold_held.csv] [--echo=ring_threshold_echo.csv]
+    ring_threshold.py held --bg=DIR[,DIR..] [--out=ring_threshold_held.csv] [--echo=ring_threshold_echo.csv]
         for every sample NAME_nqNN.npz of DIR (light_rays.py sample): at 384 moments of the half echo and three shifts s, whether a held-still ring exists, the
         largest of the ring indicator over the echo, and the largest compactness (1 - 1/a^2)/2, with Hod's value for that D beside it
     ring_threshold.py pstar|pring --family=gauss|shell|hollow --n=N --N=NODES --lo=P --hi=P [--tol=1e-10] --log=FILE.jsonl --bin=null_collapse --work=DIR
@@ -291,7 +291,7 @@ def field_relation_miss(path):
 
 
 def cmd_held():
-    files = sorted(glob.glob(os.path.join(KW["bg"], "*.npz")), key=name_D)
+    files = sorted([f for d in KW["bg"].split(",") for f in glob.glob(os.path.join(d, "*.npz"))], key=name_D)
     rows, echo = [], []
     for f in files:
         base = os.path.basename(f)
