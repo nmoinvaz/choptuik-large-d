@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""waves_higher.py: test waves of angular number l on the echoing solutions 1, 2 and 3 from their .rts states (#1335; notes/WAVES_HIGHER.md).
+
+An .rts state holds the metric (e^(-zeta) = rho r / xi, rho = mu + xi (omega_1 - omega_2^+ - omega_2^-) / 2)
+    g = e^(-2 zeta) [d xi^2 / mu^2 - (2 xi / mu) d xi dt - (1 - xi^2) dt^2] + r^2 dOmega_n.
+The rays need only rho (light_rays_higher.py sample: a = alpha = rho / mu in x = xi), since they do not see the factor r^2.  Waves do.  So `sample` takes a state to the
+polar gauge of light_rays.py and ring_waves.py, ds^2 = -alpha^2 dt_p^2 + a^2 dr^2 + r^2 dOmega_n with x = r / (-t_p) and the light cone xi = 1 at x = 1:
+    r = xi e^(-zeta) / rho,     a^-2 = (nabla r)^2 = [mu^2 Qx^2 - xi^2 (Qt + mu Qx)^2] / rho^2,     Qx = xi d ln r / d xi,  Qt = d ln r / d t,
+and a slice t = T(xi) of constant t_p is a curve of nabla r, d T / d xi = -xi (Qt + mu Qx) / (mu [mu Qx - xi^2 (Qt + mu Qx)]), with
+d zeta / d xi = (omega_3^+ + omega_3^-) / (2 mu),  d zeta / d t = mu + [(omega_3^+ - omega_3^-) - xi (omega_3^+ + omega_3^-)] / 2.
+At xi = 1, x = 1 fixes -t_p = r, and along the slice x = r(xi) / r(1); c = alpha / a comes from x c_x = (n - 1) c (a^2 - 1) with c(1) = 1.
+The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 and 3 are a and c), so ring_waves.py and light_rays.py read it unchanged.
+
+    waves_higher.py sample STATE.rts ... --out=DIR [--Nq=400] [--Nt=192] [--NX=192] [--mutate=a|flat]
+        writes DIR/NAME_nqNN.npz.  Each sample is checked: c at the center from the slicing equation (an integral of a^2 - 1 over x) against c at the center
+        from the lapse of the time map, rho(1) e^Z(1) / (d tau_p / d t), to 1e-6.  The two share the slices and not the Einstein equation.  Exit 1 when it fails.
+        --mutate=flat drops r's factor (a = rho / mu, c = 1, x = xi: the rays' frame), --mutate=a scales a^2 - 1 by 1.01; both must fail it.
+    waves_higher.py shift SAMPLE.npz --out=DIR [--by=0.01]    the control background: a - 1 and c scaled by 1 + by
+    waves_higher.py compare SAMPLE.npz STATE_NAME [--mutate=a]   a and c against wave_second.py's reading of the stored polar state STATE_NAME of hp/data/lowD_states
+        (solution 1; the phase of tau is fitted), to 1e-6, and the half echo to 1e-5 (relative)
+    waves_higher.py road RATES.csv ... [--out=CSV]     the leading rate of each file (of ring_waves.py on a sample of solution 1) against ring_waves_rates.csv, |difference|
+        of the complex rates to 0.005.  Exit 1 when one is over it, as the runs on a `shift` sample, on a --mutate=flat sample and with ring_waves --mutate=noang are
+    waves_higher.py echo STATE.rts ... --solution=K [--out=CSV] [--mutate=delta]    Delta of each state against the best row of hp/data/solutions_all_D.csv at its D, to 1e-5
+
+The CSV files and the commands that write them, from this folder (R = a folder of runs; the states of solutions 1 to 3 are raw inputs):
+    waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
+
+Needs numpy and scipy; float64 only, no 80-bit longdouble.
+"""
+import csv
+import os
+import sys
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+import numpy as np
+from numpy.polynomial import chebyshev as C
+from scipy.integrate import solve_ivp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.append(os.path.join(HERE, "..", "rt"))
+KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
+ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
+MUT = KW.get("mutate")
+BAR_C0 = 1e-6          # c at the center, the two ways
+BAR_DELTA = 1e-5       # the echo of a state of M 96 against a stored one, as light_rays_higher.py inputs takes it
+BAR_ROAD = 0.005       # |lambda - lambda of ring_waves_rates.csv|, lambda complex
+
+
+def say(*v):
+    print(*v, flush=True)
+
+
+# ---------------------------------------------------------------- the fields of a state at any (t, xi)
+class Fields:
+    """rho, omega_3^+ - omega_3^- and (omega_3^+ + omega_3^-) / xi of a state, even in xi, as Chebyshev series in u = 1 - 2 xi^2 and Fourier series in t"""
+
+    def __init__(self, path, NX=192):
+        from rt_shoot_check import Eqs, unpack
+        D, mu, M, nodes, cen, st, cone = unpack(path)
+        self.D, self.mu, self.M, self.n = float(D), float(mu), M, float(D) - 2.0
+        q = Eqs(D, mu, M)
+        xc = max(nodes[-1], 0.95)
+        yc, fc = q.centre(cen, nodes[0])
+        ye, fe = q.cone(cone, xc)
+        nodes, st = list(nodes), list(st)
+        if xc > nodes[-1]:
+            nodes.append(xc)
+            st.append(None)
+        sol, start = [], st[0]
+        for k in range(len(nodes) - 1):
+            s = solve_ivp(q.rhs, (nodes[k], nodes[k + 1]), (st[k] if st[k] is not None else start).ravel(), method="DOP853", rtol=1e-13, atol=1e-13, dense_output=True)
+            sol.append(s)
+            start = s.y[:, -1].reshape(7, M)
+        self.join = float(np.abs(start - ye).max())
+        xi = np.sqrt((1 - np.cos(np.pi * np.arange(NX + 1) / NX)) / 2)
+        pv = np.polynomial.polynomial.polyval
+        Y = np.zeros((NX + 1, 7, M))
+        for i, x in enumerate(xi):
+            if x <= nodes[0]:
+                Y[i] = np.array([pv(x, fc[j, :, 0]) for j in range(7)])
+            elif x >= xc:
+                Y[i] = np.array([pv(1 - x, fe[j, :-1, 0]) for j in range(7)])
+            else:
+                k = max(j for j in range(len(nodes) - 1) if nodes[j] <= x)
+                Y[i] = sol[k].sol(x).reshape(7, M)
+        w1, p2, m2, p3, m3 = (Y[:, j] for j in range(5))
+        rho = self.mu + xi[:, None] * (w1 - p2 - m2) / 2
+        d3 = p3 - m3
+        with np.errstate(divide="ignore", invalid="ignore"):
+            s3x = (p3 + m3) / xi[:, None]
+        s3x[0] = fc[3, 1, 0] + fc[4, 1, 0]                      # the limit at the center: the first Taylor coefficient
+        V = C.chebvander(np.cos(np.pi * np.arange(NX + 1) / NX), NX)
+        fields = np.stack([rho, d3, s3x])                          # (3, NX + 1, M)
+        coef = np.linalg.solve(V, fields.transpose(1, 0, 2).reshape(NX + 1, -1)).reshape(NX + 1, 3, M).transpose(1, 0, 2)
+        fk = np.fft.rfft(coef, axis=2) / M                          # (3, NX + 1, M / 2 + 1)
+        w = np.full(M // 2 + 1, 2.0)
+        w[0] = 1.0
+        w[-1] = 1.0
+        fk = fk * w
+        fk[:, :, -1] = fk[:, :, -1].real
+        ncoef = int(np.max(np.nonzero(np.abs(fk).max((0, 2)) > 1e-15)[0])) + 1
+        nk = int(np.max(np.nonzero(np.abs(fk).max((0, 1)) > 1e-16)[0])) + 1
+        self.fk = fk[:, :ncoef, :nk]
+        self.dfk = [C.chebder(self.fk[i], axis=0) for i in range(3)]
+        self.k = np.arange(nk)
+        self.tail = float(np.abs(fk[:, -8:]).max() / np.abs(fk).max())
+
+    def at(self, t, xi):
+        """rho, rho_t, rho_xi, d3, s3 / xi at the points (t[i], xi): arrays of the shape of t (one xi for all of them)"""
+        u = 1 - 2 * xi * xi
+        E = np.exp(1j * np.outer(t, self.k))                       # (nt, nk)
+        T = C.chebvander(u, self.fk.shape[1] - 1).reshape(-1)
+        v = np.einsum("j,fjk->fk", T, self.fk)
+        dv = C.chebval(u, self.dfk[0]) * (-4 * xi)
+        rho, d3, s3x = [(E @ v[i]).real for i in range(3)]
+        rho_t = (E @ (v[0] * 1j * self.k)).real
+        rho_x = (E @ dv).real
+        return rho, rho_t, rho_x, d3, s3x
+
+
+class Polar:
+    """the slices of constant polar time through the points (t0[i], xi = 0), integrated to the light cone xi = 1"""
+
+    def __init__(self, f):
+        self.f = f
+        self.mu = f.mu
+
+    def terms(self, t, xi):
+        """Qx, Qt, rho, d zeta / d xi, d zeta / d t at (t, xi)"""
+        mu = self.mu
+        rho, rho_t, rho_x, d3, s3x = self.f.at(t, xi)
+        s3 = s3x * xi
+        zx = s3 / (2 * mu)
+        zt = mu + (d3 - xi * s3) / 2
+        Qx = 1 - xi * zx - xi * rho_x / rho
+        Qt = -zt - rho_t / rho
+        return Qx, Qt, rho, zx, zt
+
+    def slices(self, t0, rtol=1e-12):
+        """dense solution in xi of (T, Z = zeta(T(xi), xi) - zeta(t0, 0)) for all t0 at once"""
+        m = len(t0)
+        mu = self.mu
+
+        def rhs(xi, y):
+            T = y[:m]
+            Qx, Qt, rho, zx, zt = self.terms(T, xi)
+            den = mu * (mu * Qx - xi * xi * (Qt + mu * Qx))
+            if not np.all(den > 0):
+                raise RuntimeError("a slice of constant polar time turns over at xi = %g" % xi)
+            dT = -xi * (Qt + mu * Qx) / den
+            return np.concatenate([dT, zx + zt * dT])
+
+        s = solve_ivp(rhs, (0.0, 1.0), np.concatenate([t0, np.zeros(m)]), method="DOP853", rtol=rtol, atol=rtol, dense_output=True)
+        assert s.status == 0, s.message
+        return s
+
+
+def fourier_fit(v):
+    """rfft coefficients of periodic samples on [0, 2 pi), for `fourier_at`"""
+    n = v.shape[-1]
+    F = np.fft.rfft(v, axis=-1) / n
+    w = np.full(F.shape[-1], 2.0)
+    w[0] = 1.0
+    if n % 2 == 0:
+        w[-1] = 1.0
+    return F * w
+
+
+def fourier_at(F, t, deriv=0):
+    k = np.arange(F.shape[-1])
+    E = np.exp(1j * np.outer(t, k)) * (1j * k) ** deriv
+    return (E @ F).real
+
+
+def tau_of_t(P, n):
+    """tau_p(t0) = zeta(t0, 0) + Z(1) + ln rho at (T(1), 1) on n points of t0, and its mean rate (zeta(t0, 0) = int of mu + d3(t, 0) / 2)"""
+    mu = P.mu
+    t0 = 2 * np.pi * np.arange(n) / n
+    s = P.slices(t0)
+    T1, Z1 = s.y[:n, -1], s.y[n:, -1]
+    rho1 = P.f.at(T1, 1.0)[0]
+    F = fourier_fit(P.f.at(t0, 0.0)[3] / 2)
+    rate = mu + F[0].real
+    G = np.zeros_like(F)
+    G[1:] = F[1:] / (1j * np.arange(1, F.shape[0]))
+    z0 = rate * t0 + fourier_at(G, t0) - fourier_at(G, np.array([0.0]))[0]
+    return t0, Z1 + np.log(rho1) + z0, rate
+
+
+def dense_at(s, xi, m):
+    """(T_j, Z_j) of the dense solution at its own xi_j, one per slice"""
+    ts = s.t
+    idx = np.clip(np.searchsorted(ts, xi, side="right") - 1, 0, len(ts) - 2)
+    y = np.zeros(2 * m)
+    for i in np.unique(idx):
+        sel = np.nonzero(idx == i)[0]
+        v = s.sol.interpolants[i](xi[sel])          # (2 m, len(sel))
+        y[sel] = v[sel, np.arange(len(sel))]
+        y[m + sel] = v[m + sel, np.arange(len(sel))]
+    return y
+
+
+def point(f, y, xi, rho1, Z1, mu):
+    """x, a^2 and d ln x / d xi on slice j at its own xi_j"""
+    m = len(xi)
+    T, Z = y[:m], y[m:]
+    V = C.chebvander(1 - 2 * xi * xi, f.fk.shape[1] - 1)          # (m, nx)
+    E = np.exp(1j * np.outer(T, f.k))                             # (m, nk)
+    rho, d3, s3x = [np.einsum("mj,jk,mk->m", V, f.fk[i], E, optimize=True).real for i in range(3)]
+    rho_t = np.einsum("mj,jk,mk->m", V, f.fk[0] * 1j * f.k, E, optimize=True).real
+    rho_x = np.einsum("mj,jk,mk->m", V[:, :f.dfk[0].shape[0]], f.dfk[0], E, optimize=True).real * (-4 * xi)
+    s3 = s3x * xi
+    zx = s3 / (2 * mu)
+    zt = mu + (d3 - xi * s3) / 2
+    Qx = 1 - xi * zx - xi * rho_x / rho
+    Qt = -zt - rho_t / rho
+    x = xi * rho1 / rho * np.exp(Z1 - Z)
+    a2 = rho ** 2 / (mu ** 2 * Qx ** 2 - xi ** 2 * (Qt + mu * Qx) ** 2)
+    dT = -xi * (Qt + mu * Qx) / (mu * (mu * Qx - xi * xi * (Qt + mu * Qx)))
+    dlnx = 1 / xi - (rho_x + rho_t * dT) / rho - (zx + zt * dT)
+    return x, a2, dlnx
+
+
+def make_sample(path, nq, nt, NX=192, flat=False, scale_a=1.0):
+    """a and c on the nodes x = sqrt((1 - cos(pi i / nq)) / 2) and nt equal steps of tau_p over half an echo"""
+    f = Fields(path, NX)
+    P = Polar(f)
+    mu = f.mu
+    n = f.n
+    xnodes = np.sqrt((1 - np.cos(np.pi * np.arange(nq + 1) / nq)) / 2)
+    if flat:
+        t = 2 * np.pi * np.arange(nt) / nt
+        a = np.array([f.at(t, xi)[0] for xi in xnodes]) / mu
+        return f, a, np.ones_like(a), 2 * np.pi * mu, np.inf
+    nfine = max(2 * nt, 256)
+    t0, tau, rate = tau_of_t(P, nfine)
+    D2 = 2 * np.pi * rate                                         # the period of a and c in tau_p: half an echo
+    G = fourier_fit(tau - rate * t0)                             # periodic
+    taus = tau[0] + D2 * np.arange(nt) / nt
+    tj = (taus - tau[0]) / rate
+    for _ in range(40):
+        miss = rate * tj + fourier_at(G, tj) - taus
+        tj = tj - miss / (rate + fourier_at(G, tj, 1))
+        if np.abs(miss).max() < 1e-13:
+            break
+    assert np.abs(miss).max() < 1e-11, "the time map is not inverted"
+    dtau = rate + fourier_at(G, tj, 1)
+    assert dtau.min() > 0, "tau_p is not monotone in t"
+    s = P.slices(tj)
+    T1, Z1 = s.y[:nt, -1], s.y[nt:, -1]
+    rho1 = f.at(T1, 1.0)[0]
+
+    def x_of(xi):
+        """x and a^2 on every slice at one xi"""
+        y = s.sol(xi)
+        T, Z = y[:nt], y[nt:]
+        Qx, Qt, rho, zx, zt = P.terms(T, xi)
+        return xi * rho1 / rho * np.exp(Z1 - Z), rho ** 2 / (mu ** 2 * Qx ** 2 - xi ** 2 * (Qt + mu * Qx) ** 2)
+
+    # x(xi) on a grid of xi for the start, then Newton for the xi of each node of x
+    xig = np.sqrt((1 - np.cos(np.pi * np.arange(401) / 400)) / 2)
+    xg = np.array([x_of(xi)[0] for xi in xig])
+    xg[0] = 0.0
+    assert np.all(np.diff(xg, axis=0) > 0), "x is not monotone along a slice"
+    xi_at = np.array([np.interp(xnodes, xg[:, j], xig) for j in range(nt)]).T
+    a2 = np.zeros((nq + 1, nt))
+    worst = 0.0
+    for i, xn in enumerate(xnodes):
+        if xn == 0.0 or xn == 1.0:
+            a2[i] = x_of(float(xn))[1]
+            continue
+        xi = xi_at[i].copy()
+        for _ in range(12):
+            x, a2v, dlnx = point(f, dense_at(s, xi, nt), xi, rho1, Z1, mu)
+            res = np.log(x / xn)
+            if np.abs(res).max() < 1e-13:
+                break
+            xi = np.clip(xi - res / dlnx, 1e-12, 1.0)
+        worst = max(worst, float(np.abs(res).max()))
+        a2[i] = a2v
+    assert worst < 1e-11, "x(xi) is not inverted: %.1e" % worst
+    a = np.sqrt(1 + scale_a * (a2 - 1))
+    # c from x c_x = (n - 1) c (a^2 - 1), c(1) = 1: with h = (a^2 - 1) / x^2 and u = 1 - 2 x^2,  ln c = -(n - 1) / 4 int_(-1)^u h du
+    u = np.cos(np.pi * np.arange(nq + 1) / nq)
+    h = np.zeros_like(a)
+    h[1:] = (a[1:] ** 2 - 1) / xnodes[1:, None] ** 2
+    h[0] = C.chebval(1.0, np.linalg.lstsq(C.chebvander(u[1:], nq - 1), h[1:], rcond=None)[0])     # at the center, from the other nodes
+    hc = np.linalg.solve(C.chebvander(u, nq), h)
+    c = np.exp(-(n - 1) / 4 * C.chebval(u, C.chebint(hc, lbnd=-1, axis=0)).T)
+    c0_time = rho1 * np.exp(Z1) / dtau
+    return f, a, c, D2, float(np.abs(c[0] / c0_time - 1).max())
+
+
+def cmd_sample():
+    nq, nt = int(KW.get("Nq", 400)), int(KW.get("Nt", 192))
+    os.makedirs(KW["out"], exist_ok=True)
+    bad = False
+    for path in ARGS[1:]:
+        f, a, c, D2, miss = make_sample(path, nq, nt, int(KW.get("NX", 192)), flat=MUT == "flat", scale_a=1.01 if MUT == "a" else 1.0)
+        F = np.zeros((5, nq + 1, 2 * nt))
+        F[2] = np.tile(a, 2)
+        F[3] = np.tile(c, 2)
+        om = np.pi / D2                                           # Delta = 2 D2 = 2 pi / om
+        name = os.path.basename(path)[:-4]
+        out = os.path.join(KW["out"], "%s%s_nq%d.npz" % (name, "_" + MUT if MUT else "", nq))
+        np.savez(out, F=F, om=om, n=f.n, gauge="polar", D=f.D, c0_miss=miss, source=name)
+        ok = miss < BAR_C0
+        bad |= not ok
+        say("%s %s D %.6g M %d: Delta %.12f, a in %.6f..%.6f, c(0) %.6f..%.6f, c(0) by the slicing equation against the time map %.1e (bar 1e-6), series join %.1e, x-series tail %.1e"
+            % ("ok  " if ok else "FAIL", out, f.D, f.M, 2 * D2, a.min(), a.max(), c[0].min(), c[0].max(), miss, f.join, f.tail))
+    return 1 if bad else 0
+
+
+def cmd_shift():
+    os.makedirs(KW["out"], exist_ok=True)
+    by = float(KW.get("by", 0.01))
+    for path in ARGS[1:]:
+        z = dict(np.load(path))
+        F = z["F"].copy()
+        F[2] = 1 + (1 + by) * (F[2] - 1)
+        F[3] = (1 + by) * F[3]
+        z["F"] = F
+        out = os.path.join(KW["out"], os.path.basename(path)[:-4] + "_shift.npz")
+        np.savez(out, **z)
+        say("wrote", out)
+    return 0
+
+
+def cmd_compare():
+    """a and c against wave_second.py's own reading of a stored polar state (another gauge map, another program)"""
+    keep = sys.argv
+    sys.argv = sys.argv[:1]
+    sys.path.insert(0, HERE)
+    import wave_second as W
+    sys.argv = keep
+    from scipy.optimize import minimize_scalar
+    z = np.load(ARGS[1])
+    F, om = z["F"], float(z["om"])
+    bg = W.Background(ARGS[2])
+    nq = F.shape[1] - 1
+    xs = np.sqrt((1 - np.cos(np.pi * np.arange(nq + 1) / nq)) / 2)
+    sel = np.arange(4, nq + 1, max(1, nq // 24))
+    tab = bg.table(xs[sel])                                       # (len, 4, M) on the half grid theta_j = pi j / M of one echo
+    M = tab.shape[2]
+    T = np.pi / om                                                # half an echo of the sample
+    say("half echo: sample %.12f, stored state %.12f, relative %.1e" % (T, bg.T, abs(T - bg.T) / bg.T))
+    Fa = np.fft.rfft(F[2][sel], axis=1) / F.shape[2]
+    Fc = np.fft.rfft(F[3][sel], axis=1) / F.shape[2]
+    w = np.full(Fa.shape[1], 2.0)
+    w[0] = w[-1] = 1.0
+    k = np.arange(Fa.shape[1])
+    a_st, c_st = tab[:, 2], tab[:, 3]
+    scale = 1.01 if MUT == "a" else 1.0
+
+    def miss(shift):
+        th = 2 * np.pi * np.arange(M) / M
+        E = np.exp(1j * np.outer(th / 2 + shift, k))
+        a, c = ((Fa * w) @ E.T).real, ((Fc * w) @ E.T).real
+        return float(max(np.abs(1 + scale * (a - 1) - a_st).max(), np.abs(c - c_st).max()))
+
+    s0 = min(np.linspace(0, 2 * np.pi, 721), key=miss)
+    r = minimize_scalar(miss, bounds=(s0 - 0.02, s0 + 0.02), method="bounded", options=dict(xatol=1e-12))
+    err = miss(r.x)
+    ok = err < 1e-6 and abs(T - bg.T) / bg.T < BAR_DELTA
+    say("%s a and c at %d x against %s: largest difference %.1e (bar 1e-6) at phase shift %.6f" % ("ok  " if ok else "FAIL", len(sel), ARGS[2], err, r.x))
+    return 0 if ok else 1
+
+
+def cmd_road():
+    """rates of ring_waves.py on a background made from an .rts state against the stored rates of ring_waves_rates.csv at the same D and l"""
+    stored = {(r["D"], r["l"]): r for r in csv.DictReader(open(os.path.join(HERE, "ring_waves_rates.csv"))) if r["rank"] == "1" and not r["mutate"]}
+    bad, out = False, []
+    for path in ARGS[1:]:
+        name = os.path.basename(path)[:-4]
+        for r in csv.DictReader(open(path)):
+            if r["rank"] != "1":
+                continue
+            s = stored[r["D"], r["l"]]
+            dre, dim = float(r["re"]) - float(s["re"]), float(r["im_folded"]) - float(s["im_folded"])
+            ok = abs(complex(dre, dim)) <= BAR_ROAD
+            bad |= not ok
+            say("%s %s D %s l %s: %+.6f %.6fi, stored %+.6f %.6fi, difference %+.1e %+.1ei"
+                % ("ok  " if ok else "FAIL", name, r["D"], r["l"], float(r["re"]), float(r["im_folded"]), float(s["re"]), float(s["im_folded"]), dre, dim))
+            out.append([name, r["D"], r["l"], r["re"], r["im_folded"], s["re"], s["im_folded"], "%.2e" % dre, "%.2e" % dim, "yes" if ok else "no"])
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(["run", "D", "l", "re", "im_folded", "re_stored", "im_stored", "d_re", "d_im", "within_0.005"])
+            w.writerows(out)
+    return 1 if bad else 0
+
+
+def cmd_echo():
+    from rt_shoot import read
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv"))))
+    bad = False
+    out = []
+    sol = int(KW["solution"])
+    for path in ARGS[1:]:
+        h, z = read(path)
+        s = z.sum(axis=0)
+        M = h["M"]
+        mu = float(s[-1])
+        Delta = 4 * np.pi * mu + 2 * np.pi * s[M:2 * M].mean()
+        if MUT == "delta":
+            Delta *= 1 + 1e-4
+        D = float(h["D"]) + float(h.get("D_lo", 0.0))
+        m = [r for r in rows if r["solution"] == str(sol) and abs(float(r["D"]) - D) < 1e-9 and r["best"] == "1"]
+        rel = abs(Delta - float(m[0]["Delta"])) / Delta if m else float("nan")
+        ok = bool(m) and rel < BAR_DELTA
+        bad |= not ok
+        say("%s solution %d D %.10g %s: Delta %.12f, stored %s, relative %.1e" % ("ok  " if ok else "FAIL", sol, D, os.path.basename(path), Delta, m[0]["Delta"][:16] if m else "none", rel))
+        out.append([sol, "%.10g" % D, os.path.basename(path), M, "%.12f" % Delta, m[0]["Delta"][:18] if m else "", "%.1e" % rel if m else "", "yes" if ok else "no"])
+    if "out" in KW:
+        new = not os.path.exists(KW["out"])
+        with open(KW["out"], "a", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            if new:
+                w.writerow(["solution", "D", "state", "M", "Delta_state", "Delta_stored", "relative", "agrees"])
+            w.writerows(out)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    if not ARGS:
+        sys.exit(__doc__)
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "echo": cmd_echo}.get(ARGS[0], lambda: sys.exit(__doc__))())
