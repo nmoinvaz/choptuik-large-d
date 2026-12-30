@@ -1,0 +1,624 @@
+"""one_strength.py: which echoing solution a collapse ends on when only one strength is tuned (#1331; notes/WHICH_SOLUTION.md).
+
+    one_strength.py ray  BASE LO HI --in=DIR --out=DIR     (edge on the light ray from R1: bracket and the cone it leaves)
+    one_strength.py fix  BASE LO HI --in=DIR --cone=FILE --out=DIR [--J=80 --c=.25 --d=.05 --floor=1]
+                                                         (edge law fixed in advance: one bisection to the end)
+    one_strength.py recone BASE LO HI --cone=FILE --save=FILE  (the cone traced again from the history of the two ends)
+    one_strength.py run  BASE P --in=DIR [--cone=FILE] ... (one run: its peaks and echo lengths)
+    one_strength.py check --in=DIR --cone=FILE [--mutate=floor|drop|noise]  (exit 1 on a missed bar)
+
+D = n + 2 = 12 (n = 10).  The collapse of a real massless scalar field on one polynomial grid x = r/s(u) in [0, 1]:
+F(tau, x) = phi, F_tau = s phid + (w - b x) F_x, ds/du = -b, dtau = du/s, delta = -2 int r phi_r^2,
+w = (n - 1)/2 int_0^1 t^(n - 2) e(x t) dt with e = exp(-delta), g = 2 w/e, s phid = (n/2) int_0^1 t^(n/2 - 1) (w F_x)(x t) dt.
+The edge x = 1 is a characteristic when b >= w(1): nothing enters there and no condition is set (Hernanz 2026, sect. 2.2
+for D = 4: the anchor is an ingoing null ray).  With --floor=1 the edge speed is b = max(law, w(1)), so that holds at every step.
+BASE is a file of rows `r phi S h` with a first line `# R1 value`; the data are phi + p S h on r <= s.
+A run's side is the first peak of 1 - g outside [low, high] after the swings the data's own solution fills: above +1, below -1;
+a run that ends in between has side 0.  The cone is (u, ln r_c, u*): the past light cone of the end point, traced backward
+along the history of a run, and the edge follows (1 + d) times it."""
+import json
+import os
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
+
+N = 10
+CFG = dict(J=80, c=.25, d=.05, low=.02, high=.1, floor=0, q=.30283, end=30)
+INDIR = ["."]
+
+
+def bary(x, w, t):
+    D = t[:, None] - x[None, :]
+    hit = np.abs(D) < 1e-300
+    D[hit] = 1
+    Q = w / D
+    L = Q / Q.sum(1, keepdims=True)
+    r = hit.any(1)
+    L[r] = hit[r]
+    return L
+
+
+class Grid:
+    def __init__(s, J, n=N):
+        s.J, s.n = J, n
+        k = np.arange(J + 1)
+        s.x = X = np.sin(np.pi * k / (2 * J)) ** 2
+        s.w = (-1.0) ** k
+        s.w[[0, -1]] *= .5
+        D = np.zeros((J + 1, J + 1))
+        for i in range(J + 1):
+            for j in range(J + 1):
+                if i != j:
+                    D[i, j] = s.w[j] / s.w[i] / np.sin(np.pi * (i - j) / (2 * J)) / np.sin(np.pi * (i + j) / (2 * J))
+            D[i, i] = -D[i].sum()
+        s.D = D
+        t, p = np.polynomial.legendre.leggauss(J + 12)
+        t, p = (t + 1) / 2, p / 2
+
+        def mean(m):
+            return np.array([(p * t ** m) @ bary(X, s.w, X[i] * t) for i in range(J + 1)])
+        s.A1, s.Aw, s.Ap = mean(1), mean(n - 2), mean(n // 2 - 1)
+
+    def eval(s, F, drop=0):
+        Fx = s.D @ F
+        e = np.exp(2 * s.x ** 2 * (s.A1 @ Fx ** 2)) if not drop else np.ones_like(F)
+        w = (s.n - 1) / 2 * (s.Aw @ e)
+        return Fx, w, 2 * w / e, s.n / 2 * (s.Ap @ (w * Fx))
+
+
+_GRIDS, _BASES = {}, {}
+
+
+def grid(J):
+    if J not in _GRIDS:
+        _GRIDS[J] = Grid(J)
+    return _GRIDS[J]
+
+
+def base(name):
+    if name not in _BASES:
+        path = os.path.join(INDIR[0], name)
+        R1 = float(next(l for l in open(path) if l.startswith("# R1")).split()[2])
+        _BASES[name] = (np.loadtxt(path, comments="#").T, R1)
+    return _BASES[name]
+
+
+def at(B, v, t):
+    r = B[0]
+    out = np.empty(len(t))
+    for i, y in enumerate(t):
+        a = min(max(np.searchsorted(r, y) - 6, 0), len(r) - 12)
+        X = r[a:a + 12]
+        L = np.array([np.prod([(y - X[m]) / (X[j] - X[m]) for m in range(12) if m != j]) for j in range(12)])
+        out[i] = L @ v[a:a + 12]
+    return out
+
+
+def run(name, p, cfg=None, cone=None, keep=False):
+    """one collapse; cone = (u, ln r_c, u*) or None (the edge is then the light ray from R1)"""
+    cf = dict(CFG, **(cfg or {}))
+    INDIR[0] = cf.get("in", INDIR[0])
+    J, c, d, floor, end = cf["J"], cf["c"], cf["d"], cf["floor"], cf["end"]
+    G = grid(J)
+    B, R1 = base(name)
+    m = 1 + d if cone is not None else 1.0
+    s = R1 * m if cone is None else m * np.exp(cone[1][0])
+    F = at(B, B[1], s * G.x) + p * at(B, B[2], s * G.x)
+    row = bary(G.x, G.w, np.array([1 / m]))[0]
+    inner = G.x <= 1 / m + 1e-9
+    u = 0.0
+    last = None
+    zs, pk, peak, hist, slack, snaps = [], [], 0.0, [], 9.0, []
+    n = 0
+    dt = float(np.float32(c * np.diff(G.x).min() * 4 / 6)) * 6
+
+    def target(u):
+        return np.interp(u, cone[0], cone[1]) if u <= cone[0][-1] else cone[1][-1] + np.log((cone[2] - u) / (cone[2] - cone[0][-1]))
+
+    def rhs(F, s, u):
+        Fx, w, g, ph = G.eval(F, cf.get("drop", 0))
+        b = m * (row @ w) + (np.log(s / m) - target(u) if cone is not None else 0.0)
+        if floor:
+            b = max(b, w[-1])
+        return ph + (w - b * G.x) * Fx, -b * s, w, g, b, Fx[0]
+
+    with np.errstate(all="ignore"):
+        while True:
+            if cone is not None and u >= cone[2]:
+                why = "past u*"
+                break
+            k1, s1, w, g, b, cen = rhs(F, s, u)
+            o = (1 - g)[inner].max()
+            cen = cen / s
+            slack = min(slack, b - w[-1])
+            if last and (cen < 0) != (last[1] < 0):
+                zs.append(last[0] + (u - last[0]) * last[1] / (last[1] - cen))
+                pk.append(peak)
+                peak = 0.0
+                if cf.get("early") and len(pk) > 1 and not cf["low"] <= pk[-1] <= cf["high"]:
+                    why = "side"
+                    break
+            peak = max(peak, o)
+            last = (u, cen)
+            if keep and n % 4 == 0:
+                hist.append((u, s, w))
+            if cf.get("snap") and n % cf["snap"] == 0:
+                snaps.append((n, u, s, F.copy()))
+            if not o <= cf.get("ocol", .4):
+                pk.append(peak)
+                why = "collapse" if o > cf.get("ocol", .4) else "nan"
+                break
+            if len(zs) >= end:
+                why = "end"
+                break
+            if len(zs) > 1 and pk[-1] < .02:
+                why = "fade"
+                break
+            if n > cf.get("maxn", 150000):
+                why = "steps"
+                break
+            sb = s + dt / 2 * s1
+            k2, s2, *_ = rhs(F + dt / 2 * k1, sb, u + dt / 2 * s)
+            sc = s + dt / 2 * s2
+            k3, s3, *_ = rhs(F + dt / 2 * k2, sc, u + dt / 2 * sb)
+            sd = s + dt * s3
+            k4, s4, *_ = rhs(F + dt * k3, sd, u + dt * sc)
+            u += dt / 6 * (s + 2 * sb + 2 * sc + sd)
+            F = F + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+            s = s + dt / 6 * (s1 + 2 * s2 + 2 * s3 + s4)
+            n += 1
+    gaps = np.diff(zs)
+    return dict(why=why, pk=pk[1:] if len(pk) > 1 else pk, per=[2 * np.log(x / y) for x, y in zip(gaps, gaps[1:])],
+                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps)
+
+
+_DDG = {}
+PREC = 192
+
+
+def mpf_grid(J, n=N):
+    """the grid's operators at PREC bits: D, the three mean operators, x, x^2, and the quadrature rule"""
+    import gmpy2
+    from gmpy2 import mpfr
+    gmpy2.get_context().precision = PREC
+    pi = gmpy2.const_pi()
+    k = range(J + 1)
+    X = [gmpy2.sin(pi * i / (2 * J)) ** 2 for i in k]
+    w = [mpfr((-1) ** i) for i in k]
+    w[0] /= 2
+    w[J] /= 2
+    D = [[mpfr(0)] * (J + 1) for _ in k]
+    for i in k:
+        for j in k:
+            if i != j:
+                D[i][j] = w[j] / w[i] / (gmpy2.sin(pi * (i - j) / (2 * J)) * gmpy2.sin(pi * (i + j) / (2 * J)))
+        D[i][i] = -sum(D[i][:i] + D[i][i + 1:])
+    q = J + 12
+    t0, _ = np.polynomial.legendre.leggauss(q)
+    T, P = [], []
+    for z in t0:
+        z = mpfr(float(z))
+        for _ in range(8):
+            a, b = mpfr(1), z
+            for m in range(2, q + 1):
+                a, b = b, ((2 * m - 1) * z * b - (m - 1) * a) / m
+            dp = q * (z * b - a) / (z * z - 1)
+            z -= b / dp
+        a, b = mpfr(1), z
+        for m in range(2, q + 1):
+            a, b = b, ((2 * m - 1) * z * b - (m - 1) * a) / m
+        dp = q * (z * b - a) / (z * z - 1)
+        T.append((z + 1) / 2)
+        P.append(1 / ((1 - z * z) * dp * dp))
+    A = {m: [[mpfr(0)] * (J + 1) for _ in k] for m in (1, n - 2, n // 2 - 1)}
+    for i in k:
+        for t, p in zip(T, P):
+            y = X[i] * t
+            if i == 0:
+                L = [mpfr(1)] + [mpfr(0)] * J
+            else:
+                Q = [w[j] / (y - X[j]) for j in k]
+                S = sum(Q)
+                L = [x / S for x in Q]
+            for m in A:
+                f = p * t ** m
+                row = A[m][i]
+                for j in k:
+                    row[j] += f * L[j]
+    return X, w, D, A
+
+
+def dd_split(v):
+    import gmpy2
+    h = np.vectorize(float, otypes=[float])(v)
+    lo = np.vectorize(lambda a, b: float(a - gmpy2.mpfr(b)), otypes=[float])(v, h)
+    return h, lo
+
+
+def ddgrid(J, cache=None):
+    if J in _DDG:
+        return _DDG[J]
+    path = os.path.join(cache, f"ddgrid_J{J}_P{PREC}.npz") if cache else None
+    if path and os.path.exists(path):
+        z = np.load(path)
+        g = {k: z[k] for k in z.files}
+    else:
+        X, w, D, A = mpf_grid(J)
+        g = {}
+        for name, mat in [("D", D)] + [(f"A{m}", A[m]) for m in A]:
+            g[name + "h"], g[name + "l"] = dd_split(np.array(mat, dtype=object))
+        g["xh"], g["xl"] = dd_split(np.array(X, dtype=object))
+        g["x2h"], g["x2l"] = dd_split(np.array([2 * x * x for x in X], dtype=object))
+        g["w"] = np.array([float(x) for x in w])
+        if path:
+            os.makedirs(cache, exist_ok=True)
+            np.savez(path, **g)
+    _DDG[J] = g
+    return g
+
+
+def ddexp(yh, yl):
+    """exp of a double-double array at least 0: Taylor on y / 256, then eight squarings"""
+    import multidouble as md
+    sh, sl = yh / 256, yl / 256
+    z = np.zeros_like(sh)
+    if "_fact" not in _DDG:
+        import gmpy2
+        f = [gmpy2.mpfr(1) / gmpy2.fac(j) for j in range(16)]
+        _DDG["_fact"] = dd_split(np.array(f, dtype=object))
+    ch, cl = _DDG["_fact"]
+    ph, pl = np.full_like(sh, ch[15]), np.full_like(sh, cl[15])
+    for j in range(14, -1, -1):
+        ph, pl = md.mul(ph, pl, sh, sl)
+        ph, pl = md.add(ph, pl, np.full_like(sh, ch[j]), np.full_like(sh, cl[j]))
+    for _ in range(8):
+        ph, pl = md.mul(ph, pl, ph, pl)
+    return ph, pl
+
+
+def run_dd(name, p, cfg=None, cone=None, keep=False):
+    """run() in double-double: the field and the pair (s, u) at 192 bits, p a string or mpfr"""
+    import gmpy2
+    import multidouble as md
+    from gmpy2 import mpfr
+    gmpy2.get_context().precision = PREC
+    cf = dict(CFG, **(cfg or {}))
+    INDIR[0] = cf.get("in", INDIR[0])
+    J, c, d, floor, end = cf["J"], cf["c"], cf["d"], cf["floor"], cf["end"]
+    g = ddgrid(J, cf.get("cache"))
+    G = grid(J)
+    B, R1 = base(name)
+    m = 1 + d if cone is not None else 1.0
+    mm = mpfr(m)
+    s = mm * gmpy2.exp(mpfr(float(cone[1][0]))) if cone is not None else mpfr(R1)
+    p = mpfr(p)
+    pi = gmpy2.const_pi()
+    Xm = [gmpy2.sin(pi * i / (2 * J)) ** 2 for i in range(J + 1)]
+    r = B[0]
+    F0 = []
+    for x in Xm:
+        y = s * x
+        a = min(max(int(np.searchsorted(r, float(y))) - 6, 0), len(r) - 12)
+        nodes = [mpfr(float(v)) for v in r[a:a + 12]]
+        val = mpfr(0)
+        for j in range(12):
+            L = mpfr(1)
+            for k in range(12):
+                if k != j:
+                    L *= (y - nodes[k]) / (nodes[j] - nodes[k])
+            val += L * (mpfr(float(B[1][a + j])) + p * mpfr(float(B[2][a + j])))
+        F0.append(val)
+    Fh, Fl = dd_split(np.array(F0, dtype=object))
+    rowm = bary(G.x, G.w, np.array([1 / m]))[0]
+    row = np.array([mpfr(float(v)) for v in rowm], dtype=object)
+    rh, rl = dd_split(row)
+    inner = G.x <= 1 / m + 1e-9
+    dt = float(np.float32(c * np.diff(G.x).min() * 4 / 6)) * 6
+    dtm = mpfr(dt)
+    zero = np.zeros(J + 1)
+    u = mpfr(0)
+    last = None
+    zs, pk, peak, hist, slack, snaps = [], [], 0.0, [], 9.0, []
+    n = 0
+    tu, tl = (cone[0], cone[1]) if cone is not None else (None, None)
+
+    def target(uu):
+        uf = float(uu)
+        if uf <= tu[-1]:
+            i = min(max(int(np.searchsorted(tu, uf)) - 1, 0), len(tu) - 2)
+            a, b = mpfr(float(tu[i])), mpfr(float(tu[i + 1]))
+            return mpfr(float(tl[i])) + (uu - a) / (b - a) * (mpfr(float(tl[i + 1])) - mpfr(float(tl[i])))
+        return mpfr(float(tl[-1])) + gmpy2.log((mpfr(cone[2]) - uu) / (mpfr(cone[2]) - mpfr(float(tu[-1]))))
+
+    def rhs(Fh, Fl, s, u):
+        xh, xl = md.dd_matvec(g["Dh"], g["Dl"], Fh, Fl)
+        qh, ql = md.mul(xh, xl, xh, xl)
+        ah, al = md.dd_matvec(g["A1h"], g["A1l"], qh, ql)
+        yh, yl = md.mul(g["x2h"], g["x2l"], ah, al)
+        eh, el = ddexp(yh, yl)
+        wh, wl = md.dd_matvec(g[f"A{N - 2}h"], g[f"A{N - 2}l"], eh, el)
+        wh, wl = md.dd_scale(wh, wl, (N - 1) / 2)
+        gh, _ = md.div(2 * wh, 2 * wl, eh, el)
+        fh, fl = md.mul(wh, wl, xh, xl)
+        ph, pl = md.dd_matvec(g[f"A{N // 2 - 1}h"], g[f"A{N // 2 - 1}l"], fh, fl)
+        ph, pl = md.dd_scale(ph, pl, N / 2)
+        w1 = mpfr(float(wh[-1])) + mpfr(float(wl[-1]))
+        if cone is not None:
+            dh, dl = md.dd_dot(rh, rl, wh, wl)
+            b = mm * (mpfr(dh) + mpfr(dl)) + gmpy2.log(s / mm) - target(u)
+        else:
+            b = mpfr(0)
+        if floor and b < w1:
+            b = w1
+        bh = float(b)
+        bl = float(b - mpfr(bh))
+        th, tl_ = md.mul(g["xh"], g["xl"], np.full(J + 1, bh), np.full(J + 1, bl))
+        vh, vl = md.sub(wh, wl, th, tl_)
+        vh, vl = md.mul(vh, vl, xh, xl)
+        kh, kl = md.add(ph, pl, vh, vl)
+        return kh, kl, -b * s, wh, gh, b, float(xh[0]), w1
+
+    def axpy(a, kh, kl, Fh, Fl):
+        return md.dd_axpy(a, kh, kl, Fh, Fl)
+
+    with np.errstate(all="ignore"):
+        while True:
+            if cone is not None and u >= cone[2]:
+                why = "past u*"
+                break
+            k1h, k1l, s1, wh, gh, b, cen, w1 = rhs(Fh, Fl, s, u)
+            o = (1 - gh)[inner].max()
+            cen = cen / float(s)
+            slack = min(slack, float(b - w1))
+            if last and (cen < 0) != (last[1] < 0):
+                zs.append(last[0] + (u - last[0]) * mpfr(last[1]) / (mpfr(last[1]) - mpfr(cen)))
+                pk.append(peak)
+                peak = 0.0
+                if cf.get("early") and len(pk) > 1 and not cf["low"] <= pk[-1] <= cf["high"]:
+                    why = "side"
+                    break
+            peak = max(peak, o)
+            last = (u, cen)
+            if keep and n % 4 == 0:
+                hist.append((float(u), float(s), wh))
+            if cf.get("snap") and n % cf["snap"] == 0:
+                snaps.append((n, float(u), float(s), Fh + Fl))
+            if not o <= cf.get("ocol", .4):
+                pk.append(peak)
+                why = "collapse" if o > cf.get("ocol", .4) else "nan"
+                break
+            if len(zs) >= end:
+                why = "end"
+                break
+            if len(zs) > 1 and pk[-1] < .02:
+                why = "fade"
+                break
+            if n > cf.get("maxn", 150000):
+                why = "steps"
+                break
+            h2, h6 = dt / 2, dt / 6
+            sb = s + dtm / 2 * s1
+            k2h, k2l, s2, *_ = rhs(*axpy(h2, k1h, k1l, Fh, Fl), sb, u + dtm / 2 * s)
+            sc = s + dtm / 2 * s2
+            k3h, k3l, s3, *_ = rhs(*axpy(h2, k2h, k2l, Fh, Fl), sc, u + dtm / 2 * sb)
+            sd = s + dtm * s3
+            k4h, k4l, s4, *_ = rhs(*axpy(dt, k3h, k3l, Fh, Fl), sd, u + dtm * sc)
+            ah, al = md.add(k1h, k1l, k4h, k4l)
+            bh_, bl_ = md.add(k2h, k2l, k3h, k3l)
+            ch, cl = md.add(ah, al, 2 * bh_, 2 * bl_)
+            Fh, Fl = axpy(h6, ch, cl, Fh, Fl)
+            u = u + dtm / 6 * (s + 2 * sb + 2 * sc + sd)
+            s = s + dtm / 6 * (s1 + 2 * s2 + 2 * s3 + s4)
+            n += 1
+    gaps = [b - a for a, b in zip(zs, zs[1:])]
+    return dict(why=why, pk=pk[1:] if len(pk) > 1 else pk, per=[2 * float(gmpy2.log(x / y)) for x, y in zip(gaps, gaps[1:])],
+                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps)
+
+
+def trace(h, ulast, us, J):
+    """the past light cone of (u*, 0) along the history h, from u = ulast back to 0"""
+    G = grid(J)
+    h = [x for x in h if x[0] <= ulast]
+    U = np.array([x[0] for x in h])
+    rc = np.empty(len(h))
+    s = h[-1][1]
+    r = min(.8 * s, (us - ulast) * float(np.interp(.8, G.x, h[-1][2])))
+    rc[-1] = r
+
+    def speed(i, r):
+        return float(bary(G.x, G.w, np.array([min(r / h[i][1], 1.0)]))[0] @ h[i][2])
+    for i in range(len(h) - 1, 0, -1):
+        du = U[i] - U[i - 1]
+        a = speed(i, r)
+        r1 = r + du * a
+        r = r + du / 2 * (a + speed(i - 1, r1))
+        rc[i - 1] = r
+    return U, np.log(rc), us
+
+
+def side(r, cf=None):
+    cf = dict(CFG, **(cf or {}))
+    for x in r["pk"]:
+        if not cf["low"] <= x <= cf["high"]:
+            return 1 if x > cf["high"] else -1
+    return 0
+
+
+def say(r):
+    return (f"{r['why']}, {len(r['pk'])} peaks, b - w(1) >= {r['slack']:.3f} | echo " + " ".join(f"{x:.4f}" for x in r["per"])
+            + " | peaks " + " ".join(f"{x:.5f}" for x in r["pk"]))
+
+
+def job(v):
+    name, p, cfg, cone, keep = v
+    return p, (run_dd if (cfg or {}).get("dd") else run)(name, p, cfg, cone, keep)
+
+
+def bisect(ex, name, lo, hi, sl, cfg, cone, tol, W):
+    """4-section by W runs at a time until the bracket is tol wide or stops shrinking"""
+    while hi - lo > tol:
+        ps = [lo + (hi - lo) * (i + 1) / (W + 1) for i in range(W)]
+        ss = [side(r, cfg) for _, r in ex.map(job, [(name, p, dict(cfg, early=1), cone, False) for p in ps])]
+        k = next((i for i, x in enumerate(ss) if x != sl), W)
+        old = hi - lo
+        lo, hi = (ps[k - 1] if k else lo), (ps[k] if k < W else hi)
+        print(f"  round: width {float(hi - lo):.2e} [{time.strftime('%H:%M:%S', time.gmtime())} UTC]", flush=True)
+        if hi - lo >= old:
+            break
+    return lo, hi
+
+
+def pair(ex, name, a, b, cfg, cone):
+    return [r for _, r in ex.map(job, [(name, a, cfg, cone, True), (name, b, cfg, cone, True)])]
+
+
+def common(L, H, q):
+    """crossings both ends share, and the end time aimed at from the last two"""
+    z = [x for x, y in zip(L["zs"], H["zs"]) if abs(x - y) < 1e-3 * abs(x - L["zs"][0] + 1e-9)]
+    return z, z[-1] + (z[-1] - z[-2]) * q / (1 - q)
+
+
+def reopen(ex, name, mid, w, cfg, cone, limit=1e-2):
+    """widen the bracket about mid by tens until its ends lie on different sides"""
+    while True:
+        L, H = pair(ex, name, mid - w, mid + w, cfg, cone)
+        if side(L, cfg) != side(H, cfg):
+            return mid - w, mid + w, L, H
+        w *= 10
+        if w > limit:
+            return None
+
+
+def save_cone(path, cone):
+    json.dump(dict(u=list(map(float, cone[0])), lnr=list(map(float, cone[1])), us=float(cone[2])), open(path, "w"))
+
+
+def load_cone(path):
+    d = json.load(open(path))
+    return np.array(d["u"]), np.array(d["lnr"]), d["us"]
+
+
+def args(argv):
+    kw = dict(v[2:].split("=", 1) for v in argv if v.startswith("--") and "=" in v)
+    return kw, [v for v in argv if not v.startswith("--")]
+
+
+def configure(kw):
+    cfg = {}
+    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn"):
+        if k in kw:
+            cfg[k] = int(kw[k])
+    for k in ("c", "d", "low", "high", "q", "ocol"):
+        if k in kw:
+            cfg[k] = float(kw[k])
+    if "in" in kw:
+        INDIR[0] = cfg["in"] = kw["in"]
+    if "cache" in kw:
+        cfg["cache"] = kw["cache"]
+    return cfg
+
+
+E1 = 2.38919
+
+
+def check(kw):
+    """four checks on solution 1's data, each able to fail: --mutate=floor|drop|noise breaks one"""
+    mut = kw.get("mutate", "")
+    cfg = configure(kw)
+    cone = load_cone(kw["cone"])
+    name = kw.get("base", "s1_c_2.txt")
+    J = int(kw.get("J", 40))
+    bad = 0
+
+    def report(ok, text):
+        nonlocal bad
+        bad += not ok
+        print(("PASS " if ok else "FAIL ") + text)
+
+    f = dict(cfg, J=J, floor=0 if mut == "floor" else 1, drop=1 if mut == "drop" else 0, end=4)
+    r = run(name, 0.0, f, cone)
+    dev = max([abs(x - E1) for x in r["per"][:3]] + [9.0] * (len(r["per"]) < 2))
+    report(dev < 5e-4, f"echo of solution 1 at p = 0: first three {' '.join(f'{x:.5f}' for x in r['per'][:3])}, largest distance from {E1} {dev:.1e} (bar 5e-4)")
+    r = run(name, 1e-3, dict(f, drop=0, end=30), cone)
+    report(r["slack"] > -1e-9, f"edge is a characteristic at p = 1e-3: smallest b - w(1) {r['slack']:.2e} (bar -1e-9)")
+    try:
+        import gmpy2
+        import multidouble  # noqa: F401
+    except ImportError:
+        print("SKIP double-double checks: gmpy2 or multidouble missing")
+        return 1 if bad else 0
+    gmpy2.get_context().precision = PREC
+    d = dict(f, drop=0, dd=1, end=3)
+    a = run_dd(name, "0", d, cone)
+    b = run_dd(name, "1e-9" if mut == "noise" else "1e-24", d, cone)
+    dz = max(float(abs(x - y)) for x, y in zip(a["zs"], b["zs"]))
+    report(dz < 1e-18, f"double-double run is smooth in p: p = 1e-24 moves the first three crossings by {dz:.1e} (bar 1e-18)")
+    c = run(name, 0.0, dict(d, dd=0), cone)
+    dz = max(float(abs(x - y)) for x, y in zip(a["zs"], c["zs"]))
+    report(dz < 1e-8, f"double-double and f64 agree on the first three crossings: {dz:.1e} (bar 1e-8)")
+    return 1 if bad else 0
+
+
+def main(argv):
+    kw, A = args(argv)
+    cfg = configure(kw)
+    if A[0] == "check":
+        return check(kw)
+    cmd, W = A[0], int(kw.get("procs", 3))
+    cf = dict(CFG, **cfg)
+    num = float
+    if cf.get("dd"):
+        import gmpy2
+        gmpy2.get_context().precision = PREC
+        num = gmpy2.mpfr
+    t0 = time.time()
+    if cmd == "run":
+        cone = load_cone(kw["cone"]) if "cone" in kw else None
+        print(say(job((A[1], num(A[2]), cfg, cone, False))[1]))
+        return 0
+    name, lo, hi = A[1], num(A[2]), num(A[3])
+    if cmd == "ray":
+        with ProcessPoolExecutor(W) as ex:
+            L, H = pair(ex, name, lo, hi, cfg, None)
+            if side(L, cfg) * side(H, cfg) != -1:
+                print(f"no change of side: {say(L)}; {say(H)}")
+                return 1
+            lo, hi = bisect(ex, name, lo, hi, side(L, cfg), cfg, None, num(kw.get("tol", "1e-9")), W)
+            L, H = pair(ex, name, lo, hi, cfg, None)
+            z, us = common(L, H, cf["q"])
+            cone = trace(H["hist"], z[-1], us, cf["J"])
+            print(f"ray: p {lo} width {float(hi - lo):.1e} [{time.time() - t0:.0f} s]\n  lo {say(L)}\n  hi {say(H)}\n  cone aimed at u* {us:.9f}, "
+                  f"r_c(0)/R1 {np.exp(cone[1][0]) / base(name)[1]:.6f}, {len(z)} common crossings", flush=True)
+            os.makedirs(kw["out"], exist_ok=True)
+            save_cone(os.path.join(kw["out"], f"cone_{name}"), cone)
+        return 0
+    if cmd == "recone":
+        cone = load_cone(kw["cone"])
+        with ProcessPoolExecutor(W) as ex:
+            L, H = pair(ex, name, lo, hi, cfg, cone)
+            z, us = common(L, H, cf["q"])
+            new = trace(H["hist"], z[-1], us, cf["J"])
+            save_cone(kw["save"], new)
+            print(f"recone: aimed u* {us:.9f} (was {cone[2]:.9f}), {len(z)} common crossings, [{time.time() - t0:.0f} s]\n  lo {say(L)}\n  hi {say(H)}", flush=True)
+        return 0
+    if cmd == "fix":
+        cone = load_cone(kw["cone"])
+        with ProcessPoolExecutor(W) as ex:
+            got = reopen(ex, name, (lo + hi) / 2, (hi - lo) / 2, cfg, cone)
+            if got is None:
+                print("fix: no change of side")
+                return 1
+            lo, hi, L, H = got
+            lo, hi = bisect(ex, name, lo, hi, side(L, cfg), cfg, cone, num(kw.get("tol", "1e-18")), W)
+            L, H = pair(ex, name, lo, hi, cfg, cone)
+            print(f"fix J {cf['J']} c {cf['c']} d {cf['d']} floor {cf['floor']}: p {lo} width {float(hi - lo):.1e} [{time.time() - t0:.0f} s]\n"
+                  f"  lo {say(L)}\n  hi {say(H)}", flush=True)
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
