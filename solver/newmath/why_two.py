@@ -518,18 +518,6 @@ COUPLE_D = (3.50, 3.55, 3.60, 3.65, 3.70, 3.75, 3.80, 3.85, 3.90, 3.95, 3.97, 3.
 S_VALUES = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0)
 
 
-def couple_start(dirs, D):
-    """the two-lobed rate at D with the full coupling, from the first program's table"""
-    known = {3.50: 0.4427 + 2.0j, 3.55: 0.3832, 3.60: 0.3257, 3.65: 0.2712, 3.70: 0.2203, 3.80: 0.1289}
-    with open(os.path.join(HERE, "scalar_waves_rates.csv")) as f:
-        rows = [line.split(",") for line in f.read().split("\n")[1:] if line]
-    for r in rows:
-        if abs(float(r[0]) - D) < 1e-9 and r[1] == "2" and r[10] == "1" and known.get(round(D, 2)) is not None \
-                and abs(float(r[3]) - known[round(D, 2)].real) < 2e-3:
-            return complex(float(r[3]), float(r[4]))
-    return None
-
-
 def crossing(pairs):
     """the D where Re lambda = 0: the cubic through the four points around the sign change; and the same by a line"""
     pairs = sorted(pairs)
