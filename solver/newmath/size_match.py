@@ -311,6 +311,7 @@ class Solved:
         m.sing = np.linalg.svd(m.M, compute_uv=False)
         u = np.linalg.solve(m.M, m.rhs)
         nc = Zc.shape[1] - 1
+        m.pc, m.ps, m.nc = pc, ps, nc
         yc, _ = unwind_src(pc, u[:nc])
         ys, m.w0 = unwind_src(ps, -u[nc:])
         m.nodes = {**ys, **yc}
@@ -319,7 +320,7 @@ class Solved:
         m.cone_coef = [fixed["s"]["series"][k] @ m.w0 + ypk[k] for k in range(len(ypk))]
 
     def __getstate__(m):
-        return {k: v for k, v in m.__dict__.items() if k not in ("p", "fixed", "M", "rhs", "nodes")}
+        return {k: v for k, v in m.__dict__.items() if k not in ("p", "fixed", "M", "rhs", "nodes", "pc", "ps")}
 
     def bind(m, p):
         m.p = p
@@ -774,9 +775,21 @@ def amplitude(o, g, x, a, with_second=True):
     return {l: max(lowmax(v[0], m.p.J) for v in pr[l].values()) for l in g[(2, 0)]}
 
 
-def pole_data(o3, h=1e-4, key=(2, 1)):
-    """the matching matrix and its derivative at the mode, the left and right null vectors, and the sourced solve at
-    nu3 = lam + 2 Re lam for the order key of o3: a dict"""
+def null_scale(m, s0, w):
+    """the factor s with s w the null vector of the sourced matrix s0 that carries the mode m.y, and the relative misfit"""
+    homog = lambda path: [(x, Y, T) for x, Y, T, _ in path]
+    yc, _ = unwind(homog(s0.pc), w[:s0.nc])
+    ys, _ = unwind(homog(s0.ps), -w[s0.nc:])
+    nodes = {**ys, **yc}
+    yw = np.array([nodes[x] for x in m.xs])
+    s = np.vdot(yw, m.y) / np.vdot(yw, yw)
+    return s, np.linalg.norm(s * yw - m.y) / np.linalg.norm(m.y)
+
+
+def pole_data(o3, h=1e-4, key=(2, 1), mutate=None):
+    """the matching matrix and its derivative at the mode, the left and right null vectors (w scaled to carry the mode),
+    and the sourced solve at nu3 = lam + 2 Re lam for the order key of o3: a dict.  c_ell is the left null vector
+    over M'(lam) w, c_fd its finite difference over delta, c_proj delta times the part of the solution along w"""
     import copy
     m = o3.m
     p = m.p
@@ -786,10 +799,16 @@ def pole_data(o3, h=1e-4, key=(2, 1)):
     s3, s0, sp, sm_ = at(lam + delta), at(lam), at(lam + h), at(lam - h)
     U, sv, Vh = np.linalg.svd(s0.M)
     ell, w = U[:, -1], Vh[-1].conj()
+    if mutate == "wrong_lambda":
+        ell = np.linalg.svd(at(lam + 0.01).M)[0][:, -1]
+    scale, misfit = null_scale(m, s0, w)
+    w = scale * w
     dM = (sp.M - sm_.M) / (2 * h)
     num = ell.conj() @ s3.rhs
-    return dict(delta=delta, ell=ell, w=w, sv=sv, M3=s3.M, M0=s0.M, dM=dM, rhs=s3.rhs, u=np.linalg.solve(s3.M, s3.rhs),
-                c_ell=num / (ell.conj() @ dM @ w), c_fd=num * delta / (ell.conj() @ (s3.M - s0.M) @ w), solved=s3)
+    u = np.linalg.solve(s3.M, s3.rhs)
+    return dict(delta=delta, ell=ell, w=w, scale=scale, misfit=misfit, sv=sv, M3=s3.M, M0=s0.M, dM=dM, rhs=s3.rhs, u=u,
+                c_ell=num / (ell.conj() @ dM @ w), c_fd=num * delta / (ell.conj() @ (s3.M - s0.M) @ w),
+                c_proj=delta * np.vdot(w, u) / np.vdot(w, w), solved=s3)
 
 
 def check_order3(o3, g, g21, xs, a_pole=0.0, N=4, rho=0.02, mutate=None):
