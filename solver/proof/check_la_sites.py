@@ -546,6 +546,13 @@ _funcs("review_M2_indep.py", REVIEW.replace("no ENTRY or step 5 command runs it"
 EXEMPT[("review_p2/p2_lc_fix.py", None)] = ("a P2 REVIEW COPY of b8m_lc.py, NOT an independent implementation (its docstring): "
     "contraction_check keeps the numpy eigenvalue and solve that b8m_lc.py had before #1158 routed them through la.py; run by "
     "hand for proof/P2_review.md, no ENTRY or step 5 command runs it")
+RINGPF = ("the closed-ray certificate of #1335 (proof/RING_END_PROOF.md): FLINT balls at 160 bits, whose cos, sin, acos and sqrt are rigorous "
+          "enclosures on every platform but whose endpoints are NOT checked bit for bit across platforms (not in the claim of #1159); "
+          "no ENTRY or step 5 command runs it")
+EXEMPT[("ring_end_cert.py", None)] = RINGPF
+EXEMPT[("ring_end_twist_float.py", None)] = (
+    "float64 RK4 orbits of the half-echo map, an independent numerical check of the twist coefficient of ring_end_cert.py (#1335 claim 5, "
+    "numerical evidence, its docstring): numpy solves, angles and means that print; no ENTRY or step 5 command runs it")
 # `**` with an exponent not proved int (#1164). A ball to an int power is arb_pow_ui, repeated multiplication in FLINT with no
 # transcendental; a ball to a ball or float power calls exp and log (arb_pow) and is routed through la.pow_arb. The base is a
 # ball unless the reason says otherwise
