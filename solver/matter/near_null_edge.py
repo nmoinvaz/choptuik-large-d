@@ -239,13 +239,14 @@ def table_main(args):
     groups = {}
     for r in recs:
         groups.setdefault((r["spec"], r["N"]), []).append(r)
-    lines = ["spec,N,gate,runs,undecided,edges"]
+    lines = ["spec,N,gate,runs,undecided,n_edges,edges"]
     for (spec, N), rs in sorted(groups.items()):
         for gate in GATES:
             for r in rs:
                 r["side"] = first_departure(r["peaks"], FACTOR, gate)["side"]
-            es = ";".join("%.10g..%.10g" % (a, b) for a, b, _, _ in edges_of(rs))
-            lines.append("%s,%d,%.4f,%d,%d,%s" % (spec, N, gate, len(rs), sum(r["side"] is None for r in rs), es))
+            es = edges_of(rs)
+            lines.append("%s,%d,%.4f,%d,%d,%d,%s" % (spec, N, gate, len(rs), sum(r["side"] is None for r in rs), len(es),
+                                                  ";".join("%.10g..%.10g" % (a, b) for a, b, _, _ in es)))
     open(out, "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 
