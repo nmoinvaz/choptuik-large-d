@@ -20,7 +20,7 @@ cone_match's form, the _k tables the second one.
                   # scalar_waves.py rates BG L --csv=DIR/lL_DD.csv (--refine=0 for D >= 5.5), L = 3, 4, on the samples
                   # light_rays.py sample STATE --Nq=160 --refine=20 of the lifted states, D = 4.25 to 6
     python3 round_edges.py run SET --states=DIR,DIR [--procs=6] [--only=L,L] [--resume] [--form=k]
-                  # SET: two, edge, blind, vary, holes, forms
+                  # SET: two, edge, blind, vary, holes, forms, second
     python3 round_edges.py edges              # round_edges.csv, round_edges_summary.csv (the D where Re lambda is 0)
                   # and round_edges_cross.csv (both programs where they share a D)
     python3 round_edges.py bg STATE.npz...    # round_edges_bg.csv: the smallest c - x and the zeros of the divisor
@@ -28,8 +28,9 @@ cone_match's form, the _k tables the second one.
 
 The tables: round_edges_two.csv (run two), round_edges_edge.csv (run edge), round_edges_blind.csv (run blind),
 round_edges_vary.csv (run vary), round_edges_holes.csv (run holes), round_edges_forms.csv (run forms: l = 1, 2 at
-D 3.7 in three center forms, l = 4 at D 3.55 with the graded and the fixed step); with --form=k round_edges_two_k.csv, round_edges_edge_k.csv, round_edges_blind_k.csv and
-round_edges_holes_k.csv.  --states lists the folders of the states of
+D 3.7 in three center forms, l = 4 at D 3.55 with the graded and the fixed step, l = 10 at D 3.52 for the residual); with --form=k round_edges_two_k.csv, round_edges_edge_k.csv, round_edges_blind_k.csv and
+round_edges_holes_k.csv; round_edges_second.csv (run second) follows the second growing mode of l = 8 and 10 up
+from D 3.5.  --states lists the folders of the states of
 solution 1; hp/data/lowD_states is searched too.  Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy, and
 for `edges` the multidouble package of requirements-dd.txt."""
 import csv
@@ -331,7 +332,7 @@ def solve_chain(bg, l, guess, Js, mutate=None, say=None, form=Regular, light=Fal
 # ---------------------------------------------------------------- states and starting values
 PREFIXES = ("d36a_", "d36b_", "lowDhm_", "lowDvh_", "highm15_", "d39c_", "d39b_", "d4hm_", "lowDv_", "lowD_", "lift1231_")
 TABLES = {"two": "round_edges_two.csv", "edge": "round_edges_edge.csv", "blind": "round_edges_blind.csv",
-          "holes": "round_edges_holes.csv", "vary": "round_edges_vary.csv",
+          "holes": "round_edges_holes.csv", "vary": "round_edges_vary.csv", "second": "round_edges_second.csv",
           "forms": "round_edges_forms.csv"}
 TABLES_K = {"two": "round_edges_two_k.csv", "edge": "round_edges_edge_k.csv", "blind": "round_edges_blind_k.csv",
             "holes": "round_edges_holes_k.csv"}                                  # the second center form
@@ -454,6 +455,7 @@ def guess(l, D):
 
 # ---------------------------------------------------------------- runs
 EDGE_DS = {3: (3.66, 3.67, 3.68, 3.69), 4: (3.59, 3.60, 3.61, 3.62), 6: (3.54, 3.55, 3.56, 3.57), 8: (3.52, 3.53, 3.54, 3.55)}
+SECOND = {8: 0.112986 + 0.471691j, 10: 0.099618 + 0.856893j}     # the first program's second mode at D 3.5
 HOLE_DS = (4.0, 4.25, 4.5, 4.75, 5.0, 5.25, 5.5, 5.75, 6.0)
 BLIND_DS = {5: (3.56, 3.57, 3.58, 3.59), 10: (3.51, 3.52, 3.53, 3.54)}
 JS = {2: 20, 3: 20, 4: 20, 5: 24, 6: 24, 8: 28, 10: 32}           # harmonics: each run also solves at J + 4
@@ -494,6 +496,13 @@ def jobs_of(name):
         for key, more in (("fixed4j20h2", dict(form="fixed", change=dict(h=2e-3))),    # where each step size goes
                           ("fixed4j20h1", dict(form="fixed", change=dict(h=1e-3))), ("c4j20cfl4", dict(form="c", cfl=0.25))):
             jobs.append(dict(D=3.55, l=4, M=96, start=key, chain=[20], value=guess(4, 3.55), **more))
+        jobs.append(dict(D=3.52, l=10, M=96, start="c10j32", form="c", chain=[32],      # the blind set skips the residual
+                         value=guess(10, 3.52)))
+    if name == "second":                            # each l has a second growing mode at D 3.5: where does it stop?
+        for l, J, Ds in ((8, 28, (3.50, 3.51, 3.52, 3.53, 3.54, 3.55)), (10, 32, (3.50, 3.51, 3.52, 3.53))):
+            z = SECOND[l]                           # Im rises by about 3.2 l per unit of D, Re falls
+            jobs.append(dict(D=3.50, l=l, M=96, chain=[J], guess=None, follow=Ds, start="follow",
+                             seed=[(3.49, z + complex(0.06, -0.032 * l)), (3.50, z)]))
     if name == "vary":
         for key, change in VARY.items():
             change = dict(change)
@@ -570,6 +579,16 @@ def run_job(job):
                 z = point(dict(job, D=D, M=job["M_of"].get(D, job["M"])), path, complex(want.real, fold(want.imag, om)), rows, bg)
                 seen.append((D, nearest(z, want.imag, om)))
                 print(f"  l {job['l']} D {D:g}: {z.real:+.6f} {z.imag:+.6f}i, unfolded {seen[-1][1].imag:.3f}", flush=True)
+        elif "follow" in job:                           # one solve per D, on along the root: the second mode
+            seen = list(job["seed"])
+            for D, path in job["follow"]:
+                want = predicted(seen, D)
+                bg = Bg(path)
+                g = complex(want.real, fold(want.imag, bg.om))
+                out = chain(job, bg, g, job["chain"], light=True)
+                rows += [rate_row(dict(job, D=D), path, "follow", g, r) for r in out]
+                seen.append((D, nearest(complex(out[-1]["re"], out[-1]["im"]), want.imag, bg.om)))
+                print(f"  l {job['l']} D {D:g}: {out[-1]['re']:+.6f} {out[-1]['folded']:.6f}i", flush=True)
         else:
             point(job, job["path"], job["guess"], rows)
     except Exception as err:                                                    # one job's failure is not the run's
@@ -588,6 +607,8 @@ def run(name, dirs, procs, only=None, resume=False, form="c"):
         j["path"] = find_state(j["D"], j["M"], dirs)
         if "walk" in j:
             j["walk"] = [(D, find_state(D, j["M_of"].get(D, j["M"]), dirs)) for D in j["walk"]]
+        if "follow" in j:
+            j["follow"] = [(D, find_state(D, j["M"], dirs)) for D in j["follow"]]
         if "value" not in j and "guess" not in j:
             j["guess"] = guess(j["l"], j["D"])
     out = os.path.join(HERE, (TABLES if form == "c" else TABLES_K)[name])
@@ -728,7 +749,7 @@ def edges():
         low_J = [k[2] for k in got if k[0] == l and k[1] == M and k[3] == "cubic" and k[2] < J]
         by_J = abs(got[(l, M, max(low_J), "cubic")] - D) if low_J else float("nan")
         by_form = abs(other[(l, M, J, "cubic")] - D) if (l, M, J, "cubic") in other else float("nan")
-        summary.append(f"{l},{D:.5f},{by_rule:.1e},{by_M:.1e},{by_J:.1e},{by_form:.1e},{res[l]:.1e},"
+        summary.append(f"{l},{D:.5f},{by_rule:.1e},{by_M:.1e},{by_J:.1e},{by_form:.1e},{res.get(l, float('nan')):.1e},"
                        f"{other_res.get(l, float('nan')):.1e},{M},{J},{first.get(l, '')},{split.get(l, 0)}")
     head = "l,D,by_rule,by_M,by_J,by_form,res,res_other_form,M,J,first_program,split"
     write_csv(os.path.join(HERE, SUMMARY), head, summary)

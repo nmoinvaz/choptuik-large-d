@@ -38,6 +38,7 @@
 <g><circle cx="222.0" cy="382.6" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 5: D 3.5727</title></g>
 <g><circle cx="260.0" cy="393.8" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 6: D 3.5550</title></g>
 <g><circle cx="336.0" cy="406.4" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 8: D 3.5352</title></g>
+<g><circle cx="412.0" cy="413.4" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 10: D 3.5241</title></g>
 <g><polygon points="231.8,375.9 236.2,375.9 236.2,380.2 240.5,380.2 240.5,384.6 236.2,384.6 236.2,388.9 231.8,388.9 231.8,384.6 227.5,384.6 227.5,380.2 231.8,380.2" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>forecast before solving, l 5: D 3.573</title></g>
 <g><polygon points="421.8,407.0 426.2,407.0 426.2,411.3 430.5,411.3 430.5,415.7 426.2,415.7 426.2,420.0 421.8,420.0 421.8,415.7 417.5,415.7 417.5,411.3 421.8,411.3" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>forecast before solving, l 10: D 3.524</title></g>
 <text x="116.0" y="120.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.973</text>
@@ -46,6 +47,7 @@
 <text x="230.0" y="373.6" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.573</text>
 <text x="268.0" y="384.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.555</text>
 <text x="344.0" y="397.4" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.535</text>
+<text x="420.0" y="404.4" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.524</text>
 <g><circle cx="229.6" cy="137.3" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program (light-cone solve)</title></g>
 <text x="240.6" y="141.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">second program (light-cone solve)</text>
 <g><rect x="224.1" y="149.8" width="11.0" height="11.0" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>first program (time stepping)</title></g>
@@ -86,13 +88,14 @@
 <g><polygon points="827.1,379.8 833.6,386.3 827.1,392.8 820.6,386.3" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>test-field wave, l 32: D − 3.4627 = 0.0288</title></g>
 <g><polygon points="889.0,411.8 895.5,418.3 889.0,424.8 882.5,418.3" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>test-field wave, l 64: D − 3.4627 = 0.0195</title></g>
 <g><polygon points="950.8,444.9 957.3,451.4 950.8,457.9 944.3,451.4" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>test-field wave, l 128: D − 3.4627 = 0.0131</title></g>
-<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="579.5,149.1 615.7,222.1 641.4,255.2 661.3,275.7 677.6,290.2 703.3,310.1"/>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="579.5,149.1 615.7,222.1 641.4,255.2 661.3,275.7 677.6,290.2 703.3,310.1 723.2,323.7"/>
 <g><circle cx="579.5" cy="149.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 2: D − 3.4627 = 0.5102</title></g>
 <g><circle cx="615.7" cy="222.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 3: D − 3.4627 = 0.2108</title></g>
 <g><circle cx="641.4" cy="255.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 4: D − 3.4627 = 0.1411</title></g>
 <g><circle cx="661.3" cy="275.7" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 5: D − 3.4627 = 0.1100</title></g>
 <g><circle cx="677.6" cy="290.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 6: D − 3.4627 = 0.0923</title></g>
 <g><circle cx="703.3" cy="310.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 8: D − 3.4627 = 0.0726</title></g>
+<g><circle cx="723.2" cy="323.7" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 10: D − 3.4627 = 0.0615</title></g>
 <text x="602.9" y="165.2" font-size="12" fill="#2a78d6" text-anchor="start" font-weight="normal">shapes (metric and field)</text>
 <text x="753.3" y="297.0" font-size="12" fill="#eb6834" text-anchor="start" font-weight="normal">ends of test-field waves</text>
 <text x="16.0" y="570.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/round_edges_summary.csv  ·  round_edges_first_zeros.csv  ·  ring_end_waves_ends.csv</text>
