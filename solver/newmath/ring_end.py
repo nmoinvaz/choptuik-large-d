@@ -10,6 +10,8 @@ return map P, and the map keeps areas (det = 1).  Samples are the files of `ligh
     ring_end.py fit CSV [--out=CSV] [--lo=D] [--mutate=...]               D_end of the pair from sep^2, (tr - 2)^2 of each ring, the trace sum and the product a b
     ring_end.py planted [--mutate=...]                                    planted maps with known D_end, exponent and area factor through the same fit and passage code
     ring_end.py table TRACK.csv ... --out=ring_end_rings.csv              the `track` CSVs of several samplings in one table (a column `sampling` names the nodes and harmonics of each sample)
+    ring_end.py score RAYS.csv ... --out=ring_end_rays.csv [--Dend=D] [--mutate=scale|exp]  the rays of several runs in one table, scored against the forecast of step 2 (bars fixed beforehand)
+                                                                          and the exponent of the half echoes against D - D_end just above the end
     ring_end.py rays SAMPLE.npz ... --x0=X --y0=Y [--K=8] [--rk4=1600] [--own=SAMPLE.npz] [--out=CSV] [--mutate=start]
                                                                           one ray from (x0, y0) at phase 0, followed over K half echoes in each sample's background, and the
                                                                           fractional number of half echoes to a return farther than delta from x0 (delta 0.05, 0.1, 0.2)
@@ -190,7 +192,7 @@ def cmd_identity():
     L = load_rays(); dirs = KW["dirs"].split(","); out = []
     for f in ARGS[1:]:
         for r in csv.DictReader(open(f)):
-            if r["kind"] not in ("stable", "unstable"):
+            if r["kind"] not in ("stable", "unstable") or ("sampling" in r and r["sampling"] != KW.get("sampling", "nq160")):
                 continue
             path = next(os.path.join(d, r["state"] + ".npz") for d in dirs if os.path.exists(os.path.join(d, r["state"] + ".npz")))
             b, _ = state_for(L, path); av = ring_averages(L, b, np.array([float(r["x"]), float(r["y"])]))
@@ -433,6 +435,55 @@ def half_echoes_to(xs, delta, frac=float("nan")):
     return float("inf"), float("inf")
 
 
+FORECAST = {3.475: (1.57, 2.04), 3.5: (0.93, 1.29), 3.55: (0.40, 0.88), 3.6: (0.25, 0.71)}    # delta 0.1: normal-form map, normal-form flow (forecast.md, written before any ray)
+BAR_RAYS = 0.15
+
+
+def cmd_score():
+    """ring_end.py score RAYS.csv ... --out=ring_end_rays.csv [--Dend=D] [--mutate=scale|exp]: one row per D (delta 0.1) with the forecast of the normal-form map and flow and the signed
+    difference; the bar (15 % of the count, at D 3.475 and 3.5, against the map, which was the forecast) and the local exponents d ln T / d ln (D - D_end) between neighbouring D with
+    D - D_end below 0.005.  --mutate=scale multiplies the counts at D 3.5 by 1.3 (the bar must fail), --mutate=exp replaces the counts by (D - D_end)^(-1/2) (the exponent test must say -1/2)"""
+    import la
+    Dend = float(KW.get("Dend", 3.46266)); res = {}
+    allrows = []
+    for f in ARGS[1:]:
+        for r in csv.DictReader(open(f)):
+            allrows.append(r)
+            if r["return"] == "0":
+                res[round(float(r["D"]), 6)] = (float(r["half_echoes_0.1_low"]), float(r["half_echoes_0.1_high"]))
+    Ds = sorted(res)
+    if MUT == "scale":
+        res[3.5] = tuple(1.3 * v for v in res[3.5])
+    if MUT == "exp":
+        res = {D: (0.2 * (D - Dend) ** -0.5,) * 2 for D in Ds}
+    print("D         D-D_end    half echoes (delta 0.1)   forecast map, flow     (count - map)/map   (count - flow)/flow")
+    for D in Ds:
+        lo, hi = res[D]; fc = FORECAST.get(round(D, 3)); sd = ""
+        if fc:
+            sd = f"  {fc[0]:.2f} {fc[1]:.2f}   {(lo / fc[0] - 1) * 100:+.1f} %   {(lo / fc[1] - 1) * 100:+.1f} %"
+        print(f"{D:.6f}  {D - Dend:.5f}   {lo:.3f}" + ("" if lo == hi else f"-{hi:.3f}") + sd)
+    for D in (3.475, 3.5):
+        lo = res[D][0]; err = lo / FORECAST[D][0] - 1
+        check(f"bar: count at D {D} within {BAR_RAYS * 100:.0f} % of the map's forecast", abs(err) < BAR_RAYS, f"{err * 100:+.1f} % (against the flow {(lo / FORECAST[D][1] - 1) * 100:+.1f} %)")
+    near = [D for D in Ds if 0 < D - Dend < 0.005 and np.isfinite(res[D][0]) and res[D][0] == res[D][1]]
+    u = np.array([D - Dend for D in near]); T = np.array([res[D][0] for D in near]); expo = []
+    for i in range(len(near) - 1):
+        e = np.log(T[i + 1] / T[i]) / np.log(u[i + 1] / u[i]); expo.append(e)
+        print(f"local exponent between D {near[i]:.5f} and {near[i + 1]:.5f}: {e:+.3f}")
+    fits = {}
+    for lo_i in range(0, len(near) - 2):
+        for hi_i in range(lo_i + 3, len(near) + 1):
+            c = la.polyfit(np.log(u[lo_i:hi_i]), np.log(T[lo_i:hi_i]), 1); fits[(lo_i, hi_i)] = c[0]
+    ex = np.array(list(fits.values()))
+    print(f"exponent of the least-squares line of ln T on ln(D - D_end), {len(ex)} windows of 3 or more of the {len(near)} D with D - D_end below 0.005: "
+          f"median {np.median(ex):+.3f}, range {ex.min():+.3f} to {ex.max():+.3f} (a spread over the windows, not an error bar)")
+    check("the exponent is nearer -1/4 than -1/2 (area-preserving)", abs(np.median(ex) + 0.25) < abs(np.median(ex) + 0.5), f"median {np.median(ex):+.3f}")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); cols = list(allrows[0]); w.writerow(cols); w.writerows([[r[c] for c in cols] for r in allrows])
+    finish()
+
+
 def cmd_rays():
     """ring_end.py rays SAMPLE.npz ... --x0=X --y0=Y [--K=8] [--rk4=1600] [--own=SAMPLE.npz] [--out=CSV] [--mutate=start]: the ray of the ring at D_own (x0, y0) in the backgrounds of the samples.
     --own= runs it first in its own background, where it must come back to 1e-6 at every return of the first 20 (--mutate=start moves x0 by 0.01 and must fail that)"""
@@ -455,7 +506,7 @@ def cmd_rays():
 
 
 if __name__ == "__main__":
-    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted, "derive": cmd_derive, "identity": cmd_identity, "supply": cmd_supply, "rays": cmd_rays, "table": cmd_table}
+    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted, "derive": cmd_derive, "identity": cmd_identity, "supply": cmd_supply, "rays": cmd_rays, "table": cmd_table, "score": cmd_score}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     cmds[ARGS[0]]()
