@@ -977,15 +977,8 @@ def cmd_shoot():
     print(f"solution {KW['solution']}: {len(add)} rays added")
 
 
-def cmd_merger():
-    """D and turns where each pair of real rays meets, from the stored rings: the mean x is taken linear in D, and ((x2 - x1)/2)^2 too.  The mean trace there must be 2 within 0.05.
-    args: --csv=OUT [--mutate=pair: one ray of the pair is taken from another pair, must exit 1]"""
-    mut = KW.get("mutate"); assert mut in (None, "pair"), mut
-
-    def read(f):
-        with open(os.path.join(HERE, f)) as h:
-            return list(csv.DictReader(h))
-
+def merger_cases(read):
+    """(solution, pair, file, {D: its two real rays as (x, turns, trace), by x}) near each pair's end"""
     def states(rows, sol, pick):
         """D -> [(x, turns, trace) of the lower ray, of the upper ray] for the pair `pick` chooses"""
         out = {}
@@ -1006,6 +999,19 @@ def cmd_merger():
         cases.append((sol, "last", "ring_map_above.csv", states([r for r in above if r["solution"] == sol], sol, two)))
         for pair in ("second", "third")[:int(sol) - 1]:
             cases.append((sol, pair, "ring_map_above_lower.csv", states([r for r in lower if r["solution"] == sol and r["pair"] == pair], sol, two)))
+    return cases
+
+
+def cmd_merger():
+    """D and turns where each pair of real rays meets, from the stored rings: the mean x is taken linear in D, and ((x2 - x1)/2)^2 too.  The mean trace there must be 2 within 0.05.
+    args: --csv=OUT [--mutate=pair: one ray of the pair is taken from another pair, must exit 1]"""
+    mut = KW.get("mutate"); assert mut in (None, "pair"), mut
+
+    def read(f):
+        with open(os.path.join(HERE, f)) as h:
+            return list(csv.DictReader(h))
+
+    cases = merger_cases(read)
     if mut == "pair":
         other = cases[2][3]                                                     # solution 3, last pair
         for c in cases:
@@ -1058,6 +1064,9 @@ def cmd_map():
             got.append((turns, trace))
     for r in read("ring_map_low.csv"):
         add("1", r["D"], float(r["turns_re"]), float(r["trace_re"]))
+    for r in read("light_rays_rings.csv"):
+        if r["x"] and r["half_echoes"] == "1":
+            add("1", r["D"], float(r["turns"]), float(r["trace"]))
     for r in read("light_rays_higher_rings.csv") + read("ring_map_pairs.csv"):
         if r["x"] and r["solution"] in ("2", "3"):
             add(r["solution"], r["D"], float(r["turns"]), float(r["trace"]))
@@ -1081,6 +1090,10 @@ def cmd_map():
             found.setdefault((sol, name), {})[D] = (lo, hi)
     for line in skipped:
         print("left out:", line)
+    for sol, name, _, near in merger_cases(read):
+        for D, two in near.items():
+            if D < float(merger[sol, name]["D_meet"]):
+                found[sol, name].setdefault(round(D, 4), tuple(sorted((t, q) for _, t, q in two)))
     rows = []
     for (sol, name), m in sorted(merger.items(), key=lambda v: (v[0][0], names.index(v[0][1]))):
         S = found[sol, name]; a, b = min(S), max(S); c = min(S, key=lambda d: abs(d - 3.1))
