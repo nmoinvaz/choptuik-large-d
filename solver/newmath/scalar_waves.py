@@ -1051,13 +1051,14 @@ def write_rows(rows, path, head):
         w.writerows(rows)
 
 
-# the states of the two harmonic counts, by D: the sampled backgrounds by light_rays.py (lift1231: raw I1231; d4hm, lowDhm, lowDvh, highm15: hp/data/lowD_states; d39b: solution 1 walked from D = 4 to 3.95, 3.9, 3.85 by hp, M = 64 and 48).  The constraint residual of a
+# the states of the two harmonic counts, by D: the sampled backgrounds by light_rays.py (lift1231: raw I1231; d4hm, lowDhm, lowDvh, highm15: hp/data/lowD_states; d39b, d39c: solution 1 walked from D = 4 to 3.95, 3.9, 3.85 by hp, M = 48, 64 and 96).  The constraint residual of a
 # kept mode is about 1000 times the background equations' residual, and at D <= 3.65 that is set by the sample: on 240 nodes 1.3e-6 at D = 3.55, on 400 nodes 2.8e-9.  So 400 nodes there
 SETS = {"m1": {3.4: "lift1231_D3.4000_M192_nq560", 3.5: "lift1231_D3.5000_M192_nq400", 3.55: "lift1231_D3.5500_M256_nq400", 3.6: "lift1231_D3.6000_M160_nq400", 3.65: "lowDhm_D3.6500_M96_nq400",
-               3.7: "highm15_D3.7000_M160_nq240", 3.8: "lift1231_D3.8000_M160_nq240", 3.85: "d39b_D3.8500_M64_nq400", 3.9: "d39b_D3.9000_M64_nq400", 3.95: "d39b_D3.9500_M64_nq400",
+               3.7: "highm15_D3.7000_M160_nq240", 3.8: "lift1231_D3.8000_M160_nq240", 3.85: "d39c_D3.8500_M96_nq400", 3.9: "d39c_D3.9000_M96_nq400", 3.95: "d39c_D3.9500_M96_nq400",
                4.0: "d4hm_D4.0000_M96_nq400", 5.0: "lift1231_D5.0000_M96_nq160", 6.0: "lift1231_D6.0000_M96_nq160"},
+        "m3": {D: f"d39b_D{D:.4f}_M48_nq400" for D in (3.85, 3.9, 3.95)},          # a coarse state, only for how the constraint residual falls with M
         "m2": {3.4: "lift1231_D3.4000_M256_nq560", 3.5: "lift1231_D3.5000_M256_nq400", 3.55: "lift1231_D3.5500_M192_nq400", 3.6: "lowDvh_D3.6000_M128_nq400", 3.65: "lowDmac15_D3.6500_M128_nq400",
-               3.7: "highm15_D3.7000_M192_nq240", 3.8: "lift1231_D3.8000_M128_nq400", 3.85: "d39b_D3.8500_M48_nq400", 3.9: "d39b_D3.9000_M48_nq400", 3.95: "d39b_D3.9500_M48_nq400",
+               3.7: "highm15_D3.7000_M192_nq240", 3.8: "lift1231_D3.8000_M128_nq400", 3.85: "d39b_D3.8500_M64_nq400", 3.9: "d39b_D3.9000_M64_nq400", 3.95: "d39b_D3.9500_M64_nq400",
                4.0: "d4hm_p1_D4.0000_M128_nq240", 5.0: "lift1231_D5.0000_M128_nq240"}}
 
 
