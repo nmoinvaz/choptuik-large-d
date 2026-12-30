@@ -71,7 +71,9 @@ fade at 6 peaks, s2_c fade at 6, s2_a collapse at 5); r15 plain pulse (hovers at
 
 ## Proposed findings row
 
-`2026-12-31,dh370,"one_strength.py",rule-misfire,"numerical evidence: no tuned family ended on solution 1 at D 12; sol 1 untuned = tuned (6 echoes), sol 2 leaves 2.9026 after 3 half echoes, p_c moves 6e-9 with the edge cone; side flag on a peak threshold bisects a peak crossing, not a fade/collapse boundary"`
+```
+2026-12-31,dh370,"one_strength.py",rule-misfire,"numerical evidence: no tuned family ended on solution 1 at D 12; sol 1 untuned = tuned (6 echoes), sol 2 leaves 2.9026 after 3 half echoes, p_c moves 6e-9 with the edge cone; side flag on a peak threshold bisects a peak crossing, not a fade/collapse boundary"
+```
 
 ## Proposed issue comment
 
