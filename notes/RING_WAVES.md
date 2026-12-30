@@ -37,7 +37,14 @@ growth is found here the field is a test field on a background continued in D.
 
 ## 2. The solver
 
-Differences of order 6 in ln x, the regular solution x^l behind the inner edge, one-sided stencils at x = 1, RK4 in τ.
+Differences of order 6 in ln x, the regular solution x^l behind the inner edge, one-sided stencils at x = 1. In τ the
+script steps with RK4 or with an implicit method, Radau IIA of order 5, whichever is cheaper: mostly the implicit one up
+to l = 16 and RK4 above. The implicit method takes max(200, 50 l) steps per half echo, and max a²/5 times as many where
+a² passes 5 (D < 3.4). All rates stored here were made with RK4, and `--step=rk4` makes them again.
+
+Below D = 3.2 use `--step=implicit` or a smaller `--cfl`: at D = 3.1, l = 4, RK4's default step, which the script picks
+there, is off by up to 6×10⁻³ in the three leading rates.
+
 A block of 16 vectors is iterated over half an echo, and Rayleigh–Ritz gives the leading rates. The waves sit at the
 ring, so the inner edge is at x = 0.004 or below there.
 
@@ -49,6 +56,7 @@ ring, so the inner edge is at x = 0.004 or below there.
 | stored tensor l = 2, 3 at D = 6, 5 | relative error 5×10⁻³ | 1.2×10⁻⁴ to 1.0×10⁻³ | 0 | `a1`, `noang`: 4 of 4 fail, 1 |
 | each rate: finer grid, half the time step, half the inner edge | Re λ moves by 0.01 or less | column `converged` | – | – |
 | the solution's own field, l = 0, D = 3.2 to 5 | 3×10⁻³ | 5×10⁻⁵ to 9×10⁻⁴ | 0 | `a1`: fails, 1 |
+| the stored rates at D = 3.2 to 5, l ≤ 16, again with the implicit step (`steps`, `ring_waves_steps.csv`) | 10⁻³ in Re λ and Im λ, converged rows | all 77 within 1.7×10⁻⁵; 26 of the 119 other rows move by more than 10⁻³, up to 0.15 in a leading one (D = 5, l = 16) | 0 | `--nmap=60`, `a1`: 6 of 6 fail, 1 |
 | inner edge, D = 3.2, l = 16 | 0.002 between 0.006 and 0.012 | **failed**: +0.273 at 0.012, +0.596 at 0.006, +0.597 at 0.003 | – | the scan uses 0.004 or less and halves it |
 
 **The solution's own field** (`own`, `ring_waves_own.csv`) is the one check that covers the background samples, which
