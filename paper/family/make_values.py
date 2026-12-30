@@ -83,7 +83,8 @@ near = lambda k, d: min(T[k], key=lambda t: abs(t[0] - d))
 def cell(k, d):
     q = near(k, d); return f"${sci(q[1])}$" if abs(q[0] - d) <= 0.13 and q[1] else "--"
 mac("tabderived", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, d) for k in range(1, 5)) + r" \\" for d in (4, 5, 6, 7, 8, 10, 12))); mac("OffFour", sci(near(1, 4)[1])); mac("OffTen", sci(near(1, 10)[1])); one = len(T[1]); mac("NtestedOne", f"{one // 1000}\\,{one % 1000:03d}")
-for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4)): mac("DerivedLow" + name, short(min(t[0] for t in T[k])))
+for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4)): d = min(t[0] for t in T[k]); mac("DerivedLow" + name, short(d) if k != 2 else f"{d:.2f}")
+ten = [float(next(r["Delta"] for d, r in fin[k] if d == 10)) for k in range(2, 8) if any(d == 10 for d, _ in fin[k])]; st = [b - a for a, b in zip(ten, ten[1:])]; assert len(st) >= 4; mac("StepsTen", f"{min(st):.2f}$ to ${max(st):.2f}")
 G = {k: max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] == str(k)) for k in range(1, 5)}
 for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4)): mac("Agree" + name, sci(G[k]))
 S = {int(r["solution"]): float(r["sing"]) + 2 for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("SingOne", f"{S[1]:.2f}"); mac("SingFour", f"{S[4]:.1f}")
@@ -126,5 +127,5 @@ sys.path[:0] = [str(ROOT / "solver/newmath"), str(ROOT / "solver/inner_conv"), s
 forms, coef = PE.load_forms(); off = sorted((abs(100 * (PE.value(k, d, "E010", forms, coef) / float(r["Delta"]) - 1)), k, d) for k, v in fin.items() for d, r in v if d >= 4)
 over = [t for t in off if t[0] > 0.0095]; assert all(d == min(q for q, _ in fin[k]) or k == 6 and d < 8 for _, k, d in over), over; mac("Nover", WORDS[len(over)]); mac("WorstOver", f"{off[-1][0]:.2f}"); mac("WorstInside", f"{[t for t in off if t[0] <= 0.0095][-1][0]:.3f}")
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
-if "--check" in sys.argv: sys.exit(print("values.tex is current") if f.read_text(encoding="utf-8") == text else "values.tex is not what the files give")
+if "--check" in sys.argv: sys.exit(print("values.tex is current") if (sys.stdin.read() if "-" in sys.argv else f.read_text(encoding="utf-8")) == text else "values.tex is not what the files give")
 f.write_text(text, encoding="utf-8"); print(text)
