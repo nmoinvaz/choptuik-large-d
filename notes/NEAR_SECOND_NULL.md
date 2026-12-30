@@ -456,6 +456,8 @@ No plot was added: `plot_near_null.py` and `near_null.csv` are not touched, and 
 - The two coarse N = 640 pairs −0.225 .. −0.0005 and −0.0005 .. −5×10⁻⁵ of the fixed-bump scan vanish under the level
   condition (section 3); neither was quoted.
 - Commit e7838fac9 has a 76-character title (the limit is 72); it was pushed and is not amended.
+- The message that reported the two N = 640 pairs that vanish under the level condition was not confirmed as delivered
+  (the send returned `started: false`); this section and section 3 are the record.
 
 [^1]: D. Garfinkle, *Choptuik scaling in null coordinates*, Phys. Rev. D 51, 5558 (1995), gr-qc/9412008.
 [^2]: D. S. Goldwirth and T. Piran, *Gravitational collapse of massless scalar field and cosmic censorship*, Phys. Rev. D
