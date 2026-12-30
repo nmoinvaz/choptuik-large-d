@@ -8,6 +8,8 @@
     python3 near_null_edge.py rerun RECORDS.csv SPEC N OUT [PLO PHI]   the rule at the p of the stored runs of a spec
     python3 near_null_edge.py factors OUT.jsonl...       where the edges lie for other factors and plateau widths
     python3 near_null_edge.py relabel OUT.jsonl...       the stored series without and with the level condition
+    python3 near_null_edge.py table CSV OUT.jsonl...     the edges of each (spec, N) under the gates 0.02, ln F and 0.06, to
+                                                         data/near_null_edges.csv, with the number of runs left undecided
 
 A swing is the stretch of the central field phi_r(0) between two consecutive zeros, and its peak is the maximum over it
 of max_r (1 - g) (the program's omg_max column). On an echoing solution every swing has the same peak. The rule:
@@ -228,6 +230,26 @@ def factors_main(args):
                         ["%.10g..%.10g" % (a, b) for a, b, _, _ in es]))
 
 
+GATES = (0.02, EPS_PLATEAU, 0.06)
+
+
+def table_main(args):
+    """data/near_null_edges.csv: per (spec, N) and plateau gate, the runs, the undecided runs and every edge"""
+    out, recs = args[0], load(args[1:])
+    groups = {}
+    for r in recs:
+        groups.setdefault((r["spec"], r["N"]), []).append(r)
+    lines = ["spec,N,gate,runs,undecided,edges"]
+    for (spec, N), rs in sorted(groups.items()):
+        for gate in GATES:
+            for r in rs:
+                r["side"] = first_departure(r["peaks"], FACTOR, gate)["side"]
+            es = ";".join("%.10g..%.10g" % (a, b) for a, b, _, _ in edges_of(rs))
+            lines.append("%s,%d,%.4f,%d,%d,%s" % (spec, N, gate, len(rs), sum(r["side"] is None for r in rs), es))
+    open(out, "w").write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
 def relabel_main(args):
     """the stored series relabeled without and with the level condition: every changed label, every edge under both, the
     plateau peaks beside the peaks of the echo at p = 0; exits 2 when an edge moves"""
@@ -385,7 +407,7 @@ if __name__ == "__main__":
             mut = a.split("=", 1)[1]
             args.remove(a)
     cmds = {"run": run_main, "scan": scan_main, "tune": tune_main, "edges": edges_main, "rerun": rerun_main,
-            "factors": factors_main, "relabel": relabel_main}
+            "factors": factors_main, "relabel": relabel_main, "table": table_main}
     if args[:1] == ["selftest"]:
         ok = selftest(mut)
         print("all checks passed" if ok else "CHECK FAILED")
