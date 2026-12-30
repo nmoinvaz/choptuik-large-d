@@ -1,6 +1,7 @@
 """Size of the distortion against tau in near-critical runs at D = 4, 3.9 and 3.8, and its picture (#1335).
 
-    python3 axi_growth.py collect solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv RUNDIR ...
+    python3 axi_growth.py collect solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv
+                          solver/matter/data/axi_growth_bisect.csv RUNDIR ...
     python3 axi_growth.py plot solver/matter/data/axi_growth.csv solver/matter/data/axi_growth.svg [--check]
     python3 axi_growth.py check solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv
                           [--mutate=shift|pstar]
@@ -13,8 +14,11 @@ RUNDIR is what axi_families.py left for one bisection (axi_bisect.py) of the pul
     python3 axi_families.py BIN FAMILY_nN_perP_nlL.csv RUNDIR RUNDIR/fits.csv RUNDIR/envelope.csv
 
 `collect` takes, every 0.25 in tau = -ln(u* - u), the largest size over x = r / (u* - u) <= 1 and over a quarter echo
-period to each side of psi_0, psi_2, psi_4, f_2 and f_4.  The first table holds those, the second one row per run with
-p*, u*, the echo periods measured from the central field and the last tau.
+period to each side of psi_0, psi_2, psi_4, f_2 and f_4.  The first table holds those.  The second has one row per run:
+the closest amplitudes on the two sides of the threshold, where the black hole of the one above forms (u, its mass, and
+the radius r = (2 mass / 0.99)^(1 / (N - 1)) at which the compactness reached 0.99), and, if the two share enough extrema
+of the central field, p*, u*, the echo periods and the last tau.  The third holds every run of every bisection, which
+`collect` reads from RUNDIR.csv.
 
 `check` compares the resolutions of each family and D.  p* must agree to 1e-3, and max |psi_2| / |psi_0| and max
 |f_2| must agree to a tenth of their largest value over the tau both reach.  --mutate=shift moves one run by 1 in tau
@@ -45,12 +49,26 @@ def write(path, head, rows):
         w.writerows(rows)
 
 
-def collect(out, runs_out, folders):
-    table, runs = [], []
+def collect(out, runs_out, bisect_out, folders):
+    table, runs, bisections = [], [], []
     for folder in folders:
-        name = os.path.basename(folder.rstrip("/\\"))
+        folder = folder.rstrip("/\\")
+        name = os.path.basename(folder)
         family, n, per, nl = re.fullmatch(r"(\w+?)_n([\d.]+)_per(\d+)_nl(\d+)", name).groups()
-        fit = rows_of(os.path.join(folder, "fits.csv"))[0]
+        rows = rows_of(folder + ".csv")
+        bisections += [[name] + list(r.values()) for r in rows]
+        below = max((r for r in rows if r["verdict"] == "dispersed"), key=lambda r: float(r["p"]))
+        above = min((r for r in rows if r["verdict"].startswith("black_hole") and float(r["p"]) > float(below["p"])),
+                    key=lambda r: float(r["p"]))
+        mass = float(above["mass"])
+        radius = (2 * mass / 0.99) ** (1 / (float(n) - 1))
+        row = [name, family, f"{float(n) + 2:g}", per, nl, below["p"], above["p"], f"{float(above['u']):.6f}",
+               f"{mass:.5e}", f"{radius:.5e}"]
+        fits = os.path.join(folder, "fits.csv")
+        if not os.path.exists(fits):
+            runs.append(row + ["", "", "", ""])
+            continue
+        fit = rows_of(fits)[0]
         end = float(fit["tau_end"])
         data = rows_of(os.path.join(folder, "profile.csv"))
         tau = np.array([float(r["tau"]) for r in data])
@@ -61,9 +79,11 @@ def collect(out, runs_out, folders):
             use = np.abs(tau - c) <= half
             table.append([name, f"{c:.2f}"] + [f"{values[f][use].max():.5e}" for f in FIELDS])
             c += STEP
-        runs.append([name, family, f"{float(n) + 2:g}", per, nl, fit["pstar"], fit["ustar"], fit["deltas"], f"{end:.3f}"])
+        runs.append(row + [fit["pstar"], fit["ustar"], fit["deltas"], f"{end:.3f}"])
     write(out, ["run", "tau"] + FIELDS, table)
-    write(runs_out, ["run", "family", "D", "per", "nl", "pstar", "ustar", "deltas", "tau_end"], runs)
+    write(runs_out, ["run", "family", "D", "per", "nl", "p_below", "p_above", "u_above", "mass_above", "r_above",
+                     "pstar", "ustar", "deltas", "tau_end"], runs)
+    write(bisect_out, ["run"] + list(rows[0]), bisections)
     return 0
 
 
@@ -115,7 +135,7 @@ def check(source, runs_source, mutate):
     data = {}
     for r in rows_of(source):
         data.setdefault(r["run"], {})[float(r["tau"])] = (float(r["psi2"]) / float(r["psi0"]), float(r["f2"]))
-    runs = rows_of(runs_source)
+    runs = [r for r in rows_of(runs_source) if r["pstar"]]
     groups = {}
     for r in runs:
         groups.setdefault((r["family"], r["D"]), []).append(r)
@@ -151,8 +171,8 @@ def main():
     mutate = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
     assert mutate in ("", "shift", "pstar"), mutate
     argv = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if len(argv) >= 4 and argv[0] == "collect":
-        return collect(argv[1], argv[2], argv[3:])
+    if len(argv) >= 5 and argv[0] == "collect":
+        return collect(argv[1], argv[2], argv[3], argv[4:])
     if len(argv) == 3 and argv[0] == "plot":
         svg = picture(argv[1])
         if "--check" in sys.argv:
