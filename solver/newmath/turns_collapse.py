@@ -26,6 +26,12 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         A ray leaves at the radius 30 s the program uses (a fixed r, so x = 30 s e^(tau - tau0)) or at the cone.  The level at
         each number of half echoes is the largest over phases.  Control: it may not exceed the level of `echo` for the same
         state (every ray inside comes in along the cone); --mutate=twice counts every step twice and must exit 1.  --xsfac scales s (the sensitivity to the slice and the rule)
+    turns_collapse.py replay RAYS --bg=NPZ --fixed=USTAR,OFFSET [--out=CSV] [--dx=1.3] [--dpsi=0.05] [--dphase=0.05] [--halves=6]
+        the largest-turning ray of each group of a collapse's .rays file, started in the stored solution NPZ at the phase and radius of the fit
+        (`phasemap`), counted to the end of --halves half echoes, beside the collapse's own number; nearby starts are the largest over a window
+    turns_collapse.py pstarcheck --bin=PROGRAM --work=DIR [--mutate=drop]
+        control of the collapse program: the stored p* of the gauss bump at D 4 must still split a dispersal from a black hole;
+        --mutate=drop drops a source term in the program (NC_DROP_DELTA) and must exit 1
     turns_collapse.py flat [--mutate=twice]     control: in flat space no ray turns by more than pi; exit 1 when one does.  `echo` runs it first.
         --mutate=twice adds every step's angle twice (a ray counted twice) and must exit 1
 """
@@ -415,7 +421,8 @@ def read_rays(f):
 def cmd_replay():
     """replay RAYS --bg=NPZ --fixed=USTAR,OFFSET --out=CSV: the largest-turning ray of each echo-regime group of a collapse run (its start
     radius over s and aim are the columns start_over_s, psi_over_pi of RAYS), started in solution 1 at the phase and radius the fit gives,
-    and the largest over starts within a factor --dx (1.3) of that radius and --dpsi (0.05 pi) of that aim"""
+    and the largest over starts within a factor --dx (1.3) of that radius and --dpsi (0.05 pi) of that aim, and over the exact start with
+    the phase moved by up to --dphase (0.05 of a period)"""
     a = np.genfromtxt(ARGS[1], delimiter=",", names=True)
     g = (np.atleast_1d(a["group"]), np.atleast_1d(a["u0"]), np.atleast_1d(a["s0"]), np.atleast_1d(a["max_angle"]) / np.pi)
     sr, pp = np.atleast_1d(a["start_over_s"]), np.atleast_1d(a["psi_over_pi"])
@@ -429,6 +436,7 @@ def cmd_replay():
     Nt = len(xs_t)
     h = retard_factor(al0, Delta)
     dx, dpsi, halves = float(KW.get("dx", 1.3)), float(KW.get("dpsi", 0.05)), int(KW.get("halves", 6))
+    dph = float(KW.get("dphase", 0.05))
     fx = np.exp(np.linspace(-np.log(dx), np.log(dx), 9))
     fd = np.linspace(-dpsi, dpsi, 9)
     rows = []
@@ -440,14 +448,34 @@ def cmd_replay():
         xx = np.append(x0, np.minimum(x0 * F.ravel(), 0.999))
         tt = np.append(pp[i] * np.pi, np.clip(pp[i] * np.pi + D.ravel() * np.pi, 0.001, np.pi - 0.001))
         v = trace(b, xx, tt, tg * Delta, xex, halves)[-1]
-        rows.append([int(g[0][i]), f"{tg:.5f}", f"{x0:.5f}", f"{pp[i]:.4f}", f"{g[3][i]:.4f}", f"{v[0]:.4f}", f"{v.max():.4f}"])
+        vp = max(trace(b, np.array([x0]), np.array([pp[i] * np.pi]), (tg + d) * Delta, xex, halves)[-1][0] for d in dph * np.linspace(-1, 1, 13))
+        rows.append([int(g[0][i]), f"{tg:.5f}", f"{x0:.5f}", f"{pp[i]:.4f}", f"{g[3][i]:.4f}", f"{v[0]:.4f}", f"{v.max():.4f}", f"{vp:.4f}"])
         print(*rows[-1])
     if "out" in KW and not MUT:
         with open(KW["out"], "w", newline="") as hf:
             w = csv.writer(hf, lineterminator="\n")
-            w.writerow(["group", "phase", "x0", "psi_over_pi", "collapse_over_pi", "replay_exact_over_pi", "replay_best_nearby_over_pi"])
+            w.writerow(["group", "phase", "x0", "psi_over_pi", "collapse_over_pi", "replay_exact_over_pi", "replay_best_nearby_over_pi", "replay_best_phase_over_pi"])
             w.writerows(rows)
     return False
+
+
+def cmd_pstarcheck():
+    """pstarcheck --bin=PROGRAM --work=DIR [--log=JSONL]: the stored p* of the gauss bump at D 4 (N 160, notes/RING_THRESHOLD.md) must still bracket the
+    threshold: the run just below it disperses and the run just above forms a black hole.  --mutate=drop runs the program with a source term
+    dropped (NC_DROP_DELTA=1) and must exit 1"""
+    import json
+    import subprocess
+    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+    if MUT == "drop":
+        env["NC_DROP_DELTA"] = "1"
+    log = KW.get("log", os.path.join(KW["work"], "pstarcheck.jsonl"))
+    os.makedirs(KW["work"], exist_ok=True)
+    subprocess.run([sys.executable, os.path.join(HERE, "ring_threshold.py"), "scan", "--family=gauss", "--n=2", "--N=160", "--ps=1.19082831759,1.19082831768",
+                    f"--log={log}", f"--bin={KW['bin']}", f"--work={KW['work']}"], env=env, check=True, stdout=subprocess.DEVNULL)
+    got = [json.loads(line)["verdict"] for line in open(log)][-2:]
+    ok = got == ["dispersed", "black_hole"]
+    print(("ok  " if ok else "FAIL") + f" stored p* of gauss D 4: verdicts below and above {got} (want dispersed, black_hole)")
+    return not ok
 
 
 def cmd_matched():
@@ -489,7 +517,7 @@ def cmd_matched():
 
 
 if __name__ == "__main__":
-    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "phasemap": cmd_phasemap, "replay": cmd_replay}
+    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "phasemap": cmd_phasemap, "replay": cmd_replay, "pstarcheck": cmd_pstarcheck}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     sys.exit(1 if cmds[ARGS[0]]() else 0)
