@@ -178,3 +178,24 @@ Here each dot is stored as a distance and an angle, so between two frames it mov
 
 The two controls each exit 1: `--mutate=shift` moves one drawn frame, and `--mutate=state` follows the D = 3.73125 panel
 on the D = 3.93125 state.
+
+## The two rings of solution 2 that belong together
+
+![Two light rings of solution 2 at D 3.53 and 3.73, none at 3.83, and their distances from the center against D](../solver/newmath/light_movie_pair.svg)
+
+The picture of solution 2 above shows one ring, the stable one at D 3.73125. It has a partner. The picture here follows
+one ray on each ring ([light_movie_pair.csv](../solver/newmath/light_movie_pair.csv)). Each comes back to its start
+after half a period, with its own number of turns. *Numerical evidence.*
+
+| D | ring | distance from the center, in xi | turns per half period | trace |
+|---|---|---|---|---|
+| 3.53125 | inner | 0.178 to 0.342 | 1.84885 | −5.6 |
+| 3.53125 | outer | 0.370 to 0.443 | 1.95969 | 64.7 |
+| 3.73125 | inner | 0.285 to 0.348 | 1.52549 | −1.4 |
+| 3.73125 | outer | 0.324 to 0.381 | 1.52639 | 7.1 |
+
+The rings approach each other as D rises and merge at D 3.7412 ([RING_END.md](RING_END.md)). At D 3.83125 the search
+finds none, and rays started where the two rings sat at D 3.73925 cross the light cone after 1.57 half periods.
+
+`python3 solver/newmath/light_movie_pair.py --check` passes. With `--mutate=swap` (the two rings exchanged) and
+`--mutate=open` (a ray that misses its start by 10⁻³) it exits 1.
