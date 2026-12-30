@@ -212,20 +212,77 @@ orbit's cone functions and the Volterra solves of B5(d) with the real exponents)
 of B9. Stage 4 does not start before they are. Nothing in the table says more than that the sampled functions obey
 the inequalities; the lemmas' proofs are what bound the supremum.
 
-### 6.2 Cost and shortening, to be written after the stage-3 measurement
+### 6.2 One window in ball arithmetic (stage 3)
 
-The cost of every part of §5 is measured in stage 3 on one window; the forecast of the whole is in
-`forecast.md` of the run folder and the result in the stage-3 section.
+`solver/proof/cone_cert_window.py` encloses N_k at one slice (the cone functions of §2 as ball polynomials in the
+Chebyshev basis of the ellipse space, each implicit function by a midpoint solve plus the defect lemmas B4(a)–(c) and
+B6, then N_q and N_W). `solver/proof/cone_cert_series.py` builds, order by order in the time variable τ, a Taylor
+candidate x(τ) = Σ x_i τ^i of one window and encloses its residual r = ∂τx − Lx − N(x) on the ellipse space for
+τ in [0, w] (w = T/70, 0.015107 at D 4). The norm of a series is Σ‖f_i‖w^i plus a remainder that holds the lemma
+bounds and the products' orders above K. The numbers below are *certified* as bounds on the residual of the stated
+candidate, with `cone_cert_window.py` and `cone_cert_series.py` as the trusted code (python-flint 0.9.0, FLINT
+3.6.0, 256 bits unless said otherwise). They are *not* an enclosure of the orbit: the data are the stored window-0
+state cut at degree 12 (`--cut`), since the stored n = 80 coefficients carry float64 noise that the ball arithmetic
+would amplify; a certified orbit needs an arb Newton-converged state and is not made here.
 
-## 7. Controls (each exits 1 with a FAIL line for its own reason; to be supplied with the code)
+| Run | n | K | prec | ‖r‖_q | ‖r‖_W | Taylor x(w) against float64 flow | Time (sweep, enclosure) |
+|---|---|---|---|---|---|---|---|
+| D 4 | 160 | 30 | 256 | 1.33e-15 | 8.98e-16 | 2.6e-12 | 42 s, 10 s |
+| D 4, half step | 160 | 30 | 256 | 2.45e-17 | 1.66e-17 | 1.9e-12 | 50 s, 12 s |
+| D 4 | 160 | 30 | 512 | 1.33e-15 | 8.98e-16 | 2.6e-12 | 87 s, 12 s |
+| D 4 | 350 | 54 | 256 | 1.97e-42 | 1.33e-42 | 1.6e-12 | 766 s, 114 s, 0.58 GB |
+| D 3.46 | 160 | 30 | 256 | 9.79e-4 | 3.37e-4 | 1.9e-12 | 49 s, 12 s |
+| D 3.46 | 350 | 54 | 256 | 2.76e-26 | 9.50e-27 | 1.7e-12 | 729 s, 87 s, 0.80 GB |
 
-1. One coefficient of the equations changed by 1e-6: the residual enclosure B10 must exceed its bound.
-2. The jump without the change of sign (J replaced by the identity in F₀): the orbit is not periodic with J, the closing
-   defect is order 1.
-3. A residual enclosure with its tail dropped (the part of degree above D and order above K of the products left out):
-   the enclosure of B10 must fail its own check against a float64 evaluation of the same residual on the ellipse.
-4. A majorant divided by 10: the sample test of §6.1 must fire.
-5. The state of another D (a candidate made at D′ ≠ D in the equations of D): B10 must fail.
+The float64 flow is `cone_core`'s Lawson–RK4 with 400 steps; the 1e-12 is its own error, not the enclosure's. Halving
+the step lowers the residual bound 54-fold; doubling the bits leaves it unchanged, so the bounds are not limited by the
+arithmetic. The D 3.46 window needs a higher degree than D 4 at the same K: at (350, 54) its bound is 2.8e-26 against 2.0e-42
+at D 4.
+
+What the residual bound is: the sum of the Taylor-order terms of the residual (at n 350, K 54 every order's term is
+below 1.5e-51 and the order-K term is 1.5e-51) and the remainder, which is dominated by the lemma bounds. The lemma bounds are pessimistic by about nine orders against the
+observed difference between two degrees (stage 3 slice test: 1e-21 to 3e-17 observed, 1.7e-17 to 2.8e-8 bound at n 100
+against 130), and this is the amplification of B4(a)–(c): ĉ's error is multiplied by about 2e4 to reach χ and by 44 and
+55 for β and Z.
+
+**Cost of the whole, forecast.** Measured: one nonlinear window at (n, K) = (350, 54) costs 880 s of one process and
+0.6 GB. The variational equation (the monodromy columns, B7–B9) is **not coded**. A column is the same sweep with every
+product doubled (a·b′ + a′·b) and one extra solve per implicit function, so it costs at least 1.5 times the nonlinear
+sweep, about 1100 s at n = 350. The finite block of Hernanz's scheme at (352, 54) has 2(n + 1) = 706 columns.
+
+| Case | Per window | 70 windows | Wall time on 12 processes |
+|---|---|---|---|
+| Proof degree (352, 54), 706 columns | 216 CPU-h | 15 100 CPU-h | 1260 h |
+| Measured degree 87 (176 columns, n 88, about 52 s per column) | 2.5 CPU-h | 180 CPU-h | 15 h |
+
+The first row is above the 24 h limit of the task, so stage 4 stops at the forecast. The second row is not a proof:
+degree 87 is where float64 measurements of the closing test close (notes/EXISTENCE_LOW_D.md), with measured constants
+and no majorants; the proof needs the majorants of B7–B9, which are tested (§6.1) only as far as B1–B6 and are not
+assembled in code. What would shorten the first row: fewer windows (a larger w needs a larger K; not measured), a
+Taylor-model representation that carries all columns in one product (the cost of a window then follows the matrix
+product: one 706 × 706 by 706 × 706 arb product is about 5 s by extrapolating the measured 7 ms of 81 × 81, and a
+window needs about K²/2 of them), a smaller finite block from a better choice of block (the closing test's measured
+degree is 87 against 352 from the majorants), and a sharper G in B4(a)–(c) from sup Re ∫κ instead of 2‖∫κ‖, which
+lowers the degree the lemma amplification asks for.
+
+## 7. Controls (each exits 1 with a FAIL line for its own reason)
+
+Slice, `cone_cert_window.py --D=4 --n=100 --n2=130 --cut=12 --npz=...`: `--mutate=coef` (a coefficient of N_q off by
+1e-6, FAIL float64_comparison), `--mutate=tail` (product and multiplication-by-s tails dropped, FAIL
+enclosure_vs_higher_degree), `--mutate=nodefect` (all lemma defects zeroed, FAIL on the ĉ distance to the higher
+degree), and an npz of another D (FAIL state_of_another_D). Window series, `cone_cert_series.py --D=4 --n=60 --n2=90
+--K=24 --cut=12 --npz=...` (log `r1/series_controls.log`):
+
+| Control | Mode | Exit | FAIL line |
+|---|---|---|---|
+| none | | 0 | PASS series |
+| 1. One coefficient of the equations changed by 1e-6 | `--mutate=coef` | 1 | residual_sample, float64 residual 2.3e-5 against 1.5e-19 |
+| 3. Residual enclosure with its tail dropped | `--mutate=tail` | 1 | higher_degree, distance 5.7e-10 against 3.8e-19 |
+| 4. A majorant divided by 10 | `cone_cert_bounds.py --mutate=div10` | 1 | §6.1 |
+| 5. The state of another D | `--D=3.46` with the D 4 file | 1 | state_of_another_D |
+
+Control 2 (the jump without the change of sign) needs the closing test and is not run; the tests above do not use the
+jump J.
 
 ## 8. Assumptions (named)
 
@@ -246,4 +303,13 @@ The cost of every part of §5 is measured in stage 3 on one window; the forecast
 ```
 python3 solver/rt/cone_realD_check.py            # §2 derivation of N at real k, exit 0; --mutate=beta etc. exit 1
 python3 solver/proof/cone_cert_bounds.py ident   # §2 hat identities and §5.1, float64
+```
+
+From `solver/proof`, with an orbit file of `solver/rt` (the raw-data repository, folder `I1335-exactcert-dh610`, has the
+logs and the orbit files' names):
+
+```
+python3 cone_cert_window.py --D=4 --n=100 --n2=130 --cut=12 --npz=orb4_n80.npz            # slice, PASS
+python3 cone_cert_series.py --D=4 --n=350 --K=54 --cut=12 --npz=orb4_n80.npz              # window, PASS, 15 min
+python3 cone_cert_series.py --D=4 --n=60 --n2=90 --K=24 --cut=12 --mutate=coef --npz=...  # exit 1
 ```

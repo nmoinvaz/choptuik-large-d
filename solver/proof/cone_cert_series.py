@@ -496,8 +496,9 @@ def main():
     eps = float(rep["r_q"] + rep["r_W"])
     print(f"  eps_r = ||r||_q + ||r||_W = {eps:.3e}")
     pol = max(rep["terms_q"][K], rep["terms_W"][K])
-    if sample > 1e-9 + 10 * pol:
-        fail("residual_sample", f"float64 residual {sample:.3e} above the order-K residual term {pol:.3e} (+1e-9)")
+    noise = 2e-14 * n * n  # float64 rounding of the differentiation matrix at degree n times max|N| of about 20
+    if sample > noise + 10 * pol:
+        fail("residual_sample", f"float64 residual {sample:.3e} above the order-K residual term {pol:.3e} (+{noise:.1e})")
     if dfl > 1e-9 + 10 * float(wl) * sample:
         fail("float64_flow", f"difference {dfl:.3e} above 1e-9 + 10 w (sampled residual {sample:.3e})")
     if n2 > n:
