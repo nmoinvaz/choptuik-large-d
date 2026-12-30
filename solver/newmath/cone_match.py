@@ -59,7 +59,8 @@ _CACHE = {}
 
 
 def coefficients(translation_gauge, mutate=None):
-    """{equation: {(field, (tau order, x order)): function of (x, q, L, background)}}"""
+    """{equation: {(field, (tau order, x order)): function of (x, q, L, background)}}, with H0 = H2 + (q - 1 + g) K
+    for g = translation_gauge: False or 0, True or 1, or a number between"""
     key = (translation_gauge, mutate == "coupling")
     if key in _CACHE:
         return _CACHE[key]
@@ -69,7 +70,7 @@ def coefficients(translation_gauge, mutate=None):
     raw = sm.coeffs()
     sm.mutate = None
     t, r, q, L, kap = sm.t, sm.r, sm.q, sm.L, sm.kap
-    sub = {sm.H0: sm.H2 + (q if translation_gauge else q - 1) * sm.K, kap: 1}
+    sub = {sm.H0: sm.H2 + (q - 1 + sp.nsimplify(float(translation_gauge))) * sm.K, kap: 1}
     funcs = {"H1": sm.H1, "H2": sm.H2, "K": sm.K, "chi": sm.chi, "al": sm.al, "a": sm.a, "ph": sm.ph0}
     x, s = sp.Symbol("x", positive=True), sp.Symbol("s", positive=True)          # s = e^{-tau}: r = x s
     fs = {(f, d): sp.Symbol(f"f_{f}_{d[0]}{d[1]}") for f in FIELDS for d in ND}
