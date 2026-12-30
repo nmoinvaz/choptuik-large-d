@@ -4,7 +4,7 @@
 from 4 up (3377 rows) to 0.0090% (worst miss) with 45 fitted coefficients and six shape constants (E010). It fits 0.1%
 with 24 coefficients and 0.03% with 30. It needs a table of Δ(k, ∞), or six more numbers instead of the table (0.0096%).
 With 45 coefficients it holds to D 3.5 (0.036%), D 3.1 (0.053%) and D 3.03 (0.21%). Five points solved after the fit, at
-the lowest D of solutions 6, 8 and 11, are off by 0.011% to 0.064%.
+the lowest D of solutions 6, 8 and 11, are off by 0.011% to 0.064%, and solution 2 at D 4 by 0.18%.
 
 The fit does not predict where data are scarce. Of the 12 left-out tests with bars set before the runs, E010 passes 6
 (solutions 6 to 11, at most 0.026%) and fails 6: solutions 2, 3, 4 and 5 (0.14 to 16%) and the blocks D 4 to 5 (19%) and
@@ -353,11 +353,16 @@ The estimate is the larger of E010's worst left-out miss in the region of x (sec
 x = 0.47 where solutions 15 to 50 have no row (only 4 to 11 do): the five forms differ by 1.2% there, so the region
 value of 0.1% would have been too small.
 
-**Solved since** (`hp/data/points_log_s6_s11.csv`; none of these rows was in the fit, whose lowest D are 8 for solution
-6, 9.7 for 7, 12.1 for 8 and 22 for 11; `period_every.py K D` prints E010):
+**Solved since** (`hp/data/points_log_s6_s11.csv`, solution 2 in `solver/rt/data/rt_values.csv`; none of these rows was
+in the fit, whose lowest D are 4.13 for solution 2, 8 for 6, 9.7 for 7, 12.1 for 8 and 22 for 11; `period_every.py K D`
+prints E010):
 
 | solution, D | x | E010 | solved | miss |
 |---|---|---|---|---|
+| 2, D 4 | 1.00 | 7.68221 | 7.69631 | −0.183% |
+| 2, D 5 | 0.67 | 5.91845 | 5.91817 | +0.005% |
+| 2, D 6 | 0.50 | 4.84695 | 4.84723 | −0.006% |
+| 2, D 7 | 0.40 | 4.19590 | 4.19606 | −0.004% |
 | 6, D 7.8 | 1.03 | 8.21962 | 8.21789 | +0.021% |
 | 6, D 7.6 | 1.07 | 8.53565 | 8.53226 | +0.040% |
 | 6, D 7.4 | 1.11 | 8.87969 | 8.87401 | +0.064% |
@@ -370,7 +375,9 @@ value of 0.1% would have been too small.
 | 11, D 19.5 | 0.63 | 4.13011 | 4.13056 | −0.011% |
 
 The miss of solution 6 grows from 0.02% to 0.06% between D 7.8 and 7.4, all beyond x = 1. That is above the 0.009% of
-the fit's own rows and far below the 1% estimated for that region. Solution 11's miss changes sign near D 20.5.
+the fit's own rows and far below the 1% estimated for that region. Solution 11's miss changes sign near D 20.5. Solution
+2 misses by 0.18% at D 4, while the fit's own row at D 4.13 misses by 0.009%: below the last fitted D the formula leaves
+the solutions quickly.
 
 ## 8. Not done, and what is wrong elsewhere
 

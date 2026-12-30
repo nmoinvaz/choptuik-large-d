@@ -256,15 +256,26 @@ two corrections from the solved periods of solutions 3 to 11, does about as well
 \emph{Where it fails.} The law misses solution 11 by $2.0\%$ at $k/n=0.5$ and solution 5 by $12\%$ at
 $k/n=1$. It does not describe solution 1.
 
-\emph{At one dimension} the periods are nearly evenly spaced from the second solution on, for $D$ from 5 to 20. At $D=10$ the steps are $\StepsTen$. The curve $F$ alone does not give this, since it is curved there. Choptuik's
-solution leaves this row below about $D=6$. At $D=4$ its period is $15\%$ below the line through the next two. We do not know why.
+\emph{At one dimension} the periods are nearly evenly spaced from the second solution on, for $D$ from 5 to 20 (Table~\ref{tab:whole}). At $D=5$ the steps are $\StepsFive$, at $D=10$ they are $\StepsTen$. The curve $F$ alone does not give this, since it is curved there. Choptuik's
+solution leaves this row below about $D=6$. At $D=4$ its period is $\LineFour\%$ below the line through the next two. We do not know why.
 
-For practical use, one formula with 45 fitted coefficients and six shape constants gives the solved periods of solutions 1 to 50 at $D\ge4$ to $\WorstInside\%$~\cite{repo}. The exceptions are \Nover{} points at the lowest $D$ of solutions 6, 8 and 11, which were solved after the fit. They miss by up to $\WorstOver\%$. The formula needs the periods at $D=\infty$. It does not predict periods where nothing is solved: it failed half of the twelve tests in which a part of the data was left out.
+For practical use, one formula with 45 fitted coefficients and six shape constants gives the solved periods of solutions 1 to 50 at $D\ge4$ to $\WorstInside\%$~\cite{repo}. The exceptions are \Nover{} points that were solved after the fit: solution 2 at $D=4$ and the lowest $D$ of solutions 6, 8 and 11. They miss by up to $\WorstOver\%$. The formula needs the periods at $D=\infty$. It does not predict periods where nothing is solved: it failed half of the twelve tests in which a part of the data was left out.
 
 \section{The first solutions at finite dimension}
 \label{sec:finite}
 
-We solved the first \Nfin{} solutions at \Npoints{} pairs of solution and dimension, \NpointsOne{} of them for the first.
+We solved the first \Nfin{} solutions at \Npoints{} pairs of solution and dimension, \NpointsOne{} of them for the first. Table~\ref{tab:whole} has some at whole dimensions.
+
+\begin{table*}[t]
+\caption{Echo periods $\Delta$ of the first six solutions at whole dimensions, rounded to six decimals. A dash: not solved there.}
+\label{tab:whole}
+\begin{ruledtabular}
+\begin{tabular}{lllllll}
+$D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ \\ \hline
+\tabwhole
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
 
 \emph{Below four dimensions.} The first solution is solved down to $D=\LowOneLong$, the second to \LowTwo{} and the third to \LowThree. Each period
 has a maximum: $\PeakOne$ at $D=\PeakDOne$, $\PeakTwo$ at $\PeakDTwo$ and $\PeakThree$ at $\PeakDThree$. Below its maximum the period of the first solution falls to $\MinOne$ near $D=\MinDOne$ and then rises steeply, to $\DeltaLowOne$ at the
