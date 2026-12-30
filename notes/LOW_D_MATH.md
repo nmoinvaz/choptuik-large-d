@@ -2,8 +2,8 @@
 
 *Numerical evidence* throughout. Tools in `solver/inner_conv/`: `log_colloc.py`, one dense matrix, and the tables;
 `log_chain.py`, the radius in pieces; `log_inputs.py`, the tests of `--exact`. In `hp/data/`: solved rows
-[`points_log_s4.csv`](../hp/data/points_log_s4.csv), [`points_log_s5.csv`](../hp/data/points_log_s5.csv),
-[`points_log_s6_s11.csv`](../hp/data/points_log_s6_s11.csv); every
+[`points_log_s3.csv`](../hp/data/points_log_s3.csv), [`points_log_s4.csv`](../hp/data/points_log_s4.csv),
+[`points_log_s5.csv`](../hp/data/points_log_s5.csv), [`points_log_s6_s11.csv`](../hp/data/points_log_s6_s11.csv); every
 solve quoted `log_colloc_solves.csv`, `log_chain_solves.csv`.
 
 ## Verdict

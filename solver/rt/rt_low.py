@@ -40,7 +40,8 @@ lowest point, for (5): limit and step raise its constraint and last step, other 
 one on 192 points by 2e-7, none leaves the latter out.  Each must fail.
 --low=D leaves out the points below D, for the controls while the lowest ones do not count, --skip=D,D those that are steps of the walk only, by name.
 --write holds the points that count and no others.  hp/data/points_rt_third.csv is
-`table OUT --series=hp/data/points_series_s3low.csv --skip=3.0019 --write=hp/data/points_rt_third.csv`, OUT the folder rt/rtwalk/s3 of raw I1326-lowd-mm5.
+`table OUT NEW --series=hp/data/points_series_s3low.csv --skip=3.0019 --write=hp/data/points_rt_third.csv`, OUT the folder rt/rtwalk/s3 of raw I1326-lowd-mm5
+and NEW the folder s3 of I1326-third96-mm5 in the second raw-data repository, which has the points from D 9.1 to 4.34 on 96 points in time.
 From D 3.0017 down a second setting in it differs from the first in the nodes and the orders of the end series only, not in the weight of the constraint,
 because with the lighter weight the constraint is expected at 2e-6 to 7e-6 there, over the limit; the table prints "same weight".
 """

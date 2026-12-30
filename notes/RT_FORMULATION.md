@@ -3031,11 +3031,13 @@ smooth at the light cone, and plain Newton does not get past them.
 
 | D | Δ | points | minus the next lower number of points | minus a second setting | seconds |
 |---|---|---|---|---|---|
-| 9.1 | 4.245582668599 | 64 | -1.7e-10 | series: +1.3e-11 | 95 |
-| 7.6 | 5.066152359626 | 64 | +1.6e-8 | series: -8.4e-11 | 115 |
-| 6.7 | 5.837187484334 | 64 | +1.7e-7 | -2.7e-12 | 204 |
-| 5.4 | 7.700741395263 | 64 | | +2.9e-10 | 182 |
-| 4.7 | 9.263764847214 | 64 | | +5.3e-11 | 205 |
+| 9.1 | 4.245582668594 | 96 | -4.9e-12 | series: +8.2e-12 | 352 |
+| 7.6 | 5.066152359627 | 96 | +3.2e-13 | series: -8.3e-11 | 338 |
+| 6.7 | 5.837187484337 | 96 | +2.7e-12 | +3.8e-14 | 308 |
+| 5.4 | 7.700741394978 | 96 | -2.9e-10 | below 1e-15 | 357 |
+| 5 | 8.541469593779 | 96 | +9.6e-10 | | 100 |
+| 4.7 | 9.263764847161 | 96 | -5.3e-11 | -3.6e-15 | 98 |
+| 4.5 | 9.791354888609 | 96 | +6.3e-8 | | 93 |
 | 4 | 11.324972345442 | 96 | | -6.9e-13 | 252 |
 | 3.1 | 14.942210418484 | 192 | +2.7e-10 | | 434 |
 | 3.067 | 14.977525006496 | 192 | +1.6e-8 | -7.8e-14 | 465 |
@@ -3044,6 +3046,23 @@ smooth at the light cone, and plain Newton does not get past them.
 | 3.0026 | 14.278081783822 | 256 | -4.1e-10 | | 1185 |
 | 3.0021 | 14.235033532995 | 256 | -9.4e-10 (their constraint 8.6e-6) | -1.2e-12 | 3467 |
 | 3.0017 | 14.196078556044 | 256 | -6.1e-8 (their constraint 2.0e-5) | -4.0e-13, at the same weight of the constraint | 1480 |
+
+**Checked by a second program.** The collocation in the logarithm of the radius (LOW_D_MATH.md) shares neither the
+equations nor the code. It was walked from D 5.4 down to 4.5 (`hp/data/points_log_s3.csv`):
+
+| D | second program minus the value on 96 points | minus the value on 64 points |
+|---|---|---|
+| 5.4 | below 1e-13 | -2.9e-10 |
+| 5.2 | -3e-13 | -3.8e-11 |
+| 5 | below 1e-13 | +9.6e-10 |
+| 4.7 | -2e-13 | -5.3e-11 |
+| 4.5 | +2.6e-10 | +6.3e-8 |
+
+At D 5 and 4.5 the 64-point values were off by more than their stated errors, 2.9e-10 and 2.6e-9. Such a point had taken
+its error from the two checked points around it, and the error of 64 points does not vary smoothly with D. So all 23
+points from D 9.1 to 4.34 were solved again on 96, which moved none of the others by more than 5.8e-9. The second
+program did not solve D 4.4, and from D 4.7 down it warns at some of its grids that the light cone's last coefficients
+exceed the weakest singular value.
 
 From D 3.05 to 3.005 both settings use 192 points. At D 3.05 and below the number of points has been varied only at the
 five points from D 3.004 to 3.0017, by 1.5e-11 to 6.1e-8 in Δ. That difference grew 65 times over the last step, so 192
