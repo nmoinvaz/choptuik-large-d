@@ -396,15 +396,18 @@ def nk(a):
         Zcc = ((np.abs(M[ic][:, ic]) * W[ic, None]).sum(0) / W[ic]).max() if len(ic) else 0.0
         if a.profile:
             prof = np.where(Bm, 0.0, colw)
-            with open(a.profile, "w", newline="") as f:
+            new = not os.path.exists(a.profile)
+            with open(a.profile, "a", newline="") as f:
                 w = csv.writer(f, lineterminator="\n")
-                w.writerow(["axis", "index", "column_sum_off_block"])
+                if new:
+                    w.writerow(["D", "Nt", "N", "K", "Nb", "axis", "index", "column_sum_off_block"])
+                head = [rt.D, rt.Nt, rt.N, K, Nb]
                 for n in range(int(co.nidx.max()) + 1):
                     sel = (co.nidx == n) & ~Bm
-                    w.writerow(["n", n, f"{prof[sel].max():.6g}" if sel.any() else ""])
+                    w.writerow(head + ["n", n, f"{prof[sel].max():.6g}" if sel.any() else ""])
                 for k in range(int(np.floor(co.kabs.max())) + 1):
                     sel = (np.floor(co.kabs) == k) & ~Bm
-                    w.writerow(["k", k, f"{prof[sel].max():.6g}" if sel.any() else ""])
+                    w.writerow(head + ["k", k, f"{prof[sel].max():.6g}" if sel.any() else ""])
         a0 = np.where(Bm & ~nyq, a_sol, 0.0)
         if mut == "move":
             j = ib[len(ib) // 2]
