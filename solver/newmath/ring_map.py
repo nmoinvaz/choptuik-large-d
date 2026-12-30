@@ -642,7 +642,7 @@ def cmd_growth():
             near4 = POLAR if D <= 3.55 else (3.5, 3.55, 3.6, 3.65)
             o = os.path.join(KW["out"], f"interp_D{D:.8f}.npz")
             np.savez(o, **interpolate([window_file(state(d), KW["out"], 0.18, 160) for d in near4], D))
-            bg = load(o)
+            bg = Rational(load(o))                                              # the series alone misses the ring above D 3.55
             if rings:
                 k = sorted(rings, key=lambda d: abs(d - D))[:2]; z = rings[k[0]][0]
                 if len(k) > 1:
@@ -659,7 +659,7 @@ def cmd_growth():
         D0, D1 = 3.475, 3.5
         for _ in range(30):
             f0, f1 = f(D0), f(D1)
-            D2 = round(min(max(D1 - f1 * (D1 - D0) / (f1 - f0), 3.4640), 3.6), 8)
+            D2 = round(min(max(D1 - f1 * (D1 - D0) / (f1 - f0), 3.4640), 3.65), 8)
             D0, D1 = D1, D2
             if abs(D1 - D0) < 2e-6:
                 break

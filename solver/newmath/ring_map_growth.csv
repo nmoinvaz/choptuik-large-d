@@ -1,0 +1,9 @@
+l,D_end_ring,D_end_solved,ring_minus_solved,solved_from
+2,3.60041,3.55110,0.04931,wave_second_zeros.csv
+4,3.55767,3.53970,0.01797,wave_second_zeros.csv
+8,3.52771,3.52113,0.00658,wave_lobes_zeros.csv
+16,3.50681,3.50436,0.00245,wave_lobes_zeros.csv
+32,3.49240,3.49146,0.00094,wave_lobes_zeros.csv
+64,3.48256,3.48221,0.00035,wave_lobes_zeros.csv
+128,3.47589,3.47575,0.00014,wave_lobes_zeros.csv
+256,3.47141,,,
