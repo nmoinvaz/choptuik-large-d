@@ -1,0 +1,701 @@
+//! One outgoing null cone: from r, psi and f on it, integrate gam, b, B, X f and X psi outward from the regular
+//! center and give the rate of change of the state, with the nodes falling inward.
+
+use crate::basis::{Basis, Set};
+use crate::eqs::{self, Drop, Jet};
+use crate::quad::{legendre01, power_weights};
+
+/// Gauss points per cell, and in the cell at the center.
+const Q: usize = 3;
+const Q0: usize = 5;
+/// points of the radial interpolation
+const ST: usize = 6;
+
+/// Extra sources of the five integrals, for manufactured solutions.
+pub trait Forcing {
+    fn src(&self, u: f64, r: f64, y: f64) -> [f64; 5];
+}
+
+/// State: node radii (r[0] = 0) and the coefficients psi[node * nl + k], f[node * nf + k].
+#[derive(Clone, Default)]
+pub struct State {
+    pub u: f64,
+    pub r: Vec<f64>,
+    pub psi: Vec<f64>,
+    pub f: Vec<f64>,
+}
+
+/// What a solve of the cone leaves at the nodes.
+#[derive(Clone, Default)]
+pub struct Aux {
+    pub psir: Vec<f64>,
+    pub fr: Vec<f64>,
+    pub gam: Vec<f64>,
+    pub b: Vec<f64>,
+    pub br: Vec<f64>,
+    pub bb: Vec<f64>,
+    pub xpsi: Vec<f64>,
+    pub xf: Vec<f64>,
+    /// average over the sphere of the Hawking compactness, and its largest value over y, at each node
+    pub comp: Vec<f64>,
+    pub comp_max: Vec<f64>,
+    /// speed of each node, dr/du
+    pub speed: Vec<f64>,
+}
+
+pub struct Rates {
+    pub r: Vec<f64>,
+    pub psi: Vec<f64>,
+    pub f: Vec<f64>,
+}
+
+impl Rates {
+    pub fn new() -> Self {
+        Rates {
+            r: Vec::new(),
+            psi: Vec::new(),
+            f: Vec::new(),
+        }
+    }
+}
+
+impl Default for Rates {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Quadrature points of one grid with their interpolation weights from the nodes.
+#[derive(Default)]
+struct Points {
+    r: Vec<f64>,
+    /// first node of the stencil and the weights of each point
+    start: Vec<usize>,
+    lag: Vec<[f64; ST]>,
+    /// first point of each cell, plus the total
+    cell: Vec<usize>,
+    /// quadrature weights with r^a included, for a = 0, n, n - 2, n / 2
+    w: [Vec<f64>; 4],
+}
+
+#[derive(Default)]
+struct Work {
+    pts: Points,
+    /// values at the quadrature points and collocation points
+    v: [Vec<f64>; 17],
+    src: Vec<f64>,
+    modes: Vec<f64>,
+    modes2: Vec<f64>,
+    ynode: [Vec<f64>; 9],
+}
+
+// indices into Work::v
+const F_: usize = 0;
+const FR: usize = 1;
+const FY: usize = 2;
+const FRY: usize = 3;
+const FYY: usize = 4;
+const PR: usize = 5;
+const PY: usize = 6;
+const PRY: usize = 7;
+const PYY: usize = 8;
+const GAM: usize = 9;
+const GY: usize = 10;
+const GYY: usize = 11;
+const BV: usize = 12;
+const BR: usize = 13;
+const BY: usize = 14;
+const BRY: usize = 15;
+const BB: usize = 16;
+
+pub struct Cone {
+    pub n: f64,
+    pub basis: Basis,
+    pub drop: Drop,
+    /// Kreiss-Oliger strength
+    pub ko: f64,
+    /// (a, b): only l <= max(2, a i - b) at node i
+    pub lmax: (usize, usize),
+    xg: Vec<f64>,
+    wg: Vec<f64>,
+    x0: Vec<f64>,
+    pw0: [Vec<f64>; 4],
+    powers: [f64; 4],
+    work: Work,
+}
+
+fn lagrange<const K: usize>(x: &[f64], t: f64) -> [f64; K] {
+    let mut w = [1.0; K];
+    for j in 0..K {
+        for m in 0..K {
+            if m != j {
+                w[j] *= (t - x[m]) / (x[j] - x[m]);
+            }
+        }
+    }
+    w
+}
+
+/// weights d_j with f'(x_i) = sum_j d_j f(x_j) on 5 nodes
+fn deriv5(x: &[f64], i: usize) -> [f64; 5] {
+    let mut d = [0.0; 5];
+    for j in 0..5 {
+        if j == i {
+            d[j] = (0..5)
+                .filter(|&m| m != i)
+                .map(|m| 1.0 / (x[i] - x[m]))
+                .sum();
+        } else {
+            let mut num = 1.0;
+            let mut den = 1.0;
+            for m in 0..5 {
+                if m != j {
+                    den *= x[j] - x[m];
+                    if m != i {
+                        num *= x[i] - x[m];
+                    }
+                }
+            }
+            d[j] = num / den;
+        }
+    }
+    d
+}
+
+/// d/dr of each column of f[node * nm + k]
+pub fn node_derivative(r: &[f64], f: &[f64], nm: usize, out: &mut Vec<f64>) {
+    let m = r.len();
+    out.clear();
+    out.resize(m * nm, 0.0);
+    for i in 0..m {
+        let s = i.saturating_sub(2).min(m - 5);
+        let d = deriv5(&r[s..s + 5], i - s);
+        for j in 0..5 {
+            for k in 0..nm {
+                out[i * nm + k] += d[j] * f[(s + j) * nm + k];
+            }
+        }
+    }
+}
+
+/// out[row * ny + j] = sum_k modes[row * nm + k] v[j * nm + k]
+fn synth(modes: &[f64], set: &Set, d: usize, ny: usize, out: &mut Vec<f64>) {
+    let nm = set.len;
+    let rows = if nm == 0 {
+        out.len() / ny
+    } else {
+        modes.len() / nm
+    };
+    out.clear();
+    out.resize(rows * ny, 0.0);
+    if nm == 0 {
+        return;
+    }
+    let v = &set.v[d];
+    for (row, o) in modes.chunks_exact(nm).zip(out.chunks_exact_mut(ny)) {
+        for j in 0..ny {
+            let mut s = 0.0;
+            for k in 0..nm {
+                s += row[k] * v[j * nm + k];
+            }
+            o[j] = s;
+        }
+    }
+}
+
+/// out[row * nm + k] = sum_j a[k * ny + j] vals[row * ny + j]
+fn project(vals: &[f64], set: &Set, ny: usize, out: &mut Vec<f64>) {
+    let nm = set.len;
+    let rows = vals.len() / ny;
+    out.clear();
+    out.resize(rows * nm, 0.0);
+    if nm == 0 {
+        return;
+    }
+    for (row, o) in vals.chunks_exact(ny).zip(out.chunks_exact_mut(nm)) {
+        for k in 0..nm {
+            let a = &set.a[k * ny..(k + 1) * ny];
+            let mut s = 0.0;
+            for j in 0..ny {
+                s += a[j] * row[j];
+            }
+            o[k] = s;
+        }
+    }
+}
+
+impl Points {
+    fn interp(&self, nodes: &[f64], nm: usize, out: &mut Vec<f64>) {
+        let np = self.r.len();
+        out.clear();
+        out.resize(np * nm, 0.0);
+        for q in 0..np {
+            let s = self.start[q];
+            let l = &self.lag[q];
+            for j in 0..ST {
+                for k in 0..nm {
+                    out[q * nm + k] += l[j] * nodes[(s + j) * nm + k];
+                }
+            }
+        }
+    }
+
+    /// running integral from the center of the columns of src[point * nm + k] with the weights of power `p`
+    fn integrate(&self, src: &[f64], nm: usize, p: usize, out: &mut Vec<f64>) {
+        let cells = self.cell.len() - 1;
+        out.clear();
+        out.resize((cells + 1) * nm, 0.0);
+        let w = &self.w[p];
+        for c in 0..cells {
+            for k in 0..nm {
+                let mut s = out[c * nm + k];
+                for q in self.cell[c]..self.cell[c + 1] {
+                    s += w[q] * src[q * nm + k];
+                }
+                out[(c + 1) * nm + k] = s;
+            }
+        }
+    }
+}
+
+impl Cone {
+    pub fn new(n: f64, basis: Basis, drop: Drop, ko: f64) -> Self {
+        let (xg, wg) = legendre01(Q);
+        let (x0, _) = legendre01(Q0);
+        let powers = [0.0, n, n - 2.0, 0.5 * n];
+        let pw0 = std::array::from_fn(|i| power_weights(&x0, powers[i]));
+        Cone {
+            n,
+            basis,
+            drop,
+            ko,
+            lmax: (2, 2),
+            xg,
+            wg,
+            x0,
+            pw0,
+            powers,
+            work: Work::default(),
+        }
+    }
+
+    fn set_points(&mut self, r: &[f64]) {
+        let m = r.len();
+        let p = &mut self.work.pts;
+        let np = Q0 + Q * (m - 2);
+        p.r.clear();
+        p.start.clear();
+        p.lag.clear();
+        p.cell.clear();
+        for w in p.w.iter_mut() {
+            w.clear();
+        }
+        p.r.reserve(np);
+        for c in 0..m - 1 {
+            let h = r[c + 1] - r[c];
+            let s = c.saturating_sub(2).min(m - ST);
+            p.cell.push(p.r.len());
+            let count = if c == 0 { Q0 } else { Q };
+            for q in 0..count {
+                let t = if c == 0 {
+                    r[0] + h * self.x0[q]
+                } else {
+                    r[c] + h * self.xg[q]
+                };
+                p.r.push(t);
+                p.start.push(s);
+                p.lag.push(lagrange::<ST>(&r[s..s + ST], t));
+                for a in 0..4 {
+                    let w = if c == 0 {
+                        h.powf(self.powers[a] + 1.0) * self.pw0[a][q]
+                    } else {
+                        h * self.wg[q] * if a == 0 { 1.0 } else { t.powf(self.powers[a]) }
+                    };
+                    p.w[a].push(w);
+                }
+            }
+        }
+        p.cell.push(p.r.len());
+    }
+
+    /// Solves the cone of the state and returns the rates.
+    pub fn eval(
+        &mut self,
+        st: &State,
+        forcing: Option<&dyn Forcing>,
+        aux: &mut Aux,
+        out: &mut Rates,
+    ) {
+        let m = st.r.len();
+        assert!(m >= 8, "too few nodes");
+        self.set_points(&st.r);
+        let n = self.n;
+        let drop = self.drop;
+        let ko = self.ko;
+        let near = self.lmax;
+        let Cone { basis, work, .. } = self;
+        let ny = basis.y.len();
+        let (nl, nf, nbm) = (basis.s.len, basis.f.len, basis.b.len);
+        let Work {
+            pts,
+            v,
+            src,
+            modes,
+            modes2,
+            ynode,
+        } = work;
+        let np = pts.r.len();
+
+        node_derivative(&st.r, &st.psi, nl, &mut aux.psir);
+        node_derivative(&st.r, &st.f, nf, &mut aux.fr);
+
+        // f, psi and their derivatives at the points
+        pts.interp(&st.f, nf, modes);
+        synth_sized(modes, &basis.f, 0, ny, np, &mut v[F_]);
+        synth_sized(modes, &basis.f, 1, ny, np, &mut v[FY]);
+        synth_sized(modes, &basis.f, 2, ny, np, &mut v[FYY]);
+        pts.interp(&aux.fr, nf, modes);
+        synth_sized(modes, &basis.f, 0, ny, np, &mut v[FR]);
+        synth_sized(modes, &basis.f, 1, ny, np, &mut v[FRY]);
+        pts.interp(&st.psi, nl, modes);
+        synth(modes, &basis.s, 1, ny, &mut v[PY]);
+        synth(modes, &basis.s, 2, ny, &mut v[PYY]);
+        pts.interp(&aux.psir, nl, modes);
+        synth(modes, &basis.s, 0, ny, &mut v[PR]);
+        synth(modes, &basis.s, 1, ny, &mut v[PRY]);
+
+        let extra: Vec<[f64; 5]> = match forcing {
+            Some(fc) => (0..np * ny)
+                .map(|i| fc.src(st.u, pts.r[i / ny], basis.y[i % ny]))
+                .collect(),
+            None => Vec::new(),
+        };
+        let forced = |i: usize, e: usize| if extra.is_empty() { 0.0 } else { extra[i][e] };
+
+        let base = |v: &[Vec<f64>; 17], i: usize| -> Jet {
+            Jet {
+                r: pts.r[i / ny],
+                y: basis.y[i % ny],
+                f: v[F_][i],
+                f_r: v[FR][i],
+                f_y: v[FY][i],
+                f_ry: v[FRY][i],
+                f_yy: v[FYY][i],
+                psi_r: v[PR][i],
+                psi_y: v[PY][i],
+                psi_ry: v[PRY][i],
+                psi_yy: v[PYY][i],
+                ..Jet::default()
+            }
+        };
+
+        // gam
+        src.clear();
+        src.extend((0..np * ny).map(|i| eqs::gam_r_drop(n, &base(v, i), drop) + forced(i, 0)));
+        project(src, &basis.s, ny, modes2);
+        pts.integrate(modes2, nl, 0, &mut aux.gam);
+        pts.interp(&aux.gam, nl, modes);
+        synth(modes, &basis.s, 0, ny, &mut v[GAM]);
+        synth(modes, &basis.s, 1, ny, &mut v[GY]);
+        synth(modes, &basis.s, 2, ny, &mut v[GYY]);
+
+        // b, through Q_b = r^{n+2} e^{2(n-1)F - gam} b_r
+        src.clear();
+        src.extend((0..np * ny).map(|i| {
+            let mut j = base(v, i);
+            j.gam_y = v[GY][i];
+            eqs::src_b(n, &j) + forced(i, 1)
+        }));
+        project(src, &basis.b, ny, modes2);
+        pts.integrate(modes2, nbm, 1, modes);
+        // b_r at the nodes
+        synth_sized(modes, &basis.b, 0, ny, m, &mut ynode[0]);
+        synth_sized(&st.f, &basis.f, 0, ny, m, &mut ynode[1]);
+        synth(&aux.gam, &basis.s, 0, ny, &mut ynode[2]);
+        for i in 1..m {
+            let r = st.r[i];
+            let scale = r.powf(-(n + 2.0));
+            for j in 0..ny {
+                let s = 1.0 - basis.y[j] * basis.y[j];
+                let k = i * ny + j;
+                ynode[0][k] *= scale * (ynode[2][k] - 2.0 * (n - 1.0) * s * ynode[1][k]).exp();
+            }
+        }
+        {
+            let l = lagrange::<ST>(&st.r[1..=ST], 0.0);
+            for j in 0..ny {
+                ynode[0][j] = (0..ST).map(|a| l[a] * ynode[0][(a + 1) * ny + j]).sum();
+            }
+        }
+        project(&ynode[0], &basis.b, ny, &mut aux.br);
+        pts.interp(&aux.br, nbm, modes);
+        synth_sized(modes, &basis.b, 0, ny, np, &mut v[BR]);
+        synth_sized(modes, &basis.b, 1, ny, np, &mut v[BRY]);
+        pts.integrate(modes, nbm, 0, &mut aux.b);
+        pts.interp(&aux.b, nbm, modes);
+        synth_sized(modes, &basis.b, 0, ny, np, &mut v[BV]);
+        synth_sized(modes, &basis.b, 1, ny, np, &mut v[BY]);
+
+        // B, through Q_B = r^{n-1} B
+        src.clear();
+        src.extend((0..np * ny).map(|i| {
+            let mut j = base(v, i);
+            j.gam = v[GAM][i];
+            j.gam_y = v[GY][i];
+            j.gam_yy = v[GYY][i];
+            j.b = v[BV][i];
+            j.b_r = v[BR][i];
+            j.b_y = v[BY][i];
+            j.b_ry = v[BRY][i];
+            let ex = eqs::exps(n, &j);
+            eqs::src_bb(n, &j, &ex) + forced(i, 2)
+        }));
+        project(src, &basis.s, ny, modes2);
+        pts.integrate(modes2, nl, 2, &mut aux.bb);
+        for i in 1..m {
+            let scale = st.r[i].powf(1.0 - n);
+            for k in 0..nl {
+                aux.bb[i * nl + k] *= scale;
+            }
+        }
+        for k in 0..nl {
+            aux.bb[k] = if k == 0 { 0.5 } else { 0.0 };
+        }
+        pts.interp(&aux.bb, nl, modes);
+        synth(modes, &basis.s, 0, ny, &mut v[BB]);
+
+        // X f and X psi, through Q = r^{n/2} X
+        let full = |v: &[Vec<f64>; 17], i: usize| -> Jet {
+            let mut j = base(v, i);
+            j.gam = v[GAM][i];
+            j.gam_y = v[GY][i];
+            j.gam_yy = v[GYY][i];
+            j.b = v[BV][i];
+            j.b_r = v[BR][i];
+            j.b_y = v[BY][i];
+            j.b_ry = v[BRY][i];
+            j.bb = v[BB][i];
+            j
+        };
+        if nf > 0 {
+            src.clear();
+            src.extend((0..np * ny).map(|i| {
+                let j = full(v, i);
+                let ex = eqs::exps(n, &j);
+                eqs::src_f(n, &j, &ex, drop) + forced(i, 3)
+            }));
+            project(src, &basis.f, ny, modes2);
+            pts.integrate(modes2, nf, 3, &mut aux.xf);
+        } else {
+            aux.xf.clear();
+        }
+        src.clear();
+        src.extend((0..np * ny).map(|i| {
+            let j = full(v, i);
+            let ex = eqs::exps(n, &j);
+            eqs::src_psi(n, &j, &ex, drop) + forced(i, 4)
+        }));
+        project(src, &basis.s, ny, modes2);
+        pts.integrate(modes2, nl, 3, &mut aux.xpsi);
+        for i in 1..m {
+            let scale = st.r[i].powf(-0.5 * n);
+            for k in 0..nl {
+                aux.xpsi[i * nl + k] *= scale;
+            }
+            for k in 0..nf {
+                aux.xf[i * nf + k] *= scale;
+            }
+        }
+        for k in 0..nl {
+            aux.xpsi[k] = if k == 0 { 0.5 * aux.psir[0] } else { 0.0 };
+        }
+
+        // rates at the nodes: d psi/du = X psi + (B + V) psi_r + S b psi_y with dr/du = V
+        synth(&aux.psir, &basis.s, 0, ny, &mut ynode[0]);
+        synth(&st.psi, &basis.s, 1, ny, &mut ynode[1]);
+        synth_sized(&aux.fr, &basis.f, 0, ny, m, &mut ynode[2]);
+        synth_sized(&st.f, &basis.f, 1, ny, m, &mut ynode[3]);
+        synth(&aux.xpsi, &basis.s, 0, ny, &mut ynode[4]);
+        synth_sized(&aux.xf, &basis.f, 0, ny, m, &mut ynode[5]);
+        synth_sized(&aux.b, &basis.b, 0, ny, m, &mut ynode[6]);
+        synth(&aux.bb, &basis.s, 0, ny, &mut ynode[7]);
+        synth_sized(&aux.b, &basis.b, 1, ny, m, &mut ynode[8]);
+        aux.speed.clear();
+        aux.speed.resize(m, 0.0);
+        for i in 1..m {
+            aux.speed[i] = -ynode[7][i * ny..(i + 1) * ny]
+                .iter()
+                .cloned()
+                .fold(f64::NEG_INFINITY, f64::max);
+        }
+        src.clear();
+        src.resize(m * ny, 0.0);
+        modes.clear();
+        modes.resize(m * ny, 0.0);
+        for i in 0..m {
+            for j in 0..ny {
+                let k = i * ny + j;
+                let s = 1.0 - basis.y[j] * basis.y[j];
+                let adv = ynode[7][k] + aux.speed[i];
+                let tw = s * ynode[6][k];
+                src[k] = ynode[4][k] + adv * ynode[0][k] + tw * ynode[1][k];
+                modes[k] = ynode[5][k] + adv * ynode[2][k] + tw * ynode[3][k];
+            }
+        }
+        project(src, &basis.s, ny, &mut out.psi);
+        project(modes, &basis.f, ny, &mut out.f);
+        out.r.clear();
+        out.r.extend_from_slice(&aux.speed);
+
+        // Hawking compactness, 1 - e^{-gam} (2 B + (2 r / n) div_y (S b))
+        synth(&aux.gam, &basis.s, 0, ny, &mut ynode[2]);
+        aux.comp.clear();
+        aux.comp.resize(m, 0.0);
+        aux.comp_max.clear();
+        aux.comp_max.resize(m, 0.0);
+        for i in 0..m {
+            let mut avg = 0.0;
+            let mut top = f64::NEG_INFINITY;
+            for j in 0..ny {
+                let k = i * ny + j;
+                let y = basis.y[j];
+                let div = (1.0 - y * y) * ynode[8][k] - n * y * ynode[6][k];
+                let c = 1.0 - (-ynode[2][k]).exp() * (2.0 * ynode[7][k] + 2.0 * st.r[i] / n * div);
+                avg += basis.w[j] * c;
+                top = top.max(c);
+            }
+            aux.comp[i] = avg;
+            aux.comp_max[i] = top;
+        }
+
+        // dissipation
+        if ko > 0.0 && m > 8 {
+            dissipate(&st.r, &st.psi, nl, ko, &mut out.psi);
+            dissipate(&st.r, &st.f, nf, ko, &mut out.f);
+        }
+        // the angular filter near the center: only l <= max(2, 2 i - 2) at node i
+        filter(&basis.s, &mut out.psi, near);
+        filter(&basis.f, &mut out.f, near);
+        // the center
+        for k in 0..nl {
+            out.psi[k] = if k == 0 {
+                aux.xpsi[0] + aux.bb[0] * aux.psir[0]
+            } else {
+                0.0
+            };
+        }
+        for k in 0..nf {
+            out.f[k] = 0.0;
+        }
+    }
+}
+
+fn synth_sized(modes: &[f64], set: &Set, d: usize, ny: usize, rows: usize, out: &mut Vec<f64>) {
+    if set.len == 0 {
+        out.clear();
+        out.resize(rows * ny, 0.0);
+    } else {
+        synth(modes, set, d, ny, out);
+    }
+}
+
+pub fn filter(set: &Set, v: &mut [f64], (a, b): (usize, usize)) {
+    let nm = set.len;
+    if nm == 0 {
+        return;
+    }
+    for (i, row) in v.chunks_exact_mut(nm).enumerate().skip(1) {
+        let lmax = (a * i).saturating_sub(b).max(2);
+        for (k, x) in row.iter_mut().enumerate() {
+            if set.l0 + 2 * k > lmax {
+                *x = 0.0;
+            }
+        }
+    }
+}
+
+fn dissipate(r: &[f64], u: &[f64], nm: usize, eps: f64, du: &mut [f64]) {
+    const C: [f64; 7] = [1.0, -6.0, 15.0, -20.0, 15.0, -6.0, 1.0];
+    let m = r.len();
+    for i in 1..m {
+        let s = i.saturating_sub(3).min(m - 7);
+        let h = if i + 1 < m {
+            0.5 * (r[i + 1] - r[i - 1])
+        } else {
+            r[i] - r[i - 1]
+        };
+        for k in 0..nm {
+            let mut d = 0.0;
+            for j in 0..7 {
+                d += C[j] * u[(s + j) * nm + k];
+            }
+            du[i * nm + k] += eps * d / (64.0 * h);
+        }
+    }
+}
+
+/// One classical Runge-Kutta step; `first` holds the rates at the start and `aux` the cone there.
+pub struct Stepper {
+    k: [Rates; 4],
+    tmp: State,
+    scratch: Aux,
+}
+
+impl Stepper {
+    pub fn new() -> Self {
+        Stepper {
+            k: std::array::from_fn(|_| Rates::new()),
+            tmp: State::default(),
+            scratch: Aux::default(),
+        }
+    }
+
+    pub fn step(
+        &mut self,
+        cone: &mut Cone,
+        st: &mut State,
+        dt: f64,
+        forcing: Option<&dyn Forcing>,
+        aux: &mut Aux,
+    ) {
+        cone.eval(st, forcing, aux, &mut self.k[0]);
+        for s in 1..4 {
+            let c = if s == 3 { dt } else { 0.5 * dt };
+            self.tmp.u = st.u + c;
+            advance(st, &self.k[s - 1], c, &mut self.tmp);
+            let (_, rest) = self.k.split_at_mut(s);
+            cone.eval(&self.tmp, forcing, &mut self.scratch, &mut rest[0]);
+        }
+        let w = [dt / 6.0, dt / 3.0, dt / 3.0, dt / 6.0];
+        for (s, k) in self.k.iter().enumerate() {
+            add(&mut st.r, &k.r, w[s]);
+            add(&mut st.psi, &k.psi, w[s]);
+            add(&mut st.f, &k.f, w[s]);
+        }
+        st.u += dt;
+        filter(&cone.basis.s, &mut st.psi, cone.lmax);
+        filter(&cone.basis.f, &mut st.f, cone.lmax);
+    }
+}
+
+impl Default for Stepper {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn add(x: &mut [f64], k: &[f64], w: f64) {
+    for (a, b) in x.iter_mut().zip(k) {
+        *a += w * b;
+    }
+}
+
+fn advance(st: &State, k: &Rates, c: f64, out: &mut State) {
+    let go = |x: &[f64], d: &[f64], o: &mut Vec<f64>| {
+        o.clear();
+        o.extend(x.iter().zip(d).map(|(a, b)| a + c * b));
+    };
+    go(&st.r, &k.r, &mut out.r);
+    go(&st.psi, &k.psi, &mut out.psi);
+    go(&st.f, &k.f, &mut out.f);
+}
