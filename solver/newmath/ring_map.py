@@ -565,7 +565,7 @@ def cmd_beyond():
         z = np.array([r["x"], r["y"]])
         if not done or done[-1][0] != D:
             done.append((D, z))
-        rr = row(bg, 200, 0.0, r); rr["gauge"] = "polar-rational"; rings.append(rr); show(bg, 200, 0.0, r)
+        rr = row(bg, 200, 0.0, r); rr[FIELDS.index("gauge")] = "polar-rational"; rings.append(rr); show(bg, 200, 0.0, r)
         path = []; half(bg, z, 0.0, 200, path); T = bg.Delta / 2; best, gap, near_axis = None, [], []
         for t, x, _ in path[::4]:
             pts = bg.singular(t)
@@ -691,7 +691,7 @@ def cmd_above():
         bg = load(path); r = newton(bg, z, 0.0, 200)
         if r is None:
             print(f"solution {sol} D {D:g} terms {terms}: no ring from {z}", flush=True); return None
-        show(bg, 200, 0.0, r); rr = row(bg, 200, 0.0, r); rr["solution"] = sol; write_one(rr)
+        show(bg, 200, 0.0, r); rr = dict(zip(FIELDS, row(bg, 200, 0.0, r))); rr["solution"] = sol; write_one(rr)
         return np.array([r["x"], r["y"]]), r["trace"]
 
     def write_one(rr):
