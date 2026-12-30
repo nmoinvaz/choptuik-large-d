@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""turns_collapse.py: how far light turns in collapses near the threshold, against the echoing solution (notes/LIGHT_TURNS_COLLAPSE.md).
+
+Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray flow of light_rays_check.py.
+
+    turns_collapse.py echo BG.npz.. --out=CSV [--halves=12] [--rand=2000] [--naim=241] [--mutate=twice]
+        the most a ray turns inside the light cone x = 1 of a stored solution 1 (BG.npz are the samples of `light_rays.py sample`).
+        Counting: the angle of the position about the center, summed over the steps of the ray (arctan2 of the cross and the dot
+        product of successive positions), from the start to the first step with x >= 1, or to the end of `--halves` half echoes.
+        Starts: x = 0.995 at every aim from 1e-6 to pi/2 off the inward direction and every phase of two echoes, refined seven times
+        around the largest (`light_rays_check.py turns`), and `--rand` random starts at x 0.01 to 0.995 in any direction and phase.
+        Units pi; a straight line is 1.  Below D 3.4627 the rings keep a ray in: the value is then a lower bound (LOWER, exit 0).
+        A state that is in light_rays_turns.csv must match 2 x its level_7 to 5e-3 (that table searched 121 aims in the first level; --naim=121 reproduces it) (FAIL otherwise).
+    turns_collapse.py flat [--mutate=twice]     control: in flat space no ray turns by more than pi; exit 1 when one does.  `echo` runs it first.
+        --mutate=twice adds every step's angle twice (a ray counted twice) and must exit 1
+"""
+import csv
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
+ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
+MUT = KW.get("mutate")
+assert MUT in (None, "twice"), MUT
+
+_argv = sys.argv
+sys.argv = sys.argv[:1]
+sys.path.insert(0, HERE)
+import light_rays_check as LRC  # noqa: E402
+
+sys.argv = _argv
+
+
+def turned(b, x0, th, t, steps=100, halves=12, dup=False):
+    """angle / pi turned about the center from the start to the first x >= 1 (or to `halves` half echoes), and whether the ray was still
+    inside at the end; x0, th, t arrays.  dup counts every step's angle twice (the control)"""
+    X = np.stack([x0, 0 * x0])
+    p = np.stack([np.cos(th) * b["a"].ev(x0, t % (2 * b["T"])), np.sin(th)])
+    i = np.arange(x0.size)
+    angle = np.zeros(x0.size)
+    inside = np.zeros(x0.size, bool)
+    dt = b["T"] / steps
+    for _ in range(halves * steps):
+        k1 = LRC.flow(b, t, X, p)
+        k2 = LRC.flow(b, t + dt / 2, X + dt / 2 * k1[0], p + dt / 2 * k1[1])
+        k3 = LRC.flow(b, t + dt / 2, X + dt / 2 * k2[0], p + dt / 2 * k2[1])
+        k4 = LRC.flow(b, t + dt, X + dt * k3[0], p + dt * k3[1])
+        Y = X + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
+        p = p + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+        p = p / np.sqrt((p ** 2).sum(0))
+        t = t + dt
+        step = np.arctan2(X[0] * Y[1] - X[1] * Y[0], (X * Y).sum(0))
+        angle[i] += (2 if dup else 1) * step
+        r = np.sqrt((Y ** 2).sum(0))
+        ok = (r < 1) & ((r > b["lo"] + 1e-3) | (b["lo"] == 0))
+        X, p, t, i = Y[:, ok], p[:, ok], t[ok], i[ok]
+        if not i.size:
+            break
+    inside[i] = True
+    return np.abs(angle) / np.pi, inside
+
+
+def echo_one(name, halves, nrand, dup=False, naim=241):
+    b = LRC.background(name)
+    lo, hi, tc, tw = np.log(1e-6), np.log(np.pi / 2), b["T"], b["T"]
+    nph, top = 24, []
+    for lev in range(7):
+        q, t = (v.ravel() for v in np.meshgrid(np.linspace(lo, hi, naim), np.linspace(tc - tw, tc + tw, nph)))
+        th = np.pi - np.exp(q)
+        v, ins = turned(b, np.full(q.size, 0.995), th, t, halves=halves, dup=dup)
+        j = int(np.argmax(v))
+        top.append(float(v[j]))
+        w = (hi - lo) / 20
+        lo, hi, tc, tw = max(np.log(1e-6), q[j] - w), min(np.log(np.pi / 2), q[j] + w), t[j], tw / 4
+        naim, nph = 61, 12
+    fine, fins = turned(b, np.array([0.995]), np.array([th[j]]), np.array([t[j]]), steps=400, halves=halves, dup=dup)
+    g = np.random.default_rng(7)
+    x0 = g.uniform(0.01, 0.995, nrand)
+    thr = np.pi * g.random(nrand) * g.choice([-1, 1], nrand) % (2 * np.pi)
+    vr, _ = turned(b, x0, thr, 2 * b["T"] * g.random(nrand), halves=halves, dup=dup)
+    return dict(D=b["D"], top=top, fine=float(fine[0]), alive=bool(fins[0]), randmax=float(vr.max()), aim=float(np.pi - th[j]),
+                phase=float((t[j] / (2 * b["T"])) % 1))
+
+
+def stored_levels():
+    """most turning of the states of light_rays_turns.csv (its units are turns of 2 pi), by state name"""
+    with open(os.path.join(HERE, "light_rays_turns.csv")) as h:
+        return {r["state"]: float(r["level_7"]) for r in csv.DictReader(h)}
+
+
+STORED = stored_levels()
+
+
+def cmd_echo():
+    halves, nrand, rows, bad = int(KW.get("halves", 12)), int(KW.get("rand", 2000)), [], cmd_flat()
+    for name in ARGS[1:]:
+        r = echo_one(name, halves, nrand, dup=MUT == "twice", naim=int(KW.get("naim", 241)))
+        lev = r["top"]
+        stem = os.path.basename(name)[:-4]
+        flag = lev[-1] - lev[-3] > 0.02 or abs(r["fine"] - lev[-1]) > 0.02 or r["randmax"] > lev[-1] + 0.02
+        unbounded = flag and (r["alive"] or r["randmax"] > lev[-1] + 0.02)
+        ref = STORED.get(stem)
+        refbad = ref is not None and abs(lev[-1] - 2 * ref) > 5e-3 * 2 * ref
+        flag = (flag and not unbounded) or refbad
+        bad |= flag
+        print(f"{'FAIL' if flag else 'LOWER' if unbounded else 'ok  '} {stem}: D {r['D']:g} most turning {lev[-1]:.4f} pi (levels {' '.join(f'{v:.3f}' for v in lev)}; quarter step "
+              f"{r['fine']:.4f}; random starts {r['randmax']:.4f}; still inside after {halves} half echoes: {r['alive']})"
+              + (f"; stored table 2 x {ref:.4f} = {2 * ref:.4f}" if ref is not None else "") + ("; no bound, a lower bound" if unbounded else ""))
+        rows.append([stem, f"{r['D']:g}", halves, 'lower bound' if unbounded else 'bound', *(f"{v:.4f}" for v in lev), f"{r['fine']:.4f}", f"{r['randmax']:.4f}", int(r["alive"]), f"{r['aim']:.6f}", f"{r['phase']:.4f}"])
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            w.writerow(["state", "D", "halves", "kind"] + [f"level_{k}" for k in range(1, 8)] + ["fine_step", "random_starts", "alive_at_end", "aim_rad", "phase"])
+            w.writerows(rows)
+    return bad
+
+
+def cmd_flat():
+    b = LRC.flat()
+    g = np.random.default_rng(3)
+    n = 4000
+    x0, th, t = g.uniform(0.01, 0.995, n), 2 * np.pi * g.random(n), g.random(n)
+    v, _ = turned(b, x0, th, t, halves=12, dup=MUT == "twice")
+    top = float(v.max())
+    bad = top > 1 + 1e-6
+    print(f"{'FAIL' if bad else 'ok  '} flat space: the most any of {n} rays turns is {top:.6f} pi (bar 1)")
+    return bad
+
+
+if __name__ == "__main__":
+    cmds = {"echo": cmd_echo, "flat": cmd_flat}
+    if not ARGS or ARGS[0] not in cmds:
+        sys.exit(__doc__)
+    sys.exit(1 if cmds[ARGS[0]]() else 0)
