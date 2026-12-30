@@ -36,6 +36,15 @@ jobs:
           set +e; python proof_status_lint.py --selftest; rc=$?; set -e
           test $rc -eq 1
 
+      # The words of TERMS.md that stay out of the README, the papers and their graphs.
+      - name: Terms
+        run: |
+          python check_terms.py
+          python check_terms.py --selftest
+          for m in readme paper graph; do
+            if python check_terms.py --mutate=$m; then echo "a banned word in a $m passed"; exit 1; fi
+          done
+
   csv_makers:
     name: CSV makers
     runs-on: ubuntu-latest

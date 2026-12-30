@@ -34,6 +34,7 @@ trap cleanup EXIT
 checks=(
   "check_links.py"
   "proof_status_lint.py"
+  "check_terms.py"
   "check_proof_table.py"
   "readme_bars.py"
   "solver/proof/check_la_sites.py"
