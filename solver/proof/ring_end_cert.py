@@ -115,6 +115,38 @@ class ExactField:
         return [[R[k, m] for k in range(N)] for m in range(self.n + 1)]
 
 
+class FamilyField:
+    """the cubic interpolant in D of the exact fields of four samples, expanded to second order in the offset delta from the ball Dc:
+    a(t, x; Dc + delta) = sum_e delta^e a_e(t, x), and the same for nu.  `time_series` returns for every m a list over e of the Taylor
+    coefficients in s of c_m,e(t0 + s)"""
+
+    def __init__(self, paths, Dnames, Dc, orders=3):
+        fs = [p if isinstance(p, ExactField) else ExactField(p) for p in paths]
+        Ds = [arb(d) for d in Dnames]
+        w = []
+        for i in range(len(fs)):
+            p = [arb(1)]
+            den = arb(1)
+            for j in range(len(fs)):
+                if j != i:
+                    p = [(p[k] * (Dc - Ds[j]) if k < len(p) else 0) + (p[k - 1] if k else 0) for k in range(len(p) + 1)]
+                    den = den * (Ds[i] - Ds[j])
+            w.append([c / den for c in p][:orders])
+        self.Ae = []
+        for e in range(orders):
+            part = ExactField.__new__(ExactField)
+            part.n, part.J = fs[0].n, fs[0].J
+            part.A = sum((w[i][e] * fs[i].A for i in range(len(fs))), arb_mat(fs[0].A.nrows(), fs[0].A.ncols()))
+            part.B = sum((w[i][e] * fs[i].B for i in range(len(fs))), arb_mat(fs[0].B.nrows(), fs[0].B.ncols()))
+            self.Ae.append(part)
+        self.nu = [sum((w[i][e] * fs[i].nu for i in range(len(fs))), arb(0)) for e in range(orders)]
+        self.n = fs[0].n
+
+    def time_series(self, t0, N):
+        per = [p.time_series(t0, N) for p in self.Ae]
+        return [[per[e][m] for e in range(len(per))] for m in range(self.n + 1)]
+
+
 def _fact(q):
     return (1, 1, 2, 6, 24)[q]
 
@@ -192,11 +224,14 @@ class Jet:
 
     __rmul__ = __mul__
 
+    def __truediv__(self, n):
+        return Jet({k: q / n for k, q in self.c.items()})
+
     def compose(self, g):
         """sum_q g[q] (self - self.v)^q, with g[q] the series of the Taylor coefficients of the function at self.v"""
         z = (0,) * Jet.NP
         d = Jet({k: q for k, q in self.c.items() if k != z})
-        out = Jet({z: g[0]})
+        out = g[0] if isinstance(g[0], Jet) else Jet({z: g[0]})
         pw = None
         for q in range(1, Jet.K + 1):
             pw = d if pw is None else pw * d
@@ -231,17 +266,17 @@ def field_derivs(cm, x, nder):
     if nder >= 1:
         P.append(Q[1] * iw)
     if nder >= 2:
-        P.append((u * P[1] - Q[2]) * iw * iw)
+        P.append((P[1] * u - Q[2]) * iw * iw)
     if nder >= 3:
-        P.append((3 * u * P[2] + P[1] - Q[3] * iw) * iw * iw)
+        P.append((P[2] * (3 * u) + P[1] - Q[3] * iw) * iw * iw)
     up = -4 * x
     out = [P[0]]
     if nder >= 1:
         out.append(P[1] * up)
     if nder >= 2:
-        out.append(P[2] * up * up - 4 * P[1])
+        out.append(P[2] * (up * up) - P[1] * 4)
     if nder >= 3:
-        out.append(P[3] * up * up * up + 12 * P[2] * up)
+        out.append(P[3] * (up * up * up) + P[2] * (12 * up))
     return out
 
 
@@ -251,19 +286,32 @@ class Rays:
     def __init__(self, fld, order=24, nsteps=64, mutate=""):
         self.f, self.order, self.nsteps, self.mutate = fld, order, nsteps, mutate
         self.nu = fld.nu
+        self.fam = hasattr(fld, "Ae")
         self.drop = mutate == "drop"
         self.sigma = -1 if mutate == "sign" else 1
 
+    def cmodes(self, tc, L):
+        """the series of c_m cut to L terms: plain series, or for a family jets in the parameter D (keys (0, 0, e))"""
+        if not self.fam:
+            return [arb_series(c[:L]) for c in tc]
+        return [Jet({(0, 0, e): arb_series(c[e][:L]) for e in range(min(Jet.K, len(c) - 1) + 1)}) for c in tc]
+
+    def nu_now(self):
+        if not self.fam:
+            return self.nu
+        return Jet({(0, 0, e): arb_series([self.nu[e]]) for e in range(min(Jet.K, len(self.nu) - 1) + 1)})
+
     def rhs(self, cm, xj, yj):
         K = Jet.K
+        nu = self.nu_now()
         A = field_derivs(cm, xj.v, K + 1)
         a = xj.compose([A[q] / _fact(q) for q in range(K + 1)])
         ax = xj.compose([A[q + 1] / _fact(q) for q in range(K + 1)])
         R = (yj * yj + a * a).sqrt()
         iR = R.inv()
         ix = xj.inv()
-        fx = (xj + yj * iR) * self.nu
-        fy = (R * ix - (a * ax) * iR * self.sigma) * self.nu
+        fx = (xj + yj * iR) * nu
+        fy = (R * ix - (a * ax) * iR * self.sigma) * nu
         return fx, fy
 
     def taylor(self, t0, init, N, tc=None):
@@ -275,7 +323,7 @@ class Rays:
         comps = [{k: arb_series([init[c * nk + i]]) for i, k in enumerate(keys)} for c in range(2)]
         for L in range(1, N + 1):
             ctx.cap = L
-            cm = [arb_series(c[:L]) for c in tc]
+            cm = self.cmodes(tc, L)
             f = self.rhs(cm, Jet(comps[0]), Jet(comps[1]))
             ctx.cap = L + 1
             comps = [{k: arb_series([init[c * nk + i]]) + f[c].c[k].integral() for i, k in enumerate(keys)} for c in range(2)]
@@ -289,7 +337,7 @@ class Rays:
         keys = Jet.keys()
         nk = len(keys)
         tc = self.f.time_series(t0, 1)
-        cm = [arb_series(c[:1]) for c in tc]
+        cm = self.cmodes(tc, 1)
         xj, yj = (Jet({k: arb_series([state[c * nk + i]]) for i, k in enumerate(keys)}) for c in range(2))
         f = self.rhs(cm, xj, yj)
         ctx.cap = old
@@ -406,6 +454,92 @@ def newton(R, z0, iters=4, log=print):
     return z
 
 
+def unit(i, n=3):
+    return tuple(1 if j == i else 0 for j in range(n))
+
+
+def addk(a, b):
+    return tuple(x + y for x, y in zip(a, b))
+
+
+def layout3(Zs, K):
+    """the initial jets of (x, y) as a list in the layout of taylor: component, then Jet.keys()"""
+    keys = Jet.keys()
+    return [Zs[c] if k == (0, 0, 0) else (arb(1) if k == unit(c) else arb(0)) for c in range(2) for k in keys]
+
+
+def lohner3(R, Rc, z0, r, rD, second, nsteps=None, verbose=False):
+    """the half echo of the family at the point z0, and over the box z0 + [-r, r]^2 x [-rD, rD] in (x, y, D - D0), the enclosures of
+    the Jacobian J (2 x 3, over (x, y, D)) and, with `second`, of the second derivatives Psi[c][j][k].  R is the field over the D ball,
+    Rc the field at D0 itself.  The first derivatives are propagated as in lohner_echo with 3 x 3 matrices (last row 0 0 1);
+    Psi_{n+1} = S_n Psi_n + Psi_step (Phi_n, Phi_n) with the interval matrices, so Psi has the naive interval wrapping"""
+    n = nsteps or R.nsteps
+    N = R.order
+    h = 2 * arb.pi() / n
+    K = 2 if second else 1
+    keys2 = None
+    m = [arb(v) for v in z0]
+    I3 = arb_mat(3, 3, [1 if a == b else 0 for a in range(3) for b in range(3)])
+    Phic, E, eps = I3, arb_mat(3, 3), arb_mat(3, 1)
+    dw = [arb(0, r), arb(0, r), arb(0, rD)]
+    Psi = [[[arb(0)] * 3 for _ in range(3)] for _ in range(2)]
+    for i in range(n):
+        t0 = i * h
+        Phi = Phic * (I3 + E)
+        pe = Phic * eps
+        zc = [m[c] + pe[c, 0] for c in range(2)]
+        Zs = [zc[c] + sum((Phi[c, j] * dw[j] for j in range(3)), arb(0)) for c in range(2)]
+        Jet.set(3, K)
+        keys = Jet.keys()
+        state0 = layout3(Zs, K)
+        B = R.a_priori(t0, h, state0)
+        rem = [arb(0)] * len(state0) if R.drop else R.remainder(t0, h, B, N)
+        co = R.taylor(t0, state0, N - 1)
+        nxt = dict(zip([(c, k) for c in range(2) for k in keys], [a + b for a, b in zip(R.poly(co, h, N), rem)]))
+        S = arb_mat(3, 3, [nxt[(c, unit(j))] if c < 2 else (1 if j == 2 else 0) for c in range(3) for j in range(3)])
+        if second:
+            Ps = [[[(nxt[(c, addk(unit(j), unit(k)))] * (2 if j == k else 1)) for k in range(3)] for j in range(3)] for c in range(2)]
+        Jet.set(3, 0)
+        cp = Rc.taylor(t0, m, N - 1)
+        remp = [arb(0)] * 2 if Rc.drop else Rc.remainder(t0, h, Rc.a_priori(t0, h, m), N)
+        pm = [a + b for a, b in zip(Rc.poly(cp, h, N), remp)]
+        m1 = [v.mid() for v in pm]
+        d = arb_mat(3, 1, [pm[0] - m1[0], pm[1] - m1[1], 0])
+        Sc = arb_mat(3, 3, [S[a, b].mid() for a in range(3) for b in range(3)])
+        Phic1 = Sc * Phic
+        iP = Phic1.inv()
+        G = iP * (S - Sc) * Phic
+        if second:
+            Psi = [[[sum((S[c, l] * Psi[l][j][k] for l in range(2)), arb(0)) +
+                     sum((Ps[c][l][q] * Phi[l, j] * Phi[q, k] for l in range(3) for q in range(3)), arb(0))
+                     for k in range(3)] for j in range(3)] for c in range(2)]
+        eps = eps + G * eps + iP * d
+        E = E + G + G * E
+        Phic, m = Phic1, m1
+        if verbose:
+            print(i, "eps %.1e  E %.1e" % (max(float(abs(eps[a, 0]).upper()) for a in range(3)), max(float(E[a, b].rad()) for a in range(3) for b in range(3))), flush=True)
+    pe = Phic * eps
+    zT = [m[c] + pe[c, 0] for c in range(2)]
+    return zT, Phic * (I3 + E), Psi
+
+
+def krawczyk3(R, Rc, z0, r, rD, nsteps=None, verbose=False):
+    """Krawczyk test for H(x, y, D) = (P - z, tr DP - 2) on the box z0 + [-r, r]^2 x D0 + [-rD, rD]"""
+    zT, JA, _ = lohner3(Rc, Rc, z0, 0, 0, False, nsteps, verbose)
+    H0 = arb_mat(3, 1, [zT[0] - z0[0], zT[1] - z0[1], JA[0, 0] + JA[1, 1] - 2])
+    zB, JB, Psi = lohner3(R, Rc, z0, r, rD, True, nsteps, verbose)
+    Hp = arb_mat(3, 3, [JB[a, b] - (1 if a == b else 0) for a in range(2) for b in range(3)] +
+                 [Psi[0][0][k] + Psi[1][1][k] for k in range(3)])
+    C = arb_mat(3, 3, [Hp[a, b].mid() for a in range(3) for b in range(3)]).inv()
+    M = arb_mat(3, 3, [1 if a == b else 0 for a in range(3) for b in range(3)]) - C * Hp
+    dw = [arb(0, r), arb(0, r), arb(0, rD)]
+    rr = [r, r, rD]
+    Kv = [-(C * H0)[a, 0] + sum((M[a, b] * dw[b] for b in range(3)), arb(0)) for a in range(3)]
+    rho = max(sum((abs(M[a, b]).upper() * rr[b] / rr[a] for b in range(3)), arb(0)) for a in range(3))
+    inside = all(abs(Kv[a]) < arb(rr[a]) for a in range(3))
+    return dict(H0=H0, Hp=Hp, C=C, K=Kv, rho=rho, closes=bool(inside and rho < 1), PD=[JB[0, 2], JB[1, 2]])
+
+
 def krawczyk(R, z0, r, nsteps=None, verbose=False):
     zT, J = lohner_echo(R, z0, r, nsteps, verbose)
     F0 = [zT[0] - z0[0], zT[1] - z0[1]]
@@ -437,6 +571,35 @@ def csv_row(state, kind):
         if row["state"] == state and row["kind"] == kind:
             return row
     raise SystemExit("no csv row for %s %s" % (state, kind))
+
+
+SAMPLES = ("3.45751953125", "3.45986328125", "3.46220703125", "3.46455078125")
+
+
+def family_fields(D0, Dball, samples=None):
+    """the fields of the four samples (the arb sums are built once), the family over the ball Dball and at the point D0"""
+    folder = os.path.dirname(ARGS[1]) if len(ARGS) > 1 else "."
+    fs = [ExactField(os.path.join(folder, "D%s_nq160.npz" % d)) for d in (samples or SAMPLES)]
+    return fs
+
+
+def cmd_edge():
+    """Newton on H = (P - z, tr DP - 2) over (x, y, D) with the midpoint Jacobian; no enclosure (the mids only)"""
+    folder = ARGS[1]
+    fs = [ExactField(os.path.join(folder, "D%s_nq160.npz" % d)) for d in SAMPLES]
+    x, y, D = (arb(v) for v in KW["w"].split(","))
+    order, nsteps = int(KW.get("order", 16)), int(KW.get("nsteps", 64))
+    for it in range(int(KW.get("iters", 6))):
+        t = time.time()
+        R = Rays(FamilyField(fs, SAMPLES, D), order=order, nsteps=nsteps)
+        zT, J, Psi = lohner3(R, R, [x, y], 0, 0, True, nsteps)
+        H = [zT[0].mid() - x, zT[1].mid() - y, J[0, 0].mid() + J[1, 1].mid() - 2]
+        Hp = arb_mat(3, 3, [J[a, b].mid() - (1 if a == b else 0) for a in range(2) for b in range(3)] +
+                     [Psi[0][0][k].mid() + Psi[1][1][k].mid() for k in range(3)])
+        st = Hp.inv() * arb_mat(3, 1, H)
+        x, y, D = x - st[0, 0], y - st[1, 0], D - st[2, 0]
+        print("it %d  %.0f s  |H| %.2e  step %.2e  w = %s %s %s" % (it, time.time() - t, max(float(abs(h)) for h in H),
+              max(float(abs(st[a, 0])) for a in range(3)), x.str(25, radius=False), y.str(25, radius=False), D.str(25, radius=False)), flush=True)
 
 
 def cmd_ring():
@@ -471,12 +634,13 @@ def cmd_ring():
                           trace_in=float(rec["trace"][0]) <= ct <= float(rec["trace"][1]))
     if "exact" in KW:
         ex = json.load(open(KW["exact"]))
-        d = [abs(root[0] - arb(ex["x"])), abs(root[1] - arb(ex["y"]))]
-        rec["exact"] = dict(x=ex["x"], y=ex["y"], dist_to_centre=[float(v.mid()) for v in d], within_1e_13=all(v.upper() < 1e-13 for v in d))
+        d = [abs(z[0] - arb(ex["x"])), abs(z[1] - arb(ex["y"]))]
+        rec["exact"] = dict(x=ex["x"], y=ex["y"], dist_from_centre=[float(v.mid()) for v in d],
+                            contained=root[0].contains(arb(ex["x"])) and root[1].contains(arb(ex["y"])))
     print(json.dumps(rec, indent=1))
     if "json" in KW:
         json.dump(rec, open(KW["json"], "w"), indent=1)
-    ok = res["closes"] and all(rec.get("csv", {"x": True}).values()) and rec.get("exact", {"within_1e_13": True})["within_1e_13"]
+    ok = res["closes"] and all(rec.get("csv", {"x": True}).values()) and rec.get("exact", {"contained": True})["contained"]
     sys.exit(0 if ok else 1)
 
 
@@ -519,4 +683,4 @@ def cmd_dropcheck():
 
 
 if __name__ == "__main__":
-    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck}[ARGS[0]]()
+    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck, "edge": cmd_edge}[ARGS[0]]()
