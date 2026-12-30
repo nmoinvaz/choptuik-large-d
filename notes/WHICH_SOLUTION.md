@@ -124,6 +124,11 @@ does not move solution 2's data onto solution 1 within 5 half echoes. The same e
 same four peaks to 3 digits, so the tuning adds nothing here either. The forecast of 6 to 8 peaks on 2.9026 failed (4);
 see `forecast.md` in the raw folder.
 
+The solution 2 rows were aimed with solution 1's q (.30283), not solution 2's (exp(−2.90256/2) = .2342): `common` takes
+`--q` from the command line, whose default is .30283, and `scripts/s2fix.sh` does not pass it. The u* of their cones is
+therefore off by about 13 % of the last common gap, and none of these rows was run again with .2342. Read them with that
+in mind.
+
 ## 5. Step 5: a plain pulse
 
 `plain_pulse.py` writes a Gaussian shell (r0 .2, width .07, amplitude p = the strength), with no solution in it.
