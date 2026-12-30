@@ -15,7 +15,7 @@ of max_r (1 - g) (the program's omg_max column). On an echoing solution every sw
            arbitrary phase; the stretch after the last zero counts only when the run ended in a black hole, with its
            peak up to the last step)
     too_few      m < NMIN (4), no decision
-    plateau      the first k with |ln(P_k / P_k-1)| <= EPS (EPS = ln 1.06); without one the run has not echoed, no
+    plateau      the first k with |ln(P_k / P_k-1)| <= EPS (EPS = ln F, so a steady drift never passes as a plateau and then as a departure); without one the run has not echoed, no
                  decision (no_plateau)
     departure    the first swing j > k with |ln(P_j / P_j-1)| > ln F (F = 1.05); higher: collapse, lower: fade
     none         no departure in the series, no decision (the run is continued while the run can be)
@@ -32,7 +32,7 @@ import near_null as nn
 
 NMIN = 4
 FACTOR = 1.05
-EPS_PLATEAU = float(np.log(1.06))
+EPS_PLATEAU = float(np.log(FACTOR))
 NPLAT = 1
 STAGES = (12, 20, 32, 48)
 
@@ -80,6 +80,8 @@ def first_departure(peaks, factor=FACTOR, eps=EPS_PLATEAU, nmin=NMIN, nplat=NPLA
     lr = np.diff(np.log(np.asarray(peaks)))
     if mutate == "factor":
         factor = 1.0
+    if mutate == "wide":
+        eps = float(np.log(1.06))
     k0 = None
     for k in range(nplat - 1, len(lr)):
         if all(abs(x) <= eps for x in lr[k - nplat + 1:k + 1]):
@@ -210,13 +212,14 @@ def factors_main(args):
         groups.setdefault((r["spec"], r["N"]), []).append(r)
     for (spec, N), rs in groups.items():
         for F in (1.03, 1.05, 1.1, 1.25):
-            for eps in (0.01, 0.02, 0.03, 0.06, 0.1):
+            for eps in (0.02, 0.05, 0.06):
                 for nplat in (1, 2):
                     for r in rs:
                         r["side"] = first_departure(r["peaks"], F, np.log(1 + eps), nplat=nplat)["side"]
                     es = edges_of(rs)
-                    print("%s N %d F %.2f eps %.3f nplat %d edges %s" % (
-                        spec, N, F, eps, nplat, ["%.10g..%.10g" % (a, b) for a, b, _, _ in es]))
+                    print("%s N %d F %.2f eps %.3f nplat %d undecided %d of %d edges %s" % (
+                        spec, N, F, eps, nplat, sum(r["side"] is None for r in rs), len(rs),
+                        ["%.10g..%.10g" % (a, b) for a, b, _, _ in es]))
 
 
 def rerun_main(args):
@@ -319,6 +322,13 @@ def selftest(mutate=None):
     check("T5: too few swings gives no side", first_departure([0.05, 0.05, 0.05])["side"] is None)
     check("T5: no plateau gives no side", first_departure([0.05, 0.06, 0.05, 0.06, 0.05, 0.06])["side"] is None)
     check("T5: a flat series gives no side", first_departure([0.05] * 12)["side"] is None)
+    for g in (1.045, 1.055, 1.5):
+        drift = [0.05 * g ** k for k in range(12)]
+        r = first_departure(drift, mutate=mutate)
+        print("    steady drift %.3f per swing: side %s, why %s" % (g, r["side"], r.get("why")))
+        check("T6: a steady drift of %.1f %% per swing is no echo and no side" % (100 * (g - 1)), r["side"] is None)
+        r = first_departure(drift[::-1], mutate=mutate)
+        check("T6: the same drift downward is no side (%.1f %%)" % (100 * (g - 1)), r["side"] is None)
     return ok
 
 
