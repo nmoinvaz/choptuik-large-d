@@ -19,6 +19,11 @@ one upper block diagonal, so multidouble's `HessenbergCLu` factors A + λ with i
 shift-invert (`scipy`) or from the list of the D before, and Newton on the eigenpair has a double-double residual; the
 residual of every listed root is below 10⁻²³. The window is Re λ > −0.1, |Im λ| ≤ 1.05ω; λ and λ + 2iω are one mode.
 
+The block is built with the fast sums of multidouble's `dd_matmul`; `--product=exact` rounds each sum once instead, and
+`check` holds the two against each other. A `spectrum` worker holds one factorization at a time, 16 N² bytes (4.6 GB at
+N = 16884), next to its own arrays. On macOS the workers start with `MallocLargeCache=0`: without it a process keeps the
+memory it frees, and its size grows with each factorization.
+
 The winding of det(A + λ) round the rectangle is the number of roots inside. The phase of det turns by about +61 rad per
 unit of Re λ here (from the far eigenvalues), so a step of 0.25 turns it by 15 rad. A sampler that halves on the wrapped
 step aliased and gave −7 against 11. The sampler now unwraps each step by the slope of the earlier steps, opens each

@@ -7,13 +7,16 @@ series (a Toeplitz matrix in the harmonics, lower triangular in the powers), a b
 A.  A has the symmetry A R = R A (R x)_mu = conj(x_-mu), so the columns of the odd harmonics mu > 0 give the rest.  The columns of the power g are kept as the row block
 g of T = A^T, which is what multidouble's HessenbergCLu wants (nonzero from the block g - 1 on).
 
-    mode_finite_dd.py build STATE --J= --M= --out=DIR [--frac=0.85 | --s=] [--procs=N] [--chunk=8]       A of the block, as DIR/T_<g>.npy and DIR/meta.json
+    mode_finite_dd.py build STATE --J= --M= --out=DIR [--frac=0.85 | --s=] [--procs=N] [--chunk=8] [--product=exact]
+                                                                                                         A of the block, as DIR/T_<g>.npy and DIR/meta.json
     mode_finite_dd.py check [STATE] [--J=--M=] [--mutate=term|f64]                                       A against mode_finite.py's float64 operator, a flint-exact one, the known vectors
     mode_finite_dd.py spectrum DIR [--list=FILE.json] [--shifts=re+imj,...] [--count=4] [--procs=N] [--walk=0.25,0.125] [--out=FILE.json]
                                                                                                          roots (Arnoldi shifts, Newton on the eigenpair, dd residual), known modes, winding
     mode_finite_dd.py winding DIR --spec=FILE.json --walk=0.5,0.25 [--procs=N]                           the winding, written into the spectrum file
     mode_finite_dd.py compare FILE.json --ref=re+imj,... [--tol=2e-3]                                    each reference rate against the nearest of the list, exit 1 when one is off
     mode_finite_dd.py csv FILE.json ... --out=data/mode_finite_dd.csv                                    the spectrum files as rows (solver/inner_conv/data/mode_finite_dd.csv)
+
+The build multiplies with dd_matmul's fast sums, about 32 digits of sum |a||b|; --product=exact rounds each sum once.  `check` holds the fast block against an exact one.
 """
 import hashlib
 import json
@@ -21,6 +24,7 @@ import os
 import sys
 import time
 from fractions import Fraction
+from importlib.metadata import version
 
 import numpy as np
 
@@ -32,6 +36,9 @@ from flint import acb, acb_poly, arb, ctx
 
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 BLOCK = 3800
+FAST = kw.get("product", "fast") == "fast"
+if kw.get("product", "fast") not in ("fast", "exact"):
+    raise SystemExit("--product is fast or exact")
 
 
 def say(*a):
@@ -103,8 +110,8 @@ def cmatmul(A, B):
     for m0 in range(0, m, BLOCK):
         sl = slice(m0, min(m, m0 + BLOCK))
         a = [np.ascontiguousarray(x[:, sl]) for x in A]; b = [np.ascontiguousarray(x[sl]) for x in B]
-        rr = md.dd_matmul(a[0], a[1], b[0], b[1]); ii = md.dd_matmul(a[2], a[3], b[2], b[3])
-        ri = md.dd_matmul(a[0], a[1], b[2], b[3]); ir = md.dd_matmul(a[2], a[3], b[0], b[1])
+        rr = md.dd_matmul(a[0], a[1], b[0], b[1], fast=FAST); ii = md.dd_matmul(a[2], a[3], b[2], b[3], fast=FAST)
+        ri = md.dd_matmul(a[0], a[1], b[2], b[3], fast=FAST); ir = md.dd_matmul(a[2], a[3], b[0], b[1], fast=FAST)
         re = md.sub(rr[0].ravel(), rr[1].ravel(), ii[0].ravel(), ii[1].ravel()); im = md.add(ri[0].ravel(), ri[1].ravel(), ir[0].ravel(), ir[1].ravel())
         part = [re[0].reshape(n, k), re[1].reshape(n, k), im[0].reshape(n, k), im[1].reshape(n, k)]
         out = part if out is None else cadd(out, part)
@@ -427,7 +434,7 @@ def build(path, J, M, folder, s=None, frac=0.85, procs=1, chunk=8, mutate=""):
     no = len(range(-M, M + 1, 2)); nb = 2 * no
     meta = dict(state=os.path.abspath(path), sha=hashlib.sha256(open(path, "rb").read()).hexdigest(), name=os.path.basename(path)[:-4], D=state_D(path), J=J, M=M, s=s, frac=frac,
                 rho=rho, omega=st.w, no=no, nb=nb, N=nb * (J + 1), mutate=mutate, radius=max(r[2] for r in res), build_seconds=time.time() - t0,
-                chunk_cpu_seconds=sum(r[1] for r in res))
+                chunk_cpu_seconds=sum(r[1] for r in res), product="fast" if FAST else "exact", multidouble=version("multidouble"))
     json.dump(meta, open(os.path.join(folder, "meta.json"), "w"), indent=1)
     say(f"built {folder}: N {meta['N']}, {meta['build_seconds']:.0f} s wall, {meta['chunk_cpu_seconds']:.0f} s cpu in the chunks, ball radius {meta['radius']:.1e}")
     return meta
@@ -529,6 +536,7 @@ def newton(P, lam, x0=None, steps=40, seed=5):
         nr = complex(np.vdot(w, ctop_(xd)) - 1)
         rhs = np.concatenate([-ctop_(r), [-nr]])
         if f is None or ratio > 0.1:
+            f = None  # frees the old factors before the new ones are made
             f = P.factor(z4, w.conj(), ctop_(xd), keep=True); nf += 1
         sol = f.solve_t(rhs)
         if not np.all(np.isfinite(sol)):
@@ -670,13 +678,16 @@ def order(lst):
     return sorted(lst, key=lambda z: (-round(z.real, 9), -z.imag))
 
 
+def workers(procs):
+    """a pool of new processes, for one too.  macOS keeps the memory a process frees, and it grows with each factorization, unless MallocLargeCache is 0 when the process starts"""
+    import multiprocessing as mp
+    os.environ.setdefault("MallocLargeCache", "0")
+    return mp.get_context("spawn").Pool(procs)
+
+
 def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=0.3, mirror_all=True):
     P = _pen(folder); meta = P.meta; w = meta["omega"]
-    pool = None
-    if procs > 1:
-        import multiprocessing as mp
-        pool = mp.get_context("spawn").Pool(procs)
-    pm = pool.map if pool else map
+    pool = workers(procs); pm = pool.map
     t0 = time.time()
     cand = []
     for lam, v in sum(pm(_arnoldi_job, [(folder, sg, count, basis) for sg in shifts]), []):
@@ -712,8 +723,7 @@ def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=
             t1 = time.time(); k, pts, worst, off = winding(folder, LINE, R, -TOP * w, TOP * w, h0, pool, cache)
             wind[str(h0)] = [k, pts, worst, off]
             say(f"  winding along Re {LINE}..{R}, Im +-{TOP} omega, step {h0}: {k:+.6f} ({pts} points, worst miss of the phase prediction {worst:.2f}, {off:.1e} from an integer), list {len(lst)}, {time.time() - t1:.0f} s")
-    if pool:
-        pool.close(); pool.join()
+    pool.close(); pool.join()
     rec = dict(meta=meta, list=[[z.real, z.imag] for z in lst], list_dd=[r["z4"] for r in roots], steps=[r["size"] for r in roots], resid=[r["resid"] for r in roots],
                known=known, winding=wind, seconds=time.time() - t0)
     if out:
@@ -735,6 +745,16 @@ def compare_f64(path, J, M, s, folder):
     return float(np.abs(A - Af).max() / np.abs(Af).max())
 
 
+def exact_columns(S):
+    """chunk_columns of the whole block with the exact product"""
+    global FAST
+    was, FAST = FAST, False
+    try:
+        return chunk_columns(S, 0, S.J + 1)
+    finally:
+        FAST = was
+
+
 def check(path, J, M, mutate="", tol=1e-14, procs=1):
     """the block against float64's operator, against itself at doubled precision, its known modes, and the winding against a dense float64 list (--mutate=term|f64|drop)"""
     import tempfile
@@ -753,7 +773,7 @@ def check(path, J, M, mutate="", tol=1e-14, procs=1):
     old = _SERIES.pop((path, J, M, s, mut), None)
     S2 = Series(path, J, M, s, prec=max(512, 2 * int(3.33 * (60 + 0.5 * J))))
     os.makedirs(fb, exist_ok=True)
-    for g, Tg in chunk_columns(S2, 0, J + 1).items():
+    for g, Tg in exact_columns(S2).items():
         np.save(os.path.join(fb, f"T_{g}.npy"), Tg)
     json.dump(json.load(open(os.path.join(fa, "meta.json"))), open(os.path.join(fb, "meta.json"), "w"))
     worst = 0.0
@@ -763,7 +783,7 @@ def check(path, J, M, mutate="", tol=1e-14, procs=1):
         lo = (Ta[1] - Tb[1]) + 1j * (Ta[3] - Tb[3])
         worst = max(worst, float(np.abs(lo + (da - db)).max() / np.abs(db).max()))
     flag = worst <= 1e-28; ok &= flag
-    say(f"  (b) block at {S2.prec} bits, unmutated, against the block, largest difference / largest entry: {worst:.1e}  limit 1e-28  {'ok' if flag else 'FAIL'}")
+    say(f"  (b) block at {S2.prec} bits with the exact product, unmutated, against the block, largest difference / largest entry: {worst:.1e}  limit 1e-28  {'ok' if flag else 'FAIL'}")
     P = Pencil(fa); A = P.dense()
     ev = sl.eigvals(-A, check_finite=False)
     lst = np.array(order([z for z in ev if in_window(z, w)]))
