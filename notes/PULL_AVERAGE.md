@@ -10,8 +10,9 @@ background.
 R = \frac{d \ln \mathrm{Im} L / de}{d \ln \omega^2 / de} = \frac{\mathrm{Im}\, a_1}{\mathrm{Im} L_0 \cdot 2\omega_1/\omega}.
 ```
 
-With the background cut to its echo mean (every series of the operator reduced to its harmonic 0, H = 0), R is 0.25 to
-0.32 for k = 2 to 9, where the solved values are 0.974 to 0.936. R is not monotone in H: H = 2 gives 0.09 to 0.93 and
+With the background cut to its echo mean (every series of the operator reduced to its harmonic 0, H = 0), R is 0.24 to
+0.32 for k = 2 to 10, where the solved values are 0.974 to 0.936. Pairs 2 to 4 of k = 6 give 0.36 to 0.39, in rising order where
+the solved order falls. R is not monotone in H: H = 2 gives 0.09 to 0.93 and
 H = 4 overshoots to 1.23. H = 12 is within 0.012 of the value with every harmonic of the same block, and H = 16 and 20
 are within 0.001. The closed limit curve does not give Im L₀ either: its first tone is at 1.56 to 1.64 where the solved
 value is 1.07 to 1.10. All of this is *numerical evidence*. The first-order formula of the average was not derived
@@ -51,16 +52,15 @@ same block as the other columns, and it differs from the solved column by block,
 | 7 | 0.2566 | 0.3661 | 1.0983 | 0.8984 | 0.9454 | | | 0.9366 | 0.9371 |
 | 8 | 0.2505 | 0.3903 | 0.8807 | 0.9190 | 0.9425 | | | 0.9377 | 0.9364 |
 | 9 | 0.2552 | 0.4098 | 0.6526 | 0.9528 | 0.9469 | | | 0.9461 | 0.9360 |
-| 10 | | | 0.3883 | 0.9640 | 0.9304 | | | 0.9374 | 0.9362 |
+| 10 | 0.2382 | 0.4041 | 0.3883 | 0.9640 | 0.9304 | | | 0.9374 | 0.9362 |
 
 Table from `plot_pull_average.py`, data [pull_average_harmonics.csv](../solver/newmath/pull_average_harmonics.csv);
-differences from H = all and from the solved R are printed by `pull_average.py bar`. k = 10 has no H = 0 or 2 row (not
-run). At k = 6, H = 24 equals H = all in every printed digit.
+differences from H = all and from the solved R are printed by `pull_average.py bar`. At k = 6, H = 24 equals H = all in every printed digit.
 
 ![R against the harmonics kept, one line per solution, k = 2 to 10](../solver/newmath/pull_average.svg)
 
-The bar of the task is |R(average) − R(solved)| ≤ 0.01 for k = 6 to 10, with the pairs in the right order. It is
-assumed, not derived, and was not changed. H = 0 misses it by 0.66 to 0.69 at k = 2 to 9. Its Im L₀ is 1.2284 at k = 6
+The bar of the task is |R(average) − R(solved)| ≤ 0.01 for k = 6 to 10, with the pairs in the right order (section 10). It is
+assumed, not derived, and was not changed. H = 0 misses it by 0.66 to 0.70 at k = 2 to 10. Its Im L₀ is 1.2284 at k = 6
 (solved 1.0982).
 
 | H | R(H) − R(all), k 6 to 10 |
@@ -165,7 +165,7 @@ Step 2 of the task (the averaged first-order formula by hand, checked with sympy
 
 ## 8. What the result rules out
 
-- The mean of each series of the background does not carry R: not at H = 0 (R 0.25 to 0.32), and not at H = 2 or 4 (R
+- The mean of each series of the background does not carry R: not at H = 0 (R 0.24 to 0.32), and not at H = 2 or 4 (R
   not monotone, 0.09 to 1.23).
 - At least H = 12 harmonics carry R to 0.01 for k ≤ 10 at these blocks. The number of harmonics needed was not found
   between 8 and 12.
@@ -176,15 +176,30 @@ not solved for a₁, and its tone at k = 6 is within 0.07 of the solved Im L₀.
 
 ## 9. Not done, and wrong or missing records
 
-- Pairs 2 to 4 of k = 5 to 7 (section 10).
-- k = 10 at H = 0 and 2.
+- Pairs 2 to 4 of k = 5 and 7, and of k = 6 at H = 2 and 4 (section 10).
 - The forecasts of rounds r2 to r6, r8 and r9 were not written before the runs. Their results are not scored against a
   forecast and none of the numbers above rests on one.
 - The (80, 21) block at k ≥ 7 is not converged in ω₀. Every comparison above is to the same block.
 
 ## 10. Pairs 2 to 4
 
-PAIRS
+Solution 6, (80, 21), pairs 2 to 4 with the start guess at the stored root of
+[pull_strength_dots.csv](../solver/newmath/pull_strength_dots.csv). Table
+[pull_average_pairs.csv](../solver/newmath/pull_average_pairs.csv). Each pair is continued from H = all to H = 0.
+
+| pair | R solved | R(all) | R(12) | R(8) | R(0) | root at H = 0 |
+|---|---|---|---|---|---|---|
+| 1 | 0.9384 | 0.9381 | 0.9476 | 0.8901 | 0.2644 | 0.1011 + 1.2284i |
+| 2 | 0.6872 | 0.6873 | 0.6871 | 0.6870 | 0.3593 | 0.6239 + 2.3610i |
+| 3 | 0.6079 | 0.6080 | 0.6085 | 0.6105 | 0.3826 | 1.1627 + 3.4928i |
+| 4 | 0.5604 | 0.5605 | 0.5602 | 0.5601 | 0.3891 | 1.7047 + 4.6260i |
+
+(Pair 1 is the k = 6 row of section 2.) The higher pairs follow the solved R to 0.003 already at H = 8, where pair 1
+is 0.048 off. At H = 0 all three give 0.36 to 0.39, in the order 0.359 < 0.383 < 0.389. The solved order falls,
+0.687 > 0.608 > 0.560, and the echo mean's order rises, so it misses the second part of the bar too. Pair 1's R(0) is
+0.264, which continues the rise. The roots at H = 0 have growth 0.62, 1.16 and 1.70, below the solved 2.67, 3.22 and
+3.78: the cut moves each root toward the imaginary axis. H = 2 and 4 were not run for the pairs. Pairs of k = 5 and 7
+were not run.
 
 ## Files
 

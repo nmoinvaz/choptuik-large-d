@@ -79,7 +79,9 @@
 <g><circle cx="440.0" cy="248.9" r="5.5" fill="#e85c3c" stroke="#ffffff" stroke-width="2"/><title>solution 9, H 8: R 0.95283</title></g>
 <g><circle cx="540.0" cy="250.9" r="5.5" fill="#e85c3c" stroke="#ffffff" stroke-width="2"/><title>solution 9, H 12: R 0.94686</title></g>
 <g><circle cx="840.0" cy="251.1" r="5.5" fill="#e85c3c" stroke="#ffffff" stroke-width="2"/><title>solution 9, H all: R 0.94611</title></g>
-<polyline fill="none" stroke="#e34948" stroke-width="2" points="340.0,434.4 440.0,245.2 540.0,256.3 840.0,254.0"/>
+<polyline fill="none" stroke="#e34948" stroke-width="2" points="140.0,483.7 240.0,429.2 340.0,434.4 440.0,245.2 540.0,256.3 840.0,254.0"/>
+<g><circle cx="140.0" cy="483.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 10, H 0: R 0.23817</title></g>
+<g><circle cx="240.0" cy="429.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 10, H 2: R 0.40414</title></g>
 <g><circle cx="340.0" cy="434.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 10, H 4: R 0.38833</title></g>
 <g><circle cx="440.0" cy="245.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 10, H 8: R 0.96404</title></g>
 <g><circle cx="540.0" cy="256.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 10, H 12: R 0.93043</title></g>
