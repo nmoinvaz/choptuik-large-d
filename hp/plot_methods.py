@@ -91,7 +91,7 @@ def main(argv):
     for s, D, v, m, ok in sorted(part.values(), key=above): dot(svg, zx(D), zy(v), COLOR[m], ok, f"solution {s}, D {D:g}: {v:.6f}, {m}" + ("" if ok else ", not final"))
     for s in range(1, top + 1):
         D, v = low[s][1:3] if low[s][1] > ZOOM[0] else min((p for p in pts if p[0] == s and p[1] >= ZOOM[0]), key=lambda p: p[1])[1:3]
-        svg.text(zx(D) + (9 if low[s][1] <= ZOOM[0] else 0) + (-6 if s == 8 else 0), zy(v) + (-9 if s != 8 else 15), str(s), size=13, fill=INK, anchor="middle", weight=700)
+        svg.text(zx(D) + (9 if low[s][1] <= ZOOM[0] else 0) + {8: -6, 9: -9, 10: -1, 11: 3}.get(s, 0), zy(v) + {8: 15, 9: 13}.get(s, -9), str(s), size=13, fill=INK, anchor="middle", weight=700)
     svg.text(x0 + w / 2, y + hz + 38, "dimension of spacetime D", size=12, fill=INK, anchor="middle"); h = hz
 
     y = caption(svg, 16, y + h + 78, "Which dimensions each method solved", "One lane for each solution, and inside it one line for each method, in the order of the legend. Where marks touch, the points are closer than a mark is wide."); y += 10
