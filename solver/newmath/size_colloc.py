@@ -9,6 +9,7 @@ order 3 come from dense solves.  At the same number of harmonics J the two metho
 
     python3 size_colloc.py chain STATE --J=6 --N=96 --b=0.04 --out=FILE.json [--procs=2] [--guess=...] [--mutate=...]
     python3 size_colloc.py plumbing STATE --J=4 --N=24 [--mutate=scramble]
+    python3 size_colloc.py constraints STATE --J=6 --N=48 --b=0.01 [--mutate=notie]
 """
 import copy
 import json
@@ -55,15 +56,6 @@ class ColSol:
         s.yx = np.array(rows)
         s.spec = spec
         s.yxx = np.zeros_like(s.yx)
-        if os.environ.get("YXX") == "fd":
-            for i in range(N):
-                lo = min(max(i - 4, 0), N - 9)
-                idx = np.arange(lo, lo + 9)
-                s.yxx[i] = sm.fd_weights(col.x[idx], col.x[i], 1) @ s.yx[idx]
-            for k, f in enumerate(order):
-                if f == "chi":
-                    s.yxx[:, pr.off[k]:pr.off[k + 1]] = 0
-            return
         for k, f in enumerate(order):
             if f == "chi":
                 continue
@@ -182,21 +174,20 @@ def rhs_of(o, col, stat, l, ab, nu, mutate=None):
     rows = []
     for i, x in enumerate(col.x):
         bgd, lin, tkgk = stat[("n", i)]
-        rows.append(sm.row_sources(pr, l, nu, float(x), {k: v[i] for k, v in nodes.items()}, bgd, lin, tkgk, hs[i]))
+        rows.append(sm.row_sources(pr, l, nu, float(x), {k: v[i] for k, v in nodes.items()}, bgd, lin, tkgk, hs[i],
+                                   full=True))
     rows = np.array(rows)
     nE, nO = pr.nE, pr.nO
-    return place(col, {"E1": rows[:, :nE], "E2": rows[:, nE:2 * nE], "C": rows[:, 2 * nE:3 * nE],
-                       "W": rows[:, 3 * nE:3 * nE + nO]}), hs, rows
+    per = {"E1": rows[:, :nE], "E2": rows[:, nE:2 * nE], "C": rows[:, 2 * nE:3 * nE], "W": rows[:, 3 * nE:3 * nE + nO],
+           "G": rows[:, 3 * nE + nO:4 * nE + nO], "T": rows[:, 4 * nE + nO:5 * nE + nO]}
+    return place(col, {e: per[e] for e in col.eqs}), hs, rows[:, :3 * nE + nO]
 
 
 def solve_second(o, col, stat, l, ab, nu, mutate=None):
     rhs, hs, srows = rhs_of(o, col, stat, l, ab, nu, mutate)
-    M = col.mat(nu)
-    cut = float(os.environ.get("SVDCUT", "0"))
-    if cut:
-        U, S, Vh = sla.svd(M)
-        keep = S > cut * S[0]
-        u = Vh[keep].conj().T @ ((U[:, keep].conj().T @ rhs) / S[keep])
+    M = col.mat(nu, col.eqs) if hasattr(col, "eqs") and "G" in col.eqs else col.mat(nu)
+    if M.shape[0] != M.shape[1]:
+        u = sla.lstsq(M, rhs)[0]
     else:
         u = sla.lu_solve(sla.lu_factor(M), rhs)
     return CSol(col, u, nu, l, hs, ab, srows), float(np.abs(M @ u - rhs).max() / np.abs(rhs).max())
@@ -273,6 +264,40 @@ def plumbing(bg, J=4, N=24, b=0.04, mutate=None, nu=-0.03 + 0.4j):
             mine = (r[col.row[e]:col.row[e] + nr * N] / col.scale[col.row[e]:col.row[e] + nr * N]).reshape(nr, N)[:, j]
             worst = max(worst, float(np.abs(mine - rows[e]).max() / np.abs(rows[e]).max()))
     return worst
+
+
+def constraints(bg, J=6, N=48, b=0.01, guess=0.007 + 0.539j, mutate=None):
+    """the residual of the constraint rows G and T, which the collocation does not enforce, of the order 2 solutions of l = 2
+    (the first order mode is scaled by 1000), against the largest source of those rows; {name: (residual, source)}"""
+    col = st.Colloc(bg, 2, J=J, N=N, b=b)
+    col.pr.circle = np.array([], float)
+    lam = col.eig(guess, say=lambda *a: None)
+    cmode = ColMode(col, col.u * 1000, lam)
+    o = sm.Orders(cmode, procs=2)
+    stat = o.static(col.pr, 2, 2)
+    eqs = ("E1", "E2", "C", "G", "T", "W")
+    col6 = st.Colloc(bg, 2, J=J, N=N, b=b, eqs=eqs)
+    col6.pr.circle = np.array([], float)
+    out = {}
+    res = col6.mat(lam, eqs) @ col.u
+    o0 = 0
+    for e in eqs:
+        n = (col.pr.nO if e == "W" else col.pr.nE) * N
+        if e in ("G", "T"):
+            out["mode", e] = (float(np.abs(res[o0:o0 + n]).max()), float(np.abs(col.u).max()))
+        o0 += n
+    for ab, nu in (((2, 0), 2 * lam), ((1, 1), 2 * lam.real)):
+        rhs4 = rhs_of(o, col, stat, 2, ab, nu, mutate)[0]
+        u4 = sla.lu_solve(sla.lu_factor(col.mat(nu)), rhs4)
+        rhs6 = rhs_of(o, col6, stat, 2, ab, nu, mutate)[0]
+        res = col6.mat(nu, eqs) @ u4 - rhs6
+        o0 = 0
+        for e in eqs:
+            n = (col.pr.nO if e == "W" else col.pr.nE) * N
+            if e in ("G", "T"):
+                out[ab, e] = (float(np.abs(res[o0:o0 + n]).max()), float(np.abs(rhs6[o0:o0 + n]).max()))
+            o0 += n
+    return lam, out
 
 
 def run_chain(state, J, N, b, out, procs=2, guess=-0.0174 + 0.5374j, ku=36, log=print, mutate=None, tol=1e-12):
@@ -375,6 +400,18 @@ if __name__ == "__main__":
         print(f"plumbing: rows of the collocation matrix against rows_of {d:.1e}")
         ok = d < 1e-8
         print("PASS" if ok else "FAIL: collocation rows and stored rows disagree")
+        sys.exit(0 if ok else 1)
+    if args[0] == "constraints":
+        lam, d = constraints(Background(args[1]), int(kw.get("J", 6)), int(kw.get("N", 48)), float(kw.get("b", 0.01)),
+                             complex(kw.get("guess", "0.007+0.539j")), kw.get("mutate"))
+        print("lambda", lam)
+        worst = 0.0
+        for k, (r, src) in d.items():
+            print(k, f"residual {r:.2e} against {src:.2e}")
+            if k[0] != "mode":
+                worst = max(worst, r / src)
+        ok = worst < 0.1
+        print("PASS" if ok else f"FAIL: the order 2 solution breaks the constraint rows (worst ratio {worst:.1e})")
         sys.exit(0 if ok else 1)
     if args[0] == "chain":
         run_chain(args[1], int(kw.get("J", 6)), int(kw.get("N", 96)), float(kw.get("b", 0.04)), kw["out"], procs=int(kw.get("procs", 2)),

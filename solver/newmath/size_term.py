@@ -349,7 +349,7 @@ class Colloc:
     def __init__(self, bg, l, J=12, N=24, b=0.04, eqs=("E1", "E2", "C", "W"), mutate=None):
         import cone_match as cm
         self.pr = pr = cm.Problem(bg, l, J=J, mutate=mutate)
-        self.bg, self.l, self.N, self.J = bg, l, N, J
+        self.bg, self.l, self.N, self.J, self.b = bg, l, N, J, b
         sg, Dg, D2g = cheb_nodes(N)
         self.s = b * sg / (1 + b - sg)                                  # s = x^2 from the mapped variable sg in (0, 1]
         sp = (1 + b) * b / (self.s + b) ** 2

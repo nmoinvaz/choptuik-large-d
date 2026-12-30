@@ -468,7 +468,7 @@ def linear_h0(bgd, x, l, th, Ys, P, q, E=6, rho=1e-2):
     return {n: {("H0", s): st.cauchy(A.reshape(6, E, Nt)[s], 1, rho, axis=0) for s in range(6)} for n, A in out.items()}
 
 
-def row_sources(p, l, nu, x, S, bgd, lin, tkgk, hs=None):
+def row_sources(p, l, nu, x, S, bgd, lin, tkgk, hs=None, full=False):
     """the stacked row sources (E1, E2, C: harmonics mE; W: mO) for the order coefficient S = {name: (Nt,)} at x.
     For l >= 2 hs = (h, hx, hxx) are the tau_j values of H0 - H2 - (q - 1) K and its x derivatives (-2 S_tl): its effect on
     the rows is added.  lin = linear_slots(tie=False, fields=(H0,)) of the same x"""
@@ -483,7 +483,10 @@ def row_sources(p, l, nu, x, S, bgd, lin, tkgk, hs=None):
     tk, gk = tkgk
     C = tk * G - gk * R["tr"]
     h = lambda v, m: (np.fft.fft(v) / Nt)[m % Nt]
-    return np.concatenate([h(R["tth"], p.mE), h(R["rth"], p.mE), h(C, p.mE), h(R["W"], p.mO)])
+    out = [h(R["tth"], p.mE), h(R["rth"], p.mE), h(C, p.mE), h(R["W"], p.mO)]
+    if full:
+        out += [h(G, p.mE), h(R["tr"], p.mE)]
+    return np.concatenate(out)
 
 
 def mode_cone_coef(m):
@@ -658,8 +661,12 @@ def sourced(o, p, l, ab, nu, fixed=None, mutate=None):
     return sol
 
 
-def sourced_derivs(sol, i, width=9):
+DERIV_WIDTH = 9
+
+
+def sourced_derivs(sol, i, width=None):
     """y, y_x, y_xx at node i of a sourced solution"""
+    width = width or DERIV_WIDTH
     if hasattr(sol, "derivs"):
         return sol.derivs(i)
     p = sol.p
@@ -1473,6 +1480,7 @@ if __name__ == "__main__":
         print("PASS" if ok else "FAIL: the sourced solve does not return the manufactured solution")
         sys.exit(0 if ok else 1)
     if args[0] in ("chain", "verify"):
+        DERIV_WIDTH = int(kw.get("dwidth", DERIV_WIDTH))
         run = dict(J=int(kw.get("J", 12)), ku=int(kw.get("ku", 36)), guess=complex(kw.get("guess", "-0.0174+0.5374j")),
                    work=kw.get("work", "."), procs=int(kw.get("procs", 6)), ncirc=int(kw.get("ncirc", 72)), tol=float(kw.get("tol", 1e-12)))
         if args[0] == "chain":
