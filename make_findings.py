@@ -2,7 +2,7 @@
 """The findings log: check findings.csv, render it in full as FINDINGS.md, and render its newest rows as the body of
 the pinned findings issue.
 
-    python3 make_findings.py check [--mutate=status|kind|superseded|id|stale]
+    python3 make_findings.py check [--mutate=status|kind|superseded|id|stale|ends]
     python3 make_findings.py write                    # FINDINGS.md from findings.csv; commit both together
     python3 make_findings.py issue > body.md          # the issue body (.github/workflows/findings_issue.yml edits
                                                       # issue 1151 with it on each push to main that changes the CSV)
@@ -85,7 +85,7 @@ def mutate(rows, how):
         rows[0]['superseded_by'] = 'F9999'
     elif how == 'id':
         rows[1]['id'] = rows[0]['id']
-    elif how == 'stale':
+    elif how in ('stale', 'ends'):
         pass
     else:
         sys.exit(f'unknown mutation {how}')
@@ -319,6 +319,12 @@ def main():
         if mut:
             rows = mutate(rows, mut)
         bad = check(rows)
+        with open(CSV, 'rb') as fh:
+            data = fh.read()
+        if mut == 'ends':
+            data = data.replace(b'\r\n', b'\n', 1)
+        if data.count(b'\n') != data.count(b'\r\n'):
+            bad.append('findings.csv has a line that does not end in CRLF')
         if not bad:
             have = open(MD, encoding='utf-8').read() if os.path.exists(MD) else ''
             if mut == 'stale':
