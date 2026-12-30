@@ -14,6 +14,7 @@ check then exits 1.
 
 From solver/proof:
   python3 cone_cert_linear.py blas [--n=200 --mutate=nogamma]
+  python3 cone_cert_linear.py ops --D=4 --nc=400 --out=OPS.npz
   python3 cone_cert_linear.py test --npz=JAC.npz --state=STATE.pkl [--nc=80 --J=20 --KT=36 --NS=8]
 """
 import os
@@ -88,6 +89,21 @@ def mult_matrix(f, m):
     return M
 
 
+def deriv_matrix(m):
+    """d/dx on Chebyshev coefficients, m x m: T_j' = 2 j sum of T_i over i < j with i + j odd (T_i halved at i = 0)."""
+    Dm = np.zeros((m, m))
+    for j in range(1, m):
+        for i in range(j - 1, -1, -2):
+            Dm[i, j] = 2.0 * j * (0.5 if i == 0 else 1.0)
+    return Dm
+
+
+def transport_matrix(m, sc, h):
+    """d/ds((1 - s) v) on polynomials of degree < m in the Chebyshev basis on [sa, sb]; the cone's L_g."""
+    Mx = mult_matrix(np.array([1.0 - sc, -h]), m)
+    return -np.eye(m) + Mx @ deriv_matrix(m) / h
+
+
 def cmul(a, b):
     return CH.chebmul(a, b)
 
@@ -108,8 +124,10 @@ class Tangent:
         return (self.wt[:, None] * X) / self.wt[None, :]
 
     def set_ops(self, A):
-        self.Ac = A
-        self.A = {key: self.wmat(v) for key, v in A.items()}
+        self.Ac = {key: v for key, v in A.items() if key != "div"}
+        self.A = {key: self.wmat(v) for key, v in A.items() if key != "div"}
+        if "div" in A:
+            self.div = self.wmat(A["div"])
 
     def Mu(self, f):
         return self.wmat(mult_matrix(f, self.m))
@@ -172,6 +190,48 @@ class Tangent:
         n = min(len(f), self.m)
         out[:n] = np.asarray(f)[:n]
         return out
+
+
+def make_ops(D, nc, sa, sb, out):
+    """The fixed operators A_p (and the division by s) in the Chebyshev basis on [sa, sb], degree nc, computed in ball
+    arithmetic and rounded to float64 (midpoints). Saved to `out` (npz) with the exponents they stand for."""
+    from cone_cert_window import Space, frac
+    S = Space(frac(D), nc, frac(sa), frac(sb))
+    k = S.k
+    ps = {"0": fmpq(0), "1": fmpq(1), "k-2": k - 2, "h": k / 2 - 1, "k": k, "k-1": k - 1}
+    m = nc + 1
+    cache, outd = {}, {}
+    for key, p in ps.items():
+        kk = (p.p, p.q)
+        if kk not in cache:
+            A = S.A(p)
+            cache[kk] = np.array([[float(A[i, j].mid()) for j in range(m)] for i in range(m)])
+        outd[key] = cache[kk]
+    if k != 2:
+        dv = S.divs_mat()
+        outd["div"] = np.array([[float(dv[i, j].mid()) for j in range(m)] for i in range(m)])
+    np.savez(out, _k=float(k.p) / float(k.q), _sc=float(S.sc.p) / float(S.sc.q), _hw=float(S.h.p) / float(S.h.q), _nc=nc, **outd)
+
+
+def load_ops(path):
+    z = np.load(path)
+    return {key: z[key] for key in z.files}
+
+
+def series_floats(win):
+    """The window's series as float64 arrays (K+1, n+1) per function."""
+    from cone_cert_orbit import unpack
+    out = {}
+    for key, vals in win["sw"].items():
+        if key == "time":
+            continue
+        out[key] = np.array([[float(x) for x in unpack(v)] for v in vals])
+    return out
+
+
+def tau_values(Ff, tau):
+    """The functions at time tau by Horner in the series (coefficients in rows)."""
+    return {key: np.polynomial.polynomial.polyval(tau, v) for key, v in Ff.items()}
 
 
 class Basis:
@@ -237,6 +297,99 @@ def substep(L0, Bs, delta, KT):
             acc += Bd[i] @ Ps[j - i]
         Ps.append(acc / (j + 1))
     return sum(Ps), Ps
+
+
+def substep_bounded(L0, Bs, delta, KT):
+    """Phi(delta) as in `substep`, with entrywise bounds: E_round of the float64 arithmetic (the recurrence on absolute values,
+    gamma_p times its sum) and `tail`, a number bounding every entry of the Taylor terms above order KT (the exponential series
+    of the column sum norm of delta (|L0| + sum_i |B_i| delta^i))."""
+    from math import exp, lgamma, log
+    N = L0.shape[0]
+    J = Bs.shape[0] - 1
+    Bd = [Bs[i] * delta ** (i + 1) for i in range(J + 1)]
+    Ld = L0 * delta
+    aB = [np.abs(b) for b in Bd]
+    aL = np.abs(Ld)
+    Ps = [np.eye(N)]
+    Ys = [np.eye(N)]
+    hs = [np.zeros((N, N))]
+    for j in range(KT):
+        acc = Ld @ Ps[j]
+        accy = aL @ Ys[j]
+        for i in range(min(j, J) + 1):
+            acc += Bd[i] @ Ps[j - i]
+            accy += aB[i] @ Ys[j - i]
+        Ps.append(acc / (j + 1))
+        hs.append(accy * ((1.0 + 1e-9) / (j + 1)))
+        Ys.append(hs[-1] + np.abs(Ps[-1]))
+    Phi = sum(Ps)
+    gam = gamma(N + J + 30)
+    E = gam * sum(hs) + gamma(KT + 2) * sum(np.abs(p_) for p_ in Ps)
+    rho = float((aL + sum(aB)).sum(axis=0).max())
+    lt = (KT + 1) * log(rho) - lgamma(KT + 2) + rho if rho > 0 else -np.inf
+    tail = exp(lt) * (1.0 + 1e-9)
+    return Phi, E * (1.0 + 1e-9), tail, rho, Ps
+
+
+def compose(Psis, Es):
+    """P(n, 0) and its D(0) from (56)-(57): D(b) = sum_{a >= b} (|P(n, a+1)| + D(a+1)) E'_a |P(a, b)|, E'_a = E_a + gamma_p |Psi_a|,
+    P(a+1, b) = fl(Psi_a P(a, b)). Es entries are matrices or numbers."""
+    n = len(Psis)
+    N = Psis[0].shape[0]
+    g = gamma(N)
+    Ep = [np.asarray(Es[a]) + g * np.abs(Psis[a]) for a in range(n)]
+    Pn = [None] * (n + 1)
+    Dm = [None] * (n + 1)
+    Dm[n] = np.zeros((N, N))
+    Pn[n] = np.eye(N)
+    for b in range(n - 1, -1, -1):
+        chain = [np.eye(N)]
+        for a in range(b, n):
+            chain.append(Psis[a] @ chain[-1])
+        Pn[b] = chain[-1]
+        D = np.zeros((N, N))
+        for a in range(b, n):
+            left = (np.abs(Pn[a + 1]) + Dm[a + 1]) @ Ep[a]
+            D += left @ np.abs(chain[a - b])
+        Dm[b] = D * (1.0 + 4 * gamma(N))
+    return Pn[0], Dm[0]
+
+
+def window_linear(win, ops, J=20, KT=36, NS=8, eta=0.22, quick=False):
+    """The propagator of one window in the d coordinates, its rounding bound E (float64 arithmetic of the substeps and the
+    composition), the Taylor tail number, and the estimate of the interpolation error of B (not a bound)."""
+    m = int(ops["_nc"]) + 1
+    T = Tangent(float(ops["_k"]), m, float(ops["_sc"]), float(ops["_hw"]), eta)
+    T.set_ops({k_: v for k_, v in ops.items() if not k_.startswith("_")})
+    Ff = series_floats(win)
+    w = float(win["T"]) / 70
+    u = np.cos((2 * np.arange(J + 1) + 1) * np.pi / (2 * (J + 1)))
+    t0 = time.time()
+    Bs = np.array([T.build(tau_values(Ff, w / 2 * (1 + uk))) for uk in u])
+    t_build = time.time() - t0
+    b = interp_matrix_poly(Bs, u) * (2.0 / w) ** np.arange(J + 1)[:, None, None]
+    bu = interp_matrix_poly(Bs, u)
+    dB = np.zeros_like(Bs[0])
+    for ux in (-0.93, -0.31, 0.12, 0.77):
+        Bx = T.build(tau_values(Ff, w / 2 * (1 + ux)))
+        dB = np.maximum(dB, np.abs(Bx - np.polynomial.polynomial.polyval(ux, bu)))
+    L0 = T.wmat(transport_matrix(m, T.sv[0], T.sv[1]))
+    L0 = np.block([[L0, np.zeros_like(L0)], [np.zeros_like(L0), L0]])
+    delta = w / NS
+    Psis, Es, tails, rhos = [], [], [], []
+    t0 = time.time()
+    for k_ in range(NS):
+        bs = shift_poly(b, k_ * delta - w / 2)
+        Phi, E, tail, rho, _ = substep_bounded(L0, bs, delta, KT)
+        Psis.append(Phi)
+        Es.append(E + tail)
+        tails.append(tail)
+        rhos.append(rho)
+    t_sub = time.time() - t0
+    t0 = time.time()
+    U, D = compose(Psis, Es)
+    t_comp = time.time() - t0
+    return dict(U=U, D=D, dB=dB, tail=max(tails), rho=max(rhos), t_build=t_build, t_sub=t_sub, t_comp=t_comp, w=w)
 
 
 def window_prop(bas, orbit, tau0, w, J=20, KT=36, NS=8):
@@ -308,12 +461,66 @@ def cmd_test(npz, statef, nc, J, KT, NS, procs):
     np.savez(os.path.join(os.path.dirname(npz), f"dev_groups_nc{nc}.npz"), Ug=np.array(Ug))
 
 
+def versions():
+    import platform
+    import flint
+    import numpy
+    cfg = ""
+    try:
+        import threadpoolctl
+        cfg = "; ".join(f"{d['internal_api']} {d.get('version')} {d.get('architecture', '')} {d['filepath'].split('/')[-1]}"
+                        for d in threadpoolctl.threadpool_info())
+    except Exception:
+        pass
+    cpu = ""
+    try:
+        cpu = [x for x in open("/proc/cpuinfo").read().splitlines() if x.startswith("model name")][0].split(":", 1)[1].strip()
+    except Exception:
+        pass
+    return (f"numpy {numpy.__version__}; python-flint {flint.__version__} FLINT {getattr(flint, '__FLINT_VERSION__', '?')}; "
+            f"blas [{cfg}]; cpu {cpu}; {platform.machine()}")
+
+
+def cmd_win(opsf, winf, out, J, KT, NS):
+    ops = load_ops(opsf)
+    with open(winf, "rb") as f:
+        win = pickle.load(f)
+    print(versions(), flush=True)
+    r = window_linear(win, ops, J, KT, NS)
+    m = int(ops["_nc"]) + 1
+    wt = np.cosh(np.arange(m) * 0.22)
+    Ff = series_floats(win)
+    w = r["w"]
+    xd0 = np.r_[Ff["q"][1], Ff["W"][1]]
+    xd0 = np.r_[xd0, np.zeros(2 * m - len(xd0))] if len(Ff["q"][1]) < m else xd0
+    n1 = len(Ff["q"][1])
+    def dcoord(qc, Wc):
+        a = np.zeros(2 * m)
+        a[:n1] = qc * wt[:n1]
+        a[m:m + n1] = Wc * wt[:n1]
+        return a
+    d0 = dcoord(Ff["q"][1], Ff["W"][1])
+    iq = np.arange(1, len(Ff["q"]))
+    dw = dcoord(iq @ (Ff["q"][1:] * w ** (iq - 1)[:, None]), iq @ (Ff["W"][1:] * w ** (iq - 1)[:, None]))
+    got = r["U"] @ d0
+    bound = r["D"] @ np.abs(d0)
+    print(f"U xdot(0) vs xdot(w): max abs diff {np.abs(got - dw).max():.3e}, scale {np.abs(dw).max():.3e}; "
+          f"rounding bound on the product max {bound.max():.3e}")
+    print(f"rho {r['rho']:.3f}  Taylor tail {r['tail']:.3e}  max D {r['D'].max():.3e}  interpolation estimate max {r['dB'].max():.3e}")
+    print(f"times: B {r['t_build']:.1f} s, substeps {r['t_sub']:.1f} s, compose {r['t_comp']:.1f} s", flush=True)
+    np.savez(out, U=r["U"], D=r["D"], dB=r["dB"], tail=r["tail"], rho=r["rho"], w=w)
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "blas":
         if not blas_check(int(arg("n", "200"))):
             fail("blas", "the rounding bound does not hold against the exact product")
         print("OK")
+    elif cmd == "win":
+        cmd_win(arg("ops", ""), arg("win", ""), arg("out", "win_lin.npz"), int(arg("J", "20")), int(arg("KT", "44")), int(arg("NS", "8")))
+    elif cmd == "ops":
+        make_ops(arg("D", "4"), int(arg("nc", "400")), float(arg("sa", "-0.25")), float(arg("sb", "1.0")), arg("out", "ops.npz"))
     elif cmd == "test":
         cmd_test(arg("npz", ""), arg("state", ""), int(arg("nc", "80")), int(arg("J", "20")), int(arg("KT", "36")),
                  int(arg("NS", "8")), int(arg("procs", "3")))
