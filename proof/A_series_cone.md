@@ -235,3 +235,68 @@ solution when ⟨κ_k⟩ ≠ 0. ∎
 - At a resonance, (N) fails: the equation of order k = s has no solution unless its right side has zero mean against the adjoint
   periodic solution, or it has a one-parameter family when it does (the logarithmic terms of a Fuchsian system).
 - The radius in u is at most 1 (the center x = 0 is a singular point of (E1)), and the proof gives ε δ, small.
+
+## 4. The count
+
+### 4.1 The table
+
+Clock: τ = −ln(−t) with the time coordinate chosen so that the cone is x = 1 at every τ, that is c(τ, 1) = 1. This uses up the
+one free function of the time coordinate.
+
+| | Free data | Where it enters | Fixed by |
+|---|---|---|---|
+| Center (A_series_convergence.md) | p₁(θ) and c₀(θ): 2 periodic functions | the series in x at x = 0, with a₀ = 1, a₁ = 0 | the choice of solution |
+| Cone (section 2) | m₀(θ): 1 periodic function | the series in u = 1 − x at x = 1 | the choice of solution; the clock c₀ = 1 is a gauge; a₀ from the constraint, p₀ from (E3) |
+| Middle circle x = x_m | p, m, c from each side must agree: 3 periodic functions | 3 equations of functions | a agrees by the constraint (4.2) |
+| Numbers | ω (Δ = 2π/ω) as an unknown; the shift of τ | | ω: no equation fixes it alone; the shift: a symmetry, a phase condition removes it |
+
+So: 3 free functions against 3 conditions, and one number ω against one number, the phase. The clock was used on the cone,
+which is why c₀ at the center is a free function and not a gauge there. It is Gundlach's ξ₀(τ): he puts it at the cone and
+at the center together because ζ = ln(r/t) − ξ₀(τ) has both ends. In this note's variables the cone is fixed and ξ₀
+appears as c₀(θ) at the center. Counted that way, p₁ and c₀ at the center and m₀ at the cone are his Y₁, ξ₀ and X₊₀ (the
+fields' names differ, and I did not check the identification beyond the count).
+
+### 4.2 Why the fourth function agrees
+
+Each side's series satisfies (E1) to (E4) on its side, and M = 0 on it (at the center by A_series_convergence.md, at the cone
+by 2.3). Suppose p, m, c agree at x_m (as functions of θ) and call the two values of a a_L and a_R. At x_m, (E2) gives
+x a_x = H/2 and M = 0 becomes an equation in τ alone:
+
+```
+a_τ = −½ [a (p² + m²) + (n − 1)(a − a³)] + a c (p² − m²)/(2x).
+```
+
+With b = 1/a² it is linear: ω b' = A b − (n − 1), A(θ) = p²(1 − c/x) + m²(1 + c/x) + n − 1. On the cone, x = c = 1, A = 2m² + n − 1,
+the equation of 2.3. The difference d = b_L − b_R solves ω d' = A d, so d = d(0) exp((1/ω)∫₀^θ A), which is periodic only if d = 0
+or ⟨A⟩ = 0. So a agrees whenever ⟨A⟩ ≠ 0 at x_m. *Proved*, with that condition. It is a condition on the values of p, m, c at
+x_m, and `check_series_cone.py state` prints ⟨A⟩ at x_m = 0.4 for solution 1 (section 5). It is not implied by the count. This is the
+one place where "a follows from the constraint" has a hypothesis.
+
+### 4.3 What follows and what does not
+
+Follows (*proved*, by counting): the system is square in functions, with the number ω against the phase. If the matching map
+F(p₁, c₀, m₀; ω) is continuously differentiable between function spaces, the solutions are isolated modulo the shift
+wherever the bordered linear part (a phase row added) is invertible, by the implicit function theorem, and discrete solutions
+are what one expects: Gundlach's statement, reached from the series at both ends.
+
+Does not follow:
+
+- Existence of any solution (the argument says nothing about whether F = 0 has a solution).
+- That the linear part is invertible at a given solution (section 5 gives numbers for solution 1 at D = 4 only).
+- Uniqueness, and the choice of ω: other solutions have other ω and the count does not select among them.
+- That F is a C¹ map of a fixed space. The solution maps of the transport lose strip width (a Cauchy–Kovalevskaya type
+  argument), and the series in x at the center has radius set by the data (about 0.017 in x for solution 1 here, section 5).
+
+### 4.4 Fredholm index 0 between spaces of functions analytic in strips: not shown
+
+What is missing:
+
+- A space on which the linear part is a bounded map. The estimates of section 3 lose no strip width at the cone, but I did
+  not write the same for the solution of the linearized (E3) and (E4) along x from a circle near the center to x_m, nor the
+  radius of the series at the center for the perturbed data, so the composed map is not shown to be bounded on one space.
+- The index. A bounded invertible principal part plus a compact term gives index 0. In the Fourier basis each of the three unknown
+  functions meets a first-order operator ω∂_θ plus the means ⟨κ_k⟩, but I did not show that the cross terms are compact.
+- The numbers of section 5 give the shape on truncations (*numerical evidence*, solution 1 at D = 4): with the rows taken to
+  three times the harmonics of the unknowns, the smallest singular value of the bordered matrix falls slowly in H, and with rows
+  only up to H it falls fast. That is the pattern of a map that gains derivatives in the high harmonics, which a bounded
+  inverse between spaces differing by a few derivatives allows, and it is not a proof of index 0.

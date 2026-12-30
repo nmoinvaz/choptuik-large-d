@@ -441,7 +441,7 @@ def state_error(F, om, n, Hs, pairs=((0.9, 0.8), (0.8, 0.7))):
 
 def cmd_state():
     """solution 1 of D = 4: the series from m_0 of the stored state, against the state at x = 0.9, 0.8, 0.7"""
-    Hs, N, K = int(kw.get("Hs", 35)), int(kw.get("N", 127)), int(kw.get("K", 45))
+    Hs, N, K = int(kw.get("Hs", 35)), int(kw.get("N", 383)), int(kw.get("K", 45))
     z = np.load(D4)
     F, om, n = z["F"], float(z["om"]), float(z["n"])
     out, cmp_rows = {}, []
@@ -468,6 +468,10 @@ def cmd_state():
     for x, row in cmp_rows:
         print("x = %.1f: relative max diff p m a c  %s" % (x, "  ".join("%.2e" % v for v in row)))
     print("the state's own error (state carried 0.9 to 0.8 to 0.7 by the equations, against the state): %.2e; bar = max(1e-8, that) = %.2e" % (serr, bar))
+    xm = float(kw.get("xm", 0.4))
+    stm = state_fields(F, xm)
+    Ax = stm[0] ** 2 * (1 - stm[3] / xm) + stm[1] ** 2 * (1 + stm[3] / xm) + n - 1
+    print("a follows from p, m, c at x = %.2f if <A> is not zero: <A> = %.4f, range of A [%.4f, %.4f]" % (xm, Ax.mean(), Ax.min(), Ax.max()))
     print("mean exponents k = 0..5:", ", ".join("%.4f" % r["kappa"] for r in out[220][:6]), "; gamma mean", "%.5f" % (1 - (out[220][0]["kappa"] + 1) / 1))
     rc = report_series(out, "solution 1 series: constraint, E3 and exponents", constraint_bar=1e-20)
     if csv_cmp := kw.get("csv_state"):
@@ -728,6 +732,11 @@ def cmd_iso():
             JH = J[np.ix_(ri, cols)]
             sv = np.linalg.svd(np.vstack([JH, border]), compute_uv=False)
             res.append((float(sv[-1]), float(np.linalg.svd(JH, compute_uv=False)[-1])))
+        ri = [r for r, (i, kind, h) in enumerate(I.ro) if h <= 3 * H]
+        wsm = []
+        for ex in (1.0, 2.0):
+            Wr = np.array([(1.0 + I.ro[r][2]) ** ex for r in ri])
+            wsm.append(float(np.linalg.svd(np.vstack([Wr[:, None] * J[np.ix_(ri, cols)], border]), compute_uv=False)[-1]))
         sq = [r for r, (i, kind, h) in enumerate(I.ro) if h <= H]
         JH = J[np.ix_(sq, cols)]
         Sj, Vj = np.linalg.svd(JH)[1:]
@@ -736,13 +745,13 @@ def cmd_iso():
         leak = np.linalg.norm(J[:, cols] @ zH) / np.linalg.norm(zH)
         ai = [r for r, (kind, h) in enumerate(I.ra) if h <= 3 * H]
         slave = np.abs(Ja[np.ix_(ai, cols)] @ nv).max() / max(np.abs(Ja[np.ix_(ai, cols)]).max(), 1e-300)
-        rows.append((H, len(idx), float(Sj[-1]), res[0][0], res[1][0], res[2][0], res[2][1], float(np.linalg.svd(np.vstack([JH, border]), compute_uv=False)[0]), float(cosang), float(leak), float(slave)))
+        rows.append((H, len(idx), float(Sj[-1]), res[0][0], res[1][0], res[2][0], res[2][1], float(np.linalg.svd(np.vstack([JH, border]), compute_uv=False)[0]), float(cosang), float(leak), float(slave), wsm[0], wsm[1]))
         print("H %2d  unknowns %3d  square J smallest %.3e  bordered smallest: rows to H %.3e, to 2H %.3e, to 3H %.3e  (unbordered, 3H: %.3e)  largest %.3e  "
-              "cos(null, shift) %.4f  |J z|/|z| (all rows) %.2e  a-row on null %.2e" % rows[-1], flush=True)
+              "cos(null, shift) %.4f  |J z|/|z| (all rows) %.2e  a-row on null %.2e  rows weighted (1+h)^1, ^2, 3H rows: %.3e %.3e" % rows[-1], flush=True)
     out = kw.get("csv")
     if out:
         with open(out, "w") as f:
-            f.write("H,unknowns,square_smallest,bordered_rows_H,bordered_rows_2H,bordered_rows_3H,rows_3H_unbordered,bordered_largest,cos_null_shift,shift_leak,a_row_on_null\n")
+            f.write("H,unknowns,square_smallest,bordered_rows_H,bordered_rows_2H,bordered_rows_3H,rows_3H_unbordered,bordered_largest,cos_null_shift,shift_leak,a_row_on_null,rows_3H_weight1,rows_3H_weight2\n")
             for r in rows:
                 f.write(",".join(str(v) for v in r) + "\n")
     if kw.get("save"):
