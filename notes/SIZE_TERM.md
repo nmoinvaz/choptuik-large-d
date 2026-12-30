@@ -71,10 +71,10 @@ The collocation rate should come out at λ = −0.017385 + 0.537400i (`cone_matc
 
 At J = 6 the collocation rate tends to cone_match's value at the same J (difference 8e-4 in the imaginary part at N =
 96), so the operator is right. The convergence in N is algebraic, not spectral, and the rate needs J ≥ 12 for 1e-4. At J
-= 12 a node count of 96 means about 10⁴ unknowns (4040 at N = 40, scaled), which is too large to repeat for the l = 0,
-2, 4 and 6 sectors of orders 2 and 3 in the memory of this task. My reading of the cause (*conjecture*): the second
-exponent at the light cone, $`u^{D/2-1-\lambda-im\omega}`$ with real part about 1.017, is almost a polynomial, so
-polynomials do not exclude it.
+= 12 a node count of 96 means about 10⁴ unknowns (an estimate: one dense complex LU of that size is 2.5 GB), which is
+too large to repeat for the l = 0, 2, 4 and 6 sectors of orders 2 and 3 in the memory of this task. My reading of the
+cause (*conjecture*): the second exponent at the light cone, $`u^{D/2-1-\lambda-im\omega}`$ with real part about 1.017,
+is almost a polynomial, so polynomials do not exclude it.
 
 ## 4. What is not done
 - Orders 2 and 3: the sources (Cauchy jets of the l = 2 mode), the l = 0 sector with the period change, the second-order
