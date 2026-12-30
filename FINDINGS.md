@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 841 result · 120 negative · 132 correction · 8 retraction · 70 superseded
+71 discovery · 842 result · 121 negative · 132 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1327"></a>F1327 | 2026-12-30 | Two stored periods of solution 3 were off by more than their errors: 6.3e-8 at D 4.5 (error 2.6e-9) and 9.6e-10 at D 5 (2.9e-10), both on 64 points in time. A second program, collocation in ln r, found it, and solves on 96 points agree with it to 1e-13 at D 5 and 5.4 and 2.6e-10 at 4.5. All 23 periods from D 9.1 to 4.34 are now on 96. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1325"></a>F1325 | 2026-12-30 | Growth rates follow from infinite D too, with no fit. The critical exponent of solution 1 meets the solved points within 1.5e-13 from D 10 up, 1.2e-7 at D 4 to 5 and 7.7e-6 at 3.5 to 4; it fails below D 3.3. The two lowest rates of solutions 2 to 6 meet at D 19.229, 25.697, 32.262, 38.994 and 45.9. Solves at D 19.226, 19.232 and 25.702 confirm it; the fitted 19.235 and 25.707 were too high. | numerical evidence | gamma | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1324"></a>F1324 | 2026-12-30 | An existence proof of solution 1 below D 4 looks within reach. With measured constants the closing test of Hernanz's cone route is met at degree 87 (D 4), 95 (D 3.8), 122 (D 3.5) and 124 (D 3.46); with his rigorous bounds he needs 352 at D 4. The equations keep bounded operators for D from 3 to 4 (norm 1/(D - 3)). A route by Fourier and Chebyshev series does not in 24 GB. Nothing is proved yet. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1323"></a>F1323 | 2026-12-30 | The period of solution 7 follows from infinite D as well: with 43 orders, on which two truncations agree to 1e-7, the derived period meets all 58 solved points from D 9.3. The error estimate now covers both truncations, for every solution. With the five fractions of one alone, 7 of the 58 missed by up to 6 times: the sum magnifies the errors of the last coefficients at low D. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -930,6 +931,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1326"></a>F1326 | 2026-12-30 | A collapse at D = 12 tuned in one strength on a grid whose edge follows the light cone does not show which echoing solution it ends on. In the planted case, data on solution 1, tuning to 5e-14 keeps the echo 2.3892 for the same six half echoes as no tuning. A wrong aim of the edge as the cause was tested at p = 0 only and is open. | negative result | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1315"></a>F1315 | 2026-12-30 | The one fitted formula for all periods (E010) misses five points that were solved after the fit, at the lowest D of solutions 6, 8 and 11, by 0.011 to 0.064%. The points it was fitted to are met to 0.009%. So it does not carry on below the solved range at that accuracy. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1307"></a>F1307 | 2026-12-30 | At infinite D the echo's average does not give the pull between echo and growth: with only the average of the background kept, R is 0.24 to 0.32 for solutions 2 to 10, where the solved value is 0.94 to 0.97. Twelve harmonics are needed to come within 0.01. This cut is not the averaged equation of MODE_TONES.md. | negative result | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1301"></a>F1301 | 2026-12-30 | The merger's quadratic map misses its 15 % bar for how long a ray stays above the end of solution 1's rings (+31 % at D 3.475, +32 % at 3.5); its flow is within 5 %. The ends of growth of test waves (8 to 128 lobes) follow from the two rings within 14 % of their distance from the end, but the sign of the miss depends on the degree of the merger's fit, and the rates miss at 32 lobes and fewer. | negative result | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
