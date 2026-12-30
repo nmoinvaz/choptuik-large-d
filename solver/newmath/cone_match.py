@@ -18,7 +18,8 @@ E_rr, E_thth and E_tt are not used, and G_tt and E_tr only through C: their resi
 
     python3 cone_match.py solve STATE.npz --l=2 --guess=RE,IM [--J=12] [--mutate=coupling|cone|parity]
     python3 cone_match.py check --d5=STATE [--mutate=coupling|cone|parity|planted]   # controls; 1 with a mutation
-    python3 cone_match.py rates --in=DIR --d5=DIR [--procs=3]     # writes cone_match_rates.csv beside this file
+    python3 cone_match.py rates --in=DIR --d5=DIR [--procs=3]                        # cone_match_rates.csv
+    python3 cone_match.py seeds --in=DIR --d5=DIR [--procs=3] [--mutate=coupling]    # cone_match_seeds.csv
 
 --in holds d39c_D*_M96.npz and d39b_D*_M{48,64}.npz, --d5 holds lift1231_D5.0000_M96.npz and _M128.npz; the D 4 states are
 in hp/data/lowD_states.
@@ -590,6 +591,48 @@ def one_rate(job):
     return ",".join(str(v) for v in row), time.time() - t0
 
 
+def seed_job(job):
+    """solve at 12 harmonics from the seed, then at 16 and 20 from the result before"""
+    D, name, seed, path, mutate = job
+    bg, lam, found = Background(path), seed, []
+    for J in (12, 16, BASE["J"]):
+        p = Problem(bg, 2, mutate=mutate, **{**BASE, "J": J})
+        p.build()
+        lam, ok, _ = p.solve(lam)
+        found.append((lam, ok))
+    return D, name, seed, found
+
+
+def seeds(dirs, out, procs, mutate):
+    """solve again from starting values away from the table's; 0 if every one returns the table's rate to 1e-4"""
+    from multiprocessing import get_context
+    with open(os.path.join(HERE, "cone_match_rates.csv")) as f:
+        rows = [line.split(",") for line in f.read().split()[1:]]
+    base = {float(r[0]): complex(float(r[12]), float(r[13])) for r in rows if r[2:4] == ["2", "base"]}
+    jobs = []
+    for D, backgrounds in states(dirs).items():
+        first = complex(*FIRST[(D, 2)])
+        start = [("shift_up", first + 0.03 + 0.03j), ("shift_down", first - 0.03 - 0.03j)]
+        if D == 4.0:
+            start.append(("published", -0.0203 + 0.547j))
+        jobs += [(D, name, seed, backgrounds[0][1], mutate) for name, seed in start]
+    with get_context("spawn").Pool(procs, maxtasksperchild=1) as pool:
+        done = sorted(pool.map(seed_job, jobs))
+    lines, good = ["D,seed,seed_re,seed_im,re_J12,im_J12,re,im,distance_to_table,converged"], True
+    for D, name, seed, found in done:
+        (low, _), (lam, ok) = found[0], found[-1]
+        away = abs(lam - base[D])
+        good = good and ok and away < 1e-4
+        lines.append(f"{D},{name},{seed.real:.6f},{seed.imag:.6f},{low.real:.8f},{low.imag:.8f},"
+                     f"{lam.real:.8f},{lam.imag:.8f},{away:.1e},{int(ok)}")
+    print("\n".join(lines))
+    if not mutate:
+        with open(out, "w") as f:
+            f.write("\n".join(lines) + "\n")
+    print("every start returns the table's rate" if good else "FAIL: a start does not return the table's rate")
+    return 0 if good else 1
+
+
 def rates(dirs, out, procs):
     from multiprocessing import get_context
     jobs = []
@@ -633,6 +676,9 @@ if __name__ == "__main__":
         rates({"in": kw["in"], "d5": kw["d5"]}, kw.get("out", os.path.join(HERE, "cone_match_rates.csv")),
               int(kw.get("procs", 3)))
         sys.exit(0)
+    if args and args[0] == "seeds":
+        sys.exit(seeds({"in": kw["in"], "d5": kw["d5"]}, os.path.join(HERE, "cone_match_seeds.csv"),
+                       int(kw.get("procs", 3)), kw.get("mutate")))
     if args and args[0] == "check":
         sys.exit(check(kw.get("mutate"), kw["d5"]))
     sys.exit(__doc__)
