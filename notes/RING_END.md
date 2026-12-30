@@ -1,24 +1,25 @@
 # Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335)
 
 Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
-2, Δ the echo period, a half echo is Δ/2 in τ. Rings, rays and their return map are those of [LIGHT_RAYS.md](LIGHT_RAYS.md)
-and [LIGHT_RAYS_HIGHER.md](LIGHT_RAYS_HIGHER.md): a closed ray is a fixed point of the return map P over a half echo, det P
-= 1, and it is stable when |tr P| < 2. Code [ring_end.py](../solver/newmath/ring_end.py) and
-[ring_end_waves.py](../solver/newmath/ring_end_waves.py), figure [ring_end.svg](../solver/newmath/ring_end.svg)
-(`plot_ring_end.py --check`), tables `solver/newmath/ring_end_*.csv`. Raw logs and states' lists are in the raw-data folder
-`I1335-ringend-dh170`.
+2, Δ the echo period, a half echo is Δ/2 in τ. Rings, rays and their return map are those of
+[LIGHT_RAYS.md](LIGHT_RAYS.md) and [LIGHT_RAYS_HIGHER.md](LIGHT_RAYS_HIGHER.md): a closed ray is a fixed point of the
+return map P over a half echo, det P = 1, and it is stable when |tr P| < 2. Code
+[ring_end.py](../solver/newmath/ring_end.py) and [ring_end_waves.py](../solver/newmath/ring_end_waves.py), figure
+[ring_end.svg](../solver/newmath/ring_end.svg) (`plot_ring_end.py --check`), tables `solver/newmath/ring_end_*.csv`. Raw
+logs and states' lists are in the raw-data folder `I1335-ringend-dh170`.
 
-**Verdict (*numerical evidence*, RT gauge, rings by Newton on the return map, DOP853).** The two rings of
-solution 1 are the two fixed points of a saddle-node of the half-echo map. They come together at D_end = 3.4627 (3.46239 to
-3.46284 over five analytic fits: a spread over the quantity fitted and its degree, not an enclosure), both traces go to +2,
-det stays 1, and the separation in x goes as √(D_end − D). A ray started on the last stable ring stays near it for a number of
-half echoes that falls as (D − D_end)^(−1/4) (found −0.270, range −0.322 to −0.227): the exponent of an area-preserving map,
-not −1/2. The normal form fitted to the rings *below* the end, with no ray above it, forecasts the number of half echoes at
-D 3.475 and 3.5 to +31.3 % and +32.1 % by the map (the bar of 15 % is **missed**) and to +1.0 % and −4.7 % by the flow
-(within it). The two rings alone give the D at which test waves with l lobes stop growing to +13.4 %, +7.4 %, +4.5 %, +2.9 %
-and +2.1 % of their distance from D_end for l = 8, 16, 32, 64, 128 (bar of 10 %, 15 % at l = 8: met, at degree 2); the growth
-rates themselves miss their bar at l ≤ 32. The ring's loss of radius gives an exact identity, but the number it asks of the
-bending of light depends on the gauge and the weight, and it does not run out at D_end: it is **not a cause** of the end.
+**Verdict (*numerical evidence*, RT gauge, rings by Newton on the return map, DOP853).** The two rings of solution 1 are
+the two fixed points of a saddle-node of the half-echo map. They come together at D_end = 3.4627 (3.46239 to 3.46284
+over five analytic fits: a spread over the quantity fitted and its degree, not an enclosure), both traces go to +2, det
+stays 1, and the separation in x goes as √(D_end − D). A ray started on the last stable ring stays near it for a number
+of half echoes that falls as (D − D_end)^(−1/4) (found −0.270, range −0.322 to −0.227): the exponent of an
+area-preserving map, not −1/2. The normal form fitted to the rings *below* the end, with no ray above it, forecasts the
+number of half echoes at D 3.475 and 3.5 to +31.3 % and +32.1 % by the map (the bar of 15 % is **missed**) and to +1.0 %
+and −4.7 % by the flow (within it). The two rings alone give the D at which test waves with l lobes stop growing to
++13.4 %, +7.4 %, +4.5 %, +2.9 % and +2.1 % of their distance from D_end for l = 8, 16, 32, 64, 128 (bar of 10 %, 15 % at
+l = 8: met, at degree 2); the growth rates themselves miss their bar at l ≤ 32. The ring's loss of radius gives an exact
+identity, but the number it asks of the bending of light depends on the gauge and the weight, and it does not run out at
+D_end: it is **not a cause** of the end.
 
 ## 1. The two rings against D
 
@@ -37,19 +38,20 @@ Stable and unstable ring at nine D, RT gauge, 160 nodes in x, even harmonics up 
 | 3.45986 | 0.35667 | 0.38267 | 0.98642 | 0.98659 | +0.8643 | +3.2666 |
 | 3.46221 | 0.36468 | 0.37511 | 0.98390 | 0.98391 | +1.5291 | +2.4918 |
 
-Turns are the column `turns` of `track`. det of the return map is 1 to the ten digits stored in
-every row (`ring_end_rings.csv`, column det). `track` finds no ring at D 3.46455 or 3.46689 (`kind none` in `r1/track_rt_c.log`; the first D above the end that was sampled).
-The stable ring's trace has a minimum −1.956 near D 3.40 and then rises: both traces go to +2, as the trace of the two fixed
-points of a saddle-node does, and not the stable one to −2 (a period doubling).
+Turns are the column `turns` of `track`. det of the return map is 1 to the ten digits stored in every row
+(`ring_end_rings.csv`, column det). `track` finds no ring at D 3.46455 or 3.46689 (`kind none` in `r1/track_rt_c.log`;
+the first D above the end that was sampled). The stable ring's trace has a minimum −1.956 near D 3.40 and then rises:
+both traces go to +2, as the trace of the two fixed points of a saddle-node does, and not the stable one to −2 (a period
+doubling).
 
-The ring does not depend on the sampling. At D 3.45986 and 3.46221 samples with 240 nodes, with harmonics up to 24, and with
-40 nodes give the same x and traces to 3 × 10⁻⁹ (rows `nq240`, `h24_nq160`, `nq40` of `ring_end_rings.csv`).
+The ring does not depend on the sampling. At D 3.45986 and 3.46221 samples with 240 nodes, with harmonics up to 24, and
+with 40 nodes give the same x and traces to 3 × 10⁻⁹ (rows `nq240`, `h24_nq160`, `nq40` of `ring_end_rings.csv`).
 
-**The end.** Near a saddle-node the half-echo map is x'' = a (D − D_end) + b (x − x_c)² (half echoes as time). With ε = D −
-D_end the rings are at x − x_c = ∓√(−a ε/b), their traces 2 + 2 b (x − x_c), so sep² = 4 (a/b)(D_end − D) and ((tr_u −
-tr_s)/2)² = 4 a b (D_end − D) at leading order. The single traces carry a (D_end − D)^(3/2) term and are not fitted. The
-fit uses the combinations that are analytic in D: sep², ((tr_u − tr_s)/2)² and (tr_s + tr_u)/2 − 2, each a polynomial of
-degree 1 or 2 (`ring_end.py fit`, `ring_end_pairs.csv`):
+**The end.** Near a saddle-node the half-echo map is x'' = a (D − D_end) + b (x − x_c)² (half echoes as time). With ε =
+D − D_end the rings are at x − x_c = ∓√(−a ε/b), their traces 2 + 2 b (x − x_c), so sep² = 4 (a/b)(D_end − D) and ((tr_u
+− tr_s)/2)² = 4 a b (D_end − D) at leading order. The single traces carry a (D_end − D)^(3/2) term and are not fitted.
+The fit uses the combinations that are analytic in D: sep², ((tr_u − tr_s)/2)² and (tr_s + tr_u)/2 − 2, each a
+polynomial of degree 1 or 2 (`ring_end.py fit`, `ring_end_pairs.csv`):
 
 | quantity, degree | D_end |
 |---|---|
@@ -60,23 +62,25 @@ degree 1 or 2 (`ring_end.py fit`, `ring_end_pairs.csv`):
 | (tr_s + tr_u)/2 − 2, 2 | 3.46269 |
 
 Median 3.46269 over the nine rows from D 3.39971, 3.46266 over the six from D 3.43721. The angle difference S_u − S_s ∝
-(D_end − D)^(3/2) gives 3.46268, and the merger from the traces 3.4627 (`ring_end_waves.py predict`). The normal form there:
-a b = 127.6 (window D ≥ 3.39) and 128.9 (D ≥ 3.43), a/b = 0.0607 and 0.0606, a = 2.78 and 2.79, b = 45.9 and 46.1, in the RT
-gauge's x. A planted map with D_end 3.4625 and exponent −1/4 goes
-through the same fit and gives 3.462497; three controls (a shifted background, a dissipative factor, traces of the wrong
-kind) make it fail (`ring_end.py planted --mutate=shift|dissip|traces`, exit 1 each).
+(D_end − D)^(3/2) gives 3.46268, and the merger from the traces 3.4627 (`ring_end_waves.py predict`). The normal form
+there: a b = 127.6 (window D ≥ 3.39) and 128.9 (D ≥ 3.43), a/b = 0.0607 and 0.0606, a = 2.78 and 2.79, b = 45.9 and
+46.1, in the RT gauge's x. A planted map with D_end 3.4625 and exponent −1/4 goes through the same fit and gives
+3.462497; three controls (a shifted background, a dissipative factor, traces of the wrong kind) make it fail
+(`ring_end.py planted --mutate=shift|dissip|traces`, exit 1 each).
 
 ## 2. A ray above the end
 
 A ray is started at the stable ring of D 3.46221 (x 0.3646838, y −0.867254 at phase 0, RT gauge) and followed in the
-background of the state at each D above the end (`rtshoot walk` to D 3.46276, 3.46301, 3.46401, 3.46455, 3.46689, 3.475, 3.5,
-3.55 and 3.6; RK4 with 1600 steps per half echo; 800 steps give the same counts at D 3.463007 and 3.475 and 3200 steps at D 3.475 and 3.5). "Leaves"
-means that x at a return, once per half echo, differs from the start by δ = 0.1; the count of half echoes is interpolated
-between the last return inside δ and the first outside, and when the ray leaves between two returns the table gives the
-range (`ring_end.py rays`, `ring_end_rays.csv`, the file also holds δ = 0.05 and 0.2).
+background of the state at each D above the end (`rtshoot walk` to D 3.46276, 3.46301, 3.46401, 3.46455, 3.46689, 3.475,
+3.5, 3.55 and 3.6; RK4 with 1600 steps per half echo; 800 steps give the same counts at D 3.463007 and 3.475 and 3200
+steps at D 3.475 and 3.5). "Leaves" means that x at a return, once per half echo, differs from the start by δ = 0.1; the
+count of half echoes is interpolated between the last return inside δ and the first outside, and when the ray leaves
+between two returns the table gives the range (`ring_end.py rays`, `ring_end_rays.csv`, the file also holds δ = 0.05 and
+0.2).
 
-The forecast was written from the nine rings of section 1 alone, with δ fixed beforehand, in two forms: the map x → x + v, v →
-v + a ε + b x² (one step per half echo) and its flow. The bar of 15 % is on the map (`forecast.md` of the run, raw folder).
+The forecast was written from the nine rings of section 1 alone, with δ fixed beforehand, in two forms: the map x → x +
+v, v → v + a ε + b x² (one step per half echo) and its flow. The bar of 15 % is on the map (`forecast.md` of the run,
+raw folder).
 
 | D | D − D_end | forecast map | forecast flow | rays | rays against map | rays against flow |
 |---|---|---|---|---|---|---|
@@ -85,8 +89,8 @@ v + a ε + b x² (one step per half echo) and its flow. The bar of 15 % is on th
 | 3.55 | 0.08734 | 0.40 | 0.88 | 1.000 to 1.783 | +150.0 % | +13.6 % |
 | 3.6 | 0.13734 | 0.25 | 0.71 | 0.784 | +213.7 % | +10.5 % |
 
-The bar is **missed** by the map at D 3.475 and 3.5 and met by the flow. Why the map undercounts was not tested; the cubic
-and higher terms of the map, which the normal form leaves out, are the candidate. Near the end:
+The bar is **missed** by the map at D 3.475 and 3.5 and met by the flow. Why the map undercounts was not tested; the
+cubic and higher terms of the map, which the normal form leaves out, are the candidate. Near the end:
 
 | D | D − D_end | half echoes at δ = 0.1 |
 |---|---|---|
@@ -96,19 +100,22 @@ and higher terms of the map, which the normal form leaves out, are the candidate
 | 3.464551 | 0.00189 | 4.050 |
 | 3.466895 | 0.00423 | 3.063 |
 
-The least-squares line of ln T on ln(D − D_end) (`la.polyfit`) over the 12 windows of three or more of these five points, with
-the low and the high end of the point at 3.462757, has slope −0.270 (median; range −0.322 to −0.227; a spread over windows
-and ends, not an error bar). Between neighbours: −0.27, −0.25, −0.35, and further out about −0.37 and −0.43 at D 3.475 and 3.5
-(terms of higher order). This is the −1/4 of an area-preserving map (the time to pass a saddle-node ghost goes as ε^(−1/4)
-for x'' = a ε + b x²), not the −1/2 of one that is not. `--mutate=exp` replaces the exponent by −1/2 and the check fails
-(exit 1); `--mutate=scale` scales the counts at D 3.5 by 1.3 and the checks of the bar fail (exit 1).
+The least-squares line of ln T on ln(D − D_end) (`la.polyfit`) over the 12 windows of three or more of these five
+points, with the low and the high end of the point at 3.462757, has slope −0.270 (median; range −0.322 to −0.227; a
+spread over windows and ends, not an error bar). Between neighbours: −0.27, −0.25, −0.35, and further out about −0.37 (D
+3.466895 to 3.475) and −0.47 (D 3.475 to 3.5), from the counts of the table (terms of higher order). This is the −1/4 of
+an area-preserving map (the time to pass a saddle-node ghost goes as ε^(−1/4) for x'' = a ε + b x²), not the −1/2 of one
+that is not. `--mutate=exp` replaces the counts by (D − D_end)^(−1/2) and the exponent test fails (exit 1);
+`--mutate=scale` scales the counts at D 3.5 by 1.3 and the checks of the bar fail (exit 1). The ray's start is checked
+first: in the background of its own D 3.46221 it returns to 1e-6 at each of 20 returns (`rays --own`, exit 0), and with
+the start moved by 0.01 (`--mutate=start`) that check fails (exit 1; `r4/own_ok.log`, `r4/own_mut.log`).
 
 ## 3. Waves: do the two rings alone give where growth ends?
 
-A test wave with l lobes has per half echo the multiplier λ = exp(n T_h/2) exp(−i L S) exp(−i (m + ½) θ), with L = l + (n −
-1)/2, m = 0, S the angle turned by the ring per half echo, θ = arccos(tr/2) and T_h the half echo in τ. Below the merger, with
-u = D_end − D and σ = ±√u (unstable ring +, stable ring −): (S_u − S_s)/2 = σ³ P(u), (tr_s + tr_u)/2 − 2 = u E₁(u) and (tr_u
-− tr_s)/(2σ) = Q(u). Above it, with σ = i√ε,
+A test wave with l lobes has per half echo the multiplier λ = exp(n T_h/2) exp(−i L S) exp(−i (m + ½) θ), with L = l +
+(n − 1)/2, m = 0, S the angle turned by the ring per half echo, θ = arccos(tr/2) and T_h the half echo in τ. Below the
+merger, with u = D_end − D and σ = ±√u (unstable ring +, stable ring −): (S_u − S_s)/2 = σ³ P(u), (tr_s + tr_u)/2 − 2 =
+u E₁(u) and (tr_u − tr_s)/(2σ) = Q(u). Above it, with σ = i√ε,
 
 ```math
 \ln|\lambda| - \tfrac{n T_h}{2} = - L\, \varepsilon^{3/2} P(-\varepsilon) - \left(m + \tfrac12\right) |\mathrm{Im}\,\theta| ,
@@ -116,11 +123,11 @@ u = D_end − D and σ = ±√u (unstable ring +, stable ring −): (S_u − S_s
 \mathrm{tr}_c = 2 - \varepsilon E_1(-\varepsilon) + i \sqrt{\varepsilon}\, Q(-\varepsilon).
 ```
 
-Growth ends where the right side crosses −nT_h/2. P, E₁ and Q are fitted to the rings below the merger (degree 2 in u, D ≥
-3.39: P(0) = 3.50, E₁(0) = 23.10, Q(0) = 22.60; D ≥ 3.43: 3.51, 23.19, 22.71), no wave is used. Orders: the leading balance
-L K ε^(3/2) + c ε^(1/4) = n T_h/2 (K = P(0), c from Q(0)) gives ε ∝ L^(−2/3) at large L. The terms of the next consistent order are the cubic and
-quartic terms of the map (relative 1/(L ε^(5/4))), the σ² term of the trace (relative √ε) and the σ⁵ term of the angle
-(relative ε). The rings do not fix the first of them.
+Growth ends where the right side crosses −nT_h/2. P, E₁ and Q are fitted to the rings below the merger (degree 2 in u, D
+≥ 3.39: P(0) = 3.50, E₁(0) = 23.10, Q(0) = 22.60; D ≥ 3.43: 3.51, 23.19, 22.71), no wave is used. Orders: the leading
+balance L K ε^(3/2) + c ε^(1/4) = n T_h/2 (K = P(0), c from Q(0)) gives ε ∝ L^(−2/3) at large L. The terms of the next
+consistent order are the cubic and quartic terms of the map (relative 1/(L ε^(5/4))), the σ² term of the trace (relative
+√ε) and the σ⁵ term of the angle (relative ε). The rings do not fix the first of them.
 
 The ends against `wave_lobes_zeros.csv` of the wave run (`ring_end_waves_ends.csv`), degree 2, D_end 3.462695:
 
@@ -132,12 +139,13 @@ The ends against `wave_lobes_zeros.csv` of the wave run (`ring_end_waves_ends.cs
 | 64 | 3.482210 | 3.482768 | +2.9 % |
 | 128 | 3.475750 | 3.476022 | +2.1 % |
 
-Bar (a), 10 % (15 % at l = 8), is met at degree 2 on D ≥ 3.39 and on D ≥ 3.43, at degree 1 only on D ≥ 3.43 (the degree was not
-fixed beforehand), and missed at degree 1 on D ≥ 3.39 (+19.7 % to +3.3 %). Bar (b), |Re λ formula − Re λ table| < 0.03 at every
-row with D − D_end ≤ 0.05 (`ring_end_waves.csv`), is **missed** at l = 8, 16, 32 (largest 0.103, 0.062, 0.036) and met at l = 64
-and 128 (0.020, 0.024). The formula's ends minus the wave run's are almost constant in D at fixed l and fall as about l^(−1/2);
-no cause was found. The three controls (angle difference halved, no zero-point part, sign flip) end +54 % to +263 % off, or not
-at all (sign flip at l = 8), and fail the bar (exit 1 each). The merger from the traces is 3.4627, from the angle difference 3.46268.
+Bar (a), 10 % (15 % at l = 8), is met at degree 2 on D ≥ 3.39 and on D ≥ 3.43, at degree 1 only on D ≥ 3.43 (the degree
+was not fixed beforehand), and missed at degree 1 on D ≥ 3.39 (+19.7 % to +3.3 %). Bar (b), |Re λ formula − Re λ table|
+< 0.03 at every row with D − D_end ≤ 0.05 (`ring_end_waves.csv`), is **missed** at l = 8, 16, 32 (largest 0.103, 0.062,
+0.036) and met at l = 64 and 128 (0.020, 0.024). The formula's ends minus the wave run's are almost constant in D at
+fixed l and fall as about l^(−1/2); no cause was found. The three controls (angle difference halved, no zero-point part,
+sign flip) end +54 % to +263 % off, or not at all (sign flip at l = 8), and fail the bar (exit 1 each). The merger from
+the traces is 3.4627, from the angle difference 3.46268.
 
 ## 4. What ends the ring
 
@@ -148,19 +156,19 @@ The flow of h = x π + α S, S = √(π²/a² + 1/x²), with s = π/(a S) and c 
 \frac{x'}{x} = 1 + \frac{c s}{x} , \qquad y' = \alpha S \left(1 + x s^2 \frac{a_x}{a} - x \frac{\alpha_x}{\alpha}\right), \quad y = x\pi .
 ```
 
-On a closed ray x and y return, so ⟨x'/x⟩ = 0 and ∫ y' dτ = 0 over the half echo. The first gives ⟨c s/x⟩ = −1: a closed ray
-loses radius at the mean rate e^(−τ) takes it, which angular momentum fixes. The second gives, exactly,
+On a closed ray x and y return, so ⟨x'/x⟩ = 0 and ∫ y' dτ = 0 over the half echo. The first gives ⟨c s/x⟩ = −1: a closed
+ray loses radius at the mean rate e^(−τ) takes it, which angular momentum fixes. The second gives, exactly,
 
 ```math
 B_\alpha - B_a = 1, \qquad B_\alpha = \frac{\langle \alpha S\, x \alpha_x/\alpha \rangle}{\langle \alpha S \rangle}, \quad
 B_a = \frac{\langle \alpha S\, s^2 x a_x/a \rangle}{\langle \alpha S \rangle} .
 ```
 
-The geometry along the ray must bend light on average by x α_x/α = 1 + B_a (Schwarzschild at the photon sphere gives 1, flat
-space 0). On both rings at every D of section 1 the two identities hold to 1.8 × 10⁻¹⁰ and 1.2 × 10⁻⁹ (`ring_end.py
-identity`, `ring_end_identity.csv`; `--mutate=weight` multiplies α by e^(0.1 τ), the worst |B − 1| becomes 2.5 × 10⁻³ and the
-check fails, exit 1). The "need" B_α with the weight α S, the "supply" (largest over x of the half-echo mean of x α_x/α at
-fixed x, uniform in τ), and their difference (`ring_end.py margin`, from the two tables):
+The geometry along the ray must bend light on average by x α_x/α = 1 + B_a (Schwarzschild at the photon sphere gives 1,
+flat space 0). On both rings at every D of section 1 the two identities hold to 1.8 × 10⁻¹⁰ and 1.2 × 10⁻⁹
+(`ring_end.py identity`, `ring_end_identity.csv`; `--mutate=weight` multiplies α by e^(0.1 τ), the worst |B − 1| becomes
+2.5 × 10⁻³ and the check fails, exit 1). The "need" B_α with the weight α S, the "supply" (largest over x of the
+half-echo mean of x α_x/α at fixed x, uniform in τ), and their difference (`ring_end.py margin`, from the two tables):
 
 | D | need, stable ring | need, unstable ring | supply | supply − need, stable | supply − need, unstable |
 |---|---|---|---|---|---|
@@ -170,19 +178,20 @@ fixed x, uniform in τ), and their difference (`ring_end.py margin`, from the tw
 | 3.45986 | 1.16112 | 1.18970 | 1.18906 | +0.02794 | −0.00064 |
 | 3.46221 | 1.16953 | 1.18099 | 1.18623 | +0.01670 | +0.00524 |
 
-The two needs go to 1.17523 at D_end (the mean of the two, extrapolated by degree 1 on three pairs and by degree 2 on four,
-which agree). The supply is smooth through D_end: 1.18623 at D 3.46221, 1.18557 at 3.46276. It falls to 1.17523 at D 3.47151,
-0.00885 above the end. So the identity is met at D_end with a margin of 1 %, and the end of the ring is **not** where the
-supply runs out.
+The two needs go to 1.17523 at D_end (the mean of the two, extrapolated by degree 1 on three pairs and by degree 2 on
+four, which agree). The supply is smooth through D_end: 1.18623 at D 3.46221, 1.18557 at 3.46276. It falls to 1.17523 at
+D 3.47151, 0.00885 above the end. So the identity is met at D_end with a margin of 1 %, and the end of the ring is
+**not** where the supply runs out.
 
-That settles nothing about a cause, because the number depends on two choices. (1) The weight: α S is the weight of the exact
-identity, and every other weight tried (1, α, S, α/x) gives B ≠ 1 (0.988 to 1.005 over the rings in the RT gauge). The supply weighted by
-α/x is lower than the uniform one by about 0.002 to 0.003. (2) The gauge: the polar gauge of `light_rays.py` at D 3.45 gives a need of 1.0500 (stable) and 1.0140
-(unstable) and a supply of 1.2191 (uniform) and 1.0811 (α/x weight), against 1.1406 and 1.2121, and 1.2074 in the RT gauge at D 3.445.
-The sign of the margin of the unstable ring changes with the gauge. A quantity that changes sign with a choice of gauge is not
-a cause. Three earlier explanations failed this same test (RING_WAVES_CAUSE.md and the corrections in LIGHT_MOVIE.md). What
-the identity gives that does not depend on choices is the statement that the mean bending needed is about 1.175 (RT, uniform
-weight) for the merged ring, and that the pair vanishes by the merger of section 1 at a supply 1 % above it.
+That settles nothing about a cause, because the number depends on two choices. (1) The weight: α S is the weight of the
+exact identity, and every other weight tried (1, α, S, α/x) gives B ≠ 1 (0.988 to 1.005 over the rings in the RT gauge).
+The supply weighted by α/x is lower than the uniform one by about 0.002 to 0.003. (2) The gauge: the polar gauge of
+`light_rays.py` at D 3.45 gives a need of 1.0500 (stable) and 1.0140 (unstable) and a supply of 1.2191 (uniform) and
+1.0811 (α/x weight), against 1.1406 and 1.2121, and 1.2074 in the RT gauge at D 3.445. The sign of the margin of the
+unstable ring changes with the gauge. A quantity that changes sign with a choice of gauge is not a cause. Three earlier
+explanations failed this same test (RING_WAVES_CAUSE.md and the corrections in LIGHT_MOVIE.md). What the identity gives
+that does not depend on choices is the statement that the mean bending needed is about 1.175 (RT, uniform weight) for
+the merged ring, and that the pair vanishes by the merger of section 1 at a supply 1 % above it.
 
 ## 5. Solution 2 and solution 3
 
