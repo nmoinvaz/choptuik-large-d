@@ -6,17 +6,16 @@ graph `plot_scalar_waves.py`, tables `scalar_waves_*.csv` beside them; logs and 
 
 A scalar-type perturbation moves the field and the metric together, with angular number l ≥ 2 on the sphere Sⁿ,
 n = D − 2. The test field of [RING_WAVES.md](RING_WAVES.md) and the metric's vector type of
-[VECTOR_WAVES.md](VECTOR_WAVES.md) are the other two kinds. D is a real number in these equations, and no whole D lies
-between 3 and 4: growth below D = 4 is growth in the continued equations, not in a spacetime with a whole number of
-dimensions.
+[VECTOR_WAVES.md](VECTOR_WAVES.md) are the other two kinds. D is a real number in these equations.
 
 **Verdict** (*numerical evidence*).
 
-- Yes, and it starts higher than the other two kinds. l = 2 grows below D ≈ 3.97, l = 3 below 3.67, l = 4 below 3.60
-  and l = 6 below about 3.555. The test field starts at 3.55 and the vector type at 3.52.
-- So between D = 3.55 and 3.97 the first kind of wave to grow on solution 1 is the scalar type.
-- At D = 4 every l run decays, and l = 2 and 3 agree with the published rates. l = 2 is closest to growing,
-  Re λ = −0.0174.
+- Yes, and l = 2 starts far higher than the other two kinds. l = 2 grows below D ≈ 3.97, l = 3 below 3.67, l = 4
+  below 3.60, l = 6 below 3.555 and l = 8 below 3.535.
+- The test field starts at 3.55 and the vector type at 3.52. So between D = 3.55 and 3.97 the first kind of wave to
+  grow on solution 1 is the scalar type. l = 2, 3, 4 and 6 start above 3.55, l = 8 below it.
+- At D = 4, l = 2 and 3 decay and agree with the published rates. l = 2 is closest to growing, Re λ = −0.0174. At
+  l = 4 and 6 no mode passes the filter there, so nothing is said about their rates.
 
 No whole D lies between 3 and 4. This is growth in the continued equations, not in a spacetime with a whole number of
 dimensions.
@@ -79,9 +78,11 @@ rows give all four numbers for every kept and every dropped mode.
 - While a converged mode that could be the leading one breaks the constraints by between 10⁻³ and 0.1, the grid is
   refined (x_min × 0.6, spacing × 0.75), at most twice. The bar does not move. Below D = 4.5, where only the sign is
   asked for, this is done only for Re λ above −0.3.
-- At l = 8 and D ≤ 3.6 the runs are made directly on a grid of spacing 0.01, without the refinement
-  (`--dxi=0.01 --refine=0`). There the residual is set by the spacing and not by x_min: at D = 3.55 the mode near −0.086
-  reads 2.6×10⁻² at spacing 0.02 and 6.9×10⁻³ at 0.015, and two rounds of the rule would have left it over the bar.
+- At l = 8 and D = 3.5 and 3.55 the runs are made directly on a finer grid, without the refinement (`--refine=0`):
+  spacing 0.01 at 3.5 and 0.0085 at 3.55. There the residual is set by the spacing and not by x_min. At D = 3.55 the
+  mode at −0.0862 reads 2.6×10⁻², 6.9×10⁻³, 1.1×10⁻³ and 5.0×10⁻⁴ at spacings 0.02, 0.015, 0.01 and 0.0085, with
+  the rate unchanged to 10⁻⁴. The run at 0.01 is just over the bar, so the one at 0.0085 is used. It has no checks of
+  its own; those of the 0.01 run move the rate by 10⁻⁶ (the raw folder's `check_l8_D3.55_h0.01.csv`).
 - Error from the number of harmonics M of the background passes to the residual at about its own size, and the rate
   does not move. At l = 2, the growing mode, with the larger of M_t and M_r and, after the slash, the larger residual of
   the background's equations (`scalar_waves_m3.csv`, `scalar_waves_m2.csv`, `scalar_waves_rates.csv`; `bg`):
@@ -112,8 +113,8 @@ Bars set before each run. Every control exits 1.
 | `flat`, 48 exact solutions of flat space | pass | 10⁻⁵ | `--mutate=chat`, `angular`, `nodamp` |
 | `plant`, the filter | keeps and drops as planted | the filter | `--eps=0`, `--mutate=chat` |
 | l = 1 at D = 5, against the gauge equation | within 2.4×10⁻⁴ | 10⁻³ | wrong gauge equation |
-| l = 2 at D = 6, 5, against the grid solver | within 8×10⁻⁴ | 5×10⁻³ | `--mutate=ends` |
-| l = 3 at D = 6, 5, against the grid solver | L3GRID | 10⁻² | |
+| l = 2 at D = 6, 5, against the grid solver | within 2.1×10⁻⁴ | 5×10⁻³ | `--mutate=ends` |
+| l = 3 at D = 6, 5, against the grid solver | within 1.1×10⁻³ | 10⁻² | |
 | l = 2 at D = 4, published | −0.0174 and 0.537, against −0.0203 and 0.547 | 0.02 and 0.05 | |
 | l = 3 at D = 4, published | −0.481 and 0.702, against −0.479 and 0.729 | 0.03 and 0.05 | |
 
@@ -133,15 +134,18 @@ the second set is `scalar_waves_m2.csv`):
 
 | D | l = 2 | l = 3 | l = 4 | l = 6 | l = 8 |
 |---|---|---|---|---|---|
-| 3.4 | not run | not run | not run | not run | not run |
-| 3.5 | +0.4427 | not run | not run | +0.2413 | not run |
-| 3.55 | +0.3832 | +0.2447 | +0.1543 | +0.0220 | not run |
+| 3.4 | +0.5556 | not run | not run | not run | not run |
+| 3.5 | +0.4427 | +0.3504 | +0.3005 | +0.2413 | +0.2010 |
+| 3.55 | +0.3832 | +0.2447 | +0.1543 | +0.0220 | −0.0862 |
 | 3.6 | +0.3257 | +0.1418 | +0.0105 | −0.1975 | not run |
 | 3.65 | +0.2712 | +0.0439 | −0.1272 | not run | not run |
-| 3.7 | +0.2203 | −0.0481 | not run | none kept | not run |
+| 3.7 | +0.2203 | −0.0481 | −0.2571 | none kept | not run |
 | 3.8 | +0.1289 | −0.2139 | none kept | none kept | none kept |
-| 4 | −0.0174 | −0.4810 | not run | none kept | not run |
-| 5 | not run | not run | not run | not run | not run |
+| 3.85 | +0.0881 | not run | not run | not run | not run |
+| 3.9 | +0.0503 | not run | not run | not run | not run |
+| 3.95 | +0.0152 | not run | not run | not run | not run |
+| 4 | −0.0174 | −0.4810 | none kept | none kept | not run |
+| 5 | −0.3697 | −1.1340 | not run | not run | not run |
 
 The growing modes oscillate: at each crossing Im λ is not zero. Where the sign changes (`scalar_waves_cross.csv`),
 between neighboring D, by a line through them, a parabola through three and a cubic through four:
@@ -149,14 +153,19 @@ between neighboring D, by a line through them, a parabola through three and a cu
 | l | between D | crossing, linear | crossing, parabola | crossing, cubic |
 |---|---|---|---|---|
 | 2 | 3.95 and 4 | 3.973 | 3.973 | 3.973 |
+| 2, published rate at D = 4 | 3.95 and 4 | 3.971 | 3.971 | 3.972 |
+| 3 | 3.65 and 3.7 | 3.674 | 3.673 | 3.673 |
+| 4 | 3.6 and 3.65 | 3.604 | 3.604 | 3.604 |
+| 6 | 3.55 and 3.6 | 3.555 | 3.555 | — |
+| 8 | 3.5 and 3.55 | 3.535 | — | — |
 
 At l = 2 the rates on the near side are +0.0881, +0.0503 and +0.0152 at D = 3.85, 3.9 and 3.95, and −0.0174 at 4.
 With the published rate −0.0203 at D = 4 in place of ours, the l = 2 crossing moves down by 0.002, to 3.971 (line and
 parabola) or 3.972 (cubic). So over the three fits and the two rates at D = 4 it lies between 3.971 and 3.973.
 
-A grid with 0.75 of the spacing gives the same figures in every row. So does the second set of states, with another
-number of harmonics, at l = 2, 3 and 4; at l = 6 it was run at D = 3.55 only, so it gives no crossing. These are
-spreads over choices, not error bounds.
+A grid with 0.75 of the spacing gives the same figures at l = 2 to 6. So does the second set of states, with another
+number of harmonics, at l = 2, 3 and 4. It was not run for a crossing at l = 6 or 8. l = 8 rests on two values of D,
+so it has the line only. These are spreads over choices, not error bounds.
 
 ## 5. l = 2 at D = 4, and the work closest to it
 
@@ -178,11 +187,12 @@ The rows here are linear perturbations, so they speak to the first paper and to 
 
 ## 6. What is not done
 
-- At D = 3.4 only l = 2 is run. At D = 3.85 to 3.95 only l = 2 is run.
-- The second set of states is not run at l = 8, at l = 6 except D = 3.55, or at D = 3.4 and 3.5.
-- l = 6 and 8 at D = 3.65, l = 8 at D = 4 and l = 4 and 8 at D = 5 are not run.
-- At D = 3.7 to 4 the decaying modes of l ≥ 6 break the constraints by more than the bar at the grids used, so the
-  table reads "none kept" there. That says nothing about their rates.
+- At D = 3.4 and at D = 3.85 to 3.95 only l = 2 is run.
+- The second set of states is not run at l = 8, at D = 3.4 or 5, at l = 6 except D = 3.55, or at D = 3.5 beyond l = 2.
+- l = 6 at D = 3.65 and 5, l = 8 at D = 3.6 to 3.7, 4 and 5, and l = 4 at D = 5 are not in the table. At D = 3.6, l = 8
+  the first iteration ran, and its nearly kept mode, at −0.378, breaks the constraints by 9×10⁻³.
+- Where the table reads "none kept" (l ≥ 4 decaying fast), every mode found breaks the constraints by more than the bar
+  at the grid used. That says nothing about their rates.
 - The l = 3 mode at D = 6 agrees with the grid solver but is dropped by the rule: it breaks the constraints by
   5.7×10⁻³ on the first grid, and two refinements bring that only to 2.5×10⁻³ (in the run's log). The refined run's
   grid checks did not finish, so the row in the CSV is the first grid's (`--refine=0`), with its three checks.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""plot_scalar_waves.py [--check]: solver/newmath/scalar_waves.svg, the leading rate of the waves on solution 1 against D: a weak test field, the metric's waves of vector type and those of scalar type
+"""plot_scalar_waves.py [--check] [--mutate=rate, which moves one point and must make --check exit 1]: solver/newmath/scalar_waves.svg, the leading rate of the waves on solution 1 against D: a weak test field, the metric's waves of vector type and those of scalar type
 (field and metric together), from ring_waves_rates.csv, vector_waves_test.csv, vector_waves_rates.csv and scalar_waves_rates.csv (ring_waves.py, vector_waves.py, scalar_waves.py).  For the scalar
 type it draws the rightmost rate that keeps both constraints."""
 import csv
@@ -30,6 +30,9 @@ def rows_of(files, physical=False):
 def main():
     data = [("Test field", rows_of(["ring_waves_rates.csv", "vector_waves_test.csv"])), ("Vector type", rows_of(["vector_waves_rates.csv"])),
             ("Scalar type (field and metric)", rows_of(["scalar_waves_rates.csv"], physical=True))]
+    if "--mutate=rate" in sys.argv:
+        r = data[2][1][(4.0, 2)]
+        r["re"] = str(float(r["re"]) + 0.05)
     col = ramp(LS)
     lo_D, hi_D = 3.35, 5.05
     vals = [float(r["re"]) for _, rows in data for (D, l), r in rows.items() if l in LS and lo_D <= D <= hi_D]
@@ -59,6 +62,7 @@ def main():
             same = f.read() == text
         print("scalar_waves.svg", "is current" if same else "DIFFERS")
         return 0 if same else 1
+    assert not any(a.startswith("--mutate") for a in sys.argv), "a mutated graph is not written"
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print("wrote", out)
