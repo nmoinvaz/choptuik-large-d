@@ -65,6 +65,10 @@ class ExactField:
         self.J = J
         ctx.prec = PREC
 
+    def perturb(self, eps):
+        """--mutate=field: one cosine coefficient changed"""
+        self.A[4, 2] = self.A[4, 2] + eps
+
     def coef_at(self, t):
         """c_m(t) for one arb t, a list over m"""
         co = [(j * t).cos() for j in range(self.J)]
@@ -300,6 +304,8 @@ class Rays:
             B = [arb(b.mid(), b.rad() * arb("1.2") + arb(2) ** -(PREC - 20)) for b in B]
             f = self.f0(tt, B)
             im = [v + arb(0).union(h) * q for v, q in zip(state, f)]
+            if not all(i.is_finite() for i in im):
+                raise RuntimeError("a priori enclosure left the field's domain: step too long for this flow")
             if all(b.contains(i) for b, i in zip(B, im)):
                 return B
             B = [b.union(i) for b, i in zip(B, im)]
@@ -369,6 +375,37 @@ def lohner_echo(R, z0, r, nsteps=None, verbose=False):
     return zT, Phic * (I + E)
 
 
+def point_echo(R, z0, nsteps=None):
+    """the half echo of the point z0 alone: an enclosure of P(z0) with no variational part"""
+    n = nsteps or R.nsteps
+    N = R.order
+    h = 2 * arb.pi() / n
+    Jet.set(2, 0)
+    m = [arb(v) for v in z0]
+    for i in range(n):
+        t0 = i * h
+        B = R.a_priori(t0, h, m)
+        rem = [arb(0)] * 2 if R.drop else R.remainder(t0, h, B, N)
+        co = R.taylor(t0, m, N - 1)
+        m = [a + b for a, b in zip(R.poly(co, h, N), rem)]
+    return m
+
+
+def newton(R, z0, iters=4, log=print):
+    """chord steps on P(z) - z with the midpoint Jacobian at z0; returns the last point as arb numbers"""
+    z = [arb(v) for v in z0]
+    _, J = lohner_echo(R, z, 0)
+    Nm = arb_mat(2, 2, [J[a, b].mid() - (1 if a == b else 0) for a in range(2) for b in range(2)])
+    iN = Nm.inv()
+    for it in range(iters):
+        zT = point_echo(R, z)
+        F = [zT[0].mid() - z[0], zT[1].mid() - z[1]]
+        step = iN * arb_mat(2, 1, F)
+        z = [(z[c] - step[c, 0]).mid() for c in range(2)]
+        log("chord %d: |F| %.2e" % (it, max(float(abs(f)) for f in F)))
+    return z
+
+
 def krawczyk(R, z0, r, nsteps=None, verbose=False):
     zT, J = lohner_echo(R, z0, r, nsteps, verbose)
     F0 = [zT[0] - z0[0], zT[1] - z0[1]]
@@ -380,3 +417,106 @@ def krawczyk(R, z0, r, nsteps=None, verbose=False):
     rho = max(abs(M[a, 0]).upper() + abs(M[a, 1]).upper() for a in range(2))
     inside = all(abs(K[a]) < arb(r) for a in range(2))
     return dict(F0=F0, J=J, C=Cm, K=K, rho=rho, closes=bool(inside and rho < 1), trace=J[0, 0] + J[1, 1], det=J[0, 0] * J[1, 1] - J[0, 1] * J[1, 0])
+
+
+def out(v, digits=12):
+    """a ball as [lower, upper] with `digits` significant digits, rounded outward"""
+    return [_round(v.lower(), digits, -1), _round(v.upper(), digits, 1)]
+
+
+def _round(v, digits, sign):
+    from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+    d = Decimal(v.str(60, radius=False)) + sign * Decimal(10) ** -50
+    q = Decimal(1).scaleb(d.adjusted() - digits + 1)
+    return str(d.quantize(q, rounding=ROUND_CEILING if sign > 0 else ROUND_FLOOR))
+
+
+def csv_row(state, kind):
+    import csv
+    for row in csv.DictReader(open(os.path.join(NEWMATH, "ring_end_rings.csv"))):
+        if row["state"] == state and row["kind"] == kind:
+            return row
+    raise SystemExit("no csv row for %s %s" % (state, kind))
+
+
+def cmd_ring():
+    import json
+    path, z0 = ARGS[1], [arb(v) if "." in v and len(v) > 20 else arb(float(v)) for v in KW["z"].split(",")]
+    r = float(KW.get("r", "2e-10"))
+    mutate = KW.get("mutate", "")
+    fld = ExactField(path)
+    if mutate == "field":
+        fld.perturb(1e-3)
+    R = Rays(fld, order=int(KW.get("order", 24)), nsteps=int(KW.get("nsteps", 64)), mutate=mutate)
+    t = time.time()
+    z = newton(R, z0, int(KW.get("iters", 4))) if int(KW.get("iters", 4)) else z0
+    try:
+        res = krawczyk(R, z, r, verbose=bool(KW.get("verbose")))
+    except (RuntimeError, ZeroDivisionError) as e:
+        print("no enclosure: %s" % e)
+        sys.exit(1)
+    root = [z[c] + res["K"][c] for c in range(2)]
+    rec = dict(sample=os.path.basename(path), mutate=mutate, order=R.order, nsteps=R.nsteps, prec=PREC, r=r, seconds=round(time.time() - t),
+               centre=[v.str(30, radius=False) for v in z], box_radius=r, closes=res["closes"], rho_upper=float(res["rho"]),
+               K_over_r=[float(abs(res["K"][c]).upper() / r) for c in range(2)],
+               root_x=out(root[0]), root_y=out(root[1]), trace=out(res["trace"], 8), det=out(res["det"], 8),
+               trace_class=("stable: trace in (-2, 2)" if res["trace"].upper() < 2 and res["trace"].lower() > -2 else
+                            "hyperbolic: trace above 2" if res["trace"].lower() > 2 else "undecided"),
+               python_flint=__import__("flint").__version__, flint_lib=".".join(str(int(__import__("flint").__FLINT_RELEASE__) // d % 100) for d in (10000, 100, 1)))
+    if "csv" in KW:
+        row = csv_row(*KW["csv"].split(":"))
+        cx, cy, ct = float(row["x"]), float(row["y"]), float(row["trace"])
+        inside = lambda iv, c, h: float(iv[0]) >= c - h and float(iv[1]) <= c + h
+        rec["csv"] = dict(row=KW["csv"], x_in_rounding=inside(rec["root_x"], cx, 5e-11), y_in_rounding=inside(rec["root_y"], cy, 5e-11),
+                          trace_in=float(rec["trace"][0]) <= ct <= float(rec["trace"][1]))
+    if "exact" in KW:
+        ex = json.load(open(KW["exact"]))
+        d = [abs(root[0] - arb(ex["x"])), abs(root[1] - arb(ex["y"]))]
+        rec["exact"] = dict(x=ex["x"], y=ex["y"], dist_to_centre=[float(v.mid()) for v in d], within_1e_13=all(v.upper() < 1e-13 for v in d))
+    print(json.dumps(rec, indent=1))
+    if "json" in KW:
+        json.dump(rec, open(KW["json"], "w"), indent=1)
+    ok = res["closes"] and all(rec.get("csv", {"x": True}).values()) and rec.get("exact", {"within_1e_13": True})["within_1e_13"]
+    sys.exit(0 if ok else 1)
+
+
+def cmd_plant():
+    """a static field a = 1 + k x^2 + m x^4 on the 161 x 192 grid, with k chosen so that x = 1/2 is a photon sphere:
+    the rays have the fixed point x = 1/2, y = -x a / sqrt(1 - x^2) for all t.  m = -6 gives a hyperbolic ring, m = 3 an elliptic one"""
+    from fractions import Fraction
+    import json
+    out_path, m = ARGS[1], int(KW.get("m", -6))
+    s = Fraction(1, 4)
+    k = (3 * m * s ** 2 - 4 * m * s ** 3 - 1) / (s * (2 * s - 1))
+    n, nt = 160, 192
+    u = np.cos(np.pi * np.arange(n + 1) / n)
+    x2 = (1 - u) / 2
+    F = np.zeros((3, n + 1, nt))
+    F[2] = (1 + float(k) * x2 + m * x2 ** 2)[:, None]
+    np.savez(out_path, F=F, om=2.9434639066820747, n=np.float64(1))
+    a = 1 + k * s + m * s * s
+    ctx.prec = 200
+    y = -arb(1) / 2 * arb(a.numerator) / arb(a.denominator) / (arb(3) / 4).sqrt()
+    json.dump(dict(m=m, k=str(k), x="0.5", y=y.str(40, radius=False)), open(out_path + ".exact.json", "w"))
+    print("wrote", out_path, "k =", k, "y =", y.str(20, radius=False))
+
+
+def cmd_dropcheck():
+    """P(z0) with the remainder dropped at a low order against the enclosure at a high order: the first must miss the second"""
+    path, z0 = ARGS[1], [arb(v) for v in KW["z"].split(",")]
+    fld = ExactField(path)
+    lo, hi = int(KW.get("lo", 16)), int(KW.get("hi", 36))
+    t = time.time()
+    full = point_echo(Rays(fld, order=hi, nsteps=int(KW.get("nsteps", 64))), z0)
+    kept = point_echo(Rays(fld, order=lo, nsteps=int(KW.get("nsteps", 64))), z0)
+    dropped = point_echo(Rays(fld, order=lo, nsteps=int(KW.get("nsteps", 64)), mutate="drop"), z0)
+    for name, v in (("order %d" % hi, full), ("order %d with remainder" % lo, kept), ("order %d, remainder dropped" % lo, dropped)):
+        print("%-34s x %s  y %s" % (name, v[0].str(18, radius=True), v[1].str(18, radius=True)))
+    ok_kept = all(a.overlaps(b) for a, b in zip(full, kept))
+    ok_drop = all(a.overlaps(b) for a, b in zip(full, dropped))
+    print("with remainder overlaps the high order: %s; dropped overlaps it: %s; %.0f s" % (ok_kept, ok_drop, time.time() - t))
+    sys.exit(0 if ok_kept and ok_drop else 1)
+
+
+if __name__ == "__main__":
+    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck}[ARGS[0]]()
