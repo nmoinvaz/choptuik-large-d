@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="522" viewBox="0 0 940 522" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="940" height="522" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">Z of the Newton-Kantorovich test against the size of the block</text>
+<text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Z is the weighted l1 norm of I - X DF on the whole 24x81 grid space; the test needs Z &lt; 1.</text>
+<line x1="70.0" y1="96.0" x2="70.0" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="152.5" y1="96.0" x2="152.5" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="152.5" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="235.0" y1="96.0" x2="235.0" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="235.0" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="317.5" y1="96.0" x2="317.5" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="317.5" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">60</text>
+<line x1="400.0" y1="96.0" x2="400.0" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="400.0" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">80</text>
+<line x1="70.0" y1="426.0" x2="400.0" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="430.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="70.0" y1="402.9" x2="400.0" y2="402.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="406.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="70.0" y1="379.8" x2="400.0" y2="379.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="383.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="70.0" y1="349.3" x2="400.0" y2="349.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="353.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="70.0" y1="326.2" x2="400.0" y2="326.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="330.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="70.0" y1="303.1" x2="400.0" y2="303.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="307.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="70.0" y1="272.5" x2="400.0" y2="272.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="276.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="70.0" y1="249.5" x2="400.0" y2="249.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="253.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="70.0" y1="226.4" x2="400.0" y2="226.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="230.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<line x1="70.0" y1="195.8" x2="400.0" y2="195.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="199.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="70.0" y1="172.7" x2="400.0" y2="172.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="176.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="70.0" y1="149.6" x2="400.0" y2="149.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="153.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
+<line x1="70.0" y1="119.1" x2="400.0" y2="119.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="123.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
+<line x1="70.0" y1="96.0" x2="400.0" y2="96.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="100.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
+<line x1="70.0" y1="426.0" x2="400.0" y2="426.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="96.0" x2="70.0" y2="426.0" stroke="#52514e" stroke-width="1"/>
+<text x="235.0" y="460.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">degree Nb of the block (K = 6)</text>
+<text x="20.1" y="261.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 20.1 261.0)">Z (lower is better)</text>
+<line x1="70.0" y1="402.9" x2="400.0" y2="402.9" stroke="#0b0b0b" stroke-width="1.5"/>
+<text x="396.0" y="397.9" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">Z = 1</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="111.2,140.0 152.5,268.4 193.8,300.0 235.0,329.1 276.2,340.9 317.5,352.4 358.8,352.7"/>
+<g><circle cx="111.2" cy="140.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, degree Nb of the block 10: Z 2.67e+03</title></g>
+<g><circle cx="152.5" cy="268.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, degree Nb of the block 20: Z 56.6</title></g>
+<g><circle cx="193.8" cy="300.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, degree Nb of the block 30: Z 22</title></g>
+<g><circle cx="235.0" cy="329.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, degree Nb of the block 40: Z 9.16</title></g>
+<g><circle cx="276.2" cy="340.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, degree Nb of the block 50: Z 6.44</title></g>
+<g><circle cx="317.5" cy="352.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, degree Nb of the block 60: Z 4.56</title></g>
+<g><circle cx="358.8" cy="352.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, degree Nb of the block 70: Z 4.51</title></g>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="111.2,240.4 152.5,272.7 193.8,304.2 235.0,327.1 276.2,339.2 317.5,347.0 358.8,347.0"/>
+<g><circle cx="111.2" cy="240.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, degree Nb of the block 10: Z 131</title></g>
+<g><circle cx="152.5" cy="272.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, degree Nb of the block 20: Z 49.7</title></g>
+<g><circle cx="193.8" cy="304.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, degree Nb of the block 30: Z 19.3</title></g>
+<g><circle cx="235.0" cy="327.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, degree Nb of the block 40: Z 9.74</title></g>
+<g><circle cx="276.2" cy="339.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, degree Nb of the block 50: Z 6.76</title></g>
+<g><circle cx="317.5" cy="347.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, degree Nb of the block 60: Z 5.35</title></g>
+<g><circle cx="358.8" cy="347.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, degree Nb of the block 70: Z 5.35</title></g>
+<line x1="540.0" y1="96.0" x2="540.0" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="540.0" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="677.5" y1="96.0" x2="677.5" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="677.5" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="815.0" y1="96.0" x2="815.0" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="815.0" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="540.0" y1="426.0" x2="870.0" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="430.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="540.0" y1="402.9" x2="870.0" y2="402.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="406.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="540.0" y1="379.8" x2="870.0" y2="379.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="383.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="540.0" y1="349.3" x2="870.0" y2="349.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="353.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="540.0" y1="326.2" x2="870.0" y2="326.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="330.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="540.0" y1="303.1" x2="870.0" y2="303.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="307.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="540.0" y1="272.5" x2="870.0" y2="272.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="276.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="540.0" y1="249.5" x2="870.0" y2="249.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="253.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="540.0" y1="226.4" x2="870.0" y2="226.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="230.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<line x1="540.0" y1="195.8" x2="870.0" y2="195.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="199.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="540.0" y1="172.7" x2="870.0" y2="172.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="176.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="540.0" y1="149.6" x2="870.0" y2="149.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="153.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
+<line x1="540.0" y1="119.1" x2="870.0" y2="119.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="123.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
+<line x1="540.0" y1="96.0" x2="870.0" y2="96.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="534.0" y="100.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
+<line x1="540.0" y1="426.0" x2="870.0" y2="426.0" stroke="#52514e" stroke-width="1"/>
+<line x1="540.0" y1="96.0" x2="540.0" y2="426.0" stroke="#52514e" stroke-width="1"/>
+<text x="705.0" y="460.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">Fourier index K of the block (Nb = 60)</text>
+<text x="490.1" y="261.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 490.1 261.0)">Z (lower is better)</text>
+<line x1="540.0" y1="402.9" x2="870.0" y2="402.9" stroke="#0b0b0b" stroke-width="1.5"/>
+<text x="866.0" y="397.9" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">Z = 1</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="595.0,321.4 650.0,344.0 705.0,352.4 760.0,347.3 815.0,346.4"/>
+<g><circle cx="595.0" cy="321.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, Fourier index K of the block 2: Z 11.5</title></g>
+<g><circle cx="650.0" cy="344.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, Fourier index K of the block 4: Z 5.85</title></g>
+<g><circle cx="705.0" cy="352.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, Fourier index K of the block 6: Z 4.56</title></g>
+<g><circle cx="760.0" cy="347.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, Fourier index K of the block 8: Z 5.3</title></g>
+<g><circle cx="815.0" cy="346.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, Fourier index K of the block 10: Z 5.45</title></g>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="595.0,279.7 650.0,338.6 705.0,347.0 760.0,345.1 815.0,344.0"/>
+<g><circle cx="595.0" cy="279.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, Fourier index K of the block 2: Z 40.3</title></g>
+<g><circle cx="650.0" cy="338.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, Fourier index K of the block 4: Z 6.89</title></g>
+<g><circle cx="705.0" cy="347.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, Fourier index K of the block 6: Z 5.35</title></g>
+<g><circle cx="760.0" cy="345.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, Fourier index K of the block 8: Z 5.67</title></g>
+<g><circle cx="815.0" cy="344.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, Fourier index K of the block 10: Z 5.85</title></g>
+<text x="910.0" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.5</text>
+<circle cx="868.1" cy="66" r="4.5" fill="#eb6834"/>
+<text x="852.1" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 4</text>
+<circle cx="823.0" cy="66" r="4.5" fill="#2a78d6"/>
+<g opacity="0.35"><line x1="386.0" y1="116.0" x2="386.0" y2="180.0" stroke="#52514e" stroke-width="2"/><polygon points="386.0,186.0 382.0,177.0 390.0,177.0" fill="#52514e"/><text x="386.0" y="144.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(90.0 386.0 151.0)">better</text></g>
+<text x="16.0" y="510.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/rt/data/rt_nk_blocks.csv (solver/rt/rt_nk_test.py nk, float64)</text>
+<text x="16.0" y="494.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="494.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence in float64, not a proof; the space is the 24x81 grid's coefficients</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="924" y="510" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
