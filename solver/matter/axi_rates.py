@@ -22,7 +22,16 @@ each field the other parity and --mutate=delta takes a period 10 % long; both mu
 
 --D 3.9 or 3.8 takes the echo period (hp/data/solutions_all_D.csv) and the linear kappa and omega of that D
 (scalar_waves_rates.csv on wip/i1335-scalarw), with kappa within 0.01 and omega within 0.02.  Those two marks were
-set before the runs.
+set before the runs.  The runs, stopped at brackets of 3e-14 (D 3.9) and 6e-14 (D 3.8), are
+
+    python3 axi_bisect.py BIN solver/matter/data/axi_bisect_eps0.01_D3.9_per60.csv 0.24 0.26 --rounds 30 --points 2
+                          --procs 2 -- --n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+    python3 axi_bisect.py BIN solver/matter/data/axi_bisect_eps0.01_D3.8_per60.csv 0.26 0.3 --rounds 30 --points 2
+                          --procs 2 -- --n 1.8 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+
+then axi_families.py and `thin` as above, into solver/matter/data/axi_eps0.01_D3.9_profile.csv and
+solver/matter/data/axi_eps0.01_D3.8_profile.csv, and `fit` into solver/matter/data/axi_eps0.01_D3.9_rates.csv and
+solver/matter/data/axi_eps0.01_D3.8_rates.csv.
 """
 import csv
 import sys
