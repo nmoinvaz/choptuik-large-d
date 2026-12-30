@@ -312,3 +312,122 @@ def slot_to_tx(c, x):
     out = {(0, 0): cv, (1, 0): ct + ctt, (0, 1): x * ct + cr + (2 * x) * ctt + ctr, (2, 0): ctt, (1, 1): 2 * x * ctt + ctr,
            (0, 2): x * x * ctt + x * ctr + crr}
     return out
+
+
+# ---------------------------------------------------------------------------------------------------------- collocation
+def cheb_nodes(N):
+    """s = x^2 nodes, Chebyshev-Lobatto without s = 0, and the differentiation matrices of the degree N - 1 interpolant"""
+    s = (1 - np.cos(np.pi * np.arange(1, N + 1) / N)) / 2
+    d = s[:, None] - s[None, :]
+    np.fill_diagonal(d, 1.0)
+    lw = -np.sum(np.log(np.abs(d)), axis=1)
+    sg = np.prod(np.sign(d), axis=1)
+    w = sg * np.exp(lw - lw.max())
+    d = s[:, None] - s[None, :]
+    np.fill_diagonal(d, np.inf)
+    D = (w[None, :] / w[:, None]) / d
+    D[np.diag_indices(N)] = -np.sum(D, axis=1)
+    return s, D, D @ D
+
+
+def xderivs(x, p, Ds, D2s, b):
+    """rows (N, N): d^b/dx^b of x^p g(x^2) at the nodes x, acting on the nodal values of g"""
+    I = np.eye(len(x))
+    xp = lambda k: (x ** k)[:, None]
+    if b == 0:
+        return xp(p) * I
+    if b == 1:
+        return p * xp(p - 1) * I + 2 * xp(p + 1) * Ds
+    return p * (p - 1) * xp(p - 2) * I + (4 * p + 2) * xp(p) * Ds + 4 * xp(p + 2) * D2s
+
+
+class Colloc:
+    """global collocation of the l >= 2 problem in x with the equations E1, E2, C, W of cone_match, each unknown x^p g(x^2)
+    with g a polynomial of degree N - 1 in sg = (1 + b) s / (s + b), s = x^2, and p = l (H1: l + 1);
+    M(mu) = M0 + mu M1 + mu^2 M2"""
+
+    def __init__(self, bg, l, J=12, N=24, b=0.04, eqs=("E1", "E2", "C", "W"), mutate=None):
+        import cone_match as cm
+        self.pr = pr = cm.Problem(bg, l, J=J, mutate=mutate)
+        self.bg, self.l, self.N, self.J = bg, l, N, J
+        sg, Dg, D2g = cheb_nodes(N)
+        self.s = b * sg / (1 + b - sg)                                  # s = x^2 from the mapped variable sg in (0, 1]
+        sp = (1 + b) * b / (self.s + b) ** 2
+        spp = -2 * sp / (self.s + b)
+        self.Ds = sp[:, None] * Dg
+        self.D2s = (sp ** 2)[:, None] * D2g + spp[:, None] * Dg
+        self.x = np.sqrt(self.s)
+        self.x[-1] = 1.0
+        self.names = ("H1", "H2", "K", "chi")
+        self.p = {"H1": l + 1, "H2": l, "K": l, "chi": l}
+        self.eqs = tuple(eqs)
+        rows = {e: pr.mE for e in ("E1", "E2", "C", "G", "T")}
+        rows["W"] = pr.mO
+        for x, (v, vx) in bg.fields(list(self.x)).items():
+            S = pr.combine(pr.samples(("E1", "E2", "G", "T", "W"), x, v, vx))
+            pr._pre[x] = pr.toeplitz(S, rows, ("E1", "E2", "C", "G", "T", "W"))
+        self.nf = {"H1": pr.nE, "H2": pr.nE, "K": pr.nE, "chi": pr.nO}
+        self.col = {}
+        o = 0
+        for f in self.names:
+            self.col[f] = o
+            o += self.nf[f] * N
+        self.dim = o
+        self.row = {}
+        o = 0
+        for e in self.eqs:
+            self.row[e] = o
+            o += (pr.nO if e == "W" else pr.nE) * N
+        self.nrow = o
+        self.build()
+
+    def build(self):
+        pr, N = self.pr, self.N
+        Ms = [np.zeros((self.nrow, self.dim), complex) for _ in range(3)]
+        dx = {(f, b): xderivs(self.x, self.p[f], self.Ds, self.D2s, b) for f in self.names for b in range(3)}
+        for e in self.eqs:
+            nr = pr.nO if e == "W" else pr.nE
+            for (f, (a, b)), _ in pr._pre[self.x[0]][e].items():
+                Tall = np.stack([pr._pre[xj][e][(f, (a, b))] for xj in self.x])                 # (N, nr, nc)
+                h = pr.harm[f]
+                blk = np.einsum("jmn,jk->mjnk", Tall, dx[(f, b)]).reshape(nr * N, len(h) * N)
+                iw = 1j * pr.om * h
+                r0, c0 = self.row[e], self.col[f]
+                rs = slice(r0, r0 + nr * N)
+                for k in range(a + 1):                                                         # (iw + mu)^a
+                    from math import comb
+                    cf = comb(a, k) * np.repeat(iw ** (a - k), N)
+                    Ms[k][rs, c0:c0 + len(h) * N] += blk * cf[None, :]
+        self.scale = 1 / np.maximum(np.abs(Ms[0]).max(axis=1), np.abs(Ms[1]).max(axis=1))
+        self.M = [self.scale[:, None] * M for M in Ms]
+        self.sub = {e: slice(self.row[e], self.row[e] + (pr.nO if e == "W" else pr.nE) * N) for e in self.eqs}
+
+    def mat(self, mu, eqs=("E1", "E2", "C", "W")):
+        return self.pick(self.M[0] + mu * self.M[1] + mu * mu * self.M[2], eqs)
+
+    def dmat(self, mu, eqs=("E1", "E2", "C", "W")):
+        return self.pick(self.M[1] + 2 * mu * self.M[2], eqs)
+
+    def pick(self, A, eqs):
+        return np.concatenate([A[self.sub[e]] for e in eqs])
+
+    def eig(self, mu, tol=1e-12, maxit=12, say=print):
+        import scipy.linalg as sl
+        rng = np.random.default_rng(1)
+        u = rng.standard_normal(self.dim) + 1j * rng.standard_normal(self.dim)
+        w = rng.standard_normal(self.dim) + 1j * rng.standard_normal(self.dim)
+        for it in range(maxit):
+            lu = sl.lu_factor(self.mat(mu))
+            if it == 0:
+                for _ in range(4):
+                    u = sl.lu_solve(lu, u)
+                    u /= np.linalg.norm(u)
+            x = sl.lu_solve(lu, self.dmat(mu) @ u)
+            dmu = -(w.conj() @ u) / (w.conj() @ x)
+            mu = mu + dmu
+            u = x / np.linalg.norm(x)
+            say(it, mu, abs(dmu))
+            if abs(dmu) < tol:
+                break
+        self.mu, self.u = mu, u
+        return mu
