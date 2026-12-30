@@ -9,6 +9,9 @@ return map P, and the map keeps areas (det = 1).  Samples are the files of `ligh
                                                                           sample's rings by default, from the scan of light_rays.py with --scan=1
     ring_end.py fit CSV [--out=CSV] [--lo=D] [--mutate=...]               D_end of the pair from sep^2, (tr - 2)^2 of each ring, the trace sum and the product a b
     ring_end.py planted [--mutate=...]                                    planted maps with known D_end, exponent and area factor through the same fit and passage code
+    ring_end.py rays SAMPLE.npz ... --x0=X --y0=Y [--K=8] [--rk4=1600] [--own=SAMPLE.npz] [--out=CSV] [--mutate=start]
+                                                                          one ray from (x0, y0) at phase 0, followed over K half echoes in each sample's background, and the
+                                                                          fractional number of half echoes to a return farther than delta from x0 (delta 0.05, 0.1, 0.2)
     ring_end.py derive                                                    sympy check of the identities of notes/RING_END.md
 """
 import csv
@@ -272,9 +275,12 @@ def normal_form(D, xs, xu, ts, tu, Dend=None):
     D = np.asarray(D, float); xs, xu, ts, tu = (np.asarray(v, float) for v in (xs, xu, ts, tu))
     est, _ = end_estimates(D, xs, xu, ts, tu, degs=(1,)); Dend = float(np.median(list(est.values()))) if Dend is None else Dend
     k = {}
-    for name, q in (("sep2", (xu - xs) ** 2), ("ts", (ts - 2) ** 2), ("tu", (tu - 2) ** 2)):
+    for name, q in (("sep2", (xu - xs) ** 2), ("ts", (ts - 2) ** 2), ("tu", (tu - 2) ** 2), ("tdiff", ((tu - ts) / 2) ** 2)):
         c, m, sp = fit_poly(D - Dend, q, 1); k[name] = -float(c[0]) / sp                     # q = k (D_end - D)
-    ab, ratio = 0.25 * 0.5 * (k["ts"] + k["tu"]), 0.25 * k["sep2"]
+    if len(D) > 3:                                           # the single traces carry a (D_end - D)^(3/2) term: the analytic ((tr_u - tr_s) / 2)^2 = 4 a b (D_end - D) + ... at degree 2
+        for name, q in (("tdiff", ((tu - ts) / 2) ** 2), ("sep2", (xu - xs) ** 2)):
+            c, m, sp = fit_poly(D - Dend, q, 2); k[name] = -float(np.polyval(np.polyder(c), (0.0 - m) / sp)) / sp
+    ab, ratio = 0.25 * k["tdiff"], 0.25 * k["sep2"]
     c, m, sp = fit_poly(D - Dend, 0.5 * (xs + xu), 1); xc1, xc0 = float(c[0]) / sp, float(c[1] - c[0] * m / sp)
     sg = np.sign(xu[-1] - xs[-1]); a, b = sg * np.sqrt(ab * ratio), sg * np.sqrt(ab / ratio)
     return dict(Dend=Dend, a=float(a), b=float(b), ab=float(ab), ratio=float(ratio), xc0=xc0, xc1=xc1, spread_traces=abs(k["ts"] - k["tu"]) / (k["ts"] + k["tu"]))
@@ -382,8 +388,51 @@ def cmd_planted():
     finish()
 
 
+def ray_sequence(L, b, z0, K, N):
+    """x, y of a ray at each return to phase 0 over K half echoes of the sample's background (the half-echo map applied K times); nan from the return after it leaves x in (XLO, 1)"""
+    z = np.array(z0, float).reshape(2, 1); xs, ys = [z[0, 0]], [z[1, 0]]
+    for _ in range(K):
+        zT, Phi, ang, alive, _, _ = L.rk4(b, 0.0, b.Delta / 2, z, N, xlim=(b.XLO, 1.0))
+        if not alive[0]:
+            xs.append(np.nan); ys.append(np.nan); break
+        z = zT; xs.append(z[0, 0]); ys.append(z[1, 0])
+    return xs, ys
+
+
+def half_echoes_to(xs, delta):
+    """fractional number of half echoes until a return is farther than delta from the start, by linear interpolation of |x_k - x_0| between the two returns around it.  A ray that has left
+    the region (nan) counts as having passed delta at its last good return plus the whole step (an upper bound); inf if it stays through the K returns"""
+    d = np.abs(np.asarray(xs, float) - xs[0])
+    for k in range(1, len(d)):
+        if np.isnan(d[k]):
+            return float(k)
+        if d[k] >= delta:
+            return float(k - 1 + (delta - d[k - 1]) / (d[k] - d[k - 1]))
+    return float("inf")
+
+
+def cmd_rays():
+    """ring_end.py rays SAMPLE.npz ... --x0=X --y0=Y [--K=8] [--rk4=1600] [--own=SAMPLE.npz] [--out=CSV] [--mutate=start]: the ray of the ring at D_own (x0, y0) in the backgrounds of the samples.
+    --own= runs it first in its own background, where it must come back to 1e-6 at every return of the first 20 (--mutate=start moves x0 by 0.01 and must fail that)"""
+    L = load_rays(); x0, y0 = float(KW["x0"]) + (0.01 if MUT == "start" else 0.0), float(KW["y0"]); K = int(KW.get("K", 8)); N = int(KW.get("rk4", 1600)); rows = []
+    if "own" in KW:
+        b, _ = state_for(L, KW["own"]); xs, ys = ray_sequence(L, b, (x0, y0), 20, N)
+        dev = float(np.nanmax(np.abs(np.asarray(xs) - x0)))
+        check("the ring's own ray comes back to 1e-6 at 20 returns", dev < 1e-6, f"largest |x_k - x_0| {dev:.2e} at D {b.n + 2:.6f}")
+    for f in ARGS[1:]:
+        b, gauge = state_for(L, f); D = b.n + 2; xs, ys = ray_sequence(L, b, (x0, y0), K, N)
+        cnt = {dl: half_echoes_to(xs, dl) for dl in (0.05, 0.1, 0.2)}
+        print(f"D {D:.6f}: x at the returns " + " ".join(f"{v:.4f}" for v in xs) + "  | half echoes to leave by 0.05, 0.1, 0.2: " + " ".join(f"{cnt[d]:.3f}" for d in (0.05, 0.1, 0.2)), flush=True)
+        for k, (x, y) in enumerate(zip(xs, ys)):
+            rows.append([os.path.basename(f)[:-4], f"{D:.8f}", gauge, k, f"{x:.8f}", f"{y:.8f}", f"{cnt[0.05]:.4f}", f"{cnt[0.1]:.4f}", f"{cnt[0.2]:.4f}"])
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.writer(fh); w.writerow(["state", "D", "gauge", "return", "x", "y", "half_echoes_0.05", "half_echoes_0.1", "half_echoes_0.2"]); w.writerows(rows)
+    finish()
+
+
 if __name__ == "__main__":
-    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted, "derive": cmd_derive, "identity": cmd_identity, "supply": cmd_supply}
+    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted, "derive": cmd_derive, "identity": cmd_identity, "supply": cmd_supply, "rays": cmd_rays}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     cmds[ARGS[0]]()
