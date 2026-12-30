@@ -30,9 +30,9 @@ WIDTH = 1080
 LEFT = (80, 400)          # x, width of the left plot box
 RIGHT = (600, 430)
 DRANGE, MRANGE = (3.0, 80.0), (0.1, 100.0)
-KRANGE, ARANGE = (1e-10, 0.3), (0.0, 2.5)
+KRANGE, ARANGE = (1e-10, 0.3), (0.0, 7.0)
 ANGLES = [("gauss D = 4", "ring_threshold_angles_gauss_2.csv"), ("shell D = 4", "ring_threshold_angles_shell_2.csv"),
-          ("gauss D = 5", "ring_threshold_angles_gauss_3.csv"), ("gauss D = 3.4", "ring_threshold_angles_gauss_1.4.csv")]
+          ("gauss D = 5", "ring_threshold_angles_gauss_3.csv"), ("gauss D = 3.4 (N 320)", "ring_threshold_angles_gauss_1.4.csv")]
 PLOT_H, TOP = 300, 110
 
 

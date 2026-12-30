@@ -44,12 +44,14 @@
 <text x="42.9" y="260.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 42.9 260.0)">largest M over the echo (log scale)</text>
 <line x1="80.0" y1="310.0" x2="480.0" y2="310.0" stroke="#0b0b0b" stroke-width="1.5"/>
 <text x="476.0" y="305.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">M = 1</text>
-<text x="1030.0" y="62.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">gauss D = 5</text>
-<circle cx="949.8" cy="58" r="4.5" fill="#1baf7a"/>
-<text x="933.8" y="62.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">shell D = 4</text>
-<circle cx="853.6" cy="58" r="4.5" fill="#eb6834"/>
-<text x="837.6" y="62.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">gauss D = 4</text>
-<circle cx="757.5" cy="58" r="4.5" fill="#2a78d6"/>
+<text x="1030.0" y="62.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">gauss D = 3.4 (N 320)</text>
+<circle cx="886.0" cy="58" r="4.5" fill="#eda100"/>
+<text x="870.0" y="62.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">gauss D = 5</text>
+<circle cx="789.8" cy="58" r="4.5" fill="#1baf7a"/>
+<text x="773.8" y="62.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">shell D = 4</text>
+<circle cx="693.7" cy="58" r="4.5" fill="#eb6834"/>
+<text x="677.7" y="62.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">gauss D = 4</text>
+<circle cx="597.5" cy="58" r="4.5" fill="#2a78d6"/>
 <text x="600.0" y="84.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Largest angle a light ray turned, just below p*</text>
 <text x="600.0" y="100.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">in units of pi; 2 is one full turn</text>
 <line x1="600.0" y1="110.0" x2="600.0" y2="410.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -112,21 +114,17 @@
 <text x="1022.0" y="425.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="600.0" y1="410.0" x2="1030.0" y2="410.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="594.0" y="414.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
-<line x1="600.0" y1="350.0" x2="1030.0" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="594.0" y="354.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
-<line x1="600.0" y1="290.0" x2="1030.0" y2="290.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="594.0" y="294.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
-<line x1="600.0" y1="230.0" x2="1030.0" y2="230.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="594.0" y="234.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
-<line x1="600.0" y1="170.0" x2="1030.0" y2="170.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="594.0" y="174.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
-<line x1="600.0" y1="110.0" x2="1030.0" y2="110.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="594.0" y="114.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2.5</text>
+<line x1="600.0" y1="324.3" x2="1030.0" y2="324.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.0" y="328.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="600.0" y1="238.6" x2="1030.0" y2="238.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.0" y="242.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="600.0" y1="152.9" x2="1030.0" y2="152.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.0" y="156.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
 <line x1="600.0" y1="410.0" x2="1030.0" y2="410.0" stroke="#52514e" stroke-width="1"/>
 <line x1="600.0" y1="110.0" x2="600.0" y2="410.0" stroke="#52514e" stroke-width="1"/>
 <text x="815.0" y="444.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">distance from the threshold, 1 - p/p*</text>
-<text x="562.9" y="260.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 562.9 260.0)">largest turning angle (pi)</text>
-<line x1="600.0" y1="170.0" x2="1030.0" y2="170.0" stroke="#0b0b0b" stroke-width="1.5"/>
+<text x="575.6" y="260.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 575.6 260.0)">largest turning angle (pi)</text>
+<line x1="600.0" y1="324.3" x2="1030.0" y2="324.3" stroke="#0b0b0b" stroke-width="1.5"/>
 <g><circle cx="84.0" cy="252.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 3.1, largest M = 3.723</title></g>
 <g><circle cx="87.9" cy="268.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 3.2, largest M = 2.598</title></g>
 <g><circle cx="91.6" cy="277.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 3.3, largest M = 2.117</title></g>
@@ -178,34 +176,42 @@
 <g><rect x="137.5" y="181.2" width="11.0" height="11.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, s = 0: D = 5.0312, largest M = 17.11</title></g>
 <g><rect x="194.0" y="200.7" width="11.0" height="11.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, s = 0: D = 8, largest M = 10.92</title></g>
 <g><rect x="243.4" y="212.5" width="11.0" height="11.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, s = 0: D = 12, largest M = 8.316</title></g>
-<g><circle cx="1008.4" cy="275.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-01, angle = 1.121 pi</title></g>
-<g><circle cx="963.0" cy="217.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-02, angle = 1.605 pi</title></g>
-<g><circle cx="917.6" cy="189.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-03, angle = 1.836 pi</title></g>
-<g><circle cx="872.2" cy="185.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-04, angle = 1.875 pi</title></g>
-<g><circle cx="826.9" cy="184.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-05, angle = 1.879 pi</title></g>
-<g><circle cx="781.5" cy="184.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-06, angle = 1.88 pi</title></g>
-<g><circle cx="736.1" cy="184.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-07, angle = 1.88 pi</title></g>
-<g><circle cx="690.7" cy="184.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-08, angle = 1.88 pi</title></g>
-<g><circle cx="645.4" cy="184.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-09, angle = 1.88 pi</title></g>
-<g><circle cx="1008.4" cy="270.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-01, angle = 1.167 pi</title></g>
-<g><circle cx="963.0" cy="225.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-02, angle = 1.536 pi</title></g>
-<g><circle cx="917.6" cy="179.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-03, angle = 1.92 pi</title></g>
-<g><circle cx="872.2" cy="164.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-04, angle = 2.048 pi</title></g>
-<g><circle cx="826.9" cy="162.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-05, angle = 2.065 pi</title></g>
-<g><circle cx="781.5" cy="162.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-06, angle = 2.066 pi</title></g>
-<g><circle cx="736.1" cy="162.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-07, angle = 2.067 pi</title></g>
-<g><circle cx="690.7" cy="162.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-08, angle = 2.067 pi</title></g>
-<g><circle cx="645.4" cy="162.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-09, angle = 2.067 pi</title></g>
-<g><circle cx="1008.4" cy="286.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-01, angle = 1.026 pi</title></g>
-<g><circle cx="963.0" cy="251.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-02, angle = 1.322 pi</title></g>
-<g><circle cx="917.6" cy="234.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-03, angle = 1.461 pi</title></g>
-<g><circle cx="872.2" cy="232.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-04, angle = 1.483 pi</title></g>
-<g><circle cx="826.9" cy="231.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-05, angle = 1.485 pi</title></g>
-<g><circle cx="781.5" cy="231.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-06, angle = 1.485 pi</title></g>
-<g><circle cx="736.1" cy="231.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-07, angle = 1.485 pi</title></g>
-<g><circle cx="690.7" cy="231.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-08, angle = 1.485 pi</title></g>
-<g><circle cx="645.4" cy="231.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-09, angle = 1.485 pi</title></g>
-<text x="16.0" y="492.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">tables: ring_threshold_held.csv, ring_threshold_held_s2.csv, ring_threshold_angles_*.csv, built at choptuik-large-d f56f1c87e</text>
+<g><circle cx="1008.4" cy="361.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-01, angle = 1.121 pi</title></g>
+<g><circle cx="963.0" cy="341.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-02, angle = 1.605 pi</title></g>
+<g><circle cx="917.6" cy="331.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-03, angle = 1.836 pi</title></g>
+<g><circle cx="872.2" cy="329.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-04, angle = 1.875 pi</title></g>
+<g><circle cx="826.9" cy="329.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-05, angle = 1.879 pi</title></g>
+<g><circle cx="781.5" cy="329.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-06, angle = 1.88 pi</title></g>
+<g><circle cx="736.1" cy="329.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-07, angle = 1.88 pi</title></g>
+<g><circle cx="690.7" cy="329.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-08, angle = 1.88 pi</title></g>
+<g><circle cx="645.4" cy="329.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 4: 1 - p/p* = 1e-09, angle = 1.88 pi</title></g>
+<g><circle cx="1008.4" cy="360.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-01, angle = 1.167 pi</title></g>
+<g><circle cx="963.0" cy="344.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-02, angle = 1.536 pi</title></g>
+<g><circle cx="917.6" cy="327.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-03, angle = 1.92 pi</title></g>
+<g><circle cx="872.2" cy="322.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-04, angle = 2.048 pi</title></g>
+<g><circle cx="826.9" cy="321.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-05, angle = 2.065 pi</title></g>
+<g><circle cx="781.5" cy="321.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-06, angle = 2.066 pi</title></g>
+<g><circle cx="736.1" cy="321.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-07, angle = 2.067 pi</title></g>
+<g><circle cx="690.7" cy="321.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-08, angle = 2.067 pi</title></g>
+<g><circle cx="645.4" cy="321.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell D = 4: 1 - p/p* = 1e-09, angle = 2.067 pi</title></g>
+<g><circle cx="1008.4" cy="366.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-01, angle = 1.026 pi</title></g>
+<g><circle cx="963.0" cy="353.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-02, angle = 1.322 pi</title></g>
+<g><circle cx="917.6" cy="347.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-03, angle = 1.461 pi</title></g>
+<g><circle cx="872.2" cy="346.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-04, angle = 1.483 pi</title></g>
+<g><circle cx="826.9" cy="346.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-05, angle = 1.485 pi</title></g>
+<g><circle cx="781.5" cy="346.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-06, angle = 1.485 pi</title></g>
+<g><circle cx="736.1" cy="346.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-07, angle = 1.485 pi</title></g>
+<g><circle cx="690.7" cy="346.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-08, angle = 1.485 pi</title></g>
+<g><circle cx="645.4" cy="346.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-09, angle = 1.485 pi</title></g>
+<g><circle cx="1008.4" cy="350.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 3.4 (N 320): 1 - p/p* = 1e-01, angle = 1.379 pi</title></g>
+<g><circle cx="963.0" cy="307.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 3.4 (N 320): 1 - p/p* = 1e-02, angle = 2.388 pi</title></g>
+<g><circle cx="917.6" cy="264.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 3.4 (N 320): 1 - p/p* = 1e-03, angle = 3.392 pi</title></g>
+<g><circle cx="872.2" cy="225.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 3.4 (N 320): 1 - p/p* = 1e-04, angle = 4.31 pi</title></g>
+<g><circle cx="826.9" cy="185.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 3.4 (N 320): 1 - p/p* = 1e-05, angle = 5.243 pi</title></g>
+<g><circle cx="781.5" cy="150.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 3.4 (N 320): 1 - p/p* = 1e-06, angle = 6.064 pi</title></g>
+<g><circle cx="736.1" cy="133.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 3.4 (N 320): 1 - p/p* = 1e-07, angle = 6.461 pi</title></g>
+<g><circle cx="690.7" cy="130.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 3.4 (N 320): 1 - p/p* = 1e-08, angle = 6.529 pi</title></g>
+<text x="16.0" y="492.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">tables: ring_threshold_held.csv, ring_threshold_held_s2.csv, ring_threshold_angles_*.csv, built at choptuik-large-d 9f3319739</text>
 <text x="16.0" y="476.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="476.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">largest M of solution 2 sits at the scan edge x = 0.95; points with M below 0.1 (solution 1 at D above 10) are not drawn</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1064" y="492" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
