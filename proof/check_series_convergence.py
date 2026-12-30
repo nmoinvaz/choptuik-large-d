@@ -12,19 +12,19 @@ Scaled system of proof/A_series_convergence.md section 2 (a = e^tau alpha, E = e
 with theta = d/dtau, e1 = e/(1-e). The data a_0, phi_0 are trigonometric polynomials in w = e^(i tau), held as
 Laurent polynomials in python-flint balls (acb_poly), so every coefficient is an enclosure.
 
-    python3 proof/check_series_convergence.py coeffs [--N 60] [--prec 256]    constraint residual and root test, one case
-    python3 proof/check_series_convergence.py bound  [--N 400]                majorant sequences against the proved class
-    python3 proof/check_series_convergence.py all    [--csv FILE] [--svg FILE]  every case; the CSV and SVG of the note
-    python3 proof/check_series_convergence.py all --check                     rerun and compare with the stored CSV
+    python3 proof/check_series_convergence.py all                  every case and the majorant bounds; writes the CSVs and the SVG
+    python3 proof/check_series_convergence.py all --check          rerun and compare with the stored CSVs (exit 1 on a difference)
+    python3 proof/check_series_convergence.py bound                the majorant bounds and the convolution lemma only
+    options: --only CASE:E (one case, e.g. cos:1/2), --procs N (worker processes, default 3), --no-write, --mutate=NAME
 
 Controls (each must exit 1):
     --mutate=momentum  the constraint is tested with 1 + e in place of 1 - e: it no longer vanishes
     --mutate=wave      the term 2e E phi_s of the wave equation is dropped: the momentum constraint no longer vanishes
     --mutate=metric    the quadratic term of the metric equation is dropped: the constraint no longer vanishes
-    --mutate=gain      the gain (1 + e + 2en) is replaced by (1 + e): the observed radius falls below the proved one
-    --mutate=bound     the radius K is divided by 1000: the observed series exceeds the class
+    --mutate=gain      the gain (1 + e + 2en) is replaced by (1 + e): the root test grows past its limit
+    --mutate=bound     K is divided by 10^4: the majorant sequences exceed the class
     --mutate=conv      the convolution constant 32 is replaced by 1: the convolution lemma fails
-    --mutate=kappa     the weight (n+1)^-3 is replaced by (n+1)^-1: the convolution lemma fails
+    --mutate=kappa     the convolution exponent is raised by 1: the convolution lemma fails
 
 Needs python-flint (balls, no 80-bit longdouble) and the standard library."""
 import argparse
