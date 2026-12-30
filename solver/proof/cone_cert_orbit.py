@@ -12,6 +12,7 @@ From solver/proof:
   python3 cone_cert_orbit.py start --npz=ORB.npz --n=96 --K=14 --out=STATE.pkl
   python3 cone_cert_orbit.py run --state=STATE.pkl --jac=JAC.npz --n=160 --K=24 --prec=192 --iters=3 --procs=12 --out=NEW.pkl
   python3 cone_cert_orbit.py run ... --final=DIR   (also encloses every window and saves its series in DIR)
+  python3 cone_cert_orbit.py run ... --r0=R.pkl    (the first step uses the stored residuals of this state, no first pass)
 Stops when a step cuts max|R| by less than 10 (the floor of the level) or max|R| is below --tol.
 Controls: --mutate=nojump closes the orbit with the identity instead of J (the residual stays near 2 and the run exits 1);
 --mutate=nochord drops the Jacobian from the step (max|R| must not fall by 10: exit 1).
@@ -271,12 +272,18 @@ def main():
     last = None
     for it in range(iters + 1):
         is_last = it == iters
-        res, dt = do_pass(st, procs, n, K, prec, final)
-        R = residuals(st, res, mutate)
+        if it == 0 and arg("r0", None):
+            with open(arg("r0", ""), "rb") as f:
+                R = [(unpack(rq), unpack(rW)) for rq, rW in pickle.load(f)]
+            res, dt = None, 0.0
+        else:
+            res, dt = do_pass(st, procs, n, K, prec, final)
+            R = residuals(st, res, mutate)
         rmax = max(max(abs(float(x)) for x in rq + rW) for rq, rW in R)
         rj = [max(max(abs(float(x)) for x in rq + rW) for rq, rW in R)]
         print(f"  iteration {it}: pass {dt:.0f} s, max|R| {rmax:.3e}, T {st['T'][:40]}", flush=True)
-        st["chat"] = [r["chat"] for r in res]
+        if res is not None:
+            st["chat"] = [r["chat"] for r in res]
         with open(arg("out", ""), "wb") as f:
             pickle.dump(dict(st, rmax=rmax), f)
         if rmax < tol:
