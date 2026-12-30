@@ -54,6 +54,12 @@ two = {}
 for r in every:
     if r["solution"] == "1" and float(r["D"]) < 4: two.setdefault(float(r["D"]), {})[r["method"]] = float(r["Delta"])
 pair = [(abs(v["RT"] / v[m] - 1), d) for d, v in two.items() if "RT" in v for m in v if m != "RT"]; mac("Ntwo", len(pair)); mac("WorstTwo", sci(max(pair)[0], 2)); mac("NtwoTilted", sum(d < 3.0432 for _, d in pair)); mac("LowTwoPrograms", f"{min(d for _, d in pair):.4f}")
+low4 = [r for r in rows("hp/data/solutions_all_D.csv") if float(r["D"]) < 4 and r["method"] != "fit"]; assert all(r["seconds"] for r in low4) and {r["method"] for r in low4} == {"RT", "Choptuik", "Choptuik tilted"}
+hc = sum(float(r["seconds"]) for r in low4 if r["method"] != "RT") / 3600; hr = sum(float(r["seconds"]) for r in rows("solver/rt/data/rt_values.csv") if float(r["D"]) < 4) / 3600  # every grid
+assert round(hc) + round(hr) == round(hc + hr); mac("HoursAll", round(hc + hr)); mac("HoursChoptuik", round(hc)); mac("HoursRT", round(hr)); secs = {}
+for r in low4:
+    if r["solution"] == "1" and r["grade"] == "solved": q = secs.setdefault(round(float(r["D"]), 8), {}); k = r["method"] == "RT"; q[k] = min(q.get(k, 1e99), float(r["seconds"]))
+both = [q for q in secs.values() if len(q) == 2]; assert len(both) == len(pair), (len(both), len(pair)); mac("TimeSaved", round(100 * (1 - sum(q[True] for q in both) / sum(q[False] for q in both))))
 # published
 ours = [(d, float(r["Delta"])) for d, r in one]
 E = [(float(r["D"]), float(r["Delta"])) for r in rows("hp/data/published_table3_eegj.csv")]; mac("Neegj", sum(d < 4 for d, _ in E)); mac("EEGJlow", next(r["D"] for r in rows("hp/data/published_lowD_table.csv") if "EEGJ" in r["source"] and r["quantity"] == "Delta"))
