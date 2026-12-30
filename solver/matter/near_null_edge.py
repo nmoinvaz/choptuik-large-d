@@ -7,6 +7,7 @@
     python3 near_null_edge.py edges OUT.jsonl...         the sides along p, the edges and the periods on each side
     python3 near_null_edge.py rerun RECORDS.csv SPEC N OUT [PLO PHI]   the rule at the p of the stored runs of a spec
     python3 near_null_edge.py factors OUT.jsonl...       where the edges lie for other factors and plateau widths
+    python3 near_null_edge.py relabel OUT.jsonl...       the stored series without and with the level condition
 
 A swing is the stretch of the central field phi_r(0) between two consecutive zeros, and its peak is the maximum over it
 of max_r (1 - g) (the program's omg_max column). On an echoing solution every swing has the same peak. The rule:
@@ -18,6 +19,8 @@ of max_r (1 - g) (the program's omg_max column). On an echoing solution every sw
     plateau      the first k with |ln(P_k / P_k-1)| <= EPS (EPS = ln F, so a steady drift never passes as a plateau and then as a departure); without one the run has not echoed, no
                  decision (no_plateau)
     departure    the first swing j > k with |ln(P_j / P_j-1)| > ln F (F = 1.05); higher: collapse, lower: fade
+    level        the plateau's peak is at least LEVEL (0.5) of the largest earlier peak, so a fade that has fallen and sits
+                 flat at its bottom is no echo
     none         no departure in the series, no decision (the run is continued while the run can be)
 
 The decision depends only on the swings up to the departure, so a run that is stopped later gives the same side.
@@ -34,6 +37,7 @@ NMIN = 4
 FACTOR = 1.05
 EPS_PLATEAU = float(np.log(FACTOR))
 NPLAT = 1
+LEVEL = 0.5
 STAGES = (12, 20, 32, 48)
 
 
@@ -71,7 +75,7 @@ def swing_peaks(u, phir0, omg, ended_bh, mutate=None):
     return zeros, peaks
 
 
-def first_departure(peaks, factor=FACTOR, eps=EPS_PLATEAU, nmin=NMIN, nplat=NPLAT, mutate=None):
+def first_departure(peaks, factor=FACTOR, eps=EPS_PLATEAU, nmin=NMIN, nplat=NPLAT, level=LEVEL, mutate=None):
     """the rule of the header: a dict with side 'collapse', 'fade' or None, why (the reason for None), j (the departing
     swing, counted from 1 over the peaks) and ratio (P_j / P_j-1)"""
     m = len(peaks)
@@ -82,9 +86,11 @@ def first_departure(peaks, factor=FACTOR, eps=EPS_PLATEAU, nmin=NMIN, nplat=NPLA
         factor = 1.0
     if mutate == "wide":
         eps = float(np.log(1.06))
+    if mutate == "nolevel":
+        level = 0.0
     k0 = None
     for k in range(nplat - 1, len(lr)):
-        if all(abs(x) <= eps for x in lr[k - nplat + 1:k + 1]):
+        if all(abs(x) <= eps for x in lr[k - nplat + 1:k + 1]) and peaks[k + 1] >= level * max(peaks[:k + 1]):
             k0 = k
             break
     if mutate == "noplateau":
@@ -99,7 +105,7 @@ def first_departure(peaks, factor=FACTOR, eps=EPS_PLATEAU, nmin=NMIN, nplat=NPLA
     side = "collapse" if lr[j] > 0 else "fade"
     if mutate == "sign":
         side = "fade" if side == "collapse" else "collapse"
-    return {"side": side, "j": j + 2, "ratio": float(np.exp(lr[j]))}
+    return {"side": side, "j": j + 2, "ratio": float(np.exp(lr[j])), "plat": float(peaks[k0 + 1])}
 
 
 def rows_of(csv):
@@ -222,6 +228,40 @@ def factors_main(args):
                         ["%.10g..%.10g" % (a, b) for a, b, _, _ in es]))
 
 
+def relabel_main(args):
+    """the stored series relabeled without and with the level condition: every changed label, every edge under both, the
+    plateau peaks beside the peaks of the echo at p = 0; exits 2 when an edge moves"""
+    recs = load(args)
+    groups = {}
+    for r in recs:
+        groups.setdefault((r["spec"], r["N"]), []).append(r)
+    moved = changed = 0
+    for (spec, N), rs in groups.items():
+        old = [first_departure(r["peaks"], level=0.0) for r in rs]
+        new = [first_departure(r["peaks"]) for r in rs]
+        eo = edges_of([dict(r, side=o["side"]) for r, o in zip(rs, old)])
+        en = edges_of([dict(r, side=n["side"]) for r, n in zip(rs, new)])
+        plat = [n["plat"] for n in new if n["side"]]
+        print("%s N %d runs %d undecided without %d with %d" % (
+            spec, N, len(rs), sum(o["side"] is None for o in old), sum(n["side"] is None for n in new)))
+        for r, o, n in zip(rs, old, new):
+            if o["side"] != n["side"]:
+                changed += 1
+                print("  changed p %.12g %s -> %s peaks %s" % (r["p"], o["side"], n["side"],
+                                                              " ".join("%.5f" % x for x in r["peaks"])))
+        same = [(a, b) for a, b, _, _ in eo] == [(a, b) for a, b, _, _ in en]
+        moved += not same
+        print("  edges without %s" % ["%.10g..%.10g" % (a, b) for a, b, _, _ in eo])
+        print("  edges with    %s  %s" % (["%.10g..%.10g" % (a, b) for a, b, _, _ in en], "same" if same else "MOVED"))
+        if plat:
+            print("  plateau peaks of the decided runs %.5f .. %.5f" % (min(plat), max(plat)))
+        for r in rs:
+            if r["p"] == 0 and spec == "s1:c:1":
+                print("  echo of solution 1 from the base cone, p = 0: peaks %s" % " ".join("%.5f" % x for x in r["peaks"]))
+    print("labels changed %d, groups with a moved edge %d" % (changed, moved))
+    sys.exit(2 if moved else 0)
+
+
 def rerun_main(args):
     """the rule at the p of the stored runs of SPEC at N in RECORDS.csv (solver/matter/data/near_null.csv), with the
     stored verdict next to the side"""
@@ -322,6 +362,11 @@ def selftest(mutate=None):
     check("T5: too few swings gives no side", first_departure([0.05, 0.05, 0.05])["side"] is None)
     check("T5: no plateau gives no side", first_departure([0.05, 0.06, 0.05, 0.06, 0.05, 0.06])["side"] is None)
     check("T5: a flat series gives no side", first_departure([0.05] * 12)["side"] is None)
+    bottom = [0.0541, 0.0495, 0.0391, 0.012, 0.0115, 0.0211, 0.0211, 0.0005]
+    r = first_departure(bottom, mutate=mutate)
+    print("    fade with a flat bottom: side %s, why %s" % (r["side"], r.get("why")))
+    check("T7: a fall to a flat bottom is no echo and no side", r["side"] is None)
+    check("T7: the same fall after an echo of 0.05 is a fade", first_departure([0.05, 0.05, 0.05] + bottom[3:], mutate=mutate)["side"] == "fade")
     for g in (1.045, 1.055, 1.5):
         drift = [0.05 * g ** k for k in range(12)]
         r = first_departure(drift, mutate=mutate)
@@ -340,7 +385,7 @@ if __name__ == "__main__":
             mut = a.split("=", 1)[1]
             args.remove(a)
     cmds = {"run": run_main, "scan": scan_main, "tune": tune_main, "edges": edges_main, "rerun": rerun_main,
-            "factors": factors_main}
+            "factors": factors_main, "relabel": relabel_main}
     if args[:1] == ["selftest"]:
         ok = selftest(mut)
         print("all checks passed" if ok else "CHECK FAILED")
