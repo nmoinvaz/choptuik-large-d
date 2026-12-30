@@ -27,7 +27,7 @@ def main():
     G.legend(svg, 964, top0 + 12, [(f"D {d:g}", G.SERIES[i]) for i, d in enumerate(DS)])
     top = G.caption(svg, 16, top0 + 32, "Most turning of any ray against closeness to the threshold",
                     "color is D; solid is any ray, dotted is rays started in the echoing part; open circles are the finer grid N 320; the strip at the right edge is the level the echoing solution allows")
-    h, w, ymax = 290, 360, 12.0
+    h, w, ymax = 290, 330, 12.0
     print(f"{'family':6} {'D':>6} {'N':>4} {'k':>2} {'any ray':>8} {'echoing part':>12}")
     for pi, (fam, name) in enumerate(FAMS):
         x0 = 76 + pi * 480
@@ -35,7 +35,8 @@ def main():
                         xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
         strip = x0 + w + 20
         svg.line(strip - 10, top, strip - 10, top + h, G.GRID, 1)
-        svg.text(strip + 14, top + h + 36, "echoing solution", size=10, anchor="middle")
+        svg.text(strip + 14, top + h + 14, "echoing", size=10, anchor="middle")
+        svg.text(strip + 14, top + h + 26, "solution", size=10, anchor="middle")
         for i, d in enumerate(DS):
             col = G.SERIES[i]
             rows = sorted((r for r in ang if r["family"] == fam and abs(float(r["D"]) - d) < 1e-9 and r["N"] == "160"), key=lambda r: int(r["k"]))
