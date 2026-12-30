@@ -5,6 +5,9 @@ dense solve of the bordered block matrix (float64).
 
     python3 cone_orbit.py PROFILE.npz --n 40 --G 35 --out OUT.npz       (start from a stored hp solution)
     python3 cone_orbit.py --start OUT.npz --D 3.9 --n 60 --out ...     (continue: re-solve a saved orbit at another D or n)
+
+Exits 1 when the last Newton step leaves max|R| above 1e-9. --mutate=nojump closes the orbit with the identity in place of
+J = diag(-1, 1) (a periodic orbit of period T instead of the half-period one) and must exit 1 from a stored orbit.
 """
 import os
 import sys
@@ -40,10 +43,10 @@ def shoot(C, X, T, G, h):
     return ends, Us, fs
 
 
-def newton(C, X, T, G, h, psi, x0g, it_max=12, tol=1e-12, log=print, chord=False):
+def newton(C, X, T, G, h, psi, x0g, it_max=12, tol=1e-12, log=print, chord=False, jump=True):
     n1 = C.n1
     m = 2 * n1
-    J = jmat(n1)
+    J = jmat(n1) if jump else np.eye(m)
     for it in range(it_max):
         t0 = time.time()
         ends, Us, fs = shoot(C, X, T, G, h)
@@ -87,6 +90,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--start")
     ap.add_argument("--D", type=float)
+    ap.add_argument("--mutate")
     a = ap.parse_args()
     if a.start:
         d = np.load(a.start)
@@ -125,9 +129,16 @@ def main():
         psi = C.rhs(x0g)
         psi = psi / np.linalg.norm(psi)
     print(f"D {D}  n {C.n}  G {G}  T0 {T:.15f}")
-    X, T, res = newton(C, X, T, G, a.h, psi, x0g)
+    try:
+        X, T, res = newton(C, X, T, G, a.h, psi, x0g, jump=a.mutate != "nojump")
+    except (ValueError, np.linalg.LinAlgError) as e:
+        print(f"FAIL: Newton stopped: {e}")
+        sys.exit(1)
     np.savez(a.out, D=D, n=C.n, sa=C.sa, sb=C.sb, X=X, T=T, res=res)
     print(f"saved {a.out}  T {T:.15f}  res {res:.3e}")
+    if res > 1e-9:
+        print(f"FAIL: max|R| = {res:.3e} above 1e-9")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
