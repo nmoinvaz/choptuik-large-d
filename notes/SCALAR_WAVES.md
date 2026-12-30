@@ -119,7 +119,25 @@ of harmonics. All four give the same crossing to the digits shown. So the spread
 interpolation between D values: 0.004 at l = 2, where no solution at D = 3.9 was at hand and the step is 0.2.
 These are spreads over choices, not error bounds.
 
-## 5. What is not done
+## 5. l = 2 at D = 4, and the work closest to it
+
+PUBLISHED
+
+Read for this, on l = 2 about solution 1 at D = 4:
+
+- J. M. Martín-García and C. Gundlach, Phys. Rev. D 59, 064031 (1999), arXiv:gr-qc/9809059 (Table I and the text
+  around it). Linear perturbations: every non-spherical one decays, l = 2 most slowly, (κΔ, ωΔ/2π) = (−0.07, 0.3).
+- M. W. Choptuik, E. W. Hirschmann, S. L. Liebling and F. Pretorius, Phys. Rev. D 68, 044007 (2003),
+  arXiv:gr-qc/0305003 (the abstract, introduction and growth-rate discussion). Nonlinear axisymmetric evolutions show a
+  growing l = 2 deviation, with a rate they put at 0.1 to 0.4; they say their accuracy cannot decide whether it grows
+  in the continuum limit.
+- T. W. Baumgarte, Phys. Rev. D 98, 084012 (2018), arXiv:1807.10342 (abstract, introduction and the comparison with
+  perturbation theory). Nonlinear axisymmetric evolutions: small deformations are damped, consistent with the 1999
+  rate and frequency; large ones grow, which is read as a nonlinear effect.
+
+The rows here are linear perturbations, so they speak to the first paper and to the small deformations of the third.
+
+## 6. What is not done
 
 - No solution-1 state at D = 3.9 was at hand, so D = 3.9 is not run and the l = 2 crossing rests on D = 3.8 and 4.
 - Not run, for time: l = 8 with the second state; l = 6 with the second state at D = 3.5 and 3.6; l = 6 and 8 at D = 4
