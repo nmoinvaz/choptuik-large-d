@@ -330,11 +330,11 @@ the constraint, on exact data:
 | mean exponent, from the equation against the formula, k = 0..40 | 0 (equal to double precision) | 1e-8 |
 | mean exponent, from the equation against the one used by the recursion | 0 | 1e-8 |
 | root test of the radius in u at k = 10, 20, 30, 40 | 0.123936, 0.120294, 0.118549, 0.117516 | none |
-| root test at 220 against 320 bits, k ≥ 20 | the same to 12 digits | 1e-6 |
+| root test ρ_k, relative difference between 220 and 320 bits, k ≥ 20 | 0.0 | 1e-6 |
 
-The root test is the k-th root of the largest coefficient's sup norm, inverted: ‖c_k‖^(−1/k), for the four fields'
-largest. It is an estimate of the radius of convergence in u by numbers at finite order, not a bound. Both precisions
-agree because the series is computed at 66 digits and 96 digits and the coefficients only enter through float64.
+The root test is ρ_k = N_k^(−1/k), with N_k the largest sup norm of the order-k coefficients of p, m, a and c. It is an
+estimate of the radius of convergence in u from finite order, not a bound. The test function is an exact input, so it
+has no state error to compare with.
 
 ### 5.2 The series against the stored state
 
@@ -356,8 +356,8 @@ enclosure.
 
 The constraint and E3 residuals of this series are 7.40e-24 and 3.79e-24 (bar 1e-20, met). On 127 samples of θ the same
 command fails them (constraint 1.33 relative), because products of 35 harmonics alias on 127 samples; with 15 harmonics
-on 127 samples it gives constraint 2.1e-8, E3 2.0e-6 and a difference of 1.4e-8 at x = 0.9 (the bar missed). Those two
-runs are kept in the raw folder. So the grid size is part of the check, and 383 samples is its default.
+on 127 samples it gives constraint 2.08e-8, E3 1.97e-6 and a difference of 1.37e-8 in a at x = 0.9 (the bar missed).
+Those two runs are kept in the raw folder. So the grid size is part of the check, and 383 samples is its default.
 
 The mean exponents of solution 1 ([series_cone_state_series.csv](series_cone_state_series.csv), k = 0..44, the equation
 against the formula agree to 0 at every k, bar 1e-8; ⟨γ⟩ = ⟨c_x⟩ = 0.38614):
@@ -391,13 +391,13 @@ shift of τ: the θ-derivative of the three base functions, in harmonics, so tha
 to a translation in θ. The series against the state before anything is carried: center 1.50e-6 at x = 0.006, cone
 7.33e-8 at x = 0.8 (bars 1e-5 and 1e-6, met).
 
-The linear transport of the columns against a finite difference of the nonlinear flow (`tangent`, one p₁ column, one m₀
-column, ε = 1e-6): relative max difference at most 1.60e-5 (bar 1e-4, met); with the linearization scaled by 0.99
-(`--mutate=tangent`) 4.4e-2 and 2.9e-2, exit 1. This is the check that the columns are tangents of the flow, and it is
-what the rows rest on.
+The linear transport of the columns against a finite difference of the nonlinear flow (`tangent`, one center column and
+one cone column, ε = 1e-6): relative max difference at most 1.60e-5 (bar 1e-4, met); with the linearization scaled by
+0.99 (`--mutate=tangent`) 4.4e-2 and 2.9e-2, exit 1. This is the check that the columns are tangents of the flow, and it
+is what the rows rest on.
 
-Smallest singular value of the matrix with the border row, in the sector of p₁ odd, c₀ even and m₀ odd in θ (the
-symmetry of solution 1, [series_cone_iso_sym.csv](series_cone_iso_sym.csv)):
+Smallest singular value of the matrix with the border row, in the sector of odd harmonic numbers for p₁ and m₀ and even
+for c₀ ([series_cone_iso_sym.csv](series_cone_iso_sym.csv)):
 
 | H | unknowns | rows to H | rows to 2H | rows to 3H | 3H, weight (1+h) | 3H, weight (1+h)² | shift leak \|Jz\|/\|z\| |
 |---|---|---|---|---|---|---|---|
@@ -424,23 +424,24 @@ All harmonics, no symmetry assumed ([series_cone_iso_all.csv](series_cone_iso_al
 Reading (*numerical evidence*, one solution, truncations):
 
 - The smallest singular value is nowhere near zero: at H = 15 it is 9.5e-4 (rows to 3H) in the symmetric sector and at H
-  = 14 it is 1.06e-3 with no symmetry assumed, and the bar for singular is 1e-12. No singular matrix is seen.
+  = 14 it is 1.06e-3 with no symmetry assumed. The script's test for a singular matrix is 1e-12 on the rows-to-H column,
+  whose smallest entry is 2.9e-5. No singular matrix is seen.
 - It is not constant. Rows to 3H: 4.75e-3 at H = 3 to 9.52e-4 at H = 15, a fall by a factor 5 over a factor 5 in H, as
   1/H would (H times the value runs between 1.4e-2 and 2.0e-2). Rows only to H make it fall by a factor 0.68 per
   harmonic (0.46 per step of 2 in H), which is an artifact of cutting the rows: the high rows are what the high columns
   reach.
 - The forecast of 1e-3 to 1e-1, falling slowly, was met at H ≤ 13 and missed at H = 15 by 5% (9.5e-4).
 - With rows weighted by (1 + h) the value stops falling (7.5e-3, 7.4e-3 at H = 13, 15); with (1 + h)² it still falls
-  (4.2e-2 to 3.2e-2). A map that smooths by one derivative would give the first and a rising value for the second. The
-  second does not rise, so the reading "smooths by exactly one derivative" is not confirmed, and the dependence on the
-  weight says only that the smallest singular value depends on the norm in which the problem is posed. Whether the
-  linear part has a bounded inverse on any single space of analytic functions is not decided here.
+  (0.146 at H = 3, 4.2e-2 at H = 13, 3.2e-2 at H = 15). So the value depends on the norm in which the rows are measured,
+  and a clean reading "smooths by exactly one derivative" is not supported. Whether the linear part has a bounded
+  inverse on any single space of analytic functions is not decided here.
 - The shift of τ is a near null direction of the unbordered matrix: |Jz|/|z| = 6.5e-3 at H = 15 (symmetric) and falls
   with H, which says that the matching map is invariant under the shift to the accuracy of the truncation, and so that
   the phase condition of 4.1 is needed. The border does not change the smallest singular value much (rows to 3H:
   bordered 9.52e-4, unbordered 9.49e-4 at H = 15), so the smallest singular direction is not the shift.
-- The a-mismatch of the null vector of the square truncation is 3.1e-5 of the largest entry at H = 15 (7.8e-5 at H = 9),
-  which is the constraint at work on the linear part: a follows from p, m, c to the accuracy of the truncation (4.2).
+- The a row evaluated on the null vector ("a-row on null" in the CSV) is 3.1e-5 at H = 15 and 7.8e-5 at H = 9 (1.1e-3 at
+  H = 3): the a-mismatch is small where the other three rows are, as 4.2 says it should be, to the accuracy of the
+  truncation.
 
 ## 6. Commands and controls
 
@@ -460,8 +461,9 @@ failed bar. The venv of #1326s5 (python 3.14.10, numpy 2.5.4, scipy 1.18.1, gmpy
 | | | | nofix: no phase condition | 1 |
 
 The decisive lines of the controls: `test --mutate=exponent`: FAIL constraint, E3 residual, exponent used;
-`state --mutate=exponent`: series against the state at x = 0.9 is 7.93e-03 above the bar 1.00e-08; `iso --mutate=clock`:
-cone series differs from the state by 9.4e-03; `iso --mutate=nofix`: no phase condition, the border row is zero.
+`state --mutate=exponent`: FAIL constraint, E3 residual, exponent used (p differs from the state by 7.93e-03 at x =
+0.9); `iso --mutate=clock`: cone series differs from the state by 9.4e-03; `iso --mutate=nofix`: no phase condition, the
+border row is zero.
 
 ## 7. What is not shown
 
