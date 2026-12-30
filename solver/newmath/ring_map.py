@@ -25,6 +25,9 @@
     ring_map.py shoot SAMPLE.npz ... --rays=x,y;x,y --solution=K --csv=ring_map_pairs.csv   very unstable rays, by multiple shooting
     ring_map.py lower --rt=DIR --out=DIR [--mutate=window]   ring_map_above_lower.csv: the pairs that end below the last one;
                                                        the mutation cuts the window into the rays and must exit 1
+    ring_map.py pairs SAMPLE.npz ... --solution=K --xmin=0.005 --nx=56 --csv=ring_map_small.csv   the states just above D = 3
+    ring_map.py smallnear SAMPLE.npz ... --solution=K --start=D0 --D=D1,... --out=DIR --csv=ring_map_small.csv   the same rays near where they meet
+    ring_map.py small --csv=ring_map_small_ends.csv [--mutate=drop]   the extra pair close to the center: where it is found and where it ends
     ring_map.py merger --csv=ring_map_merger.csv [--mutate=pair]   D and turns where each pair of real rays meets
     ring_map.py map --csv=ring_map_whole.csv --branches=ring_map_branches.csv [--mutate=order]   one table of every pair
     ring_map.py beyond --raw=CLONE --out=DIR           ring_map_beyond.csv, ring_map_branch.csv, ring_map_point.csv: the ring
@@ -1112,6 +1115,87 @@ def cmd_map():
                     w.writerows((sol, name, f"{D:g}", k, f"{t:.6g}", f"{q:.6g}") for k, (t, q) in zip(("fewer turns", "more turns"), two))
 
 
+def cmd_smallnear():
+    """the two rays close to the center, followed to D between the stored states, the background interpolated in D (Lagrange, all the states given).
+    args: SAMPLE.npz ... --solution=K --start=D0 --D=D1,D2,... --out=DIR --csv=ring_map_small.csv.  The rays at the state D0 are taken from the CSV and followed to D1, D2, ... in turn"""
+    import light_rays_higher as H
+    S = H.rt_state_class(lr); Z = [dict(np.load(f)) for f in ARGS[1:]]; Ds = [float(z["n"]) + 2 for z in Z]; os.makedirs(KW["out"], exist_ok=True)
+    with open(KW["csv"]) as h:
+        old = list(csv.DictReader(h))
+    start = [r for r in old if r["solution"] == KW["solution"] and abs(float(r["D"]) - float(KW["start"])) < 1e-6 and float(r["x"]) < 0.09]
+    start = {round(float(r["trace"]) > 2): np.array([float(r["x"]), float(r["y"])]) for r in start}
+    trail = [(float(KW["start"]), [start[0], start[1]])]
+    for D in map(float, KW["D"].split(",")):
+        w = [np.prod([(D - b) / (a - b) for j, b in enumerate(Ds) if j != i]) for i, a in enumerate(Ds)]
+        f = os.path.join(KW["out"], f"s{KW['solution']}interp_D{D:.5f}.npz")
+        np.savez(f, **{k: (Z[0][k] if k == "gauge" else sum(wi * z[k] for wi, z in zip(w, Z))) for k in Z[0]})
+        bg = S(f); bg.miss = lambda t, x: float("nan"); got = []
+        for k in range(2):
+            (Db, b), (Da, a) = trail[-1], trail[-2] if len(trail) > 1 else trail[-1]
+            guess = b[k] + (b[k] - a[k]) * (D - Db) / (Db - Da) if Db != Da else b[k]
+            r = newton(bg, guess, 0.0, 200) or newton(bg, b[k], 0.0, 200)
+            assert r, f"ray {k} lost at D {D:g}"
+            fine = newton(bg, np.array([r["x"], r["y"]]), 0.0, 400)
+            got.append(dict(solution=KW["solution"], state=os.path.basename(f)[:-4], D=f"{D:.6f}", x=f"{r['x']:.9g}", y=f"{r['y']:.9g}", turns=f"{r['turns']:.9g}", trace=f"{r['trace']:.9g}",
+                            det=f"{r['det']:.9g}", kind="stable" if abs(r["trace"]) < 2 else "unstable", found_by="followed between states", in_first_search="no",
+                            turns_change_at_twice_steps=f"{abs(fine['turns'] - r['turns']):.1e}", trace_change_at_twice_steps=f"{abs(fine['trace'] - r['trace']) / max(1, abs(r['trace'])):.1e}"))
+            print(f"D {D:g} x {r['x']:.6f} y {r['y']:.5f} turns {r['turns']:.5f} trace {r['trace']:+.4f}", flush=True)
+        trail.append((D, [np.array([float(g["x"]), float(g["y"])]) for g in got]))
+        with open(KW["csv"], "a", newline="") as h:
+            csv.DictWriter(h, list(got[0]), lineterminator="\n").writerows(got)
+
+
+def cmd_small():
+    """the extra pair of rays close to the center just above D = 3 (x below 0.09): where it was found, where it was not, and where the two rays meet on top.
+    The rows of ring_map_small.csv are those of `pairs ... --xmin=0.005 --nx=56`.  args: --csv=ring_map_small_ends.csv [--mutate=drop: one ray of a pair left out, must exit 1]"""
+    mut = KW.get("mutate"); assert mut in (None, "drop"), mut
+    near, rows, bad = {}, [], 0
+    for f in ("ring_map_small.csv", "ring_map_pairs.csv", "light_rays_higher_rings.csv"):
+        with open(os.path.join(HERE, f)) as h:
+            for r in csv.DictReader(h):
+                if r["x"] and r["solution"] in ("2", "3"):
+                    got = near.setdefault((r["solution"], round(float(r["D"]), 6)), {})
+                    if float(r["x"]) < 0.09:
+                        got.setdefault(r["state"], []).append((float(r["turns"]), float(r["trace"])))
+    for sol in "23":
+        found, absent = {}, []
+        for (k, D), states in sorted(near.items()):
+            if k != sol:
+                continue
+            if not states:
+                absent.append(D); continue
+            sets = [sorted(set(v)) for v in states.values()]
+            if mut == "drop" and not found:
+                sets = [v[:1] for v in sets]
+            for v in sets:
+                if len(v) != 2 or not min(t for _, t in v) < 2 < max(t for _, t in v):
+                    print(f"FAIL solution {sol} D {D:g}: {len(v)} rays close to the center, traces {[t for _, t in v]}"); bad += 1
+            if len(sets) > 1 and any(abs(a[0] - b[0]) > 1e-2 for v in sets[1:] for a, b in zip(sets[0], v)):
+                print(f"FAIL solution {sol} D {D:g}: two states disagree"); bad += 1
+            found[D] = sets[0]
+        if bad:
+            continue
+        have = sorted(found); gap = lambda D: (found[D][0][1] - found[D][1][1]) ** 2   # linear in D near a meeting of two rays
+        def meet(a, b):
+            end = b + gap(b) * (b - a) / (gap(a) - gap(b))
+            line = lambda i: (lambda u, v: v + (v - u) * (end - b) / (b - a))(*(sum(t[i] for t in found[D]) / 2 for D in (a, b)))
+            return end, line(0), line(1)
+        end, turns, trace = meet(*have[-2:]); above = min(D for D in absent if D > have[-1]); below = max((D for D in absent if D < have[0]), default=float("nan"))
+        ok = abs(trace - 2) < 0.05 and have[-1] < end < above
+        row = dict(solution=sol, found_from_D=f"{have[0]:g}", found_to_D=f"{have[-1]:g}", not_found_above_at_D=f"{above:g}", meet_D=f"{end:.4f}", turns_at_meet=f"{turns:.3f}", mean_trace_at_meet=f"{trace:.3f}",
+                   not_found_below_at_D="", lower_meet_D="", turns_at_lower_meet="", mean_trace_at_lower_meet="")
+        if not np.isnan(below):
+            lend, lturns, ltrace = meet(have[1], have[0]); ok &= abs(ltrace - 2) < 0.05 and below < lend < have[0]
+            row.update(not_found_below_at_D=f"{below:g}", lower_meet_D=f"{lend:.4f}", turns_at_lower_meet=f"{lturns:.3f}", mean_trace_at_lower_meet=f"{ltrace:.3f}")
+        bad += not ok; rows.append(row)
+        print(" ".join(f"{k} {v}" for k, v in row.items()), "ok" if ok else "FAIL")
+    if bad:
+        sys.exit(1)
+    if not mut:
+        with open(KW["csv"], "w", newline="") as h:
+            w = csv.DictWriter(h, list(rows[0]), lineterminator="\n"); w.writeheader(); w.writerows(rows)
+
+
 class Shifted:
     """control: the background a quarter echo late for the third quarter of the path"""
     def __init__(s, bg):
@@ -1215,4 +1299,4 @@ def cmd_low():
 
 if __name__ == "__main__":
     {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "complex": cmd_complex, "bridge": cmd_bridge, "low": cmd_low,
-     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "lower": cmd_lower, "check": cmd_check, "pairs": cmd_pairs, "shoot": cmd_shoot, "merger": cmd_merger, "map": cmd_map}[ARGS[0]]()
+     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "lower": cmd_lower, "check": cmd_check, "pairs": cmd_pairs, "shoot": cmd_shoot, "merger": cmd_merger, "map": cmd_map, "small": cmd_small, "smallnear": cmd_smallnear}[ARGS[0]]()
