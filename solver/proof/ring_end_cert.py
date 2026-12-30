@@ -848,6 +848,9 @@ def cmd_twist():
     if "henon" in KW:
         al = arb(KW["henon"])
         J, Psi, T = henon_tensors(al)
+        if KW.get("mutate") == "T":
+            T = [[[[-x for x in l] for l in k] for k in j] for j in T]
+            T[0][0][0][0] = arb(0.3)
         rho, dre, dim = birkhoff(J, Psi, T)
         print("rho", rho.str(15), "Re", dre.str(12), "Im", dim.str(15))
         import math
@@ -878,17 +881,19 @@ def cmd_twist():
     K = [-(Cm[a, 0] * F0[0] + Cm[a, 1] * F0[1]) + M[a, 0] * dz + M[a, 1] * dz for a in range(2)]
     rho_k = max(abs(M[a, 0]).upper() + abs(M[a, 1]).upper() for a in range(2))
     closes = bool(all(abs(K[a]) < arb(r) for a in range(2)) and rho_k < 1)
+    if KW.get("mutate") == "T":
+        T = [[[[-x for x in l] for l in k] for k in j] for j in T]
     rho, dre, dim = birkhoff(J, Psi, T)
     rec = dict(sample=os.path.basename(path), order=R.order, nsteps=R.nsteps, prec=PREC, r=r, seconds=round(time.time() - t), closes=closes,
                rho_upper=float(rho_k), trace=out(J[0, 0] + J[1, 1], 8), det=out(J[0, 0] * J[1, 1] - J[0, 1] * J[1, 0], 8),
                rotation_number=out(rho, 8), decay_re=out(dre, 6), twist_im=out(dim, 6),
                rotation_away_from_resonances=bool(all(not (k * rho).contains(arb(q)) for k in range(1, 5) for q in range(5))),
-               twist_nonzero=bool(dim.lower() > 0 or dim.upper() < 0),
+               twist_nonzero=bool(dim.lower() > 0 or dim.upper() < 0), area_preserved=bool(dre.contains(arb(0))), mutate=KW.get("mutate", ""),
                python_flint=__import__("flint").__version__, flint_lib=".".join(str(int(__import__("flint").__FLINT_RELEASE__) // d % 100) for d in (10000, 100, 1)))
     print(json.dumps(rec, indent=1))
     if "json" in KW:
         json.dump(rec, open(KW["json"], "w"), indent=1)
-    sys.exit(0 if closes and rec["twist_nonzero"] and rec["rotation_away_from_resonances"] else 1)
+    sys.exit(0 if closes and rec["twist_nonzero"] and rec["rotation_away_from_resonances"] and rec["area_preserved"] else 1)
 
 
 def cmd_exclude():
