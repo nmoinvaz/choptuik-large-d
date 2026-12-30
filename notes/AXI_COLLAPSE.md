@@ -1,0 +1,120 @@
+# Collapse without spherical symmetry: an axisymmetric program on null cones (#1335)
+
+The round echoing solution is linearly unstable against a two-lobed distortion below D ≈ 3.973
+([SCALAR_WAVES.md](SCALAR_WAVES.md), branch wip/i1335-scalarw). What a collapse tuned to the threshold does there
+needs a program without spherical symmetry. This note records that program and its tests.
+
+**State:** the equations are derived and checked, and the program passes its tests at D = 4 and D = 3.8. No collapse
+result is claimed yet.
+
+The method follows Gundlach, Hilditch and Baumgarte (paper I[^p1]) and Gundlach, Baumgarte and Hilditch (paper II[^p2]):
+twist-free axisymmetry on outgoing null cones, a hierarchy of equations integrated along each ray, an angular basis of
+harmonics and regridding toward the critical point.
+
+## 1. Equations for real D
+
+With n = D − 2, y = −cos θ and S = 1 − y²,
+
+```math
+ds^2 = -2 e^{\gamma} du\, dr - 2 e^{\gamma} B\, du^2
+  + r^2 \left[ e^{2(n-1) S f} \frac{(dy + S b\, du)^2}{S} + e^{-2 S f} S\, d\Omega_{n-1}^2 \right],
+```
+
+with R_ab = 8π ∂_aψ ∂_bψ. The sphere S^(n−1) around the axis enters as a warped product, so every formula is analytic
+in n. At n = 2 this is the metric of paper I in the gauge R = r. X = ∂_u − B ∂_r − S b ∂_y is the ingoing null
+derivative. On a cone, with ψ and f given, five equations are integrated outward from the regular center, in order:
+
+| step | integrated | from |
+| --- | --- | --- |
+| 1 | γ | ∂_r γ = r [(n−1) S² (∂_r f)² + (8π/n) (∂_r ψ)²] |
+| 2 | Q_b = r^(n+2) e^(2(n−1)Sf − γ) ∂_r b, then b | the (r, y) equation |
+| 3 | Q_B = r^(n−1) B | the trace of the angular equations; B(0) = 1/2 |
+| 4 | Q_f = r^(n/2) X f | the trace-free angular equation |
+| 5 | Q_ψ = r^(n/2) X ψ | the wave equation |
+
+The full sources are in [eqs.rs](../solver/matter/axi_collapse/src/eqs.rs).
+[axi_eqs.py](../solver/matter/axi_eqs.py) derives them from the covariant equations.
+
+**Checked symbolically** (`python3 solver/matter/axi_eqs.py check`, exit 0):
+
+- at n = 2 the five sources equal the ones printed in paper I, exactly;
+- at l = 0 they equal the round program's equations for every n;
+- the warped-product Ricci tensor equals, numerically at 40 digits, the one of the full five-dimensional metric with
+  explicit sphere angles (n = 3).
+
+`--mutate=ricci|shear|source|round|warp` each exits 1 with a FAIL line. `python3 solver/matter/axi_eqs.py rust BIN`
+compares the hand-written Rust sources with the derived ones at random points (worst relative difference 1.2×10⁻¹⁵);
+`--mutate=shear|laplacian|twist` each exits 1.
+
+## 2. The program
+
+[solver/matter/axi_collapse](../solver/matter/axi_collapse), Rust, double precision, one thread.
+
+- **Angle:** ψ in C_l^((n−1)/2)(y) with l = 0, 2, 4, …; b in its first y derivative and f in its second; values at the
+  positive Gauss–Gegenbauer points. Only data even under y → −y.
+- **Radius:** r itself, not the gauge of paper II. Nodes fall inward at the speed of the most ingoing ray, max over y
+  of B, and are removed at the center. Geometric grids are rebuilt about the smallest feature.
+- **Integrals:** on each cell, weights exact for r^a times a polynomial, with a the power that the integral carries.
+  The sources of X f and X ψ have a 1/r, so they are integrated as r times the source with a = n/2 − 1.
+- **Time:** classical Runge–Kutta, step 0.25 of the smallest cell. Sixth-order dissipation by divided differences.
+
+Three choices were needed for stability at the center.
+
+| choice | why |
+| --- | --- |
+| a node keeps l ≤ 2 and the degrees with l (l + n − 1) ≤ 8 i, i the node's index | without it the centrifugal term times the time step passes the Runge–Kutta limit (`--mutate=nofilter` blows up) |
+| for l ≥ 4 a cell interpolates from nodes up to its own outer edge only | with centered stencils the run blows up (`--mutate=centered`) |
+| ∂_r b of degree l ≥ 4 is set to 0 at the center | it vanishes there; extrapolated, noise in l = 4 grew from rounding |
+
+Paper II filters with l ≤ max(2, 2i − 2).
+
+## 3. Tests
+
+`python3 solver/matter/axi_tests.py BIN` (BIN the release build) writes
+[data/axi_step2.csv](../solver/matter/data/axi_step2.csv) and exits 0; `--check` compares with it. The errors below
+are largest absolute differences over all nodes and angles.
+
+**Manufactured solutions** of the full equations (amplitude 0.02, u = 1, uniform grid of nr cells to r = 3, degrees to
+l = 8). Error in ψ:
+
+| D | nr 40 | nr 80 | nr 160 |
+| --- | --- | --- | --- |
+| 4 | 1.12×10⁻⁶ | 7.47×10⁻⁸ | 5.14×10⁻⁹ |
+| 3.8 | 1.06×10⁻⁶ | 7.29×10⁻⁸ | 5.12×10⁻⁹ |
+
+f and γ converge at the same order, fourth. b and B fall by more than 100 from nr 40 to 160 and then stop at 3×10⁻⁸
+and 6×10⁻⁸: that error comes from the time step at the node next to the center.
+
+**Spectral convergence in l** (fields with all degrees, nr 160): each added degree divides the error in ψ by 9 to 12,
+from 2.9×10⁻⁴ at two degrees to 2.4×10⁻⁸ at six (D = 4).
+
+**Flat-space waves** with l = 0, 2, 4 against r^(−(n−1)/2) J_(l+(n−1)/2)(kr) cos(k(u + r) + φ) C_l(y): relative error
+about 1×10⁻⁵ at nr 160, order above 4, and below 10⁻¹⁴ leaks into other degrees.
+
+**Long linear waves** (l = 2, 4, 8 of ψ and f to u = 6): runs with 100 and 200 cells differ by at most 3×10⁻³ of the
+field.
+
+**Round data stay round:** a D = 4 evolution of round data with l up to 4 keeps the l ≥ 2 coefficients below 4×10⁻¹⁶.
+
+**Controls**, each exit 1 with a FAIL line:
+
+| `--mutate=` | what fails |
+| --- | --- |
+| shear, laplacian, twist | a source term left out: the manufactured solution stops converging |
+| weight | Legendre polynomials at D = 3.8: a flat wave of one degree leaks 4 to 7 % into others |
+| seed | an l = 2 part of 10⁻⁶ in the round data |
+| centered, nofilter | centered stencils for every degree, or no filter at the center: the run blows up |
+
+The weight control rests on the split into degrees. The equations are solved pointwise in y, so another basis of the
+same polynomials gives the same field and the manufactured solution still converges.
+
+## Limits
+
+- The center filter drops high degrees at the innermost nodes, where a regular field has them of order r^l.
+- Linear stability is tested up to l = 8.
+- The radius is r itself, so a run cannot pass an apparent horizon.
+
+[^p1]: C. Gundlach, D. Hilditch and T. W. Baumgarte, "Simulations of gravitational collapse in null coordinates: I.
+    Formulation and weak-field tests in generalised Bondi gauges", arXiv:2404.15105.
+[^p2]: C. Gundlach, T. W. Baumgarte and D. Hilditch, "Simulations of gravitational collapse in null coordinates: II.
+    Critical collapse of an axisymmetric scalar field", arXiv:2404.15839.

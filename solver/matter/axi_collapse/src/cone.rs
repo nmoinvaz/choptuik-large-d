@@ -78,6 +78,8 @@ struct Points {
     lag: Vec<[f64; ST]>,
     /// the same for the stencil that ends at the outer node of the cell, of CAUSAL points or fewer
     inner: Vec<(usize, usize, [f64; CAUSAL])>,
+    /// copy of Cone::centered
+    centered: usize,
     /// first point of each cell, plus the total
     cell: Vec<usize>,
     /// quadrature weights with r^a included, for a = 0, n, n - 2, n / 2 - 1
@@ -122,6 +124,8 @@ pub struct Cone {
     pub ko: f64,
     /// node i keeps the degrees l <= 2 and those with l (l + n - 1) <= keep i
     pub keep: f64,
+    /// degrees up to this one use the centered stencils
+    pub centered: usize,
     xg: Vec<f64>,
     wg: Vec<f64>,
     x0: Vec<f64>,
@@ -238,7 +242,9 @@ impl Points {
         let (np, nm) = (self.r.len(), set.len);
         out.clear();
         out.resize(np * nm, 0.0);
-        let wide = (0..nm).take_while(|k| set.l0 + 2 * k <= 2).count();
+        let wide = (0..nm)
+            .take_while(|k| set.l0 + 2 * k <= self.centered)
+            .count();
         for q in 0..np {
             let s = self.start[q];
             let l = &self.lag[q];
@@ -295,6 +301,7 @@ impl Cone {
             drop,
             ko,
             keep: 8.0,
+            centered: 2,
             xg,
             wg,
             x0,
@@ -313,6 +320,7 @@ impl Cone {
     fn set_points(&mut self, r: &[f64]) {
         let m = r.len();
         let p = &mut self.work.pts;
+        p.centered = self.centered;
         let np = Q0 + Q * (m - 2);
         p.r.clear();
         p.start.clear();

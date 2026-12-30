@@ -5,6 +5,8 @@
     python3 axi_tests.py BIN --mutate=shear|laplacian|twist     leave one source term out: the order test must fail
     python3 axi_tests.py BIN --mutate=weight                    Legendre weight: the flat-space test must fail at D 3.8
     python3 axi_tests.py BIN --mutate=seed                      an l = 2 part of 1e-6: the round-data test must fail
+    python3 axi_tests.py BIN --mutate=centered|nofilter         centered stencils for every degree, or no filter at
+                                                                the center: the spectral test must blow up
 
 BIN is the built axi_collapse.  Up to 8 processes (--procs N).
 """
@@ -36,9 +38,10 @@ def main():
     binary = sys.argv[1]
     mutate = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
     procs = int(sys.argv[sys.argv.index("--procs") + 1]) if "--procs" in sys.argv else 4
-    assert mutate in ("", "shear", "laplacian", "twist", "weight", "seed"), mutate
+    assert mutate in ("", "shear", "laplacian", "twist", "weight", "seed", "centered", "nofilter"), mutate
     drop = ["--drop", mutate] if mutate in ("shear", "laplacian", "twist") else []
     weight = ["--weight", "legendre"] if mutate == "weight" else []
+    center = {"centered": ["--centered", 100], "nofilter": ["--keep", 1e9]}.get(mutate, [])
 
     jobs = {}
     for n in DIMS:
@@ -46,7 +49,7 @@ def main():
             jobs["mms", n, nr, 5, 0] = ["mms", "--n", n, "--nl", 5, "--m", 8, "--nr", nr, "--eps", 0, "--amp", 0.02] + drop
         for nl in (2, 3, 4, 5, 6):
             jobs["spectral", n, 160, nl, 0] = ["mms", "--n", n, "--nl", nl, "--m", 10, "--nr", 160, "--eps", 0.3,
-                                               "--amp", 0.02] + drop
+                                               "--amp", 0.02] + drop + center
         for l in (0, 2, 4):
             for nr in (80, 160):
                 jobs["flat", n, nr, 3, l] = ["flat", "--n", n, "--nl", 3, "--m", 5, "--l", l, "--nr", nr] + weight

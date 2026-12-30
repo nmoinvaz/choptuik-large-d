@@ -17,7 +17,8 @@ const USAGE: &str = "usage: axi_collapse COMMAND [--key value ...]
   sources  read jets from stdin (n r y f f_r f_y f_ry f_yy psi_r psi_y psi_ry psi_yy gam gam_y gam_yy b b_r b_y
         b_ry B), print the five sources
   common: --drop none|shear|laplacian|twist, --weight legendre (the angular functions of n = 2 at any n), --ko, --cfl,
-  --keep K (node i keeps l <= 2 and l (l + n - 1) <= K i)";
+  --keep K (node i keeps l <= 2 and l (l + n - 1) <= K i),
+  --centered L (degrees up to L use centered stencils)";
 
 fn fail(msg: &str) -> ! {
     eprintln!("{msg}");
@@ -59,6 +60,7 @@ fn cone_of(a: &Args, n: f64, nl: usize, m: usize) -> Cone {
     };
     let mut cone = Cone::new(n, Basis::new(weight, nl, m), drop, a.num("ko", 0.5));
     cone.keep = a.num("keep", cone.keep);
+    cone.centered = a.int("centered", cone.centered);
     cone
 }
 
