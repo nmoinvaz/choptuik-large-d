@@ -10,6 +10,8 @@ const Q: usize = 3;
 const Q0: usize = 5;
 /// fine points that give the weights of r^a on a cell near the center and on the others
 const FINE: [usize; 2] = [12, 4];
+/// from this cell on, r^a at the Gauss points is as good as the product weights
+const FAR: usize = 32;
 /// points of the radial interpolation: centered for degrees l <= 2, and for higher degrees ending at the cell's
 /// outer node, so that no node depends on one outside it through the stiff centrifugal terms
 const ST: usize = 6;
@@ -94,6 +96,7 @@ struct Work {
     src: Vec<f64>,
     modes: Vec<f64>,
     modes2: Vec<f64>,
+    exponentials: Vec<eqs::Exps>,
     ynode: [Vec<f64>; 9],
 }
 
@@ -148,6 +151,53 @@ fn lagrange<const K: usize>(x: &[f64], t: f64) -> [f64; K] {
     w
 }
 
+/// Lagrange weights on K nodes from `first`, with the denominators formed once for all the points that use them.
+#[derive(Clone, Copy)]
+struct Stencil<const K: usize> {
+    first: usize,
+    x: [f64; K],
+    scale: [f64; K],
+}
+
+impl<const K: usize> Default for Stencil<K> {
+    fn default() -> Self {
+        Stencil {
+            first: 0,
+            x: [0.0; K],
+            scale: [0.0; K],
+        }
+    }
+}
+
+impl<const K: usize> Stencil<K> {
+    fn new(r: &[f64], first: usize) -> Self {
+        let x: [f64; K] = std::array::from_fn(|j| r[first + j]);
+        let scale = std::array::from_fn(|j| {
+            1.0 / (0..K)
+                .filter(|&m| m != j)
+                .map(|m| x[j] - x[m])
+                .product::<f64>()
+        });
+        Stencil { first, x, scale }
+    }
+
+    #[inline]
+    fn at(&self, t: f64) -> [f64; K] {
+        let mut w = self.scale;
+        let mut p = 1.0;
+        for j in 0..K {
+            w[j] *= p;
+            p *= t - self.x[j];
+        }
+        let mut p = 1.0;
+        for j in (0..K).rev() {
+            w[j] *= p;
+            p *= t - self.x[j];
+        }
+        w
+    }
+}
+
 /// weights d_j with f'(x_i) = sum_j d_j f(x_j) on 5 nodes
 fn deriv5(x: &[f64], i: usize) -> [f64; 5] {
     let mut d = [0.0; 5];
@@ -176,15 +226,53 @@ fn deriv5(x: &[f64], i: usize) -> [f64; 5] {
 
 /// d/dr of each column of f[node * nm + k]
 pub fn node_derivative(r: &[f64], f: &[f64], nm: usize, out: &mut Vec<f64>) {
+    let w: Vec<(usize, [f64; 5])> = derivative_weights(r);
+    apply::<5>(&w, f, nm, out);
+}
+
+fn derivative_weights(r: &[f64]) -> Vec<(usize, [f64; 5])> {
     let m = r.len();
+    (0..m)
+        .map(|i| {
+            let s = i.saturating_sub(2).min(m - 5);
+            (s, deriv5(&r[s..s + 5], i - s))
+        })
+        .collect()
+}
+
+/// Sixth-order dissipation from the divided difference over seven nodes, so that it vanishes on quintics however
+/// the nodes are spaced. On equal spacing it is eps / (64 h) times the sixth difference. None at the center node.
+fn dissipation_weights(r: &[f64], eps: f64) -> Vec<(usize, [f64; 7])> {
+    let m = r.len();
+    let mut out = vec![(0, [0.0; 7]); m];
+    for (i, o) in out.iter_mut().enumerate().skip(1) {
+        let s = i.saturating_sub(3).min(m - 7);
+        let h = (r[s + 6] - r[s]) / 6.0;
+        let scale = eps * 720.0 * h.powi(5) / 64.0 / h.powi(6);
+        let w = std::array::from_fn(|j| {
+            let p: f64 = (0..7)
+                .filter(|&a| a != j)
+                .map(|a| (r[s + j] - r[s + a]) / h)
+                .product();
+            scale / p
+        });
+        *o = (s, w);
+    }
+    out
+}
+
+/// out[i * nm + k] = sum_j w_i[j] f[(s_i + j) * nm + k]
+fn apply<const K: usize>(w: &[(usize, [f64; K])], f: &[f64], nm: usize, out: &mut Vec<f64>) {
     out.clear();
-    out.resize(m * nm, 0.0);
-    for i in 0..m {
-        let s = i.saturating_sub(2).min(m - 5);
-        let d = deriv5(&r[s..s + 5], i - s);
-        for j in 0..5 {
+    out.resize(w.len() * nm, 0.0);
+    add_applied(w, f, nm, out);
+}
+
+fn add_applied<const K: usize>(w: &[(usize, [f64; K])], f: &[f64], nm: usize, out: &mut [f64]) {
+    for (i, (s, w)) in w.iter().enumerate() {
+        for j in 0..K {
             for k in 0..nm {
-                out[i * nm + k] += d[j] * f[(s + j) * nm + k];
+                out[i * nm + k] += w[j] * f[(s + j) * nm + k];
             }
         }
     }
@@ -253,10 +341,12 @@ impl Points {
                     out[q * nm + k] += l[j] * nodes[(s + j) * nm + k];
                 }
             }
-            let (s, len, l) = &self.inner[q];
-            for j in 0..*len {
-                for k in wide..nm {
-                    out[q * nm + k] += l[j] * nodes[(s + j) * nm + k];
+            if wide < nm {
+                let (s, len, l) = &self.inner[q];
+                for j in 0..*len {
+                    for k in wide..nm {
+                        out[q * nm + k] += l[j] * nodes[(s + j) * nm + k];
+                    }
                 }
             }
         }
@@ -321,6 +411,8 @@ impl Cone {
         let m = r.len();
         let p = &mut self.work.pts;
         p.centered = self.centered;
+        // some degree of the basis is above the centered ones
+        let causal = 2 * self.basis.s.len.saturating_sub(1) > self.centered;
         let np = Q0 + Q * (m - 2);
         p.r.clear();
         p.start.clear();
@@ -331,11 +423,18 @@ impl Cone {
             w.clear();
         }
         p.r.reserve(np);
+        let mut wide = Stencil::<ST>::default();
         for c in 0..m - 1 {
             let h = r[c + 1] - r[c];
             let s = c.saturating_sub(2).min(m - ST);
+            if c == 0 || s != wide.first {
+                wide = Stencil::new(r, s);
+            }
             p.cell.push(p.r.len());
             let count = if c == 0 { Q0 } else { Q };
+            let len = CAUSAL.min(c + 2);
+            let first = c + 2 - len;
+            let short = (causal && len == CAUSAL).then(|| Stencil::<CAUSAL>::new(r, first));
             for q in 0..count {
                 let t = if c == 0 {
                     r[0] + h * self.x0[q]
@@ -344,16 +443,20 @@ impl Cone {
                 };
                 p.r.push(t);
                 p.start.push(s);
-                p.lag.push(lagrange::<ST>(&r[s..s + ST], t));
-                let len = CAUSAL.min(c + 2);
-                let first = c + 2 - len;
-                let mut l = [0.0; CAUSAL];
-                match len {
-                    2 => l[..2].copy_from_slice(&lagrange::<2>(&r[first..first + 2], t)),
-                    3 => l[..3].copy_from_slice(&lagrange::<3>(&r[first..first + 3], t)),
-                    _ => l.copy_from_slice(&lagrange::<CAUSAL>(&r[first..first + CAUSAL], t)),
+                p.lag.push(wide.at(t));
+                if causal {
+                    let mut l = [0.0; CAUSAL];
+                    match (&short, len) {
+                        (Some(st), _) => l = st.at(t),
+                        (None, 2) => {
+                            l[..2].copy_from_slice(&lagrange::<2>(&r[first..first + 2], t))
+                        }
+                        (None, _) => {
+                            l[..3].copy_from_slice(&lagrange::<3>(&r[first..first + 3], t))
+                        }
+                    }
+                    p.inner.push((first, len, l));
                 }
-                p.inner.push((first, len, l));
                 if c == 0 {
                     for a in 0..4 {
                         p.w[a].push(h.powf(self.powers[a] + 1.0) * self.pw0[a][q]);
@@ -362,14 +465,21 @@ impl Cone {
             }
             if c > 0 {
                 // the integral over the cell of r^a times the Lagrange polynomial of each point
-                let fine = &self.fine[usize::from(c >= 8)];
                 for a in 0..4 {
+                    let power = self.powers[a];
                     let mut w = [0.0; Q];
-                    if a == 0 {
+                    if power == 0.0 {
                         w.iter_mut().zip(&self.wg).for_each(|(w, g)| *w = h * g);
+                    } else if power == 1.0 || power == 2.0 || c >= FAR {
+                        // Gauss points are exact for these, and far from the center the power is smooth on a cell
+                        for q in 0..Q {
+                            let t = p.r[p.r.len() - Q + q];
+                            let v = if power == 2.0 { t * t } else { t.powf(power) };
+                            w[q] = h * self.wg[q] * v;
+                        }
                     } else {
-                        for (x, g, l) in fine {
-                            let v = h * g * (r[c] + h * x).powf(self.powers[a]);
+                        for (x, g, l) in &self.fine[usize::from(c >= 8)] {
+                            let v = h * g * (r[c] + h * x).powf(power);
                             (0..Q).for_each(|q| w[q] += v * l[q]);
                         }
                     }
@@ -404,12 +514,14 @@ impl Cone {
             src,
             modes,
             modes2,
+            exponentials,
             ynode,
         } = work;
         let np = pts.r.len();
 
-        node_derivative(&st.r, &st.psi, nl, &mut aux.psir);
-        node_derivative(&st.r, &st.f, nf, &mut aux.fr);
+        let slopes = derivative_weights(&st.r);
+        apply(&slopes, &st.psi, nl, &mut aux.psir);
+        apply(&slopes, &st.f, nf, &mut aux.fr);
 
         // f, psi and their derivatives at the points
         pts.interp(&st.f, &basis.f, modes);
@@ -461,44 +573,60 @@ impl Cone {
         synth(modes, &basis.s, 1, ny, &mut v[GY]);
         synth(modes, &basis.s, 2, ny, &mut v[GYY]);
 
-        // b, through Q_b = r^{n+2} e^{2(n-1)F - gam} b_r
-        src.clear();
-        src.extend((0..np * ny).map(|i| {
+        if nbm == 0 {
+            for x in [&mut aux.br, &mut aux.b] {
+                x.clear();
+            }
+            for q in [BR, BRY, BV, BY] {
+                v[q].clear();
+                v[q].resize(np * ny, 0.0);
+            }
+        } else {
+            // b, through Q_b = r^{n+2} e^{2(n-1)F - gam} b_r
+            src.clear();
+            src.extend((0..np * ny).map(|i| {
+                let mut j = base(v, i);
+                j.gam_y = v[GY][i];
+                eqs::src_b(n, &j) + forced(i, 1)
+            }));
+            project(src, &basis.b, ny, modes2);
+            pts.integrate(modes2, nbm, 1, modes);
+            // b_r at the nodes
+            synth_sized(modes, &basis.b, 0, ny, m, &mut ynode[0]);
+            synth_sized(&st.f, &basis.f, 0, ny, m, &mut ynode[1]);
+            synth(&aux.gam, &basis.s, 0, ny, &mut ynode[2]);
+            for i in 1..m {
+                let r = st.r[i];
+                let scale = r.powf(-(n + 2.0));
+                for j in 0..ny {
+                    let s = 1.0 - basis.y[j] * basis.y[j];
+                    let k = i * ny + j;
+                    ynode[0][k] *= scale * (ynode[2][k] - 2.0 * (n - 1.0) * s * ynode[1][k]).exp();
+                }
+            }
+            {
+                let l = lagrange::<ST>(&st.r[1..=ST], 0.0);
+                for j in 0..ny {
+                    ynode[0][j] = (0..ST).map(|a| l[a] * ynode[0][(a + 1) * ny + j]).sum();
+                }
+            }
+            project(&ynode[0], &basis.b, ny, &mut aux.br);
+            // b_r vanishes at the center for every degree but 2
+            aux.br.iter_mut().take(nbm).skip(1).for_each(|x| *x = 0.0);
+            pts.interp(&aux.br, &basis.b, modes);
+            synth_sized(modes, &basis.b, 0, ny, np, &mut v[BR]);
+            synth_sized(modes, &basis.b, 1, ny, np, &mut v[BRY]);
+            pts.integrate(modes, nbm, 0, &mut aux.b);
+            pts.interp(&aux.b, &basis.b, modes);
+            synth_sized(modes, &basis.b, 0, ny, np, &mut v[BV]);
+            synth_sized(modes, &basis.b, 1, ny, np, &mut v[BY]);
+        }
+        exponentials.clear();
+        exponentials.extend((0..np * ny).map(|i| {
             let mut j = base(v, i);
-            j.gam_y = v[GY][i];
-            eqs::src_b(n, &j) + forced(i, 1)
+            j.gam = v[GAM][i];
+            eqs::exps(n, &j)
         }));
-        project(src, &basis.b, ny, modes2);
-        pts.integrate(modes2, nbm, 1, modes);
-        // b_r at the nodes
-        synth_sized(modes, &basis.b, 0, ny, m, &mut ynode[0]);
-        synth_sized(&st.f, &basis.f, 0, ny, m, &mut ynode[1]);
-        synth(&aux.gam, &basis.s, 0, ny, &mut ynode[2]);
-        for i in 1..m {
-            let r = st.r[i];
-            let scale = r.powf(-(n + 2.0));
-            for j in 0..ny {
-                let s = 1.0 - basis.y[j] * basis.y[j];
-                let k = i * ny + j;
-                ynode[0][k] *= scale * (ynode[2][k] - 2.0 * (n - 1.0) * s * ynode[1][k]).exp();
-            }
-        }
-        {
-            let l = lagrange::<ST>(&st.r[1..=ST], 0.0);
-            for j in 0..ny {
-                ynode[0][j] = (0..ST).map(|a| l[a] * ynode[0][(a + 1) * ny + j]).sum();
-            }
-        }
-        project(&ynode[0], &basis.b, ny, &mut aux.br);
-        // b_r vanishes at the center for every degree but 2
-        aux.br.iter_mut().take(nbm).skip(1).for_each(|x| *x = 0.0);
-        pts.interp(&aux.br, &basis.b, modes);
-        synth_sized(modes, &basis.b, 0, ny, np, &mut v[BR]);
-        synth_sized(modes, &basis.b, 1, ny, np, &mut v[BRY]);
-        pts.integrate(modes, nbm, 0, &mut aux.b);
-        pts.interp(&aux.b, &basis.b, modes);
-        synth_sized(modes, &basis.b, 0, ny, np, &mut v[BV]);
-        synth_sized(modes, &basis.b, 1, ny, np, &mut v[BY]);
 
         // B, through Q_B = r^{n-1} B
         src.clear();
@@ -511,8 +639,7 @@ impl Cone {
             j.b_r = v[BR][i];
             j.b_y = v[BY][i];
             j.b_ry = v[BRY][i];
-            let ex = eqs::exps(n, &j);
-            eqs::src_bb(n, &j, &ex) + forced(i, 2)
+            eqs::src_bb(n, &j, &exponentials[i]) + forced(i, 2)
         }));
         project(src, &basis.s, ny, modes2);
         pts.integrate(modes2, nl, 2, &mut aux.bb);
@@ -545,8 +672,7 @@ impl Cone {
             src.clear();
             src.extend((0..np * ny).map(|i| {
                 let j = full(v, i);
-                let ex = eqs::exps(n, &j);
-                pts.r[i / ny] * (eqs::src_f(n, &j, &ex, drop) + forced(i, 3))
+                pts.r[i / ny] * (eqs::src_f(n, &j, &exponentials[i], drop) + forced(i, 3))
             }));
             project(src, &basis.f, ny, modes2);
             pts.integrate(modes2, nf, 3, &mut aux.xf);
@@ -556,8 +682,7 @@ impl Cone {
         src.clear();
         src.extend((0..np * ny).map(|i| {
             let j = full(v, i);
-            let ex = eqs::exps(n, &j);
-            pts.r[i / ny] * (eqs::src_psi(n, &j, &ex, drop) + forced(i, 4))
+            pts.r[i / ny] * (eqs::src_psi(n, &j, &exponentials[i], drop) + forced(i, 4))
         }));
         project(src, &basis.s, ny, modes2);
         pts.integrate(modes2, nl, 3, &mut aux.xpsi);
@@ -634,8 +759,9 @@ impl Cone {
 
         // dissipation
         if ko > 0.0 && m > 8 {
-            dissipate(&st.r, &st.psi, nl, ko, &mut out.psi);
-            dissipate(&st.r, &st.f, nf, ko, &mut out.f);
+            let damping = dissipation_weights(&st.r, ko);
+            add_applied(&damping, &st.psi, nl, &mut out.psi);
+            add_applied(&damping, &st.f, nf, &mut out.f);
         }
         // the angular filter near the center: only l <= max(2, 2 i - 2) at node i
         filter(&basis.s, &mut out.psi, near);
@@ -673,27 +799,6 @@ pub fn filter(set: &Set, v: &mut [f64], (n, keep): (f64, f64)) {
             let l = (set.l0 + 2 * k) as f64;
             if l > 2.0 && l * (l + n - 1.0) > keep * i as f64 {
                 *x = 0.0;
-            }
-        }
-    }
-}
-
-/// Sixth-order dissipation from the divided difference over seven nodes, so that it vanishes on quintics however
-/// the nodes are spaced. On equal spacing it is eps / (64 h) times the sixth difference.
-fn dissipate(r: &[f64], u: &[f64], nm: usize, eps: f64, du: &mut [f64]) {
-    let m = r.len();
-    for i in 1..m {
-        let s = i.saturating_sub(3).min(m - 7);
-        let h = (r[s + 6] - r[s]) / 6.0;
-        let scale = eps * 720.0 * h.powi(5) / 64.0;
-        for j in 0..7 {
-            let w: f64 = (0..7)
-                .filter(|&a| a != j)
-                .map(|a| (r[s + j] - r[s + a]) / h)
-                .product();
-            let w = scale / (w * h.powi(6));
-            for k in 0..nm {
-                du[i * nm + k] += w * u[(s + j) * nm + k];
             }
         }
     }
