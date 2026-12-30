@@ -152,6 +152,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PAPERS_AUDIT.md](PAPERS_AUDIT.md) | The papers: what each claims, what still holds, and what to print |
 | [PAPERS_OLD.md](PAPERS_OLD.md) | The two old papers, item by item: what was new, and is there a paper left in it |
 | [PAPER_CROSSCHECK.md](PAPER_CROSSCHECK.md) | Cross-check of the physics and mathematics papers |
+| [PAPER_ECHOFREE_PROOF_READ.md](PAPER_ECHOFREE_PROOF_READ.md) | Two steps of the echo-free proof, derived a second time |
 | [PAPER_ECHOFREE_REVIEW.md](PAPER_ECHOFREE_REVIEW.md) | Referee's report on paper/echofree (draft of December 2026) |
 | [PAPER_FIXES.md](PAPER_FIXES.md) | Fixes applied to the two papers from notes/PAPER_CROSSCHECK.md |
 | [PAPER_MATH_REVIEW.md](PAPER_MATH_REVIEW.md) | Referee's report on paper/math (draft of December 2026) |

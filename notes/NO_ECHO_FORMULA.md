@@ -27,7 +27,8 @@ every N, as m → ∞, the solution of Theorem A with the whole number m satisfi
 So the left side is exact to every order: no even power of t is missing. The theorem gives no β, no size for the error
 and no first m. That j = m + 2 is seen in the solved list, not proved, since Theorem A does not count the small r. An
 independent reader found no wrong step ([review](NO_ECHO_FORMULA_review.md)). The one estimate they found only outlined,
-the remainder in step 3, has been written out since and has not been read again.
+the remainder in step 3, has been written out since. A second reader derived it again, for every q, and found it right
+([reading](PAPER_ECHOFREE_PROOF_READ.md)).
 
 *Accuracy* (`no_echo_phase.csv`: numbers 1 to 39 and 100 numbers from 40 to 100,000). The entries are the relative
 error of r.

@@ -215,3 +215,28 @@ l of about 95. The area does not set where growth begins.
 
 **Not done:** D below 3.2; l above 64; the unstable ring's family; the
 exterior x > 1; vector and scalar metric perturbations; a second method that works for decaying rates.
+
+## 9. The rate D/2 − 1, derived a second way (*derived*)
+
+Section V of the paper on light rings gets the rate of a trapped wave from an adiabatic invariant. A conserved current
+gives the same rate without that approximation.
+
+For a complex solution φ = W(t, r) Y of □φ = 0 the current i(φ* ∂^μ φ − φ ∂^μ φ*) is conserved. Its charge on a slice of
+constant t is
+
+```math
+Q=i\int\frac{a}{\alpha}\,r^{n}\,\bigl(W^*\partial_tW-W\,\partial_tW^*\bigr)\,dr,\qquad n=D-2 .
+```
+
+Put t = −e^(−τ), r = x e^(−τ) and W = e^(λτ) w(x, τ) with w periodic in τ, like α and a. Then ∂_t gives the factor e^τ,
+dr gives e^(−τ), r^n gives e^(−nτ) and W* W gives e^(2 Re λ τ). So Q = e^((2 Re λ − n)τ) q(τ) with q periodic.
+
+If no current leaves through the light cone, Q is constant. When q is not zero, that requires 2 Re λ = n, so Re λ = D/2
+− 1. A wave localized on the stable ring loses little through the cone, and less the larger l is, which is why the
+solved rates come close to this value only at large l and only where the stable ring exists. The step that is not
+derived is the size of that loss.
+
+A ring is a fixed point x of the map over half a period Δ/2, and r = x e^(−τ), so its radius falls by e^(−Δ/2) in each
+half period. A change of coordinates that respects the scaling symmetry takes fixed points of the map to fixed points
+and conjugates its derivative there, so the existence of a ring, its turns and the trace do not depend on the
+coordinates.
