@@ -1,5 +1,5 @@
 # Build the paper on critical collapse over all D: needs tectonic, and cairosvg for the figures.
-FIGS = delta_gamma.pdf near_three.pdf solutions.pdf
+FIGS = delta_gamma.pdf
 dss_physics.pdf: main.tex values.tex $(FIGS)
 	tectonic -X compile main.tex
 	cp main.pdf dss_physics.pdf

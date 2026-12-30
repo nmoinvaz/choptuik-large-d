@@ -1,4 +1,4 @@
-% Critical collapse of a scalar field over all D: periods, exponents, further solutions. Build: see Makefile (tectonic).
+% Critical collapse of a scalar field over all D: periods, exponents, the limit of large D. Build: see Makefile (tectonic).
 % values.tex is written by make_values.py; every other number printed here is compared with its file by check_paper.py.
 \documentclass[aps,prd,twocolumn,superscriptaddress,nofootinbib,10pt]{revtex4-2}
 \usepackage{amsmath,amssymb}
@@ -25,6 +25,13 @@
 \newcommand{\LeanGundlach}{\file{gundlach_identity}}
 \raggedbottom
 \renewcommand{\bibfont}{\small\raggedright\interlinepenalty=10000 }
+\makeatletter
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+\def\fnum@figure{\textbf{\figurename~\thefigure}}
+\def\fnum@table{\textbf{\tablename~\thetable}}
+\makeatother
+
 \begin{document}
 
 \title{Critical collapse from three to infinite dimensions}
@@ -34,13 +41,12 @@
 
 \begin{abstract}
 When a massless scalar field collapses at the threshold of black-hole formation, spacetime repeats itself on ever
-smaller scales. We compute the period of this echo, and the critical exponent of the black-hole size, from just above
-three spacetime dimensions to very many. With growing dimension the period tends to $\Delta=1.64389$ and the exponent to
-one half. Toward three dimensions the period falls, passes a minimum and rises again, so no power law ending at zero
-describes it. We find further echoing solutions. At infinite dimension the first ten have $1,3,5,\dots,19$ growing
-modes, so only the first is a threshold of one-parameter families. We show how fast a violated constraint grows with dimension in Choptuik's
-form of the equations, and why it cannot grow in Gundlach's. All results are numerical, in spherical symmetry, and
-whether the period has a limit at three dimensions stays open.
+smaller scales. We compute the period of this echo, and the critical exponent of the black-hole size, from just above three
+spacetime dimensions to $10^5$. With growing dimension the period tends to $\Delta=1.64389$ and the exponent to one half. A
+solve at infinite dimension itself gives the period to 30 decimals, and the solves at finite dimension lead to the same number.
+We show how fast a violated constraint grows with dimension in Choptuik's form of the equations, and why it cannot grow
+in Gundlach's. All results are numerical and in spherical symmetry. The approach to three dimensions and the
+other echoing solutions are treated in two companion papers.
 \end{abstract}
 
 \maketitle
@@ -67,16 +73,15 @@ This paper covers the whole range (Fig.~\ref{fig:all}). Its results are these.
 \begin{itemize}
 \item \emph{Large $D$.} A direct solve at $D=\infty$ gives $\Dinf$ to 30 decimals. Solves up to $D=10^5$ approach it.
 The exponent, computed from $D=3.00001$ to $32\,000$, tends to $1/2$.
-\item \emph{Near $D=3$.} The period has a minimum and rises again below it. A power law that ends at zero does not
-describe it.
-\item \emph{More solutions.} Choptuik's solution is the first of a sequence. We solved for \Ninf{} more at $D=\infty$ and followed them to finite $D$. They differ in period and in
-amplitude at the center. At $D=\infty$ solution $n$ has $2n-1$ growing modes, as far as we counted, to $n=10$.
+\item \emph{A formula.} For $D\ge4$ two rational functions of $1/(D-2)$ summarize the period and the exponent.
 \item \emph{Method.} In Choptuik's form of the equations a small violation of the momentum constraint grows like
 $x^{-(D-3)}$ toward the center. In Gundlach's form the constraint holds by construction.
 \end{itemize}
 
-A companion paper proves, with computer assistance, that the first solution exists for every $D\ge175$ and at $D=\infty$,
-and that it has one growing mode for $D\ge772$~\cite{math}. Here everything is numerical evidence. An error of a computed
+A companion paper proves, with computer assistance, that the solution exists for every $D\ge175$ and at $D=\infty$,
+and that it has one growing mode for $D\ge772$~\cite{math}. Two others are numerical. One follows the solution toward $D=3$,
+where the period has a minimum and rises again~\cite{lowd}. The other treats further echoing solutions of the same equations, of
+which Choptuik's is the first~\cite{family}. Here everything is numerical evidence. An error of a computed
 value is the change of that value on a finer grid or with more harmonics, unless we say otherwise. It is an estimate, not a
 bound.
 
@@ -105,7 +110,7 @@ $D$ & $\Delta$ & $\gamma$ \\ \hline
 \end{ruledtabular}
 \end{table}
 
-We solved for the critical solution at \Npoints{} values of $D$, not all of them integers. The dimension enters the
+We solved for the critical solution at \Npoints{} values of $D$ from $D=3.0000056$ up, not all of them integers. The dimension enters the
 spherically symmetric equations as a number, so it can be varied continuously. Table~\ref{tab:values} gives a selection,
 and every value is in the repository~\cite{repo}. The largest period is $3.46677169$, at $D=3.755725$. This maximum was
 found in~\cite{EckerEtAl2026}, at $D=3.755726$.
@@ -144,129 +149,6 @@ Rozali and Way found it for scalar stars at large $D$~\cite{RozaliWay2018}, Empa
 tending to it~\cite{EmparanHerzog2020}, and Ref.~\cite{EckerEtAl2026} states it as a conjecture. A
 symmetry explains it: at $D=\infty$ the equations do not contain $r^2$ explicitly, and a shift of $r^2$ is a mode that
 grows at the rate $2$~\cite{math}.
-
-\begin{figure*}[t]
-\includegraphics[width=\textwidth]{solutions.pdf}
-\caption{The echo periods of the \Nsol{} solutions. Left: over all dimensions computed. Right: against $1/(D-2)$ at large
-$D$. Dots at $0$: solves at $D=\infty$. Colors on the left as on the right.}
-\label{fig:solutions}
-\end{figure*}
-
-\subsection{The limit $D\to3$}
-
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{near_three.pdf}
-\caption{The echo period of the critical solution at the lowest dimensions solved. The dots are solved points.}
-\label{fig:near}
-\end{figure}
-
-Three-dimensional gravity without a negative cosmological constant has no black holes if the matter satisfies the dominant
-energy condition~\cite{Ida2000}, as the scalar field does. So at $D=3$
-there is no threshold for the critical solution to describe. Down to $D=3.05$ the period falls, as in~\cite{EckerEtAl2026}. A power law
-$\Delta\propto(D-3)^{0.15}$ was proposed there, with $0.15$ as a lower bound of the exponent.
-
-Our solves go on to $D=3.0000056$. The period has a minimum, $1.917$, at $D=3.0011$, and rises below it. At the lowest
-dimensions the rise is steep (Fig.~\ref{fig:near}): $\Delta$ goes from $2.27$ to $2.97$ while $D-3$ falls by $22\%$. The
-rise is steepest at $\Delta=2.73$ and slower after it. The sign of the slope does not change down to the last point.
-
-A period that goes to zero needs a second turn, below $D=3.0000056$. We see no sign of one, and no law we tried predicts
-the lowest points from the others. So we do not know whether $\Delta$ has a limit at $D=3$, grows without bound or turns
-back. The exponent is $\gamma=0.0934$ at $D=3.003$. It falls to $0.0681$ near $D=3.0000111$ and rises below it, down to
-$D=3.0000097$, the lowest dimension where we have it.
-
-\subsection{More echoing solutions}
-\label{sec:more}
-
-\begin{table}[t]
-\caption{The echoing solutions, numbered by the amplitude $A$ of the text. The last column counts growing modes, without
-those that only change the coordinates; a dash means not counted. $\Delta(\infty)$ is solved at $D=\infty$ itself. The third column
-gives the finite dimensions; a dash means none. One range ends at a preliminary value. A range up to $\infty$ is one polynomial at its upper end, see the text.}
-\label{tab:solutions}
-\begin{ruledtabular}
-\begin{tabular}{lllll}
- & $\Delta(\infty)$ & finite $D$ & $\Delta(74)$ & modes \\ \hline
-\tabsolutions
-\end{tabular}
-\end{ruledtabular}
-\footnotetext[1]{Interpolated between solved dimensions.}
-\footnotetext[2]{Preliminary: a coarse grid, few harmonics or no second solve.}
-\footnotetext[3]{Counted with an equivalent linear equation only, by two programs on the same solutions.}
-\end{table}
-
-The equations have more than one echoing solution that is regular at the center and at the light cone.
-Figure~\ref{fig:solutions} and Table~\ref{tab:solutions} show \Nsol{} of them. We number them by $A$, the
-amplitude of the first harmonic of $p/x$ at the center times $\sqrt{D-2}$, with $p$ and $x$ of Sec.~\ref{sec:forms}. 
-
-All \Nsol{} are solved at $D=\infty$. The first two are proved to exist there~\cite{math}. The others are numerical evidence.
-More harmonics, higher powers and another scale of the variable change each period by less than one unit in the last
-printed digit. A second program solved solutions 1 to 11 again and agrees in every printed digit. It shares with the first
-the equations, the rounded start values of $A$ and $\omega$ and the rule for the number of powers, but no code. We followed
-solutions \firmsols{} to finite $D$. Solutions 12 to 50 and every fifth from 55 to 100 are solved at $D=\infty$ only, to
-four decimals or more, and are not listed.
-
-We looked only for solutions that change the sign of the field after half a period. Among these, a count of zeros at
-$D=\infty$, with harmonics to $13$, finds none missing between solutions 1 and 9. The count covers a strip of amplitudes and
-periods around the list, so it does not show that the list is complete.
-
-In the limit $D\to\infty$ the periods decrease with the number. At finite $D$ the periods cross: those
-of the first two are equal at $D=\Dcross$. The solutions do not meet there, since their $A$ differ. Below the crossing
-the second solution has the longer period. It reaches $\Deltapeak$ at $D=\Dpeak$ and falls to $\Deltatwolow$ at $D=\Dtwolow$, the
-lowest dimension computed.
-
-For solutions \curves{} one polynomial in $1/(D-2)$ each gives the period at every dimension from \curvelows{} up, in that order. It runs
-through $20$ solves, $12$ for solutions 5 and 7 to 11, between that dimension and $D=\infty$. Further solves of the same kind, at
-dimensions between them, differ from it by at most $6\times10^{-9}$. Our solves on a grid agree with it to $10^{-6}$, except
-$64$ of solutions 4, 5 and 6, which miss by up to $1.6\times10^{-3}$. They used few points in time, or held their highest
-harmonics at ratios taken from another solution or dimension. We do not use those $64$.
-
-The number of growing modes of a solution is the number of parameters that must be tuned to reach it. We counted the
-spherical ones from the zeros of the determinant of the linearized problem, with the argument principle. At $D=\infty$
-solutions 1 to 10 have $1,3,5,\dots,19$:
-\begin{equation}
- \text{solution $n$ has $2n-1$ growing modes,}\qquad n\le10.
- \label{eq:count}
-\end{equation}
-This is a pattern in the counts, not a theorem. Only the first two counts are proved, with computer
-assistance~\cite{math}. The numbers are odd because at $D=\infty$ each solution has one steady mode, a shift of $r^2$ with the rate
-$2$~\cite{math}, and all others oscillate and come in pairs. Each solution has one pair more than the last. We do not
-know why.
-\begin{itemize}
-\item \emph{First solution:} one, at six dimensions from $D=4$ to $61$, at $D=61$ at one resolution only. Gundlach found one at $D=4$~\cite{Gundlach1997}.
-Ref.~\cite{math} proves it for $D\ge772$.
-\item \emph{Second solution:} three, at $D=8$, $55$ and $65$ and at $D=\infty$. At $D=8$ the rates are $2.883$, $1.920$ and
-$1.213$. At $D=55$ they are $1.951$ and $2.237\pm0.764i$.
-\item \emph{Third solution:} at $D=\infty$ the rates are $2$, $2.167\pm1.150i$ and $2.758\pm2.280i$.
-\item \emph{Fourth solution:} $2$, $2.139\pm1.126i$, $2.720\pm2.228i$ and
-$3.290\pm3.345i$.
-\item \emph{Fifth solution:} $2$, $2.118\pm1.110i$, $2.693\pm2.192i$,
-$3.253\pm3.285i$ and $3.815\pm4.391i$.
-\end{itemize}
-At finite $D$ solutions 3 and later have no count.
-
-A family of initial data with one tuned parameter reaches only a solution with one growing mode. Among those we counted
-that is the first, and this is why simulations of collapse find Choptuik's solution and not the others. A family with
-three tuned parameters could reach the second.
-
-The counts at $D=\infty$ do not all rest on the same evidence:
-\begin{itemize}
-\item \emph{Solutions 1 to 5:} two programs solve the spherical equations with the perturbed metric, and agree.
-\item \emph{Solutions 6 and 7:} only the second of them ran. For solution 6 it finds the winding number $13$, two of
-which only change the coordinates, and $13$ rates, searched near those of the program below. For solution 7 it finds the winding number $15$ at one resolution, and
-we have no list of rates from it.
-\item \emph{Solutions 8 to 10:} a program that solves an equivalent linear equation gives the same counts for
-solutions 1 to 7, and $15$, $17$ and $19$ for solutions 8 to 10 (\file{solver/inner_conv/mode_field.py}). A second program
-for the same equation (\file{mode_shift_review2.py}) finds these three counts again, at two sizes each. It starts from the
-same solutions.
-\end{itemize}
-
-For the scalar field we found no earlier report of a second echoing solution in the papers cited here. Both Gundlach
-and Ref.~\cite{EckerEtAl2026} expect a discrete set of solutions, and each found one. Gundlach adds: ``Locally it is
-unique.''~\cite{Gundlach1997} Ref.~\cite{EckerEtAl2026} adds: ``In practice, only a single such solution exists''.
-In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second one with two growing modes, and
-conjectured an infinite sequence with more and more of them~\cite{BizonChmajSchmidt2006}. For perfect
-fluids at $D=\infty$ Clark and Pimentel find a discrete family, and each branch they examined has one growing mode more than
-the last~\cite{ClarkPimentel2026b}. Our counts also grow with the number, by two each
-time. We do not know whether the sequence of the scalar field ends.
 
 \section{Two forms of the equations at large $D$}
 \label{sec:forms}
@@ -355,9 +237,7 @@ of the two forms at large $D$ nor such starts in the papers on critical collapse
 \label{sec:open}
 
 \begin{itemize}
-\item How $\Delta$ and $\gamma$ behave below the lowest $D$.
-\item Whether the sequence of solutions ends, and whether Eq.~\eqref{eq:count} holds for the \uncounted{} and later ones
-and at finite $D$.
+\item Whether $\Delta$ and $\gamma$ have a limit at $D=3$~\cite{lowd}.
 \item What collapse does at large $D$. We evolved no initial data and studied no modes without spherical symmetry. Published
 evolutions reach $D=14$. Continuously self-similar solutions also exist at large $D$~\cite{ClarkPimentel2025}.
 \end{itemize}
@@ -365,11 +245,8 @@ evolutions reach $D=14$. Continuously self-similar solutions also exist at large
 \section{Computations and checks}
 \label{sec:checks}
 
-Claude (Anthropic) wrote the solvers and this text and ran the solvers on the author's computers. The results were then
-compared with each other and with published values, as follows. Every printed number
-of three or more digits, and every mode count, is compared with its file, or with the note that records it, by \file{paper/physics/check_paper.py} in
-Ref.~\cite{repo}. No human expert has reviewed
-the work.
+The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
+checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 
 \begin{itemize}
 \item \emph{Three forms of the equations.} Two are Choptuik's and Gundlach's. The third is that of Reiterer and
@@ -390,6 +267,8 @@ solves. Two solves made later, at $D=10^4$ and $2\times10^4$, agree with its pre
 \item \emph{Proofs.} Equations \eqref{eq:viol} and \eqref{eq:hviol} are proved in Lean~4 with Mathlib, without \file{sorry}
 (\LeanChoptuik{} and \LeanGundlach{} in \file{lean/DSS/MomentumConstraint.lean}). The bound on the inverse
 of Eq.~\eqref{eq:slave} is proved by hand (\file{notes/SLAVING_BOUND.md}).
+\item \emph{The text.} A script compares every number of three or more digits with its file, or with the note that records it
+(\file{paper/physics} in Ref.~\cite{repo}).
 \end{itemize}
 
 \begin{acknowledgments}
@@ -428,7 +307,7 @@ fixed at $130$ the period was wrong by $3.5\times10^{-8}$ at $D=253$ and by $0.0
 in a fold. There $\sigma$ has just passed $130$. Orders $130$ and $135$ in the same form part by $3.0\times10^{-7}$ at $D=252.6$
 and by $3.5\times10^{-3}$ at $D=258.1$.
 
-\emph{Low dimensions.} As $D\to3$ the echo of the field at the center sharpens from a smooth wave to a narrow pulse. That is what makes low $D$
+\emph{Low dimensions.} As $D\to3$ the echo of the field at the center sharpens from a smooth wave to a narrow pulse~\cite{lowd}. That is what makes low $D$
 expensive: the lowest points need 192 to 256 points in time per period of the field, where 32 are enough at $D=70$.
 
 \emph{Which solver where.} Table~\ref{tab:solvers} lists the forms used for the first solution. With $N$ points per
@@ -472,17 +351,11 @@ problem. The zeros in a box of the complex $\lambda$ plane are counted by the ar
 in~\cite{HirschmannEardley1995b,Gundlach1997}. Besides the physical modes there are $\lambda=0$, the shift of $\tau$, and
 one mode of the choice of time.
 
-\emph{Further solutions.} The second solution was started at $D=1291$ from its $D=\infty$ limit and followed in $D$.
-Every number that describes the solution of index $k$ is close to a polynomial in $1/(k+1)$, at fixed $D$. The polynomial
-through the known solutions starts the next one. At large $D$ the equations hardly depend on a few directions of the
-unknowns. We hold those, solve the rest, and then solve a small system for the held ones.
+
 
 A solution is accepted when the residual is at the level of the arithmetic, when the
 harmonics that were held fixed follow the solution's own decay, and when it returns to the same period after a
-perturbation. The solves at $D=\infty$, and those
-through which the polynomials run, use a power series around the center. Direct solves of
-solution 7 on 32 points do not resolve it: they differ from the series by up to $\sevendiff$ at the \sevencount{} dimensions
-compared, and are not used.
+perturbation. The solves at $D=\infty$ use a power series around the center.
 
 \vspace{\baselineskip}
 \section{The formula for $D\ge4$}
@@ -531,6 +404,8 @@ Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (
 \bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar
 at large $D$, arXiv:2611.07007 (2026).
 \bibitem{math} N. Moinvaziri, The echoing critical solution in every dimension $D\ge175$ (in preparation).
+\bibitem{lowd} N. Moinvaziri, Critical collapse of a scalar field close to three dimensions (in preparation).
+\bibitem{family} N. Moinvaziri, A family of echoing solutions of the collapsing scalar field (in preparation).
 \bibitem{BirukouEtAl2002} M. Birukou, V. Husain, G. Kunstatter, E. Vaz and M. Olivier, Spherically symmetric scalar field collapse in any dimension, Phys.\ Rev.\ D \textbf{65},
 104036 (2002), arXiv:gr-qc/0201026.
 \bibitem{HusainEtAl2003} V. Husain, G. Kunstatter, B. Preston and M. Birukou, Anti-de Sitter gravitational collapse, Class.\ Quantum Grav.\ \textbf{20},
@@ -540,12 +415,6 @@ L23 (2003), arXiv:gr-qc/0210011.
 \textbf{11} (2018) 106, arXiv:1807.10283.
 \bibitem{EmparanHerzog2020} R. Emparan and C. P. Herzog, Large $D$ limit of Einstein's equations, Rev.\ Mod.\ Phys.\
 \textbf{92}, 045005 (2020), arXiv:2003.11394.
-\bibitem{Ida2000} D. Ida, No black-hole theorem in three-dimensional gravity, Phys.\ Rev.\ Lett.\ \textbf{85}, 3758 (2000),
-arXiv:gr-qc/0005129.
-\bibitem{ClarkPimentel2026b} C. R. Clark and G. L. Pimentel, Gravitational collapse, criticality and universality in
-infinite dimensions, arXiv:2612.11918 (2026).
-\bibitem{BizonChmajSchmidt2006} P. Bizo\'n, T. Chmaj and B. G. Schmidt, Codimension-two critical behavior in vacuum
-gravitational collapse, Phys.\ Rev.\ Lett.\ \textbf{97}, 131101 (2006), arXiv:gr-qc/0608102.
 \bibitem{Winicour2009} J. Winicour, Characteristic evolution and matching, Living Rev.\ Relativ.\ \textbf{12}, 3 (2009),
 arXiv:0810.1903.
 \bibitem{Gundlach1995} C. Gundlach, Choptuik spacetime as an eigenvalue problem, Phys.\ Rev.\ Lett.\ \textbf{75}, 3214
