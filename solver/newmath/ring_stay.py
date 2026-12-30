@@ -76,14 +76,15 @@ def joint_residual(Dend, P):
 
 def joint_dend(P, lo=None, hi=None):
     """D_end by the rule: the D_end that makes the three analytic combinations of the pair (sep^2, the trace difference squared, the trace sum minus 4) vanish together, each as
-    c1 u + c2 u^2, by golden-section search of joint_residual over (last D, last D + 0.02).  Rings only; returns D_end"""
-    a = P[:, 0].max() + 1e-6 if lo is None else lo; b = P[:, 0].max() + 0.02 if hi is None else hi; g = (np.sqrt(5) - 1) / 2
-    c, d = b - g * (b - a), a + g * (b - a); fc, fd = joint_residual(c, P), joint_residual(d, P)
+    c1 u + c2 u^2, found by a scan of joint_residual over 4000 points of (last D, last D + 0.05) and golden-section search inside the best cell.  Rings only; returns D_end"""
+    a = P[:, 0].max() + 1e-6 if lo is None else lo; b = P[:, 0].max() + 0.05 if hi is None else hi
+    g = np.linspace(a, b, 4001); r = [joint_residual(x, P) for x in g]; i = int(np.argmin(r)); a, b = g[max(i - 1, 0)], g[min(i + 1, len(g) - 1)]; w = (np.sqrt(5) - 1) / 2
+    c, d = b - w * (b - a), a + w * (b - a); fc, fd = joint_residual(c, P), joint_residual(d, P)
     for _ in range(80):
         if fc < fd:
-            b, d, fd = d, c, fc; c = b - g * (b - a); fc = joint_residual(c, P)
+            b, d, fd = d, c, fc; c = b - w * (b - a); fc = joint_residual(c, P)
         else:
-            a, c, fc = c, d, fd; d = a + g * (b - a); fd = joint_residual(d, P)
+            a, c, fc = c, d, fd; d = a + w * (b - a); fd = joint_residual(d, P)
     return 0.5 * (a + b)
 
 
@@ -350,8 +351,50 @@ def cmd_planted():
     finish()
 
 
+# -------------------------------------------------------------------------------------------------------------- the forecast
+SOL = {1: dict(rings="ring_end_rings.csv", root=SAMP1, dmax=D0 + 1e-9, last=5, deg=3, K=6, Ds=[3.4685, 3.483, 3.49], delta=0.1, from_D=D0),
+       2: dict(rings="ring_end_rings_s2.csv", root=SAMP2, dmax=3.73925 + 1e-9, last=4, deg=3, K=6, Ds=[3.74525, 3.75], delta=None, from_D=3.73925)}
+
+
+def delta_scale():
+    """delta of solution 2: 0.1 times L_2 / L_1, with L the ratio of the second to the third derivative of f at the double zero of the cubic f of the rings at D_end (the distance over which
+    the cubic term catches up with the quadratic one)"""
+    L = []
+    for k in (1, 2):
+        c = SOL[k]; P = load_pairs(os.path.join(HERE, c["rings"])); P = P[P[:, 0] <= c["dmax"]]; De = joint_dend(P); x0 = P[-1, 1]
+        at, cs = cubic_family(P, x0, De, min(2, len(P) - 2)); co = [np.polyval(cs[j], 0.0) for j in range(4)]; p = np.poly1d(co[::-1])
+        d1, d2, d3 = p.deriv(), p.deriv().deriv(), p.deriv().deriv().deriv(); r = np.roots(co[::-1]); qc = float(min(r, key=lambda z: abs(d1(z))).real); L.append(abs(d2(qc) / d3(qc)))
+    return 0.1 * L[1] / L[0], L
+
+
+def solution(k):
+    """(pairs below the end, D_end by the rule, the stable ring of the last state, the state files)"""
+    c = SOL[k]; P = load_pairs(os.path.join(HERE, c["rings"])); P = P[P[:, 0] <= c["dmax"]]
+    files = [os.path.join(c["root"], f) for f in sorted(os.listdir(c["root"])) if f.endswith("_nq160.npz") and float(f[1:].split("_")[0]) <= c["dmax"]]
+    return P, joint_dend(P), np.array([P[-1, 1], P[-1, 2]]), files
+
+
+def cmd_forecast():
+    """ring_stay.py forecast --sol=1|2 [--N=1600] [--K=6] [--D=D1,D2] [--out=CSV]: the half echoes at each D from the ring of the last state below the end: the scored forecast (the exact
+    return map extended in D: P(z; D) - z by the polynomial of degree deg in D through the last `last` states) and the leapfrogs of the cubic of the rings (not scored).  Only states
+    at or below the end are read"""
+    k = int(KW.get("sol", "1")); c = SOL[k]; N = int(KW.get("N", "1600")); K = int(KW.get("K", str(c["K"]))); Ds = [float(v) for v in KW["D"].split(",")] if "D" in KW else c["Ds"]
+    delta = c["delta"] if c["delta"] is not None else delta_scale()[0]
+    P, Dend, z0, files = solution(k); fam = Family(files, N=N); assert abs(fam.Ds[-1] - c["from_D"]) < 1e-6, fam.Ds
+    print(f"solution {k}: D_end {Dend:.6f} (rule, {len(P)} pairs), start ({z0[0]:.10f}, {z0[1]:.10f}) at D {fam.Ds[-1]:.5f}, delta {delta:.5f}, states {list(fam.Ds)}, N {N}, last {c['last']} deg {c['deg']}", flush=True)
+    X, Y = fam.orbits(z0, Ds, K, last=c["last"], deg=c["deg"]); ch = chain(fam, P, z0); rows = []
+    for j, D in enumerate(Ds):
+        xs_ = list(X[:, j]); cp = count(xs_, delta); f = ch["f"](D); x0 = z0[0]; dd = D - ch["D0"]
+        mods = dict(old=count(leapfrog(f, x0, f(x0)), delta), half=count(leapfrog(f, x0, f(x0) / 2), delta), first_order=count(leapfrog(f, x0, ch["dPdD"][0] * dd), delta))
+        rows.append(dict(sol=k, D=D, D_minus_end=D - Dend, delta=delta, N=N, last=c["last"], deg=c["deg"], map=cp, **mods, returns=" ".join(f"{v:.6f}" for v in xs_)))
+        print(f"  D {D:.5f} (D - D_end {D - Dend:.5f}): extrapolated map {cp:.4f}   old {mods['old']:.4f} half {mods['half']:.4f} first order {mods['first_order']:.4f}   x: {rows[-1]['returns']}", flush=True)
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+
+
 if __name__ == "__main__":
-    cmds = {"planted": cmd_planted}
+    cmds = {"planted": cmd_planted, "forecast": cmd_forecast}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     cmds[ARGS[0]]()
