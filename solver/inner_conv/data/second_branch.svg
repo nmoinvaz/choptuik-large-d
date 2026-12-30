@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1144" viewBox="0 0 960 1144" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="960" height="1144" fill="#fcfcfb"/>
+<text x="60.0" y="34.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Solution 1 at negative e: the square-root point, the second branch, and the resonances</text>
+<text x="60.0" y="50.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">e = 1/(D - 2). Both branches from the finite-e solver (13 harmonics, J 30). The dashed lines are the fractions of large_d_series.csv, on the second sheet beyond the solver's range.</text>
+<line x1="115.8" y1="94.0" x2="115.8" y2="394.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="115.8" y="409.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.06</text>
+<line x1="373.9" y1="94.0" x2="373.9" y2="394.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="373.9" y="409.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.04</text>
+<line x1="631.9" y1="94.0" x2="631.9" y2="394.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="631.9" y="409.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.02</text>
+<line x1="890.0" y1="94.0" x2="890.0" y2="394.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="890.0" y="409.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="90.0" y1="394.0" x2="890.0" y2="394.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="398.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="90.0" y1="294.0" x2="890.0" y2="294.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="298.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="90.0" y1="194.0" x2="890.0" y2="194.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="198.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="90.0" y1="94.0" x2="890.0" y2="94.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="98.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">60</text>
+<line x1="90.0" y1="394.0" x2="890.0" y2="394.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="94.0" x2="90.0" y2="394.0" stroke="#52514e" stroke-width="1"/>
+<text x="490.0" y="428.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">e = 1/(D - 2)</text>
+<text x="59.2" y="244.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 59.2 244.0)">echo frequency omega = 2 pi / Delta</text>
+<polygon points="185.0,336.4 196.4,324.1 207.7,316.5 219.1,309.7 230.5,303.1 241.9,296.7 253.2,290.3 264.6,283.8 276.0,277.2 287.3,270.6 298.7,263.9 310.1,257.1 321.4,250.3 332.8,243.5 344.2,236.8 355.6,230.2 366.9,223.9 378.3,217.9 389.7,212.4 401.0,207.7 412.4,204.1 423.8,201.8 423.8,137.4 412.4,154.9 401.0,170.4 389.7,184.1 378.3,196.6 366.9,208.0 355.6,218.2 344.2,227.7 332.8,236.8 321.4,245.3 310.1,253.5 298.7,261.3 287.3,268.8 276.0,276.0 264.6,283.0 253.2,289.7 241.9,296.4 230.5,303.0 219.1,309.6 207.7,316.5 196.4,324.1 185.0,336.4" fill="#eb6834" fill-opacity="0.18" stroke="none"/>
+<path d="M185.0,336.4 L196.4,324.1 L207.7,316.5 L219.1,309.6 L230.5,303.0 L241.9,296.5 L253.2,289.9 L264.6,283.2 L276.0,276.4 L287.3,269.4 L298.7,262.1 L310.1,254.6 L321.4,246.9 L332.8,238.8 L344.2,230.5 L355.6,221.8 L366.9,212.8 L378.3,203.4 L389.7,193.7 L401.0,183.5 L412.4,173.0 L423.8,162.2" fill="none" stroke="#eb6834" stroke-width="2.0" stroke-dasharray="5 4"/>
+<path d="M423.0,331.6 L430.5,341.2 L438.1,344.9 L445.6,347.5 L453.1,349.5 L460.7,351.1 L468.2,352.5 L475.7,353.8 L483.3,354.9 L490.8,355.9 L498.3,356.8 L505.9,357.6 L513.4,358.3 L520.9,359.0 L528.4,359.7 L536.0,360.3 L543.5,360.9 L551.0,361.4 L558.6,361.9 L566.1,362.4 L573.6,362.9 L581.2,363.3 L588.7,363.7 L596.2,364.2 L603.8,364.5 L611.3,364.9 L618.8,365.3 L626.4,365.6 L633.9,365.9 L641.4,366.3 L649.0,366.6 L656.5,366.9 L664.0,367.1 L671.6,367.4 L679.1,367.7 L686.6,368.0 L694.2,368.2 L701.7,368.5 L709.2,368.7 L716.8,368.9 L724.3,369.2 L731.8,369.4 L739.4,369.6 L746.9,369.8 L754.4,370.0 L762.0,370.2 L769.5,370.4 L777.0,370.6 L784.5,370.8 L792.1,371.0 L799.6,371.1 L807.1,371.3 L814.7,371.5 L822.2,371.6 L829.7,371.8 L837.3,372.0 L844.8,372.1 L852.3,372.3 L859.9,372.4 L867.4,372.6 L874.9,372.7" fill="none" stroke="#1baf7a" stroke-width="1.5"/>
+<g><circle cx="423.0" cy="331.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, e -0.0362: omega 12.4815</title></g>
+<text x="431.0" y="335.6" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="bold">solution 2</text>
+<path d="M534.4,325.0 L540.1,335.3 L545.8,339.4 L551.6,342.3 L557.3,344.5 L563.1,346.4 L568.8,347.9 L574.5,349.3 L580.3,350.6 L586.0,351.7 L591.7,352.7 L597.5,353.6 L603.2,354.5 L608.9,355.3 L614.7,356.0 L620.4,356.7 L626.1,357.4 L631.9,358.0 L637.6,358.6 L643.4,359.1 L649.1,359.6 L654.8,360.1 L660.6,360.6 L666.3,361.1 L672.0,361.5 L677.8,362.0 L683.5,362.4 L689.2,362.8 L695.0,363.1 L700.7,363.5 L706.5,363.9 L712.2,364.2 L717.9,364.5 L723.7,364.8 L729.4,365.2 L735.1,365.5 L740.9,365.8 L746.6,366.0 L752.3,366.3 L758.1,366.6 L763.8,366.8 L769.5,367.1 L775.3,367.4 L781.0,367.6 L786.8,367.8 L792.5,368.1 L798.2,368.3 L804.0,368.5 L809.7,368.7 L815.4,368.9 L821.2,369.1 L826.9,369.3 L832.6,369.5 L838.4,369.7 L844.1,369.9 L849.8,370.1 L855.6,370.3 L861.3,370.5 L867.1,370.7 L872.8,370.8 L878.5,371.0" fill="none" stroke="#eda100" stroke-width="1.5"/>
+<g><circle cx="534.4" cy="325.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, e -0.0276: omega 13.8004</title></g>
+<text x="542.4" y="329.0" font-size="11" fill="#eda100" text-anchor="start" font-weight="bold">solution 3</text>
+<path d="M600.4,319.4 L605.1,330.3 L609.7,334.7 L614.4,337.8 L619.1,340.2 L623.7,342.2 L628.4,344.0 L633.1,345.5 L637.8,346.8 L642.4,348.0 L647.1,349.2 L651.8,350.2 L656.4,351.1 L661.1,352.0 L665.8,352.8 L670.4,353.6 L675.1,354.3 L679.8,355.0 L684.5,355.6 L689.1,356.2 L693.8,356.8 L698.5,357.4 L703.1,357.9 L707.8,358.4 L712.5,358.9 L717.2,359.4 L721.8,359.8 L726.5,360.3 L731.2,360.7 L735.8,361.1 L740.5,361.5 L745.2,361.9 L749.9,362.2 L754.5,362.6 L759.2,362.9 L763.9,363.3 L768.5,363.6 L773.2,363.9 L777.9,364.2 L782.6,364.5 L787.2,364.8 L791.9,365.1 L796.6,365.4 L801.2,365.6 L805.9,365.9 L810.6,366.2 L815.3,366.4 L819.9,366.7 L824.6,366.9 L829.3,367.1 L833.9,367.4 L838.6,367.6 L843.3,367.8 L848.0,368.0 L852.6,368.3 L857.3,368.5 L862.0,368.7 L866.6,368.9 L871.3,369.1 L876.0,369.3 L880.7,369.4" fill="none" stroke="#e87ba4" stroke-width="1.5"/>
+<g><circle cx="600.4" cy="319.4" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, e -0.0224: omega 14.9219</title></g>
+<text x="608.4" y="323.4" font-size="11" fill="#e87ba4" text-anchor="start" font-weight="bold">solution 4</text>
+<path d="M864.2,374.6 L839.2,374.4 L814.3,374.1 L789.5,373.9 L764.7,373.6 L740.1,373.3 L715.6,373.0 L691.2,372.6 L654.9,372.1 L619.0,371.6 L583.6,370.9 L548.9,370.3 L514.8,369.6 L481.7,368.8 L449.7,367.9 L418.9,367.0 L389.8,366.0 L370.4,365.3 L357.4,364.8 L344.9,364.2 L333.0,363.7 L324.9,363.2 L317.1,362.8 L309.6,362.4 L302.4,362.0 L295.4,361.5 L288.7,361.1 L282.3,360.6 L279.2,360.4 L276.2,360.2 L273.2,360.0 L270.3,359.7 L267.5,359.5 L264.7,359.3 L260.7,358.9 L256.8,358.5 L251.3,358.0 L246.0,357.5 L241.1,356.9 L236.5,356.4 L232.1,355.8 L228.0,355.3 L224.2,354.7 L220.6,354.1 L218.9,353.9 L216.5,353.4 L215.3,353.2 L214.2,353.0 L213.3,352.8 L212.7,352.7 L212.3,352.6 L211.6,352.5 L211.3,352.4 L211.1,352.4 L210.9,352.4 L210.6,352.3 L210.4,352.3 L210.3,352.2 L210.0,352.2 L209.6,352.1 L209.1,352.0 L208.3,351.8 L207.1,351.5 L205.4,351.1 L203.7,350.7 L201.5,350.1 L199.4,349.5 L197.5,348.9 L195.8,348.3 L193.5,347.4 L191.5,346.4 L189.8,345.5 L188.4,344.6 L187.3,343.7 L186.4,342.7 L185.4,341.4 L184.8,340.0 L184.7,338.0" fill="none" stroke="#2a78d6" stroke-width="2.0"/>
+<path d="M184.8,337.3 L185.1,336.2 L185.4,335.4 L186.0,334.2 L186.8,333.1 L187.7,331.9 L188.7,330.7 L189.9,329.5 L191.1,328.3 L192.5,327.2 L193.5,326.3 L195.1,325.1 L196.7,323.9 L198.4,322.6 L199.7,321.8 L200.9,320.9 L202.2,320.0 L203.5,319.2 L204.8,318.3 L205.8,317.7 L206.7,317.1 L207.7,316.5 L208.7,315.9 L209.4,315.4 L209.7,315.2 L210.2,314.9 L211.0,314.4 L211.1,314.4 L211.1,314.3 L211.2,314.3 L211.4,314.2 L211.6,314.0 L212.0,313.8 L212.6,313.5 L213.4,312.9 L214.7,312.2 L216.6,311.0 L219.5,309.3 L221.5,308.1 L224.6,306.3 L227.7,304.5 L229.2,303.6 L230.0,303.1 L230.4,302.9 L230.7,302.7 L230.8,302.7 L230.9,302.6 L230.9,302.6 L231.0,302.6 L231.1,302.5 L231.3,302.4 L231.6,302.2 L232.0,302.0 L232.6,301.6 L233.5,301.1 L234.9,300.3 L237.0,299.0 L239.1,297.8 L241.2,296.6 L243.3,295.4 L246.4,293.5 L249.5,291.7 L252.6,289.9 L255.6,288.0 L258.7,286.2 L261.7,284.4 L264.7,282.5 L267.6,280.7 L270.6,278.9 L273.5,277.0 L275.0,276.1 L277.1,274.8 L278.6,273.8 L280.9,272.4 L284.0,270.4 L285.5,269.4 L287.8,267.9 L290.8,265.9 L293.7,263.9 L296.7,261.9 L299.6,259.9 L300.3,259.4 L301.0,258.9 L301.2,258.8 L301.2,258.7 L301.2,258.7 L301.2,258.7 L301.2,258.7 L301.2,258.7 L301.2,258.7 L301.2,258.7" fill="none" stroke="#eb6834" stroke-width="2.0"/>
+<g><circle cx="184.7" cy="338.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>the square-root point, e -0.054663: omega 11.20656</title></g>
+<g><rect x="295.7" y="253.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>last solved point of branch 2, e -0.045629: omega 27.0584</title></g>
+<circle cx="184.7" cy="338.0" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="182.0" y1="328.3" x2="172.7" y2="294.0" stroke="#0b0b0b" stroke-width="1"/>
+<text x="168.7" y="298.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">join, D = -16.3</text>
+<circle cx="301.2" cy="258.7" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="296.5" y1="249.9" x2="277.2" y2="214.7" stroke="#0b0b0b" stroke-width="1"/>
+<text x="273.2" y="218.7" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">solver ends: J not converged</text>
+<text x="394.3" y="124.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 1, first branch (solver)</text>
+<rect x="378.3" y="115.0" width="10" height="10" fill="#2a78d6"/>
+<text x="394.3" y="140.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 1, second branch (solver)</text>
+<rect x="378.3" y="131.0" width="10" height="10" fill="#eb6834"/>
+<text x="394.3" y="156.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">second sheet of the fractions: median and range, shown while the range is below 30 %</text>
+<rect x="378.3" y="147.0" width="10" height="10" fill="#eb6834"/>
+<text x="60.0" y="454.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Size of the fields along both branches</text>
+<text x="60.0" y="470.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Largest coefficient of Y, and the tail in the highest powers of v. Hover a point for its value.</text>
+<line x1="115.8" y1="514.0" x2="115.8" y2="714.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="115.8" y="729.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.06</text>
+<line x1="373.9" y1="514.0" x2="373.9" y2="714.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="373.9" y="729.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.04</text>
+<line x1="631.9" y1="514.0" x2="631.9" y2="714.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="631.9" y="729.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.02</text>
+<line x1="890.0" y1="514.0" x2="890.0" y2="714.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="890.0" y="729.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="90.0" y1="714.0" x2="890.0" y2="714.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="718.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="90.0" y1="658.4" x2="890.0" y2="658.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="662.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e10</text>
+<line x1="90.0" y1="602.9" x2="890.0" y2="602.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="606.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e20</text>
+<line x1="90.0" y1="547.3" x2="890.0" y2="547.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="551.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e30</text>
+<line x1="90.0" y1="714.0" x2="890.0" y2="714.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="514.0" x2="90.0" y2="714.0" stroke="#52514e" stroke-width="1"/>
+<text x="490.0" y="748.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">e = 1/(D - 2)</text>
+<text x="46.5" y="614.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.5 614.0)">size of the field</text>
+<path d="M864.2,707.4 L839.2,707.1 L814.3,706.8 L789.5,706.5 L764.7,706.0 L740.1,705.4 L715.6,704.6 L691.2,703.8 L654.9,686.5 L619.0,678.2 L583.6,675.6 L548.9,676.0 L514.8,676.6 L481.7,678.1 L449.7,678.7 L418.9,681.4 L389.8,684.3 L370.4,680.8 L357.4,681.8 L344.9,680.2 L333.0,678.6 L324.9,677.5 L317.1,676.3 L309.6,675.2 L302.4,674.0 L295.4,672.8 L288.7,671.5 L282.3,670.3 L279.2,669.7 L276.2,669.1 L273.2,668.4 L270.3,667.8 L267.5,667.2 L264.7,666.5 L260.7,665.6 L256.8,664.6 L251.3,663.2 L246.0,661.8 L241.1,660.4 L236.5,658.9 L232.1,657.5 L228.0,656.1 L224.2,654.7 L220.6,653.3 L218.9,652.6 L216.5,651.6 L215.3,651.0 L214.2,650.5 L213.3,650.1 L212.7,649.9 L212.3,649.6 L211.6,649.3 L211.3,649.1 L211.1,649.1 L210.9,648.9 L210.6,648.8 L210.4,648.7 L210.3,648.6 L210.0,648.5 L209.6,648.3 L209.1,648.0 L208.3,647.6 L207.1,647.0 L205.4,646.0 L203.7,645.1 L201.5,643.6 L199.4,642.2 L197.5,640.8 L195.8,639.5 L193.5,637.4 L191.5,635.3 L189.8,633.3 L188.4,631.3 L187.3,629.3 L186.4,627.3 L185.4,624.5 L184.8,621.6 L184.7,617.7" fill="none" stroke="#2a78d6" stroke-width="2.0"/>
+<path d="M184.8,616.3 L185.1,614.3 L185.4,612.8 L186.0,610.6 L186.8,608.4 L187.7,606.3 L188.7,604.2 L189.9,602.1 L191.1,600.1 L192.5,598.1 L193.5,596.7 L195.1,594.7 L196.7,592.7 L198.4,590.7 L199.7,589.4 L200.9,588.0 L202.2,586.7 L203.5,585.4 L204.8,584.1 L205.8,583.2 L206.7,582.3 L207.7,581.4 L208.7,580.5 L209.4,579.9 L209.7,579.5 L210.2,579.1 L211.0,578.4 L211.1,578.3 L211.1,578.2 L211.2,578.1 L211.4,578.0 L211.6,577.8 L212.0,577.4 L212.6,576.9 L213.4,576.2 L214.7,575.1 L216.6,573.5 L219.5,571.1 L221.5,569.5 L224.6,567.1 L227.7,564.7 L229.2,563.6 L230.0,563.0 L230.4,562.7 L230.7,562.5 L230.8,562.4 L230.9,562.4 L230.9,562.4 L231.0,562.3 L231.1,562.2 L231.3,562.1 L231.6,561.9 L232.0,561.6 L232.6,561.1 L233.5,560.5 L234.9,559.4 L237.0,557.9 L239.1,556.5 L241.2,555.0 L243.3,553.6 L246.4,551.5 L249.5,549.4 L252.6,547.4 L255.6,545.4 L258.7,543.4 L261.7,541.4 L264.7,539.5 L267.6,537.6 L270.6,535.7 L273.5,533.9 L275.0,533.0 L277.1,531.7 L278.6,530.8 L280.9,529.4 L284.0,527.6 L285.5,526.6 L287.8,525.3 L290.8,523.5 L293.7,521.8 L296.7,520.0 L299.6,518.3 L300.3,517.9 L301.0,517.5 L301.2,517.4 L301.2,517.4 L301.2,517.4 L301.2,517.4 L301.2,517.4 L301.2,517.4 L301.2,517.4 L301.2,517.4" fill="none" stroke="#2a78d6" stroke-width="2.0" stroke-dasharray="5 4"/>
+<path d="M864.2,709.8 L839.2,709.6 L814.3,709.3 L789.5,709.0 L764.7,708.6 L740.1,708.1 L715.6,707.4 L691.2,706.6 L654.9,695.2 L619.0,684.3 L583.6,680.5 L548.9,680.3 L514.8,680.8 L481.7,682.0 L449.7,682.3 L418.9,685.0 L389.8,688.3 L370.4,685.9 L357.4,685.8 L344.9,684.3 L333.0,682.7 L324.9,681.6 L317.1,680.5 L309.6,679.4 L302.4,678.3 L295.4,677.1 L288.7,675.9 L282.3,674.8 L279.2,674.2 L276.2,673.6 L273.2,673.0 L270.3,672.4 L267.5,671.8 L264.7,671.2 L260.7,670.3 L256.8,669.5 L251.3,668.1 L246.0,666.7 L241.1,665.3 L236.5,663.9 L232.1,662.6 L228.0,661.2 L224.2,659.8 L220.6,658.5 L218.9,657.8 L216.5,656.8 L215.3,656.3 L214.2,655.8 L213.3,655.4 L212.7,655.1 L212.3,654.9 L211.6,654.6 L211.3,654.5 L211.1,654.4 L210.9,654.3 L210.6,654.1 L210.4,654.1 L210.3,654.0 L210.0,653.9 L209.6,653.7 L209.1,653.4 L208.3,653.0 L207.1,652.4 L205.4,651.4 L203.7,650.5 L201.5,649.1 L199.4,647.8 L197.5,646.4 L195.8,645.1 L193.5,643.1 L191.5,641.1 L189.8,639.2 L188.4,637.3 L187.3,635.4 L186.4,633.6 L185.4,630.8 L184.8,628.2 L184.7,624.3" fill="none" stroke="#1baf7a" stroke-width="2.0"/>
+<path d="M184.8,623.0 L185.1,621.0 L185.4,619.6 L186.0,617.4 L186.8,615.3 L187.7,613.2 L188.7,611.2 L189.9,609.2 L191.1,607.2 L192.5,605.3 L193.5,604.0 L195.1,602.0 L196.7,600.1 L198.4,598.2 L199.7,596.9 L200.9,595.6 L202.2,594.3 L203.5,593.1 L204.8,591.8 L205.8,591.0 L206.7,590.1 L207.7,589.3 L208.7,588.4 L209.4,587.9 L209.7,587.6 L210.2,587.1 L211.0,586.5 L211.1,586.4 L211.1,586.4 L211.2,586.3 L211.4,586.2 L211.6,586.0 L212.0,585.7 L212.6,585.2 L213.4,584.5 L214.7,583.5 L216.6,582.1 L219.5,579.9 L221.5,578.4 L224.6,576.2 L227.7,573.9 L229.2,572.8 L230.0,572.2 L230.4,572.0 L230.7,571.8 L230.8,571.6 L230.9,571.6 L230.9,571.6 L231.0,571.5 L231.1,571.4 L231.3,571.3 L231.6,571.0 L232.0,570.6 L232.6,570.0 L233.5,569.1 L234.9,567.9 L237.0,566.3 L239.1,564.6 L241.2,563.1 L243.3,561.6 L246.4,559.4 L249.5,557.2 L252.6,555.2 L255.6,553.2 L258.7,551.2 L261.7,549.3 L264.7,547.4 L267.6,545.6 L270.6,543.8 L273.5,542.0 L275.0,541.2 L277.1,539.9 L278.6,539.0 L280.9,537.6 L284.0,535.8 L285.5,534.9 L287.8,533.6 L290.8,531.9 L293.7,530.1 L296.7,528.4 L299.6,526.8 L300.3,526.3 L301.0,525.9 L301.2,525.8 L301.2,525.8 L301.2,525.8 L301.2,525.8 L301.2,525.8 L301.2,525.8 L301.2,525.8 L301.2,525.8" fill="none" stroke="#1baf7a" stroke-width="2.0" stroke-dasharray="5 4"/>
+<text x="135.2" y="530.7" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="bold">Y, largest coefficient</text>
+<text x="135.2" y="691.8" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="bold">tail in the highest powers of v</text>
+<text x="373.9" y="547.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solid: first branch. dashed: second branch.</text>
+<text x="60.0" y="770.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Strength of a pole of omega at e_k = -1/(2k + 1)</text>
+<text x="60.0" y="786.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Dots: median over the 9 fits per k of the omega scans, bars their range (estimator ranges). Squares: series fit, bars one least-squares sigma; a bar to the floor means sigma is at least |r|.</text>
+<line x1="156.7" y1="830.0" x2="156.7" y2="1030.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="156.7" y="1045.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="323.3" y1="830.0" x2="323.3" y2="1030.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="323.3" y="1045.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="490.0" y1="830.0" x2="490.0" y2="1030.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="490.0" y="1045.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="656.7" y1="830.0" x2="656.7" y2="1030.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="656.7" y="1045.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">25</text>
+<line x1="823.3" y1="830.0" x2="823.3" y2="1030.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="823.3" y="1045.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="90.0" y1="1010.0" x2="890.0" y2="1010.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="1014.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-50</text>
+<line x1="90.0" y1="970.0" x2="890.0" y2="970.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="974.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-40</text>
+<line x1="90.0" y1="930.0" x2="890.0" y2="930.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="934.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-30</text>
+<line x1="90.0" y1="890.0" x2="890.0" y2="890.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="894.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-20</text>
+<line x1="90.0" y1="850.0" x2="890.0" y2="850.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="854.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<line x1="90.0" y1="1030.0" x2="890.0" y2="1030.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="830.0" x2="90.0" y2="1030.0" stroke="#52514e" stroke-width="1"/>
+<text x="490.0" y="1064.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">k, the power of u</text>
+<text x="40.1" y="930.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 930.0)">|r_k|, strength of the pole</text>
+<g><circle cx="156.7" cy="858.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>k 10: median |r| 9.98e-13 over 36 fits, range 3.8e-16 to 6.7e-11</title></g>
+<line x1="156.7" y1="871.7" x2="156.7" y2="850.7" stroke="#2a78d6" stroke-width="1.5"/>
+<g><circle cx="190.0" cy="862.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>k 11: median |r| 6.88e-14 over 9 fits, range 8.2e-18 to 4.5e-12</title></g>
+<line x1="190.0" y1="878.3" x2="190.0" y2="855.4" stroke="#2a78d6" stroke-width="1.5"/>
+<g><circle cx="223.3" cy="865.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>k 12: median |r| 1.19e-14 over 36 fits, range 6.9e-19 to 7.7e-13</title></g>
+<line x1="223.3" y1="882.6" x2="223.3" y2="858.4" stroke="#2a78d6" stroke-width="1.5"/>
+<g><circle cx="323.3" cy="871.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>k 15: median |r| 4.52e-16 over 36 fits, range 1.4e-20 to 2.9e-14</title></g>
+<line x1="323.3" y1="889.4" x2="323.3" y2="864.1" stroke="#2a78d6" stroke-width="1.5"/>
+<g><circle cx="490.0" cy="876.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>k 20: median |r| 2.04e-17 over 18 fits, range 5.2e-21 to 1.3e-15</title></g>
+<line x1="490.0" y1="891.1" x2="490.0" y2="869.5" stroke="#2a78d6" stroke-width="1.5"/>
+<g><circle cx="656.7" cy="880.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>k 25: median |r| 2.73e-18 over 9 fits, range 7.4e-21 to 1.8e-16</title></g>
+<line x1="656.7" y1="890.5" x2="656.7" y2="873.0" stroke="#2a78d6" stroke-width="1.5"/>
+<g><circle cx="823.3" cy="882.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>k 30: median |r| 6.11e-19 over 9 fits, range 5.8e-21 to 4.0e-17</title></g>
+<line x1="823.3" y1="891.0" x2="823.3" y2="875.6" stroke="#2a78d6" stroke-width="1.5"/>
+<g><rect x="117.8" y="851.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>series fit, k 9: r -2.24e-12 +- 3.7e-12 (one sigma)</title></g>
+<line x1="123.3" y1="1030.0" x2="123.3" y2="854.9" stroke="#eb6834" stroke-width="1.5"/>
+<g><rect x="151.2" y="867.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>series fit, k 10: r -1.84e-16 +- 1.3e-16 (one sigma)</title></g>
+<line x1="156.7" y1="875.2" x2="156.7" y2="872.0" stroke="#eb6834" stroke-width="1.5"/>
+<g><rect x="184.5" y="880.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>series fit, k 11: r -1.18e-19 +- 6.3e-20 (one sigma)</title></g>
+<line x1="190.0" y1="887.0" x2="190.0" y2="885.0" stroke="#eb6834" stroke-width="1.5"/>
+<g><rect x="217.8" y="891.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>series fit, k 12: r -1.96e-22 +- 8.7e-23 (one sigma)</title></g>
+<line x1="223.3" y1="897.9" x2="223.3" y2="896.2" stroke="#eb6834" stroke-width="1.5"/>
+<g><rect x="317.8" y="919.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>series fit, k 15: r -2.40e-29 +- 8.4e-30 (one sigma)</title></g>
+<line x1="323.3" y1="925.2" x2="323.3" y2="924.0" stroke="#eb6834" stroke-width="1.5"/>
+<g><rect x="484.5" y="954.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>series fit, k 20: r -3.91e-38 +- 1.2e-38 (one sigma)</title></g>
+<line x1="490.0" y1="960.3" x2="490.0" y2="959.2" stroke="#eb6834" stroke-width="1.5"/>
+<g><rect x="817.8" y="1003.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>series fit, k 30: r -1.66e-50 +- 5.1e-51 (one sigma)</title></g>
+<line x1="823.3" y1="1009.8" x2="823.3" y2="1008.7" stroke="#eb6834" stroke-width="1.5"/>
+<text x="110.0" y="978.0" font-size="12" fill="#2a78d6" text-anchor="start" font-weight="bold">omega scans</text>
+<text x="110.0" y="998.0" font-size="12" fill="#eb6834" text-anchor="start" font-weight="bold">series coefficients (orders 30 to 70, 8 smooth terms)</text>
+<text x="16.0" y="1132.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">float64, 13 to 25 harmonics</text>
+<text x="16.0" y="1118.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">second_branch.py tables: second_branch_branch2.csv, second_branch_sheets.csv, second_branch_poles.csv, second_branch_series_poles.csv</text>
+<text x="16.0" y="1102.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="1102.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the second branch is not resolved in J above omega 20</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="944" y="1132" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

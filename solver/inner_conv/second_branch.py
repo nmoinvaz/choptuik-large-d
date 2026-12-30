@@ -291,6 +291,17 @@ def tables():
             e = float(d["e"][i]); r = row(B, d["x"][i], e); pm, pl, ph = pade_sheet(P, e, i > i0); n += 1
             w.writerow([i - i0, 2 if i > i0 else 1, repr(e), repr(2 + 1 / e), repr(float(r["omega"])), repr(float(r["Delta"])), repr(float(r["A"])), f"{r['Ymax']:.6e}", f"{r['Zmax']:.6e}", f"{r['radius']:.6f}", f"{r['tail_j']:.4e}", f"{r['tail_mu']:.4e}", f"{pm:.9g}", f"{pl:.9g}", f"{ph:.9g}"])
     print(out("second_branch_branch2.csv"), n, "rows")
+    with open(out("second_branch_sheets.csv"), "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n"); w.writerow(["solution", "sheet", "e", "D", "omega_median", "omega_low", "omega_high"]); n = 0
+        for k in (1, 2, 3, 4):
+            Pk = Period(k)
+            for sheet in (1, 2) if k == 1 else (1,):
+                for i in range(61):
+                    e = -float(Pk.A) * 0.9995 * (1 - i / 62)
+                    pm, pl, ph = pade_sheet(Pk, e, sheet == 2)
+                    if (ph - pl) / abs(pm) > 0.01 and sheet == 1: continue
+                    w.writerow([k, sheet, repr(e), repr(2 + 1 / e), f"{pm:.9g}", f"{pl:.9g}", f"{ph:.9g}"]); n += 1
+    print(out("second_branch_sheets.csv"), n, "rows")
 
 
 KS = (9, 10, 11, 12, 15, 20, 30)
