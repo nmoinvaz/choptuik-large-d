@@ -79,6 +79,8 @@ solution,pair,D,ray,turns,trace
 3,last,3.1,more turns,10.307,898042
 3,last,3.2,fewer turns,5.56629,-3971.96
 3,last,3.2,more turns,6.39623,43963.3
+3,last,3.22,fewer turns,5.23296,-2796.35
+3,last,3.22,more turns,5.97255,28428.3
 3,last,3.26,fewer turns,4.69115,-1501.49
 3,last,3.26,more turns,5.28621,13137.5
 3,last,3.3,fewer turns,4.26716,-877.51
@@ -117,6 +119,8 @@ solution,pair,D,ray,turns,trace
 3,second,3.1,more turns,6.57187,925.225
 3,second,3.2,fewer turns,3.80183,-10.8276
 3,second,3.2,more turns,4.43978,171.975
+3,second,3.22,fewer turns,3.65544,-8.91183
+3,second,3.22,more turns,4.20142,133.794
 3,second,3.26,fewer turns,3.41682,-5.93253
 3,second,3.26,more turns,3.81283,85.3436
 3,second,3.3,fewer turns,3.22999,-3.75908
@@ -141,7 +145,7 @@ solution,pair,D,ray,turns,trace
 3,third,3.1,more turns,4.37928,10.2521
 3,third,3.2,fewer turns,3.49144,-1.88953
 3,third,3.2,more turns,3.53813,4.75217
-3,third,3.22,fewer turns,3.41761,-1.13536
+3,third,3.22,fewer turns,3.41761,-1.13535
 3,third,3.22,more turns,3.43838,4.00829
 3,third,3.23,fewer turns,3.38172,-0.556445
 3,third,3.23,more turns,3.39333,3.64239
