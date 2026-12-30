@@ -402,6 +402,17 @@ if __name__ == "__main__":
     if cmd == "run": run(ARGS[1], ARGS[2])
     elif cmd == "check": sys.exit(check(ARGS[1]))
     elif cmd == "table": table()
+    elif cmd == "curves":
+        import csv; resum(); rows = list(csv.DictReader(open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv")))))
+        out = []; step = float(KW.get("ds", 0.004))
+        for sol in (int(x) for x in ARGS[1].split(",")):
+            b = Block([r for r in rows if int(r["solution"]) == sol], ARGS[2], ARGS[3].split(",") if len(ARGS) > 3 else [])
+            for i in range(1, int(0.2 / step)):
+                s = i * step; D = 2 + mpf(sol) / s; q = sorted(float(b.sq(D, m)) for m in range(5))
+                out.append([sol, f"{s:.4f}", f"{float(D):.6f}", f"{q[2]:.10e}", f"{q[-1] - q[0]:.2e}"])
+            say(f"solution {sol}: {len(out)} rows")
+        with open(os.path.join(DATA, "large_d_rates_curves.csv"), "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["solution", "s", "D", "sq", "fraction_range"]); w.writerows(out)
     elif cmd == "meet":
         import csv; resum(); rows = list(csv.DictReader(open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv")))))
         out = []; fail = False
@@ -426,7 +437,9 @@ if __name__ == "__main__":
             else:
                 out = test(rate, name)
                 if "write" in FLAG:
-                    import csv; w = csv.writer(open(os.path.join(DATA, "large_d_rates_gamma_test.csv"), "w", newline=""), lineterminator="\n"); w.writerows([["D", "M", "kind", "stored", "stored_error", "derived", "miss", "spread", "terms"]] + [o + [KW.get("terms", "all")] for o in out])
+                    import csv; path = os.path.join(DATA, "large_d_rates_gamma_test.csv"); head = ["D", "M", "kind", "stored", "stored_error", "derived", "miss", "spread", "terms"]
+                    keep = [r for r in csv.reader(open(path))][1:] if os.path.exists(path) else []; keep = [r for r in keep if r[-1] != KW.get("terms", "all")]
+                    csv.writer(open(path, "w", newline=""), lineterminator="\n").writerows([head] + keep + [o + [KW.get("terms", "all")] for o in out])
                 bad = [o for o in out if float(o[0]) >= 10 and float(o[6]) > 1e-9]
                 if bad: print(f"FAIL: {len(bad)} stored points at D >= 10 miss by more than 1e-9, the largest {max(float(o[6]) for o in bad):.1e} at D {max(bad, key=lambda o: float(o[6]))[0]}"); sys.exit(1)
                 print("PASS: every stored point at D >= 10 is within 1e-9")
