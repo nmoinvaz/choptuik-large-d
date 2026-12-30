@@ -431,11 +431,9 @@ statements were then checked by separate programs and separate agents, as follow
  \repo{no_echo_large_D.py}, \repo{no_echo_tip.py}).
 \item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} The members were computed a
  second way and every step was read, without sight of the first work (\repo{no_echo_large_D_review.py}).
-\item \emph{Theorem~\ref{thm:expansion}.} The proof was read twice, at $D=\infty$ and for every $q$. The second reading left out Theorem~\ref{thm:large}, Lemma~\ref{lem:imag} and the case
- $q=1$. Neither found a wrong step. A second program (\repo{no_echo_formula_review.py}) finds the angle of the formula to $3\times10^{-16}$ at $r=16$. A third
+\item \emph{Theorem~\ref{thm:expansion}.} The proof was read at $D=\infty$ and for every $q$. The bounds of $R_K$ in Appendix~\ref{app:expansion} and of the remainder in Lemma~\ref{lem:inner} were derived a second time, with the case $q=1$. A second program (\repo{no_echo_formula_review.py}) finds the angle of the formula to $3\times10^{-16}$ at $r=16$. A third
  (\repo{no_echo_formula_D_review.py}) checks the first orders of Lemma~\ref{lem:exponent} in exact fractions and finds $g_1$ to nine
- digits at three values of $q$. The remainder of Lemma~\ref{lem:inner} at $D=\infty$ and $R_K$ in Appendix~\ref{app:expansion} were only outlined when
- read and are written out since. The numbers of Sec.~\ref{sec:expansion} are from \repo{no_echo_phase_D.py}.
+ digits at three values of $q$. The numbers of Sec.~\ref{sec:expansion} are from \repo{no_echo_phase_D.py}.
 \item \emph{Formal proof.} Theorem~\ref{thm:real}(a) is proved in Lean~4 with Mathlib, without \texttt{sorry} and with only the
  standard axioms (\repo{theorem1} in \repo{lean/DSS/MainEchoFree.lean} of Ref.~\cite{repo}). There
  $C^\infty$ at the light cone replaces analytic. Lean starts from four equations for the metric and the scalar as functions of $t$ and $r$. That these are the components of
@@ -732,8 +730,7 @@ same whether it is read at $\zeta_t$ or at $\omega_t$. So the two members are on
 Put $\kappa=0$ and $L=\frac\lambda2$ in Eq.~\eqref{eq:h}. The center and the cone are then both at $\zeta=0$, and $f_c$ is the solution with $h\to-1$ as
 $\zeta\to0$ from above. The strip is $\im\omega<\pi L$ without the slit, and the lower side of
 the slit takes the place of the bottom line in Steps 2 and 3. Smooth now means that $f$ is analytic at $\zeta=0$. A half disc
-around $\zeta=0$ without its center lies in $\Omega_c$, since $\omega\approx L/\zeta$ there. The rest holds with the same constants, and the
-smooth members are at $\frac12nk^2=m+\frac34+o(1)$. In this limit the
+around $\zeta=0$ without its center lies in $\Omega_c$, since $\omega\approx L/\zeta$ there. The rest holds with the same constants. In Step 7 now $\kappa'=\kappa=0$, $\omega'=\frac{L'}L\omega$ and $a_i'=\frac L{L'}a_i$, so its bound of $|\zeta+\kappa|$ is not needed. The smooth members are at $\frac12nk^2=m+\frac34+o(1)$. In this limit the
 Einstein--scalar equations are the mean curvature flow of curves in the Minkowski plane: a spacelike curve moves along its
 normal with a speed equal to its curvature (\repo{solver/newmath/curve_flow_check.py}). The members are curves that expand
 and boost at once. Halldorsson~\cite[Theorem 9.1]{Halldorsson} lists these, without saying which are analytic at the light cone.
@@ -792,10 +789,10 @@ The proof has four steps.
 \end{proof}
 
 \step{Step 2: away from the tip}Let $0<\beta<\frac13$, $r^\beta\le\eta\le2r^\beta$ and $\zeta_0=1+\iu\eta/r$. Then
-$\omega(\zeta_0)=-\frac{\eta^2}4+\iu\,O(\eta^3/r)$. A short upright piece leads from there to the negative axis, and the path of Step 4 of
+$\omega(\zeta_0)=-\frac{\eta^2}4+O(\eta^4/r^2)+\iu\,O(\eta^3/r)$. A short upright piece leads from there to the negative axis, and the path of Step 4 of
 Appendix~\ref{app:strip} leads on to $\omega_t$. The function $\omega/L$ of $\zeta$ depends on $\kappa$ only, and $0\le\kappa\le\frac1{q_0}$. Divided by $L$, the path stays
-in a bounded set on which $\zeta$ is continuous in $\kappa$ too. So by compactness $|\zeta|$ and $|c|$ lie between two positive constants on it, and
-$|\omega|/C\le\lambda|z|^2\le C|\omega|$, $|\omega|\ge\frac15\eta^2$. This also holds on the pieces of length $\frac14|\omega|$ used now.
+in a bounded set on which $\zeta$ is continuous in $\kappa$ too. Indeed $\omega/L\to\infty$ when $\zeta\to\infty$, $0$ or $-\kappa$, uniformly for $0\le\kappa\le\frac1{q_0}$, also as $\kappa\to0$, where the last two points merge. So by compactness $|\zeta|$ and $|c|$ lie between two positive constants on it, and
+$|\omega|/C\le\lambda|z|^2\le C|\omega|$, $|\omega|\ge\frac16\eta^2$. This also holds on the pieces of length $\frac14|\omega|$ used now.
 
 Let $\hat f_K$ be the sum up to $l=K$. For every $K$, \emph{both $f_c$ and $f_1$ are $\hat f_K+O(|\omega|^{-K-1})$ on the path.} Indeed let
 $R_K$ be the left side of Eq.~\eqref{eq:fzeta} minus the right side at $f=\hat f_K$. Its terms with $\lambda^0$ to $\lambda^{1-K}$ cancel. As the left side is cubic in
@@ -807,15 +804,15 @@ with polynomials $Q_l$ in $z$ and $q$. Since $z$ is bounded on the path, $|R_K|\
 derivative, Eq.~\eqref{eq:fzeta} is $f_\omega=\frac{cf}W+\frac{c(1+f)}{\lambda z^2}$. So $\hat f_K$ solves it up to
 $\frac{c}{\lambda z^2W}R_K=O(|\omega|^{-K-1})$, because $W/c=1+O(1/|\omega|)$. Hence $g=f_c-\hat f_K$ is bounded and has
 $g_\omega=(1+O(1/|\omega|))g+O(|\omega|^{-K-1})$. Integrate from $\omega$ over a length $\frac14|\omega|$ in the direction of Step 2 of Appendix~\ref{app:strip}. The far
-end has a weight below $\e^{-|\omega|/8}$. The same holds for $f_1$.
+end has a weight below $\e^{-|\omega|/8}$. The same holds for $f_1$. Here $f_c$ and $f_1$ are $O(1/|\omega|)$ on the pieces, because $f=ph$ with $|h|\le\frac32$ and $|p|\le4/d$ by Lemma~\ref{lem:koebe}, and $|\omega|\le CL\le CN$ there.
 
-So the rate $\mu$ of $\delta=f_c-f_1$ is the sum of Lemma~\ref{lem:exponent} up to $l=K$, at the price $O(\eta^{-2K})$ in $\ln\delta$. This sum has the
+The rate of $\delta=f_c-f_1$ is the mean of $\mu$ over the segment from $f_1$ to $f_c$. As $\partial\mu/\partial f=O(|\omega_\zeta|)$, it is the sum of Lemma~\ref{lem:exponent} up to $l=K$, at the price $O(\eta^{-2K})$ in $\ln\delta$. This sum has the
 integral
 \[
   \omega+\frac12\ln\frac z\zeta+\rho\ln z+\sum_{l=2}^K\lambda^{1-l}T_l(z),
 \]
 where $T_l$ is real with the powers $z^{2-2l}$ to $z^{-1}$. At $\omega_t$ the arguments of $z$ and $\zeta$ are $\pi$. At $\zeta_0$ that of $z$ is $\frac\pi2$. By Eq.~\eqref{eq:exponentE}
-$L+\frac\rho2=\frac{L+E}2$. Hence
+$L+\frac\rho2=\frac{L+E}2$, where cutting $\rho$ after $l=K$ costs $O(\lambda^{-K})$. Hence
 \begin{gather}\label{eq:outer}
   \begin{split}
   \arg\delta(\omega_t)={}&\arg\delta(\zeta_0)+\pi\Bigl(\frac{L+E}2-\frac14\Bigr)\\ &+B+O(\eta^{-2K}),
@@ -868,7 +865,7 @@ The proof has two steps.
  \]
  Integrate along the same path, but only up to $x=3r^{2\beta}$. There $|v|\le5r^\beta$, so $\varepsilon v$ is small, and $\omega-\frac{v^2}4=O(r^{3\beta-1})$ is small. So
  the path stays where the $\varphi_i$ are defined, if these are made with $M$ and $f^\varepsilon$ with $2M$. At the end $g$ is bounded and has a weight below
- $\e^{-r^{2\beta}}$, which is smaller than every power of $\varepsilon$. The integral of the last term is at most $C|\varepsilon|^J|v|^{J-2}$, as in item 1.\qedhere
+ $\e^{-r^{2\beta}}$, which is smaller than every power of $\varepsilon$. The integral of the last term is at most $C|\varepsilon|^J|v|^{J-2}$, as in item 1. For $r$ large against $J$ one has $|F|\le C|v|^{-2}$ with $C$ independent of $J$, so $M$ and $v_0$ do not depend on $J$.\qedhere
 \end{enumerate}
 \end{proof}
 
@@ -893,8 +890,7 @@ $\overline{\mu_i}=-(-1)^i\mu_i$ on $v=\iu\eta$. So $\re\mu_i=0$ for even $i$. As
 for $\eta_0\le\eta\le2r^\beta$, with $\alpha_i'=\re\mu_i(\iu\eta)$.
 
 \step{Step 4: joining}\emph{For odd $i<2K$ there is a number $\gamma_i$ with $\alpha_i+b_i=\gamma_i+O(\eta^{i-2K})$.} To see this, write $\hat f_K$ in $v$. Its terms are
-$P_l(\varepsilon v)v^{-2l}$, so the coefficient of $\varepsilon^i$ is a sum $\hat\varphi_i$ of real multiples of $v^{i-2l}$, $l\le K$. These $\hat\varphi_i$ solve the equations of the $\varphi_i$ up
-to $O(|v|^{i-2K-2})$ per unit of $\omega$. The difference $\varphi_i-\hat\varphi_i$ grows no faster than a power, so by the integral of item 1 and induction on $i$ it is
+$P_l(\varepsilon v)v^{-2l}$, so the coefficient of $\varepsilon^i$ is a sum $\hat\varphi_i$ of real multiples of $v^{i-2l}$, $l\le K$. These $\hat\varphi_i$ solve the equations of the $\varphi_i$ up to $O(|v|^{i-2K-2})$ per unit of $\omega$, since $R_K=c\sum_{l\ge K}Q_l(\varepsilon v)v^{-2l}$. The difference $\varphi_i-\hat\varphi_i$ grows no faster than a power, so by the integral of item 1 and induction on $i$ it is
 $O(|v|^{i-2K-2})$. On $v=\iu\eta$ one has $(-1)^i\overline{\hat\varphi_i}=\hat\varphi_i$, so by Eq.~\eqref{eq:both} the same holds for $f_c$. Hence $\mu_i$ differs from the
 coefficient of $\varepsilon^i$ in the sum of Step 2 by $O(|v|^{i-2K-1})$. The imaginary part of the integral of that sum at $\zeta_0$ is $-B$ up to a constant.
 So $(\alpha_i+b_i)'=O(\eta^{i-2K-1})$. Integrate from $\eta$ to $\infty$.
