@@ -415,35 +415,72 @@ def state_fields(F, x):
     return out
 
 
+def state_error(F, om, n, Hs, pairs=((0.9, 0.8), (0.8, 0.7))):
+    """the stored state against itself: the state at xa carried to xb by the equations (rtol 1e-12), against the state at xb, relative to
+    the field's size.  This is the error of the state that the series are compared with"""
+    N = 2 * Hs + 1
+    D = dmat(N)
+    th = 2 * np.pi * np.arange(N) / N
+
+    def y_at(x):
+        st = state_fields(F, x)
+        out = []
+        for i in range(4):
+            A, B = harmonics(st[i], Hs)
+            out.append(sum(A[h] * np.cos(h * th) + B[h] * np.sin(h * th) for h in range(Hs + 1)))
+        return np.concatenate(out)
+
+    worst = 0.0
+    for xa, xb in pairs:
+        yb, _, _ = transport(y_at(xa), np.zeros((4 * N, 1)), xa, xb, n, om, D)
+        ref = y_at(xb)
+        worst = max(worst, max(float(np.abs(yb[i * N: (i + 1) * N] - ref[i * N: (i + 1) * N]).max() / np.abs(ref[i * N: (i + 1) * N]).max()) for i in range(4)))
+    return worst
+
+
 def cmd_state():
-    bits, Hs, N, K = int(kw.get("bits", 220)), int(kw.get("Hs", 35)), int(kw.get("N", 191)), int(kw.get("K", 50))
+    """solution 1 of D = 4: the series from m_0 of the stored state, against the state at x = 0.9, 0.8, 0.7"""
+    Hs, N, K = int(kw.get("Hs", 35)), int(kw.get("N", 127)), int(kw.get("K", 45))
     z = np.load(D4)
     F, om, n = z["F"], float(z["om"]), float(z["n"])
-    setbits(bits)
-    g = Grid(N)
-    Am, Bm = harmonics(F[1, -1], Hs)
-    m0 = on_grid(g, Am, Bm)
-    S = Cone(n, om, m0, K, N, bits=bits, mut=MUT)
-    for name, r in (("a", 2), ("p", 0)):
-        A, B = harmonics(F[r, -1], Hs)
-        ref = on_grid(g, A, B)
-        print(f"cone order 0: {name} series against the state at x = 1: max diff {float(sup(getattr(S, name)[0] - ref)):.2e} of {float(sup(ref)):.2g}")
-    for x in [float(v) for v in kw.get("xs", "0.9,0.8,0.7").split(",")]:
-        u = mpfr(1) - mpfr(x)
-        st = state_fields(F, x)
-        row = []
-        for nm, i, ser in zip("pmac", range(4), (S.p, S.m, S.a, S.c)):
-            A, B = harmonics(st[i], Hs)
-            ref = on_grid(g, A, B)
-            val = sum((ser[k] * u ** k for k in range(K + 1)), ref * 0)
-            row.append(f"{nm} {float(sup(val - ref) / sup(ref)):.2e}")
-        print(f"x = {x}: relative max diff, K = {K}: " + ", ".join(row))
-    print("mean exponents", [f"{float(v):.4f}" for v in S.mexp[:6]])
-    rr = []
-    for k in range(10, K + 1, 10):
-        nk = max(float(sup(S.p[k])), float(sup(S.m[k])), float(sup(S.a[k])), float(sup(S.c[k])))
-        rr.append((k, nk ** (-1 / k)))
-    print("root test", rr)
+    out, cmp_rows = {}, []
+    for bits in (220, 320):
+        setbits(bits)
+        g = Grid(N)
+        Am, Bm = harmonics(F[1, -1], Hs)
+        S = Cone(n, om, on_grid(g, Am, Bm), K, N, bits=bits, mut=MUT)
+        out[bits] = series_table(S, K)
+        if bits == 220:
+            for x in [float(v) for v in kw.get("xs", "0.9,0.8,0.7").split(",")]:
+                u = mpfr(1) - mpfr(x)
+                st = state_fields(F, x)
+                row = []
+                for nm, i, ser in zip("pmac", range(4), (S.p, S.m, S.a, S.c)):
+                    A, B = harmonics(st[i], Hs)
+                    ref = on_grid(g, A, B)
+                    val = sum((ser[k] * u ** k for k in range(K + 1)), ref * 0)
+                    row.append(float(sup(val - ref) / sup(ref)))
+                cmp_rows.append((x, row))
+    serr = state_error(F, om, n, Hs)
+    bar = max(1e-8, serr)
+    print("solution 1, D = 4 (%s): series from m_0 of the state, Hs = %d, N = %d, K = %d" % (os.path.basename(D4), Hs, N, K))
+    for x, row in cmp_rows:
+        print("x = %.1f: relative max diff p m a c  %s" % (x, "  ".join("%.2e" % v for v in row)))
+    print("the state's own error (state carried 0.9 to 0.8 to 0.7 by the equations, against the state): %.2e; bar = max(1e-8, that) = %.2e" % (serr, bar))
+    print("mean exponents k = 0..5:", ", ".join("%.4f" % r["kappa"] for r in out[220][:6]), "; gamma mean", "%.5f" % (1 - (out[220][0]["kappa"] + 1) / 1))
+    rc = report_series(out, "solution 1 series: constraint, E3 and exponents", constraint_bar=None)
+    if csv_cmp := kw.get("csv_state"):
+        with open(csv_cmp, "w") as f:
+            f.write("x,p,m,a,c\n")
+            for x, row in cmp_rows:
+                f.write("%.2f,%s\n" % (x, ",".join("%.6e" % v for v in row)))
+    worst = max(cmp_rows[0][1])
+    bad = rc
+    if worst > bar:
+        print("FAIL: series against the state at x = %.1f: %.2e above the bar %.2e" % (cmp_rows[0][0], worst, bar))
+        bad = 1
+    print("exit", bad)
+    return bad
 
 
 def center_data(F, Hs, nodes=8):
@@ -544,7 +581,7 @@ class Iso:
     Mismatch: p, m, c of the center series carried to xm minus those of the cone series carried to xm.  The columns are tangents of the
     series about the stored state (mpfr differences at eps = 1e-25), carried to xm by the linearized equations about the stored state."""
 
-    def __init__(s, F, om, n, par, Hmax, Nt=191, Hc=95, Hk=31, Kc=30, Kk=40, xc=0.006, uc=0.2, xm=0.4, bits=160, mut=None):
+    def __init__(s, F, om, n, par, Hmax, Hrow=None, Nt=191, Hc=95, Hk=31, Kc=30, Kk=40, xc=0.006, uc=0.2, xm=0.4, bits=160, mut=None):
         s.F, s.om, s.n, s.par, s.Hmax, s.Nt, s.Kc, s.Kk, s.xc, s.uc, s.xm, s.bits, s.mut = F, om, n, par, Hmax, Nt, Kc, Kk, xc, uc, xm, bits, mut
         s.Nk = 2 * Hk + 1
         s.D = dmat(Nt)
@@ -562,6 +599,9 @@ class Iso:
                     v[0] = 0
         s.co = [(i, kind, h) for i in range(3) for kind in (0, 1) for h in sector(Hmax, s.pars[i]) if not (kind == 1 and h == 0)]
         s.nu = len(s.co)
+        s.Hrow = Hrow or Hmax
+        s.ro = [(i, kind, h) for i in range(3) for kind in (0, 1) for h in sector(s.Hrow, s.pars[i]) if not (kind == 1 and h == 0)]
+        s.ra = [(kind, h) for kind in (0, 1) for h in range(0, s.Hrow + 1, 2) if not (kind == 1 and h == 0)]
 
     def grid_of(s, i, g, hit=None, eps=None):
         A, B = s.base[i]
@@ -577,7 +617,7 @@ class Iso:
             S = Center(s.n, om, s.grid_of(0, s.gcen, hit, eps), s.grid_of(1, s.gcen, hit, eps), s.Kc, s.Nt, bits=s.bits)
             return np.concatenate([np.array([float(v) for v in S.at(nm, mpfr(s.xc))]) for nm in "pmac"])
         S = Cone(s.n, om, s.grid_of(2, s.gcon, hit, eps), s.Kk, s.Nk, bits=s.bits, mut=s.mut)
-        return np.concatenate([np.array([float(v) for v in S.at(nm, mpfr(1) - mpfr(s.uc))]) for nm in "pmac"])
+        return np.concatenate([np.array([float(v) for v in S.at(nm, mpfr(s.uc))]) for nm in "pmac"])
 
     def tangents(s):
         setbits(s.bits)
@@ -591,7 +631,7 @@ class Iso:
                     S = Center(s.n, om, s.grid_of(0, s.gcen, hit, e), s.grid_of(1, s.gcen, hit, e), s.Kc, s.Nt, bits=s.bits)
                     return np.concatenate([np.array(list(S.at(nm, mpfr(s.xc)))) for nm in "pmac"])
                 S = Cone(s.n, om, s.grid_of(2, s.gcon, hit, e), s.Kk, s.Nk, bits=s.bits, mut=s.mut)
-                return np.concatenate([np.array(list(S.at(nm, mpfr(1) - mpfr(s.uc)))) for nm in "pmac"])
+                return np.concatenate([np.array(list(S.at(nm, mpfr(s.uc)))) for nm in "pmac"])
 
             y0 = raw(mpfr(s.om))
             cols = []
@@ -639,14 +679,15 @@ class Iso:
         Jm = np.array([cols.get(j, np.zeros(4 * N)) for j in range(s.nu + 1)]).T
         fld = lambda v, i: v[i * N: (i + 1) * N]
         blk_field = {0: 0, 1: 3, 2: 1}
-        J = np.zeros((s.nu, s.nu + 1))
-        Ja = np.zeros((s.nu, s.nu + 1))
+        J = np.zeros((len(s.ro), s.nu + 1))
+        Ja = np.zeros((len(s.ra), s.nu + 1))
         for j in range(s.nu + 1):
             C = {i: s.coef(fld(Jm[:, j], blk_field[i]), i) for i in range(3)}
             Ca = s.coef(fld(Jm[:, j], 2), 1)
-            for r, (i, kind, h) in enumerate(s.co):
+            for r, (i, kind, h) in enumerate(s.ro):
                 J[r, j] = C[i][kind][h]
-                Ja[r, j] = Ca[kind][h] if i == 1 else 0.0
+            for r, (kind, h) in enumerate(s.ra):
+                Ja[r, j] = Ca[kind][h]
         base_c = (T["c"][0], s.prof.at(s.xc))
         base_k = (s.pad(T["k"][0]) if False else T["k"][0], s.prof.at(1 - s.uc))
         return J, Ja, base_c, base_k, T
@@ -665,7 +706,7 @@ def cmd_iso():
     Hs = [int(v) for v in kw.get("Hlist", "3,5,7,9,11,13,15").split(",")]
     z = np.load(D4)
     F, om, n = z["F"], float(z["om"]), float(z["n"])
-    I = Iso(F, om, n, par, max(Hs), xc=float(kw.get("xc", 0.006)), uc=float(kw.get("uc", 0.2)), xm=float(kw.get("xm", 0.4)),
+    I = Iso(F, om, n, par, max(Hs), Hrow=int(kw.get("Hrow", 3 * max(Hs))), xc=float(kw.get("xc", 0.006)), uc=float(kw.get("uc", 0.2)), xm=float(kw.get("xm", 0.4)),
             Hk=int(kw.get("Hk", 15)), Hc=int(kw.get("Hc", 95)), Kc=int(kw.get("Kc", 30)), Kk=int(kw.get("Kk", 40)), bits=int(kw.get("bits", 160)), mut=MUT)
     J, Ja, (yc, sc), (yk, sk), T = I.evaluate()
     N = I.Nt
@@ -677,20 +718,45 @@ def cmd_iso():
     rows = []
     for H in Hs:
         idx = [r for r, (i, kind, h) in enumerate(I.co) if h <= H]
-        JH = J[np.ix_(idx, idx + [I.nu])]
-        zH = z0[idx]
-        border = np.concatenate([zH, [0.0]]) if MUT != "nofix" else np.zeros(len(idx) + 1)
-        Jb = np.vstack([JH, border])
-        sv = np.linalg.svd(Jb, compute_uv=False)
-        Uj, Sj, Vj = np.linalg.svd(JH)
+        cols = idx + [I.nu]
+        zH = np.concatenate([z0[idx], [0.0]])
+        border = zH if MUT != "nofix" else np.zeros(len(cols))
+        res = []
+        for Hr in (H, 2 * H, 3 * H):
+            ri = [r for r, (i, kind, h) in enumerate(I.ro) if h <= Hr]
+            JH = J[np.ix_(ri, cols)]
+            sv = np.linalg.svd(np.vstack([JH, border]), compute_uv=False)
+            res.append((float(sv[-1]), float(np.linalg.svd(JH, compute_uv=False)[-1])))
+        sq = [r for r, (i, kind, h) in enumerate(I.ro) if h <= H]
+        JH = J[np.ix_(sq, cols)]
+        Sj, Vj = np.linalg.svd(JH)[1:]
         nv = Vj[-1]
-        nsh = np.concatenate([zH, [0.0]])
-        cosang = abs(nv @ nsh) / np.linalg.norm(nsh)
-        JaH = Ja[np.ix_(idx, idx + [I.nu])]
-        slave = np.abs(JaH @ nv).max() / max(np.abs(JaH).max(), 1e-300)
-        rows.append((H, len(idx), float(Sj[-1]), float(Sj[-2]), float(sv[-1]), float(sv[0]), float(cosang), float(slave)))
-        print("H %2d  unknowns %3d  J: smallest %.3e next %.3e  bordered: smallest %.3e largest %.3e  cos(null, shift) %.4f  a-row on null %.2e" % rows[-1], flush=True)
-    return rows
+        cosang = abs(nv @ zH) / np.linalg.norm(zH)
+        leak = np.linalg.norm(J[:, cols] @ zH) / np.linalg.norm(zH)
+        ai = [r for r, (kind, h) in enumerate(I.ra) if h <= 3 * H]
+        slave = np.abs(Ja[np.ix_(ai, cols)] @ nv).max() / max(np.abs(Ja[np.ix_(ai, cols)]).max(), 1e-300)
+        rows.append((H, len(idx), float(Sj[-1]), res[0][0], res[1][0], res[2][0], res[2][1], float(np.linalg.svd(np.vstack([JH, border]), compute_uv=False)[0]), float(cosang), float(leak), float(slave)))
+        print("H %2d  unknowns %3d  square J smallest %.3e  bordered smallest: rows to H %.3e, to 2H %.3e, to 3H %.3e  (unbordered, 3H: %.3e)  largest %.3e  "
+              "cos(null, shift) %.4f  |J z|/|z| (all rows) %.2e  a-row on null %.2e" % rows[-1], flush=True)
+    out = kw.get("csv")
+    if out:
+        with open(out, "w") as f:
+            f.write("H,unknowns,square_smallest,bordered_rows_H,bordered_rows_2H,bordered_rows_3H,rows_3H_unbordered,bordered_largest,cos_null_shift,shift_leak,a_row_on_null\n")
+            for r in rows:
+                f.write(",".join(str(v) for v in r) + "\n")
+    if kw.get("save"):
+        np.savez(kw["save"], J=J, Ja=Ja, z=z0, hs=hs)
+    bad = []
+    if dc > 1e-5:
+        bad.append(f"center series differs from the state by {dc:.1e}")
+    if dk > 1e-6:
+        bad.append(f"cone series differs from the state by {dk:.1e}")
+    if min(r[3] for r in rows) < 1e-12:
+        bad.append("bordered matrix singular")
+    for m in bad:
+        print("FAIL:", m)
+    print("exit", 1 if bad else 0)
+    return 1 if bad else 0
 
 
 def cmd_centerplant():
@@ -727,7 +793,7 @@ def cmd_centerplant():
 def main():
     cmd = ARGS[0] if ARGS else "test"
     if cmd == "iso":
-        return cmd_iso()
+        return sys.exit(cmd_iso())
     if cmd == "centerplant":
         return cmd_centerplant()
     if cmd == "transport":
@@ -735,21 +801,111 @@ def main():
     if cmd == "center":
         return cmd_center()
     if cmd == "test":
-        return cmd_test()
+        return sys.exit(cmd_test())
     if cmd == "state":
-        return cmd_state()
+        return sys.exit(cmd_state())
     raise SystemExit(f"unknown command {cmd}")
 
 
-def cmd_test():
-    setbits(220)
-    N, K = int(kw.get("N", 63)), int(kw.get("K", 20))
-    om, n = mpfr("1.5"), 2
-    g = Grid(N)
-    m0 = mpfr("0.25") + mpfr("0.08") * g.C[1]
-    S = Cone(n, om, m0, K, N, mut=MUT)
+def e3_residual(S, k, a2, Gs, pk=None):
+    """order k of E3 written out in u, straight from the c, a and m series and the trial p_k (no use of the recursion's algebra)"""
+    g, om, n_ = S.g, S.om, S.n
+    p = list(S.p[:k]) + [S.p[k] if pk is None else pk]
+    zero = S.zero
+    xs = [S.one, -S.one] + [zero] * (k + 1)
+    xc = [xs[i] - S.c[i] for i in range(k + 2)]
+    xx = [conv(xs, xc, j) for j in range(k + 1)]
+    R = zero
+    for i in range(k + 1):
+        R = R - xx[i] * (k - i + 1) * p[k - i + 1] if k - i + 1 <= k else R
+    R = R + om * g.d(p[k])
+    if k > 0:
+        R = R - om * g.d(p[k - 1])
+    pm = [p[j] + S.m[j] for j in range(k + 1)]
+    return R - conv(Gs, p, k) + conv(S.c, p, k) - (n_ / 2) * conv(S.c, pm, k)
+
+
+def series_table(S, K):
+    """per order k < K: constraint, E3 residual, the mean exponent from the equation itself and from the formula, the structure of
+    the operator on p_k, and the root-test radius"""
+    g, om, n_ = S.g, S.om, S.n
+    c, a = S.c, S.a
+    a2 = [conv(a, a, j) for j in range(K + 1)]
+    g1 = [a2[j] - (S.one if j == 0 else 0) for j in range(K + 1)]
+    Gs = [(n_ - 1) * conv(c, g1, j) for j in range(K + 1)]
+    gam = (n_ - 1) * (g.mean(a2[0]) - 1)
+    rows = []
     for k in range(K):
-        print(k, float(sup(S.xM[k])), float(sup(S.p[k])), float(sup(S.m[k])), float(S.mexp[k]))
+        res = float(sup(e3_residual(S, k, a2, Gs)))
+        base = e3_residual(S, k, a2, Gs, pk=S.zero * 0 + S.p[k])
+        L1 = e3_residual(S, k, a2, Gs, pk=S.p[k] + S.one) - base
+        Lc = e3_residual(S, k, a2, Gs, pk=S.p[k] + g.C[1]) - base
+        kap = g.mean(L1)
+        formula = (k + 1) * (1 - gam) - n_ / 2
+        struct = float(sup(Lc - (-om * g.S[1] + L1 * g.C[1])))
+        nk = max(float(sup(S.p[k])), float(sup(S.m[k])), float(sup(S.a[k])), float(sup(S.c[k])))
+        rows.append(dict(k=k, xM=float(sup(S.xM[k])), e3=res, kappa=float(kap), formula=float(formula), used=float(S.mexp[k]), struct=struct,
+                         rho=nk ** (-1 / k) if k else float("nan")))
+    return rows
+
+
+def cmd_test():
+    """the series for m_0 = 0.25 + 0.08 cos(theta) (n = 2, omega = 1.5) at two precisions"""
+    N, K = int(kw.get("N", 127)), int(kw.get("K", 40))
+    om, n = mpfr("1.5"), 2
+    out = {}
+    for bits in (220, 320):
+        setbits(bits)
+        g = Grid(N)
+        S = Cone(n, om, mpfr("0.25") + mpfr("0.08") * g.C[1], K, N, bits=bits, mut=MUT)
+        out[bits] = series_table(S, K)
+    return report_series(out, "test function: m_0 = 0.25 + 0.08 cos(theta), n = 2, omega = 1.5", constraint_bar=1e-20)
+
+
+def report_series(out, title, constraint_bar=None):
+    bits = sorted(out)
+    K = len(out[bits[0]])
+    csv = kw.get("csv")
+    f = open(csv, "w") if csv else None
+    if f:
+        f.write("k,constraint_220,e3_residual_220,kappa_mean_equation,kappa_mean_formula,kappa_mean_used,structure_defect,radius_220,radius_320\n")
+    worst = dict(xM=0.0, e3=0.0, kap=0.0, used=0.0, struct=0.0, rho=0.0)
+    for r0, r1 in zip(out[bits[0]], out[bits[1]]):
+        worst["xM"] = max(worst["xM"], r0["xM"], r1["xM"])
+        worst["e3"] = max(worst["e3"], r0["e3"], r1["e3"])
+        worst["kap"] = max(worst["kap"], abs(r0["kappa"] - r0["formula"]))
+        worst["used"] = max(worst["used"], abs(r0["kappa"] - r0["used"]))
+        worst["struct"] = max(worst["struct"], r0["struct"])
+        if r0["k"] >= 20:
+            worst["rho"] = max(worst["rho"], abs(r0["rho"] / r1["rho"] - 1))
+        if f:
+            f.write("%d,%.6e,%.6e,%.15e,%.15e,%.15e,%.6e,%.12e,%.12e\n" % (r0["k"], r0["xM"], r0["e3"], r0["kappa"], r0["formula"], r0["used"], r0["struct"], r0["rho"], r1["rho"]))
+    if f:
+        f.close()
+    r = out[bits[0]]
+    print(title)
+    print("orders 0 to %d at %d and %d bits" % (K - 1, bits[0], bits[1]))
+    print("max constraint %.2e, max E3 residual %.2e" % (worst["xM"], worst["e3"]))
+    print("mean exponent: equation against formula %.2e, equation against the one used %.2e, structure defect %.2e" % (worst["kap"], worst["used"], worst["struct"]))
+    print("root test (%d bits): " % bits[0] + ", ".join("k=%d %.6f" % (k, r[k]["rho"]) for k in (10, 20, 30, K - 1)),
+          "; precisions differ by %.1e at k >= 20" % worst["rho"])
+    bad = []
+    if constraint_bar is not None and worst["xM"] > constraint_bar:
+        bad.append("constraint")
+    if worst["e3"] > 1e-20 and constraint_bar is not None:
+        bad.append("E3 residual")
+    if worst["kap"] > 1e-8:
+        bad.append("exponent formula")
+    if worst["used"] > 1e-8:
+        bad.append("exponent used")
+    if worst["struct"] > 1e-8:
+        bad.append("operator structure")
+    if worst["rho"] > 1e-6:
+        bad.append("radius changes with precision")
+    for m in bad:
+        print("FAIL:", m)
+    print("exit", 1 if bad else 0)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
