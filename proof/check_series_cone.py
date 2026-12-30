@@ -8,7 +8,18 @@ first-order periodic equation, and every later order is found from the one befor
 
     check_series_cone.py test   [--mutate=exponent|constraint|clock]   an exact test function: constraint 1e-20, mean exponents, radius at two precisions
     check_series_cone.py sym    [--mutate=symbol]                      sympy: the constraint obeys x M_x = -(1/2)[(n-1)(3a^2-1) - p^2 - m^2] M by the four equations
-    check_series_cone.py state  [--mutate=...]                         solution 1 of D = 4 (in/d4.npz): the series against the stored state
+    check_series_cone.py state  [--mutate=exponent|constraint|clock]   solution 1 of D = 4 (in/d4.npz): the series against the stored state at x = 0.9, 0.8, 0.7
+    check_series_cone.py tangent [--mutate=tangent]                    the linearized transport of two matching columns against a finite difference of the flow
+    check_series_cone.py iso    [--mutate=exponent|constraint|clock|nofix]   the matching map's linear part at solution 1: singular values against the harmonics
+
+The CSV files of section 5 of the note, each with the command that writes it (run from the repository root). The state and iso
+commands read the stored state of solution 1 at D = 4 (arrays F, om, n of d4.npz, kept in the raw-data repository folder
+I1329-coneside-dh170 of choptuik-large-d-raw2) from `--state=PATH`:
+
+    python3 proof/check_series_cone.py test  --csv=proof/series_cone_test.csv
+    python3 proof/check_series_cone.py state --state=PATH --csv=proof/series_cone_state_series.csv --csv_state=proof/series_cone_state_compare.csv
+    python3 proof/check_series_cone.py iso --state=PATH --sector=sym --Hlist=3,5,7,9,11,13,15 --Hrow=45 --csv=proof/series_cone_iso_sym.csv
+    python3 proof/check_series_cone.py iso --state=PATH --sector=all --Hlist=2,4,6,8,10,12,14 --Hrow=42 --csv=proof/series_cone_iso_all.csv
 
 Needs gmpy2 (arbitrary precision) and numpy.  It does not use np.longdouble.  Arithmetic is mpfr at `--bits` (default 220).
 """
@@ -22,7 +33,7 @@ from gmpy2 import mpfr
 
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 MUT = kw.get("mutate")
-assert MUT in (None, "exponent", "constraint", "clock", "nofix", "symbol"), MUT
+assert MUT in (None, "exponent", "constraint", "clock", "nofix", "symbol", "tangent"), MUT
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -472,6 +483,8 @@ def cmd_state():
     stm = state_fields(F, xm)
     Ax = stm[0] ** 2 * (1 - stm[3] / xm) + stm[1] ** 2 * (1 + stm[3] / xm) + n - 1
     print("a follows from p, m, c at x = %.2f if <A> is not zero: <A> = %.4f, range of A [%.4f, %.4f]" % (xm, Ax.mean(), Ax.min(), Ax.max()))
+    gam = (n - 1) * (np.array([float(v) for v in S.a[0]]) ** 2 - 1)
+    print("gamma = c_x on the cone: min %.5f, max %.5f, mean %.5f; the proof of 3 needs max gamma < 1" % (gam.min(), gam.max(), gam.mean()))
     print("mean exponents k = 0..5:", ", ".join("%.4f" % r["kappa"] for r in out[220][:6]), "; gamma mean", "%.5f" % (1 - (out[220][0]["kappa"] + 1) / 1))
     rc = report_series(out, "solution 1 series: constraint, E3 and exponents", constraint_bar=1e-20)
     if csv_cmp := kw.get("csv_state"):
@@ -569,7 +582,7 @@ def transport_tangent(S0, xa, xb, prof, n, om, D, rtol=1e-11, atol=1e-13):
 
     def f(x, z):
         J, dom = rhs_jac(x, prof.at(x), n, om, D)
-        dY = J @ z.reshape(N4, k)
+        dY = (J * 0.99 if MUT == "tangent" else J) @ z.reshape(N4, k)
         dY[:, -1] += dom
         return dY.ravel()
 
@@ -763,6 +776,10 @@ def cmd_iso():
         bad.append(f"cone series differs from the state by {dk:.1e}")
     if min(r[3] for r in rows) < 1e-12:
         bad.append("bordered matrix singular")
+    if MUT == "nofix" or not np.any(z0):
+        bad.append("no phase condition: the border row is zero")
+    if rows[-1][9] > 0.1:
+        bad.append(f"the shift of tau is not a near null direction of the linear part: |J z|/|z| = {rows[-1][9]:.2e}")
     for m in bad:
         print("FAIL:", m)
     print("exit", 1 if bad else 0)
@@ -827,8 +844,37 @@ def cmd_sym():
     return bad
 
 
+def cmd_tangent():
+    """the linearized transport of the iso columns against a finite difference of the nonlinear flow, for one p_1 and one m_0 column"""
+    z = np.load(D4)
+    F, om, n = z["F"], float(z["om"]), float(z["n"])
+    I = Iso(F, om, n, "sym", 5, xc=float(kw.get("xc", 0.006)), uc=float(kw.get("uc", 0.2)), xm=float(kw.get("xm", 0.4)), Hk=15, Hc=95, Kc=30, Kk=40, bits=160)
+    setbits(160)
+    I.gcen, I.gcon = Grid(I.Nt), Grid(I.Nk)
+    N, eps, bad = I.Nt, mpfr("1e-6"), []
+    for which, hit, xa in (("c", (0, 0, 1), I.xc), ("k", (2, 0, 1), 1 - I.uc)):
+        y0, y1 = I.series(which, mpfr(om)), I.series(which, mpfr(om), hit, eps)
+        if which == "k":
+            y0, y1 = I.pad(y0), I.pad(y1)
+        col = (y1 - y0) / float(eps)
+        Yv = transport_tangent(np.hstack([col[:, None], np.zeros((4 * N, 1))]), xa, I.xm, I.prof, n, om, I.D)[0][:, 0]
+        ya = transport(y0, np.zeros((4 * N, 1)), xa, I.xm, n, om, I.D)[0]
+        yb = transport(y1, np.zeros((4 * N, 1)), xa, I.xm, n, om, I.D)[0]
+        fd = (yb - ya) / float(eps)
+        rel = [float(np.abs(Yv[i * N: (i + 1) * N] - fd[i * N: (i + 1) * N]).max() / np.abs(fd[i * N: (i + 1) * N]).max()) for i in range(4)]
+        print("%s side, column %s: linearized transport against the finite difference, relative max diff p m a c  %s" % (which, hit, "  ".join("%.2e" % v for v in rel)), flush=True)
+        if max(rel) > 1e-4:
+            bad.append(f"{which} side tangent differs from the finite difference by {max(rel):.1e}")
+    for m in bad:
+        print("FAIL:", m)
+    print("exit", 1 if bad else 0)
+    return 1 if bad else 0
+
+
 def main():
     cmd = ARGS[0] if ARGS else "test"
+    if cmd == "tangent":
+        return sys.exit(cmd_tangent())
     if cmd == "iso":
         return sys.exit(cmd_iso())
     if cmd == "centerplant":
@@ -893,7 +939,7 @@ def series_table(S, K):
 
 def cmd_test():
     """the series for m_0 = 0.25 + 0.08 cos(theta) (n = 2, omega = 1.5) at two precisions"""
-    N, K = int(kw.get("N", 127)), int(kw.get("K", 40))
+    N, K = int(kw.get("N", 127)), int(kw.get("K", 41))
     om, n = mpfr("1.5"), 2
     out = {}
     for bits in (220, 320):
