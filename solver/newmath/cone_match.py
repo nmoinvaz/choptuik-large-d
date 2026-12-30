@@ -14,12 +14,14 @@ solver/inner_pert/scalar_modes_eqs.py, taken in (tau, x):
 That system is singular at the centre and on the light cone x = c = 1.  On the cone a regular solution is a power series
 in u = 1 - x (the other branch behaves as u^(D/2 - 1 - lam), which the series cannot hold); at the centre it behaves as
 x^l.  lam is an eigenvalue when the two sets of regular solutions are linearly dependent at x = xm.  The equations
-E_rr, E_thth and E_tt are not used, and their residuals on a mode are a check.
+E_rr, E_thth and E_tt are not used, and G_tt and E_tr only through C: their residuals on a mode are a check.
 
     python3 cone_match.py solve STATE.npz --l=2 --guess=RE,IM [--J=12] [--mutate=coupling|cone|parity]
+    python3 cone_match.py check --d5=STATE [--mutate=coupling|cone|parity|planted]   # controls; 1 with a mutation
 
 Options: --J metric harmonics -2J..2J (chi: -(2J+1)..2J+1), --xm matching point, --us the u to which the cone series is
-summed, --ku its order, --h the RK4 step, --x0 the start at the centre.
+summed, --ku its order, --h the RK4 step, --x0 the start at the centre, --every the steps
+between renormalisations.
 """
 import os
 import sys
@@ -34,7 +36,7 @@ from cone_match_bg import Background  # noqa: E402
 FIELDS = ("H1", "H2", "K", "chi")
 ND = ((0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2))
 BGNAMES = [f"{f}_{i}{j}" for f in ("al", "a") for i, j in ND] + [f"ph_{i}{j}" for i, j in ND[1:]]
-USED = {"E1": "tth", "E2": "rth", "G": "Gtt", "T": "tr", "W": "W"}
+USED = {"E1": "tth", "E2": "rth", "G": "Gtt", "T": "tr", "W": "W"}          # G and T enter only through C
 CHECK = {"rr": "rr", "thth": "thth", "tt": "tt"}
 
 
@@ -111,12 +113,12 @@ def coefficients(translation_gauge, mutate=None):
 
 
 class Problem:
-    def __init__(p, bg, l, J=12, mutate=None, xm=0.55, us=0.15, rho=0.24, ku=28, ncirc=72, h=2e-3, x0=2e-4, chat=False):
+    def __init__(p, bg, l, J=12, mutate=None, xm=0.55, us=0.15, rho=0.24, ku=28, ncirc=72, h=4e-3, x0=2e-4, every=5):
         p.bg, p.l, p.J, p.mutate = bg, l, J, mutate
         n = bg.n
         p.q, p.L = n - 1.0, l * (l + n - 1.0)
         p.fun = coefficients(l == 1, mutate)
-        p.xm, p.us, p.rho, p.ku, p.ncirc, p.h, p.x0 = xm, us, rho, ku, ncirc, h, x0
+        p.xm, p.us, p.rho, p.ku, p.ncirc, p.h, p.x0, p.every = xm, us, rho, ku, ncirc, h, x0, every
         om = bg.om
         p.mE = np.arange(-2 * J, 2 * J + 1, 2)                 # harmonics of om = 2 pi / Delta: metric
         p.mO = np.arange(-2 * J - 1, 2 * J + 2, 2)             # chi
@@ -278,21 +280,31 @@ class Problem:
         p.circle = p.rho * np.exp(1j * theta)
         p.precompute([complex(1 - u) for u in p.circle])
 
-    def rk4(p, g, Y, lam, record=False):
-        path = [Y]
-        for a, b in zip(g[:-1], g[1:]):
+    @staticmethod
+    def renormalise(Y, fixed, key):
+        """Y T with T = (W^H Y)^-1, W fixed at the first lambda: the columns stay independent and M analytic"""
+        if key not in fixed:
+            fixed[key] = np.linalg.qr(Y)[0]
+        T = np.linalg.inv(fixed[key].conj().T @ Y)
+        return Y @ T, T
+
+    def rk4(p, g, Y, matrix, fixed, path, log=False, first=0):
+        """steps along g of y' = matrix(x) y (in ln x when log); path collects (x, Y, T or None)"""
+        for i, (a, b) in enumerate(zip(g[:-1], g[1:])):
             a, b = float(a), float(b)
-            mid = (a + b) / 2 if a < b else (b + a) / 2
-            h = b - a
-            A0, Am, A1 = p.matrix(a, lam), p.matrix(mid, lam), p.matrix(b, lam)
+            mid = float(np.exp((np.log(a) + np.log(b)) / 2)) if log else (a + b) / 2
+            h = np.log(b / a) if log else b - a
+            A0, Am, A1 = matrix(a), matrix(mid), matrix(b)
             k1 = A0 @ Y
             k2 = Am @ (Y + h / 2 * k1)
             k3 = Am @ (Y + h / 2 * k2)
             k4 = A1 @ (Y + h * k3)
             Y = Y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
-            if record:
-                path.append(Y)
-        return (Y, path) if record else Y
+            T = None
+            if (i + 1) % p.every == 0 or i == len(g) - 2:
+                Y, T = p.renormalise(Y, fixed, ("n", first + i))
+            path.append((b, Y, T))
+        return Y
 
     @staticmethod
     def kernel(B, count, fixed):
@@ -339,29 +351,6 @@ class Problem:
             fixed["gap"] = (ev[-count], ev[-count - 1])
         return Q @ np.linalg.inv(fixed["W"].conj().T @ Q)
 
-    def centre_leg(p, lam, fixed, record=False):
-        """from x0 to 0.05 in ln x with the scaled unknowns, then to xm in x"""
-        Yh = p.centre_start(lam, fixed)
-        i = p.na - 1
-        s = np.log(p.gc[:p.na])
-        path = [Yh]
-        for a, b, xa, xb in zip(s[:-1], s[1:], p.gc[:i], p.gc[1:p.na]):
-            h = b - a
-            xm = float(np.exp((a + b) / 2))
-            B0, Bm, B1 = p.centre_matrix(float(xa), lam), p.centre_matrix(xm, lam), p.centre_matrix(float(xb), lam)
-            k1 = B0 @ Yh
-            k2 = Bm @ (Yh + h / 2 * k1)
-            k3 = Bm @ (Yh + h / 2 * k2)
-            k4 = B1 @ (Yh + h * k3)
-            Yh = Yh + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
-            path.append(Yh)
-        e = p.expo()
-        inner = [float(x) ** e[:, None] * Y for x, Y in zip(p.gc[:p.na], path)]
-        out = p.rk4(p.gc[i:], inner[-1], lam, record)
-        if record:
-            return out[0], inner[:-1] + out[1]
-        return out
-
     def cone_start(p, lam, fixed, mutate_series=False):
         """the regular solutions at x = 1 - us, from the series"""
         Bs = np.stack([-u * p.matrix(complex(1 - u), lam) for u in p.circle])    # u dy/du = B y
@@ -378,22 +367,33 @@ class Problem:
         return total
 
     # ---------------------------------------------------------------- matching
+    def centre_leg(p, lam, fixed):
+        """from x0 to 0.05 in ln x with the scaled unknowns yhat, then to xm in x"""
+        e, i = p.expo(), p.na - 1
+        Y, T = p.renormalise(p.centre_start(lam, fixed), fixed, "start")
+        path = [(float(p.gc[0]), Y, T)]
+        Y = p.rk4(p.gc[:p.na], Y, lambda x: p.centre_matrix(x, lam), fixed, path, log=True)
+        path = [(x, float(x) ** e[:, None] * V, T) for x, V, T in path]
+        Y, T = p.renormalise(path[-1][1], fixed, "join")
+        x = path[-1][0]
+        path.append((x, Y, T))
+        Y = p.rk4(p.gc[i:], Y, lambda x: p.matrix(x, lam), fixed, path, first=i)
+        return Y, path
+
+    def cone_leg(p, lam, fixed):
+        Y0 = p.cone_start(lam, fixed)
+        if p.mutate == "cone":                                   # no series: not the regular start
+            Y0 = np.zeros_like(Y0)
+            Y0[fixed["free"], np.arange(Y0.shape[1])] = 1
+        Y, T = p.renormalise(Y0, fixed, "start")
+        path = [(float(p.gs[0]), Y, T)]
+        Y = p.rk4(p.gs, Y, lambda x: p.matrix(x, lam), fixed, path)
+        return Y, path
+
     def matching(p, lam, fixed, record=False):
-        fc = fixed.setdefault("c", {})
-        Ys0 = p.cone_start(lam, fixed.setdefault("s", {}))
-        if p.mutate == "cone":                                   # no series: the start at the cone is not the regular one
-            Ys0 = np.zeros_like(Ys0)
-            Ys0[fixed["s"]["free"], np.arange(Ys0.shape[1])] = 1
-        c = p.centre_leg(lam, fc, record)
-        s = p.rk4(p.gs, Ys0, lam, record)
-        if record:
-            (Yc, pc), (Ys, ps) = c, s
-        else:
-            Yc, Ys = c, s
-        if "wc" not in fixed:                                    # weights chosen once: M stays analytic in lambda
-            fixed["wr"] = 1.0 / np.maximum(np.abs(np.concatenate([Yc, Ys], axis=1)).max(axis=1), 1e-300)
-            fixed["wc"] = 1.0 / np.abs(np.concatenate([Yc, Ys], axis=1) * fixed["wr"][:, None]).max(axis=0)
-        M = np.concatenate([Yc, Ys], axis=1) * fixed["wr"][:, None] * fixed["wc"][None, :]
+        Yc, pc = p.centre_leg(lam, fixed.setdefault("c", {}))
+        Ys, ps = p.cone_leg(lam, fixed.setdefault("s", {}))
+        M = np.concatenate([Yc, Ys], axis=1)
         return (M, pc, ps) if record else M
 
     def solve(p, guess, fixed=None, tol=1e-8, maxit=20, say=None, dl=1e-6):
@@ -416,28 +416,37 @@ class Problem:
                 say(f"  it {it}: lambda {lam.real:+.10f} {lam.imag:+.10f}i  step {abs(step):.2e}  "
                     f"sigma_min/sigma_max before {sv[-1] / sv[0]:.2e}, next {sv[-2] / sv[0]:.2e}")
             if abs(step) < tol:
-                return lam, True, fixed
+                sv = np.linalg.svd(M, compute_uv=False)
+                fixed["second"] = sv[-2] / sv[0]
+                return lam, fixed["second"] > 1e-11, fixed          # else every lambda passes: not a root
         return lam, False, fixed
 
     # ---------------------------------------------------------------- the mode and the equations not used
+    @staticmethod
+    def unwind(path, w):
+        """{x: y} along a leg, for the combination w of the columns at its end"""
+        out = {}
+        for x, Y, T in path[::-1]:
+            out.setdefault(float(x), Y @ w)
+            if T is not None:
+                w = T @ w
+        return out
+
     def mode(p, lam, fixed, vector=None):
-        """{x: (y, y_x)} along both halves for the null vector of the matching matrix (or a given combination)"""
+        """{x: y} along both halves for the null vector of the matching matrix (or a given combination)"""
         M, pc, ps = p.matching(lam, fixed, record=True)
+        sigma = None
         if vector is None:
             u, sv, vh = np.linalg.svd(M)
             vector = vh[-1].conj()
             sigma = sv[-1] / sv[0]
-        else:
-            sigma = None
-        w = vector * fixed["wc"]
-        nc = pc[0].shape[1]
-        cen = {float(x): Y @ w[:nc] for x, Y in zip(p.gc, pc)}
-        con = {float(x): -(Y @ w[nc:]) for x, Y in zip(p.gs, ps)}
-        return cen, con, sigma
+        nc = pc[-1][1].shape[1]
+        return p.unwind(pc, vector[:nc]), p.unwind(ps, -vector[nc:]), sigma
 
     def unused_residuals(p, lam, sol, xs):
         """max over xs of |E| / (sum of the sizes of its terms), for the three equations the solve does not use"""
-        worst = {k: 0.0 for k in CHECK}
+        names = [k for k in (*CHECK, "G", "T") if not (p.l == 1 and k == "thth")]   # l = 1 has no separate angular part
+        worst = {k: 0.0 for k in names}
         sl = {f: slice(p.off[i], p.off[i + 1]) for i, f in enumerate(("H1", "H2", "K", "chi", "z"))}
         keys = sorted(sol)
         for want in xs:
@@ -452,8 +461,8 @@ class Problem:
             Ad = (p.matrix(x + d, lam) - p.matrix(x - d, lam)) / (2 * d)
             y2 = Ad @ y + A @ y1
             v, vx = p.bg.fields([x])[x]
-            S = p.samples(tuple(CHECK), x, v, vx)
-            for name in CHECK:
+            S = p.samples(tuple(names), x, v, vx)
+            for name in names:
                 rows = np.arange(-4 * p.J - 2, 4 * p.J + 3, 2)
                 total, size = 0, 0.0
                 for (f, (a, b)), c in S[name].items():
@@ -476,24 +485,78 @@ def options(argv):
     return args, kw
 
 
+LOW = os.path.join(HERE, "..", "..", "hp", "data", "lowD_states")
+BAR_TRANSLATION, BAR_CONSTRAINT = 1e-5, 1e-2
+
+
+def residual(p, lam, cen, con):
+    """the largest relative residual of the equations the solve does not impose, over six points"""
+    a = p.unused_residuals(lam, cen, (0.1, 0.3, p.xm))
+    b = p.unused_residuals(lam, con, (p.xm, 0.7, 0.85))
+    return {k: max(a[k], b[k]) for k in a}
+
+
+def check(mutate, state5):
+    """the controls; exit 1 with the reason.  The translation is run at D 5: at D 4 the cone's two exponents, 0 and
+    D/2 - 1 - lambda, coincide at lambda = 1"""
+    fails = []
+
+    def ck(label, ok, info):
+        print(f"  [{'ok' if ok else 'FAIL'}] {label}: {info}", flush=True)
+        if not ok:
+            fails.append(label)
+
+    other = mutate not in (None, "planted")
+    p = Problem(Background(state5), 1, J=12, mutate=mutate if other else None)
+    p.build()
+    lam, ok, fixed = p.solve(0.95 + 0j)
+    ck("l = 1 translation has rate 1", ok and abs(lam - 1) < BAR_TRANSLATION,
+       f"lambda {lam.real:.7f} {lam.imag:+.7f}i, |lambda - 1| {abs(lam - 1):.1e}, bar {BAR_TRANSLATION:.0e}")
+    if not other:
+        p = Problem(Background(os.path.join(LOW, "d4hm_D4.0000_M96.npz")), 2, J=16)
+        p.build()
+        lam, ok, fixed = p.solve(-0.017 + 0.537j)
+        if mutate == "planted":                  # solves every equation the program integrates, not regular at the centre
+            rng = np.random.default_rng(1)
+            n = p.dim - p.nE - p.nO
+            M, pc, ps = p.matching(lam, fixed, record=True)
+            con = p.unwind(ps, rng.standard_normal(n) + 1j * rng.standard_normal(n))
+            res = p.unused_residuals(lam, con, (p.xm, 0.7, 0.85))
+            label = "planted solution keeps the constraints"
+        else:
+            cen, con, sigma = p.mode(lam, fixed)
+            res = residual(p, lam, cen, con)
+            label = "l = 2 mode keeps the constraints"
+        ck(label, ok and max(res.values()) < BAR_CONSTRAINT,
+           f"lambda {lam.real:+.6f} {lam.imag:+.6f}i, residuals " + ", ".join(f"{k} {v:.1e}" for k, v in res.items())
+           + f", bar {BAR_CONSTRAINT:.0e}")
+    if fails:
+        print("FAIL:", "; ".join(fails))
+        return 1
+    print("all controls pass")
+    return 0
+
+
 if __name__ == "__main__":
     args, kw = options(sys.argv[1:])
     T0 = time.time()
     say = lambda *v: print(f"[{time.time() - T0:6.0f} s]", *v, flush=True)
-    if args[0] == "solve":
+    if args and args[0] == "solve":
         bg = Background(args[1])
         opt = {k: float(kw[k]) for k in ("xm", "us", "rho", "h", "x0") if k in kw}
-        opt.update({k: int(kw[k]) for k in ("ku", "ncirc") if k in kw})
+        opt.update({k: int(kw[k]) for k in ("ku", "ncirc", "every") if k in kw})
         p = Problem(bg, int(kw.get("l", 2)), J=int(kw.get("J", 12)), mutate=kw.get("mutate"), **opt)
         say(f"D {bg.D} M {bg.M}, l {p.l}, J {p.J}, dim {p.dim}")
         p.build()
         say("coefficients ready")
         g = [float(v) for v in kw["guess"].split(",")]
         lam, ok, fixed = p.solve(complex(*g), say=say)
-        say(f"lambda {lam.real:+.8f} {lam.imag:+.8f}i  converged {ok}; rank gap centre {fixed['c']['gap']}, cone {fixed['s']['gap']}, series tail {fixed['s']['tail']:.1e}")
+        say(f"lambda {lam.real:+.8f} {lam.imag:+.8f}i  converged {ok}; second sigma {fixed.get('second', 0):.1e}, "
+            f"rank gap centre {fixed['c']['gap']}, cone {fixed['s']['gap']}, series tail {fixed['s']['tail']:.1e}")
         cen, con, sigma = p.mode(lam, fixed)
         say(f"sigma_min/sigma_max {sigma:.2e}")
-        say("unused equations, centre side", p.unused_residuals(lam, cen, (0.1, 0.3, p.xm)))
-        say("unused equations, cone side", p.unused_residuals(lam, con, (p.xm, 0.7, 0.85)))
+        say("equations not imposed", residual(p, lam, cen, con))
         sys.exit(0 if ok else 1)
+    if args and args[0] == "check":
+        sys.exit(check(kw.get("mutate"), kw["d5"]))
     sys.exit(__doc__)
