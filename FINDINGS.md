@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 836 result · 120 negative · 132 correction · 8 retraction · 70 superseded
+71 discovery · 837 result · 120 negative · 132 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1321"></a>F1321 | 2026-12-30 | What ends the derived series of solution 1 at D = -16.294 is a square-root fold: the solution joins a second branch of its own there, at frequency 11.21, not solutions 2 to 4. That branch is followed to frequency 27 and is reliable to about 20, so its end is open. The metric has a pole at D = 1 - 2k (k = 10 to 20), the period has none above 3e-15 at k = 10. No divergence shows through order 72. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1320"></a>F1320 | 2026-12-30 | The periods of echoing solutions 5 and 6 also follow from infinite D alone. With 41 and 31 orders in 1/(D - 2), the ones on which two truncations agree to 1e-6, the derived period meets all 88 solved points of solution 5 (from D 6.25) and all 144 of solution 6 (from D 7.4) within its bar. Solution 7 has 24 such orders, too few: 19 of its 58 points miss their bars, by up to 2.3 times. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1319"></a>F1319 | 2026-12-30 | The second echoing solution is solved at D 4, 5, 6 and 7: periods 7.6963085225, 5.9181659088, 4.8472282903 and 4.1960617966. The shooting solver gives them on 64 and 96 points, the same to 1.4e-18 or better. At D 7 an older grid value of Gundlach's form agrees to 3e-11. The one fitted formula for all periods misses D 4 by 0.18%, below its last fitted row. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1318"></a>F1318 | 2026-12-30 | For the stored field of solution 1 it is certified that its two light rings meet and end at D 3.462656: below that D there are two of them and just above it none, in a stated neighborhood. The bounds are ball arithmetic, a second machine gives the same ones, and a second reader derived the steps again. For the true solution it stays conditional on how far the stored field is from it. | certified | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
