@@ -45,6 +45,8 @@ pub struct Aux {
     /// average over the sphere of the Hawking compactness, and its largest value over y, at each node
     pub comp: Vec<f64>,
     pub comp_max: Vec<f64>,
+    /// y where comp_max is reached
+    pub comp_y: Vec<f64>,
     /// speed of each node, dr/du
     pub speed: Vec<f64>,
 }
@@ -742,6 +744,8 @@ impl Cone {
         aux.comp.resize(m, 0.0);
         aux.comp_max.clear();
         aux.comp_max.resize(m, 0.0);
+        aux.comp_y.clear();
+        aux.comp_y.resize(m, 0.0);
         for i in 0..m {
             let mut avg = 0.0;
             let mut top = f64::NEG_INFINITY;
@@ -751,7 +755,10 @@ impl Cone {
                 let div = (1.0 - y * y) * ynode[8][k] - n * y * ynode[6][k];
                 let c = 1.0 - (-ynode[2][k]).exp() * (2.0 * ynode[7][k] + 2.0 * st.r[i] / n * div);
                 avg += basis.w[j] * c;
-                top = top.max(c);
+                if c > top {
+                    top = c;
+                    aux.comp_y[i] = y;
+                }
             }
             aux.comp[i] = avg;
             aux.comp_max[i] = top;

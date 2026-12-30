@@ -114,6 +114,11 @@ pub struct Outcome {
     pub aspherical: f64,
 }
 
+/// index of the largest value
+fn at(v: &[f64]) -> usize {
+    (0..v.len()).fold(0, |best, i| if v[i] > v[best] { i } else { best })
+}
+
 fn cubic(t: &[f64; 4], f: &[f64; 4], x: f64) -> f64 {
     let mut s = 0.0;
     for j in 0..4 {
@@ -214,7 +219,11 @@ pub fn evolve(
     let mut next_tau = f64::NEG_INFINITY;
     let mut last_r: Vec<f64> = Vec::new();
     if let Some(h) = history.as_deref_mut() {
-        writeln!(h, "u,dt,nodes,edge,psi0,psi0_r,comp,comp_y,rpsi,psi2,f2").unwrap();
+        writeln!(
+            h,
+            "u,dt,nodes,edge,psi0,psi0_r,comp,comp_y,rpsi,psi2,f2,r_comp,r_compy,y_compy"
+        )
+        .unwrap();
     }
     loop {
         if drop_inner(&mut st, nl, nf) {
@@ -323,7 +332,7 @@ pub fn evolve(
         }
         if out.steps % p.every == 0 {
             if let Some(h) = history.as_deref_mut() {
-                writeln!(h, "{u0:.15e},{dt:.3e},{nodes},{edge:.6e},{psi00:.12e},{psir0:.12e},{comp:.6e},{comp_y:.6e},{rpsi:.6e},{psi2:.9e},{f2:.9e}").unwrap();
+                writeln!(h, "{u0:.15e},{dt:.3e},{nodes},{edge:.6e},{psi00:.12e},{psir0:.12e},{comp:.6e},{comp_y:.6e},{rpsi:.6e},{psi2:.9e},{f2:.9e},{:.6e},{:.6e},{:.6}", r_old[at(&aux.comp)], r_old[at(&aux.comp_max)], aux.comp_y[at(&aux.comp_max)]).unwrap();
             }
         }
         out.u = st.u;
