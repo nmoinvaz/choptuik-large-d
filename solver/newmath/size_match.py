@@ -7,6 +7,10 @@ sources, the sources are the residual of size_term.py (jets, Cauchy sums over th
 carries a particular solution beside its homogeneous ones.
 
     python3 size_match.py first STATE --J=12        first order: the mode and its residual in the nonlinear equations
+python3 size_match.py chain STATE --J=16 --ku=36 --guess=-0.0174+0.5374j --work=DIR --out=FILE.json
+                                                the whole chain: orders 2 and 3, c, the period shift, the controls
+python3 size_match.py verify STATE --J=12 --work=DIR [--ncirc=72 --tol2=5e-3 --tol3=1e-2] [--mutate=notie|nothird|pole10|wrong_lambda|wrong_null|scale2]
+                                                the checks of the chain; each mutation must make it exit 1 with a FAIL line
 """
 import os
 import sys
@@ -1160,10 +1164,218 @@ def manufactured(bg, l=2, J=6, mutate=None, off=0.3 + 0.2j, **kw):
     return err, top / float(np.abs(ycirc(0.1)).max()), sol.sing[-1] / sol.sing[0]
 
 
+# ---------------------------------------------------------------------------------------------------------- the chain
+def _second_job(j):
+    return sourced(_CH.o, _CH.P[j[0]], j[0], j[1], j[2], mutate=j[3]).bind(None)
+
+
+class Chain:
+    """the stages for one state, J and ku, each heavy result cached in the folder work: the mode and its order 2 coefficients
+    (o<J>.pkl), the static data of l = 2, 4 (st<J>.pkl), the Round matrices (round<J>.pkl), the order 2 solutions
+    (g<J>_all.pkl) and the third order"""
+
+    def __init__(c, state, J, ku=36, guess=None, work=".", procs=6, log=print, ncirc=72):
+        import time
+        c.state, c.J, c.ku, c.work, c.procs, c.log = state, J, ku, work, procs, log
+        c.t0 = time.time()
+        c.bg = Background(state)
+        c.m = Mode(c.bg, 2, J, ku=ku, guess=guess, ncirc=ncirc)
+        c.say("mode", c.m.lam)
+        c.P = {2: c.m.p}
+        c.g = {}
+
+    def say(c, *a):
+        import time
+        c.log(*a, round(time.time() - c.t0, 1), flush=True)
+
+    def path(c, name):
+        return os.path.join(c.work, name % c.J)
+
+    def orders(c):
+        import pickle
+        m = c.m
+        o = Orders.__new__(Orders)
+        o.m, o.ls, o.N, o.rho, o.q = m, [0, 2, 4], 4, 0.02, m.p.q
+        o.th, o.wt, o.Ys, o.P = st.projectors(m.p.q, 8, o.ls)
+        o.cc = mode_cone_coef(m)
+        f = c.path("o%d.pkl")
+        if os.path.exists(f):
+            o.res = pickle.load(open(f, "rb"))[0]
+        else:
+            import multiprocessing as mp
+            global _JOB
+            _JOB = o
+            pts = [("n", i) for i in range(len(m.xs))] + [("c", j) for j in range(len(m.p.circle))]
+            with mp.get_context("fork").Pool(c.procs) as pool:
+                res = pool.map(_orders_job, pts, chunksize=8)
+            o.res = dict(zip(pts, res))
+            pickle.dump((o.res,), open(f, "wb"))
+        c.o = o
+        c.say("orders")
+        p = m.p
+        c.P[4] = cm.Problem(c.bg, 4, J=c.J, h=p.h, us=p.us, ku=p.ku, ncirc=p.ncirc)
+        c.P[4].build()
+        f = c.path("st%d.pkl")
+        if os.path.exists(f):
+            o.__dict__.update(pickle.load(open(f, "rb")))
+        else:
+            for l in (2, 4):
+                o.static(c.P[l], l, procs=c.procs)
+            pickle.dump({k: v for k, v in o.__dict__.items() if isinstance(k, tuple) and k[0] == "static"}, open(f, "wb"))
+        c.say("static")
+
+    def round(c):
+        import pickle
+        p, m = c.m.p, c.m
+        p0 = Round(c.bg, J=c.J, h=p.h, ku=p.ku, ncirc=p.ncirc)
+        f = c.path("round%d.pkl")
+        if os.path.exists(f):
+            p0.gc, p0.gs = p0.grid_centre(), p0.grid_cone()
+            p0._pre = pickle.load(open(f, "rb"))
+            theta = 2 * np.pi * np.arange(p0.ncirc) / p0.ncirc
+            p0.circle = p0.rho * np.exp(1j * theta)
+        else:
+            p0.build()
+            pickle.dump(p0._pre, open(f, "wb"))
+        c.P[0] = p0
+        c.say("round")
+
+    def second(c, ls=(2, 4), mutate=None):
+        """the order 2 solutions of the angular numbers ls (0 needs round()): c.g[(a, b)][l]"""
+        import multiprocessing as mp
+        global _CH
+        _CH = c
+        lam = c.m.lam
+        delta = 2 * lam.real
+        jobs = [(l, ab, 2 * lam if ab == (2, 0) else delta, mutate) for l in ls if l > 0 for ab in ((2, 0), (1, 1))]
+        with mp.get_context("fork").Pool(min(4, c.procs)) as pool:
+            sols = pool.map(_second_job, [(l, ab, nu, mu) for l, ab, nu, mu in jobs])
+        for (l, ab, nu, mu), s in zip(jobs, sols):
+            c.g.setdefault(ab, {})[l] = s.bind(c.P[l])
+            c.say("solved", l, ab, "sing", s.sing[-1] / s.sing[0])
+        if 0 in ls:
+            for ab, nu in (((2, 0), 2 * lam), ((1, 1), delta)):
+                s = sourced0(c.o, c.P[0], ab, nu)
+                c.g.setdefault(ab, {})[0] = s
+                c.say("round solved", ab, "sing", s.sing[-3:] / s.sing[0])
+        return c.g
+
+    def order2(c, xs=(0.2, 0.4, 0.55, 0.84), **kw):
+        out = check_order2(c.o, c.g, xs, **kw)
+        for k, v in out.items():
+            c.log(k, "residual %.3e source %.3e ratio %.2e" % (v[0], v[1], v[0] / v[1]), flush=True)
+        return out
+
+    def third(c):
+        c.o3 = third_order(c.o, c.g, procs=c.procs)
+        c.pole = pole_data(c.o3)
+        d = c.pole
+        c.say("c_ell", d["c_ell"], "c_fd", d["c_fd"], "scale", d["scale"], "misfit", d["misfit"])
+        return d
+
+    def order3(c, xs=(0.2, 0.4, 0.55, 0.84), a_pole=0.0, mutate=None):
+        out = check_order3(c.o3, c.g, c.pole["solved"], xs, a_pole=a_pole, mutate=mutate)
+        return {x: (r, s_, r / s_) for x, (r, s_) in out.items()}
+
+    def period(c, mutate=None):
+        c.per = period_data(c.o, c.P[0], mutate=mutate)
+        c.per["amp"] = amplitude_scale(c.m)
+        d = c.per
+        c.say("period a_fd", d["a_fd"], "a_ell", d["a_ell"], "scale", d["scale"], "misfit", d["misfit"])
+        return d
+
+
+def threshold(c, lam, k, mutate=None):
+    """the threshold size from c = c_ell (amplitude convention eps, field 2 Re eps f1) in the size A = k |eps|: the size by
+    |eps*| = sqrt(-Re lam / Re c) times k, and by c_A = c / k^2 (d|A|/dtau = Re lam |A| + Re c_A |A|^3).  mutate=scale2 puts 2 k in
+    c_A only.  Returns (c_A, A* by eps, A* by c_A); the last two agree"""
+    kc = 2 * k if mutate == "scale2" else k
+    cA = c / kc ** 2
+    ratio = -lam.real / c.real
+    ratioA = -lam.real / cA.real
+    return cA, (k * np.sqrt(ratio) if ratio > 0 else float("nan")), (np.sqrt(ratioA) if ratioA > 0 else float("nan"))
+
+
 def options(argv):
     args = [v for v in argv if not v.startswith("--")]
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
     return args, kw
+
+
+def worst(res, ls=None):
+    return max(v[0] / v[1] for (x, ab, l), v in res.items() if ls is None or l in ls)
+
+
+def verify(state, J, ku, guess, work, procs, mutate, tol2=5e-3, tol3=1e-2, log=print, ncirc=72):
+    """the checks written down before the runs: the order 2 residual of the l = 2, 4 solutions is below tol2 of its source
+    (in-band harmonics, x >= 0.2), the order 3 residual of the l = 2 solution below tol3 of its source, the two ways to
+    the threshold size agree.  Returns the list of FAIL lines"""
+    fails = []
+    ch = Chain(state, J, ku, guess, work, procs, log, ncirc)
+    ch.orders()
+    ch.second((2, 4), mutate="notie" if mutate == "notie" else None)
+    w2 = worst(ch.order2(xs=(0.2, 0.4, 0.55, 0.84)), (2, 4))
+    log("order 2 worst ratio %.2e (tol %.1e)" % (w2, tol2))
+    if w2 > tol2:
+        fails.append("FAIL: order 2 residual %.2e of its source, tolerance %.1e" % (w2, tol2))
+    if mutate == "notie":
+        return fails
+    ch.round()
+    ch.second((0,))
+    d = ch.third()
+    delta = d["delta"]
+    a_pole = {"pole10": 0.1 * d["c_fd"] / delta}.get(mutate, 0.0)
+    if mutate == "wrong_lambda":
+        dw = pole_data(ch.o3, mutate="wrong_lambda")
+        a_pole = (dw["c_fd"] - d["c_fd"]) / delta
+        log("wrong lambda: c_fd %s against %s" % (dw["c_fd"], d["c_fd"]))
+    r3 = ch.order3(a_pole=a_pole, mutate="nothird" if mutate == "nothird" else None)
+    w3 = max(v[2] for v in r3.values())
+    log("order 3 ratios", " ".join("x%.2f %.2e" % (x, v[2]) for x, v in r3.items()), "worst %.2e (tol %.1e)" % (w3, tol3))
+    if w3 > tol3:
+        fails.append("FAIL: order 3 residual %.2e of its source, tolerance %.1e" % (w3, tol3))
+    if mutate == "wrong_null":
+        per = period_data(ch.o, ch.P[0], mutate="wrong_null")
+        ref = period_data(ch.o, ch.P[0])
+        dev = abs(per["a_fd"] - ref["a_fd"]) / abs(ref["a_fd"])
+        log("period a_fd %s against %s" % (per["a_fd"], ref["a_fd"]))
+        if dev > 0.1:
+            fails.append("FAIL: period shift moved by %.2f with the wrong null vector" % dev)
+    k = amplitude_scale(ch.m)["gm_solver"][1]
+    cA, A1, A2 = threshold(d["c_ell"], ch.m.lam, k, mutate)
+    log("threshold size by eps %s by c_A %s" % (A1, A2))
+    if np.isfinite(A1) and abs(A1 - A2) > 1e-9 * A1:
+        fails.append("FAIL: threshold size %.6e by eps differs from %.6e by c_A" % (A1, A2))
+    return fails
+
+
+def run_chain(state, J, ku, guess, work, procs, out, log=print, ncirc=72):
+    import json
+    ch = Chain(state, J, ku, guess, work, procs, log, ncirc)
+    ch.orders()
+    ch.second((2, 4))
+    ch.order2(xs=(0.2, 0.4, 0.55, 0.84))
+    ch.round()
+    ch.second((0,))
+    ch.order2(xs=(0.2, 0.4, 0.55, 0.84))
+    d = ch.third()
+    delta = d["delta"]
+    ctl = {}
+    for tag, a_pole, mu in (("as_solved", 0.0, None), ("nothird", 0.0, "nothird"), ("pole+10", 0.1 * d["c_fd"] / delta, None),
+                            ("pole-10", -0.1 * d["c_fd"] / delta, None), ("pole x2", d["c_fd"] / delta, None)):
+        r = ch.order3(a_pole=a_pole, mutate=mu)
+        ctl[tag] = {"%.2f" % x: v[2] for x, v in r.items()}
+        log("order 3", tag, " ".join("x%s %.2e" % (x, v) for x, v in ctl[tag].items()), flush=True)
+    per = ch.period()
+    am = per["amp"]
+    cz = lambda z: [float(z.real), float(z.imag)]
+    res = dict(state=os.path.basename(state), D=ch.bg.D, J=J, ku=ku, lam=cz(ch.m.lam), delta=float(delta), c_ell=cz(d["c_ell"]),
+               c_fd=cz(d["c_fd"]), c_proj=cz(d["c_proj"]), scale=cz(d["scale"]), misfit=float(d["misfit"]),
+               sv=[float(v) for v in d["sv"][-3:] / d["sv"][0]], controls=ctl, a_fd=cz(per["a_fd"]), a_ell=cz(per["a_ell"]),
+               shift_scale=cz(per["scale"]), shift_misfit=float(per["misfit"]), k_peak=float(am["k_peak_solver"]),
+               k_gm=[float(v) for v in am["gm_solver"]], to_papers=float(am["to_papers"]), Delta=2 * np.pi / ch.m.p.om)
+    json.dump(res, open(out, "w"), indent=1)
+    log("wrote", out, flush=True)
 
 
 if __name__ == "__main__":
@@ -1182,6 +1394,15 @@ if __name__ == "__main__":
         ok = err < 1e-3 and top < 1e-3
         print("PASS" if ok else "FAIL: the sourced solve does not return the manufactured solution")
         sys.exit(0 if ok else 1)
+    if args[0] in ("chain", "verify"):
+        run = dict(J=int(kw.get("J", 12)), ku=int(kw.get("ku", 36)), guess=complex(kw.get("guess", "-0.0174+0.5374j")),
+                   work=kw.get("work", "."), procs=int(kw.get("procs", 6)), ncirc=int(kw.get("ncirc", 72)))
+        if args[0] == "chain":
+            run_chain(args[1], out=kw["out"], **run)
+            sys.exit(0)
+        bad = verify(args[1], mutate=kw.get("mutate"), tol2=float(kw.get("tol2", 5e-3)), tol3=float(kw.get("tol3", 1e-2)), **run)
+        print("\n".join(bad) if bad else "PASS")
+        sys.exit(1 if bad else 0)
     if args[0] == "first":
         bg = Background(args[1])
         J = int(kw.get("J", 12))
