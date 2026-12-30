@@ -6,8 +6,8 @@
 RUNDIR is what axi_families.py left for one bisection (axi_bisect.py) of the pulse with eps = 0.75 ("prolate") or
 -0.75 ("oblate") or 0.5 ("mild"), named FAMILY_nN_perP_nlL, with N = D - 2, P nodes per e-folding and L even angular degrees:
 
-    python3 axi_bisect.py BIN FAMILY_nN_perP_nlL.csv LO HI --rounds 22 --points 1 -- --n N --nl L --m L+L/2+1
-                          --eps EPS --rmax 32 --bh 0.99 --cfl 0.4 --per P --local 1   (26 rounds at P = 60)
+    python3 axi_bisect.py BIN FAMILY_nN_perP_nlL.csv LO HI --rounds 30 --points 1 -- --n N --nl L --m L+L/2+1
+                          --eps EPS --rmax 32 --bh 0.99 --cfl 0.4 --per P --local 1   (36 rounds at P = 60)
     python3 axi_families.py BIN FAMILY_nN_perP_nlL.csv RUNDIR RUNDIR/fits.csv RUNDIR/envelope.csv
 
 `collect` takes, every 0.25 in tau = -ln(u* - u), the largest size over x = r / (u* - u) <= 1 and over a quarter echo
