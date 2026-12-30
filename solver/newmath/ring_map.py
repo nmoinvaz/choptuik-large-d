@@ -12,12 +12,15 @@
                                                          window), in adaptive steps; only the ring of B is written
     ring_map.py rates RINGS.csv ... --waves=CSV,... --csv=CSV   solved wave rates against (D-2)/2 - (L Im(angle) + |Im w|/2)/T,
                                                                L = l + (D-3)/2, 2 cos w = trace, T = Delta/2
+    ring_map.py complex --raw=CLONE --rt=DIR --out=DIR   ring_map_complex.csv and ring_map_merge.csv: the ring at complex x
+                                                          above the merger in both gauges, and the real pair just below it.
+                                                          --rt holds the .rts states of solution 1
     ring_map.py low --raw=CLONE --extra=DIR --out=DIR   ring_map_low.csv: both real rings from D 3.2 down, two samplings each
 
 BG is a sample of `sample` (or of light_rays.py / light_rays_higher.py, X = 1).  --lo samples the window lo <= x <= X
 in plain x: at complex x a fit from the center converges slowly, a window around the path fast.  --terms cuts its series. x = r/(-t), y = x pi as in light_rays.py;
 guesses may be complex (0.09-0.008j,-0.89+0.02j). tau0 is in half echoes."""
-import csv, os, sys, tempfile, time
+import csv, os, subprocess, sys, tempfile, time
 import numpy as np
 from numpy.polynomial import chebyshev as C
 
@@ -248,7 +251,7 @@ def newton(bg, z, tau0, nsteps, it=60):
 
 
 FIELDS = ["state", "D", "nodes", "X", "harmonics", "steps", "tau0", "x_re", "x_im", "y_re", "y_im", "turns_re", "turns_im",
-          "trace_re", "trace_im", "det_minus_1", "residual", "slope_miss_path", "x_path_min", "x_path_max", "radial_terms", "window_lo"]
+          "trace_re", "trace_im", "det_minus_1", "residual", "slope_miss_path", "x_path_min", "x_path_max", "radial_terms", "window_lo", "gauge"]
 
 
 def row(bg, nsteps, tau0, r):
@@ -256,7 +259,7 @@ def row(bg, nsteps, tau0, r):
     f = lambda v: f"{v:.10g}"
     return [bg.name, f"{bg.n + 2:g}", nq, f"{bg.X:g}", int(bg.kk.max()), nsteps, f"{tau0:g}", f(r["x"].real), f(r["x"].imag), f(r["y"].real),
             f(r["y"].imag), f(abs(r["turns"].real)), f(r["turns"].imag), f(r["trace"].real), f(r["trace"].imag), f"{abs(r['det'] - 1):.1e}",
-            f"{r['residual']:.1e}", f"{r['miss']:.1e}", f(r["xmin"]), f(r["xmax"]), bg.terms or "", f"{bg.lo:g}" if bg.lo else "0"]
+            f"{r['residual']:.1e}", f"{r['miss']:.1e}", f(r["xmin"]), f(r["xmax"]), bg.terms or "", f"{bg.lo:g}" if bg.lo else "0", "rt" if bg.rt else "polar"]
 
 
 def write(rows):
@@ -339,9 +342,13 @@ def cmd_follow():
 
 
 def cmd_bridge():
-    A, B = ARGS[1:3]; za, zb = np.load(A), np.load(B); z = np.array([complex(v) for v in KW["guess"].split(",")])
+    bridge(ARGS[1], ARGS[2], np.array([complex(v) for v in KW["guess"].split(",")]), int(KW.get("steps", 200)), float(KW.get("tau0", 0)))
+
+
+def bridge(A, B, z, n, tau0):
+    za, zb = np.load(A), np.load(B)
     N = min(za["F"].shape[2], zb["F"].shape[2]); FA, FB = resample(za["F"], N), resample(zb["F"], N)
-    PA, PB = 2 * np.pi / float(za["om"]), 2 * np.pi / float(zb["om"]); n = int(KW.get("steps", 200)); tau0 = float(KW.get("tau0", 0))
+    PA, PB = 2 * np.pi / float(za["om"]), 2 * np.pi / float(zb["om"])
     assert float(za["X"]) == float(zb["X"]) and float(za["lo"]) == float(zb["lo"]) and FA.shape == FB.shape, "different windows"
     with tempfile.TemporaryDirectory() as tmp:
         def mixed(l):
@@ -363,6 +370,90 @@ def cmd_bridge():
             print(f"lambda {l:.4f} x {r['x']:.6f} y {r['y']:.6f} turns {r['turns']:.5f} trace {r['trace']:.4f}", flush=True)
     bg = load(B); r = newton(bg, z, tau0 * bg.Delta / 2, n); assert r is not None, "no ring at B"
     show(bg, n, tau0, r); write([row(bg, n, tau0, r)])
+
+
+POLAR = (3.45, 3.475, 3.5, 3.55)          # lift1231 states; other D up to 3.55 are cubics through these four
+BELOW = (3.45, 3.455, 3.46, 3.462, 3.4625)          # the real pair up to the merger
+DOWN = (3.475, 3.47, 3.466, 3.464, 3.4635, 3.4632, 3.4629)
+UP = (3.475, 3.48, 3.49, 3.5, 3.51, 3.52, 3.525, 3.53, 3.54, 3.55)
+REAL_START = ([0.079500349, -0.85820153], [0.094770337, -0.90297764])          # D 3.45
+CX_START = [0.090897 - 0.007864j, -0.888621 + 0.023958j]          # D 3.475
+RT = [("rt1_D3.5_M48", (45, 30)), ("rt1_D3.5_M64", (45, 30)), ("D3.525", (45, 30)), ("D3.625", (45, 30)), ("rt1_D3.7_M48", (45, 30)),
+      ("rt1_D3.7_M64", (45, 30)), ("D3.725", (45, 30)), ("D3.825", (45, 30)), ("D3.85", (45, 30)), ("D3.9", (45, 30)),
+      ("s4", (30, 24)), ("s4_64", (30, 24))]
+RT_START = [0.373379 - 0.047852j, -0.858465 + 0.320318j]          # D 3.5
+RT_FAR = [("s4_64", "s6", (20, 16)), ("s4_64", "s6_64", (20, 16)), ("s6", "s10", (20, 16))]          # D 6 and 10, bridged
+
+
+def cmd_complex():
+    out = KW["out"]; os.makedirs(out, exist_ok=True); csvs = {k: os.path.join(HERE, f"ring_map_{k}.csv") for k in ("complex", "merge")}
+    assert not any(os.path.exists(v) for v in csvs.values()), f"{list(csvs.values())} exist"
+
+    def run(*a):
+        subprocess.run([sys.executable, *a], check=True, stdout=subprocess.DEVNULL)
+
+    def polar(D, M):
+        name = lambda d: os.path.join(out, f"lift1231_D{d:.4f}_M{M}_X0.18_nq160_r20_lo0.02.npz")
+        for d in POLAR:
+            if not os.path.exists(name(d)):
+                F, om, n, join = sample(os.path.join(KW["raw"], "I1231-macm3", "states", f"lift1231_D{d:.4f}_M{M}.npz"), 160, 0.18, 20, 0.02)
+                np.savez(name(d), F=F, om=om, n=n, X=0.18, join=join, lo=0.02)
+        if D in POLAR:
+            return name(D)
+        o = os.path.join(out, f"interp_D{D:.5f}_M{M}.npz")
+        if not os.path.exists(o):
+            np.savez(o, **interpolate([name(d) for d in POLAR], D))
+        return o
+
+    def rt(name):
+        o = os.path.join(out, f"{name}_nq200_lo0.1_X0.8.npz")
+        if not os.path.exists(o):
+            run(os.path.join(HERE, "light_rays_higher.py"), "sample", os.path.join(KW["rt"], name + ".rts"), f"--out={out}", "--Nq=200")
+            run(os.path.abspath(__file__), "window", os.path.join(out, name + "_nq200.npz"), "--lo=0.1", "--X=0.8", f"--out={out}")
+        return o
+
+    def solve(path, z, csv_name, terms, steps=200, tau0=0.0):
+        KW["terms"], KW["csv"] = str(terms), csvs[csv_name]
+        bg = load(path); r = newton(bg, z, tau0 * bg.Delta / 2, steps)
+        assert r is not None, f"{bg.name}: no ring from {z}"
+        show(bg, steps, tau0, r); write([row(bg, steps, tau0, r)])
+        return np.array([r["x"], r["y"]])
+
+    def chain(Ds, z, csv_name, M, terms):
+        done = []
+        for D in Ds:
+            if len(done) > 1:
+                (D1, z1), (D2, z2) = done[-2:]; z = z2 + (z2 - z1) * (D - D2) / (D2 - D1)
+            z = solve(polar(D, M), z, csv_name, terms, 400); done.append((D, z))
+        return dict(done)
+
+    for M, terms in ((192, 90), (192, 60), (256, 90)):
+        for start in REAL_START:
+            chain(BELOW, np.array(start), "merge", M, terms)
+        chain(DOWN, np.array(CX_START), "complex", M, terms)
+        at = chain(UP, np.array(CX_START), "complex", M, terms)
+    KW["terms"] = "90"; path = []; half(load(polar(3.5, 192)), at[3.5], 0.0, 400, path)
+    solve(polar(3.5, 192), np.array(path[200][1:]), "complex", 90, 400, tau0=0.5)          # path[200] is the ring a quarter echo on
+    z = np.array(RT_START); done = []
+    for name, cuts in RT:
+        D = float(np.load(rt(name))["n"]) + 2
+        if len(done) > 1:
+            (D1, z1), (D2, z2) = done[-2:]; z = z2 + (z2 - z1) * (D - D2) / (D2 - D1)
+        z = solve(rt(name), z, "complex", cuts[0])
+        for t in cuts[1:]:
+            solve(rt(name), z, "complex", t)
+        if not done or D != done[-1][0]:
+            done.append((D, z))
+    at = {"s4_64": z}
+    for a, b, cuts in RT_FAR:
+        o = os.path.join(out, f"bridge_{b}.csv"); assert not os.path.exists(o), f"{o} exists"
+        KW["terms"], KW["csv"] = str(cuts[0]), o
+        bridge(rt(a), rt(b), at[a], 200, 0.0)
+        with open(o) as h:
+            r = list(csv.DictReader(h))[-1]
+        at[b] = np.array([complex(float(r["x_re"]), float(r["x_im"])), complex(float(r["y_re"]), float(r["y_im"]))])
+        for t in cuts:
+            solve(rt(b), at[b], "complex", t)
 
 
 # states of the two real rings below D 3.2: (D, where, file); "tree" is this repository, "raw" a clone of choptuik-large-d-raw, "extra" the raw folder of these runs
@@ -411,4 +502,4 @@ def cmd_low():
 
 
 if __name__ == "__main__":
-    {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "bridge": cmd_bridge, "low": cmd_low}[ARGS[0]]()
+    {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "complex": cmd_complex, "bridge": cmd_bridge, "low": cmd_low}[ARGS[0]]()
