@@ -8,8 +8,9 @@ Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words 
 **Verdict (*numerical evidence*, two programs, two start grids).** The ring pair of solution 2 ends between D = 3.73125
 (two rings) and D = 3.83125 (none). That of solution 3 ends between D = 3.85 and D = 3.90. Solutions 2 and 3 have no
 ring at any scanned D above, up to 5.93 and 8.5. Solution 4 has no ring at any of the 22 D from 5 to 16 that we scanned,
-and solution 6 has none at D = 7.4. Solution 1 ends between D = 3.3 and 3.5 (LIGHT_RAYS.md section 3a); rays started
-near its ring still circle at D = 3.45 and leave from D = 3.475 up ([LIGHT_MOVIE.md](LIGHT_MOVIE.md)). The most turns of
+and solution 6 has none at D = 7.4. The rings of solution 1 end at D = 3.4627 and those of solution 2 at D = 3.7412
+([RING_END.md](RING_END.md)). Rays started near solution 1's ring still circle at D = 3.45 and leave from D = 3.475 up
+([LIGHT_MOVIE.md](LIGHT_MOVIE.md)). The most turns of
 a ray by D do not fall together, in D or in k/(D−2) (section 3): the spread over solutions 1 to 4 at the same turns is
 38.9 % in D and 63.5 % in k/(D−2) (medians), so D is the closer, and neither is a collapse.
 
