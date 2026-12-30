@@ -279,11 +279,12 @@ def merge(files, dst, drop=()):
 
 
 def tables():
-    """the five tracked tables, from the raw run files: --poles= --step1= --resolution= --series= (comma lists of csv) and --trace= (the npz of trace)"""
+    """the tracked tables, from the raw run files: --poles= --step1= --resolution= --series= --resonance= (comma lists of csv) and --trace= (the npz of trace)"""
     from large_d_period import Period
     D = os.path.join(HERE, "data"); out = lambda n: os.path.join(D, n)
     merge(KW["poles"].split(","), out("second_branch_poles.csv")); merge(KW["step1"].split(","), out("second_branch_step1.csv"))
     merge(KW["resolution"].split(","), out("second_branch_resolution.csv")); merge(KW["series"].split(","), out("second_branch_series_poles.csv"))
+    merge(KW["resonance"].split(","), out("second_branch_resonance.csv"), drop=("Ymax_minus", "Ymax_plus", "Ymax_pole_minus", "Ymax_pole_plus"))
     d = np.load(KW["trace"]); a = float(d["a"]); B = Branch(int(d["M"]), int(d["J"]), a); i0 = int(np.argmin(abs(d["e"] - d["fold"][0][0]))); P = Period(1); n = 0
     with open(out("second_branch_branch2.csv"), "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n"); w.writerow(["rows_from_fold", "branch", "e", "D", "omega", "Delta", "A", "Ymax", "Zmax", "radius_v", "tail_j", "tail_mu", "pade_median", "pade_low", "pade_high"])
@@ -302,6 +303,52 @@ def tables():
                     if (ph - pl) / abs(pm) > 0.01 and sheet == 1: continue
                     w.writerow([k, sheet, repr(e), repr(2 + 1 / e), f"{pm:.9g}", f"{pl:.9g}", f"{ph:.9g}"]); n += 1
     print(out("second_branch_sheets.csv"), n, "rows")
+
+
+ROFF = [1e-3, 3e-4, 1e-4, 3e-5, 1e-5, 3e-6]
+RES_HEAD = "k,e_k,rel_offset,e_minus,e_plus,omega_minus,omega_plus,omega_slope,Ymax_minus,Ymax_plus,Ymax_pole_minus,Ymax_pole_plus,h0,E0_pole_minus,E0_pole_plus"
+
+
+def resonance(path):
+    """the fields next to e_k = -1/(2k + 1), walked in from both sides at six offsets o |e_k|: omega, its slope across e_k, the largest Y coefficient times the distance from e_k (constant for a simple pole),
+    and the u^k right side h0 of the lowest harmonic, which does not vanish at e_k; E0_pole is the lowest harmonic of E_k times the distance"""
+    d = np.load(path); B = Branch(int(d["M"]), int(d["J"]), float(d["a"])); rows = []
+    for k in [int(v) for v in KW["k"].split(",")]:
+        ek = -1.0 / (2 * k + 1); i = int(np.argmin(abs(d["e"] - ek * (1 + ROFF[0])))); x = d["x"][i]; x, *_ = B.newton(x, float(d["e"][i])); sol = {}
+        for sgn in (1, -1):
+            for o in ROFF: e = ek * (1 + sgn * o); x, *_ = B.newton(x, e); sol[sgn, o] = (e, x.copy())
+            x = sol[1, ROFF[-1]][1] if sgn == 1 else x
+        for o in ROFF:
+            (em, xm), (ep, xp) = sol[1, o], sol[-1, o]; Ym = np.abs(B.cv(em).unpack(xm)[0]).max(); Yp = np.abs(B.cv(ep).unpack(xp)[0]).max(); h, E = numerator(B.cv(ep), xp, k); hm_, Em = numerator(B.cv(em), xm, k)
+            rows.append([k, repr(ek), o, repr(em), repr(ep), repr(float(xm[-1])), repr(float(xp[-1])), repr(float((xp[-1] - xm[-1]) / (ep - em))), f"{Ym:.6e}", f"{Yp:.6e}", f"{Ym * abs(em - ek):.6e}", f"{Yp * abs(ep - ek):.6e}", f"{abs(h[0]):.6f}", f"{abs(Em[0]) * abs(em - ek):.6e}", f"{abs(E[0]) * abs(ep - ek):.6e}"])
+            print(*rows[-1], flush=True)
+    if KW.get("csv"):
+        with open(KW["csv"], "w") as f: f.write(RES_HEAD + "\n"); f.writelines(",".join(map(str, r)) + "\n" for r in rows)
+
+
+def check_resonance(path):
+    """exit 1 unless, for every k of the table, the mean over both sides of E_k's lowest harmonic times its distance from e_k (the first-order difference of the sides cancels) is the same to 2% at the three closest offsets (a simple pole of the field) and not zero,
+    and omega's slope across e_k is the same to 5% there (omega has no pole).  --mutate=smooth multiplies the pole column by the offset, a field with no pole"""
+    rows = list(csv.DictReader(open(path))); bad = 0
+    for k in sorted({int(r["k"]) for r in rows}):
+        R = [r for r in rows if int(r["k"]) == k][-3:]; f = (lambda r: float(r["rel_offset"])) if KW.get("mutate") == "smooth" else (lambda r: 1.0)
+        pole = [(float(r["E0_pole_minus"]) + float(r["E0_pole_plus"])) / 2 * f(r) for r in R]; slope = [float(r["omega_slope"]) for r in R]
+        sp = (max(pole) - min(pole)) / np.mean(pole); ss = (max(slope) - min(slope)) / abs(np.mean(slope)); ok = sp < 0.02 and np.mean(pole) > 0 and ss < 0.05; bad += not ok
+        print(f"k {k}: E_k x distance {np.mean(pole):.4e} (spread {sp:.1e}), omega slope {np.mean(slope):.5f} (spread {ss:.1e}): {'PASS' if ok else 'FAIL'}")
+    return int(bad > 0)
+
+
+def onset(path):
+    """the order at which a pole of strength r at e_k would outgrow the series' own coefficients: |r| (2k + 1)^(j + 1) = |w_j|, with w_j carried on from order 70 as w_70 n_s^(j - 70) (70 / j)^(3/2), the sqrt point's growth.
+    r is the bound |r_k| + 2 sigma of each fit setting of --poles= (second_branch_series_poles.csv), so this is an order for the bound and says nothing of the pole's actual strength.  Writes --csv="""
+    from mpmath import mp, mpf, nstr
+    mp.dps = 40; w = [mpf(v) for v in json.load(open(path))["w"]]; rows = []
+    for r in csv.DictReader(open(KW["poles"])):
+        bound = abs(mpf(r["r_k"])) + 2 * mpf(r["sigma"]); k = int(r["k"]); n = abs(mpf(r["n_s"])); j = 70
+        while j < 5000 and bound * (2 * k + 1) ** (j + 1) < abs(w[70]) * n ** (j - 70) * (mpf(70) / j) ** 1.5: j += 1
+        rows.append([r["lo"], r["hi"], r["p"], k, nstr(bound, 4), j]); print(*rows[-1])
+    with open(KW["csv"], "w") as f:
+        f.write("lo,hi,p,k,r_bound,onset_order\n"); f.writelines(",".join(map(str, r)) + "\n" for r in rows)
 
 
 KS = (9, 10, 11, 12, 15, 20, 30)
@@ -392,6 +439,9 @@ def check_scan(path):
 if __name__ == "__main__":
     if ARGS and ARGS[0] == "trace": trace(ARGS[1])
     elif ARGS and ARGS[0] == "scan": scan(ARGS[1])
+    elif ARGS and ARGS[0] == "onset": onset(ARGS[1])
+    elif ARGS and ARGS[0] == "resonance": resonance(ARGS[1])
+    elif ARGS and ARGS[0] == "check_resonance": sys.exit(check_resonance(ARGS[1]))
     elif ARGS and ARGS[0] == "tables": tables()
     elif ARGS and ARGS[0] == "refine": refine(ARGS[1])
     elif ARGS and ARGS[0] == "controls": sys.exit(controls(ARGS[1]))
