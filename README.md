@@ -3,16 +3,21 @@
 Computed values and proofs for critical gravitational collapse of a scalar field in D spacetime dimensions.
 
 A scalar field tuned to the threshold of black-hole formation approaches Choptuik's critical solution[^1]. That solution
-repeats itself on ever smaller scales, each echo smaller than the last by a factor e^Δ. Just above the threshold the
-black hole's size scales like (p − p*)^γ in the tuning parameter p. The echo period Δ and the critical exponent γ are
-the same for all initial data and depend on D.
+is discretely self-similar: it repeats itself on ever smaller scales, each echo smaller than the last by a factor e^Δ.
+Just above the threshold the black hole's size scales like (p − p*)^γ in the tuning parameter p. The echo period Δ and
+the critical exponent γ are the same for all initial data and depend on D.
 
 - **The echoing solution exists** for every real D ≥ 175 and at D = ∞ (certified, computer-assisted).
 - **Δ tends to a finite limit**, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure).
 - **γ tends to 1/2**, from an exact growth rate at D = ∞ and the standard relation γ = 1/λ[^2].
 - **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up (numerical evidence).
-- **There are more echoing solutions.** Ten more are solved, each at every D from 56 up (numerical evidence). The first
-  of them exists for every real D ≥ 10,002 and at D = ∞ (certified, computer-assisted).
+- **Δ and γ also follow from D = ∞ alone**, without a fit. At D = 4 this gives Δ to 4×10⁻⁹ and γ to 1.2×10⁻⁷ (numerical
+  evidence).
+- **There are more echoing solutions.** At D = ∞ 62 are solved, up to number 125, and the first eleven are followed to
+  finite D (numerical evidence). The second exists for every real D ≥ 10,002 and at D = ∞ (certified,
+  computer-assisted).
+- **Below D = 4 the solution changes.** A nonspherical perturbation grows below D = 3.973, and below D = 3.4627 light
+  can circle the center for ever (numerical evidence).
 - **There are smooth solutions without an echo**, infinitely many at every real D > 3 (computer-assisted proof).
 
 [![Choptuik's solution over the whole range of dimensions: echo period, critical exponent, error, and the ranges of the solvers, formulas and proofs](hp/data/whole_range_small.svg)](hp/data/whole_range.svg)
@@ -30,7 +35,7 @@ Papers (PDF drafts, not reviewed outside this project):
 - [*Critical collapse of a scalar field close to three dimensions*](paper/lowd/dss_lowd.pdf): the echo and the critical
   exponent from D = 4 down to 3.0000056.
 - [*Rings of light and growing ripples in critical collapse below four dimensions*](paper/light/dss_light.pdf): where
-  Choptuik's solution starts to go out of round, and the rings of light below that.
+  nonspherical perturbations of Choptuik's solution start to grow, and its light rings below that.
 - [*Critical collapse from three to infinite dimensions*](paper/physics/dss_physics.pdf): the computed values and the
   limit of many dimensions.
 
@@ -59,9 +64,12 @@ it is.
 | [Δ(D)](#values) | solved from D = 3.0000056 to 10⁵ | numerical evidence |
 | [γ(D)](#the-critical-exponent) | solved from D = 3.00001 to 32,000 | numerical evidence |
 | [One formula](#the-formula) | a ratio of polynomials in 1/(D − 2), D ≥ 4 | numerical evidence (a fit) |
+| [Without a fit](#derived-from-d--) | Δ of solutions 1 to 7 and γ, from a series around D = ∞ | numerical evidence |
 | [Toward D = 3](#below-d--4-and-the-limit-d--3) | Δ has a minimum near D = 3.0011 and rises below it | numerical evidence; the limit is open |
+| [Light rings](#light-rings-below-d--3463) | two below D = 3.4627, none above | numerical evidence; certified for the stored solution |
+| [Nonspherical perturbations](#light-rings-below-d--3463) | one grows below D = 3.973; from D = 4 up all computed ones decay | numerical evidence |
 | [At the Cauchy horizon](#past-the-light-cone) | the field's slope stays finite for D ≥ 4, not below | numerical evidence |
-| [Further echoing solutions](#further-echoing-solutions) | ten more, each at every D from 56 up | numerical evidence |
+| [Further echoing solutions](#further-echoing-solutions) | 61 more at D = ∞, up to number 125; ten of them at every D from 56 up | numerical evidence |
 | [Growing modes of solution n](#further-echoing-solutions) | 2n − 1 at D = ∞, for n = 1 to 11 | certified for n = 1 and 2; else numerical evidence |
 | [Solutions without an echo](#solutions-without-an-echo) | infinitely many at every real D > 3 | computer-assisted proof |
 | [Their drift rates](#solutions-without-an-echo) | one formula for every D | numerical evidence |
@@ -189,6 +197,27 @@ It does not fix Δ at D = 3. Made with 57 and with 49 terms, the two fits give 1
 cut plane onto a disc, as in series that Ciulli and Fischer and Frazer used in 1961[^29].
 [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md) has both fits in full.
 
+### Derived from D = ∞
+
+The equations at D = ∞ also give Δ and γ at finite D, with no solve there and no fit. Both are power series in
+1/(D − 2), computed one term after the other and summed by Padé approximants (numerical evidence; that the sums converge
+is not proved).
+
+[![Echo period of solutions 1 to 7: derived lines through solved points, and the difference between the two](solver/inner_conv/data/large_d_period_small.svg)](solver/inner_conv/data/large_d_period.svg)
+
+The echo period of solutions 1 to 7: derived lines and solved points, and below it how far they are apart. For solution
+1:
+
+| D | Relative difference in Δ | in γ |
+|---|---|---|
+| 3.5 | 5×10⁻⁷ | 8×10⁻⁶ |
+| 4 | 4×10⁻⁹ | 1.2×10⁻⁷ |
+| 5 | 3×10⁻¹² | 3×10⁻¹⁰ |
+| 10 | 3×10⁻²² | below 10⁻¹⁵ |
+
+It works down to D = 3.15 for Δ and 3.3 for γ ([notes/DERIVED_PERIOD.md](notes/DERIVED_PERIOD.md),
+[notes/DERIVED_RATES.md](notes/DERIVED_RATES.md)).
+
 ### The limit D → ∞
 <a id="is-the-period-analytic-in-1d"></a>
 
@@ -209,7 +238,8 @@ D = 60.1 to 6×10⁻¹³ ([notes/DINF_FITS.md](notes/DINF_FITS.md#is-the-period-
 <a id="unstable-modes"></a>
 
 γ is 1/λ, with λ the growth rate of the one growing mode[^2]. It is solved at 67 points, D = 8.25–61, good to about
-10⁻¹² for D = 16–58 (the change from 32 to 48 points in τ), and at 35 points, D = 74–32,000 (numerical evidence):
+10⁻¹² for D = 16–58 (the change from 32 to 48 points in τ), at 35 points, D = 74–32,000, and at 104 from D = 3.00001
+to 8.2 (numerical evidence):
 
 | D | γ |
 |---|---|
@@ -235,8 +265,9 @@ Why 1/2: at D = ∞ a shift of r² is an exact mode with λ = 2
 ([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact), proved). No other spherical mode
 grows there, apart from the shift of time (certified). [GAMMA.md](GAMMA.md) has the data, the fits and the argument.
 
-The single mode is certified for D ≥ 772. Below that it was counted at six dimensions from D = 4 to 61, at D = 61 at one
-resolution only (numerical evidence, [notes/MODE_COUNT.md](notes/MODE_COUNT.md)). At other D it is assumed.
+The single mode is certified for D ≥ 772. Below that it was counted at D = 3.003 and at six dimensions from 4 to 61, at
+D = 61 at one resolution only (numerical evidence, [notes/MODE_COUNT.md](notes/MODE_COUNT.md)). At other D it is
+assumed.
 
 ### Below D = 4 and the limit D → 3
 
@@ -325,8 +356,9 @@ A filled dot was solved on two grids that agree, a hollow one on one grid so far
 ### Further echoing solutions
 <a id="more-than-one-solution"></a>
 
-The equations have more than one echoing solution. Solution 1 is Choptuik's, and ten more are solved (numerical
-evidence). Solution 2 is also certified, for every real D ≥ 10,002 and at D = ∞.
+The equations have more than one echoing solution. Solution 1 is Choptuik's. At D = ∞ 62 are solved, and the first
+eleven are followed to finite D (numerical evidence). Solution 2 is also certified,
+for every real D ≥ 10,002 and at D = ∞.
 
 [![Every echoing solution found so far: the echo period by dimension](hp/data/solutions_all_D_small.svg)](hp/data/solutions_all_D.svg)
 
@@ -359,11 +391,13 @@ The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 
 
 **Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 11: 1, 3, 5, … 21 (certified for 1 and
 2, numerical evidence for the others, [notes/MODES_6_7.md](notes/MODES_6_7.md)). One of them grows at the rate 2, and
-each solution has one more oscillating pair than the last. Why, and whether it goes on, is not known. The
-counts of solutions 1 to 5 are the same at every D tried from 105 to 1,468.
+each solution has one more oscillating pair than the last. Solutions 12 and 15 follow
+the rule too. Why, and whether it goes on, is not known. The counts are the same at finite
+D wherever they were made: from D = 18 up for solution 2, 24.5 for 3, 30.5 for 4 and 35.5 for 5
+([notes/CHAIN_FINITE_D.md](notes/CHAIN_FINITE_D.md)), and for solution 2 at D = 8 and 4.13 too.
 
-The number says how many quantities must be tuned to reach a solution. A family of collapses with one tuned strength
-reaches solution 1 only, which is why simulations find Choptuik's solution and not the others.
+The number says how many parameters must be tuned to reach a solution. A one-parameter family of initial data reaches
+solution 1 only, which is why simulations find Choptuik's solution and not the others.
 
 In five-dimensional vacuum gravity Bizoń, Chmaj and Schmidt found a second echoing solution with two growing modes, and
 conjectured an infinite sequence[^30]. For perfect fluids at D = ∞ Clark and Pimentel find a discrete family, and each
@@ -426,8 +460,9 @@ Pimentel find a discrete list of smooth perfect fluids[^36].
 - Choptuik discovered critical collapse in four dimensions in 1993[^1]. The scaling was soon explained by the critical
   solution's single unstable mode, γ = 1/λ[^2].
 - The solution was computed directly as a periodic eigenvalue problem, and Δ is known to ten digits in D = 4[^3]. A
-  computer-assisted proof shows that the D = 4 solution exists[^10].
-- Other dimensions were studied numerically for 3.5 ≤ D ≤ 14[^4], near D = 4 to about six digits[^5], and to D =
+  computer-assisted proof shows that the D = 4 solution exists[^10]. Preprints of December 2026 do so for D = 5[^37] and
+  prove that the D = 4 solution has one unstable mode[^38].
+- Other dimensions were studied numerically for 3.02 ≤ D ≤ 14[^4], near D = 4 to about six digits[^5], and to D =
   200[^23].
 - At large D, Rozali and Way gave the leading-order equations, their heat-equation character and an estimate γ =
   1/2[^6]. Those are, up to a change of variables, the inner equations used here.
@@ -443,12 +478,12 @@ Our values beside the published ones:
 | γ(4) = 0.37396072 | 0.373961 ± 10⁻⁶[^5] |
 | Δ(5) = 3.2217019446 | 3.22176[^5] |
 | γ(5) = 0.413126936 | 0.41322[^5] |
-| γ(3.5) = 0.3223856 | 0.32239[^5]; 0.349 ± 0.003[^4] |
+| γ(3.5) = 0.322385583 | 0.322385583[^37]; 0.32239[^5]; 0.349 ± 0.003[^4] |
 | Δ∞ = 1.6438937 | 1.6439[^23]; 0 conjectured[^8][^5]; 5/2 hypothesized[^4] |
 | γ∞ = 1/2 | 1/2[^6][^8] |
 
 They agree, with these exceptions. The published values at D = 5 are 5.8×10⁻⁵ and 9.3×10⁻⁵ high, a resolution effect in
-them. At D = 3.5 ours agrees with the first value only. The limits 0 and 5/2 are excluded.
+them. At D = 3.5 ours agrees with the first two values only. The limits 0 and 5/2 are excluded.
 
 <a id="further-references"></a>
 [notes/PUBLISHED_WORK.md](notes/PUBLISHED_WORK.md) has the comparison point by point and further references. Every
@@ -482,23 +517,24 @@ Apart from the certified rate these answers are numerical evidence.
 | <a id="closed-forms-tested-and-excluded"></a>Is there a closed form for Δ∞? | [Nine constants](notes/CLOSED_FORMS.md) were tried. The closest is 1.3×10⁻⁵ away, so none is Δ∞ |
 | Why does Δ∞ have its value? | Our explanation, the [selection rule](SELECTION.md), is a conjecture. No computed value uses it |
 | Is Δ analytic in 1/D? | The points support it. Both fitted values of Δ∞ assume it, the enclosure does not |
-| Why does solution n have 2n − 1 growing modes, and does the list of solutions end? | The [count](#further-echoing-solutions) holds for n = 1 to 10 at D = ∞ and for n = 2 to 5 at the [finite D](notes/MODES_FINITE_D.md) tried |
-| Why are the periods of neighboring solutions evenly spaced? | High solutions follow [one calculated curve](notes/EVEN_SPACING.md#7-the-curve-calculated). With its corrections it is within 0.22% of eight solved periods, and a small term is missing |
+| Why does solution n have 2n − 1 growing modes, and does the list of solutions end? | The [count](#further-echoing-solutions) holds for n = 1 to 12 and 15 at D = ∞ and for n = 2 to 5 at the [finite D](notes/MODES_FINITE_D.md) tried |
+| Why are the periods of neighboring solutions evenly spaced? | High solutions follow [one calculated curve](notes/EVEN_SPACING.md#7-the-curve-calculated). With its corrections it predicted ten periods to 0.27% before they were solved, and a small term is missing |
 | Has solution 1 one growing mode at every D? | Certified from D = 772 up. [Below](notes/MODE_COUNT.md#summary) it is counted at a few D, without complex λ of Re λ > 6.6 |
-| Do its non-spherical disturbances all die out? | Not below D = 3.973, where the slowest one of D = 4 [grows](notes/SCALAR_WAVES.md). From D = 4 up they do in every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 45 up, [scalar](proof/A_all_modes_scalar.md) from D = 55 up, and all three at [D = 5, 6, 8 and 10](proof/A_all_modes_wave_grid.md) |
+| Do its nonspherical perturbations all decay? | Not below D = 3.973, where the slowest one of D = 4 [grows](notes/SCALAR_WAVES.md). From D = 4 up they do in every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 45 up, [scalar](proof/A_all_modes_scalar.md) from D = 55 up, and all three at [D = 5, 6, 8 and 10](proof/A_all_modes_wave_grid.md) |
+| Does an exact solution exist below D = 4, with the light rings? | Not proved. Tests say that a computer-assisted proof is [within reach](notes/EXISTENCE_LOW_D.md) |
 | Is solution 1 the threshold of collapse, as a theorem?[^9] | Not proved. The [steps of a proof](notes/THRESHOLD_THEOREM.md) are listed, some are open |
 | Does a solution without an echo[^7] take over the threshold at large D? | Not excluded: [collapses](https://github.com/nmoinvaz/choptuik-large-d/issues/358) evolved above D = 14 decide nothing yet |
 
 ## Computations and checks
 <a id="how-this-work-was-done"></a>
 
-The code, the derivations, the proofs and the text in this repository were written by Claude, running as
-agents on Nathan Moinvaziri's machines. The commits up to 5 November 2026 are marked as co-authored. No human expert has
-reviewed the work. The results should be read with that in mind, and corrections are welcome.
+The code, the derivations, the proofs and the text in this repository were written by Claude, running as agents on the
+author's machines. The results were then checked by separate programs and separate agents, as follows. No expert has
+reviewed the work yet, and corrections are welcome.
 
 - Numerics: two independent solvers agree where they overlap, and an independent review re-derived the equations and
   re-evaluated the residual ([notes/NUMERICS_REVIEW.md](notes/NUMERICS_REVIEW.md)).
-- Derivations: agents that had not written them re-derived Propositions 1–3 and the inner equations.
+- Derivations: Propositions 1–3 and the inner equations were derived a second time.
 - Certificates: each has the reviews named [above](#what-is-proved-and-how). That of the one-harmonic model was repeated
   by a second program in C++ with CAPD (§10 of [proof/A_certify.md](proof/A_certify.md)).
 - Quoted numbers: `check_numbers.py` ties more than 800 of them to their source files, and a self-test shows that each
@@ -556,3 +592,7 @@ reviewed the work. The results should be read with that in mind, and corrections
 [^35]: P. R. Brady, M. W. Choptuik, C. Gundlach and D. W. Neilsen, CQG 19, 6359 (2002),
     [gr-qc/0207096](https://arxiv.org/abs/gr-qc/0207096).
 [^36]: C. R. Clark and G. L. Pimentel, [arXiv:2612.11914](https://arxiv.org/abs/2612.11914) (2026).
+[^37]: E. A. Gonçalves, preprint (23 December 2026), [doi:10.5281/zenodo.25582424](https://doi.org/10.5281/zenodo.25582424).
+[^38]: M. Hernanz, technical report (22 December 2026),
+    [alphaXiv](https://www.alphaxiv.org/abs/2612.choptuik-scalar-field-collapse); E. A. Gonçalves, preprint, version 3
+    (December 2026), [doi:10.5281/zenodo.25547669](https://doi.org/10.5281/zenodo.25547669).
