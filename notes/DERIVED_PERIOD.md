@@ -44,12 +44,11 @@ residuals in 600-bit arithmetic (python-flint) until the step stops shrinking.
 | solution | orders | harmonics, powers | w₀ | w₁ | second truncation agrees to |
 |---|---|---|---|---|---|
 | 1 | 0 to 60 | 45, 200 | 3.822135904958 | −24.12306260201 | 4×10⁻²⁰ at every order |
-| 2 | 0 to 45 | 49, 180 | 4.199926222345 | −47.44697722209 | 2×10⁻⁷ at every order |
-| 3 | 0 to 45 | 49, 180 | 4.535617972171 | −72.75823744323 | 4×10⁻⁶ at every order |
-| 4 | 0 to 45 | 49, 180 | 4.838377137178 | −99.81115196585 | 1×10⁻⁴ at every order |
+| 2 | 0 to 45 | 49, 180 | 4.199926222345 | −47.44697722209 | 4×10⁻¹⁸ at every order |
+| 3 | 0 to 45 | 49, 180 | 4.535617972171 | −72.75823744323 | 7×10⁻¹⁶ at every order |
+| 4 | 0 to 45 | 49, 180 | 4.838377137178 | −99.81115196585 | 1×10⁻¹¹ at every order |
 
-The second truncation is 41 harmonics and 170 powers for solution 1, and only 21 and 130 for the others, so their last
-column measures the coarse run.
+The second truncation is 41 harmonics and 170 powers for solution 1 and 45 and 160 for the others, each with another a.
 
 `large_d_series.py check` puts X₀ + … + X₅e⁵ into the finite-D equations of `conv_v.py`, an older program, at e = 0.02,
 0.01 and 0.005. The residual falls as e^5.69 and e^5.83 for solution 1 and as e^5.69 and e^5.78 for solution 2, where
@@ -144,7 +143,7 @@ From `solver/inner_conv`, with the states at D = ∞ and the runs of the raw fol
 ```sh
 python3 large_d_series.py check RAW/states/n1.txt                      # PASS, 20 s; --mutate=kinetic: FAIL
 python3 large_d_series.py run RAW/states/n1.txt s1C.json --M=45 --J=200 --K=60 --prec=600    # 49 minutes, 3 threads
-python3 large_d_period.py table 1:-18.2932:60:RAW/runs/s1C.json:RAW/runs/s1D.json 2:-27.616:42:RAW/runs/s2C.json:RAW/runs/s2B.json 3:-36.265:42:RAW/runs/s3C.json:RAW/runs/s3A.json 4:-44.53:42:RAW/runs/s4C.json:RAW/runs/s4A.json
+python3 large_d_period.py table 1:-18.2932:60:RAW/runs/s1C.json:RAW/runs/s1D.json 2:-27.616:42:RAW/runs/s2C.json:RAW/runs/s2D.json 3:-36.265:42:RAW/runs/s3C.json:RAW/runs/s3D.json 4:-44.53:42:RAW/runs/s4C.json:RAW/runs/s4D.json
 python3 large_d_period.py point 1                                      # section 2's first row
 python3 large_d_period.py value 1 4                                    # 3.44545241506937865614621, spread 3.0e-08
 python3 large_d_period.py test --write                                 # section 4; --mutate=drop, swap or sing: FAIL
