@@ -4530,3 +4530,18 @@ The question: does the series in s of the finite-D solution converge
 Our wave equation alone has the form of the first row once its start is subtracted. The three equations together are not
 covered by the theorem as stated, so the note proves convergence for the system, with an explicit radius. Convergence
 itself is what the theory leads one to expect.
+
+## Addendum (2026-12-30, issue #1326): for the paper on the family of solutions
+
+Read for [paper/family](../paper/family/main.tex). Full texts by PDF extraction, unless said otherwise.
+
+| Source | Read | Has | Does not have |
+|---|---|---|---|
+| M. Hernanz, *Critical collapse of a scalar field: the Choptuik solution, its unstable mode and the threshold hypersurface*, technical report, 22 December 2026 ([alphaXiv](https://www.alphaxiv.org/abs/2612.choptuik-scalar-field-collapse)) | Sec. 1 in full, the rest by search | D = 4, computer-assisted: the solution within 2.3×10⁻¹⁹ of a computed one, Δ in [3.445452402227821, 3.445452402227822], exactly one growing mode (multiplier in [100.1487, 100.1582] per half echo), and the threshold near the solution as an analytic hypersurface of data. "We do not prove that it is the only solution with these properties." About 9 processor hours | another echoing solution; another D; that the two sides of the hypersurface collapse and disperse (it says so) |
+| E. A. Gonçalves, *Exactly one unstable mode: a computer-assisted spectral count for Choptuik's critical spacetime under spherically symmetric perturbations*, preprint, version 3, December 2026 ([Zenodo](https://doi.org/10.5281/zenodo.25547669)) | abstract, Secs. 1.1 to 1.3 | D = 4, in Reiterer and Trubowitz's form: one growing mode, rate in [2.674040, 2.674115] | as above |
+| C. M. Bender, A. Fring, J. Komijani, *Nonlinear eigenvalue problems*, J. Phys. A 47, 235204 (2014), arXiv:1401.6161 | abstract, introduction | y' = cos(πxy): the n-th critical initial value grows like (2^(5/6)) √n, by an analog of the WKB rule | self-similar collapse; exponentially small terms as the condition |
+| M. V. Berry, *Stokes' phenomenon; smoothing a Victorian discontinuity*, Publ. Math. IHÉS 68, 211 (1988) ([Numdam](https://www.numdam.org/item/PMIHES_1988__68__211_0)) | Secs. 1, 2 | how a small exponential appears across a Stokes line | a condition that selects solutions |
+| S. J. Chapman, Eur. J. Appl. Math. 10, 513 (1999) | abstract only ([author's page](https://people.maths.ox.ac.uk/chapman/Publications/Abstracts/heleshaw.shtml)) | "Small surface tension is known to select a discrete family"; the exponentially small terms "are responsible for finger selection" | collapse |
+
+Kruskal and Segur (1991) and Combescot et al. (1986, 1988) were not found in a free copy. The paper cites the first for
+the method only. None of the works above has a list of echoing solutions of the scalar field.
