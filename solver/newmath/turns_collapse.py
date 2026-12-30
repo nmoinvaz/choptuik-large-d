@@ -522,8 +522,6 @@ def cmd_halves():
         b = LRC.background(os.path.join(KW["bgdir"], r["state"] + ".npz"))
         t0 = float(r["phase"]) * 2 * float(b["T"])
         cum = trace(b, np.array([0.995]), np.array([np.pi - float(r["aim_rad"])]), t0, 1e9, halves)[:, 0]
-        if MUT == "twice":
-            cum = cum * 2
         lev = float(cum[-1])
         h = int(np.argmax(cum >= lev * 0.995)) + 1
         D, Delta = float(r["D"]), 2 * float(b["T"])
