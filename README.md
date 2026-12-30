@@ -29,6 +29,8 @@ Papers (PDF drafts, not reviewed outside this project):
   solutions at D = ∞, the law of their periods and their growing modes.
 - [*Critical collapse of a scalar field close to three dimensions*](paper/lowd/dss_lowd.pdf) (physics): the echo and the
   critical exponent from D = 4 down to 3.0000056.
+- [*Rings of light and growing ripples in critical collapse below four dimensions*](paper/light/dss_light.pdf)
+  (physics): where Choptuik's solution starts to go out of round, and the rings of light below that.
 - [*The echoing critical solution in every dimension D ≥ 175*](paper/math/dss_math.pdf) (mathematics): the
   computer-assisted proof.
 - [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension

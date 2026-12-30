@@ -1,0 +1,220 @@
+% Critical collapse below four dimensions: out-of-round disturbances and rings of light. Build: see Makefile (tectonic).
+% values.tex is written by make_values.py; check_paper.py compares every other number with its file.
+\documentclass[aps,prd,twocolumn,superscriptaddress,nofootinbib,10pt]{revtex4-2}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\emergencystretch=2em
+\widowpenalty=10000 \clubpenalty=10000
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\makeatletter
+\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\itemsep=1pt\relax\parsep=2pt\relax\parskip=2pt\relax}
+\makeatother
+\DeclareUrlCommand{\filename}{\urlstyle{tt}\def\UrlBreaks{\do\/\do\_}\def\UrlBigBreaks{}}
+\DeclareRobustCommand{\file}{\filename}
+\input{values.tex}
+\raggedbottom
+\renewcommand{\bibfont}{\small\raggedright\interlinepenalty=10000 }
+\begin{document}
+
+\title{Rings of light and growing ripples in critical collapse below four dimensions}
+
+\author{Nathan Moinvaziri}
+\affiliation{Independent researcher}
+
+\begin{abstract}
+In four dimensions Choptuik's solution stands at the threshold of black-hole formation for a massless scalar field, and small
+disturbances that are not spherical die out on it. We continue the equations to real dimension $D$ below four and find numerically that
+this ends at once. A disturbance with two lobes grows below $D=\RoundTwo$. Its slow decay in four dimensions is the nearness of that change. With more
+lobes the growth starts lower. Below $D=\RingEnd$ the solution has rings of light: rays that circle the center for ever and shrink with the solution. They come in pairs, and
+each pair ends where its two rings meet. The growth of short waves starts at that end. In a collapse that just misses forming a black hole light makes less than about one turn at $D=4$ and 5. At $D=3.4$ it
+makes half a turn more for every factor of ten closer to the threshold. All results are numerical. No whole number lies between three and four, so they are about the continued equations.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+A massless scalar field that collapses at the threshold of black-hole formation approaches one solution, which repeats itself on smaller and smaller scales~\cite{Choptuik1993}. A tuned collapse finds it because it has one growing
+spherical disturbance only~\cite{Gundlach1997}. Data that are not spherical could spoil this. Mart\'in-Garc\'ia and Gundlach showed that in four dimensions all disturbances without
+spherical symmetry die out~\cite{MartinGarciaGundlach1999}. The slowest has two lobes, one at each pole. It fades by about $6\%$ per echo.
+
+Simulations do not agree on what larger distortions do. Choptuik, Hirschmann, Liebling and Pretorius saw a two-lobed one grow slowly~\cite{ChoptuikEtAl2003}. Baumgarte found that small ones die out and large ones grow~\cite{Baumgarte2018}. Gundlach, Baumgarte and Hilditch found the decay at the forecast rate up
+to large sizes~\cite{GundlachBaumgarteHilditch2024}.
+
+Why is the decay so slow in four dimensions? The dimension of spacetime can be varied in these equations as a real number. We do so, downward from four.
+\begin{itemize}
+\item \emph{Out of round.} The two-lobed disturbance grows below $D=\RoundTwo$ (Fig.~\ref{fig:rates}). Four dimensions lies just above that value, and this is why the decay is slow there.
+\item \emph{Rings of light.} Below $D=\RingEnd$ rays of light can circle the center for ever (Fig.~\ref{fig:rings}).
+\item \emph{Both belong together.} The more lobes a wave has, the closer the $D$ at which its growth starts lies to the end of the rings (Fig.~\ref{fig:ends}).
+\item \emph{Light near the threshold.} The rings show in collapses that just miss forming a black hole (Fig.~\ref{fig:turns}).
+\end{itemize}
+Everything here is numerical evidence unless we say otherwise.
+
+\section{The solution, its ripples and its rays}
+\label{sec:setting}
+
+Write the metric as $ds^2=-\alpha^2dt^2+a^2dr^2+r^2d\Omega^2_{D-2}$, with $r$ the area radius and $t<0$ the time to the singular point. In
+\begin{equation}
+ x=\frac{r}{-t},\qquad \tau=-\ln(-t)
+\end{equation}
+Choptuik's solution is periodic in $\tau$ with the echo period $\Delta$. The metric repeats after half an echo, $\Delta/2$, and the field $\phi$ changes its sign. The light cone of the singular point is at $x=1$. The solution at real $D$ below four is that of
+Refs.~\cite{EckerEtAl2026,lowd}.
+
+\emph{Ripples.} A small disturbance with angular number $\ell\ge2$, which we call its number of lobes, goes like $e^{\lambda\tau}$ times a function with the period of the solution. It grows if the real part of $\lambda$ is positive. There are three kinds:
+\begin{itemize}
+\item \emph{field and metric together}, the scalar type in the usual naming. This is the kind that makes a collapse out of round;
+\item \emph{rotation of the metric}, the vector type;
+\item \emph{a test field}, a weak wave on the fixed solution. For whole $D\ge5$ gravitational waves of tensor type obey the same equation.
+\end{itemize}
+We ask for regular behavior at the center. At $x=1$ no condition is needed, since nothing comes in. We evolve each kind in $\tau$ over half an echo and read $\lambda$ from the largest eigenvalues of that map.
+
+\emph{Rays.} A ray of light in a plane through the center is given by its $x$ and its direction. After half an echo the metric is the same, up to a change of scale. So the ray is described by a map of the plane of these two numbers to itself, and the map keeps areas. A \emph{ring}
+is a ray that comes back to the same $x$ and the same direction. It circles the center for ever and shrinks with the solution. It is stable if the trace of the map's derivative there lies between $-2$ and 2.
+
+\section{Out of round}
+\label{sec:round}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{rates.pdf}
+\caption{Growth rate of disturbances that move the field and the metric together, on Choptuik's solution, for 2, 3, 4, 6 and 8 lobes. Dots: solved. Above the line the solution is unstable against going out of round.}
+\label{fig:rates}
+\end{figure}
+
+\begin{table}[t]
+\caption{The dimension below which a disturbance of Choptuik's solution grows. A dash: not solved.}
+\label{tab:ends}
+\begin{ruledtabular}
+\begin{tabular}{llll}
+lobes & field and metric & rotation & test field \\ \hline
+\tabends
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\emph{In four dimensions} the two-lobed disturbance has $\lambda=\RateFour$. Mart\'in-Garc\'ia and Gundlach give $-0.02$ and $0.55$~\cite{MartinGarciaGundlach1999}. It swings and dies out slowly.
+
+\emph{Below four} its rate rises steadily and passes zero at $D=\RoundTwo$. At $D=3.5$ it is $\RateHalf$. The one growing spherical disturbance is faster at the same $D$, at the rate $3.10$. With three lobes the growth starts at $\RoundThree$, with four at $\RoundFour$, with six at $\RoundSix$ and with eight at $\RoundEight$ (Table~\ref{tab:ends}). A second program, which
+matches regular solutions from the center and from the light cone, gives the two-lobed rates at $D$ from $3.85$ to 5 again within $2\times10^{-5}$.
+
+So the decay in four dimensions is slow because a change of sign is near. Why that change lies just below four we do not know.
+
+\emph{What it means.} Below $D=\RoundTwo$ a collapse of general data needs more than one tuned number to approach Choptuik's solution. Where such a collapse goes instead we have not computed. Above four dimensions we found none that grows, at $D=5$, 6, 8 and 10 and from $D=70$ to 150.
+
+\emph{Large distortions in four dimensions.} One term of third order in the size, which feeds the distortion, would explain why large ones grow and small ones do not. One published curve~\cite{Baumgarte2018} fits it with a limit near $0.045$, measured as the difference of the field between pole and equator. The support is weak: a single curve fixes the term.
+
+\section{Rings of light}
+\label{sec:rings}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{rings.pdf}
+\caption{Rings of light in the first three echoing solutions: turns around the center in half an echo. Full dots: the ring with fewer turns, open dots: its partner. Each pair ends at the $D$ where the two meet.}
+\label{fig:rings}
+\end{figure}
+
+\begin{table}[t]
+\caption{Where the pairs of rings end. Solutions 2 and 3 are the next members of the family of Ref.~\cite{family}.}
+\label{tab:rings}
+\begin{ruledtabular}
+\begin{tabular}{llll}
+solution & pair & ends at $D$ & turns there \\ \hline
+\tabrings
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\emph{They come in pairs.} Below $D=\RingEnd$ Choptuik's solution has two rings, at every $D$ we could read down to $\RingLow$. One has fewer turns in half an echo and is stable. The other is unstable. As $D$ rises they approach each other and meet at $D=\RingEnd$, after $\RingEndTurns$ turns in half an echo.
+Both traces go to 2 there, and above it no ring is left. This is how two fixed points of an area-preserving map meet~\cite{Meyer1970}. In stationary spacetimes rings of light also come and go in pairs~\cite{CunhaBertiHerdeiro2017}.
+
+\emph{The other echoing solutions} have rings too. Solution 2 has two pairs and solution 3 has three, in the range of Fig.~\ref{fig:rings}. All six pairs end in the same way (Table~\ref{tab:rings}). None reaches four dimensions.
+
+\emph{Certified for the computed solution.} For the stored solution near the end, taken as an exact finite sum, ball arithmetic proves that the two rings exist at $D=3.45986$, that they meet at $D=3.462656$, and that near the meeting point there are two below and none above. For the true solution this
+depends on how far the stored one is from it, and that is not proved.
+
+\emph{Above the end} a ray that starts where the last ring was still stays for a while. The number of half echoes falls like $(D-\RingEnd)^{-1/4}$, as it must for such a map. A forecast from the rings below the end, stored before any ray was run, gave five of these numbers to $0.01\%$. At $D=4$ and above no ray circles: of 20\,000
+random rays at each $D$ none did for half of its life.
+
+\section{Short waves start to grow where the rings end}
+\label{sec:waves}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{ends.pdf}
+\caption{The dimension below which a disturbance of Choptuik's solution grows, against its number of lobes, for the three kinds. Dashed: the end of the rings of light, $D=\RingEnd$.}
+\label{fig:ends}
+\end{figure}
+
+A wave with many lobes follows rays of light. On a stable ring it can stay. The ring shrinks like $e^{-\tau}$, and the amplitude of a short wave on it goes like its radius to the power $-(D-2)/2$. So it grows at the rate
+\begin{equation}
+ \lambda\to\frac D2-1 .
+\label{eq:short}
+\end{equation}
+At $D=3.2$, $3.3$ and $3.4$ a test wave grows for every number of lobes we ran, from 2 to 64. With 64 lobes it sits on the stable ring, and its rate meets Eq.~\eqref{eq:short} within $\ShortMiss$.
+
+\emph{Where growth starts.} A test wave with two lobes grows below $D=\TestTwo$, with eight below $3.521$ and with 128 below $\TestMost$. The sequence tends to $3.4625$, the end of the rings within its error. The rotation of the metric starts to grow between $\VectorLow$ and $\VectorHigh$, and joins the test field from about eight
+lobes on. Disturbances of field and metric together start much higher with few lobes, but with eight they are close to the others (Fig.~\ref{fig:ends}).
+
+\emph{Between.} Waves with few lobes grow above $D=\RingEnd$, where no ring is left. The ring has not vanished from the equations there: the ray equations still have a closed solution at complex $x$. Put into the short-wave formula, this complex ring gives the $D$ at which growth starts to $\ComplexTwo$ for two lobes, to $\ComplexEight$ for eight
+and to $\ComplexMost$ for 128. The miss falls about like one over the number of lobes.
+
+\section{Light in a collapse near its threshold}
+\label{sec:threshold}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{turns.pdf}
+\caption{The most turns that any ray of light makes around the center in collapses that just miss forming a black hole. Open dots: here the program's grid sets the limit. The initial field is $p\,e^{-r^2}$.}
+\label{fig:turns}
+\end{figure}
+
+For a radiation fluid it has been proposed that a black hole starts to form when the first ring of light appears~\cite{IanniccariEtAl2024}. For a scalar field in four dimensions Hod compared the two, with the spacetime held still at one moment~\cite{Hod2024}. We followed light through real collapses.
+
+\emph{Rings in the spacetime held still} come close to the threshold but do not mark it. In four dimensions they first appear when the strength $p$ of the initial field is $7.3\%$ below the threshold for a Gaussian and $0.5\%$ for a shell. At $D=5$ they appear at the threshold itself. At $D=3.4$ they appear $20\%$ below it. Such rings also depend on how
+time is sliced.
+
+\emph{How far light really turns} does not. At $D=4$ and 5 the most turns level off, at $\TurnsFour$ for the Gaussian and $\TurnsShell$ for the shell at $D=4$, and at $\TurnsFive$ for the Gaussian at $D=5$. A black hole then forms without light ever circling for long. At $D=3.4$, below the end of the rings, the number of turns keeps rising, by $\TurnStepLow$ to $\TurnStepHigh$
+for every factor of ten closer to the threshold (Fig.~\ref{fig:turns}). That is what a ring of Choptuik's solution predicts. Two grids agree up to $\TurnsLast$ turns. Beyond that the program, which follows two to three echoes at this $D$, sets the limit.
+
+\section{What is not decided}
+\label{sec:open}
+
+\begin{itemize}
+\item \emph{Why just below four?} We know where the two-lobed disturbance changes its sign and not why it is there.
+\item \emph{What does an out-of-round collapse end on} below $D=\RoundTwo$?
+\item \emph{Is there an exact solution near the computed one?} In four dimensions its existence is proved~\cite{ReitererTrubowitz2019}. Below four it is not.
+\item \emph{Lower dimensions.} The ripples are solved down to $D=3.2$ and the out-of-round ones down to $\LowRound$. Rings were read down to $\RingLow$.
+\end{itemize}
+
+\section{Computations and checks}
+\label{sec:checks}
+
+The solvers, the calculations and this text are the work of Claude (Anthropic) on the author's computers. No physicist or mathematician has reviewed them. Scripts make the tables and figures from files in the repository~\cite{repo} and compare the decimal numbers of the text with them (\file{paper/light}).
+\begin{itemize}
+\item \emph{Out-of-round rates.} The linear equations were derived with computer algebra and checked in flat space, on exact solutions and on published rates in four dimensions. Fifteen sets of rates were computed again on a second machine. The second program shares the equations and the stored solution with the first, but not the method.
+\item \emph{Test field and rotation.} Rates were kept only where a finer grid, half the time step and half the inner edge moved them by $0.01$ at most.
+\item \emph{Rings.} Two programs with different coordinates find the same rings to $1.6\times10^{-7}$ at $D=3.4$ and $3.3$.
+\item \emph{The certificate} was run again on a second machine, with the same bounds, and read by a second agent that derived its steps again.
+\item \emph{Collapses.} The threshold in four dimensions is the same on three grids to $7\times10^{-8}$. At $D=3.4$ it moves by $0.1\%$ with the grid.
+\end{itemize}
+
+\begin{thebibliography}{99}
+\bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field, Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
+\bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695 (1997), arXiv:gr-qc/9604019.
+\bibitem{MartinGarciaGundlach1999} J. M. Mart\'in-Garc\'ia and C. Gundlach, All nonspherical perturbations of the Choptuik spacetime decay, Phys.\ Rev.\ D \textbf{59}, 064031 (1999), arXiv:gr-qc/9809059.
+\bibitem{ChoptuikEtAl2003} M. W. Choptuik, E. W. Hirschmann, S. L. Liebling and F. Pretorius, Critical collapse of the massless scalar field in axisymmetry, Phys.\ Rev.\ D \textbf{68}, 044007 (2003), arXiv:gr-qc/0305003.
+\bibitem{Baumgarte2018} T. W. Baumgarte, Aspherical deformations of the Choptuik spacetime, Phys.\ Rev.\ D \textbf{98}, 084012 (2018), arXiv:1807.10342.
+\bibitem{GundlachBaumgarteHilditch2024} C. Gundlach, T. W. Baumgarte and D. Hilditch, Simulations of gravitational collapse in null coordinates: II. Critical collapse of an axisymmetric scalar field, Phys.\ Rev.\ D \textbf{110}, 024019 (2024), arXiv:2404.15839.
+\bibitem{EckerEtAl2026} C. Ecker, F. Ecker, D. Grumiller and T. Jechtl, Critical spacetime crystals in continuous dimensions, SciPost Phys.\ \textbf{20}, 176 (2026), arXiv:2602.10185.
+\bibitem{lowd} N. Moinvaziri, Critical collapse of a scalar field close to three dimensions (in preparation).
+\bibitem{family} N. Moinvaziri, A family of echoing solutions of the collapsing scalar field (in preparation).
+\bibitem{Meyer1970} K. R. Meyer, Generic bifurcation of periodic points, Trans.\ Am.\ Math.\ Soc.\ \textbf{149}, 95 (1970).
+\bibitem{CunhaBertiHerdeiro2017} P. V. P. Cunha, E. Berti and C. A. R. Herdeiro, Light ring stability in ultra-compact objects, Phys.\ Rev.\ Lett.\ \textbf{119}, 251102 (2017), arXiv:1708.04211.
+\bibitem{IanniccariEtAl2024} A. Ianniccari, A. J. Iovino, A. Kehagias, D. Perrone and A. Riotto, The black hole formation---null geodesic correspondence, Phys.\ Rev.\ Lett.\ \textbf{133}, 081401 (2024), arXiv:2404.02801.
+\bibitem{Hod2024} S. Hod, A test of the conjectured critical black-hole formation---null geodesic correspondence: The case of self-gravitating scalar fields, Phys.\ Rev.\ D \textbf{110}, 064036 (2024), arXiv:2409.07517.
+\bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d} (2026).
+\end{thebibliography}
+\end{document}
