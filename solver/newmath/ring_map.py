@@ -714,9 +714,9 @@ def lower_table():
 def cmd_above(table=None, name="ring_map_above.csv"):
     """the last real pair of solutions 2 and 3 up to its merger, and the complex ring above it.  RT samples in a window, quadratic in D between states"""
     table = table or {(sol, "last"): H for sol, H in HIGHER.items()}
-    out = KW["out"]; os.makedirs(out, exist_ok=True); KW["csv"] = os.path.join(HERE, name); assert not os.path.exists(KW["csv"]), KW["csv"]
-    lo, X = 0.08, 0.6
     mut = KW.get("mutate"); assert mut in (None, "window"), mut
+    out = KW["out"]; os.makedirs(out, exist_ok=True); KW["csv"] = os.path.join(out if mut else HERE, name); assert not os.path.exists(KW["csv"]), KW["csv"]
+    lo, X = 0.08, 0.6
 
     def state(name):
         o = os.path.join(out, f"{name}_nq200_lo{lo:g}_X{X:g}.npz")
