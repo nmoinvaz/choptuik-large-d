@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rt_control.py: controls on what counts as a solved point of the shooting solver of RT's equations (#1326).
 
-    rt_control.py scaled SOLVED.rts OUT.rts --exe=PATH --ref=DELTA [--scale=1.05] [--iter=10] [--mutate=ref]
+    rt_control.py scaled SOLVED.rts OUT.rts --exe=PATH --ref=DELTA [--scale=1.05] [--iter=10] [--noise=...] [--tol=1e-8] [--mutate=ref]
     rt_control.py state STATE.rts --exe=PATH [--mutate=nobar]
 
 scaled: every field of a solved state is multiplied by --scale (mu is kept) and solved again.  It counts only when the solve ends SOLVED with the
@@ -29,7 +29,7 @@ def scaled(kw, src, dst):
     start = dst + ".start"
     write(start, head["D"], head["M"], head["nodes"], parts)
     r = subprocess.run([kw["exe"], "newton", start, dst, f"--kc={max(120, 2 * head['M'])}", "--ks=320", f"--weak={2 * head['M'] + 32}", "--fast=1",
-                        f"--iter={kw.get('iter', 10)}", "--noise=1e-12,1e-19,1e-26", "--tau_c=1e-9", "--pass=1e-4", "--tol=1e-8"], capture_output=True, text=True)
+                        f"--iter={kw.get('iter', 10)}", f"--noise={kw.get('noise', '1e-12,1e-19,1e-26')}", "--tau_c=1e-9", "--pass=1e-4", f"--tol={kw.get('tol', '1e-8')}"], capture_output=True, text=True)
     with open(dst + ".log", "w") as f: f.write(r.stdout + r.stderr)
     ref = float(kw["ref"]) + (1e-5 if kw.get("mutate") == "ref" else 0)
     m = re.search(r"^SOLVED.*? Delta ([0-9.]+) M \d+; constraint ([0-9.e+-]+)", r.stdout, re.M)
