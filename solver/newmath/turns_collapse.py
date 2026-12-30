@@ -33,6 +33,12 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         the ray of `echo` that turns most (aim and phase of the csv, starting at the cone x = 0.995) counted after 1 .. --halves half echoes.
         The half echoes it stays inside before its level (to 0.5 %) are the depth a collapse must have: H/2 echoes of 1/(gamma ln 10) Delta
         decades each (gamma of hp/data/gamma_all.csv, the highest M of each D, linear in D where D has none: marked)
+    turns_collapse.py compare [--dir=solver/newmath] [--out=turns_collapse_compare.csv] [--mutate=shift]
+        one row per family, D and grid from turns_collapse_angles.csv, turns_collapse_echo.csv and turns_collapse_halves.csv: the level of the
+        collapse (largest over the runs within the width of the bracket of p*; of any ray, and of the rays of the echoing part), the closeness at
+        which the echoing-part level is within 2 % of its final value, the level of step 1 and the collapse's share of it, and whether the two agree
+        within 5 % (bar).  The decades the cone-start ray needs come from the halves table.  The rule is first run on planted levels (3 % off must agree, 10 % off
+        must not); --mutate=shift sets the bar to 0 and must exit 1
     turns_collapse.py pstarcheck --bin=PROGRAM --work=DIR [--mutate=drop]
         control of the collapse program: the stored p* of the gauss bump at D 4 must still split a dispersal from a black hole;
         --mutate=drop drops a source term in the program (NC_DROP_DELTA) and must exit 1
@@ -541,6 +547,39 @@ def cmd_halves():
     return bad
 
 
+def agrees(level, ref, bar):
+    return abs(level - ref) <= bar * ref
+
+
+def cmd_compare():
+    d = KW.get("dir", HERE)
+    ang = [r for r in csv.DictReader(open(os.path.join(d, "turns_collapse_angles.csv"))) if r["k_within_p_star"] == "1" and r["verdict"] == "dispersed"]
+    echo = {round(float(r["D"]), 6): (r["kind"], float(r["most_turning_over_pi_B"] or r["most_turning_over_pi_A"])) for r in csv.DictReader(open(os.path.join(d, "turns_collapse_echo.csv")))}
+    hv = {round(float(r["D"]), 6): r for r in csv.DictReader(open(os.path.join(d, "turns_collapse_halves.csv")))}
+    bar = 0.0 if MUT == "shift" else 0.05
+    rows, bad = [], not (agrees(1.03, 1.0, bar) and not agrees(1.10, 1.0, bar))
+    for key in sorted({(r["family"], float(r["D"]), r["N"]) for r in ang}):
+        rs = sorted((r for r in ang if (r["family"], float(r["D"]), r["N"]) == key), key=lambda r: int(r["k"]))
+        late = [(int(r["k"]), float(r["echo_regime_max_over_pi"])) for r in rs if r["echo_regime_max_over_pi"] != "nan"]
+        allv = max(float(r["max_angle_over_pi"]) for r in rs)
+        lt = max(v for _, v in late) if late else float("nan")
+        kp = next((k for k, v in late if v >= 0.98 * late[-1][1]), -1) if late else -1
+        kind, st = echo.get(round(key[1], 6), ("", float("nan")))
+        agree = kind == "bound" and agrees(lt, st, bar)
+        h = hv.get(round(key[1], 6))
+        rows.append([key[0], f"{key[1]:g}", key[2], rs[-1]["k"], f"{allv:.3f}", f"{lt:.3f}", kp, f"{st:.3f}" if kind else "", kind,
+                     f"{100 * allv / st:.1f}" if kind else "", f"{100 * lt / st:.1f}" if kind else "", int(agree),
+                     h["decades_to_level"] if h else "", rs[-1]["echoes_shown"]])
+    print(f"{'FAIL' if bad else 'ok  '} planted 3 % off agrees and 10 % off does not; {len(rows)} rows; agree within 5 %: {sum(int(r[11]) for r in rows)}")
+    if "out" in KW and not MUT:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            w.writerow(["family", "D", "N", "deepest_k", "collapse_max_over_pi", "collapse_echoing_max_over_pi", "k_echoing_within_2pct", "step1_over_pi", "step1_kind",
+                        "collapse_share_percent", "echoing_share_percent", "agree_within_5pct", "decades_cone_start_needs", "echoes_shown_deepest_k"])
+            w.writerows(rows)
+    return bad
+
+
 def cmd_pstarcheck():
     """pstarcheck --bin=PROGRAM --work=DIR [--log=JSONL]: the stored p* of the gauss bump at D 4 (N 160, notes/RING_THRESHOLD.md) must still bracket the
     threshold: the run just below it disperses and the run just above forms a black hole.  --mutate=drop runs the program with a source term
@@ -601,7 +640,7 @@ def cmd_matched():
 
 
 if __name__ == "__main__":
-    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "halves": cmd_halves, "phasemap": cmd_phasemap, "replay": cmd_replay, "pstarcheck": cmd_pstarcheck}
+    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "halves": cmd_halves, "compare": cmd_compare, "phasemap": cmd_phasemap, "replay": cmd_replay, "pstarcheck": cmd_pstarcheck}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     sys.exit(1 if cmds[ARGS[0]]() else 0)
