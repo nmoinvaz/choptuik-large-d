@@ -375,8 +375,9 @@ def residual_of(bgd, x, fieldsets, th, Ys, P, q, ls, mutate=None):
     return st.residual_projected(bgd, x, parts, th, Ys, P, q, ls, mutate)
 
 
-def first_check(mode, xs, nth=8, E=8, rho=1e-2, lam_off=0.0):
-    """the order 1 coefficient of the nonlinear residual of eps f1 at the nodes nearest xs: {x: {name: max over l = 2 rows}}"""
+def first_check(mode, xs, nth=8, E=8, rho=1e-2, lam_off=0.0, inband=False):
+    """the order 1 coefficient of the nonlinear residual of eps f1 at the nodes nearest xs: {x: {name: max over l = 2 rows}},
+    over the harmonics |m| <= J only when inband"""
     p = mode.p
     q = p.q
     th, wt, Ys, P = st.projectors(q, nth, [0, 2, 4])
@@ -388,7 +389,8 @@ def first_check(mode, xs, nth=8, E=8, rho=1e-2, lam_off=0.0):
         F = mode_slots(p, mode.lam + lam_off, float(mode.xs[i]), y, yx, yxx)
         _, _, bgd = st.background_dict(p.bg, float(mode.xs[i]))
         pr = residual_of(bgd, float(mode.xs[i]), [(eps, {f: {2: s} for f, s in F.items()})], th, Ys, P, q, [2])[2]
-        out[float(mode.xs[i])] = {name: float(np.abs(st.cauchy(v, 1, rho)).max()) for name, v in pr.items()}
+        out[float(mode.xs[i])] = {name: lowmax(st.cauchy(v, 1, rho), p.J) if inband else float(np.abs(st.cauchy(v, 1, rho)).max())
+                                  for name, v in pr.items()}
     return out
 
 
@@ -770,6 +772,56 @@ def amplitude(o, g, x, a, with_second=True):
     _, _, bgd = st.background_dict(m.p.bg, xx)
     pr = residual_of(bgd, xx, sets, o.th, o.Ys, o.P, m.p.q, o.ls)
     return {l: max(lowmax(v[0], m.p.J) for v in pr[l].values()) for l in g[(2, 0)]}
+
+
+def pole_data(o3, h=1e-4, key=(2, 1)):
+    """the matching matrix and its derivative at the mode, the left and right null vectors, and the sourced solve at
+    nu3 = lam + 2 Re lam for the order key of o3: a dict"""
+    import copy
+    m = o3.m
+    p = m.p
+    lam = m.lam
+    delta = 2 * lam.real
+    at = lambda nu: sourced(o3, p, 2, key, nu, fixed=copy.deepcopy(m.fixed))
+    s3, s0, sp, sm_ = at(lam + delta), at(lam), at(lam + h), at(lam - h)
+    U, sv, Vh = np.linalg.svd(s0.M)
+    ell, w = U[:, -1], Vh[-1].conj()
+    dM = (sp.M - sm_.M) / (2 * h)
+    num = ell.conj() @ s3.rhs
+    return dict(delta=delta, ell=ell, w=w, sv=sv, M3=s3.M, M0=s0.M, dM=dM, rhs=s3.rhs, u=np.linalg.solve(s3.M, s3.rhs),
+                c_ell=num / (ell.conj() @ dM @ w), c_fd=num * delta / (ell.conj() @ (s3.M - s0.M) @ w), solved=s3)
+
+
+def check_order3(o3, g, g21, xs, a_pole=0.0, N=4, rho=0.02, mutate=None):
+    """the e1^2 e2 coefficient of the l = 2 residual of the fields through order 2 plus e1^2 e2 (g21 + a_pole f1), at the nodes
+    nearest xs: {x: (residual, source)} over the harmonics |m| <= J.  g21 is the Solved l = 2 at nu3 = lam + 2 Re lam"""
+    m = o3.m
+    p = m.p
+    nu3 = m.lam + 2 * m.lam.real
+    e1, e2 = ring2(N, rho)
+    out = {}
+    for x in xs:
+        i = int(np.argmin(np.abs(m.xs - x)))
+        xx, F1, F1b, G, Gb = fields_at(o3, g, "n", i)
+        sets = [(e1, by_l(F1, 2)), (e2, by_l(F1b, 2))]
+        for ab, coef in (((2, 0), e1 * e1), ((1, 1), e1 * e2)):
+            for l, F in G[ab].items():
+                sets.append((coef, by_l(F, l)))
+        for l, F in Gb.items():
+            sets.append((e2 * e2, by_l(F, l)))
+        F3 = second_slots(g21, i)
+        if a_pole:
+            y, yx, yxx = m.derivs(i)
+            Fp = mode_slots(p, nu3, xx, y, yx, yxx)
+            F3 = {f: F3[f] + a_pole * Fp[f] for f in F3}
+        if mutate != "nothird":
+            sets.append((e1 * e1 * e2, by_l(F3, 2)))
+        _, _, bgd = st.background_dict(p.bg, xx)
+        pr = residual_of(bgd, xx, sets, o3.th, o3.Ys, o3.P, p.q, [2])[2]
+        r = max(lowmax(cauchy2(v, N, 2, 1, rho), p.J) for v in pr.values())
+        sr = max(lowmax(o3.stack_cache((2, 1), 2)[k][i], p.J) for k in o3.stack_cache((2, 1), 2))
+        out[float(xx)] = (r, sr)
+    return out
 
 
 def lowmax(v, Jc):
