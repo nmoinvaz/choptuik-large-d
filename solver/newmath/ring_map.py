@@ -557,7 +557,8 @@ BEYOND = [(D, f"I1231-macm3/states/lift1231_D{D:.4f}_M{M}", X, Nq) for D, M, X, 
           ((3.475, 192, 0.18, 160), (3.5, 192, 0.18, 160), (3.55, 192, 0.18, 160), (3.6, 160, 0.18, 160), (3.65, 192, 0.18, 160),
            (3.69, 192, 0.18, 160), (3.75, 160, 0.25, 200), (3.8, 160, 0.25, 200))]
 BEYOND += [(4.0, f"T45-win/hp/data/lowD_states/d4hm15_D4.0000_M{M}", 0.32, 200) for M in (160, 192)]
-# the same state at D 3.55 sampled four ways: (harmonics, window, nodes)
+# each of three D sampled four ways: (harmonics, window, nodes)
+POINT_D = (3.475, 3.5, 3.55)
 POINT = [(192, 0.02, 0.18, 160), (256, 0.02, 0.18, 160), (192, 0.02, 0.18, 240), (192, 0.045, 0.125, 160)]
 
 
@@ -606,11 +607,11 @@ def cmd_beyond():
         print(*branch[-1].values(), flush=True)
     write(rings)
     point = []
-    for M, lo, X, Nq in POINT:
-        bg = Rational(load(window_file(os.path.join(KW["raw"], f"I1231-macm3/states/lift1231_D3.5500_M{M}"), KW["out"], X, Nq, lo)))
+    for D, (M, lo, X, Nq) in ((D, v) for D in POINT_D for v in POINT):
+        bg = Rational(load(window_file(os.path.join(KW["raw"], f"I1231-macm3/states/lift1231_D{D:.4f}_M{M}"), KW["out"], X, Nq, lo)))
         for f in (0.4, 0.48):
             q = min(bg.singular(f * bg.Delta / 2), key=lambda v: abs(v.imag))
-            point.append(dict(D="3.55", harmonics=M, window_lo=lo, window_hi=X, nodes=Nq, tau_over_T=f, re=f"{q.real:.4f}", im=f"{q.imag:.4f}"))
+            point.append(dict(D=f"{D:g}", harmonics=M, window_lo=lo, window_hi=X, nodes=Nq, tau_over_T=f, re=f"{q.real:.4f}", im=f"{q.imag:.4f}"))
             print(*point[-1].values(), flush=True)
     table("branch", branch); table("point", point)
 
