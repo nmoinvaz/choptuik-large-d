@@ -343,6 +343,50 @@ class Rays:
         ctx.cap = old
         return [f[c].c[k].coeffs()[0] for c in range(2) for k in keys]
 
+    def pert_consts(self, tt, xb, yb, delta):
+        """bounds over the box xb x yb and the time ball tt, for fields within delta of this one in the norm
+        max(|da|, |da_x|, |da_xx|, |da_xxx|) and |dnu| <= delta: the raw (nu-free) row-sum bounds of the partials of F = (x + y / R, R / x - a a_x / R):
+        Fv = sup |F|, L = sup |D_z F|, c1 = sup (|F_a| + |F_ax|), c2 = sup sum_j |D_z F_j|_(a, ax, axx), L2 = sup |D_z^2 F|"""
+        NP, old = 6, ctx.cap
+        ctx.cap = 1
+        Jet.set(NP, 2)
+        zero = (0,) * NP
+
+        def unit6(i):
+            return tuple(1 if j == i else 0 for j in range(NP))
+
+        def var(i, val):
+            return Jet({zero: arb_series([val]), unit6(i): arb_series([arb(1)])})
+        tc = self.f.time_series(tt, 1)
+        cm = self.cmodes(tc, 1)
+        xj, yj = var(0, xb), var(1, yb)
+        al = [var(2 + k, arb(0, delta)) for k in range(4)]
+        A = field_derivs(cm, xj.v, 3)
+        a = xj.compose([al[0] + Jet({zero: A[0]}), al[1] + Jet({zero: A[1]}), (al[2] + Jet({zero: A[2]})) / 2])
+        ax = xj.compose([al[1] + Jet({zero: A[1]}), al[2] + Jet({zero: A[2]}), (al[3] + Jet({zero: A[3]})) / 2])
+        Rr = (yj * yj + a * a).sqrt()
+        iR = Rr.inv()
+        fx = xj + yj * iR
+        fy = Rr * xj.inv() - (a * ax) * iR * self.sigma
+        F = (fx, fy)
+
+        def co(c, key):
+            q = F[c].c.get(key)
+            return arb(0) if q is None else q.coeffs()[0]
+
+        def up(v):
+            return abs(v).upper()
+
+        def add_(k1, k2):
+            return tuple(x + y for x, y in zip(k1, k2))
+        res = dict(Fv=max(up(co(c, zero)) for c in range(2)),
+                   L=max(up(sum((up(co(c, unit6(j))) for j in range(2)), arb(0))) for c in range(2)),
+                   c1=max(up(up(co(c, unit6(2))) + up(co(c, unit6(3)))) for c in range(2)),
+                   c2=max(up(sum((up(co(c, add_(unit6(j), unit6(2 + k)))) for j in range(2) for k in range(3)), arb(0))) for c in range(2)),
+                   L2=max(up(sum((up(co(c, add_(unit6(j), unit6(k)))) * (2 if j == k else 1) for j in range(2) for k in range(2)), arb(0))) for c in range(2)))
+        ctx.cap = old
+        return res
+
     def a_priori(self, t0, h, state):
         """a box B with state + [0, h] f(B) inside B, over the ball t0 + [0, h]"""
         tt = t0 + arb(0).union(h)
@@ -380,12 +424,14 @@ def identity():
     return arb_mat(2, 2, [1, 0, 0, 1])
 
 
-def lohner_echo(R, z0, r, nsteps=None, verbose=False):
+def lohner_echo(R, z0, r, nsteps=None, verbose=False, pert=None):
     """one half echo from the point z0, and the enclosure of its Jacobian over the box z0 + [-r, r]^2.  In steps of the Taylor method:
     the flow of z0 is m_n + Phi_c,n eps_n, with m_n a number, Phi_c,n a product of point step matrices and eps_n a box in their frame;
     the Jacobian over the box is Phi_c,n (I + E_n).  With S_n the step Jacobian over the enclosed set and S_c its midpoint,
     I + E_{n+1} = (I + G_n)(I + E_n) and eps_{n+1} = (I + G_n) eps_n + Phi_c,n+1^-1 d_n, G_n = Phi_c,n+1^-1 (S_n - S_c) Phi_c,n,
-    d_n the Taylor polynomial and remainder at m_n less m_n+1.  This keeps the interval wrapping of the rotation out of the widths"""
+    d_n the Taylor polynomial and remainder at m_n less m_n+1.  This keeps the interval wrapping of the rotation out of the widths.
+    With pert = (delta, marg) the same for every field within delta of R's (section 8 of proof/RING_END_PROOF.md): the step adds
+    pert_n to d and X_n to S, and marg is the width of the tube around the enclosed flow on which the constants are taken"""
     n = nsteps or R.nsteps
     N = R.order
     h = 2 * arb.pi() / n
@@ -405,11 +451,24 @@ def lohner_echo(R, z0, r, nsteps=None, verbose=False):
         co = R.taylor(t0, state0, N - 1)
         nxt = [a + b for a, b in zip(R.poly(co, h, N), rem)]
         S = arb_mat(2, 2, [nxt[1], nxt[2], nxt[4], nxt[5]])
+        pn = Xn = arb(0)
+        if pert:
+            dl, marg = pert
+            cs = R.pert_consts(t0 + arb(0).union(h), B[0] + arb(0, marg), B[3] + arb(0, marg), dl)
+            nu = R.nu
+            Lz, dlt = nu * cs["L"], arb(dl)
+            c1 = (nu * cs["c1"] + cs["Fv"] + cs["c1"] * dlt) * dlt
+            pn = c1 * ((Lz * h).exp() - 1) / Lz
+            c2 = (nu * cs["c2"] + cs["L"] + cs["c2"] * dlt) * dlt
+            Xn = h * (c2 + nu * cs["L2"] * pn) * ((Lz + c2) * h).exp()
+            if not (arb(2) * pn * (Lz * h).exp()).upper() < marg:
+                raise RuntimeError("the tube margin is too small for the perturbation at step %d" % i)
+            S = S + arb_mat(2, 2, [arb(0, Xn.upper())] * 4)
         Jet.set(2, 0)
         cp = R.taylor(t0, m, N - 1)
         pm = [a + b for a, b in zip(R.poly(cp, h, N), (rem[0], rem[3]))]
         m1 = [v.mid() for v in pm]
-        d = arb_mat(2, 1, [pm[0] - m1[0], pm[1] - m1[1]])
+        d = arb_mat(2, 1, [pm[0] - m1[0] + arb(0, pn.upper()), pm[1] - m1[1] + arb(0, pn.upper())])
         Sc = arb_mat(2, 2, [S[a, b].mid() for a in range(2) for b in range(2)])
         Phic1 = Sc * Phic
         iP = Phic1.inv()
@@ -540,8 +599,8 @@ def krawczyk3(R, Rc, z0, r, rD, nsteps=None, verbose=False):
     return dict(H0=H0, Hp=Hp, C=C, K=Kv, rho=rho, closes=bool(inside and rho < 1), JB=JB, Psi=Psi)
 
 
-def krawczyk(R, z0, r, nsteps=None, verbose=False):
-    zT, J = lohner_echo(R, z0, r, nsteps, verbose)
+def krawczyk(R, z0, r, nsteps=None, verbose=False, pert=None):
+    zT, J = lohner_echo(R, z0, r, nsteps, verbose, pert)
     F0 = [zT[0] - z0[0], zT[1] - z0[1]]
     Nm = J - identity()
     Cm = arb_mat(2, 2, [Nm[a, b].mid() for a in range(2) for b in range(2)]).inv()
@@ -639,6 +698,42 @@ def cmd_family():
     sys.exit(0 if res["closes"] and rec["a_nonzero"] and rec["b_nonzero"] else 1)
 
 
+def cmd_exclude():
+    """the Krawczyk exclusion test on the box z + [-r, r]^2 of the half-echo map at phase 0: exit 0 when K(box) misses the box, so the
+    box holds no fixed point; exit 1 when it does not"""
+    import json
+    mutate = KW.get("mutate", "")
+    fld = ExactField(ARGS[1])
+    if mutate == "field":
+        fld.perturb(1e-3)
+    R = Rays(fld, order=int(KW.get("order", 24)), nsteps=int(KW.get("nsteps", 64)), mutate=mutate)
+    z0 = [arb(v) if "." in v and len(v) > 20 else arb(float(v)) for v in KW["z"].split(",")]
+    r = float(KW.get("r", "1e-5"))
+    t = time.time()
+    try:
+        zT, J = lohner_echo(R, z0, r, verbose=bool(KW.get("verbose")))
+    except (RuntimeError, ZeroDivisionError) as e:
+        print("no enclosure: %s" % e)
+        sys.exit(1)
+    F0 = [zT[0] - z0[0], zT[1] - z0[1]]
+    Nm = J - identity()
+    Cm = arb_mat(2, 2, [Nm[a, b].mid() for a in range(2) for b in range(2)]).inv()
+    M = identity() - Cm * Nm
+    dz = arb(0, r)
+    K = [-(Cm[a, 0] * F0[0] + Cm[a, 1] * F0[1]) + M[a, 0] * dz + M[a, 1] * dz for a in range(2)]
+    miss = [bool(abs(K[c]).lower() > r) for c in range(2)]
+    inside = [bool(abs(K[c]).upper() < r) for c in range(2)]
+    rho = max(abs(M[a, 0]).upper() + abs(M[a, 1]).upper() for a in range(2))
+    rec = dict(sample=os.path.basename(ARGS[1]), mutate=mutate, order=R.order, nsteps=R.nsteps, z=[v.str(20, radius=False) for v in z0], r=r,
+               seconds=round(time.time() - t), P_minus_z=[out(F0[0], 6), out(F0[1], 6)], K_lower_abs=[float(abs(K[c]).lower()) for c in range(2)],
+               rho_upper=float(rho), excluded=bool(any(miss)), K_inside_box=bool(all(inside) and rho < 1),
+               python_flint=__import__("flint").__version__, flint_lib=".".join(str(int(__import__("flint").__FLINT_RELEASE__) // d % 100) for d in (10000, 100, 1)))
+    print(json.dumps(rec, indent=1))
+    if "json" in KW:
+        json.dump(rec, open(KW["json"], "w"), indent=1)
+    sys.exit(0 if rec["excluded"] else 1)
+
+
 def cmd_ring():
     import json
     path, z0 = ARGS[1], [arb(v) if "." in v and len(v) > 20 else arb(float(v)) for v in KW["z"].split(",")]
@@ -651,12 +746,14 @@ def cmd_ring():
     t = time.time()
     z = newton(R, z0, int(KW.get("iters", 4))) if int(KW.get("iters", 4)) else z0
     try:
-        res = krawczyk(R, z, r, verbose=bool(KW.get("verbose")))
+        pert = (float(KW["delta"]), float(KW.get("marg", "1e-5"))) if "delta" in KW else None
+        res = krawczyk(R, z, r, verbose=bool(KW.get("verbose")), pert=pert)
     except (RuntimeError, ZeroDivisionError) as e:
         print("no enclosure: %s" % e)
         sys.exit(1)
     root = [z[c] + res["K"][c] for c in range(2)]
     rec = dict(sample=os.path.basename(path), mutate=mutate, order=R.order, nsteps=R.nsteps, prec=PREC, r=r, seconds=round(time.time() - t),
+               delta=KW.get("delta"), marg=KW.get("marg") if "delta" in KW else None,
                centre=[v.str(30, radius=False) for v in z], box_radius=r, closes=res["closes"], rho_upper=float(res["rho"]),
                K_over_r=[float(abs(res["K"][c]).upper() / r) for c in range(2)],
                root_x=out(root[0]), root_y=out(root[1]), trace=out(res["trace"], 8), det=out(res["det"], 8),
@@ -720,4 +817,4 @@ def cmd_dropcheck():
 
 
 if __name__ == "__main__":
-    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck, "family": cmd_family}[ARGS[0]]()
+    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck, "family": cmd_family, "exclude": cmd_exclude}[ARGS[0]]()
