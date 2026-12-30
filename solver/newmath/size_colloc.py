@@ -30,26 +30,48 @@ from cone_match_bg import Background  # noqa: E402
 
 
 class ColSol:
-    """a vector u of a collocation problem as the fields at the nodes in the layout of the cone_match blocks: derivs(i) gives
-    y, y_x, y_xx at node i.  Blocks (H1, H2, K, chi, z = chi_x) for l >= 2, (H0, H2, chi, z) for l = 0"""
+    """a vector u of a collocation problem as y, y_x, y_xx at the nodes in the layout of the cone_match blocks, (H1, H2, K, chi,
+    z = chi_x) for l >= 2 and (H0, H2, chi, z) for l = 0.  y_x is A y + b of the first order system (srows: the sources per
+    node as the rows of the system carry them), y_xx the derivative of y_x, so no second derivative of a field is taken"""
 
-    def __init__(s, col, u):
-        N = col.N
+    def __init__(s, col, u, nu, srows=None):
+        N, pr = col.N, col.pr
         s.xs = col.x
-        s.D = {}
+        D = {}
         for f in col.names:
             g = u[col.col[f]:col.col[f] + col.nf[f] * N].reshape(col.nf[f], N).T
-            s.D[f] = [st.xderivs(col.x, col.p[f], col.Ds, col.D2s, b) @ g for b in range(3)]
-        if col.l == 0:
-            s.lay = [[("H0", 0), ("H2", 0), ("chi", 0), ("chi", 1)], [("H0", 1), ("H2", 1), ("chi", 1), ("chi", 2)],
-                     [("H0", 2), ("H2", 2), None, None]]
-        else:
-            s.lay = [[("H1", 0), ("H2", 0), ("K", 0), ("chi", 0), ("chi", 1)],
-                     [("H1", 1), ("H2", 1), ("K", 1), ("chi", 1), ("chi", 2)], [("H1", 2), ("H2", 2), ("K", 2), None, None]]
-        s.zero = np.zeros(col.nf["chi"], complex)
+            D[f] = [st.xderivs(col.x, col.p[f], col.Ds, col.D2s, b) @ g for b in (0, 1, 2)]
+        order = ("H0", "H2", "chi") if col.l == 0 else ("H1", "H2", "K", "chi")
+        mb = sm.matrix_b0 if col.l == 0 else sm.matrix_b
+        s.y = np.array([np.concatenate([D[f][0][i] for f in order] + [D["chi"][1][i]]) for i in range(N)])
+        spec = np.array([np.concatenate([D[f][1][i] for f in order] + [D["chi"][2][i]]) for i in range(N)])
+        rows = []
+        for i, x in enumerate(col.x):
+            try:
+                A, bb = mb(pr, float(x), nu, None if srows is None else srows[i])
+                rows.append(A @ s.y[i] + bb)
+            except np.linalg.LinAlgError:
+                rows.append(spec[i])
+        s.yx = np.array(rows)
+        s.yxx = np.zeros_like(s.yx)
+        if os.environ.get("YXX") == "fd":
+            for i in range(N):
+                lo = min(max(i - 4, 0), N - 9)
+                idx = np.arange(lo, lo + 9)
+                s.yxx[i] = sm.fd_weights(col.x[idx], col.x[i], 1) @ s.yx[idx]
+            for k, f in enumerate(order):
+                if f == "chi":
+                    s.yxx[:, pr.off[k]:pr.off[k + 1]] = 0
+            return
+        for k, f in enumerate(order):
+            if f == "chi":
+                continue
+            sl = slice(pr.off[k], pr.off[k + 1])
+            G = s.yx[:, sl] / (col.x ** (col.p[f] - 1))[:, None]
+            s.yxx[:, sl] = st.xderivs(col.x, col.p[f] - 1, col.Ds, col.D2s, 1) @ G
 
     def derivs(s, i):
-        return tuple(np.concatenate([s.zero if k is None else s.D[k[0]][k[1]][i] for k in lay]) for lay in s.lay)
+        return s.y[i], s.yx[i], s.yxx[i]
 
 
 class ColMode:
@@ -58,8 +80,8 @@ class ColMode:
     def __init__(m, col, u, lam):
         m.p, m.bg, m.lam, m.l, m.J = col.pr, col.bg, lam, col.l, col.J
         m.xs = col.x
-        m.sol = ColSol(col, u)
-        m.y = np.array([m.sol.derivs(i)[0] for i in range(len(m.xs))])
+        m.sol = ColSol(col, u, lam)
+        m.y = m.sol.y
         m.fixed = {"s": {"series": []}}
         m.w0 = np.zeros(0)
         m.p.circle = np.array([], float)
@@ -71,8 +93,8 @@ class ColMode:
 class CSol:
     """a second order solution of angular number l as size_match.second_slots wants it: xs, nu, l, p, hs, derivs(i)"""
 
-    def __init__(s, col, u, nu, l, hs, ab):
-        s.sol, s.xs, s.nu, s.l, s.p, s.hs, s.ab = ColSol(col, u), col.x, nu, l, col.pr, hs, ab
+    def __init__(s, col, u, nu, l, hs, ab, srows):
+        s.sol, s.xs, s.nu, s.l, s.p, s.hs, s.ab = ColSol(col, u, nu, srows), col.x, nu, l, col.pr, hs, ab
         s.derivs = s.sol.derivs
 
 
@@ -144,13 +166,13 @@ def rhs_of(o, col, stat, l, ab, nu, mutate=None):
     nodes = {k: np.array([o.res[("n", i)][ab][l][k] for i in range(n)]) for k in o.res[("n", 0)][ab][l]}
     if l == 0:
         out = {e: [] for e in ("G", "trace", "W")}
+        srows = []
         for i, x in enumerate(col.x):
             bgd = st.background_dict(col.bg, float(x))[2]
-            G, tr, W, _ = sm.round_rows(pr, float(x), {k: v[i] for k, v in nodes.items()}, bgd)
-            out["G"].append(G)
-            out["trace"].append(tr)
-            out["W"].append(W)
-        return place(col, {e: np.array(v) for e, v in out.items()}), [None] * n
+            srows.append(sm.round_rows(pr, float(x), {k: v[i] for k, v in nodes.items()}, bgd))
+            for e, v in zip(("G", "trace", "W"), srows[-1]):
+                out[e].append(v)
+        return place(col, {e: np.array(v) for e, v in out.items()}), [None] * n, srows
     hv = -2 * nodes["tl"]
     hs = [None] * n
     if mutate != "notie":
@@ -163,14 +185,14 @@ def rhs_of(o, col, stat, l, ab, nu, mutate=None):
     rows = np.array(rows)
     nE, nO = pr.nE, pr.nO
     return place(col, {"E1": rows[:, :nE], "E2": rows[:, nE:2 * nE], "C": rows[:, 2 * nE:3 * nE],
-                       "W": rows[:, 3 * nE:3 * nE + nO]}), hs
+                       "W": rows[:, 3 * nE:3 * nE + nO]}), hs, rows
 
 
 def solve_second(o, col, stat, l, ab, nu, mutate=None):
-    rhs, hs = rhs_of(o, col, stat, l, ab, nu, mutate)
+    rhs, hs, srows = rhs_of(o, col, stat, l, ab, nu, mutate)
     M = col.mat(nu)
     u = sla.lu_solve(sla.lu_factor(M), rhs)
-    return CSol(col, u, nu, l, hs, ab), float(np.abs(M @ u - rhs).max() / np.abs(rhs).max())
+    return CSol(col, u, nu, l, hs, ab, srows), float(np.abs(M @ u - rhs).max() / np.abs(rhs).max())
 
 
 def left_null(lu, seed=2, its=4):
@@ -188,7 +210,7 @@ def match_scale(col, u, m, xlo=0.1, xhi=0.95):
     (m interpolated by splines in x), and the relative misfit"""
     pr = col.pr
     sl = slice(pr.off[3], pr.off[4])
-    sol = ColSol(col, u)
+    sol = ColSol(col, u, col.mu)
     ok = [i for i, x in enumerate(col.x) if xlo < x < xhi]
     a = np.array([sol.derivs(i)[0][sl] for i in ok])
     b = CubicSpline(m.xs, m.y[:, sl])(col.x[ok])
@@ -274,7 +296,7 @@ def run_chain(state, J, N, b, out, procs=2, guess=-0.0174 + 0.5374j, ku=36, log=
         sol, r = solve_second(o, col2, stat2, 2, ab, nu, mutate)
         g[ab][2] = sol
         lres[(ab, 2)] = r
-        say("second", ab, 2, "linear residual", r)
+        say("second", ab, 2, "linear residual", r, "max |y|", float(np.abs(sol.sol.y).max()))
     for l in (4, 0):
         if l == 4:
             col = st.Colloc(bg, 4, J=J, N=N, b=b)
@@ -287,10 +309,10 @@ def run_chain(state, J, N, b, out, procs=2, guess=-0.0174 + 0.5374j, ku=36, log=
         for ab, nu in nus.items():
             sol, r = solve_second(o, col, stat, l, ab, nu, mutate)
             if mutate == "drop11" and l == 0 and ab == (1, 1):
-                sol.sol.D = {f: [0 * d for d in v] for f, v in sol.sol.D.items()}
+                sol.sol.y, sol.sol.yx, sol.sol.yxx = 0 * sol.sol.y, 0 * sol.sol.yx, 0 * sol.sol.yxx
             g[ab][l] = sol
             lres[(ab, l)] = r
-            say("second", ab, l, "linear residual", r)
+            say("second", ab, l, "linear residual", r, "max |y|", float(np.abs(sol.sol.y).max()))
         del col
     chk = sm.check_order2(o, g, (0.2, 0.4, 0.55, 0.84))
     for k, v in chk.items():
@@ -316,7 +338,7 @@ def run_chain(state, J, N, b, out, procs=2, guess=-0.0174 + 0.5374j, ku=36, log=
     d_fd = ell.conj() @ ((M3 - M0) @ u)
     pieces = {}
     for name in [(2, 1)] + sm.PIECES:
-        rhs, _ = rhs_of(o3, col2, stat2, 2, name, nu3, mutate)
+        rhs, _, _ = rhs_of(o3, col2, stat2, 2, name, nu3, mutate)
         num = ell.conj() @ rhs
         pieces[name] = (num / d_ell, num * delta / d_fd)
         if name == (2, 1):

@@ -9,7 +9,7 @@ carries a particular solution beside its homogeneous ones.
     python3 size_match.py first STATE --J=12        first order: the mode and its residual in the nonlinear equations
 python3 size_match.py chain STATE --J=16 --ku=36 --guess=-0.0174+0.5374j --work=DIR --out=FILE.json
                                                 the whole chain: orders 2 and 3, c, the period shift, the controls
-python3 size_match.py verify STATE --J=12 --work=DIR [--ncirc=72 --tol=1e-12 --tol2=5e-3 --tol3=1e-2] [--mutate=notie|drop11|drop20|nothird|pole10|wrong_lambda|wrong_null|scale2]
+python3 size_match.py verify STATE --J=12 --work=DIR [--ncirc=72 --tol=1e-12 --tol2=5e-3 --tol3=1e-2] [--mutate=notie|drop11|drop20|droppiece|nothird|pole10|wrong_lambda|wrong_null|scale2]
                                                 the checks of the chain; each mutation must make it exit 1 with a FAIL line
 """
 import os
@@ -660,6 +660,8 @@ def sourced(o, p, l, ab, nu, fixed=None, mutate=None):
 
 def sourced_derivs(sol, i, width=9):
     """y, y_x, y_xx at node i of a sourced solution"""
+    if hasattr(sol, "derivs"):
+        return sol.derivs(i)
     p = sol.p
     n = len(sol.xs)
     lo = min(max(i - width // 2, 0), n - width)
@@ -725,8 +727,11 @@ def fields_at(o, g, kind, i):
     return x, F1, F1b, G, Gb
 
 
+PIECES = [("cubic",)] + [(g, l) for g in ("g11", "g20") for l in (0, 2, 4)]
+
+
 def _third_job(t):
-    o, g, N, rho = _J3
+    o, g, N, rho, pieces = _J3
     kind, i = t
     p = o.m.p
     x, F1, F1b, G, Gb = fields_at(o, g, kind, i)
@@ -739,16 +744,28 @@ def _third_job(t):
         sets.append((e2 * e2, by_l(F, l)))
     _, _, bgd = st.background_dict(p.bg, x)
     pr = residual_of(bgd, x, sets, o.th, o.Ys, o.P, p.q, [2])[2]
-    return {(2, 1): {2: {n: cauchy2(v, N, 2, 1, rho) for n, v in pr.items()}}}
+    out = {(2, 1): {2: {n: cauchy2(v, N, 2, 1, rho) for n, v in pr.items()}}}
+    if pieces:
+        for name in PIECES:
+            if name == ("cubic",):
+                ss = [(e1, by_l(F1, 2)), (e2, by_l(F1b, 2))]
+            elif name[0] == "g11":
+                ss = [(e1, by_l(F1, 2)), (e1 * e2, by_l(G[(1, 1)][name[1]], name[1]))]
+            else:
+                ss = [(e2, by_l(F1b, 2)), (e1 * e1, by_l(G[(2, 0)][name[1]], name[1]))]
+            pp = residual_of(bgd, x, ss, o.th, o.Ys, o.P, p.q, [2])[2]
+            out[name] = {2: {n: cauchy2(v, N, 2, 1, rho) for n, v in pp.items()}}
+    return out
 
 
-def third_order(o, g, N=4, rho=0.02, procs=6):
+def third_order(o, g, N=4, rho=0.02, procs=6, pieces=False):
     """a copy of o whose res holds the coefficient of e1^2 e2 of the l = 2 residual of the fields through order 2, on the
-    nodes and the cone circle; g = {(a, b): {l: Solved}} for (2, 0), (1, 1)"""
+    nodes and the cone circle; g = {(a, b): {l: Solved}} for (2, 0), (1, 1).  With pieces, res also holds under the keys of
+    PIECES the parts of that coefficient: the pure cubic one and the pairs of f1 with g11 or of conj f1 with g20 at each l"""
     import copy
     import multiprocessing as mp
     global _J3
-    _J3 = (o, g, N, rho)
+    _J3 = (o, g, N, rho, pieces)
     pts = [("n", i) for i in range(len(o.m.xs))] + [("c", j) for j in range(len(o.m.p.circle))]
     with mp.get_context("fork").Pool(procs) as pool:
         res = pool.map(_third_job, pts, chunksize=8)
@@ -839,6 +856,27 @@ def pole_data(o3, h=1e-4, key=(2, 1), mutate=None):
     return dict(delta=delta, ell=ell, w=w, scale=scale, misfit=misfit, sv=sv, M3=s3.M, M0=s0.M, dM=dM, rhs=s3.rhs, u=u,
                 c_ell=num / (ell.conj() @ dM @ w), c_fd=num * delta / (ell.conj() @ (s3.M - s0.M) @ w),
                 c_proj=delta * np.vdot(w, u) / np.vdot(w, w), solved=s3)
+
+
+def piece_data(o3, pd):
+    """c_ell and c_fd of each part of the order 3 source (PIECES) with the left null vector, w and M of the pole data pd: {piece:
+    (c_ell, c_fd)}.  The parts add up to the whole, since the coefficient of e1^2 e2 is a sum over the products of the fields"""
+    import copy
+    m = o3.m
+    nu3 = m.lam + pd["delta"]
+    ell, w = pd["ell"].conj(), pd["w"]
+    d_ell, d_fd = ell @ pd["dM"] @ w, ell @ (pd["M3"] - pd["M0"]) @ w
+    out = {}
+    for name in PIECES:
+        num = ell @ sourced(o3, m.p, 2, name, nu3, fixed=copy.deepcopy(m.fixed)).rhs
+        out[name] = (num / d_ell, num * pd["delta"] / d_fd)
+    return out
+
+
+def pieces_sum(pcs, drop=()):
+    """the sum of the c_ell and of the c_fd over the pieces, leaving out those named in drop"""
+    keep = [v for k, v in pcs.items() if k not in drop]
+    return sum(v[0] for v in keep), sum(v[1] for v in keep)
 
 
 def check_order3(o3, g, g21, xs, a_pole=0.0, N=4, rho=0.02, mutate=None):
@@ -1268,10 +1306,14 @@ class Chain:
             c.log(k, "residual %.3e source %.3e ratio %.2e" % (v[0], v[1], v[0] / v[1]), flush=True)
         return out
 
-    def third(c):
-        c.o3 = third_order(c.o, c.g, procs=c.procs)
+    def third(c, pieces=False):
+        c.o3 = third_order(c.o, c.g, procs=c.procs, pieces=pieces)
         c.pole = pole_data(c.o3)
         d = c.pole
+        if pieces:
+            c.pieces = piece_data(c.o3, d)
+            for k, v in c.pieces.items():
+                c.log("piece", "_".join(str(a) for a in k), "c_ell", v[0], "c_fd", v[1], flush=True)
         c.say("c_ell", d["c_ell"], "c_fd", d["c_fd"], "scale", d["scale"], "misfit", d["misfit"])
         return d
 
@@ -1346,7 +1388,14 @@ def verify(state, J, ku, guess, work, procs, mutate, tol2=5e-3, tol3=1e-2, log=p
         fails.append("FAIL: residual through order 2 falls only as a^%.2f from a to a/2, minimum ratio %.1f" % (np.log2(low), ratio_min))
     if mutate in ("drop11", "drop20"):
         return fails
-    d = ch.third()
+    d = ch.third(pieces=True)
+    tot = pieces_sum(ch.pieces, drop=(("g11", 0),) if mutate == "droppiece" else ())
+    err = abs(tot[0] - d["c_ell"]) / abs(d["c_ell"])
+    log("pieces add up to %s against c_ell %s (%.2e)" % (tot[0], d["c_ell"], err))
+    if err > 1e-4:
+        fails.append("FAIL: the pieces add up to c_ell only to %.2e" % err)
+    if mutate == "droppiece":
+        return fails
     delta = d["delta"]
     a_pole = {"pole10": 0.1 * d["c_fd"] / delta}.get(mutate, 0.0)
     if mutate == "wrong_lambda":
@@ -1382,7 +1431,9 @@ def run_chain(state, J, ku, guess, work, procs, out, log=print, ncirc=72, tol=1e
     ch.round()
     ch.second((0,))
     ch.order2(xs=(0.2, 0.4, 0.55, 0.84))
-    d = ch.third()
+    d = ch.third(pieces=True)
+    tot = pieces_sum(ch.pieces)
+    log("pieces sum %s against c_ell %s, c_fd %s against %s" % (tot[0], d["c_ell"], tot[1], d["c_fd"]), flush=True)
     delta = d["delta"]
     ctl = {}
     for tag, a_pole, mu in (("as_solved", 0.0, None), ("nothird", 0.0, "nothird"), ("pole+10", 0.1 * d["c_fd"] / delta, None),
@@ -1398,6 +1449,8 @@ def run_chain(state, J, ku, guess, work, procs, out, log=print, ncirc=72, tol=1e
                sv=[float(v) for v in d["sv"][-3:] / d["sv"][0]], controls=ctl, a_fd=cz(per["a_fd"]), a_ell=cz(per["a_ell"]),
                shift_scale=cz(per["scale"]), shift_misfit=float(per["misfit"]),
                shift_misfit_all=float(per["misfit_all"]), k_peak=float(am["k_peak_solver"]),
+               pieces={"_".join(str(a) for a in k): dict(c_ell=cz(v[0]), c_fd=cz(v[1])) for k, v in ch.pieces.items()},
+               pieces_err=float(abs(tot[0] - d["c_ell"]) / abs(d["c_ell"])),
                k_gm=[float(v) for v in am["gm_solver"]], to_papers=float(am["to_papers"]), Delta=2 * np.pi / ch.m.p.om)
     json.dump(res, open(out, "w"), indent=1)
     log("wrote", out, flush=True)
