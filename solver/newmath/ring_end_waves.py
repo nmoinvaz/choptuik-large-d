@@ -45,6 +45,15 @@ def pfit(x, y, deg):
     return la.polyfit(x, np.asarray(y, float), deg)
 
 
+def sfit(u, y, power, deg):
+    """the coefficients, highest power first, of c(u) with y = u^power c(u) and c a polynomial of degree deg: a least-squares fit of y itself on the columns u^(power + k),
+    so a point near u = 0 counts as much as its (small) y says, not as much as y / u^power would"""
+    import la
+    u = np.asarray(u, float)
+    A = np.stack(la.fpow_columns(u, [power + k for k in range(deg + 1)]), axis=1)
+    return la.lstsq(A, np.asarray(y, float), cov=False).x[::-1]
+
+
 # ------------------------------------------------------------------------------------------------------------------------ the model
 class Model:
     """series in u = D_end - D of the pair, fitted below the merger.  deg = (dP, dE, dQ): degrees of P, E1 and Q in u"""
@@ -55,9 +64,9 @@ class Model:
         assert (u > 0).all(), "rings must lie below the merger"
         s = np.sqrt(u)
         self.Dend, self.deg = Dend, deg
-        self.P = pfit(u, (Su - Ss) / 2 / s ** 3, deg[0])
-        self.E1 = pfit(u, ((ts + tu) / 2 - 2) / u, deg[1])
-        self.Q = pfit(u, (tu - ts) / 2 / s, deg[2])
+        self.P = sfit(u, (Su - Ss) / 2, 1.5, deg[0])
+        self.E1 = sfit(u, (ts + tu) / 2 - 2, 1.0, deg[1])
+        self.Q = sfit(u, (tu - ts) / 2, 0.5, deg[2])
 
     def log_extra(self, eps, L, m=0, mut=None):
         """ln |lambda| per half echo minus n T/2, at D = D_end + eps, eps > 0: -L Im-part of g plus the zero-point part"""
@@ -170,10 +179,11 @@ def read_rings(files, dirs):
 
 
 def merger_from(D, Ss, Su, ts, tu, deg=1):
-    """D_end from the traces ((tr - 2)^2 of both rings, linear or quadratic in D) and from the angles (g^(2/3), g = (S_u - S_s)/2); each is where the polynomial reaches 0"""
-    D = np.asarray(D, float)
+    """D_end from the combinations of the pair that are analytic in D across the end: A = ((tr_u - tr_s) / 2)^2 = u Q^2, B = (tr_s + tr_u) / 2 - 2 = u E1 and C = g^(2/3), g = (S_u - S_s) / 2
+    (u = D_end - D).  Each polynomial of degree deg in D has its zero above the last D (the single traces carry a u^(3/2) term and are not fitted)"""
+    D = np.asarray(D, float); ts, tu, Ss, Su = (np.asarray(v, float) for v in (ts, tu, Ss, Su))
     res = {}
-    for key, y in (("tr_s", (np.asarray(ts) - 2) ** 2), ("tr_u", (np.asarray(tu) - 2) ** 2), ("angle", ((np.asarray(Su) - np.asarray(Ss)) / 2) ** (2 / 3))):
+    for key, y in (("tr_diff", ((tu - ts) / 2) ** 2), ("tr_sum", (ts + tu) / 2 - 2), ("angle", ((Su - Ss) / 2) ** (2 / 3))):
         c = pfit(D - D.mean(), y, deg)
         z = np.roots(c); z = z[np.abs(z.imag) < 1e-12].real
         z = z[z + D.mean() > D.max()] if len(z) else z
@@ -187,11 +197,13 @@ def predict_curve(mod, Delta_fn, D, l, Lkind="half", mut=None):
     return n / 2 + mod.log_extra(D - mod.Dend, L, 0, mut) / (Delta_fn(D) / 2)
 
 
-def zero_of(mod, Delta_fn, l, Lkind, mut=None, hi=4.0):
+def zero_of(mod, Delta_fn, l, Lkind, mut=None, hi=0.2):
+    """first D above D_end at which the formula's rate crosses zero, from a scan of 400 points up to D_end + hi and then brentq; nan if none"""
     from scipy.optimize import brentq
     f = lambda D: predict_curve(mod, Delta_fn, D, l, Lkind, mut)
-    lo = mod.Dend + 1e-7
-    return brentq(f, lo, hi, xtol=1e-9) if f(lo) * f(hi) < 0 else float("nan")
+    g = mod.Dend + np.geomspace(1e-6, hi, 400); v = np.array([f(x) for x in g])
+    k = np.flatnonzero(np.isfinite(v[:-1]) & np.isfinite(v[1:]) & (v[:-1] * v[1:] < 0))
+    return brentq(f, g[k[0]], g[k[0] + 1], xtol=1e-10) if len(k) else float("nan")
 
 
 def cmd_predict():
@@ -215,7 +227,7 @@ def cmd_predict():
     mer = merger_from(D, Ss, Su, ts, tu, int(KW.get("mdeg", 1)))
     print("merger from the traces and the angle difference:", {k: round(v, 5) for k, v in mer.items()})
     sel = KW.get("Dend", "trace")
-    Dend = float(np.nanmean([mer["tr_s"], mer["tr_u"]])) if sel == "trace" else mer["angle"] if sel == "angle" else float(sel)
+    Dend = float(np.nanmean([mer["tr_diff"], mer["tr_sum"]])) if sel == "trace" else mer["angle"] if sel == "angle" else float(sel)
     deg = tuple(int(v) for v in KW.get("deg", "1,1,1").split(","))
     use = D < Dend - 1e-4
     mod = Model(D[use], Ss[use], Su[use], ts[use], tu[use], Dend, deg=deg)
@@ -230,12 +242,21 @@ def cmd_predict():
         for k in ("half", "l", "sqrt"):
             print(f"  L = {k:5s} ends against the table, relative to D_end:", "  ".join(f"{(zs[k][i] - Dend) / (z[l] - Dend) - 1:+.3f}" for i, l in enumerate(ls)))
         print("l  D  N  table_re  formula_re  difference")
-        worst = 0.0
+        miss_b = {}
         for r in csv.DictReader(open(KW["rates"])):
             l, Dr = int(r["l"]), float(r["D"])
             if Dr > Dend + 1e-4:
                 f = predict_curve(mod, Delta_fn, Dr, l, "half", MUT)
                 print(f"{l:4d} {Dr:.6f} {r['N']:>5s} {float(r['re']):+.5f} {f:+.5f} {f - float(r['re']):+.5f}")
+                if Dr - Dend <= 0.05:
+                    miss_b[l] = max(miss_b.get(l, 0.0), abs(f - float(r["re"])))
+        dist_f = np.array([v - Dend for v in zs["half"]]); dist_t = np.array([z[l] - Dend for l in ls]); Lh = np.array(ls) + (mod.Dend - 2 - 1) / 2
+        print("local exponent d ln eps / d ln L between neighbouring l, formula:", np.round(np.diff(np.log(dist_f)) / np.diff(np.log(Lh)), 3), " table:", np.round(np.diff(np.log(dist_t)) / np.diff(np.log(Lh)), 3))
+        rel = [(zs["half"][i] - Dend) / (z[l] - Dend) - 1 for i, l in enumerate(ls)]
+        ok_a = all(abs(v) < (0.15 if l == 8 else 0.10) for v, l in zip(rel, ls))
+        print("bar (a), ends within 10 % (15 % at l = 8):", "met" if ok_a else "MISSED", " ".join(f"{l}:{v:+.3f}" for l, v in zip(ls, rel)))
+        print("bar (b), |Re lambda difference| < 0.03 at D - D_end <= 0.05, largest per l:", " ".join(f"{l}:{miss_b[l]:.4f}{'' if miss_b[l] < 0.03 else '*'}" for l in sorted(miss_b)), "(* misses)")
+        sys.exit(0 if ok_a else 1)
 
 
 cmds = {"planted": cmd_planted, "predict": cmd_predict}
