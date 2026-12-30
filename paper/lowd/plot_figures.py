@@ -57,10 +57,10 @@ one = [(d - 3, v) for d, v in sol[1] if d <= 4]
 pub = sorted([(float(r["D"]) - 3, float(r["Delta"])) for r in rows("hp/data/published_table3_eegj.csv") if float(r["D"]) <= 4] + [(float(r["D"]) - 3, float(r["published"])) for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "1" and r["published"] and float(r["D"]) <= 4])
 svg = G.Svg(360, surface="#ffffff")
 xm, ym = G.axes(svg, X, 12, W, 170, span, (0.5, 3.7), "D − 3", "echoing period Δ", xfmt=p10, yfmt=lambda v: f"{v:g}")
-p = [(xm(10 ** (-5.4 + 5.4 * i / 99)), ym(3.88 * 10 ** (0.15 * (-5.4 + 5.4 * i / 99)))) for i in range(100)]; line(svg, [q for q in p if q[1] >= 12], G.INK_SOFT, 1.2, ' stroke-dasharray="4 3"'); svg.text(xm(4e-5), ym(0.62), "proposed power law", 11, G.INK_SOFT)
+p = [(xm(10 ** (-5.4 + 5.4 * i / 99)), ym(3.88 * 10 ** (0.15 * (-5.4 + 5.4 * i / 99)))) for i in range(100)]; line(svg, [q for q in p if q[1] >= 12], G.INK_SOFT, 1.2, ' stroke-dasharray="4 3"'); svg.text(xm(4e-5), ym(0.62), "conjectured power law", 11, G.INK_SOFT)
 rings(svg, [(xm(d), ym(v)) for d, v in pub]); line(svg, [(xm(d), ym(v)) for d, v in one], B, 1); dots(svg, [(xm(d), ym(v)) for d, v in one], B)
 svg.text(xm(8e-6), ym(2.82), "still rising", 11, INK); svg.text(xm(4e-4), ym(1.917) - 10, "minimum", 11, INK, anchor="middle"); svg.text(xm(0.16), ym(3.4668) + 6, "maximum", 11, INK, anchor="end"); svg.line(xm(0.17), ym(3.4668) + 2, xm(0.62), ym(3.4668), G.INK_SOFT, 0.8)
-xm, ym = G.axes(svg, X, 238, W, 130, span, (0, 0.42), "D − 3", "exponent γ", xfmt=p10, yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, X, 238, W, 130, span, (0, 0.42), "D − 3", "critical exponent γ", xfmt=p10, yfmt=lambda v: f"{v:g}")
 gp = [(float(r["D"]) - 3, float(r["published_lo"])) for r in rows("hp/data/gamma_published_compare.csv") if r["quantity"] == "gamma" and r["published_lo"] and float(r["D"]) < 4] + [(float(r["D"]) - 3, float(r["value"])) for r in rows("hp/data/published_lowD_table.csv") if r["quantity"] == "gamma" and "two digits" not in r["note"]]; rings(svg, [(xm(d), ym(v)) for d, v in sorted(gp)])
 pts = [(xm(d - 3), ym(v)) for d, v in sorted(g.items()) if d <= 4]; line(svg, pts, B, 1); dots(svg, pts, B); svg.text(xm(1.1e-5), ym(0.0681) - 10, "lowest, 0.0681", 11, INK)
 dots(svg, [(X + 14, 256)], B); svg.text(X + 24, 260, "this work", 11, INK); rings(svg, [(X + 14, 272)]); svg.text(X + 24, 276, "published", 11, INK)
@@ -70,7 +70,7 @@ svg = G.Svg(360, surface="#ffffff"); G.nice_log_ticks = lambda lo, hi: [v for v 
 xm, ym = G.axes(svg, X, 12, W, 130, (8e-5, 1.2e-2, "log"), (1.9, 2.1), "D − 3", "echoing period Δ", xfmt=lambda v: {1e-4: "0.0001", 3e-4: "0.0003", 1e-3: "0.001", 3e-3: "0.003", 1e-2: "0.01"}[v], yfmt=lambda v: f"{v:.2f}")
 p = [(xm(d), ym(v)) for d, v in one if 8e-5 <= d <= 1.2e-2 and v <= 2.1]; line(svg, p, B, 1); dots(svg, p, B, 2.6)
 xm, ym = G.axes(svg, X, 200, W, 150, (5.4, 7.4), (2.2, 3.0), "10⁶ (D − 3)", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
-p = [(xm(d * 1e6), ym(v)) for d, v in low if d <= 7.4e-6]; line(svg, p, B, 1); dots(svg, p, B, 2.8, 0); svg.text(p[0][0] + 10, p[0][1] + 4, "last solved point", 11, INK); m = min(low, key=lambda t: abs(t[1] - 2.7259)); svg.text(xm(m[0] * 1e6) + 10, ym(m[1]) + 4, "steepest", 11, INK)
+p = [(xm(d * 1e6), ym(v)) for d, v in low if d <= 7.4e-6]; line(svg, p, B, 1); dots(svg, p, B, 2.8, 0); svg.text(p[0][0] + 10, p[0][1] + 4, "lowest D", 11, INK); m = min(low, key=lambda t: abs(t[1] - 2.7259)); svg.text(xm(m[0] * 1e6) + 10, ym(m[1]) + 4, "steepest", 11, INK)
 (out / "turn.svg").write_text(svg.finish(200 + 150 + 42), encoding="utf-8")
 
 G.nice_log_ticks = lambda lo, hi: [10.0 ** k for k in range(-9, 9) if lo <= 10.0 ** k <= hi]
@@ -84,9 +84,9 @@ prof = {}
 for r in sorted(rows("solver/rt/data/rt_d3_profile.csv"), key=lambda r: int(r["M"])): prof[float(r["eps"]) ** 2] = r
 prof = sorted(prof.items()); span = (5e-6, 5e-3, "log"); svg = G.Svg(360, surface="#ffffff")
 xm, ym = G.axes(svg, X, 12, W, 130, span, (0, 0.7), "D − 3", "W on the light cone", xfmt=p10, yfmt=lambda v: f"{v:g}")
-for c, t, at, dy in (("W1_max", "highest during a period", 1.2e-4, -14), ("W1_min", "lowest during a period", 1.2e-4, 20)):
+for c, t, at, dy in (("W1_max", "largest value during a period", 1.2e-4, -14), ("W1_min", "lowest value during a period", 1.2e-4, 20)):
     p = [(xm(d), ym(float(r[c]))) for d, r in prof]; line(svg, p, B, 1); dots(svg, p, B); q = min(prof, key=lambda t: abs(math.log(t[0] / at))); svg.text(xm(at), ym(float(q[1][c])) + dy, t, 11, INK)
-xm, ym = G.axes(svg, X, 200, W, 130, span, (0, 12), "D − 3", "largest value at the center", xfmt=p10, yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, X, 200, W, 130, span, (0, 12), "D − 3", "max |ω₃⁺ − ω₃⁻|", xfmt=p10, yfmt=lambda v: f"{v:g}")
 p = [(xm(d), ym(float(r["d3max"]))) for d, r in prof]; line(svg, p, B, 1); dots(svg, p, B)
 (out / "toward.svg").write_text(svg.finish(200 + 130 + 42), encoding="utf-8")
 if CHECK:

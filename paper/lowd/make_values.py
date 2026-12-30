@@ -57,9 +57,9 @@ for r in every:
     if r["solution"] == "1" and float(r["D"]) < 4: two.setdefault(float(r["D"]), {})[r["method"]] = float(r["Delta"])
 pair = [(abs(v["RT"] / v[m] - 1), d) for d, v in two.items() if "RT" in v for m in v if m != "RT"]; mac("Ntwo", len(pair)); mac("WorstTwo", sci(max(pair)[0], 2)); mac("NtwoTilted", sum(d < 3.0432 for _, d in pair)); mac("LowTwoPrograms", f"{min(d for _, d in pair):.4f}")
 mine = {round(float(r["D"]), 9): float(r["Delta"]) for r in every if r["solution"] == "1" and r["best"] == "1"}; rate = {round(float(r["D"]), 9): float(r["gamma"]) for r in rows("hp/data/gamma_all.csv")} | {round(d, 9): float(v[0]) for d, v in g.items() if d != 3.1}
-gon = rows("hp/data/published_goncalves_d5.csv"); a = [abs(mine[round(float(r["D"]), 9)] - float(r["Delta"])) for r in gon if round(float(r["D"]), 9) in mine]; b = [abs(rate[round(float(r["D"]), 9)] - float(r["gamma"])) for r in gon if round(float(r["D"]), 9) in rate]; assert len(gon) == 28
-mac("NgonD", len(a)); mac("NgonG", len(b)); mac("WorstGonD", sci(max(a))); mac("WorstGonG", sci(max(b)))
-prof = rows("solver/rt/data/rt_d3_profile.csv"); mac("WconeLow", f"{math.floor(100 * min(float(r['W1_min']) for r in prof)) / 100:.2f}"); mac("NWcone", len({r["eps"] for r in prof})); prof.sort(key=lambda r: -float(r["eps"])); mac("WconeFirst", f"{float(prof[0]['W1_max']):.2f}"); mac("WconeLast", f"{float(prof[-1]['W1_max']):.2f}")
+gon = rows("hp/data/published_goncalves_d5.csv"); a = [abs(mine[round(float(r["D"]), 9)] - float(r["Delta"])) for r in gon if float(r["D"]) < 4 and round(float(r["D"]), 9) in mine]; b = [abs(rate[round(float(r["D"]), 9)] - float(r["gamma"])) for r in gon if float(r["D"]) < 4 and round(float(r["D"]), 9) in rate]; assert len(gon) == 28
+W4 = {3: "three", 4: "four"}; assert len(a) == sum(float(r["D"]) < 4 for r in gon); mac("NgonD", W4[len(a)]); mac("NgonG", W4[len(b)]); mac("WorstGonD", sci(max(a))); mac("WorstGonG", sci(max(b), 2))
+prof = rows("solver/rt/data/rt_d3_profile.csv"); mac("NWcone", len({r["eps"] for r in prof})); prof.sort(key=lambda r: -float(r["eps"])); mac("WconeFirst", f"{float(prof[0]['W1_max']):.2f}"); mac("WconeLast", f"{float(prof[-1]['W1_max']):.2f}"); h = max(prof, key=lambda r: float(r["W1_min"])); mac("WconeLowTop", f"{float(h['W1_min']):.2f}"); mac("WconeLowTopAt", sci(float(h["eps"]) ** 2, 2)); mac("WconeLowLast", f"{float(prof[-1]['W1_min']):.2f}"); W_ = [float(r["W1_max"]) for r in prof]; assert all(a <= b for a, b in zip(W_, W_[1:])), W_
 grid = {}
 for r in rows("solver/rt/data/rt_values.csv"):
     if float(r["D"]) < 4: grid.setdefault((r["solution"], float(r["D"])), set()).add(r["M"])
@@ -71,6 +71,15 @@ for r in low4:
     if r["solution"] == "1" and r["grade"] == "solved": q = secs.setdefault(round(float(r["D"]), 8), {}); k = r["method"] == "RT"; q[k] = min(q.get(k, 1e99), float(r["seconds"]))
 both = [q for q in secs.values() if len(q) == 2]; assert len(both) == len(pair), (len(both), len(pair)); mac("TimeSaved", round(100 * (1 - sum(q[True] for q in both) / sum(q[False] for q in both))))
 # published
+def with_error(value, err):
+    """2.083 and 0.024 as 2.083(24)"""
+    k = len(value.split(".")[1]); return f"{value}({round(float(err) * 10 ** k)})"
+B_ = {(q["D"], q["quantity"]): q for q in rows("hp/data/published_lowD_table.csv") if q["source"].startswith("Bland")}; E_ = {q["D"]: q for q in rows("hp/data/published_lowD_table.csv") if q["source"].startswith("EEGJ") and q["quantity"] == "gamma" and "GammaList" in q["locator"]}
+P_ = {float(q["D"]): q for q in rows("hp/data/gamma_published_compare.csv") if q["quantity"] == "gamma" and "Bland" in q["published_ref"] and "2005" in q["published_ref"] and q["published_lo"]}
+here = lambda d: (cut(next(q["Delta"] for t, q in one if abs(t - d) < 1e-9), 4), cut(next(x[0] for t, x in g.items() if abs(t - d) < 1e-9), 4))
+tab = [f"{d} & \\cite{{Bland2007}} & ${with_error(B_[d, 'Delta']['value'], B_[d, 'Delta']['err'])}$ & ${here(float(d))[0]}$ & ${with_error(B_[d, 'gamma']['value'], B_[d, 'gamma']['err'])}$ & ${here(float(d))[1]}$ \\\\" for d in ("3.02", "3.05", "3.1")]
+tab.append(f"3.1 & \\cite{{EckerEtAl2026}} & ${cut(next(q['Delta'] for q in rows('hp/data/published_table3_eegj.csv') if float(q['D']) == 3.1), 4)}$ & ${here(3.1)[0]}$ & ${cut(E_['3.1']['value'], 4)}$ & ${here(3.1)[1]}$ \\\\")
+tab.append(f"3.5 & \\cite{{BlandEtAl2005}} & -- & ${here(3.5)[0]}$ & ${with_error(P_[3.5]['published_lo'], P_[3.5]['published_unc'].strip('+-±'))}$ & ${here(3.5)[1]}$ \\\\"); mac("tabpublished", "%\n" + "\n".join(tab))
 ours = [(d, float(r["Delta"])) for d, r in one]
 E = [(float(r["D"]), float(r["Delta"])) for r in rows("hp/data/published_table3_eegj.csv")]; mac("Neegj", sum(d < 4 for d, _ in E)); mac("EEGJlow", next(r["D"] for r in rows("hp/data/published_lowD_table.csv") if "EEGJ" in r["source"] and r["quantity"] == "Delta"))
 law = lambda d: 3.88 * (d - 3) ** 0.15; mac("LawAtLowest", f"{law(one[0][0]):.2f}"); mac("LawAtTurn", f"{law(xm):.2f}")
@@ -80,7 +89,7 @@ L = [t for t in R if t[2] == 192 and t[0] < 7.3e-6]; mac("RiseFrom", f"{L[-1][1]
 # the modes of solutions 2 and 3
 M2 = sorted({round(float(r["lambda"]), 3) for r in rows("solver/rt/data/rt_modes.csv") if r["solution"] == "2" and r["kind"] == "physical" and r["D"].startswith("4.13")}); assert len(M2) == 3, M2
 M3 = sorted({round(float(r["lambda"]), 3) for r in rows("solver/rt/data/rt_modes.csv") if r["solution"] == "3" and r["kind"] == "physical" and float(r["D"]) == 4}); assert len(M3) == 5, M3
-mac("RatesTwo", ", ".join(f"{v:.3f}" for v in M2)); mac("RatesThree", ", ".join(f"{v:.3f}" for v in M3))
+listed = lambda V: "$" + "$, $".join(f"{x:.3f}" for x in V[:-1]) + f"$ and ${V[-1]:.3f}$"; mac("RatesTwo", listed(M2)); mac("RatesThree", listed(M3))
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
 if "--check" in sys.argv: sys.exit(print("values.tex is current") if (sys.stdin.read() if "-" in sys.argv else f.read_text(encoding="utf-8")) == text else "values.tex is not what the files give")
 f.write_text(text, encoding="utf-8"); print(text)
