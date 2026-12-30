@@ -1,0 +1,451 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="614" viewBox="0 0 760 614" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="760" height="614" fill="#fcfcfb"/>
+<text x="16.0" y="22.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">gamma of solution 1 from infinite D</text>
+<text x="16.0" y="44.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">gamma = 1/lambda against D</text>
+<text x="16.0" y="60.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">line: the derived series, resummed; markers: stored solves, highest M at each D</text>
+<line x1="104.4" y1="90.0" x2="104.4" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="104.4" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="151.1" y1="90.0" x2="151.1" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="151.1" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="197.8" y1="90.0" x2="197.8" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="197.8" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="259.6" y1="90.0" x2="259.6" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="259.6" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="306.3" y1="90.0" x2="306.3" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="306.3" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="353.0" y1="90.0" x2="353.0" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="353.0" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<line x1="414.7" y1="90.0" x2="414.7" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="414.7" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="461.4" y1="90.0" x2="461.4" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="461.4" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="508.1" y1="90.0" x2="508.1" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="508.1" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
+<line x1="569.9" y1="90.0" x2="569.9" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="569.9" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
+<line x1="616.6" y1="90.0" x2="616.6" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="616.6" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
+<line x1="663.3" y1="90.0" x2="663.3" y2="280.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="663.3" y="295.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
+<line x1="70.0" y1="259.8" x2="710.0" y2="259.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="263.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="70.0" y1="219.4" x2="710.0" y2="219.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="223.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="70.0" y1="178.9" x2="710.0" y2="178.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="182.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.3</text>
+<line x1="70.0" y1="138.5" x2="710.0" y2="138.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="142.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="70.0" y1="98.1" x2="710.0" y2="98.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="102.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="70.0" y1="280.0" x2="710.0" y2="280.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="90.0" x2="70.0" y2="280.0" stroke="#52514e" stroke-width="1"/>
+<text x="390.0" y="314.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="32.9" y="185.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.9 185.0)">gamma = 1/lambda</text>
+<polyline points="70.1,257.8 70.1,257.5 70.2,257.0 70.2,257.0 70.2,256.7 70.2,256.4 70.2,256.3 70.2,256.2 70.2,255.3 70.2,255.2 70.2,255.1 70.2,255.0 70.2,254.8 70.2,254.8 70.2,254.8 70.2,254.7 70.2,254.7 70.2,254.7 70.2,254.7 70.2,254.6 70.2,254.4 70.2,254.4 70.2,254.2 70.2,254.0 70.2,253.8 70.2,253.8 70.2,253.7 70.2,253.7 70.2,253.7 70.2,253.7 70.2,253.6 70.2,253.6 70.3,250.7 70.4,247.6 70.5,246.5 70.5,245.4 70.6,244.3 70.6,243.3 70.7,242.4 70.8,240.1 70.9,237.9 70.9,236.9 71.0,236.7 71.0,236.2 72.8,213.3 73.3,208.3 76.4,186.7 77.4,181.6 78.4,177.2 78.9,175.2 79.4,173.3 79.9,171.6 80.4,169.9 82.3,164.0 84.1,159.3 89.4,149.0 93.5,143.3 97.3,139.1 101.0,135.8 104.4,133.2 107.7,131.0 110.8,129.2 113.8,127.7 116.7,126.4 119.5,125.2 122.1,124.1 124.6,123.2 127.1,122.3 129.5,121.6 131.7,120.9 132.3,120.7 134.0,120.2 135.1,119.9 136.1,119.6 136.6,119.5 137.2,119.3 137.8,119.2 138.2,119.1 144.0,117.6 151.1,116.0 157.5,114.8 163.4,113.7 168.8,112.8 173.8,112.0 178.4,111.3 185.9,110.2 187.0,110.1 191.4,109.5 194.4,109.1 198.0,108.7 201.2,108.3 205.2,107.9 207.4,107.6 210.3,107.3 213.1,107.0 215.7,106.8 218.2,106.5 220.6,106.3 223.0,106.0 225.3,105.8 227.4,105.6 229.5,105.5 231.6,105.3 233.7,105.1 235.6,104.9 237.6,104.8 239.4,104.6 241.1,104.5 242.8,104.4 244.6,104.2 246.3,104.1 247.9,104.0 249.6,103.9 251.1,103.8 252.6,103.7 254.0,103.6 255.4,103.5 256.8,103.4 258.2,103.3 259.6,103.2 260.9,103.1 262.3,103.0 264.5,102.9 264.8,102.9 266.0,102.8 267.2,102.7 268.4,102.7 269.6,102.6 270.8,102.5 271.6,102.5 271.6,102.5 271.6,102.5 271.7,102.5 271.9,102.5 272.9,102.4 272.9,102.4 272.9,102.4 272.9,102.4 272.9,102.4 272.9,102.4 273.0,102.4 273.0,102.4 273.0,102.4 273.0,102.4 286.0,101.7 292.9,101.4 299.2,101.1 304.9,100.9 310.2,100.7 315.1,100.5 319.7,100.4 326.0,100.2 331.8,100.0 337.1,99.9 341.6,99.8 347.4,99.7 353.0,99.5 357.9,99.4 368.0,99.3 380.3,99.1 392.6,98.9 404.9,98.8 417.2,98.7 429.4,98.6 441.8,98.5 454.0,98.4 461.4,98.4 478.6,98.3 490.9,98.3 508.1,98.2 515.5,98.2 531.5,98.2 540.1,98.2 554.8,98.2 564.7,98.2 601.6,98.1 616.6,98.1 663.3,98.1 695.0,98.1" fill="none" stroke="#2a78d6" stroke-width="1.5"/>
+<g><circle cx="70.1" cy="258.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00622, stored gamma 0.103409977916</title></g>
+<g><circle cx="70.1" cy="258.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00647, stored gamma 0.10405746552</title></g>
+<g><circle cx="70.2" cy="257.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00697, stored gamma 0.105315888382</title></g>
+<g><circle cx="70.2" cy="257.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00703, stored gamma 0.105469972431</title></g>
+<g><circle cx="70.2" cy="257.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00734, stored gamma 0.106230334158</title></g>
+<g><circle cx="70.2" cy="257.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00759, stored gamma 0.106827072162</title></g>
+<g><circle cx="70.2" cy="256.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00772, stored gamma 0.107121768856</title></g>
+<g><circle cx="70.2" cy="256.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00784, stored gamma 0.107414098149</title></g>
+<g><circle cx="70.2" cy="255.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00884, stored gamma 0.109676261874</title></g>
+<g><circle cx="70.2" cy="255.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.009, stored gamma 0.110017509935</title></g>
+<g><circle cx="70.2" cy="255.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00916, stored gamma 0.110353639606</title></g>
+<g><circle cx="70.2" cy="255.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00928, stored gamma 0.110624436408</title></g>
+<g><circle cx="70.2" cy="255.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00944, stored gamma 0.110957683381</title></g>
+<g><circle cx="70.2" cy="255.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0095, stored gamma 0.111090217353</title></g>
+<g><circle cx="70.2" cy="255.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00953, stored gamma 0.111156322743</title></g>
+<g><circle cx="70.2" cy="255.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00956, stored gamma 0.111222321155</title></g>
+<g><circle cx="70.2" cy="255.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00959, stored gamma 0.111288213147</title></g>
+<g><circle cx="70.2" cy="255.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00963, stored gamma 0.111353999273</title></g>
+<g><circle cx="70.2" cy="255.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00966, stored gamma 0.111419680082</title></g>
+<g><circle cx="70.2" cy="255.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00975, stored gamma 0.11161609596</title></g>
+<g><circle cx="70.2" cy="255.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00991, stored gamma 0.111941398074</title></g>
+<g><circle cx="70.2" cy="254.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01, stored gamma 0.112135366024</title></g>
+<g><circle cx="70.2" cy="254.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01025, stored gamma 0.112648270793</title></g>
+<g><circle cx="70.2" cy="254.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0105, stored gamma 0.113155032821</title></g>
+<g><circle cx="70.2" cy="254.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01075, stored gamma 0.113655865492</title></g>
+<g><circle cx="70.2" cy="254.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01078, stored gamma 0.113718063073</title></g>
+<g><circle cx="70.2" cy="254.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01081, stored gamma 0.113780171665</title></g>
+<g><circle cx="70.2" cy="254.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01084, stored gamma 0.113842191668</title></g>
+<g><circle cx="70.2" cy="254.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01087, stored gamma 0.113904123476</title></g>
+<g><circle cx="70.2" cy="254.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01091, stored gamma 0.113965967483</title></g>
+<g><circle cx="70.2" cy="254.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01094, stored gamma 0.114027724078</title></g>
+<g><circle cx="70.2" cy="254.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.011, stored gamma 0.114150996208</title></g>
+<g><circle cx="70.3" cy="251.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.015, stored gamma 0.121426190265</title></g>
+<g><circle cx="70.4" cy="248.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.02, stored gamma 0.129275296618</title></g>
+<g><circle cx="70.5" cy="246.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.022, stored gamma 0.132137174265</title></g>
+<g><circle cx="70.5" cy="245.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024, stored gamma 0.134872182673</title></g>
+<g><circle cx="70.6" cy="244.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026, stored gamma 0.137495446721</title></g>
+<g><circle cx="70.6" cy="243.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028, stored gamma 0.140019239903</title></g>
+<g><circle cx="70.7" cy="242.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03, stored gamma 0.142453672719</title></g>
+<g><circle cx="70.8" cy="240.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035, stored gamma 0.148201139752</title></g>
+<g><circle cx="70.9" cy="238.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04, stored gamma 0.153540875047</title></g>
+<g><circle cx="70.9" cy="237.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425, stored gamma 0.156080764627</title></g>
+<g><circle cx="71.0" cy="236.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043, stored gamma 0.156579287227</title></g>
+<g><circle cx="71.0" cy="236.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04438, stored gamma 0.157934740123</title></g>
+<g><circle cx="72.8" cy="213.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.125, stored gamma 0.214820766033</title></g>
+<g><circle cx="73.3" cy="208.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.15, stored gamma 0.227387147191</title></g>
+<g><circle cx="76.4" cy="186.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.3, stored gamma 0.280712192936</title></g>
+<g><circle cx="77.4" cy="181.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.35, stored gamma 0.293302767618</title></g>
+<g><circle cx="78.4" cy="177.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.4, stored gamma 0.304246813911</title></g>
+<g><circle cx="78.9" cy="175.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.425, stored gamma 0.309204285566</title></g>
+<g><circle cx="79.4" cy="173.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.45, stored gamma 0.313862249745</title></g>
+<g><circle cx="79.9" cy="171.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.475, stored gamma 0.318248036249</title></g>
+<g><circle cx="80.4" cy="169.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, stored gamma 0.322385582756</title></g>
+<g><circle cx="82.3" cy="164.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.6, stored gamma 0.336840984211</title></g>
+<g><circle cx="84.1" cy="159.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.7, stored gamma 0.348650189633</title></g>
+<g><circle cx="89.4" cy="149.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4, stored gamma 0.373960715981</title></g>
+<g><circle cx="93.5" cy="143.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.25, stored gamma 0.388073782036</title></g>
+<g><circle cx="97.3" cy="139.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.5, stored gamma 0.39853854021</title></g>
+<g><circle cx="101.0" cy="135.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.75, stored gamma 0.406640977241</title></g>
+<g><circle cx="104.4" cy="133.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5, stored gamma 0.413126936067</title></g>
+<g><circle cx="107.7" cy="131.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5.25, stored gamma 0.418458009647</title></g>
+<g><circle cx="110.8" cy="129.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5.5, stored gamma 0.422934691796</title></g>
+<g><circle cx="113.8" cy="127.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5.75, stored gamma 0.426760821138</title></g>
+<g><circle cx="116.7" cy="126.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 6, stored gamma 0.430079481226</title></g>
+<g><circle cx="119.5" cy="125.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 6.25, stored gamma 0.432994055599</title></g>
+<g><circle cx="122.1" cy="124.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 6.5, stored gamma 0.435581118132</title></g>
+<g><circle cx="124.6" cy="123.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 6.75, stored gamma 0.437898617815</title></g>
+<g><circle cx="127.1" cy="122.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 7, stored gamma 0.439991241702</title></g>
+<g><circle cx="129.5" cy="121.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 7.25, stored gamma 0.441894026666</title></g>
+<g><circle cx="131.7" cy="120.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 7.5, stored gamma 0.443634851354</title></g>
+<g><circle cx="132.3" cy="120.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 7.55926, stored gamma 0.444026334919</title></g>
+<g><circle cx="134.0" cy="120.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 7.75, stored gamma 0.445236192868</title></g>
+<g><circle cx="135.1" cy="119.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 7.87793, stored gamma 0.446007755475</title></g>
+<g><circle cx="136.1" cy="119.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8, stored gamma 0.446716389179</title></g>
+<g><circle cx="136.6" cy="119.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8.05937, stored gamma 0.447051847695</title></g>
+<g><circle cx="137.2" cy="119.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8.1375, stored gamma 0.447484447789</title></g>
+<g><circle cx="137.8" cy="119.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8.2, stored gamma 0.447823573195</title></g>
+<g><circle cx="138.2" cy="119.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8.25, stored gamma 0.448090562177</title></g>
+<g><circle cx="144.0" cy="117.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 9, stored gamma 0.451693179319</title></g>
+<g><circle cx="151.1" cy="116.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 10, stored gamma 0.455587937504</title></g>
+<g><circle cx="157.5" cy="114.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 11, stored gamma 0.458755798452</title></g>
+<g><circle cx="163.4" cy="113.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 12, stored gamma 0.46140558914</title></g>
+<g><circle cx="168.8" cy="112.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 13, stored gamma 0.463669367562</title></g>
+<g><circle cx="173.8" cy="112.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 14, stored gamma 0.465635448714</title></g>
+<g><circle cx="178.4" cy="111.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 15, stored gamma 0.467365568935</title></g>
+<g><circle cx="185.9" cy="110.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 16.76, stored gamma 0.469966983568</title></g>
+<g><circle cx="187.0" cy="110.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 17.018, stored gamma 0.470309125333</title></g>
+<g><circle cx="191.4" cy="109.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 18.1752, stored gamma 0.471740983905</title></g>
+<g><circle cx="194.4" cy="109.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 19.0192, stored gamma 0.472691523292</title></g>
+<g><circle cx="198.0" cy="108.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20.0437, stored gamma 0.473754065146</title></g>
+<g><circle cx="201.2" cy="108.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 21.0297, stored gamma 0.474694202427</title></g>
+<g><circle cx="205.2" cy="107.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 22.3032, stored gamma 0.475804953126</title></g>
+<g><circle cx="207.4" cy="107.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 23.0433, stored gamma 0.476403145508</title></g>
+<g><circle cx="210.3" cy="107.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 24.0797, stored gamma 0.477189229317</title></g>
+<g><circle cx="213.1" cy="107.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 25.0797, stored gamma 0.477896207626</title></g>
+<g><circle cx="215.7" cy="106.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 26.0797, stored gamma 0.478557913634</title></g>
+<g><circle cx="218.2" cy="106.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 27.0422, stored gamma 0.479156198338</title></g>
+<g><circle cx="220.6" cy="106.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 28.0595, stored gamma 0.479751360585</title></g>
+<g><circle cx="223.0" cy="106.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 29.0518, stored gamma 0.480298292639</title></g>
+<g><circle cx="225.3" cy="105.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 30.0688, stored gamma 0.480827553336</title></g>
+<g><circle cx="227.4" cy="105.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 31.034, stored gamma 0.481302991881</title></g>
+<g><circle cx="229.5" cy="105.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 32.0213, stored gamma 0.481764496142</title></g>
+<g><circle cx="231.6" cy="105.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 33.0327, stored gamma 0.482213271706</title></g>
+<g><circle cx="233.7" cy="105.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 34.0521, stored gamma 0.482642927071</title></g>
+<g><circle cx="235.6" cy="104.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 35.0248, stored gamma 0.483033245685</title></g>
+<g><circle cx="237.6" cy="104.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 36.0732, stored gamma 0.483434142651</title></g>
+<g><circle cx="239.4" cy="104.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 37.0829, stored gamma 0.483802122233</title></g>
+<g><circle cx="241.1" cy="104.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 38.0204, stored gamma 0.484129000859</title></g>
+<g><circle cx="242.8" cy="104.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 39.0019, stored gamma 0.484456945003</title></g>
+<g><circle cx="244.6" cy="104.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 40.0201, stored gamma 0.484782748867</title></g>
+<g><circle cx="246.3" cy="104.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 41.089, stored gamma 0.485110009241</title></g>
+<g><circle cx="247.9" cy="104.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 42.0439, stored gamma 0.485390403089</title></g>
+<g><circle cx="249.6" cy="103.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 43.1353, stored gamma 0.485697883964</title></g>
+<g><circle cx="251.1" cy="103.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 44.0903, stored gamma 0.485956259291</title></g>
+<g><circle cx="252.6" cy="103.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 45.0507, stored gamma 0.486206655073</title></g>
+<g><circle cx="254.0" cy="103.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 46.0011, stored gamma 0.486445617079</title></g>
+<g><circle cx="255.4" cy="103.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 47.0082, stored gamma 0.486689771838</title></g>
+<g><circle cx="256.8" cy="103.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 48.0153, stored gamma 0.48692511488</title></g>
+<g><circle cx="258.2" cy="103.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 49.0224, stored gamma 0.487152124439</title></g>
+<g><circle cx="259.6" cy="103.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 50.0075, stored gamma 0.487366543805</title></g>
+<g><circle cx="260.9" cy="103.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 51.027, stored gamma 0.487580917427</title></g>
+<g><circle cx="262.3" cy="103.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 52.0414, stored gamma 0.487786986375</title></g>
+<g><circle cx="264.5" cy="102.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 53.7914, stored gamma 0.488126620232</title></g>
+<g><circle cx="264.8" cy="102.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 54.0414, stored gamma 0.488173579376</title></g>
+<g><circle cx="266.0" cy="102.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 55.0351, stored gamma 0.488356571439</title></g>
+<g><circle cx="267.2" cy="102.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 56.0117, stored gamma 0.488530884927</title></g>
+<g><circle cx="268.4" cy="102.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 57.0333, stored gamma 0.488707653402</title></g>
+<g><circle cx="269.6" cy="102.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 58.006, stored gamma 0.488870911992</title></g>
+<g><circle cx="270.8" cy="102.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 59.025, stored gamma 0.489036888754</title></g>
+<g><circle cx="271.6" cy="102.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 59.7676, stored gamma 0.489154710573</title></g>
+<g><circle cx="271.6" cy="102.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 59.7858, stored gamma 0.489157577329</title></g>
+<g><circle cx="271.6" cy="102.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 59.8041, stored gamma 0.489160442551</title></g>
+<g><circle cx="271.7" cy="102.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 59.8221, stored gamma 0.489163263775</title></g>
+<g><circle cx="271.9" cy="102.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 60.002, stored gamma 0.489191369969</title></g>
+<g><circle cx="272.9" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9609, stored gamma 0.489338783109</title></g>
+<g><circle cx="272.9" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9618, stored gamma 0.489338913177</title></g>
+<g><circle cx="272.9" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9641, stored gamma 0.489339270622</title></g>
+<g><circle cx="272.9" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9656, stored gamma 0.489339497991</title></g>
+<g><circle cx="272.9" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9671, stored gamma 0.48933972535</title></g>
+<g><circle cx="272.9" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9686, stored gamma 0.4893399527</title></g>
+<g><circle cx="273.0" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 61.0211, stored gamma 0.489347900273</title></g>
+<g><circle cx="273.0" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 61.0225, stored gamma 0.489348111683</title></g>
+<g><circle cx="273.0" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 61.0243, stored gamma 0.489348375896</title></g>
+<g><circle cx="273.0" cy="102.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 61.0264, stored gamma 0.489348706218</title></g>
+<g><circle cx="286.0" cy="101.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 74, stored gamma 0.491003641149</title></g>
+<g><circle cx="292.9" cy="101.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 82, stored gamma 0.491788585099</title></g>
+<g><circle cx="299.2" cy="101.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 90, stored gamma 0.492446823802</title></g>
+<g><circle cx="304.9" cy="100.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 98, stored gamma 0.493006892426</title></g>
+<g><circle cx="310.2" cy="100.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 106, stored gamma 0.493489318627</title></g>
+<g><circle cx="315.1" cy="100.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 114, stored gamma 0.493909258319</title></g>
+<g><circle cx="319.7" cy="100.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 122, stored gamma 0.494278150918</title></g>
+<g><circle cx="326.0" cy="100.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 134, stored gamma 0.494754486796</title></g>
+<g><circle cx="331.8" cy="100.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 146, stored gamma 0.495157451139</title></g>
+<g><circle cx="337.1" cy="99.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 158, stored gamma 0.49550281464</title></g>
+<g><circle cx="341.6" cy="99.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 169, stored gamma 0.495778713322</title></g>
+<g><circle cx="347.4" cy="99.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 184, stored gamma 0.496104527062</title></g>
+<g><circle cx="353.0" cy="99.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 200, stored gamma 0.496400783887</title></g>
+<g><circle cx="357.9" cy="99.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 215, stored gamma 0.496640285585</title></g>
+<g><circle cx="368.0" cy="99.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 250, stored gamma 0.497091748584</title></g>
+<g><circle cx="380.3" cy="99.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 300, stored gamma 0.49756003</title></g>
+<g><circle cx="392.6" cy="98.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 360, stored gamma 0.497955082533</title></g>
+<g><circle cx="404.9" cy="98.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 432, stored gamma 0.4982877209</title></g>
+<g><circle cx="417.2" cy="98.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 519, stored gamma 0.498568971778</title></g>
+<g><circle cx="429.4" cy="98.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 622, stored gamma 0.498801936893</title></g>
+<g><circle cx="441.8" cy="98.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 747, stored gamma 0.498999579243</title></g>
+<g><circle cx="454.0" cy="98.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 896, stored gamma 0.499163972646</title></g>
+<g><circle cx="461.4" cy="98.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 1000, stored gamma 0.499249993988</title></g>
+<g><circle cx="478.6" cy="98.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 1291, stored gamma 0.499417651117</title></g>
+<g><circle cx="490.9" cy="98.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 1549, stored gamma 0.499513975614</title></g>
+<g><circle cx="508.1" cy="98.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 2000, stored gamma 0.499622985319</title></g>
+<g><circle cx="515.5" cy="98.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 2231, stored gamma 0.499661833542</title></g>
+<g><circle cx="531.5" cy="98.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 2828, stored gamma 0.499732949539</title></g>
+<g><circle cx="540.1" cy="98.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3214, stored gamma 0.499764914531</title></g>
+<g><circle cx="554.8" cy="98.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4000, stored gamma 0.499810984105</title></g>
+<g><circle cx="564.7" cy="98.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4628, stored gamma 0.499836572864</title></g>
+<g><circle cx="601.6" cy="98.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8000, stored gamma 0.499905364201</title></g>
+<g><circle cx="616.6" cy="98.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 10000, stored gamma 0.499924270858</title></g>
+<g><circle cx="663.3" cy="98.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000, stored gamma 0.499962114904</title></g>
+<g><circle cx="695.0" cy="98.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 32000, stored gamma 0.499976316999</title></g>
+<text x="710.0" y="84.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">stored</text>
+<circle cx="661.7" cy="80" r="4.5" fill="#eb6834"/>
+<text x="645.7" y="84.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">derived</text>
+<circle cx="591.1" cy="80" r="4.5" fill="#2a78d6"/>
+<text x="16.0" y="340.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">miss of the derived line</text>
+<text x="16.0" y="356.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">relative difference from the stored gamma, at each stored point</text>
+<line x1="104.4" y1="386.0" x2="104.4" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="104.4" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="151.1" y1="386.0" x2="151.1" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="151.1" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="197.8" y1="386.0" x2="197.8" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="197.8" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="259.6" y1="386.0" x2="259.6" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="259.6" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="306.3" y1="386.0" x2="306.3" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="306.3" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="353.0" y1="386.0" x2="353.0" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="353.0" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<line x1="414.7" y1="386.0" x2="414.7" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="414.7" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="461.4" y1="386.0" x2="461.4" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="461.4" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="508.1" y1="386.0" x2="508.1" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="508.1" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
+<line x1="569.9" y1="386.0" x2="569.9" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="569.9" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
+<line x1="616.6" y1="386.0" x2="616.6" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="616.6" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
+<line x1="663.3" y1="386.0" x2="663.3" y2="546.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="663.3" y="561.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
+<line x1="70.0" y1="538.4" x2="710.0" y2="538.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="542.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-20</text>
+<line x1="70.0" y1="500.3" x2="710.0" y2="500.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="504.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-15</text>
+<line x1="70.0" y1="462.2" x2="710.0" y2="462.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="466.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-10</text>
+<line x1="70.0" y1="424.1" x2="710.0" y2="424.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="428.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-5</text>
+<line x1="70.0" y1="386.0" x2="710.0" y2="386.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="390.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="546.0" x2="710.0" y2="546.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="386.0" x2="70.0" y2="546.0" stroke="#52514e" stroke-width="1"/>
+<text x="390.0" y="580.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="32.9" y="466.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.9 466.0)">log10 of the relative miss</text>
+<g><circle cx="70.1" cy="399.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00622, miss 1.53e-02</title></g>
+<g><circle cx="70.1" cy="399.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00647, miss 1.50e-02</title></g>
+<g><circle cx="70.2" cy="400.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00697, miss 1.43e-02</title></g>
+<g><circle cx="70.2" cy="400.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00703, miss 1.42e-02</title></g>
+<g><circle cx="70.2" cy="400.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00734, miss 1.38e-02</title></g>
+<g><circle cx="70.2" cy="400.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00759, miss 1.35e-02</title></g>
+<g><circle cx="70.2" cy="400.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00772, miss 1.34e-02</title></g>
+<g><circle cx="70.2" cy="400.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00784, miss 1.32e-02</title></g>
+<g><circle cx="70.2" cy="400.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00884, miss 1.22e-02</title></g>
+<g><circle cx="70.2" cy="400.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.009, miss 1.21e-02</title></g>
+<g><circle cx="70.2" cy="400.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00916, miss 1.20e-02</title></g>
+<g><circle cx="70.2" cy="400.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00928, miss 1.18e-02</title></g>
+<g><circle cx="70.2" cy="400.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00944, miss 1.17e-02</title></g>
+<g><circle cx="70.2" cy="400.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0095, miss 1.16e-02</title></g>
+<g><circle cx="70.2" cy="400.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00953, miss 1.16e-02</title></g>
+<g><circle cx="70.2" cy="400.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00956, miss 1.16e-02</title></g>
+<g><circle cx="70.2" cy="400.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00959, miss 1.16e-02</title></g>
+<g><circle cx="70.2" cy="400.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00963, miss 1.15e-02</title></g>
+<g><circle cx="70.2" cy="400.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00966, miss 1.15e-02</title></g>
+<g><circle cx="70.2" cy="400.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00975, miss 1.14e-02</title></g>
+<g><circle cx="70.2" cy="400.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00991, miss 1.13e-02</title></g>
+<g><circle cx="70.2" cy="400.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01, miss 1.12e-02</title></g>
+<g><circle cx="70.2" cy="400.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01025, miss 1.10e-02</title></g>
+<g><circle cx="70.2" cy="401.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0105, miss 1.09e-02</title></g>
+<g><circle cx="70.2" cy="401.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01075, miss 1.07e-02</title></g>
+<g><circle cx="70.2" cy="401.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01078, miss 1.06e-02</title></g>
+<g><circle cx="70.2" cy="401.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01081, miss 1.06e-02</title></g>
+<g><circle cx="70.2" cy="401.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01084, miss 1.06e-02</title></g>
+<g><circle cx="70.2" cy="401.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01087, miss 1.06e-02</title></g>
+<g><circle cx="70.2" cy="401.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01091, miss 1.06e-02</title></g>
+<g><circle cx="70.2" cy="401.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01094, miss 1.05e-02</title></g>
+<g><circle cx="70.2" cy="401.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.011, miss 1.05e-02</title></g>
+<g><circle cx="70.3" cy="401.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.015, miss 8.28e-03</title></g>
+<g><circle cx="70.4" cy="402.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.02, miss 6.48e-03</title></g>
+<g><circle cx="70.5" cy="403.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.022, miss 5.94e-03</title></g>
+<g><circle cx="70.5" cy="403.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024, miss 5.48e-03</title></g>
+<g><circle cx="70.6" cy="403.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026, miss 5.07e-03</title></g>
+<g><circle cx="70.6" cy="403.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028, miss 4.70e-03</title></g>
+<g><circle cx="70.7" cy="404.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03, miss 4.38e-03</title></g>
+<g><circle cx="70.8" cy="404.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035, miss 3.71e-03</title></g>
+<g><circle cx="70.9" cy="405.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04, miss 3.19e-03</title></g>
+<g><circle cx="70.9" cy="405.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425, miss 2.97e-03</title></g>
+<g><circle cx="71.0" cy="405.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043, miss 2.93e-03</title></g>
+<g><circle cx="71.0" cy="405.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04438, miss 2.82e-03</title></g>
+<g><circle cx="72.8" cy="410.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.125, miss 5.76e-04</title></g>
+<g><circle cx="73.3" cy="411.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.15, miss 3.99e-04</title></g>
+<g><circle cx="76.4" cy="418.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.3, miss 6.20e-05</title></g>
+<g><circle cx="77.4" cy="419.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.35, miss 3.52e-05</title></g>
+<g><circle cx="78.4" cy="421.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.4, miss 2.07e-05</title></g>
+<g><circle cx="78.9" cy="422.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.425, miss 1.60e-05</title></g>
+<g><circle cx="79.4" cy="423.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.45, miss 1.25e-05</title></g>
+<g><circle cx="79.9" cy="424.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.475, miss 9.77e-06</title></g>
+<g><circle cx="80.4" cy="425.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, miss 7.69e-06</title></g>
+<g><circle cx="82.3" cy="428.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.6, miss 3.08e-06</title></g>
+<g><circle cx="84.1" cy="430.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.7, miss 1.31e-06</title></g>
+<g><circle cx="89.4" cy="438.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, miss 1.22e-07</title></g>
+<g><circle cx="93.5" cy="438.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4.25, miss 1.21e-07</title></g>
+<g><circle cx="97.3" cy="444.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4.5, miss 2.43e-08</title></g>
+<g><circle cx="101.0" cy="451.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4.75, miss 2.25e-09</title></g>
+<g><circle cx="104.4" cy="458.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5, miss 2.81e-10</title></g>
+<g><circle cx="107.7" cy="464.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5.25, miss 5.22e-11</title></g>
+<g><circle cx="110.8" cy="469.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5.5, miss 1.06e-11</title></g>
+<g><circle cx="113.8" cy="471.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5.75, miss 6.29e-12</title></g>
+<g><circle cx="116.7" cy="473.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6, miss 3.37e-12</title></g>
+<g><circle cx="119.5" cy="476.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6.25, miss 1.52e-12</title></g>
+<g><circle cx="122.1" cy="478.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6.5, miss 6.41e-13</title></g>
+<g><circle cx="124.6" cy="481.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6.75, miss 2.63e-13</title></g>
+<g><circle cx="127.1" cy="484.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 7, miss 1.08e-13</title></g>
+<g><circle cx="129.5" cy="487.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 7.25, miss 4.40e-14</title></g>
+<g><circle cx="131.7" cy="490.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 7.5, miss 1.81e-14</title></g>
+<g><circle cx="132.3" cy="491.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 7.55926, miss 1.45e-14</title></g>
+<g><circle cx="134.0" cy="493.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 7.75, miss 7.57e-15</title></g>
+<g><circle cx="135.1" cy="495.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 7.87793, miss 4.74e-15</title></g>
+<g><circle cx="136.1" cy="496.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8, miss 3.12e-15</title></g>
+<g><circle cx="136.6" cy="497.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8.05937, miss 2.64e-15</title></g>
+<g><circle cx="137.2" cy="498.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8.1375, miss 1.87e-15</title></g>
+<g><circle cx="137.8" cy="498.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8.2, miss 1.62e-15</title></g>
+<g><circle cx="138.2" cy="499.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8.25, miss 1.40e-15</title></g>
+<g><circle cx="144.0" cy="506.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 9, miss 1.73e-16</title></g>
+<g><circle cx="151.1" cy="513.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10, miss 2.04e-17</title></g>
+<g><circle cx="157.5" cy="508.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 11, miss 9.05e-17</title></g>
+<g><circle cx="163.4" cy="510.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 12, miss 4.26e-17</title></g>
+<g><circle cx="168.8" cy="507.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 13, miss 1.31e-16</title></g>
+<g><circle cx="173.8" cy="526.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 14, miss 3.28e-19</title></g>
+<g><circle cx="178.4" cy="506.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 15, miss 1.38e-16</title></g>
+<g><circle cx="185.9" cy="510.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 16.76, miss 4.21e-17</title></g>
+<g><circle cx="187.0" cy="518.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 17.018, miss 4.23e-18</title></g>
+<g><circle cx="191.4" cy="509.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 18.1752, miss 7.04e-17</title></g>
+<g><circle cx="194.4" cy="511.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 19.0192, miss 3.45e-17</title></g>
+<g><circle cx="198.0" cy="507.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 20.0437, miss 1.28e-16</title></g>
+<g><circle cx="201.2" cy="509.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 21.0297, miss 7.13e-17</title></g>
+<g><circle cx="205.2" cy="511.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 22.3032, miss 3.04e-17</title></g>
+<g><circle cx="207.4" cy="509.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 23.0433, miss 5.64e-17</title></g>
+<g><circle cx="210.3" cy="509.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 24.0797, miss 5.41e-17</title></g>
+<g><circle cx="213.1" cy="506.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 25.0797, miss 1.55e-16</title></g>
+<g><circle cx="215.7" cy="507.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 26.0797, miss 1.22e-16</title></g>
+<g><circle cx="218.2" cy="505.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 27.0422, miss 1.90e-16</title></g>
+<g><circle cx="220.6" cy="506.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 28.0595, miss 1.52e-16</title></g>
+<g><circle cx="223.0" cy="507.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 29.0518, miss 1.04e-16</title></g>
+<g><circle cx="225.3" cy="508.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 30.0688, miss 8.68e-17</title></g>
+<g><circle cx="227.4" cy="506.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 31.034, miss 1.80e-16</title></g>
+<g><circle cx="229.5" cy="513.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 32.0213, miss 1.86e-17</title></g>
+<g><circle cx="231.6" cy="503.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 33.0327, miss 3.37e-16</title></g>
+<g><circle cx="233.7" cy="502.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 34.0521, miss 5.94e-16</title></g>
+<g><circle cx="235.6" cy="498.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 35.0248, miss 1.96e-15</title></g>
+<g><circle cx="237.6" cy="498.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 36.0732, miss 1.93e-15</title></g>
+<g><circle cx="239.4" cy="498.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 37.0829, miss 1.92e-15</title></g>
+<g><circle cx="241.1" cy="497.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 38.0204, miss 2.21e-15</title></g>
+<g><circle cx="242.8" cy="497.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 39.0019, miss 2.31e-15</title></g>
+<g><circle cx="244.6" cy="502.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 40.0201, miss 5.07e-16</title></g>
+<g><circle cx="246.3" cy="506.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 41.089, miss 1.59e-16</title></g>
+<g><circle cx="247.9" cy="502.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 42.0439, miss 5.41e-16</title></g>
+<g><circle cx="249.6" cy="501.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 43.1353, miss 6.21e-16</title></g>
+<g><circle cx="251.1" cy="501.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 44.0903, miss 6.79e-16</title></g>
+<g><circle cx="252.6" cy="502.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 45.0507, miss 5.28e-16</title></g>
+<g><circle cx="254.0" cy="502.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 46.0011, miss 5.08e-16</title></g>
+<g><circle cx="255.4" cy="503.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 47.0082, miss 3.58e-16</title></g>
+<g><circle cx="256.8" cy="504.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 48.0153, miss 2.79e-16</title></g>
+<g><circle cx="258.2" cy="505.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 49.0224, miss 2.27e-16</title></g>
+<g><circle cx="259.6" cy="507.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 50.0075, miss 1.24e-16</title></g>
+<g><circle cx="260.9" cy="505.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 51.027, miss 2.07e-16</title></g>
+<g><circle cx="262.3" cy="506.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 52.0414, miss 1.64e-16</title></g>
+<g><circle cx="264.5" cy="501.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 53.7914, miss 6.84e-16</title></g>
+<g><circle cx="264.8" cy="503.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 54.0414, miss 3.65e-16</title></g>
+<g><circle cx="266.0" cy="505.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 55.0351, miss 2.22e-16</title></g>
+<g><circle cx="267.2" cy="495.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 56.0117, miss 3.79e-15</title></g>
+<g><circle cx="268.4" cy="493.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 57.0333, miss 7.16e-15</title></g>
+<g><circle cx="269.6" cy="500.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 58.006, miss 1.04e-15</title></g>
+<g><circle cx="270.8" cy="489.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 59.025, miss 3.00e-14</title></g>
+<g><circle cx="271.6" cy="490.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 59.7676, miss 1.72e-14</title></g>
+<g><circle cx="271.6" cy="488.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 59.7858, miss 3.95e-14</title></g>
+<g><circle cx="271.6" cy="486.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 59.8041, miss 7.42e-14</title></g>
+<g><circle cx="271.7" cy="492.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 59.8221, miss 9.98e-15</title></g>
+<g><circle cx="271.9" cy="487.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 60.002, miss 5.48e-14</title></g>
+<g><circle cx="272.9" cy="485.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9609, miss 8.12e-14</title></g>
+<g><circle cx="272.9" cy="485.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9618, miss 9.83e-14</title></g>
+<g><circle cx="272.9" cy="484.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9641, miss 1.11e-13</title></g>
+<g><circle cx="272.9" cy="492.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9656, miss 1.15e-14</title></g>
+<g><circle cx="272.9" cy="489.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9671, miss 2.35e-14</title></g>
+<g><circle cx="272.9" cy="483.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 60.9686, miss 1.46e-13</title></g>
+<g><circle cx="273.0" cy="484.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 61.0211, miss 1.18e-13</title></g>
+<g><circle cx="273.0" cy="489.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 61.0225, miss 2.67e-14</title></g>
+<g><circle cx="273.0" cy="484.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 61.0243, miss 1.06e-13</title></g>
+<g><circle cx="273.0" cy="484.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 61.0264, miss 1.30e-13</title></g>
+<g><circle cx="286.0" cy="539.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 74, miss 7.97e-21</title></g>
+<g><circle cx="292.9" cy="537.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 82, miss 1.19e-20</title></g>
+<g><circle cx="299.2" cy="537.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 90, miss 1.35e-20</title></g>
+<g><circle cx="304.9" cy="537.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 98, miss 1.38e-20</title></g>
+<g><circle cx="310.2" cy="537.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 106, miss 1.35e-20</title></g>
+<g><circle cx="315.1" cy="537.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 114, miss 1.28e-20</title></g>
+<g><circle cx="319.7" cy="537.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 122, miss 1.19e-20</title></g>
+<g><circle cx="326.0" cy="538.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 134, miss 1.06e-20</title></g>
+<g><circle cx="331.8" cy="538.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 146, miss 9.32e-21</title></g>
+<g><circle cx="337.1" cy="539.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 158, miss 8.16e-21</title></g>
+<g><circle cx="341.6" cy="539.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 169, miss 7.21e-21</title></g>
+<g><circle cx="347.4" cy="540.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 184, miss 6.08e-21</title></g>
+<g><circle cx="353.0" cy="540.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 200, miss 5.11e-21</title></g>
+<g><circle cx="357.9" cy="541.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 215, miss 4.29e-21</title></g>
+<g><circle cx="368.0" cy="542.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 250, miss 2.91e-21</title></g>
+<g><circle cx="380.3" cy="544.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 300, miss 1.57e-21</title></g>
+<g><circle cx="392.6" cy="546.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 360, miss 1.00e-21</title></g>
+<g><circle cx="404.9" cy="546.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 432, miss 1.00e-21</title></g>
+<g><circle cx="417.2" cy="546.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 519, miss 1.00e-21</title></g>
+<g><circle cx="429.4" cy="545.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 622, miss 1.17e-21</title></g>
+<g><circle cx="441.8" cy="544.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 747, miss 1.50e-21</title></g>
+<g><circle cx="454.0" cy="544.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 896, miss 1.75e-21</title></g>
+<g><circle cx="461.4" cy="543.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 1000, miss 1.87e-21</title></g>
+<g><circle cx="478.6" cy="543.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 1291, miss 2.09e-21</title></g>
+<g><circle cx="490.9" cy="543.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 1549, miss 2.20e-21</title></g>
+<g><circle cx="508.1" cy="543.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 2000, miss 2.33e-21</title></g>
+<g><circle cx="515.5" cy="543.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 2231, miss 2.37e-21</title></g>
+<g><circle cx="531.5" cy="543.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 2828, miss 2.44e-21</title></g>
+<g><circle cx="540.1" cy="543.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3214, miss 2.47e-21</title></g>
+<g><circle cx="554.8" cy="542.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4000, miss 2.52e-21</title></g>
+<g><circle cx="564.7" cy="542.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4628, miss 2.54e-21</title></g>
+<g><circle cx="601.6" cy="542.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8000, miss 2.61e-21</title></g>
+<g><circle cx="616.6" cy="542.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000, miss 2.62e-21</title></g>
+<g><circle cx="663.3" cy="542.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 20000, miss 2.66e-21</title></g>
+<g><circle cx="695.0" cy="542.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 32000, miss 2.67e-21</title></g>
+<text x="78.0" y="540.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">points at -21 are at or below 1e-21</text>
+<text x="16.0" y="602.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">large_d_rates.py  ·  hp/data/gamma_all.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="744" y="602" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="498" viewBox="0 0 760 498" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#3366c9"]{fill:#3f72d4}[stroke="#3366c9"]{stroke:#3f72d4}[fill="#2490af"]{fill:#2490af}[stroke="#2490af"]{stroke:#2490af}[fill="#39ad69"]{fill:#33a969}[stroke="#39ad69"]{stroke:#33a969}[fill="#cfa311"]{fill:#a88e11}[stroke="#cfa311"]{stroke:#a88e11}[fill="#ec801e"]{fill:#d16f16}[stroke="#ec801e"]{stroke:#d16f16}[fill="#e95f3a"]{fill:#df5730}[stroke="#e95f3a"]{stroke:#df5730}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="760" height="498" fill="#fcfcfb"/>
+<text x="16.0" y="22.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">the pair that meets, from infinite D</text>
+<text x="16.0" y="44.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">squared swing of the lowest pair against k/(D - 2)</text>
+<text x="16.0" y="60.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">lines: derived curves; markers: stored rows; rings: where the derived curve crosses zero (solution k)</text>
+<line x1="70.0" y1="90.0" x2="70.0" y2="420.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="435.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="230.0" y1="90.0" x2="230.0" y2="420.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="230.0" y="435.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="390.0" y1="90.0" x2="390.0" y2="420.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="390.0" y="435.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="550.0" y1="90.0" x2="550.0" y2="420.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="550.0" y="435.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.15</text>
+<line x1="710.0" y1="90.0" x2="710.0" y2="420.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="710.0" y="435.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="70.0" y1="365.0" x2="710.0" y2="365.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="369.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="273.3" x2="710.0" y2="273.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="277.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="70.0" y1="181.7" x2="710.0" y2="181.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="185.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="70.0" y1="90.0" x2="710.0" y2="90.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="94.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
+<line x1="70.0" y1="420.0" x2="710.0" y2="420.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="90.0" x2="70.0" y2="420.0" stroke="#52514e" stroke-width="1"/>
+<text x="390.0" y="454.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">k / (D - 2), k the solution number</text>
+<text x="32.9" y="255.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.9 255.0)">squared swing (half-gap squared below zero)</text>
+<line x1="70.0" y1="365.0" x2="710.0" y2="365.0" stroke="#0b0b0b" stroke-width="1"/>
+<polyline points="82.8,128.3 95.6,148.4 108.4,167.0 121.2,184.1 134.0,200.0 146.8,214.8 159.6,228.5 172.4,241.3 185.2,253.2 198.0,264.2 210.8,274.5 223.6,284.1 236.4,293.0 249.2,301.2 262.0,308.7 274.8,315.6 287.6,321.9 300.4,327.7 313.2,332.9 326.0,337.6 338.8,341.8 351.6,345.7 364.4,349.2 377.2,352.4 390.0,355.3 402.8,358.0 415.6,360.5 428.4,362.8 441.2,365.0 454.0,367.0 466.8,368.9 479.6,370.7 492.4,372.3 505.2,373.9 518.0,375.5 530.8,376.9 543.6,378.3 556.4,379.6 569.2,380.8 582.0,382.0 594.8,383.2 607.6,384.3 620.4,385.3 633.2,386.3 646.0,387.3 658.8,388.2 671.6,389.1 684.4,390.0 697.2,390.8" fill="none" stroke="#4a3aa7" stroke-width="1.5"/>
+<polyline points="82.8,141.8 95.6,159.4 108.4,175.8 121.2,191.0 134.0,205.3 146.8,218.5 159.6,230.9 172.4,242.5 185.2,253.3 198.0,263.5 210.8,273.0 223.6,281.9 236.4,290.2 249.2,297.9 262.0,305.1 274.8,311.8 287.6,317.9 300.4,323.6 313.2,328.7 326.0,333.4 338.8,337.7 351.6,341.6 364.4,345.0 377.2,348.2 390.0,351.1 402.8,353.7 415.6,356.1 428.4,358.3 441.2,360.3 454.0,362.2 466.8,363.9 479.6,365.6 492.4,367.1 505.2,368.5 518.0,369.9 530.8,371.2 543.6,372.4 556.4,373.5 569.2,374.6 582.0,375.6 594.8,376.5 607.6,377.4 620.4,378.2 633.2,379.0 646.0,379.7 658.8,380.3 671.6,380.9 684.4,381.4 697.2,381.8" fill="none" stroke="#3366c9" stroke-width="1.5"/>
+<polyline points="82.8,150.0 95.6,166.3 108.4,181.4 121.2,195.6 134.0,208.8 146.8,221.2 159.6,232.8 172.4,243.7 185.2,253.9 198.0,263.5 210.8,272.5 223.6,280.9 236.4,288.9 249.2,296.3 262.0,303.2 274.8,309.7 287.6,315.8 300.4,321.4 313.2,326.6 326.0,331.3 338.8,335.7 351.6,339.6 364.4,343.2 377.2,346.4 390.0,349.3 402.8,351.9 415.6,354.3 428.4,356.4 441.2,358.4 454.0,360.2 466.8,361.9 479.6,363.5 492.4,364.9 505.2,366.3 518.0,367.6 530.8,368.8 543.6,369.9 556.4,371.0 569.2,372.0 582.0,372.9 594.8,373.8 607.6,374.7 620.4,375.4 633.2,376.2 646.0,376.9 658.8,377.6 671.6,378.2 684.4,378.7 697.2,379.2" fill="none" stroke="#2490af" stroke-width="1.5"/>
+<polyline points="82.8,155.6 95.6,171.0 108.4,185.3 121.2,198.8 134.0,211.4 146.8,223.2 159.6,234.2 172.4,244.6 185.2,254.4 198.0,263.6 210.8,272.3 223.6,280.4 236.4,288.1 249.2,295.3 262.0,302.1 274.8,308.4 287.6,314.4 300.4,320.0 313.2,325.1 326.0,329.9 338.8,334.3 351.6,338.4 364.4,342.0 377.2,345.4 390.0,348.3 402.8,351.0 415.6,353.4 428.4,355.6 441.2,357.6 454.0,359.4 466.8,361.0 479.6,362.6 492.4,364.0 505.2,365.3 518.0,366.5 530.8,367.6 543.6,368.7 556.4,369.7 569.2,370.7 582.0,371.6 594.8,372.5 607.6,373.3 620.4,374.0 633.2,374.8 646.0,375.4 658.8,376.1 671.6,376.7 684.4,377.3 697.2,377.8" fill="none" stroke="#39ad69" stroke-width="1.5"/>
+<polyline points="82.8,159.7 95.6,174.4 108.4,188.2 121.2,201.1 134.0,213.2 146.8,224.6 159.6,235.3 172.4,245.4 185.2,254.8 198.0,263.7 210.8,272.1 223.6,280.1 236.4,287.5 249.2,294.6 262.0,301.2 274.8,307.5 287.6,313.3 300.4,318.8 313.2,324.0 326.0,328.8 338.8,333.3 351.6,337.4 364.4,341.2 377.2,344.6 390.0,347.7 402.8,350.5 415.6,353.0 428.4,355.2 441.2,357.2 454.0,359.0 466.8,360.6 479.6,362.1 492.4,363.5 505.2,364.8 518.0,366.0 530.8,367.1 543.6,368.1 556.4,369.1 569.2,370.0 582.0,370.8 594.8,371.7 607.6,372.4 620.4,373.2 633.2,373.9 646.0,374.5 658.8,375.2 671.6,375.9 684.4,376.5 697.2,377.1" fill="none" stroke="#cfa311" stroke-width="1.5"/>
+<polyline points="82.8,162.8 95.6,177.0 108.4,190.4 121.2,202.9 134.0,214.7 146.8,225.7 159.6,236.1 172.4,245.9 185.2,255.2 198.0,263.9 210.8,272.1 223.6,279.8 236.4,287.1 249.2,294.0 262.0,300.5 274.8,306.7 287.6,312.5 300.4,317.9 313.2,323.1 326.0,327.9 338.8,332.4 351.6,336.6 364.4,340.5 377.2,344.0 390.0,347.2 402.8,350.1 415.6,352.7 428.4,355.0 441.2,357.1 454.0,358.9 466.8,360.6 479.6,362.1 492.4,363.5 505.2,364.7 518.0,365.9 530.8,367.0 543.6,368.1 556.4,369.0 569.2,370.0 582.0,370.8 594.8,371.7 607.6,372.5 620.4,373.3 633.2,374.0 646.0,374.8 658.8,375.5 671.6,376.1 684.4,376.8 697.2,377.4" fill="none" stroke="#ec801e" stroke-width="1.5"/>
+<g><circle cx="468.6" cy="369.1" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 18.058, stored squared swing -0.022503</title></g>
+<g><circle cx="416.4" cy="360.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 20.4744, stored squared swing +0.023802</title></g>
+<g><circle cx="363.6" cy="348.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 23.8003, stored squared swing +0.087550</title></g>
+<g><circle cx="311.4" cy="332.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 28.5071, stored squared swing +0.179062</title></g>
+<g><circle cx="261.5" cy="308.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 35.4278, stored squared swing +0.308740</title></g>
+<g><circle cx="497.0" cy="367.6" r="5.5" fill="#3366c9" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 24.4812, stored squared swing -0.014340</title></g>
+<g><circle cx="441.2" cy="360.3" r="5.5" fill="#3366c9" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 27.8642, stored squared swing +0.025730</title></g>
+<g><circle cx="384.5" cy="349.9" r="5.5" fill="#3366c9" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 32.5204, stored squared swing +0.082508</title></g>
+<g><circle cx="328.7" cy="334.4" r="5.5" fill="#3366c9" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 39.11, stored squared swing +0.167057</title></g>
+<g><circle cx="518.5" cy="367.6" r="5.5" fill="#2490af" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 30.5369, stored squared swing -0.014133</title></g>
+<g><circle cx="468.6" cy="362.2" r="5.5" fill="#2490af" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 34.116, stored squared swing +0.015544</title></g>
+<g><circle cx="416.4" cy="354.4" r="5.5" fill="#2490af" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 38.9488, stored squared swing +0.057660</title></g>
+<g><circle cx="363.6" cy="343.0" r="5.5" fill="#2490af" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 45.6005, stored squared swing +0.120209</title></g>
+<circle cx="441.5" cy="365.0" r="8" fill="none" stroke="#4a3aa7" stroke-width="2"/>
+<text x="441.5" y="389.0" font-size="10" fill="#4a3aa7" text-anchor="middle" font-weight="normal">2</text>
+<circle cx="475.1" cy="365.0" r="8" fill="none" stroke="#3366c9" stroke-width="2"/>
+<text x="475.1" y="401.0" font-size="10" fill="#3366c9" text-anchor="middle" font-weight="normal">3</text>
+<circle cx="493.0" cy="365.0" r="8" fill="none" stroke="#2490af" stroke-width="2"/>
+<text x="493.0" y="389.0" font-size="10" fill="#2490af" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="502.5" cy="365.0" r="8" fill="none" stroke="#39ad69" stroke-width="2"/>
+<text x="502.5" y="401.0" font-size="10" fill="#39ad69" text-anchor="middle" font-weight="normal">5</text>
+<circle cx="507.5" cy="365.0" r="8" fill="none" stroke="#cfa311" stroke-width="2"/>
+<text x="507.5" y="389.0" font-size="10" fill="#cfa311" text-anchor="middle" font-weight="normal">6</text>
+<circle cx="508.1" cy="365.0" r="8" fill="none" stroke="#ec801e" stroke-width="2"/>
+<text x="508.1" y="401.0" font-size="10" fill="#ec801e" text-anchor="middle" font-weight="normal">7</text>
+<text x="710.0" y="84.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">7</text>
+<circle cx="693.6" cy="80" r="4.5" fill="#ec801e"/>
+<text x="677.6" y="84.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">6</text>
+<circle cx="661.2" cy="80" r="4.5" fill="#cfa311"/>
+<text x="645.2" y="84.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">5</text>
+<circle cx="628.9" cy="80" r="4.5" fill="#39ad69"/>
+<text x="612.9" y="84.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">4</text>
+<circle cx="596.5" cy="80" r="4.5" fill="#2490af"/>
+<text x="580.5" y="84.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">3</text>
+<circle cx="564.1" cy="80" r="4.5" fill="#3366c9"/>
+<text x="548.1" y="84.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">2</text>
+<circle cx="531.7" cy="80" r="4.5" fill="#4a3aa7"/>
+<text x="16.0" y="486.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">large_d_rates.py  ·  solver/newmath/chain_finite_pairs.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="744" y="486" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
