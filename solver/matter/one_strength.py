@@ -156,7 +156,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
             if len(zs) > 1 and pk[-1] < .02:
                 why = "fade"
                 break
-            if n > 300000:
+            if n > cf.get("maxn", 150000):
                 why = "steps"
                 break
             sb = s + dt / 2 * s1
@@ -395,7 +395,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
             if len(zs) > 1 and pk[-1] < .02:
                 why = "fade"
                 break
-            if n > 300000:
+            if n > cf.get("maxn", 150000):
                 why = "steps"
                 break
             h2, h6 = dt / 2, dt / 6
@@ -507,7 +507,7 @@ def args(argv):
 
 def configure(kw):
     cfg = {}
-    for k in ("J", "end", "floor", "dd", "snap", "early", "drop"):
+    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn"):
         if k in kw:
             cfg[k] = int(kw[k])
     for k in ("c", "d", "low", "high", "q"):
