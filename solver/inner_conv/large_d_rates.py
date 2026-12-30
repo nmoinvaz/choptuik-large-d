@@ -225,7 +225,7 @@ def resum():
 
 
 def table():
-    """data/large_d_rates.csv from runs of `run`: SOL:RATE:SING:TERMS:A.json:INDEX[:B.json:INDEX], RATE a name, INDEX the target of the file (0 for the first)"""
+    """data/large_d_rates.csv from runs of `run`: SOL:RATE:SING:TERMS:A.json:INDEX[:B.json:INDEX], RATE a name, INDEX the target of the file (0 for the first); every order is written, TERMS is the number that `meet` and `curves` use"""
     resum(); out = []
     for v in ARGS[1:]:
         k, name, sing, terms, fa, ia, *rest = v.split(":"); a = json.load(open(fa)); b = json.load(open(rest[0])) if rest else None; ib = int(rest[1]) if rest else 0
@@ -380,7 +380,7 @@ def reference(sol):
 def meet(rows, sol, pair, reals):
     """the meeting D from the five fractions of a block against the reference, and the squared swing at the stored rows"""
     import csv
-    rows = [r for r in rows if int(r["solution"]) == sol]; ref, how = reference(sol)
+    rows = [r for r in rows if int(r["solution"]) == sol and int(r["order"]) < int(r["terms"])]; ref, how = reference(sol)
     b = Block(rows, pair, reals, MUT or None); lo, hi = (ref * 0.7, ref * 1.5) if ref else (3, 120)
     found = [b.meeting(lo, hi, m) for m in range(5)]; ok = all(x is not None for x in found); out = []
     if ok:
@@ -406,13 +406,27 @@ if __name__ == "__main__":
         import csv; resum(); rows = list(csv.DictReader(open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv")))))
         out = []; step = float(KW.get("ds", 0.004))
         for sol in (int(x) for x in ARGS[1].split(",")):
-            b = Block([r for r in rows if int(r["solution"]) == sol], ARGS[2], ARGS[3].split(",") if len(ARGS) > 3 else [])
+            b = Block([r for r in rows if int(r["solution"]) == sol and int(r["order"]) < int(r["terms"])], ARGS[2], ARGS[3].split(",") if len(ARGS) > 3 else [])
             for i in range(1, int(0.2 / step)):
                 s = i * step; D = 2 + mpf(sol) / s; q = sorted(float(b.sq(D, m)) for m in range(5))
                 out.append([sol, f"{s:.4f}", f"{float(D):.6f}", f"{q[2]:.10e}", f"{q[-1] - q[0]:.2e}"])
             say(f"solution {sol}: {len(out)} rows")
         with open(os.path.join(DATA, "large_d_rates_curves.csv"), "w", newline="") as h:
             w = csv.writer(h, lineterminator="\n"); w.writerow(["solution", "s", "D", "sq", "fraction_range"]); w.writerows(out)
+    elif cmd == "terms":
+        import csv; resum(); rows = list(csv.DictReader(open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv")))))
+        sol = int(ARGS[1]); rows = [r for r in rows if int(r["solution"]) == sol]; reals = ARGS[3].split(",") if len(ARGS) > 3 else []; ref, how = reference(sol); out = []
+        for n in (int(x) for x in KW.get("Ns", "21,26,31,36,41,46,51").split(",")):
+            b = Block([r for r in rows if int(r["order"]) < n], ARGS[2], reals); found = [b.meeting(ref * 0.7, ref * 1.5, m) if ref else b.meeting(3, 120, m) for m in range(5)]
+            if any(x is None for x in found): say(f"solution {sol}, {n} terms: no sign change in some fraction"); continue
+            v = sorted(float(x) for x in found); out.append([sol, n, f"{v[2]:.4f}", f"{v[-1] - v[0]:.4f}"]); say(f"solution {sol}, {n} terms: meeting {v[2]:.4f}, five fractions {v[0]:.4f} to {v[-1]:.4f}")
+        if out: say(f"smallest spread: {min(out, key=lambda r: (float(r[3]), -r[1]))[1]} terms (a tie to four places goes to more terms)")
+        if "write" in FLAG and out:
+            path = os.path.join(DATA, "large_d_rates_terms.csv"); new = not os.path.exists(path)
+            with open(path, "a", newline="") as h:
+                w = csv.writer(h, lineterminator="\n")
+                if new: w.writerow(["solution", "terms", "meeting_D", "fraction_range"])
+                w.writerows(out)
     elif cmd == "meet":
         import csv; resum(); rows = list(csv.DictReader(open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv")))))
         out = []; fail = False
