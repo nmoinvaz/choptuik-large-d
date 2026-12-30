@@ -298,6 +298,60 @@ def test(rate, name):
     return out
 
 
+def pair_series(rows, name):
+    """trace T = 2 Re lam and determinant P = lam conj(lam) of a complex pair, as series in e (real coefficients)"""
+    mp.dps = P.DPS; l = [mpc(mpf(r["re"]), mpf(r["im"])) for r in rows if r["rate"] == name]
+    return [2 * x.real for x in l], [sum((l[i] * l[j - i].conjugate() for i in range(j + 1)), mpc(0)).real for j in range(len(l))]
+
+
+def singular(w, top=None):
+    """n_s of a series from the last ratios: l_j / l_(j-1) = n_s (1 - (1 + g) / j), three unknowns through the last three ratios"""
+    from mpmath import matrix, lu_solve
+    w = w[: top + 1] if top else w; out = []
+    for last in (len(w) - 3, len(w) - 1):
+        G, b = matrix(3, 3), matrix(3, 1)
+        for i in range(3):
+            j = last - i; b[i] = w[j] / w[j - 1]
+            for q in range(3): G[i, q] = mpf(1) / mpf(j) ** q
+        out.append(lu_solve(G, b)[0])
+    return out
+
+
+class Pair:
+    """T(e) and P(e) resummed, each by five fractions; s2 = P - T^2 / 4 is the squared swing, negative once the two rates are real"""
+    def __init__(s, rows, name, mutate=None, nT=None, nP=None):
+        mp.dps = P.DPS; s.mutate = mutate; T, Pd = pair_series(rows, name); N = len(T)
+        s.l = [mpc(mpf(r["re"]), mpf(r["im"])) for r in rows if r["rate"] == name]
+        s.nT, s.nP = singular(T), singular(Pd); sg = mpf(rows[0]["sing"]); s.T = Rate(T, -1 / mpf(nT or sg), mutate); s.P = Rate(Pd, -1 / mpf(nP or sg), mutate)
+        s.L = Rate(s.l, -1 / mpf(rows[0]["sing"]), mutate) if mutate == "single" else None
+        s.A = -1 / mpf(rows[0]["sing"])
+
+    def tp(s, D):
+        return s.T.all(D), s.P.all(D)
+
+    def s2(s, D):
+        if s.L is not None:
+            e = 1 / (mpf(D) - 2); out = sorted((x.imag ** 2 for x in s.L.all(D)))
+            return [out[2]] * 5, mpf(0), [2 * x.real for x in s.L.all(D)]
+        T, Pd = s.tp(D); v = sorted(b - a * a / 4 for a, b in zip(T, Pd)); return v, abs(v[-1] - v[0]), T
+
+    def meeting(s, lo=2.5, hi=120):
+        """the dimension, from the top down, where s2 first changes sign, by bisection on a scan; median over the five fractions"""
+        out = []
+        for m in range(5):
+            f = (lambda D: (lambda T, Pd: Pd[m] - T[m] ** 2 / 4)(*s.tp(D))) if s.L is None else (lambda D: s.L.all(D)[m].imag ** 2)
+            D1 = mpf(hi); f1 = f(D1); D0 = None
+            for D in [mpf(hi) - 0.25 * i for i in range(1, int((hi - lo) * 4))]:
+                f0 = f(D)
+                if f0 * f1 < 0: D0 = D; break
+                D1, f1 = D, f0
+            if D0 is None: continue
+            a, b = D0, D1
+            for _ in range(60): c = (a + b) / 2; a, b = (c, b) if f(c) * f(a) > 0 else (a, c)
+            out.append((a + b) / 2)
+        return sorted(out)
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     if cmd == "run": run(ARGS[1], ARGS[2])
