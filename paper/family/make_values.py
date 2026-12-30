@@ -131,10 +131,6 @@ for r in rows("solver/newmath/ring_map_pairs.csv"):
     if float(r["D"]) == 3.05: P[int(r["solution"])] = P.get(int(r["solution"]), 0) + 1
 assert P == {2: 4, 3: 6}, P
 E = {}
-# the one fitted formula
-sys.path[:0] = [str(ROOT / "solver/newmath"), str(ROOT / "solver/inner_conv"), str(ROOT / "hp")]; keep = sys.argv; sys.argv = ["x"]; import period_every as PE; sys.argv = keep  # noqa: E402
-forms, coef = PE.load_forms(); off = sorted((abs(100 * (PE.value(k, d, "E010", forms, coef) / float(r["Delta"]) - 1)), k, d) for k, v in fin.items() for d, r in v if d >= 4)
-over = [t for t in off if t[0] > 0.0095]; assert all(d == min(q for q, _ in fin[k]) or k == 6 and d < 8 or (k, d) == (2, 4) for _, k, d in over), over; mac("Nover", WORDS[len(over)]); mac("WorstOver", f"{off[-1][0]:.2f}"); mac("WorstInside", f"{[t for t in off if t[0] <= 0.0095][-1][0]:.3f}")
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
 if "--check" in sys.argv: sys.exit(print("values.tex is current") if (sys.stdin.read() if "-" in sys.argv else f.read_text(encoding="utf-8")) == text else "values.tex is not what the files give")
 f.write_text(text, encoding="utf-8"); print(text)
