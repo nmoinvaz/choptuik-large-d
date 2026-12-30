@@ -1,8 +1,8 @@
 """The twist-free axisymmetric Einstein-scalar equations on outgoing null cones for real n = D - 2 (#1335),
-derived from the covariant equations, checked, and written out as the Rust sources of solver/matter/axi_collapse.
+derived from the covariant equations, checked, and compared with the Rust sources of solver/matter/axi_collapse.
 
     python3 axi_eqs.py check [--mutate=ricci|shear|source|round|warp]   (exit 1 with a FAIL line)
-    python3 axi_eqs.py gen                                              (writes axi_collapse/src/gen.rs)
+    python3 axi_eqs.py rust BIN [--mutate=shear|laplacian|twist]        (BIN: the built axi_collapse)
 
 Metric (n = 2: Gundlach, Hilditch, Baumgarte, arXiv:2404.15105, in the gauge R = r)
 
@@ -14,9 +14,11 @@ The sphere S^{n-1} enters as a warped product over (u, r, y) with warp Phi = r s
 m = n - 1, in which every formula is analytic in m.
 """
 import itertools
-import os
+import random
+import subprocess
 import sys
 
+import mpmath
 import sympy as sp
 
 u, r, y = sp.symbols("u r y")
@@ -413,14 +415,50 @@ def test_functions():
     }
 
 
+JETS = ("f", "f_r", "f_y", "f_ry", "f_yy", "psi_r", "psi_y", "psi_ry", "psi_yy", "gam", "gam_y", "gam_yy",
+        "b", "b_r", "b_y", "b_ry", "B")
+
+
+def rust(binary, seed=1, count=12):
+    """The five sources of the Rust program at random points against the derived ones, to 1e-10."""
+    src = integrands(derive())
+    names = ["gam", "b", "B", "f", "psi"]
+    args = [n, r, y] + [sp.Symbol(name) for name in JETS] + [E_F, E_G]
+    free = set().union(*[src[k].free_symbols for k in names])
+    assert free <= set(args), free - set(args)
+    exact = sp.lambdify(args, [src[k] for k in names], "mpmath")
+    mpmath.mp.dps = 40
+    rng = random.Random(seed)
+    lines, points = [], []
+    for i in range(count):
+        nv = (2.0, 1.8, 1.9, 3.0)[i % 4]
+        rv, yv = rng.uniform(0.3, 2.0), rng.uniform(-0.9, 0.9)
+        jets_ = [rng.uniform(-0.6, 0.6) for _ in JETS]
+        if i >= count - 4:
+            jets_[0] *= 1e-3  # the series branch of the f source
+        points.append([nv, rv, yv] + jets_)
+        lines.append(" ".join(repr(v) for v in points[-1]))
+    drop = ["--drop", MUTATE] if MUTATE else []
+    out = subprocess.run([binary, "sources"] + drop, input="\n".join(lines) + "\n", capture_output=True, text=True,
+                         check=True).stdout.split("\n")
+    worst = [0.0] * 5
+    for point, line in zip(points, out):
+        v = [mpmath.mpf(x) for x in point]
+        ef, eg = mpmath.exp((1 - v[2] ** 2) * v[3]), mpmath.exp(v[3 + JETS.index("gam")])
+        want = exact(*v, ef, eg)
+        for k, got in enumerate(map(float, line.split())):
+            worst[k] = max(worst[k], float(abs(got - want[k]) / max(1, abs(want[k]))))
+    for k, name in enumerate(names):
+        report(f"source {name} of the Rust program", worst[k] < 1e-10, f"(worst relative difference {worst[k]:.1e})")
+    print("FAIL: " + "; ".join(FAILED) if FAILED else "all checks passed")
+    return 1 if FAILED else 0
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "check":
         sys.exit(check())
-    elif cmd == "gen":
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import axi_gen
-
-        sys.exit(axi_gen.main())
+    elif cmd == "rust" and len(sys.argv) > 2:
+        sys.exit(rust(sys.argv[2]))
     else:
         sys.exit(__doc__)

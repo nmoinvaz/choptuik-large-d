@@ -1,7 +1,7 @@
 //! Evolution of data on the first cone until a black hole forms or the field has left.
 
 use crate::basis::{scaled, Basis};
-use crate::cone::{filter, Aux, Cone, State, Stepper};
+use crate::cone::{Aux, Cone, State, Stepper};
 use crate::grid::{drop_inner, feature_scale, geometric, interp8};
 use std::io::Write;
 
@@ -35,7 +35,7 @@ impl Data {
     }
 
     /// Coefficients at the nodes r.
-    pub fn sample(&self, n: f64, basis: &Basis, r: &[f64], lmax: (usize, usize)) -> Vec<f64> {
+    pub fn sample(&self, n: f64, basis: &Basis, r: &[f64]) -> Vec<f64> {
         let (ny, nl) = (basis.y.len(), basis.s.len);
         let mut out = vec![0.0; r.len() * nl];
         for (i, &x) in r.iter().enumerate() {
@@ -47,7 +47,7 @@ impl Data {
                 out[i * nl + 1..(i + 1) * nl].fill(0.0);
             }
         }
-        filter(&basis.s, &mut out, lmax);
+
         out
     }
 }
@@ -78,7 +78,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Params {
-            cfl: 0.5,
+            cfl: 0.25,
             per: 60.0,
             theta: 0.1,
             trig: 1.6,
@@ -139,20 +139,17 @@ fn cubic_zero(t: &[f64; 4], f: &[f64; 4]) -> f64 {
     0.5 * (lo + hi)
 }
 
-pub fn initial_state(
-    p: &Params,
-    n: f64,
-    basis: &Basis,
-    data: &Data,
-    lmax: (usize, usize),
-) -> State {
+pub fn initial_state(p: &Params, cone: &Cone, data: &Data) -> State {
+    let (n, basis) = (cone.n, &cone.basis);
     let fine: Vec<f64> = (0..=4000).map(|i| p.rmax * i as f64 / 4000.0).collect();
-    let psi = data.sample(n, basis, &fine, lmax);
+    let psi = data.sample(n, basis, &fine);
     let s = feature_scale(&fine, &psi, basis.s.len, p.theta);
     let r = geometric(s, p.rmax, p.per);
-    let psi = data.sample(n, basis, &r, lmax);
+    let psi = data.sample(n, basis, &r);
     let f = vec![0.0; r.len() * basis.f.len];
-    State { u: 0.0, r, psi, f }
+    let mut st = State { u: 0.0, r, psi, f };
+    cone.filter_state(&mut st);
+    st
 }
 
 fn write_snapshot(out: &mut dyn Write, st: &State) {
@@ -198,7 +195,7 @@ pub fn evolve(
     }
     loop {
         if drop_inner(&mut st, nl, nf) {
-            hist.truncate(hist.len());
+            cone.filter_state(&mut st);
         }
         let s = feature_scale(&st.r, &st.psi, nl, p.theta);
         let worst = (0..st.r.len() - 1)
@@ -210,8 +207,7 @@ pub fn evolve(
             st.psi = interp8(&st.r, &st.psi, nl, &r);
             st.f = interp8(&st.r, &st.f, nf, &r);
             st.r = r;
-            filter(&cone.basis.s, &mut st.psi, cone.lmax);
-            filter(&cone.basis.f, &mut st.f, cone.lmax);
+            cone.filter_state(&mut st);
             out.regrids += 1;
         }
         let h = (1..st.r.len())

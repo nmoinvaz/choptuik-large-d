@@ -56,7 +56,7 @@ fn cone_of(a: &Args, n: f64, nl: usize, m: usize) -> Cone {
         other => fail(&format!("--drop {other}")),
     };
     let mut cone = Cone::new(n, Basis::new(weight, nl, m), drop, a.num("ko", 0.5));
-    cone.lmax = (a.int("lfac", 2), a.int("lsub", 2));
+    cone.keep = a.num("keep", cone.keep);
     cone
 }
 
@@ -78,7 +78,9 @@ fn march(
     let (nl, nf) = (cone.basis.s.len, cone.basis.f.len);
     let mut steps = 0;
     while st.u < umax - 1e-12 {
-        drop_inner(st, nl, nf);
+        if drop_inner(st, nl, nf) {
+            cone.filter_state(st);
+        }
         let h = (1..st.r.len())
             .map(|i| st.r[i] - st.r[i - 1])
             .fold(f64::INFINITY, f64::min);
@@ -125,7 +127,10 @@ fn mms(a: &Args) {
     let mut cone = cone_of(a, n, nl, m);
     let ny = cone.basis.y.len();
     let nf = cone.basis.f.len;
-    let r = uniform(nr, a.num("rmax", 3.0));
+    let mut r = uniform(nr, a.num("rmax", 3.0));
+    // nodes moved inward by a part of a cell, as they are during an evolution
+    let shift = a.num("shift", 0.0) * r[1];
+    r.iter_mut().skip(1).for_each(|x| *x -= shift);
     let mut st = State {
         u: 0.0,
         psi: vec![0.0; r.len() * nl],
@@ -148,7 +153,7 @@ fn mms(a: &Args) {
         &mut cone,
         &mut st,
         umax,
-        a.num("cfl", 0.5),
+        a.num("cfl", 0.25),
         Some(&exact),
         a.int("trace", 0),
     );
@@ -191,6 +196,16 @@ fn mms(a: &Args) {
             ];
             for q in 0..7 {
                 let d = (got[q] - want[q]).abs();
+                if a.int("dump", 0) == 1
+                    && j == ny - 1
+                    && (i <= 6 || i + 12 >= st.r.len() || i % 16 == 0)
+                    && q == 0
+                {
+                    let e: Vec<String> = (0..7)
+                        .map(|p| format!("{:.2e}", got[p] - want[p]))
+                        .collect();
+                    println!("node {i} r {:.5} {}", st.r[i], e.join(" "));
+                }
                 if d > err[q] || d.is_nan() {
                     err[q] = d;
                     at[q] = st.r[i];
@@ -252,7 +267,7 @@ fn flat(a: &Args) {
         &mut cone,
         &mut st,
         umax,
-        a.num("cfl", 0.5),
+        a.num("cfl", 0.25),
         None,
         a.int("trace", 0),
     );
@@ -270,6 +285,78 @@ fn flat(a: &Args) {
         }
     }
     println!("u {:.6} nodes {} rel {:.6e}", st.u, st.r.len(), err / size);
+}
+
+/// a small shell of one degree of psi or f, printed at fixed radii for the comparison of resolutions
+fn wave(a: &Args) {
+    let n = a.num("n", 2.0);
+    let (nl, m, nr, l) = (
+        a.int("nl", 3),
+        a.int("m", 5),
+        a.int("nr", 80),
+        a.int("l", 2),
+    );
+    let field = a.text("field", "f");
+    let mut cone = cone_of(a, n, nl, m);
+    let nf = cone.basis.f.len;
+    let rmax = a.num("rmax", 10.0);
+    let r = uniform(nr, rmax);
+    let mut st = State {
+        u: 0.0,
+        psi: vec![0.0; r.len() * nl],
+        f: vec![0.0; r.len() * nf],
+        r,
+    };
+    for i in 0..st.r.len() {
+        let x = st.r[i];
+        let v = 1e-7 * (x / 2.0).powi(l as i32) * (-((x - 2.0) / 0.8).powi(2)).exp() / 1e-0;
+        let v2 = if x == 0.0 { 0.0 } else { v };
+        match field.as_str() {
+            "f" => st.f[i * nf + (l - 2) / 2] = v2 * (x / 2.0).powi(2 - (l as i32).min(2)),
+            "psi" => st.psi[i * nl + l / 2] = v2,
+            other => fail(&format!("--field {other}")),
+        }
+    }
+    let umax = a.num("umax", 6.0);
+    let mut aux = Aux::default();
+    let mut stepper = Stepper::new();
+    cone.filter_state(&mut st);
+    let mut mark = 0.0;
+    let at = [0.25, 0.5, 1.0, 2.0, 4.0];
+    while st.u < umax - 1e-12 {
+        if drop_inner(&mut st, nl, nf) {
+            cone.filter_state(&mut st);
+        }
+        let h = (1..st.r.len())
+            .map(|i| st.r[i] - st.r[i - 1])
+            .fold(f64::INFINITY, f64::min);
+        let next = (mark + 1.0f64).min(umax);
+        let dt = (a.num("cfl", 0.25) * h).min(next - st.u);
+        stepper.step(&mut cone, &mut st, dt, None, &mut aux);
+        if st.u >= next - 1e-12 {
+            mark = next;
+            let (v, nm, k) = if field == "f" {
+                (&st.f, nf, (l - 2) / 2)
+            } else {
+                (&st.psi, nl, l / 2)
+            };
+            let top = v
+                .iter()
+                .skip(k)
+                .step_by(nm)
+                .fold(0.0f64, |m, x| m.max(x.abs()));
+            let inside: Vec<f64> = at
+                .iter()
+                .cloned()
+                .filter(|&x| x < *st.r.last().unwrap())
+                .collect();
+            let vals = axi_collapse::grid::interp8(&st.r, v, nm, &inside);
+            let col: Vec<String> = (0..inside.len())
+                .map(|i| format!("{:.6e}", vals[i * nm + k]))
+                .collect();
+            println!("u {:.2} top {:.6e} at {}", st.u, top, col.join(" "));
+        }
+    }
 }
 
 fn run(a: &Args) {
@@ -305,7 +392,7 @@ fn run(a: &Args) {
         },
         other => fail(&format!("--data {other}")),
     };
-    let st = initial_state(&p, n, &cone.basis, &data, cone.lmax);
+    let st = initial_state(&p, &cone, &data);
     let open = |key: &str| {
         a.0.get(key).map(|f| {
             BufWriter::new(fs::File::create(f).unwrap_or_else(|e| fail(&format!("{f}: {e}"))))
@@ -381,46 +468,6 @@ fn sources(a: &Args) {
     }
 }
 
-/// The linear map over one period of the grid about flat space: nodes at i h fall by one place in 4 steps of h / 2,
-/// and the innermost is removed. Printed as columns, for the eigenvalues that decide stability.
-fn monodromy(a: &Args) {
-    let n = a.num("n", 2.0);
-    let (nl, m, nr) = (a.int("nl", 3), a.int("m", 5), a.int("nr", 24));
-    let mut cone = cone_of(a, n, nl, m);
-    let nf = cone.basis.f.len;
-    let h = a.num("h", 0.1);
-    let r: Vec<f64> = (0..=nr).map(|i| h * i as f64).collect();
-    let nodes = r.len();
-    let st = State {
-        u: 0.0,
-        psi: vec![0.0; nodes * nl],
-        f: vec![0.0; nodes * nf],
-        r,
-    };
-    let eps = 1e-8;
-    println!("{} {}", nl, nf);
-    for c in 0..(nodes - 1) * (nl + nf) {
-        let mut s = st.clone();
-        let cut = (nodes - 1) * nl;
-        if c < cut {
-            s.psi[c] += eps;
-        } else {
-            s.f[c - cut] += eps;
-        }
-        axi_collapse::cone::filter(&cone.basis.s, &mut s.psi, cone.lmax);
-        axi_collapse::cone::filter(&cone.basis.f, &mut s.f, cone.lmax);
-        march(&mut cone, &mut s, 2.0 * h, 0.5, None, 0);
-        assert_eq!(s.r.len(), nodes - 1, "the grid did not repeat");
-        let col: Vec<String> = s
-            .psi
-            .iter()
-            .chain(&s.f)
-            .map(|v| format!("{:.12e}", v / eps))
-            .collect();
-        println!("{}", col.join(" "));
-    }
-}
-
 fn main() {
     let argv: Vec<String> = env::args().skip(1).collect();
     let Some(cmd) = argv.first() else { fail(USAGE) };
@@ -441,8 +488,8 @@ fn main() {
         "mms" => mms(&a),
         "flat" => flat(&a),
         "run" => run(&a),
+        "wave" => wave(&a),
         "sources" => sources(&a),
-        "monodromy" => monodromy(&a),
         _ => fail(USAGE),
     }
 }
