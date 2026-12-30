@@ -4,6 +4,17 @@
 The coefficients X_j of the fields come from large_d_series.run (exact orders at D = infinity); the finite-e fields are polished with conv_v.ConvV, which takes any e.
 
     second_branch.py series STATE OUT.npz [--M= --J= --a= --K= --prec= --every=10]   large_d_series.run with the fields of every order stored (npz, float64)
+    second_branch.py trace SER.npz --M= --J= --a= --e0= --nt= --every= --out=PREFIX --e_end=   branch 1 into the fold and out along branch 2: PREFIX.npz, .log
+    second_branch.py scan TRACE.npz --M= --J= --a= --k= --csv= --samples=              omega either side of e_k and the pole fits (planted pole in the data)
+    second_branch.py series_poles SERIES.json [--lo= --hi= --p= --csv=]                the series' pole strength r_k at each k of KS
+    second_branch.py resonance TRACE.npz --k=10,11,12 --csv=OUT.csv                    E_k and omega across e_k (E_k times the distance is the residue)
+    second_branch.py onset SERIES.json --poles=series_poles.csv [--csv=]          the order at which a pole of the fit's bound would outgrow w_j
+    second_branch.py compare SER.npz --es=E,E --csv= [--M= --J= --nt= --it=]           series fields polished by Newton, omega against the series and the fractions
+    second_branch.py branch2 TRACE.npz --out= [--at= --M= --J=]                        branch 2 at another truncation
+    second_branch.py refine TRACE.npz --at=ROWS --csv= [--cfg=]                        stored states re-solved at other (M, J)
+    second_branch.py tables --poles= --step1= --resolution= --series= --resonance= --trace=   the tracked tables of data/
+    second_branch.py check_pole | check_series | check_step1 | check_resonance | controls  checks, each with a --mutate= that must exit 1 (see notes/SECOND_BRANCH.md 6)
+Needs python-flint and mpmath for the series and the tables. No extended precision (np.longdouble) is used.
 """
 import csv, json, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -347,7 +358,7 @@ def onset(path):
         bound = abs(mpf(r["r_k"])) + 2 * mpf(r["sigma"]); k = int(r["k"]); n = abs(mpf(r["n_s"])); j = 70
         while j < 5000 and bound * (2 * k + 1) ** (j + 1) < abs(w[70]) * n ** (j - 70) * (mpf(70) / j) ** 1.5: j += 1
         rows.append([r["lo"], r["hi"], r["p"], k, nstr(bound, 4), j]); print(*rows[-1])
-    with open(KW["csv"], "w") as f:
+    with open(KW.get("csv", os.path.join(HERE, "data", "second_branch_onset.csv")), "w") as f:
         f.write("lo,hi,p,k,r_bound,onset_order\n"); f.writelines(",".join(map(str, r)) + "\n" for r in rows)
 
 
