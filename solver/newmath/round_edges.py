@@ -3,8 +3,8 @@
 shape starts to grow (#1335, notes/OUT_OF_ROUND_EDGES.md).
 
 cone_match.py steps with a fixed step, which is unstable for the high harmonics once c - x is small: below D 4 it
-falls to 0.015 (c = alpha / a, in x = r / (-t)).  Here the step follows c - x, the background is rebuilt with a smaller
-step, its light-cone series is used only for 1 - x <= 0.15 (its radius falls to 0.25 at D 3.4), and the circle from
+falls to 0.019 at D 3.5 (c = alpha / a, in x = r / (-t)).  Here the step follows c - x, the background is rebuilt with a smaller
+step, its light-cone series is used only for 1 - x <= 0.15 (it converges only near x = 1 here), and the circle from
 which the perturbation's series is read has radius 0.18.  cone_match's center side divides by the K_x coefficient of C,
 which changes sign below D 3.75; a second form keeps K_x as an unknown and does not divide.  The tables use
 cone_match's form, the _k tables the second one.
@@ -19,6 +19,7 @@ cone_match's form, the _k tables the second one.
     python3 round_edges.py run SET --states=DIR,DIR [--procs=6] [--only=L,L] [--resume] [--form=k]
                   # SET: two, edge, blind, vary, holes, forms
     python3 round_edges.py edges              # round_edges.csv and round_edges_summary.csv, the D where Re lambda is 0
+    python3 round_edges.py bg STATE.npz...    # round_edges_bg.csv: the smallest c - x and the zeros of the divisor
     python3 round_edges.py check [--mutate=coupling|cone|start]     # controls; exit 1 with a FAIL line
 
 The tables: round_edges_two.csv (run two), round_edges_edge.csv (run edge), round_edges_blind.csv (run blind),
@@ -699,6 +700,32 @@ def edges():
     return 0 if summary else 1
 
 
+# ---------------------------------------------------------------- the backgrounds
+
+
+def backgrounds(paths):
+    """round_edges_bg.csv: per state the smallest c - x, and the x at which the K_x coefficient of C takes both signs
+    over a period (there cone_match's center side divides by a number that passes through zero)"""
+    out = []
+    for path in paths:
+        bg = Bg(path)
+        p = Stepped(bg, 2, J=8)
+        xs = [float(x) for x in np.concatenate([np.arange(0.002, 0.1, 0.002), np.arange(0.1, 0.901, 0.02)])]
+        both = []
+        for x in xs:
+            S = p.combine(p.samples(("E1", "E2", "G", "T", "W"), x, *bg.fields([x])[x]))
+            c = S["C"][("K", (0, 1))].real
+            if c.min() < 0 < c.max():
+                both.append(x)
+        gap = min(bg.gap(x) for x in xs)
+        out.append((bg.D, f"{bg.D:g},{os.path.basename(path)},{gap:.4f},"
+                          f"{format(min(both), '.3f') if both else ''},{format(max(both), '.3f') if both else ''}"))
+    rows = [r for _, r in sorted(out)]
+    write_csv(os.path.join(HERE, "round_edges_bg.csv"), "D,state,min_c_minus_x,kx_zero_from,kx_zero_to", rows)
+    print("\n".join(["D,state,min_c_minus_x,kx_zero_from,kx_zero_to"] + rows))
+    return 0
+
+
 # ---------------------------------------------------------------- controls
 CHECK_STATE = os.path.join(HERE, "..", "..", "hp", "data", "lowD_states", "highm15_D3.7000_M80.npz")
 NO_RATE = 1.6 + 0.3j                                                             # far from every rate known at D 3.7, l 2
@@ -782,6 +809,8 @@ if __name__ == "__main__":
         sys.exit(run(args[1], dirs, int(kw.get("procs", 6)), only, "resume" in kw, kw.get("form", "c")))
     if args and args[0] == "edges":
         sys.exit(edges())
+    if args and args[0] == "bg":
+        sys.exit(backgrounds(args[1:]))
     if args and args[0] == "check":
         sys.exit(check(kw.get("mutate")))
     sys.exit(__doc__)
