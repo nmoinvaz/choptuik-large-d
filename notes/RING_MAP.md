@@ -1,0 +1,227 @@
+# Where do the light rings of low dimensions go? (#1335)
+
+Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). A
+ring is a light ray that repeats every half echo, T = Δ/2: a fixed point of the return map of
+[LIGHT_RAYS.md](LIGHT_RAYS.md), whose n = D − 2, τ, x = r/(−t) and y = xπ are used here. Turns are the angle the ray
+advances in T, over 2π. The trace is that of the return map. A ring with a real trace between −2 and 2 is stable.
+Positions x are at τ = 0. Code [ring_map.py](../solver/newmath/ring_map.py) (its docstring has the commands), tables
+`solver/newmath/ring_map_*.csv`, logs and forecasts in the raw folder `I1335-hidring-macm3/` of choptuik-large-d-raw2.
+
+**Verdict** (*numerical evidence*).
+
+- Solution 1 has its two real rings at every D we could read from 3.04375 to 3.46. They meet at D = 3.46268.
+- Above that D the pair goes on at complex x, with complex turns and trace. We followed it to D = 10.
+- All six pairs of solutions 1, 2 and 3 end the same way: two rings meet at trace 2 and leave the real axis.
+- The complex ring of solution 1 predicts solved wave rates, with a miss that falls about like one over the number of
+  lobes.
+- Nothing singular happens to the ring at D = 3.55. A center series used past its limit made it look so.
+- Just above D = 3, solutions 2 and 3 each have one more pair close to the center.
+
+![Turns of every ring against D](../solver/newmath/ring_map.svg)
+
+## 1. Real rings of solution 1 below D = 3.2
+
+| D | stable ring: x, turns, trace | unstable ring: x, turns, trace |
+|---|---|---|
+| 3.2 | 0.02972, 1.3174, −0.223 | 0.06579, 1.6800, 34.89 |
+| 3.175 | 0.02691, 1.3671, −0.004 | 0.06060, 1.8374, 41.76 |
+| 3.15 | 0.02435, 1.4263, 0.103 | 0.05513, 2.0378, 50.98 |
+| 3.125 | 0.02195, 1.5003, 0.108 | 0.04940, 2.3030, 63.99 |
+| 3.1125 | 0.02077, 1.5456, 0.082 | 0.04643, 2.4713, 72.72 |
+| 3.1 | 0.01959, 1.5989, 0.040 | 0.04339, 2.6736, 83.68 |
+| 3.0475 | 0.01419, 2.0198, −0.237 | 0.02958, 4.3662, 192.86 |
+| 3.045 | 0.01389, 2.0572, −0.253 | 0.02886, 4.5222, 204.31 |
+| 3.04375 | 0.01374, 2.0771, −0.261 | 0.02849, 4.6056, 210.51 |
+
+Each state was sampled twice, with 300 and with 400 nodes on two different inner regions, and the second sampling was
+also run with twice the integration steps (`ring_map_low.csv`). All agree to the digits shown, except in the last
+digit of some traces. x agrees to 6×10⁻⁹. The trace agrees to 7×10⁻⁵ for the stable ring and to 2×10⁻⁶ of its value
+for the unstable one. Down to D = 3.1 the slicing equation is missed by at most 1.7×10⁻⁶ on the path, and below that by
+at most 9.2×10⁻⁶. |det − 1| is at most 4×10⁻⁷.
+
+x/(D − 3) does not settle. It is 0.149 and 0.329 at D = 3.2, 0.196 and 0.434 at 3.1, and 0.314 and 0.651 at 3.04375.
+
+The miss of 0.05 at D = 3.1 reported in LIGHT_RAYS.md, section 3a, is one of resolution: 401 nodes spread over a wide
+range of x are too coarse near the center, and nodes on an inner region resolve it. States nearer D = 3 than 3.04375
+were not readable.
+
+## 2. Above the merger: the ring at complex x
+
+The two real rings meet at D = 3.46268, at x = 0.0890, 0.983 turns and trace 2.0000 (`ring_map_merger.csv`). Above it
+the ray equations have a closed solution at complex x, with real τ. Its complex conjugate is the second one. The
+values up to D = 3.55 are from a series on a window of x, and from D = 3.6 from a rational continuation of it.
+
+| D | x | turns | trace |
+|---|---|---|---|
+| 3.475 | 0.0909 − 0.0079i | 0.9700 + 0.0007i | 1.73 − 2.52i |
+| 3.5 | 0.0946 − 0.0142i | 0.9444 + 0.0037i | 1.24 − 4.39i |
+| 3.55 | 0.1019 − 0.0234i | 0.8980 + 0.0118i | 0.54 − 6.75i |
+| 3.6 | 0.1091 − 0.0313i | 0.8570 + 0.0210i | 0.15 − 8.50i |
+| 3.7 (second gauge) | | | 0.09 − 11.21i |
+| 3.8 | 0.1361 − 0.0604i | 0.7304 + 0.0562i | 0.73 − 13.24i |
+| 4 | 0.1607 − 0.0885i | 0.6407 + 0.0842i | 3.16 − 15.70i |
+
+At D = 6 the trace is about 16.5 − 5.0i and at D = 10 about 11.1 + 4.3i, where two cuts of the radial series still
+differ by 0.04 and 0.1. Up to D = 4 the second gauge agrees between cuts to 0.004.
+
+What was varied (`ring_map_complex.csv`, `ring_map_beyond.csv`, `ring_map_nodes.csv`):
+
+| change | difference in the trace |
+|---|---|
+| radial series cut at 90 or 60 terms, 192 or 256 harmonics | ≤ 3×10⁻⁴ up to D = 3.51, ≤ 0.007 up to 3.53, 0.048 at 3.54, 0.004 at 3.55 |
+| 200 or 400 integration steps, D = 3.475 | 1×10⁻⁷ |
+| 160 or 240 nodes | 3×10⁻⁵ at D = 3.5, 0.006 at 3.55 |
+| 400 or 800 steps on 240 nodes, D = 3.55 | 0.002 |
+| second gauge (α = c a, c = 1) at D = 3.5 | 1.2433 − 4.3935i in both; turns agree to 10⁻⁵ |
+| starting phase τ = half of T, D = 3.5 | same turns and trace |
+
+Three starts must fail, and do. A background late by a quarter echo on part of the path moves the trace by 5.4. The
+state of D = 3.55 used at 3.5 moves it by 2.5. A real start above the merger finds no ring
+(`ring_map.py check --mutate=phase|neighbor|real`).
+
+## 3. What happens at D = 3.55
+
+Three ways to represent the same stored state on the path, and the largest entry of the slope of the ray equations on
+the ring (`ring_map_slope.csv`):
+
+| D | series on a window | rational continuation | series from the center |
+|---|---|---|---|
+| 3.475 | 67 | 67 | 68 |
+| 3.5 | 64 | 64 | 1350 |
+| 3.55 | 69 | 59 | no ring closes |
+
+A large slope near x = 0.07 − 0.02i belongs to the series from the center, used past its limit. It is not in the other
+two.
+
+The continuation does have singular points in complex x (*numerical evidence*, from the poles that two rational fits
+share). At D = 3.55 and τ = 0.4 T one sits at 0.0711 − 0.0301i, and keeps its place with 192 or 256 harmonics, 160 or
+240 nodes and two windows (`ring_map_point.csv`). The ring's path does not reach it: from D = 3.475 to 4 the path
+stays at least 0.024 away in x from every such point (`ring_map_branch.csv`).
+
+Bending the time path into complex τ by ±0.03 T, both ways, changes the trace by at most 6×10⁻⁵ at D = 3.5 and 3.55.
+At ±0.05 T, 7 of 10 runs at D = 3.5 and 8 of 10 at 3.55 agree to 0.025, and the rest scatter or fail with the number of
+harmonics. At ±0.08 T the runs are mostly noise (`ring_map_bend.csv`). We see no singular point crossed within ±0.03 T.
+
+## 4. Waves on the complex ring
+
+For waves with l lobes the ring predicts the leading rate
+
+```math
+\lambda=\frac{D-2}{2}-\frac{L\,|\mathrm{Im}\,\varphi|+|\mathrm{Im}\,w|/2}{T},\qquad L=l+\frac{D-3}{2},\quad
+2\cos w=\text{trace},
+```
+
+with φ the advance angle. Against the rates solved on the full wave equation (`ring_map_rates.csv`, from the tables of
+[RING_WAVES.md](RING_WAVES.md) and its companions):
+
+| D | l where the ring's wave leads | L × (ring − solved) | miss of the turning speed, lowest to highest l |
+|---|---|---|---|
+| 3.475 | 2 to 128 | 0.52 to 1.07 | 0.30 to 0.026 |
+| 3.5 | 2 to 128 | 0.36 to 0.51 | 0.23 to 0.010 |
+| 3.55 | 2 to 16 | 0.26 to 0.34 | 0.17 to 0.025 |
+| 3.6 | 2 to 16 | 0.20 to 0.23 | 0.14 to 0.027 |
+| 3.65 | 2 to 8 | 0.19 to 0.20 | 0.13 to 0.014 |
+| 3.7 | 2 to 4 | 0.18 to 0.20 | at most 0.085 |
+| 3.8 | 2 and 3 | 0.17 and 0.19 | 0.10 and 0.08 |
+| 4 | 2 | 0.18 | 0.09 |
+
+Above these l another wave leads, and at D = 5 even l = 2 is not the ring's. The turning speed is compared folded, as
+a solved wave gives it. Below the merger the stable ring has a real trace, so it predicts λ = D/2 − 1, which
+RING_WAVES.md, section 6, already compares with the solved rates.
+
+The D where the rate of one l crosses zero (`ring_map_growth.csv`):
+
+| l | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256 |
+|---|---|---|---|---|---|---|---|---|
+| ring | 3.60041 | 3.55767 | 3.52771 | 3.50681 | 3.49240 | 3.48256 | 3.47589 | 3.47141 |
+| ring − solved | 0.0493 | 0.0180 | 0.0066 | 0.0025 | 0.0009 | 0.0004 | 0.0001 | |
+
+## 5. Solutions 2 and 3
+
+The real rings come in pairs. Each pair ends where its two rings meet at trace 2 (`ring_map_whole.csv`,
+`ring_map_merger.csv`). Positions of solutions 2 and 3 are in the second gauge.
+
+| solution, pair | real rings from D | they meet at D | turns there | complex ring followed to D |
+|---|---|---|---|---|
+| 1 | 3.0438 | 3.46268 | 0.983 | 10 |
+| 2, first | 3.05 | 3.74047 | 1.512 | 4.131 |
+| 2, second | 3.05 | 3.33829 | 2.121 | 3.431 |
+| 3, first | 3.05 | 3.87042 | 2.026 | 3.95 |
+| 3, second | 3.05 | 3.50520 | 2.623 | 3.6 |
+| 3, third | 3.05 | 3.25372 | 3.298 | 3.3 |
+
+The merger D is a fit of the mean x and of the squared half distance, both linear in D. A second fit, from the states
+below the merger alone, differs by 3×10⁻³ for the first pair of solution 2 and by at most 9×10⁻⁵ for the others.
+
+Just below the last merger of solution 3 the real traces are −8.6 and 18.7 at D = 3.85, then 0.22 and 3.9 at 3.87.
+The lower ring is unstable lower down, passes −2 and is stable in a short range before it meets the other. So this end
+is of the same kind as the others.
+
+The complex rings above these mergers are in `ring_map_above.csv` and `ring_map_above_lower.csv` (second gauge, two
+cuts of the series). The cuts agree in the trace to 2×10⁻⁴, except 0.14 at D = 4.131 and 0.003 on the third pair of
+solution 3. Each has one harmonic count and 160 nodes.
+
+## 6. How many pairs
+
+| D | rays of solution 2 | rays of solution 3 |
+|---|---|---|
+| 3.05 | 4 | 6 |
+| 3.2 | 4 | 6 |
+| 3.3375 | 4 | 4 |
+| 3.4 to 3.5 | 2 | 4 |
+| 3.55 and 3.6 | 2 | 2 |
+
+So at D = 3.05 solution k has k pairs (`ring_map_pairs.csv`). Below 3.05 a list is a lower bound, since the search
+misses very unstable rays.
+
+That count fails closer to D = 3. There solutions 2 and 3 each have one more pair near the center
+(`ring_map_small.csv`, `ring_map_small_ends.csv`):
+
+| solution | pair found at D | it ends at D | turns there |
+|---|---|---|---|
+| 2 | 3.005 to 3.0475 | 3.0482; lower end not found | 2.98 |
+| 3 | 3.006 to 3.0185 | 3.0060 and 3.0188 | 4.75 and 4.45 |
+
+For solution 1 a search down to x = 0.005 at D = 3.0475 finds only its two rings.
+
+**Why earlier scans saw one ray of a pair.** `light_rays.py rings` drops a start whose full Newton step does not
+improve. The basin of a ray shrinks about like one over its trace, and every missing partner at D = 3.35 to 3.5 has a
+trace above 100 in size. The same coarse net with a shortened step finds all four rays of solution 3 at D = 3.35, 3.4,
+3.45 and 3.5.
+
+## 7. What this changes elsewhere
+
+These are not edited here.
+
+- [LIGHT_RAYS.md](LIGHT_RAYS.md), section 3a: the rings do go on to D = 3.1 and below (section 1 here).
+- [LIGHT_RAYS_HIGHER.md](LIGHT_RAYS_HIGHER.md): solution 3 at D = 3.55 has two rays, not a hole.
+- [RING_WAVES.md](RING_WAVES.md), "D = 3.5 has no ring": no real ring. There is a complex one, and it gives the rates
+  of the waves that grow there.
+
+## 8. Checks and what is not done
+
+| command | a plain run | mutation, exit 1 |
+|---|---|---|
+| `ring_map.py check` | ring, second gauge, determinant, solved wave at l = 128 | `phase`, `neighbor`, `real` |
+| `ring_map.py merger` | mean trace 2 within 0.05 at every merger | `pair` |
+| `ring_map.py map` | each pair has a trace below 2 and one above | `order` |
+| `ring_map.py lower` | the lower pairs, inside their window | `window` |
+| `ring_map.py small` | the extra pair and its ends | `drop` |
+| `plot_ring_map.py --check` | one dot per table point in the figure | `drop` |
+
+From the repository root, after `git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw`
+(the stored states):
+
+```bash
+python3 solver/newmath/ring_map.py check --raw=../choptuik-large-d-raw --out=/tmp/ringmap --waves=solver/newmath/wave_lobes_rates.csv
+python3 solver/newmath/ring_map.py merger --csv=/tmp/ringmap/merger.csv
+python3 solver/newmath/ring_map.py map --csv=/tmp/ringmap/whole.csv --branches=/tmp/ringmap/branches.csv
+python3 solver/newmath/ring_map.py small --csv=/tmp/ringmap/small.csv
+python3 solver/newmath/plot_ring_map.py --check
+```
+
+The other commands also read the states of the second gauge and one sample state at D = 3.1, both in the raw folder
+`I1335-hidring-macm3/`.
+
+**Not done.** Real rings nearer D = 3 than 3.04375. The lower end of the extra pair of solution 2. Complex rings past
+the last D in the table of section 5. Why the real rings end where they do. A proof of any of this.
