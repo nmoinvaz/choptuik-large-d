@@ -131,7 +131,7 @@ sq on a grid of step 1/4 in D, then by bisection.
 
 ## 4. Against the solved points
 
-**Solution 1.** `large_d_rates.py test --terms=60` compares γ = 1/λ with every stored solve of
+**Solution 1.** `large_d_rates.py test front --terms=60` compares γ = 1/λ with every stored solve of
 [gamma_all.csv](../hp/data/gamma_all.csv). The miss is the relative difference; the spread is of the five fractions. The
 stored value has its own floor, about 1.5×10⁻¹³ at D 20 to 100.
 
@@ -266,16 +266,17 @@ coefficient of the front is compared with `solver/newmath/dot_slope.csv`.
 
 ## 7. Commands
 
-From `solver/inner_conv`, with the states at D = ∞ in `in/states/nK.txt` and the runs in the raw folder
+From `solver/inner_conv`, with the states at D = ∞ in the raw folder `I1326-dseries-dh610/states/` (`STATES` below,
+files `nK.txt`) and the runs in
 `I1326-derrates-dh610` of [choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2) (`RAW` below):
 
 ```sh
 python3 large_d_rates.py check STATE                                   # PASS; --mutate=dropx: FAIL; --mutate=nometric: FAIL
-python3 large_d_rates.py run in/states/n1.txt s1A.json --targets="2,0;1,0;0,0" --M=25 --J=120 --a=0.12 --K=100 --prec=700
-python3 large_d_rates.py run in/states/n6.txt s6qf.json --targets="2.1017,1.0982;2,0" --M=31 --J=110 --a=0.0209854 --K=50 --prec=500
+python3 large_d_rates.py run STATES/n1.txt s1A.json --targets="2,0;1,0;0,0" --M=25 --J=120 --a=0.12 --K=100 --prec=700
+python3 large_d_rates.py run STATES/n6.txt s6qf.json --targets="2.1017,1.0982;2,0" --M=31 --J=110 --a=0.0209854 --K=50 --prec=500
 python3 large_d_rates.py table "1:front:-18.2932:101:RAW/r5/rA.json:0:RAW/r4/rB.json:0" ...   # data/large_d_rates.csv
 python3 large_d_rates.py point front 80                                # section 2's first rows
-python3 large_d_rates.py test --terms=60 --write                       # section 4; --mutate=drop: FAIL
+python3 large_d_rates.py test front --terms=60 --write                       # section 4; --mutate=drop: FAIL
 python3 large_d_rates.py terms 5 pair front --write                    # the scan of the number of terms
 python3 large_d_rates.py meet 2,3,4,5 pair front --write               # --mutate=single or drop: FAIL
 python3 large_d_rates.py curves 2,3,4,5,6,7 pair front
