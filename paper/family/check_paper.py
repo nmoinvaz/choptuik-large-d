@@ -2,7 +2,7 @@
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The tables and most numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
 What it does not see: a coefficient in a formula, words, an exchange of two macros. The formulas of App. A are computed again below.
-Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), cite (an unused reference)"""
+Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), cite (an unused reference)"""
 import csv
 import math
 import re
@@ -85,7 +85,12 @@ has("literature", "A search of 782 works", ok=F_["F1114"].startswith("Of 782 wor
 low = [q for q in csv.DictReader((ROOT / "hp/data/solutions_all_D.csv").open(encoding="utf-8")) if q["solution"] in "123" and q["grade"] == "solved" and q["method"] != "fit"]
 has("the light-ray coordinates at low D", "every solve of solutions 2 and 3 below $D=4$ and the lowest points of solutions 1 to 3",
     ok=all(q["method"] == "RT" for q in low if q["solution"] in "23" and float(q["D"]) < 4) and all(min((q for q in low if q["solution"] == k), key=lambda q: float(q["D"]))["method"] == ("RT" if mut != "low" else "series") for k in "123"))
-has("averaged echo", "$0.07$ to $0.15$", "$0.4\\%$ to $3.3\\%$", "$5\\%$ to $14\\%$ too large", ok="to 0.07 to 0.15" in F_["F1265"] and "to 0.4% at solution 20 and 2.6 to 3.3%" in F_["F1266"] and "5 to 14% too large" in F_["F1266"]); has("the count at D = 58", "at $D=58$", ok="there are 5" in F_["F1217"]); has("meetings", "$39.0$ for 5", "between $0.116$ and $0.138$", ok="39.0" in F_["F1283"] and "that is 0.116 to 0.138" in F_["F1283"]); has("known rates", "to $2\\times10^{-3}$, since smaller")
+has("averaged echo", "$0.07$ to $0.15$", "$0.4\\%$ to $3.3\\%$", "$5\\%$ to $14\\%$ too large", ok="to 0.07 to 0.15" in F_["F1265"] and "to 0.4% at solution 20 and 2.6 to 3.3%" in F_["F1266"] and "5 to 14% too large" in F_["F1266"]); has("the count at D = 58", "at $D=58$", ok="there are 5" in F_["F1217"]); has("known rates", "to $2\\times10^{-3}$, since smaller")
+m_ = {int(r["solution"]): float(r["meeting_D"]) + (0.01 if mut == "meet" else 0) for r in rows("solver/inner_conv/data/large_d_rates_meet.csv")}; k_ = [k / (d - 2) for k, d in m_.items()]
+has("meetings", "at\n$k/(D-2)$ between $0.116$ and $0.138$".replace("\n", " "), ok=round(min(k_), 3) == 0.116 and max(k_) <= 0.138)
+d_ = rows("solver/inner_conv/data/large_d_rates_direct.csv"); has("solves next to the meetings", "Solves next to the first two meetings confirm them", ok={r["solution"] for r in d_} == {"2", "3"} and all(abs(float(r["miss"])) < 1e-6 and (float(r["sq"]) > 0) == (float(r["D"]) > m_[int(r["solution"])]) for r in d_))
+g_ = [(float(r["D"]), float(r["miss"])) for r in rows("solver/inner_conv/data/large_d_rates_gamma_test.csv") if r["terms"] == "60"]
+has("derived exponent", "from $D=10$ up", "between $D=4$ and $5$", "Below $D=3.3$ it is of no use", ok=max(m for d, m in g_ if 3.3 <= d < 4) < 1e-4 and max(m for d, m in g_ if d < 3.3) > 1e-2)
 has("collapses at D = 12", "at $D=12$ support", "within $0.6\\%$", ok="met within 0.6 %" in F_["F1157"] and "five periods within 0.1%" in F_["F1174"]); has("other disturbances", "$D=10\\,000$", "below $D=3.973$", "solutions 6 and up", ok="below D 3.973" in F_["F1310"] and "+0.2067" in F_["F1205"] and "Tensor-type gravitational waves grow from solution 6 on" in note("MODES_6_7.md"))
 has("inner horizon", "longer than $2.5$", "at $D$ from $3.075$ to 150", ok="for 3.075 ≤ D ≤ 150" in note("CAUCHY_HORIZON.md")); has("no climbing solutions", "None branches off solutions 1 to 10", ok="solutions 1 to 7" in F_["F1202"] and "solutions 8, 9 or 10" in F_["F1227"])
 l = note("LADDER_LAW.md"); has("counts of the list", "with harmonics to 13", "between 1 and 9 in", "every fifth from 55 to 100, 110 and", ok="none is missing between 1 and 9" in l)

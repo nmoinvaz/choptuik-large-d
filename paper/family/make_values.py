@@ -98,11 +98,11 @@ G = {k: max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_seri
 for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4)): mac("Agree" + name, sci(G[k]))
 S = {int(r["solution"]): float(r["sing"]) + 2 for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("SingOne", f"{S[1]:.2f}"); mac("SingFour", f"{S[4]:.1f}"); mac("SingSeven", f"{S[7]:.1f}"); N_ = {int(r["solution"]): int(r["terms"]) for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("TermsFive", N_[5]); mac("TermsSix", N_[6]); mac("TermsSeven", N_[7]); assert max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] in "567" and int(r["order"]) < N_[int(r["solution"])]) < 1e-6 and all(min(t[0] for t in T[k]) == fin[k][0][0] for k in (5, 6, 7))
 
-# growing rates at finite D and the meetings
-meet = {}
-for r in rows("solver/newmath/chain_finite_meetings.csv"): meet.setdefault(int(r["solution"]), []).append(float(r["meeting_D"]))
-med = {k: sorted(v)[len(v) // 2] for k, v in meet.items()}
-for name, k in (("Two", 2), ("Three", 3), ("Four", 4)): mac("Meet" + name, f"{med[k]:.1f}")
+# growing rates derived from infinite D: the exponent of solution 1 and the meetings
+off = [(float(r["D"]), float(r["miss"])) for r in rows("solver/inner_conv/data/large_d_rates_gamma_test.csv") if r["terms"] == "60"]
+mac("GamTen", sci(max(m for d, m in off if d >= 10), 2)); mac("GamFour", sci(max(m for d, m in off if 4 <= d <= 5), 2))
+meet = {int(r["solution"]): (float(r["meeting_D"]), float(r["fraction_range"])) for r in rows("solver/inner_conv/data/large_d_rates_meet.csv")}
+for name, k in (("Two", 2), ("Three", 3), ("Four", 4), ("Five", 5), ("Six", 6)): mac("Meet" + name, f"{meet[k][0]:.{3 if meet[k][1] < 1e-3 else 1}f}")
 
 low = {}
 for r in rows("solver/newmath/chain_finite_counts_new.csv") + rows("solver/inner_conv/data/mode_finite_counts.csv"):
