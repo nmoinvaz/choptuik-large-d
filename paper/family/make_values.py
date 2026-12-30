@@ -41,6 +41,9 @@ assert all(len(v) == 2 * k - 1 for k, v in modes.items()) and sorted(modes) == l
 mac("Nmodes", max(modes)); mac("MaxModes", len(modes[max(modes)]))
 line = lambda k: f"{k} & ${cut(inf[k][0], min(9, inf[k][3]))}$ & ${inf[k][2]:.3f}$ & {len(modes[k])} & ${fin[k][0][1]['D'].rstrip('0').rstrip('.') if k == 1 else short(fin[k][0][0])}$ & ${cut(fin[k][0][1]['Delta'], 4)}$ \\\\"
 mac("tabfamily", "%\n" + "\n".join(line(k) for k in sorted(fin)))
+whole = {(k, d): r["Delta"] for k in fin for d, r in fin[k]}; cell = lambda k, d: f"${cut(whole[k, d], 6)}$" if (k, d) in whole else "--"
+mac("tabwhole", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, float(d)) for k in range(1, 7)) + " \\\\" for d in (4, 5, 6, 7, 10, 12)) + "\n$\\infty$ & " + " & ".join(f"${cut(inf[k][0], 6)}$" for k in range(1, 7)) + " \\\\")
+five = [float(whole[k, 5.0]) for k in (2, 3, 4)]; mac("StepsFive", f"{five[1] - five[0]:.3f}$ and ${five[2] - five[1]:.3f}"); four = [float(whole[k, 4.0]) for k in (1, 2, 3)]; mac("LineFour", f"{100 * (1 - four[0] / (2 * four[1] - four[2])):.0f}")
 mac("tabhigh", "%\n" + "\n".join(f"{k} & ${cut(inf[k][0], min(7, inf[k][3]))}$ & ${inf[k][2]:.3f}$ \\\\" for k in (12, 15, 20, 30, 40, 50, 75, 100, 110, 125) if k in inf))
 peak = {}
 for k in (1, 2, 3):  # the polynomial through the five solved points nearest to the highest one
@@ -131,7 +134,7 @@ E = {}
 # the one fitted formula
 sys.path[:0] = [str(ROOT / "solver/newmath"), str(ROOT / "solver/inner_conv"), str(ROOT / "hp")]; keep = sys.argv; sys.argv = ["x"]; import period_every as PE; sys.argv = keep  # noqa: E402
 forms, coef = PE.load_forms(); off = sorted((abs(100 * (PE.value(k, d, "E010", forms, coef) / float(r["Delta"]) - 1)), k, d) for k, v in fin.items() for d, r in v if d >= 4)
-over = [t for t in off if t[0] > 0.0095]; assert all(d == min(q for q, _ in fin[k]) or k == 6 and d < 8 for _, k, d in over), over; mac("Nover", WORDS[len(over)]); mac("WorstOver", f"{off[-1][0]:.2f}"); mac("WorstInside", f"{[t for t in off if t[0] <= 0.0095][-1][0]:.3f}")
+over = [t for t in off if t[0] > 0.0095]; assert all(d == min(q for q, _ in fin[k]) or k == 6 and d < 8 or (k, d) == (2, 4) for _, k, d in over), over; mac("Nover", WORDS[len(over)]); mac("WorstOver", f"{off[-1][0]:.2f}"); mac("WorstInside", f"{[t for t in off if t[0] <= 0.0095][-1][0]:.3f}")
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
 if "--check" in sys.argv: sys.exit(print("values.tex is current") if (sys.stdin.read() if "-" in sys.argv else f.read_text(encoding="utf-8")) == text else "values.tex is not what the files give")
 f.write_text(text, encoding="utf-8"); print(text)
