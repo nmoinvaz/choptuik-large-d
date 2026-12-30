@@ -26,6 +26,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CRATE_SURVEY.md](CRATE_SURVEY.md) | What could move into the crates, and what can be sped up |
 | [CRAWL.md](CRAWL.md) | The crawl at the chain's front: where the residual jumps along the Newton step (#700) |
 | [DD_PARTS.md](DD_PARTS.md) | Stored parts read as the doubles they name (#1165) |
+| [DERIVED_PERIOD.md](DERIVED_PERIOD.md) | The echo period as a function of D, derived at infinite D |
 | [DINF_ANALYTIC.md](DINF_ANALYTIC.md) | can the infinite-dimension echo period be derived without numerics? |
 | [DINF_FITS.md](DINF_FITS.md) | The fits for Delta at infinite D: analyticity, the f64 limit, the transseries test and the data range |
 | [DINF_WINDOW.md](DINF_WINDOW.md) | Δ∞ with the fit window to D = 67.77 (#1189 part 1) |
