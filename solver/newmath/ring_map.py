@@ -789,7 +789,7 @@ def net(bg, nx, ns):
 
 def cmd_pairs():
     """every closed ray of a list of states of one solution, by a finer net with shortened steps, then carried between the states.  args: SAMPLE.npz ...
-    --solution=K --csv=OUT [--net=old: the 26 x 21 net of the first search, to see what the shortened step alone finds] [--mutate=state: the rays carried from a state of another solution must not close]"""
+    --solution=K --csv=OUT [--net=old: the 26 x 21 net of the first search, to see what the shortened step alone finds]"""
     import light_rays_higher as H
     S = H.rt_state_class(lr); states = [(S(f), os.path.basename(f)[:-4], f) for f in ARGS[1:]]
     states.sort(key=lambda v: v[0].n); old = KW.get("net") == "old"; found, how = [], []
@@ -838,6 +838,169 @@ def cmd_pairs():
         if new_file:
             w.writeheader()
         w.writerows(rows)
+
+
+class Batched:
+    """an RT state with its own time offset for each point, so that all shooting pieces integrate at once"""
+    def __init__(s, bg, offset):
+        s.b, s.offset = bg, offset
+
+    def __getattr__(s, k):
+        return getattr(s.b, k)
+
+    def eval(s, tau, x):
+        b = s.b; C = b.C; x = np.clip(np.asarray(x, float), 0.5 * b.XLO, 1.0); u = 1 - 2 * x ** 2
+        a_ = (b.Ck[0] @ (b.ww[:, None] * np.exp(1j * b.om * b.kk[:, None] * (tau + s.offset)[None, :]))).real
+        d1 = -2 * C.chebder(a_); d2 = -2 * C.chebder(d1); at = lambda c: C.chebval(u, c, tensor=False)
+        a = at(a_); aq = at(d1); ax = 2 * x * aq; axx = 2 * aq + 4 * x ** 2 * at(d2)
+        return a, ax, axx, a, ax, axx
+
+
+def shoot(bg, Z, nsteps=25, its=40):
+    """multiple shooting over half an echo from the orbit guess Z (2, K).  Returns (orbit, x, y, turns, trace, det) or None"""
+    K = Z.shape[1]; T = bg.Delta / 2; xlim = (bg.XLO, 1.0); bb = Batched(bg, np.arange(K) * T / K)
+
+    def P(V):
+        e, Phi, a, alive, _, _ = lr.rk4(bb, 0.0, T / K, V, nsteps, xlim)
+        if not alive.all() or not np.isfinite(e).all():
+            return None
+        return e - np.roll(V, -1, axis=1), list(np.moveaxis(Phi, 2, 0)), a.sum()
+
+    cur = P(Z); lam = 1.0
+    if cur is None:
+        return None
+    for _ in range(its):
+        r, M, ang = cur
+        if np.abs(r).max() < 1e-10:
+            tot = np.eye(2)
+            for m in M:
+                tot = m @ tot
+            return Z, Z[0, 0], Z[1, 0], abs(ang) / 2 / np.pi, np.trace(tot), np.linalg.det(tot)
+        J = np.zeros((2 * K, 2 * K))
+        for k in range(K):
+            j = (k + 1) % K; J[2 * k:2 * k + 2, 2 * k:2 * k + 2] = M[k]; J[2 * k:2 * k + 2, 2 * j:2 * j + 2] -= np.eye(2)
+        dz = -np.linalg.solve(J, r.T.ravel()).reshape(K, 2).T
+        dz *= min(1.0, (0.25 * (0.2 + np.abs(Z)) / np.maximum(np.abs(dz), 1e-300)).min())
+        while True:
+            V = Z + lam * dz; new = None if V[0].min() <= bg.XLO else P(V)
+            if new is not None and np.linalg.norm(new[0]) < np.linalg.norm(r):
+                Z, cur, lam = V, new, min(1.0, 2 * lam); break
+            lam /= 4
+            if lam < 1e-4:
+                return None
+
+
+def orbit(bg, x, y, K, nsteps=25):
+    """the K points of the ray from (x, y), or None"""
+    Z = np.zeros((2, K)); v = np.array([[x], [y]]); T = bg.Delta / 2
+    for k in range(K):
+        Z[:, k] = v[:, 0]; v, _, _, alive, _, _ = lr.rk4(bg, k * T / K, T / K, v, nsteps, (bg.XLO, 1.0))
+        if not alive[0]:
+            return None
+    return Z
+
+
+def cmd_shoot():
+    """carry the rays of ring_map_pairs.csv to the states that lack them, by multiple shooting from the neighbor state's orbit.  args: SAMPLE.npz ... --solution=K --csv=ring_map_pairs.csv [--K=16]"""
+    import light_rays_higher as H
+    S = H.rt_state_class(lr); states = sorted(((S(f), os.path.basename(f)[:-4]) for f in ARGS[1:]), key=lambda v: v[0].n); K = int(KW.get("K", 16))
+    with open(KW["csv"]) as h:
+        rows = [r for r in csv.DictReader(h) if r["solution"] == KW["solution"]]
+    have = [[(float(r["x"]), float(r["y"]), float(r["turns"]), float(r["trace"]), float(r["det"])) for r in rows if r["state"] == name] for _, name in states]
+    new = [[] for _ in states]
+    same = lambda a, b: abs(a[0] - b[0]) < 1e-5 and abs(a[1] - b[1]) < 1e-4
+    todo = [(i, o, None) for i in range(len(states)) for o in have[i]]
+    while todo:
+        j, o, prev = todo.pop()                                                  # a ray at state j and, if it was carried there, (state, orbit) it came from
+        Zj = orbit(states[j][0], o[0], o[1], K)
+        if Zj is None:
+            continue
+        for i in (j - 1, j + 1):
+            if not 0 <= i < len(states) or (prev and prev[0] == i):
+                continue
+            Di, Dj = states[i][0].n, states[j][0].n; k = 2 * j - i; Zk = prev[1] if prev and prev[0] == k else None
+            if Zk is None and 0 <= k < len(states) and have[k]:
+                q = min(have[k], key=lambda q: abs(q[2] - o[2]) + abs(q[0] - o[0])); Zk = orbit(states[k][0], q[0], q[1], K)
+            guesses = ([Zj + (Zj - Zk) * (Di - Dj) / (Dj - states[k][0].n)] if Zk is not None else []) + [Zj]
+            for G in guesses:
+                got = shoot(states[i][0], G)
+                if got is None:
+                    continue
+                v = got[1:]
+                if not any(same(v, q) for q in have[i]):
+                    have[i].append(v); new[i].append(v); todo.append((i, v, (j, Zj)))
+                    print(f"{states[i][1]} D {Di + 2:g} shot: ({v[0]:.5f} {v[2]:.4f} {v[3]:+.3f}) det {v[4]:.8f}", flush=True)
+                break
+    add = []
+    for (bg, name), got in zip(states, new):
+        for o in sorted(got):
+            fine = shoot(bg, orbit(bg, o[0], o[1], K, 50), 50)
+            diff = (abs(fine[3] - o[2]), abs(fine[4] - o[3]) / max(1, abs(o[3]))) if fine else (np.nan, np.nan)
+            add.append(dict(solution=KW["solution"], state=name, D=f"{bg.n + 2:.6f}", x=f"{o[0]:.9g}", y=f"{o[1]:.9g}", turns=f"{o[2]:.9g}", trace=f"{o[3]:.9g}", det=f"{o[4]:.9g}",
+                            kind="stable" if abs(o[3]) < 2 else "unstable", found_by="shot", in_first_search="no", turns_at_400_steps=f"{diff[0]:.1e}", trace_at_400_steps=f"{diff[1]:.1e}"))
+    if add:
+        with open(KW["csv"], "a", newline="") as h:
+            csv.DictWriter(h, list(add[0]), lineterminator="\n").writerows(add)
+    print(f"solution {KW['solution']}: {len(add)} rays added")
+
+
+def cmd_merger():
+    """D and turns where each pair of real rays meets, from the stored rings: the mean x is taken linear in D, and ((x2 - x1)/2)^2 too.  The mean trace there must be 2 within 0.05.
+    args: --csv=OUT [--mutate=pair: one ray of the pair is taken from another pair, must exit 1]"""
+    mut = KW.get("mutate"); assert mut in (None, "pair"), mut
+
+    def read(f):
+        with open(os.path.join(HERE, f)) as h:
+            return list(csv.DictReader(h))
+
+    def states(rows, sol, pick):
+        """D -> [(x, turns, trace) of the lower ray, of the upper ray] for the pair `pick` chooses"""
+        out = {}
+        for D in sorted({float(r["D"]) for r in rows}):
+            v = sorted((float(r.get("x", r.get("x_re"))), float(r.get("turns", r.get("turns_re"))), float(r.get("trace", r.get("trace_re")))) for r in rows if float(r["D"]) == D)
+            got = pick(D, v)
+            if got:
+                out[D] = got
+        return out
+
+    merge = [r for r in read("ring_map_merge.csv") if r["harmonics"] == "192" and r["radial_terms"] == "90"]
+    above = [r for r in read("ring_map_above.csv") if r["radial_terms"] == "45" and float(r["x_im"]) == 0]
+    pairs = [r for r in read("ring_map_pairs.csv") if r["solution"] == "2" and abs(float(r["D"]) - 3.3375) < 0.05]
+    two = lambda D, v: v if len(v) == 2 else None
+
+    def low2(D, v):                                                              # solution 2: the two rays with |trace| below 6 near D 3.32
+        w = [o for o in v if -4 < o[2] < 6]
+        return w if len(w) == 2 else None
+
+    cases = [("1", "only", "ring_map_merge.csv", states(merge, "1", two)),
+             ("2", "lower turns", "ring_map_pairs.csv", states(pairs, "2", low2)),
+             ("2", "last", "ring_map_above.csv", states([r for r in above if r["solution"] == "2"], "2", two)),
+             ("3", "last", "ring_map_above.csv", states([r for r in above if r["solution"] == "3"], "3", two))]
+    if mut == "pair":
+        other = cases[3][3]
+        for c in cases[:3]:
+            for D in list(c[3]):
+                c[3][D] = [c[3][D][0], other[max(other)][1]]
+    rows, bad = [], 0
+    for sol, pair, source, S in cases:
+        D = sorted(S)
+
+        def fit(Da, Db):
+            q = lambda v: ((v[1][0] - v[0][0]) / 2) ** 2
+            Dm = Db + q(S[Db]) * (Db - Da) / (q(S[Da]) - q(S[Db]))
+            at = lambda i: (lambda a, b: b + (b - a) * (Dm - Db) / (Db - Da))((S[Da][0][i] + S[Da][1][i]) / 2, (S[Db][0][i] + S[Db][1][i]) / 2)
+            return Dm, at(1), at(2), at(0)
+
+        Dm, turns, trace, x = fit(D[-2], D[-1]); prev = fit(D[-3], D[-2])[0] if len(D) > 2 else np.nan
+        ok = abs(trace - 2) < 0.05 and (np.isnan(prev) or abs(prev - Dm) < 0.01); bad += not ok
+        print(f"solution {sol} pair {pair}: meets at D {Dm:.5f} (from the states below {prev:.5f}), turns {turns:.4f}, mean trace {trace:.4f} {'ok' if ok else 'FAIL'}")
+        rows.append(dict(solution=sol, pair=pair, D_meet=f"{Dm:.5f}", D_meet_from_states_below=f"{prev:.5f}", turns=f"{turns:.4f}", x=f"{x:.5f}", trace=f"{trace:.4f}",
+                         from_D=f"{D[-2]:g}", to_D=f"{D[-1]:g}", source=source))
+    if bad:
+        sys.exit(1)
+    if not mut:
+        with open(KW["csv"], "w", newline="") as h:
+            w = csv.DictWriter(h, list(rows[0]), lineterminator="\n"); w.writeheader(); w.writerows(rows)
 
 
 class Shifted:
@@ -939,4 +1102,4 @@ def cmd_low():
 
 if __name__ == "__main__":
     {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "complex": cmd_complex, "bridge": cmd_bridge, "low": cmd_low,
-     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "check": cmd_check, "pairs": cmd_pairs}[ARGS[0]]()
+     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "check": cmd_check, "pairs": cmd_pairs, "shoot": cmd_shoot, "merger": cmd_merger}[ARGS[0]]()
