@@ -46,7 +46,7 @@ for r in best: sol.setdefault(r["solution"], []).append(r)
 fin = {s: sorted(((float(r["D"]), float(r["Delta"]), r) for r in v if r["D"] != "inf"), key=lambda t: t[0]) for s, v in sol.items()}
 # range, maximum, minimum, low end
 lo, hi = fin["1"][0], fin["1"][-1]
-has("lowest and highest D", "$D=3.0000056$", "Solves up to $D=10^5$", ok=f"{lo[0]:.7f}" == "3.0000056" and hi[0] == 1e5)
+has("lowest and highest D", "$D=3.0000056$", "Solutions up to $D=10^5$", ok=f"{lo[0]:.7f}" == "3.0000056" and hi[0] == 1e5)
 m = [t for t in fin["1"] if 3.7 <= t[0] <= 3.81]; top = max(m, key=lambda t: t[1]); mx = re.search(r"\| double-double points at D = 3\.70–3\.80[^|]*\| ([\d.]+) \| ([\d.]+) \|", (ROOT / "README.md").read_text(encoding="utf-8"))
 has(f"maximum {mx.groups()} (lowD_max.py), highest solved point {top[:2]}", "$3.46677169$, at $D=3.755725$", ok=mx.groups() == ("3.755725", "3.46677169") and 0 <= 3.46677169 - top[1] < 1e-5 and abs(top[0] - 3.755725) < .005)
 # published ranges
@@ -112,7 +112,7 @@ has(f"weak harmonics, Gundlach over Choptuik - 1: {[round(v, 3) for v in wk]}", 
 far = {d: [float(sv[d, "S"][h]) / float(sv[d, "A"][h]) for h in ("sigma_h7", "sigma_h9")] for d in (50, 246)}
 if mut == "far": far[50] = [1 / v for v in far[50]]
 has(f"weak harmonics at 50 and 245.6, Gundlach over Choptuik: {far}", "At $D=50$ and $245.6$ some differ by factors from $8$ to $10^5$, in either direction", ok=max(far[50]) < 1 < min(far[246]) and f"{1 / max(far[50]):.0f}" == "8" and f"{max(far[246]):.0e}" == "1e+05" and max(1 / min(far[50]), 1 / max(far[50]), *far[246]) == max(far[246]))
-has("starts from distant dimensions (SECOND_ORDER.md)", "Solutions at $D=226$ to $252$ gave the starts for the solves at $D=300$ to $1000$", ok="D 300 to 1000 from 50 chain states at D 226–252" in " ".join(note("SECOND_ORDER.md").split()))
+has("starts from distant dimensions (SECOND_ORDER.md)", "Solutions at $D=226$ to $252$ gave the starts for the solutions at $D=300$ to $1000$", ok="D 300 to 1000 from 50 chain states at D 226–252" in " ".join(note("SECOND_ORDER.md").split()))
 has("the stop near 265.08 (F386)", "stopped near $D=265.08$", "at $D=263$, $265.08$ and $267$", ok="full solves at D 263, 265.08 and 267 match" in (ROOT / "FINDINGS.md").read_text(encoding="utf-8"))
 of = {r["form"]: abs(D(r["Delta"]) - D("1.682857740504525474118")) for r in rows("hp/data/form_offsets_263.csv")}
 if mut == "offsets": of["Gundlach"] *= 10

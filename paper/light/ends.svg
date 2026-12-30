@@ -25,8 +25,8 @@
 <text x="48.0" y="61.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.3</text>
 <line x1="54.0" y1="232.0" x2="348.0" y2="232.0" stroke="#52514e" stroke-width="1"/>
 <line x1="54.0" y1="12.0" x2="54.0" y2="232.0" stroke="#52514e" stroke-width="1"/>
-<text x="201.0" y="266.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of lobes</text>
-<text x="10.5" y="122.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 10.5 122.0)">start of growth − end of the rings</text>
+<text x="201.0" y="266.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">angular number ℓ</text>
+<text x="10.5" y="122.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 10.5 122.0)">onset of growth − end of the rings</text>
 <polyline fill="none" stroke="#2a78d6" stroke-width="1.4" points="64.51,118.35 90.74,121.12 109.36,125.21 135.59,132.80 154.20,138.94 180.43,148.92 199.04,155.76 243.88,174.18 288.72,193.46 333.56,213.44"/>
 <circle cx="64.5" cy="118.3" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="90.7" cy="121.1" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
@@ -47,12 +47,12 @@
 <circle cx="154.2" cy="142.1" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="180.4" cy="150.0" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="199.0" cy="157.1" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
-<text x="73.6" y="211.8" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="normal">rotation of the metric</text>
+<text x="73.6" y="211.8" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="normal">vector type</text>
 <polyline fill="none" stroke="#eb6834" stroke-width="1.4" points="64.51,31.15 90.74,75.24 109.36,95.02 135.59,116.20 154.20,128.34"/>
 <circle cx="64.5" cy="31.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="90.7" cy="75.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="109.4" cy="95.0" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="135.6" cy="116.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="154.2" cy="128.3" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<text x="78.9" y="40.8" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">field and metric together</text>
+<text x="78.9" y="40.8" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">scalar type</text>
 </svg>

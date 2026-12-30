@@ -50,7 +50,7 @@ def dots(svg, pts, c, r=2.4, apart=5):
 
 # 1: the family
 svg = G.Svg(742, surface="#ffffff"); X, Y, W, H = 52, 12, 560, 268
-xm, ym = G.axes(svg, X, Y, W, H, (0.95, 1100, "log"), (0.9, 17, "log"), "D − 2", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, X, Y, W, H, (0.95, 1100, "log"), (0.9, 17, "log"), "D − 2", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
 for k in sorted(sol, reverse=True):
     p = [(xm(d - 2), ym(v)) for d, v in sol[k] if d <= 1002]; line(svg, p, COL[k], 1.2); dots(svg, p, COL[k])
 for k in sol: dot(svg, X + W + 26, ym(inf[k][0]), COL[k], 3)
@@ -67,7 +67,7 @@ svg.line(xm(2), Y, xm(2), Y + H, G.INK_SOFT, 0.8); svg.text(xm(2) + 5, Y + H - 8
 
 # 2: D = infinity
 svg = G.Svg(360, surface="#ffffff"); X, W = 50, 298; ks = sorted(inf)
-xm, ym = G.axes(svg, X, 12, W, 150, (0, 130), (0.2, 1.8), "number of the solution", "echo period Δ at D = ∞", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
+xm, ym = G.axes(svg, X, 12, W, 150, (0, 130), (0.2, 1.8), "number of the solution", "echoing period Δ at D = ∞", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
 dots(svg, [(xm(k), ym(inf[k][0])) for k in ks], G.SERIES[0], 2.6, 0)
 svg.text(xm(1) + 9, ym(inf[1][0]) + 4, "Choptuik's solution", 11, INK); svg.text(X + W - 2, ym(inf[ks[-1]][0]) - 10, f"number {ks[-1]}", 11, INK, anchor="end")
 xm, ym = G.axes(svg, X, 216, W, 110, (0, 130), (1.5, 3.5), "number of the solution", "step of ω² per solution", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
@@ -94,13 +94,13 @@ series = rows("solver/inner_conv/data/large_d_series.csv"); who = sorted({int(r[
 for r in rows("solver/inner_conv/data/large_d_period_test.csv"):
     if (r["solution"], r["D"]) not in fitted: test.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["solved"]), float(r["off"])))
 svg = G.Svg(360, surface="#ffffff"); span = (3, 21, "log"); X = 58; W = 290; tick = lambda v: f"{v:g}"
-xm, ym = G.axes(svg, X, 12, W, 170, span, (1.4, 12, "log"), "dimension D", "echo period Δ", xfmt=tick, yfmt=tick); bottom = {}
+xm, ym = G.axes(svg, X, 12, W, 170, span, (1.4, 12, "log"), "dimension D", "echoing period Δ", xfmt=tick, yfmt=tick); bottom = {}
 for k in who:
     P = LP.Period(k, series); p = []
     for i in range(140):
         d = 3.02 * (21 / 3.02) ** (i / 139); v, sp = P(d)
         if float(sp) < 0.01 and 1.4 <= float(v) <= 12: p.append((xm(d), ym(float(v))))
-    line(svg, p, COL[k], 1.6); q = [(xm(d), ym(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 12]; dots(svg, q, COL[k], 2.4, 9); svg.text(q[0][0] + (8 if k == 1 else -4 if k in (5, 7) else -6), q[0][1] + (14 if k == 1 else 13 if k in (5, 7) else -4), str(k), 11.5, COL[k], anchor="end" if k > 1 else "start")
+    line(svg, p, COL[k], 1.6); q = [(xm(d), ym(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 12]; dots(svg, q, COL[k], 2.4, 9); svg.text(p[0][0] + 7, p[0][1] + 5, str(k), 11.5, COL[k]) if k in (5, 7) else svg.text(q[0][0] + (8 if k == 1 else -6), q[0][1] + (14 if k == 1 else -4), str(k), 11.5, COL[k], anchor="end" if k != 1 else "start")
 xm, ym = G.axes(svg, X, 236, W, 130, span, (-26, 0), "dimension D", "relative difference", xfmt=tick, yfmt=lambda v: "1" if v == 0 else "10" + f"{v:g}".translate(sup))
 for k in reversed(who): dots(svg, [(xm(d), ym(math.log10(o))) for d, _, o in sorted(test[k]) if d <= 21 and o > 1e-26], COL[k], 2.2, 4)
 (out / "derived.svg").write_text(svg.finish(236 + 130 + 42), encoding="utf-8")
@@ -110,7 +110,7 @@ svg = G.Svg(360, surface="#ffffff"); m = {}
 for r in rows("solver/inner_conv/data/mode_field.csv"):
     a, b = float(r["rate_re"]), float(r["rate_im"])
     if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and b > -1e-5: m.setdefault(int(r["solution"]), []).append((a, b))
-xm, ym = G.axes(svg, 50, 12, 298, 230, (1.6, 7.6), (-0.6, 11.5), "growth per unit of −ln(−t)", "swing per unit of −ln(−t)", xfmt=tick, yfmt=tick)
+xm, ym = G.axes(svg, 50, 12, 298, 230, (1.6, 7.6), (-0.6, 11.5), "growth rate Re λ", "frequency Im λ", xfmt=tick, yfmt=tick)
 for k in m:  # the turning is fixed up to twice omega: each pair is drawn on the branch that goes on from the pair before
     p, w = [(2.0, 0.0)], inf[k][1]
     for a, b in sorted(m[k])[1:]: p.append((a, min((b, 2 * w - b), key=lambda q: abs(q - p[-1][1] - 1.05))))
@@ -125,7 +125,7 @@ for k in range(2, 12): a, b = m[k][-1]; svg.text(xm(a) + 7, ym(b) + 9, str(k), 1
 # 6: the wave along the inner horizon
 svg = G.Svg(360, surface="#ffffff"); w = {}
 for r in rows("solver/cauchy/data/cauchy_horizon.csv"): w[int(r["solution"]), round(float(r["D"]), 6)] = (float(r["Delta"]), math.sqrt(float(r["two_p2"])))
-xm, ym = G.axes(svg, 58, 12, 290, 220, (1.5, 16, "log"), (-5.2, -0.5), "echo period Δ", "size of the wave", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "10" + f"{v:g}".translate(sup))
+xm, ym = G.axes(svg, 58, 12, 290, 220, (1.5, 16, "log"), (-5.2, -0.5), "echoing period Δ", "size of the wave", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "10" + f"{v:g}".translate(sup))
 law = [(d, math.log10(0.437 * math.exp(-2 * math.pi ** 2 / d))) for d in (2.5 + 0.1 * i for i in range(126))]; line(svg, [(xm(d), ym(v)) for d, v in law], INK, 1.6)
 for k in range(11, 0, -1): dots(svg, [(xm(d), ym(math.log10(a))) for (s, _), (d, a) in sorted(w.items()) if s == k], COL[k], 2.7, 0)
 svg.text(xm(6.6), ym(-1.95), "0.437 exp(−2π²/Δ)", 11.5, INK); svg.text(xm(3.6), ym(-3.6), "solution 1 below four dimensions", 11, COL[1])

@@ -51,7 +51,7 @@ L = sorted((float(r["eps"]) ** 2, float(r["Delta"])) for r in rows("solver/rt/rt
 if mut == "rise": L[3] = (L[3][0], L[3][1] - 0.5)
 say(all(a[1] > b[1] for a, b in zip(L, L[1:])), "the period rises at every one of the lowest points"); s = max(((a[1] - b[1]) / (b[0] - a[0]), (a[1] + b[1]) / 2) for a, b in zip(L, L[1:])); has(f"steepest near {s[1]:.3f}", "steepest at $\\Delta=2.73$", ok=abs(s[1] - 2.73) < 0.02)
 say(min(one, key=lambda t: t[1])[0] > 3.0009 and all(b[1] > a[1] for a, b in zip([t for t in one if 3.0013 < t[0] < 3.7], [t for t in one if 3.0013 < t[0] < 3.7][1:])), "one minimum: the period rises from it to D = 3.7"); has("the lowest D", "$D-3=5.6\\times10^{-6}$", ok=f"{one[0][0] - 3:.1e}" == "5.6e-06")
-has("withdrawn limit", "below $D=3.003$", "about $1.94$", ok="The first estimate, 1.94 (1.89–1.99), is withdrawn" in lim)
+has("withdrawn limit", "above $D=3.003$", "about $1.94$", ok="The first estimate, 1.94 (1.89–1.99), is withdrawn" in lim)
 sys.path.insert(0, str(ROOT / "hp")); import numpy as np  # noqa: E402
 has("the speed of light at the center at D = 4", "between $0.11$ and $0.46$ at the center"); has("Ecker et al.'s law", "3.88\\,(D-3)^{0.15}", ok="Δ ≈ 3.88 (D − 3)^0.15" in lim); has("closing", "near $D=3.0431$ the", "below $D=3.0431$", ok="D* ≈ 3.04312 is the sonic closing" in below)
 # the exponent
@@ -65,7 +65,7 @@ for q in rows("hp/data/gamma_all.csv"): GA[float(q["D"])] = float(q["gamma"])
 for q in rows("solver/rt/data/rt_modes.csv"):
     if q["solution"] == "1" and q["kind"] == "physical" and abs(float(q["lambda_im"])) < 1e-9 and float(q["lambda"]) > 0: GA[float(q["D"])] = float(q["gamma"])
 has("published exponents", "At $D=3.1$ Ref.", "has $0.2006$", "$0.1989\\pm0.0014$. Ours is $0.2005$", "At $3.05$ Bland has $0.1628\\pm0.0008$ and we have $0.1633$", "At $3.02$ Bland's value is $0.1379\\pm0.0042$ and ours $0.1293$", "$0.349$ at $D=3.5$", "Ours is $0.322385583$", ok=f"{float(PG['3.1', 'EEGJ ']):.4f}" == "0.2006" and PG["3.1", "Bland"] == "0.1989" and PG["3.05", "Bland"] == "0.1628" and PG["3.02", "Bland"] == "0.1379" and f"{GA[3.05]:.4f}" == "0.1633" and f"{GA[3.02]:.4f}" == "0.1293" and f"{GA[3.5]:.9f}" == "0.322385583" and "0.200465" in (ROOT / "hp/data/gamma_cut_refit.csv").read_text(encoding="utf-8"))
-has("where the count was made", "at $D=3.003$. Elsewhere", "$D=4$ and $3.003$ only", ok=all(any(q["solution"] == "1" and q["basis"] == "winding" and q["kind"] == "physical" and abs(float(q["D"]) - d) < 1e-9 for q in rows("solver/rt/data/rt_modes.csv")) for d in (4, 3.003))); gon = {q["D"]: q for q in rows("hp/data/published_goncalves_d5.csv")}; has("the independent calculation", "at 28 dimensions from $3.5$ to 12", "At $D=3.5$ that gives $\\gamma=0.322385583$", ok=len(gon) == 28 and gon["3.5"]["gamma"] == "0.322385583" and min(map(float, gon)) == 3.5 and max(map(float, gon)) == 12); has("not spherical", "below $D=3.973$", ok="below D 3.973" in note("FINDINGS.md"))
+has("where the count was made", "at $D=3.003$ gives one", "$D=4$ and $3.003$ only", ok=all(any(q["solution"] == "1" and q["basis"] == "winding" and q["kind"] == "physical" and abs(float(q["D"]) - d) < 1e-9 for q in rows("solver/rt/data/rt_modes.csv")) for d in (4, 3.003))); gon = {q["D"]: q for q in rows("hp/data/published_goncalves_d5.csv")}; has("the independent calculation", "at 28 dimensions from $3.5$ to 12", "At $D=3.5$ that gives $\\gamma=0.322385583$", ok=len(gon) == 28 and gon["3.5"]["gamma"] == "0.322385583" and min(map(float, gon)) == 3.5 and max(map(float, gon)) == 12); has("not spherical", "below $D=3.973$", ok="below D 3.973" in note("FINDINGS.md"))
 has(f"the exponent's rise {rise:.1e}, change with the grid {step:.1e}", "$7\\times10^{-5}$", "64 to 96 points", ok=f"{rise:.0e}" == "7e-05" and rise > 1000 * step)
 has("tuning per echo", "$10^4$ at $D=4$ and $10^{14}$", ok=round(at(4) / 0.373960716 / math.log(10)) == 4 and round(at(c[0][0]) / c[0][1] / math.log(10)) == 14); has("exponent at 4", "from $0.374$ at $D=4$"); has("the solve that failed", "$D=3.0000072$", ok="At D 3.0000072 the solve for the rate did not converge" in gam)
 has("second program for the exponent", "at $D=3.02$ agrees with a second program to $2.4\\times10^{-8}$", ok="2.4e-8" in note("FINDINGS.md"))
@@ -75,7 +75,7 @@ has("W at the cone", "from $D-3=3.5\\times10^{-3}$ to $6.9\\times10^{-6}$", ok=a
 fnd = note("FINDINGS.md")
 has("the steep rise", "Between $\\Delta=2.48$ and $2.63$", "at most $4\\%$", ok="from Δ 2.48 to 2.63 the largest values change by 4% or less" in end)
 has("echo-free solutions near D = 3", "$2.0005$, $3.00004$ and $4.00001$ at $D=3.02$", ok="is 2.0005, 3.00004 and 4.00001 at D 3.02, against 2, 3 and 4" in fnd)
-has("a simulation of our own", "two usable echoes at $D=3.02$ and missed our period by $0.067$ at $3.05$", ok="at D 3.02 it gives only two valid echo triples" in fnd and "misses by 0.067" in fnd)
+has("a simulation of our own", "two usable periods at $D=3.02$ and deviated from our period by $0.067$ at $3.05$", ok="at D 3.02 it gives only two valid echo triples" in fnd and "misses by 0.067" in fnd)
 has("no single real mode", "down to $D=3.00003$ we", ok="crosses rate 0 between D 3.003 and 3.0000327" in fnd); has("grids of the second", "none of them below $D=3.0004$")
 
 

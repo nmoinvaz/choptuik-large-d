@@ -42,7 +42,7 @@
 <circle cx="317.1" cy="85.8" r="2.4" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="325.2" cy="86.2" r="2.4" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="332.8" cy="86.5" r="2.4" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
-<text x="189.3" y="60.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">highest during an echo</text>
+<text x="189.3" y="60.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">highest during a period</text>
 <polyline fill="none" stroke="#4a3aa7" stroke-width="1" points="67.63,108.07 68.47,107.75 69.55,107.33 70.75,106.92 72.60,106.31 74.42,105.76 76.20,105.27 79.65,104.41 83.77,103.57 87.70,102.92 91.46,102.59 95.06,102.88 101.83,103.36 112.05,103.97 116.73,104.23 122.88,104.54 126.20,104.71 138.33,105.27 153.80,105.95 171.32,106.67 191.70,107.45 209.36,108.08 229.97,108.73 260.08,109.49 272.64,109.73 283.57,109.90 293.26,110.01 317.08,110.13 325.16,110.12 332.82,110.08"/>
 <circle cx="67.6" cy="108.1" r="2.4" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="72.6" cy="106.3" r="2.4" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
@@ -65,7 +65,7 @@
 <circle cx="317.1" cy="110.1" r="2.4" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="325.2" cy="110.1" r="2.4" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="332.8" cy="110.1" r="2.4" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
-<text x="189.3" y="127.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">lowest during an echo</text>
+<text x="189.3" y="127.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">lowest during a period</text>
 <line x1="83.5" y1="200.0" x2="83.5" y2="330.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="83.5" y="345.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10⁻⁵</text>
 <line x1="181.5" y1="200.0" x2="181.5" y2="330.0" stroke="#e7e6e2" stroke-width="1"/>

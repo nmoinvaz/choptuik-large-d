@@ -170,6 +170,12 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   and the text were written by Claude, running as agents on the author's machines, and the results were then checked as
   listed. Name Claude without its maker. The checks follow as a plain list of what was compared and how closely, with no
   talk of single agents.
+- **Terms in the papers** are those of the field: echoing period, discretely self-similar (DSS) and continuously
+  self-similar (CSS) solution, critical solution, perturbation, growing mode, angular number ℓ, scalar, vector and
+  tensor type, light ring, null geodesic, Cauchy horizon, singularity, one-parameter family of initial data, integer
+  dimension, numerical solution. Not: echo period, echoing solution, disturbance, swing, lobes, out of round, ring of
+  light, inner horizon, whole dimension, solve (as a noun). Headings are statements, not questions, and claims beyond
+  the range computed carry their condition.
 - **One canonical place per fact.** State each fact once, where a reader would look for it, and point to it elsewhere
   (notes/README_REDUNDANCY.md records the last consolidation). The top of the README may summarize.
 - **Status words:** use them consistently: *proved* (by hand), *checked symbolically* (sympy), *certified*

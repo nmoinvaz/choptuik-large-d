@@ -40,7 +40,7 @@ def ring(svg, x, y, c, r=3.0): svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r
 
 
 svg = G.Svg(360, surface="#ffffff"); X, W, H = 50, 298, 150; span = (3e-6, 2e5, "log"); Y1, Y2 = 12, 212
-xm, ym = G.axes(svg, X, Y1, W, H, span, (1.5, 3.6), "D − 3", "echo period Δ", xfmt=p10, yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, X, Y1, W, H, span, (1.5, 3.6), "D − 3", "echoing period Δ", xfmt=p10, yfmt=lambda v: f"{v:g}")
 line(svg, [(xm(d - 3), ym(v)) for d, v in sol["1"]], BLUE)
 line(svg, [(X + W * 0.86, ym(inf["1"])), (X + W, ym(inf["1"]))], INK, 1, ' stroke-dasharray="3 3"'); svg.text(X + W - 3, ym(inf["1"]) - 6, "limit 1.6439", 10.5, INK, anchor="end")
 pub = [(float(r["D"]), float(r["published"]), r["paper"]) for r in rows("solutions_by_method.csv") if r["solution"] == "1" and r["published"]]

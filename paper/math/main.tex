@@ -46,12 +46,12 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-When a massless scalar field collapses at the threshold of black-hole formation, spacetime repeats itself on ever
-smaller scales. We prove, with computer assistance, that such an echoing solution exists in every spacetime dimension
+At the threshold of black-hole formation a massless scalar field approaches a discretely self-similar solution, which repeats itself on ever
+smaller scales. We prove, with computer assistance, that such a solution exists in every spacetime dimension
 $D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinitely many dimensions, at a
-solution with echo period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the
+solution with echoing period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the
 shift of time, exactly one growing spherical mode that is smooth across the past light cone, and the critical
-exponent tends to one half. A second echoing solution exists in every dimension $D\ge\Dsec$. No condition is
+exponent tends to one half. A second discretely self-similar solution exists in every dimension $D\ge\Dsec$. No condition is
 imposed on the period: it is fixed by the convergence of the power series at the center. We do not treat
 non-spherical modes, the region far outside the light cone, or the approach of generic data to the solution.
 \end{abstract}
@@ -61,17 +61,15 @@ non-spherical modes, the region far outside the light cone, or the approach of g
 \section{Introduction}
 \label{sec:intro}
 
-Tune a family of initial data for a spherically symmetric massless scalar field to the threshold of black-hole
-formation. Choptuik found that the evolution then approaches one solution, whatever the family~\cite{Choptuik1993}. That
-solution is discretely self-similar: after the logarithmic time $\Delta$ it repeats itself, smaller by the factor
-$e^{-\Delta}$. We call $\Delta$ its \emph{echo period}. In four dimensions $\Delta\approx3.445$. The size of the black
+Consider a one-parameter family of initial data for a spherically symmetric massless scalar field, with the parameter tuned to the threshold of black-hole formation. Choptuik found that the evolution then approaches one critical solution, independent of the family~\cite{Choptuik1993}. That solution is discretely self-similar (DSS): after the logarithmic time $\Delta$ it repeats itself, smaller by the factor
+$e^{-\Delta}$. The number $\Delta$ is its \emph{echoing period}. In four dimensions $\Delta\approx3.445$. The size of the black
 holes just above threshold scales with an exponent $\gamma=1/\lambda$, where $\lambda$ is the rate of the only growing
 mode of the solution~\cite{KoikeHaraAdachi1995}.
 
 Gundlach computed the solution directly, as an eigenvalue problem for $\Delta$~\cite{Gundlach1995,Gundlach1997}. Reiterer
 and Trubowitz proved that it exists in $D=4$, with computer assistance~\cite{ReitererTrubowitz2019}. They enclose half
 the period to about 80 digits and do not study perturbations. In high dimension General Relativity
-simplifies~\cite{EmparanSuzukiTanabe2013,EmparanHerzog2020}. Ecker, Ecker and Grumiller expanded the echoing solution in
+simplifies~\cite{EmparanSuzukiTanabe2013,EmparanHerzog2020}. Ecker, Ecker and Grumiller expanded the DSS solution in
 $1/D$~\cite{EckerEckerGrumiller2026} and found numerically, up to $D=200$, the fit
 $\Delta\approx1.6439+10.37/D$~\cite{EckerEckerGrumiller2026b}.
 
@@ -81,8 +79,7 @@ rigorous error bounds.
 \begin{theorem}[certified]
 \label{th:main}
 In every dimension $D\ge\Dlow$ the Einstein equations with a massless scalar field have a discretely self-similar,
-spherically symmetric solution that is regular at the center and real analytic across the past light cone of its
-singular point. Its period satisfies
+spherically symmetric solution that is regular at the center and real analytic across the past light cone of its singularity. Its period satisfies
 \begin{equation}
  |\Delta(D)-\Dinf|\le\frac{10.3753}{D-2}+5.32\times10^{-13}\quad(D\ge2002),
 \label{eq:rate}
@@ -98,7 +95,7 @@ what fixes the period. The proofs are in the Appendices.
 
 \begin{figure}
 \includegraphics[width=\columnwidth]{branches.pdf}
-\caption{Echo period of the first two solutions against $1/(D-2)$. In the shaded range, $D\ge\Dlow$, the first solution is
+\caption{Echoing period of the first two solutions against $1/(D-2)$. In the shaded range, $D\ge\Dlow$, the first solution is
 proved to exist and its period is enclosed to at most $5\times10^{-11}$. The dots at $1/(D-2)=0$ are the two certified
 limits. The lines join computed solutions, 2375 for the first and 38 for the second. The two periods cross near
 $D=44$.}
@@ -106,7 +103,7 @@ $D=44$.}
 \end{figure}
 
 We compared these statements with the closest works we found. Reiterer and Trubowitz~\cite{ReitererTrubowitz2019} treat
-$D=4$. In the same dimension Cicortas and Kehle~\cite{CicortasKehle2026} construct echoing solutions outside the past
+$D=4$. In the same dimension Cicortas and Kehle~\cite{CicortasKehle2026} construct DSS solutions outside the past
 light cone, smooth on it, with a small ratio of mass to radius. They leave the inside open. For nonlinear wave equations
 there are proofs in ranges of dimensions. Glogi\'c, Hilditch and Wallauch~\cite{GlogicHilditchWallauch2025} have echoing
 solutions of a wave-map-type equation in closed form in every dimension, and count their unstable directions. Cadiot,
@@ -115,7 +112,7 @@ power, with a contraction in Fourier--Chebyshev coefficients, and deduce blow-up
 collapse at large $D$ are formal or numerical, among them Clark and Pimentel's on continuously self-similar scalar and
 fluid collapse~\cite{ClarkPimentel2025,ClarkPimentel2026}. In none of these works did we find, for the Einstein--scalar
 equations, an existence proof for a range of dimensions or for the limit, a proved count of modes of an echoing
-solution, or a second echoing solution.
+solution, or a second DSS solution.
 
 \section{Results}
 \label{sec:results}
@@ -131,7 +128,7 @@ Let $G_{ab}=2n\bigl(\partial_a\phi\,\partial_b\phi-\tfrac12g_{ab}(\partial\phi)^
  ds^2=-c^2b\,dt^2+b\,dr^2+r^2d\Omega_n^2,\qquad b=1+\frac{uE}{n-1}.
 \label{eq:metric}
 \end{equation}
-The echo of the solution is the statement that $c$, $E$ and the two scaled derivatives of the field
+Discrete self-similarity is the statement that $c$, $E$ and the two scaled derivatives of the field
 \begin{equation}
  Y=2\sqrt n\,|t|\,\frac{\partial_t\phi}{c},\qquad Z=\frac{2n\,|t|}{\sqrt u}\,\partial_r\phi
 \label{eq:dict}
@@ -155,7 +152,7 @@ By \emph{the solution at $D=\infty$} we mean a solution of Eqs.~\eqref{eq:Y}--\e
 spacetime of finite dimension. It is a curve in motion. Take the plane with the metric $dX^2-dT^2$, and let a spacelike
 curve in it move along its normal with a speed equal to its curvature. At $D=\infty$ Eqs.~\eqref{eq:Y}--\eqref{eq:c}
 (checked symbolically, \file{solver/newmath/curve_flow_check.py}) describe this motion: $\sqrt{2n}\,\phi$ is the rapidity (hyperbolic angle) of the tangent, proper time at fixed $r$ is the
-arc length, and $r^2/(2n)$ is the time of the motion. The echoing solution is a curve that repeats itself, up to a
+arc length, and $r^2/(2n)$ is the time of the motion. The DSS solution is a curve that repeats itself, up to a
 translation, at the scale $e^{-\Delta}$. The limit equations are those of Rozali and Way~\cite[Eqs.~(2.8)]{RozaliWay2018}.
 Halldorsson classified the curves that move by scaling and by motions of the plane~\cite{Halldorsson2015}.
 
@@ -234,7 +231,7 @@ $t=r=0$. It satisfies $1\le x_h\le1.5376$.
 \end{enumerate}
 \end{theorem}
 
-Item 3 says that the solution contains the past light cone of its singular point and passes through it smoothly. The
+Item 3 says that the solution contains the past light cone of its singularity and passes through it smoothly. The
 equations in the usual coordinates are singular on that cone. No condition is imposed there.
 
 Theorem~\ref{th:main} collects Theorems~\ref{th:branch} and~\ref{th:spacetime}. In Eq.~\eqref{eq:rate} the first term
@@ -245,7 +242,7 @@ whole range. The second is the sum of the errors of the period at $D$ and at $D=
 
 A \emph{mode} of rate $\lambda$ is a perturbation of $Y$ of the form $(-t)^{-\lambda}h(u,\theta)$, with $h$ periodic in
 $\theta$ and $\norm h$ finite, that solves the linearized equations. It is spherical, and analytic in $u$ up to $\rho$,
-so across the light cone. It grows toward the singular point if $\operatorname{Re}\lambda>0$. Multiplying $h$ by
+so across the light cone. It grows toward the singularity if $\operatorname{Re}\lambda>0$. Multiplying $h$ by
 $e^{2i\theta}$ changes $\lambda$ by $2i\omega$, and multiplying it by $e^{i\theta}$ exchanges even and odd harmonics. So
 every mode is counted once if $h$ has odd harmonics and $|\operatorname{Im}\lambda|\le\omega$, with the two ends
 identified.
@@ -283,7 +280,7 @@ corresponding equation for scalar stars at large $D$~\cite{RozaliWay2018}. The v
 equations. So a shift of $r^2$ takes solutions to solutions, once $t$ is again made the proper time at the center. A
 shift $s\to s+\epsilon$ changes $u$ by $\epsilon/t^2=\epsilon\,(-t)^{-2}$, which grows at the rate $2$.
 
-\subsection{A second echoing solution}
+\subsection{A second DSS solution}
 
 \begin{theorem}[certified]
 \label{th:second}

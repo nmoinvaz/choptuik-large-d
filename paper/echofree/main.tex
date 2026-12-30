@@ -49,7 +49,7 @@
 A scalar field with gravity can collapse to a singularity while looking the same on every scale. In spherical
 symmetry such solutions form a one-parameter family, regular at the center, and at the past light cone of the singularity
 almost every known member is only finitely differentiable. We prove that infinitely many
-members are analytic there, in every spacetime dimension above three, whole or not. They pile up at one end,
+members are analytic there, in every spacetime dimension above three, integer or not. They accumulate at one end,
 and in high dimensions there is exactly one for each large integer, at a place given by a simple rule. We
 expand it to every order when the integer grows no faster than the dimension, without an explicit error bound. Up to six
 dimensions the proof that there are infinitely many is by hand, and above six it is computer-assisted. We do not study
@@ -70,14 +70,11 @@ solution is \emph{continuously self-similar} if the metric depends on $x=R/(-t)$
 \begin{equation}\label{eq:rate}
   \phi=\sqrt n\,k\,\ln(-t)+f(x),\qquad 0<k<1 .
 \end{equation}
-For each rate $k$ exactly one such solution is regular at the center $x=0$. It is analytic up to the past light cone of
-the singular point. At the cone its general behavior is
+For each rate $k$ exactly one such solution is regular at the center $x=0$. It is analytic up to the past light cone of the singularity. At the cone its general behavior is
 \begin{equation}\label{eq:exponent}
   \text{(analytic)}+C\,(\text{distance})^{N},\qquad N=\frac{n}{2(1-k^2)} ,
 \end{equation}
-for the function $\psi$ of Section~\ref{sec:equation}, and this is not smooth when $C\ne0$ and $N$ is not an integer. The
-question is which rates $k$ give $C=0$. At an integer $N$ the second term is $(\text{distance})^N$ times a logarithm, and such an
-$N$ needs a separate look: the flat cosmology below has one in every odd dimension.
+for the function $\psi$ of Section~\ref{sec:equation}, and this is not smooth when $C\ne0$ and $N$ is not an integer. The question is which rates $k$ give $C=0$. At an integer $N$ the second term is $(\text{distance})^N$ times a logarithm, and such an $N$ requires a separate treatment: the flat cosmology below has one in every odd dimension.
 
 Two are known in $D=4$. One is a solution in closed form, a flat homogeneous cosmology, at $k^2=\frac13$. The other was
 found numerically at $k^2=0.577$ ($0.576132$ in Table~\ref{tab:members}) by Brady, Choptuik, Gundlach and Neilsen~\cite{BCGN}, who wrote that they ``expect to
@@ -87,7 +84,7 @@ light cone a \emph{smooth member}.
 \subsection{Results}
 Put $n=D-2$. As $k$ runs over $(0,1)$, the exponent $N$ runs over $(\frac n2,\infty)$, so $N$ is an equivalent label.
 
-\begin{theorem}[whole dimensions]\label{thm:whole}
+\begin{theorem}[integer dimensions]\label{thm:whole}
 Let $D\ge4$ be an integer. For every sufficiently large integer $\ell$ there is a smooth member with $\ell<N<\ell+1$. For
 $D\ge7$ the proof is computer-assisted.
 \end{theorem}
@@ -125,7 +122,7 @@ Section~\ref{sec:members}. The lowest row is the flat cosmology, $N=\frac{n+1}2$
 \label{fig:members}
 \end{figure}
 
-Figure~\ref{fig:members} shows the members. Seen in the variable $k^2N$ they hardly move with the dimension, and the rule
+Figure~\ref{fig:members} shows the members. In the variable $k^2N$ they depend only weakly on the dimension, and the rule
 is within $0.08$ of every dot above the lowest row.
 
 \subsection{Earlier work}\label{sec:earlier}
@@ -165,7 +162,7 @@ The metric is
   \dd s^2=-a^2c^2\,\dd t^2+a^2\,\dd R^2+R^2\,\dd\Omega_n^2 ,
 \end{equation}
 where $a=a(x)$, $c=c(x)$, $\dd\Omega_n^2$ is the unit $n$-sphere and time is normalized by $c(0)=1$. Radial light moves with speed $c$. So the
-past light cone of the singular point is where $x=c(x)$. Put
+past light cone of the singularity is where $x=c(x)$. Put
 \begin{equation}\label{eq:w}
   w=\frac cx-1 .
 \end{equation}
@@ -240,7 +237,7 @@ and its terms grow like
   a_j=\Bigl(\frac4n\Bigr)^{j}\Gamma\bigl(j+2-\tfrac n2\bigr)\bigl(S(n)+O(1/j)\bigr)\qquad(j>\tfrac n2) .
 \end{equation}
 \emph{If $S(n)\ne0$, then $R_\ell$ has the sign of $S(n)$ for every large $\ell$, and Theorem~\ref{thm:whole} follows}
-(Proposition~\ref{prop:late}). So each dimension costs one number.
+(Proposition~\ref{prop:late}). So each dimension requires one number.
 
 \begin{table}
 \centering
@@ -369,7 +366,7 @@ index plus one half has only odd powers of $\hbar$~\cite{Dunham,Voros,NoreenOlau
 spheroidal series fit the pattern~\cite[Secs.~28.8, 30.9]{DLMF}. We found no theorem that covers this nonlinear equation, so
 the proof is direct, by hand in Appendix~\ref{app:expansion}.
 
-\emph{What the theorem does not give.} It has no size for the error, so no first $m$, and it does not give the polynomials. At one fixed dimension it says nothing, because $r<\sqrt n$ there: $q\ge q_0$ means that $m$ is at most a
+\emph{What the theorem does not give.} It gives no bound of the error, hence no first $m$, and it does not give the polynomials. At one fixed dimension it says nothing, because $r<\sqrt n$ there: $q\ge q_0$ means that $m$ is at most a
 fixed multiple of $n$.
 
 \emph{High dimension.} At $D=\infty$ \eqref{eq:expansion} gives $nk^2=2m+\frac32+O(1/r)$. So from one large member to the next $nk^2$ grows
@@ -941,7 +938,7 @@ with an integer $j$. By Theorem~\ref{thm:large} $L=m+\frac34+o(1)$, and $E=L+2+o
 $\omega_\zeta=\frac{\lambda z}{2(1+z)(1+qz)}$. In $\lambda^{1-l}T_l$ the power $z^{2-2l+i}$ comes with $r^{-i}$ and, by Lemma~\ref{lem:exponent}, with degree at most $i$. The
 angle of $\zeta_0$ has no $q$. So $\gamma_i$ is a limit of polynomials of degree at most $i$ as $\eta\to\infty$, and is one. It does not depend on $q_0$.\qed
 
-\section{Every whole dimension from 998 on}\label{app:tip}
+\section{Every integer dimension from 998 on}\label{app:tip}
 
 Here $\kappa=\infty$, that is $k=1$ and $N=\infty$: the limit recursion \eqref{eq:limit} is the formal solution of
 \begin{equation}\label{eq:planarlimit}

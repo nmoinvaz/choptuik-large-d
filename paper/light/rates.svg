@@ -20,7 +20,7 @@
 <text x="201.0" y="256.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
 <text x="10.5" y="117.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 10.5 117.0)">growth rate per unit of −ln(−t)</text>
 <line x1="54.0" y1="126.5" x2="348.0" y2="126.5" stroke="#0b0b0b" stroke-width="1"/>
-<text x="60.0" y="206.7" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">dies out below the line</text>
+<text x="60.0" y="206.7" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">decays below the line</text>
 <polyline fill="none" stroke="#eb6834" stroke-width="1.8" points="62.91,20.48 107.45,42.03 129.73,53.39 152.00,64.37 174.27,74.76 196.55,84.49 241.09,101.94 263.36,109.73 285.64,116.95 307.91,123.64 330.18,129.86"/>
 <circle cx="62.9" cy="20.5" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="107.5" cy="42.0" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
@@ -33,7 +33,7 @@
 <circle cx="285.6" cy="116.9" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="307.9" cy="123.6" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="330.2" cy="129.9" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<text x="113.5" y="35.0" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">2 lobes</text>
+<text x="113.5" y="35.0" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">ℓ = 2</text>
 <polyline fill="none" stroke="#52514e" stroke-width="1.1" points="107.45,59.65 129.73,79.83 152.00,99.48 174.27,118.17 196.55,135.73 241.09,167.38 330.18,218.38"/>
 <circle cx="107.5" cy="59.6" r="2.2" fill="#52514e" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="129.7" cy="79.8" r="2.2" fill="#52514e" stroke="#ffffff" stroke-width="0.6"/>

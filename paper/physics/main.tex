@@ -40,13 +40,10 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-When a massless scalar field collapses at the threshold of black-hole formation, spacetime repeats itself on ever
-smaller scales. We compute the period of this echo, and the critical exponent of the black-hole size, from just above three
-spacetime dimensions to $10^5$. With growing dimension the period tends to $\Delta=1.64389$ and the exponent to one half. A
-solve at infinite dimension itself gives the period to 30 decimals, and the solves at finite dimension lead to the same number.
+At the threshold of black-hole formation a massless scalar field approaches Choptuik's critical solution, which is discretely self-similar. We compute its echoing period, and the critical exponent of the black-hole size, from just above three
+spacetime dimensions to $10^5$. With growing dimension the period tends to $\Delta=1.64389$ and the exponent to one half. A computation at infinite dimension itself gives the period to 30 decimals, and the solutions at finite dimension lead to the same number.
 We show how fast a violated constraint grows with dimension in Choptuik's form of the equations, and why it cannot grow
-in Gundlach's. All results are numerical and in spherical symmetry. The approach to three dimensions and the
-other echoing solutions are treated in two companion papers.
+in Gundlach's. All results are numerical and in spherical symmetry. The approach to three dimensions and further discretely self-similar solutions are treated in two companion papers.
 \end{abstract}
 
 \maketitle
@@ -54,9 +51,7 @@ other echoing solutions are treated in two companion papers.
 \section{Introduction}
 \label{sec:intro}
 
-Tune the strength $\eta$ of a collapsing massless scalar field to the threshold $\eta^*$ of black-hole formation. Choptuik
-found that the field then approaches one solution, whatever the family of initial data~\cite{Choptuik1993}. That solution
-echoes: after the logarithmic time $\Delta$ it repeats itself, smaller by the factor $e^{-\Delta}$. Just above the
+Consider a one-parameter family of initial data for a massless scalar field, with the parameter $\eta$ tuned to the threshold $\eta^*$ of black-hole formation. Choptuik found that the evolution then approaches one critical solution, independent of the family~\cite{Choptuik1993}. This solution is discretely self-similar (DSS): after the logarithmic time $\Delta$, the echoing period, it repeats itself, smaller by the factor $e^{-\Delta}$. Just above the
 threshold the radius of the black hole scales as $(\eta-\eta^*)^\gamma$. The solution has one growing mode, and $\gamma$ is the
 inverse of its rate~\cite{KoikeHaraAdachi1995}. In four dimensions
 $\Delta=3.445452402(3)$~\cite{MartinGarciaGundlach2003} and $\gamma\simeq0.374$~\cite{Gundlach1997}. A recent review
@@ -71,7 +66,7 @@ fit~\cite{EckerEckerGrumiller2026b}.
 
 This paper covers the whole range (Fig.~\ref{fig:all}). Its results are these.
 \begin{itemize}
-\item \emph{Large $D$.} A direct solve at $D=\infty$ gives $\Dinf$ to 30 decimals. Solves up to $D=10^5$ approach it.
+\item \emph{Large $D$.} A direct computation at $D=\infty$ gives $\Dinf$ to 30 decimals. Solutions up to $D=10^5$ approach it.
 The exponent, computed from $D=3.00001$ to $32\,000$, tends to $1/2$.
 \item \emph{A formula.} For $D\ge4$ two rational functions of $1/(D-2)$ summarize the period and the exponent.
 \item \emph{Method.} In Choptuik's form of the equations a small violation of the momentum constraint grows like
@@ -80,15 +75,15 @@ $x^{-(D-3)}$ toward the center. In Gundlach's form the constraint holds by const
 
 A companion paper proves, with computer assistance, that the solution exists for every $D\ge175$ and at $D=\infty$,
 and that it has one growing mode for $D\ge772$~\cite{math}. Two others are numerical. One follows the solution toward $D=3$,
-where the period has a minimum and rises again~\cite{lowd}. The other treats further echoing solutions of the same equations, of
+where the period has a minimum and rises again~\cite{lowd}. The other treats further DSS solutions of the same equations, of
 which Choptuik's is the first~\cite{family}. Here everything is numerical evidence. An error of a computed
 value is the change of that value on a finer grid or with more harmonics, unless we say otherwise. It is an estimate, not a
 bound.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{delta_gamma.pdf}
-\caption{Echo period $\Delta$ (top) and exponent $\gamma$ (bottom) of the critical solution against $D-3$. Circles:
-published values, from evolutions and from direct solves~\cite{GarfinkleCutlerDuncan1999,BirukouEtAl2002,HusainEtAl2003,SorkinOren2005,BlandEtAl2005,BlandKunstatter2007,Bland2007,TavesKunstatter2011,EckerEtAl2026,EckerEckerGrumiller2026b}.}
+\caption{Echoing period $\Delta$ (top) and exponent $\gamma$ (bottom) of the critical solution against $D-3$. Circles:
+published values, from evolutions and from direct solutions~\cite{GarfinkleCutlerDuncan1999,BirukouEtAl2002,HusainEtAl2003,SorkinOren2005,BlandEtAl2005,BlandKunstatter2007,Bland2007,TavesKunstatter2011,EckerEtAl2026,EckerEckerGrumiller2026b}.}
 \label{fig:all}
 \end{figure}
 
@@ -98,7 +93,7 @@ published values, from evolutions and from direct solves~\cite{GarfinkleCutlerDu
 \subsection{The critical solution at every dimension}
 
 \begin{table}[t]
-\caption{Echo period and exponent of the critical solution. Shown are the digits that
+\caption{Echoing period and exponent of the critical solution. Shown are the digits that
 the error estimates leave. The row $\infty$ is
 Eq.~\eqref{eq:limit} and the limit of Eq.~\eqref{eq:lambda}.}
 \label{tab:values}
@@ -115,9 +110,7 @@ spherically symmetric equations as a number, so it can be varied continuously. T
 and every value is in the repository~\cite{repo}. The largest period is $3.46677169$, at $D=3.755725$. This maximum was
 found in~\cite{EckerEtAl2026}, at $D=3.755726$.
 
-Two consequences can be read off directly. Each echo is $31$ times smaller than the last at $D=4$, and $5.2$ times at
-$D=\infty$. One more echo needs $|\eta-\eta^*|$ smaller by the factor $e^{\Delta/\gamma}$. That costs $4.0$ digits of fine-tuning
-at $D=4$ and $1.4$ at $D=\infty$.
+The scale factor $e^\Delta$ of one period is $31$ at $D=4$ and $5.2$ at $D=\infty$. Each further period requires $|\eta-\eta^*|$ to be smaller by the factor $e^{\Delta/\gamma}$. This corresponds to $4.0$ digits of fine-tuning at $D=4$ and $1.4$ at $D=\infty$.
 
 For $D\ge4$ one rational function of $1/(D-2)$ with eleven constants reproduces every computed period to
 $4\times10^{-6}$. A second one, with nine constants, gives $\gamma$ to $3\times10^{-7}$. Appendix~\ref{app:formula} lists
@@ -130,10 +123,10 @@ Put $n=D-2$. At $D=\infty$ the equations have a limit that can be solved by itse
  \Dinf=1.643893745125357513722869409429,
 \label{eq:limit}
 \end{equation}
-where solves with harmonics to $41$ and to $61$ agree in every digit shown. The value lies inside the proved interval
+where solutions with harmonics to $41$ and to $61$ agree in every digit shown. The value lies inside the proved interval
 $1.643893745125357514\pm8.7\times10^{-19}$ of Ref.~\cite{math}.
 
-The solves at finite $D$ lead to the same number. Twenty of them between $D=250$ and $8000$, fitted by polynomials in $1/D$,
+The solutions at finite $D$ lead to the same number. Twenty of them between $D=250$ and $8000$, fitted by polynomials in $1/D$,
 $1/(D-1)$ and $1/(D-2)$, give $1.643893745125357513722869\pm5.9\times10^{-24}$. The error is the standard error of the fit,
 $2.2\times10^{-24}$, times a factor of $2.7$ measured on synthetic data with a known limit. The first correction is
 $\Delta\approx\Dinf+10.375286/n$.
@@ -155,16 +148,16 @@ grows at the rate $2$~\cite{math}.
 
 \subsection{The equations}
 
-Let $t<0$ be the time to the singular point, $r$ the area radius, $x=r/(-t)$ and $\tau=-\ln(-t)$. The metric is
+Let $t<0$ be the time to the singularity, $r$ the area radius, $x=r/(-t)$ and $\tau=-\ln(-t)$. The metric is
 \begin{equation}
  ds^2=a^2\bigl(-c^2dt^2+dr^2\bigr)+r^2d\Omega_n^2 ,
 \end{equation}
-with the time chosen so that $c=1$ at $x=1$, the past light cone of the singular point. With
+with the time chosen so that $c=1$ at $x=1$, the past light cone of the singularity. With
 $G_{ab}=2n(\partial_a\phi\,\partial_b\phi-\frac12g_{ab}(\partial\phi)^2)$ let
 \begin{equation}
  p=r(\partial_r\phi+c^{-1}\partial_t\phi),\qquad m=r(\partial_r\phi-c^{-1}\partial_t\phi).
 \end{equation}
-An echoing solution has all fields periodic in $\tau$ with period $\Delta$. The field equations contain two constraints:
+A DSS solution has all fields periodic in $\tau$ with period $\Delta$. The field equations contain two constraints:
 \begin{align}
  \frac{x a_x}{a}&=\tfrac12\bigl[p^2+m^2+(n-1)(1-a^2)\bigr]=:R,\label{eq:ham}\\
  \frac{a_\tau+x a_x}{a}&=\frac{c\,(p^2-m^2)}{2x}=:J.\label{eq:mom}
@@ -173,8 +166,7 @@ They are the Hamiltonian and the momentum constraint. The equations for $c$, $p$
 
 \subsection{Choptuik's form}
 
-Here $a$ is integrated in $x$ from Eq.~\eqref{eq:ham}, as in~\cite{Choptuik1993}, and the momentum constraint is left to
-hold by itself. Let $E=(a_\tau+xa_x)/a-J$ be its violation. The other equations give
+Here $a$ is integrated in $x$ from Eq.~\eqref{eq:ham}, as in~\cite{Choptuik1993}, and the momentum constraint is not imposed. Let $E=(a_\tau+xa_x)/a-J$ be its violation. The other equations give
 \begin{equation}
  x\,E_x=-(n-1)\,a^2E .
 \label{eq:viol}
@@ -192,21 +184,20 @@ The growth shows in the linear system of Newton's method. Its largest pivot rise
 $1.1\times10^{13}$ at $D=100$ and $1.2\times10^{28}$ at $D=200$. In Gundlach's form, at the same solutions and on the same
 grid, it stays below $2\times10^3$.
 
-Continuation in $D$ in this form stopped near $D=265.08$. Direct solves in Gundlach's form at $D=263$, $265.08$ and $267$
-show nothing special there. At $D=263.6$ the period from Choptuik's form is off by $4.4\times10^{-7}$. Gundlach's form is off
+Continuation in $D$ in this form stopped near $D=265.08$. Direct solutions in Gundlach's form at $D=263$, $265.08$ and $267$ show no special behavior there. At $D=263.6$ the period from Choptuik's form is off by $4.4\times10^{-7}$. Gundlach's form is off
 by $7\times10^{-12}$, with the same nodes, the same orders and the same harmonics held fixed. Section~\ref{sec:gundlach} says why some are held.
 
 \subsection{Gundlach's form}
 \label{sec:gundlach}
 
-Gundlach never integrates $a$ in $x$. At each $x$ he solves the momentum constraint for it, with $xa_x/a$ replaced
+In Gundlach's form $a$ is not integrated in $x$. At each $x$ the momentum constraint is solved for it, with $xa_x/a$ replaced
 by $R$~\cite{Gundlach1995,Gundlach1997}. Refs.~\cite{MartinGarciaGundlach2003,EckerEtAl2026} use the same step or a close
 one. With $B=1/a^2$ it is a linear equation in $\tau$ with periodic coefficients:
 \begin{equation}
  B_\tau=(n-1+q)B-(n-1),
 \label{eq:slave}
 \end{equation}
-with $q=(1-c/x)\,p^2+(1+c/x)\,m^2$. Now the Hamiltonian constraint is the one left to itself. Its violation $H=xa_x/a-R$ obeys
+with $q=(1-c/x)\,p^2+(1+c/x)\,m^2$. Now the Hamiltonian constraint is the one not imposed. Its violation $H=xa_x/a-R$ obeys
 \begin{equation}
  H_\tau=(n-1)\,a^2H .
 \label{eq:hviol}
@@ -214,26 +205,24 @@ with $q=(1-c/x)\,p^2+(1+c/x)\,m^2$. Now the Hamiltonian constraint is the one le
 The only periodic solution is $H=0$, so periodicity enforces the constraint. Mart\'in-Garc\'ia and Gundlach use this
 argument for another constraint~\cite{MartinGarciaGundlach2003}.
 
-What helps at large $D$ is the size of the inverse. Equation~\eqref{eq:slave} is solved for $B-1$ by an operator whose
+The advantage at large $D$ lies in the size of the inverse. Equation~\eqref{eq:slave} is solved for $B-1$ by an operator whose
 inverse has $L^2$ norm at most $1/(n-1+\min q)$, if $n-1+\min q>0$. That holds at the
-eleven dimensions we checked from $D=4.5$ to $1000$, where $\min q$ goes from $-1.08$ to $-7.5\times10^{-8}$. At $D=4$ it does not:
-there $\min q=-1.81$ and the bound says nothing. An error in $p$, $m$ or $c$ enters the metric divided by $n$, and the
-metric equation no longer adds a solution that grows toward the center. So the metric gets easier as
-$D$ grows. The scalar field still has such a solution in every form: near $x=0$ Eq.~\eqref{eq:pm} lets $p+m$ grow like
-$x^{-(n-1)}$. That one belongs to the problem, and regularity at the center excludes it.
+eleven dimensions we checked from $D=4.5$ to $1000$, where $\min q$ goes from $-1.08$ to $-7.5\times10^{-8}$. At $D=4$ it does not: there $\min q=-1.81$ and the bound does not apply. An error in $p$, $m$ or $c$ enters the metric divided by $n$, and the
+metric equation no longer adds a solution that grows toward the center. The computation of the metric therefore becomes better conditioned as $D$ grows. The scalar field still has such a solution in every form: near $x=0$ Eq.~\eqref{eq:pm} lets $p+m$ grow like
+$x^{-(n-1)}$. This growth is a property of the equations, and regularity at the center excludes it.
  
-What is left is a few harmonics of $p$ at the center that the equations fix only weakly. The change of form does not
+A few harmonics of $p$ at the center remain that the equations determine only weakly. The change of form does not
 remove them: at $D=100$ and $200$ the corresponding singular values of the linear system agree in the two forms to $12\%$.
 At $D=50$ and $245.6$ some differ by factors from $8$ to $10^5$, in either direction. In both forms they limit how close to
 the solution Newton's method must start.
 
-In Gundlach's form a start can come from distant dimensions. At large $n$ the fields scale as $p\propto n^{-1/2}$ and
+In Gundlach's form initial guesses can be taken from distant dimensions. At large $n$ the fields scale as $p\propto n^{-1/2}$ and
 $c-1\propto1/n$. We fit the rescaled solutions by a polynomial in $1/n$, hold the weak harmonics at the values of the fit,
 solve, and then release them. Solutions at $D=226$ to $252$ gave the starts for the
-solves at $D=300$ to $1000$. We found neither the comparison
+solutions at $D=300$ to $1000$. We found neither the comparison
 of the two forms at large $D$ nor such starts in the papers on critical collapse cited here.
 
-\section{What is not decided}
+\section{Open questions}
 \label{sec:open}
 
 \begin{itemize}
@@ -252,7 +241,7 @@ checked by separate programs and separate agents, as follows. No expert has revi
 \item \emph{Three forms of the equations.} Two are Choptuik's and Gundlach's. The third is that of Reiterer and
 Trubowitz~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b}, in other coordinates and with a separate program. It
 agrees with Choptuik's form to $4.7\times10^{-10}$ at $157$ dimensions from $3.0048$ to $140$, and to $6.4\times10^{-13}$ at
-those above $3.047$. It carries the solves below $D=3.0048$ alone. Choptuik's and Gundlach's forms agree to
+those above $3.047$. It carries the solutions below $D=3.0048$ alone. Choptuik's and Gundlach's forms agree to
 $4.1\times10^{-12}$ at $155$ dimensions from $74$ to $228$.
 \item \emph{Proved values.} At $D=4$ the third program gives the period of Ref.~\cite{ReitererTrubowitz2019}, known to $80$
 digits, to $10^{-33}$. The intervals of Ref.~\cite{math} for $D\ge175$ contain all $254$ stored solutions between
@@ -263,7 +252,7 @@ $5.1\times10^{-4}$ at $D=5.5$. The later values at $D=5.75$ and $6$~\cite{EckerE
 $237$ of Ref.~\cite{EckerEckerGrumiller2026b}, $225$ agree to $5\times10^{-6}$. The others lie between $D=21$ and $27$ and
 differ by up to $2.0\times10^{-3}$.
 \item \emph{Synthetic data.} The fit in $1/D$ that gives $\Dinf$ was fixed on data with a known limit before it saw the
-solves. Two solves made later, at $D=10^4$ and $2\times10^4$, agree with its prediction.
+solutions. Two solutions computed later, at $D=10^4$ and $2\times10^4$, agree with its prediction.
 \item \emph{Proofs.} Equations \eqref{eq:viol} and \eqref{eq:hviol} are proved in Lean~4 with Mathlib, without \file{sorry}
 (\LeanChoptuik{} and \LeanGundlach{} in \file{lean/DSS/MomentumConstraint.lean}). The bound on the inverse
 of Eq.~\eqref{eq:slave} is proved by hand (\file{notes/SLAVING_BOUND.md}).
@@ -307,7 +296,7 @@ fixed at $130$ the period was wrong by $3.5\times10^{-8}$ at $D=253$ and by $0.0
 in a fold. There $\sigma$ has just passed $130$. Orders $130$ and $135$ in the same form part by $3.0\times10^{-7}$ at $D=252.6$
 and by $3.5\times10^{-3}$ at $D=258.1$.
 
-\emph{Low dimensions.} As $D\to3$ the echo of the field at the center sharpens from a smooth wave to a narrow pulse~\cite{lowd}. That is what makes low $D$
+\emph{Low dimensions.} As $D\to3$ the oscillation of the field at the center sharpens from a smooth wave to a narrow pulse~\cite{lowd}. That is what makes low $D$
 expensive: the lowest points need 192 to 256 points in time per period of the field, where 32 are enough at $D=70$.
 
 \emph{Which solver where.} Table~\ref{tab:solvers} lists the forms used for the first solution. With $N$ points per
@@ -341,8 +330,8 @@ $k$ & $a_k$ & $e_k$ \\ \hline
 \end{ruledtabular}
 \end{table}
 
-\emph{Dimensions between solves.} Between $D=217$ and $5657$ a further \Nfit{} listed periods are values of a fit in $1/D$
-through the direct solves. They are marked in the data. Direct solves held out of that fit agree with it to
+\emph{Dimensions between solutions.} Between $D=217$ and $5657$ a further \Nfit{} listed periods are values of a fit in $1/D$
+through the direct solutions. They are marked in the data. Direct solutions held out of that fit agree with it to
 $2\times10^{-22}$.
 
 \emph{Modes.} A perturbation proportional to $e^{\lambda\tau}$ replaces $\omega\partial_\theta$ by
@@ -355,7 +344,7 @@ one mode of the choice of time.
 
 A solution is accepted when the residual is at the level of the arithmetic, when the
 harmonics that were held fixed follow the solution's own decay, and when it returns to the same period after a
-perturbation. The solves at $D=\infty$ use a power series around the center.
+perturbation. The solutions at $D=\infty$ use a power series around the center.
 
 \vspace{\baselineskip}
 \section{The formula for $D\ge4$}

@@ -35,15 +35,10 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-A massless scalar field at the threshold of black-hole formation approaches Choptuik's solution, which repeats itself on
-ever smaller scales. We find numerically that this solution is the first of a family. At infinite spacetime dimension we
+A massless scalar field at the threshold of black-hole formation approaches Choptuik's critical solution, which is discretely self-similar (DSS): it repeats itself on ever smaller scales. We find numerically that it is the first of a family of DSS solutions. At infinite spacetime dimension we
 solve \Ninf{} members, up to number \Ntop. We follow the first \Nfin{} to finite dimension $D$, three of them below $D=4$ and
-nearly to $D=3$. One law joins their echo periods. For high numbers $k$ the period times $\sqrt{D-2}$ depends on $k/(D-2)$
-only. A formal argument from two conditions on exponentially small terms gives this curve. With the terms of the next order, and two numbers
-read off the solves at $D=\infty$, it forecast \Nblind{} periods of solutions 15 to 50 to $\WorstBlind\%$. For the first \Nderived{} solutions
-a power series around $D=\infty$ gives the period at finite $D$ with no solve there. At $D=4$ it meets the period of
-Choptuik's solution to $4$ parts in $10^9$. At $D=\infty$ solution $k$ has $2k-1$ growing spherical modes for $k\le\Nmodes$. By this count a spherical collapse
-tuned by one number can approach only the first of these. That the family never ends is not proved.
+nearly to $D=3$. One law describes their echoing periods. For high numbers $k$ the period times $\sqrt{D-2}$ depends on $k/(D-2)$
+only. A formal argument from two conditions on exponentially small terms gives this curve. With the terms of the next order, and two numbers per solution taken from $D=\infty$, it predicted \Nblind{} periods of solutions 15 to 50 to $\WorstBlind\%$. For the first \Nderived{} solutions a large-$D$ expansion gives the period at finite $D$ without a computation there. At $D=4$ it agrees with the period of Choptuik's solution to $4$ parts in $10^9$. At $D=\infty$ solution $k$ has $2k-1$ growing spherical modes for $k\le\Nmodes$. By this count a one-parameter family of spherical data can approach only the first of these at the threshold. Whether the family is infinite is not proved.
 \end{abstract}
 
 \maketitle
@@ -51,39 +46,34 @@ tuned by one number can approach only the first of these. That the family never 
 \section{Introduction}
 \label{sec:intro}
 
-Tune the strength of a collapsing massless scalar field to the threshold of black-hole formation. Choptuik found that the
-field then approaches one solution, whatever the family of initial data~\cite{Choptuik1993}. That solution echoes: after
-the logarithmic time $\Delta$ it repeats itself, smaller by the factor $e^{-\Delta}$. In four dimensions
+Consider a one-parameter family of initial data for a massless scalar field, with the parameter tuned to the threshold of black-hole formation. Choptuik found that the evolution then approaches one critical solution, independent of the family~\cite{Choptuik1993}. This solution is discretely self-similar (DSS): after the logarithmic time $\Delta$, the echoing period, it repeats itself, smaller by the factor $e^{-\Delta}$. In four dimensions
 $\Delta=3.445452402(3)$~\cite{MartinGarciaGundlach2003}. The solution exists, by a computer-assisted
 proof~\cite{ReitererTrubowitz2019}, and so does the one in five dimensions~\cite{Goncalves2026b}. It has one growing mode~\cite{Gundlach1997}, for which two computer-assisted proofs have
 just appeared as preprints~\cite{Hernanz2026,Goncalves2026}.
 
-Whether it is the only echoing solution is less clear. The equations are an eigenvalue problem with the period as the eigenvalue, and they leave room for a discrete
+Whether it is the only DSS solution is less clear. The equations are an eigenvalue problem with the period as the eigenvalue, and they leave room for a discrete
 set of solutions~\cite{Gundlach1997}. Gundlach constructed one and added: ``Locally it is unique.'' Ecker, Ecker, Grumiller
-and Jechtl write: ``In practice, only a single such solution exists''~\cite{EckerEtAl2026}. Elsewhere there are sequences:
+and Jechtl write: ``In practice, only a single such solution exists''~\cite{EckerEtAl2026}. For other systems sequences of self-similar solutions are known:
 \begin{itemize}
-\item In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second echoing solution, with two growing modes.
+\item In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second DSS solution, with two growing modes.
 They conjectured ``a countable family of DSS solutions with increasing number of unstable
 modes''~\cite{BizonChmajSchmidt2006}.
-\item For a wave-map equation without gravity Glogi\'c, Hilditch and Wallauch prove that a countable family of echoing solutions
-exists, in closed form, with more unstable directions from each to the next~\cite{GlogicHilditchWallauch2025}.
-\item The gravitating $\sigma$-model has a sequence of self-similar solutions without an echo. Its $j$-th member has $j$
-growing modes~\cite{AichelburgBizonTabor2006}. Perfect fluids at $D=\infty$ have a discrete family
-too~\cite{ClarkPimentel2026b}, and so does the scalar field~\cite{echofree}, both without an echo.
-\item For the scalar field Ecker, Ecker and Grumiller found infinitely many echoing solutions at the leading order of large
-$D$, one for every period~\cite{EckerEckerGrumiller2026}. That is a continuum. At finite $D$ they expect one solution. The direct solves in print start from Choptuik's profile, and we found no search for a second solution in them.
+\item For a wave-map equation without gravity Glogi\'c, Hilditch and Wallauch prove that a countable family of DSS solutions exists, in closed form, with more unstable directions from each to the next~\cite{GlogicHilditchWallauch2025}.
+\item The gravitating $\sigma$-model has a sequence of continuously self-similar (CSS) solutions. Its $j$-th member has $j$
+growing modes~\cite{AichelburgBizonTabor2006}. Perfect fluids at $D=\infty$ have a discrete family of CSS solutions too~\cite{ClarkPimentel2026b}, and so does the scalar field~\cite{echofree}.
+\item For the scalar field Ecker, Ecker and Grumiller found a continuum of DSS solutions at the leading order of large $D$, one for every period~\cite{EckerEckerGrumiller2026}. At finite $D$ they expect one solution. The published direct constructions start from Choptuik's profile, and we found no search for a second solution in them.
 \end{itemize}
 
-This paper reports a family of echoing solutions of the scalar field with gravity. Its members are isolated and numbered. A search of 782 works that cite the
+This paper reports a family of DSS solutions of the Einstein--scalar equations. Its members are isolated and numbered. A search of 782 works that cite the
 papers closest to ours, most of them by title and abstract, showed no second one~\cite{repo}.
 \begin{itemize}
 \item \emph{The list.} We solved \Ninf{} members at $D=\infty$ and followed \Nfin{} of them to finite $D$
 (Figs.~\ref{fig:family} and~\ref{fig:infinity}).
 \item \emph{The law.} One curve gives the periods of high members at every $D$ (Fig.~\ref{fig:law}).
-\item \emph{The derived periods.} A power series around $D=\infty$ gives the periods of the first \Nderived{} down to low $D$
+\item \emph{The large-$D$ expansion.} A power series around $D=\infty$ gives the periods of the first \Nderived{} down to low $D$
 (Fig.~\ref{fig:derived}).
 \item \emph{The growing modes.} At $D=\infty$ solution $k$ has $2k-1$ of them as far as we counted (Fig.~\ref{fig:modes}).
-\item \emph{Beyond the light cone.} The wave that reaches the inner horizon follows the length of the echo, whatever the solution (Fig.~\ref{fig:horizon}).
+\item \emph{The Cauchy horizon.} The amplitude of the scalar wave there depends on the solution only through its echoing period (Fig.~\ref{fig:horizon}).
 \end{itemize}
 
 Everything here is numerical evidence unless we say otherwise. An error of a computed value is its change on a finer grid or
@@ -93,8 +83,7 @@ $D=3$~\cite{lowd}.
 
 \begin{figure*}[t]
 \includegraphics[width=\textwidth]{family.pdf}
-\caption{Echo periods of the first \Nfin{} solutions. Dots are solved points, joined within each solution. Where the points
-lie closer than the dots are wide, only some are drawn. Solves beyond $D-2=1000$ are left out. The column on the right holds the solves at $D=\infty$. At the left edge the first solution's period
+\caption{Echoing periods of the first \Nfin{} solutions. Dots: numerical solutions, joined within each member of the family. Where the points lie closer than the dots are wide, only some are drawn. Solutions beyond $D-2=1000$ are left out. The column on the right holds the solutions at $D=\infty$. At the left edge the first solution's period
 passes a minimum and rises steeply.}
 \label{fig:family}
 \end{figure*}
@@ -110,7 +99,7 @@ Let $G_{ab}=2n\bigl(\partial_a\phi\,\partial_b\phi-\tfrac12g_{ab}(\partial\phi)^
 \begin{equation}
  ds^2=-c^2b\,dt^2+b\,dr^2+r^2d\Omega_n^2,\qquad b=1+\frac{uE}{n-1}.
 \end{equation}
-An echoing solution is one for which $c$, $E$ and
+A DSS solution is one for which $c$, $E$ and
 \begin{equation}
  Y=2\sqrt n\,|t|\,\frac{\partial_t\phi}{c},\qquad Z=\frac{2n\,|t|}{\sqrt u}\,\partial_r\phi
 \end{equation}
@@ -125,24 +114,22 @@ solution. With $T=u\partial_u$ the field equations are
 where $P=\frac12(Y^2+\epsilon\,uZ^2)$. The remaining field equation then holds for solutions that are regular at the center. The dimension enters as a number, so $D$ need not be an integer.
 
 The equations also have a limit $\epsilon=0$, and by the solution at $D=\infty$ we mean a solution of that limit~\cite{math}. Rozali and Way took this limit for oscillating
-scalar stars~\cite{RozaliWay2018}. It has a geometric interpretation: the equations describe a curve in the plane that moves along its normal with a speed equal to its curvature, where the plane has one direction of time. An
-echoing solution is a curve that repeats itself on smaller scales~\cite{math}.
+scalar stars~\cite{RozaliWay2018}. It has a geometric interpretation: the equations describe a curve in the plane that moves along its normal with a speed equal to its curvature, where the plane has one direction of time. A DSS solution is a curve that repeats itself on smaller scales~\cite{math}.
 
-The solutions we seek are smooth at the center $u=0$ and across the past light cone of the singular point. The cone lies at $u=\epsilon$ for $D\to\infty$ and moves outward as $D$ falls. We expand in a variable like $u$ and in harmonics of $\theta$, or solve on a grid,
+The solutions we seek are smooth at the center $u=0$ and across the past light cone of the singularity. The cone lies at $u=\epsilon$ for $D\to\infty$ and moves outward as $D$ falls. We expand in a variable like $u$ and in harmonics of $\theta$, or solve on a grid,
 by Newton's method. The frequency $\omega$ is one of the unknowns.
 
-\emph{What picks out a solution.} At finite $D$ the free data are three periodic functions at the center and on the cone, and $\omega$. Matching them between the two gives as many conditions, once the phase is fixed. So we expect isolated solutions. This is a count, not a proof. At $D=\infty$ the cone
-has moved to the center. There the power series in $u$ of a general wave has coefficients that grow like factorials. We ask that the series converges. The unknowns are $\omega$ and all coefficients up to some power, and the next one is set to zero.
+\emph{Counting conditions.} At finite $D$ the free data are three periodic functions at the center and on the cone, and $\omega$. Matching them between the two gives as many conditions, once the phase is fixed. So we expect isolated solutions. This is a count, not a proof. At $D=\infty$ the cone
+has moved to the center. There the power series in $u$ of a general wave has coefficients that grow like factorials. We require that the series converges. The unknowns are $\omega$ and all coefficients up to some power, and the next one is set to zero.
 
-\emph{When we accept a solve.} With too few powers or harmonics Newton's method can end at a false root, with a residual as small as the rounding. So we accept a period only if it stays the same with more powers and with more harmonics. To repeat a solve, $\Delta$ and $A$ of Table~\ref{tab:family} are enough: a
+\emph{Convergence tests.} With too few powers or harmonics Newton's method can converge to a spurious solution, with a residual at the level of rounding. We therefore accept a period only if it is unchanged with more powers and with more harmonics. To reproduce a solution, $\Delta$ and $A$ of Table~\ref{tab:family} are enough: a
 second program found the same solutions from $A$ and $\omega$ rounded to four or five decimals.
 
 \section{The family at infinite dimension}
 \label{sec:infinity}
 
 \begin{table}[t]
-\caption{The first \Nfin{} solutions: period and amplitude $A$ at $D=\infty$, growing spherical modes there, and the lowest $D$ solved
-with the period at it.}
+\caption{The first \Nfin{} solutions: period and amplitude $A$ at $D=\infty$, growing spherical modes there, and the lowest $D$ computed with the period at it.}
 \label{tab:family}
 \begin{ruledtabular}
 \begin{tabular}{llllll}
@@ -165,114 +152,97 @@ $k$ & $\Delta(\infty)$ & $A$ \\ \hline
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{infinity.pdf}
-\caption{The \Ninf{} solutions solved at $D=\infty$. Top: the echo period. Bottom: how much $\omega^2$ grows from one solution to
-the next. Dashed: the calculated limit for high numbers, Eq.~\eqref{eq:limitstep}.}
+\caption{The \Ninf{} solutions computed at $D=\infty$. Top: the echoing period. Bottom: the increase of $\omega^2$ from one solution to the next. Dashed: the calculated limit for large $k$, Eq.~\eqref{eq:limitstep}.}
 \label{fig:infinity}
 \end{figure}
 
 We number the solutions by $A$, the amplitude of the first harmonic of $Y$ at the center. Choptuik's solution has the
 smallest. At $D=\infty$ we solved numbers 1 to \Nallto, every fifth from 55 to 100, 110 and \Ntop{} (Tables~\ref{tab:family}
-and~\ref{tab:high}, Fig.~\ref{fig:infinity}). Along the list $A$ and $\omega$ grow, and the echo gets shorter, from
+and~\ref{tab:high}, Fig.~\ref{fig:infinity}). Along the family $A$ and $\omega$ grow, and the period decreases, from
 $\Delta=\DeltaOne$ to $\DeltaTop$.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{waves.pdf}
-\caption{The wave $d\phi/d\ln r$ along the past light cone during one echo, for the first three solutions near $D=4$, on one scale. Zero is the middle of an upward swing. The second is drawn at $D=4.13$. Dashed: $\pm1/\sqrt2$, the value of the static solution of the text.}
+\caption{The wave $d\phi/d\ln r$ along the past light cone during one period, for the first three solutions near $D=4$, on one scale. The origin is the middle of a rising flank. The second is drawn at $D=4.13$. Dashed: $\pm1/\sqrt2$, the value of the static solution of the text.}
 \label{fig:waves}
 \end{figure}
 
-\emph{What sets them apart.} Every solution swings twice in an echo, once up and once down. A higher solution rests longer between the swings (Fig.~\ref{fig:waves}). There the wave $d\phi/d\ln r$, taken along the light cone, comes close to $1/\sqrt2$. That is its value for a known solution with a static metric that looks the same on
-every scale and a field that grows evenly in the static time~\cite{FranzinSmolic2021}. Near $D=4$ the largest wave is $\WaveOne$ for the first solution, $\WaveTwo$ for the second and $\WaveThree$ for the third. The inner part does not come to rest: the field keeps drifting through it, at a rate that is nearly the same everywhere.
+\emph{Differences between the solutions.} In every solution the field rises and falls once per period. In a higher solution the intervals between the two flanks are longer (Fig.~\ref{fig:waves}). In them the derivative $d\phi/d\ln r$ along the light cone comes close to $1/\sqrt2$, its value for a known scale-invariant solution with a static metric and a scalar field linear in the static time~\cite{FranzinSmolic2021}. Near $D=4$ the largest wave is $\WaveOne$ for the first solution, $\WaveTwo$ for the second and $\WaveThree$ for the third. The interior is not static there: the field continues to change at a rate that is nearly uniform in space.
 
 Three checks concern the list as a whole.
 \begin{itemize}
-\item \emph{No number is skipped up to \Nallto.} The phase between the two disturbances of Sec.~\ref{sec:law} grows by $0.96$ to $1.00$ turns from each
-solution to the next. A skipped solution would show as two turns.
+\item \emph{No number is skipped up to \Nallto.} The phase between the two perturbations of Sec.~\ref{sec:law} grows by $0.96$ to $1.00$ turns from each
+solution to the next. A missing solution would appear as two turns.
 \item \emph{A count} of the zeros of the smoothness condition, with harmonics to 13, finds none missing between 1 and 9 in a strip of amplitudes and
 frequencies around the list. A coarser search away from the list, with harmonics to 3, confirmed no other solution. It left $14\%$ of its area undecided.
 \item \emph{A second program} solved solutions 1 to 11 again and agrees in every digit that stands. It shares with the first
 the equations, the rounded start values, the scale of $u$ and the rule for the number of powers, but no code.
 \end{itemize}
 
-We see no sign of an end. But a list solved to number \Ntop{} does not show that there are infinitely many. We looked only for
-solutions whose field changes sign after half a period. Solutions whose field also climbs by a constant with each echo would be another kind. None branches off solutions 1 to 10 at $D=\infty$.
+We find no indication that the family ends, but a list up to number \Ntop{} does not show that it is infinite. We looked only for solutions whose field changes sign after half a period. Solutions whose field also increases by a constant in each period would be of another kind. None branches off solutions 1 to 10 at $D=\infty$.
 
 \section{One law for the periods}
 \label{sec:law}
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{law.pdf}
-\caption{Period times $\sqrt{D-2}$ against $k/(D-2)$. Dots: solved periods. Thin lines: the law with the terms of the next order. It uses
-solves at $D=\infty$ and none at finite $D$. Thick line: the curve $F$ of Eq.~\eqref{eq:law}, which the solutions approach for
-high numbers.}
+\caption{Period times $\sqrt{D-2}$ against $k/(D-2)$. Dots: computed periods. Thin lines: the law with the terms of the next order. It uses solutions at $D=\infty$ and none at finite $D$. Thick line: the curve $F$ of Eq.~\eqref{eq:law}, which the solutions approach for large $k$.}
 \label{fig:law}
 \end{figure}
 
 \begin{table}[t]
-\caption{Periods forecast before they were solved. Miss: the law with the terms of the next order, minus the solved period.}
+\caption{Periods predicted before they were computed. Deviation: the law with the terms of the next order, minus the computed period.}
 \label{tab:blind}
 \begin{ruledtabular}
 \begin{tabular}{lllll}
-$k$ & $D$ & $k/(D-2)$ & solved $\Delta$ & miss (\%) \\ \hline
+$k$ & $D$ & $k/(D-2)$ & computed $\Delta$ & deviation (\%) \\ \hline
 \tabblind
 \end{tabular}
 \end{ruledtabular}
 \end{table}
 
-At finite $D$ the order of the periods changes. At $D=\infty$ a higher solution has a shorter echo, at low $D$ a longer one
+At finite $D$ the order of the periods changes. At $D=\infty$ a higher solution has a shorter period, at low $D$ a longer one
 (Fig.~\ref{fig:family}). One curve describes this.
 
-\emph{The curve.} For high numbers at a fixed $k/n$, with $n=D-2$,
+\emph{The curve.} For large $k$ at fixed $k/n$, with $n=D-2$,
 \begin{equation}
  \Delta_k(D)=\frac{1}{\sqrt n}\,F\!\left(\frac kn\right)\Bigl[1+O\bigl(k^{-1/2}\ln k\bigr)\Bigr] .
 \label{eq:law}
 \end{equation}
-$F$ has one minimum, $\FminF$ at $k/n=\FminX$. For high numbers neighbors therefore exchange their order near this value. The corrections move that point far for low numbers: the ten solved crossings lie
+$F$ has one minimum, $\FminF$ at $k/n=\FminX$. For large $k$ the periods of neighboring solutions therefore cross near this value. For small $k$ the corrections move the crossing far: the ten computed crossings lie
 between $D=44.4$, for solutions 1 and 2, and $92.6$, for 10 and 11. With $x=k/n$ the ends of the curve are
 \begin{equation}
  F\to\frac{4.564}{\sqrt x}\ \ (x\to0),\qquad F\to16x+4\ \ (x\to\infty).
 \end{equation}
 
-\emph{Where it comes from.} The argument is formal, and Appendix~\ref{app:law} gives it with its assumptions. A solution with a high number changes
-fast near the center. There it is close to an exact curve that Halldorsson found for the motion by curvature~\cite{Halldorsson2015}. It
-is disturbed by terms that are exponentially small in $k$. One disturbance starts at a singular point in the complex plane,
-another far outside the light cone. A smooth solution exists only when the two cancel. Their sizes must agree, and
-their phases must agree up to whole turns. Each further turn is one further solution.
+\emph{Origin of the curve.} The argument is formal, and Appendix~\ref{app:law} gives it with its assumptions. A solution with large $k$ varies rapidly near the center. There it is close to an exact solution that Halldorsson found for mean curvature flow in the Minkowski plane~\cite{Halldorsson2015}. The corrections to it are exponentially small in $k$. One originates at a singular point in the complex plane, another far outside the light cone. A smooth solution exists only when the two cancel. Their amplitudes must agree, and their phases must agree modulo $2\pi$. Each further multiple of $2\pi$ is one further solution.
 
-Exponentially small terms that pick isolated solutions are known from the shapes of viscous fingers and
-crystals~\cite{KruskalSegur1991,Chapman1999}. Bizo\'n \emph{et al.}\ find the parameters of the self-similar solutions of a cubic wave equation from one condition on amplitude and one on
+Selection of isolated solutions by exponentially small terms is known from viscous fingering and crystal growth~\cite{KruskalSegur1991,Chapman1999}. Bizo\'n \emph{et al.}\ find the parameters of the self-similar solutions of a cubic wave equation from one condition on amplitude and one on
 phase~\cite{BizonEtAl2010}. In a simple nonlinear equation studied by Bender, Fring
 and Komijani the $k$-th eigenvalue grows like $\sqrt k$~\cite{BenderFringKomijani2014}. So does $\omega$ here: at $D=\infty$
 \begin{equation}
  \omega_{k+1}^2-\omega_k^2\to1.895 .
 \label{eq:limitstep}
 \end{equation}
-The solved steps fall toward it, from \StepLow{} at the start of the list through \StepMid{} near number 50 to \StepHigh{} between numbers
+The computed steps decrease toward it, from \StepLow{} at the start of the list through \StepMid{} near number 50 to \StepHigh{} between numbers
 \StepHighFrom{} and \Ntop.
 
-\emph{The next order.} For solutions 3 to 11 the solved periods lie $\FbelowLow\%$ to $\FbelowHigh\%$ below $F$ at $k/n$ from $0.05$ to $0.2$, because the corrections fall
-so slowly. We calculated the terms of the next order. Two numbers per solution stay open, one in each condition. We read them off
-the solves at $D=\infty$. The first is kept unchanged at finite $D$, and the second is taken as a function of $\omega$. Both are assumptions. The result is the thin lines of
+\emph{The next order.} For solutions 3 to 11 the computed periods lie $\FbelowLow\%$ to $\FbelowHigh\%$ below $F$ at $k/n$ from $0.05$ to $0.2$, because the corrections decrease slowly with $k$. We calculated the terms of the next order. Two constants per solution remain undetermined, one in each condition. We take them from the solutions at $D=\infty$. The first is kept unchanged at finite $D$, and the second is taken as a function of $\omega$. Both are assumptions. The results are the thin lines of
 Fig.~\ref{fig:law}.
 
-\emph{The test.} We stored the periods of solutions 15 to 50 at \Nstored{} pairs of $k$ and $D$. Of these \Nblind{} have been solved since, all at $k/n\le0.2$, and agree within
-$\WorstBlind\%$ (Table~\ref{tab:blind}). The others are not solved. Five of them lie at $k/n=0.4$, where we expect larger misses. Two things limit this success. A fit that keeps the variables and powers of the law, but takes $F$ and
-two corrections from the solved periods of solutions 3 to 11, does about as well: its root mean square miss is $0.11\%$ against $0.14\%$. And at $k/n=0.05$ the misses of solutions
-15, 20, 30, 40 and 50 are $\MissSame\%$. Whether they vanish for still higher numbers is not decided.
+\emph{Predictions.} We recorded predicted periods of solutions 15 to 50 at \Nstored{} pairs of $k$ and $D$. Of these \Nblind{} have been computed since, all at $k/n\le0.2$, and agree within $\WorstBlind\%$ (Table~\ref{tab:blind}). The others are not computed. Five of them lie at $k/n=0.4$, where we expect larger deviations. Two observations limit the significance of this agreement. A fit that keeps the variables and powers of the law, but takes $F$ and two corrections from the computed periods of solutions 3 to 11, performs equally well: its root mean square deviation is $0.11\%$ against $0.14\%$. And at $k/n=0.05$ the deviations of solutions 15, 20, 30, 40 and 50 are $\MissSame\%$. Whether they vanish as $k\to\infty$ is open.
 
-\emph{Where it fails.} The law misses solution 11 by $2.0\%$ at $k/n=0.5$ and solution 5 by $12\%$ at
-$k/n=1$. It does not describe solution 1.
+\emph{Range of validity.} The law deviates by $2.0\%$ for solution 11 at $k/n=0.5$ and by $12\%$ for solution 5 at $k/n=1$. It does not describe solution 1.
 
-\emph{At one dimension} the periods are nearly evenly spaced from the second solution on, for $D$ from 5 to 20 (Table~\ref{tab:whole}). At $D=5$ the steps are $\StepsFive$, at $D=10$ they are $\StepsTen$. The curve $F$ alone does not give this, since it is curved there. Choptuik's
-solution leaves this row below about $D=6$. At $D=4$ its period is $\LineFour\%$ below the line through the next two. We do not know why.
+\emph{At fixed dimension} the periods are nearly equally spaced from the second solution on, for $D$ from 5 to 20 (Table~\ref{tab:whole}). At $D=5$ the steps are $\StepsFive$, at $D=10$ they are $\StepsTen$. The curve $F$ alone does not give this, since it is curved there. Choptuik's solution departs from this spacing below about $D=6$. At $D=4$ its period is $\LineFour\%$ below the line through the next two. We have no explanation for this.
 
 \section{The first solutions at finite dimension}
 \label{sec:finite}
 
-We solved the first \Nfin{} solutions at \Npoints{} pairs of solution and dimension, \NpointsOne{} of them for the first. Table~\ref{tab:whole} has some at whole dimensions.
+We computed the first \Nfin{} solutions at \Npoints{} pairs of solution and dimension, \NpointsOne{} of them for the first. Table~\ref{tab:whole} lists some at integer dimensions.
 
 \begin{table*}[t]
-\caption{Echo periods $\Delta$ of the first six solutions at whole dimensions, rounded to six decimals. A dash: not solved there.}
+\caption{Echoing periods $\Delta$ of the first six solutions at integer dimensions, rounded to six decimals. A dash: not computed there.}
 \label{tab:whole}
 \begin{ruledtabular}
 \begin{tabular}{lllllll}
@@ -282,22 +252,19 @@ $D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ \\ \hline
 \end{ruledtabular}
 \end{table*}
 
-\emph{Below four dimensions.} The first solution is solved down to $D=\LowOneLong$, the second to \LowTwo{} and the third to \LowThree. Each period
-has a maximum: $\PeakOne$ at $D=\PeakDOne$, $\PeakTwo$ at $\PeakDTwo$ and $\PeakThree$ at $\PeakDThree$. Below its maximum the period of the first solution falls to $\MinOne$ near $D=\MinDOne$ and then rises steeply, to $\DeltaLowOne$ at the
-lowest $D$ solved. Whether it has a limit at $D=3$ is open~\cite{lowd}. One echo of the third solution shrinks the
-picture $\FactorThree$ times at $D=4$, where Choptuik's solution shrinks it \FactorOne{} times. At its longest it is $\FactorPeakThree$ times.
+\emph{Below four dimensions.} The first solution is computed down to $D=\LowOneLong$, the second to \LowTwo{} and the third to \LowThree. Each period
+has a maximum: $\PeakOne$ at $D=\PeakDOne$, $\PeakTwo$ at $\PeakDTwo$ and $\PeakThree$ at $\PeakDThree$. Below its maximum the period of the first solution falls to $\MinOne$ near $D=\MinDOne$ and then rises steeply, to $\DeltaLowOne$ at the lowest $D$ computed. Whether it has a limit at $D=3$ is open~\cite{lowd}. The scale factor $e^\Delta$ of the third solution is $\FactorThree$ at $D=4$, where that of Choptuik's solution is \FactorOne. At its largest it is $\FactorPeakThree$.
 
-We have solutions 4 to \Nmodes{} at higher $D$ only, from $D=\LowFour$ for the fourth to $\LowEleven$ for the eleventh. There the memory or the accuracy of the computation sets the limit. No solution was seen to end.
+We have solutions 4 to \Nmodes{} at higher $D$ only, from $D=\LowFour$ for the fourth to $\LowEleven$ for the eleventh. There the memory or the accuracy of the computation sets the limit. No branch was seen to end.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{derived.pdf}
-\caption{Top: periods of solutions 1 to 7 from the series around $D=\infty$ (lines) and solved at finite $D$ (dots). No solved point enters the
-lines. Bottom: their relative difference. Where the dots level off, at larger $D$, it is the error of the solved values.}
+\caption{Top: periods of solutions 1 to 7 from the expansion around $D=\infty$ (lines) and from numerical solutions at finite $D$ (dots). The dots do not enter the lines. Bottom: their relative difference. Where the dots level off, at larger $D$, it is the error of the numerical values.}
 \label{fig:derived}
 \end{figure}
 
 \begin{table*}[t]
-\caption{Relative difference between the derived and the solved period, at the solved point nearest to $D$.}
+\caption{Relative difference between the expansion and the computed period, at the computed point nearest to $D$.}
 \label{tab:derived}
 \begin{ruledtabular}
 \begin{tabular}{llllllll}
@@ -307,7 +274,7 @@ $D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ & $k=7$ \\ \hline
 \end{ruledtabular}
 \end{table*}
 
-\emph{Derived, not fitted.} Equations~\eqref{eq:Y}--\eqref{eq:c} are polynomial in $\epsilon$ and $\epsilon_1$, up to the exponential. So a solution at
+\emph{Large-$D$ expansion.} Equations~\eqref{eq:Y}--\eqref{eq:c} are polynomial in $\epsilon$ and $\epsilon_1$, up to the exponential. So a solution at
 $D=\infty$ can be continued order by order:
 \begin{equation}
  \omega(D)=\sum_{j\ge0}w_j\,\frac{1}{(D-2)^{j}} .
@@ -315,12 +282,11 @@ $D=\infty$ can be continued order by order:
 \end{equation}
 Every order solves one linear problem, with the same operator each time. We computed 42 to 60 orders for solutions 1 to 7. For solutions 5 to 7 we use the first \TermsFive, \TermsSix{} and \TermsSeven{} terms, where two truncations agree to $10^{-6}$. The
 nearest singular point lies at negative $D$, at $\SingOne$ for the first solution and near $\SingFour$ and $\SingSeven$ for the fourth and the seventh. It is a square root. There Choptuik's solution turns back into a second branch of its own. As far as we could follow it, that one does not meet the next three solutions. So the plain series
-converges for large $D$ only. A change of variable that moves the singular points to the edge of a disk, and fractions of polynomials in it, give $\omega$ at lower $D$ as well
-(Appendix~\ref{app:series}). The result is usable down to $D=\DerivedLowOne$ for the first solution, to $\DerivedLowTwo$, \DerivedLowThree{} and $\DerivedLowFour$ for the next three, and to the lowest solved $D$ of solutions 5 to 7.
+converges for large $D$ only. A conformal map and Pad\'e approximants in the new variable give $\omega$ at lower $D$ as well
+(Appendix~\ref{app:series}). The result is usable down to $D=\DerivedLowOne$ for the first solution, to $\DerivedLowTwo$, \DerivedLowThree{} and $\DerivedLowFour$ for the next three, and to the lowest computed $D$ of solutions 5 to 7.
 
-It meets the solved periods (Fig.~\ref{fig:derived}, Table~\ref{tab:derived}). For Choptuik's solution the relative
-difference is $\OffFour$ at $D=4$ and $\OffTen$ at $D=10$. We allow a point the spread of the fractions made from two truncations, three times the error of the solve and its rounding. Of \Ntested{} solved points, \NtestedOne{} of them for the first solution, all but \Nopen{} pass. Those \Nopen{}
-miss by $5\times10^{-12}$, $3\times10^{-12}$ and $1.1\times10^{-6}$. For the last a second solved value exists, and it passes. We have not proved
+It agrees with the computed periods (Fig.~\ref{fig:derived}, Table~\ref{tab:derived}). For Choptuik's solution the relative
+difference is $\OffFour$ at $D=4$ and $\OffTen$ at $D=10$. As the tolerance at each point we take the spread of the approximants from two truncations, three times the error of the numerical solution and its rounding. Of \Ntested{} computed points, \NtestedOne{} of them for the first solution, all but \Nopen{} lie within it. Those \Nopen{} deviate by $5\times10^{-12}$, $3\times10^{-12}$ and $1.1\times10^{-6}$. For the last a second computed value exists, and it lies within the tolerance. We have not proved
 that the resummed series converges.
 
 Ecker, Ecker and Grumiller expand the solution at large $D$ analytically and find closed forms at each order~\cite{EckerEckerGrumiller2026}. In their
@@ -331,13 +297,12 @@ expansion the period is free at the leading order. Here it is fixed from the sta
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{modes.pdf}
-\caption{Growing modes of solutions 1 to 11 at $D=\infty$. Every dot off the axis stands for a pair of modes that swing in opposite
-directions. The swing is fixed only up to $2\omega$, and we draw the branch that goes on from the pair before. Numbers mark the last pair of a solution.}
+\caption{Growing modes of solutions 1 to 11 at $D=\infty$. Every dot off the axis stands for a complex-conjugate pair. The imaginary part of $\lambda$ is fixed only modulo $2\omega$, and we draw the branch that continues from the previous pair. Numbers mark the last pair of a solution.}
 \label{fig:modes}
 \end{figure}
 
-A small spherical disturbance of an echoing solution changes like $(-t)^{-\lambda}$ times a periodic function. It grows if the real part of $\lambda$ is
-positive. We leave out $\lambda=1$, which moves the origin of time. A change of the unit of length has $\lambda=0$ and does not grow. At $D=\infty$ we count
+A linear spherical perturbation of a DSS solution behaves like $(-t)^{-\lambda}$ times a periodic function. It grows if the real part of $\lambda$ is
+positive. We leave out $\lambda=1$, which moves the origin of time. A change of the unit of length has $\lambda=0$ and does not grow. At $D=\infty$ we find
 \begin{equation}
  1,\,3,\,5,\,\dots,\,\MaxModes\quad\text{for}\quad k=1,\dots,\Nmodes ,
 \label{eq:count}
@@ -345,60 +310,53 @@ positive. We leave out $\lambda=1$, which moves the origin of time. A change of 
 so solution $k$ has $2k-1$ growing modes. The first two counts are proved, with computer assistance~\cite{math}. The others are numerical: the list of
 modes agrees with the winding number of a determinant.
 
-One mode grows at the rate 2 in every solution. At $D=\infty$ the equations do not change when a constant is added to $r^2$, and this shift is the mode. All others come in pairs that swing, and
-each solution has one pair more than the last. The pairs of all \Nmodes{} solutions lie on nearly one curve (Fig.~\ref{fig:modes}): solution $k+1$ nearly repeats the dots of solution
-$k$ and adds one at the end. The dots are close to the modes of the solution averaged over one echo, to $0.07$ to $0.15$, and the exact curve of Appendix~\ref{app:law} alone gives the steps between them, those of the swing to $0.4\%$ to $3.3\%$ and those of the growth $5\%$ to $14\%$ too large. Why each solution adds one pair
-we do not know. A forecast from solutions 9 to 11, stored before the runs, gave the 11 pairs of solution 12 and the 14 of solution 15, so the rule holds there as well.
+One mode grows at the rate 2 in every solution. At $D=\infty$ the equations do not change when a constant is added to $r^2$, and this shift is the mode. All others are complex-conjugate pairs, and each solution has one pair more than the previous one. The pairs of all \Nmodes{} solutions lie on nearly one curve (Fig.~\ref{fig:modes}): solution $k+1$ nearly repeats the dots of solution
+$k$ and adds one at the end. The dots are close to the modes of the background averaged over one period, to $0.07$ to $0.15$, and the exact solution of Appendix~\ref{app:law} alone gives the steps between them, those of the imaginary part to $0.4\%$ to $3.3\%$ and those of the real part $5\%$ to $14\%$ too large. We have no explanation for the additional pair. A prediction from solutions 9 to 11, recorded before the computations, gave the 11 pairs of solution 12 and the 14 of solution 15, so the count holds there as well.
 
-\emph{At finite $D$} we find the same counts. We use a run only if it gives the two known rates 0 and 1 to $2\times10^{-3}$, since smaller matrices give other counts. That reaches down to $D=\CountLowTwo$ for solution 2, $\CountLowThree$ for 3, $\CountLowFour$ for 4 and
+\emph{At finite $D$} we find the same counts. We use a computation only if it reproduces the two known rates 0 and 1 to $2\times10^{-3}$, since smaller matrices give other counts. That reaches down to $D=\CountLowTwo$ for solution 2, $\CountLowThree$ for 3, $\CountLowFour$ for 4 and
 $\CountLowFive$ for 5, where the last two rest on one matrix size. An earlier program gave seven modes for solution 3 at $D=58$. The present ones give five there. Closer to four dimensions a third program, the shooting one of Sec.~\ref{sec:checks}, counts three modes of solution 2, with the rates $\RatesTwoEight$ at $D=8$ and $\RatesTwoFour$ at $D=4.13$. For solution 3 at $D=4$ it finds five real
-ones, $\RatesThreeFour$. Complex ones were not searched there.
+ones, $\RatesThreeFour$. Complex ones were not searched for.
 
-\emph{Rates from $D=\infty$.} The rate of a mode can be expanded in $1/(D-2)$ like the frequency in Eq.~\eqref{eq:series}. For Choptuik's solution this gives the critical exponent $\gamma=1/\lambda$, again without a fit. It meets the solved exponents within $\GamTen$
+\emph{Rates from $D=\infty$.} The rate of a mode can be expanded in $1/(D-2)$ like the frequency in Eq.~\eqref{eq:series}. For Choptuik's solution this gives the critical exponent $\gamma=1/\lambda$, again without a fit. It agrees with the computed exponents within $\GamTen$
 from $D=10$ up and within $\GamFour$ between $D=4$ and $5$. Below $D=3.3$ it is of no use.
 
-\emph{Pairs that stop swinging.} As $D$ falls, the slowest pair meets on the real axis and becomes two real rates. The two rates are not smooth in $D$ there. The sums and products of rates are, so we expand those. The pairs of solutions 2 to 6 meet at $D=\MeetTwo$, $\MeetThree$, $\MeetFour$, $\MeetFive$
-and $\MeetSix$. Solves next to the first two meetings confirm them. In all solutions followed so far a pair meets at
-$k/(D-2)$ between $0.116$ and $0.138$. For solution 2 we know the cause: the metric's reaction to the disturbance brings the pair together. Without it the pair keeps swinging.
+\emph{Merging pairs.} As $D$ decreases, the pair with the smallest real part reaches the real axis and splits into two real rates. The two rates are not smooth in $D$ there. The sums and products of rates are, so we expand those. The pairs of solutions 2 to 6 meet at $D=\MeetTwo$, $\MeetThree$, $\MeetFour$, $\MeetFive$
+and $\MeetSix$. Numerical solutions close to the first two values confirm them. In all solutions followed so far a pair merges at
+$k/(D-2)$ between $0.116$ and $0.138$. For solution 2 we know the cause: the backreaction of the perturbation on the metric brings the pair together. Without it the pair stays complex.
 
-\emph{Why simulations find only the first.} The number of growing modes is the number of quantities that must be tuned to reach a
-solution. A family of spherical collapses with one tuned strength can therefore reach a solution with one growing mode only. Among those we counted, that is Choptuik's.
-The second would need three tuned quantities. Among the solutions without an echo the first has one growing mode too, but a horizon follows beyond its light cone in every dimension we tried, so it is no threshold there~\cite{echofree}.
+\emph{Relation to critical collapse.} The number of growing modes is the number of parameters that must be tuned to reach a solution. A one-parameter family of spherical initial data can therefore reach only a solution with one growing mode. Among those we counted, that is Choptuik's. The second would require three tuned parameters. Among the CSS solutions the first has one growing mode too, but an apparent horizon follows beyond its light cone in every dimension examined, so it is not a critical solution there~\cite{echofree}.
 
-Collapses that start near the second solution at $D=12$ support the count in part. Each of its three modes, added alone, comes back after half an echo at the predicted size, within $0.6\%$. With one strength tuned, data near the first solution keep its echo for five periods. Data near the
-second hold about one echo of it and leave. In some runs they then echo two or three times with the period of the first. Whether they end there is not decided.
+Evolutions that start near the second solution at $D=12$ support the count in part. Each of its three modes, excited alone, has the predicted amplitude after half a period, within $0.6\%$. With one parameter tuned, data near the first solution follow it for five periods. Data near the second follow it for about one period and then depart. In some evolutions they then show two or three periods of the first. Whether they approach it is not decided.
 
-\section{Beyond the light cone}
+\section{The Cauchy horizon}
 \label{sec:horizon}
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{horizon.pdf}
-\caption{Size of the wave along the inner horizon against the echo period, for solutions 1 to 11 at $D$ from $3.075$ to 150. Colors as in Fig.~\ref{fig:family}. Line: Eq.~\eqref{eq:horizon}.}
+\caption{Amplitude of the scalar wave along the Cauchy horizon against the echoing period, for solutions 1 to 11 at $D$ from $3.075$ to 150. Colors as in Fig.~\ref{fig:family}. Line: Eq.~\eqref{eq:horizon}.}
 \label{fig:horizon}
 \end{figure}
 
-The solutions can be continued across the past light cone, up to the first ray of light that leaves the singular point. This is the inner, or Cauchy, horizon. For the first solution at $D=4$ Mart\'in-Garc\'ia and Gundlach did
-this~\cite{MartinGarciaGundlach2003}. We continued solutions 1 to 11. Along the horizon runs a weak wave, almost a pure tone in $\ln r$. Let $a$ be the root mean square of $\sqrt2\,r\,\partial_r\phi$ along it. For echoes longer than $2.5$ we find
+The solutions can be continued across the past light cone, up to the first outgoing null ray from the singularity, the Cauchy horizon. For the first solution at $D=4$ Mart\'in-Garc\'ia and Gundlach did
+this~\cite{MartinGarciaGundlach2003}. We continued solutions 1 to 11. Along the horizon the scalar field is a weak wave, almost sinusoidal in $\ln r$. Let $a$ be the root mean square of $\sqrt2\,r\,\partial_r\phi$ along it. For periods longer than $2.5$ we find
 \begin{equation}
  a\approx\HorizonFactor\,e^{-2\pi^2/\Delta},
 \label{eq:horizon}
 \end{equation}
-to within $\HorizonLow\%$ and $\HorizonHigh\%$ at \Nhorizon{} pairs of solution and dimension (Fig.~\ref{fig:horizon}). The number of the solution and the dimension enter through $\Delta$ only. The factor is fitted, and the exponential is not derived. The first solution below four dimensions leaves the curve,
-and for shorter echoes the wave comes near zero and levels off.
+to within $\HorizonLow\%$ and $\HorizonHigh\%$ at \Nhorizon{} pairs of solution and dimension (Fig.~\ref{fig:horizon}). The number of the solution and the dimension enter through $\Delta$ only. The factor is fitted, and the exponential is not derived. The first solution departs from the curve below four dimensions, and for shorter periods the amplitude becomes small and levels off.
 
 The distance $y$ to the horizon enters the field as $y^{(D-2)/(2(1-a^2))}$, next to a smooth part. Since $a^2\le\HorizonMax$, the slope of the field stays finite there for $D\ge4$ and grows without bound below about $D=4$.
 
-\section{What is not decided}
+\section{Open questions}
 \label{sec:open}
 
 \begin{itemize}
 \item \emph{The end of the family.} The law gives a solution for every number. It is a formal argument without bounds, so it does not exclude that the family ends.
-\item \emph{Existence of solutions 3 and up.} They satisfy the equations to the accuracy of the solves. Only the first two are proved to exist~\cite{math}.
+\item \emph{Existence of solutions 3 and up.} They satisfy the equations to numerical accuracy. Only the first two are proved to exist~\cite{math}.
 \item \emph{The number $2k-1$ of growing modes} is a result of counting. We have no explanation for it.
-\item \emph{Solutions 4 and up at low $D$.} The first three can be followed almost to $D=3$. For the others this is not known. From the steps between the first three we forecast the longest echoes of solutions 4, 5 and 6 near $D=3.027$, $3.013$ and $3.008$.
+\item \emph{Solutions 4 and up at low $D$.} The first three can be followed almost to $D=3$. For the others this is not known. From the steps between the first three we predict the largest periods of solutions 4, 5 and 6 near $D=3.027$, $3.013$ and $3.008$.
 \item \emph{Collapse near a higher solution.} The growing modes imply that it must leave the solution. Where it ends is not shown.
-\item \emph{Disturbances that are not spherical.} All counts here are for spherical ones, and others grow too. On the first solution all of them decay at $D=4$~\cite{MartinGarciaGundlach1999}, and we found none that grows at $D=5$, 6, 8 and 10. At $D=\infty$ gravitational waves grow on solutions 6 and up. A distortion with two lobes grows on the second solution at
-$D=10\,000$, and on the first below $D=3.973$.
+\item \emph{Nonspherical perturbations.} All counts here are for spherical modes, and others grow too. On the first solution all of them decay at $D=4$~\cite{MartinGarciaGundlach1999}, and we found none that grows at $D=5$, 6, 8 and 10. At $D=\infty$ gravitational waves grow on solutions 6 and up. A scalar-type perturbation with $\ell=2$ grows on the second solution at $D=10\,000$, and on the first below $D=3.973$.
 \end{itemize}
 
 \section{Computations and checks}
@@ -407,15 +365,14 @@ $D=10\,000$, and on the first below $D=3.973$.
 The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
 checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
-\item \emph{Solves at $D=\infty$.} Power series and odd harmonics of $\theta$ in fixed-point arithmetic. Each period was solved again with more harmonics and more powers. It changes by less than one unit in the last printed digit.
-\item \emph{Solves at finite $D$.} Five programs: grids in the forms of Choptuik and of Gundlach~\cite{physics}, shooting in the
-coordinates of Reiterer and Trubowitz~\cite{ReitererTrubowitz2019}, the power series, and a grid in the logarithm of the radius. The equations for the shooting are those that Ecker, Ecker and Grumiller wrote for every $D$~\cite{EckerEckerGrumiller2026b}. They gave every solve of
-solutions 2 and 3 below $D=4$ and the lowest points of solutions 1 to 3. For the first solution \NtwoOne{} periods can be compared between two of them, and all agree to one part in $10^8$. For the
-others there are \NtwoOther{} comparisons, of which \NcloseOther{} do. The worst differ by $\WorstTwo$. We leave out 64 grid solves of solutions 4 to 6. They ended with small residuals but miss by up to $1.6\times10^{-3}$, for want of points in time or of harmonics.
+\item \emph{Solutions at $D=\infty$.} Power series and odd harmonics of $\theta$ in fixed-point arithmetic. Each period was computed again with more harmonics and more powers. It changes by less than one unit in the last printed digit.
+\item \emph{Solutions at finite $D$.} Five programs: grids in the forms of Choptuik and of Gundlach~\cite{physics}, shooting in the
+coordinates of Reiterer and Trubowitz~\cite{ReitererTrubowitz2019}, the power series, and a grid in the logarithm of the radius. The equations for the shooting are those that Ecker, Ecker and Grumiller wrote for every $D$~\cite{EckerEckerGrumiller2026b}. The shooting gave every solution 2 and 3 below $D=4$ and the lowest points of solutions 1 to 3. For the first solution \NtwoOne{} periods can be compared between two of them, and all agree to one part in $10^8$. For the
+others there are \NtwoOther{} comparisons, of which \NcloseOther{} do. The worst differ by $\WorstTwo$. We leave out 64 grid solutions for $k=4$ to 6. Their residuals are small, but they deviate by up to $1.6\times10^{-3}$, for lack of points in time or of harmonics.
 \item \emph{The law.} Two programs calculate $F$ by different paths of integration, the second written without sight of the first. They agree to
-$1.3\times10^{-5}$ at 20 arguments. The forecasts of Table~\ref{tab:blind} were stored before the solves.
-\item \emph{The derived periods.} Two truncations of the series agree at every order to $\AgreeOne$, $\AgreeTwo$, $\AgreeThree$ and $\AgreeFour$ for solutions 1 to 4, and to $10^{-6}$ for 5 to 7. Put back into the equations at finite $D$, the first six orders leave a residual that falls like $n^{-5.7}$ to $n^{-5.8}$, where $n^{-6}$ is expected.
-With one coefficient set to zero, the comparison with the solved points fails.
+$1.3\times10^{-5}$ at 20 arguments. The predictions of Table~\ref{tab:blind} were recorded before the computations.
+\item \emph{The large-$D$ expansion.} Two truncations of the series agree at every order to $\AgreeOne$, $\AgreeTwo$, $\AgreeThree$ and $\AgreeFour$ for solutions 1 to 4, and to $10^{-6}$ for 5 to 7. Put back into the equations at finite $D$, the first six orders leave a residual that falls like $n^{-5.7}$ to $n^{-5.8}$, where $n^{-6}$ is expected.
+With one coefficient set to zero, the comparison with the computed points fails.
 \item \emph{The modes.} The counts of solutions 1 to 7 use the equations with the perturbed metric, by two programs up to 5 and by one for 6 and 7. A test field on the same solution obeys an equivalent linear equation~\cite{math}. It gives the counts of all \Nmodes, by two programs for 8 to 10 and by one for 11.
 \item \emph{The text.} Eqs.~\eqref{eq:Y}--\eqref{eq:c} and the algebra of Appendix~\ref{app:law} were derived a second time. Scripts make every table and figure from files in the
 repository~\cite{repo} and compare the decimal numbers of the text with them (\file{paper/family}).
@@ -426,37 +383,37 @@ repository~\cite{repo} and compare the decimal numbers of the text with them (\f
 \section{The law}
 \label{app:law}
 
-This appendix is formal: sizes are compared and nothing is bounded.
+This appendix is formal: orders of magnitude are compared, without error bounds.
 
 \emph{The center.} For large $\omega$ let $S=\omega^2u/2$. The leading terms of the equations balance for $Y\sim\omega$, $Z\sim\omega^2$, $E\sim\omega^2$, and the terms with $\epsilon$ drop
-out. The mean of $c$ over an echo becomes $C(S)$ with
+out. The mean of $c$ over a period becomes $C(S)$ with
 \begin{equation}
  C^2(S)=\frac{2}{\pi^2B}\,K\!\left(\frac{-1}{e^{4B(S+S_0)}-1}\right)^{2},
 \end{equation}
 $C(0)=1$, where $K$ is the complete elliptic integral as a function of its parameter. Up to a factor this is the squared length of one period of Halldorsson's curve
 $\sin y=e^{-\sigma}\sin x$ at its time $\sigma$~\cite{Halldorsson2015}. The product $2BS_0$ is free and fixes the shape. At $S=-S_0$ the curve becomes a zigzag of light-like lines, and its length vanishes.
 
-\emph{A disturbance} $e^{-\Lambda}$ varies fast, so it feels the terms with $\epsilon$. With $m=\omega^2/(2n)$ and $c$ replaced by its mean, Eqs.~\eqref{eq:Y} and~\eqref{eq:Z} give
+\emph{A perturbation} $e^{-\Lambda}$ varies rapidly, so the terms with $\epsilon$ contribute. With $m=\omega^2/(2n)$ and $c$ replaced by its mean, Eqs.~\eqref{eq:Y} and~\eqref{eq:Z} give
 \begin{equation}
  -\frac{d\Lambda}{dS}=\omega^2\,\frac{C^2}{4S\,(S-mC^2)} .
 \label{eq:exponent}
 \end{equation}
 It has a pole at the center $S=0$ and one at the light cone $S=mC^2$. At $D=\infty$ the two lie on each other.
 
-\emph{The conditions.} One disturbance starts at the zigzag, another at $S=\infty$. With $I$ the integral of $C^2/[4S(S-mC^2)]$ from $-S_0$ to infinity, along a path above both poles, they cancel if
+\emph{The conditions.} One perturbation originates at the zigzag, another at $S=\infty$. With $I$ the integral of $C^2/[4S(S-mC^2)]$ from $-S_0$ to infinity, along a path above both poles, they cancel if
 \begin{equation}
  \mathrm{Re}\,I=0,\qquad \frac kn=-\frac m\pi\,\mathrm{Im}\,I .
 \end{equation}
-The first condition fixes the shape for given $m$. The second counts whole turns of the phase. Both contain $k$ and $n$ as $k/n$ only. With $\omega^2=2mn$ this is
+The first condition fixes the shape for given $m$. The second fixes the phase modulo $2\pi$. Both contain $k$ and $n$ as $k/n$ only. With $\omega^2=2mn$ this is
 Eq.~\eqref{eq:law}, with $F=2\pi/\sqrt{2m}$. The poles give half turns:
 \begin{equation}
  \frac kn=\frac m4\,\frac{(C^2)'(S_*)}{1-m\,(C^2)'(S_*)},\qquad S_*=mC^2(S_*) .
 \end{equation}
 For $n\to\infty$ the light cone joins the center, and $\omega^2$ grows by $8/(C^2)'(0)=1.89506$ per solution.
 
-\emph{What is assumed.} That the center of high solutions tends to this curve, that the path passes above both poles, and that the phase is $2\pi k$. The path below both poles gives the same condition with $-k$. A path between them gives $|k|/n\ge\frac12$, and the solutions at large $D$ do not lie there.
+\emph{Assumptions.} We assume that the center of solutions with large $k$ tends to this curve, that the path passes above both poles, and that the phase is $2\pi k$. The path below both poles gives the same condition with $-k$. A path between them gives $|k|/n\ge\frac12$, and the solutions at large $D$ do not lie there.
 
-\emph{The next order} contains the first harmonic of the disturbance and its exact form outside the light cone, a hypergeometric
+\emph{The next order} contains the first harmonic of the perturbation and its exact form outside the light cone, a hypergeometric
 function (\file{solver/inner_conv/limit_next.py}).
 
 \section{The series in $1/(D-2)$}

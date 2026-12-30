@@ -18,7 +18,7 @@
 <line x1="54.0" y1="232.0" x2="348.0" y2="232.0" stroke="#52514e" stroke-width="1"/>
 <line x1="54.0" y1="12.0" x2="54.0" y2="232.0" stroke="#52514e" stroke-width="1"/>
 <text x="201.0" y="266.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
-<text x="29.6" y="122.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 29.6 122.0)">turns around the center in half an echo</text>
+<text x="29.6" y="122.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 29.6 122.0)">turns around the center in half a period</text>
 <polyline fill="none" stroke="#4a3aa7" stroke-width="1.4" points="60.86,136.66 61.21,137.76 61.93,139.85 77.06,166.49 80.66,170.35 84.26,173.75 91.47,179.51 98.68,184.34 105.88,188.57 134.71,202.48 163.53,214.49 177.94,220.35 179.38,220.95 180.82,221.56 181.40,221.81 181.54,221.88"/>
 <circle cx="60.9" cy="136.7" r="2.3" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="61.2" cy="137.8" r="2.3" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
