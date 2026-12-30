@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
 rows = lambda f: list(csv.DictReader(open(ROOT / f, newline="", encoding="utf-8")))
-best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] != "not resolved" and (r["solution"], r["D"]) != ("2", "6.5")]; sol = {}
+best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] == "solved" and (r["solution"], r["D"]) != ("2", "6.5")]; sol = {}
 for r in best: sol.setdefault(r["solution"], {})[r["D"]] = r
 for s in sol.values():
     assert len({float(d) for d in s}) == len(s), "two best rows at one D"
@@ -64,10 +64,6 @@ for d in TD:
     g = gval(d) if Fr(d) in gam and Fr(d) != Fr("3.00000558527") else "--"
     lines.append(f"${big(d) if d != '10000' else '10^4'}$ & ${val('1', d)}$ & " + (f"${g}$" if g != "--" else "--") + r" \\")
 lines.append(r"$\infty$ & $1.643893745125$ & $1/2$ \\"); mac("tabvalues", "%\n" + "\n".join(lines))
-import json
-c = json.load(open(ROOT / "solver/data/formula_coefficients.json")); r8 = lambda v: str(D(v).quantize(D(1).scaleb(D(v).adjusted() - 7)))
-mac("tabformula", "%\n" + "\n".join(f"{k} & ${r8(c['a'][k])}$ & " + ("$1/2$" if k == 0 else f"${r8(c['e'][k])}$" if k < 8 else "") + r" \\" for k in range(9)))
-for name, v in zip(("bone", "btwo", "fone", "ftwo"), c["b"] + c["f"]): mac(name, r8(v))
 text = "\n".join(out) + "\n"
 if "--check" in sys.argv:
     ok = (HERE / "values.tex").read_text(encoding="utf-8") == text; print("values.tex is", "up to date" if ok else "OUT OF DATE"); sys.exit(not ok)

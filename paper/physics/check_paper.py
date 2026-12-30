@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, formula, lean, proved, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, lean, proved, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -41,7 +41,7 @@ def num(x):
 
 
 say(subprocess.run([sys.executable, str(HERE / "make_values.py"), "--check"], capture_output=True).returncode == 0, "values.tex is what make_values.py writes")
-best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] != "not resolved" and (r["solution"], r["D"]) != ("2", "6.5")]; sol = {}
+best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] == "solved" and (r["solution"], r["D"]) != ("2", "6.5")]; sol = {}
 for r in best: sol.setdefault(r["solution"], []).append(r)
 fin = {s: sorted(((float(r["D"]), float(r["Delta"]), r) for r in v if r["D"] != "inf"), key=lambda t: t[0]) for s, v in sol.items()}
 # range, maximum, minimum, low end
@@ -59,9 +59,9 @@ mine = {round(t[0], 6): t[2]["Delta"] for t in fin["1"]}; t3 = [(float(r["D"]), 
 if mut == "published": t3[0] = (t3[0][0], t3[0][1] + D("3e-6"))
 sh = [(d, float(abs(v - D(mine[round(d, 6)])))) for d, v in t3 if round(d, 6) in mine]; lo3 = [t for t in sh if t[0] <= 4.25]; hi3 = dict(t for t in sh if t[0] > 4.25); l2 = dict(e2)
 has(f"Table 3 of EEGJ: {len(t3)} rows, {len(sh)} at a D of ours; {len(lo3)} to 4.25 within {max(t[1] for t in lo3):.2e}; above {hi3}; later paper at 5.75 and 6: {l2[5.75]:.1e}, {l2[6.0]:.1e}",
-    "at $258$ dimensions, and we solved at $31$ of them", "The $27$ up to $D=4.25$ agree with ours to $2.6\\times10^{-6}$", "$5.9\\times10^{-5}$ at $D=5$", "$5.1\\times10^{-4}$ at $D=5.5$", "at $D=5.75$ and $6$", "agree with ours to $5\\times10^{-7}$",
+    "at $258$ dimensions, and we have computed values at $31$ of them", "The $27$ up to $D=4.25$ agree with ours to $2.6\\times10^{-6}$", "$5.9\\times10^{-5}$ at $D=5$", "$5.1\\times10^{-4}$ at $D=5.5$", "at $D=5.75$ and $6$", "agree with ours to $5\\times10^{-7}$",
     ok=len(t3) == 258 and len(sh) == 31 and len(lo3) == 27 and max(t[1] for t in lo3) < 2.6e-6 and f"{hi3[5.0]:.1e}" == "5.9e-05" and f"{hi3[5.5]:.1e}" == "5.1e-04" and max(l2[5.75], l2[6.0]) < 5e-7)
-has("the maximum as Ref. EEGJ gives it (their Eq. (70): 3.755726, 3.466772, each to 1e-6)", "found in~\\cite{EckerEtAl2026}, at $D=3.755726$", ok=abs(3.755725 - 3.755726) < 2e-6 and abs(3.46677169 - 3.466772) < 1e-6)
+has("the maximum as Ref. EEGJ gives it (their Eq. (70): 3.755726, 3.466772, each to 1e-6)", "found in Ref.~\\cite{EckerEtAl2026}, at $D=3.755726$", ok=abs(3.755725 - 3.755726) < 2e-6 and abs(3.46677169 - 3.466772) < 1e-6)
 # e^Delta and tuning
 d4 = next(t[1] for t in fin["1"] if t[0] == 4); g4 = 0.37396072; di = 1.643893745125; t4, ti = d4 / g4 / math.log(10), 2 * di / math.log(10)
 has(f"factors {math.exp(d4):.2f}, {math.exp(di):.2f}; digits {t4:.2f}, {ti:.2f}", "$4.0$ digits", ok=round(math.exp(d4)) == 31 and f"{math.exp(di):.1f}" == "5.2" and f"{t4:.1f}" == "4.0" and f"{ti:.1f}" == "1.4")
@@ -87,16 +87,6 @@ gl = {}
 for r in rt:
     if r["solution"] == "1" and r["gamma"] and float(r["D"]) < 3.0002 and int(r["M"]) >= gl.get(float(r["D"]), (0,))[0]: gl[float(r["D"])] = (int(r["M"]), float(r["gamma"]))
 has(f"lowest D with an exponent {min(gl):.8f}", "from $D=3.00001$ to $32\\,000$", ok=f"{min(gl):.7f}" == "3.0000097")
-# formula
-c = json.load(open(ROOT / "solver/data/formula_coefficients.json"))
-if mut == "formula": c["a"][3] = "206.74"
-r8 = lambda v: D(v).quantize(D(1).scaleb(D(v).adjusted() - 7)); A, B, E, F = ([r8(v) for v in c[k]] for k in "abef")
-rat = lambda p, q, e: sum(v * e ** i for i, v in enumerate(p)) / (1 + sum(v * e ** (i + 1) for i, v in enumerate(q)))
-md = [(abs(rat(A, B, 1 / (D(r["D"]) - 2)) - D(r["Delta"])), d) for d, _, r in fin["1"] if d >= 4]; mg = [abs(rat(E, F, 1 / (D(r["D"]) - 2)) - D(r["gamma"])) for r in rows("hp/data/gamma_all.csv") if r["kind"] in ("dd", "form_s")] + [abs(rat(E, F, D("0.5")) - D("0.37396072"))]
-has(f"formula at 8 digits: Delta to {max(md)[0]:.2e}, to {max(t for t in md if t[1] <= 100)[0]:.2e} up to D 100, gamma to {max(mg):.2e}; a_0 - limit {A[0] - D(inf):.2e}", "to $4\\times10^{-6}$", "to $3\\times10^{-7}$", "at most $3\\times10^{-7}$ up to $D=100$", "$3.8\\times10^{-6}$ above",
-    ok=max(md)[0] < 4e-6 and max(t for t in md if t[1] <= 100)[0] <= D("3.0e-7") and max(mg) < 3e-7 and f"{A[0] - D(inf):.1e}" == "3.8e-6" and len(c["a"]) + len(c["b"]) == 11 and len(c["e"]) + len(c["f"]) - 1 == 9)
-has("fitted range", "$4\\le D\\le30.2$", ok="4 <= D <= 30.2" in c["fitted_on"])
-ks = json.load(open(ROOT / "hp/data/formula_cut_refit_ns-18.2_K56_allrows.json")); has("series of 57 terms", "57 terms", "from $3.03$ to $5\\times10^4$", ok=len(ks["c"]) == 57)
 # the two forms
 by = [r for r in rows("hp/data/solutions_by_method.csv") if r["solution"] == "1"]; cg = sorted((float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["Gundlach"])))) for r in by if num(r["Choptuik"]) is not None and num(r["Gundlach"]) is not None)
 if mut == "forms": cg[7] = (cg[7][0], 5e-12)
@@ -113,15 +103,15 @@ far = {d: [float(sv[d, "S"][h]) / float(sv[d, "A"][h]) for h in ("sigma_h7", "si
 if mut == "far": far[50] = [1 / v for v in far[50]]
 has(f"weak harmonics at 50 and 245.6, Gundlach over Choptuik: {far}", "At $D=50$ and $245.6$ some differ by factors from $8$ to $10^5$, in either direction", ok=max(far[50]) < 1 < min(far[246]) and f"{1 / max(far[50]):.0f}" == "8" and f"{max(far[246]):.0e}" == "1e+05" and max(1 / min(far[50]), 1 / max(far[50]), *far[246]) == max(far[246]))
 has("starts from distant dimensions (SECOND_ORDER.md)", "Solutions at $D=226$ to $252$ gave the starts for the solutions at $D=300$ to $1000$", ok="D 300 to 1000 from 50 chain states at D 226–252" in " ".join(note("SECOND_ORDER.md").split()))
-has("the stop near 265.08 (F386)", "stopped near $D=265.08$", "at $D=263$, $265.08$ and $267$", ok="full solves at D 263, 265.08 and 267 match" in (ROOT / "FINDINGS.md").read_text(encoding="utf-8"))
 of = {r["form"]: abs(D(r["Delta"]) - D("1.682857740504525474118")) for r in rows("hp/data/form_offsets_263.csv")}
 if mut == "offsets": of["Gundlach"] *= 10
-has(f"both forms at D 263.6: off by { {k: f'{v:.2e}' for k, v in of.items()} }", "At $D=263.6$", "off by $4.4\\times10^{-7}$", "by $7\\times10^{-12}$, with the same nodes", ok=f"{of['Choptuik']:.1e}" == "4.4e-7" and f"{of['Gundlach']:.0e}" == "7e-12")
+has(f"both forms at D 263.6: off by { {k: f'{v:.2e}' for k, v in of.items()} }", "At $D=263.6$, with the same nodes", "an error of $4.4\\times10^{-7}$", "one of $7\\times10^{-12}$", ok=f"{of['Choptuik']:.1e}" == "4.4e-7" and f"{of['Gundlach']:.0e}" == "7e-12")
 has("radius of the light-cone series at D 68 (LIT_GAPS_DSS.md 2.1)", "At $D=68$", "from $0.585$ to $0.214$", "at $0.404$", ok=all(t in note("LIT_GAPS_DSS.md") for t in ("| 0 | 0.585 | 0.467 |", "| 10⁻⁸ | 0.214 |", "| 10⁻² | 0.027 | 0.404 |")))
 has("orders 130 and 135 (LARGE_D_BASICS.md, D3)", "fixed at $130$", "passed $130$", "Orders $130$ and $135$", "$3.0\\times10^{-7}$ at $D=252.6$", "$3.5\\times10^{-3}$ at $D=258.1$", ok=all(t in note("LARGE_D_BASICS.md") for t in ("| 252.61 | 2.09 | −3.0×10⁻⁷ |", "| 258.07 | −0.65 | −3.5×10⁻³ |", "The order-130 fold at D 259.90 lies at σ_R − ks = +1.55")))
-rc = [(float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["RT"])))) for r in by if num(r["Choptuik"]) is not None and num(r["RT"]) is not None]; up = [t[1] for t in rc if t[0] > 3.0471]
-tl = min(float(r["D"]) for r in by if num(r["Choptuik"]) is not None); has(f"third form: {len(rc)} dimensions, {min(rc)[0]} to {max(rc)[0]}, {max(t[1] for t in rc):.2e}; above 3.047 {max(up):.2e}; the others start at {tl}", "to $4.7\\times10^{-10}$ at $157$ dimensions from $3.0048$ to $140$", "to $6.4\\times10^{-13}$ at those above $3.047$", "below $D=3.0048$",
-    ok=len(rc) == 157 and 4.6e-10 < max(t[1] for t in rc) < 4.7e-10 and max(up) < 6.4e-13 and f"{min(rc)[0]:.4f}" == "3.0048" and max(rc)[0] == 140 and f"{tl:.4f}" == "3.0048")
+rough = {r["D"] for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "1" and r["method"].startswith("Choptuik") and r["grade"] != "solved"}
+rc = [(float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["RT"])))) for r in by if num(r["Choptuik"]) is not None and num(r["RT"]) is not None and r["D"] not in rough]; up = [t[1] for t in rc if t[0] > 3.0471]
+tl = min(float(r["D"]) for r in by if num(r["Choptuik"]) is not None and r["D"] not in rough); has(f"third form: {len(rc)} dimensions, {min(rc)[0]} to {max(rc)[0]}, {max(t[1] for t in rc):.2e}; above 3.047 {max(up):.2e}; the others start at {tl}", "to $4.7\\times10^{-10}$ at $134$ dimensions from $3.0062$ to $140$", "to $6.4\\times10^{-13}$ at those above $3.047$", "Below $D=3.0062$ all values",
+    ok=len(rc) == 134 and 4.6e-10 < max(t[1] for t in rc) < 4.7e-10 and max(up) < 6.4e-13 and f"{min(rc)[0]:.4f}" == "3.0062" and max(rc)[0] == 140 and f"{tl:.4f}" == "3.0062")
 has("D = 4 against 80 digits", "$80$ digits, to $10^{-33}$", ok="| 4 | 64, quad | 1.0×10⁻³³ | 10⁻⁸⁰ |" in note("RT_FORMULATION.md"))
 has("254 stored solutions", "all $254$ stored solutions between $D=175$ and $299.6$", ok="has 254 stored solutions for" in " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()))
 has("growth 2^97 at D = 100", "$1.6\\times10^{29}$", ok=f"{2.0 ** 97:.1e}" == "1.6e+29")
@@ -130,7 +120,7 @@ has(f"theorems {names} stand in MomentumConstraint.lean", "\\LeanChoptuik{} and 
 has("Bland's extrapolation (notes/REF_CHECK.md)", "$0.493\\pm0.007$ and proposed the limit $1/2$", ok="γ(∞) = 0.493 ± 0.007 from Fit 12" in note("REF_CHECK.md"))
 # solvers and fits
 R = {k: (min(t[0] for t in v), max(t[0] for t in v)) for k in ("RT", "Choptuik tilted", "Choptuik", "Gundlach", "fit") if (v := [t for t in fin["1"] if t[2]["method"] == k])}
-has(f"solver ranges {R}", "$3.0000056$ to $3.03$ & 96--256", "$3.0048$ to $3.043$ & 256--384", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 32--64", "Below $D=3.043$ the coefficient", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"][1] == 3.043 and max(t[0] for t in fin["1"] if t[2]["method"] == "RT" and t[0] < R["Choptuik tilted"][0]) == 3.03 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
+has(f"solver ranges {R}", "$3.0000056$ to $3.03$ & 96--256", "$3.0425$ to $3.043$ & 256--384", "Ten further values, at $D$ from $3.525$ to $3.9$ and from $34.4$ to $60.9$", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 32--64", "Below $D=3.043$ the coefficient", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"] == (3.0425, 3.043) and (more := [t[0] for t in fin["1"] if t[2]["method"] == "RT" and t[0] > 3.1]) and len(more) == 10 and [round(q, 3) for q in (more[0], more[5])] == [3.525, 3.9] and [round(q, 1) for q in (more[6], more[9])] == [34.4, 60.9] and max(t[0] for t in fin["1"] if t[2]["method"] == "RT" and t[0] < R["Choptuik tilted"][0]) == 3.03 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
 has("held-out solves against the fit", "to $2\\times10^{-22}$", ok="differ from it by at most 1.9×10⁻²²" in " ".join((ROOT / "METHODS.md").read_text(encoding="utf-8").split()))
 mq = {float(r["D"]): (float(r["min_q"]), float(r["n_minus_1_plus_min_q"])) for r in rows("solver/newmath/paper_review_phys_minq.csv")}
 if mut == "minq": mq[10.0] = (-8.0, -1.0)
@@ -141,7 +131,7 @@ has("rounding in powers of 1 - x^2 (LARGE_D_INNER.md 2 and 4)", "less than $10^2
 theorem = " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()); theorem = theorem.replace("For every real $D\\ge772$", "For every real $D\\ge1114$") if mut == "proved" else theorem
 has("the ranges proved in the math paper", "exists for every $D\\ge175$ and at $D=\\infty$, and that it has one growing mode for $D\\ge772$", "for $D\\ge175$ contain all", ok="\\newcommand{\\Dlow}{175}" in theorem and "For every real $D\\ge772$ and for $D=\\infty$ the solution of Theorem~\\ref{th:branch} has exactly three modes" in theorem)
 # numbers that are taken from the cited papers or define a range
-FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.05\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "32 are enough at $D=70$", "192 to 256 points", "at $D=100$"]
+FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.046\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "32 are enough at $D=70$", "192 to 256 per period", "black-hole size to $32\\,000$", "at $D=100$"]
 for t in FREE: left = left.replace(t, " @ ")
 rest = [x for x in re.findall(r"(?<![\w.])\d[\d.]*\d", re.sub(r"\\(cite|ref|eqref|label|includegraphics)(\[[^\]]*\])?\{[^}]*\}", " ", left)) if len(re.sub(r"\D", "", x)) >= 3]
 say(not rest, f"no uncovered number of three or more digits: {rest}")
