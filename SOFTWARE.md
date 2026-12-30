@@ -404,6 +404,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `matter/sigma_ms/src/` | 5 | The self-gravitating hedgehog sigma-model's DSS (echoing) critical solution on the multishoot engine. |
 | `paper/` | 1 | An SVG figure to PDF with cairosvg, its text set in one font that has every glyph the figures use (Greek, ∞, →, super- and subscripts). |
 | `paper/echofree/` | 4 | check_paper.py [--mutate=table\|modes\|bound\|quote\|real\|lean\|poly\|accuracy\|degree]: the numbers printed in main.tex against the files of solver/newmath. |
+| `paper/family/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss. |
 | `paper/math/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |
 | `paper/physics/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |
 | `proof/` | 7 | check_series_cone.py: the series of an echoing solution at the light cone x = 1, from one periodic function (#1329; proof/A_series_cone.md). |

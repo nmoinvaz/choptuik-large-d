@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
+The tables and most numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. Every other number of two or more digits must be covered by a check here or stand in FREE with its reason.
+Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), cite (an unused reference)"""
+import csv
+import math
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
+mut = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
+src = (HERE / "main.tex").read_text(encoding="utf-8"); body, bib = src.split("\\begin{document}")[1].split("\\begin{thebibliography}")
+tex = " ".join(re.sub(r"(?<!\\)%.*", "", body).split())
+if mut == "digit": assert "1.89506" in tex; tex = tex.replace("1.89506", "1.89605")
+if mut == "extra": tex += " and $0.12345$"
+left, bad = tex, 0
+rows = lambda f: list(csv.DictReader((x for x in open(ROOT / f, newline="", encoding="utf-8") if not x.startswith("#"))))
+note = lambda f: " ".join((ROOT / "notes" / f).read_text(encoding="utf-8").split())
+
+
+def say(ok, text):
+    global bad
+    bad += not ok; print(("ok    " if ok else "FAIL  ") + text)
+
+
+def has(label, *texts, ok=True):
+    """every text stands in the paper; it is then covered"""
+    global left
+    miss = [t for t in texts if t not in tex]; say(bool(ok) and not miss, label + (f"  not in the text: {miss}" if miss else ""))
+    for t in texts: left = left.replace(t, " @ ")
+
+
+run = lambda *a: subprocess.run([sys.executable, "-B", *a], capture_output=True, text=True, cwd=HERE)
+val = (HERE / "values.tex").read_text(encoding="utf-8")
+if mut == "values": say(val.replace("0.27", "0.17") == val, "values.tex is what make_values.py writes (one macro changed)")
+else: say(run("make_values.py", "--check").returncode == 0, "values.tex is what make_values.py writes")
+say(run("plot_figures.py", "--check").returncode == 0, "the figures are what plot_figures.py draws")
+used = set(re.findall(r"\\([A-Z][A-Za-z]+|tab[a-z]+)\b", src.split("\\input{values.tex}")[1])); made = set(re.findall(r"\\newcommand\{\\(\w+)\}", val)); say(not made - used, f"every macro of values.tex is used {sorted(made - used) or ''}")
+
+# the law
+R = rows("solver/inner_conv/data/limit_second.csv"); x, F, b0, m, S = (float(R[0][k]) for k in ("x", "F", "b0", "m", "Sstar"))
+sys.argv = ["x"]; sys.path.insert(0, str(ROOT / "solver/inner_conv"))
+from mpmath import ellipk, exp, mpf, pi  # noqa: E402
+
+
+def c2(b0):
+    """C^2 of App. A with C(0) = 1, and its derivative at S = 0"""
+    f = lambda S, B: 2 / (pi ** 2 * B) * ellipk(-1 / (exp(4 * B * (S + mpf(b0) / (2 * B))) - 1)) ** 2
+    B = f(0, mpf(1)); return (lambda S: f(S, B)), B
+
+
+C, B = c2(b0); h = mpf(10) ** -6; dC = lambda s: (C(s + h) - C(s - h)) / (2 * h)
+say(abs(C(S) * m - S) < 1e-6 and abs(m / 4 * dC(S) / (1 - m * dC(S)) - x) < 1e-5 and abs(2 * math.pi / math.sqrt(2 * m) - F) < 1e-4, f"App. A's curve, cone and half turns reproduce the first row of limit_second.csv (k/n {x}, F {F:.3f})")
+g = 1.89506 if mut != "limit" else 1.93; t = note("LIMIT_CURVE_SECOND.md"); say(abs(8 / 4.2214 - g) < 1e-4 and "8/(C²)′(0) = 1.89506" in t and "4.564" in t, "the limit step 8/(C^2)'(0)")
+C, B = c2(0.0275233); say(abs(dC(mpf(0)) - 4.2214) < 2e-3, f"(C^2)'(0) = {float(dC(mpf(0))):.4f} at the limit shape")
+has("limit step in the text", "\\to1.895", "8/(C^2)'(0)=1.89506"); has("limits of F", "\\frac{4.564}{\\sqrt x}", "F\\to16x+4", ok="F − 16x → 4" in t and abs(math.pi * math.sqrt(4.2214 / 2) - 4.564) < 5e-4)
+last = R[-1]; say(abs(float(last["F"]) - 16 * float(last["x"]) - 4) < 0.5, f"F - 16x - 4 at x = {last['x']}")
+has("agreement of the two programs", "$1.3\\times10^{-5}$ at 20 arguments", ok="1.3×10⁻⁵ in F at 20 values" in t)
+e = note("EVEN_SPACING.md"); has("F above the periods to 11", "$20\\%$ to $45\\%$", "up to 11", ok="lies 20% to 45% above the solved periods of solutions up to 11" in e)
+has("the fit and the law", "$0.11\\%$ against $0.14\\%$", "solutions 3 to 11", "solutions 15 to 50", ok="0.14% for the law and 0.11% for the fit" in e and "periods of solutions 3 to 11" in e)
+miss = [float(v.replace("−", "-")) for v in re.findall(r"\| \d+ \| \d+ \| ([−+][\d.]+) \| [−+]", e.split("**A blind test.**")[1].split("Neither wins")[0])]
+if mut == "blind": miss[0] = 0.4
+say(len(miss) == 10 and f"{math.sqrt(sum(v * v for v in miss) / 10):.2f}" == "0.14" and max(map(abs, miss)) == 0.27, f"root mean square of the ten misses {math.sqrt(sum(v * v for v in miss) / len(miss)):.3f}%")
+has("where the law fails", "misses solution 11 by $2.0\\%$ at $k/n=0.5$", "solution 5 by $12\\%$ at", ok="solution 11 is off by 2.0% at k/n = 0.5, solution 5 by 12% at k/n = 1" in e)
+
+# the derived periods
+d = note("DERIVED_PERIOD.md"); has("orders", "45 to 60 orders for solutions 1 to 4"); L = rows("solver/inner_conv/data/large_d_series.csv"); top = {k: max(int(r["order"]) for r in L if r["solution"] == k) for k in "1234"}; say(top == {"1": 60, "2": 45, "3": 45, "4": 45}, f"orders {top}")
+has("truncations", "$4\\times10^{-20}$", ok=max(float(r["agree"]) for r in L if r["solution"] == "1") < 4.5e-20); has("residual", "$e^{5.8}$, where 6 is", ok="as e^5.69 and e^5.83 for solution 1" in d); has("open rows", "$5\\times10^{-12}$, $3\\times10^{-12}$ and $1.1\\times10^{-6}$", ok="off by 3×10⁻¹² and 5×10⁻¹²" in d and "off by 1.1×10⁻⁶" in d)
+has("singular point", "$D-2=-18.2932$", ok=L[0]["sing"] == "-18.2932"); has("arithmetic", "600-bit", ok="600-bit" in d); has("parts in 10^9", "to $4$ parts in $10^9$", ok="\\OffFour}{4\\times10^{-9}}" in val)
+
+# the modes and the list
+M = [r for r in rows("solver/inner_conv/data/mode_field.csv") if r["role"] == "spherical" and float(r["rate_re"]) > 1e-3 and abs(complex(float(r["rate_re"]), float(r["rate_im"])) - 1) > 1e-3]
+if mut == "modes": M = M[:-1]
+n = {k: sum(int(r["solution"]) == k for r in M) for k in range(1, 12)}; say(all(v == 2 * k - 1 for k, v in n.items()), f"growing modes {list(n.values())}")
+say(all(any(int(r["solution"]) == k and abs(float(r["rate_re"]) - 2) < 1e-6 and abs(float(r["rate_im"])) < 1e-6 for r in M) for k in n), "the rate 2 in every solution"); say(all(abs(float(r["rate_im"])) > 1 or abs(float(r["rate_re"]) - 2) < 1e-6 for r in M), "all other modes swing")
+l = note("LADDER_LAW.md"); has("counts of the list", "with harmonics to 13", "between 1 and 9", "every fifth from 55 to 100, 110 and", ok="none is missing between 1 and 9" in l and "with none left out up to 50" in l)
+T = sorted(int(r["solution"]) for r in rows("solver/inner_conv/data/ladder_law_solutions.csv")); say(T == list(range(1, 51)) + list(range(55, 101, 5)), "1 to 50 and every fifth to 100 are in the table"); H = rows("solver/inner_conv/data/ladder_inf_high.csv"); say(all(abs(float(r["number"]) - int(r["solution"])) < 0.01 for r in H), "the phase numbers of 110 and 125")
+has("the second program", "solutions 1 to 11 again"); has("light", "At $D=3.05$", ok="So at D = 3.05 solution k has k pairs" in note("RING_MAP.md") and "solutions 2 and 3 each have one more pair" in note("RING_MAP.md"))
+has("published period", "\\Delta=3.445452402(3)")
+# in the text for another reason than a result
+FREE = {"one part in $10^8$": "the bar of the comparison, counted by make_values.py", "$\\OffTen$ at $D=10$": "tabderived has the row", "near number 50": "StepMid is the step from 45 to 50", "$k=1,2,3$": "RING_MAP.md, checked above", "solutions 1 to 11 at $D=\\infty$": "the count checked above"}
+for t in FREE: say(t in tex, f"in the text: {t}"); left = left.replace(t, " @ ")
+left = re.sub(r"\\(cite|ref|eqref|label|file|includegraphics|begin|end|input)(\[[^]]*\])?\{[^}]*\}", " ", left); left = re.sub(r"\d+\\columnwidth|\\\\\[[^]]*\]", " ", left)
+num = [x for x in re.findall(r"(?<![A-Za-z_\\{])\d[\d.,]*\d|\d\.\d+", left)]; say(not num, f"every number of two digits or more is covered {num or ''}")
+cites = set(k.strip() for c in re.findall(r"\\cite\{([^}]*)\}", body) for k in c.split(",")); items = re.findall(r"\\bibitem\{([^}]*)\}", bib) + (["Unused2026"] if mut == "cite" else [])
+say(cites == set(items) and len(items) == len(set(items)), f"every reference is cited and defined {sorted(cites ^ set(items)) or ''}")
+print("PASS" if not bad else f"FAIL: {bad}"); sys.exit(bool(bad))

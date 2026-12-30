@@ -1,0 +1,434 @@
+% The family of echoing solutions: periods, the law that joins them, growing modes. Build: see Makefile (tectonic).
+% values.tex is written by make_values.py; check_paper.py compares every other number with its file.
+\documentclass[aps,prd,twocolumn,superscriptaddress,nofootinbib,10pt]{revtex4-2}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\emergencystretch=2em
+\widowpenalty=10000 \clubpenalty=10000
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\makeatletter
+\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\itemsep=1pt\relax\parsep=2pt\relax\parskip=2pt\relax}
+\makeatother
+\DeclareUrlCommand{\filename}{\urlstyle{tt}\def\UrlBreaks{\do\/\do\_}\def\UrlBigBreaks{}}
+\DeclareRobustCommand{\file}{\filename}
+\newcommand{\dth}{\partial_\theta}
+\input{values.tex}
+\raggedbottom
+\renewcommand{\bibfont}{\small\raggedright\interlinepenalty=10000 }
+\begin{document}
+
+\title{A family of echoing solutions of the collapsing scalar field}
+
+\author{Nathan Moinvaziri}
+\affiliation{Independent researcher}
+
+\begin{abstract}
+A massless scalar field at the threshold of black-hole formation approaches Choptuik's solution, which repeats itself on
+ever smaller scales. We find numerically that this solution is the first of a family. At infinite spacetime dimension we
+solve \Ninf{} members, up to number \Ntop. We follow the first \Nfin{} to finite dimension $D$, three of them below $D=4$ and
+nearly to $D=3$. One law joins their echo periods. For high numbers $k$ the period times $\sqrt{D-2}$ depends on $k/(D-2)$
+only, and we calculate this curve from two conditions on exponentially small terms. With the terms of the next order it
+forecast \Nblind{} periods of solutions 15 to 50 to $\WorstBlind\%$ before they were solved. For the first \Nderived{} solutions
+we derive the period as a function of $D$ from the equations at $D=\infty$ alone. At $D=4$ it gives the period of
+Choptuik's solution to $4$ parts in $10^9$. Solution $k$ has $2k-1$ growing modes for $k\le\Nmodes$. By this count, a collapse
+tuned by one number can end only on the first. That the family never ends is not proved.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Tune the strength of a collapsing massless scalar field to the threshold of black-hole formation. Choptuik found that the
+field then approaches one solution, whatever the family of initial data~\cite{Choptuik1993}. That solution echoes: after
+the logarithmic time $\Delta$ it repeats itself, smaller by the factor $e^{-\Delta}$. In four dimensions
+$\Delta=3.445452402(3)$~\cite{MartinGarciaGundlach2003}. The solution exists, by a computer-assisted
+proof~\cite{ReitererTrubowitz2019}. It has one growing mode~\cite{Gundlach1997}, for which two computer-assisted proofs have
+just appeared as preprints~\cite{Hernanz2026,Goncalves2026}.
+
+Is it alone? The equations are an eigenvalue problem with the period as the eigenvalue, and they leave room for a discrete
+set of solutions~\cite{Gundlach1997}. Gundlach constructed one and added: ``Locally it is unique.'' Ecker, Ecker, Grumiller
+and Jechtl write: ``In practice, only a single such solution exists''~\cite{EckerEtAl2026}. Elsewhere there are sequences:
+\begin{itemize}
+\item In five-dimensional vacuum gravity Bizo\'n, Chmaj and Schmidt found a second echoing solution, with two growing modes.
+They conjectured ``a countable family of DSS solutions with increasing number of unstable
+modes''~\cite{BizonChmajSchmidt2006}.
+\item The gravitating $\sigma$-model has a sequence of self-similar solutions without an echo, and its $n$-th member has $n$
+growing modes~\cite{AichelburgBizonTabor2006}. Perfect fluids at $D=\infty$ have a discrete family
+too~\cite{ClarkPimentel2026b}.
+\item For the scalar field Ecker, Ecker and Grumiller found infinitely many echoing solutions at the leading order of large
+$D$, one for every period~\cite{EckerEckerGrumiller2026}. That is a continuum. At finite $D$ they expect one solution.
+\end{itemize}
+
+This paper reports a family of echoing solutions of the scalar field itself. Its members are isolated and numbered.
+\begin{itemize}
+\item \emph{The list.} We solved \Ninf{} members at $D=\infty$ and followed \Nfin{} of them to finite $D$
+(Figs.~\ref{fig:family} and~\ref{fig:infinity}).
+\item \emph{The law.} One curve gives the periods of high members at every $D$ (Fig.~\ref{fig:law}).
+\item \emph{The derived periods.} A power series computed at $D=\infty$ gives the periods of the first \Nderived{} down to low $D$
+(Fig.~\ref{fig:derived}).
+\item \emph{The growing modes.} Solution $k$ has $2k-1$ of them as far as we counted (Fig.~\ref{fig:modes}).
+\end{itemize}
+
+Everything here is numerical evidence unless we say otherwise. An error of a computed value is its change on a finer grid or
+with more harmonics. It is an estimate, not a bound. A companion paper proves, with computer assistance, that the first two
+solutions exist at $D=\infty$~\cite{math}. Another studies the first one at every dimension~\cite{physics}.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{family.pdf}
+\caption{Echo periods of the first \Nfin{} solutions. Dots are solved points, joined within each solution. Where the points
+lie closer than the dots are wide, only some are drawn. The column on the right holds the solves at $D=\infty$.}
+\label{fig:family}
+\end{figure*}
+
+\section{The equations}
+\label{sec:equations}
+
+Put $n=D-2$ and $e=1/n$. Let $t<0$ be the proper time at the center, $r$ the area radius, and
+\begin{equation}
+ u=\frac{r^2}{n\,t^2},\qquad \theta=-\omega\ln(-t),\qquad \omega=\frac{2\pi}{\Delta}.
+\end{equation}
+Let $G_{ab}=2n\bigl(\partial_a\phi\,\partial_b\phi-\tfrac12g_{ab}(\partial\phi)^2\bigr)$, $\Box\phi=0$ and
+\begin{equation}
+ ds^2=-c^2b\,dt^2+b\,dr^2+r^2d\Omega_n^2,\qquad b=1+\frac{uE}{n-1}.
+\end{equation}
+An echoing solution is one for which $c$, $E$ and
+\begin{equation}
+ Y=2\sqrt n\,|t|\,\frac{\partial_t\phi}{c},\qquad Z=\frac{2n\,|t|}{\sqrt u}\,\partial_r\phi
+\end{equation}
+depend on $u$ and $2\pi$-periodically on $\theta$ only. We ask that $\phi$ changes sign after half a period, as in Choptuik's
+solution. With $T=u\partial_u$ and $e_1=1/(n-1)$ the field equations are
+\begin{align}
+ (2T+1+\omega\dth)Y&=\bigl(1+e(2T+1)\bigr)(cZ),\label{eq:Y}\\
+ u(2T+2+\omega\dth)Z&=2T(cY),\label{eq:Z}\\
+ \bigl(1+e_1(2T+2)\bigr)E&=P+e_1uE(P-E),\label{eq:E}\\
+ c&=\exp\Bigl(\tfrac12\int_0^uE\,du\Bigr),\label{eq:c}
+\end{align}
+where $P=\frac12(Y^2+e\,uZ^2)$. The dimension enters as a number, so $D$ need not be an integer. The equations also have a limit
+$e=0$, and by the solution at $D=\infty$ we mean a solution of that limit~\cite{math}. It is the large-$D$ limit of Rozali
+and Way~\cite{RozaliWay2018}.
+
+The solutions we seek are smooth at the center $u=0$ and across the past light cone of the singular point, which lies near
+$u=e$. We expand in powers of $u$ and in harmonics of $\theta$, or solve on a grid in $u$, by Newton's method. The frequency
+$\omega$ is one of the unknowns. Smoothness selects isolated values of $\omega$. They are the members of the family.
+
+\section{The family at infinite dimension}
+\label{sec:infinity}
+
+\begin{table}[t]
+\caption{The first \Nfin{} solutions: period and amplitude $A$ at $D=\infty$, growing modes there, and the lowest $D$ solved
+with the period at it.}
+\label{tab:family}
+\begin{ruledtabular}
+\begin{tabular}{llllll}
+$k$ & $\Delta(\infty)$ & $A$ & modes & lowest $D$ & $\Delta$ there \\ \hline
+\tabfamily
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Some of the higher solutions at $D=\infty$.}
+\label{tab:high}
+\begin{ruledtabular}
+\begin{tabular}{lll}
+$k$ & $\Delta(\infty)$ & $A$ \\ \hline
+\tabhigh
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{infinity.pdf}
+\caption{The \Ninf{} solutions solved at $D=\infty$. Top: the echo period. Bottom: how much $\omega^2$ grows from one solution to
+the next. Dashed: the calculated limit for high numbers, Eq.~\eqref{eq:limitstep}.}
+\label{fig:infinity}
+\end{figure}
+
+We number the solutions by $A$, the amplitude of the first harmonic of $Y$ at the center. Choptuik's solution has the
+smallest. At $D=\infty$ we solved numbers 1 to \Nallto, every fifth from 55 to 100, 110 and \Ntop{} (Tables~\ref{tab:family}
+and~\ref{tab:high}, Fig.~\ref{fig:infinity}). Along the list $A$ and $\omega$ grow, and the echo gets shorter, from
+$\Delta=\DeltaOne$ to $\DeltaTop$.
+
+Three checks concern the list as a whole.
+\begin{itemize}
+\item \emph{None is missing up to \Nallto.} The field at the center turns once more from each solution to the next. This number
+comes out of a solution without reference to its place in the list, and it agrees with the place throughout.
+\item \emph{None is missing between 1 and 9 by a second count.} The zeros of the smoothness condition were counted in a strip
+of amplitudes and frequencies around the list, with harmonics to 13.
+\item \emph{A second program} solved solutions 1 to 11 again and agrees in every digit that stands. It shares with the first
+the equations and the rounded start values, but no code.
+\end{itemize}
+
+We see no sign of an end. But a list solved to number \Ntop{} does not show that there are infinitely many. We looked only for
+solutions whose field changes sign after half a period.
+
+\section{One law for the periods}
+\label{sec:law}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{law.pdf}
+\caption{Period times $\sqrt{D-2}$ against $k/(D-2)$. Dots: solved periods. Thin lines: the law with the terms of the next order. It uses
+solves at $D=\infty$ and none at finite $D$. Thick line: the curve $F$ of Eq.~\eqref{eq:law}, which the solutions approach for
+high numbers.}
+\label{fig:law}
+\end{figure}
+
+\begin{table}[t]
+\caption{Periods forecast before they were solved. Miss: the law with the terms of the next order, minus the solved period.}
+\label{tab:blind}
+\begin{ruledtabular}
+\begin{tabular}{lllll}
+$k$ & $D$ & $k/(D-2)$ & solved $\Delta$ & miss (\%) \\ \hline
+\tabblind
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+At finite $D$ the order of the periods changes. At $D=\infty$ a higher solution has a shorter echo, at low $D$ a longer one
+(Fig.~\ref{fig:family}). One curve describes this.
+
+\emph{The curve.} For high numbers, with $n=D-2$,
+\begin{equation}
+ \Delta_k(D)=\frac{1}{\sqrt n}\,F\!\left(\frac kn\right)\Bigl[1+O\bigl(k^{-1/2}\bigr)\Bigr] .
+\label{eq:law}
+\end{equation}
+$F$ has one minimum, $\FminF$ at $k/n=\FminX$. So two neighbors in the list exchange their order near $D=2+k/\FminX$. For small and
+large arguments
+\begin{equation}
+ F\to\frac{4.564}{\sqrt x}\ \ (x\to0),\qquad F\to16x+4\ \ (x\to\infty).
+\end{equation}
+
+\emph{Where it comes from.} The argument is formal, and Appendix~\ref{app:law} gives it. A solution with a high number changes
+fast near the center. There it is close to an exact curve that Halldorsson found in another problem~\cite{Halldorsson2015}. It
+is disturbed by terms that are exponentially small in $k$. A disturbance starts at a singular point in the complex plane.
+Another starts far outside the light cone. A smooth solution exists only when the two cancel. Their sizes must agree, and
+their phases must agree up to whole turns. Each further turn is one further solution.
+
+Exponentially small terms that pick isolated solutions are known from the shapes of viscous fingers and
+crystals~\cite{KruskalSegur1991,Chapman1999}. Two conditions, one on amplitude and one on phase, with a fixed phase per member give a
+parameter law for the self-similar solutions of a cubic wave equation~\cite{BizonEtAl2010}. In a simple nonlinear equation studied by Bender, Fring
+and Komijani the $k$-th eigenvalue grows like $\sqrt k$~\cite{BenderFringKomijani2014}. So does $\omega$ here: at $D=\infty$
+\begin{equation}
+ \omega_{k+1}^2-\omega_k^2\to1.895 .
+\label{eq:limitstep}
+\end{equation}
+The solved steps fall toward it, from \StepLow{} at the start of the list through \StepMid{} near number 50 to \StepHigh{} between numbers
+\StepHighFrom{} and \Ntop.
+
+\emph{The next order.} The curve $F$ alone lies $20\%$ to $45\%$ above the periods of solutions up to 11, because its corrections fall
+only like $k^{-1/2}$. We calculated the terms of the next order. Two small numbers per solution stay open. We read them off
+the solve at $D=\infty$ and keep them unchanged at finite $D$, which is an assumption. The result is the thin lines of
+Fig.~\ref{fig:law}.
+
+\emph{The test.} We wrote down the periods of solutions 15 to 50 at \Nblind{} pairs of $k$ and $D$ before solving them. All came out within
+$\WorstBlind\%$ (Table~\ref{tab:blind}). A formula fitted to the solved periods of solutions 3 to 11, with no law behind it, does
+about as well: its root mean square miss is $0.11\%$ against $0.14\%$. So the test supports the variables of the law,
+$\Delta\sqrt n$ and $k/n$. It does not favor the calculated terms over a fit.
+
+\emph{Where it fails.} The law is one for high numbers and not too low $D$. It misses solution 11 by $2.0\%$ at $k/n=0.5$ and solution 5 by $12\%$ at
+$k/n=1$. It does not describe solution 1.
+
+\section{The first solutions at every dimension}
+\label{sec:finite}
+
+We solved the first \Nfin{} solutions at \Npoints{} finite dimensions in all.
+
+\emph{Below four dimensions.} The first solution is solved down to $D=\LowOne$, the second to \LowTwo{} and the third to \LowThree. Each
+has a longest echo: $\PeakOne$ at $D=\PeakDOne$, $\PeakTwo$ at $\PeakDTwo$ and $\PeakThree$ at $\PeakDThree$. One echo of the third solution shrinks the
+picture $\FactorThree$ times at $D=4$, where Choptuik's solution shrinks it \FactorOne{} times. At its longest it is $\FactorPeakThree$ times. We
+have solutions 4 to \Nmodes{} at higher $D$ only, from $D=\LowFour$ for the fourth to $\LowEleven$ for the eleventh. There the computer's memory or
+its accuracy stopped us. We saw no solution end.
+
+\emph{Light.} At $D=3.05$ some rays of light circle forever and repeat with the echo. They come in pairs, one ray that is easily lost and one that
+is held or lost more slowly. Solution $k$ has $k$ such pairs for $k=1,2,3$. Three cases are no law, and closer to $D=3$ solutions 2 and 3 each have one pair more.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{derived.pdf}
+\caption{Top: periods of solutions 1 to 4 derived at $D=\infty$ (lines) and solved at finite $D$ (dots). No solved point enters the
+lines. Bottom: their relative difference. Where the dots level off, at larger $D$, it is the error of the solved values.}
+\label{fig:derived}
+\end{figure}
+
+\begin{table}[t]
+\caption{Relative difference between the derived and the solved period, at the solved point nearest to $D$.}
+\label{tab:derived}
+\begin{ruledtabular}
+\begin{tabular}{lllll}
+$D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ \\ \hline
+\tabderived
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\emph{Derived, not fitted.} Equations~\eqref{eq:Y}--\eqref{eq:c} are polynomial in $e$ and $e_1$, up to the exponential. So a solution at
+$D=\infty$ can be continued order by order:
+\begin{equation}
+ \omega(D)=\sum_{j\ge0}w_j\,\frac{1}{(D-2)^{j}} .
+\label{eq:series}
+\end{equation}
+Every order solves one linear problem, with the same operator each time. We computed 45 to 60 orders for solutions 1 to 4. The
+nearest singular point lies at negative $D$, at $\SingOne$ for the first solution and near $\SingFour$ for the fourth. So the plain series
+converges for large $D$ only. A change of variable that moves the singular points to the edge of a disk, and fractions of polynomials in it, give $\omega$ at lower $D$ as well
+(Appendix~\ref{app:series}).
+
+The result meets the solved periods (Fig.~\ref{fig:derived}, Table~\ref{tab:derived}). For Choptuik's solution the relative
+difference is $\OffFour$ at $D=4$ and $\OffTen$ at $D=10$. Of \Ntested{} solved points, all but \Nopen{} lie within the stated errors. Those \Nopen{}
+miss by $5\times10^{-12}$, $3\times10^{-12}$ and $1.1\times10^{-6}$, and the solved value is the likely cause of the largest. We have not proved
+that the resummed series converges.
+
+Ecker, Ecker and Grumiller expand the solution at large $D$ analytically and find closed forms at each order~\cite{EckerEckerGrumiller2026}. In their
+expansion the period is free at the leading order. Here it is fixed from the start, because the equations at $e=0$ keep the terms that select it.
+
+\section{Ways to grow}
+\label{sec:modes}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{modes.pdf}
+\caption{Growing modes of solutions 1 to 11 at $D=\infty$. Every dot off the axis stands for a pair of modes that turn in opposite
+directions. The turning is fixed only up to $2\omega$, and we draw the branch that goes on from the pair before. Numbers mark the last pair of a solution.}
+\label{fig:modes}
+\end{figure}
+
+A small spherical disturbance of an echoing solution changes like $(-t)^{-\lambda}$ times a periodic function. It grows if the real part of $\lambda$ is
+positive. We leave out the two disturbances that only change the origin of time. At $D=\infty$ we count
+\begin{equation}
+ 1,\,3,\,5,\,\dots,\,\MaxModes\quad\text{for}\quad k=1,\dots,\Nmodes ,
+\label{eq:count}
+\end{equation}
+so solution $k$ has $2k-1$ growing modes. The first two counts are proved, with computer assistance~\cite{math}. The others are numerical: the list of
+modes agrees with the winding number of a determinant.
+
+One mode grows at the rate 2 in every solution. It moves the solution along $r^2$. All others come in pairs that swing, and
+each solution has one pair more than the last. The pairs of all \Nmodes{} solutions lie on nearly one curve (Fig.~\ref{fig:modes}): solution $k+1$ nearly repeats the dots of solution
+$k$ and adds one at the end. We do not know why.
+
+At finite $D$ the count stays the same wherever we could resolve it, down to $D=\CountLowTwo$ for solution 2, $\CountLowThree$ for 3, $\CountLowFour$ for 4 and
+$\CountLowFive$ for 5. The rates themselves move. The slowest swinging pair stops swinging and becomes two real rates, at $D=\MeetTwo$ for
+solution 2, $\MeetThree$ for 3 and $\MeetFour$ for 4.
+
+\emph{Why simulations find only the first.} The number of growing modes is the number of quantities that must be tuned to reach a
+solution. A family of collapses with one tuned strength can therefore reach a solution with one growing mode only. Among those we counted, that is Choptuik's.
+The second would need three tuned quantities. This follows from the count. We have not yet confirmed it by an evolution that starts near the second solution.
+
+\section{What is not decided}
+\label{sec:open}
+
+\begin{itemize}
+\item \emph{Does the family end?} The law gives a solution for every number. It is a formal argument, and nothing in it is bounded.
+\item \emph{Do solutions 3 and up exist?} They satisfy the equations to the accuracy of the solves. Only the first two are proved to exist~\cite{math}.
+\item \emph{Why $2k-1$?} We have a count and no reason.
+\item \emph{What happens to solutions 4 and up at low $D$?} The first three can be followed almost to $D=3$. For the others we do not know.
+\item \emph{What does a collapse do near a higher solution?} Its growing modes say that it must leave. We have not shown where it goes.
+\item \emph{Disturbances that are not spherical.} All counts here are for spherical ones.
+\end{itemize}
+
+\section{Computations and checks}
+\label{sec:checks}
+
+The programs, the calculations and this text were written by Claude (Anthropic), running as agents on the author's machines. No physicist
+or mathematician has reviewed them. Every table, picture and number of this paper is made or compared by a script from files in the
+repository~\cite{repo} (\file{paper/family}).
+\begin{itemize}
+\item \emph{Solves at $D=\infty$.} Power series in $u$ and odd harmonics of $\theta$ in fixed-point arithmetic. Each period was solved again with more harmonics and more powers. The printed digits do not change.
+\item \emph{Solves at finite $D$.} Five programs: grids in the forms of Choptuik and of Gundlach~\cite{physics}, shooting in the
+coordinates of Reiterer and Trubowitz~\cite{ReitererTrubowitz2019}, the power series, and a grid in the logarithm of the radius. At $\Ntwo$ points two of them solved the same
+solution. They agree to one part in $10^8$ at $\Nclose$ of these, and to $\WorstTwo$ at the worst.
+\item \emph{The law.} Two programs calculate $F$ by different paths of integration, the second written without sight of the first. They agree to
+$1.3\times10^{-5}$ at 20 arguments. The forecasts of Table~\ref{tab:blind} were stored before the solves.
+\item \emph{The derived periods.} The series of solution 1 was computed at two truncations that agree to $4\times10^{-20}$ at every order. Put back into the equations at finite $D$, its first six orders leave a residual that falls like $e^{5.8}$, where 6 is expected. With one coefficient set to zero, the comparison with the solved points fails.
+\item \emph{The modes.} Two programs counted the modes of solutions 1 to 5 from the equations with the perturbed metric. For solutions 6 to \Nmodes{} the
+count comes from an equivalent linear equation for a test field~\cite{math}, at two sizes of the matrix.
+\end{itemize}
+
+\appendix
+
+\section{The law}
+\label{app:law}
+
+This appendix is formal: sizes are compared and nothing is bounded.
+
+\emph{The center.} For large $\omega$ let $S=\omega^2u/2$. The leading terms of the equations balance for $Y\sim\omega$, $Z\sim\omega^2$, $E\sim\omega^2$, and the terms with $e$ drop
+out. The mean of $c$ over an echo becomes $C(S)$ with
+\begin{equation}
+ C^2(S)=\frac{2}{\pi^2B}\,K\!\left(\frac{-1}{e^{4B(S+S_0)}-1}\right)^{2},
+\end{equation}
+$C(0)=1$, where $K$ is the complete elliptic integral as a function of its parameter. This is the squared length of one period of Halldorsson's curve
+$\sin y=e^{-t}\sin x$~\cite{Halldorsson2015}. The product $2BS_0$ is free and fixes the shape. At $S=-S_0$ the curve becomes a zigzag of straight lines, and $C$ vanishes.
+
+\emph{A disturbance} $e^{-\Lambda}$ varies fast, so it feels the terms with $e$. With $m=\omega^2/(2n)$ Eqs.~\eqref{eq:Y} and~\eqref{eq:Z} give
+\begin{equation}
+ -\frac{d\Lambda}{dS}=\omega^2\,\frac{C^2}{4S\,(S-mC^2)} .
+\label{eq:exponent}
+\end{equation}
+It has a pole at the center $S=0$ and one at the light cone $S=mC^2$. At $D=\infty$ the two lie on each other.
+
+\emph{The conditions.} One disturbance starts at the zigzag, another at $S=\infty$. With $I$ the integral of $C^2/[4S(S-mC^2)]$ from $-S_0$ to infinity, along a path above both poles, they cancel if
+\begin{equation}
+ \mathrm{Re}\,I=0,\qquad \frac kn=-\frac m\pi\,\mathrm{Im}\,I .
+\end{equation}
+The first condition fixes the shape for given $m$. The second counts whole turns of the phase. Both contain $k$ and $n$ as $k/n$ only. With $\omega^2=2mn$ this is
+Eq.~\eqref{eq:law}, with $F=2\pi/\sqrt{2m}$. The poles give half turns:
+\begin{equation}
+ \frac kn=\frac m4\,\frac{(C^2)'(S_*)}{1-m\,(C^2)'(S_*)},\qquad S_*=mC^2(S_*) .
+\end{equation}
+For $n\to\infty$ the light cone joins the center, and $\omega^2$ grows by $8/(C^2)'(0)=1.89506$ per solution.
+
+\emph{The next order} contains the first harmonic of the disturbance and its exact form outside the light cone, a hypergeometric
+function (\file{solver/inner_conv/limit_next.py}).
+
+\section{The series in $1/(D-2)$}
+\label{app:series}
+
+Write every unknown as $X=\sum_jX_je^j$. Order $j$ of Eqs.~\eqref{eq:Y}--\eqref{eq:c} reads $LX_j=-R_j$, where $R_j$ contains lower orders only and $L$ is the
+derivative of the equations at $D=\infty$. We expand the fields in $v=u/(u+a)$, which brings the light cone inside the circle of convergence, factor $L$ once, and refine each order in 600-bit arithmetic.
+
+The ratios $w_j/w_{j-1}$ tend to $1/e_s$, the inverse of the nearest singular point of $\omega(e)$. Their correction in $1/j$ gives its kind. For solution 1 it is a
+square root, at $D-2=-18.2932$: two solutions of the equations meet there. We cut the $e$-plane along $e\le e_s$ and along $e\ge1$, which is $D\le3$, and map it to the unit disk,
+\begin{equation}
+ s=\sqrt{\frac{e-e_s}{(1-e)(-e_s)}},\qquad z=\frac{s-1}{s+1}.
+\end{equation}
+Then $\omega=\sum_kc_kz^k$. The $c_k$ follow from the $w_j$ by algebra. We replace the series in $z$ by five fractions of two polynomials (Pad\'e approximants) and take their median. Their spread is our error estimate. It passes
+$1\%$ below $D=\DerivedLowOne$ for solution 1 and below $\DerivedLowFour$ for solution 4.
+
+\begin{thebibliography}{99}
+\bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
+Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
+\bibitem{MartinGarciaGundlach2003} J. M. Mart\'in-Garc\'ia and C. Gundlach, Global structure of Choptuik's critical
+solution in scalar field collapse, Phys.\ Rev.\ D \textbf{68}, 024011 (2003), arXiv:gr-qc/0304070.
+\bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\
+Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
+\bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695
+(1997), arXiv:gr-qc/9604019.
+\bibitem{Hernanz2026} M. Hernanz, Critical collapse of a scalar field: the Choptuik solution, its unstable mode and the threshold hypersurface, technical report (22 December 2026),
+\url{https://www.alphaxiv.org/abs/2612.choptuik-scalar-field-collapse}.
+\bibitem{Goncalves2026} E. A. Gon\c{c}alves, Exactly one unstable mode: a computer-assisted spectral count for Choptuik's critical spacetime under spherically symmetric perturbations, preprint, version 3 (2026),
+\url{https://doi.org/10.5281/zenodo.25547669}.
+\bibitem{EckerEtAl2026} C. Ecker, F. Ecker, D. Grumiller and T. Jechtl, Critical spacetime crystals in continuous dimensions, SciPost Phys.\ \textbf{20}, 176 (2026),
+arXiv:2602.10185.
+\bibitem{BizonChmajSchmidt2006} P. Bizo\'n, T. Chmaj and B. G. Schmidt, Codimension-two critical behavior in vacuum
+gravitational collapse, Phys.\ Rev.\ Lett.\ \textbf{97}, 131101 (2006), arXiv:gr-qc/0608102.
+\bibitem{AichelburgBizonTabor2006} P. C. Aichelburg, P. Bizo\'n and Z. Tabor, Bifurcation and fine structure phenomena in critical collapse of a self-gravitating $\sigma$-field, Class.\ Quantum Grav.\ \textbf{23}, S299 (2006), arXiv:gr-qc/0512136.
+\bibitem{ClarkPimentel2026b} C. R. Clark and G. L. Pimentel, Gravitational collapse, criticality and universality in
+infinite dimensions, arXiv:2612.11918 (2026).
+\bibitem{EckerEckerGrumiller2026} C. Ecker, F. Ecker and D. Grumiller, Analytic discrete self-similar solutions of
+Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (2026), arXiv:2601.14358.
+\bibitem{math} N. Moinvaziri, The echoing critical solution in every dimension $D\ge175$ (in preparation).
+\bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
+\bibitem{RozaliWay2018} M. Rozali and B. Way, Gravitating scalar stars in the large $D$ limit, J.\ High Energy Phys.\
+\textbf{11} (2018) 106, arXiv:1807.10283.
+\bibitem{Halldorsson2015} H. P. Halldorsson, Self-similar solutions to the mean curvature flow in the Minkowski plane
+$\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
+\bibitem{KruskalSegur1991} M. D. Kruskal and H. Segur, Asymptotics beyond all orders in a model of crystal growth, Stud.\ Appl.\ Math.\ \textbf{85}, 129 (1991).
+\bibitem{Chapman1999} S. J. Chapman, On the role of Stokes lines in the selection of Saffman--Taylor fingers with small surface tension, Eur.\ J.\ Appl.\ Math.\ \textbf{10}, 513 (1999).
+\bibitem{BizonEtAl2010} P. Bizo\'n, P. Breitenlohner, D. Maison and A. Wasserman, Self-similar solutions of the cubic wave equation, Nonlinearity \textbf{23}, 225 (2010), arXiv:0905.3834.
+\bibitem{BenderFringKomijani2014} C. M. Bender, A. Fring and J. Komijani, Nonlinear eigenvalue problems, J.\ Phys.\ A \textbf{47}, 235204 (2014), arXiv:1401.6161.
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
+\end{thebibliography}
+
+\end{document}
