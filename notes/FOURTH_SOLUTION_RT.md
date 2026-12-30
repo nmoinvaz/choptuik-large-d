@@ -1,0 +1,88 @@
+# The fourth echoing solution below D 5 (#1326)
+
+**Verdict.** VERDICT
+
+## 1. The starts
+
+The log-grid states of solution 4 (D 5 to 6, 117 to 189 harmonics) are mapped to the shooting solver's state by
+`solver/rt/log_to_rt.py`, on 96 points and the nodes 0.06, 0.17, 0.28, 0.385, 0.49, 0.595, 0.7, 0.8, 0.9. It keeps the
+state's own time label: Reiterer and Trubowitz's null coordinates do not depend on it, and the form A that
+`rt_shoot_map.py` goes through needs hundreds of harmonics for these states. The residual and constraint of each start
+(`rtshoot resid START --kc=192 --ks=320`):
+
+| D | max \|F\| | constraint |
+|---|---|---|
+| 6 | 5.9×10⁻⁹ | 3.9×10⁻⁹ |
+| 5.5 | 2.4×10⁻⁸ | 8.0×10⁻⁹ |
+| 5.39 | 1.5×10⁻⁸ | 6.9×10⁻⁹ |
+| 5.28 | 3.1×10⁻⁸ | 1.2×10⁻⁸ |
+| 5.18 | 4.2×10⁻⁶ | 1.8×10⁻⁶ |
+| 5.08 | 6.4×10⁻⁷ | 2.9×10⁻⁷ |
+| 5 | 5.1×10⁻⁶ | 2.2×10⁻⁶ |
+
+## 2. Against the log-grid periods
+
+Each start solved on 96 points, against `hp/data/points_log_s4.csv`. *Numerical evidence.*
+
+| D | Δ (shooting) | minus the stored period |
+|---|---|---|
+| 6 | 8.570119159013 | −3.7×10⁻⁹ |
+| 5.5 | 9.740780942710 | +3.6×10⁻¹⁰ |
+| 5.39 | 10.032947816365 | −1.4×10⁻⁹ |
+| 5.28 | 10.337513621530 | −1.4×10⁻⁸ |
+| 5.18 | 10.625173928475 | −4.1×10⁻⁸ |
+| 5.08 | 10.923286291790 | +4.0×10⁻⁸ |
+| 5 | 11.169551950887 | +4.9×10⁻⁷ |
+
+## 3. The walk below D 5
+
+`solver/rt/rt_low.py` takes each step in four solves.
+
+1. The start is predicted with order 6 from the nearest solved states, with the highest harmonics tapered, and solved
+   on 96 points with f64 factors.
+2. That state is solved again on 128 points with exact factors. It is then handed to the predictor.
+3. The second values come from 96 points, and from 96 points on the other nodes 0.05, 0.14, …, 0.92.
+4. A table rebuilds the points from the records and refuses the ones that fail a rule.
+
+The points are in `hp/data/points_rt_fourth.csv`. "Rows" is the largest of the solve's error and the change when the
+equations are solved without the step's prior. *Numerical evidence.*
+
+| D | Δ | points M | 96 minus this | other nodes minus 96 | rows | constraint |
+|---|---|---|---|---|---|---|
+| 5.3 | 10.281216740213 | 96 | | | 5.5×10⁻⁹ | 1.1×10⁻¹⁰ |
+| 4.9 | 11.487585864713 | 128 | −7.1×10⁻⁸ | +3.7×10⁻⁹ | 3.6×10⁻⁹ | 3.2×10⁻¹³ |
+| 4.8 | 11.817664242517 | 128 | −2.2×10⁻⁷ | +1.5×10⁻⁹ | 2.4×10⁻⁹ | 5.6×10⁻¹³ |
+| 4.7 | 12.160678045778 | 128 | −4.9×10⁻⁸ | | 4.4×10⁻⁹ | 1.7×10⁻¹² |
+| 4.6 | 12.517596592331 | 128 | −3.9×10⁻⁹ | −3.6×10⁻¹⁰ | 3.4×10⁻⁸ | 7.9×10⁻¹² |
+
+## 4. Controls
+
+`solver/rt/rt_control.py` says what counts as a point. A state with a constraint above 10⁻⁶ is refused: the D 5
+start, at 2.2×10⁻⁶, gives exit 1, and with `--mutate=nobar` it counts and the check exits 0. The solved D 5.5 state, at
+1.3×10⁻¹¹, counts.
+
+The other control multiplies every field of the solved D 5.5 state by a factor and solves again.
+
+| factor | result | exit |
+|---|---|---|
+| 1.05 | not counted: the solve does not end SOLVED | 1 |
+| 1.000001 | not counted: Δ is 6.3×10⁻⁶ from the unscaled value | 1 |
+| 1.00000001 | counted: Δ is 5.1×10⁻⁸ from the unscaled value | 0 |
+| 1.00000001, `--mutate=ref` | not counted against a reference moved by 10⁻⁵ | 1 |
+
+So the solver returns only from very near a solution. The weak directions are held near the start, and a start that is
+off by 10⁻⁶ of itself stays off.
+
+## 5. What fails
+
+- **Long steps.** From D 4.7 to 4.5 in one step the start has max |F| = 8×10⁻³ and the solve is refused. The order 6
+  start's |F| from the points above is 4×10⁻⁴ at D 4.8, 10⁻³ at 4.6 and 8×10⁻³ at 4.5. The variables 1/D,
+  √(D − 3) and ln(D − 3) do about equally.
+- **Unpolished states.** A solve with f64 factors alone leaves noise in the highest harmonics (2×10⁻⁶ against 10⁻¹⁰
+  after the exact solve). The predictor amplifies it, and the next step is refused even at half the length. So each
+  point is solved again on 128 points before the next step.
+- **D 4.65 is not solved.** The first solve on 128 points ended SOLVED at Δ = 12.337337 with 6.5×10⁻⁷ by the rows,
+  above the 3×10⁻⁷ of the rules. It is 1.4×10⁻⁵ from what the points above give. From another start, the exact last
+  stage wandered between 12.33733 and 12.33736 on 96 and on 128 points. No value at D 4.65 is quoted.
+- **End nodes.** On 128 points and below D 5 the usual first and last nodes, 0.06 and 0.9, are too far in for the end
+  series. The nodes 0.048 to 0.91 are used instead.
