@@ -29,8 +29,8 @@ departure of the central swings does find the threshold of solution 1 in the sca
   cause is not found (section 9 lists what it is not).
 
 Every number below is printed by `solver/matter/near_null_edge.py` or `solver/matter/near_null.py` from the raw folders
-`I1331-nullcone-dh370` (first task) and `I1331-nulledge-dh370` (this one, rounds r1 to r6), both of the raw-data
-repositories. The table of edges under three gates is `solver/matter/data/near_null_edges.csv`
+`I1331-nullcone-dh370` (first task) and `I1331-nulledge-dh370` (this one, rounds r1 to r6, at dfb64041), both of the
+raw-data repositories. The table of edges under three gates is `solver/matter/data/near_null_edges.csv`
 (`python3 solver/matter/near_null_edge.py table data/near_null_edges.csv RAWDIR/*.jsonl`, made by `r6/mktable.sh`). The
 first task's table of runs is `solver/matter/data/near_null.csv` and its picture `near_null.svg`; they are kept as they
 were.
