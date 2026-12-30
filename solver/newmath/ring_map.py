@@ -2,9 +2,12 @@
 """Light rings (closed rays of the half-echo map) of stored states, on an inner region 0 <= x <= X, at real and complex x.
 
     ring_map.py sample STATE.npz ... --out=DIR [--Nq=200] [--X=0.3] [--lo=0] [--refine=20]
+    ring_map.py interp BG.npz ... --D=D1,D2 --out=DIR   samples at other D: the polynomial in D through the given ones
     ring_map.py scan BG.npz ... [--csv=CSV] [--steps=200] [--harm=K] [--tau0=phase]
     ring_map.py ring BG.npz ... --guess=x,y [--csv=CSV] [--steps=200,400] [--harm=K] [--terms=K] [--tau0=phase]
     ring_map.py follow BG.npz ... --guess=x,y [...]     as ring, in the order given: each starts where the last two in D point
+    ring_map.py rates RINGS.csv ... --waves=CSV,... --csv=CSV   solved wave rates against (D-2)/2 - (L Im(angle) + |Im w|/2)/T,
+                                                               L = l + (D-3)/2, 2 cos w = trace, T = Delta/2
     ring_map.py low --raw=CLONE --extra=DIR --out=DIR   ring_map_low.csv: both real rings from D 3.2 down, two samplings each
 
 BG is a sample of `sample` (or of light_rays.py / light_rays_higher.py, X = 1).  --lo samples the window lo <= x <= X
@@ -68,6 +71,66 @@ def cmd_sample():
         o = os.path.join(KW["out"], f"{os.path.basename(f)[:-4]}_X{X:g}_nq{nq}_r{refine}{f'_lo{lo:g}' if lo else ''}.npz")
         np.savez(o, F=F, om=om, n=n, X=X, join=join, lo=lo)
         print(f"{o}: join {join:.1e}, {time.time() - t:.0f} s", flush=True)
+
+
+def resample(f, N):
+    """periodic samples along the last axis, on N points"""
+    k = min(f.shape[-1], N) // 2; F = np.fft.rfft(f, axis=-1)[..., :k] / f.shape[-1]
+    return np.fft.irfft(F, n=N, axis=-1) * N
+
+
+def interpolate(files, D):
+    """the sample at D: a, c and the period as polynomials in D through the samples given, at fixed x and tau"""
+    zs = [np.load(f) for f in files]; z0 = zs[0]
+    assert all(float(z["X"]) == float(z0["X"]) and float(z["lo"]) == float(z0["lo"]) and z["F"].shape[1] == z0["F"].shape[1] for z in zs), "different windows"
+    Ds = [float(z["n"]) + 2 for z in zs]; N = min(z["F"].shape[2] for z in zs)
+    wt = [np.prod([(D - e) / (d - e) for e in Ds if e != d]) for d in Ds]
+    F = sum(w * resample(z["F"], N) for w, z in zip(wt, zs)); period = sum(w * 2 * np.pi / float(z["om"]) for w, z in zip(wt, zs))
+    return dict(F=F, om=2 * np.pi / period, n=D - 2, X=float(z0["X"]), lo=float(z0["lo"]), join=max(float(z["join"]) for z in zs))
+
+
+def cmd_interp():
+    os.makedirs(KW["out"], exist_ok=True)
+    for D in (float(v) for v in KW["D"].split(",")):
+        o = os.path.join(KW["out"], f"interp_D{D:.5f}_of{len(ARGS) - 1}.npz"); np.savez(o, **interpolate(ARGS[1:], D)); print(o)
+
+
+def periods():
+    """D -> echo period Delta of solution 1"""
+    with open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")) as f:
+        rows = [(float(r["D"]), float(r["Delta"])) for r in csv.DictReader(f) if r["solution"] == "1" and r["best"] == "1"]
+    return np.array(sorted(rows)).T
+
+
+def near(Ds, values, D):
+    """the cubic through the four values nearest D"""
+    i = np.argsort(np.abs(Ds - D))[:4]
+    return sum(values[j] * np.prod([(D - Ds[k]) / (Ds[j] - Ds[k]) for k in i if k != j]) for j in i)
+
+
+def cmd_rates():
+    rings = {}
+    for f in ARGS[1:]:
+        with open(f) as h:
+            for r in csv.DictReader(h):
+                c = lambda k: complex(float(r[k + "_re"]), float(r[k + "_im"]))
+                rings[float(r["D"])] = (c("turns"), c("trace"))
+    Ds = np.array(sorted(rings)); turns, trace = (np.array([rings[d][i] for d in Ds]) for i in (0, 1))
+    pD, pT = periods(); out = []
+    for f in KW["waves"].split(","):
+        with open(f) as h:
+            for r in csv.DictReader(h):
+                l, D, solved = int(r["l"]), float(r["D"]), float(r["re"])
+                if not Ds.min() - 1e-9 <= D <= Ds.max() + 1e-9 or r.get("ok", "yes") != "yes" or r.get("rank", "1") != "1" or r.get("converged", "1") != "1":
+                    continue
+                T = near(pD, pT, D) / 2; a, tr = near(Ds, turns, D), near(Ds, trace, D); w = np.arccos(tr / 2 + 0j); L = l + (D - 3) / 2
+                ring = (D - 2) / 2 - (L * 2 * np.pi * abs(a.imag) + abs(w.imag) / 2) / T
+                out.append(dict(D=f"{D:.6f}", l=l, solved=f"{solved:.6f}", ring=f"{ring.real:.6f}", ring_minus_solved=f"{ring.real - solved:.6f}", L_times_it=f"{L * (ring.real - solved):.4f}", waves=os.path.basename(f)))
+    out.sort(key=lambda r: (float(r["D"]), r["l"]))
+    with open(KW["csv"], "w", newline="") as h:
+        w = csv.DictWriter(h, list(out[0]), lineterminator="\n"); w.writeheader(); w.writerows(out)
+    for r in out:
+        print(*r.values())
 
 
 # ---------------------------------------------------------------------------------------------- the background
@@ -297,4 +360,4 @@ def cmd_low():
 
 
 if __name__ == "__main__":
-    {"sample": cmd_sample, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "low": cmd_low}[ARGS[0]]()
+    {"sample": cmd_sample, "interp": cmd_interp, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "low": cmd_low}[ARGS[0]]()
