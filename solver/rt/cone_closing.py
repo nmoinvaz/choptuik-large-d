@@ -168,6 +168,7 @@ def main():
     ap.add_argument("--eta", type=float, default=ETA)
     ap.add_argument("--csv")
     ap.add_argument("--skip_S", action="store_true")
+    ap.add_argument("--lift_only", action="store_true", help="stop after the orbit residual, decay rates and the lifted residual")
     ap.add_argument("--lift", type=int, default=0, help="also evaluate the residual at this degree (truncation error Y)")
     ap.add_argument("--floor", type=float, default=1e-13, help="coefficients below this are float64 noise and dropped from the lifted eta-norm")
     ap.add_argument("--mutate")
@@ -206,6 +207,15 @@ def main():
     rq, rw, cq, cw = decay_rates(X, n)
     print(f"  orbit coefficient decay rate (per degree): q {rq:.4f}  W {rw:.4f};  maxima at 10,20,30,40,50: " +
           " ".join(f"{max(cq[m_], cw[m_]):.1e}" for m_ in (10, 20, 30, 40, 50) if m_ <= n))
+    if a.lift_only:
+        if a.csv:
+            new = not os.path.exists(a.csv)
+            with open(a.csv, "a") as f:
+                if new:
+                    f.write("D,n,G,T,eps,lift_N,Y_eta,rate_q,rate_W,mu1,S,K2,k1,Z1,Z1_low,Z1_high,cond_Mfin\n")
+                f.write(f"{D!r},{n},{G},{T!r},{S.eps:.3e},{a.lift},{nrm:.4e},{rq:.4f},{rw:.4f},{abs(ev[0]):.6f},,,,,,,\n")
+        print("PASS: lift table row written")
+        return
     # ---- Z1(k1)
     nm = min(a.kmax, n)
     Pn, Pi, w = norm_basis(n, a.eta)
