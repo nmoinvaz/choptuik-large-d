@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 833 result · 120 negative · 132 correction · 8 retraction · 70 superseded
+71 discovery · 834 result · 120 negative · 132 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1318"></a>F1318 | 2026-12-30 | For the stored field of solution 1 it is certified that its two light rings meet and end at D 3.462656: below that D there are two of them and just above it none, in a stated neighborhood. The bounds are ball arithmetic, a second machine gives the same ones, and a second reader derived the steps again. For the true solution it stays conditional on how far the stored field is from it. | certified | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1316"></a>F1316 | 2026-12-30 | An outside calculation agrees with our first solution: E. A. Goncalves (Zenodo 25582424, 23 December 2026) solved the period and the exponent at 28 dimensions from 3.5 to 12 with another program. All 16 periods and 14 exponents we share agree to the nine decimals printed, within 5e-10 and 9e-9. At D 3.5 both have the exponent 0.322385583, against 0.349 from evolutions of 2005. | measured | gamma | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1313"></a>F1313 | 2026-12-30 | Echoing solution 125 at infinite D is solved: period 0.369000341138. Eight more harmonics move it by 5.2e-8 and 20 more powers by 4.7e-29. The phase of the center gives the number 125.004. The forecast stored before the solve, 0.369055, is 0.015% high. It took 11.7 hours and 8.4 GB. With 1 to 50, every fifth to 100, and 110 that makes 62 echoing solutions at infinite D. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1312"></a>F1312 | 2026-12-30 | Published collapses at D 4 in which large 2-lobed distortions do not die fit one cubic term in the size, with a threshold size near 0.045. The support is weak: one curve of one paper fixes the term, its period is 20% off, and another paper's family of the same size does not grow. | conjecture | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
