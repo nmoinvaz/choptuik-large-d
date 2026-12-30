@@ -1,9 +1,9 @@
 """Test a' = lambda a + c a^3 for the size a of the l = 2 distortion against the published curves of size_curves.py.
 
-    python3 amplitude_test.py                      # writes amplitude_fits.csv, amplitude_checks.csv, amplitude_plant.csv
+    python3 cubic_amplitude_test.py                      # writes amplitude_fits.csv, amplitude_checks.csv, amplitude_plant.csv
                                                    # and amplitude_threshold.csv
-    python3 amplitude_test.py --plant              # the planted test only
-    python3 amplitude_test.py --plant --mutate=sign   # plants c = -8 under the same rules; must exit 1
+    python3 cubic_amplitude_test.py --plant              # the planted test only
+    python3 cubic_amplitude_test.py --plant --mutate=sign   # plants c = -8 under the same rules; must exit 1
 
 a is the geometric mean, over half a period, of the largest pole-equator difference of the field (for paper four's
 curves 3/2 max|psi_2|). lambda is this repository's l = 2 rate at D = 4 (cone_match_rates.csv). Each curve gives c from
