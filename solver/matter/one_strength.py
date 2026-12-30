@@ -157,6 +157,8 @@ def run(name, p, cfg=None, cone=None, keep=False):
     u = 0.0
     last = None
     zs, pk, peak, hist, slack, snaps = [], [], 0.0, [], 9.0, []
+    pmask = [G.x <= 2, G.x <= .5 / m, G.x <= 1e-9] if cf.get("probe") else []
+    ppeak, pp = [0.0] * len(pmask), [[] for _ in pmask]
     n = 0
     dt = float(np.float32(c * np.diff(G.x).min() * 4 / 6)) * 6
 
@@ -179,13 +181,17 @@ def run(name, p, cfg=None, cone=None, keep=False):
                 break
             k1, s1, w, g, b, cen = rhs(F, s, u)
             o = (1 - g)[inner].max()
+            ppeak = [max(x, (1 - g)[k].max()) for x, k in zip(ppeak, pmask)]
             cen = cen / s
             slack = min(slack, b - w[-1])
             if last and (cen < 0) != (last[1] < 0):
                 zs.append(last[0] + (u - last[0]) * last[1] / (last[1] - cen))
                 pk.append(peak)
                 peak = 0.0
-                if aim == 1 and len(zs) >= 2:
+                for j, x in enumerate(ppeak):
+                    pp[j].append(x)
+                ppeak = [0.0] * len(pmask)
+                if aim == 1 and len(zs) >= cf.get("aimfrom", 2):
                     us = reaim(zs, q0)
                     aims.append(us)
                 if cf.get("early") and len(pk) > 1 and not cf["low"] <= pk[-1] <= cf["high"]:
@@ -222,7 +228,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
             n += 1
     gaps = np.diff(zs)
     return dict(why=why, pk=pk[1:] if len(pk) > 1 else pk, per=[2 * np.log(x / y) for x, y in zip(gaps, gaps[1:])],
-                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps, aims=aims)
+                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps, aims=aims, probes=[x[1:] for x in pp])
 
 
 _DDG = {}
@@ -378,6 +384,8 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
     u = mpfr(0)
     last = None
     zs, pk, peak, hist, slack, snaps = [], [], 0.0, [], 9.0, []
+    pmask = [G.x <= 2, G.x <= .5 / m, G.x <= 1e-9] if cf.get("probe") else []
+    ppeak, pp = [0.0] * len(pmask), [[] for _ in pmask]
     n = 0
     tu, tl = (cone[0], cone[1]) if cone is not None else (None, None)
 
@@ -429,13 +437,17 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
                 break
             k1h, k1l, s1, wh, gh, b, cen, w1 = rhs(Fh, Fl, s, u)
             o = (1 - gh)[inner].max()
+            ppeak = [max(x, (1 - gh)[k].max()) for x, k in zip(ppeak, pmask)]
             cen = cen / float(s)
             slack = min(slack, float(b - w1))
             if last and (cen < 0) != (last[1] < 0):
                 zs.append(last[0] + (u - last[0]) * mpfr(last[1]) / (mpfr(last[1]) - mpfr(cen)))
                 pk.append(peak)
                 peak = 0.0
-                if aim == 1 and len(zs) >= 2:
+                for j, x in enumerate(ppeak):
+                    pp[j].append(x)
+                ppeak = [0.0] * len(pmask)
+                if aim == 1 and len(zs) >= cf.get("aimfrom", 2):
                     us = reaim(zs, q0)
                     aims.append(float(us))
                 if cf.get("early") and len(pk) > 1 and not cf["low"] <= pk[-1] <= cf["high"]:
@@ -476,7 +488,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
             n += 1
     gaps = [b - a for a, b in zip(zs, zs[1:])]
     return dict(why=why, pk=pk[1:] if len(pk) > 1 else pk, per=[2 * float(gmpy2.log(x / y)) for x, y in zip(gaps, gaps[1:])],
-                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps, aims=aims)
+                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps, aims=aims, probes=[x[1:] for x in pp])
 
 
 def trace(h, ulast, us, J):
@@ -569,7 +581,7 @@ def args(argv):
 
 def configure(kw):
     cfg = {}
-    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim"):
+    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim", "aimfrom", "probe"):
         if k in kw:
             cfg[k] = int(kw[k])
     for k in ("c", "d", "low", "high", "q", "ocol", "per", "ushift"):
@@ -689,7 +701,10 @@ def main(argv):
         r = job((A[1], num(A[2]), cfg, cone, False))[1]
         print(say(r))
         if r["aims"]:
-            print("  aims " + " ".join(f"{float(x):.9f}" for x in r["aims"]) + "\n  crossings " + " ".join(f"{float(x):.9f}" for x in r["zs"]))
+            print("  aims " + " ".join(f"{float(x):.9f}" for x in r["aims"]))
+        print("  crossings " + " ".join(f"{float(x):.9f}" for x in r["zs"]))
+        for nm, x in zip(("all", "half", "center"), r["probes"]):
+            print(f"  peak {nm} " + " ".join(f"{v:.5f}" for v in x))
         return 0
     name, lo, hi = A[1], num(A[2]), num(A[3])
     if cmd == "ray":
