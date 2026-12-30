@@ -9,7 +9,7 @@ carries a particular solution beside its homogeneous ones.
     python3 size_match.py first STATE --J=12        first order: the mode and its residual in the nonlinear equations
 python3 size_match.py chain STATE --J=16 --ku=36 --guess=-0.0174+0.5374j --work=DIR --out=FILE.json
                                                 the whole chain: orders 2 and 3, c, the period shift, the controls
-python3 size_match.py verify STATE --J=12 --work=DIR [--ncirc=72 --tol=1e-12 --tol2=5e-3 --tol3=1e-2] [--mutate=notie|nothird|pole10|wrong_lambda|wrong_null|scale2]
+python3 size_match.py verify STATE --J=12 --work=DIR [--ncirc=72 --tol=1e-12 --tol2=5e-3 --tol3=1e-2] [--mutate=notie|drop11|drop20|nothird|pole10|wrong_lambda|wrong_null|scale2]
                                                 the checks of the chain; each mutation must make it exit 1 with a FAIL line
 """
 import os
@@ -571,8 +571,6 @@ def _orders_job(t):
         x2, F2 = s.field_at("c", (-i) % len(p.circle))
         F2 = conj_slots(F2)
     _, _, bgd = st.background_dict(p.bg, x)
-    f1 = {f: {l: sl for l in s.ls} for f, sl in F.items()}
-    f2 = {f: {l: sl for l in s.ls} for f, sl in F2.items()}
     return order_two_l(bgd, x, F, F2, s)
 
 
@@ -760,9 +758,9 @@ def third_order(o, g, N=4, rho=0.02, procs=6):
     return o3
 
 
-def amplitude(o, g, x, a, with_second=True):
+def amplitude(o, g, x, a, with_second=True, drop=()):
     """the l = 0, 2, 4 residual (low harmonics, max over rows) of a (f1 + conj f1) + a^2 (g20 + g11 + conj g20) at the node
-    nearest x: {l: float}"""
+    nearest x: {l: float}.  drop lists the ((a, b), l) second order pieces left out (the conjugate of (2, 0) goes with it)"""
     m = o.m
     i = int(np.argmin(np.abs(m.xs - x)))
     xx, F1, F1b, G, Gb = fields_at(o, g, "n", i)
@@ -771,9 +769,11 @@ def amplitude(o, g, x, a, with_second=True):
     if with_second:
         for ab in ((2, 0), (1, 1)):
             for l, F in G[ab].items():
-                sets.append((one * one, by_l(F, l)))
+                if (ab, l) not in drop:
+                    sets.append((one * one, by_l(F, l)))
         for l, F in Gb.items():
-            sets.append((one * one, by_l(F, l)))
+            if ((2, 0), l) not in drop:
+                sets.append((one * one, by_l(F, l)))
     _, _, bgd = st.background_dict(m.p.bg, xx)
     pr = residual_of(bgd, xx, sets, o.th, o.Ys, o.P, m.p.q, o.ls)
     return {l: max(lowmax(v[0], m.p.J) for v in pr[l].values()) for l in g[(2, 0)]}
@@ -1298,6 +1298,18 @@ def threshold(c, lam, k, mutate=None):
     return cA, (k * np.sqrt(ratio) if ratio > 0 else float("nan")), (np.sqrt(ratioA) if ratioA > 0 else float("nan"))
 
 
+def check_a3(o, g, xs, a, drop=()):
+    """the residual of the fields through order 2 at amplitudes a and a/2: {(x, l): (residual at a, its ratio to the one at
+    a/2)}.  The orders 1 and 2 cancel when the ratio is 8 (a^3 left) or 16 (a^4, as for l = 0 and 4, whose a^3 vanishes by
+    parity); an uncancelled a^2 gives 4"""
+    out = {}
+    for x in xs:
+        r1, r2 = amplitude(o, g, x, a, drop=drop), amplitude(o, g, x, a / 2, drop=drop)
+        for l in r1:
+            out[(x, l)] = (r1[l], r1[l] / r2[l])
+    return out
+
+
 def options(argv):
     args = [v for v in argv if not v.startswith("--")]
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
@@ -1308,10 +1320,10 @@ def worst(res, ls=None):
     return max(v[0] / v[1] for (x, ab, l), v in res.items() if ls is None or l in ls)
 
 
-def verify(state, J, ku, guess, work, procs, mutate, tol2=5e-3, tol3=1e-2, log=print, ncirc=72, tol=1e-12):
+def verify(state, J, ku, guess, work, procs, mutate, tol2=5e-3, tol3=1e-2, log=print, ncirc=72, tol=1e-12, a3=0.01, ratio_min=7.0):
     """the checks written down before the runs: the order 2 residual of the l = 2, 4 solutions is below tol2 of its source
-    (in-band harmonics, x >= 0.2), the order 3 residual of the l = 2 solution below tol3 of its source, the two ways to
-    the threshold size agree.  Returns the list of FAIL lines"""
+    (in-band harmonics, x >= 0.2), the residual through order 2 falls by at least ratio_min from amplitude a3 to a3 / 2,
+    the order 3 residual of the l = 2 solution is below tol3 of its source, the two ways to the threshold size agree.  Returns the list of FAIL lines"""
     fails = []
     ch = Chain(state, J, ku, guess, work, procs, log, ncirc, tol)
     ch.orders()
@@ -1324,6 +1336,16 @@ def verify(state, J, ku, guess, work, procs, mutate, tol2=5e-3, tol3=1e-2, log=p
         return fails
     ch.round()
     ch.second((0,))
+    drop = {"drop11": (((1, 1), 0),), "drop20": (((2, 0), 0),)}.get(mutate, ())
+    ra = check_a3(ch.o, ch.g, (0.2, 0.55, 0.84), a3, drop=drop)
+    for (x, l), (v, ratio) in ra.items():
+        log("a and a/2 (x %.2f, l %d) residual %.3e at a = %g, ratio %.2f" % (x, l, v, a3, ratio))
+    low = min(ratio for v, ratio in ra.values())
+    log("a and a/2 lowest ratio %.2f (a^3 gives 8, an uncancelled a^2 gives 4; minimum %.1f)" % (low, ratio_min))
+    if low < ratio_min:
+        fails.append("FAIL: residual through order 2 falls only as a^%.2f from a to a/2, minimum ratio %.1f" % (np.log2(low), ratio_min))
+    if mutate in ("drop11", "drop20"):
+        return fails
     d = ch.third()
     delta = d["delta"]
     a_pole = {"pole10": 0.1 * d["c_fd"] / delta}.get(mutate, 0.0)
