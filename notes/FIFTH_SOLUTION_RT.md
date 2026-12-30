@@ -25,3 +25,20 @@ prior), and agreement with the stored value would only show that the start was k
 With the solver's default settings D 6.25, 6.4205 and 6.7947 did not solve: at noise 10⁻¹⁹ the steps stayed near
 10⁻⁷, above that stage's goal of 10⁻⁹. They solve with `--curve=1e-14 --tol=1e-4`, which lets steps of 10⁻⁷ pass that
 stage; D 7 and 6.6 solve with the defaults.
+
+## 2. A solve can keep a wrong Δ
+
+The weak directions are held by a prior around the start. At D 6.5, two solves started from a prediction that used
+four neighbouring states, and one from a prediction that used five.
+
+| start Δ | end Δ | goal of the steps | outcome | error by the equations' rows |
+|---|---|---|---|---|
+| 9.243304250 | 9.243304042 | 10⁻⁴ | SOLVED | 1.1×10⁻⁶ |
+| 9.243304250 | 9.243302945 | 10⁻⁸ | NOT SOLVED | none printed |
+| 9.243318532 | 9.243318020 | 10⁻⁶ | SOLVED | 5.8×10⁻⁸ |
+
+A sixth-order polynomial in 1/D through the stored values from D 7.5 to 6.25 gives 9.2433179 (without D 7.5:
+9.2433197). So the first two solves stayed about 1.4×10⁻⁵ from the solution. The first ended with the word SOLVED.
+
+A point here counts only when the error by the equations' rows is below 3×10⁻⁷, which refuses that solve. The goals of
+the steps are 10⁻⁶.
