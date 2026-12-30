@@ -11,11 +11,13 @@ use std::{env, fs, process};
 const USAGE: &str = "usage: axi_collapse COMMAND [--key value ...]
   mms   manufactured solution: --n --nl --m --nr --umax --eps --amp
   flat  standing wave of flat space: --n --nl --m --nr --l --umax
+  wave  a small shell of one degree followed to u = 6: --n --nl --m --nr --field psi|f --l --umax
   run   evolve data: --n --nl --m --data pulse|shell --p --eps [--r0 --w] [--per --cfl --rmax --umax --bh --disp]
         [--history FILE] [--snap FILE --ustar U --dtau D]
   sources  read jets from stdin (n r y f f_r f_y f_ry f_yy psi_r psi_y psi_ry psi_yy gam gam_y gam_yy b b_r b_y
         b_ry B), print the five sources
-  common: --drop none|shear|laplacian|twist, --weight legendre (the angular functions of n = 2 at any n), --ko";
+  common: --drop none|shear|laplacian|twist, --weight legendre (the angular functions of n = 2 at any n), --ko, --cfl,
+  --keep K (node i keeps l <= 2 and l (l + n - 1) <= K i)";
 
 fn fail(msg: &str) -> ! {
     eprintln!("{msg}");
@@ -102,10 +104,7 @@ fn mms(a: &Args) {
     let mut cone = cone_of(a, n, nl, m);
     let ny = cone.basis.y.len();
     let nf = cone.basis.f.len;
-    let mut r = uniform(nr, a.num("rmax", 3.0));
-    // nodes moved inward by a part of a cell, as they are during an evolution
-    let shift = a.num("shift", 0.0) * r[1];
-    r.iter_mut().skip(1).for_each(|x| *x -= shift);
+    let r = uniform(nr, a.num("rmax", 3.0));
     let mut st = State {
         u: 0.0,
         psi: vec![0.0; r.len() * nl],
@@ -130,7 +129,6 @@ fn mms(a: &Args) {
     let mut rates = axi_collapse::cone::Rates::new();
     cone.eval(&st, Some(&exact), &mut aux, &mut rates);
     let mut err = [0.0f64; 7];
-    let mut at = [0.0f64; 7];
     let b = &cone.basis;
     for i in 1..st.r.len() {
         for j in 0..ny {
@@ -166,7 +164,6 @@ fn mms(a: &Args) {
                 let d = (got[q] - want[q]).abs();
                 if d > err[q] || d.is_nan() {
                     err[q] = d;
-                    at[q] = st.r[i];
                 }
             }
         }
@@ -183,9 +180,6 @@ fn mms(a: &Args) {
         err[5],
         err[6]
     );
-    if a.int("where", 0) == 1 {
-        println!("at r {:?}", at);
-    }
 }
 
 fn flat(a: &Args) {

@@ -285,7 +285,12 @@ def paper_sources():
 
 def check():
     E = jets()
-    sol = derive(E)
+    try:
+        sol = derive(E)
+    except AssertionError as err:
+        report("each equation has one radial derivative left to integrate", False, str(err))
+        print("FAIL: " + "; ".join(FAILED))
+        return 1
     if MUTATE == "ricci":
         sol["B_r"] = sol["B_r"] + J("b", "y") / 7
     src = integrands(sol)
