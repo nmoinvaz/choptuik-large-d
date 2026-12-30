@@ -6,6 +6,8 @@
     one_strength.py recone BASE LO HI --cone=FILE --save=FILE  (the cone traced again from the history of the two ends)
     one_strength.py run  BASE P --in=DIR [--cone=FILE] ... (one run: its peaks and echo lengths)
     one_strength.py check --in=DIR --cone=FILE [--mutate=floor|drop|noise]  (exit 1 on a missed bar)
+    one_strength.py drift --in=DIR --cone=FILE [--base=s1_c_2.txt] [--selftest] [--mutate=growth]
+                                                         (does the drift move by ln 10/ln 3.3 half echoes per decade of u* shift?)
 
 D = n + 2 = 12 (n = 10).  The collapse of a real massless scalar field on one polynomial grid x = r/s(u) in [0, 1]:
 F(tau, x) = phi, F_tau = s phid + (w - b x) F_x, ds/du = -b, dtau = du/s, delta = -2 int r phi_r^2,
@@ -25,7 +27,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 N = 10
-CFG = dict(J=80, c=.25, d=.05, low=.02, high=.1, floor=0, q=.30283, end=30)
+CFG = dict(J=80, c=.25, d=.05, low=.02, high=.1, floor=0, q=.30283, end=30, per=2.38919)
 INDIR = ["."]
 
 
@@ -96,15 +98,59 @@ def at(B, v, t):
     return out
 
 
+class Template:
+    """ln r_c as a function of the time to go T = u* - u, from the first period of a cone and the echo period in ln T:
+    r_c(T) = T h(ln T) with h periodic, so ln G(T e^per) = ln G(T) + per; the period is closed on the cone's own data"""
+
+    def __init__(s, cone, per):
+        T = cone[2] - np.asarray(cone[0])
+        s.hi = T[0]
+        for _ in range(8):
+            per = float(np.interp(s.hi, T[::-1], cone[1][::-1]) - np.interp(s.hi * np.exp(-per), T[::-1], cone[1][::-1]))
+        s.per = per
+        k = T >= s.hi * np.exp(-per) * .9
+        s.T, s.L = T[k][::-1], np.asarray(cone[1])[k][::-1]
+
+    def f(s, T):
+        m = np.floor(np.log(s.hi / T) / s.per)
+        return float(np.interp(T * np.exp(m * s.per), s.T, s.L) - m * s.per)
+
+    def mp(s, T):
+        import gmpy2
+        from gmpy2 import mpfr
+        per = mpfr(s.per)
+        m = int(np.floor(float(gmpy2.log(mpfr(s.hi) / T) / per)))
+        Tp = T * gmpy2.exp(m * per)
+        i = min(max(int(np.searchsorted(s.T, float(Tp))) - 1, 0), len(s.T) - 2)
+        a, b = mpfr(float(s.T[i])), mpfr(float(s.T[i + 1]))
+        return mpfr(float(s.L[i])) + (Tp - a) / (b - a) * (mpfr(float(s.L[i + 1])) - mpfr(float(s.L[i]))) - m * per
+
+
+def reaim(zs, q):
+    """the end time aimed at from the last crossings: q is measured from the last three once there are three"""
+    if len(zs) >= 3:
+        q = (zs[-1] - zs[-2]) / (zs[-2] - zs[-3])
+    return zs[-1] + (zs[-1] - zs[-2]) * q / (1 - q)
+
+
 def run(name, p, cfg=None, cone=None, keep=False):
-    """one collapse; cone = (u, ln r_c, u*) or None (the edge is then the light ray from R1)"""
+    """one collapse; cone = (u, ln r_c, u*) or None (the edge is then the light ray from R1).  With aim = 1 the cone is
+    the Template of its first period aimed at u*, and u* is aimed anew at every crossing after the second (aim = 2: not
+    aimed anew, u* + ushift throughout)"""
     cf = dict(CFG, **(cfg or {}))
     INDIR[0] = cf.get("in", INDIR[0])
     J, c, d, floor, end = cf["J"], cf["c"], cf["d"], cf["floor"], cf["end"]
     G = grid(J)
     B, R1 = base(name)
     m = 1 + d if cone is not None else 1.0
-    s = R1 * m if cone is None else m * np.exp(cone[1][0])
+    aim = cf.get("aim", 0)
+    aims = []
+    if aim:
+        tpl = Template(cone, cf["per"])
+        q0 = float(np.exp(-tpl.per / 2))
+        us = cone[2] + cf.get("ushift", 0.0)
+        cone = (cone[0], cone[1], us)
+    s = R1 * m if cone is None else m * np.exp(tpl.f(us) if aim else cone[1][0])
     F = at(B, B[1], s * G.x) + p * at(B, B[2], s * G.x)
     row = bary(G.x, G.w, np.array([1 / m]))[0]
     inner = G.x <= 1 / m + 1e-9
@@ -115,6 +161,8 @@ def run(name, p, cfg=None, cone=None, keep=False):
     dt = float(np.float32(c * np.diff(G.x).min() * 4 / 6)) * 6
 
     def target(u):
+        if aim:
+            return tpl.f(max(us - u, 1e-300))
         return np.interp(u, cone[0], cone[1]) if u <= cone[0][-1] else cone[1][-1] + np.log((cone[2] - u) / (cone[2] - cone[0][-1]))
 
     def rhs(F, s, u):
@@ -126,7 +174,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
 
     with np.errstate(all="ignore"):
         while True:
-            if cone is not None and u >= cone[2]:
+            if cone is not None and u >= (us if aim else cone[2]):
                 why = "past u*"
                 break
             k1, s1, w, g, b, cen = rhs(F, s, u)
@@ -137,6 +185,9 @@ def run(name, p, cfg=None, cone=None, keep=False):
                 zs.append(last[0] + (u - last[0]) * last[1] / (last[1] - cen))
                 pk.append(peak)
                 peak = 0.0
+                if aim == 1 and len(zs) >= 2:
+                    us = reaim(zs, q0)
+                    aims.append(us)
                 if cf.get("early") and len(pk) > 1 and not cf["low"] <= pk[-1] <= cf["high"]:
                     why = "side"
                     break
@@ -171,7 +222,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
             n += 1
     gaps = np.diff(zs)
     return dict(why=why, pk=pk[1:] if len(pk) > 1 else pk, per=[2 * np.log(x / y) for x, y in zip(gaps, gaps[1:])],
-                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps)
+                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps, aims=aims)
 
 
 _DDG = {}
@@ -292,7 +343,13 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
     B, R1 = base(name)
     m = 1 + d if cone is not None else 1.0
     mm = mpfr(m)
-    s = mm * gmpy2.exp(mpfr(float(cone[1][0]))) if cone is not None else mpfr(R1)
+    aim = cf.get("aim", 0)
+    aims = []
+    if aim:
+        tpl = Template(cone, cf["per"])
+        q0 = float(np.exp(-tpl.per / 2))
+        us = mpfr(cone[2]) + mpfr(cf.get("ushift", 0.0))
+    s = mm * gmpy2.exp(tpl.mp(us) if aim else mpfr(float(cone[1][0]))) if cone is not None else mpfr(R1)
     p = mpfr(p)
     pi = gmpy2.const_pi()
     Xm = [gmpy2.sin(pi * i / (2 * J)) ** 2 for i in range(J + 1)]
@@ -325,6 +382,8 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
     tu, tl = (cone[0], cone[1]) if cone is not None else (None, None)
 
     def target(uu):
+        if aim:
+            return tpl.mp(max(us - uu, mpfr(1e-300)))
         uf = float(uu)
         if uf <= tu[-1]:
             i = min(max(int(np.searchsorted(tu, uf)) - 1, 0), len(tu) - 2)
@@ -365,7 +424,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
 
     with np.errstate(all="ignore"):
         while True:
-            if cone is not None and u >= cone[2]:
+            if cone is not None and u >= (us if aim else cone[2]):
                 why = "past u*"
                 break
             k1h, k1l, s1, wh, gh, b, cen, w1 = rhs(Fh, Fl, s, u)
@@ -376,6 +435,9 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
                 zs.append(last[0] + (u - last[0]) * mpfr(last[1]) / (mpfr(last[1]) - mpfr(cen)))
                 pk.append(peak)
                 peak = 0.0
+                if aim == 1 and len(zs) >= 2:
+                    us = reaim(zs, q0)
+                    aims.append(float(us))
                 if cf.get("early") and len(pk) > 1 and not cf["low"] <= pk[-1] <= cf["high"]:
                     why = "side"
                     break
@@ -414,7 +476,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
             n += 1
     gaps = [b - a for a, b in zip(zs, zs[1:])]
     return dict(why=why, pk=pk[1:] if len(pk) > 1 else pk, per=[2 * float(gmpy2.log(x / y)) for x, y in zip(gaps, gaps[1:])],
-                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps)
+                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps, aims=aims)
 
 
 def trace(h, ulast, us, J):
@@ -507,10 +569,10 @@ def args(argv):
 
 def configure(kw):
     cfg = {}
-    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn"):
+    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim"):
         if k in kw:
             cfg[k] = int(kw[k])
-    for k in ("c", "d", "low", "high", "q", "ocol"):
+    for k in ("c", "d", "low", "high", "q", "ocol", "per", "ushift"):
         if k in kw:
             cfg[k] = float(kw[k])
     if "in" in kw:
@@ -561,11 +623,59 @@ def check(kw):
     return 1 if bad else 0
 
 
+P1 = 0.0545
+
+
+def crossing(pk, tol=.04):
+    """the half echo (from 1, interpolated in ln of the distance) at which |peak/P1 - 1| first reaches tol"""
+    dev = [abs(x / P1 - 1) for x in pk]
+    for k, x in enumerate(dev):
+        if x >= tol:
+            if k == 0:
+                return 1.0
+            a, b = max(dev[k - 1], 1e-12), x
+            return k + np.log(tol / a) / np.log(b / a)
+    return float("nan")
+
+
+def drift(kw):
+    """untuned solution 1 on a periodic cone template shifted in u* by 1e-6, 1e-5, 1e-4 (both signs): the half echo at which
+    the peak is 4 % off 0.0545 must move by ln 10 / ln 3.3 = 1.93 +- 0.5 per decade if the time-shift mode makes the drift.
+    --selftest plants peaks growing by 3.3 (pass) or, with --mutate=growth, by 13.3 (must fail)"""
+    mut = kw.get("mutate", "")
+    shifts = [1e-6, 1e-5, 1e-4]
+    want = np.log(10) / np.log(3.3)
+    if "selftest" in kw:
+        g = 13.3 if mut == "growth" else 3.3
+        cross = {sg: [crossing([P1 * (1 + 1e-6 * sh / 1e-6 * g ** k) for k in range(1, 40)]) for sh in shifts] for sg in (1, -1)}
+    else:
+        cfg = configure(kw)
+        cone = load_cone(kw["cone"])
+        name = kw.get("base", "s1_c_2.txt")
+        jobs = [(name, 0.0, dict(cfg, aim=2, floor=1, end=14, maxn=60000, ushift=sg * sh), cone, False) for sg in (1, -1) for sh in shifts]
+        with ProcessPoolExecutor(int(kw.get("procs", 3))) as ex:
+            res = [r for _, r in ex.map(job, jobs)]
+        cross = {sg: [crossing(r["pk"]) for r in res[i * 3:i * 3 + 3]] for i, sg in enumerate((1, -1))}
+    bad = 0
+    print(f"{'shift':>8} {'4 % at half echo':>18}   change per decade (want {want:.2f} +- 0.5)")
+    for sg in (1, -1):
+        c = cross[sg]
+        for i, sh in enumerate(shifts):
+            step = f"{c[i - 1] - c[i]:+.2f}" if i else ""
+            ok = i == 0 or abs((c[i - 1] - c[i]) - want) <= .5
+            bad += not ok
+            print(f"{sg * sh:>8.0e} {c[i]:>18.2f}   {step} {'' if ok else 'FAIL'}")
+    print(("FAIL " if bad else "PASS ") + f"{bad} of 4 steps outside the bar")
+    return 1 if bad else 0
+
+
 def main(argv):
     kw, A = args(argv)
     cfg = configure(kw)
     if A[0] == "check":
         return check(kw)
+    if A[0] == "drift":
+        return drift(kw)
     cmd, W = A[0], int(kw.get("procs", 3))
     cf = dict(CFG, **cfg)
     num = float
@@ -576,7 +686,10 @@ def main(argv):
     t0 = time.time()
     if cmd == "run":
         cone = load_cone(kw["cone"]) if "cone" in kw else None
-        print(say(job((A[1], num(A[2]), cfg, cone, False))[1]))
+        r = job((A[1], num(A[2]), cfg, cone, False))[1]
+        print(say(r))
+        if r["aims"]:
+            print("  aims " + " ".join(f"{float(x):.9f}" for x in r["aims"]) + "\n  crossings " + " ".join(f"{float(x):.9f}" for x in r["zs"]))
         return 0
     name, lo, hi = A[1], num(A[2]), num(A[3])
     if cmd == "ray":
