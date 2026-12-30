@@ -435,9 +435,11 @@ def cmd_road():
     bad, out = False, []
     for path in ARGS[1:]:
         name = os.path.basename(path)[:-4]
-        for r in csv.DictReader(open(path)):
-            if r["rank"] != "1":
-                continue
+        first = [r for r in csv.DictReader(open(path)) if r["rank"] == "1"]
+        if not first:
+            bad = True
+            say("FAIL %s: no row of rank 1" % name)
+        for r in first:
             s = stored[r["D"], r["l"]]
             dre, dim = float(r["re"]) - float(s["re"]), float(r["im_folded"]) - float(s["im_folded"])
             ok = abs(complex(dre, dim)) <= BAR_ROAD
