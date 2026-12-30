@@ -1386,10 +1386,12 @@ comes off the fraction words. More than 4 integer words serve only a large step.
 | solution | Δ | forecast | forecast off by | change with M 97 → 105 | with 20 more powers |
 |---|---|---|---|---|---|
 | 110 | 0.390708678795 | 0.390738 | +0.0075% | 2.1×10⁻⁹ | 3.3×10⁻²⁷ |
+| 125 | 0.369000341138 | 0.369055 | +0.0148% | 5.2×10⁻⁸ | 4.7×10⁻²⁹ |
 
-The forecast is `data/ladder_inf_beyond.csv`, stored before the solve. The changes are one step each, not bounds. The
-phase of the center gives the number 110.002, so it is solution 110. The solve took 16,000 s and its two checks 19,200 s
-on 4 threads of an Apple M5 Pro, with 6 fraction words, 4 integer words and at most 6.8 GB.
+The forecast is `data/ladder_inf_beyond.csv`, stored before the solves. The changes are one step each, not bounds. The
+phase of the center gives the numbers 110.002 and 125.004. On an Apple M5 Pro solution 110 took 16,000 s and its two
+checks 19,200 s on 4 threads, with 6 fraction words, 4 integer words and at most 6.8 GB. Solution 125 took 22,400 s on 4
+threads and 19,800 s on 8, with 7 and 4 words and at most 8.4 GB.
 
 ### How many words
 
