@@ -409,26 +409,28 @@ def cmd_table():
 
 
 def ray_sequence(L, b, z0, K, N):
-    """x, y of a ray at each return to phase 0 over K half echoes of the sample's background (the half-echo map applied K times); nan from the return after it leaves x in (XLO, 1)"""
-    z = np.array(z0, float).reshape(2, 1); xs, ys = [z[0, 0]], [z[1, 0]]
+    """x, y of a ray at each return to phase 0 over K half echoes of the sample's background (the half-echo map applied K times), and the part of the half echo after the last return at which
+    the ray left x in (XLO, 1) (nan if it did not); a ray that has left has x = y = nan at that return"""
+    z = np.array(z0, float).reshape(2, 1); xs, ys = [z[0, 0]], [z[1, 0]]; frac = float("nan")
     for _ in range(K):
-        zT, Phi, ang, alive, _, _ = L.rk4(b, 0.0, b.Delta / 2, z, N, xlim=(b.XLO, 1.0))
+        zT, Phi, ang, alive, _, tl = L.rk4(b, 0.0, b.Delta / 2, z, N, xlim=(b.XLO, 1.0))
         if not alive[0]:
-            xs.append(np.nan); ys.append(np.nan); break
+            xs.append(np.nan); ys.append(np.nan); frac = float(tl[0]) / (b.Delta / 2); break
         z = zT; xs.append(z[0, 0]); ys.append(z[1, 0])
-    return xs, ys
+    return xs, ys, frac
 
 
-def half_echoes_to(xs, delta):
-    """fractional number of half echoes until a return is farther than delta from the start, by linear interpolation of |x_k - x_0| between the two returns around it.  A ray that has left
-    the region (nan) counts as having passed delta at its last good return plus the whole step (an upper bound); inf if it stays through the K returns"""
+def half_echoes_to(xs, delta, frac=float("nan")):
+    """(low, high) of the fractional number of half echoes until a return is farther than delta from the start: linear interpolation of |x_k - x_0| between the two returns around it
+    (low = high).  A ray that leaves the region between two returns, before it was delta away at a return, has low = the last return and high = that return plus the part of the half
+    echo at which it left; (inf, inf) if it stays through all the returns"""
     d = np.abs(np.asarray(xs, float) - xs[0])
     for k in range(1, len(d)):
         if np.isnan(d[k]):
-            return float(k)
+            return float(k - 1), float(k - 1) + frac
         if d[k] >= delta:
-            return float(k - 1 + (delta - d[k - 1]) / (d[k] - d[k - 1]))
-    return float("inf")
+            v = float(k - 1 + (delta - d[k - 1]) / (d[k] - d[k - 1])); return v, v
+    return float("inf"), float("inf")
 
 
 def cmd_rays():
@@ -436,18 +438,19 @@ def cmd_rays():
     --own= runs it first in its own background, where it must come back to 1e-6 at every return of the first 20 (--mutate=start moves x0 by 0.01 and must fail that)"""
     L = load_rays(); x0, y0 = float(KW["x0"]) + (0.01 if MUT == "start" else 0.0), float(KW["y0"]); K = int(KW.get("K", 8)); N = int(KW.get("rk4", 1600)); rows = []
     if "own" in KW:
-        b, _ = state_for(L, KW["own"]); xs, ys = ray_sequence(L, b, (x0, y0), 20, N)
+        b, _ = state_for(L, KW["own"]); xs, ys, _ = ray_sequence(L, b, (x0, y0), 20, N)
         dev = float(np.nanmax(np.abs(np.asarray(xs) - x0)))
         check("the ring's own ray comes back to 1e-6 at 20 returns", dev < 1e-6, f"largest |x_k - x_0| {dev:.2e} at D {b.n + 2:.6f}")
     for f in ARGS[1:]:
-        b, gauge = state_for(L, f); D = b.n + 2; xs, ys = ray_sequence(L, b, (x0, y0), K, N)
-        cnt = {dl: half_echoes_to(xs, dl) for dl in (0.05, 0.1, 0.2)}
-        print(f"D {D:.6f}: x at the returns " + " ".join(f"{v:.4f}" for v in xs) + "  | half echoes to leave by 0.05, 0.1, 0.2: " + " ".join(f"{cnt[d]:.3f}" for d in (0.05, 0.1, 0.2)), flush=True)
+        b, gauge = state_for(L, f); D = b.n + 2; xs, ys, frac = ray_sequence(L, b, (x0, y0), K, N)
+        cnt = {dl: half_echoes_to(xs, dl, frac) for dl in (0.05, 0.1, 0.2)}
+        show = lambda lh: f"{lh[0]:.3f}" if lh[0] == lh[1] else f"{lh[0]:.3f}-{lh[1]:.3f}"
+        print(f"D {D:.6f}: x at the returns " + " ".join(f"{v:.4f}" for v in xs) + "  | half echoes to leave by 0.05, 0.1, 0.2: " + " ".join(show(cnt[d]) for d in (0.05, 0.1, 0.2)), flush=True)
         for k, (x, y) in enumerate(zip(xs, ys)):
-            rows.append([os.path.basename(f)[:-4], f"{D:.8f}", gauge, k, f"{x:.8f}", f"{y:.8f}", f"{cnt[0.05]:.4f}", f"{cnt[0.1]:.4f}", f"{cnt[0.2]:.4f}"])
+            rows.append([os.path.basename(f)[:-4], f"{D:.8f}", gauge, k, f"{x:.8f}", f"{y:.8f}", *(f"{cnt[d][i]:.4f}" for d in (0.05, 0.1, 0.2) for i in (0, 1))])
     if "out" in KW:
         with open(KW["out"], "w", newline="") as fh:
-            w = csv.writer(fh); w.writerow(["state", "D", "gauge", "return", "x", "y", "half_echoes_0.05", "half_echoes_0.1", "half_echoes_0.2"]); w.writerows(rows)
+            w = csv.writer(fh); w.writerow(["state", "D", "gauge", "return", "x", "y", "half_echoes_0.05_low", "half_echoes_0.05_high", "half_echoes_0.1_low", "half_echoes_0.1_high", "half_echoes_0.2_low", "half_echoes_0.2_high"]); w.writerows(rows)
     finish()
 
 
