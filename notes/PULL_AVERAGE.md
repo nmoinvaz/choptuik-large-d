@@ -170,8 +170,8 @@ Step 2 of the task (the averaged first-order formula by hand, checked with sympy
   not monotone, 0.09 to 1.23).
 - At least H = 12 harmonics carry R to 0.01 for k ≤ 10 at these blocks. The number of harmonics needed was not found
   between 8 and 12.
-- The echo mean does not give the order of the pairs: R(0) of pairs 1 to 4 of k = 6 is 0.264, 0.359, 0.383, 0.389, where the
-  solved R falls from 0.938 to 0.560.
+- The echo mean does not give the order of the pairs: R(0) of pairs 1 to 4 of k = 6 is 0.264, 0.359, 0.383, 0.389, where
+  the solved R falls from 0.938 to 0.560.
 - The first tone of the closed curve is not the first pair at large k: Im L is 1.56 to 1.64 against 1.07 to 1.10.
 
 It does not rule out the averaged equation of MODE_TONES with its second-order terms as a source of R. That equation was
