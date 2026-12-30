@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 840 result · 120 negative · 132 correction · 8 retraction · 70 superseded
+71 discovery · 841 result · 120 negative · 132 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1325"></a>F1325 | 2026-12-30 | Growth rates follow from infinite D too, with no fit. The critical exponent of solution 1 meets the solved points within 1.5e-13 from D 10 up, 1.2e-7 at D 4 to 5 and 7.7e-6 at 3.5 to 4; it fails below D 3.3. The two lowest rates of solutions 2 to 6 meet at D 19.229, 25.697, 32.262, 38.994 and 45.9. Solves at D 19.226, 19.232 and 25.702 confirm it; the fitted 19.235 and 25.707 were too high. | numerical evidence | gamma | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1324"></a>F1324 | 2026-12-30 | An existence proof of solution 1 below D 4 looks within reach. With measured constants the closing test of Hernanz's cone route is met at degree 87 (D 4), 95 (D 3.8), 122 (D 3.5) and 124 (D 3.46); with his rigorous bounds he needs 352 at D 4. The equations keep bounded operators for D from 3 to 4 (norm 1/(D - 3)). A route by Fourier and Chebyshev series does not in 24 GB. Nothing is proved yet. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1323"></a>F1323 | 2026-12-30 | The period of solution 7 follows from infinite D as well: with 43 orders, on which two truncations agree to 1e-7, the derived period meets all 58 solved points from D 9.3. The error estimate now covers both truncations, for every solution. With the five fractions of one alone, 7 of the 58 missed by up to 6 times: the sum magnifies the errors of the last coefficients at low D. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1322"></a>F1322 | 2026-12-30 | A light ring does not set the threshold of black-hole formation, but comes close: in the spacetime held still it first appears 7.3%, 0.5%, 0% and 20% below the critical strength (bump and shell at D 4, bump at D 5 and at D 3.4). Near the threshold light turns 1.88 pi, 2.07 pi and 1.49 pi at most at D 4 and 5. At D 3.4, below the end of the real rings, it turns about pi more per factor of 10. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
