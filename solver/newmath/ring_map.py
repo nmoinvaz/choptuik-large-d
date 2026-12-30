@@ -11,11 +11,22 @@
     ring_map.py bridge A.npz B.npz --guess=x,y [...]    the ring of A carried to B through mixtures of the two samples (same
                                                          window), in adaptive steps; only the ring of B is written
     ring_map.py rates RINGS.csv ... --waves=CSV,... --csv=CSV   solved wave rates against (D-2)/2 - (L Im(angle) + |Im w|/2)/T,
-                                                               L = l + (D-3)/2, 2 cos w = trace, T = Delta/2
+                                                               L = l + (D-3)/2, 2 cos w = trace, T = Delta/2, and the
+                                                               turning speeds (L Re(angle) + Re(w)/2)/T.  In solver/newmath:
+                                                               rates ring_map_complex.csv --csv=ring_map_rates.csv --waves=
+                                                               ring_waves_rates.csv,wave_lobes_rates.csv,wave_lobes_above.csv,
+                                                               wave_second_rates.csv,ring_waves_cause_rates.csv
     ring_map.py complex --raw=CLONE --rt=DIR --out=DIR   ring_map_complex.csv and ring_map_merge.csv: the ring at complex x
                                                           above the merger in both gauges, and the real pair just below it.
                                                           --rt holds the .rts states of solution 1
     ring_map.py low --raw=CLONE --extra=DIR --out=DIR   ring_map_low.csv: both real rings from D 3.2 down, two samplings each
+    ring_map.py above --rt=DIR --out=DIR               ring_map_above.csv: solutions 2 and 3 past their last real rings
+    ring_map.py pairs SAMPLE.npz ... --solution=K --csv=ring_map_pairs.csv   every closed ray of the states of one solution
+    ring_map.py beyond --raw=CLONE --out=DIR           ring_map_beyond.csv, ring_map_branch.csv, ring_map_point.csv: the ring
+                                                       on the rational continuation and the nearest singular point
+    ring_map.py bend --raw=CLONE --out=DIR             ring_map_bend.csv: the ring along time paths bent into complex tau
+    ring_map.py growth --raw=CLONE --out=DIR           ring_map_growth.csv: D where the ring's rate is zero, against the solved
+    ring_map.py check --raw=CLONE --out=DIR --waves=wave_lobes_rates.csv [--mutate=phase|neighbor|real]
 
 BG is a sample of `sample` (or of light_rays.py / light_rays_higher.py, X = 1).  --lo samples the window lo <= x <= X
 in plain x: at complex x a fit from the center converges slowly, a window around the path fast.  --terms cuts its series. x = r/(-t), y = x pi as in light_rays.py;
@@ -146,7 +157,10 @@ def cmd_rates():
                     continue
                 T = near(pD, pT, D) / 2; a, tr = near(Ds, turns, D), near(Ds, trace, D); w = np.arccos(tr / 2 + 0j); L = l + (D - 3) / 2
                 ring = (D - 2) / 2 - (L * 2 * np.pi * abs(a.imag) + abs(w.imag) / 2) / T
-                out.append(dict(D=f"{D:.6f}", l=l, solved=f"{solved:.6f}", ring=f"{ring.real:.6f}", ring_minus_solved=f"{ring.real - solved:.6f}", L_times_it=f"{L * (ring.real - solved):.4f}", waves=os.path.basename(f)))
+                per = 2 * np.pi / T; wrap = lambda u: abs(u - per * np.round(u / per))            # rates repeat modulo 2 pi i / T and come in conjugate pairs
+                im = wrap((L * 2 * np.pi * a.real + w.real / 2) / T); im_solved = float(r["im_folded"])
+                out.append(dict(D=f"{D:.6f}", l=l, solved=f"{solved:.6f}", ring=f"{ring.real:.6f}", ring_minus_solved=f"{ring.real - solved:.6f}", L_times_it=f"{L * (ring.real - solved):.4f}",
+                                im_solved=f"{im_solved:.6f}", im_ring=f"{im:.6f}", im_ring_minus_solved=f"{im - im_solved:.6f}", waves=os.path.basename(f)))
     out.sort(key=lambda r: (float(r["D"]), r["l"]))
     with open(KW["csv"], "w", newline="") as h:
         w = csv.DictWriter(h, list(out[0]), lineterminator="\n"); w.writeheader(); w.writerows(out)
