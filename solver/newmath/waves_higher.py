@@ -31,6 +31,9 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
 
+    waves_higher.py second SAMPLE.npz L --rates=RATES.csv [--out=CSV] [--kappa=6] [--degrees=96,128] [--nt=1600] [--mutate=speed]
+        wave_second.py's leading smooth mode on the same sample against ring_waves.py's, to 5e-3.  --mutate=speed (its x derivative times 1.02) must fail
+
 The CSV files and the commands that write them, from this folder (R = a folder of runs; the states of solutions 1 to 3 are raw inputs):
     waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
     waves_higher.py forecast --out=waves_higher_forecast.csv
@@ -661,7 +664,64 @@ def cmd_score():
     return 0
 
 
+BAR_SECOND = 5e-3      # |rate of wave_second.py - rate of ring_waves.py|, the bar wave_second.py's own comparison has
+
+
+class Sampled:
+    """a sample's a and c in the form wave_second.make_wave reads: table(x) (len(x), 4, nt) with rows 2 and 3 a and c, on nt equal steps of tau over half an echo"""
+
+    def __init__(self, path):
+        z = np.load(path)
+        F, om = z["F"], float(z["om"])
+        self.nq, self.nt = F.shape[1] - 1, F.shape[2] // 2
+        u = np.cos(np.pi * np.arange(self.nq + 1) / self.nq)
+        V = C.chebvander(u, self.nq)
+        self.coef = [np.linalg.solve(V, F[i][:, :self.nt]) for i in (2, 3)]
+        self.n, self.D, self.omega, self.T = float(z["n"]), float(z["D"]), om, np.pi / om
+        self.name = os.path.basename(path)[:-4]
+
+    def table(self, xs):
+        W = C.chebvander(1 - 2 * np.asarray(xs, float) ** 2, self.nq)
+        out = np.zeros((len(xs), 4, self.nt))
+        out[:, 2], out[:, 3] = W @ self.coef[0], W @ self.coef[1]
+        return out
+
+
+def cmd_second():
+    """the leading smooth mode of wave_second.py (Galerkin in x, its own projection and norms) on the same sample, against ring_waves.py's rank 1 of RATES.csv.
+    Its points are x = sinh(kappa y) / sinh kappa: kappa = 6 here (3.5 for solution 1), since the rings of solutions 2 and 3 sit at x of 0.005"""
+    import wave_second as W
+    W.KAPPA = float(KW.get("kappa", 6))
+    N1, N2 = (int(v) for v in KW.get("degrees", "96,128").split(","))
+    nt = int(KW.get("nt", 1600))
+    W.degrees = lambda l: (N1, N2)
+    bg, l = Sampled(ARGS[1]), int(ARGS[2])
+    D = round(float(os.path.basename(ARGS[1]).split("_D")[1].removesuffix(".npz")), 8)
+    other = [r for r in csv.DictReader(open(KW["rates"])) if r["rank"] == "1" and int(r["solution"]) == int(bg.name[1]) and int(r["l"]) == l and abs(float(r["D"]) - D) < 1e-6]
+    speed = 1.02 if MUT == "speed" else 1.0
+    got = W.modes_of(lambda N: W.make_wave(bg, l, N, speed=speed), l, nt, 2)
+    if not got or not other:
+        say("FAIL %s l %d: %s" % (bg.name, l, "no smooth mode found at both degrees" if other else "no rate of ring_waves.py at this D and l"))
+        return 1
+    re, im, _, tail, above, finer = got[0]
+    half = W.partner((re, im), W.smooth_modes(W.make_wave(bg, l, N1, speed=speed), 2 * nt))[0][0]
+    theirs = complex(float(other[0]["re"]), float(other[0]["im_folded"]))
+    diff = abs(complex(re, im) - theirs)
+    ok = diff <= BAR_SECOND
+    say("%s %s l %d: %+.6f %.6fi (degree %d: %+.6f, half step: %+.6f), ring_waves %+.6f %.6fi, difference %.1e (bar %.0e)"
+        % ("ok  " if ok else "FAIL", bg.name, l, re, im, N2, finer, half, theirs.real, theirs.imag, diff, BAR_SECOND))
+    if "out" in KW:
+        new = not os.path.exists(KW["out"])
+        with open(KW["out"], "a", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            if new:
+                w.writerow(["solution", "D", "l", "re", "im_folded", "re_finer", "re_half_step", "re_ring_waves", "im_ring_waves", "difference", "within_0.005", "kappa", "N", "N_finer", "nt", "tail", "mutate"])
+            w.writerow([bg.name[1], "%.8g" % D, l, "%.6f" % re, "%.6f" % im, "%.6f" % finer, "%.6f" % half, "%.6f" % theirs.real, "%.6f" % theirs.imag,
+                        "%.2e" % diff, "yes" if ok else "no", "%g" % W.KAPPA, N1, N2, nt, "%.1e" % tail, MUT or ""])
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second}.get(ARGS[0], lambda: sys.exit(__doc__))())
