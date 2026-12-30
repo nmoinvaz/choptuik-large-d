@@ -1,0 +1,11 @@
+D,kind,state_A,most_turning_over_pi_A,state_B,most_turning_over_pi_B,gap_B_vs_A_percent,random_starts_max_over_pi,half_echoes
+3.4,lower bound,lift1231_D3.4000_M192_nq400,14.3958,,nan,+nan,25.1830,12
+3.425,lower bound,lowDmac15_D3.4250_M160_nq240,13.9479,lowDmac15_D3.4250_M160_nq400,13.9509,+0.0215,24.5339,12
+3.475,bound,lowDmac15_D3.4750_M160_nq240,11.5242,lowDmac15_D3.4750_M160_nq400,11.5242,+0.0000,10.1564,12
+3.5,bound,lift1231_D3.5000_M192_nq240,8.2322,lowDmac15_D3.5000_M160_nq400,8.2322,+0.0000,7.5368,12
+3.55,bound,lowDhm_D3.5500_M96_nq240,6.1231,lowDmac15_D3.5500_M160_nq400,6.1231,+0.0000,5.9117,12
+3.6,bound,lowDhm_D3.6000_M96_nq240,5.1463,lowDvh_D3.6000_M128_nq400,5.1463,+0.0000,4.9645,12
+3.7,bound,highm15_D3.7000_M192_nq240,4.0812,highm15_D3.7000_M256_nq320,4.0812,+0.0000,4.0095,12
+3.8,bound,lift1231_D3.8000_M160_nq240,3.4626,lift1231_D3.8000_M160_nq320,3.4626,+0.0000,3.3398,12
+4,bound,d4hm_D4.0000_M96_nq160,2.7398,d4hm15_D4.0000_M192_nq240,2.7398,+0.0000,2.6879,12
+5,bound,lift1231_D5.0000_M96_nq160,1.5974,lift1231_D5.0000_M128_nq240,1.5974,+0.0000,1.5574,12

@@ -11,6 +11,9 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         around the largest (`light_rays_check.py turns`), and `--rand` random starts at x 0.01 to 0.995 in any direction and phase.
         Units pi; a straight line is 1.  Below D 3.4627 the rings keep a ray in: the value is then a lower bound (LOWER, exit 0).
         A state that is in light_rays_turns.csv must match 2 x its level_7 to 5e-3 (that table searched 121 aims in the first level; --naim=121 reproduces it) (FAIL otherwise).
+    turns_collapse.py echotable DIR [--out=turns_collapse_echo.csv] [--mutate=shift]
+        merges the echo_*.csv of DIR (the files A_<D>: first sampling, B_<D>: second) into one row per D; the two must agree to 1 %
+        where the value is a bound.  --mutate=shift moves the second sampling by 2 % and must exit 1
     turns_collapse.py flat [--mutate=twice]     control: in flat space no ray turns by more than pi; exit 1 when one does.  `echo` runs it first.
         --mutate=twice adds every step's angle twice (a ray counted twice) and must exit 1
 """
@@ -24,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUT = KW.get("mutate")
-assert MUT in (None, "twice"), MUT
+assert MUT in (None, "twice", "shift"), MUT
 
 _argv = sys.argv
 sys.argv = sys.argv[:1]
@@ -130,8 +133,40 @@ def cmd_flat():
     return bad
 
 
+def cmd_echotable():
+    import glob
+    d = ARGS[1]
+    got = {}
+    for f in sorted(glob.glob(os.path.join(d, "echo_*.csv"))):
+        tag = os.path.basename(f)[5:-4]
+        with open(f) as h:
+            for r in csv.DictReader(h):
+                got[tag] = r
+    rows, bad = [], False
+    for D in sorted({float(r["D"]) for r in got.values()}):
+        ds = f"{D:g}"
+        a, b = got.get(f"A_{ds}"), got.get(f"B_{ds}")
+        va = float(a["level_7"]) if a else float("nan")
+        vb = float(b["level_7"]) * (1.02 if MUT == "shift" else 1) if b else float("nan")
+        kind = (a or b)["kind"]
+        gap = 100 * (vb - va) / va if a and b else float("nan")
+        flag = kind == "bound" and a and b and abs(gap) > 1
+        bad |= bool(flag)
+        rnd = max(float(r["random_starts"]) for r in (a, b) if r)
+        print(f"{'FAIL' if flag else 'ok  '} D {ds}: {kind} {va:.4f} pi ({a['state'] if a else '-'}), {vb:.4f} pi ({b['state'] if b else '-'}), gap {gap:+.3f} %")
+        rows.append([ds, kind, a["state"] if a else "", f"{va:.4f}", b["state"] if b else "", f"{vb:.4f}", f"{gap:+.4f}", f"{rnd:.4f}",
+                     a["halves"] if a else ""])
+    if "out" in KW and not MUT:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            w.writerow(["D", "kind", "state_A", "most_turning_over_pi_A", "state_B", "most_turning_over_pi_B", "gap_B_vs_A_percent",
+                        "random_starts_max_over_pi", "half_echoes"])
+            w.writerows(rows)
+    return bad
+
+
 if __name__ == "__main__":
-    cmds = {"echo": cmd_echo, "flat": cmd_flat}
+    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     sys.exit(1 if cmds[ARGS[0]]() else 0)
