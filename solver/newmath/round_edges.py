@@ -13,18 +13,22 @@ cone_match's form, the _k tables the second one.
     python3 round_edges.py first --from=scalar_waves_rates.csv --cross=scalar_waves_cross.csv
                   # round_edges_first.csv and round_edges_first_zeros.csv: the first program's rates and zeros, from the
                   # tables of scalar_waves.py on branch wip/i1335-scalarw
+    python3 round_edges.py first --blind --from='DIR/l*_D*.csv'     # round_edges_blind_first.csv, from the runs
+                  # scalar_waves.py rates SAMPLES L --checks=0 --refine=0 (--dxi=0.01 at L = 10) at L = 5, D 3.55, and
+                  # L = 10, D 3.5
     python3 round_edges.py first --holes --from='DIR/l*_D*.csv'     # round_edges_holes_first.csv, from the runs
                   # scalar_waves.py rates BG L --csv=DIR/lL_DD.csv (--refine=0 for D >= 5.5), L = 3, 4, on the samples
                   # light_rays.py sample STATE --Nq=160 --refine=20 of the lifted states, D = 4.25 to 6
     python3 round_edges.py run SET --states=DIR,DIR [--procs=6] [--only=L,L] [--resume] [--form=k]
                   # SET: two, edge, blind, vary, holes, forms
-    python3 round_edges.py edges              # round_edges.csv and round_edges_summary.csv, the D where Re lambda is 0
+    python3 round_edges.py edges              # round_edges.csv, round_edges_summary.csv (the D where Re lambda is 0)
+                  # and round_edges_cross.csv (both programs where they share a D)
     python3 round_edges.py bg STATE.npz...    # round_edges_bg.csv: the smallest c - x and the zeros of the divisor
-    python3 round_edges.py check [--mutate=coupling|cone|start]     # controls; exit 1 with a FAIL line
+    python3 round_edges.py check [--mutate=coupling|cone|start|form] [--procs=3]     # controls; exit 1 with a FAIL line
 
 The tables: round_edges_two.csv (run two), round_edges_edge.csv (run edge), round_edges_blind.csv (run blind),
 round_edges_vary.csv (run vary), round_edges_holes.csv (run holes), round_edges_forms.csv (run forms: l = 1, 2 at
-D 3.7 in three center forms); with --form=k round_edges_two_k.csv, round_edges_edge_k.csv, round_edges_blind_k.csv and
+D 3.7 in three center forms, l = 4 at D 3.55 with the graded and the fixed step); with --form=k round_edges_two_k.csv, round_edges_edge_k.csv, round_edges_blind_k.csv and
 round_edges_holes_k.csv.  --states lists the folders of the states of
 solution 1; hp/data/lowD_states is searched too.  Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy, and
 for `edges` the multidouble package of requirements-dd.txt."""
@@ -334,6 +338,7 @@ TABLES_K = {"two": "round_edges_two_k.csv", "edge": "round_edges_edge_k.csv", "b
 FORMS = {"k": Regular, "c": Stepped, "fixed": Problem}      # fixed: cone_match as it is, with its own step and solve
 FIRST, FIRST_EDGES = "round_edges_first.csv", "round_edges_first_zeros.csv"
 EDGES, SUMMARY, HOLES_FIRST = "round_edges.csv", "round_edges_summary.csv", "round_edges_holes_first.csv"
+BLIND_FIRST, CROSS = "round_edges_blind_first.csv", "round_edges_cross.csv"
 OFFSETS = (0.03 + 0j, -0.03 + 0j, 0.03j)
 HEAD = "set,D,l,M,form,cfl,settings,state,start,start_re,start_im,J,re,im,folded,sigma,next,res,cviol,steps,ok"
 
@@ -377,7 +382,7 @@ def first_rates(sources, name):
     for source in sources:
         with open(source, newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
-                holes = name == HOLES_FIRST
+                holes = name != FIRST
                 kept = max(float(r["M_t"]), float(r["M_r"])) < 5e-2 if holes else r["physical"] == "1"
                 if not kept or float(r["residual"]) >= 1e-4 or r["mutate"]:
                     continue
@@ -483,6 +488,12 @@ def jobs_of(name):
             for form in FORMS:
                 jobs.append(dict(D=3.70, l=l, M=80, start=f"{form}{l}", form=form, chain=[J],
                                  value=1 + 0j if l == 1 else guess(2, 3.70)))
+        for J in (20, 24):                                                      # lower D: the graded and the fixed step
+            for form in ("c", "fixed"):
+                jobs.append(dict(D=3.55, l=4, M=96, start=f"{form}4j{J}", form=form, chain=[J], value=guess(4, 3.55)))
+        for key, more in (("fixed4j20h2", dict(form="fixed", change=dict(h=2e-3))),    # where each step size goes
+                          ("fixed4j20h1", dict(form="fixed", change=dict(h=1e-3))), ("c4j20cfl4", dict(form="c", cfl=0.25))):
+            jobs.append(dict(D=3.55, l=4, M=96, start=key, chain=[20], value=guess(4, 3.55), **more))
     if name == "vary":
         for key, change in VARY.items():
             change = dict(change)
@@ -524,10 +535,10 @@ def chain(job, bg, value, Js, light=False):
     return solve_chain(bg, job["l"], value, Js, form=form, light=light or job.get("light", False), **extra)
 
 
-def point(job, path, g, rows):
+def point(job, path, g, rows, bg=None):
     """one (D, l, M): a solve from g, three from 0.03 away from its rate, on to the other J from the first of them.
     Adds the rows and returns the rate at the last J"""
-    bg = Bg(path)
+    bg = bg or Bg(path)
     found = chain(job, bg, g, job["chain"][:1], light=True)
     rows += [rate_row(job, path, "guess", g, r) for r in found]
     lam = complex(found[-1]["re"], found[-1]["im"])
@@ -554,8 +565,9 @@ def run_job(job):
             seen = list(job["seed"])
             for D, path in job["walk"]:
                 want = predicted(seen, D)
-                om = omega(D)
-                z = point(dict(job, D=D, M=job["M_of"].get(D, job["M"])), path, complex(want.real, fold(want.imag, om)), rows)
+                bg = Bg(path)
+                om = bg.om                                              # the state's own: omega(D) holds near 3.55 only
+                z = point(dict(job, D=D, M=job["M_of"].get(D, job["M"])), path, complex(want.real, fold(want.imag, om)), rows, bg)
                 seen.append((D, nearest(z, want.imag, om)))
                 print(f"  l {job['l']} D {D:g}: {z.real:+.6f} {z.imag:+.6f}i, unfolded {seen[-1][1].imag:.3f}", flush=True)
         else:
@@ -607,7 +619,7 @@ def starts(table):
     for r in read_csv(table):
         if r["start"] in ("0", "1", "2", "last") and r["ok"] == "1" and r["J"]:
             key = (int(r["l"]), float(r["D"]), int(r["M"]))
-            out.setdefault(key, {}).setdefault(int(r["J"]), []).append(complex(float(r["re"]), float(r["im"])))
+            out.setdefault(key, {}).setdefault(int(r["J"]), []).append(complex(float(r["re"]), float(r["folded"])))
     return out
 
 
@@ -669,6 +681,30 @@ def gather(tables):
     return rows, got, split, res
 
 
+def side_by_side():
+    """round_edges_cross.csv: both programs' rates at every (l, D) both solved, the second's at its largest M and J"""
+    second = {}
+    for name in ("two", "edge", "blind", "holes"):
+        if os.path.exists(os.path.join(HERE, TABLES[name])):
+            for (l, D, M), byJ in values(TABLES[name]).items():
+                J = max(byJ)
+                if (l, D) not in second or (M, J) > second[(l, D)][:2]:
+                    second[(l, D)] = (M, J, byJ[J])
+    rows = {}
+    for table in (FIRST, HOLES_FIRST, BLIND_FIRST):
+        if os.path.exists(os.path.join(HERE, table)):
+            for r in read_csv(table):
+                key = (int(r["l"]), float(r["D"]))
+                if key in second and key not in rows:
+                    M, J, z = second[key]
+                    f = complex(float(r["re"]), float(r["im"]))
+                    worst = max(float(r["M_t"]), float(r["M_r"]))
+                    rows[key] = (f"{key[0]},{key[1]:g},{z.real:.6f},{z.imag:.6f},{M},{J},{f.real:.6f},{f.imag:.6f},"
+                                 f"{worst:.1e},{abs(z - f):.1e}")
+    write_csv(os.path.join(HERE, CROSS), "l,D,re,im,M,J,first_re,first_im,first_constraint,difference",
+              [rows[k] for k in sorted(rows)])
+
+
 def edges():
     """round_edges.csv: every rule at every M, J and center form.  round_edges_summary.csv: per l the D at the largest
     M and J (the cubic), how far it moves with the rule, with M (the line through the same two points), with J and with
@@ -696,6 +732,7 @@ def edges():
                        f"{other_res.get(l, float('nan')):.1e},{M},{J},{first.get(l, '')},{split.get(l, 0)}")
     head = "l,D,by_rule,by_M,by_J,by_form,res,res_other_form,M,J,first_program,split"
     write_csv(os.path.join(HERE, SUMMARY), head, summary)
+    side_by_side()
     print("\n".join([head] + summary))
     return 0 if summary else 1
 
@@ -753,7 +790,9 @@ def counted(pool, start, form="c", mutate=None):
     return ok, zs[0], text, max(r for _, _, _, r in out)
 
 
-def check(mutate):
+def check(mutate, procs=3):
+    """--mutate=coupling|cone break the equations or the cone's start, start begins where no rate is known, and form takes
+    the second center form, whose equations not imposed are above the bar"""
     from multiprocessing import get_context
     first = next(complex(float(r["re"]), float(r["im"])) for r in read_csv(FIRST) if (float(r["D"]), int(r["l"])) == (3.7, 2))
     fails = []
@@ -763,12 +802,13 @@ def check(mutate):
         if not ok:
             fails.append(label)
 
-    with get_context("spawn").Pool(3) as pool:
+    with get_context("spawn").Pool(procs) as pool:
         start = NO_RATE if mutate == "start" else first
-        ok, z, text, res = counted(pool, start, mutate=mutate if mutate in ("coupling", "cone") else None)
+        ok, z, text, res = counted(pool, start, form="k" if mutate == "form" else "c",
+                                   mutate=mutate if mutate in ("coupling", "cone") else None)
         ck("D 3.7 l 2: a rate counts at the start, from three starts", ok, f"start {start.real:+.6f} {start.imag:+.6f}i -> {text}")
         ck("and it is the first program's rate to 5e-4", ok and abs(z - first) < 5e-4, f"difference {abs(z - first):.1e}")
-        ck("and the equations not imposed hold to cone_match's bar, 1e-2", ok and res < 1e-2, f"largest residual {res:.1e}")
+        ck("and the equations not imposed hold to cone_match's bar, 1e-2", res < 1e-2, f"largest residual {res:.1e}")
         if not mutate:
             ok2, z2, _, res2 = counted(pool, first, form="k")
             ck("the second center form gives the same rate to 2e-5", ok2 and abs(z2 - z) < 2e-5,
@@ -802,7 +842,7 @@ if __name__ == "__main__":
     if args and args[0] == "first":
         if "cross" in kw:
             first_edges(kw["cross"])
-        sys.exit(first_rates(glob.glob(kw["from"]), HOLES_FIRST if "holes" in kw else FIRST))
+        sys.exit(first_rates(glob.glob(kw["from"]), HOLES_FIRST if "holes" in kw else BLIND_FIRST if "blind" in kw else FIRST))
     if args and args[0] == "run":
         dirs = [d for d in kw.get("states", "").split(",") if d] + [LOW]
         only = [int(v) for v in kw["only"].split(",")] if "only" in kw else None
@@ -812,5 +852,5 @@ if __name__ == "__main__":
     if args and args[0] == "bg":
         sys.exit(backgrounds(args[1:]))
     if args and args[0] == "check":
-        sys.exit(check(kw.get("mutate")))
+        sys.exit(check(kw.get("mutate"), int(kw.get("procs", 3))))
     sys.exit(__doc__)

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="582" viewBox="0 0 1000 582" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="582" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">More lobes start to grow only at lower D, closer to where the closed light ray ends</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Solution 1. Below its D a shape with l lobes grows. Left: D against l. Right: the distance to the ray's end at 3.4627, beside the ends of test-field waves (both scales logarithmic).</text>
+<line x1="108.0" y1="112.0" x2="108.0" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="108.0" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="184.0" y1="112.0" x2="184.0" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="184.0" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="260.0" y1="112.0" x2="260.0" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="260.0" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="336.0" y1="112.0" x2="336.0" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="336.0" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="412.0" y1="112.0" x2="412.0" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="412.0" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="70.0" y1="492.0" x2="450.0" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="496.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="70.0" y1="365.3" x2="450.0" y2="365.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="369.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="70.0" y1="238.7" x2="450.0" y2="238.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="242.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="70.0" y1="112.0" x2="450.0" y2="112.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="116.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4.0</text>
+<line x1="70.0" y1="492.0" x2="450.0" y2="492.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="112.0" x2="70.0" y2="492.0" stroke="#52514e" stroke-width="1"/>
+<text x="260.0" y="526.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">l, the number of lobes</text>
+<text x="32.9" y="302.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.9 302.0)">D where the shape starts to grow</text>
+<line x1="70.0" y1="452.3" x2="450.0" y2="452.3" stroke="#52514e" stroke-width="1.2"/>
+<text x="446.2" y="467.3" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">light ring's end, 3.4627</text>
+<g><rect x="92.5" y="123.6" width="11.0" height="11.0" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>first program, l 2: D 3.973</title></g>
+<g><rect x="130.5" y="313.6" width="11.0" height="11.0" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>first program, l 3: D 3.673</title></g>
+<g><rect x="168.5" y="357.3" width="11.0" height="11.0" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>first program, l 4: D 3.604</title></g>
+<g><rect x="244.5" y="388.3" width="11.0" height="11.0" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>first program, l 6: D 3.555</title></g>
+<g><rect x="320.5" y="401.0" width="11.0" height="11.0" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>first program, l 8: D 3.535</title></g>
+<g><circle cx="108.0" cy="129.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 2: D 3.9729</title></g>
+<g><circle cx="146.0" cy="318.8" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 3: D 3.6734</title></g>
+<g><circle cx="184.0" cy="363.0" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 4: D 3.6037</title></g>
+<g><circle cx="222.0" cy="382.6" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 5: D 3.5727</title></g>
+<g><circle cx="260.0" cy="393.8" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 6: D 3.5550</title></g>
+<g><circle cx="336.0" cy="406.4" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program, l 8: D 3.5352</title></g>
+<g><polygon points="231.8,375.9 236.2,375.9 236.2,380.2 240.5,380.2 240.5,384.6 236.2,384.6 236.2,388.9 231.8,388.9 231.8,384.6 227.5,384.6 227.5,380.2 231.8,380.2" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>forecast before solving, l 5: D 3.573</title></g>
+<g><polygon points="421.8,407.0 426.2,407.0 426.2,411.3 430.5,411.3 430.5,415.7 426.2,415.7 426.2,420.0 421.8,420.0 421.8,415.7 417.5,415.7 417.5,411.3 421.8,411.3" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>forecast before solving, l 10: D 3.524</title></g>
+<text x="116.0" y="120.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.973</text>
+<text x="154.0" y="309.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.673</text>
+<text x="192.0" y="354.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.604</text>
+<text x="230.0" y="373.6" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.573</text>
+<text x="268.0" y="384.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.555</text>
+<text x="344.0" y="397.4" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.535</text>
+<g><circle cx="229.6" cy="137.3" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>second program (light-cone solve)</title></g>
+<text x="240.6" y="141.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">second program (light-cone solve)</text>
+<g><rect x="224.1" y="149.8" width="11.0" height="11.0" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>first program (time stepping)</title></g>
+<text x="240.6" y="159.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">first program (time stepping)</text>
+<g><polygon points="227.4,166.8 231.8,166.8 231.8,171.1 236.1,171.1 236.1,175.5 231.8,175.5 231.8,179.8 227.4,179.8 227.4,175.5 223.1,175.5 223.1,171.1 227.4,171.1" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>forecast written before solving</title></g>
+<text x="240.6" y="177.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">forecast written before solving</text>
+<line x1="579.5" y1="112.0" x2="579.5" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="579.5" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="661.3" y1="112.0" x2="661.3" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="661.3" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="723.2" y1="112.0" x2="723.2" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="723.2" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="785.1" y1="112.0" x2="785.1" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="785.1" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="866.9" y1="112.0" x2="866.9" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="866.9" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="928.8" y1="112.0" x2="928.8" y2="492.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="928.8" y="507.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="565.0" y1="473.6" x2="965.0" y2="473.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="477.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="565.0" y1="416.4" x2="965.0" y2="416.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="420.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="565.0" y1="340.8" x2="965.0" y2="340.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="344.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="565.0" y1="283.6" x2="965.0" y2="283.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="287.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="565.0" y1="226.4" x2="965.0" y2="226.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="230.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="565.0" y1="150.8" x2="965.0" y2="150.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="559.0" y="154.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="565.0" y1="492.0" x2="965.0" y2="492.0" stroke="#52514e" stroke-width="1"/>
+<line x1="565.0" y1="112.0" x2="565.0" y2="492.0" stroke="#52514e" stroke-width="1"/>
+<text x="765.0" y="526.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">l (log scale)</text>
+<text x="521.5" y="302.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 521.5 302.0)">D − 3.4627 (log scale)</text>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="703.3,327.9 765.2,355.8 827.1,386.3 889.0,418.3 950.8,451.4"/>
+<g><polygon points="703.3,321.4 709.8,327.9 703.3,334.4 696.8,327.9" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>test-field wave, l 8: D − 3.4627 = 0.0585</title></g>
+<g><polygon points="765.2,349.3 771.7,355.8 765.2,362.3 758.7,355.8" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>test-field wave, l 16: D − 3.4627 = 0.0417</title></g>
+<g><polygon points="827.1,379.8 833.6,386.3 827.1,392.8 820.6,386.3" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>test-field wave, l 32: D − 3.4627 = 0.0288</title></g>
+<g><polygon points="889.0,411.8 895.5,418.3 889.0,424.8 882.5,418.3" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>test-field wave, l 64: D − 3.4627 = 0.0195</title></g>
+<g><polygon points="950.8,444.9 957.3,451.4 950.8,457.9 944.3,451.4" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>test-field wave, l 128: D − 3.4627 = 0.0131</title></g>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="579.5,149.1 615.7,222.1 641.4,255.2 661.3,275.7 677.6,290.2 703.3,310.1"/>
+<g><circle cx="579.5" cy="149.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 2: D − 3.4627 = 0.5102</title></g>
+<g><circle cx="615.7" cy="222.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 3: D − 3.4627 = 0.2108</title></g>
+<g><circle cx="641.4" cy="255.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 4: D − 3.4627 = 0.1411</title></g>
+<g><circle cx="661.3" cy="275.7" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 5: D − 3.4627 = 0.1100</title></g>
+<g><circle cx="677.6" cy="290.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 6: D − 3.4627 = 0.0923</title></g>
+<g><circle cx="703.3" cy="310.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>shape, l 8: D − 3.4627 = 0.0726</title></g>
+<text x="602.9" y="165.2" font-size="12" fill="#2a78d6" text-anchor="start" font-weight="normal">shapes (metric and field)</text>
+<text x="753.3" y="297.0" font-size="12" fill="#eb6834" text-anchor="start" font-weight="normal">ends of test-field waves</text>
+<text x="16.0" y="570.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/round_edges_summary.csv  ·  round_edges_first_zeros.csv  ·  ring_end_waves_ends.csv</text>
+<text x="16.0" y="554.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="554.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="570" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

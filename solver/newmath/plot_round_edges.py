@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """plot_round_edges.py [--check]: solver/newmath/round_edges.svg, the D where the l-lobed shape of solution 1 starts to
 grow, against l, beside the light ring's end (round_edges_summary.csv, round_edges_first_zeros.csv,
-ring_end_waves_ends.csv; notes/OUT_OF_ROUND_EDGES.md).  Prints the plotted numbers.  --check compares the file with the
-one this would write."""
+ring_end_waves_ends.csv; notes/OUT_OF_ROUND_EDGES.md).  Also round_edges_list.csv: for the shapes and for the ends of
+the test-field waves, the power of D - 3.4627 between neighbouring l, and the limit, factor and power of D = limit +
+A / l^p through three neighbouring l.  The waves' limit is known (the ray's end), which tests that fit.  --check compares
+both files with the ones this would write."""
 import csv
 import math
 import os
@@ -21,6 +23,46 @@ def read(name):
         return list(csv.DictReader(h))
 
 
+def through(pts):
+    """(limit, p) of D = limit + A / l^p through three (l, D), or (nan, nan) if no p between 0.02 and 20 does"""
+    (a, Da), (b, Db), (c, Dc) = pts
+    f = lambda p: (a ** -p - b ** -p) / (b ** -p - c ** -p) - (Da - Db) / (Db - Dc)
+    lo, hi = 0.02, 20.0
+    if f(lo) * f(hi) > 0:
+        return float("nan"), float("nan")
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if f(lo) * f(mid) > 0 else (lo, mid)
+    A = (Da - Db) / (a ** -lo - b ** -lo)
+    return Dc - A * c ** -lo, lo
+
+
+def table(families):
+    rows = ["family,l,D,D_minus_end,power_from_previous,fit_limit,fit_power"]
+    for name, data in families:
+        ls = sorted(data)
+        for i, l in enumerate(ls):
+            power = "" if not i else f"{math.log((data[ls[i - 1]] - DEND) / (data[l] - DEND)) / math.log(l / ls[i - 1]):.3f}"
+            limit = p = ""
+            if i >= 2:
+                z, q = through([(v, data[v]) for v in ls[i - 2:i + 1]])
+                limit, p = f"{z:.4f}", f"{q:.3f}"
+            rows.append(f"{name},{l},{data[l]:.5f},{data[l] - DEND:.5f},{power},{limit},{p}")
+    return "\n".join(rows) + "\n"
+
+
+def emit(name, text):
+    out = os.path.join(HERE, name)
+    if "--check" in sys.argv:
+        with open(out, encoding="utf-8") as f:
+            same = f.read() == text
+        print(name, "is current" if same else "DIFFERS")
+        return 0 if same else 1
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return 0
+
+
 def main():
     second = {int(r["l"]): float(r["D"]) for r in read("round_edges_summary.csv")}
     first = {int(r["l"]): float(r["D"]) for r in read("round_edges_first_zeros.csv")}
@@ -36,7 +78,7 @@ def main():
     svg.line(X(1), Y(DEND), X(11), Y(DEND), G.INK_SOFT, 1.2)
     svg.text(X(10.9), Y(DEND) + 15, "light ring's end, 3.4627", size=11, fill=G.INK, anchor="end")
     for l, D in sorted(first.items()):
-        G.marker(svg, "square", X(l), Y(D), col1, f"first program, l {l}: D {D:.3f}")
+        G.marker(svg, "square", X(l) - 10, Y(D), col1, f"first program, l {l}: D {D:.3f}")
     for l, D in sorted(second.items()):
         G.marker(svg, "circle", X(l), Y(D), col2, f"second program, l {l}: D {D:.4f}")
     for l, D in FORECAST.items():
@@ -56,25 +98,11 @@ def main():
             G.marker(svg, shape, X2(l), Y2(D - DEND), col, f"{name}, l {l}: D − 3.4627 = {D - DEND:.4f}")
     svg.text(X2(2.6), Y2(0.42), "shapes (metric and field)", size=12, fill=col2)
     svg.text(X2(14), Y2(0.085), "ends of test-field waves", size=12, fill=colw)
-    print("l, D second, D first, D forecast")
-    for l in sorted(set(second) | set(first)):
-        print(l, f"{second[l]:.5f}" if l in second else "-", first.get(l, "-"), FORECAST.get(l, "-"))
-    print("l, l', power of D - 3.4627 between them (shapes; waves)")
-    for data in (second, waves):
-        ls = sorted(data)
-        for a, b in zip(ls, ls[1:]):
-            print(a, b, f"{math.log((data[a] - DEND) / (data[b] - DEND)) / math.log(b / a):.3f}")
+    listed = table((("shape", second), ("wave", waves)))
+    print(listed, end="")
     h = G.footnote(svg, ["solver/newmath/round_edges_summary.csv", "round_edges_first_zeros.csv", "ring_end_waves_ends.csv"], None,
                    ["numerical evidence"], top + height + 46, "https://github.com/nmoinvaz/choptuik-large-d")
-    text, out = svg.finish(h), os.path.join(HERE, "round_edges.svg")
-    if "--check" in sys.argv:
-        with open(out, encoding="utf-8") as f:
-            same = f.read() == text
-        print("round_edges.svg", "is current" if same else "DIFFERS")
-        return 0 if same else 1
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    return 0
+    return emit("round_edges.svg", svg.finish(h)) | emit("round_edges_list.csv", listed)
 
 
 if __name__ == "__main__":
