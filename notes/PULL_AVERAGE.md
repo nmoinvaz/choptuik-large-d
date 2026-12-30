@@ -216,5 +216,6 @@ were not run.
 | `pull_average.svg` | `python3 solver/newmath/plot_pull_average.py` |
 
 Checks, each exit 1 under its mutation: `check STATE` (`--mutate=x1`), `terms` (`--mutate=maskres`), `bar`
-(`--mutate=all`), `closed` (`--mutate=dot2`), `plot_pull_average.py --check` (`--mutate=data`). The states and run
+(`--mutate=all`), `plot_pull_average.py --check` (`--mutate=data`). `closed --mutate=dot2` is not a check: it exits 0
+and writes no CSV. The states and run
 logs are in the raw folder `I1326-avgpull-dh370` of choptuik-large-d-raw2.
