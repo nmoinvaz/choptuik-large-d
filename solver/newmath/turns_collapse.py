@@ -38,8 +38,9 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         collapse (largest over the runs within the width of the bracket of p*; of any ray, and of the rays of the echoing part), the closeness at
         which the echoing-part level is within 2 % of its final value, the level of step 1 and the collapse's share of it, and whether the two agree
         within 5 % (bar).  The decades the cone-start ray needs come from the halves table.  turns_collapse_matched.csv (the `matched` table at 96 phases) gives the level
-        of the collapse's own start set and the range of its group sets; the collapse's echoing level is marked when it lies in that range (5 % slack).  The closeness at which the echoing level should stop climbing is the decades of the matched half echoes (H/2 echoes of 1/(gamma ln 10) Delta each),
-        and again with the fall of the feature scale by e^2 that the echoing part needs first (2/(gamma ln 10) more).  The rule is first run on planted levels (3 % off must agree, 10 % off
+        of the collapse's own start set and the range of its group sets; the collapse's echoing level is marked when it lies in that range (5 % slack).  The closeness at which the echoing level should stop climbing is predicted from the matched half echoes H that reach the
+        level: H/2 echoes of 1/(gamma ln 10) Delta decades each, and again with the fall of the feature scale by e^2 that the echoing
+        part needs first (2/(gamma ln 10) more decades).  The rule is first run on planted levels (3 % off must agree, 10 % off
         must not); --mutate=shift sets the bar to 0 and must exit 1
     turns_collapse.py replaysum CSV [--out=turns_collapse_replay_summary.csv] [--mutate=shift]
         reads a replay table and prints the correlation of the replayed turning with the collapse's own, the median of their ratio and how many
