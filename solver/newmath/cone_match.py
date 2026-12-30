@@ -119,6 +119,8 @@ def coefficients(translation_gauge, mutate=None):
 
 
 class Problem:
+    cut = -1.0                     # the exponents at the centre above this are the regular ones, near zero
+
     def __init__(p, bg, l, J=12, mutate=None, xm=0.55, us=0.15, rho=0.24, ku=28, ncirc=72, h=4e-3, x0=2e-4, every=5):
         p.bg, p.l, p.J, p.mutate = bg, l, J, mutate
         n = bg.n
@@ -348,7 +350,7 @@ class Problem:
         coupling among them, so this is not the plain kernel; the count of exponents stays exact"""
         from scipy.linalg import schur
         B = p.centre_matrix(p.x0, lam)
-        T, Q, count = schur(B, output="complex", sort=lambda v: v.real > -1.0)
+        T, Q, count = schur(B, output="complex", sort=lambda v: v.real > p.cut)
         assert count == p.nE + p.nO, ("regular exponents at the centre", count, p.nE + p.nO)
         Q = Q[:, :count]
         if "W" not in fixed:                                     # fixed once, so the basis is analytic in lambda

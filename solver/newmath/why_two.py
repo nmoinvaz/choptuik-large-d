@@ -7,6 +7,8 @@ equation gives H0 = H2 + (q - 1) K, q = D - 3.  At l = 1 that equation is absent
 condition: g = 0 continues the l > 1 system, g = 1 holds the shift of the center, with rate +1.
 
     python3 why_two.py lobes --in=DIR --d5=DIR [--procs=4]   # why_two_lobes.csv, why_two_zero.csv: rates against real l
+    python3 why_two.py dpath --d5=DIR                        # why_two_dpath.csv: the l = 2 rate followed from D 4 to 5
+    python3 why_two.py branches --in=DIR --d5=DIR            # why_two_branches.csv, why_two_at_one.csv: real on the axis
     python3 why_two.py ends --in=DIR --d5=DIR [--procs=4]    # why_two_ends.csv: the l = 1 limit in the gauge g
     python3 why_two.py accuracy --in=DIR --d5=DIR            # why_two_accuracy.csv: more harmonics, residuals
     python3 why_two.py split --in=DIR [--mutate=split]       # why_two_split.csv: d lambda / dD at D 3.97 by part
@@ -77,9 +79,13 @@ class Why(Problem):
     n_ang in L = l (l + n - 1), n_fib in the other explicit n of the equations, the background's in bg.
     gauge: g above, used only at l = 1.  couple: factors on the coupling terms, keys "H1", "H2", "K" (that metric field
     in the field equation), "value", "deriv" (undifferentiated or differentiated metric there), "W" (all of it), "E1",
-    "E2", "C" (chi in that metric equation).  ends: another Why whose equations set the two starting subspaces."""
+    "E2", "C" (chi in that metric equation).  ends: another Why whose equations set the two starting subspaces.
 
-    def __init__(p, bg, l, J=16, gauge=0, n_ang=None, n_fib=None, couple=None, ends=None, mutate=None, **change):
+    The step is at most h and at most cfl (c - x) / (omega m), m the highest harmonic, so the phase per step stays near
+    cfl.  cone_match's fixed step is unstable for those harmonics where c - x is small."""
+
+    def __init__(p, bg, l, J=16, gauge=0, n_ang=None, n_fib=None, couple=None, ends=None, mutate=None, cfl=1.0,
+                 **change):
         super().__init__(bg, l, mutate=mutate, **{**BASE, "J": J, **change})
         assert l == 1 or gauge == 0, "above l = 1 the traceless equation fixes the gauge"
         p.fun = coefficients(gauge, mutate)
@@ -88,7 +94,10 @@ class Why(Problem):
         if n_fib is not None:
             p.q = n_fib - 1.0
         p.couple, p.ends = couple or {}, ends
-        p.stepped = bg.D < 3.8                    # c - x gets small: a fixed step is unstable for the high harmonics
+        p.cfl = cfl
+        gap = l + bg.n - 2.0                      # one family of singular exponents at the center is -gap
+        if gap < 1.5:
+            p.cut = -gap / 2
 
     def precompute(p, xs):
         new = [x for x in xs if x not in p._pre]
@@ -108,11 +117,9 @@ class Why(Problem):
                         terms[(f, d)] = k * M
 
     def step(p, x):
-        return p.bg.gap(x) / (p.om * (2 * p.J + 1))
+        return p.cfl * p.bg.gap(x) / (p.om * (2 * p.J + 1))
 
     def grid_centre(p):
-        if not p.stepped:
-            return super().grid_centre()
         a, x = [p.x0], p.x0
         while x < 0.05:
             x *= np.exp(min(25 * p.h, p.step(x) / x))
@@ -127,14 +134,35 @@ class Why(Problem):
         return np.array(a + b)
 
     def grid_cone(p):
-        if not p.stepped:
-            return super().grid_cone()
         g, x = [1 - p.us], 1 - p.us
         while x > p.xm:
             x -= min(p.h, p.step(x))
             g.append(x)
         g[-1] = p.xm
         return np.array(g)
+
+    def solve(p, guess, fixed=None, tol=1e-7, maxit=20, dl=1e-5, far=0.2):
+        """cone_match's successive linear problems with the derivative taken from the last two points, one matching per
+        step.  Leaves fixed["ratio"], sigma_min / sigma_next at the point before the last small step"""
+        from scipy.linalg import eig
+        fixed = {} if fixed is None else fixed
+        z0, z1 = complex(guess), complex(guess) + dl * (1 + 1j)
+        M0, M = p.matching(z0, fixed), p.matching(z1, fixed)
+        for _ in range(maxit):
+            with np.errstate(all="ignore"):
+                ev = eig(M, -(M - M0) / (z1 - z0), right=False)
+            ev = ev[np.isfinite(ev)]
+            step = ev[np.argmin(np.abs(ev))]
+            if abs(step) > far:
+                step *= far / abs(step)
+            if abs(step) < tol:
+                sv = np.linalg.svd(M, compute_uv=False)
+                fixed["second"], fixed["ratio"] = sv[-2] / sv[0], float(sv[-1] / sv[-2])
+                return z1 + step, fixed["second"] > 1e-11, fixed          # else every lambda passes: not a root
+            z0, z1, M0 = z1, z1 + step, M
+            M = p.matching(z1, fixed)
+        fixed["ratio"] = 1.0
+        return z1, False, fixed
 
     def centre_start(p, lam, fixed):
         return Problem.centre_start(p.ends or p, lam, fixed)
@@ -152,8 +180,7 @@ def solve(bg, l, guess, tol=1e-7, maxit=20, **kw):
     p = Why(bg, l, **kw)
     p.build()
     lam, ok, fixed = p.solve(guess, tol=tol, maxit=maxit)
-    sv = np.linalg.svd(p.matching(lam, fixed), compute_uv=False)
-    ratio = float(sv[-1] / sv[-2])
+    ratio = fixed["ratio"]
     return lam, bool(ok and ratio < ROOT_BAR), p, fixed, ratio
 
 
@@ -173,7 +200,7 @@ def follow(bg, key, targets, lam0, make, max_miss=0.04, min_step=2e-3, note=""):
         else:
             guess = lam0
         try:
-            lam, ok, _, _, ratio = solve(bg, **make(t), guess=complex(guess))
+            lam, ok, _, _, ratio = solve(**{"bg": bg, **make(t)}, guess=complex(guess))
         except (AssertionError, np.linalg.LinAlgError) as e:
             lam, ok, ratio = guess, False, 1.0
             say(f"{note} {key} {t}: {e}")
@@ -252,7 +279,7 @@ def zero_of(bg, pts, J, note):
     else:
         return None
     (l0, v0), (l1, v1) = a[:2], b[:2]
-    for _ in range(8):
+    for _ in range(12):
         t = l0 - v0.real * (l1 - l0) / (v1.real - v0.real)
         guess = v0 + (t - l0) / (l1 - l0) * (v1 - v0)
         lam, ok, _, _, _ = solve(bg, t, guess, J=J)
@@ -261,27 +288,44 @@ def zero_of(bg, pts, J, note):
         if abs(lam.real) < 2e-7:
             return t, lam
         l0, v0, l1, v1 = (l0, v0, t, lam) if lam.real < 0 else (t, lam, l1, v1)
-    return t, lam
+    say(f"{note}: no zero found between l {l0} and {l1}; Re lambda jumps there")
+    return None
 
 
-def d_path(dirs, D):
-    """the two-lobed rate at D above 4, followed in D from D 4"""
-    guess, last, lam = START[4.0], None, None
-    for d in np.arange(4.0, D + 1e-9, 0.25):
-        bg = Bg(state_path(float(d), dirs))
-        if last is not None:
-            guess = lam + (lam - last) if last != lam else lam
-        new, ok, _, _, _ = solve(bg, 2, guess, maxit=40)
-        assert ok, ("no l = 2 root at D", d, new)
-        say(f"D {d}: l = 2 lambda {new.real:+.7f} {new.imag:+.7f}i")
-        last, lam = (lam if lam is not None else new), new
-    return lam
+DPATH_STATES = (4.0, 4.25, 4.5, 4.75, 5.0)
+
+
+def between(dirs, D, tmp):
+    """the state at D between the stored ones of D 4 to 5, by the cubic through the four nearest"""
+    near = sorted(sorted(DPATH_STATES, key=lambda d: abs(d - D))[:4])
+    data = [state_data(state_path(d, dirs)) for d in near]
+    z = sum(np.prod([(D - e) / (d - e) for e in near if e != d]) * u for d, (u, _) in zip(near, data))
+    path = os.path.join(tmp, f"between{os.getpid()}_{D:.4f}.npz")
+    np.savez(path, zh=z, meta=json.dumps(dict(data[0][1], D=float(D))))
+    return Bg(path)
+
+
+def d_path(dirs, J=16):
+    """the two-lobed rate followed in D from 4 to 5, in steps of 0.05"""
+    with tempfile.TemporaryDirectory() as tmp:
+        targets = [round(4.0 + 0.05 * k, 2) for k in range(21)]
+        pts, why = follow(None, "D", targets, START[4.0], lambda d: dict(bg=between(dirs, d, tmp), l=2, J=J),
+                          max_miss=0.02, min_step=0.005, note="D path")
+    say(f"D path: {why}")
+    assert why == "done", why
+    rows = [[f"{d:.4f}", f"{v.real:.8f}", f"{v.imag:.8f}", f"{r:.1e}", f"{m:.1e}", J] for d, v, r, m in pts]
+    write("why_two_dpath.csv", "D,re,im,root_ratio,miss,J", rows)
+
+
+def dpath_rate(D):
+    r = [r for r in table("why_two_dpath.csv") if abs(float(r[0]) - D) < 1e-9][0]
+    return complex(float(r[1]), float(r[2]))
 
 
 def lobe_job(job):
     D, way, dirs, J = job
     bg = Bg(state_path(D, dirs))
-    start = START[D] if D in START else d_path(dirs, D)
+    start = dpath_rate(D) if D > 4 else START[D]
     targets = DOWN if way == "down" else UP
     pts, why = follow(bg, "l", targets, start, lambda l: dict(l=l, J=J), note=f"D {D}")
     z = zero_of(bg, pts, J, f"D {D}")
@@ -289,12 +333,26 @@ def lobe_job(job):
     return D, way, why, track_rows(D, bg, pts, J), z, bg.om, frequency(pts, bg.om) if pts else None, bg.M, os.path.basename(bg.path)
 
 
-def lobes(dirs, procs, J):
+def table(name):
+    with open(os.path.join(HERE, name)) as f:
+        return [line.split(",") for line in f.read().split()[1:]]
+
+
+def lobes(dirs, procs, J, only):
+    """only: "D:way,..." to solve those tracks again and merge them into the tables"""
     jobs = [(D, way, dirs, J) for D in LOBE_D for way in ("down", "up")]
     for D in ZERO_D:
         jobs.append((D, "up" if D < 3.973 else "down", dirs, J))
-    done = pool(procs, lobe_job, jobs)
     rows, zeros = [], []
+    if only:
+        want = {(float(a.split(":")[0]), a.split(":")[1]) for a in only.split(",")}
+        jobs = [j for j in jobs if (j[0], j[1]) in want]
+        redone = {(j[0], j[1]) for j in jobs}
+        rows = [[float(r[0]), *r[1:]] for r in table("why_two_lobes.csv")
+                if (float(r[0]), "down" if float(r[1]) < 2 else "up") not in redone]
+        zeros = [[float(r[0]), *r[1:]] for r in table("why_two_zero.csv")
+                 if (float(r[0]), "down" if float(r[1]) < 2 else "up") not in redone]
+    done = pool(procs, lobe_job, jobs)
     for D, way, why, track, z, om, near, M, state in done:
         rows += track
         print(f"D {D} {way}: {why}; Im lambda stays {near:.4f} from the real axis (omega {om:.4f})")
@@ -309,6 +367,76 @@ def lobes(dirs, procs, J):
     write("why_two_zero.csv", "D,l0,im,im_folded,J,M,state", sorted(zeros))
 
 
+# ---------------------------------------------------------------- where the pair is real on the half-period axis
+def branch_start(D, om):
+    """the track's root of largest l that lies on the axis Im lambda = omega, and the Re lambda where the pair met"""
+    rows = sorted((float(r[1]), float(r[2]), float(r[4])) for r in table("why_two_lobes.csv")
+                  if float(r[0]) == D and float(r[1]) < 2)
+    on = [r for r in rows if abs(r[2] - om) < 2e-3]
+    if not on:
+        return None
+    l, a, _ = on[-1]
+    above = [r for r in rows if r[0] > l]
+    return l, a, above[0][1] if above else a
+
+
+def two_roots(bg, J, l, a1, met):
+    """the two roots on the axis at l, the second sought around the mirror image of the first"""
+    om = bg.om
+    found = []
+    for guess in (a1, 2 * met - a1, a1 + 0.02, a1 - 0.02, a1 + 0.05, a1 - 0.05, a1 + 0.1, a1 - 0.1):
+        lam, ok, _, _, _ = solve(bg, l, guess + 1j * om, J=J)
+        if ok and abs(abs(lam.imag) - om) < 2e-3 and abs(lam.real - a1) < 0.3 \
+                and all(abs(lam.real - u.real) > 1e-3 for u in found):
+            found.append(complex(lam.real, abs(lam.imag)))
+        if len(found) == 2:
+            break
+    return sorted(found, key=lambda v: v.real)
+
+
+def branch_job(job):
+    """both roots on the axis, followed from where they appear down to l = 1"""
+    D, dirs, J = job
+    bg = Bg(state_path(D, dirs))
+    start = branch_start(D, bg.om)
+    if start is None:
+        return D, [], []
+    l0, a1, met = start
+    roots = two_roots(bg, J, l0, a1, met)
+    say(f"D {D}: at l {l0} the roots on the axis are {[f'{v.real:+.5f}' for v in roots]}")
+    steps = [0.0, 0.001, 0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.065, 0.08, 0.1, 0.13, 0.16, 0.2,
+             0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7]
+    targets = [l0 - h for h in steps if l0 - h > 1.004] + [1.0]
+    rows, at_one = [], []
+    for name, root in zip(("lower", "upper"), roots):
+        pts, why = follow(bg, "l", targets, root, lambda l: dict(l=l, J=J), max_miss=0.015, min_step=2e-4,
+                          note=f"D {D} {name}")
+        say(f"D {D} {name}: {why}")
+        rows += [[D, name, f"{v.real:.8f}", f"{v.imag:.8f}", f"{t:.7f}", f"{r:.1e}", J, bg.M, os.path.basename(bg.path)]
+                 for t, v, r, _ in pts]
+        if pts and abs(pts[-1][0] - 1.0) < 1e-9:
+            at_one.append((name, pts[-1][1], True, pts[-1][2]))
+    return D, rows, at_one
+
+
+def branches(dirs, procs, J, only):
+    """only: "D,..." to redo those D and merge them into the tables"""
+    Ds = [float(v) for v in only.split(",")] if only else list(LOBE_D)
+    done = pool(procs, branch_job, [(D, dirs, J) for D in Ds])
+    rows, ones = [], []
+    if only and os.path.exists(os.path.join(HERE, "why_two_branches.csv")):
+        rows = [[float(r[0]), *r[1:]] for r in table("why_two_branches.csv") if float(r[0]) not in Ds]
+        ones = [[float(r[0]), *r[1:]] for r in table("why_two_at_one.csv") if float(r[0]) not in Ds]
+    for D, r, at_one in done:
+        rows += r
+        for way, lam, ok, ratio in at_one:
+            ones.append([D, way, f"{lam.real:.8f}", f"{lam.imag:.8f}", int(ok), f"{ratio:.1e}", J])
+        if not r:
+            print(f"D {D}: no track point on the axis")
+    write("why_two_branches.csv", "D,way,re,im,l,root_ratio,J,M,state", rows)
+    write("why_two_at_one.csv", "D,way,re,im,converged,root_ratio,J", ones)
+
+
 # ---------------------------------------------------------------- the l = 1 limit
 GAUGES = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 
@@ -316,7 +444,7 @@ GAUGES = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 def end_job(job):
     D, branch, dirs, J, lam0 = job
     bg = Bg(state_path(D, dirs))
-    g = GAUGES if branch == "two" else GAUGES[::-1]
+    g = GAUGES if branch != "shift" else GAUGES[::-1]
     pts, why = follow(bg, "g", g, lam0, lambda v: dict(l=1, J=J, gauge=v), note=f"D {D} {branch}")
     say(f"D {D} {branch}: {why}")
     return D, branch, why, [[D, branch, f"{t:.6f}", f"{v.real:.8f}", f"{v.imag:.8f}", f"{fold(v.imag, bg.om):.8f}", f"{r:.1e}",
@@ -324,10 +452,12 @@ def end_job(job):
 
 
 def ends(dirs, procs, J):
-    with open(os.path.join(HERE, "why_two_lobes.csv")) as f:
-        rows = [line.split(",") for line in f.read().split()[1:]]
-    at1 = {float(r[0]): complex(float(r[2]), float(r[3])) for r in rows if float(r[1]) == 1.0}
-    jobs = [(D, "two", dirs, J, at1[D]) for D in LOBE_D if D in at1]
+    """the gauge g from 0 to 1 at l = 1, for each rate the two-lobed branch ends in, and the shift from 1 to 0"""
+    at1 = [(float(r[0]), "two", complex(float(r[2]), float(r[3]))) for r in table("why_two_lobes.csv")
+           if float(r[1]) == 1.0]
+    at1 += [(float(r[0]), f"two_{r[1]}", complex(float(r[2]), float(r[3]))) for r in table("why_two_at_one.csv")
+            if r[4] == "1"]
+    jobs = [(D, name, dirs, J, lam) for D, name, lam in at1 if D in LOBE_D]
     jobs += [(D, "shift", dirs, J, 1.0 + 0j) for D in LOBE_D]
     done = pool(procs, end_job, jobs)
     out = []
@@ -338,27 +468,33 @@ def ends(dirs, procs, J):
 
 
 # ---------------------------------------------------------------- accuracy of the tracks
+ACCURACY = (dict(J=20, ku=44), dict(J=24, ku=44), dict(J=16, cfl=0.5), dict(J=16, x0=5e-5), dict(J=16, xm=0.45),
+            dict(J=16, us=0.10))
+
+
 def accuracy_job(job):
     D, l, dirs = job
     bg = Bg(state_path(D, dirs))
-    with open(os.path.join(HERE, "why_two_lobes.csv")) as f:
-        rows = [line.split(",") for line in f.read().split()[1:]]
-    hit = [r for r in rows if float(r[0]) == D and abs(float(r[1]) - l) < 1e-9]
+    hit = [r for r in table("why_two_lobes.csv") if float(r[0]) == D and abs(float(r[1]) - l) < 1e-9]
     if not hit:
-        return None
+        return []
     guess = complex(float(hit[0][2]), float(hit[0][3]))
-    lam, ok, p, fixed, ratio = solve(bg, l, guess, J=20, ku=44)
-    cen, con, _ = p.mode(lam, fixed)
-    res = max(residual(p, lam, cen, con).values())
-    say(f"D {D} l {l}: J 20 lambda {lam.real:+.8f} {lam.imag:+.8f}i, moved {abs(lam - guess):.1e}, residual {res:.1e}")
-    return [D, l, f"{guess.real:.8f}", f"{guess.imag:.8f}", f"{lam.real:.8f}", f"{lam.imag:.8f}", f"{abs(lam - guess):.1e}",
-            f"{res:.1e}", int(ok)]
+    out = []
+    for change in ACCURACY:
+        lam, ok, p, fixed, ratio = solve(bg, l, guess, **change)
+        cen, con, _ = p.mode(lam, fixed)
+        res = max(residual(p, lam, cen, con).values())
+        name = " ".join(f"{k}={v}" for k, v in change.items())
+        say(f"D {D} l {l} {name}: lambda {lam.real:+.8f} {lam.imag:+.8f}i, moved {abs(lam - guess):.1e}, residual {res:.1e}")
+        out.append([D, l, name, f"{guess.real:.8f}", f"{guess.imag:.8f}", f"{lam.real:.8f}", f"{lam.imag:.8f}",
+                    f"{abs(lam - guess):.1e}", f"{res:.1e}", int(ok)])
+    return out
 
 
 def accuracy(dirs, procs):
     jobs = [(D, l, dirs) for D in LOBE_D for l in (1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0)]
-    out = [r for r in pool(procs, accuracy_job, jobs) if r]
-    write("why_two_accuracy.csv", "D,l,re_J16,im_J16,re_J20,im_J20,moved,residual_J20,converged", out)
+    out = [r for rows in pool(procs, accuracy_job, jobs) for r in rows]
+    write("why_two_accuracy.csv", "D,l,change,re_table,im_table,re,im,moved,residual,converged", out)
 
 
 # ---------------------------------------------------------------- step 2: d lambda / dD by part
@@ -516,6 +652,7 @@ def split(dirs, procs, J, mutate, D0=3.97):
 # ---------------------------------------------------------------- step 3: the coupling scaled by s
 COUPLE_D = (3.50, 3.55, 3.60, 3.65, 3.70, 3.75, 3.80, 3.85, 3.90, 3.95, 3.97, 3.99)
 S_VALUES = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0)
+REMOVED_D = (3.55, 3.65, 3.75, 3.85, 3.95, 3.99)
 
 
 def crossing(pairs):
@@ -626,7 +763,7 @@ def couple(dirs, procs, J):
     # with one term removed altogether: the D where Re lambda is 0
     removed = []
     for name, off in TERMS.items():
-        got = pool(procs, removed_job, [(dirs, D, J, starts[D], off) for D in COUPLE_D])
+        got = pool(procs, removed_job, [(dirs, D, J, starts[D], off) for D in REMOVED_D])
         pairs = [(D, v.real) for D, v, ok in got if ok]
         c = crossing(pairs)
         removed.append([name, f"{c[0]:.6f}" if c else "", f"{c[1]:.6f}" if c else "", len(pairs)])
@@ -690,7 +827,11 @@ if __name__ == "__main__":
     procs, J = int(kw.get("procs", 4)), int(kw.get("J", 16))
     cmd = args[0] if args else ""
     if cmd == "lobes":
-        lobes(dirs, procs, J)
+        lobes(dirs, procs, J, kw.get("only"))
+    elif cmd == "branches":
+        branches(dirs, procs, J, kw.get("D"))
+    elif cmd == "dpath":
+        d_path(dirs, J)
     elif cmd == "ends":
         ends(dirs, procs, J)
     elif cmd == "accuracy":
