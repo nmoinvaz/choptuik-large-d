@@ -15,6 +15,8 @@ check then exits 1.
 From solver/proof:
   python3 cone_cert_linear.py blas [--n=200 --mutate=nogamma]
   python3 cone_cert_linear.py ops --D=4 --nc=400 --out=OPS.npz
+  python3 cone_cert_linear.py orbit --ops=OPS.npz --dir=WINDIR --out=LINDIR [--procs=9]
+  python3 cone_cert_linear.py closing --ops=OPS.npz --out=LINDIR
   python3 cone_cert_linear.py test --npz=JAC.npz --state=STATE.pkl [--nc=80 --J=20 --KT=36 --NS=8]
 """
 import os
@@ -511,12 +513,101 @@ def cmd_win(opsf, winf, out, J, KT, NS):
     np.savez(out, U=r["U"], D=r["D"], dB=r["dB"], tail=r["tail"], rho=r["rho"], w=w)
 
 
+def _win_job(args):
+    opsf, winf, outf, J, KT, NS = args
+    os.nice(10)
+    if os.path.exists(outf):
+        return outf, 0.0
+    t0 = time.time()
+    ops = load_ops(opsf)
+    with open(winf, "rb") as f:
+        win = pickle.load(f)
+    r = window_linear(win, ops, J, KT, NS)
+    if win["i"] == 0:
+        m = int(ops["_nc"]) + 1
+        Ff = series_floats(win)
+        wt = np.cosh(np.arange(m) * 0.22)
+        n1 = Ff["q"].shape[1]
+        v0 = np.zeros(2 * m)
+        v0[:n1] = Ff["q"][1] * wt[:n1]
+        v0[m:m + n1] = Ff["W"][1] * wt[:n1]
+        np.save(os.path.join(os.path.dirname(outf), "v0.npy"), v0)
+    np.savez(outf + ".tmp.npz", U=r["U"], D=r["D"], dB=r["dB"], tail=r["tail"], rho=r["rho"], w=r["w"], i=win["i"])
+    os.replace(outf + ".tmp.npz", outf)
+    return outf, time.time() - t0
+
+
+def cmd_orbit(opsf, windir, outdir, J, KT, NS, procs):
+    import glob
+    import multiprocessing as mp
+    os.makedirs(outdir, exist_ok=True)
+    wins = sorted(glob.glob(os.path.join(windir, "win_*.pkl")))
+    print(versions(), flush=True)
+    print(f"{len(wins)} windows, J {J} KT {KT} NS {NS}, {procs} processes", flush=True)
+    jobs = [(opsf, wf, os.path.join(outdir, os.path.basename(wf).replace("win_", "lin_").replace(".pkl", ".npz")), J, KT, NS)
+            for wf in wins]
+    t0 = time.time()
+    with mp.get_context("spawn").Pool(procs) as pool:
+        for k_, (o, dt) in enumerate(pool.imap_unordered(_win_job, jobs), 1):
+            print(f"  {os.path.basename(o)} {dt:7.1f} s ({k_}/{len(jobs)}, {time.time() - t0:.0f} s)", flush=True)
+
+
+def orbit_monodromy(outdir, nwin=70):
+    """U(G, 0) over the half period from the window files, with its entrywise rounding bound, and the Taylor tail maximum."""
+    Us, Es = [], []
+    for i in range(nwin):
+        z = np.load(os.path.join(outdir, f"lin_{i:02d}.npz"))
+        Us.append(z["U"])
+        Es.append(z["D"])
+    return compose(Us, Es)
+
+
+def cmd_closing(outdir, ops_path, nwin, mutate=None):
+    """The condensed system J U(G,0) - I with a phase row and the time column, its inverse A, and the linear-pass part of Z1:
+    max column sum of |I - A M| (with the rounding allowance) plus |A| D."""
+    ops = load_ops(ops_path)
+    m = int(ops["_nc"]) + 1
+    U, D = orbit_monodromy(outdir, nwin)
+    N = 2 * m
+    Jm = np.r_[-np.ones(m), np.ones(m)]
+    JU = Jm[:, None] * U
+    ev = np.linalg.eigvals(JU)
+    ev = ev[np.argsort(-abs(ev))]
+    print("top eigenvalues of J U(G,0):", ev[:5])
+    z0 = np.load(os.path.join(outdir, "lin_00.npz"))
+    v0 = np.load(os.path.join(outdir, "v0.npy"))
+    wt = np.r_[np.cosh(np.arange(m) * 0.22), np.cosh(np.arange(m) * 0.22)]
+    psi = v0 / (v0 @ v0)
+    M = np.zeros((N + 1, N + 1))
+    M[:N, :N] = JU - np.eye(N)
+    M[:N, N] = v0
+    M[N, :N] = psi
+    if mutate == "nophase":
+        M[N, :N] = 0.0
+    cond = np.linalg.cond(M)
+    A = np.linalg.inv(M)
+    I_AM, bnd = bound_prod(A, M)
+    I_AM = np.eye(N + 1) - I_AM
+    DD = np.zeros((N + 1, N + 1))
+    DD[:N, :N] = D
+    AD = np.abs(A) @ DD * (1 + 1e-9)
+    z1 = (np.abs(I_AM) + bnd + AD).sum(axis=0).max()
+    print(f"cond M {cond:.3e}; ||A||_1 (max column sum) {np.abs(A).sum(axis=0).max():.4e}; "
+          f"max|I-AM| {np.abs(I_AM).max():.3e}; Z1 linear part {z1:.4e}; max D {D.max():.3e}")
+    return dict(ev=ev, A=A, z1=z1)
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "blas":
         if not blas_check(int(arg("n", "200"))):
             fail("blas", "the rounding bound does not hold against the exact product")
         print("OK")
+    elif cmd == "orbit":
+        cmd_orbit(arg("ops", ""), arg("dir", ""), arg("out", ""), int(arg("J", "20")), int(arg("KT", "44")), int(arg("NS", "8")),
+                  int(arg("procs", "9")))
+    elif cmd == "closing":
+        r = cmd_closing(arg("out", ""), arg("ops", ""), int(arg("nwin", "70")), arg("mutate", None))
     elif cmd == "win":
         cmd_win(arg("ops", ""), arg("win", ""), arg("out", "win_lin.npz"), int(arg("J", "20")), int(arg("KT", "44")), int(arg("NS", "8")))
     elif cmd == "ops":
