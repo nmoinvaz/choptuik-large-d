@@ -23,7 +23,7 @@ Controls (each must exit 1):
     --mutate=metric    the quadratic term of the metric equation is dropped: the constraint no longer vanishes
     --mutate=gain      the gain (1 + e + 2en) is replaced by (1 + e): the observed radius falls below the proved one
     --mutate=bound     the radius K is divided by 1000: the observed series exceeds the class
-    --mutate=conv      the convolution constant 32 is replaced by 1: a closing condition fails
+    --mutate=conv      the convolution constant 32 is replaced by 1: the convolution lemma fails
     --mutate=kappa     the weight (n+1)^-3 is replaced by (n+1)^-1: the convolution lemma fails
 
 Needs python-flint (balls, no 80-bit longdouble) and the standard library."""
@@ -168,7 +168,7 @@ CASES = {
     "mix": ({1: 0.5, -1: 0.5, 2: 0.25j, -2: -0.25j}, {0: 1.0, 1: 0.125, -1: 0.125}),
 }
 POLE_R = 0.35
-POLE_M = 100
+POLE_M = 40
 
 
 def pole_data():
@@ -192,11 +192,12 @@ def ceil_f(x):
 def lemma_conv(nmax=400):
     """sum_j (j+1)^-a (n-j+1)^-b <= KAPPA (n+1)^-min(a,b) for a, b in {2, 3}: the worst ratio over n <= nmax."""
     worst = 0.0
+    lift = 1 if MUT == "kappa" else 0
     for a in (2, 3):
         for b in (2, 3):
             for n in range(nmax + 1):
                 t = math.fsum((j + 1.0) ** -a * (n - j + 1.0) ** -b for j in range(n + 1))
-                worst = max(worst, t * (n + 1.0) ** min(a, b) / KAPPA)
+                worst = max(worst, t * (n + 1.0) ** (min(a, b) + lift) / (1 if MUT == "conv" else KAPPA))
     return worst
 
 
@@ -222,7 +223,7 @@ def constants(e, A, B, rho0):
             kap * h * h / K <= 2 * H0 * h + 2 * e * kap * f * f,
             (4 / K) * (P0 * rh + R0 * p + kap * p * rh / K) <= p / 2,
             g * K >= 2 * (P0 * g + A * p + kap * p * g / K),
-            f * K >= (81 * c / (32 * e)) * (g * H0 + A * h + kap * g * h / K) + (27 / 16) * f * (P0 + kap * p / K),
+            f * K >= (81 * c / (16 * e)) * (g * H0 + A * h + kap * g * h / K) + (27 / 16) * f * (P0 + kap * p / K),
         ))
     lo, hi = 1.0, 2.0
     while not ok(hi):
@@ -260,7 +261,7 @@ def class_check(e, A, B, rho0, N, K):
     """Largest ratio (sequence term) / (class bound) over n <= N for the five sequences; <= 1 when the induction holds."""
     k = constants(e, A, B, rho0)
     F, G, H, S, P = majorant(e, A, B, rho0, N)
-    Ka = arb(K)
+    Ka = arb(K / 1e4 if MUT == "bound" else K)
     worst = {}
     for name, seq, hat, q, first in (("F", F, k["f"], 3, 1), ("G", G, k["g"], 3, 1), ("H", H, k["h"], 2, 1),
                                      ("S", S, k["s"], 2, 1), ("P", P, k["p"], 3, 1)):
@@ -285,14 +286,22 @@ def observed(e, name, N, prec):
     return rows
 
 
-EDEN = {"1/2": 2, "1/4": 4, "1/8": 8, "1/16": 16, "1/32": 32, "1/50": 50, "0": None}
-RUNS = [("cos", "1/2", (256, 512)), ("cos", "1/4", (256,)), ("cos", "1/8", (256,)), ("cos", "1/16", (256,)),
-        ("cos", "1/32", (256,)), ("cos", "1/50", (256, 512)), ("mix", "1/2", (256,)), ("mix", "1/50", (256,)),
-        ("pole", "1/2", (256,)), ("pole", "0", (256,))]
+HERE = os.path.dirname(os.path.abspath(__file__))
+COEFF_CSV = os.path.join(HERE, "series_convergence_coeffs.csv")
+RADIUS_CSV = os.path.join(HERE, "series_convergence_radius.csv")
+BOUND_CSV = os.path.join(HERE, "series_convergence_bound.csv")
+SVG = os.path.join(HERE, "series_convergence.svg")
+
+# (case, e, precisions, orders). The e = 0 row is the control: its root test must grow without bound.
+RUNS = [("cos", "1/2", (256, 384), 60), ("cos", "1/4", (256,), 60), ("cos", "1/8", (256,), 60),
+        ("cos", "1/16", (256,), 60), ("cos", "1/32", (256,), 60), ("cos", "1/50", (256, 384), 60),
+        ("mix", "1/2", (256,), 40), ("mix", "1/50", (256,), 40),
+        ("pole", "1/2", (256,), 24), ("pole", "0", (256,), 24)]
 BOUND_ONLY = ["1/2", "1/10", "1/50", "1/100", "1/1000", "1/10000"]
 GROWTH_MAX = 1.6
 RESID_MAX = 1e-40
 AGREE_MAX = 1e-40
+CONTROL_GROWTH_MIN = 1.6
 
 
 def e_arb(label):
@@ -311,33 +320,35 @@ def sup_ab(name, rho0):
     return strip_sup(a0, rho0), strip_sup(phi0, rho0)
 
 
-def best_radius(name, e, rhos):
+RHOS = {"cos": [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0], "mix": [0.25, 0.5, 0.75, 1.0, 1.5, 2.0],
+        "pole": [0.1, 0.2, 0.4, 0.6, 0.8, 1.0]}
+
+
+def best_radius(name, e):
     """The strip half-width rho0 with the largest proved radius rho0^2 / K, and that radius."""
     best = None
-    for rho0 in rhos:
+    for rho0 in RHOS[name]:
         A, B = sup_ab(name, rho0)
-        try:
-            K = constants(e, A, B, rho0)["K"]
-        except OverflowError:
-            continue
+        K = constants(e, A, B, rho0)["K"]
         R = rho0 * rho0 / K
         if best is None or R > best[0]:
             best = (R, rho0, K, A, B)
     return best
 
 
-def run_case(name, label, precs, N, log):
-    """Rows of the coefficient CSV, the radius row and the failures of one data case at one e."""
+def run_case(job):
+    """One data case at one e: coefficient rows, a radius row and the failures."""
+    global MUT
+    name, label, precs, N, mut = job
+    MUT = mut
     fails = []
     e = e_arb(label)
     ef = e_float(label)
-    res = {}
-    for prec in precs:
-        res[prec] = observed(e, name, N, prec)
+    res = {prec: observed(e, name, N, prec) for prec in precs}
     lo, hi = res[precs[0]], res[precs[-1]]
     coeffs = []
     for n in range(N + 2):
-        coeffs.append((name, label, n, fl(hi[n][0]), fl(hi[n][1]), fl(hi[n][2])))
+        coeffs.append(dict(case=name, e=label, n=n, l1=fl(hi[n][0]), rms=fl(hi[n][1]), resid=fl(hi[n][2])))
         if n <= N and fl(hi[n][2]) > RESID_MAX:
             fails.append(f"{name} e={label}: constraint residual {fl(hi[n][2]):.2e} at n={n}")
     if len(precs) > 1:
@@ -345,15 +356,16 @@ def run_case(name, label, precs, N, log):
             d = fl(abs(lo[n][0] - hi[n][0]) / hi[n][0])
             if d > AGREE_MAX:
                 fails.append(f"{name} e={label}: l1 differs by {d:.2e} between {precs[0]} and {precs[-1]} bits at n={n}")
-    g = fl(hi[N][0]) ** (1.0 / N) / fl(hi[N // 2][0]) ** (1.0 / (N // 2))
-    row = dict(case=name, e=label, N=N, root_l1=fl(hi[N][0]) ** (1.0 / N), root_rms=fl(hi[N][1]) ** (1.0 / N),
-               growth=g)
-    if g > GROWTH_MAX:
-        fails.append(f"{name} e={label}: root l1^(1/n) grows {g:.3f}-fold from n={N // 2} to n={N}, over {GROWTH_MAX}")
+    root = lambda r, n: fl(r) ** (1.0 / n)
+    g = root(hi[N][0], N) / root(hi[N // 2][0], N // 2)
+    row = dict(case=name, e=label, N=N, precs="/".join(map(str, precs)), root_l1=root(hi[N][0], N),
+               root_rms=root(hi[N][1], N), growth=g, rho0="", A="", B="", K="", R_proved="")
+    row["R_l1"] = 1 / row["root_l1"]
     if ef > 0:
-        rhos = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0] if name != "pole" else [0.2, 0.4, 0.6, 0.8, 1.0]
-        R, rho0, K, A, B = best_radius(name, ef, rhos)
-        row.update(rho0=rho0, A=A, B=B, K=K, R_proved=R, R_l1=1 / row["root_l1"], R_rms=1 / row["root_rms"])
+        if g > GROWTH_MAX:
+            fails.append(f"{name} e={label}: root l1^(1/n) grows {g:.3f}-fold from n={N // 2} to n={N}, over {GROWTH_MAX}")
+        R, rho0, K, A, B = best_radius(name, ef)
+        row.update(rho0=rho0, A=A, B=B, K=K, R_proved=R)
         if not row["R_l1"] >= R:
             fails.append(f"{name} e={label}: observed radius {row['R_l1']:.3e} below the proved {R:.3e}")
         Fm = majorant(ef, A, B, rho0, N)[0]
@@ -361,27 +373,160 @@ def run_case(name, label, precs, N, log):
             if not fl(hi[n][0]) <= fl(Fm[n]) * rho0 ** (-2.0 * n):
                 fails.append(f"{name} e={label}: ||phi_{n}|| above its majorant")
                 break
-    log(f"{name:5s} e={label:5s} N={N} precs={precs} root_l1={row['root_l1']:.4g} growth={g:.3f}"
-        + (f" K={row['K']:.3e} R_proved={row['R_proved']:.3e} R_l1={row['R_l1']:.3e}" if ef > 0 else ""))
+    elif g < CONTROL_GROWTH_MIN:
+        fails.append(f"{name} e=0 control: root grows only {g:.3f}-fold, the series should not converge")
     return coeffs, row, fails
 
 
-def bound_rows(log):
-    """Proved K and radius against e for the data of cos tau, with the best strip."""
+def bound_rows():
+    """Proved K and radius against e for the data of cos tau, with the best strip, and the class check."""
     out, fails = [], []
+    if lemma_conv() > 1.0:
+        fails.append(f"convolution lemma fails: worst ratio {lemma_conv():.3f}")
     for lab in BOUND_ONLY:
-        ef = 1 / int(lab.split("/")[1])
-        R, rho0, K, A, B = best_radius("cos", ef, [0.25, 0.5, 0.75, 1.0, 1.5, 2.0])
-        Kc = K if MUT != "bound" else None
-        worst, F = class_check(ef, A, B, rho0, 200, K if MUT != "bound" else fl(F_ratio(ef, A, B, rho0)) / 2)
+        ef = e_float(lab)
+        R, rho0, K, A, B = best_radius("cos", ef)
+        worst, _ = class_check(ef, A, B, rho0, 200, K)
         for nm, w in worst.items():
-            if w > 1.0:
+            if w > 1.0 + 1e-9:
                 fails.append(f"class bound fails for {nm} at e={lab}: ratio {w:.3g}")
-        out.append(dict(e=lab, rho0=rho0, A=A, B=B, K=K, R_proved=R, **{"worst_" + k: v for k, v in worst.items()}))
-        log(f"bound e={lab:7s} rho0={rho0} K={K:.4e} R={R:.4e} worst={max(worst.values()):.4f}")
+        out.append(dict(e=lab, rho0=rho0, A=A, B=B, K=K, R_proved=R, K_times_e=K * ef,
+                        worst=max(worst.values())))
     return out, fails
 
 
-def F_ratio(ef, A, B, rho0, N=300):
-    F = majorant(ef, A, B, rho0, N)[0]
-    return F[N] / F[N - 1]
+def write_csv(path, rows, cols):
+    with open(path, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: (f"{v:.9e}" if isinstance(v, float) else v) for k, v in r.items()})
+
+
+COEFF_COLS = ["case", "e", "n", "l1", "rms", "resid"]
+RADIUS_COLS = ["case", "e", "N", "precs", "root_l1", "root_rms", "growth", "rho0", "A", "B", "K", "R_proved", "R_l1"]
+BOUND_COLS = ["e", "rho0", "A", "B", "K", "R_proved", "K_times_e", "worst"]
+
+
+def same_csv(path, rows, cols):
+    """The stored file against freshly computed rows, numbers to 1e-6 relative."""
+    with open(path) as fh:
+        old = list(csv.DictReader(fh))
+    if len(old) != len(rows):
+        return f"{path}: {len(old)} rows stored, {len(rows)} computed"
+    for i, (o, r) in enumerate(zip(old, rows)):
+        for c in cols:
+            a, b = o[c], r[c]
+            if isinstance(b, float):
+                if abs(float(a) - b) > 1e-6 * max(abs(b), 1e-300) and abs(float(a) - b) > 1e-12 * 0 + 1e-300:
+                    return f"{path}: row {i + 1} column {c}: stored {a}, computed {b:.9e}"
+            elif str(b) != a:
+                return f"{path}: row {i + 1} column {c}: stored {a}, computed {b}"
+    return None
+
+
+def draw(coeffs, radius, bound, path):
+    sys.path.insert(0, os.path.join(HERE, "..", "hp"))
+    from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, callout, footnote, legend, marker
+    W, H = 1240, 480
+    svg = Svg(W)
+    svg.text(16, 24, "Series in s at finite D: the root test, and the proved against the observed radius", size=15,
+             fill=INK_SOFT, weight="bold")
+    svg.text(16, 42, "left: |phi_n|_1^(1/n) for phi_0 = cos tau, a_0 = 1; right: radius in X, observed (1/limit of the root) "
+             "and proved (rho^2/K)", size=11)
+    pw, ph, top = 470, 330, 90
+    labs = [r["e"] for r in radius if r["case"] == "cos"]
+    pts = {lab: [(c["n"], c["l1"] ** (1.0 / c["n"])) for c in coeffs if c["case"] == "cos" and c["e"] == lab and c["n"] >= 1]
+           for lab in labs}
+    ys = [y for v in pts.values() for _, y in v]
+    xl, yl = axes(svg, 80, top, pw, ph, (0, 62, "lin"), (min(ys) * 0.7, max(ys) * 1.3, "log"), "order n",
+                  "|phi_n|_1^(1/n)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    for i, lab in enumerate(labs):
+        col = SERIES[i % len(SERIES)]
+        svg.add('<path d="' + " ".join(("M" if j == 0 else "L") + f"{xl(x):.1f},{yl(y):.1f}" for j, (x, y) in enumerate(pts[lab]))
+                + f'" fill="none" stroke="{col}" stroke-width="1.4"/>')
+        for x, y in pts[lab][4::6]:
+            marker(svg, "circle", xl(x), yl(y), col, f"cos, e = {lab}, n = {x}: {y:.4g}")
+    legend(svg, 80 + pw, top - 12, [(f"e = {lab}", SERIES[i % len(SERIES)]) for i, lab in enumerate(labs)])
+    x0 = 80 + pw + 110
+    es = [e_float(r["e"]) for r in radius if r["case"] == "cos"]
+    obs = [r["R_l1"] for r in radius if r["case"] == "cos"]
+    be = [e_float(b["e"]) for b in bound]
+    bp = [b["R_proved"] for b in bound]
+    allv = obs + bp
+    xr, yr = axes(svg, x0, top, pw, ph, (min(es + be) * 0.5, 1.0, "log"), (min(allv) / 3, max(allv) * 3, "log"),
+                  "e = 1/(D − 2)", "radius in X", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.0e}")
+    for lst_x, lst_y, col, nm in ((es, obs, SERIES[0], "observed"), (be, bp, SERIES[1], "proved")):
+        srt = sorted(zip(lst_x, lst_y))
+        svg.add('<path d="' + " ".join(("M" if j == 0 else "L") + f"{xr(x):.1f},{yr(y):.1f}" for j, (x, y) in enumerate(srt))
+                + f'" fill="none" stroke="{col}" stroke-width="1.4"/>')
+        for x, y in srt:
+            marker(svg, "circle", xr(x), yr(y), col, f"{nm}: e = {x:g}, radius {y:.3e}")
+    legend(svg, x0 + pw, top - 12, [("observed, n = 60", SERIES[0]), ("proved", SERIES[1])])
+    h = footnote(svg, ["proof/check_series_convergence.py: python-flint balls, 256 and 384 bits",
+                       "proof/series_convergence_coeffs.csv, series_convergence_radius.csv, series_convergence_bound.csv"],
+                 None, [], top + ph + 60, "github.com/nmoinvaz/choptuik-large-d")
+    with open(path, "w") as fh:
+        fh.write(svg.finish(max(H, h)))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("cmd", nargs="?", default="all", choices=["all", "bound"])
+    ap.add_argument("--only", help="run one case, case:e, for example cos:1/2")
+    ap.add_argument("--procs", type=int, default=3)
+    ap.add_argument("--check", action="store_true", help="rerun and compare with the stored CSVs")
+    ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--mutate", default="", choices=["", "momentum", "wave", "metric", "gain", "bound", "conv", "kappa"])
+    a = ap.parse_args()
+    global MUT
+    MUT = a.mutate
+    if sys.version_info < (3, 9):
+        sys.exit("needs Python 3.9 or later")
+    fails = []
+    brows, bf = bound_rows()
+    fails += bf
+    for b in brows:
+        print(f"bound e={b['e']:>6s} rho0={b['rho0']} K={b['K']:.4e} K*e={b['K_times_e']:.3e} R={b['R_proved']:.4e} "
+              f"worst class ratio {b['worst']:.4f}")
+    print(f"convolution lemma: worst ratio {lemma_conv():.4f} (needs <= 1)")
+    coeffs, radius = [], []
+    if a.cmd == "all":
+        jobs = [(n, l, p, N, a.mutate) for n, l, p, N in RUNS]
+        if a.only:
+            cn, cl = a.only.split(":")
+            jobs = [j for j in jobs if j[0] == cn and j[1] == cl]
+        if a.procs > 1 and len(jobs) > 1:
+            import multiprocessing as mp
+            with mp.get_context("spawn").Pool(a.procs) as pool:
+                results = pool.map(run_case, jobs, chunksize=1)
+        else:
+            results = [run_case(j) for j in jobs]
+        MUT = a.mutate
+        for (c, r, f) in results:
+            coeffs += c
+            radius.append(r)
+            fails += f
+            tail = f" K={r['K']:.3e} R_proved={r['R_proved']:.3e}" if r["K"] != "" else " (control)"
+            print(f"{r['case']:5s} e={r['e']:5s} N={r['N']} bits={r['precs']} root={r['root_l1']:.4f} "
+                  f"growth={r['growth']:.3f} R_obs={r['R_l1']:.3e}{tail}")
+    if a.check:
+        for path, rows, cols in ((BOUND_CSV, brows, BOUND_COLS), (COEFF_CSV, coeffs, COEFF_COLS),
+                                 (RADIUS_CSV, radius, RADIUS_COLS)):
+            if rows:
+                d = same_csv(path, rows, cols)
+                if d:
+                    fails.append(d)
+    elif a.cmd == "all" and not a.only and not a.no_write and not a.mutate:
+        write_csv(BOUND_CSV, brows, BOUND_COLS)
+        write_csv(COEFF_CSV, coeffs, COEFF_COLS)
+        write_csv(RADIUS_CSV, radius, RADIUS_COLS)
+        draw(coeffs, radius, brows, SVG)
+    for f in fails:
+        print("FAIL", f)
+    print("pass" if not fails else f"{len(fails)} failures")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
