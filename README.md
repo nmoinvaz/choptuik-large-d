@@ -249,8 +249,8 @@ The maximum agrees with the published one within its error:
 | Ecker et al.[^5], both ± 10⁻⁶ | 3.755726 | 3.466772 |
 
 - Three methods reach down: double-double solves to D = 3.04315, a tilted chart to 3.0062, and solves in Reiterer and
-  Trubowitz's variables[^10] to 3.0000056 ([notes/LOW_D.md](notes/LOW_D.md),
-  [notes/RT_LOW_END.md](notes/RT_LOW_END.md)).
+  Trubowitz's variables[^10], with the equations Ecker et al. wrote for every D[^23], to 3.0000056
+  ([notes/LOW_D.md](notes/LOW_D.md), [notes/RT_LOW_END.md](notes/RT_LOW_END.md)).
 - The exponent γ falls to 0.0681 near D = 3.0000111 and rises below it ([GAMMA.md](GAMMA.md), section 1.4).
 - Ecker et al.[^5] fit their values to Δ ≈ 3.88 (D − 3)^0.15, which goes to 0 at D = 3. For that, Δ would have to turn
   down again below D = 3.0000056.
@@ -325,9 +325,9 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 [![Every solved point of the 11 solutions by dimension, colored by the method that solved it, with one lane per solution](hp/data/solutions_by_method_small.svg)](hp/data/solutions_by_method.svg)
 
 Every point of the 11 solutions, colored by the method that solved it (`python3 hp/plot_methods.py`). Near D = 3 the
-points come from the equations of Reiterer and Trubowitz, at large D from Gundlach's, and for solutions 4 to 11 mostly
-from a power series around the center, and at the lowest D of 4 to 10 from a grid on a logarithmic radius
-([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)).
+points come from the equations of Reiterer and Trubowitz[^10] in the form Ecker et al. gave them for every D[^23], at
+large D from Gundlach's, and for solutions 4 to 11 mostly from a power series around the center, and at the lowest D of
+4 to 10 from a grid on a logarithmic radius ([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)).
 
 The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50, every fifth from 55 to 100, 110 and
 125 are solved, and their periods fall to 0.3690 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),

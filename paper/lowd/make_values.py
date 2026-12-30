@@ -22,7 +22,8 @@ every = [r for r in rows("hp/data/solutions_all_D.csv") if r["grade"] == "solved
 for r in every:
     if r["best"] == "1": sol.setdefault(int(r["solution"]), []).append((float(r["D"]), r))
 for v in sol.values(): v.sort(key=lambda t: t[0])
-one = [t for t in sol[1] if t[0] <= 4]; mac("Nbelow", sum(t[0] < 4 for t in one)); mac("Nother", sum(t[0] < 4 and t[1]["method"] != "RT" for t in one)); mac("Nnew", sum(t[0] < 3.02 for t in one)); mac("Lowest", short(one[0][0])); mac("DeltaLowest", cut(one[0][1]["Delta"], 4))
+one = [t for t in sol[1] if t[0] <= 4]; mac("Nbelow", sum(t[0] < 4 for t in one)); mac("Nother", sum(t[0] < 4 and t[1]["method"] != "RT" for t in one)); mac("NbyRT", sum(t[0] < 4 and t[1]["method"] == "RT" for t in one)); mac("LowestOther", short(min(t[0] for t in one if t[1]["method"] != "RT")))
+assert all(t[1]["method"] == "RT" for k in (2, 3) for t in sol[k] if t[0] < 4), "a solve of solution 2 or 3 below D = 4 by another method"; mac("Nnew", sum(t[0] < 3.02 for t in one)); mac("Lowest", short(one[0][0])); mac("DeltaLowest", cut(one[0][1]["Delta"], 4))
 top = {k: max((float(r["Delta"]), d) for d, r in sol[k]) for k in (1, 2, 3)}
 for name, k in (("Two", 2), ("Three", 3)): mac("Peak" + name, f"{top[k][0]:.3f}"); mac("PeakD" + name, f"{top[k][1]:.2f}"); mac("Low" + name, short(sol[k][0][0])); mac("DeltaLow" + name, cut(sol[k][0][1]["Delta"], 3))
 low = min(one, key=lambda t: float(t[1]["Delta"]))

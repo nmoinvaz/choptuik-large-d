@@ -30,7 +30,7 @@
 At the threshold of black-hole formation a massless scalar field approaches Choptuik's solution, which repeats itself on
 smaller and smaller scales. In three spacetime dimensions, without a cosmological constant, there are no black holes and
 there is no such threshold. We follow the solution numerically toward that limit, treating the dimension $D$ as a real number, from
-$D=4$ down to $D=\Lowest$. It had been proposed that the period $\Delta$ of the echo goes to zero as a power of $D-3$. It does not do so
+$D=4$ down to $D=\Lowest$. We use the light-ray coordinates of Reiterer and Trubowitz, which Ecker, Ecker and Grumiller extended to every $D$. It had been proposed that the period $\Delta$ of the echo goes to zero as a power of $D-3$. It does not do so
 in the range we reach. The period falls to $\MinDelta$ at $D=\MinD$ and then rises, to $\DeltaLowest$ at the lowest dimension. The
 critical exponent also stops falling, at $\GammaMin$ near $D=\GammaMinD$. Two further echoing solutions, with longer echoes, are followed to
 $D=\LowTwo$ and $\LowThree$. One metric function grows like $(D-3)^{-1/2}$, and no solution with bounded derivatives can be the limit. Whether the period
@@ -61,7 +61,9 @@ to their lowest points, took $0.15$ as a lower bound of the power, and conjectur
 another of his fits diverges there~\cite{Bland2007}. Ecker, Ecker and Grumiller later named this conjecture as a question that needs
 ``substantially higher spectral resolution''~\cite{EckerEckerGrumiller2026b}.
 
-We solve the same problem down to $D-3=5.6\times10^{-6}$. Figure~\ref{fig:whole} shows the result.
+We solve the same problem down to $D-3=5.6\times10^{-6}$. What takes us there is a choice of coordinates that is not ours. Reiterer and Trubowitz introduced it to prove that the solution exists at $D=4$~\cite{ReitererTrubowitz2019}. Ecker, Ecker and Grumiller wrote
+the equations for every $D$ and solved them from $D=4$ up to 200~\cite{EckerEckerGrumiller2026b}. We take the same equations toward $D=3$, with a solver of our own. They gave \NbyRT{} of our \Nbelow{} solves of Choptuik's solution below $D=4$, every one below $D=\LowestOther$, and all those of two
+further solutions. Figure~\ref{fig:whole} shows the result.
 \begin{itemize}
 \item \emph{The period turns.} It has a minimum of $\MinDelta$ at $D=\MinD$ and rises below it, first slowly, then steeply.
 \item \emph{The exponent stops falling.} Its lowest value is $\GammaMin$.
@@ -97,7 +99,7 @@ $\mu$ and seven functions: six derivatives of $\zeta$, of the radius and of the 
 quadratic. They are listed in~\cite{EckerEckerGrumiller2026b}, and we checked them against the Einstein equations symbolically. The period follows as $\Delta=4\pi\mu-2\int_0^{2\pi}\omega_3(t,0)\,dt$, with $\omega_3$ the derivative of $\zeta$ along a ray at the
 center~\cite{ReitererTrubowitz2019}.
 
-We solve them by multiple shooting in $\xi$, with 64 to 256 points over one period in $t$, in 32-digit arithmetic. One of the field equations is a constraint. We do not impose it, and use it as a check.
+Refs.~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b} expand the unknowns in Fourier modes and Chebyshev polynomials. We solve by multiple shooting in $\xi$ instead, with 64 to 256 points over one period in $t$, in 32-digit arithmetic. One of the field equations is a constraint. We do not impose it, and use it as a check.
 
 \section{The period}
 \label{sec:period}
