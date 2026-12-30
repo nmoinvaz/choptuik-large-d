@@ -60,3 +60,23 @@ Every run that counts here ends at 10⁻²⁶.
 At D 6 on 96 points the solve used all its Jacobians and was refused. The top quarter of its harmonics was 1.4×10⁻⁶,
 above the walk's limit of 10⁻⁶. The walk goes on at 128 points from D 6, with end nodes at 0.029 and 0.942 to keep the
 end series short enough for f64 factors.
+
+## 5. Second settings at 96 points
+
+Each point was solved again on 96 points with other nodes, other series orders and another weight of the constraint.
+
+| D | echo | second setting minus it | error by the rows |
+|---|---|---|---|
+| 7 | 8.278286184 | +1.4×10⁻¹⁰ | 3.0×10⁻⁸ |
+| 6.7947 | 8.647489142 | +2.5×10⁻¹⁰ | 1.4×10⁻⁹ |
+| 6.6 | 9.031752039 | -7.0×10⁻¹¹ | 3.2×10⁻⁹ |
+| 6.5 | 9.243318020 | +5.1×10⁻⁸ | 5.8×10⁻⁸ |
+| 6.4205 | 9.418868089 | +1.8×10⁻⁹ | 3.0×10⁻⁹ |
+| 6.25 | 9.818630875 | +7.9×10⁻¹⁰ | 3.5×10⁻¹⁰ |
+
+The 64-point values at D 7, 6.7947 and 6.6 ended at 10⁻¹⁹ and are not second values (section 3).
+
+At D 6.25 a solve on 128 points at 10⁻²⁶ differs from the 96-point value by +5.0×10⁻¹⁰. Its equations without the
+constraint leave Δ to 3.2×10⁻⁷, over the 3×10⁻⁷ bar, so it is a check and not the point's value. A restart at 10⁻³⁰,
+below what double-double resolves, ended 6.5×10⁻⁷ away with "SOLVED". The error of the equations alone, 7.0×10⁻⁷, shows
+that one to be unsolved.
