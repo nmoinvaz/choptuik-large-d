@@ -190,10 +190,101 @@ def sup(v):
     return max(abs(x) for x in v)
 
 
+D4 = kw.get("state", "/home/nathan/Source/out-coneside/in/d4.npz")
+
+
+def harmonics(f, Hs):
+    """A_h, B_h (h = 0..Hs) of samples at theta_j = 2 pi j / N, as floats"""
+    N = len(f)
+    X = np.fft.rfft(f) / N
+    A, B = 2 * X.real[: Hs + 1], -2 * X.imag[: Hs + 1]
+    A[0] = X.real[0]
+    B[0] = 0
+    return A, B
+
+
+def on_grid(g, A, B):
+    """the trigonometric polynomial with floats A_h, B_h on the grid g, in mpfr"""
+    Hs = len(A) - 1
+    Am = arr([0] * (g.H + 1))
+    Bm = arr([0] * (g.H + 1))
+    for h in range(Hs + 1):
+        Am[h], Bm[h] = mpfr(float(A[h])), mpfr(float(B[h]))
+    return g.inv(Am, Bm)
+
+
+def cheb_interp(F, q):
+    """barycentric interpolation of rows of F (Nq + 1 nodes q_j = (1 - cos(pi j / Nq)) / 2) at the point q"""
+    Nq = F.shape[0] - 1
+    qj = (1 - np.cos(np.pi * np.arange(Nq + 1) / Nq)) / 2
+    w = (-1.0) ** np.arange(Nq + 1)
+    w[0] /= 2
+    w[-1] /= 2
+    d = q - qj
+    if np.any(d == 0):
+        return F[int(np.argmin(abs(d)))]
+    t = w / d
+    return (t[:, None] * F).sum(0) / t.sum()
+
+
+def state_fields(F, x):
+    """p, m, a, c of the stored state at x, on its tau samples.  The nodes x_j = sqrt(q_j) are the half t >= 0 of the 2 Nq + 1 Chebyshev
+    points of [-1, 1]; a and c are even in x, and p(-x) = m(x) (p + m is even and p - m is odd), so each field is interpolated on the whole set"""
+    Nq = F.shape[1] - 1
+    t = np.cos(np.pi * np.arange(2 * Nq + 1) / (2 * Nq))[::-1]
+    w = (-1.0) ** np.arange(2 * Nq + 1)
+    w[0] /= 2
+    w[-1] /= 2
+    d = x - t
+    j = np.where(d == 0)[0]
+    W = (w / np.where(d == 0, 1, d)) if len(j) == 0 else np.eye(2 * Nq + 1)[j[0]]
+    W = W / W.sum() if len(j) == 0 else W
+    out = []
+    for r, mirror in ((0, 1), (1, 0), (2, 2), (3, 3)):
+        pos = F[r]
+        neg = F[mirror] if mirror < 2 else F[r]
+        full = np.concatenate([neg[:0:-1], pos], axis=0)
+        out.append((W[:, None] * full).sum(0))
+    return out
+
+
+def cmd_state():
+    bits, Hs, N, K = int(kw.get("bits", 220)), int(kw.get("Hs", 35)), int(kw.get("N", 191)), int(kw.get("K", 50))
+    z = np.load(D4)
+    F, om, n = z["F"], float(z["om"]), float(z["n"])
+    setbits(bits)
+    g = Grid(N)
+    Am, Bm = harmonics(F[1, -1], Hs)
+    m0 = on_grid(g, Am, Bm)
+    S = Cone(n, om, m0, K, N, bits=bits, mut=MUT)
+    for name, r in (("a", 2), ("p", 0)):
+        A, B = harmonics(F[r, -1], Hs)
+        ref = on_grid(g, A, B)
+        print(f"cone order 0: {name} series against the state at x = 1: max diff {float(sup(getattr(S, name)[0] - ref)):.2e} of {float(sup(ref)):.2g}")
+    for x in (0.9, 0.8, 0.7):
+        u = mpfr(1) - mpfr(x)
+        st = state_fields(F, x)
+        row = []
+        for nm, i, ser in zip("pmac", range(4), (S.p, S.m, S.a, S.c)):
+            A, B = harmonics(st[i], Hs)
+            ref = on_grid(g, A, B)
+            val = sum((ser[k] * u ** k for k in range(K + 1)), ref * 0)
+            row.append(f"{nm} {float(sup(val - ref) / sup(ref)):.2e}")
+        print(f"x = {x}: relative max diff, K = {K}: " + ", ".join(row))
+    print("mean exponents", [f"{float(v):.4f}" for v in S.mexp[:6]])
+    rr = []
+    for k in range(10, K + 1, 10):
+        nk = max(float(sup(S.p[k])), float(sup(S.m[k])), float(sup(S.a[k])), float(sup(S.c[k])))
+        rr.append((k, nk ** (-1 / k)))
+    print("root test", rr)
+
+
 def main():
     cmd = ARGS[0] if ARGS else "test"
     if cmd == "test":
         return cmd_test()
+    if cmd == "state":
+        return cmd_state()
     raise SystemExit(f"unknown command {cmd}")
 
 
