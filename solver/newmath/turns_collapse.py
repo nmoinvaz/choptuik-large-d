@@ -19,7 +19,7 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         row per run at p = p* (1 - 10^-k) with the most turning of any ray, in units of pi, and one row per case with the bracket
         of p*, of p_ring and the fraction 1 - p_ring/p*.  Echoes shown = 0.25 (groups - 1) / Delta, with Delta of the echo from the
         samples --bg (interpolated in D).  A row is a black hole or a run that stopped early: it carries its verdict.
-    turns_collapse.py matched BG.npz.. --out=CSV [--halves=12] [--nph=24] [--phases=FILE] [--perphase=CSV] [--theta=0.3] [--xsfac=1] [--mutate=twice]
+    turns_collapse.py matched BG.npz.. --out=CSV (turns_collapse_matched.csv) [--halves=12] [--nph=24] [--phases=FILE] [--append] [--perphase=CSV] [--theta=0.3] [--xsfac=1] [--mutate=twice]
         the collapse's own start set inside a stored solution: at each of `--nph` phases of the echo, 12 radii 0.1 to 3 s (s the
         feature scale: first x where |p| = |x phi_x| on the cone reaches --theta of its largest, as the null-cone program's
         `feature_scale`) times 120 directions pi (k + 1/2) / 120 off the outward one, counted to the end of 1 .. --halves half echoes.
@@ -39,6 +39,10 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         which the echoing-part level is within 2 % of its final value, the level of step 1 and the collapse's share of it, and whether the two agree
         within 5 % (bar).  The decades the cone-start ray needs come from the halves table.  The rule is first run on planted levels (3 % off must agree, 10 % off
         must not); --mutate=shift sets the bar to 0 and must exit 1
+    turns_collapse.py replaysum CSV [--out=turns_collapse_replay_summary.csv] [--mutate=shift]
+        reads a replay table and prints the correlation of the replayed turning with the collapse's own, the median of their ratio and how many
+        groups agree within 5 % and 20 %; FAIL (exit 1) when the correlation is below 0.5.  --mutate=shift pairs each replay with another group's
+        collapse value (a shift of 10 rows) and must exit 1.  Replay tables: turns_collapse_replay.csv (the `replay` output of the dense shell run at D 3.5)
     turns_collapse.py pstarcheck --bin=PROGRAM --work=DIR [--mutate=drop]
         control of the collapse program: the stored p* of the gauss bump at D 4 must still split a dispersal from a black hole;
         --mutate=drop drops a source term in the program (NC_DROP_DELTA) and must exit 1
@@ -581,6 +585,29 @@ def cmd_compare():
     return bad
 
 
+def cmd_replaysum():
+    rows = list(csv.DictReader(open(ARGS[1])))
+    col = np.array([float(r["collapse_over_pi"]) for r in rows])
+    if MUT == "shift":
+        col = np.roll(col, 10)
+    out = {}
+    for key in ("replay_exact_over_pi", "replay_best_nearby_over_pi", "replay_best_phase_over_pi"):
+        v = np.array([float(r[key]) for r in rows])
+        ratio = v / col
+        out[key] = (float(np.corrcoef(v, col)[0, 1]), float(np.median(ratio)), int((abs(ratio - 1) <= 0.05).sum()), int((abs(ratio - 1) <= 0.2).sum()),
+                    float(v.max()))
+    bad = out["replay_exact_over_pi"][0] < 0.5
+    print(f"{'FAIL' if bad else 'ok  '} {len(rows)} groups; collapse maximum {col.max():.3f} pi")
+    for key, (c, m, w5, w20, mx) in out.items():
+        print(f"     {key}: correlation {c:.3f}, median ratio to the collapse {m:.3f}, within 5 %: {w5}, within 20 %: {w20}, maximum {mx:.3f} pi")
+    if "out" in KW and not MUT:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            w.writerow(["replay_kind", "groups", "correlation", "median_ratio", "within_5pct", "within_20pct", "max_over_pi", "collapse_max_over_pi"])
+            w.writerows([[k, len(rows), f"{c:.3f}", f"{m:.3f}", w5, w20, f"{mx:.3f}", f"{col.max():.3f}"] for k, (c, m, w5, w20, mx) in out.items()])
+    return bad
+
+
 def cmd_pstarcheck():
     """pstarcheck --bin=PROGRAM --work=DIR [--log=JSONL]: the stored p* of the gauss bump at D 4 (N 160, notes/RING_THRESHOLD.md) must still bracket the
     threshold: the run just below it disperses and the run just above forms a black hole.  --mutate=drop runs the program with a source term
@@ -633,15 +660,17 @@ def cmd_matched():
         for h in range(halves):
             rows.append([os.path.basename(name)[:-4], f"{D:g}", h + 1, f"{best[h]:.4f}", f"{where[h][0]:.4f}", f"{where[h][1]:.5f}", f"{xs_t.min():.5f}", f"{xs_t.max():.5f}"])
     if "out" in KW and not MUT:
-        with open(KW["out"], "w", newline="") as h:
+        fresh = "append" not in KW or not os.path.exists(KW["out"])
+        with open(KW["out"], "w" if fresh else "a", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
-            w.writerow(["state", "D", "half_echoes", "most_turning_over_pi", "phase_of_most", "xs_at_most", "xs_min", "xs_max"])
-            w.writerows(rows)
+            if fresh:
+                w.writerow(["state", "D", "phases", "half_echoes", "most_turning_over_pi", "phase_of_most", "xs_at_most", "xs_min", "xs_max"])
+            w.writerows(r[:2] + [nph] + r[2:] for r in rows)
     return bad
 
 
 if __name__ == "__main__":
-    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "halves": cmd_halves, "compare": cmd_compare, "phasemap": cmd_phasemap, "replay": cmd_replay, "pstarcheck": cmd_pstarcheck}
+    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "halves": cmd_halves, "replaysum": cmd_replaysum, "compare": cmd_compare, "phasemap": cmd_phasemap, "replay": cmd_replay, "pstarcheck": cmd_pstarcheck}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     sys.exit(1 if cmds[ARGS[0]]() else 0)
