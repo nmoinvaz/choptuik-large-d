@@ -24,6 +24,13 @@ The block is built with the fast sums of multidouble's `dd_matmul`; `--product=e
 N = 16884), next to its own arrays. On macOS the workers start with `MallocLargeCache=0`: without it a process keeps the
 memory it frees, and its size grows with each factorization.
 
+Arnoldi's shifts lie 0.01 (1 + i) off the given starts (`--offset`). Roots of a smaller block at the same D can lie
+10⁻¹¹ from those of the larger one. The inverse at such a shift has one eigenvalue of about 10¹¹, and the rounding of
+its float64 vectors then swamps the others: Arnoldi returns values that are no roots, and Newton spends several
+factorizations on each before it gives up. A start from which Newton does not converge is printed and exits 1. The root
+λ̄ of a complex root λ comes from the symmetry R of the block, and its double-double residual must be below 10⁻²⁰
+(`--mirrors=newton` solves for it instead).
+
 The winding of det(A + λ) round the rectangle is the number of roots inside. The phase of det turns by about +61 rad per
 unit of Re λ here (from the far eigenvalues), so a step of 0.25 turns it by 15 rad. A sampler that halves on the wrapped
 step aliased and gave −7 against 11. The sampler now unwraps each step by the slope of the earlier steps, opens each
@@ -38,6 +45,8 @@ list's length.
 | dd A against `mode_finite.py`'s float64 A, J 12, M 9 | 5.0e-16 of the largest entry | `--mutate=term` | 1 |
 | dd A, entries rounded to float64, same | 1e-16 against the limit 1e-28 | `--mutate=f64` | 1 |
 | winding against the list, J 12, M 9 | +8 against 8 | `--mutate=drop` (one root off the list) | 1 |
+| every start of `spectrum` converges, solution 3, D 58, (J 60, M 21) | 5 of 5 | `--offset=0` with starts on the roots | 1 |
+| residual of the mirror roots, same block | below 10⁻²⁰ | `--mutate=mirror` (R broken by 10⁻¹²) | 1 |
 | solution 3, D 24.4812, (J 110, M 33), 5 float64 rates | within 2.7e-6; known modes off 2.3e-7, 1.4e-7 | none | 0 |
 | solution 4, D 38.9488, (J 110, M 33), 7 float64 rates | within 3.2e-4; known modes off 3.5e-6, 3.6e-8 | `--mutate=term` build | 1 |
 | solution 4, D 30.5369, (J 110, M 33), 2 float64 rates | within 5.9e-5; known modes off 1.1e-3, 4.3e-4 | none | 0 |
