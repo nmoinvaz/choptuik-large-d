@@ -902,13 +902,13 @@ def predict_job(job):
     return [[str(int(l)), f"{D:.4f}", f"{v.real:.8f}", f"{v.imag:.8f}"] for l, v, _, _ in pts if l in (3, 4, 6, 8)]
 
 
-def predict(dirs, procs, J, mutate):
+def predict(dirs, procs, J, mutate, stored=False):
     with open(os.path.join(HERE, "why_two_coupling_rates.csv")) as f:
         rates = [line.split(",") for line in f.read().split()[1:]]
     full = {float(r[0]): float(r[2]) for r in rates if float(r[1]) == 1}
     test2 = {float(r[0]): complex(float(r[2]), float(r[3])) for r in rates if float(r[1]) == 0}
     rows = [["2", f"{D:.4f}", f"{v.real:.8f}", f"{v.imag:.8f}"] for D, v in sorted(test2.items())]
-    if mutate:                                                        # the control takes the test wave's stored rates
+    if mutate or stored:                                              # take the test wave's stored rates
         with open(os.path.join(HERE, "why_two_predict.csv")) as f:
             rows += [r[:4] for r in (line.split(",") for line in f.read().split()[1:]) if r[0] != "2"]
     else:
@@ -929,19 +929,28 @@ def predict(dirs, procs, J, mutate):
         miss = c[0] - known if c else float("nan")
         ok = abs(miss) <= PREDICT_BAR
         bad |= not ok
-        zeros.append([l, f"{c[0]:.6f}" if c else "", known, f"{miss:+.6f}" if c else ""])
+        # the lift that would put the zero at the known D, and the candidate's there, through the four nearest D
+        near = sorted((float(r[1]) for r in rows if int(r[0]) == l and len(r) == 6), key=lambda D: abs(D - known))[:4]
+        need, given = (float(np.polyval(np.polyfit(near, [next(f(r) for r in rows if int(r[0]) == l and float(r[1]) == D)
+                                                          for D in near], 3), known))
+                       for f in (lambda r: -float(r[2]), lambda r: float(r[4])))
+        zeros.append([l, f"{c[0]:.6f}" if c else "", known, f"{miss:+.6f}" if c else "", f"{need:.4f}", f"{given:.4f}"])
         print(f"  [{'ok' if ok else 'FAIL'}] l {l}: D_l predicted {zeros[-1][1] or 'none'}, known {known}, "
               f"miss {miss:+.4f}, bar {PREDICT_BAR}{'  (the lift is from this l)' if l == 2 else ''}")
     if not mutate:
         write("why_two_predict.csv", "l,D,re_test,im_test,lift,re_predicted",
               sorted([r for r in rows if len(r) == 6], key=lambda r: (int(r[0]), float(r[1]))))
-        write("why_two_predict_zero.csv", "l,D_predicted,D_known,miss", zeros)
+        write("why_two_predict_zero.csv", "l,D_predicted,D_known,miss,lift_needed_at_D_known,lift_of_candidate_there", zeros)
     if bad:
         print("FAIL: the candidate misses a known D_l")
     return int(bad)
 
 
 # ---------------------------------------------------------------- controls
+BAR_ONE, BAR_STORED = 1e-5, 2e-4
+STORED_L1 = (0.721559 + 0j, 0.413206 + 1.310089j)          # scalar_waves_l1.csv, D 5, ranks 1 and 2: the g = 0 system
+
+
 def check(dirs, mutate):
     """the controls; 1 with a FAIL line"""
     fails = []
@@ -1000,7 +1009,7 @@ if __name__ == "__main__":
     elif cmd == "couple":
         couple(dirs, procs, int(kw.get("J", 12)))
     elif cmd == "predict":
-        sys.exit(predict(dirs, procs, J, kw.get("mutate")))
+        sys.exit(predict(dirs, procs, J, kw.get("mutate"), "stored" in kw))
     elif cmd == "check":
         sys.exit(split(dirs, 1, J, "split") if kw.get("mutate") == "split" else check(dirs, kw.get("mutate")))
     else:
