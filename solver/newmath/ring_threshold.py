@@ -451,6 +451,9 @@ def records(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
+NOTE_PSTAR = {("gauss", "2", "160"): 1.1908283176707, ("gauss", "2", "320"): 1.1908283119}  # NEAR_SECOND_NULL.md (a), gauss D 4
+
+
 def cmd_summary():
     """reads the run logs of pstar, scan and pring (jsonl) for each case and writes ring_threshold_pstar.csv: the bracket of p*, the bracket of p_ring,
     and 1 - p_ring/p*.  Each bracket must hold: no dispersed run above a black-hole run, no run with a ring below one without."""
@@ -467,6 +470,10 @@ def cmd_summary():
         lo = max(float(r["p"]) for r in ps if r["verdict"] == "dispersed")
         hi = min(float(r["p"]) for r in ps if r["verdict"] == "black_hole")
         check("%s n=%s: no dispersed run above a black-hole run" % (fam, n), lo < hi, "%.15g < %.15g" % (lo, hi))
+        ref = NOTE_PSTAR.get((fam, n, N))
+        if ref is not None:
+            ref += 1e-6 if MUT == "ref" else 0.0
+            check("%s n=%s N=%s: p* agrees with the null-cone note's %.13g" % (fam, n, N, ref), lo - 1e-9 <= ref <= hi + 1e-9, "bracket %.13g, %.13g" % (lo, hi))
         rlo = max(float(r["p"]) for r in pr if r["mring"] < 1)
         rhi = min(float(r["p"]) for r in pr if r["mring"] >= 1)
         check("%s n=%s: no ring-free run above one with a ring" % (fam, n), rlo < rhi, "%.15g < %.15g" % (rlo, rhi))
