@@ -17,6 +17,7 @@ Status of the output: checked symbolically (A) and checked by random jets in 40-
 
 --mutate=NAME changes one coefficient of the claimed equations (raych, beta, zeq, mass, nw, nq, scale) and must exit 1.
 Run: python3 solver/rt/cone_realD_check.py [--mutate=NAME] [--csv=PATH]
+The tracked table solver/rt/data/rt_nk_cone_operators.csv is made by --csv=solver/rt/data/rt_nk_cone_operators.csv.
 """
 import csv
 import random
