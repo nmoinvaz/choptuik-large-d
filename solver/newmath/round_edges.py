@@ -410,6 +410,12 @@ def along(l, D):
     return z0 + (z1 - z0) * (D - D0) / (D1 - D0)
 
 
+def interpolated(l, D):
+    """the first program's rate, between its points"""
+    z = along(l, D)
+    return complex(z.real, fold(z.imag, omega(D)))
+
+
 def guess(l, D):
     """the starting value of a run, from the first program's rates: linear in D, and in l for l = 5 and 10, which the
     first program did not do"""
@@ -419,6 +425,7 @@ def guess(l, D):
 
 # ---------------------------------------------------------------- runs
 EDGE_DS = {3: (3.66, 3.67, 3.68, 3.69), 4: (3.59, 3.60, 3.61, 3.62), 6: (3.54, 3.55, 3.56, 3.57), 8: (3.52, 3.53, 3.54, 3.55)}
+HOLE_DS = (4.0, 4.25, 4.5, 4.75, 5.0, 5.25, 5.5, 5.75, 6.0)
 BLIND_DS = {5: (3.56, 3.57, 3.58, 3.59), 10: (3.51, 3.52, 3.53, 3.54)}
 JS = {2: 20, 3: 20, 4: 20, 5: 24, 6: 24, 8: 28, 10: 32}           # harmonics: each run also solves at J + 4
 VARY = {"base": {}, "cfl": {"cfl": 0.5}, "h": {"h": 2e-3}, "xm": {"xm": 0.45}, "xm+": {"xm": 0.65}, "us": {"us": 0.12},
@@ -440,11 +447,10 @@ def jobs_of(name):
         for j in jobs:
             j["light"] = j["l"] == 10              # at J 36 the path for the residuals is gigabytes
         jobs.sort(key=lambda j: j["l"])
-    if name == "holes":                                                         # started from the first program's rates
-        for r in read_csv(HOLES_FIRST):
-            if 4.2 < float(r["D"]):
-                jobs.append(dict(D=float(r["D"]), l=int(r["l"]), M=96, chain=[16], last=20,
-                                 guess=complex(float(r["re"]), float(r["im"]))))
+    if name == "holes":                             # followed up in D from a rate both programs have, or had at D 3.7
+        for l, D0 in ((3, 4.0), (4, 3.7)):
+            Ds = [D for D in (3.7, 3.78, 3.85, 3.9) + HOLE_DS if D >= D0]
+            jobs.append(dict(D=D0, l=l, M=96, M_of={3.78: 128}, chain=[16], last=20, walk=Ds, guess=interpolated(l, D0)))
     if name == "forms":
         for l, J in ((1, 20), (2, 20)):                                         # D 3.7, where c - x falls to 0.029
             for form in FORMS:
@@ -494,37 +500,47 @@ def rate_row(job, path, start, value, r):
             f"{num(r['s1'], '.1e')},{num(r['s2'], '.1e')},{num(r['res'], '.1e')},{num(r['cviol'], '.1e')},{r['steps']},{r['ok']}")
 
 
+def chain(job, bg, value, Js, light=False):
+    form = FORMS[job["form"]]
+    extra = dict(SETTINGS, **job["change"]) if form is Problem else dict(job["change"], cfl=job["cfl"])
+    return solve_chain(bg, job["l"], value, Js, form=form, light=light or job.get("light", False), **extra)
+
+
+def point(job, path, g, rows):
+    """one (D, l, M): a solve from g, three from 0.03 away from its rate, on to the other J from the first of them.
+    Adds the rows and returns the rate at the last J"""
+    bg = Bg(path)
+    found = chain(job, bg, g, job["chain"][:1], light=True)
+    rows += [rate_row(job, path, "guess", g, r) for r in found]
+    lam = complex(found[-1]["re"], found[-1]["im"])
+    for i, off in enumerate(OFFSETS):
+        out = chain(job, bg, lam + off, job["chain"][:1], light=i > 0)
+        rows += [rate_row(job, path, i, lam + off, r) for r in out]
+        if i == 0:
+            ref = complex(out[-1]["re"], out[-1]["im"])
+    for J, start in [(J, 0) for J in job["chain"][1:]] + ([(job["last"], "last")] if job.get("last") else []):
+        out = chain(job, bg, ref, [J])
+        rows += [rate_row(job, path, start, ref, r) for r in out]
+        ref = complex(out[-1]["re"], out[-1]["im"])
+    return ref
+
+
 def run_job(job):
     t0 = time.time()
-    path = job["path"]
-    bg = Bg(path)
-    form = FORMS[job["form"]]
-
-    def chain(value, Js, light=False):
-        light = light or job.get("light", False)
-        extra = dict(SETTINGS, **job["change"]) if form is Problem else dict(job["change"], cfl=job["cfl"])
-        return solve_chain(bg, job["l"], value, Js, form=form, light=light, **extra)
-
     rows = []
     try:
         if "value" in job:                                                      # one start as given
-            rows = [rate_row(job, path, job["start"], job["value"], r) for r in chain(job["value"], job["chain"])]
+            path = job["path"]
+            rows = [rate_row(job, path, job["start"], job["value"], r) for r in chain(job, Bg(path), job["value"], job["chain"])]
+        elif "walk" in job:                                     # each D starts on the line through the two before
+            seen = []
+            for D, path in job["walk"]:
+                g = job["guess"] if not seen else seen[-1][1] if len(seen) < 2 else (
+                    seen[-1][1] + (seen[-1][1] - seen[-2][1]) * (D - seen[-1][0]) / (seen[-1][0] - seen[-2][0]))
+                seen.append((D, point(dict(job, D=D, M=job["M_of"].get(D, job["M"])), path, g, rows)))
+                print(f"  l {job['l']} D {D:g}: {seen[-1][1].real:+.6f} {seen[-1][1].imag:+.6f}i", flush=True)
         else:
-            g = job["guess"]
-            found = chain(g, job["chain"][:1], light=True)
-            rows = [rate_row(job, path, "guess", g, r) for r in found]
-            lam = complex(found[-1]["re"], found[-1]["im"])
-            for i, off in enumerate(OFFSETS):
-                out = chain(lam + off, job["chain"][:1], light=i > 0)
-                rows += [rate_row(job, path, i, lam + off, r) for r in out]
-                if i == 0:
-                    ref = complex(out[-1]["re"], out[-1]["im"])
-            for J in job["chain"][1:]:                                          # on from the first start
-                out = chain(ref, [J])
-                rows += [rate_row(job, path, 0, ref, r) for r in out]
-                ref = complex(out[-1]["re"], out[-1]["im"])
-            if job.get("last"):
-                rows += [rate_row(job, path, "last", ref, r) for r in chain(ref, [job["last"]])]
+            point(job, job["path"], job["guess"], rows)
     except Exception as err:                                                    # one job's failure is not the run's
         return job, rows, f"failed: {err!r}", time.time() - t0, peak_mb()
     return job, rows, "done", time.time() - t0, peak_mb()
@@ -536,6 +552,8 @@ def run(name, dirs, procs, only=None, resume=False):
     jobs = [j for j in jobs_of(name) if not only or j["l"] in only]
     for j in jobs:
         j["path"] = find_state(j["D"], j["M"], dirs)
+        if "walk" in j:
+            j["walk"] = [(D, find_state(D, j["M_of"].get(D, j["M"]), dirs)) for D in j["walk"]]
         if "value" not in j and "guess" not in j:
             j["guess"] = guess(j["l"], j["D"])
     out = os.path.join(HERE, TABLES[name])
