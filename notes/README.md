@@ -42,6 +42,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [EXACT_RECIP.md](EXACT_RECIP.md) | The horizon series' exact 1/k (#1043) |
 | [EXCITED_REVIEW_1079.md](EXCITED_REVIEW_1079.md) | independent review of the two excited M = 3 zeros' certificates (#1079) |
 | [EXCITED_ZEROS_M3.md](EXCITED_ZEROS_M3.md) | proposed text for DIRECTION_REVIEW.md on #1021's M ≥ 5 tests of the excited M = 3 zeros |
+| [EXISTENCE_LOW_D.md](EXISTENCE_LOW_D.md) | can a Newton-Kantorovich existence proof close at D = 4 and below? (#1335) |
 | [FACTORED_FORM_S.md](FACTORED_FORM_S.md) | Form S with the fast mode factored out (#1126) |
 | [FACTORED_HORIZON.md](FACTORED_HORIZON.md) | The factored horizon segment: which factor, and what a reformulation can change (#491) |
 | [FAR_D_SCRIPTS.md](FAR_D_SCRIPTS.md) | The far-D scripts of #1162 and #1163 |
