@@ -60,9 +60,9 @@ class Grid:
             return np.array([(p * t ** m) @ bary(X, s.w, X[i] * t) for i in range(J + 1)])
         s.A1, s.Aw, s.Ap = mean(1), mean(n - 2), mean(n // 2 - 1)
 
-    def eval(s, F):
+    def eval(s, F, drop=0):
         Fx = s.D @ F
-        e = np.exp(2 * s.x ** 2 * (s.A1 @ Fx ** 2))
+        e = np.exp(2 * s.x ** 2 * (s.A1 @ Fx ** 2)) if not drop else np.ones_like(F)
         w = (s.n - 1) / 2 * (s.Aw @ e)
         return Fx, w, 2 * w / e, s.n / 2 * (s.Ap @ (w * Fx))
 
@@ -117,7 +117,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
         return np.interp(u, cone[0], cone[1]) if u <= cone[0][-1] else cone[1][-1] + np.log((cone[2] - u) / (cone[2] - cone[0][-1]))
 
     def rhs(F, s, u):
-        Fx, w, g, ph = G.eval(F)
+        Fx, w, g, ph = G.eval(F, cf.get("drop", 0))
         b = m * (row @ w) + (np.log(s / m) - target(u) if cone is not None else 0.0)
         if floor:
             b = max(b, w[-1])
@@ -506,7 +506,7 @@ def args(argv):
 
 def configure(kw):
     cfg = {}
-    for k in ("J", "end", "floor", "dd", "snap", "early"):
+    for k in ("J", "end", "floor", "dd", "snap", "early", "drop"):
         if k in kw:
             cfg[k] = int(kw[k])
     for k in ("c", "d", "low", "high", "q"):
@@ -519,9 +519,52 @@ def configure(kw):
     return cfg
 
 
+E1 = 2.38919
+
+
+def check(kw):
+    """four checks on solution 1's data, each able to fail: --mutate=floor|drop|noise breaks one"""
+    mut = kw.get("mutate", "")
+    cfg = configure(kw)
+    cone = load_cone(kw["cone"])
+    name = kw.get("base", "s1_c_2.txt")
+    J = int(kw.get("J", 40))
+    bad = 0
+
+    def report(ok, text):
+        nonlocal bad
+        bad += not ok
+        print(("PASS " if ok else "FAIL ") + text)
+
+    f = dict(cfg, J=J, floor=0 if mut == "floor" else 1, drop=1 if mut == "drop" else 0, end=4)
+    r = run(name, 0.0, f, cone)
+    dev = max(abs(x - E1) for x in r["per"][:3])
+    report(dev < 5e-4, f"echo of solution 1 at p = 0: first three {' '.join(f'{x:.5f}' for x in r['per'][:3])}, largest distance from {E1} {dev:.1e} (bar 5e-4)")
+    r = run(name, 1e-3, dict(f, drop=0, end=30), cone)
+    report(r["slack"] > -1e-9, f"edge is a characteristic at p = 1e-3: smallest b - w(1) {r['slack']:.2e} (bar -1e-9)")
+    try:
+        import gmpy2
+        import multidouble  # noqa: F401
+    except ImportError:
+        print("SKIP double-double checks: gmpy2 or multidouble missing")
+        return 1 if bad else 0
+    gmpy2.get_context().precision = PREC
+    d = dict(f, drop=0, dd=1, end=3)
+    a = run_dd(name, "0", d, cone)
+    b = run_dd(name, "1e-9" if mut == "noise" else "1e-24", d, cone)
+    dz = max(float(abs(x - y)) for x, y in zip(a["zs"], b["zs"]))
+    report(dz < 1e-18, f"double-double run is smooth in p: p = 1e-24 moves the first three crossings by {dz:.1e} (bar 1e-18)")
+    c = run(name, 0.0, dict(d, dd=0), cone)
+    dz = max(float(abs(x - y)) for x, y in zip(a["zs"], c["zs"]))
+    report(dz < 1e-8, f"double-double and f64 agree on the first three crossings: {dz:.1e} (bar 1e-8)")
+    return 1 if bad else 0
+
+
 def main(argv):
     kw, A = args(argv)
     cfg = configure(kw)
+    if A[0] == "check":
+        return check(kw)
     cmd, W = A[0], int(kw.get("procs", 3))
     cf = dict(CFG, **cfg)
     num = float
