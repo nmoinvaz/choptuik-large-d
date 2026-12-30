@@ -26,11 +26,15 @@ words of the middle column. To ban a word, add it there in backticks.
 | past light cone of the singularity | `light cone of the singular point` | "singular point" is kept for complex analysis |
 | Cauchy horizon | `inner horizon` | the future light cone of the singularity |
 | integer dimension | `whole dimension`, `whole dimensions` | |
+| scaling law, at leading or next-to-leading order | `the law`, `leading law`, `corrected law` | the periods as a function of k/(D − 2) for large k |
+| numerical solutions, known solutions | `the list` | |
 | spurious solution | `false root`, `false roots` | a converged result that solves nothing |
 
 ## Style
 
 - Headings are statements or nouns, not questions.
+- A short heading says what it is about without the text around it: *Scaling law*, *Boundary conditions*, not *The law*,
+  *The two ends*.
 - No everyday comparisons and no figures of speech.
 - A claim that goes beyond the range computed names its condition.
 - *Solve* is a verb. In the papers the noun is *numerical solution* or *computation*.
