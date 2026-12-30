@@ -506,8 +506,36 @@ def cmd_exponent():
             w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 
+# -------------------------------------------------------------------------------------------------------------- the score
+def ray_count_from_x(xs, delta):
+    """half echoes to |x - x_0| >= delta from the returns of a ray (nan after it left): the low end of ring_end.half_echoes_to; the high end needs the part of the half echo in which it left,
+    so a count between the last return and the departure is flagged with the second value True"""
+    R, _ = RE(); lo, hi = R.half_echoes_to(xs, delta, float("nan")); return lo, bool(np.isnan(hi))
+
+
+def cmd_score():
+    """ring_stay.py score FORECAST.csv RAYS.csv [--bar_near=0.05 --bar_far=0.10 --near=0.01]: the forecast (column `map`, and the unscored leapfrogs) against the ray at each D of the forecast, the
+    relative miss against the bar (5 % within 0.01 of D_end, 10 % beyond).  A ray that left the domain before it was delta away at a return counts as its low end and is flagged.
+    --mutate=scale multiplies the forecast by 1.12: the bar must then fail (exit 1)"""
+    fc = list(csv.DictReader(open(ARGS[1]))); rays = {}
+    for r in csv.DictReader(open(ARGS[2])):
+        d = rays.setdefault(round(float(r["D"]), 6), []); d.append(float(r["x"]))
+    near, bn, bf = float(KW.get("near", 0.01)), float(KW.get("bar_near", 0.05)), float(KW.get("bar_far", 0.10)); rows = []
+    for r in fc:
+        D = float(r["D"]); ray, left = ray_count_from_x(rays[round(D, 6)], float(r["delta"])); bar = bn if float(r["D_minus_end"]) <= near else bf; row = dict(sol=r["sol"], D=D, D_minus_end=float(r["D_minus_end"]), delta=float(r["delta"]), ray=ray, left_before_delta=left, bar=bar)
+        for k in ("map", "old", "half", "first_order"):
+            v = float(r[k]) * (1.12 if (MUT == "scale" and k == "map") else 1.0); row[k] = v; row[k + "_miss"] = v / ray - 1
+        rows.append(row)
+        print(f"solution {r['sol']} D {D:.5f}: ray {ray:.4f}{' (left the domain)' if left else ''}  forecast {row['map']:.4f} ({100 * row['map_miss']:+.2f} %, bar {100 * bar:.0f} %)   unscored: old {100 * row['old_miss']:+.1f} %, half {100 * row['half_miss']:+.1f} %, first order {100 * row['first_order_miss']:+.1f} %")
+        check(f"solution {r['sol']} D {D:.5f} within {100 * bar:.0f} %", abs(row["map_miss"]) <= bar, f"{100 * row['map_miss']:+.2f} %")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    finish()
+
+
 if __name__ == "__main__":
-    cmds = {"planted": cmd_planted, "forecast": cmd_forecast, "frame": cmd_frame, "split": cmd_split, "exponent": cmd_exponent}
+    cmds = {"planted": cmd_planted, "forecast": cmd_forecast, "frame": cmd_frame, "split": cmd_split, "exponent": cmd_exponent, "score": cmd_score}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     cmds[ARGS[0]]()
