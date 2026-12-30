@@ -74,6 +74,106 @@ def blas_check(n=200, seed=1):
     return ok
 
 
+CH = np.polynomial.chebyshev
+
+
+def mult_matrix(f, m):
+    """The m x m matrix of f * (.) on Chebyshev coefficients (f any length): M_ij = (f_|i-j| + f_{i+j}) / 2 + f_0 / 2 on i = j > 0."""
+    fp = np.zeros(2 * m)
+    fp[: min(len(f), 2 * m)] = f[: 2 * m]
+    i = np.arange(m)
+    M = 0.5 * (fp[np.abs(i[:, None] - i[None, :])] + fp[i[:, None] + i[None, :]])
+    M[i[1:], i[1:]] += 0.5 * fp[0]
+    M[0, 1:] *= 0.5
+    return M
+
+
+def cmul(a, b):
+    return CH.chebmul(a, b)
+
+
+class Tangent:
+    """The linearization B of the cone vector field at one state, in coordinates d_m (weights wt_m = cosh(m eta)), float64.
+
+    ops: dict of the A_p matrices in the Chebyshev basis (float64) for the exponents of the equations, `s` the matrix of the
+    multiplication by s, `div` the division by s (None at k = 2). Functions are Chebyshev coefficient vectors."""
+
+    def __init__(self, k, m, sc, h, eta=0.22):
+        self.k, self.m, self.sc, self.h = k, m, sc, h
+        self.wt = np.cosh(np.arange(m) * eta)
+        self.sv = np.array([sc, h])
+        self.I = np.eye(m)
+
+    def wmat(self, X):
+        return (self.wt[:, None] * X) / self.wt[None, :]
+
+    def set_ops(self, A):
+        self.Ac = A
+        self.A = {key: self.wmat(v) for key, v in A.items()}
+
+    def Mu(self, f):
+        return self.wmat(mult_matrix(f, self.m))
+
+    def build(self, F):
+        """F: q, W, P (Psi), ch, chi, beta, Z, Mh. Returns B as (2m x 2m)."""
+        k, m, I = self.k, self.m, self.I
+        A = self.A
+        s = self.sv
+        q, W, Ps, ch, chi, beta, Z, Mh = (np.asarray(F[x], dtype=float) for x in ("q", "W", "P", "ch", "chi", "beta", "Z", "Mh"))
+        one = np.array([1.0])
+        c = cmul(s, ch)
+        c1 = CH.chebadd(one, c)
+        kap = CH.chebsub(W, 2 * ch)
+        skap = cmul(s, kap)
+        sPs = cmul(s, Ps)
+        sbeta = cmul(s, beta)
+        sZ = cmul(s, Z)
+        sMh = cmul(s, Mh)
+        winv = np.asarray(F["w"], dtype=float)
+        Ps2 = cmul(Ps, Ps)
+        Ac = self.Ac
+        chihat = Ac["0"] @ self.padc(cmul(kap, chi))
+        cb = cmul(ch, beta)
+        betahat = Ac["k-1"] @ ((k - 1) * chihat - k * self.padc(cb))
+        betap = (k - 1) * (chihat - betahat) - k * self.padc(cb)
+        cp = CH.chebsub(CH.chebsub(cmul(W, c1), (2 / k) * cmul(s, Ps2)), cmul(ch, c1))
+        G = CH.chebsub(cmul(beta, Ps), cmul(c1, Z))
+        Mu = self.Mu
+        Z0 = np.zeros((m, m))
+        dq = np.hstack([I, Z0])
+        dW = np.hstack([Z0, I])
+        Int = self.wmat(mult_matrix(s, m)) @ A["0"]
+        dPs = A["1"] @ dq
+        dch = np.linalg.solve(I - A["1"] @ Mu(skap), A["1"] @ (Mu(c1) @ dW - (4 / k) * Mu(sPs) @ dPs))
+        dchi = Mu(chi) @ Int @ (dW - 2 * dch)
+        dbeta = np.linalg.solve(I + k * A["k-2"] @ Mu(c), A["k-2"] @ ((k - 1) * dchi - k * Mu(sbeta) @ dch))
+        y = Mu(Ps) @ dbeta + Mu(beta) @ dPs - Mu(sZ) @ dch
+        dZ = np.linalg.solve(I + (k / 2) * A["h"] @ Mu(c), (k / 2) * A["h"] @ y)
+        dF = Mu(cmul(cmul(2 * Ps, beta), winv)) @ dPs + Mu(cmul(Ps2, winv)) @ dbeta \
+            - Mu(cmul(cmul(Ps2, beta), cmul(winv, winv))) @ dchi
+        dM = np.linalg.solve(I + (k - 1) * A["k"] @ Mu(c), A["k"] @ ((2 / k) * dF - (k - 1) * Mu(sMh) @ dch))
+        dchihat = A["0"] @ (Mu(kap) @ dchi + Mu(chi) @ (dW - 2 * dch))
+        dbetahat = A["k-1"] @ ((k - 1) * dchihat - k * Mu(ch) @ dbeta - k * Mu(beta) @ dch)
+        dbetap = (k - 1) * (dchihat - dbetahat) - k * Mu(ch) @ dbeta - k * Mu(beta) @ dch
+        dcp = Mu(c1) @ (dW - dch) + Mu(cmul(CH.chebsub(W, ch), s)) @ dch - (4 / k) * Mu(sPs) @ dPs
+        dG = y - Mu(c1) @ dZ
+        qm2 = CH.chebsub(q, 2 * Ps)
+        inner = Mu(Ps) @ dbetap + Mu(betap) @ dPs + Mu(qm2) @ dbetahat + Mu(betahat) @ (dq - 2 * dPs) \
+            - Mu(Z) @ dcp - Mu(cp) @ dZ - (k / 2) * (Mu(ch) @ dG + Mu(G) @ dch)
+        dNq = (k / 2) * inner
+        if abs(k - 2) > 1e-14:
+            dNq = dNq + (k / 2 - 1) * (self.div @ ((dq - 2 * dPs) - (k / 2) * dG))
+        dNW = -2 * Mu(Ps) @ dZ - 2 * Mu(Z) @ dPs + k * (k - 1) * (Mu(Mh) @ dchi + Mu(chi) @ dM)
+        self.dbg = dict(Psi=dPs, chat=dch, chi=dchi, beta=dbeta, Z=dZ, M=dM, Nq=dNq, NW=dNW)
+        return np.vstack([dNq, dNW])
+
+    def padc(self, f):
+        out = np.zeros(self.m)
+        n = min(len(f), self.m)
+        out[:n] = np.asarray(f)[:n]
+        return out
+
+
 class Basis:
     """Coordinates d_m of v = sum_m d_m T_m / cosh(m eta) in q and W (degree nc), with the nodal cone of float64 solves."""
 
@@ -154,36 +254,58 @@ def window_prop(bas, orbit, tau0, w, J=20, KT=36, NS=8):
     return U
 
 
-def cmd_test(npz, statef, nc, J, KT, NS):
-    import cone_core as cc
+def sample_orbit(cone, x0, times, h):
+    """Nodal states at the given times by Lawson-RK4 from x0 at time 0, one pass over the sorted times."""
+    out, t, x = {}, 0.0, x0
+    for tt in sorted(times):
+        if tt > t:
+            x = cone.flow(x, tt - t, h)
+            t = tt
+        out[tt] = x
+    return out
+
+
+def group_props(bas, x0, w, T_unused, J, KT, NS, h):
+    u = np.cos((2 * np.arange(J + 1) + 1) * np.pi / (2 * (J + 1)))
+    times = [t0 + w / 2 * (1 + uk) for t0 in (0.0, w) for uk in u]
+    st = sample_orbit(bas.cone, x0, times, h)
+    return [window_prop(bas, lambda tau: st[tau], t0, w, J, KT, NS) for t0 in (0.0, w)]
+
+
+def run_group_dev(args):
+    bas, x0, w, J, KT, NS, h = args
+    U1, U2 = group_props(bas, x0, w, None, J, KT, NS, h)
+    return U2 @ U1
+
+
+def cmd_test(npz, statef, nc, J, KT, NS, procs):
+    import multiprocessing as mp
     z = np.load(npz)
     D, sa, sb, T = float(z["D"]), float(z["sa"]), float(z["sb"]), float(z["T"])
     with open(statef, "rb") as f:
         st = pickle.load(f)
     from cone_cert_orbit import unpack
     bas = Basis(D, nc, sa, sb)
-    q0 = np.array([float(x) for x in unpack(st["X"][0][0])][: nc + 1])
-    W0 = np.array([float(x) for x in unpack(st["X"][0][1])][: nc + 1])
-    x0 = bas.nodal(q0, W0)
-    w = T / 70
-    cache = {}
-
-    def orbit(tau):
-        key = round(tau, 15)
-        if key not in cache:
-            cache[key] = bas.cone.flow(x0, tau, 0.0005)
-        return cache[key]
-
+    jobs = []
+    for i in range(35):
+        q0 = np.array([float(x) for x in unpack(st["X"][i][0])][: nc + 1])
+        W0 = np.array([float(x) for x in unpack(st["X"][i][1])][: nc + 1])
+        jobs.append((bas, bas.nodal(q0, W0), float(st["T"]) / 70, J, KT, NS, 0.0002))
     t0 = time.time()
-    U1 = window_prop(bas, orbit, 0.0, w, J, KT, NS)
-    U2 = window_prop(bas, orbit, w, w, J, KT, NS)
-    print(f"two windows {time.time() - t0:.1f} s")
-    Uref = np.load(npz)["Us"][0]
-    Ucmp = bas.to @ Uref @ bas.fro
-    U = U2 @ U1
-    d = np.abs(U - Ucmp)
-    print(f"max |U - U_rk4| {d.max():.3e}, max |U_rk4| {np.abs(Ucmp).max():.3e}, relative to the column sums "
-          f"{(d.sum(axis=0) / np.abs(Ucmp).sum(axis=0)).max():.3e}")
+    with mp.get_context("fork").Pool(procs) as pool:
+        Ug = pool.map(run_group_dev, jobs)
+    print(f"35 groups {time.time() - t0:.0f} s")
+    Uref = [bas.to @ u @ bas.fro for u in z["Us"]]
+    print("max group difference to the RK4 monodromies", max(np.abs(a - b).max() for a, b in zip(Ug, Uref)))
+    m1 = bas.m1
+    U = np.eye(2 * m1)
+    for g in Ug:
+        U = g @ U
+    Jm = np.diag(np.r_[-np.ones(m1), np.ones(m1)])
+    ev = np.linalg.eigvals(Jm @ U)
+    ev = ev[np.argsort(-abs(ev))]
+    print("top eigenvalues of J U:", ev[:4])
+    np.savez(os.path.join(os.path.dirname(npz), f"dev_groups_nc{nc}.npz"), Ug=np.array(Ug))
 
 
 def main():
@@ -194,7 +316,7 @@ def main():
         print("OK")
     elif cmd == "test":
         cmd_test(arg("npz", ""), arg("state", ""), int(arg("nc", "80")), int(arg("J", "20")), int(arg("KT", "36")),
-                 int(arg("NS", "8")))
+                 int(arg("NS", "8")), int(arg("procs", "3")))
 
 
 if __name__ == "__main__":
