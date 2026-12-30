@@ -159,3 +159,156 @@ def quadrature(q, npts):
     from scipy.special import roots_gegenbauer
     c, wt = roots_gegenbauer(npts, q / 2.0)
     return np.arccos(c), wt
+
+
+# ---------------------------------------------------------------------------------------------------------- the perturbed metric
+FIELDS5 = ("H0", "H1", "H2", "K", "chi")
+SLOTS = ("v", "t", "r", "tt", "tr", "rr")
+
+
+def slots(f, fx, fxx, nu, x):
+    """the six slots (f, f_t, f_r, f_tt, f_tr, f_rr) in the frame t = -1, r = x of a field e^(nu tau) F(x), from F, F_x, F_xx
+    (arrays over harmonics); D = d_tau + x d_x and d_t = D, d_r = d_x with the factor e^tau removed"""
+    Df = nu * f + x * fx
+    return np.stack([f, Df, fx, (nu + nu * nu) * f + (2 * nu + 2) * x * fx + x * x * fxx, (1 + nu) * fx + x * fxx, fxx])
+
+
+def field_jet(parts, th, Ys):
+    """Jet over (E, Ntau, Nth) of sum_l Y_l(th) F_l from parts = {l: (E, 6, Ntau) slots}; Ys[l] = (Y, Y', Y'') on th"""
+    sh = None
+    for l, s in parts.items():
+        sh = (s.shape[0], s.shape[2], len(th))
+        break
+    cdt = np.result_type(*[s.dtype for s in parts.values()])
+    v = np.zeros(sh, cdt)
+    d = np.zeros(sh + (3,), cdt)
+    dd = np.zeros(sh + (3, 3), cdt)
+    for l, s in parts.items():
+        Y, Y1, Y2 = (a[None, None, :] for a in Ys[l])
+        s = s[..., None]                                                    # (E, 6, Ntau, 1)
+        v += s[:, 0] * Y
+        d[..., 0] += s[:, 1] * Y
+        d[..., 1] += s[:, 2] * Y
+        d[..., 2] += s[:, 0] * Y1
+        dd[..., 0, 0] += s[:, 3] * Y
+        dd[..., 0, 1] += s[:, 4] * Y
+        dd[..., 1, 0] += s[:, 4] * Y
+        dd[..., 1, 1] += s[:, 5] * Y
+        dd[..., 0, 2] += s[:, 1] * Y1
+        dd[..., 2, 0] += s[:, 1] * Y1
+        dd[..., 1, 2] += s[:, 2] * Y1
+        dd[..., 2, 1] += s[:, 2] * Y1
+        dd[..., 2, 2] += s[:, 0] * Y2
+    return Jet(v, d, dd)
+
+
+def background_jet(bgd, name, sh):
+    """Jet of al, a or ph in (t, r) with no theta dependence, broadcast to (1, Ntau, 1)"""
+    g = lambda i, j: bgd[f"{name}_{i}{j}"][None, :, None]
+    z = np.zeros_like(g(0, 1))
+    v = g(0, 0) if name != "ph" else np.zeros_like(z)
+    d = np.stack([g(1, 0), g(0, 1), z], axis=-1)
+    dd = np.stack([np.stack([g(2, 0), g(1, 1), z], -1), np.stack([g(1, 1), g(0, 2), z], -1), np.stack([z, z, z], -1)], -2)
+    return Jet(v, d, dd)
+
+
+def metric_jets(bgd, x, th, F, q):
+    """base metric jets, fibre radius and field from the perturbation jets F = {name: Jet}"""
+    al = background_jet(bgd, "al", None)
+    a = background_jet(bgd, "a", None)
+    ph = background_jet(bgd, "ph", None)
+    zero = Jet(np.zeros_like(F["K"].v))
+    rj = Jet(np.full(F["K"].v.shape, x))
+    rj.d[..., 1] = 1
+    thj = Jet(np.broadcast_to(th[None, None, :], F["K"].v.shape).copy())
+    thj.d[..., 2] = 1
+    g = [[None] * 3 for _ in range(3)]
+    g[0][0] = -(al * al) * (1 - F["H0"])
+    g[0][1] = g[1][0] = F["H1"] + zero
+    g[1][1] = a * a * (1 + F["H2"])
+    g[0][2] = g[2][0] = zero
+    g[1][2] = g[2][1] = zero
+    g[2][2] = rj * rj * (1 + F["K"])
+    w = rj * thj.sin() * (1 + F["K"]).sqrt()
+    return g, w, ph + F["chi"]
+
+
+def projectors(q, nth, ls):
+    """nodes, weights, and the per-l bases for scalar (Y), vector (Y') and traceless (Y'' - cot Y') projection"""
+    th, wt = quadrature(q, nth)
+    Ys = {l: harmonic(l, q, th) for l in ls}
+    cot = np.cos(th) / np.sin(th)
+    P = {}
+    for l, (Y, Y1, Y2) in Ys.items():
+        B = Y2 - cot * Y1
+        P[l] = {"s": Y * wt / np.sum(Y * Y * wt), "v": (Y1 * wt / np.sum(Y1 * Y1 * wt)) if l >= 1 else None,
+                "tl": (B * wt / np.sum(B * B * wt)) if l >= 2 else None}
+    return th, wt, Ys, P
+
+
+def project(R, P, ls, q, x, bgd, th):
+    """the angular coefficients per l of the residual components R (dict of (E, Ntau, Nth)): e_tt, e_tr, e_rr, W as scalars, the
+    trace of the fibre block, E_t,th and E_r,th as vectors, the traceless part of the fibre block"""
+    cot = np.cos(th) / np.sin(th)
+    sin2 = np.sin(th) ** 2
+    out = {}
+    trace = R["thth"] + q * R["F"] / sin2
+    tl = R["thth"] - R["F"] / sin2
+    for l in ls:
+        p = P[l]
+        s = lambda A: np.einsum("...i,i->...", A, p["s"])
+        o = {"tt": s(R["tt"]), "tr": s(R["tr"]), "rr": s(R["rr"]), "W": s(R["W"]), "trace": s(trace)}
+        if l >= 1:
+            o["tth"] = np.einsum("...i,i->...", R["tth"], p["v"])
+            o["rth"] = np.einsum("...i,i->...", R["rth"], p["v"])
+        if l >= 2:
+            o["tl"] = np.einsum("...i,i->...", tl, p["tl"])
+        out[l] = o
+    return out
+
+
+def residual_projected(bgd, x, parts, th, Ys, P, q, ls, mutate=None):
+    """parts = {field: {l: (E, 6, Ntau)}}: the angular coefficients of the residual for the perturbation"""
+    F = {}
+    for f in FIELDS5:
+        F[f] = field_jet(parts[f], th, Ys) if f in parts and parts[f] else None
+    ref = next(v for v in F.values() if v is not None)
+    for f in FIELDS5:
+        if F[f] is None:
+            F[f] = Jet(np.zeros_like(ref.v))
+    g, w, ph = metric_jets(bgd, x, th, F, q)
+    R = residual(g, w, ph, q, mutate)
+    R = {k: v for k, v in R.items() if not k.startswith("_")}
+    return project(R, P, ls, q, x, bgd, th)
+
+
+# ---------------------------------------------------------------------------------------------------------- the linear operator
+EPS = 1e-30
+LINFIELDS = ("H1", "H2", "K", "chi")
+
+
+def linear_slots(bgd, x, l, th, Ys, P, q, tie=True, fields=LINFIELDS):
+    """derivative of the angular coefficients of the residual with respect to each slot of each field, by a complex step:
+    {equation: {(field, slot): (Ntau,)}}.  With tie, H0 = H2 + (q - 1) K (the traceless equation of l >= 2)"""
+    Nt = len(bgd["al_00"])
+    members = [(f, s) for f in fields for s in range(6)]
+    parts = {f: {l: np.zeros((len(members), 6, Nt), complex)} for f in FIELDS5}
+    for e, (f, s) in enumerate(members):
+        parts[f][l][e, s] = 1j * EPS
+        if tie and f == "H2":
+            parts["H0"][l][e, s] = 1j * EPS
+        if tie and f == "K":
+            parts["H0"][l][e, s] = (q - 1) * 1j * EPS
+    out = residual_projected(bgd, x, parts, th, Ys, P, q, [l])[l]
+    res = {}
+    for name, A in out.items():
+        res[name] = {m: A[e].imag / EPS for e, m in enumerate(members)}
+    return res
+
+
+def slot_to_tx(c, x):
+    """coefficients of the slots (v, t, r, tt, tr, rr) to coefficients of g(a, b) = d_tau^a d_x^b f"""
+    cv, ct, cr, ctt, ctr, crr = c
+    out = {(0, 0): cv, (1, 0): ct + ctt, (0, 1): x * ct + cr + (2 * x) * ctt + ctr, (2, 0): ctt, (1, 1): 2 * x * ctt + ctr,
+           (0, 2): x * x * ctt + x * ctr + crr}
+    return out
