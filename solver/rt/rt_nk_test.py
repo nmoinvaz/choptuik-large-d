@@ -5,7 +5,7 @@ Numerical evidence in float64, not a proof.
     python3 rt_nk_test.py walk  --start STATE.npz --D_to 3.5 --dD 0.1 --out DIR            (continue a state down in D)
     python3 rt_nk_test.py refine STATE.npz --grid NTxN --out FILE.npz                     (resample a state to a finer grid, Newton)
     python3 rt_nk_test.py decay STATE.npz [STATE.npz ...] [--csv solver/rt/data/rt_nk_decay.csv]
-    python3 rt_nk_test.py nk    STATE.npz --blocks K:N,K:N,... [--kappa K1,K2] [--csv solver/rt/data/rt_nk_blocks.csv] [--mutate=NAME]
+    python3 rt_nk_test.py nk    STATE.npz --blocks K:N,K:N,... [--kappa K1,K2] [--csv solver/rt/data/rt_nk_blocks.csv] [--profile solver/rt/data/rt_nk_profile.csv] [--mutate=NAME]
 
 The closing condition. For F(x) = 0 with F exactly quadratic, x0 the stored solution and X an approximate inverse of DF(x0)
 (row space to unknown space), T(x) = x - X F(x) maps the ball |x - x0| <= r into itself when Y + Z r + C r^2 <= r, with
@@ -394,6 +394,17 @@ def nk(a):
         Z, Zleak, Ztail = colw.max(), colw[ib].max(), (colw[ic].max() if len(ic) else 0.0)
         Zup = ((np.abs(M[ib][:, ic]) * W[ib, None]).sum(0) / W[ic]).max() if len(ic) else 0.0
         Zcc = ((np.abs(M[ic][:, ic]) * W[ic, None]).sum(0) / W[ic]).max() if len(ic) else 0.0
+        if a.profile:
+            prof = np.where(Bm, 0.0, colw)
+            with open(a.profile, "w", newline="") as f:
+                w = csv.writer(f, lineterminator="\n")
+                w.writerow(["axis", "index", "column_sum_off_block"])
+                for n in range(int(co.nidx.max()) + 1):
+                    sel = (co.nidx == n) & ~Bm
+                    w.writerow(["n", n, f"{prof[sel].max():.6g}" if sel.any() else ""])
+                for k in range(int(np.floor(co.kabs.max())) + 1):
+                    sel = (np.floor(co.kabs) == k) & ~Bm
+                    w.writerow(["k", k, f"{prof[sel].max():.6g}" if sel.any() else ""])
         a0 = np.where(Bm & ~nyq, a_sol, 0.0)
         if mut == "move":
             j = ib[len(ib) // 2]
@@ -442,6 +453,7 @@ def main():
     ap.add_argument("--kappa", default="0.2,0.2")
     ap.add_argument("--grid")
     ap.add_argument("--csv")
+    ap.add_argument("--profile")
     ap.add_argument("--npairs", type=int, default=1000)
     ap.add_argument("--move", type=float, default=1e-6)
     ap.add_argument("--dist", type=float, default=3e-4)
