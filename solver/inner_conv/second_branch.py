@@ -178,6 +178,55 @@ def trace(path):
     print("fold (e, omega):", fold, f"{len(rows)} points, {B.nj} Jacobians, {time.time() - t0:.0f} s")
 
 
+KS = (9, 10, 11, 12, 15, 20, 30)
+
+
+def series_fit(w, n, lo, hi, p, ks, plant=None):
+    """w_j = n^j j^(-3/2) (c_0 + c_1/j + .. + c_p/j^p) + sum_k r_k (2k+1) (-(2k+1))^j over orders lo..hi, least squares in mpmath; plant = (k, r) adds a pole r/(e - e_k) to the data first"""
+    from mpmath import mpf, matrix, qr_solve
+    js = list(range(lo, hi + 1)); A = matrix(len(js), p + 1 + len(ks)); y = matrix(len(js), 1)
+    for i, j in enumerate(js):
+        wj = w[j]
+        if plant: ek = mpf(-1) / (2 * plant[0] + 1); wj = wj + (-plant[1] / ek) * ek ** (-j)
+        y[i] = wj / n ** j * mpf(j) ** mpf("1.5")
+        for m in range(p + 1): A[i, m] = mpf(j) ** (-m)
+        for c, k in enumerate(ks): A[i, p + 1 + c] = (2 * k + 1) * (mpf(2 * k + 1) / abs(n)) ** j * mpf(j) ** mpf("1.5")
+    sc = [max(abs(A[i, c]) for i in range(len(js))) for c in range(A.cols)]
+    for c in range(A.cols):
+        for i in range(len(js)): A[i, c] /= sc[c]
+    x, res = qr_solve(A, y); Gi = (A.T * A) ** -1; dof = A.rows - A.cols
+    return [x[c] / sc[c] for c in range(A.cols)], res, [mp_sqrt(res ** 2 / dof * Gi[c, c]) / sc[c] for c in range(A.cols)]
+
+
+def mp_sqrt(v):
+    from mpmath import sqrt
+    return sqrt(v)
+
+
+def series_poles(path):
+    """the strength r_k of a pole of omega at e_k = -1/(2k+1) as the series' coefficients see it, one k at a time beside the sqrt point's smooth model; n_s is the minimum of the model's misfit with no pole term"""
+    from mpmath import mp, mpf, nstr
+    mp.dps = 80; w = [mpf(v) for v in json.load(open(path))["w"]]; lo, hi, p = int(KW.get("lo", 30)), int(KW.get("hi", 70)), int(KW.get("p", 6)); a, b = mpf("-18.4"), mpf("-18.2"); g = (mp_sqrt(5) - 1) / 2
+    for _ in range(60):
+        c1, c2 = b - g * (b - a), a + g * (b - a)
+        if series_fit(w, c1, lo, hi, p, [])[1] < series_fit(w, c2, lo, hi, p, [])[1]: b = c2
+        else: a = c1
+    n = (a + b) / 2; rows = []; mut = KW.get("mutate"); kp = int(KW.get("k", 10)); rp = mpf(KW.get("plant", "1e-13"))
+    for k in KS:
+        x, res, sig = series_fit(w, n, lo, hi, p, [k]); xp = series_fit(w, n, lo, hi, p, [k], None if mut == "blind" else (kp, rp))[0] if k == kp else None
+        rows.append([lo, hi, p, nstr(n, 10), nstr(res, 3), k, nstr(x[-1], 4), nstr(sig[-1], 3), "" if xp is None else nstr(xp[-1] - x[-1], 6)]); print(*rows[-1])
+    if KW.get("csv"):
+        with open(KW["csv"], "a") as f:
+            for r in rows: f.write(",".join(map(str, r)) + "\n")
+    return rows, rp
+
+
+def check_series(path):
+    """a pole planted into the coefficients must come back to 1% (else FAIL, exit 1); --mutate=blind plants nothing"""
+    rows, rp = series_poles(path); got = [r for r in rows if r[8] != ""][0][8]; bad = abs(float(got) - float(rp)) > 0.01 * float(rp)
+    print(("FAIL: " if bad else "PASS: ") + f"planted {float(rp):.1e} at k {KW.get('k', 10)}, recovered {float(got):+.4e}"); return int(bad)
+
+
 OFFS = [0.03, 0.02, 0.012, 0.007, 0.004, 0.002, 0.001]
 PLANT = 1e-9
 
@@ -215,6 +264,8 @@ def check_scan(path):
 if __name__ == "__main__":
     if ARGS and ARGS[0] == "trace": trace(ARGS[1])
     elif ARGS and ARGS[0] == "scan": scan(ARGS[1])
+    elif ARGS and ARGS[0] == "series_poles": series_poles(ARGS[1])
+    elif ARGS and ARGS[0] == "check_series": sys.exit(check_series(ARGS[1]))
     elif ARGS and ARGS[0] == "check_pole": sys.exit(check_scan(ARGS[1]))
     elif ARGS and ARGS[0] == "series": series(ARGS[1], ARGS[2])
     else: sys.exit(__doc__)
