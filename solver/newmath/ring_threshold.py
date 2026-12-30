@@ -9,7 +9,7 @@ Run from the repository root.  Float64 only; no 80-bit longdouble.  Needs numpy,
     ring_threshold.py static [--mutate=exp|noring]
         controls of the held-still ring search: Schwarzschild in D dimensions against its exact photon sphere, a metric without a ring, and a metric
         with one at a known place
-    ring_threshold.py held --bg=DIR [--out=ring_threshold_held.csv]
+    ring_threshold.py held --bg=DIR [--out=ring_threshold_held.csv] [--echo=ring_threshold_echo.csv]
         for every sample NAME_nqNN.npz of DIR (light_rays.py sample): at 384 moments of the half echo and three shifts s, whether a held-still ring exists, the
         largest of the ring indicator over the echo, and the largest compactness (1 - 1/a^2)/2, with Hod's value for that D beside it
 
@@ -302,7 +302,7 @@ def cmd_held():
             w = csv.writer(f)
             w.writerow(["file", "D", "s", "share_open", "share_open_coarse", "max_indicator", "t_over_T_at_max", "x_at_max", "C_at_that_moment", "C_max_echo", "C_hod", "t_over_T_Cmax", "x_Cmax"])
             w.writerows(rows)
-        with open(ECHO_CSV, "w", newline="") as f:
+        with open(KW["echo"] if "echo" in KW else ECHO_CSV, "w", newline="") as f:
             w = csv.writer(f)
             w.writerow(["file", "D", "t_over_T"] + ["M_s%g" % s for s in SHIFTS] + ["x_at_max_s0", "C_max_x"])
             w.writerows(echo)
