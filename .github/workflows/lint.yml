@@ -45,6 +45,14 @@ jobs:
             if python check_terms.py --mutate=$m; then echo "a banned word in a $m passed"; exit 1; fi
           done
 
+      # Every figure and table of the papers is named in the text, in the order of its number, and labeled alike.
+      - name: Figure and table references
+        run: |
+          python paper/check_floats.py
+          for m in uncited order label bare; do
+            if python paper/check_floats.py --mutate=$m; then echo "the planted error $m passed"; exit 1; fi
+          done
+
   csv_makers:
     name: CSV makers
     runs-on: ubuntu-latest
