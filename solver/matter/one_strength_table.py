@@ -22,7 +22,7 @@ def rows(path, shift=0.0):
     out = []
     for l in ends:
         end = l.split()[0]
-        echo = [float(x) for x in re.search(r"echo ([\d. ]*)\|", l).group(1).split()]
+        echo = [float(x) for x in re.search(r"echo ([-\d. ]*)\|", l).group(1).split()]
         peaks = [float(x) for x in re.search(r"peaks ([\d. ]*)$", l.strip()).group(1).split()]
         held = 1
         for k, pk in enumerate(peaks, 1):
