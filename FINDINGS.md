@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-68 discovery · 820 result · 117 negative · 130 correction · 8 retraction · 70 superseded
+68 discovery · 821 result · 117 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -81,6 +81,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1297"></a>F1297 | 2026-12-30 | Solution 7 is solved down to D 9.3 (period 7.260914409, four sizes within 8e-8) and solution 11 to D 19.5 (4.130558955, three sizes within 3e-7, start test back to 2e-14). The one formula for all periods, fitted before either was solved, is off by +0.005 % and -0.011 %. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1296"></a>F1296 | 2026-12-30 | Test waves on solution 1 stop growing at D 3.551 (2 lobes), 3.521 (8), 3.504 (16), 3.491 (32), 3.482 (64) and 3.476 (128): as far as 128 lobes can tell, the end tends to D 3.4625, where the two light rings merge. Gravity's vector type stops at D 3.478 to 3.524 for 2 to 16 lobes. A second program repeats the rates to 0.0011 and a third the ends at 8 and 16 lobes to 0.0001. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1295"></a>F1295 | 2026-12-29 | The last light rings end at D 3.73 to 3.83 for solution 2 and 3.85 to 3.90 for solution 3; solution 4 has none from D 5 to 16 and solution 6 none at D 7.4. So the ends do not follow k/(D - 2), and the forecast that they do was wrong. Twelve rays on solution 2's ring at D 3.731 stay for 40 half echoes and are gone after 1.4 at D 3.931. No solution holds light at D 4, 5 or 6. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1292"></a>F1292 | 2026-12-29 | Proved by hand and in Lean, for formal series in s at finite D > 3: two functions of time at s = 0 fix an echoing solution, exactly one series solves the wave, metric and shift equations from them, it keeps the echo's symmetry, and the momentum constraint follows. An example with matter at D = 4 satisfies the theorem on the modes. Convergence and regularity at the center are not shown. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
