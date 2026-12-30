@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""ring_stay.py: how long does light stay just above the end of the light rings? (#1335; notes/RING_END.md section 7)
+"""ring_stay.py: how long does light stay just above the end of the light rings? (#1335; notes/RING_STAY.md)
 
 The half-echo return map P(z; D), z = (x, y) at phase 0, is that of ring_end.py.  Below the end of a pair of rings (D_end) it has two fixed points; above it a ray
 started on the last stable ring stays near the ghost of the pair for a number of half echoes.  Everything here is built from the states at D <= D_end (rings, the
 Jacobian and the map itself at any z) and from nothing above it, until a forecast is written.
 
-    ring_stay.py frame     the D_end rule (rings only), the curves of the rings, the Jordan frame (X, V) of the map at the merger, the first step against D
-    ring_stay.py models    the counts of every model (old map, half step, exact first step, higher terms, two-dimensional map, extrapolated exact map) at a list of D
+    ring_stay.py frame     the D_end rule (rings only), the Jordan frame (X, V) of the map at the merger, the first step against D
     ring_stay.py split     the 31 % split into its parts, in three orders
-    ring_stay.py planted   a planted area-preserving map with a cubic term, started away from rest, through the same code (--mutate=start|cubic)
     ring_stay.py exponent  the exponent of the count against D - D_end over D - D_end 1e-4 to 5e-3 for the old and the corrected maps
-    ring_stay.py waves     the wave ends of ring_end_waves.py with the D_end of the rule
+    ring_stay.py forecast  the return map extended in D from the states at or below the end, and the ray counts it gives (written before any ray)
+    ring_stay.py score     the forecast against the rays (--mutate=scale fails it)
+    ring_stay.py planted   a planted area-preserving map with a cubic term, from rest and not from rest (--mutate=start|cubic|deg)
 
-Float64, numpy; fits through la.  Needs the states of out-ringend (solution 1) and out-ringstay (the new D) as .npz files of light_rays_higher.py.
+ring_stay_tables.sh writes the tables of notes/RING_STAY.md, and the wave ends with ring_end_waves.py.  Float64, numpy; fits through la.  Needs the states of out-ringend (solution 1) and out-ringstay (the new D) as .npz files of light_rays_higher.py.
 """
 import csv
 import os

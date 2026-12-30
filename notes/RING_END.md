@@ -91,8 +91,10 @@ raw folder).
 | 3.55 | 0.08734 | 0.40 | 0.88 | 1.000 to 1.783 | +150.0 % | +13.6 % |
 | 3.6 | 0.13734 | 0.25 | 0.71 | 0.784 | +213.7 % | +10.5 % |
 
-The bar is **missed** by the map at D 3.475 and 3.5 and met by the flow. Why the map undercounts was not tested; the
-cubic and higher terms of the map, which the normal form leaves out, are the candidate. Near the end:
+The bar is **missed** by the map at D 3.475 and 3.5 and met by the flow. Why the map undercounts was not tested here;
+the cubic and higher terms of the map, which the normal form leaves out, were the candidate. The cause found later is
+the map's start (V = 0 and the whole push before the first move), not those terms: [RING_STAY.md](RING_STAY.md). Near
+the end:
 
 | D | D − D_end | half echoes at δ = 0.1 |
 |---|---|---|

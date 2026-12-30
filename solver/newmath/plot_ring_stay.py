@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """plot_ring_stay.py [--check]: solver/newmath/ring_stay.svg, how long a ray stays above the end of the light rings and what the first half echo of it does
-(ring_stay_exponent.csv, ring_stay_score.csv, ring_stay_frame.csv; notes/RING_END.md section 7).  Prints the plotted numbers.  --check compares the file with the one this would write."""
+(ring_stay_exponent.csv, ring_stay_score.csv, ring_stay_frame.csv; notes/RING_STAY.md).  Prints the plotted numbers.  --check compares the file with the one this would write."""
 import csv
 import os
 import sys
