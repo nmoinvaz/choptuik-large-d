@@ -840,6 +840,8 @@ def cmd_sym():
     rem = sp.simplify(x * Mx - claim * Mm)
     print("x M_x - claim * M, simplified:", rem)
     bad = int(rem != 0)
+    if bad:
+        print("FAIL: the constraint's own equation leaves the remainder above")
     print("exit", bad)
     return bad
 
