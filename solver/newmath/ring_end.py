@@ -59,8 +59,18 @@ def finish():
 
 
 def ring_numbers(L, b, z0, nsteps=None):
-    """polish a closed ray of the half-echo map from z0 = (x, y): (x, y, turns, trace, det) or None"""
-    r = L.polish(b, 0.0, b.Delta / 2, z0, tol=float(KW.get("tol", 1e-11)))
+    """polish a closed ray of the half-echo map from z0 = (x, y): (x, y, turns, trace, det) or None.  DOP853 by default; --rk4=N uses N steps of RK4 (about 50 times faster)"""
+    tol = float(KW.get("tol", 1e-11))
+    if "rk4" in KW:
+        z = np.array(z0, float).reshape(2, 1)
+        for _ in range(30):
+            zT, Phi, ang, alive, _, _ = L.rk4(b, 0.0, b.Delta / 2, z, int(KW["rk4"]), xlim=(b.XLO, 1.0))
+            r = (zT - z)[:, 0]; Pm = Phi[:, :, 0]
+            if np.abs(r).max() < tol * max(1, np.abs(z).max()):
+                return z[0, 0], z[1, 0], abs(ang[0]) / 2 / np.pi, Pm[0, 0] + Pm[1, 1], np.linalg.det(Pm)
+            z = z - np.linalg.solve(Pm - np.eye(2), r).reshape(2, 1)
+        return None
+    r = L.polish(b, 0.0, b.Delta / 2, z0, tol=tol)
     if r is None:
         return None
     z, Phi, ang, res = r

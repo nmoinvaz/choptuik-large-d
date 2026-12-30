@@ -162,7 +162,8 @@ def read_rings(files, dirs):
         if len(d) < 2:
             continue
         path = next((os.path.join(x, name + ".npz") for x in dirs if os.path.exists(os.path.join(x, name + ".npz"))), None)
-        Delta = 2 * np.pi / float(np.load(path)["om"]) if path else float("nan")
+        z = np.load(path) if path else None
+        Delta = 2 * np.pi / float(z["om"]) if z is not None and not ("gauge" in z.files and str(z["gauge"]) == "rt") else float("nan")
         s, u = d["stable"], d["unstable"]
         out.append((s[0], s[1], u[1], s[2], u[2], Delta, name, max(abs(s[3] - 1), abs(u[3] - 1))))
     return out
@@ -200,11 +201,17 @@ def cmd_predict():
     lo, hi = float(KW.get("lo", 3.40)), float(KW.get("hi", 9))
     rows = [r for r in rows if lo <= r[0] <= hi]
     D, Ss, Su, ts, tu, De = (np.array([r[i] for r in rows]) for i in range(6))
+    Dd, Dl = [D[np.isfinite(De)]], [De[np.isfinite(De)]]
+    for f in KW.get("walk", "").split(","):
+        if f:
+            w = list(csv.DictReader(open(f))); Dd.append(np.array([float(r["D"]) for r in w])); Dl.append(np.array([float(r["Delta"]) for r in w]))
+    Dd, Dl = np.concatenate(Dd), np.concatenate(Dl)
     print(f"{len(rows)} ring pairs, D {D.min():.5f} to {D.max():.5f}; worst |det - 1| {max(r[7] for r in rows):.1e}")
     for r in rows:
-        print(f"  {r[6]}  D {r[0]:.6f}  turns {r[1] / 2 / np.pi:.5f} {r[2] / 2 / np.pi:.5f}  trace {r[3]:+.4f} {r[4]:+.4f}  Delta {r[5]:.6f}")
-    Dfit = np.polyfit(D, De, 2)
-    Delta_fn = lambda x: np.polyval(Dfit, x)
+        print(f"  {r[6]}  D {r[0]:.6f}  turns {r[1] / 2 / np.pi:.5f} {r[2] / 2 / np.pi:.5f}  trace {r[3]:+.4f} {r[4]:+.4f}")
+    Dfit = pfit(Dd - 3.45, Dl, 2)
+    print(f"Delta(D): {len(Dd)} values, fit residual {np.abs(np.polyval(Dfit, Dd - 3.45) - Dl).max():.1e}")
+    Delta_fn = lambda x: np.polyval(Dfit, x - 3.45)
     mer = merger_from(D, Ss, Su, ts, tu, int(KW.get("mdeg", 1)))
     print("merger from the traces and the angle difference:", {k: round(v, 5) for k, v in mer.items()})
     sel = KW.get("Dend", "trace")
