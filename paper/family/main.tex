@@ -64,7 +64,7 @@ exists, in closed form, with more unstable directions from each to the next~\cit
 growing modes~\cite{AichelburgBizonTabor2006}. Perfect fluids at $D=\infty$ have a discrete family
 too~\cite{ClarkPimentel2026b}, and so does the scalar field~\cite{echofree}, both without an echo.
 \item For the scalar field Ecker, Ecker and Grumiller found infinitely many echoing solutions at the leading order of large
-$D$, one for every period~\cite{EckerEckerGrumiller2026}. That is a continuum. At finite $D$ they expect one solution.
+$D$, one for every period~\cite{EckerEckerGrumiller2026}. That is a continuum. At finite $D$ they expect one solution. The direct solves in print start from Choptuik's profile, and we found no search for a second solution in them.
 \end{itemize}
 
 This paper reports a family of echoing solutions of the scalar field with gravity. Its members are isolated and numbered. A search of 782 works that cite the
@@ -122,7 +122,13 @@ scalar stars~\cite{RozaliWay2018}. It has a picture: the equations describe a cu
 echoing solution is a curve that repeats itself on smaller scales~\cite{math}.
 
 The solutions we seek are smooth at the center $u=0$ and across the past light cone of the singular point. The cone lies at $u=\epsilon$ for $D\to\infty$ and moves outward as $D$ falls. We expand in a variable like $u$ and in harmonics of $\theta$, or solve on a grid,
-by Newton's method. The frequency $\omega$ is one of the unknowns. Smoothness selects isolated values of $\omega$. They are the members of the family.
+by Newton's method. The frequency $\omega$ is one of the unknowns.
+
+\emph{What picks out a solution.} At finite $D$ the free data are three periodic functions at the center and on the cone, and $\omega$. Matching them between the two gives as many conditions, once the phase is fixed. So we expect isolated solutions. This is a count, not a proof. At $D=\infty$ the cone
+has moved to the center. There the power series in $u$ of a general wave has coefficients that grow like factorials. We ask that the series converges. The unknowns are $\omega$ and all coefficients up to some power, and the next one is set to zero.
+
+\emph{When we accept a solve.} With too few powers or harmonics Newton's method can end at a false root, with a residual as small as the rounding. So we accept a period only if it stays the same with more powers and with more harmonics. To repeat a solve, $\Delta$ and $A$ of Table~\ref{tab:family} are enough: a
+second program found the same solutions from $A$ and $\omega$ rounded to four or five decimals.
 
 \section{The family at infinite dimension}
 \label{sec:infinity}
@@ -161,6 +167,15 @@ We number the solutions by $A$, the amplitude of the first harmonic of $Y$ at th
 smallest. At $D=\infty$ we solved numbers 1 to \Nallto, every fifth from 55 to 100, 110 and \Ntop{} (Tables~\ref{tab:family}
 and~\ref{tab:high}, Fig.~\ref{fig:infinity}). Along the list $A$ and $\omega$ grow, and the echo gets shorter, from
 $\Delta=\DeltaOne$ to $\DeltaTop$.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{waves.pdf}
+\caption{The wave $d\phi/d\ln r$ along the past light cone during one echo, for the first three solutions near $D=4$, on one scale. Zero is the middle of an upward swing. The second is drawn at $D=4.13$. Dashed: $\pm1/\sqrt2$, the value of the static solution of the text.}
+\label{fig:waves}
+\end{figure}
+
+\emph{What sets them apart.} Every solution swings twice in an echo, once up and once down. A higher solution rests longer between the swings (Fig.~\ref{fig:waves}). There the wave $d\phi/d\ln r$, taken along the light cone, comes close to $1/\sqrt2$. That is its value for a known solution with a static metric that looks the same on
+every scale and a field that grows evenly in the static time~\cite{FranzinSmolic2021}. Near $D=4$ the largest wave is $\WaveOne$ for the first solution, $\WaveTwo$ for the second and $\WaveThree$ for the third. The inner part does not come to rest: the field keeps drifting through it, at a rate that is nearly the same everywhere.
 
 Three checks concern the list as a whole.
 \begin{itemize}
@@ -236,12 +251,12 @@ Fig.~\ref{fig:law}.
 \emph{The test.} We stored the periods of solutions 15 to 50 at \Nstored{} pairs of $k$ and $D$. Of these \Nblind{} have been solved since, all at $k/n\le0.2$, and agree within
 $\WorstBlind\%$ (Table~\ref{tab:blind}). The others are not solved. Five of them lie at $k/n=0.4$, where we expect larger misses. Two things limit this success. A fit that keeps the variables and powers of the law, but takes $F$ and
 two corrections from the solved periods of solutions 3 to 11, does about as well: its root mean square miss is $0.11\%$ against $0.14\%$. And at $k/n=0.05$ the misses of solutions
-15, 20, 30, 40 and 50 are $\MissSame\%$. They do not shrink with the number, so a term is still missing.
+15, 20, 30, 40 and 50 are $\MissSame\%$. Whether they vanish for still higher numbers is not decided.
 
 \emph{Where it fails.} The law misses solution 11 by $2.0\%$ at $k/n=0.5$ and solution 5 by $12\%$ at
 $k/n=1$. It does not describe solution 1.
 
-\emph{At one dimension} the periods are nearly evenly spaced from the second solution on, for $D$ from 4 to 20. At $D=10$ the steps are $\StepsTen$. The curve $F$ alone does not give this, since it is curved there. Choptuik's
+\emph{At one dimension} the periods are nearly evenly spaced from the second solution on, for $D$ from 5 to 20. At $D=10$ the steps are $\StepsTen$. The curve $F$ alone does not give this, since it is curved there. Choptuik's
 solution leaves this row below about $D=6$. At $D=4$ its period is $15\%$ below the line through the next two. We do not know why.
 
 For practical use, one formula with 45 fitted coefficients and six shape constants gives the solved periods of solutions 1 to 50 at $D\ge4$ to $\WorstInside\%$~\cite{repo}. The exceptions are \Nover{} points at the lowest $D$ of solutions 6, 8 and 11, which were solved after the fit. They miss by up to $\WorstOver\%$. The formula needs the periods at $D=\infty$. It does not predict periods where nothing is solved: it failed half of the twelve tests in which a part of the data was left out.
@@ -258,8 +273,6 @@ picture $\FactorThree$ times at $D=4$, where Choptuik's solution shrinks it \Fac
 
 We have solutions 4 to \Nmodes{} at higher $D$ only, from $D=\LowFour$ for the fourth to $\LowEleven$ for the eleventh. There the computer's memory or
 its accuracy stopped us. We saw no solution end.
-
-\emph{Light.} At $D=3.05$ some rays of light circle forever and repeat with the echo. They come in pairs. Solution $k$ has $k$ such pairs for $k=1,2,3$. Three cases are no law, and closer to $D=3$ solutions 2 and 3 each have one pair more.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{derived.pdf}
@@ -320,18 +333,18 @@ modes agrees with the winding number of a determinant.
 One mode grows at the rate 2 in every solution. At $D=\infty$ the equations do not change when a constant is added to $r^2$, and this shift is the mode. All others come in pairs that swing, and
 each solution has one pair more than the last. The pairs of all \Nmodes{} solutions lie on nearly one curve (Fig.~\ref{fig:modes}): solution $k+1$ nearly repeats the dots of solution
 $k$ and adds one at the end. The dots are close to the modes of the solution averaged over one echo, to $0.07$ to $0.15$, and the exact curve of Appendix~\ref{app:law} alone gives the steps between them, those of the swing to $0.4\%$ to $3.3\%$ and those of the growth $5\%$ to $14\%$ too large. Why each solution adds one pair
-we do not know.
+we do not know. A forecast from solutions 9 to 11, stored before the runs, gave the 11 pairs of solution 12 and the 14 of solution 15, so the rule holds there as well.
 
 \emph{At finite $D$} we find the same counts. We use a run only if it gives the two known rates 0 and 1 to $2\times10^{-3}$, since smaller matrices give other counts. That reaches down to $D=\CountLowTwo$ for solution 2, $\CountLowThree$ for 3, $\CountLowFour$ for 4 and
 $\CountLowFive$ for 5, where the last two rest on one matrix size. An earlier program gave seven modes for solution 3 at $D=58$. The present ones give five there. Closer to four dimensions a third program, the shooting one of Sec.~\ref{sec:checks}, counts three modes of solution 2, with the rates $\RatesTwoEight$ at $D=8$ and $\RatesTwoFour$ at $D=4.13$. For solution 3 at $D=4$ it finds five real
 ones, $\RatesThreeFour$. Complex ones were not searched there.
 
 \emph{Pairs that stop swinging.} As $D$ falls, the slowest pair meets on the real axis and becomes two real rates. This happens at $D=\MeetTwo$ for solution 2, $\MeetThree$ for 3, $\MeetFour$ for 4 and $39.0$ for 5, and in all solutions followed so far at
-$k/(D-2)$ between $0.116$ and $0.138$.
+$k/(D-2)$ between $0.116$ and $0.138$. For solution 2 we know the cause: the metric's reaction to the disturbance brings the pair together. Without it the pair keeps swinging.
 
 \emph{Why simulations find only the first.} The number of growing modes is the number of quantities that must be tuned to reach a
 solution. A family of spherical collapses with one tuned strength can therefore reach a solution with one growing mode only. Among those we counted, that is Choptuik's.
-The second would need three tuned quantities.
+The second would need three tuned quantities. Among the solutions without an echo the first has one growing mode too, but a horizon follows beyond its light cone in every dimension we tried, so it is no threshold there~\cite{echofree}.
 
 Collapses that start near the second solution at $D=12$ support the count in part. Each of its three modes, added alone, comes back after half an echo at the predicted size, within $0.6\%$. With one strength tuned, data near the first solution keep its echo for five periods. Data near the
 second hold about one echo of it and leave. In some runs they then echo two or three times with the period of the first. Whether they end there is not decided.
@@ -363,9 +376,9 @@ The distance $y$ to the horizon enters the field as $y^{(D-2)/(2(1-a^2))}$, next
 \item \emph{Does the family end?} The law gives a solution for every number. It is a formal argument, and nothing in it is bounded.
 \item \emph{Do solutions 3 and up exist?} They satisfy the equations to the accuracy of the solves. Only the first two are proved to exist~\cite{math}.
 \item \emph{Why $2k-1$?} We have a count and no reason.
-\item \emph{What happens to solutions 4 and up at low $D$?} The first three can be followed almost to $D=3$. For the others we do not know.
+\item \emph{What happens to solutions 4 and up at low $D$?} The first three can be followed almost to $D=3$. For the others we do not know. From the steps between the first three we forecast the longest echoes of solutions 4, 5 and 6 near $D=3.027$, $3.013$ and $3.008$.
 \item \emph{What does a collapse do near a higher solution?} Its growing modes say that it must leave. We have not shown where it goes.
-\item \emph{Disturbances that are not spherical.} All counts here are for spherical ones, and others grow too. At $D=\infty$ gravitational waves grow on solutions 6 and up. A distortion with two lobes grows on the second solution at
+\item \emph{Disturbances that are not spherical.} All counts here are for spherical ones, and others grow too. On the first solution all of them decay at $D=4$~\cite{MartinGarciaGundlach1999}, and we found none that grows at $D=5$, 6, 8 and 10. At $D=\infty$ gravitational waves grow on solutions 6 and up. A distortion with two lobes grows on the second solution at
 $D=10\,000$, and on the first below $D=3.973$.
 \end{itemize}
 
@@ -380,7 +393,7 @@ repository~\cite{repo} and compare the decimal numbers of the text with them (\f
 \item \emph{Solves at finite $D$.} Five programs: grids in the forms of Choptuik and of Gundlach~\cite{physics}, shooting in the
 coordinates of Reiterer and Trubowitz~\cite{ReitererTrubowitz2019}, the power series, and a grid in the logarithm of the radius. The equations for the shooting are those that Ecker, Ecker and Grumiller wrote for every $D$~\cite{EckerEckerGrumiller2026b}. They gave every solve of
 solutions 2 and 3 below $D=4$ and the lowest points of solutions 1 to 3. For the first solution \NtwoOne{} periods can be compared between two of them, and all agree to one part in $10^8$. For the
-others there are \NtwoOther{} comparisons, of which \NcloseOther{} do. The worst differ by $\WorstTwo$.
+others there are \NtwoOther{} comparisons, of which \NcloseOther{} do. The worst differ by $\WorstTwo$. We leave out 64 grid solves of solutions 4 to 6. They ended with small residuals but miss by up to $1.6\times10^{-3}$, for want of points in time or of harmonics.
 \item \emph{The law.} Two programs calculate $F$ by different paths of integration, the second written without sight of the first. They agree to
 $1.3\times10^{-5}$ at 20 arguments. The forecasts of Table~\ref{tab:blind} were stored before the solves.
 \item \emph{The derived periods.} Two truncations of the series agree at every order to $\AgreeOne$, $\AgreeTwo$, $\AgreeThree$ and $\AgreeFour$ for solutions 1 to 4. Put back into the equations at finite $D$, the first six orders leave a residual that falls like $n^{-5.7}$ to $n^{-5.8}$, where $n^{-6}$ is expected.
@@ -465,6 +478,8 @@ infinite dimensions, arXiv:2612.11918 (2026).
 \bibitem{EckerEckerGrumiller2026} C. Ecker, F. Ecker and D. Grumiller, Analytic discrete self-similar solutions of
 Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (2026), arXiv:2601.14358.
 \bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar at large $D$, arXiv:2611.07007 (2026).
+\bibitem{FranzinSmolic2021} E. Franzin and I. Smoli\'c, Stationary spacetimes with time-dependent real scalar fields, Class.\ Quantum Grav.\ \textbf{38}, 115004 (2021), arXiv:2101.05816.
+\bibitem{MartinGarciaGundlach1999} J. M. Mart\'in-Garc\'ia and C. Gundlach, All nonspherical perturbations of the Choptuik spacetime decay, Phys.\ Rev.\ D \textbf{59}, 064031 (1999), arXiv:gr-qc/9809059.
 \bibitem{math} N. Moinvaziri, The echoing critical solution in every dimension $D\ge175$ (in preparation).
 \bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
 \bibitem{lowd} N. Moinvaziri, Critical collapse of a scalar field close to three dimensions (in preparation).

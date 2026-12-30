@@ -42,7 +42,13 @@ mac("Nmodes", max(modes)); mac("MaxModes", len(modes[max(modes)]))
 line = lambda k: f"{k} & ${cut(inf[k][0], min(9, inf[k][3]))}$ & ${inf[k][2]:.3f}$ & {len(modes[k])} & ${fin[k][0][1]['D'].rstrip('0').rstrip('.') if k == 1 else short(fin[k][0][0])}$ & ${cut(fin[k][0][1]['Delta'], 4)}$ \\\\"
 mac("tabfamily", "%\n" + "\n".join(line(k) for k in sorted(fin)))
 mac("tabhigh", "%\n" + "\n".join(f"{k} & ${cut(inf[k][0], min(7, inf[k][3]))}$ & ${inf[k][2]:.3f}$ \\\\" for k in (12, 15, 20, 30, 40, 50, 75, 100, 110, 125) if k in inf))
-peak = {k: max(((float(r["Delta"]), d) for d, r in fin[k])) for k in (1, 2, 3)}
+peak = {}
+for k in (1, 2, 3):  # the polynomial through the five solved points nearest to the highest one
+    h = max(fin[k], key=lambda t: float(t[1]["Delta"]))[0]; near = [(d, float(r["Delta"])) for d, r in sorted(fin[k], key=lambda t: abs(t[0] - h))[:5]]; f = lambda x: sum(v * math.prod((x - b) / (a - b) for j, (b, _) in enumerate(near) if j != i) for i, (a, v) in enumerate(near)); x = max((h + 1e-5 * i for i in range(-3000, 3001)), key=f); peak[k] = (f(x), x)
+wave = {}
+for r in rows("solver/cauchy/data/cone_data.csv"):
+    if (r["solution"], r["D"], r["M"]) in (("1", "4", "192"), ("2", "4.13125", "64"), ("3", "4", "96")): wave[r["solution"]] = max(wave.get(r["solution"], 0), abs(float(r["m"])))
+for name, k in (("One", "1"), ("Two", "2"), ("Three", "3")): mac("Wave" + name, f"{wave[k]:.3f}")
 for name, k in (("One", 1), ("Two", 2), ("Three", 3)): mac("Peak" + name, f"{peak[k][0]:.2f}"); mac("PeakD" + name, f"{peak[k][1]:.2f}")
 four = {k: next(r["Delta"] for d, r in fin[k] if d == 4) for k in (1, 3)}
 
