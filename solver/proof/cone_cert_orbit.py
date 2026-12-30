@@ -259,6 +259,7 @@ def main():
     with open(arg("state", ""), "rb") as f:
         st = pickle.load(f)
     jac = dict(np.load(arg("jac", "")))
+    ctx.prec = prec
     n1 = n + 1
     st["X"] = [(pack(pad(unpack(q), n1)), pack(pad(unpack(W), n1))) for q, W in st["X"]]
     st["chat"] = [pack(pad(unpack(c), n1)) for c in st["chat"]]
@@ -270,7 +271,7 @@ def main():
     last = None
     for it in range(iters + 1):
         is_last = it == iters
-        res, dt = do_pass(st, procs, n, K, prec, final if (is_last and final) else None)
+        res, dt = do_pass(st, procs, n, K, prec, final)
         R = residuals(st, res, mutate)
         rmax = max(max(abs(float(x)) for x in rq + rW) for rq, rW in R)
         rj = [max(max(abs(float(x)) for x in rq + rW) for rq, rW in R)]
