@@ -24,7 +24,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 N = 10
-CFG = dict(J=80, c=.25, d=.05, low=.052, high=.1, floor=0, q=.30283, end=30)
+CFG = dict(J=80, c=.25, d=.05, low=.02, high=.1, floor=0, q=.30283, end=30)
 INDIR = ["."]
 
 
