@@ -1,11 +1,11 @@
-# Where does each out-of-round shape of solution 1 start to grow? (#1335)
+# The dimension where each nonspherical perturbation of solution 1 starts to grow (#1335)
 
 Status words as in [AGENTS.md](../AGENTS.md). Code `solver/newmath/round_edges.py` (its docstring has the commands) on
 `cone_match.py` and `cone_match_bg.py`, and `plot_round_edges.py`; tables `round_edges*.csv` beside them; logs and
 forecasts in the raw folder `I1335-edges-win2/` of choptuik-large-d-raw2. Not reviewed.
 
 Give solution 1 a small distortion with l lobes. Below a dimension D_l it grows, above it dies. The first program,
-`scalar_waves.py` (branch `wip/i1335-scalarw`, its note `notes/SCALAR_WAVES.md`), evolves the distortion in time and
+`scalar_waves.py` ([SCALAR_WAVES.md](SCALAR_WAVES.md)), evolves the distortion in time and
 put D_l at 3.973, 3.673, 3.604, 3.555 and 3.535 for l = 2, 3, 4, 6, 8, from straight lines and fits through points
 0.05 apart. Only l = 2 had a second program.
 

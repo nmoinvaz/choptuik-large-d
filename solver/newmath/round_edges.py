@@ -12,7 +12,7 @@ cone_match's form, the _k tables the second one.
     python3 round_edges.py solve STATE.npz --l=L --guess=RE,IM [--J=12,16,20] [--cfl=1] [--form=k] [--mutate=coupling|cone]
     python3 round_edges.py first --from=scalar_waves_rates.csv --cross=scalar_waves_cross.csv
                   # round_edges_first.csv and round_edges_first_zeros.csv: the first program's rates and zeros, from the
-                  # tables of scalar_waves.py on branch wip/i1335-scalarw
+                  # tables of scalar_waves.py
     python3 round_edges.py first --blind --from='DIR/l*_D*.csv'     # round_edges_blind_first.csv, from the runs
                   # scalar_waves.py rates SAMPLES L --checks=0 --refine=0 (--dxi=0.01 at L = 10) at L = 5, D 3.55, and
                   # L = 10, D 3.5

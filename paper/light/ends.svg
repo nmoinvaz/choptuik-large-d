@@ -48,11 +48,13 @@
 <circle cx="180.4" cy="150.0" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="199.0" cy="157.1" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
 <text x="73.6" y="211.8" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="normal">vector type</text>
-<polyline fill="none" stroke="#eb6834" stroke-width="1.4" points="64.51,31.15 90.74,75.24 109.36,95.02 135.59,116.20 154.20,128.34"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.4" points="64.51,31.17 90.74,75.14 109.36,95.12 123.79,107.48 135.59,116.20 154.20,128.19 168.63,136.44"/>
 <circle cx="64.5" cy="31.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="90.7" cy="75.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="109.4" cy="95.0" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="90.7" cy="75.1" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="109.4" cy="95.1" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="123.8" cy="107.5" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="135.6" cy="116.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="154.2" cy="128.3" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="154.2" cy="128.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="168.6" cy="136.4" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
 <text x="78.9" y="40.8" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">scalar type</text>
 </svg>

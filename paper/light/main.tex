@@ -93,7 +93,7 @@ Its radius falls by the factor $e^{-\Delta/2}$ in each half period. It never lea
 \end{figure}
 
 \begin{table}[t]
-\caption{The $D$ below which a perturbation of Choptuik's solution grows, interpolated between computed rates. Different interpolations change the last digit by at most one. For the scalar type with $\ell=8$ there is only a linear one. Growth was followed down to $D=\LowRound$ for the scalar type with $\ell=2$, to $3.5$ with larger $\ell$, and to $3.2$ for the other types. A dash: not computed.}
+\caption{The $D$ below which a perturbation of Choptuik's solution grows, interpolated between computed rates. Different interpolations change the last digit by at most one. Growth was followed down to $D=\LowRound$ for the scalar type with $\ell=2$, to $3.5$ with larger $\ell$, and to $3.2$ for the other types. A dash: not computed.}
 \label{tab:ends}
 \begin{ruledtabular}
 \begin{tabular}{llll}
@@ -105,12 +105,11 @@ $\ell$ & scalar type & vector type & test field \\ \hline
 
 \emph{Four dimensions.} The scalar-type perturbation with $\ell=2$ has $\lambda=\RateFour$. Mart\'in-Garc\'ia and Gundlach give $-0.02$ and $0.55$ for the two parts~\cite{MartinGarciaGundlach1999}. The perturbation oscillates and decays slowly.
 
-\emph{Below four dimensions.} For $\ell=2$ the real part of $\lambda$ rises steadily and passes zero at $D=\RoundTwo$ (Fig.~\ref{fig:rates}). At $D=3.5$ it is $\RateHalf$. The growing spherical mode is faster there, with the rate $3.10$. For $\ell=3$ the growth sets in at $\RoundThree$, for $\ell=4$ at $\RoundFour$, for $\ell=6$ at $\RoundSix$ and for $\ell=8$ at $\RoundEight$ (Table~\ref{tab:ends}). A second program, which
-matches regular solutions from the center and from the light cone, reproduces the rates for $\ell=2$ at $D$ from $3.85$ to 5 within $2\times10^{-5}$.
+\emph{Below four dimensions.} For $\ell=2$ the real part of $\lambda$ rises steadily and passes zero at $D=\RoundTwo$ (Fig.~\ref{fig:rates}). At $D=3.5$ it is $\RateHalf$. The growing spherical mode is faster there, with the rate $3.10$. For larger $\ell$ the growth sets in at lower $D$ (Table~\ref{tab:ends}). These values come from a program that matches regular solutions from the center and from the light cone. A program that evolves the perturbation gives the same three decimals at $\ell=2$, 3, 4, 6 and 8, and up to $D=4$ the rates of the two differ by at most $6.4\times10^{-5}$. The values at $\ell=5$ and 10 were predicted before they were computed, to within $0.0004$.
 
 \emph{Consequence.} Below $D=\RoundTwo$ tuning one parameter of the initial data is not enough to approach Choptuik's solution. The growing modes form a complex pair, so an amplitude and a phase must be tuned as well: at least three parameters, and more without axisymmetry. Close to $D=\RoundTwo$ the growth is very slow. We have not computed the end state of such a collapse.
 
-\emph{Above four dimensions.} No perturbation of any type with $\ell=2$ or 3 grows at $D=5$, 6, 8 and 10 or at the $D$ computed from 70 to 150. From 45 to 70 none of the vector type and none of a test field grows. For the scalar type with $\ell=2$ we have only $D=55$ and $67.7$ there, and it decays. Between 4 and 5, and between 10 and 45, nothing is computed. In four dimensions, for $\ell\ge4$, we rely on Ref.~\cite{MartinGarciaGundlach1999}.
+\emph{Above four dimensions.} No perturbation of any type with $\ell=2$ or 3 grows at $D=5$, 6, 8 and 10 or at the $D$ computed from 70 to 150. From 45 to 70 none of the vector type and none of a test field grows. For the scalar type with $\ell=2$ we have only $D=55$ and $67.7$ there, and it decays. From $D=4$ to 6, in steps of $0.25$, the rates of the scalar type with $\ell=3$ and 4 are negative. For $\ell=2$ nothing is computed between 4 and 5, and for no type between 10 and 45. In four dimensions, for $\ell\ge5$, we rely on Ref.~\cite{MartinGarciaGundlach1999}.
 
 \section{Light rings}
 \label{sec:rings}
@@ -207,7 +206,7 @@ $\TurnsLast$ turns, each measured from its own threshold. Beyond that the resolu
 The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
 checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
-\item \emph{Growth rates.} The linear equations were derived with computer algebra and checked in flat space, on exact solutions and on published rates in four dimensions. Fifteen sets of rates were computed again with the same program. A second program computed the rates for $\ell=2$ at five dimensions. It shares the equations and the background with the first, but not the method.
+\item \emph{Growth rates.} The linear equations were derived with computer algebra and checked in flat space, on exact solutions and on published rates in four dimensions. Fifteen sets of rates were computed again with the same program. The matching program was run around every onset of the scalar type in Table~\ref{tab:ends}. It shares the equations and the background with the first, but not the method.
 \item \emph{Test field and vector type.} Rates were kept only where a finer grid, half the time step and half the inner edge moved them by $0.01$ at most.
 \item \emph{Light rings.} A second program with its own equations and coordinates follows each ring for half a period and returns to its start within $1.6\times10^{-7}$ at $D=3.4$ and $3.3$.
 \item \emph{The merger of the rings.} The computation with proved error bounds was run twice, with the same bounds, and its steps were derived a second time.

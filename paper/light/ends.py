@@ -9,12 +9,8 @@ def rows(f): return list(csv.DictReader(x for x in open(NEW / f, newline="", enc
 
 
 def round_type():
-    """field and metric together: the zero of the highest degree stored"""
-    out = {}
-    for r in rows("scalar_waves_cross.csv"):
-        z = r["D_zero_cubic"] or r["D_zero_quadratic"] or r["D_zero_linear"]
-        if r["grid"] == "base" and r["set"] == "m1" and z: out[int(r["l"])] = float(z)
-    return out
+    """field and metric together: the zero of the cubic through four solved rates of the matching program"""
+    return {int(r["l"]): float(r["D"]) for r in rows("round_edges_summary.csv")}
 
 
 def rotation():

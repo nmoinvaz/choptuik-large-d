@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The tables and many numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. What it does not see: words, and an exchange of two macros. Every other decimal number, and every whole one of two or more digits, must be covered by a check here.
-Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rate (the two-lobed rate at D = 4 made positive), limit (the ends of growth moved up by 0.01), down (the lowest D of the scalar type at larger l), cite (an unused reference)"""
+Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rate (the two-lobed rate at D = 4 made positive), limit (the ends of growth moved up by 0.01), down (the lowest D of the scalar type at larger l), second (the largest difference of the two programs times 10), cite (an unused reference)"""
 import csv
 import re
 import subprocess
@@ -42,8 +42,12 @@ R = [r for r in rows(NEW + "scalar_waves_rates.csv") if r["l"] == "2" and float(
 has("the decay per echo", "about $6\\%$ per period", ok=5.5 < -100 * top * per < 6.5)
 has("the published rate", "give $-0.02$ and $0.55$", ok="λ ≈ −0.02 + 0.55i" in note("notes/OUT_OF_ROUND_PUZZLE.md"))
 g = next(float(r["gamma"]) for r in rows("hp/data/gamma_all.csv") if float(r["D"]) == 3.5); has("the round growing rate", "with the rate $3.10$", ok=f"{1 / g:.2f}" == "3.10")
-has("the second program", "at $D$ from $3.85$ to 5 within $2\\times10^{-5}$", ok="repeats the rates at D 3.85 to 5 within 2e-5" in F["F1311"])
-has("none above four", "grows at $D=5$, 6, 8 and 10 or at the $D$ computed from 70 to 150", "From 45 to 70 none of the vector type", "only $D=55$ and $67.7$ there", "between 10 and 45, nothing is computed", ok="die out at D = 10, 8, 6 and 5" in F["F1210"] and "die out at D = 10, 8, 6 and 5" in F["F1219"] and "from D = 200 to 70" in F["F1204"] and "from D = 150 down to 45" in F["F1209"] and "at D = 67.7 and 55" in F["F1210"])
+two = rows(NEW + "round_edges_summary.csv"); far = max(float(r["difference"]) for r in rows(NEW + "round_edges_cross.csv") if float(r["D"]) <= 4) * (10 if mut == "second" else 1)
+has("the two programs", "gives the same three decimals at $\\ell=2$, 3, 4, 6 and 8", "differ by at most $6.4\\times10^{-5}$", ok={r["l"] for r in two if r["first_program"] and f"{float(r['D']):.3f}" == r["first_program"]} == set("23468") and f"{far:.1e}" == "6.4e-05")
+has("the two predicted onsets", "The values at $\\ell=5$ and 10 were predicted before they were computed, to within $0.0004$", ok=all(abs(float(r["D"]) - {"5": 3.573, "10": 3.524}[r["l"]]) < 4e-4 for r in two if r["l"] in ("5", "10")) and "D_5 = 3.573 ± 0.002 and D_10 = 3.524 ± 0.004 were written down before" in " ".join(note("notes/OUT_OF_ROUND_EDGES.md").split()))
+hole = {(r["l"], float(r["D"])): float(r["re"]) for f in ("round_edges_holes.csv", "round_edges_other.csv") for r in rows(NEW + f) if 4 <= float(r["D"]) <= 6}
+has("from four to six dimensions", "in steps of $0.25$", ok=all(hole.get((l, 4 + k / 4), 1) < 0 for l in "34" for k in range(1, 9)))
+has("none above four", "grows at $D=5$, 6, 8 and 10 or at the $D$ computed from 70 to 150", "From 45 to 70 none of the vector type", "only $D=55$ and $67.7$ there", "nothing is computed between 4 and 5, and for no type between 10 and 45", ok="die out at D = 10, 8, 6 and 5" in F["F1210"] and "die out at D = 10, 8, 6 and 5" in F["F1219"] and "from D = 200 to 70" in F["F1204"] and "from D = 150 down to 45" in F["F1209"] and "at D = 67.7 and 55" in F["F1210"])
 PZ = note("notes/OUT_OF_ROUND_PUZZLE.md"); has("where large deformations grow in print", "placed the change near a difference of $0.1$ in the field", ok= "≳ 0.1 it actually grows" in PZ and "does not grow noticeably" in PZ)
 has("the proof", "rings merge at $D=3.462656$", ok="meet and end at D 3.462656" in F["F1318"])
 has("light above the end", "between $-0.21$ and $-0.32$", ok="−0.320 to −0.212" in note("notes/RING_STAY.md")); has("random rays", "values of $D$ from 4 to $67.7$ we followed 20\\,000 random rays each", ok="20000 random light rays per stored state" in F["F1258"] and "none circles for half of its life" in F["F1258"])
