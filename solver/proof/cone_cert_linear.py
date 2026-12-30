@@ -474,6 +474,12 @@ def versions():
                         for d in threadpoolctl.threadpool_info())
     except Exception:
         pass
+    if not cfg:
+        try:
+            b = numpy.show_config(mode="dicts")["Build Dependencies"]["blas"]
+            cfg = f"{b['name']} {b['version']} ({b.get('openblas configuration', '')}), conventional kernels, no fast multiplication"
+        except Exception:
+            pass
     cpu = ""
     try:
         cpu = [x for x in open("/proc/cpuinfo").read().splitlines() if x.startswith("model name")][0].split(":", 1)[1].strip()

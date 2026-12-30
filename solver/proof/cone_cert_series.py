@@ -420,7 +420,9 @@ def enclose(S, ops, wl, sw):
     rW = dt_minus_L([F(S, v) for v in sw["W"]], None) - NW
     rep.update(e_chat=(2 * AA).upper(), e_chi=e_chi, e_beta=e_b, e_Z=e_Z, e_M=e_M, e_w=e_w, r_q=rq.norm(), r_W=rW.norm(),
                terms_q=[float(x) for x in rq.terms()], terms_W=[float(x) for x in rW.terms()], rt_q=rq.rt)
-    return dict(rq=rq, rW=rW, Nq=Nq, NW=NW), rep
+    tfs = dict(q=q, W=W, Psi=Psi, chat=chat, kap=kap, chi=chi, beta=beta, Z=Zc, Mh=Mc, ichi=ichi, betahat=betahat,
+               betap=betap, cp=cp, G=G, qm=qm)
+    return dict(rq=rq, rW=rW, Nq=Nq, NW=NW, tfs=tfs), rep
 
 
 def eval_poly_tau(series, tau):
