@@ -1,0 +1,13 @@
+quantity,predicted,read
+"Fig. 12 eps2=0.75 size at T0=2, c from the eps2=0.5 curve",0.1261,0.1315
+"Fig. 12 eps2=0.75 size at T0=3, c from the eps2=0.5 curve",0.141,0.1557
+"Fig. 12 eps2=0.75 size at T0=4, c from the eps2=0.5 curve",0.1639,0.1822
+"Fig. 12 eps2=0.75 size at T0=2, c = 0",0.1134,0.1315
+"Fig. 12 eps2=0.75 size at T0=3, c = 0",0.1114,0.1557
+"Fig. 12 eps2=0.75 size at T0=4, c = 0",0.1095,0.1822
+"GBH psi2 eps2=0.5 ratio at tau 9 over tau 1, c from Fig. 12 eps2=0.5",1.047,1.068
+"GBH psi2 eps2=0.75 ratio at tau 9 over tau 1, c from Fig. 12 eps2=0.5",1.157,1.24
+"paper three (Delta shift)/a^2, eps2=0.5",,-42.85
+"paper four (Delta shift)/a^2, eps2=0.5",,-3.55
+"paper three (Delta shift)/a^2, eps2=0.75",,-30.58
+"paper four (Delta shift)/a^2, eps2=0.75",,-8.871
