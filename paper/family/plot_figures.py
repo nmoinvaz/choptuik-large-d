@@ -99,7 +99,7 @@ for k in who:
     for i in range(140):
         d = 3.02 * (21 / 3.02) ** (i / 139); v, sp = P(d)
         if float(sp) < 0.01 and 1.4 <= float(v) <= 12: p.append((xm(d), ym(float(v))))
-    line(svg, p, COL[k], 1.6); q = [(xm(d), ym(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 12]; dots(svg, q, COL[k], 2.4, 9); svg.text(p[0][0] + 7, p[0][1] + 5, str(k), 11.5, COL[k]) if k in (5, 7) else svg.text(q[0][0] + (8 if k == 1 else -6), q[0][1] + (14 if k == 1 else -4), str(k), 11.5, COL[k], anchor="end" if k != 1 else "start")
+    line(svg, p, COL[k], 1.6); q = [(xm(d), ym(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 12]; dots(svg, q, COL[k], 2.4, 9); svg.text(p[0][0] + (12 if k == 5 else 7), p[0][1] + (3 if k == 5 else 5), str(k), 11.5, COL[k]) if k in (5, 7) else svg.text(q[0][0] + (8 if k == 1 else -6), q[0][1] + (14 if k == 1 else -4), str(k), 11.5, COL[k], anchor="end" if k != 1 else "start")
 xm, ym = G.axes(svg, X, 236, W, 130, span, (-26, 0), "dimension D", "relative difference", xfmt=tick, yfmt=lambda v: "1" if v == 0 else "10" + f"{v:g}".translate(sup))
 for k in reversed(who): dots(svg, [(xm(d), ym(math.log10(o))) for d, _, o in sorted(test[k]) if d <= 21 and o > 1e-26], COL[k], 2.2, 4)
 (out / "derived.svg").write_text(svg.finish(236 + 130 + 42), encoding="utf-8")

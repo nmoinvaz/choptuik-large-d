@@ -79,7 +79,7 @@ power law of Eq.~\eqref{eq:law}, continued below the range where it was fitted.}
 Most computations use Choptuik's coordinates~\cite{Choptuik1993}, with the ratio $x=r/|T|$ of the radius to the time $T$ left before the singularity, and integrate along $x$. The past light cone of the singularity is placed at $x=1$. An ingoing light ray moves at $dx/d\tau=x-c$, with $\tau=-\ln|T|$ and $c$ the speed of light in these coordinates, which is 1 on the cone. At $D=4$ it falls to between $0.11$ and $0.46$ at the center, but stays above $x$ everywhere inside the cone, so every ingoing ray moves toward smaller $x$. As $D$ falls the oscillation of the field at the center becomes sharper, and near $D=3.0431$ the difference $c-x$ reaches zero at one place inside the cone. Below that there is a small region with $c<x$. There even ingoing rays move toward
 larger $x$, a line of constant $x$ is no longer timelike, and the integration along $x$ fails. The solution itself stays smooth there.
 
-There are two ways to continue. One is to tilt the lines of constant $x$ in that region. We used it down to $D=\LowTwoPrograms$, and \Nother{} of the solutions below come from this program or its untilted form. The other is a choice of coordinates by
+There are two ways to continue. One is to tilt the lines of constant $x$ in that region. We used it down to $D=\LowTwoPrograms$, and \Nother{} of the solutions in this paper come from this program or its untilted form. The other is a choice of coordinates by
 Reiterer and Trubowitz~\cite{ReitererTrubowitz2019}, taken to general $D$ by Ecker, Ecker and Grumiller~\cite{EckerEckerGrumiller2026b}. The coordinates $(t,\xi)$ are built from light rays, $u^\pm=-(1\pm\xi)\,e^{-\mu t}$ with a constant $\mu$. This $t$ is not the time $T$ above. The metric is
 \begin{equation}
  e^{2\zeta}ds^2=-(1-\xi^2)\,dt^2-\frac{2\xi}{\mu}\,dt\,d\xi+\frac{d\xi^2}{\mu^2}+\frac{\xi^2d\Omega^2_{D-2}}{(\mu+Q\xi^2)^2}.
@@ -141,11 +141,11 @@ $\GammaMin$ near $D=\GammaMinD$ (Fig.~\ref{fig:whole}, bottom).
 
 \emph{The minimum.} At the lowest dimension where we have it, $D=\GammaLowest$, the exponent is $\GammaLast$ again. Only this point lies beyond the minimum, and the rise is small, $7\times10^{-5}$, but it is more than a thousand times the change from 64 to 96 points in time. The slope of $\gamma$ against $\ln(D-3)$ also falls steadily and passes through zero over the lowest \Nslope{} points. We see no sign that the exponent goes to zero.
 
-\emph{Published values} are compared with ours in Table~\ref{tab:published}. At $D=3.02$ our exponent is two error bars below Bland's~\cite{Bland2007}. The one value that disagrees strongly is that of Ref.~\cite{BlandEtAl2005} at $D=3.5$.
+\emph{Published values.} Table~\ref{tab:published} compares them with ours. At $D=3.02$ our exponent is two error bars below Bland's~\cite{Bland2007}. The one value that disagrees strongly is that of Ref.~\cite{BlandEtAl2005} at $D=3.5$.
 
 \emph{An independent calculation.} Gon\c{c}alves solved the equations of Appendix~\ref{app:eq} with another program~\cite{Goncalves2026b}, at \NgonD{} dimensions below $D=4$. The \NgonD{} periods agree with ours to $\WorstGonD$. We have \NgonG{} of the exponents, which agree to $\WorstGonG$. At $D=3.5$ both give $\gamma=0.322385583$.
 
-Each further period requires the initial data to be tuned closer to the threshold by the factor $e^{\Delta/\gamma}$. That is $10^4$ at $D=4$ and $10^{14}$ at the lowest $D$ with both numbers. An evolution in ordinary 16-digit arithmetic cannot follow two periods there.
+Each further period requires the initial data to be tuned closer to the threshold by the factor $e^{\Delta/\gamma}$. That is $10^4$ at $D=4$ and $10^{14}$ at the lowest $D$ where we have both $\Delta$ and $\gamma$. An evolution in ordinary 16-digit arithmetic cannot follow two periods there.
 
 \section{The second and third solutions}
 \label{sec:more}
@@ -173,7 +173,7 @@ around it narrows in time and in radius. The derivatives of the scalar field gro
 \emph{No limit with bounded derivatives.} Suppose that all derivatives stay bounded as $\varepsilon\to0$. Put $H=\mu+Q\xi^2$, which equals $\mu$ at the center. The definitions give $\xi\omega_1=2(H-\mu)+\xi s$ exactly, with $s=\omega_2^++\omega_2^-$ the sum of the two derivatives of the radius. The right side then stays bounded, and $W=\varepsilon\omega_1$ goes to zero. This contradicts a largest value of $W$ on the light cone above $\WconeFirst$, provided that it stays above this value below the lowest dimension computed as well. The equations at $\varepsilon=0$, written with $W$, lead to the same conclusion: with a regular center their only solution has
 $W=0$. A boundary layer at the center is not excluded.
 
-\emph{The steep rise of the period.} In the part of the rise that we examined, between $\Delta=2.48$ and $2.63$, the largest values of the fields change by at most $4\%$, and at no time in the period does the solution come close to a stationary state. There the period does not grow because of a slow passage near a fixed point.
+\emph{The steep rise of the period.} In the part of the rise that we examined, between $\Delta=2.48$ and $2.63$, the largest values of the fields change by at most $4\%$, and at no time in the period does the solution come close to a stationary state. There the growth of the period is not caused by a slow passage near a fixed point.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{toward.pdf}
@@ -181,7 +181,7 @@ $W=0$. A boundary layer at the center is not excluded.
 \label{fig:toward}
 \end{figure}
 
-\emph{The equations at $D=3$.} There the area radius obeys a free wave equation that does not contain the matter, and the scalar field obeys the wave equation of flat three-dimensional spacetime. That equation has no DSS solution that is smooth both at the center and across the light cone. For the time dependence $|T|^{-s}$ the solution regular at the center is $|T|^{-s}{}_2F_1(\frac s2,\frac{1+s}2;1;x^2)$. At the light cone it contains a term proportional to $(1-x^2)^{1/2-s}$ with the coefficient $\Gamma(s-\frac12)/[\Gamma(\frac s2)\Gamma(\frac{1+s}2)]$, which has no zero for imaginary $s\ne0$.
+\emph{The equations at $D=3$.} There the area radius obeys a free wave equation that does not contain the matter, and the scalar field obeys the wave equation of flat three-dimensional spacetime. That equation has no DSS solution that is smooth both at the center and across the light cone. For the time dependence $|T|^{-s}$ the solution regular at the center is $|T|^{-s}\,{}_2F_1(\frac s2,\frac{1+s}2;1;x^2)$. At the light cone it contains a term proportional to $(1-x^2)^{1/2-s}$ with the coefficient $\Gamma(s-\frac12)/[\Gamma(\frac s2)\Gamma(\frac{1+s}2)]$, which has no zero for imaginary $s\ne0$.
 
 The CSS solutions, in contrast, have a limit at $D=3$: those of $D>3$~\cite{echofree} approach the exact solutions that Garfinkle found there~\cite{Garfinkle2001,GarfinkleGundlach2002}. For the DSS solution we find no such limit.
 
@@ -195,7 +195,7 @@ The CSS solutions, in contrast, have a limit at $D=3$: those of $D>3$~\cite{echo
 \item It is not shown that Choptuik's solution is the critical solution of spherical collapse at every $D$ of this paper. We counted one growing spherical mode at $D=4$ and $3.003$ only. From there down to $D=3.00003$ we found no single real mode that starts to grow.
 \end{itemize}
 
-For nonspherical data it is not the critical solution below $D=3.973$, where a perturbation of scalar type with $\ell=2$ starts to grow~\cite{light}. At $D=4$ all nonspherical perturbations decay~\cite{MartinGarciaGundlach1999}. There is no integer dimension between three and four, so all statements here concern the continued equations.
+For nonspherical data Choptuik's solution is not the critical solution below $D=3.973$, where a perturbation of scalar type with $\ell=2$ starts to grow~\cite{light}. At $D=4$ all nonspherical perturbations decay~\cite{MartinGarciaGundlach1999}. There is no integer dimension between three and four, so all statements here concern the continued equations.
 
 \section{Computations and checks}
 \label{sec:checks}
@@ -203,7 +203,7 @@ For nonspherical data it is not the critical solution below $D=3.973$, where a p
 The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
 checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
-\item \emph{Two programs.} At \Ntwo{} dimensions between $\LowTwoPrograms$ and $4$ the period was also computed in Choptuik's coordinates, below $D=3.0431$ on tilted lines. Their relative difference is at most $\WorstTwo$. At \NtwoTilted{} of these the lines are tilted. Below $D=\LowTwoPrograms$ there is one program only.
+\item \emph{Two programs.} At \Ntwo{} dimensions between $\LowTwoPrograms$ and $4$ the period was also computed in Choptuik's coordinates. At \NtwoTilted{} of them, below $D=3.0431$, this was done on tilted lines. The two periods differ by at most $\WorstTwo$, relative to their size. Below $D=\LowTwoPrograms$ there is one program only.
 \item \emph{Grids.} At every $D$ below $3.0101$ the solution was solved on two grids. The two periods differ by at most $1.3\times10^{-12}$. The second solution has two grids at \TwoGridTwo{} of its dimensions, none of them below $D=3.0004$, and the third at \TwoGridThree{} of its own.
 \item \emph{The constraint.} From 192 to 256 points it falls by factors of 160 to 6500 at the lowest dimensions, except at two points, where it passes near zero. There the factors are 42 and 25. One of them is the last point. Newton's method can converge to a spurious solution, where the constraint does not fall. This occurred once for the second solution, and the point was discarded.
 \item \emph{The minimum of the period.} It was found by two continuations, one in $D$ and one in $W$ and $\varepsilon$ with the light cone's equation solved in another way. They share most of the code.
