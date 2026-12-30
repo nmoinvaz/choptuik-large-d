@@ -5,11 +5,20 @@ shape starts to grow (#1335, notes/OUT_OF_ROUND_EDGES.md).
 cone_match.py steps with a fixed step, which is unstable for the high harmonics once c - x is small: below D 4 it
 falls to 0.015 (c = alpha / a, in x = r / (-t)).  Here the step follows c - x, the background is rebuilt with a smaller
 step, its light-cone series is used only for 1 - x <= 0.15 (its radius falls to 0.25 at D 3.4), and the circle from
-which the perturbation's series is read has radius 0.18.
+which the perturbation's series is read has radius 0.18.  The center side has a second form that does not divide by the
+K_x coefficient of C, which changes sign below D 3.75.
 
     python3 round_edges.py solve STATE.npz --l=L --guess=RE,IM [--J=12,16,20] [--cfl=1] [--form=c] [--mutate=coupling|cone]
+    python3 round_edges.py first --from=scalar_waves_rates.csv      # round_edges_first.csv, the first program's rates
+    python3 round_edges.py run SET --states=DIR,DIR [--procs=6]     # SET: two, edge, blind, survey, holes
+    python3 round_edges.py edges                                    # round_edges.csv, the D where Re lambda is zero
+    python3 round_edges.py check [--mutate=coupling|cone|start]     # controls; exit 1 with a FAIL line
 
-Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy."""
+The tables: round_edges_two.csv (run two), round_edges_edge.csv (run edge), round_edges_blind.csv (run blind),
+round_edges_survey.csv (run survey), round_edges_holes.csv (run holes).  --states lists the folders of the states of
+solution 1; hp/data/lowD_states is searched too.  Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy, and
+for `edges` the multidouble package of requirements-dd.txt."""
+import csv
 import json
 import os
 import sys
@@ -19,7 +28,9 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from cone_match import Problem, residual, fold, options  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+import la  # noqa: E402
+from cone_match import Problem, residual, fold, options, LOW  # noqa: E402
 from cone_match_bg import Background  # noqa: E402
 
 SETTINGS = dict(h=4e-3, xm=0.55, us=0.15, rho=0.18, ncirc=108, ku=36, x0=2e-4)
@@ -45,8 +56,8 @@ class Bg(Background):
 
 
 class Toeplitz(dict):
-    """{x: {equation: {(field, derivative): harmonics}}}, read as matrices: the matrices of every point at once would
-    take gigabytes"""
+    """{x: {equation: {(field, derivative): harmonics -dmax..dmax and a zero}}}, read as matrices: the matrices of every
+    point at once would take gigabytes"""
 
     def __init__(s, problem):
         super().__init__()
@@ -54,7 +65,7 @@ class Toeplitz(dict):
 
     def __getitem__(s, x):
         p, out = s.p, {}
-        Nt = p.bg.Nt
+        Nt, dmax = p.bg.Nt, p.dmax
         for name, terms in super().__getitem__(x).items():
             rows = p.mO if name == "W" else p.mE
             out[name] = {}
@@ -62,7 +73,7 @@ class Toeplitz(dict):
                 key = (name == "W", f == "chi")
                 if key not in s.index:
                     diff = rows[:, None] - p.harm[f][None, :]
-                    s.index[key] = np.where(np.abs(diff) < Nt // 2, diff % Nt, Nt)
+                    s.index[key] = np.where(np.abs(diff) < Nt // 2, diff + dmax, 2 * dmax + 1)
                 out[name][(f, d)] = h[s.index[key]]
         return out
 
@@ -75,15 +86,69 @@ class Stepped(Problem):
     def __init__(p, bg, l, J, cfl=1.0, mutate=None, **change):
         super().__init__(bg, l, J=J, mutate=mutate, **{**SETTINGS, **change})
         p.cfl = cfl
+        p.keep = True
+        p.dmax = 2 * (2 * J + 1)                                                 # the largest row - column harmonic
         p._pre = Toeplitz(p)
 
     def precompute(p, xs):
         new = [x for x in xs if x not in p._pre]
         if not new:
             return
+        take = np.arange(-p.dmax, p.dmax + 1) % p.bg.Nt
         for x, (v, vx) in p.bg.fields(new).items():
             S = p.combine(p.samples(("E1", "E2", "G", "T", "W"), x, v, vx))
-            p._pre[x] = {name: {fd: np.append(np.fft.fft(c) / p.bg.Nt, 0) for fd, c in S[name].items()} for name in p.KEEP}
+            p._pre[x] = {name: {fd: np.append((np.fft.fft(c) / p.bg.Nt)[take], 0) for fd, c in S[name].items()} for name in p.KEEP}
+
+    def rk4(p, g, Y, matrix, fixed, path, log=False, first=0):
+        """cone_match's rk4, keeping each step's end matrix for the next step, and each step's values only when the mode
+        is to be rebuilt (p.keep): at J 36 they are a gigabyte"""
+        A1 = None
+        for i, (a, b) in enumerate(zip(g[:-1], g[1:])):
+            a, b = float(a), float(b)
+            mid = float(np.exp((np.log(a) + np.log(b)) / 2)) if log else (a + b) / 2
+            h = np.log(b / a) if log else b - a
+            A0, Am, A1 = matrix(a) if A1 is None else A1, matrix(mid), matrix(b)
+            k1 = A0 @ Y
+            k2 = Am @ (Y + h / 2 * k1)
+            k3 = Am @ (Y + h / 2 * k2)
+            k4 = A1 @ (Y + h * k3)
+            Y = Y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+            T = None
+            if (i + 1) % p.every == 0 or i == len(g) - 2:
+                Y, T = p.renormalise(Y, fixed, ("n", first + i))
+            path.append((b, Y if p.keep or i == len(g) - 2 else None, T))
+        return Y
+
+    def solve(p, guess, fixed=None, tol=1e-7, maxit=30, say=None, dl=2e-4, far=0.05):
+        """the secant method on 1 / (v* M(lambda)^-1 u), which is analytic in lambda and zero where M is singular;
+        one matching per step where cone_match's solve takes two"""
+        fixed = {} if fixed is None else fixed
+        rng = np.random.default_rng(1)
+        uv = None
+
+        def f(lam):
+            nonlocal uv
+            M = p.matching(lam, fixed)
+            if uv is None:
+                uv = [v / np.linalg.norm(v) for v in rng.standard_normal((2, len(M))) + 1j * rng.standard_normal((2, len(M)))]
+            return 1 / np.vdot(uv[1], np.linalg.solve(M, uv[0])), M
+
+        z0, z1 = complex(guess), complex(guess) + dl * (1 + 1j)
+        f0, _ = f(z0)
+        f1, M = f(z1)
+        for it in range(maxit):
+            step = -f1 * (z1 - z0) / (f1 - f0) if f1 != f0 else 0j
+            if abs(step) > far:
+                step *= far / abs(step)
+            z0, f0, z1 = z1, f1, z1 + step
+            if say:
+                say(f"  it {it}: lambda {z1.real:+.10f} {z1.imag:+.10f}i  step {abs(step):.2e}")
+            if abs(step) < tol:
+                sv = np.linalg.svd(M, compute_uv=False)                 # M is at the point before this last small step
+                fixed["second"] = sv[-2] / sv[0]
+                return z1, fixed["second"] > 1e-11, fixed                # else every lambda passes: not a root
+            f1, M = f(z1)
+        return z1, False, fixed
 
     def step(p, x):
         return p.cfl * p.bg.gap(x) / (p.om * (2 * p.J + 1))
@@ -195,7 +260,7 @@ class Regular(Stepped):
         Y, T = p.renormalise(p.centre_start(lam, fixed), fixed, "start")
         path = [(float(p.gc[0]), Y, T)]
         Y = p.rk4(p.gc[:p.na], Y, lambda x: p.centre_matrix(x, lam), fixed, path, log=True)
-        path = [(x, float(x) ** e[:, None] * V, T) for x, V, T in path]
+        path = [(x, None if V is None else float(x) ** e[:, None] * V, T) for x, V, T in path]
         Y, T = p.renormalise(path[-1][1], fixed, "join")
         x = path[-1][0]
         path.append((x, Y, T))
@@ -203,10 +268,10 @@ class Regular(Stepped):
         return Y, path
 
     def matching(p, lam, fixed, record=False):
+        p.keep = record
         Yc, pc = p.centre_leg(lam, fixed.setdefault("c", {}))
         Ys, ps = p.cone_leg(lam, fixed.setdefault("s", {}))
         n = Ys.shape[0]                                              # k is the last block: dropped
-        p.full = {float(x): (Y, T) for x, Y, T in pc}
         M = np.concatenate([Yc[:n], Ys], axis=1)
         return (M, [(x, Y[:n], T) for x, Y, T in pc], ps) if record else M
 
@@ -250,6 +315,266 @@ def solve_chain(bg, l, guess, Js, cfl=1.0, mutate=None, say=None, form=Regular, 
     return rows
 
 
+
+# ---------------------------------------------------------------- states and starting values
+PREFIXES = ("d36a_", "lowDhm_", "highm15_", "d39c_", "d39b_", "d4hm_", "lowDv_", "lowD_", "lift1231_")
+TABLES = {"two": "round_edges_two.csv", "edge": "round_edges_edge.csv", "blind": "round_edges_blind.csv",
+          "survey": "round_edges_survey.csv", "holes": "round_edges_holes.csv"}
+FIRST, EDGES = "round_edges_first.csv", "round_edges.csv"
+OFFSETS = (0.03 + 0.03j, -0.03 - 0.03j, 0.03 - 0.03j)
+HEAD = "set,D,l,M,form,cfl,state,start,start_re,start_im,J,re,im,folded,sigma,next,res,cviol,steps,ok"
+
+
+def find_state(D, M, dirs):
+    for d in dirs:
+        for pre in PREFIXES:
+            path = os.path.join(d, f"{pre}D{D:.4f}_M{M}.npz")
+            if os.path.exists(path):
+                return path
+    raise SystemExit(f"no state of D {D:.4f} M {M} in {dirs}")
+
+
+def read_csv(name):
+    with open(os.path.join(HERE, name), newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def write_csv(path, head, rows):
+    with open(path, "w", newline="\n", encoding="utf-8") as f:
+        f.write(head + "\n" + "".join(r + "\n" for r in rows))
+
+
+def first_rates(source):
+    """the leading rate that keeps both constraints, by (D, l), from the first program's table"""
+    best = {}
+    with open(source, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["physical"] != "1" or float(r["residual"]) >= 1e-4 or r["mutate"]:
+                continue
+            key = (float(r["D"]), int(r["l"]))
+            if key not in best or float(r["re"]) > float(best[key]["re"]):
+                best[key] = r
+    rows = [f"{D:g},{l},{r['re']},{r['im_folded']},{r['state']}" for (D, l), r in sorted(best.items(), key=lambda v: (v[0][1], v[0][0]))]
+    write_csv(os.path.join(HERE, FIRST), "D,l,re,im,state", rows)
+    print(f"{len(rows)} rates in {FIRST}")
+    return 0
+
+
+def guess(l, D):
+    """a starting value from the first program's rates: linear in D between its two nearest, in l for l = 5 and 10"""
+    if l == 5:
+        return (guess(4, D) + guess(6, D)) / 2
+    if l == 10:
+        g = 2 * guess(8, D) - guess(6, D)
+        return complex(g.real, abs(g.imag))
+    pts = sorted((float(r["D"]), complex(float(r["re"]), float(r["im"]))) for r in read_csv(FIRST) if int(r["l"]) == l)
+    Ds = [p[0] for p in pts]
+    i = min(max(int(np.searchsorted(Ds, D)), 1), len(Ds) - 1)
+    (D0, z0), (D1, z1) = pts[i - 1], pts[i]
+    return z0 + (z1 - z0) * (D - D0) / (D1 - D0)
+
+
+# ---------------------------------------------------------------- runs
+EDGE_DS = {3: (3.66, 3.67, 3.68, 3.69), 4: (3.59, 3.60, 3.61, 3.62), 6: (3.54, 3.55, 3.56, 3.57), 8: (3.52, 3.53, 3.54, 3.55)}
+BLIND_DS = {5: (3.56, 3.57, 3.58, 3.59), 10: (3.51, 3.52, 3.53, 3.54)}
+SURVEY = {2: 3.96, 3: 3.67, 4: 3.60, 5: 3.57, 6: 3.56, 8: 3.53, 10: 3.52}
+SURVEY_STARTS = [complex(re, im) for re in (-0.05, 0.15) for im in (0.1, 0.45, 0.8, 1.15, 1.5, 1.8)]
+
+
+def jobs_of(name):
+    """(D, l, M, form, mode): mode 'starts' is find, then three starts, then J 24 from the first"""
+    jobs = []
+    if name == "two":
+        jobs = [dict(D=D, l=2, M=M, chain=[16, 20, 24]) for D in (3.96, 3.97, 3.98, 3.99, 4.0) for M in (48, 64)]
+        jobs += [dict(D=4.0, l=2, M=96, chain=[16, 20, 24])]
+    if name in ("edge", "blind"):
+        for l, Ds in (EDGE_DS if name == "edge" else BLIND_DS).items():
+            jobs += [dict(D=D, l=l, M=96, chain=[16, 20], last=24) for D in Ds]
+            jobs += [dict(D=D, l=l, M=80, chain=[16, 20], last=24) for D in Ds[1:3]]
+    if name == "survey":
+        jobs = [dict(D=D, l=l, M=(48 if l == 2 else 80), start=i, value=v, chain=[12, 16]) for l, D in SURVEY.items()
+                for i, v in enumerate(SURVEY_STARTS)]
+    return [dict(set=name, form="k", cfl=1.0, **j) for j in jobs]
+
+
+def peak_mb():
+    """the process's peak working set, Windows only"""
+    if os.name != "nt":
+        return 0
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in
+                    ("peak", "ws", "a", "b", "c", "d", "pf", "peak_pf")]
+    c = Counters()
+    c.cb = ctypes.sizeof(c)
+    k = ctypes.WinDLL("kernel32")
+    k.GetCurrentProcess.restype = wintypes.HANDLE
+    k.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+    k.K32GetProcessMemoryInfo(k.GetCurrentProcess(), ctypes.byref(c), c.cb)
+    return int(c.peak / 2 ** 20)
+
+
+def rate_row(job, path, start, value, r):
+    return (f"{job['set']},{job['D']:g},{job['l']},{job['M']},{job['form']},{job['cfl']:g},{os.path.basename(path)},{start},"
+            f"{value.real:.6f},{value.imag:.6f},{r['J']},{r['re']:.8f},{r['im']:.8f},{r['folded']:.8f},{r['s1']:.1e},{r['s2']:.1e},"
+            f"{r['res']:.1e},{r['cviol']:.1e},{r['steps']},{r['ok']}")
+
+
+def run_job(job):
+    t0 = time.time()
+    path = job["path"]
+    bg = Bg(path)
+    form = Regular if job["form"] == "k" else Stepped
+
+    def chain(value, Js):
+        return solve_chain(bg, job["l"], value, Js, cfl=job["cfl"], form=form)
+
+    rows = []
+    try:
+        if "value" in job:                                                      # one start as given
+            rows = [rate_row(job, path, job["start"], job["value"], r) for r in chain(job["value"], job["chain"])]
+        else:
+            g = job["guess"]
+            found = chain(g, [12, 16])
+            rows = [rate_row(job, path, "guess", g, r) for r in found]
+            lam = complex(found[-1]["re"], found[-1]["im"])
+            for i, off in enumerate(OFFSETS):
+                out = chain(lam + off, job["chain"])
+                rows += [rate_row(job, path, i, lam + off, r) for r in out]
+                if i == 0:
+                    ref = complex(out[-1]["re"], out[-1]["im"])
+            if job.get("last"):
+                rows += [rate_row(job, path, "last", ref, r) for r in chain(ref, [job["last"]])]
+    except (AssertionError, np.linalg.LinAlgError) as err:
+        return job, rows, f"failed: {err!r}", time.time() - t0, peak_mb()
+    return job, rows, "done", time.time() - t0, peak_mb()
+
+
+def run(name, dirs, procs):
+    from multiprocessing import get_context
+    jobs = jobs_of(name)
+    for j in jobs:
+        j["path"] = find_state(j["D"], j["M"], dirs)
+        if "value" not in j:
+            j["guess"] = guess(j["l"], j["D"])
+    out = os.path.join(HERE, TABLES[name])
+    done, bad = {}, 0
+    with get_context("spawn").Pool(procs, maxtasksperchild=1) as pool:
+        for i, (job, rows, state, wall, mb) in enumerate(pool.imap_unordered(run_job, jobs)):
+            done[(job["l"], job["D"], job["M"], job.get("start", 0))] = rows
+            bad += state != "done"
+            print(f"{i + 1}/{len(jobs)} l {job['l']} D {job['D']:g} M {job['M']} {job.get('start', '')}: {state}, {wall:.0f} s, peak {mb} MB", flush=True)
+            write_csv(out, HEAD, [r for k in sorted(done) for r in done[k]])
+    print(f"{len(jobs) - bad} of {len(jobs)} jobs ran")
+    return 1 if bad and name != "survey" else 0
+
+
+# ---------------------------------------------------------------- the D where Re lambda is zero
+def values(table):
+    """{(l, D, M): {J: rate}}: the first start's rate at each J of the chain, J 24 the continued one"""
+    out = {}
+    for r in read_csv(table):
+        if r["start"] in ("0", "last") and r["ok"] == "1":
+            out.setdefault((int(r["l"]), float(r["D"]), int(r["M"])), {})[int(r["J"])] = float(r["re"])
+    return out
+
+
+def zero(Ds, res, deg):
+    """the root inside the sign change of the least-squares polynomial of degree deg"""
+    i = next(i for i in range(len(Ds) - 1) if res[i] > 0 >= res[i + 1])
+    x = np.array(Ds) - Ds[i]
+    co = la.polyfit(x, np.array(res), deg)
+    roots = [z.real for z in np.roots(co) if abs(z.imag) < 1e-12 and -1e-9 <= z.real <= x[i + 1] + 1e-9]
+    assert len(roots) == 1, (Ds, res, deg, roots)
+    return Ds[i] + roots[0]
+
+
+def rules(pts):
+    """[(rule, D)] from [(D, Re lambda)] sorted: the line through the two next to the sign change, the parabola and the
+    cubic through the four around it"""
+    i = next((i for i in range(len(pts) - 1) if pts[i][1] > 0 >= pts[i + 1][1]), None)
+    if i is None:
+        return []
+    near = pts[i:i + 2]
+    four = pts[max(0, min(i - 1, len(pts) - 4)):][:4]
+    out = [("line", zero(*zip(*near), 1))]
+    if len(four) == 4:
+        out += [("parabola", zero(*zip(*four), 2)), ("cubic", zero(*zip(*four), 3))]
+    return out
+
+
+def edges():
+    rows = []
+    for name in ("two", "edge", "blind"):
+        if not os.path.exists(os.path.join(HERE, TABLES[name])):
+            continue
+        v = values(TABLES[name])
+        for l, M, J in sorted({(k[0], k[2], J) for k, byJ in v.items() for J in byJ}):
+            pts = sorted((k[1], byJ[J]) for k, byJ in v.items() if k[0] == l and k[2] == M and J in byJ)
+            if name == "two" and len({k[1] for k in v}) > 4:
+                pts = [p for p in pts if p[0] < 4.0]                             # 3.96 to 3.99, as planned
+            for rule, D in rules(pts):
+                rows.append(f"{l},{M},{J},{rule},{D:.6f},{' '.join(f'{p[0]:g}' for p in pts)}")
+    write_csv(os.path.join(HERE, EDGES), "l,M,J,rule,D,points", rows)
+    print("\n".join(["l,M,J,rule,D,points"] + rows))
+    return 0 if rows else 1
+
+
+# ---------------------------------------------------------------- controls
+CHECK_STATE = os.path.join(HERE, "..", "..", "hp", "data", "lowD_states", "highm15_D3.7000_M80.npz")
+NO_RATE = 1.6 + 0.3j                                                             # far from every rate known at D 3.7, l 2
+
+
+def check_job(job):
+    value, form, mutate = job
+    bg = Bg(CHECK_STATE)
+    try:
+        rows = solve_chain(bg, 2, value, [16, 20], form=Regular if form == "k" else Stepped, mutate=mutate)
+    except (AssertionError, np.linalg.LinAlgError) as err:
+        return complex("nan"), 0, f"{err!r}"[:80]
+    r = rows[-1]
+    return complex(r["re"], r["im"]), r["ok"] and r["s1"] < 1e-3 * r["s2"], ""
+
+
+def counted(pool, start, form="k", mutate=None):
+    """a rate counts at a start when three solves begun 0.03 away converge to one sharp root within 0.1 of it"""
+    out = pool.map(check_job, [(start + off, form, mutate) for off in OFFSETS])
+    zs = [z for z, _, _ in out]
+    spread = max(abs(z - zs[0]) for z in zs)
+    ok = all(good for _, good, _ in out) and spread < 1e-5 and abs(zs[0] - start) < 0.1
+    text = "; ".join(f"{z.real:+.6f} {z.imag:+.6f}i" + ("" if good else " (not converged)") for z, good, _ in out)
+    return ok, zs[0], text
+
+
+def check(mutate):
+    from multiprocessing import get_context
+    first = next(complex(float(r["re"]), float(r["im"])) for r in read_csv(FIRST) if (float(r["D"]), int(r["l"])) == (3.7, 2))
+    fails = []
+
+    def ck(label, ok, info):
+        print(f"  [{'ok' if ok else 'FAIL'}] {label}: {info}", flush=True)
+        if not ok:
+            fails.append(label)
+
+    with get_context("spawn").Pool(3) as pool:
+        start = NO_RATE if mutate == "start" else first
+        ok, z, text = counted(pool, start, mutate=mutate if mutate in ("coupling", "cone") else None)
+        ck("D 3.7 l 2: a rate counts at the start, from three starts", ok, f"start {start.real:+.6f} {start.imag:+.6f}i -> {text}")
+        ck("and it is the first program's rate to 5e-4", ok and abs(z - first) < 5e-4, f"difference {abs(z - first):.1e}")
+        if not mutate:
+            ok2, z2, text = counted(pool, first, form="c")
+            ck("cone_match's own center form gives the same rate to 2e-5", ok2 and abs(z2 - z) < 2e-5, f"difference {abs(z2 - z):.1e}")
+            ok3, _, text = counted(pool, NO_RATE)
+            ck("a start where no rate is known does not count", not ok3, f"start {NO_RATE.real:+.2f} {NO_RATE.imag:+.2f}i -> {text}")
+    if fails:
+        print("FAIL:", "; ".join(fails))
+        return 1
+    print("all controls pass")
+    return 0
+
+
 if __name__ == "__main__":
     args, kw = options(sys.argv[1:])
     T0 = time.time()
@@ -267,4 +592,13 @@ if __name__ == "__main__":
                            cfl=float(kw.get("cfl", 1)), mutate=kw.get("mutate"), say=say,
                            form=Stepped if kw.get("form") == "c" else Regular, **change)
         sys.exit(0 if rows[-1]["ok"] else 1)
+    if args and args[0] == "first":
+        sys.exit(first_rates(kw["from"]))
+    if args and args[0] == "run":
+        dirs = [d for d in kw.get("states", "").split(",") if d] + [LOW]
+        sys.exit(run(args[1], dirs, int(kw.get("procs", 6))))
+    if args and args[0] == "edges":
+        sys.exit(edges())
+    if args and args[0] == "check":
+        sys.exit(check(kw.get("mutate")))
     sys.exit(__doc__)
