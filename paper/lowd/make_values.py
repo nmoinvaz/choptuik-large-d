@@ -24,7 +24,9 @@ for r in every:
 for v in sol.values(): v.sort(key=lambda t: t[0])
 one = [t for t in sol[1] if t[0] <= 4]; mac("Nbelow", sum(t[0] < 4 for t in one)); mac("Nother", sum(t[0] < 4 and t[1]["method"] != "RT" for t in one)); mac("NbyRT", sum(t[0] < 4 and t[1]["method"] == "RT" for t in one)); mac("LowestOther", short(min(t[0] for t in one if t[1]["method"] != "RT")))
 assert all(t[1]["method"] == "RT" for k in (2, 3) for t in sol[k] if t[0] < 4), "a solve of solution 2 or 3 below D = 4 by another method"; mac("Nnew", sum(t[0] < 3.02 for t in one)); mac("Lowest", short(one[0][0])); mac("DeltaLowest", cut(one[0][1]["Delta"], 4))
-top = {k: max((float(r["Delta"]), d) for d, r in sol[k]) for k in (1, 2, 3)}
+top = {}
+for k in (2, 3):  # the polynomial through the five solved points nearest to the highest one
+    h = max(sol[k], key=lambda t: float(t[1]["Delta"]))[0]; near = [(d, float(r["Delta"])) for d, r in sorted(sol[k], key=lambda t: abs(t[0] - h))[:5]]; f = lambda x: sum(v * math.prod((x - b) / (a - b) for j, (b, _) in enumerate(near) if j != i) for i, (a, v) in enumerate(near)); x = max((h + 1e-5 * i for i in range(-3000, 3001)), key=f); top[k] = (f(x), x)
 for name, k in (("Two", 2), ("Three", 3)): mac("Peak" + name, f"{top[k][0]:.3f}"); mac("PeakD" + name, f"{top[k][1]:.2f}"); mac("Low" + name, short(sol[k][0][0])); mac("DeltaLow" + name, cut(sol[k][0][1]["Delta"], 3))
 low = min(one, key=lambda t: float(t[1]["Delta"]))
 def lagrange(pts, x):
@@ -41,7 +43,7 @@ for r in sorted((r for r in rows("solver/rt/data/rt_modes.csv") if r["solution"]
     g[round(float(r["D"]), 9)] = (r["gamma"], int(r["M"]))
 lowg = min((float(v[0]), d) for d, v in g.items()); c = sorted((d, float(v[0])) for d, v in g.items() if d < 3.00002); i = min(range(len(c)), key=lambda i: c[i][1]); mac("GammaMin", f"{lowg[0]:.4f}"); mac("GammaMinD", f"{lowg[1]:.6f}"); mac("GammaLast", f"{c[0][1]:.4f}"); mac("GammaLowest", f"{c[0][0]:.7f}"); mac("Ngamma", sum(d < 4 for d in g))
 w = [(math.log(d - 3), v) for d, v in c if d < 3.0000147]; sl = [(b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(w, w[1:])]; assert all(x < y for x, y in zip(sl, sl[1:])) and sl[0] < 0 < sl[1], sl; mac("Nslope", {5: "five", 6: "six", 7: "seven"}[len(w)])
-T = [3.00000558527, 3.00000974848, 3.00009355253, 3.001, 3.003, 3.01, 3.02, 3.05, 3.1, 3.2, 3.3, 3.5, 4.0]
+T = [3.00000558527, 3.00000974848, 3.00009355253, 3.00125, 3.003, 3.01, 3.02, 3.05, 3.1, 3.15, 3.3, 3.5, 4.0]
 DIG = {3.003: 6, 3.05: 6, 3.02: 6, 4.0: 6, 3.5: 6, 3.3: 6}
 lines = []
 for d in T:
@@ -54,6 +56,11 @@ two = {}
 for r in every:
     if r["solution"] == "1" and float(r["D"]) < 4: two.setdefault(float(r["D"]), {})[r["method"]] = float(r["Delta"])
 pair = [(abs(v["RT"] / v[m] - 1), d) for d, v in two.items() if "RT" in v for m in v if m != "RT"]; mac("Ntwo", len(pair)); mac("WorstTwo", sci(max(pair)[0], 2)); mac("NtwoTilted", sum(d < 3.0432 for _, d in pair)); mac("LowTwoPrograms", f"{min(d for _, d in pair):.4f}")
+prof = rows("solver/rt/data/rt_d3_profile.csv"); mac("WconeLow", f"{math.floor(100 * min(float(r['W1_min']) for r in prof)) / 100:.2f}"); mac("NWcone", len({r["eps"] for r in prof})); prof.sort(key=lambda r: -float(r["eps"])); mac("WconeFirst", f"{float(prof[0]['W1_max']):.2f}"); mac("WconeLast", f"{float(prof[-1]['W1_max']):.2f}")
+grid = {}
+for r in rows("solver/rt/data/rt_values.csv"):
+    if float(r["D"]) < 4: grid.setdefault((r["solution"], float(r["D"])), set()).add(r["M"])
+twice = {k: sorted(d for (s, d), m in grid.items() if s == k and len(m) > 1) for k in "23"}; assert 3.0004 < twice["2"][0] < 3.00045; mac("TwoGridTwo", len(twice["2"])); mac("TwoGridThree", len(twice["3"]))
 low4 = [r for r in rows("hp/data/solutions_all_D.csv") if float(r["D"]) < 4 and r["method"] != "fit"]; assert all(r["seconds"] for r in low4) and {r["method"] for r in low4} == {"RT", "Choptuik", "Choptuik tilted"}
 hc = sum(float(r["seconds"]) for r in low4 if r["method"] != "RT") / 3600; hr = sum(float(r["seconds"]) for r in rows("solver/rt/data/rt_values.csv") if float(r["D"]) < 4) / 3600  # every grid
 assert round(hc) + round(hr) == round(hc + hr); mac("HoursAll", round(hc + hr)); mac("HoursChoptuik", round(hc)); mac("HoursRT", round(hr)); secs = {}

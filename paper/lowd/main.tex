@@ -33,7 +33,7 @@ there is no such threshold. We follow the solution numerically toward that limit
 $D=4$ down to $D=\Lowest$. We use the light-ray coordinates of Reiterer and Trubowitz, which Ecker, Ecker and Grumiller extended to every $D$. It had been proposed that the period $\Delta$ of the echo goes to zero as a power of $D-3$. It does not do so
 in the range we reach. The period falls to $\MinDelta$ at $D=\MinD$ and then rises, to $\DeltaLowest$ at the lowest dimension. The
 critical exponent also stops falling, at $\GammaMin$ near $D=\GammaMinD$. Two further echoing solutions, with longer echoes, are followed to
-$D=\LowTwo$ and $\LowThree$. One metric function grows like $(D-3)^{-1/2}$, and no solution with bounded derivatives can be the limit. Whether the period
+$D=\LowTwo$ and $\LowThree$. One metric function grows at least like $(D-3)^{-1/2}$, and no solution with bounded derivatives can be the limit. Whether the period
 has a limit at $D=3$ stays open. All of this is for spherical collapse.
 \end{abstract}
 
@@ -48,7 +48,7 @@ $\gamma\simeq0.374$~\cite{Gundlach1997}.
 
 In spherical symmetry the dimension enters the equations as a number, so it can be varied continuously. One expects the solution to change on the way to $D=3$. Three-dimensional gravity
 without a negative cosmological constant has no black holes for matter that satisfies the dominant energy condition~\cite{Ida2000}, as the scalar field does. So at $D=3$ there is no
-threshold for a critical solution to describe. With a negative cosmological constant there is one in three dimensions, with an exponent near $1.2$ and a critical solution without an echo~\cite{PretoriusChoptuik2000}. We
+threshold for a critical solution to describe. With a negative cosmological constant there is one in three dimensions, with an exponent near $1.2$ and a critical solution without an echo~\cite{PretoriusChoptuik2000,JalmuznaGundlachChmaj2015}. We
 know of no link between that solution and the one followed here.
 
 Collapse simulations below four dimensions were made by Bland, Kunstatter and coworkers~\cite{BlandEtAl2005,Bland2007}, down to $D=3.02$. Ecker, Ecker, Grumiller and
@@ -96,10 +96,10 @@ $u^\pm=-(1\pm\xi)\,e^{-\mu t}$ with a constant $\mu$. The metric is
 \end{equation}
 Here $e^{-2\zeta}$ is the conformal factor and $Q$ fixes the area radius. The center is $\xi=0$ and the light cone is $\xi=1$, at every $D$. The rays in both directions are fixed by the coordinates, so the breakdown above cannot occur. The unknowns are
 $\mu$ and seven functions: six derivatives of $\zeta$, of the radius and of the field $\phi$ along the two families of rays, and $\omega_1$, which is $2\xi Q$ plus the two derivatives of the radius. The equations are first order and
-quadratic. They are listed in~\cite{EckerEckerGrumiller2026b}, and we checked them against the Einstein equations symbolically. The period follows as $\Delta=4\pi\mu-2\int_0^{2\pi}\omega_3(t,0)\,dt$, with $\omega_3$ the derivative of $\zeta$ along a ray at the
+quadratic. Appendix~\ref{app:eq} lists them with the conditions at both ends. We checked them against the Einstein equations symbolically. The period follows as $\Delta=4\pi\mu-2\int_0^{2\pi}\omega_3(t,0)\,dt$, with $\omega_3$ the derivative of $\zeta$ along a ray at the
 center~\cite{ReitererTrubowitz2019}.
 
-Refs.~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b} expand the unknowns in Fourier modes and Chebyshev polynomials. We solve by multiple shooting in $\xi$ instead, with 64 to 256 points over one period in $t$, in 32-digit arithmetic. One of the field equations is a constraint. We do not impose it, and use it as a check.
+Refs.~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b} expand the unknowns in Fourier modes and Chebyshev polynomials. We solve by multiple shooting in $\xi$ instead, with 64 to 256 points over one period in $t$, in 32-digit arithmetic. One of the field equations is a constraint, Eq.~\eqref{eq:constraint}. We do not impose it, and use it as a check.
 
 \section{The period}
 \label{sec:period}
@@ -124,7 +124,7 @@ $D$ & $\Delta$ & $\gamma$ \\ \hline
 We solved for Choptuik's solution at \Nbelow{} dimensions below four, \Nnew{} of them below $3.02$, the lowest value in print that we know of. Table~\ref{tab:values} gives a selection, and all
 values are in the repository~\cite{repo}.
 
-\emph{From four dimensions to the minimum.} The period first rises, to $3.46677169$ at $D=3.755725$. Then it falls. Our values agree with the \Neegj{} published in Ref.~\cite{EckerEtAl2026} from $D=3.05$ to 4 to $2.6\times10^{-6}$. Bland's value at $D=3.02$ is $2.083\pm0.024$~\cite{Bland2007}. Ours is $2.2033$, five of his error bars higher. These bars are errors of a fit only. At his other
+\emph{From four dimensions to the minimum.} The period first rises, to $3.46677169$ at $D=3.755725$. Then it falls. Our values agree with the \Neegj{} published in Ref.~\cite{EckerEtAl2026} from $D=3.05$ to 4 to $2.6\times10^{-6}$. Bland's value at $D=3.02$ is $2.083\pm0.024$~\cite{Bland2007}. Ours is $2.2033$, five of his error bars higher. These bars are errors of a fit only. We tried a simulation of our own in 16-digit arithmetic. It gave two usable echoes at $D=3.02$ and missed our period by $0.067$ at $3.05$, so it does not decide. At his other
 dimensions, from $3.05$ up, he and we agree within $1.7$ of them. The period has its minimum, $\MinDelta$, at $D=\MinD$. There Eq.~\eqref{eq:law} would give $\LawAtTurn$.
 
 \emph{The rise.} Below the minimum the period grows. At first it does so slowly: from $\MinDelta$ to $2.19$ while $D-3$ falls from $1.2\times10^{-3}$ to $10^{-5}$. Then it grows steeply, from $\RiseFrom$ to
@@ -138,7 +138,7 @@ points below $D=3.003$ they gave a limit of about $1.94$. The next points refute
 \section{The critical exponent}
 \label{sec:gamma}
 
-The exponent is $\gamma=1/\lambda$, with $\lambda$ the rate of the growing disturbance of the solution per unit of $\tau$. That there is one such spherical disturbance we counted at $D=4$ and at $D=3.003$. Elsewhere we followed it. We computed $\gamma$ at \Ngamma{} dimensions below four. It falls from $0.374$ at $D=4$ to
+The exponent is $\gamma=1/\lambda$~\cite{KoikeHaraAdachi1995}, with $\lambda$ the rate of the growing disturbance of the solution per unit of $\tau$. That there is one such spherical disturbance we counted at $D=4$ and at $D=3.003$. Elsewhere we followed it. We computed $\gamma$ at \Ngamma{} dimensions below four. It falls from $0.374$ at $D=4$ to
 $\GammaMin$ near $D=\GammaMinD$ (Fig.~\ref{fig:whole}, bottom).
 
 \emph{The minimum.} At the lowest dimension where we have it, $D=\GammaLowest$, it is $\GammaLast$ again. Only this point lies beyond the minimum, and the rise is small, $7\times10^{-5}$. But that is more than a thousand times
@@ -171,14 +171,25 @@ number. The third has at least five at $D=4$. We found $\RatesThree$ and did not
 
 What happens to the solution itself? In the variables of Eq.~\eqref{eq:metric}, put $\varepsilon=\sqrt{D-3}$.
 \begin{itemize}
-\item \emph{One metric function grows.} On the light cone $\omega_1$ grows like $1/\varepsilon$. The product $W=\varepsilon\omega_1$, averaged over an echo, lies between $0.22$ and $0.23$ there from $D=3.03$ to $3.003$. Inside the cone its peak still grows, from $3.6$ at $D=3.003$ to $9.8$ at $D-3=6.1\times10^{-6}$.
+\item \emph{One metric function grows.} On the light cone $\omega_1$ grows at least like $1/\varepsilon$. The product $W=\varepsilon\omega_1$ stays above $\WconeLow$ there during the whole echo, at \NWcone{} dimensions from $D-3=3.5\times10^{-3}$ to $6.9\times10^{-6}$ (Fig.~\ref{fig:toward}). Its largest value on the cone rises
+from $\WconeFirst$ to $\WconeLast$, and its peak inside the cone from $3.6$ at $D=3.003$ to $9.8$ at $D-3=6.1\times10^{-6}$.
 \item \emph{A spot forms at the center.} From $D-3=1.1\times10^{-3}$ to $6.1\times10^{-6}$ the difference of the two derivatives of $\zeta$ grows at the center from $4.2$ to $11.8$. It does so at one moment of the echo, and the spot gets narrower in time and in
 radius. The derivatives of the field grow there as well.
 \item \emph{The solutions do not tend to a regular one.} Put $H=\mu+Q\xi^2$, so that $H=\mu$ at the center. The definitions give $\xi\omega_1=2(H-\mu)+\xi s_2$ exactly, with $s_2$ the sum of the two derivatives of the radius. If all derivatives stay bounded, so does $H$, and
-$W=\varepsilon\omega_1$ goes to zero. But on the light cone $W$ stays near $0.22$. So the solutions have no limit with bounded derivatives. The equations at $\varepsilon=0$, written with $W$, say the same: with a regular center their only solution has $W=0$. A thin layer at the center is not excluded.
+$W=\varepsilon\omega_1$ goes to zero. But on the light cone $W$ stays above $\WconeLow$. So the solutions have no limit with bounded derivatives. The equations at $\varepsilon=0$, written with $W$, say the same: with a regular center their only solution has $W=0$. A thin layer at the center is not excluded.
+\item \emph{Where the period rises steeply, the fields do not.} From $\Delta=2.48$ to $2.63$ the largest values of all of them change by $4\%$ at most, and no part of the echo slows down to rest. The echo gets longer because it runs through a longer path.
 \end{itemize}
 
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{toward.pdf}
+\caption{Two fields of Choptuik's solution toward $D=3$. Top: $W=\sqrt{D-3}\,\omega_1$ on the light cone, its lowest and its highest value during an echo. Bottom: the largest value at the center of the difference of the two derivatives of $\zeta$.}
+\label{fig:toward}
+\end{figure}
+
 At $D=3$ itself the area radius obeys a free wave equation, whatever the matter does. So the scalar field obeys the wave equation of flat three-dimensional spacetime. No wave of it that repeats itself with an echo is smooth both at the center and across the light cone~\cite{repo}.
+
+Solutions without an echo do have a limit there. Garfinkle found exact ones at $D=3$, one for every whole number~\cite{Garfinkle2001}, and Garfinkle and Gundlach their growing modes~\cite{GarfinkleGundlach2002}. The echo-free solutions of $D>3$~\cite{echofree} go over into them: for the first three, that number is $2.0005$, $3.00004$ and $4.00001$ at $D=3.02$, against 2, 3
+and 4 at $D=3$. For the echoing solution we see no such limit.
 
 \section{What is not decided}
 \label{sec:open}
@@ -187,10 +198,10 @@ At $D=3$ itself the area radius obeys a free wave equation, whatever the matter 
 \item Whether the period of Choptuik's solution has a limit at $D=3$, grows without bound, or turns back at some $D>3$.
 \item Whether the period of the second and third solutions also turns.
 \item How the exponent goes on below $D=\GammaLowest$. The solve for the growing mode did not converge at $D=3.0000072$.
-\item Whether Choptuik's solution is the threshold of spherical collapse at every $D$ of this paper. We counted one growing spherical mode at $D=4$ and $3.003$ only.
+\item Whether Choptuik's solution is the threshold of spherical collapse at every $D$ of this paper. We counted one growing spherical mode at $D=4$ and $3.003$ only. From there down to $D=3.00003$ we found no single real mode that starts to grow.
 \end{itemize}
 
-For data that are not spherical it is not the threshold in most of this range: a disturbance with two lobes grows below $D=3.973$~\cite{repo}. No whole number of dimensions lies between three and four, so all statements here are about the continued equations.
+For data that are not spherical it is not the threshold in most of this range. At $D=4$ all disturbances without spherical symmetry decay~\cite{MartinGarciaGundlach1999}, but one with two lobes grows below $D=3.973$~\cite{repo}. No whole number of dimensions lies between three and four, so all statements here are about the continued equations.
 
 \section{Computations and checks}
 \label{sec:checks}
@@ -200,13 +211,49 @@ in the repository~\cite{repo} and compare the decimal numbers of the text with t
 \begin{itemize}
 \item \emph{Two programs.} At \Ntwo{} dimensions between $\LowTwoPrograms$ and $4$ the period was also computed in Choptuik's coordinates, below $D=3.0431$ on tilted lines. Their relative difference is at most $\WorstTwo$. On \NtwoTilted{} of these the lines are tilted.
 Below $D=\LowTwoPrograms$ there is one program only.
-\item \emph{Grids.} At every $D$ below $3.0101$ the solution was solved on two grids. The period moves by $1.3\times10^{-12}$ at most.
+\item \emph{Grids.} At every $D$ below $3.0101$ the solution was solved on two grids. The period moves by $1.3\times10^{-12}$ at most. The second solution has two grids at \TwoGridTwo{} of its dimensions, none of them below $D=3.0004$, and the third at \TwoGridThree{} of its own.
 \item \emph{The constraint} falls 160 to 6500 times from 192 to 256 points at the lowest dimensions, except at two points, where it passes near zero. There it falls 42 and 25 times. One of them is the last point, which so misses the mark of 100 that we had set. A solve can converge to a false root, where the constraint does not fall. We met one such root in the second solution and discarded it.
 \item \emph{The turn} was seen in two walks, one in $D$ and one in $W$ and $\varepsilon$ with the light cone's equation solved in another way. They share most of the code.
 \item \emph{The method that looks for a turn} was tried first on made-up data with a turn, with a floor and with a blow-up. It told them apart.
 \item \emph{The exponent} at $D=3.02$ agrees with a second program to $2.4\times10^{-8}$.
 \item \emph{Computer time.} The runs we kept below $D=4$ took \HoursAll{} hours: \HoursChoptuik{} in Choptuik's coordinates and \HoursRT{} in those of Reiterer and Trubowitz. At the \Ntwo{} dimensions solved both ways, the second took \TimeSaved\% less time. Failed runs, tests and the growth rates are not counted.
 \end{itemize}
+
+\appendix
+\section{The equations}
+\label{app:eq}
+
+These are the equations of Ref.~\cite{EckerEckerGrumiller2026b}, ordered as we integrate them. The field is normalized so that $R_{ab}=(D-2)\,\partial_a\phi\,\partial_b\phi$. Let $D^\pm=\pm\partial_t+\mu(1\pm\xi)\partial_\xi$ be the derivatives along the two families of rays. The unknown functions are
+\begin{align*}
+\omega_2^\pm&=D^\pm\bigl(\zeta+\ln(\mu+Q\xi^2)\bigr)\mp\mu, & \omega_3^\pm&=D^\pm\zeta\mp\mu,\\
+\omega_1&=2\xi Q+\omega_2^++\omega_2^-, & \omega_4^\pm&=D^\pm\phi.
+\end{align*}
+Put $s=\omega_2^++\omega_2^-$, $S=\omega_1^2+(\omega_2^+)^2+(\omega_2^-)^2$, $n=D-2$ and
+\begin{align*}
+N_1^\pm={}&\mu n\omega_1+\tfrac{\xi}{4}\bigl[(n-1)\bigl(S-2\omega_2^\mp(\omega_2^\pm+\omega_1)\bigr)\\
+&\quad-2(n+1)\omega_1\omega_2^\pm+4\omega_3^\pm(\omega_1+\omega_2^\pm-\omega_2^\mp)\\
+&\quad-4(\omega_4^\pm)^2\bigr],\\
+N_2={}&\mu\bigl[(n-1)\omega_1+s\bigr]\\
+&\quad+\tfrac{\xi}{4}\bigl[(n-1)(S-2\omega_1s)-2(n+1)\omega_2^+\omega_2^-\bigr],\\
+N_3={}&-\tfrac{\mu}{2}n(n-1)\omega_1+\tfrac{\xi n}{4}\bigl[(n-1)\bigl(\omega_1s-\tfrac12\omega_1^2\\
+&\quad-\tfrac12(\omega_2^+-\omega_2^-)^2\bigr)-2\omega_4^+\omega_4^-\bigr],\\
+N_4={}&\tfrac n2\bigl[\mu(\omega_4^++\omega_4^-)-\xi(\omega_4^+\omega_2^-+\omega_4^-\omega_2^+)\bigr].
+\end{align*}
+The equations are, for $i=2,3,4$,
+\begin{align}
+2\mu\xi\,\partial_\xi\omega_1&=-(N_1^++N_1^-),\nonumber\\
+\mu(1-\xi)\,\partial_\xi\omega_i^+&=\partial_t\omega_i^++\mu\omega_i^+-N_i/\xi,\label{eq:odes}\\
+\mu(1+\xi)\,\partial_\xi\omega_i^-&=-\partial_t\omega_i^--\mu\omega_i^--N_i/\xi.\nonumber
+\end{align}
+The constraint is
+\begin{equation}
+2\xi(\partial_t+\mu\xi\partial_\xi+\mu)\,\omega_1+N_1^+-N_1^-=0.
+\label{eq:constraint}
+\end{equation}
+\emph{The echo.} $\omega_1$, $\omega_2^\pm$ and $\omega_3^\pm$ have the period $2\pi$ in $t$, and $\omega_4^\pm$ changes sign after $2\pi$. One echo is $4\pi$.
+
+\emph{The two ends.} At $\xi=0$ finite derivatives need $\omega_1=0$ and $\omega_i^++\omega_i^-=0$. The three differences $\omega_i^+-\omega_i^-$ stay free there, as functions of $t$. At $\xi=1$ the factor $1-\xi$ removes $\partial_\xi\omega_i^+$, and a smooth solution obeys what is left, three equations in $t$ alone.
+Four functions stay free. We march from both ends. Where the marches meet, seven functions must match, and there are three and four free ones. The number $\mu$ is one more unknown, and the choice of the origin of $t$ is one more condition.
 
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
@@ -227,6 +274,12 @@ arXiv:2602.10185.
 \bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar
 at large $D$, arXiv:2611.07007 (2026).
 \bibitem{PretoriusChoptuik2000} F. Pretorius and M. W. Choptuik, Gravitational collapse in 2+1 dimensional AdS spacetime, Phys.\ Rev.\ D \textbf{62}, 124012 (2000), arXiv:gr-qc/0007008.
+\bibitem{JalmuznaGundlachChmaj2015} J. Ja\l{}mu\.zna, C. Gundlach and T. Chmaj, Scalar field critical collapse in 2+1 dimensions, Phys.\ Rev.\ D \textbf{92}, 124044 (2015), arXiv:1510.02592.
+\bibitem{Garfinkle2001} D. Garfinkle, An exact solution for 2+1 dimensional critical collapse, Phys.\ Rev.\ D \textbf{63}, 044007 (2001), arXiv:gr-qc/0008023.
+\bibitem{GarfinkleGundlach2002} D. Garfinkle and C. Gundlach, Perturbations of an exact solution for 2+1 dimensional critical collapse, Phys.\ Rev.\ D \textbf{66}, 044015 (2002), arXiv:gr-qc/0205107.
+\bibitem{KoikeHaraAdachi1995} T. Koike, T. Hara and S. Adachi, Critical behavior in gravitational collapse of radiation fluid: A renormalization group (linear perturbation) analysis, Phys.\ Rev.\ Lett.\ \textbf{74}, 5170 (1995), arXiv:gr-qc/9503007.
+\bibitem{MartinGarciaGundlach1999} J. M. Mart\'in-Garc\'ia and C. Gundlach, All nonspherical perturbations of the Choptuik spacetime decay, Phys.\ Rev.\ D \textbf{59}, 064031 (1999), arXiv:gr-qc/9809059.
+\bibitem{echofree} N. Moinvaziri, Infinitely many smooth self-similar solutions of the Einstein--scalar equations (in preparation).
 \bibitem{family} N. Moinvaziri, A family of echoing solutions of the collapsing scalar field (in preparation).
 \bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\
 Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The table and many numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. What it does not see: a coefficient in a formula, words, an exchange of two macros. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
-Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rise (the lowest points shuffled), gamma (the exponent's minimum removed), cite (an unused reference)"""
+Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rise (the lowest points shuffled), gamma (the exponent's minimum removed), cite (an unused reference), cone (W on the light cone a tenth lower), eqs (a coefficient of the appendix scaled by 1.001)"""
 import csv
 import math
 import re
@@ -70,11 +70,35 @@ has(f"the exponent's rise {rise:.1e}, change with the grid {step:.1e}", "$7\\tim
 has("tuning per echo", "$10^4$ at $D=4$ and $10^{14}$", ok=round(at(4) / 0.373960716 / math.log(10)) == 4 and round(at(c[0][0]) / c[0][1] / math.log(10)) == 14); has("exponent at 4", "from $0.374$ at $D=4$"); has("the solve that failed", "$D=3.0000072$", ok="At D 3.0000072 the solve for the rate did not converge" in gam)
 has("second program for the exponent", "at $D=3.02$ agrees with a second program to $2.4\\times10^{-8}$", ok="2.4e-8" in note("FINDINGS.md"))
 # the second and third solution, the limit
-has("dimension of the second's count", "at $D=4.13$", ok="4.13125" in note("FINDINGS.md")); W = note("notes/LOW_D_LIMIT.md"); has("W at the cone", "between $0.22$ and $0.23$ there from $D=3.03$ to $3.003$", "$W$ stays near $0.22$", ok="is 0.2215, 0.2215, 0.2234, 0.2269, 0.2286 at D 3.003, 3.005, 3.01, 3.02, 3.03" in W)
+has("dimension of the second's count", "at $D=4.13$", ok="4.13125" in note("FINDINGS.md")); W = note("notes/LOW_D_LIMIT.md"); PR = rows("solver/rt/data/rt_d3_profile.csv"); e2 = [float(q["eps"]) ** 2 for q in PR]; cone = min(float(q["W1_min"]) for q in PR) * (0.9 if mut == "cone" else 1)
+has("W at the cone", "from $D-3=3.5\\times10^{-3}$ to $6.9\\times10^{-6}$ (Fig.", ok=abs(max(e2) - 3.5e-3) < 1e-6 and f"{min(e2):.1e}" == "6.9e-06" and cone > 0.17)
+fnd = note("FINDINGS.md")
+has("the steep rise", "From $\\Delta=2.48$ to $2.63$", "$4\\%$ at most", ok="from Δ 2.48 to 2.63 the largest values change by 4% or less" in end)
+has("echo-free solutions near D = 3", "$2.0005$, $3.00004$ and $4.00001$ at $D=3.02$", ok="is 2.0005, 3.00004 and 4.00001 at D 3.02, against 2, 3 and 4" in fnd)
+has("a simulation of our own", "two usable echoes at $D=3.02$ and missed our period by $0.067$ at $3.05$", ok="at D 3.02 it gives only two valid echo triples" in fnd and "misses by 0.067" in fnd)
+has("no single real mode", "down to $D=3.00003$ we", ok="crosses rate 0 between D 3.003 and 3.0000327" in fnd); has("grids of the second", "none of them below $D=3.0004$")
+
+
+def eqs():
+    """the appendix's N_1 to N_4 and evolution equations, typed here from main.tex, against solver/rt/rt_shoot_check.py (typed from the source's own form and tested on solved states), at random values"""
+    sys.path.insert(0, str(ROOT / "solver/rt")); from rt_shoot_check import Eqs
+    g = np.random.default_rng(1); D, mu, x = 3.37, 0.41, 0.63; E = Eqs(D, mu, 16); y = g.normal(size=(7, 16)); w1, p2, m2, p3, m3, p4, m4 = y; n = D - 2; s = p2 + m2; S = w1**2 + p2**2 + m2**2; f = 1.001 if mut == "eqs" else 1
+    N1 = lambda a2, b2, a3, a4: mu * n * w1 + x / 4 * ((n - 1) * (S - 2 * b2 * (a2 + w1)) - 2 * (n + 1) * w1 * a2 + 4 * a3 * (w1 + a2 - b2) - 4 * a4**2)
+    N2 = mu * ((n - 1) * w1 + s) + x / 4 * ((n - 1) * (S - 2 * w1 * s) - 2 * (n + 1) * p2 * m2)
+    N3 = -mu / 2 * n * (n - 1) * w1 * f + x * n / 4 * ((n - 1) * (w1 * s - w1**2 / 2 - (p2 - m2) ** 2 / 2) - 2 * p4 * m4)
+    N4 = n / 2 * (mu * (p4 + m4) - x * (p4 * m2 + m4 * p2)); a, b = N1(p2, m2, p3, p4), N1(m2, p2, m3, m4)
+    mine = [-(a + b) / (2 * mu * x)]
+    for i, N in ((1, N2), (3, N3), (5, N4)): u, v = y[i], y[i + 1]; mine += [(E.dt(u, i == 5) + mu * u - N / x) / (mu * (1 - x)), (-E.dt(v, i == 5) - mu * v - N / x) / (mu * (1 + x))]
+    other = E.rhs(x, y.ravel()).reshape(7, 16); c = 2 * x * (E.dt(w1) + mu * x * mine[0] + mu * w1) + a - b
+    return max(np.abs(np.array(mine) - other).max(), abs(np.abs(c).max() - E.others(x, y.ravel())[0]))
+
+
+gap = eqs(); say(gap < 1e-11, f"the appendix's equations and the solver's checker differ by {gap:.0e} at random values")
+flat = src.replace(" ", "").replace("\n", "").replace("\\\\&\\quad", ""); say(all(q in flat for q in ("(n-1)\\bigl(S-2\\omega_2^\\mp(\\omega_2^\\pm+\\omega_1)\\bigr)-2(n+1)\\omega_1\\omega_2^\\pm", "\\mu\\bigl[(n-1)\\omega_1+s\\bigr]+\\tfrac{\\xi}{4}\\bigl[(n-1)(S-2\\omega_1s)-2(n+1)\\omega_2^+\\omega_2^-\\bigr]", "-\\tfrac{\\mu}{2}n(n-1)\\omega_1", "\\tfracn2\\bigl[\\mu(\\omega_4^++\\omega_4^-)-\\xi(\\omega_4^+\\omega_2^-+\\omega_4^-\\omega_2^+)\\bigr]")), "the appendix prints the forms tested")
 has("the peak of W", "from $3.6$ at $D=3.003$ to $9.8$ at $D-3=6.1\\times10^{-6}$", ok="| W | 3.586 | 0.4 |" in W and "9.8 at 0.5 (eps 0.00247)" in note("notes/LOW_D_LAYER.md")); has("the spot", "$D-3=1.1\\times10^{-3}$ to $6.1\\times10^{-6}$", "from $4.2$ to $11.8$", ok="Its height rises 4.2 → 11.8" in note("notes/LOW_D_LAYER.md") and abs(0.0332 ** 2 - 1.1e-3) < 5e-5 and abs(0.00247 ** 2 - 6.1e-6) < 5e-8)
 has("grids", "below $3.0101$", "$1.3\\times10^{-12}$", ok="at all 162 D below 3.0101: Delta moves by at most 1.3e-12" in note("FINDINGS.md")); has("constraint", "160 to 6500 times from 192 to 256 points", "42 and 25 times", "mark of 100", ok="falls 160 to 6500 times between them, except at Δ 2.7173 (42 times) and 2.9658 (25 times)" in end); has("Ecker, Ecker and Grumiller's range of D", "from $D=4$ up to 200", ok="with a linear predictor from 4 to 200" in note("notes/RT_FORMULATION.md").replace("\n", " ")); has("points in time", "64 to 256 points", "32-digit", "16-digit"); has("preliminary points of the second", "to $D=3.00005$ and", ok="3.0000498436" in (ROOT / "hp/data/solutions_all_D.csv").read_text(encoding="utf-8")); has("slope at the lowest D", "by $10^6$ per unit")
 has("published values", "\\Delta=3.445452402(3)", "\\gamma\\simeq0.374")
-FREE = {"^{0.15}": "the published law, checked above", "$D=4$": "a dimension"}
+FREE = {"^{0.15}": "the published law, checked above", "$D=4$": "a dimension", "$i=2,3,4$": "an index"}
 for t in FREE: left = left.replace(t, " @ ")
 left = re.sub(r"\\(cite|ref|eqref|label|file|includegraphics|begin|end|input)(\[[^]]*\])?\{[^}]*\}", " ", left); left = re.sub(r"\d+\\columnwidth|\\\\\[[^]]*\]", " ", left)
 num = [x for x in re.findall(r"(?<![A-Za-z_\\{])\d[\d.,]*\d|\d\.\d+", left)]; say(not num, f"every number of two digits or more is covered {num or ''}")

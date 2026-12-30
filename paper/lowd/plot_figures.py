@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The three figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per solution, hp/solution_colors.py.
+"""The four figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per solution, hp/solution_colors.py.
   whole.svg   echo period and critical exponent of Choptuik's solution against D - 3 up to D = 4, with published values    hp/data/solutions_all_D.csv, gamma_all.csv, solver/rt/data/rt_modes.csv, hp/data/published_table3_eegj.csv, published_lowD_table.csv, solutions_by_method.csv
   turn.svg    the period around its minimum, and at the lowest dimensions                                                  solutions_all_D.csv, solver/rt/rt_low_end.csv
   three.svg   the periods of solutions 1 to 3 against D - 3                                                                solutions_all_D.csv
+  toward.svg  W on the light cone and the largest central derivative, against D - 3                                         solver/rt/data/rt_d3_profile.csv
 
     python3 plot_figures.py [OUTDIR] [--check]     --check draws into a temporary folder and compares"""
 import csv
@@ -79,6 +80,15 @@ for k in (3, 2, 1):
 for k, x, dy in ((1, 2e-4, -10), (2, 2e-4, -12), (3, 8e-3, -12)): v = min(sol[k], key=lambda t: abs(math.log(t[0] - 3) - math.log(x))); svg.text(xm(x), ym(v[1]) + dy, {1: "Choptuik's solution", 2: "second solution", 3: "third solution"}[k], 11, COL[k], anchor="middle" if k < 3 else "end")
 svg.line(xm(1), 12, xm(1), 222, G.INK_SOFT, 0.8); svg.text(xm(1) + 4, 214, "D = 4", 11, G.INK_SOFT)
 (out / "three.svg").write_text(svg.finish(12 + 210 + 42), encoding="utf-8")
+prof = {}
+for r in sorted(rows("solver/rt/data/rt_d3_profile.csv"), key=lambda r: int(r["M"])): prof[float(r["eps"]) ** 2] = r
+prof = sorted(prof.items()); span = (5e-6, 5e-3, "log"); svg = G.Svg(360, surface="#ffffff")
+xm, ym = G.axes(svg, X, 12, W, 130, span, (0, 0.7), "D − 3", "W on the light cone", xfmt=p10, yfmt=lambda v: f"{v:g}")
+for c, t, at, dy in (("W1_max", "highest during an echo", 1.2e-4, -14), ("W1_min", "lowest during an echo", 1.2e-4, 20)):
+    p = [(xm(d), ym(float(r[c]))) for d, r in prof]; line(svg, p, B, 1); dots(svg, p, B); q = min(prof, key=lambda t: abs(math.log(t[0] / at))); svg.text(xm(at), ym(float(q[1][c])) + dy, t, 11, INK)
+xm, ym = G.axes(svg, X, 200, W, 130, span, (0, 12), "D − 3", "largest value at the center", xfmt=p10, yfmt=lambda v: f"{v:g}")
+p = [(xm(d), ym(float(r["d3max"]))) for d, r in prof]; line(svg, p, B, 1); dots(svg, p, B)
+(out / "toward.svg").write_text(svg.finish(200 + 130 + 42), encoding="utf-8")
 if CHECK:
     bad = [f.name for f in out.glob("*.svg") if f.read_text(encoding="utf-8") != (HERE / f.name).read_text(encoding="utf-8")]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
 print("wrote", *sorted(f.name for f in out.glob("*.svg")), len(one), "points", len(gp), "published exponents")
