@@ -1,7 +1,7 @@
 """Near-critical runs of out-of-round data with solver/matter/axi_collapse: threshold, accumulation time, echo and
 the distortion in similarity variables (#1335).
 
-    python3 axi_families.py BIN BISECT.csv WORK TABLE.csv ENVELOPE.csv [--eta 2 4 6] [--window 1.5 0.5]
+    python3 axi_families.py BIN BISECT.csv WORK TABLE.csv ENVELOPE.csv [--eta 2 4 6] [--window 1.5 0.5] [--procs 2]
 
 BISECT.csv is what axi_bisect.py wrote for one family; its two closest runs are repeated, keeping every step and,
 for the one below the threshold, snapshots 0.02 apart in tau = -ln(u* - u).  u* comes from the maxima and minima of
@@ -57,6 +57,7 @@ def main():
 
     etas = values("--eta", [2.0, 4.0, 6.0])
     window = values("--window", [1.5, 0.5])
+    procs = int(values("--procs", [2])[0])
     os.makedirs(work, exist_ok=True)
 
     rows = rows_of(bisect)
@@ -67,7 +68,7 @@ def main():
         run(binary, p, [*opts, "--every", "1", "--history", history])
         return extrema(history)
 
-    with ThreadPoolExecutor(2) as pool:
+    with ThreadPoolExecutor(procs) as pool:
         found = dict(zip(("below", "above"), pool.map(end_run, ("below", "above"), (lo, hi))))
     u = shared_extrema(found["below"], found["above"])
     if len(u) < 4:

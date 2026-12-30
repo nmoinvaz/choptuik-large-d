@@ -2,7 +2,7 @@
 
     python3 axi_rates.py thin PROFILE.csv solver/matter/data/axi_eps0.01_profile.csv
     python3 axi_rates.py fit solver/matter/data/axi_eps0.01_profile.csv solver/matter/data/axi_eps0.01_rates.csv
-                             [--check] [--mutate=sign|delta]
+                             [--D 4|3.9|3.8] [--check] [--mutate=sign|delta]
 
 The run is that of
 
@@ -19,6 +19,10 @@ residual of each.  Faster modes are still present early on: the residual falls a
 windows with a residual of at most 0.03, at least four for each field, kappa must be within 0.005 of -0.0174 and
 omega within 0.01 of 0.537, the linear values (notes/SCALAR_WAVES.md on wip/i1335-scalarw).  --mutate=sign gives
 each field the other parity and --mutate=delta takes a period 10 % long; both must fail.
+
+--D 3.9 or 3.8 takes the echo period (hp/data/solutions_all_D.csv) and the linear kappa and omega of that D
+(scalar_waves_rates.csv on wip/i1335-scalarw), with kappa within 0.01 and omega within 0.02.  Those two marks were
+set before the runs.
 """
 import csv
 import sys
@@ -27,7 +31,9 @@ import numpy as np
 
 from axi_shape import DELTA, recurrence
 
-KAPPA, OMEGA = -0.0174, 0.537
+# D: echo period, linear kappa and omega, and how close a fit must come to each
+LINEAR = {"4": (DELTA, -0.0174, 0.537, 0.005, 0.01), "3.9": (3.45848799765963, 0.0503, 0.8076, 0.01, 0.02),
+          "3.8": (3.46589606153139, 0.1289, 1.1187, 0.01, 0.02)}
 WINDOWS = [(0.5, 9.75), (1.5, 7.0), (1.5, 9.75), (3.0, 9.75), (3.5, 9.75), (4.0, 9.75), (4.5, 9.75), (5.0, 9.75),
            (4.0, 9.25)]
 
@@ -48,7 +54,8 @@ def thin(source, out):
     return 0
 
 
-def fit(source, out, check, mutate):
+def fit(source, out, check, mutate, dim):
+    period, kappa, omega, near_kappa, near_omega = LINEAR[dim]
     rows = rows_of(source)
     xs = sorted({r["x"] for r in rows}, key=float)
     table, failed = [], 0
@@ -59,12 +66,12 @@ def fit(source, out, check, mutate):
             series.append((np.array([float(r["tau"]) for r in pick]), np.array([float(r[field]) for r in pick])))
         good = []
         for lo, hi in WINDOWS:
-            k, w, residual, _ = recurrence(series, lo, hi, DELTA * (1.1 if mutate == "delta" else 1.0) / 2,
+            k, w, residual, _ = recurrence(series, lo, hi, period * (1.1 if mutate == "delta" else 1.0) / 2,
                                            -sign if mutate == "sign" else sign)
             table.append([field, f"{lo:g}", f"{hi:g}", f"{k:+.4f}", f"{w:.4f}", f"{residual:.4f}"])
             if residual <= 0.03:
                 good.append((k, w))
-        ok = len(good) >= 4 and all(abs(k - KAPPA) < 0.005 and abs(w - OMEGA) < 0.01 for k, w in good)
+        ok = len(good) >= 4 and all(abs(k - kappa) < near_kappa and abs(w - omega) < near_omega for k, w in good)
         failed += not ok
         span = (f"kappa {min(k for k, _ in good):+.4f} to {max(k for k, _ in good):+.4f}, omega "
                 f"{min(w for _, w in good):.4f} to {max(w for _, w in good):.4f}") if good else "no window fits"
@@ -88,11 +95,16 @@ def fit(source, out, check, mutate):
 def main():
     mutate = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
     assert mutate in ("", "sign", "delta"), mutate
-    argv = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv, dim = sys.argv[1:], "4"
+    if "--D" in argv:
+        i = argv.index("--D")
+        dim = argv.pop(i + 1)
+        argv.pop(i)
+    argv = [a for a in argv if not a.startswith("--")]
     if len(argv) == 3 and argv[0] == "thin":
         return thin(argv[1], argv[2])
     if len(argv) == 3 and argv[0] == "fit":
-        return fit(argv[1], argv[2], "--check" in sys.argv, mutate)
+        return fit(argv[1], argv[2], "--check" in sys.argv, mutate, dim)
     sys.exit(__doc__)
 
 
