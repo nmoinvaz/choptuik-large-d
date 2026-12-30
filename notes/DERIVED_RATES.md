@@ -251,11 +251,12 @@ exits 0, `--check --mutate=swap` exits 1.
 Scoring of the forecast: the singular point of the front within 2% of −18.29: held (−18.2912, 0.01%). The two
 truncations agree to 10⁻¹² up to order 40: missed (10⁻¹⁰ at orders 10 to 30). The γ misses below 10⁻⁹ for D ≥ 20 and
 below 10⁻⁷ at D 10: held (the largest miss at D ≥ 20 is 1.5×10⁻¹³, the stored floor). Below 10⁻⁵ at D 4 and 10⁻³ at D
-3.5: held (1.2×10⁻⁷, 7.7×10⁻⁶). The series stops being useful near D 3.3: held. (swing)² smooth: held in the stored-row
-test above. The relative meeting misses of 10⁻³ growing to 10⁻² for solutions 2 to 5: missed (3.2×10⁻⁴, 3.7×10⁻⁴,
-4.6×10⁻⁴ and 1.5×10⁻⁴, below the forecast, growing from 2 to 4 but not to 5). The curves approach one curve with a
-spread falling like 1/k and a zero at 0.138 within 3%: held for the zero (0.1385), missed for the spread (p between 1.1
-and 1.6 at s ≤ 0.10, 9.6 at 0.12).
+3.5: held (1.2×10⁻⁷, 7.7×10⁻⁶). The series stops being useful near D 3.3: held. (swing)² smooth with its zero within 0.2
+of the solved meeting: smoothness held, 0.2 missed (0.24 to 0.88 for the one- and two-row fits), in the stored-row test
+above. The relative meeting misses of 10⁻³ growing to 10⁻² for solutions 2 to 5: missed (3.2×10⁻⁴, 3.7×10⁻⁴, 4.2×10⁻⁴
+and 1.5×10⁻⁴, below the forecast, growing from 2 to 4 but not to 5). The curves approach one curve with a spread falling
+like 1/k and a zero at 0.138 within 3%: held for the zero (0.1385), missed for the spread (p between 1.1 and 1.6 at s ≤
+0.10, 9.6 at 0.12).
 
 ## 6. Earlier work
 
