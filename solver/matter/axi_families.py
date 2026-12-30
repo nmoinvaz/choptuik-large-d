@@ -1,14 +1,15 @@
 """Near-critical runs of out-of-round data with solver/matter/axi_collapse: threshold, accumulation time, echo and
 the distortion in similarity variables (#1335).
 
-    python3 axi_families.py BIN BISECT.csv WORK TABLE.csv [--eta 2 4 6] [--x 0.1,0.3,1] [--window 1.5 0.5]
+    python3 axi_families.py BIN BISECT.csv WORK TABLE.csv ENVELOPE.csv [--eta 2 4 6] [--window 1.5 0.5]
 
 BISECT.csv is what axi_bisect.py wrote for one family; its two closest runs are repeated, keeping every step and,
 for the one below the threshold, snapshots 0.02 apart in tau = -ln(u* - u).  u* comes from the maxima and minima of
 the central field.  WORK gets the histories, the snapshots and profile.csv; TABLE.csv gets one row per family with
 p*, u*, the values of Delta, the largest size of each distorted field at tau = --eta (in half an echo around it)
 and kappa, omega of the recurrence fit of axi_shape.py over tau from --window[0] to the end of the run less
---window[1].
+--window[1].  ENVELOPE.csv gets the smallest and largest of each distorted field over 40 values of
+x = r / (u* - u) up to 1, every 0.1 in tau.
 """
 import csv
 import math
@@ -23,6 +24,7 @@ from axi_critical import extrema, rows_of, threshold
 from axi_shape import DELTA, profile, recurrence
 
 DTAU = 0.02
+XS = [0.025 * i for i in range(1, 41)]
 HEAD = ["family", "options", "pstar", "width", "ustar", "deltas", "tau_end", "field", "size_at", "kappa", "omega",
         "residual"]
 
@@ -39,9 +41,9 @@ def shared_extrema(below, above):
 
 def main():
     argv = sys.argv[1:]
-    if len(argv) < 4:
+    if len(argv) < 5:
         sys.exit(__doc__)
-    binary, bisect, work, table = argv[:4]
+    binary, bisect, work, table, envelope = argv[:5]
 
     def values(name, default):
         if name not in argv:
@@ -53,7 +55,6 @@ def main():
         return out
 
     etas = values("--eta", [2.0, 4.0, 6.0])
-    xs = values("--x", [0.1, 0.3, 1.0])
     window = values("--window", [1.5, 0.5])
     os.makedirs(work, exist_ok=True)
 
@@ -82,7 +83,7 @@ def main():
     snap = os.path.join(work, "snap.bin")
     run(binary, lo, [*opts, "--snap", snap, "--ustar", repr(ustar), "--dtau", repr(DTAU)])
     prof = os.path.join(work, "profile.csv")
-    profile([snap, repr(ustar), prof, "--x", ",".join(f"{x:g}" for x in xs)])
+    profile([snap, repr(ustar), prof, "--x", ",".join(f"{x:g}" for x in XS)])
     with open(prof, encoding="utf-8", newline="") as fh:
         data = list(csv.DictReader(fh))
     fields = [k for k in data[0] if k not in ("tau", "x")]
@@ -107,6 +108,26 @@ def main():
                     f"{(hi - lo) / lo:.2e}", f"{ustar:.9f}", " ".join(f"{v:.4f}" for v in deltas), f"{end:.3f}", field,
                     " ".join(sizes), kappa, omega, residual])
         print(f"{field}: sizes {' '.join(sizes)}  kappa {kappa} omega {omega} residual {residual}")
+    name = os.path.splitext(os.path.basename(bisect))[0]
+    taus = sorted({float(r["tau"]) for r in data})
+    picked = []
+    for t in taus:
+        if not picked or t - picked[-1] >= 0.0999:
+            picked.append(t)
+    spread = []
+    for t in picked:
+        if t > end:
+            break
+        inside = [r for r in data if float(r["tau"]) == t]
+        for field in fields[1:]:
+            v = [float(r[field]) for r in inside]
+            spread.append([name, f"{t:.4f}", field, f"{min(v):.6e}", f"{max(v):.6e}"])
+    fresh = not os.path.exists(envelope)
+    with open(envelope, "a", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        if fresh:
+            w.writerow(["family", "tau", "field", "min", "max"])
+        w.writerows(spread)
     new = not os.path.exists(table)
     with open(table, "a", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
