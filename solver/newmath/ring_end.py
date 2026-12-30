@@ -9,6 +9,7 @@ return map P, and the map keeps areas (det = 1).  Samples are the files of `ligh
                                                                           sample's rings by default, from the scan of light_rays.py with --scan=1
     ring_end.py fit CSV [--out=CSV] [--lo=D] [--mutate=...]               D_end of the pair from sep^2, (tr - 2)^2 of each ring, the trace sum and the product a b
     ring_end.py planted [--mutate=...]                                    planted maps with known D_end, exponent and area factor through the same fit and passage code
+    ring_end.py table TRACK.csv ... --out=ring_end_rings.csv              the `track` CSVs of several samplings in one table (a column `sampling` names the nodes and harmonics of each sample)
     ring_end.py rays SAMPLE.npz ... --x0=X --y0=Y [--K=8] [--rk4=1600] [--own=SAMPLE.npz] [--out=CSV] [--mutate=start]
                                                                           one ray from (x0, y0) at phase 0, followed over K half echoes in each sample's background, and the
                                                                           fractional number of half echoes to a return farther than delta from x0 (delta 0.05, 0.1, 0.2)
@@ -388,6 +389,25 @@ def cmd_planted():
     finish()
 
 
+def cmd_table():
+    """ring_end.py table TRACK.csv ... --out=ring_end_rings.csv: the rows of the `track` CSVs, each state once (a row repeated in two files is dropped), by D, the first sampling of a D first;
+    the column `sampling` is the part of the state name after D (nq160: 160 nodes in x; nq240; h24_nq160: harmonics up to 24)"""
+    rows, seen = [], set()
+    for f in ARGS[1:]:
+        for r in csv.DictReader(open(f)):
+            key = (r["state"], r["kind"], r["x"][:9])
+            if key in seen:
+                continue
+            seen.add(key); r["sampling"] = r["state"].split("_", 1)[1] if "_" in r["state"] else ""; rows.append(r)
+    order = {"nq160": 0, "nq240": 1, "h24_nq160": 2, "nq40": 3}
+    rows.sort(key=lambda r: (float(r["D"]), order.get(r["sampling"], 9), r["kind"] != "stable"))
+    cols = ["state", "D", "gauge", "x", "y", "turns", "trace", "det", "kind", "sampling"]
+    print(f"{len(rows)} rows, {len({r['D'] for r in rows})} D, samplings {sorted({r['sampling'] for r in rows})}")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(cols); w.writerows([[r[c] for c in cols] for r in rows])
+
+
 def ray_sequence(L, b, z0, K, N):
     """x, y of a ray at each return to phase 0 over K half echoes of the sample's background (the half-echo map applied K times); nan from the return after it leaves x in (XLO, 1)"""
     z = np.array(z0, float).reshape(2, 1); xs, ys = [z[0, 0]], [z[1, 0]]
@@ -432,7 +452,7 @@ def cmd_rays():
 
 
 if __name__ == "__main__":
-    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted, "derive": cmd_derive, "identity": cmd_identity, "supply": cmd_supply, "rays": cmd_rays}
+    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted, "derive": cmd_derive, "identity": cmd_identity, "supply": cmd_supply, "rays": cmd_rays, "table": cmd_table}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     cmds[ARGS[0]]()
