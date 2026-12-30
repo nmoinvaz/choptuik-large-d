@@ -3,9 +3,10 @@
 
 w(e) = 2 pi / Delta = sum_j w_j e^j, e = 1/(D - 2), has its nearest singular point at e = -A (a square root, large_d_series.csv's column `sing` gives n = -1/A).  The e-plane cut
 along e <= -A and e >= 1 (D <= 3) goes to the unit disc by z = (t - 1)/(t + 1), t = sqrt((e + A)/((1 - e) A)).  The series in z of N coefficients is replaced by five fractions of polynomials
-[N/2, N/2 - 1 - m], m = 0..4 (Pade).  The period is 2 pi over their median, and `spread` is their relative range, a range over five choices and not a bound.
+[N/2, N/2 - 1 - m], m = 0..4 (Pade).  The period is 2 pi over their median.  `spread` is the relative range of ten fractions, these five and the five of the second truncation's
+coefficients (column w2): a range over ten choices, not a bound.  The five alone miss the errors of the last coefficients, which the sum magnifies at low D.
 
-    large_d_period.py table SOL:SING:TERMS:A.json[:B.json] ...     write data/large_d_series.csv: the coefficients of run A and their relative difference from run B, another truncation
+    large_d_period.py table SOL:SING:TERMS:A.json:B.json ...     write data/large_d_series.csv: the coefficients of run A, those of run B, another truncation, and their relative difference
     large_d_period.py value SOL D ...                               the period at any D > 3 with its spread
     large_d_period.py point SOL [TOP]                               the nearest singular point n = 1/e and its exponent, from the ratios of the last orders up to TOP
     large_d_period.py test [--write] [--mutate=drop|swap|sing]      the derived period against every solved row of hp/data/solutions_all_D.csv; exit 1 on a row outside its bar
@@ -20,7 +21,7 @@ from mpmath import mp, mpf, matrix, lu_solve, pi, sqrt, nstr
 HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, "data"); ROOT = os.path.dirname(os.path.dirname(HERE)); DPS = 60
 KW = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--") and "=" in v); FLAG = {v[2:] for v in sys.argv[1:] if v.startswith("--") and "=" not in v}; ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 OPEN = {(3, "46"), (3, "47"), (4, "20")}
-HEAD = ["solution", "order", "w", "agree", "sing", "terms", "M", "J", "a", "M2", "J2", "a2"]
+HEAD = ["solution", "order", "w", "agree", "sing", "terms", "M", "J", "a", "M2", "J2", "a2", "w2"]
 
 
 def recast(w, A):
@@ -47,15 +48,17 @@ def fraction(c, L, M):
 class Period:
     def __init__(s, k, rows=None, mutate=None):
         mp.dps = DPS; rows = [r for r in (rows or csv.DictReader(open(os.path.join(DATA, "large_d_series.csv")))) if int(r["solution"]) == k]
-        N = int(rows[0]["terms"]); w = [mpf(r["w"]) for r in rows][:N]; s.A = -1 / mpf(rows[0]["sing"])
-        if mutate == "drop": w[2] = mpf(0)
-        if mutate == "swap": w[4], w[5] = w[5], w[4]
+        N = int(rows[0]["terms"]); s.A = -1 / mpf(rows[0]["sing"]); s.P = []
         if mutate == "sing": s.A *= -mpf("0.2")
-        c = recast(w, s.A); s.P = [fraction(c, N // 2, N - 1 - N // 2 - m) for m in range(5)]
+        for col in ("w", "w2"):
+            w = [mpf(r[col]) for r in rows[:N]]
+            if mutate == "drop": w[2] = mpf(0)
+            if mutate == "swap": w[4], w[5] = w[5], w[4]
+            c = recast(w, s.A); s.P += [fraction(c, N // 2, N - 1 - N // 2 - m) for m in range(5)]
 
     def __call__(s, D):
         e = 1 / (mpf(D) - 2); t = sqrt((e + s.A) / ((1 - e) * s.A)); z = (t - 1) / (t + 1); at = lambda a: sum(x * z ** i for i, x in enumerate(a))
-        r = sorted((2 * pi * at(q) / at(p) for p, q in s.P), key=lambda x: x.real); return r[2], abs(r[-1] - r[0]) / abs(r[2])
+        r = [2 * pi * at(q) / at(p) for p, q in s.P]; mid = sorted(r[:5], key=lambda x: x.real)[2]; r.sort(key=lambda x: x.real); return mid, abs(r[-1] - r[0]) / abs(mid)
 
 
 def table():
@@ -64,7 +67,7 @@ def table():
         k, sing, terms, *files = v.split(":"); a = json.load(open(files[0])); b = json.load(open(files[1])) if len(files) > 1 else None
         for j, w in enumerate(a["w"]):
             agree = f"{float(abs(mpf(w) / mpf(b['w'][j]) - 1)):.1e}" if b and j < len(b["w"]) else ""
-            out.append([k, j, w, agree, sing, terms, a["M"], a["J"], f"{float(mpf(a['a'])):.6g}"] + ([b["M"], b["J"], f"{float(mpf(b['a'])):.6g}"] if b else ["", "", ""]))
+            out.append([k, j, w, agree, sing, terms, a["M"], a["J"], f"{float(mpf(a['a'])):.6g}"] + ([b["M"], b["J"], f"{float(mpf(b['a'])):.6g}", b["w"][j] if j < len(b["w"]) else ""] if b else ["", "", "", ""]))
     with open(os.path.join(DATA, "large_d_series.csv"), "w", newline="") as h: csv.writer(h, lineterminator="\n").writerows([HEAD] + out)
     print(len(out), "coefficients of solutions", " ".join(sorted({r[0] for r in out})))
 
