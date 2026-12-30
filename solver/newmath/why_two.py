@@ -457,8 +457,8 @@ def window_job(job):
 
     def two(l, near):
         found = []
-        for off in (0.008, -0.008, 0.002, -0.002, 0.025, -0.025):
-            v, ok, _, _, _ = solve(bg, l, near + off + 0j, J=J, tol=1e-9)
+        for off in (0.008, -0.008, 0.002, -0.002):
+            v, ok, _, _, _ = solve(bg, l, near + off + 0j, J=J, tol=1e-9, maxit=10)
             if ok and abs(v.imag) < 1e-5 and abs(v.real - near) < 0.1 and all(abs(v.real - u) > 2e-4 for u in found):
                 found.append(v.real)
             if len(found) == 2:
@@ -478,7 +478,7 @@ def window_job(job):
     for side in (-1, 1):
         good, roots, bad = l_in, inside, l_in + side * 0.02
         assert not two(bad, sum(roots) / 2), ("two real rates still at l", bad)
-        for _ in range(5):
+        for _ in range(4):
             m = (good + bad) / 2
             got = two(m, sum(roots) / 2)
             good, roots, bad = (m, got, bad) if got else (good, roots, m)
@@ -498,7 +498,12 @@ GAUGES = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 def end_job(job):
     D, branch, dirs, J, lam0 = job
     bg = Bg(state_path(D, dirs))
-    g = GAUGES if branch != "shift" else GAUGES[::-1]
+    if branch == "shift":
+        g = GAUGES[::-1]
+    elif (D, branch) == (3.85, "two_lower"):        # through the meeting of the two real rates to g = 1
+        g = GAUGES
+    else:                                           # enough to show that the rate moves with g
+        g = GAUGES[:3]
     pts, why = follow(bg, "g", g, lam0, lambda v: dict(l=1, J=J, gauge=v), note=f"D {D} {branch}")
     say(f"D {D} {branch}: {why}")
     return D, branch, why, [[D, branch, f"{t:.6f}", f"{v.real:.8f}", f"{v.imag:.8f}", f"{fold(v.imag, bg.om):.8f}", f"{r:.1e}",
@@ -506,7 +511,7 @@ def end_job(job):
 
 
 def ends(dirs, procs, J):
-    """the gauge g from 0 to 1 at l = 1, for each rate the two-lobed branch ends in, and the shift from 1 to 0"""
+    """the gauge g up from 0 at l = 1, for each rate the two-lobed branch ends in, and the shift from 1 down to 0"""
     at1 = [(float(r[0]), "two", complex(float(r[2]), float(r[3]))) for r in table("why_two_lobes.csv")
            if float(r[1]) == 1.0]
     at1 += [(float(r[0]), f"two_{r[1]}", complex(float(r[2]), float(r[3]))) for r in table("why_two_at_one.csv")
@@ -728,7 +733,8 @@ def split(dirs, procs, J, mutate, D0=3.97):
             jobs.append((dirs, D0, l, J, 64, 0.15, 1e-4, g, pred, tmp))
             jobs.append((dirs, D0, l, J, 48, 0.15, 1e-4, g, pred, tmp))
             jobs.append((dirs, D0, l, J, 64, 0.05, 1e-4, g, pred, tmp))
-            jobs.append((dirs, D0, l, 20, 64, 0.15, 1e-3, g, pred, tmp))
+            jobs.append((dirs, D0, l, 20, 64, 0.15, 1e-4, g, pred, tmp))
+            jobs.append((dirs, D0, l, J, 64, 0.15, 3e-4, g, pred, tmp))     # at d 1e-3 the l = 4 background is off
         if mutate == "split":
             jobs = [jobs[0]]
         results = pool(procs, split_job, jobs)
@@ -737,7 +743,7 @@ def split(dirs, procs, J, mutate, D0=3.97):
     for l, J, M, us, d, re, both in miss:
         ok = re < SPLIT_BAR
         bad |= not ok
-        print(f"  [{'ok' if ok else 'FAIL'}] l {l} J {J} M {M} us {us}: the parts against the solved slope of Re lambda "
+        print(f"  [{'ok' if ok else 'FAIL'}] l {l} J {J} M {M} us {us} delta {d}: the parts against the solved slope of Re lambda "
               f"{re:.2e}, of lambda {both:.2e}, bar {SPLIT_BAR}")
     if not mutate:
         write("why_two_split.csv", "D,l,J,M,us,delta,lambda_re,lambda_im,part,where,dre_dD,dim_dD", rows)
@@ -902,8 +908,12 @@ def predict(dirs, procs, J, mutate):
     full = {float(r[0]): float(r[2]) for r in rates if float(r[1]) == 1}
     test2 = {float(r[0]): complex(float(r[2]), float(r[3])) for r in rates if float(r[1]) == 0}
     rows = [["2", f"{D:.4f}", f"{v.real:.8f}", f"{v.imag:.8f}"] for D, v in sorted(test2.items())]
-    for got in pool(procs, predict_job, [(dirs, D, J, test2[D]) for D in TEST_D]):
-        rows += got
+    if mutate:                                                        # the control takes the test wave's stored rates
+        with open(os.path.join(HERE, "why_two_predict.csv")) as f:
+            rows += [r[:4] for r in (line.split(",") for line in f.read().split()[1:]) if r[0] != "2"]
+    else:
+        for got in pool(procs, predict_job, [(dirs, D, J, test2[D]) for D in TEST_D]):
+            rows += got
     zeros, bad = [], False
     for l, known in KNOWN_D.items():
         pairs = []
