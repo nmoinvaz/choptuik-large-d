@@ -1,4 +1,4 @@
-# Build the paper on the family of echoing solutions: needs tectonic, and cairosvg for the figures.
+# Build the paper on the family of discretely self-similar solutions: needs tectonic, and cairosvg for the figures.
 FIGS = family.pdf infinity.pdf waves.pdf law.pdf derived.pdf modes.pdf
 dss_family.pdf: main.tex values.tex $(FIGS)
 	tectonic -X compile main.tex
