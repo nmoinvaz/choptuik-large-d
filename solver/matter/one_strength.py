@@ -484,7 +484,7 @@ def reopen(ex, name, mid, w, cfg, cone, limit=1e-2):
     """widen the bracket about mid by tens until its ends lie on different sides"""
     while True:
         L, H = pair(ex, name, mid - w, mid + w, cfg, cone)
-        if side(L, cfg) * side(H, cfg) == -1:
+        if side(L, cfg) != side(H, cfg):
             return mid - w, mid + w, L, H
         w *= 10
         if w > limit:
