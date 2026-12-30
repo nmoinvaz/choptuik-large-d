@@ -31,7 +31,7 @@ def solution1():
     for r in rows("light_rays_rings.csv"):
         if r["x"] and r["half_echoes"] == "1" and 3.2 < float(r["D"]) < 3.45:
             real[r["kind"], float(r["D"])] = (float(r["x"]), 0.0, float(r["turns"]))
-    for r in rows("ring_map_low.csv") + [v for v in rows("ring_map_merge.csv") if v["M"] == "192" and v["terms"] == "90"]:
+    for r in rows("ring_map_low.csv") + [v for v in rows("ring_map_merge.csv") if v["harmonics"] == "192" and v["radial_terms"] == "90"]:
         kind = "steady" if abs(float(r["trace_re"])) < 2 else "unsteady"
         kind = {"stable": "steady"}.get(kind, kind)
         real[kind, float(r["D"])] = (float(r["x_re"]), 0.0, float(r["turns_re"]))
@@ -40,7 +40,7 @@ def solution1():
         out[{"stable": "steady", "unstable": "unsteady"}.get(kind, kind)][D] = v
     for r in rows("ring_map_complex.csv") + rows("ring_map_beyond.csv"):
         D = float(r["D"])
-        first = r["terms"] == "90" and r["tau0"] == "0" and r["gauge"] in ("polar", "polar-rational")
+        first = r["radial_terms"] == "90" and r["tau0"] == "0" and r["gauge"] in ("polar", "polar-rational")
         if first and abs(float(r["x_im"])) > 1e-6 and D not in out["complex"]:
             out["complex"][D] = (float(r["x_re"]), abs(float(r["x_im"])), float(r["turns_re"]))
     return out
@@ -53,7 +53,7 @@ def higher():
         real = [(float(r["D"]), float(r["turns"])) for r in rows("light_rays_higher_rings.csv") if r["x"] and int(r["solution"]) == k and float(r["D"]) >= 3.3]
         cx = {}
         for r in rows("ring_map_above.csv"):
-            if int(r["solution"]) == k and r["terms"] == "45":
+            if int(r["solution"]) == k and r["radial_terms"] == "45":
                 if abs(float(r["x_im"])) > 1e-6:
                     cx[float(r["D"])] = float(r["turns_re"])
                 else:

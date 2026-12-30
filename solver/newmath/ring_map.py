@@ -22,6 +22,11 @@
     ring_map.py low --raw=CLONE --extra=DIR --out=DIR   ring_map_low.csv: both real rings from D 3.2 down, two samplings each
     ring_map.py above --rt=DIR --out=DIR               ring_map_above.csv: solutions 2 and 3 past their last real rings
     ring_map.py pairs SAMPLE.npz ... --solution=K --csv=ring_map_pairs.csv   every closed ray of the states of one solution
+    ring_map.py shoot SAMPLE.npz ... --rays=x,y;x,y --solution=K --csv=ring_map_pairs.csv   very unstable rays, by multiple shooting
+    ring_map.py lower --rt=DIR --out=DIR [--mutate=window]   ring_map_above_lower.csv: the pairs that end below the last one;
+                                                       the mutation cuts the window into the rays and must exit 1
+    ring_map.py merger --csv=ring_map_merger.csv [--mutate=pair]   D and turns where each pair of real rays meets
+    ring_map.py map --csv=ring_map_whole.csv --branches=ring_map_branches.csv [--mutate=order]   one table of every pair
     ring_map.py beyond --raw=CLONE --out=DIR           ring_map_beyond.csv, ring_map_branch.csv, ring_map_point.csv: the ring
                                                        on the rational continuation and the nearest singular point
     ring_map.py bend --raw=CLONE --out=DIR             ring_map_bend.csv: the ring along time paths bent into complex tau
@@ -159,7 +164,7 @@ def cmd_rates():
                 ring = (D - 2) / 2 - (L * 2 * np.pi * abs(a.imag) + abs(w.imag) / 2) / T
                 per = 2 * np.pi / T; wrap = lambda u: abs(u - per * np.round(u / per))            # rates repeat modulo 2 pi i / T and come in conjugate pairs
                 im = wrap((L * 2 * np.pi * a.real + w.real / 2) / T); im_solved = float(r["im_folded"])
-                out.append(dict(D=f"{D:.6f}", l=l, solved=f"{solved:.6f}", ring=f"{ring.real:.6f}", ring_minus_solved=f"{ring.real - solved:.6f}", L_times_it=f"{L * (ring.real - solved):.4f}",
+                out.append(dict(D=f"{D:.6f}", l=l, solved=f"{solved:.6f}", ring=f"{ring.real:.6f}", ring_minus_solved=f"{ring.real - solved:.6f}", L_times_ring_minus_solved=f"{L * (ring.real - solved):.4f}",
                                 im_solved=f"{im_solved:.6f}", im_ring=f"{im:.6f}", im_ring_minus_solved=f"{im - im_solved:.6f}", waves=os.path.basename(f)))
     out.sort(key=lambda r: (float(r["D"]), r["l"]))
     with open(KW["csv"], "w", newline="") as h:
@@ -679,11 +684,11 @@ HIGHER = {2: dict(states={3.43125: "s2_D3.431250000000008", 3.53125: "s2_D3.5312
                   real={3.8: ([0.183744552, -0.0146666899], [0.24763797, -0.733225902]), 3.85: ([0.198761568, -0.191774079], [0.234573726, -0.563723504])},
                   D=(3.86, 3.866, 3.87, 3.873, 3.876, 3.88, 3.89, 3.9, 3.95))}
 # the pairs that end below the last one, the same way: the two real rays are picked from ring_map_pairs.csv by their turns at two states below the merger
-LOWER = {(2, "lower turns"): dict(states={3.2975: "s2_D3.297500000000008", 3.3375: "s2_D3.337500000000008", 3.38125: "s2_D3.381250000000008", 3.43125: "s2_D3.431250000000008"},
+LOWER = {(2, "second"): dict(states={3.2975: "s2_D3.297500000000008", 3.3375: "s2_D3.337500000000008", 3.38125: "s2_D3.381250000000008", 3.43125: "s2_D3.431250000000008"},
                                   real=(3.2975, 3.3375), turns=2.2, D=(3.338, 3.3382, 3.34, 3.345, 3.35, 3.36, 3.38125, 3.43125)),
          (3, "second"): dict(states={3.45: "s3_3.45", 3.5: "s3_3.5", 3.55: "s3_3.55", 3.6: "s3_3.6"},
                              real=(3.45, 3.5), turns=2.6, D=(3.503, 3.504, 3.505, 3.506, 3.508, 3.51, 3.52, 3.55, 3.6)),
-         (3, "third"): dict(states={3.2: "s3_3.2", 3.22: "s3_3.22", 3.26: "s3_3.26", 3.3: "s3_3.3"},
+         (3, "third"): dict(window=(0.04, 0.6), states={3.2: "s3_3.2", 3.22: "s3_3.22", 3.26: "s3_3.26", 3.3: "s3_3.3"},
                             real=(3.2, 3.22), turns=3.4, D=(3.23, 3.235, 3.24, 3.245, 3.248, 3.25, 3.252, 3.255, 3.26, 3.28, 3.3))}
 
 
@@ -699,7 +704,7 @@ def lower_table():
             v = sorted(sorted(v, key=lambda r: abs(float(r["turns"]) - H["turns"]))[:2], key=lambda r: float(r["x"]))
             assert len(v) == 2, (sol, pair, D, len(v))
             real[D] = tuple([float(r["x"]), float(r["y"])] for r in v)
-        out[sol, pair] = dict(H, real=real)
+        out[sol, pair] = dict(H, real=real, through=4)          # one polynomial over a whole pair, or it jumps next to the merger
     return out
 
 
@@ -708,6 +713,7 @@ def cmd_above(table=None, name="ring_map_above.csv"):
     table = table or {(sol, "last"): H for sol, H in HIGHER.items()}
     out = KW["out"]; os.makedirs(out, exist_ok=True); KW["csv"] = os.path.join(HERE, name); assert not os.path.exists(KW["csv"]), KW["csv"]
     lo, X = 0.08, 0.6
+    mut = KW.get("mutate"); assert mut in (None, "window"), mut
 
     def state(name):
         o = os.path.join(out, f"{name}_nq200_lo{lo:g}_X{X:g}.npz")
@@ -722,13 +728,15 @@ def cmd_above(table=None, name="ring_map_above.csv"):
         if D in states:
             path = state(states[D])
         else:
-            near3 = sorted(states, key=lambda d: abs(d - D))[:3]
+            near3 = sorted(states, key=lambda d: abs(d - D))[:H.get("through", 3)]
             path = os.path.join(out, f"interp_s{sol}_D{D:.5f}.npz")
             if not os.path.exists(path):
                 np.savez(path, **interpolate([state(states[d]) for d in near3], D))
         bg = load(path); r = newton(bg, z, 0.0, 200)
         if r is None:
             print(f"solution {sol} D {D:g} terms {terms}: no ring from {z}", flush=True); return None
+        if np.isrealobj(z) and not (bg.lo <= r["xmin"] and r["xmax"] <= bg.X):   # real x is clamped to the window, and the map is then not that of the state
+            sys.exit(f"FAIL solution {sol} D {D:g}: the ray runs over {r['xmin']:.4f} .. {r['xmax']:.4f}, outside the window {bg.lo:g} .. {bg.X:g}")
         show(bg, 200, 0.0, r); rr = dict(zip(FIELDS, row(bg, 200, 0.0, r))); rr["solution"] = sol; write_one(rr if name == "ring_map_above.csv" else dict(rr, pair=pair_name))
         return np.array([r["x"], r["y"]]), r["trace"]
 
@@ -741,6 +749,7 @@ def cmd_above(table=None, name="ring_map_above.csv"):
             w.writerow(rr)
 
     for (sol, pair_name), H in table.items():
+        lo, X = (0.15, 0.6) if mut else H.get("window", (0.08, 0.6))
         (D1, p1), (D2, p2) = H["real"].items(); p1, p2 = np.array(p1), np.array(p2); found = []
         for D, pair in ((D1, p1), (D2, p2)):
             got = [solve(sol, D, z, 45)[0].real for z in pair]; found.append((D, np.array(got)))
@@ -807,13 +816,13 @@ def search(bg, z, nsteps=200, its=50):
 
 
 def net(bg, nx, ns):
-    X, S = np.meshgrid(np.geomspace(0.03, 0.8, nx), np.linspace(-0.98, 0.98, ns)); X, S = X.ravel(), S.ravel()
+    X, S = np.meshgrid(np.geomspace(float(KW.get("xmin", 0.03)), 0.8, nx), np.linspace(-0.98, 0.98, ns)); X, S = X.ravel(), S.ravel()
     return np.stack([X, bg.eval(0.0, X)[0] * S / np.sqrt(1 - S ** 2)])
 
 
 def cmd_pairs():
     """every closed ray of a list of states of one solution, by a finer net with shortened steps, then carried between the states.  args: SAMPLE.npz ...
-    --solution=K --csv=OUT [--net=old: the 26 x 21 net of the first search, to see what the shortened step alone finds]"""
+    --solution=K --csv=OUT [--nx=48 --ns=41 --xmin=0.03] [--net=old: the 26 x 21 net of the first search, to see what the shortened step alone finds]"""
     import light_rays_higher as H
     S = H.rt_state_class(lr); states = [(S(f), os.path.basename(f)[:-4], f) for f in ARGS[1:]]
     states.sort(key=lambda v: v[0].n); old = KW.get("net") == "old"; found, how = [], []
@@ -989,22 +998,20 @@ def cmd_merger():
 
     merge = [r for r in read("ring_map_merge.csv") if r["harmonics"] == "192" and r["radial_terms"] == "90"]
     above = [r for r in read("ring_map_above.csv") if r["radial_terms"] == "45" and float(r["x_im"]) == 0]
-    pairs = [r for r in read("ring_map_pairs.csv") if r["solution"] == "2" and float(r["D"]) < 3.35]
+    lower = [r for r in read("ring_map_above_lower.csv") if r["radial_terms"] == "45" and float(r["x_im"]) == 0]
     two = lambda D, v: v if len(v) == 2 else None
 
-    def low2(D, v):                                                              # solution 2: the two rays with a trace from -4 to 12
-        w = [o for o in v if -4 < o[2] < 12]
-        return w if len(w) == 2 else None
-
-    cases = [("1", "only", "ring_map_merge.csv", states(merge, "1", two)),
-             ("2", "lower turns", "ring_map_pairs.csv", states(pairs, "2", low2)),
-             ("2", "last", "ring_map_above.csv", states([r for r in above if r["solution"] == "2"], "2", two)),
-             ("3", "last", "ring_map_above.csv", states([r for r in above if r["solution"] == "3"], "3", two))]
+    cases = [("1", "last", "ring_map_merge.csv", states(merge, "1", two))]
+    for sol in "23":
+        cases.append((sol, "last", "ring_map_above.csv", states([r for r in above if r["solution"] == sol], sol, two)))
+        for pair in ("second", "third")[:int(sol) - 1]:
+            cases.append((sol, pair, "ring_map_above_lower.csv", states([r for r in lower if r["solution"] == sol and r["pair"] == pair], sol, two)))
     if mut == "pair":
-        other = cases[3][3]
-        for c in cases[:3]:
-            for D in list(c[3]):
-                c[3][D] = [c[3][D][0], other[max(other)][1]]
+        other = cases[2][3]                                                     # solution 3, last pair
+        for c in cases:
+            if c[3] is not other:
+                for D in list(c[3]):
+                    c[3][D] = [c[3][D][0], other[max(other)][1]]
     rows, bad = [], 0
     for sol, pair, source, S in cases:
         D = sorted(S)
@@ -1030,6 +1037,66 @@ def cmd_merger():
 def cmd_lower():
     """the same for the pairs that end below the last one"""
     cmd_above(lower_table(), "ring_map_above_lower.csv")
+
+
+def cmd_map():
+    """one table of every pair: the D where its two real rays were found, its turns, where it ends, and how far its complex ring was followed.
+    Rays at one D are paired in order of turns, the pair with the most turns first.  Each pair must have one ray with a trace below 2 and one above.
+    args: --csv=OUT --branches=OUT2 (the turns and trace of each ray of each pair at each D) [--mutate=order: pairs taken one ray off, must exit 1]"""
+    mut = KW.get("mutate"); assert mut in (None, "order"), mut
+
+    def read(f):
+        with open(os.path.join(HERE, f)) as h:
+            return list(csv.DictReader(h))
+
+    merger = {(r["solution"], r["pair"]): r for r in read("ring_map_merger.csv")}
+    names = ("last", "second", "third")
+    rays = {}                                                                   # (solution, D) -> [(turns, trace)]
+    def add(sol, D, turns, trace):
+        got = rays.setdefault((sol, round(float(D), 4)), [])
+        if not any(abs(turns - t) < 5e-3 and abs(trace - q) < 0.02 * max(1, abs(q)) for t, q in got):
+            got.append((turns, trace))
+    for r in read("ring_map_low.csv"):
+        add("1", r["D"], float(r["turns_re"]), float(r["trace_re"]))
+    for r in read("light_rays_higher_rings.csv") + read("ring_map_pairs.csv"):
+        if r["x"] and r["solution"] in ("2", "3"):
+            add(r["solution"], r["D"], float(r["turns"]), float(r["trace"]))
+    far = {}
+    for f in ("ring_map_complex.csv", "ring_map_beyond.csv", "ring_map_above.csv", "ring_map_above_lower.csv"):
+        for r in read(f):
+            if float(r["x_im"]) != 0:
+                key = (r.get("solution") or "1", r.get("pair") or "last"); far[key] = max(far.get(key, 0), float(r["D"]))
+    found, bad, skipped = {}, 0, []
+    for (sol, D), v in sorted(rays.items()):
+        alive = [n for n in names if (sol, n) in merger and float(merger[sol, n]["D_meet"]) > D]
+        v = sorted(v)
+        if len(v) != 2 * len(alive):
+            skipped.append(f"solution {sol} D {D:g}: {len(v)} rays, {len(alive)} pairs"); continue
+        if mut == "order":
+            v = v[1:] + v[:1]
+        for k, name in enumerate(alive):                                        # the pair that ends last has the most turns
+            lo, hi = v[len(v) - 2 * k - 2], v[len(v) - 2 * k - 1]
+            if not (lo[1] < 2 < hi[1]):
+                print(f"FAIL solution {sol} pair {name} D {D:g}: traces {lo[1]:.4g}, {hi[1]:.4g}"); bad += 1
+            found.setdefault((sol, name), {})[D] = (lo, hi)
+    for line in skipped:
+        print("left out:", line)
+    rows = []
+    for (sol, name), m in sorted(merger.items(), key=lambda v: (v[0][0], names.index(v[0][1]))):
+        S = found[sol, name]; a, b = min(S), max(S); c = min(S, key=lambda d: abs(d - 3.1))
+        rows.append(dict(solution=sol, pair=name, real_from_D=f"{a:g}", real_to_D=f"{b:g}", turns_near_D_3p1=f"{S[c][0][0]:.3f} {S[c][1][0]:.3f}", trace_near_D_3p1=f"{S[c][0][1]:.4g} {S[c][1][1]:.4g}",
+                         near_D=f"{c:g}", D_meet=m["D_meet"], turns_at_meet=m["turns"], complex_to_D=f"{far.get((sol, name), float('nan')):g}"))
+        print(" ".join(f"{k} {v}" for k, v in rows[-1].items()))
+    if bad:
+        sys.exit(1)
+    if not mut:
+        with open(KW["csv"], "w", newline="") as h:
+            w = csv.DictWriter(h, list(rows[0]), lineterminator="\n"); w.writeheader(); w.writerows(rows)
+        with open(KW["branches"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(("solution", "pair", "D", "ray", "turns", "trace"))
+            for (sol, name), S in sorted(found.items()):
+                for D, two in sorted(S.items()):
+                    w.writerows((sol, name, f"{D:g}", k, f"{t:.6g}", f"{q:.6g}") for k, (t, q) in zip(("fewer turns", "more turns"), two))
 
 
 class Shifted:
@@ -1135,4 +1202,4 @@ def cmd_low():
 
 if __name__ == "__main__":
     {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "complex": cmd_complex, "bridge": cmd_bridge, "low": cmd_low,
-     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "lower": cmd_lower, "check": cmd_check, "pairs": cmd_pairs, "shoot": cmd_shoot, "merger": cmd_merger}[ARGS[0]]()
+     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "lower": cmd_lower, "check": cmd_check, "pairs": cmd_pairs, "shoot": cmd_shoot, "merger": cmd_merger, "map": cmd_map}[ARGS[0]]()
