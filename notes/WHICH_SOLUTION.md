@@ -21,8 +21,9 @@ This note records what the tuning in `solver/matter/one_strength.py` shows. Stat
   nothing**. The ends are set by the edge and the time left, not by the strength.
 - **Solution 2's three families (s2_a, s2_b, s2_c), one strength tuned, end on neither solution 1 nor anything new.**
   All three hold echo 2.9026 for 3 half echoes (peaks 0.077 falling to 0.065), then collapse or stall. None shows an
-  echo of 2.3892 or a peak of 0.0545, so the forecast of the task (all three leave 2.9026 and end on solution 1 for two
-  half echoes) is **not supported**, and the runs end too early to say where they would have gone. Numerical evidence.
+  echo of 2.3892 or a peak of 0.0545. With a larger step cap two fade (echo 2.92 and 3.03 at the fifth swing, then peak
+  0) and one collapses, so the forecast of the task (all three leave 2.9026 and end on solution 1 for two half echoes)
+  is **not supported**. Numerical evidence.
 - **A plain pulse that knows nothing of any solution** (float64, light-ray edge) does not show echo 2.39 or 2.90: its
   tuned ends hover with peaks 0.35 to 0.44 for about 12 swings with echoes near 0, then fade or collapse.
 - **Controls.** `one_strength.py check` passes and its three mutations each exit 1. The control "a second strength
@@ -107,9 +108,21 @@ bracket −1e-3 to −5e-5 gave p = −4.2935e-4. Double-double fixes, each from
 The tuned strength of s2_a is not the ray stage's (−4.29e-4): the reopen stage widened the bracket and found another
 change of side. The three ends agree with each other to three digits in the first four peaks, so the three directions
 reach the same state at the same time, and none shows echo 2.39 or peak .0545 (`data/one_strength_peaks.csv`, column
-held = 0 for every row). Each run stops after 4 or 5 peaks (a collapse, or the step cap), so it is **not known** whether
-a longer run would reach solution 1. The ends do not show "nothing" either: the first three echoes are solution 2's.
-The forecast of 6 to 8 peaks on 2.9026 failed (4); see `forecast.md` in the raw folder.
+held = 0 for every row). The step-capped ends were run again with a cap of 900000 steps (raw `r20`,
+`scripts/long_ends.sh`; s2_b at its hi end, s2_c and s2_a at their lo ends):
+
+| family | ending | peaks | echoes |
+|---|---|---|---|
+| s2_b | fade | .0767 .0752 .0697 .0662 .0399 .0000 | 2.9026 2.9026 2.9043 2.9185 |
+| s2_c | fade | .0766 .0749 .0697 .0648 .0342 .0000 | 2.9026 2.9026 2.9049 3.0283 |
+| s2_a | collapse | .0766 .0749 .0697 .0642 .4137 | 2.9026 2.9025 2.9045 |
+
+Each run holds echo 2.9026 for 3 half echoes, then the echo lengthens (2.92 and 3.03, away from 2.3892) and the peak
+falls to .04 and .03 and then to 0, or the run collapses. **None ends on solution 1**: no echo near 2.3892 and no peak
+near .0545 in any row. This is the result for these data on this edge law (*numerical evidence*): one tuned strength
+does not move solution 2's data onto solution 1 within 5 half echoes. The same ends untuned (p = 0, `r19`) show the
+same four peaks to 3 digits, so the tuning adds nothing here either. The forecast of 6 to 8 peaks on 2.9026 failed (4);
+see `forecast.md` in the raw folder.
 
 ## 5. Step 5: a plain pulse
 
@@ -143,7 +156,7 @@ double-double or a finer edge would show one is **not known**.
   of 5 minutes) and the comparison "stays longer on 2.9026 than with one".
 - D = 4 (step 4) and the plain pulse in double-double.
 - J, c and d variants in double-double for step 1.
-- A sharper end for solution 2's runs: they stop at the step cap after 4 or 5 peaks.
+- A longer reach for solution 2's runs: the edge's cone ends at u* and each run ends after 5 or 6 peaks.
 
 ## Files
 

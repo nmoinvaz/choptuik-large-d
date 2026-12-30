@@ -17,7 +17,7 @@ REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 def load(drop=False):
     fam = {}
     for r in csv.DictReader(open(os.path.join(DATA, "one_strength_peaks.csv"))):
-        if r["end"] == "lo":
+        if r["end"] == "lo" and r["tag"] != "long":
             fam.setdefault((r["family"], r["tag"]), []).append((int(r["k"]), float(r["peak"])))
     if drop:
         fam[sorted(fam)[0]].pop()
