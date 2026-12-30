@@ -17,6 +17,8 @@ mutate_sum = []
 mutate_nan = []
 mutate_column = []
 mutate_pi = []
+mutate_regrown_0 = []
+mutate_regrown_max = []
 
 [profile.release]
 opt-level = 3

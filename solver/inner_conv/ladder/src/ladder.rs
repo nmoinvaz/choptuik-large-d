@@ -741,6 +741,14 @@ struct Job<'a, N: Num> {
     lanes: usize,
 }
 
+const REGROWN: f64 = if cfg!(feature = "mutate_regrown_0") {
+    0.0
+} else if cfg!(feature = "mutate_regrown_max") {
+    1e300
+} else {
+    65536.0
+};
+
 /// Combine the parts after row k by elimination on Y_(k+1), pivots from the harmonics r0 up while they exceed 1. The
 /// last part is the particular one: it takes multiples of the others and never serves as a pivot.
 fn eliminate<N: Num>(
@@ -962,6 +970,8 @@ pub fn newton_step<N: Num>(
         r.f[Y].put(0, &f);
     }
     let (mut count, mut grown) = (0, 0.0);
+    // the particular part's size after the last elimination
+    let mut left = 0.0;
     for k in 0..=j {
         parallel(threads, parts, |r| linear(t, v, r, k, w, r1, r2));
         let largest = |r: &Run<N>| r.y[k + 1].iter().fold(0.0, |a, &x| top_of(a, mag::<N>(x)));
@@ -978,8 +988,11 @@ pub fn newton_step<N: Num>(
             }
         }
         let room = N::INTEGER_BITS.map_or(N::TOP, |bits| bits - 68);
-        if k < j && (growth > 2f64.powi(N::TOP) || own > 2f64.powi(room)) {
+        // past its room the particular part asks again only once it has grown, or every row would
+        let swollen = own > 2f64.powi(room) && own > REGROWN * left;
+        if k < j && (growth > 2f64.powi(N::TOP) || swollen) {
             eliminate(t, parts, k, o, threads)?;
+            left = largest(&parts[m]);
             count += 1;
             grown += top.log10();
         }
