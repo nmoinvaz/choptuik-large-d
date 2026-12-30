@@ -7,10 +7,15 @@ in xi = ln x, with c = alpha / a, a^2 = 1 + q g from the stored samples (light_r
     Pi_tau = -Pi_xi - Pi + c e^(-2 xi) [W_xi,xi + (n - 1) a^2 W_xi - a^2 Lam W]            (c_xi = (n - 1)(a^2 - 1) c used)
 on xi_min <= xi <= 0 (x_min <= x <= 1).  No condition at x = 1: both characteristics, speeds 1 +- c/x in xi, leave (the second has speed
 0 there).  At x_min the regular solution W, Pi ~ x^l fixes the ghost points of the stencils (W(xi_min - j h) = W(xi_min) e^(-l j h)).
-Centered stencils of order ORDER, one-sided at x = 1, RK4 in tau.  The map over half an echo (the period of c and a) is P; its leading
-eigenvalues mu = exp(lambda T) come from subspace iteration with a block of B random start vectors and Rayleigh-Ritz.  Im lambda is
-defined modulo 2 pi / T, folded into [0, pi / T].  --xs=0.3 adds damping of W and Pi beyond x = 0.3 (a check only).  Float64 only; no
-80-bit longdouble.
+Centered stencils of order ORDER, one-sided at x = 1.  The map over half an echo (the period of c and a) is P, by RK4 or by the Radau IIA
+method of three stages and order 5 (Hairer and Wanner, Solving Ordinary Differential Equations II, section IV.5) with a banded LU per step.
+RK4's steps are held small by the waves' speed c/x at the center.  The implicit ones follow the wave, max(200, 50 l) to a half echo and
+max a^2 / 5 times as many where a^2 passes 5 (D < 3.4), and cost more each (STEP_COST): --step=auto, the default, takes the cheaper map,
+mostly the implicit one at l <= 16.  It keeps its factors while they take less than LU_BYTES, so one process peaks at 1.9 GB; --step=rk4
+needs none of that.  Below D = 3.2 use --step=implicit or a smaller --cfl: at D = 3.1, l = 4, RK4's default step, which auto takes there, is
+off by up to 6e-3 in the three leading rates.  The leading eigenvalues mu = exp(lambda T) of P come from subspace iteration with a block
+of B random start vectors and Rayleigh-Ritz.  Im lambda is defined modulo 2 pi / T, folded into [0, pi / T].  --xs=0.3 adds damping of W and
+Pi beyond x = 0.3 (a check only).  Float64 only; no 80-bit longdouble.
 
 Bars, written before the runs (forecast.md of the run folder):
   flat       c = a = 1, n = 1.2, 2, 3, l = 2, 3, k = 0..3: the exact solution of rate -l - k comes back as e^(lambda T) times itself over one half echo, to 1e-4 of the final
@@ -22,20 +27,24 @@ Bars, written before the runs (forecast.md of the run folder):
              (the x^0 ghosts there leave an error of order x_min^2), within 3e-3 of it, and the constant's rate within 1e-4 of 0.  Set after the first runs of the review; it is
              the one check that tests the samples of the background
   controls   --mutate=a1 must miss `own`; --mutate=noang (Lam = 0) must miss `flat`; --mutate=a1 (a^2 = 1 in the terms of the equation) and --mutate=noang must miss `stored`; --mutate=noL must miss `score`
+  step       the stored rates of ring_waves_rates.csv with converged = 1, all made with RK4, come back with the implicit step to 1e-3 in Re and Im (`steps`)
   converge   every row of `rates`: a finer grid (dxi x 0.75), half the time step, half of x_min: Re lambda within 0.01
 
     ring_waves.py flat --diss=0.5 [--mutate=noang] [--n=2,8] [--xmin=0.01] [--dxi=0.01]
     ring_waves.py stored BGDIR [--mutate=a1|noang]            l = 2, 3 at D = 6 and 5
     ring_waves.py own BG.npz ... --csv=ring_waves_own.csv [--mutate=a1]
     ring_waves.py rates BG.npz L [--xmin= --dxi= --cfl= --order= --B= --iters= --seed= --xs= --nochecks --csv=OUT]
+    ring_waves.py steps BGDIR --Ds=3.4 --ls=4,16              the stored rates again on their own grid by the implicit step [--csv=OUT; --nmap=N: a small N must miss]
     ring_waves.py scan BGDIR --Ds=5,4 --ls=2,3,4 --csv=OUT    `rates` for every (D, l) not yet in OUT, small index of --ls first
 
+--nmap=N sets the implicit steps per half echo at --cfl=0.8, so the check with half the time step still halves it.
 The files beside this script, BGDIR the folder of the sampled backgrounds (raw output of the run):
     ring_waves.py merge ring_waves_rates.csv scan_*.csv       the outputs of `scan`
     ring_waves.py second BGDIR/BG.npz L --at=RE,IM --grids=200:0.04,240:0.1 --csv=ring_waves_second.csv [--mutate=a1]
     ring_waves.py area BGDIR/*_D3.[234]000_*.npz --rings=light_rays_rings.csv --csv=ring_waves_area.csv      appends; then the finer grid, one D at a time:
         --nhalf=200 --ndir=96 with --rmax=0.4 --dr=0.01 (D 3.4), --rmax=0.8 --dr=0.015 (D 3.3), --rmax=1.4 --dr=0.02 (D 3.2)
     ring_waves.py score ring_waves_rates.csv light_rays_rings.csv BGDIR [--mutate=noL]
+    ring_waves.py steps BGDIR --Ds=D --ls=2,3,4,6,8,12,16 --csv=ring_waves_steps.csv      appends; one run for each D of 3.2, 3.3, 3.4, 3.5, 3.8, 4, 5
     ring_waves.py plot ring_waves_rates.csv ring_waves.svg
 """
 import csv
@@ -51,6 +60,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 mutate = kw.get("mutate")
 assert mutate in (None, "a1", "noang", "noL"), mutate
+STEP = kw.get("step", "auto")                          # the half-echo map of `rates`, `flat` and `stored`: rk4, implicit, or auto, the cheaper of them
+assert STEP in ("auto", "implicit", "rk4"), STEP
+STEP_COST = 3, 8                                       # an implicit step against one of RK4's, with its factors kept or made again for each map: 2.2 and 6.2 measured, with room for other machines
 T0 = time.time()
 say = lambda *v: print(f"[{time.time() - T0:6.0f} s]", *v, flush=True)
 
@@ -104,9 +116,12 @@ class Grid:
         s.xi = -s.h * np.arange(s.N1, -1, -1.0); s.x = np.exp(s.xi); m = order // 2; s.m = m
         s.D1, s.D2 = s.stencils(order, m, l); s.Dd = s.dissipation(4, l) * (diss / 256.0)
         s.Hc, s.Ha = bg.at_nodes(s.x)
-        s.T = np.pi / bg.om; ratio = 1.0 + float((bg.series(s.Hc, s.Ha, np.linspace(0, s.T, 33))[0] / s.x[None, :]).max())
+        s.T = np.pi / bg.om; c, a2 = bg.series(s.Hc, s.Ha, np.linspace(0, s.T, 33)); ratio = 1.0 + float((c / s.x[None, :]).max())
         s.dt_max = cfl * 2.83 / (1.6 / s.h + 2.0 * ratio / s.h)
         s.nsteps = int(np.ceil(s.T / s.dt_max)); s.nsteps += s.nsteps % 2; s.dt = s.T / s.nsteps
+        s.nmap = int(np.ceil((int(kw["nmap"]) if "nmap" in kw else max(200, 50 * l) * max(1.0, float(np.max(a2)) / 5)) * 0.8 / cfl)); s.lus = None
+        i, j = (abs(s.D1) + abs(s.D2) + abs(s.Dd)).nonzero(); s.keep = s.nmap * 6 * s.N * (12 * int((i - j).max()) + 6 * int((j - i).max()) + 16) * 8 < LU_BYTES
+        s.implicit = STEP == "implicit" or (STEP == "auto" and STEP_COST[not s.keep] * s.nmap < s.nsteps)
         s.e2 = np.exp(-2 * s.xi)[None, :]; u = np.zeros(s.N) if xs is None else np.clip((s.x - xs) / (1 - xs), 0, None); s.sig = (sig0 * u ** 2)[:, None]
 
     def stencils(s, order, m, l):
@@ -157,6 +172,46 @@ class Grid:
         return W, P
 
 
+    def echo(s, W, P):
+        """W, P (N, B) after one half echo from tau = 0, by the method of --step"""
+        return s.radau(W, P) if s.implicit else s.evolve(W, P)
+
+    def bands(s):
+        """where the stage equations' entries sit: the stencils' pairs (i, j), and the rows and columns of (field, stage) at each, unknown 6 i + 2 stage + field"""
+        D1, D2, Dd = (m.toarray() for m in (s.D1, s.D2, s.Dd)); i, j = np.nonzero((D1 != 0) | (D2 != 0) | (Dd != 0) | np.eye(s.N, dtype=bool)); s.at = i, j
+        s.vals = D1[i, j], D2[i, j], Dd[i, j], (i == j) * 1.0, s.sig[i, 0] * (i == j)
+        s.sel = [(a, b, p, q) for a in range(3) for b in range(3) for p in range(2) for q in range(2)]
+        s.row = np.concatenate([6 * i + 2 * a + p for a, _, p, _ in s.sel]); s.col = np.concatenate([6 * j + 2 * b + q for _, b, _, q in s.sel])
+        s.kl, s.ku = int((s.row - s.col).max()), int((s.col - s.row).max())
+
+    def factor(s, k):
+        """the banded LU of 1 - h (a_ab A(tau_b)), the three stages of step k; W_tau, Pi_tau = A(tau) (W, Pi)"""
+        from scipy.linalg.lapack import dgbtrf
+        i = s.at[0]; d1, d2, dd, one, sg = s.vals; h = s.T / s.nmap; c, E, E1, E2 = (v[:, i] for v in s.coeffs((k + RADAU_C) * h)); own = -d1 - dd - sg
+        A = {(0, 0): np.broadcast_to(own, c.shape), (0, 1): c * one, (1, 0): E * d2 + E1 * d1 - E2 * one, (1, 1): np.broadcast_to(own - one, c.shape)}
+        v = np.concatenate([(a == b and p == q) * one - h * RADAU_A[a, b] * A[p, q][b] for a, b, p, q in s.sel])
+        ab = np.zeros((2 * s.kl + s.ku + 1, 6 * s.N), order="F"); np.add.at(ab, (s.kl + s.ku + s.row - s.col, s.col), v)
+        lu, piv, info = dgbtrf(ab, s.kl, s.ku, overwrite_ab=1); assert info == 0, f"step {k}: singular stage equations ({info})"; return lu, piv
+
+    def radau(s, W, P):
+        """W, P (N, B) after one half echo in nmap steps of Radau IIA, whose last stage is the step's end.  The factors are kept while they take less than LU_BYTES"""
+        from scipy.linalg.lapack import dgbtrs
+        if s.lus is None:
+            s.bands(); s.lus = [s.factor(k) for k in range(s.nmap)] if s.keep else []
+        N, B = W.shape; y = np.empty((6 * N, B), order="F")
+        for f in range(3): y[2 * f::6], y[2 * f + 1::6] = W, P
+        for k in range(s.nmap):
+            lu, piv = s.lus[k] if s.lus else s.factor(k); y, info = dgbtrs(lu, s.kl, s.ku, y, piv, overwrite_b=1)
+            for f in range(2): y[2 * f::6], y[2 * f + 1::6] = y[4::6], y[5::6]
+        return y[4::6].copy(), y[5::6].copy()
+
+
+R6 = 6 ** 0.5
+RADAU_A = np.array([[(88 - 7 * R6) / 360, (296 - 169 * R6) / 1800, (-2 + 3 * R6) / 225], [(296 + 169 * R6) / 1800, (88 + 7 * R6) / 360, (-2 - 3 * R6) / 225], [(16 - R6) / 36, (16 + R6) / 36, 1 / 9]])
+RADAU_C = np.array([(4 - R6) / 10, (4 + R6) / 10, 1.0])
+LU_BYTES = 3 << 29
+
+
 def fold(z, T):
     """Im folded into [0, pi / T]: the rates repeat modulo 2 pi i / T and the conjugate is the same mode"""
     w = 2 * np.pi / T; z = z - 1j * w * np.round(z.imag / w); return complex(z.real, abs(z.imag))
@@ -174,15 +229,16 @@ def start_block(g, B, rng):
 def rates(bg, l, xmin=0.01, dxi=0.02, order=6, cfl=0.8, B=12, iters=40, tol=2e-5, seed=1, verbose=True, g=None, nkeep=6, diss=20.0, xs=None, sig0=30.0, start=None, ntop=3, minit=8):
     """leading Floquet exponents lambda of the half-echo map P, by subspace iteration: list of dicts, rightmost first; the grid; a real basis of the block (2 N, B).  `start` is such a basis on the same grid."""
     g = g or Grid(bg, l, xmin, dxi, order, cfl, diss, xs, sig0); rng = np.random.default_rng(seed); W, P = (start[:g.N], start[g.N:]) if start is not None else start_block(g, B, rng); N = g.N
-    if verbose: say(f"D {bg.D:.3f} l {l}: N {g.N} h {g.h:.4f} x_min {g.x[0]:.4f} steps/half echo {g.nsteps} dt {g.dt:.2e} T {g.T:.4f} nk {0 if bg.flat else len(bg.kk)}")
+    if verbose: say(f"D {bg.D:.3f} l {l}: N {g.N} h {g.h:.4f} x_min {g.x[0]:.4f} steps/half echo {g.nmap if g.implicit else g.nsteps} ({'implicit' if g.implicit else 'rk4'}) T {g.T:.4f} nk {0 if bg.flat else len(bg.kk)}")
     Z = np.vstack([W, P]); prev = None
     for it in range(iters):
-        Q, _ = np.linalg.qr(Z); W, P = g.evolve(Q[:N].copy(), Q[N:].copy()); Z = np.vstack([W, P]); H = Q.T @ Z
+        Q, _ = np.linalg.qr(Z); W, P = g.echo(Q[:N].copy(), Q[N:].copy()); Z = np.vstack([W, P]); H = Q.T @ Z
         mu, y = np.linalg.eig(H); lam = np.log(mu.astype(complex)) / g.T; o = np.argsort(-lam.real); lam = lam[o]; y = y[:, o]
         top = lam[:ntop]
         if verbose: say(f"  iter {it + 1}: " + "  ".join(f"{z.real:+.5f}{z.imag:+.3f}i" for z in lam[:4]))
         if prev is not None and np.all(abs(top.real - prev.real) < tol) and it >= minit - 1: break
         prev = top
+    g.lus = None                                           # up to LU_BYTES
     V = Q @ y; res = np.linalg.norm(Z @ y - (Q @ y) * mu[o], axis=0) / np.linalg.norm(Z @ y, axis=0)
     out = []; used = set()
     for j in range(len(lam)):
@@ -214,7 +270,7 @@ def flat():
             bg = Bg(n=n, om=2.0); g = Grid(bg, l, xmin, dxi, diss=diss)
             for k in range(4):
                 lam = -l - k; w, xw = flat_eigfun(n, l, k, g.x); W0 = w[:, None]; P0 = (lam * w + xw)[:, None]
-                W1, P1 = g.evolve(W0.copy(), P0.copy()); f = np.exp(lam * g.T); err = np.hypot(np.linalg.norm(W1 - f * W0), np.linalg.norm(P1 - f * P0)) / np.hypot(np.linalg.norm(f * W0), np.linalg.norm(f * P0))
+                W1, P1 = g.echo(W0.copy(), P0.copy()); f = np.exp(lam * g.T); err = np.hypot(np.linalg.norm(W1 - f * W0), np.linalg.norm(P1 - f * P0)) / np.hypot(np.linalg.norm(f * W0), np.linalg.norm(f * P0))
                 e0 = np.hypot(np.linalg.norm(W1 - f * W0), np.linalg.norm(P1 - f * P0)) / np.hypot(np.linalg.norm(W0), np.linalg.norm(P0)); ok = e0 <= 1e-5; bad += not ok; miss1 += err > 1e-4
                 say(f"  [{'ok' if ok else 'FAIL'}] flat n {n} l {l} k {k}: lambda {lam}, T {g.T:.4f}: error relative to the final state {err:.1e} (first bar 1e-4: {'met' if err <= 1e-4 else 'missed'}), to the initial state {e0:.1e} (second bar 1e-5)")
     say(("PASS" if not bad else f"{bad} FAILED") + f" (second bar); first bar missed by {miss1} of 24"); return int(bad > 0)
@@ -267,7 +323,7 @@ def stored(bgdir):
             xmin = float(kw.get("xmin", 0.01)); g = Grid(bg, l, xmin, float(kw.get("dxi", 0.02)), diss=float(kw.get("diss", 5.0)))
             z = g.x ** 2 / (g.x ** 2 + beta) if beta > 0 else g.x ** 2; d = z[:, None] - nd.z[None, :]; d[np.abs(d) < 1e-15] = 1e-15; L = nd.w[None, :] / d; L = L / L.sum(1, keepdims=True)
             c0 = bg.series(*bg.at_nodes(g.x), [0.0])[0][0]; W0 = g.x ** l * (L @ f.sum(0)); P0 = g.x ** l * (L @ (lam * f.sum(0) + bf.sum(0))) / c0; sc = np.abs(W0).max(); W0, P0 = W0 / sc, P0 / sc
-            X = np.stack([W0.real, W0.imag], 1); Y = np.stack([P0.real, P0.imag], 1); W1, P1 = g.evolve(X.copy(), Y.copy()); W1 = W1[:, 0] + 1j * W1[:, 1]; P1 = P1[:, 0] + 1j * P1[:, 1]
+            X = np.stack([W0.real, W0.imag], 1); Y = np.stack([P0.real, P0.imag], 1); W1, P1 = g.echo(X.copy(), Y.copy()); W1 = W1[:, 0] + 1j * W1[:, 1]; P1 = P1[:, 0] + 1j * P1[:, 1]
             f1 = np.exp(lam * g.T); err = np.hypot(np.linalg.norm(W1 - f1 * W0), np.linalg.norm(P1 - f1 * P0)) / np.hypot(np.linalg.norm(f1 * W0), np.linalg.norm(f1 * P0))
             mu = (np.vdot(W0, W1) + np.vdot(P0, P1)) / (np.vdot(W0, W0) + np.vdot(P0, P0)); fit = np.log(mu) / g.T; fit = fit - 2j * np.pi / g.T * np.round((fit - lam).imag / (2 * np.pi / g.T))
             ok = err <= 5e-3 and abs(fit - lam) <= 5e-3; bad += not ok
@@ -310,7 +366,7 @@ def run_rates(path, l):
         z = complex(r["re"], r["im"]); near = [None if c is None else min(c, key=lambda u: abs(u - z)) for c in checks]; dre = ["" if u is None else f"{u.real - z.real:.2e}" for u in near]
         ok = "" if None in near else int(all(abs(u.real - z.real) <= BAR for u in near) and (j > 0 or all(c[0].real - z.real <= BAR for c in checks)))
         xp, xw = profile(g, r["vec"]); rows.append([f"{bg.D:.4g}", l, j + 1, f"{r['re']:.6f}", f"{r['im']:.6f}", f"{r['res']:.1e}", *dre, ok, f"{xp:.4f}", f"{xw:.4f}", r["iters"], g.N, f"{g.h:.5f}", f"{g.x[0]:.4f}",
-                                                    g.nsteps, diss, kw.get("xs", ""), sig0, g.order, B, opt["seed"], cfl, mutate or ""])
+                                                    g.nmap if g.implicit else g.nsteps, diss, kw.get("xs", ""), sig0, g.order, B, opt["seed"], cfl, mutate or ""])
         say(f"  D {bg.D:.3f} l {l} rank {j + 1}: {r['re']:+.5f} {r['im']:+.4f}i  res {r['res']:.1e}  d(grid, dt, x_min) {' '.join(dre)}  ok {ok}  x(|W|x^(n/2)) {xp:.4f}  x(|W|) {xw:.4f}")
     return rows
 
@@ -325,6 +381,30 @@ def write_rows(rows, path, head):
         w = csv.writer(h, lineterminator="\n")
         if new: w.writerow(head)
         w.writerows(rows)
+
+
+STEPS_HEAD = ["D", "l", "rank", "re", "im_folded", "change_re", "change_im", "dre_grid", "dre_dt", "dre_xmin", "converged", "steps_stored", "steps", "mutate"]
+
+
+def steps(bgdir, stored="ring_waves_rates.csv", state=None, label=mutate):
+    """the rates stored in `stored` for --Ds and --ls again, on the grid and options of their rows, by the implicit step (or --step=rk4): every row with converged = 1, of any rank, must have a rate within 1e-3 in
+    Re and Im, and no rate may stand above the row of rank 1 by more than that; the other rows are printed only.  --csv=OUT: every row's change beside its own changes under a finer grid, half the step and half of x_min.  With --nmap=N the map takes N steps, and a small N must miss."""
+    rows = [r for r in csv.DictReader(open(os.path.join(HERE, stored))) if not r["mutate"]]; bad = seen = 0; missing = False
+    for l in [int(v) for v in kw["ls"].split(",")]:
+        for D in [float(v) for v in kw["Ds"].split(",")]:
+            mine = [r for r in rows if float(r["D"]) == D and int(r["l"]) == l]; path = glob.glob(state(bgdir, D) if state else os.path.join(bgdir, f"*_D{D:.4f}_*.npz"))
+            if not mine or not path: say(f"  D {D} l {l}: no {'row' if path else 'background'}"); missing = True; continue
+            r, bg, t = mine[0], Bg(path[0]), time.time(); g = Grid(bg, l, float(kw.get("xmin", default_xmin(bg.D, l))), float(kw.get("dxi", min(0.02, 0.38 / l))), int(r["order"]), float(r["cfl"]), float(r["diss"]), float(r["xs"]) if r["xs"] else None, float(r["sig0"]))
+            if (g.N, f"{g.h:.5f}", f"{g.x[0]:.4f}") != (int(r["N"]), r["dxi"], r["xmin"]): say(f"  D {D} l {l}: N {g.N}, stored {r['N']}: another grid"); missing = True; continue
+            g.implicit = STEP != "rk4"; out, _, _ = rates(bg, l, g=g, B=int(r["B"]), iters=60, tol=1e-5, seed=int(r["seed"]), verbose=False, nkeep=int(r["B"])); z = [complex(v["re"], v["im"]) for v in out]; line, table = [], []
+            for r in mine:
+                u = complex(float(r["re"]), float(r["im_folded"])); d = min(z, key=lambda v: abs(v - u)) - u; miss = max(abs(d.real), abs(d.imag)) > 1e-3; must = r["converged"] == "1"
+                if must and r["rank"] == "1": miss |= z[0].real > u.real + 1e-3
+                bad += must and miss; seen += must; line.append(f"{r['rank']}: {u.real:+.4f} by {d.real:+.0e} {d.imag:+.0e}i" + (" FAIL" if must and miss else "" if must else " (not converged)"))
+                table.append([r["D"], l, r["rank"], r["re"], r["im_folded"], f"{d.real:.1e}", f"{d.imag:.1e}", r["dre_grid"], r["dre_dt"], r["dre_xmin"], r["converged"], r["steps_half_echo"], g.nmap if g.implicit else g.nsteps, label or ""])
+            if "csv" in kw: write_rows(table, kw["csv"], STEPS_HEAD)
+            say(f"  D {D} l {l}, {g.nmap if g.implicit else g.nsteps} steps, {out[0]['iters']} maps, {time.time() - t:.0f} s: " + "; ".join(line))
+    say("PASS" if seen and not bad and not missing else f"{bad} FAILED of {seen}"); return int(bad > 0 or not seen or missing)
 
 
 # ------------------------------------------------------------------------------------------------ the second method: the full monodromy on Chebyshev nodes in x
@@ -476,6 +556,7 @@ if __name__ == "__main__":
     if a[0] == "flat": sys.exit(flat())
     if a[0] == "stored": sys.exit(stored(a[1]))
     if a[0] == "own": sys.exit(own(a[1:]))
+    if a[0] == "steps": sys.exit(steps(a[1]))
     if a[0] == "scan":
         done = {(r["D"], int(r["l"])) for r in csv.DictReader(open(kw["csv"]))} if os.path.exists(kw["csv"]) else set()
         for l in [int(v) for v in kw["ls"].split(",")]:
