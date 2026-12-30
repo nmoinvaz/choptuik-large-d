@@ -3,7 +3,8 @@
 **Verdict.** *Numerical evidence.* One closed formula gives the period of every solved row of solutions 1 to 50 at D
 from 4 up (3377 rows) to 0.0090% (worst miss) with 45 fitted coefficients and six shape constants (E010). It fits 0.1%
 with 24 coefficients and 0.03% with 30. It needs a table of Δ(k, ∞), or six more numbers instead of the table (0.0096%).
-With 45 coefficients it holds to D 3.5 (0.036%), D 3.1 (0.053%) and D 3.03 (0.21%).
+With 45 coefficients it holds to D 3.5 (0.036%), D 3.1 (0.053%) and D 3.03 (0.21%). Five points solved after the fit, at
+the lowest D of solutions 6, 8 and 11, are off by 0.011% to 0.064%.
 
 The fit does not predict where data are scarce. Of the 12 left-out tests with bars set before the runs, E010 passes 6
 (solutions 6 to 11, at most 0.026%) and fails 6: solutions 2, 3, 4 and 5 (0.14 to 16%) and the blocks D 4 to 5 (19%) and
