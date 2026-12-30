@@ -13,7 +13,7 @@ import sys
 import time
 
 import numpy as np
-from flint import arb, arb_mat, arb_series, ctx
+from flint import acb, acb_mat, arb, arb_mat, arb_series, ctx
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NEWMATH = os.path.join(HERE, "..", "newmath")
@@ -257,7 +257,8 @@ class Jet:
     def sqrt(self):
         r = self.v.sqrt()
         ir = r.inv()
-        g = [r, ir / 2, -(ir * ir * ir) / 8]
+        i3 = ir * ir * ir
+        g = [r, ir / 2, -i3 / 8, i3 * ir * ir / 16]
         return self.compose(g[: Jet.K + 1])
 
 
@@ -737,6 +738,159 @@ def cmd_derivs():
     sys.exit(0 if max(worst) < 1e-18 else 1)
 
 
+def _mult(idx):
+    """the factor between the coefficient of a monomial in a Jet and the partial derivative: the product of the factorials of the exponents"""
+    f = 1
+    for v in set(idx):
+        for q in range(2, idx.count(v) + 1):
+            f *= q
+    return f
+
+
+def lohner_third(R, z0, r, nsteps=None, verbose=False):
+    """the half echo at z0 and, over the box z0 + [-r, r]^2, the enclosures of J, Psi[c][j][k] and T[c][j][k][l], the first three
+    derivatives of P.  J is propagated as in lohner_echo; Psi and T from the interval derivatives of the step map by the chain
+    rule, so they have the naive interval wrapping"""
+    n = nsteps or R.nsteps
+    N = R.order
+    h = 2 * arb.pi() / n
+    m = [arb(v) for v in z0]
+    Phic, E, I = identity(), arb_mat(2, 2), identity()
+    eps = arb_mat(2, 1)
+    dz = arb(0, r)
+    rg = range(2)
+    Psi = [[[arb(0)] * 2 for _ in rg] for _ in rg]
+    T = [[[[arb(0)] * 2 for _ in rg] for _ in rg] for _ in rg]
+    for i in range(n):
+        t0 = i * h
+        Phi = Phic * (I + E)
+        zc = [m[c] + (Phic * eps)[c, 0] for c in rg]
+        Zs = [zc[c] + Phi[c, 0] * dz + Phi[c, 1] * dz for c in rg]
+        Jet.set(2, 3)
+        keys = Jet.keys()
+        state0 = [Zs[c] if k == (0, 0) else (arb(1) if k == unit(c, 2) else arb(0)) for c in rg for k in keys]
+        B = R.a_priori(t0, h, state0)
+        rem = [arb(0)] * len(state0) if R.drop else R.remainder(t0, h, B, N)
+        co = R.taylor(t0, state0, N - 1)
+        nxt = dict(zip([(c, k) for c in rg for k in keys], [a + b for a, b in zip(R.poly(co, h, N), rem)]))
+        S = arb_mat(2, 2, [nxt[(c, unit(j, 2))] for c in rg for j in rg])
+        Ps = [[[nxt[(c, addk(unit(a, 2), unit(b, 2)))] * _mult((a, b)) for b in rg] for a in rg] for c in rg]
+        Ts = [[[[nxt[(c, addk(addk(unit(a, 2), unit(b, 2)), unit(d, 2)))] * _mult((a, b, d)) for d in rg] for b in rg] for a in rg] for c in rg]
+        Jet.set(2, 0)
+        cp = R.taylor(t0, m, N - 1)
+        pm = [a + b for a, b in zip(R.poly(cp, h, N), (rem[0], rem[len(keys)]))]
+        m1 = [v.mid() for v in pm]
+        d = arb_mat(2, 1, [pm[0] - m1[0], pm[1] - m1[1]])
+        Sc = arb_mat(2, 2, [S[a, b].mid() for a in rg for b in rg])
+        Phic1 = Sc * Phic
+        iP = Phic1.inv()
+        G = iP * (S - Sc) * Phic
+        T = [[[[sum((S[c, a] * T[a][j][k][l] for a in rg), arb(0)) +
+                sum((Ps[c][a][b] * (Phi[a, j] * Psi[b][k][l] + Phi[a, k] * Psi[b][j][l] + Phi[a, l] * Psi[b][j][k]) for a in rg for b in rg), arb(0)) +
+                sum((Ts[c][a][b][e] * Phi[a, j] * Phi[b, k] * Phi[e, l] for a in rg for b in rg for e in rg), arb(0))
+                for l in rg] for k in rg] for j in rg] for c in rg]
+        Psi = [[[sum((S[c, a] * Psi[a][j][k] for a in rg), arb(0)) + sum((Ps[c][a][b] * Phi[a, j] * Phi[b, k] for a in rg for b in rg), arb(0))
+                 for k in rg] for j in rg] for c in rg]
+        eps = eps + G * eps + iP * d
+        E = E + G + G * E
+        Phic, m = Phic1, m1
+        if verbose:
+            print(i, "eps %.1e  E %.1e" % (max(float(abs(eps[a, 0]).upper()) for a in rg), max(float(E[a, b].rad()) for a in rg for b in rg)), flush=True)
+    zT = [m[c] + (Phic * eps)[c, 0] for c in rg]
+    return zT, Phic * (I + E), Psi, T
+
+
+def birkhoff(J, Psi, T):
+    """the first Birkhoff (twist) coefficient of the fixed point of a map with Jacobian J (an arb_mat with det 1 taken as exact),
+    second derivatives Psi[c][j][k] and third T[c][j][k][l], all arb.  With w the coordinate of the eigenvector of mu = e^{i theta}:
+    w -> mu w + g20/2 w^2 + g11 w w~ + g02/2 w~^2 + g21/2 w^2 w~ + ..., the normal form is w -> mu w (1 + e^{-i theta} c1 |w|^2)
+    with c1 = g20 g11 (1 - 2 mu)/(2 (mu^2 - mu)) + |g11|^2/(1 - mu~) + |g02|^2/(2 (mu^2 - mu~)) + g21/2 (Kuznetsov, Elements of Applied
+    Bifurcation Theory, 3rd ed., sect. 4.3 *(unverified: not read here)*).  Returns (theta/2 pi, Re, Im of e^{-i theta} c1): Re is the
+    rate of decay, zero for a map that preserves an area; Im is the twist"""
+    tr = J[0, 0] + J[1, 1]
+    cth = tr / 2
+    sth = (1 - cth * cth).sqrt()
+    mu = acb(cth, sth)
+    mub = acb(cth, -sth)
+    v = [acb(J[0, 1]), mu - J[0, 0]]
+    vb = [x.conjugate() for x in v]
+    ell = [acb(J[1, 0]), mu - J[0, 0]]
+    nrm = ell[0] * v[0] + ell[1] * v[1]
+    ell = [x / nrm for x in ell]
+
+    def q2(p, q):
+        return sum((ell[c] * Psi[c][j][k] * p[j] * q[k] for c in range(2) for j in range(2) for k in range(2)), acb(0))
+
+    def q3(p, q, s):
+        return sum((ell[c] * T[c][j][k][l] * p[j] * q[k] * s[l] for c in range(2) for j in range(2) for k in range(2) for l in range(2)), acb(0))
+    g20, g11, g02, g21 = q2(v, v), q2(v, vb), q2(vb, vb), q3(v, v, vb)
+    c1 = (g20 * g11 * (1 - 2 * mu) / (2 * (mu * mu - mu)) + g11 * g11.conjugate() / (1 - mub)
+          + g02 * g02.conjugate() / (2 * (mu * mu - mub)) + g21 / 2)
+    d = mub * c1
+    th = cth.acos()
+    return th / (2 * arb.pi()), d.real, d.imag
+
+
+def henon_tensors(alpha):
+    """x' = x cos a - (y - x^2) sin a, y' = x sin a + (y - x^2) cos a at the origin: area preserving, J a rotation"""
+    ca, sa = alpha.cos(), alpha.sin()
+    J = arb_mat(2, 2, [ca, -sa, sa, ca])
+    Psi = [[[arb(0)] * 2 for _ in range(2)] for _ in range(2)]
+    Psi[0][0][0], Psi[1][0][0] = 2 * sa, -2 * ca
+    T = [[[[arb(0)] * 2 for _ in range(2)] for _ in range(2)] for _ in range(2)]
+    return J, Psi, T
+
+
+def cmd_twist():
+    """claim 5: the rotation number and the twist coefficient of the stable ring, over the box of claim 1; or, with --henon=ALPHA, the
+    same formula on the planted Henon map, against the angle per step measured from an orbit"""
+    import json
+    if "henon" in KW:
+        al = arb(KW["henon"])
+        J, Psi, T = henon_tensors(al)
+        rho, dre, dim = birkhoff(J, Psi, T)
+        print("rho", rho.str(15), "Re", dre.str(12), "Im", dim.str(15))
+        import math
+        a = float(al)
+        ca, sa = math.cos(a), math.sin(a)
+        for amp in (0.01, 0.02, 0.04):
+            x, y, tot, n = amp, 0.0, 0.0, int(KW.get("orbit", 2000000))
+            pw = complex(x, y)
+            for _ in range(n):
+                x, y = x * ca - (y - x * x) * sa, x * sa + (y - x * x) * ca
+                w = complex(x, y)
+                q = w * pw.conjugate()
+                tot += math.atan2(q.imag, q.real)
+                pw = w
+            print("amplitude", amp, "orbit twist per |w|^2: %.5f" % ((tot / n - a) / (amp * amp / (4 * sa * sa))))
+        return
+    path, z0 = ARGS[1], [arb(v) for v in KW["z"].split(",")]
+    r = float(KW.get("r", "2e-10"))
+    fld = ExactField(path)
+    R = Rays(fld, order=int(KW.get("order", 32)), nsteps=int(KW.get("nsteps", 64)))
+    t = time.time()
+    zT, J, Psi, T = lohner_third(R, z0, r, verbose=bool(KW.get("verbose")))
+    F0 = [zT[0] - z0[0], zT[1] - z0[1]]
+    Nm = J - identity()
+    Cm = arb_mat(2, 2, [Nm[a, b].mid() for a in range(2) for b in range(2)]).inv()
+    M = identity() - Cm * Nm
+    dz = arb(0, r)
+    K = [-(Cm[a, 0] * F0[0] + Cm[a, 1] * F0[1]) + M[a, 0] * dz + M[a, 1] * dz for a in range(2)]
+    rho_k = max(abs(M[a, 0]).upper() + abs(M[a, 1]).upper() for a in range(2))
+    closes = bool(all(abs(K[a]) < arb(r) for a in range(2)) and rho_k < 1)
+    rho, dre, dim = birkhoff(J, Psi, T)
+    rec = dict(sample=os.path.basename(path), order=R.order, nsteps=R.nsteps, prec=PREC, r=r, seconds=round(time.time() - t), closes=closes,
+               rho_upper=float(rho_k), trace=out(J[0, 0] + J[1, 1], 8), det=out(J[0, 0] * J[1, 1] - J[0, 1] * J[1, 0], 8),
+               rotation_number=out(rho, 8), decay_re=out(dre, 6), twist_im=out(dim, 6),
+               rotation_away_from_resonances=bool(all(not (k * rho).contains(arb(q)) for k in range(1, 5) for q in range(5))),
+               twist_nonzero=bool(dim.lower() > 0 or dim.upper() < 0),
+               python_flint=__import__("flint").__version__, flint_lib=".".join(str(int(__import__("flint").__FLINT_RELEASE__) // d % 100) for d in (10000, 100, 1)))
+    print(json.dumps(rec, indent=1))
+    if "json" in KW:
+        json.dump(rec, open(KW["json"], "w"), indent=1)
+    sys.exit(0 if closes and rec["twist_nonzero"] and rec["rotation_away_from_resonances"] else 1)
+
+
 def cmd_exclude():
     """the Krawczyk exclusion test on the box z + [-r, r]^2 of the half-echo map at phase 0: exit 0 when K(box) misses the box, so the
     box holds no fixed point; exit 1 when it does not"""
@@ -856,4 +1010,4 @@ def cmd_dropcheck():
 
 
 if __name__ == "__main__":
-    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck, "family": cmd_family, "exclude": cmd_exclude, "derivs": cmd_derivs}[ARGS[0]]()
+    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck, "family": cmd_family, "exclude": cmd_exclude, "derivs": cmd_derivs, "twist": cmd_twist}[ARGS[0]]()
