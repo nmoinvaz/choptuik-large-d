@@ -16,6 +16,7 @@ import math
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -61,11 +62,13 @@ def main():
     rows = rows_of(bisect)
     lo, hi = threshold(rows)
     opts = rows[-1]["options"].split()
-    found = {}
-    for side, p in (("below", lo), ("above", hi)):
+    def end_run(side, p):
         history = os.path.join(work, side + ".csv")
         run(binary, p, [*opts, "--every", "1", "--history", history])
-        found[side] = extrema(history)
+        return extrema(history)
+
+    with ThreadPoolExecutor(2) as pool:
+        found = dict(zip(("below", "above"), pool.map(end_run, ("below", "above"), (lo, hi))))
     u = shared_extrema(found["below"], found["above"])
     if len(u) < 4:
         print(f"FAIL only {len(u)} extrema shared by the two sides of the threshold")
