@@ -435,7 +435,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
-| `solver/inner_conv/` | 305 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
+| `solver/inner_conv/` | 309 | Final review of A_all_modes_cut.md (#361, P13): checks that share no code with mode_cut*.py, mode_second.py, mode_tail.py or ball_ident_check.py (only … |
 | `solver/inner_conv/ladder/src/` | 8 | Newton's iteration for the convergent center series at finite D. |
 | `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
 | `solver/inner_pert/` | 41 | The D = infinity amplitude of the finite-D states against the selection's (agent-comms#54, notes/EEG_PROFILE.md 3.5.1). |
