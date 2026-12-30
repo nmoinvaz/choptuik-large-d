@@ -426,5 +426,8 @@ if __name__ == "__main__":
             else:
                 out = test(rate, name)
                 if "write" in FLAG:
-                    import csv; w = csv.writer(open(os.path.join(DATA, "large_d_rates_gamma_test.csv"), "w", newline=""), lineterminator="\n"); w.writerows([["D", "M", "kind", "stored", "stored_error", "derived", "miss", "spread"]] + out)
+                    import csv; w = csv.writer(open(os.path.join(DATA, "large_d_rates_gamma_test.csv"), "w", newline=""), lineterminator="\n"); w.writerows([["D", "M", "kind", "stored", "stored_error", "derived", "miss", "spread", "terms"]] + [o + [KW.get("terms", "all")] for o in out])
+                bad = [o for o in out if float(o[0]) >= 10 and float(o[6]) > 1e-9]
+                if bad: print(f"FAIL: {len(bad)} stored points at D >= 10 miss by more than 1e-9, the largest {max(float(o[6]) for o in bad):.1e} at D {max(bad, key=lambda o: float(o[6]))[0]}"); sys.exit(1)
+                print("PASS: every stored point at D >= 10 is within 1e-9")
     else: sys.exit(__doc__)
