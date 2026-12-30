@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The six figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in). Colors: one per solution, hp/solution_colors.py.
+"""The seven figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in). Colors: one per solution, hp/solution_colors.py.
   family.svg    the echo period of solutions 1 to 11 against D - 2, and at D = infinity             hp/data/solutions_all_D.csv, ladder_law_solutions.csv
   infinity.svg  every solution solved at D = infinity: its period, and the step of omega^2           ladder_law_solutions.csv, ladder_inf_high.csv
+  waves.svg     the wave on the light cone during one echo, solutions 1 to 3 near D = 4                solver/cauchy/data/cone_data.csv
   law.svg       period times sqrt(D - 2) against number/(D - 2), and the calculated curve            solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   derived.svg   the period derived at D = infinity against the solved one, and the difference        large_d_series.csv (through large_d_period.py), large_d_period_test.csv
   modes.svg     the growing rates of solutions 1 to 11 at D = infinity                               mode_field.csv
@@ -129,6 +130,15 @@ law = [(d, math.log10(0.437 * math.exp(-2 * math.pi ** 2 / d))) for d in (2.5 + 
 for k in range(11, 0, -1): dots(svg, [(xm(d), ym(math.log10(a))) for (s, _), (d, a) in sorted(w.items()) if s == k], COL[k], 2.7, 0)
 svg.text(xm(6.6), ym(-1.95), "0.437 exp(−2π²/Δ)", 11.5, INK); svg.text(xm(3.6), ym(-3.6), "solution 1 below four dimensions", 11, COL[1])
 (out / "horizon.svg").write_text(svg.finish(12 + 220 + 42), encoding="utf-8")
+svg = G.Svg(360, surface="#ffffff"); q = math.sqrt(0.5); half = 5.9; X, W = 60, 288
+for i, (k, D, M, name) in enumerate((("1", "4", "192", "Choptuik's solution"), ("2", "4.13125", "64", "second solution"), ("3", "4", "96", "third solution"))):
+    r = sorted((int(x["k"]), float(x["m"]), float(x["Delta"])) for x in csv.DictReader((ROOT / "solver/cauchy/data/cone_data.csv").open(encoding="utf-8")) if (x["solution"], x["D"], x["M"]) == (k, D, M)); n = len(r); m = [v for _, v, _ in r]; w = m + [-v for v in m]; T = r[0][2]
+    up = next(j for j in range(2 * n) if w[j - 1] <= 0 < w[j]); at = up - w[up] / (w[up] - w[up - 1]); y = 26 + 136 * i  # the echo is centered where the wave rises through zero
+    xm, ym = G.axes(svg, X, y, W, 70, (-half, half), (-0.8, 0.8), "−ln r along the light cone", "wave", xfmt=lambda v: f"{v:g}".replace("-", "−"), yfmt=lambda v: f"{v:g}".replace("-", "−"))
+    for s in (q, -q): svg.add(f'<line x1="{X}" x2="{X + W}" y1="{ym(s):.1f}" y2="{ym(s):.1f}" stroke="{G.INK_SOFT}" stroke-width="1" stroke-dasharray="4 3"/>')
+    p = [((j - at) * T / (2 * n), w[j % (2 * n)]) for j in range(-2 * n, 4 * n)]; ends = [b[1] + (s * T / 2 - b[0]) * (c[1] - b[1]) / (c[0] - b[0]) for s in (-1, 1) for b, c in zip(p, p[1:]) if b[0] <= s * T / 2 < c[0]]
+    line(svg, [(xm(a), ym(v)) for a, v in [(-T / 2, ends[0])] + [z for z in p if abs(z[0]) < T / 2] + [(T / 2, ends[1])]], COL[int(k)], 1.8); svg.text(X, y - 7, f"{name}, D = {float(D):.3g}", 11, COL[int(k)])
+(out / "waves.svg").write_text(svg.finish(26 + 136 * 2 + 70 + 42), encoding="utf-8")
 if CHECK:
     bad = [f.name for f in out.glob("*.svg") if f.read_text(encoding="utf-8") != (HERE / f.name).read_text(encoding="utf-8")]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
 print("wrote", *sorted(f.name for f in out.glob("*.svg")), {k: len(v) for k, v in sol.items()})
