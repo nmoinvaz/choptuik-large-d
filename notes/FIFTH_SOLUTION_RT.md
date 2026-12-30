@@ -42,3 +42,21 @@ A sixth-order polynomial in 1/D through the stored values from D 7.5 to 6.25 giv
 
 A point here counts only when the error by the equations' rows is below 3×10⁻⁷, which refuses that solve. The goals of
 the steps are 10⁻⁶.
+
+## 3. Which noise level determines Δ
+
+The error by the equations' rows equals the prior's width, about 10⁻⁶, when the last noise level is too high. The
+solve then returns its start's Δ, whatever it is. A second number of points checks nothing in that case.
+
+| points | last noise level | error by the equations' rows |
+|---|---|---|
+| 64 (D 7, 6.7947, 6.6) | 10⁻¹⁹ | 1.3×10⁻⁶ to 1.4×10⁻⁶ |
+| 128 (D 6.25) | 10⁻²² | 9.9×10⁻⁷ |
+
+Every run that counts here ends at 10⁻²⁶.
+
+## 4. 96 points are too few at D 6
+
+At D 6 on 96 points the solve used all its Jacobians and was refused. The top quarter of its harmonics was 1.4×10⁻⁶,
+above the walk's limit of 10⁻⁶. The walk goes on at 128 points from D 6, with end nodes at 0.029 and 0.942 to keep the
+end series short enough for f64 factors.
