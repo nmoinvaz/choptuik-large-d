@@ -5,7 +5,7 @@
                                                          (edge law fixed in advance: one bisection to the end)
     one_strength.py recone BASE LO HI --cone=FILE --save=FILE  (the cone traced again from the history of the two ends)
     one_strength.py run  BASE P --in=DIR [--cone=FILE] ... (one run: its peaks and echo lengths)
-    one_strength.py check [--mutate=floor|side|dt]         (exit 1 on a missed bar)
+    one_strength.py check --in=DIR --cone=FILE [--mutate=floor|drop|noise]  (exit 1 on a missed bar)
 
 D = n + 2 = 12 (n = 10).  The collapse of a real massless scalar field on one polynomial grid x = r/s(u) in [0, 1]:
 F(tau, x) = phi, F_tau = s phid + (w - b x) F_x, ds/du = -b, dtau = du/s, delta = -2 int r phi_r^2,
@@ -146,9 +146,9 @@ def run(name, p, cfg=None, cone=None, keep=False):
                 hist.append((u, s, w))
             if cf.get("snap") and n % cf["snap"] == 0:
                 snaps.append((n, u, s, F.copy()))
-            if not o <= .4:
+            if not o <= cf.get("ocol", .4):
                 pk.append(peak)
-                why = "collapse" if o > .4 else "nan"
+                why = "collapse" if o > cf.get("ocol", .4) else "nan"
                 break
             if len(zs) >= end:
                 why = "end"
@@ -385,9 +385,9 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
                 hist.append((float(u), float(s), wh))
             if cf.get("snap") and n % cf["snap"] == 0:
                 snaps.append((n, float(u), float(s), Fh + Fl))
-            if not o <= .4:
+            if not o <= cf.get("ocol", .4):
                 pk.append(peak)
-                why = "collapse" if o > .4 else "nan"
+                why = "collapse" if o > cf.get("ocol", .4) else "nan"
                 break
             if len(zs) >= end:
                 why = "end"
@@ -510,7 +510,7 @@ def configure(kw):
     for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn"):
         if k in kw:
             cfg[k] = int(kw[k])
-    for k in ("c", "d", "low", "high", "q"):
+    for k in ("c", "d", "low", "high", "q", "ocol"):
         if k in kw:
             cfg[k] = float(kw[k])
     if "in" in kw:
@@ -539,7 +539,7 @@ def check(kw):
 
     f = dict(cfg, J=J, floor=0 if mut == "floor" else 1, drop=1 if mut == "drop" else 0, end=4)
     r = run(name, 0.0, f, cone)
-    dev = max(abs(x - E1) for x in r["per"][:3])
+    dev = max([abs(x - E1) for x in r["per"][:3]] + [9.0] * (len(r["per"]) < 2))
     report(dev < 5e-4, f"echo of solution 1 at p = 0: first three {' '.join(f'{x:.5f}' for x in r['per'][:3])}, largest distance from {E1} {dev:.1e} (bar 5e-4)")
     r = run(name, 1e-3, dict(f, drop=0, end=30), cone)
     report(r["slack"] > -1e-9, f"edge is a characteristic at p = 1e-3: smallest b - w(1) {r['slack']:.2e} (bar -1e-9)")
