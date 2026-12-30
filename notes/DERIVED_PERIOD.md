@@ -69,7 +69,9 @@ The ratios w_j/w_(j−1) tend to n_s = 1/e_s, the nearest singular point of ω, 
 | 5 | −52.52 | −53.22 to −52.41 | 0.49 | 0.20 to 3.26 |
 | 6 | −60.34 | −61.48 to −59.91 | 0.49 | −0.38 to 3.39 |
 
-For solution 1 the exponent is that of a square root, so two branches of the solution meet at D = −16.293. Solution 2's
+For solution 1 the exponent is that of a square root, so two branches of the solution meet at D = −16.293.
+[SECOND_BRANCH.md](SECOND_BRANCH.md) follows both with a solver: the second branch is the other sign of the root, not
+solution 2, 3 or 4. Solution 2's
 is consistent with one. For solutions 3 to 6 only the position is settled. This sharpens F469, which put solution 1's
 singular point between D −16.11 and −15.86 from fits to solved points and left its type open. The plain series
 converges only for D − 2 > |n_s|: D > 20.3 for solution 1 and D > 46.6 for solution 4.
@@ -131,7 +133,9 @@ bar, and `--mutate=sing` (the cut moved to a fifth of its place) puts 21 rows ou
 
 ## 5. What this does not show
 
-- That the series converges, or that Δ(D) is analytic for every D > 3. The match with the solved points is the evidence.
+- That the series converges, or that Δ(D) is analytic for every D > 3. The field has a pole at each D = 1 − 2k tried (k
+  = 10 to 20), while the period shows none to 3×10⁻¹⁵ ([SECOND_BRANCH.md](SECOND_BRANCH.md), section 4). The match with
+  the solved points is the evidence.
 - Anything about D ≤ 3. The cut there is an assumption of the map, and near D = 3 the fractions disagree: solution 1's
   spread passes 1 % below D 3.075.
 - A closed form. The w_j are numbers. F282, F288, F462 and F1153 found no closed form for w₀.

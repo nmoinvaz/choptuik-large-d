@@ -69,7 +69,7 @@ has("where the law fails", "misses solution 11 by $2.0\\%$ at $k/n=0.5$", "solut
 
 # the derived periods
 d = note("DERIVED_PERIOD.md"); has("orders", "45 to 60 orders for solutions 1 to 6"); L = rows("solver/inner_conv/data/large_d_series.csv"); top = {k: max(int(r["order"]) for r in L if r["solution"] == k) for k in "123456"}; say(top == {"1": 60} | {k: 45 for k in "23456"}, f"orders {top}")
-has("residual", "$n^{-5.7}$ to $n^{-5.8}$, where $n^{-6}$ is", ok="as e^5.69 and e^5.83 for solution 1" in d); has("open rows", "$5\\times10^{-12}$, $3\\times10^{-12}$ and $1.1\\times10^{-6}$", ok="off by 3×10⁻¹² and 5×10⁻¹²" in d and "off by 1.1×10⁻⁶" in d)
+has("the second branch", "It is a square root. There Choptuik's solution turns back into a second branch of its own. As far as we could follow it, that one does not meet the next three solutions", ok="Solution 1 merges with its own second branch" in note("SECOND_BRANCH.md") and "it does not meet solutions 2 to 4 anywhere the second branch is resolved" in note("SECOND_BRANCH.md")); has("residual", "$n^{-5.7}$ to $n^{-5.8}$, where $n^{-6}$ is", ok="as e^5.69 and e^5.83 for solution 1" in d); has("open rows", "$5\\times10^{-12}$, $3\\times10^{-12}$ and $1.1\\times10^{-6}$", ok="off by 3×10⁻¹² and 5×10⁻¹²" in d and "off by 1.1×10⁻⁶" in d)
 has("singular point", "$D-2=-18.2932$", ok=L[0]["sing"] == "-18.2932"); has("arithmetic", "600-bit", ok="600-bit" in d); has("parts in 10^9", "to $4$ parts in $10^9$", ok="\\OffFour}{4\\times10^{-9}}" in val)
 
 # the modes and the list
