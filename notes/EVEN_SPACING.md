@@ -224,8 +224,8 @@ At D = ∞ the two poles, the center S = 0 and the light cone 2S = νC², lie on
 So neighbors cross near k/n = 0.24, and the step times (D − 2)^1.5 tends to 16. The second derivation uses a path above
 both poles instead of principal values, and agrees with F to 1.3×10⁻⁵ at 20 values of k/n.
 
-**The next order.** F is the limit for high solutions and lies 20% to 45% above the solved periods of solutions up to
-11. The terms smaller by 1/ω are calculated at every D, with the linear tail outside the light cone
+**The next order.** F is the limit for high solutions. At k/n from 0.05 to 0.2 the solved periods of solutions 3 to 11
+lie 21% to 44% below it. The terms smaller by 1/ω are calculated at every D, with the linear tail outside the light cone
 (`limit_next.py`). Two small numbers per solution are left, one in each condition. They are read off the solves at
 D = ∞ and carried to finite D unchanged, which is *assumed*. No period at a finite D enters.
 
