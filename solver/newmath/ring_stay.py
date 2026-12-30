@@ -319,10 +319,10 @@ def model_counts(ch, D, delta, mutate=None, d1=None):
 
 
 def cmd_planted():
-    """ring_stay.py planted [--mutate=start|cubic]: a hidden area-preserving map with a known cubic term (HiddenMap: V' = V + f(X), X' = X + V', seen as x = X + xc + mu V), rings below
+    """ring_stay.py planted [--mutate=start|cubic|deg]: a hidden area-preserving map with a known cubic term (HiddenMap: V' = V + f(X), X' = X + V', seen as x = X + xc + mu V), rings below
     its end, a ray of the last ring followed above it.  The chain of this module sees only the rings, the traces and the map at the last ring.  Checks: D_end of the rule, the cubic coefficient
     of f, the first step to first order, the extrapolated exact map (the count to 1e-6), f of the chain against the planted f.  --mutate=start (the old V = 0 start) fails
-    the first step, --mutate=cubic (the sign of the cubic term) fails the cubic coefficient and f.  The leapfrog count in the seen x is printed, not scored: the seen x carries mu V
+    the first step, --mutate=cubic (the sign of the cubic term) fails the cubic coefficient and f, --mutate=deg (the extrapolated map of degree 0 in D, the map of the last state) fails both extrapolated counts, from rest and not at rest.  The leapfrog count in the seen x is printed, not scored: the seen x carries mu V
     and the leapfrog of x alone misses it by 4 to 17 % here (the planted map has no other defect), which is the leapfrog's miss on the real rays"""
     hm = HiddenMap(); Dend = hm.Dend; Ds = Dend - np.array([0.040, 0.030, 0.022, 0.016, 0.011, 0.007, 0.0045, 0.0030, 0.0020])
     P = np.array([(D, *hm.rings(D)[:2], *hm.rings(D)[2:4], *hm.rings(D)[4:]) for D in Ds]); fam = PlantedFamily(hm, Ds)
@@ -338,7 +338,7 @@ def cmd_planted():
                 break
         true = count(xs_, delta); true1 = xs_[1] - xs_[0]
         first = ch["dPdD"][0] * (D - ch["D0"]); cm = model_counts(ch, D, delta, mutate=MUT)
-        xo, _ = fam.orbits(z0, D, len(xs_) - 1, last=5, deg=3); cp = count(xo[:, 0], delta)
+        xo, _ = fam.orbits(z0, D, len(xs_) - 1, last=5, deg=0 if MUT == "deg" else 3); cp = count(xo[:, 0], delta)
         d1 = ch["dPdD"][0] * (D - ch["D0"]) if MUT != "start" else ch["f"](D)(z0[0])
         rows.append((e, true, cp, cm))
         print(f"  D - D_end {e:.4f}: planted {true:.4f}  extrapolated map {cp:.4f}  leapfrog {cm:.4f}   first step planted {true1:.6f} chain {d1:.6f}")
@@ -348,6 +348,16 @@ def cmd_planted():
         for q in (0.02, 0.05):
             check(f"f of the chain within 2 % of the planted f at q = {q}, D - D_end {e}", abs(fq(z0[0] + q) / hm.f(z0[0] + q - hm.xc, D) - 1) < 0.02,
                   f"{fq(z0[0] + q):.5f} against {hm.f(z0[0] + q - hm.xc, D):.5f}")
+    v0 = 0.004; zm = np.array([z0[0] + hm.mu * v0, v0]).reshape(2, 1)
+    for e in (0.0005, 0.002):
+        D = Dend + e; z = zm.copy(); xs_ = [float(z[0, 0])]
+        for _ in range(60):
+            z = hm.P(z, D); xs_.append(float(z[0, 0]))
+            if abs(xs_[-1] - xs_[0]) > 0.5:
+                break
+        true = count(xs_, delta); xo, _ = fam.orbits(zm[:, 0], D, len(xs_) - 1, last=5, deg=0 if MUT == "deg" else 3); cp = count(xo[:, 0], delta)
+        print(f"  start with V = {v0} (not at rest), D - D_end {e:.4f}: planted {true:.4f}  extrapolated map {cp:.4f}")
+        check(f"extrapolated map count to 1e-6 from a start with V = {v0} at D - D_end {e}", abs(cp - true) < 1e-6, f"{cp:.6f} against {true:.6f}")
     finish()
 
 
@@ -481,10 +491,23 @@ def window_slopes(Dd, T, Dend):
     return R.exponent(Dd, T, Dend), float(np.median(sl)), min(sl), max(sl)
 
 
+def slopes(rows, Dend):
+    """prints the slopes of ln T against ln (D - Dend) of every count column of the rows: at the five D of the rays and at every row"""
+    sel = [r for r in rows if r["D"] in EXP_RAY_D]; Dd = np.array([r["D"] for r in sel]); print(f"D_end {Dend:.6f}")
+    for name in ("ray_low", "ray_high", "map", "old_quad", "half_quad", "first_cubic"):
+        T = np.array([r[name] for r in sel]); res = window_slopes(Dd, T, Dend)
+        print(f"slope {name:12s} at the five ray D: all {res[0]:+.3f}  windows median {res[1]:+.3f} range {res[2]:+.3f} to {res[3]:+.3f}")
+    Dd = np.array([r["D"] for r in rows])
+    for name in ("map", "old_quad", "half_quad", "first_cubic"):
+        T = np.array([r[name] for r in rows]); r_ = window_slopes(Dd, T, Dend); print(f"slope {name:12s} at all {len(rows)} D: all {r_[0]:+.3f}  windows median {r_[1]:+.3f} range {r_[2]:+.3f} to {r_[3]:+.3f}")
+
+
 def cmd_exponent():
-    """ring_stay.py exponent [--N=800] [--K=12] [--out=CSV]: the count against D - D_end at the five D of the rays below 3.4669 and at log-spaced D - D_end from 1e-4 to 5e-3: the rays (low end at the
+    """ring_stay.py exponent [--N=800] [--K=12] [--out=CSV] | --reslope=CSV --Dend=X (the slopes of a table already made, with another D_end): the count against D - D_end at the five D of the rays below 3.4669 and at log-spaced D - D_end from 1e-4 to 5e-3: the rays (low end at the
     first D), the extrapolated return map and the leapfrogs (old start with the quadratic normal form, first-order start with the cubic of the rings), with the slope of ln T on ln (D - D_end) of each,
     over all points and over every window of three or more.  D_end is the one of the rule"""
+    if "reslope" in KW:
+        slopes([{k: (float(v) if k != "D" else float(v)) for k, v in r.items()} for r in csv.DictReader(open(KW["reslope"]))], float(KW["Dend"])); return
     N = int(KW.get("N", "800")); K = int(KW.get("K", "12")); P, Dend, z0, files = solution(1); fam = Family(files, N=N); R, _ = RE()
     Dg = sorted(set(EXP_RAY_D) | {Dend + e for e in np.geomspace(1e-4, 5e-3, 7)}); X, Y = fam.orbits(z0, Dg, K, last=SOL[1]["last"], deg=SOL[1]["deg"])
     ch, nf, tab = model_table(fam, P, z0, Dg); rays = {round(r["D"], 6): r for r in ray_returns().values()}; csvr = list(csv.DictReader(open(os.path.join(HERE, "ring_end_rays.csv"))))
@@ -494,13 +517,7 @@ def cmd_exponent():
         rl = low.get(round(D, 6), (float("nan"),) * 2)
         rows.append(dict(D=D, D_minus_end=D - Dend, ray_low=rl[0], ray_high=rl[1], map=count(list(X[:, j]), 0.1), old_quad=tab[D][("old", "quad")], first_cubic=tab[D][("first", "cubic")], half_quad=tab[D][("half", "quad")]))
         print("  " + "  ".join(f"{k} {v:.5g}" if isinstance(v, float) else f"{k} {v}" for k, v in rows[-1].items()), flush=True)
-    sel = [r for r in rows if r["D"] in EXP_RAY_D]; Dd = np.array([r["D"] for r in sel]); res = {}
-    for name in ("ray_low", "ray_high", "map", "old_quad", "half_quad", "first_cubic"):
-        T = np.array([r[name] for r in sel]); res[name] = window_slopes(Dd, T, Dend)
-        print(f"slope {name:12s} at the five ray D: all {res[name][0]:+.3f}  windows median {res[name][1]:+.3f} range {res[name][2]:+.3f} to {res[name][3]:+.3f}")
-    Dd = np.array([r["D"] for r in rows])
-    for name in ("map", "old_quad", "half_quad", "first_cubic"):
-        T = np.array([r[name] for r in rows]); r_ = window_slopes(Dd, T, Dend); print(f"slope {name:12s} at all {len(rows)} D: all {r_[0]:+.3f}  windows median {r_[1]:+.3f} range {r_[2]:+.3f} to {r_[3]:+.3f}")
+    slopes(rows, Dend)
     if "out" in KW:
         with open(KW["out"], "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
@@ -514,7 +531,7 @@ def ray_count_from_x(xs, delta):
 
 
 def cmd_score():
-    """ring_stay.py score FORECAST.csv RAYS.csv [--bar_near=0.05 --bar_far=0.10 --near=0.01]: the forecast (column `map`, and the unscored leapfrogs) against the ray at each D of the forecast, the
+    """ring_stay.py score FORECAST.csv RAYS.csv [--bar_near=0.05 --bar_far=0.10 --near=0.01] [--out=CSV [--append] --config=NAME]: the forecast (column `map`, and the unscored leapfrogs) against the ray at each D of the forecast, the
     relative miss against the bar (5 % within 0.01 of D_end, 10 % beyond).  A ray that left the domain before it was delta away at a return counts as its low end and is flagged.
     --mutate=scale multiplies the forecast by 1.12: the bar must then fail (exit 1)"""
     fc = list(csv.DictReader(open(ARGS[1]))); rays = {}
@@ -529,8 +546,9 @@ def cmd_score():
         print(f"solution {r['sol']} D {D:.5f}: ray {ray:.4f}{' (left the domain)' if left else ''}  forecast {row['map']:.4f} ({100 * row['map_miss']:+.2f} %, bar {100 * bar:.0f} %)   unscored: old {100 * row['old_miss']:+.1f} %, half {100 * row['half_miss']:+.1f} %, first order {100 * row['first_order_miss']:+.1f} %")
         check(f"solution {r['sol']} D {D:.5f} within {100 * bar:.0f} %", abs(row["map_miss"]) <= bar, f"{100 * row['map_miss']:+.2f} %")
     if "out" in KW:
-        with open(KW["out"], "w", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+        new = not os.path.exists(KW["out"]) or "append" not in KW
+        with open(KW["out"], "w" if new else "a", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=["config"] + list(rows[0])); new and w.writeheader(); w.writerows({"config": KW.get("config", ""), **r} for r in rows)
     finish()
 
 
