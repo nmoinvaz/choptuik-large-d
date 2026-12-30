@@ -36,6 +36,7 @@
     ring_map.py sample STATE --out=DIR --Nq=240 --X=0.18 --lo=0.02      ring_map_nodes.csv, the complex ring of solution 1 on
     ring_map.py ring SAMPLE --guess=x,y --terms=90 --csv=ring_map_nodes.csv   240 nodes (states lift1231_D3.5000 and D3.5500, M 192;
                                                        D 3.55 also with --steps=400,800)
+    ring_map.py slope --raw=CLONE --out=DIR            ring_map_slope.csv: the largest slope of the ray equations on the ring's path
     ring_map.py growth --raw=CLONE --out=DIR           ring_map_growth.csv: D where the ring's rate is zero, against the solved
     ring_map.py check --raw=CLONE --out=DIR --waves=wave_lobes_rates.csv [--mutate=phase|neighbor|real]
 
@@ -630,6 +631,33 @@ def cmd_bend():
                              trace_re=f"{tr.real:.5f}", trace_im=f"{tr.imag:.5f}", residual=f"{np.abs(e - z).max():.1e}"))
             print(*rows[-1].values(), flush=True)
     KW.pop("harm"); table("bend", rows)
+
+
+def cmd_slope():
+    """the largest entry of d(x', y')/d(x, y) on the path of the complex ring, on the window sample, its rational continuation and a fit from
+    the center out"""
+    os.makedirs(KW["out"], exist_ok=True); KW["terms"] = "90"; rows = []
+    for D, start in ((3.475, CX_START), (3.5, [0.094619 - 0.014231j, -0.896872 + 0.044495j]), (3.55, [0.101941 - 0.023409j, -0.913527 + 0.075308j])):
+        state = os.path.join(KW["raw"], f"I1231-macm3/states/lift1231_D{D:.4f}_M192")
+        whole = os.path.join(KW["out"], f"lift1231_D{D:.4f}_M192_X0.15_nq200_r20.npz")
+        if not os.path.exists(whole):
+            F, om, n, join = sample(state + ".npz", 200, 0.15, 20); np.savez(whole, F=F, om=om, n=n, X=0.15, join=join)
+        window = load(window_file(state, KW["out"], 0.18, 160))
+        for name, bg in (("window", window), ("continuation", Rational(window)), ("from the center", load(whole))):
+            z = np.array(start, complex)
+            try:
+                r = newton(bg, z, 0.0, 200)
+            except np.linalg.LinAlgError:
+                r = None
+            if r is not None:
+                z = np.array([r["x"], r["y"]])
+            path = []; half(bg, z, 0.0, 200, path); T = bg.Delta / 2
+            v = [(np.abs(lr.field_y(bg, t, np.array([x]), np.array([y]))[3]).max(), t / T, x) for t, x, y in path]
+            top, at, x = max(v, key=lambda w: w[0] if np.isfinite(w[0]) else np.inf)
+            rows.append(dict(D=f"{D:g}", background=name, ring_closes="yes" if r is not None else "no", largest_slope=f"{top:.4g}", at_tau_over_T=f"{at:.2f}",
+                             x_re=f"{x.real:.4f}", x_im=f"{x.imag:.4f}", trace_re="" if r is None else f"{r['trace'].real:.4f}", trace_im="" if r is None else f"{r['trace'].imag:.4f}"))
+            print(*rows[-1].values(), flush=True)
+    table("slope", rows)
 
 
 def ring_rate(D, l, Delta, turns, trace):
@@ -1302,4 +1330,4 @@ def cmd_low():
 
 if __name__ == "__main__":
     {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "complex": cmd_complex, "bridge": cmd_bridge, "low": cmd_low,
-     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "lower": cmd_lower, "check": cmd_check, "pairs": cmd_pairs, "shoot": cmd_shoot, "merger": cmd_merger, "map": cmd_map, "small": cmd_small, "smallnear": cmd_smallnear}[ARGS[0]]()
+     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "slope": cmd_slope, "above": cmd_above, "lower": cmd_lower, "check": cmd_check, "pairs": cmd_pairs, "shoot": cmd_shoot, "merger": cmd_merger, "map": cmd_map, "small": cmd_small, "smallnear": cmd_smallnear}[ARGS[0]]()
