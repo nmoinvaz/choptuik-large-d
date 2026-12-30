@@ -831,7 +831,7 @@ def cmd_pairs():
             fine = search(bg, np.array([[o[0]], [o[1]]]), 400, 8)
             diff = (abs(fine[0][2] - o[2]), abs(fine[0][3] - o[3]) / max(1, abs(o[3]))) if fine else (np.nan, np.nan)
             rows.append(dict(solution=KW["solution"], state=name, D=f"{bg.n + 2:.6f}", x=f"{o[0]:.9g}", y=f"{o[1]:.9g}", turns=f"{o[2]:.9g}", trace=f"{o[3]:.9g}", det=f"{o[4]:.9g}",
-                             kind="stable" if abs(o[3]) < 2 else "unstable", found_by=w, in_first_search="yes" if was else "no", turns_at_400_steps=f"{diff[0]:.1e}", trace_at_400_steps=f"{diff[1]:.1e}"))
+                             kind="stable" if abs(o[3]) < 2 else "unstable", found_by=w, in_first_search="yes" if was else "no", turns_change_at_twice_steps=f"{diff[0]:.1e}", trace_change_at_twice_steps=f"{diff[1]:.1e}"))
     new_file = not os.path.exists(KW["csv"])
     with open(KW["csv"], "a", newline="") as h:
         w = csv.DictWriter(h, list(rows[0]), lineterminator="\n")
@@ -908,7 +908,7 @@ def cmd_shoot():
         rows = [r for r in csv.DictReader(h) if r["solution"] == KW["solution"]]
     have = [[(float(r["x"]), float(r["y"]), float(r["turns"]), float(r["trace"]), float(r["det"])) for r in rows if r["state"] == name] for _, name in states]
     new = [[] for _ in states]
-    same = lambda a, b: abs(a[0] - b[0]) < 1e-5 and abs(a[1] - b[1]) < 1e-4
+    same = lambda a, b: abs(a[0] - b[0]) < 1e-4 and abs(a[2] - b[2]) < 5e-3   # the net's rays have half the steps of a shot one
     todo = [(i, o, None) for i in range(len(states)) for o in have[i]]
     while todo:
         j, o, prev = todo.pop()                                                  # a ray at state j and, if it was carried there, (state, orbit) it came from
@@ -937,7 +937,7 @@ def cmd_shoot():
             fine = shoot(bg, orbit(bg, o[0], o[1], K, 50), 50)
             diff = (abs(fine[3] - o[2]), abs(fine[4] - o[3]) / max(1, abs(o[3]))) if fine else (np.nan, np.nan)
             add.append(dict(solution=KW["solution"], state=name, D=f"{bg.n + 2:.6f}", x=f"{o[0]:.9g}", y=f"{o[1]:.9g}", turns=f"{o[2]:.9g}", trace=f"{o[3]:.9g}", det=f"{o[4]:.9g}",
-                            kind="stable" if abs(o[3]) < 2 else "unstable", found_by="shot", in_first_search="no", turns_at_400_steps=f"{diff[0]:.1e}", trace_at_400_steps=f"{diff[1]:.1e}"))
+                            kind="stable" if abs(o[3]) < 2 else "unstable", found_by="shot", in_first_search="no", turns_change_at_twice_steps=f"{diff[0]:.1e}", trace_change_at_twice_steps=f"{diff[1]:.1e}"))
     if add:
         with open(KW["csv"], "a", newline="") as h:
             csv.DictWriter(h, list(add[0]), lineterminator="\n").writerows(add)
