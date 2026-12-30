@@ -245,25 +245,42 @@ bounds are pessimistic by about nine orders against the observed difference betw
 1e-21 to 3e-17 observed, 1.7e-17 to 2.8e-8 bound at n 100 against 130), and this is the amplification of
 B4(a)–(c): ĉ's error is multiplied by about 2e4 to reach χ and by 44 and 55 for β and Z.
 
-**Cost of the whole, forecast.** Measured: one nonlinear window at (n, K) = (350, 54) costs 880 s of one process and
-0.6 GB. The variational equation (the monodromy columns, B7–B9) is **not coded**. A column is the same sweep with every
-product doubled (a·b′ + a′·b) and one extra solve per implicit function, so it costs at least 1.5 times the nonlinear
-sweep, about 1100 s at n = 350. The finite block of Hernanz's scheme at (352, 54) has 2(n + 1) = 706 columns.
+**Cost of the whole, forecast.** The first forecast priced the 706 columns of Hernanz's finite block as single sweeps
+at 256 bits (1100 s per column and window: 1260 h on 12 processes). It is superseded by the method of his §5.5, §6.3
+below: all columns at once as float64 matrix products with a rounding bound.
 
-| Case | Per window | 70 windows | Wall time on 12 processes |
-|---|---|---|---|
-| Proof degree (352, 54), 706 columns | 216 CPU-h | 15 100 CPU-h | 1260 h |
-| Measured degree 87 (176 columns, n 88, about 52 s per column) | 2.5 CPU-h | 180 CPU-h | 15 h |
+### 6.3 The linear pass and the majorant (second part)
 
-The first row is above the 24 h limit of the task, so stage 4 stops at the forecast. The second row is not a proof:
-degree 87 is where float64 measurements of the closing test close (notes/EXISTENCE_LOW_D.md), with measured constants
-and no majorants; the proof needs the majorants of B7–B9, which are tested (§6.1) only as far as B1–B6 and are not
-assembled in code. What would shorten the first row: fewer windows (a larger w needs a larger K; not measured), a
-Taylor-model representation that carries all columns in one product (the cost of a window then follows the matrix
-product: one 706 × 706 by 706 × 706 arb product is about 5 s by extrapolating the measured 7 ms of 81 × 81, and a
-window needs about K²/2 of them), a smaller finite block from a better choice of block (the closing test's measured
-degree is 87 against 352 from the majorants), and a sharper G in B4(a)–(c) from sup Re ∫κ instead of 2‖∫κ‖, which
-lowers the degree the lemma amplification asks for.
+**Linear pass.** `solver/proof/cone_cert_linear.py`. On one window the tangent map B(σ) is formed in the weighted
+Chebyshev coefficient space (degree n_c = 400, matrices of size 802) at 21 Chebyshev times from the window's verified
+series, interpolated in time, with the fixed matrices of A_p, of the integral and of multiplication by s computed once in
+ball arithmetic and rounded to float64. Each of 8 substeps per window is a Taylor recurrence of order 36 for the
+fundamental matrix. Rounding is bounded, not carried: the same recurrence on absolute values with the factor 1 + 4γ_N
+(γ_N = N u / (1 − N u) for the conventional product, `cone_cert_linear.gamma`), and substeps compose by (56)–(57) of
+Hernanz with the absolute values of the composed matrices. The interpolation of B in time is **estimated** (against the
+exact B at an extra time), not bounded, so the linear pass is *numerical evidence* with a rounding bound, not
+*certified*. Control `--mutate=nogamma` (γ = 0) must fail a comparison with an exact product (exit 1).
+
+| Item | Predicted (17:24 UTC) | Measured |
+|---|---|---|
+| One substep, 802 × 802, order 36, one BLAS thread, load average 14–24 | 100 s | 50–70 s |
+| One window at n 96 on one process | 1.1 h | 592 s |
+| 70 windows at n_c 400 | 15.5 CPU-h | see §6.4 |
+
+**Majorant.** `solver/proof/cone_cert_majorant.py` forms B7 (profiles of the coefficient functions on shells of 6000
+gauges, factor 1 + 1e-9, the profile of s·f as the smaller of two bounds) and B8 (the step Q ≥ 𝖳P + h𝖳[B̄Q + R̄] on the
+moving grid, domination verified). Test against samples of DN(x)v for 8 random families on the development window: the
+largest sample over majorant is 6.3e-3 (exit 0); `--mutate=div10` (profiles of Ψ, β, Z, χ, M̂ divided by 10) gives 1.99
+and exits 1 with FAIL majorant.
+
+What it gives is useless for K₂. With a constant start profile 1e-5 over ONE window of 65 steps the profile at gauge 1
+is 9.99e6 (q) and 2.97e7 (W), a growth of about 1e12 (e^28) per window. Hernanz's whole half period grows by e^29. The
+operator B̄ applied to the constant function 1 at gauge 1 gives 5.5e4 (q input) and 1.5e5 (W input), where the true
+gain of DN is about 50; with the Volterra kernels set to zero it is still 2.7e3 to 2.7e4. So the term-by-term positive
+majorant is 40 to 1000 times looser than his, which must use the structure of the equations (integrating-factor forms
+`a^{−2} A₀[a² …]`, signs kept inside A₀) that §5.1 replaces by the equations' Volterra form. The product of 35 groups' growth
+would ask ε below 1e-37 where the window residuals are about 1e-26. K₂, the tubes (B9) and the closing test of §4 are
+therefore **not** certified here. They are reported as measured constants only (§6.4).
 
 ## 7. Controls (each exits 1 with a FAIL line for its own reason)
 
