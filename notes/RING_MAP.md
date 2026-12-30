@@ -153,14 +153,19 @@ The real rings come in pairs. Each pair ends where its two rings meet at trace 2
 The merger D is a fit of the mean x and of the squared half distance, both linear in D. A second fit, from the states
 below the merger alone, differs by 3×10⁻³ for the first pair of solution 2 and by at most 9×10⁻⁵ for the others.
 
+Near the mergers there are few stored states. The samples there are interpolated in D, quadratically through the three
+nearest states of solutions 2 and 3 and by a cubic through four of solution 1. The D of a merger rests on that. For
+the last pair of solution 3 the stored states alone show two real rings at D = 3.85 and a complex one at 3.9. That the
+two meet in between is seen on the interpolated samples, at 3.86 to 3.87.
+
 Just below the last merger of solution 3 the real traces are −8.6 and 18.7 at D = 3.85, then 0.22 and 3.9 at 3.87.
 The lower ring is unstable lower down, passes −2 and is stable in a short range before it meets the other. So this end
 is of the same kind as the others.
 
 RING_END.md, a separate study of the real rings written at the same time, finds these ends at D = 3.4627 for solution
-1 and at 3.7412 and 3.3383 for solution 2. It leaves the end of solution 3 open, for lack of states between D = 3.85
-and 3.9. It and this note use the same stored states of solutions 2 and 3 to start from, so they are not independent
-there.
+1 and at 3.7412 and 3.3383 for solution 2. The first and third agree with ours to 3×10⁻⁵. For the second it walked new
+states closer to the end than any we had, and its value is 7×10⁻⁴ above ours. Trust its value there. It leaves the end
+of solution 3 open, for lack of states between D = 3.85 and 3.9.
 
 The complex rings above these mergers are in `ring_map_above.csv` and `ring_map_above_lower.csv` (second gauge, two
 cuts of the series). The cuts agree in the trace to 2×10⁻⁴, except 0.14 at D = 4.131 and 0.003 on the third pair of
@@ -200,7 +205,8 @@ These are not edited here.
 
 - [LIGHT_RAYS.md](LIGHT_RAYS.md), section 3a: the rings do go on to D = 3.1 and below (section 1 here).
 - [LIGHT_RAYS_HIGHER.md](LIGHT_RAYS_HIGHER.md): solution 3 at D = 3.55 has two rays, not a hole.
-- RING_END.md, section 5: the end of solution 3's last pair is a merger at D = 3.87042, of the same kind.
+- RING_END.md, section 5: on interpolated samples the last pair of solution 3 ends at D = 3.87042, in a merger like the
+  others.
 - [RING_WAVES.md](RING_WAVES.md), "D = 3.5 has no ring": no real ring. There is a complex one, and it gives the rates
   of the waves that grow there.
 
