@@ -24,6 +24,7 @@ conj(lam) comes from the symmetry R when its residual is below 1e-20; --mutate=m
 import hashlib
 import json
 import os
+import platform
 import sys
 import time
 from fractions import Fraction
@@ -38,8 +39,8 @@ import multidouble as md
 from flint import acb, acb_poly, arb, ctx
 
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
-BLOCK = 3800
 FAST = kw.get("product", "fast") == "fast"
+BLOCK = 512 if FAST and platform.machine() in ("x86_64", "AMD64") else 3800   # a larger one leaves an x86 core's cache
 if kw.get("product", "fast") not in ("fast", "exact"):
     raise SystemExit("--product is fast or exact")
 
