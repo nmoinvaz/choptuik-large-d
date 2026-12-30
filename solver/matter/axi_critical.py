@@ -1,22 +1,28 @@
 """Echo period and mass exponent of round critical collapse at D = 4 from runs of solver/matter/axi_collapse (#1335).
 
     python3 axi_critical.py points BIN BISECT.csv POINTS.csv [--count K] [--procs P] -- run options of axi_collapse
-    python3 axi_critical.py fit BISECT.csv POINTS.csv FIT.csv [--check] [--mutate=zeros|pstar]
+    python3 axi_critical.py ends BIN BISECT.csv EXTREMA.csv -- run options of axi_collapse
+    python3 axi_critical.py fit BISECT.csv POINTS.csv EXTREMA.csv FIT.csv [--check] [--mutate=extrema|pstar]
 
 `points` runs amplitudes spaced evenly in ln(p* - p) below the threshold that BISECT.csv brackets (axi_bisect.py).
-`fit` reads the echo period from the spacing of the zeros of the central field, Delta = 2 ln(d_k / d_k+1), and the
-exponent from -ln max|d psi/dr at the center| = A + gamma ln(p* - p) + a sine of period Delta / (2 gamma), which is
-half the logarithm of the largest central curvature.  It exits 1 with a FAIL line unless Delta is within 1 % of
-3.445452402 over two echoes and gamma within 0.01 of 0.374.  --mutate=zeros drops every other zero and
---mutate=pstar moves p* by 1e-5 of itself; both must fail.
+`ends` repeats the two runs that bracket it, keeping every step, and lists the maxima and minima of the central
+field.  `fit` reads the echo period from the spacing of those extrema, Delta = 2 ln(d_k / d_k+1), and the exponent
+from -ln max|d psi/dr at the center| = A + gamma ln(p* - p) + a sine of period Delta / (2 gamma), which is half the
+logarithm of the largest central curvature.  Extrema are used and not zeros because the massless field may carry a
+constant, which the data fix and which moves successive zeros alternately one way and the other; `center_offset`
+is that constant.  `fit` exits 1 with a FAIL line unless Delta is within 1 % of 3.445452402 over two echoes and
+gamma within 0.01 of 0.374.  --mutate=extrema drops every other extremum and --mutate=pstar moves p* by 1e-5 of
+itself; both must fail.
 
-Tables kept in the repository: solver/matter/data/axi_round_bisect.csv, solver/matter/data/axi_round_points.csv and
-solver/matter/data/axi_round_fit.csv.
+Tables kept in the repository: solver/matter/data/axi_round_bisect.csv, solver/matter/data/axi_round_points.csv,
+solver/matter/data/axi_round_extrema.csv and solver/matter/data/axi_round_fit.csv.
 """
 import csv
 import math
 import os
+import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -56,8 +62,37 @@ def points(argv, opts):
     return 0
 
 
+def extrema(path):
+    """Maxima and minima of the central field in a history file: where its slope changes sign, |psi| > 0.05."""
+    d = np.loadtxt(path, delimiter=",", skiprows=1, usecols=(0, 4))
+    u, psi = d[:, 0], d[:, 1]
+    mid = 0.5 * (u[1:] + u[:-1])
+    slope = np.diff(psi) / np.diff(u)
+    found = []
+    for i in range(1, len(slope)):
+        if (slope[i] > 0) != (slope[i - 1] > 0) and abs(psi[i]) > 0.05:
+            at = mid[i - 1] - slope[i - 1] * (mid[i] - mid[i - 1]) / (slope[i] - slope[i - 1])
+            found.append((float(at), float(psi[i])))
+    return found
+
+
+def ends(argv, opts):
+    binary, bisect, out = argv[:3]
+    with tempfile.TemporaryDirectory() as tmp, open(out, "w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(["side", "p", "k", "u", "psi0"])
+        for side, p in zip(("below", "above"), threshold(rows_of(bisect))):
+            history = os.path.join(tmp, side + ".csv")
+            subprocess.run([binary, "run", "--p", repr(p), "--every", "1", "--history", history, *opts],
+                           capture_output=True, check=True)
+            found = extrema(history)
+            w.writerows([side, repr(p), k + 1, f"{u:.12f}", f"{v:.9f}"] for k, (u, v) in enumerate(found))
+            print(f"{side}: {len(found)} extrema")
+    return 0
+
+
 def fit(argv, mutate):
-    bisect, pts, out = argv[:3]
+    bisect, pts, extreme, out = argv[:4]
     b = rows_of(bisect)
     lo, hi = threshold(b)
     pstar = 0.5 * (lo + hi)
@@ -75,30 +110,35 @@ def fit(argv, mutate):
 
     note("pstar", pstar, 0.5 * (hi - lo))
 
-    # zeros shared by the closest run on each side: beyond them the two part and the solution is not critical
-    ends = {float(r["p"]): [float(z) for z in r["zeros"].split()] for r in b}
-    za, zb = ends[lo], ends[hi]
-    zeros = []
-    for k, (x, y) in enumerate(zip(za, zb)):
-        gap = x - (za[k - 1] if k else 0.0)
-        if abs(x - y) > 0.01 * gap:
+    # extrema shared by the closest run on each side: beyond them the two part and the solution is not critical
+    side = {name: [(float(r["u"]), float(r["psi0"])) for r in rows_of(extreme) if r["side"] == name]
+            for name in ("below", "above")}
+    shared = []
+    for k, (x, y) in enumerate(zip(side["below"], side["above"])):
+        gap = x[0] - (side["below"][k - 1][0] if k else 0.0)
+        if abs(x[0] - y[0]) > 0.01 * gap:
             break
-        zeros.append(0.5 * (x + y))
-    if mutate == "zeros":
-        zeros = zeros[::2]
-    d = np.diff(zeros)
+        shared.append((0.5 * (x[0] + y[0]), 0.5 * (x[1] + y[1])))
+    if mutate == "extrema":
+        shared = shared[::2]
+    u = [e[0] for e in shared]
+    d = np.diff(u)
     deltas = 2 * np.log(d[:-1] / d[1:])
-    for k, z in enumerate(zeros):
-        note(f"zero_{k + 1}", z)
+    for k, (at, value) in enumerate(shared):
+        note(f"extremum_{k + 1}", at)
+        note(f"psi_at_extremum_{k + 1}", value)
     for k, v in enumerate(deltas):
-        note(f"delta_from_zeros_{k + 1}", v)
+        note(f"delta_from_extrema_{k + 1}", v)
     q = d[-1] / d[-2] if len(d) > 1 else float("nan")
-    note("ustar", zeros[-1] + d[-1] * q / (1 - q) if len(d) > 1 else float("nan"))
+    note("ustar", u[-1] + d[-1] * q / (1 - q) if len(d) > 1 else float("nan"))
+    if len(shared) > 5:
+        means = [0.5 * (a[1] + b[1]) for a, b in zip(shared[-4:], shared[-3:])]
+        note("center_offset", float(np.mean(means)), 0.5 * (max(means) - min(means)))
     good = [bool(abs(v / DELTA - 1) < 0.01) for v in deltas]
     # two echoes: four half periods in a row, that is three consecutive values of Delta
     run_of = max((len(s) for s in "".join("y" if g else " " for g in good).split()), default=0)
     check("echo period over two echoes", run_of >= 3,
-          f"{len(zeros)} zeros, Delta from successive spacings " + " ".join(f"{v:.4f}" for v in deltas))
+          f"{len(shared)} extrema, Delta from successive spacings " + " ".join(f"{v:.4f}" for v in deltas))
 
     data = [(math.log(pstar - float(r["p"])), -math.log(float(r["tmax"]))) for r in rows_of(pts)
             if r["verdict"] == "dispersed" and float(r["p"]) < pstar]
@@ -149,11 +189,11 @@ def fit(argv, mutate):
 
 def main():
     mutate = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
-    assert mutate in ("", "zeros", "pstar"), mutate
+    assert mutate in ("", "extrema", "pstar"), mutate
     argv = [a for a in sys.argv[2:] if not a.startswith("--mutate=")]
-    if sys.argv[1] == "points":
+    if sys.argv[1] in ("points", "ends"):
         cut = argv.index("--")
-        return points(argv[:cut], argv[cut + 1:])
+        return {"points": points, "ends": ends}[sys.argv[1]](argv[:cut], argv[cut + 1:])
     if sys.argv[1] == "fit":
         return fit(argv, mutate)
     sys.exit(__doc__)
