@@ -289,3 +289,4 @@ import DSS.ModeShiftBg
 import DSS.ModeShiftBg2
 import DSS.ModeShiftBg3
 import DSS.ModeShiftBg4
+import DSS.ModeShiftConvMaj
