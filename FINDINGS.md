@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-69 discovery · 827 result · 118 negative · 130 correction · 8 retraction · 70 superseded
+69 discovery · 828 result · 119 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -82,6 +82,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1306"></a>F1306 | 2026-12-30 | Why the first forecast of how long light stays above the ring's end was 31 % short: it gave the ray the whole push at once. In its first half echo the ray moves 0.35 of it, and the rings below the end alone give 0.34. A forecast stored before any ray was run then hit all five counts (D 3.4685 to 3.75, solutions 1 and 2) to 0.01 %. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1304"></a>F1304 | 2026-12-30 | All six pairs of light rings of solutions 1 to 3 end alike: the two rings meet at trace 2 (solution 1 at D 3.4627, solution 2 at 3.3383 and 3.7405, solution 3 at 3.2537, 3.5052 and 3.8704, from samples interpolated in D) and go on at complex radius. Just above D = 3, solutions 2 and 3 each have one more pair. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1303"></a>F1303 | 2026-12-30 | Center and cone have three free periodic functions and one number, the echo length; matching p, m and c on a middle circle and fixing the phase gives as many conditions, so isolated solutions are expected. Existence and invertibility are not shown: for solution 1 at D = 4 the smallest singular value falls from 4.8e-3 to 9.5e-4 over 3 to 15 harmonics. | numerical evidence | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1302"></a>F1302 | 2026-12-30 | At the light cone x = 1 one periodic function fixes every coefficient of the series in 1 − x of p, m, a and c. The series converges when c_x stays below 1 on the cone and no order is resonant, (k + 1)(1 − mean c_x) = n/2. For solution 1 at D = 4 the mean is 0.386, no order is resonant, and the series agrees with the stored state to 2.4e-11 at x = 0.9. | proved | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
@@ -914,6 +915,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1307"></a>F1307 | 2026-12-30 | At infinite D the echo's average does not give the pull between echo and growth: with only the average of the background kept, R is 0.24 to 0.32 for solutions 2 to 10, where the solved value is 0.94 to 0.97. Twelve harmonics are needed to come within 0.01. This cut is not the averaged equation of MODE_TONES.md. | negative result | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1301"></a>F1301 | 2026-12-30 | The merger's quadratic map misses its 15 % bar for how long a ray stays above the end of solution 1's rings (+31 % at D 3.475, +32 % at 3.5); its flow is within 5 %. The ends of growth of test waves (8 to 128 lobes) follow from the two rings within 14 % of their distance from the end, but the sign of the miss depends on the degree of the merger's fit, and the rates miss at 32 lobes and fewer. | negative result | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1294"></a>F1294 | 2026-12-29 | No rule for the echo left at the inner horizon met limits set beforehand. Its first-harmonic part falls as exp(-pi omega) like the free wave, with a size of about 0.70 of the cone's wave that is measured, not derived, and stops falling near omega 2.9. The rest comes mostly from the cone's third harmonic (three cases). A second rule, fitted after the first failed, met three of the four limits. | negative result | low D | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1288"></a>F1288 | 2026-12-29 | Waves on solution 1 near D = 3.5 grow with no light ring there (l = 2 stops at D 3.551, the rings end by D 3.475). No cause can be read from the energy balance: feed and loss, and the moments of gain in the echo, change with the energy's weight; three weights agree at 50 of 96 moments. The echo weakens the growth: two consistent averaged backgrounds grow faster by 0.05 to 0.7. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
