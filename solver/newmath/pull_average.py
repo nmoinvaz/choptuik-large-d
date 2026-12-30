@@ -16,7 +16,11 @@ Inputs that come from the solved state: omega, omega1 (the background's), the st
         The terms' sum must equal `harmonics` at the same H (1e-6 of Im a1 at the cut, else exit 1); --mutate=maskres cuts the background's own residual too, which must break the sum.
     pull_average.py check STATE [--J= --M=]                the H = all row against pull_strength_terms.csv at the same block (bar 2e-5 relative in Im a1), and H = 2 L (every harmonic kept) against H = all
                                                            (bar 1e-9, same start shift); exit 1 when one fails (--mutate=x1 must fail the first)
+    pull_average.py roots STATE --H=0 --shifts="RE,IM;RE,IM" [--n=8 --reach=0.5 --J= --M= --csv=FILE]
+        the cut pencil at t = 0 (no continuation): the n roots nearest each shift by shift-and-invert Arnoldi, and for those within reach of the shift their L, residual, Im a1 and R;
+        each row names its shift.  Tests whether the continued root of `harmonics` is the root of the cut pencil that belongs to the first pair.
     pull_average.py collect CSV...                         pull_average_harmonics.csv from the CSVs of `harmonics` (--csv)
+    pull_average.py collect_terms CSV...                   pull_average_terms.csv from the CSVs of `terms` (--csv)
     pull_average.py closed [--mutate=dot2]                 writes pull_average_closed.csv (not with --mutate): Im L of the first tone with growth >= 1.9 above the front tone of the closed curve alone
                                                            (mode_tones_lead_K.csv) against the solved Im L0 (pull_strength.csv) and the tone averaged from the solved state
                                                            (mode_tones_table.csv); --mutate=dot2 takes the second tone, which must change every Im L by about 1
@@ -174,6 +178,57 @@ def harmonics():
     return rows
 
 
+def near_roots(A, sigma, n):
+    """the n roots L of (A + L) v = 0 nearest sigma, by shift-and-invert Arnoldi (one LU of A + sigma)"""
+    import scipy.sparse.linalg as sla
+    N = len(A)
+    Q = A.copy()
+    Q[np.diag_indices_from(Q)] += sigma
+    lu = D.sl.lu_factor(Q, check_finite=False, overwrite_a=True)
+    inv = sla.LinearOperator((N, N), matvec=lambda x: -D.sl.lu_solve(lu, x, check_finite=False), dtype=complex)
+    op = sla.LinearOperator((N, N), matvec=lambda x: -(A @ x), dtype=complex)
+    w = sla.eigs(op, k=n, sigma=sigma, OPinv=inv, which="LM", return_eigenvectors=False, v0=np.random.default_rng(1).standard_normal(N) + 0j, ncv=max(2 * n + 1, 20))
+    return sorted(w, key=lambda z: abs(z - sigma))
+
+
+def roots():
+    path = ARGS[1]
+    J, M = int(OPT.get("J", 60)), int(OPT.get("M", 17))
+    H = None if OPT.get("H", "0") == "all" else int(OPT.get("H", "0"))
+    n = int(OPT.get("n", 8))
+    reach = float(OPT.get("reach", 0.5))
+    t0 = time.time()
+    b = D.Back(path, J, M)
+    set_cut(None)
+    x1 = b.x1()
+    set_cut(H, 0.0)
+    A = b.A(0.0, b.x0)
+    dln = 2 * x1[-1] / b.omega
+    for sh in OPT["shifts"].split(";"):
+        g = complex(*[float(v) for v in sh.split(",")])
+        found = near_roots(A, g, n)
+        say(f"shift {g:.4f}: {n} nearest roots " + " ".join(f"{z.real:.4f}{z.imag:+.4f}i" for z in found) + f"  [{time.time() - t0:.0f} s]")
+        for z in found:
+            if abs(z - g) > reach:
+                continue
+            L, v, psi = D.eigen(A, z)
+            res = residual(A, L, v)
+            a = a1_of(b, v, psi, x1) if res < 1e-8 else complex("nan")
+            row = [b.sol, b.J, b.M, "all" if H is None else H, f"{g.real:.6f}", f"{g.imag:.6f}", f"{L.real:.9f}", f"{L.imag:.9f}", f"{a.imag:.6f}", f"{a.imag / (L.imag * dln):.5f}", f"{res:.1e}", b.sha]
+            say(",".join(str(c) for c in row) + f"  [{time.time() - t0:.0f} s]")
+            if "csv" in OPT:
+                new = not os.path.exists(OPT["csv"])
+                with open(OPT["csv"], "a", newline="") as h:
+                    w = csv.writer(h, lineterminator="\n")
+                    if new:
+                        w.writerow(RHEAD)
+                    w.writerow(row)
+    set_cut(None)
+
+
+RHEAD = ["solution", "J", "M", "H", "shift_re", "shift_im", "L0_re", "L0_im", "a1_im", "R", "eig_residual", "state_sha256_16"]
+
+
 def masked(f, H):
     """a copy of the series of Field f, cut at |h| <= H, and the toeplitz forms rebuilt"""
     w = np.where(np.abs(np.arange(-f.L, f.L + 1)) <= H, 1.0, 0.0)[None, :]
@@ -294,6 +349,19 @@ def collect():
     say(f"{len(rows)} rows")
 
 
+def collect_terms():
+    rows = []
+    for f in ARGS[1:]:
+        with open(f) as h:
+            rows += list(csv.DictReader(h))
+    rows.sort(key=lambda r: (int(r["solution"]), int(r["J"]), int(r["M"]), 10 ** 6 if r["H"] == "all" else int(r["H"])))
+    with open(os.path.join(HERE, "pull_average_terms.csv"), "w", newline="") as h:
+        w = csv.DictWriter(h, THEAD, lineterminator="\n")
+        w.writeheader()
+        w.writerows({k: r[k] for k in THEAD} for r in rows)
+    say(f"{len(rows)} rows")
+
+
 def closed():
     def rd(name):
         with open(os.path.join(HERE, name)) as h:
@@ -331,6 +399,10 @@ if __name__ == "__main__":
         sys.exit(1 if check() else 0)
     elif cmd == "collect":
         collect()
+    elif cmd == "roots":
+        roots()
+    elif cmd == "collect_terms":
+        collect_terms()
     elif cmd == "closed":
         closed()
     else:
