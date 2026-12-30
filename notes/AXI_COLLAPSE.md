@@ -4,8 +4,8 @@ The round echoing solution is linearly unstable against a two-lobed distortion b
 ([SCALAR_WAVES.md](SCALAR_WAVES.md), branch wip/i1335-scalarw). What a collapse tuned to the threshold does there
 needs a program without spherical symmetry. This note records that program and its tests.
 
-**State:** the equations are derived and checked, and the program passes its tests at D = 4 and D = 3.8. No collapse
-result is claimed yet.
+**State:** the equations are derived and checked, the program passes its tests at D = 4 and D = 3.8, and round data
+at D = 4 give the published echo period and mass exponent. No result out of round is claimed yet.
 
 The method follows Gundlach, Hilditch and Baumgarte (paper I[^p1]) and Gundlach, Baumgarte and Hilditch (paper II[^p2]):
 twist-free axisymmetry on outgoing null cones, a hierarchy of equations integrated along each ray, an angular basis of
@@ -107,6 +107,35 @@ field.
 
 The weight control rests on the split into degrees. The equations are solved pointwise in y, so another basis of the
 same polynomials gives the same field and the manufactured solution still converges.
+
+## 4. Round data at D = 4
+
+The data are ψ = p (g(t0 + 2r) − g(t0)) / (2r) with g(s) = s exp(−(1 − ε y²) s²) and t0 = −5, the family of paper II,
+here with ε = 0; 60 nodes per e-folding of the radius.
+[axi_bisect.py](../solver/matter/axi_bisect.py) bisects p between dispersal and black hole, and
+[axi_critical.py](../solver/matter/axi_critical.py) reads the critical exponents. Tables:
+[bisection](../solver/matter/data/axi_round_bisect.csv), [points](../solver/matter/data/axi_round_points.csv),
+[extrema](../solver/matter/data/axi_round_extrema.csv), [fit](../solver/matter/data/axi_round_fit.csv).
+
+| quantity | here | published |
+| --- | --- | --- |
+| threshold p* | 0.239831824097546 (bracket 5×10⁻¹⁶ wide) | 0.2402 (paper II) |
+| accumulation time u* | 5.6123 | 5.609 (paper II) |
+| echo period Δ, last four spacings of the central extrema | 3.4511, 3.4446, 3.4456, 3.4424 | 3.4454 |
+| mass exponent γ, from 40 runs below threshold | 0.3741 ± 0.0005 | 0.374 |
+| Δ from the period of the fine structure, 2γ × 4.626 | 3.461 | 3.4454 |
+
+The ± on γ is how far it moves when the nearest or the farthest quarter of the range is left out. The exponent is read
+from the largest central curvature, not from a mass: a run cannot pass the apparent horizon.
+
+The zeros of the central field give 3.48, 3.40, 3.49 instead: the field carries a constant of 0.006 that the data fix
+(a massless field may), which moves successive zeros alternately one way and the other. Maxima and minima are not
+moved by it.
+
+Controls, each exit 1 with a FAIL line: `axi_bisect.py --mutate=swap` (the ends of the bracket fail),
+`axi_critical.py fit --mutate=extrema` (every other extremum dropped) and `--mutate=pstar` (p* moved by 10⁻⁵ of
+itself). The digits of p* belong to one build: another build rounds differently and brackets a p* that differs far
+above 10⁻¹⁵.
 
 ## Limits
 
