@@ -475,7 +475,7 @@ Apart from the certified rate these answers are numerical evidence.
 ## Computations and checks
 <a id="how-this-work-was-done"></a>
 
-The code, the derivations, the proofs and the text in this repository were written by Claude (Anthropic), running as
+The code, the derivations, the proofs and the text in this repository were written by Claude, running as
 agents on Nathan Moinvaziri's machines. The commits up to 5 November 2026 are marked as co-authored. No human expert has
 reviewed the work. The results should be read with that in mind, and corrections are welcome.
 

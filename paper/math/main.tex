@@ -31,6 +31,13 @@
 \raggedbottom
 \renewcommand{\bibfont}{\footnotesize\raggedright\interlinepenalty=10000 }
 
+\makeatletter
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+\def\fnum@figure{\textbf{\figurename~\thefigure}}
+\def\fnum@table{\textbf{\tablename~\thetable}}
+\makeatother
+
 \begin{document}
 
 \title{The echoing critical solution in every dimension $D\ge\Dlow$}
@@ -420,16 +427,15 @@ small~\cite{CicortasKehle2026}.
 \section{Computations and checks}
 \label{sec:checks}
 
-Claude (Anthropic) wrote the programs, the proofs and this text, as a group of agents on the author's computers. The
-statements were then tested by programs and agents that had no part in writing them, as listed here. No human expert has
-reviewed the work.
+The code, the derivations, the proofs and this text were written by Claude, running as agents on the author's machines. The
+statements were then checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 
 \begin{itemize}
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
 \item \emph{One program only.} The mode count of Theorem~\ref{th:modes} rests on one program, and so do the harmonic
-systems with $27\le M\le133$, Theorem~\ref{th:second} for finite $D$ and Theorem~\ref{th:branch} for $\Dlow\le D<200$. In the last an agent derived again the far columns and
-the step from the nodes to the range, but took from the program $C$, $Q$ and the node values that need $V$
+systems with $27\le M\le133$, Theorem~\ref{th:second} for finite $D$ and Theorem~\ref{th:branch} for $\Dlow\le D<200$. In the last the far columns and
+the step from the nodes to the range were derived a second time, with $C$, $Q$ and the node values that need $V$ taken from the program
 (Appendix~\ref{app:boxes}). For the count of modes, \file{mode_box_review.py} in ordinary double
 precision finds the same numbers at nine values of $e$ from $0$ to $13/10^4$.
 \item \emph{Mutations.} The programs are also run on input broken on purpose, such as a shifted center or a dropped error

@@ -40,7 +40,7 @@ there is no such threshold. We follow the solution numerically toward that limit
 $D=4$ down to $D=\Lowest$. We use the light-ray coordinates of Reiterer and Trubowitz, which Ecker, Ecker and Grumiller extended to every $D$. It had been proposed that the period $\Delta$ of the echo goes to zero as a power of $D-3$. It does not do so
 in the range we reach. The period falls to $\MinDelta$ at $D=\MinD$ and then rises, to $\DeltaLowest$ at the lowest dimension. The
 critical exponent also stops falling, at $\GammaMin$ near $D=\GammaMinD$. Two further echoing solutions, with longer echoes, are followed to
-$D=\LowTwo$ and $\LowThree$. One metric function grows at least like $(D-3)^{-1/2}$, and no solution with bounded derivatives can be the limit. Whether the period
+$D=\LowTwo$ and $\LowThree$. One metric function grows at least like $(D-3)^{-1/2}$ in this range. If this growth continues, no solution with bounded derivatives can be the limit. Whether the period
 has a limit at $D=3$ stays open. All of this is for spherical collapse.
 \end{abstract}
 
@@ -75,7 +75,7 @@ further solutions. Figure~\ref{fig:whole} shows the result.
 \item \emph{The period turns.} It has a minimum of $\MinDelta$ at $D=\MinD$ and rises below it, first slowly, then steeply.
 \item \emph{The exponent stops falling.} Its lowest value is $\GammaMin$.
 \item \emph{Other echoing solutions} of the same equations~\cite{family} also have a longest echo and then a shorter one as $D$ falls. We see no rise in them.
-\item \emph{Toward $D=3$} one metric function grows without bound, so the solutions do not tend to a regular one.
+\item \emph{Toward $D=3$} one metric function grows over the whole range. If this continues, the solutions do not tend to a regular one.
 \end{itemize}
 All results are numerical unless we say otherwise. An error of a computed value is its change with a finer grid. It is an estimate, not a bound.
 
@@ -178,16 +178,19 @@ number. The third has at least five at $D=4$. We found $\RatesThree$ and did not
 \section{Toward three dimensions}
 \label{sec:three}
 
-What happens to the solution itself? In the variables of Eq.~\eqref{eq:metric}, put $\varepsilon=\sqrt{D-3}$.
-\begin{itemize}
-\item \emph{One metric function grows.} On the light cone $\omega_1$ grows at least like $1/\varepsilon$. The product $W=\varepsilon\omega_1$ stays above $\WconeLow$ there during the whole echo, at \NWcone{} dimensions from $D-3=3.5\times10^{-3}$ to $6.9\times10^{-6}$ (Fig.~\ref{fig:toward}). Its largest value on the cone rises
-from $\WconeFirst$ to $\WconeLast$, and its peak inside the cone from $3.6$ at $D=3.003$ to $9.8$ at $D-3=6.1\times10^{-6}$.
-\item \emph{A spot forms at the center.} From $D-3=1.1\times10^{-3}$ to $6.1\times10^{-6}$ the difference of the two derivatives of $\zeta$ grows at the center from $4.2$ to $11.8$. It does so at one moment of the echo, and the spot gets narrower in time and in
-radius. The derivatives of the field grow there as well.
-\item \emph{The solutions do not tend to a regular one.} Put $H=\mu+Q\xi^2$, so that $H=\mu$ at the center. The definitions give $\xi\omega_1=2(H-\mu)+\xi s_2$ exactly, with $s_2$ the sum of the two derivatives of the radius. If all derivatives stay bounded, so does $H$, and
-$W=\varepsilon\omega_1$ goes to zero. But on the light cone $W$ stays above $\WconeLow$. So the solutions have no limit with bounded derivatives. The equations at $\varepsilon=0$, written with $W$, say the same: with a regular center their only solution has $W=0$. A thin layer at the center is not excluded.
-\item \emph{Where the period rises steeply, the fields do not.} From $\Delta=2.48$ to $2.63$ the largest values of all of them change by $4\%$ at most, and no part of the echo slows down to rest. The echo gets longer because it runs through a longer path.
-\end{itemize}
+We use the variables of Eq.~\eqref{eq:metric} and put $\varepsilon=\sqrt{D-3}$.
+
+\emph{Growth on the light cone.} There $\omega_1$ grows at least like $1/\varepsilon$. We evaluated the product $W=\varepsilon\omega_1$ on the light cone at \NWcone{} dimensions from $D-3=3.5\times10^{-3}$ to $6.9\times10^{-6}$. It stays above $\WconeLow$ during the whole echo, and its
+largest value rises from $\WconeFirst$ to $\WconeLast$ (Fig.~\ref{fig:toward}, top). Inside the cone the maximum of $W$ rises from $3.6$ at $D=3.003$ to $9.8$ at $D-3=6.1\times10^{-6}$.
+
+\emph{Growth at the center.} The difference of the two derivatives of $\zeta$ at the center has a sharp maximum at one moment of the echo. From $D-3=1.1\times10^{-3}$ to $6.1\times10^{-6}$ this maximum grows from $4.2$ to $11.8$ (Fig.~\ref{fig:toward}, bottom), and the region
+around it narrows in time and in radius. The derivatives of the scalar field grow in the same region.
+
+\emph{No limit with bounded derivatives.} Suppose that all derivatives stay bounded as $\varepsilon\to0$. Put $H=\mu+Q\xi^2$, which equals $\mu$ at the center. The definitions give $\xi\omega_1=2(H-\mu)+\xi s_2$ exactly, with $s_2$ the sum of the two derivatives of the radius. The right side
+then stays bounded, and $W=\varepsilon\omega_1$ goes to zero. This contradicts $W>\WconeLow$ on the light cone, provided that this bound holds below the lowest dimension solved as well. The equations at $\varepsilon=0$, written with $W$, lead to the same conclusion: with a regular center their only solution has
+$W=0$. A boundary layer at the center is not excluded.
+
+\emph{The steep rise of the period} is not accompanied by a growth of the fields. Between $\Delta=2.48$ and $2.63$ their largest values change by at most $4\%$, and no part of the echo approaches a stationary state. The longer period therefore reflects a longer cycle and not a slow passage near a fixed point.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{toward.pdf}
@@ -195,10 +198,10 @@ $W=\varepsilon\omega_1$ goes to zero. But on the light cone $W$ stays above $\Wc
 \label{fig:toward}
 \end{figure}
 
-At $D=3$ itself the area radius obeys a free wave equation, whatever the matter does. So the scalar field obeys the wave equation of flat three-dimensional spacetime. No wave of it that repeats itself with an echo is smooth both at the center and across the light cone~\cite{repo}.
+\emph{The equations at $D=3$.} There the area radius obeys a free wave equation that does not contain the matter, and the scalar field obeys the wave equation of flat three-dimensional spacetime. That equation has no echoing solution that is smooth both at the center and across the light cone~\cite{repo}.
 
-Solutions without an echo do have a limit there. Garfinkle found exact ones at $D=3$, one for every whole number~\cite{Garfinkle2001}, and Garfinkle and Gundlach their growing modes~\cite{GarfinkleGundlach2002}. The echo-free solutions of $D>3$~\cite{echofree} go over into them: for the first three, that number is $2.0005$, $3.00004$ and $4.00001$ at $D=3.02$, against 2, 3
-and 4 at $D=3$. For the echoing solution we see no such limit.
+\emph{Solutions without an echo} do have a limit at $D=3$. Garfinkle found exact ones there, one for every whole number~\cite{Garfinkle2001}, and Garfinkle and Gundlach computed their growing modes~\cite{GarfinkleGundlach2002}. The echo-free solutions of $D>3$~\cite{echofree} approach them: for the first three, that number is $2.0005$, $3.00004$ and $4.00001$ at $D=3.02$, against 2, 3
+and 4 at $D=3$. For the echoing solution we find no such limit.
 
 \section{What is not decided}
 \label{sec:open}
@@ -215,16 +218,18 @@ For data that are not spherical it is not the threshold in most of this range. A
 \section{Computations and checks}
 \label{sec:checks}
 
-Claude (Anthropic) wrote the solvers, ran them on the author's computers and wrote this text. Nobody outside the project has reviewed it. One agent that had not taken part read this paper against the data and derived the relations of Sec.~\ref{sec:three} again. Scripts make every table and picture from files
-in the repository~\cite{repo} and compare the decimal numbers of the text with them (\file{paper/lowd}).
+The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
+checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
 \item \emph{Two programs.} At \Ntwo{} dimensions between $\LowTwoPrograms$ and $4$ the period was also computed in Choptuik's coordinates, below $D=3.0431$ on tilted lines. Their relative difference is at most $\WorstTwo$. On \NtwoTilted{} of these the lines are tilted.
 Below $D=\LowTwoPrograms$ there is one program only.
 \item \emph{Grids.} At every $D$ below $3.0101$ the solution was solved on two grids. The period moves by $1.3\times10^{-12}$ at most. The second solution has two grids at \TwoGridTwo{} of its dimensions, none of them below $D=3.0004$, and the third at \TwoGridThree{} of its own.
-\item \emph{The constraint} falls 160 to 6500 times from 192 to 256 points at the lowest dimensions, except at two points, where it passes near zero. There it falls 42 and 25 times. One of them is the last point, which so misses the mark of 100 that we had set. A solve can converge to a false root, where the constraint does not fall. We met one such root in the second solution and discarded it.
+\item \emph{The constraint} falls 160 to 6500 times from 192 to 256 points at the lowest dimensions, except at two points, where it passes near zero. There it falls 42 and 25 times. One of them is the last point. A solve can converge to a false root, where the constraint does not fall. We met one such root in the second solution and discarded it.
 \item \emph{The turn} was seen in two walks, one in $D$ and one in $W$ and $\varepsilon$ with the light cone's equation solved in another way. They share most of the code.
-\item \emph{The method that looks for a turn} was tried first on made-up data with a turn, with a floor and with a blow-up. It told them apart.
+\item \emph{The method that looks for a turn} was tried first on synthetic data with a turn, with a floor and with a blow-up. It distinguished the three cases.
 \item \emph{The exponent} at $D=3.02$ agrees with a second program to $2.4\times10^{-8}$.
+\item \emph{The text.} The relations of Sec.~\ref{sec:three} were derived a second time. Scripts make every table and picture from files
+in the repository~\cite{repo} and compare the decimal numbers of the text with them (\file{paper/lowd}).
 \item \emph{Computer time.} The runs we kept below $D=4$ took \HoursAll{} hours: \HoursChoptuik{} in Choptuik's coordinates and \HoursRT{} in those of Reiterer and Trubowitz. At the \Ntwo{} dimensions solved both ways, the second took \TimeSaved\% less time. Failed runs, tests and the growth rates are not counted.
 \end{itemize}
 

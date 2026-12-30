@@ -443,17 +443,16 @@ is larger with $g_7$ than without it.
 
 \section{Computations and checks}
 
-Claude (Anthropic), run by the author as several separate agents, found and wrote the proofs, the programs and this text.
-The checks below were made by agents too, and no expert outside the project has read the proofs.
+The code, the derivations, the proofs and this text were written by Claude, running as agents on the author's machines. The
+statements were then checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
 \item \emph{Identities.} Computer algebra~\cite{SymPy} confirms Proposition~\ref{prop:planar}, \eqref{eq:recursion}, the
  equations in $\omega$ and the scaled equation of Appendix~\ref{app:tip} (\repo{no_echo_proof.py},
  \repo{no_echo_large_D.py}, \repo{no_echo_tip.py}).
-\item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} An agent that had not seen the work computed the members its
- own way and read every step (\repo{no_echo_large_D_review.py}).
-\item \emph{Theorem~\ref{thm:expansion}.} An agent that had not seen the work read the proof at $D=\infty$ and found no wrong
- step. Its own program (\repo{no_echo_formula_review.py}) finds the angle of the formula to $3\times10^{-16}$ at $r=16$. Another agent read the
- proof for every $q$, except Theorem~\ref{thm:large}, Lemma~\ref{lem:imag} and the case $q=1$, and found none either. Its program
+\item \emph{Theorems~\ref{thm:large} and~\ref{thm:real}(a).} The members were computed a
+ second way and every step was read, without sight of the first work (\repo{no_echo_large_D_review.py}).
+\item \emph{Theorem~\ref{thm:expansion}.} The proof was read twice, at $D=\infty$ and for every $q$. The second reading left out Theorem~\ref{thm:large}, Lemma~\ref{lem:imag} and the case
+ $q=1$. Neither found a wrong step. A second program (\repo{no_echo_formula_review.py}) finds the angle of the formula to $3\times10^{-16}$ at $r=16$. A third
  (\repo{no_echo_formula_D_review.py}) checks the first orders of Lemma~\ref{lem:exponent} in exact fractions and finds $g_1$ to nine
  digits at three values of $q$. The remainder of Lemma~\ref{lem:inner} at $D=\infty$ and $R_K$ in Appendix~\ref{app:expansion} were only outlined when
  read and are written out since. The numbers of Section~\ref{sec:expansion} are from \repo{no_echo_phase_D.py}.
@@ -461,11 +460,10 @@ The checks below were made by agents too, and no expert outside the project has 
  standard axioms (\repo{theorem1} in \repo{lean/DSS/MainEchoFree.lean} of Ref.~\cite{repo}). There
  $C^\infty$ at the light cone replaces analytic. Lean starts from four equations for the metric and the scalar as functions of $t$ and $r$. That these are the components of
  \eqref{eq:einstein} is checked by computer algebra, not in Lean.
-\item \emph{Theorem~\ref{thm:whole} for $D\ge7$ and Theorem~\ref{thm:real}(b).} Two more agents, one for each, read the proofs.
- A third wrote a second program for Proposition~\ref{prop:real}. It found two steps left unproved by the
- first. Both were repaired, and both programs pass all 64 pieces.
+\item \emph{Theorem~\ref{thm:whole} for $D\ge7$ and Theorem~\ref{thm:real}(b).} Both proofs were read again.
+ A second program for Proposition~\ref{prop:real} showed two steps that the first had left unproved. Both were repaired, and both programs pass all 64 pieces.
  The two parts of Table~\ref{tab:cover} agree at $D=998$ to $1002$.
-\item \emph{A second pair of programs.} Another agent derived the formulas again and wrote its own programs
+\item \emph{A second pair of programs.} The formulas were derived a second time and put into programs of their own
  (\repo{paper_review_balls.py}, \repo{paper_review_tip.py}). They prove Proposition~\ref{prop:balls} for all 996 values of
  $n$ and the bounds of Proposition~\ref{prop:tip} again, with other steps and constants. Both pairs use the same ball
  arithmetic. Propositions~\ref{prop:between} and~\ref{prop:late} and Lemma~\ref{lem:stokes}, which turn the sign into the
