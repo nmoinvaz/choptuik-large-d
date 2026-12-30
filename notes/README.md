@@ -216,5 +216,6 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [TURNOVER.md](TURNOVER.md) | Why each solution leaves the common curve near D = 3, and how steep a curve can get (#1326) |
 | [VECTOR_WAVES.md](VECTOR_WAVES.md) | Do gravity's own waves grow on solution 1 near D = 3.2 to 3.8? (#1335) |
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |
+| [WHICH_SOLUTION.md](WHICH_SOLUTION.md) | Which echoing solution does a collapse end on when only its strength is tuned? |
 | [WINDING_MODES.md](WINDING_MODES.md) | Echoing solutions whose scalar also grows per echo: the equations and the branch test (#1333) |
 | [YANG_MILLS_AI.md](YANG_MILLS_AI.md) | Yang–Mills results made with AI, 2024–2026, and what they mean for this project |
