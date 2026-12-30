@@ -5,9 +5,9 @@
                                                              ring_map_complex.csv, ring_map_beyond.csv, ring_map_above.csv, ring_map_above_lower.csv, ring_map_low.csv,
                                                              ring_map_merge.csv, ring_map_growth.csv and light_rays_rings.csv
     plot_ring_map.py --check [--out=ring_map.svg]             reads the SVG back: it holds one dot for every point of the CSVs and no other; exit 1 when not
-                                                             (--mutate=drop leaves one dot out of the drawing, and the check must exit 1)
+                                                             (--mutate=drop checks a drawing with one dot left out, and must exit 1)
 """
-import csv
+import contextlib, csv, io, tempfile
 import os
 import re
 import sys
@@ -208,6 +208,11 @@ def draw():
 
 
 def check():
+    global OUT
+    if KW.get("mutate") == "drop":          # the mutated drawing is what gets checked
+        OUT = os.path.join(tempfile.mkdtemp(), "ring_map.svg")
+        with contextlib.redirect_stdout(io.StringIO()):
+            draw()
     with open(OUT) as f:
         have = sorted(re.findall(r"<title>(.*?)</title>", f.read()))
     want = sorted(esc(title(*p)) for p in panels())

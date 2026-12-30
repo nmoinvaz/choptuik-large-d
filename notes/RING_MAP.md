@@ -234,7 +234,8 @@ python3 solver/newmath/plot_ring_map.py --check
 
 The other commands are in the docstring of `ring_map.py`. They refuse to overwrite a table that exists. `complex`,
 `above` and `lower` read states of the second gauge: give them `--rt=` the folder `I1335-hidring-macm3/states/rt` of
-choptuik-large-d-raw2. `low` also reads one sample state at D = 3.1: give it `--extra=` the folder `states/in` beside it.
+choptuik-large-d-raw2. `low` also reads one sample state at D = 3.1: give it `--extra=` the folder `states/in`
+beside it.
 
 **Not done.** Real rings nearer D = 3 than 3.04375. The lower end of the extra pair of solution 2. Complex rings past
 the last D in the table of section 5. Why the real rings end where they do (RING_END.md looks at that). A proof of any
