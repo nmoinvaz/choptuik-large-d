@@ -50,11 +50,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-A scalar field with gravity can collapse to a singularity in a continuously self-similar way: the solution looks the same on every scale. In spherical symmetry such solutions form a one-parameter family, regular at the center, and at the past light cone of the singularity
-almost every known member is only finitely differentiable. We prove that infinitely many
-members are analytic there, in every spacetime dimension above three, integer or not. They accumulate at one end,
-and in high dimensions there is exactly one for each large integer, at a place given by a simple rule. We expand it to every order, with computed coefficients, when the integer grows no faster than the dimension, without an explicit error bound. Up to six
-dimensions the proof that there are infinitely many is by hand, and above six it is computer-assisted. Numerically the first member after a flat cosmology has one growing spherical mode, and each further one has one more. We do not study the future of the singularity.
+A scalar field with gravity can collapse to a singularity in a continuously self-similar way: the solution looks the same on every scale. In spherical symmetry such solutions form a one-parameter family, regular at the center, and at the past light cone almost every known member is only finitely differentiable. We prove that infinitely many members are analytic there, in every spacetime dimension above three, integer or not. Up to six dimensions the proof is by hand, above six it is computer-assisted. In high dimensions there is exactly one such member for each large integer, at a place given by a simple rule. We expand the rule to every order, with computed coefficients but no explicit error bound, when the integer grows no faster than the dimension. Numerically the first member after a flat cosmology has one growing spherical mode, and each further one has one more.
 \end{abstract}
 
 \maketitle
@@ -185,7 +181,10 @@ $\psi=\frac N{N-1}w+\dots$ plus a multiple of $w^N$. This is Eq.~\eqref{eq:expon
 
 \section{Outline of the proofs}\label{sec:why}
 
+For $N$ between two integers, a smooth member is a zero of the coefficient $C$ of Eq.~\eqref{eq:exponent}. For Theorem~\ref{thm:whole} we show that $C$ changes its sign there when the integers are large. For Theorem~\ref{thm:large} we follow the angle between two solutions in the complex plane.
+
 \subsection{Between two integers}
+
 Expand the analytic curve through the node, $\psi=\sum_ja_jw^j$ with $a_1=\frac N{N-1}$. Equation~\eqref{eq:planar} gives
 \begin{gather}\label{eq:recursion}
   2(N-j)\,a_j=R_j\qquad(j\ge2),\\

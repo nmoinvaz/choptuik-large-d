@@ -46,11 +46,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-At the threshold of black-hole formation a massless scalar field approaches a discretely self-similar solution, which repeats itself on ever
-smaller scales. We prove, with computer assistance, that such a solution exists in every spacetime dimension
-$D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinitely many dimensions, at a
-solution with echoing period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the
-shift of time, exactly one growing spherical mode that is smooth across the past light cone. Its rate tends to $2$, which corresponds to a critical exponent of one half. A second discretely self-similar solution exists in every dimension $D\ge\Dsec$. No condition is imposed on the period: in a neighborhood of the solution only one value lets the power series at the center converge. We do not treat nonspherical modes, the region far outside the light cone, or the approach of generic data to the solution.
+At the threshold of black-hole formation a massless scalar field approaches a discretely self-similar solution, which repeats itself on ever smaller scales. We prove, with computer assistance, that such a solution exists in every spacetime dimension $D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinite dimension, at a solution with echoing period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the shift of time, exactly one growing spherical mode that is smooth across the past light cone. Its rate tends to $2$, which corresponds to a critical exponent of one half. A second discretely self-similar solution exists in every dimension $D\ge\Dsec$. Near the solution only one period lets the power series at the center converge. We do not treat nonspherical modes, the region far outside the light cone, or the approach of generic data to the solution.
 \end{abstract}
 
 \maketitle
@@ -306,7 +302,7 @@ One of them is $\lambda=2$, and numerically the other two are $\lambda=2.207\pm1
 \section{What selects the period}
 \label{sec:selects}
 
-No condition in the theorems contains the period explicitly. This section shows that the expansion in $1/n$ leaves it free and that convergence at the center restricts it.
+No condition in the theorems contains the period explicitly. The expansion in $1/n$ leaves it free, and convergence at the center restricts it.
 
 \begin{proposition}
 \label{prop:formal}
@@ -475,7 +471,7 @@ four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times
 the bounds that make Eq.~\eqref{eq:Efix} a contraction, and that $V$ is the identity plus an operator of finite rank. They also include
 the stored frequencies of the centers, that their coefficients are real, and their distances at the four joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
 \item \emph{Numbers in the text.} \file{paper/math/check_paper.py} compares every printed number of three or more
-digits with the stored output or, for the runs at $D=\infty$ and Theorem~\ref{th:trunc}, with the note that records it.
+digits with the stored output or, for the runs at $D=\infty$ and Theorem~\ref{th:trunc}, with a note.
 \end{itemize}
 
 \appendix
