@@ -4,7 +4,7 @@
 R = (d ln Im L / de) / (d ln omega^2 / de) = Im a1 / (Im L0 * 2 omega1 / omega) of the first pair of solution k at D = infinity (notes/PULL_STRENGTH.md), e = 1/(D - 2).
 The operator is dot_slope.py's (mode_finite.py's pencil on the state's own series), with every background series (Y, Z, E, c, uE, W, B, G) multiplied by 1 for the harmonics |h| <= H and
 by 0 above.  The cut is applied in A(e, x0 + e x1) at each e, with the solved x1 = dx/de, so the cut operator's e-derivative is a1 = -psi^H d/de A_H(e, x0 + e x1) v / psi^H v.  The root
-of the cut pencil is continued from the solved one by lowering the weight t of the cut harmonics from 1 to 0 (secant predictor, step halved when the root is more than 0.02 from the prediction or the residual is above 1e-8).
+of the cut pencil is continued from the solved one by lowering the weight t of the cut harmonics from 1 to 0 (secant predictor, step halved when the root is more than TOL (0.04) from the prediction or the residual is above 1e-8).
 Inputs that come from the solved state: omega, omega1 (the background's), the start root of the continuation, and x1.  float64 only.
 
     pull_average.py harmonics STATE [--J= --M= --H=all,12,8,4,2,0 --guess=RE,IM --csv=FILE --mutate=x1|cutx1]
@@ -39,7 +39,7 @@ MUT = OPT.get("mutate", "")
 D.MUT = ""
 say = D.say
 DT_MIN = 1 / 2048
-TOL = 0.02
+TOL = float(OPT.get("tol", 0.04))
 CUT = {"H": None, "t": 0.0}
 _series = F.State.series
 
