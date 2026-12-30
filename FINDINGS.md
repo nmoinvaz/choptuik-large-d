@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-68 discovery · 819 result · 117 negative · 130 correction · 8 retraction · 70 superseded
+68 discovery · 820 result · 117 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -81,6 +81,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1296"></a>F1296 | 2026-12-30 | Test waves on solution 1 stop growing at D 3.551 (2 lobes), 3.521 (8), 3.504 (16), 3.491 (32), 3.482 (64) and 3.476 (128): as far as 128 lobes can tell, the end tends to D 3.4625, where the two light rings merge. Gravity's vector type stops at D 3.478 to 3.524 for 2 to 16 lobes. A second program repeats the rates to 0.0011 and a third the ends at 8 and 16 lobes to 0.0001. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1295"></a>F1295 | 2026-12-29 | The last light rings end at D 3.73 to 3.83 for solution 2 and 3.85 to 3.90 for solution 3; solution 4 has none from D 5 to 16 and solution 6 none at D 7.4. So the ends do not follow k/(D - 2), and the forecast that they do was wrong. Twelve rays on solution 2's ring at D 3.731 stay for 40 half echoes and are gone after 1.4 at D 3.931. No solution holds light at D 4, 5 or 6. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1292"></a>F1292 | 2026-12-29 | Proved by hand and in Lean, for formal series in s at finite D > 3: two functions of time at s = 0 fix an echoing solution, exactly one series solves the wave, metric and shift equations from them, it keeps the echo's symmetry, and the momentum constraint follows. An example with matter at D = 4 satisfies the theorem on the modes. Convergence and regularity at the center are not shown. | proved | Lean | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1291"></a>F1291 | 2026-12-29 | Gravity's own waves of vector type grow on solution 1 below D 3.52: l = 2 to 24 at D 3.2 to 3.4, l = 3 to 16 at 3.5, none at 3.55 and above. A test field's growth ends at 3.55. The l = 2 wave stops at D 3.48. At D 4 the l = 2, 3 decay rates agree with Martin-Garcia and Gundlach's table to 0.035 per echo. No whole D lies between 3 and 4. The scalar type is not computed there. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
