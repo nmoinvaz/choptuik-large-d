@@ -52,7 +52,10 @@ class Fixed(nn.Maker):
 
 
 def maker(spec):
-    return Fixed(spec) if spec.startswith("FIXED:") else nn.Maker(spec)
+    """the base cones are read from NULL_BASE_DIR (default near_null.STORE) with NULL_BASE_K nodes (default 4000)"""
+    nn.STORE = os.environ.get("NULL_BASE_DIR", nn.STORE)
+    K = int(os.environ.get("NULL_BASE_K", "4000"))
+    return Fixed(spec, K) if spec.startswith("FIXED:") else nn.Maker(spec, K)
 
 
 def swing_peaks(u, phir0, omg, ended_bh, mutate=None):
