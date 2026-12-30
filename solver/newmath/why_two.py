@@ -535,11 +535,17 @@ UP_ONE = (1.0, 1.004, 1.008, 1.012, 1.016, 1.02, 1.025, 1.03, 1.035, 1.038, 1.03
 def five_job(job):
     k, dirs, J = job
     bg = Bg(state_path(5.0, dirs))
+    if k > len(ONE_D5):                                       # does the rate at l = 1 move with the gauge number?
+        n = k - len(ONE_D5) - 1
+        pts, why = follow(bg, "g", GAUGES[:3], ONE_D5[n], lambda g: dict(l=1, J=J, gauge=g), note=f"D 5 gauge {n}")
+        assert why == "done", why
+        return [[f"gauge_{n}", "1.0000000", f"{g:.2f}", f"{v.real:.8f}", f"{v.imag:.8f}", f"{r:.1e}", J]
+                for g, v, r, _ in pts]
     if k < len(ONE_D5):
         pts, why = follow(bg, "l", list(UP_ONE), ONE_D5[k], lambda l: dict(l=l, J=J), max_miss=0.02, min_step=1e-4,
                           note=f"D 5 from {ONE_D5[k]:.3f}")
         say(f"D 5 from {ONE_D5[k]:.3f}: {why}")
-        return [[f"from_one_{k}", f"{t:.7f}", f"{v.real:.8f}", f"{v.imag:.8f}", f"{r:.1e}", J] for t, v, r, _ in pts]
+        return [[f"from_one_{k}", f"{t:.7f}", "0.00", f"{v.real:.8f}", f"{v.imag:.8f}", f"{r:.1e}", J] for t, v, r, _ in pts]
     # the upper real root's zero, by the secant in l from the two rows of why_two_branches.csv about it
     rows = [r for r in table("why_two_branches.csv") if float(r[0]) == 5 and r[1] == "upper"]
     pts = sorted((float(r[4]), complex(float(r[2]), float(r[3]))) for r in rows if 1.57 < float(r[4]) < 1.582)
@@ -555,12 +561,12 @@ def five_job(job):
         if abs(v.real) < 1e-6:
             break
     assert abs(v.real) < 1e-4, ("no zero", l, v)
-    return [["zero_upper", f"{l:.7f}", f"{v.real:.8f}", f"{v.imag:.8f}", f"{ratio:.1e}", J]]
+    return [["zero_upper", f"{l:.7f}", "0.00", f"{v.real:.8f}", f"{v.imag:.8f}", f"{ratio:.1e}", J]]
 
 
 def five(dirs, procs, J):
-    out = pool(procs, five_job, [(k, dirs, J) for k in range(len(ONE_D5) + 1)])
-    write("why_two_five.csv", "kind,l,re,im,root_ratio,J", [r for rows in out for r in rows])
+    out = pool(procs, five_job, [(k, dirs, J) for k in range(len(ONE_D5) + 4)])
+    write("why_two_five.csv", "kind,l,g,re,im,root_ratio,J", [r for rows in out for r in rows])
 
 
 # ---------------------------------------------------------------- accuracy of the tracks
