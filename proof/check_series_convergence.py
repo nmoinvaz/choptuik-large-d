@@ -432,7 +432,7 @@ def draw(coeffs, radius, bound, path):
     svg = Svg(W)
     svg.text(16, 24, "Series in s at finite D: the root test, and the proved against the observed radius", size=15,
              fill=INK_SOFT, weight="bold")
-    svg.text(16, 42, "left: |phi_n|_1^(1/n) for phi_0 = cos tau, a_0 = 1; right: radius in X, observed (1/limit of the root) "
+    svg.text(16, 42, "left: |phi_n|_1^(1/n) for phi_0 = cos tau, a_0 = 1; right: radius in X, observed (1/root at n = 60) "
              "and proved (rho^2/K)", size=11)
     pw, ph, top = 470, 330, 90
     labs = [r["e"] for r in radius if r["case"] == "cos"]
