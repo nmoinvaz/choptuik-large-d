@@ -21,6 +21,8 @@
 //!
 //! LADDER_DRAFT=1 writes a draft once a taken step is below tol although |R| is not small enough, and exits 3. Its first line is
 //! "M J a draft". It is a start for a solve with more fraction words, not a solution.
+//!
+//! LADDER_ITERATE=1 also writes the iterate after each step to OUT.it, marked draft, so that a run that was stopped can go on from it.
 
 use ladder::ladder::{newton_step, top_of, values, Fault, Problem, Run, Step, Tables};
 use ladder::num::{Binary, Double, DoubleDouble, Fix, Num, OctoDouble};
@@ -196,6 +198,24 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
         return Some(2);
     }
 
+    let save = |path: &str,
+                mark: &str,
+                w: N::T,
+                y: &[Vec<N::T>],
+                z: &[Vec<N::T>]|
+     -> std::io::Result<()> {
+        let mut out = std::io::BufWriter::new(std::fs::File::create(path)?);
+        writeln!(out, "{m_} {j} {}{mark}", text::g17(a))?;
+        writeln!(out, "{}", N::text(w))?;
+        for k in 0..=j {
+            for &x in y[k].iter().chain(&z[k]) {
+                writeln!(out, "{}", N::text(x))?;
+            }
+        }
+        out.flush()
+    };
+    let iterate = env("LADDER_ITERATE") == "1";
+
     let o = if held { 2 } else { 0 };
     let m = n - o;
     // part p starts from harmonic p + o; part 1 of a free solve is driven by omega
@@ -348,6 +368,14 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
             );
             return None;
         }
+        if iterate {
+            let (to, new) = (format!("{}.it", args[1]), format!("{}.it.new", args[1]));
+            if let Err(e) =
+                save(&new, " draft", w, &y, &z).and_then(|()| std::fs::rename(&new, &to))
+            {
+                println!("cannot write {to}: {e}");
+            }
+        }
         // only a step that was taken counts: an estimate from the last two misses errors in rows of large gain
         if moved < tol && (!cheap || fault == Fault::Accept) {
             done = true;
@@ -370,19 +398,7 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
         println!("no convergence, nothing written");
         return Some(1);
     }
-    let written = (|| -> std::io::Result<()> {
-        let mut out = std::io::BufWriter::new(std::fs::File::create(&args[1])?);
-        let mark = if draft { " draft" } else { "" };
-        writeln!(out, "{m_} {j} {}{mark}", text::g17(a))?;
-        writeln!(out, "{}", N::text(w))?;
-        for k in 0..=j {
-            for &x in y[k].iter().chain(&z[k]) {
-                writeln!(out, "{}", N::text(x))?;
-            }
-        }
-        out.flush()
-    })();
-    if let Err(e) = written {
+    if let Err(e) = save(&args[1], if draft { " draft" } else { "" }, w, &y, &z) {
         println!("cannot write {}: {e}", args[1]);
         return Some(2);
     }

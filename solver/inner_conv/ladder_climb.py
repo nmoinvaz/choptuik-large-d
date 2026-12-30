@@ -226,9 +226,15 @@ def peak():
 
 
 def solve(src, dst, hold=0):
-    """the solver's lines go to DST.log as they come, so that a long solve can be read while it runs"""
+    """the solver's lines go to DST.log as they come, so that a long solve can be read while it runs.  With
+    LADDER_ITERATE=1 a solve that was stopped goes on from its last step, DST.part.it"""
     t = time.time()
-    with open(dst + ".log", "w") as log:
+    part, mode = dst + ".part", "w"
+    head = lambda p: [float(x) for x in open(p).readline().split()[:3]]
+    if os.environ.get("LADDER_ITERATE") == "1" and os.path.exists(part + ".it") and head(part + ".it") == head(src):
+        print(f"   goes on from {part}.it", flush=True)
+        src, mode = part + ".it", "a"
+    with open(dst + ".log", mode) as log:
         r = subprocess.run(
             [
                 "nice",
@@ -236,7 +242,7 @@ def solve(src, dst, hold=0):
                 "10",
                 EXE,
                 src,
-                dst + ".part",
+                part,
                 "0",
                 str(hold),
                 OPT.get("threads", "1"),
@@ -254,7 +260,9 @@ def solve(src, dst, hold=0):
         flush=True,
     )
     if r.returncode == 0:
-        os.replace(dst + ".part", dst)
+        os.replace(part, dst)
+        if os.path.exists(part + ".it"):
+            os.remove(part + ".it")
     return r.returncode == 0
 
 
