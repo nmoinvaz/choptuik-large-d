@@ -17,6 +17,10 @@ return map P, and the map keeps areas (det = 1).  Samples are the files of `ligh
                                                                           fractional number of half echoes to a return farther than delta from x0 (delta 0.05, 0.1, 0.2)
     ring_end.py margin IDENTITY.csv SUPPLY.csv [--Dend=D] [--mutate=shift]  the need Balpha[alpha S] of the two rings against the supply at each D, and where the supply meets the need of the merged ring
     ring_end.py derive                                                    sympy check of the identities of notes/RING_END.md
+
+Solution 2 (notes/RING_END.md 5): ring_end_rings_s2.csv is `table` of the `track` CSVs of its states at D 3.73125 to 3.75 (none at D 3.74525 and 3.75), ring_end_pairs_s2.csv is
+`fit ring_end_rings_s2.csv --out=ring_end_pairs_s2.csv`; ring_end_rings_s2low.csv holds the rows of its lower pair at D 3.33438 and 3.3375 from rings_all.csv of the raw folder
+I1335-ringsup-dh610 (solution 2, the traces below 10), fitted the same way.
 """
 import csv
 import os

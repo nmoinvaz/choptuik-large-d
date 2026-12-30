@@ -19,7 +19,9 @@ and −4.7 % by the flow (within it). The two rings alone give the D at which te
 +13.4 %, +7.4 %, +4.5 %, +2.9 % and +2.1 % of their distance from D_end for l = 8, 16, 32, 64, 128 (bar of 10 %, 15 % at
 l = 8: met, at degree 2); the growth rates themselves miss their bar at l ≤ 32. The ring's loss of radius gives an exact
 identity, but the number it asks of the bending of light depends on the gauge and the weight, and it does not run out at
-D_end: it is **not a cause** of the end.
+D_end: it is **not a cause** of the end. Solution 2's pair ends the same way, at D_end = 3.7412 (four pairs from D
+3.73125 to 3.73925, none at D 3.74525 and 3.75), and its lower pair at D 3.3383 (two pairs). The end of solution 3 is
+not settled by the stored rows (section 5).
 
 ## 1. The two rings against D
 
@@ -195,7 +197,65 @@ the merged ring, and that the pair vanishes by the merger of section 1 at a supp
 
 ## 5. Solution 2 and solution 3
 
-(Added at the end of the run; see the section below.)
+**Solution 2: the pair ends in a saddle-node at D 3.7412.** States of solution 2 were walked from D 3.73125 with
+`rtshoot walk` (RT gauge, M 96, `--top=1e-9`, since the default `1e-12` stops at M 96 at D 3.74125) and sampled at 160
+nodes. The rings are tracked from the pair stored at D 3.73125 (its re-track gives the stored traces to 2 × 10⁻⁷).
+
+| D | x stable | x unstable | trace stable | trace unstable | sep² |
+|---|---|---|---|---|---|
+| 3.73125 | 0.28631 | 0.32392 | −1.3714 | +7.0871 | 1.415e−3 |
+| 3.73325 | 0.28839 | 0.32204 | −1.0910 | +6.4574 | 1.132e−3 |
+| 3.73525 | 0.29075 | 0.31988 | −0.7507 | +5.7705 | 8.49e−4 |
+| 3.73925 | 0.29714 | 0.31389 | +0.2998 | +4.0344 | 2.81e−4 |
+| 3.74525 | none | none | | | |
+| 3.75 | none | none | | | |
+
+(`ring_end_rings_s2.csv`, `ring_end_pairs_s2.csv`.) The determinant is 1 to 10⁻⁸ in each row, and the samples at 160 and
+240 nodes at D 3.73925 agree to 3 × 10⁻⁹ in the traces. `track` with `--scan=1` finds no ring at D 3.74525 or 3.75.
+
+The end from the six analytic estimates (sep², the trace difference squared and the trace sum, at degree 1 and 2) is
+D_end = 3.74122, range 3.74118 to 3.74123. That range is a spread over the quantity and the degree, not an error bar.
+Dropping the D 3.73125 row (degree 1 only) gives 3.74119 to 3.74123. All four rows lie within 0.010 of D_end and the
+last is 0.002 below it, so the fit leans on the shape of a normal form that section 1 established on solution 1, with
+only four rows and no sampling very close to the end. The traces go toward +2 together and sep² falls linearly in D, as
+the saddle-node form predicts. The forecast (written before the data) was D_end 3.77 ± 0.04 and the miss is −0.029; it
+stays inside the stated spread, so it was not a sharp test. The walk took 65 minutes against 20 forecast (forecast.md in
+the raw folder).
+
+**The lower pair of solution 2 is a second saddle-node, at D 3.3383.** The stored scan (raw `I1335-ringsup-dh610`,
+`rings_all.csv`) has a stable and an unstable ring at D 3.33438 (traces 0.997 and 2.941) and at D 3.3375 (1.562 and
+2.425) and none at D 3.34375. Two rows give D_end = 3.33827 (three estimates 3.33826 to 3.33833;
+`ring_end_rings_s2low.csv`). This is a two-point extrapolation with no check by a third row. The pair at D 3.73125 and
+above is a different pair: x 0.286 and 0.324 against 0.218 and 0.240 below.
+
+**Solution 3.** Only the stored scan rows exist (no new states; `rings_all.csv` of the raw folder
+`I1335-ringsup-dh610`). Its rows by D:
+
+| D | rings found (trace) |
+|---|---|
+| 3.35 | two unstable (−2.023, +36.47) |
+| 3.4 | stable −1.743, unstable +23.46 |
+| 3.45 | two unstable (−2.479, +14.17) |
+| 3.5 | stable −0.304, unstable +4.845 |
+| 3.55, 3.6 | none |
+| 3.65, 3.7, 3.75 | one unstable each (−45.7, +113.2, −24.2) |
+| 3.8 | none |
+| 3.85 | two unstable (−8.632, +18.707; turns 2.0639, 2.0656) |
+| 3.9 and above | none |
+
+The stable ring of the pair is not stable at every D: its trace goes −1.74, −2.48, −0.30 at D 3.4, 3.45, 3.5, so it
+crosses −2 and comes back. The D 3.5 pair has its stable trace at −0.30, short of +2, and the next row has none; the
+rows do not contradict a saddle-node of that pair between D 3.5 and 3.55, and do not show one. At D 3.85 the two rings
+have traces on opposite sides of 2 and nearly equal turns, which is what a pair near a saddle-node looks like from far
+below its end, with the end between D 3.85 and 3.9; that is not shown either, since no other D has the pair and the scan
+has gaps of 0.05. The single unstable rings at D 3.65 to 3.75 belong to other families. The forecast written before this
+read (that the end of solution 3 is of another kind than a saddle-node, because no stable ring is left at D 3.85) is not
+supported: with the stored rows it is neither shown nor refuted. The end of solution 3 is not settled and no cause is
+claimed.
+
+**The older note.** `LIGHT_RAYS_HIGHER.md` says that solution 1 ends between D 3.3 and 3.5 and that the last D with a
+ring is 3.3. Section 1 finds rings up to D 3.4622 and an end at 3.4627, so that sentence is superseded. It was not
+edited.
 
 ## 6. Not done
 
@@ -203,3 +263,7 @@ the merged ring, and that the pair vanishes by the merger of section 1 at a supp
 - The l^(−1/2) offset of the wave formula was not explained.
 - The identities of section 4 were computed in the polar gauge only at D 3.45, not along D.
 - No second implementation of the return map: the rings were checked against two samplings, not against another program.
+- Solution 2's D_end rests on four pairs, the last 0.002 below the end, and one sampling (a second at D 3.73925 only);
+  the lower pair's on two.
+- Solution 3 was not walked: its end is open, and the rest of its pair (D 3.85 to 3.9) was not sampled.
+- The identities and the need and supply of section 4 were not computed for solution 2.
