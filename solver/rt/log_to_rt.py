@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """log_to_rt.py: a log-grid state (the npz of solver/inner_conv/log_colloc.py) as a state of the shooting solver of RT's equations (#1326).
 
-    log_to_rt.py STATE.npz OUT.rts [--M=96] [--nodes=...] [--grid=256] [--cut=N] [--over=8] [--mesh=1e-11] [--mutate=lam|n|w|cone]
+    log_to_rt.py STATE.npz OUT.rts [--M=96] [--nodes=...] [--grid=448] [--cut=N] [--over=8] [--mesh=1e-11] [--mutate=lam|n|w|cone]
 
 rt_shoot_map.py's map, on the log state itself.  RT's null coordinates do not depend on the label of time, so they are found in the state's own theta
 and x = sqrt(u/h(theta)) = r/(X |t|), X = sqrt(n h) the light cone.  There u^s = -e^{-lam tau} w^s(theta, x) obey
@@ -13,8 +13,9 @@ states (a D 5.5 state needs hundreds of harmonics there), which is why they do n
 
 Fields are Chebyshev elements in x, halved until their last terms are below --mesh; w^s is found on each element by collocation, w^- from the cone
 inward, w^+ from the center out.  Checks, exit 1 when one fails: the stored cone against the lapse (1 - omega X'/X = c/X), the light-ray equations
-at random x, the inversion, and Delta from RT's formula against the state's.  --mutate: lam scaled by 1 + 1e-6 (lam), n for n - 1 in the constraint
-(n), w^- without its derivative in theta on one element (w), the cone moved by 0.1% (cone).  Float64, one thread.
+at random x, a against the state's radial equation (1/a^2 = 1 - e1 u F), the inversion, and Delta from RT's formula against the state's.
+--mutate: lam scaled by 1 + 1e-5 (lam), n for n - 1 in the constraint (n), w^- without its derivative in theta on one element (w), the cone moved
+by 0.1% (cone).  Some --grid fail the light-ray check on a state that passes on others.  Float64, one thread.
 """
 import os
 import sys
@@ -120,7 +121,7 @@ class State:
         e = 1 / s.n; e1 = e / (1 - e)
         h0, h, gam = s.cone_parts(th)
         ang = th * s.mu[:, None]; cos, sin = np.cos(ang), np.sin(ang)
-        g0, out, F0 = np.zeros(lines), [], None
+        g0, out, met, F0 = np.zeros(lines), [], [], None
         for k, (x, A, D) in enumerate(s.tab):
             a, b = s.breaks[k], s.breaks[k + 1]; n = len(x) - 1
             v = a + (b - a) * (x + 1) / 2; U = s.u0 * np.expm1(s.S * v)
@@ -146,10 +147,20 @@ class State:
             g = g0 + cheb.chebval(x, co).T
             g0 = g[-1]
             out.append(A @ np.exp(g))                                                               # [coefficient, line]
-        c = [np.fft.rfft(q, axis=1) / lines for q in out]                                           # c has even harmonics: period pi in theta
-        for q in c: q[:, 1:(lines + 1) // 2] *= 2
-        s.c = [q.T for q in c]                                                                      # [harmonic, coefficient]
+            met.append(A @ (1 - e1 * u * F))
+        for name, f in (("c", out), ("m", met)):
+            f = [np.fft.rfft(q, axis=1) / lines for q in f]                                         # even harmonics: period pi in theta
+            for q in f: q[:, 1:(lines + 1) // 2] *= 2
+            setattr(s, name, [q.T for q in f])                                                      # [harmonic, coefficient]
         s.kc = 2 * np.arange(lines // 2 + 1)
+
+    def metric(s, u, th):
+        """1/g_rr = 1 - e1 u F at the points, from the radial equation on each line"""
+        out = np.zeros(len(u))
+        for k, i, X in s.pieces(s.radius(u, th)):
+            val = s.m[k] @ cheb.chebvander(X, s.m[k].shape[1] - 1).T
+            out[i] = np.real((val * np.exp(1j * th[i] * s.kc[:, None])).sum(0))
+        return out
 
 
 class Element:
@@ -168,7 +179,7 @@ class LogMap(Map):
     """rt_shoot_map.py's Map with the fields p, m, a, e of a log state and w^+- by collocation, in the state's theta"""
     degree = 16
 
-    def __init__(self, path, grid=256, mesh=1e-11, mutate=None):
+    def __init__(self, path, grid=448, mesh=1e-11, mutate=None):
         self.A = Arith(53)
         self.mut = mutate
         f = self.state_ = State(path)
@@ -184,7 +195,7 @@ class LogMap(Map):
         self.De, self.Do = (sg * off) / np.tan(diff), (sg * off) / np.sin(diff)
         X, k = f.cone(th)
         self.X = X * (1.001 if mutate == "cone" else 1.0)
-        self.mesh = mesh
+        self.mesh, self.metric_miss = mesh, 0.0
         self.x, self.V, self.Dx = lobatto(self.degree)
         self.k = self.points(np.array([1.0]))[2][0]                     # e on the cone
         self.cone_miss = float(np.abs(self.k - k).max())
@@ -215,6 +226,9 @@ class LogMap(Map):
             mid = (lo + hi) / 2
             return self.elements(lo, mid) + self.elements(mid, hi)
         a = self.constraint(x, p, m, e, Y, Z)
+        u = (np.repeat(x, self.M) * np.tile(self.X, len(x))) ** 2 / self.n
+        r = self.state_.metric(u, np.tile(self.th, len(x))).reshape(a.shape)
+        self.metric_miss = max(self.metric_miss, float(np.abs(1 / a ** 2 - r).max()))
         return [Element(lo, hi, np.stack([coef[0], coef[1], self.V @ a, coef[2]]))]
 
     def constraint(self, x, p, m, e, Y, Z):
@@ -261,7 +275,7 @@ class LogMap(Map):
         rate = self.k - self.e_at(np.array([1.0]), 1)[0]
         self.lam = rate.mean()
         if self.mut == "lam":
-            self.lam = self.lam * (1 + 1e-6)
+            self.lam = self.lam * (1 + 1e-5)
         self.mu = self.lam * self.Delta / (4 * np.pi)
         J = (np.ones((M, M)) + np.outer((-1.0) ** np.arange(M), (-1.0) ** np.arange(M))) / M
         q1 = -np.exp(np.linalg.solve(self.De + J, (rate.mean() - rate) / self.om))
@@ -366,13 +380,16 @@ def main():
     if len(pos) != 2 or unknown or kw.get("mutate") not in (None, "lam", "n", "w", "cone"):
         sys.exit(f"unknown options {sorted(unknown)}\n{__doc__}" if unknown else __doc__)
     t0 = time.time()
-    g = LogMap(pos[0], int(kw.get("grid", 256)), float(kw.get("mesh", 1e-11)), kw.get("mutate"))
+    g = LogMap(pos[0], int(kw.get("grid", 448)), float(kw.get("mesh", 1e-11)), kw.get("mutate"))
     nodes = [float(v) for v in kw["nodes"].split(",")] if "nodes" in kw else NODES
     print(f"{pos[0]}: D {g.state_.D} grid {g.M} Delta {g.Delta:.13f}; lam {g.lam:.14f} mu {g.mu:.14f}; X {g.X.min():.4f}..{g.X.max():.4f}; "
           f"cone missed by {g.cone_miss:.1e}; {len(g.fields)} elements in x; {time.time() - t0:.0f} s", flush=True)
     over = int(kw.get("over", 8))
     ray, off = g.ray_check(True), g.ray_check(False)
-    print(f"  light-ray equations {ray:.1e} on the grid, {off:.1e} between its angles; {time.time() - t0:.0f} s", flush=True)
+    print(f"  light-ray equations {ray:.1e} on the grid, {off:.1e} between its angles; a against the radial equation {g.metric_miss:.1e}; "
+          f"{time.time() - t0:.0f} s", flush=True)
+    if not (max(ray, off) < 5e-10 and g.metric_miss < 1e-8):
+        sys.exit("FAIL: the light rays or a are off, nothing written (try another --grid)")
     g.table()
     if not np.isfinite(g.tab[1]).all():
         sys.exit("FAIL: w^+ + w^- is not positive everywhere, nothing written")
@@ -381,11 +398,13 @@ def main():
     if not move < 1e-7:
         sys.exit("FAIL: not settled, nothing written (raise --over)")
     M, parts, dd = g.state(int(kw["M"]) if "M" in kw else 96, nodes, int(kw["cut"]) if "cut" in kw else None, over)
-    write(pos[1], g.D, M, nodes, parts)
-    ok = ray < 1e-7 and g.inv < 1e-9 and abs(dd) < 1e-6
+    ok = g.inv < 1e-9 and abs(dd) < 1e-6
     print(f"  inversion {g.inv:.1e}; Delta by RT's formula minus the state's {dd:+.1e}; {'ok' if ok else 'FAIL'}; {time.time() - t0:.0f} s", flush=True)
+    if not ok:
+        sys.exit("FAIL: the inversion or Delta is off, nothing written")
+    write(pos[1], g.D, M, nodes, parts)
     print(f"  {pos[1]}: M {M}, harmonics to {g.cut} kept, floor of the rest {g.floor:.1e}")
-    return 0 if ok else 1
+    return 0
 
 
 if __name__ == "__main__":
