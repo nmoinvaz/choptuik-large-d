@@ -53,6 +53,7 @@ class ColSol:
             except np.linalg.LinAlgError:
                 rows.append(spec[i])
         s.yx = np.array(rows)
+        s.spec = spec
         s.yxx = np.zeros_like(s.yx)
         if os.environ.get("YXX") == "fd":
             for i in range(N):
@@ -191,7 +192,13 @@ def rhs_of(o, col, stat, l, ab, nu, mutate=None):
 def solve_second(o, col, stat, l, ab, nu, mutate=None):
     rhs, hs, srows = rhs_of(o, col, stat, l, ab, nu, mutate)
     M = col.mat(nu)
-    u = sla.lu_solve(sla.lu_factor(M), rhs)
+    cut = float(os.environ.get("SVDCUT", "0"))
+    if cut:
+        U, S, Vh = sla.svd(M)
+        keep = S > cut * S[0]
+        u = Vh[keep].conj().T @ ((U[:, keep].conj().T @ rhs) / S[keep])
+    else:
+        u = sla.lu_solve(sla.lu_factor(M), rhs)
     return CSol(col, u, nu, l, hs, ab, srows), float(np.abs(M @ u - rhs).max() / np.abs(rhs).max())
 
 
