@@ -27,6 +27,10 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
         end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
 
+    waves_higher.py collect RUN.csv ... --out=CSV      ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>
+    waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
+    waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
+
 The CSV files and the commands that write them, from this folder (R = a folder of runs; the states of solutions 1 to 3 are raw inputs):
     waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
     waves_higher.py forecast --out=waves_higher_forecast.csv
@@ -347,12 +351,6 @@ def tau_tail(v):
     return float(F[:, -F.shape[1] // 8:].max() / F.max())
 
 
-def tau_tail(v):
-    """the largest amplitude of the top eighth of the Fourier harmonics in tau, over the largest of all but the mean"""
-    F = np.abs(np.fft.rfft(v, axis=1))[:, 1:]
-    return float(F[:, -F.shape[1] // 8:].max() / F.max())
-
-
 def cmd_sample():
     nq, nt = int(KW.get("Nq", 1600)), int(KW.get("Nt", 512))
     os.makedirs(KW["out"], exist_ok=True)
@@ -556,7 +554,114 @@ def cmd_echo():
     return 1 if bad else 0
 
 
+RATE_COLS = ["re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "N", "dxi", "xmin", "steps_half_echo", "cfl"]
+
+
+def cmd_collect():
+    """ranks 1 and 2 of ring_waves.py's runs, one row per (solution, D, l, rank); a later file replaces an earlier one.  D and the solution are read from the file's
+    name, sK_D<D>..._lL.csv, since ring_waves.py writes D to four digits"""
+    got = {}
+    for path in ARGS[1:]:
+        name = os.path.basename(path)
+        sol, D = int(name[1]), round(float(name.split("_D")[1].split("_")[0].removesuffix(".csv")), 8)
+        for r in csv.DictReader(open(path)):
+            if r["mutate"] or r["rank"] not in ("1", "2"):
+                continue
+            got[sol, int(r["l"]), D, int(r["rank"])] = [r[k] for k in RATE_COLS]
+    write_table(KW["out"], ["solution", "l", "D", "rank"] + RATE_COLS, [[k[0], k[1], "%.8g" % k[2], k[3]] + got[k] for k in sorted(got)])
+    say("wrote %s: %d rows" % (KW["out"], len(got)))
+    return 0
+
+
+def zero_between(D, v, i):
+    """the zero of v between D[i] and D[i + 1], linear; and its distance from the zero of the parabola through a third point"""
+    lin = D[i] - v[i] * (D[i + 1] - D[i]) / (v[i + 1] - v[i])
+    spread = []
+    for k in (i - 1, i + 2):
+        if 0 <= k < len(D):
+            z = np.roots(np.polyfit([D[i], D[i + 1], D[k]], [v[i], v[i + 1], v[k]], 2))
+            z = [u.real for u in z if abs(u.imag) < 1e-12 and D[i] <= u.real <= D[i + 1]]
+            spread += [abs(u - lin) for u in z]
+    return lin, max(spread) if spread else D[i + 1] - D[i]
+
+
+def limit_fit(L, end, p=None, log=False):
+    """D_end = Dinf + A L^-p (p fitted through three points when None), or Dinf + A / ln L; least squares.  Returns (Dinf, p)"""
+    L, end = np.asarray(L, float), np.asarray(end, float)
+
+    def two(basis):
+        M = np.array([np.ones_like(basis), basis]).T
+        c = np.linalg.lstsq(M, end, rcond=None)[0]
+        return c[0], float(np.abs(M @ c - end).max())
+
+    if log:
+        return two(1 / np.log(L))[0], None
+    if p is None:
+        ps = np.linspace(0.02, 6, 29901)
+        miss = [two(L ** -q)[1] for q in ps]
+        k = int(np.argmin(miss))
+        if miss[k] > 1e-5:
+            return float("nan"), float("nan")          # no power law goes through the three points
+        p = ps[k]
+    return two(L ** -p)[0], p
+
+
+def cmd_ends():
+    """where the leading wave of each (solution, l) stops growing, and the limit of those D in l"""
+    rows = [r for r in csv.DictReader(open(ARGS[1])) if r["rank"] == "1"]
+    out, ends = [], {}
+    for sol, l in sorted({(int(r["solution"]), int(r["l"])) for r in rows}):
+        g = sorted((float(r["D"]), float(r["re"]), r["converged"]) for r in rows if int(r["solution"]) == sol and int(r["l"]) == l)
+        D, v = [x[0] for x in g], [x[1] for x in g]
+        down = [i for i in range(len(g) - 1) if v[i] > 0 >= v[i + 1]]
+        changes = sum((v[i] > 0) != (v[i + 1] > 0) for i in range(len(g) - 1))
+        if not down:
+            out.append([sol, l, "", "", "", "", "", "", "", changes, "grows at every D run" if v[-1] > 0 else "grows at no D run"])
+            continue
+        i = down[-1]
+        end, spread = zero_between(D, v, i)
+        ends[sol, l] = end
+        out.append([sol, l, "%.4f" % end, "%.4f" % spread, "%.8g" % D[i], "%.8g" % D[i + 1], "%+.5f" % v[i], "%+.5f" % v[i + 1], "%+.4f" % (end - RING_END[sol]), changes,
+                    "both converged" if g[i][2] == g[i + 1][2] == "1" else "not converged: %s %s" % (g[i][2], g[i + 1][2])])
+        say("solution %d l %2d: growth ends at D %.4f +- %.4f (spread of the interpolation), %+.4f from the ring end" % (sol, l, end, spread, end - RING_END[sol]))
+    write_table(KW["out"], ["solution", "l", "D_end", "spread", "D_lo", "D_hi", "re_lo", "re_hi", "minus_ring_end", "sign_changes", "bracket"], out)
+    if "limit" in KW:
+        lim = []
+        for sol in sorted({k[0] for k in ends}):
+            for name, ls, kw in (("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p = 1", (8, 16, 32), dict(p=1.0)),
+                                 ("power, p = 0.5", (8, 16, 32), dict(p=0.5)), ("1 / ln L", (8, 16, 32), dict(log=True))):
+                if not all((sol, l) in ends for l in ls):
+                    continue
+                Dinf, p = limit_fit([l + (RING_END[sol] - 3) / 2 for l in ls], [ends[sol, l] for l in ls], **kw)
+                lim.append([sol, name, " ".join(map(str, ls)), "%.4f" % Dinf, "" if p is None else "%.3f" % p, "%.4f" % RING_END[sol], "%+.4f" % (Dinf - RING_END[sol])])
+                say("solution %d %s through l = %s: D_inf %.4f (%+.4f from the ring end)%s" % (sol, name, ls, Dinf, Dinf - RING_END[sol], "" if p is None else ", p %.3f" % p))
+        write_table(KW["limit"], ["solution", "fit", "ls", "D_inf", "p", "ring_end", "minus_ring_end"], lim)
+    return 0
+
+
+def cmd_score():
+    """the forecast of waves_higher_forecast.csv against the ends and the rates.  A passes within 0.02 in D, B within 0.05 (its extrapolated rows are not scored),
+    a rate within 0.02"""
+    end = {(int(r["solution"]), int(r["l"])): float(r["D_end"]) for r in csv.DictReader(open(ARGS[1])) if r["D_end"]}
+    rate = {(int(r["solution"]), int(r["l"]), round(float(r["D"]), 5)): float(r["re"]) for r in csv.DictReader(open(ARGS[2])) if r["rank"] == "1"}
+    out = []
+    for r in table("waves_higher_forecast.csv"):
+        sol, l = int(r["solution"]), int(r["l"])
+        if r["quantity"] == "largest rate":
+            got, bar = rate.get((sol, l, round(float(r["D"]), 5))), 0.02
+        else:
+            got, bar = end.get((sol, l)), None if "beyond" in r["forecast"] else 0.02 if "solution 1" in r["forecast"] else 0.05
+        if got is None:
+            continue
+        miss = got - float(r["value"])
+        out.append([sol, r["forecast"], r["quantity"], l, r["D"], r["value"], "%.4f" % got, "%+.4f" % miss, "not scored" if bar is None else "yes" if abs(miss) <= bar else "no"])
+    write_table(KW["out"], ["solution", "forecast", "quantity", "l", "D", "value", "got", "miss", "passes"], out)
+    for r in out:
+        say(*r)
+    return 0
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score}.get(ARGS[0], lambda: sys.exit(__doc__))())
