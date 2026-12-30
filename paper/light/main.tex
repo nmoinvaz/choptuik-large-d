@@ -34,11 +34,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-In four dimensions Choptuik's critical solution stands at the threshold of black-hole formation for a massless scalar field, and its nonspherical perturbations decay. We continue the equations to real dimension $D$ and find numerically
-that this changes just below four. The $\ell=2$ perturbation of the field and the metric grows below $D=\RoundTwo$, so its decay in four dimensions is slow. For larger $\ell$ the growth sets in at lower $D$. Below $D=\RingEnd$ the solution has light rings: null geodesics that circle
-the center, never leave, and shrink with the solution into its singularity. They come in pairs, and each pair ends where its two rings merge. The larger the $\ell$ of a test field, the closer the onset of its growth lies to that end. In collapses just below the threshold,
-the light rays we followed make at most about one turn around the center at $D=4$ and 5, however close the threshold. At $D=3.4$ they make about half a turn more for every factor of ten closer. All results are numerical. There is no integer dimension
-between three and four, so they concern the continued equations.
+In four dimensions all nonspherical perturbations of Choptuik's solution, the critical solution of a collapsing massless scalar field, decay. We continue the equations to real dimension $D$ and find numerically that this changes just below four. The $\ell=2$ perturbation of the field and the metric grows below $D=\RoundTwo$, and for larger $\ell$ its growth sets in at lower $D$. Below $D=\RingEnd$ the solution has two light rings: null geodesics that circle the center, never leave, and shrink with the solution into its singularity. As $D$ rises they approach each other and merge at that $D$. The next two discretely self-similar solutions have further pairs that end in the same way. The larger the $\ell$ of a test field, up to 128, the closer the onset of its growth lies to the end of the rings. In collapses up to one part in $10^9$ below the threshold of black-hole formation, the light rays we followed make at most about one turn around the center at $D=4$ and 5. At $D=3.4$ the number of turns keeps growing as far as the grid resolves it. There is no integer dimension between three and four, so the results concern the continued equations.
 \end{abstract}
 
 \maketitle
@@ -46,20 +42,18 @@ between three and four, so they concern the continued equations.
 \section{Introduction}
 \label{sec:intro}
 
-A massless scalar field that collapses at the threshold of black-hole formation approaches one discretely self-similar (DSS) solution, which repeats itself on smaller and smaller scales~\cite{Choptuik1993,GundlachReview2025}. It is an attractor for data tuned to the threshold because it has only one growing
-spherical mode~\cite{Gundlach1997}. Growing nonspherical modes would change this. In four dimensions there are none: Mart\'in-Garc\'ia and Gundlach found numerically that all nonspherical perturbations
+A massless scalar field that collapses at the threshold of black-hole formation approaches one discretely self-similar (DSS) solution, which repeats itself on smaller and smaller scales~\cite{Choptuik1993,GundlachReview2025}. It is an attractor for data tuned to the threshold because it has only one growing spherical mode~\cite{Gundlach1997}, and growing nonspherical modes would change this. In four dimensions there are none: Mart\'in-Garc\'ia and Gundlach found numerically that all nonspherical perturbations
 decay~\cite{MartinGarciaGundlach1999}. The slowest is a polar mode with $\ell=2$. It decays by about $6\%$ per period.
 
-Simulations have studied larger nonspherical deformations. Choptuik, Hirschmann, Liebling and Pretorius saw an $\ell=2$ part grow slowly, and the most strongly deformed collapses split into two centers. They could not say whether the growth remains on ever finer grids~\cite{ChoptuikEtAl2003}. Baumgarte found that small deformations decay and
-large ones grow~\cite{Baumgarte2018}. Gundlach, Baumgarte and Hilditch found decay at about the predicted rate up to moderate amplitudes, and place the change near $0.1$ in the field's difference between pole and equator~\cite{GundlachBaumgarteHilditch2024}. In perfect fluids nonspherical perturbations of the critical solution grow for some equations of state, and simulations
-confirm it~\cite{Gundlach2002,CelestinoBaumgarte2018}.
+Simulations have studied larger nonspherical deformations. Choptuik, Hirschmann, Liebling and Pretorius saw an $\ell=2$ part grow slowly, and the most strongly deformed collapses split into two centers. They could not decide whether the growth survives in the limit of fine grids~\cite{ChoptuikEtAl2003}. Baumgarte found that small deformations decay and
+large ones grow~\cite{Baumgarte2018}. Gundlach, Baumgarte and Hilditch found decay at about the predicted rate up to moderate amplitudes, and placed the change near a difference of $0.1$ in the field between pole and equator~\cite{GundlachBaumgarteHilditch2024}. In perfect fluids nonspherical perturbations of the critical solution grow for some equations of state, as simulations confirm~\cite{Gundlach2002,CelestinoBaumgarte2018}.
 
-Here the parameter is the dimension of spacetime. It enters the equations as a number, so it can be varied continuously. We decrease it from four.
+Here the parameter is the dimension of spacetime. It enters the equations continuously, and we decrease it from four.
 \begin{itemize}
-\item \emph{Nonspherical instability.} The $\ell=2$ perturbation of the field and the metric grows below $D=\RoundTwo$ (Fig.~\ref{fig:rates}). Four dimensions lies just above that value, so the decay there is slow.
-\item \emph{Light rings.} Below $D=\RingEnd$ there are null geodesics that circle the center and never leave (Fig.~\ref{fig:rings}).
-\item \emph{A relation between the two.} The larger the $\ell$ of a test field, the closer the $D$ at which its growth sets in lies to the end of the rings (Fig.~\ref{fig:ends}).
-\item \emph{Near-critical collapse.} The rings are visible in the light rays of collapses just below the threshold (Fig.~\ref{fig:turns}).
+\item \emph{Nonspherical instability.} The $\ell=2$ perturbation of the field and the metric grows below $D=\RoundTwo$ (Sec.~\ref{sec:round}). Four dimensions lies just above that value, so the decay there is slow.
+\item \emph{Light rings.} Below $D=\RingEnd$ there are null geodesics that circle the center and never leave (Sec.~\ref{sec:rings}).
+\item \emph{A relation between the two.} The larger the $\ell$ of a test field, the closer the $D$ at which its growth sets in lies to the end of the rings (Sec.~\ref{sec:waves}).
+\item \emph{Near-critical collapse.} Below the end of the rings the largest number of turns of a light ray grows as a collapse approaches the threshold. At $D=4$ and 5 it does not (Sec.~\ref{sec:threshold}).
 \end{itemize}
 Everything here is numerical evidence unless we say otherwise.
 
@@ -70,8 +64,7 @@ Put $n=D-2$ and write the metric as $ds^2=-\alpha^2dt^2+a^2dr^2+r^2d\Omega_n^2$,
 \begin{equation}
  x=\frac{r}{-t},\qquad \tau=-\ln(-t)
 \end{equation}
-Choptuik's solution is periodic in $\tau$ with the echoing period $\Delta$. The metric repeats after half a period, $\Delta/2$, and the field $\phi$ changes its sign. We scale $t$ so that the past light cone of the singularity lies at $x=1$. The solution at real $D$ below four is that of
-Refs.~\cite{EckerEtAl2026,lowd}. Its period and its spherical growth rate agree with an independent calculation from $D=3.5$ up~\cite{Goncalves2026b}.
+Choptuik's solution is periodic in $\tau$ with the echoing period $\Delta$. The metric repeats after half a period, $\Delta/2$, and the field $\phi$ changes its sign. We scale $t$ so that the past light cone of the singularity lies at $x=1$. The solution at real $D$ is that of Refs.~\cite{EckerEtAl2026,lowd,physics}. Its period and its spherical growth rate agree with an independent calculation from $D=3.5$ up~\cite{Goncalves2026b}.
 
 \emph{Perturbations.} A linear perturbation with angular number $\ell\ge2$ behaves like $e^{\lambda\tau}$ times a function with the period of the solution. It grows if the real part of $\lambda$ is positive. The imaginary part is fixed up to its sign and multiples of $4\pi/\Delta$. We consider three types.
 \begin{itemize}
@@ -85,23 +78,22 @@ with $V=a^2\Lambda$. For integer $D\ge5$ gravitational waves of tensor type obey
 \item \emph{Vector type}, the axial perturbations of the metric. It obeys Eq.~\eqref{eq:wave} with $V=a^2\Lambda-n^2(a^2-1)$. Here $\lambda$ is the rate of the metric's change in an orthonormal frame.
 \item \emph{Scalar type}, the polar perturbations, which couple the field and the metric. In Regge--Wheeler gauge it has four coupled wave equations and two constraints~\cite{repo}. We keep a rate only if its solution meets both constraints to $10^{-3}$.
 \end{itemize}
-We require regularity at the center and on the light cone $x=1$. No characteristic enters through the cone, so no boundary value is prescribed there. Regularity is a condition nevertheless: solutions that are not smooth on the cone exist for every rate below $(D-3)/2$. We evolve each type in $\tau$ over half a period and read $\lambda$ from the largest eigenvalues of that map.
+We require regularity at the center and on the light cone $x=1$. No characteristic enters through the cone, so no boundary value is prescribed there. Regularity is still a condition, since solutions that are not smooth on the cone exist for every rate below $(D-3)/2$. We evolve each type in $\tau$ over half a period and read $\lambda$ from the largest eigenvalues of that map.
 
-\emph{Light rays.} After half a period the metric is the same, up to a change of scale. A light ray in a plane through the center is therefore described by a return map of the plane to itself, which preserves area in $x$ and the ratio of radial to angular momentum. A \emph{light ring} is a fixed point of this map: a ray that after half a period returns to the same $x$ and the same direction.
-Its radius falls by the factor $e^{-\Delta/2}$ in each half period. It never leaves, and it reaches the singularity after infinitely many turns. It is stable if the trace of the map's derivative there lies between $-2$ and 2. Whether a ring exists, its turns and its trace do not depend on the choice of coordinates, since the
-scaling symmetry of the solution defines it. Only its $x$ does. We find rings by Newton's method from several hundred starts inside $x<1$.
+\emph{Light rays.} A light ray moves in a plane through the center. Its position $x$ and the ratio $P$ of its radial to its angular momentum determine its path up to a rotation. After half a period the metric is the same, up to a change of scale. The map from $(x,P)$ at one moment to $(x,P)$ half a period later is the \emph{return map}. It preserves the area in the $(x,P)$ plane. A \emph{light ring} is a fixed point of this map: a ray that after half a period returns to the same $x$ and the same direction.
+Its radius falls by the factor $e^{-\Delta/2}$ in each half period. It never leaves, and it reaches the singularity after infinitely many turns. It is stable if the trace of the map's derivative there lies between $-2$ and 2. The existence of a ring, its number of turns and its trace do not depend on the choice of coordinates, because the scaling symmetry of the solution defines the ring. Only the value of $x$ does. We find rings by Newton's method from several hundred starts inside $x<1$.
 
 \section{Nonspherical instability}
 \label{sec:round}
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{rates.pdf}
-\caption{Growth rate of scalar-type perturbations of Choptuik's solution for $\ell=2$, 3, 4, 6 and 8. Dots: computed. Above the line the perturbation grows.}
+\caption{Growth rate $\mathrm{Re}\,\lambda$ of scalar-type perturbations of Choptuik's solution for $\ell=2$, 3, 4, 6 and 8. Dots: computed. Where the rate is positive the perturbation grows. For $\ell=2$ it changes sign at $D=\RoundTwo$.}
 \label{fig:rates}
 \end{figure}
 
 \begin{table}[t]
-\caption{The $D$ below which a perturbation of Choptuik's solution grows, interpolated between computed rates. Growth was followed down to $D=\LowRound$ for the scalar type with $\ell=2$, to $3.5$ with larger $\ell$, and to $3.2$ for the other types. A dash: not computed.}
+\caption{The $D$ below which a perturbation of Choptuik's solution grows, interpolated between computed rates. Different interpolations change the last digit by at most one. For the scalar type with $\ell=8$ there is only a linear one. Growth was followed down to $D=\LowRound$ for the scalar type with $\ell=2$, to $3.5$ with larger $\ell$, and to $3.2$ for the other types. A dash: not computed.}
 \label{tab:ends}
 \begin{ruledtabular}
 \begin{tabular}{llll}
@@ -111,29 +103,26 @@ $\ell$ & scalar type & vector type & test field \\ \hline
 \end{ruledtabular}
 \end{table}
 
-\emph{In four dimensions} the scalar-type perturbation with $\ell=2$ has $\lambda=\RateFour$. Mart\'in-Garc\'ia and Gundlach give $-0.02$ and $0.55$~\cite{MartinGarciaGundlach1999}. It oscillates and decays slowly.
+\emph{Four dimensions.} The scalar-type perturbation with $\ell=2$ has $\lambda=\RateFour$. Mart\'in-Garc\'ia and Gundlach give $-0.02$ and $0.55$~\cite{MartinGarciaGundlach1999}. It oscillates and decays slowly.
 
-\emph{Below four dimensions} the real part of $\lambda$ rises steadily and passes zero at $D=\RoundTwo$. At $D=3.5$ it is $\RateHalf$. The growing spherical mode is faster at the same $D$, at the rate $3.10$. For $\ell=3$ the growth sets in at $\RoundThree$, for $\ell=4$ at $\RoundFour$, for $\ell=6$ at $\RoundSix$ and for $\ell=8$ at $\RoundEight$ (Table~\ref{tab:ends}). A second program, which
-matches regular solutions from the center and from the light cone, reproduces the rates for $\ell=2$ at $D$ from $3.85$ to 5 within $2\times10^{-5}$. We have no explanation for the position of the sign change just below four.
+\emph{Below four dimensions.} For $\ell=2$ the real part of $\lambda$ rises steadily and passes zero at $D=\RoundTwo$ (Fig.~\ref{fig:rates}). At $D=3.5$ it is $\RateHalf$. The growing spherical mode is faster there, with the rate $3.10$. For $\ell=3$ the growth sets in at $\RoundThree$, for $\ell=4$ at $\RoundFour$, for $\ell=6$ at $\RoundSix$ and for $\ell=8$ at $\RoundEight$ (Table~\ref{tab:ends}). A second program, which
+matches regular solutions from the center and from the light cone, reproduces the rates for $\ell=2$ at $D$ from $3.85$ to 5 within $2\times10^{-5}$.
 
 \emph{Consequence.} Below $D=\RoundTwo$ tuning one parameter of the initial data is not enough to approach Choptuik's solution. The growing modes form a complex pair, so an amplitude and a phase must be tuned as well: at least three parameters, and more without axisymmetry. Close to $D=\RoundTwo$ the growth is very slow. We have not computed the end state of such a collapse.
 
-\emph{Above four dimensions} no perturbation of any type with $\ell=2$ or 3 grows at $D=5$, 6, 8 and 10 or at the $D$ computed from 70 to 150. Between 4 and 5, and between 10 and 45, nothing is computed. In four dimensions, for $\ell\ge4$, we rely on Ref.~\cite{MartinGarciaGundlach1999}.
-
-\emph{Large deformations in four dimensions.} A destabilizing term of third order in the amplitude would explain why large deformations grow and small ones decay. We read one published curve~\cite{Baumgarte2018} from its figure. It is consistent with such a term and a threshold amplitude near $0.045$, for the difference between pole and equator averaged over half a period.
-The support is weak. One curve fixes the term, the period of that collapse is about $20\%$ off, and a family of Ref.~\cite{GundlachBaumgarteHilditch2024} of about this size does not grow.
+\emph{Above four dimensions.} No perturbation of any type with $\ell=2$ or 3 grows at $D=5$, 6, 8 and 10 or at the $D$ computed from 70 to 150. From 45 to 70 none of the vector type and none of a test field grows. For the scalar type with $\ell=2$ we have only $D=55$ and $67.7$ there, and it decays. Between 4 and 5, and between 10 and 45, nothing is computed. In four dimensions, for $\ell\ge4$, we rely on Ref.~\cite{MartinGarciaGundlach1999}.
 
 \section{Light rings}
 \label{sec:rings}
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{rings.pdf}
-\caption{Light rings of the first three DSS solutions: turns around the center in half a period. Full dots: the ring with fewer turns, open dots: its partner. Each pair ends at the $D$ where the two meet. Rings with more than $6.2$ turns are left out.}
+\caption{Light rings of Choptuik's solution and of solutions 2 and 3 of Ref.~\cite{family}: turns around the center in half a period. Full dots: the ring of a pair with fewer turns. Open dots: the one with more turns. Each pair ends at the $D$ where the two meet. Rings with more than $6.2$ turns are left out.}
 \label{fig:rings}
 \end{figure}
 
 \begin{table}[t]
-\caption{Where the pairs of rings end. Solutions 2 and 3 are the next members of the family of Ref.~\cite{family}. Their ends rest on solutions interpolated in $D$.}
+\caption{Where the pairs of rings end. Solution 1 is Choptuik's, and solutions 2 and 3 are the next members of the family of Ref.~\cite{family}. Their pairs are ordered by the $D$ at which they end. These values rest on solutions interpolated in $D$.}
 \label{tab:rings}
 \begin{ruledtabular}
 \begin{tabular}{llll}
@@ -143,63 +132,60 @@ solution & pair & ends at $D$ & turns there \\ \hline
 \end{ruledtabular}
 \end{table}
 
-\emph{Pairs of rings.} Below $D=\RingEnd$ Choptuik's solution has two light rings, at every $D$ examined down to $\RingLow$. One has fewer turns in half a period and is stable. The other is unstable. As $D$ rises they approach each other and merge at $D=\RingEnd$, with $\RingEndTurns$ turns in half a period.
+\emph{Pairs of rings.} Below $D=\RingEnd$ Choptuik's solution has two light rings (Fig.~\ref{fig:rings}), at every $D$ examined down to $\RingLow$. One has fewer turns in half a period and is stable. The other is unstable. As $D$ rises they approach each other and merge at $D=\RingEnd$, with $\RingEndTurns$ turns in half a period.
 Both traces go to 2 there, and no ring exists above. This is the generic saddle-center bifurcation of an area-preserving map~\cite{Meyer1970}. In stationary spacetimes light rings are also created and annihilated in pairs~\cite{CunhaBertiHerdeiro2017}. A black hole whose mass changes in proportion to time has a ring that moves with the same scaling~\cite{SolankiPerlick2022}.
 
-\emph{Trapping by the stable ring.} Of 4000 rays started inside the light cone, \CaughtLow{} are still there after 60 half periods at $D=3.4$, \CaughtMid{} at $3.3$ and \CaughtHigh{} at $3.2$. At $D=3.5$ and above none is.
+\emph{Trapping by the stable ring.} Of 4000 rays started inside the light cone, \CaughtLow{} are still there after 60 half periods at $D=3.4$, \CaughtMid{} at $3.3$ and \CaughtHigh{} at $3.2$. At $D=3.5$ and above none remains.
 
-\emph{The other DSS solutions} also have light rings. At $D=3.05$ and above solution 2 has two pairs and solution 3 has three. All six pairs of Table~\ref{tab:rings} end in the same way. Closer to three dimensions solutions 2 and 3 each have one more. None of these pairs reaches four dimensions. For higher solutions this is open.
+\emph{Solutions 2 and 3} also have light rings. At $D=3.05$ and above solution 2 has two pairs and solution 3 has three. All six pairs of Table~\ref{tab:rings} end in the same way. Closer to three dimensions solutions 2 and 3 each have one more. None of these pairs reaches four dimensions. For higher solutions this is open.
 
-\emph{Rigorous statements.} For the numerical solution at $D=3.45986$, taken as an exact finite sum, ball arithmetic proves that it has the two rings. For the family that interpolates the numerical solutions at four $D$ around the end by a cubic in $D$, it proves that the rings merge at $D=3.462656$, with two rings just below and none just above, in a neighborhood of the merger whose size is not
-quantified. None of this carries over to the exact solution yet. The first proof allows an error of $4\times10^{-11}$, and two samplings of one numerical solution differ by more.
+For the numerical solutions, taken as exact finite sums and interpolated by a cubic in $D$, arithmetic with proved error bounds shows that the two rings merge at $D=3.462656$~\cite{repo}. This does not carry over to the exact solution, because no rigorous bound on the distance between the two is known at these $D$.
 
-\emph{Above the end} a ray that starts at the position of the last ring remains near it for several half periods. Their number falls with a power of $D-\RingEnd$ between $-0.21$ and $-0.32$, depending on the points used. A map of this kind gives $-1/4$ close to the end. The map just below the end, continued in $D$, predicted five such numbers of solutions 1 and 2 to $0.01\%$
-before the rays at those $D$ were computed. The map is therefore smooth across the end. At nine values of $D$ from 4 to $67.7$ we followed 20\,000 random rays each. Of the few that stayed four half periods or longer, none circled during half of that time.
+\emph{Above the end} a ray that starts at the position of the last ring remains near it for several half periods. This number falls with a power of $D-\RingEnd$ between $-0.21$ and $-0.32$, depending on the points used. A map of this kind gives $-\frac14$ close to the end. At nine values of $D$ from 4 to $67.7$ we followed 20\,000 random rays each. Of the few that stayed four half periods or longer, none circled during half of that time.
 
 \section{Large \texorpdfstring{$\ell$}{l} and the end of the rings}
 \label{sec:waves}
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{ends.pdf}
-\caption{Distance between the $D$ below which a perturbation of Choptuik's solution grows and the end of its light rings, $D=\RingEnd$, against $\ell$, for the three types.}
+\caption{The $D$ below which a perturbation of Choptuik's solution grows, less the end of its light rings, $D=\RingEnd$, against $\ell$, for the three types. They approach one curve as $\ell$ grows.}
 \label{fig:ends}
 \end{figure}
 
 A wave with large $\ell$ follows null geodesics~\cite{CardosoEtAl2009}. In a stationary spacetime a stable light ring traps waves for very long times~\cite{Keir2016}. Here the ring shrinks like $e^{-\tau}$, and the wave with it. Since $\ell$ is fixed, the frequency scales like $1/r$. The ratio of energy to frequency is an adiabatic invariant. The energy scales like $A^2r^{-2}r^{D-1}$, with $A$ the
-amplitude, so $A^2r^{D-2}$ is fixed. On a stable ring the width of the wave in units of $r$ stays bounded. So the wave grows at the rate
+amplitude, so $A^2r^{D-2}$ is fixed. On a stable ring the width of the wave in units of $r$ stays bounded. The wave therefore grows at the rate
 \begin{equation}
- \lambda\to\frac D2-1 .
+ \mathrm{Re}\,\lambda\to\frac D2-1 .
 \label{eq:short}
 \end{equation}
-At $D=3.2$, $3.3$ and $3.4$ a test field grows for every $\ell$ computed, from 2 to 64. For $\ell=64$ it is localized on the stable ring, and its rate agrees with Eq.~\eqref{eq:short} within $\ShortMiss$. Vector-type perturbations with $\ell=64$ agree with it within $\RotationShort$ at $D=3.4$. If this holds for every larger $\ell$, no finite number of tuned parameters leads to
-Choptuik's solution below $D=\RingEnd$.
+At $D=3.2$, $3.3$ and $3.4$ a test field grows for every $\ell$ computed, from 2 to 64. For $\ell=64$ it is localized on the stable ring, and its rate agrees with Eq.~\eqref{eq:short} within $\ShortMiss$. Vector-type perturbations with $\ell=64$ agree with it within $\RotationShort$ at $D=3.4$. If this holds for the perturbations of the metric at every larger $\ell$ and every $D$ below $\RingEnd$, no finite number of tuned parameters leads to Choptuik's solution there.
 
 \emph{Onset of growth.} A test field with $\ell=2$ grows below $D=\TestTwo$, with $\ell=8$ below $3.521$ and with $\ell=128$ below $\TestMost$. Each doubling of $\ell$ brings the onset closer to the end of the rings. For $\ell=128$ it lies $\MostAbove$ above. A geometric extrapolation from the last three gives the limit $\LimitThree$, against $\RingEnd$ for the
-end. That the two agree is a conjecture. The vector type starts to grow between $\VectorLow$ and $\VectorHigh$, and agrees with the test field from about $\ell=8$ on. The scalar type starts to grow at much higher $D$ for small $\ell$, but at $\ell=8$ it is close to the others (Fig.~\ref{fig:ends}).
+end. We conjecture that the two agree. The vector type starts to grow between $\VectorLow$ and $\VectorHigh$, and agrees with the test field from about $\ell=8$ on. The scalar type starts to grow at much higher $D$ for small $\ell$, but at $\ell=8$ it is close to the others (Fig.~\ref{fig:ends}).
 
-\emph{Small $\ell$.} Perturbations with small $\ell$ grow above $D=\RingEnd$, where no light ring exists. The fixed points of the return map continue there to complex $x$. Let $\varphi$ be the angle in half a period and $2\cos w$ the trace. The large-$\ell$ formula
+\emph{Small $\ell$.} Perturbations with small $\ell$ grow above $D=\RingEnd$, where no light ring exists. The fixed points of the return map continue there to complex $x$. Let $\chi$ be the angle that the complex ray turns in half a period and $2\cos\beta$ the trace of the map's derivative. A formal expansion for large $\ell$~\cite{repo} gives
 \begin{equation}
- \lambda=\frac{D-2}2-\frac2\Delta\Bigl[\Bigl(\ell+\frac{D-3}2\Bigr)|\mathrm{Im}\,\varphi|+\tfrac12|\mathrm{Im}\,w|\Bigr]
+ \mathrm{Re}\,\lambda=\frac{D-2}2-\frac2\Delta\Bigl[\Bigl(\ell+\frac{D-3}2\Bigr)|\mathrm{Im}\,\chi|+\tfrac12|\mathrm{Im}\,\beta|\Bigr] .
 \label{eq:complex}
 \end{equation}
-becomes Eq.~\eqref{eq:short} on a stable ring. With the complex fixed point it gives the $D$ at which growth sets in to $\ComplexTwo$ for $\ell=2$, to $\ComplexEight$ for $\ell=8$ and to $\ComplexMost$ for $\ell=128$. This difference falls by a factor of $\DropLow$ to $\DropHigh$ each time $\ell$ doubles.
+On a stable ring $\chi$ and $\beta$ are real, and this becomes Eq.~\eqref{eq:short}. With the complex fixed point it reproduces the $D$ at which growth sets in with an error of $\ComplexTwo$ for $\ell=2$, $\ComplexEight$ for $\ell=8$ and $\ComplexMost$ for $\ell=128$. This error falls by a factor of $\DropLow$ to $\DropHigh$ each time $\ell$ doubles.
 
 \section{Light rays in near-critical collapse}
 \label{sec:threshold}
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{turns.pdf}
-\caption{Largest number of turns among the light rays followed, counted from their start, in collapses just below the threshold. Open dots: limited by the resolution of the grid. The initial field is $p\,e^{-r^2}$.}
+\caption{Largest number of turns among the light rays followed, counted from their start, in collapses just below the threshold. The initial field is $p\,e^{-r^2}$, and $p^*$ is the threshold. Open dots: limited by the resolution of the grid.}
 \label{fig:turns}
 \end{figure}
 
 For a radiation fluid it has been proposed that the threshold of black-hole formation corresponds to the first appearance of a light ring~\cite{IanniccariEtAl2024}. For a scalar field in four dimensions Hod compared the two, with the metric taken as static at one moment~\cite{Hod2024}. We follow light rays through numerical evolutions.
 
-\emph{Instantaneous light rings}, those of the metric frozen at one moment, differ from the light rings above. In Choptuik's solution at $D=4$ such a ring exists during $\HeldFour\%$ of each half period, and it is found up to $D$ about $4.6$, where no null geodesic of the dynamical spacetime circles. In a collapse its first appearance is close to the threshold but does not coincide with it. In four
+\emph{Instantaneous light rings.} The light rings of the metric frozen at one moment differ from those above. In Choptuik's solution at $D=4$ such a ring exists during $\HeldFour\%$ of each half period, and it is found up to $D$ about $4.6$, where no null geodesic of the dynamical spacetime circles. In a collapse its first appearance is close to the threshold but does not coincide with it. In four
 dimensions it first appears when the amplitude $p$ of the initial field is $7.3\%$ below the threshold for a Gaussian and $0.5\%$ for a shell. At $D=5$ it appears only in collapses that form a black hole. At $D=3.4$ it appears $20\%$ below the threshold. These numbers refer to outgoing null slices and depend on the slicing.
 
-\emph{The number of turns of a null geodesic} does not depend on the slicing. We started rays from 12 radii in 120 directions, repeatedly during the collapse, and counted the turns of each from its start. At $D=4$ and 5 the largest count levels off, at $\TurnsFour$ for the Gaussian and $\TurnsShell$ for the shell at $D=4$, and at $\TurnsFive$ for the Gaussian at
-$D=5$. These numbers are maxima over the rays followed. On Choptuik's solution itself a ray that comes in along the light cone makes up to $1.37$ turns at $D=4$ and $0.80$ at $D=5$. So a black hole forms there without a null geodesic that circles repeatedly.
+\emph{Turns of a null geodesic.} Their number does not depend on the slicing. We started rays from 12 radii in 120 directions, repeatedly during the collapse, and counted the turns of each from its start. At $D=4$ and 5 the largest count levels off, at $\TurnsFour$ for the Gaussian and $\TurnsShell$ for the shell at $D=4$, and at $\TurnsFive$ for the Gaussian at
+$D=5$. These numbers are maxima over the rays followed. On Choptuik's solution itself a ray that comes in along the light cone makes up to $1.37$ turns at $D=4$ and $0.80$ at $D=5$. In collapses close to the threshold we therefore find no null geodesic that circles repeatedly at $D=4$ and 5.
 
 At $D=3.4$, below the end of the rings, the number of turns keeps rising, by $\TurnStepLow$ to $\TurnStepHigh$ for every factor of ten closer to the threshold (Fig.~\ref{fig:turns}). A light ring of Choptuik's solution predicts about $\TurnStepRing$, from its turns in half a period and the number of half periods gained. The rise is $5$ to $15\%$ faster. Two grids agree to $0.2\%$ up to
 $\TurnsLast$ turns, each measured from its own threshold. Beyond that the resolution of the evolution, which follows two to three periods at this $D$, sets the limit.
@@ -208,9 +194,10 @@ $\TurnsLast$ turns, each measured from its own threshold. Beyond that the resolu
 \label{sec:open}
 
 \begin{itemize}
-\item \emph{The value $D=\RoundTwo$.} We know where the $\ell=2$ perturbation starts to grow, but not what sets this value.
-\item \emph{The end state} of a nonspherical collapse below $D=\RoundTwo$ is not known.
-\item \emph{Existence.} In four dimensions the solution is proved to exist~\cite{ReitererTrubowitz2019}. Below four it is not.
+\item \emph{The value $D=\RoundTwo$.} The $\ell=2$ perturbation starts to grow there, just below four dimensions. We have no explanation for this value.
+\item \emph{Large deformations.} In four dimensions small deformations decay, but large ones were seen to grow~\cite{Baumgarte2018}. The cause is not known.
+\item \emph{The end state.} It is not known where a nonspherical collapse below $D=\RoundTwo$ ends.
+\item \emph{Existence.} In four dimensions the solution is proved to exist~\cite{ReitererTrubowitz2019}. Below four there is no proof.
 \item \emph{The limit of large $\ell$.} The numbers suggest that growth then sets in exactly at the end of the light rings. We have no proof.
 \end{itemize}
 
@@ -220,37 +207,38 @@ $\TurnsLast$ turns, each measured from its own threshold. Beyond that the resolu
 The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
 checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
-\item \emph{Growth rates.} The linear equations were derived with computer algebra and checked in flat space, on exact solutions and on published rates in four dimensions. Fifteen sets of rates were computed again on a second machine. The second program shares the equations and the background with the first, but not the method.
+\item \emph{Growth rates.} The linear equations were derived with computer algebra and checked in flat space, on exact solutions and on published rates in four dimensions. Fifteen sets of rates were computed twice. The second program shares the equations and the background with the first, but not the method.
 \item \emph{Test field and vector type.} Rates were kept only where a finer grid, half the time step and half the inner edge moved them by $0.01$ at most.
 \item \emph{Light rings.} A second program with its own equations and coordinates follows each ring for half a period and returns to its start within $1.6\times10^{-7}$ at $D=3.4$ and $3.3$.
-\item \emph{The proofs} were run again on a second machine, with the same bounds, and their steps were derived a second time.
+\item \emph{The merger of the rings.} The computation with proved error bounds was run twice, with the same bounds, and its steps were derived a second time.
 \item \emph{Collapses.} The threshold in four dimensions is the same on three grids to $7\times10^{-8}$. At $D=3.4$ it moves by $0.1\%$ with the grid.
-\item \emph{The text.} Eq.~\eqref{eq:short} and the properties of a ring were derived a second time. Scripts make the tables and figures from files in the repository~\cite{repo} and compare the decimal
+\item \emph{The text.} Equation~\eqref{eq:short} and the properties of a ring were derived a second time. Scripts make the tables and figures from files in the repository~\cite{repo} and compare the decimal
 numbers of the text with them (\file{paper/light}).
 \end{itemize}
 
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field, Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
+\bibitem{GundlachReview2025} C. Gundlach, D. Hilditch and J. M. Mart\'in-Garc\'ia, Critical phenomena in gravitational collapse, arXiv:2507.07636 (2025).
 \bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695 (1997), arXiv:gr-qc/9604019.
 \bibitem{MartinGarciaGundlach1999} J. M. Mart\'in-Garc\'ia and C. Gundlach, All nonspherical perturbations of the Choptuik spacetime decay, Phys.\ Rev.\ D \textbf{59}, 064031 (1999), arXiv:gr-qc/9809059.
 \bibitem{ChoptuikEtAl2003} M. W. Choptuik, E. W. Hirschmann, S. L. Liebling and F. Pretorius, Critical collapse of the massless scalar field in axisymmetry, Phys.\ Rev.\ D \textbf{68}, 044007 (2003), arXiv:gr-qc/0305003.
 \bibitem{Baumgarte2018} T. W. Baumgarte, Aspherical deformations of the Choptuik spacetime, Phys.\ Rev.\ D \textbf{98}, 084012 (2018), arXiv:1807.10342.
 \bibitem{GundlachBaumgarteHilditch2024} C. Gundlach, T. W. Baumgarte and D. Hilditch, Simulations of gravitational collapse in null coordinates: II. Critical collapse of an axisymmetric scalar field, Phys.\ Rev.\ D \textbf{110}, 024019 (2024), arXiv:2404.15839.
-\bibitem{GundlachReview2025} C. Gundlach, D. Hilditch and J. M. Mart\'in-Garc\'ia, Critical phenomena in gravitational collapse, arXiv:2507.07636 (2025).
 \bibitem{Gundlach2002} C. Gundlach, Critical gravitational collapse of a perfect fluid: nonspherical perturbations, Phys.\ Rev.\ D \textbf{65}, 084021 (2002), arXiv:gr-qc/9906124.
 \bibitem{CelestinoBaumgarte2018} J. Celestino and T. W. Baumgarte, Critical collapse of ultra-relativistic fluids: damping or growth of aspherical deformations, Phys.\ Rev.\ D \textbf{98}, 024053 (2018), arXiv:1805.10442.
-\bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
-\bibitem{SolankiPerlick2022} J. Solanki and V. Perlick, Photon sphere and shadow of a time-dependent black hole described by a Vaidya metric, Phys.\ Rev.\ D \textbf{105}, 064056 (2022), arXiv:2201.03274.
-\bibitem{CardosoEtAl2009} V. Cardoso, A. S. Miranda, E. Berti, H. Witek and V. T. Zanchin, Geodesic stability, Lyapunov exponents and quasinormal modes, Phys.\ Rev.\ D \textbf{79}, 064016 (2009), arXiv:0812.1806.
-\bibitem{Keir2016} J. Keir, Slowly decaying waves on spherically symmetric spacetimes and an instability of ultracompact neutron stars, Class.\ Quantum Grav.\ \textbf{33}, 135009 (2016), arXiv:1404.7036.
 \bibitem{EckerEtAl2026} C. Ecker, F. Ecker, D. Grumiller and T. Jechtl, Critical spacetime crystals in continuous dimensions, SciPost Phys.\ \textbf{20}, 176 (2026), arXiv:2602.10185.
 \bibitem{lowd} N. Moinvaziri, Critical collapse of a scalar field close to three dimensions (in preparation).
+\bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
+\bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
 \bibitem{family} N. Moinvaziri, A family of discretely self-similar solutions of the collapsing scalar field (in preparation).
 \bibitem{Meyer1970} K. R. Meyer, Generic bifurcation of periodic points, Trans.\ Am.\ Math.\ Soc.\ \textbf{149}, 95 (1970).
 \bibitem{CunhaBertiHerdeiro2017} P. V. P. Cunha, E. Berti and C. A. R. Herdeiro, Light ring stability in ultra-compact objects, Phys.\ Rev.\ Lett.\ \textbf{119}, 251102 (2017), arXiv:1708.04211.
+\bibitem{SolankiPerlick2022} J. Solanki and V. Perlick, Photon sphere and shadow of a time-dependent black hole described by a Vaidya metric, Phys.\ Rev.\ D \textbf{105}, 064056 (2022), arXiv:2201.03274.
+\bibitem{CardosoEtAl2009} V. Cardoso, A. S. Miranda, E. Berti, H. Witek and V. T. Zanchin, Geodesic stability, Lyapunov exponents and quasinormal modes, Phys.\ Rev.\ D \textbf{79}, 064016 (2009), arXiv:0812.1806.
+\bibitem{Keir2016} J. Keir, Slowly decaying waves on spherically symmetric spacetimes and an instability of ultracompact neutron stars, Class.\ Quantum Grav.\ \textbf{33}, 135009 (2016), arXiv:1404.7036.
 \bibitem{IanniccariEtAl2024} A. Ianniccari, A. J. Iovino, A. Kehagias, D. Perrone and A. Riotto, The black hole formation---null geodesic correspondence, Phys.\ Rev.\ Lett.\ \textbf{133}, 081401 (2024), arXiv:2404.02801.
 \bibitem{Hod2024} S. Hod, A test of the conjectured critical black-hole formation---null geodesic correspondence: The case of self-gravitating scalar fields, Phys.\ Rev.\ D \textbf{110}, 064036 (2024), arXiv:2409.07517.
 \bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
-\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d} (2026).
 \end{thebibliography}
 \end{document}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The four figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per kind of disturbance, and one per solution (hp/solution_colors.py).
+"""The four figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per type of perturbation, and one per solution (hp/solution_colors.py).
   rates.svg   growth rate of the scalar type with l = 2 to 8 on Choptuik's solution against D      solver/newmath/scalar_waves_rates.csv
   rings.svg   turns of the light rings of solutions 1 to 3 against D                                 ring_map_branches.csv
   ends.svg    the D at which each type of perturbation starts to grow, against l                     scalar_waves_cross.csv, vector_waves_ends.csv, ring_map_growth.csv, ring_map_merger.csv
@@ -20,7 +20,7 @@ from solution_colors import ramp
 CHECK = "--check" in sys.argv; args = [a for a in sys.argv[1:] if not a.startswith("--")]
 out = Path(tempfile.mkdtemp()) if CHECK else Path(args[0]) if args else HERE; NEW = "solver/newmath/"
 rows = lambda f: list(csv.DictReader(x for x in open(ROOT / f, newline="", encoding="utf-8") if x[0] != "#"))
-COL = ramp(list(range(1, 12))); INK = G.INK; ROUND, SPIN, TEST = G.SERIES[1], G.SERIES[2], G.SERIES[0]; X, W = 54, 294; tick = lambda v: f"{v:g}".replace("-", "−")
+COL = ramp([1, 2, 3]); INK = G.INK; ROUND, SPIN, TEST = G.SERIES[1], G.SERIES[2], G.SERIES[0]; X, W = 54, 294; tick = lambda v: f"{v:g}".replace("-", "−")
 line = lambda s, p, c, w=1.6, dash="": s.add(f'<polyline fill="none" stroke="{c}" stroke-width="{w}"{dash} points="' + " ".join(f"{x:.2f},{y:.2f}" for x, y in p) + '"/>')
 def dots(s, p, c, r=2.8, hollow=False):
     for x, y in p: s.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{"#ffffff" if hollow else c}" stroke="{c if hollow else "#ffffff"}" stroke-width="{1.3 if hollow else 0.6}"/>')
@@ -30,7 +30,7 @@ R = {}
 for r in rows(NEW + "scalar_waves_rates.csv"):
     if r["physical"] in ("1", "True"):
         k = int(r["l"]), float(r["D"]); R[k] = max(R.get(k, -9), float(r["re"]))
-s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 210, (3.38, 4.04), (-0.5, 0.6), "dimension D", "growth rate per unit of −ln(−t)", xfmt=tick, yfmt=tick)
+s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 210, (3.38, 4.04), (-0.5, 0.6), "dimension D", "growth rate Re λ", xfmt=tick, yfmt=tick)
 s.line(X, ym(0), X + W, ym(0), INK, 1); s.text(X + 6, ym(-0.42), "decays below the line", 11, G.INK_SOFT)
 for l, dash in ((2, ""), (3, ""), (4, ""), (6, ""), (8, "")):
     p = sorted((d, v) for (k, d), v in R.items() if k == l and d <= 4 and v >= -0.5); q = [(xm(d), ym(v)) for d, v in p]; c = ROUND if l == 2 else G.INK_SOFT; line(s, q, c, 1.8 if l == 2 else 1.1); dots(s, q, c, 3 if l == 2 else 2.2)
@@ -39,23 +39,23 @@ for l, dash in ((2, ""), (3, ""), (4, ""), (6, ""), (8, "")):
 
 B = {}
 for r in rows(NEW + "ring_map_branches.csv"): B.setdefault((int(r["solution"]), r["pair"]), {}).setdefault(r["ray"], []).append((float(r["D"]), float(r["turns"])))
-G.nice_log_ticks = lambda lo, hi: [v for v in (1, 2, 3, 4, 5) if lo <= v <= hi]
+G.nice_log_ticks = lambda lo, hi: [v for v in (1, 2, 3, 4, 5) if lo <= v <= hi]; plain = G.nice_ticks; G.nice_ticks = lambda *a, **k: [3.25, 3.5, 3.75, 4]
 s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 220, (3.02, 4.04), (0.9, 6.2, "log"), "dimension D", "turns around the center in half a period", xfmt=tick, yfmt=tick)
 for (k, pair), v in sorted(B.items()):
     for ray, p in v.items(): q = [(xm(d), ym(t)) for d, t in sorted(p) if t <= 6.2]; line(s, q, COL[k], 1.4); dots(s, q, COL[k], 2.3, ray == "more turns")
 s.line(xm(4), 12, xm(4), 232, G.INK_SOFT, 0.8); s.text(xm(4) - 4, 24, "D = 4", 11, G.INK_SOFT, anchor="end")
-for t, d, v, k in (("Choptuik's solution", 3.47, 0.965, 1), ("second", 3.755, 1.5, 2), ("third", 3.885, 2.0, 3)): s.text(xm(d) + 4, ym(v) + 4, t, 11, COL[k])
+for t, d, v, k in (("Choptuik's solution", 3.47, 0.965, 1), ("solution 2", 3.755, 1.5, 2), ("solution 3", 3.70, 1.78, 3)): s.text(xm(d) + 4, ym(v) + 4, t, 11, COL[k])
 (out / "rings.svg").write_text(s.finish(12 + 220 + 42), encoding="utf-8")
 
 E = {"round": ends.round_type(), "spin": ends.rotation(), "test": ends.test_field()}; ring = ends.ring_end()
 G.nice_log_ticks = lambda lo, hi: [v for v in (0.01, 0.03, 0.1, 0.3, 2, 4, 8, 16, 32, 64, 128) if lo <= v <= hi]
-s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 220, (1.7, 160, "log"), (0.009, 0.75, "log"), "angular number ℓ", "onset of growth − end of the rings", xfmt=tick, yfmt=tick)
+s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 220, (1.7, 160, "log"), (0.009, 0.75, "log"), "angular number ℓ", "D at onset of growth − 3.4627", xfmt=tick, yfmt=tick)
 for k, c, t, x, y in (("test", TEST, "test field", 45, 0.034), ("spin", SPIN, "vector type", 2.3, 0.0135), ("round", ROUND, "scalar type", 2.5, 0.42)):
     q = [(xm(a), ym(b - ring)) for a, b in sorted(E[k].items())]; line(s, q, c, 1.4); dots(s, q, c, 3); s.text(xm(x), ym(y), t, 11, c)
 (out / "ends.svg").write_text(s.finish(12 + 220 + 42), encoding="utf-8")
 
 A = lambda f: sorted((int(r["k"]), float(r["max_angle_over_pi"]) / 2) for r in rows(NEW + f"ring_threshold_angles_{f}.csv")); sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 210, (0.6, 9.4), (0, 3.6), "distance from the threshold, one part in …", "largest number of turns", xfmt=lambda v: "10" + str(round(v)).translate(sup) if abs(v - round(v)) < 1e-9 and v > 0 else "", yfmt=tick)
+s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 210, (0.6, 9.4), (0, 3.6), "p*/(p* − p)", "largest number of turns", xfmt=lambda v: "10" + str(round(v)).translate(sup) if abs(v - round(v)) < 1e-9 and v > 0 else "", yfmt=tick)
 for f, c, t, x, y, fine in (("gauss_1.4", ROUND, "D = 3.4", 3.6, 2.5, 5), ("gauss_2", TEST, "D = 4", 9.2, 1.04, 9), ("gauss_3", SPIN, "D = 5", 9.2, 0.5, 9)):
     p = A(f); q = [(xm(a), ym(b)) for a, b in p if a <= fine]; line(s, q, c, 1.6); dots(s, q, c, 3); dots(s, [(xm(a), ym(b)) for a, b in p if a > fine], c, 3, True); s.text(xm(x), ym(y), t, 11, c, anchor="end")
 (out / "turns.svg").write_text(s.finish(12 + 210 + 42), encoding="utf-8")

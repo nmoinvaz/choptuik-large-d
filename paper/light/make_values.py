@@ -19,7 +19,7 @@ S, V, T = ends.round_type(), ends.rotation(), ends.test_field()
 assert sorted(S) == [2, 3, 4, 6, 8], S
 for l, d in S.items(): mac("Round" + WORD[l], f"{d:.3f}")
 cell = lambda t, l: f"${t[l]:.3f}$" if l in t else "--"
-mac("tabends", "%\n" + "\n".join(f"{l} & {cell(S, l)} & {cell(V, l)} & {cell(T, l)} \\\\" for l in (2, 3, 4, 6, 8, 16, 32, 64, 128)))
+mac("tabends", "%\n" + "\n".join(f"{l} & {cell(S, l)} & {cell(V, l)} & {cell(T, l)} \\\\" for l in (2, 3, 4, 6, 8, 12, 16, 32, 64, 128) if l in T or l in V))
 mac("TestTwo", f"{T[2]:.3f}"); mac("TestMost", f"{T[128]:.3f}"); mac("VectorLow", f"{min(V.values()):.3f}"); mac("VectorHigh", f"{max(V.values()):.3f}")
 
 # the two-lobed rate
