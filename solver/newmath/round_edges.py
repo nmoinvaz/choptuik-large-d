@@ -391,13 +391,13 @@ def omega(D):
 
 
 def unfolded(l):
-    """[(D, rate)] of the first program with the fold of Im lambda undone: it rises with D, by about 3 l per unit D"""
+    """[(D, rate)] of the first program with the fold of Im lambda undone: it is near 1 + 0.15 l at D 3.5 and rises with
+    D by about 3 l per unit"""
     out = []
     for r in sorted((r for r in read_csv(FIRST) if int(r["l"]) == l), key=lambda r: float(r["D"])):
         D, im = float(r["D"]), float(r["im"])
-        if out:
-            want = out[-1][1].imag + 3.2 * l * (D - out[-1][0])
-            im = min((sign * im + 2 * k * omega(D) for sign in (1, -1) for k in range(-1, 8)), key=lambda v: abs(v - want))
+        want = out[-1][1].imag + 3.2 * l * (D - out[-1][0]) if out else 1.0 + 0.15 * l + 3.2 * l * (D - 3.5)
+        im = min((sign * im + 2 * k * omega(D) for sign in (1, -1) for k in range(-1, 8)), key=lambda v: abs(v - want))
         out.append((D, complex(float(r["re"]), im)))
     return out
 
@@ -435,6 +435,11 @@ def jobs_of(name):
         for l, Ds in (EDGE_DS if name == "edge" else BLIND_DS).items():
             jobs += [dict(D=D, l=l, M=96, chain=[JS[l]], last=JS[l] + 4) for D in Ds]
             jobs += [dict(D=D, l=l, M=80, chain=[JS[l]], last=JS[l] + 4) for D in Ds[1:3]]
+    if name == "blind":                             # and the D where the first program was run on l = 5 and 10 after
+        jobs += [dict(D=D, l=l, M=96, chain=[JS[l]], last=JS[l] + 4) for l, D in ((5, 3.55), (10, 3.50))]
+        for j in jobs:
+            j["light"] = j["l"] == 10              # at J 36 the path for the residuals is gigabytes
+        jobs.sort(key=lambda j: j["l"])
     if name == "holes":                                                         # started from the first program's rates
         for r in read_csv(HOLES_FIRST):
             if 4.2 < float(r["D"]):
@@ -496,6 +501,7 @@ def run_job(job):
     form = FORMS[job["form"]]
 
     def chain(value, Js, light=False):
+        light = light or job.get("light", False)
         extra = dict(SETTINGS, **job["change"]) if form is Problem else dict(job["change"], cfl=job["cfl"])
         return solve_chain(bg, job["l"], value, Js, form=form, light=light, **extra)
 
