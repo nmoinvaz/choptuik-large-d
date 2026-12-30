@@ -128,7 +128,9 @@ quadratic in ln n, root at D 25.69: the fit of that form recovers it to 10⁻⁶
 | 3 | 8 | 25.64 to 25.80 | 25.707 | 0.127 |
 | 4 | 8 | 32.16 to 32.31 | 32.276 | 0.132 |
 
-The range is a spread over fit forms, not a bound. The steps between meetings are 6.47 and 6.57: three points, not a
+The range is a spread over fit forms, not a bound. The meetings derived from the equations are 19.2290, 25.6973 and
+32.2622, and solves next to the first two agree with them ([DERIVED_RATES.md](DERIVED_RATES.md) section 4), so the
+medians here are 0.006 to 0.014 too high. The steps between meetings are 6.47 and 6.57: three points, not a
 rule. The k/(D − 2) at the meeting is not constant (0.116, 0.127, 0.132). **Forecast, not a result:** for solution 5 the
 meeting is at D 38.8 if the steps stay even and 41.5 if k/(D − 2) stays at solution 3's 0.127. Both were written before
 any run of solution 5. Solved since, it meets at D 39.0 ([MODES_FINITE_D_DD.md](MODES_FINITE_D_DD.md)). The mean Re

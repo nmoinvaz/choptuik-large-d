@@ -1,0 +1,7 @@
+solution,block,rates,meeting_D,fraction_range,reference_D,reference_kind,miss,worst_sq_miss_at_stored_rows
+2,pair+front,3,19.2290,0.0000,19.2351,fit,-0.0061,7.0e-10
+3,pair+front,3,25.6973,0.0000,25.7068,fit,-0.0095,2.4e-07
+4,pair+front,3,32.2622,0.0000,32.2759,fit,-0.0137,1.9e-05
+5,pair+front,3,38.9941,0.0001,39.0,fit,-0.0059,0.0e+00
+6,pair+front,3,45.8849,0.1468,45.88,curve,+0.0049,0.0e+00
+7,pair+front,3,53.1339,0.9306,52.93,curve,+0.2039,0.0e+00
