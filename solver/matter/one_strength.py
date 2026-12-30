@@ -3,6 +3,7 @@
     one_strength.py ray  BASE LO HI --in=DIR --out=DIR     (edge on the light ray from R1: bracket and the cone it leaves)
     one_strength.py fix  BASE LO HI --in=DIR --cone=FILE --out=DIR [--J=80 --c=.25 --d=.05 --floor=1]
                                                          (edge law fixed in advance: one bisection to the end)
+    one_strength.py recone BASE LO HI --cone=FILE --save=FILE  (the cone traced again from the history of the two ends)
     one_strength.py run  BASE P --in=DIR [--cone=FILE] ... (one run: its peaks and echo lengths)
     one_strength.py check [--mutate=floor|side|dt]         (exit 1 on a missed bar)
 
@@ -592,6 +593,15 @@ def main(argv):
                   f"r_c(0)/R1 {np.exp(cone[1][0]) / base(name)[1]:.6f}, {len(z)} common crossings", flush=True)
             os.makedirs(kw["out"], exist_ok=True)
             save_cone(os.path.join(kw["out"], f"cone_{name}"), cone)
+        return 0
+    if cmd == "recone":
+        cone = load_cone(kw["cone"])
+        with ProcessPoolExecutor(W) as ex:
+            L, H = pair(ex, name, lo, hi, cfg, cone)
+            z, us = common(L, H, cf["q"])
+            new = trace(H["hist"], z[-1], us, cf["J"])
+            save_cone(kw["save"], new)
+            print(f"recone: aimed u* {us:.9f} (was {cone[2]:.9f}), {len(z)} common crossings, [{time.time() - t0:.0f} s]\n  lo {say(L)}\n  hi {say(H)}", flush=True)
         return 0
     if cmd == "fix":
         cone = load_cone(kw["cone"])
