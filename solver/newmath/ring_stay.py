@@ -369,13 +369,13 @@ def delta_scale():
 
 def solution(k):
     """(pairs below the end, D_end by the rule, the stable ring of the last state, the state files)"""
-    c = SOL[k]; P = load_pairs(os.path.join(HERE, c["rings"])); P = P[P[:, 0] <= c["dmax"]]
-    files = [os.path.join(c["root"], f) for f in sorted(os.listdir(c["root"])) if f.endswith("_nq160.npz") and float(f[1:].split("_")[0]) <= c["dmax"]]
+    c = SOL[k]; P = load_pairs(os.path.join(HERE, c["rings"])); P = P[P[:, 0] <= c["dmax"]]; root = KW.get(f"root{k}", c["root"]); nq = KW.get("nq", "160")
+    files = [os.path.join(root, f) for f in sorted(os.listdir(root)) if f.endswith(f"_nq{nq}.npz") and float(f[1:].split("_")[0]) <= c["dmax"]]
     return P, joint_dend(P), np.array([P[-1, 1], P[-1, 2]]), files
 
 
 def cmd_forecast():
-    """ring_stay.py forecast --sol=1|2 [--N=1600] [--K=6] [--D=D1,D2] [--out=CSV]: the half echoes at each D from the ring of the last state below the end: the scored forecast (the exact
+    """ring_stay.py forecast --sol=1|2 [--N=1600] [--K=6] [--D=D1,D2] [--nq=160 --root1=DIR --root2=DIR] [--out=CSV]: the half echoes at each D from the ring of the last state below the end: the scored forecast (the exact
     return map extended in D: P(z; D) - z by the polynomial of degree deg in D through the last `last` states) and the leapfrogs of the cubic of the rings (not scored).  Only states
     at or below the end are read"""
     k = int(KW.get("sol", "1")); c = SOL[k]; N = int(KW.get("N", "1600")); K = int(KW.get("K", str(c["K"]))); Ds = [float(v) for v in KW["D"].split(",")] if "D" in KW else c["Ds"]
