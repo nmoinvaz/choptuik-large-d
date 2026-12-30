@@ -24,6 +24,9 @@ solved.
 The list is still falling at l = 10. The points allow the light ray's end, 3.4627, as its limit and do not show it.
 No power is claimed.
 
+At D = 6 the slowest decay rates found are −1.359 + 0.724i for l = 3 and −2.196 + 0.587i for l = 4. l = 3 is filled from
+D = 4 to 6 by both programs. l = 4 has no value of the first program that meets its bar there, and rests on the second.
+
 ![D against l for each shape, with the end of the light ray](../solver/newmath/round_edges.svg)
 
 ## 1. The second program (*numerical evidence*)
@@ -142,13 +145,43 @@ graded step gives 1.00077 + 0.0046i with 20 harmonics, 0.99815 − 0.0040i with 
 of the step, while the fixed step gives 1.000002 (`round_edges_forms.csv`). The cause was not found. No such scatter
 shows at l ≥ 2.
 
-## 6. l = 3 and 4 from D = 4.25 to 6 (*numerical evidence*)
+## 6. l = 3 and 4 from D = 4 to 6 (*numerical evidence*)
 
-HOLES
+Rates on the stored states of M = 96. The first program's l = 3 rows are in `round_edges_cross.csv`; its l = 4 values
+are in its logs (`holes1/l4_D*.log` in the raw folder). A star marks a first-program value that misses its constraint
+bar of 10⁻³.
+
+| D | l = 3, second | l = 3, first | l = 4, second | l = 4, first |
+|---|---|---|---|---|
+| 4 | −0.4810 + 0.7023i | −0.4810 + 0.7023i | −0.8754 + 1.6723i | none |
+| 4.25 | −0.7248 + 1.5778i | −0.7248 + 1.5778i | −1.2290 + 0.5239i | −1.232 + 0.525i * |
+| 4.5 | −0.9014 + 1.4855i | −0.9012 + 1.4856i | −1.4886 + 0.3717i | −1.484 + 0.361i * |
+| 4.75 | −1.0331 + 0.9703i | −1.0335 + 0.9701i * | −1.685 + 1.108i | −1.667 + 1.134i * |
+| 5 | −1.1336 + 0.5367i | −1.1340 + 0.5364i | −1.837 + 1.733i | −1.837 + 1.640i * |
+| 5.25 | −1.2114 + 0.1624i | −1.2125 + 0.1637i * | −1.958 + 1.693i | none |
+| 5.5 | −1.2725 + 0.1664i | −1.2739 + 0.1686i * | −2.053 + 1.280i | none |
+| 5.75 | −1.3206 + 0.4597i | −1.3179 + 0.4613i * | −2.132 + 0.915i | none |
+| 6 | −1.3586 + 0.7237i | −1.3570 + 0.7212i * | −2.196 + 0.587i | none |
+
+**l = 3** is filled. The second program's 16 and 20 harmonics agree to 1.3×10⁻⁵. The two programs differ by 6×10⁻⁵ at D
+up to 4.25 and by 3×10⁻³ at D = 5.75 and 6, where the first program's constraints are off by up to 6×10⁻³.
+
+**l = 4** above D = 4 has values that hold only from the second program. The first program's have constraints off by
+0.03 to 0.13, and they differ from the second's by up to 0.09 (at D = 5). The second program's 20 and 28 harmonics agree
+to 4×10⁻⁵ at D = 4.25 and 4.5, where 16 are too few, and 16 and 20 agree to 1.1×10⁻³ from D = 4.75 up
+(`round_edges_holes.csv`, `round_edges_holesj.csv`, `round_edges_other.csv`). From D = 4.25 up, three starts 0.03 away
+give one root at every D but 5. There two of the three give −1.840 + 1.751i, which fails the residual bar (1.2×10⁻²).
+The value in the table passes it (1×10⁻⁴).
+
+The walk in D from 3.7 left this root at D = 4.75 for one that decays faster, about −1.77 there, which does not settle
+with more harmonics (to 28, `round_edges_holesj.csv`). The values from D = 4.75 up are the slowest root found, from
+starts along the first program's nearly kept values. No search of the plane was made, so a slower one is not excluded.
 
 ## 7. What this does not say
 
 - No whole D lies between 3 and 4. Growth below D = 4 is growth in the continued equations, not in a spacetime with a
   whole number of dimensions.
 - These are rates of small distortions.
+- No search of the plane was made. That a rate is the slowest to decay rests on the first program up to D = 4, and
+  above it is not settled for l = 4.
 - l = 7, 9 and l > 10 were not solved, and l = 1 is a change of coordinates.

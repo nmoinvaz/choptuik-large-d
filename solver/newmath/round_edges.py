@@ -32,7 +32,7 @@ D 3.7 in three center forms, l = 4 at D 3.55 with the graded and the fixed step,
 l = 1 at finer settings, l = 4 at D 6 from starts near -2.179); with --form=k round_edges_two_k.csv, round_edges_edge_k.csv, round_edges_blind_k.csv and
 round_edges_holes_k.csv; round_edges_second.csv (run second) follows the second growing mode of l = 8 and 10 up
 from D 3.5; round_edges_holesj.csv (run holesj) takes l = 4 above D 4, where 16 and 20 harmonics differ, on to 24
-and 28; round_edges_other.csv (run other) takes another l = 4 root, found at D = 6 near -2.2 + 0.6i, down in D.
+and 28; round_edges_other.csv (run other) takes another l = 4 root, found at D = 6 near -2.2 + 0.6i, down in D, then the slowest root found at each D from three starts.
 --states lists the folders of the states of
 solution 1; hp/data/lowD_states is searched too.  Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy, and
 for `edges` the multidouble package of requirements-dd.txt."""
@@ -527,6 +527,10 @@ def jobs_of(name):
                  for D, v in ((5.0, -1.837 + 1.640j), (5.25, -1.896 + 1.609j), (5.25, -1.95 + 1.55j),     # program's
                               (5.5, -1.97 + 1.05j), (5.5, -2.0 + 1.3j), (5.75, -2.08 + 0.3j),            # nearly
                               (5.75, -2.1 + 0.7j))]                                                      # kept values
+        slow = {4.25: -1.229 + 0.524j, 4.5: -1.489 + 0.372j, 4.75: -1.685 + 1.108j, 5.0: -1.837 + 1.733j,
+                5.25: -1.958 + 1.693j, 5.5: -2.053 + 1.280j, 5.75: -2.132 + 0.915j, 6.0: -2.196 + 0.587j}
+        jobs += [dict(D=D, l=4, M=96, chain=[20], start=f"off{i}", value=v + off)       # the slowest root found,
+                 for D, v in slow.items() for i, off in enumerate(OFFSETS)]             # from three starts
     if name == "vary":
         for key, change in VARY.items():
             change = dict(change)
@@ -641,7 +645,7 @@ def run(name, dirs, procs, only=None, resume=False, form="c"):
         with open(out, encoding="utf-8") as f:
             for line in f.read().splitlines()[1:]:
                 c = line.split(",")
-                start = c[8] if name in ("vary", "forms") else ""
+                start = c[8] if name in ("vary", "forms", "other") else ""
                 if resume or int(c[2]) not in only:
                     done.setdefault((int(c[2]), float(c[1]), int(c[3]), start), []).append(line)
     if resume:
