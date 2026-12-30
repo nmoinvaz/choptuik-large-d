@@ -15,7 +15,9 @@ gamma within 0.01 of 0.374.  --mutate=extrema drops every other extremum and --m
 itself; both must fail.
 
 Tables kept in the repository: solver/matter/data/axi_round_bisect.csv, solver/matter/data/axi_round_points.csv,
-solver/matter/data/axi_round_extrema.csv and solver/matter/data/axi_round_fit.csv.
+solver/matter/data/axi_round_extrema.csv and solver/matter/data/axi_round_fit.csv, and at 90 nodes per e-folding
+solver/matter/data/axi_round_per90_bisect.csv, solver/matter/data/axi_round_per90_points.csv,
+solver/matter/data/axi_round_per90_extrema.csv and solver/matter/data/axi_round_per90_fit.csv.
 """
 import csv
 import math

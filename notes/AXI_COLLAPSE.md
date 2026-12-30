@@ -132,6 +132,11 @@ The zeros of the central field give 3.48, 3.40, 3.49 instead: the field carries 
 (a massless field may), which moves successive zeros alternately one way and the other. Maxima and minima are not
 moved by it.
 
+**At 90 nodes** per e-folding p* is 0.239763088 (6.9×10⁻⁵ lower), γ = 0.3748 ± 0.0010 and u* = 5.6117; the first four
+values of Δ agree with those at 60 nodes to 0.002 and the fifth is 3.4378. That bisection stops at a width of
+6×10⁻¹¹, which leaves only two settled values of Δ, so `axi_critical.py fit` on it fails its two-echo criterion
+([fit](../solver/matter/data/axi_round_per90_fit.csv)).
+
 Controls, each exit 1 with a FAIL line: `axi_bisect.py --mutate=swap` (the ends of the bracket fail),
 `axi_critical.py fit --mutate=extrema` (every other extremum dropped) and `--mutate=pstar` (p* moved by 10⁻⁵ of
 itself). The digits of p* belong to one build: another build rounds differently and brackets a p* that differs far
