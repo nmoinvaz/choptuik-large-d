@@ -25,6 +25,8 @@ Papers (PDF drafts, not reviewed outside this project):
 
 - [*Critical collapse from three to infinite dimensions*](paper/physics/dss_physics.pdf) (physics): the computed values
   and the further solutions.
+- [*A family of echoing solutions of the collapsing scalar field*](paper/family/dss_family.pdf) (physics): the 62
+  solutions at D = ∞, the law of their periods and their growing modes.
 - [*The echoing critical solution in every dimension D ≥ 175*](paper/math/dss_math.pdf) (mathematics): the
   computer-assisted proof.
 - [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
@@ -325,8 +327,8 @@ points come from the equations of Reiterer and Trubowitz, at large D from Gundla
 from a power series around the center, and at the lowest D of 4 to 10 from a grid on a logarithmic radius
 ([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)).
 
-The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50 and every fifth from 55 to 100 are
-solved, and their periods fall to 0.4076 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),
+The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50, every fifth from 55 to 100, 110 and
+125 are solved, and their periods fall to 0.3690 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),
 [notes/ECHO_LADDER.md](notes/ECHO_LADDER.md)).
 
 **Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 11: 1, 3, 5, … 21 (certified for 1 and
