@@ -126,7 +126,7 @@ def frame(svg, xm, ym, y, h, ticks, xlabel):
     svg.line(xm.p0, y + h, xm.p1, y + h, INK_SOFT)
     svg.line(xm.p0, y, xm.p0, y + h, INK_SOFT)
     svg.text((xm.p0 + xm.p1) / 2, y + h + 34, xlabel, size=12, fill=INK, anchor="middle")
-    svg.add(f'<text x="{xm.p0 - 42}" y="{y + h / 2:.1f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 {xm.p0 - 42} {y + h / 2:.1f})">echo period</text>')
+    svg.add(f'<text x="{xm.p0 - 42}" y="{y + h / 2:.1f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 {xm.p0 - 42} {y + h / 2:.1f})">echoing period</text>')
 
 
 def overview(svg, y, x0, w, low):
@@ -140,7 +140,7 @@ def overview(svg, y, x0, w, low):
     curve = lambda xm, ym, Q: svg.add(f'<path d="M{" L".join(f"{xm(d):.1f},{ym(v):.1f}" for d, v in Q)}" fill="none" stroke="{SERIES[0]}" stroke-width="2.4" stroke-linejoin="round"/>')
     four, top = min(P, key=lambda q: abs(q[0] - 4)), max(P, key=lambda q: q[1])
 
-    y = caption(svg, 16, y, "1. The critical solution's echo period at every D", f"{len(P)} solved dimensions, whole numbers and between, from D = {P[0][0]:.8g} to {P[-1][0]:,.0f}. Large D is squeezed together.") + 2
+    y = caption(svg, 16, y, "1. The critical solution's echoing period at every D", f"{len(P)} solved dimensions, integers and between, from D = {P[0][0]:.8g} to {P[-1][0]:,.0f}. Large D is squeezed together.") + 2
     xl, ym = Axis(0.93, 1.25e5, x0, x0 + w, log=True), Axis(*SPAN, y + h, y)
     shade(xl(1), xl(2))
     frame(svg, xl, ym, y, h, [(d, d - 2) for d in (3, 4, 5, 6, 8, 10, 20, 50, 100, 1000, 10000, 100000)], "dimension of spacetime D")
@@ -181,7 +181,7 @@ def plot(path, dest):
     y = caption(svg, 16, y, "3. D = 3 to 3.1, stretched toward D = 3", "Read it from right to left: each labeled step to the left is ten times closer to D = 3. Color: points in t.")
     legend(svg, x0 + w, y - 4, [(f"{m} points", c) for m, _, c in kinds] + [("in print", INK_SOFT)])
     y += 16
-    xm, ym = axes(svg, x0, y, w, h, (4e-6, 0.115, "log"), SPAN, "dimension of spacetime D (D = 3 itself is never reached)", "echo period", xfmt=lambda v: f"{3 + v:g}" if f"{v:e}"[0] == "1" else "", yfmt=lambda v: f"{v:.1f}")
+    xm, ym = axes(svg, x0, y, w, h, (4e-6, 0.115, "log"), SPAN, "dimension of spacetime D (D = 3 itself is never reached)", "echoing period", xfmt=lambda v: f"{3 + v:g}" if f"{v:e}"[0] == "1" else "", yfmt=lambda v: f"{v:.1f}")
     svg.add(f'<rect x="{x0}" y="{y:.1f}" width="{xm(0.1) - x0:.1f}" height="{h}" fill="{SERIES[1]}" fill-opacity="0.07"/>')
     svg.add(f'<path d="M{" L".join(f"{xm(d - 3):.1f},{ym(v):.1f}" for d, v in every if d <= 3.1125)}" fill="none" stroke="{INK_SOFT}" stroke-width="1.2"/>')
     fit = [(a, 3.88 * a ** 0.15) for a in (10 ** (i / 20 - 2.3) for i in range(37))]

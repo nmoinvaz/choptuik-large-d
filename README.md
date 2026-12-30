@@ -3,26 +3,28 @@
 Computed values and proofs for critical gravitational collapse of a scalar field in D spacetime dimensions.
 
 A scalar field tuned to the threshold of black-hole formation approaches Choptuik's critical solution[^1]. That solution
-is discretely self-similar: it repeats itself on ever smaller scales, each echo smaller than the last by a factor e^Δ.
-Just above the threshold the black hole's size scales like (p − p*)^γ in the tuning parameter p. The echo period Δ and
-the critical exponent γ are the same for all initial data and depend on D.
+is discretely self-similar: it repeats itself on ever smaller scales, each time smaller by a factor e^Δ. Just above the
+threshold the black hole's size scales like (p − p*)^γ in the tuning parameter p. The echoing period Δ and the critical
+exponent γ are the same for all initial data and depend on D.
 
-- **The echoing solution exists** for every real D ≥ 175 and at D = ∞ (certified, computer-assisted).
+- **The discretely self-similar (DSS) solution exists** for every real D ≥ 175 and at D = ∞ (certified,
+  computer-assisted).
 - **Δ tends to a finite limit**, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure).
 - **γ tends to 1/2**, from an exact growth rate at D = ∞ and the standard relation γ = 1/λ[^2].
 - **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up (numerical evidence).
 - **Δ and γ also follow from D = ∞ alone**, without a fit. At D = 4 this gives Δ to 4×10⁻⁹ and γ to 1.2×10⁻⁷ (numerical
   evidence).
-- **There are more echoing solutions.** At D = ∞ 62 are solved, up to number 125, and the first eleven are followed to
+- **There are more DSS solutions.** At D = ∞ 62 are solved, up to number 125, and the first eleven are followed to
   finite D (numerical evidence). The second exists for every real D ≥ 10,002 and at D = ∞ (certified,
   computer-assisted).
-- **Below D = 4 the solution changes.** A nonspherical perturbation grows below D = 3.973, and below D = 3.4627 light
-  can circle the center for ever (numerical evidence).
-- **There are smooth solutions without an echo**, infinitely many at every real D > 3 (computer-assisted proof).
+- **Below D = 4 the solution changes.** A nonspherical perturbation grows below D = 3.973, and below D = 3.4627 it
+  has light rings (numerical evidence).
+- **There are smooth continuously self-similar (CSS) solutions**, infinitely many at every real D > 3 (computer-assisted
+  proof).
 
-[![Choptuik's solution over the whole range of dimensions: echo period, critical exponent, error, and the ranges of the solvers, formulas and proofs](hp/data/whole_range_small.svg)](hp/data/whole_range.svg)
+[![Choptuik's solution over the whole range of dimensions: echoing period, critical exponent, error, and the ranges of the solvers, formulas and proofs](hp/data/whole_range_small.svg)](hp/data/whole_range.svg)
 
-The echo period and the critical exponent of Choptuik's solution at every D solved, the error of each period, and the
+The echoing period and the critical exponent of Choptuik's solution at every D solved, the error of each period, and the
 range of each solver, formula and proof. The outlined ranges were published by others.
 [METHODS.md](METHODS.md#the-points-of-the-detailed-figure) shows the fit up to D = 79 in detail.
 
@@ -32,8 +34,8 @@ Papers (PDF drafts, not reviewed outside this project):
 
 - [*A family of echoing solutions of the collapsing scalar field*](paper/family/dss_family.pdf): the 62 solutions at
   D = ∞, the law of their periods and their growing modes.
-- [*Critical collapse of a scalar field close to three dimensions*](paper/lowd/dss_lowd.pdf): the echo and the critical
-  exponent from D = 4 down to 3.0000056.
+- [*Critical collapse of a scalar field close to three dimensions*](paper/lowd/dss_lowd.pdf): the echoing period and the
+  critical exponent from D = 4 down to 3.0000056.
 - [*Rings of light and growing ripples in critical collapse below four dimensions*](paper/light/dss_light.pdf): where
   nonspherical perturbations of Choptuik's solution start to grow, and its light rings below that.
 - [*Critical collapse from three to infinite dimensions*](paper/physics/dss_physics.pdf): the computed values and the
@@ -44,7 +46,7 @@ Papers (PDF drafts, not reviewed outside this project):
 - [*The echoing critical solution in every dimension D ≥ 175*](paper/math/dss_math.pdf): the solution exists, and what
   fixes its period.
 - [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
-  D ≥ 4*](paper/echofree/echofree.pdf): the solutions without an echo.
+  D ≥ 4*](paper/echofree/echofree.pdf): the CSS solutions.
 
 ## Results
 <a id="main-results"></a>
@@ -55,7 +57,7 @@ it is.
 
 | Result | Value | Status |
 |---|---|---|
-| [The echoing solution exists](#what-is-proved-and-how) | for every real D ≥ 175 and at D = ∞ | certified |
+| [The DSS solution exists](#what-is-proved-and-how) | for every real D ≥ 175 and at D = ∞ | certified |
 | [A second one exists](#what-is-proved-and-how) | for every real D ≥ 10,002 and at D = ∞ | certified |
 | [The first has one growing mode](#what-is-proved-and-how) | for every real D ≥ 772 and at D = ∞ | certified |
 | [Limit of Δ](#the-limit-d--) | finite, enclosed to 18 decimals | certified |
@@ -69,18 +71,18 @@ it is.
 | [Light rings](#light-rings-below-d--3463) | two below D = 3.4627, none above | numerical evidence; certified for the stored solution |
 | [Nonspherical perturbations](#light-rings-below-d--3463) | one grows below D = 3.973; from D = 4 up all computed ones decay | numerical evidence |
 | [At the Cauchy horizon](#past-the-light-cone) | the field's slope stays finite for D ≥ 4, not below | numerical evidence |
-| [Further echoing solutions](#further-echoing-solutions) | 61 more at D = ∞, up to number 125; ten of them at every D from 56 up | numerical evidence |
-| [Growing modes of solution n](#further-echoing-solutions) | 2n − 1 at D = ∞, for n = 1 to 11 | certified for n = 1 and 2; else numerical evidence |
-| [Solutions without an echo](#solutions-without-an-echo) | infinitely many at every real D > 3 | computer-assisted proof |
-| [Their drift rates](#solutions-without-an-echo) | one formula for every D | numerical evidence |
+| [Further DSS solutions](#further-dss-solutions) | 61 more at D = ∞, up to number 125; ten of them at every D from 56 up | numerical evidence |
+| [Growing modes of solution n](#further-dss-solutions) | 2n − 1 at D = ∞, for n = 1 to 11 | certified for n = 1 and 2; else numerical evidence |
+| [CSS solutions](#continuously-self-similar-solutions) | infinitely many at every real D > 3 | computer-assisted proof |
+| [Their drift rates](#continuously-self-similar-solutions) | one formula for every D | numerical evidence |
 | [Why Δ∞ has its value](SELECTION.md) | the selection rule | conjecture; certified for a model with one harmonic |
 
 ## What is proved, and how
 
 | Result | What it says | Status |
 |---|---|---|
-| The echoing solution exists | for every real D ≥ 175 and at D = ∞, exactly one in an explicit small ball; also at D = 150 and D = 100 alone ([proof](proof/A_all.md)) | certified |
-| A second echoing solution exists | for every real D ≥ 10,002 and at D = ∞, exactly one in a small ball of its own ([proof](proof/A_all_second_box.md)) | certified |
+| The DSS solution exists | for every real D ≥ 175 and at D = ∞, exactly one in an explicit small ball; also at D = 150 and D = 100 alone ([proof](proof/A_all.md)) | certified |
+| A second DSS solution exists | for every real D ≥ 10,002 and at D = ∞, exactly one in a small ball of its own ([proof](proof/A_all_second_box.md)) | certified |
 | The first has one growing mode | exactly one growing spherical mode for every real D ≥ 772 and at D = ∞ ([proof](proof/A_all_modes_box.md)) | certified |
 | Proposition 1 | no order in 1/D fixes the period ([proof](LARGE_D.md#proposition-1-the-1n-expansion-never-fixes-the-period)) | proved; checked symbolically |
 | Exact inner modes | the growth rates 0 and 1 at D = ∞, from the shifts of phase and time, are exact ([proof](PROOF.md), section 2) | proved |
@@ -98,8 +100,8 @@ How each result was established, and who checked it:
 
 | Result | How, and what it assumes | Reviews |
 |---|---|---|
-| The echoing solution exists | a contraction in a space of power series with every harmonic, in ball arithmetic; no condition on the period | [box](proof/A_all_box_review.md), [finite D](proof/A_all_finite_review.md), [D from 200](proof/A_all_box4_review.md), [D from 175](proof/A_all_box5_review.md); for D ≥ 200 also a [second program](proof/A_all_box_second.md), reviewed too |
-| A second echoing solution exists | the same contraction around its own center | [D = ∞](proof/A_all_second_review.md), [program](proof/A_all_box_code_review.md), [cutoff](proof/A_all_second_box_tau_review.md); a [second program](proof/A_all_second_nk.md) at D = ∞ only |
+| The DSS solution exists | a contraction in a space of power series with every harmonic, in ball arithmetic; no condition on the period | [box](proof/A_all_box_review.md), [finite D](proof/A_all_finite_review.md), [D from 200](proof/A_all_box4_review.md), [D from 175](proof/A_all_box5_review.md); for D ≥ 200 also a [second program](proof/A_all_box_second.md), reviewed too |
+| A second DSS solution exists | the same contraction around its own center | [D = ∞](proof/A_all_second_review.md), [program](proof/A_all_box_code_review.md), [cutoff](proof/A_all_second_box_tau_review.md); a [second program](proof/A_all_second_nk.md) at D = ∞ only |
 | The first has one growing mode | a certified count at D = ∞, two lines that no mode crosses down to D = 772, and an energy estimate for modes that are only smooth | [D = ∞](proof/A_all_modes_review.md), boxes [1](proof/A_all_modes_box_review.md), [2](proof/A_all_modes_box2_review.md) and [3](proof/A_all_modes_box3_review.md), [energy](proof/A_all_modes_energy_review.md); one program |
 | Proposition 1 | parity induction on the formal series | — |
 | Exact inner modes | symmetries | — |
@@ -115,7 +117,7 @@ The two certificates trust python-flint, FLINT and the error bound of float64 ma
 In Lean 4 with Mathlib, 99 of the 105 formal results listed in [proof/FORMAL.md](proof/FORMAL.md) §3 are proved too
 ([lean/](lean/)), using only Lean's three standard axioms. They include Propositions 1–4 and Proposition 5's heat form
 and λ = 2 mode. One theorem can be read with nothing but Mathlib:
-[`MainEchoFree.lean`](lean/DSS/MainEchoFree.lean), on echo-free solutions for 3 < D < 6.
+[`MainEchoFree.lean`](lean/DSS/MainEchoFree.lean), on CSS solutions for 3 < D < 6.
 
 ## The critical solution
 
@@ -158,7 +160,7 @@ estimate, not a bound ([how it is made](METHODS.md#the-kinds-of-rows-in-hpdatade
 In all there are 1199 double-double points (about 32 digits), D = 8.25–67.77, and 195 full solves, D = 74–10⁵, besides
 the points at lower D. Two files hold them:
 
-- [`hp/data/solutions_all_D.csv`](hp/data/solutions_all_D.csv): every solved point of every echoing solution.
+- [`hp/data/solutions_all_D.csv`](hp/data/solutions_all_D.csv): every solved point of every DSS solution.
 - [`hp/data/delta_all.csv`](hp/data/delta_all.csv): Δ from D = 3.04315 to 10⁵ to more digits, each with its error, what
   that error is, and its source.
 
@@ -203,10 +205,10 @@ The equations at D = ∞ also give Δ and γ at finite D, with no solve there an
 1/(D − 2), computed one term after the other and summed by Padé approximants (numerical evidence; that the sums converge
 is not proved).
 
-[![Echo period of solutions 1 to 7: derived lines through solved points, and the difference between the two](solver/inner_conv/data/large_d_period_small.svg)](solver/inner_conv/data/large_d_period.svg)
+[![Echoing period of solutions 1 to 7: derived lines through solved points, and the difference between the two](solver/inner_conv/data/large_d_period_small.svg)](solver/inner_conv/data/large_d_period.svg)
 
-The echo period of solutions 1 to 7: derived lines and solved points, and below it how far they are apart. For solution
-1:
+The echoing period of solutions 1 to 7: derived lines and solved points, and below it how far they are apart. For
+solution 1:
 
 | D | Relative difference in Δ | in γ |
 |---|---|---|
@@ -275,7 +277,7 @@ As D falls from 4, Δ rises to 3.4668 near D = 3.76. Δ has a minimum, 1.917, ne
 at the lowest solved point, D = 3.0000056 (numerical evidence). Whether Δ has a limit at D = 3 is open. No law we tried
 follows the points down to there ([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)).
 
-[![The first solution's echo period at every D, then D = 3 to 4, then D = 3 to 3.1 stretched toward D = 3](solver/rt/rt_low_end_small.svg)](solver/rt/rt_low_end.svg)
+[![The first solution's echoing period at every D, then D = 3 to 4, then D = 3 to 3.1 stretched toward D = 3](solver/rt/rt_low_end_small.svg)](solver/rt/rt_low_end.svg)
 
 The first solution over the whole range, then enlarged twice toward D = 3.
 
@@ -297,11 +299,11 @@ The maximum agrees with the published one within its error:
 
 ### Light rings below D = 3.463
 
-Below D = 3.4627 the solution has two light rings: light on them circles the center for ever, while space shrinks around
-it. As D rises the two rings come together and merge at D = 3.4627. Above that D, so at D = 4 too, there is none
-(numerical evidence, [notes/RING_END.md](notes/RING_END.md)).
+Below D = 3.4627 the solution has two light rings: null geodesics that circle the center, never leave, and shrink with
+the solution. As D rises the two rings approach each other and merge at D = 3.4627. Above that D, so at D = 4 too, there
+is none (numerical evidence, [notes/RING_END.md](notes/RING_END.md)).
 
-[![Moving picture: a ray of light on each of the two rings at D = 3.30 and 3.46, two rays that leave at D = 3.50, and the distance of the rings from the center against D](solver/newmath/light_movie_pair_one_narrow.svg)](solver/newmath/light_movie_pair_one.svg)
+[![Animation: a null geodesic on each of the two light rings at D = 3.30 and 3.46, two that leave at D = 3.50, and the distance of the rings from the center against D](solver/newmath/light_movie_pair_one_narrow.svg)](solver/newmath/light_movie_pair_one.svg)
 
 One ray on each ring. At D = 3.30 the rings are apart, at 3.46 almost one, at 3.50 there is none and both rays leave.
 Below: the distance of the two rings from the center at every D solved.
@@ -312,26 +314,27 @@ Below: the distance of the two rings from the center at every D solved.
   ([notes/SCALAR_WAVES.md](notes/SCALAR_WAVES.md)). For a test field with large ℓ the start comes close to the end of
   the rings ([notes/RING_WAVES_SECOND.md](notes/RING_WAVES_SECOND.md)).
 
-### The echo
+### The field over one period
+<a id="the-echo"></a>
 
 In the logarithmic time τ every field of the solution repeats after τ advances by Δ, while space shrinks by e^Δ. From
 D ≈ 45 up the field at the center is close to a single harmonic, which holds 99.2–99.4% of the power. Near D = 3 it is a
 narrow pulse (numerical evidence, [table](LARGE_D.md#the-shape-of-the-echo)).
 
-[![The echo itself: the center field over one period at D = 3.044, 4, 8, 16.76, 45.05, 60.96 and 73.27, each scaled to its peak, with a pure first harmonic as the limit shape](hp/echo_shapes_small.svg)](hp/echo_shapes.svg)
+[![The field at the center over one period at D = 3.044, 4, 8, 16.76, 45.05, 60.96 and 73.27, each scaled to its peak, with a pure first harmonic as the limit shape](hp/echo_shapes_small.svg)](hp/echo_shapes.svg)
 
 The field at the center over one period, each curve divided by its peak. In physical terms:
 
-- Each echo is smaller than the last by e^Δ: 31 at D = 4, 12 at D = 10 and 5.2 at D = ∞.
-- One more echo costs Δ/(γ ln 10) digits of tuning: 4.0 at D = 4, 2.4 at D = 10 and 1.43 at D = ∞.
+- One period shrinks the solution by the factor e^Δ: 31 at D = 4, 12 at D = 10 and 5.2 at D = ∞.
+- Each further period costs Δ/(γ ln 10) digits of tuning: 4.0 at D = 4, 2.4 at D = 10 and 1.43 at D = ∞.
 
 ### Past the light cone
 
-A solve ends at the past light cone of the singular point. From there we followed solutions 1 to 11 on to the future
-light cone, the Cauchy horizon, past which the equations no longer fix what happens (numerical evidence,
+The solutions above end at the past light cone of the singularity. From there we followed solutions 1 to 11 on to the
+future light cone, the Cauchy horizon, past which the equations no longer fix what happens (numerical evidence,
 [notes/CAUCHY_HORIZON.md](notes/CAUCHY_HORIZON.md)).
 
-[![The Cauchy horizon: how smooth the field is there against the dimension, and the size of the wave along it for solutions 1 to 11, against the dimension and against the length of the echo](solver/cauchy/data/cauchy_horizon_small.svg)](solver/cauchy/data/cauchy_horizon.svg)
+[![The Cauchy horizon: how smooth the field is there against the dimension, and the size of the wave along it for solutions 1 to 11, against the dimension and against the echoing period](solver/cauchy/data/cauchy_horizon_small.svg)](solver/cauchy/data/cauchy_horizon.svg)
 
 Near the horizon the field is a smooth part plus a part that goes like (distance to the horizon) to the power 1 + ε,
 with
@@ -340,12 +343,12 @@ with
 1+\varepsilon=\frac{D-2}{2\,(1-x)} .
 ```
 
-Here x is the mean over an echo of the squared wave that runs along the horizon. At D = 4 the formula and its argument
+Here x is the mean over a period of the squared wave that runs along the horizon. At D = 4 the formula and its argument
 are Martín-García and Gundlach's[^3], and solution 1 repeats their ε.
 
 - From D = 4 up the field crosses the horizon with a finite slope, and more smoothly the higher D is.
 - Below D = 4 − 2x the slope grows without bound at the horizon, and so does the curvature. The largest x is 0.011.
-- The wave's size follows the length of the echo, Δ: for Δ above 2.5 it is 0.44 exp(−2π²/Δ), within 23%, for all 11
+- The wave's amplitude follows the echoing period: for Δ above 2.5 it is 0.44 exp(−2π²/Δ), within 23%, for all 11
   solutions. Solution 1 leaves this curve below D = 4.
 - For solutions 2 to 5 the wave nearly vanishes between D = 26 and 31, then levels off.
 
@@ -353,16 +356,17 @@ A filled dot was solved on two grids that agree, a hollow one on one grid so far
 
 ## Other solutions
 
-### Further echoing solutions
+### Further DSS solutions
+<a id="further-echoing-solutions"></a>
 <a id="more-than-one-solution"></a>
 
-The equations have more than one echoing solution. Solution 1 is Choptuik's. At D = ∞ 62 are solved, and the first
+The equations have more than one DSS solution. Solution 1 is Choptuik's. At D = ∞ 62 are solved, and the first
 eleven are followed to finite D (numerical evidence). Solution 2 is also certified,
 for every real D ≥ 10,002 and at D = ∞.
 
-[![Every echoing solution found so far: the echo period by dimension](hp/data/solutions_all_D_small.svg)](hp/data/solutions_all_D.svg)
+[![Every DSS solution found so far: the echoing period by dimension](hp/data/solutions_all_D_small.svg)](hp/data/solutions_all_D.svg)
 
-The echo period of solutions 1 to 11. For each of solutions 2 to 11 one polynomial in 1/(D − 2) gives the period from
+The echoing period of solutions 1 to 11. For each of solutions 2 to 11 one polynomial in 1/(D − 2) gives the period from
 the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 
 | Solution | Solved down to D = | One polynomial from D = |
@@ -399,17 +403,18 @@ D wherever they were made: from D = 18 up for solution 2, 24.5 for 3, 30.5 for 4
 The number says how many parameters must be tuned to reach a solution. A one-parameter family of initial data reaches
 solution 1 only, which is why simulations find Choptuik's solution and not the others.
 
-In five-dimensional vacuum gravity Bizoń, Chmaj and Schmidt found a second echoing solution with two growing modes, and
+In five-dimensional vacuum gravity Bizoń, Chmaj and Schmidt found a second DSS solution with two growing modes, and
 conjectured an infinite sequence[^30]. For perfect fluids at D = ∞ Clark and Pimentel find a discrete family, and each
 branch they examined has one growing mode more than the last[^31].
 
-### Solutions without an echo
+### Continuously self-similar solutions
+<a id="solutions-without-an-echo"></a>
 
-In these smooth solutions the field keeps its shape while it shrinks, and the scalar only drifts, like r ln(−t). There
-are infinitely many at every real D > 3 ([paper](paper/echofree/echofree.pdf), computer-assisted). Numbered by the drift
-rate r, smallest first, number 1 has r² = (D − 2)/(D − 1).
+Smooth continuously self-similar (CSS) solutions keep their shape while they shrink, and the scalar only drifts, like r
+ln(−t). There are infinitely many at every real D > 3 ([paper](paper/echofree/echofree.pdf), computer-assisted).
+Numbered by the drift rate r, smallest first, number 1 has r² = (D − 2)/(D − 1).
 
-[![Drift rate of the echo-free solutions 1 to 8 by dimension: solved points on the lines of one formula](solver/newmath/no_echo_every_D_formula_small.svg)](solver/newmath/no_echo_every_D_formula.svg)
+[![Drift rate of the CSS solutions 1 to 8 by dimension: solved points on the lines of one formula](solver/newmath/no_echo_every_D_formula_small.svg)](solver/newmath/no_echo_every_D_formula.svg)
 
 The drift rates of numbers 1 to 8. From number 3 up one formula gives r in every dimension (numerical evidence). With
 
@@ -466,8 +471,8 @@ Pimentel find a discrete list of smooth perfect fluids[^36].
   200[^23].
 - At large D, Rozali and Way gave the leading-order equations, their heat-equation character and an estimate γ =
   1/2[^6]. Those are, up to a change of variables, the inner equations used here.
-- Continuously self-similar solutions at large D followed[^7]. Ecker, Ecker and Grumiller then had echoing solutions
-  whose period is free at leading order (as in Proposition 1), and conjectured Δ → 0[^8].
+- Continuously self-similar solutions at large D followed[^7]. Ecker, Ecker and Grumiller then had DSS solutions whose
+  period is free at leading order (as in Proposition 1), and conjectured Δ → 0[^8].
 - A recent review is Gundlach, Hilditch and Martín-García[^9]. The proofs here also build on published templates[^11].
 
 Our values beside the published ones:
@@ -504,7 +509,7 @@ Questions that recent papers ask. Each answer holds in the range it names.
 | Does γ tend to 0 as D → 3?[^5] | It stops falling: [lowest](#the-critical-exponent), 0.0681, near D = 3.0000111 |
 | Does γ tend to 1/2 at large D?[^5] | Yes: the growth rate at D = ∞ is [certified](#what-is-proved-and-how) |
 | Is the Cauchy horizon as smooth at large D as at D = 4?[^23] | Smoother: the power is about [(D − 2)/2](#past-the-light-cone) |
-| Are there solutions whose field also climbs with each echo?[^5] | None found: none [splits off](notes/WINDING_MODES.md) solutions 1 to 10 in the cases tested |
+| Are there solutions whose field also increases in each period?[^5] | None found: none [splits off](notes/WINDING_MODES.md) solutions 1 to 10 in the cases tested |
 
 Apart from the certified rate these answers are numerical evidence.
 [notes/LIT_REVIEW.md](notes/LIT_REVIEW.md) (addendum of 27 December 2026) says who asks what, and where.
@@ -517,13 +522,13 @@ Apart from the certified rate these answers are numerical evidence.
 | <a id="closed-forms-tested-and-excluded"></a>Is there a closed form for Δ∞? | [Nine constants](notes/CLOSED_FORMS.md) were tried. The closest is 1.3×10⁻⁵ away, so none is Δ∞ |
 | Why does Δ∞ have its value? | Our explanation, the [selection rule](SELECTION.md), is a conjecture. No computed value uses it |
 | Is Δ analytic in 1/D? | The points support it. Both fitted values of Δ∞ assume it, the enclosure does not |
-| Why does solution n have 2n − 1 growing modes, and does the list of solutions end? | The [count](#further-echoing-solutions) holds for n = 1 to 12 and 15 at D = ∞ and for n = 2 to 5 at the [finite D](notes/MODES_FINITE_D.md) tried |
+| Why does solution n have 2n − 1 growing modes, and does the list of solutions end? | The [count](#further-dss-solutions) holds for n = 1 to 12 and 15 at D = ∞ and for n = 2 to 5 at the [finite D](notes/MODES_FINITE_D.md) tried |
 | Why are the periods of neighboring solutions evenly spaced? | High solutions follow [one calculated curve](notes/EVEN_SPACING.md#7-the-curve-calculated). With its corrections it predicted ten periods to 0.27% before they were solved, and a small term is missing |
 | Has solution 1 one growing mode at every D? | Certified from D = 772 up. [Below](notes/MODE_COUNT.md#summary) it is counted at a few D, without complex λ of Re λ > 6.6 |
 | Do its nonspherical perturbations all decay? | Not below D = 3.973, where the slowest one of D = 4 [grows](notes/SCALAR_WAVES.md). From D = 4 up they do in every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 45 up, [scalar](proof/A_all_modes_scalar.md) from D = 55 up, and all three at [D = 5, 6, 8 and 10](proof/A_all_modes_wave_grid.md) |
 | Does an exact solution exist below D = 4, with the light rings? | Not proved. Tests say that a computer-assisted proof is [within reach](notes/EXISTENCE_LOW_D.md) |
 | Is solution 1 the threshold of collapse, as a theorem?[^9] | Not proved. The [steps of a proof](notes/THRESHOLD_THEOREM.md) are listed, some are open |
-| Does a solution without an echo[^7] take over the threshold at large D? | Not excluded: [collapses](https://github.com/nmoinvaz/choptuik-large-d/issues/358) evolved above D = 14 decide nothing yet |
+| Does a CSS solution[^7] take over the threshold at large D? | Not excluded: [collapses](https://github.com/nmoinvaz/choptuik-large-d/issues/358) evolved above D = 14 decide nothing yet |
 
 ## Computations and checks
 <a id="how-this-work-was-done"></a>

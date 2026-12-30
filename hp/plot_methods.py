@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every point of every echoing solution by dimension, colored by the method that made it.
+"""Every point of every discretely self-similar solution by dimension, colored by the method that made it.
 
     python3 plot_methods.py [--table=data/solutions_all_D.csv] [--extra=FILE.csv ...] [--out=data/solutions_by_method.svg]
 
@@ -16,7 +16,7 @@ from data_graphs import GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, caption, esc,
 
 METHODS = [("Choptuik", "Choptuik's equations on a grid"), ("Gundlach", "Gundlach's equations on a grid"),
            ("RT", "Reiterer and Trubowitz's equations"), ("series", "power series from the center"),
-           ("pieces", "grid on a log radius"), ("fit", "fitted between solves")]
+           ("pieces", "grid on a log radius"), ("fit", "fitted between solved points")]
 COLOR = dict(zip([m for m, _ in METHODS], [SERIES[0], SERIES[1], SERIES[2], SERIES[3], SERIES[8], SERIES[-1]]))
 TICKS = [(3.00001, "3.00001"), (3.0001, "3.0001"), (3.001, "3.001"), (3.01, "3.01"), (3.1, "3.1"), (4, "4"), (6, "6"), (10, "10"), (20, "20"), (50, "50"),
          (100, "100"), (1000, "1,000"), (10000, "10,000"), (100000, "100,000")]
@@ -49,8 +49,8 @@ def main(argv):
     rank = {m: i for i, (m, _) in enumerate(METHODS)}; above = lambda p: (p[4], (rank[p[3]] + 1) % len(METHODS)); order = sorted(pts, key=above)
     count = Counter(p[3] for p in pts)
 
-    y = caption(svg, 16, 26, "Every point of every echoing solution, by the method that made it",
-                "The echo period by dimension. The scale stretches the range near D = 3. Numbers name the solutions. A ring is a point that is not final, and gray points are fitted between solves.")
+    y = caption(svg, 16, 26, "Every point of every discretely self-similar solution, by the method that made it",
+                "The echoing period by dimension. The scale stretches the range near D = 3. Numbers name the solutions. A ring is a point that is not final, and gray points are fitted between solved points.")
     y += 4
     for i, (m, label) in enumerate([q for q in METHODS if count[q[0]]]):
         cx = 24 + 326 * (i % 3); cy = y + 20 * (i // 3); svg.add(f'<circle cx="{cx}" cy="{cy}" r="5" fill="{COLOR[m]}"/>'); svg.text(cx + 11, cy + 4, f"{label}: {count[m]:,}", size=12, fill=INK)
@@ -62,7 +62,7 @@ def main(argv):
 
     svg.add(f'<rect x="{X(ZOOM[0]):.1f}" y="{y:.1f}" width="{X(ZOOM[1]) - X(ZOOM[0]):.1f}" height="{h}" fill="{GRID}" fill-opacity="0.55"/>'); frame(y, y + h)
     for v in (1, 1.5, 2, 3, 4, 5, 7, 10, 15): svg.line(x0, Y(v), x0 + w, Y(v), GRID); svg.text(x0 - 8, Y(v) + 4, f"{v:g}", size=11, fill=INK_SOFT, anchor="end", tabular=True)
-    svg.line(x0, y, x0, y + h, INK_SOFT); svg.add(f'<text x="30" y="{y + h / 2:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 30 {y + h / 2:.0f})">echo period Δ</text>')
+    svg.line(x0, y, x0, y + h, INK_SOFT); svg.add(f'<text x="30" y="{y + h / 2:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 30 {y + h / 2:.0f})">echoing period Δ</text>')
     svg.text(x0 + w / 2, y + h + 38, "dimension of spacetime D", size=12, fill=INK, anchor="middle")
 
     def thread(xm, ym, lo, hi):
@@ -84,7 +84,7 @@ def main(argv):
     zlo, zhi = 1.25, 1.08 * max(p[2] for p in pts if ZOOM[0] <= p[1] <= ZOOM[1]); hz = h * math.log(zhi / zlo) / (yhi - ylo); zx = lambda D: x0 + (w + 34) * math.log((D - 3) / (ZOOM[0] - 3)) / math.log((ZOOM[1] - 3) / (ZOOM[0] - 3)); zy = lambda v: y + hz * (1 - math.log(v / zlo) / math.log(zhi / zlo))
     for D in (6, 7, 8, 9, 10, 12, 15, 20, 30, 40, 50, 60, 80, 100): svg.line(zx(D), y, zx(D), y + hz, GRID); svg.text(zx(D), y + hz + 16, str(D), size=11, fill=INK_SOFT, anchor="middle", tabular=True)
     for v in (1.5, 2, 3, 4, 5, 7, 10): svg.line(x0, zy(v), x0 + w + 34, zy(v), GRID); svg.text(x0 - 8, zy(v) + 4, f"{v:g}", size=11, fill=INK_SOFT, anchor="end", tabular=True)
-    svg.line(x0, y, x0, y + hz, INK_SOFT); svg.line(x0, y + hz, x0 + w + 34, y + hz, INK_SOFT); svg.add(f'<text x="30" y="{y + hz / 2:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 30 {y + hz / 2:.0f})">echo period Δ</text>'); part = {}; thread(zx, zy, *ZOOM)
+    svg.line(x0, y, x0, y + hz, INK_SOFT); svg.line(x0, y + hz, x0 + w + 34, y + hz, INK_SOFT); svg.add(f'<text x="30" y="{y + hz / 2:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 30 {y + hz / 2:.0f})">echoing period Δ</text>'); part = {}; thread(zx, zy, *ZOOM)
     for p in order:
         s, D, v, m, ok = p
         if ZOOM[0] <= D <= ZOOM[1] and zlo <= v <= zhi: part[(round(2 * zx(D)), round(2 * zy(v)), m, ok)] = p

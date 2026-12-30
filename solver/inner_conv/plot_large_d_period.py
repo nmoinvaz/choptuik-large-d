@@ -22,9 +22,9 @@ def draw(drop=False):
         want = [2 + 1.04 * (998 / 1.04) ** (i / 40) for i in range(41)]; near = {min(range(len(rows[k])), key=lambda j: abs(math.log((float(rows[k][j]["D"]) - 2) / (d - 2)))) for d in want}
         keep[k] = sorted((rows[k][j] for j in near if LO <= float(rows[k][j]["D"]) <= HI), key=lambda r: float(r["D"]))
     if drop: keep[ks[0]].pop()
-    s = G.Svg(W, surface="#ffffff"); y0 = G.caption(s, 60, 34, "Echo length by dimension: derived from the equations, checked against solved points",
+    s = G.Svg(W, surface="#ffffff"); y0 = G.caption(s, 60, 34, "Echoing period by dimension: derived from the equations, checked against solved points",
                                                     "The lines are derived at infinite dimension only. Each line stops where its terms no longer agree to 1 %.")
-    X, Y = G.axes(s, 90, y0 + 16, 800, 350, (3, HI, "log"), (1, 12), "dimension D", "echo length (period) Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}"); n = 0
+    X, Y = G.axes(s, 90, y0 + 16, 800, 350, (3, HI, "log"), (1, 12), "dimension D", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}"); n = 0
     for k in ks:
         for r in keep[k]:
             if float(r["solved"]) <= 12: G.marker(s, "circle", X(float(r["D"])), Y(float(r["solved"])), C[k], f"solution {k}, D {r['D']}: {float(r['solved']):.8f}"); n += 1
@@ -36,7 +36,7 @@ def draw(drop=False):
         s.add(f'<path d="M{" L".join(path)}" fill="none" stroke="{G.INK}" stroke-width="1.5"/>')
     s.text(X(60), Y(9.4), "dots: solved one dimension at a time", size=14, fill=G.INK); s.text(X(60), Y(8.4), "lines: the derived functions", size=14, fill=G.INK)
     for i, k in enumerate(ks): s.text(X(60) + 92 * (i % 4), Y(7.4 - i // 4), f"solution {k}", size=14, fill=C[k], weight=600)
-    y2 = G.caption(s, 60, y0 + 444, "Difference between the derived and the solved echo length", "1e-4 is 0.01 %. Open dots: the difference is below 3 times the solved point's own error. Dots on the lower edge are at 1e-20 or less.")
+    y2 = G.caption(s, 60, y0 + 444, "Difference between the derived and the solved echoing period", "1e-4 is 0.01 %. Open dots: the difference is below 3 times the solved point's own error. Dots on the lower edge are at 1e-20 or less.")
     X, Y = G.axes(s, 90, y2 + 16, 800, 360, (3, HI, "log"), (-20, 0), "dimension D", "relative difference", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "1" if v == 0 else f"1e{round(v)}")
     for k in ks:
         for r in keep[k]:

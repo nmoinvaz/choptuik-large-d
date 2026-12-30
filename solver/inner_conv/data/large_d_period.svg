@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="1024" viewBox="0 0 960 1024" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2f6ece"]{fill:#3674d5}[stroke="#2f6ece"]{stroke:#3674d5}[fill="#209d99"]{fill:#209d99}[stroke="#209d99"]{stroke:#209d99}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec8e11"]{fill:#ca790d}[stroke="#ec8e11"]{stroke:#ca790d}[fill="#ea6337"]{fill:#de592c}[stroke="#ea6337"]{stroke:#de592c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
 <rect width="960" height="1024" fill="#ffffff"/>
-<text x="60.0" y="34.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Echo length by dimension: derived from the equations, checked against solved points</text>
+<text x="60.0" y="34.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Echoing period by dimension: derived from the equations, checked against solved points</text>
 <text x="60.0" y="50.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">The lines are derived at infinite dimension only. Each line stops where its terms no longer agree to 1 %.</text>
 <line x1="160.3" y1="96.0" x2="160.3" y2="446.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="160.3" y="461.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
@@ -26,7 +26,7 @@
 <line x1="90.0" y1="446.0" x2="890.0" y2="446.0" stroke="#52514e" stroke-width="1"/>
 <line x1="90.0" y1="96.0" x2="90.0" y2="446.0" stroke="#52514e" stroke-width="1"/>
 <text x="490.0" y="480.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
-<text x="59.2" y="271.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 59.2 271.0)">echo length (period) Δ</text>
+<text x="59.2" y="271.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 59.2 271.0)">echoing period Δ</text>
 <g><circle cx="91.9" cy="400.6" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1, D 3.0425: 2.42627104</title></g>
 <g><circle cx="101.0" cy="376.2" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1, D 3.25: 3.19315381</title></g>
 <g><circle cx="110.2" cy="369.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1, D 3.475: 3.41161964</title></g>
@@ -282,7 +282,7 @@
 <text x="502.6" y="274.2" font-size="14" fill="#ec8e11" text-anchor="start" font-weight="600">solution 5</text>
 <text x="594.6" y="274.2" font-size="14" fill="#ea6337" text-anchor="start" font-weight="600">solution 6</text>
 <text x="686.6" y="274.2" font-size="14" fill="#e34948" text-anchor="start" font-weight="600">solution 7</text>
-<text x="60.0" y="524.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Difference between the derived and the solved echo length</text>
+<text x="60.0" y="524.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Difference between the derived and the solved echoing period</text>
 <text x="60.0" y="540.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">1e-4 is 0.01 %. Open dots: the difference is below 3 times the solved point's own error. Dots on the lower edge are at 1e-20 or less.</text>
 <line x1="160.3" y1="586.0" x2="160.3" y2="946.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="160.3" y="961.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>

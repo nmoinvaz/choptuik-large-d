@@ -74,9 +74,9 @@ def main():
         rows.append((D, M, delta, label, full, amp, frac1, imax / len(full), dev))
     svg = Svg(900)
     X, W, H = 70, 700, 380
-    y = caption(svg, X, 40, "The echo itself: the centre field over one period, D = 3 to 73",
+    y = caption(svg, X, 40, "The scalar field at the center over one period, D = 3 to 73",
                 "p(τ, x) ≈ p1(τ) x near the centre; each curve divided by its largest value and its peak put at τ/Δ = 1/4; Δ(D) is the large-D graphs' line")
-    xm, ym = axes(svg, X, y, W, H, (0, 1), (-1.05, 1.05), "fraction of one echo, τ / Δ",
+    xm, ym = axes(svg, X, y, W, H, (0, 1), (-1.05, 1.05), "fraction of one period, τ / Δ",
                   "p1(τ) / max |p1|", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     svg.line(xm(0), ym(0), xm(1), ym(0), GRID, width=1)
     # the pure first harmonic, peak 1 at tau / Delta = 1/4: the shape every curve approaches as D grows

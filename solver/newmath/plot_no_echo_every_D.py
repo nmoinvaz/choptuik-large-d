@@ -32,7 +32,7 @@ def rate(D, j):
 
 
 svg = G.Svg(860)
-y = G.caption(svg, 16, 26, "One formula for the echo-free solutions in every dimension", "Drift rate of solutions 1 to 8. Points: solved. Lines: the formula, with the same 20 numbers everywhere.")
+y = G.caption(svg, 16, 26, "One formula for the continuously self-similar solutions in every dimension", "Drift rate of solutions 1 to 8. Points: solved. Lines: the formula, with the same 20 numbers everywhere.")
 xm, ym = G.axes(svg, 70, y + 26, 700, 460, (1, 600, "log"), (0.6, 4.0), "D \u2212 2 (log scale)", "drift rate r", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
 grid = [1.05 * (560 / 1.05)**(i / 160) for i in range(161)]; worst = {}
 for j in range(1, 9):

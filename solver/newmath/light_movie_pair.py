@@ -91,6 +91,11 @@ def stage(svg, cx, cy, R, bands, small=False):
     svg.add(f'<circle cx="{cx}" cy="{cy}" r="2.5" fill="{G.INK_SOFT}"/>'); small or svg.text(cx, cy - R - 7, "light cone", size=11, anchor="middle")
 
 
+def clock(svg, x0, x1, y):
+    """light_movie.py's clock with its label in half periods"""
+    n = len(svg.parts); M.clock(svg, x0, x1, y); svg.parts[n:] = [v.replace("time, in half echoes (an echo is one repeat of the solution)", "time, in half periods of the solution") for v in svg.parts[n:]]
+
+
 def discs(svg, T, rings, cy, R, at, small):
     old = M.colors; heads = ("two rings, apart", "almost one ring", "no ring" if small else "no ring: both rays leave")
     for D, cx, head in zip(NAMES, at, heads):
@@ -99,7 +104,7 @@ def discs(svg, T, rings, cy, R, at, small):
         for i, w in enumerate(COLOR):
             x, a, left = frames(T[D, w], ring); M.colors = lambda c=COLOR[w]: {"ray": c, "ring": c}
             S.rays(svg, f"D{D:g}{w}", cx, cy, R, x[:, None], a[:, None], np.array([left]))
-            text = f"{T[D, w][-1, 2]:.3f} turns" if small and ring else f"gone after {left:.1f}" if small else f"{w} ring: {T[D, w][-1, 2]:.3f} turns per half echo" if ring else f"from the {w} side: gone after {left:.1f} half echoes"
+            text = f"{T[D, w][-1, 2]:.3f} turns" if small and ring else f"gone after {left:.1f}" if small else f"{w} ring: {T[D, w][-1, 2]:.3f} turns per half period" if ring else f"from the {w} side: gone after {left:.1f} half periods"
             svg.text(cx, cy + R + (18 if small else 24) + (15 if small else 18) * i, text, size=11.5 if small else 12.5, fill=COLOR[w], anchor="middle", tabular=True)
     M.colors = old
 
@@ -110,7 +115,7 @@ def fork(svg, rings, x, y, w, h, small):
     end = (last["inner"][0] + last["outer"][0]) / 2; size = 12 if small else 13
     for name, c in COLOR.items():
         p = [(xm(d), ym(v[name][0])) for d, v in rings.items()]; svg.add(f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in p + [(xm(meet), ym(end))])}" fill="none" stroke="{c}" stroke-width="2"/>')
-        for (d, v), (a, b) in zip(rings.items(), p): G.marker(svg, "circle", a, b, c, f"D {d:g}, {name} ring at {v[name][0]:.4f}, {v[name][2]:.4f} turns per half echo")
+        for (d, v), (a, b) in zip(rings.items(), p): G.marker(svg, "circle", a, b, c, f"D {d:g}, {name} ring at {v[name][0]:.4f}, {v[name][2]:.4f} turns per half period")
     d1 = SPAN[0][0] + 0.12 * (SPAN[0][1] - SPAN[0][0]); near = min(rings, key=lambda d: abs(d - d1))
     svg.text(xm(d1), ym(rings[near]["outer"][0]) - 14, "outer ring", size=size, fill=OUTER); svg.text(xm(d1), ym(rings[near]["inner"][0]) + (17 if small else 24), "inner ring", size=size, fill=INNER)
     svg.add(f'<circle cx="{xm(meet):.1f}" cy="{ym(end):.1f}" r="9" fill="none" stroke="{G.INK}" stroke-width="1.8"/>')
@@ -120,14 +125,14 @@ def fork(svg, rings, x, y, w, h, small):
 def cmd_draw():
     T = table(); rings = pair(); svg = G.Svg(880, surface=G.SURFACE)
     svg.text(20, 30, f"{WHO}: its two light rings, and where they merge", size=19, fill=G.INK, weight="bold")
-    svg.text(20, 52, "Blue: a ray of light on the inner ring. Orange: a ray on the outer ring. A ray on a ring circles the center for ever.", size=13, fill=G.INK)
-    discs(svg, T, rings, 254, 132, CX.values(), False); M.clock(svg, 140, 740, 466)
-    top = G.caption(svg, 20, 548, "The same two rings at every dimension solved", "Distance from the center at the start of a half echo. The two curves run into each other, so both rings end at the same dimension.")
+    svg.text(20, 52, "Blue: a light ray on the inner ring. Orange: a light ray on the outer ring. A ray on a ring never leaves it.", size=13, fill=G.INK)
+    discs(svg, T, rings, 254, 132, CX.values(), False); clock(svg, 140, 740, 466)
+    top = G.caption(svg, 20, 548, "The same two rings at every dimension solved", "Distance from the center at the start of a half period. The two curves run into each other, so both rings end at the same dimension.")
     fork(svg, rings, 74, top, 780, 210, False); src = ["light_movie_pair.py", f"light_rays_higher_rings.csv, {NEAR}"]
     M.finish(svg, G.footnote(svg, src, "", [], top + 210 + 48, "https://github.com/nmoinvaz/choptuik-large-d"), SVG)
     if SOL == "1":
         svg = G.Svg(440, surface=G.SURFACE); svg.text(12, 24, "Two light rings that merge", size=16, fill=G.INK, weight="bold")
-        svg.text(12, 44, "Blue: a ray on the inner ring. Orange: on the outer ring.", size=12, fill=G.INK); svg.text(12, 60, "Turns are per half echo. Outer circle: the light cone.", size=12)
+        svg.text(12, 44, "Blue: a ray on the inner ring. Orange: on the outer ring.", size=12, fill=G.INK); svg.text(12, 60, "Turns are per half period. Outer circle: the light cone.", size=12)
         discs(svg, T, rings, 178, 64, (77, 220, 363), True); fork(svg, rings, 62, 318, 366, 170, True); M.finish(svg, 318 + 170 + 46, STEM + "_narrow.svg")
 
 

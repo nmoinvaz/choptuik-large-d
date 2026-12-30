@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="860" height="1160" viewBox="0 0 860 1160" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
 <rect width="860" height="1160" fill="#fcfcfb"/>
-<text x="16" y="26" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">1. The critical solution's echo period at every D</text>
-<text x="16" y="42" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">2775 solved dimensions, whole numbers and between, from D = 3.0000056 to 100,000. Large D is squeezed together.</text>
+<text x="16" y="26" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">1. The critical solution's echoing period at every D</text>
+<text x="16" y="42" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">2775 solved dimensions, integers and between, from D = 3.0000056 to 100,000. Large D is squeezed together.</text>
 <rect x="82.5" y="74" width="43.4" height="210" fill="#eb6834" fill-opacity="0.25"/>
 <line x1="82.5" y1="74" x2="82.5" y2="284" stroke="#e7e6e2" stroke-width="1"/>
 <text x="82.5" y="299" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
@@ -40,7 +40,7 @@
 <text x="72" y="97.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.5</text>
 <g stroke="#52514e" stroke-width="1"><line x1="78" y1="284" x2="818" y2="284"/><line x1="78" y1="74" x2="78" y2="284"/></g>
 <text x="448" y="318" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension of spacetime D</text>
-<text x="36" y="179" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36 179.0)">echo period</text>
+<text x="36" y="179" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36 179.0)">echoing period</text>
 <path d="M82.5,144.1L82.6,244.2L84,212.4L85.2,194.6L86.3,181.7L87.4,171.3L89.9,152.7L91.3,144.5L94,131.8L96.5,122.4L99,115.3L101.4,109.9L104.7,104.2L106.9,101.5L108,100.5L110,98.8L112,97.6L115.1,96.5L116.5,96.3L119.4,96.3L122.8,97.1L126,98.3L133.4,102.8L140,108.3L145.9,114L156.4,125.1L190,163.2L199.8,173.6L208.8,182.6L220.2,193.4L232.8,204.1L240.8,210.3L251.3,217.8L260.8,223.9L271.2,229.9L283.4,236.1L296,241.6L307.1,245.8L318.8,249.6L330.6,252.9L345.2,256.3L357.2,258.6L373,261.1L387.1,262.9L406.2,264.8L422,266L449.3,267.5L462.5,268L508.4,269.2L558.8,269.8L659.7,270.2L804,270.3" fill="none" stroke="#2a78d6" stroke-linejoin="round" stroke-width="2.4"/>
 <circle cx="126" cy="98.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="135.9" y1="99.3" x2="186" y2="104.3" stroke="#0b0b0b" stroke-width="1"/>
@@ -84,7 +84,7 @@
 <text x="72" y="427.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.5</text>
 <g stroke="#52514e" stroke-width="1"><line x1="78" y1="614" x2="818" y2="614"/><line x1="78" y1="404" x2="78" y2="614"/></g>
 <text x="448" y="648" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension of spacetime D</text>
-<text x="36" y="509" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36 509.0)">echo period</text>
+<text x="36" y="509" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36 509.0)">echoing period</text>
 <path d="M88.8,474.1L88.8,565.4L89,571.8L89.3,573.9L89.5,574.2L89.7,574.2L90.6,572.7L94.7,562.7L99.6,553L103.1,546.9L106,542.4L110.3,536.4L119.9,524.9L129.2,515.7L138.2,508L142.7,504.5L151.6,498.2L160.6,492.5L174.1,484.9L196.5,474.5L214.5,467.6L232.5,461.8L268.4,452.4L304.3,445.3L340.2,439.9L376.2,435.9L394.1,434.2L430,431.5L466,429.6L483.9,428.8L519.8,427.6L555.8,426.8L606.1,426.3L663.5,426.3L699.5,426.6L807.2,428.3" fill="none" stroke="#2a78d6" stroke-linejoin="round" stroke-width="2.4"/>
 <circle cx="634.8" cy="426.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="629.7" y1="434.8" x2="604.8" y2="476.3" stroke="#0b0b0b" stroke-width="1"/>
@@ -144,7 +144,7 @@
 <text x="72" y="782.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.5</text>
 <g stroke="#52514e" stroke-width="1"><line x1="78" y1="1088" x2="818" y2="1088"/><line x1="78" y1="748" x2="78" y2="1088"/></g>
 <text x="448" y="1122" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension of spacetime D (D = 3 itself is never reached)</text>
-<text x="40.9" y="918" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.9 918.0)">echo period</text>
+<text x="40.9" y="918" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.9 918.0)">echoing period</text>
 <rect x="78" y="748" width="729.9" height="340" fill="#eb6834" fill-opacity="0.07"/>
 <path d="M102.1,861.5L103,879.6L103.3,906.6L103.9,924.2L104.2,928.6L105.1,936.4L106.2,943.1L107.8,949.2L110.2,955.5L113.5,961.7L118.1,967.5L120.4,969.7L142.2,982L204.9,995.7L236.9,1000.4L292.8,1007.8L337.2,1013.2L368.2,1016.6L392.1,1018.9L418.2,1021L439.2,1022.3L464.3,1023.3L492.1,1023.5L505.2,1023.3L525.9,1022.4L542,1021.2L555.2,1019.8L575.9,1017L589.7,1014.6L601.7,1012.1L613,1009.4L626.2,1005.8L642,1000.7L671.2,989.3L691.9,979.3L705.1,972.1L716.2,965.5L721.1,962.3L747.7,943.8L758,935.8L766.5,928.9L780.9,916.4L793,905.5L816.4,882.9" fill="none" stroke="#52514e" stroke-width="1.2"/>
 <path d="M592.2,1048.9L617.1,1034.5L650.3,1014.1L675.2,997.8L691.7,986.5L708.3,974.8L733.2,956.4L758.1,937.1L774.7,923.6L791.3,909.7L799.6,902.6L816.2,887.9" fill="none" stroke="#52514e" stroke-dasharray="6 4" stroke-width="1.6"/>

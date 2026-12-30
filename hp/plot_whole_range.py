@@ -130,7 +130,7 @@ def main(argv):
     out = next((a.split("=", 1)[1] for a in argv if a.startswith("--out=")), os.path.join(HP, "data", "whole_range.svg"))
     period, gamma = read(); svg = Svg(W); solved = [p for p in period if p[4]]; assert period[-1][0] == 100000
     y = caption(svg, 16, 26, f"Choptuik's solution, solved from D = {period[0][0]:.7f} to 100,000",
-                "The echo period, the critical exponent and what is known where. The scale stretches the range near D = 3 and squeezes large D.")
+                "The echoing period, the critical exponent and what is known where. The scale stretches the range near D = 3 and squeezes large D.")
     cx = 24
     for m in ("RT", "Choptuik", "Gundlach"):
         svg.add(f'<circle cx="{cx}" cy="{y + 2}" r="5" fill="{COLOR[m]}"/>'); label = f"{NAME[m]}: {sum(p[2] == m for p in period):,}"; svg.text(cx + 10, y + 6, label, size=12, fill=INK); cx += 34 + 6.3 * len(label)
@@ -140,7 +140,7 @@ def main(argv):
     svg.add(f'<rect x="{cx - 5}" y="{y - 4}" width="24" height="12" rx="6" fill="none" stroke="{THEIRS}" stroke-width="1.5"/>'); svg.text(cx + 25, y + 6, "published earlier", size=12, fill=INK)
 
     theirs, ecker, bland = published(); exponents = sorted(ecker + bland); top, h = y + 46, 220; Y = lambda v: top + h * (3.75 - v) / (3.75 - 1.5)  # noqa: E731
-    areas(svg, top, top + h, True); frame(svg, top, top + h, (1.5, 2, 2.5, 3, 3.5), Y, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "echo period Δ")
+    areas(svg, top, top + h, True); frame(svg, top, top + h, (1.5, 2, 2.5, 3, 3.5), Y, lambda v: f"{v:g}", False); upright(svg, top + h / 2, "echoing period Δ")
     outline(svg, [(X(d), Y(v)) for d, v, *_ in period if theirs[0][0] <= d <= theirs[-1][0]], X(10), [("Ecker et al. 2026", f"D = {theirs[0][0]:g} to {theirs[-1][0]:g}")], 40, -36)
     dashed(svg, X(80), Y(LIMIT["Delta"]), INF, Y(LIMIT["Delta"]))
     for d, v, m, e, ok in sorted(period, key=lambda p: (p[2] == "RT", p[0])): dot(svg, X(d), Y(v), COLOR[m], f"D {d:.10g}: {v:.10g}" + ("" if ok else " (not final)"), ok)

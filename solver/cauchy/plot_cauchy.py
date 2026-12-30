@@ -73,7 +73,7 @@ for sol, v in sorted(sols.items(), reverse=True):
     for D, power, *_ in v:
         marker(svg, "circle", X(D), Y(power), COLOR[sol - 1], f"solution {sol}, D {D:g}: 1 + ε = {power:.10f}")
 svg.text(X(3.12), Y(48), "1 + ε = (D − 2) / (2 (1 − x))", size=17, fill=INK, weight=700)
-svg.text(X(3.12), Y(48) + 19, "x: the mean over an echo of the squared wave on the horizon (below)", size=12, fill=INK_SOFT)
+svg.text(X(3.12), Y(48) + 19, "x: the mean over a period of the squared wave on the horizon (below)", size=12, fill=INK_SOFT)
 n = sum(len(v) for v in sols.values())
 svg.text(X(3.12), Y(48) + 36, f"dots: this formula at the x of {n} solves, solutions {min(sols)} to {max(sols)}; line: x = 0", size=12, fill=INK_SOFT)
 svg.text(X(9), Y(0.74), "D < 4: the slope across the horizon grows without bound", size=12, fill=INK)
@@ -109,7 +109,7 @@ svg.text(x0 + w - 8, y2 + 20, "filled: two runs agree", size=12, fill=INK_SOFT, 
 svg.text(x0 + w - 8, y2 + 37, "hollow: one run so far", size=12, fill=INK_SOFT, anchor="end")
 
 y3, h3 = y2 + h2 + 118, 360
-caption(svg, 16, y3 - 44, "The same waves against the length of the echo", f"The longer the echo, the larger the wave. Above an echo of {CUT} all solutions follow one curve; only solution 1 leaves it, near D = 3.")
+caption(svg, 16, y3 - 44, "The same waves against the echoing period", f"The longer the period, the larger the wave. Above a period of {CUT} all solutions follow one curve; only solution 1 leaves it, near D = 3.")
 Y3 = lambda v: y3 + h3 * (top - math.log10(v)) / (top - bot)  # noqa: E731
 E0, E1 = math.log(1.55), math.log(16)
 X3 = lambda d: x0 + w * (math.log(d) - E0) / (E1 - E0)  # noqa: E731
@@ -120,7 +120,7 @@ for d in (2, 3, 4, 5, 6, 8, 10, 15):
 for q, lab in [(1e-5, "10⁻⁵"), (1e-4, "10⁻⁴"), (1e-3, "10⁻³"), (1e-2, "10⁻²"), (1e-1, "10⁻¹")]:
     svg.line(x0, Y3(q), x0 + w, Y3(q), GRID)
     svg.text(x0 - 8, Y3(q) + 4, lab, size=11, anchor="end", tabular=True)
-svg.text(x0 + w / 2, y3 + h3 + 38, "length of the echo Δ", fill=INK, anchor="middle")
+svg.text(x0 + w / 2, y3 + h3 + 38, "echoing period Δ", fill=INK, anchor="middle")
 svg.add(f'<text x="26" y="{y3 + h3 / 2:.0f}" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 26 {y3 + h3 / 2:.0f})">size of the wave</text>')
 span = [1.77 * (15.4 / 1.77) ** (i / 60) for i in range(61)]
 svg.add('<path d="M' + "L".join(f"{X3(d):.1f} {Y3(law(d)):.1f}" for d in span) + f'" stroke="{INK_SOFT}" stroke-width="1.5" fill="none"/>')
@@ -128,10 +128,10 @@ for sol, v in sorted(sols.items(), reverse=True):
     svg.add('<path d="M' + "L".join(f"{X3(p[4]):.1f} {Y3(p[2]):.1f}" for p in v) + f'" stroke="{COLOR[sol - 1]}" stroke-width="1" stroke-opacity="0.5" fill="none"/>')
 for sol, v in sorted(sols.items(), reverse=True):
     for D, _, a, done, d in v:
-        marker(svg, "circle", X3(d), Y3(a), COLOR[sol - 1], f"solution {sol}, D {D:g}, echo {d:.4f}: {a:.4e}, {a / law(d):.2f} of the line")
+        marker(svg, "circle", X3(d), Y3(a), COLOR[sol - 1], f"solution {sol}, D {D:g}, period {d:.4f}: {a:.4e}, {a / law(d):.2f} of the line")
         if not done:
             svg.add(f'<circle cx="{X3(d):.1f}" cy="{Y3(a):.1f}" r="2.6" fill="{SURFACE}"/>')
-svg.text(X3(5.2), Y3(1.1e-3), f"line: {FACTOR:.2f} exp(−2π² / echo), a fit with one number", size=12, fill=INK_SOFT)
+svg.text(X3(5.2), Y3(1.1e-3), f"line: {FACTOR:.2f} exp(−2π² / Δ), a fit with one number", size=12, fill=INK_SOFT)
 svg.text(X3(5.2), Y3(1.1e-3) + 17, f"{len(ratio)} dots lie within {ratio[0] / FACTOR - 1:+.0%} and {ratio[-1] / FACTOR - 1:+.0%} of it".replace("-", "−"), size=12, fill=INK_SOFT)
 svg.text(X3(2.86), Y3(6.5e-5), "solution 1 below D = 3.8", size=12, fill=COLOR[0])
 svg.text(X3(1.6), Y3(2.3e-4), "D above about 30", size=12, fill=INK_SOFT)
