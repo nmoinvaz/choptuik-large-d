@@ -22,14 +22,15 @@ is ln|mu| / T for the larger eigenvalue mu of dP.  Float64 only.
     light_rays.py nullcline SAMPLE.npz.. [--out=CSV]          sign of x'' where x' = 0 (a monotone argument that closes only for D >= 30)
     light_rays.py waves --grid=CSV,.. --out=CSV [--mutate=delta]   the rates of mode_wave_grid2.py `modes --all=1` against -l
     light_rays.py rings SAMPLE.npz.. --out=CSV [--mult=1] [--nsteps=200]   the closed rays: x, y = x pi and turns, and the trace of the return map (between
-        -2 and 2: stable)
+        -2 and 2: stable); searched on a table of the background, then solved on the background itself
+    light_rays.py lookup SAMPLE.npz.. [--mutate=coarse]     the table `rings` searches on, against the background itself between the table's points
     light_rays.py plot --table=CSV --paths=CSV --out=SVG
 Files and the commands that write them (from the repository root; S = the folder of the stored states, BG = the folder `sample` writes, RAW = the raw-data folder):
     light_rays.py sample S/*.npz --out=BG --Nq=40            (Nq = 56 for the two states of light_rays_table_nq56.csv; one run is 70 to 250 s per state)
     light_rays.py table BG/*_nq40.npz --nhalf=24 --out=solver/newmath/light_rays_table.csv          (rows in the order of the arguments)
     light_rays.py table BG/d4hm_D4.0000_M96_nq56.npz BG/up_D10.0000_nq56.npz --nhalf=24 --out=solver/newmath/light_rays_table_nq56.csv
     light_rays.py sample S/lift1231_D3*.npz --out=BG --Nq=400 --refine=20     (D = 3.8 and 3.5: Nq = 240; D = 4 to 6: 160)
-    light_rays.py rings BG/*_nq160.npz BG/*_nq240.npz BG/*_nq400.npz --out=solver/newmath/light_rays_rings.csv    (D = 4 to 3.2, from the top; one run per state is 30 to 80 s)
+    light_rays.py rings BG/*_nq160.npz BG/*_nq240.npz BG/*_nq400.npz --out=solver/newmath/light_rays_rings.csv    (D = 4 to 3.2, from the top; one run per state is about 6 s)
     light_rays.py rings BG/lift1231_D3.4000_M192_nq{56,240,400}.npz BG/lift1231_D3.1000_M384_nq400.npz --out=solver/newmath/light_rays_rings_grid.csv    (the same ring on three grids)
     light_rays.py paths BG/d4hm_D4.0000_M96_nq40.npz BG/up_D10.0000_nq40.npz --out=solver/newmath/light_rays_paths.csv
     light_rays.py cone BG/*_nq40.npz --J=solver/newmath/cone_law_J.csv --out=solver/newmath/light_rays_cone.csv
@@ -49,7 +50,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 MUT = kw.get("mutate")
-assert MUT in (None, "sign", "shift", "jac", "r", "k", "delta"), MUT
+assert MUT in (None, "sign", "shift", "jac", "r", "k", "delta", "coarse"), MUT
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 
 
@@ -153,6 +154,25 @@ class State(Bg):
         lhs = xs * 2 * xs * cq; rhs = (s.n - 1) * c * (a ** 2 - 1); return np.abs(lhs - rhs) / (np.abs(rhs) + 1e-3)
 
 
+class Table(Bg):
+    """the background b, of period T in tau, on a grid in tau and ln x: six-point interpolation in both, for many rays at the same times (`closed_rays`).  Its cost does not grow with b's nodes"""
+
+    def __init__(s, b, T, nt=None, nx=None):
+        s.sh, s.T = b.sh, T; s.nx = nx = nx or max(1200, 6 * b.Ck.shape[1]); s.nt = nt or max(384, 4 * len(b.kk)); s.lo = 0.5 * b.XLO; s.u0 = np.log(s.lo); s.du = -s.u0 / (nx - 1); s.lines = {}
+        x = np.minimum(np.exp(s.u0 + s.du * np.arange(nx)), 1.0); p = np.stack([x ** 0, x, x * x] * 2); s.tab = np.stack([np.stack(b.eval(i * T / s.nt, x)) * p for i in range(s.nt)], 1)
+
+    @staticmethod
+    def weights(d):
+        """Lagrange's weights of the nodes 0..5 at d"""
+        d = d - np.arange(6.0).reshape((6,) + (1,) * np.ndim(d)); return np.stack([np.prod([d[j] / (i - j) for j in range(6) if j != i], axis=0) for i in range(6)])
+
+    def eval(s, tau, x):
+        if tau not in s.lines:
+            f = tau / s.T % 1 * s.nt; i = int(f) - 2; s.lines[tau] = np.einsum("i,cix->cx", s.weights(f - i), s.tab[:, (i + np.arange(6)) % s.nt])
+        x = np.clip(np.asarray(x, float), s.lo, 1.0); f = (np.log(x) - s.u0) / s.du; j = np.clip(f.astype(int) - 2, 0, s.nx - 6); w = s.weights(f - j)
+        a, ax, axx, al, alx, alxx = np.einsum("cjr,jr->cr", s.lines[tau][:, j + np.arange(6)[:, None]], w); return a, ax / x, axx / x ** 2, al, alx / x, alxx / x ** 2
+
+
 # ---------------------------------------------------------------------------------------------- the flow
 def field(bg, tau, x, pi):
     """x', pi', phi' and the 2 x 2 Jacobian d(x', pi')/d(x, pi); arrays of the shape of x (J: 2 x 2 x ...)"""
@@ -239,28 +259,42 @@ def orbit_numbers(Phi, ang, T):
     return dict(Omega=ang / T, trace=tr, det=det, lyap=np.log(m) / T if m > 1 + 1e-9 else 0.0, mu_max=m)
 
 
-def newton_scan(bg, tau0, T, x_grid, s_grid, nsteps=400, xlim=None, iters=40, mult=1):
-    """Newton from a grid of starts (x, y = a s / sqrt(1 - s^2)) for P^mult(z) = z, z = (x, y = x pi).  Returns the converged points and the best residual of the others"""
-    X, Sg = np.meshgrid(x_grid, s_grid); X, Sg = X.ravel(), Sg.ravel()
-    a0 = bg.eval(tau0, X)[0]; z = np.stack([X, a0 * Sg / np.sqrt(1 - Sg ** 2)])
+def newton_scan(bg, tau0, T, x_grid, s_grid, nsteps=400, xlim=None, iters=40, mult=1, z0=None):
+    """Newton from a grid of starts (x, y = a s / sqrt(1 - s^2)) for P^mult(z) = z, z = (x, y = x pi).  Returns the converged points and the best residual of the others.
+    z0 (2, B): these starts in place of the grid's"""
+    if z0 is None:
+        X, Sg = np.meshgrid(x_grid, s_grid); X, Sg = X.ravel(), Sg.ravel()
+        a0 = bg.eval(tau0, X)[0]; z = np.stack([X, a0 * Sg / np.sqrt(1 - Sg ** 2)])
+    else:
+        z = np.array(z0, float)
     def P(z):
         Phi = None; zz = z; ang = 0; tot = np.eye(2)[:, :, None] * np.ones(z.shape[1])
         al = np.ones(z.shape[1], bool)
         for m in range(mult):
             zz, Ph, an, a_, _, _ = rk4(bg, tau0 + m * T, T, zz, nsteps, xlim); tot = np.einsum("ijb,jkb->ikb", Ph, tot); ang = ang + an; al &= a_
         return zz, tot, ang, al
-    zT, Phi, ang, alive = P(z); r = zT - z; nr = np.abs(r).max(0); nr[~alive] = np.inf
+    zT, Phi, ang, alive = P(z); r = zT - z; nr = np.abs(r).max(0); nr[~alive] = np.inf; go = np.arange(z.shape[1])
     for _ in range(iters):
-        A = Phi - np.eye(2)[:, :, None]; det = A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0]
+        w, rw = z[:, go], r[:, go]; A = Phi[:, :, go] - np.eye(2)[:, :, None]; det = A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0]
         det = np.where(np.abs(det) < 1e-14, 1e-14, det)
-        dz = np.stack([-(A[1, 1] * r[0] - A[0, 1] * r[1]) / det, -(-A[1, 0] * r[0] + A[0, 0] * r[1]) / det])
-        lim = np.minimum(1.0, 0.25 * (0.2 + np.abs(z)) / np.maximum(np.abs(dz), 1e-300))
-        newz = z + lim * dz; newz[0] = np.maximum(newz[0], 1e-3)
+        dz = np.stack([-(A[1, 1] * rw[0] - A[0, 1] * rw[1]) / det, -(-A[1, 0] * rw[0] + A[0, 0] * rw[1]) / det])
+        lim = np.minimum(1.0, 0.25 * (0.2 + np.abs(w)) / np.maximum(np.abs(dz), 1e-300))
+        newz = w + lim * dz; newz[0] = np.maximum(newz[0], 1e-3)
         zT2, Phi2, ang2, alive2 = P(newz); r2 = zT2 - newz; nr2 = np.abs(r2).max(0); nr2[~alive2] = np.inf
-        ok = nr2 < nr
-        z = np.where(ok, newz, z); zT = np.where(ok, zT2, zT); Phi = np.where(ok, Phi2, Phi); ang = np.where(ok, ang2, ang); r = np.where(ok, r2, r); nr = np.where(ok, nr2, nr)
-        if (nr < 1e-12).all(): break
+        ok = nr2 < nr[go]; go = go[ok]                              # a start that gains nothing would take the same step again: it stays as it is
+        z[:, go], Phi[:, :, go], ang[go], r[:, go], nr[go] = newz[:, ok], Phi2[:, :, ok], ang2[ok], r2[:, ok], nr2[ok]
+        if not go.size or (nr < 1e-12).all(): break
     return z, Phi, ang, nr
+
+
+def closed_rays(b, x_grid, s_grid, nsteps, xlim, iters=30, mult=1):
+    """newton_scan at tau = 0 over b's half echo, on a Table of b; the starts that come within 1e-6 of closing there, one of each group, are then solved on b itself.  Returns those (z, Phi, angle,
+    residual on b) and the best residual of the starts that end at no closed ray, on the table or on b"""
+    T = b.Delta / 2; z, _, _, nr = newton_scan(Table(b, T), 0.0, T, x_grid, s_grid, nsteps, xlim, iters, mult); near = []
+    for j in np.flatnonzero(nr < 1e-6):
+        if all(abs(z[0, j] - z[0, i]) > 1e-5 or abs(z[1, j] - z[1, i]) > 1e-4 for i in near): near.append(j)
+    z, Phi, ang, nb = newton_scan(b, 0.0, T, None, None, nsteps, xlim, 8, mult, z[:, near]) if near else (np.zeros((2, 0)), np.zeros((2, 2, 0)), np.zeros(0), np.zeros(0))
+    rest = np.concatenate([nr[nr >= 1e-6], nb[nb >= 1e-9]]); return z, Phi, ang, nb, float(rest.min()) if rest.size else 0.0
 
 
 # ---------------------------------------------------------------------------------------------- checks
@@ -492,6 +526,19 @@ def cmd_plot():
     open(kw["out"], "w").write(svg.finish(h)); print("wrote", kw["out"])
 
 
+def cmd_lookup():
+    """The return map over half an echo on the Table against the one on the background itself: 40 rays that stay and 40 that leave on the table, from 3000 starts drawn from the range of `rings`' grid.  Bar:
+    the same rays stay, 20 at least, and their end points (x, y) differ by less than 1e-5 of 1 + |dP|.  A first bar, 1e-5 on a, alpha and both derivatives themselves, was missed at D <= 4: the samples'
+    own a_xx is noise for x > 0.5 there (up to 90 at D = 3.4, near x = 1), and it enters only Newton's slope"""
+    rng = np.random.default_rng(1); X, sg = np.exp(rng.uniform(np.log(0.004), np.log(0.9), 3000)), rng.uniform(-0.96, 0.96, 3000); ns = int(kw.get("nsteps", 200))
+    for f in ARGS[1:]:
+        b = State(f); T = b.Delta / 2; tb = Table(b, T, *((24, 60) if MUT == "coarse" else ())); z = np.stack([X, b.eval(0.0, X)[0] * sg / np.sqrt(1 - sg ** 2)])
+        u, _, _, au = rk4(tb, 0.0, T, z, ns, (b.XLO, 1.0))[:4]; j = np.concatenate([np.flatnonzero(au)[:40], np.flatnonzero(~au)[:40]]); u, au = u[:, j], au[j]
+        v, Phi, _, av = rk4(b, 0.0, T, z[:, j], ns, (b.XLO, 1.0))[:4]; on = au & av; other = int((au != av).sum()); miss = (np.abs(u - v).max(0) / (1 + np.abs(Phi).max((0, 1))))[on].max(initial=0.0)
+        check(f"{os.path.basename(f)[:-4]}: table of {tb.nt} x {tb.nx}", other == 0 and on.sum() >= 20 and miss < 1e-5, f"{on.sum()} rays stay on both, {other} on one only, their ends off by {miss:.1e}")
+    finish()
+
+
 def cmd_rings():
     """light_rays.py rings STATE.npz ... --out=light_rays_rings.csv: every ray that comes back to the same x and direction after --mult half echoes, found by Newton from a
     grid of starts at tau = 0.  slope_miss: how far the interpolated c breaks x c_x = (n - 1) c (a^2 - 1), x from 0.02 to 0.9.  The return map keeps areas (det = 1), so |trace| < 2 is a stable ring and |trace| > 2 an unstable one"""
@@ -499,11 +546,11 @@ def cmd_rings():
     mult, rows = int(kw.get("mult", 1)), []
     for f in ARGS[1:]:
         b = State(f); name = os.path.basename(f)[:-4]; found = []
-        z, Phi, ang, nr = newton_scan(b, 0.0, b.Delta / 2, np.geomspace(0.004, 0.9, 26), np.linspace(-0.96, 0.96, 21), nsteps=int(kw.get("nsteps", 200)), xlim=(b.XLO, 1.0), mult=mult, iters=30)
+        z, Phi, ang, nr, rest = closed_rays(b, np.geomspace(0.004, 0.9, 26), np.linspace(-0.96, 0.96, 21), int(kw.get("nsteps", 200)), (b.XLO, 1.0), mult=mult)
         for j in np.flatnonzero(nr < 1e-9):
             if all(abs(z[0, j] - o[0]) > 1e-5 or abs(z[1, j] - o[1]) > 1e-4 for o in found):
                 P = Phi[:, :, j]; found.append((z[0, j], z[1, j], abs(ang[j]) / 2 / np.pi, P[0, 0] + P[1, 1], P[0, 0] * P[1, 1] - P[0, 1] * P[1, 0]))
-        found.sort(); print(f"{name}: {len(found)} closed rays, best residual of the other starts {nr[nr >= 1e-9].min():.1e}", *(f"\n    x {o[0]:.6f} turns {o[2]:.4f} trace {o[3]:+.4f} {'stable' if abs(o[3]) < 2 else 'unstable'}" for o in found))
+        found.sort(); print(f"{name}: {len(found)} closed rays, best residual of the other starts {rest:.1e}", *(f"\n    x {o[0]:.6f} turns {o[2]:.4f} trace {o[3]:+.4f} {'stable' if abs(o[3]) < 2 else 'unstable'}" for o in found))
         miss = max(b.spectral_cx_miss(t, np.array([0.02, 0.04, 0.06, 0.1, 0.2, 0.4, 0.7, 0.9])).max() for t in np.linspace(0, b.Delta / 2, 21)); print(f"    slope of the lapse: worst relative miss {miss:.1e}")
         rows += [[name, f"{b.n + 2:.6g}", mult, *(f"{v:.9g}" for v in o), "stable" if abs(o[3]) < 2 else "unstable", f"{miss:.1e}"] for o in found] or [[name, f"{b.n + 2:.6g}", mult, "", "", "", "", "", "none", f"{miss:.1e}"]]
     if "out" in kw:
@@ -579,6 +626,6 @@ def cmd_nullcline():
 
 
 if __name__ == "__main__":
-    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "sample": cmd_sample, "paths": cmd_paths, "rings": cmd_rings, "cone": cmd_cone, "waves": cmd_waves, "nullcline": cmd_nullcline, "plot": cmd_plot}
+    cmds = {"derive": cmd_derive, "static": cmd_static, "flat": cmd_flat, "planted": cmd_planted, "table": cmd_table, "sample": cmd_sample, "paths": cmd_paths, "rings": cmd_rings, "lookup": cmd_lookup, "cone": cmd_cone, "waves": cmd_waves, "nullcline": cmd_nullcline, "plot": cmd_plot}
     if not ARGS or ARGS[0] not in cmds: sys.exit(__doc__)
     cmds[ARGS[0]]()
