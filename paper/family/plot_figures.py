@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""The seven figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in). Colors: one per solution, hp/solution_colors.py.
-  family.svg    the echo period of solutions 1 to 11 against D - 2, and at D = infinity             hp/data/solutions_all_D.csv, ladder_law_solutions.csv
+"""The six figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in). Colors: one per solution, hp/solution_colors.py.
+  family.svg    the echoing period of solutions 1 to 11 against D - 2, and at D = infinity             hp/data/solutions_all_D.csv, ladder_law_solutions.csv
   infinity.svg  every solution solved at D = infinity: its period, and the step of omega^2           ladder_law_solutions.csv, ladder_inf_high.csv
-  waves.svg     the wave on the light cone during one echo, solutions 1 to 3 near D = 4                solver/cauchy/data/cone_data.csv
-  law.svg       period times sqrt(D - 2) against number/(D - 2), and the calculated curve            solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
+  waves.svg     the wave on the light cone during one period, solutions 1 to 3 near D = 4                solver/cauchy/data/cone_data.csv
+  law.svg       period times sqrt(D - 2) against k/(D - 2), and the laws                      solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   derived.svg   the period derived at D = infinity against the solved one, and the difference        large_d_series.csv (through large_d_period.py), large_d_period_test.csv
   modes.svg     the growing rates of solutions 1 to 11 at D = infinity                               mode_field.csv
-  horizon.svg   the size of the wave along the inner horizon against the echo period                 solver/cauchy/data/cauchy_horizon.csv
 
     python3 plot_figures.py [OUTDIR] [--check]     --check draws into a temporary folder and compares"""
 import csv
@@ -67,10 +66,10 @@ svg.line(xm(2), Y, xm(2), Y + H, G.INK_SOFT, 0.8); svg.text(xm(2) + 5, Y + H - 8
 
 # 2: D = infinity
 svg = G.Svg(360, surface="#ffffff"); X, W = 50, 298; ks = sorted(inf)
-xm, ym = G.axes(svg, X, 12, W, 150, (0, 130), (0.2, 1.8), "number of the solution", "echoing period Δ at D = ∞", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
+xm, ym = G.axes(svg, X, 12, W, 150, (0, 130), (0.2, 1.8), "number k of the solution", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
 dots(svg, [(xm(k), ym(inf[k][0])) for k in ks], G.SERIES[0], 2.6, 0)
-svg.text(xm(1) + 9, ym(inf[1][0]) + 4, "Choptuik's solution", 11, INK); svg.text(X + W - 2, ym(inf[ks[-1]][0]) - 10, f"number {ks[-1]}", 11, INK, anchor="end")
-xm, ym = G.axes(svg, X, 216, W, 110, (0, 130), (1.5, 3.5), "number of the solution", "step of ω² per solution", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
+svg.text(xm(1) + 9, ym(inf[1][0]) + 4, "k = 1, Choptuik's solution", 11, INK); svg.text(X + W - 2, ym(inf[ks[-1]][0]) - 10, f"k = {ks[-1]}", 11, INK, anchor="end")
+xm, ym = G.axes(svg, X, 216, W, 110, (0, 130), (1.5, 3.5), "number k of the solution", "step of ω² per solution", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
 line(svg, [(X, ym(1.89506)), (X + W, ym(1.89506))], INK, 1.2, ' stroke-dasharray="4 3"'); svg.text(X + W - 4, ym(1.89506) + 14, "calculated limit 1.895", 11, INK, anchor="end")
 dots(svg, [(xm((a + b) / 2), ym((inf[b][1] ** 2 - inf[a][1] ** 2) / (b - a))) for a, b in zip(ks, ks[1:])], G.SERIES[0], 2.6, 0)
 (out / "infinity.svg").write_text(svg.finish(216 + 110 + 42), encoding="utf-8")
@@ -78,7 +77,7 @@ dots(svg, [(xm((a + b) / 2), ym((inf[b][1] ** 2 - inf[a][1] ** 2) / (b - a))) fo
 # 3: the law
 argv = sys.argv; sys.argv = ["limit_next.py"]; sys.path.insert(0, str(IC)); import limit_next as LN; import large_d_period as LP; sys.argv = argv
 svg = G.Svg(360, surface="#ffffff"); x0, x1, y0, y1 = 0.018, 1.2, 10, 40; SHOW = {3: 0.8, 5: 0.8, 11: 0.8, 15: 0.3, 30: 0.3, 50: 0.3}; LCOL = {3: COL[3], 5: COL[5], 11: COL[11], 15: G.SERIES[1], 30: G.SERIES[8], 50: G.SERIES[9]}
-xm, ym = G.axes(svg, 50, 12, 298, 236, (x0, x1, "log"), (y0, y1), "number / (D − 2)", "Δ × √(D − 2)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, 50, 12, 298, 236, (x0, x1, "log"), (y0, y1), "k/(D − 2)", "Δ × √(D − 2)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
 walk = {}
 for r in rows("solver/inner_conv/data/limit_walk_points.csv"): walk.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
 P = LN.L.spline(LN.L.curve()); F = [(a, float(P(a))) for a in (0.025 * (1.1 / 0.025) ** (i / 120) for i in range(121))]; line(svg, [(xm(a), ym(b)) for a, b in F if x0 <= a <= x1 and y0 <= b <= y1], INK, 2.8)
@@ -86,7 +85,7 @@ for i, (k, end) in enumerate(SHOW.items()):
     xs = [x0 * (end / x0) ** (j / 60) for j in range(61)]; L = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in LN.periods(k, [k / a + 2 for a in xs]).items()]; line(svg, [(xm(a), ym(b)) for a, b in sorted(L) if y0 <= b <= y1], LCOL[k], 1.1)
     p = [(xm(k / (d - 2)), ym(v * math.sqrt(d - 2))) for d, v in sorted((sol if k < 12 else walk)[k]) if x0 <= k / (d - 2) <= end + 0.02 and y0 <= v * math.sqrt(d - 2) <= y1]; dots(svg, p, LCOL[k], 2.6, 9)
     yy = 24 + 14 * i; svg.line(205, yy, 223, yy, LCOL[k], 1.1); dot(svg, 214, yy, LCOL[k], 2.6); svg.text(229, yy + 4, f"solution {k}", 11, INK)
-yy = 24 + 14 * 6; svg.line(205, yy, 223, yy, INK, 2.8); svg.text(229, yy + 4, "limit, high numbers", 11, INK)
+yy = 24 + 14 * 6; svg.line(205, yy, 223, yy, INK, 2.8); svg.text(229, yy + 4, "leading law F", 11, INK)
 (out / "law.svg").write_text(svg.finish(12 + 236 + 42), encoding="utf-8")
 
 # 4: the derived function
@@ -110,7 +109,7 @@ svg = G.Svg(360, surface="#ffffff"); m = {}
 for r in rows("solver/inner_conv/data/mode_field.csv"):
     a, b = float(r["rate_re"]), float(r["rate_im"])
     if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and b > -1e-5: m.setdefault(int(r["solution"]), []).append((a, b))
-xm, ym = G.axes(svg, 50, 12, 298, 230, (1.6, 7.6), (-0.6, 11.5), "growth rate Re λ", "frequency Im λ", xfmt=tick, yfmt=tick)
+xm, ym = G.axes(svg, 50, 12, 298, 230, (1.6, 7.6), (-0.6, 11.5), "Re λ (growth rate)", "Im λ", xfmt=tick, yfmt=tick)
 for k in m:  # the turning is fixed up to twice omega: each pair is drawn on the branch that goes on from the pair before
     p, w = [(2.0, 0.0)], inf[k][1]
     for a, b in sorted(m[k])[1:]: p.append((a, min((b, 2 * w - b), key=lambda q: abs(q - p[-1][1] - 1.05))))
@@ -122,19 +121,12 @@ svg.text(xm(2) + 9, ym(0) + 4, "rate 2, in every solution", 11, INK)
 for k in range(2, 12): a, b = m[k][-1]; svg.text(xm(a) + 7, ym(b) + 9, str(k), 11.5, COL[k])
 (out / "modes.svg").write_text(svg.finish(12 + 230 + 42), encoding="utf-8")
 
-# 6: the wave along the inner horizon
-svg = G.Svg(360, surface="#ffffff"); w = {}
-for r in rows("solver/cauchy/data/cauchy_horizon.csv"): w[int(r["solution"]), round(float(r["D"]), 6)] = (float(r["Delta"]), math.sqrt(float(r["two_p2"])))
-xm, ym = G.axes(svg, 58, 12, 290, 220, (1.5, 16, "log"), (-5.2, -0.5), "echoing period Δ", "size of the wave", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "10" + f"{v:g}".translate(sup))
-law = [(d, math.log10(0.437 * math.exp(-2 * math.pi ** 2 / d))) for d in (2.5 + 0.1 * i for i in range(126))]; line(svg, [(xm(d), ym(v)) for d, v in law], INK, 1.6)
-for k in range(11, 0, -1): dots(svg, [(xm(d), ym(math.log10(a))) for (s, _), (d, a) in sorted(w.items()) if s == k], COL[k], 2.7, 0)
-svg.text(xm(6.6), ym(-1.95), "0.437 exp(−2π²/Δ)", 11.5, INK); svg.text(xm(3.6), ym(-3.6), "solution 1 below four dimensions", 11, COL[1])
-(out / "horizon.svg").write_text(svg.finish(12 + 220 + 42), encoding="utf-8")
+# 6: the wave on the light cone
 svg = G.Svg(360, surface="#ffffff"); q = math.sqrt(0.5); half = 5.9; X, W = 60, 288
-for i, (k, D, M, name) in enumerate((("1", "4", "192", "Choptuik's solution"), ("2", "4.13125", "64", "second solution"), ("3", "4", "96", "third solution"))):
+for i, (k, D, M, name) in enumerate((("1", "4", "192", "solution 1"), ("2", "4.13125", "64", "solution 2"), ("3", "4", "96", "solution 3"))):
     r = sorted((int(x["k"]), float(x["m"]), float(x["Delta"])) for x in csv.DictReader((ROOT / "solver/cauchy/data/cone_data.csv").open(encoding="utf-8")) if (x["solution"], x["D"], x["M"]) == (k, D, M)); n = len(r); m = [v for _, v, _ in r]; w = m + [-v for v in m]; T = r[0][2]
-    up = next(j for j in range(2 * n) if w[j - 1] <= 0 < w[j]); at = up - w[up] / (w[up] - w[up - 1]); y = 26 + 136 * i  # the echo is centered where the wave rises through zero
-    xm, ym = G.axes(svg, X, y, W, 70, (-half, half), (-0.8, 0.8), "−ln r along the light cone", "wave", xfmt=lambda v: f"{v:g}".replace("-", "−"), yfmt=lambda v: f"{v:g}".replace("-", "−"))
+    up = next(j for j in range(2 * n) if w[j - 1] <= 0 < w[j]); at = up - w[up] / (w[up] - w[up - 1]); y = 26 + 136 * i  # the period is centered where the wave rises through zero
+    xm, ym = G.axes(svg, X, y, W, 70, (-half, half), (-0.8, 0.8), "−ln r along the light cone", "dϕ/d ln r", xfmt=lambda v: f"{v:g}".replace("-", "−"), yfmt=lambda v: f"{v:g}".replace("-", "−"))
     for s in (q, -q): svg.add(f'<line x1="{X}" x2="{X + W}" y1="{ym(s):.1f}" y2="{ym(s):.1f}" stroke="{G.INK_SOFT}" stroke-width="1" stroke-dasharray="4 3"/>')
     p = [((j - at) * T / (2 * n), w[j % (2 * n)]) for j in range(-2 * n, 4 * n)]; ends = [b[1] + (s * T / 2 - b[0]) * (c[1] - b[1]) / (c[0] - b[0]) for s in (-1, 1) for b, c in zip(p, p[1:]) if b[0] <= s * T / 2 < c[0]]
     line(svg, [(xm(a), ym(v)) for a, v in [(-T / 2, ends[0])] + [z for z in p if abs(z[0]) < T / 2] + [(T / 2, ends[1])]], COL[int(k)], 1.8); svg.text(X, y - 7, f"{name}, D = {float(D):.3g}", 11, COL[int(k)])

@@ -30,8 +30,8 @@ best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r
 fin = {}
 for r in best: fin.setdefault(int(r["solution"]), []).append((float(r["D"]), r))
 for v in fin.values(): v.sort(key=lambda t: t[0])
-mac("Nfin", WORDS[len(fin)]); n = len(best); mac("Npoints", f"{n // 1000}\\,{n % 1000:03d}"); mac("NpointsOne", f"{len(fin[1]) // 1000}\\,{len(fin[1]) % 1000:03d}")
-mac("LowOneLong", fin[1][0][1]["D"].rstrip("0")); mac("DeltaLowOne", cut(fin[1][0][1]["Delta"], 3))
+mac("Nfin", WORDS[len(fin)]); n = len(best); mac("Npoints", n); mac("NpointsOne", len(fin[1]))
+mac("LowOneLong", fin[1][0][1]["D"].rstrip("0"))
 for name, k in (("LowTwo", 2), ("LowThree", 3), ("LowFour", 4), ("LowEleven", 11)): mac(name, short(fin[k][0][0]))
 modes = {}
 R = rows("solver/inner_conv/data/mode_field.csv")
@@ -63,7 +63,6 @@ gap = {first: [abs(a / b - 1) for (s, _), v in two.items() if (s == "1") == firs
 assert max(gap[True]) < 1e-8; mac("NtwoOne", len(gap[True])); mac("NtwoOther", len(gap[False])); mac("NcloseOther", sum(g < 1e-8 for g in gap[False])); mac("WorstTwo", sci(max(gap[False])))
 
 # the law
-low1 = min((t for t in fin[1] if t[0] < 4), key=lambda t: float(t[1]["Delta"])); mac("MinOne", cut(low1[1]["Delta"], 2)); mac("MinDOne", f"{low1[0]:.3f}")
 F = sorted((math.log(float(r["x"])), float(r["F"])) for r in rows("solver/inner_conv/data/limit_second.csv")); i = min(range(len(F)), key=lambda i: F[i][1]); (x0, y0), (x1, y1), (x2, y2) = F[i - 1:i + 2]
 q = ((y2 - y1) / (x2 - x1) - (y1 - y0) / (x1 - x0)) / (x2 - x0); s = (y1 - y0) / (x1 - x0) - q * (x1 - x0); xm = x0 - s / (2 * q)  # the parabola through the three lowest points
 mac("FminX", f"{math.exp(xm):.2f}"); mac("FminF", f"{y0 + s * (xm - x0) + q * (xm - x0) ** 2:.2f}")
@@ -81,17 +80,17 @@ for k, d in test:
     c = next(x for x in note.splitlines() if x.startswith(f"| {k} | {d} |")).split("|"); m = float(c[3].replace("−", "-")); worst = max(worst, abs(m)); assert (k, d) in walk and any(r["solution"] == k and r["D"] == d for r in stored), (k, d); assert int(k) / (int(d) - 2) < 0.201
     if round(int(k) / (int(d) - 2), 3) == 0.05: same.append((int(k), m))
     tab.append(f"{k} & {d} & ${int(k) / (int(d) - 2):.2f}$ & ${cut(walk[k, d], 5)}$ & ${m:+.2f}$ \\\\")
-mac("tabblind", "%\n" + "\n".join(tab)); mac("MissSame", ", ".join(f"{m:+.2f}" for _, m in sorted(same))); mac("Nblind", WORDS[len(test)]); mac("WorstBlind", f"{worst:.2f}")
+mac("tabblind", "%\n" + "\n".join(tab)); S_ = [f"${m:+.2f}" for _, m in sorted(same)]; mac("MissSame", "$, ".join(S_[:-1]) + "$ and " + S_[-1] + r"\%$"); mac("Nblind", WORDS[len(test)]); mac("WorstBlind", f"{worst:.2f}")
 
 # the derived function
 T = {}; fitted = {(r["solution"], float(r["D"])) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}  # rows filled in between solves are no solves
 for r in rows("solver/inner_conv/data/large_d_period_test.csv"):
     if (r["solution"], float(r["D"])) not in fitted: T.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["off"]), r["within"]))
-last = max(T); mac("Nderived", WORDS[last]); mac("Ntested", f"{sum(map(len, T.values())) // 1000}\\,{sum(map(len, T.values())) % 1000:03d}"); mac("Nopen", WORDS[sum(w == "no" for v in T.values() for _, _, w in v)])
+last = max(T); mac("Nderived", WORDS[last]); mac("Ntested", sum(map(len, T.values()))); mac("Nopen", WORDS[sum(w == "no" for v in T.values() for _, _, w in v)])
 near = lambda k, d: min(T[k], key=lambda t: abs(t[0] - d))
 def cell(k, d):
     q = near(k, d); return "$" + sci(q[1]).replace("\\times", "{\\times}") + "$" if abs(q[0] - d) <= 0.13 and q[1] else "--"
-mac("tabderived", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, d) for k in range(1, 8)) + r" \\" for d in (4, 5, 6, 7, 8, 10, 12))); mac("OffFour", sci(near(1, 4)[1])); mac("OffTen", sci(near(1, 10)[1])); one = len(T[1]); mac("NtestedOne", f"{one // 1000}\\,{one % 1000:03d}")
+mac("tabderived", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, d) for k in range(1, 8)) + r" \\" for d in (4, 5, 6, 7, 8, 10, 12))); mac("OffFour", sci(near(1, 4)[1])); mac("OffTen", sci(near(1, 10)[1])); mac("NtestedOne", len(T[1]))
 for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4)): d = min(t[0] for t in T[k]); mac("DerivedLow" + name, short(d) if k != 2 else f"{d:.2f}")
 ten = [float(next(r["Delta"] for d, r in fin[k] if d == 10)) for k in range(2, 8) if any(d == 10 for d, _ in fin[k])]; st = [b - a for a, b in zip(ten, ten[1:])]; assert len(st) >= 4; mac("StepsTen", f"{min(st):.2f}$ to ${max(st):.2f}")
 G = {k: max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] == str(k)) for k in range(1, 5)}
@@ -102,7 +101,6 @@ S = {int(r["solution"]): float(r["sing"]) + 2 for r in rows("solver/inner_conv/d
 off = [(float(r["D"]), float(r["miss"])) for r in rows("solver/inner_conv/data/large_d_rates_gamma_test.csv") if r["terms"] == "60"]
 mac("GamTen", sci(max(m for d, m in off if d >= 10), 2)); mac("GamFour", sci(max(m for d, m in off if 4 <= d <= 5), 2))
 meet = {int(r["solution"]): (float(r["meeting_D"]), float(r["fraction_range"])) for r in rows("solver/inner_conv/data/large_d_rates_meet.csv")}
-for name, k in (("Two", 2), ("Three", 3), ("Four", 4), ("Five", 5), ("Six", 6)): mac("Meet" + name, f"{meet[k][0]:.{3 if meet[k][1] < 1e-3 else 1}f}")
 
 low = {}
 for r in rows("solver/newmath/chain_finite_counts_new.csv") + rows("solver/inner_conv/data/mode_finite_counts.csv"):
@@ -110,20 +108,15 @@ for r in rows("solver/newmath/chain_finite_counts_new.csv") + rows("solver/inner
     if r["D"] == "inf" or float(r.get("known_modes_off_by") or 0) > 2e-3: continue  # a block that misses the two known modes is too small
     assert int(r["growing_modes"]) == 2 * k - 1, r; low[k] = min(low.get(k, 9e9), float(r["D"]))
 dd = [r for r in rows("solver/inner_conv/data/mode_finite_dd.csv") if r["solution"] == "5"]; low[5] = min([low[5]] + [float(r["D"]) for r in dd])
-for name, k in (("Two", 2), ("Three", 3), ("Four", 4), ("Five", 5)): mac("CountLow" + name, f"{low[k]:.1f}")
+mac("tabfinite", "%\n" + "\n".join(f"{k} & {f'${low[k]:.1f}$' if k < 6 else '--'} & ${meet[k][0]:.{3 if meet[k][1] < 1e-3 else 1}f}$ & ${k / (meet[k][0] - 2):.3f}$ \\\\" for k in range(2, 7)))
 for name, x in (("One", four[1]), ("Three", four[3]), ("PeakThree", peak[3][0])): f = math.exp(float(x)); mac("Factor" + name, f"{f:.0f}" if f < 100 else sci(f, 2))
 
 # growing modes near four dimensions, from the shooting program
 B = [r for r in rows("solver/rt/data/rt_modes.csv") if r["kind"] == "physical"]
+listed = lambda v: "$" + "$, $".join(f"{x:.2f}" for x in v[:-1]) + f"$ and ${v[-1]:.2f}$"
 for name, s, d in (("TwoFour", "2", "4.13"), ("TwoEight", "2", "8")):
-    v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and r["D"].startswith(d) and (d != "8" or r["D"] == "8")}); assert len(v) == 3 and any(r["basis"] == "winding" for r in B if r["solution"] == s and r["D"].startswith(d)), v; mac("Rates" + name, ", ".join(f"{x:.2f}" for x in v))
-v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "3" and float(r["D"]) == 4}); assert len(v) == 5; mac("RatesThreeFour", ", ".join(f"{x:.2f}" for x in v))
-
-# the wave on the inner horizon
-H = [(int(r["solution"]), float(r["D"]), float(r["Delta"]), math.sqrt(float(r["two_p2"]))) for r in rows("solver/cauchy/data/cauchy_horizon.csv")]; seen = {}
-for s, d, D_, a in H: seen[s, round(d, 6)] = (D_, a)
-use = [(s, a / math.exp(-2 * math.pi ** 2 / D_)) for (s, d), (D_, a) in seen.items() if D_ > 2.5 and not (s == 1 and d < 4)]; q = sorted(a for _, a in use); med = (q[(len(q) - 1) // 2] + q[len(q) // 2]) / 2
-mac("HorizonFactor", f"{med:.2f}"); mac("HorizonLow", f"{100 * (min(q) / med - 1):.0f}"); mac("HorizonHigh", f"{100 * (max(q) / med - 1):+.0f}"); mac("Nhorizon", len(use)); mac("HorizonMax", f"{max(D_ and a ** 2 for D_, a in seen.values()):.3f}")
+    v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and r["D"].startswith(d) and (d != "8" or r["D"] == "8")}); assert len(v) == 3 and any(r["basis"] == "winding" for r in B if r["solution"] == s and r["D"].startswith(d)), v; mac("Rates" + name, listed(v))
+v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "3" and float(r["D"]) == 4}); assert len(v) == 5; mac("RatesThreeFour", listed(v))
 
 # light rings
 P = {}

@@ -15,8 +15,8 @@
 <text x="44.0" y="44.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
 <line x1="50.0" y1="162.0" x2="348.0" y2="162.0" stroke="#52514e" stroke-width="1"/>
 <line x1="50.0" y1="12.0" x2="50.0" y2="162.0" stroke="#52514e" stroke-width="1"/>
-<text x="199.0" y="196.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of the solution</text>
-<text x="12.9" y="87.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 12.9 87.0)">echoing period Δ at D = ∞</text>
+<text x="199.0" y="196.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number k of the solution</text>
+<text x="12.9" y="87.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 12.9 87.0)">echoing period Δ</text>
 <circle cx="52.3" cy="26.6" r="2.6" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="54.6" cy="40.5" r="2.6" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="56.9" cy="50.9" r="2.6" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
@@ -79,8 +79,8 @@
 <circle cx="279.2" cy="142.5" r="2.6" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="302.2" cy="144.1" r="2.6" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
 <circle cx="336.5" cy="146.2" r="2.6" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<text x="61.3" y="30.6" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">Choptuik's solution</text>
-<text x="346.0" y="136.2" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">number 125</text>
+<text x="61.3" y="30.6" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">k = 1, Choptuik's solution</text>
+<text x="346.0" y="136.2" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">k = 125</text>
 <line x1="50.0" y1="216.0" x2="50.0" y2="326.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="50.0" y="341.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
 <line x1="164.6" y1="216.0" x2="164.6" y2="326.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -99,7 +99,7 @@
 <text x="44.0" y="220.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.5</text>
 <line x1="50.0" y1="326.0" x2="348.0" y2="326.0" stroke="#52514e" stroke-width="1"/>
 <line x1="50.0" y1="216.0" x2="50.0" y2="326.0" stroke="#52514e" stroke-width="1"/>
-<text x="199.0" y="360.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of the solution</text>
+<text x="199.0" y="360.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number k of the solution</text>
 <text x="12.9" y="271.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 12.9 271.0)">step of ω² per solution</text>
 <polyline fill="none" stroke="#0b0b0b" stroke-width="1.2" stroke-dasharray="4 3" points="50.00,304.27 348.00,304.27"/>
 <text x="344.0" y="318.3" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">calculated limit 1.895</text>
