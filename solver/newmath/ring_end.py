@@ -15,6 +15,7 @@ return map P, and the map keeps areas (det = 1).  Samples are the files of `ligh
     ring_end.py rays SAMPLE.npz ... --x0=X --y0=Y [--K=8] [--rk4=1600] [--own=SAMPLE.npz] [--out=CSV] [--mutate=start]
                                                                           one ray from (x0, y0) at phase 0, followed over K half echoes in each sample's background, and the
                                                                           fractional number of half echoes to a return farther than delta from x0 (delta 0.05, 0.1, 0.2)
+    ring_end.py margin IDENTITY.csv SUPPLY.csv [--Dend=D] [--mutate=shift]  the need Balpha[alpha S] of the two rings against the supply at each D, and where the supply meets the need of the merged ring
     ring_end.py derive                                                    sympy check of the identities of notes/RING_END.md
 """
 import csv
@@ -138,6 +139,37 @@ def cmd_derive():
     alS = sp.sqrt(1 - 2 * M / r)
     check("Schwarzschild: x alpha_x/alpha = 1 at r = 3M", sp.simplify((r * sp.diff(alS, r) / alS).subs(r, 3 * M) - 1) == 0)
     check("flat space: x alpha_x/alpha = 0", sp.simplify(r * sp.diff(sp.Integer(1) + 0 * r, r)) == 0)
+    finish()
+
+
+def cmd_margin():
+    """ring_end.py margin IDENTITY.csv SUPPLY.csv [--Dend=3.46266] [--mutate=shift]: a closed ray needs Balpha[alpha S] = 1 + Ba[alpha S] (columns of the identity table); the supply is the largest
+    half-echo mean of x alpha_x/alpha at one x (uniform in tau).  Prints both at each D, the need of the pair at D_end (the mean of the two needs, a polynomial of degree 1 in D through the
+    last three pairs, and of degree 2 through the last four, which must agree to 0.003) and the D above D_end at which the supply falls to that need"""
+    import la
+    Dend = float(KW.get("Dend", 3.46266)); I = list(csv.DictReader(open(ARGS[1]))); Sup = {round(float(r["D"]), 6): float(r["supply_uniform"]) for r in csv.DictReader(open(ARGS[2]))}
+    Ds = sorted({round(float(r["D"]), 6) for r in I}); pair = {}
+    print("D        need stable  need unstable  supply   margin stable  margin unstable")
+    for D in Ds:
+        n = {r["kind"]: float(r["Balpha[alpha S]"]) for r in I if round(float(r["D"]), 6) == D}
+        pair[D] = 0.5 * (n["stable"] + n["unstable"])
+        print(f"{D:.6f} {n['stable']:.5f}      {n['unstable']:.5f}        {Sup[D]:.5f}  {Sup[D] - n['stable']:+.5f}       {Sup[D] - n['unstable']:+.5f}")
+    D = np.array(Ds); m = np.array([pair[d] for d in Ds]); sh = 0.02 if MUT == "shift" else 0.0
+    need = {}
+    for deg, k in ((1, 3), (2, 4)):
+        c = la.polyfit(D[-k:] - Dend, m[-k:], deg); need[deg] = float(c[-1]) + (sh if k == 4 else 0.0)
+    print(f"need of the merged ring at D_end {Dend}: {need[1]:.5f} (degree 1, last three pairs), {need[2]:.5f} (degree 2, last four)")
+    check("the two extrapolations of the need agree to 0.003", abs(need[1] - need[2]) < 0.003, f"{abs(need[1] - need[2]):.5f}")
+    above = sorted((d, v) for d, v in Sup.items() if d > Dend)
+    cross = float("nan")
+    for (d1, v1), (d2, v2) in zip(above, above[1:]):
+        if v1 >= need[2] >= v2:
+            cross = d1 + (v1 - need[2]) / (v1 - v2) * (d2 - d1); break
+    nearest = min(Sup, key=lambda d: abs(d - Dend))
+    print(f"supply at the last D below D_end {max(d for d in Sup if d < Dend):.6f}: {Sup[max(d for d in Sup if d < Dend)]:.5f}; first D above {above[0][0]:.6f}: {above[0][1]:.5f}")
+    print(f"the supply (linear between samples) falls to the need of the merged ring at D {cross:.5f}, which is {cross - Dend:+.5f} above D_end")
+    margin = Sup[max(d for d in Sup if d < Dend)] - need[2]
+    print(f"margin (supply minus need) at the last D below D_end: {margin:+.5f}")
     finish()
 
 
@@ -528,7 +560,7 @@ def cmd_rays():
 
 
 if __name__ == "__main__":
-    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted, "derive": cmd_derive, "identity": cmd_identity, "supply": cmd_supply, "rays": cmd_rays, "table": cmd_table, "score": cmd_score}
+    cmds = {"track": cmd_track, "fit": cmd_fit, "planted": cmd_planted, "derive": cmd_derive, "identity": cmd_identity, "supply": cmd_supply, "rays": cmd_rays, "table": cmd_table, "margin": cmd_margin, "score": cmd_score}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     cmds[ARGS[0]]()
