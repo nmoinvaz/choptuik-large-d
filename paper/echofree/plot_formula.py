@@ -28,7 +28,7 @@ def rate(n, m, top=7):
 
 
 def main(out):
-    svg = G.Svg(360, surface="#ffffff"); X, Y, W, H = 40, 12, 296, 176
+    svg = G.Svg(360, surface="#ffffff"); X, Y, W, H = 40, 12, 296, 158
     G.nice_log_ticks = lambda lo, hi: [1, 3, 10, 30, 100, 300]
     xm, ym = G.axes(svg, X, Y, W, H, (1, 600, "log"), (0.6, 4.0), "D − 2 (log scale)", "r = k√(D − 2)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     grid = [1.05 * (560 / 1.05) ** (i / 160) for i in range(161)]; worst = {}
@@ -38,7 +38,7 @@ def main(out):
         svg.add(f'<circle cx="{xm(n):.1f}" cy="{ym(r):.1f}" r="2.4" fill="{G.SERIES[0]}"><title>D = {n + 2:g}, r = {r:.6f}</title></circle>')
         if m >= 1: worst[m] = max(worst.get(m, 0), abs(rate(n, m) / r - 1))
     for m in range(1, 7): svg.text(xm(560) + 6, ym(rate(500, m)) + 4, str(m), 11, G.SERIES[1])
-    svg.text(xm(560) + 6, ym(rate(500, 6)) - 12, "m", 11, G.SERIES[1]); svg.text(xm(30), ym(1.0) + 16, "flat cosmology", 11, G.INK)
+    svg.text(xm(560) + 6, ym(rate(500, 6)) - 12, "m", 11, G.SERIES[1]); svg.text(xm(30), ym(1.0) - 8, "flat cosmology", 11, G.INK)
     out.write_text(svg.finish(Y + H + 44), encoding="utf-8")
     print("largest error of r: " + ", ".join(f"m = {m}: {e:.1e}" for m, e in worst.items()))
 

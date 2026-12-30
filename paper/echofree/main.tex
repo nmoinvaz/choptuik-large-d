@@ -128,8 +128,7 @@ is within $0.08$ of every dot above the lowest row.
 \subsection{Earlier work}\label{sec:earlier}
 \begin{itemize}
 \item \emph{Discretely self-similar solutions.} The critical solution of a collapsing massless scalar field is discretely, not continuously, self-similar~\cite{Choptuik1993}. It belongs to a family that we study numerically in Ref.~\cite{family}.
-\item \emph{The family.} In $D=4$ it goes back to Christodoulou~\cite{Chr94}, who used it to build naked singularities,
- and Brady~\cite{Brady95} described it for every rate. Christodoulou's members have $0<k^2<\frac13$. According to the
+\item \emph{The family.} Christodoulou~\cite{Chr94} introduced it in $D=4$ and used it to build naked singularities. Brady~\cite{Brady95} described it for every rate. Christodoulou's members have $0<k^2<\frac13$. According to the
  review~\cite{GHM}, he shows that they are not analytic at the light cone. All smooth members in $D=4$ that we find have
  $k^2\ge\frac13$. Zhao~\cite{Zhao} has the family in every dimension.
 \item \emph{Smooth members.} The two of~\cite{BCGN} in $D=4$ are the two lowest rows of Fig.~\ref{fig:members}. Beyond
@@ -276,7 +275,7 @@ be a multiple of $\pi$. This angle is $\pi L$ from the height of the strip, plus
 factors, plus $\pm\frac\pi2$ from the start of the path at the tip. So it is a multiple of $\pi$ once each time $L$ grows by
 one, at $L=m+\frac34+\theta$.
 
-\section{The members, computed}\label{sec:members}
+\section{Computed members}\label{sec:members}
 
 Table~\ref{tab:members} gives the first members in four dimensions, computed from Eq.~\eqref{eq:planar}. In $D=4$, $7$ and $12$
 rows 0 to 4 were computed again by a method that shares only the field equations, from the Taylor series at the center
@@ -371,7 +370,7 @@ $i$ & $g_5$ & $g_7$ & $i$ & $g_5$ & $g_7$\\
 \end{ruledtabular}
 \end{table}
 
-\emph{The polynomials, computed.} The angle in the proof can be computed at any $r$ and $q$. From 24 values of $r$, from 100 up, at each of
+\emph{Computed polynomials.} The angle in the proof can be computed at any $r$ and $q$. From 24 values of $r$, from 100 up, at each of
 16 values of $q$ we solved for the coefficients of $r^0$ to $r^{-23}$. The terms with $r^0$, $r^{-2}$, $r^{-4}$ and $r^{-6}$ come out below
 $10^{-30}$ at $r=100$. The others give
 \begin{align*}
@@ -393,14 +392,14 @@ everywhere. The lowest row is the flat cosmology. The next is $m=0$, where the f
 \centering
 \caption{Relative error of $k$ from Eq.~\eqref{eq:expansion} with the terms to $g_7$, against the computed members.}\label{tab:accuracy}
 \begin{ruledtabular}
-\begin{tabular}{c@{\hspace{3pt}}cccccc}
+\begin{tabular}{ccccccc}
 $m$ & $D=4$ & $7$ & $12$ & $22$ & $102$ & $502$\\
 \hline
-1 & $3\times10^{-3}$ & $7\times10^{-3}$ & $9\times10^{-3}$ & $1\times10^{-2}$ & $1\times10^{-2}$ & $1\times10^{-2}$\\
-2 & $4\times10^{-4}$ & $9\times10^{-4}$ & $1\times10^{-3}$ & $2\times10^{-3}$ & $2\times10^{-3}$ & $2\times10^{-3}$\\
-3 & $8\times10^{-5}$ & $2\times10^{-4}$ & $3\times10^{-4}$ & $4\times10^{-4}$ & $5\times10^{-4}$ & $5\times10^{-4}$\\
-4 & $2\times10^{-5}$ & $6\times10^{-5}$ & $9\times10^{-5}$ & $1\times10^{-4}$ & $2\times10^{-4}$ & $2\times10^{-4}$\\
-6 & $3\times10^{-6}$ & $8\times10^{-6}$ & $1\times10^{-5}$ & $2\times10^{-5}$ & $3\times10^{-5}$ & $3\times10^{-5}$\\
+1 & $3{\times}10^{-3}$ & $7{\times}10^{-3}$ & $9{\times}10^{-3}$ & $1{\times}10^{-2}$ & $1{\times}10^{-2}$ & $1{\times}10^{-2}$\\
+2 & $4{\times}10^{-4}$ & $9{\times}10^{-4}$ & $1{\times}10^{-3}$ & $2{\times}10^{-3}$ & $2{\times}10^{-3}$ & $2{\times}10^{-3}$\\
+3 & $8{\times}10^{-5}$ & $2{\times}10^{-4}$ & $3{\times}10^{-4}$ & $4{\times}10^{-4}$ & $5{\times}10^{-4}$ & $5{\times}10^{-4}$\\
+4 & $2{\times}10^{-5}$ & $6{\times}10^{-5}$ & $9{\times}10^{-5}$ & $1{\times}10^{-4}$ & $2{\times}10^{-4}$ & $2{\times}10^{-4}$\\
+6 & $3{\times}10^{-6}$ & $8{\times}10^{-6}$ & $1{\times}10^{-5}$ & $2{\times}10^{-5}$ & $3{\times}10^{-5}$ & $3{\times}10^{-5}$\\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
@@ -451,6 +450,7 @@ Trusted are the ball arithmetic, the computer algebra and the textbook theorems 
 in the folder \repo{solver/newmath} of Ref.~\cite{repo}.
 
 \appendix
+\setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}\setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}
 
 \section{From the center to the light cone}\label{app:cone}
 
@@ -531,7 +531,7 @@ by induction all $a_j>0$ for $j<N$, and $R_\ell>0$ at $N=\ell$ for every integer
 Proposition~\ref{prop:between}.
 \end{proof}
 
-\section{The late sign is enough}\label{app:late}
+\section{The sign for large \texorpdfstring{$\ell$}{l} is enough}\label{app:late}
 
 Put $\varepsilon=1/N$, $q=1/n$ and $t_1=1+a_1$, $t_i=a_i$ for $i\ge2$. Divided by $2N$, Eq.~\eqref{eq:recursion} is
 \begin{multline}\label{eq:eps}
@@ -574,7 +574,7 @@ If $S(n)\ne0$, then Eq.~\eqref{eq:growth} gives $a_j/a_{j-1}=4qj+O(1)$, which is
 \emph{The case $n=4$.} Here $q=\frac14$, $a_2=0$, and the solution of Eq.~\eqref{eq:limit} is $\psi=w$. For $\varepsilon>0$ one finds
 $a_2=-\frac\varepsilon2+O(\varepsilon^2)$. A product in $\rest_j$ has at least two indices $\ge2$, so it is of second order in $\varepsilon$.
 Hence $a_j=\varepsilon b_j+O(\varepsilon^2)$ for fixed $j$, with $b_2=-\frac12$ and $b_j=(j-1)b_{j-1}$. All $b_j$ are negative, and
-their ratios are in the band. The estimate above holds with one more factor $O(\varepsilon)$, so $R_\ell<0$ for all large $\ell$.
+their ratios are in the band. The estimate above holds with one more factor $O(\varepsilon)$, so $R_\ell<0$ for large~$\ell$.
 \end{proof}
 
 \section{Dimensions 7 to 1002}\label{app:balls}
@@ -607,7 +607,7 @@ Eq.~\eqref{eq:limitrest} we need $q\,|\rest_j/a_{j-1}|\le3$. With $T=\sum t_iw^i
 Over all $n$ from 5 to 1000 the bound is at most $2.250$ in the first case and $1.384$ in the other two together.
 \end{proof}
 
-\section{Large dimensions: proof of Theorem~\ref{thm:large}}\label{app:strip}
+\section{Proof of Theorem~\ref{thm:large}}\label{app:strip}
 
 In this appendix $C$ is an absolute constant that may change from line to line, not the coefficient $C(N)$.
 
@@ -736,7 +736,7 @@ normal with a speed equal to its curvature (\repo{solver/newmath/curve_flow_chec
 and boost at once. Halldorsson~\cite[Theorem 9.1]{Halldorsson} lists these, without saying which are analytic at the light cone.
 \end{remark}
 
-\section{The rule to every order: proof of Theorem~\ref{thm:expansion}}\label{app:expansion}
+\section{Proof of Theorem~\ref{thm:expansion}}\label{app:expansion}
 
 The notation is that of Appendix~\ref{app:strip}, with a fixed large $M$. As in Sec.~\ref{sec:expansion}, $r=\sqrt\lambda$,
 $q=\frac1{1+\kappa}$ and $L=\frac\lambda{2q}$. The proof covers $q_0\le q\le1$ at once, and $q=1$ is $D=\infty$
@@ -923,7 +923,7 @@ Here $\kappa=\infty$, that is $k=1$ and $N=\infty$: the recursion of Eq.~\eqref{
 \end{equation}
 Now $\omega=\frac n2(z-\ln\zeta)$, the strip is $\im\omega>-\frac{\pi n}2$ without the slit, the top line is gone, and $w\to0$ is
 $\zeta\approx-\frac1{2w}\to\infty$. The solution $f_1$ of Step 2 is real on the upper side of the slit, that is for $w<0$.
-It exists for every $n>1$, since Lemma~\ref{lem:koebe} holds with $d=|\omega|$ on $\Omega_1$ (Appendix~\ref{app:real}, item 1).
+It exists for every $n>1$, since Lemma~\ref{lem:koebe} holds with $d=|\omega|$ on $\Omega_1$ (item 1 of Appendix~\ref{app:real}).
 
 \begin{lemma}\label{lem:stokes}
 On $w>0$, as the limit from $\im w>0$, $f_1$ gives $\im\psi=s\,w^{\frac n2-2}\e^{-n/(4w)}(1+O(w))$ with a real number $s$, and
@@ -953,8 +953,7 @@ So $n\to\infty$ is the regular limit $\varepsilon\to0$. In these variables $h=(\
   \end{gathered}
 \end{equation}
 Let $h_1$ and $h_c$ be the solutions with $h\to-1$ above and below the slit, made by Eq.~\eqref{eq:contraction} with $M=16$ on
-$|h+1|\le0.3$. The map $s\mapsto\iu\bar s$, $y\mapsto\iu\bar y$, $\varepsilon\mapsto-\varepsilon$ keeps Eq.~\eqref{eq:short} and exchanges them, so one
-computation for $|\varepsilon|\le0.0317$ covers both.
+$|h+1|\le0.3$. The map $s\mapsto\iu\bar s$, $y\mapsto\iu\bar y$, $\varepsilon\mapsto-\varepsilon$ keeps Eq.~\eqref{eq:short} and exchanges them, so one computation for $|\varepsilon|\le0.0317$ is enough.
 
 \step{The phase}The difference has the rate $1+9A-B+E$, where $E$ is of second order, and $1+9A-B$ is the derivative of
 $\omega+\frac92\ln z-\frac12\ln\zeta$. Define $\Theta$ by
@@ -974,6 +973,8 @@ For every real $n\ge996$, on the way from the tip along $\arg s=\frac\pi4$ to $|
 So $S(n)\ne0$ for every integer $n\ge996$, with the sign $+$ if $n\equiv0,3$ and $-$ if $n\equiv1,2$ modulo~$4$.
 \end{proposition}
 \begin{proof}[Proof \textup{(}computer-assisted; \repo{no_echo_tip.py}\textup{)}]
+The proof has three steps.
+
 \emph{1. Along the ray.} Taylor steps of order 10 with a proved remainder, in ball arithmetic, follow both solutions and the
 phase from the tip to $|s|=4.5$. In each of 128 pieces of $0\le\varepsilon\le0.0317$ the bound is at most $0.2685$.
 
@@ -1001,16 +1002,12 @@ following inequalities are proved by hand, and the program computes their consta
 The sign follows from $\im\psi=-\im f_1/(1+w)$, $f_1=h_1/(nz^2)$ and $0<\Theta<\frac\pi2$.
 \end{proof}
 
-At $n=1000$ the phase computed in floating point is $\Theta-\frac\pi4=-0.0452$. With the constant $b=0.9103$ of
-Sec.~\ref{sec:members}, found by other means, $-\frac\pi2b/\sqrt n$ is $-0.0452$ too.
-
-\section{Real dimensions: proof of Theorem~\ref{thm:real}(b)}\label{app:real}
+\section{Proof of Theorem~\ref{thm:real}(b)}\label{app:real}
 
 Fix $n>1$ and let $\kappa\to\infty$, so $k\to1$ and $L\to\infty$.
 \begin{enumerate}
 \item For all large $\kappa\le\infty$ Step 2 of Appendix~\ref{app:strip} gives $f_1$ on $\Omega_1$, where Lemma~\ref{lem:koebe} holds
- with $d=\min(|\omega|,\frac{\pi L}2)$. $\Omega_1$ contains the bottom line for $x\le-2M-\frac{\pi n}2$, and $f_1$ is continuous in $\kappa$ up
- to $\kappa=\infty$.
+ with $d=\min(|\omega|,\frac{\pi L}2)$. $\Omega_1$ contains the bottom line for $x\le-2M-\frac{\pi n}2$, and $f_1$ is continuous up to $\kappa=\infty$.
 \item The solution $f_c$ exists on the bottom line for all $\kappa\le\infty$ by Lemma~\ref{lem:reach}. At $\kappa=\infty$ we have
  $\frac w{1+w}<\psi$ and $\psi^2\le2w(1-\psi)$. For $\varepsilon>0$ and small $w$ the line $\psi=(1+\varepsilon)w$ is crossed only downward on the way in. If
  $\psi$ stayed above it, then $\psi\psi'\ge c>0$, so $\psi/w\to\infty$, $\psi\psi'\to n$ and $\psi^2\sim2nw$, against
@@ -1026,8 +1023,7 @@ Fix $n>1$ and let $\kappa\to\infty$, so $k\to1$ and $L\to\infty$.
 \item If $\delta(\omega_b)=0$ at $\kappa=\infty$, then $f_1$ is real on the bottom line and $S(n)=0$. The value of $f_1$ at a fixed point is
  analytic in $n$. For $1<n<4$ all $a_j$ of Eq.~\eqref{eq:limit} are positive and the series diverges, so $S(n)$ is not zero
  there and its zeros are isolated. For large $n$, Steps 1, 2 and 5 at $\kappa=\infty$ give $\delta\ne0$. So by hand finitely
- many exceptions are left, none with $n\le4$ by part (a) and Proposition~\ref{prop:late}. Proposition~\ref{prop:real}
- excludes the rest.\qed
+ many exceptions are left, none with $n\le4$ by part (a) and Proposition~\ref{prop:late}. Proposition~\ref{prop:real} excludes them.\qed
 \end{enumerate}
 
 \begin{proposition}\label{prop:real}

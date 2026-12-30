@@ -47,7 +47,6 @@ say(sorted(int(v["n"]) for v in W) == list(range(5, 1001)) and all(v["certified"
 x, y = x + 1e-3, y + 1e-3; say(x < 3 and f"at most ${x:.3f}$ in the first case and ${y:.3f}$" in tex, f"bounds {x:.3f} and {y:.3f}, one unit above the file's rounded values")
 b = max(float(v["theta_bound"]) for v in read("no_echo_tip.csv")) + 1e-5; out = 24.58 * (1 / 84.5 + 2 / (math.pi * 996))
 say(b <= 0.2685 and out <= 0.3067 and "0.2685+0.3067=0.5752" in tex and 0.5752 < math.pi / 4, f"phase: ray {b:.5f}, outer path {out:.5f}")
-say(abs(-math.pi / 2 * 0.9103 / math.sqrt(1000) + 0.0452) < 5e-5, "-(pi/2) b/sqrt(1000) = -0.0452")
 V = read("no_echo_every_real_D.csv"); gap = min(float(v["gap"]) for v in V) - (1e-3 if mut == "real" else 0); m = [(float(v["m_lo"]), float(v["m_hi"])) for v in V]; U = read("no_echo_every_real_D_review.csv")
 say(len(V) == len(U) == 64 and all(v["ok"] == "True" for v in V) and gap >= 0.508 and min(float(u["gap"]) for u in U) > 0.508 and m[0][0] == 0 and m[-1][1] == 0.5 and all(p[1] == q[0] for p, q in zip(m, m[1:])) and "at least $0.508$" in tex, f"every real n >= 4: {len(V)} joined pieces of m, gap at least {gap:.4f}")
 say(0.9 / 20 == 0.045 and 0.12 * (0.774 - 0.351) - 0.045 > 0 and (1 - 2 * 0.12 ** 2) / 1.12 ** 2 > 0.774 and 2 * 0.045 + 1 / (4 * 0.98 ** 2) < 0.351, "the barrier at 0.12")
@@ -72,7 +71,7 @@ for c, i in enumerate((1, 3, 5, 7)):
         use = [Q[round(j * 15 / max(n - 1, 1))] for j in range(n)]; miss.append(float(max(abs(lagrange([(a, y[c]) for a, y in use], x) - w[c]) for x, w in Q)))
 say(len(Q) == 16 and "16 values of $q$" in tex and max(miss[::2]) < 1e-17 and min(miss[1::2]) > 1e-6, f"degree i through i + 1 of {len(Q)} values of q misses the others by at most {max(miss[::2]):.0e}, degree i - 1 by at least {min(miss[1::2]):.0e}")
 src = (T / "no_echo_phase_D.py").read_text(encoding="utf-8"); say('kw.get("points", 24)' in src and "R = [100 + 36 * i" in src and 'max(size[0], size[2], size[4], size[6]) < mpf("1e-30")' in src and "From 24 values of $r$, from 100 up" in tex and "$10^{-30}$ at $r=100$" in tex, "the fit: 24 values of r from 100 up, even powers below 1e-30 at r = 100 (the limit in no_echo_phase_D.py)")
-err = {(float(v["D"]), int(v["number"]) - 2): v for v in read("no_echo_formula_D.csv")}; by = {(n + 2, m): r for n, m, r in pf.pts}; Ds = (4, 7, 12, 22, 102, 502); sci = lambda x: "$%s\\times10^{%d}$" % ((lambda a: (a[0], int(a[1])))(f"{x:.0e}".split("e")))
+err = {(float(v["D"]), int(v["number"]) - 2): v for v in read("no_echo_formula_D.csv")}; by = {(n + 2, m): r for n, m, r in pf.pts}; Ds = (4, 7, 12, 22, 102, 502); sci = lambda x: "$%s{\\times}10^{%d}$" % ((lambda a: (a[0], int(a[1])))(f"{x:.0e}".split("e")))
 key = "error_to_g5" if mut == "accuracy" else "error_to_g7"; own = {(D, m): abs(pf.rate(D - 2, m) / by[min(by, key=lambda p: abs(p[0] - D) + 9 * abs(p[1] - m))] - 1) for D in Ds for m in (1, 2, 3, 4, 6)}
 say(all(f"{m} & " + " & ".join(sci(float(err[D, m][key])) for D in Ds) + "\\\\" in tex for m in (1, 2, 3, 4, 6)) and all(abs(v / float(err[k]["error_to_g7"]) - 1) < 0.06 for k, v in own.items()), "table of errors with the terms to g_7, and the same by plot_formula.py")
 one = [(float(v["error_to_g5"]), float(v["error_to_g7"])) for (D, m), v in err.items() if m == 1 and D >= 4]; zero = [v["error_to_g7"] for (D, m), v in err.items() if m == 0]
