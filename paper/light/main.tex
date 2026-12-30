@@ -19,6 +19,13 @@
 \input{values.tex}
 \raggedbottom
 \renewcommand{\bibfont}{\small\raggedright\interlinepenalty=10000 }
+\makeatletter
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+\def\fnum@figure{\textbf{\figurename~\thefigure}}
+\def\fnum@table{\textbf{\tablename~\thetable}}
+\makeatother
+
 \begin{document}
 
 \title{Rings of light and growing ripples in critical collapse below four dimensions}
