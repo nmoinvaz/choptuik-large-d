@@ -537,7 +537,7 @@ def krawczyk3(R, Rc, z0, r, rD, nsteps=None, verbose=False):
     Kv = [-(C * H0)[a, 0] + sum((M[a, b] * dw[b] for b in range(3)), arb(0)) for a in range(3)]
     rho = max(sum((abs(M[a, b]).upper() * rr[b] / rr[a] for b in range(3)), arb(0)) for a in range(3))
     inside = all(abs(Kv[a]) < arb(rr[a]) for a in range(3))
-    return dict(H0=H0, Hp=Hp, C=C, K=Kv, rho=rho, closes=bool(inside and rho < 1), PD=[JB[0, 2], JB[1, 2]])
+    return dict(H0=H0, Hp=Hp, C=C, K=Kv, rho=rho, closes=bool(inside and rho < 1), JB=JB, Psi=Psi)
 
 
 def krawczyk(R, z0, r, nsteps=None, verbose=False):
@@ -576,30 +576,67 @@ def csv_row(state, kind):
 SAMPLES = ("3.45751953125", "3.45986328125", "3.46220703125", "3.46455078125")
 
 
-def family_fields(D0, Dball, samples=None):
-    """the fields of the four samples (the arb sums are built once), the family over the ball Dball and at the point D0"""
-    folder = os.path.dirname(ARGS[1]) if len(ARGS) > 1 else "."
-    fs = [ExactField(os.path.join(folder, "D%s_nq160.npz" % d)) for d in (samples or SAMPLES)]
-    return fs
-
-
-def cmd_edge():
-    """Newton on H = (P - z, tr DP - 2) over (x, y, D) with the midpoint Jacobian; no enclosure (the mids only)"""
+def cmd_family():
+    """the saddle-node of the family: Newton (one Jacobian, chord) on H = (P - z, tr DP - 2) over (x, y, D), then the Krawczyk test on
+    the box w + [-r, r]^2 x [-rD, rD], and the two nondegeneracy numbers a = l . P_D and b = l . Psi(v, v) / 2 of the fold"""
+    import json
     folder = ARGS[1]
+    mutate = KW.get("mutate", "")
     fs = [ExactField(os.path.join(folder, "D%s_nq160.npz" % d)) for d in SAMPLES]
-    x, y, D = (arb(v) for v in KW["w"].split(","))
-    order, nsteps = int(KW.get("order", 16)), int(KW.get("nsteps", 64))
-    for it in range(int(KW.get("iters", 6))):
-        t = time.time()
-        R = Rays(FamilyField(fs, SAMPLES, D), order=order, nsteps=nsteps)
-        zT, J, Psi = lohner3(R, R, [x, y], 0, 0, True, nsteps)
-        H = [zT[0].mid() - x, zT[1].mid() - y, J[0, 0].mid() + J[1, 1].mid() - 2]
-        Hp = arb_mat(3, 3, [J[a, b].mid() - (1 if a == b else 0) for a in range(2) for b in range(3)] +
+    if mutate == "field":
+        fs[1].perturb(1e-3)
+    order, nsteps = int(KW.get("order", 32)), int(KW.get("nsteps", 64))
+    r, rD = float(KW.get("r", "1e-10")), float(KW.get("rD", "1e-10"))
+    w = [arb(v) if len(v) > 20 else arb(float(v)) for v in KW["w"].split(",")]
+    t00 = time.time()
+
+    def rays(D, ball=0.0):
+        Dc = D + arb(0, ball) if ball else D
+        return Rays(FamilyField(fs, SAMPLES, Dc), order=order, nsteps=nsteps, mutate=mutate)
+
+    def Hvec(w):
+        Rc = rays(w[2])
+        zT, J, _ = lohner3(Rc, Rc, w[:2], 0, 0, False, nsteps)
+        return arb_mat(3, 1, [zT[0].mid() - w[0], zT[1].mid() - w[1], J[0, 0].mid() + J[1, 1].mid() - 2])
+
+    iters = int(KW.get("iters", 1))
+    if iters:
+        Rc, Rb = rays(w[2]), rays(w[2], 1e-12)
+        _, JB, Psi = lohner3(Rb, Rc, w[:2], 1e-12, 1e-12, True, nsteps)
+        Hp = arb_mat(3, 3, [JB[a, b].mid() - (1 if a == b else 0) for a in range(2) for b in range(3)] +
                      [Psi[0][0][k].mid() + Psi[1][1][k].mid() for k in range(3)])
-        st = Hp.inv() * arb_mat(3, 1, H)
-        x, y, D = x - st[0, 0], y - st[1, 0], D - st[2, 0]
-        print("it %d  %.0f s  |H| %.2e  step %.2e  w = %s %s %s" % (it, time.time() - t, max(float(abs(h)) for h in H),
-              max(float(abs(st[a, 0])) for a in range(3)), x.str(25, radius=False), y.str(25, radius=False), D.str(25, radius=False)), flush=True)
+        iH = Hp.inv()
+        print("Jacobian of H at the start: %.0f s" % (time.time() - t00), flush=True)
+        for it in range(iters):
+            Hv = Hvec(w)
+            st = iH * Hv
+            w = [(w[k] - st[k, 0]).mid() for k in range(3)]
+            print("chord %d  |H| %.2e  step %.2e  %.0f s  w = %s" % (it, max(float(abs(Hv[k, 0])) for k in range(3)),
+                  max(float(abs(st[k, 0])) for k in range(3)), time.time() - t00, " ".join(v.str(22, radius=False) for v in w)), flush=True)
+    try:
+        res = krawczyk3(rays(w[2], rD), rays(w[2]), w[:2], r, rD, nsteps, bool(KW.get("verbose")))
+    except (RuntimeError, ZeroDivisionError) as e:
+        print("no enclosure: %s" % e)
+        sys.exit(1)
+    root = [w[k] + res["K"][k] for k in range(3)]
+    JB, Psi = res["JB"], res["Psi"]
+    p, q, rr_, ss = JB[0, 0] - 1, JB[0, 1], JB[1, 0], JB[1, 1] - 1
+    v, ell = (q, -p), (rr_, -p)
+    fa = ell[0] * JB[0, 2] + ell[1] * JB[1, 2]
+    fb = sum((ell[c] * Psi[c][j][k] * v[j] * v[k] for c in range(2) for j in range(2) for k in range(2)), arb(0)) / 2
+    rec = dict(mutate=mutate, order=order, nsteps=nsteps, prec=PREC, r=r, rD=rD, seconds=round(time.time() - t00),
+               centre=[v.str(30, radius=False) for v in w], closes=res["closes"], rho_upper=float(res["rho"]),
+               K_over_r=[float(abs(res["K"][k]).upper() / rr) for k, rr in enumerate((r, r, rD))],
+               root_x=out(root[0]), root_y=out(root[1]), D_end=out(root[2], 14),
+               trace_over_box=out(JB[0, 0] + JB[1, 1], 8), det_over_box=out(JB[0, 0] * JB[1, 1] - JB[0, 1] * JB[1, 0], 8),
+               N_entries=[out(p, 6), out(q, 6), out(rr_, 6), out(ss, 6)], a=out(fa, 6), b=out(fb, 6),
+               a_nonzero=bool(fa.lower() > 0 or fa.upper() < 0), b_nonzero=bool(fb.lower() > 0 or fb.upper() < 0),
+               a_over_b_positive=bool((fa / fb).lower() > 0) if (fb.lower() > 0 or fb.upper() < 0) else None,
+               python_flint=__import__("flint").__version__, flint_lib=".".join(str(int(__import__("flint").__FLINT_RELEASE__) // d % 100) for d in (10000, 100, 1)))
+    print(json.dumps(rec, indent=1))
+    if "json" in KW:
+        json.dump(rec, open(KW["json"], "w"), indent=1)
+    sys.exit(0 if res["closes"] and rec["a_nonzero"] and rec["b_nonzero"] else 1)
 
 
 def cmd_ring():
@@ -683,4 +720,4 @@ def cmd_dropcheck():
 
 
 if __name__ == "__main__":
-    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck, "edge": cmd_edge}[ARGS[0]]()
+    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck, "family": cmd_family}[ARGS[0]]()
