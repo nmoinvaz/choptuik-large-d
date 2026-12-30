@@ -7,6 +7,7 @@ p, m, a, c = sum_k (.)_k(theta) u^k.  The crossing field m_0 is free; a_0 comes 
 first-order periodic equation, and every later order is found from the one before (section 2 of the note).
 
     check_series_cone.py test   [--mutate=exponent|constraint|clock]   an exact test function: constraint 1e-20, mean exponents, radius at two precisions
+    check_series_cone.py sym    [--mutate=symbol]                      sympy: the constraint obeys x M_x = -(1/2)[(n-1)(3a^2-1) - p^2 - m^2] M by the four equations
     check_series_cone.py state  [--mutate=...]                         solution 1 of D = 4 (in/d4.npz): the series against the stored state
 
 Needs gmpy2 (arbitrary precision) and numpy.  It does not use np.longdouble.  Arithmetic is mpfr at `--bits` (default 220).
@@ -21,7 +22,7 @@ from gmpy2 import mpfr
 
 kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 MUT = kw.get("mutate")
-assert MUT in (None, "exponent", "constraint", "clock", "nofix"), MUT
+assert MUT in (None, "exponent", "constraint", "clock", "nofix", "symbol"), MUT
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -468,7 +469,7 @@ def cmd_state():
         print("x = %.1f: relative max diff p m a c  %s" % (x, "  ".join("%.2e" % v for v in row)))
     print("the state's own error (state carried 0.9 to 0.8 to 0.7 by the equations, against the state): %.2e; bar = max(1e-8, that) = %.2e" % (serr, bar))
     print("mean exponents k = 0..5:", ", ".join("%.4f" % r["kappa"] for r in out[220][:6]), "; gamma mean", "%.5f" % (1 - (out[220][0]["kappa"] + 1) / 1))
-    rc = report_series(out, "solution 1 series: constraint, E3 and exponents", constraint_bar=None)
+    rc = report_series(out, "solution 1 series: constraint, E3 and exponents", constraint_bar=1e-20)
     if csv_cmp := kw.get("csv_state"):
         with open(csv_cmp, "w") as f:
             f.write("x,p,m,a,c\n")
@@ -745,7 +746,7 @@ def cmd_iso():
             for r in rows:
                 f.write(",".join(str(v) for v in r) + "\n")
     if kw.get("save"):
-        np.savez(kw["save"], J=J, Ja=Ja, z=z0, hs=hs)
+        np.savez(kw["save"], J=J, Ja=Ja, z=z0, Hs=np.array(Hs))
     bad = []
     if dc > 1e-5:
         bad.append(f"center series differs from the state by {dc:.1e}")
@@ -790,6 +791,33 @@ def cmd_centerplant():
     print("series at 0.03 carried to 0.06 against the series at 0.06, abs max diff p m a c", " ".join(f"{e:.1e}" for e in err))
 
 
+def cmd_sym():
+    """the momentum constraint M = a_tau + x a_x - a c (p^2 - m^2)/(2x) is transported in x by the four equations: x M_x = -(1/2)[(n-1)(3a^2-1) - p^2 - m^2] M"""
+    import sympy as sp
+    tau, x, n = sp.symbols("tau x n", positive=True)
+    a, c, p, m = (sp.Function(f)(tau, x) for f in "acpm")
+    D = sp.diff
+    G = (n - 1) * c * (a ** 2 - 1)
+    cx = G / x
+    ax = (a * (p ** 2 + m ** 2) + (n - 1) * (a - a ** 3)) / (2 * x)
+    third = n / 2 if MUT != "symbol" else n / 3
+    px = (-x * D(p, tau) + G * p - c * p + third * c * (p + m)) / (x * (x - c))
+    mx = (-x * D(m, tau) - G * m + c * m - n / 2 * c * (p + m)) / (x * (x + c))
+    M = D(a, tau) + x * D(a, x) - a * c * (p ** 2 - m ** 2) / (2 * x)
+    Mx = D(M, x).doit()
+    for _ in range(3):
+        Mx = Mx.subs({D(a, x, 2): D(ax, x), D(a, tau, x): D(ax, tau)}).doit()
+        Mx = Mx.subs({D(a, x): ax, D(c, x): cx, D(p, x): px, D(m, x): mx}).doit()
+    Mm = sp.Symbol("Mm")
+    Mx = sp.simplify(Mx.subs(D(a, tau), Mm + a * c * (p ** 2 - m ** 2) / (2 * x) - x * ax))
+    claim = -sp.Rational(1, 2) * ((n - 1) * (3 * a ** 2 - 1) - p ** 2 - m ** 2)
+    rem = sp.simplify(x * Mx - claim * Mm)
+    print("x M_x - claim * M, simplified:", rem)
+    bad = int(rem != 0)
+    print("exit", bad)
+    return bad
+
+
 def main():
     cmd = ARGS[0] if ARGS else "test"
     if cmd == "iso":
@@ -802,6 +830,8 @@ def main():
         return cmd_center()
     if cmd == "test":
         return sys.exit(cmd_test())
+    if cmd == "sym":
+        return sys.exit(cmd_sym())
     if cmd == "state":
         return sys.exit(cmd_state())
     raise SystemExit(f"unknown command {cmd}")
@@ -826,7 +856,7 @@ def e3_residual(S, k, a2, Gs, pk=None):
 
 
 def series_table(S, K):
-    """per order k < K: constraint, E3 residual, the mean exponent from the equation itself and from the formula, the structure of
+    """per order k < K: constraint and E3 residual (relative to (k + 2) times the largest coefficient so far, 1 at least), the mean exponent from the equation itself and from the formula, the structure of
     the operator on p_k, and the root-test radius"""
     g, om, n_ = S.g, S.om, S.n
     c, a = S.c, S.a
@@ -835,6 +865,7 @@ def series_table(S, K):
     Gs = [(n_ - 1) * conv(c, g1, j) for j in range(K + 1)]
     gam = (n_ - 1) * (g.mean(a2[0]) - 1)
     rows = []
+    big = 1.0
     for k in range(K):
         res = float(sup(e3_residual(S, k, a2, Gs)))
         base = e3_residual(S, k, a2, Gs, pk=S.zero * 0 + S.p[k])
@@ -844,7 +875,9 @@ def series_table(S, K):
         formula = (k + 1) * (1 - gam) - n_ / 2
         struct = float(sup(Lc - (-om * g.S[1] + L1 * g.C[1])))
         nk = max(float(sup(S.p[k])), float(sup(S.m[k])), float(sup(S.a[k])), float(sup(S.c[k])))
-        rows.append(dict(k=k, xM=float(sup(S.xM[k])), e3=res, kappa=float(kap), formula=float(formula), used=float(S.mexp[k]), struct=struct,
+        big = max(big, nk, float(sup(S.a[k + 1])))
+        scale = (k + 2) * big
+        rows.append(dict(k=k, xM=float(sup(S.xM[k])) / scale, e3=res / scale, kappa=float(kap), formula=float(formula), used=float(S.mexp[k]), struct=struct,
                          rho=nk ** (-1 / k) if k else float("nan")))
     return rows
 
@@ -862,7 +895,7 @@ def cmd_test():
     return report_series(out, "test function: m_0 = 0.25 + 0.08 cos(theta), n = 2, omega = 1.5", constraint_bar=1e-20)
 
 
-def report_series(out, title, constraint_bar=None):
+def report_series(out, title, constraint_bar=1e-20):
     bits = sorted(out)
     K = len(out[bits[0]])
     csv = kw.get("csv")
@@ -885,14 +918,14 @@ def report_series(out, title, constraint_bar=None):
     r = out[bits[0]]
     print(title)
     print("orders 0 to %d at %d and %d bits" % (K - 1, bits[0], bits[1]))
-    print("max constraint %.2e, max E3 residual %.2e" % (worst["xM"], worst["e3"]))
+    print("max constraint %.2e, max E3 residual %.2e (relative to (k + 2) times the largest coefficient up to order k + 1)" % (worst["xM"], worst["e3"]))
     print("mean exponent: equation against formula %.2e, equation against the one used %.2e, structure defect %.2e" % (worst["kap"], worst["used"], worst["struct"]))
     print("root test (%d bits): " % bits[0] + ", ".join("k=%d %.6f" % (k, r[k]["rho"]) for k in (10, 20, 30, K - 1)),
           "; precisions differ by %.1e at k >= 20" % worst["rho"])
     bad = []
-    if constraint_bar is not None and worst["xM"] > constraint_bar:
+    if worst["xM"] > constraint_bar:
         bad.append("constraint")
-    if worst["e3"] > 1e-20 and constraint_bar is not None:
+    if worst["e3"] > constraint_bar:
         bad.append("E3 residual")
     if worst["kap"] > 1e-8:
         bad.append("exponent formula")
