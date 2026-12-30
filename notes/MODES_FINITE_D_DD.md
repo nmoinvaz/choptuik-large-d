@@ -22,7 +22,8 @@ residual of every listed root is below 10⁻²³. The window is Re λ > −0.1, 
 The block is built with the fast sums of multidouble's `dd_matmul`; `--product=exact` rounds each sum once instead, and
 `check` holds the two against each other. A `spectrum` worker holds one factorization at a time, 16 N² bytes (4.6 GB at
 N = 16884), next to its own arrays. On macOS the workers start with `MallocLargeCache=0`: without it a process keeps the
-memory it frees, and its size grows with each factorization.
+memory it frees, and its size grows with each factorization. A worker that is killed, by a memory or CPU limit say, ends
+the run with exit 1.
 
 Arnoldi's shifts lie 0.01 (1 + i) off the given starts (`--offset`). Roots of a smaller block at the same D can lie
 10⁻¹¹ from those of the larger one. The inverse at such a shift has one eigenvalue of about 10¹¹, and the rounding of

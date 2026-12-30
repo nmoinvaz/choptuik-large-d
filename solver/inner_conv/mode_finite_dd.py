@@ -427,9 +427,8 @@ def build(path, J, M, folder, s=None, frac=0.85, procs=1, chunk=8, mutate=""):
     t0 = time.time()
     jobs = [(path, J, M, s, mutate, g0, min(J + 1, g0 + chunk), folder) for g0 in range(0, J + 1, chunk)]
     if procs > 1:
-        import multiprocessing as mp
-        with mp.get_context("spawn").Pool(procs) as pool:
-            res = list(pool.imap_unordered(_chunk_job, jobs, 1))
+        with workers(procs, factor=False) as pool:
+            res = list(pool.map(_chunk_job, jobs))
     else:
         res = [_chunk_job(j) for j in jobs]
     for g0, dt, rad in sorted(res):
@@ -653,7 +652,7 @@ def winding(folder, a, b, c, d, h0, pool, cache, fine=0.01):
                     need[_key(z)] = z
         if need:
             jobs = [(folder, z) for z in need.values()]
-            for z, ld in (pool.imap_unordered(_phase_job, jobs, 1) if pool else map(_phase_job, jobs)):
+            for z, ld in (pool.map if pool else map)(_phase_job, jobs):
                 cache[_key(z)] = np.exp(1j * ld.imag)
         split = False; tot = 0.0; worst = 0.0
         for p, q, t in edges:
@@ -687,11 +686,14 @@ def order(lst):
     return sorted(lst, key=lambda z: (-round(z.real, 9), -z.imag))
 
 
-def workers(procs):
-    """a pool of new processes, for one too.  macOS keeps the memory a process frees, and it grows with each factorization, unless MallocLargeCache is 0 when the process starts"""
+def workers(procs, factor=True):
+    """a pool of new processes, for one too; a killed one raises BrokenProcessPool.  With factor: macOS keeps the memory a process frees, and it grows with each factorization,
+    unless MallocLargeCache is 0 when the process starts; that slows a build"""
     import multiprocessing as mp
-    os.environ.setdefault("MallocLargeCache", "0")
-    return mp.get_context("spawn").Pool(procs)
+    from concurrent.futures import ProcessPoolExecutor
+    if factor:
+        os.environ.setdefault("MallocLargeCache", "0")
+    return ProcessPoolExecutor(procs, mp_context=mp.get_context("spawn"))
 
 
 def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=0.3, mirrors="symmetry"):
@@ -738,7 +740,7 @@ def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=
             t1 = time.time(); k, pts, worst, off = winding(folder, LINE, R, -TOP * w, TOP * w, h0, pool, cache)
             wind[str(h0)] = [k, pts, worst, off]
             say(f"  winding along Re {LINE}..{R}, Im +-{TOP} omega, step {h0}: {k:+.6f} ({pts} points, worst miss of the phase prediction {worst:.2f}, {off:.1e} from an integer), list {len(lst)}, {time.time() - t1:.0f} s")
-    pool.close(); pool.join()
+    pool.shutdown()
     rec = dict(meta=meta, list=[[z.real, z.imag] for z in lst], list_dd=[r["z4"] for r in roots], steps=[r["size"] for r in roots], resid=[r["resid"] for r in roots],
                known=known, winding=wind, seconds=time.time() - t0, mirrors=mirrors, ok=ok)
     if out:
@@ -832,17 +834,16 @@ def compare(path, ref, tol):
 
 def add_winding(folder, path, walk, procs):
     """the winding of the block's determinant against the list of a spectrum file, written into that file"""
-    import multiprocessing as mp
     rec = json.load(open(path)); w = rec["meta"]["omega"]; n = len(rec["list"])
     R = max(6.5, max(z[0] for z in rec["list"]) + 1.0); cache = {}
-    pool = mp.get_context("spawn").Pool(procs) if procs > 1 else None
+    pool = workers(procs) if procs > 1 else None
     for h0 in walk:
         t1 = time.time(); k, pts, worst, off = winding(folder, LINE, R, -TOP * w, TOP * w, h0, pool, cache)
         rec["winding"][str(h0)] = [k, pts, worst, off]
         json.dump(rec, open(path, "w"), indent=1)
         say(f"  winding along Re {LINE}..{R}, Im +-{TOP} omega, step {h0}: {k:+.6f} ({pts} points, worst miss of the phase prediction {worst:.2f}, {off:.1e} from an integer), list {n}, {time.time() - t1:.0f} s")
     if pool:
-        pool.close(); pool.join()
+        pool.shutdown()
 
 
 def main():
