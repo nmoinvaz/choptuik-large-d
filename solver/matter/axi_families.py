@@ -1,15 +1,15 @@
 """Near-critical runs of out-of-round data with solver/matter/axi_collapse: threshold, accumulation time, echo and
 the distortion in similarity variables (#1335).
 
-    python3 axi_families.py BIN BISECT.csv WORK TABLE.csv ENVELOPE.csv [--eta 2 4 6] [--window 1.5 0.5] [--procs 2]
+    python3 axi_families.py BIN BISECT.csv WORK TABLE.csv ENVELOPE.csv [--eta 2 4 6] [--window 1.5 0.5] [--procs 2] [--min 4]
 
 BISECT.csv is what axi_bisect.py wrote for one family; its two closest runs are repeated, keeping every step and,
-for the one below the threshold, snapshots 0.02 apart in tau = -ln(u* - u).  u* comes from the maxima and minima of
-the central field.  WORK gets the histories, the snapshots and profile.csv; TABLE.csv gets one row per family with
-p*, u*, the values of Delta, the largest size of each distorted field at tau = --eta (in half an echo around it)
-and kappa, omega of the recurrence fit of axi_shape.py over tau from --window[0] to the end of the run less
---window[1].  ENVELOPE.csv gets the smallest and largest of each distorted field over 40 values of
-x = r / (u* - u) up to 1, every 0.04 in tau.
+for the one below the threshold, snapshots 0.02 apart in tau = -ln(u* - u). u* comes from the maxima and minima of
+the central field, of which the two runs must share at least --min (at least 3). WORK gets the histories, the
+snapshots and profile.csv; TABLE.csv gets one row per family with p*, u*, the values of Delta, the largest size of
+each distorted field at tau = --eta (in half an echo around it) and kappa, omega of the recurrence fit of
+axi_shape.py over tau from --window[0] to the end of the run less --window[1]. ENVELOPE.csv gets the smallest and
+largest of each distorted field over 40 values of x = r / (u* - u) up to 1, every 0.04 in tau.
 """
 import csv
 import math
@@ -71,14 +71,14 @@ def main():
     with ThreadPoolExecutor(procs) as pool:
         found = dict(zip(("below", "above"), pool.map(end_run, ("below", "above"), (lo, hi))))
     u = shared_extrema(found["below"], found["above"])
-    if len(u) < 4:
+    if len(u) < int(values("--min", [4])[0]):
         print(f"FAIL only {len(u)} extrema shared by the two sides of the threshold")
         return 1
     d = np.diff(u)
     deltas = 2 * np.log(d[:-1] / d[1:])
     # the period of the last spacings where it is steady, else the round one
     last = deltas[-2:]
-    delta = float(np.mean(last)) if np.ptp(last) < 0.02 * DELTA else DELTA
+    delta = float(np.mean(last)) if len(last) == 2 and np.ptp(last) < 0.02 * DELTA else DELTA
     q = math.exp(-delta / 2)
     ustar = float(u[-1] + d[-1] * q / (1 - q))
     # how far the run below follows the critical solution

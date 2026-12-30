@@ -2,17 +2,23 @@
 
     python3 axi_growth.py collect solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv RUNDIR ...
     python3 axi_growth.py plot solver/matter/data/axi_growth.csv solver/matter/data/axi_growth.svg [--check]
+    python3 axi_growth.py check solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv
+                          [--mutate=shift|pstar]
 
 RUNDIR is what axi_families.py left for one bisection (axi_bisect.py) of the pulse with eps = 0.75 ("prolate") or
--0.75 ("oblate") or 0.5 ("mild"), named FAMILY_nN_perP_nlL, with N = D - 2, P nodes per e-folding and L even angular degrees:
+-0.75 ("oblate"), named FAMILY_nN_perP_nlL, with N = D - 2, P nodes per e-folding and L even angular degrees:
 
-    python3 axi_bisect.py BIN FAMILY_nN_perP_nlL.csv LO HI --rounds 30 --points 1 -- --n N --nl L --m L+L/2+1
-                          --eps EPS --rmax 32 --bh 0.99 --cfl 0.4 --per P --local 1   (36 rounds at P = 60)
+    python3 axi_bisect.py BIN FAMILY_nN_perP_nlL.csv LO HI --rounds 32 --points 1 -- --n N --nl L --m L+L/2+1
+                          --eps EPS --rmax 32 --bh 0.99 --cfl 0.4 --per P --local 1   (32 rounds at P = 60 and 80)
     python3 axi_families.py BIN FAMILY_nN_perP_nlL.csv RUNDIR RUNDIR/fits.csv RUNDIR/envelope.csv
 
 `collect` takes, every 0.25 in tau = -ln(u* - u), the largest size over x = r / (u* - u) <= 1 and over a quarter echo
 period to each side of psi_0, psi_2, psi_4, f_2 and f_4.  The first table holds those, the second one row per run with
 p*, u*, the echo periods measured from the central field and the last tau.
+
+`check` compares the resolutions of each family and D.  p* must agree to 1e-3, and max |psi_2| / |psi_0| and max
+|f_2| must agree to a tenth of their largest value over the tau both reach.  --mutate=shift moves one run by 1 in tau
+and --mutate=pstar moves its p* by 0.01; both must fail.
 """
 import csv
 import os
@@ -69,11 +75,13 @@ def picture(source):
     wide, high, left, top = 430, 250, 60, 50
     tau_max = max(t for v in data.values() for t, _, _ in v)
     colour = {"2.0": "#555555", "1.9": "#1f77b4", "1.8": "#d62728"}
-    dash = {("40", "5"): "", ("40", "7"): "6 3", ("60", "5"): "2 2"}
+    dash = {("60", "9"): "", ("80", "9"): "6 3", ("60", "11"): "2 2"}
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{2 * (wide + left) + 20}" height="{2 * (high + 50) + top}"'
              f' font-family="sans-serif" font-size="12">', '<rect width="100%" height="100%" fill="white"/>',
              f'<text x="{left}" y="20" font-size="14">Size of the l = 2 distortion near the threshold, against '
-             'tau.  Grey D = 4, blue 3.9, red 3.8; solid per 40 nl 5, dashed nl 7, dotted per 60</text>']
+             'tau.  Grey D = 4, blue 3.9, red 3.8</text>',
+             f'<text x="{left}" y="36">Solid: 60 nodes per e-folding, degrees to 8.  Dashed: 80 nodes.  '
+             'Dotted: degrees to 10.</text>']
     for k, fam, field in panels:
         x0 = left + (0 if fam == "prolate" else wide + left)
         y0 = top + k * (high + 50)
@@ -103,7 +111,45 @@ def picture(source):
     return "\n".join(parts + ["</svg>"]) + "\n"
 
 
+def check(source, runs_source, mutate):
+    data = {}
+    for r in rows_of(source):
+        data.setdefault(r["run"], {})[float(r["tau"])] = (float(r["psi2"]) / float(r["psi0"]), float(r["f2"]))
+    runs = rows_of(runs_source)
+    groups = {}
+    for r in runs:
+        groups.setdefault((r["family"], r["D"]), []).append(r)
+    failed = compared = 0
+    for (family, big_d), group in sorted(groups.items()):
+        base = group[0]
+        if len(group) < 2:
+            print(f"     {family} D = {big_d}: one resolution only, not compared")
+            continue
+        for other in group[1:]:
+            compared += 1
+            a, b = data[base["run"]], data[other["run"]]
+            if mutate == "shift":
+                b = {round(t + 1.0, 2): v for t, v in b.items()}
+            common = sorted(set(a) & set(b))
+            gap_p = abs(float(base["pstar"]) - float(other["pstar"]) - (0.01 if mutate == "pstar" else 0))
+            worst = [max(abs(a[t][k] - b[t][k]) for t in common) / max(max(abs(a[t][k]), abs(b[t][k]))
+                                                                      for t in common) for k in (0, 1)]
+            ok = gap_p < 1e-3 and max(worst) < 0.1
+            failed += not ok
+            print(f"{'ok  ' if ok else 'FAIL'} {family} D = {big_d}, {base['run'].split('_', 2)[2]} against "
+                  f"{other['run'].split('_', 2)[2]}: p* differ by {gap_p:.1e}; to tau {common[-1]:.2f} psi2/psi0 "
+                  f"by {worst[0]:.3f} and f2 by {worst[1]:.3f} of the largest")
+        mutate = ""
+    if not compared:
+        print("FAIL no family has two resolutions")
+        return 1
+    print(f"{'FAIL' if failed else 'ok  '} {compared - failed} of {compared} comparisons agree")
+    return 1 if failed else 0
+
+
 def main():
+    mutate = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
+    assert mutate in ("", "shift", "pstar"), mutate
     argv = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(argv) >= 4 and argv[0] == "collect":
         return collect(argv[1], argv[2], argv[3:])
@@ -117,6 +163,8 @@ def main():
         with open(argv[2], "w", encoding="utf-8", newline="") as fh:
             fh.write(svg)
         return 0
+    if len(argv) == 3 and argv[0] == "check":
+        return check(argv[1], argv[2], mutate)
     sys.exit(__doc__)
 
 
