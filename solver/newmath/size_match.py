@@ -700,6 +700,141 @@ def check_order2(o, g, xs, N=4, rho=0.02):
     return out
 
 
+# ---------------------------------------------------------------------------------------------------------- l = 0
+def linear_fields(bgd, x, l, th, Ys, P, q, fields, E=6, rho=1e-2):
+    """{name: {(field, slot): (Nt,)}} the derivative of the projected residual with respect to each slot of each field in
+    fields at angular number l, by Cauchy sums (valid for complex x)"""
+    Nt = len(bgd["al_00"])
+    ring = rho * np.exp(2j * np.pi * np.arange(E) / E)
+    members = [(f, s) for f in fields for s in range(6)]
+    n = len(members)
+    parts = {f: {l: np.zeros((n * E, 6, Nt), complex)} for f in st.FIELDS5}
+    for e, (f, s) in enumerate(members):
+        parts[f][l][e * E + np.arange(E), s] = ring[:, None]
+    out = st.residual_projected(bgd, x, parts, th, Ys, P, q, [l])[l]
+    return {nm: {m: st.cauchy(A.reshape(n, E, Nt)[e], 1, rho, axis=0) for e, m in enumerate(members)} for nm, A in out.items()}
+
+
+class Round(cm.Problem):
+    """the l = 0 perturbation in polar-areal gauge (H1 = K = 0) as a first order system y = (H0, H2, chi, z) in x:
+    G gives H2_x, the trace row H0_x, the wave equation z_x; E_tr is a constraint left unused.  Same legs as Problem"""
+
+    FIELDS = ("H0", "H2", "chi", "z")
+
+    def __init__(p, bg, J=12, xm=0.55, us=0.15, rho=0.24, ku=28, ncirc=72, h=2e-3, x0=2e-4, every=5, nth=8):
+        p.bg, p.l, p.J, p.mutate = bg, 0, J, None
+        p.q, p.L = bg.n - 1.0, 0.0
+        p.xm, p.us, p.rho, p.ku, p.ncirc, p.h, p.x0, p.every = xm, us, rho, ku, ncirc, h, x0, every
+        p.om = bg.om
+        p.mE = np.arange(-2 * J, 2 * J + 1, 2)
+        p.mO = np.arange(-2 * J - 1, 2 * J + 2, 2)
+        p.nE, p.nO = len(p.mE), len(p.mO)
+        p.sizes = [p.nE, p.nE, p.nO, p.nO]
+        p.off = np.concatenate([[0], np.cumsum(p.sizes)])
+        p.dim = int(p.off[-1])
+        p.harm = {"H0": p.mE, "H2": p.mE, "chi": p.mO}
+        p._pre = {}
+        p.th, p.wt, p.Ys, p.P = st.projectors(p.q, nth, [0])
+
+    def samples(p, x, v, vx):
+        """{row: {(field, (a, b)): (Nt,)}} for the rows G, trace, W, T"""
+        _, _, bgd = st.background_dict(p.bg, x)
+        lin = linear_fields(bgd, x, 0, p.th, p.Ys, p.P, p.q, ("H0", "H2", "chi"))
+        al, a = bgd["al_00"], bgd["a_00"]
+        lin["G"] = {k: lin["tt"][k] + al ** 2 / 2 * (-lin["tt"][k] / al ** 2 + lin["rr"][k] / a ** 2 + lin["trace"][k] / x ** 2)
+                    for k in lin["tt"]}
+        out = {}
+        for nm, key in (("G", "G"), ("trace", "trace"), ("W", "W"), ("T", "tr")):
+            out[nm] = {}
+            for f in ("H0", "H2", "chi"):
+                tx = st.slot_to_tx([lin[key][(f, s)] for s in range(6)], x)
+                for d, c in tx.items():
+                    if np.abs(c).max() > 1e-12:
+                        out[nm][(f, d)] = c
+        return out
+
+    def precompute(p, xs):
+        new = [x for x in xs if x not in p._pre]
+        if not new:
+            return
+        rows = {"G": p.mE, "trace": p.mE, "T": p.mE, "W": p.mO}
+        for x, (v, vx) in p.bg.fields(new).items():
+            S = p.samples(x, v, vx)
+            p._pre[x] = p.toeplitz(S, rows, ("G", "trace", "W", "T"))
+
+    def expo(p):
+        return np.repeat([0.0, 2.0, 0.0, 1.0], p.sizes)
+
+    def matrix(p, x, nu):
+        return matrix_b0(p, x, nu, None)[0]
+
+    def centre_start(p, nu, fixed):
+        """regular exponents (eigenvalues above -1/2), then the combinations with H0 = 0 at x0 (the time reparametrization)"""
+        from scipy.linalg import schur, null_space
+        B = p.centre_matrix(p.x0, nu)
+        T, Q, count = schur(B, output="complex", sort=lambda v: v.real > -0.5)
+        assert count == p.nE + p.nO, ("regular exponents at the centre", count, p.nE + p.nO)
+        Q = Q[:, :count]
+        if "W" not in fixed:
+            fixed["W"] = Q
+            ev = np.sort(np.diag(T).real)
+            fixed["gap"] = (ev[-count], ev[-count - 1])
+        Y = Q @ np.linalg.inv(fixed["W"].conj().T @ Q)
+        N = null_space(Y[:p.nE])
+        return Y @ N
+
+    def cone_start(p, nu, fixed, mutate_series=False):
+        Bs = np.stack([-u * p.matrix(complex(1 - u), nu) for u in p.circle])
+        Bk = np.fft.fft(Bs, axis=0)[:p.ku + 1] / p.ncirc / (p.rho ** np.arange(p.ku + 1))[:, None, None]
+        count = p.cone_count
+        Y = [p.kernel(Bk[0], count, fixed)]
+        I = np.eye(p.dim)
+        for k in range(1, p.ku + 1):
+            rhs = sum(Bk[j] @ Y[k - j] for j in range(1, k + 1))
+            Y.append(np.linalg.solve(k * I - Bk[0], rhs))
+        total = sum(Y[k] * p.us ** k for k in range(p.ku + 1))
+        fixed["tail"] = max(np.abs(Y[k]).max() * p.us ** k for k in (p.ku - 1, p.ku)) / np.abs(total).max()
+        fixed["series"] = Y
+        return total
+
+
+def matrix_b0(p, x, nu, s=None):
+    """A and b of y' = A y + b for Round at x: rows G, trace, W with the sources s = (G, trace, W, T) harmonics (terms + s = 0)"""
+    T = p._pre[x]
+    sl = {f: slice(p.off[i], p.off[i + 1]) for i, f in enumerate(Round.FIELDS)}
+    nE, nO, dim = p.nE, p.nO, p.dim
+    ux = {"H2": slice(0, nE), "H0": slice(nE, 2 * nE), "z": slice(2 * nE, 2 * nE + nO)}
+    n = 2 * nE + nO
+    Mu = np.zeros((n, n), complex)
+    R = np.zeros((n, dim + 1), complex)
+    power = lambda f, a: (1j * p.om * p.harm[f] + nu) ** a
+    for r, name in enumerate(("G", "trace", "W")):
+        row = slice(r * nE, (r + 1) * nE) if r < 2 else slice(2 * nE, n)
+        for (f, (a, b)), M in T[name].items():
+            Ma = M * power(f, a)[None, :] if a else M
+            if f == "chi":
+                if b == 0:
+                    R[row, sl["chi"]] += Ma
+                elif b == 1:
+                    R[row, sl["z"]] += Ma
+                else:
+                    Mu[row, ux["z"]] += Ma
+            elif b == 0:
+                R[row, sl[f]] += Ma
+            else:
+                Mu[row, ux[f]] += Ma
+        if s is not None:
+            R[row, dim] = s[r]
+    u = -np.linalg.solve(Mu, R)
+    A = np.zeros((dim, dim), complex)
+    b = np.zeros(dim, complex)
+    for f, blk in (("H2", u[ux["H2"]]), ("H0", u[ux["H0"]]), ("z", u[ux["z"]])):
+        A[sl[f]] = blk[:, :dim]
+        b[sl[f]] = blk[:, dim]
+    A[sl["chi"], sl["z"]] = np.eye(nO)
+    return A, b
+
+
 def plumbing(bg, l=2, J=6, mutate=None, x=0.45, nu=-0.03 + 0.4j, **kw):
     """matrix_b without sources is Problem.matrix; with a random source s and random y the rows of the stored blocks vanish
     on y and y' = A y + b.  Returns the two relative discrepancies"""
