@@ -21,7 +21,7 @@ Growth is Re lambda > 0.  The rate is that of the metric perturbation in an orth
     scalar_waves.py bg BG.npz .. [--mutate=norm]             the background equations of the stored file on the grid, from the derivatives this file uses
     scalar_waves.py mms [--mutate=chat]                      the solver's right-hand side on a manufactured background and field
     scalar_waves.py flat [--mutate=chat|angular]             planted: exact solutions of the stored equations on flat space, rates -l - k, come back over one half echo
-    scalar_waves.py rates BG.npz L [--checks=1 --csv=CSV --mutate=coupling|norm|noflip --B= --iters= --xmin= --dxi= --cfl= --diss= --seed= --nkeep=]
+    scalar_waves.py rates BG.npz L [--checks=1 --refine=1 --csv=CSV --mutate=coupling|norm|noflip|ends --B= --iters= --xmin= --dxi= --cfl= --diss= --seed= --nkeep=]
     scalar_waves.py scan BGDIR --Ds=.. --ls=.. --csv=CSV [--set=m1|m2 --checks=0]
     scalar_waves.py gauge BG.npz [--csv=CSV --mutate=gauge] the l = 1 gauge equation alone, to set beside `rates BG.npz 1`
     scalar_waves.py plant [BG.npz L] [--eps=0 --mutate=chat] the filter on planted modes that must be kept and dropped
@@ -33,12 +33,17 @@ hp/data/lowD_states (d4hm, lowDhm, lowDmac15, lowDvh, highm15) and the raw folde
 The CSVs and the commands that write them (solver/newmath):
     scalar_waves_rates.csv    the scan, first harmonic count: scalar_waves.py scan BG --set=m1 --Ds=D --ls=l --csv=W/m1_lL_DD.csv for each D and l (side by side), then
                               scalar_waves.py merge W/m1_*.csv --csv=scalar_waves_rates.csv
-    scalar_waves_m2.csv       the same with --set=m2 and W/m2_*.csv
+    scalar_waves_m2.csv       the same with --set=m2 and W/m2_*.csv (D = 3.85 with --refine=0: its states break the constraints by just over the bar, which no finer grid mends)
+    scalar_waves_m3.csv       scalar_waves.py rates BG/d39b_DD_M48_nq400.npz 2 --checks=0 --refine=0 --csv=W/m3_l2_DD.csv for D = 3.8500, 3.9000, 3.9500, then
+                              scalar_waves.py merge W/m3_*.csv --csv=scalar_waves_m3.csv
     scalar_waves_cross.csv    scalar_waves.py cross m1=scalar_waves_rates.csv m2=scalar_waves_m2.csv --csv=scalar_waves_cross.csv
     scalar_waves_planted.csv  scalar_waves.py rates BG/lift1231_D6.0000_M96_nq160.npz 2 --csv=scalar_waves_planted.csv, and the same for lift1231_D5.0000_M96_nq160 and d4hm_D4.0000_M96_nq400
-    scalar_waves_control.csv  scalar_waves.py rates BG/lift1231_D6.0000_M96_nq160.npz 2 --checks=0 --mutate=ends --iters=20 --csv=scalar_waves_control.csv
+    scalar_waves_control.csv  scalar_waves.py rates BG/lift1231_D6.0000_M96_nq160.npz 2 --checks=0 --refine=0 --mutate=ends --iters=20 --csv=scalar_waves_control.csv
     scalar_waves_gauge.csv    scalar_waves.py gauge BG/lift1231_D5.0000_M96_nq160.npz --csv=scalar_waves_gauge.csv
+    scalar_waves_gauge_control.csv  scalar_waves.py gauge BG/lift1231_D5.0000_M96_nq160.npz --mutate=gauge --csv=scalar_waves_gauge_control.csv
     scalar_waves_l1.csv       scalar_waves.py rates BG/lift1231_D5.0000_M96_nq160.npz 1 --checks=0 --csv=scalar_waves_l1.csv
+The planted rates are compared by  scalar_waves.py truths scalar_waves_planted.csv scalar_waves_rates.csv --l1=scalar_waves_l1.csv --gauge=scalar_waves_gauge.csv ; it must exit 1 with
+scalar_waves_control.csv in place of the first two, and with --gauge=scalar_waves_gauge_control.csv.
 Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy."""
 import csv
 import os
@@ -1178,9 +1183,9 @@ def cmd_truths():
         with open(kw["gauge"], encoding="utf-8") as h:
             gauge = [(float(r["re"]), float(r["im_folded"])) for r in csv.DictReader(h)]
         for r in full:
-            z = complex(float(r["re"]), float(r["im_folded"])); g = min((complex(*v) for v in gauge), key=lambda w: abs(w - z)); ok = abs(g - z) <= 1e-3 + (3e-3 if z.real < 0 else 0)
+            z = complex(float(r["re"]), float(r["im_folded"])); g = min((complex(*v) for v in gauge), key=lambda w: abs(w - z)); ok = abs(g - z) <= 1e-3
             bad += not ok; seen += 1
-            say(f"  [{'ok' if ok else 'FAIL'}] D {float(r['D']):g} l 1: full system {z:.5f}, gauge equation {g:.5f}, difference {abs(g - z):.1e} (bar {'4e-3' if z.real < 0 else '1e-3'})")
+            say(f"  [{'ok' if ok else 'FAIL'}] D {float(r['D']):g} l 1: full system {z:.5f}, gauge equation {g:.5f}, difference {abs(g - z):.1e} (bar 1e-3)")
         if not full: bad += 1
     say(("PASS" if not bad and seen else f"{bad} FAILED") + f" ({seen} compared)"); return int(bad > 0 or not seen)
 
