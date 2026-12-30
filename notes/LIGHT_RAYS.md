@@ -58,6 +58,7 @@ x is extremal.
 | `derive`: symbol of the wave equation; Jacobian, trace 0 | exact (sympy); 3.6×10⁻¹⁰ | `jac` |
 | `flat` (planted: no ray) | e^τ S conserved to 2×10⁻¹¹, so x ≥ (L/E)e^τ; none of 132 starts converges; the same scan finds the ring below | `shift` |
 | `static` (planted: Schwarzschild r = 3M, D = 4) | scan finds x = 3; Ω and λ = 0.192450089730 = 1/(3√3 M), differences 3×10⁻¹⁷, 2×10⁻¹⁵ (bar 10⁻⁸) | `r` |
+| `lookup`: the return map on the table `rings` searches on, against the background itself; 40 rays that stay and 40 that leave, D = 3.2 to 6 | the same rays stay, their ends within 2.3×10⁻⁷ of 1 + \|dP\| (bar 10⁻⁵) | `coarse` |
 | `planted` (a ring with the shift term on, hyperbolic) | Ω 1.118033988750 and λ 1.224744871392, both to the linearization at the point; the survey leaves 700 of 1800 starts alive | `k` |
 
 In flat space the energy E = e^τ αSL is conserved and x ≥ b e^τ (b = L/E): every ray with L > 0 leaves every bounded x
@@ -124,6 +125,8 @@ around the center most often (`light_rays_turns.csv`). Half a turn is a straight
 
 **The rings.** `light_rays.py rings` looks for rays that come back to the same x and direction after half an echo, by
 Newton from 546 starts (`light_rays_rings.csv`). It finds none at D = 4, 3.8 and 3.5, and two at D = 3.4, 3.3 and 3.2.
+The search reads the background from a table in τ and ln x (`lookup` in section 2 checks it). Each ring it finds is then
+solved on the background itself, and those are the numbers stored.
 The return map keeps areas, so its trace tells the kind: between −2 and 2 the ring is stable.
 
 | D | stable ring: x, turns, trace | unstable ring: x, turns, trace |

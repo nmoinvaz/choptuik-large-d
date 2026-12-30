@@ -12,7 +12,7 @@ return map and the existence of a closed ray do not depend on the gauge; the pla
     light_rays_higher.py inputs STATE.rts ... [--out=CSV] [--mutate=D|delta]    period and D of each state against the best stored row of hp/data/solutions_all_D.csv
     light_rays_higher.py sample STATE.rts ... --out=DIR [--Nq=160]        rho on Chebyshev nodes in xi^2 and on the t points of the state, as `light_rays.py sample` writes (F (5, Nq + 1, 2 M): rows 2
                                                                           and 3 are a = alpha = rho / mu and c = 1; 0, 1, 4 are zero), with rho_xi from the equations of the solver as a check
-    light_rays_higher.py rings SAMPLE.npz ... --out=CSV [--mutate=x]      the closed rays over a half echo by Newton (light_rays.py's newton_scan on these samples)
+    light_rays_higher.py rings SAMPLE.npz ... --out=CSV [--mutate=x]      the closed rays over a half echo by Newton (light_rays.py's closed_rays on these samples)
     light_rays_higher.py selftest SAMPLE.npz ... [--mutate=x]              solution 1 samples against the stored rings of light_rays_rings.csv (found in the other gauge); --mutate=x must exit 1
     light_rays_higher.py samplelog STATE.npz ... --out=DIR [--Nq=160] [--over=2] [--cache=DIR]   a state of the log-radius solver (one block or Chebyshev pieces, solver/inner_conv/
                                                                           log_colloc.py, log_chain.py) in the same frame; the columns are 2 G over for G lines.  Below D = 6 use --Nq=640
@@ -332,11 +332,11 @@ def found_rings(f, S, L, mult=1, nsteps=200):
     if MUT == "x":
         b0 = b.eval
         b.eval = lambda tau, x: b0(tau, np.asarray(x, float) * 1.01)
-    zz, Phi, ang, nr = L.newton_scan(b, 0.0, b.Delta / 2, np.geomspace(0.004, 0.9, int(KW.get("gx", 26))), np.linspace(-0.96, 0.96, int(KW.get("gy", 21))), nsteps=nsteps, xlim=(b.XLO, 1.0), mult=mult, iters=30)
+    zz, Phi, ang, nr, rest = L.closed_rays(b, np.geomspace(0.004, 0.9, int(KW.get("gx", 26))), np.linspace(-0.96, 0.96, int(KW.get("gy", 21))), nsteps, (b.XLO, 1.0), mult=mult)
     for j in np.flatnonzero(nr < 1e-9):
         if all(abs(zz[0, j] - o[0]) > 1e-5 or abs(zz[1, j] - o[1]) > 1e-4 for o in found):
             P = Phi[:, :, j]; found.append((zz[0, j], zz[1, j], abs(ang[j]) / 2 / np.pi, P[0, 0] + P[1, 1], P[0, 0] * P[1, 1] - P[0, 1] * P[1, 0]))
-    return sorted(found), slope_miss(b, z), float(nr[nr >= 1e-9].min()) if (nr >= 1e-9).any() else 0.0
+    return sorted(found), slope_miss(b, z), rest
 
 
 def cmd_selftest():
