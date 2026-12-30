@@ -178,6 +178,88 @@ def trace(path):
     print("fold (e, omega):", fold, f"{len(rows)} points, {B.nj} Jacobians, {time.time() - t0:.0f} s")
 
 
+def branch2(path):
+    """branch 2 at another truncation: the stored state `--at` rows past the fold, re-expanded in (M, J, a), then marched toward larger e"""
+    M, J, a = int(KW["M"]), int(KW["J"]), float(KW["a"]); d = np.load(path); B0 = Branch(int(d["M"]), int(d["J"]), float(d["a"])); B = Branch(M, J, a, log=lambda m: print(m, flush=True)); B.SX = float(KW.get("sx", B.SX)); t0 = time.time()
+    i = int(np.argmin(abs(d["e"] - d["fold"][0][0]))) + int(KW.get("at", 10)); e0 = float(d["e"][i]); x = d["x"][i]
+    if (M, J, a) != (int(d["M"]), int(d["J"]), float(d["a"])): x = B.cv(e0).lift(B0.cv(e0), x)
+    x, sw, sx, k = B.newton(x, e0, it=30); print(f"start e {e0:+.6f}: omega {x[-1]:.9f} (stored {d['omega'][i]:.9f}), {k} steps, last omega step {sw:.1e}", flush=True)
+    t = B.tangent(x, e0, np.append(np.zeros(B.n), 1.0)); rows = []
+    stop = lambda e, om, xx: e > float(KW.get("e_end", -0.03)) or om > float(KW.get("w_cap", 200)) or len(rows) > int(KW.get("maxn", 600))
+    rows, x, e, t = B.march(x, e0, t, stop, ds=float(KW.get("ds", 0.2)), dsmax=float(KW.get("dsmax", 0.4)), rows=rows, every=int(KW.get("every", 5)))
+    np.savez(KW["out"] + ".npz", e=np.array([r[0] for r in rows]), omega=np.array([r[1] for r in rows]), x=np.array([r[2] for r in rows]), M=M, J=J, a=a)
+    print(f"{len(rows)} points to e {rows[-1][0]:+.6f} omega {rows[-1][1]:.6f}, {B.nj} Jacobians, {time.time() - t0:.0f} s")
+
+
+def mutated(M, J, a, e):
+    """ConvV with the u-derivative part of the kinetic term, 2 e delta Z, dropped from W: z = Z_k (1 + e) in place of Z_k (1 + e (1 + 2k))"""
+    import conv_v
+    src = open(conv_v.__file__).read(); old = "z = Z[k, o] * (1 + e * (1 + 2 * k)); d = dZ[k] * (1 + e * (1 + 2 * k)) if T else None"
+    assert src.count(old) == 1; ns = {"__name__": "conv_v_mutated"}; exec(compile(src.replace(old, "z = Z[k, o] * (1 + e); d = dZ[k] * (1 + e) if T else None"), "conv_v_mutated", "exec"), ns)
+    return ns["ConvV"](M, J, a, e)
+
+
+def compare(path):
+    """the fields of the series summed at e, polished by Newton in ConvV, and the period against the series' sum and large_d_period's Pade: one row per e"""
+    from large_d_period import Period
+    X, w, M0, J0, a0 = load(path); M, J = int(KW.get("M", M0)), int(KW.get("J", J0)); B = Branch(M, J, a0); mut = KW.get("mutate"); P = Period(1); rows = []
+    if mut == "kinetic": B.cv = lambda e: mutated(M, J, a0, e)
+    for e in [float(v) for v in KW["es"].split(",")]:
+        c = B.cv(e); x0 = start(c, X, w, e, int(KW.get("nt", len(w)))); r0 = float(np.abs(c.res(x0)).max()); t0 = time.time()
+        try: x, sw, sx, n = B.newton(x0, e, it=int(KW.get("it", 12))); ok = sw < 1e-11
+        except (np.linalg.LinAlgError, ValueError): x, sw, n, ok = x0, np.nan, 0, False
+        D = 2 + 1 / e; v, sp = P(D); om = 2 * float(np.pi) / float(v); ws = sum(float(w[j]) * e ** j for j in range(len(w)))
+        rows.append([M, J, a0, e, repr(D), repr(float(x[-1])), repr(ws), repr(om), f"{float(sp):.1e}", n, f"{sw:.1e}", f"{r0:.1e}", int(ok)]); print(*rows[-1], f"{time.time() - t0:.0f}s", flush=True)
+    if KW.get("csv"):
+        new = not os.path.exists(KW["csv"])
+        with open(KW["csv"], "a") as f:
+            if new: f.write("M,J,a,e,D,omega_newton,omega_series_sum,omega_pade,pade_spread,newton_steps,last_step,start_residual,converged\n")
+            for r in rows: f.write(",".join(map(str, r)) + "\n")
+    return rows
+
+
+def check_step1(path):
+    """exit 1 unless every polished omega is within 3 Pade spreads and 1e-8 of the Pade's, and Newton converged"""
+    rows = compare(path); bad = 0
+    for r in rows:
+        off = abs(float(r[5]) - float(r[7])) / float(r[7]); bar = 3 * float(r[8]) + 1e-8; bad += not (off <= bar and r[12]); print(f"e {r[3]:+.4f} omega {float(r[5]):.10f} off {off:.1e} bar {bar:.1e} {'ok' if off <= bar and r[12] else 'NO'}")
+    print(("FAIL: " if bad else "PASS: ") + f"{bad} of {len(rows)} points outside their bars"); return int(bad > 0)
+
+
+CFG = [(13, 20), (13, 30), (13, 40), (13, 60), (17, 30), (21, 30)]
+
+
+def refine(path):
+    """omega of the stored trace's states re-solved at other J and M, one row per state and truncation: where the truncation stops being converged"""
+    d = np.load(path); B0 = Branch(int(d["M"]), int(d["J"]), float(d["a"])); a = float(d["a"]); i0 = int(np.argmin(abs(d["e"] - d["fold"][0][0])))
+    cfg = [tuple(int(v) for v in c.split("x")) for c in KW["cfg"].split(",")] if "cfg" in KW else CFG; rows = []
+    for off in [int(v) for v in KW["at"].split(",")]:
+        i = i0 + off if off > -999 else len(d["e"]) - 1; e = float(d["e"][i]); x0, sw, sx, k = B0.newton(d["x"][i], e); r = row(B0, x0, e)
+        for M, J in cfg:
+            B = Branch(M, J, a); t0 = time.time()
+            try: x = B.cv(e).lift(B0.cv(e), x0); x, sw, sx, k = B.newton(x, e, it=25); ok = sw < 1e-11 and sx < B.SX; om = x[-1]
+            except (np.linalg.LinAlgError, ValueError): om, sw, k, ok = np.nan, np.nan, 0, False
+            rows.append([off, int(i > i0), repr(e), repr(float(x0[-1])), M, J, a, repr(float(om)), f"{om - x0[-1]:+.2e}", f"{sw:.1e}", k, int(ok), f"{r['radius']:.4f}", f"{r['tail_j']:.2e}"]); print(*rows[-1], f"{time.time() - t0:.0f}s", flush=True)
+    if KW.get("csv"):
+        new = not os.path.exists(KW["csv"])
+        with open(KW["csv"], "a") as f:
+            if new: f.write("rows_from_fold,branch,e,omega_base,M,J,a,omega,diff,last_step,newton_steps,converged,radius_v,tail_j\n")
+            for r in rows: f.write(",".join(map(str, r)) + "\n")
+
+
+def controls(path):
+    """at one e near the fold, with both branches' states: (1) Newton from branch 1's state must return to branch 1, (2) from a state A + 3 B (X = A +- B sqrt) it must not be reported converged unless the residual says so.  --mutate=flip starts (1) on branch 2, --mutate=accept reports every end as converged"""
+    d = np.load(path); a = float(d["a"]); B = Branch(int(d["M"]), int(d["J"]), a); i0 = int(np.argmin(abs(d["e"] - d["fold"][0][0]))); i1 = i0 - int(KW.get("back", 10)); e = float(d["e"][i1])
+    j = i0 + 1 + int(np.argmin(abs(d["e"][i0 + 1:] - e))); x1, *_ = B.newton(d["x"][i1], e); x2, *_ = B.newton(d["x"][j], e); c = B.cv(e); r1 = np.abs(c.res(x1)).max(); mut = KW.get("mutate"); rng = np.random.default_rng(0); bad = 0
+    print(f"e {e:+.6f}: omega branch 1 {x1[-1]:.9f}, branch 2 {x2[-1]:.9f} (stored e of the second {d['e'][j]:+.6f})")
+    g = (x2 if mut == "flip" else x1) * (1 + 1e-3 * rng.standard_normal(len(x1))); x, sw, sx, k = B.newton(g, e, it=20); dw = abs(x[-1] - x1[-1]); ok = dw < 1e-8; bad += not ok
+    print(f"control 1, start near branch {'2' if mut == 'flip' else '1'}: ends at omega {x[-1]:.9f}, off branch 1 by {dw:.1e}: {'PASS' if ok else 'FAIL: did not return to branch 1'}")
+    g = 2 * x1 - x2; x, sw, sx, k = B.newton(g, e, it=int(KW.get("it", 3))); res = np.abs(c.res(x)).max(); flag = (sw < 1e-11 and sx < B.SX) or mut == "accept"; ok = (not flag) or res <= 10 * r1 + 1e-9; bad += not ok
+    which = "branch 1" if abs(x[-1] - x1[-1]) < 1e-6 else "branch 2" if abs(x[-1] - x2[-1]) < 1e-6 else "neither"
+    print(f"control 2, start A + 3 B: after {k} steps omega {x[-1]:.9f} ({which}), residual {res:.1e} (branch 1's own {r1:.1e}), reported converged {bool(flag)}: {'PASS' if ok else 'FAIL: counted converged with a large residual'}")
+    return int(bad > 0)
+
+
 KS = (9, 10, 11, 12, 15, 20, 30)
 
 
@@ -264,6 +346,11 @@ def check_scan(path):
 if __name__ == "__main__":
     if ARGS and ARGS[0] == "trace": trace(ARGS[1])
     elif ARGS and ARGS[0] == "scan": scan(ARGS[1])
+    elif ARGS and ARGS[0] == "refine": refine(ARGS[1])
+    elif ARGS and ARGS[0] == "controls": sys.exit(controls(ARGS[1]))
+    elif ARGS and ARGS[0] == "compare": compare(ARGS[1])
+    elif ARGS and ARGS[0] == "check_step1": sys.exit(check_step1(ARGS[1]))
+    elif ARGS and ARGS[0] == "branch2": branch2(ARGS[1])
     elif ARGS and ARGS[0] == "series_poles": series_poles(ARGS[1])
     elif ARGS and ARGS[0] == "check_series": sys.exit(check_series(ARGS[1]))
     elif ARGS and ARGS[0] == "check_pole": sys.exit(check_scan(ARGS[1]))
