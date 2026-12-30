@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
+The table and many numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. What it does not see: a coefficient in a formula, words, an exchange of two macros. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
+Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rise (the lowest points shuffled), gamma (the exponent's minimum removed), cite (an unused reference)"""
+import csv
+import math
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
+mut = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
+src = (HERE / "main.tex").read_text(encoding="utf-8"); body, bib = src.split("\\begin{document}")[1].split("\\begin{thebibliography}")
+tex = " ".join(re.sub(r"(?<!\\)%.*", "", body).split())
+if mut == "digit": assert "3.46677169" in tex; tex = tex.replace("3.46677169", "3.46677196")
+if mut == "extra": tex += " and $0.12345$"
+left, bad = tex, 0
+rows = lambda f: list(csv.DictReader((x for x in open(ROOT / f, newline="", encoding="utf-8") if not x.startswith("#"))))
+note = lambda f: " ".join((ROOT / f).read_text(encoding="utf-8").split())
+
+
+def say(ok, text):
+    global bad
+    bad += not ok; print(("ok    " if ok else "FAIL  ") + text)
+
+
+def has(label, *texts, ok=True):
+    """every text stands in the paper; it is then covered"""
+    global left
+    miss = [t for t in texts if t not in tex]; say(bool(ok) and not miss, label + (f"  not in the text: {miss}" if miss else ""))
+    for t in texts: left = left.replace(t, " @ ")
+
+
+run = lambda *a: subprocess.run([sys.executable, "-B", *a], capture_output=True, text=True, cwd=HERE)
+val = (HERE / "values.tex").read_text(encoding="utf-8")
+given = val if mut != "values" else val.replace("{2.9658}", "{2.9568}")
+say(subprocess.run([sys.executable, "-B", "make_values.py", "--check", "-"], input=given, capture_output=True, text=True, cwd=HERE).returncode == 0, "values.tex is what make_values.py writes")
+say(run("plot_figures.py", "--check").returncode == 0, "the figures are what plot_figures.py draws")
+used = set(re.findall(r"\\([A-Z][A-Za-z]+|tab[a-z]+)\b", src.split("\\input{values.tex}")[1])); made = set(re.findall(r"\\newcommand\{\\(\w+)\}", val)); say(not made - used, f"every macro of values.tex is used {sorted(made - used) or ''}")
+
+A = [r for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "1" and r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and r["method"] != "fit"]; one = sorted((float(r["D"]), float(r["Delta"])) for r in A if float(r["D"]) <= 4)
+readme, lim, end, gam, below = note("README.md"), note("notes/LOW_D_LIMIT.md"), note("notes/RT_LOW_END.md"), note("GAMMA.md"), note("notes/LOW_D_BELOW.md")
+has("longest echo", "$3.46677169$ at $D=3.755725$", ok="| 3.755725 | 3.46677169 |" in readme and max(v for _, v in one) < 3.46677169 + 1e-8); has("longest echo in print", "near $D=3.76$")
+E = {float(r["D"]): float(r["Delta"]) for r in rows("hp/data/published_table3_eegj.csv") if float(r["D"]) <= 4}; near = [min(abs(v - w) for d, w in one if abs(d - D) < 1e-9) for D, v in E.items() if any(abs(d - D) < 1e-9 for d, _ in one)]
+has("published periods", "$2.6\\times10^{-6}$", ok="| 3.05 to 4 | 130 | 2.6e-6 |" in note("notes/PAPER_PHYSICS_REVIEW.md") and (not near or max(near) < 2.7e-6)); print(f"      {len(near)} of {len(E)} compared here, largest {max(near):.1e}")
+at = lambda D: min(one, key=lambda t: abs(t[0] - D))[1]; has("Bland", "$2.083\\pm0.024$", "Ours is $2.2033$, five", "within $1.7$ of them", "at $D=3.02$ is", "below $3.02$", "from $3.05$ up", "down to $D=3.02$", "from $D=3.05$ to 4", ok=f"{at(3.02):.4f}" == "2.2033" and "Δ = 2.083 ± 0.024" in below and "5.0 of his error bars" in below and "at most 1.7 of his error" in below)
+has("statements about the limit in print", "$0.15$ as a lower bound", "$\\Delta(3)=1.5\\pm0.6$", ok="call 0.15 a lower bound" in note("notes/LIT_REVIEW.md") and "finite Δ(3) = 1.5 ± 0.6" in below); has("three dimensions with a cosmological constant", "near $1.2$", ok="γ = 1.2 ± 0.05" in below)
+has("the slow rise", "to $2.19$ while $D-3$ falls from $1.2\\times10^{-3}$ to $10^{-5}$", ok=f"{at(3.00000974848):.2f}" == "2.19")
+L = sorted((float(r["eps"]) ** 2, float(r["Delta"])) for r in rows("solver/rt/rt_low_end.csv") if r["M"] == "192" and float(r["eps"]) ** 2 < 7.3e-6)
+if mut == "rise": L[3] = (L[3][0], L[3][1] - 0.5)
+say(all(a[1] > b[1] for a, b in zip(L, L[1:])), "the period rises at every one of the lowest points"); s = max(((a[1] - b[1]) / (b[0] - a[0]), (a[1] + b[1]) / 2) for a, b in zip(L, L[1:])); has(f"steepest near {s[1]:.3f}", "steepest at $\\Delta=2.73$", ok=abs(s[1] - 2.73) < 0.02)
+say(min(one, key=lambda t: t[1])[0] > 3.0009 and all(b[1] > a[1] for a, b in zip([t for t in one if 3.0013 < t[0] < 3.7], [t for t in one if 3.0013 < t[0] < 3.7][1:])), "one minimum: the period rises from it to D = 3.7"); has("the lowest D", "$D-3=5.6\\times10^{-6}$", ok=f"{one[0][0] - 3:.1e}" == "5.6e-06")
+has("withdrawn limit", "below $D=3.003$", "about $1.94$", ok="The first estimate, 1.94 (1.89–1.99), is withdrawn" in lim)
+sys.path.insert(0, str(ROOT / "hp")); import numpy as np  # noqa: E402
+has("the speed of light at the center at D = 4", "between $0.11$ and $0.46$ at the center"); has("Ecker et al.'s law", "3.88\\,(D-3)^{0.15}", ok="Δ ≈ 3.88 (D − 3)^0.15" in lim); has("closing", "near $D=3.0431$ the", "below $D=3.0431$", ok="D* ≈ 3.04312 is the sonic closing" in below)
+# the exponent
+g = {}
+for r in rows("solver/rt/data/rt_modes.csv"):
+    if r["solution"] == "1" and r["kind"] == "physical" and abs(float(r["lambda_im"])) < 1e-9 and float(r["lambda"]) > 0 and float(r["D"]) < 3.00002: g.setdefault(float(r["D"]), {})[int(r["M"])] = float(r["gamma"])
+c = sorted((d, v[max(v)]) for d, v in g.items())
+if mut == "gamma": c = [(d, v) for d, v in c if d > 3.0000105]
+lo = min(c, key=lambda t: t[1]); rise = c[0][1] - lo[1]; step = max(abs(v[64] - v[96]) for v in g.values() if 64 in v and 96 in v and max(g) > 0); PG = {(r["D"], r["source"][:5]): r["value"] for r in rows("hp/data/published_lowD_table.csv") if r["quantity"] == "gamma"}; GA = {}
+for q in rows("hp/data/gamma_all.csv"): GA[float(q["D"])] = float(q["gamma"])
+for q in rows("solver/rt/data/rt_modes.csv"):
+    if q["solution"] == "1" and q["kind"] == "physical" and abs(float(q["lambda_im"])) < 1e-9 and float(q["lambda"]) > 0: GA[float(q["D"])] = float(q["gamma"])
+has("published exponents", "At $D=3.1$ Ref.", "has $0.2006$", "$0.1989\\pm0.0014$. Ours is $0.2005$", "At $3.05$ Bland has $0.1628\\pm0.0008$ and we have $0.1633$", "At $3.02$ his value is $0.1379\\pm0.0042$ and ours $0.1293$", "$0.349$ at $D=3.5$", "Ours is $0.3224$", ok=f"{float(PG['3.1', 'EEGJ ']):.4f}" == "0.2006" and PG["3.1", "Bland"] == "0.1989" and PG["3.05", "Bland"] == "0.1628" and PG["3.02", "Bland"] == "0.1379" and f"{GA[3.05]:.4f}" == "0.1633" and f"{GA[3.02]:.4f}" == "0.1293" and f"{GA[3.5]:.4f}" == "0.3224" and "0.200465" in (ROOT / "hp/data/gamma_cut_refit.csv").read_text(encoding="utf-8"))
+has("where the count was made", "at $D=3.003$. Elsewhere", "$D=4$ and $3.003$ only", ok=all(any(q["solution"] == "1" and q["basis"] == "winding" and q["kind"] == "physical" and abs(float(q["D"]) - d) < 1e-9 for q in rows("solver/rt/data/rt_modes.csv")) for d in (4, 3.003))); has("not spherical", "below $D=3.973$", ok="below D 3.973" in note("FINDINGS.md"))
+has(f"the exponent's rise {rise:.1e}, change with the grid {step:.1e}", "$7\\times10^{-5}$", "64 to 96 points", ok=f"{rise:.0e}" == "7e-05" and rise > 1000 * step)
+has("tuning per echo", "$10^4$ at $D=4$ and $10^{14}$", ok=round(at(4) / 0.373960716 / math.log(10)) == 4 and round(at(c[0][0]) / c[0][1] / math.log(10)) == 14); has("exponent at 4", "from $0.374$ at $D=4$"); has("the solve that failed", "$D=3.0000072$", ok="At D 3.0000072 the solve for the rate did not converge" in gam)
+has("second program for the exponent", "at $D=3.02$ agrees with a second program to $2.4\\times10^{-8}$", ok="2.4e-8" in note("FINDINGS.md"))
+# the second and third solution, the limit
+has("dimension of the second's count", "at $D=4.13$", ok="4.13125" in note("FINDINGS.md")); W = note("notes/LOW_D_LIMIT.md"); has("W at the cone", "between $0.22$ and $0.23$ there from $D=3.03$ to $3.003$", "$W$ stays near $0.22$", ok="is 0.2215, 0.2215, 0.2234, 0.2269, 0.2286 at D 3.003, 3.005, 3.01, 3.02, 3.03" in W)
+has("the peak of W", "from $3.6$ at $D=3.003$ to $9.8$ at $D-3=6.1\\times10^{-6}$", ok="| W | 3.586 | 0.4 |" in W and "9.8 at 0.5 (eps 0.00247)" in note("notes/LOW_D_LAYER.md")); has("the spot", "$D-3=1.1\\times10^{-3}$ to $6.1\\times10^{-6}$", "from $4.2$ to $11.8$", ok="Its height rises 4.2 → 11.8" in note("notes/LOW_D_LAYER.md") and abs(0.0332 ** 2 - 1.1e-3) < 5e-5 and abs(0.00247 ** 2 - 6.1e-6) < 5e-8)
+has("grids", "below $3.0101$", "$1.3\\times10^{-12}$", ok="at all 162 D below 3.0101: Delta moves by at most 1.3e-12" in note("FINDINGS.md")); has("constraint", "160 to 6500 times from 192 to 256 points", "42 and 25 times", "mark of 100", ok="falls 160 to 6500 times between them, except at Δ 2.7173 (42 times) and 2.9658 (25 times)" in end); has("points in time", "64 to 256 points", "32-digit", "16-digit"); has("preliminary points of the second", "to $D=3.00005$ and", ok="3.0000498436" in (ROOT / "hp/data/solutions_all_D.csv").read_text(encoding="utf-8")); has("slope at the lowest D", "by $10^6$ per unit")
+has("published values", "\\Delta=3.445452402(3)", "\\gamma\\simeq0.374")
+FREE = {"^{0.15}": "the published law, checked above", "$D=4$": "a dimension"}
+for t in FREE: left = left.replace(t, " @ ")
+left = re.sub(r"\\(cite|ref|eqref|label|file|includegraphics|begin|end|input)(\[[^]]*\])?\{[^}]*\}", " ", left); left = re.sub(r"\d+\\columnwidth|\\\\\[[^]]*\]", " ", left)
+num = [x for x in re.findall(r"(?<![A-Za-z_\\{])\d[\d.,]*\d|\d\.\d+", left)]; say(not num, f"every number of two digits or more is covered {num or ''}")
+cites = set(k.strip() for c in re.findall(r"\\cite\{([^}]*)\}", body) for k in c.split(",")); items = re.findall(r"\\bibitem\{([^}]*)\}", bib) + (["Unused2026"] if mut == "cite" else [])
+say(cites == set(items) and len(items) == len(set(items)), f"every reference is cited and defined {sorted(cites ^ set(items)) or ''}")
+print("PASS" if not bad else f"FAIL: {bad}"); sys.exit(bool(bad))
