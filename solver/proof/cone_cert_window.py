@@ -131,7 +131,7 @@ class Space:
 class F:
     """Ball polynomial (list of arb, length n + 1) + remainder bound r (exact arb >= 0), on one Space."""
 
-    __slots__ = ("S", "c", "r")
+    __slots__ = ("S", "c", "r", "_n", "_pn")
 
     def __init__(self, S, c, r=None):
         self.S = S
@@ -139,24 +139,23 @@ class F:
         c = list(c) + [arb(0)] * (n1 - len(c))
         self.c = c
         self.r = arb(0) if r is None else r
+        self._n = self._pn = None
 
     @staticmethod
     def const(S, v):
         return F(S, [arb(v)])
 
     def norm(self):
-        S = self.S
-        t = arb(0)
-        for m, cm in enumerate(self.c):
-            t += up(cm) * S.cosh[m]
-        return (t + self.r).upper()
+        return (self.pnorm() + self.r).upper()
 
     def pnorm(self):
-        S = self.S
-        t = arb(0)
-        for m, cm in enumerate(self.c):
-            t += up(cm) * S.cosh[m]
-        return t.upper()
+        if self._pn is None:
+            S = self.S
+            t = arb(0)
+            for m, cm in enumerate(self.c):
+                t += up(cm) * S.cosh[m]
+            self._pn = t.upper()
+        return self._pn
 
     def __add__(self, o):
         if not isinstance(o, F):
