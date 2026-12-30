@@ -56,7 +56,9 @@ compares the hand-written Rust sources with the derived ones at random points (w
   of B, and are removed at the center. Geometric grids are rebuilt about the smallest feature.
 - **Integrals:** on each cell, weights exact for r^a times a polynomial, with a the power that the integral carries.
   The sources of X f and X ψ have a 1/r, so they are integrated as r times the source with a = n/2 − 1.
-- **Time:** classical Runge–Kutta, step 0.25 of the smallest cell. Sixth-order dissipation by divided differences.
+- **Time:** classical Runge–Kutta, step 0.25 of the smallest cell over the fastest ray. Sixth-order dissipation by
+  divided differences. With `--local 1` the step is 0.25 of the smallest ratio, over the nodes, of spacing to twice the
+  ray speed there: about half as many steps, and central zeros that agree to 10⁻⁵. Runs below say when they use it.
 
 Three choices were needed for stability at the center.
 
@@ -141,6 +143,40 @@ Controls, each exit 1 with a FAIL line: `axi_bisect.py --mutate=swap` (the ends 
 `axi_critical.py fit --mutate=extrema` (every other extremum dropped) and `--mutate=pstar` (p* moved by 10⁻⁵ of
 itself). The digits of p* belong to one build: another build rounds differently and brackets a p* that differs far
 above 10⁻¹⁵.
+
+## 5. Out-of-round data at D = 4
+
+The same pulses with ε > 0, which paper II calls ε₂ = ε². Tables:
+[thresholds](../solver/matter/data/axi_families_thresholds.csv),
+[extrema](../solver/matter/data/axi_families_extrema.csv), and the bisections `axi_bisect_eps*_per40.csv` beside them.
+
+**Thresholds and accumulation times**, at 40 nodes per e-folding, each relative to the round data on the same grid
+([axi_thresholds.py](../solver/matter/axi_thresholds.py); `--mutate=swap` and `--mutate=round` exit 1):
+
+| ε² | p*(ε)/p*(0), here | paper II | u*(ε) − u*(0), here | paper II |
+| --- | --- | --- | --- | --- |
+| 0.1 | 1.0013 | 1.0017 | +0.011 | +0.011 |
+| 0.5 | 1.0195 | 1.0208 | +0.047 | +0.048 |
+| 0.75 | 1.053 | 1.055 to 1.064 | +0.040 | +0.033 to +0.043 |
+
+At ε² = 0.75 the outer radius is 8. At 5.5, p* comes out 0.34 % higher, at 1.057 times the round value; the cause is
+not found. At that ε² and near the threshold the outer edge of the grid, falling inward at up to 3 per unit of u,
+reaches the center before u*, so that bisection stops at a width of 9×10⁻⁸.
+
+**The l = 2 parts against paper II's figures.** Its extrema figures show the smallest and largest of
+ε₂⁻¹ e^(0.03τ) ψ₂ and f₂ over x = r / (u* − u) ≤ 1. Ten extrema of each field were read from the ε₂ = 10⁻² curves
+([table](../solver/matter/data/axi_paper2_extrema.csv)), with the rule, written before reading any envelope here, that
+every one inside the run be matched within 15 % ([axi_compare.py](../solver/matter/axi_compare.py), at 60 nodes).
+
+- ψ₂ passes: 6 of 6, largest difference 5 %. `--mutate=scale` and `--mutate=rate` fail it.
+- f₂ **fails** as written: 0 of 6, this program's values 1.6 to 1.8 times the figure's.
+
+The paper's own surface plots of the two fields at ε₂ = 0.75 say where that comes from. They are vector drawings, so
+their values can be read back ([axi_surface.py](../solver/matter/axi_surface.py), on the arXiv source's figures). Over
+−1 ≤ τ ≤ 2 and three ranges of x, their surface of ψ₂ is 0.92 to 1.02 times this program's, and their surface of f₂ is
+0.31 to 0.345 times it (correlation 0.97 to 0.99). A third is what their basis gives: f = Σ f_l P_l''(y) with
+P₂'' = 3, and f₂ here multiplies 1. Their extrema figure of f₂ is about 1.8 times their own surface plot. So f₂ agrees
+with the surface plot and not with the extrema figure. `--mutate=norm` and `--mutate=shift` fail.
 
 ## Limits
 
