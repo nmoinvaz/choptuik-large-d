@@ -18,7 +18,8 @@ the recurrence fit of axi_shape.py on psi2 and f2 over several windows in tau an
 residual of each.  Faster modes are still present early on: the residual falls as the window starts later.  Over the
 windows with a residual of at most 0.03, at least four for each field, kappa must be within 0.005 of -0.0174 and
 omega within 0.01 of 0.537, the linear values (notes/SCALAR_WAVES.md on wip/i1335-scalarw).  --mutate=sign gives
-each field the other parity and --mutate=delta takes a period 10 % long; both must fail.
+each field the other parity and --mutate=delta takes a period 10 % long; both must fail.  The table is written only
+by a run that passes.
 
 --D 3.9 or 3.8 takes the echo period (hp/data/solutions_all_D.csv) and the linear kappa and omega of that D
 (scalar_waves_rates.csv on wip/i1335-scalarw), with kappa within 0.01 and omega within 0.02.  Those two marks were
@@ -93,7 +94,7 @@ def fit(source, out, check, mutate, dim):
             for a, b in zip(stored, table))
         failed += not same
         print(f"{'ok  ' if same else 'FAIL'} stored table")
-    elif not mutate:
+    elif not mutate and not failed:
         with open(out, "w", encoding="utf-8", newline="") as fh:
             w = csv.writer(fh, lineterminator="\n")
             w.writerow(["field", "tau_lo", "tau_hi", "kappa", "omega", "residual"])
