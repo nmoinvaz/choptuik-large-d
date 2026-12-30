@@ -9,9 +9,15 @@ which the perturbation's series is read has radius 0.18.  The center side has a 
 K_x coefficient of C, which changes sign below D 3.75.
 
     python3 round_edges.py solve STATE.npz --l=L --guess=RE,IM [--J=12,16,20] [--cfl=1] [--form=c] [--mutate=coupling|cone]
-    python3 round_edges.py first --from=scalar_waves_rates.csv      # round_edges_first.csv, the first program's rates
-    python3 round_edges.py run SET --states=DIR,DIR [--procs=6] [--only=L,L] [--resume]   # SET: two, edge, blind, vary, holes
-    python3 round_edges.py edges                                    # round_edges.csv, the D where Re lambda is zero
+    python3 round_edges.py first --from=scalar_waves_rates.csv --cross=scalar_waves_cross.csv
+                  # round_edges_first.csv and round_edges_first_zeros.csv: the first program's rates and zeros, from the
+                  # tables of scalar_waves.py on branch wip/i1335-scalarw
+    python3 round_edges.py first --holes --from='DIR/l*_D*.csv'     # round_edges_holes_first.csv, from the runs
+                  # scalar_waves.py rates BG L --csv=DIR/lL_DD.csv (--refine=0 for D >= 5.5), L = 3, 4, on the samples
+                  # light_rays.py sample STATE --Nq=160 --refine=20 of the lifted states, D = 4.25 to 6
+    python3 round_edges.py run SET --states=DIR,DIR [--procs=6] [--only=L,L] [--resume]
+                  # SET: two, edge, blind, vary, holes
+    python3 round_edges.py edges              # round_edges.csv and round_edges_summary.csv, the D where Re lambda is 0
     python3 round_edges.py check [--mutate=coupling|cone|start]     # controls; exit 1 with a FAIL line
 
 The tables: round_edges_two.csv (run two), round_edges_edge.csv (run edge), round_edges_blind.csv (run blind),
@@ -19,6 +25,7 @@ round_edges_vary.csv (run vary), round_edges_holes.csv (run holes).  --states li
 solution 1; hp/data/lowD_states is searched too.  Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy, and
 for `edges` the multidouble package of requirements-dd.txt."""
 import csv
+import glob
 import json
 import os
 import sys
@@ -317,7 +324,8 @@ def solve_chain(bg, l, guess, Js, cfl=1.0, mutate=None, say=None, form=Regular, 
 PREFIXES = ("d36a_", "d36b_", "lowDhm_", "lowDvh_", "highm15_", "d39c_", "d39b_", "d4hm_", "lowDv_", "lowD_", "lift1231_")
 TABLES = {"two": "round_edges_two.csv", "edge": "round_edges_edge.csv", "blind": "round_edges_blind.csv",
           "holes": "round_edges_holes.csv", "vary": "round_edges_vary.csv"}
-FIRST, EDGES = "round_edges_first.csv", "round_edges.csv"
+FIRST, FIRST_EDGES = "round_edges_first.csv", "round_edges_first_zeros.csv"
+EDGES, SUMMARY, HOLES_FIRST = "round_edges.csv", "round_edges_summary.csv", "round_edges_holes_first.csv"
 OFFSETS = (0.03 + 0j, -0.03 + 0j, 0.03j)
 HEAD = "set,D,l,M,form,cfl,settings,state,start,start_re,start_im,J,re,im,folded,sigma,next,res,cviol,steps,ok"
 
@@ -341,19 +349,32 @@ def write_csv(path, head, rows):
         f.write(head + "\n" + "".join(r + "\n" for r in rows))
 
 
-def first_rates(source):
-    """the leading rate that keeps both constraints, by (D, l), from the first program's table"""
-    best = {}
+def first_edges(source):
+    """the first program's D of each shape, from its own table of sign changes (first harmonic count, base grid)"""
+    out = {}
     with open(source, newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            if r["physical"] != "1" or float(r["residual"]) >= 1e-4 or r["mutate"]:
-                continue
-            key = (float(r["D"]), int(r["l"]))
-            if key not in best or float(r["re"]) > float(best[key]["re"]):
-                best[key] = r
+            if r["set"] == "m1" and r["grid"] == "base" and r["zero_between"]:
+                degree = next(k for k in ("D_zero_cubic", "D_zero_quadratic", "D_zero_linear") if r[k])
+                out[int(r["l"])] = (r[degree], degree[7:])
+    write_csv(os.path.join(HERE, FIRST_EDGES), "l,D,rule", [f"{l},{D},{rule}" for l, (D, rule) in sorted(out.items())])
+    print(f"{len(out)} zeros in {FIRST_EDGES}")
+
+
+def first_rates(sources, name):
+    """the leading rate that keeps both constraints, by (D, l), from the first program's tables"""
+    best = {}
+    for source in sources:
+        with open(source, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r["physical"] != "1" or float(r["residual"]) >= 1e-4 or r["mutate"]:
+                    continue
+                key = (float(r["D"]), int(r["l"]))
+                if key not in best or float(r["re"]) > float(best[key]["re"]):
+                    best[key] = r
     rows = [f"{D:g},{l},{r['re']},{r['im_folded']},{r['state']}" for (D, l), r in sorted(best.items(), key=lambda v: (v[0][1], v[0][0]))]
-    write_csv(os.path.join(HERE, FIRST), "D,l,re,im,state", rows)
-    print(f"{len(rows)} rates in {FIRST}")
+    write_csv(os.path.join(HERE, name), "D,l,re,im,state", rows)
+    print(f"{len(rows)} rates in {name}")
     return 0
 
 
@@ -407,6 +428,11 @@ def jobs_of(name):
         for l, Ds in (EDGE_DS if name == "edge" else BLIND_DS).items():
             jobs += [dict(D=D, l=l, M=96, chain=[JS[l]], last=JS[l] + 4) for D in Ds]
             jobs += [dict(D=D, l=l, M=80, chain=[JS[l]], last=JS[l] + 4) for D in Ds[1:3]]
+    if name == "holes":                                                         # started from the first program's rates
+        for r in read_csv(HOLES_FIRST):
+            if 4.2 < float(r["D"]):
+                jobs.append(dict(D=float(r["D"]), l=int(r["l"]), M=96, chain=[16], last=20,
+                                 guess=complex(float(r["re"]), float(r["im"]))))
     if name == "vary":
         for key, change in VARY.items():
             change = dict(change)
@@ -482,7 +508,7 @@ def run(name, dirs, procs, only=None, resume=False):
     jobs = [j for j in jobs_of(name) if not only or j["l"] in only]
     for j in jobs:
         j["path"] = find_state(j["D"], j["M"], dirs)
-        if "value" not in j:
+        if "value" not in j and "guess" not in j:
             j["guess"] = guess(j["l"], j["D"])
     out = os.path.join(HERE, TABLES[name])
     done, bad = {}, 0
@@ -541,20 +567,38 @@ def rules(pts):
 
 
 def edges():
-    rows = []
+    """round_edges.csv: every rule at every M and J.  round_edges_summary.csv: per l the D at the largest M and J (the
+    cubic), and how far it moves with the rule, with M (the line through the same two points) and with J"""
+    rows, got = [], {}
     for name in ("two", "edge", "blind"):
         if not os.path.exists(os.path.join(HERE, TABLES[name])):
             continue
         v = values(TABLES[name])
         for l, M, J in sorted({(k[0], k[2], J) for k, byJ in v.items() for J in byJ}):
             pts = sorted((k[1], byJ[J]) for k, byJ in v.items() if k[0] == l and k[2] == M and J in byJ)
-            if name == "two" and len({k[1] for k in v}) > 4:
+            if name == "two":
                 pts = [p for p in pts if p[0] < 4.0]                             # 3.96 to 3.99, as planned
             for rule, D in rules(pts):
+                got[(l, M, J, rule)] = D
                 rows.append(f"{l},{M},{J},{rule},{D:.6f},{' '.join(f'{p[0]:g}' for p in pts)}")
     write_csv(os.path.join(HERE, EDGES), "l,M,J,rule,D,points", rows)
-    print("\n".join(["l,M,J,rule,D,points"] + rows))
-    return 0 if rows else 1
+    first = {int(r["l"]): r["D"] for r in read_csv(FIRST_EDGES)}
+    summary = []
+    for l in sorted({k[0] for k in got}):
+        full = [(M, J) for (ll, M, J, rule) in got if ll == l and rule == "cubic"]
+        if not full:
+            continue
+        M, J = max(full)
+        D = got[(l, M, J, "cubic")]
+        by_rule = max(abs(got[(l, M, J, r)] - D) for r in ("line", "parabola"))
+        low_M = [k[1] for k in got if k[0] == l and k[2] == J and k[3] == "line" and k[1] < M]
+        by_M = abs(got[(l, max(low_M), J, "line")] - got[(l, M, J, "line")]) if low_M else float("nan")
+        low_J = [k[2] for k in got if k[0] == l and k[1] == M and k[3] == "cubic" and k[2] < J]
+        by_J = abs(got[(l, M, max(low_J), "cubic")] - D) if low_J else float("nan")
+        summary.append(f"{l},{D:.5f},{by_rule:.1e},{by_M:.1e},{by_J:.1e},{M},{J},{first.get(l, '')}")
+    write_csv(os.path.join(HERE, SUMMARY), "l,D,by_rule,by_M,by_J,M,J,first_program", summary)
+    print("\n".join(["l,D,by_rule,by_M,by_J,M,J,first_program"] + summary))
+    return 0 if summary else 1
 
 
 # ---------------------------------------------------------------- controls
@@ -628,7 +672,9 @@ if __name__ == "__main__":
                            form=Stepped if kw.get("form") == "c" else Regular, **change)
         sys.exit(0 if rows[-1]["ok"] else 1)
     if args and args[0] == "first":
-        sys.exit(first_rates(kw["from"]))
+        if "cross" in kw:
+            first_edges(kw["cross"])
+        sys.exit(first_rates(glob.glob(kw["from"]), HOLES_FIRST if "holes" in kw else FIRST))
     if args and args[0] == "run":
         dirs = [d for d in kw.get("states", "").split(",") if d] + [LOW]
         only = [int(v) for v in kw["only"].split(",")] if "only" in kw else None
