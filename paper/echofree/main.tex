@@ -138,7 +138,7 @@ is within $0.08$ of every dot above the lowest row.
  condition that a Stokes jump vanishes. The number $s$ of Lemma~\ref{lem:stokes} is such a jump. They note an even spacing
  of the large members and write that they ``do not have an analytic understanding of this spacing''. The stiff fluid is
  the limit of their range, and Theorem~\ref{thm:large} at $D=\infty$ (Remark~\ref{rem:infinity}) gives the spacing there.
-\item \emph{The method.} Merle, Rapha\"el, Rodnianski and Szeftel~\cite{MRRS} construct smooth self-similar implosions of
+\item \emph{Method.} Merle, Rapha\"el, Rodnianski and Szeftel~\cite{MRRS} construct smooth self-similar implosions of
  a gas without gravity. They follow the Taylor series at the sonic point to high order and use that a limiting coefficient
  is not zero. The proof of Theorem~\ref{thm:whole} has the same plan. They write that they cannot prove analytically
  that theirs is not zero. Here it depends on the dimension and is most of our work.
@@ -316,7 +316,7 @@ computed, in dimensions from $4$ to $22$ and at $D=\infty$, and all these modes 
 solution of a collapsing stiff fluid~\cite{BCGN}. For the scalar field it is not a threshold, because an apparent horizon
 follows beyond the light cone~\cite{BCGN}. We find such a horizon for every member tried in $D=4,5,7,12$ and $16$.
 
-\emph{The next term.} With $1+w=\nu^{-1/4}s$, $1-\psi=\nu^{1/4}u$ and $\nu=n/k^2$, Eq.~\eqref{eq:planar} becomes
+\emph{Next-to-leading order.} With $1+w=\nu^{-1/4}s$, $1-\psi=\nu^{1/4}u$ and $\nu=n/k^2$, Eq.~\eqref{eq:planar} becomes
 \[
   \frac{\dd u}{\dd s}=\frac{su-1}{u^2}\Bigl(1+\frac k{\sqrt n}\Bigl(\frac{2s}u+\frac1{\kappa u^2}\Bigr)+\dots\Bigr)
 \]
@@ -349,7 +349,7 @@ index plus one half has only odd powers of $\hbar$~\cite{Dunham,Voros,NoreenOlau
 spheroidal series fit the pattern~\cite[Secs.~28.8, 30.9]{DLMF}. We found no theorem that covers this nonlinear equation, so
 the proof is direct, by hand in Appendix~\ref{app:expansion}.
 
-\emph{What the theorem does not give.} It gives no bound of the error, hence no first $m$, and it does not give the polynomials. It does not apply at one fixed dimension, because $r<\sqrt n$ there: $q\ge q_0$ means that $m$ is at most a
+\emph{Limitations.} The theorem gives no bound of the error, hence no first $m$, and it does not give the polynomials. It does not apply at one fixed dimension, because $r<\sqrt n$ there: $q\ge q_0$ means that $m$ is at most a
 fixed multiple of $n$.
 
 \emph{High dimension.} At $D=\infty$ Eq.~\eqref{eq:expansion} gives $nk^2=2m+\frac32+O(1/r)$. So from one large member to the next $nk^2$ grows
@@ -439,7 +439,7 @@ statements were then checked by separate programs and separate agents, as follow
  Eq.~\eqref{eq:einstein} is checked by computer algebra, not in Lean.
 \item \emph{Theorem~\ref{thm:whole} for $D\ge7$ and Theorem~\ref{thm:real}(b).} Both proofs were read again. A second program for Proposition~\ref{prop:real} passes all 64 pieces, as the first does.
  The two parts of Table~\ref{tab:cover} agree at $D=998$ to $1002$.
-\item \emph{A second pair of programs.} The formulas were derived a second time and put into programs of their own
+\item \emph{Independent programs.} The formulas were derived a second time and put into programs of their own
  (\repo{paper_review_balls.py}, \repo{paper_review_tip.py}). They prove Proposition~\ref{prop:balls} for all 996 values of
  $n$ and the bounds of Proposition~\ref{prop:tip} again, with other steps and constants. Both pairs use the same ball
  arithmetic. Propositions~\ref{prop:between} and~\ref{prop:late} and Lemma~\ref{lem:stokes}, which turn the sign into the
@@ -1036,7 +1036,7 @@ Put $t=1+w$ and $e=(w+\psi)/(t-\frac1t)-1$. Then Eq.~\eqref{eq:planarlimit} beco
 \]
 With $z\sqrt n$ in place of $z$ all of this is analytic in $m=n^{-1/2}$ down to $m=0$, which is $n=\infty$.
 \begin{enumerate}
-\item \emph{Far out, by hand.} For $|\omega|\ge20$ one has $|a|\le0.045$ and $|c|\le0.351$. So on $|e|=0.12$, along a
+\item \emph{Large $|\omega|$, by hand.} For $|\omega|\ge20$ one has $|a|\le0.045$ and $|c|\le0.351$. So on $|e|=0.12$, along a
  horizontal line, $\dd|e|^2/\dd\re\omega\ge0.24\,(0.12\cdot0.423-0.045)>0$. Hence $|e|\le0.12$ is kept going left. Two solutions with
  this bound for all large $\re\omega$ are equal, and $f_c$ and $f_1$ both have it.
 \item \emph{The square $|\re\omega|,|\im\omega|\le21$, by computer.} The program \repo{no_echo_every_real_D.py} encloses $e$ for all

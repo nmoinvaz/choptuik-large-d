@@ -33,7 +33,8 @@ Papers (PDF drafts, not reviewed outside this project):
 **Physics** (computed)
 
 - [*A family of discretely self-similar solutions of the collapsing scalar field*](paper/family/dss_family.pdf): the 62
-  solutions at D = ∞, the law of their periods and their growing modes.
+  solutions at D = ∞, the scaling law of their periods and their growing
+  modes.
 - [*Critical collapse of a scalar field close to three dimensions*](paper/lowd/dss_lowd.pdf): the echoing period and the
   critical exponent from D = 4 down to 3.0000056.
 - [*Light rings and nonspherical instability in critical collapse below four dimensions*](paper/light/dss_light.pdf):
@@ -522,7 +523,7 @@ Apart from the certified rate these answers are numerical evidence.
 | <a id="closed-forms-tested-and-excluded"></a>Is there a closed form for Δ∞? | [Nine constants](notes/CLOSED_FORMS.md) were tried. The closest is 1.3×10⁻⁵ away, so none is Δ∞ |
 | Why does Δ∞ have its value? | Our explanation, the [selection rule](SELECTION.md), is a conjecture. No computed value uses it |
 | Is Δ analytic in 1/D? | The points support it. Both fitted values of Δ∞ assume it, the enclosure does not |
-| Why does solution n have 2n − 1 growing modes, and does the list of solutions end? | The [count](#further-dss-solutions) holds for n = 1 to 12 and 15 at D = ∞ and for n = 2 to 5 at the [finite D](notes/MODES_FINITE_D.md) tried |
+| Why does solution n have 2n − 1 growing modes, and does the sequence of solutions end? | The [count](#further-dss-solutions) holds for n = 1 to 12 and 15 at D = ∞ and for n = 2 to 5 at the [finite D](notes/MODES_FINITE_D.md) tried |
 | Why are the periods of neighboring solutions evenly spaced? | High solutions follow [one calculated curve](notes/EVEN_SPACING.md#7-the-curve-calculated). With its corrections it predicted ten periods to 0.27% before they were solved, and a small term is missing |
 | Has solution 1 one growing mode at every D? | Certified from D = 772 up. [Below](notes/MODE_COUNT.md#summary) it is counted at a few D, without complex λ of Re λ > 6.6 |
 | Do its nonspherical perturbations all decay? | Not below D = 3.973, where the slowest one of D = 4 [grows](notes/SCALAR_WAVES.md). From D = 4 up they do in every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 45 up, [scalar](proof/A_all_modes_scalar.md) from D = 55 up, and all three at [D = 5, 6, 8 and 10](proof/A_all_modes_wave_grid.md) |

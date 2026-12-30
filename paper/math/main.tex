@@ -386,7 +386,7 @@ for $(Y,\omega)$. The divisors $2j+1+i\mu\omega$ grow with the power $j$ and wit
 high harmonics contract by themselves. A finite block of low coefficients does not. There we multiply by an approximate
 inverse matrix. What is left is an inequality among a few norms, which a computer checks with interval arithmetic.
 
-\emph{All dimensions at once.} The equations are analytic in $e=1/n$, except for one operator whose poles accumulate at
+\emph{Uniformity in $D$.} The equations are analytic in $e=1/n$, except for one operator whose poles accumulate at
 $e=0$. That operator is treated separately. The center of the ball and the approximate inverse are polynomials in $e$. The inequality is checked at 25
 to 61 values of $e$, and a bound for analytic functions extends it to the whole range. The method stops because the first
 equation contains the factor $e(2T+1)$, which grows with the power. High powers contract only if
@@ -397,7 +397,7 @@ number of such points in a rectangle is a winding number of a determinant. Three
 shows that the number is three. For $D\ge772$ it is enough to check that no mode crosses the lines
 $\operatorname{Re}\lambda=-0.1$ and $1.5$.
 
-\emph{Earlier uses.} The contraction with an approximate inverse goes back to Lanford's proof of the Feigenbaum
+\emph{Related methods.} The contraction with an approximate inverse goes back to Lanford's proof of the Feigenbaum
 conjectures~\cite{Lanford1982}, which also counts expanding directions. Contractions that are uniform in a parameter, in
 Fourier or Chebyshev coefficients, are an established
 method~\cite{DayLessardMischaikow2007,LessardReinhardt2014}. Counting modes by a certified winding number is
@@ -459,7 +459,7 @@ Table~\ref{tab:trunc}, odd $M\le181$ & \file{nk_point.py} & \file{nk_cut_second.
 \begin{itemize}
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
-\item \emph{One program only.} The mode counts of Theorem~\ref{th:modes} and Proposition~\ref{prop:three} rest on one program each, and so do the harmonic
+\item \emph{Results without a second program.} The mode counts of Theorem~\ref{th:modes} and Proposition~\ref{prop:three} rest on one program each, and so do the harmonic
 systems with $27\le M\le133$, Theorem~\ref{th:second} for finite $D$ and Theorem~\ref{th:branch} for $\Dlow\le D<200$. In the last the far columns and
 the step from the nodes to the range were derived a second time, with $C$, $Q$ and the node values that need $V$ taken from the program
 (Appendix~\ref{app:boxes}). For the count of modes, \file{mode_box_review.py} in ordinary double
@@ -474,7 +474,7 @@ four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times
 \file{certificate5_poly_numbers_smooth_D}. On each of the five ranges its hypotheses are the bounds $R$, $\kappa$ and $C$,
 the bounds that make Eq.~\eqref{eq:Efix} a contraction, and that $V$ is the identity plus an operator of finite rank. They also include
 the stored frequencies of the centers, that their coefficients are real, and their distances at the four joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
-\item \emph{The text.} \file{paper/math/check_paper.py} compares every printed number of three or more
+\item \emph{Numbers in the text.} \file{paper/math/check_paper.py} compares every printed number of three or more
 digits with the stored output or, for the runs at $D=\infty$ and Theorem~\ref{th:trunc}, with the note that records it.
 \end{itemize}
 
@@ -488,10 +488,10 @@ The Hamiltonian constraint is Eq.~\eqref{eq:E}, the slicing condition is Eq.~\eq
 $\partial_t\partial_r\phi=\partial_r\partial_t\phi$ is Eq.~\eqref{eq:Z}, and the wave equation is Eq.~\eqref{eq:Y}. This
 is checked symbolically for symbolic $n$. The remaining equations are treated in Appendix~\ref{app:spacetime}.
 
-\emph{The space.} Let $\A$ be the space of all $f=\sum f_{j,\mu}u^je^{i\mu\theta}$, $j\ge0$, with finite norm, Eq.~\eqref{eq:norm}. It is a Banach algebra: $\norm{fg}\le\norm f\norm g$. Let $\A_1$ be its part with odd harmonics and
+\emph{Function space.} Let $\A$ be the space of all $f=\sum f_{j,\mu}u^je^{i\mu\theta}$, $j\ge0$, with finite norm, Eq.~\eqref{eq:norm}. It is a Banach algebra: $\norm{fg}\le\norm f\norm g$. Let $\A_1$ be its part with odd harmonics and
 $X=\A_1\times\mathbb C$.
 
-\emph{The map.} Define on the coefficient $(j,\mu)$
+\emph{Fixed-point map.} Define on the coefficient $(j,\mu)$
 \begin{align*}
  A&:\ \text{multiply by }\frac{1+e(2j+1)}{2j+1+i\mu\omega},\\
  B&:\ u^{j+1}e^{i\mu\theta}\mapsto\frac{2(j+1)}{2j+2+i\mu\omega}\,u^je^{i\mu\theta},\quad u^0\mapsto0,\\
@@ -551,7 +551,7 @@ The map of Eq.~\eqref{eq:F} commutes with the reflection, since the multipliers 
 of those at $\mu$ when $\omega$ is conjugated. The Lean theorems \file{lemma2_second} and \file{lemma2_real}
 (\file{NKCert.lean}) state the lemma in any Banach space.
 
-\emph{The number $\kappa$.} The norm is a sum over coefficients, so $\kappa$ is the largest
+\emph{The contraction constant $\kappa$.} The norm is a sum over coefficients, so $\kappa$ is the largest
 $|(1-VF'(x_0))h|$ over the unit vectors $h=\rho^{-j}u^je^{i\mu\theta}$ and $\omega$. Write $F'(x_0)h=h-Kh$. At $e=0$
 \begin{equation}
  Kh=A\bigl(cZ\,I(\bar Yh)+c\,B(c\bar Y\,I(\bar Yh)+c\,h)\bigr).
@@ -576,10 +576,10 @@ $e\norm c^2/\rho$, which is the limit $n>60$ of Sec.~\ref{sec:why}.
 they give together at most $1/(2a)+1/a^2$. The terms where it does not stay there are tails, as in class 1.
 \item \emph{The column of $\omega$}, computed as a field.
 \end{enumerate}
-\emph{The number $C$.} The fields are bounded on a ball of radius $\delta_2>\delta$ around $x_0$, for complex arguments.
+\emph{The constant $C$.} The fields are bounded on a ball of radius $\delta_2>\delta$ around $x_0$, for complex arguments.
 Cauchy's estimate on two circles of radius $(\delta_2-\delta)/2$ bounds the second derivative.
 
-\emph{The run at $D=\infty$.} With $J=60$, $M=31$, and a center with powers to $170$ and harmonics to $85$, the bounds are
+\emph{Computation at $D=\infty$.} With $J=60$, $M=31$, and a center with powers to $170$ and harmonics to $85$, the bounds are
 $R=3.29\times10^{-19}$, $\kappa=0.5185$ and $C=1.86\times10^7$. Lemma~\ref{lem:contraction} holds with
 $\delta=1.4\times10^{-18}$. This gives Eq.~\eqref{eq:Dinf}. For the second solution $J=90$, $M=41$,
 $R=3.58\times10^{-17}$, $\kappa=0.6519$, $C=1.20\times10^{13}$ and $\delta=2.06\times10^{-16}$, which proves
@@ -596,7 +596,7 @@ Let $[a,b]$ be one of the five ranges of $e$:
 Map it to $-1\le s\le1$. The center $x_0(e)$ and the matrix $V(e)$ are polynomials in $s$, obtained by interpolation at
 Chebyshev nodes. They need no error bound, since Lemma~\ref{lem:contraction} allows any choice.
 
-\emph{From nodes to the range.} Let $f$ be analytic in $s$ inside the ellipse with foci $\pm1$ and sum of half axes
+\emph{Extension from the nodes to the range.} Let $f$ be analytic in $s$ inside the ellipse with foci $\pm1$ and sum of half axes
 $\varrho>1$, with values in a Banach space, and $|f|\le Q$ there. Its Chebyshev series cut after degree $d$ misses at most
 $\eta=2Q\varrho^{-d}/(\varrho-1)$~\cite[Theorem 8.2]{Trefethen}. A polynomial of degree $d<N$ is at most
 $1/\cos(\pi d/2N)$ times its largest value at the $N$ zeros $s_i$ of the Chebyshev polynomial
@@ -615,7 +615,7 @@ $\operatorname{Re}e>-1/(2N_0+1)$. The error it makes for real $e$ is a tail in t
 \emph{Results.} Table~\ref{tab:boxes} gives $\kappa$ and the radii. The constants $C$ are $3.31\times10^8$,
 $5.49\times10^8$, $1.94\times10^9$, $5.66\times10^9$ and $9.01\times10^9$.
 
-\emph{One curve.} In each range $x_0$, $V$ and $F$ are continuous in $e$, so the zero is. (At $e=0$ the operator $H$ is not
+\emph{Continuity of the branch.} In each range $x_0$, $V$ and $F$ are continuous in $e$, so the zero is. (At $e=0$ the operator $H$ is not
 continuous in norm. It enters $F$ only through $IH$ and in terms with a factor $e$, and $\norm{I(1-H)}\le\rho e_1$.) At the four common ends the two
 centers are $6.3\times10^{-19}$, $1.4\times10^{-17}$, $1.5\times10^{-17}$ and $4.2\times10^{-25}$ apart. The smaller ball then lies in the
 larger, and both hold the same zero. At $e=0$ the center of the first range is $1.05\times10^{-15}$ from that of the

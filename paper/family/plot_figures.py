@@ -3,7 +3,7 @@
   family.svg    the echoing period of solutions 1 to 11 against D - 2, and at D = infinity             hp/data/solutions_all_D.csv, ladder_law_solutions.csv
   infinity.svg  every solution solved at D = infinity: its period, and the step of omega^2           ladder_law_solutions.csv, ladder_inf_high.csv
   waves.svg     the wave on the light cone during one period, solutions 1 to 3 near D = 4                solver/cauchy/data/cone_data.csv
-  law.svg       period times sqrt(D - 2) against k/(D - 2), and the laws                      solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
+  law.svg       period times sqrt(D - 2) against k/(D - 2), and the scaling law               solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   derived.svg   the period derived at D = infinity against the solved one, and the difference        large_d_series.csv (through large_d_period.py), large_d_period_test.csv
   modes.svg     the growing rates of solutions 1 to 11 at D = infinity                               mode_field.csv
 
@@ -85,7 +85,7 @@ for i, (k, end) in enumerate(SHOW.items()):
     xs = [x0 * (end / x0) ** (j / 60) for j in range(61)]; L = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in LN.periods(k, [k / a + 2 for a in xs]).items()]; line(svg, [(xm(a), ym(b)) for a, b in sorted(L) if y0 <= b <= y1], LCOL[k], 1.1)
     p = [(xm(k / (d - 2)), ym(v * math.sqrt(d - 2))) for d, v in sorted((sol if k < 12 else walk)[k]) if x0 <= k / (d - 2) <= end + 0.02 and y0 <= v * math.sqrt(d - 2) <= y1]; dots(svg, p, LCOL[k], 2.6, 9)
     yy = 24 + 14 * i; svg.line(205, yy, 223, yy, LCOL[k], 1.1); dot(svg, 214, yy, LCOL[k], 2.6); svg.text(229, yy + 4, f"solution {k}", 11, INK)
-yy = 24 + 14 * 6; svg.line(205, yy, 223, yy, INK, 2.8); svg.text(229, yy + 4, "leading law F", 11, INK)
+yy = 24 + 14 * 6; svg.line(205, yy, 223, yy, INK, 2.8); svg.text(229, yy + 4, "leading order, F", 11, INK)
 (out / "law.svg").write_text(svg.finish(12 + 236 + 42), encoding="utf-8")
 
 # 4: the derived function
