@@ -220,6 +220,27 @@ pass marks, κ within 0.01 and ω within 0.02, were set before the runs
 [D = 3.9](../solver/matter/data/axi_eps0.01_D3.9_rates.csv),
 [D = 3.8](../solver/matter/data/axi_eps0.01_D3.8_rates.csv)). `--mutate=sign` and `--mutate=delta` fail both.
 
+## 7. Large distortions below D = 4
+
+The pulses with ε² = 0.75 need a much finer grid than those of section 6. One run at D = 3.8 just above the threshold
+(p = 0.2894), from [axi_converge.py](../solver/matter/axi_converge.py)
+([table](../solver/matter/data/axi_converge.csv); `--mutate=coarse` exits 1):
+
+| nodes per e-folding | outer radius | degrees to | u at the black hole | mass |
+| --- | --- | --- | --- | --- |
+| 40 | 32 | 8 | 5.520 | 0.028 |
+| 60 | 16 | 8 | 5.427 | 0.051 |
+| 60 | 32 | 8 | 5.397 | 0.110 |
+| 60 | 48 | 8 | 5.397 | 0.110 |
+| 60 | 32 | 10 | 5.397 | 0.109 |
+| 60 | 32 | 12 | 5.397 | 0.110 |
+| 80 | 32 | 8 | 5.393 | 0.112 |
+
+- At 40 nodes a feature at r ≈ 0.16 is smeared out and the black hole comes late, with a quarter of the mass.
+- With too small an outer radius the edge, falling inward, cuts into the collapsing region. Closer to the threshold
+  radius 32 is also too small: the run ends undecided where radius 48 finds a black hole. The bisections below use 64.
+- Compactness 0.85 does not mean collapse here: runs that disperse reach 0.95. The bound is 0.99.
+
 ## Limits
 
 - The center filter drops high degrees at the innermost nodes, where a regular field has them of order r^l.
