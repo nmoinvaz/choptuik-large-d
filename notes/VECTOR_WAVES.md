@@ -67,6 +67,7 @@ iteration are the test field's. `--var=omega` solves for Ω directly, with weigh
 | `flat`: the exact rates −l − k, n = 1.2, 2, 3, in ψ and in Ω | 10⁻⁵ of the initial state | pass; in ψ this is the test field's check | 0 | `weight`, `shift` (Ω), 1 |
 | `exact`: ψ = x^l at l = n has rate −n, on the sampled backgrounds at D = 3.2 to 6 (ψ; Ω at D = 3.2 and 3.5) | 10⁻⁴ of the final state | 4×10⁻¹¹ to 6×10⁻⁵ | 0 | `notwist`, 1 |
 | `stored`: the vector rates at D = 6, 5, l = 2, 3 of [A_all_modes_wave_grid.md](../proof/A_all_modes_wave_grid.md), in ψ and in Ω | 5×10⁻³ | 1×10⁻⁵ to 1×10⁻⁴ (ψ), 3×10⁻⁵ to 7×10⁻⁴ (Ω) | 0 | `notwist`: rates off by 0.47 to 0.80, 1 |
+| `steps`: the stored rates at D = 3.2 to 5, l ≤ 16, made with RK4, again with the implicit step of RING_WAVES.md section 2 (`vector_waves_steps.csv`) | 10⁻³, converged rows | all 76 within 1.7×10⁻⁵ | 0 | `notwist`: 6 of 6 fail, 1 |
 | `resid200`: the eigenvector of `mode_vector.py` at D = 200 in the ψ equation, rate of `mode_vector.csv` | residual 10⁻⁵ of the terms | 3×10⁻⁹ (l = 2, −1.010006), 1×10⁻⁹ (l = 3, −2.026007) | 0 | `notwist`: 4×10⁻², 1 |
 
 `mode_vector.csv` has no rate below D = 200, and at n = 198 the time-domain solver cannot run. So D = 200 is checked

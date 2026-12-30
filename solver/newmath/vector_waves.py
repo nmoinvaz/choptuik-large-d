@@ -16,6 +16,7 @@ the test field unchanged.  Float64 only; no 80-bit longdouble.
     vector_waves.py resid200 STATE [--csv=CSV --mutate=notwist]            the eigenvector of mode_vector.py at D = 200 put into the psi equation (STATE: first_200.npz)
     vector_waves.py rates BG.npz L [--type=vector|test --var= --nochecks --csv=CSV]      the leading rates with the three checks of ring_waves.py
     vector_waves.py scan BGDIR --Ds=.. --ls=.. --csv=CSV [--type= --var= --nochecks --set=m1|m2]
+    vector_waves.py steps BGDIR --Ds=.. --ls=.. [--csv=CSV --mutate=notwist]    the rates of vector_waves_rates.csv again by the implicit step, as `steps` of ring_waves.py
     vector_waves.py second BG.npz L --at=RE,IM --grids=N:delta,.. [--csv=CSV --mutate=notwist]    the full monodromy on Chebyshev nodes in x
     vector_waves.py slope BGDIR .. --csv=CSV                              how far each sampled background breaks x c_x = (n - 1) c (a^2 - 1)
     vector_waves.py merge OUT.csv IN.csv ..                               one file, D from the top, l, rank
@@ -35,6 +36,7 @@ The files beside this script and the commands that write them (from the reposito
     vector_waves.py stored BG --csv=solver/newmath/vector_waves_stored.csv
     vector_waves.py resid200 STATES/first_200.npz --csv=solver/newmath/vector_waves_resid200.csv
     vector_waves.py slope BG --csv=solver/newmath/vector_waves_slope.csv
+    vector_waves.py steps BG --Ds=D --ls=2,3,4,6,8,12,16 --csv=solver/newmath/vector_waves_steps.csv    (one run for each D of 3.2, 3.3, 3.4, 3.5, 3.8, 4, 5)
 """
 import csv
 import glob
@@ -288,7 +290,7 @@ def flat():
             for k in range(4):
                 lam = -l - k; low = lam - (n if VAR == "omega" else 0)
                 w, xw = flat_eigfun(n, l, k, g.x, VAR == "omega"); W0 = w[:, None]; P0 = (low * w + xw)[:, None]
-                W1, P1 = g.evolve(W0.copy(), P0.copy()); f = np.exp((lam - g.shift) * g.T if VAR == "omega" else lam * g.T)
+                W1, P1 = g.echo(W0.copy(), P0.copy()); f = np.exp((lam - g.shift) * g.T if VAR == "omega" else lam * g.T)
                 e0 = np.hypot(np.linalg.norm(W1 - f * W0), np.linalg.norm(P1 - f * P0)) / np.hypot(np.linalg.norm(W0), np.linalg.norm(P0)); ok = e0 <= 1e-5; bad += not ok
                 say(f"  [{'ok' if ok else 'FAIL'}] flat {VAR} n {n} l {l} k {k}: rate {lam}: error {e0:.1e} of the initial state (bar 1e-5)")
     say("PASS" if not bad else f"{bad} FAILED"); return int(bad > 0)
@@ -308,7 +310,7 @@ def exact(paths):
             W0 = psi0[:, None]; P0 = (lam * psi0 + xpsi)[:, None] / bg.series(g.Hc, g.Ha, [0.0])[0].T
         else:
             W0 = (g.x ** n * psi0)[:, None]; P0 = ((lam - n) * W0[:, 0] + (n + l) * W0[:, 0])[:, None] / bg.series(g.Hc, g.Ha, [0.0])[0].T
-        W1, P1 = g.evolve(W0.copy(), P0.copy()); fac = np.exp((lam - (n if VAR == "omega" else 0)) * g.T)
+        W1, P1 = g.echo(W0.copy(), P0.copy()); fac = np.exp((lam - (n if VAR == "omega" else 0)) * g.T)
         e = float(np.hypot(np.linalg.norm(W1 - fac * W0), np.linalg.norm(P1 - fac * P0)) / np.linalg.norm(fac * W0)); ok = e <= 1e-4; bad += not ok
         rows.append([os.path.basename(f)[:-4], f"{bg.D:.4g}", f"{l:.4g}", VAR, f"{lam:.4g}", f"{e:.2e}", int(ok), MUT or ""])
         say(f"  [{'ok' if ok else 'FAIL'}] D {bg.D:.3f} {VAR}: psi = x^{l:.3g}, rate {lam:.3g}, T {g.T:.3f}: error {e:.1e} of the final state (bar 1e-4)")
@@ -339,7 +341,7 @@ def stored(bgdir):
                 W0 = g.x ** g.n * W0; P0 = g.x ** g.n * P0; lam_f = lam - g.n
             else:
                 lam_f = lam
-            X = np.stack([W0.real, W0.imag], 1); Y = np.stack([P0.real, P0.imag], 1); W1, P1 = g.evolve(X.copy(), Y.copy()); W1 = W1[:, 0] + 1j * W1[:, 1]; P1 = P1[:, 0] + 1j * P1[:, 1]
+            X = np.stack([W0.real, W0.imag], 1); Y = np.stack([P0.real, P0.imag], 1); W1, P1 = g.echo(X.copy(), Y.copy()); W1 = W1[:, 0] + 1j * W1[:, 1]; P1 = P1[:, 0] + 1j * P1[:, 1]
             f1 = np.exp(lam_f * g.T); err = float(np.hypot(np.linalg.norm(W1 - f1 * W0), np.linalg.norm(P1 - f1 * P0)) / np.hypot(np.linalg.norm(f1 * W0), np.linalg.norm(f1 * P0)))
             mu = (np.vdot(W0, W1) + np.vdot(P0, P1)) / (np.vdot(W0, W0) + np.vdot(P0, P0)); fit = np.log(mu) / g.T; fit = fit - 2j * np.pi / g.T * np.round((fit - lam_f).imag / (2 * np.pi / g.T)); fit = fit + (lam - lam_f)
             ok = bool(err <= 5e-3 and abs(fit - lam) <= 5e-3); bad += not ok
@@ -593,6 +595,7 @@ if __name__ == "__main__":
         if "csv" in kw: rw.write_rows(rows, kw["csv"], rw.RATE_HEAD)
         sys.exit(0)
     if cmd == "scan": sys.exit(scan(a[1]) or 0)
+    if cmd == "steps": sys.exit(rw.steps(a[1], "vector_waves_rates.csv", bg_file, MUT))
     if cmd == "slope": sys.exit(slope(a[1:]))
     if cmd == "merge": sys.exit(merge(a[1], a[2:]))
     if cmd == "score": sys.exit(score())
