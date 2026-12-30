@@ -698,7 +698,7 @@ def cmd_second():
     nt = int(KW.get("nt", 1600))
     W.degrees = lambda l: (N1, N2)
     bg, l = Sampled(ARGS[1]), int(ARGS[2])
-    D = round(float(os.path.basename(ARGS[1]).split("_D")[1].removesuffix(".npz")), 8)
+    D = round(float(os.path.basename(ARGS[1]).split("_D")[1].split("_")[0].removesuffix(".npz")), 8)
     other = [r for r in csv.DictReader(open(KW["rates"])) if r["rank"] == "1" and int(r["solution"]) == int(bg.name[1]) and int(r["l"]) == l and abs(float(r["D"]) - D) < 1e-6]
     speed = 1.02 if MUT == "speed" else 1.0
     got = W.modes_of(lambda N: W.make_wave(bg, l, N, speed=speed), l, nt, 2)

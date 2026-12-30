@@ -25,10 +25,10 @@
 <text x="415.4" y="455.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">128</text>
 <line x1="70.0" y1="401.5" x2="430.0" y2="401.5" stroke="#e7e6e2" stroke-width="1"/>
 <text x="64.0" y="405.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.50</text>
-<line x1="70.0" y1="261.4" x2="430.0" y2="261.4" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="265.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4.00</text>
-<line x1="70.0" y1="121.3" x2="430.0" y2="121.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="64.0" y="125.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4.50</text>
+<line x1="70.0" y1="261.3" x2="430.0" y2="261.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="265.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4.00</text>
+<line x1="70.0" y1="121.1" x2="430.0" y2="121.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="125.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4.50</text>
 <line x1="70.0" y1="440.0" x2="430.0" y2="440.0" stroke="#52514e" stroke-width="1"/>
 <line x1="70.0" y1="80.0" x2="70.0" y2="440.0" stroke="#52514e" stroke-width="1"/>
 <text x="250.0" y="474.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of lobes l (log)</text>
@@ -50,16 +50,17 @@
 <g><circle cx="415.4" cy="408.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, l = 128: growth ends at D 3.4758</title></g>
 <line x1="70.0" y1="333.9" x2="430.0" y2="333.9" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="6 4"><title>solution 2 rings end at D 3.7412</title></line>
 <text x="428.0" y="346.9" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 2 rings end, D 3.7412</text>
-<line x1="83.0" y1="91.2" x2="138.4" y2="208.1" stroke="#eb6834" stroke-width="1.5"/>
-<line x1="138.4" y1="208.1" x2="193.8" y2="262.2" stroke="#eb6834" stroke-width="1.5"/>
-<line x1="193.8" y1="262.2" x2="249.2" y2="290.8" stroke="#eb6834" stroke-width="1.5"/>
-<g><rect x="77.5" y="85.7" width="11.0" height="11.0" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 2: growth ends at D 4.6074 (not converged)</title></g>
+<line x1="83.0" y1="91.2" x2="138.4" y2="208.0" stroke="#eb6834" stroke-width="1.5"/>
+<line x1="138.4" y1="208.0" x2="193.8" y2="262.1" stroke="#eb6834" stroke-width="1.5"/>
+<line x1="193.8" y1="262.1" x2="249.2" y2="290.7" stroke="#eb6834" stroke-width="1.5"/>
+<g><rect x="77.5" y="85.7" width="11.0" height="11.0" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 2: growth ends at D 4.6066 (not converged)</title></g>
 <circle cx="83.0" cy="91.2" r="4.5" fill="none" stroke="#eb6834" stroke-width="2"/>
-<g><rect x="132.9" y="202.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 4: growth ends at D 4.1901</title></g>
-<g><rect x="188.3" y="256.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 8: growth ends at D 3.9972</title></g>
-<g><rect x="243.7" y="285.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 16: growth ends at D 3.8951</title></g>
-<line x1="70.0" y1="297.7" x2="430.0" y2="297.7" stroke="#1baf7a" stroke-width="1.5" stroke-dasharray="6 4"><title>solution 3 rings end at D 3.8704</title></line>
-<text x="428.0" y="310.7" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 3 rings end, D 3.8704</text>
+<g><rect x="132.9" y="202.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 4: growth ends at D 4.1901</title></g>
+<g><rect x="188.3" y="256.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 8: growth ends at D 3.9972</title></g>
+<g><rect x="243.7" y="285.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 16: growth ends at D 3.8951</title></g>
+<line x1="70.0" y1="297.6" x2="430.0" y2="297.6" stroke="#1baf7a" stroke-width="1.5" stroke-dasharray="6 4"><title>solution 3 rings end at D 3.8704</title></line>
+<text x="428.0" y="310.6" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 3 rings end, D 3.8704</text>
+<g><polygon points="249.2,211.0 255.7,217.5 249.2,224.0 242.7,217.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, l = 16: growth ends at D 4.1561</title></g>
 <line x1="573.0" y1="80.0" x2="573.0" y2="440.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="573.0" y="455.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
 <line x1="628.4" y1="80.0" x2="628.4" y2="440.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -78,29 +79,29 @@
 <text x="554.0" y="434.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
 <line x1="560.0" y1="380.1" x2="920.0" y2="380.1" stroke="#e7e6e2" stroke-width="1"/>
 <text x="554.0" y="384.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
-<line x1="560.0" y1="314.3" x2="920.0" y2="314.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="554.0" y="318.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="560.0" y1="314.2" x2="920.0" y2="314.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="554.0" y="318.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
 <line x1="560.0" y1="264.4" x2="920.0" y2="264.4" stroke="#e7e6e2" stroke-width="1"/>
 <text x="554.0" y="268.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
-<line x1="560.0" y1="214.6" x2="920.0" y2="214.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="554.0" y="218.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
-<line x1="560.0" y1="148.7" x2="920.0" y2="148.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="554.0" y="152.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="560.0" y1="214.5" x2="920.0" y2="214.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="554.0" y="218.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="560.0" y1="148.6" x2="920.0" y2="148.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="554.0" y="152.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
 <line x1="560.0" y1="98.8" x2="920.0" y2="98.8" stroke="#e7e6e2" stroke-width="1"/>
 <text x="554.0" y="102.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
 <line x1="560.0" y1="440.0" x2="920.0" y2="440.0" stroke="#52514e" stroke-width="1"/>
 <line x1="560.0" y1="80.0" x2="560.0" y2="440.0" stroke="#52514e" stroke-width="1"/>
 <text x="740.0" y="474.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of lobes l (log)</text>
 <text x="512.0" y="260.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 512.0 260.0)">D where growth ends minus the ring end (log)</text>
-<line x1="573.0" y1="273.3" x2="628.4" y2="283.2" stroke="#2a78d6" stroke-width="1.5"/>
-<line x1="628.4" y1="283.2" x2="683.8" y2="303.0" stroke="#2a78d6" stroke-width="1.5"/>
-<line x1="683.8" y1="303.0" x2="739.2" y2="327.3" stroke="#2a78d6" stroke-width="1.5"/>
+<line x1="573.0" y1="273.2" x2="628.4" y2="283.2" stroke="#2a78d6" stroke-width="1.5"/>
+<line x1="628.4" y1="283.2" x2="683.8" y2="302.9" stroke="#2a78d6" stroke-width="1.5"/>
+<line x1="683.8" y1="302.9" x2="739.2" y2="327.3" stroke="#2a78d6" stroke-width="1.5"/>
 <line x1="739.2" y1="327.3" x2="794.6" y2="354.0" stroke="#2a78d6" stroke-width="1.5"/>
 <line x1="794.6" y1="354.0" x2="850.0" y2="381.9" stroke="#2a78d6" stroke-width="1.5"/>
 <line x1="850.0" y1="381.9" x2="905.4" y2="410.8" stroke="#2a78d6" stroke-width="1.5"/>
-<g><circle cx="573.0" cy="273.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, l = 2: 0.0884 above the ring end</title></g>
+<g><circle cx="573.0" cy="273.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, l = 2: 0.0884 above the ring end</title></g>
 <g><circle cx="628.4" cy="283.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, l = 4: 0.0770 above the ring end</title></g>
-<g><circle cx="683.8" cy="303.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, l = 8: 0.0585 above the ring end</title></g>
+<g><circle cx="683.8" cy="302.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, l = 8: 0.0585 above the ring end</title></g>
 <g><circle cx="739.2" cy="327.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, l = 16: 0.0417 above the ring end</title></g>
 <g><circle cx="794.6" cy="354.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, l = 32: 0.0288 above the ring end</title></g>
 <g><circle cx="850.0" cy="381.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, l = 64: 0.0195 above the ring end</title></g>
@@ -108,11 +109,12 @@
 <line x1="573.0" y1="109.2" x2="628.4" y2="156.4" stroke="#eb6834" stroke-width="1.5"/>
 <line x1="628.4" y1="156.4" x2="683.8" y2="196.8" stroke="#eb6834" stroke-width="1.5"/>
 <line x1="683.8" y1="196.8" x2="739.2" y2="233.4" stroke="#eb6834" stroke-width="1.5"/>
-<g><rect x="567.5" y="103.7" width="11.0" height="11.0" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 2: 0.8662 above the ring end</title></g>
+<g><rect x="567.5" y="103.7" width="11.0" height="11.0" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 2: 0.8654 above the ring end</title></g>
 <circle cx="573.0" cy="109.2" r="4.5" fill="none" stroke="#eb6834" stroke-width="2"/>
 <g><rect x="622.9" y="150.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 4: 0.4489 above the ring end</title></g>
 <g><rect x="678.3" y="191.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 8: 0.2560 above the ring end</title></g>
 <g><rect x="733.7" y="227.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 16: 0.1539 above the ring end</title></g>
+<g><polygon points="739.2,182.4 745.7,188.9 739.2,195.4 732.7,188.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, l = 16: 0.2857 above the ring end</title></g>
 <text x="16.0" y="520.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz, 32 GB, Windows 11 10.0.26200</text>
 <text x="16.0" y="506.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solution 1: wave_second.py and wave_lobes.py  ·  solutions 2, 3: ring_waves.py on backgrounds of waves_higher.py</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="924" y="520" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
