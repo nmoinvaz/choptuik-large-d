@@ -965,11 +965,11 @@ def cmd_merger():
 
     merge = [r for r in read("ring_map_merge.csv") if r["harmonics"] == "192" and r["radial_terms"] == "90"]
     above = [r for r in read("ring_map_above.csv") if r["radial_terms"] == "45" and float(r["x_im"]) == 0]
-    pairs = [r for r in read("ring_map_pairs.csv") if r["solution"] == "2" and abs(float(r["D"]) - 3.3375) < 0.05]
+    pairs = [r for r in read("ring_map_pairs.csv") if r["solution"] == "2" and float(r["D"]) < 3.35]
     two = lambda D, v: v if len(v) == 2 else None
 
-    def low2(D, v):                                                              # solution 2: the two rays with |trace| below 6 near D 3.32
-        w = [o for o in v if -4 < o[2] < 6]
+    def low2(D, v):                                                              # solution 2: the two rays with a trace from -4 to 12
+        w = [o for o in v if -4 < o[2] < 12]
         return w if len(w) == 2 else None
 
     cases = [("1", "only", "ring_map_merge.csv", states(merge, "1", two)),
