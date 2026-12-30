@@ -29,6 +29,10 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
     turns_collapse.py replay RAYS --bg=NPZ --fixed=USTAR,OFFSET [--out=CSV] [--dx=1.3] [--dpsi=0.05] [--dphase=0.05] [--halves=6]
         the largest-turning ray of each group of a collapse's .rays file, started in the stored solution NPZ at the phase and radius of the fit
         (`phasemap`), counted to the end of --halves half echoes, beside the collapse's own number; nearby starts are the largest over a window
+    turns_collapse.py halves ECHO_B.csv.. --bgdir=DIR [--out=turns_collapse_halves.csv] [--halves=16]
+        the ray of `echo` that turns most (aim and phase of the csv, starting at the cone x = 0.995) counted after 1 .. --halves half echoes.
+        The half echoes it stays inside before its level (to 0.5 %) are the depth a collapse must have: H/2 echoes of 1/(gamma ln 10) Delta
+        decades each (gamma of hp/data/gamma_all.csv, the highest M of each D, linear in D where D has none: marked)
     turns_collapse.py pstarcheck --bin=PROGRAM --work=DIR [--mutate=drop]
         control of the collapse program: the stored p* of the gauss bump at D 4 must still split a dispersal from a black hole;
         --mutate=drop drops a source term in the program (NC_DROP_DELTA) and must exit 1
@@ -496,6 +500,46 @@ def cmd_replay():
     return False
 
 
+def gamma_of(D):
+    """(gamma, interpolated) at D from the highest M row of hp/data/gamma_all.csv"""
+    best = {}
+    with open(os.path.join(HERE, "..", "..", "hp", "data", "gamma_all.csv")) as h:
+        for r in csv.DictReader(h):
+            if r["gamma"] and r["kind"] in ("lowD", "dd", "qd", "direct"):
+                d, m = round(float(r["D"]), 6), int(r["M"])
+                if d not in best or m > best[d][0]:
+                    best[d] = (m, float(r["gamma"]))
+    ds = sorted(best)
+    if round(D, 6) in best:
+        return best[round(D, 6)][1], False
+    return float(np.interp(D, ds, [best[d][1] for d in ds])), True
+
+
+def cmd_halves():
+    halves, rows, bad = int(KW.get("halves", 16)), [], False
+    for f in ARGS[1:]:
+        r = next(csv.DictReader(open(f)))
+        b = LRC.background(os.path.join(KW["bgdir"], r["state"] + ".npz"))
+        t0 = float(r["phase"]) * 2 * float(b["T"])
+        cum = trace(b, np.array([0.995]), np.array([np.pi - float(r["aim_rad"])]), t0, 1e9, halves)[:, 0]
+        if MUT == "twice":
+            cum = cum * 2
+        lev = float(cum[-1])
+        h = int(np.argmax(cum >= lev * 0.995)) + 1
+        D, Delta = float(r["D"]), 2 * float(b["T"])
+        g, interp = gamma_of(D)
+        dec = h / 2 * Delta / (g * np.log(10))
+        bad |= abs(lev - float(r["level_7"])) > 5e-3 * float(r["level_7"])
+        print(f"{'FAIL' if bad else 'ok  '} D {D:g}: level {lev:.4f} pi (echo table {float(r['level_7']):.4f}) after {h} half echoes = {h / 2:g} echoes = {dec:.1f} decades (gamma {g:.5f}{' interpolated' if interp else ''}, Delta {Delta:.5f})")
+        rows.append([f"{D:g}", f"{lev:.4f}", h, f"{h / 2:g}", f"{Delta:.5f}", f"{g:.5f}", int(interp), f"{dec:.1f}"] + [f"{v:.4f}" for v in cum])
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            w.writerow(["D", "level_over_pi", "half_echoes_to_level", "echoes_to_level", "Delta", "gamma", "gamma_interpolated", "decades_to_level"] + [f"after_half_{k}_over_pi" for k in range(1, halves + 1)])
+            w.writerows(rows)
+    return bad
+
+
 def cmd_pstarcheck():
     """pstarcheck --bin=PROGRAM --work=DIR [--log=JSONL]: the stored p* of the gauss bump at D 4 (N 160, notes/RING_THRESHOLD.md) must still bracket the
     threshold: the run just below it disperses and the run just above forms a black hole.  --mutate=drop runs the program with a source term
@@ -554,7 +598,7 @@ def cmd_matched():
 
 
 if __name__ == "__main__":
-    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "phasemap": cmd_phasemap, "replay": cmd_replay, "pstarcheck": cmd_pstarcheck}
+    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "halves": cmd_halves, "phasemap": cmd_phasemap, "replay": cmd_replay, "pstarcheck": cmd_pstarcheck}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     sys.exit(1 if cmds[ARGS[0]]() else 0)
