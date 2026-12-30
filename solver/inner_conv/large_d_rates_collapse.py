@@ -1,7 +1,7 @@
 """Do the squared swings of the lowest pairs of solutions k = 2, 3, ... fall on one curve in s = k/(D - 2) as k grows? Reads
 data/large_d_rates_curves.csv and large_d_rates_meet.csv (large_d_rates.py curves, meet). For each s on the grid, the
 differences d_k = sq_k - sq_(k+1) of neighbouring solutions and the exponent p of d_k ~ k^-p from the last two of them; and the
-zero of each curve, s*_k = k/(D_meet - 2), its steps, and Aitken's delta-squared limit of the last three.
+zero of each curve, s*_k = k/(D_meet - 2), its steps, and Aitken's delta-squared limit of the last three and of every three in a row.
 
   large_d_rates_collapse.py            write data/large_d_rates_collapse.csv and print it
   large_d_rates_collapse.py --check    the stored file equals a recomputation; exit 1 if not
@@ -32,6 +32,8 @@ def table():
     if len(zk) > 2:
         a, b, c = (z[k] for k in zk[-3:]); lim = c - (c - b) ** 2 / ((c - b) - (b - a)) if (c - b) != (b - a) else float("nan")
         out.append(["zero_s_star", "-", *[f"{z[k]:.5f}" for k in zk], "-", f"{lim:.5f}"])
+        tri = [(lambda a, b, c: c - (c - b) ** 2 / ((c - b) - (b - a)))(*(z[k] for k in zk[i - 2:i + 1])) for i in range(2, len(zk))]
+        out.append(["zero_aitken", "-", *["-", "-"] + [f"{x:.5f}" for x in tri], "-", "-"])
         out.append(["zero_steps", "-", *["-"] + [f"{z[zk[i + 1]] - z[zk[i]]:+.5f}" for i in range(len(zk) - 1)], "-", "-"])
     return out, zk
 

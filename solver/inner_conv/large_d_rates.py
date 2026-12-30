@@ -418,9 +418,9 @@ if __name__ == "__main__":
         sol = int(ARGS[1]); rows = [r for r in rows if int(r["solution"]) == sol]; reals = ARGS[3].split(",") if len(ARGS) > 3 else []; ref, how = reference(sol); out = []
         for n in (int(x) for x in KW.get("Ns", "21,26,31,36,41,46,51").split(",")):
             b = Block([r for r in rows if int(r["order"]) < n], ARGS[2], reals); found = [b.meeting(ref * 0.7, ref * 1.5, m) if ref else b.meeting(3, 120, m) for m in range(5)]
-            if any(x is None for x in found): say(f"solution {sol}, {n} terms: no sign change in some fraction"); continue
+            if any(x is None for x in found): say(f"solution {sol}, {n} terms: no sign change in some fraction"); out.append([sol, n, "none", ""]); continue
             v = sorted(float(x) for x in found); out.append([sol, n, f"{v[2]:.4f}", f"{v[-1] - v[0]:.4f}"]); say(f"solution {sol}, {n} terms: meeting {v[2]:.4f}, five fractions {v[0]:.4f} to {v[-1]:.4f}")
-        if out: say(f"smallest spread: {min(out, key=lambda r: (float(r[3]), -r[1]))[1]} terms (a tie to four places goes to more terms)")
+        if any(r[2] != "none" for r in out): say(f"smallest spread: {min((r for r in out if r[2] != 'none'), key=lambda r: (float(r[3]), -r[1]))[1]} terms (a tie to four places goes to more terms)")
         if "write" in FLAG and out:
             path = os.path.join(DATA, "large_d_rates_terms.csv"); new = not os.path.exists(path)
             with open(path, "a", newline="") as h:
