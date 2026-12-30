@@ -131,13 +131,19 @@ def operator0(m):
     return A.reshape(2 * N * nm, 2 * N * nm)
 
 
+class Lu:
+    """LU of a matrix with its rows scaled to one; solve(b) takes the unscaled right side"""
+    def __init__(f, A): f.sc = np.abs(A).max(1); f.lu = sl.lu_factor(A / f.sc[:, None])
+    def solve(f, b): return sl.lu_solve(f.lu, b / f.sc)
+
+
 def start_pair(A0, guess):
     """lam_0 and u_0 in float64 near the guess (inverse iteration, then bordered Newton steps), and the factored bordered operator"""
-    n = A0.shape[0]; rng = np.random.default_rng(1); u = rng.standard_normal(n) + 1j * rng.standard_normal(n); lu = sl.lu_factor(A0 + complex(guess) * np.eye(n))
-    for it in range(6): u = sl.lu_solve(lu, u); u /= np.linalg.norm(u)
-    lam = -(u.conj() @ (A0 @ u)); idx = int(np.argmax(np.abs(u))); u = u / u[idx]; B = np.zeros((n + 1, n + 1), complex); B[:n, :n] = A0 + lam * np.eye(n); B[:n, n] = u; B[n, idx] = 1; lu = sl.lu_factor(B)
+    n = A0.shape[0]; rng = np.random.default_rng(1); u = rng.standard_normal(n) + 1j * rng.standard_normal(n); lu = Lu(A0 + complex(guess) * np.eye(n))
+    for it in range(6): u = lu.solve(u); u /= np.linalg.norm(u)
+    lam = -(u.conj() @ (A0 @ u)); idx = int(np.argmax(np.abs(u))); u = u / u[idx]; B = np.zeros((n + 1, n + 1), complex); B[:n, :n] = A0 + lam * np.eye(n); B[:n, n] = u; B[n, idx] = 1; lu = Lu(B)
     for it in range(3):
-        r = np.append((A0 + lam * np.eye(n)) @ u, 0); d = sl.lu_solve(lu, r); u = u - d[:n]; lam = lam - d[n]
+        r = np.append((A0 + lam * np.eye(n)) @ u, 0); d = lu.solve(r); u = u - d[:n]; lam = lam - d[n]
     return lam, u, idx, lu
 
 
@@ -161,7 +167,7 @@ def run(path, out=None):
         if j == 0:
             Hy = [acb_series([acb(md.u0f[kk * nm + a]) for kk in range(N)], N) for a in range(nm)]; Hz = [acb_series([acb(md.u0f[(N + kk) * nm + a]) for kk in range(N)], N) for a in range(nm)]; lj = acb(md.lam0f)
             for it in range(60):
-                r = vec(md.full(0, Hy, Hz, lj), N); unit = np.abs(r).max() or 1.0; d = sl.lu_solve(md.lu, np.append(r / unit, 0)); step = float(np.abs(d).max()) * unit; U = unvec(d[:n], N, nm, unit)
+                r = vec(md.full(0, Hy, Hz, lj), N); unit = np.abs(r).max() or 1.0; d = md.lu.solve(np.append(r / unit, 0)); step = float(np.abs(d).max()) * unit; U = unvec(d[:n], N, nm, unit)
                 Hy = [midc(Hy[a] - U[0][a], N) for a in range(nm)]; Hz = [midc(Hz[a] - U[1][a], N) for a in range(nm)]; lj = acb((lj.real - d[n].real * unit).mid(), (lj.imag - d[n].imag * unit).mid()); top = max(top, step)
                 if step < tol * top or step < tol: break
                 if lastc is not None and step > 0.5 * lastc and it > 3: break
@@ -169,7 +175,7 @@ def run(path, out=None):
         else:
             zero = [acb_series([0], N) for _ in range(nm)]; known = md.full(j, zero, zero, 0); Hy, Hz, lj = zero, zero, acb(0)
             for it in range(80):
-                Rt = md.top(j, Hy, Hz, lj); r = vec([[known[p][a] + Rt[p][a] for a in range(nm)] for p in (0, 1)], N); unit = np.abs(r).max() or 1.0; d = sl.lu_solve(md.lu, np.append(r / unit, 0)); step = float(np.abs(d).max()) * unit; U = unvec(d[:n], N, nm, unit)
+                Rt = md.top(j, Hy, Hz, lj); r = vec([[known[p][a] + Rt[p][a] for a in range(nm)] for p in (0, 1)], N); unit = np.abs(r).max() or 1.0; d = md.lu.solve(np.append(r / unit, 0)); step = float(np.abs(d).max()) * unit; U = unvec(d[:n], N, nm, unit)
                 Hy = [midc(Hy[a] - U[0][a], N) for a in range(nm)]; Hz = [midc(Hz[a] - U[1][a], N) for a in range(nm)]; lj = acb((lj.real - d[n].real * unit).mid(), (lj.imag - d[n].imag * unit).mid()); top = max(top, step)
                 if step < tol * top or step == 0: break
                 if lastc is not None and step > 0.5 * lastc and it > 3: break
@@ -207,7 +213,105 @@ def check(path):
     print("PASS" if ok else "FAIL: a rate disagrees"); return int(not ok)
 
 
+DATA = os.path.join(HERE, "data"); HEAD = ["solution", "rate", "order", "re", "im", "agree", "sing", "terms", "M", "J", "a", "M2", "J2", "a2"]
+FLAG = {v[2:] for v in sys.argv[1:] if v.startswith("--") and "=" not in v}
+
+
+def resum():
+    global mp, mpf, mpc, P
+    import large_d_period as P
+    from mpmath import mp, mpf, mpc
+    mp.dps = P.DPS
+
+
+def table():
+    """data/large_d_rates.csv from runs of `run`: SOL:RATE:SING:TERMS:A.json:INDEX[:B.json:INDEX], RATE a name, INDEX the target of the file (0 for the first)"""
+    resum(); out = []
+    for v in ARGS[1:]:
+        k, name, sing, terms, fa, ia, *rest = v.split(":"); a = json.load(open(fa)); b = json.load(open(rest[0])) if rest else None; ib = int(rest[1]) if rest else 0
+        for j, (re, im) in enumerate(a["lam"][int(ia)]):
+            agree = ""
+            if b and j < len(b["lam"][ib]):
+                x, y = mpc(mpf(re), mpf(im)), mpc(mpf(b["lam"][ib][j][0]), mpf(b["lam"][ib][j][1])); agree = f"{float(abs(x - y) / abs(x)):.1e}" if x != 0 else ""
+            ar = a["args"]; br = b["args"] if b else {}
+            out.append([k, name, j, re, im, agree, sing, terms, ar["M"], ar["J"], ar.get("a", ""), br.get("M", ""), br.get("J", ""), br.get("a", "")])
+    with open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv")), "w", newline="") as h:
+        import csv; csv.writer(h, lineterminator="\n").writerows([HEAD] + out)
+    print(len(out), "coefficients")
+
+
+def coefficients(rows, name, part="re"):
+    return [mpf(r[part]) for r in rows if r["rate"] == name]
+
+
+class Rate:
+    """a rate's series, resummed as large_d_period.Period does: cut along e <= -A and e >= 1, z-map, five fractions [N/2, N/2 - 1 - m], their median and relative range"""
+    def __init__(s, l, A, mutate=None):
+        mp.dps = P.DPS; s.A = mpf(A); N = len(l); l = list(l)
+        if mutate == "drop": l[2] = mpf(0)
+        if mutate == "swap": l[4], l[5] = l[5], l[4]
+        if mutate == "sing": s.A *= -mpf("0.2")
+        c = P.recast(l, s.A); s.F = [P.fraction(c, N // 2, N - 1 - N // 2 - m) for m in range(5)]
+
+    def all(s, D):
+        e = 1 / (mpf(D) - 2); t = mp.sqrt((e + s.A) / ((1 - e) * s.A)); z = (t - 1) / (t + 1); at = lambda a: sum(x * z ** i for i, x in enumerate(a))
+        return [at(p) / at(q) for p, q in s.F]
+
+    def __call__(s, D):
+        r = sorted(s.all(D), key=lambda x: x.real); return r[2], abs(r[-1] - r[0]) / abs(r[2])
+
+
+def point(rows, name, top):
+    """l_j / l_(j-1) = n_s (1 - (1 + g)/j + ...): p unknowns through the last p ratios, p = 3..7, as large_d_period.point"""
+    from mpmath import matrix, lu_solve
+    mp.dps = P.DPS; w = coefficients(rows, name)[: top + 1]; got = []
+    for last in (len(w) - 5, len(w) - 3, len(w) - 1):
+        for p in range(3, 8):
+            G, b = matrix(p, p), matrix(p, 1)
+            for i in range(p):
+                j = last - i; b[i] = w[j] / w[j - 1]
+                for q in range(p): G[i, q] = mpf(1) / mpf(j) ** q
+            x = lu_solve(G, b); got.append((float(x[0]), float(-x[1] / x[0] - 1)))
+    got.sort(); n = [g[0] for g in got]; g = sorted(g[1] for g in got)
+    print(f"{name}, orders to {len(w) - 1}: n = {n[7]:.4f} ({n[0]:.4f} to {n[-1]:.4f}), D = {n[7] + 2:.4f}, exponent {g[7]:.4f} ({g[0]:.4f} to {g[-1]:.4f})")
+
+
+def stored_gamma():
+    """one row per D of hp/data/gamma_all.csv: the highest M, with its stored error where there is one"""
+    import csv
+    best = {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "hp", "data", "gamma_all.csv"))):
+        if r["D"] not in best or int(r["M"]) > int(best[r["D"]]["M"]): best[r["D"]] = r
+    return sorted(best.values(), key=lambda r: float(r["D"]))
+
+
+def test(rate, name):
+    """gamma = 1/lam of the derived series against every stored gamma, by bins of D"""
+    out = []; bins = [(1e9, 100), (100, 20), (20, 10), (10, 6), (6, 5), (5, 4), (4, 3.5), (3.5, 3.3), (3.3, 3.0)]
+    for r in stored_gamma():
+        D = r["D"]
+        if float(D) <= 3.0001: continue
+        v, sp = rate(D); g = 1 / v.real; S = mpf(r["gamma"]); out.append([D, r["M"], r["kind"], r["gamma"], r["err"], P.nstr(g, 18), f"{float(abs(g / S - 1)):.2e}", f"{float(sp):.1e}"])
+    for hi, lo in bins:
+        rows = [o for o in out if lo <= float(o[0]) < hi]
+        if rows: print(f"  D {lo:g} to {hi:g}: {len(rows):3d} points, largest miss {max(float(o[6]) for o in rows):.1e}, largest spread {max(float(o[7]) for o in rows):.1e}")
+    return out
+
+
 if __name__ == "__main__":
-    if ARGS and ARGS[0] == "run": run(ARGS[1], ARGS[2])
-    elif ARGS and ARGS[0] == "check": sys.exit(check(ARGS[1]))
+    cmd = ARGS[0] if ARGS else ""
+    if cmd == "run": run(ARGS[1], ARGS[2])
+    elif cmd == "check": sys.exit(check(ARGS[1]))
+    elif cmd == "table": table()
+    elif cmd in ("value", "point", "test"):
+        import csv; resum(); rows = list(csv.DictReader(open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv"))))); name = ARGS[1]; sing = [r["sing"] for r in rows if r["rate"] == name][0]
+        if cmd == "point": point(rows, name, int(ARGS[2]) if len(ARGS) > 2 else 999)
+        else:
+            rate = Rate(coefficients(rows, name), -1 / mpf(sing), KW.get("mutate"))
+            if cmd == "value":
+                for D in ARGS[2:]: v, sp = rate(D); print(f"{name} D {D}: lam {P.nstr(v.real, 20)}, gamma {P.nstr(1 / v.real, 20)}, spread {float(sp):.1e}")
+            else:
+                out = test(rate, name)
+                if "write" in FLAG:
+                    import csv; w = csv.writer(open(os.path.join(DATA, "large_d_rates_gamma_test.csv"), "w", newline=""), lineterminator="\n"); w.writerows([["D", "M", "kind", "stored", "stored_error", "derived", "miss", "spread"]] + out)
     else: sys.exit(__doc__)
