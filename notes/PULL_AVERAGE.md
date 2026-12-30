@@ -1,8 +1,8 @@
 # Does the echo average carry the factor R between the pull and the echo? (#1326)
 
-Status words as in [AGENTS.md](../AGENTS.md). Symbols as in [PULL_STRENGTH.md](PULL_STRENGTH.md): L is the growing rate of
-the first pair of solution k, Im L its frequency offset from ω, e = 1/(D − 2), a₁ = dL/de at e = 0 and ω₁ = dω/de of the
-background.
+Status words as in [AGENTS.md](../AGENTS.md). Symbols as in [PULL_STRENGTH.md](PULL_STRENGTH.md): L is the growing rate
+of the first pair of solution k, Im L its frequency offset from ω, e = 1/(D − 2), a₁ = dL/de at e = 0 and ω₁ = dω/de of
+the background.
 
 **Verdict.** No. R is the ratio of the e-slopes of ln Im L and ln ω²,
 
@@ -11,12 +11,11 @@ R = \frac{d \ln \mathrm{Im} L / de}{d \ln \omega^2 / de} = \frac{\mathrm{Im}\, a
 ```
 
 With the background cut to its echo mean (every series of the operator reduced to its harmonic 0, H = 0), R is 0.24 to
-0.32 for k = 2 to 10, where the solved values are 0.974 to 0.936. Pairs 2 to 4 of k = 6 give 0.36 to 0.39, in rising order where
-the solved order falls. R is not monotone in H: H = 2 gives 0.09 to 0.93 and
-H = 4 overshoots to 1.23. H = 12 is within 0.012 of the value with every harmonic of the same block, and H = 16 and 20
-are within 0.001. The closed limit curve does not give Im L₀ either: its first tone is at 1.56 to 1.64 where the solved
-value is 1.07 to 1.10. All of this is *numerical evidence*. The first-order formula of the average was not derived
-(section 5).
+0.32 for k = 2 to 10, where the solved values are 0.974 to 0.936. Pairs 2 to 4 of k = 6 give 0.36 to 0.39, in rising
+order where the solved order falls. R is not monotone in H: H = 2 gives 0.09 to 0.93 and H = 4 overshoots to 1.23. H =
+12 is within 0.012 of the value with every harmonic of the same block, and H = 16 and 20 are within 0.001. The closed
+limit curve does not give Im L₀ either: its first tone is at 1.56 to 1.64 where the solved value is 1.07 to 1.10. All of
+this is *numerical evidence*. The first-order formula of the average was not derived (section 5).
 
 The H = 0 cut is the mean of each series, not the averaged equation of [MODE_TONES.md](MODE_TONES.md), which averages
 products and the second order in the harmonics. The pencil of the cut has no root near that equation's tone (section 4),
@@ -27,8 +26,8 @@ so the negative result is about the cut and does not test that equation's R, whi
 [`pull_average.py`](../solver/newmath/pull_average.py) takes the operator of
 [`dot_slope.py`](../solver/newmath/dot_slope.py) at D = ∞ on a solved state and multiplies every background series (Y,
 Z, E, c, uE, W, B, G) by 1 for the harmonics |h| ≤ H and by 0 above. The cut is applied in A(e, x₀ + e x₁) at each e
-with the solved x₁ = dx/de, so the cut operator has its own a₁ = −ψᴴ (∂A_H/∂e) v / ψᴴ v. The root of the cut pencil
-is continued from the solved one by lowering the weight t of the cut harmonics from 1 to 0 (secant predictor). The inputs
+with the solved x₁ = dx/de, so the cut operator has its own a₁ = −ψᴴ (∂A_H/∂e) v / ψᴴ v. The root of the cut pencil is
+continued from the solved one by lowering the weight t of the cut harmonics from 1 to 0 (secant predictor). The inputs
 taken from the solved state are ω, ω₁ (the background's, not the cut's), the start root and x₁. Float64 throughout.
 
 `check STATE` compares the H = all row with [pull_strength_terms.csv](../solver/newmath/pull_strength_terms.csv) at the
@@ -38,9 +37,10 @@ same block (2×10⁻⁵ relative in Im a₁) and checks that keeping every harmo
 ## 2. R against H (*numerical evidence*)
 
 Blocks are (J, M) = (80, 21), except k = 2 at (70, 21) and k = 10 at (96, 23). The last column is the solved R of
-[pull_strength.csv](../solver/newmath/pull_strength.csv), made at (70, 29) for k = 2 and (104, 29) for k = 3 to 10. The H = all column is the
-same block as the other columns, and it differs from the solved column by block, up to 0.010 (k = 9), because the
-(80, 21) block has not converged ω₀ at k ≥ 7 (about 10⁻⁴ relative). Compare each H with the H = all column.
+[pull_strength.csv](../solver/newmath/pull_strength.csv), made at (70, 29) for k = 2 and (104, 29) for k = 3 to 10. The
+H = all column is the same block as the other columns, and it differs from the solved column by block, up to 0.010 (k =
+9), because the (80, 21) block has not converged ω₀ at k ≥ 7 (about 10⁻⁴ relative). Compare each H with the H = all
+column.
 
 | k | H 0 | H 2 | H 4 | H 8 | H 12 | H 16 | H 20 | H all | R solved |
 |---|---|---|---|---|---|---|---|---|---|
@@ -55,13 +55,14 @@ same block as the other columns, and it differs from the solved column by block,
 | 10 | 0.2382 | 0.4041 | 0.3883 | 0.9640 | 0.9304 | | | 0.9374 | 0.9362 |
 
 Table from `plot_pull_average.py`, data [pull_average_harmonics.csv](../solver/newmath/pull_average_harmonics.csv);
-differences from H = all and from the solved R are printed by `pull_average.py bar`. At k = 6, H = 24 equals H = all in every printed digit.
+differences from H = all and from the solved R are printed by `pull_average.py bar`. At k = 6, H = 24 equals H = all in
+every printed digit.
 
 ![R against the harmonics kept, one line per solution, k = 2 to 10](../solver/newmath/pull_average.svg)
 
-The bar of the task is |R(average) − R(solved)| ≤ 0.01 for k = 6 to 10, with the pairs in the right order (section 10). It is
-assumed, not derived, and was not changed. H = 0 misses it by 0.66 to 0.70 at k = 2 to 10. Its Im L₀ is 1.2284 at k = 6
-(solved 1.0982).
+The bar of the task is |R(average) − R(solved)| ≤ 0.01 for k = 6 to 10, with the pairs in the right order (section 10).
+It is assumed, not derived, and was not changed. H = 0 misses it by 0.66 to 0.70 at k = 2 to 10. Its Im L₀ is 1.2284 at
+k = 6 (solved 1.0982).
 
 | H | R(H) − R(all), k 6 to 10 |
 |---|---|
@@ -70,14 +71,14 @@ assumed, not derived, and was not changed. H = 0 misses it by 0.66 to 0.70 at k 
 | 12 | −0.007 to +0.0095 |
 | 16, 20 (k = 6 only) | −0.0008, −0.0007 |
 
-Only H = 12 and above meets 0.01 against the same block, and H = 12 is not an average. At H = 4 the cut gives
-R = 1.23 at k = 6, larger than the solved 0.94, and at H = 2 it gives 0.30. A cut that overshoots and then returns has no
-single reading as "the average plus a correction".
+Only H = 12 and above meets 0.01 against the same block, and H = 12 is not an average. At H = 4 the cut gives R = 1.23
+at k = 6, larger than the solved 0.94, and at H = 2 it gives 0.30. A cut that overshoots and then returns has no single
+reading as "the average plus a correction".
 
 ## 3. Where the change sits (*numerical evidence*)
 
-Im a₁ at k = 6, (80, 21), split by the term of the equations that carries e (`pull_average.py terms`; the term sum equals
-the harmonics' Im a₁ to 7.2×10⁻⁹ at worst, `--mutate=maskres` breaks it). Table from
+Im a₁ at k = 6, (80, 21), split by the term of the equations that carries e (`pull_average.py terms`; the term sum
+equals the harmonics' Im a₁ to 7.2×10⁻⁹ at worst, `--mutate=maskres` breaks it). Table from
 [pull_average_terms.csv](../solver/newmath/pull_average_terms.csv), printed by `pull_average.py terms_table`.
 
 | H | Im L₀ | dw | uez | pz | e2 | sum |
@@ -108,15 +109,15 @@ a block effect. Table [pull_average_roots.csv](../solver/newmath/pull_average_ro
 
 The H = 0 pencil is the mean of each series. The averaged equation of MODE_TONES averages the products in the equations
 and adds the harmonics ±2d to second order, so it is another operator, and the cut pencil's roots are not its tones.
-[MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) section 4 (line 81) records that its model carries 35% to 42% of the solved slope
-of S at finite D. At k = 6 the H = 0 cut gives 0.28 of R(all) here. The two are different quantities (a slope of S, a ratio of slopes) and were
-not compared further.
+[MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) section 4 (line 81) records that its model carries 35% to 42% of the
+solved slope of S at finite D. At k = 6 the H = 0 cut gives 0.28 of R(all) here. The two are different quantities (a
+slope of S, a ratio of slopes) and were not compared further.
 
 ## 5. The closed limit curve (*numerical evidence*)
 
 The first tone of the closed curve alone with growth at least 1.9 above the front tone
-([mode_tones_lead_6.csv](../solver/newmath/mode_tones_lead_6.csv) and the files of the other k), against the solved Im L₀ and the tone averaged
-from the solved state:
+([mode_tones_lead_6.csv](../solver/newmath/mode_tones_lead_6.csv) and the files of the other k), against the solved Im
+L₀ and the tone averaged from the solved state:
 
 | k | J | closed Im L | solved Im L₀ | averaged from the state |
 |---|---|---|---|---|
@@ -125,18 +126,18 @@ from the solved state:
 | 20 | 260 | 1.6413 | | |
 | 50 | 480 | 4.6588 (growth 3.39, probably another dot) | | |
 
-Table [pull_average_closed.csv](../solver/newmath/pull_average_closed.csv), `pull_average.py closed`;
-`--mutate=dot2` takes the second tone and moves every value by about 1. The closed curve's first dot does not approach
-1 and is 0.46 (k = 6) and 0.52 (k = 10) above the solved offset. R needs a₁, the derivative along e, which a curve of the limit alone does
-not give, and the zeroth-order Im L₀ already fails. Step 3 stops there.
+Table [pull_average_closed.csv](../solver/newmath/pull_average_closed.csv), `pull_average.py closed`; `--mutate=dot2`
+takes the second tone and moves every value by about 1. The closed curve's first dot does not approach 1 and is 0.46 (k
+= 6) and 0.52 (k = 10) above the solved offset. R needs a₁, the derivative along e, which a curve of the limit alone
+does not give, and the zeroth-order Im L₀ already fails. Step 3 stops there.
 
 ## 6. The continuation bar (*numerical evidence*)
 
 The secant predictor of `cut_root` accepts a step when the root lands within TOL of its prediction and the residual is
-below 10⁻⁸. Otherwise the step is halved, so TOL guards against the continuation jumping to another root of the
-pencil. Its first value was 0.02 (3db18f1e2). It was loosened to 0.04 (a68bf3a62) because at H = 0 the track took
-about 30 steps and the pencil's builds dominate the time. No row depends on it. At k = 6, (80, 21) the rows at TOL = 0.01
-reach the same roots:
+below 10⁻⁸. Otherwise the step is halved, so TOL guards against the continuation jumping to another root of the pencil.
+Its first value was 0.02 (3db18f1e2). It was loosened to 0.04 (a68bf3a62) because at H = 0 the track took about 30 steps
+and the pencil's builds dominate the time. No row depends on it. At k = 6, (80, 21) the rows at TOL = 0.01 reach the
+same roots:
 
 | H | steps at 0.04 | steps at 0.01 | Im L₀ and R, 0.01 against 0.04 |
 |---|---|---|---|
@@ -159,8 +160,8 @@ The rows at 0.01 are in the raw folder `I1326-avgpull-dh370` of choptuik-large-d
 | Any symbolic check of an averaged first-order formula | none: no formula was written |
 | R(H) of the table, the term split, the roots, the closed curve | numerical evidence, float64 |
 
-Step 2 of the task (the averaged first-order formula by hand, checked with sympy) was not reached: it applied only if H =
-0 was close, and R at H = 0 is 0.26 where 0.94 is needed. The reaction term that needs the harmonics is `dw`, with the
+Step 2 of the task (the averaged first-order formula by hand, checked with sympy) was not reached: it applied only if H
+= 0 was close, and R at H = 0 is 0.26 where 0.94 is needed. The reaction term that needs the harmonics is `dw`, with the
 `e2` term second. Step 3 (R from the closed curve) stopped at Im L₀ (section 5). Step 4 (finite z) depended on step 3.
 
 ## 8. What the result rules out
@@ -169,6 +170,8 @@ Step 2 of the task (the averaged first-order formula by hand, checked with sympy
   not monotone, 0.09 to 1.23).
 - At least H = 12 harmonics carry R to 0.01 for k ≤ 10 at these blocks. The number of harmonics needed was not found
   between 8 and 12.
+- The echo mean does not give the order of the pairs: R(0) of pairs 1 to 4 of k = 6 is 0.264, 0.359, 0.383, 0.389, where the
+  solved R falls from 0.938 to 0.560.
 - The first tone of the closed curve is not the first pair at large k: Im L is 1.56 to 1.64 against 1.07 to 1.10.
 
 It does not rule out the averaged equation of MODE_TONES with its second-order terms as a source of R. That equation was
