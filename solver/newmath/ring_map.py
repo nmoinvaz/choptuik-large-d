@@ -736,6 +736,96 @@ def cmd_above():
             done.append((sq, got[0])); solve(sol, D, got[0], 30)
 
 
+def search(bg, z, nsteps=200, its=50):
+    """every start z (2, B) to a fixed point of the half-echo map by Newton, the step cut to a quarter while it does not improve.  Returns (x, y, turns, trace, det) of the distinct ones"""
+    T = bg.Delta / 2; xlim = (bg.XLO, 1.0)
+
+    def P(v):
+        e, Phi, ang, alive, _, _ = lr.rk4(bg, 0.0, T, v, nsteps, xlim)
+        nr = np.abs(e - v).max(0); nr[~alive | ~np.isfinite(nr)] = np.inf
+        return e - v, Phi, ang, nr
+    r, Phi, ang, nr = P(z); lam = np.ones(z.shape[1]); keep = np.isfinite(nr)
+    z, r, Phi, ang, nr, lam = z[:, keep], r[:, keep], Phi[:, :, keep], ang[keep], nr[keep], lam[keep]; got = []
+    for it in range(its):
+        done = nr < 1e-9
+        for j in np.flatnonzero(done):
+            if all(abs(z[0, j] - o[0]) > 1e-5 or abs(z[1, j] - o[1]) > 1e-4 for o in got):
+                M = Phi[:, :, j]; got.append((z[0, j], z[1, j], abs(ang[j]) / 2 / np.pi, M[0, 0] + M[1, 1], M[0, 0] * M[1, 1] - M[0, 1] * M[1, 0]))
+        keep = ~done & (lam > 1 / 300)
+        if it and it % 8 == 0:                                                    # starts that have run together are followed once
+            _, first = np.unique(np.round(z[0] * 1e5) + 1j * np.round(z[1] * 1e4), return_index=True)
+            once = np.zeros(z.shape[1], bool); once[first] = True; keep &= once
+        z, r, Phi, ang, nr, lam = z[:, keep], r[:, keep], Phi[:, :, keep], ang[keep], nr[keep], lam[keep]
+        if not z.shape[1]:
+            break
+        A = Phi - np.eye(2)[:, :, None]; det = A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0]; det = np.where(np.abs(det) < 1e-14, 1e-14, det)
+        dz = np.stack([-(A[1, 1] * r[0] - A[0, 1] * r[1]) / det, -(-A[1, 0] * r[0] + A[0, 0] * r[1]) / det])
+        lim = np.minimum(1.0, 0.25 * (0.2 + np.abs(z)) / np.maximum(np.abs(dz), 1e-300)).min(0)
+        v = z + lam * lim * dz; v[0] = np.maximum(v[0], 1e-3)
+        r2, Phi2, ang2, nr2 = P(v); ok = nr2 < nr
+        z = np.where(ok, v, z); r = np.where(ok, r2, r); Phi = np.where(ok, Phi2, Phi); ang = np.where(ok, ang2, ang); nr = np.where(ok, nr2, nr)
+        lam = np.where(ok, np.minimum(1.0, 2 * lam), lam / 4)
+    return sorted(got)
+
+
+def net(bg, nx, ns):
+    X, S = np.meshgrid(np.geomspace(0.03, 0.8, nx), np.linspace(-0.98, 0.98, ns)); X, S = X.ravel(), S.ravel()
+    return np.stack([X, bg.eval(0.0, X)[0] * S / np.sqrt(1 - S ** 2)])
+
+
+def cmd_pairs():
+    """every closed ray of a list of states of one solution, by a finer net with shortened steps, then carried between the states.  args: SAMPLE.npz ...
+    --solution=K --csv=OUT [--net=old: the 26 x 21 net of the first search, to see what the shortened step alone finds] [--mutate=state: the rays carried from a state of another solution must not close]"""
+    import light_rays_higher as H
+    S = H.rt_state_class(lr); states = [(S(f), os.path.basename(f)[:-4], f) for f in ARGS[1:]]
+    states.sort(key=lambda v: v[0].n); old = KW.get("net") == "old"; found, how = [], []
+    for bg, name, f in states:
+        if old:
+            X, Sg = np.meshgrid(np.geomspace(0.004, 0.9, 26), np.linspace(-0.96, 0.96, 21)); X, Sg = X.ravel(), Sg.ravel()
+            start = np.stack([X, bg.eval(0.0, X)[0] * Sg / np.sqrt(1 - Sg ** 2)])
+        else:
+            start = net(bg, int(KW.get("nx", 48)), int(KW.get("ns", 41)))
+        got = search(bg, start); found.append(got); how.append(["net"] * len(got))
+        print(f"{name} D {bg.n + 2:g} net: " + " ".join(f"({o[0]:.5f} {o[2]:.4f} {o[3]:+.3f})" for o in got), flush=True)
+    for _ in range(3 if not old else 0):
+        new = 0
+        for order in (range(1, len(states)), range(len(states) - 2, -1, -1)):
+            for i in order:
+                j = i - 1 if order.step == 1 else i + 1
+                if not found[j]:
+                    continue
+                start = [np.array([o[0], o[1]]) for o in found[j]]
+                k = 2 * j - i                                                    # the state on the far side, to extrapolate
+                if 0 <= k < len(states):
+                    Di, Dj, Dk = states[i][0].n, states[j][0].n, states[k][0].n
+                    for o in found[j]:
+                        near = min(found[k], key=lambda q: abs(q[2] - o[2]) + abs(q[0] - o[0]), default=None)
+                        if near is not None and Dj != Dk:
+                            start.append(np.array([o[0], o[1]]) + (np.array([o[0], o[1]]) - np.array(near[:2])) * (Di - Dj) / (Dj - Dk))
+                for o in search(states[i][0], np.array(start).T):
+                    if all(abs(o[0] - q[0]) > 1e-5 or abs(o[1] - q[1]) > 1e-4 for q in found[i]):
+                        found[i].append(o); how[i].append("carried"); new += 1
+                        print(f"{states[i][1]} D {states[i][0].n + 2:g} carried: ({o[0]:.5f} {o[2]:.4f} {o[3]:+.3f})", flush=True)
+        if not new:
+            break
+    with open(os.path.join(HERE, "light_rays_higher_rings.csv")) as h:
+        before = [v for v in csv.DictReader(h) if v["x"] and v["solution"] == KW["solution"]]
+    rows = []
+    for (bg, name, f), got, hw in zip(states, found, how):
+        for o, w in sorted(zip(got, hw)):
+            was = any(abs(float(v["D"]) - bg.n - 2) < 1e-5 and abs(float(v["x"]) - o[0]) < 2e-5 and abs(float(v["y"]) - o[1]) < 2e-4 for v in before)
+            fine = search(bg, np.array([[o[0]], [o[1]]]), 400, 8)
+            diff = (abs(fine[0][2] - o[2]), abs(fine[0][3] - o[3]) / max(1, abs(o[3]))) if fine else (np.nan, np.nan)
+            rows.append(dict(solution=KW["solution"], state=name, D=f"{bg.n + 2:.6f}", x=f"{o[0]:.9g}", y=f"{o[1]:.9g}", turns=f"{o[2]:.9g}", trace=f"{o[3]:.9g}", det=f"{o[4]:.9g}",
+                             kind="stable" if abs(o[3]) < 2 else "unstable", found_by=w, in_first_search="yes" if was else "no", turns_at_400_steps=f"{diff[0]:.1e}", trace_at_400_steps=f"{diff[1]:.1e}"))
+    new_file = not os.path.exists(KW["csv"])
+    with open(KW["csv"], "a", newline="") as h:
+        w = csv.DictWriter(h, list(rows[0]), lineterminator="\n")
+        if new_file:
+            w.writeheader()
+        w.writerows(rows)
+
+
 class Shifted:
     """control: the background a quarter echo late for the third quarter of the path"""
     def __init__(s, bg):
@@ -835,4 +925,4 @@ def cmd_low():
 
 if __name__ == "__main__":
     {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "complex": cmd_complex, "bridge": cmd_bridge, "low": cmd_low,
-     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "check": cmd_check}[ARGS[0]]()
+     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "check": cmd_check, "pairs": cmd_pairs}[ARGS[0]]()
