@@ -140,21 +140,9 @@ def lagrange_weights(Ds, D):
     return w
 
 
-class Family:
-    """the half-echo map P(z; D) at D beyond the states, by the polynomial in D through P(z; D_i) - z at the given states (all at or below the end of the pair): one RK4 of the state's
-    background per state and call, so no ray above the end enters.  states: list of .npz paths"""
-    def __init__(s, files, N=1600):
-        R, L = RE(); s.L, s.N, s.b, s.Ds = L, N, [], []
-        for f in sorted(files):
-            b, _ = R.state_for(L, f); s.b.append(b); s.Ds.append(b.n + 2)
-        o = np.argsort(s.Ds); s.b = [s.b[i] for i in o]; s.Ds = np.array(s.Ds)[o]
-
-    def exact(s, z, i):
-        """P at the i-th state's own D"""
-        b = s.b[i]; zz = np.array(z, float).reshape(2, -1)
-        zT, Phi, ang, alive, _, tl = s.L.rk4(b, 0.0, b.Delta / 2, zz, s.N, xlim=(b.XLO, 1.0))
-        return zT, Phi, alive
-
+class FamilyBase:
+    """the half-echo map P(z; D) at D beyond the states, by the polynomial in D through P(z; D_i) - z at states (all at or below the end of the pair).  A subclass gives Ds (the D of the
+    states) and exact(z, i): P, its Jacobian and the alive flags at the i-th state's own D"""
     def F(s, z, D, deg=None, last=None):
         """P(z; D) - z for columns z (2, B) at D (B values, or one) extrapolated from the last `last` states: for each column the polynomial in D of degree `deg` (default last - 1, an
         interpolation) through P(z; D_i) - z.  One RK4 of the state's background per state and call, so no ray above the end enters.  A column whose ray leaves in any state is nan"""
@@ -183,6 +171,21 @@ class Family:
                 zn[:, ok] = z[:, ok] + s.F(z[:, ok], Dv[ok], **kw)
             z = zn; X.append(z[0].copy()); Y.append(z[1].copy())
         return np.array(X), np.array(Y)
+
+
+class Family(FamilyBase):
+    """the states are .npz files of light_rays_higher.py: one RK4 of the state's background per state and call, so no ray above the end enters"""
+    def __init__(s, files, N=1600):
+        R, L = RE(); s.L, s.N, s.b, s.Ds = L, N, [], []
+        for f in sorted(files):
+            b, _ = R.state_for(L, f); s.b.append(b); s.Ds.append(b.n + 2)
+        o = np.argsort(s.Ds); s.b = [s.b[i] for i in o]; s.Ds = np.array(s.Ds)[o]
+
+    def exact(s, z, i):
+        """P, its Jacobian (2, 2, B) and the alive flags at the i-th state's own D"""
+        b = s.b[i]; zz = np.array(z, float).reshape(2, -1)
+        zT, Phi, ang, alive, _, tl = s.L.rk4(b, 0.0, b.Delta / 2, zz, s.N, xlim=(b.XLO, 1.0))
+        return zT, Phi, alive
 
 
 def count(xs, delta):
@@ -242,12 +245,113 @@ def below_files(root=SAMP1, dmax=D0 + 1e-9):
     return out
 
 
-def first_step_table(fam, cur, Dend, Ds, K=None):
-    """at the ring z0 of D_0: the first step P(z0; D) - z0 to first order in D - D_0, (I - J) z*'(D_0) (D - D_0), with J the ring's Jacobian (RK4 variational matrix) and z*' the slope of the
-    stable ring from its curve, against the extrapolated exact step; and the first step of the rays above the end where it is known.  Rows: (D, first order x, y, extrapolated x, y)"""
-    zT, Phi, alive = fam.exact(np.array(Z0).reshape(2, 1), len(fam.b) - 1); J = Phi[:, :, 0]; zp = ring_slope(cur, Dend, fam.Ds[-1])
-    dPdD = (np.eye(2) - J) @ zp
+def ring_jacobian_step(fam, cur, Dend, z0, i=-1):
+    """at the ring z0 of the i-th state (D_i): its Jacobian J (the variational matrix of one half echo), the slope z*' of the stable ring from the curves, and
+    dP/dD = (I - J) z*' (from P(z*(D); D) = z*(D)): the first step of a ray of the ring at D is dP/dD (D - D_i) to first order in D - D_i"""
+    i = i % len(fam.b); zT, Phi, alive = fam.exact(np.array(z0, float).reshape(2, 1), i); J = Phi[:, :, 0]; zp = ring_slope(cur, Dend, fam.Ds[i])
+    return J, zp, (np.eye(2) - J) @ zp
+
+
+def merger_frame(J, zc):
+    """the Jordan frame of the Jacobian J = I + N at the merger (tr J = 2, N nilpotent), x kept as the position: e = (1, (J22 - 1) / J12) spans the null space of N, and
+    V = J12 (y - y_c) - (J22 - 1) (x - x_c) is the coordinate that N moves along e: N (x, y) = V e.  Returns (e, the row (v_x, v_y) of V, the trace, det)"""
+    J12, J22 = J[0, 1], J[1, 1]
+    return np.array([1.0, (J22 - 1) / J12]), np.array([-(J22 - 1), J12]), float(np.trace(J)), float(np.linalg.det(J))
+
+
+# -------------------------------------------------------------------------------------------------------------- a planted map
+class HiddenMap:
+    """a planted area-preserving map with known rings, traces and cubic term, in coordinates that are not the Jordan ones.  Hidden: V' = V + f(X; D), X' = X + V', with
+    f = a eps + b X^2 + c3 X^3 + d eps X, eps = D - D_end.  Seen: x = X + xc + mu V, y = V.  A ray at a ring of D_0 starts at rest there and its first step at D is (1 + mu) f in x"""
+    def __init__(s, Dend=3.4625, a=2.8, b=46.0, c3=190.0, d=1.5, xc=0.37, mu=-2.0 / 3.0):
+        s.Dend, s.a, s.b, s.c3, s.d, s.xc, s.mu = Dend, a, b, c3, d, xc, mu
+
+    def f(s, X, D):
+        e = D - s.Dend; return s.a * e + s.b * X * X + s.c3 * X ** 3 + s.d * e * X
+
+    def P(s, z, D):
+        z = np.asarray(z, float).reshape(2, -1); X = z[0] - s.xc - s.mu * z[1]; V = z[1] + s.f(X, D); X = X + V
+        return np.stack([X + s.xc + s.mu * V, V])
+
+    def jac(s, z, D, h=1e-6):
+        z = np.asarray(z, float).reshape(2, -1); J = np.zeros((2, 2, z.shape[1]))
+        for j in range(2):
+            dz = np.zeros_like(z); dz[j] = h; J[:, j] = (s.P(z + dz, D) - s.P(z - dz, D)) / (2 * h)
+        return J
+
+    def rings(s, D):
+        """(x_s, y_s, x_u, y_u, tr_s, tr_u): the two fixed points near the merger, V = 0 and f = 0"""
+        e = D - s.Dend; r = np.roots([s.c3, s.b, s.d * e, s.a * e]); r = np.sort(r[np.abs(r.imag) < 1e-12].real); r = r[np.argsort(np.abs(r))][:2]; r = np.sort(r)
+        tr = [2 + s.b * 2 * X + 3 * s.c3 * X * X + s.d * e for X in r]; return (r[0] + s.xc, 0.0, r[1] + s.xc, 0.0, tr[0], tr[1])
+
+
+class PlantedFamily(FamilyBase):
+    def __init__(s, hm, Ds):
+        s.hm, s.Ds, s.b = hm, np.array(Ds, float), [None] * len(Ds)
+
+    def exact(s, z, i):
+        zz = np.asarray(z, float).reshape(2, -1); return s.hm.P(zz, s.Ds[i]), s.hm.jac(zz, s.Ds[i]), np.ones(zz.shape[1], bool)
+
+
+
+
+# -------------------------------------------------------------------------------------------------------------- the chain from the rings
+def chain(fam, pairs, z0, mutate=None, deg=2):
+    """everything the normal-form models take from the states below the end: D_end by the rule, the cubic f(x; D) through both rings and both traces, and the first step of a ray of the ring
+    z0 of the last state, to first order in D - D_0.  Returns a dict; mutate = 'cubic' flips the cubic coefficient, 'start' is used by `models`"""
+    Dend = joint_dend(pairs); cur = ring_curves(pairs, Dend); at, cs = cubic_family(pairs, z0[0], Dend, deg)
+    if mutate == "cubic":
+        cs[3] = -np.asarray(cs[3])
+    J, zp, dPdD = ring_jacobian_step(fam, cur, Dend, z0)
+    return dict(Dend=Dend, cur=cur, f=at, cs=cs, J=J, zp=zp, dPdD=dPdD, D0=float(fam.Ds[-1]), x0=float(z0[0]))
+
+
+def model_counts(ch, D, delta, mutate=None, d1=None):
+    """half echoes to |x - x_0| >= delta of the leapfrog x'' = f(x; D) with the cubic f of the chain and the first step d1 (default: first order from the rings; mutate = 'start' uses the old
+    start d1 = f(x_0), V = 0 before the first push)"""
+    f = ch["f"](D); x0 = ch["x0"]
+    if d1 is None:
+        d1 = ch["dPdD"][0] * (D - ch["D0"])
+    if mutate == "start":
+        d1 = f(x0)
+    return count(leapfrog(f, x0, d1), delta)
+
+
+def cmd_planted():
+    """ring_stay.py planted [--mutate=start|cubic]: a hidden area-preserving map with a known cubic term (HiddenMap: V' = V + f(X), X' = X + V', seen as x = X + xc + mu V), rings below
+    its end, a ray of the last ring followed above it.  The chain of this module sees only the rings, the traces and the map at the last ring.  Checks: D_end of the rule, the cubic coefficient
+    of f, the first step to first order, the extrapolated exact map (the count to 1e-6), f of the chain against the planted f.  --mutate=start (the old V = 0 start) fails
+    the first step, --mutate=cubic (the sign of the cubic term) fails the cubic coefficient and f.  The leapfrog count in the seen x is printed, not scored: the seen x carries mu V
+    and the leapfrog of x alone misses it by 4 to 17 % here (the planted map has no other defect), which is the leapfrog's miss on the real rays"""
+    hm = HiddenMap(); Dend = hm.Dend; Ds = Dend - np.array([0.040, 0.030, 0.022, 0.016, 0.011, 0.007, 0.0045, 0.0030, 0.0020])
+    P = np.array([(D, *hm.rings(D)[:2], *hm.rings(D)[2:4], *hm.rings(D)[4:]) for D in Ds]); fam = PlantedFamily(hm, Ds)
+    z0 = np.array([P[-1, 1], 0.0]); delta = 0.1; ch = chain(fam, P, z0, mutate=MUT)
+    check("D_end of the rule", abs(ch["Dend"] - Dend) < 3e-5, f"{ch['Dend']:.7f} against the planted {Dend:.7f}")
+    c3 = ch["cs"][3]; c3fit = float(np.polyval(c3, 0.0)); check("cubic coefficient of f at D_end (relative 1 %)", abs(c3fit / hm.c3 - 1) < 0.01, f"{c3fit:.2f} against {hm.c3:.2f}")
     rows = []
-    for D in Ds:
-        f = fam.F(np.array(Z0).reshape(2, 1), D, last=5, deg=3)[:, 0]; rows.append((D, *(dPdD * (D - fam.Ds[-1])), *f))
-    return J, zp, dPdD, rows
+    for e in (0.0001, 0.0005, 0.002, 0.006):
+        D = Dend + e; z = z0.reshape(2, 1); xs_ = [z0[0]]
+        for _ in range(60):
+            z = hm.P(z, D); xs_.append(float(z[0, 0]))
+            if abs(xs_[-1] - xs_[0]) > 0.5:
+                break
+        true = count(xs_, delta); true1 = xs_[1] - xs_[0]
+        first = ch["dPdD"][0] * (D - ch["D0"]); cm = model_counts(ch, D, delta, mutate=MUT)
+        xo, _ = fam.orbits(z0, D, len(xs_) - 1, last=5, deg=3); cp = count(xo[:, 0], delta)
+        d1 = ch["dPdD"][0] * (D - ch["D0"]) if MUT != "start" else ch["f"](D)(z0[0])
+        rows.append((e, true, cp, cm))
+        print(f"  D - D_end {e:.4f}: planted {true:.4f}  extrapolated map {cp:.4f}  leapfrog {cm:.4f}   first step planted {true1:.6f} chain {d1:.6f}")
+        check(f"first step within 5 % of the planted one at D - D_end {e}", abs(d1 / true1 - 1) < 0.05, f"{d1:.6f} against {true1:.6f}")
+        check(f"extrapolated map count to 1e-6 at D - D_end {e}", abs(cp - true) < 1e-6, f"{cp:.6f} against {true:.6f}")
+        fq = ch["f"](D)
+        for q in (0.02, 0.05):
+            check(f"f of the chain within 2 % of the planted f at q = {q}, D - D_end {e}", abs(fq(z0[0] + q) / hm.f(z0[0] + q - hm.xc, D) - 1) < 0.02,
+                  f"{fq(z0[0] + q):.5f} against {hm.f(z0[0] + q - hm.xc, D):.5f}")
+    finish()
+
+
+if __name__ == "__main__":
+    cmds = {"planted": cmd_planted}
+    if not ARGS or ARGS[0] not in cmds:
+        sys.exit(__doc__)
+    cmds[ARGS[0]]()
