@@ -279,7 +279,8 @@ def cmd_collapse():
             tag = os.path.basename(f)[7:-6]
             fam, D, N = re.match(r"(\w+?)_([\d.]+)_N(\d+)", tag).groups()
             D, N = float(D), int(N)
-            ph = float(open(os.path.join(d, "logs", f"bracket_{tag}.txt")).read().split()[1])
+            pl0, ph = (float(v) for v in open(os.path.join(d, "logs", f"bracket_{tag}.txt")).read().split())
+            width = (ph - pl0) / ph
             for r in read_jsonl(f):
                 if "--nr" not in r["extra"]:
                     continue
@@ -288,32 +289,42 @@ def cmd_collapse():
                 g = read_groups(d, tag, fam, r["p"])
                 fl = late_split(g, float(KW.get("efold", 2.0))) if g is not None else (float("nan"),) * 4
                 arows.append([fam, f"{D:g}", N, k, f"{1 - p / ph:.3e}", r["p"], r["verdict"], f"{r['u']:.4f}", f"{r.get('maxang', float('nan')) / np.pi:.4f}",
-                              r.get("groups", ""), f"{0.25 * (r.get('groups', 1) - 1) / delta(D):.2f}", r.get("alive", ""),
+                              r.get("groups", ""), f"{0.25 * (r.get('groups', 1) - 1) / delta(D):.2f}", r.get("alive", ""), f"{width:.2e}", int(k <= -np.log10(width) - 0.5),
                               f"{fl[0]:.4f}", f"{fl[1]:.4f}", fl[2], f"{fl[3]:.2f}", *r.get("hist", [])])
             pl, ps = (float(v) for v in open(os.path.join(d, "logs", f"bracket_{tag}.txt")).read().split())
             ring = [r for r in read_jsonl(os.path.join(d, "logs", f"pring_{tag}.jsonl"))] if os.path.exists(os.path.join(d, "logs", f"pring_{tag}.jsonl")) else []
             ring = [r for r in ring if "--stopm" in r["extra"]]
             lo = max((float(r["p"]) for r in ring if r["mring"] < 1), default=float("nan"))
             hi = min((float(r["p"]) for r in ring if r["mring"] >= 1), default=float("nan"))
-            crows.append([fam, f"{D:g}", N, f"{pl:.15g}", f"{ps:.15g}", f"{lo:.10g}", f"{hi:.10g}", f"{1 - hi / ps:.5f}", f"{1 - lo / ps:.5f}"])
+            rr = min((r for r in ring if r["mring"] >= 1), key=lambda r: float(r["p"]), default=None)
+            gk = [read_groups(d, tag, fam, r["p"]) for r in read_jsonl(f) if "--nr" in r["extra"]]
+            gk = [x for x in gk if x is not None]
+            u_r, r_r, lnr = (float(rr["uring"]), float(rr["rring"]), float("nan")) if rr else (float("nan"),) * 3
+            if rr and gk:
+                u0, s0 = gk[-1][1], gk[-1][2]
+                s_r = float(np.exp(np.interp(u_r, u0, np.log(s0)))) if u0[0] <= u_r else float("nan")
+                lnr = float(np.log(s0[0] / s_r)) if s_r == s_r else float("nan")
+            crows.append([fam, f"{D:g}", N, f"{pl:.15g}", f"{ps:.15g}", f"{lo:.10g}", f"{hi:.10g}", f"{1 - hi / ps:.5f}", f"{1 - lo / ps:.5f}",
+                          f"{u_r:.4f}", f"{r_r:.4f}", f"{lnr:.2f}", f"{lnr / delta(D):.2f}"])
     arows.sort(key=lambda r: (r[0], float(r[1]), r[2], r[3]))
     crows.sort(key=lambda r: (r[0], float(r[1]), r[2]))
     for r in arows:
-        print(*r[:16], sep=" ")
+        print(*r[:18], sep=" ")
     for r in crows:
         print("case", *r)
     if "out" in KW:
         with open(KW["out"], "w", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             w.writerow(["family", "D", "N", "k", "one_minus_p_over_pstar", "p", "verdict", "u_end", "max_angle_over_pi", "spawn_groups", "echoes_shown",
-                        "alive_at_end", "first_swing_max_over_pi", "echo_regime_max_over_pi", "echo_regime_max_group", "echo_regime_max_ln_s0_ratio"]
+                        "alive_at_end", "p_star_rel_width", "k_within_p_star", "first_swing_max_over_pi", "echo_regime_max_over_pi", "echo_regime_max_group", "echo_regime_max_ln_s0_ratio"]
                        + [f"rays_ge_{m}pi" for m in (1, 2, 3, 4, 6, 8)])
             w.writerows(arows)
     if "cases" in KW:
         with open(KW["cases"], "w", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             w.writerow(["family", "D", "N", "pstar_dispersed_end", "pstar_black_hole_end", "pring_no_ring_end", "pring_ring_end", "one_minus_pring_over_pstar_hi",
-                        "one_minus_pring_over_pstar_lo"])
+                        "one_minus_pring_over_pstar_lo", "u_ring", "r_ring",
+                        "ln_s_fall_before_ring", "echoes_before_ring"])
             w.writerows(crows)
     return False
 
