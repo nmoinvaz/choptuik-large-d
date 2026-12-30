@@ -403,6 +403,303 @@ class Source:
         return s.hi(x)
 
 
+# ---------------------------------------------------------------------------------------------------------- order 2 sources
+def ring2(N, rho):
+    """the amplitudes (e1, e2) on an N x N torus of radius rho, flattened with e1 slow"""
+    e = rho * np.exp(2j * np.pi * np.arange(N) / N)
+    return np.repeat(e, N), np.tile(e, N)
+
+
+def cauchy2(vals, N, a, b, rho):
+    """the coefficient of e1^a e2^b from vals (N * N, ...) on ring2"""
+    v = vals.reshape((N, N) + vals.shape[1:])
+    return np.einsum("i,j,ij...->...", np.exp(-2j * np.pi * a * np.arange(N) / N), np.exp(-2j * np.pi * b * np.arange(N) / N),
+                     v) / N ** 2 / rho ** (a + b)
+
+
+def conj_slots(F):
+    """the slots of the conjugate field of a mode with slots F: conj(F) for real x"""
+    return {f: s.conj() for f, s in F.items()}
+
+
+def order_two(bgd, x, F1, F2, th, Ys, P, q, ls, N=4, rho=0.02, orders=((2, 0), (1, 1))):
+    """{(a, b): {l: {name: (Nt,)}}} the coefficients of e1^a e2^b of the nonlinear residual of e1 F1 + e2 F2 at x;
+    F1, F2 = {field: {l: (6, Nt)}}"""
+    e1, e2 = ring2(N, rho)
+    pr = residual_of(bgd, x, [(e1, F1), (e2, F2)], th, Ys, P, q, ls)
+    return {ab: {l: {n: cauchy2(v, N, ab[0], ab[1], rho) for n, v in pr[l].items()} for l in ls} for ab in orders}
+
+
+def by_l(F, l):
+    return {f: {l: s} for f, s in F.items()}
+
+
+def hs_slots(h, nu, x, hx, hxx, om, Nt):
+    """slots of the field with values h(tau_j) (Nt,), x derivatives hx, hxx, factor e^(nu tau): {H0: (6, Nt)}"""
+    m = np.fft.fftfreq(Nt, 1.0 / Nt)
+    c = lambda a: np.fft.fft(a) / Nt
+    s = st.slots(c(h), c(hx), c(hxx), nu + 1j * om * m, x)
+    return np.fft.ifft(s, axis=-1) * Nt
+
+
+def linear_h0(bgd, x, l, th, Ys, P, q, E=6, rho=1e-2):
+    """{name: {("H0", slot): (Nt,)}} the derivative of the projected residual with respect to each slot of H0, by a Cauchy sum
+    (st.linear_slots steps along the imaginary axis, which fails for complex x)"""
+    Nt = len(bgd["al_00"])
+    ring = rho * np.exp(2j * np.pi * np.arange(E) / E)
+    parts = {f: {l: np.zeros((6 * E, 6, Nt), complex)} for f in st.FIELDS5}
+    for s in range(6):
+        parts["H0"][l][s * E + np.arange(E), s] = ring[:, None]
+    out = st.residual_projected(bgd, x, parts, th, Ys, P, q, [l])[l]
+    return {n: {("H0", s): st.cauchy(A.reshape(6, E, Nt)[s], 1, rho, axis=0) for s in range(6)} for n, A in out.items()}
+
+
+def row_sources(p, l, nu, x, S, bgd, lin, tkgk, hs=None):
+    """the stacked row sources (E1, E2, C: harmonics mE; W: mO) for the order coefficient S = {name: (Nt,)} at x.
+    For l >= 2 hs = (h, hx, hxx) are the tau_j values of H0 - H2 - (q - 1) K and its x derivatives (-2 S_tl): its effect on
+    the rows is added.  lin = linear_slots(tie=False, fields=(H0,)) of the same x"""
+    Nt = p.bg.Nt
+    R = {n: np.array(S[n], complex) for n in ("tt", "tr", "rr", "W", "trace", "tth", "rth")}
+    if hs is not None:
+        sl = hs_slots(hs[0], nu, x, hs[1], hs[2], p.om, Nt)
+        for n in R:
+            R[n] = R[n] + sum(lin[n][("H0", s)] * sl[s] for s in range(6) if ("H0", s) in lin[n])
+    al, a = bgd["al_00"], bgd["a_00"]
+    G = R["tt"] + al ** 2 / 2 * (-R["tt"] / al ** 2 + R["rr"] / a ** 2 + R["trace"] / x ** 2)
+    tk, gk = tkgk
+    C = tk * G - gk * R["tr"]
+    h = lambda v, m: (np.fft.fft(v) / Nt)[m % Nt]
+    return np.concatenate([h(R["tth"], p.mE), h(R["rth"], p.mE), h(C, p.mE), h(R["W"], p.mO)])
+
+
+def mode_cone_coef(m):
+    """the Taylor coefficients in u = 1 - x of the mode at the cone, (dim,) each"""
+    return [Y @ m.w0 for Y in m.fixed["s"]["series"]]
+
+
+def series_at(c, u):
+    """y, y_x, y_xx at x = 1 - u from the coefficients c"""
+    k = np.arange(len(c))
+    pw = lambda e: np.where(k >= e, u ** np.maximum(k - e, 0), 0)
+    C = np.array(c)
+    y = pw(0) @ C
+    yu = (k * pw(1)) @ C
+    yuu = (k * (k - 1) * pw(2)) @ C
+    return y, -yu, yuu
+
+
+class Orders:
+    """the order 2 coefficients of the nonlinear residual of e1 f1 + e2 conj(f1) on the nodes of the mode m and the cone circle:
+    self.S[(a, b)][l][name] is (n, Nt) over the nodes xs, self.C[...] is (ncirc, Nt) over p.circle; self.lin[l] the linear H0
+    slots, self.tk[l] the K_xx coefficients (G, T)"""
+
+    def __init__(s, m, ls=(0, 2, 4), N=4, rho=0.02, nth=8, procs=1):
+        s.m, s.ls, s.N, s.rho = m, list(ls), N, rho
+        p = m.p
+        s.q = p.q
+        s.th, s.wt, s.Ys, s.P = st.projectors(p.q, nth, s.ls)
+        s.cc = mode_cone_coef(m)
+        pts = [("n", i) for i in range(len(m.xs))] + [("c", j) for j in range(len(p.circle))]
+        global _JOB
+        _JOB = s
+        if procs > 1:
+            import multiprocessing as mp
+            with mp.get_context("fork").Pool(procs) as pool:
+                res = pool.map(_orders_job, pts, chunksize=8)
+        else:
+            res = [_orders_job(t) for t in pts]
+        n = len(m.xs)
+        s.res = dict(zip(pts, res))
+
+    def static(s, p, l, procs=6):
+        """per node and circle point: the background dict, the linear H0 slots (l >= 2) and (K_xx of T, K_xx of G) for the
+        Problem p of angular number l"""
+        key = ("static", l)
+        if key not in s.__dict__:
+            global _JOB, _JOBP
+            _JOB, _JOBP = s, (p, l)
+            pts = [("n", i) for i in range(len(s.m.xs))] + [("c", j) for j in range(len(p.circle))]
+            if procs > 1:
+                import multiprocessing as mp
+                with mp.get_context("fork").Pool(procs) as pool:
+                    res = pool.map(_static_job, pts, chunksize=8)
+            else:
+                res = [_static_job(t) for t in pts]
+            s.__dict__[key] = dict(zip(pts, res))
+        return s.__dict__[key]
+
+    def stack_cache(s, ab, l):
+        if not hasattr(s, "_stack"):
+            s._stack = {}
+        if (ab, l) not in s._stack:
+            s._stack[(ab, l)] = stack_rows(s, l, ab)[0]
+        return s._stack[(ab, l)]
+
+    def field_at(s, kind, i):
+        m, p = s.m, s.m.p
+        if kind == "n":
+            x = float(m.xs[i])
+            y, yx, yxx = m.derivs(i)
+        else:
+            x = complex(1 - p.circle[i])
+            y, yx, yxx = series_at(s.cc, p.circle[i])
+        return x, mode_slots(p, m.lam, x, y, yx, yxx)
+
+
+def _orders_job(t):
+    s = _JOB
+    kind, i = t
+    p = s.m.p
+    x, F = s.field_at(kind, i)
+    if kind == "n":
+        F2 = conj_slots(F)
+    else:
+        x2, F2 = s.field_at("c", (-i) % len(p.circle))
+        F2 = conj_slots(F2)
+    _, _, bgd = st.background_dict(p.bg, x)
+    f1 = {f: {l: sl for l in s.ls} for f, sl in F.items()}
+    f2 = {f: {l: sl for l in s.ls} for f, sl in F2.items()}
+    return order_two_l(bgd, x, F, F2, s)
+
+
+def _static_job(t):
+    s = _JOB
+    p, l = _JOBP
+    kind, i = t
+    x = float(s.m.xs[i]) if kind == "n" else complex(1 - p.circle[i])
+    v, vx, bgd = st.background_dict(p.bg, x)
+    lin = linear_h0(bgd, x, l, s.th, s.Ys, s.P, p.q) if l >= 2 else None
+    sm_ = p.samples(("G", "T"), x, v, vx)
+    return bgd, lin, (sm_["T"][("K", (0, 2))], sm_["G"][("K", (0, 2))])
+
+
+def order_two_l(bgd, x, F, F2, s):
+    """as order_two but the mode lives at l = 2 only"""
+    f1 = {f: {2: sl} for f, sl in F.items()}
+    f2 = {f: {2: sl} for f, sl in F2.items()}
+    return order_two(bgd, x, f1, f2, s.th, s.Ys, s.P, s.q, s.ls, s.N, s.rho)
+
+
+def taylor_derivs(vals, circle, rho, kmax):
+    """f, f_u, f_uu at the circle points from samples vals (ncirc, ...) of an analytic function: Taylor coefficients by FFT"""
+    nc = len(circle)
+    K = np.fft.fft(vals, axis=0)[:kmax + 1] / nc / (rho ** np.arange(kmax + 1)).reshape((-1,) + (1,) * (vals.ndim - 1))
+    k = np.arange(kmax + 1)
+    out = []
+    for e in range(3):
+        coef = np.array([np.prod(k[kk] - np.arange(e)) if kk >= e else 0.0 for kk in k])
+        pw = np.where(k[None, :] >= e, circle[:, None] ** np.maximum(k[None, :] - e, 0), 0)
+        out.append(np.tensordot(pw * coef[None, :], K, axes=(1, 0)))
+    return out
+
+
+def stack_rows(o, l, ab):
+    """S[name] over the nodes (n, Nt) and the circle (ncirc, Nt) of the order ab at l"""
+    n = len(o.m.xs)
+    keys = list(o.res[("n", 0)][ab][l])
+    nodes = {k: np.array([o.res[("n", i)][ab][l][k] for i in range(n)]) for k in keys}
+    circ = {k: np.array([o.res[("c", j)][ab][l][k] for j in range(len(o.m.p.circle))]) for k in keys}
+    return nodes, circ
+
+
+def source_b(o, p, l, ab, nu, mutate=None):
+    """b(x) of the sourced first order system of Problem p (angular number l) for the order ab with e^(nu tau): the
+    Source on the nodes and b at the cone circle"""
+    m = o.m
+    xs = m.xs
+    nodes, circ = stack_rows(o, l, ab)
+    n, nc = len(xs), len(p.circle)
+    Nt = p.bg.Nt
+    th, wt, Ys, P = o.th, o.wt, o.Ys, o.P
+    hs = [None] * n
+    hc = [None] * nc
+    if l >= 2:
+        hv = -2 * nodes["tl"]
+        hx = derivative(xs, hv, 1)
+        hxx = derivative(xs, hv, 2)
+        hs = list(zip(hv, hx, hxx))
+        hcv = -2 * circ["tl"]
+        h0, h1, h2 = taylor_derivs(hcv, p.circle, p.rho, min(nc // 2, p.ku + 1))
+        hc = list(zip(hcv, -h1, h2))
+        if mutate == "notie":
+            hs = [None] * n
+            hc = [None] * nc
+    rows, rowc = [], []
+    stat = o.static(p, l)
+    for kind, xlist, S, H, out in (("n", [float(x) for x in xs], nodes, hs, rows),
+                                   ("c", [complex(1 - u) for u in p.circle], circ, hc, rowc)):
+        for i, x in enumerate(xlist):
+            bgd, lin, tkgk = stat[(kind, i)]
+            Si = {k_: S[k_][i] for k_ in S}
+            out.append(row_sources(p, l, nu, x, Si, bgd, lin, tkgk, H[i]))
+    bn = np.array([matrix_b(p, float(x), nu, s)[1] for x, s in zip(xs, rows)])
+    bc = np.array([matrix_b(p, complex(1 - u), nu, s)[1] for u, s in zip(p.circle, rowc)])
+    return Source(p, xs, bn), bc, bn, hs
+
+
+def sourced(o, p, l, ab, nu, fixed=None, mutate=None):
+    src, bc, bn, hs = source_b(o, p, l, ab, nu, mutate)
+    ab_ = lambda x: (p.matrix(x, nu), src(x))
+    sol = Solved(p, nu, {} if fixed is None else fixed, ab_, ab_, bc)
+    assert len(sol.xs) == len(o.m.xs) and np.allclose(sol.xs, o.m.xs)
+    sol.bn, sol.hs, sol.l, sol.ab = bn, hs, l, ab
+    return sol
+
+
+def sourced_derivs(sol, i, width=9):
+    """y, y_x, y_xx at node i of a sourced solution"""
+    p = sol.p
+    n = len(sol.xs)
+    lo = min(max(i - width // 2, 0), n - width)
+    idx = np.arange(lo, lo + width)
+    yx = np.array([p.matrix(float(sol.xs[k]), sol.nu) @ sol.y[k] + sol.bn[k] for k in idx])
+    w = fd_weights(sol.xs[idx], sol.xs[i], 1)
+    return sol.y[i], yx[i - lo], w @ yx
+
+
+def second_slots(sol, i):
+    """{field: (6, Nt)} of the second order field of the solution sol at node i (H0 with the tie and the traceless source)"""
+    p, nu = sol.p, sol.nu
+    x = float(sol.xs[i])
+    y, yx, yxx = sourced_derivs(sol, i)
+    F = mode_slots(p, nu, x, y, yx, yxx)
+    if sol.hs[i] is not None:
+        h, hx, hxx = sol.hs[i]
+        F["H0"] = F["H0"] + hs_slots(h, nu, x, hx, hxx, p.om, p.bg.Nt)
+    return F
+
+
+def check_order2(o, g, xs, N=4, rho=0.02):
+    """the orders e1^2, e1 e2, e2^2 of the residual of e1 f1 + e2 conj(f1) + e1^2 g20 + e1 e2 g11 + e2^2 conj(g20)-part at the
+    nodes nearest xs, for the angular numbers in g = {(a, b): {l: Solved}} ((0, 2) is the conjugate of (2, 0)); the max over
+    the rows of the residual against the max over the rows of the source alone: {(x, (a, b), l): (residual, source)}"""
+    m = o.m
+    p = m.p
+    e1, e2 = ring2(N, rho)
+    out = {}
+    for x in xs:
+        i = int(np.argmin(np.abs(m.xs - x)))
+        xx = float(m.xs[i])
+        y, yx, yxx = m.derivs(i)
+        F1 = mode_slots(p, m.lam, xx, y, yx, yxx)
+        sets = [(e1, {f: {2: s} for f, s in F1.items()}), (e2, {f: {2: s} for f, s in conj_slots(F1).items()})]
+        for (a, b), coef in (((2, 0), e1 * e1), ((1, 1), e1 * e2), ((0, 2), e2 * e2)):
+            src_ab = (2, 0) if (a, b) == (0, 2) else (a, b)
+            for l, sol in g.get(src_ab, {}).items():
+                G = second_slots(sol, i)
+                if (a, b) == (0, 2):
+                    G = conj_slots(G)
+                sets.append((coef, {f: {l: s} for f, s in G.items()}))
+        _, _, bgd = st.background_dict(p.bg, xx)
+        pr = residual_of(bgd, xx, sets, o.th, o.Ys, o.P, p.q, o.ls)
+        for ab in ((2, 0), (1, 1)):
+            for l in g.get(ab, {}):
+                r = max(float(np.abs(cauchy2(v, N, ab[0], ab[1], rho)).max()) for v in pr[l].values())
+                s = max(float(np.abs(v[i]).max()) for v in o.stack_cache(ab, l).values())
+                out[(float(xx), ab, l)] = (r, s)
+    return out
+
+
 def plumbing(bg, l=2, J=6, mutate=None, x=0.45, nu=-0.03 + 0.4j, **kw):
     """matrix_b without sources is Problem.matrix; with a random source s and random y the rows of the stored blocks vanish
     on y and y' = A y + b.  Returns the two relative discrepancies"""
