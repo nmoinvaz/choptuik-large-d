@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 832 result · 120 negative · 131 correction · 8 retraction · 70 superseded
+71 discovery · 833 result · 120 negative · 132 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1316"></a>F1316 | 2026-12-30 | An outside calculation agrees with our first solution: E. A. Goncalves (Zenodo 25582424, 23 December 2026) solved the period and the exponent at 28 dimensions from 3.5 to 12 with another program. All 16 periods and 14 exponents we share agree to the nine decimals printed, within 5e-10 and 9e-9. At D 3.5 both have the exponent 0.322385583, against 0.349 from evolutions of 2005. | measured | gamma | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1313"></a>F1313 | 2026-12-30 | Echoing solution 125 at infinite D is solved: period 0.369000341138. Eight more harmonics move it by 5.2e-8 and 20 more powers by 4.7e-29. The phase of the center gives the number 125.004. The forecast stored before the solve, 0.369055, is 0.015% high. It took 11.7 hours and 8.4 GB. With 1 to 50, every fifth to 100, and 110 that makes 62 echoing solutions at infinite D. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1312"></a>F1312 | 2026-12-30 | Published collapses at D 4 in which large 2-lobed distortions do not die fit one cubic term in the size, with a threshold size near 0.045. The support is weak: one curve of one paper fixes the term, its period is 20% off, and another paper's family of the same size does not grow. | conjecture | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1311"></a>F1311 | 2026-12-30 | The slow fading of the 2-lobed disturbance at D 4 is the nearness of its sign change at D 3.973. A second program, which matches regular solutions from the center and the light cone, repeats the rates at D 3.85 to 5 within 2e-5 (-0.017385 + 0.537400i at D 4). It says nothing at D 19 and above, where it returns its start. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
@@ -1046,6 +1047,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1317"></a>F1317 | 2026-12-30 | On the light cone of the first solution sqrt(D - 3) times the metric function omega_1 is not steady toward D = 3, as the low-D paper had said. During an echo it stays above 0.17 at 30 dimensions from D - 3 = 3.5e-3 to 6.9e-6, but its largest value rises from 0.30 to 0.62. So omega_1 grows at least like (D - 3)^(-1/2), and that is enough for the paper's argument. | correction | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1314"></a>F1314 | 2026-12-30 | At one D the periods lie below the limit curve of the period law by 21 to 44% for solutions 3 to 11 at k/(D - 2) from 0.05 to 0.2. The notes had said that the curve lies 20 to 45% above the periods. The ten solved crossings of neighbors lie at D 44.4 to 92.6, far from k/(D - 2) = 0.24, where the limit curve puts them. | correction | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1256"></a>F1256 | 2026-12-29 | The all-harmonics program takes a box's curvature bound C as the largest over its sample points, but the theorem needs C at the box-wide norms. On box 5's 61 samples that value is 2.18% larger (0.70% on a planted case). The program's join step needs one more call; box 5 has not been joined again with it. | measured | Krawczyk certificates | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1208"></a>F1208 | 2026-12-28 | The wave at the Cauchy horizon from stored solutions of 41 to 57 harmonics was wrong, up to 1000 times too large, for solutions 7 to 11 at D = 67 and above, and three grids from one start agreed on it. With 97 and 113 harmonics at D = 96.5 its square agrees to 3e-10, 3e-8, 8e-6 and 7e-4 for solutions 8 to 11: waves of 8.23e-5 to 8.72e-5. | numerical evidence | numerics method | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
