@@ -17,6 +17,9 @@ Inputs that come from the solved state: omega, omega1 (the background's), the st
     pull_average.py check STATE [--J= --M=]                the H = all row against pull_strength_terms.csv at the same block (bar 2e-5 relative in Im a1), and H = 2 L (every harmonic kept) against H = all
                                                            (bar 1e-9, same start shift); exit 1 when one fails (--mutate=x1 must fail the first)
     pull_average.py collect CSV...                         pull_average_harmonics.csv from the CSVs of `harmonics` (--csv)
+    pull_average.py closed [--mutate=dot2]                 pull_average_closed.csv: Im L of the first tone with growth >= 1.9 above the front tone of the closed curve alone
+                                                           (mode_tones_lead_K.csv) against the solved Im L0 (pull_strength.csv) and the tone averaged from the solved state
+                                                           (mode_tones_table.csv); --mutate=dot2 takes the second tone, which must change every Im L by about 1
 
 STATE is nK.txt at D = infinity (I1326-slopeproof-sprite/states of choptuik-large-d-raw2; k = 8 to 10 also as the M 41 states of I1326-law-mm5/law_states.tar.xz of choptuik-large-d-raw)."""
 import csv
@@ -288,6 +291,32 @@ def collect():
     say(f"{len(rows)} rows")
 
 
+def closed():
+    def rd(name):
+        with open(os.path.join(HERE, name)) as h:
+            return list(csv.DictReader(h))
+    solved = {int(r["solution"]): float(r["L0_im"]) for r in rd("pull_strength.csv")}
+    avg = {int(r["solution"]): r for r in rd("mode_tones_table.csv") if r["dot"] == "1"}
+    rows = []
+    for k in (6, 10, 20, 50):
+        tones = rd(f"mode_tones_lead_{k}.csv")
+        dots = [t for t in tones[1:] if float(t["lam_im"]) > 0 and float(t["growth"]) >= 1.9]
+        t = dots[1 if MUT == "dot2" else 0]
+        w = float(t["omega"])
+        row = dict(solution=k, J=t["J"], omega=f"{w:.9f}", closed_growth=t["growth"], closed_ImL=t["im_L"],
+                   solved_ImL=f"{solved[k]:.9f}" if k in solved else "", state_averaged_ImL="", state_averaged_growth="", mutate=MUT)
+        if k in avg:
+            row["state_averaged_ImL"] = f"{float(avg[k]['freq_averaged']) - w:.6f}"
+            row["state_averaged_growth"] = avg[k]["growth_averaged"]
+        rows.append(row)
+        say(f"k {k}: closed curve growth {float(t['growth']):.4f} Im L {float(t['im_L']):.4f}; solved Im L0 {row['solved_ImL'] or '-'}; averaged from the solved state {row['state_averaged_ImL'] or '-'}")
+    if OPT.get("csv"):
+        with open(OPT["csv"], "w", newline="") as h:
+            w = csv.DictWriter(h, list(rows[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     if cmd == "harmonics":
@@ -298,5 +327,7 @@ if __name__ == "__main__":
         sys.exit(1 if check() else 0)
     elif cmd == "collect":
         collect()
+    elif cmd == "closed":
+        closed()
     else:
         sys.exit(__doc__)
