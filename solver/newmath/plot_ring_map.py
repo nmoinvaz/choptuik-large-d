@@ -15,6 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
 from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, esc, footnote, marker
+from solution_colors import ramp
 
 KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 OUT = KW.get("out", os.path.join(HERE, "ring_map.svg"))
@@ -126,7 +127,7 @@ def title(panel, series, a, b):
 
 STYLE = {"steady ring": (SERIES[0], "circle"), "unsteady ring": (SERIES[1], "circle"), "complex ring, real part": (SERIES[2], "diamond"),
          "complex ring, imaginary part": (SERIES[3], "diamond"), "from the ring": (SERIES[0], "circle"), "solved wave": (SERIES[1], "diamond")}
-COLOR = {"1": SERIES[0], "2": SERIES[1], "3": SERIES[2]}
+COLOR = {str(k): v for k, v in ramp([1, 2, 3]).items()}
 
 
 def draw():
@@ -160,10 +161,10 @@ def draw():
         s.add(f'<polyline points="{" ".join(f"{xm(a):.1f},{ym(b):.1f}" for a, b in pts)}" fill="none" stroke="{COLOR[k]}" stroke-width="1.8"{dash}/>')
     for panel, name, a, b in P:
         if panel == "map":
-            s.add(f'<circle cx="{xm(a):.1f}" cy="{ym(b):.1f}" r="2.2" fill="{COLOR[name.split()[1]]}"><title>{esc(title(panel, name, a, b))}</title></circle>')
+            s.add(f'<circle cx="{xm(a):.1f}" cy="{ym(b):.1f}" r="3.6" fill="{COLOR[name.split()[1]]}"><title>{esc(title(panel, name, a, b))}</title></circle>')
     for panel, name, a, b in P:
         if panel == "meet":
-            s.add(f'<circle cx="{xm(a):.1f}" cy="{ym(b):.1f}" r="4.5" fill="none" stroke="{COLOR[name.split()[1]]}" stroke-width="2"><title>{esc(title(panel, name, a, b))}</title></circle>')
+            s.add(f'<circle cx="{xm(a):.1f}" cy="{ym(b):.1f}" r="7" fill="none" stroke="{COLOR[name.split()[1]]}" stroke-width="2"><title>{esc(title(panel, name, a, b))}</title></circle>')
 
     def label(x, y, text, color, anchor="start"):
         s.add(f'<circle cx="{x - 8 if anchor == "start" else x + 8:.1f}" cy="{y - 4:.1f}" r="3.5" fill="{color}"/>')
