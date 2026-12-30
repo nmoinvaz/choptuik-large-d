@@ -21,6 +21,11 @@ Inputs that come from the solved state: omega, omega1 (the background's), the st
         each row names its shift.  Tests whether the continued root of `harmonics` is the root of the cut pencil that belongs to the first pair.
     pull_average.py collect CSV...                         pull_average_harmonics.csv from the CSVs of `harmonics` (--csv)
     pull_average.py collect_terms CSV...                   pull_average_terms.csv from the CSVs of `terms` (--csv)
+    pull_average.py collect_pairs CSV...                   pull_average_pairs.csv from the CSVs of `harmonics` run with --guess at a stored pair (file name n6_pairP_...)
+    pull_average.py bar                                    R(H) against R(all) of the same block and the solved R (pull_strength.csv), per k, as a markdown table; exit 1
+                                                           when R(all) misses the solved R by more than 0.02 at any k (a block that is not converged)
+    pull_average.py bar --mutate=all                       moves R(all) of the first k by 0.05, which must make `bar` exit 1
+    pull_average.py terms_table                            pull_average_terms.csv as a markdown table: Im L0 and Im a1 by term at each H
     pull_average.py closed [--mutate=dot2]                 writes pull_average_closed.csv (not with --mutate): Im L of the first tone with growth >= 1.9 above the front tone of the closed curve alone
                                                            (mode_tones_lead_K.csv) against the solved Im L0 (pull_strength.csv) and the tone averaged from the solved state
                                                            (mode_tones_table.csv); --mutate=dot2 takes the second tone, which must change every Im L by about 1
@@ -362,6 +367,55 @@ def collect_terms():
     say(f"{len(rows)} rows")
 
 
+def read_here(name):
+    with open(os.path.join(HERE, name)) as h:
+        return list(csv.DictReader(h))
+
+
+def collect_pairs():
+    import re
+    rows = []
+    for f in ARGS[1:]:
+        pair = int(re.search(r"pair(\d+)", os.path.basename(f)).group(1))
+        with open(f) as h:
+            rows += [dict(r, pair=pair) for r in csv.DictReader(h)]
+    rows.sort(key=lambda r: (int(r["solution"]), r["pair"], 10 ** 6 if r["H"] == "all" else int(r["H"])))
+    cols = ["solution", "pair"] + [c for c in HEAD if c != "solution"]
+    with open(os.path.join(HERE, "pull_average_pairs.csv"), "w", newline="") as h:
+        w = csv.DictWriter(h, cols, lineterminator="\n")
+        w.writeheader()
+        w.writerows({k: r[k] for k in cols} for r in rows)
+    say(f"{len(rows)} rows")
+
+
+def bar():
+    """R(H) against R(all) of the same block and against the solved R of pull_strength.csv, per k"""
+    solved = {int(r["solution"]): float(r["R"]) for r in read_here("pull_strength.csv")}
+    rows = [r for r in read_here("pull_average_harmonics.csv") if r["mutate"] == ""]
+    ks = sorted({int(r["solution"]) for r in rows})
+    out = ["| k | R solved | R(all) | R(24, 20 or 16) − R(all) | R(12) − R(all) | R(8) − R(all) | R(0) − R solved |", "|---|---|---|---|---|---|---|"]
+    bad = 0
+    for k in ks:
+        R = {r["H"]: float(r["R"]) for r in rows if int(r["solution"]) == k}
+        if "--mutate=all" in sys.argv and k == ks[0]:
+            R["all"] += 0.05
+        top = next((h for h in ("20", "16") if h in R), None)
+        d = lambda h: f"{R[h] - R['all']:+.4f}" if h in R else ""
+        bad += abs(R["all"] - solved[k]) > 0.02
+        out.append(f"| {k} | {solved[k]:.4f} | {R['all']:.4f} | {d(top) if top else ''} | {d('12')} | {d('8')} | {R['0'] - solved[k]:+.4f} |" if "0" in R else
+                   f"| {k} | {solved[k]:.4f} | {R['all']:.4f} | {d(top) if top else ''} | {d('12')} | {d('8')} | |")
+    print("\n".join(out))
+    return bad
+
+
+def terms_table():
+    rows = [r for r in read_here("pull_average_terms.csv") if r["mutate"] == ""]
+    print("| H | Im L0 | dw | uez | pz | e2 | sum |\n|---|---|---|---|---|---|---|")
+    for H in dict.fromkeys(r["H"] for r in rows):
+        t = {r["term"]: r for r in rows if r["H"] == H}
+        print(f"| {H} | {float(t['dw']['L0_im']):.4f} | " + " | ".join(f"{float(t[n]['a1_im']):.2f}" for n in ("dw", "uez", "pz", "e2", "sum")) + " |")
+
+
 def closed():
     def rd(name):
         with open(os.path.join(HERE, name)) as h:
@@ -403,6 +457,12 @@ if __name__ == "__main__":
         roots()
     elif cmd == "collect_terms":
         collect_terms()
+    elif cmd == "collect_pairs":
+        collect_pairs()
+    elif cmd == "bar":
+        sys.exit(1 if bar() else 0)
+    elif cmd == "terms_table":
+        terms_table()
     elif cmd == "closed":
         closed()
     else:
