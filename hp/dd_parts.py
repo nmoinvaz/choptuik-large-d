@@ -286,6 +286,7 @@ D_SITES = {
     "solver/factored_s/join2_mp.py": "matches a direct row within 1e-9",
     "solver/harmony/dss_explosions/compare.py": "float64 interpolation, printed to 6 digits",
     "solver/harmony/dss_explosions/hopf_vs_delta.py": "float64 interpolation, printed to 8 digits",
+    "solver/inner_conv/large_d_period.py": "test: a row's D as an mpf of its decimal, and as a double below D 74 as AGENTS.md says; range cuts",
     "solver/inner_conv/plot_spacetime.py": "a figure",
     "solver/inner_conv/series_second_tables.py": "float64 table, compared to 1e-10",
     "solver/newmath/vector_waves.py": "the D = 4 row of delta_all.csv, exact as a double; the other D are its own tables'",
