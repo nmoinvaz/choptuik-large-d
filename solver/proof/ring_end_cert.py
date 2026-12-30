@@ -123,23 +123,35 @@ class FamilyField:
     def __init__(self, paths, Dnames, Dc, orders=3):
         fs = [p if isinstance(p, ExactField) else ExactField(p) for p in paths]
         Ds = [arb(d) for d in Dnames]
-        w = []
-        for i in range(len(fs)):
-            p = [arb(1)]
-            den = arb(1)
-            for j in range(len(fs)):
-                if j != i:
-                    p = [(p[k] * (Dc - Ds[j]) if k < len(p) else 0) + (p[k - 1] if k else 0) for k in range(len(p) + 1)]
-                    den = den * (Ds[i] - Ds[j])
-            w.append([c / den for c in p][:orders])
+        nk = len(fs)
+        lam = []
+        for k in range(nk):
+            row = []
+            for i in range(k + 1):
+                den = arb(1)
+                for j in range(k + 1):
+                    if j != i:
+                        den = den * (Ds[i] - Ds[j])
+                row.append(1 / den)
+            lam.append(row)
+        zA, zB = arb_mat(fs[0].A.nrows(), fs[0].A.ncols()), arb_mat(fs[0].B.nrows(), fs[0].B.ncols())
+        ddA = [sum((lam[k][i] * fs[i].A for i in range(k + 1)), zA) for k in range(nk)]
+        ddB = [sum((lam[k][i] * fs[i].B for i in range(k + 1)), zB) for k in range(nk)]
+        ddn = [sum((lam[k][i] * fs[i].nu for i in range(k + 1)), arb(0)) for k in range(nk)]
+        q = [[arb(1)]]
+        for k in range(1, nk):
+            c = (Dc - Ds[k - 1])
+            p = q[-1]
+            q.append([(c * p[e] if e < len(p) else 0) + (p[e - 1] if e else 0) for e in range(len(p) + 1)])
         self.Ae = []
         for e in range(orders):
             part = ExactField.__new__(ExactField)
             part.n, part.J = fs[0].n, fs[0].J
-            part.A = sum((w[i][e] * fs[i].A for i in range(len(fs))), arb_mat(fs[0].A.nrows(), fs[0].A.ncols()))
-            part.B = sum((w[i][e] * fs[i].B for i in range(len(fs))), arb_mat(fs[0].B.nrows(), fs[0].B.ncols()))
+            ks = [k for k in range(nk) if e < len(q[k])]
+            part.A = sum((q[k][e] * ddA[k] for k in ks), zA)
+            part.B = sum((q[k][e] * ddB[k] for k in ks), zB)
             self.Ae.append(part)
-        self.nu = [sum((w[i][e] * fs[i].nu for i in range(len(fs))), arb(0)) for e in range(orders)]
+        self.nu = [sum((q[k][e] * ddn[k] for k in range(nk) if e < len(q[k])), arb(0)) for e in range(orders)]
         self.n = fs[0].n
 
     def time_series(self, t0, N):
