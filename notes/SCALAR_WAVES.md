@@ -77,6 +77,9 @@ rows give all four numbers for every kept and every dropped mode.
 - While a converged mode that could be the leading one breaks the constraints by between 10⁻³ and 0.1, the grid is
   refined (x_min × 0.6, spacing × 0.75), at most twice. The bar does not move. Below D = 4.5, where only the sign is
   asked for, this is done only for Re λ above −0.3.
+- At l = 8 and D ≤ 3.6 the runs are made directly on a grid of spacing 0.01, without the refinement
+  (`--dxi=0.01 --refine=0`). There the residual is set by the spacing and not by x_min: at D = 3.55 the mode near −0.086
+  reads 2.6×10⁻² at spacing 0.02 and 6.9×10⁻³ at 0.015, and two rounds of the rule would have left it over the bar.
 - The residual also falls with the number of harmonics M of the background, and the rate does not move. At l = 2, the
   larger of M_t and M_r on the growing mode (`scalar_waves_m3.csv`, `scalar_waves_m2.csv`, `scalar_waves_rates.csv`):
 
@@ -148,8 +151,9 @@ At l = 2 the rates on the near side are +0.0881, +0.0503 and +0.0152 at D = 3.85
 With the published rate −0.0203 at D = 4 in place of ours, the l = 2 crossing moves down by 0.002, to 3.971 (line and
 parabola) or 3.972 (cubic). So over the three fits and the two rates at D = 4 it lies between 3.971 and 3.973.
 
-Each grid has a second one with 0.75 of its spacing, and each D a second state with another number of harmonics.
-These are spreads over choices, not error bounds.
+A grid with 0.75 of the spacing gives the same figures in every row. So does the second set of states, with another
+number of harmonics, at l = 2, 3 and 4; at l = 6 it was run at D = 3.55 only, so it gives no crossing. These are
+spreads over choices, not error bounds.
 
 ## 5. l = 2 at D = 4, and the work closest to it
 
@@ -171,6 +175,14 @@ The rows here are linear perturbations, so they speak to the first paper and to 
 
 ## 6. What is not done
 
-NOTDONE
+- At D = 3.4 only l = 2 is run. At D = 3.85 to 3.95 only l = 2 is run.
+- The second set of states is not run at l = 8, at l = 6 except D = 3.55, or at D = 3.4 and 3.5.
+- l = 6 and 8 at D = 3.65, l = 8 at D = 4 and l = 4 and 8 at D = 5 are not run.
+- At D = 3.7 to 4 the decaying modes of l ≥ 6 break the constraints by more than the bar at the grids used, so the
+  table reads "none kept" there. That says nothing about their rates.
+- The l = 3 mode at D = 6 agrees with the grid solver but is dropped by the rule: it breaks the constraints by
+  2.5×10⁻³ after both refinements (5.7×10⁻³ before them).
+- The second set at D = 3.65 is M = 128 against M = 96. The M = 96 state solves the background equations only to
+  4.8×10⁻⁵, above the bar of `bg`; the two agree on every rate shown.
 - One method (this time evolution). No second method on the same D, l.
 - Not reviewed.
