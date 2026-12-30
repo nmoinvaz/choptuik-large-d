@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-68 discovery · 824 result · 118 negative · 130 correction · 8 retraction · 70 superseded
+68 discovery · 826 result · 118 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -81,6 +81,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1303"></a>F1303 | 2026-12-30 | Center and cone have three free periodic functions and one number, the echo length; matching p, m and c on a middle circle and fixing the phase gives as many conditions, so isolated solutions are expected. Existence and invertibility are not shown: for solution 1 at D = 4 the smallest singular value falls from 4.8e-3 to 9.5e-4 over 3 to 15 harmonics. | numerical evidence | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
+| <a id="f1302"></a>F1302 | 2026-12-30 | At the light cone x = 1 one periodic function fixes every coefficient of the series in 1 − x of p, m, a and c. The series converges when c_x stays below 1 on the cone and no order is resonant, (k + 1)(1 − mean c_x) = n/2. For solution 1 at D = 4 the mean is 0.386, no order is resonant, and the series agrees with the stored state to 2.4e-11 at x = 0.9. | proved | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1300"></a>F1300 | 2026-12-30 | The two closed light rays per half echo of solution 1 merge in a saddle-node at D 3.4627 (3.46246 to 3.46284 over five fits, a spread and not an error bar), those of solution 2 at 3.7412 (four pairs): both traces go to 2. Above the end a ray started on the last stable one stays for a number of half echoes falling as (D − 3.4627)^(−0.27), near the −1/4 of an area-preserving map. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1299"></a>F1299 | 2026-12-30 | The series in s at finite D stops at the light cone, r = \|t\| or s/t² = 1/(2(D − 2)). The root test on 60 terms gives that edge as in flat space, where the terms have a closed form, times 1.006 to 1.035; the solution's own light cone lies 1.003 to 1.075 out (D 4 to 52, bar set after trials at three D). Not proved. | numerical evidence | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1298"></a>F1298 | 2026-12-30 | At every finite D above 3 the series in s = r²/(2n) of the echoing solution converges, for any field at the center that is analytic in a strip of ln\|t\|, with an explicit (small) radius; the sum is smooth at the center. A majorant proof by hand, reviewed once; two programs agree on the terms and the radius. Reaching the light cone is not shown. | proved | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
