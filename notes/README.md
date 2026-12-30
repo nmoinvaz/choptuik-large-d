@@ -178,6 +178,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
 | [RING_END.md](RING_END.md) | Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335) |
+| [RING_MAP.md](RING_MAP.md) | Where do the light rings of low dimensions go? (#1335) |
 | [RING_WAVES.md](RING_WAVES.md) | Do waves with many lobes grow around the light ring of solution 1? (#1335) |
 | [RING_WAVES_CAUSE.md](RING_WAVES_CAUSE.md) | What feeds the growth of waves on solution 1 at D = 3.5, where no light circles? (#1335) |
 | [RING_WAVES_SECOND.md](RING_WAVES_SECOND.md) | A second look at waves on solution 1 near D = 3.5 (#1335) |
