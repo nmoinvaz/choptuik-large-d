@@ -18,6 +18,9 @@ Run from the repository root.  Float64 only; no 80-bit longdouble.  Needs numpy,
     ring_threshold.py pstar|pring --family=gauss|shell|hollow --n=N --N=NODES --lo=P --hi=P [--tol=1e-10] --log=FILE.jsonl --bin=null_collapse --work=DIR
         bisection of the threshold p* (black hole against dispersal) or of the strength p_ring at which the largest M of the run first reaches 1;
         --extra="--cfl 0.25" passes flags to every run
+    ring_threshold.py conv --cases=LABEL|N|EXTRA|LOG,.. [--out=ring_threshold_pstar_conv.csv] [--mutate=shift]
+        the bracket of p* of one case from each log (run at other N or with other flags); the gap between each bracket and the first one must stay
+        under the bar written before the runs (3e-6 for N 80, 1e-7 for the others), relative to p*
     ring_threshold.py scan --family=.. --n=.. --N=.. --ps=P,P,.. --log=.. --bin=.. --work=..    one run per p, to bracket the two
     ring_threshold.py angles --family=.. --n=.. --N=.. --pstar=P [--ks=1,..,9] [--nr=12 --npsi=120] --bin=.. --work=.. --log=.. [--out=ring_threshold_angles.csv]
         runs at p = p* (1 - 10^-k) with rays and writes the largest angle any ray turned before it left, in units of pi
@@ -525,6 +528,35 @@ def cmd_summary():
     finish()
 
 
+CONV_CSV = os.path.join(HERE, "ring_threshold_pstar_conv.csv")
+CONV_BAR = {"80": 3e-6}
+
+
+def cmd_conv():
+    """brackets of p* at other N or time step against the first case; --mutate=shift moves the later brackets by 1e-5 (relative) and must exit 1"""
+    rows, ref = [], None
+    for c in KW["cases"].split(","):
+        label, N, extra, path = c.split("|")
+        rs = [r for r in records(path) if " ".join(r["extra"]) == extra and r["verdict"] in ("dispersed", "black_hole")]
+        lo = max(float(r["p"]) for r in rs if r["verdict"] == "dispersed")
+        hi = min(float(r["p"]) for r in rs if r["verdict"] == "black_hole")
+        check("%s: no dispersed run above a black-hole run" % label, lo < hi, "%.15g < %.15g" % (lo, hi))
+        if MUT == "shift" and ref is not None:
+            lo, hi = lo * (1 + 1e-5), hi * (1 + 1e-5)
+        if ref is None:
+            ref = (label, lo, hi)
+        gap = max(0.0, lo - ref[2], ref[1] - hi) / hi
+        bar = CONV_BAR.get(N, 1e-7)
+        check("%s: bracket within %g of %s" % (label, bar, ref[0]), gap <= bar, "gap %.3g" % gap)
+        rows.append([label, N, extra or "-", "%.15g" % lo, "%.15g" % hi, "%.3g" % ((hi - lo) / hi), "%.3g" % gap, "%g" % bar, len(rs)])
+    if MUT is None and not FAILS:
+        with open(KW.get("out", CONV_CSV), "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["label", "N", "extra_flags", "pstar_lo", "pstar_hi", "relative_width", "relative_gap_to_reference", "bar", "runs"])
+            w.writerows(rows)
+    finish()
+
+
 ANGLES_CSV = os.path.join(HERE, "ring_threshold_angles.csv")
 
 
@@ -609,7 +641,7 @@ def cmd_pctl():
 
 
 if __name__ == "__main__":
-    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring, "angles": cmd_angles, "scan": cmd_scan, "summary": cmd_summary, "cross": cmd_cross, "rays": cmd_rays, "pctl": cmd_pctl}
+    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring, "angles": cmd_angles, "scan": cmd_scan, "summary": cmd_summary, "cross": cmd_cross, "conv": cmd_conv, "rays": cmd_rays, "pctl": cmd_pctl}
     if not ARGS or ARGS[0] not in cmds:
         print(__doc__)
         sys.exit(2)
