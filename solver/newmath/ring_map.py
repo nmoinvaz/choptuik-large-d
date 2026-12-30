@@ -8,6 +8,8 @@
     ring_map.py scan BG.npz ... [--csv=CSV] [--steps=200] [--harm=K] [--tau0=phase]
     ring_map.py ring BG.npz ... --guess=x,y [--csv=CSV] [--steps=200,400] [--harm=K] [--terms=K] [--tau0=phase]
     ring_map.py follow BG.npz ... --guess=x,y [...]     as ring, in the order given: each starts where the last two in D point
+    ring_map.py bridge A.npz B.npz --guess=x,y [...]    the ring of A carried to B through mixtures of the two samples (same
+                                                         window), in adaptive steps; only the ring of B is written
     ring_map.py rates RINGS.csv ... --waves=CSV,... --csv=CSV   solved wave rates against (D-2)/2 - (L Im(angle) + |Im w|/2)/T,
                                                                L = l + (D-3)/2, 2 cos w = trace, T = Delta/2
     ring_map.py low --raw=CLONE --extra=DIR --out=DIR   ring_map_low.csv: both real rings from D 3.2 down, two samplings each
@@ -15,7 +17,7 @@
 BG is a sample of `sample` (or of light_rays.py / light_rays_higher.py, X = 1).  --lo samples the window lo <= x <= X
 in plain x: at complex x a fit from the center converges slowly, a window around the path fast.  --terms cuts its series. x = r/(-t), y = x pi as in light_rays.py;
 guesses may be complex (0.09-0.008j,-0.89+0.02j). tau0 is in half echoes."""
-import csv, os, sys, time
+import csv, os, sys, tempfile, time
 import numpy as np
 from numpy.polynomial import chebyshev as C
 
@@ -101,7 +103,7 @@ def interpolate(files, D):
     Ds = [float(z["n"]) + 2 for z in zs]; N = min(z["F"].shape[2] for z in zs)
     wt = [np.prod([(D - e) / (d - e) for e in Ds if e != d]) for d in Ds]
     F = sum(w * resample(z["F"], N) for w, z in zip(wt, zs)); period = sum(w * 2 * np.pi / float(z["om"]) for w, z in zip(wt, zs))
-    return dict(F=F, om=2 * np.pi / period, n=D - 2, X=float(z0["X"]), lo=float(z0["lo"]), join=max(float(z["join"]) for z in zs))
+    return dict(F=F, om=2 * np.pi / period, n=D - 2, X=float(z0["X"]), lo=float(z0["lo"]), join=max(float(z["join"]) for z in zs), rt=any("rt" in z.files and bool(z["rt"]) for z in zs))
 
 
 def cmd_interp():
@@ -336,6 +338,33 @@ def cmd_follow():
             done.append((D, z))
 
 
+def cmd_bridge():
+    A, B = ARGS[1:3]; za, zb = np.load(A), np.load(B); z = np.array([complex(v) for v in KW["guess"].split(",")])
+    N = min(za["F"].shape[2], zb["F"].shape[2]); FA, FB = resample(za["F"], N), resample(zb["F"], N)
+    PA, PB = 2 * np.pi / float(za["om"]), 2 * np.pi / float(zb["om"]); n = int(KW.get("steps", 200)); tau0 = float(KW.get("tau0", 0))
+    assert float(za["X"]) == float(zb["X"]) and float(za["lo"]) == float(zb["lo"]) and FA.shape == FB.shape, "different windows"
+    with tempfile.TemporaryDirectory() as tmp:
+        def mixed(l):
+            o = os.path.join(tmp, "mixed.npz")
+            np.savez(o, F=(1 - l) * FA + l * FB, om=2 * np.pi / ((1 - l) * PA + l * PB), n=(1 - l) * float(za["n"]) + l * float(zb["n"]),
+                     X=float(za["X"]), lo=float(za["lo"]), join=0.0, rt="rt" in za.files and bool(za["rt"]))
+            return load(o)
+        l, dl, done = 0.0, 0.1, []
+        while l < 1:
+            m = min(1.0, l + dl) if done else 0.0
+            guess = z if len(done) < 2 else done[-1][1] + (done[-1][1] - done[-2][1]) * (m - done[-1][0]) / (done[-1][0] - done[-2][0])
+            bg = mixed(m)
+            r = newton(bg, guess, tau0 * bg.Delta / 2, n, it=15)
+            if r is None or (done and (abs(r["x"] - guess[0]) > 0.01 or abs(r["y"] - guess[1]) > 0.1)):          # a jump to another ring
+                dl /= 2
+                assert done and dl > 1e-3, f"lost at lambda {l:.4f}"
+                continue
+            z = np.array([r["x"], r["y"]]); l = m; done.append((l, z)); dl = min(0.2, dl * 1.5)
+            print(f"lambda {l:.4f} x {r['x']:.6f} y {r['y']:.6f} turns {r['turns']:.5f} trace {r['trace']:.4f}", flush=True)
+    bg = load(B); r = newton(bg, z, tau0 * bg.Delta / 2, n); assert r is not None, "no ring at B"
+    show(bg, n, tau0, r); write([row(bg, n, tau0, r)])
+
+
 # states of the two real rings below D 3.2: (D, where, file); "tree" is this repository, "raw" a clone of choptuik-large-d-raw, "extra" the raw folder of these runs
 LOW = [(3.2, "tree", "lowDhm_x0.000625-0.9_D3.2000_M192"), (3.2, "tree", "lowDhm_x0.000625-0.9_D3.2000_M160"),
        (3.175, "tree", "lowDhm_x0.000625-0.9_D3.1750_M192"), (3.15, "tree", "lowDhm_x0.000625-0.95_D3.1500_M256"),
@@ -382,4 +411,4 @@ def cmd_low():
 
 
 if __name__ == "__main__":
-    {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "low": cmd_low}[ARGS[0]]()
+    {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "bridge": cmd_bridge, "low": cmd_low}[ARGS[0]]()
