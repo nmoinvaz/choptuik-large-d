@@ -317,39 +317,52 @@ def singular(w, top=None):
     return out
 
 
-class Pair:
-    """T(e) and P(e) resummed, each by five fractions; s2 = P - T^2 / 4 is the squared swing, negative once the two rates are real"""
-    def __init__(s, rows, name, mutate=None, nT=None, nP=None):
-        mp.dps = P.DPS; s.mutate = mutate; T, Pd = pair_series(rows, name); N = len(T)
-        s.l = [mpc(mpf(r["re"]), mpf(r["im"])) for r in rows if r["rate"] == name]
-        s.nT, s.nP = singular(T), singular(Pd); sg = mpf(rows[0]["sing"]); s.T = Rate(T, -1 / mpf(nT or sg), mutate); s.P = Rate(Pd, -1 / mpf(nP or sg), mutate)
-        s.L = Rate(s.l, -1 / mpf(rows[0]["sing"]), mutate) if mutate == "single" else None
-        s.A = -1 / mpf(rows[0]["sing"])
+def esym(series):
+    """elementary symmetric polynomials of the given series (lists of numbers), as series truncated to the shortest"""
+    N = min(len(x) for x in series); E = [[mpc(1)] + [mpc(0)] * (N - 1)] + [[mpc(0)] * N for _ in series]
+    for x in series:
+        for k in range(len(series), 0, -1):
+            E[k] = [E[k][j] + sum((E[k - 1][i] * x[j - i] for i in range(j + 1)), mpc(0)) for j in range(N)]
+    return [[c.real for c in E[k]] for k in range(1, len(series) + 1)]
 
-    def tp(s, D):
-        return s.T.all(D), s.P.all(D)
 
-    def s2(s, D):
-        if s.L is not None:
-            e = 1 / (mpf(D) - 2); out = sorted((x.imag ** 2 for x in s.L.all(D)))
-            return [out[2]] * 5, mpf(0), [2 * x.real for x in s.L.all(D)]
-        T, Pd = s.tp(D); v = sorted(b - a * a / 4 for a, b in zip(T, Pd)); return v, abs(v[-1] - v[0]), T
+class Block:
+    """a set of rates, the pair c +- i s with its conjugate series and the real ones, through the elementary symmetric functions of the
+    whole set; each function is resummed by five fractions and the m-th fractions of all give the m-th set of rates"""
+    def __init__(s, rows, pair, reals=(), mutate=None):
+        mp.dps = P.DPS; s.mutate = mutate; sg = mpf(rows[0]["sing"]); s.A = -1 / sg
+        lam = [mpc(mpf(r["re"]), mpf(r["im"])) for r in rows if r["rate"] == pair]; N = len(lam)
+        if mutate == "drop": lam[2] = mpc(0)
+        series = [lam, [x.conjugate() for x in lam]] + [[mpc(mpf(r["re"])) for r in rows if r["rate"] == nm][:N] for nm in reals]
+        s.names = [pair, pair + "*"] + list(reals); s.N = min(len(x) for x in series); s.single = mutate == "single"
+        s.E = [Rate(c, s.A, mutate) for c in esym(series)]; s.L = Rate(lam, s.A, None) if s.single else None
 
-    def meeting(s, lo=2.5, hi=120):
-        """the dimension, from the top down, where s2 first changes sign, by bisection on a scan; median over the five fractions"""
-        out = []
+    def sets(s, D):
+        """per fraction m, the roots of x^n - e1 x^(n-1) + e2 x^(n-2) - ... sorted by real part then imaginary part"""
+        from mpmath import polyroots
+        if s.single:
+            v = s.L.all(D); return [sorted([x, x.conjugate()], key=lambda z: (z.real, z.imag)) for x in v]
+        es = [r.all(D) for r in s.E]; out = []
         for m in range(5):
-            f = (lambda D: (lambda T, Pd: Pd[m] - T[m] ** 2 / 4)(*s.tp(D))) if s.L is None else (lambda D: s.L.all(D)[m].imag ** 2)
-            D1 = mpf(hi); f1 = f(D1); D0 = None
-            for D in [mpf(hi) - 0.25 * i for i in range(1, int((hi - lo) * 4))]:
-                f0 = f(D)
-                if f0 * f1 < 0: D0 = D; break
-                D1, f1 = D, f0
-            if D0 is None: continue
-            a, b = D0, D1
-            for _ in range(60): c = (a + b) / 2; a, b = (c, b) if f(c) * f(a) > 0 else (a, c)
-            out.append((a + b) / 2)
-        return sorted(out)
+            c = [mpf(1)] + [(-1) ** (k + 1) * es[k][m] for k in range(len(es))]
+            out.append(sorted(polyroots(c, maxsteps=200, extraprec=100), key=lambda z: (z.real, z.imag)))
+        return out
+
+    def sq(s, D, m=2):
+        """minus a quarter of the squared difference of the pair's two roots, the two with the largest real parts: the squared swing, and minus the square of half the gap once they are real"""
+        r = s.sets(D)[m]; return -((r[-1] - r[-2]) ** 2 / 4).real
+
+    def meeting(s, lo=2.5, hi=120, m=2):
+        """the largest D below hi where sq changes sign, by a scan down in steps of 1/4 and bisection"""
+        D1 = mpf(hi); f1 = s.sq(D1, m)
+        for D in [mpf(hi) - 0.25 * i for i in range(1, int((hi - lo) * 4))]:
+            f0 = s.sq(D, m)
+            if f0 * f1 < 0:
+                a, b = D, D1
+                for _ in range(60): c = (a + b) / 2; a, b = (c, b) if s.sq(c, m) * s.sq(a, m) > 0 else (a, c)
+                return (a + b) / 2
+            D1, f1 = D, f0
+        return None
 
 
 if __name__ == "__main__":
@@ -361,7 +374,7 @@ if __name__ == "__main__":
         import csv; resum(); rows = list(csv.DictReader(open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv"))))); name = ARGS[1]; sing = [r["sing"] for r in rows if r["rate"] == name][0]
         if cmd == "point": point(rows, name, int(ARGS[2]) if len(ARGS) > 2 else 999)
         else:
-            rate = Rate(coefficients(rows, name), -1 / mpf(sing), KW.get("mutate"))
+            rate = Rate(coefficients(rows, name)[: int(KW.get("terms", 9999))], -1 / mpf(sing), KW.get("mutate"))
             if cmd == "value":
                 for D in ARGS[2:]: v, sp = rate(D); print(f"{name} D {D}: lam {P.nstr(v.real, 20)}, gamma {P.nstr(1 / v.real, 20)}, spread {float(sp):.1e}")
             else:
