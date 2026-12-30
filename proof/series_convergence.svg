@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="492" viewBox="0 0 860 492" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="860" height="492" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The series that gives a solution near the center of the collapse adds up</text>
+<text x="24.0" y="46.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">In every dimension above 3, for a smooth echoing field at the center. Proved by hand.</text>
+<text x="70.0" y="86.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="bold">Growth of the terms, which must stay bounded</text>
+<line x1="70.0" y1="104.0" x2="70.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="161.7" y1="104.0" x2="161.7" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="161.7" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="253.3" y1="104.0" x2="253.3" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="253.3" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="345.0" y1="104.0" x2="345.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="345.0" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">60</text>
+<line x1="70.0" y1="404.0" x2="400.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="408.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="337.3" x2="400.0" y2="337.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="341.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="70.0" y1="270.7" x2="400.0" y2="270.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="274.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="70.0" y1="204.0" x2="400.0" y2="204.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="208.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="70.0" y1="137.3" x2="400.0" y2="137.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="141.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="70.0" y1="404.0" x2="400.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="104.0" x2="70.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
+<text x="235.0" y="438.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">order of the term</text>
+<text x="39.2" y="254.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 39.2 254.0)">growth per order</text>
+<path d="M74.6,397.7 L79.2,396.2 L83.8,394.6 L88.3,393.2 L92.9,392.0 L97.5,391.1 L102.1,390.3 L106.7,389.6 L111.2,389.0 L115.8,388.5 L120.4,388.0 L125.0,387.6 L129.6,387.2 L134.2,386.9 L138.8,386.6 L143.3,386.3 L147.9,386.0 L152.5,385.8 L157.1,385.5 L161.7,385.3 L166.2,385.1 L170.8,384.9 L175.4,384.8 L180.0,384.6 L184.6,384.5 L189.2,384.3 L193.8,384.2 L198.3,384.1 L202.9,383.9 L207.5,383.8 L212.1,383.7 L216.7,383.6 L221.2,383.5 L225.8,383.4 L230.4,383.3 L235.0,383.3 L239.6,383.2 L244.2,383.1 L248.8,383.0 L253.3,382.9 L257.9,382.9 L262.5,382.8 L267.1,382.7 L271.7,382.7 L276.2,382.6 L280.8,382.5 L285.4,382.5 L290.0,382.4 L294.6,382.3 L299.2,382.3 L303.8,382.2 L308.3,382.2 L312.9,382.1 L317.5,382.1 L322.1,382.0 L326.7,382.0 L331.2,381.9 L335.8,381.9 L340.4,381.8 L345.0,381.8 L349.6,381.8" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<g><circle cx="115.8" cy="388.5" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 4, order 10: 2.33</title></g>
+<g><circle cx="161.7" cy="385.3" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 4, order 20: 2.802</title></g>
+<g><circle cx="207.5" cy="383.8" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 4, order 30: 3.027</title></g>
+<g><circle cx="253.3" cy="382.9" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 4, order 40: 3.159</title></g>
+<g><circle cx="299.2" cy="382.3" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 4, order 50: 3.257</title></g>
+<g><circle cx="345.0" cy="381.8" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 4, order 60: 3.33</title></g>
+<text x="355.0" y="385.8" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="bold">D 4</text>
+<path d="M74.6,396.5 L79.2,393.8 L83.8,390.9 L88.3,388.3 L92.9,386.1 L97.5,384.2 L102.1,382.5 L106.7,381.1 L111.2,379.8 L115.8,378.6 L120.4,377.6 L125.0,376.6 L129.6,375.8 L134.2,375.0 L138.8,374.3 L143.3,373.6 L147.9,373.0 L152.5,372.4 L157.1,371.8 L161.7,371.3 L166.2,370.8 L170.8,370.4 L175.4,370.0 L180.0,369.6 L184.6,369.2 L189.2,368.8 L193.8,368.5 L198.3,368.2 L202.9,367.9 L207.5,367.6 L212.1,367.3 L216.7,367.0 L221.2,366.8 L225.8,366.5 L230.4,366.3 L235.0,366.0 L239.6,365.8 L244.2,365.6 L248.8,365.4 L253.3,365.2 L257.9,365.0 L262.5,364.8 L267.1,364.6 L271.7,364.4 L276.2,364.2 L280.8,364.1 L285.4,363.9 L290.0,363.7 L294.6,363.5 L299.2,363.4 L303.8,363.2 L308.3,363.1 L312.9,362.9 L317.5,362.8 L322.1,362.7 L326.7,362.5 L331.2,362.4 L335.8,362.3 L340.4,362.2 L345.0,362.0 L349.6,361.9" fill="none" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="115.8" cy="378.6" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 6, order 10: 3.806</title></g>
+<g><circle cx="161.7" cy="371.3" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 6, order 20: 4.904</title></g>
+<g><circle cx="207.5" cy="367.6" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 6, order 30: 5.466</title></g>
+<g><circle cx="253.3" cy="365.2" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 6, order 40: 5.822</title></g>
+<g><circle cx="299.2" cy="363.4" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 6, order 50: 6.091</title></g>
+<g><circle cx="345.0" cy="362.0" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 6, order 60: 6.293</title></g>
+<text x="355.0" y="365.9" font-size="11" fill="#eb6834" text-anchor="start" font-weight="bold">D 6</text>
+<path d="M74.6,395.6 L79.2,391.8 L83.8,387.5 L88.3,383.5 L92.9,379.9 L97.5,376.6 L102.1,373.6 L106.7,370.9 L111.2,368.5 L115.8,366.2 L120.4,364.1 L125.0,362.2 L129.6,360.4 L134.2,358.7 L138.8,357.1 L143.3,355.7 L147.9,354.3 L152.5,353.0 L157.1,351.7 L161.7,350.5 L166.2,349.4 L170.8,348.4 L175.4,347.4 L180.0,346.4 L184.6,345.5 L189.2,344.7 L193.8,343.8 L198.3,343.0 L202.9,342.3 L207.5,341.5 L212.1,340.8 L216.7,340.2 L221.2,339.5 L225.8,338.9 L230.4,338.3 L235.0,337.7 L239.6,337.1 L244.2,336.5 L248.8,336.0 L253.3,335.5 L257.9,335.0 L262.5,334.5 L267.1,334.0 L271.7,333.5 L276.2,333.1 L280.8,332.6 L285.4,332.2 L290.0,331.8 L294.6,331.4 L299.2,331.0 L303.8,330.6 L308.3,330.2 L312.9,329.8 L317.5,329.5 L322.1,329.1 L326.7,328.8 L331.2,328.5 L335.8,328.1 L340.4,327.8 L345.0,327.5 L349.6,327.2" fill="none" stroke="#1baf7a" stroke-width="2"/>
+<g><circle cx="115.8" cy="366.2" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>D = 10, order 10: 5.669</title></g>
+<g><circle cx="161.7" cy="350.5" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>D = 10, order 20: 8.018</title></g>
+<g><circle cx="207.5" cy="341.5" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>D = 10, order 30: 9.37</title></g>
+<g><circle cx="253.3" cy="335.5" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>D = 10, order 40: 10.28</title></g>
+<g><circle cx="299.2" cy="331.0" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>D = 10, order 50: 10.96</title></g>
+<g><circle cx="345.0" cy="327.5" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>D = 10, order 60: 11.47</title></g>
+<text x="355.0" y="331.2" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="bold">D 10</text>
+<path d="M74.6,395.1 L79.2,390.5 L83.8,385.1 L88.3,379.7 L92.9,374.6 L97.5,369.8 L102.1,365.3 L106.7,361.0 L111.2,357.0 L115.8,353.2 L120.4,349.6 L125.0,346.2 L129.6,342.9 L134.2,339.9 L138.8,336.9 L143.3,334.1 L147.9,331.5 L152.5,328.9 L157.1,326.5 L161.7,324.1 L166.2,321.9 L170.8,319.7 L175.4,317.7 L180.0,315.7 L184.6,313.7 L189.2,311.9 L193.8,310.1 L198.3,308.4 L202.9,306.7 L207.5,305.1 L212.1,303.6 L216.7,302.0 L221.2,300.6 L225.8,299.2 L230.4,297.8 L235.0,296.4 L239.6,295.1 L244.2,293.9 L248.8,292.7 L253.3,291.5 L257.9,290.3 L262.5,289.2 L267.1,288.1 L271.7,287.0 L276.2,285.9 L280.8,284.9 L285.4,283.9 L290.0,282.9 L294.6,282.0 L299.2,281.1 L303.8,280.1 L308.3,279.3 L312.9,278.4 L317.5,277.5 L322.1,276.7 L326.7,275.9 L331.2,275.1 L335.8,274.3 L340.4,273.6 L345.0,272.8 L349.6,272.1" fill="none" stroke="#eda100" stroke-width="2"/>
+<g><circle cx="115.8" cy="353.2" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>D = 18, order 10: 7.624</title></g>
+<g><circle cx="161.7" cy="324.1" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>D = 18, order 20: 11.98</title></g>
+<g><circle cx="207.5" cy="305.1" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>D = 18, order 30: 14.83</title></g>
+<g><circle cx="253.3" cy="291.5" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>D = 18, order 40: 16.88</title></g>
+<g><circle cx="299.2" cy="281.1" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>D = 18, order 50: 18.44</title></g>
+<g><circle cx="345.0" cy="272.8" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>D = 18, order 60: 19.68</title></g>
+<text x="355.0" y="276.1" font-size="11" fill="#eda100" text-anchor="start" font-weight="bold">D 18</text>
+<path d="M74.6,394.9 L79.2,389.7 L83.8,383.5 L88.3,377.1 L92.9,370.8 L97.5,364.7 L102.1,358.8 L106.7,353.0 L111.2,347.4 L115.8,342.0 L120.4,336.7 L125.0,331.7 L129.6,326.8 L134.2,322.0 L138.8,317.4 L143.3,312.9 L147.9,308.6 L152.5,304.4 L157.1,300.3 L161.7,296.4 L166.2,292.5 L170.8,288.8 L175.4,285.2 L180.0,281.6 L184.6,278.2 L189.2,274.8 L193.8,271.6 L198.3,268.4 L202.9,265.3 L207.5,262.3 L212.1,259.4 L216.7,256.5 L221.2,253.7 L225.8,251.0 L230.4,248.3 L235.0,245.7 L239.6,243.1 L244.2,240.6 L248.8,238.2 L253.3,235.8 L257.9,233.5 L262.5,231.2 L267.1,229.0 L271.7,226.8 L276.2,224.6 L280.8,222.5 L285.4,220.4 L290.0,218.4 L294.6,216.4 L299.2,214.5 L303.8,212.6 L308.3,210.7 L312.9,208.9 L317.5,207.1 L322.1,205.3 L326.7,203.6 L331.2,201.9 L335.8,200.2 L340.4,198.5 L345.0,196.9 L349.6,195.3" fill="none" stroke="#e87ba4" stroke-width="2"/>
+<g><circle cx="115.8" cy="342.0" r="5.5" fill="#e87ba4" stroke="#ffffff" stroke-width="2"/><title>D = 34, order 10: 9.303</title></g>
+<g><circle cx="161.7" cy="296.4" r="5.5" fill="#e87ba4" stroke="#ffffff" stroke-width="2"/><title>D = 34, order 20: 16.15</title></g>
+<g><circle cx="207.5" cy="262.3" r="5.5" fill="#e87ba4" stroke="#ffffff" stroke-width="2"/><title>D = 34, order 30: 21.25</title></g>
+<g><circle cx="253.3" cy="235.8" r="5.5" fill="#e87ba4" stroke="#ffffff" stroke-width="2"/><title>D = 34, order 40: 25.23</title></g>
+<g><circle cx="299.2" cy="214.5" r="5.5" fill="#e87ba4" stroke="#ffffff" stroke-width="2"/><title>D = 34, order 50: 28.42</title></g>
+<g><circle cx="345.0" cy="196.9" r="5.5" fill="#e87ba4" stroke="#ffffff" stroke-width="2"/><title>D = 34, order 60: 31.06</title></g>
+<text x="355.0" y="199.3" font-size="11" fill="#e87ba4" text-anchor="start" font-weight="bold">D 34</text>
+<path d="M74.6,394.8 L79.2,389.4 L83.8,382.8 L88.3,376.0 L92.9,369.2 L97.5,362.4 L102.1,355.8 L106.7,349.2 L111.2,342.8 L115.8,336.5 L120.4,330.3 L125.0,324.2 L129.6,318.3 L134.2,312.5 L138.8,306.9 L143.3,301.3 L147.9,295.9 L152.5,290.6 L157.1,285.4 L161.7,280.3 L166.2,275.4 L170.8,270.5 L175.4,265.7 L180.0,261.1 L184.6,256.5 L189.2,252.0 L193.8,247.7 L198.3,243.4 L202.9,239.2 L207.5,235.1 L212.1,231.0 L216.7,227.1 L221.2,223.2 L225.8,219.3 L230.4,215.6 L235.0,211.9 L239.6,208.3 L244.2,204.8 L248.8,201.3 L253.3,197.9 L257.9,194.5 L262.5,191.2 L267.1,188.0 L271.7,184.8 L276.2,181.7 L280.8,178.6 L285.4,175.5 L290.0,172.6 L294.6,169.6 L299.2,166.7 L303.8,163.9 L308.3,161.1 L312.9,158.4 L317.5,155.7 L322.1,153.0 L326.7,150.4 L331.2,147.8 L335.8,145.2 L340.4,142.7 L345.0,140.2 L349.6,137.8" fill="none" stroke="#008300" stroke-width="2"/>
+<g><circle cx="115.8" cy="336.5" r="5.5" fill="#008300" stroke="#ffffff" stroke-width="2"/><title>D = 52, order 10: 10.13</title></g>
+<g><circle cx="161.7" cy="280.3" r="5.5" fill="#008300" stroke="#ffffff" stroke-width="2"/><title>D = 52, order 20: 18.55</title></g>
+<g><circle cx="207.5" cy="235.1" r="5.5" fill="#008300" stroke="#ffffff" stroke-width="2"/><title>D = 52, order 30: 25.34</title></g>
+<g><circle cx="253.3" cy="197.9" r="5.5" fill="#008300" stroke="#ffffff" stroke-width="2"/><title>D = 52, order 40: 30.92</title></g>
+<g><circle cx="299.2" cy="166.7" r="5.5" fill="#008300" stroke="#ffffff" stroke-width="2"/><title>D = 52, order 50: 35.59</title></g>
+<g><circle cx="345.0" cy="140.2" r="5.5" fill="#008300" stroke="#ffffff" stroke-width="2"/><title>D = 52, order 60: 39.56</title></g>
+<text x="355.0" y="141.8" font-size="11" fill="#008300" text-anchor="start" font-weight="bold">D 52</text>
+<text x="510.0" y="86.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="bold">How far out the series holds</text>
+<line x1="528.6" y1="104.0" x2="528.6" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="528.6" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="553.8" y1="104.0" x2="553.8" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="553.8" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="578.9" y1="104.0" x2="578.9" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="578.9" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="612.2" y1="104.0" x2="612.2" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="612.2" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="637.4" y1="104.0" x2="637.4" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="637.4" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="662.6" y1="104.0" x2="662.6" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="662.6" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="695.9" y1="104.0" x2="695.9" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="695.9" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="721.1" y1="104.0" x2="721.1" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="721.1" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="746.3" y1="104.0" x2="746.3" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="746.3" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="779.6" y1="104.0" x2="779.6" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="779.6" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="804.8" y1="104.0" x2="804.8" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="804.8" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10,000</text>
+<line x1="830.0" y1="104.0" x2="830.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="830.0" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="404.0" x2="830.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="408.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="394.0" x2="830.0" y2="394.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="398.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="380.7" x2="830.0" y2="380.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="384.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="370.7" x2="830.0" y2="370.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="374.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10⁻⁸</text>
+<line x1="510.0" y1="360.6" x2="830.0" y2="360.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="364.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="347.4" x2="830.0" y2="347.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="351.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="337.3" x2="830.0" y2="337.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="341.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="327.3" x2="830.0" y2="327.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="331.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="314.0" x2="830.0" y2="314.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="318.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="304.0" x2="830.0" y2="304.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="308.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10⁻⁶</text>
+<line x1="510.0" y1="294.0" x2="830.0" y2="294.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="298.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="280.7" x2="830.0" y2="280.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="284.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="270.7" x2="830.0" y2="270.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="274.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="260.6" x2="830.0" y2="260.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="264.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="247.4" x2="830.0" y2="247.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="251.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="237.3" x2="830.0" y2="237.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="241.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10⁻⁴</text>
+<line x1="510.0" y1="227.3" x2="830.0" y2="227.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="231.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="214.0" x2="830.0" y2="214.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="218.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="204.0" x2="830.0" y2="204.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="208.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="194.0" x2="830.0" y2="194.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="198.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="180.7" x2="830.0" y2="180.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="184.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="170.7" x2="830.0" y2="170.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="174.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="510.0" y1="160.6" x2="830.0" y2="160.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="164.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="147.4" x2="830.0" y2="147.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="151.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="137.3" x2="830.0" y2="137.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="141.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="127.3" x2="830.0" y2="127.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="131.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="114.0" x2="830.0" y2="114.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="118.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="510.0" y1="104.0" x2="830.0" y2="104.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.0" y="108.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="510.0" y1="404.0" x2="830.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
+<line x1="510.0" y1="104.0" x2="510.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
+<text x="670.0" y="438.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimensions D</text>
+<text x="466.5" y="254.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 466.5 254.0)">distance out, s/t²</text>
+<path d="M514.2,118.5 L518.4,122.4 L522.6,125.7 L526.7,128.7 L530.9,131.5 L535.1,134.1 L539.3,136.5 L543.5,138.8 L547.7,141.0 L551.8,143.2 L556.0,145.3 L560.2,147.3 L564.4,149.3 L568.6,151.2 L572.8,153.1 L576.9,155.0 L581.1,156.8 L585.3,158.7 L589.5,160.5 L593.7,162.3 L597.9,164.1 L602.1,165.8 L606.2,167.6 L610.4,169.3 L614.6,171.1 L618.8,172.8 L623.0,174.5 L627.2,176.2 L631.3,177.9 L635.5,179.6 L639.7,181.3 L643.9,183.0 L648.1,184.7 L652.3,186.4 L656.4,188.1 L660.6,189.8 L664.8,191.5 L669.0,193.1 L673.2,194.8 L677.4,196.5 L681.6,198.2 L685.7,199.9 L689.9,201.5 L694.1,203.2 L698.3,204.9 L702.5,206.6 L706.7,208.2 L710.8,209.9 L715.0,211.6 L719.2,213.2 L723.4,214.9 L727.6,216.6 L731.8,218.3 L735.9,219.9 L740.1,221.6 L744.3,223.3 L748.5,224.9 L752.7,226.6 L756.9,228.3 L761.1,229.9 L765.2,231.6 L769.4,233.3 L773.6,234.9 L777.8,236.6 L782.0,238.3 L786.2,239.9 L790.3,241.6 L794.5,243.3 L798.7,244.9 L802.9,246.6 L807.1,248.3 L811.3,249.9 L815.4,251.6 L819.6,253.3 L823.8,254.9 L828.0,256.6" fill="none" stroke="#1baf7a" stroke-width="2"/>
+<path d="M520.5,121.9 L522.8,123.6 L525.1,125.2 L527.4,126.6 L529.8,128.0 L532.1,129.4 L534.4,130.6 L536.8,131.9 L539.1,133.1 L541.4,134.2 L543.8,135.3 L546.1,136.3 L548.4,137.4 L550.8,138.4 L553.1,139.3 L555.4,140.3 L557.7,141.2 L560.1,142.1 L562.4,142.9 L564.7,143.8 L567.1,144.6 L569.4,145.4 L571.7,146.2 L574.1,147.0 L576.4,147.7 L578.7,148.4 L581.0,149.2 L583.4,149.8 L585.7,150.5 L588.0,151.2 L590.4,151.8 L592.7,152.4 L595.0,153.0 L597.4,153.6 L599.7,154.2 L602.0,154.8 L604.4,155.3 L606.7,155.8 L609.0,156.4 L611.3,156.8 L613.7,157.3" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<path d="M520.5,299.1 L560.4,306.4 L613.7,315.6 L638.2,321.7 L721.2,349.8 L804.8,382.5" fill="none" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="520.5" cy="121.4" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 4, read from 60 terms: 0.3</title></g>
+<g><circle cx="535.2" cy="130.6" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 6, read from 60 terms: 0.159</title></g>
+<g><circle cx="553.8" cy="139.3" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 10, read from 60 terms: 0.0872</title></g>
+<g><circle cx="575.1" cy="147.1" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 18, read from 60 terms: 0.0508</title></g>
+<g><circle cx="598.2" cy="153.7" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 34, read from 60 terms: 0.0322</title></g>
+<g><circle cx="613.7" cy="157.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>D = 52, read from 60 terms: 0.0253</title></g>
+<g><circle cx="520.5" cy="299.1" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 4, proved: 1.4e-06</title></g>
+<g><circle cx="560.4" cy="306.4" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 12, proved: 8.46e-07</title></g>
+<g><circle cx="613.7" cy="315.6" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 52, proved: 4.48e-07</title></g>
+<g><circle cx="638.2" cy="321.7" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 102, proved: 2.95e-07</title></g>
+<g><circle cx="721.2" cy="349.8" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 1002, proved: 4.22e-08</title></g>
+<g><circle cx="804.8" cy="382.5" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>D = 10002, proved: 4.41e-09</title></g>
+<text x="622.3" y="142.5" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="bold">dots: read from 60 terms</text>
+<text x="622.3" y="156.8" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="bold">line: the same, without gravity</text>
+<text x="689.6" y="191.3" font-size="12" fill="#1baf7a" text-anchor="start" font-weight="bold">the light cone</text>
+<text x="652.2" y="297.2" font-size="12" fill="#eb6834" text-anchor="start" font-weight="bold">proved</text>
+<text x="16.0" y="480.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">proof/check_series_convergence.py and series_edge.py with their CSV files, python-flint at 256 and 384 bits</text>
+<a href="github.com/nmoinvaz/choptuik-large-d"><text x="844" y="480" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
