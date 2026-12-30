@@ -969,6 +969,7 @@ RATE_HEAD = ["D", "l", "rank", "re", "im_folded", "residual", "M_t", "M_r", "E_t
 BAR_CONS = 1e-3            # the filter: a mode is kept if it breaks neither constraint, M_t or M_r, by more than this, else dropped (CSV column `physical` 1 or 0)
 BAR_CONV = 0.01            # Re lambda moves by no more under each refinement
 MARGINAL = 0.1             # a dropped mode this close to the bar asks for a finer grid
+REFINE_ABOVE = -0.3        # below D = 4.5, where only the sign of Re lambda is asked for, only for Re lambda above this
 
 
 def default_xmin(l, D):
@@ -1005,7 +1006,8 @@ def kept(cons):
 
 def run(path, l, checks=True):
     """one (state, l): the leading rates with their constraint sizes, then from that subspace on a finer grid, with half the time step and with x_min halved.  While a converged mode to the right of
-    every kept one breaks the constraints by no more than MARGINAL (more than the bar), the grid is refined (x_min x 0.6, dxi x 0.75), at most twice: the bar stays, only the resolution changes"""
+    every kept one breaks the constraints by no more than MARGINAL (more than the bar), the grid is refined (x_min x 0.6, dxi x 0.75), at most twice: the bar stays, only the resolution changes.
+    Below D = 4.5 this is done only for a mode with Re lambda > REFINE_ABOVE"""
     bg = Bg(path); xmin, dxi, order, cfl, diss, B, seed = options(bg, l)
     g = Grid(bg, l, xmin, dxi, order, cfl, diss, MUT)
     opt = dict(B=B, iters=int(kw.get("iters", 60)), tol=float(kw.get("tol", 1e-5)), seed=seed, nkeep=int(kw.get("nkeep", 8)))
@@ -1015,7 +1017,7 @@ def run(path, l, checks=True):
         for r, c in zip(out, cons):
             say(f"  {r['re']:+.5f} {r['im']:.4f}i res {r['res']:.1e}  " + " ".join(f"{k} {v:.1e}" for k, v in c.items()))
         best = max((r["re"] for r, c in zip(out, cons) if kept(c)), default=-np.inf)
-        near = [r for r, c in zip(out, cons) if not kept(c) and r["res"] < 1e-4 and r["re"] > best and max(c["M_t"], c["M_r"]) < MARGINAL]
+        near = [r for r, c in zip(out, cons) if not kept(c) and r["res"] < 1e-4 and r["re"] > max(best, -np.inf if bg.D >= 4.5 else REFINE_ABOVE) and max(c["M_t"], c["M_r"]) < MARGINAL]
         if not near or again == 2 or kw.get("refine", "1") != "1":
             break
         xmin, dxi = 0.6 * xmin, 0.75 * dxi
