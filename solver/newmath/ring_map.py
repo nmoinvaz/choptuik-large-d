@@ -2,6 +2,8 @@
 """Light rings (closed rays of the half-echo map) of stored states, on an inner region 0 <= x <= X, at real and complex x.
 
     ring_map.py sample STATE.npz ... --out=DIR [--Nq=200] [--X=0.3] [--lo=0] [--refine=20]
+    ring_map.py window SAMPLE.npz ... --lo=L --X=X --out=DIR [--Nq=160]   a sample on 0 <= x <= X taken again on a window, at
+                                                             real x; also for the states of light_rays_higher.py (c = 1)
     ring_map.py interp BG.npz ... --D=D1,D2 --out=DIR   samples at other D: the polynomial in D through the given ones
     ring_map.py scan BG.npz ... [--csv=CSV] [--steps=200] [--harm=K] [--tau0=phase]
     ring_map.py ring BG.npz ... --guess=x,y [--csv=CSV] [--steps=200,400] [--harm=K] [--terms=K] [--tau0=phase]
@@ -73,6 +75,19 @@ def cmd_sample():
         print(f"{o}: join {join:.1e}, {time.time() - t:.0f} s", flush=True)
 
 
+def cmd_window():
+    os.makedirs(KW["out"], exist_ok=True); lo, X, nq = float(KW["lo"]), float(KW["X"]), int(KW.get("Nq", 160))
+    for f in ARGS[1:]:
+        z = np.load(f); F = z["F"]; top = float(z["X"]) if "X" in z.files else 1.0
+        q = (1 - np.cos(np.pi * np.arange(F.shape[1]) / (F.shape[1] - 1))) / 2
+        new = (1 - np.cos(np.pi * np.arange(nq + 1) / nq)) / 2; x = lo + (X - lo) * new
+        V = C.chebvander(1 - 2 * q, len(q) - 1); W = C.chebvander(1 - 2 * (x / top) ** 2, len(q) - 1)
+        G = np.stack([W @ np.linalg.solve(V, v) for v in F])
+        o = os.path.join(KW["out"], f"{os.path.basename(f)[:-4]}_lo{lo:g}_X{X:g}.npz")
+        np.savez(o, F=G, om=z["om"], n=z["n"], X=X, lo=lo, join=z["join"] if "join" in z.files else 0.0, rt="gauge" in z.files and str(z["gauge"]) == "rt")
+        print(o)
+
+
 def resample(f, N):
     """periodic samples along the last axis, on N points"""
     k = min(f.shape[-1], N) // 2; F = np.fft.rfft(f, axis=-1)[..., :k] / f.shape[-1]
@@ -142,6 +157,7 @@ class Bg(lr.State):
         z = np.load(path); s.X = float(z["X"]) if "X" in z.files else 1.0
         super().__init__(path)
         s.lo = float(z["lo"]) if "lo" in z.files else 0.0
+        s.rt = ("rt" in z.files and bool(z["rt"])) or ("gauge" in z.files and str(z["gauge"]) == "rt")          # c = 1 in place of the slicing equation
         if harm is not None:
             use = np.abs(s.kk) <= harm; s.Ck, s.kk, s.ww = s.Ck[:, :, use], s.kk[use], s.ww[use]
         s.cut, s.shift, s.terms, s.memo, s.name = cut, shift, terms, {}, os.path.basename(path)[:-4]
@@ -173,12 +189,14 @@ class Bg(lr.State):
         a_, c_, d1, d2, _ = s.cheb(tau); q, q1, q2 = s.q(x); u = 1 - 2 * q
         a, c, aq, aqq = (C.chebval(u, v) for v in (a_, c_, d1, d2))
         ax = aq * q1; axx = aqq * q1 ** 2 + aq * q2
-        k = s.n - 1; cx = c * k * (a ** 2 - 1) / x
+        k = 0 if s.rt else s.n - 1; cx = c * k * (a ** 2 - 1) / x
         cxx = cx * k * (a ** 2 - 1) / x + c * k * (2 * a * ax / x - (a ** 2 - 1) / x ** 2)
         return a, ax, axx, a * c, ax * c + a * cx, axx * c + 2 * ax * cx + a * cxx
 
     def miss(s, tau, x):
-        """relative miss of the interpolant's x c_x against (n - 1) c (a^2 - 1)"""
+        """relative miss of the interpolant's x c_x against (n - 1) c (a^2 - 1); nan where c = 1"""
+        if s.rt:
+            return np.full(np.shape(x), np.nan)
         a_, c_, _, _, cq_ = s.cheb(tau); q, q1, _ = s.q(x); u = 1 - 2 * q
         a, c, cq = (C.chebval(u, v) for v in (a_, c_, cq_))
         rhs = (s.n - 1) * c * (a ** 2 - 1)
@@ -228,7 +246,7 @@ def newton(bg, z, tau0, nsteps, it=60):
 
 
 FIELDS = ["state", "D", "nodes", "X", "harmonics", "steps", "tau0", "x_re", "x_im", "y_re", "y_im", "turns_re", "turns_im",
-          "trace_re", "trace_im", "det_minus_1", "residual", "slope_miss_path", "x_path_min", "x_path_max", "radial_terms"]
+          "trace_re", "trace_im", "det_minus_1", "residual", "slope_miss_path", "x_path_min", "x_path_max", "radial_terms", "window_lo"]
 
 
 def row(bg, nsteps, tau0, r):
@@ -236,7 +254,7 @@ def row(bg, nsteps, tau0, r):
     f = lambda v: f"{v:.10g}"
     return [bg.name, f"{bg.n + 2:g}", nq, f"{bg.X:g}", int(bg.kk.max()), nsteps, f"{tau0:g}", f(r["x"].real), f(r["x"].imag), f(r["y"].real),
             f(r["y"].imag), f(abs(r["turns"].real)), f(r["turns"].imag), f(r["trace"].real), f(r["trace"].imag), f"{abs(r['det'] - 1):.1e}",
-            f"{r['residual']:.1e}", f"{r['miss']:.1e}", f(r["xmin"]), f(r["xmax"]), bg.terms or ""]
+            f"{r['residual']:.1e}", f"{r['miss']:.1e}", f(r["xmin"]), f(r["xmax"]), bg.terms or "", f"{bg.lo:g}" if bg.lo else "0"]
 
 
 def write(rows):
@@ -326,6 +344,7 @@ LOW = [(3.2, "tree", "lowDhm_x0.000625-0.9_D3.2000_M192"), (3.2, "tree", "lowDhm
        (3.0475, "raw", "I1231-macm3/states/lift1231_D3.0475_M512"), (3.045, "raw", "T82-win/states/lowDhm_x0.000157-0.975_D3.0450_M384"),
        (3.0438, "raw", "T105-win2/states/lowDhm_x0.000157-0.975_D3.0438_M384")]
 START = {"steady": [0.029721845, -1.1773018], "unsteady": [0.065789385, -0.77715951]}          # D 3.2, lowDhm M 192
+START_AT = {(3.0475, "unsteady"): [0.029575288, -0.5868075]}          # too far from D 3.1 to extrapolate to
 
 
 def cmd_low():
@@ -336,15 +355,18 @@ def cmd_low():
     done = {k: {} for k in START}
     for D, root, name in LOW:
         for X, nq, steps in ((0.1, 300, (400,)), (0.08, 400, (400, 800))) if D > 3.06 else ((0.05, 300, (400,)), (0.07, 400, (400, 800))):
-            path = os.path.join(out, f"{os.path.basename(name)}_X{X:g}_nq{nq}_r20.npz")
+            refine = 20 if D > 3.06 else 60          # 20 is too coarse at D 3.0475 away from the center
+            path = os.path.join(out, f"{os.path.basename(name)}_X{X:g}_nq{nq}_r{refine}.npz")
             if not os.path.exists(path):
-                F, om, n, join = sample(os.path.join(where[root], name + ".npz"), nq, X, 20)
+                F, om, n, join = sample(os.path.join(where[root], name + ".npz"), nq, X, refine)
                 np.savez(path, F=F, om=om, n=n, X=X, join=join)
             bg = load(path); assert abs(bg.n + 2 - D) < 1e-9
             for kind, start in START.items():
                 prior = [(np.log(d - 3), z) for d, z in done[kind].items() if d != D][-2:]
-                z = np.array(start)
-                if D in done[kind]:
+                z = np.array(START_AT.get((D, kind), start))
+                if (D, kind) in START_AT:
+                    pass
+                elif D in done[kind]:
                     z = done[kind][D]
                 elif len(prior) == 2:
                     z = prior[1][1] + (prior[1][1] - prior[0][1]) * (np.log(D - 3) - prior[1][0]) / (prior[1][0] - prior[0][0])
@@ -360,4 +382,4 @@ def cmd_low():
 
 
 if __name__ == "__main__":
-    {"sample": cmd_sample, "interp": cmd_interp, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "low": cmd_low}[ARGS[0]]()
+    {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "low": cmd_low}[ARGS[0]]()
