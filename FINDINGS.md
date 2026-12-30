@@ -2,12 +2,13 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-68 discovery · 826 result · 118 negative · 130 correction · 8 retraction · 70 superseded
+69 discovery · 827 result · 118 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1305"></a>F1305 | 2026-12-30 | Above D 3.4627 the complex ring of solution 1 gives the rates of the solved waves with 2 to 128 lobes, and the miss falls about like one over the number of lobes. The D where growth ends comes out 0.0066 too high at 8 lobes, 0.0009 at 32 and 0.0001 at 128; at 2 lobes it is 0.049 off. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1293"></a>F1293 | 2026-12-29 | The pull between the two lowest growing rates follows the echo's length. S, the squared swing of the pair over its value at D = infinity, is one curve of Delta/Delta(infinity) for solutions 5 to 9 (43 runs, 0.0023 rms); the pair meets at 1.57, 1.62, 1.64, 1.65, 1.65 for solutions 2 to 6. At first order the swing moves 0.936 times as fast as the frequency. Neither is derived. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1281"></a>F1281 | 2026-12-29 | The step between echoing solutions at one D turns. At D 20, times (D-2)^1.5, it falls from 14.464 (6 to 7) to 14.441 (9 to 10) and rises to 14.445 (10 to 11). It falls throughout at D 19 and below and rises from D 21 to 25, all from solutions solved at the same D. So a flat stretch in k is not a limit. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1269"></a>F1269 | 2026-12-29 | The first pair of growing rates of echoing solutions 2, 3 and 4 closes in as D falls, meets on the real line at D 19.2, 25.7 and 32.3 and is two real rates below. The steps in D are 6.47 and 6.57. The count stays 2k - 1. The ranges over 8 to 12 fits are 19.16 to 19.41, 25.64 to 25.80 and 32.16 to 32.31. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -81,6 +82,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1304"></a>F1304 | 2026-12-30 | All six pairs of light rings of solutions 1 to 3 end alike: the two rings meet at trace 2 (solution 1 at D 3.4627, solution 2 at 3.3383 and 3.7405, solution 3 at 3.2537, 3.5052 and 3.8704, from samples interpolated in D) and go on at complex radius. Just above D = 3, solutions 2 and 3 each have one more pair. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1303"></a>F1303 | 2026-12-30 | Center and cone have three free periodic functions and one number, the echo length; matching p, m and c on a middle circle and fixing the phase gives as many conditions, so isolated solutions are expected. Existence and invertibility are not shown: for solution 1 at D = 4 the smallest singular value falls from 4.8e-3 to 9.5e-4 over 3 to 15 harmonics. | numerical evidence | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1302"></a>F1302 | 2026-12-30 | At the light cone x = 1 one periodic function fixes every coefficient of the series in 1 − x of p, m, a and c. The series converges when c_x stays below 1 on the cone and no order is resonant, (k + 1)(1 − mean c_x) = n/2. For solution 1 at D = 4 the mean is 0.386, no order is resonant, and the series agrees with the stored state to 2.4e-11 at x = 0.9. | proved | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1300"></a>F1300 | 2026-12-30 | The two closed light rays per half echo of solution 1 merge in a saddle-node at D 3.4627 (3.46246 to 3.46284 over five fits, a spread and not an error bar), those of solution 2 at 3.7412 (four pairs): both traces go to 2. Above the end a ray started on the last stable one stays for a number of half echoes falling as (D − 3.4627)^(−0.27), near the −1/4 of an area-preserving map. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
