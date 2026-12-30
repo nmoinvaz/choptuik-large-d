@@ -22,8 +22,12 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
         of the complex rates to 0.005.  Exit 1 when one is over it, as the runs on a `shift` sample, on a --mutate=flat sample and with ring_waves --mutate=noang are
     waves_higher.py echo STATE.rts ... --solution=K [--out=CSV] [--mutate=delta]    Delta of each state against the best row of hp/data/solutions_all_D.csv at its D, to 1e-5
 
+    waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
+        end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
+
 The CSV files and the commands that write them, from this folder (R = a folder of runs; the states of solutions 1 to 3 are raw inputs):
     waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
+    waves_higher.py forecast --out=waves_higher_forecast.csv
 
 Needs numpy and scipy; float64 only, no 80-bit longdouble.
 """
@@ -392,6 +396,76 @@ def cmd_road():
     return 1 if bad else 0
 
 
+LS = (2, 4, 8, 16, 32)
+RING_END = {1: 3.4627, 2: 3.7412, 3: 3.87042}     # where the last pair of rings meets: RING_END.md (1, 2), RING_MAP.md section 5 (3)
+
+
+def table(name):
+    return list(csv.DictReader(open(os.path.join(HERE, name))))
+
+
+def half_echo_of(sol, D):
+    """T = Delta / 2, linear in D between the stored best rows"""
+    r = sorted((float(a["D"]), float(a["Delta"])) for a in table(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv")) if a["solution"] == str(sol) and a["best"] == "1" and a["Delta"])
+    return float(np.interp(D, [d for d, _ in r], [v for _, v in r])) / 2
+
+
+def ring_rate(D, l, T, turns_im, trace):
+    """the rate a closed ray gives a wave with l lobes (RING_MAP.md section 4): (D - 2) / 2 - (L |Im angle| + |Im w| / 2) / T, L = l + (D - 3) / 2, 2 cos w = trace"""
+    w = np.arccos(complex(trace) / 2)
+    return (D - 2) / 2 - ((l + (D - 3) / 2) * 2 * np.pi * abs(turns_im) + abs(w.imag) / 2) / T
+
+
+def ring_rows(sol):
+    """(D, pair, turns_im, trace) of every stored ray of this solution, real and complex"""
+    out = []
+    for name in ("ring_map_above.csv", "ring_map_above_lower.csv"):
+        for r in table(name):
+            if r["solution"] == str(sol) and r["radial_terms"] == "45":
+                pair = r.get("pair") or "last"
+                out.append((float(r["D"]), pair, float(r["turns_im"]), complex(float(r["trace_re"]), float(r["trace_im"]))))
+    return out
+
+
+def cmd_forecast():
+    """written before any wave on solution 2 or 3: (A) where growth ends from the ring's end and solution 1's approach to its own, (B) from the rings alone, and the
+    largest rate the rings give at D 3.43 and 3.53"""
+    end1 = {int(r["l"]): float(r["D"]) for r in table("wave_second_zeros.csv") if r["quantity"] == "growth ends"}
+    end1.update({int(r["l"]): float(r["D_end"]) for r in table("wave_lobes_zeros.csv") if int(r["l"]) == 32})
+    out = []
+    for sol in (2, 3):
+        for l in LS:
+            out.append([sol, "shift of solution 1", "growth ends at D", l, "", "%.4f" % (RING_END[sol] + end1[l] - RING_END[1])])
+        rows = sorted([v for v in ring_rows(sol) if v[1] == "last" and v[0] >= RING_END[sol] - 0.001], key=lambda v: v[0])
+        for l in LS:
+            f = {D: ring_rate(D, l, half_echo_of(sol, D), ti, tr) for D, _, ti, tr in rows}
+            Ds = sorted(f)
+            k = next((i for i in range(1, len(Ds)) if f[Ds[i - 1]] > 0 >= f[Ds[i]]), None)
+            how = "between two rings of the table"
+            if k is None:
+                k, how = len(Ds) - 1, "linear beyond the table's last D"
+            a, b = Ds[k - 1], Ds[k]
+            zero = a + f[a] * (b - a) / (f[a] - f[b])
+            out.append([sol, "rings alone, " + how, "growth ends at D", l, "", "%.4f" % zero])
+    for D in (3.43125, 3.53125):
+        rays = [v for v in ring_rows(2) if abs(v[0] - D) < 1e-6]
+        real = list(csv.DictReader(open(os.path.join(HERE, "ring_map_branches.csv"))))
+        rays += [(float(r["D"]), "real " + r["ray"], 0.0, complex(float(r["trace"]), 0)) for r in real if r["solution"] == "2" and abs(float(r["D"]) - D) < 1e-3 and r["pair"] == "last"]
+        for l in LS:
+            out.append([2, "rings alone", "largest rate", l, "%.5f" % D, "%.4f" % max(ring_rate(D, l, half_echo_of(2, D), v[2], v[3]) for v in rays)])
+    write_table(KW["out"], ["solution", "forecast", "quantity", "l", "D", "value"], out)
+    for r in out:
+        say(*r)
+    return 0
+
+
+def write_table(path, head, rows):
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(head)
+        w.writerows(rows)
+
+
 def cmd_echo():
     from rt_shoot import read
     rows = list(csv.DictReader(open(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv"))))
@@ -426,4 +500,4 @@ def cmd_echo():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "echo": cmd_echo}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo}.get(ARGS[0], lambda: sys.exit(__doc__))())

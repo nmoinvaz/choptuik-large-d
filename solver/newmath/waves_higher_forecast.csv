@@ -1,0 +1,31 @@
+solution,forecast,quantity,l,D,value
+2,shift of solution 1,growth ends at D,2,,3.8296
+2,shift of solution 1,growth ends at D,4,,3.8182
+2,shift of solution 1,growth ends at D,8,,3.7997
+2,shift of solution 1,growth ends at D,16,,3.7829
+2,shift of solution 1,growth ends at D,32,,3.7700
+2,"rings alone, linear beyond the table's last D",growth ends at D,2,,4.5723
+2,"rings alone, linear beyond the table's last D",growth ends at D,4,,4.2059
+2,"rings alone, between two rings of the table",growth ends at D,8,,4.0044
+2,"rings alone, between two rings of the table",growth ends at D,16,,3.8939
+2,"rings alone, between two rings of the table",growth ends at D,32,,3.8300
+3,shift of solution 1,growth ends at D,2,,3.9588
+3,shift of solution 1,growth ends at D,4,,3.9474
+3,shift of solution 1,growth ends at D,8,,3.9289
+3,shift of solution 1,growth ends at D,16,,3.9121
+3,shift of solution 1,growth ends at D,32,,3.8992
+3,"rings alone, linear beyond the table's last D",growth ends at D,2,,5.0963
+3,"rings alone, linear beyond the table's last D",growth ends at D,4,,4.7816
+3,"rings alone, linear beyond the table's last D",growth ends at D,8,,4.4750
+3,"rings alone, linear beyond the table's last D",growth ends at D,16,,4.2354
+3,"rings alone, linear beyond the table's last D",growth ends at D,32,,4.0784
+2,rings alone,largest rate,2,3.43125,0.4378
+2,rings alone,largest rate,4,3.43125,0.4114
+2,rings alone,largest rate,8,3.43125,0.4114
+2,rings alone,largest rate,16,3.43125,0.4114
+2,rings alone,largest rate,32,3.43125,0.4114
+2,rings alone,largest rate,2,3.53125,0.5700
+2,rings alone,largest rate,4,3.53125,0.5700
+2,rings alone,largest rate,8,3.53125,0.5700
+2,rings alone,largest rate,16,3.53125,0.5700
+2,rings alone,largest rate,32,3.53125,0.5700
