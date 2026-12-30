@@ -4,7 +4,7 @@ one_strength.py `fix` logs (#1331), one row per end and half echo, in data/one_s
 
 LOG is named FAMILY_TAG.log (FAMILY = the base name, e.g. s1_c_2); its last two lines hold the ends.  The columns are
 family, tag, end, k (the number of the peak, from 1), peak, echo (the length of the half echo that ends at that peak, empty
-for the first), held (1 while every peak up to this one is within 2 % of the first three's mean and every echo is within
+for the first), held (1 while every peak up to this one is within 2 % of 0.0545 and every echo is within
 1 % of 2.38919)."""
 import csv
 import os
@@ -13,7 +13,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "one_strength_peaks.csv")
-E1, P1 = 2.38919, None
+E1, P1 = 2.38919, 0.0545
 
 
 def rows(path, shift=0.0):
@@ -24,10 +24,9 @@ def rows(path, shift=0.0):
         end = l.split()[0]
         echo = [float(x) for x in re.search(r"echo ([\d. ]*)\|", l).group(1).split()]
         peaks = [float(x) for x in re.search(r"peaks ([\d. ]*)$", l.strip()).group(1).split()]
-        ref = sum(peaks[:3]) / 3
         held = 1
         for k, pk in enumerate(peaks, 1):
-            ok = abs(pk / ref - 1) <= .02 and (k < 2 or k - 2 >= len(echo) or abs(echo[k - 2] / E1 - 1 + shift) <= .01)
+            ok = abs(pk / P1 - 1) <= .02 and (k < 2 or k - 2 >= len(echo) or abs(echo[k - 2] / E1 - 1 + shift) <= .01)
             held = held and ok
             out.append([fam, tag, end, k, f"{pk:.5f}", f"{echo[k - 2]:.4f}" if 2 <= k <= len(echo) + 1 else "", int(held)])
     return out

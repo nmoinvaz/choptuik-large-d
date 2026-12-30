@@ -48,7 +48,7 @@ def draw(drop=False):
             n += 1
     G.legend(s, 890, y0 + 14, [(f"{k[0]} {k[1]}", G.SERIES[i]) for i, k in enumerate(keys)])
     G.callout(s, X(5), Y(dict(fam[keys[0]]).get(5, .05)), "tuning stops helping", dx=40, dy=-40)
-    h = G.footnote(s, ["Runs: solver/matter/one_strength.py fix --dd=1; table: one_strength_table.py (data/one_strength_peaks.csv)."],
+    h = G.footnote(s, ["Runs: solver/matter/one_strength.py fix --dd=1, J 80, c .25, d .05, edge on the past light cone; table: one_strength_table.py (data/one_strength_peaks.csv)."],
                    G.host_specs(), ["peaks above .1 are drawn at .1"], y0 + 400, REPO)
     return s.finish(h), n, keys
 
