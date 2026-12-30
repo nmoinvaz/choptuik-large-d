@@ -71,12 +71,10 @@ fn march(
     umax: f64,
     cfl: f64,
     forcing: Option<&Manufactured>,
-    trace: usize,
 ) -> Aux {
     let mut stepper = Stepper::new();
     let mut aux = Aux::default();
     let (nl, nf) = (cone.basis.s.len, cone.basis.f.len);
-    let mut steps = 0;
     while st.u < umax - 1e-12 {
         if drop_inner(st, nl, nf) {
             cone.filter_state(st);
@@ -86,29 +84,6 @@ fn march(
             .fold(f64::INFINITY, f64::min);
         let dt = (cfl * h).min(umax - st.u);
         stepper.step(cone, st, dt, forcing.map(|f| f as _), &mut aux);
-        steps += 1;
-        if trace > 0 && steps % trace == 0 {
-            let top = |v: &[f64], nm: usize| -> String {
-                (0..nm)
-                    .map(|k| {
-                        let (i, x) = v.iter().skip(k).step_by(nm).enumerate().fold(
-                            (0, 0.0f64),
-                            |a, (i, x)| if x.abs() > a.1 { (i, x.abs()) } else { a },
-                        );
-                        format!("{x:.2e}@{i}")
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            };
-            println!(
-                "step {steps} u {:.4} psi {} | f {} | xpsi {} | xf {}",
-                st.u,
-                top(&st.psi, nl),
-                top(&st.f, nf),
-                top(&aux.xpsi, nl),
-                top(&aux.xf, nf)
-            );
-        }
         if !st.psi.iter().all(|v| v.is_finite()) {
             break;
         }
@@ -149,14 +124,7 @@ fn mms(a: &Args) {
         }
     }
     let umax = a.num("umax", 1.0);
-    march(
-        &mut cone,
-        &mut st,
-        umax,
-        a.num("cfl", 0.25),
-        Some(&exact),
-        a.int("trace", 0),
-    );
+    march(&mut cone, &mut st, umax, a.num("cfl", 0.25), Some(&exact));
     // solve the last cone once more for the metric there
     let mut aux = Aux::default();
     let mut rates = axi_collapse::cone::Rates::new();
@@ -196,16 +164,6 @@ fn mms(a: &Args) {
             ];
             for q in 0..7 {
                 let d = (got[q] - want[q]).abs();
-                if a.int("dump", 0) == 1
-                    && j == ny - 1
-                    && (i <= 6 || i + 12 >= st.r.len() || i % 16 == 0)
-                    && q == 0
-                {
-                    let e: Vec<String> = (0..7)
-                        .map(|p| format!("{:.2e}", got[p] - want[p]))
-                        .collect();
-                    println!("node {i} r {:.5} {}", st.r[i], e.join(" "));
-                }
                 if d > err[q] || d.is_nan() {
                     err[q] = d;
                     at[q] = st.r[i];
@@ -246,7 +204,8 @@ fn flat(a: &Args) {
     };
     let mut cone = cone_of(a, n, nl, m);
     let ny = cone.basis.y.len();
-    let alpha = cone.basis.alpha;
+    // the harmonic of the equations' dimension, whatever weight the basis has
+    let alpha = 0.5 * (n - 1.0);
     let r = uniform(nr, a.num("rmax", 4.0));
     let mut st = State {
         u: 0.0,
@@ -263,14 +222,7 @@ fn flat(a: &Args) {
         }
     }
     let umax = a.num("umax", 2.0);
-    march(
-        &mut cone,
-        &mut st,
-        umax,
-        a.num("cfl", 0.25),
-        None,
-        a.int("trace", 0),
-    );
+    march(&mut cone, &mut st, umax, a.num("cfl", 0.25), None);
     let mut err = 0.0f64;
     let mut size = 0.0f64;
     for i in 0..st.r.len() {
@@ -284,7 +236,22 @@ fn flat(a: &Args) {
             size = size.max(want.abs());
         }
     }
-    println!("u {:.6} nodes {} rel {:.6e}", st.u, st.r.len(), err / size);
+    // a flat wave of one degree puts nothing into the other degrees
+    let top = |k: usize| {
+        st.psi
+            .iter()
+            .skip(k)
+            .step_by(nl)
+            .fold(0.0f64, |m, x| m.max(x.abs()))
+    };
+    let mix = (0..nl).filter(|&k| 2 * k != l).map(top).fold(0.0, f64::max) / top(l / 2);
+    println!(
+        "u {:.6} nodes {} rel {:.6e} mix {:.6e}",
+        st.u,
+        st.r.len(),
+        err / size,
+        mix
+    );
 }
 
 /// a small shell of one degree of psi or f, printed at fixed radii for the comparison of resolutions
