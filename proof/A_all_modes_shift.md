@@ -224,6 +224,8 @@ let M = DE − κζ(1 − e + 2esE). The other equations give
 Its coefficient n is (1 + e + 2en)M_n = terms in M_0, …, M_{n−1}, so M = 0. ∎
 
 - So φ₀ and α₀ are the only free data at finite D, and the momentum constraint adds no condition on them.
+- The series converge near s = 0 when φ₀ and e^τα₀ are bounded and analytic in a strip around the real τ axis
+  ([A_series_convergence.md](A_series_convergence.md), *proved*), and the solution is smooth at the center.
 - In Lean (rows 172 to 176) the data φ₀ = cos τ, α₀ = e^(−τ) at e = 1/2 give a background with matter, κ ≠ 0, on which
   the proposition above on the modes holds.
 - *Not shown*: convergence, and which data give a solution that is regular at the center.
