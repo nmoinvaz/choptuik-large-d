@@ -23,18 +23,23 @@ range of each solver, formula and proof. The outlined ranges were published by o
 
 Papers (PDF drafts, not reviewed outside this project):
 
-- [*Critical collapse from three to infinite dimensions*](paper/physics/dss_physics.pdf) (physics): the computed values
-  and the further solutions.
-- [*A family of echoing solutions of the collapsing scalar field*](paper/family/dss_family.pdf) (physics): the 62
-  solutions at D = ∞, the law of their periods and their growing modes.
-- [*Critical collapse of a scalar field close to three dimensions*](paper/lowd/dss_lowd.pdf) (physics): the echo and the
-  critical exponent from D = 4 down to 3.0000056.
-- [*Rings of light and growing ripples in critical collapse below four dimensions*](paper/light/dss_light.pdf)
-  (physics): where Choptuik's solution starts to go out of round, and the rings of light below that.
-- [*The echoing critical solution in every dimension D ≥ 175*](paper/math/dss_math.pdf) (mathematics): the
-  computer-assisted proof.
+**Physics** (computed)
+
+- [*A family of echoing solutions of the collapsing scalar field*](paper/family/dss_family.pdf): the 62 solutions at
+  D = ∞, the law of their periods and their growing modes.
+- [*Critical collapse of a scalar field close to three dimensions*](paper/lowd/dss_lowd.pdf): the echo and the critical
+  exponent from D = 4 down to 3.0000056.
+- [*Rings of light and growing ripples in critical collapse below four dimensions*](paper/light/dss_light.pdf): where
+  Choptuik's solution starts to go out of round, and the rings of light below that.
+- [*Critical collapse from three to infinite dimensions*](paper/physics/dss_physics.pdf): the computed values and the
+  limit of many dimensions.
+
+**Mathematics** (computer-assisted proofs)
+
+- [*The echoing critical solution in every dimension D ≥ 175*](paper/math/dss_math.pdf): the solution exists, and what
+  fixes its period.
 - [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
-  D ≥ 4*](paper/echofree/echofree.pdf) (mathematics): the solutions without an echo.
+  D ≥ 4*](paper/echofree/echofree.pdf): the solutions without an echo.
 
 ## Results
 <a id="main-results"></a>
