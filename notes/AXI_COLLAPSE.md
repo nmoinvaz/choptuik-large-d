@@ -1,7 +1,7 @@
 # Collapse without spherical symmetry: an axisymmetric program on null cones (#1335)
 
 The round echoing solution is linearly unstable against a two-lobed distortion below D ≈ 3.973
-([SCALAR_WAVES.md](SCALAR_WAVES.md), branch wip/i1335-scalarw). What a collapse tuned to the threshold does there
+(`notes/SCALAR_WAVES.md` on branch wip/i1335-scalarw). What a collapse tuned to the threshold does there
 needs a program without spherical symmetry. This note records that program and its tests.
 
 **State:** the equations are derived and checked, the program passes its tests at D = 4 and D = 3.8, and round data
