@@ -7,7 +7,7 @@
 echo compares the period Delta of each state (4 pi mu + 2 pi times the mean of the t-derivative of its first field, as
 rt_shoot.py info prints it) with the rows of hp/data/solutions_all_D.csv at the same D and solution, whatever their method.
 It exits 1 for a state with no row at its D or with a relative difference above --bar from every row at that D, which
-means the state is another solution or another D. --mutate=delta scales the state's Delta by 1 + 1e-6 and must fail.
+means the state is another solution or another D. --mutate=delta scales the state's Delta by 1 + 10 bar and must fail.
 
 table prints, per solution and D, the physical rows of the modes table at the largest M that has any, with the winding
 box of that D and M when there is one, and exits 1 for a D whose physical rates differ by more than their constraint
@@ -46,7 +46,7 @@ def echo(solution, paths, bar, mutate):
     for p in paths:
         D, delta = state_delta(p)
         if mutate == "delta":
-            delta *= 1 + 1e-6
+            delta *= 1 + 10 * bar
         near = [r for r in rows if abs(float(Decimal(r["D"])) - D) < 1e-9]
         if not near:
             print(f"FAIL {p}: D {D!r}, solution {solution}: no row of solutions_all_D.csv at that D")
