@@ -1,6 +1,7 @@
 """Test a' = lambda a + c a^3 for the size a of the l = 2 distortion against the published curves of size_curves.py.
 
     python3 amplitude_test.py                      # writes amplitude_fits.csv, amplitude_checks.csv, amplitude_plant.csv
+                                                   # and amplitude_threshold.csv
     python3 amplitude_test.py --plant              # the planted test only
     python3 amplitude_test.py --plant --mutate=sign   # plants c = -8 under the same rules; must exit 1
 
@@ -131,6 +132,25 @@ def gbh_fits(gbh, figure, eps2):
     return out, float(np.exp(np.mean(np.log(a[(t >= 1) & (t <= 9)]))))
 
 
+def peak_over_mean(t, ln, level):
+    """the largest ratio of the curve to its running mean, from tau = 1 on"""
+    tr, a = level
+    pick = (t >= 1) & (t <= tr[-1])
+    return float(np.exp((ln[pick] - np.log(np.interp(t[pick], tr, a))).max()))
+
+
+def threshold(c, spread):
+    """rows of A* = sqrt(-lambda / c), c taken as the same at every D"""
+    rates = {float(r["D"]): float(r["re"]) for r in csv.DictReader(open(os.path.join(HERE, "cone_match_rates.csv")))
+             if r["rank"] == "2" and r["case"] == "base"}
+    zero = 3.95 + 0.05 * rates[3.95] / (rates[3.95] - rates[4.0])             # linear between the two rates
+    rows = []
+    for D, lam in sorted(list(rates.items()) + [(zero, 0.0)]):
+        size = [f"{math.sqrt(max(-lam, 0) / k) + 0.0:.4g}" if lam <= 0 else "" for k in (c, spread[1], spread[0])]
+        rows.append([f"{D:.4g}", f"{lam:.6f}", f"{c:.3g}"] + size)
+    return rows
+
+
 def plant(lam, b18, gbh, mutate):
     """recover a planted c from synthetic curves with the papers' own noise; returns (rows, all passed)"""
     true = -PLANT_C if mutate == "sign" else PLANT_C
@@ -201,20 +221,27 @@ def main(argv):
         rates = [slope(t, a, w) for w in windows(t, key)]
         c = cubic(t, a, lam, key) if e > 0.01 else [math.nan]           # at 1e-2 the cube is far below the noise
         level = float(np.exp(np.mean(np.log(a[t >= 1]))))
-        fits.append(("Baumgarte Fig. 12", e, level, np.median(rates), min(rates), max(rates), np.median(c), min(c), max(c)))
+        peak = peak_over_mean(b18[e][0], b18[e][1], running(*b18[e]))
+        fits.append(("Baumgarte Fig. 12", e, level, np.median(rates), min(rates), max(rates), np.median(c), min(c), max(c),
+                     peak))
     for figure, what in ((14, "psi2"), (15, "f2")):
         for e in (0.1, 0.5, 0.75):
             out, level = gbh_fits(gbh, figure, e)
+            t, _, largest = gbh[(14, e)]
+            peak = peak_over_mean(t, np.log(1.5 * e * np.exp(KAPPA_GBH * t) * largest), gbh_level(gbh, e))
             c, extra = [o[0] for o in out], [o[1] for o in out]
             fits.append((f"GBH Fig. {figure} ({what})", e, level, lam + np.median(extra), lam + min(extra), lam + max(extra),
-                         np.median(c), min(c), max(c)))
+                         np.median(c), min(c), max(c), peak))
     tested = {("Baumgarte Fig. 12", 0.5): "size of eps2=0.5", ("Baumgarte Fig. 12", 0.75): "size of eps2=0.75",
               ("GBH Fig. 14 (psi2)", 0.75): "paper four ratio, eps2=0.75"}
     verdict = lambda case: "pass" if all(p[-1] for p in planted if p[0] == case) else "fail"
     write("amplitude_fits.csv",
-          ["curve", "eps2", "level_a", "rate", "rate_min", "rate_max", "c", "c_min", "c_max", "planted"],
+          ["curve", "eps2", "level_a", "rate", "rate_min", "rate_max", "c", "c_min", "c_max", "peak_over_mean", "planted"],
           [[r[0], f"{r[1]:g}"] + [f"{float(v):.6g}" for v in r[2:]]
            + [verdict(tested[r[0], r[1]]) if (r[0], r[1]) in tested else ""] for r in fits])
+    used = next(r for r in fits if r[0].startswith("Baum") and r[1] == 0.75)
+    write("amplitude_threshold.csv", ["D", "lambda", "c", "A_star", "A_star_low", "A_star_high"],
+          threshold(float(used[6]), (float(used[7]), float(used[8]))))
     for r in fits:
         print(r[0], r[1], " ".join(f"{float(v):.4g}" for v in r[2:]))
 
