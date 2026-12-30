@@ -775,6 +775,32 @@ def amplitude(o, g, x, a, with_second=True):
     return {l: max(lowmax(v[0], m.p.J) for v in pr[l].values()) for l in g[(2, 0)]}
 
 
+def amplitude_scale(m, nt=192, na=24, nw=12):
+    """pole minus equator of phi per unit |eps| for the mode (real field 2 Re(eps e^(lam tau) F)), in the units of the
+    solver (R_ab = d phi d phi); the papers' phi (R_ab = 2 n d phi d phi, n = D - 2) is 1 / sqrt(2 n) of it.  Returns the
+    peak over the nodes and tau, and the geometric mean over half an echo of the largest difference, taken over the phase
+    of eps and the start of the window (min, mean, max): a dict"""
+    p = m.p
+    q = p.q
+    fac = (q + 2) / (q + 1)
+    Fc = m.y[:, p.off[3]:p.off[4]]
+    Delta = 2 * np.pi / p.om
+    dt = 3 * Delta / nt
+    tau = np.arange(nt) * dt
+    G = (Fc @ np.exp(1j * p.om * np.outer(p.harm["chi"], tau))) * np.exp(1j * m.lam.imag * tau)[None, :]
+    out = {"k_peak_solver": 2 * fac * np.abs(G).max()}
+    gm = []
+    for al in 2 * np.pi * np.arange(na) / na:
+        P = 2 * fac * np.abs((np.exp(1j * al) * G).real).max(axis=0)
+        for t0 in range(nw):
+            i0 = int(t0 * (Delta / nw) / dt)
+            n = int(Delta / 2 / dt)
+            gm.append(np.exp(np.mean(np.log(np.maximum(P[i0:i0 + n], 1e-300)))))
+    out["gm_solver"] = (min(gm), float(np.mean(gm)), max(gm))
+    out["to_papers"] = 1 / np.sqrt(2 * (q + 1))
+    return out
+
+
 def null_scale(m, s0, w):
     """the factor s with s w the null vector of the sourced matrix s0 that carries the mode m.y, and the relative misfit"""
     homog = lambda path: [(x, Y, T) for x, Y, T, _ in path]
@@ -996,7 +1022,7 @@ def round_rows(p, x, S, bgd):
     return h(G, p.mE), h(S["trace"], p.mE), h(S["W"], p.mO), h(S["tr"], p.mE)
 
 
-def sourced0(o, p, ab, nu):
+def sourced0(o, p, ab, nu, fixed=None):
     """the l = 0 solution of the order ab with e^(nu tau) in the polar-areal gauge with H0 = 0 at the centre"""
     m = o.m
     xs = m.xs
@@ -1009,10 +1035,49 @@ def sourced0(o, p, ab, nu):
                    for j, u in enumerate(p.circle)])
     src = Source(p, xs, bn)
     ab_ = lambda x: (p.matrix(x, nu), src(x))
-    sol = Solved(p, nu, {}, ab_, ab_, bc)
+    sol = Solved(p, nu, {} if fixed is None else fixed, ab_, ab_, bc)
     assert len(sol.xs) == len(xs) and np.allclose(sol.xs, xs)
     sol.bn, sol.hs, sol.hc, sol.l, sol.ab = bn, [None] * len(xs), [None] * len(p.circle), 0, ab
     return sol
+
+
+def shift_scale(p0, s0, w, xs, bg):
+    """the factor s with s w the null vector of the Round matrix s0 at nu = 0 that carries d phi0 / d tau, from the chi block
+    at the nodes xs, and the relative misfit"""
+    homog = lambda path: [(x, Y, T) for x, Y, T, _ in path]
+    yc, _ = unwind(homog(s0.pc), w[:s0.nc])
+    ys, _ = unwind(homog(s0.ps), -w[s0.nc:])
+    nodes = {**ys, **yc}
+    Nt = bg.Nt
+    sl = slice(p0.off[2], p0.off[3])
+    yw = np.array([nodes[x][sl] for x in xs])
+    tg = np.array([(np.fft.fft(st.background_dict(bg, float(x))[2]["ph_10"]) / Nt)[p0.mO % Nt] for x in xs])
+    s = np.vdot(yw, tg) / np.vdot(yw, yw)
+    return s, np.linalg.norm(s * yw - tg) / np.linalg.norm(tg)
+
+
+def period_data(o, p0, h=1e-4, mutate=None):
+    """the part of the l = 0 solution of the order (1, 1) along d bg / d tau: with the null vector w of the Round matrix at
+    nu = 0 scaled to carry d phi0 / d tau, the solution at nu = delta = 2 Re lam is beta w + regular, beta = l^H rhs / (l^H
+    (M(delta) - M(0)) w); the background then runs on at 1 + a |eps|^2 times its rate, a = delta beta (a_ell: with M'(0))"""
+    import copy
+    m = o.m
+    delta = 2 * m.lam.real
+    f0 = {}
+    s0 = sourced0(o, p0, (1, 1), 0.0, fixed=f0)
+    at = lambda nu: sourced0(o, p0, (1, 1), nu, fixed=copy.deepcopy(f0))
+    sd, sp, sm_ = at(delta), at(h), at(-h)
+    U, sv, Vh = np.linalg.svd(s0.M)
+    ell, w = U[:, -1], Vh[-1].conj()
+    scale, misfit = shift_scale(p0, s0, w, m.xs, p0.bg)
+    w = scale * w
+    if mutate == "wrong_null":
+        ell = U[:, -2]
+    num = ell.conj() @ sd.rhs
+    dM = (sp.M - sm_.M) / (2 * h)
+    a_fd = delta * num / (ell.conj() @ (sd.M - s0.M) @ w)
+    a_ell = num / (ell.conj() @ dM @ w)
+    return dict(delta=delta, sv=sv, scale=scale, misfit=misfit, a_fd=a_fd, a_ell=a_ell)
 
 
 def _round_job(x):
