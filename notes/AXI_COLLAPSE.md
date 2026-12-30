@@ -202,6 +202,24 @@ This program's ε₂ = 0.75 run agrees with the surfaces. Over −1 ≤ τ ≤ 2
 third is what their basis gives: f = Σ f_l P_l''(y) with P₂'' = 3, and f₂ here multiplies 1. `--mutate=norm` and
 `--mutate=shift` fail.
 
+## 6. D = 3.9 and 3.8: small distortions grow at the linear rate
+
+Below D ≈ 3.97 the l = 2 mode of the round solution grows. The same pulse with ε² = 10⁻², bisected at 60 nodes per
+e-folding (brackets of 3×10⁻¹⁴ at D = 3.9 and 6×10⁻¹⁴ at D = 3.8), follows the critical solution to τ = 10.4 and
+10.5. Its last three echo periods are 3.4627, 3.4577, 3.4588 at D = 3.9 (round solution 3.4585) and 3.4693, 3.4652,
+3.4677 at D = 3.8 (3.4659). The fit of section 5, over the windows with a residual of at most 0.03:
+
+| D | κ from ψ₂ | κ from f₂ | κ, linear | ω from ψ₂ | ω from f₂ | ω, linear |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.9 | 0.049 to 0.051 | 0.049 to 0.053 | 0.0503 | 0.805 to 0.807 | 0.804 to 0.806 | 0.808 |
+| 3.8 | 0.127 to 0.131 | 0.126 to 0.130 | 0.1289 | 1.114 to 1.116 | 1.113 to 1.115 | 1.119 |
+
+The linear values are from the separate mode computation (`scalar_waves_rates.csv`, branch wip/i1335-scalarw). The
+pass marks, κ within 0.01 and ω within 0.02, were set before the runs
+([axi_rates.py](../solver/matter/axi_rates.py) `--D`; tables
+[D = 3.9](../solver/matter/data/axi_eps0.01_D3.9_rates.csv),
+[D = 3.8](../solver/matter/data/axi_eps0.01_D3.8_rates.csv)). `--mutate=sign` and `--mutate=delta` fail both.
+
 ## Limits
 
 - The center filter drops high degrees at the innermost nodes, where a regular field has them of order r^l.
