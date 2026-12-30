@@ -12,6 +12,14 @@ Run from the repository root.  Float64 only; no 80-bit longdouble.  Needs numpy,
     ring_threshold.py held --bg=DIR [--out=ring_threshold_held.csv] [--echo=ring_threshold_echo.csv]
         for every sample NAME_nqNN.npz of DIR (light_rays.py sample): at 384 moments of the half echo and three shifts s, whether a held-still ring exists, the
         largest of the ring indicator over the echo, and the largest compactness (1 - 1/a^2)/2, with Hod's value for that D beside it
+    ring_threshold.py pstar|pring --family=gauss|shell|hollow --n=N --N=NODES --lo=P --hi=P [--tol=1e-10] --log=FILE.jsonl --bin=null_collapse --work=DIR
+        bisection of the threshold p* (black hole against dispersal) or of the strength p_ring at which the largest M of the run first reaches 1
+    ring_threshold.py scan --family=.. --n=.. --N=.. --ps=P,P,.. --log=.. --bin=.. --work=..    one run per p, to bracket the two
+    ring_threshold.py angles --family=.. --n=.. --N=.. --pstar=P [--ks=1,..,9] [--nr=12 --npsi=120] --bin=.. --work=.. --log=.. [--out=ring_threshold_angles.csv]
+        runs at p = p* (1 - 10^-k) with rays and writes the largest angle any ray turned before it left, in units of pi
+    ring_threshold.py rays --schw=BIN [--cstep=..] [--mutate=n]    swept angle of the ray integrator against the exact integral in Schwarzschild
+    ring_threshold.py pctl --nn=NULLCONE_WORKTREE --bin=.. --work=.. [--mutate=N]    the bracket of the null-cone note for solution 1 bump a at N 640
+The collapse commands need a null_collapse build with --nr --npsi --stopm and the ray output; the solver is float64 Rust.
 
 Held still.  The metric of a stored echo is ds^2 = e^(-2 tau) [-alpha^2 dtau^2 + a^2 (dx - x dtau)^2 + x^2 dOmega], x = r / (-t), tau = -ln(-t).  Freezing a, alpha
 at one tau needs a choice of the time vector: the frozen metric -alpha^2 dtau^2 + a^2 (dx - s x dtau)^2 + x^2 dOmega has s = 0 for the static form of Hod and
@@ -425,6 +433,14 @@ def cmd_pring():
     print("pring %s n=%g N=%d: %.15g %.15g" % (fam, n, N, lo, hi))
 
 
+def cmd_scan():
+    """runs at each p of --ps, to bracket p* and p_ring: prints verdict, largest indicator and where it first reaches 1"""
+    fam, n, N = KW["family"], float(KW["n"]), int(KW["N"])
+    for p in [float(v) for v in KW["ps"].split(",")]:
+        d = run_case(fam, n, p, N, KW.get("extra", "").split(), log=KW["log"])
+        print("p %.10g %s u %.4f mring %.4f u1 %.4f (%.0f s)" % (p, d["verdict"], d["u"], d["mring"], d["u1"], d["seconds"]), flush=True)
+
+
 ANGLES_CSV = os.path.join(HERE, "ring_threshold_angles.csv")
 
 
@@ -509,7 +525,7 @@ def cmd_pctl():
 
 
 if __name__ == "__main__":
-    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring, "angles": cmd_angles, "rays": cmd_rays, "pctl": cmd_pctl}
+    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring, "angles": cmd_angles, "scan": cmd_scan, "rays": cmd_rays, "pctl": cmd_pctl}
     if not ARGS or ARGS[0] not in cmds:
         print(__doc__)
         sys.exit(2)
