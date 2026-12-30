@@ -38,7 +38,7 @@ def main():
     svg = G.Svg(1000, surface="#ffffff")
     y = G.caption(svg, 16, 26, "One formula for the echo period of every solution, 1 to 50", f"Lines: the formula ({len(tm)} fitted numbers), dashed where solutions 12 to 50 are carried on in even steps. Dots: solved.")
     lo, hi = 4.0, 100000.0
-    X, Y = G.axes(svg, 70, y + 26, 860, 520, (lo, hi, "log"), (0.4, 14, "log"), "number of dimensions D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    X, Y = G.axes(svg, 80, y + 26, 850, 520, (lo, hi, "log"), (0.4, 14, "log"), "number of dimensions D", "echo period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     for k in ks:
         Ds = np.geomspace(max(lo, 2 + k / 1.6) if k >= 4 else lo, hi, 110); f = [E.value(k, float(D), name, forms, coefs) for D in Ds]
         edge = 2 + k / E.XCUT_HIGH if k >= E.K_HIGH else 0
@@ -54,7 +54,7 @@ def main():
     y2 = y + 590
     y2 = G.caption(svg, 16, y2, "How far off it is at every solved point", "In percent, lower is better. The dashed line is the 0.01% bar.")
     fmt = lambda v: f"{v:g}%" if abs(math.log10(v) - round(math.log10(v))) < 1e-6 else ""
-    X2, Y2 = G.axes(svg, 70, y2 + 20, 860, 230, (lo, hi, "log"), (1e-4, 1, "log"), "number of dimensions D", "distance from the solved period", xfmt=lambda v: f"{v:g}", yfmt=fmt)
+    X2, Y2 = G.axes(svg, 80, y2 + 20, 850, 230, (lo, hi, "log"), (1e-4, 1, "log"), "number of dimensions D", "distance from the solved period", xfmt=lambda v: f"{v:g}", yfmt=fmt)
     svg.line(X2(lo), Y2(0.01), X2(hi), Y2(0.01), G.INK_SOFT, 1)
     for k, Dv, mv in zip(R.kk, R.D, miss):
         if k in color and lo <= Dv <= hi:
