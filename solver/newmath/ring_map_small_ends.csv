@@ -1,0 +1,3 @@
+solution,found_from_D,found_to_D,not_found_above_at_D,meet_D,turns_at_meet,mean_trace_at_meet,not_found_below_at_D,lower_meet_D,turns_at_lower_meet,mean_trace_at_lower_meet
+2,3.005,3.0475,3.05,3.0482,2.981,2.000,,,,
+3,3.006,3.0185,3.02,3.0188,4.448,1.999,3.005,3.0060,4.753,2.000

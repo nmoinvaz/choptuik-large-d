@@ -1,0 +1,10 @@
+D,background,ring_closes,largest_slope,at_tau_over_T,x_re,x_im,trace_re,trace_im
+3.475,window,yes,67.27,0.53,0.0655,-0.0081,1.7258,-2.5244
+3.475,continuation,yes,67.27,0.53,0.0655,-0.0081,1.7258,-2.5244
+3.475,from the center,yes,67.59,0.53,0.0655,-0.0081,1.7259,-2.5244
+3.5,window,yes,64.32,0.52,0.0688,-0.0146,1.2433,-4.3935
+3.5,continuation,yes,64.32,0.52,0.0688,-0.0146,1.2433,-4.3935
+3.5,from the center,yes,1350,0.54,0.0657,-0.0147,1.1590,-4.3893
+3.55,window,yes,69.19,0.48,0.0812,-0.0234,0.5346,-6.7332
+3.55,continuation,yes,59.04,0.52,0.0745,-0.0239,0.5428,-6.7458
+3.55,from the center,no,nan,0.04,nan,nan,,

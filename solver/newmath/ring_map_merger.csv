@@ -1,0 +1,7 @@
+solution,pair,D_meet,D_meet_from_states_below,turns,x,trace,from_D,to_D,source
+1,last,3.46268,3.46269,0.9834,0.08905,2.0000,3.462,3.4625,ring_map_merge.csv
+2,last,3.74047,3.74323,1.5118,0.30563,1.9941,3.73125,3.738,ring_map_above.csv
+2,second,3.33829,3.33829,2.1205,0.22909,2.0000,3.338,3.3382,ring_map_above_lower.csv
+3,last,3.87042,3.87048,2.0264,0.21718,1.9992,3.866,3.87,ring_map_above.csv
+3,second,3.50520,3.50521,2.6232,0.17651,1.9999,3.504,3.505,ring_map_above_lower.csv
+3,third,3.25372,3.25363,3.2982,0.13243,1.9981,3.25,3.252,ring_map_above_lower.csv
