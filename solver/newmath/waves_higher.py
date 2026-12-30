@@ -11,10 +11,12 @@ d zeta / d xi = (omega_3^+ + omega_3^-) / (2 mu),  d zeta / d t = mu + [(omega_3
 At xi = 1, x = 1 fixes -t_p = r, and along the slice x = r(xi) / r(1); c = alpha / a comes from x c_x = (n - 1) c (a^2 - 1) with c(1) = 1.
 The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 and 3 are a and c), so ring_waves.py and light_rays.py read it unchanged.
 
-    waves_higher.py sample STATE.rts ... --out=DIR [--Nq=400] [--Nt=192] [--NX=192] [--mutate=a|flat]
-        writes DIR/NAME_nqNN.npz.  Each sample is checked: c at the center from the slicing equation (an integral of a^2 - 1 over x) against c at the center
-        from the lapse of the time map, rho(1) e^Z(1) / (d tau_p / d t), to 1e-6.  The two share the slices and not the Einstein equation.  Exit 1 when it fails.
-        --mutate=flat drops r's factor (a = rho / mu, c = 1, x = xi: the rays' frame), --mutate=a scales a^2 - 1 by 1.01; both must fail it.
+    waves_higher.py sample STATE.rts ... --out=DIR [--Nq=1600] [--Nt=512] [--NX=192] [--mutate=a|flat]
+        writes DIR/NAME_nqNN.npz.  c is the integral of (n - 1) (a^2 - 1) d ln x along each slice.  Each sample is checked three times.  (i) The state: c at the center from
+        that slicing equation against c at the center from the lapse of the time map, rho(1) e^Z(1) / (d tau_p / d t), to 1e-4; the two share the slices and not the
+        Einstein equation, and a state that breaks the constraints fails it.  (ii) The sample: the Chebyshev series through its a and c, between the x nodes, against
+        the slices themselves, to 1e-4.  (iii) The top eighth of the harmonics of a and c in tau below 1e-4 of the largest.  Exit 1 when one fails.  --mutate=flat drops r's factor (a = rho / mu, c = 1, x = xi: the rays' frame), --mutate=a scales
+        a^2 - 1 by 1.01; both must fail.
     waves_higher.py shift SAMPLE.npz --out=DIR [--by=0.01]    the control background: a - 1 and c scaled by 1 + by
     waves_higher.py compare SAMPLE.npz STATE_NAME [--mutate=a]   a and c against wave_second.py's reading of the stored polar state STATE_NAME of hp/data/lowD_states
         (solution 1; the phase of tau is fitted), to 1e-6, and the half echo to 1e-5 (relative)
@@ -47,7 +49,9 @@ sys.path.append(os.path.join(HERE, "..", "rt"))
 KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 MUT = KW.get("mutate")
-BAR_C0 = 1e-6          # c at the center, the two ways
+BAR_C0 = 1e-4          # c at the center, the two ways: first 1e-6, which solution 2's states of M 64 miss by their own truncation (to 6e-5 at D 3.38)
+BAR_X = 1e-4           # a and c of the sample between its x nodes
+BAR_TAU = 1e-4         # the top eighth of the Fourier harmonics of a and c in tau, against the largest
 BAR_DELTA = 1e-5       # the echo of a state of M 96 against a stored one, as light_rays_higher.py inputs takes it
 BAR_ROAD = 0.005       # |lambda - lambda of ring_waves_rates.csv|, lambda complex
 
@@ -143,20 +147,29 @@ class Polar:
         return Qx, Qt, rho, zx, zt
 
     def slices(self, t0, rtol=1e-12):
-        """dense solution in xi of (T, Z = zeta(T(xi), xi) - zeta(t0, 0)) for all t0 at once"""
+        """dense solution in xi of (T, Z = zeta(T(xi), xi) - zeta(t0, 0), I = int_0 (a^2 - 1) d ln x) for all t0 at once"""
         m = len(t0)
         mu = self.mu
 
         def rhs(xi, y):
             T = y[:m]
-            Qx, Qt, rho, zx, zt = self.terms(T, xi)
+            rho, rho_t, rho_x, d3, s3x = self.f.at(T, xi)
+            s3 = s3x * xi
+            zx = s3 / (2 * mu)
+            zt = mu + (d3 - xi * s3) / 2
+            Qx = 1 - xi * zx - xi * rho_x / rho
+            Qt = -zt - rho_t / rho
             den = mu * (mu * Qx - xi * xi * (Qt + mu * Qx))
             if not np.all(den > 0):
                 raise RuntimeError("a slice of constant polar time turns over at xi = %g" % xi)
             dT = -xi * (Qt + mu * Qx) / den
-            return np.concatenate([dT, zx + zt * dT])
+            dI = 0 * T
+            if xi > 0:
+                a2 = rho ** 2 / (mu ** 2 * Qx ** 2 - xi ** 2 * (Qt + mu * Qx) ** 2)
+                dI = (a2 - 1) * (1 / xi - (rho_x + rho_t * dT) / rho - (zx + zt * dT))
+            return np.concatenate([dT, zx + zt * dT, dI])
 
-        s = solve_ivp(rhs, (0.0, 1.0), np.concatenate([t0, np.zeros(m)]), method="DOP853", rtol=rtol, atol=rtol, dense_output=True)
+        s = solve_ivp(rhs, (0.0, 1.0), np.concatenate([t0, np.zeros(2 * m)]), method="DOP853", rtol=rtol, atol=rtol, dense_output=True)
         assert s.status == 0, s.message
         return s
 
@@ -183,7 +196,7 @@ def tau_of_t(P, n):
     mu = P.mu
     t0 = 2 * np.pi * np.arange(n) / n
     s = P.slices(t0)
-    T1, Z1 = s.y[:n, -1], s.y[n:, -1]
+    T1, Z1 = s.y[:n, -1], s.y[n:2 * n, -1]
     rho1 = P.f.at(T1, 1.0)[0]
     F = fourier_fit(P.f.at(t0, 0.0)[3] / 2)
     rate = mu + F[0].real
@@ -194,22 +207,22 @@ def tau_of_t(P, n):
 
 
 def dense_at(s, xi, m):
-    """(T_j, Z_j) of the dense solution at its own xi_j, one per slice"""
+    """(T_j, Z_j, I_j) of the dense solution at its own xi_j, one per slice"""
     ts = s.t
     idx = np.clip(np.searchsorted(ts, xi, side="right") - 1, 0, len(ts) - 2)
-    y = np.zeros(2 * m)
+    y = np.zeros(3 * m)
     for i in np.unique(idx):
         sel = np.nonzero(idx == i)[0]
-        v = s.sol.interpolants[i](xi[sel])          # (2 m, len(sel))
-        y[sel] = v[sel, np.arange(len(sel))]
-        y[m + sel] = v[m + sel, np.arange(len(sel))]
+        v = s.sol.interpolants[i](xi[sel])          # (3 m, len(sel))
+        for q in range(3):
+            y[q * m + sel] = v[q * m + sel, np.arange(len(sel))]
     return y
 
 
 def point(f, y, xi, rho1, Z1, mu):
     """x, a^2 and d ln x / d xi on slice j at its own xi_j"""
     m = len(xi)
-    T, Z = y[:m], y[m:]
+    T, Z = y[:m], y[m:2 * m]
     V = C.chebvander(1 - 2 * xi * xi, f.fk.shape[1] - 1)          # (m, nx)
     E = np.exp(1j * np.outer(T, f.k))                             # (m, nk)
     rho, d3, s3x = [np.einsum("mj,jk,mk->m", V, f.fk[i], E, optimize=True).real for i in range(3)]
@@ -227,93 +240,137 @@ def point(f, y, xi, rho1, Z1, mu):
     return x, a2, dlnx
 
 
+class Slices:
+    """the slices at the nt equal steps of tau_p over half an echo, and a and c on them at any x"""
+
+    def __init__(self, path, nt, NX=192):
+        f = self.f = Fields(path, NX)
+        P = self.P = Polar(f)
+        mu = f.mu
+        self.nt = nt
+        nfine = max(2 * nt, 384)
+        t0, tau, rate = tau_of_t(P, nfine)
+        self.D2 = 2 * np.pi * rate                                # the period of a and c in tau_p: half an echo
+        G = fourier_fit(tau - rate * t0)                          # periodic
+        taus = tau[0] + self.D2 * np.arange(nt) / nt
+        tf = 2 * np.pi * np.arange(-64, 20064) / 20000             # tau_p(t) can be far from linear: Newton starts from a fine table
+        tj = np.interp(taus, rate * tf + fourier_at(G, tf), tf)
+        for _ in range(20):
+            miss = rate * tj + fourier_at(G, tj) - taus
+            tj = tj - miss / (rate + fourier_at(G, tj, 1))
+            if np.abs(miss).max() < 1e-13:
+                break
+        assert np.abs(miss).max() < 1e-11, "the time map is not inverted"
+        dtau = rate + fourier_at(G, tj, 1)
+        assert dtau.min() > 0, "tau_p is not monotone in t"
+        s = self.s = P.slices(tj)
+        self.Z1, self.I1 = s.y[nt:2 * nt, -1], s.y[2 * nt:, -1]
+        self.rho1 = f.at(s.y[:nt, -1], 1.0)[0]
+        self.c0_time = self.rho1 * np.exp(self.Z1) / dtau
+        self.c0_miss = float(np.abs(np.exp(-(f.n - 1) * self.I1) / self.c0_time - 1).max())
+        # x(xi) on a grid of xi: the start of the Newton for the xi of a given x
+        self.xig = np.sqrt((1 - np.cos(np.pi * np.arange(801) / 800)) / 2)
+        xg = np.array([self.direct(xi)[0] for xi in self.xig])
+        xg[0] = 0.0
+        assert np.all(np.diff(xg, axis=0) > 0), "x is not monotone along a slice"
+        self.xg = xg
+
+    def direct(self, xi):
+        """x and a^2 on every slice at one xi"""
+        nt, mu = self.nt, self.f.mu
+        y = self.s.sol(xi)
+        T, Z = y[:nt], y[nt:2 * nt]
+        Qx, Qt, rho, zx, zt = self.P.terms(T, xi)
+        return xi * self.rho1 / rho * np.exp(self.Z1 - Z), rho ** 2 / (mu ** 2 * Qx ** 2 - xi ** 2 * (Qt + mu * Qx) ** 2)
+
+    def at(self, xs):
+        """a and c at the points xs of [0, 1] on every slice: (len(xs), nt) each"""
+        f, s, nt = self.f, self.s, self.nt
+        a2, lnc = np.zeros((len(xs), nt)), np.zeros((len(xs), nt))
+        start = np.array([np.interp(xs, self.xg[:, j], self.xig) for j in range(nt)]).T
+        for i, xn in enumerate(xs):
+            if xn == 0.0 or xn == 1.0:
+                a2[i] = self.direct(float(xn))[1]
+                lnc[i] = -(f.n - 1) * (self.I1 - (self.I1 if xn == 1.0 else 0 * self.I1))
+                continue
+            xi = start[i].copy()
+            for _ in range(20):
+                y = dense_at(s, xi, nt)
+                x, a2v, dlnx = point(f, y, xi, self.rho1, self.Z1, f.mu)
+                res = np.log(x / xn)
+                if np.abs(res).max() < 1e-12:
+                    break
+                xi = np.clip(xi - res / dlnx, 1e-12, 1.0)
+            assert np.abs(res).max() < 1e-10, "x(xi) is not inverted at x = %g: %.1e" % (xn, np.abs(res).max())
+            # the last Newton residual, taken out to first order
+            a2[i] = a2v
+            lnc[i] = -(f.n - 1) * (self.I1 - y[2 * nt:] + (a2v - 1) * res)
+        return np.sqrt(a2), np.exp(lnc)
+
+
+OFF = 37                  # points between the nodes where the sample's interpolant is compared with the slices themselves
+
+
+def interpolant_miss(sl, a, c, nq, scale_a):
+    """the largest difference, between the nodes, of the Chebyshev series in u = 1 - 2 x^2 through the sample's a and c (as ring_waves.py reads it) from the slices"""
+    u = np.cos(np.pi * np.arange(nq + 1) / nq)
+    xs = np.sin(np.pi * (np.arange(OFF) + 0.5) / (2 * OFF)) ** 2 * 0.98 + 0.001          # crowded toward the center
+    xs[:8] = np.linspace(0.0015, 0.02, 8)
+    a_d, c_d = sl.at(xs)
+    V = C.chebvander(u, nq)
+    W = C.chebvander(1 - 2 * xs ** 2, nq)
+    return float(max(np.abs(W @ np.linalg.solve(V, a) - np.sqrt(1 + scale_a * (a_d ** 2 - 1))).max(), np.abs(W @ np.linalg.solve(V, c) - c_d).max()))
+
+
 def make_sample(path, nq, nt, NX=192, flat=False, scale_a=1.0):
-    """a and c on the nodes x = sqrt((1 - cos(pi i / nq)) / 2) and nt equal steps of tau_p over half an echo"""
-    f = Fields(path, NX)
-    P = Polar(f)
-    mu = f.mu
-    n = f.n
+    """a and c on the nodes x = sqrt((1 - cos(pi i / nq)) / 2) and nt equal steps of tau_p over half an echo; the two misses"""
     xnodes = np.sqrt((1 - np.cos(np.pi * np.arange(nq + 1) / nq)) / 2)
     if flat:
+        f = Fields(path, NX)
         t = 2 * np.pi * np.arange(nt) / nt
-        a = np.array([f.at(t, xi)[0] for xi in xnodes]) / mu
-        return f, a, np.ones_like(a), 2 * np.pi * mu, np.inf
-    nfine = max(2 * nt, 256)
-    t0, tau, rate = tau_of_t(P, nfine)
-    D2 = 2 * np.pi * rate                                         # the period of a and c in tau_p: half an echo
-    G = fourier_fit(tau - rate * t0)                             # periodic
-    taus = tau[0] + D2 * np.arange(nt) / nt
-    tj = (taus - tau[0]) / rate
-    for _ in range(40):
-        miss = rate * tj + fourier_at(G, tj) - taus
-        tj = tj - miss / (rate + fourier_at(G, tj, 1))
-        if np.abs(miss).max() < 1e-13:
-            break
-    assert np.abs(miss).max() < 1e-11, "the time map is not inverted"
-    dtau = rate + fourier_at(G, tj, 1)
-    assert dtau.min() > 0, "tau_p is not monotone in t"
-    s = P.slices(tj)
-    T1, Z1 = s.y[:nt, -1], s.y[nt:, -1]
-    rho1 = f.at(T1, 1.0)[0]
+        a = np.array([f.at(t, xi)[0] for xi in xnodes]) / f.mu
+        return f, a, np.ones_like(a), 2 * np.pi * f.mu, np.inf, np.inf
+    sl = Slices(path, nt, NX)
+    f = sl.f
+    a, c = sl.at(xnodes)
+    a = np.sqrt(1 + scale_a * (a ** 2 - 1))
+    miss = sl.c0_miss
+    if scale_a != 1.0:          # c again by the slicing equation from the scaled a: ln c is linear in a^2 - 1
+        c = c ** scale_a
+        miss = float(np.abs(c[0] / sl.c0_time - 1).max())
+    return f, a, c, sl.D2, miss, interpolant_miss(sl, a, c, nq, scale_a) if scale_a == 1.0 else np.inf
 
-    def x_of(xi):
-        """x and a^2 on every slice at one xi"""
-        y = s.sol(xi)
-        T, Z = y[:nt], y[nt:]
-        Qx, Qt, rho, zx, zt = P.terms(T, xi)
-        return xi * rho1 / rho * np.exp(Z1 - Z), rho ** 2 / (mu ** 2 * Qx ** 2 - xi ** 2 * (Qt + mu * Qx) ** 2)
 
-    # x(xi) on a grid of xi for the start, then Newton for the xi of each node of x
-    xig = np.sqrt((1 - np.cos(np.pi * np.arange(401) / 400)) / 2)
-    xg = np.array([x_of(xi)[0] for xi in xig])
-    xg[0] = 0.0
-    assert np.all(np.diff(xg, axis=0) > 0), "x is not monotone along a slice"
-    xi_at = np.array([np.interp(xnodes, xg[:, j], xig) for j in range(nt)]).T
-    a2 = np.zeros((nq + 1, nt))
-    worst = 0.0
-    for i, xn in enumerate(xnodes):
-        if xn == 0.0 or xn == 1.0:
-            a2[i] = x_of(float(xn))[1]
-            continue
-        xi = xi_at[i].copy()
-        for _ in range(12):
-            x, a2v, dlnx = point(f, dense_at(s, xi, nt), xi, rho1, Z1, mu)
-            res = np.log(x / xn)
-            if np.abs(res).max() < 1e-13:
-                break
-            xi = np.clip(xi - res / dlnx, 1e-12, 1.0)
-        worst = max(worst, float(np.abs(res).max()))
-        a2[i] = a2v
-    assert worst < 1e-11, "x(xi) is not inverted: %.1e" % worst
-    a = np.sqrt(1 + scale_a * (a2 - 1))
-    # c from x c_x = (n - 1) c (a^2 - 1), c(1) = 1: with h = (a^2 - 1) / x^2 and u = 1 - 2 x^2,  ln c = -(n - 1) / 4 int_(-1)^u h du
-    u = np.cos(np.pi * np.arange(nq + 1) / nq)
-    h = np.zeros_like(a)
-    h[1:] = (a[1:] ** 2 - 1) / xnodes[1:, None] ** 2
-    h[0] = C.chebval(1.0, np.linalg.lstsq(C.chebvander(u[1:], nq - 1), h[1:], rcond=None)[0])     # at the center, from the other nodes
-    hc = np.linalg.solve(C.chebvander(u, nq), h)
-    c = np.exp(-(n - 1) / 4 * C.chebval(u, C.chebint(hc, lbnd=-1, axis=0)).T)
-    c0_time = rho1 * np.exp(Z1) / dtau
-    return f, a, c, D2, float(np.abs(c[0] / c0_time - 1).max())
+def tau_tail(v):
+    """the largest amplitude of the top eighth of the Fourier harmonics in tau, over the largest of all but the mean"""
+    F = np.abs(np.fft.rfft(v, axis=1))[:, 1:]
+    return float(F[:, -F.shape[1] // 8:].max() / F.max())
+
+
+def tau_tail(v):
+    """the largest amplitude of the top eighth of the Fourier harmonics in tau, over the largest of all but the mean"""
+    F = np.abs(np.fft.rfft(v, axis=1))[:, 1:]
+    return float(F[:, -F.shape[1] // 8:].max() / F.max())
 
 
 def cmd_sample():
-    nq, nt = int(KW.get("Nq", 400)), int(KW.get("Nt", 192))
+    nq, nt = int(KW.get("Nq", 1600)), int(KW.get("Nt", 512))
     os.makedirs(KW["out"], exist_ok=True)
     bad = False
     for path in ARGS[1:]:
-        f, a, c, D2, miss = make_sample(path, nq, nt, int(KW.get("NX", 192)), flat=MUT == "flat", scale_a=1.01 if MUT == "a" else 1.0)
+        f, a, c, D2, miss, imiss = make_sample(path, nq, nt, int(KW.get("NX", 192)), flat=MUT == "flat", scale_a=1.01 if MUT == "a" else 1.0)
         F = np.zeros((5, nq + 1, 2 * nt))
         F[2] = np.tile(a, 2)
         F[3] = np.tile(c, 2)
         om = np.pi / D2                                           # Delta = 2 D2 = 2 pi / om
         name = os.path.basename(path)[:-4]
         out = os.path.join(KW["out"], "%s%s_nq%d.npz" % (name, "_" + MUT if MUT else "", nq))
-        np.savez(out, F=F, om=om, n=f.n, gauge="polar", D=f.D, c0_miss=miss, source=name)
-        ok = miss < BAR_C0
+        np.savez(out, F=F, om=om, n=f.n, gauge="polar", D=f.D, c0_miss=miss, x_miss=imiss, source=name)
+        tail = max(tau_tail(a[1:]), tau_tail(c))
+        ok = miss < BAR_C0 and imiss < BAR_X and tail < BAR_TAU
         bad |= not ok
-        say("%s %s D %.6g M %d: Delta %.12f, a in %.6f..%.6f, c(0) %.6f..%.6f, c(0) by the slicing equation against the time map %.1e (bar 1e-6), series join %.1e, x-series tail %.1e"
-            % ("ok  " if ok else "FAIL", out, f.D, f.M, 2 * D2, a.min(), a.max(), c[0].min(), c[0].max(), miss, f.join, f.tail))
+        say("%s %s D %.6g M %d: Delta %.12f, a in %.6f..%.6f, c(0) %.6f..%.6f, c(0) slicing against time map %.1e (bar %.0e), between the x nodes %.1e (bar %.0e), tau-series tail %.1e (bar %.0e), series join %.1e"
+            % ("ok  " if ok else "FAIL", out, f.D, f.M, 2 * D2, a.min(), a.max(), c[0].min(), c[0].max(), miss, BAR_C0, imiss, BAR_X, tail, BAR_TAU, f.join))
     return 1 if bad else 0
 
 
