@@ -442,7 +442,7 @@ BAR_RAYS = 0.15
 def cmd_score():
     """ring_end.py score RAYS.csv ... --out=ring_end_rays.csv [--Dend=D] [--mutate=scale|exp]: one row per D (delta 0.1) with the forecast of the normal-form map and flow and the signed
     difference; the bar (15 % of the count, at D 3.475 and 3.5, against the map, which was the forecast) and the local exponents d ln T / d ln (D - D_end) between neighbouring D with
-    D - D_end below 0.005.  --mutate=scale multiplies the counts at D 3.5 by 1.3 (the bar must fail), --mutate=exp replaces the counts by (D - D_end)^(-1/2) (the exponent test must say -1/2)"""
+    D - D_end below 0.005.  --mutate=scale multiplies the counts at D 3.5 by 1.3 (the bar against the flow, which the real counts meet, must then fail), --mutate=exp replaces the counts by (D - D_end)^(-1/2) (the exponent test must say -1/2)"""
     import la
     Dend = float(KW.get("Dend", 3.46266)); res = {}
     allrows = []
@@ -465,18 +465,20 @@ def cmd_score():
     for D in (3.475, 3.5):
         lo = res[D][0]; err = lo / FORECAST[D][0] - 1
         check(f"bar: count at D {D} within {BAR_RAYS * 100:.0f} % of the map's forecast", abs(err) < BAR_RAYS, f"{err * 100:+.1f} % (against the flow {(lo / FORECAST[D][1] - 1) * 100:+.1f} %)")
-    near = [D for D in Ds if 0 < D - Dend < 0.005 and np.isfinite(res[D][0]) and res[D][0] == res[D][1]]
-    u = np.array([D - Dend for D in near]); T = np.array([res[D][0] for D in near]); expo = []
+        errf = lo / FORECAST[D][1] - 1
+        check(f"same bar against the flow, the other end of the bracket, at D {D}", abs(errf) < BAR_RAYS, f"{errf * 100:+.1f} %")
+    near = [D for D in Ds if 0 < D - Dend < 0.005 and np.isfinite(res[D][0])]
+    u = np.array([D - Dend for D in near]); Tl = np.array([res[D][0] for D in near]); Th = np.array([res[D][1] for D in near])
     for i in range(len(near) - 1):
-        e = np.log(T[i + 1] / T[i]) / np.log(u[i + 1] / u[i]); expo.append(e)
-        print(f"local exponent between D {near[i]:.5f} and {near[i + 1]:.5f}: {e:+.3f}")
+        print(f"local exponent between D {near[i]:.5f} and {near[i + 1]:.5f}: {np.log(Tl[i + 1] / Tl[i]) / np.log(u[i + 1] / u[i]):+.3f} (low ends) {np.log(Th[i + 1] / Th[i]) / np.log(u[i + 1] / u[i]):+.3f} (high ends)")
     fits = {}
     for lo_i in range(0, len(near) - 2):
         for hi_i in range(lo_i + 3, len(near) + 1):
-            c = la.polyfit(np.log(u[lo_i:hi_i]), np.log(T[lo_i:hi_i]), 1); fits[(lo_i, hi_i)] = c[0]
+            for nm, T in (("low", Tl), ("high", Th)):
+                fits[(lo_i, hi_i, nm)] = la.polyfit(np.log(u[lo_i:hi_i]), np.log(T[lo_i:hi_i]), 1)[0]
     ex = np.array(list(fits.values()))
-    print(f"exponent of the least-squares line of ln T on ln(D - D_end), {len(ex)} windows of 3 or more of the {len(near)} D with D - D_end below 0.005: "
-          f"median {np.median(ex):+.3f}, range {ex.min():+.3f} to {ex.max():+.3f} (a spread over the windows, not an error bar)")
+    print(f"exponent of the least-squares line of ln T on ln(D - D_end), {len(ex)} fits (windows of 3 or more of the {len(near)} D with D - D_end below 0.005, low and high ends of a ray that left between "
+          f"returns): median {np.median(ex):+.3f}, range {ex.min():+.3f} to {ex.max():+.3f} (a spread over the windows and the ends, not an error bar)")
     check("the exponent is nearer -1/4 than -1/2 (area-preserving)", abs(np.median(ex) + 0.25) < abs(np.median(ex) + 0.5), f"median {np.median(ex):+.3f}")
     if "out" in KW:
         with open(KW["out"], "w", newline="") as h:
