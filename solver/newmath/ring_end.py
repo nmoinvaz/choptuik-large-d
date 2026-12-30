@@ -251,6 +251,17 @@ def end_estimates(D, xs, xu, ts, tu, degs=(1, 2)):
     return est, slope
 
 
+def analytic_ends(D, xs, xu, ts, tu, degs=(1, 2)):
+    """D_end from the combinations of the pair that are analytic in D across the end: sep^2 = (x_u - x_s)^2, ((tr_u - tr_s) / 2)^2 and (tr_s + tr_u) / 2 - 2 are polynomials in D_end - D
+    (the single traces are not: they carry a (D_end - D)^(3/2) term).  Zero above the last D of the polynomial of each degree"""
+    D = np.asarray(D, float); xs, xu, ts, tu = (np.asarray(v, float) for v in (xs, xu, ts, tu)); est = {}
+    for k, q in (("sep2", (xu - xs) ** 2), ("tr_diff", ((tu - ts) / 2) ** 2), ("tr_sum", (ts + tu) / 2 - 2)):
+        for d in degs:
+            if len(D) > d:
+                c, m, sp = fit_poly(D, q, d); est[f"{k}_{d}"] = zero_above(c, m, sp, D.max())
+    return est
+
+
 def cmd_fit():
     """ring_end.py fit CSV [--lo=D] [--hi=D] [--out=CSV]: the pair of the rows of kind stable and unstable at each D of a `track` CSV (the D between --lo and --hi), the D_end of each
     quantity at degrees 1 and 2 and the numbers of the normal form.  The spread printed is the range of the six D_end, not an error bar of one of them"""
@@ -266,8 +277,17 @@ def cmd_fit():
     for r in P:
         print(f"{r[0]:.5f} {r[1]:.7f} {r[2]:.7f} {(r[2] - r[1]) ** 2:.4e} {r[3]:+.5f} {r[4]:+.5f} {r[3] + r[4] - 4:+.5f}")
     for k, v in est.items():
-        print(f"D_end from {k}: {v:.5f}   slope {slope[k]:.5g}")
-    v = np.array([e for e in est.values() if np.isfinite(e)]); print(f"D_end range of the {len(v)} estimates {v.min():.5f} to {v.max():.5f}, median {np.median(v):.5f}")
+        print(f"D_end from {k}" + ("" if k.startswith("sep2") else " (a single trace has a (D_end - D)^(3/2) term: not used)") + f": {v:.5f}   slope {slope[k]:.5g}")
+    an = analytic_ends(D, xs, xu, ts, tu)
+    for k, v in an.items():
+        print(f"D_end from {k}: {v:.5f}")
+    v = np.array([e for e in an.values() if np.isfinite(e)]); print(f"D_end range of the {len(v)} analytic estimates {v.min():.5f} to {v.max():.5f}, median {np.median(v):.5f} (a spread over the quantity and the degree, not an error bar)")
+    nf = normal_form(D, xs, xu, ts, tu, Dend=float(np.median(v)))
+    print(f"normal form at D_end {nf['Dend']:.5f}: a b {nf['ab']:.2f}, a / b {nf['ratio']:.5f}, a {nf['a']:.4f}, b {nf['b']:.3f}, centre xc0 {nf['xc0']:.5f} slope {nf['xc1']:.4f}")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n"); w.writerow(["D", "x_stable", "x_unstable", "sep2", "trace_stable", "trace_unstable", "trace_sum_minus_4"])
+            w.writerows([[f"{r[0]:.9g}", f"{r[1]:.10g}", f"{r[2]:.10g}", f"{(r[2] - r[1]) ** 2:.10g}", f"{r[3]:.10g}", f"{r[4]:.10g}", f"{r[3] + r[4] - 4:.10g}"] for r in P])
     return est, slope, P
 
 

@@ -163,7 +163,7 @@ def read_rings(files, dirs):
     rows = {}
     for f in files:
         for r in csv.DictReader(open(f)):
-            if r["kind"] not in ("stable", "unstable"):
+            if r["kind"] not in ("stable", "unstable") or ("sampling" in r and r["sampling"] != KW.get("sampling", "nq160")):
                 continue
             rows.setdefault(r["state"], {})[r["kind"]] = (float(r["D"]), 2 * np.pi * float(r["turns"]), float(r["trace"]), float(r["det"]))
     out = []
