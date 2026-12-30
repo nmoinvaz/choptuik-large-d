@@ -157,6 +157,11 @@ Just below the last merger of solution 3 the real traces are −8.6 and 18.7 at 
 The lower ring is unstable lower down, passes −2 and is stable in a short range before it meets the other. So this end
 is of the same kind as the others.
 
+RING_END.md, a separate study of the real rings written at the same time, finds these ends at D = 3.4627 for solution
+1 and at 3.7412 and 3.3383 for solution 2. It leaves the end of solution 3 open, for lack of states between D = 3.85
+and 3.9. It and this note use the same stored states of solutions 2 and 3 to start from, so they are not independent
+there.
+
 The complex rings above these mergers are in `ring_map_above.csv` and `ring_map_above_lower.csv` (second gauge, two
 cuts of the series). The cuts agree in the trace to 2×10⁻⁴, except 0.14 at D = 4.131 and 0.003 on the third pair of
 solution 3. Each has one harmonic count and 160 nodes.
@@ -195,6 +200,7 @@ These are not edited here.
 
 - [LIGHT_RAYS.md](LIGHT_RAYS.md), section 3a: the rings do go on to D = 3.1 and below (section 1 here).
 - [LIGHT_RAYS_HIGHER.md](LIGHT_RAYS_HIGHER.md): solution 3 at D = 3.55 has two rays, not a hole.
+- RING_END.md, section 5: the end of solution 3's last pair is a merger at D = 3.87042, of the same kind.
 - [RING_WAVES.md](RING_WAVES.md), "D = 3.5 has no ring": no real ring. There is a complex one, and it gives the rates
   of the waves that grow there.
 
@@ -224,4 +230,5 @@ The other commands also read the states of the second gauge and one sample state
 `I1335-hidring-macm3/`.
 
 **Not done.** Real rings nearer D = 3 than 3.04375. The lower end of the extra pair of solution 2. Complex rings past
-the last D in the table of section 5. Why the real rings end where they do. A proof of any of this.
+the last D in the table of section 5. Why the real rings end where they do (RING_END.md looks at that). A proof of any
+of this.
