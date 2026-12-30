@@ -1,0 +1,228 @@
+# EXISTENCE_CONE: a computer-assisted existence proof of solution 1 by the cone route, D = 4 and D = 3.46 (#1335)
+
+Issue [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335). This note is stage 1: the theorem on paper,
+with every bound the code must supply, at real k = D − 2 in (1, 2]. Nothing in it is certified yet. The status of each
+line is one of AGENTS.md's words (*proved* by hand, *checked symbolically*, *certified*, *conditional*, *numerical
+evidence*), or **to supply**: a bound that a program has to enclose, with its code named in the last column of §5.
+
+The method is that of M. Hernanz's technical report of 22 December 2026 (Hernanz), which treats D = 4 (k = 2): cone
+data on analytic ellipses, a multiple-shooting Newton–Kantorovich argument on the half-period map, and a majorant on
+profiles over shells of the ellipse for every constant of the argument. Hernanz's text was read in full. None of his
+programs was run. Where the text below says "Hernanz (n)" it means his equation or lemma n, quoted as data. At k ≠ 2 the
+equations, the operator list and the bounds differ from his, and the differences (§2, §5) are derived here.
+
+## 1. What is to be proved
+
+Let k = D − 2, 1 < k ≤ 2, and let N_k be the map of §2. The half-period map is Φ_T, the semiflow of
+`∂σ x = ∂s((1 − s) x) + N_k(x)` on analytic cone data x = (q, W), and J(q, W) = (−q, W).
+
+**Theorem (to be certified at D = 4, then at D = 3.46).** There are T > 0 and x₀ ∈ X = A(E_η*)² with J Φ_T(x₀) = x₀,
+within a stated distance r of a stated polynomial candidate x̄ (an enclosure of x₀ and of T), with 2T the minimal
+period. The echoing period is Δ = 2T − 2∫₀ᵀ W(σ, 0) dσ (checked symbolically for every real k, §2), enclosed with T.
+
+What the code would prove, if every row of §5 is supplied, is this existence statement for the cone-data equations. It
+does not prove the spectral count (Hernanz §6), the threshold hypersurface, or that the solution is the one the stored
+solution approximates, except through the distance of stage 6. A statement about D = 3.46 is a statement about the
+equations continued in D (§2), not about a spacetime in a whole number of dimensions.
+
+Stored values at D = 4 to compare with (data, from Hernanz and from `hp/data`): T = 1.0575045656374633 (his enclosure
+[1.05750456563746331, …32]), Δ = 3.445452402227821…822, and the largest half-period multiplier μ₁ ∈ [100.1487,
+100.1582].
+
+## 2. The equations at real k
+
+Notation: s ∈ E_η, s = 0 the centre, s = 1 the anchor; A_p f(s) = ∫₀¹ θᵖ f(θ s) dθ = s^{−p−1} ∫₀ˢ tᵖ f(t) dt, the
+inverse of `s ∂s + (p + 1)` on functions analytic at 0; Ψ = A₁q.
+
+| Function | Defining equation at real k | Operator | ‖A_p‖ | At k = 2 |
+|---|---|---|---|---|
+| ρ = s a | ρ″ = W ρ′ − (2/k) Ψ² ρ, ρ′(0) = 1 (a = A₀ρ′) | A₀, A₁ | 1, 1/2 | Hernanz (14) |
+| ĉ = a′/a, c = s ĉ | ĉ = A₁[W(1 + c) − (2/k) s Ψ² − s ĉ²] | A₁ | 1/2 | Hernanz (11) |
+| χ = exp ∫ κ, κ = W − 2ĉ | χ = 1 + s A₀[κ χ] | A₀ | 1 | same |
+| β | β + k A_{k−2}[c β] = (k − 1) A_{k−2} χ | A_{k−2} | 1/(k − 1) | A₀ |
+| Z | Z + (k/2) A_{k/2−1}[c Z] = (k/2) A_{k/2−1}[β Ψ] | A_{k/2−1} | 2/k | A₀ |
+| M̂ | M̂ + (k − 1) A_k[c M̂] = (2/k) A_k[Ψ² β/χ] | A_k | 1/(k + 1) | A₂ |
+| β̂ = (β − 1)/s | β̂ = A_{k−1}[(k − 1) χ̂ − k ĉ β], χ̂ = A₀[κ χ] | A_{k−1} | 1/k | A₁ |
+
+The cone map:
+
+```
+G   = β Ψ − (1 + c) Z                      Z′ = (k/2) G / s        Ψ′ = (q − 2Ψ) / s
+β′  = (k − 1)(χ̂ − β̂) − k ĉ β
+c′  = W (1 + c) − (2/k) s Ψ² − ĉ (1 + c)
+N_q = (k/2) [β′ Ψ + β̂ (q − 2Ψ) − c′ Z − (k/2) ĉ G] + (k/2 − 1)(Ψ′ − Z′)
+N_W = −2 Z Ψ + k (k − 1) χ M̂
+```
+
+`∂σ q = ∂s((1 − s) q) + N_q`, `∂σ W = ∂s((1 − s) W) + N_W`; the scale equation is d ln ℓ/dσ = −1 + W(σ, 0) for every k.
+
+Status of §2:
+
+- The derivation of every cone equation and of N from the covariant equations Ric = 2 dφ dφ in D = k + 2 for real k:
+  *checked symbolically* (warped-product Ricci formulas against the explicit metric at k = 2, 3; then exact reduction of
+  every second derivative and evaluation at random jets in 40-digit arithmetic, largest residual 7.4e-40 over k = 2,
+  3/2, 23/20, 7/5, 9/5, 3), `solver/rt/cone_realD_check.py`, which with `--mutate=` on each coefficient exits 1.
+  Evaluation at random jets is a check, not a proof; the identities are polynomial in finitely many jet variables, so a
+  proof is a finite symbolic computation that has not been run.
+- The regularized forms in the last row and in `β′`, and the split of N_q above, are derived here by hand from the
+  `β` equation (put β = 1 + s β̂, divide by s) and are *checked* by `cone_cert_bounds.py ident` in float64 (§6.1).
+- At k = 2 these equations are Hernanz (11)–(12): `cone_realD_check.py` writes (11)–(12) literally and finds the same
+  residuals. The extra term `(k/2 − 1)(Ψ′ − Z′)` of N_q has coefficient 0 at k = 2 and **does not occur in his text**.
+  For k < 2 it contains two divisions by s (in Ψ′ and Z′), of functions that vanish at s = 0. They are bounded by
+  the maximum modulus principle (B6 below), not by a hat equation.
+- The operators that change with k are A_{k−2} (norm 1/(D − 3): 1.0 at D = 4, 2.17 at D = 3.46), A_{k/2−1} (2/k),
+  A_k and A_{k−1}. All need p > −1, which holds for k > 1. The coefficient of the c term in the β equation is
+  k/(k − 1) before the factor (k − 1) is taken in, k after. Both the norm and the coefficient diverge as D → 3 in the
+  unhatted form; the hatted equation for β̂ has norm 1/k and no divergence, so the bounds below use β = 1 + s β̂
+  wherever a majorant needs β. This is the reason the real-D constants may worsen more slowly than 1/(D − 3).
+
+## 3. Spaces and norms (as Hernanz §3, §5.1; independent of k)
+
+- Ellipses E_η with foci −1/4 and 21/20: s_c = 2/5, h = 13/20, s = s_c + h cosh(η′ + iθ). η* = 0.215, η_a = 0.22,
+  η_e = 0.21913 (his values; they are inputs, not results, and may be changed at D = 3.46).
+- X_η = A(E_η)², sup norm, the pair norm max(‖q‖, ‖W‖). X = X_η*.
+- ℓ¹_η: f = Σ f_m T_m((s − s_c)/h), ‖f‖ = Σ |f_m| cosh(m η). On pairs the sum of the two. Then ‖f‖_∞,E_η ≤ ‖f‖_ℓ¹η and
+  |f_m| ≤ 2 e^{−mη} ‖f‖_∞,E_η (m ≥ 1) (Chebyshev coefficients of a function analytic on E_η, Trefethen, Approximation
+  Theory and Approximation Practice, Thm 8.1; to be read, not recalled, before the note is final), so ‖f‖_ℓ¹η* ≤ C*_a
+  ‖f‖_∞,E_ηa with C*_a = 1 + 2 Σ_m e^{−m η_a} cosh(m η*) ≤ 2/(1 − e^{−(η_a − η*)}) (a closed form in arb).
+- The orbit is anchored at the ingoing ray V = 0, so s = 1 is in E_η and the whole orbit is analytic on E_η*.
+  The orbit's coefficients decay at 0.44–0.51 per degree at D 4 to D 3.46 (numerical evidence, float64,
+  [EXISTENCE_LOW_D.md](../notes/EXISTENCE_LOW_D.md) §3), above η* = 0.215; this is the margin that the choice of η* uses
+  and it is to be measured again with the certified candidate.
+
+## 4. The map and the closing test
+
+Windows: w = T̄/70, groups of two windows, G = 35 nodes x̄_i = x̄(t_i), t_i = i T̄/G (Hernanz (40), his choice; G and
+the degree are parameters of the run). The unknowns are x₀, …, x_{G−1} ∈ X and T; the equations
+
+```
+F_{i+1} = Φ_i(x_i) − x_{i+1}      (0 ≤ i ≤ G − 2)
+F_0     = J Φ_{G−1}^{(T)}(x_{G−1}) − x_0
+F_ψ     = ψ(x_0) − ψ(x̄_0)
+```
+
+where Φ_i is the semiflow over group i and Φ^{(T)} over the last group plus T − T̄; the sign change of q at the half
+period is the J in F_0 (a control, §7, removes it). ψ is the value of one component at one real point, the component and
+point of the largest velocity of x̄ at σ = 0. 𝒳 = X^G × ℝ with the maximum norm.
+
+**Newton–Kantorovich (Hernanz Prop. 17; proved by hand there, k-free).** F ∈ C¹(B(z̄, ρ)), L = DF(z̄) invertible with
+inverse 𝒮, ‖F(z̄)‖ ≤ ε, ‖DF(z) − DF(z̄)‖ ≤ K₂ ‖z − z̄‖. If 4 ‖𝒮‖² K₂ ε ≤ 1, then F has exactly one zero in the closed
+ball of radius r about z̄ for every r < ρ with 2 ‖𝒮‖ ε ≤ r ≤ 1/(2 ‖𝒮‖ K₂); upper bounds of ‖𝒮‖ and ε may stand in.
+
+The three constants, as he obtains them and as this note plans to:
+
+- ε = max_i ‖F_i‖: the distance, at the end of a group, between the true trajectory through x̄_i and x̄_{i+1}. From the
+  tube lemma (B9) with ρ = 0 and the residual and jumps of x̄ (B10).
+- K₂: from the tube with ρ = 1e-5 and a bound L_i of DΦ_i from X to bounded analytic functions on E_η(t); Schwarz's
+  lemma (Hernanz (53)) gives `‖DΦ_i(z) − DΦ_i(x̄_i)‖ ≤ (2 L_i/ρ) ‖z − x̄_i‖`; the last group adds two terms for T
+  (Hernanz §5.6).
+- ‖𝒮‖: through the bordered single-shooting operator
+  `ℳ = [[J U(G,0) − I, v], [ψ, 0]]` on ℓ¹_η* × ℝ, with U(c,b) = the linearized flow from node b to node c along the true
+  trajectories in the tube, 𝗏 = J f(Φ_{G−1}(x̄_{G−1})) the derivative of F₀ in T. A finite block ℳ_fin on degree ≤ k₁ is
+  inverted (A = A_fin ⊕ (−I)); Z₁ = ‖I − A ℳ‖ < 1 gives ℳ⁻¹ r = A r + ε′, ‖ε′‖ ≤ Z₁/(1 − Z₁) ‖A r‖ (Hernanz (43)–(44)).
+  The right sides, bounded only on E_η*, split at degree k₁ into a low part, inverted exactly, and a high part,
+  propagated once around the cycle by the majorant (Hernanz (45)–(47)): `‖𝒮‖ ≤ max_c (Λ^lo_c + Λ^hi_c)/(1 − ε^hi)`.
+
+For orientation, Hernanz's numbers at D = 4: degree (352, 54) (Chebyshev, Taylor in time), k₁ = 300, ρ = 1e-5, Z₁ ≤
+3.11e-2, ‖𝒮‖ ≤ 7.84e5, ε ≤ 1.9e-28, K₂ ≤ 2.5e9, 4‖𝒮‖²K₂ε ≤ 1.2e-6, r ≤ 2.9e-22. The float64 measurement of
+[EXISTENCE_LOW_D.md](../notes/EXISTENCE_LOW_D.md) §3 found the actual S and K₂ at D 4 to be 3.2e3 and 7.5. The majorant
+is what turns them into 7.8e5 and 2.5e9, and the degree needed follows from the majorant's constants, not from the
+measured ones: 352 with his, 87 with the measured.
+
+## 5. The bounds the code must supply
+
+B1–B9 are lemmas to be proved by hand here; B10–B16 are the numbers that programs must enclose. "k enters" says where
+the real exponent p ∈ {k − 2, k/2 − 1, k − 1, k, 0, 1} or a coefficient in {2/k, k, k/2, k − 1, k(k − 1)} appears.
+
+| # | Statement at real k | k enters | Status | Supplied by |
+|---|---|---|---|---|
+| B1 | A_p is bounded on A(E) for every convex E ∋ 0 with norm 1/(p + 1), p > −1: A_p f(s) = ∫₀¹ θᵖ f(θ s) dθ and θ s ∈ E | p = k − 2 > −1 iff k > 1; norm 1/(D − 3) | *proved*: one line | `cone_cert_bounds.py a_norm` (samples, §6.1) |
+| B2 | Transport S(t) f(s) = e^{−t} f(1 − e^{−t}(1 − s)) is a contraction, ‖S(t)‖ = e^{−t}; the ellipse schedule η(t) with η′ ≤ υ(η) of Hernanz (24) keeps E_η(t) inside the image; υ(η) = min_θ [h sinh η cosh η − (1 − s_c) sinh η cos θ] / [h (sinh²η + sin²θ)] > 0 | none | *proved* (Hernanz Lemma 8); υ to be **supplied** by arb min over θ | `cone_cert_bounds.py transport` |
+| B3 | ℓ¹_η norms and C*_a (§3) | none | *proved* (Trefethen, as above); constant to be **supplied** in arb | `cone_cert_bounds.py ell1` |
+| B4 | Volterra lemma. (a) Γ = exp ∫₀ˢ κ, ‖1 + ∫ κ y − y‖ ≤ d, G ≥ ‖Γ‖‖1/Γ‖ ⇒ ‖Γ − y‖ ≤ d(1 + s̄‖κ‖G). (b) Riccati: with d = A₁[W + s(W y − (2/k)Ψ² − y²)] − y, 𝖠 = ‖d‖(1 + s̄‖κ‖G/3), 𝖡 = s̄ G/3 and 4𝖠𝖡 < 1, the equation for ĉ has an analytic solution with ‖ĉ − y‖ ≤ 2𝖠. (c) For y = A_j[g − ℓ c y]: ‖y − ỹ‖ ≤ ‖A_j[g − ℓ c ỹ] − ỹ‖ (1 + ℓ ‖c‖ G_a^ℓ/(j + 1)), G_a ≥ ‖a‖‖1/a‖, with (j, ℓ) ∈ {(k − 2, k), (k/2 − 1, k/2), (k, k − 1), (k − 1, k)} | 2/k in (b); ℓ and j in (c); ℓ‖c‖ is the real power of a | *proved* (Hernanz Lemma 18 proof, the kernel (a(s′)/a(s))^ℓ (s′/s)^j/s and ∫ θ^j = 1/(j + 1) hold at real j > −1, ℓ > 0; a = exp ∫ ĉ so aˡ is single valued); G values to be **supplied** | `cone_cert_bounds.py volterra` |
+| B5 | Profiles. For f ∈ A(E), p_f(ξ) = sup over ξĒ of \|f\| (nondecreasing): p_{A_p f}(ξ) ≤ ξ^{−(p+1)} ∫₀^ξ tᵖ p_f(t) dt; p_{f g} ≤ p_f p_g; p_{S(t) f}(ξ) ≤ e^{−t} p_f((1 − e^{−t}) g₁ + e^{−t} ξ); the Volterra solve of Hernanz Lemma 19(d) with exponent p | p real > −1 | *proved* (Hernanz Lemma 19, same proof) | `cone_cert_bounds.py profile` |
+| B6 | Division by s. If f ∈ A(E) and f(0) = 0 then f/s ∈ A(E) and, by the maximum modulus principle on ξĒ, p_{f/s}(ξ) ≤ p_f(ξ)/(ξ m) with m = min over ∂E of \|s\| (the shells are dilates of E about 0, so \|s\| ≥ ξ m on ξ∂E). For E_η* the minimum is m = 0.1110 (min over θ of \|s_c + h cosh(η* + iθ)\|, float64 scan; to be enclosed), so 1/m = 9.01 | the term (k/2 − 1)(Ψ′ − Z′) of N_q, absent at k = 2 | *proved*: one line (maximum modulus). Hernanz's text has the hat equations for k = 2 only | `cone_cert_bounds.py divs` |
+| B7 | The positive majorant B̄ of DN_k (Appendix A at real k): replace each coefficient by its profile, each A_p by the scalar operator of B5, each sign by +, and solve each linear Volterra equation by B5. The linearized equations are listed in §5.1 | every exponent and coefficient of §2; the extra term via B6 | *derived here by hand*; each equation *checked* against finite differences of N in float64; the majorant *numerical evidence* against samples (stage 2) | `cone_cert_bounds.py majorant` |
+| B8 | Lemma 20 (majorant step): Q ≥ 𝖳P + 𝗁𝖳[B̄Q + R̄] bounds the profile of the solution over a step; the propagated bound (52) | none | *proved* (Hernanz Lemma 20) | `cone_cert_majorant.py` (not written yet) |
+| B9 | Tube (Hernanz Lemma 21): runs with data ρ, sources bounding the candidate's residual, the jumps added at window ends and the inflated majorant B̄⁺ (needs 2·rec·δχ·sup\|1/χ\| < 1/2; the χ term gets the factor 0.56) bound the distance of every solution through a ρ-ball to the candidate, give \|a\| ≥ exp(−s̄(sup\|ĉ_x̄\| + 2 rec δĉ)) and L_i | the cone functions involved are those of §2; the added division of B6 enters B̄⁺ | *proved* for k = 2 (Hernanz); the proof uses the structure N = products + A_p solves + 1/χ + exp ∫; at real k there is one more operation, division by s of a function vanishing at 0, to be inserted in his argument (*conditional* on that insertion until written out in the final note) | `cone_cert_majorant.py` |
+| B10 | Candidate enclosure. A Taylor–Chebyshev polynomial x̄ on each window with ball coefficients; enclosures of the cone functions through B4 (a)–(c) in the order of §2; the residual sup\|r\| ≤ ε_r and the jumps and \|J x̄(T̄) − x̄(0)\| ≤ ε_j on E_ηa | all exponents | to be **supplied** | `cone_cert_window.py` (stage 3) |
+| B11 | Linear pass. Propagators U(c, b) of ∂σ v = ∂s((1 − s) v) + B(σ) v on polynomials of degree ≤ n_c, as triples (P, D, x) with an entrywise polynomial error D and an outside-polynomial bound x; composition identity V(n,b) − P(n,b) = Σ_a V(n,a+1)[V_a P(a,b) − P(a+1,b)] (Hernanz (56)–(57)) with absolute values taken of the composed matrices | B(σ) = DN_k at real k | the identity *proved* (exact algebra); the entries to be **supplied** | `cone_cert_linear.py` (not written yet) |
+| B12 | Z₁ = ‖I − Aℳ‖ on ℓ¹_η* × ℝ < 1 from the finite block, plus the columns above k₁ bounded by the tail estimate and one majorant run from the profile of ê_m on the shells | all | to be **supplied** | `cone_cert_assemble.py` (not written yet) |
+| B13 | ‖𝒮‖ from (47) | all | to be **supplied** | the same |
+| B14 | K₂ from (53) and the Cauchy estimates for T (§4), with c₁ = 1 + (1 + s̄)/d₁ + B̄ and d₁ = h sinh(η*)(η_m − η*) | all | to be **supplied** | the same |
+| B15 | The closing test: 4 ‖𝒮‖² K₂ ε ≤ 1, r = 2 ‖𝒮‖ ε < ρ, r ≤ 1/(2 ‖𝒮‖ K₂) | — | arithmetic | the same |
+| B16 | T, Δ enclosures; minimal period; (H1) the regularity of the solutions near the orbit (Hernanz §5.6, only needed for what follows the existence) | Δ = 2T − 2∫W(σ,0) at every k | T from r; Δ and minimality to be **supplied** | the same |
+
+### 5.1 The tangent cone map at real k
+
+Differentiating §2 in the direction (δq, δW), with κ = W − 2ĉ, c₁ = 1 + c, y = Ψ δβ + β δΨ − Z s δĉ, h = k/2 − 1
+(derived by hand; each line is checked against finite differences of `cone_core.Cone.N` in float64, §6.1):
+
+```
+δΨ   = A₁ δq
+δĉ   = A₁[c₁ δW − (4/k) s Ψ δΨ + s κ δĉ]
+δχ   = χ ∫₀ˢ (δW − 2 δĉ)
+δβ   = A_{k−2}[(k − 1) δχ − k β s δĉ − k c δβ]
+δZ   = A_h[(k/2)(y − c δZ)]
+δM̂   = A_k[(2/k) δF − (k − 1)(M̂ s δĉ + c δM̂)],   δF = (2Ψβ/χ) δΨ + (Ψ²/χ) δβ − (Ψ²β/χ²) δχ
+δχ̂   = A₀[κ δχ + χ (δW − 2 δĉ)]
+δβ̂   = A_{k−1}[(k − 1) δχ̂ − k ĉ δβ − k β δĉ]
+δβ′  = (k − 1)(δχ̂ − δβ̂) − k ĉ δβ − k β δĉ
+δc′  = c₁ (δW − δĉ) + (W − ĉ) s δĉ − (4/k) s Ψ δΨ
+δG   = y − c₁ δZ
+δN_q = (k/2)[Ψ δβ′ + β′ δΨ + (q − 2Ψ) δβ̂ + β̂ (δq − 2δΨ) − Z δc′ − c′ δZ − (k/2)(ĉ δG + G δĉ)]
+       + (k/2 − 1)[(δq − 2δΨ)/s − (k/2) δG/s]
+δN_W = −2 Ψ δZ − 2 Z δΨ + k (k − 1)(M̂ δχ + χ δM̂)
+```
+
+At k = 2 these are Hernanz's Appendix A (the division terms vanish; his `a^{−2} A₀[a² …]` forms are the
+integrating-factor solutions of the same Volterra equations). The coefficient functions that occur are Ψ, sΨ, ĉ, c, c₁,
+κ, χ^{±1}, β, Z, M̂, β̂, β′, c′, q − 2Ψ, W − ĉ, G, Ψβ/χ, Ψ²/χ, Ψ²β/χ². In the majorant the equations for δĉ, δβ, δZ, δM̂
+keep their Volterra form and are bounded by B5; δχ is bounded through its own integral form.
+
+## 6. Tests of the bounds before use (stage 2) and what stage 3 onward adds
+
+### 6.1 Samples
+
+`solver/proof/cone_cert_bounds.py` tests, in float64 and on random analytic data on E_η (Chebyshev coefficients decaying
+at 0.3–1.0 per degree, so that the data are analytic on E_η and no larger), each bound in B1 to B7: the quantity the
+majorant gives against the sample supremum (taken on the boundary, by the maximum principle), the largest ratio sample
+over bound (it must stay below 1), and with `--mutate=` the bound divided by 10 or 1/(p + 1) replaced by 1/(p + 2) (the
+test must exit 1). Its `ident` mode checks the hat identities and the split of N_q of §2 and the linearization of §5.1
+at real k. The results are in the stage-2 section of the final note, not here.
+
+### 6.2 Cost and shortening, to be written after the stage-3 measurement
+
+The cost of every part of §5 is measured in stage 3 on one window; the forecast of the whole is in
+`forecast.md` of the run folder and the result in the stage-3 section.
+
+## 7. Controls (each exits 1 with a FAIL line for its own reason; to be supplied with the code)
+
+1. One coefficient of the equations changed by 1e-6: the residual enclosure B10 must exceed its bound.
+2. The jump without the change of sign (J replaced by the identity in F₀): the orbit is not periodic with J, the closing
+   defect is order 1.
+3. A residual enclosure with its tail dropped (the part of degree above D and order above K of the products left out):
+   the enclosure of B10 must fail its own check against a float64 evaluation of the same residual on the ellipse.
+4. A majorant divided by 10: the sample test of §6.1 must fire.
+5. The state of another D (a candidate made at D′ ≠ D in the equations of D): B10 must fail.
+
+## 8. Assumptions (named)
+
+1. Hernanz's Lemmas 8, 19, 20, 21 and Prop. 17 hold as he proves them, with the k-dependent changes B4–B7, B9 above. His
+   proofs were read, not re-run; for B9 the insertion of the division of B6 is **not yet written out**, so every number
+   that passes through B9 at k < 2 is *conditional* on it.
+2. The cone equations at real k are the field equations in D = k + 2 continued in D (the statement of the whole is about
+   them, §1).
+3. python-flint 0.9.0 / FLINT 3.x ball arithmetic; the pitfall `arb(0, r)**k` is avoided by writing products. The
+   versions are recorded in every run's JSON.
+4. Where a program uses float64 with an inflation factor (Hernanz: 1 + 1e-9 on every majorant evaluation) the claim
+   *certified* needs the argument that the inflation exceeds the accumulated rounding; it is to be written beside the
+   program. A program that uses arb throughout needs none.
+5. The Schwarz-lemma form of K₂ requires the flow to be analytic in the complex ball of radius ρ about x̄_i (B9).
+
+## 9. Reproduce
+
+```
+python3 solver/rt/cone_realD_check.py            # §2 derivation of N at real k, exit 0; --mutate=beta etc. exit 1
+python3 solver/proof/cone_cert_bounds.py ident   # §2 hat identities and §5.1, float64
+```
