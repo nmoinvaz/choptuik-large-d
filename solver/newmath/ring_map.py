@@ -4,6 +4,7 @@
     ring_map.py sample STATE.npz ... --out=DIR [--Nq=200] [--X=0.3] [--refine=2]
     ring_map.py scan BG.npz ... [--csv=CSV] [--steps=200] [--harm=K] [--tau0=phase]
     ring_map.py ring BG.npz ... --guess=x,y [--csv=CSV] [--steps=200,400] [--harm=K] [--tau0=phase]
+    ring_map.py follow BG.npz ... --guess=x,y [...]     as ring, in the order given: each starts where the last two in D point
 
 BG is a sample of `sample` (or of light_rays.py / light_rays_higher.py, X = 1). x = r/(-t), y = x pi as in light_rays.py;
 guesses may be complex (0.09-0.008j,-0.89+0.02j). tau0 is in half echoes."""
@@ -34,11 +35,14 @@ def sample(state, Nq, X, refine):
     assert X <= nodes[-1], "X above the last shooting node"
     Pc, Mc, Ac, Cc = sm.centre_series(p1, c0, om)
     out = np.zeros((5, Nq + 1, sm.N)); join = 0.0
-    step = lambda s, xa, xb: sm.integrate(s, xa, xb, refine * sm.nseg(xa, xb, om), om)
+    def step(s, xa, xb):          # the tau-derivative term is stiff as c - x gets small
+        gap = max(float((s[3] - xa).min()), 1e-4)
+        return sm.integrate(s, xa, xb, max(refine * sm.nseg(xa, xb, om), int(np.ceil((xb - xa) * 0.5 * sm.N * float(np.max(om)) / gap))), om)
+    centre = [[v for v in S[:40]] for S in (Pc, Mc, Ac, Cc)]          # the higher terms overflow and add nothing below the first node
     k, s, at = -1, None, None
     for i, x in enumerate(xs):
         if x <= nodes[0]:
-            v = np.stack([sm.eval_series(S, x) for S in (Pc, Mc, Ac, Cc)])
+            v = np.stack([sm.eval_series(S, x) for S in centre])
         else:
             kk = max(j for j in range(len(nodes)) if nodes[j] <= x)
             if kk != k:
@@ -127,7 +131,7 @@ def half(bg, z, tau0, nsteps, path=None):
     return z[:, 0], P[:, :, 0], ang
 
 
-def newton(bg, z, tau0, nsteps, it=40):
+def newton(bg, z, tau0, nsteps, it=60):
     """fixed point of the half-echo map from the guess z = (x, y); None when it does not converge"""
     z = np.array(z)
     for _ in range(it):
@@ -135,7 +139,7 @@ def newton(bg, z, tau0, nsteps, it=40):
         if not (np.isfinite(e).all() and np.isfinite(P).all()):
             return None
         dz = np.linalg.solve(P - np.eye(2), z - e)
-        lam = min(1.0, 0.3 * abs(z[0]) / max(abs(dz[0]), 1e-300), 0.05 / max(abs(dz[1]), 1e-300))
+        lam = min(1.0, 0.3 * abs(z[0]) / max(abs(dz[0]), 1e-300), max(0.05, 0.1 * abs(z[1])) / max(abs(dz[1]), 1e-300))
         z = z + lam * dz
         if abs(dz[0]) < 1e-11 * abs(z[0]) and abs(dz[1]) < 1e-11:
             break
@@ -218,5 +222,29 @@ def cmd_ring():
         write(rows)
 
 
+def cmd_follow():
+    guess = [complex(v) for v in KW["guess"].split(",")]
+    if all(v.imag == 0 for v in guess):
+        guess = [v.real for v in guess]
+    tau0 = float(KW.get("tau0", 0)); done = []
+    for f in ARGS[1:]:
+        bg = load(f); D = bg.n + 2; z = np.array(guess)
+        if len(done) > 1:
+            (D1, z1), (D2, z2) = done[-2:]
+            if D2 != D1:
+                z = z2 + (z2 - z1) * (D - D2) / (D2 - D1)
+        elif done:
+            z = done[-1][1]
+        rows = []
+        for n in [int(v) for v in KW.get("steps", "200").split(",")]:
+            r = newton(bg, z, tau0 * bg.Delta / 2, n)
+            if r is None:
+                print(f"{bg.name} steps {n}: no convergence from x {z[0]:.6g}", flush=True); break
+            z = np.array([r["x"], r["y"]]); show(bg, n, tau0, r); rows.append(row(bg, n, tau0, r))
+        write(rows)
+        if rows:
+            done.append((D, z))
+
+
 if __name__ == "__main__":
-    {"sample": cmd_sample, "scan": cmd_scan, "ring": cmd_ring}[ARGS[0]]()
+    {"sample": cmd_sample, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow}[ARGS[0]]()
