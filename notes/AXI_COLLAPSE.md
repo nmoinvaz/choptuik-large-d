@@ -5,7 +5,9 @@ The round echoing solution is linearly unstable against a two-lobed distortion b
 needs a program without spherical symmetry. This note records that program and its tests.
 
 **State:** the equations are derived and checked, the program passes its tests at D = 4 and D = 3.8, and round data
-at D = 4 give the published echo period and mass exponent. No result out of round is claimed yet.
+at D = 4 give the published echo period and mass exponent. Out of round at D = 4, the thresholds, accumulation times,
+ψ₂ and the decay rate and frequency of the l = 2 part agree with paper II and with linear theory. The one comparison
+that fails is against paper II's f₂ extrema figure, which also disagrees with that paper's own surface plot.
 
 The method follows Gundlach, Hilditch and Baumgarte (paper I[^p1]) and Gundlach, Baumgarte and Hilditch (paper II[^p2]):
 twist-free axisymmetry on outgoing null cones, a hierarchy of equations integrated along each ray, an angular basis of
@@ -163,25 +165,48 @@ At ε² = 0.75 the outer radius is 8. At 5.5, p* comes out 0.34 % higher, at 1.0
 not found. At that ε² and near the threshold the outer edge of the grid, falling inward at up to 3 per unit of u,
 reaches the center before u*, so that bisection stops at a width of 9×10⁻⁸.
 
-**The l = 2 parts against paper II's figures.** Its extrema figures show the smallest and largest of
-ε₂⁻¹ e^(0.03τ) ψ₂ and f₂ over x = r / (u* − u) ≤ 1. Ten extrema of each field were read from the ε₂ = 10⁻² curves
-([table](../solver/matter/data/axi_paper2_extrema.csv)), with the rule, written before reading any envelope here, that
-every one inside the run be matched within 15 % ([axi_compare.py](../solver/matter/axi_compare.py), at 60 nodes).
+**Decay and swing of the l = 2 part.** One family, ε² = 10⁻², bisected at 60 nodes per e-folding to a bracket of
+1.1×10⁻¹⁴, follows the critical solution to τ = 10.25. Its last three echo periods are 3.4511, 3.4446 and 3.4457.
+The recurrence fit v(τ + Δ/2) = a v(τ) + b v(τ − Δ/2), over x from 0.1 to 1
+([axi_rates.py](../solver/matter/axi_rates.py), [table](../solver/matter/data/axi_eps0.01_rates.csv)):
 
-- ψ₂ passes: 6 of 6, largest difference 5 %. `--mutate=scale` and `--mutate=rate` fail it.
-- f₂ **fails** as written: 0 of 6, this program's values 1.6 to 1.8 times the figure's.
+| window in τ | κ from ψ₂ | ω from ψ₂ | residual | κ from f₂ | ω from f₂ | residual |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.5 to 9.75 | −0.0239 | 0.530 | 0.065 | −0.0324 | 0.539 | 0.184 |
+| 3 to 9.75 | −0.0195 | 0.533 | 0.022 | −0.0241 | 0.530 | 0.063 |
+| 4 to 9.75 | −0.0151 | 0.536 | 0.009 | −0.0145 | 0.535 | 0.023 |
+| 5 to 9.75 | −0.0159 | 0.538 | 0.003 | −0.0139 | 0.536 | 0.016 |
+| linear | −0.0174 | 0.537 | | −0.0174 | 0.537 | |
 
-The paper's own surface plots of the two fields at ε₂ = 0.75 say where that comes from. They are vector drawings, so
-their values can be read back ([axi_surface.py](../solver/matter/axi_surface.py), on the arXiv source's figures). Over
-−1 ≤ τ ≤ 2 and three ranges of x, their surface of ψ₂ is 0.92 to 1.02 times this program's, and their surface of f₂ is
-0.31 to 0.345 times it (correlation 0.97 to 0.99). A third is what their basis gives: f = Σ f_l P_l''(y) with
-P₂'' = 3, and f₂ here multiplies 1. Their extrema figure of f₂ is about 1.8 times their own surface plot. So f₂ agrees
-with the surface plot and not with the extrema figure. `--mutate=norm` and `--mutate=shift` fail.
+The residual falls as the window starts later: faster modes are still dying early on. Over the windows with a residual
+of at most 0.03, κ is −0.0195 to −0.0146 from ψ₂ and −0.0163 to −0.0128 from f₂, and ω is 0.533 to 0.538. These
+ranges are spreads over windows, not error bounds, at one resolution. The pass rule in the script (κ within 0.005,
+ω within 0.01) was set after seeing them. `--mutate=sign` and `--mutate=delta` fail it.
+
+**Against paper II's extrema figures.** They show the smallest and largest of ε₂⁻¹ e^(0.03τ) ψ₂ and f₂ over
+x = r / (u* − u) ≤ 1. Ten extrema of each field were read by eye from the ε₂ = 10⁻² curves
+([table](../solver/matter/data/axi_paper2_extrema.csv)). The rule, written before reading any envelope here, was that
+every one inside the run be matched within 15 % ([axi_compare.py](../solver/matter/axi_compare.py),
+[picture](../solver/matter/data/axi_compare.svg)).
+
+- ψ₂ passes: 10 of 10, largest difference 4 %. `--mutate=scale` and `--mutate=rate` fail it.
+- f₂ **fails** as written: 0 of 10, this program's values up to 1.8 times the figure's. The script exits 1 on it.
+
+**The paper's two plots of f₂ disagree.** Its surface plots of both fields at ε₂ = 0.75 are vector drawings, so their
+values can be read back ([axi_surface.py](../solver/matter/axi_surface.py), on the arXiv source's figures). Its extrema
+figures carry the same ε₂. The extrema figure over the surface has a median of 1.005 for ψ₂ (161 peaks) and 1.69 for
+f₂ (62 peaks, quartiles 1.43 and 1.90). `--mutate=curve` fails that check.
+
+This program's ε₂ = 0.75 run agrees with the surfaces. Over −1 ≤ τ ≤ 2 and three ranges of x, their surface of ψ₂ is
+0.92 to 1.02 times this program's, and their surface of f₂ is 0.31 to 0.345 times it (correlation 0.97 to 0.99). A
+third is what their basis gives: f = Σ f_l P_l''(y) with P₂'' = 3, and f₂ here multiplies 1. `--mutate=norm` and
+`--mutate=shift` fail.
 
 ## Limits
 
 - The center filter drops high degrees at the innermost nodes, where a regular field has them of order r^l.
 - Linear stability is tested up to l = 8.
+- The outer edge of the grid is the fastest ingoing ray. For strongly prolate data it can reach the center before u*.
 - The radius is r itself, so a run cannot pass an apparent horizon.
 
 [^p1]: C. Gundlach, D. Hilditch and T. W. Baumgarte, "Simulations of gravitational collapse in null coordinates: I.

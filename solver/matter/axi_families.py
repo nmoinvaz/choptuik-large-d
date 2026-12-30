@@ -107,11 +107,11 @@ def main():
         if field != "psi0" and b - a > 1.5 * delta:
             k, w, r, _ = recurrence(series, a, b, delta / 2, -1.0 if field.startswith("psi") else 1.0)
             kappa, omega, residual = f"{k:+.4f}", f"{w:.4f}", f"{r:.2e}"
-        out.append([os.path.splitext(os.path.basename(bisect))[0], " ".join(opts), f"{0.5 * (lo + hi):.15g}",
+        out.append([os.path.splitext(os.path.basename(bisect))[0].removeprefix("axi_bisect_"), " ".join(opts), f"{0.5 * (lo + hi):.15g}",
                     f"{(hi - lo) / lo:.2e}", f"{ustar:.9f}", " ".join(f"{v:.4f}" for v in deltas), f"{end:.3f}", field,
                     " ".join(sizes), kappa, omega, residual])
         print(f"{field}: sizes {' '.join(sizes)}  kappa {kappa} omega {omega} residual {residual}")
-    name = os.path.splitext(os.path.basename(bisect))[0]
+    name = os.path.splitext(os.path.basename(bisect))[0].removeprefix("axi_bisect_")
     taus = sorted({float(r["tau"]) for r in data})
     picked = []
     for t in taus:

@@ -1,6 +1,7 @@
 """The l = 2 parts of a slightly out-of-round near-critical run against the figures of paper II (#1335).
 
-    python3 axi_compare.py solver/matter/data/axi_families_envelope.csv FAMILY EPS OUT.svg [--check]
+    python3 axi_compare.py solver/matter/data/axi_eps0.01_envelope.csv eps0.01_per60 0.01 solver/matter/data/axi_compare.svg
+                           [--check]
                            [--mutate=scale|rate]
 
 The envelope (axi_families.py) is scaled as Gundlach, Baumgarte and Hilditch scale theirs (arXiv:2404.15839),
