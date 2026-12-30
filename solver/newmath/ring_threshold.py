@@ -587,7 +587,7 @@ def cmd_rays():
 
 def cmd_pctl():
     """control: the bracket of the threshold of solution 1 bump a (continuation 1) at N 640 of NEAR_SECOND_NULL.md: black hole at the first p,
-    dispersed at the second, run with this build; --mutate=N runs N 320, where the note puts the change elsewhere"""
+    dispersed at the second, run with this build at the note's dispersal fraction 0.001; --mutate=N runs N 320, where the note puts the change elsewhere"""
     import importlib.util
     import subprocess
     sys.path.insert(0, os.path.join(KW["nn"], "solver", "matter"))
@@ -597,14 +597,14 @@ def cmd_pctl():
     mk = nn.Maker("s1:a:1")
     N = 320 if MUT == "N" else 640
     os.makedirs(KW["work"], exist_ok=True)
-    for p, want in ((0.2315988377, "black_hole"), (0.2316024317, "dispersed")):
+    for p, want in ((0.23159883770858869, "black_hole"), (0.23160243168559874, "dispersed")):
         d = os.path.join(KW["work"], "ctl_%s.txt" % repr(p))
         mk.write(p, d)
         out = d[:-4] + ".csv"
-        res = subprocess.run(["nice", "-n", "10", KW["bin"], d, out, "--adapt", str(N), "--theta", "0.3", "--bh", "0.9", "--disp", "0.1", "--umax", "30",
+        res = subprocess.run(["nice", "-n", "10", KW["bin"], d, out, "--adapt", str(N), "--theta", "0.3", "--bh", "0.9", "--disp", "0.001", "--umax", "30",
                               "--nzero", "60", "--every", "100"], capture_output=True, text=True)
         v = [ln.split()[1] for ln in res.stdout.splitlines() if ln.startswith("verdict")]
-        check("N %d p %.10f: %s" % (N, p, want), v == [want], str(v))
+        check("N %d p %.17g: %s" % (N, p, want), v == [want], str(v))
     finish()
 
 
