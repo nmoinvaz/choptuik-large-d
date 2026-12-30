@@ -296,11 +296,11 @@ class Regular(Stepped):
         return worst
 
 
-def solve_chain(bg, l, guess, Js, cfl=1.0, mutate=None, say=None, form=Regular, light=False, **change):
+def solve_chain(bg, l, guess, Js, mutate=None, say=None, form=Regular, light=False, **change):
     """solve at each J in turn, each from the result before; a row per J.  light leaves out the residuals"""
     lam, rows = complex(guess), []
     for J in Js:
-        p = form(bg, l, J, cfl=cfl, mutate=mutate, **change)
+        p = form(bg, l, J=J, mutate=mutate, **change)
         p.build()
         lam, ok, fixed = p.solve(lam)
         s1 = res = cv = float("nan")
@@ -323,7 +323,9 @@ def solve_chain(bg, l, guess, Js, cfl=1.0, mutate=None, say=None, form=Regular, 
 # ---------------------------------------------------------------- states and starting values
 PREFIXES = ("d36a_", "d36b_", "lowDhm_", "lowDvh_", "highm15_", "d39c_", "d39b_", "d4hm_", "lowDv_", "lowD_", "lift1231_")
 TABLES = {"two": "round_edges_two.csv", "edge": "round_edges_edge.csv", "blind": "round_edges_blind.csv",
-          "holes": "round_edges_holes.csv", "vary": "round_edges_vary.csv"}
+          "holes": "round_edges_holes.csv", "vary": "round_edges_vary.csv",
+          "forms": "round_edges_forms.csv"}
+FORMS = {"k": Regular, "c": Stepped, "fixed": Problem}      # fixed: cone_match as it is, with its own step and solve
 FIRST, FIRST_EDGES = "round_edges_first.csv", "round_edges_first_zeros.csv"
 EDGES, SUMMARY, HOLES_FIRST = "round_edges.csv", "round_edges_summary.csv", "round_edges_holes_first.csv"
 OFFSETS = (0.03 + 0j, -0.03 + 0j, 0.03j)
@@ -362,18 +364,23 @@ def first_edges(source):
 
 
 def first_rates(sources, name):
-    """the leading rate that keeps both constraints, by (D, l), from the first program's tables"""
+    """the leading rate by (D, l) from the first program's tables that keeps both constraints: to its own bar of 1e-3, or
+    for the holes to 5e-2, with its pass or fail kept (its l = 3 mode at D = 6 fails that bar, the violators are at
+    0.1 to 0.9)"""
     best = {}
     for source in sources:
         with open(source, newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
-                if r["physical"] != "1" or float(r["residual"]) >= 1e-4 or r["mutate"]:
+                holes = name == HOLES_FIRST
+                kept = max(float(r["M_t"]), float(r["M_r"])) < 5e-2 if holes else r["physical"] == "1"
+                if not kept or float(r["residual"]) >= 1e-4 or r["mutate"]:
                     continue
                 key = (float(r["D"]), int(r["l"]))
                 if key not in best or float(r["re"]) > float(best[key]["re"]):
                     best[key] = r
-    rows = [f"{D:g},{l},{r['re']},{r['im_folded']},{r['state']}" for (D, l), r in sorted(best.items(), key=lambda v: (v[0][1], v[0][0]))]
-    write_csv(os.path.join(HERE, name), "D,l,re,im,state", rows)
+    rows = [f"{D:g},{l},{r['re']},{r['im_folded']},{r['state']},{r['M_t']},{r['M_r']},{r['physical']}"
+            for (D, l), r in sorted(best.items(), key=lambda v: (v[0][1], v[0][0]))]
+    write_csv(os.path.join(HERE, name), "D,l,re,im,state,M_t,M_r,passes", rows)
     print(f"{len(rows)} rates in {name}")
     return 0
 
@@ -433,6 +440,20 @@ def jobs_of(name):
             if 4.2 < float(r["D"]):
                 jobs.append(dict(D=float(r["D"]), l=int(r["l"]), M=96, chain=[16], last=20,
                                  guess=complex(float(r["re"]), float(r["im"]))))
+    if name == "forms":
+        for l, J in ((1, 20), (2, 20)):                                         # D 3.7, where c - x falls to 0.029
+            for form in FORMS:
+                jobs.append(dict(D=3.70, l=l, M=80, start=f"{form}{l}", form=form, chain=[J],
+                                 value=1 + 0j if l == 1 else guess(2, 3.70)))
+        v = {(int(r["l"]), float(r["D"]), int(r["M"]), int(r["J"])): complex(float(r["re"]), float(r["im"]))
+             for t in ("two", "edge", "blind") if os.path.exists(os.path.join(HERE, TABLES[t]))
+             for r in read_csv(TABLES[t]) if r["start"] == "0" and r["ok"] == "1"}
+        for l, M in [(2, 64)] + [(l, 96) for l in (3, 4, 5, 6, 8, 10)]:    # the two D around each zero
+            pts = sorted((k[1], z) for k, z in v.items() if k[0] == l and k[2] == M and k[3] == JS[l] and not (l == 2 and k[1] >= 4))
+            i = next((i for i in range(len(pts) - 1) if pts[i][1].real > 0 >= pts[i + 1][1].real), None)
+            if i is not None:
+                jobs += [dict(D=D, l=l, M=M, start=f"c{l}", form="c", chain=[JS[l]], value=complex(z.real, fold(z.imag, omega(D))))
+                         for D, z in pts[i:i + 2]]
     if name == "vary":
         for key, change in VARY.items():
             change = dict(change)
@@ -472,10 +493,11 @@ def run_job(job):
     t0 = time.time()
     path = job["path"]
     bg = Bg(path)
-    form = Regular if job["form"] == "k" else Stepped
+    form = FORMS[job["form"]]
 
     def chain(value, Js, light=False):
-        return solve_chain(bg, job["l"], value, Js, cfl=job["cfl"], form=form, light=light, **job["change"])
+        extra = dict(SETTINGS, **job["change"]) if form is Problem else dict(job["change"], cfl=job["cfl"])
+        return solve_chain(bg, job["l"], value, Js, form=form, light=light, **extra)
 
     rows = []
     try:
@@ -516,7 +538,7 @@ def run(name, dirs, procs, only=None, resume=False):
         with open(out, encoding="utf-8") as f:
             for line in f.read().splitlines()[1:]:
                 c = line.split(",")
-                start = c[8] if name == "vary" else ""
+                start = c[8] if name in ("vary", "forms") else ""
                 if resume or int(c[2]) not in only:
                     done.setdefault((int(c[2]), float(c[1]), int(c[3]), start), []).append(line)
     if resume:
