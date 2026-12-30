@@ -11,10 +11,12 @@ sum_m (|q_m| + |W_m|) cosh(m eta) (eta = 0.215), the space of the blocks the max
   S           ||L^-1|| of the full block matrix L = DF(zbar) in the same norm, on degrees <= n
   K2          ||DF(zbar + d) - DF(zbar)|| / ||d|| over probes d (a lower estimate, a measured Lipschitz ratio)
   eps         max|F(zbar)| over the node values (float64: its floor is about 1e-13)
-The noise of float64 weighted by cosh(m eta) is 1e-16 cosh(m eta): about 1e-5 at m = 120 and 1 at m = 150, so degrees above
---kmax are not used. Condition 4 S^2 K2 eps <= 1 gives eps_needed = 1 / (4 S^2 K2).
+The noise of float64 weighted by cosh(m eta) is about 1e-13 cosh(m eta) in a monodromy entry (1e-13 cosh(m eta) / 1e-4 in the
+K2 differences): it is 1e-9 at m = 55 and above 1e-3 near m = 100, which spoiled Z1 and K2 measured to degree 120 (Z1 stayed
+0.05 and K2 read 1e3); degrees above --kmax are not used, and the columns above kmax are bounded by the measured decay of
+||J U e_m||. Condition 4 S^2 K2 eps <= 1 gives eps_needed = 1 / (4 S^2 K2).
 
-    python3 cone_closing.py ORBIT.npz --h 0.01 --kmax 110 --csv OUT.csv [--mutate=NAME]
+    python3 cone_closing.py ORBIT.npz --h 0.003 --kmax 55 --csv OUT.csv [--lift N] [--mutate=NAME]
 
 Mutations (each must exit 1 with a FAIL line): jump (one coefficient of the orbit moved by 1e-6: fails through eps),
 quad (the W equation's nonlinear term scaled by 1.01: fails through eps), small (k1 = 1: fails through Z1, not eps).
@@ -28,7 +30,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cone_core
 from cone_core import Cone
-from cone_orbit import jmat
+from cone_orbit import jmat, resample
 
 ETA = 0.215
 
@@ -118,6 +120,40 @@ def op_norm_blocks(M, G, m):
     return out.max()
 
 
+def lift_residual(C, X, T, G, h, N, eta, floor):
+    """Residual of the degree-n candidate evaluated at degree N (exact embedding): per-degree maxima and the eta-norm."""
+    CN = Cone(C.D, N, C.sa, C.sb)
+    J = jmat(CN.n1)
+    XN = np.array([resample(C, CN, X[j]) for j in range(G)])
+    R = np.zeros_like(XN)
+    for j in range(G):
+        e = CN.flow(XN[j], T / G, h)
+        R[j] = (J @ e - XN[0]) if j == G - 1 else (e - XN[j + 1])
+    Cm = cheb_coef_matrix(N)
+    n1 = CN.n1
+    cq = np.array([Cm @ R[j, :n1] for j in range(G)])
+    cw = np.array([Cm @ R[j, n1:] for j in range(G)])
+    w = np.cosh(eta * np.arange(n1))
+    cl = lambda c: np.where(np.abs(c) > floor, np.abs(c), 0.0)
+    nrm = max((cl(cq[j]) * w).sum() + (cl(cw[j]) * w).sum() for j in range(G))
+    return nrm, np.abs(cq).max(0), np.abs(cw).max(0), np.abs(R).max()
+
+
+def decay_rates(X, n):
+    """Rate r of the orbit's Chebyshev coefficients, max over blocks ~ exp(-r m), by a least-squares line over the degrees
+    where that maximum lies in (1e-12, 1e-4); the maxima by degree for q and W."""
+    n1 = n + 1
+    Cm = cheb_coef_matrix(n)
+    cq = np.abs(np.array([Cm @ x[:n1] for x in X])).max(0)
+    cw = np.abs(np.array([Cm @ x[n1:] for x in X])).max(0)
+    out = []
+    for c in (cq, cw):
+        m = np.arange(n1)
+        sel = (c > 1e-12) & (c < 1e-4)
+        out.append(-np.polyfit(m[sel], np.log(c[sel]), 1)[0] if sel.sum() > 5 else float("nan"))
+    return out[0], out[1], cq, cw
+
+
 def fail(msg):
     print("FAIL:", msg)
     sys.exit(1)
@@ -127,12 +163,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("orbit")
     ap.add_argument("--h", type=float, default=0.01)
-    ap.add_argument("--kmax", type=int, default=110)
-    ap.add_argument("--k1", default="20,30,40,50,60,70,80,90,100")
+    ap.add_argument("--kmax", type=int, default=55)
+    ap.add_argument("--k1", default="20,30,40,50")
     ap.add_argument("--eta", type=float, default=ETA)
     ap.add_argument("--csv")
     ap.add_argument("--skip_S", action="store_true")
-    ap.add_argument("--probes", type=int, default=2)
+    ap.add_argument("--lift", type=int, default=0, help="also evaluate the residual at this degree (truncation error Y)")
+    ap.add_argument("--floor", type=float, default=1e-13, help="coefficients below this are float64 noise and dropped from the lifted eta-norm")
     ap.add_argument("--mutate")
     a = ap.parse_args()
     mut = a.mutate
@@ -160,6 +197,15 @@ def main():
     ev = ev[np.argsort(-np.abs(ev))]
     print("largest multipliers of J U:", " ".join(f"{abs(e):.4f}" for e in ev[:4]), "  smallest |.| above 1e-3:",
           f"{np.abs(ev)[np.abs(ev) > 1e-3].min():.3e}")
+    if a.lift:
+        t1 = time.time()
+        nrm, dq, dw, nodal = lift_residual(C, X, T, G, a.h, a.lift, a.eta, a.floor)
+        print(f"  lifted to degree {a.lift}: eta-norm of F (coefficients above {a.floor:g}) {nrm:.4e}  nodal max {nodal:.3e}  ({time.time() - t1:.0f} s)")
+        print("  residual coefficient maxima by degree (q, W): " + " ".join(
+            f"{m_}:{max(dq[m_], dw[m_]):.1e}" for m_ in range(0, a.lift + 1, 10)))
+    rq, rw, cq, cw = decay_rates(X, n)
+    print(f"  orbit coefficient decay rate (per degree): q {rq:.4f}  W {rw:.4f};  maxima at 10,20,30,40,50: " +
+          " ".join(f"{max(cq[m_], cw[m_]):.1e}" for m_ in (10, 20, 30, 40, 50) if m_ <= n))
     # ---- Z1(k1)
     nm = min(a.kmax, n)
     Pn, Pi, w = norm_basis(n, a.eta)
@@ -223,25 +269,27 @@ def main():
         Si = np.linalg.inv(Lh)
         Sn = op_norm_blocks(Si, G, S.m)
         print(f"  ||S|| (block max norm, degrees <= {n}) {Sn:.4e}   ({time.time() - t1:.0f} s)")
-        # K2 probes: d = smooth random pair of size 1e-5 in the norm, and the dominant direction of S
-        rng = np.random.default_rng(7)
-        ests = []
-        for pr in range(a.probes):
-            dX = np.zeros_like(X)
-            for j in range(G):
-                coef = rng.standard_normal((2, n1)) * np.exp(-a.eta * np.arange(n1))[None, :] * 0 + \
-                    rng.standard_normal((2, n1)) / w[None, :]
-                coef[:, 80:] = 0.0
-                dX[j] = (np.r_[(np.linalg.inv(cheb_coef_matrix(n)) @ coef[0]),
-                               (np.linalg.inv(cheb_coef_matrix(n)) @ coef[1])])
-            nrm = max(np.abs(P2 @ dX[j]).sum() for j in range(G))
-            dX *= 1e-4 / nrm
-            S2 = Sys(C, X + dX, T, G, a.h)
-            dL = (Pfull @ (S2.L() - L) @ Pfi)
-            ests.append(op_norm_blocks(dL, G, S.m) / 1e-4)
-            print(f"  K2 probe {pr}: ||DF(z+d) - DF(z)|| / ||d|| = {ests[-1]:.4e}")
-        k2 = max(ests)
-    out = dict(D=D, n=n, G=G, T=T, eps=S.eps, mu1=abs(ev[0]), S=Sn, K2=k2)
+        # DF depends on X_j only through U_j, so DF(z + d) - DF(z) is block diagonal for a perturbation d of one block
+        # (the T column's change is of the same order and is not counted): K2 = sup ||U_j(x_j + d) - U_j(x_j)|| / ||d||
+        t = 1e-4
+        k2m = {}
+        for j in sorted({0, G // 3, 2 * G // 3, G - 1}):
+            for mm in sorted({0, 5, 10, 20, 30, 40, 50, 60, 80, 100, n}):
+                if mm > nm:
+                    continue
+                for comp in (0, 1):
+                    e = np.zeros(2 * n1)
+                    e[comp * n1 + mm] = 1.0
+                    dx = t * (P2i @ e)
+                    nrm_d = np.abs(P2 @ dx).sum()
+                    _, U2 = C.flow_tan(X[j] + dx, T / G, a.h)
+                    dU = P2 @ (U2 - S.Us[j]) @ P2i
+                    k2m[(mm, comp)] = max(k2m.get((mm, comp), 0.0), np.abs(dU).sum(axis=0).max() / nrm_d)
+        print("  K2 by probe degree (q, W): " + " ".join(f"{m_}:{k2m[(m_, 0)]:.1e}/{k2m[(m_, 1)]:.1e}" for m_ in
+                                                         sorted({m for m, _ in k2m})))
+        k2 = max(k2m.values())
+        print(f"  K2 (largest over probes) {k2:.4e}")
+    out = dict(D=D, n=n, G=G, T=T, eps=S.eps, lift=(a.lift, nrm) if a.lift else None, mu1=abs(ev[0]), S=Sn, K2=k2)
     if Sn and k2:
         out["eps_needed"] = 1.0 / (4 * Sn ** 2 * k2)
         print(f"  4 S^2 K2 eps = {4 * Sn ** 2 * k2 * S.eps:.3e}   eps needed {out['eps_needed']:.3e}")
@@ -249,9 +297,9 @@ def main():
         new = not os.path.exists(a.csv)
         with open(a.csv, "a") as f:
             if new:
-                f.write("D,n,G,T,eps,mu1,S,K2,k1,Z1,Z1_low,Z1_high,cond_Mfin\n")
+                f.write("D,n,G,T,eps,lift_N,Y_eta,rate_q,rate_W,mu1,S,K2,k1,Z1,Z1_low,Z1_high,cond_Mfin\n")
             for k1, z1, zl, zh, cond, _ in rows:
-                f.write(f"{D!r},{n},{G},{T!r},{S.eps:.3e},{abs(ev[0]):.6f},{'' if Sn is None else format(Sn, '.4e')},"
+                f.write(f"{D!r},{n},{G},{T!r},{S.eps:.3e},{a.lift or ''},{'' if not a.lift else format(nrm, '.4e')},{rq:.4f},{rw:.4f},{abs(ev[0]):.6f},{'' if Sn is None else format(Sn, '.4e')},"
                         f"{'' if k2 is None else format(k2, '.4e')},{k1},{z1:.4e},{zl:.4e},{zh:.4e},{cond:.3e}\n")
     # ---- checks: the table's own consistency
     z = {r[0]: r[1] for r in rows}
