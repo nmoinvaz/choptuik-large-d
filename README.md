@@ -264,6 +264,23 @@ The maximum agrees with the published one within its error:
 - [notes/LOWD_FIGURES.md](notes/LOWD_FIGURES.md) compares that law, Bland's point at D = 3.02[^4] and our own fit for
   3 < D ≤ 4.
 
+### Light rings below D = 3.463
+
+Below D = 3.4627 the solution has two light rings: light on them circles the center for ever, while space shrinks around
+it. As D rises the two rings come together and merge at D = 3.4627. Above that D, so at D = 4 too, there is none
+(numerical evidence, [notes/RING_END.md](notes/RING_END.md)).
+
+[![Moving picture: a ray of light on each of the two rings at D = 3.30 and 3.46, two rays that leave at D = 3.50, and the distance of the rings from the center against D](solver/newmath/light_movie_pair_one_narrow.svg)](solver/newmath/light_movie_pair_one.svg)
+
+One ray on each ring. At D = 3.30 the rings are apart, at 3.46 almost one, at 3.50 there is none and both rays leave.
+Below: the distance of the two rings from the center at every D solved.
+
+- For the stored solution the merger is certified ([proof/RING_END_PROOF.md](proof/RING_END_PROOF.md)). For the exact
+  solution it is not proved.
+- Perturbations that are not spherical start to grow below D = 4: the ℓ = 2 one below D = 3.973, larger ℓ lower down
+  ([notes/SCALAR_WAVES.md](notes/SCALAR_WAVES.md)). For a test field with large ℓ the start comes close to the end of
+  the rings ([notes/RING_WAVES_SECOND.md](notes/RING_WAVES_SECOND.md)).
+
 ### The echo
 
 In the logarithmic time τ every field of the solution repeats after τ advances by Δ, while space shrinks by e^Δ. From
@@ -468,7 +485,7 @@ Apart from the certified rate these answers are numerical evidence.
 | Why does solution n have 2n − 1 growing modes, and does the list of solutions end? | The [count](#further-echoing-solutions) holds for n = 1 to 10 at D = ∞ and for n = 2 to 5 at the [finite D](notes/MODES_FINITE_D.md) tried |
 | Why are the periods of neighboring solutions evenly spaced? | High solutions follow [one calculated curve](notes/EVEN_SPACING.md#7-the-curve-calculated). With its corrections it is within 0.22% of eight solved periods, and a small term is missing |
 | Has solution 1 one growing mode at every D? | Certified from D = 772 up. [Below](notes/MODE_COUNT.md#summary) it is counted at a few D, without complex λ of Re λ > 6.6 |
-| Do its non-spherical disturbances all die out? | In every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 45 up, [scalar](proof/A_all_modes_scalar.md) from D = 55 up, and all three at [D = 5, 6, 8 and 10](proof/A_all_modes_wave_grid.md). D = 4 is not decided |
+| Do its non-spherical disturbances all die out? | Not below D = 3.973, where the slowest one of D = 4 [grows](notes/SCALAR_WAVES.md). From D = 4 up they do in every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 45 up, [scalar](proof/A_all_modes_scalar.md) from D = 55 up, and all three at [D = 5, 6, 8 and 10](proof/A_all_modes_wave_grid.md) |
 | Is solution 1 the threshold of collapse, as a theorem?[^9] | Not proved. The [steps of a proof](notes/THRESHOLD_THEOREM.md) are listed, some are open |
 | Does a solution without an echo[^7] take over the threshold at large D? | Not excluded: [collapses](https://github.com/nmoinvaz/choptuik-large-d/issues/358) evolved above D = 14 decide nothing yet |
 

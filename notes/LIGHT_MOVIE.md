@@ -197,5 +197,18 @@ after half a period, with its own number of turns. *Numerical evidence.*
 The rings approach each other as D rises and merge at D 3.7412 ([RING_END.md](RING_END.md)). At D 3.83125 the search
 finds none, and rays started where the two rings sat at D 3.73925 cross the light cone after 1.57 half periods.
 
-`python3 solver/newmath/light_movie_pair.py --check` passes. With `--mutate=swap` (the two rings exchanged) and
-`--mutate=open` (a ray that misses its start by 10⁻³) it exits 1.
+Solution 1 has such a pair too ([light_movie_pair_one.csv](../solver/newmath/light_movie_pair_one.csv)). Its rings merge
+at D 3.4627, and at D 3.5 two rays from the places of the rings at D 3.46221 cross the light cone after 2.3 half
+periods.
+
+![Two light rings of solution 1 at D 3.30 and 3.46, none at 3.50, and their distances from the center against D](../solver/newmath/light_movie_pair_one.svg)
+
+| D | ring | turns per half period |
+|---|---|---|
+| 3.3 | inner | 1.16598 |
+| 3.3 | outer | 1.28413 |
+| 3.45986 | inner | 0.98642 |
+| 3.45986 | outer | 0.98659 |
+
+`python3 solver/newmath/light_movie_pair.py --check` passes for solution 1, and with `--solution=2` for solution 2. With
+`--mutate=swap` (the two rings exchanged) and `--mutate=open` (a ray that misses its start by 10⁻³) it exits 1.
