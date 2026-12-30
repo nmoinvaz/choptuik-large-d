@@ -58,7 +58,7 @@ Jechtl solved for the periodic solution directly for $D\ge\EEGJlow$~\cite{EckerE
 \label{eq:law}
 \end{equation}
 to their lowest points, took $0.15$ as a lower bound of the power, and conjectured that $\Delta$ and $\gamma$ go to zero toward $D=3$. They add that ``the strict limit D$\to$3 does not exist''. Bland's best fit gave a finite $\Delta(3)=1.5\pm0.6$, and
-another of his fits diverges there~\cite{Bland2007}. Ecker, Ecker and Grumiller later named this conjecture as a question that needs
+another of the fits given there diverges~\cite{Bland2007}. Ecker, Ecker and Grumiller later named this conjecture as a question that needs
 ``substantially higher spectral resolution''~\cite{EckerEckerGrumiller2026b}.
 
 We solve the same problem down to $D-3=5.6\times10^{-6}$. What takes us there is a choice of coordinates that is not ours. Reiterer and Trubowitz introduced it to prove that the solution exists at $D=4$~\cite{ReitererTrubowitz2019}. Ecker, Ecker and Grumiller wrote
@@ -124,8 +124,8 @@ $D$ & $\Delta$ & $\gamma$ \\ \hline
 We solved for Choptuik's solution at \Nbelow{} dimensions below four, \Nnew{} of them below $3.02$, the lowest value in print that we know of. Table~\ref{tab:values} gives a selection, and all
 values are in the repository~\cite{repo}.
 
-\emph{From four dimensions to the minimum.} The period first rises, to $3.46677169$ at $D=3.755725$. Then it falls. Our values agree with the \Neegj{} published in Ref.~\cite{EckerEtAl2026} from $D=3.05$ to 4 to $2.6\times10^{-6}$. Bland's value at $D=3.02$ is $2.083\pm0.024$~\cite{Bland2007}. Ours is $2.2033$, five of his error bars higher. These bars are errors of a fit only. We tried a simulation of our own in 16-digit arithmetic. It gave two usable echoes at $D=3.02$ and missed our period by $0.067$ at $3.05$, so it does not decide. At his other
-dimensions, from $3.05$ up, he and we agree within $1.7$ of them. The period has its minimum, $\MinDelta$, at $D=\MinD$. There Eq.~\eqref{eq:law} would give $\LawAtTurn$.
+\emph{From four dimensions to the minimum.} The period first rises, to $3.46677169$ at $D=3.755725$. Then it falls. Our values agree with the \Neegj{} published in Ref.~\cite{EckerEtAl2026} from $D=3.05$ to 4 to $2.6\times10^{-6}$. Bland's value at $D=3.02$ is $2.083\pm0.024$~\cite{Bland2007}. Ours is $2.2033$, five of these error bars higher. These bars are errors of a fit only. We tried a simulation of our own in 16-digit arithmetic. It gave two usable echoes at $D=3.02$ and missed our period by $0.067$ at $3.05$, so it does not decide. At Bland's other
+dimensions, from $3.05$ up, the two agree within $1.7$ of them. The period has its minimum, $\MinDelta$, at $D=\MinD$. There Eq.~\eqref{eq:law} would give $\LawAtTurn$.
 
 \emph{The rise.} Below the minimum the period grows. At first it does so slowly: from $\MinDelta$ to $2.19$ while $D-3$ falls from $1.2\times10^{-3}$ to $10^{-5}$. Then it grows steeply, from $\RiseFrom$ to
 $\RiseTo$ while $D-3$ falls by only $\RiseFall\%$ (Fig.~\ref{fig:turn}, bottom). The rise is steepest at $\Delta=2.73$ and slower after it. The slope does not change sign down to the last point, $\Delta=\DeltaLowest$ at $D=\Lowest$.
@@ -144,8 +144,10 @@ $\GammaMin$ near $D=\GammaMinD$ (Fig.~\ref{fig:whole}, bottom).
 \emph{The minimum.} At the lowest dimension where we have it, $D=\GammaLowest$, it is $\GammaLast$ again. Only this point lies beyond the minimum, and the rise is small, $7\times10^{-5}$. But that is more than a thousand times
 the change from 64 to 96 points in time. And the slope of $\gamma$ against $\ln(D-3)$ falls steadily and passes through zero over the lowest \Nslope{} points. We see no sign that the exponent goes to zero.
 
-\emph{Published values.} At $D=3.1$ Ref.~\cite{EckerEtAl2026} has $0.2006$ and Bland $0.1989\pm0.0014$. Ours is $0.2005$. At $3.05$ Bland has $0.1628\pm0.0008$ and we have $0.1633$. At $3.02$ his value is $0.1379\pm0.0042$ and ours $0.1293$, two of his error bars lower. The one value that
-disagrees strongly is $0.349$ at $D=3.5$~\cite{BlandEtAl2005}. Ours is $0.3224$.
+\emph{Published values.} At $D=3.1$ Ref.~\cite{EckerEtAl2026} has $0.2006$ and Bland $0.1989\pm0.0014$. Ours is $0.2005$. At $3.05$ Bland has $0.1628\pm0.0008$ and we have $0.1633$. At $3.02$ Bland's value is $0.1379\pm0.0042$ and ours $0.1293$, two of these error bars lower. The one value that
+disagrees strongly is $0.349$ at $D=3.5$~\cite{BlandEtAl2005}. Ours is $0.322385583$.
+
+\emph{An independent calculation.} Gon\c{c}alves solved the equations of Appendix~\ref{app:eq} at 28 dimensions from $3.5$ to 12 with another program~\cite{Goncalves2026b}. At $D=3.5$ that gives $\gamma=0.322385583$, the same digits as ours. We have \NgonD{} of these periods and \NgonG{} of these exponents. They agree with ours to $\WorstGonD$ and $\WorstGonG$.
 
 One more echo needs the initial data tuned closer to the threshold by the factor $e^{\Delta/\gamma}$. That is $10^4$ at $D=4$ and $10^{14}$ at the lowest $D$ with both numbers. A simulation in ordinary
 16-digit arithmetic cannot follow two echoes there.
@@ -281,6 +283,7 @@ at large $D$, arXiv:2611.07007 (2026).
 \bibitem{MartinGarciaGundlach1999} J. M. Mart\'in-Garc\'ia and C. Gundlach, All nonspherical perturbations of the Choptuik spacetime decay, Phys.\ Rev.\ D \textbf{59}, 064031 (1999), arXiv:gr-qc/9809059.
 \bibitem{echofree} N. Moinvaziri, Infinitely many smooth self-similar solutions of the Einstein--scalar equations (in preparation).
 \bibitem{family} N. Moinvaziri, A family of echoing solutions of the collapsing scalar field (in preparation).
+\bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
 \bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\
 Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
 \bibitem{LechnerEtAl2002} C. Lechner, J. Thornburg, S. Husa and P. C. Aichelburg, A new transition between discrete and continuous self-similarity in critical gravitational collapse, Phys.\ Rev.\ D \textbf{65}, 081501 (2002), arXiv:gr-qc/0112008.

@@ -56,6 +56,9 @@ two = {}
 for r in every:
     if r["solution"] == "1" and float(r["D"]) < 4: two.setdefault(float(r["D"]), {})[r["method"]] = float(r["Delta"])
 pair = [(abs(v["RT"] / v[m] - 1), d) for d, v in two.items() if "RT" in v for m in v if m != "RT"]; mac("Ntwo", len(pair)); mac("WorstTwo", sci(max(pair)[0], 2)); mac("NtwoTilted", sum(d < 3.0432 for _, d in pair)); mac("LowTwoPrograms", f"{min(d for _, d in pair):.4f}")
+mine = {round(float(r["D"]), 9): float(r["Delta"]) for r in every if r["solution"] == "1" and r["best"] == "1"}; rate = {round(float(r["D"]), 9): float(r["gamma"]) for r in rows("hp/data/gamma_all.csv")} | {round(d, 9): float(v[0]) for d, v in g.items() if d != 3.1}
+gon = rows("hp/data/published_goncalves_d5.csv"); a = [abs(mine[round(float(r["D"]), 9)] - float(r["Delta"])) for r in gon if round(float(r["D"]), 9) in mine]; b = [abs(rate[round(float(r["D"]), 9)] - float(r["gamma"])) for r in gon if round(float(r["D"]), 9) in rate]; assert len(gon) == 28
+mac("NgonD", len(a)); mac("NgonG", len(b)); mac("WorstGonD", sci(max(a))); mac("WorstGonG", sci(max(b)))
 prof = rows("solver/rt/data/rt_d3_profile.csv"); mac("WconeLow", f"{math.floor(100 * min(float(r['W1_min']) for r in prof)) / 100:.2f}"); mac("NWcone", len({r["eps"] for r in prof})); prof.sort(key=lambda r: -float(r["eps"])); mac("WconeFirst", f"{float(prof[0]['W1_max']):.2f}"); mac("WconeLast", f"{float(prof[-1]['W1_max']):.2f}")
 grid = {}
 for r in rows("solver/rt/data/rt_values.csv"):
