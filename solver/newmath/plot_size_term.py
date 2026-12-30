@@ -61,7 +61,7 @@ def main():
     G.marker(svg, "diamond", lx, ly + 20, G.SERIES[2], "published curve")
     svg.text(lx + 12, ly + 24, "one published curve, D = 4", size=11, fill=G.INK)
     h = G.footnote(svg, ["solver/newmath/size_term_values.csv, amplitude_threshold.csv"], None,
-                   ["numerical evidence", "no point at D = 4: Re lam and Re c are both negative there"],
+                   ["numerical evidence", "no point at D = 3.99 and 4: Re lam and Re c are both negative there"],
                    top + height + 56, "https://github.com/nmoinvaz/choptuik-large-d")
     text, out = svg.finish(h), os.path.join(HERE, "size_term.svg")
     if "--check" in sys.argv:

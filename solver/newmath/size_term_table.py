@@ -20,7 +20,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "size_term_values.csv")
-COLUMNS = ["D", "J", "ku", "re_lam", "im_lam", "delta", "re_c_ell", "im_c_ell", "re_c_fd", "im_c_fd", "k_gm", "k_peak", "re_c_A",
+COLUMNS = ["D", "state", "J", "ku", "re_lam", "im_lam", "delta", "re_c_ell", "im_c_ell", "re_c_fd", "im_c_fd", "k_gm", "k_peak", "re_c_A",
            "kind", "size_A", "size_A_fd", "period", "re_a", "im_a", "shift_dd_over_A2", "shift_dd_over_A2_ell"]
 
 
@@ -37,7 +37,7 @@ def row(r, mutate):
         v = -lam.real / cc.real
         return k * math.sqrt(v) if v > 0 else float("nan")
 
-    return dict(D=r["D"], J=r["J"], ku=r["ku"], re_lam=lam.real, im_lam=lam.imag, delta=r["delta"], re_c_ell=c.real,
+    return dict(D=r["D"], state=os.path.basename(r["state"]), J=r["J"], ku=r["ku"], re_lam=lam.real, im_lam=lam.imag, delta=r["delta"], re_c_ell=c.real,
                 im_c_ell=c.imag, re_c_fd=cf.real, im_c_fd=cf.imag, k_gm=k, k_peak=kp, re_c_A=c.real / k ** 2,
                 kind="threshold" if lam.real < 0 else "out of round", size_A=size(c), size_A_fd=size(cf), period=r["Delta"],
                 re_a=a.real, im_a=a.imag, shift_dd_over_A2=-r["Delta"] * a.real / k ** 2,
