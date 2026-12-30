@@ -213,7 +213,9 @@ pub fn evolve(
         let h = (1..st.r.len())
             .map(|i| st.r[i] - st.r[i - 1])
             .fold(f64::INFINITY, f64::min);
-        let mut dt = p.cfl * h;
+        // the nodes move at the speed of the most ingoing ray, 1 / 2 in flat space
+        let fastest = aux.speed.iter().fold(0.5f64, |m, v| m.max(-v));
+        let mut dt = p.cfl * h / (2.0 * fastest);
         if st.u + dt > p.umax {
             dt = p.umax - st.u;
         }
