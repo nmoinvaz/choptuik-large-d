@@ -76,7 +76,7 @@ def main():
     last = deltas[-2:]
     delta = float(np.mean(last)) if np.ptp(last) < 0.02 * DELTA else DELTA
     q = math.exp(-delta / 2)
-    ustar = u[-1] + d[-1] * q / (1 - q)
+    ustar = float(u[-1] + d[-1] * q / (1 - q))
     # how far the run below follows the critical solution
     end = -math.log(ustar - u[-1])
 

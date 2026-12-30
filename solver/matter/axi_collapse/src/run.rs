@@ -54,6 +54,8 @@ impl Data {
 
 #[derive(Clone, Debug)]
 pub struct Params {
+    /// time step from each node's own spacing and ray speed, not the smallest spacing and the fastest ray
+    pub local: bool,
     pub cfl: f64,
     /// nodes per e-fold of radius
     pub per: f64,
@@ -78,6 +80,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Params {
+            local: false,
             cfl: 0.25,
             per: 60.0,
             theta: 0.1,
@@ -164,6 +167,25 @@ fn write_snapshot(out: &mut dyn Write, st: &State) {
     }
 }
 
+/// The smallest of spacing / (2 speed) over the nodes, with the speeds of the last cone at the radii `at`.
+fn local_step(r: &[f64], at: &[f64], speed: &[f64]) -> f64 {
+    let mut j = 0;
+    let mut best = f64::INFINITY;
+    for i in 1..r.len() {
+        while j + 1 < at.len() && at[j] < r[i] {
+            j += 1;
+        }
+        let v = (-speed[j.saturating_sub(1)]).max(-speed[j]).max(0.5);
+        let gap = if i + 1 < r.len() {
+            (r[i] - r[i - 1]).min(r[i + 1] - r[i])
+        } else {
+            r[i] - r[i - 1]
+        };
+        best = best.min(gap / (2.0 * v));
+    }
+    best
+}
+
 pub fn evolve(
     p: &Params,
     cone: &mut Cone,
@@ -190,6 +212,7 @@ pub fn evolve(
     let mut hist: Vec<(f64, f64)> = Vec::new();
     let mut rpsi_top = 0.0f64;
     let mut next_tau = f64::NEG_INFINITY;
+    let mut last_r: Vec<f64> = Vec::new();
     if let Some(h) = history.as_deref_mut() {
         writeln!(h, "u,dt,nodes,edge,psi0,psi0_r,comp,comp_y,rpsi,psi2,f2").unwrap();
     }
@@ -215,7 +238,11 @@ pub fn evolve(
             .fold(f64::INFINITY, f64::min);
         // the nodes move at the speed of the most ingoing ray, 1 / 2 in flat space
         let fastest = aux.speed.iter().fold(0.5f64, |m, v| m.max(-v));
-        let mut dt = p.cfl * h / (2.0 * fastest);
+        let mut dt = if p.local && !last_r.is_empty() {
+            p.cfl * local_step(&st.r, &last_r, &aux.speed)
+        } else {
+            p.cfl * h / (2.0 * fastest)
+        };
         if st.u + dt > p.umax {
             dt = p.umax - st.u;
         }
@@ -239,6 +266,9 @@ pub fn evolve(
         let edge = *st.r.last().unwrap();
         let nodes = st.r.len();
         let r_old = st.r.clone();
+        if p.local {
+            last_r.clone_from(&r_old);
+        }
         let psi_amp = st
             .psi
             .chunks_exact(nl)

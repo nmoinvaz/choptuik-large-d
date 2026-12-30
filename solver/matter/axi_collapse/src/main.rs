@@ -13,7 +13,7 @@ const USAGE: &str = "usage: axi_collapse COMMAND [--key value ...]
   flat  standing wave of flat space: --n --nl --m --nr --l --umax
   wave  a small shell of one degree followed to u = 6: --n --nl --m --nr --field psi|f --l --umax
   run   evolve data: --n --nl --m --data pulse|shell --p --eps [--r0 --w] [--per --cfl --rmax --umax --bh --disp]
-        [--history FILE] [--snap FILE --ustar U --dtau D]
+        [--history FILE] [--snap FILE --ustar U --dtau D] [--local 1]
   sources  read jets from stdin (n r y f f_r f_y f_ry f_yy psi_r psi_y psi_ry psi_yy gam gam_y gam_yy b b_r b_y
         b_ry B), print the five sources
   common: --drop none|shear|laplacian|twist, --weight legendre (the angular functions of n = 2 at any n), --ko, --cfl,
@@ -340,6 +340,7 @@ fn run(a: &Args) {
         rmin: a.num("rmin", d.rmin),
         maxsteps: a.int("maxsteps", d.maxsteps),
         every: a.int("every", d.every),
+        local: a.int("local", 0) != 0,
         ustar: a.num("ustar", d.ustar),
         dtau: a.num("dtau", d.dtau),
     };
