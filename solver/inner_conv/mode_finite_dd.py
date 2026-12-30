@@ -10,13 +10,16 @@ g of T = A^T, which is what multidouble's HessenbergCLu wants (nonzero from the 
     mode_finite_dd.py build STATE --J= --M= --out=DIR [--frac=0.85 | --s=] [--procs=N] [--chunk=8] [--product=exact]
                                                                                                          A of the block, as DIR/T_<g>.npy and DIR/meta.json
     mode_finite_dd.py check [STATE] [--J=--M=] [--mutate=term|f64]                                       A against mode_finite.py's float64 operator, a flint-exact one, the known vectors
-    mode_finite_dd.py spectrum DIR [--list=FILE.json] [--shifts=re+imj,...] [--count=4] [--procs=N] [--walk=0.25,0.125] [--out=FILE.json]
+    mode_finite_dd.py spectrum DIR [--list=FILE.json] [--shifts=re+imj,...] [--count=4] [--procs=N] [--walk=0.25,0.125] [--out=FILE.json] [--mutate=mirror]
                                                                                                          roots (Arnoldi shifts, Newton on the eigenpair, dd residual), known modes, winding
     mode_finite_dd.py winding DIR --spec=FILE.json --walk=0.5,0.25 [--procs=N]                           the winding, written into the spectrum file
     mode_finite_dd.py compare FILE.json --ref=re+imj,... [--tol=2e-3]                                    each reference rate against the nearest of the list, exit 1 when one is off
     mode_finite_dd.py csv FILE.json ... --out=data/mode_finite_dd.csv                                    the spectrum files as rows (solver/inner_conv/data/mode_finite_dd.csv)
 
 The build multiplies with dd_matmul's fast sums, about 32 digits of sum |a||b|; --product=exact rounds each sum once.  `check` holds the fast block against an exact one.
+`spectrum` searches --offset=0.01 (1 + i) away from each start: at a start within 1e-10 of a root the inverse's other eigenvalues drown in the rounding of that one.  A value
+from which Newton does not converge exits 1, as --offset=0 with starts on the roots must.  The root
+conj(lam) comes from the symmetry R when its residual is below 1e-20; --mutate=mirror breaks R by 1e-12 and must exit 1, and --mirrors=newton solves for conj(lam) instead.
 """
 import hashlib
 import json
@@ -457,6 +460,8 @@ class Pencil:
         first = max(g - 1, 0); nj = J + 1 - first
         T = np.load(os.path.join(s.folder, f"T_{g}.npy"))
         out = np.zeros((4, nb, nj * nb + border)); out[:, :, :nj * nb] = T
+        if kw.get("mutate") == "mirror" and g == 1:
+            out[:, :nb // 4] *= 1 + 2.0 ** -40
         q = np.arange(nb); c = (g - first) * nb + q
         re = _f(md.add, out[0, q, c], out[1, q, c], np.full(nb, z4[0]), np.full(nb, z4[1]))
         im = _f(md.add, out[2, q, c], out[3, q, c], np.full(nb, z4[2]), np.full(nb, z4[3]))
@@ -561,7 +566,7 @@ def newton(P, lam, x0=None, steps=40, seed=5):
         if size > 1e-6 and it < 6:
             x64 = ctop_(xd); w = x64 / np.vdot(x64, x64).real
             f = None
-    return dict(lam=dd_value(z4), z4=z4, size=size, resid=resid, nfact=nf, steps=it + 1, sizes=hist, x=ctop_(xd))
+    return dict(lam=dd_value(z4), z4=z4, size=size, resid=resid, nfact=nf, steps=it + 1, sizes=hist, x=xd)
 
 
 def around(P, sigma, count=8, basis=40, tol=1e-10):
@@ -576,6 +581,7 @@ def around(P, sigma, count=8, basis=40, tol=1e-10):
 # ---- spectrum and winding -----------------------------------------------------------------------------------------------------------------------------------
 
 LINE, TOP = -0.1, 1.05
+MIRROR = 1e-20  # the largest residual of a mirror image
 _P = {}
 
 
@@ -595,9 +601,12 @@ def _arnoldi_job(a):
 
 
 def _newton_job(a):
-    folder, lam, x0 = a
-    r = newton(_pen(folder), lam, x0)
-    r.pop("x")
+    folder, lam, x0, mirrored = a
+    P = _pen(folder); r = newton(P, lam, x0); x = r.pop("x")
+    if mirrored and r["size"] < 1e-12 and r["lam"].imag > 1e-9:
+        z = r["z4"][:2] + [-v for v in r["z4"][2:]]
+        y = [c * mirror(v, P).real for v, c in zip(x, (1, 1, -1, -1))]
+        r["mirror"] = dict(r, lam=dd_value(z), z4=z, nfact=0, resid=float(np.linalg.norm(ctop_(P.mul(z, y))) / np.linalg.norm(ctop_(y))))
     return r
 
 
@@ -685,30 +694,36 @@ def workers(procs):
     return mp.get_context("spawn").Pool(procs)
 
 
-def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=0.3, mirror_all=True):
+def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=0.3, mirrors="symmetry"):
     P = _pen(folder); meta = P.meta; w = meta["omega"]
     pool = workers(procs); pm = pool.map
-    t0 = time.time()
+    t0 = time.time(); fold = mirrors == "symmetry"; ok = True
     cand = []
     for lam, v in sum(pm(_arnoldi_job, [(folder, sg, count, basis) for sg in shifts]), []):
+        if fold and lam.imag < 0:
+            lam, v = lam.conjugate(), mirror(v, P)
         if in_window(lam, w, pad=pad) and not any(abs(lam - c[0]) < 1e-3 for c in cand):
             cand.append((lam, v))
     say(f"  Arnoldi from {len(shifts)} shifts: {len(cand)} candidates in the window, {time.time() - t0:.0f} s")
-    res = list(pm(_newton_job, [(folder, lam, v) for lam, v in cand]))
+    res = list(pm(_newton_job, [(folder, lam, v, fold) for lam, v in cand]))
     roots = []
-    for r in res:
+    for r, (lam, _) in zip(res, cand):
         if r["size"] < 1e-12 and not any(abs(r["lam"] - q["lam"]) < 1e-8 for q in roots):
-            roots.append(r)
+            roots.append(r); m = r.pop("mirror", None)
+            if m and m["resid"] < MIRROR:
+                roots.append(m)
+            elif m:
+                ok = False; say(f"  mirror image of {r['lam']:.6f}: residual {m['resid']:.1e} is over {MIRROR:.0e}  FAIL")
         elif r["size"] >= 1e-12:
-            say(f"  Newton from {r['lam']:.6f} did not converge (last step {r['size']:.1e}, residual {r['resid']:.1e})")
-    if mirror_all:
+            ok = False; say(f"  Newton from {lam:.6f} did not converge  FAIL: at {r['lam']:.6f}, last step {r['size']:.1e}, residual {r['resid']:.1e}, {r['nfact']} factorizations")
+    if not fold:
         vec = {id(r): v for r, (lam, v) in zip(res, cand)}
         todo = [(folder, r["lam"], vec[id(r)]) for r in roots if r["lam"].imag > 1e-9]
         for r in pm(_mirror_job, todo):
             if r["size"] < 1e-12 and not any(abs(r["lam"] - q["lam"]) < 1e-8 for q in roots):
                 roots.append(r)
             elif r["size"] >= 1e-12:
-                say(f"  mirror Newton from {r['lam']:.6f} did not converge (last step {r['size']:.1e})")
+                ok = False; say(f"  mirror Newton from {r['lam']:.6f} did not converge  FAIL (last step {r['size']:.1e})")
     roots = [r for r in roots if in_window(r["lam"], w)]
     roots.sort(key=lambda r: (-round(r["lam"].real, 9), -r["lam"].imag))
     lst = [r["lam"] for r in roots]
@@ -725,7 +740,7 @@ def spectrum(folder, shifts, procs=1, count=4, basis=40, walk=(), out=None, pad=
             say(f"  winding along Re {LINE}..{R}, Im +-{TOP} omega, step {h0}: {k:+.6f} ({pts} points, worst miss of the phase prediction {worst:.2f}, {off:.1e} from an integer), list {len(lst)}, {time.time() - t1:.0f} s")
     pool.close(); pool.join()
     rec = dict(meta=meta, list=[[z.real, z.imag] for z in lst], list_dd=[r["z4"] for r in roots], steps=[r["size"] for r in roots], resid=[r["resid"] for r in roots],
-               known=known, winding=wind, seconds=time.time() - t0)
+               known=known, winding=wind, seconds=time.time() - t0, mirrors=mirrors, ok=ok)
     if out:
         json.dump(rec, open(out, "w"), indent=1)
     return rec
@@ -775,7 +790,7 @@ def check(path, J, M, mutate="", tol=1e-14, procs=1):
     os.makedirs(fb, exist_ok=True)
     for g, Tg in exact_columns(S2).items():
         np.save(os.path.join(fb, f"T_{g}.npy"), Tg)
-    json.dump(json.load(open(os.path.join(fa, "meta.json"))), open(os.path.join(fb, "meta.json"), "w"))
+    json.dump(dict(json.load(open(os.path.join(fa, "meta.json"))), product="exact"), open(os.path.join(fb, "meta.json"), "w"))
     worst = 0.0
     for g in range(J + 1):
         Ta = np.load(os.path.join(fa, f"T_{g}.npy")); Tb = np.load(os.path.join(fb, f"T_{g}.npy"))
@@ -850,8 +865,11 @@ def main():
         for z in shifts:
             if all(abs(z - q) > float(kw.get("merge", 0.3)) for q in dedup):
                 dedup.append(z)
-        spectrum(folder, dedup, procs, int(kw.get("count", 4)), int(kw.get("basis", 40)), [float(v) for v in kw["walk"].split(",")] if "walk" in kw else (), kw.get("out"))
-        return 0
+        mirrors = kw.get("mirrors", "symmetry"); offset = float(kw.get("offset", 0.01)) * (1 + 1j)
+        if mirrors not in ("symmetry", "newton"):
+            raise SystemExit("--mirrors is symmetry or newton")
+        rec = spectrum(folder, [z + offset for z in dedup], procs, int(kw.get("count", 4)), int(kw.get("basis", 40)), [float(v) for v in kw["walk"].split(",")] if "walk" in kw else (), kw.get("out"), mirrors=mirrors)
+        return 0 if rec["ok"] else 1
     if cmd == "compare":
         return compare(argv[1], parse_list(kw["ref"]), float(kw.get("tol", 2e-3)))
     if cmd == "winding":
