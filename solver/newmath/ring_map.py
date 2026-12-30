@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Light rings (closed rays of the half-echo map) of stored states, on an inner region 0 <= x <= X, at real and complex x.
 
-    ring_map.py sample STATE.npz ... --out=DIR [--Nq=200] [--X=0.3] [--refine=2]
+    ring_map.py sample STATE.npz ... --out=DIR [--Nq=200] [--X=0.3] [--lo=0] [--refine=20]
     ring_map.py scan BG.npz ... [--csv=CSV] [--steps=200] [--harm=K] [--tau0=phase]
-    ring_map.py ring BG.npz ... --guess=x,y [--csv=CSV] [--steps=200,400] [--harm=K] [--tau0=phase]
+    ring_map.py ring BG.npz ... --guess=x,y [--csv=CSV] [--steps=200,400] [--harm=K] [--terms=K] [--tau0=phase]
     ring_map.py follow BG.npz ... --guess=x,y [...]     as ring, in the order given: each starts where the last two in D point
+    ring_map.py low --raw=CLONE --extra=DIR --out=DIR   ring_map_low.csv: both real rings from D 3.2 down, two samplings each
 
-BG is a sample of `sample` (or of light_rays.py / light_rays_higher.py, X = 1). x = r/(-t), y = x pi as in light_rays.py;
+BG is a sample of `sample` (or of light_rays.py / light_rays_higher.py, X = 1).  --lo samples the window lo <= x <= X
+in plain x: at complex x a fit from the center converges slowly, a window around the path fast.  --terms cuts its series. x = r/(-t), y = x pi as in light_rays.py;
 guesses may be complex (0.09-0.008j,-0.89+0.02j). tau0 is in half echoes."""
 import csv, os, sys, time
 import numpy as np
@@ -22,8 +24,9 @@ sys.argv = _keep
 
 
 # ---------------------------------------------------------------------------------------------- the sample
-def sample(state, Nq, X, refine):
-    """p, m, a, c of a stored state at x_i = X sqrt(q_i), q Chebyshev-Lobatto on [0, 1]; also the largest jump at a shooting node"""
+def sample(state, Nq, X, refine, lo=0.0):
+    """p, m, a, c of a stored state at Chebyshev-Lobatto q on [0, 1]; also the largest jump at a shooting node.
+    lo = 0: x = X sqrt(q), for functions even in x.  lo > 0: x = lo + (X - lo) q, a window away from the center."""
     for p in ("..", os.path.join("..", "inner_conv")):
         sys.path.insert(0, os.path.join(HERE, p))
     import dss_colloc
@@ -31,10 +34,10 @@ def sample(state, Nq, X, refine):
     zh, meta = dss_colloc.load_state(state); nodes0 = list(meta["nodes"])
     sm = DSSMulti(nodes=nodes0, u0=1 - nodes0[-1], n=meta["D"] - 2, N=2 * meta["M"], Kc=meta["kc"], Ks=meta["ks"], x0=nodes0[0], log_steps=400)
     p1, c0, states, mS, aS, om = sm.unpack_ms(zh[None, :]); nodes = sm.nodes
-    q = (1 - np.cos(np.pi * np.arange(Nq + 1) / Nq)) / 2; xs = X * np.sqrt(q)
+    q = (1 - np.cos(np.pi * np.arange(Nq + 1) / Nq)) / 2; xs = lo + (X - lo) * q if lo else X * np.sqrt(q)
     assert X <= nodes[-1], "X above the last shooting node"
     Pc, Mc, Ac, Cc = sm.centre_series(p1, c0, om)
-    out = np.zeros((5, Nq + 1, sm.N)); join = 0.0
+    out = np.zeros((5, Nq + 1, sm.N), ); join = 0.0
     def step(s, xa, xb):          # the tau-derivative term is stiff as c - x gets small
         gap = max(float((s[3] - xa).min()), 1e-4)
         return sm.integrate(s, xa, xb, max(refine * sm.nseg(xa, xb, om), int(np.ceil((xb - xa) * 0.5 * sm.N * float(np.max(om)) / gap))), om)
@@ -58,27 +61,27 @@ def sample(state, Nq, X, refine):
 
 
 def cmd_sample():
-    nq, X, refine = int(KW.get("Nq", 200)), float(KW.get("X", 0.3)), int(KW.get("refine", 20))
+    nq, X, refine, lo = int(KW.get("Nq", 200)), float(KW.get("X", 0.3)), int(KW.get("refine", 20)), float(KW.get("lo", 0))
     os.makedirs(KW["out"], exist_ok=True)
     for f in ARGS[1:]:
-        t = time.time(); F, om, n, join = sample(f, nq, X, refine)
-        o = os.path.join(KW["out"], f"{os.path.basename(f)[:-4]}_X{X:g}_nq{nq}_r{refine}.npz")
-        np.savez(o, F=F, om=om, n=n, X=X, join=join)
+        t = time.time(); F, om, n, join = sample(f, nq, X, refine, lo)
+        o = os.path.join(KW["out"], f"{os.path.basename(f)[:-4]}_X{X:g}_nq{nq}_r{refine}{f'_lo{lo:g}' if lo else ''}.npz")
+        np.savez(o, F=F, om=om, n=n, X=X, join=join, lo=lo)
         print(f"{o}: join {join:.1e}, {time.time() - t:.0f} s", flush=True)
 
 
 # ---------------------------------------------------------------------------------------------- the background
 class Bg(lr.State):
-    """lr.State on 0 <= x <= X, q = (x/X)^2, also at complex x; Chebyshev terms below `cut` of the largest are dropped"""
+    """lr.State on a sampled range, also at complex x: q = (x/X)^2 on [0, X], or q = (x - lo)/(X - lo) on a window.  Chebyshev terms below `cut` of the largest are dropped"""
     XLO = 1e-4
 
-    def __init__(s, path, harm=None, cut=1e-15, xscale=1.0, shift=0.0):
-        super().__init__(path)
+    def __init__(s, path, harm=None, cut=1e-15, shift=0.0, terms=None):
         z = np.load(path); s.X = float(z["X"]) if "X" in z.files else 1.0
+        super().__init__(path)
+        s.lo = float(z["lo"]) if "lo" in z.files else 0.0
         if harm is not None:
-            use = s.kk <= harm; s.Ck, s.kk, s.ww = s.Ck[:, :, use], s.kk[use], s.ww[use]
-        s.cut, s.shift, s.memo, s.name = cut, shift, {}, os.path.basename(path)[:-4]
-        s.X *= xscale
+            use = np.abs(s.kk) <= harm; s.Ck, s.kk, s.ww = s.Ck[:, :, use], s.kk[use], s.ww[use]
+        s.cut, s.shift, s.terms, s.memo, s.name = cut, shift, terms, {}, os.path.basename(path)[:-4]
 
     def cheb(s, tau):
         key = complex(tau)
@@ -90,27 +93,33 @@ class Bg(lr.State):
             else:
                 cf = s.coef(t)
             big = np.abs(cf).max(0); last = int(np.nonzero(big > s.cut * big.max())[0].max()) + 1
-            cf = cf[:, :max(8, last)]; d = lambda v: -2 * C.chebder(v)
+            cf = cf[:, :min(s.terms or last, max(8, last))]; d = lambda v: -2 * C.chebder(v)
             s.memo[key] = (cf[0], cf[1], d(cf[0]), d(d(cf[0])), d(cf[1]))
         return s.memo[key]
+
+    def q(s, x):
+        """q, dq/dx, d2q/dx2"""
+        if s.lo:
+            return (x - s.lo) / (s.X - s.lo), 1 / (s.X - s.lo), 0.0
+        return (x / s.X) ** 2, 2 * x / s.X ** 2, 2 / s.X ** 2
 
     def eval(s, tau, x):
         x = np.asarray(x)
         if not np.iscomplexobj(x):
-            x = np.clip(x.astype(float), 0.5 * s.XLO, s.X)
-        a_, c_, d1, d2, _ = s.cheb(tau); X2 = s.X ** 2; u = 1 - 2 * x ** 2 / X2
+            x = np.clip(x.astype(float), s.lo or 0.5 * s.XLO, s.X)
+        a_, c_, d1, d2, _ = s.cheb(tau); q, q1, q2 = s.q(x); u = 1 - 2 * q
         a, c, aq, aqq = (C.chebval(u, v) for v in (a_, c_, d1, d2))
-        ax = 2 * x * aq / X2; axx = 2 * aq / X2 + 4 * x ** 2 * aqq / X2 ** 2
+        ax = aq * q1; axx = aqq * q1 ** 2 + aq * q2
         k = s.n - 1; cx = c * k * (a ** 2 - 1) / x
         cxx = cx * k * (a ** 2 - 1) / x + c * k * (2 * a * ax / x - (a ** 2 - 1) / x ** 2)
         return a, ax, axx, a * c, ax * c + a * cx, axx * c + 2 * ax * cx + a * cxx
 
     def miss(s, tau, x):
         """relative miss of the interpolant's x c_x against (n - 1) c (a^2 - 1)"""
-        a_, c_, _, _, cq_ = s.cheb(tau); u = 1 - 2 * x ** 2 / s.X ** 2
+        a_, c_, _, _, cq_ = s.cheb(tau); q, q1, _ = s.q(x); u = 1 - 2 * q
         a, c, cq = (C.chebval(u, v) for v in (a_, c_, cq_))
         rhs = (s.n - 1) * c * (a ** 2 - 1)
-        return np.abs(2 * x ** 2 / s.X ** 2 * cq - rhs) / np.abs(rhs)
+        return np.abs(x * cq * q1 - rhs) / np.abs(rhs)
 
 
 def half(bg, z, tau0, nsteps, path=None):
@@ -156,7 +165,7 @@ def newton(bg, z, tau0, nsteps, it=60):
 
 
 FIELDS = ["state", "D", "nodes", "X", "harmonics", "steps", "tau0", "x_re", "x_im", "y_re", "y_im", "turns_re", "turns_im",
-          "trace_re", "trace_im", "det_minus_1", "residual", "slope_miss_path", "x_path_min", "x_path_max"]
+          "trace_re", "trace_im", "det_minus_1", "residual", "slope_miss_path", "x_path_min", "x_path_max", "radial_terms"]
 
 
 def row(bg, nsteps, tau0, r):
@@ -164,7 +173,7 @@ def row(bg, nsteps, tau0, r):
     f = lambda v: f"{v:.10g}"
     return [bg.name, f"{bg.n + 2:g}", nq, f"{bg.X:g}", int(bg.kk.max()), nsteps, f"{tau0:g}", f(r["x"].real), f(r["x"].imag), f(r["y"].real),
             f(r["y"].imag), f(abs(r["turns"].real)), f(r["turns"].imag), f(r["trace"].real), f(r["trace"].imag), f"{abs(r['det'] - 1):.1e}",
-            f"{r['residual']:.1e}", f"{r['miss']:.1e}", f(r["xmin"]), f(r["xmax"])]
+            f"{r['residual']:.1e}", f"{r['miss']:.1e}", f(r["xmin"]), f(r["xmax"]), bg.terms or ""]
 
 
 def write(rows):
@@ -178,7 +187,7 @@ def write(rows):
 
 
 def load(path):
-    bg = Bg(path, harm=int(KW["harm"]) if "harm" in KW else None)
+    bg = Bg(path, harm=int(KW["harm"]) if "harm" in KW else None, terms=int(KW["terms"]) if "terms" in KW else None)
     bg.dir = os.path.dirname(os.path.abspath(path))
     return bg
 
@@ -246,5 +255,46 @@ def cmd_follow():
             done.append((D, z))
 
 
+# states of the two real rings below D 3.2: (D, where, file); "tree" is this repository, "raw" a clone of choptuik-large-d-raw, "extra" the raw folder of these runs
+LOW = [(3.2, "tree", "lowDhm_x0.000625-0.9_D3.2000_M192"), (3.2, "tree", "lowDhm_x0.000625-0.9_D3.2000_M160"),
+       (3.175, "tree", "lowDhm_x0.000625-0.9_D3.1750_M192"), (3.15, "tree", "lowDhm_x0.000625-0.95_D3.1500_M256"),
+       (3.125, "tree", "lowDhm_x0.000625-0.95_D3.1250_M256"), (3.1125, "raw", "I1231-macm3/states/lift1231_D3.1125_M320"),
+       (3.1125, "raw", "I1231-macm3/states/lift1231_D3.1125_M384"), (3.1, "extra", "lift1231_D3.1000_M384"),
+       (3.0475, "raw", "I1231-macm3/states/lift1231_D3.0475_M512"), (3.045, "raw", "T82-win/states/lowDhm_x0.000157-0.975_D3.0450_M384"),
+       (3.0438, "raw", "T105-win2/states/lowDhm_x0.000157-0.975_D3.0438_M384")]
+START = {"steady": [0.029721845, -1.1773018], "unsteady": [0.065789385, -0.77715951]}          # D 3.2, lowDhm M 192
+
+
+def cmd_low():
+    where = {"tree": os.path.join(HERE, "..", "..", "hp", "data", "lowD_states"), "raw": KW["raw"], "extra": KW["extra"]}
+    out = KW["out"]; os.makedirs(out, exist_ok=True)
+    KW.setdefault("csv", os.path.join(HERE, "ring_map_low.csv"))
+    assert not os.path.exists(KW["csv"]), f"{KW['csv']} exists"
+    done = {k: {} for k in START}
+    for D, root, name in LOW:
+        for X, nq, steps in ((0.1, 300, (400,)), (0.08, 400, (400, 800))) if D > 3.06 else ((0.05, 300, (400,)), (0.07, 400, (400, 800))):
+            path = os.path.join(out, f"{os.path.basename(name)}_X{X:g}_nq{nq}_r20.npz")
+            if not os.path.exists(path):
+                F, om, n, join = sample(os.path.join(where[root], name + ".npz"), nq, X, 20)
+                np.savez(path, F=F, om=om, n=n, X=X, join=join)
+            bg = load(path); assert abs(bg.n + 2 - D) < 1e-9
+            for kind, start in START.items():
+                prior = [(np.log(d - 3), z) for d, z in done[kind].items() if d != D][-2:]
+                z = np.array(start)
+                if D in done[kind]:
+                    z = done[kind][D]
+                elif len(prior) == 2:
+                    z = prior[1][1] + (prior[1][1] - prior[0][1]) * (np.log(D - 3) - prior[1][0]) / (prior[1][0] - prior[0][0])
+                elif prior:
+                    z = prior[0][1]
+                rows = []
+                for n in steps:
+                    r = newton(bg, z, 0.0, n)
+                    assert r is not None, f"{bg.name} {kind}: no convergence from {z}"
+                    assert r["xmax"] < 0.999 * X, f"{bg.name} {kind}: the ray leaves the sample"
+                    z = np.array([r["x"], r["y"]]); show(bg, n, 0.0, r); rows.append(row(bg, n, 0.0, r))
+                write(rows); done[kind][D] = z
+
+
 if __name__ == "__main__":
-    {"sample": cmd_sample, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow}[ARGS[0]]()
+    {"sample": cmd_sample, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "low": cmd_low}[ARGS[0]]()
