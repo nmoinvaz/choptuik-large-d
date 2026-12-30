@@ -393,8 +393,121 @@ def cmd_forecast():
             w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 
+# -------------------------------------------------------------------------------------------------------------- the first step
+def ray_returns(path=os.path.join(HERE, "ring_end_rays.csv")):
+    """{state: [(x, y) at return 0, 1, 2, ...]} of the table of ring_end.py rays, with D"""
+    out = {}
+    for r in csv.DictReader(open(path)):
+        d = out.setdefault(r["state"], dict(D=float(r["D"]), z=[])); d["z"].append((float(r["x"]), float(r["y"])))
+    return out
+
+
+def cmd_frame():
+    """ring_stay.py frame [--N=1600] [--out=CSV]: at the stable ring z0 of the last state below the end: the Jacobian J of one half echo, the Jordan frame of J (a nilpotent N = J - I at the
+    merger: x is the position and V = J12 (y - y_c) - (J22 - 1) (x - x_c) the velocity along it), the slope z*' of the ring in D and dP/dD = (I - J) z*'.  Table: the first step of the ray at each D
+    of ring_end_rays.csv (above the end) against the old start f(x_0), the half start f / 2, the first order dP/dD (D - D_0) and the ratio of the delayed-kick theory,
+    (dP/dD)_x / (V . dP/dD), the share of f that a ray moves in its first half echo when it starts from a ring"""
+    N = int(KW.get("N", "1600")); P, Dend, z0, files = solution(1); fam = Family(files, N=N); ch = chain(fam, P, z0); J, dP = ch["J"], ch["dPdD"]
+    e, vrow, tr, det = merger_frame(J, z0)
+    print(f"J of the ring at D {fam.Ds[-1]:.5f}: [[{J[0,0]:.6f} {J[0,1]:.6f}] [{J[1,0]:.6f} {J[1,1]:.6f}]]  trace {tr:.6f} det {det:.6f}")
+    print(f"null vector e = (1, {e[1]:.6f}); V = {vrow[0]:.6f} (x - x_c) + {vrow[1]:.6f} (y - y_c); z*' = ({ch['zp'][0]:.6f}, {ch['zp'][1]:.6f}); dP/dD = ({dP[0]:.6f}, {dP[1]:.6f}); V . dP/dD = {vrow @ dP:.6f}")
+    share = dP[0] / (vrow @ dP); print(f"delayed-kick share of f in the first step: {share:.5f}")
+    rays = ray_returns(); rows = []; seen = set()
+    for st, d in sorted(rays.items(), key=lambda kv: kv[1]["D"]):
+        D = d["D"]
+        if D <= Dend or round(D, 6) in seen or len(d["z"]) < 2:
+            continue
+        seen.add(round(D, 6)); f0 = ch["f"](D)(z0[0]); d1 = d["z"][1][0] - d["z"][0][0]; fo = dP[0] * (D - ch["D0"])
+        rows.append(dict(D=D, D_minus_end=D - Dend, f_x0=f0, first_step_ray=d1, ratio_ray=d1 / f0, first_order=fo, ratio_first_order=fo / f0, f_eps_from_V=(vrow @ dP) * (D - ch["D0"])))
+        r = rows[-1]; print(f"  D {D:.5f}: f(x_0) {f0:.6f}  ray first step {d1:.6f} ({d1 / f0:.4f} f)  first order {fo:.6f} ({fo / f0:.4f} f)  V.dP/dD (D-D_0) {r['f_eps_from_V']:.6f}")
+    if "out" in KW and rows:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+
+
+# -------------------------------------------------------------------------------------------------------------- the split of the miss
+def model_table(fam, P, z0, Ds, delta=0.1):
+    """counts of the leapfrogs at each D: start in (old: d1 = f(x_0), half: f / 2, first: first order from the rings) and f in (quad: the normal form of ring_end.py at the D_end of the rule,
+    cubic: the cubic of the rings with its coefficients as polynomials in D).  Returns (chain, {D: {(start, f): count}})"""
+    R, _ = RE(); Dend = joint_dend(P); ch = chain(fam, P, z0); nf = R.normal_form(P[:, 0], P[:, 1], P[:, 3], P[:, 5], P[:, 6], Dend=Dend); x0 = z0[0]; out = {}
+    for D in Ds:
+        fq, fc = quad_f(nf, D), ch["f"](D); dd = ch["dPdD"][0] * (D - ch["D0"]); out[D] = {}
+        for fn, f in (("quad", fq), ("cubic", fc)):
+            for sn, d1 in (("old", f(x0)), ("half", f(x0) / 2), ("first", dd)):
+                out[D][(sn, fn)] = count(leapfrog(f, x0, d1), delta)
+    return ch, nf, out
+
+
+ORDERS = {"S1,S2,H": [("old", "quad"), ("half", "quad"), ("first", "quad"), ("first", "cubic")],
+          "S1,H,S2": [("old", "quad"), ("half", "quad"), ("half", "cubic"), ("first", "cubic")],
+          "H,S1,S2": [("old", "quad"), ("old", "cubic"), ("half", "cubic"), ("first", "cubic")]}
+PARTS = {"S1,S2,H": ("S1", "S2", "H"), "S1,H,S2": ("S1", "H", "S2"), "H,S1,S2": ("H", "S1", "S2")}
+
+
+def cmd_split():
+    """ring_stay.py split [--N=1600] [--out=CSV]: the miss of the old map at each D of the rays (ring_end_rays.csv, delta 0.1, low end of the count) split into S1 (the half-step start in place of
+    the full push), S2 (the first step of the first-order theory in place of the half) and H (the cubic of the rings and the D dependence of its coefficients in place of the quadratic normal form),
+    taken in three orders, and the rest; each part is a difference of counts as a share of the ray's count.  The S1 and S2 parts are one change of the start (old -> first order) cut in two"""
+    N = int(KW.get("N", "1600")); P, Dend, z0, files = solution(1); fam = Family(files, N=N); rays = ray_returns(); R, _ = RE()
+    cnt = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "ring_end_rays.csv"))):
+        if r["return"] == "0" and round(float(r["D"]), 6) not in cnt and float(r["D"]) > Dend:
+            cnt[round(float(r["D"]), 6)] = float(r["half_echoes_0.1_low"])
+    Ds = sorted(cnt); ch, nf, tab = model_table(fam, P, z0, Ds); rows = []
+    print(f"D_end {Dend:.6f}; quad normal form a {nf['a']:.4f} b {nf['b']:.3f}; first-order first step share of f at the first D above: see `frame`")
+    for D in Ds:
+        ray = cnt[round(D, 6)]; row = dict(D=D, D_minus_end=D - Dend, ray=ray, **{f"{s}_{f}": tab[D][(s, f)] for s in ("old", "half", "first") for f in ("quad", "cubic")})
+        for o, seq in ORDERS.items():
+            c = [tab[D][k] for k in seq]; names = PARTS[o]
+            for i, nm in enumerate(names):
+                row[f"{o}:{nm}_pct"] = 100 * (c[i + 1] - c[i]) / ray
+            row[f"{o}:rest_pct"] = 100 * (ray - c[-1]) / ray
+        row["total_pct"] = 100 * (ray - tab[D][("old", "quad")]) / ray; rows.append(row)
+        print(f"D {D:.5f}  ray {ray:.4f}  old {tab[D][('old', 'quad')]:.4f}  half {tab[D][('half', 'quad')]:.4f}  first-order start {tab[D][('first', 'quad')]:.4f}  cubic+first {tab[D][('first', 'cubic')]:.4f}   miss of old {row['total_pct']:+.1f} %")
+        for o in ORDERS:
+            print("     [" + o + "]  " + "  ".join(f"{nm} {row[f'{o}:{nm}_pct']:+6.1f}" for nm in PARTS[o]) + f"  rest {row[f'{o}:rest_pct']:+6.1f}  (% of the ray's count)")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+
+
+# -------------------------------------------------------------------------------------------------------------- the exponent
+EXP_RAY_D = [3.46275703125, 3.46300703125, 3.46400703125, 3.46455078125, 3.46689453125]
+
+
+def window_slopes(Dd, T, Dend):
+    """slopes of ln T against ln (D - D_end) over every window of three or more consecutive points (R.exponent, a straight line through la.polyfit): (all points, median of the windows, min, max)"""
+    R, _ = RE(); n = len(Dd); sl = [R.exponent(Dd[i:j], T[i:j], Dend) for i in range(n) for j in range(i + 3, n + 1)]
+    return R.exponent(Dd, T, Dend), float(np.median(sl)), min(sl), max(sl)
+
+
+def cmd_exponent():
+    """ring_stay.py exponent [--N=800] [--K=12] [--out=CSV]: the count against D - D_end at the five D of the rays below 3.4669 and at log-spaced D - D_end from 1e-4 to 5e-3: the rays (low end at the
+    first D), the extrapolated return map and the leapfrogs (old start with the quadratic normal form, first-order start with the cubic of the rings), with the slope of ln T on ln (D - D_end) of each,
+    over all points and over every window of three or more.  D_end is the one of the rule"""
+    N = int(KW.get("N", "800")); K = int(KW.get("K", "12")); P, Dend, z0, files = solution(1); fam = Family(files, N=N); R, _ = RE()
+    Dg = sorted(set(EXP_RAY_D) | {Dend + e for e in np.geomspace(1e-4, 5e-3, 7)}); X, Y = fam.orbits(z0, Dg, K, last=SOL[1]["last"], deg=SOL[1]["deg"])
+    ch, nf, tab = model_table(fam, P, z0, Dg); rays = {round(r["D"], 6): r for r in ray_returns().values()}; csvr = list(csv.DictReader(open(os.path.join(HERE, "ring_end_rays.csv"))))
+    low = {round(float(r["D"]), 6): (float(r["half_echoes_0.1_low"]), float(r["half_echoes_0.1_high"])) for r in csvr if r["return"] == "0"}
+    rows = []
+    for j, D in enumerate(Dg):
+        rl = low.get(round(D, 6), (float("nan"),) * 2)
+        rows.append(dict(D=D, D_minus_end=D - Dend, ray_low=rl[0], ray_high=rl[1], map=count(list(X[:, j]), 0.1), old_quad=tab[D][("old", "quad")], first_cubic=tab[D][("first", "cubic")], half_quad=tab[D][("half", "quad")]))
+        print("  " + "  ".join(f"{k} {v:.5g}" if isinstance(v, float) else f"{k} {v}" for k, v in rows[-1].items()), flush=True)
+    sel = [r for r in rows if r["D"] in EXP_RAY_D]; Dd = np.array([r["D"] for r in sel]); res = {}
+    for name in ("ray_low", "ray_high", "map", "old_quad", "half_quad", "first_cubic"):
+        T = np.array([r[name] for r in sel]); res[name] = window_slopes(Dd, T, Dend)
+        print(f"slope {name:12s} at the five ray D: all {res[name][0]:+.3f}  windows median {res[name][1]:+.3f} range {res[name][2]:+.3f} to {res[name][3]:+.3f}")
+    Dd = np.array([r["D"] for r in rows])
+    for name in ("map", "old_quad", "half_quad", "first_cubic"):
+        T = np.array([r[name] for r in rows]); r_ = window_slopes(Dd, T, Dend); print(f"slope {name:12s} at all {len(rows)} D: all {r_[0]:+.3f}  windows median {r_[1]:+.3f} range {r_[2]:+.3f} to {r_[3]:+.3f}")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+
+
 if __name__ == "__main__":
-    cmds = {"planted": cmd_planted, "forecast": cmd_forecast}
+    cmds = {"planted": cmd_planted, "forecast": cmd_forecast, "frame": cmd_frame, "split": cmd_split, "exponent": cmd_exponent}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     cmds[ARGS[0]]()
