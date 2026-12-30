@@ -51,35 +51,50 @@ Re λ is taken at D 0.01 apart, on states of M = 96 background harmonics (64 for
 through the four points around the sign change. The harmonics J of the mode are 24 for l = 2, 3, 4, then 28 (l = 5, 6),
 32 (l = 8) and 36 (l = 10), after a solve at J − 4.
 
-TABLE
+| l | D_l, second program | rule | M | harmonics | other form | first program |
+|---|---|---|---|---|---|---|
+| 2 | 3.97286 | 1.5×10⁻⁵ | 3.4×10⁻⁷ | 2.6×10⁻⁶ | 5.2×10⁻⁸ | 3.973 |
+| 3 | 3.67343 | 1.5×10⁻⁵ | 3.6×10⁻⁹ | 1.6×10⁻⁵ | 4.4×10⁻⁷ | 3.673 |
+| 4 | 3.60372 | 1.1×10⁻⁵ | 3.6×10⁻⁹ | 3.9×10⁻⁵ | 5.1×10⁻⁶ | 3.604 |
+| 5 | 3.57268 | 5.2×10⁻⁶ | 2.7×10⁻⁹ | 1.2×10⁻⁵ | 6.6×10⁻⁷ | not solved |
+| 6 | 3.55499 | 1.6×10⁻⁶ | 2.3×10⁻⁹ | 3.1×10⁻⁵ | 1.1×10⁻⁶ | 3.555 |
+| 8 | 3.53522 | 7.6×10⁻⁶ | 2.6×10⁻⁹ | 2.7×10⁻⁵ | 8.2×10⁻⁷ | 3.535 |
+| 10 | 3.52414 | 1.5×10⁻⁵ | 2.2×10⁻⁹ | 2.5×10⁻⁵ | – | not solved |
 
 The columns "rule" to "other form" say how far D_l moves; none is a statistical error. "rule": the largest difference of
 the line through the two nearest points and of the parabola from the cubic. "M": the line through the same two points on
 states with fewer background harmonics (48 for l = 2, else 80). "harmonics": the cubic at J − 4. "other form": the
 cubic from the second center form. All are below 10⁻⁴.
 
-At every D where both programs have a rate, they differ by at most CROSSMAX in λ (`round_edges_cross.csv`).
+Where both programs have a rate at the same D up to 4, they differ by at most 6.4×10⁻⁵ in λ
+(`round_edges_cross.csv`).
 
 ## 3. l = 5 and 10, forecast before they were solved
 
 D_5 = 3.573 ± 0.002 and D_10 = 3.524 ± 0.004 were written down before any solve at l = 5 or 10, by continuing the steps
-of 1/(D_l − 3.4627) in l by eye. The solves give D_5 = 3.57268 and D_10 = D10.
+of 1/(D_l − 3.4627) in l by eye. The solves give D_5 = 3.57268 and D_10 = 3.52414.
 
-BLINDFIRST
+The first program was then run on these two shapes: 0.083310 + 1.221958i at l = 5, D = 3.55, against 0.083317 +
+1.221952i from the second, and 0.167293 + 1.042925i at l = 10, D = 3.5, against 0.167328 + 1.042872i
+(`round_edges_cross.csv`). The l = 10 run is on one grid and misses the first program's constraint bar of 10⁻³ by a
+little (1.2×10⁻³). No D_l was taken from the first program at these l.
 
 ## 4. How the list goes on (*numerical evidence*, a reading of the points)
 
 D_l falls as l grows and stays above 3.4627, where the closed light ray ends ([RING_WAVES.md](RING_WAVES.md)). The power
 p with D_l − 3.4627 ∝ l^(−p) between neighbouring l (`round_edges_list.csv`):
 
-POWERS
+| | p between neighbouring l |
+|---|---|
+| shapes | 2 to 3: 2.180; 3 to 4: 1.396; 4 to 5: 1.114; 5 to 6: 0.961; 6 to 8: 0.838; 8 to 10: 0.743 |
+| ends of test-field waves | 8 to 16: 0.488; 16 to 32: 0.534; 32 to 64: 0.559; 64 to 128: 0.579 |
 
-For the shapes p is still falling at l = SHAPEL. For the ends of the test-field waves it is rising.
+For the shapes p is still falling at l = 10. For the ends of the test-field waves it is rising.
 
-Do the shapes tend to the ray's end? A fit of D = limit + A/l^p through three neighbouring l gives for the waves, whose
-limit is known, 3.4485, 3.4588 and 3.4608 from l = (8, 16, 32) to (32, 64, 128): the fit comes to 3.4627 from below. For
-the shapes it gives SHAPEFITS, still falling. The points are consistent with the ray's end as the limit and do not show
-it. No power is claimed.
+Do the shapes tend to the ray's end? A fit of D = limit + A/l^p through three neighbouring l gives for the waves,
+whose limit is known, 3.4485, 3.4588 and 3.4608 from l = (8, 16, 32) to (32, 64, 128): the fit comes to 3.4627 from
+below. For the shapes it gives 3.5558, 3.5222, 3.5084, 3.4982 and 3.4901, still falling. The points are consistent with
+the ray's end as the limit and do not show it. No power is claimed.
 
 ## 5. Checks
 
@@ -89,18 +104,25 @@ and a start where no rate is known does not count. Each mutation prints a FAIL l
 
 | mutation | what it does | what fails |
 |---|---|---|
-MUTATIONS
+| `--mutate=coupling` | the scalar field's coupling to χ is dropped | the rate reads −0.929 + 1.636i, not the first program's |
+| `--mutate=cone` | the cone solutions are not taken from the series | the three starts give two roots |
+| `--mutate=start` | the solve begins where no rate is known | the root found is far from the start and not the first program's |
+| `--mutate=form` | the second center form takes the place of `cone_match.py`'s | the unused equations: 0.29 against the bar |
 
 From the start 1.6 + 0.3i all three solves converge to 1.159, where the unused equations are violated by their whole
-size. The search can return a root that is no mode, and the residual column shows it. In the tables the largest
-residual is 3×10⁻³.
+size. The search can return a root that is no mode, and the residual column shows it. In section 2 the largest
+residual is 3×10⁻³. Its l = 10 rows carry none; at D = 3.52 and 32 harmonics it is 1.7×10⁻³
+(`round_edges_forms.csv`).
 
 At l = 4, D = 3.6 and 20 harmonics, changing the step, the matching point, the circle, the series, the start at the
 center or the background's harmonics (128 for 96) moves λ by at most 5×10⁻⁸ (`round_edges_vary.csv`).
 
 With the second center form at l = 5, D = 3.57 and 24 harmonics, one start of the three went to 0.044 + 0.905i. That
 root is gone at 28 harmonics (`round_edges_blind_k.csv`). With `cone_match.py`'s form the three starts agree at every
-point of the tables.
+point of section 2.
+
+At l = 1, D = 3.7 and 20 harmonics, λ = 1 is exact, since l = 1 is a change of coordinates. The graded step gives
+1.00077 + 0.0046i, the fixed step 1.000002 and the second form 1.00041 (`round_edges_forms.csv`). L1TEXT
 
 ## 6. l = 3 and 4 from D = 4.25 to 6 (*numerical evidence*)
 

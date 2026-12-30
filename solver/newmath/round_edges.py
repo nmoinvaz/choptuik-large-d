@@ -20,7 +20,7 @@ cone_match's form, the _k tables the second one.
                   # scalar_waves.py rates BG L --csv=DIR/lL_DD.csv (--refine=0 for D >= 5.5), L = 3, 4, on the samples
                   # light_rays.py sample STATE --Nq=160 --refine=20 of the lifted states, D = 4.25 to 6
     python3 round_edges.py run SET --states=DIR,DIR [--procs=6] [--only=L,L] [--resume] [--form=k]
-                  # SET: two, edge, blind, vary, holes, forms, second
+                  # SET: two, edge, blind, vary, holes, forms, second, holesj (after holes)
     python3 round_edges.py edges              # round_edges.csv, round_edges_summary.csv (the D where Re lambda is 0)
                   # and round_edges_cross.csv (both programs where they share a D)
     python3 round_edges.py bg STATE.npz...    # round_edges_bg.csv: the smallest c - x and the zeros of the divisor
@@ -30,7 +30,8 @@ The tables: round_edges_two.csv (run two), round_edges_edge.csv (run edge), roun
 round_edges_vary.csv (run vary), round_edges_holes.csv (run holes), round_edges_forms.csv (run forms: l = 1, 2 at
 D 3.7 in three center forms, l = 4 at D 3.55 with the graded and the fixed step, l = 10 at D 3.52 for the residual); with --form=k round_edges_two_k.csv, round_edges_edge_k.csv, round_edges_blind_k.csv and
 round_edges_holes_k.csv; round_edges_second.csv (run second) follows the second growing mode of l = 8 and 10 up
-from D 3.5.  --states lists the folders of the states of
+from D 3.5; round_edges_holesj.csv (run holesj) takes l = 4 above D 4, where 16 and 20 harmonics differ, on to 24
+and 28.  --states lists the folders of the states of
 solution 1; hp/data/lowD_states is searched too.  Float64 only; no 80-bit longdouble.  Needs numpy, scipy, sympy, and
 for `edges` the multidouble package of requirements-dd.txt."""
 import csv
@@ -333,7 +334,7 @@ def solve_chain(bg, l, guess, Js, mutate=None, say=None, form=Regular, light=Fal
 PREFIXES = ("d36a_", "d36b_", "lowDhm_", "lowDvh_", "highm15_", "d39c_", "d39b_", "d4hm_", "lowDv_", "lowD_", "lift1231_")
 TABLES = {"two": "round_edges_two.csv", "edge": "round_edges_edge.csv", "blind": "round_edges_blind.csv",
           "holes": "round_edges_holes.csv", "vary": "round_edges_vary.csv", "second": "round_edges_second.csv",
-          "forms": "round_edges_forms.csv"}
+          "forms": "round_edges_forms.csv", "holesj": "round_edges_holesj.csv"}
 TABLES_K = {"two": "round_edges_two_k.csv", "edge": "round_edges_edge_k.csv", "blind": "round_edges_blind_k.csv",
             "holes": "round_edges_holes_k.csv"}                                  # the second center form
 FORMS = {"k": Regular, "c": Stepped, "fixed": Problem}      # fixed: cone_match as it is, with its own step and solve
@@ -499,10 +500,16 @@ def jobs_of(name):
         jobs.append(dict(D=3.52, l=10, M=96, start="c10j32", form="c", chain=[32],      # the blind set skips the residual
                          value=guess(10, 3.52)))
     if name == "second":                            # each l has a second growing mode at D 3.5: where does it stop?
-        for l, J, Ds in ((8, 28, (3.50, 3.51, 3.52, 3.53, 3.54, 3.55)), (10, 32, (3.50, 3.51, 3.52, 3.53))):
+        for l, J, Ds in ((8, 28, (3.50, 3.51, 3.52, 3.53)), (10, 32, (3.50, 3.51, 3.52))):
             z = SECOND[l]                           # Im rises by about 3.2 l per unit of D, Re falls
             jobs.append(dict(D=3.50, l=l, M=96, chain=[J], guess=None, follow=Ds, start="follow",
                              seed=[(3.49, z + complex(0.06, -0.032 * l)), (3.50, z)]))
+    if name == "holesj":                            # on from the 20 harmonics of holes, from 16 where 20 failed
+        seen = {}
+        for r in read_csv(TABLES["holes"]):
+            if r["l"] == "4" and float(r["D"]) > 4 and r["start"] in ("0", "last") and r["ok"] == "1":
+                seen[float(r["D"])] = (int(r["M"]), complex(float(r["re"]), float(r["folded"])))
+        jobs += [dict(D=D, l=4, M=M, start="last", chain=[24, 28], value=z) for D, (M, z) in seen.items()]
     if name == "vary":
         for key, change in VARY.items():
             change = dict(change)
@@ -587,7 +594,7 @@ def run_job(job):
                 g = complex(want.real, fold(want.imag, bg.om))
                 out = chain(job, bg, g, job["chain"], light=True)
                 rows += [rate_row(dict(job, D=D), path, "follow", g, r) for r in out]
-                seen.append((D, nearest(complex(out[-1]["re"], out[-1]["im"]), want.imag, bg.om)))
+                seen = [s for s in seen if s[0] != D] + [(D, nearest(complex(out[-1]["re"], out[-1]["im"]), want.imag, bg.om))]
                 print(f"  l {job['l']} D {D:g}: {out[-1]['re']:+.6f} {out[-1]['folded']:.6f}i", flush=True)
         else:
             point(job, job["path"], job["guess"], rows)
@@ -705,7 +712,7 @@ def gather(tables):
 def side_by_side():
     """round_edges_cross.csv: both programs' rates at every (l, D) both solved, the second's at its largest M and J"""
     second = {}
-    for name in ("two", "edge", "blind", "holes"):
+    for name in ("two", "edge", "blind", "holes", "holesj"):
         if os.path.exists(os.path.join(HERE, TABLES[name])):
             for (l, D, M), byJ in values(TABLES[name]).items():
                 J = max(byJ)
