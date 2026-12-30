@@ -33,6 +33,9 @@
     ring_map.py beyond --raw=CLONE --out=DIR           ring_map_beyond.csv, ring_map_branch.csv, ring_map_point.csv: the ring
                                                        on the rational continuation and the nearest singular point
     ring_map.py bend --raw=CLONE --out=DIR             ring_map_bend.csv: the ring along time paths bent into complex tau
+    ring_map.py sample STATE --out=DIR --Nq=240 --X=0.18 --lo=0.02      ring_map_nodes.csv, the complex ring of solution 1 on
+    ring_map.py ring SAMPLE --guess=x,y --terms=90 --csv=ring_map_nodes.csv   240 nodes (states lift1231_D3.5000 and D3.5500, M 192;
+                                                       D 3.55 also with --steps=400,800)
     ring_map.py growth --raw=CLONE --out=DIR           ring_map_growth.csv: D where the ring's rate is zero, against the solved
     ring_map.py check --raw=CLONE --out=DIR --waves=wave_lobes_rates.csv [--mutate=phase|neighbor|real]
 
