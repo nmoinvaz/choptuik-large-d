@@ -406,7 +406,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `paper/echofree/` | 4 | check_paper.py [--mutate=table\|modes\|bound\|quote\|real\|lean\|poly\|accuracy\|degree]: the numbers printed in main.tex against the files of solver/newmath. |
 | `paper/math/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |
 | `paper/physics/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |
-| `proof/` | 4 | Convergence of the series solution at finite D (#1329): the coefficients, the constraint, the majorant and the radius. |
+| `proof/` | 7 | check_series_cone.py: the series of an echoing solution at the light cone x = 1, from one periodic function (#1329; proof/A_series_cone.md). |
 | `python/rustkernel/` | 1 | Rust port of the DSSSpec multiple-shooting residual F(z) (spec_long.make_long variant with spec_c.freeze_steps step counts). |
 | `solver/` | 110 | DSS solver (Python side) |
 | `solver/basics/` | 8 | Symbolic checks of the large-D structure of the DSS equations (#1086, notes/LARGE_D_BASICS.md). |
