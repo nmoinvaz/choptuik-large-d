@@ -923,7 +923,8 @@ def cmd_flat():
 
 # ------------------------------------------------------------------------------------------------ the pure-gauge planted truth
 class GaugeCo:
-    """l = 1 has no degree of freedom: every solution is h = L_xi g.  Keeping h_a,theta = 0 gives xi_a = -r^2 d_a sigma, and H0 - H2 - (n - 2) K = 0 becomes
+    """at l = 1 no field equation gives H0 - H2 = (n - 2) K, so it is a gauge condition, and the gauge changes h = L_xi g that keep it solve the system too.  Keeping h_a,theta = 0 gives
+    xi_a = -r^2 d_a sigma, and H0 - H2 - (n - 2) K = 0 becomes
         box2 sigma + (n / r) r^a d_a sigma + (n - 2) sigma / r^2 = 0
     on the background, which uses none of the stored field equations.  Here u = r sigma (regular and even at x = 0) in the slot of K; the other slots are plain waves that stay zero."""
 
@@ -1096,19 +1097,23 @@ def cmd_scan():
     return 0
 
 
-CROSS_HEAD = ["l", "set", "grid", "D", "re", "im_folded", "M_t", "M_r", "converged", "marginal_to_the_right", "zero_between", "D_zero_linear", "D_zero_quadratic"]
+CROSS_HEAD = ["l", "set", "grid", "D", "re", "im_folded", "M_t", "M_r", "converged", "marginal_to_the_right", "zero_between", "D_zero_linear", "D_zero_quadratic", "D_zero_cubic"]
 
 
 def cmd_cross():
     """from the rate CSVs (set=path ..), for each l, harmonic count and grid (base; fine: the rate on dxi x 0.75 from dre_grid): the rightmost kept rate at each D, how many marginal rates (dropped,
-    but breaking the constraints by less than 0.1, iteration residual below 1e-4) lie to its right, and where Re lambda changes sign between neighboring D: linearly, and by the parabola through those two and the next D"""
+    but breaking the constraints by less than 0.1, iteration residual below 1e-4) lie to its right, and where Re lambda changes sign between neighboring D: linearly, by the parabola through those two and
+    the next D, and by the cubic through the four D that end there.  grid published4: the base points with the D = 4 rate replaced by the published one (TRUTHS).
+    A D with a marginal rate to the right of its kept one is undecided: it gets a row but takes no part in the crossings"""
     out = []
     for spec in ARGS[1:]:
         name, path = spec.split("=", 1)
         with open(path, encoding="utf-8") as h:
             rows = [r for r in csv.DictReader(h) if not r["mutate"]]
         for l in sorted({int(r["l"]) for r in rows}):
-            for grid in ("base", "fine"):
+            for grid in ("base", "fine", "published4"):
+                published = [w[0] for w in TRUTHS.get((4.0, l), []) if w[4] == "published"]
+                if grid == "published4" and not published: continue
                 pts = []
                 Ds = sorted({float(r["D"]) for r in rows if int(r["l"]) == l})
                 for D in Ds:
@@ -1118,22 +1123,30 @@ def cmd_cross():
                     b = max(good, key=lambda r: float(r["re"]))
                     if grid == "fine" and not b["dre_grid"]: continue
                     re_ = float(b["re"]) + (float(b["dre_grid"]) if grid == "fine" else 0.0)
+                    if grid == "published4" and D == 4.0: re_ = published[0]
                     pts.append((D, re_, b, sum(r["physical"] != "1" and float(r["re"]) > float(b["re"]) and float(r["residual"]) < 1e-4 and max(float(r["M_t"]), float(r["M_r"])) < MARGINAL for r in here)))
-                for i_, (D, re_, b, nd) in enumerate(pts):
-                    zb = zl = zq = ""
-                    if i_ and (pts[i_ - 1][1] > 0) != (re_ > 0):
-                        D0, r0 = pts[i_ - 1][:2]; zb = f"{D0:g}..{D:g}"; zl = D0 + (D - D0) * r0 / (r0 - re_)
-                        third = pts[i_ - 2] if i_ >= 2 else (pts[i_ + 1] if i_ + 1 < len(pts) else None)
+                use = [p_ for p_ in pts if not p_[3]]
+                for D, re_, b, nd in pts:
+                    zb = zl = zq = zc = ""
+                    i_ = next((k for k, p_ in enumerate(use) if p_[0] == D), 0)
+                    if i_ and (use[i_ - 1][1] > 0) != (re_ > 0):
+                        D0, r0 = use[i_ - 1][:2]; zb = f"{D0:g}..{D:g}"; zl = D0 + (D - D0) * r0 / (r0 - re_)
+                        third = use[i_ - 2] if i_ >= 2 else (use[i_ + 1] if i_ + 1 < len(use) else None)
                         if third:
                             c2 = np.polyfit([D0, D, third[0]], [r0, re_, third[1]], 2)
                             zs = [z.real for z in np.roots(c2) if abs(z.imag) < 1e-12 and D0 - 1e-9 <= z.real <= D + 1e-9]
                             zq = f"{zs[0]:.3f}" if len(zs) == 1 else ""
                         zl = f"{zl:.3f}"
-                    out.append([l, name, grid, f"{D:g}", f"{re_:.6f}", b["im_folded"], b["M_t"], b["M_r"], b["converged"], nd, zb, zl, zq])
+                        four = use[max(0, i_ - 3):max(0, i_ - 3) + 4]
+                        if len(four) == 4:
+                            c3 = np.polyfit([q[0] for q in four], [q[1] for q in four], 3)
+                            zs = [z.real for z in np.roots(c3) if abs(z.imag) < 1e-12 and D0 - 1e-9 <= z.real <= D + 1e-9]
+                            zc = f"{zs[0]:.3f}" if len(zs) == 1 else ""
+                    out.append([l, name, grid, f"{D:g}", f"{re_:.6f}", b["im_folded"], b["M_t"], b["M_r"], b["converged"], nd, zb, zl, zq, zc])
     if os.path.exists(kw["csv"]): os.remove(kw["csv"])
     write_rows(out, kw["csv"], CROSS_HEAD)
     for r in out:
-        if r[10]: say(f"  l {r[0]} {r[1]} {r[2]}: Re lambda changes sign between D {r[10]}: {r[11]} (linear), {r[12] or '-'} (parabola)")
+        if r[10]: say(f"  l {r[0]} {r[1]} {r[2]}: Re lambda changes sign between D {r[10]}: {r[11]} (linear), {r[12] or '-'} (parabola), {r[13] or '-'} (cubic)")
     return 0
 
 
