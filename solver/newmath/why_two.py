@@ -9,10 +9,14 @@ condition: g = 0 continues the l > 1 system, g = 1 holds the shift of the center
     python3 why_two.py lobes --in=DIR --d5=DIR [--procs=4]   # why_two_lobes.csv, why_two_zero.csv: rates against real l
     python3 why_two.py dpath --d5=DIR                        # why_two_dpath.csv: the l = 2 rate followed from D 4 to 5
     python3 why_two.py branches --in=DIR --d5=DIR            # why_two_branches.csv, why_two_at_one.csv: real on the axis
+    python3 why_two.py window --in=DIR                       # why_two_window.csv: two real rates near l = 1.7, Im = 0
+    python3 why_two.py five --d5=DIR                         # why_two_five.csv: D 5, from the stored l = 1 rates up in l
     python3 why_two.py ends --in=DIR --d5=DIR [--procs=4]    # why_two_ends.csv: the l = 1 limit in the gauge g
     python3 why_two.py accuracy --in=DIR --d5=DIR            # why_two_accuracy.csv: more harmonics, residuals
     python3 why_two.py split --in=DIR [--mutate=split]       # why_two_split.csv: d lambda / dD at D 3.97 by part
     python3 why_two.py couple --in=DIR --mid=DIR             # why_two_coupling.csv, why_two_coupling_terms.csv
+    python3 why_two.py predict --in=DIR [--mutate=lift]      # why_two_predict.csv, why_two_predict_zero.csv: D_l from
+                                                              # the lift of l = 2 scaled as 1 / l (l + D - 3); 1: missed
     python3 why_two.py check --in=DIR --d5=DIR [--mutate=coupling|cone|start|split]   # controls; 1 with a mutation
 
 --in holds d39c_D*_M96.npz and d39b_D*_M64.npz (I1335-oldpuzzle-mm5/in/ of choptuik-large-d-raw2), --d5 the states
@@ -373,11 +377,9 @@ def branch_start(D, om):
     rows = sorted((float(r[1]), float(r[2]), float(r[4])) for r in table("why_two_lobes.csv")
                   if float(r[0]) == D and float(r[1]) < 2)
     on = [r for r in rows if abs(r[2] - om) < 2e-3]
-    if not on:
-        return None
-    l, a, _ = on[-1]
+    l, a, _ = on[-1] if on else rows[0]
     above = [r for r in rows if r[0] > l]
-    return l, a, above[0][1] if above else a
+    return l, a, above[0][1] if above else a, bool(on)
 
 
 def two_roots(bg, J, l, a1, met):
@@ -399,11 +401,14 @@ def branch_job(job):
     D, dirs, J = job
     bg = Bg(state_path(D, dirs))
     start = branch_start(D, bg.om)
-    if start is None:
-        return D, [], []
-    l0, a1, met = start
-    roots = two_roots(bg, J, l0, a1, met)
+    l0, a1, met, on = start
+    roots = two_roots(bg, J, l0, a1, met) if on else []
+    for drop in (0.004, 0.008, 0.016, 0.03, 0.05):        # the track stopped just short of the axis
+        if len(roots) == 2:
+            break
+        roots, l0 = two_roots(bg, J, start[0] - drop, a1, met), start[0] - drop
     say(f"D {D}: at l {l0} the roots on the axis are {[f'{v.real:+.5f}' for v in roots]}")
+    say(f"D {D}: start at l {l0}")
     steps = [0.0, 0.001, 0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.065, 0.08, 0.1, 0.13, 0.16, 0.2,
              0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7]
     targets = [l0 - h for h in steps if l0 - h > 1.004] + [1.0]
@@ -437,6 +442,55 @@ def branches(dirs, procs, J, only):
     write("why_two_at_one.csv", "D,way,re,im,converged,root_ratio,J", ones)
 
 
+# ---------------------------------------------------------------- where the pair meets the real axis, Im lambda = 0
+def window_job(job):
+    """the stretch of l about the track's sign change of Im lambda that has two real rates, its edges by halving"""
+    D, dirs, J = job
+    bg = Bg(state_path(D, dirs))
+    pts = sorted((float(r[1]), float(r[2]), float(r[3])) for r in table("why_two_lobes.csv")
+                 if float(r[0]) == D and 1.3 < float(r[1]) <= 2.0)
+    i = next(i for i in range(len(pts) - 1) if pts[i][2] * pts[i + 1][2] < 0 and abs(pts[i][2]) < 0.5)
+    (l1, a1, b1), (l2, a2, b2) = pts[i], pts[i + 1]
+    mid = l1 - b1 * (l2 - l1) / (b2 - b1)
+    a = a1 + (mid - l1) / (l2 - l1) * (a2 - a1)
+    rows = []
+
+    def two(l, near):
+        found = []
+        for off in (0.008, -0.008, 0.002, -0.002, 0.025, -0.025):
+            v, ok, _, _, _ = solve(bg, l, near + off + 0j, J=J, tol=1e-9)
+            if ok and abs(v.imag) < 1e-5 and abs(v.real - near) < 0.1 and all(abs(v.real - u) > 2e-4 for u in found):
+                found.append(v.real)
+            if len(found) == 2:
+                break
+        rows.append([D, f"{l:.7f}"] + ([f"{u:.8f}" for u in sorted(found)] if len(found) == 2 else ["", ""]) + [J])
+        say(f"D {D} window: l {l:.6f}, real rates {[f'{u:+.6f}' for u in sorted(found)]}")
+        return found if len(found) == 2 else None
+
+    inside, l_in = None, mid
+    for l_in in (mid, mid - 0.002, mid + 0.002, mid - 0.005, mid + 0.005):
+        inside = two(l_in, a)
+        if inside:
+            break
+    if not inside:
+        say(f"D {D} window: no two real rates found about l {mid:.4f}")
+        return rows
+    for side in (-1, 1):
+        good, roots, bad = l_in, inside, l_in + side * 0.02
+        assert not two(bad, sum(roots) / 2), ("two real rates still at l", bad)
+        for _ in range(5):
+            m = (good + bad) / 2
+            got = two(m, sum(roots) / 2)
+            good, roots, bad = (m, got, bad) if got else (good, roots, m)
+    return rows
+
+
+def window(dirs, procs, J):
+    out = pool(procs, window_job, [(D, dirs, J) for D in (3.85, 3.96, 4.0)])
+    rows = [r for rows in out for r in rows]
+    write("why_two_window.csv", "D,l,real_low,real_high,J", sorted(rows, key=lambda r: (r[0], float(r[1]))))
+
+
 # ---------------------------------------------------------------- the l = 1 limit
 GAUGES = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 
@@ -465,6 +519,43 @@ def ends(dirs, procs, J):
         out += r
         print(f"D {D} {branch}: {why}")
     write("why_two_ends.csv", "D,branch,g,re,im,im_folded,root_ratio,miss,J,M,state", out)
+
+
+# ---------------------------------------------------------------- D 5: from the stored l = 1 rates, and the zero in l
+# the first program's rates at l = 1, D 5, which pass its own constraint test (scalar_waves_l1.csv)
+ONE_D5 = (0.721559 + 0j, -0.326525 + 0j, 0.413206 + 1.310089j, -0.907009 + 1.950269j)
+UP_ONE = (1.0, 1.004, 1.008, 1.012, 1.016, 1.02, 1.025, 1.03, 1.035, 1.038, 1.039, 1.0394)
+
+
+def five_job(job):
+    k, dirs, J = job
+    bg = Bg(state_path(5.0, dirs))
+    if k < len(ONE_D5):
+        pts, why = follow(bg, "l", list(UP_ONE), ONE_D5[k], lambda l: dict(l=l, J=J), max_miss=0.02, min_step=1e-4,
+                          note=f"D 5 from {ONE_D5[k]:.3f}")
+        say(f"D 5 from {ONE_D5[k]:.3f}: {why}")
+        return [[f"from_one_{k}", f"{t:.7f}", f"{v.real:.8f}", f"{v.imag:.8f}", f"{r:.1e}", J] for t, v, r, _ in pts]
+    # the upper real root's zero, by the secant in l from the two rows of why_two_branches.csv about it
+    rows = [r for r in table("why_two_branches.csv") if float(r[0]) == 5 and r[1] == "upper"]
+    pts = sorted((float(r[4]), complex(float(r[2]), float(r[3]))) for r in rows if 1.57 < float(r[4]) < 1.582)
+    i = next(i for i in range(len(pts) - 1) if pts[i][1].real > 0 >= pts[i + 1][1].real)
+    a, b = pts[i], pts[i + 1]
+    for _ in range(8):
+        l = a[0] - a[1].real * (b[0] - a[0]) / (b[1].real - a[1].real)
+        v, ok, _, _, ratio = solve(bg, l, a[1] + (l - a[0]) / (b[0] - a[0]) * (b[1] - a[1]), J=J, tol=1e-9)
+        assert ok, ("no root at l", l)
+        say(f"D 5 zero: l {l:.7f}, lambda {v.real:+.2e} {v.imag:+.7f}i")
+        a, b = (l, v), a if (v.real > 0) == (b[1].real > 0) else b
+        a, b = sorted((a, b), key=lambda u: u[0])
+        if abs(v.real) < 1e-6:
+            break
+    assert abs(v.real) < 1e-4, ("no zero", l, v)
+    return [["zero_upper", f"{l:.7f}", f"{v.real:.8f}", f"{v.imag:.8f}", f"{ratio:.1e}", J]]
+
+
+def five(dirs, procs, J):
+    out = pool(procs, five_job, [(k, dirs, J) for k in range(len(ONE_D5) + 1)])
+    write("why_two_five.csv", "kind,l,re,im,root_ratio,J", [r for rows in out for r in rows])
 
 
 # ---------------------------------------------------------------- accuracy of the tracks
@@ -565,19 +656,25 @@ def slot_slopes(fam, l, J, lam, fixed, base, slot, d, w, v, den, us):
     return out
 
 
-def solved_slope(fam, l, J, lam, us):
-    """d lambda / dD of the roots solved on the four neighbor states"""
+NEAR = 0.02                                   # a neighbor's root farther than this from the tracks' prediction is another one
+
+
+def solved_slope(fam, l, J, lam, us, pred):
+    """d lambda / dD of the roots solved on the four neighbor states, each predicted with the slope pred"""
     total, roots = 0.0, {}
     for k, weight in STENCIL:
-        r, ok, _, _, _ = solve(Bg(fam.near[k]), l, lam + k * fam.h * roots.get("slope", -0.6 + 0j), J=J, us=us, tol=1e-9)
-        assert ok, ("no root on", fam.near[k])
+        guess = lam + k * fam.h * pred
+        r, ok, _, _, _ = solve(Bg(fam.near[k]), l, guess, J=J, us=us, tol=1e-9)
+        say(f"split l {l} J {J} on {os.path.basename(fam.near[k])}: {r.real:+.7f} {r.imag:+.7f}i, predicted within "
+            f"{abs(r - guess):.1e}")
+        assert ok and abs(r - guess) < NEAR, ("no root, or another one, on", fam.near[k], r, guess)
         roots[k] = r
         total += weight * r / (12 * fam.h)
     return total, roots
 
 
 def split_job(job):
-    dirs, D0, l, J, M, us, d, guess, tmp = job
+    dirs, D0, l, J, M, us, d, guess, pred, tmp = job
     fam = Family(dirs, D0, M, tmp)
     base = fam.problem(l, J, us=us)
     lam, ok, fixed = base.solve(guess, tol=1e-10, maxit=30)
@@ -590,18 +687,18 @@ def split_job(job):
         for where, value in part.items():
             rows.append((l, J, M, us, d, slot, where, value))
             say(f"split l {l} {slot:10s} {where:8s} {value.real:+.7f} {value.imag:+.7f}i")
-    slope, _ = solved_slope(fam, l, J, lam, us)
+    slope, _ = solved_slope(fam, l, J, lam, us, pred)
     say(f"split l {l}: solved slope {slope.real:+.7f} {slope.imag:+.7f}i")
     return l, J, M, us, d, lam, slope, rows
 
 
 def lobes_guess(l, D0):
-    """the rate of l lobes at D0, from the tracks"""
+    """the rate of l lobes at D0 and its slope in D, from the tracks at D 3.96 and 4"""
     with open(os.path.join(HERE, "why_two_lobes.csv")) as f:
         rows = [line.split(",") for line in f.read().split()[1:]]
     at = {float(r[0]): complex(float(r[2]), float(r[3])) for r in rows if abs(float(r[1]) - l) < 1e-9}
     a, b = 3.96, 4.0
-    return at[a] + (D0 - a) / (b - a) * (at[b] - at[a])
+    return at[a] + (D0 - a) / (b - a) * (at[b] - at[a]), (at[b] - at[a]) / (b - a)
 
 
 def split_table(results, drop=None):
@@ -627,11 +724,11 @@ def split(dirs, procs, J, mutate, D0=3.97):
     with tempfile.TemporaryDirectory() as tmp:
         jobs = []
         for l in (2.0, 4.0):
-            g = lobes_guess(l, D0)
-            jobs.append((dirs, D0, l, J, 64, 0.15, 1e-4, g, tmp))
-            jobs.append((dirs, D0, l, J, 48, 0.15, 1e-4, g, tmp))
-            jobs.append((dirs, D0, l, J, 64, 0.05, 1e-4, g, tmp))
-            jobs.append((dirs, D0, l, 20, 64, 0.15, 1e-3, g, tmp))
+            g, pred = lobes_guess(l, D0)
+            jobs.append((dirs, D0, l, J, 64, 0.15, 1e-4, g, pred, tmp))
+            jobs.append((dirs, D0, l, J, 48, 0.15, 1e-4, g, pred, tmp))
+            jobs.append((dirs, D0, l, J, 64, 0.05, 1e-4, g, pred, tmp))
+            jobs.append((dirs, D0, l, 20, 64, 0.15, 1e-3, g, pred, tmp))
         if mutate == "split":
             jobs = [jobs[0]]
         results = pool(procs, split_job, jobs)
@@ -782,11 +879,59 @@ def removed_job(job):
     return D, pts[-1][1] if pts else 0j, ok
 
 
+# ---------------------------------------------------------------- step 4: one candidate, predicted at other l
+# The answer of the metric lifts Re lambda by an amount taken at l = 2 and scaled as 1 / L, L = l (l + D - 3).
+KNOWN_D = {2: 3.973, 3: 3.673, 4: 3.604, 6: 3.555, 8: 3.535}        # notes/SCALAR_WAVES.md
+TEST_D = (3.50, 3.55, 3.60, 3.65, 3.70)
+TRACK_L = (2.0, 2.25, 2.5, 2.75, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 7.0, 8.0)
+PREDICT_BAR = 0.01
+
+
+def predict_job(job):
+    """the test wave at one D, followed in l from the stored two-lobed rate"""
+    dirs, D, J, start = job
+    pts, why = follow(Bg(state_path(D, dirs)), "l", list(TRACK_L), start, lambda l: dict(l=l, J=J, couple={"W": 0.0}),
+                      note=f"test wave D {D}")
+    assert why == "done", (D, why)
+    return [[str(int(l)), f"{D:.4f}", f"{v.real:.8f}", f"{v.imag:.8f}"] for l, v, _, _ in pts if l in (3, 4, 6, 8)]
+
+
+def predict(dirs, procs, J, mutate):
+    with open(os.path.join(HERE, "why_two_coupling_rates.csv")) as f:
+        rates = [line.split(",") for line in f.read().split()[1:]]
+    full = {float(r[0]): float(r[2]) for r in rates if float(r[1]) == 1}
+    test2 = {float(r[0]): complex(float(r[2]), float(r[3])) for r in rates if float(r[1]) == 0}
+    rows = [["2", f"{D:.4f}", f"{v.real:.8f}", f"{v.imag:.8f}"] for D, v in sorted(test2.items())]
+    for got in pool(procs, predict_job, [(dirs, D, J, test2[D]) for D in TEST_D]):
+        rows += got
+    zeros, bad = [], False
+    for l, known in KNOWN_D.items():
+        pairs = []
+        for r in rows:
+            D = float(r[1])
+            if int(r[0]) != l or D not in full:
+                continue
+            L2, Ll = 2 * (D - 1), l * (l + D - 3)
+            lift = 0.0 if mutate == "lift" else (full[D] - test2[D].real) * L2 / Ll
+            r += [f"{lift:.8f}", f"{float(r[2]) + lift:.8f}"]
+            pairs.append((D, float(r[2]) + lift))
+        c = crossing(pairs)
+        miss = c[0] - known if c else float("nan")
+        ok = abs(miss) <= PREDICT_BAR
+        bad |= not ok
+        zeros.append([l, f"{c[0]:.6f}" if c else "", known, f"{miss:+.6f}" if c else ""])
+        print(f"  [{'ok' if ok else 'FAIL'}] l {l}: D_l predicted {zeros[-1][1] or 'none'}, known {known}, "
+              f"miss {miss:+.4f}, bar {PREDICT_BAR}{'  (the lift is from this l)' if l == 2 else ''}")
+    if not mutate:
+        write("why_two_predict.csv", "l,D,re_test,im_test,lift,re_predicted",
+              sorted([r for r in rows if len(r) == 6], key=lambda r: (int(r[0]), float(r[1]))))
+        write("why_two_predict_zero.csv", "l,D_predicted,D_known,miss", zeros)
+    if bad:
+        print("FAIL: the candidate misses a known D_l")
+    return int(bad)
+
+
 # ---------------------------------------------------------------- controls
-BAR_ONE, BAR_STORED = 1e-5, 2e-4
-STORED_L1 = (0.721559 + 0j, 0.413206 + 1.310089j)          # scalar_waves_l1.csv, D 5, ranks 1 and 2: the g = 0 system
-
-
 def check(dirs, mutate):
     """the controls; 1 with a FAIL line"""
     fails = []
@@ -832,6 +977,10 @@ if __name__ == "__main__":
         branches(dirs, procs, J, kw.get("D"))
     elif cmd == "dpath":
         d_path(dirs, J)
+    elif cmd == "window":
+        window(dirs, procs, J)
+    elif cmd == "five":
+        five(dirs, procs, J)
     elif cmd == "ends":
         ends(dirs, procs, J)
     elif cmd == "accuracy":
@@ -840,6 +989,8 @@ if __name__ == "__main__":
         sys.exit(split(dirs, procs, J, kw.get("mutate")))
     elif cmd == "couple":
         couple(dirs, procs, int(kw.get("J", 12)))
+    elif cmd == "predict":
+        sys.exit(predict(dirs, procs, J, kw.get("mutate")))
     elif cmd == "check":
         sys.exit(split(dirs, 1, J, "split") if kw.get("mutate") == "split" else check(dirs, kw.get("mutate")))
     else:
