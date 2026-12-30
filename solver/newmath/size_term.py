@@ -697,6 +697,26 @@ def main(argv):
     sys.exit(1 if bad else 0)
 
 
+def rate_table(args):
+    """rate L J: cone_match's shooting rate of the l = L mode of the D = 4 state at truncation J, from the start -0.017 + 0.537i
+    eig L J N b MU0: the collocation rate (Colloc) at N nodes and map parameter b, started at MU0"""
+    from cone_match_bg import Background
+    bg = Background(os.path.join(STATES, STATE_96))
+    if args[0] == "rate":
+        import cone_match as cm
+        l, J = int(args[1]), int(args[2])
+        p = cm.Problem(bg, l, J=J)
+        p.build()
+        lam, ok, _ = p.solve(-0.017 + 0.537j)
+        print(f"cone_match l = {l} J = {J}: {lam.real:.6f} {lam.imag:+.6f}i converged {ok}", flush=True)
+    else:
+        l, J, N, b, mu0 = int(args[1]), int(args[2]), int(args[3]), float(args[4]), complex(args[5])
+        mu = Colloc(bg, l, J=J, N=N, b=b).eig(mu0, say=lambda *a: None)
+        print(f"colloc l = {l} J = {J} N = {N} b = {b}: {mu.real:.6f} {mu.imag:+.6f}i", flush=True)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "check":
         main(sys.argv[2:])
+    elif len(sys.argv) > 1 and sys.argv[1] in ("rate", "eig"):
+        rate_table(sys.argv[1:])
