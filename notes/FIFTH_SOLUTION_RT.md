@@ -5,7 +5,7 @@
 ## 1. From the log grid to the shooting form
 
 The stored states of solution 5 (`hp/data/points_log_s5.csv`, D 6.25 and up) are on a grid in the logarithm of the
-radius. A script made for solution 4, `log_to_rt.py` (not yet on the main branch), maps one to a start for
+radius. `solver/rt/log_to_rt.py`, made for solution 4, maps one to a start for
 `rtshoot newton`, which solves the equations of [RT_FORMULATION.md](RT_FORMULATION.md) with the constraint joined in
 the weak directions.
 
