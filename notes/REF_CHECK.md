@@ -658,3 +658,4 @@ Read in the free copies named. Journal data are from Crossref, and Voros's from 
 | Bizoń, Breitenlohner, Maison, Wasserman, Nonlinearity 23, 225–236 (2010), arXiv:0905.3834 | Eqs. (36) to (44) | Eq. (42): cₙ is the cube of a linear function of n, for n ≫ 1. No correction |
 | Hirschmann, Eardley, Phys. Rev. D 51, 4198–4207 (1995), arXiv:gr-qc/9412066 | the sections on the numerical solution, the table | a complex scalar, "A single new solution was found", ω = 1.9154446 |
 | Halldorsson, J. reine angew. Math. 704 (2015) 209, arXiv:1212.0276 | sections 1 and 9, and a search of the whole text for "analytic" and "smooth" | "mean curvature flow of space-like curves in the Minkowski plane". It does not say which curves are analytic at the light cone |
+| Gonçalves, preprint, Zenodo 25582424, version 1 (23 December 2026) | title page and the record | "A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions" |
