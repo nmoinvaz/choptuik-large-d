@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="566" viewBox="0 0 1000 566" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="566" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Two closed rays come together at D 3.4627, and a ray started on the last one leaves slowly</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Solution 1. A ray that returns to its start every half echo is a closed ray. Left and middle: the two closed rays. Right: a ray started on the stable one, above the end.</text>
+<line x1="103.7" y1="102.0" x2="103.7" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="103.7" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.40</text>
+<line x1="171.2" y1="102.0" x2="171.2" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="171.2" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.42</text>
+<line x1="238.7" y1="102.0" x2="238.7" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="238.7" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.44</text>
+<line x1="306.2" y1="102.0" x2="306.2" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="306.2" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.46</text>
+<line x1="70.0" y1="438.0" x2="340.0" y2="438.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="442.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.30</text>
+<line x1="70.0" y1="318.0" x2="340.0" y2="318.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="322.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.35</text>
+<line x1="70.0" y1="198.0" x2="340.0" y2="198.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="202.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.40</text>
+<line x1="70.0" y1="462.0" x2="340.0" y2="462.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="102.0" x2="70.0" y2="462.0" stroke="#52514e" stroke-width="1"/>
+<text x="205.0" y="496.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="26.5" y="282.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 26.5 282.0)">radius x of the ray at the start of a half echo</text>
+<line x1="315.2" y1="102.0" x2="315.2" y2="462.0" stroke="#52514e" stroke-width="1.2"/>
+<text x="310.2" y="116.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">end 3.4627</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="102.8,432.0 144.9,413.8 187.1,393.5 229.3,370.0 255.6,352.5 271.5,340.2 297.9,313.6 305.8,302.0 313.7,282.8"/>
+<circle cx="102.8" cy="432.0" r="3.6" fill="#2a78d6"><title>stable ray, D 3.39971: x 0.30249, trace -1.9558</title></circle>
+<circle cx="144.9" cy="413.8" r="3.6" fill="#2a78d6"><title>stable ray, D 3.41221: x 0.31009, trace -1.7498</title></circle>
+<circle cx="187.1" cy="393.5" r="3.6" fill="#2a78d6"><title>stable ray, D 3.42471: x 0.31854, trace -1.4423</title></circle>
+<circle cx="229.3" cy="370.0" r="3.6" fill="#2a78d6"><title>stable ray, D 3.43721: x 0.32835, trace -0.9882</title></circle>
+<circle cx="255.6" cy="352.5" r="3.6" fill="#2a78d6"><title>stable ray, D 3.44500: x 0.33562, trace -0.5878</title></circle>
+<circle cx="271.5" cy="340.2" r="3.6" fill="#2a78d6"><title>stable ray, D 3.44971: x 0.34074, trace -0.2738</title></circle>
+<circle cx="297.9" cy="313.6" r="3.6" fill="#2a78d6"><title>stable ray, D 3.45752: x 0.35182, trace 0.4922</title></circle>
+<circle cx="305.8" cy="302.0" r="3.6" fill="#2a78d6"><title>stable ray, D 3.45986: x 0.35667, trace 0.8643</title></circle>
+<circle cx="313.7" cy="282.8" r="3.6" fill="#2a78d6"><title>stable ray, D 3.46221: x 0.36468, trace 1.5291</title></circle>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="102.8,139.5 144.9,151.1 187.1,165.1 229.3,182.4 255.6,196.1 271.5,206.1 297.9,229.0 305.8,239.6 313.7,257.7"/>
+<circle cx="102.8" cy="139.5" r="3.6" fill="#1baf7a"><title>unstable ray, D 3.39971: x 0.42439, trace 9.5870</title></circle>
+<circle cx="144.9" cy="151.1" r="3.6" fill="#1baf7a"><title>unstable ray, D 3.41221: x 0.41953, trace 8.5399</title></circle>
+<circle cx="187.1" cy="165.1" r="3.6" fill="#1baf7a"><title>unstable ray, D 3.42471: x 0.41372, trace 7.4537</title></circle>
+<circle cx="229.3" cy="182.4" r="3.6" fill="#1baf7a"><title>unstable ray, D 3.43721: x 0.40650, trace 6.2803</title></circle>
+<circle cx="255.6" cy="196.1" r="3.6" fill="#1baf7a"><title>unstable ray, D 3.44500: x 0.40080, trace 5.4602</title></circle>
+<circle cx="271.5" cy="206.1" r="3.6" fill="#1baf7a"><title>unstable ray, D 3.44971: x 0.39662, trace 4.9032</title></circle>
+<circle cx="297.9" cy="229.0" r="3.6" fill="#1baf7a"><title>unstable ray, D 3.45752: x 0.38706, trace 3.7507</title></circle>
+<circle cx="305.8" cy="239.6" r="3.6" fill="#1baf7a"><title>unstable ray, D 3.45986: x 0.38267, trace 3.2666</title></circle>
+<circle cx="313.7" cy="257.7" r="3.6" fill="#1baf7a"><title>unstable ray, D 3.46221: x 0.37511, trace 2.4918</title></circle>
+<text x="86.9" y="414.0" font-size="12" fill="#2a78d6" text-anchor="start" font-weight="normal">stable ray</text>
+<text x="86.9" y="138.0" font-size="12" fill="#1baf7a" text-anchor="start" font-weight="normal">unstable ray</text>
+<line x1="453.7" y1="102.0" x2="453.7" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="453.7" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.40</text>
+<line x1="521.2" y1="102.0" x2="521.2" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="521.2" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.42</text>
+<line x1="588.7" y1="102.0" x2="588.7" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="588.7" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.44</text>
+<line x1="656.2" y1="102.0" x2="656.2" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="656.2" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.46</text>
+<line x1="420.0" y1="397.1" x2="690.0" y2="397.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="414.0" y="401.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="420.0" y1="249.5" x2="690.0" y2="249.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="414.0" y="253.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="420.0" y1="102.0" x2="690.0" y2="102.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="414.0" y="106.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="420.0" y1="462.0" x2="690.0" y2="462.0" stroke="#52514e" stroke-width="1"/>
+<line x1="420.0" y1="102.0" x2="420.0" y2="462.0" stroke="#52514e" stroke-width="1"/>
+<text x="555.0" y="496.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="389.2" y="282.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 389.2 282.0)">trace of the half-echo return map</text>
+<line x1="420.0" y1="338.1" x2="690.0" y2="338.1" stroke="#52514e" stroke-width="1.2"/>
+<line x1="665.2" y1="102.0" x2="665.2" y2="462.0" stroke="#52514e" stroke-width="1.2"/>
+<text x="436.9" y="332.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">trace 2: the two rays merge</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="452.8,454.8 494.9,448.7 537.1,439.6 579.3,426.2 605.6,414.4 621.5,405.2 647.9,382.6 655.8,371.6 663.7,352.0"/>
+<circle cx="452.8" cy="454.8" r="3.6" fill="#2a78d6"><title>D 3.39971: trace -1.9558</title></circle>
+<circle cx="494.9" cy="448.7" r="3.6" fill="#2a78d6"><title>D 3.41221: trace -1.7498</title></circle>
+<circle cx="537.1" cy="439.6" r="3.6" fill="#2a78d6"><title>D 3.42471: trace -1.4423</title></circle>
+<circle cx="579.3" cy="426.2" r="3.6" fill="#2a78d6"><title>D 3.43721: trace -0.9882</title></circle>
+<circle cx="605.6" cy="414.4" r="3.6" fill="#2a78d6"><title>D 3.44500: trace -0.5878</title></circle>
+<circle cx="621.5" cy="405.2" r="3.6" fill="#2a78d6"><title>D 3.44971: trace -0.2738</title></circle>
+<circle cx="647.9" cy="382.6" r="3.6" fill="#2a78d6"><title>D 3.45752: trace 0.4922</title></circle>
+<circle cx="655.8" cy="371.6" r="3.6" fill="#2a78d6"><title>D 3.45986: trace 0.8643</title></circle>
+<circle cx="663.7" cy="352.0" r="3.6" fill="#2a78d6"><title>D 3.46221: trace 1.5291</title></circle>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="452.8,114.2 494.9,145.1 537.1,177.1 579.3,211.8 605.6,236.0 621.5,252.4 647.9,286.4 655.8,300.7 663.7,323.6"/>
+<circle cx="452.8" cy="114.2" r="3.6" fill="#1baf7a"><title>D 3.39971: trace 9.5870</title></circle>
+<circle cx="494.9" cy="145.1" r="3.6" fill="#1baf7a"><title>D 3.41221: trace 8.5399</title></circle>
+<circle cx="537.1" cy="177.1" r="3.6" fill="#1baf7a"><title>D 3.42471: trace 7.4537</title></circle>
+<circle cx="579.3" cy="211.8" r="3.6" fill="#1baf7a"><title>D 3.43721: trace 6.2803</title></circle>
+<circle cx="605.6" cy="236.0" r="3.6" fill="#1baf7a"><title>D 3.44500: trace 5.4602</title></circle>
+<circle cx="621.5" cy="252.4" r="3.6" fill="#1baf7a"><title>D 3.44971: trace 4.9032</title></circle>
+<circle cx="647.9" cy="286.4" r="3.6" fill="#1baf7a"><title>D 3.45752: trace 3.7507</title></circle>
+<circle cx="655.8" cy="300.7" r="3.6" fill="#1baf7a"><title>D 3.45986: trace 3.2666</title></circle>
+<circle cx="663.7" cy="323.6" r="3.6" fill="#1baf7a"><title>D 3.46221: trace 2.4918</title></circle>
+<line x1="770.0" y1="102.0" x2="770.0" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="770.0" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0002</text>
+<line x1="805.8" y1="102.0" x2="805.8" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="805.8" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0005</text>
+<line x1="832.9" y1="102.0" x2="832.9" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="832.9" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.001</text>
+<line x1="860.0" y1="102.0" x2="860.0" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="860.0" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.002</text>
+<line x1="895.8" y1="102.0" x2="895.8" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="895.8" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.005</text>
+<line x1="922.9" y1="102.0" x2="922.9" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="922.9" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="950.0" y1="102.0" x2="950.0" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="950.0" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="985.8" y1="102.0" x2="985.8" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="985.8" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="1012.9" y1="102.0" x2="1012.9" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1012.9" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="1040.0" y1="102.0" x2="1040.0" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1040.0" y="477.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="770.0" y1="462.0" x2="1040.0" y2="462.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="764.0" y="466.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="770.0" y1="381.4" x2="1040.0" y2="381.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="764.0" y="385.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="770.0" y1="320.5" x2="1040.0" y2="320.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="764.0" y="324.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="770.0" y1="259.5" x2="1040.0" y2="259.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="764.0" y="263.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="770.0" y1="179.0" x2="1040.0" y2="179.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="764.0" y="183.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="770.0" y1="118.0" x2="1040.0" y2="118.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="764.0" y="122.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="770.0" y1="462.0" x2="1040.0" y2="462.0" stroke="#52514e" stroke-width="1"/>
+<line x1="770.0" y1="102.0" x2="770.0" y2="462.0" stroke="#52514e" stroke-width="1"/>
+<text x="905.0" y="496.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D − 3.4627</text>
+<text x="732.9" y="282.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 732.9 282.0)">half echoes until the ray is 0.1 away (log scale)</text>
+<circle cx="741.7" cy="137.7" r="4" fill="#2a78d6"><title>D − 3.4627 = 0.00010: 8.000 to 8.978 half echoes</title></circle>
+<line x1="741.7" y1="137.7" x2="741.7" y2="127.5" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="791.5" cy="157.9" r="4" fill="#2a78d6"><title>D − 3.4627 = 0.00035: 6.351 to 6.351 half echoes</title></circle>
+<circle cx="844.6" cy="190.2" r="4" fill="#2a78d6"><title>D − 3.4627 = 0.00135: 4.403 to 4.403 half echoes</title></circle>
+<circle cx="857.8" cy="197.5" r="4" fill="#2a78d6"><title>D − 3.4627 = 0.00189: 4.050 to 4.050 half echoes</title></circle>
+<circle cx="889.3" cy="222.1" r="4" fill="#2a78d6"><title>D − 3.4627 = 0.00423: 3.063 to 3.063 half echoes</title></circle>
+<circle cx="931.1" cy="256.9" r="4" fill="#2a78d6"><title>D − 3.4627 = 0.01234: 2.061 to 2.061 half echoes</title></circle>
+<circle cx="974.4" cy="302.4" r="4" fill="#2a78d6"><title>D − 3.4627 = 0.03734: 1.229 to 1.229 half echoes</title></circle>
+<circle cx="1007.6" cy="320.5" r="4" fill="#2a78d6"><title>D − 3.4627 = 0.08734: 1.000 to 1.783 half echoes</title></circle>
+<line x1="1007.6" y1="320.5" x2="1007.6" y2="269.6" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="1025.3" cy="341.9" r="4" fill="#2a78d6"><title>D − 3.4627 = 0.13734: 0.784 to 0.784 half echoes</title></circle>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="5 3" points="931.1,257.8 974.4,298.1 1007.6,331.7 1025.3,350.6"/>
+<polyline fill="none" stroke="#0b0b0b" stroke-width="1.6" points="931.1,280.8 974.4,326.9 1007.6,401.1 1025.3,442.4"/>
+<line x1="843.2" y1="190.2" x2="1012.9" y2="285.7" stroke="#52514e" stroke-width="1.2"/>
+<text x="785.8" y="320.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">slope −1/4</text>
+<text x="785.8" y="362.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">solid line: forecast of the map</text>
+<text x="785.8" y="394.7" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dashed: forecast of the flow</text>
+<text x="16.0" y="554.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/ring_end_rings.csv (rings, nodes 160)  ·  solver/newmath/ring_end_rays.csv (rays)</text>
+<text x="16.0" y="538.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="538.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="554" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

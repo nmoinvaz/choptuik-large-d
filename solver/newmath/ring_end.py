@@ -187,7 +187,7 @@ def supply(L, b, xs, N=200):
 
 
 def cmd_identity():
-    """ring_end.py identity RINGS.csv ... --dirs=DIR,DIR --out=CSV [--mutate=weight]: for each ring row, the means of the identities along the ray (columns of ring_averages), and the
+    """ring_end.py identity RINGS.csv ... --dirs=DIR,DIR [--sampling=nq160] --out=ring_end_identity.csv [--mutate=weight]: for each ring row, the means of the identities along the ray (columns of ring_averages), and the
     supply: the largest mean of x alpha_x/alpha over x in 0.02 to 0.9 of the sample, uniform in tau and weighted by alpha / x"""
     L = load_rays(); dirs = KW["dirs"].split(","); out = []
     for f in ARGS[1:]:
@@ -210,7 +210,7 @@ def cmd_identity():
 
 
 def cmd_supply():
-    """ring_end.py supply SAMPLE.npz ... --out=CSV: for each sample the largest over x (0.02 to 0.9) of the half-echo mean of x alpha_x/alpha, uniform in tau and weighted by alpha / x,
+    """ring_end.py supply SAMPLE.npz ... --out=ring_end_supply.csv: for each sample the largest over x (0.02 to 0.9) of the half-echo mean of x alpha_x/alpha, uniform in tau and weighted by alpha / x,
     with the x of the largest, and the value at the x of the best weighted mean of the half-echo mean of s^2 x a_x/a for a ray with s = 1 at that x (the part the ray's own motion takes back)"""
     L = load_rays(); xs = np.linspace(0.02, 0.9, 441); rows = []
     for f in ARGS[1:]:
@@ -263,7 +263,7 @@ def analytic_ends(D, xs, xu, ts, tu, degs=(1, 2)):
 
 
 def cmd_fit():
-    """ring_end.py fit CSV [--lo=D] [--hi=D] [--out=CSV]: the pair of the rows of kind stable and unstable at each D of a `track` CSV (the D between --lo and --hi), the D_end of each
+    """ring_end.py fit CSV [--lo=D] [--hi=D] [--out=ring_end_pairs.csv]: the pair of the rows of kind stable and unstable at each D of a `track` CSV (the D between --lo and --hi), the D_end of each
     quantity at degrees 1 and 2 and the numbers of the normal form.  The spread printed is the range of the six D_end, not an error bar of one of them"""
     rows = [r for r in csv.DictReader(open(ARGS[1])) if r["kind"] != "none" and float(KW.get("lo", 0)) <= float(r["D"]) <= float(KW.get("hi", 99))]
     Ds = sorted({float(r["D"]) for r in rows}); P = []

@@ -207,8 +207,8 @@ def zero_of(mod, Delta_fn, l, Lkind, mut=None, hi=0.2):
 
 
 def cmd_predict():
-    """ring_end_waves.py predict RINGS.csv ... --dirs=DIR,DIR [--lo=D] [--hi=D] [--Dend=trace|angle|VALUE] [--deg=1,1,1] [--rates=CSV --zeros=CSV]: the formula's ends, and with
-    --rates the formula's Re lambda against every row of the rates table"""
+    """ring_end_waves.py predict RINGS.csv ... --dirs=DIR,DIR [--lo=D] [--hi=D] [--Dend=trace|angle|VALUE] [--deg=1,1,1] [--rates=CSV --zeros=CSV] [--out=ring_end_waves.csv --out_ends=ring_end_waves_ends.csv]:
+    the formula's ends, and with --rates the formula's Re lambda against every row of the rates table (--out) and the ends against the zeros table (--out_ends)"""
     rows = read_rings(ARGS[1:], KW["dirs"].split(","))
     lo, hi = float(KW.get("lo", 3.40)), float(KW.get("hi", 9))
     rows = [r for r in rows if lo <= r[0] <= hi]
@@ -242,18 +242,24 @@ def cmd_predict():
         for k in ("half", "l", "sqrt"):
             print(f"  L = {k:5s} ends against the table, relative to D_end:", "  ".join(f"{(zs[k][i] - Dend) / (z[l] - Dend) - 1:+.3f}" for i, l in enumerate(ls)))
         print("l  D  N  table_re  formula_re  difference")
-        miss_b = {}
+        miss_b, out_rows = {}, []
         for r in csv.DictReader(open(KW["rates"])):
             l, Dr = int(r["l"]), float(r["D"])
             if Dr > Dend + 1e-4:
                 f = predict_curve(mod, Delta_fn, Dr, l, "half", MUT)
                 print(f"{l:4d} {Dr:.6f} {r['N']:>5s} {float(r['re']):+.5f} {f:+.5f} {f - float(r['re']):+.5f}")
+                out_rows.append([l, f"{Dr:.6f}", r["N"], f"{float(r['re']):.6f}", f"{f:.6f}", f"{f - float(r['re']):.6f}"])
                 if Dr - Dend <= 0.05:
                     miss_b[l] = max(miss_b.get(l, 0.0), abs(f - float(r["re"])))
         dist_f = np.array([v - Dend for v in zs["half"]]); dist_t = np.array([z[l] - Dend for l in ls]); Lh = np.array(ls) + (mod.Dend - 2 - 1) / 2
         print("local exponent d ln eps / d ln L between neighbouring l, formula:", np.round(np.diff(np.log(dist_f)) / np.diff(np.log(Lh)), 3), " table:", np.round(np.diff(np.log(dist_t)) / np.diff(np.log(Lh)), 3))
         rel = [(zs["half"][i] - Dend) / (z[l] - Dend) - 1 for i, l in enumerate(ls)]
         ok_a = all(abs(v) < (0.15 if l == 8 else 0.10) for v, l in zip(rel, ls))
+        for key, hdr, rws in (("out", ["l", "D", "N", "table_re", "formula_re", "difference"], out_rows),
+                              ("out_ends", ["l", "D_end_merger", "D_zero_table", "D_zero_formula", "relative_distance_miss"], [[l, f"{Dend:.6f}", f"{z[l]:.6f}", f"{zs['half'][i]:.6f}", f"{rel[i]:.6f}"] for i, l in enumerate(ls)])):
+            if key in KW:
+                with open(KW[key], "w", newline="") as fh:
+                    w = csv.writer(fh, lineterminator="\n"); w.writerow(hdr); w.writerows(rws)
         print("bar (a), ends within 10 % (15 % at l = 8):", "met" if ok_a else "MISSED", " ".join(f"{l}:{v:+.3f}" for l, v in zip(ls, rel)))
         print("bar (b), |Re lambda difference| < 0.03 at D - D_end <= 0.05, largest per l:", " ".join(f"{l}:{miss_b[l]:.4f}{'' if miss_b[l] < 0.03 else '*'}" for l in sorted(miss_b)), "(* misses)")
         sys.exit(0 if ok_a else 1)
