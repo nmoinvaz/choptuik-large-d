@@ -418,7 +418,7 @@ def same_csv(path, rows, cols):
         for c in cols:
             a, b = o[c], r[c]
             if isinstance(b, float):
-                if abs(float(a) - b) > 1e-6 * max(abs(b), 1e-300) and abs(float(a) - b) > 1e-12 * 0 + 1e-300:
+                if abs(float(a) - b) > 1e-6 * abs(b):
                     return f"{path}: row {i + 1} column {c}: stored {a}, computed {b:.9e}"
             elif str(b) != a:
                 return f"{path}: row {i + 1} column {c}: stored {a}, computed {b}"
