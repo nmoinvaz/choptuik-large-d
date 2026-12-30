@@ -195,6 +195,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SERIES_SOLVER_REVIEW.md](SERIES_SOLVER_REVIEW.md) | A second reading of the series solver at D = ∞ (#1326) |
 | [SIGMA_XCHECK.md](SIGMA_XCHECK.md) | Cross-check of #82's amplitude coefficients against K 33 runs (#395) |
 | [SIX_ALL_D.md](SIX_ALL_D.md) | Solution 6 at every D from 46 up: one polynomial in 1/(D - 2) (#1326) |
+| [SIZE_TERM.md](SIZE_TERM.md) | The cubic term of the two-lobed distortion at D = 4: what is built and what is missing (#1335) |
 | [SLAVING_BOUND.md](SLAVING_BOUND.md) | a D-uniform bound for form S's slaving solve (#1128, question 1) |
 | [SLAVING_REVIEW.md](SLAVING_REVIEW.md) | a review of SLAVING_BOUND.md, and what a large-D certificate in form S still needs (#1128, questions 2 to 4) |
 | [SOLUTION_SHEETS.md](SOLUTION_SHEETS.md) | Are the echoing solutions sheets of one function of complex D? (#1326, #1236) |
