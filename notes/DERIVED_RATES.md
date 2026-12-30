@@ -58,9 +58,9 @@ until the step stops shrinking. The unscaled float64 factorization diverged. The
 | the term that couples the growth to the change of the metric dropped (`--mutate=nometric`) | first coefficient −0.2457783, miss 3.3, exit 1 |
 
 [large_d_rates.csv](../solver/inner_conv/data/large_d_rates.csv) holds the coefficients of every rate, with the second
-truncation's agreement in its `agree` column. Solution 1 has 101 orders, at M 25, J 120 and M 21, J 100. Solutions 2 to
-4 have 51, at M 21 (J 130). Solutions 5 to 7 are at M 25 (J 130) and M 31 (J 110), and solutions 8 and 9 at M 25 (J
-100).
+truncation's agreement in its `agree` column. Solution 1 has 101 orders, at M 25, J 120 and M 21, J 100. Solutions 2 and
+3 have 51, at M 21 (J 130), and solution 4 has 51 at M 31 (J 130). Solutions 5 to 7 are at M 25 (J 130) and M 31 (J
+110), and solutions 8 and 9 at M 25 (J 100).
 
 **Truncation gauge.** The front's coefficient λ₀ is exactly 2, so its error at order 0 measures the harmonic truncation
 M of the state that was used. A run is trusted only where this error is small.
@@ -69,6 +69,7 @@ M of the state that was used. A run is trusted only where this error is small.
 |---|---|---|
 | 3 | 21 | 1.1×10⁻⁹ |
 | 4 | 21 | 1.3×10⁻⁷ |
+| 4 | 31 | 2×10⁻¹³ |
 | 5 | 21 | 3.7×10⁻⁶ |
 | 5 | 25 | 1.5×10⁻⁸ |
 | 6 | 21 | 1.5×10⁻⁵ |
@@ -160,7 +161,7 @@ and against the drawn curve (`dots_move.py meet`) for 6 and 7:
 |---|---|---|---|---|---|---|
 | 2 | 21 | 51 | 19.2290 | 19.2290 to 19.2290 | 19.2351 solved | −0.0061 |
 | 3 | 21 | 51 | 25.6973 | 25.6973 to 25.6973 | 25.7068 solved | −0.0095 |
-| 4 | 21 | 51 | 32.2611 | 32.2610 to 32.2611 | 32.2759 solved | −0.0148 |
+| 4 | 31 | 51 | 32.2622 | 32.2622 to 32.2622 | 32.2759 solved | −0.0137 |
 | 5 | 25 | 46 | 38.9941 | 38.9941 to 38.9941 | 39.0000 solved | −0.0059 |
 | 6 | 31 | 21 | 45.8849 | 45.8116 to 45.9584 | 45.88 curve | +0.0049 |
 | 7 | 31 | 21 | 53.1339 | 52.9827 to 53.9133 | 52.93 curve | +0.2039 |
@@ -171,11 +172,13 @@ with five fractions from 43.2 to 87.7) and at none for solution 9. Solution 8's 
 60.66. Solution 9's is 67.39. Solutions 8 and 9 need states of more harmonics.
 
 For solutions 2 to 4 the derived sq reproduces the stored rows of
-[chain_finite_pairs.csv](../solver/newmath/chain_finite_pairs.csv) to 7×10⁻¹⁰, 2.4×10⁻⁷ and 1.7×10⁻⁴ (the largest miss
-over the rows). At M 21 solution 6 gives meetings scattered between 31 and 54 across numbers of terms, against 45.82 to
-45.92 at M 31, which is the evidence that M 21 is too coarse for it. Solution 7 at M 31 scatters from 52.7 to 53.2 with
-the number of terms, and with the singular point at −62 or −74 the chosen meeting is 53.05 (26 terms) or 52.93 (21
-terms). The solution 7 row is therefore good to about ±0.2.
+[chain_finite_pairs.csv](../solver/newmath/chain_finite_pairs.csv) to 7×10⁻¹⁰, 2.4×10⁻⁷ and 1.8×10⁻⁴ (the largest miss
+over the rows). Solution 4 at M 21 gives a meeting of 32.2611 and at M 31 32.2622, so the truncation accounts for 0.0011
+of its miss of 0.014. The rest is not explained: the largest miss of the stored rows is the same at both (1.7×10⁻⁴ and
+1.8×10⁻⁴). At M 21 solution 6 gives meetings scattered between 31 and 54 across numbers of terms, against 45.82 to 45.92
+at M 31, which is the evidence that M 21 is too coarse for it. Solution 7 at M 31 scatters from 52.7 to 53.2 with the
+number of terms, and with the singular point at −62 or −74 the chosen meeting is 53.05 (26 terms) or 52.93 (21 terms).
+The solution 7 row is therefore good to about ±0.2.
 
 **Controls.** `large_d_rates.py meet --mutate=single` takes the pair as two single rates: the squared swing never
 changes sign and the command exits 1. `--mutate=drop` (the coefficients of order 2 set to zero) gives a meeting at D
@@ -218,16 +221,16 @@ s = k/(D − 2), for k = 2 to 7
 | quantity | k = 2 | k = 3 | k = 4 | k = 5 | k = 6 | k = 7 |
 |---|---|---|---|---|---|---|
 | s* | 0.11608 | 0.12660 | 0.13218 | 0.13516 | 0.13672 | 0.13690 |
-| step | | +0.01051 | +0.00559 | +0.00297 | +0.00156 | +0.00017 |
-| Aitken limit of the last three | | | 0.13852 | 0.13854 | 0.13846 | 0.13692 |
+| step | | +0.01051 | +0.00558 | +0.00298 | +0.00156 | +0.00017 |
+| Aitken limit of the last three | | | 0.13849 | 0.13857 | 0.13845 | 0.13692 |
 
 At s = 0.04 the curves of the six solutions agree to 4×10⁻³, and at s = 0.02 and 0.06 to 8×10⁻² and 4×10⁻². The
 neighbour differences shrink like k^−p with p between 1.1 and 1.6 at s ≤ 0.10, so there is no single curve at finite k
 at those strengths but a drift that slows with k. The zero strength s* steps by +0.0105, +0.0056, +0.0030 and +0.0016, a
-ratio of about 1/2 each time, and the Aitken limits of the first three triples are 0.1385, 0.1385 and 0.1385 (the
-fourth, with the step +0.0002, is the solution-7 meeting, which scatters by ±0.2 in D, so by ±0.0004 in s*). Their limit
-0.1385 is numerical evidence, from the three meetings of the best truncations. It differs from the 0.138 of the task by
-0.4%. `--check` exits 0, `--check --mutate=swap` exits 1.
+ratio of about 1/2 each time, and the Aitken limits of the first three triples are 0.13849, 0.13857 and 0.13845 (the
+fourth, with the step +0.0002, is the solution-7 meeting, which scatters by ±0.2 in D, so by ±0.0005 in s*). Their limit
+0.1385 is numerical evidence, from the meetings of solutions 2 to 6. It is 0.4% above the 0.138 of the task. `--check`
+exits 0, `--check --mutate=swap` exits 1.
 
 **Forecast.** `forecast.md` of the raw folder was written before the rates were resummed. Its scoring is in section 5.
 
