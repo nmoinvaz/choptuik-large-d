@@ -266,10 +266,10 @@ def field_derivs(cm, x, nder):
     u = 1 - 2 * x * x
     th = u.acos()
     iw = (1 - u * u).rsqrt()
-    Q = [None] * 4
+    Q = [None] * 5
     for m in range(len(cm)):
         s_, c_ = (m * th).sin_cos()
-        terms = (cm[m] * c_, (m * cm[m]) * s_, (m * m * cm[m]) * c_, (m ** 3 * cm[m]) * s_)
+        terms = (cm[m] * c_, (m * cm[m]) * s_, (m * m * cm[m]) * c_, (m ** 3 * cm[m]) * s_, (m ** 4 * cm[m]) * c_)
         for q in range(nder + 1):
             if m == 0 and q:
                 continue
@@ -281,6 +281,10 @@ def field_derivs(cm, x, nder):
         P.append((P[1] * u - Q[2]) * iw * iw)
     if nder >= 3:
         P.append((P[2] * (3 * u) + P[1] - Q[3] * iw) * iw * iw)
+    if nder >= 4:
+        i2 = iw * iw
+        P.append((Q[4] - 4 * Q[2]) * i2 * i2 - 6 * Q[3] * u * iw * i2 * i2 + 9 * Q[1] * u * iw * i2 * i2 - 15 * Q[2] * u * u * i2 * i2 * i2
+                 + 15 * Q[1] * u * u * u * iw * i2 * i2 * i2)
     up = -4 * x
     out = [P[0]]
     if nder >= 1:
@@ -288,7 +292,9 @@ def field_derivs(cm, x, nder):
     if nder >= 2:
         out.append(P[2] * (up * up) - P[1] * 4)
     if nder >= 3:
-        out.append(P[3] * (up * up * up) + P[2] * (12 * up))
+        out.append(P[3] * (up * up * up) + P[2] * ((12 if KW.get("mutate") == "derivs" else -12) * up))
+    if nder >= 4:
+        out.append(P[4] * (up * up * up * up) - P[3] * (24 * up * up) + P[2] * 48)
     return out
 
 
@@ -710,6 +716,27 @@ def cmd_family():
     sys.exit(0 if res["closes"] and rec["a_nonzero"] and rec["b_nonzero"] else 1)
 
 
+def cmd_derivs():
+    """the derivatives a_x .. a_xxxx of field_derivs against central differences of the one below, in arb with h = 1e-15: exit 0 when
+    they agree to 1e-18 relative at 24 points (t, x); `--mutate=derivs` flips the sign of the a_xxx term"""
+    fld = ExactField(ARGS[1])
+    R = Rays(fld, order=8, nsteps=64)
+    h = arb(10) ** -15
+    worst = [0.0] * 4
+    for i in range(6):
+        cm = R.cmodes(fld.time_series(arb(i) * 0.9, 1), 1)
+        for xv in ("0.2", "0.31", "0.37", "0.45"):
+            x = arb(xv)
+            d0 = [v.coeffs()[0] for v in field_derivs(cm, arb_series([x]), 4)]
+            dp = [v.coeffs()[0] for v in field_derivs(cm, arb_series([x + h]), 3)]
+            dm = [v.coeffs()[0] for v in field_derivs(cm, arb_series([x - h]), 3)]
+            for q in range(4):
+                fd = (dp[q] - dm[q]) / (2 * h)
+                worst[q] = max(worst[q], float(abs(fd - d0[q + 1]) / (1 + abs(d0[q + 1]))))
+    print("relative disagreement of a_x .. a_xxxx with the central differences:", ["%.1e" % w for w in worst])
+    sys.exit(0 if max(worst) < 1e-18 else 1)
+
+
 def cmd_exclude():
     """the Krawczyk exclusion test on the box z + [-r, r]^2 of the half-echo map at phase 0: exit 0 when K(box) misses the box, so the
     box holds no fixed point; exit 1 when it does not"""
@@ -829,4 +856,4 @@ def cmd_dropcheck():
 
 
 if __name__ == "__main__":
-    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck, "family": cmd_family, "exclude": cmd_exclude}[ARGS[0]]()
+    {"ring": cmd_ring, "plant": cmd_plant, "dropcheck": cmd_dropcheck, "family": cmd_family, "exclude": cmd_exclude, "derivs": cmd_derivs}[ARGS[0]]()
