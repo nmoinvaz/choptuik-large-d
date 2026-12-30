@@ -27,6 +27,8 @@ Papers (PDF drafts, not reviewed outside this project):
   and the further solutions.
 - [*A family of echoing solutions of the collapsing scalar field*](paper/family/dss_family.pdf) (physics): the 62
   solutions at D = ∞, the law of their periods and their growing modes.
+- [*Critical collapse of a scalar field close to three dimensions*](paper/lowd/dss_lowd.pdf) (physics): the echo and the
+  critical exponent from D = 4 down to 3.0000056.
 - [*The echoing critical solution in every dimension D ≥ 175*](paper/math/dss_math.pdf) (mathematics): the
   computer-assisted proof.
 - [*Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension
