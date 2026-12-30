@@ -142,6 +142,7 @@
 <g><circle cx="108.8" cy="297.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 3.8, largest M = 1.342</title></g>
 <g><circle cx="115.0" cy="301.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 4, largest M = 1.221</title></g>
 <g><circle cx="122.4" cy="305.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 4.25, largest M = 1.113</title></g>
+<g><circle cx="129.4" cy="308.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 4.5, largest M = 1.034</title></g>
 <g><circle cx="136.0" cy="311.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 4.75, largest M = 0.9726</title></g>
 <g><circle cx="142.2" cy="313.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 5, largest M = 0.9226</title></g>
 <g><circle cx="164.4" cy="320.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 0: D = 6, largest M = 0.7874</title></g>
@@ -166,6 +167,7 @@
 <g><polygon points="108.8,289.6 115.3,296.1 108.8,302.6 102.3,296.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 1: D = 3.8, largest M = 1.378</title></g>
 <g><polygon points="115.0,294.3 121.5,300.8 115.0,307.3 108.5,300.8" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 1: D = 4, largest M = 1.235</title></g>
 <g><polygon points="122.4,299.3 128.9,305.8 122.4,312.3 115.9,305.8" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 1: D = 4.25, largest M = 1.1</title></g>
+<g><polygon points="129.4,303.7 135.9,310.2 129.4,316.7 122.9,310.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 1: D = 4.5, largest M = 0.996</title></g>
 <g><polygon points="136.0,307.6 142.5,314.1 136.0,320.6 129.5,314.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 1: D = 4.75, largest M = 0.91</title></g>
 <g><polygon points="142.2,311.2 148.7,317.7 142.2,324.2 135.7,317.7" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 1: D = 5, largest M = 0.8367</title></g>
 <g><polygon points="164.4,324.4 170.9,330.9 164.4,337.4 157.9,330.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, s = 1: D = 6, largest M = 0.618</title></g>
@@ -203,7 +205,7 @@
 <g><circle cx="736.1" cy="231.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-07, angle = 1.485 pi</title></g>
 <g><circle cx="690.7" cy="231.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-08, angle = 1.485 pi</title></g>
 <g><circle cx="645.4" cy="231.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>gauss D = 5: 1 - p/p* = 1e-09, angle = 1.485 pi</title></g>
-<text x="16.0" y="492.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">tables: ring_threshold_held.csv, ring_threshold_held_s2.csv, ring_threshold_angles_*.csv, built at choptuik-large-d 5c912d555</text>
+<text x="16.0" y="492.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">tables: ring_threshold_held.csv, ring_threshold_held_s2.csv, ring_threshold_angles_*.csv, built at choptuik-large-d f56f1c87e</text>
 <text x="16.0" y="476.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="476.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">largest M of solution 2 sits at the scan edge x = 0.95; points with M below 0.1 (solution 1 at D above 10) are not drawn</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1064" y="492" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>

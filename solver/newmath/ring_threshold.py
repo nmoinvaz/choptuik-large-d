@@ -12,6 +12,9 @@ Run from the repository root.  Float64 only; no 80-bit longdouble.  Needs numpy,
     ring_threshold.py held --bg=DIR[,DIR..] [--out=ring_threshold_held.csv] [--echo=ring_threshold_echo.csv]
         for every sample NAME_nqNN.npz of DIR (light_rays.py sample): at 384 moments of the half echo and three shifts s, whether a held-still ring exists, the
         largest of the ring indicator over the echo, and the largest compactness (1 - 1/a^2)/2, with Hod's value for that D beside it
+    ring_threshold.py cross [--table=ring_threshold_held.csv] [--out=ring_threshold_cross.csv] [--mutate=level]
+        the D at which the largest indicator of solution 1 falls through 1, from the two states that bracket it (linear) and the three nearest (quadratic); an
+        interpolation, not a bracket of the D of a disappearing ring
     ring_threshold.py pstar|pring --family=gauss|shell|hollow --n=N --N=NODES --lo=P --hi=P [--tol=1e-10] --log=FILE.jsonl --bin=null_collapse --work=DIR
         bisection of the threshold p* (black hole against dispersal) or of the strength p_ring at which the largest M of the run first reaches 1;
         --extra="--cfl 0.25" passes flags to every run
@@ -443,6 +446,39 @@ def cmd_scan():
         print("p %.10g %s u %.4f mring %.4f u1 %.4f (%.0f s)" % (p, d["verdict"], d["u"], d["mring"], d["u1"], d["seconds"]), flush=True)
 
 
+CROSS_CSV = os.path.join(HERE, "ring_threshold_cross.csv")
+
+
+def cmd_cross():
+    level = 1.1 if MUT == "level" else 1.0
+    by = {}
+    for r in csv.DictReader(open(KW.get("table", HELD_CSV))):
+        nq = int(r["file"].rsplit("_nq", 1)[1].split(".")[0])
+        k = (float(r["s"]), round(float(r["D"]), 4))
+        if k not in by or nq > by[k][0]:
+            by[k] = (nq, float(r["max_indicator"]))
+    rows = []
+    for sh in sorted({k[0] for k in by}):
+        pts = sorted((D, v[1]) for (s_, D), v in by.items() if s_ == sh)
+        j = next(i for i in range(1, len(pts)) if pts[i][1] < level <= pts[i - 1][1])
+        (d0, m0), (d1, m1) = pts[j - 1], pts[j]
+        lin = d0 + (m0 - level) / (m0 - m1) * (d1 - d0)
+        near = sorted(pts, key=lambda q: abs(q[0] - 0.5 * (d0 + d1)))[:3]
+        co = np.polyfit([q[0] for q in near], [q[1] - level for q in near], 2)
+        roots = [r_.real for r_ in np.roots(co) if abs(r_.imag) < 1e-12 and d0 <= r_.real <= d1]
+        quad = roots[0] if roots else float("nan")
+        check("s=%g: the linear crossing has the level's value" % sh, abs(np.interp(lin, [d0, d1], [m0, m1]) - 1.0) < 1e-9, "%.3g" % abs(np.interp(lin, [d0, d1], [m0, m1]) - 1.0))
+        check("s=%g: the quadratic crossing lies between the two states and has the level's value" % sh, bool(roots) and abs(np.polyval(co, quad) + level - 1.0) < 1e-9, "%.6f" % quad)
+        rows.append(["%g" % sh, "%.4f" % d0, "%.4f" % d1, "%.6f" % m0, "%.6f" % m1, "%.4f" % lin, "%.4f" % quad, "%.4f,%.4f,%.4f" % tuple(sorted(q[0] for q in near))])
+        print("s=%g: M falls through 1 between D %.4g and %.4g; linear %.4f, quadratic %.4f" % (sh, d0, d1, lin, quad))
+    if MUT is None and not FAILS:
+        with open(KW.get("out", CROSS_CSV), "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["s", "D_last_with_ring", "D_first_without", "M_last", "M_first", "D_cross_linear", "D_cross_quadratic", "D_of_three_states"])
+            w.writerows(rows)
+    finish()
+
+
 PSTAR_CSV = os.path.join(HERE, "ring_threshold_pstar.csv")
 
 
@@ -451,7 +487,7 @@ def records(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-NOTE_PSTAR = {("gauss", "2", "160"): 1.1908283176707, ("gauss", "2", "320"): 1.1908283119}  # NEAR_SECOND_NULL.md (a), gauss D 4
+NOTE_PSTAR = {("gauss", "2", "160"): 1.1908283176707, ("gauss", "2", "320"): 1.1908283119}  # notes/NEAR_SECOND_NULL.md (a) on wip/i1331-nulledge, gauss D 4
 
 
 def cmd_summary():
@@ -573,7 +609,7 @@ def cmd_pctl():
 
 
 if __name__ == "__main__":
-    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring, "angles": cmd_angles, "scan": cmd_scan, "summary": cmd_summary, "rays": cmd_rays, "pctl": cmd_pctl}
+    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring, "angles": cmd_angles, "scan": cmd_scan, "summary": cmd_summary, "cross": cmd_cross, "rays": cmd_rays, "pctl": cmd_pctl}
     if not ARGS or ARGS[0] not in cmds:
         print(__doc__)
         sys.exit(2)
