@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-68 discovery · 823 result · 117 negative · 130 correction · 8 retraction · 70 superseded
+68 discovery · 824 result · 118 negative · 130 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -81,6 +81,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1300"></a>F1300 | 2026-12-30 | The two closed light rays per half echo of solution 1 merge in a saddle-node at D 3.4627 (3.46246 to 3.46284 over five fits, a spread and not an error bar), those of solution 2 at 3.7412 (four pairs): both traces go to 2. Above the end a ray started on the last stable one stays for a number of half echoes falling as (D − 3.4627)^(−0.27), near the −1/4 of an area-preserving map. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1299"></a>F1299 | 2026-12-30 | The series in s at finite D stops at the light cone, r = \|t\| or s/t² = 1/(2(D − 2)). The root test on 60 terms gives that edge as in flat space, where the terms have a closed form, times 1.006 to 1.035; the solution's own light cone lies 1.003 to 1.075 out (D 4 to 52, bar set after trials at three D). Not proved. | numerical evidence | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1298"></a>F1298 | 2026-12-30 | At every finite D above 3 the series in s = r²/(2n) of the echoing solution converges, for any field at the center that is analytic in a strip of ln\|t\|, with an explicit (small) radius; the sum is smooth at the center. A majorant proof by hand, reviewed once; two programs agree on the terms and the radius. Reaching the light cone is not shown. | proved | low D | [#1329](https://github.com/nmoinvaz/choptuik-large-d/issues/1329) |
 | <a id="f1297"></a>F1297 | 2026-12-30 | Solution 7 is solved down to D 9.3 (period 7.260914409, four sizes within 8e-8) and solution 11 to D 19.5 (4.130558955, three sizes within 3e-7, start test back to 2e-14). The one formula for all periods, fitted before either was solved, is off by +0.005 % and -0.011 %. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -909,6 +910,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1301"></a>F1301 | 2026-12-30 | The merger's quadratic map misses its 15 % bar for how long a ray stays above the end of solution 1's rings (+31 % at D 3.475, +32 % at 3.5); its flow is within 5 %. The ends of growth of test waves (8 to 128 lobes) follow from the two rings within 14 % of their distance from the end, but the sign of the miss depends on the degree of the merger's fit, and the rates miss at 32 lobes and fewer. | negative result | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1294"></a>F1294 | 2026-12-29 | No rule for the echo left at the inner horizon met limits set beforehand. Its first-harmonic part falls as exp(-pi omega) like the free wave, with a size of about 0.70 of the cone's wave that is measured, not derived, and stops falling near omega 2.9. The rest comes mostly from the cone's third harmonic (three cases). A second rule, fitted after the first failed, met three of the four limits. | negative result | low D | [#1332](https://github.com/nmoinvaz/choptuik-large-d/issues/1332) |
 | <a id="f1288"></a>F1288 | 2026-12-29 | Waves on solution 1 near D = 3.5 grow with no light ring there (l = 2 stops at D 3.551, the rings end by D 3.475). No cause can be read from the energy balance: feed and loss, and the moments of gain in the echo, change with the energy's weight; three weights agree at 50 of 96 moments. The echo weakens the growth: two consistent averaged backgrounds grow faster by 0.05 to 0.7. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1276"></a>F1276 | 2026-12-29 | A weak test field on the echoing background does not explain why the first two growth rates of solutions 2, 3 and 4 meet: at D 18.06, 24.48 and 30.54, where the solved rates are already real, its pair still swings with squared swing 0.826, 0.700 and 0.640. Its real rate stays 2, the solved one falls to 1.39 to 1.56. The field leaves out the metric's reaction. Two programs agree. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
