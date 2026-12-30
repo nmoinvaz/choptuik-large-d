@@ -22,6 +22,7 @@ in plain x: at complex x a fit from the center converges slowly, a window around
 guesses may be complex (0.09-0.008j,-0.89+0.02j). tau0 is in half echoes."""
 import csv, os, subprocess, sys, tempfile, time
 import numpy as np
+import scipy.linalg
 from numpy.polynomial import chebyshev as C
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -208,13 +209,17 @@ class Bg(lr.State):
         return np.abs(x * cq * q1 - rhs) / np.abs(rhs)
 
 
-def half(bg, z, tau0, nsteps, path=None):
-    """the half-echo map from tau0: end point, derivative (2, 2), angle, the points (tau, x, y) on the way in `path`"""
+def half(bg, z, tau0, nsteps, path=None, bend=0.0):
+    """the half-echo map from tau0: end point, derivative (2, 2), angle, the points (tau, x, y) on the way in `path`.  With bend the time path
+    leaves the real axis, tau + i bend sin(pi (tau - tau0) / T), and returns at the end"""
     T = bg.Delta / 2; h = T / nsteps; z = np.array(z).reshape(2, 1); P = np.eye(2, dtype=z.dtype)[:, :, None]; ang = 0
 
     def f(t, z, P):
+        w = 1
+        if bend:
+            u = np.pi * (t - tau0) / T; w = 1 + 1j * bend * np.pi / T * np.cos(u); t = t + 1j * bend * np.sin(u)
         X, Y, Ph, J = lr.field_y(bg, t, z[0], z[1])
-        return np.stack([X, Y]), np.einsum("ijb,jkb->ikb", J, P), Ph[0]
+        return np.stack([X, Y]) * w, np.einsum("ijb,jkb->ikb", J, P) * w, Ph[0] * w
     for k in range(nsteps):
         t = tau0 + k * h
         if path is not None:
@@ -456,13 +461,340 @@ def cmd_complex():
             solve(rt(b), at[b], "complex", t)
 
 
+# ---------------------------------------------------------------------------------------------- past the series: rational continuation in x
+def rational_fit(z, f, tol=1e-12, mmax=40):
+    """AAA (Nakatsukasa, Sete and Trefethen 2018): support points, values and barycentric weights"""
+    free = np.ones(len(z), bool); Z, F, cols = [], [], []; r = np.full(len(z), f.mean())
+    for _ in range(mmax):
+        j = np.argmax(np.abs(f - r) * free); Z.append(z[j]); F.append(f[j]); free[j] = False
+        with np.errstate(all="ignore"):
+            cols.append(1 / (z - z[j]))
+        M = np.array(cols).T; A = f[:, None] * M - M * np.array(F)
+        w = np.linalg.svd(A[free], full_matrices=False)[2][-1].conj()
+        r = f.copy(); r[free] = (M[free] @ (w * np.array(F))) / (M[free] @ w)
+        if np.abs(f - r).max() < tol * np.abs(f).max():
+            break
+    return np.array(Z), np.array(F), w
+
+
+def rational_eval(rat, x):
+    """value and first two derivatives"""
+    Z, F, w = rat; u = 1 / (x[:, None] - Z)
+    N, D = u @ (w * F), u @ w; N1, D1 = -(u ** 2) @ (w * F), -(u ** 2) @ w; N2, D2 = 2 * (u ** 3) @ (w * F), 2 * (u ** 3) @ w
+    r = N / D; r1 = (N1 - r * D1) / D
+    return r, r1, (N2 - 2 * r1 * D1 - r * D2) / D
+
+
+def rational_poles(rat, strip=0.1):
+    """poles with 0 < Re x < 0.3 and -strip < Im x <= 0, residues below 1e-6 (noise) left out"""
+    Z, F, w = rat; n = len(Z); B = np.eye(n + 1); B[0, 0] = 0
+    E = np.zeros((n + 1, n + 1), complex); E[0, 1:] = w; E[1:, 0] = 1; E[1:, 1:] = np.diag(Z)
+    p = scipy.linalg.eigvals(E, B); p = p[np.isfinite(p)]
+    res = [(1 / (q - Z) @ (w * F)) / (-(1 / (q - Z) ** 2) @ w) for q in p]
+    return [q for q, v in zip(p, res) if 0 < q.real < 0.3 and -strip < q.imag <= 0.002 and abs(v) > 1e-6]
+
+
+class Rational:
+    """a background with a and alpha at each time replaced by rational functions of x fitted on the real window of `bg`"""
+    def __init__(s, bg, npts=300, mmax=40):
+        s.b, s.mmax, s.memo = bg, mmax, {}
+        s.name, s.dir, s.Delta, s.n, s.lo, s.X, s.rt, s.sh, s.terms, s.kk = bg.name, bg.dir, bg.Delta, bg.n, bg.lo, bg.X, bg.rt, bg.sh, bg.terms, bg.kk
+        s.x = np.linspace(bg.lo, bg.X, npts)
+
+    def fits(s, tau):
+        key = complex(tau)
+        if key not in s.memo:
+            v = s.b.eval(float(key.real) if key.imag == 0 else key, s.x); z = s.x.astype(complex)
+            s.memo[key] = tuple(rational_fit(z, np.asarray(v[i]).ravel().astype(complex), mmax=s.mmax) for i in (0, 3))
+        return s.memo[key]
+
+    def eval(s, tau, x):
+        x = np.asarray(x); flat = np.atleast_1d(x).ravel().astype(complex); fa, fl = s.fits(tau)
+        out = (*rational_eval(fa, flat), *rational_eval(fl, flat))
+        if not np.iscomplexobj(x):
+            out = tuple(v.real for v in out)
+        return tuple(v.reshape(x.shape) for v in out)
+
+    def miss(s, tau, x):
+        a, ax, _, al, alx, _ = (complex(v[0]) for v in s.eval(tau, np.array([x])))
+        c = al / a; rhs = (s.n - 1) * c * (a ** 2 - 1)
+        return abs(complex(x) * (alx - c * ax) / a - rhs) / abs(rhs)
+
+    def singular(s, tau):
+        """the singular points both fits have (to 2e-3)"""
+        fa, fl = s.fits(tau); other = rational_poles(fl)
+        return [q for q in rational_poles(fa) if other and min(abs(q - v) for v in other) < 2e-3]
+
+
+# polar states past D 3.45: (D, state in the raw clone, window end, nodes)
+BEYOND = [(D, f"I1231-macm3/states/lift1231_D{D:.4f}_M{M}", X, Nq) for D, M, X, Nq in
+          ((3.475, 192, 0.18, 160), (3.5, 192, 0.18, 160), (3.55, 192, 0.18, 160), (3.6, 160, 0.18, 160), (3.65, 192, 0.18, 160),
+           (3.69, 192, 0.18, 160), (3.75, 160, 0.25, 200), (3.8, 160, 0.25, 200))]
+BEYOND += [(4.0, f"T45-win/hp/data/lowD_states/d4hm15_D4.0000_M{M}", 0.32, 200) for M in (160, 192)]
+# the same state at D 3.55 sampled four ways: (harmonics, window, nodes)
+POINT = [(192, 0.02, 0.18, 160), (256, 0.02, 0.18, 160), (192, 0.02, 0.18, 240), (192, 0.045, 0.125, 160)]
+
+
+def window_file(state, out, X, Nq, lo=0.02):
+    o = os.path.join(out, f"{os.path.basename(state)}_X{X:g}_nq{Nq}_r20_lo{lo:g}.npz")
+    if not os.path.exists(o):
+        F, om, n, join = sample(state + ".npz", Nq, X, 20, lo); np.savez(o, F=F, om=om, n=n, X=X, join=join, lo=lo)
+    return o
+
+
+def table(name, rows):
+    path = os.path.join(HERE, f"ring_map_{name}.csv")
+    with open(path, "x", newline="") as h:
+        w = csv.DictWriter(h, list(rows[0]), lineterminator="\n"); w.writeheader(); w.writerows(rows)
+
+
+def cmd_beyond():
+    """the complex ring on the rational continuation, the singular point the two fits share over half an echo, and their distance from the path"""
+    os.makedirs(KW["out"], exist_ok=True); KW["terms"] = "90"; rings, branch, done = [], [], []
+    KW["csv"] = os.path.join(HERE, "ring_map_beyond.csv"); assert not os.path.exists(KW["csv"]), KW["csv"]
+    at = {3.475: CX_START, 3.5: [0.094619 - 0.014231j, -0.896872 + 0.044495j]}
+    for D, state, X, Nq in BEYOND:
+        bg = Rational(load(window_file(os.path.join(KW["raw"], state), KW["out"], X, Nq)))
+        if D in at:
+            z = np.array(at[D])
+        elif done and done[-1][0] == D:
+            z = done[-1][1]
+        else:
+            (D1, z1), (D2, z2) = done[-2:]; z = z2 + (z2 - z1) * (D - D2) / (D2 - D1)
+        r = newton(bg, z, 0.0, 200); assert r is not None, f"{bg.name}: no ring from {z}"
+        z = np.array([r["x"], r["y"]])
+        if not done or done[-1][0] != D:
+            done.append((D, z))
+        rr = row(bg, 200, 0.0, r); rr["gauge"] = "polar-rational"; rings.append(rr); show(bg, 200, 0.0, r)
+        path = []; half(bg, z, 0.0, 200, path); T = bg.Delta / 2; best, gap, near_axis = None, [], []
+        for t, x, _ in path[::4]:
+            pts = bg.singular(t)
+            if pts:
+                q = min(pts, key=lambda v: abs(v.imag)); gap.append(x.real - q.real); near_axis.append((abs(q.imag), t.real / T, q))
+                d = min((abs(x - v), t.real / T, x, v) for v in pts)
+                best = d if best is None or d < best else best
+        _, tau, q = min(near_axis, key=lambda v: v[0])
+        branch.append(dict(D=f"{D:g}", state=bg.name, times_found=len(gap), least_distance=f"{best[0]:.4f}", at_tau_over_T=f"{best[1]:.2f}", least_re_gap=f"{min(gap):.4f}",
+                           nearest_axis_re=f"{q.real:.4f}", nearest_axis_im=f"{q.imag:.4f}", nearest_axis_tau_over_T=f"{tau:.2f}",
+                           path_im_min=f"{min(p[1].imag for p in path):.4f}", path_im_max=f"{max(p[1].imag for p in path):.4f}"))
+        print(*branch[-1].values(), flush=True)
+    write(rings)
+    point = []
+    for M, lo, X, Nq in POINT:
+        bg = Rational(load(window_file(os.path.join(KW["raw"], f"I1231-macm3/states/lift1231_D3.5500_M{M}"), KW["out"], X, Nq, lo)))
+        for f in (0.4, 0.48):
+            q = min(bg.singular(f * bg.Delta / 2), key=lambda v: abs(v.imag))
+            point.append(dict(D="3.55", harmonics=M, window_lo=lo, window_hi=X, nodes=Nq, tau_over_T=f, re=f"{q.real:.4f}", im=f"{q.imag:.4f}"))
+            print(*point[-1].values(), flush=True)
+    table("branch", branch); table("point", point)
+
+
+def cmd_bend():
+    """the D 3.5 and 3.55 rings with the time path bent into the complex plane both ways, at several harmonic counts"""
+    os.makedirs(KW["out"], exist_ok=True); KW["terms"] = "90"; rows = []
+    for D, start in ((3.5, [0.094619 - 0.014231j, -0.896872 + 0.044495j]), (3.55, [0.101941 - 0.023409j, -0.913527 + 0.075308j])):
+        path = window_file(os.path.join(KW["raw"], f"I1231-macm3/states/lift1231_D{D:.4f}_M192"), KW["out"], 0.18, 160)
+        for harm, bend in [(128, b) for b in (0.0, 0.03, -0.03, 0.05, -0.05)] + [(h, b) for h in (64, 96, 160, 192) for b in (0.05, -0.05)] + [(h, b) for h in (96, 128, 192) for b in (0.08, -0.08)]:
+            KW["harm"] = str(harm); bg = Rational(load(path)); z = np.array(start, complex)
+            for _ in range(8):
+                e, P, _a = half(bg, z, 0.0, 200, bend=bend); dz = np.linalg.solve(P - np.eye(2), z - e); z = z + dz
+                if not np.isfinite(dz).all() or np.abs(dz).max() < 1e-9:
+                    break
+            e, P, ang = half(bg, z, 0.0, 200, bend=bend); turns, tr = ang / (2 * np.pi), np.trace(P)
+            rows.append(dict(D=D, harmonics=harm, bend=bend, x_re=f"{z[0].real:.7f}", x_im=f"{z[0].imag:.7f}", turns_re=f"{turns.real:.6f}", turns_im=f"{turns.imag:.6f}",
+                             trace_re=f"{tr.real:.5f}", trace_im=f"{tr.imag:.5f}", residual=f"{np.abs(e - z).max():.1e}"))
+            print(*rows[-1].values(), flush=True)
+    KW.pop("harm"); table("bend", rows)
+
+
+def ring_rate(D, l, Delta, turns, trace):
+    """growth rate the closed ray gives a test wave with l lobes"""
+    w = np.arccos(trace / 2 + 0j); L = l + (D - 3) / 2
+    return (D - 2) / 2 - (L * 2 * np.pi * abs(turns.imag) + abs(w.imag) / 2) / (Delta / 2)
+
+
+def cmd_growth():
+    """the D where the ring's rate is zero, against the D where growth of the solved waves ends"""
+    os.makedirs(KW["out"], exist_ok=True); KW["terms"] = "90"; rings = {}
+    state = lambda d: os.path.join(KW["raw"], "I1231-macm3", "states", f"lift1231_D{d:.4f}_M{160 if d == 3.6 else 192}")
+    solved = {}
+    with open(os.path.join(HERE, "wave_lobes_zeros.csv")) as h:
+        solved.update({int(r["l"]): (float(r["D_end"]), "wave_lobes_zeros.csv") for r in csv.DictReader(h)})
+    with open(os.path.join(HERE, "wave_second_zeros.csv")) as h:
+        solved.update({int(r["l"]): (float(r["D"]), "wave_second_zeros.csv") for r in csv.DictReader(h) if r["quantity"] == "growth ends" and int(r["l"]) in (2, 4)})
+
+    def ring(D):
+        if D not in rings:
+            near4 = POLAR if D <= 3.55 else (3.5, 3.55, 3.6, 3.65)
+            o = os.path.join(KW["out"], f"interp_D{D:.8f}.npz")
+            np.savez(o, **interpolate([window_file(state(d), KW["out"], 0.18, 160) for d in near4], D))
+            bg = load(o)
+            if rings:
+                k = sorted(rings, key=lambda d: abs(d - D))[:2]; z = rings[k[0]][0]
+                if len(k) > 1:
+                    z = z + (rings[k[1]][0] - z) * (D - k[0]) / (k[1] - k[0])
+            else:
+                z = np.array(CX_START)
+            r = newton(bg, z, 0.0, 200); assert r is not None, f"D {D}: no ring"
+            rings[D] = (np.array([r["x"], r["y"]]), bg.Delta, r["turns"], r["trace"])
+        return rings[D]
+
+    ring(3.475); ring(3.5); rows = []
+    for l in (2, 4, 8, 16, 32, 64, 128, 256):
+        f = lambda D: ring_rate(D, l, *ring(D)[1:]).real
+        D0, D1 = 3.475, 3.5
+        for _ in range(30):
+            f0, f1 = f(D0), f(D1)
+            D2 = round(min(max(D1 - f1 * (D1 - D0) / (f1 - f0), 3.4640), 3.6), 8)
+            D0, D1 = D1, D2
+            if abs(D1 - D0) < 2e-6:
+                break
+        assert abs(f(D1)) < 1e-3, f"l {l}: no zero, rate {f(D1)} at D {D1}"
+        s, src = solved.get(l, (None, ""))
+        rows.append(dict(l=l, D_end_ring=f"{D1:.5f}", D_end_solved="" if s is None else f"{s:.5f}", ring_minus_solved="" if s is None else f"{D1 - s:.5f}", solved_from=src))
+        print(*rows[-1].values(), flush=True)
+    table("growth", rows)
+
+
+# ---------------------------------------------------------------------------------------------- solutions 2 and 3
+# the last pair of real rings: states, two D below the merger with both rings (x, y) of light_rays_higher_rings.csv, then the D to go through
+HIGHER = {2: dict(states={3.43125: "s2_D3.431250000000008", 3.53125: "s2_D3.531250000000008", 3.73125: "s2_D3.731250000000008", 3.93125: "s2_D3.9312500000000083", 4.13125: "s2_D4.1312500000000085"},
+                  real={3.53125: ([0.216562268, 0.202843997], [0.374800648, -1.68548905]), 3.73125: ([0.28630823, -0.528999313], [0.323920136, -0.833395482])},
+                  D=(3.738, 3.742, 3.746, 3.75, 3.76, 3.78, 3.83125, 3.93125, 4.13125)),
+          3: dict(states={3.75: "s3_3.75", 3.8: "s3_3.8", 3.85: "s3_3.85", 3.9: "s3_3.9", 3.95: "s3_3.95"},
+                  real={3.8: ([0.183744552, -0.0146666899], [0.24763797, -0.733225902]), 3.85: ([0.198761568, -0.191774079], [0.234573726, -0.563723504])},
+                  D=(3.86, 3.866, 3.87, 3.873, 3.876, 3.88, 3.89, 3.9, 3.95))}
+
+
+def cmd_above():
+    """the last real pair of solutions 2 and 3 up to its merger, and the complex ring above it.  RT samples in a window, quadratic in D between states"""
+    out = KW["out"]; os.makedirs(out, exist_ok=True); KW["csv"] = os.path.join(HERE, "ring_map_above.csv"); assert not os.path.exists(KW["csv"]), KW["csv"]
+    lo, X = 0.08, 0.6
+
+    def state(name):
+        o = os.path.join(out, f"{name}_nq200_lo{lo:g}_X{X:g}.npz")
+        if not os.path.exists(o):
+            for a in ((os.path.join(HERE, "light_rays_higher.py"), "sample", os.path.join(KW["rt"], name + ".rts"), f"--out={out}", "--Nq=200"),
+                      (os.path.abspath(__file__), "window", os.path.join(out, name + "_nq200.npz"), f"--lo={lo}", f"--X={X}", f"--out={out}")):
+                subprocess.run([sys.executable, *a], check=True, stdout=subprocess.DEVNULL)
+        return o
+
+    def solve(sol, D, z, terms):
+        KW["terms"] = str(terms); states = HIGHER[sol]["states"]
+        if D in states:
+            path = state(states[D])
+        else:
+            near3 = sorted(states, key=lambda d: abs(d - D))[:3]
+            path = os.path.join(out, f"interp_s{sol}_D{D:.5f}.npz")
+            if not os.path.exists(path):
+                np.savez(path, **interpolate([state(states[d]) for d in near3], D))
+        bg = load(path); r = newton(bg, z, 0.0, 200)
+        if r is None:
+            print(f"solution {sol} D {D:g} terms {terms}: no ring from {z}", flush=True); return None
+        show(bg, 200, 0.0, r); rr = row(bg, 200, 0.0, r); rr["solution"] = sol; write_one(rr)
+        return np.array([r["x"], r["y"]]), r["trace"]
+
+    def write_one(rr):
+        new = not os.path.exists(KW["csv"])
+        with open(KW["csv"], "a", newline="") as h:
+            w = csv.DictWriter(h, list(rr), lineterminator="\n")
+            if new:
+                w.writeheader()
+            w.writerow(rr)
+
+    for sol, H in HIGHER.items():
+        (D1, p1), (D2, p2) = H["real"].items(); p1, p2 = np.array(p1), np.array(p2); found = []
+        for D, pair in ((D1, p1), (D2, p2)):
+            got = [solve(sol, D, z, 45)[0].real for z in pair]; found.append((D, np.array(got)))
+        for D in H["D"]:
+            (Da, a), (Db, b) = found[-2:]
+            mean = lambda v: v.mean(axis=0); q = lambda v: ((v[1] - v[0]) / 2) ** 2          # both linear in D through a fold
+            m = mean(b) + (mean(b) - mean(a)) * (D - Db) / (Db - Da); qq = q(b) + (q(b) - q(a)) * (D - Db) / (Db - Da)
+            if qq[0] <= 0:
+                break
+            h = np.sqrt(np.abs(qq)) * np.sign(b[1] - b[0])
+            got = [solve(sol, D, z, 45) for z in (m - h, m + h)]
+            if any(g is None for g in got) or abs(got[0][0][0] - got[1][0][0]) < 1e-5:
+                break
+            pair = np.array([g[0].real for g in got]); found.append((D, pair))
+            for z in pair:
+                solve(sol, D, z, 30)
+        (Da, a), (Db, b) = found[-2:]
+        qa, qb = ((a[1, 0] - a[0, 0]) / 2) ** 2, ((b[1, 0] - b[0, 0]) / 2) ** 2; Dm = Db + qb * (Db - Da) / (qa - qb)
+        print(f"solution {sol}: the real pair ends at D {Dm:.5f}", flush=True)
+        sign = np.sign(b[1] - b[0]); base = (b.mean(axis=0), Db); slope = (b.mean(axis=0) - a.mean(axis=0)) / (Db - Da)
+        rate = (((a[1] - a[0]) / 2) ** 2 - ((b[1] - b[0]) / 2) ** 2) / (Db - Da); done = []
+        for D in (d for d in H["D"] if d > Dm):
+            sq = np.sqrt(D - Dm)
+            if len(done) > 1:
+                (s1, z1), (s2, z2) = done[-2:]; z = z2 + (z2 - z1) * (sq - s2) / (s2 - s1)
+            else:
+                z = base[0] + slope * (D - base[1]) - 1j * sign * np.sqrt(np.abs(rate)) * sq
+            got = solve(sol, D, z, 45)
+            if got is None:
+                break
+            done.append((sq, got[0])); solve(sol, D, got[0], 30)
+
+
+class Shifted:
+    """control: the background a quarter echo late for the third quarter of the path"""
+    def __init__(s, bg):
+        s.b = bg
+        s.__dict__.update({k: v for k, v in bg.__dict__.items() if k != "b"})
+
+    def eval(s, tau, x):
+        T = s.Delta / 2
+        return s.b.eval(tau + 0.5 * T if 0.5 <= (np.real(tau) / T) % 1 < 0.75 else tau, x)
+
+    def miss(s, tau, x):
+        return s.b.miss(tau, x)
+
+
+def cmd_check():
+    """the D 3.5 complex ring from the polar series against the stored ring of the second gauge and against the solved wave at l = 128.
+    --mutate=phase (the background a quarter echo late on part of the path), neighbor (the state of D 3.55) or real (a real start) must exit 1"""
+    mut = KW.get("mutate"); assert mut in (None, "phase", "neighbor", "real"), mut
+    os.makedirs(KW["out"], exist_ok=True); KW["terms"] = "90"; D = 3.5
+    bg = load(window_file(os.path.join(KW["raw"], f"I1231-macm3/states/lift1231_D{3.55 if mut == 'neighbor' else D:.4f}_M192"), KW["out"], 0.18, 160))
+    if mut == "phase":
+        bg = Shifted(bg)
+    start = np.array([0.094619 - 0.014231j, -0.896872 + 0.044495j])
+    if mut == "real":
+        start = start.real
+    try:
+        r = newton(bg, start, 0.0, 400)
+    except np.linalg.LinAlgError:
+        r = None
+    fails = []
+
+    def check(name, ok, detail):
+        print(("PASS " if ok else "FAIL ") + f"{name}: {detail}", flush=True)
+        if not ok:
+            fails.append(name)
+
+    check("ring", r is not None, "Newton closes the ray" if r is not None else "no closed ray from this start")
+    if r is not None:
+        with open(os.path.join(HERE, "ring_map_complex.csv")) as h:
+            ref = [v for v in csv.DictReader(h) if v["gauge"] == "rt" and abs(float(v["D"]) - D) < 1e-9][-1]
+        cx = lambda k: complex(float(ref[k + "_re"]), float(ref[k + "_im"]))
+        dt, dn = abs(r["trace"] - cx("trace")), abs(r["turns"] - cx("turns"))
+        check("second gauge", dt < 0.01 and dn < 2e-5, f"trace differs by {dt:.2e} (bar 0.01), turns by {dn:.2e} (bar 2e-5)")
+        check("determinant", abs(r["det"] - 1) < 1e-6, f"|det - 1| = {abs(r['det'] - 1):.1e}")
+        with open(KW["waves"]) as h:
+            solved = [float(v["re"]) for v in csv.DictReader(h) if v["l"] == "128" and abs(float(v["D"]) - D) < 1e-9][-1]
+        miss = ring_rate(D, 128, bg.Delta, r["turns"], r["trace"]).real - solved
+        check("solved wave", abs(miss) < 0.005, f"ring rate - solved rate at l = 128 is {miss:+.4f} (bar 0.005)")
+    print("FAILED: " + ", ".join(fails) if fails else "all checks passed")
+    sys.exit(1 if fails else 0)
+
+
 # states of the two real rings below D 3.2: (D, where, file); "tree" is this repository, "raw" a clone of choptuik-large-d-raw, "extra" the raw folder of these runs
 LOW = [(3.2, "tree", "lowDhm_x0.000625-0.9_D3.2000_M192"), (3.2, "tree", "lowDhm_x0.000625-0.9_D3.2000_M160"),
        (3.175, "tree", "lowDhm_x0.000625-0.9_D3.1750_M192"), (3.15, "tree", "lowDhm_x0.000625-0.95_D3.1500_M256"),
        (3.125, "tree", "lowDhm_x0.000625-0.95_D3.1250_M256"), (3.1125, "raw", "I1231-macm3/states/lift1231_D3.1125_M320"),
        (3.1125, "raw", "I1231-macm3/states/lift1231_D3.1125_M384"), (3.1, "extra", "lift1231_D3.1000_M384"),
        (3.0475, "raw", "I1231-macm3/states/lift1231_D3.0475_M512"), (3.045, "raw", "T82-win/states/lowDhm_x0.000157-0.975_D3.0450_M384"),
-       (3.0438, "raw", "T105-win2/states/lowDhm_x0.000157-0.975_D3.0438_M384")]
+       (3.04375, "raw", "T105-win2/states/lowDhm_x0.000157-0.975_D3.0438_M384")]
 START = {"steady": [0.029721845, -1.1773018], "unsteady": [0.065789385, -0.77715951]}          # D 3.2, lowDhm M 192
 START_AT = {(3.0475, "unsteady"): [0.029575288, -0.5868075]}          # too far from D 3.1 to extrapolate to
 
@@ -502,4 +834,5 @@ def cmd_low():
 
 
 if __name__ == "__main__":
-    {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "complex": cmd_complex, "bridge": cmd_bridge, "low": cmd_low}[ARGS[0]]()
+    {"sample": cmd_sample, "interp": cmd_interp, "window": cmd_window, "rates": cmd_rates, "scan": cmd_scan, "ring": cmd_ring, "follow": cmd_follow, "complex": cmd_complex, "bridge": cmd_bridge, "low": cmd_low,
+     "beyond": cmd_beyond, "bend": cmd_bend, "growth": cmd_growth, "above": cmd_above, "check": cmd_check}[ARGS[0]]()
