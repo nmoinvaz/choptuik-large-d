@@ -13,7 +13,8 @@ Run from the repository root.  Float64 only; no 80-bit longdouble.  Needs numpy,
         for every sample NAME_nqNN.npz of DIR (light_rays.py sample): at 384 moments of the half echo and three shifts s, whether a held-still ring exists, the
         largest of the ring indicator over the echo, and the largest compactness (1 - 1/a^2)/2, with Hod's value for that D beside it
     ring_threshold.py pstar|pring --family=gauss|shell|hollow --n=N --N=NODES --lo=P --hi=P [--tol=1e-10] --log=FILE.jsonl --bin=null_collapse --work=DIR
-        bisection of the threshold p* (black hole against dispersal) or of the strength p_ring at which the largest M of the run first reaches 1
+        bisection of the threshold p* (black hole against dispersal) or of the strength p_ring at which the largest M of the run first reaches 1;
+        --extra="--cfl 0.25" passes flags to every run
     ring_threshold.py scan --family=.. --n=.. --N=.. --ps=P,P,.. --log=.. --bin=.. --work=..    one run per p, to bracket the two
     ring_threshold.py angles --family=.. --n=.. --N=.. --pstar=P [--ks=1,..,9] [--nr=12 --npsi=120] --bin=.. --work=.. --log=.. [--out=ring_threshold_angles.csv]
         runs at p = p* (1 - 10^-k) with rays and writes the largest angle any ray turned before it left, in units of pi
@@ -33,6 +34,7 @@ moment exactly when the largest M_s over x reaches 1.
 one too high, and --mutate=noring puts a ring into the metric that must have none.
 """
 import csv
+import json
 import glob
 import math
 import os
@@ -386,14 +388,14 @@ def side(d):
     raise RuntimeError("undecided run: %s" % d)
 
 
-def bisect_pstar(family, n, N, lo, hi, tol, log):
+def bisect_pstar(family, n, N, lo, hi, tol, log, extra=()):
     """smallest p that forms a black hole, to a relative bracket tol: returns (largest dispersed p, smallest black-hole p, runs)"""
     runs = 0
-    if side(run_case(family, n, lo, N, log=log)) != -1 or side(run_case(family, n, hi, N, log=log)) != 1:
+    if side(run_case(family, n, lo, N, extra, log=log)) != -1 or side(run_case(family, n, hi, N, extra, log=log)) != 1:
         raise RuntimeError("bracket does not hold")
     while hi - lo > tol * hi:
         mid = 0.5 * (lo + hi)
-        if side(run_case(family, n, mid, N, log=log)) > 0:
+        if side(run_case(family, n, mid, N, extra, log=log)) > 0:
             hi = mid
         else:
             lo = mid
@@ -406,9 +408,9 @@ def ring_state(d):
     return d["mring"] >= 1.0
 
 
-def bisect_pring(family, n, N, lo, hi, tol, log):
+def bisect_pring(family, n, N, lo, hi, tol, log, extra=()):
     """smallest p whose run reaches a held-still ring: lo must have none, hi must have one"""
-    ex = ["--stopm", "1.0"]
+    ex = list(extra) + ["--stopm", "1.0"]
     if ring_state(run_case(family, n, lo, N, ex, log=log)) or not ring_state(run_case(family, n, hi, N, ex, log=log)):
         raise RuntimeError("bracket does not hold")
     while hi - lo > tol * hi:
@@ -423,13 +425,13 @@ def bisect_pring(family, n, N, lo, hi, tol, log):
 
 def cmd_pstar():
     fam, n, N = KW["family"], float(KW["n"]), int(KW["N"])
-    lo, hi, runs = bisect_pstar(fam, n, N, float(KW["lo"]), float(KW["hi"]), float(KW.get("tol", 1e-10)), KW["log"])
+    lo, hi, runs = bisect_pstar(fam, n, N, float(KW["lo"]), float(KW["hi"]), float(KW.get("tol", 1e-10)), KW["log"], KW.get("extra", "").split())
     print("pstar %s n=%g N=%d: %.15g %.15g (%d runs)" % (fam, n, N, lo, hi, runs))
 
 
 def cmd_pring():
     fam, n, N = KW["family"], float(KW["n"]), int(KW["N"])
-    lo, hi = bisect_pring(fam, n, N, float(KW["lo"]), float(KW["hi"]), float(KW.get("tol", 1e-10)), KW["log"])
+    lo, hi = bisect_pring(fam, n, N, float(KW["lo"]), float(KW["hi"]), float(KW.get("tol", 1e-10)), KW["log"], KW.get("extra", "").split())
     print("pring %s n=%g N=%d: %.15g %.15g" % (fam, n, N, lo, hi))
 
 
@@ -439,6 +441,45 @@ def cmd_scan():
     for p in [float(v) for v in KW["ps"].split(",")]:
         d = run_case(fam, n, p, N, KW.get("extra", "").split(), log=KW["log"])
         print("p %.10g %s u %.4f mring %.4f u1 %.4f (%.0f s)" % (p, d["verdict"], d["u"], d["mring"], d["u1"], d["seconds"]), flush=True)
+
+
+PSTAR_CSV = os.path.join(HERE, "ring_threshold_pstar.csv")
+
+
+def records(path):
+    with open(path) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def cmd_summary():
+    """reads the run logs of pstar, scan and pring (jsonl) for each case and writes ring_threshold_pstar.csv: the bracket of p*, the bracket of p_ring,
+    and 1 - p_ring/p*.  Each bracket must hold: no dispersed run above a black-hole run, no run with a ring below one without."""
+    cases = [c.split(":") for c in KW["cases"].split(",")]
+    rows = []
+    for fam, n, N in cases:
+        d = KW["dir"]
+        ps = [r for r in records(os.path.join(d, "pstar_%s_%s_N%s.jsonl" % (fam, n, N))) if not r["extra"]]
+        pr = [r for r in records(os.path.join(d, "pring_%s_%s_N%s.jsonl" % (fam, n, N))) if r["extra"] == ["--stopm", "1.0"]]
+        if MUT == "flip":
+            i = min(range(len(ps)), key=lambda j: float(ps[j]["p"]))
+            ps[i] = dict(ps[i], verdict="black_hole")
+        ps = [r for r in ps if r["verdict"] in ("dispersed", "black_hole")]
+        lo = max(float(r["p"]) for r in ps if r["verdict"] == "dispersed")
+        hi = min(float(r["p"]) for r in ps if r["verdict"] == "black_hole")
+        check("%s n=%s: no dispersed run above a black-hole run" % (fam, n), lo < hi, "%.15g < %.15g" % (lo, hi))
+        rlo = max(float(r["p"]) for r in pr if r["mring"] < 1)
+        rhi = min(float(r["p"]) for r in pr if r["mring"] >= 1)
+        check("%s n=%s: no ring-free run above one with a ring" % (fam, n), rlo < rhi, "%.15g < %.15g" % (rlo, rhi))
+        at = [r for r in pr if float(r["p"]) == rhi][0]
+        rows.append([fam, n, N, "%.15g" % lo, "%.15g" % hi, "%.15g" % rlo, "%.15g" % rhi, "%.4g" % (1 - rhi / lo), "%.4f" % at["uring"], "%.4f" % at["u1"],
+                     len(ps), len(pr)])
+    if MUT is None and not FAILS:
+        with open(KW.get("out", PSTAR_CSV), "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["family", "n", "N", "pstar_lo", "pstar_hi", "pring_lo", "pring_hi", "one_minus_pring_over_pstar", "u_of_max_at_pring_hi", "u_first_ring_at_pring_hi",
+                        "runs_pstar_log", "runs_pring_log"])
+            w.writerows(rows)
+    finish()
 
 
 ANGLES_CSV = os.path.join(HERE, "ring_threshold_angles.csv")
@@ -525,7 +566,7 @@ def cmd_pctl():
 
 
 if __name__ == "__main__":
-    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring, "angles": cmd_angles, "scan": cmd_scan, "rays": cmd_rays, "pctl": cmd_pctl}
+    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring, "angles": cmd_angles, "scan": cmd_scan, "summary": cmd_summary, "rays": cmd_rays, "pctl": cmd_pctl}
     if not ARGS or ARGS[0] not in cmds:
         print(__doc__)
         sys.exit(2)
