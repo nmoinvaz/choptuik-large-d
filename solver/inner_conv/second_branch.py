@@ -5,7 +5,8 @@ The coefficients X_j of the fields come from large_d_series.run (exact orders at
 
     second_branch.py series STATE OUT.npz [--M= --J= --a= --K= --prec= --every=10]   large_d_series.run with the fields of every order stored (npz, float64)
 """
-import json, os, sys, time
+import csv, json, os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__))
 for v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"): os.environ.setdefault(v, "1")
 import numpy as np
 from scipy.linalg import lu_factor, lu_solve
@@ -209,11 +210,11 @@ def compare(path):
         try: x, sw, sx, n = B.newton(x0, e, it=int(KW.get("it", 12))); ok = sw < 1e-11
         except (np.linalg.LinAlgError, ValueError): x, sw, n, ok = x0, np.nan, 0, False
         D = 2 + 1 / e; v, sp = P(D); om = 2 * float(np.pi) / float(v); ws = sum(float(w[j]) * e ** j for j in range(len(w)))
-        rows.append([M, J, a0, e, repr(D), repr(float(x[-1])), repr(ws), repr(om), f"{float(sp):.1e}", n, f"{sw:.1e}", f"{r0:.1e}", int(ok)]); print(*rows[-1], f"{time.time() - t0:.0f}s", flush=True)
+        rows.append([M, J, a0, int(KW.get("nt", len(w))), e, repr(D), repr(float(x[-1])), repr(ws), repr(om), f"{float(sp):.1e}", n, f"{sw:.1e}", f"{r0:.1e}", int(ok)]); print(*rows[-1], f"{time.time() - t0:.0f}s", flush=True)
     if KW.get("csv"):
         new = not os.path.exists(KW["csv"])
         with open(KW["csv"], "a") as f:
-            if new: f.write("M,J,a,e,D,omega_newton,omega_series_sum,omega_pade,pade_spread,newton_steps,last_step,start_residual,converged\n")
+            if new: f.write("M,J,a,nt,e,D,omega_newton,omega_series_sum,omega_pade,pade_spread,newton_steps,last_step,start_residual,converged\n")
             for r in rows: f.write(",".join(map(str, r)) + "\n")
     return rows
 
@@ -222,7 +223,7 @@ def check_step1(path):
     """exit 1 unless every polished omega is within 3 Pade spreads and 1e-8 of the Pade's, and Newton converged"""
     rows = compare(path); bad = 0
     for r in rows:
-        off = abs(float(r[5]) - float(r[7])) / float(r[7]); bar = 3 * float(r[8]) + 1e-8; bad += not (off <= bar and r[12]); print(f"e {r[3]:+.4f} omega {float(r[5]):.10f} off {off:.1e} bar {bar:.1e} {'ok' if off <= bar and r[12] else 'NO'}")
+        off = abs(float(r[6]) - float(r[8])) / float(r[8]); bar = 3 * float(r[9]) + 1e-8; bad += not (off <= bar and r[13]); print(f"e {r[4]:+.4f} omega {float(r[6]):.10f} off {off:.1e} bar {bar:.1e} {'ok' if off <= bar and r[13] else 'NO'}")
     print(("FAIL: " if bad else "PASS: ") + f"{bad} of {len(rows)} points outside their bars"); return int(bad > 0)
 
 
@@ -258,6 +259,38 @@ def controls(path):
     which = "branch 1" if abs(x[-1] - x1[-1]) < 1e-6 else "branch 2" if abs(x[-1] - x2[-1]) < 1e-6 else "neither"
     print(f"control 2, start A + 3 B: after {k} steps omega {x[-1]:.9f} ({which}), residual {res:.1e} (branch 1's own {r1:.1e}), reported converged {bool(flag)}: {'PASS' if ok else 'FAIL: counted converged with a large residual'}")
     return int(bad > 0)
+
+
+def pade_sheet(P, e, second):
+    """the five fractions of large_d_period.Period at e on the first sheet, or at 1/z on the second: median and the two ends"""
+    from mpmath import mpf, sqrt
+    e = mpf(e); t = sqrt((e + P.A) / ((1 - e) * P.A)); z = (t - 1) / (t + 1); z = 1 / z if second else z
+    r = sorted((sum(x * z ** i for i, x in enumerate(p)) / sum(x * z ** i for i, x in enumerate(q)) for p, q in P.P), key=lambda v: v.real)
+    return float(r[2].real), float(r[0].real), float(r[-1].real)
+
+
+def merge(files, dst, drop=()):
+    rows = [list(csv.reader(open(f))) for f in files]; head = [h for h in rows[0][0] if h not in drop]; keep = [i for i, h in enumerate(rows[0][0]) if h not in drop]
+    with open(dst, "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n"); w.writerow(head)
+        for r in rows:
+            for v in r[1:]: w.writerow([x.replace("np.float64(", "").rstrip(")") if "np.float64" in x else x for x in (v[i] for i in keep)])
+    print(dst, sum(len(r) - 1 for r in rows), "rows")
+
+
+def tables():
+    """the five tracked tables, from the raw run files: --poles= --step1= --resolution= --series= (comma lists of csv) and --trace= (the npz of trace)"""
+    from large_d_period import Period
+    D = os.path.join(HERE, "data"); out = lambda n: os.path.join(D, n)
+    merge(KW["poles"].split(","), out("second_branch_poles.csv")); merge(KW["step1"].split(","), out("second_branch_step1.csv"))
+    merge(KW["resolution"].split(","), out("second_branch_resolution.csv")); merge(KW["series"].split(","), out("second_branch_series_poles.csv"))
+    d = np.load(KW["trace"]); a = float(d["a"]); B = Branch(int(d["M"]), int(d["J"]), a); i0 = int(np.argmin(abs(d["e"] - d["fold"][0][0]))); P = Period(1); n = 0
+    with open(out("second_branch_branch2.csv"), "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n"); w.writerow(["rows_from_fold", "branch", "e", "D", "omega", "Delta", "A", "Ymax", "Zmax", "radius_v", "tail_j", "tail_mu", "pade_median", "pade_low", "pade_high"])
+        for i in range(len(d["e"])):
+            e = float(d["e"][i]); r = row(B, d["x"][i], e); pm, pl, ph = pade_sheet(P, e, i > i0); n += 1
+            w.writerow([i - i0, 2 if i > i0 else 1, repr(e), repr(2 + 1 / e), repr(float(r["omega"])), repr(float(r["Delta"])), repr(float(r["A"])), f"{r['Ymax']:.6e}", f"{r['Zmax']:.6e}", f"{r['radius']:.6f}", f"{r['tail_j']:.4e}", f"{r['tail_mu']:.4e}", f"{pm:.9g}", f"{pl:.9g}", f"{ph:.9g}"])
+    print(out("second_branch_branch2.csv"), n, "rows")
 
 
 KS = (9, 10, 11, 12, 15, 20, 30)
@@ -298,7 +331,9 @@ def series_poles(path):
         x, res, sig = series_fit(w, n, lo, hi, p, [k]); xp = series_fit(w, n, lo, hi, p, [k], None if mut == "blind" else (kp, rp))[0] if k == kp else None
         rows.append([lo, hi, p, nstr(n, 10), nstr(res, 3), k, nstr(x[-1], 4), nstr(sig[-1], 3), "" if xp is None else nstr(xp[-1] - x[-1], 6)]); print(*rows[-1])
     if KW.get("csv"):
+        new = not os.path.exists(KW["csv"])
         with open(KW["csv"], "a") as f:
+            if new: f.write("lo,hi,p,n_s,misfit,k,r_k,sigma,planted_minus_r\n")
             for r in rows: f.write(",".join(map(str, r)) + "\n")
     return rows, rp
 
@@ -346,6 +381,7 @@ def check_scan(path):
 if __name__ == "__main__":
     if ARGS and ARGS[0] == "trace": trace(ARGS[1])
     elif ARGS and ARGS[0] == "scan": scan(ARGS[1])
+    elif ARGS and ARGS[0] == "tables": tables()
     elif ARGS and ARGS[0] == "refine": refine(ARGS[1])
     elif ARGS and ARGS[0] == "controls": sys.exit(controls(ARGS[1]))
     elif ARGS and ARGS[0] == "compare": compare(ARGS[1])
