@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="874" viewBox="0 0 980 874" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="980" height="874" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">Growing rates of solutions 1 to 3 near three dimensions</text>
+<text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Each marker is a zero of det M that no gauge vector explains and whose constraint falls with M, at the largest M solved at its D.</text>
+<line x1="96.0" y1="76.0" x2="96.0" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="96.0" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1e-06</text>
+<line x1="136.1" y1="76.0" x2="136.1" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="136.1" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2e-06</text>
+<line x1="189.2" y1="76.0" x2="189.2" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="189.2" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5e-06</text>
+<line x1="229.3" y1="76.0" x2="229.3" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="229.3" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1e-05</text>
+<line x1="269.5" y1="76.0" x2="269.5" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="269.5" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2e-05</text>
+<line x1="322.5" y1="76.0" x2="322.5" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="322.5" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5e-05</text>
+<line x1="362.7" y1="76.0" x2="362.7" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="362.7" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0001</text>
+<line x1="402.8" y1="76.0" x2="402.8" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="402.8" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0002</text>
+<line x1="455.9" y1="76.0" x2="455.9" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="455.9" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0005</text>
+<line x1="496.0" y1="76.0" x2="496.0" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="496.0" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.001</text>
+<line x1="536.1" y1="76.0" x2="536.1" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="536.1" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.002</text>
+<line x1="589.2" y1="76.0" x2="589.2" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="589.2" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.005</text>
+<line x1="629.3" y1="76.0" x2="629.3" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="629.3" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="669.5" y1="76.0" x2="669.5" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="669.5" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="722.5" y1="76.0" x2="722.5" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="722.5" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="762.7" y1="76.0" x2="762.7" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="762.7" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="802.8" y1="76.0" x2="802.8" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="802.8" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="855.9" y1="76.0" x2="855.9" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="855.9" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="896.0" y1="76.0" x2="896.0" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="896.0" y="281.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="96.0" y1="266.0" x2="896.0" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="270.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="96.0" y1="207.2" x2="896.0" y2="207.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="211.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="96.0" y1="148.4" x2="896.0" y2="148.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="152.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="96.0" y1="89.6" x2="896.0" y2="89.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="93.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="96.0" y1="266.0" x2="896.0" y2="266.0" stroke="#52514e" stroke-width="1"/>
+<line x1="96.0" y1="76.0" x2="96.0" y2="266.0" stroke="#52514e" stroke-width="1"/>
+<text x="496.0" y="300.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D − 3 for solution 1 (log scale)</text>
+<text x="65.2" y="171.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 65.2 171.0)">growing rate λ (per our τ)</text>
+<g><circle cx="227.9" cy="93.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000009748, M 96: λ 14.66910421 (found)</title></g>
+<g><circle cx="233.3" cy="93.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000010708, M 96: λ 14.68363514 (found)</title></g>
+<g><circle cx="238.5" cy="93.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000011712, M 96: λ 14.68317547 (found)</title></g>
+<g><circle cx="243.5" cy="93.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000012761, M 64: λ 14.67305074 (found)</title></g>
+<g><circle cx="245.1" cy="93.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000013121, M 64: λ 14.66813348 (found)</title></g>
+<g><circle cx="248.2" cy="93.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000013855, M 64: λ 14.65653807 (found)</title></g>
+<g><circle cx="251.3" cy="93.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.00001461, M 96: λ 14.64305443 (found)</title></g>
+<g><circle cx="254.3" cy="93.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000015384, M 64: λ 14.62812900 (found)</title></g>
+<g><circle cx="257.2" cy="94.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000016179, M 64: λ 14.61209439 (found)</title></g>
+<g><circle cx="261.4" cy="94.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000017408, M 64: λ 14.58653075 (found)</title></g>
+<g><circle cx="268.2" cy="94.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000019556, M 64: λ 14.54141295 (found)</title></g>
+<g><circle cx="274.5" cy="95.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.00002183, M 64: λ 14.49478730 (found)</title></g>
+<g><circle cx="278.2" cy="95.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000023254, M 96: λ 14.46659325 (found)</title></g>
+<g><circle cx="292.8" cy="97.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000029946, M 64: λ 14.34614318 (found)</title></g>
+<g><circle cx="312.3" cy="99.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.00004189, M 64: λ 14.17345077 (found)</title></g>
+<g><circle cx="328.9" cy="101.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000055835, M 96: λ 14.01786988 (found)</title></g>
+<g><circle cx="358.8" cy="104.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000093553, M 64: λ 13.72366064 (found)</title></g>
+<g><circle cx="384.5" cy="107.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000145739, M 64: λ 13.45398807 (found)</title></g>
+<g><circle cx="409.4" cy="111.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000224168, M 64: λ 13.17223655 (found)</title></g>
+<g><circle cx="436.8" cy="115.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000359946, M 64: λ 12.83257349 (found)</title></g>
+<g><circle cx="478.4" cy="122.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.000738331, M 64: λ 12.23804720 (found)</title></g>
+<g><circle cx="494.3" cy="125.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.00097171, M 64: λ 11.97982376 (found)</title></g>
+<g><circle cx="508.9" cy="128.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.00125, M 64: λ 11.72583810 (found)</title></g>
+<g><circle cx="536.9" cy="134.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.00202499, M 64: λ 11.18942850 (found)</title></g>
+<g><circle cx="554.7" cy="138.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.002755859, M 64: λ 10.81043840 (found)</title></g>
+<g><circle cx="559.6" cy="140.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.003, M 96: λ 10.70092987 (found)</title></g>
+<g><circle cx="601.8" cy="152.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.00621875, M 96: λ 9.67024672 (found)</title></g>
+<g><circle cx="669.5" cy="175.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.02, M 96: λ 7.73543135 (found)</title></g>
+<g><circle cx="722.5" cy="193.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.05, M 96: λ 6.12517014 (found)</title></g>
+<g><circle cx="883.1" cy="233.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 3.8, M 24: λ 2.78949364 (found)</title></g>
+<g><circle cx="896.0" cy="234.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 4, M 48: λ 2.67407767 (found)</title></g>
+<text x="892.0" y="92.0" font-size="11" fill="#2a78d6" text-anchor="end" font-weight="normal">solution 1: 1 growing at the most at one D</text>
+<line x1="96.0" y1="336.0" x2="96.0" y2="526.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="96.0" y="541.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="216.4" y1="336.0" x2="216.4" y2="526.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="216.4" y="541.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="375.6" y1="336.0" x2="375.6" y2="526.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="375.6" y="541.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="496.0" y1="336.0" x2="496.0" y2="526.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="496.0" y="541.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="616.4" y1="336.0" x2="616.4" y2="526.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="616.4" y="541.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="775.6" y1="336.0" x2="775.6" y2="526.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="775.6" y="541.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="896.0" y1="336.0" x2="896.0" y2="526.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="896.0" y="541.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="96.0" y1="526.0" x2="896.0" y2="526.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="530.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="96.0" y1="466.1" x2="896.0" y2="466.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="470.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="96.0" y1="406.2" x2="896.0" y2="406.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="410.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="96.0" y1="346.3" x2="896.0" y2="346.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="350.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="96.0" y1="526.0" x2="896.0" y2="526.0" stroke="#52514e" stroke-width="1"/>
+<line x1="96.0" y1="336.0" x2="96.0" y2="526.0" stroke="#52514e" stroke-width="1"/>
+<text x="496.0" y="560.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D − 3 for solution 2 (log scale)</text>
+<text x="71.6" y="431.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 71.6 431.0)">growing rate λ (per our τ)</text>
+<g><circle cx="117.4" cy="459.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.13125, M 48: λ 1.10912909 (found)</title></g>
+<g><circle cx="117.4" cy="421.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.13125, M 48: λ 1.75328170 (found)</title></g>
+<g><circle cx="117.4" cy="355.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.13125, M 48: λ 2.85123812 (found)</title></g>
+<g><circle cx="375.6" cy="453.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 8, M 32: λ 1.21324357 (found)</title></g>
+<g><circle cx="375.6" cy="411.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 8, M 32: λ 1.91998038 (found)</title></g>
+<g><circle cx="375.6" cy="353.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 8, M 32: λ 2.88347739 (found)</title></g>
+<g><circle cx="477.7" cy="444.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 12, M 48: λ 1.36432114 (found)</title></g>
+<g><circle cx="477.7" cy="403.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 12, M 48: λ 2.04892094 (found)</title></g>
+<g><circle cx="477.7" cy="357.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 12, M 48: λ 2.81089499 (found)</title></g>
+<g><circle cx="489.7" cy="442.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 12.6413, M 48: λ 1.38707099 (found)</title></g>
+<g><circle cx="489.7" cy="402.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 12.6413, M 48: λ 2.06542988 (found)</title></g>
+<g><circle cx="499.1" cy="441.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 13.1786, M 32: λ 1.40579947 (found)</title></g>
+<g><circle cx="499.1" cy="401.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 13.1786, M 32: λ 2.07908040 (found)</title></g>
+<g><circle cx="499.1" cy="359.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 13.1786, M 32: λ 2.77227618 (found)</title></g>
+<g><circle cx="511.4" cy="440.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 13.9241, M 32: λ 1.43128800 (found)</title></g>
+<g><circle cx="511.4" cy="400.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 13.9241, M 32: λ 2.09809369 (found)</title></g>
+<g><circle cx="511.4" cy="361.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 13.9241, M 32: λ 2.74502190 (found)</title></g>
+<g><circle cx="526.6" cy="398.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 14.9287, M 48: λ 2.12467140 (found)</title></g>
+<g><circle cx="526.6" cy="364.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 14.9287, M 48: λ 2.70475824 (found)</title></g>
+<g><circle cx="545.1" cy="435.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 16.2684, M 32: λ 1.50772125 (found)</title></g>
+<g><circle cx="545.1" cy="396.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 16.2684, M 32: λ 2.16438191 (found)</title></g>
+<g><circle cx="545.1" cy="367.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 16.2684, M 32: λ 2.64350681 (found)</title></g>
+<g><circle cx="567.1" cy="432.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 18.058, M 32: λ 1.56225157 (found)</title></g>
+<g><circle cx="567.1" cy="392.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 18.058, M 32: λ 2.23776299 (found)</title></g>
+<text x="892.0" y="352.0" font-size="11" fill="#eb6834" text-anchor="end" font-weight="normal">solution 2: 3 growing at the most at one D</text>
+<line x1="96.0" y1="596.0" x2="96.0" y2="786.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="96.0" y="801.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="336.8" y1="596.0" x2="336.8" y2="786.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="336.8" y="801.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="655.2" y1="596.0" x2="655.2" y2="786.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="655.2" y="801.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="896.0" y1="596.0" x2="896.0" y2="786.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="896.0" y="801.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="96.0" y1="786.0" x2="896.0" y2="786.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="790.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="96.0" y1="734.6" x2="896.0" y2="734.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="738.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="96.0" y1="683.1" x2="896.0" y2="683.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="687.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="96.0" y1="631.7" x2="896.0" y2="631.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="635.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
+<line x1="96.0" y1="786.0" x2="896.0" y2="786.0" stroke="#52514e" stroke-width="1"/>
+<line x1="96.0" y1="596.0" x2="96.0" y2="786.0" stroke="#52514e" stroke-width="1"/>
+<text x="496.0" y="820.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D − 3 for solution 3 (log scale)</text>
+<text x="58.9" y="691.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 58.9 691.0)">growing rate λ (per our τ)</text>
+<g><circle cx="96.0" cy="670.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4, M 96: λ 1.12752994 (found)</title></g>
+<g><circle cx="96.0" cy="613.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4, M 96: λ 1.67933955 (found)</title></g>
+<text x="892.0" y="612.0" font-size="11" fill="#1baf7a" text-anchor="end" font-weight="normal">solution 3: 2 growing at the most at one D</text>
+<text x="16.0" y="862.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/rt/rt_count_low.py plot over solver/rt/data/rt_modes.csv  ·  rtshoot modes (solver/rt/shoot)  ·  12th Gen Intel(R) Core(TM) i7-12700</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="964" y="862" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

@@ -13,8 +13,8 @@ table prints, per solution and D, the physical rows of the modes table at the la
 box of that D and M when there is one, and exits 1 for a D whose physical rates differ by more than their constraint
 allows between the largest two M.
 
-plot writes the CSV of the picture, one row per growing rate (solution, D, M, rate, basis) from the modes table, and says
-where plot_growing_ways_low.py reads it.
+plot writes the CSV of the picture, one row per growing rate at the largest M of its solution and D (solution, D, M, rate in
+RT's t, lambda per our tau, basis) from the modes table, which plot_growing_ways_low.py draws.
 """
 import csv
 import os
@@ -90,20 +90,23 @@ def table(modes, boxes):
     return 1 if bad else 0
 
 
+def growing(modes):
+    """the growing rates at the largest M of each solution and D: (solution, D, M, rate, lambda, basis), sorted"""
+    rows = [r for r in csv.DictReader(open(modes)) if r["kind"] == "physical" and float(r["rate"]) > 0]
+    top = {}
+    for r in rows:
+        k = (r["solution"], float(r["D"]))
+        top[k] = max(top.get(k, 0), int(r["M"]))
+    return sorted((r["solution"], float(r["D"]), int(r["M"]), float(r["rate"]), float(r["lambda"]), r["basis"])
+                  for r in rows if int(r["M"]) == top[(r["solution"], float(r["D"]))])
+
+
 def write_plot_csv(modes, out):
-    rows = []
-    for r in csv.DictReader(open(modes)):
-        if r["kind"] == "physical" and float(r["rate"]) > 0:
-            rows.append((r["solution"], float(r["D"]), int(r["M"]), float(r["rate"]), float(r["rate_im"]), r["basis"]))
-    best = {}
-    for sol, D, M, a, b, basis in rows:
-        best.setdefault((sol, D), set()).add(M)
     with open(out, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["solution", "D", "M", "rate", "rate_im", "basis"])
-        for sol, D, M, a, b, basis in sorted(rows):
-            if M == max(best[(sol, D)]):
-                w.writerow([sol, repr(D), M, repr(a), repr(b), basis])
+        w.writerow(["solution", "D", "M", "rate", "lambda", "basis"])
+        for sol, D, M, a, la, basis in growing(modes):
+            w.writerow([sol, repr(D), M, repr(a), repr(la), basis])
     print(f"wrote {out}")
     return 0
 
