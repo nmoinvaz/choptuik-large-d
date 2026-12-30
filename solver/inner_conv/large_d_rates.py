@@ -334,7 +334,7 @@ class Block:
         lam = [mpc(mpf(r["re"]), mpf(r["im"])) for r in rows if r["rate"] == pair]; N = len(lam)
         if mutate == "drop": lam[2] = mpc(0)
         series = [lam, [x.conjugate() for x in lam]] + [[mpc(mpf(r["re"])) for r in rows if r["rate"] == nm][:N] for nm in reals]
-        s.names = [pair, pair + "*"] + list(reals); s.N = min(len(x) for x in series); s.single = mutate == "single"
+        s.names = [pair, pair + "*"] + list(reals); s.N = min(len(x) for x in series); s.cache = {}; s.single = mutate == "single"
         s.E = [Rate(c, s.A, mutate) for c in esym(series)]; s.L = Rate(lam, s.A, None) if s.single else None
 
     def sets(s, D):
@@ -350,7 +350,8 @@ class Block:
 
     def sq(s, D, m=2):
         """minus a quarter of the squared difference of the pair's two roots, the two with the largest real parts: the squared swing, and minus the square of half the gap once they are real"""
-        r = s.sets(D)[m]; return -((r[-1] - r[-2]) ** 2 / 4).real
+        if D not in s.cache: s.cache[D] = s.sets(D)
+        r = s.cache[D][m]; return -((r[-1] - r[-2]) ** 2 / 4).real
 
     def meeting(s, lo=2.5, hi=120, m=2):
         """the largest D below hi where sq changes sign, by a scan down in steps of 1/4 and bisection"""
@@ -365,11 +366,56 @@ class Block:
         return None
 
 
+def reference(sol):
+    """the meeting D of a solution: solved (dot_slope_meet.csv) for 2 to 5, read from the drawn curves (dots_move.py meet) above"""
+    import csv, subprocess
+    for r in csv.DictReader(open(os.path.join(HERE, "..", "newmath", "dot_slope_meet.csv"))):
+        if int(r["solution"]) == sol: return float(r["D_meet_solved"]), "solved"
+    out = subprocess.run([sys.executable, os.path.join(HERE, "..", "newmath", "dots_move.py"), "meet"], capture_output=True, text=True).stdout
+    for l in out.splitlines():
+        if l.startswith(f"solution {sol}: D "): return float(l.split()[3].rstrip(",")), "curve"
+    return None, "none"
+
+
+def meet(rows, sol, pair, reals):
+    """the meeting D from the five fractions of a block against the reference, and the squared swing at the stored rows"""
+    import csv
+    rows = [r for r in rows if int(r["solution"]) == sol]; ref, how = reference(sol)
+    b = Block(rows, pair, reals, MUT or None); lo, hi = (ref * 0.7, ref * 1.5) if ref else (3, 120)
+    found = [b.meeting(lo, hi, m) for m in range(5)]; ok = all(x is not None for x in found); out = []
+    if ok:
+        v = sorted(float(x) for x in found); med = v[2]; spread = v[-1] - v[0]; miss = med - ref if ref else None
+        say(f"solution {sol}: meeting D {med:.4f} (five fractions {v[0]:.4f} to {v[-1]:.4f}), {how} {ref}, miss {miss:+.4f}")
+        out = [sol, pair + "+" + "+".join(reals), len(b.names), f"{med:.4f}", f"{spread:.4f}", ref, how, f"{miss:+.4f}"]
+    else: say(f"solution {sol}: no sign change of the squared swing between D {lo:.1f} and {hi:.1f} in some fraction")
+    stored = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "..", "newmath", "chain_finite_pairs.csv"))):
+        if int(r["solution"]) == sol and r["kind"] in ("pair", "real"): stored.setdefault(float(r["D"]), float(r["sq"]))
+    worst = 0
+    for D, q in sorted(stored.items(), reverse=True):
+        d = float(b.sq(mpf(D), 2)) - q; worst = max(worst, abs(d)); say(f"  stored D {D}: sq {q:+.9f}, derived {q + d:+.9f}, miss {d:+.1e}")
+    return out, ok and abs(miss) <= float(KW.get("tol", 0.03)), worst
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else ""
     if cmd == "run": run(ARGS[1], ARGS[2])
     elif cmd == "check": sys.exit(check(ARGS[1]))
     elif cmd == "table": table()
+    elif cmd == "meet":
+        import csv; resum(); rows = list(csv.DictReader(open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv")))))
+        out = []; fail = False
+        for sol in (int(x) for x in ARGS[1].split(",")):
+            o, ok, worst = meet(rows, sol, ARGS[2], ARGS[3].split(",") if len(ARGS) > 3 else [])
+            if o: out.append(o + [f"{worst:.1e}"])
+            if not ok: fail = True; say(f"FAIL: solution {sol} meeting not within {KW.get('tol', 0.03)} of the reference")
+        if "write" in FLAG and out:
+            path = os.path.join(DATA, KW.get("meetcsv", "large_d_rates_meet.csv")); new = not os.path.exists(path)
+            with open(path, "a", newline="") as h:
+                w = csv.writer(h, lineterminator="\n")
+                if new: w.writerow(["solution", "block", "rates", "meeting_D", "fraction_range", "reference_D", "reference_kind", "miss", "worst_sq_miss_at_stored_rows"])
+                w.writerows(out)
+        sys.exit(1 if fail else 0)
     elif cmd in ("value", "point", "test"):
         import csv; resum(); rows = list(csv.DictReader(open(os.path.join(DATA, KW.get("csv", "large_d_rates.csv"))))); name = ARGS[1]; sing = [r["sing"] for r in rows if r["rate"] == name][0]
         if cmd == "point": point(rows, name, int(ARGS[2]) if len(ARGS) > 2 else 999)
