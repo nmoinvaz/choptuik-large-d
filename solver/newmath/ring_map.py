@@ -13,7 +13,7 @@
     ring_map.py rates RINGS.csv ... --waves=CSV,... --csv=CSV   solved wave rates against (D-2)/2 - (L Im(angle) + |Im w|/2)/T,
                                                                L = l + (D-3)/2, 2 cos w = trace, T = Delta/2, and the
                                                                turning speeds (L Re(angle) + Re(w)/2)/T.  In solver/newmath:
-                                                               rates ring_map_complex.csv --csv=ring_map_rates.csv --waves=
+                                                               rates ring_map_complex.csv ring_map_beyond.csv --csv=ring_map_rates.csv --waves=
                                                                ring_waves_rates.csv,wave_lobes_rates.csv,wave_lobes_above.csv,
                                                                wave_second_rates.csv,ring_waves_cause_rates.csv
     ring_map.py complex --raw=CLONE --rt=DIR --out=DIR   ring_map_complex.csv and ring_map_merge.csv: the ring at complex x
