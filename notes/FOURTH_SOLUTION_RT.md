@@ -21,9 +21,9 @@ state's own time label: Reiterer and Trubowitz's null coordinates do not depend 
 | 5 | 5.1×10⁻⁶ | 2.2×10⁻⁶ |
 
 The map was first checked on solution 3 at D 10. RT's formula on the mapped state differs from the log-grid state's
-period by 1.3×10⁻¹¹, and the shooting solver ends SOLVED from it at Δ = 3.911370253241 on 48 points. The converter's four
-mutations each end with a FAIL line and exit 1: the light cone moved, λ scaled by 1 + 10⁻⁵, n in place of n − 1 in the
-constraint, and a derivative dropped from the light rays. Unmutated it exits 0.
+period by 1.3×10⁻¹¹, and the shooting solver ends SOLVED from it at Δ = 3.911370253241 on 48 points.
+The converter's four mutations each end with a FAIL line and exit 1: the light cone moved, λ scaled by 1 + 10⁻⁵,
+n in place of n − 1 in the constraint, and a derivative dropped from the light rays. Unmutated it exits 0.
 
 ## 2. Against the log-grid periods
 
