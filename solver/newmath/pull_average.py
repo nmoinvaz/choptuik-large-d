@@ -17,7 +17,7 @@ Inputs that come from the solved state: omega, omega1 (the background's), the st
     pull_average.py check STATE [--J= --M=]                the H = all row against pull_strength_terms.csv at the same block (bar 2e-5 relative in Im a1), and H = 2 L (every harmonic kept) against H = all
                                                            (bar 1e-9, same start shift); exit 1 when one fails (--mutate=x1 must fail the first)
     pull_average.py collect CSV...                         pull_average_harmonics.csv from the CSVs of `harmonics` (--csv)
-    pull_average.py closed [--mutate=dot2]                 pull_average_closed.csv: Im L of the first tone with growth >= 1.9 above the front tone of the closed curve alone
+    pull_average.py closed [--mutate=dot2]                 writes pull_average_closed.csv (not with --mutate): Im L of the first tone with growth >= 1.9 above the front tone of the closed curve alone
                                                            (mode_tones_lead_K.csv) against the solved Im L0 (pull_strength.csv) and the tone averaged from the solved state
                                                            (mode_tones_table.csv); --mutate=dot2 takes the second tone, which must change every Im L by about 1
 
@@ -313,8 +313,8 @@ def closed():
             row["state_averaged_growth"] = avg[k]["growth_averaged"]
         rows.append(row)
         say(f"k {k}: closed curve growth {float(t['growth']):.4f} Im L {float(t['im_L']):.4f}; solved Im L0 {row['solved_ImL'] or '-'}; averaged from the solved state {row['state_averaged_ImL'] or '-'}")
-    if OPT.get("csv"):
-        with open(OPT["csv"], "w", newline="") as h:
+    if MUT == "":
+        with open(os.path.join(HERE, "pull_average_closed.csv"), "w", newline="") as h:
             w = csv.DictWriter(h, list(rows[0]), lineterminator="\n")
             w.writeheader()
             w.writerows(rows)
