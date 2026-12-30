@@ -2,7 +2,7 @@
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The tables and most numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
 What it does not see: a coefficient in a formula, words, an exchange of two macros. The formulas of App. A are computed again below.
-Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro of values.tex changed on disk and put back), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), cite (an unused reference)"""
+Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), cite (an unused reference)"""
 import csv
 import math
 import re
@@ -35,9 +35,8 @@ def has(label, *texts, ok=True):
 
 run = lambda *a: subprocess.run([sys.executable, "-B", *a], capture_output=True, text=True, cwd=HERE)
 val = (HERE / "values.tex").read_text(encoding="utf-8")
-if mut == "values": (HERE / "values.tex").write_text(val.replace("{0.27}", "{0.17}"), encoding="utf-8")
-try: current = run("make_values.py", "--check").returncode == 0
-finally: (HERE / "values.tex").write_text(val, encoding="utf-8")
+given = val if mut != "values" else val.replace("{0.27}", "{0.17}")  # make_values.py compares standard input when it is told to
+current = subprocess.run([sys.executable, "-B", "make_values.py", "--check", "-"], input=given, capture_output=True, text=True, cwd=HERE).returncode == 0
 say(current, "values.tex is what make_values.py writes")
 say(run("plot_figures.py", "--check").returncode == 0, "the figures are what plot_figures.py draws")
 used = set(re.findall(r"\\([A-Z][A-Za-z]+|tab[a-z]+)\b", src.split("\\input{values.tex}")[1])); made = set(re.findall(r"\\newcommand\{\\(\w+)\}", val)); say(not made - used, f"every macro of values.tex is used {sorted(made - used) or ''}")
@@ -81,9 +80,9 @@ say(all(any(int(r["solution"]) == k and abs(float(r["rate_re"]) - 2) < 1e-6 and 
 import limit_next as LN  # noqa: E402
 turn = [(LN.LEFT[k + 1] - LN.LEFT[k]).imag / (2 * math.pi) for k in range(1, 50)]; has(f"turns from solution to solution {min(turn):.3f} to {max(turn):.3f}", "$0.96$ to $1.00$ turns", ok=0.955 <= min(turn) and max(turn) < 1.005); o = note("OTHER_ZEROS.md"); has("search off the list", "$14\\%$ of its area", ok="None is confirmed" in o and "The rest, 14.3%, is not resolved" in o)
 F_ = {r["id"]: " ".join(r["finding"].split()) for r in rows("findings.csv")}
-has("even steps", "at $D=10$ the step is $0.685$, the same to $1.4\\%$", "is $15\\%$ below", ok="go in even steps to 1.4%: 3.629 at D 4, 1.848 at 6, 0.685 at 10" in F_["F1243"] and "-15% at 4" in F_["F1243"])
-has("one formula", "with 45 fitted coefficients and six shape constants", "solutions 6, 8 and 11", ok="0.0090% (worst miss) with 45 fitted coefficients and six shape constants" in note("PERIOD_EVERY.md")); has("literature", "In 782 works", ok=F_["F1114"].startswith("Of 782 works citing 26 papers") and "none reports a second echoing solution" in F_["F1114"])
-has("averaged echo", "$0.07$ to $0.15$", ok="to 0.07 to 0.15" in F_["F1265"]); has("meetings", "$39.0$ for 5", "between $0.116$ and $0.138$", ok="39.0" in F_["F1283"] and "that is 0.116 to 0.138" in F_["F1283"]); has("known rates", "to $2\\times10^{-3}$, since smaller")
+has("even steps", "for $D$ from 4 to 20", "is $15\\%$ below", ok="go in even steps to 1.4%: 3.629 at D 4, 1.848 at 6, 0.685 at 10" in F_["F1243"] and "-15% at 4" in F_["F1243"])
+has("one formula", "with 45 fitted coefficients and six shape constants", "solutions 6, 8 and 11", ok="0.0090% (worst miss) with 45 fitted coefficients and six shape constants" in note("PERIOD_EVERY.md")); has("literature", "A search of 782 works", ok=F_["F1114"].startswith("Of 782 works citing 26 papers") and "none reports a second echoing solution" in F_["F1114"])
+has("averaged echo", "$0.07$ to $0.15$", "$0.4\\%$ to $3.3\\%$", "$5\\%$ to $14\\%$ too large", ok="to 0.07 to 0.15" in F_["F1265"] and "to 0.4% at solution 20 and 2.6 to 3.3%" in F_["F1266"] and "5 to 14% too large" in F_["F1266"]); has("the count at D = 58", "at $D=58$", ok="there are 5" in F_["F1217"]); has("meetings", "$39.0$ for 5", "between $0.116$ and $0.138$", ok="39.0" in F_["F1283"] and "that is 0.116 to 0.138" in F_["F1283"]); has("known rates", "to $2\\times10^{-3}$, since smaller")
 has("collapses at D = 12", "at $D=12$ support", "within $0.6\\%$", ok="met within 0.6 %" in F_["F1157"] and "five periods within 0.1%" in F_["F1174"]); has("other disturbances", "$D=10\\,000$", "below $D=3.973$", "solutions 6 and up", ok="below D 3.973" in F_["F1310"] and "+0.2067" in F_["F1205"] and "Tensor-type gravitational waves grow from solution 6 on" in note("MODES_6_7.md"))
 has("inner horizon", "longer than $2.5$", "at $D$ from $3.075$ to 150", ok="for 3.075 ≤ D ≤ 150" in note("CAUCHY_HORIZON.md")); has("no climbing solutions", "None branches off solutions 1 to 10", ok="solutions 1 to 7" in F_["F1202"] and "solutions 8, 9 or 10" in F_["F1227"])
 l = note("LADDER_LAW.md"); has("counts of the list", "with harmonics to 13", "between 1 and 9 in", "every fifth from 55 to 100, 110 and", ok="none is missing between 1 and 9" in l)
@@ -91,7 +90,7 @@ T = sorted(int(r["solution"]) for r in rows("solver/inner_conv/data/ladder_law_s
 has("the second program", "solutions 1 to 11 again"); has("light", "At $D=3.05$ some", ok="So at D = 3.05 solution k has k pairs" in note("RING_MAP.md") and "solutions 2 and 3 each have one more pair" in note("RING_MAP.md"))
 has("published period", "\\Delta=3.445452402(3)")
 # in the text for another reason than a result
-FREE = {"$D-2=1000$": "the end of Fig. 1", "one part in $10^8$": "the bar of the comparison, counted by make_values.py", "$\\OffTen$ at $D=10$": "tabderived has the row", "solutions 1 to 50 at $D\\ge4$": "PERIOD_EVERY.md, checked above", "at $D=4.13$": "rt_modes.csv, D 4.13125, checked by make_values.py", "horizon against the echo period, for solutions 1 to 11": "cauchy_horizon.csv", "continued solutions 1 to 11": "cauchy_horizon.csv", "for 8 to 10 and by one for 11": "MODES_6_7.md", "$1\\%$": "the limit of the spread, large_d_period.py", "near number 50": "StepMid is the step from 45 to 50", "$k=1,2,3$": "RING_MAP.md, checked above", "solutions 1 to 11 at $D=\\infty$": "the count checked above"}
+FREE = {"At $D=10$ the steps": "computed by make_values.py", "$D-2=1000$": "the end of Fig. 1", "one part in $10^8$": "the bar of the comparison, counted by make_values.py", "$\\OffTen$ at $D=10$": "tabderived has the row", "solutions 1 to 50 at $D\\ge4$": "PERIOD_EVERY.md, checked above", "at $D=4.13$": "rt_modes.csv, D 4.13125, checked by make_values.py", "horizon against the echo period, for solutions 1 to 11": "cauchy_horizon.csv", "continued solutions 1 to 11": "cauchy_horizon.csv", "for 8 to 10 and by one for 11": "MODES_6_7.md", "$1\\%$": "the limit of the spread, large_d_period.py", "near number 50": "StepMid is the step from 45 to 50", "$k=1,2,3$": "RING_MAP.md, checked above", "solutions 1 to 11 at $D=\\infty$": "the count checked above"}
 for t in FREE: say(t in tex, f"in the text: {t}"); left = left.replace(t, " @ ")
 left = re.sub(r"\\(cite|ref|eqref|label|file|includegraphics|begin|end|input)(\[[^]]*\])?\{[^}]*\}", " ", left); left = re.sub(r"\d+\\columnwidth|\\\\\[[^]]*\]", " ", left)
 num = [x for x in re.findall(r"(?<![A-Za-z_\\{])\d[\d.,]*\d|\d\.\d+", left)]; say(not num, f"every number of two digits or more is covered {num or ''}")
