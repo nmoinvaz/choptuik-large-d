@@ -29,7 +29,7 @@
 \DeclareUrlCommand{\filename}{\urlstyle{tt}\def\UrlBreaks{\do\/\do\_}\def\UrlBigBreaks{}}
 \DeclareRobustCommand{\file}{\filename}
 \raggedbottom
-\renewcommand{\bibfont}{\footnotesize\raggedright\interlinepenalty=10000 }
+\renewcommand{\bibfont}{\small\raggedright\interlinepenalty=10000 }
 
 \makeatletter
 \renewcommand{\figurename}{Fig.}
@@ -50,10 +50,7 @@ At the threshold of black-hole formation a massless scalar field approaches a di
 smaller scales. We prove, with computer assistance, that such a solution exists in every spacetime dimension
 $D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinitely many dimensions, at a
 solution with echoing period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the
-shift of time, exactly one growing spherical mode that is smooth across the past light cone, and the critical
-exponent tends to one half. A second discretely self-similar solution exists in every dimension $D\ge\Dsec$. No condition is
-imposed on the period: it is fixed by the convergence of the power series at the center. We do not treat
-non-spherical modes, the region far outside the light cone, or the approach of generic data to the solution.
+shift of time, exactly one growing spherical mode that is smooth across the past light cone. Its rate tends to $2$, which corresponds to a critical exponent of one half. A second discretely self-similar solution exists in every dimension $D\ge\Dsec$. No condition is imposed on the period: in a neighborhood of the solution only one value lets the power series at the center converge. We do not treat nonspherical modes, the region far outside the light cone, or the approach of generic data to the solution.
 \end{abstract}
 
 \maketitle
@@ -61,15 +58,13 @@ non-spherical modes, the region far outside the light cone, or the approach of g
 \section{Introduction}
 \label{sec:intro}
 
-Consider a one-parameter family of initial data for a spherically symmetric massless scalar field, with the parameter tuned to the threshold of black-hole formation. Choptuik found that the evolution then approaches one critical solution, independent of the family~\cite{Choptuik1993}. That solution is discretely self-similar (DSS): after the logarithmic time $\Delta$ it repeats itself, smaller by the factor
-$e^{-\Delta}$. The number $\Delta$ is its \emph{echoing period}. In four dimensions $\Delta\approx3.445$. The size of the black
-holes just above threshold scales with an exponent $\gamma=1/\lambda$, where $\lambda$ is the rate of the only growing
+Choptuik evolved one-parameter families of initial data for a spherically symmetric massless scalar field and tuned the parameter to the threshold of black-hole formation. There the evolution approaches one critical solution, the same for every family~\cite{Choptuik1993}. It is discretely self-similar (DSS): after the logarithmic time $\Delta$ it repeats itself, smaller by the factor
+$e^{-\Delta}$. The number $\Delta$ is its \emph{echoing period}. In four dimensions $\Delta\approx3.445$. The size of the black holes just above the threshold scales with an exponent $\gamma=1/\lambda$, where $\lambda$ is the rate of the only growing
 mode of the solution~\cite{KoikeHaraAdachi1995}.
 
 Gundlach computed the solution directly, as an eigenvalue problem for $\Delta$~\cite{Gundlach1995,Gundlach1997}. Reiterer
 and Trubowitz proved that it exists in $D=4$, with computer assistance~\cite{ReitererTrubowitz2019}. They enclose half
-the period to about 80 digits and do not study perturbations. In high dimension General Relativity
-simplifies~\cite{EmparanSuzukiTanabe2013,EmparanHerzog2020}. Ecker, Ecker and Grumiller expanded the DSS solution in
+the period to about 80 digits and do not study perturbations. In high dimension general relativity simplifies~\cite{EmparanSuzukiTanabe2013,EmparanHerzog2020}. Ecker, Ecker and Grumiller expanded the DSS solution in
 $1/D$~\cite{EckerEckerGrumiller2026} and found numerically, up to $D=200$, the fit
 $\Delta\approx1.6439+10.37/D$~\cite{EckerEckerGrumiller2026b}.
 
@@ -79,13 +74,15 @@ rigorous error bounds.
 \begin{theorem}[certified]
 \label{th:main}
 In every dimension $D\ge\Dlow$ the Einstein equations with a massless scalar field have a discretely self-similar,
-spherically symmetric solution that is regular at the center and real analytic across the past light cone of its singularity. Its period satisfies
+spherically symmetric solution that is regular at the center and real analytic across the past light cone of its singularity. For $D\ge2002$ its period satisfies
 \begin{equation}
- |\Delta(D)-\Dinf|\le\frac{10.3753}{D-2}+5.32\times10^{-13}\quad(D\ge2002),
+ |\Delta(D)-\Dinf|\le\frac{10.3753}{D-2}+5.32\times10^{-13},
 \label{eq:rate}
 \end{equation}
 with $\Dinf=1.643893745125357514\pm8.7\times10^{-19}$.
 \end{theorem}
+
+We call it the critical solution because the numerical solutions continue it without a gap to Choptuik's solution at $D=4$~\cite{physics}. That collapse approaches it is not proved.
 
 Section~\ref{sec:results} gives the full statements, including the enclosure of $\Delta$ at every $D\ge\Dlow$. It counts
 the growing modes for $D\ge772$: besides the shift of time there is one, and its rate tends to $2$, so $\gamma$ tends to
@@ -97,22 +94,20 @@ what fixes the period. The proofs are in the Appendices.
 \includegraphics[width=\columnwidth]{branches.pdf}
 \caption{Echoing period of the first two solutions against $1/(D-2)$. In the shaded range, $D\ge\Dlow$, the first solution is
 proved to exist and its period is enclosed to at most $5\times10^{-11}$. The dots at $1/(D-2)=0$ are the two certified
-limits. The lines join computed solutions, 2375 for the first and 38 for the second. The two periods cross near
+limits. The lines join 2179 computed solutions and 196 values interpolated between them for the first, and 38 computed solutions for the second. The two periods cross near
 $D=44$.}
 \label{fig:branches}
 \end{figure}
 
-We compared these statements with the closest works we found. Reiterer and Trubowitz~\cite{ReitererTrubowitz2019} treat
-$D=4$. In the same dimension Cicortas and Kehle~\cite{CicortasKehle2026} construct DSS solutions outside the past
+We compared these statements with the closest works we found. Reiterer and Trubowitz~\cite{ReitererTrubowitz2019} prove that the solution exists at $D=4$. Two preprints prove that it has exactly one growing spherical mode there~\cite{Hernanz2026,Goncalves2026}, and a third proves that the solution exists at $D=5$~\cite{Goncalves2026b}. At $D=4$ Cicortas and Kehle~\cite{CicortasKehle2026} construct DSS solutions outside the past
 light cone, smooth on it, with a small ratio of mass to radius. They leave the inside open. For nonlinear wave equations
 there are proofs in ranges of dimensions. Glogi\'c, Hilditch and Wallauch~\cite{GlogicHilditchWallauch2025} have DSS
 solutions of a wave-map-type equation in closed form in every dimension, and count their unstable directions. Cadiot,
-Ionescu and Palasek~\cite{CadiotIonescuPalasek2026} prove that echoing profiles exist for three pairs of dimension and
+Ionescu and Palasek~\cite{CadiotIonescuPalasek2026} prove that DSS profiles exist for three pairs of dimension and
 power, with a contraction in Fourier--Chebyshev coefficients, and deduce blow-up in every higher dimension. The works on
 collapse at large $D$ are formal or numerical, among them Clark and Pimentel's on continuously self-similar scalar and
 fluid collapse~\cite{ClarkPimentel2025,ClarkPimentel2026}. In none of these works did we find, for the Einstein--scalar
-equations, an existence proof for a range of dimensions or for the limit, a proved count of modes of a DSS
-solution, or a second DSS solution.
+equations, an existence proof for a range of dimensions or for the limit, a proved count of modes at any $D$ other than four, or a second DSS solution.
 
 \section{Results}
 \label{sec:results}
@@ -123,7 +118,11 @@ Put $n=D-2$ and $e=1/n$. Let $t<0$ be the proper time at the center, $r$ the are
 \begin{equation}
  u=\frac{r^2}{n\,t^2},\qquad \theta=-\omega\ln(-t),\qquad \omega=\frac{2\pi}{\Delta}.
 \end{equation}
-Let $G_{ab}=2n\bigl(\partial_a\phi\,\partial_b\phi-\tfrac12g_{ab}(\partial\phi)^2\bigr)$, $\Box\phi=0$ and
+The field equations are
+\begin{equation}
+ G_{ab}=2n\bigl(\partial_a\phi\,\partial_b\phi-\tfrac12g_{ab}(\partial\phi)^2\bigr),\qquad \Box\phi=0,
+\end{equation}
+and we write the metric as
 \begin{equation}
  ds^2=-c^2b\,dt^2+b\,dr^2+r^2d\Omega_n^2,\qquad b=1+\frac{uE}{n-1}.
 \label{eq:metric}
@@ -133,7 +132,7 @@ Discrete self-similarity is the statement that $c$, $E$ and the two scaled deriv
  Y=2\sqrt n\,|t|\,\frac{\partial_t\phi}{c},\qquad Z=\frac{2n\,|t|}{\sqrt u}\,\partial_r\phi
 \label{eq:dict}
 \end{equation}
-depend on $u$ and $2\pi$-periodically on $\theta$ only. We ask that $\phi$ changes sign after half a period, as
+depend on $u$ and $2\pi$-periodically on $\theta$ only. We require that $\phi$ changes sign after half a period, as
 in Choptuik's solution. Then $Y$ and $Z$ have odd harmonics in $\theta$, and $E$ and $c$ even ones. With $T=u\partial_u$ and
 $e_1=1/(n-1)$ the field equations are
 \begin{align}
@@ -148,8 +147,7 @@ real $n>1$. They also have a limit $e=0$, where
  E=\tfrac12Y^2,\qquad c=\exp\Bigl(\tfrac14\int_0^uY^2\,du\Bigr).
 \label{eq:limit}
 \end{equation}
-By \emph{the solution at $D=\infty$} we mean a solution of Eqs.~\eqref{eq:Y}--\eqref{eq:c} at $e=0$. It is not itself a
-spacetime of finite dimension. It is a curve in motion. Take the plane with the metric $dX^2-dT^2$, and let a spacelike
+By \emph{the solution at $D=\infty$} we mean a solution of Eqs.~\eqref{eq:Y}--\eqref{eq:c} at $e=0$. It is not a spacetime of finite dimension, but it describes the motion of a curve. Take the plane with the metric $dX^2-dT^2$, and let a spacelike
 curve in it move along its normal with a speed equal to its curvature. At $D=\infty$ Eqs.~\eqref{eq:Y}--\eqref{eq:c}
 (checked symbolically, \file{solver/newmath/curve_flow_check.py}) describe this motion: $\sqrt{2n}\,\phi$ is the rapidity (hyperbolic angle) of the tangent, proper time at fixed $r$ is the
 arc length, and $r^2/(2n)$ is the time of the motion. The DSS solution is a curve that repeats itself, up to a
@@ -169,7 +167,7 @@ $|u|\le\rho$. The origin of $\theta$ is fixed by $Y_{0,1}+Y_{0,-1}=0$.
 \begin{theorem}[certified]
 \label{th:branch}
 For every real $D\ge\Dlow$, and for $D=\infty$, Eqs.~\eqref{eq:Y}--\eqref{eq:c} have exactly one solution $(Y,\omega)$ in
-an explicit ball of the norm \eqref{eq:norm}, with the radius given in Table~\ref{tab:boxes}. It is real. These solutions
+an explicit ball of the norm of Eq.~\eqref{eq:norm}, with the radius given in Table~\ref{tab:boxes}. It is real. These solutions
 form one curve, continuous in $1/(D-2)$ down to and including $0$. At its end
 \begin{equation}
  \Dinf=1.643893745125357514\pm8.7\times10^{-19}.
@@ -195,7 +193,7 @@ $\Dlow$ to $200$ & $0.9626$ & $6.03\times10^{-13}$ & $1.702296195606(1)$\\
 \end{ruledtabular}
 \end{table}
 
-The digit in parentheses bounds the error in the last place rigorously. It is not a standard deviation. A computation at
+The digit in parentheses is a rigorous bound of the error in the last place, not a standard deviation. A computation at
 a single $D$ gives more digits. Table~\ref{tab:single} lists four finite $D$ and the limit, each closed by two programs.
 
 \begin{table}
@@ -218,8 +216,7 @@ $\infty$ & $1.643893745125357514$ & $8.7\times10^{-19}$\\
 
 \begin{theorem}[certified]
 \label{th:spacetime}
-Let $D\ge\Dlow$ be an integer. The solution of Theorem~\ref{th:branch} gives, through Eqs.~\eqref{eq:metric} and
-\eqref{eq:dict}, a solution $(g,\phi)$ of the Einstein equations with a massless scalar field on
+Let $D\ge\Dlow$ be an integer. The solution of Theorem~\ref{th:branch} gives, through Eqs.~\eqref{eq:metric} and~\eqref{eq:dict}, a solution $(g,\phi)$ of the Einstein equations with a massless scalar field on
 $\Omega=\{t<0,\ 0\le r\le|t|\sqrt{n\rho}\}$ with these properties.
 \begin{enumerate}
 \item It is discretely self-similar with period $\Delta$: replacing $(t,r)$ by $e^{-\Delta}(t,r)$ multiplies $g$ by
@@ -231,8 +228,7 @@ $t=r=0$. It satisfies $1\le x_h\le1.5376$.
 \end{enumerate}
 \end{theorem}
 
-Item 3 says that the solution contains the past light cone of its singularity and passes through it smoothly. The
-equations in the usual coordinates are singular on that cone. No condition is imposed there.
+Item 3 says that the solution contains the past light cone of its singularity and passes through it smoothly. The equations in the usual coordinates are singular on that cone, but no condition is imposed there.
 
 Theorem~\ref{th:main} collects Theorems~\ref{th:branch} and~\ref{th:spacetime}. In Eq.~\eqref{eq:rate} the first term
 bounds the change of the period of the center, whose derivative with respect to $1/(D-2)$ is at most $10.3753$ on the
@@ -269,7 +265,7 @@ The first two only move the solution. So one growing mode is left, as a critical
 $\gamma=1/\lambda\to\frac12$. Rozali and Way found this value for oscillating scalar stars at large $D$, noted that numerical
 work at finite $D$ tends to it, and left open whether the two are the same~\cite{RozaliWay2018}.
 
-The value $2$ has a simple reason. At $D=\infty$ put $s=ut^2=r^2/n$, $y=Y/|t|$ and $z=Z/t^2$. Then
+The value $2$ follows from a symmetry. At $D=\infty$ put $s=ut^2=r^2/n$, $y=Y/|t|$ and $z=Z/t^2$. Then
 Eqs.~\eqref{eq:Y}--\eqref{eq:c} become
 \begin{equation}
  y_t=c\,z,\qquad z_t=2(cy)_s,\qquad c_s=\tfrac14\,c\,y^2.
@@ -285,7 +281,7 @@ shift $s\to s+\epsilon$ changes $u$ by $\epsilon/t^2=\epsilon\,(-t)^{-2}$, which
 \begin{theorem}[certified]
 \label{th:second}
 For every real $D\ge\Dsec$, and for $D=\infty$, Eqs.~\eqref{eq:Y}--\eqref{eq:c} have a second real solution, the only
-one in an explicit ball of radius $3.3\times10^{-15}$ in the norm \eqref{eq:norm} with $\rho=1/36$. These solutions form
+one in an explicit ball of radius $3.3\times10^{-15}$ in the norm of Eq.~\eqref{eq:norm} with $\rho=1/36$. These solutions form
 one curve, continuous in $1/(D-2)$ down to and including $0$. At its ends
 \begin{align}
  \Delta(\infty)&=1.496022781007737\pm5.3\times10^{-16},\\
@@ -295,20 +291,22 @@ one curve, continuous in $1/(D-2)$ down to and including $0$. At its ends
 
 \begin{corollary}[certified]
 \label{cor:second}
-In every dimension $D\ge\Dsec$ there are at least two echoing spacetimes with the properties 1 to 4 of
+In every dimension $D\ge\Dsec$ there are at least two DSS spacetimes with the properties 1 to 4 of
 Theorem~\ref{th:spacetime} and with different periods. For the second one the numbers in 3 and 4 are $1\le x_h\le1.7022$
 and $|Y_{0,1}|\ge3.668$.
 \end{corollary}
 
-The computed second solution reaches from $D=8000$ down to nearly $D=3$. At $D=\infty$ it has exactly three growing modes that are analytic at the center, besides the shifts $\lambda=0$ and $1$: $\lambda=2$ and,
-numerically, $\lambda=2.207\pm1.187\,\mathrm i$. The count is computer-assisted (\file{A_all_modes_cut.md} in
-Ref.~\cite{repo}). So it is not a threshold solution.
+\begin{proposition}[certified]
+\label{prop:three}
+At $D=\infty$ the second solution has, besides the shifts $\lambda=0$ and $1$, exactly three growing modes that are analytic at the center, counted with multiplicity.
+\end{proposition}
+
+One of them is $\lambda=2$, and numerically the other two are $\lambda=2.207\pm1.187\,\mathrm i$. The proof is in \file{A_all_modes_cut.md} of Ref.~\cite{repo}. A one-parameter family of data can therefore not be tuned to this solution. The computed second solution reaches from $D=8000$ down to nearly $D=3$~\cite{family}.
 
 \section{What selects the period}
 \label{sec:selects}
 
-The theorems impose no condition that names the period. This section says where the choice is hidden. The expansion in
-$1/n$ does not make it.
+No condition in the theorems contains the period explicitly. This section shows that the expansion in $1/n$ leaves it free and that convergence at the center restricts it.
 
 \begin{proposition}
 \label{prop:formal}
@@ -337,7 +335,7 @@ positive axis, that is, if and only if every Stokes multiplier vanishes.
 Conditions of this kind fix the width of a viscous finger and the speed of a growing
 crystal~\cite{Combescot1986,HongLanger1986,KruskalSegur1991,XieTanveer2003}. Clark and Pimentel find such a condition for
 self-similar fluids at large $D$~\cite{ClarkPimentel2026}. Here it is the same as convergence at the center, which is
-what the norm \eqref{eq:norm} encodes. For systems whose exponential rates are
+what the norm of Eq.~\eqref{eq:norm} encodes. For systems whose exponential rates are
 independent over the integers Costin proved that a Stokes constant vanishes exactly when the Borel transform is analytic at
 that rate~\cite{Costin1998}. Our rates coincide, so his theorem does not
 apply. The selected periods of the $M$-harmonic systems converge quickly.
@@ -376,20 +374,20 @@ multipliers have only one common zero in a box of data $(Y_0,\omega)$ around the
 $|Y_{0,1}|$ and $\omega\Dinf/2\pi$ is $10^{-9}$, $10^{-10}$, $9\times10^{-19}$ and $10^{-15}$, and less in the higher harmonics.
 We prove no rate of convergence in $M$.
 
-With all harmonics the two halves of this picture do not meet yet. Theorem~\ref{th:branch} shows that the known branch
-ends at a convergent series. We cannot exclude other echoing branches whose radius of convergence shrinks to zero as
+For the full system we have only a part of this. Theorem~\ref{th:branch} shows that the known branch
+ends at a convergent series. We cannot exclude other DSS branches whose radius of convergence shrinks to zero as
 $D\to\infty$, and we do not know how to define the Stokes multipliers of the full system.
 
-\section{Why the proofs work}
+\section{Outline of the proofs}
 \label{sec:why}
 
-\emph{Existence.} Dividing Eqs.~\eqref{eq:Y} and \eqref{eq:Z} by their left sides turns them into a fixed-point equation
+\emph{Existence.} Dividing Eqs.~\eqref{eq:Y} and~\eqref{eq:Z} by their left sides turns them into a fixed-point equation
 for $(Y,\omega)$. The divisors $2j+1+i\mu\omega$ grow with the power $j$ and with the harmonic $\mu$, so high powers and
 high harmonics contract by themselves. A finite block of low coefficients does not. There we multiply by an approximate
 inverse matrix. What is left is an inequality among a few norms, which a computer checks with interval arithmetic.
 
 \emph{All dimensions at once.} The equations are analytic in $e=1/n$, except for one operator whose poles accumulate at
-$e=0$. It is treated apart. The center of the ball and the approximate inverse are polynomials in $e$. The inequality is checked at 25
+$e=0$. That operator is treated separately. The center of the ball and the approximate inverse are polynomials in $e$. The inequality is checked at 25
 to 61 values of $e$, and a bound for analytic functions extends it to the whole range. The method stops because the first
 equation contains the factor $e(2T+1)$, which grows with the power. High powers contract only if
 $e\norm c^2/\rho<1$, about $n>60$.
@@ -409,13 +407,11 @@ known from the stability of viscous shocks~\cite{BarkerZumbrun2016}.
 
 The theorems leave the following open.
 \begin{itemize}
-\item For $3<D<\Dlow$ there is a proof only at $D=4$~\cite{ReitererTrubowitz2019} and, by one program, at $D=150$
-and, in a weighted mean-square norm, at $D=100$ (\file{proof/A_far_weighted_block.md}). The computed solution continues there without a gap~\cite{companion}.
+\item For $3<D<\Dlow$ there are proofs at $D=4$~\cite{ReitererTrubowitz2019} and $D=5$~\cite{Goncalves2026b} and, by one program, at $D=150$ and, in a weighted mean-square norm, at $D=100$ (\file{proof/A_far_weighted_block.md}). The computed solution continues there without a gap~\cite{physics}.
 \item The mode count has no certificate for $D<772$. For $D\ge772$ it covers every spherical mode that is smooth across
 the past light cone, and at $D=\infty$ every one that is analytic at the center. Modes at $D=\infty$ that are smooth but
-not analytic, and non-spherical modes, are not covered.
-\item The solution is constructed up to $r=|t|\sqrt{n\rho}$. We do not prove what happens beyond, so we do not claim that
-the singularity is visible from far away. Smooth echoing exteriors are known in $D=4$ when the ratio of mass to radius is
+not analytic, and nonspherical modes, are not covered.
+\item The solution is constructed up to $r=|t|\sqrt{n\rho}$. We do not prove what happens beyond, so we do not claim that the singularity is globally naked. Smooth DSS exteriors are known in $D=4$ when the ratio of mass to radius is
 small~\cite{CicortasKehle2026}.
 \item That collapse at the threshold approaches this solution is a statement about the dynamics. It is not proved.
 \item For real $D$ that is not an integer the theorems speak of Eqs.~\eqref{eq:Y}--\eqref{eq:c} only.
@@ -427,17 +423,50 @@ small~\cite{CicortasKehle2026}.
 The code, the derivations, the proofs and this text were written by Claude, running as agents on the author's machines. The
 statements were then checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 
+\begin{table*}[t]
+\caption{The certified statements and the programs behind them, in the folder \file{solver/inner_conv} of
+Ref.~\cite{repo}. A second program was written separately, with other code for the bounds. The notes are in the folder
+\file{proof}. They give the commands and the stored output. The programs \file{paper_review_*} are in
+\file{solver/newmath}. There \file{paper_review_math_joins.py} compares the centers of all runs, and its header names their files in Ref.~\cite{rawdata}.}
+\label{tab:programs}
+\begin{ruledtabular}
+\begin{tabular}{llll}
+statement & program & second program & note\\
+\hline
+Theorem~\ref{th:branch}, $D=\infty$ & \file{nk_cert.py} & \file{nk_second.py}, to $\pm8.93\times10^{-15}$ &
+\file{A_all.md}, \file{A_all_second.md}\\
+Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk_box.py} & \file{nk_box_second.py}, $D\ge200$ &
+\file{A_all.md}, \file{A_all_box_second.md}\\
+Table~\ref{tab:single}, finite $D$ & \file{nk_box_second.py} & \file{nk_point.py} & \file{A_finite_D.md}\\
+Eq.~\eqref{eq:rate} & \file{box_rate.py} & \file{paper_review_math_rate.py} & \file{A_all.md}\\
+Theorem~\ref{th:spacetime}, equations & \file{spacetime_check.py} & \file{einstein_check.py} &
+\file{A_all_spacetime.md}\\
+Theorem~\ref{th:spacetime}, numbers & \file{cone_range.py} & \file{review_cone_range.py} & \file{A_finite_D.md}\\
+Theorem~\ref{th:modes} & \file{mode_cert.py}, \file{mode_box.py} & none & \file{A_all_modes.md}, \texttt{\ldots}\file{_box.md}\\
+Theorem~\ref{th:modes}, smooth modes & \file{mode_energy_check.py} & \file{mode_energy_review.py} &
+\file{A_all_modes_energy.md}\\
+Theorem~\ref{th:second}, $D=\infty$ & \file{nk_point.py} & \file{nk_second.py}, to $\pm4.7\times10^{-20}$ &
+\file{A_all_second.md}\\
+Theorem~\ref{th:second}, real $D\ge\Dsec$ & \file{nk_box.py} & none & \file{A_all_second_box.md}\\
+Corollary~\ref{cor:second}, numbers & \file{cone_range.py} & \file{review_cone_range.py} & \file{A_all_second_box.md}\\
+Proposition~\ref{prop:three} & \file{mode_cut_ball.py} & none & \file{A_all_modes_cut.md}\\
+Theorem~\ref{th:trunc}, $M\ge135$ & \file{trunc_bound2.py} & \file{trunc_review2_check.py} & \file{A_all_truncation2.md}\\
+Table~\ref{tab:trunc}, odd $M\le181$ & \file{nk_point.py} & \file{nk_cut_second.py}, $M\le25$ & \file{A_all_truncation.md}\\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
 \begin{itemize}
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
-\item \emph{One program only.} The mode count of Theorem~\ref{th:modes} rests on one program, and so do the harmonic
+\item \emph{One program only.} The mode counts of Theorem~\ref{th:modes} and Proposition~\ref{prop:three} rest on one program each, and so do the harmonic
 systems with $27\le M\le133$, Theorem~\ref{th:second} for finite $D$ and Theorem~\ref{th:branch} for $\Dlow\le D<200$. In the last the far columns and
 the step from the nodes to the range were derived a second time, with $C$, $Q$ and the node values that need $V$ taken from the program
 (Appendix~\ref{app:boxes}). For the count of modes, \file{mode_box_review.py} in ordinary double
 precision finds the same numbers at nine values of $e$ from $0$ to $13/10^4$.
-\item \emph{Mutations.} The programs are also run on input broken on purpose, such as a shifted center or a dropped error
+\item \emph{Controls.} The programs are also run on input with a deliberate error, such as a shifted center or a dropped error
 term, and must then fail.
-\item \emph{Comparison with direct solves.} A separate solver, which imposes regularity at the center and at the light
+\item \emph{Comparison with direct solutions.} A separate solver, which imposes regularity at the center and at the light
 cone and shares only the equations, has 254 stored solutions for $\Dlow\le D\le299.6$. All lie inside the enclosures. At the
 four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times10^{-22}$ of the midpoint.
 \item \emph{Formal proof.} The step from the bounds to the branch is proved in Lean~4 with Mathlib, without
@@ -445,7 +474,7 @@ four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times
 \file{certificate5_poly_numbers_smooth_D}. On each of the five ranges its hypotheses are the bounds $R$, $\kappa$ and $C$,
 the bounds that make Eq.~\eqref{eq:Efix} a contraction, and that $V$ is the identity plus an operator of finite rank. They also include
 the stored frequencies of the centers, that their coefficients are real, and their distances at the four joins. That the programs compute these bounds for the map of Appendix~\ref{app:map} is not formalized.
-\item \emph{This text.} \file{paper/math/check_paper.py} compares every printed number of three or more
+\item \emph{The text.} \file{paper/math/check_paper.py} compares every printed number of three or more
 digits with the stored output or, for the runs at $D=\infty$ and Theorem~\ref{th:trunc}, with the note that records it.
 \end{itemize}
 
@@ -454,13 +483,12 @@ digits with the stored output or, for the runs at $D=\infty$ and Theorem~\ref{th
 \section{The equations and the map}
 \label{app:map}
 
-\emph{The four equations.} Insert the metric \eqref{eq:metric} and the fields \eqref{eq:dict} into the Einstein equations.
+\emph{The four equations.} Insert the metric of Eq.~\eqref{eq:metric} and the fields of Eq.~\eqref{eq:dict} into the Einstein equations.
 The Hamiltonian constraint is Eq.~\eqref{eq:E}, the slicing condition is Eq.~\eqref{eq:c},
 $\partial_t\partial_r\phi=\partial_r\partial_t\phi$ is Eq.~\eqref{eq:Z}, and the wave equation is Eq.~\eqref{eq:Y}. This
 is checked symbolically for symbolic $n$. The remaining equations are treated in Appendix~\ref{app:spacetime}.
 
-\emph{The space.} Let $\A$ be the space of all $f=\sum f_{j,\mu}u^je^{i\mu\theta}$, $j\ge0$, with finite norm
-\eqref{eq:norm}. It is a Banach algebra: $\norm{fg}\le\norm f\norm g$. Let $\A_1$ be its part with odd harmonics and
+\emph{The space.} Let $\A$ be the space of all $f=\sum f_{j,\mu}u^je^{i\mu\theta}$, $j\ge0$, with finite norm, Eq.~\eqref{eq:norm}. It is a Banach algebra: $\norm{fg}\le\norm f\norm g$. Let $\A_1$ be its part with odd harmonics and
 $X=\A_1\times\mathbb C$.
 
 \emph{The map.} Define on the coefficient $(j,\mu)$
@@ -605,7 +633,7 @@ Theorem~\ref{th:second}.
 \label{app:spacetime}
 
 \emph{The remaining Einstein equations.} Write $E_{ab}=G_{ab}-2n(\partial_a\phi\partial_b\phi-\frac12g_{ab}(\partial\phi)^2)$.
-Equations \eqref{eq:Y}--\eqref{eq:c} give $E_{tt}=E_{rr}=0$ and $\Box\phi=0$. Let $S$ be the residual of the momentum
+Equations~\eqref{eq:Y}--\eqref{eq:c} give $E_{tt}=E_{rr}=0$ and $\Box\phi=0$. Let $S$ be the residual of the momentum
 constraint, $E_{tr}=(n/r)S$. The $t$ component of $\nabla_aE^{a}{}_b=-2n(\Box\phi)\,\partial_b\phi=0$ becomes
 \[
  \partial_\xi\bigl(c\,\xi^{\,n-1}S\bigr)=0,\qquad \xi=\sqrt u .
@@ -761,38 +789,6 @@ It remains to compare with the multipliers. The difference $v^+-v^-$ solves a li
 $e^{-1/(2u)}$ are determined by their leading coefficients, one for each eigenvalue $\frac12$ (Levinson's theorem). So all
 leading coefficients vanish exactly when $v^+=v^-$. \qed
 
-\begin{table*}
-\caption{The certified statements and the programs behind them, in the folder \file{solver/inner_conv} of
-Ref.~\cite{repo}. A second program was written separately, with other code for the bounds. The notes are in the folder
-\file{proof}. They give the commands and the stored output. The programs \file{paper_review_*} are in
-\file{solver/newmath}. There \file{paper_review_math_joins.py} compares the centers of all runs, and its header names their files in Ref.~\cite{rawdata}.}
-\label{tab:programs}
-\begin{ruledtabular}
-\begin{tabular}{llll}
-statement & program & second program & note\\
-\hline
-Theorem~\ref{th:branch}, $D=\infty$ & \file{nk_cert.py} & \file{nk_second.py}, to $\pm8.93\times10^{-15}$ &
-\file{A_all.md}, \file{A_all_second.md}\\
-Theorem~\ref{th:branch}, real $D\ge\Dlow$ & \file{nk_box.py} & \file{nk_box_second.py}, $D\ge200$ &
-\file{A_all.md}, \file{A_all_box_second.md}\\
-Table~\ref{tab:single}, finite $D$ & \file{nk_box_second.py} & \file{nk_point.py} & \file{A_finite_D.md}\\
-Eq.~\eqref{eq:rate} & \file{box_rate.py} & \file{paper_review_math_rate.py} & \file{A_all.md}\\
-Theorem~\ref{th:spacetime}, equations & \file{spacetime_check.py} & \file{einstein_check.py} &
-\file{A_all_spacetime.md}\\
-Theorem~\ref{th:spacetime}, numbers & \file{cone_range.py} & \file{review_cone_range.py} & \file{A_finite_D.md}\\
-Theorem~\ref{th:modes} & \file{mode_cert.py}, \file{mode_box.py} & none & \file{A_all_modes.md}, \texttt{\ldots}\file{_box.md}\\
-Theorem~\ref{th:modes}, smooth modes & \file{mode_energy_check.py} & \file{mode_energy_review.py} &
-\file{A_all_modes_energy.md}\\
-Theorem~\ref{th:second}, $D=\infty$ & \file{nk_point.py} & \file{nk_second.py}, to $\pm4.7\times10^{-20}$ &
-\file{A_all_second.md}\\
-Theorem~\ref{th:second}, real $D\ge\Dsec$ & \file{nk_box.py} & none & \file{A_all_second_box.md}\\
-Corollary~\ref{cor:second}, numbers & \file{cone_range.py} & \file{review_cone_range.py} & \file{A_all_second_box.md}\\
-Theorem~\ref{th:trunc}, $M\ge135$ & \file{trunc_bound2.py} & \file{trunc_review2_check.py} & \file{A_all_truncation2.md}\\
-Table~\ref{tab:trunc}, odd $M\le181$ & \file{nk_point.py} & \file{nk_cut_second.py}, $M\le25$ & \file{A_all_truncation.md}\\
-\end{tabular}
-\end{ruledtabular}
-\end{table*}
-
 \emph{Proof of Theorem~\ref{th:trunc}.} For each odd $M\le181$ we run the proof of Theorem~\ref{th:branch} at $D=\infty$ with
 every product cut to the harmonics of the system. In all of them the map contracts, with a constant of at most $0.78$. For
 $M\ge135$, let $F_M$ be the map $F$ at $e=0$ with every product cut to the harmonics of the
@@ -806,8 +802,7 @@ the defect $F_M(Y,\omega)$ of the full solution tends to $0$. \qed
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
 Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
-\bibitem{KoikeHaraAdachi1995} T. Koike, T. Hara and S. Adachi, Critical behavior in gravitational collapse of radiation
-fluid, Phys.\ Rev.\ Lett.\ \textbf{74}, 5170 (1995), arXiv:gr-qc/9503007.
+\bibitem{KoikeHaraAdachi1995} T. Koike, T. Hara and S. Adachi, Critical behavior in gravitational collapse of radiation fluid: A renormalization group (linear perturbation) analysis, Phys.\ Rev.\ Lett.\ \textbf{74}, 5170 (1995), arXiv:gr-qc/9503007.
 \bibitem{Gundlach1995} C. Gundlach, Choptuik spacetime as an eigenvalue problem, Phys.\ Rev.\ Lett.\ \textbf{75}, 3214
 (1995), arXiv:gr-qc/9507054.
 \bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695
@@ -822,12 +817,18 @@ Energy Phys.\ \textbf{06} (2013) 009, arXiv:1302.6382.
 Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (2026), arXiv:2601.14358.
 \bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar
 at large $D$, arXiv:2611.07007 (2026).
-\bibitem{CadiotIonescuPalasek2026} M. Cadiot, A. D. Ionescu and S. Palasek, Finite-time blow-up for the real-valued
-defocusing energy-supercritical NLW, arXiv:2610.06678 (2026).
+\bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
+\bibitem{Hernanz2026} M. Hernanz, Critical collapse of a scalar field: the Choptuik solution, its unstable mode and the threshold hypersurface, technical report (2026),
+\url{https://www.alphaxiv.org/abs/2612.choptuik-scalar-field-collapse}.
+\bibitem{Goncalves2026} E. A. Gon\c{c}alves, Exactly one unstable mode: a computer-assisted spectral count for Choptuik's critical spacetime under spherically symmetric perturbations, preprint, version 3 (2026),
+\url{https://doi.org/10.5281/zenodo.25547669}.
+\bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
 \bibitem{CicortasKehle2026} S. Cicortas and C. Kehle, Discretely self-similar exterior-naked singularities for the
 Einstein-scalar field system, Arch.\ Ration.\ Mech.\ Anal.\ \textbf{250}, 37 (2026), arXiv:2412.09540.
 \bibitem{GlogicHilditchWallauch2025} I. Glogi\'c, D. Hilditch and D. Wallauch, Existence and stability of discretely
 self-similar blowup for a wave maps type equation, arXiv:2512.16623 (2025).
+\bibitem{CadiotIonescuPalasek2026} M. Cadiot, A. D. Ionescu and S. Palasek, Finite-time blow-up for the real-valued
+defocusing energy-supercritical NLW, arXiv:2610.06678 (2026).
 \bibitem{ClarkPimentel2025} C. R. Clark and G. L. Pimentel, Black hole critical collapse in infinite dimensions:
 continuous self-similar solutions, J.\ High Energy Phys.\ \textbf{11} (2025) 017, arXiv:2504.10590.
 \bibitem{ClarkPimentel2026} C. R. Clark and G. L. Pimentel, To infinity and beyond: the perfect fluid critical spacetime,
@@ -836,10 +837,10 @@ arXiv:2612.11914 (2026).
 \textbf{11} (2018) 106, arXiv:1807.10283.
 \bibitem{Halldorsson2015} H. P. Halldorsson, Self-similar solutions to the mean curvature flow in the Minkowski plane
 $\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
+\bibitem{family} N. Moinvaziri, A family of discretely self-similar solutions of the collapsing scalar field (in preparation).
 \bibitem{Braaksma1992} B. L. J. Braaksma, Multisummability of formal power series solutions of nonlinear meromorphic
 differential equations, Ann.\ Inst.\ Fourier \textbf{42}, 517 (1992).
-\bibitem{Costin1998} O. Costin, On Borel summation and Stokes phenomena for rank-1 nonlinear systems of ordinary
-differential equations, Duke Math.\ J.\ \textbf{93}, 289 (1998), arXiv:math/0608408.
 \bibitem{Combescot1986} R. Combescot, T. Dombre, V. Hakim, Y. Pomeau and A. Pumir, Shape selection of Saffman--Taylor
 fingers, Phys.\ Rev.\ Lett.\ \textbf{56}, 2036 (1986).
 \bibitem{HongLanger1986} D. C. Hong and J. S. Langer, Analytic theory of the selection mechanism in the Saffman--Taylor
@@ -848,6 +849,8 @@ problem, Phys.\ Rev.\ Lett.\ \textbf{56}, 2032 (1986).
 Appl.\ Math.\ \textbf{85}, 129 (1991).
 \bibitem{XieTanveer2003} X. Xie and S. Tanveer, Rigorous results in steady finger selection in viscous fingering, Arch.\
 Ration.\ Mech.\ Anal.\ \textbf{166}, 219 (2003).
+\bibitem{Costin1998} O. Costin, On Borel summation and Stokes phenomena for rank-1 nonlinear systems of ordinary
+differential equations, Duke Math.\ J.\ \textbf{93}, 289 (1998), arXiv:math/0608408.
 \bibitem{Lanford1982} O. E. Lanford III, A computer-assisted proof of the Feigenbaum conjectures, Bull.\ Amer.\ Math.\
 Soc.\ \textbf{6}, 427 (1982).
 \bibitem{DayLessardMischaikow2007} S. Day, J.-P. Lessard and K. Mischaikow, Validated continuation for equilibria of PDEs,
@@ -856,6 +859,14 @@ SIAM J.\ Numer.\ Anal.\ \textbf{45}, 1398 (2007).
 Chebyshev series, SIAM J.\ Numer.\ Anal.\ \textbf{52}, 1 (2014).
 \bibitem{BarkerZumbrun2016} B. Barker and K. Zumbrun, Numerical proof of stability of viscous shock profiles, Math.\ Models Methods Appl.\ Sci.\ \textbf{26}, 2451 (2016),
 arXiv:1601.00837.
+\bibitem{rawdata} N. Moinvaziri, choptuik-large-d-raw: output of the computations,
+\url{https://github.com/nmoinvaz/choptuik-large-d-raw}.
+\bibitem{Arb} F. Johansson, Arb: efficient arbitrary-precision midpoint-radius interval arithmetic, IEEE Trans.\ Comput.\
+\textbf{66}, 1281 (2017).
+\bibitem{Trefethen} L. N. Trefethen, \emph{Approximation Theory and Approximation Practice}, Extended Edition (SIAM,
+Philadelphia, 2019).
+\bibitem{EhlichZeller1964} H. Ehlich and K. Zeller, Schwankung von Polynomen zwischen Gitterpunkten, Math.\ Z.\
+\textbf{86}, 41 (1964).
 \bibitem{GohbergSigal1971} I. C. Gohberg and E. I. Sigal, An operator generalization of the logarithmic residue theorem
 and the theorem of Rouch\'e, Math.\ USSR-Sb.\ \textbf{13}, 603 (1971).
 \bibitem{Nussbaum1970} R. D. Nussbaum, The radius of the essential spectrum, Duke Math.\ J.\ \textbf{37}, 473 (1970).
@@ -863,17 +874,6 @@ and the theorem of Rouch\'e, Math.\ USSR-Sb.\ \textbf{13}, 603 (1971).
 compressible fluid II: singularity formation, Ann.\ Math.\ \textbf{196}, 779 (2022), arXiv:1912.11009.
 \bibitem{BuckmasterCaoLaboraGomezSerrano2025} T. Buckmaster, G. Cao-Labora and J. G\'omez-Serrano, Smooth imploding
 solutions for 3D compressible fluids, Forum Math.\ Pi \textbf{13}, e6 (2025), arXiv:2208.09445.
-\bibitem{Trefethen} L. N. Trefethen, \emph{Approximation Theory and Approximation Practice}, Extended Edition (SIAM,
-Philadelphia, 2019).
-\bibitem{EhlichZeller1964} H. Ehlich and K. Zeller, Schwankung von Polynomen zwischen Gitterpunkten, Math.\ Z.\
-\textbf{86}, 41 (1964).
-\bibitem{Arb} F. Johansson, Arb: efficient arbitrary-precision midpoint-radius interval arithmetic, IEEE Trans.\ Comput.\
-\textbf{66}, 1281 (2017).
-\bibitem{companion} N. Moinvaziri, Critical collapse from three to infinite dimensions (in
-preparation).
-\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
-\bibitem{rawdata} N. Moinvaziri, choptuik-large-d-raw: output of the computations,
-\url{https://github.com/nmoinvaz/choptuik-large-d-raw}.
 \end{thebibliography}
 
 \end{document}
