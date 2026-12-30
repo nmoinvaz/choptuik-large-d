@@ -356,6 +356,13 @@ def run_case(family, n, p, N, extra=(), work=None, log=None):
             d["hist"] = [int(x) for x in w[1:]]
     if "verdict" not in d:
         raise RuntimeError("run failed: %s %s" % (res.stdout[-300:], res.stderr[-300:]))
+    if os.path.exists(out + ".rays"):
+        g = np.genfromtxt(out + ".rays", delimiter=",", names=True)
+        g = np.atleast_1d(g)
+        if g.size:
+            i = int(np.argmax(g["max_angle"]))
+            d["maxang"], d["maxang_group"], d["maxang_u0"], d["groups"] = float(g["max_angle"][i]), i, float(g["u0"][i]), int(g.size)
+            d["alive"] = int(g["alive"].sum())
     if log:
         with open(log, "a") as f:
             f.write(json.dumps(d) + "\n")
@@ -418,8 +425,91 @@ def cmd_pring():
     print("pring %s n=%g N=%d: %.15g %.15g" % (fam, n, N, lo, hi))
 
 
+ANGLES_CSV = os.path.join(HERE, "ring_threshold_angles.csv")
+
+
+def cmd_angles():
+    """below p*: runs at p = p* (1 - 10^-k) with rays; the largest angle any ray turned before it left"""
+    fam, n, N = KW["family"], float(KW["n"]), int(KW["N"])
+    ps = float(KW["pstar"])
+    extra = ["--nr", KW.get("nr", "12"), "--npsi", KW.get("npsi", "120")]
+    rows = []
+    for k in [int(v) for v in KW.get("ks", "1,2,3,4,5,6,7,8,9").split(",")]:
+        p = ps * (1 - 10.0 ** -k)
+        d = run_case(fam, n, p, N, extra, log=KW["log"])
+        check("%s n=%g k=%d: the run disperses" % (fam, n, k), d["verdict"] == "dispersed", d["verdict"])
+        print("k %d p %.15g u %.4f maxang/pi %.4f groups %d alive %d hist %s (%.0f s)" % (
+            k, p, d["u"], d["maxang"] / math.pi, d["groups"], d["alive"], d["hist"], d["seconds"]), flush=True)
+        rows.append([fam, "%g" % n, N, k, "%.15g" % p, d["verdict"], "%.6f" % d["u"], "%.6f" % (d["maxang"] / math.pi), d["groups"],
+                     "%.6f" % d["maxang_u0"], d["alive"]] + d["hist"])
+    out = KW.get("out", ANGLES_CSV)
+    if MUT is None and not FAILS:
+        with open(out, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["family", "n", "N", "k", "p", "verdict", "u_end", "max_angle_over_pi", "spawn_groups", "u_spawn_of_max", "alive_at_end"] +
+                       ["rays_ge_%dpi" % m for m in (1, 2, 3, 4, 6, 8)])
+            w.writerows(rows)
+    finish()
+
+
+def schw_exact(n, r0, rexit, psi, dps=60):
+    """angle swept by a ray of Schwarzschild g = 1 - r^(1-n) from r0 at psi from outward to the turning point and out to rexit"""
+    import mpmath as mp
+    mp.mp.dps = dps
+    g = lambda r: 1 - r ** (1 - n)
+    b = r0 * mp.sin(psi) / mp.sqrt(g(r0))
+    f = lambda r: 1 / b ** 2 - g(r) / r ** 2
+    xs = [1.0001 + (r0 - 1.0001) * i / 4000 for i in range(4001)]
+    rt = None
+    for x0, x1 in zip(xs[:-1], xs[1:]):
+        if f(x0) * f(x1) < 0:
+            rt = mp.findroot(f, (x0, x1), solver="anderson")
+    if rt is None:
+        return None
+    leg = lambda ra: mp.quad(lambda t: 2 * t / (((rt + t * t) ** 2) * mp.sqrt(f(rt + t * t))), [mp.mpf(10) ** -25, mp.sqrt(ra - rt)])
+    return float(leg(r0) + leg(rexit))
+
+
+def cmd_rays():
+    """the ray integrator of the null-cone program against the exact turning angle in Schwarzschild, D = 4 and 5 (control)"""
+    import subprocess
+    cstep = float(KW.get("cstep", "0.01"))
+    for n, r0, rexit, psis in ((2.0, 3.0, 100.0, (1.7, 2.0, 2.3)), (3.0, 3.0, 100.0, (1.8, 2.1, 2.4))):
+        res = subprocess.run([KW["schw"], str(n), str(r0), str(rexit), str(cstep)] + [str(v) for v in psis], capture_output=True, text=True)
+        for line, psi in zip(res.stdout.splitlines(), psis):
+            w = line.split()
+            got = float(w[1])
+            ex = schw_exact(n + 1 if MUT == "n" else n, r0, rexit, psi)
+            ok = ex is not None and abs(got - ex) < 1e-5 * ex
+            check("Schwarzschild n=%g psi=%g: swept angle against the exact integral" % (n, psi), ok, "%.9f vs %s" % (got, ex))
+    finish()
+
+
+def cmd_pctl():
+    """control: the bracket of the threshold of solution 1 bump a (continuation 1) at N 640 of NEAR_SECOND_NULL.md: black hole at the first p,
+    dispersed at the second, run with this build; --mutate=N runs N 320, where the note puts the change elsewhere"""
+    import importlib.util
+    import subprocess
+    sys.path.insert(0, os.path.join(KW["nn"], "solver", "matter"))
+    spec = importlib.util.spec_from_file_location("near_null", os.path.join(KW["nn"], "solver", "matter", "near_null.py"))
+    nn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(nn)
+    mk = nn.Maker("s1:a:1")
+    N = 320 if MUT == "N" else 640
+    os.makedirs(KW["work"], exist_ok=True)
+    for p, want in ((0.2315988377, "black_hole"), (0.2316024317, "dispersed")):
+        d = os.path.join(KW["work"], "ctl_%s.txt" % repr(p))
+        mk.write(p, d)
+        out = d[:-4] + ".csv"
+        res = subprocess.run(["nice", "-n", "10", KW["bin"], d, out, "--adapt", str(N), "--theta", "0.3", "--bh", "0.9", "--disp", "0.1", "--umax", "30",
+                              "--nzero", "60", "--every", "100"], capture_output=True, text=True)
+        v = [ln.split()[1] for ln in res.stdout.splitlines() if ln.startswith("verdict")]
+        check("N %d p %.10f: %s" % (N, p, want), v == [want], str(v))
+    finish()
+
+
 if __name__ == "__main__":
-    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring}
+    cmds = {"hod": cmd_hod, "static": cmd_static, "held": cmd_held, "pstar": cmd_pstar, "pring": cmd_pring, "angles": cmd_angles, "rays": cmd_rays, "pctl": cmd_pctl}
     if not ARGS or ARGS[0] not in cmds:
         print(__doc__)
         sys.exit(2)
