@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The table and many numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. What it does not see: a coefficient in a formula, words, an exchange of two macros. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
-Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rise (the lowest points shuffled), gamma (the exponent's minimum removed), cite (an unused reference), cone (W on the light cone a tenth lower), eqs (a coefficient of the appendix scaled by 1.001)"""
+Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rise (the lowest points shuffled), gamma (the exponent's minimum removed), cite (an unused reference), cone (W on the light cone a tenth lower), eqs (a coefficient of the appendix scaled by 1.001), speed (the speed of light at the center at D = 4 scaled by 1.1)"""
 import csv
 import math
 import re
@@ -61,7 +61,7 @@ say(all(a[1] > b[1] for a, b in zip(L, L[1:])), "the period rises at every one o
 say(min(one, key=lambda t: t[1])[0] > 3.0009 and all(b[1] > a[1] for a, b in zip([t for t in one if 3.0013 < t[0] < 3.7], [t for t in one if 3.0013 < t[0] < 3.7][1:])), "one minimum: the period rises from it to D = 3.7"); has("the lowest D", "$D-3=5.6\\times10^{-6}$", ok=f"{one[0][0] - 3:.1e}" == "5.6e-06")
 has("withdrawn limit", "above $D=3.003$", "about $1.94$", ok="The first estimate, 1.94 (1.89–1.99), is withdrawn" in lim)
 sys.path.insert(0, str(ROOT / "hp")); import numpy as np  # noqa: E402
-has("the speed of light at the center at D = 4", "between $0.11$ and $0.46$ at the center"); has("Ecker et al.'s law", "3.88\\,(D-3)^{0.15}", ok="Δ ≈ 3.88 (D − 3)^0.15" in lim); has("closing", "near $D=3.0431$ the", "below $D=3.0431$", ok="D* ≈ 3.04312 is the sonic closing" in below)
+c0 = np.load(ROOT / "hp/data/lowD_states/d4hm_p1_D4.0000_M128.npz")["zh"][128:256] * (1.1 if mut == "speed" else 1); has("the speed of light at the center at D = 4", "between $0.11$ and $0.46$ at the center", ok=(f"{c0.min():.2f}", f"{c0.max():.2f}") == ("0.11", "0.46")); has("Ecker et al.'s law", "3.88\\,(D-3)^{0.15}", ok="Δ ≈ 3.88 (D − 3)^0.15" in lim); has("closing", "near $D=3.0431$ the", "below $D=3.0431$", ok="D* ≈ 3.04312 is the sonic closing" in below)
 # the exponent
 g = {}
 for r in rows("solver/rt/data/rt_modes.csv"):

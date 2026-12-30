@@ -203,8 +203,9 @@ the solution Newton's method must start.
 In Gundlach's form initial guesses can be taken from distant dimensions. At large $n$ the fields scale as $p\propto n^{-1/2}$ and
 $c-1\propto1/n$. We fit the rescaled solutions by a polynomial in $1/n$, hold the weak harmonics at the values of the fit,
 solve, and then release them. Solutions at $D=226$ to $252$ gave the starts for the
-solutions at $D=300$ to $1000$. We found neither the comparison
-of the two forms at large $D$ nor such starts in the papers on critical collapse cited here.
+solutions at $D=300$ to $1000$. The direct constructions of
+Refs.~\cite{MartinGarciaGundlach2003,Gundlach1997,EckerEtAl2026,EckerEckerGrumiller2026b,Gundlach1995} contain neither the comparison
+of the two forms at large $D$ nor such starts.
 
 \section{Open questions}
 \label{sec:open}
@@ -222,11 +223,11 @@ checked by separate programs and separate agents, as follows. No expert has revi
 
 \begin{itemize}
 \item \emph{Three forms of the equations.} Two are Choptuik's and Gundlach's. The third is that of Reiterer and
-Trubowitz~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b}, in other coordinates and with a separate program. It agrees with Choptuik's form to $4.7\times10^{-10}$ at $134$ dimensions from $3.0062$ to $140$, and to $6.4\times10^{-13}$ at those above $3.047$. Below $D=3.0062$ all values come from it alone. Choptuik's and Gundlach's forms agree to
+Trubowitz~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b}, in other coordinates and with its own program for the equations. The two programs share the shooting engine and the arithmetic. The third form agrees with Choptuik's form to $4.7\times10^{-10}$ at $134$ dimensions from $3.0062$ to $140$, and to $6.4\times10^{-13}$ at those above $3.047$. Below $D=3.0062$ all values come from it alone. Choptuik's and Gundlach's forms agree to
 $4.1\times10^{-12}$ at $155$ dimensions from $74$ to $228$.
 \item \emph{Proved values.} At $D=4$ the third program gives the period of Ref.~\cite{ReitererTrubowitz2019}, known to $80$
-digits, to $10^{-33}$. The intervals of Ref.~\cite{math} for $D\ge175$ contain all $254$ stored solutions between
-$D=175$ and $299.6$.
+digits, to $10^{-33}$. The intervals of Ref.~\cite{math} for $D\ge175$ contain all $68$ stored solutions between
+$D=175$ and $267$, and $186$ values, up to $D=290$, of the fit in Appendix~\ref{app:method}.
 \item \emph{Published values.} Reference~\cite{EckerEtAl2026} tabulates $\Delta$ at $258$ dimensions, and we have computed values at $31$ of them.
 The $27$ up to $D=4.25$ agree with ours to $2.6\times10^{-6}$. Above that the two differ, by $5.9\times10^{-5}$ at $D=5$ and by
 $5.1\times10^{-4}$ at $D=5.5$. The later values at $D=5.75$ and $6$~\cite{EckerEckerGrumiller2026b} agree with ours to $5\times10^{-7}$. Of the
@@ -290,7 +291,7 @@ coefficient away from zero.
 \begin{tabular}{lll}
 form & range of $D$ & points \\ \hline
 Reiterer--Trubowitz & $3.0000056$ to $3.03$ & 96--256 \\
-Choptuik, tilted & $3.0425$ to $3.043$ & 256--384 \\
+Choptuik, tilted & $3.0425$ to $3.043$ & 384 \\
 Choptuik & $3.043$ to $73.3$ & 32--512 \\
 Gundlach & $74$ to $10^5$ & 32--64 \\
 \end{tabular}

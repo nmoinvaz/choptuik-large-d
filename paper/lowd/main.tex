@@ -203,11 +203,11 @@ For nonspherical data Choptuik's solution is not the critical solution below $D=
 The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
 checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
-\item \emph{Two programs.} At \Ntwo{} dimensions between $\LowTwoPrograms$ and $4$ the period was also computed in Choptuik's coordinates. At \NtwoTilted{} of them, below $D=3.0431$, this was done on tilted lines. The two periods differ by at most $\WorstTwo$, relative to their size. Below $D=\LowTwoPrograms$ there is one program only.
+\item \emph{Two programs.} At \Ntwo{} dimensions between $\LowTwoPrograms$ and $4$ the period was also computed in Choptuik's coordinates, at the \NtwoTilted{} below $D=3.0431$ on tilted lines. The two periods differ by at most $\WorstTwo$, relative to their size. The programs share the shooting engine and the arithmetic. Below $D=\LowTwoPrograms$ there is one program only.
 \item \emph{Grids.} At every $D$ below $3.0101$ the solution was solved on two grids. The two periods differ by at most $1.3\times10^{-12}$. The second solution has two grids at \TwoGridTwo{} of its dimensions, none of them below $D=3.0004$, and the third at \TwoGridThree{} of its own.
 \item \emph{The constraint.} From 192 to 256 points it falls by factors of 160 to 6500 at the lowest dimensions, except at two points, where it passes near zero. There the factors are 42 and 25. One of them is the last point. Newton's method can converge to a spurious solution, where the constraint does not fall. This occurred once for the second solution, and the point was discarded.
 \item \emph{The minimum of the period.} It was found by two continuations, one in $D$ and one in $W$ and $\varepsilon$ with the light cone's equation solved in another way. They share most of the code.
-\item \emph{Controls.} The extrapolation method was tested first on synthetic data with a turning point, with a finite limit and with a divergence. It distinguished the three cases.
+\item \emph{Controls.} Before its use, the extrapolation method distinguished a turning point, a finite limit and a divergence on synthetic data.
 \item \emph{The exponent.} The value at $D=3.02$ agrees with a second program to $2.4\times10^{-8}$.
 \item \emph{Tables, figures and text.} The relations of Sec.~\ref{sec:three} were derived a second time. Scripts make every table and picture from files
 in the repository~\cite{repo} and compare the decimal numbers of the text with them (\file{paper/lowd}).
@@ -248,7 +248,7 @@ The constraint is
 \emph{Periodicity.} $\omega_1$, $\omega_2^\pm$ and $\omega_3^\pm$ have the period $2\pi$ in $t$, and $\omega_4^\pm$ changes sign after $2\pi$. One echoing period corresponds to $4\pi$.
 
 \emph{Boundary conditions.} At $\xi=0$ finite derivatives need $\omega_1=0$ and $\omega_i^++\omega_i^-=0$. The three differences $\omega_i^+-\omega_i^-$ stay free there, as functions of $t$. At $\xi=1$ the factor $1-\xi$ removes $\partial_\xi\omega_i^+$, and a smooth solution obeys what is left, three equations in $t$ alone.
-Four functions stay free. We integrate from both ends. Where the integrations meet, seven functions must match, and there are three and four free ones. The number $\mu$ is one more unknown, and the choice of the origin of $t$ is one more condition.
+Four functions stay free. We integrate from both ends. Where the integrations meet, seven functions must match, with three and four free ones. The number $\mu$ is one more unknown, and the origin of $t$ one more condition.
 
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,

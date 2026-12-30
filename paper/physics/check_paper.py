@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
 The tables come from values.tex, which make_values.py --check compares with the data. Exit 1 on a miss.
-Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, lean, proved, digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
+Mutations, each must fail: limit, direct, forms, pivots, weak, far, offsets, minq, published, lean, proved, kind (a solution taken from the count at D >= 175), points (the points in time at D 70), digit (a digit of the text), extra (an uncovered number in the text). Not checked here: the solves themselves and the bibliography."""
 import csv
 import json
 import math
@@ -113,14 +113,20 @@ rc = [(float(r["D"]), float(abs(D(r["Choptuik"]) - D(r["RT"])))) for r in by if 
 tl = min(float(r["D"]) for r in by if num(r["Choptuik"]) is not None and r["D"] not in rough); has(f"third form: {len(rc)} dimensions, {min(rc)[0]} to {max(rc)[0]}, {max(t[1] for t in rc):.2e}; above 3.047 {max(up):.2e}; the others start at {tl}", "to $4.7\\times10^{-10}$ at $134$ dimensions from $3.0062$ to $140$", "to $6.4\\times10^{-13}$ at those above $3.047$", "Below $D=3.0062$ all values",
     ok=len(rc) == 134 and 4.6e-10 < max(t[1] for t in rc) < 4.7e-10 and max(up) < 6.4e-13 and f"{min(rc)[0]:.4f}" == "3.0062" and max(rc)[0] == 140 and f"{tl:.4f}" == "3.0062")
 has("D = 4 against 80 digits", "$80$ digits, to $10^{-33}$", ok="| 4 | 64, quad | 1.0×10⁻³³ | 10⁻⁸⁰ |" in note("RT_FORMULATION.md"))
-has("254 stored solutions", "all $254$ stored solutions between $D=175$ and $299.6$", ok="has 254 stored solutions for" in " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()))
+near = {k: [float(r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "1" and r["best"] == "1" and r["D"] != "inf" and 175 <= float(r["D"]) <= 299.6 and (r["method"] == "fit") == (k == "ladder_fit")] for k in ("direct", "ladder_fit")}; near["direct"] = near["direct"][1:] if mut == "kind" else near["direct"]
+
+has("solutions and values of the fit inside the enclosures", "all $68$ stored solutions between $D=175$ and $267$, and $186$ values, up to $D=290$, of the fit", ok=[(len(v), max(v)) for v in near.values()] == [(68, 267.0), (186, 290.0)] and "has 68 stored solutions for" in " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()))
+one = [r for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "1" and r["grade"] == "solved" and r["best"] == "1" and r["D"] != "inf"]
+span = lambda m, lo, hi: {int(r["M"]) for r in one if r["method"] == m and lo <= float(r["D"]) <= hi and r["M"] not in ("", "0")}
+has("points in time", "192 to 256 per period of the field at the lowest $D$, where 32 are enough at $D=70$", "$3.0000056$ to $3.03$ & 96--256", "$3.0425$ to $3.043$ & 384", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 32--64", ok=span("RT", 3, 3.0002) <= {192, 256} and span("Choptuik", 69, 71) == {48 if mut == "points" else 32} and span("Choptuik tilted", 3, 4) == {384} and all((min(s), max(s)) == t for s, t in ((span("RT", 3, 3.0425), (96, 256)), (span("Choptuik", 3, 80), (32, 512)), (span("Gundlach", 74, 1e5), (32, 64)))))
+has("the exponent's range", "black-hole size to $32\\,000$", "at 21 dimensions from $250$ to $32\\,000$", ok=max(float(r["D"]) for r in rows("hp/data/gamma_all.csv") if r["D"] != "inf") == 32000)
 has("growth 2^97 at D = 100", "$1.6\\times10^{29}$", ok=f"{2.0 ** 97:.1e}" == "1.6e+29")
 lean = (ROOT / "lean/DSS/MomentumConstraint.lean").read_text(encoding="utf-8"); names = re.findall(r"\\newcommand\{\\Lean\w+\}\{\\file\{([^}]*)\}\}", (HERE / "main.tex").read_text(encoding="utf-8")); names = [n.replace("\\_", "_") for n in names]
 has(f"theorems {names} stand in MomentumConstraint.lean", "\\LeanChoptuik{} and \\LeanGundlach{}", ok=len(names) == 2 and all(re.search(rf"theorem {n}\b", lean) for n in names) and mut != "lean")
 has("Bland's extrapolation (notes/REF_CHECK.md)", "$0.493\\pm0.007$ and proposed the limit $1/2$", ok="γ(∞) = 0.493 ± 0.007 from Fit 12" in note("REF_CHECK.md"))
 # solvers and fits
 R = {k: (min(t[0] for t in v), max(t[0] for t in v)) for k in ("RT", "Choptuik tilted", "Choptuik", "Gundlach", "fit") if (v := [t for t in fin["1"] if t[2]["method"] == k])}
-has(f"solver ranges {R}", "$3.0000056$ to $3.03$ & 96--256", "$3.0425$ to $3.043$ & 256--384", "Ten further values, at $D$ from $3.525$ to $3.9$ and from $34.4$ to $60.9$", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 32--64", "Below $D=3.043$ the coefficient", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"] == (3.0425, 3.043) and (more := [t[0] for t in fin["1"] if t[2]["method"] == "RT" and t[0] > 3.1]) and len(more) == 10 and [round(q, 3) for q in (more[0], more[5])] == [3.525, 3.9] and [round(q, 1) for q in (more[6], more[9])] == [34.4, 60.9] and max(t[0] for t in fin["1"] if t[2]["method"] == "RT" and t[0] < R["Choptuik tilted"][0]) == 3.03 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
+has(f"solver ranges {R}", "$3.0000056$ to $3.03$ & 96--256", "$3.0425$ to $3.043$ & 384", "Ten further values, at $D$ from $3.525$ to $3.9$ and from $34.4$ to $60.9$", "$3.043$ to $73.3$ & 32--512", "$74$ to $10^5$ & 32--64", "Below $D=3.043$ the coefficient", "Between $D=217$ and $5657$", ok=R["Choptuik tilted"] == (3.0425, 3.043) and (more := [t[0] for t in fin["1"] if t[2]["method"] == "RT" and t[0] > 3.1]) and len(more) == 10 and [round(q, 3) for q in (more[0], more[5])] == [3.525, 3.9] and [round(q, 1) for q in (more[6], more[9])] == [34.4, 60.9] and max(t[0] for t in fin["1"] if t[2]["method"] == "RT" and t[0] < R["Choptuik tilted"][0]) == 3.03 and round(R["Choptuik"][1], 1) == 73.3 and R["Gundlach"] == (74, 1e5) and round(R["fit"][0]) == 217 and round(R["fit"][1]) == 5657)
 has("held-out solves against the fit", "to $2\\times10^{-22}$", ok="differ from it by at most 1.9×10⁻²²" in " ".join((ROOT / "METHODS.md").read_text(encoding="utf-8").split()))
 mq = {float(r["D"]): (float(r["min_q"]), float(r["n_minus_1_plus_min_q"])) for r in rows("solver/newmath/paper_review_phys_minq.csv")}
 if mut == "minq": mq[10.0] = (-8.0, -1.0)
@@ -131,7 +137,7 @@ has("rounding in powers of 1 - x^2 (LARGE_D_INNER.md 2 and 4)", "less than $10^2
 theorem = " ".join((ROOT / "paper/math/main.tex").read_text(encoding="utf-8").split()); theorem = theorem.replace("For every real $D\\ge772$", "For every real $D\\ge1114$") if mut == "proved" else theorem
 has("the ranges proved in the math paper", "exists for every $D\\ge175$ and at $D=\\infty$, and that it has one growing mode for $D\\ge772$", "for $D\\ge175$ contain all", ok="\\newcommand{\\Dlow}{175}" in theorem and "For every real $D\\ge772$ and for $D=\\infty$ the solution of Theorem~\\ref{th:branch} has exactly three modes" in theorem)
 # numbers that are taken from the cited papers or define a range
-FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.046\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$", "32 are enough at $D=70$", "192 to 256 per period", "black-hole size to $32\\,000$", "at $D=100$"]
+FREE = ["$\\Delta=3.445452402(3)$", "$\\gamma\\simeq0.374$", "$3.02\\le D\\le14$", "$3.046\\le D\\le5.5$", "$\\Dinf\\approx1.6439$", "up to $D=200$",  "at $D=100$"]
 for t in FREE: left = left.replace(t, " @ ")
 rest = [x for x in re.findall(r"(?<![\w.])\d[\d.]*\d", re.sub(r"\\(cite|ref|eqref|label|includegraphics)(\[[^\]]*\])?\{[^}]*\}", " ", left)) if len(re.sub(r"\D", "", x)) >= 3]
 say(not rest, f"no uncovered number of three or more digits: {rest}")

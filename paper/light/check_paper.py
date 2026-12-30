@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The tables and many numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. What it does not see: words, and an exchange of two macros. Every other decimal number, and every whole one of two or more digits, must be covered by a check here.
-Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rate (the two-lobed rate at D = 4 made positive), limit (the ends of growth moved up by 0.01), cite (an unused reference)"""
+Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rate (the two-lobed rate at D = 4 made positive), limit (the ends of growth moved up by 0.01), down (the lowest D of the scalar type at larger l), cite (an unused reference)"""
 import csv
 import re
 import subprocess
@@ -59,7 +59,8 @@ TN = {q["D"]: max(float(q[c]) for c in q if c.startswith("level")) for q in rows
 has("turns on the solution itself", "up to $1.37$ turns at $D=4$ and $0.80$ at $D=5$", ok=f"{TN['4']:.2f}" == "1.37" and f"{TN['5']:.2f}" == "0.80"); has("held still", "up to $D$ about $4.6$", ok=4.55 < X["0"] < 4.65)
 has("the rays sent", "from 12 radii in 120 directions", ok="12 radii, 120 directions each" in note("notes/RING_THRESHOLD.md")); up = {int(q["k"]): float(q["max_angle_over_pi"]) for q in rows(NEW + "ring_threshold_angles_gauss_1.4.csv")}; co = {int(q["k"]): float(q["max_angle_over_pi"]) for q in rows(NEW + "ring_threshold_angles_gauss_1.4_N160.csv")}
 ringstep = float(re.search(r"\\TurnStepRing\}\{([\d.]+)", val)[1]); st = [(up[k + 1] - up[k]) / 2 / ringstep - 1 for k in range(1, 5)]; has("the rise against the ring", "is $5$ to $15\\%$ faster", "Two grids agree to $0.2\\%$ up to", ok=0.03 < min(st) and max(st) < 0.16 and all(abs(up[k] / co[k] - 1) < 2e-3 for k in range(1, 6)))
-has("the cut of Fig. 2", "more than $6.2$ turns")
+has("the cut of Fig. 2", "more than $6.2$ turns", ok="if t <= 6.2]" in (HERE / "plot_figures.py").read_text(encoding="utf-8"))
+least = lambda f, l: min(float(r["D"]) for r in rows(NEW + f) if int(r["l"]) >= l); has("how far down each type is followed", "to $3.5$ with larger $\\ell$, and to $3.2$ for the other types", ok=(least("scalar_waves_rates.csv", 3), least("vector_waves_rates.csv", 2), least("ring_waves_rates.csv", 2)) == (3.4 if mut == "down" else 3.5, 3.2, 3.2))
 FREE = {"both constraints to $10^{-3}$": "SCALAR_WAVES.md, section 2", "For $\\ell=128$ it lies": "make_values.py", "up to 128, the closer": "tabends", "up to one part in $10^9$": "Fig. 4", "At $D=3.4$ the number of turns": "Fig. 4", "other types": "", "to $\\ComplexMost$ for $\\ell=128$": "make_values.py", "For $\\ell=64$ it is localized": "above", "Vector-type perturbations with $\\ell=64$": "make_values.py", "at $D=3.4$. If this holds": "make_values.py", "$\\ComplexMost$ for $\\ell=128$": "make_values.py", "At $D=3.05$ and above solution 2": "RING_MAP.md", "and to $\\ComplexMost$ for 128": "make_values.py", "to $1.6\\times10^{-7}$": "above", "At $D=3.4$, below the end": "Fig. 4", "Fig.": ""}
 for t in FREE: left = left.replace(t, " @ ")
 left = re.sub(r"\\(cite|ref|eqref|label|file|includegraphics|begin|end|input)(\[[^]]*\])?\{[^}]*\}", " ", left); left = re.sub(r"\d+\\columnwidth|\\\\\[[^]]*\]", " ", left)

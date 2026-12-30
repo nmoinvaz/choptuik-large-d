@@ -463,7 +463,7 @@ precision finds the same numbers at nine values of $e$ from $0$ to $13/10^4$.
 \item \emph{Controls.} The programs are also run on input with a deliberate error, such as a shifted center or a dropped error
 term, and must then fail.
 \item \emph{Comparison with direct solutions.} A separate solver, which imposes regularity at the center and at the light
-cone and shares only the equations, has 254 stored solutions for $\Dlow\le D\le299.6$. All lie inside the enclosures. At the
+cone and shares only the equations, has 68 stored solutions for $\Dlow\le D\le267$. All lie inside the enclosures, and so do 186 values of a fit up to $D=290$. At the
 four finite dimensions of Table~\ref{tab:single} its period is within $1.3\times10^{-22}$ of the midpoint.
 \item \emph{Formal proof.} The step from the bounds to the branch is proved in Lean~4 with Mathlib, without
 \file{sorry}, for every real $D\ge\Dlow$ and $D=\infty$: \file{lean/DSS/NKFiveFinal.lean}, theorem

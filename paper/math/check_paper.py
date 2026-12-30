@@ -76,7 +76,8 @@ for D, t, h in (("300", "300", "1.9\\times10^{-13}"), ("1000", "1000", "5.1\\tim
     has(f"D = {D}: {s}, true radius with rounding {err:.2e}", f"${t}$ & ${s}$ & ${h}$", ok=err <= Decimal(h.replace("\\times10^{", "e").rstrip("}")) and r["Delta_balls_overlap"] == "yes")
 far = max(abs(Decimal(r["stored_minus_Delta"])) for r in pt.values()); has(f"direct solves within {far:.2e}", "$1.3\\times10^{-22}$", ok=far <= Decimal("1.3e-22"))
 st = [r for r in rows(ROOT / "hp/data/delta_all.csv") if 175 <= D_exact(r) <= Fr(6292, 21)]; st = st[1:] if mut == "stored" else st
-has(f"{len(st)} stored solutions of the separate solver", f"{len(st)} stored solutions for $175\\le D\\le299.6$")
+st, fit = [r for r in st if r["kind"] == "direct"], [r for r in st if r["kind"] == "ladder_fit"]
+has(f"{len(st)} stored solutions of the separate solver, {len(fit)} values of its fit", f"{len(st)} stored solutions for $175\\le D\\le267$", f"{len(fit)} values of a fit up to $D=290$", ok=max(map(D_exact, st)) == 267 and max(map(D_exact, fit)) == 290)
 # the rate, from the polynomial of the first range: Delta' = -2 pi w'/w^2 at e = 0 .. 1/2000
 w = [Decimal(v) for v in box[0]["w"]]; T = [[Decimal(1)], [Decimal(0), Decimal(1)]]
 while len(T) < len(w): T.append([(2 * (T[-1][i - 1] if 0 < i <= len(T[-1]) else 0)) - (T[-2][i] if i < len(T[-2]) else 0) for i in range(len(T[-1]) + 1)])
