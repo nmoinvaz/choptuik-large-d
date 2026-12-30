@@ -36,7 +36,7 @@ dot = lambda x, y, tip: svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.8" fill
 for D, L in pts: dot(xm(D), ym(L), f"D = {D:g}, k²N = {L:.6f}")
 for L in inf:
     if L < 5.6: dot(XI, ym(L), f"D = infinity, k²N = {L:.6f}")
-svg.text(xm(8.6), ym(0.5) + 18, "flat cosmology", 11, G.INK); svg.text(xm(8.6), ym(rule(6.6, 1)) - 9, "the rule at m = 1", 11, G.SERIES[1])
+svg.text(xm(8.6), ym(0.5) + 18, "flat cosmology", 11, G.INK); [svg.text(xm(8.6), ym(rule(6.6, m)) - 7, f"m = {m}", 11, G.SERIES[1]) for m in range(5)]
 Path(sys.argv[1] if len(sys.argv) > 1 else HERE / "members.svg").write_text(svg.finish(Y + H + 44), encoding="utf-8")
 for D, L in pts:
     m = min(range(-1, 9), key=lambda m: abs(rule(D - 2, m) - L) if m >= 0 else abs(0.5 - L)); print(f"D {D:g}  k^2N {L:.6f}  " + (f"rule {rule(D - 2, m):.6f}" if m >= 0 else "flat cosmology"))
