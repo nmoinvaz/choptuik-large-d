@@ -659,3 +659,10 @@ Read in the free copies named. Journal data are from Crossref, and Voros's from 
 | Hirschmann, Eardley, Phys. Rev. D 51, 4198–4207 (1995), arXiv:gr-qc/9412066 | the sections on the numerical solution, the table | a complex scalar, "A single new solution was found", ω = 1.9154446 |
 | Halldorsson, J. reine angew. Math. 704 (2015) 209, arXiv:1212.0276 | sections 1 and 9, and a search of the whole text for "analytic" and "smooth" | "mean curvature flow of space-like curves in the Minkowski plane". It does not say which curves are analytic at the light cone |
 | Gonçalves, preprint, Zenodo 25582424, version 1 (23 December 2026) | title page and the record | "A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions" |
+| C. Gundlach, Phys. Rev. D 65, 084021 (2002), arXiv:gr-qc/9906124 | arXiv page | title and journal agree |
+| J. Celestino, T. W. Baumgarte, Phys. Rev. D 98, 024053 (2018), arXiv:1805.10442 | arXiv page | title and journal agree |
+| J. Keir, Class. Quantum Grav. 33, 135009 (2016), arXiv:1404.7036 | arXiv page and its DOI | title, volume and article number agree |
+| J. Solanki, V. Perlick, Phys. Rev. D 105, 064056 (2022), arXiv:2201.03274 | arXiv page | title and journal agree |
+| P. V. P. Cunha, E. Berti, C. A. R. Herdeiro, Phys. Rev. Lett. 119, 251102 (2017), arXiv:1708.04211 | arXiv page | title and journal agree |
+| S. Hod, Phys. Rev. D 110, 064036 (2024), arXiv:2409.07517 | arXiv page | title and journal agree |
+| K. R. Meyer, Trans. Am. Math. Soc. 149, 95 (1970) | the journal's page | title, volume and pages agree |

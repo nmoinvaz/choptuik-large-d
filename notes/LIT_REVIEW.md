@@ -4547,3 +4547,21 @@ Read for [paper/family](../paper/family/main.tex). Full texts by PDF extraction,
 
 Kruskal and Segur (1991) and Combescot et al. (1986, 1988) were not found in a free copy. The paper cites the first for
 the method only. None of the works above has a list of echoing solutions of the scalar field.
+
+## Addendum (2026-12-30, issue #1335): for the paper on light rings and ripples
+
+Read for [paper/light](../paper/light/main.tex). "Page" means the arXiv page with its abstract.
+
+| Source | Read | Has | Does not have |
+|---|---|---|---|
+| J. M. Martín-García, C. Gundlach, gr-qc/9809059 | introduction, results, tables I and II, conclusion | at D = 4 all non-spherical modes decay, l = 2 most slowly (−0.02 + 0.55i) | another D |
+| M. W. Choptuik, E. W. Hirschmann, S. L. Liebling, F. Pretorius, gr-qc/0305003 | abstract, conclusion | slow growth of an l = 2 part, a split into two centers; whether it survives a finer grid is left open | another D |
+| T. W. Baumgarte, arXiv:1807.10342 | abstract, introduction, the comparison with perturbation theory, one figure read off | small distortions decay, large ones grow, D = 4 | another D |
+| C. Gundlach, T. W. Baumgarte, D. Hilditch, arXiv:2404.15839 | abstract, introduction, conclusions | decay at about the forecast rate up to moderate sizes; growth is put above max \|δψ\| ≈ 0.1 | another D |
+| C. Gundlach, gr-qc/9906124; J. Celestino, T. W. Baumgarte, arXiv:1805.10442 | pages | perfect fluids: growing non-spherical modes at some equations of state, confirmed in simulations | a scalar field |
+| A. Ianniccari et al., arXiv:2404.02801; S. Hod, arXiv:2409.07517 | full text ([RING_THRESHOLD.md](RING_THRESHOLD.md), section 2) | the threshold set against the first light ring of a spacetime held still | light followed through a collapse |
+| P. V. P. Cunha, E. Berti, C. A. R. Herdeiro, arXiv:1708.04211 | abstract, setup, first part of the proof | light rings in pairs in stationary spacetimes | a changing spacetime |
+| J. Solanki, V. Perlick, arXiv:2201.03274 | page | the photon sphere of a black hole whose mass changes linearly in time | a scalar field |
+| J. Keir, arXiv:1404.7036; V. Cardoso et al., arXiv:0812.1806 | pages | slow decay of waves where a stable ring holds light; light rings and short waves | a shrinking ring |
+
+None of them has a light ring in an echoing solution, or a disturbance of Choptuik's solution at real D below 4.

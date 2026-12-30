@@ -15,48 +15,44 @@
 <text x="288.7" y="247.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">64</text>
 <line x1="333.6" y1="12.0" x2="333.6" y2="232.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="333.6" y="247.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">128</text>
-<line x1="54.0" y1="232.0" x2="348.0" y2="232.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="48.0" y="236.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
-<line x1="54.0" y1="161.0" x2="348.0" y2="161.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="48.0" y="165.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
-<line x1="54.0" y1="90.1" x2="348.0" y2="90.1" stroke="#e7e6e2" stroke-width="1"/>
-<text x="48.0" y="94.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
-<line x1="54.0" y1="19.1" x2="348.0" y2="19.1" stroke="#e7e6e2" stroke-width="1"/>
-<text x="48.0" y="23.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4.0</text>
+<line x1="54.0" y1="226.8" x2="348.0" y2="226.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="48.0" y="230.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="54.0" y1="172.1" x2="348.0" y2="172.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="48.0" y="176.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.03</text>
+<line x1="54.0" y1="112.2" x2="348.0" y2="112.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="48.0" y="116.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="54.0" y1="57.6" x2="348.0" y2="57.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="48.0" y="61.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.3</text>
 <line x1="54.0" y1="232.0" x2="348.0" y2="232.0" stroke="#52514e" stroke-width="1"/>
 <line x1="54.0" y1="12.0" x2="54.0" y2="232.0" stroke="#52514e" stroke-width="1"/>
 <text x="201.0" y="266.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of lobes</text>
-<text x="16.9" y="122.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 16.9 122.0)">growth starts below this D</text>
-<line x1="54" x2="348" y1="209.8" y2="209.8" stroke="#0b0b0b" stroke-width="1.2" stroke-dasharray="4 3"/>
-<text x="346.0" y="223.8" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">rings of light below this line</text>
-<polyline fill="none" stroke="#2a78d6" stroke-width="1.4" points="64.51,178.38 90.74,180.09 109.36,182.43 135.59,186.30 154.20,189.02 180.43,192.79 199.04,194.97 225.27,199.07 243.88,199.55 288.72,202.83 333.56,205.12"/>
-<circle cx="64.5" cy="178.4" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="90.7" cy="180.1" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="109.4" cy="182.4" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="135.6" cy="186.3" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="154.2" cy="189.0" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="180.4" cy="192.8" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="199.0" cy="195.0" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="225.3" cy="199.1" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="243.9" cy="199.5" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="288.7" cy="202.8" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="333.6" cy="205.1" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
-<text x="258.3" y="189.5" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">test field</text>
-<polyline fill="none" stroke="#1baf7a" stroke-width="1.4" points="64.51,203.93 90.74,190.52 109.36,188.00 135.59,188.64 154.20,190.41 180.43,193.32 199.04,195.38 225.27,199.32"/>
-<circle cx="64.5" cy="203.9" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="90.7" cy="190.5" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="109.4" cy="188.0" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="135.6" cy="188.6" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="154.2" cy="190.4" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="180.4" cy="193.3" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="199.0" cy="195.4" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="225.3" cy="199.3" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
-<polyline fill="none" stroke="#eb6834" stroke-width="1.4" points="64.51,28.68 90.74,135.13 109.36,159.61 135.59,177.00 154.20,184.10"/>
-<circle cx="64.5" cy="28.7" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="90.7" cy="135.1" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="109.4" cy="159.6" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="135.6" cy="177.0" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<circle cx="154.2" cy="184.1" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
-<text x="73.5" y="32.7" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">field and metric together</text>
-<text x="66.1" y="223.1" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="normal">rotation of the metric</text>
+<text x="10.5" y="122.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 10.5 122.0)">start of growth − end of the rings</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.4" points="64.51,118.35 90.74,121.12 109.36,125.21 135.59,132.80 154.20,138.94 180.43,148.92 199.04,155.76 243.88,174.18 288.72,193.46 333.56,213.44"/>
+<circle cx="64.5" cy="118.3" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="90.7" cy="121.1" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="109.4" cy="125.2" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="135.6" cy="132.8" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="154.2" cy="138.9" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="180.4" cy="148.9" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="199.0" cy="155.8" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="243.9" cy="174.2" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="288.7" cy="193.5" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="333.6" cy="213.4" r="3" fill="#2a78d6" stroke="#ffffff" stroke-width="0.6"/>
+<text x="265.9" y="165.9" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">test field</text>
+<polyline fill="none" stroke="#1baf7a" stroke-width="1.4" points="64.51,206.63 90.74,142.93 109.36,136.67 135.59,137.99 154.20,142.10 180.43,149.99 199.04,157.14"/>
+<circle cx="64.5" cy="206.6" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="90.7" cy="142.9" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="109.4" cy="136.7" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="135.6" cy="138.0" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="154.2" cy="142.1" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="180.4" cy="150.0" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="199.0" cy="157.1" r="3" fill="#1baf7a" stroke="#ffffff" stroke-width="0.6"/>
+<text x="73.6" y="211.8" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="normal">rotation of the metric</text>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.4" points="64.51,31.15 90.74,75.24 109.36,95.02 135.59,116.20 154.20,128.34"/>
+<circle cx="64.5" cy="31.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="90.7" cy="75.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="109.4" cy="95.0" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="135.6" cy="116.2" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<circle cx="154.2" cy="128.3" r="3" fill="#eb6834" stroke="#ffffff" stroke-width="0.6"/>
+<text x="78.9" y="40.8" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">field and metric together</text>
 </svg>

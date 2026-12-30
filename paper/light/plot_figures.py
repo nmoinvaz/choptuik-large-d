@@ -12,8 +12,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; sys.path[:0] = [str(ROOT / "hp")]
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; sys.path[:0] = [str(HERE), str(ROOT / "hp")]
 import data_graphs as G
+import ends
 from solution_colors import ramp
 
 CHECK = "--check" in sys.argv; args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -46,22 +47,11 @@ s.line(xm(4), 12, xm(4), 232, G.INK_SOFT, 0.8); s.text(xm(4) - 4, 24, "D = 4", 1
 for t, d, v, k in (("Choptuik's solution", 3.47, 0.965, 1), ("second", 3.755, 1.5, 2), ("third", 3.885, 2.0, 3)): s.text(xm(d) + 4, ym(v) + 4, t, 11, COL[k])
 (out / "rings.svg").write_text(s.finish(12 + 220 + 42), encoding="utf-8")
 
-E = {"round": {}, "spin": {}, "test": {}}
-for r in rows(NEW + "scalar_waves_cross.csv"):
-    z = r["D_zero_cubic"] or r["D_zero_quadratic"] or r["D_zero_linear"]
-    if r["grid"] == "base" and r["set"] == "m1" and z: E["round"][int(r["l"])] = float(z)
-for r in rows(NEW + "vector_waves_ends.csv"): E["spin" if r["type"] == "vector" else "test"][int(r["l"])] = float(r["D_end_linear"])
-for r in rows(NEW + "ring_map_growth.csv"):
-    if r["D_end_solved"]: E["test"][int(r["l"])] = float(r["D_end_solved"])
-ring = next(float(r["D_meet"]) for r in rows(NEW + "ring_map_merger.csv") if r["solution"] == "1")
-G.nice_log_ticks = lambda lo, hi: [v for v in (2, 4, 8, 16, 32, 64, 128) if lo <= v <= hi]
-s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 220, (1.7, 160, "log"), (3.4, 4.02), "number of lobes", "growth starts below this D", xfmt=tick, yfmt=lambda v: f"{v:.1f}")
-s.add(f'<line x1="{X}" x2="{X + W}" y1="{ym(ring):.1f}" y2="{ym(ring):.1f}" stroke="{INK}" stroke-width="1.2" stroke-dasharray="4 3"/>'); s.text(X + W - 2, ym(ring) + 14, "rings of light below this line", 11, INK, anchor="end")
-for k, c, t, l, dy in (("test", TEST, "test field", 40, -10), ("spin", SPIN, "", 0, 0), ("round", ROUND, "field and metric together", 2, 0)):
-    q = [(xm(a), ym(b)) for a, b in sorted(E[k].items())]; line(s, q, c, 1.4); dots(s, q, c, 3)
-    if k == "round": s.text(q[0][0] + 9, q[0][1] + 4, t, 11, c)
-    if k == "test": s.text(xm(l), ym(E[k][32]) + dy, t, 11, c)
-s.text(xm(2.05), ym(3.425), "rotation of the metric", 11, SPIN)
+E = {"round": ends.round_type(), "spin": ends.rotation(), "test": ends.test_field()}; ring = ends.ring_end()
+G.nice_log_ticks = lambda lo, hi: [v for v in (0.01, 0.03, 0.1, 0.3, 2, 4, 8, 16, 32, 64, 128) if lo <= v <= hi]
+s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 220, (1.7, 160, "log"), (0.009, 0.75, "log"), "number of lobes", "start of growth − end of the rings", xfmt=tick, yfmt=tick)
+for k, c, t, x, y in (("test", TEST, "test field", 45, 0.034), ("spin", SPIN, "rotation of the metric", 2.3, 0.0135), ("round", ROUND, "field and metric together", 2.5, 0.42)):
+    q = [(xm(a), ym(b - ring)) for a, b in sorted(E[k].items())]; line(s, q, c, 1.4); dots(s, q, c, 3); s.text(xm(x), ym(y), t, 11, c)
 (out / "ends.svg").write_text(s.finish(12 + 220 + 42), encoding="utf-8")
 
 A = lambda f: sorted((int(r["k"]), float(r["max_angle_over_pi"]) / 2) for r in rows(NEW + f"ring_threshold_angles_{f}.csv")); sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
