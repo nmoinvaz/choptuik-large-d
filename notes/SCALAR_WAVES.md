@@ -184,7 +184,8 @@ The rows here are linear perturbations, so they speak to the first paper and to 
 - At D = 3.7 to 4 the decaying modes of l ≥ 6 break the constraints by more than the bar at the grids used, so the
   table reads "none kept" there. That says nothing about their rates.
 - The l = 3 mode at D = 6 agrees with the grid solver but is dropped by the rule: it breaks the constraints by
-  2.5×10⁻³ after both refinements (5.7×10⁻³ before them).
+  5.7×10⁻³ on the first grid, and two refinements bring that only to 2.5×10⁻³ (in the run's log). The refined run's
+  grid checks did not finish, so the row in the CSV is the first grid's (`--refine=0`), with its three checks.
 - The second set at D = 3.65 is M = 128 against M = 96. The M = 96 state solves the background equations only to
   4.8×10⁻⁵, above the bar of `bg`; the two agree on every rate shown.
 - One method (this time evolution). No second method on the same D, l.

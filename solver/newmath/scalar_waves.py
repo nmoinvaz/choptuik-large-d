@@ -33,6 +33,7 @@ hp/data/lowD_states (d4hm, lowDhm, lowDmac15, lowDvh, highm15) and the raw folde
 The CSVs and the commands that write them (solver/newmath):
     scalar_waves_rates.csv    the scan, first harmonic count: scalar_waves.py scan BG --set=m1 --Ds=D --ls=l --csv=W/m1_lL_DD.csv for each D and l (side by side), then
                               scalar_waves.py merge W/m1_*.csv --csv=scalar_waves_rates.csv
+                              (D = 6, l = 3 with --refine=0: the refined grids take hours and the mode is still dropped; l = 8 at D = 3.5, 3.55, 3.6 with --dxi=0.01 --refine=0)
     scalar_waves_m2.csv       the same with --set=m2 and W/m2_*.csv (D = 3.85 with --refine=0: its states break the constraints by just over the bar, which no finer grid mends)
     scalar_waves_m3.csv       scalar_waves.py rates BG/d39b_DD_M48_nq400.npz 2 --checks=0 --refine=0 --csv=W/m3_l2_DD.csv for D = 3.8500, 3.9000, 3.9500, then
                               scalar_waves.py merge W/m3_*.csv --csv=scalar_waves_m3.csv
