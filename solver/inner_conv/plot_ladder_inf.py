@@ -1,5 +1,5 @@
 """
-The echoing solutions at D = infinity by number, with the forecast to solution 100, and the scalar field at the center
+The echoing solutions at D = infinity by number, with the forecasts to solution 125, and the scalar field at the center
 of three of them (#1326).
 
     plot_ladder_inf.py forecast            data/ladder_inf_forecast.csv: omega of solutions 51 to 100 by eight forms
@@ -79,7 +79,8 @@ def beyond(bad):
 
 
 def draw():
-    S = {int(r["solution"]): float(r["Delta"]) for r in csv.DictReader(open(f"{D}/ladder_law_states.csv"))}
+    S = {int(r["solution"]): float(r["Delta"]) for f in ("ladder_law_states.csv", "ladder_inf_high.csv") for r in csv.DictReader(open(f"{D}/{f}"))}
+    B = {int(r["solution"]): float(r["Delta"]) for r in csv.DictReader(open(f"{D}/ladder_inf_beyond.csv"))}
     R = list(csv.reader(open(f"{D}/ladder_inf_forecast.csv")))[1:]
     svg = G.Svg(860)
     x, w = 70, 760
@@ -88,8 +89,8 @@ def draw():
         16,
         26,
         "The echoing solutions at infinite dimension",
-        "Dots are solved: 1 to 50, then every fifth to 100. The line is a forecast from solutions 15 to 50, fixed "
-        "before 51 was solved.",
+        "Dots are solved: 1 to 50, every fifth to 100, then 110 and 125. The line is a forecast, fixed before 51 was "
+        "solved, and from 100 on before 110 was.",
     )
     xm, ym = G.axes(
         svg,
@@ -97,14 +98,14 @@ def draw():
         y,
         w,
         330,
-        (0, 104),
+        (0, 130),
         (0, 1.8),
         "number of the solution",
         "echo period Δ at D = ∞",
         xfmt=lambda v: f"{v:g}",
         yfmt=lambda v: f"{v:.1f}",
     )
-    P = [(int(r[0]), [2 * math.pi / float(q) for q in r[1:]]) for r in R]
+    P = [(int(r[0]), [2 * math.pi / float(q) for q in r[1:]]) for r in R] + [(n, [B[n]]) for n in sorted(S) if n > 100]
     svg.add(
         '<polyline points="'
         + " ".join(f"{xm(n):.1f},{ym(v[0]):.1f}" for n, v in P)
@@ -137,7 +138,6 @@ def draw():
         xfmt=lambda v: f"{v:,.0f}" if f"{v:.0f}"[0] == "1" else "",
         yfmt=lambda v: f"{v:.1f}",
     )
-    B = {int(r["solution"]): float(r["Delta"]) for r in csv.DictReader(open(f"{D}/ladder_inf_beyond.csv"))}
     svg.add(
         '<polyline points="'
         + " ".join(f"{xm(n):.1f},{ym(d):.1f}" for n, d in sorted(B.items()))
@@ -191,7 +191,7 @@ def draw():
     G.legend(svg, x + w, y - 46, [(f"solution {n}", k) for n, k in zip(sorted(C), col)])
     h = G.footnote(
         svg,
-        ["solver/inner_conv/data/ladder_law_states.csv, ladder_inf_forecast.csv, ladder_inf_beyond.csv, ladder_inf_center.csv"],
+        ["solver/inner_conv/data/ladder_law_states.csv, ladder_inf_high.csv, _forecast.csv, _beyond.csv, _center.csv"],
         None,
         ["Every solved \u0394 stands to 5 decimals or more when harmonics or powers are added; no forecast or limit is proved"],
         y + 260 + 40,
