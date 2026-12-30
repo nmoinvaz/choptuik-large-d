@@ -16,8 +16,9 @@ smooth bump, it finds edges, but no tuned run follows solution 2 with periods of
   on the way to a black hole, not a zero of a mode's amplitude, so its distance from p = 0 is a property of F and N.
 - **Controls with a fixed bump** (section 7): bump a at solution 1 has its edge at q = 2.27345×10⁻⁴ (N = 320) and 2.57916×10⁻⁴
   (N = 640), 12.6 % apart (the first task: 35 %). N = 640 holds two periods in a row within 0.5 % of 2.38919 after the
-  bump's own first period, N = 320 only one. The one-parameter bump b at solution 1 has its edge at 2.1406×10⁻⁵ (N = 320),
-  N640B.
+  bump's own first period, N = 320 only one. The one-parameter bump b at solution 1 has its edge at 2.1406×10⁻⁵ (N = 320)
+  and 5.250119×10⁻⁶ (N = 640), a ratio of 4.08 (N⁻²: 4); at N = 640 the first three periods are 2.3890, 2.3884 and
+  2.3863, within 0.01 %, 0.03 % and 0.12 % of 2.38919.
 - **Solution 2** (section 8): with continuation 0 there are two edges of bump a on each grid (A near −0.041, B at
   −3.9×10⁻³ and −4.6×10⁻⁴) and one of bump b (9.1×10⁻⁷ at N = 320). All move with the departure factor, none is a zero of a mode,
   and at each the periods are 2.90 (solution 2) and then 2.9 to 3.2: **no run has a period of solution 1 after solution 2**.
@@ -146,7 +147,28 @@ F and the gate are fixed from revision 2b on. Commit e7838fac9 has a 76-characte
 **What each gate does to every quoted edge.** `near_null_edges.csv` has, for each (spec, N), the runs, the runs left undecided
 and every edge under the gates 2 %, ln F (4.88 %) and 6 %.
 
-TABLE_GATES
+| set | N | runs | undecided at 2 % / 4.88 % / 6 % | neighbor pairs of different sides at 2 % / 4.88 % / 6 % |
+|---|---|---|---|---|
+| fixed bump a, solution 1 (`FIXED:s1:a:1:0.1`) | 320 | 117 | 78 / 72 / 71 | 1 / 1 / 1 |
+| fixed bump a, solution 1 (`FIXED:s1:a:1:0.1`) | 640 | 53 | 15 / 12 / 11 | 7 / 7 / 7 |
+| bump b, solution 1 (`s1:b:1`) | 320 | 66 | 3 / 0 / 0 | 7 / 7 / 7 |
+| bump b, solution 1 (`s1:b:1`) | 640 | 44 | 1 / 0 / 0 | 13 / 13 / 13 |
+| scale family, solution 1 (`s1:c:1`) | 320 | 82 | 0 / 0 / 0 | 5 / 5 / 5 |
+| scale family, solution 1 (`s1:c:1`) | 640 | 84 | 0 / 0 / 0 | 7 / 7 / 7 |
+| scale family, solution 1 (`s1:c:1`) | 1280 | 34 | 0 / 0 / 0 | 3 / 3 / 3 |
+| bump a, solution 2, cont 0 (`s2:a:0`) | 320 | 105 | 54 / 7 / 7 | 10 / 18 / 18 |
+| bump a, solution 2, cont 0 (`s2:a:0`) | 640 | 109 | 52 / 6 / 6 | 8 / 10 / 10 |
+| bump a, solution 2, cont 1 (`s2:a:1`) | 320 | 37 | 37 / 37 / 37 | 0 / 0 / 0 |
+| bump a, solution 2, cont 1 (`s2:a:1`) | 640 | 26 | 26 / 26 / 26 | 0 / 0 / 0 |
+| bump b, solution 2, cont 0 (`s2:b:0`) | 320 | 150 | 85 / 85 / 85 | 5 / 5 / 5 |
+| bump b, solution 2, cont 0 (`s2:b:0`) | 640 | 44 | 0 / 0 / 0 | 3 / 3 / 3 |
+| bump b, solution 2, cont 1 (`s2:b:1`) | 320 | 37 | 37 / 37 / 37 | 0 / 0 / 0 |
+
+The edges column of the CSV lists neighbor pairs of opposite sides, so a tune that is not monotone at its last digits gives several
+pairs for one physical edge (the scale family at N = 640: 7 pairs, one edge). The 2 % gate leaves 54 and 52 runs of bump a at solution 2
+undecided and loses edge A at both grids (only a coarse pair between −0.041 and −0.018 remains); with 4.88 % and 6 % it keeps 7 and 6
+undecided and the same edge A. The gate was widened from 2 % to 6 % after the first fixed-bump scan at N = 320 left a band undecided,
+and then set to ln F; every quoted edge is the same under 4.88 % and 6 %. For solution 2 the cut at 2 % is the only gate that changes an edge.
 
 The level condition changes 44 stored labels (`near_null_edge.py relabel`, from the stored peaks, no new runs; the output is `r5/relabel.txt`
 of the raw folder). All 44 are in the fixed-bump scans; the scale family has none. Each changed label, with its q, from fade (or collapse)
@@ -237,7 +259,7 @@ The task: solution 1 plus a fixed bump, the overall scale tuned.
 | a, p₀ = 0.1 | 640 | 2.57915890×10⁻⁴ | 1.2×10⁻⁹ | fade 4, collapse 5 | 2.503, 2.387, 2.386 to 2.387 | 0.0545, 0.0544, 0.0535, 0.0508 to 0.0511 |
 | b, p₀ = 0.1 | 320 | none: 41 of 41 black holes after one swing in q = ±0.02 | | | | too strong |
 | b, one parameter (`s1:b:1`) | 320 | 2.1406×10⁻⁵ | 1×10⁻¹³ (not monotone below) | fade 3, collapse 4 | 2.3888, 2.3863 | 0.0545, 0.0542, 0.0516 |
-| b, one parameter | 640 | N640B | | | | |
+| b, one parameter | 640 | 5.2501188×10⁻⁶ | 6×10⁻¹⁵ (tune alternates below 5×10⁻¹³) | fade 4, collapse 5 | 2.3890, 2.3884, 2.3863 | 0.0545, 0.0544, 0.0535, 0.051 |
 
 - **Periods in a row within 0.5 % of 2.38919, after the bump's own first period of 2.50:** bump a at N = 640 two (−0.09 % and −0.12 % to −0.09 %), at
   N = 320 one (−0.17 %). Bump b: two at N = 320 (−0.01 %, −0.11 %).
@@ -354,7 +376,33 @@ p.
 
 Runs of this branch (dates in the raw folder's `forecast.md`). A mutation must exit 1.
 
-TABLE_EXITS
+| command | exit |
+|---|---|
+| `near_null_edge.py selftest` | 0 |
+| `near_null_edge.py selftest --mutate=sign` | 1 |
+| `near_null_edge.py selftest --mutate=factor` | 1 |
+| `near_null_edge.py selftest --mutate=noplateau` | 1 |
+| `near_null_edge.py selftest --mutate=last` | 1 |
+| `near_null_edge.py selftest --mutate=nodrop` | 1 |
+| `near_null_edge.py selftest --mutate=wide` | 1 |
+| `near_null_edge.py selftest --mutate=nolevel` | 1 |
+| `near_null_edge.py table near_null_edges.csv OUT.jsonl...` (`r6/mktable.sh`) | 0 |
+| `near_null.py eqs` | 0 |
+| `near_null.py eqs --mutate=ricci` | 1 |
+| `near_null.py eqs --mutate=dr` | 1 |
+| `near_null.py eqs --mutate=gr` | 1 |
+| `near_null.py eqs --mutate=wave` | 1 |
+| `near_null.py selftest` | 0 |
+| `near_null.py selftest --mutate=period` | 1 |
+| `near_null.py selftest --mutate=order` | 1 |
+| `near_null.py selftest --mutate=count` | 1 |
+| `near_null.py selftest --mutate=gamma` | 1 |
+| `plot_near_null.py --check` | 0 |
+| `plot_near_null.py --check --mutate=drop` | 1 |
+| `plot_near_null.py --check --mutate=swap` | 1 |
+| `check_csv_makers.py` | 0 |
+
+No plot was added: `plot_near_null.py` and `near_null.csv` are not touched, and `near_null_edges.csv` is made by `near_null_edge.py table`.
 
 ## 12. Not done
 
