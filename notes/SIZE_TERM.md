@@ -6,6 +6,10 @@ Status words as in [AGENTS.md](../AGENTS.md). Code `solver/newmath/size_match.py
 `I1335-sizeterm2-dh170/` of choptuik-large-d-raw2. Not reviewed. Context:
 [OUT_OF_ROUND_PUZZLE.md](OUT_OF_ROUND_PUZZLE.md).
 
+**The sign of c is NOT settled.** The value at D = 4 changes sign with the number of harmonics J (J = 18 gives +1.46,
+J = 20 and 22 give −8.3 and −7.7, J = 24 fails the second-order check), and no second way to a value (collocation) has
+been run. Read the verdict below as a result of one method at J = 20 and 22, not as a measurement.
+
 **Verdict.** The cubic coefficient of the l = 2 distortion of solution 1 comes out with a negative real part at every D
 where the second-order check passes (*numerical evidence*; not certified, not reviewed). At D = 4 it is
 $`\mathrm{Re}\,c = -7.7`$ to $`-8.3`$ in the solver's amplitude, $`-38`$ to $`-41`$ in the papers' measure A, against
