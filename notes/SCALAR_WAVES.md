@@ -51,9 +51,10 @@ nothing, Q and K only to W), with W, Q, K, χ going as r^(l+2), r^(l+1), r^l, r^
   order in ξ and RK4, no condition at x = 1. The map over half an echo ends with χ → −χ, and its largest eigenvalues
   μ = e^(λT) come from subspace iteration. Growth is Re λ > 0.
 - The background's x-derivatives come from its field equations, and so do a_t and its derivatives (the momentum
-  constraint). `bg` puts them back into the background equations, with a bar of 10⁻⁵ of the terms. Two states used
-  miss it: D = 3.65 with M = 96 (4.8×10⁻⁵) and D = 3.85 with M = 96 (1.4×10⁻⁵). The bar is not moved for them.
-  Control `--mutate=norm`.
+  constraint). `bg` puts them back into the background equations, with a bar of 10⁻⁵ of the terms. Some states used
+  miss it, and the bar is not moved for them: D = 3.65 with M = 96 (4.8×10⁻⁵), D = 3.85 with M = 96 (1.4×10⁻⁵), and
+  the states at D = 3.85 to 3.95 with M = 64 (4.8×10⁻⁴ to 6.9×10⁻⁴) and M = 48 (3.6×10⁻³ to 6.1×10⁻³). The last two
+  serve as the second and a coarse state. Control `--mutate=norm`.
 - Two choices matter, both at the ends of the grid. The dissipation inherited from the test-field solver is only a
   fourth difference in its end rows; with those rows the D = 6 rates are off by 0.01 and the constraints broken at
   that level, so the rows are left out (control `--mutate=ends`). And the inner end x_min must be small at low l (next
@@ -70,28 +71,30 @@ rows give all four numbers for every kept and every dropped mode.
 - Planted modes with a known verdict (`plant`): on flat space, exact solutions of the stored equations are kept, and
   exact solutions of the four evolved equations that break a constraint are dropped; on D = 4, l = 2 the leading kept
   mode is kept and the same vector with 10⁻² added to K is dropped. Controls: `--eps=0` plants nothing and exits 1.
-- The residual of a kept mode is about 1000 times the residual of the background's own equations, so the sample of
-  the background matters. On 240 nodes in x² that residual is 1.3×10⁻⁶ at D = 3.55 and the growing l = 4 mode reads
-  1.2×10⁻³, just over the bar, on both stored states and on three grids. On 400 nodes it is 2.8×10⁻⁹ and the mode
-  reads about 10⁻⁴, with the same rate. So D ≤ 3.6 and D = 4 use 400 nodes or more (560 at D = 3.4).
+- The residual of a kept mode follows the residual of the background's own equations, so the background matters. Error
+  from sampling it is amplified about 1000 times: on 240 nodes in x² that residual is 1.3×10⁻⁶ at D = 3.55 and the
+  growing l = 4 mode reads 1.2×10⁻³, just over the bar, on both stored states and on three grids. On 400 nodes it is
+  2.8×10⁻⁹ and the mode reads about 10⁻⁴, with the same rate. So D ≤ 3.6 and D = 4 use 400 nodes or more (560 at
+  D = 3.4).
 - While a converged mode that could be the leading one breaks the constraints by between 10⁻³ and 0.1, the grid is
   refined (x_min × 0.6, spacing × 0.75), at most twice. The bar does not move. Below D = 4.5, where only the sign is
   asked for, this is done only for Re λ above −0.3.
 - At l = 8 and D ≤ 3.6 the runs are made directly on a grid of spacing 0.01, without the refinement
   (`--dxi=0.01 --refine=0`). There the residual is set by the spacing and not by x_min: at D = 3.55 the mode near −0.086
   reads 2.6×10⁻² at spacing 0.02 and 6.9×10⁻³ at 0.015, and two rounds of the rule would have left it over the bar.
-- The residual also falls with the number of harmonics M of the background, and the rate does not move. At l = 2, the
-  larger of M_t and M_r on the growing mode (`scalar_waves_m3.csv`, `scalar_waves_m2.csv`, `scalar_waves_rates.csv`):
+- Error from the number of harmonics M of the background passes to the residual at about its own size, and the rate
+  does not move. At l = 2, the growing mode, with the larger of M_t and M_r and, after the slash, the larger residual of
+  the background's equations (`scalar_waves_m3.csv`, `scalar_waves_m2.csv`, `scalar_waves_rates.csv`; `bg`):
 
 | D | Re λ | M = 48 | M = 64 | M = 96 |
 |---|---|---|---|---|
-| 3.85 | +0.0881 | 9.5×10⁻³ | 1.2×10⁻³ | 1.2×10⁻⁵ |
-| 3.9 | +0.0503 | 6.1×10⁻³ | 7.5×10⁻⁴ | 6.4×10⁻⁶ |
-| 3.95 | +0.0152 | 4.1×10⁻³ | 4.9×10⁻⁴ | 4.4×10⁻⁶ |
+| 3.85 | +0.0881 | 9.5×10⁻³ / 6.1×10⁻³ | 1.2×10⁻³ / 6.9×10⁻⁴ | 1.2×10⁻⁵ / 1.4×10⁻⁵ |
+| 3.9 | +0.0503 | 6.1×10⁻³ / 4.5×10⁻³ | 7.5×10⁻⁴ / 5.4×10⁻⁴ | 6.4×10⁻⁶ / 9.3×10⁻⁶ |
+| 3.95 | +0.0152 | 4.1×10⁻³ / 3.6×10⁻³ | 4.9×10⁻⁴ / 4.8×10⁻⁴ | 4.4×10⁻⁶ / 6.4×10⁻⁶ |
 
   So at M = 48 the rule drops the mode, at M = 64 it drops it at D = 3.85 only, and at M = 96 it keeps it everywhere. A
   finer grid does not mend these, so the D = 3.85 run at M = 64 and the M = 48 runs are made without the refinement
-  (`--refine=0`).
+  (`--refine=0`). The D = 3.85 rate of the second set therefore takes no part in the crossings.
 - The rate of a mode barely depends on x_min, but its constraint residual does, about as x_min^(2l+2): at D = 3.8, l = 2
   the growing mode reads 1.1×10⁻² at x_min = 0.01 and 7×10⁻⁶ at 0.003, with the rate unchanged to 2×10⁻⁵. At 0.01 the
   filter would drop physical modes and hide the growth. `default_xmin` sets it, 0.0015 to 0.01, smaller at low l and
