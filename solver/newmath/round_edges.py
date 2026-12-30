@@ -28,7 +28,8 @@ cone_match's form, the _k tables the second one.
 
 The tables: round_edges_two.csv (run two), round_edges_edge.csv (run edge), round_edges_blind.csv (run blind),
 round_edges_vary.csv (run vary), round_edges_holes.csv (run holes), round_edges_forms.csv (run forms: l = 1, 2 at
-D 3.7 in three center forms, l = 4 at D 3.55 with the graded and the fixed step, l = 10 at D 3.52 for the residual); with --form=k round_edges_two_k.csv, round_edges_edge_k.csv, round_edges_blind_k.csv and
+D 3.7 in three center forms, l = 4 at D 3.55 with the graded and the fixed step, l = 10 at D 3.52 for the residual,
+l = 1 at finer settings, l = 4 at D 6 from starts near -2.179); with --form=k round_edges_two_k.csv, round_edges_edge_k.csv, round_edges_blind_k.csv and
 round_edges_holes_k.csv; round_edges_second.csv (run second) follows the second growing mode of l = 8 and 10 up
 from D 3.5; round_edges_holesj.csv (run holesj) takes l = 4 above D 4, where 16 and 20 harmonics differ, on to 24
 and 28.  --states lists the folders of the states of
@@ -499,6 +500,10 @@ def jobs_of(name):
             jobs.append(dict(D=3.55, l=4, M=96, start=key, chain=[20], value=guess(4, 3.55), **more))
         jobs.append(dict(D=3.52, l=10, M=96, start="c10j32", form="c", chain=[32],      # the blind set skips the residual
                          value=guess(10, 3.52)))
+        jobs += [dict(D=3.70, l=1, M=80, start=key, chain=[J], value=1.0, cfl=cfl)                # lambda = 1 is exact
+                 for key, J, cfl in (("c1j24", 24, 1.0), ("c1j20cfl4", 20, 0.25))]
+        jobs += [dict(D=6.0, l=4, M=96, start=f"six{im:g}", chain=[16, 20], value=complex(-2.179, im))  # any root
+                 for im in (0.3, 0.9, 1.5)]                                              # near a rate quoted there?
     if name == "second":                            # each l has a second growing mode at D 3.5: where does it stop?
         for l, J, Ds in ((8, 28, (3.50, 3.51, 3.52, 3.53)), (10, 32, (3.50, 3.51, 3.52))):
             z = SECOND[l]                           # Im rises by about 3.2 l per unit of D, Re falls

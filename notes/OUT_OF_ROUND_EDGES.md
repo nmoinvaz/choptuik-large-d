@@ -69,6 +69,11 @@ cubic from the second center form. All are below 10⁻⁴.
 Where both programs have a rate at the same D up to 4, they differ by at most 6.4×10⁻⁵ in λ
 (`round_edges_cross.csv`).
 
+At D = 3.5 the first program keeps a second, slower growing mode at l = 8 and 10. The second program finds it, at
+0.113262 + 0.472063i against 0.112986 + 0.471691i and at 0.099950 + 0.857268i against 0.099618 + 0.856893i, and
+follows it in D. Its Re λ is 0.053 and 0.028 at D = 3.51 and −0.008 and −0.046 at D = 3.52, so it has stopped growing
+below D_8 and D_10 (`round_edges_second.csv`).
+
 ## 3. l = 5 and 10, forecast before they were solved
 
 D_5 = 3.573 ± 0.002 and D_10 = 3.524 ± 0.004 were written down before any solve at l = 5 or 10, by continuing the steps
