@@ -1,90 +1,188 @@
-# The cubic term of the two-lobed distortion at D = 4: what is built and what is missing (#1335)
+# The cubic term of the two-lobed distortion, by matching with sources (#1335)
 
-Status words as in [AGENTS.md](../AGENTS.md). Code `solver/newmath/size_term.py`; logs in the raw folder
-`I1335-sizeterm-dh170/` of choptuik-large-d-raw2. Not reviewed. Context:
+Status words as in [AGENTS.md](../AGENTS.md). Code `solver/newmath/size_match.py` (the chain and its controls),
+`solver/newmath/size_term.py` (the residual and its jets), table `solver/newmath/size_term_values.csv`
+(`size_term_table.py`), picture `solver/newmath/size_term.svg` (`plot_size_term.py`). Raw output: folder
+`I1335-sizeterm2-dh170/` of choptuik-large-d-raw2. Not reviewed. Context:
 [OUT_OF_ROUND_PUZZLE.md](OUT_OF_ROUND_PUZZLE.md).
 
-**Verdict.** The cubic term c is not computed. The residual of the Einstein-scalar equations for an axisymmetric metric,
-with its first, second and third orders in an amplitude, is built and passes four exact tests with a control each
-(*numerical evidence*, section 2). The step that is missing is a solver for the l = 2 problem and its second and third
-orders that converges in the number of x nodes at the harmonic truncation the background needs (section 3). So there is
-no value of c, no threshold size and no period change from the equations, and the one-curve value c ≈ 8.5 of
-OUT_OF_ROUND_PUZZLE.md stands as it was.
+**Verdict.** The cubic coefficient of the l = 2 distortion of solution 1 comes out with a negative real part at every D
+where the second-order check passes (*numerical evidence*; not certified, not reviewed). At D = 4 it is
+$`\mathrm{Re}\,c = -7.7`$ to $`-8.3`$ in the solver's amplitude, $`-38`$ to $`-41`$ in the papers' measure A, against
+$`+8.5`$ read from one published curve. Re λ is also negative at D = 4 (−0.017387), so the two have the same sign and
+**there is no threshold size at D = 4**: by this equation a distortion of any size decays. An out-of-round solution
+exists below D = 3.973, where Re λ changes sign: at D = 3.95 its size is A = 0.0133. The forecast that Re c is positive
+at D = 4 is missed. The change of the background period with |A|² (about −24 A² at D = 4) is **not validated**
+(section 5).
 
-## 1. What is built
-- `residual`: R_ab − (q/w) Hess_ab w − ∂_aφ ∂_bφ on the base (t, r, θ), the fibre equation and □φ, for any base metric
-  g_ab, fibre radius w and field φ, as numerical jets (value, gradient, Hessian) with q = D − 3. No printed formulas.
-- `metric_jets`, `field_jet`, `project`: the Regge-Wheeler form $`g_{tt}=-\alpha^2(1-H_0)`$, $`g_{tr}=H_1`$,
-  $`g_{rr}=a^2(1+H_2)`$, $`g_{\theta\theta}=r^2(1+K)`$, $`w=r\sin\theta\sqrt{1+K}`$, $`\phi=\phi_0+\chi`$ with
-  Gegenbauer harmonics $`C_l^{(q/2)}(\cos\theta)`$, and the projection of every residual component on l by
-  Gauss-Gegenbauer quadrature. The orders in the amplitude come from Cauchy sums over complex amplitudes (`cauchy`).
-- `linear_slots`: the first derivative of the projected residual in every field and every (t, r) derivative, by a
-  complex step. It reproduces the coefficients of `cone_match.Problem` (section 2, test 2).
-- `Colloc`: global Chebyshev collocation in x (rational map in x², b = 0.04) with the harmonics of τ as Toeplitz blocks,
-  for the l ≥ 2 equations E_tθ, E_rθ, the constraint combination and the field equation.
+| D | state | J | Re λ | Re c (solver's ε) | Re c_A (papers' A) | size A | what it is |
+|---|---|---|---|---|---|---|---|
+| 4 | d4hm M96 | 22 | −0.017387 | −7.69 | −38.0 | none | same signs, no threshold |
+| 4 | d4hm_p1 M128 | 20 | −0.017386 | −8.27 | −40.8 | none | same signs, no threshold |
+| 3.99 | d39b M64 | 20 | −0.011058 | −9.77 | −47.6 | none | same signs, no threshold |
+| 3.95 | d39c M96 | 20 | +0.015198 | −18.89 | −86.2 | 0.0133 | out of round |
 
-## 2. Tests (`python3 solver/newmath/size_term.py check [--mutate=...]`)
-All four are run on the D = 4 states `d4hm_D4.0000_M96.npz` and `d4hm_p1_D4.0000_M128.npz`. A residual counts as zero
-when it is below 1% of what the same family leaves with the field coupling ∂φ∂φ dropped, and it must fall by a factor of
-5 from M = 96 to M = 128.
+D = 3.97 and D = 3.90 fail the second-order check and have no value (section 4). The threshold size at D = 4 from the
+published curve is 0.045; there is none of mine to set against it.
 
-| test | what is exact | result | control (exit 1) |
+The size is proportional to k, the half-period geometric mean of the pole-minus-equator difference. It depends on the
+phase of ε and on where the half-period window starts: at D = 3.95 k runs from 0.860 to 0.986 (mean 0.925) in the
+solver's units, so A = 0.0133 becomes 0.0124 to 0.0142 over that choice. That range is a spread over the
+definition of A, not an error of c.
+
+## 1. What is solved
+
+The perturbation is $`\varepsilon\,e^{\lambda\tau}\times`$ (periodic in τ), with τ = −ln(−t), in harmonics of the
+background's frequency $`2\pi/\Delta`$ ($`\Delta = 3.4454`$ at D = 4). Two independent complex amplitudes
+$`\varepsilon_1`$, $`\varepsilon_2`$ stand for the mode and its conjugate. The coefficient of
+$`\varepsilon_1^a\varepsilon_2^b`$ is a solution at exponent ν = aλ + b·conj(λ), extracted by Cauchy sums on a 2D torus
+of radius 0.02 in the amplitudes (`size_term.py`, residual jets of the full axisymmetric equations, no printed
+formulas).
+
+1. *First order.* `cone_match.Problem` (centre leg by a Schur start and RK4 in ln x, light cone by series with Taylor
+   coefficients by FFT on 72 points; matching matrix M(ν) square, Ruhe successive linear problems) gives λ and the null
+   vector w.
+2. *Order 2.* The mode squared drives l = 0, 2 and 4 at ν = 2λ (the (2, 0) coefficient) and ν = 2 Re λ (the (1, 1)).
+   Each is solved with the source's own series in the light-cone end series, the source integrated together with the
+   first-order solution, and the free constants from the matching matrix at ν. For l = 0 the solution is in the
+   polar-areal gauge with H0 = 0 at the centre (`Round`). At (1, 1) ν = δ = 2 Re λ is close to the null value 0, where
+   the solution is $`\beta w_0`$ + regular, $`w_0`$ the null vector of the round matrix: that is the shift of τ, the
+   change of period. The growing round mode (rate about 2.67) is excluded by the ansatz $`e^{\nu\tau}\times`$ periodic:
+   it is tuned away by construction, not by a condition.
+3. *Order 3.* The l = 2 source is at ν = λ + 2 Re λ. The solvability condition with the left null vector ℓ of M(λ) gives
+   $`c_\ell = \ell^H \mathrm{rhs} / (\ell^H M'(\lambda) w)`$, the limit δ → 0. $`c_{fd}`$ is the pole coefficient at the
+   finite δ = 2 Re λ. At finite Re λ the real part of c is ambiguous by $`2\kappa\,\mathrm{Re}\,\lambda`$ under
+   $`\varepsilon \to \varepsilon(1+\kappa|\varepsilon|^2)`$, so only the limit is meant, and `c_ell` is the value
+   reported. The two differ by 10 to 15% (D = 4, J = 22: −7.69 against −6.70).
+4. *Amplitude.* $`\phi_{papers} = \phi_{solver}/\sqrt{2n}`$ with n = D − 2 (factor 0.5 at D = 4). $`A = k|\varepsilon|`$
+   with k the geometric mean over half a period of the largest pole-minus-equator difference of φ, times that factor
+   (0.4498 at D = 4). Then $`c_A = c/k^2`$ and the size where growth stops is
+   $`A = k\sqrt{-\mathrm{Re}\,\lambda/\mathrm{Re}\,c}`$, which exists only when Re λ and Re c have opposite signs. A is
+   the papers' A of OUT_OF_ROUND_PUZZLE.md.
+
+The change of the background period is $`\Delta' = \Delta(1 - \mathrm{Re}(a)|\varepsilon|^2)`$ with a = δβ, so
+$`\delta\Delta/A^2 = -\Delta\,\mathrm{Re}(a)/k^2`$.
+
+## 2. Checks
+
+The pass criteria were set before the runs: the order-2 solutions leave less than 5e-3 of their source in the full
+residual, the order-3 solution less than 1e-2 of its source, and the size from ε and from $`c_A`$ agree to 1e-9.
+
+| step | result |
+|---|---|
+| order 2 (l = 2, 4), all D passing | worst ratio 1.6e-4 to 2.6e-4 |
+| order 2 with l = 0 added | D = 4, J = 22: l = 0 (1, 1) 1.8e-2, (2, 0) 7.5e-3; D = 3.99: 5.7e-2, 2.0e-2 (l = 4 (2, 0) 3e-2); D = 3.95: 6e-2, 1.5e-2 |
+| order 3 | worst ratio 4.7e-4 at D = 3.99 (x = 0.2 to 0.84) |
+
+The check at amplitudes a and a/2 puts a(f₁ + f̄₁) + a²(g₂₀ + g₁₁ + ḡ₂₀) into the full residual at x = 0.2, 0.55, 0.84
+and compares a = 0.01 with a = 0.005. A residual that is a³ gives a ratio 8 and an uncancelled a² gives 4. The l = 2
+residual has the a³ term, so its ratio is 8; l = 0 and 4 lose the a³ term by parity and give 16 (the l = 4 ratios are
+11.7 to 15.6, since an a⁶ part is visible at the smallest x). The criterion, set before the run, is a lowest ratio of
+7.0. At D = 3.95, J = 20 (`r2/controls_D3.95_J20b/`) the lowest ratio is 7.96 and the run exits 0. The amplitude was
+first 0.02: there `drop20` passed (ratio 7.84), a control that did not fire. The l = 0 (2, 0) piece is small against the
+rest of the residual at x = 0.84 at that size (`a3try2.log`: ratio 15.5 with the piece dropped, 15.9 with it, at a =
+0.01). The amplitude was then lowered to 0.01 and the criterion kept, after that result; the first attempt's log is
+`r2/controls_D3.95_J20b/a002_exits.log`.
+
+Controls (`size_match.py verify --mutate=...`, J = 20, `r2/controls_D3.99_J20/exits.log`), each of which must exit 1:
+
+| mutation | exit | decisive line |
+|---|---|---|
+| none | 0 | PASS, order 3 worst 4.71e-04 |
+| `notie` (drop the source terms of the l = 2, 4 order-2 systems) | 1 | FAIL order 2 residual 1.65 of its source |
+| `nothird` (drop the order-3 source) | 1 | FAIL order 3 residual 1.00 |
+| `pole10` (add 10% of the pole term to the order-3 solution) | 1 | FAIL order 3 residual 4.85e-2, against 4.7e-4 |
+| `wrong_lambda` (ℓ from the matrix at λ + 0.01) | 1 | FAIL order 3 residual 2.25 |
+| `wrong_null` (second singular vector as ℓ for the shift) | 1 | FAIL period shift moved by 0.44 |
+
+At D = 3.95 the same controls and the two that drop an order-2 source from the a and a/2 sum all exit 1
+(`r2/controls_D3.95_J20b/exits.log` for the drops, `r2/controls_D3.95_J20c/exits.log` for the others):
+
+| mutation | exit | decisive line |
+|---|---|---|
+| none | 0 | PASS, lowest ratio 7.96, order 3 worst 5.72e-04 |
+| `drop11` (leave out the l = 0, (1, 1) source) | 1 | FAIL ratio 4.01 |
+| `drop20` (leave out the l = 0, (2, 0) source) | 1 | FAIL ratio 5.16 |
+| `notie` | 1 | FAIL order 2 residual 1.79 of its source |
+| `nothird` | 1 | FAIL order 3 residual 1.00 |
+| `pole10` | 1 | FAIL order 3 residual 6.16e-2 |
+| `wrong_lambda` | 1 | FAIL order 3 residual 3.09e+01 |
+| `wrong_null` | 1 | FAIL period shift moved by 1.10 |
+| `scale2` | 1 | FAIL threshold size 2.622942e-02 by eps differs from 5.245883e-02 by c_A |
+
+`scale2` (k doubled in $`c_A`$ only, so that $`c_A`$ changes by a factor 4 and nothing measured changes) needs a finite
+size, which D = 3.99 does not have (same signs, size nan, exit 0 with nothing compared). At D = 3.95
+(`r2/controls_D3.95_J20/`, exit codes in its `exits.log`) the unmutated run exits 0 with the size 0.02623 by ε and by
+$`c_A`$ (solver's units), and `--mutate=scale2` exits 1: FAIL threshold size 2.622942e-02 by eps differs from
+5.245883e-02 by c_A. The table and plot scripts have their own control: `size_term_table.py --check --mutate=c` and
+`plot_size_term.py --check --mutate=c` (c moved by 1%) both exit 1.
+
+## 3. How much the value moves
+
+| change | Re c_ell at D = 4 |
+|---|---|
+| J = 20, M96 state (`r1`) | −8.26 |
+| J = 20, M128 state | −8.27 |
+| J = 22, M96 state | −7.69 |
+| J = 18, M96 state | **+1.46** |
+| J = 24 | fails the order-2 check |
+
+The M96 and M128 states agree to 0.1% at J = 20, so the background resolution is not the limit. The J spread is the
+limit: J = 20 and 22 agree to 7%, J = 18 differs in sign. So the negative sign at D = 4 rests on J = 20 and 22 and on
+the trend with D (−7.7 or −8.3, −9.8, −18.9 at D = 4, 3.99, 3.95), and J = 18 is an outlier I cannot explain. The spread
+is over truncation choices, not an estimate of an error and not an enclosure. J = 24 fails the order-2 check (ratios
+0.04 to 0.09 for l = 2, 4 and 4 to 20 for l = 0) at ku 36 and 44, M96 and M128, ncirc 72 and 144 alike; the linear
+solves are accurate to 8e-10, and the cause is not found (`r2/J24_unresolved/`). Apart from that test, the order of the
+end series (ku = 36) and the matching point were not varied on their own.
+
+## 4. Where the second-order check fails
+
+| D | state | l = 0 (1, 1) ratio | other |
 |---|---|---|---|
-| 1 | Tangherlini, centre shifted along the axis, q = 1 and 2 | max residual 3.2e-15 | `--mutate=q` (wrong q): 6.7e-1 |
-| 2 | first derivative against cone_match, l = 2, x = 0.45, E_tθ, E_rθ, G, E_tr, W | max entry difference 8.9e-15 of entries up to 30 | `--mutate=coupling`: 1.8 |
-| 3 | pull-back by (t, r) → e^{ε f(θ)}(t, r), f = cos²θ + 0.4 cosθ, l = 0 to 6, orders 1 to 3 | table below | `--mutate=quad` (drop the (∂_θ s)² term of g_θθ): order 2 and 3 fail |
-| 4 | time shift of the background as polynomials in H0, H2, K, χ, l = 0, orders 1 to 3 | table below | `--mutate=drop2` (drop the ε² part of H0): order 2 and 3 fail |
+| 3.97 | d39b M64 | 16 to 68 | (2, 0): l = 0 0.07 to 0.97, l = 2 0.34, l = 4 1.3 |
+| 3.90 | d39c M96 | 20 to 190 | l = 2, 4 (1, 1) up to 1.5 |
 
-Largest residual over l at x = 0.45 (the whole table is in `r2/check_none.log`):
+Their c (+8.9 at D = 3.97, +61 at 3.90) is void. At D = 3.97 `l0diag.py` shows the l = 0 linear solves are exact
+(residuals 4e-15 and 9e-13), and the solution is large: |u| = 1404 against |rhs| = 1.15 for (1, 1), because the
+period-shift term is divided by δ = 0.0038 (matrix condition 1.6e8). My reading of the cause (*conjecture*): the round
+matrix and the full residual disagree in the shift or gauge direction by more than the check allows, and dividing by a
+small δ amplifies it. Re λ is near zero at D = 3.97, so the failure sits where the threshold would be, and the picture
+has no point there. The mode's own eigenvalue solve cannot reach 1e-12 in its step at D = 3.90 (finite-difference floor
+about 3e-12), so `--tol=1e-10` was used at D = 3.99, 3.97 and 3.90; D = 4 and 3.95 ran at 1e-12.
 
-| test | order | M = 96 | M = 128 | coupling dropped |
-|---|---|---|---|---|
-| 3 | 1 | 6.3e-06 | 1.1e-07 | 5.4 |
-| 3 | 2 | 4.0e-04 | 2.0e-05 | 12 |
-| 3 | 3 | 2.8e-02 | 1.0e-03 | 35 |
-| 4 | 1 | 9.4e-06 | 1.7e-07 | 8.1 |
-| 4 | 2 | 6.0e-04 | 3.0e-05 | 17 |
-| 4 | 3 | 3.7e-02 | 1.3e-03 | 46 |
+## 5. The change of period: not validated
 
-The residual grows with the order and falls with M because it is the background's own residual, with τ-derivatives of
-its high harmonics, shifted by a complex amount. The amplitude is 0.01 so that the factor $`e^{m\omega\rho}`$ on
-harmonic m stays small.
+The shift comes out at −24.3 A² (D = 4, J = 22), −24.9 (3.99) and −27.4 (3.95), against −43, −31, −3.6, −8.9 of the
+papers (which disagree with each other, OUT_OF_ROUND_PUZZLE.md). It is within 22% of the −31 only by chance, and I do
+not take it as agreeing. The β that gives it uses the null vector $`w_0`$ of the round matrix scaled to carry
+$`\partial_\tau\phi_0`$. `r2/shift_diag/` shows the χ block of $`w_0`$ matches $`\partial_\tau\phi_0`$ with a constant
+complex ratio on the cone side (x ≥ 0.7, misfit 0.25) but not at the centre (misfit over all x 0.54), and the round
+matrix has three near-null singular values (3e-8, 1.5e-8, 1.5e-8). My reading (*conjecture*): the null vector holds a
+time-reparametrization gauge piece, or the matrix is inaccurate near the centre. The control `wrong_null` fires, so the
+number does depend on the null vector. Until the misfit is understood the period column of the CSV is a diagnostic, and
+the shift is neither a result nor a mismatch with the papers.
 
-The controls in `r2/exits.log`: none 0, quad 1, drop2 1, coupling 1, q 1.
+## 6. Second way, picture, forecast
 
-## 3. What fails: the l = 2 rate by collocation
-The collocation rate should come out at λ = −0.017385 + 0.537400i (`cone_match`). `r3/rates.log`:
+- The collocation (`Colloc`) is first-order only here, so the cross-check of one value by it was **not done**. Its rate
+  converges algebraically in the node number and needs about 10⁴ unknowns at J = 12 (the test table in
+  `r2/check_none.log` of `I1335-sizeterm-dh170/`: Tangherlini, pull-back and time-shift tests of the residual, each with
+  a control). The agreement of the M96 and M128 states is the only second check, and it shares all the code under test.
+- Picture: `size_term.svg`. It uses the repository's `hp/data_graphs.py`, which is older than the canonical copy of the
+  graph skill. A point exists only where Re λ and Re c differ in sign, so it has one point (D = 3.95) and the published
+  value at D = 4.
+- Forecast written before the runs (`forecast.md` in the task folder): Re c > 0 at D = 4 **missed**; |Re c_A| within 0.3
+  to 300 with 8.5 inside a factor 30 and outside 3 **hit** (38 to 41, a factor 4.5 to 4.8 from 8.5, opposite sign); A*
+  within a factor 5 of 0.045 **not scorable**, there is no size at D = 4; the period shift matching none of the four
+  published values within 20%: hit, but the shift is not validated.
 
-| method | J | N | λ |
-|---|---|---|---|
-| cone_match | 6 | | 0.007099 + 0.539221i |
-| cone_match | 8 | | −0.011752 + 0.538440i |
-| cone_match | 12 | | −0.017067 + 0.537496i |
-| cone_match | 16 | | −0.017366 + 0.537407i |
-| Colloc | 6 | 16 | 0.049722 + 0.546229i |
-| Colloc | 6 | 32 | 0.043890 + 0.533496i |
-| Colloc | 6 | 64 | 0.006887 + 0.540682i |
-| Colloc | 6 | 96 | 0.007038 + 0.538420i |
-| Colloc | 12 | 24 | 0.009065 + 0.535941i |
-| Colloc | 12 | 32 | −0.021591 + 0.559256i |
-| Colloc | 12 | 40 | −0.044606 + 0.527058i |
+## 7. What is not done
 
-At J = 6 the collocation rate tends to cone_match's value at the same J (difference 8e-4 in the imaginary part at N =
-96), so the operator is right. The convergence in N is algebraic, not spectral, and the rate needs J ≥ 12 for 1e-4. At J
-= 12 a node count of 96 means about 10⁴ unknowns (an estimate: one dense complex LU of that size is 2.5 GB), which is
-too large to repeat for the l = 0, 2, 4 and 6 sectors of orders 2 and 3 in the memory of this task. My reading of the
-cause (*conjecture*): the second exponent at the light cone, $`u^{D/2-1-\lambda-im\omega}`$ with real part about 1.017,
-is almost a polynomial, so polynomials do not exclude it.
-
-## 4. What is not done
-- Orders 2 and 3: the sources (Cauchy jets of the l = 2 mode), the l = 0 sector with the period change, the second-order
-  responses at l = 0, 2, 4 and the projection on the left null vector. The jet machinery for them exists and is tested
-  (section 2); no order-2 or order-3 solve was run.
-- The exact translation as a test at orders 2 and 3 in Regge-Wheeler gauge. It needs the nonlinear gauge completion of
-  the shift, which was not derived. The first order of the translation (λ = 1) passes as a null vector of `Colloc` up to
-  the τ truncation, and tests 3 and 4 cover the nonlinear terms in other families.
-- Threshold size, period change against |A|², the picture and the tables: they need c.
-
-A way forward: the linear problem and the sources on a grid that the light-cone series closes (cone_match's matching
-with inhomogeneous terms, the sources integrated along with the first-order solution), instead of a global polynomial in
-x.
+- A cause for the J = 18 outlier and for the J = 24 failure.
+- A cause for the failures at D = 3.97 and 3.90, so no c near the sign change of Re λ and no trend of the out-of-round
+  size with D beyond D = 3.95.
+- The refinement of ku and of the matching point on their own at D = 4.
+- The collocation cross-check of a value.
+- A validated period shift.
+- A comparison of the amplitude convention of the published curve with the half-period mean used here: its c = 8.5 is
+  quoted as given.
