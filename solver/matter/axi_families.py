@@ -9,7 +9,7 @@ the central field.  WORK gets the histories, the snapshots and profile.csv; TABL
 p*, u*, the values of Delta, the largest size of each distorted field at tau = --eta (in half an echo around it)
 and kappa, omega of the recurrence fit of axi_shape.py over tau from --window[0] to the end of the run less
 --window[1].  ENVELOPE.csv gets the smallest and largest of each distorted field over 40 values of
-x = r / (u* - u) up to 1, every 0.1 in tau.
+x = r / (u* - u) up to 1, every 0.04 in tau.
 """
 import csv
 import math
@@ -112,7 +112,7 @@ def main():
     taus = sorted({float(r["tau"]) for r in data})
     picked = []
     for t in taus:
-        if not picked or t - picked[-1] >= 0.0999:
+        if not picked or t - picked[-1] >= 0.0399:
             picked.append(t)
     spread = []
     for t in picked:
