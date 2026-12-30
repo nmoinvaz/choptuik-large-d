@@ -174,6 +174,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REPORT_1326d.md](REPORT_1326d.md) | #1326 task d (dh370): the second echoing solution, form S walk from D 50 to D 7 |
 | [REPORT_1326hi.md](REPORT_1326hi.md) | #1326: solutions 4 and 5 walked up to large D (mm5, 2026-12-24) |
 | [REPORT_1326n.md](REPORT_1326n.md) | #1326 third and fourth solutions, growing modes (dh610, 2026-12-24, stopped at the 13:00 UTC cap) |
+| [REPORT_coneside.md](REPORT_coneside.md) | Report, #1329: the series at the light cone and the count |
 | [REPRODUCTION.md](REPRODUCTION.md) | Reproduction test of the README's commands |
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
