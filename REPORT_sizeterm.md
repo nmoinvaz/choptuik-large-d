@@ -5,7 +5,7 @@ orders 2 and 3, so step 4 was not run. The residual jets to order 3 are built an
 (*numerical evidence*); the tests are the result (stop rule of step 2: the translation test at orders 2 and 3 and a
 converging l = 2 solver were not reached).
 
-Branch `wip/i1335-sizeterm`, tip `d9c83d1c9`. Raw: `I1335-sizeterm-dh170/` of choptuik-large-d-raw2, commit 2ad9f9a2 (README fix after it).
+Branch `wip/i1335-sizeterm`, tip given in the message that carries this report. Raw: `I1335-sizeterm-dh170/` of choptuik-large-d-raw2, commit 2ad9f9a2 (README fix after it).
 
 ## Commits
 | hash | subject |
@@ -42,8 +42,7 @@ Not run as specified: control 2 (A normalization x2 gives c x4) and control 3 (w
 
 ## Outside the task's file list
 `notes/README.md` and `SOFTWARE.md` changed by `make_doc_index.py write` (index lines for SIZE_TERM.md). No other note edited.
-Nothing wrong found in the notes. Background states: at M = 96 the stored state's own residual is about 3.7e-8 (tt, x = 0.45);
-M = 128 is 8e-10.
+Nothing wrong found in the notes.
 
 ## Proposed findings row (<= 400 characters)
 #1335 size term: residual jets to order 3 pass 4 exact tests with controls (*numerical evidence*); c NOT computed, global Chebyshev collocation of the l = 2 rate converges only algebraically in N (J = 12, N = 40 off by 0.03) because of the near-polynomial second light-cone exponent; next a cone-series matching with sources.
