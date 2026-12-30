@@ -14,6 +14,18 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
     turns_collapse.py echotable DIR [--out=turns_collapse_echo.csv] [--mutate=shift]
         merges the echo_*.csv of DIR (the files A_<D>: first sampling, B_<D>: second) into one row per D; the two must agree to 1 %
         where the value is a bound.  --mutate=shift moves the second sampling by 2 % and must exit 1
+    turns_collapse.py collapse DIR [--bg=NPZ,..] [--out=turns_collapse_angles.csv] [--cases=turns_collapse_cases.csv]
+        tables of the collapse runs of DIR (logs/angles_*.jsonl, logs/pring_*.jsonl, logs/bracket_*.txt written by the run script): one
+        row per run at p = p* (1 - 10^-k) with the most turning of any ray, in units of pi, and one row per case with the bracket
+        of p*, of p_ring and the fraction 1 - p_ring/p*.  Echoes shown = 0.25 (groups - 1) / Delta, with Delta of the echo from the
+        samples --bg (interpolated in D).  A row is a black hole or a run that stopped early: it carries its verdict.
+    turns_collapse.py matched BG.npz.. --out=CSV [--halves=12] [--nph=24] [--theta=0.3] [--xsfac=1] [--mutate=twice]
+        the collapse's own start set inside a stored solution: at each of `--nph` phases of the echo, 12 radii 0.1 to 3 s (s the
+        feature scale: first x where |p| = |x phi_x| on the cone reaches --theta of its largest, as the null-cone program's
+        `feature_scale`) times 120 directions pi (k + 1/2) / 120 off the outward one, counted to the end of 1 .. --halves half echoes.
+        A ray leaves at the radius 30 s the program uses (a fixed r, so x = 30 s e^(tau - tau0)) or at the cone.  The level at
+        each number of half echoes is the largest over phases.  Control: it may not exceed the level of `echo` for the same
+        state (every ray inside comes in along the cone); --mutate=twice counts every step twice and must exit 1.  --xsfac scales s (the sensitivity to the slice and the rule)
     turns_collapse.py flat [--mutate=twice]     control: in flat space no ray turns by more than pi; exit 1 when one does.  `echo` runs it first.
         --mutate=twice adds every step's angle twice (a ray counted twice) and must exit 1
 """
@@ -165,8 +177,170 @@ def cmd_echotable():
     return bad
 
 
+def read_jsonl(path):
+    import json
+    with open(path) as h:
+        return [json.loads(line) for line in h if line.strip()]
+
+
+def echo_period(paths):
+    """(D, Delta) of the echo from samples: Delta = 2 T, T the half echo"""
+    pts = {}
+    for p in paths:
+        b = LRC.background(p)
+        pts[round(b["D"], 6)] = 2 * b["T"]
+    return sorted(pts.items())
+
+
+def cmd_collapse():
+    import glob
+    import re
+    pts = echo_period([p for v in KW.get("bg", "").split(",") for p in glob.glob(v)]) if "bg" in KW else []
+    delta = (lambda D: float(np.interp(D, [q[0] for q in pts], [q[1] for q in pts]))) if pts else (lambda D: float("nan"))
+    arows, crows = [], []
+    for d in ARGS[1:]:
+        for f in sorted(glob.glob(os.path.join(d, "logs", "angles_*.jsonl"))):
+            tag = os.path.basename(f)[7:-6]
+            fam, D, N = re.match(r"(\w+?)_([\d.]+)_N(\d+)", tag).groups()
+            D, N = float(D), int(N)
+            ph = float(open(os.path.join(d, "logs", f"bracket_{tag}.txt")).read().split()[1])
+            for r in read_jsonl(f):
+                if "--nr" not in r["extra"]:
+                    continue
+                p = float(r["p"])
+                k = round(-np.log10(1 - p / ph))
+                arows.append([fam, f"{D:g}", N, k, f"{1 - p / ph:.3e}", r["p"], r["verdict"], f"{r['u']:.4f}", f"{r.get('maxang', float('nan')) / np.pi:.4f}",
+                              r.get("groups", ""), f"{0.25 * (r.get('groups', 1) - 1) / delta(D):.2f}", r.get("alive", ""), *r.get("hist", [])])
+            pl, ps = (float(v) for v in open(os.path.join(d, "logs", f"bracket_{tag}.txt")).read().split())
+            ring = [r for r in read_jsonl(os.path.join(d, "logs", f"pring_{tag}.jsonl"))] if os.path.exists(os.path.join(d, "logs", f"pring_{tag}.jsonl")) else []
+            ring = [r for r in ring if "--stopm" in r["extra"]]
+            lo = max((float(r["p"]) for r in ring if r["mring"] < 1), default=float("nan"))
+            hi = min((float(r["p"]) for r in ring if r["mring"] >= 1), default=float("nan"))
+            crows.append([fam, f"{D:g}", N, f"{pl:.15g}", f"{ps:.15g}", f"{lo:.10g}", f"{hi:.10g}", f"{1 - hi / ps:.5f}", f"{1 - lo / ps:.5f}"])
+    arows.sort(key=lambda r: (r[0], float(r[1]), r[2], r[3]))
+    crows.sort(key=lambda r: (r[0], float(r[1]), r[2]))
+    for r in arows:
+        print(*r[:11], sep=" ")
+    for r in crows:
+        print("case", *r)
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            w.writerow(["family", "D", "N", "k", "one_minus_p_over_pstar", "p", "verdict", "u_end", "max_angle_over_pi", "spawn_groups", "echoes_shown",
+                        "alive_at_end"] + [f"rays_ge_{m}pi" for m in (1, 2, 3, 4, 6, 8)])
+            w.writerows(arows)
+    if "cases" in KW:
+        with open(KW["cases"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            w.writerow(["family", "D", "N", "pstar_dispersed_end", "pstar_black_hole_end", "pring_no_ring_end", "pring_ring_end", "one_minus_pring_over_pstar_hi",
+                        "one_minus_pring_over_pstar_lo"])
+            w.writerows(crows)
+    return False
+
+def feature_scale_cone(name, theta):
+    """x_s at the N sample times of one echo: the first x where |p| of the stored state reaches theta of its largest over x < 1"""
+    z = np.load(name)
+    F = z["F"]
+    m = F.shape[1]
+    u = np.cos(np.pi * np.arange(m) / (m - 1))
+    xs = np.linspace(0, 1, 701) ** 2
+    V = LRC.C.chebvander(1 - 2 * xs ** 2, m - 1) @ np.linalg.inv(LRC.C.chebvander(u, m - 1))
+    p = np.abs(V @ F[0])
+    out = np.zeros(p.shape[1])
+    for j in range(p.shape[1]):
+        c = p[:, j]
+        i = int(np.argmax(c >= theta * c.max()))
+        t = (theta * c.max() - c[i - 1]) / (c[i] - c[i - 1])
+        out[j] = xs[i - 1] + t * (xs[i] - xs[i - 1])
+    return out
+
+
+def matched_one(name, halves, nph, theta, fac, steps=100):
+    """largest turning (units pi) of the collapse's start set at 1..halves half echoes, over nph phases; phase and x_s of the largest"""
+    b = LRC.background(name)
+    xs_t = feature_scale_cone(name, theta) * fac
+    Nt = len(xs_t)
+    T2 = 2 * b["T"]
+    nr, npsi = 12, 120
+    j, k = np.meshgrid(np.arange(nr), np.arange(npsi), indexing="ij")
+    best = np.zeros(halves)
+    where = [(0.0, 0.0)] * halves
+    per = np.zeros((nph, halves))
+    for ph in range(nph):
+        t0 = T2 * (ph + 0.5) / nph
+        xs0 = float(np.interp(t0 / T2 * Nt, np.arange(Nt + 1), np.append(xs_t, xs_t[0])))
+        x0 = xs0 * 0.1 * 30.0 ** ((j.ravel() + 0.5) / nr)
+        th = np.pi * (k.ravel() + 0.5) / npsi
+        n = x0.size
+        X = np.stack([x0, 0 * x0])
+        p = np.stack([np.cos(th) * b["a"].ev(x0, np.full(n, t0)), np.sin(th)])
+        t = np.full(n, t0)
+        angle = np.zeros(n)
+        live = x0 < 1
+        dt = b["T"] / steps
+        for h in range(halves):
+            for _ in range(steps):
+                k1 = LRC.flow(b, t, X, p)
+                k2 = LRC.flow(b, t + dt / 2, X + dt / 2 * k1[0], p + dt / 2 * k1[1])
+                k3 = LRC.flow(b, t + dt / 2, X + dt / 2 * k2[0], p + dt / 2 * k2[1])
+                k4 = LRC.flow(b, t + dt, X + dt * k3[0], p + dt * k3[1])
+                Y = X + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
+                p = p + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+                p = p / np.sqrt((p ** 2).sum(0))
+                step = np.arctan2(X[0] * Y[1] - X[1] * Y[0], (X * Y).sum(0))
+                angle += np.where(live, (2 if MUT == "twice" else 1) * step, 0.0)
+                t = t + dt
+                r = np.sqrt((Y ** 2).sum(0))
+                live &= (r < 1) & (r < 30.0 * xs0 * np.exp(t - t0))
+                X = np.where(live, Y, X)
+                p = np.where(live, p, np.stack([np.ones(n), np.zeros(n)]))
+                if not live.any():
+                    break
+            v = np.abs(angle) / np.pi
+            i = int(np.argmax(v))
+            per[ph, h:] = np.maximum(per[ph, h:], v[i])
+            if v[i] > best[h]:
+                best[h] = v[i]
+                where[h] = (t0 / T2, xs0)
+            if not live.any():
+                best[h + 1:] = np.maximum(best[h + 1:], v[i])
+                break
+    return b, best, where, xs_t, per
+
+
+def cmd_matched():
+    rows, bad = [], False
+    ref = {}
+    if "echo" in KW:
+        for r in csv.DictReader(open(KW["echo"])):
+            ref[float(r["D"])] = float(r["most_turning_over_pi_A"].lstrip(">=\u2265 "))
+    halves = int(KW.get("halves", 12))
+    for name in ARGS[1:]:
+        b, best, where, xs_t, per = matched_one(name, halves, int(KW.get("nph", 24)), float(KW.get("theta", 0.3)), float(KW.get("xsfac", 1)))
+        D = b["D"]
+        top = ref.get(round(D, 6), float("nan"))
+        over = bool(np.isfinite(top) and best.max() > top * 1.001)
+        bad |= over
+        print(f"{'FAIL' if over else 'ok  '} D {D:g}: matched start set, most turning /pi at 1..{halves} half echoes: " + " ".join(f"{v:.3f}" for v in best)
+              + f"; x_s {xs_t.min():.4f} to {xs_t.max():.4f}" + (f"; the cone starts give {top:.3f}" if np.isfinite(top) else ""))
+        nph = per.shape[0]
+        stride = int(round(0.25 / (2 * float(b["T"])) * nph))
+        sets = [per[[(o + stride * q) % nph for q in range(int(np.ceil(nph / stride)) )], -1] for o in range(stride)]
+        mx = np.array([v.max() for v in sets])
+        print(f"     groups at tau steps 0.25 (= {stride} of {nph} phases): the largest over a group set is {mx.min():.3f} to {mx.max():.3f}"
+              f" (median {np.median(mx):.3f}) at {halves} half echoes; phases: " + " ".join(f"{v:.2f}" for v in per[:, -1]))
+        for h in range(halves):
+            rows.append([os.path.basename(name)[:-4], f"{D:g}", h + 1, f"{best[h]:.4f}", f"{where[h][0]:.4f}", f"{where[h][1]:.5f}", f"{xs_t.min():.5f}", f"{xs_t.max():.5f}"])
+    if "out" in KW and not MUT:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            w.writerow(["state", "D", "half_echoes", "most_turning_over_pi", "phase_of_most", "xs_at_most", "xs_min", "xs_max"])
+            w.writerows(rows)
+    return bad
+
+
 if __name__ == "__main__":
-    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable}
+    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     sys.exit(1 if cmds[ARGS[0]]() else 0)
