@@ -94,9 +94,15 @@ A large slope near x = 0.07 − 0.02i belongs to the series from the center, use
 two.
 
 The continuation does have singular points in complex x (*numerical evidence*, from the poles that two rational fits
-share). At D = 3.55 and τ = 0.4 T one sits at 0.0711 − 0.0301i, and keeps its place with 192 or 256 harmonics, 160 or
-240 nodes and two windows (`ring_map_point.csv`). The ring's path does not reach it: from D = 3.475 to 4 the path
-stays at least 0.024 away in x from every such point (`ring_map_branch.csv`).
+share). At τ = 0.4 T, the one nearest the real axis sits at:
+
+| D | 3.475 | 3.5 | 3.55 |
+|---|---|---|---|
+| singular point | 0.0635 − 0.0246i | 0.0660 − 0.0264i | 0.0711 − 0.0301i |
+
+It keeps its place to 10⁻⁴ with 192 or 256 harmonics, 160 or 240 nodes and two windows (`ring_map_point.csv`). It moves
+smoothly with D. The ring's path does not reach it: from D = 3.475 to 4 the path stays at least 0.024 away in x from
+every such point (`ring_map_branch.csv`).
 
 Bending the time path into complex τ by ±0.03 T, both ways, changes the trace by at most 6×10⁻⁵ at D = 3.5 and 3.55.
 At ±0.05 T, 7 of 10 runs at D = 3.5 and 8 of 10 at 3.55 agree to 0.025, and the rest scatter or fail with the number of
