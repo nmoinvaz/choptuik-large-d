@@ -21,6 +21,7 @@ Inputs that come from the solved state: omega, omega1 (the background's), the st
         each row names its shift.  Tests whether the continued root of `harmonics` is the root of the cut pencil that belongs to the first pair.
     pull_average.py collect CSV...                         pull_average_harmonics.csv from the CSVs of `harmonics` (--csv)
     pull_average.py collect_terms CSV...                   pull_average_terms.csv from the CSVs of `terms` (--csv)
+    pull_average.py collect_roots CSV...                   pull_average_roots.csv from the CSVs of `roots` (--csv)
     pull_average.py collect_pairs CSV...                   pull_average_pairs.csv from the CSVs of `harmonics` run with --guess at a stored pair (file name n6_pairP_...)
     pull_average.py bar                                    R(H) against R(all) of the same block and the solved R (pull_strength.csv), per k, as a markdown table; exit 1
                                                            when R(all) misses the solved R by more than 0.02 at any k (a block that is not converged)
@@ -367,6 +368,19 @@ def collect_terms():
     say(f"{len(rows)} rows")
 
 
+def collect_roots():
+    rows = []
+    for f in ARGS[1:]:
+        with open(f) as h:
+            rows += list(csv.DictReader(h))
+    rows.sort(key=lambda r: (int(r["solution"]), 10 ** 6 if r["H"] == "all" else int(r["H"]), int(r["J"]), float(r["shift_re"])))
+    with open(os.path.join(HERE, "pull_average_roots.csv"), "w", newline="") as h:
+        w = csv.DictWriter(h, RHEAD, lineterminator="\n")
+        w.writeheader()
+        w.writerows({k: r[k] for k in RHEAD} for r in rows)
+    say(f"{len(rows)} rows")
+
+
 def read_here(name):
     with open(os.path.join(HERE, name)) as h:
         return list(csv.DictReader(h))
@@ -457,6 +471,8 @@ if __name__ == "__main__":
         roots()
     elif cmd == "collect_terms":
         collect_terms()
+    elif cmd == "collect_roots":
+        collect_roots()
     elif cmd == "collect_pairs":
         collect_pairs()
     elif cmd == "bar":
