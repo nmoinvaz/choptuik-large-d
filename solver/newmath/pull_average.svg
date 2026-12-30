@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="662" viewBox="0 0 1000 662" font-family="system-ui, sans-serif">
-<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#3661c4"]{fill:#4570d3}[stroke="#3661c4"]{stroke:#4570d3}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#1da886"]{fill:#1da886}[stroke="#1da886"]{stroke:#1da886}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ed9a06"]{fill:#c48205}[stroke="#ed9a06"]{stroke:#c48205}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e85c3c"]{fill:#df5533}[stroke="#e85c3c"]{stroke:#df5533}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
 <rect width="1000" height="662" fill="#ffffff"/>
 <text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The echo average alone does not carry the pull</text>
-<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">R = (d ln Im L / de) / (d ln omega^2 / de) with the background kept only up to harmonic H. Last column: every harmonic, the solved value.</text>
-<line x1="156.7" y1="102.0" x2="156.7" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="156.7" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
-<line x1="423.3" y1="102.0" x2="423.3" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="423.3" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
-<line x1="690.0" y1="102.0" x2="690.0" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="690.0" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">12</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">R = (d ln Im L / de) / (d ln omega^2 / de) with the background kept only up to harmonic H. Last column: every harmonic of the block used. The line is R = 0.936, the solved value at large k.</text>
+<line x1="140.0" y1="102.0" x2="140.0" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="140.0" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="340.0" y1="102.0" x2="340.0" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="340.0" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="540.0" y1="102.0" x2="540.0" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="540.0" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">12</text>
+<line x1="740.0" y1="102.0" x2="740.0" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="740.0" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
 <line x1="90.0" y1="562.0" x2="890.0" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="566.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
 <line x1="90.0" y1="397.7" x2="890.0" y2="397.7" stroke="#e7e6e2" stroke-width="1"/>
@@ -19,51 +21,89 @@
 <line x1="90.0" y1="102.0" x2="90.0" y2="562.0" stroke="#52514e" stroke-width="1"/>
 <text x="490.0" y="596.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">harmonics kept (H)</text>
 <text x="52.9" y="332.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 52.9 332.0)">R</text>
-<polyline fill="none" stroke="#4a3aa7" stroke-width="2" points="156.7,464.9 290.0,393.3 423.3,238.1 556.7,241.8 690.0,248.3 823.3,248.5"/>
-<g><circle cx="156.7" cy="464.9" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 0: R 0.29539</title></g>
-<g><circle cx="290.0" cy="393.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 2: R 0.51332</title></g>
-<g><circle cx="423.3" cy="238.1" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 4: R 0.98564</title></g>
-<g><circle cx="556.7" cy="241.8" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 8: R 0.97445</title></g>
-<g><circle cx="690.0" cy="248.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 12: R 0.95478</title></g>
-<g><circle cx="823.3" cy="248.5" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 3, H all: R 0.95399</title></g>
-<polyline fill="none" stroke="#2686bf" stroke-width="2" points="156.7,469.4 290.0,522.7 423.3,189.0 556.7,255.9 690.0,253.4 823.3,251.4"/>
-<g><circle cx="156.7" cy="469.4" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 0: R 0.28169</title></g>
-<g><circle cx="290.0" cy="522.7" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 2: R 0.11976</title></g>
-<g><circle cx="423.3" cy="189.0" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 4: R 1.13522</title></g>
-<g><circle cx="556.7" cy="255.9" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 8: R 0.93150</title></g>
-<g><circle cx="690.0" cy="253.4" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 12: R 0.93925</title></g>
-<g><circle cx="823.3" cy="251.4" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H all: R 0.94520</title></g>
-<polyline fill="none" stroke="#84a83d" stroke-width="2" points="156.7,472.6 290.0,532.7 423.3,156.5 556.7,267.2 690.0,251.6 823.3,252.9"/>
-<g><circle cx="156.7" cy="472.6" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 0: R 0.27202</title></g>
-<g><circle cx="290.0" cy="532.7" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 2: R 0.08926</title></g>
-<g><circle cx="423.3" cy="156.5" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 4: R 1.23410</title></g>
-<g><circle cx="556.7" cy="267.2" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 8: R 0.89727</title></g>
-<g><circle cx="690.0" cy="251.6" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 12: R 0.94459</title></g>
-<g><circle cx="823.3" cy="252.9" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 5, H all: R 0.94087</title></g>
-<polyline fill="none" stroke="#ec7627" stroke-width="2" points="156.7,475.1 290.0,462.6 423.3,159.0 556.7,269.6 690.0,250.6 823.3,253.8"/>
-<g><circle cx="156.7" cy="475.1" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 0: R 0.26441</title></g>
-<g><circle cx="290.0" cy="462.6" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 2: R 0.30238</title></g>
-<g><circle cx="423.3" cy="159.0" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 4: R 1.22654</title></g>
-<g><circle cx="556.7" cy="269.6" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 8: R 0.89006</title></g>
-<g><circle cx="690.0" cy="250.6" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 12: R 0.94759</title></g>
-<g><circle cx="823.3" cy="253.8" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 6, H all: R 0.93814</title></g>
-<polyline fill="none" stroke="#e34948" stroke-width="2" points="423.3,296.3 556.7,281.5 690.0,274.0 823.3,275.4"/>
-<g><circle cx="423.3" cy="296.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 8, H 4: R 0.80866</title></g>
-<g><circle cx="556.7" cy="281.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 8, H 8: R 0.85371</title></g>
-<g><circle cx="690.0" cy="274.0" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 8, H 12: R 0.87661</title></g>
-<g><circle cx="823.3" cy="275.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 8, H all: R 0.87236</title></g>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="2" points="140.0,457.9 240.0,256.5 340.0,263.2 440.0,242.3 540.0,241.9 840.0,241.9"/>
+<g><circle cx="140.0" cy="457.9" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, H 0: R 0.31692</title></g>
+<g><circle cx="240.0" cy="256.5" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, H 2: R 0.92971</title></g>
+<g><circle cx="340.0" cy="263.2" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, H 4: R 0.90941</title></g>
+<g><circle cx="440.0" cy="242.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, H 8: R 0.97297</title></g>
+<g><circle cx="540.0" cy="241.9" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, H 12: R 0.97421</title></g>
+<g><circle cx="840.0" cy="241.9" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, H all: R 0.97422</title></g>
+<polyline fill="none" stroke="#3661c4" stroke-width="2" points="140.0,464.9 240.0,393.3 340.0,238.1 440.0,241.8 540.0,248.3 840.0,248.5"/>
+<g><circle cx="140.0" cy="464.9" r="5.5" fill="#3661c4" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 0: R 0.29539</title></g>
+<g><circle cx="240.0" cy="393.3" r="5.5" fill="#3661c4" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 2: R 0.51332</title></g>
+<g><circle cx="340.0" cy="238.1" r="5.5" fill="#3661c4" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 4: R 0.98564</title></g>
+<g><circle cx="440.0" cy="241.8" r="5.5" fill="#3661c4" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 8: R 0.97445</title></g>
+<g><circle cx="540.0" cy="248.3" r="5.5" fill="#3661c4" stroke="#ffffff" stroke-width="2"/><title>solution 3, H 12: R 0.95478</title></g>
+<g><circle cx="840.0" cy="248.5" r="5.5" fill="#3661c4" stroke="#ffffff" stroke-width="2"/><title>solution 3, H all: R 0.95399</title></g>
+<polyline fill="none" stroke="#2686bf" stroke-width="2" points="140.0,469.4 240.0,522.7 340.0,189.0 440.0,255.9 540.0,253.4 840.0,251.4"/>
+<g><circle cx="140.0" cy="469.4" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 0: R 0.28169</title></g>
+<g><circle cx="240.0" cy="522.7" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 2: R 0.11976</title></g>
+<g><circle cx="340.0" cy="189.0" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 4: R 1.13522</title></g>
+<g><circle cx="440.0" cy="255.9" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 8: R 0.93150</title></g>
+<g><circle cx="540.0" cy="253.4" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H 12: R 0.93925</title></g>
+<g><circle cx="840.0" cy="251.4" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 4, H all: R 0.94520</title></g>
+<polyline fill="none" stroke="#1da886" stroke-width="2" points="140.0,472.6 240.0,532.7 340.0,156.5 440.0,267.2 540.0,251.6 840.0,252.9"/>
+<g><circle cx="140.0" cy="472.6" r="5.5" fill="#1da886" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 0: R 0.27202</title></g>
+<g><circle cx="240.0" cy="532.7" r="5.5" fill="#1da886" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 2: R 0.08926</title></g>
+<g><circle cx="340.0" cy="156.5" r="5.5" fill="#1da886" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 4: R 1.23410</title></g>
+<g><circle cx="440.0" cy="267.2" r="5.5" fill="#1da886" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 8: R 0.89727</title></g>
+<g><circle cx="540.0" cy="251.6" r="5.5" fill="#1da886" stroke="#ffffff" stroke-width="2"/><title>solution 5, H 12: R 0.94459</title></g>
+<g><circle cx="840.0" cy="252.9" r="5.5" fill="#1da886" stroke="#ffffff" stroke-width="2"/><title>solution 5, H all: R 0.94087</title></g>
+<polyline fill="none" stroke="#84a83d" stroke-width="2" points="140.0,475.1 240.0,462.6 340.0,159.0 440.0,269.6 540.0,250.6 640.0,254.0 740.0,254.0 840.0,253.8"/>
+<g><circle cx="140.0" cy="475.1" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 0: R 0.26441</title></g>
+<g><circle cx="240.0" cy="462.6" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 2: R 0.30238</title></g>
+<g><circle cx="340.0" cy="159.0" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 4: R 1.22654</title></g>
+<g><circle cx="440.0" cy="269.6" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 8: R 0.89006</title></g>
+<g><circle cx="540.0" cy="250.6" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 12: R 0.94759</title></g>
+<g><circle cx="640.0" cy="254.0" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 16: R 0.93726</title></g>
+<g><circle cx="740.0" cy="254.0" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 6, H 20: R 0.93741</title></g>
+<g><circle cx="840.0" cy="253.8" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 6, H all: R 0.93814</title></g>
+<polyline fill="none" stroke="#ed9a06" stroke-width="2" points="140.0,477.7 240.0,441.7 340.0,201.1 440.0,266.8 540.0,251.4 840.0,254.2"/>
+<g><circle cx="140.0" cy="477.7" r="5.5" fill="#ed9a06" stroke="#ffffff" stroke-width="2"/><title>solution 7, H 0: R 0.25657</title></g>
+<g><circle cx="240.0" cy="441.7" r="5.5" fill="#ed9a06" stroke="#ffffff" stroke-width="2"/><title>solution 7, H 2: R 0.36608</title></g>
+<g><circle cx="340.0" cy="201.1" r="5.5" fill="#ed9a06" stroke="#ffffff" stroke-width="2"/><title>solution 7, H 4: R 1.09828</title></g>
+<g><circle cx="440.0" cy="266.8" r="5.5" fill="#ed9a06" stroke="#ffffff" stroke-width="2"/><title>solution 7, H 8: R 0.89841</title></g>
+<g><circle cx="540.0" cy="251.4" r="5.5" fill="#ed9a06" stroke="#ffffff" stroke-width="2"/><title>solution 7, H 12: R 0.94535</title></g>
+<g><circle cx="840.0" cy="254.2" r="5.5" fill="#ed9a06" stroke="#ffffff" stroke-width="2"/><title>solution 7, H all: R 0.93664</title></g>
+<polyline fill="none" stroke="#ec7627" stroke-width="2" points="140.0,479.7 240.0,433.8 340.0,272.6 440.0,260.0 540.0,252.3 840.0,253.9"/>
+<g><circle cx="140.0" cy="479.7" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 8, H 0: R 0.25045</title></g>
+<g><circle cx="240.0" cy="433.8" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 8, H 2: R 0.39032</title></g>
+<g><circle cx="340.0" cy="272.6" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 8, H 4: R 0.88071</title></g>
+<g><circle cx="440.0" cy="260.0" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 8, H 8: R 0.91904</title></g>
+<g><circle cx="540.0" cy="252.3" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 8, H 12: R 0.94250</title></g>
+<g><circle cx="840.0" cy="253.9" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 8, H all: R 0.93772</title></g>
+<polyline fill="none" stroke="#e85c3c" stroke-width="2" points="140.0,478.2 240.0,427.4 340.0,347.6 440.0,248.9 540.0,250.9 840.0,251.1"/>
+<g><circle cx="140.0" cy="478.2" r="5.5" fill="#e85c3c" stroke="#ffffff" stroke-width="2"/><title>solution 9, H 0: R 0.25516</title></g>
+<g><circle cx="240.0" cy="427.4" r="5.5" fill="#e85c3c" stroke="#ffffff" stroke-width="2"/><title>solution 9, H 2: R 0.40979</title></g>
+<g><circle cx="340.0" cy="347.6" r="5.5" fill="#e85c3c" stroke="#ffffff" stroke-width="2"/><title>solution 9, H 4: R 0.65259</title></g>
+<g><circle cx="440.0" cy="248.9" r="5.5" fill="#e85c3c" stroke="#ffffff" stroke-width="2"/><title>solution 9, H 8: R 0.95283</title></g>
+<g><circle cx="540.0" cy="250.9" r="5.5" fill="#e85c3c" stroke="#ffffff" stroke-width="2"/><title>solution 9, H 12: R 0.94686</title></g>
+<g><circle cx="840.0" cy="251.1" r="5.5" fill="#e85c3c" stroke="#ffffff" stroke-width="2"/><title>solution 9, H all: R 0.94611</title></g>
+<polyline fill="none" stroke="#e34948" stroke-width="2" points="340.0,434.4 440.0,245.2 540.0,256.3 840.0,254.0"/>
+<g><circle cx="340.0" cy="434.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 10, H 4: R 0.38833</title></g>
+<g><circle cx="440.0" cy="245.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 10, H 8: R 0.96404</title></g>
+<g><circle cx="540.0" cy="256.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 10, H 12: R 0.93043</title></g>
+<g><circle cx="840.0" cy="254.0" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 10, H all: R 0.93738</title></g>
 <line x1="90.0" y1="254.5" x2="890.0" y2="254.5" stroke="#52514e" stroke-width="1.2"/>
 <text x="894.0" y="258.5" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">0.936</text>
-<text x="890.0" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">8</text>
-<circle cx="873.6" cy="86" r="4.5" fill="#e34948"/>
-<text x="857.6" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">6</text>
-<circle cx="841.2" cy="86" r="4.5" fill="#ec7627"/>
-<text x="825.2" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">5</text>
-<circle cx="808.9" cy="86" r="4.5" fill="#84a83d"/>
-<text x="792.9" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">4</text>
-<circle cx="776.5" cy="86" r="4.5" fill="#2686bf"/>
-<text x="760.5" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">3</text>
-<circle cx="744.1" cy="86" r="4.5" fill="#4a3aa7"/>
+<text x="890.0" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">10</text>
+<circle cx="867.2" cy="86" r="4.5" fill="#e34948"/>
+<text x="851.2" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">9</text>
+<circle cx="834.9" cy="86" r="4.5" fill="#e85c3c"/>
+<text x="818.9" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">8</text>
+<circle cx="802.5" cy="86" r="4.5" fill="#ec7627"/>
+<text x="786.5" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">7</text>
+<circle cx="770.1" cy="86" r="4.5" fill="#ed9a06"/>
+<text x="754.1" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">6</text>
+<circle cx="737.7" cy="86" r="4.5" fill="#84a83d"/>
+<text x="721.7" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">5</text>
+<circle cx="705.3" cy="86" r="4.5" fill="#1da886"/>
+<text x="689.3" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">4</text>
+<circle cx="673.0" cy="86" r="4.5" fill="#2686bf"/>
+<text x="657.0" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">3</text>
+<circle cx="640.6" cy="86" r="4.5" fill="#3661c4"/>
+<text x="624.6" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">2</text>
+<circle cx="608.2" cy="86" r="4.5" fill="#4a3aa7"/>
 <text x="16.0" y="650.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/pull_average_harmonics.csv (pull_average.py harmonics)</text>
 <text x="16.0" y="634.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="634.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>

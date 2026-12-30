@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
 import data_graphs as G  # noqa: E402
 from solution_colors import ramp  # noqa: E402
 
-COLS = ["0", "2", "4", "8", "12", "all"]
+COLS = ["0", "2", "4", "8", "12", "16", "20", "all"]
 
 
 def main():
@@ -23,10 +23,12 @@ def main():
     svg = G.Svg(1000, surface="#ffffff")
     y = G.caption(svg, 16, 26, "The echo average alone does not carry the pull",
                   "R = (d ln Im L / de) / (d ln omega^2 / de) with the background kept only up to harmonic H. "
-                  "Last column: every harmonic, the solved value.")
+                  "Last column: every harmonic of the block used. The line is R = 0.936, the solved value at large k.")
     top, height = y + 30, 460
-    X, Y = G.axes(svg, 90, top, 800, height, (-.5, 5.5), (0, 1.4), "harmonics kept (H)", "R", xfmt=lambda v: COLS[int(round(v))] if abs(v - round(v)) < 1e-9 and 0 <= round(v) < 6 else "", yfmt=lambda v: f"{v:g}")
-    print("| k | " + " | ".join(f"H {c}" for c in COLS) + " |\n|---|" + "---|" * len(COLS))
+    X, Y = G.axes(svg, 90, top, 800, height, (-.5, len(COLS) - .5), (0, 1.4), "harmonics kept (H)", "R", xfmt=lambda v: COLS[int(round(v))] if abs(v - round(v)) < 1e-9 and 0 <= round(v) < len(COLS) else "", yfmt=lambda v: f"{v:g}")
+    with open(os.path.join(HERE, "pull_strength.csv")) as h:
+        solved = {int(r["solution"]): float(r["R"]) for r in csv.DictReader(h)}
+    print("| k | J / M | " + " | ".join(f"H {c}" for c in COLS) + " | R solved |\n|---|" + "---|" * (len(COLS) + 2))
     for k in ks:
         want = {r["H"]: r for r in rows if int(r["solution"]) == k}
         pts = [(i, float(want[c]["R"])) for i, c in enumerate(COLS) if c in want]
@@ -36,7 +38,7 @@ def main():
         for i, v in pts:
             G.marker(svg, "circle", X(i), Y(v), col[k], f"solution {k}, H {COLS[i]}: R {v:.5f}")
         cell = {i: v for i, v in pts}
-        print(f"| {k} | " + " | ".join(f"{cell[i]:.4f}" if i in cell else "" for i in range(len(COLS))) + " |")
+        print(f"| {k} | {want['all']['J']} / {want['all']['M']} | " + " | ".join(f"{cell[i]:.4f}" if i in cell else "" for i in range(len(COLS))) + f" | {solved[k]:.4f} |")
     svg.line(90, Y(0.936), 890, Y(0.936), G.INK_SOFT, 1.2)
     svg.text(894, Y(0.936) + 4, "0.936", size=12, fill=G.INK)
     G.legend(svg, 890, top - 12, [(f"{k}", col[k]) for k in ks])
