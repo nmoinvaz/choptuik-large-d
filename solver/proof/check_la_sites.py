@@ -182,6 +182,14 @@ E7CHK = ("the second reader's checks of chain E7 (#366, proof/B1_ustar_E7_review
          "conservative panel-meets-cell rule (1e-9 slack, tested against a ball-arithmetic covering); exec() runs the source text of one repository "
          "function with one replaced line and refuses when the line is absent")
 EXEMPT[("b1_ustar_E7_check.py", None)] = E7CHK
+CONE_BOUNDS = ("float64 sample tests of the bounds of proof/EXISTENCE_CONE.md (#1335): numpy samples on random analytic data, compared "
+               "with the bounds; numerical evidence, certifies nothing, and writes only a small JSON of its own numbers")
+EXEMPT[("cone_cert_bounds.py", None)] = CONE_BOUNDS
+CONE_ENCL = ("ball enclosures of the cone route (#1335): cosh, sinh, cos, sin, exp and non-integer powers of balls, valid on each platform "
+             "and not bit-identical (their last digits are not claimed, #1164); the float64 parts (numpy, @) only compare the enclosure "
+             "with the float64 flow and decide nothing; nothing here is in the claim of #1159")
+EXEMPT[("cone_cert_window.py", None)] = CONE_ENCL
+EXEMPT[("cone_cert_series.py", None)] = CONE_ENCL
 DD364 = ("double-precision numerics of #364 (B7's margin at M harmonics): scipy integrates a Jacobian and an adjoint and numpy gives "
          "singular values and a 4 x 4 inverse of condition at most 1e8; numerical evidence, certifies nothing, and writes only a JSON of its "
          "own numbers into the raw-data repository")

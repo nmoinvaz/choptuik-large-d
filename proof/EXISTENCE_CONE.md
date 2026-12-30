@@ -236,14 +236,14 @@ would amplify; a certified orbit needs an arb Newton-converged state and is not 
 
 The float64 flow is `cone_core`'s Lawson–RK4 with 400 steps; the 1e-12 is its own error, not the enclosure's. Halving
 the step lowers the residual bound 54-fold; doubling the bits leaves it unchanged, so the bounds are not limited by the
-arithmetic. The D 3.46 window needs a higher degree than D 4 at the same K: at (350, 54) its bound is 2.8e-26 against 2.0e-42
-at D 4.
+arithmetic. The D 3.46 window needs a higher degree than D 4 at the same K: at (350, 54) its bound is 2.8e-26 against
+2.0e-42 at D 4.
 
 What the residual bound is: the sum of the Taylor-order terms of the residual (at n 350, K 54 every order's term is
-below 1.5e-51 and the order-K term is 1.5e-51) and the remainder, which is dominated by the lemma bounds. The lemma bounds are pessimistic by about nine orders against the
-observed difference between two degrees (stage 3 slice test: 1e-21 to 3e-17 observed, 1.7e-17 to 2.8e-8 bound at n 100
-against 130), and this is the amplification of B4(a)–(c): ĉ's error is multiplied by about 2e4 to reach χ and by 44 and
-55 for β and Z.
+below 1.5e-51 and the order-K term is 1.5e-51) and the remainder, which is dominated by the lemma bounds. The lemma
+bounds are pessimistic by about nine orders against the observed difference between two degrees (stage 3 slice test:
+1e-21 to 3e-17 observed, 1.7e-17 to 2.8e-8 bound at n 100 against 130), and this is the amplification of
+B4(a)–(c): ĉ's error is multiplied by about 2e4 to reach χ and by 44 and 55 for β and Z.
 
 **Cost of the whole, forecast.** Measured: one nonlinear window at (n, K) = (350, 54) costs 880 s of one process and
 0.6 GB. The variational equation (the monodromy columns, B7–B9) is **not coded**. A column is the same sweep with every
