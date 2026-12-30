@@ -410,6 +410,12 @@ def along(l, D):
     return z0 + (z1 - z0) * (D - D0) / (D1 - D0)
 
 
+def nearest(z, want, om):
+    """the image of a rate whose Im is nearest to want: Im counts up to sign and multiples of 2 om"""
+    return complex(z.real, min((sign * z.imag + 2 * k * om for sign in (1, -1) for k in range(-2, 16)),
+                               key=lambda v: abs(v - want)))
+
+
 def interpolated(l, D):
     """the first program's rate, between its points"""
     z = along(l, D)
@@ -447,18 +453,20 @@ def jobs_of(name):
         for j in jobs:
             j["light"] = j["l"] == 10              # at J 36 the path for the residuals is gigabytes
         jobs.sort(key=lambda j: j["l"])
-    if name == "holes":                             # followed up in D from a rate both programs have, or had at D 3.7
-        for l, D0 in ((3, 4.0), (4, 3.7)):
-            Ds = [D for D in (3.7, 3.78, 3.85, 3.9) + HOLE_DS if D >= D0]
-            jobs.append(dict(D=D0, l=l, M=96, M_of={3.78: 128}, chain=[16], last=20, walk=Ds, guess=interpolated(l, D0)))
+    if name == "holes":                             # l = 3 from the first program's rate at each D; l = 4, where it has
+        three = {float(r["D"]): complex(float(r["re"]), float(r["im"]))     # no clean rate from D = 4.25 up, walked
+                 for r in read_csv(FIRST) + read_csv(HOLES_FIRST) if int(r["l"]) == 3}          # from D = 3.7
+        jobs += [dict(D=D, l=3, M=96, chain=[16], last=20, guess=three[D]) for D in HOLE_DS]
+        jobs.append(dict(D=3.7, l=4, M=96, M_of={3.78: 128}, chain=[16], last=20, guess=None,
+                         walk=[3.7, 3.78, 3.85, 3.9] + list(HOLE_DS),
+                         seed=[(D, z) for D, z in unfolded(4) if D in (3.65, 3.7)]))
     if name == "forms":
         for l, J in ((1, 20), (2, 20)):                                         # D 3.7, where c - x falls to 0.029
             for form in FORMS:
                 jobs.append(dict(D=3.70, l=l, M=80, start=f"{form}{l}", form=form, chain=[J],
                                  value=1 + 0j if l == 1 else guess(2, 3.70)))
-        v = {(int(r["l"]), float(r["D"]), int(r["M"]), int(r["J"])): complex(float(r["re"]), float(r["im"]))
-             for t in ("two", "edge", "blind") if os.path.exists(os.path.join(HERE, TABLES[t]))
-             for r in read_csv(TABLES[t]) if r["start"] == "0" and r["ok"] == "1"}
+        v = {(*key, J): z for t in ("two", "edge", "blind") if os.path.exists(os.path.join(HERE, TABLES[t]))
+             for key, byJ in values(TABLES[t]).items() for J, z in byJ.items()}
         for l, M in [(2, 64)] + [(l, 96) for l in (3, 4, 5, 6, 8, 10)]:    # the two D around each zero
             pts = sorted((k[1], z) for k, z in v.items() if k[0] == l and k[2] == M and k[3] == JS[l] and not (l == 2 and k[1] >= 4))
             i = next((i for i in range(len(pts) - 1) if pts[i][1].real > 0 >= pts[i + 1][1].real), None)
@@ -532,13 +540,15 @@ def run_job(job):
         if "value" in job:                                                      # one start as given
             path = job["path"]
             rows = [rate_row(job, path, job["start"], job["value"], r) for r in chain(job, Bg(path), job["value"], job["chain"])]
-        elif "walk" in job:                                     # each D starts on the line through the two before
-            seen = []
+        elif "walk" in job:                             # each D starts on the line through the two before, Im unfolded
+            seen = list(job["seed"])
             for D, path in job["walk"]:
-                g = job["guess"] if not seen else seen[-1][1] if len(seen) < 2 else (
-                    seen[-1][1] + (seen[-1][1] - seen[-2][1]) * (D - seen[-1][0]) / (seen[-1][0] - seen[-2][0]))
-                seen.append((D, point(dict(job, D=D, M=job["M_of"].get(D, job["M"])), path, g, rows)))
-                print(f"  l {job['l']} D {D:g}: {seen[-1][1].real:+.6f} {seen[-1][1].imag:+.6f}i", flush=True)
+                (D0, z0), (D1, z1) = seen[-2:]
+                want = z1 + (z1 - z0) * (D - D1) / (D1 - D0)
+                om = omega(D)
+                z = point(dict(job, D=D, M=job["M_of"].get(D, job["M"])), path, complex(want.real, fold(want.imag, om)), rows)
+                seen.append((D, nearest(z, want.imag, om)))
+                print(f"  l {job['l']} D {D:g}: {z.real:+.6f} {z.imag:+.6f}i, unfolded {seen[-1][1].imag:.3f}", flush=True)
         else:
             point(job, job["path"], job["guess"], rows)
     except Exception as err:                                                    # one job's failure is not the run's
@@ -579,13 +589,20 @@ def run(name, dirs, procs, only=None, resume=False):
 
 
 # ---------------------------------------------------------------- the D where Re lambda is zero
-def values(table):
-    """{(l, D, M): {J: rate}}: the first start's rate at each J of the chain, J 24 the continued one"""
+def starts(table):
+    """{(l, D, M): {J: [rate]}} of the converged solves begun 0.03 away, and of the ones continued to a larger J"""
     out = {}
     for r in read_csv(table):
-        if r["start"] in ("0", "last") and r["ok"] == "1" and r["J"]:
-            out.setdefault((int(r["l"]), float(r["D"]), int(r["M"])), {})[int(r["J"])] = float(r["re"])
+        if r["start"] in ("0", "1", "2", "last") and r["ok"] == "1" and r["J"]:
+            key = (int(r["l"]), float(r["D"]), int(r["M"]))
+            out.setdefault(key, {}).setdefault(int(r["J"]), []).append(complex(float(r["re"]), float(r["im"])))
     return out
+
+
+def values(table):
+    """{(l, D, M): {J: rate}}: the rate most of the starts give"""
+    return {key: {J: max(zs, key=lambda z: sum(abs(z - w) < 1e-5 for w in zs)) for J, zs in byJ.items()}
+            for key, byJ in starts(table).items()}
 
 
 def zero(Ds, res, deg):
@@ -615,13 +632,18 @@ def rules(pts):
 def edges():
     """round_edges.csv: every rule at every M and J.  round_edges_summary.csv: per l the D at the largest M and J (the
     cubic), and how far it moves with the rule, with M (the line through the same two points) and with J"""
-    rows, got = [], {}
+    rows, got, split = [], {}, {}
     for name in ("two", "edge", "blind"):
         if not os.path.exists(os.path.join(HERE, TABLES[name])):
             continue
+        for (l, D, M), byJ in sorted(starts(TABLES[name]).items()):
+            for J, zs in sorted(byJ.items()):
+                if max(abs(z - zs[0]) for z in zs) > 1e-5:
+                    split[l] = split.get(l, 0) + 1
+                    print(f"starts disagree: l {l} D {D:g} M {M} J {J}: " + "; ".join(f"{z.real:+.6f} {z.imag:+.6f}i" for z in zs))
         v = values(TABLES[name])
         for l, M, J in sorted({(k[0], k[2], J) for k, byJ in v.items() for J in byJ}):
-            pts = sorted((k[1], byJ[J]) for k, byJ in v.items() if k[0] == l and k[2] == M and J in byJ)
+            pts = sorted((k[1], byJ[J].real) for k, byJ in v.items() if k[0] == l and k[2] == M and J in byJ)
             if name == "two":
                 pts = [p for p in pts if p[0] < 4.0]                             # 3.96 to 3.99, as planned
             for rule, D in rules(pts):
@@ -641,9 +663,10 @@ def edges():
         by_M = abs(got[(l, max(low_M), J, "line")] - got[(l, M, J, "line")]) if low_M else float("nan")
         low_J = [k[2] for k in got if k[0] == l and k[1] == M and k[3] == "cubic" and k[2] < J]
         by_J = abs(got[(l, M, max(low_J), "cubic")] - D) if low_J else float("nan")
-        summary.append(f"{l},{D:.5f},{by_rule:.1e},{by_M:.1e},{by_J:.1e},{M},{J},{first.get(l, '')}")
-    write_csv(os.path.join(HERE, SUMMARY), "l,D,by_rule,by_M,by_J,M,J,first_program", summary)
-    print("\n".join(["l,D,by_rule,by_M,by_J,M,J,first_program"] + summary))
+        summary.append(f"{l},{D:.5f},{by_rule:.1e},{by_M:.1e},{by_J:.1e},{M},{J},{first.get(l, '')},{split.get(l, 0)}")
+    head = "l,D,by_rule,by_M,by_J,M,J,first_program,split"
+    write_csv(os.path.join(HERE, SUMMARY), head, summary)
+    print("\n".join([head] + summary))
     return 0 if summary else 1
 
 
