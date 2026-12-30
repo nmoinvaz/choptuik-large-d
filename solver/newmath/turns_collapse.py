@@ -418,6 +418,27 @@ def read_rays(f):
     return np.atleast_1d(a["group"]), np.atleast_1d(a["u0"]), np.atleast_1d(a["s0"]), np.atleast_1d(a["max_angle"]) / np.pi
 
 
+def cone_start(b, tc, x0c, steps=400):
+    """the event where the outgoing null ray that leaves the center at time tc reaches the radius r0, given as x0c = r0 / (-t at tc): (time, x).
+    The collapse starts its rays on a slice of outgoing null cones, so a start at radius r0 is later than the center's time"""
+    dt = b["T"] / steps
+    X = np.array([[1e-6], [0.0]]); p = np.array([[float(b["a"].ev(1e-6, tc))], [0.0]]); t = tc
+    for _ in range(40 * steps):
+        k1 = LRC.flow(b, np.array([t]), X, p)
+        k2 = LRC.flow(b, np.array([t + dt / 2]), X + dt / 2 * k1[0], p + dt / 2 * k1[1])
+        k3 = LRC.flow(b, np.array([t + dt / 2]), X + dt / 2 * k2[0], p + dt / 2 * k2[1])
+        k4 = LRC.flow(b, np.array([t + dt]), X + dt * k3[0], p + dt * k3[1])
+        Y = X + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
+        p = p + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+        p = p / np.sqrt((p ** 2).sum(0))
+        g0, g1 = X[0, 0] * np.exp(-(t - tc)) - x0c, Y[0, 0] * np.exp(-(t + dt - tc)) - x0c
+        if g1 >= 0:
+            w = -g0 / (g1 - g0)
+            return t + w * dt, X[0, 0] + w * (Y[0, 0] - X[0, 0])
+        X, t = Y, t + dt
+    raise RuntimeError("the null ray does not reach the start radius")
+
+
 def cmd_replay():
     """replay RAYS --bg=NPZ --fixed=USTAR,OFFSET --out=CSV: the largest-turning ray of each echo-regime group of a collapse run (its start
     radius over s and aim are the columns start_over_s, psi_over_pi of RAYS), started in solution 1 at the phase and radius the fit gives,
@@ -442,13 +463,18 @@ def cmd_replay():
     rows = []
     for i, tg in zip(idx, th_g):
         hh = float(np.interp(tg * Nt, np.arange(Nt + 1), np.append(h, h[0])))
-        x0 = sr[i] * g[2][i] * hh / (us - g[1][i])
-        xex = 30.0 * g[2][i] * hh / (us - g[1][i])
+        x0c = sr[i] * g[2][i] * hh / (us - g[1][i])
+        xexc = 30.0 * g[2][i] * hh / (us - g[1][i])
+        if "nocone" in KW:
+            ts, x0, xex = tg * Delta, x0c, xexc
+        else:
+            ts, x0 = cone_start(b, tg * Delta, x0c)
+            xex = xexc * np.exp(ts - tg * Delta)
         F, D = np.meshgrid(fx, fd, indexing="ij")
         xx = np.append(x0, np.minimum(x0 * F.ravel(), 0.999))
         tt = np.append(pp[i] * np.pi, np.clip(pp[i] * np.pi + D.ravel() * np.pi, 0.001, np.pi - 0.001))
-        v = trace(b, xx, tt, tg * Delta, xex, halves)[-1]
-        vp = max(trace(b, np.array([x0]), np.array([pp[i] * np.pi]), (tg + d) * Delta, xex, halves)[-1][0] for d in dph * np.linspace(-1, 1, 13))
+        v = trace(b, xx, tt, ts, xex, halves)[-1]
+        vp = max(trace(b, np.array([x0]), np.array([pp[i] * np.pi]), ts + d * Delta, xex, halves)[-1][0] for d in dph * np.linspace(-1, 1, 13))
         rows.append([int(g[0][i]), f"{tg:.5f}", f"{x0:.5f}", f"{pp[i]:.4f}", f"{g[3][i]:.4f}", f"{v[0]:.4f}", f"{v.max():.4f}", f"{vp:.4f}"])
         print(*rows[-1])
     if "out" in KW and not MUT:
