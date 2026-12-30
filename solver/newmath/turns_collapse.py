@@ -565,17 +565,18 @@ def cmd_compare():
         lt = max(v for _, v in late) if late else float("nan")
         kp = next((k for k, v in late if v >= 0.98 * late[-1][1]), -1) if late else -1
         kind, st = echo.get(round(key[1], 6), ("", float("nan")))
+        esh = next((r["echoes_shown"] for r in rs if int(r["k"]) == kp), "")
         agree = kind == "bound" and agrees(lt, st, bar)
         h = hv.get(round(key[1], 6))
         rows.append([key[0], f"{key[1]:g}", key[2], rs[-1]["k"], f"{allv:.3f}", f"{lt:.3f}", kp, f"{st:.3f}" if kind else "", kind,
                      f"{100 * allv / st:.1f}" if kind else "", f"{100 * lt / st:.1f}" if kind else "", int(agree),
-                     h["decades_to_level"] if h else "", rs[-1]["echoes_shown"]])
+                     h["decades_to_level"] if h else "", rs[-1]["echoes_shown"], esh])
     print(f"{'FAIL' if bad else 'ok  '} planted 3 % off agrees and 10 % off does not; {len(rows)} rows; agree within 5 %: {sum(int(r[11]) for r in rows)}")
     if "out" in KW and not MUT:
         with open(KW["out"], "w", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             w.writerow(["family", "D", "N", "deepest_k", "collapse_max_over_pi", "collapse_echoing_max_over_pi", "k_echoing_within_2pct", "step1_over_pi", "step1_kind",
-                        "collapse_share_percent", "echoing_share_percent", "agree_within_5pct", "decades_cone_start_needs", "echoes_shown_deepest_k"])
+                        "collapse_share_percent", "echoing_share_percent", "agree_within_5pct", "decades_cone_start_needs", "echoes_shown_deepest_k", "echoes_shown_at_plateau_k"])
             w.writerows(rows)
     return bad
 
