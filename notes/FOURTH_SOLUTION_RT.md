@@ -44,7 +44,8 @@ Each start solved on 96 points, against `hp/data/points_log_s4.csv`. *Numerical 
 `solver/rt/rt_low.py` takes each step in four solves.
 
 1. The start is predicted with order 6 from the nearest solved states, with the highest harmonics tapered, and solved
-   on 96 points with f64 factors.
+   on 96 points. Down to D 4.5 this solve used f64 factors only. Below, it goes through the noise levels 10⁻¹²,
+   10⁻¹⁶ and 10⁻¹⁹, the last with exact factors.
 2. That state is solved again on 128 points with exact factors. It is then handed to the predictor.
 3. The second values come from 96 points, and from 96 points on the other nodes 0.05, 0.14, …, 0.92.
 4. A table rebuilds the points from the records and refuses the ones that fail a rule.
@@ -52,7 +53,7 @@ Each start solved on 96 points, against `hp/data/points_log_s4.csv`. *Numerical 
 The points are in `hp/data/points_rt_fourth.csv`. "Rows" is the largest of the solve's error and the change when the
 equations are solved without the step's prior. *Numerical evidence.*
 
-| D | Δ | points M | 96 minus this | other nodes minus 96 | rows | constraint |
+| D | Δ | points M | this minus 96 | this minus other nodes | rows | constraint |
 |---|---|---|---|---|---|---|
 | 5.3 | 10.281216740213 | 96 | | | 5.5×10⁻⁹ | 1.1×10⁻¹⁰ |
 | 4.9 | 11.487585864713 | 128 | −7.1×10⁻⁸ | +3.7×10⁻⁹ | 3.6×10⁻⁹ | 3.2×10⁻¹³ |
@@ -60,6 +61,8 @@ equations are solved without the step's prior. *Numerical evidence.*
 | 4.7 | 12.160678045778 | 128 | −4.9×10⁻⁸ | | 4.4×10⁻⁹ | 1.7×10⁻¹² |
 | 4.6 | 12.517596592331 | 128 | −3.9×10⁻⁹ | −3.6×10⁻¹⁰ | 3.4×10⁻⁸ | 7.9×10⁻¹² |
 | 4.5 | 12.889412937849 | 128 | −6.1×10⁻¹⁰ | −3.0×10⁻¹⁰ | 2.7×10⁻⁸ | 2.8×10⁻¹¹ |
+| 4.4 | 13.277126554206 | 128 | −3.8×10⁻⁸ | −1.1×10⁻⁹ | 4.6×10⁻⁸ | 8.4×10⁻¹¹ |
+| 4.3 | 13.681786260352 | 128 | +9.9×10⁻⁸ | | 5.5×10⁻⁹ | 2.8×10⁻¹⁰ |
 
 ## 4. Controls
 
@@ -87,6 +90,9 @@ off by 10⁻⁶ of itself stays off.
 - **Unpolished states.** A solve with f64 factors alone leaves noise in the highest harmonics (2×10⁻⁶ against 10⁻¹⁰
   after the exact solve). The predictor amplifies it, and the next step is refused even at half the length. So each
   point is solved again on 128 points before the next step.
+- **Two noise levels are too few.** With 10⁻¹² and 10⁻¹⁹ the solver asks the first stage for a step of 10⁻⁶ before it
+  goes on. From a predicted start at D 4.4 the steps stalled at 3×10⁻⁵ and the solve was refused. With 10⁻¹⁶ in
+  between, the first stage ends at 10⁻⁴ and the solve goes through.
 - **D 4.65 is not solved.** The first solve on 128 points ended SOLVED at Δ = 12.337337 with 6.5×10⁻⁷ by the rows,
   above the 3×10⁻⁷ of the rules. It is 1.4×10⁻⁵ from what the points above give. From another start, the exact last
   stage wandered between 12.33733 and 12.33736 on 96 and on 128 points. No value at D 4.65 is quoted.
