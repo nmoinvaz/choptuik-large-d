@@ -312,7 +312,7 @@ for an area-preserving map; Im d is the twist. The code requires the Krawczyk te
 | the area-preserving Hénon map of the same `birkhoff` code, α = 0.9 (r8/henon.log) | ρ = 0.143239448783, Re d = 0 ± 1.3·10⁻⁴⁶, Im d = −0.987119609750; the float64 orbit twist per \|w\|² (2·10⁶ iterates) at amplitudes 0.01, 0.02, 0.04 is −0.98172, −0.97637, −0.96645: a line through the first two extrapolates to −0.98707 at amplitude 0, against Im d = −0.98712 |
 | the same with the cubic tensor changed (`--henon=0.9 --mutate=T`, r8/henon_mutT.log) | Re d = 0.0286: the area-preservation test fires; the orbit twist (−1.288, −1.127, −1.025) no longer matches Im d = −1.023 at small amplitude |
 | `twist --mutate=T` on the ring, r7/twist_stable_mutT.json | Re d ∈ [44.3, 45.6] excludes 0, Im d ∈ [−139.7, −138.4], exit 1 |
-| float64 orbits of the half echo (`ring_end_twist_float.py`) | section 8 |
+| float64 RK4 orbits of the half echo (`ring_end_twist_float.py`, r7/twist_float.json), 800 iterates per orbit, amplitudes 2·10⁻³, 4·10⁻³, 8·10⁻³ | twist per \|w\|²: −259.8, −260.6, −270.5, Richardson −259.6; from the start with the sign of the offset flipped: −265.8, −263.9, −270.1, Richardson −266.4. The two estimates lie 0.7% above and 1.4% below the enclosure and differ by 2.6%: *numerical evidence* that agrees to about 2%, not a tight check. It shares only the stored field with the certificate. |
 
 **Assumptions.**
 1. The map in (x, π) is area preserving, being the return map of a time-periodic Hamiltonian flow, and (x, y) → (x, y/x)
