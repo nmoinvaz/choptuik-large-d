@@ -329,6 +329,39 @@ def feature_scale_cone(name, theta):
     return out
 
 
+def trace(b, x0, th, t0, xex0, halves, steps=100):
+    """turning (units pi, per ray) after 1..halves half echoes of rays that start at x0 with aim th (0 outward) at time t0 and stop at
+    the cone x = 1 or at x = xex0 exp(t - t0) (a fixed radius): array (halves, n)"""
+    n = x0.size
+    X = np.stack([x0, 0 * x0])
+    p = np.stack([np.cos(th) * b["a"].ev(x0, np.full(n, t0)), np.sin(th)])
+    t = np.full(n, t0)
+    angle = np.zeros(n)
+    live = x0 < 1
+    dt = b["T"] / steps
+    out = np.zeros((halves, n))
+    for h in range(halves):
+        for _ in range(steps):
+            if not live.any():
+                break
+            k1 = LRC.flow(b, t, X, p)
+            k2 = LRC.flow(b, t + dt / 2, X + dt / 2 * k1[0], p + dt / 2 * k1[1])
+            k3 = LRC.flow(b, t + dt / 2, X + dt / 2 * k2[0], p + dt / 2 * k2[1])
+            k4 = LRC.flow(b, t + dt, X + dt * k3[0], p + dt * k3[1])
+            Y = X + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
+            p = p + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+            p = p / np.sqrt((p ** 2).sum(0))
+            step = np.arctan2(X[0] * Y[1] - X[1] * Y[0], (X * Y).sum(0))
+            angle += np.where(live, (2 if MUT == "twice" else 1) * step, 0.0)
+            t = t + dt
+            r = np.sqrt((Y ** 2).sum(0))
+            live &= (r < 1) & (r < xex0 * np.exp(t - t0))
+            X = np.where(live, Y, X)
+            p = np.where(live, p, np.stack([np.ones(n), np.zeros(n)]))
+        out[h] = np.abs(angle) / np.pi
+    return out
+
+
 def matched_one(name, halves, nph, theta, fac, steps=100, phases=None):
     """largest turning (units pi) of the collapse's start set at 1..halves half echoes, over nph phases; phase and x_s of the largest"""
     b = LRC.background(name)
@@ -345,40 +378,14 @@ def matched_one(name, halves, nph, theta, fac, steps=100, phases=None):
         xs0 = float(np.interp(t0 / T2 * Nt, np.arange(Nt + 1), np.append(xs_t, xs_t[0])))
         x0 = xs0 * 0.1 * 30.0 ** ((j.ravel() + 0.5) / nr)
         th = np.pi * (k.ravel() + 0.5) / npsi
-        n = x0.size
-        X = np.stack([x0, 0 * x0])
-        p = np.stack([np.cos(th) * b["a"].ev(x0, np.full(n, t0)), np.sin(th)])
-        t = np.full(n, t0)
-        angle = np.zeros(n)
-        live = x0 < 1
-        dt = b["T"] / steps
+        tr_out = trace(b, x0, th, t0, 30.0 * xs0, halves, steps)
         for h in range(halves):
-            for _ in range(steps):
-                k1 = LRC.flow(b, t, X, p)
-                k2 = LRC.flow(b, t + dt / 2, X + dt / 2 * k1[0], p + dt / 2 * k1[1])
-                k3 = LRC.flow(b, t + dt / 2, X + dt / 2 * k2[0], p + dt / 2 * k2[1])
-                k4 = LRC.flow(b, t + dt, X + dt * k3[0], p + dt * k3[1])
-                Y = X + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
-                p = p + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
-                p = p / np.sqrt((p ** 2).sum(0))
-                step = np.arctan2(X[0] * Y[1] - X[1] * Y[0], (X * Y).sum(0))
-                angle += np.where(live, (2 if MUT == "twice" else 1) * step, 0.0)
-                t = t + dt
-                r = np.sqrt((Y ** 2).sum(0))
-                live &= (r < 1) & (r < 30.0 * xs0 * np.exp(t - t0))
-                X = np.where(live, Y, X)
-                p = np.where(live, p, np.stack([np.ones(n), np.zeros(n)]))
-                if not live.any():
-                    break
-            v = np.abs(angle) / np.pi
+            v = tr_out[h]
             i = int(np.argmax(v))
-            per[ph, h:] = np.maximum(per[ph, h:], v[i])
+            per[ph, h] = v[i]
             if v[i] > best[h]:
                 best[h] = v[i]
                 where[h] = (t0 / T2, xs0)
-            if not live.any():
-                best[h + 1:] = np.maximum(best[h + 1:], v[i])
-                break
     return b, best, where, xs_t, per
 
 
@@ -403,6 +410,44 @@ def cmd_phasemap():
 def read_rays(f):
     a = np.genfromtxt(f, delimiter=",", names=True)
     return np.atleast_1d(a["group"]), np.atleast_1d(a["u0"]), np.atleast_1d(a["s0"]), np.atleast_1d(a["max_angle"]) / np.pi
+
+
+def cmd_replay():
+    """replay RAYS --bg=NPZ --fixed=USTAR,OFFSET --out=CSV: the largest-turning ray of each echo-regime group of a collapse run (its start
+    radius over s and aim are the columns start_over_s, psi_over_pi of RAYS), started in solution 1 at the phase and radius the fit gives,
+    and the largest over starts within a factor --dx (1.3) of that radius and --dpsi (0.05 pi) of that aim"""
+    a = np.genfromtxt(ARGS[1], delimiter=",", names=True)
+    g = (np.atleast_1d(a["group"]), np.atleast_1d(a["u0"]), np.atleast_1d(a["s0"]), np.atleast_1d(a["max_angle"]) / np.pi)
+    sr, pp = np.atleast_1d(a["start_over_s"]), np.atleast_1d(a["psi_over_pi"])
+    name = KW["bg"]
+    b = LRC.background(name)
+    Delta = 2 * float(b["T"])
+    xs_t = feature_scale_cone(name, float(KW.get("theta", 0.3)))
+    al0 = center_lapse(name)
+    fixed = tuple(float(v) for v in KW["fixed"].split(","))
+    us, phi, c, rms, idx, th_g = fit_ustar(g, xs_t, al0, Delta, float(KW.get("efold", 2.0)), fixed=fixed)
+    Nt = len(xs_t)
+    h = retard_factor(al0, Delta)
+    dx, dpsi, halves = float(KW.get("dx", 1.3)), float(KW.get("dpsi", 0.05)), int(KW.get("halves", 6))
+    fx = np.exp(np.linspace(-np.log(dx), np.log(dx), 9))
+    fd = np.linspace(-dpsi, dpsi, 9)
+    rows = []
+    for i, tg in zip(idx, th_g):
+        hh = float(np.interp(tg * Nt, np.arange(Nt + 1), np.append(h, h[0])))
+        x0 = sr[i] * g[2][i] * hh / (us - g[1][i])
+        xex = 30.0 * g[2][i] * hh / (us - g[1][i])
+        F, D = np.meshgrid(fx, fd, indexing="ij")
+        xx = np.append(x0, np.minimum(x0 * F.ravel(), 0.999))
+        tt = np.append(pp[i] * np.pi, np.clip(pp[i] * np.pi + D.ravel() * np.pi, 0.001, np.pi - 0.001))
+        v = trace(b, xx, tt, tg * Delta, xex, halves)[-1]
+        rows.append([int(g[0][i]), f"{tg:.5f}", f"{x0:.5f}", f"{pp[i]:.4f}", f"{g[3][i]:.4f}", f"{v[0]:.4f}", f"{v.max():.4f}"])
+        print(*rows[-1])
+    if "out" in KW and not MUT:
+        with open(KW["out"], "w", newline="") as hf:
+            w = csv.writer(hf, lineterminator="\n")
+            w.writerow(["group", "phase", "x0", "psi_over_pi", "collapse_over_pi", "replay_exact_over_pi", "replay_best_nearby_over_pi"])
+            w.writerows(rows)
+    return False
 
 
 def cmd_matched():
@@ -444,7 +489,7 @@ def cmd_matched():
 
 
 if __name__ == "__main__":
-    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "phasemap": cmd_phasemap}
+    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "phasemap": cmd_phasemap, "replay": cmd_replay}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     sys.exit(1 if cmds[ARGS[0]]() else 0)
