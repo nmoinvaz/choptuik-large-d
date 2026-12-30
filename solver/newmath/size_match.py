@@ -9,7 +9,7 @@ carries a particular solution beside its homogeneous ones.
     python3 size_match.py first STATE --J=12        first order: the mode and its residual in the nonlinear equations
 python3 size_match.py chain STATE --J=16 --ku=36 --guess=-0.0174+0.5374j --work=DIR --out=FILE.json
                                                 the whole chain: orders 2 and 3, c, the period shift, the controls
-python3 size_match.py verify STATE --J=12 --work=DIR [--ncirc=72 --tol2=5e-3 --tol3=1e-2] [--mutate=notie|nothird|pole10|wrong_lambda|wrong_null|scale2]
+python3 size_match.py verify STATE --J=12 --work=DIR [--ncirc=72 --tol=1e-12 --tol2=5e-3 --tol3=1e-2] [--mutate=notie|nothird|pole10|wrong_lambda|wrong_null|scale2]
                                                 the checks of the chain; each mutation must make it exit 1 with a FAIL line
 """
 import os
@@ -1176,12 +1176,12 @@ class Chain:
     (o<J>.pkl), the static data of l = 2, 4 (st<J>.pkl), the Round matrices (round<J>.pkl), the order 2 solutions
     (g<J>_all.pkl) and the third order"""
 
-    def __init__(c, state, J, ku=36, guess=None, work=".", procs=6, log=print, ncirc=72):
+    def __init__(c, state, J, ku=36, guess=None, work=".", procs=6, log=print, ncirc=72, tol=1e-12):
         import time
         c.state, c.J, c.ku, c.work, c.procs, c.log = state, J, ku, work, procs, log
         c.t0 = time.time()
         c.bg = Background(state)
-        c.m = Mode(c.bg, 2, J, ku=ku, guess=guess, ncirc=ncirc)
+        c.m = Mode(c.bg, 2, J, ku=ku, guess=guess, ncirc=ncirc, tol=tol)
         c.say("mode", c.m.lam)
         c.P = {2: c.m.p}
         c.g = {}
@@ -1308,12 +1308,12 @@ def worst(res, ls=None):
     return max(v[0] / v[1] for (x, ab, l), v in res.items() if ls is None or l in ls)
 
 
-def verify(state, J, ku, guess, work, procs, mutate, tol2=5e-3, tol3=1e-2, log=print, ncirc=72):
+def verify(state, J, ku, guess, work, procs, mutate, tol2=5e-3, tol3=1e-2, log=print, ncirc=72, tol=1e-12):
     """the checks written down before the runs: the order 2 residual of the l = 2, 4 solutions is below tol2 of its source
     (in-band harmonics, x >= 0.2), the order 3 residual of the l = 2 solution below tol3 of its source, the two ways to
     the threshold size agree.  Returns the list of FAIL lines"""
     fails = []
-    ch = Chain(state, J, ku, guess, work, procs, log, ncirc)
+    ch = Chain(state, J, ku, guess, work, procs, log, ncirc, tol)
     ch.orders()
     ch.second((2, 4), mutate="notie" if mutate == "notie" else None)
     w2 = worst(ch.order2(xs=(0.2, 0.4, 0.55, 0.84)), (2, 4))
@@ -1351,9 +1351,9 @@ def verify(state, J, ku, guess, work, procs, mutate, tol2=5e-3, tol3=1e-2, log=p
     return fails
 
 
-def run_chain(state, J, ku, guess, work, procs, out, log=print, ncirc=72):
+def run_chain(state, J, ku, guess, work, procs, out, log=print, ncirc=72, tol=1e-12):
     import json
-    ch = Chain(state, J, ku, guess, work, procs, log, ncirc)
+    ch = Chain(state, J, ku, guess, work, procs, log, ncirc, tol)
     ch.orders()
     ch.second((2, 4))
     ch.order2(xs=(0.2, 0.4, 0.55, 0.84))
@@ -1399,7 +1399,7 @@ if __name__ == "__main__":
         sys.exit(0 if ok else 1)
     if args[0] in ("chain", "verify"):
         run = dict(J=int(kw.get("J", 12)), ku=int(kw.get("ku", 36)), guess=complex(kw.get("guess", "-0.0174+0.5374j")),
-                   work=kw.get("work", "."), procs=int(kw.get("procs", 6)), ncirc=int(kw.get("ncirc", 72)))
+                   work=kw.get("work", "."), procs=int(kw.get("procs", 6)), ncirc=int(kw.get("ncirc", 72)), tol=float(kw.get("tol", 1e-12)))
         if args[0] == "chain":
             run_chain(args[1], out=kw["out"], **run)
             sys.exit(0)
