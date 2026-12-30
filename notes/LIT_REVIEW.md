@@ -4514,3 +4514,18 @@ search returned (titles only).
 | WebSearch | Cauchy horizon, higher D, Hölder exponent (D − 2)/2 | arXiv:2607.07134 (D = 4, by its abstract); no general D |
 | WebSearch | quasinormal modes, spacing by surface gravity | C8 |
 | arXiv API (Crossref for some) | records of C1 to C9 | equal to the entries above; C1, C2, C6, C7 have no journal version there; C10 as recorded for EVEN_SPACING.md |
+
+## Addendum (2026-12-30, issue #1329): Cauchy–Kovalevskaya for a regular singular point
+
+The question: does the series in s of the finite-D solution converge
+([proof/A_series_convergence.md](../proof/A_series_convergence.md))? Free sources only. No claim that the result is new.
+
+| Work | Read | What it contains | What it does not contain |
+|---|---|---|---|
+| **M. S. Baouendi, C. Goulaouic**, CPAM 26, 455 (1973) | secondary sources only (Belarbi, Mechab, EJDE 2009) | linear Cauchy problems with a characteristic initial hypersurface; the model `t u_tt = u_xx` | our nonlinear coupled system; the 1973 text itself was not read |
+| **D. Gérard, H. Tahara**; **H. Tahara**, Publ. RIMS 29 (1993); **Tahara, Yamazawa** (2005) | abstracts only | nonlinear Fuchsian equations `(t∂_t)^m u = F` | hypotheses not readable, so not compared with ours |
+| **S. Kichenassamy**; **A. D. Rendall**, arXiv gr-qc/0109011, gr-qc/0004044, 1709.09710 | introductions | Fuchsian form `t∂_t u + N(x) u = t f(...)` applied to singularities | Kichenassamy takes N independent of x; ours has two τ-derivatives and one X |
+| arXiv math/0601308 | not readable | | |
+
+**Not found:** a theorem that I could read that covers the system of section 2 as written. **Not read:** the
+Baouendi–Goulaouic 1973 text and the Gérard–Tahara hypotheses. The proof in the note is self-contained.
