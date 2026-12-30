@@ -28,6 +28,8 @@ import time
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
+import la
 import cone_core
 from cone_core import Cone
 from cone_orbit import jmat, resample
@@ -150,7 +152,7 @@ def decay_rates(X, n):
     for c in (cq, cw):
         m = np.arange(n1)
         sel = (c > 1e-12) & (c < 1e-4)
-        out.append(-np.polyfit(m[sel], np.log(c[sel]), 1)[0] if sel.sum() > 5 else float("nan"))
+        out.append(-la.polyfit(m[sel] - m[sel].mean(), np.log(c[sel]), 1)[0] if sel.sum() > 5 else float("nan"))
     return out[0], out[1], cq, cw
 
 

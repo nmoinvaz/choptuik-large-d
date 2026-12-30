@@ -25,6 +25,9 @@ import sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
+import la
+
 TARGETS = (1e-10, 1e-15, 1e-20, 1e-28)
 NMIN = 40
 HEADER = ["D", "n_fit", "Y_last", "rate_last2", "rate_last3", "S", "K2", "eps_close"] + \
@@ -34,8 +37,8 @@ HEADER = ["D", "n_fit", "Y_last", "rate_last2", "rate_last3", "S", "K2", "eps_cl
 def fit(ns, ys, mutate=None):
     """Slope of ln y against n through the last two and the last three points (positive rate: y falls)."""
     ns, ys = np.array(ns, float), np.log(np.array(ys, float))
-    r2 = -np.polyfit(ns[-2:], ys[-2:], 1)[0]
-    r3 = -np.polyfit(ns[-3:], ys[-3:], 1)[0]
+    r2 = -la.polyfit(ns[-2:] - ns[-1], ys[-2:], 1)[0]
+    r3 = -la.polyfit(ns[-3:] - ns[-1], ys[-3:], 1)[0]
     if mutate == "rate":
         r2, r3 = r2 / 2, r3 / 2
     return r2, r3
