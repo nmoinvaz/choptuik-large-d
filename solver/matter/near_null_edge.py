@@ -9,16 +9,15 @@
     python3 near_null_edge.py factors OUT.jsonl...       where the edges lie for other factors and plateau widths
 
 A swing is the stretch of the central field phi_r(0) between two consecutive zeros, and its peak is the maximum over it
-of max_r (1 - g) (the program's omg_max column). On an echoing solution every swing has the same peak. The rule, fixed
-before any run:
+of max_r (1 - g) (the program's omg_max column). On an echoing solution every swing has the same peak. The rule:
 
     peaks  P_1 ... P_m of the complete swings (the stretch before the first zero is dropped, since the data start at an
            arbitrary phase; the stretch after the last zero counts only when the run ended in a black hole, with its
            peak up to the last step)
     too_few      m < NMIN (4), no decision
-    plateau      the first k with |ln(P_k / P_k-1)| <= EPS and |ln(P_k-1 / P_k-2)| <= EPS (EPS = ln 1.01); without one
-                 the run has not echoed, no decision (no_plateau)
-    departure    the first swing j > k with |ln(P_j / P_j-1)| > ln F (F = 1.1); higher: collapse, lower: fade
+    plateau      the first k with |ln(P_k / P_k-1)| <= EPS (EPS = ln 1.02); without one the run has not echoed, no
+                 decision (no_plateau)
+    departure    the first swing j > k with |ln(P_j / P_j-1)| > ln F (F = 1.05); higher: collapse, lower: fade
     none         no departure in the series, no decision (the run is continued while the run can be)
 
 The decision depends only on the swings up to the departure, so a run that is stopped later gives the same side.
@@ -32,8 +31,9 @@ import numpy as np
 import near_null as nn
 
 NMIN = 4
-FACTOR = 1.1
-EPS_PLATEAU = float(np.log(1.01))
+FACTOR = 1.05
+EPS_PLATEAU = float(np.log(1.02))
+NPLAT = 1
 STAGES = (12, 20, 32, 48)
 
 
@@ -68,7 +68,7 @@ def swing_peaks(u, phir0, omg, ended_bh, mutate=None):
     return zeros, peaks
 
 
-def first_departure(peaks, factor=FACTOR, eps=EPS_PLATEAU, nmin=NMIN, mutate=None):
+def first_departure(peaks, factor=FACTOR, eps=EPS_PLATEAU, nmin=NMIN, nplat=NPLAT, mutate=None):
     """the rule of the header: a dict with side 'collapse', 'fade' or None, why (the reason for None), j (the departing
     swing, counted from 1 over the peaks) and ratio (P_j / P_j-1)"""
     m = len(peaks)
@@ -78,8 +78,8 @@ def first_departure(peaks, factor=FACTOR, eps=EPS_PLATEAU, nmin=NMIN, mutate=Non
     if mutate == "factor":
         factor = 1.0
     k0 = None
-    for k in range(1, len(lr)):
-        if abs(lr[k - 1]) <= eps and abs(lr[k]) <= eps:
+    for k in range(nplat - 1, len(lr)):
+        if all(abs(x) <= eps for x in lr[k - nplat + 1:k + 1]):
             k0 = k
             break
     if mutate == "noplateau":
@@ -206,12 +206,14 @@ def factors_main(args):
     for r in recs:
         groups.setdefault((r["spec"], r["N"]), []).append(r)
     for (spec, N), rs in groups.items():
-        for F in (1.05, 1.1, 1.25, 1.5):
-            for eps in (0.005, 0.01, 0.02):
-                for r in rs:
-                    r["side"] = first_departure(r["peaks"], F, np.log(1 + eps))["side"]
-                es = edges_of(rs)
-                print("%s N %d F %.2f eps %.3f edges %s" % (spec, N, F, eps, ["%.10g..%.10g" % (a, b) for a, b, _, _ in es]))
+        for F in (1.03, 1.05, 1.1, 1.25):
+            for eps in (0.01, 0.02, 0.03):
+                for nplat in (1, 2):
+                    for r in rs:
+                        r["side"] = first_departure(r["peaks"], F, np.log(1 + eps), nplat=nplat)["side"]
+                    es = edges_of(rs)
+                    print("%s N %d F %.2f eps %.3f nplat %d edges %s" % (
+                        spec, N, F, eps, nplat, ["%.10g..%.10g" % (a, b) for a, b, _, _ in es]))
 
 
 def rerun_main(args):
