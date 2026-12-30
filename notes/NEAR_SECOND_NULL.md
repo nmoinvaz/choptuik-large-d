@@ -220,9 +220,14 @@ Forecasts were written before each run (`forecast.md` in the raw folder) and sco
 
 The D = 4 and D = 12 tunes of (a) and (b) used the dispersal fraction 0.1, and their periods agree with the known ones
 and the p* agree between grids to 10⁻⁷ and 10⁻⁸, so they are not lulls. Not rechecked at 0.001. **The first-departure
-rule did not decide the D = 12 Gaussian**: its scans gave fades with no plateau (46 to 47 peaks, 8 min a run through the
-four stages), and a narrower rerun was never completed. A narrow scan within about 10⁻⁶ of p* was not run (section 12),
-so this control is open.
+rule at N = 320 on the D = 12 Gaussian**: the scans over the wide range gave fades with no plateau (46 to 47 peaks, 8
+min a run through the four stages), so the narrow range was run: 0.84045083 and 0.84045093 are fades, 0.84045103 and
+0.84045123 collapses. The tune ends at 4.6×10⁻¹¹: the edge is p = 0.8404509398 (fade 5, collapse 6), the plateau peaks
+are 0.0544, 0.0546, 0.0545 on both sides, and the periods are 2.2838 (the bump's own), 2.3800, 2.3964 and 2.3834 on the
+fade side, 2.3800, 2.3967 and 2.3870 on the collapse side: three in a row within 0.5 % of 2.38919 (−0.38 %, +0.30 %,
+−0.24 %). N = 640 was not run under the final rule (a run takes four times as long as at N = 320), so the agreement of
+the grids is not tested here; the old rule's tunes had p* = 0.84045093 (N = 320) and 0.84045102 (N = 640), 1.1×10⁻⁷
+apart (relative).
 
 The mutations: `selftest --mutate=period|order|count|gamma`, `score --mutate=shift` and `cres --mutate=same` each exit
 1.
@@ -286,7 +291,7 @@ The task: solution 1 plus a fixed bump, the overall scale tuned.
   −7.5×10⁻⁴ to 0; N = 640: 2.580 to 2.586×10⁻⁴, 2.5792×10⁻⁴, 2.556 to 2.574×10⁻⁴, 1 to 2.5×10⁻⁴.
 - **Periods against the bracket** (the task asked that one swing be added per factor 13.3 of the bracket): **not met**
   (section 9).
-- The D = 12 Gaussian control is not decided by the rule (section 4).
+- The D = 12 Gaussian control passes the periods at N = 320 and is not run at N = 640 (section 4).
 
 ## 8. Solution 2: bump a and bump b
 
@@ -436,7 +441,7 @@ No plot was added: `plot_near_null.py` and `near_null.csv` are not touched, and 
   through three growing modes (section 8).
 - A long-double kernel, or a run without regridding, to separate round-off from interpolation (section 9). Rust code is
   not changed here.
-- The D = 12 Gaussian under the new rule within 10⁻⁶ of p* (section 4); N = 1280 for the fixed bump, where the estimate
+- The D = 12 Gaussian under the final rule at N = 640 (section 4); N = 1280 for the fixed bump, where the estimate
   puts the edge near 2.60×10⁻⁴.
 - The bump b fixed-bump control with a bump that does not collapse at once (the fixed p₀ = 0.1 collapses after one
   swing).
