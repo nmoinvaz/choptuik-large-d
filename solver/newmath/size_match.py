@@ -173,6 +173,28 @@ def matrix_b(p, x, nu, s=None):
     return A, b
 
 
+def rows_of(p, x, nu, y, yx, s=None):
+    """the four rows E1, E2, C, W at x of the stored blocks, for y and its x derivative yx = y' (terms + s):
+    {row: vector}.  The rows hold no second x derivative except chi_xx = z_x"""
+    T = p._pre[x]
+    sl = {f: slice(p.off[i], p.off[i + 1]) for i, f in enumerate(("H1", "H2", "K", "chi", "z"))}
+    out = {}
+    for name in ("E1", "E2", "C", "W"):
+        r = 0
+        for (f, (a, b)), M in T[name].items():
+            if f == "chi":
+                v = (y[sl["chi"]], y[sl["z"]], yx[sl["z"]])[b]
+            else:
+                assert b <= 1, (name, f, a, b)
+                v = (y, yx)[b][sl[f]]
+            r = r + M @ ((1j * p.om * p.harm[f] + nu) ** a * v)
+        out[name] = r
+    if s is not None:
+        for name, v in zip(("E1", "E2", "C", "W"), split_rows(p, s)):
+            out[name] = out[name] + v
+    return out
+
+
 class Interp:
     """a smooth function of x known at nodes, evaluated by a polynomial through the nearest `width` nodes"""
 
@@ -381,6 +403,24 @@ class Source:
         return s.hi(x)
 
 
+def plumbing(bg, l=2, J=6, mutate=None, x=0.45, nu=-0.03 + 0.4j, **kw):
+    """matrix_b without sources is Problem.matrix; with a random source s and random y the rows of the stored blocks vanish
+    on y and y' = A y + b.  Returns the two relative discrepancies"""
+    p = cm.Problem(bg, l, J=J, **kw)
+    p.build()
+    rng = np.random.default_rng(3)
+    A0 = p.matrix(x, nu)
+    A, b0 = matrix_b(p, x, nu, None)
+    d1 = float(np.abs(A - A0).max() / np.abs(A0).max())
+    n = 3 * p.nE + p.nO
+    sv = rng.normal(size=n) + 1j * rng.normal(size=n)
+    A, b = matrix_b(p, x, nu, sv)
+    y = rng.normal(size=p.dim) + 1j * rng.normal(size=p.dim)
+    r = rows_of(p, x, nu, y, A @ y + b, None if mutate == "nosource" else sv)
+    d2 = max(float(np.abs(v).max()) for v in r.values()) / float(np.abs(sv).max())
+    return d1, d2
+
+
 def manufactured(bg, l=2, J=6, mutate=None, off=0.3 + 0.2j, **kw):
     """the mode y1 of the rate lam solves y' = A(lam) y, so it solves y' = A(nu) y + b with b = (A(lam) - A(nu)) y1.  The
     sourced solve at nu, which is no eigenvalue, must return y1 on the nodes and on the cone series"""
@@ -410,6 +450,13 @@ def options(argv):
 
 if __name__ == "__main__":
     args, kw = options(sys.argv[1:])
+    if args[0] == "plumbing":
+        bg = Background(args[1])
+        d1, d2 = plumbing(bg, J=int(kw.get("J", 6)), mutate=kw.get("mutate"))
+        print(f"plumbing: matrix_b - matrix {d1:.1e}  rows of the stored blocks on A y + b {d2:.1e}")
+        ok = d1 < 1e-12 and d2 < 1e-9
+        print("PASS" if ok else "FAIL: sourced matrix and stored rows disagree")
+        sys.exit(0 if ok else 1)
     if args[0] == "manufactured":
         bg = Background(args[1])
         err, top, cond = manufactured(bg, J=int(kw.get("J", 8)), mutate=kw.get("mutate"))
