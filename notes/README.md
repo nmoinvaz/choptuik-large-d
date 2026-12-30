@@ -138,6 +138,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [OLD_ISSUES.md](OLD_ISSUES.md) | which of the six oldest open issues still matter (#363, #364, #366, #1076, #89, #1128) |
 | [ONE_LAW.md](ONE_LAW.md) | Do the echoing law and the echo-free law come from one equation? (#1326) |
 | [OTHER_ZEROS.md](OTHER_ZEROS.md) | Is there a zero of the selection rule off the ladder? (#1326) |
+| [OUT_OF_ROUND_PUZZLE.md](OUT_OF_ROUND_PUZZLE.md) | Why does the two-lobed shape fade so slowly at four dimensions? (#1335) |
 | [P2_remaining.md](P2_remaining.md) | P2's remaining items: a review plan, and Lemma J's θ₀ checked independently |
 | [P6_REVIEW_93.md](P6_REVIEW_93.md) | Review of the draft reduction in P6_scope.md §9.3 (#365) |
 | [P6_route3.md](P6_route3.md) | P6 route 3: are Lemma W's O(1/j) cancellations identities in ν? |
@@ -191,6 +192,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RT_RESIDUAL_HP.md](RT_RESIDUAL_HP.md) | the RT shooting states in 45 digits (#1328, #1195) |
 | [RT_SHOOT_REVIEW.md](RT_SHOOT_REVIEW.md) | independent review of the RT shooting solver |
 | [SCALAR_MODES_EQS.md](SCALAR_MODES_EQS.md) | Scalar-type perturbations on a time-dependent scalar-field background: the equations (#1335) |
+| [SCALAR_WAVES.md](SCALAR_WAVES.md) | Do gravity's waves of scalar type grow on solution 1 below D = 4? (#1335) |
 | [SECOND_ORDER.md](SECOND_ORDER.md) | The 1/n² coefficients of Δ and γ from the inner problem, and EEG's NNLO |
 | [SECOND_PROGRAM.md](SECOND_PROGRAM.md) | The limits and the growing modes at D = infinity, by a second program |
 | [SECOND_SOLUTION.md](SECOND_SOLUTION.md) | The second echoing solution at finite D (#1326) |
