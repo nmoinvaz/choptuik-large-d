@@ -99,6 +99,10 @@ seen from peak 5 (4 %) is not the unstable mode of p. The bar is **missed**: the
 
 ## 4. Step 3: solution 2's three families
 
+**These runs were aimed wrongly.** The outer edge aims at the end point with the factor q per half echo. The runs below
+used q = 0.30283, which is solution 1's; solution 2's is exp(−2.90256/2) = 0.2343. They have not been repeated, so this
+section records what was run and decides nothing.
+
 The ray stage (float64, light-ray edge, tol 1e-10) gave a change of side for s2_b (p 8.064e-8) and s2_c (−3.9296e-7) in
 the bracket of the task. For s2_a that bracket (−2.7e-4 to −2.4e-4) has **no change of side** (both ends collapse); a
 scan on the light-ray edge alternates fade and collapse between −1e-3 and −4.5e-4 (`in/cone/scan_a.txt`), and the
