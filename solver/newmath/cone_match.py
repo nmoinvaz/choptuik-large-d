@@ -18,6 +18,10 @@ E_rr, E_thth and E_tt are not used, and G_tt and E_tr only through C: their resi
 
     python3 cone_match.py solve STATE.npz --l=2 --guess=RE,IM [--J=12] [--mutate=coupling|cone|parity]
     python3 cone_match.py check --d5=STATE [--mutate=coupling|cone|parity|planted]   # controls; 1 with a mutation
+    python3 cone_match.py rates --in=DIR --d5=DIR [--procs=3]     # writes cone_match_rates.csv beside this file
+
+--in holds d39c_D*_M96.npz and d39b_D*_M{48,64}.npz, --d5 holds lift1231_D5.0000_M96.npz and _M128.npz; the D 4 states are
+in hp/data/lowD_states.
 
 Options: --J metric harmonics -2J..2J (chi: -(2J+1)..2J+1), --xm matching point, --us the u to which the cone series is
 summed, --ku its order, --h the RK4 step, --x0 the start at the centre, --every the steps
@@ -396,7 +400,7 @@ class Problem:
         M = np.concatenate([Yc, Ys], axis=1)
         return (M, pc, ps) if record else M
 
-    def solve(p, guess, fixed=None, tol=1e-8, maxit=20, say=None, dl=1e-6):
+    def solve(p, guess, fixed=None, tol=1e-6, maxit=20, say=None, dl=1e-6):
         """successive linear problems (Ruhe 1973): the step is the smallest delta with (M + delta M') w = 0"""
         from scipy.linalg import eig
         fixed = {} if fixed is None else fixed
@@ -537,6 +541,74 @@ def check(mutate, state5):
     return 0
 
 
+# ---------------------------------------------------------------- tables
+# the first program's l = 2 rates (scalar_waves_rates.csv) by (D, rank), used as starting values and as the comparison;
+# rank 2 is the slowest mode that keeps the constraints, rank 3 the next
+FIRST = {(3.85, 2): (0.088078, 0.957246), (3.9, 2): (0.050272, 0.807578), (3.95, 2): (0.015196, 0.668071),
+         (4.0, 2): (-0.017388, 0.537402), (5.0, 2): (-0.369732, 1.140544),
+         (4.0, 3): (-0.746778, 1.708102), (5.0, 3): (-1.085039, 0.170420)}
+BASE = dict(J=20, h=4e-3, xm=0.55, us=0.15, ku=36, x0=2e-4, ncirc=72)
+VARIANTS = [("base", {}), ("J12", dict(J=12)), ("J16", dict(J=16)), ("J24", dict(J=24, ku=44)),
+            ("h_half", dict(h=2e-3)), ("x0_quarter", dict(x0=5e-5)), ("xm_045", dict(xm=0.45)), ("xm_065", dict(xm=0.65)),
+            ("us_010", dict(us=0.10)), ("us_020", dict(us=0.20)), ("circle", dict(rho=0.18, ncirc=108))]
+HEADER = "D,l,rank,case,state,M,J,h,xm,us,ku,x0,re,im,im_folded,first_re,first_im,second_sigma,res_rr,res_thth,res_tt,res_G,res_T,converged"
+
+
+def states(dirs):
+    """{D: [(M, path), ...]}, the base background first"""
+    out = {}
+    for D in (3.85, 3.9, 3.95):
+        out[D] = [(96, f"{dirs['in']}/d39c_D{D:.4f}_M96.npz"), (64, f"{dirs['in']}/d39b_D{D:.4f}_M64.npz"),
+                  (48, f"{dirs['in']}/d39b_D{D:.4f}_M48.npz")]
+    out[4.0] = [(96, f"{LOW}/d4hm_D4.0000_M96.npz"), (128, f"{LOW}/d4hm_p1_D4.0000_M128.npz"),
+                (64, f"{LOW}/lowDv_D4.0000_M64.npz")]
+    out[5.0] = [(96, f"{dirs['d5']}/lift1231_D5.0000_M96.npz"), (128, f"{dirs['d5']}/lift1231_D5.0000_M128.npz")]
+    return out
+
+
+def fold(im, om):
+    """|Im| modulo 2 omega, the period of a Floquet exponent within one parity class"""
+    return abs((im + om) % (2 * om) - om)
+
+
+def one_rate(job):
+    D, rank, case, M, path, change = job
+    t0 = time.time()
+    bg = Background(path)
+    opt = {**BASE, **change}
+    p = Problem(bg, 2, **opt)
+    p.build()
+    re0, im0 = FIRST[(D, rank)]
+    lam, ok, fixed = p.solve(complex(re0, im0))
+    if im0 and abs(lam.imag) and fold(lam.imag, bg.om) < 1e-6:
+        ok = False
+    cen, con, sigma = p.mode(lam, fixed)
+    res = residual(p, lam, cen, con)
+    row = [D, 2, rank, case, os.path.basename(path), M, p.J, p.h, p.xm, p.us, p.ku, p.x0, f"{lam.real:.8f}", f"{lam.imag:.8f}",
+           f"{fold(lam.imag, bg.om):.8f}", re0, im0, f"{fixed.get('second', 0):.1e}"]
+    row += [f"{res[k]:.1e}" for k in ("rr", "thth", "tt", "G", "T")] + [int(ok)]
+    return ",".join(str(v) for v in row), time.time() - t0
+
+
+def rates(dirs, out, procs):
+    from multiprocessing import get_context
+    jobs = []
+    for D, backgrounds in states(dirs).items():
+        M, path = backgrounds[0]
+        jobs += [(D, 2, case, M, path, change) for case, change in VARIANTS]
+        jobs += [(D, 2, f"M{m}", m, pt, {}) for m, pt in backgrounds[1:]]
+        if D in (4.0, 5.0):
+            jobs += [(D, 3, case, M, path, change) for case, change in VARIANTS[:4]]
+    done = {}
+    with get_context("spawn").Pool(procs, maxtasksperchild=1) as pool:
+        for i, (row, wall) in enumerate(pool.imap_unordered(one_rate, jobs)):
+            key = tuple(row.split(",")[:4])
+            done[key] = row
+            print(f"{i + 1}/{len(jobs)} {wall:5.0f} s {row}", flush=True)
+            with open(out, "w") as f:
+                f.write(HEADER + "\n" + "".join(done[k] + "\n" for k in sorted(done, key=lambda k: (float(k[0]), *k[1:]))))
+
+
 if __name__ == "__main__":
     args, kw = options(sys.argv[1:])
     T0 = time.time()
@@ -557,6 +629,10 @@ if __name__ == "__main__":
         say(f"sigma_min/sigma_max {sigma:.2e}")
         say("equations not imposed", residual(p, lam, cen, con))
         sys.exit(0 if ok else 1)
+    if args and args[0] == "rates":
+        rates({"in": kw["in"], "d5": kw["d5"]}, kw.get("out", os.path.join(HERE, "cone_match_rates.csv")),
+              int(kw.get("procs", 3)))
+        sys.exit(0)
     if args and args[0] == "check":
         sys.exit(check(kw.get("mutate"), kw["d5"]))
     sys.exit(__doc__)
