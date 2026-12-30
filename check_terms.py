@@ -4,7 +4,7 @@
     python3 check_terms.py [--mutate=readme|paper|graph]     exit 1 on a hit; a mutation puts one such word into a text of that kind and must exit 1
     python3 check_terms.py --selftest                        every word of the column, put into a text of each kind, is found
 
-Left out: titles of our papers (read from their \\title), references, footnotes, code, link targets, file names and comments."""
+Left out: references, footnotes, code, link targets, file names and comments."""
 import glob
 import html
 import os
@@ -26,19 +26,16 @@ def pattern(w): return re.compile(r"(?<![\w-])" + r"[\s~]+".join(map(re.escape, 
 
 
 PAPERS = sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "paper", "*", "main.tex")))
-TITLES = [re.search(r"\\title\{(.*?)\}\s*\n", read(p), re.S)[1] for p in PAPERS]
-PLAIN = [" ".join(re.sub(r"\\geq?(?![a-z])", "≥", t).replace("$", "").replace("--", "–").replace("\\Dlow", "175").split()) for t in TITLES]
 
 
 def readme(t):
-    for title in PLAIN: t = re.sub(r"\s+".join(map(re.escape, title.split())), blank, t)
     t = re.sub(r"(?m)^\[\^\d+\]:.*(\n    .*)*", blank, t); t = re.sub(r"```.*?```", blank, t, flags=re.S); t = re.sub(r"`[^`\n]*`", blank, t)
     return re.sub(r"<a id=[^>]*>", blank, re.sub(r"\]\([^)\s]*\)", blank, t))
 
 
 def paper(t):
-    i, j = t.index("\\begin{document}"), t.index("\\begin{thebibliography}"); t = re.sub(r"[^\n]", "", t[:i]) + t[i:j]
-    t = re.sub(r"\\title\{.*?\}\s*\n", blank, t, flags=re.S); t = re.sub(r"(?<!\\)%.*", blank, t)
+    i, j = t.index("\\title{") if "\\title{" in t else t.index("\\begin{document}"), t.index("\\begin{thebibliography}"); t = re.sub(r"[^\n]", "", t[:i]) + t[i:j]
+    t = re.sub(r"(?<!\\)%.*", blank, t)
     return re.sub(r"\\(label|ref|eqref|cite|file|repo|includegraphics|input)(\[[^\]]*\])?\{[^}]*\}", blank, t)
 
 
