@@ -97,7 +97,9 @@ was wrong by 2.6 (it took 23 min). The claim 5 plan-note estimate was never scor
 
 ## Proposed findings row
 
-`F13xx | 2026-12-30 | The two closed light rays of solution 1 at D 3.45986 are enclosed in boxes of radius 2·10⁻¹⁰ (traces [0.8643, 0.8643] and [3.2666, 3.2667]) for the stored field, and for the cubic-in-D family field the saddle-node is enclosed at D 3.46265560835 with a/b > 0; the lower ring's twist is Im d in [−262.7, −261.4]. A field within 4·10⁻¹¹ keeps both rings. Other samplings differ by 10⁻¹⁰ in a, so this is conditional on the stored field. | certified (stored field), conditional | low D | #1335`
+```
+F13xx | 2026-12-30 | For the stored field the two closed rays of solution 1 at D 3.45986 are enclosed (traces 0.8643 and 3.2666) and the saddle-node of the cubic-in-D family is enclosed at D 3.462655608 with a/b > 0; the stable ring's twist is Im d in [-262.7, -261.4]. Both survive a field change of 4e-11; other samplings differ by 1e-10 in a. | certified, conditional | low D | #1335
+```
 
 ## Proposed issue comment
 
