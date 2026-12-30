@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
 import data_graphs as G  # noqa: E402
 
-DS = [3.475, 3.5, 3.55, 3.6, 3.7, 3.8]
+DS = [3.44, 3.475, 3.5, 3.55, 3.6, 3.7, 3.8, 4.0]
 FAMS = [("gauss", "bump p exp(-r²)"), ("shell", "shell")]
 
 
@@ -55,7 +55,7 @@ def main():
             if d in echo:
                 G.marker(svg, "diamond", strip + 14, ym(min(echo[d], ymax)), col, f"echoing solution at D {d:g}: most turning {echo[d]:.3f} π" + (" (lower bound)" if d < 3.4627 else ""))
     foot = G.footnote(svg, ["turns_collapse_angles.csv (null-cone collapse program, ray groups every e-fold quarter), turns_collapse_echo.csv (stored solution 1)"],
-                      None, ["numerical evidence", "D 3.475 and 3.5 have not reached a level in double precision"], top + h + 56, "https://github.com/nmoinvaz/choptuik-large-d")
+                      None, ["numerical evidence", "D 3.475 and 3.5 have not reached a level in double precision", "D 3.44 has rings: no level for the echoing solution"], top + h + 56, "https://github.com/nmoinvaz/choptuik-large-d")
     text, out = svg.finish(foot), os.path.join(HERE, "turns_collapse.svg")
     if "--check" in sys.argv:
         same = os.path.exists(out) and open(out).read() == text

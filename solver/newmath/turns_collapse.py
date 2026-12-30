@@ -38,7 +38,8 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         collapse (largest over the runs within the width of the bracket of p*; of any ray, and of the rays of the echoing part), the closeness at
         which the echoing-part level is within 2 % of its final value, the level of step 1 and the collapse's share of it, and whether the two agree
         within 5 % (bar).  The decades the cone-start ray needs come from the halves table.  turns_collapse_matched.csv (the `matched` table at 96 phases) gives the level
-        of the collapse's own start set and the range of its group sets; the collapse's echoing level is marked when it lies in that range (5 % slack).  The rule is first run on planted levels (3 % off must agree, 10 % off
+        of the collapse's own start set and the range of its group sets; the collapse's echoing level is marked when it lies in that range (5 % slack).  The closeness at which the echoing level should stop climbing is the decades of the matched half echoes (H/2 echoes of 1/(gamma ln 10) Delta each),
+        and again with the fall of the feature scale by e^2 that the echoing part needs first (2/(gamma ln 10) more).  The rule is first run on planted levels (3 % off must agree, 10 % off
         must not); --mutate=shift sets the bar to 0 and must exit 1
     turns_collapse.py replaysum CSV [--out=turns_collapse_replay_summary.csv] [--mutate=shift]
         reads a replay table and prints the correlation of the replayed turning with the collapse's own, the median of their ratio and how many
@@ -563,6 +564,10 @@ def cmd_compare():
     hv = {round(float(r["D"]), 6): r for r in csv.DictReader(open(os.path.join(d, "turns_collapse_halves.csv")))}
     mp = os.path.join(d, "turns_collapse_matched.csv")
     mt = {round(float(r["D"]), 6): r for r in csv.DictReader(open(mp)) if r["group_set_max_over_pi"]} if os.path.exists(mp) else {}
+    mh = {}
+    if os.path.exists(mp):
+        for r in csv.DictReader(open(mp)):
+            mh.setdefault(round(float(r["D"]), 6), []).append((int(r["half_echoes"]), float(r["most_turning_over_pi"])))
     bar = 0.0 if MUT == "shift" else 0.05
     rows, bad = [], not (agrees(1.03, 1.0, bar) and not agrees(1.10, 1.0, bar))
     for key in sorted({(r["family"], float(r["D"]), r["N"]) for r in ang}):
@@ -581,14 +586,18 @@ def cmd_compare():
                     + ([mt[round(key[1], 6)]["most_turning_over_pi"], mt[round(key[1], 6)]["group_set_min_over_pi"], mt[round(key[1], 6)]["group_set_max_over_pi"],
                         f"{100 * lt / float(mt[round(key[1], 6)]['most_turning_over_pi']):.1f}",
                         int(float(mt[round(key[1], 6)]["group_set_min_over_pi"]) * (1 - bar) <= lt <= float(mt[round(key[1], 6)]["group_set_max_over_pi"]) * (1 + bar))]
-                       if round(key[1], 6) in mt else [""] * 5))
+                       if round(key[1], 6) in mt else [""] * 5)
+                    + (lambda hh, hr: [hh, f"{hh / 2 * float(hr['Delta']) / (float(hr['gamma']) * np.log(10)):.2f}",
+                                                    f"{(hh / 2 * float(hr['Delta']) + 2) / (float(hr['gamma']) * np.log(10)):.2f}"] if hh and hr else ["", "", ""])(
+                        next((q for q, v in sorted(mh.get(round(key[1], 6), [])) if v >= 0.995 * max([v for _, v in mh.get(round(key[1], 6), [(0, 1)])])), 0), h))
     print(f"{'FAIL' if bad else 'ok  '} planted 3 % off agrees and 10 % off does not; {len(rows)} rows; agree within 5 %: {sum(int(r[11]) for r in rows)}")
     if "out" in KW and not MUT:
         with open(KW["out"], "w", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             w.writerow(["family", "D", "N", "deepest_k", "collapse_max_over_pi", "collapse_echoing_max_over_pi", "k_echoing_within_2pct", "step1_over_pi", "step1_kind",
                         "collapse_share_percent", "echoing_share_percent", "agree_within_5pct", "decades_cone_start_needs", "echoes_shown_deepest_k", "echoes_shown_at_plateau_k",
-                        "matched_max_over_pi", "matched_group_set_min_over_pi", "matched_group_set_max_over_pi", "echoing_share_of_matched_percent", "in_group_set_range"])
+                        "matched_max_over_pi", "matched_group_set_min_over_pi", "matched_group_set_max_over_pi", "echoing_share_of_matched_percent", "in_group_set_range",
+                        "matched_half_echoes_to_level", "predicted_plateau_k", "predicted_plateau_k_after_fall_e2"])
             w.writerows(rows)
     return bad
 
