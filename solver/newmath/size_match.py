@@ -1045,9 +1045,9 @@ def sourced0(o, p, ab, nu, fixed=None):
     return sol
 
 
-def shift_scale(p0, s0, w, xs, bg):
+def shift_scale(p0, s0, w, xs, bg, xout=0.7):
     """the factor s with s w the null vector of the Round matrix s0 at nu = 0 that carries d phi0 / d tau, from the chi block
-    at the nodes xs, and the relative misfit"""
+    at the nodes xs on the cone side (x >= xout), and the relative misfits there and at all of xs"""
     homog = lambda path: [(x, Y, T) for x, Y, T, _ in path]
     yc, _ = unwind(homog(s0.pc), w[:s0.nc])
     ys, _ = unwind(homog(s0.ps), -w[s0.nc:])
@@ -1056,8 +1056,10 @@ def shift_scale(p0, s0, w, xs, bg):
     sl = slice(p0.off[2], p0.off[3])
     yw = np.array([nodes[x][sl] for x in xs])
     tg = np.array([(np.fft.fft(st.background_dict(bg, float(x))[2]["ph_10"]) / Nt)[p0.mO % Nt] for x in xs])
-    s = np.vdot(yw, tg) / np.vdot(yw, yw)
-    return s, np.linalg.norm(s * yw - tg) / np.linalg.norm(tg)
+    out = np.array([x >= xout for x in xs])
+    s = np.vdot(yw[out], tg[out]) / np.vdot(yw[out], yw[out])
+    miss = lambda k: np.linalg.norm(s * yw[k] - tg[k]) / np.linalg.norm(tg[k])
+    return s, miss(out), miss(np.ones(len(xs), bool))
 
 
 def period_data(o, p0, h=1e-4, mutate=None):
@@ -1073,7 +1075,7 @@ def period_data(o, p0, h=1e-4, mutate=None):
     sd, sp, sm_ = at(delta), at(h), at(-h)
     U, sv, Vh = np.linalg.svd(s0.M)
     ell, w = U[:, -1], Vh[-1].conj()
-    scale, misfit = shift_scale(p0, s0, w, m.xs, p0.bg)
+    scale, misfit, misfit_all = shift_scale(p0, s0, w, m.xs, p0.bg)
     w = scale * w
     if mutate == "wrong_null":
         ell = U[:, -2]
@@ -1081,7 +1083,7 @@ def period_data(o, p0, h=1e-4, mutate=None):
     dM = (sp.M - sm_.M) / (2 * h)
     a_fd = delta * num / (ell.conj() @ (sd.M - s0.M) @ w)
     a_ell = num / (ell.conj() @ dM @ w)
-    return dict(delta=delta, sv=sv, scale=scale, misfit=misfit, a_fd=a_fd, a_ell=a_ell)
+    return dict(delta=delta, sv=sv, scale=scale, misfit=misfit, misfit_all=misfit_all, a_fd=a_fd, a_ell=a_ell)
 
 
 def _round_job(x):
@@ -1281,7 +1283,7 @@ class Chain:
         c.per = period_data(c.o, c.P[0], mutate=mutate)
         c.per["amp"] = amplitude_scale(c.m)
         d = c.per
-        c.say("period a_fd", d["a_fd"], "a_ell", d["a_ell"], "scale", d["scale"], "misfit", d["misfit"])
+        c.say("period a_fd", d["a_fd"], "a_ell", d["a_ell"], "scale", d["scale"], "misfit", d["misfit"], "all", d["misfit_all"])
         return d
 
 
@@ -1372,7 +1374,8 @@ def run_chain(state, J, ku, guess, work, procs, out, log=print, ncirc=72):
     res = dict(state=os.path.basename(state), D=ch.bg.D, J=J, ku=ku, lam=cz(ch.m.lam), delta=float(delta), c_ell=cz(d["c_ell"]),
                c_fd=cz(d["c_fd"]), c_proj=cz(d["c_proj"]), scale=cz(d["scale"]), misfit=float(d["misfit"]),
                sv=[float(v) for v in d["sv"][-3:] / d["sv"][0]], controls=ctl, a_fd=cz(per["a_fd"]), a_ell=cz(per["a_ell"]),
-               shift_scale=cz(per["scale"]), shift_misfit=float(per["misfit"]), k_peak=float(am["k_peak_solver"]),
+               shift_scale=cz(per["scale"]), shift_misfit=float(per["misfit"]),
+               shift_misfit_all=float(per["misfit_all"]), k_peak=float(am["k_peak_solver"]),
                k_gm=[float(v) for v in am["gm_solver"]], to_papers=float(am["to_papers"]), Delta=2 * np.pi / ch.m.p.om)
     json.dump(res, open(out, "w"), indent=1)
     log("wrote", out, flush=True)
