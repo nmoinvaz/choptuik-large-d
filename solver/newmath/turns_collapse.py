@@ -19,7 +19,7 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         row per run at p = p* (1 - 10^-k) with the most turning of any ray, in units of pi, and one row per case with the bracket
         of p*, of p_ring and the fraction 1 - p_ring/p*.  Echoes shown = 0.25 (groups - 1) / Delta, with Delta of the echo from the
         samples --bg (interpolated in D).  A row is a black hole or a run that stopped early: it carries its verdict.
-    turns_collapse.py matched BG.npz.. --out=CSV [--halves=12] [--nph=24] [--theta=0.3] [--xsfac=1] [--mutate=twice]
+    turns_collapse.py matched BG.npz.. --out=CSV [--halves=12] [--nph=24] [--phases=FILE] [--perphase=CSV] [--theta=0.3] [--xsfac=1] [--mutate=twice]
         the collapse's own start set inside a stored solution: at each of `--nph` phases of the echo, 12 radii 0.1 to 3 s (s the
         feature scale: first x where |p| = |x phi_x| on the cone reaches --theta of its largest, as the null-cone program's
         `feature_scale`) times 120 directions pi (k + 1/2) / 120 off the outward one, counted to the end of 1 .. --halves half echoes.
@@ -30,6 +30,7 @@ Float64 only, no 80-bit longdouble.  Needs numpy, scipy; `echo` shares the ray f
         --mutate=twice adds every step's angle twice (a ray counted twice) and must exit 1
 """
 import csv
+import glob
 import os
 import sys
 
@@ -192,8 +193,77 @@ def echo_period(paths):
     return sorted(pts.items())
 
 
+def read_groups(d, tag, fam, p):
+    """(group, u0, s0, max_angle / pi) of the .rays file of the run at p, or None"""
+    fs = glob.glob(os.path.join(d, f"work_{tag}", f"d_{fam}_*_{p}.csv.rays"))
+    if not fs:
+        return None
+    a = np.genfromtxt(fs[0], delimiter=",", names=True)
+    return np.atleast_1d(a["group"]), np.atleast_1d(a["u0"]), np.atleast_1d(a["s0"]), np.atleast_1d(a["max_angle"]) / np.pi
+
+
+def late_split(g, efold):
+    """largest turning (units pi) of the groups whose feature scale is below exp(-efold) of group 0's (the echo regime), the group and
+    ln(s0 of group 0 / s0) of it; and the largest of the groups before (the first swing)"""
+    ls = np.log(g[2][0] / g[2])
+    late = ls >= efold
+    first = float(g[3][~late].max()) if (~late).any() else float("nan")
+    if not late.any():
+        return first, float("nan"), -1, float("nan")
+    i = int(np.argmax(np.where(late, g[3], -1)))
+    return first, float(g[3][i]), int(g[0][i]), float(ls[i])
+
+
+def center_lapse(name):
+    """alpha(0, tau) at the N sample times of one echo of a stored state (a = 1 at the center)"""
+    F = np.load(name)["F"]
+    return F[2][0] * F[3][0]
+
+
+def retard_factor(al0, Delta, nsub=8, efolds=40.0):
+    """h(tau) at the N sample times, with u* - u = (-t) h(tau): h = integral over sigma >= 0 of alpha(0, tau + sigma) exp(-sigma) d sigma"""
+    Nt = len(al0)
+    dx = Delta / (Nt * nsub)
+    sg = np.arange(0.0, efolds, dx) + dx / 2
+    pos = (np.arange(Nt)[:, None] * 1.0 + sg[None, :] / (Delta / Nt)) % Nt
+    ext = np.append(al0, al0[0])
+    return (np.interp(pos, np.arange(Nt + 1), ext) * np.exp(-sg)[None, :]).sum(1) * dx
+
+
+def fit_ustar(g, xs_t, al0, Delta, efold=2.0, lo_angle=1.5, fixed=None):
+    """the accumulation time u* and the phase offset of a collapse's groups, from s0 = x_s(tau) (-t) with u* - u = (-t) h(tau):
+    returns (u*, phi / Delta, c, rms of ln s0, the groups used, the phase tau / Delta of each group in [0, 1)).  c is a free scale of s;
+    x_s(tau) is the feature scale of the solution (period Delta), alpha(0, tau) its center lapse"""
+    ls = np.log(g[2][0] / g[2])
+    ok = ls >= efold
+    last = np.nonzero(g[3] > lo_angle)[0]
+    if len(last):
+        ok &= np.arange(len(ls)) <= last.max()
+    idx = np.nonzero(ok)[0]
+    u0, s0 = g[1][idx], g[2][idx]
+    Nt = len(xs_t)
+    lx = np.log(np.append(xs_t, xs_t[0]))
+    h = retard_factor(al0, Delta)
+    lh = np.log(np.append(h, h[0]))
+    best = (np.inf, 0.0, 0.0, 0.0, None)
+    ulast = g[1][idx[-1]]
+    ustars = [fixed[0]] if fixed else ulast + s0[-1] * np.geomspace(3.0, 3000.0, 400)
+    for ustar in ustars:
+        lt = -np.log(ustar - u0)
+        for phi in ([fixed[1]] if fixed else np.linspace(0, 1, 120, endpoint=False)):
+            th = lt / Delta + phi
+            for _ in range(4):
+                th = lt / Delta + phi + np.interp(((th % 1.0) * Nt), np.arange(Nt + 1), lh) / Delta
+            pos = (th % 1.0) * Nt
+            lm = np.log(s0) - np.log(ustar - u0) + np.interp(pos, np.arange(Nt + 1), lh) - np.interp(pos, np.arange(Nt + 1), lx)
+            c = lm.mean()
+            rms = float(np.sqrt(((lm - c) ** 2).mean()))
+            if rms < best[0]:
+                best = (rms, ustar, phi, float(np.exp(c)), th % 1.0)
+    return best[1], best[2], best[3], best[0], idx, best[4]
+
+
 def cmd_collapse():
-    import glob
     import re
     pts = echo_period([p for v in KW.get("bg", "").split(",") for p in glob.glob(v)]) if "bg" in KW else []
     delta = (lambda D: float(np.interp(D, [q[0] for q in pts], [q[1] for q in pts]))) if pts else (lambda D: float("nan"))
@@ -209,8 +279,11 @@ def cmd_collapse():
                     continue
                 p = float(r["p"])
                 k = round(-np.log10(1 - p / ph))
+                g = read_groups(d, tag, fam, r["p"])
+                fl = late_split(g, float(KW.get("efold", 2.0))) if g is not None else (float("nan"),) * 4
                 arows.append([fam, f"{D:g}", N, k, f"{1 - p / ph:.3e}", r["p"], r["verdict"], f"{r['u']:.4f}", f"{r.get('maxang', float('nan')) / np.pi:.4f}",
-                              r.get("groups", ""), f"{0.25 * (r.get('groups', 1) - 1) / delta(D):.2f}", r.get("alive", ""), *r.get("hist", [])])
+                              r.get("groups", ""), f"{0.25 * (r.get('groups', 1) - 1) / delta(D):.2f}", r.get("alive", ""),
+                              f"{fl[0]:.4f}", f"{fl[1]:.4f}", fl[2], f"{fl[3]:.2f}", *r.get("hist", [])])
             pl, ps = (float(v) for v in open(os.path.join(d, "logs", f"bracket_{tag}.txt")).read().split())
             ring = [r for r in read_jsonl(os.path.join(d, "logs", f"pring_{tag}.jsonl"))] if os.path.exists(os.path.join(d, "logs", f"pring_{tag}.jsonl")) else []
             ring = [r for r in ring if "--stopm" in r["extra"]]
@@ -220,14 +293,15 @@ def cmd_collapse():
     arows.sort(key=lambda r: (r[0], float(r[1]), r[2], r[3]))
     crows.sort(key=lambda r: (r[0], float(r[1]), r[2]))
     for r in arows:
-        print(*r[:11], sep=" ")
+        print(*r[:16], sep=" ")
     for r in crows:
         print("case", *r)
     if "out" in KW:
         with open(KW["out"], "w", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             w.writerow(["family", "D", "N", "k", "one_minus_p_over_pstar", "p", "verdict", "u_end", "max_angle_over_pi", "spawn_groups", "echoes_shown",
-                        "alive_at_end"] + [f"rays_ge_{m}pi" for m in (1, 2, 3, 4, 6, 8)])
+                        "alive_at_end", "first_swing_max_over_pi", "echo_regime_max_over_pi", "echo_regime_max_group", "echo_regime_max_ln_s0_ratio"]
+                       + [f"rays_ge_{m}pi" for m in (1, 2, 3, 4, 6, 8)])
             w.writerows(arows)
     if "cases" in KW:
         with open(KW["cases"], "w", newline="") as h:
@@ -255,7 +329,7 @@ def feature_scale_cone(name, theta):
     return out
 
 
-def matched_one(name, halves, nph, theta, fac, steps=100):
+def matched_one(name, halves, nph, theta, fac, steps=100, phases=None):
     """largest turning (units pi) of the collapse's start set at 1..halves half echoes, over nph phases; phase and x_s of the largest"""
     b = LRC.background(name)
     xs_t = feature_scale_cone(name, theta) * fac
@@ -267,7 +341,7 @@ def matched_one(name, halves, nph, theta, fac, steps=100):
     where = [(0.0, 0.0)] * halves
     per = np.zeros((nph, halves))
     for ph in range(nph):
-        t0 = T2 * (ph + 0.5) / nph
+        t0 = T2 * ((ph + 0.5) / nph if phases is None else phases[ph])
         xs0 = float(np.interp(t0 / T2 * Nt, np.arange(Nt + 1), np.append(xs_t, xs_t[0])))
         x0 = xs0 * 0.1 * 30.0 ** ((j.ravel() + 0.5) / nr)
         th = np.pi * (k.ravel() + 0.5) / npsi
@@ -308,6 +382,29 @@ def matched_one(name, halves, nph, theta, fac, steps=100):
     return b, best, where, xs_t, per
 
 
+def cmd_phasemap():
+    """phasemap RAYS --bg=NPZ [--fixed=USTAR,OFFSET] --out=CSV --phases-out=FILE: the phase of each echo-regime group of a collapse run in the echo of NPZ"""
+    g = read_rays(ARGS[1])
+    xs_t = feature_scale_cone(KW["bg"], float(KW.get("theta", 0.3)))
+    Delta = 2 * float(LRC.background(KW["bg"])["T"])
+    fixed = tuple(float(v) for v in KW["fixed"].split(",")) if "fixed" in KW else None
+    us, phi, c, rms, idx, th = fit_ustar(g, xs_t, center_lapse(KW["bg"]), Delta, float(KW.get("efold", 2.0)), fixed=fixed)
+    print(f"u* {us:.6f}  offset {phi:.4f}  scale c {c:.4f}  rms of ln s0 {rms:.3f}  groups {idx[0]}..{idx[-1]} of {len(g[0])}")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            w.writerow(["group", "u0", "s0", "phase", "max_angle_over_pi"])
+            w.writerows([[int(g[0][i]), f"{g[1][i]:.10g}", f"{g[2][i]:.6g}", f"{t:.6f}", f"{g[3][i]:.4f}"] for i, t in zip(idx, th)])
+    if "phases-out" in KW:
+        open(KW["phases-out"], "w").write("\n".join(f"{t:.6f}" for t in th) + "\n")
+    return False
+
+
+def read_rays(f):
+    a = np.genfromtxt(f, delimiter=",", names=True)
+    return np.atleast_1d(a["group"]), np.atleast_1d(a["u0"]), np.atleast_1d(a["s0"]), np.atleast_1d(a["max_angle"]) / np.pi
+
+
 def cmd_matched():
     rows, bad = [], False
     ref = {}
@@ -316,7 +413,9 @@ def cmd_matched():
             ref[float(r["D"])] = float(r["most_turning_over_pi_A"].lstrip(">=\u2265 "))
     halves = int(KW.get("halves", 12))
     for name in ARGS[1:]:
-        b, best, where, xs_t, per = matched_one(name, halves, int(KW.get("nph", 24)), float(KW.get("theta", 0.3)), float(KW.get("xsfac", 1)))
+        phases = [float(v) for v in open(KW["phases"]).read().split()] if "phases" in KW else None
+        b, best, where, xs_t, per = matched_one(name, halves, len(phases) if phases else int(KW.get("nph", 24)), float(KW.get("theta", 0.3)),
+                                                float(KW.get("xsfac", 1)), phases=phases)
         D = b["D"]
         top = ref.get(round(D, 6), float("nan"))
         over = bool(np.isfinite(top) and best.max() > top * 1.001)
@@ -324,7 +423,12 @@ def cmd_matched():
         print(f"{'FAIL' if over else 'ok  '} D {D:g}: matched start set, most turning /pi at 1..{halves} half echoes: " + " ".join(f"{v:.3f}" for v in best)
               + f"; x_s {xs_t.min():.4f} to {xs_t.max():.4f}" + (f"; the cone starts give {top:.3f}" if np.isfinite(top) else ""))
         nph = per.shape[0]
-        stride = int(round(0.25 / (2 * float(b["T"])) * nph))
+        if "perphase" in KW:
+            with open(KW["perphase"], "w", newline="") as h:
+                w = csv.writer(h, lineterminator="\n")
+                w.writerow(["phase"] + [f"over_pi_at_{q + 1}_half_echoes" for q in range(halves)])
+                w.writerows([[f"{phases[i] if phases else (i + 0.5) / nph:.6f}"] + [f"{v:.4f}" for v in per[i]] for i in range(nph)])
+        stride = max(1, int(round(0.25 / (2 * float(b["T"])) * nph)))
         sets = [per[[(o + stride * q) % nph for q in range(int(np.ceil(nph / stride)) )], -1] for o in range(stride)]
         mx = np.array([v.max() for v in sets])
         print(f"     groups at tau steps 0.25 (= {stride} of {nph} phases): the largest over a group set is {mx.min():.3f} to {mx.max():.3f}"
@@ -340,7 +444,7 @@ def cmd_matched():
 
 
 if __name__ == "__main__":
-    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched}
+    cmds = {"echo": cmd_echo, "flat": cmd_flat, "echotable": cmd_echotable, "collapse": cmd_collapse, "matched": cmd_matched, "phasemap": cmd_phasemap}
     if not ARGS or ARGS[0] not in cmds:
         sys.exit(__doc__)
     sys.exit(1 if cmds[ARGS[0]]() else 0)
