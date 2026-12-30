@@ -182,14 +182,35 @@ keep their Volterra form and are bounded by B5; δχ is bounded through its own 
 
 ## 6. Tests of the bounds before use (stage 2) and what stage 3 onward adds
 
-### 6.1 Samples
+### 6.1 Samples (stage 2)
 
-`solver/proof/cone_cert_bounds.py` tests, in float64 and on random analytic data on E_η (Chebyshev coefficients decaying
-at 0.3–1.0 per degree, so that the data are analytic on E_η and no larger), each bound in B1 to B7: the quantity the
-majorant gives against the sample supremum (taken on the boundary, by the maximum principle), the largest ratio sample
-over bound (it must stay below 1), and with `--mutate=` the bound divided by 10 or 1/(p + 1) replaced by 1/(p + 2) (the
-test must exit 1). Its `ident` mode checks the hat identities and the split of N_q of §2 and the linearization of §5.1
-at real k. The results are in the stage-2 section of the final note, not here.
+`solver/proof/cone_cert_bounds.py` tests, in float64, the bounds B1, B3, B4(b), B4(c), B5(a) and B6 and the formulas of
+§2 and §5.1. Sup norms are taken on the boundary of an ellipse (the maximum principle), on random analytic data
+(Chebyshev coefficients with random signs decaying at 0.25 to 2 per degree), so every ratio below is a sample over a
+bound and a value above 1 is a defect. Small results are in `solver/proof/data/cone_cert_bounds.json`; the logs are in
+the run folder `r1/`. Command line from `solver/proof`:
+`python3 cone_cert_bounds.py all --json=data/cone_cert_bounds.json` (exit 0, PASS).
+
+| Check | Largest sample / bound | What it is |
+|---|---|---|
+| B1 A_p norm | 1.000000 | 5 values of k, 7 exponents each, 41 functions each; f = 1 attains the bound |
+| B5 profile of A_p f | 0.999985 | 241 shells, k = 2, 1.46, 1.05 |
+| B6 division by s | 0.916 | m = 0.111005, 1/m = 9.0086 (float64 scan of the boundary) |
+| B3 coefficient bound, ℓ¹ constant | 0.409, 0.0157 | C*_a = 201.84 against its closed form 401.00 |
+| B4(c) Volterra, planted | 0.957 | 18 cases, (j, ℓ) at k = 2, 1.46, 1.2 |
+| B4(b) Riccati, planted | 0.472 | 4 cases, 4𝖠𝖡 between 1.2e-3 and 7.7e-3 |
+| §2 hat identities | 5.7e-13 absolute | D 4, 3.46, 3.2 |
+| §5.1 linearization against `cone_core`'s exact Jacobian | 6.3e-13 relative | D 4, 3.46, 3.2 |
+
+Controls (each makes its mode exit 1): `--mutate=div10` (every bound divided by 10) fires in B1 (ratio 10.0), B5
+(9.99985), B6 (9.16), B3 (4.09), B4(c) (9.57) and B4(b) (4.72); `--mutate=norm` (1/(p + 1) → 1/(p + 2)) fires in B1
+(21.0) and B5 (20.96); `--mutate=nosign` (the (k/2 − 1) term of N_q dropped from the linearization) and
+`--mutate=cterm` (one coefficient off by 1e-6 relative) fire in §5.1 (ratios 9×10⁸ and 312 of the 1e-9 threshold).
+
+**Not tested here:** the assembled majorant B̄ of B7 against samples of DN(x)v (it needs the shell profiles of the
+orbit's cone functions and the Volterra solves of B5(d) with the real exponents), the majorant step of B8 and the tube
+of B9. Stage 4 does not start before they are. Nothing in the table says more than that the sampled functions obey
+the inequalities; the lemmas' proofs are what bound the supremum.
 
 ### 6.2 Cost and shortening, to be written after the stage-3 measurement
 
