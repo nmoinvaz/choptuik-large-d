@@ -158,6 +158,38 @@ double-double or a finer edge would show one is **not known**.
 - J, c and d variants in double-double for step 1.
 - A longer reach for solution 2's runs: the edge's cone ends at u* and each run ends after 5 or 6 peaks.
 
+## 8. Round 2: does an error in u* make the drift?
+
+*Conjecture* to test: the edge law aims at a u* fixed before the run, an error in u* is the time-shift mode, and that
+mode grows by e^(Δ/2) = 3.3 per half echo, so the drift of an untuned run at p = 0 should reach 4 % earlier by
+ln 10 / ln 3.3 = 1.93 half echoes for each factor 10 in the error.
+
+`one_strength.py drift` runs solution 1's data at p = 0 with `--aim=2`, which replaces the cone by a periodic template
+of its first period (ln r_c against the time to go u* − u, closed on the echo period) and moves u* by 1e-6, 1e-5 and
+1e-4 of either sign. It reports the half echo at which |peak/0.0545 − 1| first reaches 4 % (interpolated in ln of the
+distance). The bar is a step of 1.93 ± 0.5 per decade. `drift --selftest` plants peaks growing by 3.3 per half echo and
+passes, and with `--mutate=growth` (13.3 per half echo) fails with exit 1.
+
+| u* moved by | float64 (`r21/drift.log`) | double-double (`r22/drift_dd.log`) |
+|---|---|---|
+| +1e-6 | 6.09 | 6.50 |
+| +1e-5 | 5.84 | 6.50 |
+| +1e-4 | 5.53 | 6.55 |
+| −1e-6 | 6.36 | 8.17 |
+| −1e-5 | 5.99 | 7.70 |
+| −1e-4 | 5.89 | 5.89 |
+
+The unshifted run (`r22/shift0_dd.log`) has its peaks at .05450 .05451 .05451 .05450 .05450 .05450 .05439 .05298 .04424,
+so its 4 % point is near half echo 8. Over the two decades from 1e-6 to 1e-4 the 4 % point moves by 0.6 (float64, +),
+0.5 (float64, −), −0.05 (double-double, +) and 2.3 (double-double, −), where 3.9 are predicted, and the steps are 1.8 at
+most once and 0.5 or less otherwise. The conjecture is **not supported**. This agrees with the remark that a
+characteristic edge does not change the solution inside: u* only enters through the edge, so it cannot set the drift.
+The test's own limits are that the drift at p = 0 also holds the mismatch of p from the strength of the data, and that
+the template is an interpolation of the first period of one cone.
+
+Not done after this: the in-flight aim (`--aim=1`, coded and not run; its first four crossings with
+d = .05 and .1 are not compared) and the four items that follow it.
+
 ## Files
 
 - `solver/matter/one_strength.py`, `one_strength_table.py`, `plot_one_strength.py`, `plain_pulse.py`.
