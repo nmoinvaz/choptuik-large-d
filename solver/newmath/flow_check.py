@@ -10,7 +10,7 @@ integrator, made from here: the step times the spectral radius of the flow's Jac
 Run from the repository's root:
   python3 solver/newmath/flow_check.py solve FLOWDIR STATES OUT K D [VARIANT ...]   the solves of one state, into OUT/*.json
   python3 solver/newmath/flow_check.py run FLOWDIR STATES OUT TABLE [--procs=7]     the queue; TABLE is starts, all or controls
-  python3 solver/newmath/flow_check.py table FLOWDIR OUT                            the CSVs from the JSONs, without solving
+  python3 solver/newmath/flow_check.py table FLOWDIR OUT TABLE                      TABLE's CSV from OUT's JSONs, without solving
   python3 solver/newmath/flow_check.py check [--mutate=shift|drop|stored|keep|same] the stored tables; a mutation must exit 1
   python3 solver/newmath/flow_check.py summary                                      median and largest difference per solution
   python3 solver/newmath/flow_check.py plot [--check [--mutate=svg]]                flow_check.svg from flow_check.csv
@@ -53,8 +53,8 @@ AGREE = 1e-6  # largest spread of h over the three solves of a state, relative t
 RESBAR = 5e-9  # largest final residual of a solve that counts: 5 times the floor of the two known cases
 MOVE = 1e-3  # relative move of h in the up and down starts
 MAINCOLS = ["solution", "D", "M", "h_state", "h_paper", "h_paper_err", "pieces_a", "n_a", "h_a_up", "h_a_down", "res_a_up", "res_a_down",
-            "pieces_b", "n_b", "h_b_up", "res_b_up", "seconds", "spread", "counted", "why_not", "h_flow", "diff", "differs"]
-STARTCOLS = ["solution", "D", "pieces", "n", "rtol", "start", "h_state", "h_start", "h", "residual", "steps", "status", "seconds"]
+            "pieces_b", "n_b", "h_b_up", "res_b_up", "gain", "seconds", "spread", "counted", "why_not", "h_flow", "diff", "differs"]
+STARTCOLS = ["solution", "D", "pieces", "n", "rtol", "start", "h_state", "h_start", "h", "h_minus_state", "residual", "gain", "steps", "status", "seconds"]
 CONTROLCOLS = ["control", "solution", "D", "from_solution", "D_solved", "pieces", "n", "h_row", "h", "residual", "status", "diff", "reported"]
 
 
@@ -324,8 +324,14 @@ def main_row(k, D, M, record, stored):
         row[f"h_{tag}"] = repr(e["h"]) if good(e) else ""
         row[f"res_{tag}"] = f"{e['residual']:.2e}" if e and "residual" in e else ""
         seconds += e.get("seconds", 0.0) if e else 0.0
-    row["seconds"] = round(seconds)
+    row["gain"], row["seconds"] = gain_of(solves.get(label((*a, "up")))), round(seconds)
     return {**row, **judge(row)}
+
+
+def gain_of(e):
+    """How far h moves per unit of residual, at the last step of a solve."""
+    g = next((x["gain"] for x in reversed(e.get("history", [])) if "gain" in x), None) if e else None
+    return "" if g is None else f"{g:.1e}"
 
 
 def done(record):
@@ -343,24 +349,25 @@ def save_csv(path, cols, rows):
     write(path, buf.getvalue())
 
 
-def table(flowdir, out):
+def table(flowdir, out, which):
     stored = paper()
     listed = states(flowdir)
     records = records_of(out)
     main, starts, controls = [], [], []
-    for k, D, M, _ in listed:
+    for k, D, M, _ in listed if which == "all" else []:
         rec = records.get((k, D, k, 0))
         if rec and 3.2 <= D <= 8 and done(rec):
             main.append(main_row(k, D, M, rec, stored))
-    for rec in records.values():
+    for rec in records.values() if which == "starts" else []:
         if rec["from"] == rec["solution"] and not rec["doff"] and rec["D"] in STARTS_D.get(rec["solution"], ()):
             for e in rec["solves"].values():
                 if e["status"] != "running":
                     starts.append({"solution": rec["solution"], "D": f"{rec['D']:g}", "pieces": e["pieces"], "n": e["n"], "rtol": f"{e['rtol']:g}",
                                    "start": e["start"], "h_state": repr(rec["h_state"]), "h_start": repr(e["h_start"]),
-                                   "h": repr(e["h"]) if "h" in e else "", "residual": f"{e['residual']:.2e}" if "residual" in e else "",
+                                   "h": repr(e["h"]) if "h" in e else "", "h_minus_state": f"{e['h'] - rec['h_state']:.2e}" if "h" in e else "",
+                                   "residual": f"{e['residual']:.2e}" if "residual" in e else "", "gain": gain_of(e),
                                    "steps": e.get("steps", ""), "status": e["status"], "seconds": round(e.get("seconds", 0))})
-    for tag, k, D, source, doff in CONTROL:
+    for tag, k, D, source, doff in CONTROL if which == "controls" else []:
         rec = records.get((k, D, source, doff))
         if not rec:
             continue
@@ -442,7 +449,7 @@ def run(flowdir, statesdir, out, which):
                 log.close()
                 del running[stem]
                 print(f"{time.strftime('%H:%M:%S', time.gmtime())} {stem}: {'timed out' if late else 'exit ' + str(p.returncode)}, {len(queue)} waiting", flush=True)
-                table(flowdir, out)
+                table(flowdir, out, which)
     return 0
 
 
