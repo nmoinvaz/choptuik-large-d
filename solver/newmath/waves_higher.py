@@ -64,8 +64,8 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
     waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
-    waves_higher.py echo R/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
-    waves_higher.py echo R/s3/*.rts --solution=3 --out=waves_higher_echo_s3.csv
+    waves_higher.py echo R/s2/*.rts R3/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
+    waves_higher.py echo R/s3/*.rts R3/s3/*.rts --solution=3 --out=waves_higher_echo_s3.csv
     waves_higher.py own R/SAMPLE.npz ... --diss=0 --out=waves_higher_own.csv     (again with --diss=5, and one line each with --mutate=a1)
     waves_higher.py second R/SAMPLE.npz L --rates=waves_higher_rates.csv --out=waves_higher_second.csv     (one line per point; --mutate=speed appends the control's)
 
