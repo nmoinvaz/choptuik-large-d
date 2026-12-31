@@ -6,19 +6,26 @@ A horizon is approached as gam -> infinity at a finite u.
 
 The rule.  gam(u) is the largest gam on the cone, so E = exp(-gam) is its smallest value over the angles.  A run is
 made with the compactness stop off and stopped at gam = 16.
-  collapse   gam reaches 16 and the u taken by each of the last three decades of E shrinks by at least half from one
-             decade to the next, so E goes to zero at a finite u
+  collapse   gam reaches 16 and, on the climb that ends the run, the u taken by each of the last three decades of E
+             shrinks by at least half from one decade to the next, so E goes to zero at a finite u
   dispersed  the program's dispersal test fires and gam never reached 16
   undecided  everything else; it is no side of a bisection
 
-    python3 axi_horizon.py check [--mutate=area|slow]                      identity and planted histories
-    python3 axi_horizon.py known BIN STORED.csv WORK OUT.csv [--procs P] [--mutate=gam3|low]
+    python3 axi_horizon.py check [--mutate=area|slow|first]                identity and planted histories
+    python3 axi_horizon.py known BIN STORED.csv WORK OUT.csv [--procs P] [--mutate=gam3|low|first]
+    python3 axi_horizon.py ends BISECT.csv BIN WORK OUT.csv [--procs P] [--only NAME...]
     python3 axi_horizon.py table OUT.csv [--mutate=low]                    decisions again from a stored table
     python3 axi_horizon.py run BIN WORK OUT.csv P... [--procs P] -- run options of axi_collapse
     python3 axi_horizon.py bisect BIN WORK OUT.csv LO HI [--rounds N] [--points K] [--procs P] -- run options
 
-known runs every amplitude of a stored bisection of axi_bisect.py and asks for the same side.  WORK keeps one history
-per run and is reused.  --mutate=gam3 reads gam divided by 3, --mutate=low reads gam = 1 as collapse, --mutate=area
+ends takes, from each bisection in BISECT.csv (column run), the run called a black hole that is closest to the
+threshold, and runs it again.  A climb can be given up: gam has risen to 15 and fallen back to 6 before the run went on.  The decades are therefore
+read between the last upward crossings of the levels.  The first crossings, which the rule first used, leave 7 of the
+93 round runs undecided (--mutate=first).
+
+known runs every amplitude of a stored bisection of axi_bisect.py and asks for the same
+side.  WORK keeps one history
+per run and is reused.  --mutate=gam3 reads gam divided by 3, --mutate=first reads first crossings, --mutate=low reads gam = 1 as collapse, --mutate=area
 gives the angles a factor that changes the area element, --mutate=slow accepts decades that do not shrink.  Exits 1
 with a FAIL line.
 """
@@ -31,23 +38,25 @@ from concurrent.futures import ThreadPoolExecutor
 
 LEVEL = 16.0
 SHRINK = 0.5
+# the compactness bound of the stored round bisection
+BOUND = 0.85
 STOP = ["--bh", "1e9", "--gbh", repr(LEVEL)]
-HEAD = ["p", "stored", "program", "decision", "gam", "gam_y", "u", "t3", "t2", "t1", "t0", "u_h", "grow_r", "grow_y",
+HEAD = ["run", "p", "stored", "two_m_r", "program", "decision", "gam", "gam_y", "u", "t3", "t2", "t1", "t0", "u_h", "grow_r", "grow_y",
         "steps", "options"]
 
 
-def crossings(history, level):
-    """u where gam first reaches level - k ln 10, k = 3, 2, 1, 0; None where it does not."""
-    want = [level - k * math.log(10) for k in (3, 2, 1, 0)]
-    out, prev = [None] * 4, None
-    k = 0
-    for u, g in history:
-        while k < 4 and g >= want[k]:
-            out[k] = u if prev is None else prev[0] + (u - prev[0]) * (want[k] - prev[1]) / (g - prev[1])
-            k += 1
-        if k == 4:
-            break
-        prev = (u, g)
+def crossings(history, level, first=False):
+    """u of the last upward crossing of level - k ln 10 by gam, k = 3, 2, 1, 0; None where there is none."""
+    out = []
+    for k in (3, 2, 1, 0):
+        want, found, prev = level - k * math.log(10), None, None
+        for u, g in history:
+            if g >= want and (prev is None or prev[1] < want):
+                found = u if prev is None else prev[0] + (u - prev[0]) * (want - prev[1]) / (g - prev[1])
+                if first:
+                    break
+            prev = (u, g)
+        out.append(found)
     return out
 
 
@@ -65,9 +74,10 @@ def decide(program, gam, times, level=LEVEL, shrink=SHRINK):
 
 
 def read_history(path):
+    """(u, gam) of each row, and the largest average compactness 2 m / r"""
     with open(path, encoding="utf-8") as fh:
-        rows = [(float(r["u"]), float(r["gam"])) for r in csv.DictReader(fh) if r.get("grow_y")]
-    return rows
+        rows = [r for r in csv.DictReader(fh) if r.get("grow_y")]
+    return [(float(r["u"]), float(r["gam"])) for r in rows], max(float(r["comp"]) for r in rows)
 
 
 def one(binary, work, p, opts, mutate=None):
@@ -80,18 +90,18 @@ def one(binary, work, p, opts, mutate=None):
             fh.write(out)
     with open(name + ".out", encoding="utf-8") as fh:
         d = {line.split()[0]: line.split()[1:] for line in fh if line.strip()}
-    history = read_history(name + ".csv")
+    history, comp = read_history(name + ".csv")
     level = LEVEL
     if mutate == "gam3":
         history = [(u, g / 3) for u, g in history]
     if mutate == "low":
         level = 1.0
     gam = max(g for _, g in history)
-    times = crossings(history, level)
+    times = crossings(history, level, first=mutate == "first")
     decision, u_h = decide(d["verdict"][0], gam, times, level)
     if mutate == "low" and gam >= level:
         decision = "collapse"
-    row = {"p": p, "program": d["verdict"][0], "decision": decision, "gam": f"{gam:.6e}", "gam_y": d["gam"][1],
+    row = {"p": p, "two_m_r": "black_hole" if comp >= BOUND else "dispersed", "program": d["verdict"][0], "decision": decision, "gam": f"{gam:.6e}", "gam_y": d["gam"][1],
            "u": d["u"][0], "u_h": f"{u_h:.15e}", "grow_r": d["grow"][1], "grow_y": d["grow"][2], "steps": d["steps"][0],
            "options": " ".join(opts)}
     row.update({f"t{3 - i}": "" if t is None else f"{t:.15e}" for i, t in enumerate(times)})
@@ -109,20 +119,24 @@ SIDE = {"dispersed": "dispersed", "black_hole": "collapse", "black_hole_nan": "c
 
 
 def compare(rows):
-    bad = [r for r in rows if r["decision"] != SIDE[r["stored"]]]
+    """The rule against 2 m / r of the same run; where the stored table of another build differs, it is printed."""
+    bad = [r for r in rows if r["decision"] != SIDE[r["two_m_r"]]]
     for r in bad[:8]:
-        print(f"  p = {r['p']}: 2 m / r said {r['stored']}, gam says {r['decision']} (largest gam {r['gam']})")
+        print(f"  p = {r['p']}: 2 m / r says {r['two_m_r']}, gam says {r['decision']} (largest gam {r['gam']})")
+    for r in rows:
+        if r["two_m_r"] != r["stored"]:
+            print(f"  p = {r['p']}: 2 m / r of this build says {r['two_m_r']}, the stored table {r['stored']}")
     below = [float(r["p"]) for r in rows if r["decision"] == "dispersed"]
     above = [float(r["p"]) for r in rows if r["decision"] == "collapse"]
     if below and above:
-        print(f"largest dispersed {max(below)!r}, smallest collapse {min(above)!r}")
+        print(f"gam:    largest dispersed {max(below)!r}, smallest collapse {min(above)!r}")
     stored_below = max(float(r["p"]) for r in rows if r["stored"] == "dispersed")
     stored_above = min(float(r["p"]) for r in rows if r["stored"] != "dispersed")
-    print(f"stored:  largest dispersed {stored_below!r}, smallest black hole {stored_above!r}")
+    print(f"stored: largest dispersed {stored_below!r}, smallest black hole {stored_above!r}")
     if bad:
         print(f"FAIL {len(bad)} of {len(rows)} runs change side")
         return 1
-    print(f"all {len(rows)} runs on the same side")
+    print(f"all {len(rows)} runs on the side that 2 m / r gives them")
     return 0
 
 
@@ -135,10 +149,15 @@ def planted():
     grid = [0.01 * k for k in range(1, 3000)]
     never = [(x, x) for x in grid]
     turning = [(x, -math.log((x - 3) ** 2 + 0.02)) for x in grid]
+    # a climb to gam = 15 that is given up, then a linear one to the end
+    climb = [2.0 - math.exp(-0.05 * k) for k in range(1, 300)]
+    given_up = [(x, -math.log(0.3 * (2.0 - x))) for x in climb if -math.log(0.3 * (2.0 - x)) < 15]
+    given_up += [(2.0, 6.0)] + [(x, -math.log(0.3 * (a - x))) for x in u if x > 4.5]
     return [("e^-gam linear in u", linear, "collapse", "black_hole_gam"),
             ("e^-gam square in u", square, "collapse", "black_hole_gam"),
             ("e^-gam exponential, never zero", never, "undecided", "black_hole_gam"),
-            ("e^-gam turns back", turning, "dispersed", "dispersed")]
+            ("e^-gam turns back", turning, "dispersed", "dispersed"),
+            ("a climb given up, then e^-gam linear in u", given_up, "collapse", "black_hole_gam")]
 
 
 def area_identity(mutate):
@@ -182,7 +201,8 @@ def check(mutate):
         print("identity: the outgoing expansion of every r = R(y) on a cone is n exp(-gam) / R")
     for name, history, want, program in planted():
         gam = max(g for _, g in history)
-        got = decide(program, gam, crossings(history, LEVEL), shrink=2.0 if mutate == "slow" else SHRINK)
+        times = crossings(history, LEVEL, first=mutate == "first")
+        got = decide(program, gam, times, shrink=2.0 if mutate == "slow" else SHRINK)
         line = f"planted {name}: {got[0]}"
         if got[0] != want:
             print(f"FAIL {line}, expected {want}")
@@ -216,23 +236,50 @@ def main():
             decision = decide(r["program"], float(r["gam"]), times)[0]
             if mutate == "low" and float(r["gam"]) >= 1:
                 decision = "collapse"
-            if decision != r["decision"]:
+            if decision != r["decision"]:  # the stored rows carry the last crossings
                 print(f"FAIL p = {r['p']}: table has {r['decision']}, the rule gives {decision}")
                 return 1
         print(f"{len(rows)} decisions agree with the table")
-        return compare(rows) if rows and rows[0]["stored"] else 0
+        return compare(rows) if rows and rows[0]["stored"] and not rows[0]["run"] else 0
+    if command == "ends":
+        with open(argv[1], encoding="utf-8") as fh:
+            table = [r for r in csv.DictReader(fh) if r["verdict"].startswith("black")]
+        binary, work, out = argv[2], argv[3], argv[4]
+        only = argv[argv.index("--only") + 1:] if "--only" in argv else None
+        closest = {}
+        for r in table:
+            if (only is None or r["run"] in only) and (r["run"] not in closest
+                                                       or float(r["p"]) < float(closest[r["run"]]["p"])):
+                closest[r["run"]] = r
+
+        def job(s):
+            folder = os.path.join(work, s["run"])
+            os.makedirs(folder, exist_ok=True)
+            row = one(binary, folder, s["p"], s["options"].split(), mutate)
+            row.update(run=s["run"], stored=s["verdict"])
+            print(f"{s['run']}: p = {s['p']} was {s['verdict']}, gam says {row['decision']} (program "
+                  f"{row['program']}, largest gam {row['gam']} at r {row['grow_r']}, y {row['grow_y']})", flush=True)
+            return row
+
+        with ThreadPoolExecutor(procs) as pool:
+            rows = list(pool.map(job, closest.values()))
+        write(out, rows)
+        return 0
     binary = argv[1]
     if command == "known":
         stored, work, out = argv[2], argv[3], argv[4]
         with open(stored, encoding="utf-8") as fh:
             table = list(csv.DictReader(fh))
         os.makedirs(work, exist_ok=True)
+        # a bisection can hold an amplitude twice; one history per amplitude
+        unique = {s["p"]: s for s in table}
         with ThreadPoolExecutor(procs) as pool:
             def job(s):
                 row = one(binary, work, s["p"], s["options"].split(), mutate)
                 row["stored"] = s["verdict"]
                 return row
-            rows = list(pool.map(job, table))
+            done = {r["p"]: r for r in pool.map(job, unique.values())}
+        rows = [done[s["p"]] for s in table]
         if mutate is None:
             write(out, rows)
         return compare(rows)
