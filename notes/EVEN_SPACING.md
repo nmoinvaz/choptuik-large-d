@@ -51,10 +51,11 @@ agree within 10% at D 8 to 11 (1.8 to 2.2; at D 7 2.7 against 1.9).
 0.9229 and 0.9232. The k-dependence at D ≥ 10 means the even step is a limit in k, and beyond D 10 the n-dependence is
 not $`n^{-3/2}`$ exactly (section (e) of `explain` lists steps to D 97).
 
-**Why the steps stop being even at large D.** The change of the step from k to k+1 is negative for D ≤ 19 (−0.0003 at D
-19), changes sign between D 19 and 25 and is +0.0004 at D 25, +0.0012 at D 31, then about +0.002 to +0.003 for D ≥ 56.
-At D 78 and 96 the first steps are negative: periods cross, as ECHO_LADDER.md says. So a second, convex dependence on k
-enters near D 22 and the even step ($`\propto n^{-3/2}`$) falls below it. Its cause is not found.
+**Why the steps stop being even at large D.** The change of the step from k to k+1 is positive at D 7 (+0.0084, from 3→4
+to 4→5) and 8 (+0.0015, from 4→5 to 5→6), negative from D 10 to 19 (−0.0003 at D 19), changes sign between D 19 and 25
+and is +0.0004 at D 25, +0.0012 at D 31, then about +0.002 to +0.003 for D ≥ 56. At D 78 and 96 the first steps are
+negative: periods cross, as ECHO_LADDER.md says. So a second, convex dependence on k enters near D 22 and the even step
+($`\propto n^{-3/2}`$) falls below it. Its cause is not found.
 
 ## 3. The derivation
 

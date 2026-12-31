@@ -5,10 +5,10 @@ Status words as in [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_scala
 series route, D ≥ 70: [A_all_modes_scalar.md](A_all_modes_scalar.md). The checks, their controls and the l = 2 rates
 at D = 8 and 6 were rerun on a second machine. No independent review.
 
-**Verdict.** The grid solver works at D = 10, 8, 6 and 5 and fails at D = 4, 30.07 and 67.74; no state exists between 10
-and 30, so D = 10 to 54 is not covered. **No mode grows where a rate converged** (*numerical evidence*): l = 2 at D =
-10, 8, 6, 5 (grid) and 67.74, 60.0056, 55 (series, new runs of mode_scalar.py). Rightmost l = 2 rates, Re λ: D = 10
-−0.4423 ± 1.1034i; D = 8 −0.4571 ± 1.4216i; D = 6 two real, −0.4125 and −0.5121; D = 5 −0.3698 ± 1.1406i; D = 67.74
+**Verdict.** The grid solver works at D = 10, 8, 6 and 5 and fails at D = 4, 30.07 and 67.74; no rate was computed
+between 10 and 30, so D = 10 to 54 is not covered. **No mode grows where a rate converged** (*numerical evidence*): l =
+2 at D = 10, 8, 6, 5 (grid) and 67.74, 60.0056, 55 (series, new runs of mode_scalar.py). Rightmost l = 2 rates, Re λ: D
+= 10 −0.4423 ± 1.1034i; D = 8 −0.4571 ± 1.4216i; D = 6 two real, −0.4125 and −0.5121; D = 5 −0.3698 ± 1.1406i; D = 67.74
 −0.0870 (A) and −0.0544 (B, real); D = 55 −0.1215 and −0.0681. Of the eigenvalues that shift-invert returns (20 at each
 of three shifts) at D = 10, 8, 6, 5, none with Re > −1.8 fails to be reproduced by two other grids. **D = 4 is not
 reproduced.** The l = 1 test passes (6×10⁻⁴), but for l = 2 no eigenvalue is stable under two grids, and there are

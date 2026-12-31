@@ -38,7 +38,7 @@ the logs of the raw folder I1274-countlow-dh610.
 | 3.5 | 1 | 24 | 1 | 0.844880 (λ 3.101876) | winding, boxes 0.05..1.1 (3: gauge, growing, one violating at 0.250452 + 0.514883i) and 1.1..2.5 (0) |
 | 3.003 | 1 | 32, 48 | 1 | 1.652920 | winding, box 0.05..2.5 (5 zeros: gauge, growing and three violating) |
 | 3.05 .. 3.0000097 | 1 | 64, 96 | 1 at each of 29 D | 1.211217 .. 2.551430 | found |
-| 4.13125 | 2 | 48 | 3 | 0.655283, 1.035854, 1.684535 | stored rows |
+| 4.13125 | 2 | 48 | 3 | 0.655283, 1.035854, 1.684535 (λ 1.109, 1.753, 2.851) | stored rows |
 | 3.73125 | 2 | 32 | 3 | 0.740360, 1.175180, 1.952402 | Beyn ellipse about 1.1 (a 1.0, b 0.12, 32 points, 12 columns) |
 | 8 | 2 | 32 | 3 | 0.363411, 0.575105, 0.863708 | stored rows |
 | 4 | 3 | 64 | 5 | 0.642223, 1.016144, 1.513442, 1.974225, 2.787024 | stored rows (two of them at M 96) |
