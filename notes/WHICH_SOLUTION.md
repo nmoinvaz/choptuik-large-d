@@ -218,12 +218,12 @@ place) fails it with exit 1.
 | f, `--aim=1`, d = .1 | collapse | 2 | .0545 .0538 .0517 .0457 .0394 (.4105) | the same as (d) |
 
 (The complete table with both radii and ten half echoes is `causes_table.md` in the raw folder, from
-`one_strength_causes.py on every log of r32 to r36`.) None of the six holds the peaks within 2 % for two half echoes longer than (a).
-(b) and (c) change nothing that matters: J 120 moves the peaks 5 to 7 by about 1 %, and c halved reproduces (a) to four
-digits. A larger d makes the drift earlier, (d) by two half echoes, and the interior crossings of (d) and (f) agree to
-nine digits, so the aim changes the measured peak and the edge, not the timing of the center. The first aim of (e) comes
-from the first two crossings, and the first crossing is the start-up swing: it gave u* = .737581 against .746193, a
-shift of 8.6e-3. That is the weak point of (e) and (f), not a finding about aiming.
+`one_strength_causes.py on every log of r32 to r36`.) None of the six holds the peaks within 2 % for two half echoes
+longer than (a). (b) and (c) change nothing that matters: J 120 moves the peaks 5 to 7 by about 1 %, and c halved
+reproduces (a) to four digits. A larger d makes the drift earlier, (d) by two half echoes, and the interior crossings of
+(d) and (f) agree to nine digits, so the aim changes the measured peak and the edge, not the timing of the center. The
+first aim of (e) comes from the first two crossings, and the first crossing is the start-up swing: it gave u* = .737581
+against .746193, a shift of 8.6e-3. That is the weak point of (e) and (f), not a finding about aiming.
 
 With a characteristic edge the end of a run is set by the sign of p − p*: (d) and (f) end by collapse, p above their p*,
 and (a), (b), (c) and (e) by fade, p below it. A run that leaves k half echoes earlier than (a) has p* moved by about
@@ -257,7 +257,7 @@ runs' side test, not an enclosure). Both ends run in full (`r36`) give the same 
 |---|---|---|
 | 0, aimed edge (`r34/j_p0.log`) | 7 | .0545 .0545 .0545 .0545 .0545 .0545 .0544 .0530 .0442 .0273 |
 | 6.4256e-12, aimed edge (`r36/m_lo.log`) | 7 | .0545 .0545 .0545 .0545 .0545 .0545 .0544 .0532 .0446 .0294 |
-| 6.4384e-12, aimed edge (`r36/n_hi.log`) | 7 | the same as the row above to four digits, 9 peaks |
+| 6.4384e-12, aimed edge (`r36/n_hi.log`) | 7 | the same as the row above to four digits, 10 peaks |
 | 0, unaimed edge (`r22/shift0_dd.log`) | 7 | .0545 ×6 .0544 .0530 .0442 |
 
 So tuning the aimed edge gains nothing over p = 0, and p = 0 of the unaimed edge holds the same 7: the tuned unaimed run

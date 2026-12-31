@@ -14,7 +14,7 @@ P1, TOL = 0.0545, .02
 def read(path):
     out = {}
     for line in Path(path).read_text().splitlines():
-        m = re.match(r"(\w+), (\d+) peaks, .*\| echo ([^|]*)\| peaks (.*)", line)
+        m = re.match(r"([\w ]+\*?), (\d+) peaks, .*\| echo ([^|]*)\| peaks (.*)", line)
         if m:
             out.update(why=m.group(1), per=[float(x) for x in m.group(3).split()], inner=[float(x) for x in m.group(4).split()])
         m = re.match(r"  peak (all|half) (.*)", line)
