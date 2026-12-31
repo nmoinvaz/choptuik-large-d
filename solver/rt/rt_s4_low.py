@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rt_s4_low.py: solution 4 below D 3.9 with rtshoot, on 128 to 224 harmonics, over states that rt_low.py and itself have solved (#1326).
 
-    rt_s4_low.py predict OUT D... --M=128 --old=DIR --exe=PATH [--threads=6] [--above=D] [--order=6] [--by=1/D|eps] [--noise=...]   solve D from a start predicted through solved states
+    rt_s4_low.py predict OUT D... --M=128 --old=DIR --exe=PATH [--threads=6] [--above=D] [--order=6] [--by=1/D|eps] [--noise=...] [--pass=...]   solve D from a start predicted through solved states
     rt_s4_low.py raise   OUT D... --M=160 --old=DIR --exe=PATH [--threads=6] [--from=STATE]            solve D again on M, from its solved state on most harmonics
     rt_s4_low.py nodes   OUT D... --M=160 --old=DIR --exe=PATH [--threads=6]                           the second setting: other nodes, orders and weight
 
@@ -9,7 +9,7 @@ DIR is a walk folder that rt_low.py wrote (several with commas); its records and
 `rtshoot predict` through the --order nearest D solved on 128 harmonics or more, each taken on its most harmonics and regridded to M and M's nodes, in 1/D from D 3.5 up
 and in sqrt(D - 3) below, or in --by.  --above=D leaves out the states below D, for the control that solves a known point again.  Each solve is rt_low.newton:
 the noise stages 1e-12, 1e-16, 1e-19 (--noise; a first stage of 1e-10 damps more of the weak directions), the last with exact factors, in up to --iter
-Jacobians (16; a predicted start on D 3.6 and down takes more, and 24 is used).  One line of OUT/walk.jsonl a solve, in rt_low.py's form, so that
+Jacobians (16; a predicted start on D 3.6 and down takes more, and 24 is used).  A stage before the last ends at a step below --pass (1e-4).  One line of OUT/walk.jsonl a solve, in rt_low.py's form, so that
 `rt_low.py table OLD... OUT` judges the points; a solve is taken when it ends SOLVED and Delta is within 1e-3 of the prediction, of itself.
 Exit 1 if a solve is not taken.
 """
