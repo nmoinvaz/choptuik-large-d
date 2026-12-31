@@ -10,10 +10,18 @@
                                                                     the rows go to FILE (new).  --through is the number of nearest states of the
                                                                     quadratic in D (3), --drop leaves states out
 
+    ring_map_fourth.py table NAME=FILE ... --out=FILE                the tables of `follow` into one, with the name of each run in a column `set`
+    ring_map_fourth.py ends FILE [--out=FILE]                        the D of merger of each set of rows, three ways (below); with --out, a row for each set
+    ring_map_fourth.py selftest [--mutate=truth]                     the fits of `ends` on rows of a planted pair with a known D of merger; --mutate=truth compares with a D 2e-3 off and must exit 1
+
+`ends` takes the real pair at the D below the merger and the complex ring above it:  `real2`: ((x2 - x1)/2)^2 linear in D through the last two real D (the fit of
+ring_map.py above); `real3`: quadratic through the last three; `complex`: (Im x)^2 linear in D over the complex rows within 0.012 above `real2`.
+
 DIR holds the stored .rts states under the names ring_map.py asks for: s3_3.75.rts ... for solution 3 (the states of the folder
 `I1335-hidring-macm3/states/rt` of choptuik-large-d-raw2), s4_D3.9.rts ... for solution 4.  The code that finds a pair and its
 merger is ring_map.py's, called here without a change.  Needs only numpy and scipy; no 80-bit longdouble."""
 import csv, os, sys
+import numpy as np
 _keep, sys.argv = sys.argv, sys.argv[:1]          # ring_map.py reads sys.argv when imported
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -60,6 +68,72 @@ def cmd_follow():
     rm.cmd_above({(4, "last"): H}, os.path.abspath(KW["csv"]))
 
 
+SET_BAR = 1e-3          # the three fits of `ends` agree within this
+
+
+def pair_rows(path, name=None):
+    """(real, cplx): [(D, x1, x2)] of the D with two real rays and [(D, Im x)] of the complex ring, radial terms 45, of the rows of set `name`"""
+    real, cplx = {}, {}
+    with open(path) as h:
+        for r in csv.DictReader(h):
+            if r["radial_terms"] != "45" or (name and r.get("set") != name):
+                continue
+            D, xi = float(r["D"]), float(r["x_im"])
+            if xi == 0:
+                real.setdefault(D, []).append(float(r["x_re"]))
+            else:
+                cplx[D] = abs(xi)
+    return [(D, *sorted(v)) for D, v in sorted(real.items()) if len(v) == 2], sorted(cplx.items())
+
+
+def fits(real, cplx):
+    """the D of merger three ways, from rows [(D, x1, x2)] and [(D, |Im x|)]"""
+    D = np.array([r[0] for r in real]); q = ((np.array([r[2] for r in real]) - np.array([r[1] for r in real])) / 2) ** 2
+    a = np.polyfit(D[-2:], q[-2:], 1); r2 = -a[1] / a[0]
+    b = np.roots(np.polyfit(D[-3:], q[-3:], 2)); r3 = min((v.real for v in b if abs(v.imag) < 1e-9), key=lambda v: abs(v - r2))
+    c = [(d, v * v) for d, v in cplx if d <= r2 + 0.012]; k = np.polyfit([d for d, _ in c], [v for _, v in c], 1)
+    return dict(real2=r2, real3=r3, complex=-k[1] / k[0], n_complex=len(c))
+
+
+def cmd_ends():
+    path = ARGS[1]; names = []
+    with open(path) as h:
+        for r in csv.DictReader(h):
+            if r.get("set") not in names:
+                names.append(r.get("set"))
+    out = []
+    for n in names:
+        f = fits(*pair_rows(path, n)); out.append(dict(set=n, **{k: f"{v:.5f}" for k, v in f.items() if k != "n_complex"}, n_complex=f["n_complex"]))
+        spread = max(f[k] for k in ("real2", "real3", "complex")) - min(f[k] for k in ("real2", "real3", "complex"))
+        print(f"set {n}: merger at D real2 {f['real2']:.5f} real3 {f['real3']:.5f} complex {f['complex']:.5f} ({f['n_complex']} rows); spread {spread:.1e}, bar {SET_BAR:g}: {'ok' if spread < SET_BAR else 'FAIL'}")
+    if KW.get("out"):
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.DictWriter(h, list(out[0]), lineterminator="\n"); w.writeheader(); w.writerows(out)
+
+
+def cmd_table():
+    rows = []
+    for a in ARGS[1:]:
+        name, f = a.split("=", 1)
+        with open(f) as h:
+            rows += [dict(set=name, **r) for r in csv.DictReader(h)]
+    with open(KW["out"], "w", newline="") as h:
+        w = csv.DictWriter(h, list(rows[0]), lineterminator="\n"); w.writeheader(); w.writerows(rows)
+
+
+def cmd_selftest():
+    """rows of a pair with q = 0.7 (Dm - D) - 5 (Dm - D)^2 below Dm = 3.9272 and (Im x)^2 = 0.7 (D - Dm) + 5 (D - Dm)^2 above: the fits must give Dm"""
+    mut = KW.get("mutate"); assert mut in (None, "truth"), mut
+    Dm = 3.9272; sq = lambda D: 0.7 * (Dm - D) - 5 * (Dm - D) ** 2
+    real = [(D, 0.17 - np.sqrt(sq(D)), 0.17 + np.sqrt(sq(D))) for D in (3.91, 3.92, 3.925)]
+    cplx = [(D, np.sqrt(0.7 * (D - Dm) + 5 * (D - Dm) ** 2)) for D in (3.93, 3.932, 3.934, 3.936, 3.94)]
+    f = fits(real, cplx); truth = Dm + (2e-3 if mut else 0); ok = True
+    for k in ("real2", "real3", "complex"):
+        miss = f[k] - truth; ok &= abs(miss) < (1e-6 if k == "real3" else 3e-4)          # the linear fits leave the curvature
+        print(f"planted D of merger {truth:.5f}: {k} {f[k]:.5f}, miss {miss:+.1e}")
+    print("ok" if ok else "FAIL"); sys.exit(0 if ok else 1)
+
+
 def cmd_known():
     """the last pair of solution 3, by the code and the start values of ring_map.py above, into OUT/known_s3.csv; D_meet must be 3.87042 within 1e-4"""
     mut = KW.get("mutate"); assert mut in (None, "window"), mut
@@ -77,4 +151,4 @@ def cmd_known():
 
 
 if __name__ == "__main__":
-    {"known": cmd_known, "follow": cmd_follow}[ARGS[0]]()
+    {"known": cmd_known, "follow": cmd_follow, "table": cmd_table, "ends": cmd_ends, "selftest": cmd_selftest}[ARGS[0]]()
