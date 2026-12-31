@@ -17,3 +17,25 @@ Written before any solve; the script and its output are in the raw folder `I1326
 | 6 | 12.3937 | 12.3588 |
 | 5.5 | 14.3867 | 14.1898 |
 | 5 | 16.9407 | 15.9285 |
+
+## 2. The milestone: D 7.4 and 8 on 96 points
+
+Log-grid states mapped by `solver/rt/log_to_rt.py` (96 points, nodes 0.042, 0.165, 0.28, 0.385, 0.49, 0.595, 0.7, 0.81,
+0.915) and solved with `rtshoot newton --kc=192 --ks=320 --weak=224 --tau_c=1e-9 --full=1 --fast=1 --iter=12
+--noise=1e-12,1e-16,1e-19 --curve=1e-8 --pass=3e-5 --tol=3e-5` (stage a). Start B is start A with μ multiplied by 1 + 5.9×10⁻⁶,
+which moves the period of the start by +1.0×10⁻⁵ (max |F| 1.2×10⁻⁵, constraint 1.2×10⁻⁶). *Numerical evidence.*
+
+| D | start | Δ | minus stored | rows error | constraint | time | peak GB |
+|---|---|---|---|---|---|---|---|
+| 7.4 | log-grid state | 8.8740149987726 | +1.6×10⁻¹⁰ | 1.1×10⁻⁶ | 3.1×10⁻¹² | 1:48:15 | 1.8 |
+| 7.4 | B, period +1.0×10⁻⁵ | 8.8740149987943 | +1.8×10⁻¹⁰ | 1.1×10⁻⁶ | 3.1×10⁻¹² | 1:49:40 | 1.8 |
+| 8 | log-grid state | 7.9279553716095 | +1.5×10⁻⁸ | 8.6×10⁻⁷ | 1.4×10⁻¹² | 2:39:08 | 1.8 |
+
+The two starts at D 7.4 meet to 2.1×10⁻¹¹. "Rows error" is the solver's own error by the rows, which at noise 10⁻¹⁹ is the
+width of the prior (about 10⁻⁶), not a bound on Δ. Three threads each at D 7.4, two at D 8, one process each.
+
+A second stage (noise 10⁻¹⁹ to 10⁻²⁶, `--tol=1e-9 --pass=1e-9`) was started and stopped. At D 7.4 it spent 4 h in 14 and 16
+steps at noise 10⁻¹⁹ and moved Δ by 10⁻⁹ to 8×10⁻⁹ (A 8.8740149977, B 8.8740150004). At D 8 it reached noise 10⁻²² with
+Δ = 7.9279553786 (+2.2×10⁻⁸ from the stored period, rows error 2.1×10⁻⁷). So the stored D 8 period holds to 2.2×10⁻⁸ either way.
+
+D 7.6 has no state in either raw repository, and the D 8 state used is the one of macbook layout, not the one behind the stored period.
