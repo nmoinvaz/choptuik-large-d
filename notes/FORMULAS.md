@@ -931,6 +931,40 @@ R_{\rm cone}=2^{-1-1/n}\,\frac{n+1}n\,|T_c|,\qquad\text{a mismatch grows like}\ 
 - Note, finding: none on the branch states the closed form; the script's docstring does.
 - Prior work: none cited.
 
+### U2. The reversal on the past light cone
+
+```math
+\frac{dg}{d\tau}=(1-g^2)(s+g),\qquad w=2\,\mathrm{arcoth}\sqrt{D-1},\qquad g=\sqrt2\,\frac{d\phi}{d\ln r},\ \tau=-\ln r,\ s=\sqrt{D-1} .
+```
+
+- Letters: φ is normalized by Ric = 2n dφ dφ; w is the integral of 1 − g² over one reversal. An echoing solution has the
+  period Δ = 2w(1 + 2J/n), J as in G3.
+- Range: exact for the solution U3 at any D > 3; the echoing solutions 3 and up come close at D 3.2 to 5.5.
+- Accuracy: solution 4 has w within 1.5×10⁻³ from D 3.35 to 5.5. Whether high solutions tend to it is open: from D 3.4
+  to 5 the extrapolation misses by up to 6.4×10⁻⁴.
+- Fitted numbers: 0.
+- Status: proved for U3; numerical evidence for the echoing solutions.
+- Script: [reversal.py](../solver/newmath/reversal.py).
+- Note, finding: [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md); F1357, F1358.
+- Prior work: as U3.
+
+### U3. The exact solutions with 2κ² = 1/(D − 1)
+
+```math
+ds^2=r^2\Bigl[\frac{d\theta^2-d\chi^2}{(n-1)y^2}+d\Omega_n^2\Bigr],\quad r^n=y^ny'e^{s\theta},\quad y'^2=\frac{y^2}{n+1}-\frac1{n-1}-\frac c{y^{n-1}} .
+```
+
+The reversal is the limit c → −2/((n − 1)(n + 1)): rⁿ = cosh χ e^(sθ), φ = −(θ + s ln cosh χ)/(√2 n).
+
+- Letters: c is the one constant; κ = dφ/d ln(scale); c = 0 is the uniform collapse U1.
+- Range: any D > 3.
+- Fitted numbers: 0.
+- Status: proved by substitution.
+- Script: [reversal.py](../solver/newmath/reversal.py) `exact`, `family`.
+- Note, finding: [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md); F1357.
+- Prior work: Brady, Phys. Rev. D 51, 4168 (1995), has the system at D = 4, 4πκ² = 1/3; Hayward and Zhao for the static
+  solution, as cited in the note.
+
 ## X. Everything else
 
 ### X1. Exponent at the Cauchy horizon and at every light cone
@@ -1040,6 +1074,9 @@ other. A pair of labels that is not listed has no relation recorded here.
 
 | from | to | relation | where shown |
 |---|---|---|---|
+| U3 | U2 | derived by hand (proved): U2 is what the null rays of the limit member meet | REVERSAL_FORMULA.md section 3 |
+| U3 | U1 | derived by hand (proved): U1 is the member c = 0 | REVERSAL_FORMULA.md section 2 |
+| U2 | P7 | same leading terms: w → 2/√n for large n | REVERSAL_FORMULA.md section 3 |
 | P1 | P4 | same leading terms: Δ∞ to 4×10⁻⁶ | FORMULA_FORMS.md |
 | P3 | P4 | seen in numbers only: a fit of c0, c1 against Δ∞, Δ1 | FORMULA_FORMS.md, FIRST_ORDER.md |
 | P5 | P4 | derived by hand: the same w1, w2, in P4 at 1, 3 or 5 harmonics | DERIVED_PERIOD.md section 6 |
