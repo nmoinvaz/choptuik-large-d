@@ -85,7 +85,9 @@ that the follow time shows. D 5 matches 2 × 0.7987 of `light_rays_turns.csv`.
 integrates the radius, the angle and the radial cosine with an adaptive step up to exactly x = 1, and raises the turn
 over aim and phase from the first program's best ray. It gives 11.523π, 8.232π, 6.119π, 5.144π, 4.077π, 3.458π, 2.738π
 and 1.593π at D 3.475, 3.5, 3.55, 3.6, 3.7, 3.8, 4 and 5. That is 0.001 to 0.28 % below the first program, whose last
-step passes the cone. Without the time derivative of the metric it is up to 6.5 % lower and the check exits 1.
+step passes the cone. At D 3.475 a search from other starts ends at 11.543π, at another phase (raw folder
+`I1335-raymax-dh370`, `check/`): 0.17 % higher, so there are two maxima of nearly the same height. Without the time
+derivative of the metric it is up to 6.5 % lower and the check exits 1.
 
 ## 4. The collapses
 
