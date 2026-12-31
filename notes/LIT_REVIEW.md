@@ -4585,3 +4585,32 @@ periodic force.
 Searched (2026-12-30): light rings with time-periodic spacetime, resonance, Poincaré-Birkhoff and stroboscopic map;
 photon orbits of oscillating boson stars; light rings of a black hole binary. No paper found that counts light rings by
 resonances. A search, not a survey.
+
+## Addendum (2026-12-30, issue #1326): counting modes by a condition between singularities
+
+Read for [MODE_COUNT_RULE.md](MODE_COUNT_RULE.md), which finds the modes of an averaged equation as the zeros of a
+Stokes multiplier and solves for them by a condition between two turning points.
+
+**The closest work.** D. Bensimon, P. Pelcé, B. I. Shraiman, *Dynamics of curved fronts and pattern selection*,
+J. Physique 48, 2081 (1987), [HAL](https://hal.science/jpa-00210655), read in full. It has, for Saffman–Taylor fingers
+and for needle crystals: short-wavelength perturbations of a front in the WKB approximation; a discrete set of unstable
+localized modes fixed by a condition like Bohr and Sommerfeld's, the integral of the difference of two wavenumbers
+between two complex singularities (their eq. 7 and 8); selection of the front by the presence of a mode of zero growth
+in that set; and from the same condition, the n-th selected state (n = 0, 1, …) has n unstable tip-splitting modes. It
+quotes numerical work of Kessler and Levine and of Tanveer that found this count. So the structure "one condition
+between singularities selects the solution and counts its unstable modes, one more for each solution" is theirs, for
+those problems. It does not treat collapse, a self-similar time dependence, or a chain of complex growth rates. Its
+constant comes from an inner problem that it does not solve.
+
+| Source | Read | What it is used for here |
+|---|---|---|
+| S. Tanveer, *Analytic theory for the linear stability of the Saffman–Taylor finger*, Phys. Fluids 30, 2318 (1987), doi:10.1063/1.866122 | abstract | stability of the selected fingers, the eigenvalues set by transcendentally small terms |
+| D. A. Kessler, H. Levine, *Theory of the Saffman–Taylor "finger" pattern* I and II, Phys. Rev. A 33, 2621 and 2634 (1986) | not read | the numerical count that Bensimon et al. quote |
+| A. Voros, *The return of the quartic oscillator. The complex WKB method*, Ann. Inst. H. Poincaré A 39, 211 (1983) ([Numdam](https://www.numdam.org/item/AIHPA_1983__39_3_211_0)) | not read | exact quantization conditions from complex WKB |
+| S. J. Chapman, J. R. King, K. L. Adams, *Exponential asymptotics and Stokes lines in nonlinear ordinary differential equations*, Proc. R. Soc. Lond. A 454, 2733 (1998) | not read | reading Stokes switching from the late terms |
+| F. W. J. Olver, *Second-order linear differential equations with two turning points*, Phil. Trans. R. Soc. A 278, 137 (1975) | not read | the uniform form for two turning points that may merge |
+| M. V. Berry, C. J. Howls, *Hyperasymptotics for integrals with saddles*, Proc. R. Soc. Lond. A 434, 657 (1991) | not read | late terms of one expansion set by another singularity |
+| S. J. Chapman, *Large-order perturbation theory of linear eigenvalue problems*, arXiv:2509.14763 | abstract | the divergence of eigenvalue series |
+
+Not found: a WKB or Stokes-multiplier count of the unstable modes of an echoing (discretely self-similar) solution.
+The searches were by web search on 2026-12-30 and were not exhaustive.

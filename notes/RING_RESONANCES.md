@@ -231,8 +231,8 @@ that search.
 From the repository root, with `S` = `solver/newmath/ring_resonance.py`, `STATES` the states of solutions 1 to 3
 (raw-data folder `I1335-lightpage/states`), `STATES4` those of solution 4 (`I1326-low4-mm5` and `I1326-s4modes-mm5`),
 and `BG`, `BG4` two empty directories. The tables named are those in `solver/newmath/`. Every command exits 0, or prints
-a FAIL line and exits 1. `drive`, `resonant`, `predict`, `periods` and `curve` only write their tables and have no test of
-their own. Float64 only; the fits are in double-double (`requirements-dd.txt`).
+a FAIL line and exits 1. `drive`, `resonant`, `predict`, `periods` and `curve` only write their tables and have no test
+of their own. Float64 only; the fits are in double-double (`requirements-dd.txt`).
 
 | Command | Table | Exit and decisive line |
 |---|---|---|

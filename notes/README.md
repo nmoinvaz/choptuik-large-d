@@ -123,6 +123,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODES_FINITE_D.md](MODES_FINITE_D.md) | Growing modes of echoing solutions 2 to 5 at finite D (#1326) |
 | [MODES_FINITE_D_DD.md](MODES_FINITE_D_DD.md) | Solution 5's growing rates at D 35.5 to 49.8 in double-double, and where its first pair meets (#1326) |
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
+| [MODE_COUNT_RULE.md](MODE_COUNT_RULE.md) | A counting rule for the pairs of growing modes at D = ∞ (#1326) |
 | [MODE_FIELD_DD.md](MODE_FIELD_DD.md) | The test field's growing rates in double-double (#1326) |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
 | [MODE_REACTION.md](MODE_REACTION.md) | The metric's reaction on the shift map at finite D (#1326) |
@@ -194,6 +195,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
 | [RING_END.md](RING_END.md) | Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335) |
 | [RING_MAP.md](RING_MAP.md) | Where do the light rings of low dimensions go? (#1335) |
+| [RING_RESONANCES.md](RING_RESONANCES.md) | How many pairs of light rings a solution has, and where each pair ends (#1335) |
 | [RING_STAY.md](RING_STAY.md) | How long light stays just above the end of the light rings (#1335) |
 | [RING_THRESHOLD.md](RING_THRESHOLD.md) | does a black hole start to form when the first light ring appears? (#1335) |
 | [RING_WAVES.md](RING_WAVES.md) | Do waves with many lobes grow around the light ring of solution 1? (#1335) |
