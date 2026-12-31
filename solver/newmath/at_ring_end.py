@@ -238,7 +238,107 @@ def cmd_rate():
             w.writerow(row)
 
 
-cmds = {"forecast": cmd_forecast, "rate": cmd_rate}
+TABLE_HEAD = ["l", "D", "source", "N_coarse", "N_fine", "re_coarse", "re_fine", "difference", "resolved", "im_folded", "residual"]
+BAR_RES = 5e-3
+STORED_D = (3.475, 3.49, 3.5)
+
+
+def cmd_table():
+    """at_ring_end.py table RATES_DIR --stored=wave_lobes_rates.csv --out=at_ring_end_rates.csv: one row per (l, D) with its two finest resolutions"""
+    got = {}
+    for name in sorted(os.listdir(ARGS[1])):
+        for r in csv.DictReader(open(os.path.join(ARGS[1], name))):
+            got.setdefault((int(r["l"]), round(float(r["D"]), 8), "new"), {})[int(r["N"])] = r
+    for r in csv.DictReader(open(KW["stored"])):
+        D = round(float(r["D"]), 8)
+        if any(abs(D - d) < 1e-9 for d in STORED_D):
+            got.setdefault((int(r["l"]), D, "stored"), {})[int(r["N"])] = r
+    rows = []
+    for (l, D, src), by in sorted(got.items(), key=lambda kv: (kv[0][1], kv[0][0], kv[0][2])):
+        if len(by) < 2:
+            continue
+        n1, n2 = sorted(by)[-2:]
+        a, b = by[n1], by[n2]
+        d = abs(float(a["re"]) - float(b["re"]))
+        rows.append([l, "%.8g" % D, src, n1, n2, a["re"], b["re"], "%.1e" % d, "yes" if d <= BAR_RES else "no", b["im_folded"], b["residual"]])
+        print("l %3d D %.8g %-6s N %5d %5d  re %+.6f %+.6f  diff %.1e %s" % (l, D, src, n1, n2, float(a["re"]), float(b["re"]), d, "" if d <= BAR_RES else "UNRESOLVED"))
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(TABLE_HEAD)
+            w.writerows(rows)
+
+
+def curve_spread(pts, form, exponent, Dend, lmin):
+    """For each point: |value / m - 1| with m the median, over the other l, of that l's PCHIP curve in s = L^(2/3) eps at the point's s; only
+    points inside the s range of at least two other l are tested"""
+    from scipy.interpolate import PchipInterpolator
+    use = [p for p in pts if p["l"] >= lmin]
+    by = {}
+    for p in use:
+        by.setdefault(p["l"], []).append(p)
+    curves = {}
+    for l, ps in by.items():
+        ps = sorted(ps, key=lambda p: p["s"])
+        if len(ps) >= 3:
+            curves[l] = (PchipInterpolator([p["s"] for p in ps], [p["v"] for p in ps]), ps[0]["s"], ps[-1]["s"])
+    out = []
+    for p in use:
+        ref = [float(c(p["s"])) for l, (c, lo, hi) in curves.items() if l != p["l"] and lo <= p["s"] <= hi]
+        if len(ref) >= 2:
+            m = float(np.median(ref))
+            out.append((p, m, abs(p["v"] / m - 1)))
+    return out
+
+
+def point_set(C, rows, exponent, Dend, form):
+    pts = []
+    for r in rows:
+        if r["resolved"] != "yes":
+            continue
+        l, D = int(r["l"]), float(r["D"])
+        L, eps = L_of(l, D), D - Dend
+        loss = (D - 2) / 2 - float(r["re_fine"])
+        s = L ** (2 / 3) * eps
+        v = L ** exponent * loss
+        if form == "B":
+            v = L ** exponent * (loss - (C["P0"] * s ** 1.5 / C["Th"] if s > 0 else 0.0))
+        pts.append(dict(l=l, D=D, s=s, loss=loss, v=v, src=r["source"]))
+    return pts
+
+
+def cmd_collapse():
+    """at_ring_end.py collapse RINGS.csv --dirs=. --walk=CSV,.. --rates=at_ring_end_rates.csv [--form=A|B] [--lmin=16] [--out=at_ring_end_collapse.csv]
+    [--mutate=exp3|dend]: the points with l >= lmin on one curve of s = L^(2/3) eps?  A is L^(1/6) loss, B is L^(1/6) (loss - the classical term)."""
+    mod, Delta_fn, Dend = stored(ARGS[1:], KW["dirs"].split(","), KW["walk"].split(","))
+    C = constants(mod, Delta_fn, Dend)
+    C["Dend"] = Dend
+    rows = list(csv.DictReader(open(KW["rates"])))
+    form, lmin = KW.get("form", "A"), int(KW.get("lmin", 16))
+    exponent = 1 / 3 if MUT == "exp3" else 1 / 6
+    if MUT == "dend":
+        Dend = Dend + 0.005
+    pts = point_set(C, rows, exponent, Dend, form)
+    res = curve_spread(pts, form, exponent, Dend, lmin)
+    print("form %s, exponent %.4f, D_end %.5f: %d points with l >= %d, %d tested" % (form, exponent, Dend, sum(p["l"] >= lmin for p in pts), lmin, len(res)))
+    print("   l        D        s       loss   value   curve    deviation   forecast loss")
+    worst = 0.0
+    for p, m, dev in sorted(res, key=lambda t: (t[0]["l"], t[0]["D"])):
+        fc = loss_uniform(C, p["l"], p["D"])
+        worst = max(worst, dev)
+        print("%4d %9.5f %8.4f %9.5f %7.4f %7.4f %8.1f %%   %9.5f (%+.1f %%)" % (p["l"], p["D"], p["s"], p["loss"], p["v"], m, 100 * dev, fc, 100 * (p["loss"] / fc - 1)))
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(["l", "D", "source", "s", "loss", "value", "curve", "deviation", "loss_forecast", "form", "exponent"])
+            for p, m, dev in sorted(res, key=lambda t: (t[0]["l"], t[0]["D"])):
+                w.writerow([p["l"], "%.8g" % p["D"], p["src"], "%.6g" % p["s"], "%.6g" % p["loss"], "%.6g" % p["v"], "%.6g" % m, "%.4f" % dev,
+                            "%.6g" % loss_uniform(C, p["l"], p["D"]), form, "%.4f" % exponent])
+    check("all tested points within 5 %% of one curve (worst %.1f %%)" % (100 * worst), bool(res) and worst <= 0.05, "form %s %s" % (form, MUT or ""))
+    finish()
+
+
+cmds = {"forecast": cmd_forecast, "rate": cmd_rate, "table": cmd_table, "collapse": cmd_collapse}
 
 if __name__ == "__main__":
     if not ARGS or ARGS[0] not in cmds:
