@@ -198,6 +198,204 @@ def p6(m):
     return out
 
 
+# ---- echo period, many solutions
+
+def high(k, i):
+    """(D as written, Delta) of the i-th row of solution k in the table of the limit law's misses, for solutions past 11"""
+    r = [r for r in rows("solver/inner_conv/data/limit_miss_table.csv") if r["solution"] == str(k)][i]
+    return r["D"], r["Delta_solved"]
+
+def near(point, value, k, D, allowed, bar, rel=True):
+    return row(f"{point}solution {k}, D {D}", value, solved(k, D)[0], allowed, bar, rel)
+
+
+@check("P8")
+def p8(m):
+    f = mod("period_all")
+    coefs = f.load_coef()
+    if m:
+        st, tm, c = coefs["A"]
+        c = c.copy()
+        c[0] *= 1.01
+        coefs["A"] = (st, tm, c)
+    out = [near("", f.period(k, float(D), coefs)["A"], k, D, a, "stated")
+           for k, D, a in ((4, "10", 5.65e-5), (8, "34", 5.65e-5), (3, "10", 7.15e-5))]
+    for k in (15, 30):
+        D, s = high(k, 0)
+        out.append(row(f"solution {k}, D {D}", f.period(k, float(D), coefs)["A"], s, 8.65e-5, "stated", rel=True))
+    return out
+
+
+@check("P9")
+def p9(m):
+    f = mod("period_every")
+    forms, coefs = f.load_forms()
+    if m:
+        for name in ("E010", "E100", "E030"):
+            tm, c = coefs[name]
+            c = c.copy()
+            c[abs(c).argmax()] *= 1.01
+            coefs[name] = (tm, c)
+    return [near(f"{name}, ", f.value(k, float(D), name, forms, coefs), k, D, a, "stated")
+            for name, a in (("E010", 9.05e-5), ("E100", 6.535e-4), ("E030", 2.865e-4))
+            for k, D in ((4, "10"), (5, "30.5"))]
+
+
+@check("P10")
+def p10(m):
+    b = [1.8997355, 4.0317523, 7.3376883, -0.5345004, 3.5309948, -1.6570319]
+    if m:
+        b[1] *= 1.01
+    states = {r["solution"]: r for r in rows("solver/inner_conv/data/ladder_law_states.csv")}
+    out = []
+    for k in ("5", "20", "100"):
+        w = math.sqrt(sum(c * int(k) ** p for c, p in zip(b, (1, .5, 0, -.5, -1, -1.5))))
+        out.append(row(f"omega at D = infinity, solution {k}", w, states[k]["omega"], 5.45e-5, "stated", rel=True))
+    return out
+
+
+@check("P11")
+def p11(m):
+    f = mod("period_every")
+    forms, coefs = f.load_forms()
+    if m:
+        for name in ("L35", "L31", "L303"):
+            tm, c = coefs[name]
+            c = c.copy()
+            c[abs(c).argmax()] *= 1.01
+            coefs[name] = (tm, c)
+    return [near(f"{name}, ", f.value(k, float(D), name, forms, coefs), k, D, a, "stated")
+            for name, a in (("L35", 3.65e-4), ("L31", 5.35e-4), ("L303", 2.15e-3))
+            for k, D in ((1, "3.5"), (3, "3.5"))]
+
+
+@check("P12")
+def p12(m):
+    c = [1.752403, 2.486429, 8.257623, -29.245836, 44.944706, -45.106964, 30.660868, -12.653060, 2.349289]
+    if m:
+        c[1] *= 1.01
+    return [near("", sum(a * math.sqrt(float(D) - 3) ** i for i, a in enumerate(c)), 1, D, 1.95e-5, "stated", rel=False)
+            for D in ("3.04315", "3.05", "3.5", "4")]
+
+
+@check("P13")
+def p13(m):
+    power = 1.5 * (1.01 if m else 1)
+    out = []
+    for D in ("4", "6", "10"):
+        d2, d3 = (float(solved(k, D)[0]) for k in (2, 3))
+        out.append(near("line through solutions 2 and 3, ", d2 + 2 * (d3 - d2), 4, D, 1.45e-2, "stated: 1.4 %"))
+    for D, k in (("7", 2), ("8.5", 2), ("8.5", 5)):
+        step = float(solved(k + 1, D)[0]) - float(solved(k, D)[0])
+        out.append(row(f"step {k} to {k + 1}, D {D}, C = 15.3", 15.3 * (float(D) - 2) ** -power, step, 1.45e-2,
+                       "stated: 1.4 %", rel=True))
+    return out
+
+
+@check("P15")
+def p15(m):
+    """the worst stored row of each of the three ranges of k"""
+    f = mod("limit_next")
+    table = rows("solver/inner_conv/data/limit_miss_table.csv")
+    out = []
+    for lo, hi, a in ((3, 3, 7.05e-2), (4, 11, 5.65e-2), (12, 50, 5.75e-3)):
+        r = max((r for r in table if lo <= int(r["solution"]) <= hi), key=lambda r: abs(float(r["miss_percent"])))
+        k, D = int(r["solution"]), float(r["D"])
+        size = f.SIZE[k] * (0.99 if m else 1)
+        out.append(row(f"solution {k}, D {r['D']}", f.periods(k, [D], size=size)[D], r["Delta_solved"], a,
+                       "stated: worst of the stored rows", rel=True))
+    return out
+
+
+# ---- critical exponent
+
+@check("C1")
+def c1(m):
+    f = mod("formula_all")
+    if m:
+        c = {k: v.copy() for k, v in f.coefficients()[0].items()}
+        c["e"][1] *= 1.01
+        f._C = c
+    try:
+        return [row(f"D {D}", float(f.gamma(float(D))), gamma_stored(D), a, "stated")
+                for D, a in (("5", 3.35e-8), ("12", 3.35e-8), ("25.07972", 2.35e-9), ("33.032742", 5.5e-7))]
+    finally:
+        f._C = None
+
+
+@check("C2")
+def c2(m):
+    a, b, c = 3.0324521676 * (1.01 if m else 1), -34.381300, 525.829
+    stored = {r["D"]: r["gamma"] for r in rows("hp/data/gamma_form_s.csv")}
+    out = []
+    for D in ("200", "1000", "10000"):
+        n = float(D) - 2
+        out.append(row(f"D {D}", 1 / (2 + a / n + b / n ** 2 + c / n ** 3), stored[D], c / n ** 3 / 4,
+                       "no figure stated; the last term over 4"))
+    return out
+
+
+# ---- solutions without an echo
+
+@check("N1")
+def n1(m):
+    f = mod("no_echo_phase")
+    stored = {r["number"]: r["r2"] for r in rows("solver/newmath/no_echo_list_infinity.csv")}
+    keep, f.ctx.prec = f.ctx.prec, 300
+    try:
+        B = f.betas()
+        if m:
+            B = [str(f.arb(B[0]) * f.arb("1.01"))] + B[1:]
+        out = []
+        for j, n, a in (("3", 1, 4.5e-3), ("3", 4, 2.5e-6), ("3", 7, 9.5e-10), ("100", 1, 7.5e-7)):
+            r = f.formula(int(j), B[:n]).sqrt().mid()
+            s = f.arb(stored[j]).sqrt().mid()
+            out.append(row(f"r of number {j}, to beta_{2 * n - 1}", r.str(40, radius=False), s.str(40, radius=False), a,
+                           "stated", rel=True))
+        return out
+    finally:
+        f.ctx.prec = keep
+
+
+@check("N3")
+def n3(m):
+    b = 0.9102722 * (1.01 if m else 1)
+    table = rows("solver/newmath/no_echo_rule.csv")
+    out = []
+    for r in (table[0], table[len(table) // 2], table[-1]):
+        n, mm, N, Q, r2 = (float(r[k]) for k in ("n", "m", "N", "Q", "r2"))
+        rest = (N - n / 2 - mm - 0.75 - b * (1 - Q / 2) / math.sqrt(r2)) * r2
+        out.append(row(f"(theta - rule) r^2, n {r['n']}, m {r['m']}", rest, r["rest_times_r2"], 1.5e-4,
+                       "the stored column, 4 decimals"))
+    return out
+
+
+# ---- growing modes, light rings
+
+@check("G1")
+def g1(m):
+    table = rows("solver/inner_conv/data/modes_by_solution.csv")
+    out = []
+    for k in "12345":
+        mine = [r for r in table if r["solution"] == k]
+        top = max((r["precision"] == "dd", int(r["n"])) for r in mine)
+        count = sum(r["role"] == "above" and (r["precision"] == "dd", int(r["n"])) == top
+                    and not any(abs(complex(float(r["re"]), float(r["im"])) - gauge) < 1e-6 for gauge in (0, 1)) for r in mine)
+        out.append(row(f"solution {k}", (2.02 if m else 2) * int(k) - 1, count, 0, "stated: an integer"))
+    return out
+
+
+@check("L5")
+def l5(m):
+    out = []
+    for r in rows("solver/newmath/ring_threshold_hod.csv"):
+        if float(r["D"]) in (3, 3.4, 3.5):
+            D = float(r["D"])
+            out.append(row(f"D {r['D']}", (2.02 if m else 2) * (D - 1) / (2 * D - 3) ** 2, r["C_max"], 1e-11,
+                           "the stored digits"))
+    return out
+
+
 # ---- run
 
 def run(labels, mutated):

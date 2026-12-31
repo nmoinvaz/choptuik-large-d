@@ -26,3 +26,58 @@ P6,"forecast, k 100",0.40760779889631338,0.407607,7.989e-07,1.500e-06,absolute,n
 P6,"forecast, k 110",0.39073828609254263,0.390738,2.861e-07,1.500e-06,absolute,no figure stated; 6 stored decimals and 5 digits of the constants,yes
 P6,"solved, k 80",0.44952491723100491,0.449534536989654,9.620e-06,2.000e-04,absolute,no figure stated; plot_ladder_inf.py's bar,yes
 P6,"solved, k 100",0.40760779889631338,0.40759398732546803,1.381e-05,2.000e-04,absolute,no figure stated; plot_ladder_inf.py's bar,yes
+P8,"solution 4, D 10",4.5888928605108887,4.588931518346,8.424e-06,5.650e-05,relative,stated,yes
+P8,"solution 8, D 34",2.3578783976604845,2.357893851948,6.554e-06,5.650e-05,relative,stated,yes
+P8,"solution 3, D 10",3.9112161636733718,3.911370253307,3.940e-05,7.150e-05,relative,stated,yes
+P8,"solution 15, D 727.069",0.95614847840333528,0.9561722969,2.491e-05,8.650e-05,relative,stated,yes
+P8,"solution 30, D 1430.76",0.73583321994700479,0.7358139492,2.619e-05,8.650e-05,relative,stated,yes
+P9,"E010, solution 4, D 10",4.5893144629006679,4.588931518346,8.345e-05,9.050e-05,relative,stated,yes
+P9,"E010, solution 5, D 30.5",2.2684005863069761,2.268249901603,6.643e-05,9.050e-05,relative,stated,yes
+P9,"E100, solution 4, D 10",4.5911762825921647,4.588931518346,4.892e-04,6.535e-04,relative,stated,yes
+P9,"E100, solution 5, D 30.5",2.2678193029068634,2.268249901603,1.898e-04,6.535e-04,relative,stated,yes
+P9,"E030, solution 4, D 10",4.5887716319191956,4.588931518346,3.484e-05,2.865e-04,relative,stated,yes
+P9,"E030, solution 5, D 30.5",2.2679529992148155,2.268249901603,1.309e-04,2.865e-04,relative,stated,yes
+P10,"omega at D = infinity, solution 5",5.1157200555532292,5.115715842550961,8.235e-07,5.450e-05,relative,stated,yes
+P10,"omega at D = infinity, solution 20",7.9625026442567499,7.962646370932052,1.805e-05,5.450e-05,relative,stated,yes
+P10,"omega at D = infinity, solution 100",15.414569866723495,15.415304206051493,4.764e-05,5.450e-05,relative,stated,yes
+P11,"L35, solution 1, D 3.5",3.4240161311463395,3.4227909330884546,3.580e-04,3.650e-04,relative,stated,yes
+P11,"L35, solution 3, D 3.5",13.304453223947645,13.29969281668,3.579e-04,3.650e-04,relative,stated,yes
+P11,"L31, solution 1, D 3.5",3.4245679661393034,3.4227909330884546,5.192e-04,5.350e-04,relative,stated,yes
+P11,"L31, solution 3, D 3.5",13.297713512286229,13.29969281668,1.488e-04,5.350e-04,relative,stated,yes
+P11,"L303, solution 1, D 3.5",3.4241409297463559,3.4227909330884546,3.944e-04,2.150e-03,relative,stated,yes
+P11,"L303, solution 3, D 3.5",13.32701532871504,13.29969281668,2.054e-03,2.150e-03,relative,stated,yes
+P12,"solution 1, D 3.04315",2.4315715642748534,2.4315907417830866,1.918e-05,1.950e-05,absolute,stated,yes
+P12,"solution 1, D 3.05",2.484928023085677,2.4849271637879126,8.593e-07,1.950e-05,absolute,stated,yes
+P12,"solution 1, D 3.5",3.4227932939246561,3.4227909330884546,2.361e-06,1.950e-05,absolute,stated,yes
+P12,"solution 1, D 4",3.4454579999999995,3.4454524022278213,5.598e-06,1.950e-05,absolute,stated,yes
+P13,"line through solutions 2 and 3, solution 4, D 4",14.95363616836984,15.011519051861,3.856e-03,1.450e-02,relative,stated: 1.4 %,yes
+P13,"line through solutions 2 and 3, solution 4, D 6",8.542312454017349,8.570119159013,3.245e-03,1.450e-02,relative,stated: 1.4 %,yes
+P13,"line through solutions 2 and 3, solution 4, D 10",4.5965283499578176,4.588931518346,1.655e-03,1.450e-02,relative,stated: 1.4 %,yes
+P13,"step 2 to 3, D 7, C = 15.3",1.3684736022298714,1.3506787915286944,1.317e-02,1.450e-02,relative,stated: 1.4 %,yes
+P13,"step 2 to 3, D 8.5, C = 15.3",0.92325442080437414,0.92597834896764653,2.942e-03,1.450e-02,relative,stated: 1.4 %,yes
+P13,"step 5 to 6, D 8.5, C = 15.3",0.92325442080437414,0.92323975208900055,1.589e-05,1.450e-02,relative,stated: 1.4 %,yes
+P15,"solution 3, D 8.2",5.0154901629341158,4.6860010471,7.031e-02,7.050e-02,relative,stated: worst of the stored rows,yes
+P15,"solution 4, D 10",4.8466791508471774,4.5889315183,5.617e-02,5.650e-02,relative,stated: worst of the stored rows,yes
+P15,"solution 15, D 53.9674",2.0573090718823974,2.0456165727,5.716e-03,5.750e-03,relative,stated: worst of the stored rows,yes
+C1,D 5,0.41312693945623202,0.41312693606744594,3.389e-09,3.350e-08,absolute,stated,yes
+C1,D 12,0.46140559016067401,0.4614055891397257,1.021e-09,3.350e-08,absolute,stated,yes
+C1,D 25.07972,0.47789620865522264,0.4778962076257309,1.029e-09,2.350e-09,absolute,stated,yes
+C1,D 33.032742,0.48221326563834849,0.4822132717058698,6.068e-09,5.500e-07,absolute,stated,yes
+C2,D 200,0.49639957144511998,0.49640078388689077,1.212e-06,1.694e-05,absolute,no figure stated; the last term over 4,yes
+C2,D 1000,0.49924999196823233,0.49924999398793824,2.020e-09,1.322e-07,absolute,no figure stated; the last term over 4,yes
+C2,D 10000,0.49992427085816488,0.49992427085836799,2.031e-13,1.315e-10,absolute,no figure stated; the last term over 4,yes
+N1,"r of number 3, to beta_1",2.0979226635337278,2.105483070233741,3.591e-03,4.500e-03,relative,stated,yes
+N1,"r of number 3, to beta_7",2.1054870077238596,2.105483070233741,1.870e-06,2.500e-06,relative,stated,yes
+N1,"r of number 3, to beta_13",2.1054830721651724,2.105483070233741,9.173e-10,9.500e-10,relative,stated,yes
+N1,"r of number 100, to beta_1",14.058383050106203,14.058393094229929,7.145e-07,7.500e-07,relative,stated,yes
+N3,"(theta - rule) r^2, n 25, m 6",0.30465929320921248,0.3047,4.071e-05,1.500e-04,absolute,"the stored column, 4 decimals",yes
+N3,"(theta - rule) r^2, n 63, m 20",0.42621425672754826,0.4263,8.574e-05,1.500e-04,absolute,"the stored column, 4 decimals",yes
+N3,"(theta - rule) r^2, n 150, m 60",0.46497201322822029,0.4651,1.280e-04,1.500e-04,absolute,"the stored column, 4 decimals",yes
+G1,solution 1,1.0,1.0,0.000e+00,0.000e+00,absolute,stated: an integer,yes
+G1,solution 2,3.0,3.0,0.000e+00,0.000e+00,absolute,stated: an integer,yes
+G1,solution 3,5.0,5.0,0.000e+00,0.000e+00,absolute,stated: an integer,yes
+G1,solution 4,7.0,7.0,0.000e+00,0.000e+00,absolute,stated: an integer,yes
+G1,solution 5,9.0,9.0,0.000e+00,0.000e+00,absolute,stated: an integer,yes
+L5,D 3.000000,0.44444444444444442,0.444444444444,4.444e-13,1.000e-11,absolute,the stored digits,yes
+L5,D 3.400000,0.33240997229916897,0.332409972299,1.690e-13,1.000e-11,absolute,the stored digits,yes
+L5,D 3.500000,0.3125,0.3125,0.000e+00,1.000e-11,absolute,the stored digits,yes
