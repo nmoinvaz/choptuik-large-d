@@ -926,6 +926,13 @@ def check_order3(o3, g, g21, xs, a_pole=0.0, N=4, rho=0.02, mutate=None):
     return out
 
 
+def lowharm(v, Jc):
+    """the harmonics of v (Nt,) with |m| <= Jc, as a complex vector"""
+    f = np.fft.fft(v) / v.shape[-1]
+    k = np.fft.fftfreq(v.shape[-1], 1.0 / v.shape[-1]).astype(int)
+    return f[np.abs(k) <= Jc]
+
+
 def lowmax(v, Jc):
     """max |harmonic| of v (..., Nt) over |m| <= Jc"""
     f = np.fft.fft(v, axis=-1) / v.shape[-1]
@@ -933,7 +940,7 @@ def lowmax(v, Jc):
     return float(np.abs(f[..., np.abs(k) <= Jc]).max())
 
 
-def check_order2(o, g, xs, N=4, rho=0.02, which=((2, 0), (1, 1)), by_row=False, lin_only=False):
+def check_order2(o, g, xs, N=4, rho=0.02, which=((2, 0), (1, 1)), by_row=False, lin_only=False, raw=False):
     """the orders e1^2, e1 e2 of the residual of e1 f1 + e2 conj(f1) + e1^2 g20 + e1 e2 g11 + e2^2 conj(g20) at the nodes
     nearest xs, g = {(a, b): {l: Solved}} ((0, 2) is the conjugate of (2, 0)).  Per angular number l and order the largest
     harmonic |m| <= J of any row of the residual and of the source alone: {(x, (a, b), l): (residual, source)}; by_row: the
@@ -964,7 +971,8 @@ def check_order2(o, g, xs, N=4, rho=0.02, which=((2, 0), (1, 1)), by_row=False, 
             for l in g.get(ab, {}):
                 if by_row:
                     for nm, v in pr[l].items():
-                        out[(float(xx), ab, l, nm)] = lowmax(cauchy2(v, N, ab[0], ab[1], rho), p.J)
+                        c2 = cauchy2(v, N, ab[0], ab[1], rho)
+                        out[(float(xx), ab, l, nm)] = lowharm(c2, p.J) if raw else lowmax(c2, p.J)
                     continue
                 r = max(lowmax(cauchy2(v, N, ab[0], ab[1], rho), p.J) for v in pr[l].values())
                 s = max(lowmax(v[i], p.J) for v in o.stack_cache(ab, l).values())

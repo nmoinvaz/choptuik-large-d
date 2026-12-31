@@ -146,13 +146,27 @@ end series (ku = 36) and the matching point were not varied on their own.
 | 3.97 | d39b M64 | 16 to 68 | (2, 0): l = 0 0.07 to 0.97, l = 2 0.34, l = 4 1.3 |
 | 3.90 | d39c M96 | 20 to 190 | l = 2, 4 (1, 1) up to 1.5 |
 
-Their c (+8.9 at D = 3.97, +61 at 3.90) is void. At D = 3.97 `l0diag.py` shows the l = 0 linear solves are exact
-(residuals 4e-15 and 9e-13), and the solution is large: |u| = 1404 against |rhs| = 1.15 for (1, 1), because the
-period-shift term is divided by δ = 0.0038 (matrix condition 1.6e8). My reading of the cause (*conjecture*): the round
-matrix and the full residual disagree in the shift or gauge direction by more than the check allows, and dividing by a
-small δ amplifies it. Re λ is near zero at D = 3.97, so the failure sits where the threshold would be, and the picture
-has no point there. The mode's own eigenvalue solve cannot reach 1e-12 in its step at D = 3.90 (finite-difference floor
-about 3e-12), so `--tol=1e-10` was used at D = 3.99, 3.97 and 3.90; D = 4 and 3.95 ran at 1e-12.
+Their c (+8.9 at D = 3.97, +61 at 3.90) is void. At D = 3.97, J = 12 (`r3/s3/`; ratios are residual over source) the
+following was tested:
+
+| test | result |
+|---|---|
+| width of the stencil for y_xx, 9 against 17 points | same ratios to 3 digits |
+| y_xx formed from the matrix and source stencils instead of differencing y (`DERIV_EXACT`) | same ratios |
+| Cauchy ring ρ = 0.02, 0.005, 0.0025 | the (2, 0) ratios fall from 0.04 to 0.8 at ρ = 0.02 to 1e-3 to 1.5e-2 and agree at the two smaller ρ; the l = 0 (1, 1) ratio stays at 5.8 to 6.2 at every x and ρ |
+| explicit shift unknown with a phase condition (bordered system, the null vector of the l = 0 matrix at ν = 0) | the same solution to 1e-12; the linear solve is exact, so near-singularity is not the cause |
+| residual by row of the l = 0 (1, 1) solution u | the solved rows (W, trace) are right to 4e-4 of their source or better; the unsolved rows tt, tr, rr carry the error, which follows the profile of the source in x |
+| the same rows for the null vector w itself (first-order mode left out of the sums) | u's residual is 270 times w's in every row and at every x; w itself leaves tt, tr, rr unsolved at about 1e-2 of its size |
+| residual of u fitted by one amplitude times the residual of w at ν = δ | removes 18% of the residual: the error is not along the shift direction |
+| near-null cluster (last four singular vectors) searched for the combination with the smallest tt, tr, rr residual | no combination matches ∂τ of the background better than the last vector (misfit 0.93 against 0.57) |
+
+The cause is therefore not found. What is established: the failing quantity is the residual of the unsolved rows of the
+l = 0 (1, 1) solution, not its linear solve, its derivatives or its Cauchy sums; it is about 6 times the source at
+δ = 0.0045; and the order-3 sums at ρ = 0.02 are probably contaminated there, since the l = 0 (1, 1) solution reaches
+|u| ≈ 1.1×10³ and ρ²|u| is about 0.4 at that ring. A remaining candidate (*conjecture*) is the unused row E_tr: with
+G, trace and W solved, tt, tr and rr hold only through the constraint propagation, which at ν = δ ≈ 0 does not force them.
+The mode's own eigenvalue solve cannot reach 1e-12 in its step at D = 3.90 (finite-difference floor about 3e-12), so
+`--tol=1e-10` was used at D = 3.99, 3.97 and 3.90; D = 4 and 3.95 ran at 1e-12.
 
 ## 5. The change of period: not validated
 
@@ -168,10 +182,21 @@ the shift is neither a result nor a mismatch with the papers.
 
 ## 6. Second way, picture, forecast
 
-- The collocation (`Colloc`) is first-order only here, so the cross-check of one value by it was **not done**. Its rate
-  converges algebraically in the node number and needs about 10⁴ unknowns at J = 12 (the test table in
-  `r2/check_none.log` of `I1335-sizeterm-dh170/`: Tangherlini, pull-back and time-shift tests of the residual, each with
-  a control). The agreement of the M96 and M128 states is the only second check, and it shares all the code under test.
+- The collocation of the second way is `solver/newmath/size_colloc.py` (the order-2 and order-3 problems on the nodes of
+  `Colloc`, the sources from the same residual jets and Cauchy sums as the matching). It does **not** agree with the
+  matching at the same number of harmonics, so there is no second way to a value (D = 4, J = 6, N = 64, b = 0.01: the
+  order-2 residual is far from its source, c is of order 10¹²). The first-order mode converges slowly and not
+  monotonically in the node number (Re λ at J = 6, N = 40 to 128: 0.0092, 0.0045, 0.0071, 0.0064, 0.0072; matching
+  0.0070836), because the Chebyshev coefficients of the background decay only as n^−2.5 and those of the source as
+  n^−3.5. The full nonlinear residual at order 2 is the arbiter: matching passes it (1e-4 at J = 20, 1e-2 at J = 6, its
+  controls fire) and collocation fails it by order 1. `size_colloc.py constraints` shows where: the order-2 solutions
+  violate the constraint rows G and T by 15 to 60 times their sources (the first-order mode's residual in them is 2e-3
+  and 4e-3, absolute), so the derivative-of-source terms are not resolved at the node numbers reached. The control `--mutate=notie`
+  exits 1 as does the unmutated run, so it does not discriminate; `plumbing` (the collocation rows against the stored
+  rows, 5.7e-14, and 5.1 with `--mutate=scramble`) does. The two methods share the residual jets, the Cauchy sums, the
+  background, the `cone_match` blocks and the row sources; only the linear solvers differ. No manufactured case that
+  both pass and that separates them was found, so which of the two is wrong at the node numbers reached is decided
+  only by the residual check, and the second way is **not achieved**.
 - Picture: `size_term.svg`. It uses the repository's `hp/data_graphs.py`, which is older than the canonical copy of the
   graph skill. A point exists only where Re λ and Re c differ in sign, so it has one point (D = 3.95) and the published
   value at D = 4.
