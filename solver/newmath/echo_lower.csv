@@ -1,0 +1,186 @@
+kind,name,assignment,solution_or_key,dot,value,computed,miss
+spread,growth,dot,6 10 15,5,0.193821,,
+spread,growth,distance,6 10 15,5,4.662212,,
+gap,growth,neighbouring dots,6 10 15,,0.514490,,
+spread,freq_minus_omega,dot,6 10 15,5,0.288336,,
+spread,freq_minus_omega,distance,6 10 15,5,9.163260,,
+gap,freq_minus_omega,neighbouring dots,6 10 15,,1.015572,,
+formula,lower_dot,growth,6,1,10.710282,2.101784,+8.608498
+formula,lower_dot,growth,6,2,10.250202,2.671164,+7.579038
+formula,lower_dot,growth,6,3,8.744556,3.223846,+5.520710
+formula,lower_dot,growth,6,4,6.755717,3.778897,+2.976820
+formula,lower_dot,growth,6,5,4.476778,4.331879,+0.144899
+formula,lower_dot,growth,10,1,14.780256,2.057895,+12.722361
+formula,lower_dot,growth,10,2,15.749201,2.614165,+13.135036
+formula,lower_dot,growth,10,3,15.294688,3.146308,+12.148380
+formula,lower_dot,growth,10,4,14.173728,3.684079,+10.489649
+formula,lower_dot,growth,10,5,12.649842,4.222785,+8.427057
+formula,lower_dot,growth,10,6,10.849899,4.760135,+6.089764
+formula,lower_dot,growth,10,7,8.846106,5.295101,+3.551005
+formula,lower_dot,growth,10,8,6.684058,5.827560,+0.856498
+formula,lower_dot,growth,10,9,4.394665,6.357586,-1.962921
+formula,lower_dot,growth,15,1,18.791044,2.025753,+16.765291
+formula,lower_dot,growth,15,2,21.168234,2.571548,+18.596686
+formula,lower_dot,growth,15,3,21.749568,3.087535,+18.662033
+formula,lower_dot,growth,15,4,21.483866,3.611058,+17.872808
+formula,lower_dot,growth,15,5,20.704053,4.138058,+16.565995
+formula,lower_dot,growth,15,6,19.571102,4.665764,+14.905338
+formula,lower_dot,growth,15,7,18.176892,5.189895,+12.986997
+formula,lower_dot,growth,15,8,16.579560,5.718408,+10.861152
+formula,lower_dot,growth,15,9,14.818584,6.242121,+8.576463
+formula,lower_dot,growth,15,10,12.922196,6.763996,+6.158200
+formula,lower_dot,growth,15,11,10.911390,7.284001,+3.627389
+formula,lower_dot,growth,15,12,8.802277,7.802144,+1.000133
+formula,lower_dot,growth,15,13,6.607530,8.318448,-1.710918
+formula,lower_dot,growth,15,14,4.337330,8.832938,-4.495608
+formula,lower_dot,growth,20,10,22.070068,6.674760,+15.395308
+formula,lower_dot,growth,20,11,20.455200,7.191523,+13.263677
+formula,lower_dot,growth,20,13,16.890266,8.220672,+8.669594
+formula,lower_dot,growth,20,14,14.967280,8.733020,+6.234260
+formula,lower_dot,growth,20,15,12.964504,9.243873,+3.720631
+formula,lower_dot,growth,20,16,10.890126,9.753231,+1.136895
+formula,lower_dot,growth,20,17,8.751033,10.261099,-1.510066
+formula,lower_dot,growth,20,18,6.553076,10.767484,-4.214408
+formula,lower_dot,growth,20,19,4.301281,11.272390,-6.971109
+formula,lower_distance,growth,6,1,4.476778,2.101784,+2.374994
+formula,lower_distance,growth,6,2,6.755717,2.671164,+4.084553
+formula,lower_distance,growth,6,3,8.744556,3.223846,+5.520710
+formula,lower_distance,growth,6,4,10.250202,3.778897,+6.471305
+formula,lower_distance,growth,6,5,10.710282,4.331879,+6.378403
+formula,lower_distance,growth,10,1,4.394665,2.057895,+2.336770
+formula,lower_distance,growth,10,2,6.684058,2.614165,+4.069893
+formula,lower_distance,growth,10,3,8.846106,3.146308,+5.699798
+formula,lower_distance,growth,10,4,10.849899,3.684079,+7.165820
+formula,lower_distance,growth,10,5,12.649842,4.222785,+8.427057
+formula,lower_distance,growth,10,6,14.173728,4.760135,+9.413593
+formula,lower_distance,growth,10,7,15.294688,5.295101,+9.999587
+formula,lower_distance,growth,10,8,15.749201,5.827560,+9.921641
+formula,lower_distance,growth,10,9,14.780256,6.357586,+8.422670
+formula,lower_distance,growth,15,1,4.337330,2.025753,+2.311577
+formula,lower_distance,growth,15,2,6.607530,2.571548,+4.035982
+formula,lower_distance,growth,15,3,8.802277,3.087535,+5.714742
+formula,lower_distance,growth,15,4,10.911390,3.611058,+7.300332
+formula,lower_distance,growth,15,5,12.922196,4.138058,+8.784138
+formula,lower_distance,growth,15,6,14.818584,4.665764,+10.152820
+formula,lower_distance,growth,15,7,16.579560,5.189895,+11.389665
+formula,lower_distance,growth,15,8,18.176892,5.718408,+12.458484
+formula,lower_distance,growth,15,9,19.571102,6.242121,+13.328981
+formula,lower_distance,growth,15,10,20.704053,6.763996,+13.940057
+formula,lower_distance,growth,15,11,21.483866,7.284001,+14.199865
+formula,lower_distance,growth,15,12,21.749568,7.802144,+13.947424
+formula,lower_distance,growth,15,13,21.168234,8.318448,+12.849786
+formula,lower_distance,growth,15,14,18.791044,8.832938,+9.958106
+formula,lower_distance,growth,20,10,22.070068,6.674760,+15.395308
+formula,lower_distance,growth,20,11,23.549126,7.191523,+16.357603
+formula,lower_distance,growth,20,13,25.991881,8.220672,+17.771209
+formula,lower_distance,growth,20,14,26.875535,8.733020,+18.142515
+formula,lower_distance,growth,20,15,27.449848,9.243873,+18.205975
+formula,lower_distance,growth,20,16,27.606463,9.753231,+17.853232
+formula,lower_distance,growth,20,17,27.155845,10.261099,+16.894746
+formula,lower_distance,growth,20,18,25.706938,10.767484,+14.939454
+formula,lower_distance,growth,20,19,22.150275,11.272390,+10.877885
+formula,top_dot,growth,6,1,2.985320,2.101784,+0.883536
+formula,top_dot,growth,6,2,3.939461,2.671164,+1.268297
+formula,top_dot,growth,6,3,4.859360,3.223846,+1.635514
+formula,top_dot,growth,6,4,5.741414,3.778897,+1.962517
+formula,top_dot,growth,6,5,6.581344,4.331879,+2.249465
+formula,top_dot,growth,10,1,2.990740,2.057895,+0.932845
+formula,top_dot,growth,10,2,3.962251,2.614165,+1.348086
+formula,top_dot,growth,10,3,4.913390,3.146308,+1.767082
+formula,top_dot,growth,10,4,5.842895,3.684079,+2.158816
+formula,top_dot,growth,10,5,6.749372,4.222785,+2.526587
+formula,top_dot,growth,10,6,7.631266,4.760135,+2.871131
+formula,top_dot,growth,10,7,8.486841,5.295101,+3.191740
+formula,top_dot,growth,10,8,9.314146,5.827560,+3.486586
+formula,top_dot,growth,10,9,10.110976,6.357586,+3.753390
+formula,top_dot,growth,15,1,2.993591,2.025753,+0.967838
+formula,top_dot,growth,15,2,3.974026,2.571548,+1.402478
+formula,top_dot,growth,15,3,4.940777,3.087535,+1.853242
+formula,top_dot,growth,15,4,5.893277,3.611058,+2.282219
+formula,top_dot,growth,15,5,6.830919,4.138058,+2.692861
+formula,top_dot,growth,15,6,7.753052,4.665764,+3.087288
+formula,top_dot,growth,15,7,8.658978,5.189895,+3.469083
+formula,top_dot,growth,15,8,9.547942,5.718408,+3.829534
+formula,top_dot,growth,15,9,10.419130,6.242121,+4.177009
+formula,top_dot,growth,15,10,11.271660,6.763996,+4.507664
+formula,top_dot,growth,15,11,12.104576,7.284001,+4.820575
+formula,top_dot,growth,15,12,12.916835,7.802144,+5.114691
+formula,top_dot,growth,15,13,13.707301,8.318448,+5.388853
+formula,top_dot,growth,15,14,14.474727,8.832938,+5.641789
+formula,top_dot,growth,20,10,11.457658,6.674760,+4.782898
+formula,top_dot,growth,20,11,12.336128,7.191523,+5.144605
+formula,top_dot,growth,20,13,14.050447,8.220672,+5.829775
+formula,top_dot,growth,20,14,14.885180,8.733020,+6.152160
+formula,top_dot,growth,20,15,15.704157,9.243873,+6.460284
+formula,top_dot,growth,20,16,16.506720,9.753231,+6.753489
+formula,top_dot,growth,20,17,17.292165,10.261099,+7.031066
+formula,top_dot,growth,20,18,18.059737,10.767484,+7.292253
+formula,top_dot,growth,20,19,18.808623,11.272390,+7.536233
+formula,top_pair_of_dot_plus_1,growth,6,1,2.206976,2.101784,+0.105192
+formula,top_pair_of_dot_plus_1,growth,6,2,2.757804,2.671164,+0.086640
+formula,top_pair_of_dot_plus_1,growth,6,3,3.290424,3.223846,+0.066578
+formula,top_pair_of_dot_plus_1,growth,6,4,3.814531,3.778897,+0.035634
+formula,top_pair_of_dot_plus_1,freq_minus_omega,6,1,1.187382,1.098150,+0.089232
+formula,top_pair_of_dot_plus_1,freq_minus_omega,6,2,2.280365,2.167222,+0.113143
+formula,top_pair_of_dot_plus_1,freq_minus_omega,6,3,3.345053,3.242477,+0.102576
+formula,top_pair_of_dot_plus_1,freq_minus_omega,6,4,4.390660,4.327359,+0.063301
+formula,top_pair_of_dot_plus_1,growth,10,1,2.206976,2.057895,+0.149081
+formula,top_pair_of_dot_plus_1,growth,10,2,2.757804,2.614165,+0.143639
+formula,top_pair_of_dot_plus_1,growth,10,3,3.290424,3.146308,+0.144116
+formula,top_pair_of_dot_plus_1,growth,10,4,3.814531,3.684079,+0.130452
+formula,top_pair_of_dot_plus_1,growth,10,5,4.331879,4.222785,+0.109094
+formula,top_pair_of_dot_plus_1,growth,10,6,4.843937,4.760135,+0.083802
+formula,top_pair_of_dot_plus_1,growth,10,7,5.351770,5.295101,+0.056669
+formula,top_pair_of_dot_plus_1,growth,10,8,5.856136,5.827560,+0.028576
+formula,top_pair_of_dot_plus_1,freq_minus_omega,10,1,1.187382,1.071969,+0.115413
+formula,top_pair_of_dot_plus_1,freq_minus_omega,10,2,2.280365,2.114475,+0.165890
+formula,top_pair_of_dot_plus_1,freq_minus_omega,10,3,3.345053,3.150768,+0.194285
+formula,top_pair_of_dot_plus_1,freq_minus_omega,10,4,4.390660,4.190594,+0.200066
+formula,top_pair_of_dot_plus_1,freq_minus_omega,10,5,5.423358,5.234308,+0.189050
+formula,top_pair_of_dot_plus_1,freq_minus_omega,10,6,6.446843,6.285241,+0.161603
+formula,top_pair_of_dot_plus_1,freq_minus_omega,10,7,7.463286,7.342601,+0.120686
+formula,top_pair_of_dot_plus_1,freq_minus_omega,10,8,8.474409,8.408382,+0.066027
+formula,top_pair_of_dot_plus_1,growth,15,1,2.206976,2.025753,+0.181223
+formula,top_pair_of_dot_plus_1,growth,15,2,2.757804,2.571548,+0.186256
+formula,top_pair_of_dot_plus_1,growth,15,3,3.290424,3.087535,+0.202889
+formula,top_pair_of_dot_plus_1,growth,15,4,3.814531,3.611058,+0.203473
+formula,top_pair_of_dot_plus_1,growth,15,5,4.331879,4.138058,+0.193821
+formula,top_pair_of_dot_plus_1,growth,15,6,4.843937,4.665764,+0.178173
+formula,top_pair_of_dot_plus_1,growth,15,7,5.351770,5.189895,+0.161875
+formula,top_pair_of_dot_plus_1,growth,15,8,5.856136,5.718408,+0.137728
+formula,top_pair_of_dot_plus_1,growth,15,9,6.357586,6.242121,+0.115465
+formula,top_pair_of_dot_plus_1,growth,15,10,6.856536,6.763996,+0.092540
+formula,top_pair_of_dot_plus_1,growth,15,11,7.353312,7.284001,+0.069311
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,1,1.187382,1.055781,+0.131601
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,2,2.280365,2.086692,+0.193673
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,3,3.345053,3.102264,+0.242789
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,4,4.390660,4.118984,+0.271676
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,5,5.423358,5.135022,+0.288336
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,6,6.446843,6.152445,+0.294398
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,7,7.463286,7.177617,+0.285669
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,8,8.474409,8.196884,+0.277525
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,9,9.483685,9.226249,+0.257436
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,10,10.484328,10.261410,+0.222918
+formula,top_pair_of_dot_plus_1,freq_minus_omega,15,11,11.484409,11.302957,+0.181452
+formula,top_pair_of_dot_plus_1,growth,20,10,6.856536,6.674760,+0.181776
+formula,top_pair_of_dot_plus_1,growth,20,11,7.353312,7.191523,+0.161789
+formula,top_pair_of_dot_plus_1,growth,20,14,8.832938,8.733020,+0.099918
+formula,top_pair_of_dot_plus_1,freq_minus_omega,20,10,10.484328,10.112358,+0.371970
+formula,top_pair_of_dot_plus_1,freq_minus_omega,20,11,11.484409,11.125443,+0.358966
+formula,top_pair_of_dot_plus_1,freq_minus_omega,20,14,14.470448,14.192140,+0.278308
+combination,L-2,m=dot,6 10 15,5,0.193821,2.169097,0.089356
+combination,W,m=dot,6 10 15,5,0.288336,4.188929,0.068833
+combination,freq-omega_m,m=dot,6 10 15,5,1.762330,2.895349,0.608676
+combination,(L-2) r_m/r_k,m=dot,6 10 15,5,0.838121,1.677372,0.499663
+combination,(L-2) omega_k/omega_m,m=dot,6 10 15,5,0.550689,2.627848,0.209559
+combination,W omega_k/omega_m,m=dot,6 10 15,5,1.508677,4.675128,0.322703
+combination,(L-2) A_m/A_k,m=dot,6 10 15,5,0.835894,1.679560,0.497687
+combination,W shape_m/shape_k,m=dot,6 10 15,5,2.584869,3.039497,0.850426
+combination,L-2,m=distance,6 10 15,5,4.662212,2.144613,2.173918
+combination,W,m=distance,6 10 15,5,9.163260,4.261208,2.150390
+combination,freq-omega_m,m=distance,6 10 15,5,10.967959,5.554788,1.974506
+combination,(L-2) r_m/r_k,m=distance,6 10 15,5,2.836999,0.349976,8.106272
+combination,(L-2) omega_k/omega_m,m=distance,6 10 15,5,9.553615,4.579039,2.086380
+combination,W omega_k/omega_m,m=distance,6 10 15,5,19.550345,9.459329,2.066779
+combination,(L-2) A_m/A_k,m=distance,6 10 15,5,2.844144,0.352800,8.061643
+combination,W shape_m/shape_k,m=distance,6 10 15,5,52.035158,33.012209,1.576240

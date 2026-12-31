@@ -6,7 +6,7 @@
     no_echo_lower_next.py straight [--mutate=level]   center c^2 = 1 + r^2 u exactly: which quantity its zeros step by 1 in, at r = 16, 32, 64 (about 2 minutes)
     no_echo_lower_next.py planted  [--mutate=sign]    center 1 + y + y^2/r^2: does the zero move by the integral G of the next order?  It does not (about 1 minute)
     no_echo_lower_next.py modes j:K:k1,k2,... [--procs=N]   top modes of solution j (k = j - m), added to no_echo_lower_top.csv
-    no_echo_lower_next.py pairs j ... [--procs=N] [--mutate=drop]   all modes of solution j by sign changes, winding number and Newton, added to no_echo_lower_pairs.csv
+    no_echo_lower_next.py pairs j ... [--procs=N] [--cut=1.25] [--mutate=drop]   all modes of solution j by sign changes, winding number and Newton, added to no_echo_lower_pairs.csv
     no_echo_lower_next.py compare [--mutate=lower|branch]   the formulas on the stored and the new modes, written to no_echo_lower_next.csv
 
 Variables: growth = 2 + nu, y = r^2 u, center C = c^2 = 1 + y + g(y)/r^2 + ..., nu = r^2 x (1 - x).  Lower-solution formula: x = r_m/r_j.  Top formula: x = sqrt(1 - 2 (j - m)/r_j^2).
@@ -22,6 +22,7 @@ from flint import acb, arb, ctx
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ARGV = sys.argv[1:]
 MUT = next((v[9:] for v in ARGV if v.startswith("--mutate=")), ""); PROCS = int(next((v[8:] for v in ARGV if v.startswith("--procs=")), "1"))
+CUT = float(next((v[6:] for v in ARGV if v.startswith("--cut=")), "1"))
 WORDS = [v for v in ARGV if not v.startswith("--")]; CMD = WORDS[0] if WORDS else "compare"
 path = lambda n: os.path.join(HERE, n)
 
@@ -210,7 +211,7 @@ def modes():
 
 
 def pair_one(j):
-    K = max(230, 17 * j); ctx.prec = 700; M, _ = modes_module(); r = strength(j, K); rr = float(r); B = M.back_inf(r, K); t = time.time()
+    K = int(max(230, 17 * j) * CUT); ctx.prec = 700; M, _ = modes_module(); r = strength(j, K); rr = float(r); B = M.back_inf(r, K); t = time.time()
     f = lambda l: M.mode_inf(B, l, K).mid(); hi = rr * rr / 4 + 2.6; lo = 2.5
     real = scan(f, lo, hi, 0.02, 1e-10)
     wind, big = M.winding(lambda l: M.mode_inf(B, l, K), lo, hi, 1.0, step=0.2)
@@ -241,7 +242,13 @@ def pairs():
     for part in new:
         j, count, wind = part[0][0], len(part) - (1 if MUT == "drop" else 0), float(part[0][5])
         if not (abs(wind - round(wind)) < 0.05 and float(part[0][6]) < 1.6 and count == round(wind) == j - 1): bad.append(f"index {j}: {count} zeros, winding {wind}, expected {j - 1}")
-    if not MUT:
+    if CUT != 1:                                                                  # another length of the series: compare with the table, write nothing
+        table = rows("no_echo_lower_pairs.csv")
+        for part in new:
+            was = sorted((float(q["growth"]), float(q["im"])) for q in table if int(q["index"]) == part[0][0]); now = sorted((float(q[3]), float(q[4])) for q in part)
+            move = max((abs(complex(*a) - complex(*b)) for a, b in zip(was, now)), default=9.0); print(f"index {part[0][0]}: largest move from the table {move:.1e}")
+            if len(was) != len(now) or move > 1e-6: bad.append(f"index {part[0][0]} moves with the length of the series")
+    elif not MUT:
         name = "no_echo_lower_pairs.csv"; keep = [q for q in ([tuple(q.values()) for q in rows(name)] if os.path.exists(path(name)) else []) if int(q[0]) not in js]
         allrows = sorted(keep + [tuple(map(str, q)) for part in new for q in part], key=lambda q: (int(q[0]), float(q[3]), float(q[4])))
         with open(path(name), "w", newline="") as h: csv.writer(h, lineterminator="\n").writerows([("index", "K", "r", "growth", "im", "winding", "largest_step")] + allrows)
