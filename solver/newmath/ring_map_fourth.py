@@ -17,6 +17,10 @@
 `ends` takes the real pair at the D below the merger and the complex ring above it:  `real2`: ((x2 - x1)/2)^2 linear in D through the last two real D (the fit of
 ring_map.py above); `real3`: quadratic through the last three; `complex`: (Im x)^2 linear in D over the complex rows within 0.012 above `real2`.
 
+    ring_map_fourth.py rules ENDS4.csv [--out=FILE]                  rules for the D of the last pair's end of solutions 1 to 4 (k = 1..4), each tried on solution 3 from 1 and 2 and on solution 4
+                                                                    from 1 to 3 before it is fitted to all four; ENDS4.csv is the `ends` table of the stored states
+    ring_map_fourth.py rules --selftest [--mutate=power]             the same rules on a planted sequence D_inf - c / k with a known D_inf; --mutate=power plants c / k^2 and must exit 1
+
 DIR holds the stored .rts states under the names ring_map.py asks for: s3_3.75.rts ... for solution 3 (the states of the folder
 `I1335-hidring-macm3/states/rt` of choptuik-large-d-raw2), s4_D3.9.rts ... for solution 4.  The code that finds a pair and its
 merger is ring_map.py's, called here without a change.  Needs only numpy and scipy; no 80-bit longdouble."""
@@ -134,6 +138,66 @@ def cmd_selftest():
     print("ok" if ok else "FAIL"); sys.exit(0 if ok else 1)
 
 
+ENDS_123 = os.path.join(HERE, "ring_map_merger.csv")          # solutions 1 to 3, the `last` rows
+DEFAULT_BAR = 0.01          # a rule that misses a solution it was not fitted to by more than this is not used
+
+
+def three_ends():
+    with open(ENDS_123) as h:
+        v = {int(r["solution"]): float(r["D_meet"]) for r in csv.DictReader(h) if r["pair"] == "last"}
+    return [v[1], v[2], v[3]]
+
+
+def rule_forms():
+    """name -> (number of constants, fit(k, E) -> predictor E(k) or None, limit of the fit).  k/n is k / (D - 2) = a + b k; D_inf - c / k^p; the step from k to k + 1 is s / k^p"""
+    def lin(k, E):
+        g = np.polyfit(k, k / (np.array(E) - 2), 1); return (lambda kk: 2 + kk / np.polyval(g, kk)), (2 + 1 / g[0] if g[0] > 0 else np.inf)
+    def inv(p):
+        def f(k, E):
+            A = np.stack([np.ones(len(k)), -np.array(k, float) ** -p], 1); a, c = np.linalg.lstsq(A, np.array(E), rcond=None)[0]; return (lambda kk: a - c * np.array(kk, float) ** -p), a
+        return f
+    def steps(p):
+        def f(k, E):
+            j = np.arange(1, len(E)); w = j ** -float(p); sc = (w @ np.diff(E)) / (w @ w)
+            return (lambda kk: E[0] + sc * sum(i ** -float(p) for i in range(1, int(kk)))), (E[0] + sc * sum(i ** -float(p) for i in range(1, 200000)) if p > 1 else np.inf)
+        return f
+    return {"k/n linear in k": (2, lin), "D_inf - c/k": (2, inv(1)), "D_inf - c/sqrt(k)": (2, inv(0.5)), "D_inf - c/k^2": (2, inv(2)), "steps s/k": (1, steps(1)), "steps s/k^2": (1, steps(2))}
+
+
+def score(E, forms, bar=DEFAULT_BAR):
+    """each form fitted to E[:2] (predicting E[2]) and to E[:3] (predicting E[3] when there is a fourth); rows (name, miss on E3, miss on E4 from three, fit to all)"""
+    rows = []
+    for name, (_, f) in forms.items():
+        k = np.arange(1, len(E) + 1)
+        m3 = f(k[:2], E[:2])[0](3) - E[2]
+        m4 = f(k[:3], E[:3])[0](4) - E[3] if len(E) > 3 else np.nan
+        rows.append((name, m3, m4, f(k, E)[1] if len(E) > 3 else f(k[:3], E[:3])[1]))
+    return rows
+
+
+def cmd_rules():
+    if KW.get("selftest"):
+        mut = KW.get("mutate"); assert mut in (None, "power"), mut
+        Dinf, c = 4.1, 0.6; p = 2 if mut else 1
+        E = [Dinf - c / j ** p for j in (1, 2, 3, 4)]; forms = rule_forms(); name = "D_inf - c/k"
+        row = next(r for r in score(E, forms) if r[0] == name)
+        ok = abs(row[1]) < 1e-9 and abs(row[2]) < 1e-9 and abs(row[3] - Dinf) < 1e-9
+        print(f"planted {Dinf} - {c}/k^{p}: rule {name}: miss on k=3 {row[1]:+.1e}, on k=4 {row[2]:+.1e}, limit {row[3]:.6f}: {'ok' if ok else 'FAIL'}"); sys.exit(0 if ok else 1)
+    E3 = three_ends(); E4 = None
+    with open(ARGS[1]) as h:
+        for r in csv.DictReader(h):
+            if r["set"] == "stored":
+                E4 = float(r["real3"])
+    E = E3 + [E4]; forms = rule_forms(); out = []
+    print("ends", " ".join(f"{e:.5f}" for e in E), " steps", " ".join(f"{d:.5f}" for d in np.diff(E)), " step ratios", " ".join(f"{b / a:.3f}" for a, b in zip(np.diff(E), np.diff(E)[1:])))
+    for name, m3, m4, lim in score(E, forms):
+        out.append(dict(rule=name, constants=forms[name][0], miss_E3_from_1_2=f"{m3:+.5f}", miss_E4_from_1_3=f"{m4:+.5f}", limit_all_four=f"{lim:.4f}", kept="yes" if max(abs(m3), abs(m4)) < DEFAULT_BAR else "no"))
+        print(f"{name:22s} constants {forms[name][0]}  miss on E3 from 1,2 {m3:+.5f}  on E4 from 1-3 {m4:+.5f}  limit of the fit to all four {lim:.4f}  {out[-1]['kept']}")
+    if KW.get("out"):
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.DictWriter(h, list(out[0]), lineterminator="\n"); w.writeheader(); w.writerows(out)
+
+
 def cmd_known():
     """the last pair of solution 3, by the code and the start values of ring_map.py above, into OUT/known_s3.csv; D_meet must be 3.87042 within 1e-4"""
     mut = KW.get("mutate"); assert mut in (None, "window"), mut
@@ -151,4 +215,4 @@ def cmd_known():
 
 
 if __name__ == "__main__":
-    {"known": cmd_known, "follow": cmd_follow, "table": cmd_table, "ends": cmd_ends, "selftest": cmd_selftest}[ARGS[0]]()
+    {"known": cmd_known, "follow": cmd_follow, "table": cmd_table, "ends": cmd_ends, "selftest": cmd_selftest, "rules": cmd_rules}[ARGS[0]]()
