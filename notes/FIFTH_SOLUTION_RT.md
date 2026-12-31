@@ -19,8 +19,8 @@ the weak directions.
 
 At D 6.7947 and 6.4205, which are not rows of `points_log_s5.csv`, the stored Δ is the log grid's state's own.
 
-The noise levels must end at 10⁻²⁴ or finer. Stopped at 10⁻¹⁹, the equations do not determine Δ (error 10⁻⁶, the width of the
-prior), and agreement with the stored value would only show that the start was kept.
+The noise levels must end at 10⁻²⁴ or finer. Stopped at 10⁻¹⁹, the equations do not determine Δ (error 10⁻⁶, the width
+of the prior), and agreement with the stored value would only show that the start was kept.
 
 With the solver's default settings D 6.25, 6.4205 and 6.7947 did not solve: at noise 10⁻¹⁹ the steps stayed near
 10⁻⁷, above that stage's goal of 10⁻⁹. They solve with `--curve=1e-14 --tol=1e-4`, which lets steps of 10⁻⁷ pass that
