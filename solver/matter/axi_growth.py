@@ -11,7 +11,10 @@ RUNDIR is what axi_families.py left for one bisection (axi_bisect.py) of the pul
 
     python3 axi_bisect.py BIN FAMILY_nN_perP_nlL.csv LO HI --rounds 26 --points 1 -- --n N --nl L --m L+L/2+1
                           --eps EPS --rmax 64 --bh 0.99 --cfl 0.4 --per P --local 1   (24 rounds at P = 80)
-    python3 axi_families.py BIN FAMILY_nN_perP_nlL.csv RUNDIR RUNDIR/fits.csv RUNDIR/envelope.csv
+    python3 axi_families.py BIN FAMILY_nN_perP_nlL.csv RUNDIR RUNDIR/fits.csv RUNDIR/envelope.csv --min 3
+
+At D = 3.8 the prolate runs that disperse reach a compactness of 0.990, so those bisections take --bh 0.999 and 18
+rounds from a bracket 2e-5 wide.
 
 `collect` takes, every 0.25 in tau = -ln(u* - u), the largest size over x = r / (u* - u) <= 1 and over a quarter echo
 period to each side of psi_0, psi_2, psi_4, f_2 and f_4.  The first table holds those.  The second has one row per run:
