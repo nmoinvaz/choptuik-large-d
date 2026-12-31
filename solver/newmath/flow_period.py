@@ -309,8 +309,8 @@ def read_log(path):
     row = {"solution": int(name[1]), "D": name[2], "start": name[3], "start_period": re.search(r"start period (\S+)", first)[1], "period": end[1], "solution_file": os.path.basename(end[2])}
     row.update({k: g[k] for k in ("n0", "nn", "nf", "jn", "wn", "wf", "x1", "xs", "k")})
     row.update(pieces=re.search(r"pieces (\d+)", first)[1], rtol=re.search(r"rtol (\S+)", first)[1], cfl=(re.search(r"cfl (\S+)", first) or [0, "5"])[1])
-    its = re.findall(r"-> (\S+) step (\S+) of (\S+) dh", t)
-    row.update(residual=its[-1][0], last_step=its[-1][2], steps=len(its))
+    its = re.findall(r"(?:-> |same matrix: residual )(\S+) .*?next (\S+)", t)
+    row.update(residual=its[-1][0], last_step=its[-1][1], steps=len(its))
     return row
 
 

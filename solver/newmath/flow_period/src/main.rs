@@ -497,16 +497,36 @@ impl Sol {
                 np.0, np.1, dh.hi, (self.h * f(2.0)).to_sci(20), x2 * size, fr.iter().map(|v| v.len()).sum::<usize>(), t0.elapsed().as_secs_f64(),
                 if frozen { " frozen" } else { "" }
             );
+            // near the solution further corrections with the same matrix, as long as each is 20 times smaller than the last
+            let mut left = x2 * size;
+            while frozen && lam == 1.0 && left >= tol {
+                let (d, dh) = self.correct(&l, &r);
+                for j in 0..self.s() {
+                    self.u[j] = self.u[j].iter().zip(&d[j]).map(|(a, b)| *a + *b).collect();
+                }
+                self.h = self.h + dh;
+                e = self.ends(&mut fr, true, rtol).expect("evolve");
+                r = self.residual(&maps, &e);
+                let (d2, h2) = self.correct(&l, &r);
+                let now = nrm(&d2).max(h2.hi.abs());
+                println!("       same matrix: residual {:.2e} period {} next {now:.1e}", nrm(&r), (self.h * f(2.0)).to_sci(20));
+                let good = now < 0.05 * left;
+                (left, x2) = (now, now / size);
+                if !good {
+                    break;
+                }
+            }
             if let Some(p) = keep {
                 self.save(p);
             }
-            if x2 * size < tol && lam == 1.0 {
+            if left < tol && lam == 1.0 {
                 return true;
             }
             if x2 >= 1.0 {
                 return false;
             }
             if x2 * size < freeze {
+                // the grids and time steps stay from here on
                 frozen = true;
             } else if self.regrid(fine) {
                 maps = self.maps();
