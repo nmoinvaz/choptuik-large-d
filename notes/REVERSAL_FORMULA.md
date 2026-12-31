@@ -12,7 +12,7 @@ rests near $`g = \pm1`$ and now and then reverses.
 2. **On its ingoing null rays the reversal is in closed form** (exact consequence):
    $`dg/d\tau = (1-g^2)(s+g)`$, with area $`w = 2\,\mathrm{arcoth}\sqrt{D-1}`$. No number is fitted.
 3. **The echoing solutions come close to it** (*numerical evidence*). Solution 3 has w within 2.6×10⁻³ of the formula
-   from D 3.2 to 5.5, and solution 4 within 1.5×10⁻³ from D 3.35 to 5.5. They are not shown to tend to it: from D 3.4
+   from D 3.2 to 5.4, and solution 4 within 1.5×10⁻³ from D 3.35 to 5.5. They are not shown to tend to it: from D 3.4
    to 5 the extrapolation in the solution number misses by 1×10⁻⁴ to 6.4×10⁻⁴, more than its spread. A forecast that
    allowed 5×10⁻⁴ for solution 4 at D 3.4 missed (−6.2×10⁻⁴). The miss is no single function of the length of the wait.
 4. **Open:** why they come close, and what the center does. The center is not the uniform collapse.
