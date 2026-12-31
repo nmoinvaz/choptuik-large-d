@@ -41,6 +41,7 @@ TABLES = ("master", "plane", "tail", "carry", "cone", "count", "free", "push", "
 WINDOW = (0.27, 0.72)   # part of a rest on the light cone that is compared, from one reversal's center to the next
 RING = (0.35, 0.60)     # the ring near the core that is carried, in units of b
 CUT = 2.5               # least distance of a used point from a reversal line
+SHOWN = ((4, 3.5), (4, 5.0), (5, 6.5))   # solution and D of the curves in the picture
 NOISE = 0.05            # assumed error of the ring's data, relative to their rms: the square of the wave is left out
 
 argv, sys.argv = sys.argv, sys.argv[:1]
@@ -77,6 +78,19 @@ def save(table, rows):
         w = csv.DictWriter(f, FIELDS, lineterminator="\n")
         w.writeheader()
         w.writerows(sorted(old + [dict(zip(FIELDS, (table,) + r)) for r in rows], key=lambda r: TABLES.index(r["table"])))
+
+
+def save_curves(rows):
+    """the states drawn in the picture; rows of the others stay as they are"""
+    if MUT:
+        return
+    rows = [r for r in rows if (r[1], float(r[0])) in SHOWN]
+    old = list(csv.reader(open(CURVES)))[1:] if os.path.exists(CURVES) else []
+    done = {(r[0], str(r[1])) for r in rows}
+    with open(CURVES, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["D", "solution", "place", "leftover", "carried", "core_carried"])
+        w.writerows(sorted([r for r in old if (r[0], r[1]) not in done] + [[str(v) for v in r] for r in rows], key=lambda r: (int(r[1]), float(r[0]), float(r[2]))))
 
 
 # the master equation
@@ -328,12 +342,13 @@ class March:
 
 
 def solve_cone(M, z, R, u, K=16, prior=1.0, fine=True):
-    """the cone's modes from u at the points: least squares with the error NOISE rms(u), and |modes| about prior x rms(u). Returns them and the relative misfit"""
+    """the cone's modes from u at the points: least squares with the error NOISE rms(u), and |modes| about prior x rms(u). Returns them and the relative
+    misfit, or with fine=False the misfit's vector from a double-precision fit, for a search"""
     A, size = M.rows(z, R) @ M.modes(K), math.sqrt(np.mean(u**2))
     w, p = NOISE * size * math.sqrt(len(u) / (2 * K)), prior * size / math.sqrt(K)
     B, y = np.concatenate([A / w, np.eye(2 * K) / p]), np.concatenate([u / w, np.zeros(2 * K)])
     c = np.asarray(la.lstsq(B, y, cov=False).x) if fine else np.linalg.lstsq(B, y, rcond=None)[0]
-    return c, math.sqrt(np.mean((A @ c - u)**2)) / size
+    return (c, math.sqrt(np.mean((A @ c - u)**2)) / size) if fine else (A @ c - u) / size / math.sqrt(len(u))
 
 
 def compare(x, seen, given):
@@ -458,11 +473,7 @@ def carry(directory, table=None, name="carry"):
         curves += [(f"{S.D:g}", S.k, f"{x[i]:.4f}", f"{left[i]:.4e}", f"{got[i]:.4e}", f"{cored[i]:.4e}") for i in j[::max(1, len(j) // 60)]]
     if name == "carry":
         save("carry", rows)
-        if not MUT:
-            with open(CURVES, "w", newline="") as f:
-                w = csv.writer(f, lineterminator="\n")
-                w.writerow(["D", "solution", "place", "leftover", "carried", "core_carried"])
-                w.writerows(r for r in curves if (int(r[1]), float(r[0])) in ((4, 3.5), (4, 4.0), (4, 5.0), (3, 5.0)))
+    save_curves(curves)
     ok = verdict(good == total, f"carried to the cone the leftover near the core has correlation above 0.85 with the leftover there at {good} of {total} states of solutions 4 and 5 (bar: all)")
     ok &= verdict(float(np.median(planted)) < 0.1, f"planted waves come back within {np.median(planted):.2f} (median, bar 0.1), worst {max(planted):.2f}")
     return rows, ok
@@ -566,8 +577,9 @@ def free(directory):
             def residual(c):
                 P, _ = core_points(h, c)
                 if P[1].max() > math.exp(M.grid[-1][0]) or P.shape[1] < 40:
-                    return np.ones(8)
-                return np.append(0.07 * c, solve_cone(M, *P, prior=3.0, fine=False)[1])
+                    return np.ones(487)
+                e = solve_cone(M, *P, prior=3.0, fine=False)
+                return np.concatenate([0.07 * c, e, np.zeros(480 - len(e))])
             r = least_squares(residual, np.full(7, c0), max_nfev=15, diff_step=1e-3)
             P, mean = core_points(h, r.x)
             if P[1].max() < math.exp(M.grid[-1][0]) and P.shape[1] >= 40:
@@ -618,13 +630,12 @@ def push(directory, bg):
             close = np.min([abs((th - q + np.pi) % (2 * np.pi) - np.pi) for q in flips], 0) < 0.2 * np.pi
             for m in (1, 2, 3):
                 near, far = (abs((drive * w * np.exp(-1j * m * th)).mean()) for w in (close, ~close))
-                ratios.setdefault((k, m), []).append(F[m - 1]["F"] / part[m - 1])
+                ratios.setdefault(m, []).append(F[m - 1]["F"] / part[m - 1])
                 rows += [(f"{D:g}", k, m, nm, f"{q:.5g}") for nm, q in (("push", F[m - 1]["F"]), ("wave_part", part[m - 1]), ("push_reversal", near), ("push_rest", far))]
             print(f"solution {k} D {D:g}: push {' '.join('%.4f' % f['F'] for f in F)}; wave's parts with 1, 2, 3 turns {' '.join('%.1e' % p for p in part)}")
     save("push", rows)
-    spread = {key: max(v) / min(v) for key, v in ratios.items()}
-    print("push over the wave's part, largest over smallest along D: " + ", ".join(f"solution {k} m = {m}: {v:.1f}" for (k, m), v in spread.items()))
-    return 0 if verdict(max(spread.values()) > 2, "the push is not in proportion to the wave's part with as many turns") else 1
+    print("push over the wave's part: " + ", ".join(f"m = {m}: {min(v):.0f} to {max(v):.0f}" for m, v in ratios.items()))
+    return 0 if verdict(min(max(v) / min(v) for v in ratios.values()) > 5, "the push is not in proportion to the wave's part with as many turns: for each m the ratio changes more than fivefold over the states") else 1
 
 
 def blind(directory):
@@ -635,9 +646,70 @@ def blind(directory):
     return 0 if ok and ok2 else 1
 
 
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    from data_graphs import INK, INK_SOFT, SURFACE, Svg, axes, caption, footnote
+    from solution_colors import ramp
+    color, svg = ramp([1, 2, 3, 4, 5]), Svg(1000)
+    seen, sent, orange = INK, color[4], "#d9480f"
+    top = caption(svg, 16, 26, "The small wave left between two reversals of the field comes from the core: carried outward by one linear equation it gives the wave on the light cone, with nothing fitted",
+                  "Top: 1 - |g| on the light cone less the exact tails of both reversals, against the place between them. Bottom left: where solution 4's wave is zero. Bottom right: how often the wave turns from the light cone to the core.")
+    items = ((16, "dot", seen, "solved, what is left on the light cone"), (300, "line", sent, "the wave near the core, carried outward"), (600, "dash", orange, "the same from the core's self-similar field alone"))
+    for x, kind, c, label in items:
+        if kind == "dot":
+            svg.add(f'<circle cx="{x + 12}" cy="{top}" r="4.5" fill="{c}"/>')
+        else:
+            svg.add(f'<line x1="{x}" y1="{top}" x2="{x + 26}" y2="{top}" stroke="{c}" stroke-width="3"' + (' stroke-dasharray="6 4"' if kind == "dash" else "") + "/>")
+        svg.text(x + 34, top + 4, label, size=13, fill=INK)
+    t, H = top + 48, 230
+    rows = list(csv.DictReader(open(CURVES)))
+    for i, (k, D) in enumerate(SHOWN):
+        left, W = 70 + 318 * i, 246
+        q = [[float(r[c]) for c in ("place", "leftover", "carried", "core_carried")] for r in rows if int(r["solution"]) == k and float(r["D"]) == D and WINDOW[0] - 0.02 <= float(r["place"]) <= WINDOW[1]]
+        big = 1.25e4 * max(abs(r[1]) for r in q)
+        X, Y = axes(svg, left, t, W, H, (0.2, 0.8), (-big, big), "place between two reversals", "wave, in 1/10000", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        svg.text(left, t - 10, f"solution {k}, D = {D:g}", size=14, fill=INK, weight=700)
+        svg.line(left, Y(0), left + W, Y(0), INK_SOFT, 1.2)
+        for j, c, dash in ((3, orange, ' stroke-dasharray="6 4"'), (2, sent, "")):
+            pts = "".join(("L" if a else "M") + f"{X(r[0]):.1f} {Y(max(-big, min(big, 1e4 * r[j]))):.1f}" for a, r in enumerate(q))
+            svg.add(f'<path d="{pts}" fill="none" stroke="{c}" stroke-width="3"{dash}/>')
+        for r in q[::3]:
+            svg.add(f'<circle cx="{X(r[0]):.1f}" cy="{Y(1e4 * r[1]):.1f}" r="4" fill="{seen}" stroke="{SURFACE}"><title>place {r[0]:.2f}: {r[1]:.2e}</title></circle>')
+    t2 = t + H + 96
+    X, Y = axes(svg, 70, t2, 390, 300, (0.1, 0.8), (3.1, 5.6), "place between two reversals", "dimension D", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    zeros = [r for r in rows_of("cone") if r["solution"] == "4"]
+    svg.text(70, t2 - 30, "Zeros of the wave on the light cone, solution 4", size=14, fill=INK, weight=700)
+    svg.add(f'<circle cx="80" cy="{t2 - 14}" r="4.5" fill="{seen}"/><circle cx="160" cy="{t2 - 14}" r="5" fill="none" stroke="{orange}" stroke-width="2.4"/><line x1="314" y1="{t2 - 14}" x2="338" y2="{t2 - 14}" stroke="{INK_SOFT}" stroke-width="3"/>')
+    svg.text(90, t2 - 10, "solved", size=13, fill=INK)
+    svg.text(171, t2 - 10, "from the core's field", size=13, fill=INK)
+    svg.text(344, t2 - 10, "light from its reversal", size=13, fill=INK)
+    front = sorted((float(r["D"]), float(r["value"])) for r in zeros if r["name"] == "front")
+    svg.add('<path d="' + "".join(("L" if i else "M") + f"{X(x):.1f} {Y(D):.1f}" for i, (D, x) in enumerate(front)) + f'" fill="none" stroke="{INK_SOFT}" stroke-width="3"/>')
+    for r in zeros:
+        if r["at"] in ("zero_seen", "zero_core"):
+            x, y = X(float(r["value"])), Y(float(r["D"]))
+            svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" ' + (f'r="4" fill="{seen}"' if r["at"] == "zero_seen" else f'r="5.4" fill="none" stroke="{orange}" stroke-width="2.4"') + f'><title>D {r["D"]}, place {float(r["value"]):.2f}</title></circle>')
+    X, Y = axes(svg, 560, t2, 390, 300, (3, 6.6), (-0.3, 0.5), "dimension D", "turns less the solution's number", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    svg.text(560, t2 - 30, "Turns of the wave from the light cone to its first zero outside the core", size=14, fill=INK, weight=700)
+    svg.line(560, Y(0), 950, Y(0), INK_SOFT, 1.6)
+    for i, k in enumerate((3, 4, 5)):
+        svg.add(f'<circle cx="{570 + 110 * i}" cy="{t2 - 14}" r="5" fill="{color[k]}"/>')
+        svg.text(581 + 110 * i, t2 - 10, f"solution {k}", size=13, fill=INK)
+    for r in rows_of("count") + rows_of("blind"):
+        if r["at"] == "zero_1" and r["name"] == "turns_minus_k":
+            k = int(r["solution"])
+            svg.add(f'<circle cx="{X(float(r["D"])):.1f}" cy="{Y(float(r["value"])):.1f}" r="5" fill="{color[k]}" stroke="{SURFACE}"><title>solution {k}, D {r["D"]}: {k} turns {float(r["value"]):+.3f}</title></circle>')
+    end = footnote(svg, ["solver/newmath/rest_wave.csv, rest_wave_curves.csv, #1326"], None, ["numerical evidence; the wave says where the core is, not how long the period is"], t2 + 300 + 58, "https://github.com/nmoinvaz/choptuik-large-d")
+    text = svg.finish(end)
+    if "check" in KW:
+        return 0 if verdict(open(SVG).read() == text, "rest_wave.svg matches the CSVs") else 1
+    open(SVG, "w").write(text)
+    return 0
+
+
 if __name__ == "__main__":
     assert MUT in (None, "start", "well", "sign", "origin", "mass", "rate", "reverse", "period"), MUT
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cmd = {"master": master, "march": march, "plane": plane, "tail": lambda d: 0 if tail(d)[1] else 1, "carry": lambda d: 0 if carry(d)[1] else 1, "cone": cone, "count": count, "free": free,
-           "push": push, "blind": blind}
+           "push": push, "blind": blind, "plot": plot}
     sys.exit(cmd[args[0]](*args[1:]))
