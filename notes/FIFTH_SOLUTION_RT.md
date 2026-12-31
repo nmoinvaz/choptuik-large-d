@@ -53,13 +53,34 @@ solve then returns its start's Δ, whatever it is. A second number of points che
 | 64 (D 7, 6.7947, 6.6) | 10⁻¹⁹ | 1.3×10⁻⁶ to 1.4×10⁻⁶ |
 | 128 (D 6.25) | 10⁻²² | 9.9×10⁻⁷ |
 
-Every run that counts here ends at 10⁻²⁶.
+Runs that count end at 10⁻²⁴ or 10⁻²⁶. At D 7.5 the error by the rows is 1.4×10⁻¹⁰ at both, and the step at 10⁻²⁶
+on the factors in hand diverges.
 
-## 4. 96 points are too few at D 6
+## 4. A state solved from a poor start spoils the next prediction
 
-At D 6 on 96 points the solve used all its Jacobians and was refused. The top quarter of its harmonics was 1.4×10⁻⁶,
-above the walk's limit of 10⁻⁶. The walk goes on at 128 points from D 6, with end nodes at 0.029 and 0.942 to keep the
-end series short enough for f64 factors.
+A walk predicts each start from solved points. The prior keeps the weak directions of a solved state near its own
+start, so a state keeps there what was wrong with its start, and predictions through such states get worse.
+
+At D 6.125 a walk through solved states gave Δ = 10.132992 with an error by the rows of 1.2×10⁻⁶, which the bar
+refuses. At D 6 the top quarter of the harmonics came to 1.4×10⁻⁶. Neither was a shortage of harmonics: from a
+prediction by the states converted from the log grid, D 6.125 solves on 96 points with a top quarter of 1.3×10⁻⁸ and
+Δ = 10.132946404568, 4.6×10⁻⁵ away.
+
+Points from a predicted start are solved in two runs, both with J factored in double-double:
+
+| run | noise levels | `--curve` | why |
+|---|---|---|---|
+| 1 | 10⁻¹², 10⁻¹⁵, 10⁻¹⁷, 10⁻¹⁹ | 10⁻⁸ | a new J before a finer stage; the step on the old one can diverge |
+| 2 | 10⁻¹⁹, 10⁻²², 10⁻²⁴ | 10⁻¹⁴ | the goal of the steps stays at 10⁻⁶, which they reach |
+
+| D | Δ, 96 points | error by the equations' rows | constraint |
+|---|---|---|---|
+| 7.5 | 7.508786834095 | 4×10⁻¹⁰ | 5×10⁻¹⁰ |
+| 6.7 | 8.829995730552 | 5×10⁻⁹ | 2×10⁻¹⁰ |
+| 6.35 | 9.580229716886 | 9×10⁻⁹ | 6×10⁻¹⁰ |
+| 6.125 | 10.132946404568 | 2×10⁻⁸ | 1×10⁻⁹ |
+
+D 7.5 starts from its log grid's state (stored Δ 7.508786832074), in run 2's settings.
 
 ## 5. Second settings at 96 points
 
