@@ -1,20 +1,24 @@
 """Grid convergence of one strongly distorted run below D = 4 (#1335).
 
-    python3 axi_converge.py BIN solver/matter/data/axi_converge.csv [--check] [--mutate=coarse|cut]
+    python3 axi_converge.py BIN solver/matter/data/axi_converge.csv [--check] [--stored] [--mutate=coarse|cut]
 
 One run of the pulse with eps = 0.75 at D = 3.8 and p = 0.2894, close above the threshold, repeated with the nodes per
 e-folding, the outer radius and the number of angular degrees changed one at a time from the base (60 nodes, radius 32,
 degrees to 8, compactness 0.99 taken as a black hole).  Then three runs at radius 64 on the compactness that means
 collapse: just above the amplitude where the largest compactness crosses 0.99, with the bound at 0.99 and at 0.999,
 and 2e-5 further up with the bound at 0.99999.  The table gets the verdict, u, the mass at which the black hole is found
-and the largest compactness.  It exits 1 with a FAIL line unless 80 nodes agree with the base to 0.01 in u and 3 % in
+and the largest compactness.  At the end of the run it also gets the radius
+where the angle average of the compactness is largest, and the largest compactness over angle with its y = -cos theta
+and radius.  It exits 1 with a FAIL line unless 80 nodes agree with the base to 0.01 in u and 3 % in
 the mass, radius 48 and degrees to 10 and 12 agree with it to 0.001 in u and 2 % in the mass, the run under the 0.999
 bound disperses after a compactness above 0.99 and the run further up collapses past 0.99999.  --mutate=coarse takes the
 40-node run in place of the 80-node one and --mutate=cut the 0.99 run in place of the 0.999 one; both must fail.
---check compares with the stored table and does not write.
+--check compares with the stored table and does not write.  --stored judges the stored table without running anything.
 """
 import csv
+import os
 import sys
+import tempfile
 
 from axi_bisect import run
 
@@ -25,7 +29,7 @@ CASES = [("base", {}), ("per40", {"per": 40}), ("per80", {"per": 80}), ("rmax16"
          ("rmax48", {"rmax": 48}), ("nl11", {"nl": 11}), ("nl13", {"nl": 13}),
          ("near_99", {"p": NEAR, "rmax": 64}), ("near_999", {"p": NEAR, "rmax": 64, "bh": 0.999}),
          ("further", {"p": NEAR + 2e-5, "rmax": 64, "bh": 0.99999})]
-HEAD = ["case", "per", "rmax", "nl", "p", "bh", "verdict", "u", "mass", "comp"]
+HEAD = ["case", "per", "rmax", "nl", "p", "bh", "verdict", "u", "mass", "comp", "r_mean", "top", "y_top", "r_top"]
 
 
 def main():
@@ -36,13 +40,22 @@ def main():
         sys.exit(__doc__)
     binary, path = argv
     rows = {}
-    for name, change in CASES:
+    if "--stored" in sys.argv:
+        with open(path, encoding="utf-8", newline="") as fh:
+            rows = {r[0]: r for r in list(csv.reader(fh))[1:]}
+    for name, change in [] if "--stored" in sys.argv else CASES:
         o = {**BASE, **change}
         opts = ["--n", "1.8", "--eps", "0.75", "--bh", str(o["bh"]), "--cfl", "0.4", "--local", "1", "--per",
                 str(o["per"]), "--rmax", str(o["rmax"]), "--nl", str(o["nl"]), "--m", str(o["nl"] + o["nl"] // 2 + 1)]
-        r = run(binary, o["p"], opts)
+        with tempfile.TemporaryDirectory() as tmp:
+            history = os.path.join(tmp, "history.csv")
+            r = run(binary, o["p"], [*opts, "--every", "1", "--history", history])
+            with open(history, encoding="utf-8", newline="") as fh:
+                for last in csv.DictReader(fh):
+                    pass
         rows[name] = [name, o["per"], o["rmax"], o["nl"], repr(o["p"]), o["bh"], r["verdict"], f"{float(r['u']):.6f}",
-                      f"{float(r['mass']):.5e}", f"{float(r['comp']):.6f}"]
+                      f"{float(r['mass']):.5e}", f"{float(r['comp']):.6f}", f"{float(last['r_comp']):.4e}",
+                      f"{float(last['comp_y']):.3f}", f"{float(last['y_compy']):+.3f}", f"{float(last['r_compy']):.4e}"]
         print(*rows[name], flush=True)
 
     failed = []
@@ -71,7 +84,7 @@ def main():
             for s, r in zip(stored, rows.values()))
         failed += [] if same else ["stored table"]
         print(f"{'ok  ' if same else 'FAIL'} stored table")
-    elif not mutate and not failed:
+    elif not mutate and not failed and "--stored" not in sys.argv:
         with open(path, "w", encoding="utf-8", newline="") as fh:
             w = csv.writer(fh, lineterminator="\n")
             w.writerow(HEAD)
