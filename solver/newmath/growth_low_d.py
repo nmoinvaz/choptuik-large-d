@@ -444,9 +444,9 @@ def factors(f, H, h, grid):
     return Zs, miss, end
 
 
-def closing(f, H, h, Zs, end, eps=1e-3, ridge=1e-15):
+def closing(f, H, h, Zs, end, hold=False, eps=1e-3, ridge=1e-15):
     """the least-squares step for H on all pieces and h as a function of the misses, with a small weight on rough functions. It
-    joins the pieces and leaves h where it was: the joints hardly depend on h."""
+    joins the pieces and leaves h close to where it was: the joints hardly depend on h. hold keeps h exactly."""
     from scipy.linalg import cho_factor, cho_solve
     at = np.cumsum([0] + [g.M for g in f])
     T, S = at[-1], len(f)
@@ -456,7 +456,7 @@ def closing(f, H, h, Zs, end, eps=1e-3, ridge=1e-15):
         J, K = slice(at[j], at[j + 1]), slice(at[k], at[k + 1])
         A[K, J] += Zs[j]
         A[K, K] -= np.eye(f[k].M)
-        A[K, T] = end[j] / S
+        A[K, T] = 0 if hold else end[j] / S
     A[T, :at[1]] = f[0].rhs(H[0]) * np.gradient(np.log(f[0].X + 0.02))
     C = A.T @ A
     for j in range(S):
@@ -546,8 +546,11 @@ def solve(path, grid, shift=0.0, seed=0):
     h, rtol = o.h + shift, grid[4]
     Zs, miss, end = factors(f, H, h, grid)
     joint = max(np.abs(v).max() for v in miss)
-    step = closing(f, H, h, Zs, end)
+    step = closing(f, H, h, Zs, end, hold=shift != 0)
     H, h = step(H, h, miss)
+    for _ in range(3 if shift else 0):  # a moved h needs more than one step
+        Zs, miss, end = factors(f, H, h, grid)
+        H, h = closing(f, H, h, Zs, end, hold=True)(H, h, miss)
     if KW.get("real") == "long":
         X1 = [float(g.X1) for g in f]
         f = [flow(o.n, v, grid[1], grid[2], LONG) for v in X1]
