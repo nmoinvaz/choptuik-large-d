@@ -2,7 +2,8 @@
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The tables and most numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
 What it does not see: a coefficient in a formula, words, an exchange of two macros. The formulas of App. A are computed again below.
-Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), cite (an unused reference)"""
+Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), map (one zero of the phase map left out), cite (an unused reference)"""
+import cmath
 import csv
 import math
 import re
@@ -81,7 +82,6 @@ import limit_next as LN  # noqa: E402
 turn = [(LN.LEFT[k + 1] - LN.LEFT[k]).imag / (2 * math.pi) for k in range(1, 50)]; has(f"turns from solution to solution {min(turn):.3f} to {max(turn):.3f}", "by about one turn from each", ok=0.955 <= min(turn) and max(turn) < 1.005); o = note("OTHER_ZEROS.md"); has("search off the list", "$14\\%$ of its area", ok="None is confirmed" in o and "The rest, 14.3%, is not resolved" in o)
 P_ = {}
 for r in rows("solver/inner_conv/data/large_d_period_test.csv"): P_.setdefault(int(r["solution"]), []).append(float(r["D"]))
-off_ = {(k, d): n for k in range(1, 8) for d in (4, 5, 6, 7, 8, 10, 12) for n in [min(P_[k], key=lambda t: abs(t - d))] if 1e-9 < abs(n - d) <= 0.13}
 F_ = {r["id"]: " ".join(r["finding"].split()) for r in rows("findings.csv")}
 has("the periods of the abstract", "with echoing periods from 3.45 to 15.01", ok=[f"{float(next(r['Delta'] for r in csv.DictReader(open(ROOT / 'hp/data/solutions_all_D.csv')) if (r['solution'], r['D'], r['best']) == (k, '4', '1'))):.2f}" for k in "14"] == ["3.45", "15.01"])
 has("growing modes at D = 4", "Near $D=4$ solutions 2, 3 and 4 have three, five and seven growing modes", "It gives $2k-1$ modes for solutions 2 to 4, all with real rates", ok="Solution 2 has three growing spherical modes at D = 4.13125" in F_["F1158"] and "at least seven growing spherical modes at D = 4" in F_["F1331"] and "Solution 3 at D = 4 has at least five growing spherical modes" in F_["F1176"])
@@ -90,7 +90,7 @@ has("literature", "A search of 782 works", ok=F_["F1114"].startswith("Of 782 wor
 low = [q for q in csv.DictReader((ROOT / "hp/data/solutions_all_D.csv").open(encoding="utf-8")) if q["solution"] in ("1", "2", "3", "4") and q["grade"] == "solved" and q["method"] != "fit"]
 has("the light-ray coordinates at low D", "All results for solutions 2 and 3 below $D=4$ and the lowest points of solutions 1 to 4",
     ok=all(q["method"] == "RT" for q in low if q["solution"] in "23" and float(q["D"]) < 4) and all(min((q for q in low if q["solution"] == k), key=lambda q: float(q["D"]))["method"] == ("RT" if mut != "low" else "series") for k in "1234"))
-has("averaged echo", "have modes that lie within $0.15$ of the dots", "the steps between neighboring dots come out within $14\\%$", ok="to 0.07 to 0.15" in F_["F1265"] and "to 0.4% at solution 20 and 2.6 to 3.3%" in F_["F1266"] and "5 to 14% too large" in F_["F1266"]); has("known rates", "to $2\\times10^{-3}$, since smaller")
+has("averaged echo", "have modes that lie within $0.15$ of the computed rates", "the steps between neighboring rates come out within $14\\%$", ok="to 0.07 to 0.15" in F_["F1265"] and "to 0.4% at solution 20 and 2.6 to 3.3%" in F_["F1266"] and "5 to 14% too large" in F_["F1266"]); has("known rates", "to $2\\times10^{-3}$, since smaller")
 m_ = {int(r["solution"]): float(r["meeting_D"]) + (0.01 if mut == "meet" else 0) for r in rows("solver/inner_conv/data/large_d_rates_meet.csv")}; k_ = [k / (d - 2) for k, d in m_.items()]
 has("meetings", "the merging happens at nearly the same value of $k/(D-2)$", ok=round(min(k_), 3) == 0.116 and max(k_) <= 0.138)
 d_ = rows("solver/inner_conv/data/large_d_rates_direct.csv"); has("solves next to the meetings", "Numerical solutions close to the first two values confirm them", ok={r["solution"] for r in d_} == {"2", "3"} and all(abs(float(r["miss"])) < 1e-6 and (float(r["sq"]) > 0) == (float(r["D"]) > m_[int(r["solution"])]) for r in d_))
@@ -101,7 +101,17 @@ has("no climbing solutions", "None branches off solutions 1 to 10", ok="solution
 l = note("LADDER_LAW.md"); has("counts of the list", "none is missing between 1 and 9", "some higher ones, up to number", ok="none is missing between 1 and 9" in l)
 T = sorted(int(r["solution"]) for r in rows("solver/inner_conv/data/ladder_law_solutions.csv")); say(T == list(range(1, 51)) + list(range(55, 101, 5)), "1 to 50 and every fifth to 100 are in the table"); H = rows("solver/inner_conv/data/ladder_inf_high.csv"); say(all(abs(float(r["number"]) - int(r["solution"])) < 0.01 for r in H), "the phase numbers of 110 and 125")
 has("the second program", "solutions 1 to 11 again")
-has("why the higher solutions differ", "drawn at $D=4.13$", "comes close to $\\pm1/\\sqrt2$", ok="metric function n/(n-1), scalar field linear in time" in F_["F1199"]); has("where the table takes a neighbor", "$k=3$ at $7.9$ in the row $D=8$ and $k=7$ at $10.1$ in the row $D=10$", ok=off_ == {(3, 8): 7.9, (7, 10): 10.1})
+has("why the higher solutions differ", "drawn at $D=4.13$", "comes close to $\\pm1/\\sqrt2$", ok="metric function n/(n-1), scalar field linear in time" in F_["F1199"])
+c_ = {}
+for r in rows("solver/inner_conv/data/center_coefs.csv"): c_[r["case"], int(r["power"])] = max(c_.get((r["case"], int(r["power"])), 0), float(r["size"]))
+grow = {q: next(j for j in range(0, 41, 2) if c_[q, j] > 10 * c_["solved", j]) for q in ("1e-6", "1e-3")}
+has("terms of the series", "the power series at $u=0.05$", "a period longer by one part in $10^6$ and in $10^3$", "The smaller the error, the later the terms start to grow", ok=grow["1e-3"] < grow["1e-6"] and c_["solved", 40] < c_["solved", 20] < c_["solved", 10] and "0.05" in (ROOT / "solver/inner_conv/coef_table.py").read_text(encoding="utf-8"))
+g_ = {(float(r["ln_size"]), float(r["number"])): complex(float(r["g_re"]), float(r["g_im"])) for r in rows("solver/inner_conv/data/miss_map.csv")}; y_, x_ = (sorted({k[i] for k in g_}) for i in (0, 1)); zero = []
+for a, b in zip(y_, y_[1:]):
+    for u, v in zip(x_, x_[1:]):
+        ring = [g_[a, u], g_[a, v], g_[b, v], g_[b, u]]; turn = sum(cmath.phase(q / w) for w, q in zip(ring, ring[1:] + ring[:1])) / 2 / math.pi
+        if round(turn): zero.append((u + v) / 2)
+has("the map of the phase", "Each color is a range of $60^\\circ$. Where all six meet, the coefficient is zero: solutions 1 to 5", ok=len(zero) == (4 if mut == "map" else 5) and all(abs(z - k) < 0.05 for k, z in enumerate(sorted(zero), 1)))
 has("the count at finite D", "three periodic functions at the center and on the cone", ok="three free periodic functions and one number" in F_["F1303"]); has("false roots", "a residual at the level of rounding", ok="two roots at the floor were false" in F_["F1024"])
 has("the second program's start", "from $A$ and $\\omega$ rounded to four or five decimals for 2 to 11", ok="four decimals (five for 8 to 11). The omega of solution 1 is not" in note("SECOND_PROGRAM.md")); has("the law's limit is open", "vanish as $k\\to\\infty$ is open", ok="is not decided by solutions up to 50" in F_["F1232"])
 has("forecast of modes", "solutions 9 to 11", "All pairs of solution 12 were found, and all but one of solution 15", "the pairs of solutions 12 and 15", "all but one of solution 15, which has two separate rates in its place", ok="gives the 11 pairs of solution 12" in F_["F1245"] and "the 14 of solution 15" in F_["F1245"] and "in place of one pair" in F_["F1246"]); has("cause of the meeting", "Without it the pair stays complex", ok="stay apart at D 18 to 28.5 when the outward-summed response of the metric is left out" in F_["F1286"])

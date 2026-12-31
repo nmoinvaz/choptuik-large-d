@@ -46,7 +46,6 @@ whole = {(k, d): r["Delta"] for k in fin for d, r in fin[k]}; cell = lambda k, d
 mac("tabwhole", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, float(d)) for k in range(1, 7)) + " \\\\" for d in (4, 5, 6, 7, 10, 12)) + "\n$\\infty$ & " + " & ".join(f"${cut(inf[k][0], 6)}$" for k in range(1, 7)) + " \\\\")
 five = [float(whole[k, 5.0]) for k in (2, 3, 4)]; mac("StepsFive", f"{five[1] - five[0]:.3f}$ and ${five[2] - five[1]:.3f}"); four = [float(whole[k, 4.0]) for k in (1, 2, 3)]; mac("LineFour", f"{100 * (1 - four[0] / (2 * four[1] - four[2])):.0f}")
 four = [float(whole[k, 4.0]) for k in (1, 2, 3, 4)]; step = [b - a for a, b in zip(four, four[1:])]; assert abs(step[2] / step[1] - 1) < 0.02; mac("StepsFour", f"{step[1]:.3f}$ and ${step[2]:.3f}"); mac("FourPeriods", ", ".join(f"${v:.4f}$" for v in four[:3]) + f" and ${four[3]:.4f}$")
-mac("tabhigh", "%\n" + "\n".join(f"{k} & ${cut(inf[k][0], min(7, inf[k][3]))}$ & ${inf[k][2]:.3f}$ \\\\" for k in (12, 15, 20, 30, 40, 50, 75, 100, 110, 125) if k in inf))
 peak = {}
 for k in (1, 2, 3):  # the polynomial through the five solved points nearest to the highest one
     h = max(fin[k], key=lambda t: float(t[1]["Delta"]))[0]; near = [(d, float(r["Delta"])) for d, r in sorted(fin[k], key=lambda t: abs(t[0] - h))[:5]]; f = lambda x: sum(v * math.prod((x - b) / (a - b) for j, (b, _) in enumerate(near) if j != i) for i, (a, v) in enumerate(near)); x = max((h + 1e-5 * i for i in range(-3000, 3001)), key=f); peak[k] = (f(x), x)
@@ -91,9 +90,7 @@ for r in rows("solver/inner_conv/data/large_d_period_test.csv"):
     if (r["solution"], float(r["D"])) not in fitted: T.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["off"]), r["within"]))
 last = max(T); mac("Nderived", WORDS[last]); mac("Ntested", sum(map(len, T.values()))); mac("Nopen", WORDS[sum(w == "no" for v in T.values() for _, _, w in v)])
 near = lambda k, d: min(T[k], key=lambda t: abs(t[0] - d))
-def cell(k, d):
-    q = near(k, d); return "$" + sci(q[1]).replace("\\times", "{\\times}") + "$" if abs(q[0] - d) <= 0.13 and q[1] else "--"
-mac("tabderived", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, d) for k in range(1, 8)) + r" \\" for d in (4, 5, 6, 7, 8, 10, 12))); mac("OffFour", sci(near(1, 4)[1])); mac("OffTen", sci(near(1, 10)[1])); mac("NtestedOne", len(T[1]))
+mac("OffFour", sci(near(1, 4)[1])); mac("OffTen", sci(near(1, 10)[1])); mac("NtestedOne", len(T[1]))
 for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4)): d = min(t[0] for t in T[k]); mac("DerivedLow" + name, short(d) if k != 2 else f"{d:.2f}")
 ten = [float(next(r["Delta"] for d, r in fin[k] if d == 10)) for k in range(2, 8) if any(d == 10 for d, _ in fin[k])]; st = [b - a for a, b in zip(ten, ten[1:])]; assert len(st) >= 4; mac("StepsTen", f"{min(st):.2f}$ to ${max(st):.2f}")
 G = {k: max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] == str(k)) for k in range(1, 5)}
@@ -122,7 +119,7 @@ for name, s, d in (("TwoFour", "2", "4.13"), ("TwoEight", "2", "8")):
 v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "3" and float(r["D"]) == 4}); assert len(v) == 5
 v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "4" and float(r["D"]) == 4}); assert len(v) == 7
 low_ = lambda s, d: sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and abs(float(r["D"]) - d) < 1e-6})
-mac("tabrates", "%\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("2", 8), ("2", 4.13125), ("3", 4), ("4", 4))))
+mac("tabrates", "%\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4))))
 
 # light rings
 P = {}
