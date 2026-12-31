@@ -930,9 +930,10 @@ def cmd_pole():
                     continue
                 z = q[0]
                 r = np.exp(bg.lnr(t, z) - bg.lnT(tf))
+                away = (n + 1) * abs(np.exp(bg.lnT(t) - bg.lnT(tf)) - np.exp(d))      # (D - 1) |T - T*| / T(reversal)
                 new.append(dict(solution=k, D=bg.D, share=f, t_star_re=float((ts - tf).real), t_star_im=float(ts.imag), lnT_star_re=float(d.real), lnT_star_im=float(d.imag),
                                 residue=float(abs(res)), xi_re=float(z.real), xi_im=float(z.imag), ratio_re=float((z / line).real), ratio_im=float((z / line).imag),
-                                r_over_T=float(abs(r)), fits=f"{q[1]:.0e}"))
+                                r_over_T=float(abs(r)), derived_r_over_T=float(away), fits=f"{q[1]:.0e}"))
                 last[k, bg.D] = f, abs(z), z / line, abs(r)
             f, z, c, r = last.get((k, bg.D), (0, 9, 0, 9))
             want = math.sqrt(n + 1) / n
