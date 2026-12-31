@@ -17,7 +17,8 @@ condition: g = 0 continues the l > 1 system, g = 1 holds the shift of the center
     python3 why_two.py ends --in=DIR --d5=DIR [--procs=4]    # why_two_ends.csv: the l = 1 limit in the gauge g
     python3 why_two.py accuracy --in=DIR --d5=DIR            # why_two_accuracy.csv: more harmonics, residuals
     python3 why_two.py split --in=DIR [--mutate=split]       # why_two_split.csv: d lambda / dD at D 3.97 by part
-    python3 why_two.py couple --in=DIR --mid=DIR             # why_two_coupling.csv, why_two_coupling_terms.csv
+    python3 why_two.py couple --in=DIR --mid=DIR             # why_two_coupling.csv, why_two_coupling_rates.csv,
+                                                              # why_two_coupling_terms.csv, why_two_coupling_removed.csv
     python3 why_two.py predict --in=DIR [--mutate=lift]      # why_two_predict.csv, why_two_predict_zero.csv: D_l from
                                                               # the lift of l = 2 scaled as 1 / l (l + D - 3); 1: missed
     python3 why_two.py check --in=DIR --d5=DIR [--mutate=coupling|cone|start|split]   # controls; 1 with a mutation
@@ -540,17 +541,19 @@ def shift_job(job):
 
 
 def shift_error_job(job):
-    """the shift's rate at g = 1, which is 1, with J harmonics"""
-    D, J, dirs = job
+    """the shift's rate with J harmonics, which is 1 at g = 1"""
+    D, J, g, dirs = job
     bg = Bg(state_path(D, dirs))
-    v, ok, _, _, ratio = solve(bg, 1, 1.002 + 0.001j, J=J, gauge=1.0, tol=1e-9)
-    say(f"D {D} J {J}: the shift's rate {v.real:.7f} {v.imag:+.7f}i, converged {ok}")
-    return [D, J, f"{v.real:.8f}", f"{v.imag:.8f}", f"{abs(v - 1):.1e}", f"{ratio:.1e}", bg.M]
+    v, ok, _, _, ratio = solve(bg, 1, 1.002 + 0.001j, J=J, gauge=g, tol=1e-9)
+    say(f"D {D} J {J} g {g}: the shift's rate {v.real:.7f} {v.imag:+.7f}i, converged {ok}")
+    return [D, J, g, f"{v.real:.8f}", f"{v.imag:.8f}", f"{abs(v - 1):.1e}", f"{ratio:.1e}", bg.M]
 
 
 def shift_error(dirs, procs):
-    out = pool(procs, shift_error_job, [(D, J, dirs) for D in (5.0, 4.0, 3.96, 3.85) for J in (12, 16, 24)])
-    write("why_two_shift_error.csv", "D,J,re,im,off_one,root_ratio,M", out)
+    jobs = [(D, J, 1.0, dirs) for D in (5.0, 4.0, 3.96, 3.85) for J in (12, 16, 24)]
+    # g = 2 is H0 = H2 + n K, which does not hold the shift
+    out = pool(procs, shift_error_job, jobs + [(5.0, 16, 2.0, dirs)])
+    write("why_two_shift_error.csv", "D,J,g,re,im,off_one,root_ratio,M", out)
 
 
 def shift(dirs, procs):

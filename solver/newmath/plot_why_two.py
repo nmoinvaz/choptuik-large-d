@@ -14,7 +14,7 @@ import data_graphs as G  # noqa: E402
 DS = (3.85, 3.96, 4.0, 5.0)
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 AXIS_BAR = 2e-3                                       # |Im lambda| this near omega is on the half-period axis
-SOUND_L = 6                                           # past this the tracks are not converged (why_two_accuracy.csv)
+SOUND_L = {3.85: 6, 3.96: 6, 4.0: 6, 5.0: 4}          # past this a track is not converged (why_two_accuracy.csv)
 
 
 def read(name):
@@ -79,10 +79,9 @@ def lobes_figure(move):
                   xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     svg.line(70, Y(0), 490, Y(0), G.INK_SOFT, 1.2)
     for D in DS:
-        polyline(svg, X, Y, [(l, v) for l, v, _ in sorted(track[D]) if l <= SOUND_L], color[D])
-        polyline(svg, X, Y, [(l, v) for l, v, _ in sorted(track[D]) if l >= SOUND_L], color[D], width=1, dash="1 4")
-    svg.line(X(SOUND_L), top, X(SOUND_L), top + height, G.GRID, 2)
-    svg.text(X(SOUND_L) + 6, top + height - 8, f"past l = {SOUND_L}: not converged", size=11)
+        polyline(svg, X, Y, [(l, v) for l, v, _ in sorted(track[D]) if l <= SOUND_L[D]], color[D])
+        polyline(svg, X, Y, [(l, v) for l, v, _ in sorted(track[D]) if l >= SOUND_L[D]], color[D], width=1, dash="1 4")
+    svg.text(80, top + height - 8, "dotted: not converged (past l = 6, at D = 5 past 4)", size=11)
     key(400, top + 14)
 
     left = 590
