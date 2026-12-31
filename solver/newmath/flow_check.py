@@ -149,7 +149,10 @@ def cap_steps(flow_class, cap):
         t, y, taken, count = 0.0, h.copy(), [], 0
         while t < S * (1 - 1e-13):
             if count % 20 == 0:
-                radius = abs(np.linalg.eigvals(f.rhs(np.c_[y, np.eye(f.M)])[:, 1:])).max()
+                jacobian = f.rhs(np.c_[y, np.eye(f.M)])[:, 1:]
+                if not np.isfinite(jacobian).all():
+                    raise RuntimeError("flow")
+                radius = abs(np.linalg.eigvals(jacobian)).max()
             length = min(cap / radius, S - t)
             y, part = own(f, y, length, rtol, atol, h0=length)
             taken += part
