@@ -85,6 +85,10 @@ jobs:
         working-directory: solver/matter/ellrs
         run: cargo check --locked --all-targets
 
+      - name: Test axi_collapse
+        working-directory: solver/matter/axi_collapse
+        run: cargo test --locked --release
+
       - name: Check gpu_probe
         working-directory: hp/gpu_probe
         run: cargo check --locked --all-targets
