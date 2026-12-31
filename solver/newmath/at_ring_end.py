@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""at_ring_end.py: test waves of angular number l where the light rings of solution 1 end (#1335; notes/RINGS_MERGE_WAVES.md)
+
+Near the end D_end the half-echo map of a ray is the time-1 flow of H = p^2/(2) + b q^3/3 + a eps q (eps = D - D_end) and a wave of angular
+number l is that H with hbar = 1/L, L = l + (D - 3)/2.  a and b follow from the stored ring pair: tr_c - 2 = i sqrt(eps) Q with Q = 2 sqrt(a b) and
+Im g = eps^(3/2) P with P = (2/3) a^(3/2) b^(-1/2).  Scaling q, p, H by hbar gives h = P^2/2 + X^3/3 + alpha X with
+alpha = a b^(-3/5) L^(4/5) eps, and the loss of growth per half echo, n/2 - Re lambda = b^(2/5) L^(-1/5) |Im e_0(alpha)| / T_h, e_0 the lowest
+resonance of h (complex scaling).
+
+    at_ring_end.py forecast RINGS.csv --dirs=. --walk=CSV,CSV,... [--zeros=CSV] [--out=at_ring_end_forecast.csv] [--mutate=...]
+        the forecast of notes/RINGS_MERGE_WAVES.md 1 from the stored rings (`ring_end_rings.csv`) and Delta(D) of the walk tables:
+        a, b, T_h, the lowest resonances of h, the loss at the points of the task, the collapse forms, and the ends of growth
+        against the stored zeros (`wave_lobes_zeros.csv`).  Checks: resonances independent of basis and angle, large-alpha
+        limit equal to the classical value plus the zero-point term.  --mutate=flip (sign of the zero-point term) must fail.
+"""
+import csv
+import os
+import sys
+
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
+ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
+MUT = KW.get("mutate")
+FAILS = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + (": " + detail if detail else ""))
+    if not ok:
+        FAILS.append(name)
+
+
+def finish():
+    if FAILS:
+        print("FAIL:", "; ".join(FAILS))
+        sys.exit(1)
+    print("all checks passed")
+
+
+# ---------------------------------------------------------------------------------------------------------------- the cubic oscillator
+def resonances(alpha, phi=0.3, N=160, w=1.0):
+    """eigenvalues of h = P^2/2 + X^3/3 + alpha X scaled by exp(i phi) in a harmonic basis (outgoing side X -> -infinity)"""
+    n = np.arange(N)
+    a = np.diag(np.sqrt(n[1:]), 1)
+    X = (a + a.T) / np.sqrt(2 * w)
+    P = 1j * (a.T - a) * np.sqrt(w / 2)
+    Xr, Pr = np.exp(1j * phi) * X, np.exp(-1j * phi) * P
+    return np.linalg.eigvals(Pr @ Pr / 2 + Xr @ Xr @ Xr / 3 + alpha * Xr)
+
+
+def lowest(alpha):
+    """lowest resonance: of the eigenvalues that two angles and basis sizes share to 1e-6, the one of least real part (the rest are
+    the rotated continuum of the truncated basis, which moves with the angle)"""
+    N = 160 if abs(alpha) <= 1.5 else 240 if abs(alpha) <= 4 else 400
+    e1 = resonances(alpha, phi=0.3, N=N, w=max(1.0, abs(alpha) ** 0.25))
+    e2 = resonances(alpha, phi=0.38, N=N + 40, w=1.4 * max(1.0, abs(alpha) ** 0.25))
+    e1 = e1[np.abs(e1) < 40 + 2 * abs(alpha) ** 1.5]
+    ok = [z for z in e1 if np.abs(e2 - z).min() < 1e-6]
+    return min(ok, key=lambda z: z.real)
+
+
+_GRID = {}
+
+
+def im0(alpha, zp=1.0):
+    """|Im e_0(alpha)|: spline of ln |Im| through the resonances on a grid of step 0.1 over [-3, 6], zero below -3 (tunneling under 1e-9),
+    above 6 the classical value plus the zero-point term (the same to 1e-4 at 3)"""
+    if alpha > 6:
+        return 2 / 3 * alpha ** 1.5 + zp * 0.5 * alpha ** 0.25
+    if alpha < -3:
+        return 0.0
+    if not _GRID:
+        from scipy.interpolate import CubicSpline
+        g = np.round(np.arange(-3.0, 6.0001, 0.1), 6)
+        _GRID["s"] = CubicSpline(g, np.log([max(abs(lowest(x).imag), 1e-14) for x in g]))
+    v = float(np.exp(_GRID["s"](alpha)))
+    return v if zp == 1.0 else v - 2 * 0.5 * max(alpha, 0) ** 0.25
+
+
+# ---------------------------------------------------------------------------------------------------------------- stored ring quantities
+def stored(files, dirs, walks, lo=3.39, deg=(2, 2, 2), mdeg=2):
+    import ring_end_waves as rew
+    rows = [r for r in rew.read_rings(files, dirs) if r[0] >= lo]
+    D, Ss, Su, ts, tu, De = (np.array([r[i] for r in rows]) for i in range(6))
+    Dd, Dl = [D[np.isfinite(De)]], [De[np.isfinite(De)]]
+    for f in walks:
+        w = list(csv.DictReader(open(f)))
+        Dd.append(np.array([float(r["D"]) for r in w]))
+        Dl.append(np.array([float(r["Delta"]) for r in w]))
+    Dd, Dl = np.concatenate(Dd), np.concatenate(Dl)
+    Dfit = rew.pfit(Dd - 3.45, Dl, 2)
+    mer = rew.merger_from(D, Ss, Su, ts, tu, mdeg)
+    Dend = float(np.nanmean([mer["tr_diff"], mer["tr_sum"]]))
+    use = D < Dend - 1e-4
+    mod = rew.Model(D[use], Ss[use], Su[use], ts[use], tu[use], Dend, deg=deg)
+    return mod, (lambda x: np.polyval(Dfit, np.asarray(x) - 3.45)), Dend
+
+
+# ---------------------------------------------------------------------------------------------------------------------- the forecast
+def constants(mod, Delta_fn, Dend):
+    """a, b of H, T_h and n at D_end from the stored ring pair: Q = 2 sqrt(a b), P = (2/3) a^(3/2) b^(-1/2)"""
+    P0, Q0, E0 = float(np.polyval(mod.P, 0.0)), float(np.polyval(mod.Q, 0.0)), float(np.polyval(mod.E1, 0.0))
+    ab = (Q0 / 2) ** 2
+    a4 = (1.5 * P0) ** 2 * ab
+    a = a4 ** 0.25
+    b = ab / a
+    return dict(P0=P0, Q0=Q0, E0=E0, a=a, b=b, Th=float(Delta_fn(Dend)) / 2, n=Dend - 2)
+
+
+def L_of(l, D):
+    return l + (D - 3) / 2
+
+
+def loss_uniform(C, l, D, mut=None):
+    """n/2 - Re lambda from the cubic oscillator; positive when the wave grows less than the half the dimension minus two"""
+    L = L_of(l, D)
+    eps = D - C["Dend"]
+    alpha = C["a"] * C["b"] ** -0.6 * L ** 0.8 * eps
+    return C["b"] ** 0.4 * L ** -0.2 * im0(alpha, -1.0 if mut == "flip" else 1.0) / C["Th"]
+
+
+def loss_classical(C, l, D, m=0):
+    """the equation of notes/RING_END.md 3 to leading order at eps > 0: (L P eps^(3/2) + (m + 1/2) sqrt(Q/2) eps^(1/4)) / T_h"""
+    L, eps = L_of(l, D), D - C["Dend"]
+    return (L * C["P0"] * eps ** 1.5 + (m + 0.5) * (C["Q0"] / 2) ** 0.5 * eps ** 0.25) / C["Th"]
+
+
+def end_of(C, l, fn):
+    """first D above D_end where n/2 - loss crosses zero, by bisection on a scan"""
+    from scipy.optimize import brentq
+    g = lambda D: C["n"] / 2 + (D - C["Dend"]) / 2 - fn(C, l, D)
+    Ds = C["Dend"] + np.geomspace(1e-5, 0.15, 120)
+    v = np.array([g(d) for d in Ds])
+    k = np.flatnonzero(v[:-1] * v[1:] < 0)
+    return brentq(g, Ds[k[0]], Ds[k[0] + 1], xtol=1e-9) if len(k) else float("nan")
+
+
+def cmd_forecast():
+    mod, Delta_fn, Dend = stored(ARGS[1:], KW["dirs"].split(","), KW["walk"].split(","))
+    C = constants(mod, Delta_fn, Dend)
+    C["Dend"] = Dend
+    print(f"D_end {Dend:.5f}  P(0) {C['P0']:.4f}  Q(0) {C['Q0']:.4f}  E1(0) {C['E0']:.3f}  a {C['a']:.4f}  b {C['b']:.4f}  T_h {C['Th']:.5f}  n/2 {C['n'] / 2:.5f}")
+    print(f"alpha = {C['a'] * C['b'] ** -0.6:.4f} L^(4/5) eps; loss prefactor b^(2/5)/T_h = {C['b'] ** 0.4 / C['Th']:.4f}; e_0(0) = {lowest(0.0):.6f}")
+    print("\nloss n/2 - Re lambda (uniform = cubic oscillator; classical = leading equation of RING_END 3, eps > 0 only)")
+    print("   l       D     eps    L^(2/3) eps  alpha    uniform   classical  Re lambda")
+    rows = []
+    for D in (3.45, 3.4575, Dend, 3.466, 3.47, 3.475, 3.49, 3.50):
+        for l in (4, 8, 16, 32, 64, 128, 256):
+            eps = D - Dend
+            L = L_of(l, D)
+            u = loss_uniform(C, l, D, MUT)
+            cl = loss_classical(C, l, D) if eps > 0 else float("nan")
+            alpha = C["a"] * C["b"] ** -0.6 * L ** 0.8 * eps
+            rows.append((l, D, eps, L ** (2 / 3) * eps, alpha, u, cl, (D - 2) / 2 - u))
+    for r in rows:
+        print("%4d %8.5f %8.5f %9.4f %8.3f %9.5f %9.5f %9.5f" % (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7]))
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(["l", "D", "eps", "L23_eps", "alpha", "loss_uniform", "loss_classical", "re_lambda_uniform"])
+            w.writerows([[r[0]] + [f"{v:.7g}" for v in r[1:]] for r in rows])
+    ls = (8, 16, 32, 64, 128)
+    ends = {l: end_of(C, l, loss_uniform) for l in ls}
+    endc = {l: end_of(C, l, loss_classical) for l in ls}
+    print("\ngrowth ends D_zero: uniform, classical, stored table")
+    z = {int(r["l"]): float(r["D_end"]) for r in csv.DictReader(open(KW["zeros"]))} if "zeros" in KW else {}
+    for l in ls:
+        print(f"  l {l:4d}  {ends[l]:.5f} ({ends[l] - Dend:.5f})  {endc[l]:.5f} ({endc[l] - Dend:.5f})  {z.get(l, float('nan')):.5f} ({z.get(l, float('nan')) - Dend:.5f})")
+    lg = np.log([L_of(l, ends[l]) for l in ls])
+    print("  local exponent d ln eps / d ln L, uniform:", np.round(np.diff(np.log([ends[l] - Dend for l in ls])) / np.diff(lg), 3))
+    print(f"  leading constant of L eps^(3/2) at the end: n T_h / (2 P) = {C['n'] * C['Th'] / 2 / C['P0']:.4f}")
+    print("\ncollapse forms at fixed s = L^(2/3) eps, l = 16 ... 256: largest / smallest, as a percent above 1")
+    print("      s    L^(1/6) loss   (loss - classical) L^(1/6)   loss")
+    for sv in (0.0, 0.05, 0.1, 0.2, 0.4, 0.8):
+        v = {k: [] for k in "ABC"}
+        for l in (16, 32, 64, 128, 256):
+            L = L_of(l, Dend)
+            D = Dend + sv * L ** (-2 / 3)
+            u = loss_uniform(C, l, D, MUT)
+            v["A"].append(L ** (1 / 6) * u)
+            v["B"].append(L ** (1 / 6) * (u - C["P0"] * sv ** 1.5 / C["Th"]))
+            v["C"].append(u)
+        print(f"  {sv:5.2f}   " + "   ".join(f"{100 * (max(v[k]) / min(v[k]) - 1) if min(v[k]) > 0 else float('nan'):10.1f} %" for k in "ABC"))
+    ref = lowest(2.0)
+    other = resonances(2.0, 0.45, 520, 1.7)
+    sc = np.abs(other - ref).min()
+    check("resonance at alpha 2 independent of basis and angle", sc < 1e-6, f"{sc:.1e}")
+    cl3 = 2 / 3 * 3.0 ** 1.5 + (-1.0 if MUT == "flip" else 1.0) * 0.5 * 3.0 ** 0.25
+    check("resonance at alpha 3 equals classical plus zero point to 1e-3", abs(abs(lowest(3.0).imag) - cl3) < 1e-3, f"{abs(lowest(3.0).imag):.5f} vs {cl3:.5f}")
+    check("loss at D_end of l = 128 is positive and below n/2", 0 < loss_uniform(C, 128, Dend, MUT) < C["n"] / 2, f"{loss_uniform(C, 128, Dend, MUT):.5f}")
+    finish()
+
+
+cmds = {"forecast": cmd_forecast}
+
+if __name__ == "__main__":
+    if not ARGS or ARGS[0] not in cmds:
+        print(__doc__)
+        sys.exit(2)
+    cmds[ARGS[0]]()
