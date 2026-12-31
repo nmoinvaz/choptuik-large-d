@@ -33,7 +33,7 @@ for d in ("solver", "solver/newmath", "solver/inner_conv", "solver/proof", "solv
     sys.path.insert(0, os.path.join(ROOT, d))
 ARGS = sys.argv[1:]
 OUT = os.path.join(HERE, "formulas.csv")
-LOCKS, RINGS, MODERULE = "16ad8ab11", "73fc41383", "b8c1e0006"
+RINGS, MODERULE = "73fc41383", "b8c1e0006"
 HEAD = ["label", "point", "formula", "stored", "difference", "allowed", "kind", "bar", "ok"]
 CHECKS, SKIPPED = {}, {}
 
@@ -809,14 +809,30 @@ def g3(m):
     gap = [int(r["solution"]) + float(r["minus_re_nu"]) * -1 for r in const]
     for end, v in (("largest", max(gap)), ("smallest", min(gap))):
         out.append(row(f"k + Re nu(i omega), {end} over k 2..125", v, 1.155, 0.12, "stated between 1.04 and 1.27"))
-    out.append(row("2k - 1 - (J + echo term), largest over k 2..125", max(2 * float(r["r"]) - 1 for r in const), 1.86, 0.005,
-                   "stated; echo term read as Phi/pi - J"))
+    exact = branch_rows(MODERULE, "solver/newmath/mode_rule_exact.csv")
+    for k, stated in ((6, 0.067), (10, 0.066), (20, 0.064)):
+        miss = max(float(r["miss"]) for r in exact if r["solution"] == str(k))
+        out.append(row(f"solution {k}, largest distance of the rule from the zeros of S", miss, stated, 0.0005, "stated"))
+    return out
+
+
+@check("G7")
+def g7(m):
+    from mpmath import mp
+    r = next(x for x in rows("solver/inner_conv/data/ladder_law_states.csv") if x["solution"] == "1")
+    w, th, J = float(r["omega"]), math.atanh(float(r["k"])), float(r["half_mean_F2"])
+    E = (w * math.log(2 * th / w ** 2) + float(mp.im(mp.loggamma(mp.mpc(1, w))))) / math.pi * (1.01 if m else 1)
+    out = [row("k 1: 2k - 1 - (J + E)", 1 - (J + E), 0.70, 0.005, "stated as the lower end")]
+    const = branch_rows(MODERULE, "solver/newmath/mode_rule_constant.csv")
+    diff = [2 * float(x["r"]) * (1.01 if m else 1) - 1 for x in const]          # r = k - Phi/2 pi
+    out.append(row("k 2..125: largest 2k - 1 - (J + E)", max(diff), 1.86, 0.005, "stated as the upper end"))
+    out.append(row("k 2..125: smallest, above the value at k 1 by at least", min(min(diff) - (1 - (J + E)), 0), 0, 0, "stated"))
     return out
 
 
 @check("K1")
 def k1(m):
-    P = branch_mod(LOCKS, "solver/newmath/locked_pairs.py")
+    P = branch_mod("HEAD", "solver/newmath/locked_pairs.py")
     if m:
         keep = P.square
         P.square = lambda t, d, T, eps: keep(t, d, T, eps) * 1.01
@@ -825,11 +841,7 @@ def k1(m):
     out = [row("random real blocks, lambda against m +- sqrt(Q)", worst, 0, 5.5e-14, "stated 5e-14")]
     planted = re.search(r"largest error ([\d.]+) % of the peak", text).group(1)
     out.append(row("planted lock at q 0.25, inside from outside, %", planted, 2.0, 0.05, "stated"))
-    with tempfile.NamedTemporaryFile("w", suffix=".csv") as fh:
-        fh.write(branch(LOCKS, "solver/newmath/locked_pairs.csv"))
-        fh.flush()
-        P.CSV = fh.name
-        miss = re.findall(r"largest miss ([\d.]+) %", said(P.data))
+    miss = re.findall(r"largest miss ([\d.]+) %", said(P.data))
     for i, (got, stated) in enumerate(zip(miss, (2.2, 4.3, 2.5)), 1):
         out.append(row(f"lock {i} of solution 1, l = 2: split from outside, % miss", got, stated, 0.05, "stated"))
     return out
@@ -837,7 +849,7 @@ def k1(m):
 
 @check("K2")
 def k2(m):
-    P = branch_mod(LOCKS, "solver/newmath/locked_pairs.py")
+    P = branch_mod("HEAD", "solver/newmath/locked_pairs.py")
     g, out = 0.05, []
     for q, stated in ((0.02, 2.3), (0.04, 4.6), (0.08, 9.5)):
         kappa, worst = q / 2 * (1.01 if m else 1), 0.0

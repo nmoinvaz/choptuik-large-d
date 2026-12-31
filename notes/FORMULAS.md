@@ -9,9 +9,11 @@ fitted: every formula is taken from the note named with it.
 | P | echo period | P1 to P15 |
 | C | critical exponent | C1 to C4 |
 | N | solutions without an echo | N1 to N4 |
-| G | growing modes | G1 to G6 |
+| G | growing modes | G1 to G7 |
 | L | light rings | L1 to L6 |
 | S | nonspherical modes | S1 to S4 |
+| K | two modes that lock to the echoing period | K1, K2 |
+| U | the uniform collapse | U1 |
 | X | everything else | X1 to X6 |
 
 ## Letters
@@ -19,7 +21,7 @@ fitted: every formula is taken from the note named with it.
 | symbol | meaning | unit or normalization | other names and clashes |
 |---|---|---|---|
 | D | dimension of spacetime | taken as a real number | |
-| n | D − 2, the dimension of the sphere | | **clash:** in L6 n counts the small swings of a light ray in a half period; some papers in [LIT_REVIEW.md](LIT_REVIEW.md) use D − 1 or D − 3 |
+| n | D − 2, the dimension of the sphere |  | **clash:** in L6 n counts the small swings of a light ray in a half period; some papers in [LIT_REVIEW.md](LIT_REVIEW.md) use D − 1 or D − 3; in U1, n = D − 2 again, with time T and radius R |
 | e | 1/(D − 2) | | the README and `LARGE_D.md` write ε. **Clash:** `pull_average.py` and `pull_strength.py` name two echo terms of the equations e2 and e3; they are not powers of e |
 | ε | | | **clash:** 1/(D − 2) in P1 and C1; D − D_end in L3; 1 + ε is the cone's exponent in X1 |
 | k | number of an echoing solution, 1 the critical one | | **clash:** `LADDER_LAW.md` also calls the *shape number* of its centre curve k (about 0.027) |
@@ -31,19 +33,26 @@ fitted: every formula is taken from the note named with it.
 | L | growth rate at D = ∞ (G2, G4) | as λ | **clash:** the angular number plus (D − 3)/2 (L2 to L4); ln(8/θ) in the notes on the centre's curve |
 | λ' | L − 2 + iω, a rate in the tone's frame | | G2, G3 |
 | l | angular number of a nonspherical disturbance | | |
-| m | number of a growth dot or pair; 0 is the front | | **clash:** radial number of a wave (L3), whole number of a solution without echo (N1, N3), exponent of the period correction (P8, P9, with opposite signs), 2π²/F² in `LIMIT_CURVE_SECOND.md`, mass (L5) |
-| N | number of a solution without an echo | 1 is r² = (D − 2)/(D − 1) | **clash:** `no_echo_modes.csv` counts from 0, `no_echo_phase.csv` from 1; the solution r = 1 is number 0 in the first and 1 in the second. N = n/(2(1 − x)) in `CONNECTION_LAWS.md` is another quantity, and so is the order N in N1 |
+| m | number of a growth dot or pair; 0 is the front |  | **clash:** radial number of a wave (L3), whole number of a solution without echo (N1, N3), exponent of the period correction (P8, P9, with opposite signs), 2π²/F² in `LIMIT_CURVE_SECOND.md`, mass (L5); the mean of two rates (K1, K2); a further pair's number (L6); a tone's number (G3) |
+| N | number of a solution without an echo | 1 is r² = (D − 2)/(D − 1) | **clash:** `no_echo_modes.csv` counts from 0, `no_echo_phase.csv` from 1; the solution r = 1 is number 0 in the first and 1 in the second. N = n/(2(1 − x)) in `CONNECTION_LAWS.md` is another quantity, and so is the order N in N1; −ν, the integral of G3 |
 | j | count of a solution without echo | j ≈ N − (D − 2)/2 = m + 2 | **clash:** index of zeros (X4) |
-| r | radius r/(−t) of a solution without echo on its light cone | | **clash:** the radius coordinate everywhere else |
-| Q | r²/(D − 2) | | q = 1 − Q in N2. **Clash:** Q is a mode field in G2; q is b − a in X4 and a pole size in X5 |
+| r | radius r/(−t) of a solution without echo on its light cone |  | **clash:** the radius coordinate everywhere else; the coefficient of ln\|T\| in φ (U1); r_k = k − Φ/2π (G3) |
+| Q | r²/(D − 2) |  | q = 1 − Q in N2. **Clash:** Q is a mode field in G2; q is b − a in X4 and a pole size in X5; the square of half the split of two rates (K1, K2); the second field of G2 is also Q |
 | x | k/(D − 2) in the period laws | | **clash:** mean of 2(dφ/d ln r)² on a light cone (N4, X1, `MODE_TONES_FINITE_D.md`), a ring's r/(−t) (L1), x = kx/n (P9), the background's unknowns (G4) |
 | u | a rescaled variable, different in every formula | | **clash:** (D + 6.6)/9.6 (P2); 1.7x/(x + 0.35) (P8); x/(x + c) (P9); ξ² (P7); outgoing coordinate (X1) |
 | S | ω² times the similarity variable s | `LADDER_LAW.md` | **clash:** the angle a ray turns per half echo (L3). u, S and s of `LADDER_LAW.md` are three scalings of one variable |
-| s | | | **clash:** √(D − 3) (P12); similarity variable (`LADDER_LAW.md`); strength of the pulsing (L6); exponent in X3; exponent of the merger (X6) |
-| t | time | | **clash:** (√(r² + 8) − r)/2 (N1, N2); conformal variable of the resummation (P5); weight (1/6 − 1/k)/(1/5 − 1/6) (P14) |
-| F | F(k/n) = Δ√n (P7) | | **clash:** dφ/d ln\|t\| on the centre (`LADDER_LAW.md`); strength of a harmonic (L6); the equations (G4) |
+| s |  |  | **clash:** √(D − 3) (P12); similarity variable (`LADDER_LAW.md`); strength of the pulsing (L6); exponent in X3; exponent of the merger (X6); half the split of two rates, √Q (K2) |
+| t | time |  | **clash:** (√(r² + 8) − r)/2 (N1, N2); conformal variable of the resummation (P5); weight (1/6 − 1/k)/(1/5 − 1/6) (P14); the trace of a 2×2 block, with d its determinant (K1); the time T before the singular point in U1 |
+| F | F(k/n) = Δ√n (P7) |  | **clash:** dφ/d ln\|t\| on the centre (`LADDER_LAW.md`); strength of a harmonic (L6); the equations (G4); F² averaged over an echo at the center gives J (G3, G7) |
 | C | (D − 2)^(3/2) times the period step (P13) | | **clash:** 2πC(S) is a period of the centre's curve; compactness m/r (L5); C(n, s) (X3) |
 | θ | | | **clash:** shape number's coordinate (P7, G3), u d/du (G2), a ray's rotation arccos(tr/2) (L3), a correction to the count (N3, N4), a phase (X5) |
+| T | half an echoing period, Δ/2 (K1, K2, L2) | | **clash:** time before the singular point (U1); a sum of two rates (G5) |
+| δ | frequency of a pair less the lock's own (K2) | | **clash:** the smallest n − m that locks (L6) |
+| κ | coupling of a mode to its complex conjugate (K2) | | **clash:** fall of a ring's frequency with its amplitude (L6) |
+| J | half the mean of F² at the center (G3, G7) | | **clash:** (n/2)Q/(1 − Q) (N4) |
+| ν | the integral of the pair rule (G3) | | **clash:** a pair's frequency in the averaged background (K2) |
+| h | half width of a lock in D (K2) | | |
+| E | echo term of the count (G7) | | **clash:** E_1 in L3 |
 | a₁ | first slope dL/de at e = 0 (C2, G4, S2) | | **clash:** a coefficient of the rational formula (P1), of B in P9 |
 | A | amplitude of a solution at D = ∞ (P6) | | **clash:** A* in X5, the mode operator in G4 |
 
@@ -483,7 +492,8 @@ Q=\frac{r^2}{D-2},\qquad N=\frac{D-2}{2(1-Q)}.
 - Status: numerical evidence.
 - Script: [modes_all_csv.py](../solver/inner_conv/modes_all_csv.py);
   [modes_by_solution.csv](../solver/inner_conv/data/modes_by_solution.csv).
-- Note, finding: [MODES_6_7.md](MODES_6_7.md), [MODES_FINITE_D.md](MODES_FINITE_D.md); F1140, F1217, F1244, F1331.
+- Note, finding: [MODES_6_7.md](MODES_6_7.md), [MODES_FINITE_D.md](MODES_FINITE_D.md); F1140, F1217, F1244, F1331, F1346
+  (solution 1 at D = 3.8).
 - Prior work: as cited there.
 
 ### G2. The echo-averaged equation
@@ -504,10 +514,11 @@ Q=\frac{r^2}{D-2},\qquad N=\frac{D-2}{2(1-Q)}.
   F1307.
 - Prior work: none cited.
 
-### G3. The rule for the tones (*not merged*, `wip/i1326-moderule`)
+### G3. The rule for the pairs (*not merged*, `wip/i1326-moderule`)
 
 ```math
-\frac1{2\pi i}\int_{t_1}^{t_2}\frac{c_0\sqrt{c_0^2-4\lambda'u}}{2u^2}\,du=-\Bigl(m+\frac12\Bigr),\qquad m=0,1,\dots
+-\nu(\lambda')=m+\frac12,\quad m=0,1,\dots,\qquad
+\nu(\lambda')=\frac1{2\pi i}\int_{t_1}^{t_2}\frac{c_0\sqrt{c_0^2-4\lambda'u}}{2u^2}\,du .
 ```
 
 ```math
@@ -515,14 +526,28 @@ c_0^2=\frac{G(\theta_0+\beta u)}{G(\theta_0)},\quad G=\frac4{\pi^2}\bigl(1-e^{-2
 \theta_0=\mathrm{atanh}(\text{shape number}),\quad\beta=\frac{\omega^2G(\theta_0)}2,\quad u_s=\frac{\theta_0}\beta .
 ```
 
-- Letters: t_1, t_2 are the turning points; K the complete elliptic integral.
-- Range: D = ∞, the k − 1 tones of solutions k = 2 to 20 and above.
+The number of pairs above Im λ' = ω follows from ν at λ' = iω:
+
+```math
+-\mathrm{Re}\,\nu(i\omega)=\frac{L_2}2-\frac\omega{2\pi}\Bigl[1+\ln\frac\omega{2\theta_0}\Bigr]+N_{\rm near}+N_{\rm far},
+\qquad k-1\ \text{pairs if}\ B_k+\tfrac12\lt r_k\lt B_k+\tfrac32 .
+```
+
+- Letters: −ν is the integral N of the rule; t_1, t_2 are the turning points; K the complete elliptic integral; L_2 half
+  the mean of F² of the solution; N_near, N_far the parts from the two ends of the path; r_k = k − Φ/2π and
+  B_k = N_near + N_far + 1/(24πω) − 1/8, with Φ = πL_2 + ω ln(2θ0/ω²) + arg Γ(1 + iω) the left side of the phase
+  condition of [LADDER_LAW.md](LADDER_LAW.md).
+- Range: D = ∞, the k − 1 pairs of solutions k = 2 to 20 and above; the count checked to k = 125.
 - Accuracy: in position, against the averaged tones: 1.35, 1.11, 0.83, 0.25 % at solutions 6, 10, 20, 50; against solved
-  rates 10.48, 8.81, 3.14 %.
+  rates 10.48, 8.81, 3.14 % at 6, 10, 20; against the zeros of the Stokes multiplier 0.067, 0.066, 0.064 in λ' at 6, 10,
+  20. k + Re ν(iω) lies between 1.04 and 1.27 up to k = 125. When the echo of c is put back slowly (solutions 2 to 6)
+      the chain's pairs stay above growth 2.1 and move by at most 0.14, but one complex pair outside the chain crosses
+      growth 0.
 - Fitted numbers: 0.
-- Status: numerical evidence.
+- Status: the rule is formal, with numerical evidence. The count k − 1 is conditional on r_k staying in the window; r_k
+  is known from solves only.
 - Script: `solver/newmath/mode_rule.py` on the branch.
-- Note, finding: `notes/MODE_COUNT_RULE.md` on the branch.
+- Note, finding: `notes/MODE_COUNT_RULE.md` on the branch, still changing.
 - Prior work: as cited there.
 
 ### G4. The first slope of a growing rate
@@ -579,6 +604,25 @@ The horizon poles lie at λ = n/2 − λ_g (p + 1) − i (2q + 1) ω, p and q wh
 - Script: [modecount_check.py](../hp/modecount_check.py).
 - Note, finding: [MODE_COUNT.md](MODE_COUNT.md); F111, F145, F881.
 - Prior work: arXiv:2504.10590 and arXiv:2507.07636, as cited there.
+
+### G7. The count against the center's mean (*not merged*, `wip/i1326-moderule`)
+
+```math
+0.70\le(2k-1)-(J+E)\le1.86,\qquad J=\frac{\langle F^2\rangle}2,\qquad
+E=\frac{\omega\ln(2\theta_0/\omega^2)+\arg\Gamma(1+i\omega)}\pi .
+```
+
+- Letters: 2k − 1 is the number of growing modes (G1); F = dφ/d ln|t| on the center, ⟨·⟩ its mean over an echo; J + E =
+  Φ/π of G3.
+- Range: D = ∞, echoing solutions k = 1 to 125: 0.697 at k = 1, 1.863 at k = 125. For the solutions without an echo,
+  numbers 1 to 9, the same difference is between −0.50 and −0.01; no table of this half is in the repository.
+- Accuracy: bounds on the difference, not a formula for it; the difference has no limit found.
+- Fitted numbers: 0.
+- Status: numerical evidence.
+- Script: [formulas.py](../solver/newmath/formulas.py), from
+  [ladder_law_states.csv](../solver/inner_conv/data/ladder_law_states.csv) and `mode_rule_constant.csv` on the branch.
+- Note, finding: `notes/MODE_COUNT_RULE.md` section 5 on the branch (r_k); no note states the bounds.
+- Prior work: as cited there.
 
 ## L. Light rings
 
@@ -673,17 +717,26 @@ C_{\max}=\frac{2(D-1)}{(2D-3)^2},\qquad C=\frac mr .
 ### L6. Further pairs as resonances (*not merged*, `wip/i1335-ringswing`)
 
 ```math
-n-m>\delta\simeq3\Bigl(\frac{\kappa F^2}4\Bigr)^{1/3},\qquad|w|=\Bigl(\frac{sF}{2\kappa}\Bigr)^{1/3}.
+\#\{\text{pairs of rings}\}=1+\#\{m\ge1:\ n-m>\delta_m\},\qquad
+\delta_m\simeq3\Bigl(\frac{\kappa F_m^2}4\Bigr)^{1/3} .
+```
+
+```math
+n-m=3\Bigl(\frac{\kappa s^2F_m^2}4\Bigr)^{1/3},\qquad|w|=\Bigl(\frac{sF_m}{2\kappa}\Bigr)^{1/3}
+\qquad\text{(where a pair ends)} .
 ```
 
 - Letters: n counts the small swings a ray makes about the stable ring in a half period of the averaged background; m is
-  the pair's whole number; κ the fall of the ring's frequency with amplitude; F the strength of harmonic m; s the
-  strength of the pulsing.
-- Range: the further pairs (m ≥ 1) of solutions 1 to 4. Pair m = 0 ends at second order, like s².
-- Accuracy: overshoots n − m by 25, 32, 21 % at full strength (ends low by 0.036 to 0.048 in D), 1 % at s = 0.001. The
-  end moves like s^(2/3), measured 0.660 to 0.662.
+  a pair's whole number; κ the fall of the ring's frequency with amplitude; F_m the strength of harmonic m; s the
+  strength of the pulsing; w the distance from the averaged ring.
+- Range: the further pairs (m ≥ 1) of solutions 1 to 4. The pair m = 0 is no resonance: it is the 1 of the count, and
+  its end moves like s².
+- Accuracy: δ_m is above n − m by 25, 32, 21 % at full strength (ends low by 0.036 to 0.048 in D) and by about 1 % at s
+  = 0.001. The end moves like s^(2/3), measured 0.660 to 0.662. Six pairs' rotation numbers go to whole numbers within
+  2.2×10⁻⁴. Solution 4, predicted before the search: its last pair was put at D 4.04 and found at 3.9275.
 - Fitted numbers: 0.
-- Status: numerical evidence.
+- Status: formal, exact for weak pulsing; 21 to 32 % high at full strength. The note's two tests set beforehand on the
+  approach and on the size fail as written.
 - Script: `solver/newmath/ring_resonance.py` on the branch.
 - Note, finding: `notes/RING_RESONANCES.md` on the branch.
 - Prior work: as cited there.
@@ -711,21 +764,28 @@ l = 2, 3, 4, 6, 8 (F1310, F1328), vector waves below D ≈ 3.52 ([SCALAR_WAVES.m
   [A_all_modes_shift.md](../proof/A_all_modes_shift.md); F1096.
 - Prior work: Kodama and Ishibashi, hep-th/0305147; Porto Veronese and Gundlach, arXiv:2209.08404.
 
-### S2. Scalar type of solution 1 near D = ∞
+### S2. Scalar type of solutions 1 and 2 near D = ∞
 
 ```math
-\lambda\approx2-l-\frac{a_1\,(l-1)}{D-2},\qquad a_1=3.0324521676 .
+\lambda\approx2-l-\frac{a_1\,(l-1)}{D-2},\qquad a_1=3.0324521676\ \text{(solution 1)},\qquad a_1=-0.47266\
+\text{(solution 2)}.
 ```
 
-- Letters: a_1 is the first slope of the growing rate, the coefficient of C2.
-- Range: solution 1, l = 2, 3, 4, 6, D = 200 to 10⁴.
-- Accuracy: at D = 10⁴, (λ − (2 − l))(D − 2) is −3.05, −6.12, −9.2, −15.5 for l = 2, 3, 4, 6; at l = 2 the limit is
-  −3.0325 (spread over fits 5×10⁻⁴).
+- Letters: a_1 is the first slope of the growing spherical rate of 2; for solution 1 it is the coefficient of C2.
+- Range: solution 1, l = 2, 3, 4, 6, D = 200 to 10⁴. Solution 2, l = 2 at D = 502 to 10⁴, l = 3 at D = 2002 and 10⁴.
+- Accuracy: solution 1 at D = 10⁴: (λ − (2 − l))(D − 2) is −3.05, −6.12, −9.2, −15.5 for l = 2, 3, 4, 6, off by 0.6 to
+  2.2 % of the correction; at l = 2 the limit is −3.0325 (spread over fits 5×10⁻⁴). Solution 2: lines in the data give
+  the limits 0.4720 (l = 2) and 0.9448 (l = 3) against 0.4727 and 0.9453. Its l = 2 mode grows above D of about 600, at
+  4.4×10⁻⁵ at D = 10⁴.
 - Fitted numbers: 0.
-- Status: conditional for the coefficient at l = 2 ([L2_MODE.md](L2_MODE.md)); numerical evidence for l = 3, 4, 6.
-- Script: [mode_scalar.py](../solver/inner_conv/mode_scalar.py);
-  [mode_scalar.csv](../solver/inner_conv/data/mode_scalar.csv).
-- Note, finding: [A_all_modes_scalar.md](../proof/A_all_modes_scalar.md), [L2_MODE.md](L2_MODE.md); F1203.
+- Status: conditional for solution 1's coefficient at l = 2 ([L2_MODE.md](L2_MODE.md)); numerical evidence for l = 3, 4,
+  6 and for solution 2 (one program, float64).
+- Script: [mode_scalar.py](../solver/inner_conv/mode_scalar.py),
+  [mode_scalar_zero.py](../solver/inner_conv/mode_scalar_zero.py);
+  [mode_scalar.csv](../solver/inner_conv/data/mode_scalar.csv),
+  [mode_scalar_zero.csv](../solver/inner_conv/data/mode_scalar_zero.csv).
+- Note, finding: [A_all_modes_scalar.md](../proof/A_all_modes_scalar.md) sections 4 and 5a,
+  [L2_MODE.md](L2_MODE.md) section 9; F1203, F1342.
 - Prior work: Martín-García and Gundlach, gr-qc/9809059.
 
 ### S3. Test-field modes are spherical modes, D = ∞
@@ -758,6 +818,74 @@ l = 2, 3, 4, 6, 8 (F1310, F1328), vector waves below D ≈ 3.52 ([SCALAR_WAVES.m
   [mode_vector.csv](../solver/inner_conv/data/mode_vector.csv).
 - Note, finding: [A_all_modes_vector.md](../proof/A_all_modes_vector.md).
 - Prior work: Kodama and Ishibashi, hep-th/0305147; Martín-García and Gundlach, gr-qc/9809059.
+
+## K. Two modes that lock to the echoing period
+
+### K1. The two rates of a pair
+
+```math
+\lambda_\pm=m\pm\sqrt Q,\qquad m=\frac{\ln d}{2T},\qquad
+Q=\frac1{T^2}\,\mathrm{arccosh}^2\Bigl(\frac{\varepsilon\,t}{2\sqrt d}\Bigr).
+```
+
+- Letters: T is half an echoing period; t and d the trace and determinant of the real 2×2 block of the two modes over T,
+  with the scalar field's reversal of sign taken out; ε = +1 where the shape is back after T, −1 where it is reversed.
+  arccosh²(1 + w) = 2w − w²/3 + 4w³/45 − …, so m and Q are analytic in D, also where Q passes 0.
+- Range: two partner modes that stay apart from all others, on a range of D where the background is analytic. Q > 0 is a
+  lock: two real rates.
+- Accuracy: exact; against the eigenvalues of 1962 random blocks, 772 of them locked, 5×10⁻¹⁴. On the l = 2 modes of
+  solution 1 a cubic in D for Q through the points outside a lock gives the split inside to 2.2, 4.3 and 2.5 % at the
+  locks near D = 4.86, 6 and 32; farther in it drifts to 4.5 % at D = 38 and 7.4 % at D = 40. The degree and the limit
+  of 5 % were chosen after the numbers were seen.
+- Fitted numbers: 0.
+- Status: proved (by hand); the cubic's test is numerical evidence.
+- Script: [locked_pairs.py](../solver/newmath/locked_pairs.py) `check`, `data`;
+  [locked_pairs.csv](../solver/newmath/locked_pairs.csv).
+- Note, finding: [LOCKED_PAIRS.md](LOCKED_PAIRS.md) sections 1 and 4; F1345.
+- Prior work: Floquet theory; Hill's discriminant, DLMF 28.29.
+
+### K2. Weak pulsing: the split is an ellipse
+
+```math
+Q=\kappa^2-\delta^2,\qquad\frac{s^2}{\kappa^2}+\frac{(D-D_0)^2}{h^2}=1,\qquad
+\frac{(D-D_0)^2}{h^2}-\frac{f^2}{\kappa^2}=1,\qquad h=\frac\kappa{|\delta'|} .
+```
+
+- Letters: δ is the frequency of the pair in the averaged background less the lock's, δ = δ'(D − D_0) near the lock; κ
+  the coupling of the mode to its complex conjugate by one harmonic of the pulsing; s = √Q the half split inside the
+  lock, f = √(−Q) the frequency less the lock's outside.
+- Range: weak pulsing, near a lock.
+- Accuracy: on x″ + 2gx′ + (a + 2q cos 2τ)x = 0, where the law reads Q = (q/2)² − (√(a − g²) − 1)², the miss is 2.3,
+  4.6, 9.5 % of κ² at q = 0.02, 0.04, 0.08. The ellipse was not set against solves; κ is read from the rates, not
+  computed from the background.
+- Fitted numbers: 0 in the law; κ, D_0 and δ' of a solution's lock are not computed.
+- Status: formal (first order in the pulsing).
+- Script: [locked_pairs.py](../solver/newmath/locked_pairs.py) `check`.
+- Note, finding: [LOCKED_PAIRS.md](LOCKED_PAIRS.md) section 2; F1345.
+- Prior work: Floquet theory.
+
+## U. The uniform collapse
+
+### U1. The closed form (*not merged*, `wip/i1331-cutpick`)
+
+```math
+a=|T|^{1/(n+1)},\qquad\varphi=r\ln|T|,\quad r^2=\frac n{n+1},\qquad(\nabla R)^2=1-\frac{R^2}{(n+1)^2T^2} .
+```
+
+```math
+R_{\rm cone}=2^{-1-1/n}\,\frac{n+1}n\,|T_c|,\qquad\text{a mismatch grows like}\ |T|^{-n/(n+1)} .
+```
+
+- Letters: n = D − 2; the metric is −dT² + a² dX², flat and homogeneous; R is the areal radius; φ is normalized by Ric =
+  dφ dφ; R_cone is where the past light cone of the singular point crosses the outgoing cone of the center's time T_c.
+  At that point R/|T| = (n + 1)/n.
+- Range: D > 3, the stay of a run after its last echo.
+- Accuracy: one run at D = 12 meets it to 5×10⁻⁶, 5×10⁻⁵ and 10⁻⁴. No note or table records the three numbers.
+- Fitted numbers: 0.
+- Status: derived by hand; the match with the run is numerical evidence, under test.
+- Script: `solver/matter/one_strength_plateau.py` `profile` on the branch.
+- Note, finding: none on the branch states the closed form; the script's docstring does.
+- Prior work: none cited.
 
 ## X. Everything else
 

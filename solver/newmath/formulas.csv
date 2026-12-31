@@ -227,7 +227,12 @@ G3,"solution 20, largest position miss, %",0.83347279799999996,0.829999999999999
 G3,"solution 50, largest position miss, %",0.24588805200000002,0.25,4.112e-03,5.000e-03,absolute,stated,yes
 G3,"k + Re nu(i omega), largest over k 2..125",1.264554248,1.155,1.096e-01,1.200e-01,absolute,stated between 1.04 and 1.27,yes
 G3,"k + Re nu(i omega), smallest over k 2..125",1.0379350000000045,1.155,1.171e-01,1.200e-01,absolute,stated between 1.04 and 1.27,yes
-G3,"2k - 1 - (J + echo term), largest over k 2..125",1.8625863200000001,1.8600000000000001,2.586e-03,5.000e-03,absolute,stated; echo term read as Phi/pi - J,yes
+G3,"solution 6, largest distance of the rule from the zeros of S",0.067455801600000004,0.067000000000000004,4.558e-04,5.000e-04,absolute,stated,yes
+G3,"solution 10, largest distance of the rule from the zeros of S",0.065704628500000001,0.066000000000000003,2.954e-04,5.000e-04,absolute,stated,yes
+G3,"solution 20, largest distance of the rule from the zeros of S",0.064147662800000005,0.064000000000000001,1.477e-04,5.000e-04,absolute,stated,yes
+G7,k 1: 2k - 1 - (J + E),0.69650911106769176,0.69999999999999996,3.491e-03,5.000e-03,absolute,stated as the lower end,yes
+G7,k 2..125: largest 2k - 1 - (J + E),1.8625863200000001,1.8600000000000001,2.586e-03,5.000e-03,absolute,stated as the upper end,yes
+G7,"k 2..125: smallest, above the value at k 1 by at least",0.0,0.0,0.000e+00,0.000e+00,absolute,stated,yes
 K1,"random real blocks, lambda against m +- sqrt(Q)",4.8e-14,0.0,4.800e-14,5.500e-14,absolute,stated 5e-14,yes
 K1,"planted lock at q 0.25, inside from outside, %",2.0,2.0,0.000e+00,5.000e-02,absolute,stated,yes
 K1,"lock 1 of solution 1, l = 2: split from outside, % miss",2.2,2.2000000000000002,1.776e-16,5.000e-02,absolute,stated,yes
