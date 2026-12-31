@@ -51,6 +51,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md) | The fifth echoing solution below D 45: a preliminary walk (#1326, #1328) |
 | [FIFTH_SOLUTION_RT.md](FIFTH_SOLUTION_RT.md) | The fifth echoing solution below D 6.25, in Reiterer and Trubowitz's form (#1326) |
 | [FIRST_ORDER.md](FIRST_ORDER.md) | The 1/n coefficients of ω and γ from the inner problem |
+| [FORMULAS.md](FORMULAS.md) | The formulas of the project, in one place (#1326) |
 | [FORMULA_FORMS.md](FORMULA_FORMS.md) | The formula's shorter forms by range, and the earlier power series |
 | [FORMULA_REFIT.md](FORMULA_REFIT.md) | The rational form for Δ refitted on the double-double rows (#1189 part 2) |
 | [FORM_S_NK.md](FORM_S_NK.md) | Form S releases by Newton–Krylov with a reused Jacobian (#1117) |
