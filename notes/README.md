@@ -199,6 +199,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REPORT_1326n.md](REPORT_1326n.md) | #1326 third and fourth solutions, growing modes (dh610, 2026-12-24, stopped at the 13:00 UTC cap) |
 | [REPRODUCTION.md](REPRODUCTION.md) | Reproduction test of the README's commands |
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
+| [REST_WAVE.md](REST_WAVE.md) | The small wave left on the light cone between two reversals comes from the core (#1326) |
 | [REVERSAL_CORE.md](REVERSAL_CORE.md) | The core of the higher echoing solutions (#1326) |
 | [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) | The reversal of the higher echoing solutions against a closed formula (#1326) |
 | [REVERSAL_PUSH.md](REVERSAL_PUSH.md) | The push behind the reversals, and the tilt left during a rest (#1326) |

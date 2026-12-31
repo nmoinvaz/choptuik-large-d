@@ -13,7 +13,7 @@ Run from the repository's root as `python3 solver/newmath/rest_wave.py CMD`. A C
   march   [--mutate=start]            the numbers of `carry`: against the Bessel function without the reversal lines, and against a finer run with them
   plane   DIR [--mutate=origin|mass]  the states on that plane: the place of the reversal lines, and the wave equation in the open rest
   tail    DIR [--mutate=rate|reverse] the leftover near the core against the self-similar solution of the center's momentary rate, nothing fitted
-  carry   DIR [--mutate=mass|depth] [--period=1.03]  the leftover near the core carried to the light cone by the equation, against the leftover there;
+  carry   DIR [--mutate=mass|depth|swap] [--period=1.03]  the leftover near the core carried to the light cone by the equation, against the leftover there;
                                       with --period the equation repeats after another period than the solution's (no rows are written)
   cone    DIR                         the core's tail read directly on the light cone, the places of its zeros, and the front of the core's reversal.
                                       Exits 1: it meets the cone only below D 3.5
@@ -413,7 +413,8 @@ def plane(directory):
             rows += [(f"{S.D:g}", S.k, f"{x:.2f}", nm, f"{v:.4f}") for nm, v in zip(("after_line", "before_line"), got)]
         P = S.points(4.0)
         psi, p, q = P[4] * np.exp(math.sqrt(n) * P[3] / 2), np.exp(P[0]), -P[1] / np.exp(P[0])
-        for i in rng.choice(np.where(P[1] < (0.7 * S.b)**2)[0], 6, replace=False):
+        inside = np.where(P[1] < (0.7 * S.b)**2)[0]
+        for i in rng.choice(inside, min(6, len(inside)), replace=False) if len(inside) else ():
             m = (abs(p - p[i]) < 1) & (abs(q - q[i]) < 1)
             powers = [(i1, i2) for i1 in range(6) for i2 in range(6 - i1)]
             if m.sum() < 80:
@@ -422,7 +423,7 @@ def plane(directory):
             c = dict(zip(powers, np.asarray(la.lstsq(np.stack([(p[j] - p[i])**i1 * (q[j] - q[i])**i2 for i1, i2 in powers], 1), psi[j] / abs(psi[j]).max(), cov=False).x)))
             miss.append((4 * c[1, 1] - S.m**2 * c[0, 0]) / (S.m**2 * math.sqrt(np.mean((psi[j] / abs(psi[j]).max())**2))))
         print(f"solution {S.k} D {S.D:g}: distance to the reversal lines less ln cosh chi(y), at three depths: " + " ".join(r[4] for r in rows if r[:2] == (f"{S.D:g}", S.k)))
-    med, q90 = float(np.median(np.abs(miss))), float(np.quantile(np.abs(miss), 0.9))
+    med, q90 = (float(np.quantile(np.abs(miss), v)) if miss else math.inf for v in (0.5, 0.9))
     rows.append(("", "", "", "wave_equation_median_miss", f"{med:.4f}"))
     save("plane", rows)
     ok = verdict(max(abs(v - math.log(2)) for v in off) < 0.25, f"the distance is ln 2 = 0.693 more, as for the exact reversal, from D 3.5 up: {min(off):.3f} to {max(off):.3f} (bar 0.25)")
@@ -446,7 +447,7 @@ def tail(directory, table=None, name="tail"):
 
 def carry(directory, table=None, name="carry"):
     rows, good, total, curves, planted = [], 0, 0, [], []
-    rng = np.random.default_rng(3)
+    rng, last = np.random.default_rng(3), None
     for S in each(directory, table, solutions=(3, 4, 5)):
         P = ring_of(S)
         if MUT == "depth":
@@ -458,6 +459,8 @@ def carry(directory, table=None, name="carry"):
         x, z, left = x[ok], z[ok], left[ok]
         c, fit = solve_cone(M, P[0], P[1], P[2])
         got = M.tilt(c, z)
+        if MUT == "swap":  # the wave of one state against the light cone of the next one
+            (last, got) = (x, got), np.interp(x, *last) if last else -got
         a = compare(x, left, got)
         c2, _ = solve_cone(M, P[0], P[1], core_on(S, P)[1])
         cored = M.tilt(c2, z)
@@ -712,7 +715,7 @@ def plot():
 
 
 if __name__ == "__main__":
-    assert MUT in (None, "start", "well", "sign", "origin", "mass", "rate", "reverse", "depth"), MUT
+    assert MUT in (None, "start", "well", "sign", "origin", "mass", "rate", "reverse", "depth", "swap"), MUT
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cmd = {"master": master, "march": march, "plane": plane, "tail": lambda d: 0 if tail(d)[1] else 1, "carry": lambda d: 0 if carry(d)[1] else 1, "cone": cone, "count": count, "free": free,
            "push": push, "blind": blind, "plot": plot}

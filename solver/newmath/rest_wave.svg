@@ -263,7 +263,7 @@
 <line x1="560.0" y1="446.0" x2="560.0" y2="746.0" stroke="#52514e" stroke-width="1"/>
 <text x="755.0" y="780.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
 <text x="516.5" y="596.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 516.5 596.0)">turns less the solution's number</text>
-<text x="560.0" y="416.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="700">Turns of the wave from the light cone to its first zero outside the core</text>
+<text x="560.0" y="416.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="700">Turns of the wave, light cone to first zero outside the core</text>
 <line x1="560.0" y1="633.5" x2="950.0" y2="633.5" stroke="#52514e" stroke-width="1.6"/>
 <circle cx="570" cy="432" r="5" fill="#84a83d"/>
 <text x="581.0" y="436.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3</text>
