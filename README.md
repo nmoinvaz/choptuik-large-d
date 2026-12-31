@@ -379,7 +379,7 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 |---|---|---|
 | 2 | 3.00009, with preliminary points to 3.00005 | 12 |
 | 3 | 3.0017 | 16 |
-| 4 | 3.9 | 22 |
+| 4 | 3.15 | 22 |
 | 5 | 6.25 | 46 |
 | 6 | 7.4 | 46 |
 | 7 | 9.3 | 56 |

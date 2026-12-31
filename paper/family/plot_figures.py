@@ -52,7 +52,7 @@ def dots(svg, pts, c, r=2.4, apart=5):
 
 # 1: the family
 svg = G.Svg(742, surface="#ffffff"); X, Y, W, H = 52, 12, 560, 268
-xm, ym = G.axes(svg, X, Y, W, H, (0.95, 1100, "log"), (0.9, 20, "log"), "D − 2", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, X, Y, W, H, (0.95, 1100, "log"), (0.9, 25, "log"), "D − 2", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
 svg.line(xm(2), Y, xm(2), Y + H, G.INK_SOFT, 0.8); svg.text(xm(2) + 5, Y + H - 8, "four dimensions", 11, G.INK_SOFT)
 for k in sorted(sol, reverse=True):
     p = [(xm(d - 2), ym(v)) for d, v in sol[k] if d <= 1002]; line(svg, p, COL[k], 1.2); dots(svg, p, COL[k])

@@ -11,7 +11,7 @@ One row per solution, D and method: the row with the most released harmonics at 
 on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (for the first solution a fit of the differences of Gundlach's direct solves; for the others
 the polynomial of delta_nodes.py, at a D where no solve of theirs counts as solved),
 series (the convergent series around the center; error is its last step in the number of harmonics) or inner (the limit of the inner problem or of a fit in 1/D). best marks one row per solution and D, the one the graph draws: for the first
-solution delta_all.csv's row where there is one, for the others a series row with an error below 1e-8, then RT's, then the rest in the order above. error is the source's own estimate, empty where it states none; Delta has 26 digits at most.
+solution delta_all.csv's row where there is one, for the others the solved row with the smallest stated error. error is the source's own estimate, empty where it states none; Delta has 26 digits at most.
 data/published_lowD_marks.csv: the published values ringed in the second panel (rows of main's published_delta.csv, and Bland's thesis, Table 4.4).
 data/all_D_nodes.csv has the solves of the series that give a solution's period at every D as one polynomial (delta_nodes.py). A grid or RT row of such a solution takes its distance
 from the polynomial as its error where that is larger than its own estimate, and it is preliminary from 1e-6 on: harmonics tied to another solution's ratios leave no trace in its residual.
@@ -63,6 +63,9 @@ ORDER = ["RT", "Gundlach", "Choptuik", "Choptuik tilted", "fit", "pieces", "seri
 
 def digits(v, n=26):
     v = Decimal(v); return f"{v.quantize(Decimal(1).scaleb(v.adjusted() - n + 1)) if len(v.as_tuple().digits) > n else v:f}"
+
+
+def stated_error(v): return float(v) if re.fullmatch(r"[\d.]+(e-?\d+)?", v or "") else 1.0
 
 
 def coarse(r): return "preliminary" if r["solution"] in ("fifth", "sixth") and int(r["M"]) < 48 else "solved"
@@ -145,7 +148,7 @@ def table(*flags):
         k = next(k for k, r in enumerate(node) if delta_nodes.x_of(r["D"]) >= delta_nodes.x_of(D)); out[i, D, "fit"] = ((0,), f"{value:.12f}", f"{held + max(float(r['error']) for r in node[max(k - 1, 0):k + 1]):.1e}", "fit", "33", "", "solved", "delta_nodes.py")
     best = {}
     for i, D, m in out:
-        rank = (out[i, D, m][6] != "solved", out[i, D, m][6] == "not resolved", not (i == 0 and out[i, D, m][7] == "delta_all.csv"), not (i > 0 and m == "series" and float(out[i, D, m][2] or 1) < 1e-8), ORDER.index(m))
+        rank = (out[i, D, m][6] != "solved", out[i, D, m][6] == "not resolved", not (i == 0 and out[i, D, m][7] == "delta_all.csv"), stated_error(out[i, D, m][2]) if i > 0 else 0, ORDER.index(m))
         if (i, D) not in best or rank < best[i, D][0]: best[i, D] = (rank, m)
     with open(TABLE if not mutate else os.devnull, "w", newline="") as f:
         q = csv.writer(f, lineterminator="\n"); q.writerow(["solution", "D", "Delta", "error", "method", "M", "seconds", "grade", "best", "source"])

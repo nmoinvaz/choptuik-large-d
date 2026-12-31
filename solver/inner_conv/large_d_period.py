@@ -20,7 +20,7 @@ from mpmath import mp, mpf, matrix, lu_solve, pi, sqrt, nstr
 
 HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, "data"); ROOT = os.path.dirname(os.path.dirname(HERE)); DPS = 60
 KW = dict(v[2:].split("=", 1) for v in sys.argv[1:] if v.startswith("--") and "=" in v); FLAG = {v[2:] for v in sys.argv[1:] if v.startswith("--") and "=" not in v}; ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
-OPEN = {(3, "46"), (3, "47"), (4, "20")}
+OPEN = {(3, "46"), (3, "47")}
 HEAD = ["solution", "order", "w", "agree", "sing", "terms", "M", "J", "a", "M2", "J2", "a2", "w2"]
 
 

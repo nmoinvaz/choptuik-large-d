@@ -3402,8 +3402,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 2,9,3.4566512644954688,,Gundlach,64,,solved,1,"form S, dh370 (I1326 second solution toward D 3)"
 2,9.5,3.3337719766372642,,Gundlach,64,,solved,1,"form S, dh370 (I1326 second solution toward D 3)"
 2,10,3.2262121566561827,,Gundlach,64,,solved,1,"form S, dh370 (I1326 second solution toward D 3)"
-2,12,2.9025592280325340,,Gundlach,64,,solved,1,"form S, dh370 (I1326 second solution toward D 3)"
-2,12,2.902559228038,1.0e-08,series,33,291,solved,0,all_D_nodes.csv
+2,12,2.9025592280325340,,Gundlach,64,,solved,0,"form S, dh370 (I1326 second solution toward D 3)"
+2,12,2.902559228038,1.0e-08,series,33,291,solved,1,all_D_nodes.csv
 2,12.0687,2.893689558621,7.8e-09,series,33,272,solved,1,all_D_nodes.csv
 2,12.2785,2.867320452322,3.1e-09,series,33,281,solved,1,all_D_nodes.csv
 2,12.6413,2.824118150513,5.6e-10,series,33,315,solved,1,all_D_nodes.csv
@@ -3506,8 +3506,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,4.34,10.244368389652,2.6e-09,RT,96,83,solved,1,points_rt_third.csv
 3,4.4,10.070929833256,2.6e-09,RT,96,88,solved,1,points_rt_third.csv
 3,4.45,9.929718905963,5.8e-09,RT,96,94,solved,1,points_rt_third.csv
-3,4.5,9.791354888609,6.3e-08,RT,96,93,solved,1,points_rt_third.csv
-3,4.5,9.791354888864,7.6e-09,pieces,173,1228.7,solved,0,points_log_s3.csv
+3,4.5,9.791354888609,6.3e-08,RT,96,93,solved,0,points_rt_third.csv
+3,4.5,9.791354888864,7.6e-09,pieces,173,1228.7,solved,1,points_log_s3.csv
 3,4.55,9.655693993166,2.6e-09,RT,96,96,solved,1,points_rt_third.csv
 3,4.6,9.522610465950,9.8e-11,pieces,165,409.4,solved,1,points_log_s3.csv
 3,4.7,9.263764847161,1.5e-10,RT,96,98,solved,1,points_rt_third.csv
@@ -3515,11 +3515,11 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,4.8,9.014176460685,1.0e-12,pieces,149,124.8,solved,1,points_log_s3.csv
 3,4.85,8.892726600415,2.9e-10,RT,96,98,solved,1,points_rt_third.csv
 3,4.9,8.773467239378,1.0e-12,pieces,141,115.8,solved,1,points_log_s3.csv
-3,5,8.541469593779,9.6e-10,RT,96,100,solved,1,points_rt_third.csv
-3,5,8.541469593778,1.2e-12,pieces,133,87.6,solved,0,points_log_s3.csv
+3,5,8.541469593779,9.6e-10,RT,96,100,solved,0,points_rt_third.csv
+3,5,8.541469593778,1.2e-12,pieces,133,87.6,solved,1,points_log_s3.csv
 3,5.1,8.318157301281,5.4e-12,pieces,125,73.2,solved,1,points_log_s3.csv
-3,5.2,8.103573129721,2.9e-10,RT,96,102,solved,1,points_rt_third.csv
-3,5.2,8.103573129720,6.9e-12,pieces,117,55.2,solved,0,points_log_s3.csv
+3,5.2,8.103573129721,2.9e-10,RT,96,102,solved,0,points_rt_third.csv
+3,5.2,8.103573129720,6.9e-12,pieces,117,55.2,solved,1,points_log_s3.csv
 3,5.4,7.700741394978,2.9e-10,RT,96,357,solved,1,points_rt_third.csv
 3,5.6,7.332728739784,2.9e-10,RT,96,345,solved,1,points_rt_third.csv
 3,5.8,6.998172719684,2.9e-10,RT,96,324,solved,1,points_rt_third.csv
@@ -3537,10 +3537,10 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,8.2,4.686001047144,1.1e-08,series,41,55,solved,1,points_series_s3low.csv
 3,8.5,4.524449705324,2.1e-09,RT,96,355,solved,1,points_rt_third.csv
 3,8.5,4.524449705102,1.6e-08,series,41,33,solved,0,points_series_s3low.csv
-3,8.8,4.378341819362,1.8e-07,RT,96,358,solved,1,points_rt_third.csv
-3,8.8,4.378341820290,1.6e-08,series,41,1049,solved,0,points_series_low.csv
-3,9.1,4.245582668594,1.5e-07,RT,96,352,solved,1,points_rt_third.csv
-3,9.1,4.245582668586,1.3e-08,series,41,33,solved,0,points_series_s3low.csv
+3,8.8,4.378341819362,1.8e-07,RT,96,358,solved,0,points_rt_third.csv
+3,8.8,4.378341820290,1.6e-08,series,41,1049,solved,1,points_series_low.csv
+3,9.1,4.245582668594,1.5e-07,RT,96,352,solved,0,points_rt_third.csv
+3,9.1,4.245582668586,1.3e-08,series,41,33,solved,1,points_series_s3low.csv
 3,9.4,4.124432508276,8.9e-08,series,41,528,solved,1,points_series_low.csv
 3,10,3.911370253307,7.3e-09,series,41,346,solved,1,points_series_low.csv
 3,10.5,3.7583367126314638408,1.5e-06,Gundlach,32,1027,preliminary,1,points_1326s3.csv
@@ -3559,8 +3559,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,13.8282,3.0845256462525095339,3.1e-06,Gundlach,32,,preliminary,0,points_1326s3.csv
 3,13.8282,3.084526054519,3.4e-09,series,41,225,solved,1,points_series_low.csv
 3,14,3.0603057328621056156,3.1e-06,Gundlach,32,90,preliminary,1,points_1326s3.csv
-3,14.0157,3.0581250421905297537650032,6.707e-06,RT,64,81,preliminary,1,third_solution_low.csv
-3,14.0157,3.0581285831501451816,3.1e-06,Gundlach,48,2120,preliminary,0,points_1326s3.csv
+3,14.0157,3.0581250421905297537650032,6.707e-06,RT,64,81,preliminary,0,third_solution_low.csv
+3,14.0157,3.0581285831501451816,3.1e-06,Gundlach,48,2120,preliminary,1,points_1326s3.csv
 3,14.2032,3.0325626704447505292354205,6.707e-06,RT,64,326,preliminary,0,third_solution_low.csv
 3,14.2032,3.0325707360918852424,2.1e-07,Gundlach,64,240,solved,1,points_1326s3.csv
 3,14.5782,2.9838039025768218895167263,1.146e-05,RT,64,309,preliminary,1,third_solution_low.csv
@@ -3652,6 +3652,17 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,2054.98,1.396102274237,1.4e-11,series,33,305,solved,1,all_D_nodes.csv
 3,inf,1.3852986176814631453387461,1e-19,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 3,inf,1.3852985587934,,inner,,,estimate,0,third_solution_limit.csv
+4,3.15,20.268843784699,9.3e-08,RT,224,3818,solved,1,points_rt_fourth.csv
+4,3.2,19.906982977102,6.8e-11,RT,192,2124,solved,1,points_rt_fourth.csv
+4,3.25,19.537056305915,7.2e-09,RT,192,3215,solved,1,points_rt_fourth.csv
+4,3.3,19.168891059937,2.7e-10,RT,192,2286,solved,1,points_rt_fourth.csv
+4,3.35,18.807442681075,8.0e-11,RT,160,2184,solved,1,points_rt_fourth.csv
+4,3.4,18.455268750360,8.5e-11,RT,192,3383,solved,1,points_rt_fourth.csv
+4,3.45,18.113619062153,8.3e-11,RT,160,1195,solved,1,points_rt_fourth.csv
+4,3.5,17.782983624937,3.1e-09,RT,160,1824,solved,1,points_rt_fourth.csv
+4,3.6,17.154602918957,8.7e-11,RT,160,1228,solved,1,points_rt_fourth.csv
+4,3.7,16.567638548537,9.6e-11,RT,160,1385,solved,1,points_rt_fourth.csv
+4,3.8,16.017825618732,9.1e-11,RT,160,1100,solved,1,points_rt_fourth.csv
 4,3.9,15.500544719397,3.4e-07,RT,128,497,solved,1,points_rt_fourth.csv
 4,4,15.011519051861,7.8e-07,RT,128,498,solved,1,points_rt_fourth.csv
 4,4.1,14.547147685966,7.8e-07,RT,128,501,solved,1,points_rt_fourth.csv
@@ -3663,12 +3674,12 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,4.7,12.160678045778,2.2e-07,RT,128,636,solved,1,points_rt_fourth.csv
 4,4.8,11.817664242517,2.2e-07,RT,128,612,solved,1,points_rt_fourth.csv
 4,4.9,11.487585864713,7.1e-08,RT,128,668,solved,1,points_rt_fourth.csv
-4,5,11.169551460687,4.9e-07,RT,128,1209,solved,1,points_rt_fourth.csv
-4,5,11.16955146069,1.4e-07,pieces,189,2551.1,solved,0,points_log_s4.csv
+4,5,11.169551460687,4.9e-07,RT,128,1209,solved,0,points_rt_fourth.csv
+4,5,11.16955146069,1.4e-07,pieces,189,2551.1,solved,1,points_log_s4.csv
 4,5.08,10.923286291790,4.0e-08,RT,96,368,solved,1,points_rt_fourth.csv
 4,5.08,10.92328625176,8.1e-07,pieces,149,3040.3,solved,0,points_log_s4.csv
-4,5.18,10.625173928475,4.1e-08,RT,96,1361,solved,1,points_rt_fourth.csv
-4,5.18,10.62517396931,1.6e-08,pieces,133,224.9,solved,0,points_log_s4.csv
+4,5.18,10.625173928475,4.1e-08,RT,96,1361,solved,0,points_rt_fourth.csv
+4,5.18,10.62517396931,1.6e-08,pieces,133,224.9,solved,1,points_log_s4.csv
 4,5.28,10.337513621530,1.4e-08,RT,96,713,solved,1,points_rt_fourth.csv
 4,5.28,10.33751363601,,pieces,125,183.5,preliminary,0,points_log_s4.csv
 4,5.3,10.281216740213,5.5e-09,RT,96,617,solved,1,points_rt_fourth.csv
@@ -3702,8 +3713,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,17,2.988179092910,5.3e-07,series,41,89,solved,1,points_series_s4low.csv
 4,18,2.880288732732,4.1e-08,series,41,93,solved,1,points_series_s4low.csv
 4,19,2.785701060568,2.7e-08,series,41,152,solved,1,points_series_s4low.csv
-4,20,2.702075788549013217,8.3e-07,Gundlach,48,1888,solved,1,fourth_solution_low.csv
-4,20,2.702078779315,1.8e-08,series,41,128,solved,0,points_series_s4low.csv
+4,20,2.702075788549013217,8.3e-07,Gundlach,48,1888,solved,0,fourth_solution_low.csv
+4,20,2.702078779315,1.8e-08,series,41,128,solved,1,points_series_s4low.csv
 4,20.5,2.663794977826,1.5e-08,series,41,128,solved,1,points_series_s4low.csv
 4,22,2.5608355166222265599,8.3e-07,Gundlach,48,1559,solved,0,fourth_solution_low.csv
 4,22,2.560836118332,9.7e-10,series,49,253,solved,1,all_D_nodes.csv
@@ -3794,8 +3805,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,191.7,1.437383910405,3.6e-09,series,33,443,solved,1,all_D_nodes.csv
 4,200,1.4316505083344467329682171,2.1e-09,Gundlach,32,,solved,1,ladder_high_D.csv
 4,250,1.4051485494136244817023136,1.8e-09,Gundlach,32,,solved,1,ladder_high_D.csv
-4,300,1.3874599642731412772003853,1.231e-9,Gundlach,32,,solved,0,ladder_high_D.csv
-4,300,1.387459964654,3.2e-09,series,33,563,solved,1,all_D_nodes.csv
+4,300,1.3874599642731412772003853,1.231e-9,Gundlach,32,,solved,1,ladder_high_D.csv
+4,300,1.387459964654,3.2e-09,series,33,563,solved,0,all_D_nodes.csv
 4,333.878,1.378478027803,3.0e-09,series,33,385,solved,1,all_D_nodes.csv
 4,360,1.3727035750155565855638745,3.713e-9,Gundlach,32,,solved,1,ladder_high_D.csv
 4,425.1,1.3613932183618810182281209,1.3e-08,Gundlach,32,,solved,1,ladder_high_D.csv
@@ -3979,8 +3990,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 6,9.7,6.157768183616,,pieces,89,166.8,preliminary,1,points_log_s6_s11.csv
 6,10,5.935312457144,3.6e-07,pieces,97,178.9,solved,1,points_log_s6_s11.csv
 6,10.5,5.604912256082,,pieces,81,135.0,preliminary,1,points_log_s6_s11.csv
-6,11,5.316800078970,1.8e-07,pieces,81,101.7,solved,1,points_log_s6_s11.csv
-6,11,5.31680007799426,4.1e-08,series,73,10405,solved,0,solver/inner_conv/data/nodes_six.csv
+6,11,5.316800078970,1.8e-07,pieces,81,101.7,solved,0,points_log_s6_s11.csv
+6,11,5.31680007799426,4.1e-08,series,73,10405,solved,1,solver/inner_conv/data/nodes_six.csv
 6,12,4.839178843548,,pieces,73,210.7,preliminary,0,points_log_s6_s11.csv
 6,12,4.83917884165900,1.2e-07,series,65,5555,solved,1,solver/inner_conv/data/nodes_six.csv
 6,13,4.459871349979,,pieces,73,115.5,preliminary,0,points_log_s6_s11.csv
