@@ -348,6 +348,16 @@ def ddexp(yh, yl):
     return ph, pl
 
 
+def split_parts(n, u, s, b, us, f0h, f0l, o, w1):
+    """a step's row: each mpfr as a pair (double, remainder), then the central field's two parts and o, for differences of
+    two runs, and w1, the edge value the floor holds b to"""
+    out = [n]
+    for x in (u, s, b, us):
+        h = float(x)
+        out += [h, float(x - type(x)(h))]
+    return tuple(out + [float(f0h), float(f0l), float(o), float(w1)])
+
+
 def run_dd(name, p, cfg=None, cone=None, keep=False):
     """run() in double-double: the field and the pair (s, u) at 192 bits, p a string or mpfr"""
     import gmpy2
@@ -397,6 +407,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
     u = mpfr(0)
     last = None
     zs, pk, peak, hist, slack, snaps = [], [], 0.0, [], 9.0, []
+    tr, dsn = [], []
     pmask = [G.x <= 2, G.x <= .5 / m, G.x <= 1e-9] if cf.get("probe") else []
     ppeak, pp = [0.0] * len(pmask), [[] for _ in pmask]
     n = 0
@@ -472,6 +483,10 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
                 hist.append((float(u), float(s), wh))
             if cf.get("snap") and n % cf["snap"] == 0:
                 snaps.append((n, float(u), float(s), Fh + Fl))
+            if cf.get("trace"):
+                tr.append(split_parts(n, u, s, b, us if aim else mpfr(0), Fh[0], Fl[0], o, w1))
+                if n % cf["trace"] == 0:
+                    dsn.append((n, Fh.copy(), Fl.copy()))
             if not o <= cf.get("ocol", .4):
                 pk.append(peak)
                 why = "collapse" if o > cf.get("ocol", .4) else "nan"
@@ -501,7 +516,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
             n += 1
     gaps = [b - a for a, b in zip(zs, zs[1:])]
     return dict(why=why, pk=pk[1:] if len(pk) > 1 else pk, per=[2 * float(gmpy2.log(x / y)) for x, y in zip(gaps, gaps[1:])],
-                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps, aims=aims, probes=[x[1:] for x in pp])
+                zs=zs, slack=slack, hist=hist, n=n, snaps=snaps, aims=aims, probes=[x[1:] for x in pp], tr=tr, dsn=dsn)
 
 
 def trace(h, ulast, us, J):
@@ -633,7 +648,7 @@ def args(argv):
 
 def configure(kw):
     cfg = {}
-    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim", "aimfrom", "probe", "final"):
+    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim", "aimfrom", "probe", "final", "trace"):
         if k in kw:
             cfg[k] = int(kw[k])
     for k in ("c", "d", "low", "high", "q", "ocol", "per", "ushift", "ref", "band"):
