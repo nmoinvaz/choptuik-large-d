@@ -37,12 +37,12 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         e^(-0.3 L) (a static core would make it fall like an exponential), when abs(g) there is 0.1 or more from 1, or
         when the two readings of the center differ.  planted: e^(-L) in place of the data.  shift: a quarter echo off
         the middle.  sign: center_rt with its time function inverted.  Each must exit 1.
-    reversal.py family [--mutate=s_n|const|frw|brady]
+    reversal.py family [--mutate=s_n|const|frw|brady|horizon]
         every self-similar solution with the static solution's scaling of the field (s^2 = n + 1): one ODE with one
         constant c, checked against the field equations; which c gives the reversal, the static solution and the flat
         uniform collapse; which has a regular center.  Exits 1 on any failure.  s_n: s^2 = n in the solution.  const:
         1/(n - 1) scaled in f.  frw: the uniform collapse's metric doubled.  brady: 4 pi kappa^2
-        = 1/2 in Brady's equations.
+        = 1/2 in Brady's equations.  horizon: c of the other sign in the apparent-horizon check.
     reversal.py exact [--mutate=s_n|law|coef]
         sympy and a shooting run.  (a) ds^2 = r^2 [(dtheta^2 - dchi^2)/(n - 1) + dOmega_n^2], r^n = cosh chi e^(s theta),
         phi = -(theta + s ln cosh chi)/(sqrt 2 n) solves Ric = 2 n dphi dphi (n = 2, 3, 4 from the Ricci tensor; any n from the
@@ -94,7 +94,7 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         solver/newmath/reversal.svg from the CSV.  --check writes nothing and exits 1 when the file differs from the CSV's
         picture; move shifts one plotted value, so --check must then fail.
 
-The commands that write solver/newmath/reversal.csv, in order, from the repository root.  R = the six state folders
+The commands that write solver/newmath/reversal.csv, in order, from the repository root.  R = the seven state folders
     RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5
     RAW/I1326-lowd-mm5 RAW2/I1326-whole-d-dh170
 with RAW and RAW2 clones of the raw-data repositories choptuik-large-d-raw and choptuik-large-d-raw2:
@@ -917,7 +917,7 @@ def center(dirs):
 def family():
     """every self-similar solution with the static solution's scaling of the field, s^2 = n + 1"""
     import sympy as sp
-    assert MUT in (None, "s_n", "const", "frw", "brady"), MUT
+    assert MUT in (None, "s_n", "const", "frw", "brady", "horizon"), MUT
     bad = []
 
     def say(residuals, text):
@@ -1020,6 +1020,15 @@ def family():
     # horizon through 1, where it lingers near the static solution, reverses and goes on to y = 0
     say([2 * half.subs(W, y ** (1 - n)).subs(c, cs) - 2 * (y - y ** (-n)) / (n + 1)],
         "f' = 2 (y - y^(-n))/(n + 1) at c = -2/((n-1)(n+1)), so f >= 0 there and f > 0 for every smaller c")
+
+    # for c below -2/((n-1)(n+1)), |grad r|^2 < 0 before y reaches 0: an apparent horizon
+    for d in (2, 3, 4, 7):
+        f1 = f.subs(c, (-2 if MUT == "horizon" else 2) * cs).subs(W, y ** (1 - n)).subs(n, d)
+        grad2 = (d - 1) * ((d + 1) * y ** 2 - (2 * d * f1 + y * sp.diff(f1, y)) ** 2 / (4 * f1)) / d ** 2
+        lim = sp.limit(sp.together(grad2), y, 0, "+")
+        print(("ok   " if lim == -sp.oo else "FAIL ") + f"n {d}, c = twice the critical value: |grad r|^2 at y -> 0 -> {lim}")
+        if lim != -sp.oo:
+            bad.append("horizon")
 
     # Brady, Phys. Rev. D 51, 4168 (1995), eqs. (2.18)-(2.20) at n = 2: y = |grad r|^2, z = r/(|u| gbar),
     # gamma = r d psi/dr at fixed u, psi = h(r/|u|) - kappa ln|u|, dot = d/d ln(r/|u|)
