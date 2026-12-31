@@ -1358,6 +1358,8 @@ def plot_run(table, check):
             yy = y + 18 * i
             if kind == "line":
                 svg.line(x, yy, x + 22, yy, color, 2)
+            elif kind == "dash":
+                svg.add(f'<line x1="{x:.1f}" y1="{yy:.1f}" x2="{x + 22:.1f}" y2="{yy:.1f}" stroke="{color}" stroke-width="1.5" stroke-dasharray="5 4"/>')
             elif kind == "band":
                 svg.add(f'<rect x="{x:.1f}" y="{yy - 6:.1f}" width="22" height="12" fill="{color}" fill-opacity="0.22"/>')
             elif kind in ("ring", "open"):
@@ -1392,7 +1394,7 @@ def plot_run(table, check):
     G.callout(svg, X(3.9733), Y(0), "grows below D 3.973", dx=60, dy=-44)
     G.callout(svg, X(32), Y(-0.475), "the two real rates meet near D 32", dx=50, dy=58)
     key(X(230), Y(0.50), [("line", BLUE, "one rate of a split pair (line: the series)"), ("line", ORANGE, "the other rate of it"),
-                          ("dot", PURPLE, "a conjugate pair: its growth"), ("line", PURPLE, "mean of the pair (dashed)"),
+                          ("dot", PURPLE, "a conjugate pair: its growth"), ("dash", PURPLE, "mean of the pair (dashed)"),
                           ("ring", "", "a second program agrees to 1e-6"), ("open", "", "a second program is off by more")])
     top2 = top + H + 92
     svg.text(16, top2 - 20, "Its frequency: 0 for real rates, up to the echo frequency near D 6, back to 0 near D 4.25, then up again", size=12, fill=G.INK)

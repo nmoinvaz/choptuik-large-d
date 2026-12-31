@@ -116,7 +116,7 @@
 <text x="570.4" y="114.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">the other rate of it</text>
 <circle cx="551.4" cy="128.6" r="4.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="1"><title>a conjugate pair: its growth</title></circle>
 <text x="570.4" y="132.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">a conjugate pair: its growth</text>
-<line x1="540.4" y1="146.6" x2="562.4" y2="146.6" stroke="#4a3aa7" stroke-width="2"/>
+<line x1="540.4" y1="146.6" x2="562.4" y2="146.6" stroke="#4a3aa7" stroke-width="1.5" stroke-dasharray="5 4"/>
 <text x="570.4" y="150.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">mean of the pair (dashed)</text>
 <rect x="544.4" y="157.6" width="14" height="14" fill="none" stroke="#0b0b0b" stroke-width="1.6"><title>a second program agrees to 1e-6</title></rect>
 <text x="570.4" y="168.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">a second program agrees to 1e-6</text>
