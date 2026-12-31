@@ -1022,7 +1022,7 @@ def cmd_agree():
             ok = converged and diff <= BAR_SECOND
             bad |= not ok
             rows.append([name[1], lead["D"], l, lead["kappa"], N1, nt, "%.6f" % z.real, "%.6f" % z.imag, lead["smooth"], N2, "%.6f" % finer.real, "%.6f" % finer.imag, nt2, "%.6f" % half.real,
-                         "%.6f" % half.imag, "%.6f" % theirs.real, "%.6f" % theirs.imag, r["dxi"], "%.2e" % diff, "yes" if ok else "no", "speed" if "+speed" in sample else ""])
+                         "%.6f" % half.imag, "%.6f" % theirs.real, "%.6f" % theirs.imag, r["dxi"], "%.2e" % diff, "yes" if ok else "no", "speed" if "+speed" in sample else "", r.get("diss") or "5.0"])
             say("%s %s l %d: second program %+.6f %.6fi (degree %d: %+.6f %.6fi, %d steps: %+.6f %.6fi, %s), ring_waves dxi %s %+.6f %.6fi, difference %.1e (bar %.0e)"
                 % ("ok  " if ok else "FAIL", sample, l, z.real, z.imag, N2, finer.real, finer.imag, nt2, half.real, half.imag, "smooth" if lead["smooth"] == "yes" else "rough",
                    r["dxi"], theirs.real, theirs.imag, diff, BAR_SECOND))
@@ -1030,7 +1030,7 @@ def cmd_agree():
         say("FAIL no rate of ring_waves.py for this D and l")
         return 1
     append(KW["out"], ["solution", "D", "l", "kappa", "N", "nt", "re", "im_folded", "smooth", "N_finer", "re_finer", "im_finer", "nt_half_step", "re_half_step", "im_half_step",
-                       "re_ring_waves", "im_ring_waves", "dxi_ring_waves", "difference", "passes", "mutate"], rows)
+                       "re_ring_waves", "im_ring_waves", "dxi_ring_waves", "difference", "passes", "mutate", "diss_ring_waves"], rows)
     return 1 if bad else 0
 
 
@@ -1057,6 +1057,7 @@ def cmd_onsets():
         D = round(float(r["D"]), 8)
         values.setdefault(key + ("degree %s, %s steps" % (r["N"], r["nt"]),), {})[D] = float(r["re"])
         values.setdefault(key + ("degree %s, %s steps" % (r["N_finer"], r["nt"]),), {})[D] = float(r["re_finer"])
+        values.setdefault(key + ("degree %s, %s steps" % (r["N"], r["nt_half_step"]),), {})[D] = float(r["re_half_step"])
     out = []
     for key in sorted(values):
         D = sorted(values[key])
