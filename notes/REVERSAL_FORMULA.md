@@ -86,6 +86,9 @@ On the rays $`\theta = \chi + \text{const}`$ of section 1, $`g = -(1 + sT)/(s + 
   image.
 - For a state, $`w = (1-x)\Delta/2`$ with x the mean of g² over half an echo.
 - As n grows, $`w \to 2/\sqrt n`$.
+- The rate itself (`reversal.py speed`, `reversal_speed.csv`): at D = 3.5, 4, 5 and 6 the largest difference of
+  $`dg/d\tau`$ from the formula falls from solution to solution. At D = 4 it is 0.147, 0.014 and 0.002 for solutions 2,
+  3 and 4, where the largest rate is 1.86 (*numerical evidence*). Solution 1 is off by 0.85.
 
 ## 4. The echoing solutions against it
 
