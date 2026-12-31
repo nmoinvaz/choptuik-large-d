@@ -12,12 +12,12 @@ output, forecasts and logs are in the raw-data folder `I1335-raymax-dh370` of `c
 
 **Verdict (*numerical evidence*).**
 
-- **The collapse never reaches the number of step 1.** The most the echoing solution lets a ray turn (a ray that
-  starts at the light cone, aimed 1.1 to 1.6 × 10⁻³ rad off the inward direction, and is followed for 4 to 6 echoes) is
-  3.46π at D 3.8, 4.08π at 3.7, 5.15π at 3.6, 6.12π at 3.55, 8.23π at 3.5 and 11.52π at 3.475 (section 3). The most
-  that any ray of a collapse at the same D turns, taken over the rays that start in the echoing part, is 36 to 57 % of
-  that (bump 36 to 62 % of the number for any ray, shell 56 to 71 %). None of the cases from D 3.475 to 4 (both
-  families) agrees within the 5 % bar (`turns_collapse_compare.csv`, column `agree_within_5pct`).
+- **The collapse never reaches the number of step 1.** The most the echoing solution lets a ray turn (a ray that starts
+  at the light cone, aimed 1.1 to 1.6 × 10⁻³ rad off the inward direction, and is followed for 4 to 6 echoes) is 3.46π
+  at D 3.8, 4.08π at 3.7, 5.15π at 3.6, 6.12π at 3.55, 8.23π at 3.5 and 11.52π at 3.475 (section 3). In a collapse at
+  the same D, the rays that start in the echoing part turn at most 36 to 59 % of that (D 3.475 to 4, with 2.74π at D 4),
+  and any ray at most 37 to 69 % (bump) or 56 to 75 % (shell). None of the cases from D 3.475 to 4 (both families)
+  agrees within the 5 % bar (`turns_collapse_compare.csv`, column `agree_within_5pct`).
 - **The cause is the start set, not the physics.** The collapse program starts its rays at 0.1 to 3 feature scales,
   in 120 directions, 12 radii, every quarter of the fall of the log of the scale. A ray of step 1 that turns 11.5π
   needs a start 1.2 × 10⁻³ rad off the inward direction at the cone, and 17 to 28 decades of closeness to reach it
@@ -109,7 +109,7 @@ its final value. At D 3.475 and 3.5 the last runs still rise, so no k is quoted 
 bump's any-ray and echoing-part values agree at D 3.475 to 3.55 (its largest ray is in the echoing part) and differ from
 D 3.6 up, where its first swing is the larger (2.69π against 2.64π at 3.6, 2.35π against 2.13π at 3.7). The shell's
 any-ray value is its first swing at every D (`first_swing_max_over_pi` equals it: 5.05π at D 3.5, 7.04π at D 3.44), and
-its echoing part is 36 to 57 % of step 1. The level against k, one line per D, is in the figure.
+its echoing part is 36 to 59 % of step 1. The level against k, one line per D, is in the figure.
 
 D 4 is the planted check of this setting: the run at N 160 gives 1.880π (bump, the 1.88 of RING_THRESHOLD.md) and 2.067π
 (shell, the 2.07), and 1 − p_ring/p* = 7.302 % (the 7.3 %) and 0.488 %.
@@ -237,19 +237,28 @@ the old output kept in a void folder. The runs `r1` and `r2` of step 1 are void 
 ## 9. Forecast against outcome
 
 Forecasts are in `forecast.md` of the raw folder, written before the runs they concern (the step 2 runs were started
-about 6 minutes before that file was pushed). Step 1: 8 of the 9 forecast values are in the stated range (3.425 missed,
-because the follow time limits it). Collapse levels below step 1 at every D and closer at D 3.8: right. Finer sampling
-would lift the late maximum to 4.5 to 6π at D 3.5: wrong (the dense run of 57 groups gave a collapse maximum of 3.18π,
-`turns_collapse_replay_summary.csv`). The echoes shown at D 3.5 within double precision, 3: wrong, 2.05 at k 8. Shell
-p_ring/p* below 1 %: wrong (3.7 to 13 % at D 3.44 to 3.8, 0.49 % at D 4 only). Bump 5 to 20 %: right (10.7 to 19.1 %).
+about 6 minutes before that file was pushed). Scored there, against the tables:
+
+| Forecast | Outcome |
+|---|---|
+| Step 1 values in range | 8 of 9 in range; D 3.425 missed (the follow time limits it) |
+| Collapse levels below step 1, closer at D 3.8, none within 5 % | right: echoing part 36 to 59 % of step 1, any ray 37 to 75 %, rising with D; 0 of 14 within 5 % |
+| Matched starts within 15 % of the collapse level | 9 of 12 cases (echoing part 80 to 98 % of the matched maximum); not at D 3.7 and the shell at D 3.475 |
+| Finer sampling lifts the late maximum at D 3.5 to 4.5 to 6π | wrong: the dense run of 57 groups gave 3.18π (`turns_collapse_replay_summary.csv`) |
+| Echoes shown at D 3.5 within double precision: 3 | wrong: 2.05 at k = 8 |
+| D 3.475 lies beyond double precision | right: still rising at k = 8 |
+| Bump p_ring/p* 5 to 20 % | right: 10.7 to 19.1 % |
+| Shell p_ring/p* below 1 % | wrong: 3.7 to 13 % at D 3.44 to 3.8, 0.49 % at D 4 only |
 
 ## 10. Not done, and cautions
 
 - The collapse program is a private copy of the null-cone code with options for ray output; its build is not in the
   repository, and no Rust is committed. The patch file for the changes is in the raw folder.
 - k is limited to 8 by the bracket of p* at N 160; no run beyond. D 3.475's level is forecast only.
-- N 320 was run at D 3.5, 3.6 and 3.8 only, for the families listed in section 4.2, and the D 3.44, 3.475, 3.55, 3.7 and
-  4 cases are at N 160 only. A D 3.9 shell run, which would locate where the ring leaves the first swing, was not made.
+- N 320 was run at D 3.5, 3.6 and 3.8 only (section 4.2); the other D are at N 160. The shell at D 3.8 at N 320 has
+  runs k = 1 .. 7 within its bracket of p* (the bisection was stopped at a relative width of 3.4 × 10⁻⁹) and its angle
+  runs were made in parallel (`par38.sh` in the raw folder), each in its own work folder, instead of in sequence. A D
+  3.9 shell run, which would locate where the ring leaves the first swing, was not made.
 - The matched level depends on the sampling of phase (section 5). A finer sampling (the 98-phase run of D 3.5 gave
   5.18π) would raise it; the largest value over every phase is not found, so the verdict "none agrees within 5 %" holds
   for these samplings.
