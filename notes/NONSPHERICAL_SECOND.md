@@ -52,8 +52,8 @@ to x = 0.9, which divides by x − c.
 | the same with `--eps=0` | FAIL: nothing planted, the mode stays kept | 1 |
 
 The two sets of stored rates are from `scalar_waves_rates.csv`. The frequency-domain road on the same state gives
-+0.44272+1.17803i (l = 2) and +0.35047+1.30019i (l = 3); the time domain agrees to 7×10⁻⁵. The commands and logs are in the
-raw folder I1335-sph2-dh170 of choptuik-large-d-raw2 (`r2/road_*`, `r2/ctl_*`, `r2/pl/`).
++0.44272+1.17803i (l = 2) and +0.35047+1.30019i (l = 3); the time domain agrees to 7×10⁻⁵. The commands and logs are in
+the raw folder I1335-sph2-dh170 of choptuik-large-d-raw2 (`r2/road_*`, `r2/ctl_*`, `r2/pl/`).
 
 ## 3. The filter, and what x_min does to it
 
@@ -62,18 +62,18 @@ most 10⁻³. Neither carries the factor l (l + n − 1), so a mode with the wro
 requires E_tr and G_tt to be at most 10⁻² (the table's `kept` column for a scalar row), and the wrong-l control above
 fires on them.
 
-On solution 2 the constraint violation depends on the inner edge x_min and not on the spacing. At D = 4.13125, l = 2 the
-mode at +0.5522 reads M_t = 0.65, 1.6×10⁻² and 1.2×10⁻⁴ at x_min = 0.01, 0.004 and 0.0016, with the rate unchanged to
-10⁻⁴ (`nonspherical_second_ladder.csv`). So the same rule that gives "none kept" at 0.01 keeps both modes at 0.0016.
-The modes that are dropped at 0.0016 have M_t between 0.6 and 0.9 at every x_min tried: they do not fall, and they form
-a family (+1.355, +1.242 and +1.130 at l = 2, 3, 4). They are read as modes of the evolved equations that break the
+On solution 2 the constraint violation depends strongly on the inner edge x_min. At D = 4.13125, l = 2 the mode at
++0.5522 reads M_t = 0.65, 1.6×10⁻² and 1.2×10⁻⁴ at x_min = 0.01, 0.004 and 0.0016, with the rate moving by 3×10⁻⁴
+(`nonspherical_second_ladder.csv`). So the same rule that gives "none kept" at 0.01 keeps both modes at 0.0016. The
+modes that are dropped at 0.0016 have M_t between 0.6 and 0.9 at every x_min tried: they do not fall, and they form a
+family (+1.355, +1.242 and +1.130 at l = 2, 3, 4). They are read as modes of the evolved equations that break the
 constraints, not as growth. That is a reading: the filter and its planted controls decide it, no independent method
 confirms it for solution 2.
 
 The refinement of `scalar_waves.py rates` (x_min × 0.6 twice, only for modes that nearly pass) would stop at about
 0.0036, which keeps nothing here. All runs here use `--refine=0` and set x_min by hand: 0.0016 at D = 4.13125, 0.004 at
-4.53125, 0.005 at 4.73125 and 4.93125, 0.01 from 5.03125 on. At D ≥ 4.53125 the kept modes have M_t of 10⁻⁵ to 2×10⁻⁴ and
-the dropped ones 0.55 to 0.8, so the two groups are far apart there.
+4.53125, 0.005 at 4.73125 and 4.93125, 0.01 from 5.03125 on. At D ≥ 4.53125 the kept modes have M_t of 10⁻⁵ to 2×10⁻⁴
+and the dropped ones 0.55 to 0.8, so the two groups are far apart there.
 
 The cost is the stiffness: the time step follows (1 + max c/x) at x_min, so x_min = 0.0016 takes 33 600 steps per half
 echo at D = 4.13125 and about 150 s per iteration.
@@ -106,12 +106,12 @@ Rates with Re λ > 0 that pass the filter, per D and l (`nonspherical_second_ver
 | 5.93125 | 3 | 0 | · |
 | 5.93125 | 4 | 0 | · |
 
-Checks on each growing row: the rate moves by at most 3×10⁻⁴ when the spacing is × 0.75, the time step × 0.5 or x_min × 0.5
-(`dre_max` in `nonspherical_second_rows.csv`, the largest of `dre_grid`, `dre_dt` and `dre_xmin`; bar 10⁻²). The largest
-is 2.5×10⁻⁴ at D = 5.93125; all but one of the others are below 4×10⁻⁵. Every growing row has these checks (`converged` =
-1) except D = 4.93125, l = 2, whose checks were run separately (`s5c/sc_D4.93_l2.csv`). Rows with no kept mode were run
-with `--checks=0`. The D = 4.13125, l = 2 rates at x_min = 0.004 and spacing 0.012 and 0.02 agree to 4×10⁻⁶ (ladder
-table), and the rate at 0.0016 differs from the one at 0.004 by 9×10⁻⁵.
+Checks on each growing row: the rate moves by at most 3×10⁻⁴ when the spacing is × 0.75, the time step × 0.5 or x_min ×
+0.5 (`dre_max` in `nonspherical_second_rows.csv`, the largest of `dre_grid`, `dre_dt` and `dre_xmin`; bar 10⁻²). The
+largest is 2.5×10⁻⁴ at D = 5.93125; all but one of the others are below 4×10⁻⁵. Every growing row has these checks
+(`converged` = 1) except D = 4.93125, l = 2, whose checks were run separately (`s5c/sc_D4.93_l2.csv`). Rows with no kept
+mode were run with `--checks=0`. At D = 4.13125, l = 2 the rate of the +0.5522 mode moves by 2.8×10⁻⁴ from x_min = 0.01
+to 0.0016 and by 5×10⁻⁶ from 0.004 to 0.0016.
 
 The growing l = 2 mode that survives to the end, by D (the Im part is folded, so the line from one D to the next is a
 reading, not a tracked branch):
@@ -142,13 +142,14 @@ to the metric lifts the end by more than 1.3 on solution 2 (against 0.42 on solu
 the rate moves by less than 10⁻² under the three checks).
 
 At D = 4.13125 all six rows converge (the test field at l = 2 and 4 agrees with `waves_higher_rates.csv`, +0.270985 and
-+0.073133 there; l = 3 is not in that table). At D = 4.53125 the test field at l = 2 (+0.04453) agrees with the stored table
-(+0.0426, end 4.607) and the vector type at l = 2 has +0.09595; l = 3 and 4 do not grow.
++0.073133 there; l = 3 is not in that table). At D = 4.53125 the test field at l = 2 (+0.04453) agrees with the stored
+table (+0.0426, end 4.607) and the vector type at l = 2 has +0.09595; l = 3 and 4 do not grow.
 
 Above D = 4.7 no leading row converges. At D = 5.93125 the leading vector and test rows (+0.151, +0.043 and +0.106) have
-their |W| peak at x = 1, the outer edge, and their rate moves with the spacing (test l = 2: +0.1056 at spacing 0.02 and +0.2032 at 0.01 in `t1/`, neither converged)). They are boundary artifacts of this grid and are counted as
-not found. At D = 4.73125 the vector type at l = 2 has +0.024 with a spacing change of 1.6×10⁻², so it is not converged
-either, and its end lies between D = 4.53 and 4.73 or just above.
+their |W| peak at x = 1, the outer edge, and their rate moves with the spacing (test l = 2: +0.1056 at spacing 0.02 and
++0.2032 at 0.01 in `t1/`, neither converged)). They are boundary artifacts of this grid and are counted as not found. At
+D = 4.73125 the vector type at l = 2 has +0.024 with a spacing change of 1.6×10⁻², so it is not converged either, and
+its end lies between D = 4.53 and 4.73 or just above.
 
 ## 6. Forecast and score
 
