@@ -17,7 +17,7 @@ BAND = .02
 
 
 def parse_end(line):
-    m = re.match(r"  (lo|hi) (\w[\w ]*?\*?), (\d+) peaks, .*\| peaks (.*)", line)
+    m = re.match(r"  (lo|hi) (?:\(side [-+]?\d\) )?(\w[\w ]*?\*?), (\d+) peaks, .*\| peaks (.*)", line)
     return None if not m else (m.group(1), m.group(2), [float(x) for x in m.group(4).split()])
 
 
@@ -28,6 +28,10 @@ def side(why, pk, ref):
         if abs(x / ref - 1) > BAND:
             return 1 if x > ref else -1
     return 0
+
+
+def held(pk, ref):
+    return None if ref is None else next((k for k, x in enumerate(pk) if abs(x / ref - 1) > BAND), len(pk))
 
 
 def limits(pk):
@@ -57,6 +61,7 @@ def audit(path, zero_is_other=False):
         return dict(head=head or "no final line", sides=None)
     s = [side(ends[k][1], ends[k][2], ref) for k in ("lo", "hi")]
     return dict(head=head, ends=ends, ref=ref, sides=s, old=[limits(ends[k][2]) for k in ("lo", "hi")],
+                held=[held(ends[k][2], ref) for k in ("lo", "hi")],
                 why=[ends[k][1] for k in ("lo", "hi")], void=void(*s, zero_is_other))
 
 
@@ -70,7 +75,9 @@ def selftest(zero_is_other):
         got = void(side(w1, p1, .0545), side(w2, p2, .0545), zero_is_other)
         print(f"planted {w1}/{w2}: void {got}, want {want} {'PASS' if got == want else 'FAIL'}")
         ok &= got == want
-    return ok
+    h = held([.0545, .0546, .0541, .0600, .0545], .0545)
+    print(f"planted held {h}, want 3 {'PASS' if h == 3 else 'FAIL'}")
+    return ok and h == 3
 
 
 def main(argv):
@@ -79,28 +86,31 @@ def main(argv):
     ok = selftest(zi)
     if not folders:
         return 0 if ok else 1
-    print("| log | p | lo | hi | side lo | side hi | limits lo | limits hi | |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| log | p | lo | hi | side lo | side hi | limits lo | limits hi | held lo | held hi | |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     n = nv = 0
+    natural = lambda q: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", str(q))]
     for folder in folders:
         root = Path(folder)
-        for f in sorted((q for q in root.rglob("*.log") if q.relative_to(root).parts[0] != "in"), key=lambda q: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", str(q))]):
-            if not re.search(r"^(ray:|fix J|fix:|no change)", f.read_text(), re.M) and "  lo " not in f.read_text():
+        for f in sorted((q for q in root.rglob("*.log") if q.relative_to(root).parts[0] != "in"), key=natural):
+            text = f.read_text()
+            if not re.search(r"^(ray:|fix J|fix:|no change)", text, re.M) and "  lo " not in text:
                 continue
             a = audit(f, zi)
             rel = f.relative_to(root)
             if a["sides"] is None:
-                print(f"| {rel} | | | | | | | | no ends: {(a['head'] or '')[:40]} |")
+                print(f"| {rel} | | | | | | | | | | no ends: {(a['head'] or '')[:40]} |")
                 continue
             n += 1
             nv += a["void"]
             m = re.search(r"p (\S+) width (\S+)", a["head"] or "")
             e = a["ends"]
             fmt = lambda k: f"{e[k][1]}, {len(e[k][2])} peaks"
-            print(f"| {rel} | {float(m.group(1)):.4g} (width {m.group(2)}) | {fmt('lo')} | {fmt('hi')} | {a['sides'][0]:+d} | "
-                  f"{a['sides'][1]:+d} | {a['old'][0]:+d} | {a['old'][1]:+d} | {'**void**' if a['void'] else 'ok'} |"
-                  if m else f"| {rel} | | {fmt('lo')} | {fmt('hi')} | {a['sides'][0]:+d} | {a['sides'][1]:+d} | {a['old'][0]:+d} | "
-                  f"{a['old'][1]:+d} | {'**void**' if a['void'] else 'ok'} |")
+            cell = lambda v: "" if v is None else str(v)
+            p = f"{float(m.group(1)):.4g} (width {m.group(2)})" if m else ""
+            print(f"| {rel} | {p} | {fmt('lo')} | {fmt('hi')} | {a['sides'][0]:+d} | {a['sides'][1]:+d} | "
+                  f"{a['old'][0]:+d} | {a['old'][1]:+d} | {cell(a['held'][0])} | {cell(a['held'][1])} | "
+                  f"{'**void**' if a['void'] else 'ok'} |")
     print(f"\n{n} bisections with two final ends, {nv} void")
     return 0 if ok else 1
 
