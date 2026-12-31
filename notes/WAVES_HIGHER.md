@@ -265,7 +265,9 @@ on a grid. They share the sample and the field equation, not the discretization
 
 The last two rows were run in the review, on another machine. They lie on the two sides of the end at l = 8. A line
 through them ends the growth at D = 3.9972, as in section 4. At l = 16 and D 3.88 the second program finds no smooth
-mode at degrees 96 and 128, so the ends at l = 16 and 32 rest on `ring_waves.py` alone.
+mode at degrees 96 and 128, so the ends at l = 16 and 32 rest on `ring_waves.py` alone. Solution 3 at l = 16 needs
+degree 160 or more (below). Higher degrees were not tried on solution 2, and its end at l = 64 has no second program
+either.
 
 With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 gives +0.713532 and fails (difference
 0.16).
