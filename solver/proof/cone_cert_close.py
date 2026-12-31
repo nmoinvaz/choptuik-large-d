@@ -7,7 +7,7 @@ notes/EXISTENCE_LOW_D.md (3.2e3, 7.5) and the constants of Hernanz's proof (7.84
 input too (default 10), not enclosed. So the output is numerical evidence about the candidate's residual, not a certificate.
 
 From solver/proof:
-  python3 cone_cert_close.py --R=STATE.pkl.R --win=WINDIR [--eta=0.215 --growth=10 --out=CLOSE.json]
+  python3 cone_cert_close.py --R=STATE.pkl.R --win=WINDIR [--eta=0.215 --growth=10 --sb=1.0 --out=CLOSE.json]   (--sb=1.05 at D = 3.46)
 Exit 1 when a test fails for the measured constants. --mutate=eps1e-6 replaces eps by 1e-6 (the test must fail, exit 1).
 """
 import glob
@@ -53,7 +53,7 @@ def main():
     eps = growth * max(tot)
     if arg("mutate", None) == "eps1e-6":
         eps = 1e-6
-    sa, sb = -0.25, 1.0
+    sa, sb = -0.25, float(arg("sb", "1.0"))
     h = (sb - sa) / 2
     d = h * (math.cosh(eta) - 1)
     out = dict(degree=n, K=K, eta_star=eta, growth=growth, node_residual_weighted_max=max(nod), window_residual_times_w_max=max(win),
