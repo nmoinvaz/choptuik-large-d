@@ -44,7 +44,7 @@ one on 192 points by 2e-7, none leaves the latter out.  Each must fail.
 `table OUT --series=hp/data/points_series_s3low.csv --skip=3.0019 --write=hp/data/points_rt_third.csv`, OUT the folder rt/rtwalk/s3 of raw I1326-lowd-mm5.
 From D 3.0017 down a second setting in it differs from the first in the nodes and the orders of the end series only, not in the weight of the constraint,
 because with the lighter weight the constraint is expected at 2e-6 to 7e-6 there, over the limit; the table prints "same weight".
-hp/data/points_rt_fourth.csv is `table OUT --series=hp/data/points_log_s4.csv --write=hp/data/points_rt_fourth.csv`, OUT the folder s4walk of raw
+hp/data/points_rt_fourth.csv is `table OUT --series=hp/data/points_log_s4.csv --skip=4.597826,4.249412,3.8 --write=hp/data/points_rt_fourth.csv`, OUT the folder s4walk of raw
 I1326-low4-mm5 (second repository); its first states are log-grid states mapped by log_to_rt.py.
 """
 import csv

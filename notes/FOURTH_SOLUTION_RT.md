@@ -2,8 +2,8 @@
 
 **Verdict.** Solution 4 is followed from D 6 down to D 3.9 in Reiterer and Trubowitz's coordinates. Δ is still
 rising there: Δ(4) = 15.0115190519 and Δ(3.9) = 15.5005447194. At both, two node settings on 128 points agree to
-4×10⁻¹¹, and 96 and 128 points to 8×10⁻⁷.
-*Numerical evidence.*
+4×10⁻¹¹, and 96 and 128 points to 8×10⁻⁷. D 3.8 is solved too, at 16.017825619, but is not counted: there 96 and
+128 points differ by 1.2×10⁻⁶. *Numerical evidence.*
 
 ## 1. The starts
 
@@ -72,12 +72,15 @@ equations are solved without the step's prior. *Numerical evidence.*
 | 4 | 15.011519051861 | 128 | +7.8×10⁻⁷ | −1.5×10⁻¹¹ | 3.3×10⁻¹⁰ | 2.0×10⁻⁸ |
 | 3.9 | 15.500544719397 | 128 | −3.4×10⁻⁷ | +3.1×10⁻¹¹ | 5.9×10⁻¹⁰ | 7.2×10⁻⁸ |
 
-Δ is still rising at D 3.9, by 0.49 from D 4. No largest value is seen.
+D 3.8 is solved on 128 points, Δ = 16.017825619, but it is not counted. Its 96-point value differs by 1.2×10⁻⁶, above
+the 10⁻⁶ of the rules. Its two node settings on 128 points agree to 3×10⁻¹¹. The next number of harmonics the program
+has is 192, which would peak near 10 GB.
+
+Δ is still rising at D 3.8, by 0.52 from D 3.9. No largest value is seen.
 
 The harmonics set how far this goes. The size of the highest ones on 128 points roughly doubles at each step of 0.1,
-from 2.4×10⁻¹⁰ at D 4.6 to 3.4×10⁻⁸ at D 3.9. The 96-point solves at D 4 and 3.9 are within 7.8×10⁻⁷ of the 128-point
-ones, close to the 10⁻⁶ of the rules, and their constraint is 4×10⁻⁶ and 10⁻⁵. Further down, the second number of
-harmonics has to be above 96. A solve on 128 points peaks at 4.4 GB.
+from 2.4×10⁻¹⁰ at D 4.6 to 6.7×10⁻⁸ at D 3.8. The constraint of the 96-point solves is 4×10⁻⁶ at D 4 and 3×10⁻⁵ at
+D 3.8. A solve on 128 points peaks at 4.4 GB.
 
 ## 4. Controls
 
