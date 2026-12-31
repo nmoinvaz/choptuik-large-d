@@ -592,10 +592,12 @@ A finer grid at the same p does not test this: p* moves with J. The same end (c,
 (`r64/s2_c_lo_J60.log`, `r64/table_J60.txt`, cut after 70000 steps at s = 2.8e-12) shares the first four peaks with J 80
 (.07658 .07486 .06967 .06600 at J 60, .07658 .07486 .06969 .06593 at J 80) and then fades at once, with no stay ( rc
 .0006 at s 1e-6, b = .5000). So at J 60 the same p is far from p*, and the shared part agrees to 1.1e-3 in the fourth
-peak (the third echo differs: 2.9088 at J 60, 2.9043 at J 80). A J 100 run of the same end was started and not finished
-in time. A test of the stay on a finer or coarser grid needs its own bisection at that J from a bracket of unknown
-width, about 13 halvings to reach relative width 1e-6; a J 60 run to s = 3e-12 took 6 min. That bisection was not made.
-**Open.**
+peak (the third echo differs: 2.9088 at J 60, 2.9043 at J 80). The same end at J 100 (`r64/s2_c_lo_J100.log`,
+`r64/table_J100.txt`, cut at 140000 steps at s = 1e-8) has the four shared peaks of J 80 to four digits (.07658 .07486
+.06969 .06593, echoes 2.9026 2.9025 2.9052 against 2.9026 2.9026 2.9043), a fifth peak .03991 (J 80: .03802), and then
+fades with no stay (rc −.0006 at s 1e-6, b .5000). A test of the stay on a finer or coarser grid needs its own bisection
+at that J from a bracket of unknown width, about 13 halvings to reach relative width 1e-6; a J 60 run to s = 3e-12 took
+6 min. That bisection was not made. **Open.**
 
 ## Files
 
