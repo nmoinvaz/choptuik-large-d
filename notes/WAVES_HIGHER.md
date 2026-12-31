@@ -256,5 +256,5 @@ With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 give
 | [`waves_higher_own.csv`](../solver/newmath/waves_higher_own.csv), [`waves_higher_road.csv`](../solver/newmath/waves_higher_road.csv) | the two controls on the samples |
 | [`waves_higher_echo_s2.csv`](../solver/newmath/waves_higher_echo_s2.csv), [`waves_higher_echo_s3.csv`](../solver/newmath/waves_higher_echo_s3.csv) | each state's Δ |
 
-Raw output (samples, newly solved and polished states, logs) is in the folder `I1335-waves2-surface/` of
-choptuik-large-d-raw2.
+Raw output (newly solved and polished states, logs; the samples are rebuilt by `sample`) is in the folder
+`I1335-waves2-surface/` of choptuik-large-d-raw2.
