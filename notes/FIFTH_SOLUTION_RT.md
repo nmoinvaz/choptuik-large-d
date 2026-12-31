@@ -56,7 +56,22 @@ solve then returns its start's Δ, whatever it is. A second number of points che
 Runs that count end at 10⁻²⁴ or 10⁻²⁶. At D 7.5 the error by the rows is 1.4×10⁻¹⁰ at both, and the step at 10⁻²⁶
 on the factors in hand diverges.
 
-## 4. A state solved from a poor start spoils the next prediction
+## 4. A kick test of what the data determine
+
+The solver's `--kick` moves a converged state along its weakest directions, by a chosen amount, and solves again.
+The prior is then centred on the moved state, so a solve that only keeps its start cannot come back.
+
+At D 6.35 on 96 points, at noise 10⁻¹⁹, 10⁻²², 10⁻²⁴:
+
+| kick | shift of Δ | outcome | Δ against the unkicked solve |
+|---|---|---|---|
+| 10⁻⁴ | +1.0×10⁻⁵ | diverged | none |
+| 10⁻⁵ | +1.0×10⁻⁶ | SOLVED | −1.1×10⁻⁸ |
+
+So the equations fix Δ there to about 10⁻⁸, and one J reaches only about 10⁻⁶ from the solution. One stage at 10⁻²⁴
+alone diverged from the 10⁻⁵ kick.
+
+## 5. A state solved from a poor start spoils the next prediction
 
 A walk predicts each start from solved points. The prior keeps the weak directions of a solved state near its own
 start, so a state keeps there what was wrong with its start, and predictions through such states get worse.
@@ -82,7 +97,7 @@ Points from a predicted start are solved in two runs, both with J factored in do
 
 D 7.5 starts from its log grid's state (stored Δ 7.508786832074), in run 2's settings.
 
-## 5. Second settings at 96 points
+## 6. Second settings at 96 points
 
 Each point was solved again on 96 points with other nodes, other series orders and another weight of the constraint.
 
@@ -114,14 +129,14 @@ constraint leave Δ to 3.2×10⁻⁷, over the 3×10⁻⁷ bar, so it is a check
 below what double-double resolves, ended 6.5×10⁻⁷ away with "SOLVED". The error of the equations alone, 7.0×10⁻⁷, shows
 that one to be unsolved.
 
-## 6. Where the last stage stops
+## 7. Where the last stage stops
 
 Below noise 10⁻²² the weak steps have a floor, seen between 5×10⁻⁶ and 3×10⁻⁴ at D 6 and 7.5. A goal of 10⁻⁶ on the
 last step is then often not reached, and a run that passes it does so by chance. The later runs stop at 3×10⁻⁵, about
 the width of the prior (`--pass=3e-5 --tol=3e-5`). Such a run counts only if its last step also moved Δ by less than
 3×10⁻⁷.
 
-## 7. Below D 6.25, 96 points are too few
+## 8. Below D 6.25, 96 points are too few
 
 The top quarter of the harmonics of t measures the truncation.
 
