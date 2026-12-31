@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 851 result · 121 negative · 137 correction · 8 retraction · 74 superseded
+71 discovery · 852 result · 121 negative · 137 correction · 8 retraction · 74 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1346"></a>F1346 | 2026-12-31 | Solution 1 has exactly one growing spherical mode at D = 3.8 too. Two boxes of the winding number cover the whole strip of growing rates: they hold the gauge mode, the growing mode (2.7895 per unit of log scale), one zero that violates the constraint and one pole, which is computed apart. One resolution, 24 points. This closes the gap that F1336 left. | numerical evidence | stability mode count | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f1345"></a>F1345 | 2026-12-31 | Two partner modes of an echoing solution have the rates m +- sqrt(Q). Both m and Q are analytic in D, also where the pair locks to the period and splits (proved by hand, Floquet theory). With weak pulsing Q = kappa^2 - delta^2, so the split traces an ellipse in D. On solution 1's l = 2 modes a cubic through the points outside gives the split inside three locks to 2 to 4 %. | numerical evidence | stability mode count | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1341"></a>F1341 | 2026-12-31 | Solution 5 is solved in Reiterer and Trubowitz's form at eleven D from 7.5 down to 6, with echo period 10.465991947 at D = 6 on 128 points. A second setting agrees to 2.2e-9 there. An error bar read from the equations' rows alone passed two points that were wrong by 9e-7 and 2e-6; both were found and replaced or refused. D 5.75 to 4 are not reached. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1339"></a>F1339 | 2026-12-31 | At D = infinity the center series of solution 1 falls to the 40th power for the solved period. With a period longer by one part in 10^3 or 10^6 its terms grow from power 8 or 11 on, and with the solved one rounded to 16 digits from power 22: the smaller the error, the later the growth. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
