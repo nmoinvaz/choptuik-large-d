@@ -14,9 +14,9 @@ exponent γ are the same for all initial data and depend on D.
 - **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up (numerical evidence).
 - **Δ and γ also follow from D = ∞ alone**, without a fit. At D = 4 this gives Δ to 4×10⁻⁹ and γ to 1.2×10⁻⁷ (numerical
   evidence).
-- **There are more DSS solutions.** At D = ∞ 62 are solved, up to number 125, and the first eleven are followed to
-  finite D (numerical evidence). The second exists for every real D ≥ 10,002 and at D = ∞ (certified,
-  computer-assisted).
+- **There are more DSS solutions.** Four are solved at D = 4, and at D = ∞ 62 are solved, up to number 125, and the
+  first eleven are followed to finite D (numerical evidence). The second exists for every real D ≥ 10,002 and at D = ∞
+  (certified, computer-assisted).
 - **Below D = 4 the solution changes.** A nonspherical perturbation grows below D = 3.973, and below D = 3.4627 it
   has light rings (numerical evidence).
 - **There are smooth continuously self-similar (CSS) solutions**, infinitely many at every real D > 3 (computer-assisted
@@ -365,6 +365,10 @@ The equations have more than one DSS solution. Solution 1 is Choptuik's. At D = 
 eleven are followed to finite D (numerical evidence). Solution 2 is also certified,
 for every real D ≥ 10,002 and at D = ∞.
 
+**Four solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250 and 15.0115. The count 2n − 1
+below gives them 1, 3, 5 and 7 growing modes. Near D = 4 three were counted for solution 2 and at least five found for
+solution 3. For solution 4 they are not computed.
+
 [![Every DSS solution found so far: the echoing period by dimension](hp/data/solutions_all_D_small.svg)](hp/data/solutions_all_D.svg)
 
 The echoing period of solutions 1 to 11. For each of solutions 2 to 11 one polynomial in 1/(D − 2) gives the period from
@@ -374,7 +378,7 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 |---|---|---|
 | 2 | 3.00009, with preliminary points to 3.00005 | 12 |
 | 3 | 3.0017 | 16 |
-| 4 | 5 | 22 |
+| 4 | 3.9 | 22 |
 | 5 | 6.25 | 46 |
 | 6 | 7.4 | 46 |
 | 7 | 9.3 | 56 |
@@ -388,7 +392,7 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 Every point of the 11 solutions, colored by the method that solved it (`python3 hp/plot_methods.py`). Near D = 3 the
 points come from the equations of Reiterer and Trubowitz[^10] in the form Ecker et al. gave them for every D[^23], at
 large D from Gundlach's, and for solutions 4 to 11 mostly from a power series around the center, and at the lowest D of
-4 to 10 from a grid on a logarithmic radius ([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)).
+5 to 10 from a grid on a logarithmic radius ([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)).
 
 The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50, every fifth from 55 to 100, 110 and
 125 are solved, and their periods fall to 0.3690 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),

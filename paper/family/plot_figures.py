@@ -49,7 +49,8 @@ def dots(svg, pts, c, r=2.4, apart=5):
 
 # 1: the family
 svg = G.Svg(742, surface="#ffffff"); X, Y, W, H = 52, 12, 560, 268
-xm, ym = G.axes(svg, X, Y, W, H, (0.95, 1100, "log"), (0.9, 17, "log"), "D − 2", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+xm, ym = G.axes(svg, X, Y, W, H, (0.95, 1100, "log"), (0.9, 20, "log"), "D − 2", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+svg.line(xm(2), Y, xm(2), Y + H, G.INK_SOFT, 0.8); svg.text(xm(2) + 5, Y + H - 8, "four dimensions", 11, G.INK_SOFT)
 for k in sorted(sol, reverse=True):
     p = [(xm(d - 2), ym(v)) for d, v in sol[k] if d <= 1002]; line(svg, p, COL[k], 1.2); dots(svg, p, COL[k])
 for k in sol: dot(svg, X + W + 26, ym(inf[k][0]), COL[k], 3)
@@ -58,10 +59,9 @@ for i, k in enumerate(sol): y = Y + H - 6 - (10 - i) * 13; svg.line(X + W + 31, 
 svg.text(X + W + 60, Y + H - 6 - 10 * 13 - 14, "solution", 11, INK, anchor="middle")
 for k in sol:
     d, v = sol[k][0]
-    if 3 < k < 9: svg.text(xm(d - 2) + 3, ym(v) - 7, str(k), 11.5, COL[k])
+    if 3 < k < 9: svg.text(xm(d - 2) + (-12 if k == 4 else 3), ym(v) - (-2 if k == 4 else 7), str(k), 11.5, COL[k])
 svg.text(xm(16.5), ym(sol[10][0][1]) - 9, "9 to 11", 11.5, COL[10])
 for k, d in ((1, 3.3), (2, 3.15), (3, 3.15)): v = min(sol[k], key=lambda t: abs(t[0] - d))[1]; svg.text(xm(d - 2), ym(v) - 8, str(k), 11.5, COL[k], anchor="middle")
-svg.line(xm(2), Y, xm(2), Y + H, G.INK_SOFT, 0.8); svg.text(xm(2) + 5, Y + H - 8, "four dimensions", 11, G.INK_SOFT)
 (out / "family.svg").write_text(svg.finish(Y + H + 42), encoding="utf-8")
 
 # 2: D = infinity

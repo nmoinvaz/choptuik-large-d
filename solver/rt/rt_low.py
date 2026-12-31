@@ -2,7 +2,7 @@
 """rt_low.py: a solution followed down in D with the shooting solver of RT's equations, the constraint joined to the weak directions (#1326).
 
     rt_low.py seed OUT SOL D=STATE... --exe=PATH [--M=48] [--nodes=...]      the first states, from rt_shoot_map.py's files
-    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=1e-6] [--constraint=1e-6] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.002] [--min_ln=0.05] [--by=1/D|eps|ln]
+    rt_low.py walk OUT SOL D... --exe=PATH [--M=48] [--top=1e-6] [--constraint=1e-6] [--threads=4] [--order=6] [--nodes=...] [--noise=...] [--min=0.002] [--min_ln=0.05] [--by=1/D|eps|ln] [--taper=k]
     rt_low.py fine OUT SOL D... --exe=PATH                          the walk's points again on the next number of points
     rt_low.py coarse OUT SOL D... --exe=PATH                        the same on the number of points below the walk's
     rt_low.py nodes OUT SOL D... --exe=PATH [--nodes=...] [--up=1]  the walk's points again on other nodes, orders and tau_c, and on --up sizes more points
@@ -13,6 +13,7 @@ seed: a mapped state is solved at its D.
 
 walk: OUT/M<M>/ holds the solved states <D>.rts, at least three to begin with.  Each D starts from the polynomial in 1/D through the --order nearest states,
 below D 3.5 in eps = sqrt(D - 3) with eps omega_1 in place of omega_1, below D 3.15 the same in ln(D - 3) through nine states (--by sets one of them everywhere).
+--taper=k takes the harmonics above k from fewer states, down to three (rtshoot predict), where a high order amplifies what the states have wrong.
 `rtshoot newton --noise` solves it; a point is refused when the solve fails or Delta misses the prediction by more than 1e-3 of itself, and the step is then
 halved, down to --min in D, below D 3.15 to --min_ln in ln(D - 3).  When the top quarter of the harmonics is above --top (1e-6) or the constraint above --constraint (1e-6), the walk goes on at the next
 number of points.  fine, coarse and nodes wait for a point the walk has not reached yet, up to --wait (3600) seconds.  One line of OUT/walk.jsonl a solve.
@@ -44,6 +45,8 @@ one on 192 points by 2e-7, none leaves the latter out.  Each must fail.
 and NEW the folder s3 of I1326-third96-mm5 in the second raw-data repository, which has the points from D 9.1 to 4.34 on 96 points in time.
 From D 3.0017 down a second setting in it differs from the first in the nodes and the orders of the end series only, not in the weight of the constraint,
 because with the lighter weight the constraint is expected at 2e-6 to 7e-6 there, over the limit; the table prints "same weight".
+hp/data/points_rt_fourth.csv is `table OUT... --series=hp/data/points_log_s4.csv --skip=4.597826,4.249412,3.8 --write=hp/data/points_rt_fourth.csv`, OUT the folder s4walk of raw
+I1326-low4-mm5 (second repository) and, for D 5 on 128 points, the folder s4 of I1326-fourth-checks-mm5; its first states are log-grid states mapped by log_to_rt.py.
 """
 import csv
 import json
@@ -65,9 +68,10 @@ LAST = re.compile(r"^SOLVED.*? D ([0-9.]+) Delta ([0-9.]+) M (\d+); constraint (
 
 def run(cmd, log, threads):
     t = time.time()
-    r = subprocess.run(["nice", "-n", "8", *cmd], capture_output=True, text=True, env={**os.environ, "RAYON_NUM_THREADS": str(threads), "VECLIB_MAXIMUM_THREADS": "1"})
-    with open(log, "w") as f: f.write(" ".join(cmd) + "\n" + r.stdout + r.stderr)
-    return r.returncode, r.stdout, time.time() - t
+    with open(log, "w") as f:      # written as the solve goes, to be read while it runs
+        print(" ".join(cmd), file=f, flush=True)
+        code = subprocess.run(["nice", "-n", "8", *cmd], stdout=f, stderr=subprocess.STDOUT, env={**os.environ, "RAYON_NUM_THREADS": str(threads), "VECLIB_MAXIMUM_THREADS": "1"}).returncode
+    with open(log) as f: return code, f.read(), time.time() - t
 
 
 def states(out, M):
@@ -162,7 +166,7 @@ def walk(kw, out, sol, Ds):
         if len(near) < 3: raise SystemExit(f"{len(near)} states at M {M}: too few to start from")
         pre = f"{out}/M{M}/pre_{D}.rts"
         if by == "ln": predict_ln(sorted(near), float(D), pre)
-        else: code, text, _ = run([kw["exe"], "predict", pre, *[p for _, p in sorted(near)], f"--to={D}", f"--by={by}"], pre[:-4] + ".log", kw["threads"])
+        else: code, text, _ = run([kw["exe"], "predict", pre, *[p for _, p in sorted(near)], f"--to={D}", f"--by={by}", *([f"--taper={kw['taper']}"] if "taper" in kw else [])], pre[:-4] + ".log", kw["threads"])
         if by != "ln" and code: raise SystemExit(f"predict to D {D} fails: {text[-300:]}")
         rec = dict(solution=sol, D=D, nodes=nodes_of(kw, M), order=len(near), by=by, **newton(kw, pre, f"{out}/M{M}/{D}.rts", M))
         if rec.get("ends", 0) > 1e-24: kw = dict(kw, kc=5 * int(kw.get("kc", max(120, 2 * M))) // 4)      # for the points after this one

@@ -83,11 +83,13 @@ P_ = {}
 for r in rows("solver/inner_conv/data/large_d_period_test.csv"): P_.setdefault(int(r["solution"]), []).append(float(r["D"]))
 off_ = {(k, d): n for k in range(1, 8) for d in (4, 5, 6, 7, 8, 10, 12) for n in [min(P_[k], key=lambda t: abs(t - d))] if 1e-9 < abs(n - d) <= 0.13}
 F_ = {r["id"]: " ".join(r["finding"].split()) for r in rows("findings.csv")}
-has("even steps", "for $D$ from 5 to 20", "is $\\LineFour\\%$ below", ok="go in even steps to 1.4%: 3.629 at D 4, 1.848 at 6, 0.685 at 10" in F_["F1243"] and "-15% at 4" in F_["F1243"])
+has("the periods of the abstract", "with echoing periods from 3.45 to 15.01", ok=[f"{float(next(r['Delta'] for r in csv.DictReader(open(ROOT / 'hp/data/solutions_all_D.csv')) if (r['solution'], r['D'], r['best']) == (k, '4', '1'))):.2f}" for k in "14"] == ["3.45", "15.01"])
+has("growing modes at D = 4", "The modes found near $D=4$ for solutions 2 and 3 are consistent with it.", ok="Solution 2 has three growing spherical modes at D = 4.13125" in F_["F1158"] and "Solution 3 at D = 4 has at least five growing spherical modes" in F_["F1176"])
+has("even steps", "for $D$ from 4 to 20", "is $\\LineFour\\%$ below", ok="go in even steps to 1.4%: 3.629 at D 4, 1.848 at 6, 0.685 at 10" in F_["F1243"] and "-15% at 4" in F_["F1243"])
 has("literature", "A search of 782 works", ok=F_["F1114"].startswith("Of 782 works citing 26 papers") and "none reports a second echoing solution" in F_["F1114"])
-low = [q for q in csv.DictReader((ROOT / "hp/data/solutions_all_D.csv").open(encoding="utf-8")) if q["solution"] in "123" and q["grade"] == "solved" and q["method"] != "fit"]
-has("the light-ray coordinates at low D", "All results for solutions 2 and 3 below $D=4$ and the lowest points of solutions 1 to 3",
-    ok=all(q["method"] == "RT" for q in low if q["solution"] in "23" and float(q["D"]) < 4) and all(min((q for q in low if q["solution"] == k), key=lambda q: float(q["D"]))["method"] == ("RT" if mut != "low" else "series") for k in "123"))
+low = [q for q in csv.DictReader((ROOT / "hp/data/solutions_all_D.csv").open(encoding="utf-8")) if q["solution"] in ("1", "2", "3", "4") and q["grade"] == "solved" and q["method"] != "fit"]
+has("the light-ray coordinates at low D", "All results for solutions 2 and 3 below $D=4$ and the lowest points of solutions 1 to 4",
+    ok=all(q["method"] == "RT" for q in low if q["solution"] in "23" and float(q["D"]) < 4) and all(min((q for q in low if q["solution"] == k), key=lambda q: float(q["D"]))["method"] == ("RT" if mut != "low" else "series") for k in "1234"))
 has("averaged echo", "$0.07$ to $0.15$", "off by $2.6\\%$ to $3.3\\%$ for solutions 6 and 10 and by $0.4\\%$ for solution 20", "$5\\%$ to $14\\%$ too large", ok="to 0.07 to 0.15" in F_["F1265"] and "to 0.4% at solution 20 and 2.6 to 3.3%" in F_["F1266"] and "5 to 14% too large" in F_["F1266"]); has("known rates", "to $2\\times10^{-3}$, since smaller")
 m_ = {int(r["solution"]): float(r["meeting_D"]) + (0.01 if mut == "meet" else 0) for r in rows("solver/inner_conv/data/large_d_rates_meet.csv")}; k_ = [k / (d - 2) for k, d in m_.items()]
 has("meetings", "at $k/(D-2)$ between $0.116$ and $0.138$", ok=round(min(k_), 3) == 0.116 and max(k_) <= 0.138)
