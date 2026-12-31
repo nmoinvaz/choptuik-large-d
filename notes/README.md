@@ -140,6 +140,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [NO_ECHO_FORMULA_review.md](NO_ECHO_FORMULA_review.md) | Review: the rates of the solutions without an echo at D = ∞ (#1326) |
 | [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md) | Smooth solutions without an echo at every large D |
 | [NO_ECHO_LARGE_D_review.md](NO_ECHO_LARGE_D_review.md) | Review: smooth solutions without an echo at every large D (#1326) |
+| [NO_ECHO_LOWER.md](NO_ECHO_LOWER.md) | The growing modes of a solution without an echo come from the solutions below it (#1326) |
 | [NO_ECHO_WHOLE_D.md](NO_ECHO_WHOLE_D.md) | Smooth solutions without an echo at every whole D from 4 on |
 | [NUMERICS_REVIEW.md](NUMERICS_REVIEW.md) | Independent review of the numerics behind Δ∞ |
 | [OCTO_DOUBLE.md](OCTO_DOUBLE.md) | The Taylor series in octo-double (2026-11-06) |

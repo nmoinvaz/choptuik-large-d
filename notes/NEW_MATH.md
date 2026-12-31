@@ -326,9 +326,10 @@ The working record, failures included, times from `date -u` on 2026-12-25. Nothi
 - **04:56, their growing modes.** Guess: r_j has j + 1 at D = ∞. **Outcome 05:00: wrong by one, it is j.** Rate of r_1's
   mode: 1.064 (D 4; the paper gives 1.065 and 1.055), 1.25161 (D 5), 1.46467 (D 7), 1.68644 (D 12), 2 (D = ∞).
   - *05:22, more cases* (it replaces an entry of 05:17 that said too much). In 27 cases r_j has exactly j growing modes,
-    all real. Winding number, 17 cases: D = ∞ (j 0 to 5), D 12 (0 to 3), D 7 (0 to 2), D 22 (1, 2), D 5 (0, 1), in the
-    box −0.487 < Re λ < min(6, D − 3.02), |Im λ| < 8, blind above D − 3. Collocation, 11 cases, one shared: D 4 and 6 (0
-    to 3), D 5 (1 to 3); it proves nothing complete.
+    all real. (At indexes 7 and 10 at D = ∞ two of them form a complex pair: [NO_ECHO_LOWER.md](NO_ECHO_LOWER.md).)
+    Winding number, 17 cases: D = ∞ (j 0 to 5), D 12 (0 to 3), D 7 (0 to 2), D 22 (1, 2), D 5 (0, 1), in the box −0.487
+    < Re λ < min(6, D − 3.02), |Im λ| < 8, blind above D − 3. Collocation, 11 cases, one shared: D 4 and 6 (0 to 3), D 5
+    (1 to 3); it proves nothing complete.
   - *Failed runs, not in the count:* winding at D 4 (three) and D 5 j = 2; collocation at D 5 and 7 j = 0 and D 7 j = 1,
     3. A false rate 3.0064 at D 6 j = 0 was the band D − 3 + q(x), which moves with the grid's edge. A rate −1.3333
     quoted for r_0 at D 4 had not converged and is withdrawn.

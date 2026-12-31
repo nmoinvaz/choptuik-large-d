@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="778" viewBox="0 0 1000 778" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#385cc1"]{fill:#4a6fd3}[stroke="#385cc1"]{stroke:#4a6fd3}[fill="#287ecc"]{fill:#287ecc}[stroke="#287ecc"]{stroke:#287ecc}[fill="#209d99"]{fill:#209d99}[stroke="#209d99"]{stroke:#209d99}[fill="#4aac5f"]{fill:#40a65f}[stroke="#4aac5f"]{stroke:#40a65f}[fill="#bea41b"]{fill:#9b911b}[stroke="#bea41b"]{stroke:#9b911b}[fill="#ec8e11"]{fill:#ca790d}[stroke="#ec8e11"]{stroke:#ca790d}[fill="#eb6e2e"]{fill:#da6122}[stroke="#eb6e2e"]{stroke:#da6122}[fill="#e75a3d"]{fill:#e05435}[stroke="#e75a3d"]{stroke:#e05435}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="778" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Without an echo, each solution supplies one growing mode to every solution above it</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D = ∞. A solution is a value of its drift rate r. Line: 2 + r_m (r − r_m), from lower solution m, nothing fitted. Dots: computed modes.</text>
+<line x1="221.3" y1="116.0" x2="221.3" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="221.3" y="691.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="460.1" y1="116.0" x2="460.1" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="460.1" y="691.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="698.9" y1="116.0" x2="698.9" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="698.9" y="691.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="78.0" y1="655.6" x2="878.0" y2="655.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="659.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="78.0" y1="452.0" x2="878.0" y2="452.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="456.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="78.0" y1="248.4" x2="878.0" y2="248.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="252.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="78.0" y1="676.0" x2="878.0" y2="676.0" stroke="#52514e" stroke-width="1"/>
+<line x1="78.0" y1="116.0" x2="78.0" y2="676.0" stroke="#52514e" stroke-width="1"/>
+<text x="478.0" y="710.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">drift rate r of the solution</text>
+<text x="53.6" y="396.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 53.6 396.0)">growth rate of the mode</text>
+<line x1="131.1" y1="116.0" x2="131.1" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="131.1" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">1</text>
+<line x1="246.5" y1="116.0" x2="246.5" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="246.5" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">2</text>
+<line x1="343.3" y1="116.0" x2="343.3" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="343.3" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">3</text>
+<line x1="428.2" y1="116.0" x2="428.2" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="428.2" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">4</text>
+<line x1="504.4" y1="116.0" x2="504.4" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="504.4" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">5</text>
+<line x1="574.2" y1="116.0" x2="574.2" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="574.2" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">6</text>
+<line x1="638.9" y1="116.0" x2="638.9" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="638.9" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">7</text>
+<line x1="699.5" y1="116.0" x2="699.5" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="699.5" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">8</text>
+<line x1="756.5" y1="116.0" x2="756.5" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="756.5" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">9</text>
+<line x1="810.7" y1="116.0" x2="810.7" y2="676.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="810.7" y="108.0" font-size="12" fill="#52514e" text-anchor="middle" font-weight="normal">10</text>
+<text x="72.0" y="108.0" font-size="12" fill="#52514e" text-anchor="end" font-weight="normal">index</text>
+<line x1="131.1" y1="655.6" x2="830.2" y2="172.0" stroke="#4a3aa7" stroke-width="2.2"/>
+<line x1="246.5" y1="655.6" x2="830.2" y2="131.6" stroke="#385cc1" stroke-width="2.2"/>
+<line x1="343.3" y1="655.6" x2="830.2" y2="134.3" stroke="#287ecc" stroke-width="2.2"/>
+<line x1="428.2" y1="655.6" x2="830.2" y2="164.3" stroke="#209d99" stroke-width="2.2"/>
+<line x1="504.4" y1="655.6" x2="830.2" y2="213.1" stroke="#4aac5f" stroke-width="2.2"/>
+<line x1="574.2" y1="655.6" x2="830.2" y2="276.0" stroke="#bea41b" stroke-width="2.2"/>
+<line x1="638.9" y1="655.6" x2="830.2" y2="349.8" stroke="#ec8e11" stroke-width="2.2"/>
+<line x1="699.5" y1="655.6" x2="830.2" y2="432.5" stroke="#eb6e2e" stroke-width="2.2"/>
+<line x1="756.5" y1="655.6" x2="830.2" y2="522.4" stroke="#e75a3d" stroke-width="2.2"/>
+<text x="838.2" y="526.4" font-size="12" fill="#e75a3d" text-anchor="start" font-weight="600">from 9</text>
+<text x="838.2" y="436.5" font-size="12" fill="#eb6e2e" text-anchor="start" font-weight="600">from 8</text>
+<text x="838.2" y="353.8" font-size="12" fill="#ec8e11" text-anchor="start" font-weight="600">from 7</text>
+<text x="838.2" y="280.0" font-size="12" fill="#bea41b" text-anchor="start" font-weight="600">from 6</text>
+<text x="838.2" y="217.1" font-size="12" fill="#4aac5f" text-anchor="start" font-weight="600">from 5</text>
+<text x="838.2" y="176.0" font-size="12" fill="#4a3aa7" text-anchor="start" font-weight="600">from 1</text>
+<text x="838.2" y="158.7" font-size="12" fill="#209d99" text-anchor="start" font-weight="600">from 4</text>
+<text x="838.2" y="138.3" font-size="12" fill="#287ecc" text-anchor="start" font-weight="600">from 3</text>
+<text x="838.2" y="121.0" font-size="12" fill="#385cc1" text-anchor="start" font-weight="600">from 2</text>
+<circle cx="131.1" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 1: 2.0000</title></circle>
+<circle cx="246.5" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 2: 2.0000</title></circle>
+<circle cx="246.5" cy="575.7" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 2: 2.7847</title></circle>
+<circle cx="343.3" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 3: 2.0000</title></circle>
+<circle cx="343.3" cy="568.4" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 3: 2.8567</title></circle>
+<circle cx="343.3" cy="508.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 3: 3.4437</title></circle>
+<circle cx="428.2" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 4: 2.0000</title></circle>
+<circle cx="428.2" cy="564.4" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 4: 2.8961</title></circle>
+<circle cx="428.2" cy="491.9" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 4: 3.6078</title></circle>
+<circle cx="428.2" cy="450.0" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 4: 4.0200</title></circle>
+<circle cx="504.4" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 5: 2.0000</title></circle>
+<circle cx="504.4" cy="561.9" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 5: 2.9204</title></circle>
+<circle cx="504.4" cy="482.2" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 5: 3.7036</title></circle>
+<circle cx="504.4" cy="423.3" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 5: 4.2822</title></circle>
+<circle cx="504.4" cy="397.3" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 5: 4.5371</title></circle>
+<circle cx="574.2" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 6: 2.0000</title></circle>
+<circle cx="574.2" cy="560.3" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 6: 2.9366</title></circle>
+<circle cx="574.2" cy="475.9" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 6: 3.7655</title></circle>
+<circle cx="574.2" cy="407.0" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 6: 4.4417</title></circle>
+<circle cx="574.2" cy="360.5" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 6: 4.8985</title></circle>
+<circle cx="574.2" cy="349.3" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 6: 5.0087</title></circle>
+<circle cx="638.9" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 7: 2.0000</title></circle>
+<circle cx="638.9" cy="559.1" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 7: 2.9480</title></circle>
+<circle cx="638.9" cy="471.5" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 7: 3.8085</title></circle>
+<circle cx="638.9" cy="396.2" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 7: 4.5483</title></circle>
+<circle cx="638.9" cy="337.5" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 7: 5.1248</title></circle>
+<circle cx="638.9" cy="303.7" r="8" fill="none" stroke="#0b0b0b" stroke-width="2"><title>index 7: 5.4565 +- 0.0071i</title></circle>
+<circle cx="638.9" cy="303.7" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 7: 5.4565</title></circle>
+<circle cx="638.9" cy="303.7" r="8" fill="none" stroke="#0b0b0b" stroke-width="2"><title>index 7: 5.4565 +- 0.0071i</title></circle>
+<circle cx="638.9" cy="303.7" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 7: 5.4565</title></circle>
+<circle cx="699.5" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 8: 2.0000</title></circle>
+<circle cx="699.5" cy="558.3" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 8: 2.9564</title></circle>
+<circle cx="699.5" cy="468.3" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 8: 3.8397</title></circle>
+<circle cx="699.5" cy="388.4" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 8: 4.6242</title></circle>
+<circle cx="699.5" cy="321.7" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 8: 5.2799</title></circle>
+<circle cx="699.5" cy="272.1" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 8: 5.7666</title></circle>
+<circle cx="699.5" cy="263.5" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 8: 5.8510</title></circle>
+<circle cx="699.5" cy="248.7" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 8: 5.9970</title></circle>
+<circle cx="756.5" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 9: 2.0000</title></circle>
+<circle cx="756.5" cy="557.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 9: 2.9628</title></circle>
+<circle cx="756.5" cy="465.9" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 9: 3.8632</title></circle>
+<circle cx="756.5" cy="382.7" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 9: 4.6806</title></circle>
+<circle cx="756.5" cy="310.2" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 9: 5.3924</title></circle>
+<circle cx="756.5" cy="251.4" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 9: 5.9697</title></circle>
+<circle cx="756.5" cy="223.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 9: 6.2435</title></circle>
+<circle cx="756.5" cy="212.2" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 9: 6.3554</title></circle>
+<circle cx="756.5" cy="197.7" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 9: 6.4972</title></circle>
+<circle cx="810.7" cy="655.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 2.0000</title></circle>
+<circle cx="810.7" cy="557.1" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 2.9678</title></circle>
+<circle cx="810.7" cy="464.1" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 3.8816</title></circle>
+<circle cx="810.7" cy="378.3" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 4.7240</title></circle>
+<circle cx="810.7" cy="301.6" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 5.4775</title></circle>
+<circle cx="810.7" cy="236.1" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 6.1206</title></circle>
+<circle cx="810.7" cy="186.1" r="8" fill="none" stroke="#0b0b0b" stroke-width="2"><title>index 10: 6.6118 +- 0.0334i</title></circle>
+<circle cx="810.7" cy="186.1" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 6.6118</title></circle>
+<circle cx="810.7" cy="186.1" r="8" fill="none" stroke="#0b0b0b" stroke-width="2"><title>index 10: 6.6118 +- 0.0334i</title></circle>
+<circle cx="810.7" cy="186.1" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 6.6118</title></circle>
+<circle cx="810.7" cy="153.8" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 6.9284</title></circle>
+<circle cx="810.7" cy="149.8" r="4.6" fill="#0b0b0b" stroke="#ffffff" stroke-width="1.2"><title>index 10: 6.9682</title></circle>
+<circle cx="92" cy="136" r="4.6" fill="#0b0b0b"/>
+<text x="106.0" y="140.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">computed mode, real</text>
+<circle cx="92" cy="160" r="8" fill="none" stroke="#0b0b0b" stroke-width="2"/><circle cx="92" cy="160" r="4.6" fill="#0b0b0b"/>
+<text x="106.0" y="164.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">two modes that form an oscillating pair, where two lines cross</text>
+<text x="16.0" y="766.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">no_echo_lower_modes.csv and no_echo_phase.csv in solver/newmath, #1326</text>
+<text x="16.0" y="750.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="750.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the formula is a leading-order derivation; the modes are numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="766" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
