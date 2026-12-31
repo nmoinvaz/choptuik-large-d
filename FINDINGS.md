@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 847 result · 121 negative · 134 correction · 8 retraction · 71 superseded
+71 discovery · 848 result · 121 negative · 134 correction · 8 retraction · 71 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1336"></a>F1336 | 2026-12-31 | Solution 1 has exactly one growing spherical mode at D = 3.5 too, as at 4 and 3.003. The winding number of the determinant counts it over the whole strip of rates; the other zeros in the boxes are the gauge mode and one that violates the constraint. The count is at one resolution (24 points). At D = 3.8 one was found, but part of the strip is not covered. | numerical evidence | stability mode count | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f1334"></a>F1334 | 2026-12-31 | On solution 2 the D below which a test field grows falls toward the end of its light rings, 3.7412: 4.61, 4.19, 4.00, 3.90 and 3.84 for l = 2, 4, 8, 16 and 32. The formula from the light rings alone, written down before, gives the last three within 0.008. A second program confirms l = 8 only. On solution 3 (l = 16 at 4.156, l = 32 near 4.05, rings to 3.870) the second program disagrees. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1333"></a>F1333 | 2026-12-31 | On solution 1 the most turns a light ray makes inside the light cone grow from 1.37 at D 4 to 1.73, 2.04, 2.57, 3.06, 4.12 and 5.76 at D 3.8, 3.7, 3.6, 3.55, 3.5 and 3.475, just above the end of the light rings at 3.4627. A second program agrees to 0.3 %. The rays followed in collapses near the threshold reach 36 to 59 % of this, as the same choice of rays does in the stored solution. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1331"></a>F1331 | 2026-12-31 | Solution 4 has at least seven growing spherical modes at D = 4, as many as 2k - 1. All are real, with lambda 0.528, 0.828, 1.204, 1.558, 2.014, 2.442 and 3.213. They are the seven changes of sign of the determinant at rates 0.25 to 4.55, none at a pole. The linearized constraint holds to 9.4e-3 on 64 points and, for the three solved again, to 9.1e-5 on 96. Complex modes were not searched for. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
