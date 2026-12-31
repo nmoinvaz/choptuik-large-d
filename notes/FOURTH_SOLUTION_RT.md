@@ -170,3 +170,23 @@ there:
   stage wandered between 12.33733 and 12.33736 on 96 and on 128 points. No value at D 4.65 is quoted.
 - **End nodes.** On 128 points and below D 5 the usual first and last nodes, 0.06 and 0.9, are too far in for the end
   series. The nodes 0.048 to 0.91 are used instead.
+
+## 6. Below D 3.9
+
+The walk goes on from the states above with `solver/rt/rt_s4_low.py`, which runs `rt_low.py`'s solve with its own
+node sets and orders for 160 and 192 harmonics. Each new harmonic count was compiled into the solver
+(`solver/rt/shoot`). The states and logs are in folder `I1326-s4low-win2` of the second raw-data repository.
+
+| D | Δ | points M | this minus the lower M | this minus other nodes | rows | constraint |
+|---|---|---|---|---|---|---|
+| 3.8 | 16.017825618732 | 160 | +3.1×10⁻¹¹ (128) | +2.6×10⁻¹² (128) | 9.1×10⁻¹¹ | 1.3×10⁻⁹ |
+| 3.7 | 16.567638548537 | 160 | −8.6×10⁻¹¹ (128) | 0 (160) | 9.6×10⁻¹¹ | 1.9×10⁻⁹ |
+| 3.6 | 17.154602918957 | 160 | −7.9×10⁻¹² (128) | −1.4×10⁻¹⁴ (160) | 8.7×10⁻¹¹ | 1.3×10⁻⁸ |
+| 3.5 | 17.782983624937 | 160 | +3.1×10⁻⁹ (128) | −2.2×10⁻¹² (160) | 8.5×10⁻¹¹ | 1.2×10⁻⁷ |
+
+What it took:
+
+- **Each point on 128 first, then 160,** down to D 3.6. The 128 solve starts from the polynomial in 1/D through the
+  solved states, with order 6, or order 8 at D 3.5.
+- **A start of its own.** The 160 solves above start from the 128 solution, so their agreement could be the solver
+  keeping near its start.
