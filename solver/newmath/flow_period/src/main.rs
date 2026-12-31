@@ -31,8 +31,8 @@ struct Sol {
     g: Vec<Arc<Grid>>,
     u: Vec<Vec<DD>>,
 }
-fn add(u: &[DD], ks: &[&Vec<DD>], c: &[f64], dt: f64) -> Vec<DD> {
-    let c: Vec<DD> = c.iter().map(|c| f(c * dt)).collect();
+fn add(u: &[DD], ks: &[&Vec<DD>], c: &[DD], dt: DD) -> Vec<DD> {
+    let c: Vec<DD> = c.iter().map(|c| *c * dt).collect();
     (0..u.len())
         .map(|i| {
             let mut s = multidouble::dd::DdAcc::zero().add(u[i]);
@@ -49,7 +49,7 @@ fn big(u: &[DD]) -> f64 {
     u.iter().fold(0.0, |a, v| if v.hi.is_finite() { a.max(v.hi.abs()) } else { f64::INFINITY })
 }
 /// one step: the new value, the error estimate per unit of tolerance, and the stages if asked for
-fn step(g: &Grid, u: &[DD], first: Option<Vec<DD>>, dt: f64, keep: bool) -> (Vec<DD>, Vec<Vec<DD>>, Vec<Stage>) {
+fn step(g: &Grid, u: &[DD], first: Option<Vec<DD>>, dt: DD, keep: bool) -> (Vec<DD>, Vec<Vec<DD>>, Vec<Stage>) {
     let mut ks: Vec<Vec<DD>> = Vec::with_capacity(12);
     let mut st = Vec::new();
     for i in 0..12 {
@@ -110,7 +110,7 @@ fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> 
         } else if s + 2.0 * dt > t {
             dt = (t - s) / 2.0;
         }
-        let (yn, mut ks, _) = step(g, &y, Some(k0.clone()), dt, false);
+        let (yn, mut ks, _) = step(g, &y, Some(k0.clone()), f(dt), false);
         if !big(&yn).is_finite() || big(&yn) > 1e3 {
             dt *= 0.2;
             if dt < 1e-9 {
@@ -143,10 +143,17 @@ fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> 
     }
     None
 }
-fn fixed(g: &Grid, u: &[DD], t: f64, fr: &[f64]) -> Option<Vec<DD>> {
+/// the steps for a time t, whose sum is t to double-double
+fn cut(t: DD, fr: &[f64]) -> Vec<DD> {
+    let mut o: Vec<DD> = fr.iter().map(|q| t * f(*q)).collect();
+    let n = o.len() - 1;
+    o[n] = o[..n].iter().fold(t, |s, v| s - *v);
+    o
+}
+fn fixed(g: &Grid, u: &[DD], t: DD, fr: &[f64]) -> Option<Vec<DD>> {
     let mut y = u.to_vec();
-    for q in fr {
-        y = step(g, &y, None, q * t, false).0;
+    for dt in cut(t, fr) {
+        y = step(g, &y, None, dt, false).0;
         if !(big(&y) < 1e3) {
             return None;
         }
@@ -154,7 +161,7 @@ fn fixed(g: &Grid, u: &[DD], t: f64, fr: &[f64]) -> Option<Vec<DD>> {
     Some(y)
 }
 /// the matrix of the linearized flow over the steps, row-major mm x mm
-fn jacobian(g: &Grid, u: &[DD], t: f64, fr: &[f64]) -> (Vec<f64>, Vec<f64>) {
+fn jacobian(g: &Grid, u: &[DD], t: DD, fr: &[f64]) -> (Vec<f64>, Vec<f64>) {
     let mm = g.mm;
     let chunks: Vec<usize> = (0..mm).step_by(8 * LANES).collect();
     let mut z: Vec<Vec<DV>> = chunks
@@ -173,18 +180,17 @@ fn jacobian(g: &Grid, u: &[DD], t: f64, fr: &[f64]) -> (Vec<f64>, Vec<f64>) {
         })
         .collect();
     let mut y = u.to_vec();
-    for q in fr {
-        let dt = q * t;
+    for dt in cut(t, fr) {
         let (yn, _, st) = step(g, &y, None, dt, true);
         z.par_iter_mut().for_each(|z| {
             let mut ks: Vec<Vec<DV>> = Vec::with_capacity(12);
-            let comb = |c: &[f64], ks: &[Vec<DV>]| -> Vec<DV> {
+            let comb = |c: &[DD], ks: &[Vec<DV>]| -> Vec<DV> {
                 (0..z.len())
                     .map(|i| {
                         let mut s = DDotAcc::zero().add(z[i]);
                         for (k, c) in ks.iter().zip(c) {
-                            if *c != 0.0 {
-                                s = s.add_prod(k[i], DV::splat_f(c * dt));
+                            if c.hi != 0.0 {
+                                s = s.add_prod(k[i], DV::splat(*c * dt));
                             }
                         }
                         s.finish()
@@ -259,15 +265,12 @@ impl Sol {
             .collect()
     }
     fn ends(&self, fr: &mut Vec<Vec<f64>>, frozen: bool, rtol: f64) -> Option<Vec<Vec<DD>>> {
-        let t = self.h.to_f64() / self.s() as f64;
-        if frozen {
-            return (0..self.s()).into_par_iter().map(|j| fixed(&self.g[j], &self.u[j], t, &fr[j])).collect();
+        let t = self.h / f(self.s() as f64);
+        if !frozen {
+            let r: Option<Vec<_>> = (0..self.s()).into_par_iter().map(|j| evolve(&self.g[j], &self.u[j], t.hi, rtol)).collect();
+            *fr = r?.into_iter().map(|x| x.1).collect();
         }
-        let r: Option<Vec<_>> = (0..self.s()).into_par_iter().map(|j| evolve(&self.g[j], &self.u[j], t, rtol)).collect();
-        r.map(|r| {
-            *fr = r.iter().map(|x| x.1.clone()).collect();
-            r.into_iter().map(|x| x.0).collect()
-        })
+        (0..self.s()).into_par_iter().map(|j| fixed(&self.g[j], &self.u[j], t, &fr[j])).collect()
     }
     fn phase(&self) -> Vec<DD> {
         let g = &self.g[0];
@@ -285,7 +288,7 @@ impl Sol {
     }
     fn linear(&self, maps: &[Rows], e: &[Vec<DD>], fr: &[Vec<f64>]) -> Lin {
         let s = self.s();
-        let t = self.h.to_f64() / s as f64;
+        let t = self.h / f(s as f64);
         let r: Vec<_> = (0..s)
             .into_par_iter()
             .map(|j| {
@@ -573,7 +576,7 @@ fn main() {
                     let st = stage(&s.g[j], &y);
                     let q2 = (s.dim - DD::ONE) * (st.gs1 / st.g1 - DD::ONE);
                     println!("{t:e} {:e} {:e} {:e}", st.p[0].hi, st.g1.hi, q2.hi);
-                    y = step(&s.g[j], &y, None, w * q, false).0;
+                    y = step(&s.g[j], &y, None, f(w * q), false).0;
                     t += w * q;
                 }
             }
