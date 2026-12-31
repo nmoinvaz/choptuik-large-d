@@ -1138,8 +1138,8 @@ def overlap_run(shots, cut, mutate):
     bad = []
     for a, b in zip(Ds, Ds[1:]):
         x, y = modes[a]["front"], modes[b]["front"]
-        if mutate == "fields":                      # the control: two of the fields trade places on one side
-            y = [y[2], y[1], y[0], y[3]]
+        if mutate == "fields":                      # the control: chi and K trade places on one side
+            y = [y[0], y[1], y[3], y[2]]
         alone = in_span(y, [mode_vector(x, cut)], cut)
         span = 0.0
         if alone < 0.99:                            # near a meeting or a lock the two partners turn into each other
