@@ -25,6 +25,11 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         planted sequence w_k comes back through the limit.  Fields made from the exact solution at a node also come back
         through the code of "inside".  s_n: plant the curve and the fields with s = sqrt n.  offset: plant a
         sequence that ends 0.01 from the formula.  Either must exit 1.
+    reversal.py family [--mutate=s_n|const|frw]
+        every self-similar solution with the static solution's scaling of the field (s^2 = n + 1): one ODE with one
+        constant c, checked against the field equations; which c gives the reversal, the static solution and the flat
+        uniform collapse; which has a regular center.  Exits 1 on any failure.  s_n: s^2 = n in the solution.  const:
+        1/(n - 1) scaled in f.  frw: the uniform collapse's metric doubled.
     reversal.py exact [--mutate=s_n|law|coef]
         sympy and a shooting run.  (a) ds^2 = r^2 [(dtheta^2 - dchi^2)/(n - 1) + dOmega_n^2], r^n = cosh chi e^(s theta),
         phi = -(theta + s ln cosh chi)/(sqrt 2 n) solves Ric = 2 n dphi dphi (n = 2, 3, 4 from the Ricci tensor; any n from the
@@ -773,6 +778,103 @@ def shoot(s, n, h=2e-3):
     return None
 
 
+def family():
+    """every self-similar solution with the static solution's scaling of the field, s^2 = n + 1"""
+    import sympy as sp
+    assert MUT in (None, "s_n", "const", "frw"), MUT
+    bad = []
+
+    def say(residuals, text):
+        ok = all(sp.simplify(e) == 0 for e in residuals)
+        print(("ok   " if ok else "FAIL ") + text, flush=True)
+        if not ok:
+            bad.append(text)
+
+    y, v, W, th, n, c = sp.symbols("y v W theta n c")                  # v = y', W = y^(1-n)
+    s2 = n if MUT == "s_n" else n + 1
+    s = sp.sqrt(s2)
+    f = y ** 2 / (n + 1) - 1 / (n - 1 + (sp.Rational(1, 100) if MUT == "const" else 0)) - c * W
+    dWdy = (1 - n) * W / y
+    half = (sp.diff(f, y) + sp.diff(f, W) * dWdy) / 2                  # y''
+    dchi = lambda e: v * (sp.diff(e, y) + sp.diff(e, W) * dWdy) + half * sp.diff(e, v)
+    du = lambda e: (dchi(e) - sp.diff(e, th)) / 2
+    dv = lambda e: (dchi(e) + sp.diff(e, th)) / 2
+
+    def reduce(e):                                                     # with y'^2 = f(y)
+        num, _ = sp.fraction(sp.together(e))
+        return sp.together(sp.rem(sp.Poly(sp.expand(num), v), sp.Poly(v ** 2 - f, v)).as_expr())
+
+    lr = sp.log(y) + sp.log(v) / n + s * th / n                        # ln r
+    sig = lr - sp.log(y) - sp.log(n - 1) / 2                           # e^(2 sigma) = r^2/((n - 1) y^2)
+    phi = -(th + s * sp.log(v)) / (sp.sqrt(2) * n)
+    e2s_r2 = 1 / ((n - 1) * y ** 2)                                    # e^(2 sigma)/r^2
+    rr = lambda a: du(a) + a * du(lr)                                  # derivative of a r, divided by r
+    rv = lambda a: dv(a) + a * dv(lr)
+    ru, rw = du(lr), dv(lr)                                            # r_u/r, r_v/r
+    say([reduce(e) for e in (
+        rr(ru) - 2 * du(sig) * ru + 2 * du(phi) ** 2,
+        rv(rw) - 2 * dv(sig) * rw + 2 * dv(phi) ** 2,
+        rv(ru) + (n - 1) * ru * rw + (n - 1) * e2s_r2 / 4,
+        2 * du(dv(phi)) + n * (ru * dv(phi) + rw * du(phi)))],
+        "any n, any c: both constraints, the sphere equation and the wave equation")
+
+    cs = -2 / ((n - 1) * (n + 1))
+    at1 = lambda e: e.subs(W, y ** (1 - n)).subs({y: 1, c: cs})
+    say([at1(f), at1(2 * half)], "c = -2/((n-1)(n+1)): f and f' vanish at y = 1 (the static solution, its reverse, the reversal)")
+
+    # c = 0 outside its cone is the flat uniform collapse: eta = rho sinh(al), x = rho cosh(al), chi = s al, theta = s ln rho
+    al, rho = sp.symbols("alpha rho", positive=True)
+    S = sp.sqrt(n + 1)
+    A = sp.sqrt((n + 1) / (n - 1))
+    yy = A * sp.cosh(al)
+    dy = A * sp.sinh(al) / S
+    eta, x = rho * sp.sinh(al), rho * sp.cosh(al)
+    lr0 = sp.log(eta) / n + sp.log(x)                                  # flat slicing, a = eta^(1/n)
+    theta = S * sp.log(rho)
+    say([dy ** 2 - f.subs(W, yy ** (1 - n)).subs({y: yy, c: 0})], "c = 0: y = sqrt((n+1)/(n-1)) cosh(chi/s)")
+    say([sp.expand_log(n * (lr0 - (sp.log(yy) + sp.log(dy) / n + S * theta / n)), force=True).diff(z) for z in (al, rho)]
+        + [sp.exp(2 * lr0) / x ** 2 * rho ** 2 - sp.exp(2 * lr0) / ((n - 1) * yy ** 2) * S ** 2 * (2 if MUT == "frw" else 1)]
+        + [sp.expand_log(-(theta + S * sp.log(dy)) / (sp.sqrt(2) * n) + S * sp.log(eta) / (sp.sqrt(2) * n), force=True).diff(z) for z in (al, rho)],
+        "c = 0 is ds^2 = eta^(2/n) (-d eta^2 + dx^2 + x^2 dOmega^2), phi = -(s/(sqrt 2 n)) ln eta")
+
+    # the two variables a = d ln r^n/d chi and w = -n s y'/y
+    a, w = sp.symbols("a w")
+    N = sp.symbols("n_", positive=True)
+    S = sp.sqrt(N + 1)
+    fa, fw = 1 - a ** 2 - 2 * a * w / S - w ** 2 / N, a * w + S * w ** 2 / N
+    J = sp.Matrix([fa, fw]).jacobian([a, w])
+    for pt, ev, text in (((-1, 0), (2, -1), "static solution: a saddle, rates 2 and -1"),
+                         ((S, -N), (-2 / S, -S), "similarity horizon y -> infinity: a node, rates -2/s and -s")):
+        at = {a: pt[0], w: pt[1]}
+        say([fa.subs(at), fw.subs(at)] + [(J.subs(at) - e * sp.eye(2)).det() for e in ev], text)
+
+    # a regular center needs |grad r|^2 -> 1 as y = i z -> 0: z'^2 = z^2/s^2 + 1/(n-1) + c z^(1-n)
+    z = sp.symbols("z", positive=True)
+    for d in (2, 3, 4, 7):
+        for ci in (0, 1):
+            G = z ** 2 / (d + 1) + sp.Rational(1, d - 1) + ci * z ** (1 - d)
+            grad2 = (d - 1) * ((2 * d * G + z * sp.diff(G, z)) ** 2 / (4 * G) - (d + 1) * z ** 2) / d ** 2
+            lim = sp.limit(grad2, z, 0, "+")
+            ok = lim == 1 if ci == 0 else lim == sp.oo
+            print(("ok   " if ok else "FAIL ") + f"n {d}, inner c = {ci}: |grad r|^2 at the center -> {lim}")
+            if not ok:
+                bad.append("center")
+
+    # along a null ray theta = chi + const: g = -(1 + s a + w)/(s + a), tau = -ln r
+    S = sp.sqrt(N + 1)
+    g = -(1 + S * a + w) / (S + a)
+    dg = -(sp.diff(g, a) * fa + sp.diff(g, w) * fw) * N / (S + a)
+    G = sp.symbols("g")
+    say([sp.together((dg - (1 - g ** 2) * (S + g)).subs(w, 0))], "w = 0: dg/dtau = (1 - g^2)(s + g)")
+    T = sp.symbols("T")                                                # tanh(chi/s) on c = 0
+    orbit = {a: N * T / S + 1 / (S * T), w: -N * T}
+    say([sp.together(fa.subs(orbit) - (1 - T ** 2) / S * sp.diff(orbit[a], T)),
+         sp.factor((dg.subs(orbit) + (g * (S + g) * (S * g + 1) / S).subs(orbit)).subs(N, sp.Symbol("t", positive=True) ** 2 - 1))],
+        "c = 0, the uniform collapse: dg/dtau = -g (s + g)(s g + 1)/s, a different law")
+    print(f"{len(bad)} failed")
+    return 1 if bad else 0
+
+
 def exact():
     import sympy as sp
     assert MUT in (None, "s_n", "law", "coef"), MUT
@@ -887,6 +989,8 @@ if __name__ == "__main__":
         sys.exit(limit())
     if ARGS == ["planted"]:
         sys.exit(planted())
+    if ARGS == ["family"]:
+        sys.exit(family())
     if ARGS == ["exact"]:
         sys.exit(exact())
     sys.exit(__doc__)
