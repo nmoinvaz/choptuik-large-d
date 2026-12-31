@@ -8,11 +8,22 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
                                                (.npz with h, n, N, X, H)
   center FILES... [--mutate=flip|clock]        the pole beside the center's reversal: its distance, its strength against 1/sqrt(D-1),
                                                and K sqrt(D-1); exits 1 when a strength is off by more than 3 %
+  table DIR [--write]                          from the logs DIR/logs/*.log and the solutions DIR/sol/*.txt: flow_period.csv (the accepted
+                                               periods, one row per solution and D), flow_period_solves.csv (one row per solve) and
+                                               flow_period_newton.csv (the Newton steps of the solves at D = 6)
+  check [--mutate=period|error|moved|known|pole]  flow_period.csv against flow_period_solves.csv and against the known periods at D >= 6.25
+  plot [--check]                               flow_period.svg from the tables
+  selftest [--mutate=edge|field|stored]        solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
+                                               within 1e-9, and unless the pole and the unused field equation pass (2 minutes on 8 threads)
 """
+import csv
+import glob
 import math
 import os
+import re
 import subprocess
 import sys
+import tempfile
 
 import numpy as np
 
@@ -278,5 +289,171 @@ def centers(paths):
     return ok
 
 
+FIELDS = ["solution", "D", "start", "start_period", "n0", "nn", "nf", "jn", "wn", "wf", "x1", "xs", "k", "pieces", "rtol", "cfl", "period", "residual", "last_step", "steps", "solution_file"]
+BEST = ["solution", "D", "period", "error", "solves", "grids", "pieces", "moved_starts", "stored", "stored_method", "stored_error", "new_minus_stored", "residual", "unused_equation", "pole", "strength", "K", "largest_q2"]
+NEWTON = ["run", "step", "period"]
+KNOWN = {(5, 7.0): "8.2782861852458", (5, 6.6): "9.0317519486929", (5, 6.25): "9.8186308576636"}  # grid in ln x, solver/rt/data of the log-grid solver
+MOVED = 1e-3  # a start counts as moved when its period is at least this far from the end
+STORED = os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")
+
+
+def read_log(path):
+    """one solve from its log, or None when it did not converge; the log's name is s<solution>_<D>_<grid>_<start>"""
+    t = open(path).read()
+    end = re.search(r"^SOLVED D \S+ period (\S+) (\S+)", t, re.M)
+    name = re.match(r"s(\d+)_([\d.]+)_([^.]*)(?:\.log)$", os.path.basename(path))
+    if not end or not name:
+        return None
+    first = t.split("\n")[0]
+    g = dict(re.findall(r"(\w+): ([\d.]+)", first))
+    row = {"solution": int(name[1]), "D": name[2], "start": name[3], "start_period": re.search(r"start period (\S+)", first)[1], "period": end[1], "solution_file": os.path.basename(end[2])}
+    row.update({k: g[k] for k in ("n0", "nn", "nf", "jn", "wn", "wf", "x1", "xs", "k")})
+    row.update(pieces=re.search(r"pieces (\d+)", first)[1], rtol=re.search(r"rtol (\S+)", first)[1], cfl=(re.search(r"cfl (\S+)", first) or [0, "5"])[1])
+    its = re.findall(r"-> (\S+) step (\S+) of (\S+) dh", t)
+    row.update(residual=its[-1][0], last_step=its[-1][2], steps=len(its))
+    return row
+
+
+def table(folder):
+    from decimal import Decimal
+    rows = [r for r in map(read_log, sorted(glob.glob(os.path.join(folder, "logs", "*.log")))) if r]
+    for r in rows:
+        r["start_period"], r["period"] = f"{float(r['start_period']):.9f}", str(round(Decimal(r["period"]), 16))
+    rows.sort(key=lambda r: (r["solution"], float(r["D"]), int(r["nn"]), r["start"]))
+    old = {}
+    for r in csv.DictReader(open(STORED)):
+        if r["best"] == "1":
+            old[int(r["solution"]), float(r["D"])] = r
+    best = []
+    for key in sorted({(r["solution"], float(r["D"])) for r in rows}):
+        q = [r for r in rows if (r["solution"], float(r["D"])) == key]
+        top = max(q, key=lambda r: (int(r["nn"]), int(r["nf"])))
+        p = [Decimal(r["period"]) for r in q]
+        if len({(r["nn"], r["nf"]) for r in q}) < 2 or not all(any(x * (float(r["start_period"]) - float(top["period"])) >= MOVED for r in q) for x in (1, -1)):
+            print(f"solution {key[0]} D {key[1]:g}: not accepted yet (two grids, and starts moved to both sides), {top['period']}")
+            continue
+        moved = sorted(f"{float(r['start_period']) - float(top['period']):+.0e}" for r in q if abs(float(r["start_period"]) - float(top["period"])) >= MOVED)
+        path = os.path.join(folder, "sol", top["solution_file"])
+        D, h, u, F, t = center(path)
+        d, st, K = pole(D, h, u, F)
+        meter = subprocess.run([BIN, "constraint", path], capture_output=True, text=True, check=True).stdout.split()[-1]
+        s = old.get(key)
+        best.append(dict(zip(BEST, (key[0], f"{key[1]:g}", top["period"], f"{max(p) - min(p):.1e}", len(q), len({(r["n0"], r["nn"], r["nf"]) for r in q}),
+                                    " ".join(sorted({r["pieces"] for r in q})), " ".join(moved) or "no",
+                                    *((s["Delta"], s["method"], s["error"], f"{Decimal(top['period']) - Decimal(s['Delta']):.2e}") if s else ("",) * 4),
+                                    top["residual"], meter, f"{d:.5f}", f"{st:.4f}", f"{K:.4f}", f"{t[:, 3].max():.8f}"))))
+    newton = []
+    for path in sorted(glob.glob(os.path.join(folder, "logs", "s5_6_*.log"))):
+        t = open(path).read()
+        p = [re.search(r"start period (\S+)", t)[1]] + re.findall(r"period (\S+) next", t)
+        newton += [dict(zip(NEWTON, (os.path.basename(path)[5:-4], i, f"{float(v):.13f}"))) for i, v in enumerate(p)]
+    for name, f, r in (("flow_period_solves.csv", FIELDS, rows), ("flow_period.csv", BEST, best), ("flow_period_newton.csv", NEWTON, newton)):
+        if "write" in KW:
+            with open(os.path.join(HERE, name), "w", newline="") as o:
+                w = csv.DictWriter(o, f, lineterminator="\n")
+                w.writeheader()
+                w.writerows(r)
+    for r in best:
+        print(" ".join(f"{k}={r[k]}" for k in BEST))
+    return True
+
+
+def check():
+    from decimal import Decimal
+    mut, ok = KW.get("mutate"), True
+    rows = list(csv.DictReader(open(os.path.join(HERE, "flow_period.csv"))))
+    solves = list(csv.DictReader(open(os.path.join(HERE, "flow_period_solves.csv"))))
+    if mut in ("period", "error", "moved", "pole"):
+        rows[0].update({"period": {"period": str(Decimal(rows[0]["period"]) + Decimal("1e-8"))}, "error": {"error": "1e-30"}, "moved": {"moved_starts": "no"}, "pole": {"strength": "1.1"}}[mut])
+    known = {k: str(Decimal(v) + Decimal("1e-7")) if mut == "known" else v for k, v in KNOWN.items()}
+    for r in rows:
+        key = r["solution"], float(r["D"])
+        q = [s for s in solves if (s["solution"], float(s["D"])) == key]
+        p = [Decimal(s["period"]) for s in q]
+        far = [s for s in q if abs(float(s["start_period"]) - float(r["period"])) >= MOVED]
+        tests = {"period is one of its solves": Decimal(r["period"]) in p, "error covers the solves": max(abs(v - Decimal(r["period"])) for v in p) <= Decimal(r["error"]) * Decimal("1.06"),
+                 "at least two grids": len({(s["nn"], s["nf"]) for s in q}) >= 2, "starts moved to both sides": len(r["moved_starts"].split()) == len(far) and "+" in r["moved_starts"] and "-" in r["moved_starts"].replace("e-", "e"),
+                 "residual": float(r["residual"]) < 1e-13, "pole": abs(float(r["strength"]) - 1) < .03}
+        k = known.get((int(r["solution"]), float(r["D"])))
+        if k:
+            tests["known period within 1e-9"] = abs(Decimal(k) - Decimal(r["period"])) < Decimal("1e-9")
+        bad = [n for n, t in tests.items() if not t]
+        ok &= not bad
+        print(f"solution {r['solution']} D {r['D']}: {r['period']} +- {r['error']}" + (f", known {Decimal(r['period']) - Decimal(k):+.1e}" if k else "") + ("  FAIL: " + ", ".join(bad) if bad else ""))
+    print("PASS" if ok else "FAIL")
+    return ok
+
+
+def plot():
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+    import data_graphs as G
+    import solution_colors
+    ink, soft = G.INK, G.INK_SOFT
+    C = solution_colors.ramp([1, 2, 3, 4, 5])
+    new = list(csv.DictReader(open(os.path.join(HERE, "flow_period_newton.csv"))))
+    best = [r for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv"))) if r["stored"]]
+    six = next(r for r in best if r["solution"] == "5" and float(r["D"]) == 6)
+    end, old = float(six["period"]), float(six["stored"])
+    svg = G.Svg(1100)
+    y0 = G.caption(svg, 16, 26, "Solution 5: starts on both sides end at one period, and the stored periods below D = 6.25 are off",
+                   "Left: one dot per Newton step at D = 6. Right: the distance of the stored periods from the new ones.")
+    t, H = y0 + 52, 430
+    svg.text(76, t - 12, "D = 6: every start ends at the same period", size=15, fill=ink, weight=700)
+    svg.text(640, t - 12, "Stored periods against the new ones", size=15, fill=ink, weight=700)
+    X, Y = G.axes(svg, 76, t, 430, H, (-.2, 5.2), (10.4622, 10.4698), "Newton step", "period of solution 5 at D = 6", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.3f}")
+    svg.text(X(5.1), Y(end) - 12, f"new: {end:.9f}", size=13, fill=ink, anchor="end")
+    svg.text(X(5.1), Y(old) + 22, f"dashed: stored value {old:.6f}", size=13, fill=soft, anchor="end")
+    svg.add(f'<line x1="{X(-.2):.1f}" x2="{X(5.2):.1f}" y1="{Y(old):.1f}" y2="{Y(old):.1f}" stroke="{soft}" stroke-width="1.5" stroke-dasharray="6 5"/>')
+    for i, (run, label, c) in enumerate((("G1_up", "period 0.003 too high", G.SERIES[1]), ("G1_state", "stored state", G.SERIES[2]), ("G1_dn", "period 0.003 too low", G.SERIES[0]))):
+        q = [(int(r["step"]), float(r["period"])) for r in new if r["run"] == run and int(r["step"]) <= 5]
+        if not q:
+            continue
+        q += [(j, q[-1][1]) for j in range(q[-1][0] + 1, 6)]
+        svg.add('<polyline fill="none" stroke="%s" stroke-width="2.4" points="%s"/>' % (c, " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in q)))
+        for a, b in q:
+            svg.add(f'<circle cx="{X(a):.1f}" cy="{Y(b):.1f}" r="5.5" fill="{c}" stroke="{G.SURFACE}" stroke-width="1.1"><title>{label}, step {a}: {b:.10f}</title></circle>')
+        svg.add(f'<circle cx="{X(2.35):.1f}" cy="{Y(10.4694) + 22 * i:.1f}" r="5.5" fill="{c}"/>')
+        svg.text(X(2.35) + 12, Y(10.4694) + 22 * i + 5, "start: " + label, size=13, fill=ink)
+    Ds = [float(r["D"]) for r in best]
+    X2, Y2 = G.axes(svg, 640, t, 430, H, (min(Ds) - .1, max(Ds) + .1), (-13, 0), "spacetime dimension D", "power of ten of |stored \u2212 new|", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    for r in best:
+        k, d = int(r["solution"]), abs(float(r["new_minus_stored"]))
+        svg.add(f'<circle cx="{X2(float(r["D"])):.1f}" cy="{Y2(math.log10(max(d, 1e-13))):.1f}" r="6" fill="{C[k]}" stroke="{G.SURFACE}" stroke-width="1.1"><title>solution {k}, D {r["D"]}: new minus stored {float(r["new_minus_stored"]):+.1e}</title></circle>')
+    for i, k in enumerate(sorted({int(r["solution"]) for r in best})):
+        svg.add(f'<circle cx="{X2(max(Ds)) - 90:.1f}" cy="{t + 22 + 22 * i}" r="6" fill="{C[k]}"/>')
+        svg.text(X2(max(Ds)) - 78, t + 27 + 22 * i, f"solution {k}", size=13, fill=ink)
+    h = G.footnote(svg, ["flow_period_newton.csv, flow_period.csv, #1326"], None, ["numerical evidence"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+    text, out = svg.finish(h), os.path.join(HERE, "flow_period.svg")
+    if "check" in KW:
+        return open(out).read() == text
+    open(out, "w").write(text)
+    return True
+
+
+def selftest():
+    mut = KW.get("mutate")
+    known, ok = 8.2782861852458, True
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "s5_7.txt")
+        extra = [f"mutate={mut}"] if mut in ("edge", "field") else []
+        r = subprocess.run([BIN, "solve", os.path.join(HERE, "flow_period", "start_s5_D7.txt"), out, "dh=0.00414", *extra], capture_output=True, text=True)
+        print(r.stdout[-400:])
+        if r.returncode:
+            return False
+        p = 2 * float(open(out).read().split()[4])
+        if mut == "stored":
+            p = 2 * float(open(os.path.join(HERE, "flow_period", "start_s5_D7.txt")).read().split()[4]) * 1.001
+        ok &= abs(p - known) < 1e-9
+        print(f"period {p:.12f}, known {known}: {p - known:+.1e}")
+        for c in (["lin", out], ["constraint", out]):
+            q = subprocess.run([BIN, *c], capture_output=True, text=True)
+            ok &= q.returncode == 0
+            print(q.stdout.strip().split("\n")[-1])
+        ok &= float(q.stdout.split()[-1]) < 1e-9
+        ok &= centers([out])
+    print("PASS" if ok else "FAIL")
+    return ok
+
+
 if __name__ == "__main__":
-    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:])}[ARGS[0]]())
+    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:]), "table": lambda: table(ARGS[1]), "check": check, "plot": plot, "selftest": selftest}[ARGS[0]]())

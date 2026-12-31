@@ -545,7 +545,7 @@ fn main() {
             let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-12));
             let t = Instant::now();
             let mut p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
-            println!("{} D {} start period {} pieces {} {:?} rtol {rtol:e} fine {fine} unknowns {:?}", a[1], (dim + f(2.0)).hi, (h * f(2.0)).to_sci(20), p.s(), sp, p.g.iter().map(|g| g.mm).collect::<Vec<_>>());
+            println!("{} D {} start period {} pieces {} {:?} rtol {rtol:e} cfl {} fine {fine} unknowns {:?}", a[1], (dim + f(2.0)).hi, (h * f(2.0)).to_sci(20), p.s(), sp, CFL.get().unwrap(), p.g.iter().map(|g| g.mm).collect::<Vec<_>>());
             let ok = p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-13), num("max", 0.3), Some(&a[2]));
             println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
             std::process::exit(!ok as i32);

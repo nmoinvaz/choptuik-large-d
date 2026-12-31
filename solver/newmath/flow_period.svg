@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="658" viewBox="0 0 1100 658" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1100" height="658" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Solution 5: starts on both sides end at one period, and the stored periods below D = 6.25 are off</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Left: one dot per Newton step at D = 6. Right: the distance of the stored periods from the new ones.</text>
+<text x="76.0" y="112.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 6: every start ends at the same period</text>
+<text x="640.0" y="112.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">Stored periods against the new ones</text>
+<line x1="91.9" y1="124.0" x2="91.9" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="91.9" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="251.2" y1="124.0" x2="251.2" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="251.2" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="410.4" y1="124.0" x2="410.4" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="410.4" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="76.0" y1="452.2" x2="506.0" y2="452.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="456.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10.464</text>
+<line x1="76.0" y1="339.0" x2="506.0" y2="339.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="343.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10.466</text>
+<line x1="76.0" y1="225.8" x2="506.0" y2="225.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="229.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10.468</text>
+<line x1="76.0" y1="554.0" x2="506.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<line x1="76.0" y1="124.0" x2="76.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<text x="291.0" y="588.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">Newton step</text>
+<text x="19.7" y="339.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 19.7 339.0)">period of solution 5 at D = 6</text>
+<text x="498.0" y="321.7" font-size="13" fill="#0b0b0b" text-anchor="end" font-weight="normal">new: 10.466093812</text>
+<text x="498.0" y="361.5" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">dashed: stored value 10.465992</text>
+<line x1="76.0" x2="506.0" y1="339.5" y2="339.5" stroke="#52514e" stroke-width="1.5" stroke-dasharray="6 5"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2.4" points="91.9,169.7 171.6,323.4 251.2,333.7 330.8,333.7 410.4,333.7 490.1,333.7"/>
+<circle cx="91.9" cy="169.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too high, step 0: 10.4689920000</title></circle>
+<circle cx="171.6" cy="323.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too high, step 1: 10.4662753424</title></circle>
+<circle cx="251.2" cy="333.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too high, step 2: 10.4660940667</title></circle>
+<circle cx="330.8" cy="333.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too high, step 3: 10.4660938129</title></circle>
+<circle cx="410.4" cy="333.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too high, step 4: 10.4660938128</title></circle>
+<circle cx="490.1" cy="333.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too high, step 5: 10.4660938128</title></circle>
+<circle cx="279.1" cy="146.6" r="5.5" fill="#eb6834"/>
+<text x="291.1" y="151.6" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">start: period 0.003 too high</text>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2.4" points="91.9,339.5 171.6,400.1 251.2,396.2 330.8,352.9 410.4,333.6 490.1,333.7"/>
+<circle cx="91.9" cy="339.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.1"><title>stored state, step 0: 10.4659920439</title></circle>
+<circle cx="171.6" cy="400.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.1"><title>stored state, step 1: 10.4649201513</title></circle>
+<circle cx="251.2" cy="396.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.1"><title>stored state, step 2: 10.4649896613</title></circle>
+<circle cx="330.8" cy="352.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.1"><title>stored state, step 3: 10.4657540563</title></circle>
+<circle cx="410.4" cy="333.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.1"><title>stored state, step 4: 10.4660951254</title></circle>
+<circle cx="490.1" cy="333.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.1"><title>stored state, step 5: 10.4660938129</title></circle>
+<circle cx="279.1" cy="168.6" r="5.5" fill="#1baf7a"/>
+<text x="291.1" y="173.6" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">start: stored state</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2.4" points="91.9,509.2 171.6,326.5 251.2,333.7 330.8,333.7 410.4,333.7 490.1,333.7"/>
+<circle cx="91.9" cy="509.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too low, step 0: 10.4629920000</title></circle>
+<circle cx="171.6" cy="326.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too low, step 1: 10.4662207614</title></circle>
+<circle cx="251.2" cy="333.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too low, step 2: 10.4660939287</title></circle>
+<circle cx="330.8" cy="333.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too low, step 3: 10.4660938129</title></circle>
+<circle cx="410.4" cy="333.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too low, step 4: 10.4660938128</title></circle>
+<circle cx="490.1" cy="333.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too low, step 5: 10.4660938128</title></circle>
+<circle cx="279.1" cy="190.6" r="5.5" fill="#2a78d6"/>
+<text x="291.1" y="195.6" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">start: period 0.003 too low</text>
+<line x1="675.8" y1="124.0" x2="675.8" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="675.8" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="855.0" y1="124.0" x2="855.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="855.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6.5</text>
+<line x1="1034.2" y1="124.0" x2="1034.2" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1034.2" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">7</text>
+<line x1="640.0" y1="454.8" x2="1070.0" y2="454.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.0" y="458.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-10</text>
+<line x1="640.0" y1="289.4" x2="1070.0" y2="289.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.0" y="293.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-5</text>
+<line x1="640.0" y1="124.0" x2="1070.0" y2="124.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.0" y="128.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="640.0" y1="554.0" x2="1070.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<line x1="640.0" y1="124.0" x2="640.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<text x="855.0" y="588.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">spacetime dimension D</text>
+<text x="602.9" y="339.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 602.9 339.0)">power of ten of |stored − new|</text>
+<circle cx="675.8" cy="256.0" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6: new minus stored +1.0e-04</title></circle>
+<circle cx="720.6" cy="282.4" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.125: new minus stored +1.6e-05</title></circle>
+<circle cx="765.4" cy="380.5" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.25: new minus stored -1.8e-08</title></circle>
+<circle cx="890.8" cy="357.0" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.6: new minus stored -9.0e-08</title></circle>
+<circle cx="1034.2" cy="419.0" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 7: new minus stored +1.2e-09</title></circle>
+<circle cx="944.2" cy="146" r="6" fill="#e34948"/>
+<text x="956.2" y="151.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<text x="16.0" y="646.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">flow_period_newton.csv, flow_period.csv, #1326</text>
+<text x="16.0" y="630.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="630.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1084" y="646" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
