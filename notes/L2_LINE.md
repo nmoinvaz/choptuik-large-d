@@ -9,7 +9,7 @@ Issue #1335. Numerical evidence throughout; not reviewed. The script is `solver/
 
 **The onset at D 3.973 is not derived.** The series from infinite D, summed without a fit, follows the pair to D 12
 within 3×10⁻³ and to D 8 within 1.5×10⁻². At D 4 it gives a mean of −0.48 ± 0.08, where the solved mean is −0.02. It
-has no zero.
+has no zero. The solved mean itself crosses 0 between D 4 (−0.017) and D 3.95 (+0.015).
 
 | D | mean, series | mean, solved | square, series | square, solved |
 |---|---|---|---|---|
@@ -21,9 +21,10 @@ has no zero.
 | 5 | −0.475 ± 0.048 | −0.370 | −5.1 ± 0.7 | −1.30 |
 | 4 | −0.481 ± 0.084 | −0.017 | −8.2 ± 2.2 | −0.289 |
 
-The mean and the square are those of the two rates a and b: (a + b)/2 and ((a − b)/2)². For a conjugate pair the
-square is −(Im)². Each ± is the middle half of the spread over ways of summing. It is not a bound, and it misses the
-solved value at D 10 and D 5, so the bar "within the estimate at D 10, 6 and 5" fails.
+The mean and the square are those of the two rates a and b: (a + b)/2 and ((a − b)/2)². For a conjugate pair the square
+is −(Im)². Each ± is the middle half of the spread over ways of summing. It is not a bound. The solved values fall
+outside it at eight of the nine D compared, D 10 and D 5 among them, so the bar "within the estimate at D 10, 6 and 5"
+fails.
 
 What stops the series: the nearest singular points of the pair in e = 1/(D − 2) sit at e = 0.0076 ± 0.026 i. The onset
 is at e = 0.51, about 19 times farther out.
@@ -57,7 +58,7 @@ The grid program (`grid_mp.py`, 192 bits) is the second one.
 
 | D | grid against | difference | grid's two resolutions | bar 10⁻⁶ |
 |---|---|---|---|---|
-| 8 | shooting | 3.8×10⁻⁵ | 1.6×10⁻⁴ | not met |
+| 8 | shooting | 3.1×10⁻⁵ | 1.4×10⁻⁵ | not met |
 | 12 | shooting | 5.2×10⁻⁷ | 3.8×10⁻⁶ | met |
 | 20.04 | shooting | 9.3×10⁻⁸ | 1.5×10⁻⁶ | met |
 | 40.02 | series | 1.7×10⁻³ | 3.4×10⁻⁴ | not met |
