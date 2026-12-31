@@ -46,13 +46,13 @@ def rows(mode, mutate):
     second, third = solved("2"), solved("3")
     with open(FOURTH) as f: fourth = {float(r["D"]): float(r["Delta"]) for r in csv.DictReader(f)}
     miss = {D: fourth[D] - even(second, third, D, mutate)[2] for D in (4.0, 3.9)}
-    head = ["D", "Delta_2", "Delta_3", "even", "interp"] + (["shifted"] if mode == "forecast" else ["Delta_4", "minus_even", "step_34_minus_step_23"])
+    head = ["D", "Delta_2", "Delta_3", "even", "interp"] + (["shifted"] if mode == "forecast" else ["Delta_4", "minus_even"])
     out = [head]
     for D in TARGETS if mode == "forecast" else sorted(fourth, reverse=True):
         a, b, e, err = even(second, third, D, mutate)
         line = [f"{D:g}", f"{a:.6f}", f"{b:.6f}", f"{e:.6f}", f"{err:.1e}"]
         if mode == "forecast": line.append(f"{e + miss[3.9] + (miss[3.9] - miss[4.0]) * (3.9 - D) / 0.1:.6f}")
-        else: line += [f"{fourth[D]:.6f}", f"{fourth[D] - e:+.6f}", f"{(fourth[D] - b) - (b - a):+.6f}"]
+        else: line += [f"{fourth[D]:.6f}", f"{fourth[D] - e:+.6f}"]
         out.append(line)
     return out
 
