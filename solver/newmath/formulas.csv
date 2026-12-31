@@ -84,7 +84,7 @@ L5,D 3.500000,0.3125,0.3125,0.000e+00,1.000e-11,absolute,the stored digits,yes
 C4,"gamma(3.1), stored prediction",0.20047699999999999,0.200465476694,1.152e-05,1.250e-05,absolute,stated: largest miss; not refitted here,yes
 C4,"gamma(3.00646875), stored prediction",0.104057467362,0.10405746552,1.842e-09,1.850e-09,absolute,stated: largest miss; not refitted here,yes
 G2,"solution 15, dot 1, averaged: miss from the stored rates",0.15388607801877391,0.153887,9.220e-07,2.000e-06,absolute,"the stored column, 6 decimals",yes
-G2,"solution 15, dot 1, averaged: largest miss of 80",0.153887,0.0,1.539e-01,1.550e-01,absolute,stated: the upper end,yes
+G2,"solution 15, dot 1, averaged: largest miss of 80",0.153887,0.0,1.539e-01,1.545e-01,absolute,stated: the upper end,yes
 G2,"solution 15, dot 1, corrected: miss from the stored rates",0.063831878657925153,0.063832,1.213e-07,2.000e-06,absolute,"the stored column, 6 decimals",yes
 G2,"solution 15, dot 1, corrected: largest miss of 80",0.063832,0.0,6.383e-02,6.450e-02,absolute,stated: the upper end,yes
 G4,"slopes within dot_slope.py's bar, of 40",38.0,38.0,0.000e+00,0.000e+00,absolute,stated: 38 of 40; stored slopes,yes
@@ -233,6 +233,19 @@ G3,"solution 20, largest distance of the rule from the zeros of S",0.06414766280
 G7,k 1: 2k - 1 - (J + E),0.69650911106769176,0.69999999999999996,3.491e-03,5.000e-03,absolute,stated as the lower end,yes
 G7,k 2..125: largest 2k - 1 - (J + E),1.8625863200000001,1.8600000000000001,2.586e-03,5.000e-03,absolute,stated as the upper end,yes
 G7,"k 2..125: smallest, above the value at k 1 by at least",0.0,0.0,0.000e+00,0.000e+00,absolute,stated,yes
+G7,"without an echo, numbers 1 to 9: smallest count - r^2/2",-0.5,-0.5,0.000e+00,5.000e-03,absolute,stated,yes
+G7,"without an echo, numbers 1 to 9: largest",-0.00943269566505478,-0.01,5.673e-04,5.000e-03,absolute,stated,yes
+G7,"without an echo, number 10",0.0053101455317516866,0.0050000000000000001,3.101e-04,5.000e-04,absolute,stated,yes
+N5,"index 2, 2 modes: the worst one, real part",2.7836148574569206,2.7847052080000001,1.090e-03,1.150e-03,absolute,stated in the note's table,yes
+N5,"index 3, 3 modes: the worst one, real part",2.8539244129683023,2.8566714969999998,2.747e-03,2.750e-03,absolute,stated in the note's table,yes
+N5,"index 4, 4 modes: the worst one, real part",3.6018724661807937,3.6078319209999998,5.959e-03,6.050e-03,absolute,stated in the note's table,yes
+N5,"index 5, 5 modes: the worst one, real part",3.6940048723118277,3.703590363,9.585e-03,9.650e-03,absolute,stated in the note's table,yes
+N5,"index 6, 6 modes: the worst one, real part",4.4279138899219435,4.4416855650000002,1.377e-02,1.385e-02,absolute,stated in the note's table,yes
+N5,"index 7, 7 modes: the worst one, real part",4.529646870374906,4.5483403009999996,1.869e-02,1.875e-02,absolute,stated in the note's table,yes
+N5,"index 8, 8 modes: the worst one, real part",5.2562936319160123,5.2798626970000004,2.357e-02,2.365e-02,absolute,stated in the note's table,yes
+N5,"index 9, 9 modes: the worst one, real part",5.3631642423519299,5.3923760009999997,2.921e-02,2.925e-02,absolute,stated in the note's table,yes
+N5,"index 10, 10 modes: the worst one, real part",6.0854589409642204,6.1205819669999997,3.512e-02,3.515e-02,absolute,stated in the note's table,yes
+N5,index 10: largest complex distance,0.039208545231202867,0.0,3.921e-02,3.950e-02,absolute,stated,yes
 K1,"random real blocks, lambda against m +- sqrt(Q)",4.8e-14,0.0,4.800e-14,5.500e-14,absolute,stated 5e-14,yes
 K1,"planted lock at q 0.25, inside from outside, %",2.0,2.0,0.000e+00,5.000e-02,absolute,stated,yes
 K1,"lock 1 of solution 1, l = 2: split from outside, % miss",2.2,2.2000000000000002,1.776e-16,5.000e-02,absolute,stated,yes

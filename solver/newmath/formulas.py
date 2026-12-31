@@ -23,7 +23,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import types
 from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))

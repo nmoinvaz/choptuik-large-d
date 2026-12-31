@@ -1,12 +1,12 @@
 # The formulas of the project, in one place (#1326)
 
 One page, one set of letters, one label per formula. Status words are those of [AGENTS.md](../AGENTS.md); "formal" is
-kept where a note uses it. A source marked *not merged* is read from the named branch. Nothing here is newly derived or
+kept where a note uses it. *Not merged* marks a source that is not in main. Nothing here is newly derived or
 fitted: every formula is taken from the note named with it.
 
 | I want | use |
 |---|---|
-| echo period of solution 1 at D | P1 (D ≥ 4); P2 (D 3.031 to 5×10⁴, most digits); P12 (3 \< D ≤ 4) |
+| echo period of solution 1 at D | P1 (D ≥ 4); P2 (D 3.031 to 5×10⁴, most digits; failed its registered test); P12 (3 \< D ≤ 4) |
 | echo period of solution k at D | P9 (k up to 50, D ≥ 4); P11 (toward D = 3) |
 | echo period at large k or large D | P6 (D = ∞); P7 (the limit curve); P4 (solution 1) |
 | critical exponent of solution 1 | C1 (D 4 to 35.8); C4 (D 3.0076 to 2000); C2 (large D) |
@@ -776,8 +776,8 @@ n-m=3\Bigl(\frac{\kappa s^2F_m^2}4\Bigr)^{1/3},\qquad|w|=\Bigl(\frac{sF_m}{2\kap
   = 0.001. The end moves like s^(2/3), measured 0.660 to 0.662. Six pairs' rotation numbers go to whole numbers within
   2.2×10⁻⁴. Solution 4, predicted before the search: its last pair was put at D 4.04 and found at 3.9275.
 - Fitted numbers: 0.
-- Status: formal, exact for weak pulsing; 21 to 32 % high at full strength. The note's two tests set beforehand on the
-  approach and on the size fail as written.
+- Status: formal (F1349 files it as numerical evidence), exact for weak pulsing; 21 to 32 % high at full strength. The
+  note's two tests set beforehand on the approach and on the size fail as written.
 - Script: [ring_resonance.py](../solver/newmath/ring_resonance.py).
 - Note, finding: [RING_RESONANCES.md](RING_RESONANCES.md); F1349.
 - Prior work: as cited there.
@@ -1080,12 +1080,11 @@ Both numbers are given. None is decided here.
 
 | what | one value | the other |
 |---|---|---|
-| G2, miss of the averaged tones in λ' | within 0.15, [the family paper](../paper/family/) | 0.154, mode_tones_table.csv |
 | coefficient of 1/D in Δ of solution 1 | 10.37528 (10.375281 to 10.375285), derived, [SECOND_ORDER.md](SECOND_ORDER.md) | 10.374963996, the fit P3; other fits 10.37469 to 10.37525, [FORMULA_FORMS.md](FORMULA_FORMS.md) |
 | coefficient of 1/D in γ of solution 1 | −0.7581130419, [GAMMA.md](../GAMMA.md) | −0.7585419196, the fit C3 |
 | Δ at D = ∞ | 1.643893745125357514, certified | 1.6438931360 (the fit P3) and 1.6438975180 (the form of P1), [FORMULA_FORMS.md](FORMULA_FORMS.md) |
 
-The last three rows set fits against a derived or certified value.
+All three rows set fits against a derived or certified value.
 
 ## Failed and withdrawn
 
