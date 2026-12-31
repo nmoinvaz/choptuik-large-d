@@ -49,7 +49,7 @@ The number in brackets is the linearized constraint. The seven keep it to 9.4e-3
 - 4a6f1ed9e rt: count solution 4's rectangle of rates 0.25 to 0.49 at D 4
 - eaf62467a rt: add solution 4's constraint-breaking rate 0.03 at D 4
 - abb365265 rt: put solution 4's mode count at D 4 in the second-solution note
-- then `REPORT_count4.md`, this report, in the branch's last commit (to drop)
+- then `REPORT_count4.md`, this report, in the branch's last two commits (both to drop)
 
 ## Commands, exit codes, decisive lines
 
@@ -68,15 +68,16 @@ Logs are in `/Users/nathan/Source/out-count4` and raw folder `I1331-count4-mm5` 
 | same, `--mutate=drop`, `--mutate=extra` | 1, 1 | the 9 rectangles that hold zeros fail |
 | `cover.py ... 4 64 0.02 6 --boxes=b1/box1.csv` | 0 | re 0.02..6.0084 covered |
 | same, `--mutate=drop`, `--mutate=thin` | 1, 1 | FAILED |
-| `wrap_prose.py --since origin/main` | 1 | `AGENTS.md`, not touched here (below) | |
-| `wrap_prose.py --since fa15585ff` (branch point) | 0 | 0 files gained long lines | |
-| `proof_status_lint.py`, `check_links.py`, `make_doc_index.py check`, `check_csv_makers.py`, `solver/proof/check_la_sites.py`, `check_terms.py` | 0 each | | |
+| `wrap_prose.py --since origin/main` | 1 | `AGENTS.md`, not touched here (below) |
+| `wrap_prose.py --since fa15585ff` (branch point) | 0 | 0 files gained long lines |
+| `proof_status_lint.py`, `check_links.py`, `make_doc_index.py check`, `check_csv_makers.py`, `solver/proof/check_la_sites.py`, `check_terms.py` | 0 each | |
 
 ## Forecasts
 
 `forecast.md` has each with its score. The time forecast (6 h) was wrong by a factor of two: the pieces near the poles
 needed about 300 points, and the low ellipse did not close and was replaced by two rectangles. The count forecast (seven
-growing modes) held above rate 0.25. Zeros that break the constraint below rate 0.45 were not forecast well, in number or place.
+growing modes) held above rate 0.25. Zeros that break the constraint below rate 0.45 were not forecast well, in number
+or place.
 
 ## Not done
 
@@ -102,7 +103,8 @@ table. I did not retry it in any form.
 
 - main added solution 1 rows to `rt_modes.csv`, `rt_boxes.csv` and `rt_rings.csv` after this branch was cut
   (589cc56b9, 7be045736). Both sets of rows are needed.
-- `wrap_prose.py --since origin/main` fails only because main has since shortened `AGENTS.md`, which this branch does not
+- `wrap_prose.py --since origin/main` fails only because main has since shortened `AGENTS.md`, which this branch does
+  not
   touch.
 
 ## Wrong or out of date outside my files (not changed)
@@ -141,6 +143,8 @@ Recommended tasks:
 - **Are solution 4's low complex zeros artifacts of the discretization?** What: count rates 0.02 to 0.45 on 96 points.
   Why: two of the zeros there have no 96-point check, and Newton does not settle on them. Accept: the rectangle closes
   on 96 points, and each zero's constraint is above 0.5; it fails if one is below 0.01. Depends on: nothing.
-- **Make `ring` refuse options it ignores.** What: exit 2 for `--count` or `--mutate` with a solution and state, and round
-  b correctly for 2 mod 4 points. Why: a control can look as if it fired. Accept: a test with a wrong `--count` fails for
+- **Make `ring` refuse options it ignores.** What: exit 2 for `--count` or `--mutate` with a solution and state, and
+  round
+  b correctly for 2 mod 4 points. Why: a control can look as if it fired. Accept: a test with a wrong `--count` fails
+  for
   the right reason. Depends on: nothing.
