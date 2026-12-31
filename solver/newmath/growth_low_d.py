@@ -49,12 +49,28 @@ def verdict(ok, text):
 # the grid
 
 
-def cheb(N):
-    x = -np.cos(np.pi * np.arange(N) / (N - 1))
-    w = (-1.0) ** np.arange(N)
+LONG = np.longdouble  # 19 digits on x86, no gain on ARM
+
+
+def times(A, B):
+    """A B; numpy has no fast product for long double"""
+    return np.einsum("ij,jk->ik", A, B) if B.ndim == 2 and B.dtype == LONG != float else A @ B
+
+
+def inverse(A):
+    X = np.linalg.inv(A.astype(float)).astype(A.dtype)
+    if A.dtype == LONG != float:
+        for _ in range(3):
+            X = times(X, 2 * np.eye(len(A), dtype=LONG) - times(A, X))
+    return X
+
+
+def cheb(N, real=float):
+    x = -np.cos(4 * np.arctan(real(1)) * np.arange(N) / (N - 1))
+    w = (real(-1)) ** np.arange(N)
     w[0] /= 2
     w[-1] /= 2
-    d = x[:, None] - x[None, :] + np.eye(N)
+    d = x[:, None] - x[None, :] + np.eye(N, dtype=real)
     D = (w[None, :] / w[:, None]) / d
     return x, w, D - np.diag(D.sum(1))
 
@@ -64,7 +80,7 @@ def integral(D):
     B = D.copy()
     B[0] = 0
     B[0, 0] = 1
-    I = np.linalg.inv(B)
+    I = inverse(B)
     I[:, 0] = 0
     return I
 
@@ -72,10 +88,10 @@ def integral(D):
 def bary(z, zs, w, f):
     """interpolates f from the points zs to z"""
     d = np.asarray(z)[:, None] - zs[None, :]
-    hit = np.abs(d) < 2e-15
+    hit = np.abs(d) < (2e-15 if d.dtype == float else 4e-18)
     d[hit] = 1
     C = w / d
-    v = (C @ f) / (C.sum(1) if f.ndim == 1 else C.sum(1)[:, None])
+    v = times(C, f) / (C.sum(1) if f.ndim == 1 else C.sum(1)[:, None])
     i, k = np.where(hit)
     v[i] = f[k]
     return v
@@ -84,14 +100,15 @@ def bary(z, zs, w, f):
 class Flow:
     """dH/ds on [0, 1]: Chebyshev points in X up to X1, then domains in ln X. The operators act on H as matrices."""
 
-    def __init__(f, n, X1, N, outer):
-        f.n, f.X1 = n, X1
-        L = -math.log(X1)
-        o = min(OUTER, L)
+    def __init__(f, n, X1, N, outer, real=float):
+        n, X1 = real(n), real(X1)
+        f.n, f.X1, f.real = n, X1, real
+        L = -np.log(X1)
+        o = min(real(OUTER), L)
         m = math.ceil((L - o) / math.log(RATIO) - 1e-9)
-        f.edges = np.array([-L] + [-L + (L - o) * (j + 1) / m for j in range(m)] + [0.0])
+        f.edges = np.array([-L] + [-L + (L - o) * (j + 1) / m for j in range(m)] + [real(0)])
         f.N = [N] * (m + 1) + [outer]
-        c = f.c = [cheb(k) for k in f.N]
+        c = f.c = [cheb(k, real) for k in f.N]
         X, f.idx, at = [X1 * (c[0][0] + 1) / 2], [slice(0, N)], N - 1
         for a, b, (x, _, _) in zip(f.edges[:-1], f.edges[1:], c[1:]):
             X.append(np.exp(a + (b - a) * (x + 1) / 2)[1:])
@@ -101,69 +118,69 @@ class Flow:
         X[-1] = 1.0
         M = f.M = X.size
         Dl = [c[0][2] * 2 / X1] + [q[2] * 2 / (b - a) for q, a, b in zip(c[1:], f.edges[:-1], f.edges[1:])]
-        A = np.zeros((M, M))
+        A = np.zeros((M, M), real)
         for j, s in enumerate(f.idx):
             A[s] = 0
             A[s, s] = Dl[j] if j == 0 else Dl[j] / X[s][:, None]
         f.DX = A
         f.shared = np.array([s.start for s in f.idx[1:]])
-        f.DXi = np.zeros((len(f.shared), M))  # the derivative from the inner side, where the flow goes outward
+        f.DXi = np.zeros((len(f.shared), M), real)  # the derivative from the inner side, where the flow goes outward
         for j, s in enumerate(f.idx[:-1]):
             f.DXi[j, s] = Dl[j][-1] if j == 0 else Dl[j][-1] / X[s][-1]
 
         def mean(e):
             """the regular solution y of (1 + e X d/dX) y = f"""
-            P = np.zeros((M, M))
-            P[:N, :N] = np.linalg.inv(np.eye(N) + e * X[:N, None] * Dl[0])
+            P = np.zeros((M, M), real)
+            P[:N, :N] = inverse(np.eye(N, dtype=real) + e * X[:N, None] * Dl[0])
             for j, s in enumerate(f.idx[1:], 1):
                 k = f.N[j]
-                B = np.eye(k) + e * Dl[j]
+                B = np.eye(k, dtype=real) + e * Dl[j]
                 B[0] = 0
                 B[0, 0] = 1
-                H = np.zeros((k, M))
+                H = np.zeros((k, M), real)
                 H[1:, s] = np.eye(k)[1:]
                 H[0] = P[s.start]
-                P[s] = np.linalg.inv(B) @ H
+                P[s] = times(inverse(B), H)
             return P
 
         f.phi, f.avg = mean(2 / n), mean(1 / (n - 1))
-        f.p = np.zeros((M, M))  # phi_X
-        f.p[:N] = Dl[0] @ f.phi[:N]
-        f.p[N:] = ((n / 2) * (np.eye(M) - f.phi))[N:] / X[N:, None]
-        f.lnG = np.zeros((M, M))  # ln G = 2 int X phi_X^2 dX, acting on phi_X^2
+        f.p = np.zeros((M, M), real)  # phi_X
+        f.p[:N] = times(Dl[0], f.phi[:N])
+        f.p[N:] = ((n / 2) * (np.eye(M, dtype=real) - f.phi))[N:] / X[N:, None]
+        f.lnG = np.zeros((M, M), real)  # ln G = 2 int X phi_X^2 dX, acting on phi_X^2
         f.lnG[:N, :N] = 2 * integral(Dl[0]) * X[None, :N]
         f.lnG[N:, :N] = f.lnG[N - 1, :N]
-        out = np.zeros((M, M))
+        out = np.zeros((M, M), real)
         for j, s in enumerate(f.idx[1:], 1):
-            T = np.zeros((f.N[j], M))
+            T = np.zeros((f.N[j], M), real)
             T[:, s] = integral(Dl[j])
             out[s] = T + out[s.start]
         f.lnG[:, N - 1:] += 2 * out[:, N - 1:] * X[None, N - 1:] ** 2
         k = f.N[-1]
         f.cv = np.polynomial.chebyshev.chebvander(c[-1][0], k - 1)
-        f.cw = np.linalg.inv(f.cv)
+        f.cw = inverse(f.cv)
         f.rough = None
 
     def rhs(f, Z):
         """Z: H, or H and tangents in columns"""
         n, one = f.n, Z.ndim == 1
         Z = Z[:, None] if one else Z
-        p = f.p @ Z
+        p = times(f.p, Z)
         p0 = p[:, 0]
         G = np.exp(f.lnG @ (p0 * p0))
         g = f.avg @ G
         a = (g - f.X * g[-1]) / 2
-        d = f.DX @ Z
+        d = times(f.DX, Z)
         m = a[f.shared] < 0
-        d[f.shared[m]] = (f.DXi @ Z)[m]
+        d[f.shared[m]] = times(f.DXi, Z)[m]
         b = (n - 1) * G - n / 2 * g
         N0 = p0 * b / n + a * d[:, 0]
         out = 2 * N0 / g[-1]
         if one:
             return out
         dp = p[:, 1:]
-        dG = G[:, None] * (f.lnG @ (2 * p0[:, None] * dp))
-        dg = f.avg @ dG
+        dG = G[:, None] * times(f.lnG, 2 * p0[:, None] * dp)
+        dg = times(f.avg, dG)
         da = (dg - f.X[:, None] * dg[-1]) / 2
         source = 0.0 if MUT == "source" else p0[:, None] * ((n - 1) * dG - n / 2 * dg) / n
         dN = dp * b[:, None] / n + source + da * d[:, :1] + a[:, None] * d[:, 1:]
@@ -181,7 +198,7 @@ class Flow:
 
     def interp(f, H, X):
         """H (or columns) at the points X"""
-        out = np.empty((len(X),) + H.shape[1:])
+        out = np.empty((len(X),) + H.shape[1:], np.result_type(H, X))
         for j, s in enumerate(f.idx):
             m = (X <= f.X[s][-1] * (1 + 1e-14)) & ((X > f.X[s][0]) if j else True)
             if m.any():
@@ -195,7 +212,7 @@ class Flow:
         if f.rough is None:
             W, at = np.zeros((sum(f.N), f.M)), 0
             for s, N, (x, _, _) in zip(f.idx, f.N, f.c):
-                W[at:at + N, s] = (np.arange(N) / (N - 1.0))[:, None] ** 6 * np.linalg.inv(np.polynomial.chebyshev.chebvander(x, N - 1))
+                W[at:at + N, s] = (np.arange(N) / (N - 1.0))[:, None] ** 6 * np.linalg.inv(np.polynomial.chebyshev.chebvander(x.astype(float), N - 1))
                 at += N
             f.rough = W.T @ W
         return f.rough
@@ -204,9 +221,9 @@ class Flow:
 FLOWS = {}
 
 
-def flow(n, X1, N, outer):
+def flow(n, X1, N, outer, real=float):
     X1 = min(0.5, math.exp(round(math.log(X1) * 4) / 4))
-    key = (n, X1, N, outer)
+    key = (n, X1, N, outer, real)
     if key not in FLOWS:
         FLOWS[key] = Flow(*key)
     return FLOWS[key]
@@ -220,13 +237,13 @@ def tableau():
 def evolve(f, H, S, rtol):
     """H after the time S, and the steps taken (Dormand and Prince, order 8)"""
     A, B, E3, E5 = tableau()
-    t, dt, steps, y = 0.0, min(S, 0.01), [], H.copy()
-    K = np.empty((13, f.M))
+    t, dt, steps, y = 0.0, min(S, 0.01), [], H.astype(f.real)
+    K = np.empty((13, f.M), f.real)
     K[0] = f.rhs(y)
     for _ in range(20000):
         if t >= S * (1 - 1e-13):
             return y, steps
-        dt = min(dt, S - t, STEP)
+        dt = min(float(dt), S - t, STEP)
         for i in range(1, 12):
             K[i] = f.rhs(y + dt * (A[i, :i] @ K[:i]))
         new = y + dt * (B @ K[:12])
@@ -251,7 +268,7 @@ def evolve(f, H, S, rtol):
 def tangent(f, H, steps):
     """H and the derivative of the discrete map along the given steps"""
     A, B, _, _ = tableau()
-    Z = np.c_[H, np.eye(f.M)]
+    Z = np.c_[H.astype(f.real), np.eye(f.M, dtype=f.real)]
     for dt in steps:
         K = []
         for i in range(12):
@@ -427,28 +444,68 @@ def factors(f, H, h, grid):
     return Zs, miss, end
 
 
-def close(f, H, h, Zs, miss, end, eps=1e-3, ridge=1e-15):
-    """one least-squares step for H on all pieces and h, with a small weight on rough functions. It joins the pieces and
-    leaves h where it was: the joints hardly depend on h."""
+def closing(f, H, h, Zs, end, eps=1e-3, ridge=1e-15):
+    """the least-squares step for H on all pieces and h as a function of the misses, with a small weight on rough functions. It
+    joins the pieces and leaves h where it was: the joints hardly depend on h."""
     from scipy.linalg import cho_factor, cho_solve
     at = np.cumsum([0] + [g.M for g in f])
     T, S = at[-1], len(f)
-    A, b = np.zeros((T + 1, T + 1)), np.zeros(T + 1)
+    A = np.zeros((T + 1, T + 1))
     for j in range(S):
         k = (j + 1) % S
         J, K = slice(at[j], at[j + 1]), slice(at[k], at[k + 1])
         A[K, J] += Zs[j]
         A[K, K] -= np.eye(f[k].M)
         A[K, T] = end[j] / S
-        b[K] = -miss[j]
     A[T, :at[1]] = f[0].rhs(H[0]) * np.gradient(np.log(f[0].X + 0.02))
     C = A.T @ A
     for j in range(S):
         J = slice(at[j], at[j + 1])
         C[J, J] += eps ** 2 * f[j].weight()
     C[np.diag_indices(T + 1)] += ridge * C.diagonal().max()
-    x = cho_solve(cho_factor(C, overwrite_a=True, check_finite=False), A.T @ b)
-    return [y + x[at[j]:at[j + 1]] for j, y in enumerate(H)], h + x[T]
+    c = cho_factor(C, overwrite_a=True, check_finite=False)
+
+    def step(H, h, miss):
+        b = np.zeros(T + 1)
+        for j in range(S):
+            k = (j + 1) % S
+            b[at[k]:at[k + 1]] = -miss[j]
+        x = cho_solve(c, A.T @ b)
+        return [y + x[at[j]:at[j + 1]] for j, y in enumerate(H)], h + x[T]
+
+    return step
+
+
+def misses(f, H, h, rtol):
+    S, out = len(f), []
+    for j in range(S):
+        k = (j + 1) % S
+        y, _ = evolve(f[j], H[j], h / S, rtol)
+        out.append((1 if k else -1) * (y if f[j] is f[k] else f[j].interp(y, f[k].X)) - H[k])
+    return out
+
+
+def qr(A):
+    if A.dtype == float:
+        return np.linalg.qr(A)
+    Q, R = np.linalg.qr(A.astype(float))
+    Q = Q.astype(A.dtype)
+    for _ in range(3):  # Gram-Schmidt from the double result
+        for j in range(Q.shape[1]):
+            for _ in range(2):
+                Q[:, j] -= Q[:, :j] @ (Q[:, :j].T @ Q[:, j])
+            Q[:, j] /= np.sqrt(Q[:, j] @ Q[:, j])
+        R = np.triu(times(Q.T, A))
+        Q = solve_upper(A, R)
+    return Q, R
+
+
+def solve_upper(A, R):
+    """A R^-1"""
+    Q = np.zeros_like(A)
+    for j in range(R.shape[1]):
+        Q[:, j] = (A[:, j] - Q[:, :j] @ R[:j, j]) / R[j, j]
+    return Q
 
 
 def spectrum(f, Zs, h, keep, count, size=30, turns=12, seed=0):
@@ -456,22 +513,23 @@ def spectrum(f, Zs, h, keep, count, size=30, turns=12, seed=0):
     times the wanted ones. A subspace is carried round, and its small matrix is solved with 50 digits. In the outer domain
     coefficients up to `keep` count, weighted by 3^k: functions that are analytic beyond the light cone."""
     import mpmath as mp
-    w, A = 3.0 ** np.arange(keep + 1), []
+    w, A = f[0].real(3) ** np.arange(keep + 1), []
     for j, Z in enumerate(Zs):
         a, b = f[j].idx[-1].start, f[(j + 1) % len(f)].idx[-1].start
-        Y = np.c_[Z[:, :a], Z[:, a:] @ f[j].cv[:, :keep + 1] / w]
-        A.append(np.r_[Y[:b], (w[:, None] * f[(j + 1) % len(f)].cw[:keep + 1]) @ Y[b:]])
-    Q = np.linalg.qr(np.random.default_rng(seed).standard_normal((A[0].shape[1], size)))[0]
+        Y = np.c_[Z[:, :a], times(Z[:, a:], f[j].cv[:, :keep + 1]) / w]
+        A.append(np.r_[Y[:b], times(w[:, None] * f[(j + 1) % len(f)].cw[:keep + 1], Y[b:])])
+    Q = qr(np.random.default_rng(seed).standard_normal((A[0].shape[1], size)).astype(f[0].real))[0]
     for _ in range(turns):
         Q0, Rs = Q, []
         for Z in A:
-            Q, R = np.linalg.qr(Z @ Q)
+            Q, R = qr(times(Z, Q))
             Rs.append(R)
     with mp.workdps(50):
+        exact = lambda A: mp.matrix([[mp.mpf(float(v)) + mp.mpf(float(v - f[0].real(float(v)))) for v in r] for r in A])
         T = mp.eye(size)
         for R in Rs:
-            T = mp.matrix(np.triu(R).tolist()) * T
-        E = mp.eig(mp.matrix((Q0.T @ Q).tolist()) * T, left=False, right=False)
+            T = exact(np.triu(R)) * T
+        E = mp.eig(exact(times(Q0.T, Q)) * T, left=False, right=False)
         out = sorted(((float(mp.log(abs(v))) / h, float(mp.arg(v))) for v in E if v != 0), reverse=True)
     return out[:count]
 
@@ -480,21 +538,31 @@ def show(E, h):
     return " ".join(f"{r:.4f}" + ("" if abs(p) < 1e-6 else "-" if abs(abs(p) - math.pi) < 1e-6 else f"({p / h:+.3f}i)") for r, p in E)
 
 
-def solve(path, grid, shift=0.0, seed=0, steps=1):
+def solve(path, grid, shift=0.0, seed=0):
+    """the state, h, the joints before and after closing, the light cone's rate, the spectrum. --real=long repeats the closed
+    orbit, its linearization and the spectrum with 19 digits."""
     o = Rays(path)
     f, H = pieces(o.n, o.h, o, grid)
-    h = o.h + shift
+    h, rtol = o.h + shift, grid[4]
     Zs, miss, end = factors(f, H, h, grid)
     joint = max(np.abs(v).max() for v in miss)
-    for _ in range(steps):
-        H, h = close(f, H, h, Zs, miss, end)
-        Zs, miss, end = factors(f, H, h, grid)
+    step = closing(f, H, h, Zs, end)
+    H, h = step(H, h, miss)
+    if KW.get("real") == "long":
+        X1 = [float(g.X1) for g in f]
+        f = [flow(o.n, v, grid[1], grid[2], LONG) for v in X1]
+        H, grid = [y.astype(LONG) for y in H], grid[:4] + (float(KW.get("rtol", 1e-15)),)
+        for i in range(4):
+            miss = misses(f, H, h, grid[4])
+            print(f"   long double, joints {max(np.abs(v).max() for v in miss):.1e}, h moved by {float(h - o.h):.1e}", flush=True)
+            H, h = step(H, h, miss)
+    Zs, miss, end = factors(f, H, h, grid)
     after = max(np.abs(v).max() for v in miss)
-    cone = np.mean([g.cone(y) for g, y in zip(f, H)])
+    cone = float(np.mean([g.cone(y) for g, y in zip(f, H)]))
     for keep in KW.get("keep", "").split(","):
         if keep:
             print("   keep", keep, show(spectrum(f, Zs, h, int(keep), 16, seed=seed), h), flush=True)
-    return o, h, joint, after, cone, spectrum(f, Zs, h, grid[3], 24, seed=seed)
+    return o, float(h), float(joint), float(after), cone, spectrum(f, Zs, h, grid[3], 24, seed=seed)
 
 
 FIELDS = ["solution", "D", "grid", "rank", "rate", "phase", "period", "size", "harmonics", "cone_rate", "joint_before", "joint_after", "h_shift"]
@@ -596,8 +664,8 @@ def exponent(n, F, rate):
 
 
 def core_tail(n, F, rate, x1=6.0):
-    """phases of the tails of y - 1 and of its perturbation against ln(r/T_c), T_c the time at which the center had the
-    field of the point. The perturbation is taken at fixed r and phi."""
+    """complex amplitudes A and B of the tails of y - 1 and of its perturbation against ln(r/T_c), T_c the time at which the center had the
+    field of the point, and what the fits miss. The perturbation is taken at fixed r and phi."""
     from scipy.integrate import solve_ivp
 
     def rhs(l, Y):
@@ -620,13 +688,15 @@ def core_tail(n, F, rate, x1=6.0):
     hi = min(8.0, z[-1] - 0.5)
     m = (z > hi - 4) & (z < hi)
 
-    def arg(q, e):
-        C = np.c_[np.cos(e.imag * z[m]), -np.sin(e.imag * z[m])]
-        c = np.linalg.solve(C.T @ C, C.T @ (q[m] * np.exp(-e.real * z[m])))
-        return math.atan2(c[1], c[0])
+    def amplitude(q, e):
+        C, v = np.c_[np.cos(e.imag * z[m]), -np.sin(e.imag * z[m])], q[m] * np.exp(-e.real * z[m])
+        c = np.linalg.solve(C.T @ C, C.T @ v)
+        return complex(*c), float(np.sqrt(np.mean((C @ c - v) ** 2)))
 
-    own, e = exponent(n, F, 0.0), exponent(n, F, rate)
-    return arg(y - 1, own), arg(dy, e) if e else math.nan
+    e = exponent(n, F, rate)
+    A, miss = amplitude(y - 1, exponent(n, F, 0.0))
+    B, miss_b = amplitude(dy, e) if e else (None, math.nan)
+    return A, B, miss / abs(A), miss_b
 
 
 SHIFTS = {}
@@ -639,13 +709,13 @@ def shift(n, F):
         from scipy.interpolate import CubicSpline
         v, q = [], []
         for rate in np.r_[0.05, np.arange(0.15, 6, 0.1)]:
-            A, B = core_tail(n, F, rate)
-            if math.isnan(B):
+            A, B, _, _ = core_tail(n, F, rate)
+            if B is None:
                 break
-            t = (B - A) / math.pi
+            t = math.remainder(np.angle(B) - np.angle(A), 2 * math.pi) / math.pi
             v.append(rate)
             q.append(t % 1 if not q else t + round(q[-1] - t))
-        SHIFTS[n, F] = CubicSpline(v, q), v[-1], A
+        SHIFTS[n, F] = CubicSpline(v, q), v[-1], float(np.angle(A))
     return SHIFTS[n, F]
 
 
@@ -711,6 +781,218 @@ def path(state, k):
     w = Wall(o.D, 2 * o.h, r0)
     i = int(np.argmin(np.where((at > 0.05) & (at < 0.95), np.abs(eta - w.eta), 9)))
     print(",".join([k, f"{o.D:.10g}", f"{2 * o.h:.10g}", f"{o.size:.8g}", f"{r0:.6f}", f"{np.ptp(rho[mid]) / r0:.4f}", f"{g:.4f}", f"{w.eta:.5f}", f"{w.F:.5f}", f"{F[i]:.5f}", f"{w.gap:.4f}"]), flush=True)
+    return 0
+
+
+# tables
+
+PATHS = os.path.join(ROOT, "solver", "newmath", "growth_low_d_path.csv")
+CORE = os.path.join(ROOT, "solver", "newmath", "growth_low_d_core.csv")
+
+
+def read(name):
+    return list(csv.DictReader(open(name)))
+
+
+def collect(*files):
+    """the runs of `rates` into one table: every number from -0.02 up, true or false"""
+    rows = []
+    for name in sorted(files):
+        for r in read(name):
+            if float(r["rate"]) > -0.02:
+                r["D"], r["solution"] = f"{float(r['D']):.6g}", int(r["solution"])
+                rows.append(r)
+    rows.sort(key=lambda r: (r["solution"], float(r["D"]), r["grid"], int(r["rank"])))
+    with open(CSV, "w", newline="") as f:
+        w = csv.DictWriter(f, FIELDS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{len(rows)} rows")
+    return 0
+
+
+def modes():
+    """for each state: the numbers that two grids give alike as (rate, phase, difference), without the choice of the light
+    cone's ray, and what only one grid gives above the slowest of them"""
+    runs = {}
+    for r in read(CSV):
+        runs.setdefault((r["solution"], float(r["D"])), {}).setdefault(r["grid"], []).append(r)
+    out = {}
+    for key, grids in runs.items():
+        if len(grids) < 2:
+            continue
+        a, b = [[(float(r["rate"]), float(r["phase"])) for r in g] for g in list(grids.values())[:2]]
+        if MUT == "grid":
+            b = [(v * 1.004, q) for v, q in b]
+        first = list(grids.values())[0][0]
+        gauge, both, alone = float(first["cone_rate"]), [], []
+        for v, q in a:
+            near = [abs(v - u) for u, t in b if abs(math.remainder(q - t, 2 * math.pi)) < 0.02 and abs(v - u) < GRID_BAR * max(1, v)]
+            (both if near else alone).append((v, q, min(near) if near else math.nan))
+        real = [v for v in both if abs(v[1]) < 1e-6 and v[0] > 0.02 and abs(v[0] - gauge) > 3 * GRID_BAR]
+        # the clock's shift and the field's constant have the rate 0, the choice of the ray the light cone's rate
+        out[key] = dict(real=real, other=[v for v in both if abs(v[1]) > 1e-6 and v[0] > 0.02], alone=alone, gauge=gauge,
+                        found=min((abs(v[0] - gauge) for v in both), default=9), row=first)
+    return out
+
+
+def table():
+    ok, full, short, worst = True, 0, [], 0.0
+    M = modes()
+    for (k, D), m in sorted(M.items()):
+        want = 2 * int(k) - 1
+        L = sorted(v[0] for v in m["real"])
+        worst = max([worst] + [v[2] for v in m["real"]])
+        full += len(L) == want
+        if len(L) != want:
+            short.append((k, D, len(L)))
+        ok &= len(L) <= want
+        print(f"solution {k} D {D:<8g} {len(L)} of {want}  light cone {m['gauge']:.4f}{' (found)' if m['found'] < 3 * GRID_BAR else ''}  " + " ".join(f"{v:.4f}" for v in L)
+              + (f"   repeated but not real and positive: {len(m['other'])}" if m["other"] else ""))
+    print(f"{full} of {len(M)} states have all 2k - 1 real growing modes on two grids; fewer: " + ", ".join(f"solution {k} D {D:g} ({c})" for k, D, c in short))
+    stored = [(r["solution"], float(r["D"]), float(r["lambda"])) for r in read(os.path.join(ROOT, "solver", "rt", "data", "rt_modes.csv")) if r["kind"] == "physical" and float(r["lambda"]) > 0]
+    miss = [(min((abs(v[0] - l) for v in M[k, d]["real"]), default=9), k, d, l) for k, D, l in stored for d in [round(D, 5)] if (k, d) in M]
+    ok &= verdict(bool(miss) and max(miss)[0] < 5e-4, f"{len(miss)} rates of rt_modes.csv, another program, are met within {max(miss)[0] if miss else 9:.1e} (bar 5e-4)")
+    ok &= verdict(full >= 0.7 * len(M), f"at least 7 of 10 states show 2k - 1 modes, none more; the two grids differ by at most {worst:.1e}")
+    return 0 if ok else 1
+
+
+def score(L, given, name):
+    """prints how far the given rates are from the solved ones, by D"""
+    groups = {}
+    for (k, D), m in sorted(modes().items()):
+        want, solved = 2 * int(k) - 1, sorted(v[0] for v in m["real"])
+        for j, v in given.get((k, D), {}).items():
+            at = j - 1 - (want - len(solved))  # the slowest ones may be missing
+            if at >= 0 and v == v:
+                part = "3.25 to 3.4" if D < 3.41 else "3.4 to 5.5" if D < 5.45 else "5.5 to 7"
+                groups.setdefault(("top" if j == want else "below", part), []).append((v / solved[at] - 1, k, D, j))
+    for g, v in sorted(groups.items()):
+        e = np.array([q[0] for q in v])
+        far = max(v, key=lambda q: abs(q[0]))
+        print(f"{name}, {g[0]} mode{'s below it' if g[0] == 'below' else ''}, D {g[1]}: {len(v)} rates, median miss {100 * np.median(np.abs(e)):.1f} %, largest {100 * far[0]:+.1f} % (solution {far[1]} D {far[2]:g} j {far[3]})")
+    return groups
+
+
+def rule():
+    """the half-turn rule with its two constants against the solved rates"""
+    given = {}
+    for r in read(FORECAST):
+        key = r["solution"], float(f"{float(r['D']):.6g}")
+        given.setdefault(key, {})[int(r["j"])] = float(r["rate"])
+        given[key]["at"] = (float(r["D"]), float(r["period"]), float(r["size"]))
+    for key, g in given.items():
+        w = g.pop("at")
+        if MUT in ("mass", "turn", "boost"):
+            g.update(enumerate(ruled(Wave(*w), int(key[0])), 1))
+    groups = score(None, given, "the rule")
+    e = [abs(q[0]) for g, v in groups.items() if g == ("below", "3.4 to 5.5") for q in v]
+    return 0 if verdict(max(e) < 0.03, f"from D 3.4 to 5.5 every mode but the top one is within 3 % of the rule: largest miss {100 * max(e):.1f} %") else 1
+
+
+def core():
+    """the rates from the period, the center's distance and the core's phase shift: no constant"""
+    given, rows, gaps = {}, [], []
+    for r in read(PATHS):
+        D, period, rho0 = (float(r[c]) for c in ("D", "period", "rho0"))
+        w = Wall(D, period, rho0)
+        gaps.append((w.gap, r["solution"], D))
+        key = r["solution"], float(f"{D:.6g}")
+        given[key] = {}
+        for j, v in w.rates():
+            given[key].setdefault(j, v)
+            rows.append((r["solution"], f"{D:.6g}", f"{w.F:.4f}", f"{w.gap:.4f}", j, f"{v:.4f}"))
+    if MUT is None:
+        with open(CORE, "w", newline="") as f:
+            c = csv.writer(f, lineterminator="\n")
+            c.writerow(["solution", "D", "F", "gap", "j", "rate"])
+            c.writerows(rows)
+    g = [v[0] for v in gaps]
+    ok = verdict(max(abs(v + 0.25) for v in g) < 0.06, f"the solution's own wave is a quarter turn from the core's tail within 0.06 at {len(g)} states: {min(g):+.3f} to {max(g):+.3f}")
+    if not os.path.exists(CSV):
+        return 0 if ok else 1
+    groups = score(None, given, "the core's shift")
+    e = [abs(q[0]) for a, v in groups.items() if a == ("below", "3.4 to 5.5") for q in v]
+    return 0 if verdict(max(e) < 0.08, f"from D 3.4 to 5.5 every mode but the top one is within 8 % with no constant: largest miss {100 * max(e):.1f} %") and ok else 1
+
+
+def selftest():
+    global STEP
+    ok, STEP = True, 0.01  # H = 0 sets no step
+    for D in (4.0, 5.0, 6.0):  # flat space: phi = homogeneous polynomials in t and r, rates 0, -1, -2, ...
+        grid = (3, 14, 14, 13, 1e-10)
+        f, H = pieces(D - 2, 1.2, lambda s, X: 0 * X, grid)
+        E = spectrum(f, factors(f, H, 1.2, grid)[0], 1.2, 13, 4, size=12)
+        ok &= verdict(max(abs(r + i) for i, (r, _) in enumerate(E)) < 1e-6 and all(abs(abs(p) - math.pi) < 1e-6 for _, p in E), f"flat space D {D:g}: rates " + " ".join(f"{r:.7f}" for r, _ in E) + ", every multiplier negative")
+    STEP = 1
+    f = flow(2.0, 0.2, 18, 18)
+    H, v, e = 0.8 * np.sin(4 * f.X) * np.exp(-f.X), np.cos(3 * f.X), 1e-5
+    exact = f.rhs(np.c_[H, v])[:, 1]
+    miss = np.abs((f.rhs(H + e * v) - f.rhs(H - e * v)) / 2 / e - exact).max() / np.abs(exact).max()
+    ok &= verdict(miss < 1e-7, f"the linearized flow is the derivative of the flow: {miss:.1e}")
+    A, B, miss, miss_b = core_tail(2.0, 1.95, 1.2)
+    _, B1, _, _ = core_tail(2.0, 1.95, 1.0)
+    ok &= verdict(miss < 1e-3 and miss_b < 1e-3 * abs(B), f"the core's tails have the exponents of the formula: misfits {miss:.0e} and {miss_b / abs(B):.0e}")
+    ok &= verdict(abs(B1) < 1e-3 * abs(B), f"a shift of the singularity's time leaves no tail: |B(1)|/|B(1.2)| = {abs(B1) / abs(B):.0e}")
+    from scipy.special import jv, yv
+    worst = 0.0
+    for nu in (-7.3, -0.4, 0.02, 2.6, 5.7):
+        a = abs(nu)
+        J = jv(a, 16.0) if nu < 0 else math.cos(math.pi * nu) * jv(nu, 16.0) - math.sin(math.pi * nu) * yv(nu, 16.0)
+        worst = max(worst, abs(J / math.hypot(jv(a, 16.0), yv(a, 16.0)) - math.cos(phase(nu, 16.0))))
+    ok &= verdict(worst < 1e-9, f"the phase is that of J_-nu: {worst:.0e}")
+    return 0 if ok else 1
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    from solution_colors import ramp
+    color = ramp([1, 2, 3, 4, 5])
+    M = modes()
+    given, waves = {}, {}
+    for r in read(FORECAST):
+        key = r["solution"], float(f"{float(r['D']):.6g}")
+        given.setdefault((r["solution"], int(r["j"])), []).append((key[1], float(r["rate"])))
+        waves[key] = (float(r["D"]), float(r["period"]), float(r["size"]))
+    svg = G.Svg(1180)
+    y0 = G.caption(svg, 16, 26, "The growing modes of the higher solutions come half a turn of a wave apart, and solution k has 2k \u2212 1 of them",
+                   "Dots: solved, the same on two grids. Left: every growth rate against the dimension D. Right: the same dots, each as the turn of the wave inside the light cone.")
+    x = 22
+    for k in "2345":
+        svg.add(f'<circle cx="{x + 6}" cy="{y0 + 18}" r="7" fill="{color[int(k)]}"/>')
+        svg.text(x + 19, y0 + 23, f"solution {k}", size=14, fill=G.INK)
+        x += 120
+    svg.line(x + 4, y0 + 18, x + 34, y0 + 18, G.INK_SOFT, 2)
+    svg.text(x + 42, y0 + 23, "line in the color of its solution: the half-turn rule, written down before", size=14, fill=G.INK)
+    t, H = y0 + 74, 520
+    svg.text(66, t - 14, "How fast each mode grows", size=15, fill=G.INK, weight=700)
+    svg.text(700, t - 14, "The same modes in half turns", size=15, fill=G.INK, weight=700)
+    X1, Y1 = G.axes(svg, 66, t, 540, H, (3.1, 7.2), (0, 3.6), "dimension D", "growth rate, per unit of \u2212ln T", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    X2, Y2 = G.axes(svg, 700, t, 440, H, (0, 9.6), (0, 11), "number of the mode, slowest first", "half turns of the wave", xfmt=lambda v: f"{v:g}" if 0 < v < 9.5 else "", yfmt=lambda v: f"{v:g}")
+    for (k, j), v in sorted(given.items()):
+        v.sort()
+        svg.add(f'<polyline fill="none" stroke="{color[int(k)]}" stroke-width="1.5" stroke-opacity=".75" points="' + " ".join(f"{X1(D):.1f},{Y1(q):.1f}" for D, q in v) + '"/>')
+    svg.line(X2(0.3), Y2(0.3 + 0.68), X2(9.4), Y2(9.4 + 0.68), G.INK, 1.6)
+    svg.text(X2(5.2), Y2(8.0), "one half turn per mode", size=13, fill=G.INK, anchor="end")
+    for (k, D), m in sorted(M.items(), reverse=True):
+        L, want = sorted(v[0] for v in m["real"]), 2 * int(k) - 1
+        w = Wave(*waves[k, D]) if (k, D) in waves else None
+        for i, v in enumerate(L):
+            j = i + 1 + want - len(L)
+            svg.add(f'<circle cx="{X1(D):.1f}" cy="{Y1(v):.1f}" r="4.6" fill="{color[int(k)]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {D:g}, mode {j}: {v:.4f}</title></circle>')
+            if w:
+                q = w.turns(v)
+                svg.add(f'<circle cx="{X2(j + (int(k) - 3.5) * 0.13):.1f}" cy="{Y2(q):.1f}" r="4.6" fill="{color[int(k)]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {D:g}, mode {j}: {q:.3f} half turns</title></circle>')
+    svg.text(X2(6.4), Y2(3.4), "The fastest mode of each solution", size=13, fill=G.INK, anchor="middle")
+    svg.text(X2(6.4), Y2(3.4) + 17, "sits up to 0.3 above the line.", size=13, fill=G.INK, anchor="middle")
+    end = G.footnote(svg, ["solver/newmath/growth_low_d.csv, #1326"], None, ["numerical evidence; the slowest modes of solutions 4 and 5 above D 5.5 did not settle and are left out"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+    text = svg.finish(end)
+    if "check" in KW:
+        same = open(SVG).read() == text
+        print("growth_low_d.svg matches the CSV" if same else "growth_low_d.svg is out of date")
+        return 0 if same else 1
+    open(SVG, "w").write(text)
     return 0
 
 
