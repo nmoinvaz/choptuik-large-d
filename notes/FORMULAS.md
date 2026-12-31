@@ -29,7 +29,7 @@ fitted: every formula is taken from the note named with it.
 | ω | 2π/Δ | | |
 | Δ∞, ω∞ | the values at D = ∞ | | of solution k where k appears |
 | γ | critical exponent, mass ∝ (p − p*)^γ | | **clash:** γ_c is a field in `DERIVED_RATES.md` |
-| λ | growth rate of a mode, e^(λτ) with τ = −ln(−t) | per unit of log scale | **clash:** rates per unit of the time of Reiterer and Trubowitz differ by a factor (F1158 quotes per unit of log scale). λ is also a ring's multiplier in L3 |
+| λ | growth rate of a mode, e^(λτ) with τ = −ln(−t) | per unit of log scale | **clash:** rates per unit of the time of Reiterer and Trubowitz differ by a factor (F1343 corrects F1158: its rates of solution 2 at D = 4.13, 0.655, 1.036 and 1.685, are per unit of the solver's time; per unit of log scale they are 1.109, 1.753 and 2.851). λ is also a ring's multiplier in L3 |
 | L | growth rate at D = ∞ (G2, G4) | as λ | **clash:** the angular number plus (D − 3)/2 (L2 to L4); ln(8/θ) in the notes on the centre's curve |
 | λ' | L − 2 + iω, a rate in the tone's frame | | G2, G3 |
 | l | angular number of a nonspherical disturbance | | |
@@ -83,7 +83,8 @@ fitted: every formula is taken from the note named with it.
   [formula_cut_refit_ns-18.2_K56_allrows.json](../hp/data/formula_cut_refit_ns-18.2_K56_allrows.json).
 - Range: solution 1, 3.031 ≤ D ≤ 5×10⁴. Below D 3.02 it extrapolates and is off by 3×10⁻⁵ to 9×10⁻⁵.
 - Accuracy: within 1.15 times the stored errors of 1411 points; 1.5×10⁻²³ on 118 direct solves (D 74 to 215), each left
-  out of its own fit.
+  out of its own fit. The 1.15 is against the errors of the rows the fit used (its data commit); the later solve at D 5,
+  with error 2.2×10⁻²⁰, lies 6.6×10⁻¹³ from the formula.
 - Fitted numbers: 57.
 - Status: numerical evidence. It failed its registered test (105 of 118 within 3 times the gap, bar 95 %). It is not a
   law and does not fix Δ(3).
@@ -99,7 +100,7 @@ fitted: every formula is taken from the note named with it.
 
 - Letters: c_i are numbers (table in [FORMULA_FORMS.md](FORMULA_FORMS.md)); c0 = 1.6438931360, c1 = 10.374963996.
 - Range: solution 1, fitted on 10 ≤ D ≤ 30.2.
-- Accuracy: 1.6×10⁻⁸ on the fitted points.
+- Accuracy: 1.6×10⁻⁸ on the fitted points. It is measured at fitted points only.
 - Fitted numbers: 11.
 - Status: numerical evidence.
 - Script: [series_digits.py](../solver/series_digits.py) `series(c, x)`; `--check` compares the printed table.
@@ -114,7 +115,8 @@ fitted: every formula is taken from the note named with it.
 
 - Letters: n = D − 2; Δ∞ is certified, 1.643893745125357514 ± 8.7×10⁻¹⁹.
 - Range: solution 1, large D.
-- Accuracy: Δ₂ lies in [−49.16867, −49.16780]; the error of the sum is the next order.
+- Accuracy: Δ₂ lies in [−49.16867, −49.16780]; the error of the sum is the next order. At D = 1000, 10⁴ and 10⁵ the sum
+  is 4.0×10⁻⁷, 9.8×10⁻¹⁰ and 8.2×10⁻¹¹ from the stored periods; at 10⁵ the printed digits of Δ1 are the limit.
 - Fitted numbers: 0.
 - Status: numerical evidence. `SECOND_ORDER.md` was not checked by a mathematician.
 - Script: the scripts of [solver/inner_pert](../solver/inner_pert/) named in the two notes.
@@ -132,7 +134,7 @@ summed by Padé approximants in z = (t − 1)/(t + 1), t = √((e + A)/((1 − e
 - Letters: w_j come one after another from the field equations, a linear problem each; n_s is the nearest singularity.
 - Range: solutions 1 to 7, from D 3.15, 4.33125, 6, 5.5, 6.25, 7.4, 9.3 up.
 - Accuracy: solution 1 meets the solved period to 4×10⁻⁹ at D 4, 3×10⁻¹² at D 5, 3×10⁻²² at D 10. The spread over Padé
-  orders is the stated uncertainty, not a bound.
+  orders is the stated uncertainty, not a bound. The three numbers are relative differences.
 - Fitted numbers: 0.
 - Status: numerical evidence.
 - Script: [large_d_period.py](../solver/inner_conv/large_d_period.py) `value K D`; test table
@@ -150,7 +152,8 @@ summed by Padé approximants in z = (t − 1)/(t + 1), t = √((e + A)/((1 − e
   to 100. The amplitude A² of solution k steps by 3.915 to 4.008 per solution in the solved states; no formula with
   constants is given for A² itself.
 - Range: D = ∞, k above 50.
-- Accuracy: stored as a forecast to k = 100,000, before any solution above 100 was solved.
+- Accuracy: stored as a forecast to k = 100,000, before any solution above 100 was solved. It is 8×10⁻⁷ from the stored
+  forecast at k = 100 (6 decimals) and 1.4×10⁻⁵ from the solved state.
 - Fitted numbers: 2.
 - Status: numerical evidence.
 - Script: [plot_ladder_inf.py](../solver/inner_conv/plot_ladder_inf.py) `beyond`; forecast
@@ -173,7 +176,8 @@ F-16x-4\approx\frac{F^2}{4}\,e^{-(V-1)F/2-c},\qquad V=\coth V=1.199679,\qquad c=
 
 - Letters: F(x) is fixed by two conditions, phase and size, on the exact curve of the centre.
 - Range: large k and D at fixed x. F is least, 17.58, near x = 0.24; F√x → 4.564 at small x; F − 16x → 4 at large x.
-- Accuracy: a limit; the miss at finite k falls like k^(−1/2).
+- Accuracy: a limit; the miss at finite k falls like k^(−1/2). At large x the derived size of F − 16x − 4 is within 14 %
+  at F = 150 and 12 % at F = 200; at F = 84 it is 0.2242 against 0.1663 ([TURNOVER.md](TURNOVER.md)).
 - Fitted numbers: 0.
 - Status: numerical evidence (F1214); the derivation is formal.
 - Script: [limit_second.py](../solver/inner_conv/limit_second.py) `point --x`; table
@@ -287,7 +291,9 @@ The form of P9, refitted with rows below D = 4.
 
 - Letters: C ≈ 15.3 at D 7 to 9, not constant (it rises toward 16).
 - Range: solutions 2 and up at fixed D from 4 to 20. Solution 1 leaves the line below about D 6.
-- Accuracy: the steps are equal to 1.4 %: 3.629 at D 4, 1.848 at D 6, 0.685 at D 10.
+- Accuracy: the steps are equal to 1.4 %: 3.629 at D 4, 1.848 at D 6, 0.685 at D 10. The 1.4 % is how closely the line
+  through solutions 2 and 3 meets Δ of solutions 4 and up ([PERIOD_ALL.md](PERIOD_ALL.md) section 8); solution 1 is off
+  by −15.3 % at D 4. The three values quoted are steps in Δ, not C.
 - Fitted numbers: 1 (C); the power 3/2 has a formal argument.
 - Status: numerical evidence; the power is formal.
 - Script: [plot_spacing.py](../hp/plot_spacing.py) draws the steps.
@@ -362,7 +368,8 @@ L=\omega^2I_0-i\omega I_1+i\,\mathrm{Im}\ln\frac{\Gamma(n/2)}{\Gamma(n/2+\tfrac1
 
 - Letters: λ is the one growing rate of solution 1; n = D − 2.
 - Range: solution 1, large D. λ = 2 at D = ∞ is proved.
-- Accuracy: the series is asymptotic; the first coefficient is certified to lie in [2.5432, 3.5217] (F1263).
+- Accuracy: the series is asymptotic; the first coefficient is certified to lie in [2.5432, 3.5217] (F1263). The terms
+  shown are 1.2×10⁻⁶, 2.0×10⁻⁹ and 2×10⁻¹³ from the stored γ at D = 200, 1000 and 10⁴.
 - Fitted numbers: 0 in the certified statement; the printed decimals are read by fits from stored states (F828).
 - Status: numerical evidence for the decimals.
 - Script: [mode_finite.py](../solver/inner_conv/mode_finite.py); solved points in
@@ -379,7 +386,7 @@ L=\omega^2I_0-i\omega I_1+i\,\mathrm{Im}\ln\frac{\Gamma(n/2)}{\Gamma(n/2+\tfrac1
 
 - Letters: g_i are numbers (table in [FORMULA_FORMS.md](FORMULA_FORMS.md)); g1 = −0.7585419196.
 - Range: solution 1, fitted on 10 ≤ D ≤ 30.2.
-- Accuracy: 2.3×10⁻⁹ on the fitted points.
+- Accuracy: 2.3×10⁻⁹ on the fitted points. It is measured at fitted points only.
 - Fitted numbers: 10.
 - Status: numerical evidence.
 - Script: [series_digits.py](../solver/series_digits.py) `series(c, x)`.
@@ -414,7 +421,8 @@ t=\tfrac12\bigl(\sqrt{r^2+8}-r\bigr).
 - Letters: m is the whole number of the solution (j = m + 2 in N2); β are numbers,
   [no_echo_beta.csv](../solver/newmath/no_echo_beta.csv); N is here the order of the expansion.
 - Range: D = ∞, m → ∞.
-- Accuracy: asymptotic; the remainder is the next odd power.
+- Accuracy: asymptotic; the remainder is the next odd power. In r, for β1 alone, to β7 and to β13: solution 3 is off by
+  4×10⁻³, 2×10⁻⁶, 9×10⁻¹⁰, and solution 100 by 7×10⁻⁷, 2×10⁻¹⁴, 4×10⁻²².
 - Fitted numbers: 0.
 - Status: the theorem (that such β exist) is proved by hand (F1133); the values of β are numerical evidence.
 - Script: [no_echo_phase.py](../solver/newmath/no_echo_phase.py) `formula(j, B)`.
@@ -487,7 +495,7 @@ Q=\frac{r^2}{D-2},\qquad N=\frac{D-2}{2(1-Q)}.
 
 - Letters: k is the solution's number.
 - Range: k = 1 to 11 at D = ∞; 2 to 5 solutions at finite D.
-- Accuracy: an integer count.
+- Accuracy: an integer count. The gauge rates 0 and 1 are not counted.
 - Fitted numbers: 0.
 - Status: numerical evidence.
 - Script: [modes_all_csv.py](../solver/inner_conv/modes_all_csv.py);
@@ -598,7 +606,8 @@ The horizon poles lie at λ = n/2 − λ_g (p + 1) − i (2q + 1) ω, p and q wh
 
 - Letters: a_h is the metric function at the horizon, μ the exponent of the echo there.
 - Range: solution 1; 0.61 at D 4, 0.90 at D 61.
-- Accuracy: the zero of det M sits at 1 + ⟨c1⟩ to 1.1×10⁻¹⁶ at D 30.07 and 4.9×10⁻¹¹ at D 61.03.
+- Accuracy: the zero of det M sits at 1 + ⟨c1⟩ to 1.1×10⁻¹⁶ at D 30.07 and 4.9×10⁻¹¹ at D 61.03. The series in 1/n is
+  1.3×10⁻⁵ and 1.1×10⁻⁵ from the stored rates at D = 202 and 209.
 - Fitted numbers: 0 in the identity; the three decimals of the 1/n series are a fit over D 20 to 245.
 - Status: numerical evidence.
 - Script: [modecount_check.py](../hp/modecount_check.py).
@@ -675,7 +684,8 @@ x_{\rm stable,\,unstable}\approx x_c\mp c\,\sqrt{D_{\rm end}-D},\qquad
 - Accuracy: the D of the stop is off by 13.4 % to 2.1 % of its distance from the end, l = 8 to 128.
 - Fitted numbers: 0 beyond the rings' data.
 - Status: numerical evidence.
-- Script: [ring_end.py](../solver/newmath/ring_end.py); [ring_end_waves.csv](../solver/newmath/ring_end_waves.csv),
+- Script: [ring_end_waves.py](../solver/newmath/ring_end_waves.py) `predict`, whose period curve comes from walk files
+  that are not in the repository; [ring_end_waves.csv](../solver/newmath/ring_end_waves.csv),
   [ring_end_waves_ends.csv](../solver/newmath/ring_end_waves_ends.csv).
 - Note, finding: [RING_END.md](RING_END.md), [WAVES_HIGHER.md](WAVES_HIGHER.md); F1275, F1296.
 - Prior work: none cited.
@@ -755,7 +765,8 @@ l = 2, 3, 4, 6, 8 (F1310, F1328), vector waves below D ≈ 3.52 ([SCALAR_WAVES.m
 
 - Letters: λ_sph runs over the spherical rates of the same solution.
 - Range: D = ∞, l ≥ 2.
-- Accuracy: exact in the limit; no tensor wave of solutions 1 to 5 grows.
+- Accuracy: exact in the limit; no tensor wave of solutions 1 to 5 grows. The stored rates of solutions 1 and 2 at l = 2
+  and 3 meet the identity to 4×10⁻⁸.
 - Fitted numbers: 0.
 - Status: proved (the identity); the absence of growth is numerical evidence.
 - Script: [mode_tensor.py](../solver/inner_conv/mode_tensor.py);
@@ -811,7 +822,8 @@ l = 2, 3, 4, 6, 8 (F1310, F1328), vector waves below D ≈ 3.52 ([SCALAR_WAVES.m
 
 - Letters: as S1.
 - Range: D = ∞, l ≥ 2.
-- Accuracy: exact in the limit; the first solution's rightmost vector rate is 1 − l, and lies below it at finite D.
+- Accuracy: exact in the limit; the first solution's rightmost vector rate is 1 − l, and lies below it at finite D. The
+  stored rates of solutions 1 and 2 at l = 2 and 3 meet the identity to 2×10⁻⁸.
 - Fitted numbers: 0.
 - Status: proved from the tensor pair, not reviewed; that nothing grows is numerical evidence.
 - Script: [mode_vector.py](../solver/inner_conv/mode_vector.py);
@@ -914,7 +926,8 @@ R_{\rm cone}=2^{-1-1/n}\,\frac{n+1}n\,|T_c|,\qquad\text{a mismatch grows like}\ 
 ```
 
 - Letters: P is the wave that reaches the horizon, m_1 the wave sent; the first formula is for a free wave.
-- Range: the first is exact for a free wave; the second is for solved solutions with Δ > 2.5.
+- Range: the first is exact for a free wave (the `free` column of horizon_wave.csv is it times m_1); the second is for
+  solved solutions with Δ > 2.5.
 - Accuracy: the size formula is off by −23 % to +15 %.
 - Fitted numbers: 0 in the first, 1 in the second (0.437).
 - Status: the first proved by hand; the second numerical evidence (F1201). No rule for the true wave was found (F1294).
@@ -987,6 +1000,58 @@ D=\infty:\;s=\ell(\ell+1)-2 .
 - Script: the checks of [KOL_MERGER.md](KOL_MERGER.md).
 - Note, finding: [KOL_MERGER.md](KOL_MERGER.md).
 - Prior work: Kol, hep-th/0502033; Emparan and Suzuki, as cited there.
+
+## What follows from what
+
+Read a row as: the first formula, the second, how they are tied. "Same leading terms" does not mean that one gives the
+other. A pair of labels that is not listed has no relation recorded here.
+
+| from | to | relation | where shown |
+|---|---|---|---|
+| P1 | P4 | same leading terms: Δ∞ to 4×10⁻⁶ | FORMULA_FORMS.md |
+| P3 | P4 | seen in numbers only: a fit of c0, c1 against Δ∞, Δ1 | FORMULA_FORMS.md, FIRST_ORDER.md |
+| P5 | P4 | derived by hand: the same w1, w2, in P4 at 1, 3 or 5 harmonics | DERIVED_PERIOD.md section 6 |
+| P7 | P6 | derived by hand (formal): F√x → π√((C²)′(0)/2) = 4.564 = 2π/√1.89506 | LIMIT_CURVE_SECOND.md section 3 |
+| P7 | P13 | derived by hand (formal): far out F = 4 + 16x, so the step tends to 16 (D − 2)^(−3/2) | EVEN_SPACING.md section 7; F1214 |
+| P15 | P8 | same leading terms: P8's correction vanishes at D = ∞ and multiplies P15 elsewhere | PERIOD_ALL.md |
+| P9 | P10 | same leading terms: one form, with the table at D = ∞ or six numbers for it | PERIOD_EVERY.md |
+| C2 | C3 | seen in numbers only: first coefficient −0.758113 against −0.758542 | GAMMA.md, FORMULA_FORMS.md |
+| C2 | G4 | derived by hand: a1 of solution 1 is C2's coefficient; two codes give 3.0324522 and 3.032452 | DERIVED_RATES.md |
+| C2 | G5 | derived by hand: γ = 1/λ, with λ summed from G5's coefficients | DERIVED_RATES.md |
+| C2 | S2 | derived by hand (conditional): c2 = −a1 by a solvability identity | L2_MODE.md section 9 |
+| G1 | G3 | derived by hand (formal, conditional on r_k): k − 1 pairs | `MODE_COUNT_RULE.md` (*not merged*) |
+| G2 | G3 | derived by hand (formal): the pairs are the zeros of the Stokes multiplier of G2 | `MODE_COUNT_RULE.md` (*not merged*) |
+| G1 | G7 | seen in numbers only: bounds on 2k − 1 − (J + E) | formulas.py |
+| S1 | S4 | derived by hand: the vector identity follows from the tensor pair | A_all_modes_vector.md |
+| S3 | S1 | derived by hand (proved): both are shifts of the spherical rates at D = ∞ | A_all_modes_shift.md |
+| K1 | G5 | derived by hand: G5's 4P − T² is −4Q | LOCKED_PAIRS.md section 5 |
+| K1 | K2 | derived by hand (formal): Q to first order in the pulsing | LOCKED_PAIRS.md section 2 |
+| K1 | L6 | same leading terms: both are locks to a period; in L6 the strength enters as a power 2/3 | LOCKED_PAIRS.md section 5 |
+| K1 | L1 | same leading terms only in that a square root changes sign; L1's merger is a fold, not a lock | LOCKED_PAIRS.md section 5 |
+| L1 | L3 | derived by hand (formal): L3 carries the rings below the merger past it | RING_END.md |
+| L2 | L4 | same leading terms: below the merger L2 gives D/2 − 1, L4's limit | RING_MAP.md section 4 |
+| X1 | N4 | derived by hand (formal): the power (QY)^(−λ/α) is the cone exponent | CONNECTION_LAWS.md |
+| N2 | N1 | same leading terms: at D = ∞, q = 1 | NO_ECHO_FORMULA.md |
+| N3 | N4 | same leading terms: the same θ | CONNECTION_LAWS.md, NO_ECHO_LARGE_D.md |
+| G2 | G5 | **refuted**: the averaged pair meeting at finite D; it does not meet | MODE_TONES_FINITE_D.md |
+| onset from 1/[l (l + D − 3)] | test-wave onsets | **refuted**: 3.627 to 3.526 against 3.673 to 3.535 | WHY_TWO_LOBES.md |
+| rules R and R/2 | X2 | **refuted** | HORIZON_RULE.md; F1294 |
+| higher-order averaging | L6 | **refuted**: no order up to four gives the three ends within 0.33 | `RING_RESONANCES.md` (*not merged*) |
+| quadratic map of a ray | L1 | **refuted**: +31 %, +32 % against a 15 % bar | F1301 |
+| zigzag and tail forms of the period law | solved periods | **refuted** at solutions 30 to 100 | LADDER_LAW.md; F1098 |
+
+## Disagreements found
+
+Both numbers are given. None is decided here.
+
+| what | one value | the other |
+|---|---|---|
+| G2, miss of the averaged tones in λ' | 0.07 to 0.15, the verdict of [MODE_TONES.md](MODE_TONES.md) | 0.064 to 0.154, its table and mode_tones_table.csv |
+| coefficient of 1/D in Δ of solution 1 | 10.37528 (10.375281 to 10.375285), derived, [SECOND_ORDER.md](SECOND_ORDER.md) | 10.374963996, the fit P3; other fits 10.37469 to 10.37525, [FORMULA_FORMS.md](FORMULA_FORMS.md) |
+| coefficient of 1/D in γ of solution 1 | −0.7581130419, [GAMMA.md](../GAMMA.md) | −0.7585419196, the fit C3 |
+| Δ at D = ∞ | 1.643893745125357514, certified | 1.6438931360 (the fit P3) and 1.6438975180 (the form of P1), [FORMULA_FORMS.md](FORMULA_FORMS.md) |
+
+The last three rows set fits against a derived or certified value.
 
 ## Failed and withdrawn
 
