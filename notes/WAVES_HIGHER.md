@@ -288,7 +288,9 @@ short of both ([`waves_higher_spectrum.csv`](../solver/newmath/waves_higher_spec
 | 256 | 3200 | +0.1816 + 0.0501i |
 
 Degrees 96 and 128 do not agree on the growing mode, so the smooth test dropped it, and −1.993 was the first that
-passed. **The two programs next to the ends** ([`waves_higher_agree.csv`](../solver/newmath/waves_higher_agree.csv), bar
+passed.
+
+**The two programs next to the ends** ([`waves_higher_agree.csv`](../solver/newmath/waves_higher_agree.csv), bar
 5×10⁻³). An agreement also asks the second program to find its own rate again within 10⁻³ at a higher degree and at
 twice the steps. `ring_waves.py` is run with damping 100 (below).
 
@@ -308,7 +310,8 @@ and l = 16 fails: it gives +0.5451 + 0.4516i, 0.54 from `ring_waves.py` (exit 1)
 
 **The one that does not pass.** At D 4.05 and l = 32 the second program's real part is −0.025906 at degree 320,
 −0.025911 at degree 384 and −0.025788 at 12800 steps. Its imaginary part is 0.135129, 0.136716 and 0.134767: the change
-with degree, 1.6×10⁻³, is over the 10⁻³ asked. The distance to `ring_waves.py` is inside its bar. «N256»
+with degree, 1.6×10⁻³, is over the 10⁻³ asked. The distance to `ring_waves.py` is inside its bar. At
+degree 256 the rate is −0.0262 + 0.1359i, 1.0×10⁻³ from degree 320 in the two parts together.
 
 At l = 32 the second program also needs more steps than at l = 16. At D 4.05 and degree 320 its rate is −0.0284 +
 0.1459i at 3200 steps per half echo, −0.0259 + 0.1351i at 6400 and −0.0258 + 0.1348i at 12800.
