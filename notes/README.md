@@ -200,6 +200,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
 | [REVERSAL_CORE.md](REVERSAL_CORE.md) | The core of the higher echoing solutions (#1326) |
 | [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) | The reversal of the higher echoing solutions against a closed formula (#1326) |
+| [REVERSAL_PUSH.md](REVERSAL_PUSH.md) | The push behind the reversals, and the tilt left during a rest (#1326) |
 | [REVERSAL_SWITCH.md](REVERSAL_SWITCH.md) | The reversal as the switching of a magnet, and solution 1 toward D = 3 (#1326) |
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
 | [RINGS_MERGE_WAVES.md](RINGS_MERGE_WAVES.md) | Waves where the light rings end (#1335) |

@@ -1087,6 +1087,23 @@ F=\sqrt2\,\frac{d\phi}{d\ln T},\qquad y=F\,(q_u+q_v)-q_uq_v,\qquad
 - Note, finding: [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md); F1374.
 - Prior work: none cited.
 
+### U9. The tilt left during a rest
+
+```math
+1-|g|=A\,e^{-2(s+1)\tau}+B\,e^{2(s-1)\tau},\qquad P=\frac{g'}{1-g^2}-g=\pm s\tanh2s(\tau-\tau_0) .
+```
+
+- Letters: as in U2; τ runs through one rest on the past light cone; A and B are the tails of the exact reversal before
+  and after it, half a period apart; P is the push, ±s in one exact reversal.
+- Range: solutions 3 and 4, D 3.2 to 8, where 1 − |g| is below 0.02.
+- Accuracy: 21 % and 18 % (mean rms); 13 % and 11 % with the wave of U8 added, whose strength is fitted per state.
+  Solution 5: 52 % and 29 %.
+- Fitted numbers: 0, or 1 per state with the wave.
+- Status: checked symbolically for two tails; numerical evidence for the solutions.
+- Script: [reversal_push.py](../solver/newmath/reversal_push.py) `tilt`, `exact`.
+- Note, finding: [REVERSAL_PUSH.md](REVERSAL_PUSH.md); F1377.
+- Prior work: as U2.
+
 ## X. Everything else
 
 ### X1. Exponent at the Cauchy horizon and at every light cone
