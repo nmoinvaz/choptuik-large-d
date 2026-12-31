@@ -258,7 +258,7 @@ real rates 0.19 to 4.55.
 - At M 96 the zeros 1.0161 and 1.5134 keep their rates to 3×10⁻¹², and their constraint falls 700 and 1400 times. The
   other three have M 64 only.
 
-Solution 4 has seven real physical zeros at D 4, again the number of the rule. The state on 128 points was cut to 64.
+Solution 4 has seven real growing modes at D 4, again the number of the rule. The state on 128 points was cut to 64.
 The sign of det M was taken at the real rates 0.25 to 4.55 in steps of 0.05. It changes seven times, and none of the
 changes is at a pole: the state's poles with a real rate above 0.05 are at 0.1525 and 0.3622, both double, where the
 sign does not change (`rt_shoot_poles.py`). Newton's method from random vectors then gives the zeros at the rates
@@ -266,11 +266,25 @@ sign does not change (`rt_shoot_poles.py`). Newton's method from random vectors 
 nine determinants between 0.6302 and 0.6310: from 0.6255 it went to other zeros or did not converge. Each keeps the
 linearized constraint to 9.4×10⁻³, and none is a gauge vector (the sine of the angle to the nearest one is at least
 0.43). At M 96 the zeros 0.6306, 1.4380 and 3.8378 keep their rates to 5×10⁻⁹ and their constraint falls 100, 120 and
-150 times. Two zeros closer than one step, and complex ones, would not be seen, so seven is the least number.
+150 times.
+
+Signs cannot see complex zeros or a close pair, so det M was then counted on M 64 over rates 0.02 to 6 (λ 0.017 to
+5.0) and Im −0.02 to 0.52: four ellipses from 0.45 (`rt_rings.csv`), a rectangle 0.25–0.49 (`rt_boxes.csv`) and a
+rectangle 0.02–0.25. Beyond the seven and the gauge shift of u there are five complex zeros:
+
+- 0.0305 + 0.2090i, 0.0868 + 0.4413i: they break the constraint (1.1). No converged 96-point zero matches either.
+- 0.1040 + 0.3332i, 0.4506 + 0.1013i: they break it (1.1, 1.0), and on 96 points too (0.0889 + 0.3489i, 0.4488 +
+  0.0997i).
+- 0.7692 + 0.5i: constraint 0.33 on M 64 and 96, which `kinds` calls breaking on 96.
+
+So no further mode grows at rates 0.25 to 6; 0.02 to 0.25 is not settled, two of its zeros lacking the 96-point check.
+Its rectangle is not in `rt_boxes.csv`: on M 64 the gauge zero there is 3.2×10⁻⁶ from μ, over the 10⁻⁶ that `check`
+allows (M 96: 1.0×10⁻¹⁰). The same rule, applied outside the table, closes it (raw I1331-count4-mm5 5feae371,
+`boxcheck.py`).
 
 | solution | D | growing modes | rates λ | basis | M |
 |---|---|---|---|---|---|
 | 1 | 4 | 1 | 2.6740777 | counted | 16, 24 |
 | 2 | 4.13125 | 3 | 1.1091290851, 1.7532817046, 2.8512381166 | counted | 32, 48 (found) |
 | 3 | 4 | at least 5 (real) | 0.7126207, 1.1275299, 1.6793395, 2.1906314, 3.0925268 | found | 64 (96 for two) |
-| 4 | 4 | at least 7 (real) | 0.5278865, 0.8279359, 1.2037407, 1.5581637, 2.0137999, 2.4421256, 3.2126779 | found | 64 (96 for three) |
+| 4 | 4 | 7 (real) at rates 0.25 to 6 | 0.5278865, 0.8279359, 1.2037407, 1.5581637, 2.0137999, 2.4421256, 3.2126779 | counted above 0.25 | 64 (96 for three) |
