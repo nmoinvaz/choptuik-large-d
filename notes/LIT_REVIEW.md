@@ -4659,3 +4659,7 @@ their abstracts).
 | WebSearch | κ² = 1/3 exact self-similar scalar | none; arXiv:2601.14358 is on large-D DSS, another subject |
 | WebFetch | gr-qc/0004038, 9409035, 9402021; arXiv:2507.07636 | R1, R2, R4, R5 |
 | WebSearch, WebFetch | Christodoulou k² = 1/3, k-self-similar | R8, R9 |
+| WebSearch, extended | conformal to a flat plane times a sphere, homothetic, cosh, √3, passage between static solutions | none with this solution |
+| WebSearch, extended | Oliveira-Neto and Takakura; Clément and Fabbri, extreme static scalar solution | gr-qc/0307053; nothing further by Clément and Fabbri |
+| Text read | gr-qc/0307053 (Oliveira-Neto and Takakura) | r and the field depend on v/u alone, so the field does not shift under scaling: another solution |
+| Text search | gr-qc/9802065 (several scalar fields) | sigma models with two fields; not found there |

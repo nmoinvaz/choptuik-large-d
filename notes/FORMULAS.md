@@ -16,6 +16,7 @@ fitted: every formula is taken from the note named with it.
 | a solution without an echo | N1 (D = ∞); N2 (every D > 3) |
 | its growth rates at D = ∞ | N5 |
 | where light rings end, and how many pairs | L1; L6 |
+| turns of light on the stable ring | L7 |
 | waves on a light ring | L2 (rate); L3 (where they stop growing) |
 | nonspherical modes | S1 to S4 |
 
@@ -782,6 +783,23 @@ n-m=3\Bigl(\frac{\kappa s^2F_m^2}4\Bigr)^{1/3},\qquad|w|=\Bigl(\frac{sF_m}{2\kap
 - Script: [ring_resonance.py](../solver/newmath/ring_resonance.py).
 - Note, finding: [RING_RESONANCES.md](RING_RESONANCES.md); F1349.
 - Prior work: as cited there.
+
+### L7. Turns of light against the wait
+
+```math
+N=\alpha(D)\,L+\beta(D) .
+```
+
+- Letters: N counts the turns of the ray on the stable light ring in half a period; L is the wait, the part of half a
+  period in ln r with |g| > 0.9 on the past light cone (g as in U2).
+- Range: solutions 1 to 3 at D 3.2 and 3.3, 1 to 4 at D 3.4, 2 to 4 at D 3.6.
+- Accuracy: within 0.061 turns. α = 0.869, 0.656, 0.558, 0.448 and β = 1.351, 1.168, 1.017, 0.780 at these four D.
+- Fitted numbers: 2 per D. The exact static solution and U3 do not give α: light circles in the first at every radius,
+  and U3 has no light ring.
+- Status: numerical evidence.
+- Script: [ring_static.py](../solver/newmath/ring_static.py) `turns`.
+- Note, finding: [RING_STATIC.md](RING_STATIC.md); F1359, F1360.
+- Prior work: none cited.
 
 ## S. Nonspherical modes
 

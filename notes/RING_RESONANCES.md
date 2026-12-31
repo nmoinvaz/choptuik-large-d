@@ -1,6 +1,6 @@
 # How many pairs of light rings a solution has, and where each pair ends (#1335)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Rays
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Rays
 and their return map over a half period are those of [LIGHT_RAYS_HIGHER.md](LIGHT_RAYS_HIGHER.md) (gauge of Reiterer and
 Trubowitz); the pairs and their ends are those of [RING_MAP.md](RING_MAP.md) and [RING_END.md](RING_END.md). Code
 [ring_resonance.py](../solver/newmath/ring_resonance.py), figures
