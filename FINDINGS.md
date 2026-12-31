@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-79 discovery · 873 result · 125 negative · 139 correction · 8 retraction · 76 superseded
+79 discovery · 873 result · 126 negative · 139 correction · 8 retraction · 76 superseded
 
 ## Discovery
 
@@ -970,6 +970,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1384"></a>F1384 | 2026-12-31 | The cone route to an existence proof of solution 1 does not close yet. With a candidate orbit whose residual is 1e-27, the closing number is 5.3e-5 at D 4 and 0.142 at D 3.46 (1 is allowed) with constants S and K2 measured in float64, and 1e9 and 2e11 with proved ones. The bound found for the linear flow grows by e^28 per window. Without it the light ring is certified only for the stored field. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1381"></a>F1381 | 2026-12-31 | The rule that calls a collapse a black hole when 2m/r passes a set value fails at large distortion. At D 3.4 runs whose 2m/r peaks at 0.95 to 0.99 still disperse, and the bisection finds the amplitude that touches the set value. So the threshold of distorted data below D 3.8 needs a slicing that can hold an apparent horizon. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1375"></a>F1375 | 2026-12-31 | The period of the higher echoing solutions is still not derived. The waves on the static regions give one relation, two are needed. Below D 10 the condition that gives the second one at large D is empty, and a slow change of the center's rate dies outward. What is left is the reversal of the core itself. A condition at the outer corner was tried and misses by 15 to 29 %. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1369"></a>F1369 | 2026-12-31 | The self-similar equations do not fix the period of the echoing solutions: every rate above 1 with a regular center runs out into the static solution. What is missing is a law for the center's rate within a rest. Before a reversal successive solutions have the same rate at the same ln T within 1.7 to 6.3 %, after it within 3.3 to 22 %. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
