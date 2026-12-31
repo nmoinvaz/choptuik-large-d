@@ -305,7 +305,12 @@ def cmd_score():
     return int(bad > 0)
 
 
-ROW_HEAD = ["type", "D", "l", "rank", "re", "im_folded", "residual", "kept", "converged", "M_t", "M_r", "E_tr", "G_tt", "state", "file"]
+ROW_HEAD = ["type", "D", "l", "rank", "re", "im_folded", "residual", "kept", "converged", "M_t", "M_r", "E_tr", "G_tt", "dre_max", "state", "file"]
+
+
+def dre_max(r):
+    v = [r.get(k, "") for k in ("dre_grid", "dre_dt", "dre_xmin")]
+    return "%.1e" % max(abs(float(x)) for x in v) if all(v) else ""
 
 
 def cmd_collect():
@@ -319,7 +324,7 @@ def cmd_collect():
         for r in csv.DictReader(open(path)):
             sc = typ == "scalar"
             rows.append([typ, "%.5f" % D, r["l"], r["rank"], r["re"], r["im_folded"], r["residual"], int(full_kept(r)) if sc else r["converged"],
-                         r["converged"] if not sc else "", r.get("M_t", ""), r.get("M_r", ""), r.get("E_tr", ""), r.get("G_tt", ""), state, os.path.basename(path)])
+                         r["converged"], r.get("M_t", ""), r.get("M_r", ""), r.get("E_tr", ""), r.get("G_tt", ""), dre_max(r), state, os.path.basename(path)])
     with open(ARGS[1], "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n")
         w.writerow(ROW_HEAD)

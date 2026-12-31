@@ -1,0 +1,181 @@
+# NONSPHERICAL_SECOND: which nonspherical perturbations grow on the second solution near four dimensions? (#1335)
+
+**Verdict** (*numerical evidence*). On solution 2 at D = 4.13125, which lies above 4, nonspherical modes grow in every
+type and every l tried (l = 2, 3, 4): two scalar-type modes at each l, one test-field mode and one vector-type mode at
+each l. They are found, not counted: no winding count was made. The scalar-type modes stop growing one l after another
+as D rises. At l = 4 none is left at D = 4.53, at l = 3 none at D = 4.73, and the second l = 2 mode is at +0.008 at
+D = 4.73 and gone at D = 4.93. One scalar-type l = 2 mode is still growing at D = 5.93125, the highest state of the
+set, with Re λ falling from +0.55 at D = 4.13 to +0.125. A straight line through its last three rates reaches zero
+near D = 7; that is a line through three points and no result.
+
+The test field and the vector type stop earlier: the test field ends at D = 4.607 (l = 2) and 4.190 (l = 4), as stored
+([WAVES_HIGHER.md](WAVES_HIGHER.md)); the vector type has +0.096 at D = 4.53 (l = 2) and no converged mode above.
+Rows of these two types at D ≥ 4.73 do not converge on this grid (section 5), so "none found" there is not a proof that
+nothing grows.
+
+Not done: D = 3.73 and 3.93. Both states, sampled on 512 and 1024 steps of τ and on 400 and 800 nodes, miss the
+bar of 10⁻⁵ on the background equations (8×10⁻⁵ at best), and the filter below needs the background to solve them to
+that bar. Nothing is said below D = 4.13.
+
+All numbers are *numerical evidence* from float64 runs. Rates are eigenvalues λ of the half-echo map of the linearized
+equations, with Im λ folded into [0, π/T]; "Re λ > 0" means growth.
+
+## 1. The question
+
+Choptuik's solution (solution 1) stops being critical below D = 3.973, where a scalar-type l = 2 perturbation starts to
+grow ([SCALAR_WAVES.md](SCALAR_WAVES.md)). Solution 2 has three growing spherical modes near D = 4. Whether it also has
+growing nonspherical ones near D = 4 was not known. At D = 10⁴ one scalar-type l = 2 mode grows on solution 2 (F1205),
+and at infinite D tensor-type modes grow from solution 6 on ([MODES_6_7.md](MODES_6_7.md)).
+
+## 2. The road: why the time domain
+
+The frequency-domain program of [OUT_OF_ROUND_EDGES.md](OUT_OF_ROUND_EDGES.md) (`round_edges.py`, `cone_match.py`) needs
+c − x > 0 at every x. On solution 2 at D = 4.13125 it is not: c − x changes sign over x ≈ 0.04 to 0.17, to −0.0063
+at its lowest. So `scalar_waves.py rates` (time domain, subspace iteration on the half-echo map, 14 vectors) and
+`vector_waves.py rates --type=vector|test` are used. Both work for c < x.
+
+The background comes from the .rts state through `nonspherical_second.py sample`, which reads p and m from RT's frame
+quantities (p = ω₄⁺ / (√2 (μ/ξ − ω₂⁺)), m likewise) at each x of the node set. `scalar_waves.py bg` then checks that it
+solves the four background equations to 10⁻⁵. XCONE is set to 0 (`sw`): the default takes p_x from the field equation up
+to x = 0.9, which divides by x − c.
+
+| check | result | exit |
+|---|---|---|
+| solution 1, D = 3.5, l = 2, stored rates +0.442718+1.177796i and −0.008571+0.358018i | kept, both within 10⁻⁶ | 0 |
+| solution 1, D = 3.5, l = 3, stored rates +0.350406+1.299820i and +0.071315+0.333829i | kept, within 10⁻⁶ | 0 |
+| the same, background scaled by 1.01 (`shiftbg`) | +0.4437+1.042i and −0.0063+0.487i, none kept | 1 |
+| the same, coupling to the metric dropped (`--mutate=coupling`) | +0.629 and +0.105, none kept | 1 |
+| the same, l + 1 in the constraint check (`--wrongl=1`) | E_tr and G_tt about 0.3, none kept | 1 |
+| sampler with p and m swapped (`--mutate=p`) | `bg` tt 8.9×10⁻² | 1 |
+| sampler with p and m scaled by 1.01 (`--mutate=norm`) | `bg` tt 5.2×10⁻⁵ | 1 |
+| planted modes on solution 2, D = 5.03125, l = 2 (`scalar_waves.py plant`) | PASS: the leading kept mode is kept, 10⁻² added to K is dropped | 0 |
+| the same with `--eps=0` | FAIL: nothing planted, the mode stays kept | 1 |
+
+The two sets of stored rates are from `scalar_waves_rates.csv`. The frequency-domain road on the same state gives
++0.44272+1.17803i (l = 2) and +0.35047+1.30019i (l = 3); the time domain agrees to 7×10⁻⁵. The commands and logs are in the
+raw folder I1335-sph2-dh170 of choptuik-large-d-raw2 (`r2/road_*`, `r2/ctl_*`, `r2/pl/`).
+
+## 3. The filter, and what x_min does to it
+
+The rule of [SCALAR_WAVES.md](SCALAR_WAVES.md) section 2 keeps a mode when its constraint violations M_t and M_r are at
+most 10⁻³. Neither carries the factor l (l + n − 1), so a mode with the wrong l passes it. `nonspherical_second.py` also
+requires E_tr and G_tt to be at most 10⁻² (the table's `kept` column for a scalar row), and the wrong-l control above
+fires on them.
+
+On solution 2 the constraint violation depends on the inner edge x_min and not on the spacing. At D = 4.13125, l = 2 the
+mode at +0.5522 reads M_t = 0.65, 1.6×10⁻² and 1.2×10⁻⁴ at x_min = 0.01, 0.004 and 0.0016, with the rate unchanged to
+10⁻⁴ (`nonspherical_second_ladder.csv`). So the same rule that gives "none kept" at 0.01 keeps both modes at 0.0016.
+The modes that are dropped at 0.0016 have M_t between 0.6 and 0.9 at every x_min tried: they do not fall, and they form
+a family (+1.355, +1.242 and +1.130 at l = 2, 3, 4). They are read as modes of the evolved equations that break the
+constraints, not as growth. That is a reading: the filter and its planted controls decide it, no independent method
+confirms it for solution 2.
+
+The refinement of `scalar_waves.py rates` (x_min × 0.6 twice, only for modes that nearly pass) would stop at about
+0.0036, which keeps nothing here. All runs here use `--refine=0` and set x_min by hand: 0.0016 at D = 4.13125, 0.004 at
+4.53125, 0.005 at 4.73125 and 4.93125, 0.01 from 5.03125 on. At D ≥ 4.53125 the kept modes have M_t of 10⁻⁵ to 2×10⁻⁴ and
+the dropped ones 0.55 to 0.8, so the two groups are far apart there.
+
+The cost is the stiffness: the time step follows (1 + max c/x) at x_min, so x_min = 0.0016 takes 33 600 steps per half
+echo at D = 4.13125 and about 150 s per iteration.
+
+## 4. Scalar type
+
+Rates with Re λ > 0 that pass the filter, per D and l (`nonspherical_second_verdict.csv`, from
+`nonspherical_second_rows.csv`). "found" is the number of such rates; a growing rate needs a residual below 10⁻⁴.
+
+| D | l | found | Re λ + Im λ i |
+|---|---|---|---|
+| 4.13125 | 2 | 2 | +0.55222+0.2914i; +0.19720+0.8278i |
+| 4.13125 | 3 | 2 | +0.37538+0.6080i; +0.14416+0.4395i |
+| 4.13125 | 4 | 2 | +0.22934+0.8388i; +0.05522+0.1432i |
+| 4.53125 | 2 | 2 | +0.40287+0.5471i; +0.04818+0.0891i |
+| 4.53125 | 3 | 1 | +0.09568+0.6769i |
+| 4.53125 | 4 | 0 | · |
+| 4.73125 | 2 | 2 | +0.33984+0.9078i; +0.00810+0.4661i |
+| 4.73125 | 3 | 0 | · |
+| 4.73125 | 4 | 0 | · |
+| 4.93125 | 2 | 1 | +0.28481+0.8465i |
+| 4.93125 | 3 | 0 | · |
+| 4.93125 | 4 | 0 | · |
+| 5.03125 | 2 | 1 | +0.26038+0.7365i |
+| 5.03125 | 3 | 0 | · |
+| 5.03125 | 4 | 0 | · |
+| 5.43125 | 2 | 1 | +0.18348+0.3358i |
+| 5.73125 | 2 | 1 | +0.14477+0.0695i |
+| 5.93125 | 2 | 1 | +0.12530+0.0893i |
+| 5.93125 | 3 | 0 | · |
+| 5.93125 | 4 | 0 | · |
+
+Checks on each growing row: the rate moves by at most 3×10⁻⁴ when the spacing is × 0.75, the time step × 0.5 or x_min × 0.5
+(`dre_max` in `nonspherical_second_rows.csv`, the largest of `dre_grid`, `dre_dt` and `dre_xmin`; bar 10⁻²). The largest
+is 2.5×10⁻⁴ at D = 5.93125; all but one of the others are below 4×10⁻⁵. Every growing row has these checks (`converged` =
+1) except D = 4.93125, l = 2, whose checks were run separately (`s5c/sc_D4.93_l2.csv`). Rows with no kept mode were run
+with `--checks=0`. The D = 4.13125, l = 2 rates at x_min = 0.004 and spacing 0.012 and 0.02 agree to 4×10⁻⁶ (ladder
+table), and the rate at 0.0016 differs from the one at 0.004 by 9×10⁻⁵.
+
+The growing l = 2 mode that survives to the end, by D (the Im part is folded, so the line from one D to the next is a
+reading, not a tracked branch):
+
+| D | Re λ | Im λ |
+|---|---|---|
+| 4.13125 | +0.552 | 0.291 |
+| 4.53125 | +0.403 | 0.547 |
+| 4.73125 | +0.340 | 0.908 |
+| 4.93125 | +0.285 | 0.846 |
+| 5.03125 | +0.260 | 0.737 |
+| 5.43125 | +0.183 | 0.336 |
+| 5.73125 | +0.145 | 0.070 |
+| 5.93125 | +0.125 | 0.089 |
+
+Re λ falls smoothly (−0.37 per unit D at the start, −0.10 at the end), which supports one branch. The second l = 2
+mode (+0.197 at D = 4.13125, +0.048 at 4.53125, +0.008 at 4.73125) is not among the kept rows at 4.93125, so it stops
+growing between D = 4.73 and 4.93. Whether the first mode stops at all is not known: the states of this set end at
+D = 5.93125.
+
+Solutions 1 and 2 compared: on solution 1 the scalar type with l = 2 ends at D = 3.973 and the test field at 3.55; on
+solution 2 the test field ends at 4.607 and the scalar type with l = 2 is still growing above D = 5.93. So the coupling
+to the metric lifts the end by more than 1.3 on solution 2 (against 0.42 on solution 1).
+
+## 5. Vector type and test field
+
+`vector_waves.py rates --type=vector|test`, the same way. A row counts as growing only if it converged (`converged` = 1:
+the rate moves by less than 10⁻² under the three checks).
+
+At D = 4.13125 all six rows converge (the test field at l = 2 and 4 agrees with `waves_higher_rates.csv`, +0.270985 and
++0.073133 there; l = 3 is not in that table). At D = 4.53125 the test field at l = 2 (+0.04453) agrees with the stored table
+(+0.0426, end 4.607) and the vector type at l = 2 has +0.09595; l = 3 and 4 do not grow.
+
+Above D = 4.7 no leading row converges. At D = 5.93125 the leading vector and test rows (+0.151, +0.043 and +0.106) have
+their |W| peak at x = 1, the outer edge, and their rate moves with the spacing (test l = 2: +0.1056 at spacing 0.02 and +0.2032 at 0.01 in `t1/`, neither converged)). They are boundary artifacts of this grid and are counted as
+not found. At D = 4.73125 the vector type at l = 2 has +0.024 with a spacing change of 1.6×10⁻², so it is not converged
+either, and its end lies between D = 4.53 and 4.73 or just above.
+
+## 6. Forecast and score
+
+Written before the first run on solution 2 (`forecast.md` in the raw folder). Counts of growing modes:
+
+| type | l | D 4.13 | D 5 | D 5.93 |
+|---|---|---|---|---|
+| scalar | 2 | 2 / 2 | 1 / 1 | 0 / 1 |
+| scalar | 3 | 2 / 2 | 0 / 0 | 0 / 0 |
+| scalar | 4 | 1 / 2 | 0 / 0 | 0 / 0 |
+| test | 2, 3, 4 | 1 / 1 | 0 / not converged | 0 / not converged |
+| vector | 2 | 1 / 1 | 0 / not converged | 0 / not converged |
+| vector | 3 | 1 / 1 | 0 / not converged | 0 / not converged |
+| vector | 4 | 0 / 1 | 0 / not converged | 0 / not converged |
+
+Each cell is forecast / found. Of the 15 cells with a converged answer, 12 match. The misses are the second scalar mode
+at l = 4 (D 4.13), the l = 2 scalar mode at D 5.93, and the vector type at l = 4. The forecast said the scalar l = 2 end
+would be near D = 5; it is above 5.93.
+
+## 7. What is not done, and what to read with care
+
+- D = 3.73125 and 3.93125 (and anything below): the backgrounds fail `bg`, see the verdict.
+- Winding counts: none. "Found" means the subspace iteration returned the mode with a residual below 10⁻⁴ and it passed
+  the filter and the checks of section 4; a growing mode that the iteration misses would not be in the table.
+- l ≥ 5, and l = 3 and 4 at D = 5.43125 and 5.73125, are not run.
+- The vector type and test field above D = 4.7 need a finer grid at the outer edge or another outer condition.
+- The extrapolation of the l = 2 mode to D ≈ 7 is a line through three rates.
+- The error bars here are checks, not enclosures: each "±" is the change of a rate under a refinement.
+- Discrepancies with the stored text: none in rates. `scalar_waves.py rates` stops its automatic refinement at x_min ≈
+  0.0036, which on solution 2 keeps nothing at D = 4.13125; this is a limit of that program, not changed here.
