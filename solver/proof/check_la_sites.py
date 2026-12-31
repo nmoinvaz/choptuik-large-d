@@ -190,6 +190,12 @@ CONE_ENCL = ("ball enclosures of the cone route (#1335): cosh, sinh, cos, sin, e
              "with the float64 flow and decide nothing; nothing here is in the claim of #1159")
 EXEMPT[("cone_cert_window.py", None)] = CONE_ENCL
 EXEMPT[("cone_cert_series.py", None)] = CONE_ENCL
+CONE_F64 = ("float64 numerics of the cone route's orbit, linear pass and closing test (#1335): numpy solves the chord step and forms the "
+            "monodromy products with an entrywise rounding bound (cone_cert_linear.py blas checks the bound against exact products), and the "
+            "closing test takes S and K2 as inputs; numerical evidence, not the claim of #1159, and the status of each number is in "
+            "proof/EXISTENCE_CONE.md section 6.4")
+for _f in ("cone_cert_orbit.py", "cone_cert_linear.py", "cone_cert_majorant.py", "cone_cert_close.py"):
+    EXEMPT[(_f, None)] = CONE_F64
 DD364 = ("double-precision numerics of #364 (B7's margin at M harmonics): scipy integrates a Jacobian and an adjoint and numpy gives "
          "singular values and a 4 x 4 inverse of condition at most 1e8; numerical evidence, certifies nothing, and writes only a JSON of its "
          "own numbers into the raw-data repository")

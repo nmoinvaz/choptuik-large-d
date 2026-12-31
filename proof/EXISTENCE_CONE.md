@@ -1,9 +1,10 @@
 # EXISTENCE_CONE: a computer-assisted existence proof of solution 1 by the cone route, D = 4 and D = 3.46 (#1335)
 
 Issue [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335). This note is stage 1: the theorem on paper,
-with every bound the code must supply, at real k = D − 2 in (1, 2]. Nothing in it is certified: §6.4 gives what the code ran and what each number is. The status of each
-line is one of AGENTS.md's words (*proved* by hand, *checked symbolically*, *certified*, *conditional*, *numerical
-evidence*), or **to supply**: a bound that a program has to enclose, with its code named in the last column of §5.
+with every bound the code must supply, at real k = D − 2 in (1, 2]. Nothing in it is certified: §6.4 gives what the code
+ran and what each number is. The status of each line is one of AGENTS.md's words (*proved* by hand, *checked
+symbolically*, *certified*, *conditional*, *numerical evidence*), or **to supply**: a bound that a program has to
+enclose, with its code named in the last column of §5.
 
 The method is that of M. Hernanz's technical report of 22 December 2026 (Hernanz), which treats D = 4 (k = 2): cone
 data on analytic ellipses, a multiple-shooting Newton–Kantorovich argument on the half-period map, and a majorant on
@@ -253,8 +254,8 @@ below: all columns at once as float64 matrix products with a rounding bound.
 
 **Linear pass.** `solver/proof/cone_cert_linear.py`. On one window the tangent map B(σ) is formed in the weighted
 Chebyshev coefficient space (degree n_c = 400, matrices of size 802) at 21 Chebyshev times from the window's verified
-series, interpolated in time, with the fixed matrices of A_p, of the integral and of multiplication by s computed once in
-ball arithmetic and rounded to float64. Each of 8 substeps per window is a Taylor recurrence of order 36 for the
+series, interpolated in time, with the fixed matrices of A_p, of the integral and of multiplication by s computed once
+in ball arithmetic and rounded to float64. Each of 8 substeps per window is a Taylor recurrence of order 36 for the
 fundamental matrix. Rounding is bounded, not carried: the same recurrence on absolute values with the factor 1 + 4γ_N
 (γ_N = N u / (1 − N u) for the conventional product, `cone_cert_linear.gamma`), and substeps compose by (56)–(57) of
 Hernanz with the absolute values of the composed matrices. The interpolation of B in time is **estimated** (against the
@@ -275,20 +276,21 @@ and exits 1 with FAIL majorant.
 
 What it gives is useless for K₂. With a constant start profile 1e-5 over ONE window of 65 steps the profile at gauge 1
 is 9.99e6 (q) and 2.97e7 (W), a growth of about 1e12 (e^28) per window. Hernanz's whole half period grows by e^29. The
-operator B̄ applied to the constant function 1 at gauge 1 gives 5.5e4 (q input) and 1.5e5 (W input), where the true
-gain of DN is about 50; with the Volterra kernels set to zero it is still 2.7e3 to 2.7e4. So the term-by-term positive
+operator B̄ applied to the constant function 1 at gauge 1 gives 5.5e4 (q input) and 1.5e5 (W input), where the true gain
+of DN is about 50; with the Volterra kernels set to zero it is still 2.7e3 to 2.7e4. So the term-by-term positive
 majorant is 40 to 1000 times looser than his, which must use the structure of the equations (integrating-factor forms
-`a^{−2} A₀[a² …]`, signs kept inside A₀) that §5.1 replaces by the equations' Volterra form. The product of 35 groups' growth
-would ask ε below 1e-37 where the window residuals are about 1e-26. K₂, the tubes (B9) and the closing test of §4 are
-therefore **not** certified here. They are reported as measured constants only (§6.4).
+`a^{−2} A₀[a² …]`, signs kept inside A₀) that §5.1 replaces by the equations' Volterra form. The product of 35 groups'
+growth would ask ε below 1e-37 where the window residuals are about 1e-26. K₂, the tubes (B9) and the closing test of §4
+are therefore **not** certified here. They are reported as measured constants only (§6.4).
 
 ### 6.4 The candidate, the linear pass and the closing numbers at D 4
 
 **Candidate orbit.** `solver/proof/cone_cert_orbit.py` (`jac`, `jacst`, `start`, `run`). A group is two windows; the 35
-groups' nodes X_i carry the cone data in the Chebyshev basis. Each pass encloses Φ_i(X_i) in arb (series of §6.2) and forms
-the node residuals R_i = Φ_i(X_i) − X_{i+1} and R_34 = Φ_34(X_34) − J X_0. The step is a chord step of the bordered block
-system (a phase row; the monodromies of the groups in float64, `jacst`, taken at the state being corrected, not at an earlier
-one). The levels raised the degree and the time order from (96, 14) at 192 bits to (352, 54) at 256 bits. 
+groups' nodes X_i carry the cone data in the Chebyshev basis. Each pass encloses Φ_i(X_i) in arb (series of §6.2) and
+forms the node residuals R_i = Φ_i(X_i) − X_{i+1} and R_34 = Φ_34(X_34) − J X_0. The step is a chord step of the
+bordered block system (a phase row; the monodromies of the groups in float64, `jacst`, taken at the state being
+corrected, not at an earlier one). The levels raised the degree and the time order from (96, 14) at 192 bits to (352,
+54) at 256 bits.
 
 | Log | Level (n, K, bits) | Passes (time each) | max\|R\| from → to |
 |---|---|---|---|
@@ -300,10 +302,10 @@ one). The levels raised the degree and the time order from (96, 14) at 192 bits 
 | L6 | (288, 44, 256) | 1 step and pass (7138 s), step at the state's own monodromies | 5.7e-20 → 6.9e-28 |
 | L7 | (352, 54, 256) | 1 pass, no step (20726 s on 7 processes, 4500–4900 s a group) | 6.9e-28 |
 
-L1 to L5 ended when a step cut max|R| by less than 10 (the chord's Jacobian was then the one of an earlier orbit; `jacst` takes
-it at the state, and L6's step cut by 8.2e7). L6 did not reach a floor, and no further step was made (the closing test below is *numerical evidence* only,
-so a further pass at (352, 54) was not spent on it). T and Δ
-from the 70 windows of the last pass, `cone_cert_orbit.py delta` (256 bits; Δ = 2T − 2∫W(σ, 0)dσ):
+L1 to L5 ended when a step cut max|R| by less than 10 (the chord's Jacobian was then the one of an earlier orbit;
+`jacst` takes it at the state, and L6's step cut by 8.2e7). L6 did not reach a floor, and no further step was made (the
+closing test below is *numerical evidence* only, so a further pass at (352, 54) was not spent on it). T and Δ from the
+70 windows of the last pass, `cone_cert_orbit.py delta` (256 bits; Δ = 2T − 2∫W(σ, 0)dσ):
 
 | Quantity | Value | Compared with |
 |---|---|---|
@@ -313,9 +315,9 @@ from the 70 windows of the last pass, `cone_cert_orbit.py delta` (256 bits; Δ =
 The agreement of T and Δ with the published values is a check of the candidate, not a bound on its distance to an orbit.
 With the integral of W left out (`--mutate=nointegral`) the command exits 1 (FAIL delta).
 
-**Linear pass.** `cone_cert_linear.py orbit` on the 70 windows at n_c 400, then `closing` (matrix M = [[JU − I, v₀], [ψ, 0]]
-on the phase-fixed monodromy U). The two runs on the windows of the pass at (288, 44) and at (352, 54) agree to the digits
-printed:
+**Linear pass.** `cone_cert_linear.py orbit` on the 70 windows at n_c 400, then `closing` (matrix M = [[JU − I, v₀], [ψ,
+0]] on the phase-fixed monodromy U). The two runs on the windows of the pass at (288, 44) and at (352, 54) agree to the
+digits printed:
 
 | Quantity | (288, 44) windows | (352, 54) windows |
 |---|---|---|
@@ -326,14 +328,14 @@ printed:
 | Z₁ linear part | 2.0821e-6 | 2.0821e-6 |
 | max D (the interpolation estimate of B in time) | 3.731e-8 | 3.731e-8 |
 
-Z₁ here is the linear part only, from the float64 matrix with the rounding bound of §6.3, and the interpolation of B in time
-is estimated: *numerical evidence*. The BLAS check (`cone_cert_linear.py blas`: float64 products against exact ones, worst
-9.39 u\|A\|\|B\| against an allowed 200) exits 0, and `--mutate=nogamma` exits 1.
+Z₁ here is the linear part only, from the float64 matrix with the rounding bound of §6.3, and the interpolation of B in
+time is estimated: *numerical evidence*. The BLAS check (`cone_cert_linear.py blas`: float64 products against exact
+ones, worst 9.39 u\|A\|\|B\| against an allowed 200) exits 0, and `--mutate=nogamma` exits 1.
 
-**Closing test.** `cone_cert_close.py` forms ε = 10 × max over groups (weighted ℓ¹ node residual, with weight cosh(η* m),
-plus w times the enclosed window residuals r_q + r_W of the group's two windows). S and K₂ are inputs. The majorant of §6.3
-cannot supply them, so the test is run twice, with the measured constants (S = 3.2e3, K₂ = 7.5, notes/EXISTENCE_LOW_D.md)
-and with Hernanz's (S = 7.84e5, K₂ = 2.5e9):
+**Closing test.** `cone_cert_close.py` forms ε = 10 × max over groups (weighted ℓ¹ node residual, with weight cosh(η*
+m), plus w times the enclosed window residuals r_q + r_W of the group's two windows). S and K₂ are inputs. The majorant
+of §6.3 cannot supply them, so the test is run twice, with the measured constants (S = 3.2e3, K₂ = 7.5,
+notes/EXISTENCE_LOW_D.md) and with Hernanz's (S = 7.84e5, K₂ = 2.5e9):
 
 | | Measured | Hernanz's |
 |---|---|---|
@@ -342,18 +344,18 @@ and with Hernanz's (S = 7.84e5, K₂ = 2.5e9):
 | r = 2 S ε | 1.1e-9 | 2.7e-7 |
 | ε allowed | 3.3e-9 | 1.6e-22 |
 
-The node residual is dominated by coefficients 50 to 288 (about 1e-28 each, weighted by cosh(0.215 m) up to 1e13), which the
-chord step has not removed. Hernanz's ε at (352, 54) is 1.9e-28 in his norm. The residual here would need to be 1e-9 times
-smaller. A further step at (352, 54) would cut it, as the step at (288, 44) did, but the closing test with his constants also
-needs S and K₂ certified, which this code does not do, so the step was not made. With the measured constants the test would
-close the proof only if the measured S and K₂ were bounds; they are float64 measurements. **What this is: *numerical evidence*
-that a closing test at (352, 54) passes with the measured constants. It is not a proof.** `--mutate=eps1e-6` (ε set to 1e-6)
-exits 1 (FAIL close).
+The node residual is dominated by coefficients 50 to 288 (about 1e-28 each, weighted by cosh(0.215 m) up to 1e13), which
+the chord step has not removed. Hernanz's ε at (352, 54) is 1.9e-28 in his norm. The residual here would need to be 1e-9
+times smaller. A further step at (352, 54) would cut it, as the step at (288, 44) did, but the closing test with his
+constants also needs S and K₂ certified, which this code does not do, so the step was not made. With the measured
+constants the test would close the proof only if the measured S and K₂ were bounds; they are float64 measurements.
+**What this is: *numerical evidence* that a closing test at (352, 54) passes with the measured constants. It is not a
+proof.** `--mutate=eps1e-6` (ε set to 1e-6) exits 1 (FAIL close).
 
-By Cauchy's estimate on the ellipse (η* = 0.215, distance d = 1.45e-2 from [−0.25, 1] to its boundary) the j-th s-derivative of
-the correction to the cone data is bounded by j! r / d^j, with the measured constants 1.1e-9, 7.7e-8, 1.1e-5, 2.2e-3 for
-j = 0 to 3. These bound the cone data (q, W), not the field a(x). The map from cone data to a(x) on 0.30 ≤ x ≤ 0.46 and the
-distance to the stored solution (stage 6) are **not done**.
+By Cauchy's estimate on the ellipse (η* = 0.215, distance d = 1.45e-2 from [−0.25, 1] to its boundary) the j-th
+s-derivative of the correction to the cone data is bounded by j! r / d^j, with the measured constants 1.1e-9, 7.7e-8,
+1.1e-5, 2.2e-3 for j = 0 to 3. These bound the cone data (q, W), not the field a(x). The map from cone data to a(x) on
+0.30 ≤ x ≤ 0.46 and the distance to the stored solution (stage 6) are **not done**.
 
 ## 7. Controls (each exits 1 with a FAIL line for its own reason)
 
