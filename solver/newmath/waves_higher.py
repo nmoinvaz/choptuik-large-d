@@ -1038,7 +1038,9 @@ def cmd_agree():
 def cmd_onsets():
     """where the leading rate changes sign on each grid of ring_waves.py and, from `agree` rows, for the second program: onsets AGREE.csv RINGS.csv ... --out=CSV
     RINGS are rate tables (waves_higher_rates.csv's columns, or ring_waves.py's); a row's grid is its dxi (and its damping where that is not 5), and its `dre_grid` adds the grid 0.75 as fine.  The zero is linear between the two
-    D that bracket it, and the spread is the distance to the zero of a parabola through a third D, as in `ends`"""
+    D that bracket it, and the spread is the distance to the zero of a parabola through a third D, as in `ends`.  An `agree` row that failed still counts when its real part,
+    which alone sets the zero, is the same to 1e-3 at both degrees and both steps; the `passes` column then says so"""
+    short = set()                                                           # keys of the second program that hold a row `agree` failed
     values = {}                                                             # (solution, l, program, grid) -> {D: re}
     for path in ARGS[2:]:
         for r in csv.DictReader(open(path)):
@@ -1052,13 +1054,15 @@ def cmd_onsets():
             if r["dre_grid"]:
                 values.setdefault((sol, l, "ring_waves", "dxi %.4f" % (0.75 * float(r["dxi"]))), {})[D] = float(r["re"]) + float(r["dre_grid"])
     for r in csv.DictReader(open(ARGS[1])):
-        if r["mutate"] or r["passes"] != "yes":
+        if r["mutate"] or r["passes"] != "yes" and max(abs(float(r[k]) - float(r["re"])) for k in ("re_finer", "re_half_step")) > 1e-3:
             continue
         key = (int(r["solution"]), int(r["l"]), "wave_second")
         D = round(float(r["D"]), 8)
         values.setdefault(key + ("degree %s, %s steps" % (r["N"], r["nt"]),), {})[D] = float(r["re"])
         values.setdefault(key + ("degree %s, %s steps" % (r["N_finer"], r["nt"]),), {})[D] = float(r["re_finer"])
         values.setdefault(key + ("degree %s, %s steps" % (r["N"], r["nt_half_step"]),), {})[D] = float(r["re_half_step"])
+        if r["passes"] != "yes":
+            short.update(key + ("degree %s, %s steps" % (r[n], r[t]),) for n, t in (("N", "nt"), ("N_finer", "nt"), ("N", "nt_half_step")))
     out = []
     for key in sorted(values):
         D = sorted(values[key])
@@ -1068,9 +1072,9 @@ def cmd_onsets():
             continue
         end, spread = zero_between(D, v, down[-1])
         i = down[-1]
-        out.append(list(key) + ["%.4f" % end, "%.4f" % spread, "%.8g" % D[i], "%.8g" % D[i + 1], "%+.5f" % v[i], "%+.5f" % v[i + 1], "%+.4f" % (end - RING_END[key[0]])])
+        out.append(list(key) + ["%.4f" % end, "%.4f" % spread, "%.8g" % D[i], "%.8g" % D[i + 1], "%+.5f" % v[i], "%+.5f" % v[i + 1], "%+.4f" % (end - RING_END[key[0]]), "" if key[2] != "wave_second" else "real part only" if key in short else "yes"])
         say("solution %d l %d %s, %s: growth ends at D %.4f +- %.4f (spread of the interpolation), between %.4g and %.4g" % (key + (end, spread, D[i], D[i + 1])))
-    write_table(KW["out"], ["solution", "l", "program", "grid", "D_end", "spread", "D_lo", "D_hi", "re_lo", "re_hi", "minus_ring_end"], out)
+    write_table(KW["out"], ["solution", "l", "program", "grid", "D_end", "spread", "D_lo", "D_hi", "re_lo", "re_hi", "minus_ring_end", "passes"], out)
     return 0 if out else 1
 
 
