@@ -83,10 +83,10 @@ The harmonics set how far this goes. The size of the highest ones on 128 points 
 from 2.4×10⁻¹⁰ at D 4.6 to 6.7×10⁻⁸ at D 3.8. The constraint of the 96-point solves is 4×10⁻⁶ at D 4 and 3×10⁻⁵ at
 D 3.8. A solve on 128 points peaks at 4.4 GB.
 
-**A check that shares no code.** `solver/rt/review/rt_indep.py` read the D 4 state on 128 points and integrated its own
-form of the equations. From the center to the first matching point, and from each matching point to the next, it meets
-the stored fields to 1.8×10⁻⁹. The constraints hold to 4.2×10⁻⁹ at every matching point. With μ off by 10⁻⁶ they miss by
-up to 3×10⁻⁶.
+**A check that shares no code.** `solver/rt/review/rt_indep.py` integrated its own form of the equations through both D
+4 states of 128 points, the one of the table and the one with other matching points. From the center to the first
+matching point, and from each to the next, it meets the stored fields to 1.8×10⁻⁹ and 1.6×10⁻⁹. The constraints hold to
+4.2×10⁻⁹ and 1.8×10⁻⁹ at every matching point. With μ off by 10⁻⁶ they miss by up to 3×10⁻⁶.
 
 The step from the light cone to the last matching point is worse, and it depends on the setting and not on the solution:
 
