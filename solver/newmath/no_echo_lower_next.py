@@ -7,6 +7,7 @@
     no_echo_lower_next.py planted  [--mutate=sign]    center 1 + y + y^2/r^2: does the zero move by the integral G of the next order?  It does not (about 1 minute)
     no_echo_lower_next.py modes j:K:k1,k2,... [--procs=N]   top modes of solution j (k = j - m), added to no_echo_lower_top.csv
     no_echo_lower_next.py pairs j ... [--procs=N] [--cut=1.25] [--mutate=drop]   all modes of solution j by sign changes, winding number and Newton, added to no_echo_lower_pairs.csv
+    no_echo_lower_next.py finite [--mutate=inf]    the simplest carry-over to finite D against the stored modes at D = 12 and 22
     no_echo_lower_next.py compare [--mutate=lower|branch]   the formulas on the stored and the new modes, written to no_echo_lower_next.csv
 
 Variables: growth = 2 + nu, y = r^2 u, center C = c^2 = 1 + y + g(y)/r^2 + ..., nu = r^2 x (1 - x).  Lower-solution formula: x = r_m/r_j.  Top formula: x = sqrt(1 - 2 (j - m)/r_j^2).
@@ -255,6 +256,20 @@ def pairs():
     print("PASS" if not bad else "FAIL: " + "; ".join(bad)); return int(bool(bad))
 
 
+# ---------------------------------------------------------------- finite D
+def finite():
+    """the simplest carry-over to finite D, growth = (1 - r^2/n)(k + 1) with n = D - 2 and k = 1 .. j, against the stored modes"""
+    worst = {}
+    for q in rows("no_echo_modes.csv"):
+        if q["D"] not in ("12", "22") or int(q["j"]) < 1: continue
+        D, j, r = int(q["D"]), int(q["j"]), float(q["r"]); got = sorted(v for v in map(float, q["real_rates"].split()) if v > 1.01)
+        f = [(1 - (0 if MUT == "inf" else r * r / (D - 2))) * (k + 1) for k in range(1, j + 1)]
+        if len(got) != j: print(f"D {D} index {j}: {len(got)} stored modes above 1, {j} expected"); return 1
+        worst[D, j] = max(abs(a - b) for a, b in zip(f, got)); print(f"D {D} index {j}: largest miss {worst[D, j]:.4f}")
+    high = max(worst.values()); ok = 0.05 < high < 0.2
+    print(("PASS" if ok else "FAIL") + f": the bar of 0.05 is missed, largest miss {high:.4f}"); return int(not ok)
+
+
 # ---------------------------------------------------------------- the comparison
 def spectra():
     """index -> computed modes above growth 2.5, the stored ones up to index 10 and those of pairs from 11"""
@@ -301,6 +316,25 @@ def compare():
             p = predict(j, m, kind) if kind == "lower" else 2 + r * r * (lambda x: x * (1 - x) * (1 if MUT != "branch" else (1 + x) / (1 - x)))(math.sqrt(1 - 2 * k / r**2))
             out.append((j, kind + "_high", m, k, f"{ex(nu, r):.6f}", f"{p:.6f}", f"{2 + nu:.6f}", "0.000000", f"{p - 2 - nu:+.6f}"))
     for j in sorted({j for j, _ in worst}): print(f"index {j:2d}: largest miss, lower formula {worst[j, 'lower']:.4f}, top formula {worst[j, 'top']:.4f}")
+    # which two lower solutions make each complex pair, and how close their formula values are
+    near_real, pairs_at = [], []
+    for j in sorted({o[0] for o in out if o[1] == "lower"}):
+        q = [o for o in out if o[0] == j and o[1] == "lower"]
+        for a, b in zip(q, q[1:]):
+            gap = float(b[5]) - float(a[5]); cx = float(a[7]) != 0 and a[6] == b[6]
+            if cx: pairs_at.append((j, a[2], b[2], float(a[6]), abs(float(a[7])), gap))
+            elif float(a[7]) == 0 and float(b[7]) == 0: near_real.append((gap, j, a[2], b[2]))
+    for j, m, n, g, im, gap in pairs_at: print(f"pair at index {j:2d}: lower {m} and {n}, growth {g:.4f} +- {im:.4f} i, formula values {gap:.4f} apart")
+    if pairs_at:
+        widest = max(p[5] for p in pairs_at); below = [r for r in near_real if r[0] < widest]
+        print(f"{len(pairs_at)} pairs, formula gaps {min(p[5] for p in pairs_at):.4f} to {widest:.4f}; {len(below)} neighbouring real modes have a smaller gap than {widest:.4f}, the smallest {min(near_real)[0]:.4f}")
+    # the top formula's residual over r^2 at x = 0.9: it would go to 0 if the formula were the leading order there
+    limit = []
+    for j in (29, 43, 73):
+        q = sorted((ex(float(t["nu"]), float(t["r"])), 1 - ex(float(t["nu"]), float(t["r"])) ** 2 - 2 * int(t["k"]) / float(t["r"]) ** 2) for t in top if int(t["index"]) == j)
+        for (a, u), (b, v) in zip(q, q[1:]):
+            if a <= 0.9 < b:
+                limit.append((j, (u + (v - u) * (0.9 - a) / (b - a)) / 2)); print(f"x = 0.90, index {j}: (1 - x^2)/2 - k/r^2 = {limit[-1][1]:+.6f}")
     # the lower formula at one place x = 0.85 of the spectrum: E = r^2 (x^2 - (r_m/r_j)^2)/2 against r^2
     pts = []
     for j in (10, 15, 29, 43):
@@ -325,4 +359,4 @@ def compare():
 
 
 if __name__ == "__main__":
-    sys.exit(dict(center=center, exponent=exponent, straight=straight, planted=planted, modes=modes, pairs=pairs, compare=compare)[CMD]())
+    sys.exit(dict(center=center, exponent=exponent, straight=straight, planted=planted, modes=modes, pairs=pairs, finite=finite, compare=compare)[CMD]())
