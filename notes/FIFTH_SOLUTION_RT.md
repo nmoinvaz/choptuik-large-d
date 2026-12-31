@@ -1,8 +1,8 @@
 # The fifth echoing solution below D 6.25, in Reiterer and Trubowitz's form (#1326)
 
 **Verdict.** Solution 5 has shooting-form values at eleven points from D 7.5 down to D 6, on 96 points down to D 6.125
-and on 128 at D 6, where the echo is 10.465991947. D 5.75 to 4 are not reached. D 6's second setting is a weak check
-(section 10). *Numerical evidence.*
+and on 128 at D 6, where the echo is 10.465991947. Each has a second setting that starts from the point's own state, so
+it does not catch what section 9 describes. D 5.75 to 4 are not reached. *Numerical evidence.*
 
 ## 1. From the log grid to the shooting form
 
@@ -198,6 +198,11 @@ minutes on 3 threads after the 51 of run 1, with a peak of 4.2 GB.
 
 The third row passes on its first step and does not determine Δ. A step goal of 3×10⁻⁵ is too loose at this noise.
 
+The second setting has the other nodes, series orders and constraint weight of section 6, and ends at 10⁻²². From the
+point's state it was SOLVED with an error by the rows of 8.9×10⁻⁷, which checks little. Solved again from that state it
+gives 10.465991944845, 2.2×10⁻⁹ below the point, with an error by the rows of 2.8×10⁻⁹. The equations without the
+constraint leave that Δ to 3.1×10⁻⁸.
+
 ## 11. Controls
 
 `rt_control.py state` refuses a state with a large constraint. The D 6.25 state counts (exit 0, constraint
@@ -227,7 +232,7 @@ python3 solver/rt/rt_low.py table OUT --series=hp/data/points_log_s5.csv --write
 
 writes `hp/data/points_rt_fifth.csv` and exits 0 with eleven points counted. OUT is the folder `I1326-low5-mm5/walk` of
 the raw-data repository `choptuik-large-d-raw2`. The points agree with the polynomial in 1/(D−2) through their neighbors
-to 1.3×10⁻⁶ or better inside the range.
+to 9.4×10⁻⁷ or better inside the range.
 
 ## 13. What is not reached
 
