@@ -59,6 +59,11 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         there dtheta/ds = -(1 - theta^2)(sqrt 3 + theta), the formula above with tau = -s.  His closed interior solution
         at k^2 = 1/3, the uniform collapse, solves the system.  k: k^2 = 1/4.  flow: 1 % error in (1.1b).  Each must exit 1.
 
+    reversal.py speed DIR... [--mutate=s_n|reverse]
+        dg/dtau itself through the rising reversal against (1 - g^2)(s + g), abs(g) < 0.999, at D 3.5, 4, 5 and 6: the largest
+        difference and the largest speed, one row a solution in reversal_speed.csv.  Exits 1 unless at each D the
+        difference falls from solution 2 on and is below 1 % of the largest speed in the highest one.  s_n: s = sqrt n.
+        reverse: time turned around.  A mutation writes nothing; each must exit 1.
     reversal.py inside DIR... [--mutate=s_n|s_n2|swap]
         off the cone: at each node xi of an RT state, g = omega4^- / D^- ln r, q = omega4^+ / D^+ ln r and 2m/r^(n-1).  The
         exact solution of "exact" requires at every point, with no free number, |g + q| = u (1 + g q), u = 2s/(s^2 + 1),
@@ -280,6 +285,38 @@ def best_states(dirs):
                 best[key] = st, src
         print(d, len(best), flush=True)
     return best, cone_law, Q
+
+
+def speed(dirs):
+    assert MUT in (None, "s_n", "reverse"), MUT
+    best, _, Q = best_states(dirs)
+    rows, ok = [], True
+    for D in (3.5, 4, 5, 6):
+        s, seen = s_of(D, -1 if MUT == "s_n" else 0), []
+        for (k, D_), (st, src) in sorted(best.items()):
+            if abs(D_ - D) > 1e-9:
+                continue
+            S, e = from_rt(Q, st), 1e-4
+            t = S.tau0 + S.off
+            v, d = S.v, (S.g(t - 2 * e) - 8 * S.g(t - e) + 8 * S.g(t + e) - S.g(t + 2 * e)) / (12 * e)
+            if MUT == "reverse":
+                v = -v
+            use = (np.abs(v) < 0.999) & (d > 0)
+            miss = float(np.abs(d - (1 - v * v) * (s + v))[use].max())
+            x = np.linspace(-1, 1, 200001)
+            top = float(((1 - x * x) * (s + x)).max())
+            rows.append(dict(D=f"{D:g}", solution=k, M=st["M"], half_period=f"{S.H:.6f}", miss=f"{miss:.4f}", largest_speed=f"{top:.4f}", source=src))
+            print(f"D {D:g} solution {k}: largest difference {miss:.4f}, largest speed {top:.4f}")
+            if k > 1:
+                seen.append(miss)
+        ok &= len(seen) > 1 and all(b < a for a, b in zip(seen, seen[1:])) and seen[-1] < 0.01 * top
+    if MUT is None:
+        with open(os.path.join(HERE, "reversal_speed.csv"), "w", newline="") as h:
+            out = csv.DictWriter(h, list(rows[0]), lineterminator="\n")
+            out.writeheader()
+            out.writerows(rows)
+    print("PASS" if ok else "FAIL", "the difference falls from solution to solution and ends below 1 % of the largest speed")
+    return 0 if ok else 1
 
 
 def states(dirs):
@@ -1173,6 +1210,8 @@ def line():
 if __name__ == "__main__":
     if ARGS[:1] == ["states"] and len(ARGS) > 1:
         sys.exit(states(ARGS[1:]))
+    if ARGS[:1] == ["speed"] and len(ARGS) > 1:
+        sys.exit(speed(ARGS[1:]))
     if ARGS[:1] == ["inside"] and len(ARGS) > 1:
         sys.exit(inside(ARGS[1:]))
     if ARGS[:1] == ["cone"] and len(ARGS) > 1:
