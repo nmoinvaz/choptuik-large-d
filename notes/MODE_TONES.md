@@ -12,7 +12,7 @@ float64 solves of nine tones by 0.0047 to 0.0147 (corrected) and 0.080 to 0.144 
 The step of the ladder and its bend come out without a fit. The rising step in Im L is already in the averaged equation,
 and the falling growth step needs the second-order term. With c0 taken from the exact curve alone (the elliptic-integral
 G of the period law, no stored state) the frequency steps match the solved ones to 3.3% at solutions 6 and 10 and to
-0.4% at solution 20, and the growth steps are 5 to 14% too large. (3) *Numerical evidence.* The list ends at k − 1 dots
+0.4% at solution 20, and the growth steps are 4 to 15% too large. (3) *Numerical evidence.* The list ends at k − 1 dots
 because the averaged spectrum has nothing above the top tone, whose |lam'| u_s is 0.17 to 0.20 for every solution;
 *conjecture* that this is a turning point of c0 leaving the disc of convergence. It is not derived. (4) Not done: the
 WKB quantization condition (no turning point inside the series disc, section 4), the first order of dot 1's growing
@@ -96,9 +96,9 @@ that c0 (`mode_tones_lead_6.csv`, `_10`, `_20`; score `mode_tones_lead_score.csv
 
 | solution | Im L step vs solved | growth step vs solved | growth miss per dot |
 |---|---|---|---|
-| 6 | within 2.6% (1.041 to 1.076 against 1.069 to 1.085) | +14% (0.642 against 0.569 at rung 1-2) | +0.24 to +0.46 |
-| 10 | within 3.3% | +10% | +0.14 to +0.48 |
-| 20 | 0.4% (1.0097 against 1.0131 at 10-11; 1.0545 against 1.0504 at 17-18) | +5% | +0.32 to +0.49 |
+| 6 | within 2.6% (1.041 to 1.076 against 1.069 to 1.085) | +13% (0.642 against 0.569 at rung 1-2) | +0.24 to +0.46 |
+| 10 | within 3.3% | +8 to +12% | +0.14 to +0.48 |
+| 20 | 0.4% (1.0097 against 1.0131 at 10-11; 1.0545 against 1.0504 at 17-18) | +4% | +0.32 to +0.49 |
 
 The fall of the growth step per rung is right (−0.0018 against −0.0015 per rung at solution 20), and so is the rise of
 the Im L step. The leading list lacks the top dot (one at solutions 6 and 10, two at 20), and J 170 at solution 6 and J

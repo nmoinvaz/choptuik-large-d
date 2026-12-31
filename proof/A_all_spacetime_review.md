@@ -1,6 +1,6 @@
 # Is the certified solution a spacetime, and is it the critical one? Review of A_all_spacetime.md (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The checks here were written without the code of
+Written by Claude under Nathan Moinvaziri's direction. The checks here were written without the code of
 `spacetime_check.py`. It was written before the certificates it rests on were reviewed; they are now (the table of
 [A_all.md](A_all.md)). Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/inner_conv/einstein_check.py`,
 `mode_pilot.py`, `center_compare.py`.

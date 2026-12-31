@@ -1,6 +1,6 @@
 # A second certificate for every real e in [0, 1/2000], with every harmonic
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (issue #361).
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-24 (issue #361).
 
 **Status:** closes on all of [0, 1/2000] (*certified*: computer-assisted, with the trusted code of section 11). Reviewed
 once, with a program of the reviewer's own: [A_all_box_second_review.md](A_all_box_second_review.md). The results are in

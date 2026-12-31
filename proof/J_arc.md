@@ -1,6 +1,6 @@
 # J-arc as a certified lemma, at one and three harmonics (#364, #366)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/jarc_cert.py`, `jarc_check.py`,
+Written by Claude under Nathan Moinvaziri's direction. Code `solver/proof/jarc_cert.py`, `jarc_check.py`,
 `jarc_runs.sh`, `jarc_controls.sh`; records `jarc_*.json`. python-flint 0.9.0, FLINT 3.6.0, arb at 256 bits (check:
 800). Status words as in [AGENTS.md](../AGENTS.md). Every bound is an arb upper bound rounded outward.
 ## Verdict

@@ -1,6 +1,6 @@
 # A_cut_second: a second program for the solutions with M harmonics at D = ∞ (#360)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 
 `solver/inner_conv/nk_cut_second.py` proves that the M-harmonic system at D = ∞ has a solution whose series at the
 center converges, one M at a time. It closes at every odd M from 1 to 25, M = 9 among them (§9), and its enclosures

@@ -1,6 +1,6 @@
 # Lemma LC(3): uniqueness for every n ≥ e¹⁵ (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not checked by a mathematician. Status words as in
+Written by Claude under Nathan Moinvaziri's direction; not checked by a mathematician. Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/proof/lc3_uniq_check.py` (imports `b8m3_lc.py`, `b8m_lc.py`, `b8m_bounds.py`,
 `b8_alg.py` unedited; python-flint 0.9.0, FLINT 3.6.0, 256 bits; no 80-bit longdouble), table `data/lc3_uniq.csv`.
 Closes the "argued" of [B3_scope.md](B3_scope.md) 15.5 and 16.1 and of [LC3_review.md](LC3_review.md) G1 and 4a.

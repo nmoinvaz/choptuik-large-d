@@ -1,6 +1,6 @@
 # Where do the light rings of low dimensions go? (#1335)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). A
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). A
 ring is a light ray that repeats every half echo, T = Δ/2: a fixed point of the return map of
 [LIGHT_RAYS.md](LIGHT_RAYS.md), whose n = D − 2, τ, x = r/(−t) and y = xπ are used here. Turns are the angle the ray
 advances in T, over 2π. The trace is that of the return map. A ring with a real trace between −2 and 2 is stable.

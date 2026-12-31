@@ -1,6 +1,6 @@
 # Review of the second certificate for every real e in [1/2000, 9/2500] (#361, #89, P2)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24. Under review: section 14 of
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-24. Under review: section 14 of
 [A_all_box_second.md](A_all_box_second.md), `solver/inner_conv/nk_box_second.py` (sha256 7c2be774, the program that made
 all 32 records) at 76b82bd53, and the records of I361-box-lower-macm3 (raw-data commit 39377f3ad). My programs, in
 `solver/inner_conv`: `nk_box_low_check.py` (shares only the centre files), `nk_box_low_lean.py` (the program's intervals

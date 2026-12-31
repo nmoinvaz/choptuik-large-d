@@ -13,7 +13,8 @@ nearly marginal modes, A (even class) and B (odd class). At D = 10000 they are �
 1 control passes at D = 150, 100 and 70 (at size (46, 17)) and fails at 50 and 45.05, so rates stop at D = 70. A and B
 stay real and move apart (D = 70: −0.0827, −0.0526); no pair forms down to D = 70 (section 4). **Solution 2** (section
 5): l = 2 has Re λ = +0.207 at D = 10000 and +0.206 at D = 2002, with Im 1.19; l = 3 and 4 give −0.793 and −1.793, so
-only l = 2 grows there. Not done: D = ∞, l ≥ 5. D < 70 is in [A_all_modes_scalar_grid.md](A_all_modes_scalar_grid.md).
+only l = 2 grows there. Beside that pair a real l = 2 mode grows at large D (section 5a, F1342). Not done: D = ∞, l ≥ 5.
+D < 70 is in [A_all_modes_scalar_grid.md](A_all_modes_scalar_grid.md).
 
 ## 1. What is solved
 Regge-Wheeler gauge, fields H1, H2, K and χ (δφ√κ), H0 = H2 + (q − 1)K, q = D − 3. The equations E_rθ, E_tθ, E_tr and

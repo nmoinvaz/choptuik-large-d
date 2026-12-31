@@ -1,6 +1,6 @@
 # Mathematics from our own equations and data: a running notebook (#1326, #361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 Scripts: `solver/newmath/`. No sentence here claims that a result is new; the closest known results are named for a
 later check.
 
@@ -323,8 +323,9 @@ The working record, failures included, times from `date -u` on 2026-12-25. Nothi
   discrete list at each D that tends to the D = ∞ list like 1/D.
   - **Outcome 04:55: holds.** r_1 = 1.0734356 (D 4), 1.1890134 (D 5), 1.3158980 (D 7), 1.4445802 (D 12), 1.5255524 (D
     22), 1.5717164 (D 42), by two routes to 1e-9 at D 4, 5, 12. At D 4, r_1²/2 = 0.57613 is Brady et al.'s 0.577.
-- **04:56, their growing modes.** Guess: r_j has j + 1 at D = ∞. **Outcome 05:00: wrong by one, it is j.** Rate of r_1's
-  mode: 1.064 (D 4; the paper gives 1.065 and 1.055), 1.25161 (D 5), 1.46467 (D 7), 1.68644 (D 12), 2 (D = ∞).
+- **04:56, their growing modes.** (j counts from 0 here; F1120, F1133 and F1134 count from 1.) Guess: r_j has j + 1 at D
+  = ∞. **Outcome 05:00: wrong by one, it is j.** Rate of r_1's mode: 1.064 (D 4; the paper gives 1.065 and 1.055),
+  1.25161 (D 5), 1.46467 (D 7), 1.68644 (D 12), 2 (D = ∞).
   - *05:22, more cases* (it replaces an entry of 05:17 that said too much). In 27 cases r_j has exactly j growing modes,
     all real. (At indexes 7 and 10 at D = ∞ two of them form a complex pair: [NO_ECHO_LOWER.md](NO_ECHO_LOWER.md).)
     Winding number, 17 cases: D = ∞ (j 0 to 5), D 12 (0 to 3), D 7 (0 to 2), D 22 (1, 2), D 5 (0, 1), in the box −0.487

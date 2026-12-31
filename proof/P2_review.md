@@ -3,7 +3,7 @@
 Queue item P2 of [notes/PROOF_QUEUE.md](../notes/PROOF_QUEUE.md). The reviewer is a fresh agent that had not seen how
 P1 reached its results: it worked from the statements and proofs in [B_chain.md](B_chain.md) (§§1–3, 6–8, 13–15),
 [C_selection.md](C_selection.md) §13.1, [B8_constants.md](B8_constants.md), [B5_inner.md](B5_inner.md) and the
-certificate code. It did not read P1's transcripts or worktree. Written by Claude (Anthropic) under Nathan Moinvaziri's
+certificate code. It did not read P1's transcripts or worktree. Written by Claude under Nathan Moinvaziri's
 direction; not checked by a mathematician. Status words as in [AGENTS.md](../AGENTS.md). Review code and logs are in
 `solver/proof/review_p2/`.
 

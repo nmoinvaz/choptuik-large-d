@@ -3,7 +3,7 @@
 This note continues [B_tail.md](B_tail.md) (gap (b) of Conjecture 1, [PROOF.md](../PROOF.md) §4 A.3 and stage 4 of §7).
 It computes the seven-harmonic zero, updates the truncation-sequence analysis with it, states the tail lemma for the
 jump-conditioned truncation precisely, proves the parts of it that can be proved by hand, estimates every constant from
-the data, and names the one inequality that needs a new idea. Written by Claude (Anthropic) under Nathan Moinvaziri's
+the data, and names the one inequality that needs a new idea. Written by Claude under Nathan Moinvaziri's
 direction; not reviewed by a mathematician. Status words as in AGENTS.md: *proved* (by hand), *numerical evidence*,
 *conjecture*, *conditional* (hypothesis named).
 

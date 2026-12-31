@@ -1,6 +1,6 @@
 # The two old papers, item by item: what was new, and is there a paper left in it
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The texts are `paper/math/main.tex` and
+Written by Claude under Nathan Moinvaziri's direction. The texts are `paper/math/main.tex` and
 `paper/physics/main.tex` at commit f70a10564 (`git show f70a10564:paper/math/main.tex`). Each item is set against the
 new papers in `paper/math` and `paper/physics` at 049a1ef69. [PAPERS_AUDIT.md](PAPERS_AUDIT.md) sections 2 and 3 say
 which numbers of the old texts were wrong, and this note does not repeat them.

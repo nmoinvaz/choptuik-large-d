@@ -1,6 +1,6 @@
 # A_all_modes_energy: the energy estimate behind hypothesis (HF) (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed in
+Written by Claude under Nathan Moinvaziri's direction. Reviewed in
 [A_all_modes_energy_review.md](A_all_modes_energy_review.md), whose repairs are made here. Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_energy_check.py`, table `data/mode_energy.csv`. Notation of
 [A_all_modes_smooth.md](A_all_modes_smooth.md) (smooth) and [A_all_modes_box.md](A_all_modes_box.md): n = D − 2, e =

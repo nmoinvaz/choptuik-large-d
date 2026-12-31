@@ -1,6 +1,6 @@
 # Do the solutions with M harmonics converge to the solution with all of them? (#361, problem P6)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 Reviewed in [A_all_truncation_review.md](A_all_truncation_review.md): Theorem T stands. Section 9.2 is reviewed in
 [A_all_truncation_review2.md](A_all_truncation_review2.md) (M = 1 to 13 run again), section 9.3 in
 [A_all_truncation_chain_review.md](A_all_truncation_chain_review.md), and the note of Theorem T′, which carries the

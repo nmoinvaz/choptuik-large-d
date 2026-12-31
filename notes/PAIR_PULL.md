@@ -1,6 +1,6 @@
 # How the two lowest swinging growth rates pull each other together
 
-*Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Issue #1326. Status: numerical evidence. The rule
+*Written by Claude under Nathan Moinvaziri's direction. Issue #1326. Status: numerical evidence. The rule
 was found by looking at solutions 5 and 6 and then tested on solutions 7, 8 and 9. Its cause is not proved.*
 
 ## Verdict

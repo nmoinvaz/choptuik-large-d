@@ -1,6 +1,6 @@
 # Review of A_simple_zero.md: the multipliers' Jacobian at the zeros (#360, P3 and P6)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, an independent reading of
+Written by Claude under Nathan Moinvaziri's direction, an independent reading of
 [A_simple_zero.md](A_simple_zero.md) at 25ae09fdd. Status words as in [AGENTS.md](../AGENTS.md). Code:
 `solver/inner_conv/simple_zero_review_check.py`. I wrote my own proof first (the same steps), then read the note.
 

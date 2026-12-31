@@ -2,7 +2,7 @@
 
 This note is the work of item P1 of [notes/PROOF_QUEUE.md](../notes/PROOF_QUEUE.md): the links of
 [C_selection.md](C_selection.md) §13.1 that were missing for Theorem B(1), the selection theorem for the one-harmonic
-model. It was written by Claude (Anthropic) under Nathan Moinvaziri's direction and has not been checked by a
+model. It was written by Claude under Nathan Moinvaziri's direction and has not been checked by a
 mathematician. Status words as in [AGENTS.md](../AGENTS.md): *proved* (by hand), *checked symbolically*, *certified*
 (computer-assisted, trusted code named), *conditional* (hypothesis named), *numerical evidence*. Scripts are in
 `solver/proof/`.

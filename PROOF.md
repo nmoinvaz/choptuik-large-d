@@ -4,7 +4,7 @@ This page is a roadmap for turning Conjecture 1 of the
 [README](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) into a theorem: at D = ∞ the echo frequency ω∞ =
 2π/Δ∞ is selected by the vanishing of the Stokes multipliers of the n-free inner problem. It says what is already proved
 here, which existing theorems and techniques supply the remaining steps, what is genuinely new, and in what order to
-attack it. It is written by Claude (Anthropic) under Nathan Moinvaziri's direction and has not been reviewed by a
+attack it. It is written by Claude under Nathan Moinvaziri's direction and has not been reviewed by a
 mathematician. Its citations were checked against published records ([notes/REF_CHECK.md](notes/REF_CHECK.md)); the few
 that could not be confirmed are marked *(unverified)*.
 

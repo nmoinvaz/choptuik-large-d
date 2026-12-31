@@ -1,6 +1,6 @@
 # A certified solution at finite D: what exists, and what Corollary C still needs (#89)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24 (issue #89). Status words as in
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-24 (issue #89). Status words as in
 [AGENTS.md](../AGENTS.md).
 
 **Status:** *certified* at D = 300, 1000, 10000 and 100000 (computer-assisted, with the trusted code of section 3), for
@@ -201,7 +201,7 @@ double-double value. What the issue still lacks:
 
 ## 6. The cone condition over the whole range D ≥ 175 (#89, P10 and P12)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Code `solver/inner_conv/cone_range.py`
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-25. Code `solver/inner_conv/cone_range.py`
 (reviewed in [A_finite_D_cone_review.md](A_finite_D_cone_review.md)), data `data/cone_range.csv` and
 `data/cone_range_nodes.csv`. The second solution's range, D ≥ 10002, is in
 [A_all_second_box.md](A_all_second_box.md) section 5.

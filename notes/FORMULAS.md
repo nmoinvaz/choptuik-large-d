@@ -295,13 +295,13 @@ The form of P9, refitted with rows below D = 4.
 
 - Letters: C ≈ 15.3 at D 7 to 9, not constant (it rises toward 16).
 - Range: solutions 2 and up at fixed D from 4 to 20. Solution 1 leaves the line below about D 6.
-- Accuracy: the steps are equal to 1.4 %: 3.629 at D 4, 1.848 at D 6, 0.685 at D 10. The 1.4 % is how closely the line
-  through solutions 2 and 3 meets Δ of solutions 4 and up ([PERIOD_ALL.md](PERIOD_ALL.md) section 8); solution 1 is off
-  by −15.3 % at D 4. The three values quoted are steps in Δ, not C.
+- Accuracy: the line through solutions 2 and 3 meets Δ of solutions 4 and up to 1.4 % ([PERIOD_ALL.md](PERIOD_ALL.md)
+  section 8). Its steps are 3.629 at D 4, 1.848 at D 6 and 0.685 at D 10. At D 4 the next step is 3.6865, 1.6 % above
+  the first (F1344). Solution 1 is off by −15.3 % at D 4. The values quoted are steps in Δ, not C.
 - Fitted numbers: 1 (C); the power 3/2 has a formal argument.
 - Status: numerical evidence; the power is formal.
 - Script: [plot_spacing.py](../hp/plot_spacing.py) draws the steps.
-- Note, finding: [EVEN_SPACING.md](EVEN_SPACING.md); F1211, F1243.
+- Note, finding: [EVEN_SPACING.md](EVEN_SPACING.md); F1211, F1243, F1344.
 - Prior work: as tabulated in that note (Franzin and Smolić, arXiv:2101.05816; Lechner and coauthors, gr-qc/0112008;
   Bizoń and coauthors, arXiv:0905.3834; Trinh and Chapman, arXiv:1403.7182).
 
@@ -513,7 +513,7 @@ with the plus sign for r_m above r/2.
 - Fitted numbers: 0.
 - Status: numerical evidence. The argument behind it takes the center as a straight line, which fails past r²u = −1.
 - Script: [no_echo_lower.py](../solver/newmath/no_echo_lower.py) `check`.
-- Note, finding: [NO_ECHO_LOWER.md](NO_ECHO_LOWER.md); F1347, F1348.
+- Note, finding: [NO_ECHO_LOWER.md](NO_ECHO_LOWER.md); F1347, F1348, F1353.
 - Prior work: Clark and Pimentel, as cited there.
 
 ## G. Growing modes
@@ -531,7 +531,7 @@ with the plus sign for r_m above r/2.
 - Status: numerical evidence.
 - Script: [modes_all_csv.py](../solver/inner_conv/modes_all_csv.py);
   [modes_by_solution.csv](../solver/inner_conv/data/modes_by_solution.csv).
-- Note, finding: [MODES_6_7.md](MODES_6_7.md), [MODES_FINITE_D.md](MODES_FINITE_D.md); F1140, F1217, F1244, F1331, F1346
+- Note, finding: [MODES_6_7.md](MODES_6_7.md), [MODES_FINITE_D.md](MODES_FINITE_D.md); F1167, F1217, F1244, F1331, F1346
   (solution 1 at D = 3.8).
 - Prior work: as cited there.
 
@@ -840,7 +840,7 @@ l = 2, 3, 4, 6, 8 (F1310, F1328), vector waves below D ≈ 3.52 ([SCALAR_WAVES.m
 - Script: [mode_tensor.py](../solver/inner_conv/mode_tensor.py);
   [mode_tensor.csv](../solver/inner_conv/data/mode_tensor.csv).
 - Note, finding: [A_all_modes_tensor.md](../proof/A_all_modes_tensor.md),
-  [A_all_modes_shift.md](../proof/A_all_modes_shift.md); F1096.
+  [A_all_modes_shift.md](../proof/A_all_modes_shift.md); F1108.
 - Prior work: Kodama and Ishibashi, hep-th/0305147; Porto Veronese and Gundlach, arXiv:2209.08404.
 
 ### S2. Scalar type of solutions 1 and 2 near D = ∞

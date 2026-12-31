@@ -1,6 +1,6 @@
 # A_all_modes_ball_review: an independent check of the ball-arithmetic count of solution 2's growing modes (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. It reviews section 9 of
+Written by Claude under Nathan Moinvaziri's direction. It reviews section 9 of
 [A_all_modes_cut.md](A_all_modes_cut.md) and `solver/inner_conv/mode_cut_ball.py`, which I did not write. Code:
 `solver/inner_conv/review_mode_ball.py`, `review_mode_ball_faults.py`; data `…/data/review_mode_ball_*.csv`. I read
 section 9's lemma statements (not the code) before my paper derivations. The full run is checked against its logs in

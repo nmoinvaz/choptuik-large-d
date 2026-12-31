@@ -1,6 +1,6 @@
 # Smooth solutions without an echo at every whole D from 4 on
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md);
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md);
 notation of [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md) ("the first note") and [NEW_MATH.md](NEW_MATH.md): n = D − 2, Q =
 r²/n, N = n/(2(1 − Q)). Scripts: `no_echo_whole_D.py`, `no_echo_tip.py` in `solver/newmath/`. Written on 2026-12-25;
 an independent reader found no gap ([review](NO_ECHO_LARGE_D_review.md), last section).

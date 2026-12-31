@@ -4,7 +4,7 @@ This note analyses gap (b) of Conjecture 1 (README, "What is known about the sel
 and §5): uniformity in the harmonic index. It states the problem without a harmonic expansion, tests the two worries
 against the amplitude expansion (where every harmonic is exact) and the hierarchical solver, proposes the function space
 in which a tail lemma should be proved, estimates its constants from the data, and gives a verdict. Written by Claude
-(Anthropic) under Nathan Moinvaziri's direction; not reviewed by a mathematician.
+under Nathan Moinvaziri's direction; not reviewed by a mathematician.
 
 Scripts: `solver/proof/tail_harmonics.py` (tuned harmonics and their decay), `solver/proof/reconcile.py` (truncated
 against untruncated selection), `solver/proof/amp_trunc.py` (the amplitude expansion projected onto |μ| ≤ M, order by

@@ -1,6 +1,6 @@
 # Do the echoing law and the echo-free law come from one equation? (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Script:
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Script:
 `solver/newmath/one_law.py` (`center`, `conditions`, `collapse`, `echo`, `solve`, `check`). n = D − 2, x = number/n.
 
 **Verdict.** Half. Both disturbances obey one first-order equation, the eikonal of

@@ -1,6 +1,6 @@
 # H2 at three harmonics along the spiral paths, in ball arithmetic (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/j1_h2_path_M3.py` (python-flint
+Written by Claude under Nathan Moinvaziri's direction. Code `solver/proof/j1_h2_path_M3.py` (python-flint
 0.9.0, FLINT 3.6.0, 192 bits), table `solver/proof/data/j1_h2_path_M3.csv`, raw `I364-h2path-sprite/`. Status words as
 in AGENTS.md.
 

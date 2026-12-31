@@ -1,6 +1,6 @@
 # A_all_modes_tail: the part of the mode determinant beyond the kept powers and harmonics (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code: `solver/inner_conv/mode_tail.py`; bounds in
+Written by Claude under Nathan Moinvaziri's direction. Code: `solver/inner_conv/mode_tail.py`; bounds in
 `solver/inner_conv/data/mode_tail.csv`. It answers [A_all_modes_second.md](A_all_modes_second.md) §7 item 1.
 
 **Verdict.** *Conditional*, and not enough at the blocks the count was made with. The part of the monodromy beyond power

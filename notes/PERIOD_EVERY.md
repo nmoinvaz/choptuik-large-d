@@ -1,10 +1,13 @@
 # One formula for the period of every echoing solution, 1 to 50, from low D up (#1326)
 
-**Verdict.** *Numerical evidence.* One closed formula gives the period of every solved row of solutions 1 to 50 at D
-from 4 up (3377 rows) to 0.0090% (worst miss) with 45 fitted coefficients and six shape constants (E010). It fits 0.1%
-with 24 coefficients and 0.03% with 30. It needs a table of Δ(k, ∞), or six more numbers instead of the table (0.0096%).
-With 45 coefficients it holds to D 3.5 (0.036%), D 3.1 (0.053%) and D 3.03 (0.21%). Five points solved after the fit, at
-the lowest D of solutions 6, 8 and 11, are off by 0.011% to 0.064%, and solution 2 at D 4 by 0.18%.
+**Verdict.** *Numerical evidence.* One closed formula gives the period of every row of solutions 1 to 50 at D from 4 up
+that was solved when it was fitted (3377 rows) to 0.0090% (worst miss) with 45 fitted coefficients and six shape
+constants (E010). It does not predict the rows solved later at lower D: 21 of now 3417 rows miss the 0.01%, ten of them
+solution 4 at D 4 to 4.9, by up to 0.37%. So `check` exits 1 on today's table. The period derived from D = ∞ without
+fitted numbers is in [DERIVED_PERIOD.md](DERIVED_PERIOD.md). It fits 0.1% with 24 coefficients and 0.03% with 30. It
+needs a table of Δ(k, ∞), or six more numbers instead of the table (0.0096%). With 45 coefficients it holds to D 3.5
+(0.036%), D 3.1 (0.053%) and D 3.03 (0.21%). Five points solved after the fit, at the lowest D of solutions 6, 8 and 11,
+are off by 0.011% to 0.064%, and solution 2 at D 4 by 0.18%.
 
 The fit does not predict where data are scarce. Of the 12 left-out tests with bars set before the runs, E010 passes 6
 (solutions 6 to 11, at most 0.026%) and fails 6: solutions 2, 3, 4 and 5 (0.14 to 16%) and the blocks D 4 to 5 (19%) and
@@ -27,7 +30,7 @@ were scored in the kept scan, about 4×10⁵ more in exploratory scans that were
 
 Code `solver/newmath/period_every.py` (`period_every.py K D [FORM]` prints a period), forms `period_every_forms.csv`,
 coefficients `period_every_coef.csv`, tables `solver/newmath/period_every_*.csv`, picture `plot_period_every.py`.
-`check` exits 0, and each of `--mutate=flat|move|labels|coef|plant|formula` exits 1.
+`check` exited 0 on the table of the fit, and each of `--mutate=flat|move|labels|coef|plant|formula` exited 1.
 
 ## 0. Rules, written before any run (2026-12-28 22:30 UTC)
 

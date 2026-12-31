@@ -1,6 +1,6 @@
 # A_all_modes_cut: the cut of the mode monodromy, bounded after the head's resolvent (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code: `solver/inner_conv/mode_cut.py`; table
+Written by Claude under Nathan Moinvaziri's direction. Code: `solver/inner_conv/mode_cut.py`; table
 `solver/inner_conv/data/mode_cut.csv`. It answers findings F1, F2, F3, F4 and F8 of
 [A_all_modes_tail_review.md](A_all_modes_tail_review.md).
 

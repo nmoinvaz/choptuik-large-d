@@ -6,7 +6,7 @@ equations at D = ∞, resums them, and compares the result with the solved point
 the stored solves to 1.5×10⁻¹³ or better from D 10 up and to 3×10⁻¹⁰ at D 5, with no solve at a finite D and no fit. For
 the pair of rates of solutions 2 to 7 that meets, the dimension of the meeting is found from the equations alone. Solves
 of solutions 2 and 3 next to the derived meeting agree with it (section 4). It is numerical evidence: no error is
-bounded rigorously, and the convergence of the series is not proved. It was written by Claude (Anthropic) under Nathan
+bounded rigorously, and the convergence of the series is not proved. It was written by Claude under Nathan
 Moinvaziri's direction and has not been checked by a mathematician.
 
 ![Squared swing of the lowest pair of solutions 2 to 7 against k/(D − 2): derived curves, stored rows, and the zeros of the

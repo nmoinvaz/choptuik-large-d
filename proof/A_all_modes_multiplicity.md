@@ -1,6 +1,6 @@
 # A_all_modes_multiplicity: at finite D a counted mode's order is its multiplicity (#361, S1)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed once: no error that changes a statement, and
+Written by Claude under Nathan Moinvaziri's direction. Reviewed once: no error that changes a statement, and
 this text includes the four repairs ([A_all_modes_multiplicity_review.md](A_all_modes_multiplicity_review.md)). Status
 words as in [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/mode_multiplicity.py`. Notation of
 [A_all_modes_box.md](A_all_modes_box.md) 1 and [A_all_modes_smooth.md](A_all_modes_smooth.md) 1, 2: e = 1/n, n = D − 2,

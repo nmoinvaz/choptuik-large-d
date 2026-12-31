@@ -1,6 +1,6 @@
 # MODE_ZEROS: do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/inner_conv/mode_zeros.py`; tables `data/mode_zeros.csv`, `data/mode_zeros_ladder.csv`. Sections 3, 5 and 6 are
 reviewed ([A_all_modes_shift_review2.md](../proof/A_all_modes_shift_review2.md)) and corrected by it.
 

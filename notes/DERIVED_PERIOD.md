@@ -4,7 +4,7 @@ The echo period Δ(D) of an echoing solution is a power series in e = 1/(D − 2
 after the other from the field equations at D = ∞, for solutions 1 to 7, and sums the series to any D. No solve at a
 finite D and no fit enters. For solution 1 the result meets the solved period to 4×10⁻⁹ at D = 4 and to 3×10⁻²² at
 D = 10. It is numerical evidence: no error is bounded rigorously, and the convergence of the series is not proved. It
-was written by Claude (Anthropic) under Nathan Moinvaziri's direction and has not been checked by a mathematician.
+was written by Claude under Nathan Moinvaziri's direction and has not been checked by a mathematician.
 
 ![Top: echo length by dimension for solutions 1 to 7, derived lines through solved dots. Bottom: the difference between
 the two.](../solver/inner_conv/data/large_d_period.svg)

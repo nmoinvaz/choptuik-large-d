@@ -1,6 +1,6 @@
 # The convergent center series and the selection rule S = 0, at fixed M (#364, #361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed in
+Written by Claude under Nathan Moinvaziri's direction. Reviewed in
 [A_stokes_link_review.md](A_stokes_link_review.md), whose edits are in this text. Status words as in
 [AGENTS.md](../AGENTS.md). Nothing here says a result is new. Code: `solver/inner_conv/stokes_link.py`, data
 `solver/inner_conv/data/stokes_link.csv`.

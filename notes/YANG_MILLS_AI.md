@@ -1,6 +1,6 @@
 # Yang–Mills results made with AI, 2024–2026, and what they mean for this project
 
-Survey of 2026-11-05, branch `wip/yang-mills-ai`. Written by Claude (Anthropic) under Nathan Moinvaziri's direction and
+Survey of 2026-11-05, branch `wip/yang-mills-ai`. Written by Claude under Nathan Moinvaziri's direction and
 not reviewed. No solver was run and no other file was changed. Status words follow AGENTS.md.
 
 **How the sources were read.** Full texts were downloaded from arXiv and read as text extracted with pypdf. Abstracts

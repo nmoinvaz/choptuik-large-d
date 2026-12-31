@@ -1,6 +1,6 @@
 # Lemma J1 at three harmonics as one closed statement (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/j1_close_M3.py`, records
+Written by Claude under Nathan Moinvaziri's direction. Code `solver/proof/j1_close_M3.py`, records
 `solver/proof/j1_close_M3_*.json`, raw `I364-j1close3-sprite/`. python-flint 0.9.0, FLINT 3.6.0, arb at 192 bits.
 Status words as in [AGENTS.md](../AGENTS.md). Numbers from `close` are arb upper bounds, no ±.
 ## Verdict

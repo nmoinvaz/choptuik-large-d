@@ -1,6 +1,6 @@
 # A_all_modes_tensor: do tensor-type perturbations of the echoing solution decay? (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/inner_conv/mode_tensor.py`, table `solver/inner_conv/data/mode_tensor.csv`. The equation of section 1 and the D
 = ∞ rule are reviewed in [A_all_modes_shift_review.md](A_all_modes_shift_review.md) (section 6); the table and the
 finite-D runs are not.

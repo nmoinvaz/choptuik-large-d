@@ -1,6 +1,6 @@
 # The named hypotheses of Theorem B(3): H9, H10, H7, H4, H8 (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not checked by a mathematician. Status words as in
+Written by Claude under Nathan Moinvaziri's direction; not checked by a mathematician. Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/proof/b3_hyps_check.py` (`sym`, `sigma`, `s1`, `ell`, `delta`; python-flint
 0.9.0, FLINT 3.6.0, mpmath, numpy; no 80-bit longdouble). Rows of [B3_chain.md](B3_chain.md) §1.
 

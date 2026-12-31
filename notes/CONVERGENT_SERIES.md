@@ -1,6 +1,6 @@
 # The echoing solution as a convergent series at the center (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in
+Written by Claude under Nathan Moinvaziri's direction. Status words as in
 [AGENTS.md](../AGENTS.md). Everything in sections 2 and 3 is *numerical evidence*, section 4 is an argument and not a
 proof. Section 4 has been read against a second, blind implementation, which finds it sound with repairs
 ([series_second.md](../proof/series_second.md), section 6, itself not reviewed); the repairs are made below. The

@@ -1,6 +1,6 @@
 # A_all_modes_shift: at D = ∞ a mode of the solution is a mode of a test field, two units up (#361, #1330)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/inner_conv/mode_shift_check.py`. The proposition is reviewed
 ([A_all_modes_shift_review.md](A_all_modes_shift_review.md)). The theorem's proof was written after that review, to
 close its findings F1 and F2. A second review ([A_all_modes_shift_review2.md](A_all_modes_shift_review2.md)) found that
@@ -136,10 +136,10 @@ is for l = 2, the slowest to decay.
   Those right of −0.1 are 0, 1 and 2, none right of 2. So at D = ∞ no wave of angular number l has a rate right of −l.
 - **Solutions 1 to 5** (*numerical evidence*): every tensor-type wave with l ≥ 2 decays at D = ∞. Waves of vector type
   and of scalar type were not studied.
-- **Solutions 6 to 10** (*numerical evidence*, [MODES_6_7.md](../notes/MODES_6_7.md); solutions 8 to 10 rest on one
-  program): a tensor-type wave with l = 2 grows. Solution n has 2n − 1 growing spherical modes for n = 1 to 10 (F1140).
-  The forecast for solution 6, written before its modes were computed, was a fastest rate near 4.33 and a wave growing
-  at a rate near 0.33. The values are 4.3319 and 0.3319.
+- **Solutions 6 to 10** (*numerical evidence*, [MODES_6_7.md](../notes/MODES_6_7.md); a second program meets the test
+  field's rates of each, sharing the states and the shift theorem): a tensor-type wave with l = 2 grows. Solution n has
+  2n − 1 growing spherical modes for n = 1 to 10 (F1167). The forecast for solution 6, written before its modes were
+  computed, was a fastest rate near 4.33 and a wave growing at a rate near 0.33. The values are 4.3319 and 0.3319.
 
 ## 4. What is not shown
 

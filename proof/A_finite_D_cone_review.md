@@ -1,6 +1,6 @@
 # Review of the cone condition for every D ≥ 200 (A_finite_D.md section 6, #89, P10 and P12)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25; I wrote none of the work reviewed. Status
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-25; I wrote none of the work reviewed. Status
 words as in [AGENTS.md](../AGENTS.md). Code in `solver/inner_conv`: `review_cone_range.py`, `review_cone_join.py`,
 `review_cone_faults.py`.
 

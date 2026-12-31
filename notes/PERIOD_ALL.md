@@ -122,9 +122,9 @@ At a fixed low D the periods go up in even steps from solution 2 on, a rule the 
 
 | D | step | solution 1 off the line | solutions 4 and up, farthest |
 |---|---|---|---|
-| 4 | 3.629 | −15.3% | one solution, 0.00% |
+| 4 | 3.629 | −15.3% | 0.4% |
 | 5 | 2.623 | −2.2% | 0.04% |
-| 6 | 1.848 | +0.3% | 0.3% |
+| 6 | 1.848 | +0.3% | 0.7% |
 | 7 | 1.351 | −0.1% | 0.4% |
 | 8 | 1.039 | −0.5% | 0.1% |
 | 10 | 0.685 | −0.8% | 0.7% |

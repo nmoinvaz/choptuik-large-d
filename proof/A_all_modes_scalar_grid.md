@@ -15,7 +15,9 @@ reproduced.** The l = 1 test passes (6×10⁻⁴), but for l = 2 no eigenvalue i
 eigenvalues with Re up to +0.6 (+0.45 at (30, 44), +0.19 at (24, 52)) that move by 0.06 to 0.7 between grids. They are
 read as spectral pollution, so this neither confirms nor contradicts κΔ = −0.07, ωΔ/2π = 0.3 (section 4). **l = 3:**
 section
-3. **Not done:** D between 10 and 55, D = 70 and 100 on the grid, D = 4, l ≥ 4.
+3. **Not done:** D between 10 and 55 by this program, D = 70 and 100 on the grid, D = 4, l ≥ 4. Since then
+[L2_LINE.md](../notes/L2_LINE.md) has followed an l = 2 pair of this solution through D 10 to 54 with other programs: it
+decays above D = 3.973 (F1361), and so does a second pair that is the slowest one at D 19 to 60 (F1362).
 
 ![Rates of the slowest disturbances of solution 1 by dimension and number of lobes](../solver/inner_conv/data/disturbances.svg)
 
@@ -104,7 +106,8 @@ by a branch (1 − x)^μ, μ = n/2 − λ ≈ 1 at D = 4, which polynomials appr
 the physical region.
 
 ## 5. Not done, not proved
-(a) D = 10 to 54 on the grid (conditioning) and by series (the l = 1 control fails at 50, A_all_modes_scalar.md §4). (b)
+(a) D = 10 to 54 on the grid (conditioning) and by series (the l = 1 control fails at 50, A_all_modes_scalar.md §4); the
+slowest l = 2 pairs there are in [L2_LINE.md](../notes/L2_LINE.md). (b)
 D = 4: a Frobenius series at the light cone matched to the centre (as `dss.py` does for the background) or more digits.
 (c) D = 70 and 100 on the grid. (d) l ≥ 4, solution 2. (e) That the grid's spectrum above −1.8 is complete (no winding
 count).

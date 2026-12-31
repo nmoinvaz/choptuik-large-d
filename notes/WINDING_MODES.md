@@ -1,6 +1,6 @@
 # Echoing solutions whose scalar also grows per echo: the equations and the branch test (#1333)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 Scripts: `solver/newmath/winding_equations.py` (section 1), `no_echo_pairs.py` (section 2), `winding_pitchfork.py`
 (section 3). No sentence here claims that a result is new. The question comes from Ecker, Ecker, Grumiller and Jechtl
 (arXiv:2602.10185, Sec. 8.3, "Winding modes", Eq. (129)): the field may be a multiple of τ plus a periodic part. They

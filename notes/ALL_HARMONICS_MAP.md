@@ -1,6 +1,6 @@
 # What the all-harmonics certificate settles in the old proof plan (#89, #361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewed.** Status words as in
+Written by Claude under Nathan Moinvaziri's direction. **Not reviewed.** Status words as in
 [AGENTS.md](../AGENTS.md). For the box of [proof/A_all.md](../proof/A_all.md) section 7 the word is *closes*, not
 *certified*, until the last control has been read. Nothing here says a result is new. Code: `solver/inner_conv/`
 `center_from_state.py`, `center_ball.py` and `box_rate.py` (section 9).

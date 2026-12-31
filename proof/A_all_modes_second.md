@@ -1,6 +1,6 @@
 # A_all_modes_second: the growing modes at D = ∞ from the spectrum of a linear operator (#361, P2)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code: `solver/inner_conv/mode_second.py`. The blind
+Written by Claude under Nathan Moinvaziri's direction. Code: `solver/inner_conv/mode_second.py`. The blind
 rule was kept for `mode_cert.py`, `mode_box.py`, `mode_count.py`, `mode_pilot.py` and their checks, with one slip: the
 first command of the session printed lines 1 to 80 of [A_all_modes.md](A_all_modes.md), which holds section 1, section 2
 (Lemma 1, the winding count on a contour) and the start of section 3 (the bordered inverse). That was before any design

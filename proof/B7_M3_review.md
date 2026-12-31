@@ -1,6 +1,6 @@
 # B7(3), second reader (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/b7_M3_check.py`, raw
+Written by Claude under Nathan Moinvaziri's direction. Code `solver/proof/b7_M3_check.py`, raw
 `I364-b7m3-rev-sprite/`. python-flint 0.9.0, FLINT 3.6.0. Status words as in [AGENTS.md](../AGENTS.md). §§1 and 2 were
 committed before `b7_M3.py` and B7_M3.md §§3 to 4 were opened. Every number is from a file a script wrote.
 

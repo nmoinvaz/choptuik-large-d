@@ -2,7 +2,7 @@
 
 Reviewed: [A_all_modes_energy.md](A_all_modes_energy.md) (commit 211dd0f78), with sections 1 and 2 of
 [A_all_modes_smooth.md](A_all_modes_smooth.md) and `data/mode_energy.csv`. Program of this review:
-`solver/inner_conv/mode_energy_review.py` (shares no code with `mode_energy_check.py`). Written by Claude (Anthropic)
+`solver/inner_conv/mode_energy_review.py` (shares no code with `mode_energy_check.py`). Written by Claude
 under Nathan Moinvaziri's direction, 2026-12-26. Status words as in [AGENTS.md](../AGENTS.md). Part 2 (section 9) was
 read once more before the merge; no further review.
 

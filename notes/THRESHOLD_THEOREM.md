@@ -1,6 +1,6 @@
 # Threshold of collapse: what a theorem for solution 1 would need (#1334)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not reviewed. A scoping note. Its one computation is
+Written by Claude under Nathan Moinvaziri's direction; not reviewed. A scoping note. Its one computation is
 `solver/inner_conv/echo_autonomy.py` (section 3). Tags: *proved elsewhere* (reference), *certified here* (file, with
 that file's status word), *numerical evidence*, *plan*. Nothing here is claimed as new. A second reader has checked the
 chain against the papers ([THRESHOLD_THEOREM_REVIEW.md](THRESHOLD_THEOREM_REVIEW.md)); this text includes the findings.

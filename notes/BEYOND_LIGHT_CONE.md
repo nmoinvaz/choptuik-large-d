@@ -1,6 +1,6 @@
 # A solver beyond the light cone: feasibility study
 
-Branch `wip/beyond-lightcone`. Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not reviewed. Scripts,
+Branch `wip/beyond-lightcone`. Written by Claude under Nathan Moinvaziri's direction; not reviewed. Scripts,
 logs and data are in [`solver/beyond_lc/`](../solver/beyond_lc/). Status words follow AGENTS.md.
 
 ## The answer

@@ -1,6 +1,6 @@
 # Lines on which form A can be integrated inside the light cone (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 [GOOD_LINES_REVIEW.md](GOOD_LINES_REVIEW.md) reviews the statement and the program: it proves the statement on its own
 and finds the same lines with a second program.
 

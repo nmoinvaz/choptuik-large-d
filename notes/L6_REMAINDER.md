@@ -1,6 +1,6 @@
 # L6, the first test: the level-k remainder of the nonlinear system (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-27. Not reviewed. Status words as in
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-27. Not reviewed. Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/inner_conv/quadratic_remainder.py`. Notation of
 [A_all_modes_energy.md](../proof/A_all_modes_energy.md) 1 to 4. Test of row L6 in
 [THRESHOLD_THEOREM.md](THRESHOLD_THEOREM.md) 2. No claim that anything here is new; the loss of a derivative of

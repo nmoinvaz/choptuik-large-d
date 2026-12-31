@@ -1,6 +1,6 @@
 # A_all_modes_cut_review2: a second review of the closing lemmas of solution 2's mode count (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. It reviews sections 7 and 9 to 12 of
+Written by Claude under Nathan Moinvaziri's direction. It reviews sections 7 and 9 to 12 of
 [A_all_modes_cut.md](A_all_modes_cut.md) (Lemma D, Lemma H2x, Lemma Ω, Lemma E, H1) and the float64 code they feed,
 which I did not write. Code: `solver/inner_conv/review_ball_close.py` (own ball arithmetic, python-flint 0.9.0, FLINT
 3.6.0); data `solver/inner_conv/data/review_ball_close_h2x.csv`. The final run in balls is checked against its logs in

@@ -1,6 +1,6 @@
 # Review of A_all_truncation.md section 9.2, of the merge of nk_point.py, and tests of the --cut code (#361, P2 and P6)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, an independent reading. Status words as in
+Written by Claude under Nathan Moinvaziri's direction, an independent reading. Status words as in
 [AGENTS.md](../AGENTS.md). Follows [A_all_truncation_review.md](A_all_truncation_review.md). Code:
 `solver/inner_conv/trunc_cut_check2.py`, `trunc_cut_faults2.py`, `merge_rounding_check.py`, `trunc_cut_zero_compare.py`,
 `trunc_cut_propagator.py`.

@@ -1,6 +1,6 @@
 # Review of section 15 of the second box certificate, e in [9/2500, 21/5000] (#361, P2)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Under review: section 15 of
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-25. Under review: section 15 of
 [A_all_box_second.md](A_all_box_second.md), `solver/inner_conv/nk_box_second.py` (sha256 a3dba206 on main; 7c2be774 made
 the 49 records) and the records of raw folders I361-box-lower-macm3 and I361-box-lower2-macm3. My scripts, in
 `solver/inner_conv`: `nk_box_49_check.py` (+ `.sh`), `_diff`, `_disc`, `_repeat`, `_ratios`, `_lemma1`, `_z2`; the

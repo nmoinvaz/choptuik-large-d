@@ -1,6 +1,6 @@
 # A_all_modes_tail_review: an independent check of the mode determinant's tail bound (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. It reviews [A_all_modes_tail.md](A_all_modes_tail.md)
+Written by Claude under Nathan Moinvaziri's direction. It reviews [A_all_modes_tail.md](A_all_modes_tail.md)
 and `solver/inner_conv/mode_tail.py`, which I did not write. Code: `solver/inner_conv/review_mode_tail.py`. It shares
 with `mode_tail.py` only the stored centre (`centre_36_m131.json`, sha256 `59812453…`; `centre48_ns.json`, `d3aaae27…`).
 My fields, matrices C(θ), monodromies and log norm bounds are new code from the equations of A_all.md §1 and

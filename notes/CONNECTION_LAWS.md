@@ -1,6 +1,6 @@
 # One exponent at every light cone, and what it ties together (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
 2, φ is scaled so that R_ab = 2n ∂_aφ ∂_bφ, x is the mean over an echo of 2(dφ/d ln r)² along a light cone, N = n/(2(1 −
 x)) and J = N − n/2 = (n/2)x/(1 − x). For an echo-free solution x is Q = r²/n.
 
@@ -18,9 +18,12 @@ slightly bent (section 8).
 |---|---|---|---|
 | exponent at a cone | (n/2 − λ)/(1 − Q) | (n/2 − λ)/(1 − x), λ fixed only mod iω | *proved*; [1], [2] at D = 4 |
 | slope and count | Q = J/(J + n/2) | x = J/(J + n/2) | identity |
-| the count at solution j or k | J = N − n/2; j + ½ at D = 3, j − ¼ + 0.91(1 − Q/2)/r at large D | J = 2k at leading order; J − 2k = 1.71 to 28.5 for k = 1 to 100 at D = ∞ | D = 3: [3]; *formal*; *numerical evidence* |
+| the count at solution j or k (j from 0, below) | J = N − n/2; j + ½ at D = 3, j − ¼ + 0.91(1 − Q/2)/r at large D | J = 2k at leading order; J − 2k = 1.71 to 28.5 for k = 1 to 100 at D = ∞ | D = 3: [3]; *formal*; *numerical evidence* |
 | growing rates | 1 and p(1 − Q), p whole: at D = 3, and for r → ∞ | 0, 1, 2 and k − 1 pairs in even steps (D = ∞) | D = 3: [3]; else *numerical evidence* |
 | what sets the size of the rough part | a ratio of sines of π(J − λ/(1 − Q) − ¾ − θ) | two numbers a_k, b(ω) | *formal*, large r; not derived |
+
+Solutions without an echo are numbered j from 0 here: r = 1 at D = ∞ is j = 0, as in `no_echo_modes.csv`. F1120, F1133,
+F1134 and `no_echo_phase.csv` count it as number 1.
 
 ## 1. The exponent (*proved*)
 
@@ -33,6 +36,10 @@ v smooth across it and z no whole number. Then z = (n/2 − λ)/(1 − x), and �
 gains e^(−xΔ) in an echo. (3) The repeat multiplies the metric by e^(−2Δ), u by e^(−Δ) and v by some e^(−αΔ). So f du dv
 gains e^(−(x + 1 + α)Δ) = e^(−2Δ), and α = 1 − x. (4) At a fixed place of the repeating pattern r^(−n/2)|v|^z gains
 e^((n/2 − αz)Δ), which is e^(λΔ). ∎
+
+The lemma does not use the symmetry after half a period. A disturbance of the field's own parity under it has every
+second harmonic only, so there λ is fixed up to whole multiples of 2iω. The rates of echoing solutions in sections 5 to
+8 are of that kind.
 
 The disturbance of r is one power of v smoother and that of f, which can be as rough as φ's, is not in the wave
 equation, so neither changes (1). At λ = 0 and the future cone z = 1 + ε, the exponent of

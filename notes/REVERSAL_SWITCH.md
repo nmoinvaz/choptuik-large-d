@@ -12,8 +12,8 @@ $`C = 2m/r^{n-1}`$, which is 1 at a horizon. The reversal and the rests are thos
    The field lies along it and is $`\sqrt{D-1}`$ times the anisotropy field.
 2. **At low D an echoing solution is close to a magnet whose field switches sides every half period** (*numerical
    evidence*). Nothing is fitted. Solution 1 reaches 0.817 of a full turn at D = 4, the magnet 0.865.
-3. **It is not at higher D.** Solution 1 is 0.14 below the magnet at D 8 and 0.57 at D 60. A forecast that it would hold
-   there missed.
+3. **It is not at higher D.** Solution 1 is 0.14 below the magnet at D 8.25 and 0.57 at D 60. A forecast that it would
+   hold there missed.
 4. **A rest needs gravity at 1/(D − 2) of a horizon's** (*exact* for the static solution). So near D = 3 a rest sits at
    the edge of a horizon, and at D = 3 there is none.
 5. **Toward D = 3 each swing of solution 1 splits in two** (*numerical evidence*). The second hump is born at D 3.1997.

@@ -1,6 +1,6 @@
 # A_all_modes: how many growing modes the D = ∞ solution has (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed in
+Written by Claude under Nathan Moinvaziri's direction. Reviewed in
 [A_all_modes_review.md](A_all_modes_review.md), the argument, the program and the final records.
 
 **Status: *certified*,** with `mode_cert.py`, `nk_point.py`, `nk_fixed.py` and `nk_cert.py` at cb468e0f4, python-flint

@@ -1,6 +1,6 @@
 # Review of the finite-dimension certificate `nk_point.py` (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, as an independent check of the bounds. Status words
+Written by Claude under Nathan Moinvaziri's direction, as an independent check of the bounds. Status words
 as in [AGENTS.md](../AGENTS.md). Reviewed: `solver/inner_conv/nk_point.py` at commit f075b38a (branch
 `wip/i361-convergent`, "take nk_point.py's inverse at the final center"; its parent 0c1e23c3 added the file), on a base
 of 0948bba47. Method: section 1 was derived from the docstring and `A_all.md` before I read `Matrices`, `Norms` and

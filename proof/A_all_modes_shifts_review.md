@@ -5,7 +5,7 @@ Reviewed: [A_all_modes_shifts.md](A_all_modes_shifts.md) (commit bdd1fa8cd), wit
 [A_all_modes_multiplicity.md](A_all_modes_multiplicity.md) with its review, section 1 of
 [A_all_modes_box.md](A_all_modes_box.md) and Lemma H′ of [A_all_spacetime_review.md](A_all_spacetime_review.md). Program
 of this review: `solver/inner_conv/review_shifts.py` (mpmath, Fractions and numpy; shares no code with
-`shift_action.py`). Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-27. The reviewer derived
+`shift_action.py`). Written by Claude under Nathan Moinvaziri's direction, 2026-12-27. The reviewer derived
 items 1 to 3 below from A_all.md 1 alone before reading the note. Status words as in [AGENTS.md](../AGENTS.md).
 
 ## Verdict

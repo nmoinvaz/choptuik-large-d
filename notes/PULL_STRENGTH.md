@@ -185,7 +185,8 @@ two solved runs around S = 0:
 | 5 | 0.367 | 1.650 |
 | 6 | 0.366 | 1.653 |
 
-Solutions 7 to 9 have no solved run with a real pair.
+Solutions 7 to 9 have no solved run with a real pair, so this table says nothing about their meetings. F1283 reads
+those from curves through solved D, on k/(D − 2).
 
 **The slope at q = 1 is 2R by definition:** d(S/S∞)/dq = 2 Im a₁ / (Im L₀ · d ln ω²/de). So its approach at large D,
 checks the finite-D rates against the D = ∞ slope: (1 − S/S∞)/(1 − q) = 1.872 at D 1626 for k = 6, against 2R = 1.877.
