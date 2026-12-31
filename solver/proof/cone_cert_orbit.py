@@ -9,6 +9,7 @@ degree nJ, by delta_{i+1} = R_i. Every state is saved as exact (mantissa, expone
 
 From solver/proof:
   python3 cone_cert_orbit.py jac --npz=ORB.npz --out=JAC.npz [--nJ=80 --h=0.0005]
+  python3 cone_cert_orbit.py jacst --state=STATE.pkl --out=JAC.npz [--nJ=140 --h=0.0005]   (monodromies at a state's nodes)
   python3 cone_cert_orbit.py start --npz=ORB.npz --n=96 --K=14 --out=STATE.pkl
   python3 cone_cert_orbit.py run --state=STATE.pkl --jac=JAC.npz --n=160 --K=24 --prec=192 --iters=3 --procs=12 --out=NEW.pkl
   python3 cone_cert_orbit.py run ... --final=DIR   (also encloses every window and saves its series in DIR)
@@ -244,8 +245,35 @@ def cmd_jac(npz, out, nJ, h):
     print(f"jac {out}: nJ {nJ} h {h} {time.time() - t0:.0f} s")
 
 
+def cmd_jac_state(state, out, nJ, h):
+    """Monodromies at the nodes of a saved state (the chord's Jacobian at the orbit it has reached)."""
+    import cone_core as cc
+    with open(state, "rb") as f:
+        st = pickle.load(f)
+    D, sa, sb = float(st["D"]), st["sa"], st["sb"]
+    C = cc.Cone(D, nJ, sa, sb)
+    m1 = nJ + 1
+    xs = (C.s - 0.5 * (sa + sb)) / (0.5 * (sb - sa))
+    ch = np.polynomial.chebyshev
+    X = np.array([np.r_[ch.chebval(xs, fl(unpack(q))[:m1]), ch.chebval(xs, fl(unpack(W))[:m1])] for q, W in st["X"]])
+    T = float(arb(st["T"]))
+    m = X.shape[1]
+    Us, fs = np.zeros((G, m, m)), np.zeros_like(X)
+    t0 = time.time()
+    for j in range(G):
+        e, U = C.flow_tan(X[j], T / G, h)
+        Us[j], fs[j] = U, C.rhs(e)
+    psi = C.rhs(X[0])
+    psi = psi / np.linalg.norm(psi)
+    np.savez(out, D=D, nJ=nJ, sa=sa, sb=sb, Us=Us, fs=fs, psi=psi, x0g=X[0], T=T, h=h)
+    print(f"jac {out}: nJ {nJ} h {h} from {state} {time.time() - t0:.0f} s")
+
+
 def main():
     cmd = sys.argv[1]
+    if cmd == "jacst":
+        cmd_jac_state(arg("state", ""), arg("out", ""), int(arg("nJ", "140")), float(arg("h", "0.0005")))
+        return
     if cmd == "jac":
         cmd_jac(arg("npz", ""), arg("out", ""), int(arg("nJ", "80")), float(arg("h", "0.0005")))
         return
@@ -279,6 +307,8 @@ def main():
         else:
             res, dt = do_pass(st, procs, n, K, prec, final)
             R = residuals(st, res, mutate)
+            with open(arg("out", "") + ".R", "wb") as f:
+                pickle.dump([(pack(rq), pack(rW)) for rq, rW in R], f)
         rmax = max(max(abs(float(x)) for x in rq + rW) for rq, rW in R)
         rj = [max(max(abs(float(x)) for x in rq + rW) for rq, rW in R)]
         print(f"  iteration {it}: pass {dt:.0f} s, max|R| {rmax:.3e}, T {st['T'][:40]}", flush=True)
