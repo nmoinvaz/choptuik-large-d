@@ -4,6 +4,32 @@ VERDICT_PLACEHOLDER
 
 All numbers here are *numerical evidence* from float64 runs.
 
+## 0. State of the work (to be removed when the note is finished)
+
+As of 2026-12-31 00:45 UTC. The work stops at 04:07 UTC. The laptop was in standby from 20:44 to 00:35.
+
+**Done.** The road to .rts states and its controls (section 2). The forecast, pushed before the runs. Solution 2: growth
+ends at D 4.6066 (l = 2, not converged), 4.1901, 3.9972, 3.8951, 3.8364 (l = 32), in
+[`waves_higher_ends.csv`](../solver/newmath/waves_higher_ends.csv); the limit from l = 8, 16, 32 is 3.7604, ring end
+3.7412, and other fits give 3.58 to 3.79 ([`waves_higher_limit.csv`](../solver/newmath/waves_higher_limit.csv)).
+Solution 3: l = 16 ends at 4.1582. The second program agrees with `ring_waves.py` at D 3.53, l = 2 (difference
+4×10⁻⁵).
+
+**Running** (folder `out-waves2` on the laptop): solution 3 l = 8 at D 4.34 (`s3r9`), l = 32 at D 4.0 (`s3r8`) and 4.1
+(`s3r12`); the second program at D 3.73, l = 4 and D 3.93, l = 8, then its control `--mutate=speed`.
+
+**Next.** (1) `collect`, `ends`, `score`, `plot_waves_higher.py` and `--check` as the runs end. (2) The same limit fits
+on solution 1's ends, whose limit is known, to say how far the rule can be trusted. (3) Fill sections 4 to 9 and the
+verdict; remove this section. (4) `wrap_prose.py --since origin/main`, `proof_status_lint.py`, `check_links.py`,
+`make_doc_index.py write` and `check`, `solver/proof/check_la_sites.py`, `check_csv_makers.py`. (5) `REPORT.md` in the
+run folder, its copy `REPORT_waves2.md` in a last commit, the raw folder's `README.md`.
+
+**Settings.** `ring_waves.py rates SAMPLE L --xmin=0.001 --cfl=0.2`; samples by `waves_higher.py sample`
+(`--Nq=1600 --Nt=512` for solution 2, `--Nq=2400 --Nt=1024` for solution 3, whose states need `rtshoot newton` first).
+
+**Elsewhere.** Solution 1's scalar-type onsets are now confirmed by a second program (finding F1328 and
+`notes/OUT_OF_ROUND_EDGES.md` on main). Those are gravity's own distortions, not the test waves here.
+
 ## 1. The question
 
 On solution 1 the D where a test wave of angular number l stops growing comes down, as l rises, to the D where the
