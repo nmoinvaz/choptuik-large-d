@@ -55,8 +55,8 @@ counts only while |f₂| stays at or below 0.02.
 
 ## 3. Amplitudes
 
-ε² = 0.01. `p` is the largest amplitude seen to disperse, f₂ the largest |f₂| anywhere in that run. Angular resolution
-l ≤ 4, 16 or 24, the last on 80 nodes, so its p\* is its own.
+ε² = 0.01. `p` is the largest amplitude seen to disperse, f₂ the largest |f₂| anywhere in that run. Angular resolution l
+≤ 4, 16 or 24, the last on 80 nodes, so its p\* is its own.
 
 | D | nodes, l | stop | p | f₂ |
 | --- | --- | --- | --- | --- |
@@ -68,7 +68,8 @@ l ≤ 4, 16 or 24, the last on 80 nodes, so its p\* is its own.
 | 3.4 | 60, 16 | 0.99 | 0.394442931232638 | 0.25 |
 | 3.4 | 80, 24 | 0.99 | 0.394364601764496 | 0.14 |
 
-The l ≤ 16 and l ≤ 24 rows were aimed from the l ≤ 4 bisections, and the l ≤ 24 ones stopped short of double precision.
+The l ≤ 16 and l ≤ 24 rows were aimed from the l ≤ 4 bisections. The l ≤ 24 ones and the l ≤ 16 one at D = 3.4
+stopped short of double precision.
 
 ## 4. Growth
 
@@ -87,12 +88,12 @@ E is the largest |f₂| over r ≤ u\* − u within half a unit of τ, for the c
 E e^(−κτ) at D = 3.6, 3.5 and 3.4 stays between 1×10⁻³ and 3.1×10⁻³ up to τ = 7 and swings with the phase of the
 echo, so it shows no rate by itself. The D = 3.4 column past τ = 7 belongs to that one run.
 
-**The rate to 0.02 was not tested.** Two modes with any parts of period Δ/2 obey a fourth-order recurrence, and that
-fit returns the known rate on the stored D = 3.8 profile (0.1287 and 0.1298 against 0.1289, residual at most 0.02). On
-every profile here its residual is 0.05 to 0.46, over the limit of 0.03 set for it. The rates it gives are 0.299 to
-0.307 at D = 3.6, 0.420 to 0.449 at D = 3.5 and 0.345 to 0.508 at D = 3.4. At D = 3.5 and 3.4 runs with a tenth of the
-distortion misfit too (0.10 to 0.12), so the misfit is not only a nonlinear effect. The fit was chosen after a first
-one, a least-squares fit of two modes, failed on planted data.
+**The rate to 0.02 was not tested.** Two modes with any parts of period Δ/2 obey a fourth-order recurrence, and that fit
+returns the known rate on the stored D = 3.8 profile (0.1287 and 0.1298 against 0.1289, residual at most 0.02). On every
+profile here that is long enough to fit, its residual is 0.05 to 0.46, over the limit of 0.03 set for it. The rates it
+gives are 0.299 to 0.307 at D = 3.6, 0.420 to 0.449 at D = 3.5 and 0.345 to 0.508 at D = 3.4. At D = 3.5 and 3.4 runs
+with a tenth of the distortion misfit too (0.10 to 0.12), so the misfit is not only a nonlinear effect. The fit was
+chosen after a first one, a least-squares fit of two modes, failed on planted data.
 
 **Against a tenth of the distortion.** The test that did work compares the closest run with ten times the closest run
 at ε² = 0.001, which stays linear. `ratio` is the size of f₂ over that, `off` the size of the difference over the size
@@ -135,11 +136,11 @@ D = 3.4. The l ≤ 24 runs leave the critical solution sooner. The last column i
 | 8 | 0.020 | 0.0027 | 0.00041 | 0.12 | 0.080 | 0.023 |
 | 8.8 | 0.031 | 0.0027 | 0.00022 | 0.12 | 0.073 | 0.018 |
 
-In the field l = 2 wins throughout. In the metric function f, l = 4 reaches two thirds of l = 2, so l ≤ 4 is not enough
-for f above f₂ ≈ 0.1.
+In psi l = 2 wins throughout. In the metric function f, l = 4 reaches two thirds of l = 2, so l ≤ 4 is not enough for f
+above f₂ ≈ 0.1.
 
 **The closest run past f₂ = 0.1.** At D = 3.4 and l ≤ 4 it follows the echoes to τ = 9.2 with f₂ up to 0.41 and a
-pointwise 2m/r of 0.99 off the center, and then disperses. The l ≤ 16 run goes to τ = 9.1 with f₂ up to 0.25, and
+pointwise 2m/r of 0.986 off the center, and then disperses. The l ≤ 16 run goes to τ = 9.1 with f₂ up to 0.25, and
 disperses too. Neither settles.
 
 ![psi in the meridional plane at five times, and its not-round part](../solver/matter/data/axi_lowD_D3.4_picture.svg)
@@ -153,7 +154,8 @@ largest |psi| at the same places at τ = 6, 7, 8 and 8.8.
 
 - **A test for a black hole at large distortion.** Without one there is no threshold at ε² = 0.01, only the largest
   amplitude seen to disperse, and tuning closer to it has no meaning. A slicing that can hold an apparent horizon would
-  supply it. This is what stops the runs from being followed further.
+  supply it. At D = 3.4 this is what limits the runs. At D = 3.5 the l ≤ 4 bisection is at double precision, so there
+  the 16 digits are the limit.
 - D = 3.6 was run at l ≤ 4 on 60 nodes only.
 - D = 3.5 at l ≤ 24 on 80 nodes reaches τ = 5 only.
 - The growth rate to 0.02.
