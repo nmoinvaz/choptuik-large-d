@@ -131,7 +131,7 @@ leaves the pair when the rings are gone.
   samples (`light_rays.py`) give 0.049 and 0.064 at phase 0. The two disagree by a factor of about 6. The time origin
   is probably different. The new values are the ones used in section 5. The stored x are not used.
 - The raw folders `I1335-ringend-dh170` and `I1335-ringsup-dh610` hold walk tables, not states; the `.rts` states were
-  in `ringstay`.
+  in `I1335-ringstay-dh170`.
 
 ## 7 Forecast (written and pushed before any run; commit 4358599b0)
 
