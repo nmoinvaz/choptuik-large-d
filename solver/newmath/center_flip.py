@@ -316,8 +316,11 @@ def speed(directory):
         rows += [(key[1], key[0], "", nm, f"{v:.4f}") for nm, v in (("h", S.h), ("b_after", b0), ("b_before", hi), ("w0", w0), ("sigma", rest), ("T_over_r", F[i]), ("T_over_r_even", model))]
         print(f"solution {key[0]} D {key[1]:g}: b after a reversal {b0:+.3f}, before the next {hi:.3f}, w0 {w0:.3f}; T/r_c after {F[i]:.3f}, with b growing evenly by w0 {model:.3f}")
         if key == (3, 4.0):
-            v = np.linspace(-1.2, S.h - 0.02, 260)
-            rows += [(4.0, 3, f"{a:.3f}", "F", f"{S.up * S.rate(S.flip - a):.4f}") for a in v]
+            v = np.r_[np.linspace(-1.6, -0.02, 160), np.linspace(-0.02, 2.5, 200)]
+            T = np.exp(-v)                                  # in units of the time left at the reversal
+            w = S.up * S.rate(S.flip - v) / T
+            top = -w[v < 0].min()
+            rows += [(4.0, 3, f"{(1 - t) * top:.3f}", "solved", f"{-y / top:.5f}") for t, y in zip(T, w) if (1 - t) * top > -6]
     for D, q in seen.items():
         q = [v for v in q if v[0] > 1]
         ok &= verdict(max(v[1] for v in q) - min(v[1] for v in q) < 0.05 and max(abs(v[4] / v[3] - 1) for v in q if v[0] > 2) < 0.12, f"D {D:g}: b after a reversal the same for solutions {[v[0] for v in q]} within 0.05, T/r_c within 12 % from solution 3 on")
@@ -450,11 +453,194 @@ def flow(directory):
     return 0 if ok else 1
 
 
+class Pushed:
+    """half a period of given length h that starts at the center's reversal; its end repeats the start up to a push mu v there, v a bump of q_v of unit
+    area at ln X = X0 with the width 0.3"""
+    X0 = -0.6
+
+    def __init__(p, o, S, N=16, rtol=1e-9):
+        from center_flow import flow as flow_on
+        p.n, p.h, p.S, p.N, p.rtol, p.mu, p.f, p.H = o.n, o.h, S, N, rtol, 0.0, [], []
+        for j in range(S):
+            f, H = o.at(o.reversal + j * o.h / S)
+            g = flow_on(o.n, f.g.X1 if j == 0 else 0.45 * f.g.core(H), N=N)
+            p.f.append(g)
+            p.H.append(f.g.at(H, g.g.X) * o.sign)
+
+    def shape(p):
+        from scipy.special import erf
+        u = (np.log(np.maximum(p.f[0].g.X, 1e-300)) - p.X0) / 0.3
+        return (erf(u) + 1) / 2 / math.sqrt(2) + 2 / p.n * np.exp(-u * u) / (0.3 * math.sqrt(math.pi)) / math.sqrt(2)
+
+    def solve(p, steps=9, bar=3e-5):
+        """Newton's method for the pieces and mu at fixed h; True when the last step is below the bar"""
+        for i in range(steps):
+            off = np.cumsum([0] + [f.M for f in p.f])
+            T = off[-1]
+            A, b, v = np.zeros((T + 1, T + 1)), np.zeros(T + 1), p.shape()
+            for j, f in enumerate(p.f):
+                k = (j + 1) % p.S
+                to, sg = slice(off[k], off[k + 1]), 1 if k else -1
+                _, st = f.evolve(p.H[j], p.h / p.S, p.rtol)
+                H, Z = f.tangent(p.H[j], st)
+                I = f.g.matrix(p.f[k].g.X)
+                A[to, off[j]:off[j + 1]] += I @ Z
+                A[to, to] -= sg * np.eye(p.f[k].M)
+                b[to] = sg * p.H[k] - I @ H
+                if k == 0:
+                    b[to] += p.mu * v
+                    A[to, T] = -v
+            c = p.f[0].g.slope[0] * p.f[0].g.X1 * 5
+            A[T, :off[1]], b[T] = c, -c @ p.H[0]
+            x = np.linalg.solve(A, b)
+            size = abs(x[:T]).max()
+            cut = min(1.0, 0.25 / size)
+            p.H = [H + cut * x[off[j]:off[j + 1]] for j, H in enumerate(p.H)]
+            p.mu += cut * x[T]
+            if size < bar:
+                return True
+            if size > 50:
+                return False
+        return False
+
+    def copy(p):
+        return p.h, p.mu, list(p.f), [H.copy() for H in p.H]
+
+
+def follow(p, end, step, say=print, least=1.5e-3, most=0.07):
+    """the push mu(h) from the solved period on, by a secant start and Newton's method"""
+    from center_flow import flow as flow_on
+    a, b, out = None, p.copy(), [(p.h, p.mu)]
+    while (end - b[0]) * step > 0:
+        w = step / (b[0] - a[0]) if a else 0.0
+        p.h, p.f, p.H = b[0] + step, list(b[2]), [H.copy() for H in b[3]]
+        p.mu = b[1] + (w * (b[1] - a[1]) if a else 0.0)
+        if a:
+            p.H = [H + w * (H - f.g.at(Ha, g.g.X)) for H, Ha, f, g in zip(b[3], a[3], a[2], b[2])]
+        for j in range(1, p.S):
+            g = flow_on(p.n, 0.45 * p.f[j].g.core(p.H[j]), N=p.N)
+            if g is not p.f[j]:
+                p.H[j], p.f[j] = p.f[j].g.at(p.H[j], g.g.X), g
+        try:
+            done = p.solve()
+        except RuntimeError:
+            done = False
+        if not done:
+            step /= 2
+            if abs(step) < least:
+                say(f"stops at h = {b[0]:.4f}")
+                break
+            continue
+        a, b = b, p.copy()
+        out.append((p.h, p.mu))
+        say(f"h {p.h:.5f}  push {p.mu:+.4e}")
+        step *= 1.3 if abs(step) < most else 1.0
+    return out
+
+
+def push(directory):
+    if "walk" in KW:
+        k, end, step = KW["walk"].split(",")
+        o = solution(directory, (int(k), 4.0))
+        p = Pushed(o, 20 if int(k) < 4 else 26)
+        p.solve()
+        got = follow(p, float(end), float(step), say=lambda t: print(t, flush=True))
+        kept = [r for r in rows_of("push") if not min(got)[0] - 1e-9 <= float(r["at"]) <= max(got)[0] + 1e-9]
+        save("push", sorted([(float(r["D"]), r["solution"], r["at"], r["name"], r["value"]) for r in kept] + [(4.0, k, f"{h:.5f}", "mu", f"{m:.5e}") for h, m in got], key=lambda r: float(r[2])))
+        return 0
+    if MUT == "place":
+        Pushed.X0 = -2.5
+    o = solution(directory, (3, 4.0))
+    stored = sorted((float(r["at"]), float(r["value"])) for r in rows_of("push"))
+    p = Pushed(o, 20)
+    ok = verdict(p.solve() and abs(p.mu) < 1e-7, f"at solution 3's half period {o.h:.6f} no push is needed: {p.mu:.1e}")
+    for step in (0.02, -0.02):
+        p = Pushed(o, 20)
+        p.h += step
+        good = p.solve()
+        want = float(np.interp(p.h, *zip(*stored)))
+        ok &= verdict(good and abs(p.mu / want - 1) < 0.05, f"h {p.h:.4f}: push {p.mu:+.3e}, stored curve {want:+.3e}")
+    return 0 if ok else 1
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, caption, footnote
+    from solution_colors import ramp
+    color, svg = ramp([1, 2, 3, 4, 5]), Svg(1000)
+    alone, solved = SERIES[1], color[3]
+    top = caption(svg, 16, 26, "The center's reversal by itself is a bounce. In the solutions the core goes on inward, and that takes a push from the field around it",
+                  "D = 4 unless marked. Numerical evidence, nothing fitted in the first and third panel.")
+
+    def curve(pts, X, Y, c, dash="", width=3):
+        svg.add('<path d="' + "".join(("L" if i else "M") + f"{X(x):.1f} {Y(y):.1f}" for i, (x, y) in enumerate(pts)) + f'" fill="none" stroke="{c}" stroke-width="{width}"{dash}/>')
+
+    def dot(x, y, c, tip, r=5, hollow=False):
+        svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" ' + (f'fill="none" stroke="{c}" stroke-width="2.4"' if hollow else f'fill="{c}" stroke="{SURFACE}"') + f"><title>{tip}</title></circle>")
+
+    def head(x, y, text, items):
+        svg.text(x, y - 44, text, size=14, fill=INK, weight=700)
+        for dx, kind, c, label in items:
+            if kind == "line":
+                svg.line(x + dx, y - 24, x + dx + 24, y - 24, c, 3)
+            else:
+                dot(x + dx + 12, y - 24, c, label, hollow=kind == "ring")
+            svg.text(x + dx + 30, y - 20, label, size=13, fill=INK)
+
+    num = lambda v: f"{v:g}"                                 # noqa: E731
+    W, H, left, right, t = 390, 270, 70, 560, top + 64
+    X, Y = axes(svg, left, t, W, H, (-6, 6), (-1.6, 1.2), "time from the reversal, in units of the core's size before it", "field's rate at the center", xfmt=num, yfmt=num)
+    head(left, t, "How the center reverses", ((0, "line", alone, "by itself (bounce)"), (190, "line", solved, "in solution 3")))
+    svg.line(left, Y(0), left + W, Y(0), INK_SOFT, 1.2)
+    curve([(float(r["at"]), float(r["value"])) for r in rows_of("bounce") if r["name"] == "bounce"], X, Y, alone)
+    curve([(float(r["at"]), float(r["value"])) for r in rows_of("speed") if r["name"] == "solved" and abs(float(r["value"])) < 1.6], X, Y, solved)
+
+    X, Y = axes(svg, right, t, W, H, (-4, 0), (-1.5, 1.0), "ln r, light cone at 0", "field's rate along a light ray", xfmt=num, yfmt=num)
+    head(right, t, "One light ray in the middle of a rest, solution 3", ((0, "dot", solved, "solved"), (100, "line", INK_SOFT, "core and next reversal: 3 numbers")))
+    svg.line(right, Y(0), right + W, Y(0), INK_SOFT, 1.2)
+    ray = [(float(r["at"]), float(r["value"]), r["name"]) for r in rows_of("ray") if float(r["at"]) > -4]
+    curve([(x, y) for x, y, nm in ray if nm == "three"], X, Y, INK_SOFT)
+    for x, y, nm in [r for r in ray if r[2] == "solved"][::3]:
+        dot(X(x), Y(y), solved, f"ln r {x:.2f}: {y:.3f}", 4)
+
+    t2 = t + H + 116
+    X, Y = axes(svg, left, t2, W, H, (3, 9.5), (1, 8), "half the period", "time left over the core's size", xfmt=num, yfmt=num)
+    head(left, t2, "Just after a reversal: longer rests leave more time", ((0, "dot", INK_SOFT, "solved"), (100, "ring", INK_SOFT, "core speeding up evenly")))
+    got = {}
+    for r in rows_of("speed"):
+        if r["name"] in ("h", "T_over_r", "T_over_r_even"):
+            got.setdefault((float(r["D"]), int(r["solution"])), {})[r["name"]] = float(r["value"])
+    for (D, k), q in sorted(got.items()):
+        if q["h"] > 3:
+            dot(X(q["h"]), Y(q["T_over_r"]), color[k], f"solution {k}, D {D:g}: {q['T_over_r']:.2f}")
+            dot(X(q["h"]), Y(q["T_over_r_even"]), color[k], f"solution {k}, D {D:g}: {q['T_over_r_even']:.2f} from an evenly growing speed", 7, True)
+    for D in (3.5, 4.0, 5.0, 6.0):
+        k = max(k for d, k in got if d == D)
+        svg.text(X(got[D, k]["h"]) + 14, Y(got[D, k]["T_over_r"]) + 5, f"D = {D:g}, solution {k}", size=13, fill=INK)
+
+    q = sorted((float(r["at"]), 1e4 * float(r["value"])) for r in rows_of("push"))
+    big = 1.15 * max(abs(y) for _, y in q)
+    X, Y = axes(svg, right, t2, W, H, (math.floor(q[0][0] * 2) / 2, math.ceil(q[-1][0] * 2) / 2), (-big, big), "half the period asked for", "push needed, in 1/10000", xfmt=num, yfmt=num)
+    head(right, t2, "The period is where no push is needed", ((0, "line", INK_SOFT, "push on the field near the light cone"),))
+    svg.line(right, Y(0), right + W, Y(0), INK_SOFT, 1.2)
+    curve(q, X, Y, INK_SOFT)
+    for k, h in ((2, 3.848154), (3, 5.662486), (4, 7.505760)):
+        if q[0][0] <= h <= q[-1][0]:
+            dot(X(h), Y(0), color[k], f"solution {k}, half period {h}", 7)
+            svg.text(X(h) + 10, Y(0) - 10, f"solution {k}", size=13, fill=INK)
+    end = footnote(svg, ["solver/newmath/center_flip.csv, #1326"], None, ["numerical evidence"], t2 + H + 58, "https://github.com/nmoinvaz/choptuik-large-d")
+    text = svg.finish(end)
+    if "check" in KW:
+        return 0 if verdict(open(SVG).read() == text, "center_flip.svg matches center_flip.csv") else 1
+    open(SVG, "w").write(text)
+    return 0
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     dirs = [a for a in sys.argv[2:] if not a.startswith("--")]
-    alone = {"exact": exact, "core": core, "bounce": bounce}
-    with_states = {"repeat": repeat, "speed": speed, "rays": rays, "numbers": numbers, "flow": flow}
+    alone = {"exact": exact, "core": core, "bounce": bounce, "plot": plot}
+    with_states = {"repeat": repeat, "speed": speed, "rays": rays, "numbers": numbers, "flow": flow, "push": push}
     if cmd in alone:
         return alone[cmd]()
     if cmd in with_states and dirs:
