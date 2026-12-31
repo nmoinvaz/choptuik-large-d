@@ -7,7 +7,7 @@
     no_echo_lower.py pair                          the complex pairs of indexes 7 and 10 by Newton on the late coefficient, at two cuts of the series (about 1 minute)
     no_echo_lower.py draw [--check]                no_echo_lower.svg
 
-Leading exponents: with the center c^2 = 1 + r^2 u the two solutions of the mode equation differ by the exponent whose integral between its two turning points, over 2 pi i, is
+The argument behind it takes the center as the line c^2 = 1 + r^2 u, which fails past r^2 u = -1 (section 6 of the note), so the formula is close and not the leading order.  With the line the two solutions of the mode equation differ by the exponent whose integral between its two turning points, over 2 pi i, is
 N(lam) = [r^2 - 2 lam + r sqrt(r^2 - 4 lam)]/4, growth 2 + lam.  A mode sits where N takes one of a fixed list of values, whatever r is.  The solution's own field is a mode with
 lam = 0, so the list is N = r_m^2/2, and lam = sqrt(2 N) (r - sqrt(2 N)).  --mutate=root takes the other sign of the root, shift the wrong lower solution."""
 import cmath
@@ -95,7 +95,7 @@ def draw():
             svg.add(f'<circle cx="{X(R[j]):.1f}" cy="{Y(z.real):.1f}" r="4.6" fill="{G.INK}" stroke="{G.SURFACE}" stroke-width="1.2"><title>index {j}: {z.real:.4f}</title></circle>')
     svg.add(f'<circle cx="{L + 14}" cy="{t + 20}" r="4.6" fill="{G.INK}"/>'); svg.text(L + 28, t + 24, "computed mode, real", size=13, fill=G.INK)
     svg.add(f'<circle cx="{L + 14}" cy="{t + 44}" r="8" fill="none" stroke="{G.INK}" stroke-width="2"/><circle cx="{L + 14}" cy="{t + 44}" r="4.6" fill="{G.INK}"/>'); svg.text(L + 28, t + 48, "two modes that form an oscillating pair, where two lines cross", size=13, fill=G.INK)
-    h = G.footnote(svg, ["no_echo_lower_modes.csv and no_echo_phase.csv in solver/newmath, #1326"], None, ["the formula is a leading-order derivation; the modes are numerical evidence"], t + H + 58, "https://github.com/nmoinvaz/choptuik-large-d"); text = svg.finish(h)
+    h = G.footnote(svg, ["no_echo_lower_modes.csv and no_echo_phase.csv in solver/newmath, #1326"], None, ["the formula is close and not exact (NO_ECHO_LOWER.md, section 6); the modes are numerical evidence"], t + H + 58, "https://github.com/nmoinvaz/choptuik-large-d"); text = svg.finish(h)
     if "--check" in ARGV: same = open(path("no_echo_lower.svg"), encoding="utf-8").read() == text; print("no_echo_lower.svg", "is current" if same else "DIFFERS"); return int(not same)
     open(path("no_echo_lower.svg"), "w", encoding="utf-8", newline="\n").write(text); return 0
 

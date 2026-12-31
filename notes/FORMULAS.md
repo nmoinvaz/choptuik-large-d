@@ -504,12 +504,13 @@ with the plus sign for r_m above r/2.
 
 - Letters: r_j is the drift rate of solution j, counted from 0 with r_0 = 1; m is a lower solution; m = j is the
   solution's own field, of rate 2. Index 0 has no growing mode.
-- Range: D = ∞, large r; tested at indexes 2 to 10, and on 9 of the 14 lower solutions of index 15.
+- Range: D = ∞, tested at indexes 2 to 20. It is not the leading order for large r: at a fixed place in the spectrum the
+  miss grows with r.
 - Accuracy: the 45 modes of indexes 2 to 10 are met to 0.036 in the real part, at index 15 to 0.074. Two modes form a
   complex pair at index 7 and at index 10 (imaginary parts 0.007, 0.033), which the formula does not give; at index 10
-  the complex distance is 0.039.
+  the complex distance is 0.039. At indexes 11 to 20 the largest miss is 0.048 to 0.112, with 13 complex pairs.
 - Fitted numbers: 0.
-- Status: formal; the match is numerical evidence.
+- Status: numerical evidence. The argument behind it takes the center as a straight line, which fails past r²u = −1.
 - Script: [no_echo_lower.py](../solver/newmath/no_echo_lower.py) `check`.
 - Note, finding: [NO_ECHO_LOWER.md](NO_ECHO_LOWER.md); F1347, F1348.
 - Prior work: Clark and Pimentel, as cited there.
@@ -1053,8 +1054,8 @@ other. A pair of labels that is not listed has no relation recorded here.
 | G1 | G3 | derived by hand (formal, conditional on r_k): k − 1 pairs | MODE_COUNT_RULE.md |
 | G2 | G3 | derived by hand (formal): the pairs are the zeros of the Stokes multiplier of G2 | MODE_COUNT_RULE.md |
 | G1 | G7 | seen in numbers only: bounds on 2k − 1 − (J + E) | formulas.py |
-| N1 | N5 | derived by hand (formal): the levels r_m²/2 are the phase rule | NO_ECHO_LOWER.md section 1 |
-| G3 | N5 | derived by hand (formal): the same integral; a straight center needs no average | NO_ECHO_LOWER.md |
+| N1 | N5 | suggested by hand: the levels r_m²/2 are the phase rule; the argument fails past r²u = −1 | NO_ECHO_LOWER.md sections 1, 6 |
+| G3 | N5 | the same integral for a straight center, which the true center is not | NO_ECHO_LOWER.md sections 1, 6 |
 | N5 | G1 | seen in numbers only: one mode for each lower solution without an echo, a pair with one; the count only | NO_ECHO_LOWER.md section 4 |
 | S1 | S4 | derived by hand: the vector identity follows from the tensor pair | A_all_modes_vector.md |
 | S3 | S1 | derived by hand (proved): both are shifts of the spherical rates at D = ∞ | A_all_modes_shift.md |
@@ -1101,3 +1102,6 @@ Do not try these again as they are.
 | loss of ring radius as the cause of L1's end | it is an identity, B_α − B_a = 1, and cannot decide |
 | the quadratic map for how long a ray stays above the end of L1 | misses its 15 % bar, +31 % and +32 % (F1301) |
 | the forecast that gave the ray the whole push at once | 31 % short (F1306) |
+| the next order of N5 from g(y) and the exponents | the planted control moves by 1.4 to 2.4 times the prediction ([NO_ECHO_LOWER.md](NO_ECHO_LOWER.md) section 6) |
+| N5 at finite D as (1 − r²/n)(k + 1) | misses by up to 0.11 at D = 12 and 22 (section 8 there) |
+| N5 with an echo, any lower solution | misses by 6 and more ([ECHO_LOWER.md](ECHO_LOWER.md)) |
