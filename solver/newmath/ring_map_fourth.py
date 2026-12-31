@@ -5,8 +5,10 @@
                                                                     states, as ring_map.py above finds it; the table goes to
                                                                     OUT/known_s3.csv.  The mutation cuts the window (x from 0.25) into
                                                                     the rays and must exit 1
-    ring_map_fourth.py pairs --rt=DIR --out=DIR --D=D1,D2,...        the closed rays of the stored states of solution 4 nearest the
-                                                                    given D (net search of ring_map.py pairs), OUT/pairs_s4.csv
+    ring_map_fourth.py follow --rt=DIR --out=DIR --csv=FILE [--through=N] [--drop=D1,D2,...]   solution 4's last real pair from D 3.8 and 3.9 up to
+                                                                    its merger, and the complex ring above it to D 4.1, as ring_map.py above does;
+                                                                    the rows go to FILE (new).  --through is the number of nearest states of the
+                                                                    quadratic in D (3), --drop leaves states out
 
 DIR holds the stored .rts states under the names ring_map.py asks for: s3_3.75.rts ... for solution 3 (the states of the folder
 `I1335-hidring-macm3/states/rt` of choptuik-large-d-raw2), s4_D3.9.rts ... for solution 4.  The code that finds a pair and its
@@ -42,6 +44,22 @@ def meet(S, Da, Db):
     return Db + q(S[Db]) * (Db - Da) / (q(S[Da]) - q(S[Db]))
 
 
+# the two real rays [x, y] at D 3.8 and 3.9 are those of `ring_map.py pairs` (r2/pairs/pairs_s4.csv, the net search of the states at D 3.7 to 4.1)
+FOURTH = dict(states={3.7: "s4_3.7", 3.8: "s4_3.8", 3.9: "s4_3.9", 4.0: "s4_4.0", 4.1: "s4_4.1"},
+              real={3.8: ([0.138879551, 0.198784265], [0.197755027, -0.710209872]), 3.9: ([0.154656161, -0.0572566411], [0.184158278, -0.451022524])},
+              D=(3.91, 3.92, 3.925, 3.93, 3.932, 3.934, 3.936, 3.94, 3.945, 3.95, 3.96, 3.97, 3.98, 4.0, 4.02, 4.05, 4.075, 4.1))
+
+
+def cmd_follow():
+    """the last pair of solution 4 and the ring above its merger, by ring_map.py above; the rows go to --csv"""
+    rm.KW.update(out=KW["out"], rt=KW["rt"])
+    H = dict(FOURTH, through=int(KW.get("through", 3)))
+    for d in KW.get("drop", "").split(","):
+        if d:
+            H["states"] = {k: v for k, v in H["states"].items() if abs(k - float(d)) > 1e-9}
+    rm.cmd_above({(4, "last"): H}, os.path.abspath(KW["csv"]))
+
+
 def cmd_known():
     """the last pair of solution 3, by the code and the start values of ring_map.py above, into OUT/known_s3.csv; D_meet must be 3.87042 within 1e-4"""
     mut = KW.get("mutate"); assert mut in (None, "window"), mut
@@ -59,4 +77,4 @@ def cmd_known():
 
 
 if __name__ == "__main__":
-    {"known": cmd_known}[ARGS[0]]()
+    {"known": cmd_known, "follow": cmd_follow}[ARGS[0]]()
