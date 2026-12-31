@@ -7,6 +7,8 @@
     no_echo_lower_next.py planted  [--mutate=sign]    center 1 + y + y^2/r^2: does the zero move by the integral G of the next order?  It does not (about 1 minute)
     no_echo_lower_next.py modes j:K:k1,k2,... [--procs=N] [--cut=1.25 [--mutate=table]]   top modes of solution j (k = j - m), added to no_echo_lower_top.csv
     no_echo_lower_next.py pairs j ... [--procs=N] [--cut=1.25] [--mutate=drop]   all modes of solution j by sign changes, winding number and Newton, added to no_echo_lower_pairs.csv
+    no_echo_lower_next.py beyond [--mutate=line]    the center continued past y = -1: it stays positive there and is not 1 + y
+    no_echo_lower_next.py turning [--mutate=scale]  the nearest pair of complex turning points does not supply what the modes at index 20 need
     no_echo_lower_next.py finite [--mutate=inf]    the simplest carry-over to finite D against the stored modes at D = 12 and 22
     no_echo_lower_next.py compare [--mutate=lower|branch]   the formulas on the stored and the new modes, written to no_echo_lower_next.csv
 
@@ -259,6 +261,72 @@ def pairs():
     print("PASS" if not bad else "FAIL: " + "; ".join(bad)); return int(bool(bad))
 
 
+# ---------------------------------------------------------------- the center past y = -1
+class Center:
+    """c = sqrt(C) and F, dC/dy = F^2, integrated from the center's series at y = -0.4 along straight segments (float64, scipy DOP853)"""
+
+    def __init__(self, j):
+        import numpy as np
+        ctx.prec = 700; M, _ = modes_module(); r = arb(TEXT[j]); ph, c, ic, f, ka, dk, kk = [arb(0)], [arb(1)], [], [], [], [], []
+        for k in range(90):
+            ic.append(arb(1) if k == 0 else -M.cv(c, ic, k, 1)); f.append(r if k == 0 else -2 * k * ph[k]); ka.append(M.cv(f, ic, k)); dk.append(-(1 + 2 * k) * ka[k])
+            ph.append(M.cv(dk, ic, k) / (k + 1)); kk.append(M.cv(ka, ka, k)); c.append(M.cv(kk, c, k) / (k + 1))
+        co = np.array([float((c[k] / (2 * r * r) ** k).mid()) for k in range(90)]); self.np = np; self.r = float(r); self.y0 = -0.4
+        c0 = np.polyval(co[::-1], self.y0); d0 = np.polyval((co[1:] * np.arange(1, 90))[::-1], self.y0); self.s0 = np.array([c0, np.sqrt(2 * c0 * d0)], dtype=complex)
+
+    def rhs(self, y, v):
+        c, F = v; C = c * c
+        return self.np.array([F * F / (2 * c), self.r**2 * C * (F - 1) / (2 * y * y) - F / (2 * y) + F**3 / (2 * C)])
+
+    def leg(self, a, b, v, dense=False):
+        from scipy.integrate import solve_ivp
+        out = solve_ivp(lambda t, w: (b - a) * self.rhs(a + t * (b - a), w), (0, 1), v, method="DOP853", rtol=1e-12, atol=1e-15, dense_output=dense)
+        if not out.success: raise SystemExit(f"integration to {b} failed")
+        return out.y[:, -1], out.sol
+
+    def at(self, *points):
+        a, v = self.y0, self.s0
+        for b in points: v = self.leg(a, b, v)[0]; a = b
+        return v
+
+
+def beyond():
+    bad = []
+    for j in (10, 20, 39):
+        S = Center(j); got = [S.at(*p)[0] ** 2 for p in ((-1.5,), (-1 + 0.5j, -1.5), (-1 - 0.5j, -1.5))]
+        if MUT == "line": got = [complex(-0.5)] * 3
+        ok = max(abs(v - got[0]) for v in got) < 1e-8 and got[0].real > 0 and abs(got[0] + 0.5) > 0.4
+        print(("ok  " if ok else "FAIL") + f" index {j}: C at y = -1.5 along the axis, above and below: " + ", ".join(f"{v.real:.6f}{v.imag:+.0e}i" for v in got) + "; 1 + y = -0.5")
+        if not ok: bad.append(f"index {j}")
+    print("PASS" if not bad else "FAIL: " + ", ".join(bad)); return int(bool(bad))
+
+
+def turning():
+    """the nearest pair of turning points C = 4 mu y at index 20: what its integral takes off the pole term, against what the computed modes need"""
+    import numpy as np
+    S = Center(20); r = R[20]; yt = -1.05 + 0.6j; nodes, weights = np.polynomial.legendre.leggauss(80); nodes = (nodes + 1) / 2; weights = weights / 2
+    comp = {int(q["k"]): float(q["computed"]) - 2 for q in rows("no_echo_lower_next.csv") if q["formula"] == "lower" and q["index"] == "20" and float(q["im"]) == 0}
+    table = []; bad = []
+    for k in (1, 3, 5, 8, 10):
+        mu = comp[k] / r**2
+        for _ in range(60):
+            c, F = S.at(yt); step = (c * c - 4 * mu * yt) / (F * F - 4 * mu); step *= min(1, 0.08 / max(abs(step), 1e-30)); yt -= step
+            if abs(step) < 1e-10: break
+        else: raise SystemExit(f"no turning point at k = {k}")
+        cuts = []
+        for base in (yt.real, yt.real + 0.15):                                   # y = base + (1 - u^2)(yt - base) takes out the square root at yt
+            v = S.at(base); sol = S.leg(base, yt, v, True)[1]; total = 0; last = np.sqrt(v[0] ** 2 - 4 * mu * base)
+            for u, w in zip(nodes[::-1], weights[::-1]):
+                t = 1 - u * u; y = base + t * (yt - base); c = sol(t)[0]; q = np.sqrt(c * c - 4 * mu * y); q = -q if abs(q - last) > abs(q + last) else q; last = q
+                total += w * 2 * u * c * q / y**2 * (yt - base)
+            cuts.append(r * r / (2 * np.pi) * abs(total.imag) * (5 if MUT == "scale" else 1))
+        need = r * r * (1 - 2 * mu) / 2 - R[20 - k] ** 2 / 2; table.append((k, cuts[0], need))
+        print(f"k {k:2d}: turning point {yt.real:+.4f} {yt.imag:+.4f}i, its integral {cuts[0]:.4f} (other path {cuts[1] - cuts[0]:+.0e}), the mode needs {need:.4f}")
+        if abs(cuts[1] - cuts[0]) > 1e-8: bad.append(f"paths at k = {k}")
+    if not (max(c for _, c, _ in table) < 0.5 and table[-1][2] > 1.5): bad.append("sizes")
+    print("PASS: the integral stays under 0.5 while the modes need more than 1.5" if not bad else "FAIL: " + ", ".join(bad)); return int(bool(bad))
+
+
 # ---------------------------------------------------------------- finite D
 def finite():
     """the simplest carry-over to finite D, growth = (1 - r^2/n)(k + 1) with n = D - 2 and k = 1 .. j, against the stored modes"""
@@ -365,4 +433,4 @@ def compare():
 
 
 if __name__ == "__main__":
-    sys.exit(dict(center=center, exponent=exponent, straight=straight, planted=planted, modes=modes, pairs=pairs, finite=finite, compare=compare)[CMD]())
+    sys.exit(dict(center=center, exponent=exponent, straight=straight, planted=planted, modes=modes, pairs=pairs, finite=finite, beyond=beyond, turning=turning, compare=compare)[CMD]())

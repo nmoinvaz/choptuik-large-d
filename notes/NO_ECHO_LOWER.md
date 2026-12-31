@@ -135,6 +135,14 @@ of section 2, read in N, grows with r. It is therefore not one function of r_m/r
 The derivation of section 1 therefore lacks a term of the size of r² in the bulk. The small misses of section 2 are
 small because indexes 2 to 10 have small r, and because the top of each spectrum is met.
 
+**Why the line does not carry over** (numerical evidence). Section 1 joins C = 0 to C = 4νu, which for the line lies at
+y = −1/(1 − 4μ), beyond y = −1. The center is not 1 + y there. Continued past y = −1 it stays small and positive, the
+same along the axis, above and below (`beyond`): at y = −1.5 it is 0.042, 0.014 and 0.0030 at indexes 10, 20 and 39,
+where 1 + y = −0.5. So C = 4νu has no root on that part of the axis. Its nearest roots are a complex pair, y = −1.03 ±
+0.68i for the mode of index 20 at j − m = 10. The integral between them was tried as the level function. It stays below
+0.5 while the modes at index 20 need up to 1.6 at j − m = 10 (`turning`), so it is not the level function. Which further
+roots enter was not worked out.
+
 **Near the top.** The growth is close to 2 + ν with x² = 1 − 2(j − m)/r_j², which needs only the solution's own r_j.
 It holds where j − m is small (E = r²(1 − x²)/2 − (j − m), x from the computed mode):
 
