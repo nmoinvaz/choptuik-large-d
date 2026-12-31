@@ -9,31 +9,32 @@ This note records what the tuning in `solver/matter/one_strength.py` shows. Stat
 
 ## Summary
 
-**The method does not decide the question.** In its planted case, a collapse that starts on solution 1, tuning the
-strength does not keep the echo longer than no tuning at all. The end of every run is then set by the grid's outer edge
-and not by the growing mode. That solution 2's data did not end on solution 1 is therefore no evidence that they would
-not, and the count of growing modes is neither supported nor contradicted. An earlier program reached solution 1's echo
-for five periods from data near it (F1174).
+**Verdict.** In the tests of this note, a collapse tuned in one number did not end on solution 1 when its data started
+near solution 2. It ended on the uniform collapse of the field (the flat FRW solution of section 12), and the narrowed
+critical point stayed on solution 1 for **zero** half echoes. Status: *numerical evidence*, on one edge law (section 2)
+at D = 12 (n = 10), double-double, J 80.
 
-- **The tuned strength is not a property of the data alone.** Rounding noise grows to about 1e-8 in p by the fourth
-  swing, so float64 cannot tell strengths closer than 1e-8 apart (six variants of J, c and d spread by 1e-7). In
-  double-double the tuned strength of solution 1's data moves by 6.1e-9 when the edge law's cone is traced again,
-  against a bracket width of 5e-14. The bar "the same strength from two J and two d within the bracket's own width" is
-  **not met**.
-- **Solution 1's data as the planted case: the bar is not met.** Tuned to width 6.6e-17 the echo 2.3892 holds for 6 half
-  echoes within 1 % and the peaks stay within 2 % of 0.0545 for 4 (5 with the cone traced again). The bar was at least 5
-  more half echoes than untuned. Untuned (p = 0, same double-double run, same cone) the echo holds for the same 6 half
-  echoes and the peaks are the same to 3 digits (.05451 .05450 .05450 .05431 .05223 .04651 .04268): **tuning added
-  nothing**. The ends are set by the edge and the time left, not by the strength.
-- **Solution 2's three families (s2_a, s2_b, s2_c), one strength tuned, end on neither solution 1 nor anything new.**
-  All three hold echo 2.9026 for 3 half echoes (peaks 0.077 falling to 0.065), then collapse or stall. None shows an
-  echo of 2.3892 or a peak of 0.0545. With a larger step cap two fade (echo 2.92 and 3.03 at the fifth swing, then peak
-  0) and one collapses, so the forecast of the task (all three leave 2.9026 and end on solution 1 for two half echoes)
-  is **not supported**. Numerical evidence.
-- **A plain pulse that knows nothing of any solution** (float64, light-ray edge) does not show echo 2.39 or 2.90: its
-  tuned ends hover with peaks 0.35 to 0.44 for about 12 swings with echoes near 0, then fade or collapse.
-- **Controls.** `one_strength.py check` passes and its three mutations each exit 1. The control "a second strength
-  tuned on solution 2's data stays longer on 2.9026 than one" was **not run** (section 7).
+- **Solution 2's data (families a, b, c), tuned to widths 8.5e-17 (b), 4.6e-17 (c) and 5.4e-14 (a):**
+  - The two ends of every pair share 4 peaks, which is 3 half echoes of solution 2's own echo: half period 1.4513 (echo
+    2.9026), peaks .0767 .0749 to .0752 .0697 and .0648 to .0669. They part at the 5th peak: the fade end drops to .035
+    to .042, the collapse end jumps to .40 to .41.
+  - Neither end shows echo 2.3892 (solution 1) or a peak of .0545. Solution 1's own data hold both for 16 half echoes
+    (section 11).
+  - After the parting, the critical run does not go on to solution 1. It settles on the uniform collapse: edge speed
+    b = .51317, peak of 1 − g = .0079, centre rate dF₀/d ln s = rc = .2132, the closed forms of section 12.
+  - Narrowing c from 9.4e-14 to 4.6e-17 lengthened the stay on the uniform state from 2 decades of s to 5, and narrowing
+    a from 1.1e-10 to 5.4e-14 from 1 decade to 5 (rc within 1.2 % of .213201). The stay is a plateau, not an echo.
+- **What the test does not show.** It does not show that no tuning ends on solution 1. Solution 1's own data end on it
+  (section 11), and the counting argument (one growing mode) is not contradicted. What is shown is that data started
+  near solution 2 are in the basin of the uniform collapse in this program, for the critical point of these three
+  directions.
+- **Still open** (section 12.4): the floor ×1.05 and J 120 controls (not done), the leaving exponent on more than two
+  points per side (c: slope 1.05 and 1.17 between 3.2 and 3.4 decades, against 1.10 ± .03 forecast), the line of starts
+  between solution 1 and b (not run), and any other D.
+- **Earlier sections.** Sections 2 to 6 and 8 to 10 are earlier rounds. Section 10 lists the bisections that were void
+  and the statements they carried (withdrawn). Section 11 is the valid tuned run on solution 1's data.
+- **Controls.** `one_strength.py check` and the selftests of `one_strength_jump.py`, `one_strength_plateau.py` and
+  `one_strength_exponent.py` each exit 0, and their mutations exit 1 (section 12.6).
 
 ## 1. Setting
 
@@ -322,9 +323,9 @@ is the old rule's first peak outside .02 to .1. Its own check exits 1 under `--m
 | r15_c0.125/plain_pulse_ray.log | 0.06596 (width 2.8e-11) | fade, 21 peaks | collapse, 18 peaks | -1 | +1 | +1 | +1 |  |  | ok |
 | r42/s1_c_2_aim3.log | 3.789e-11 (width 8.2e-21) | fade, 20 peaks | collapse, 19 peaks | -1 | +1 | -1 | +1 | 16 | 16 | ok |
 
-24 bisections with two final ends, 18 void. The last row is the bisection of section 11 and is
-valid; `r35` was stopped by the clock and has no final ends, and its two ends run in full (`r36/m_lo.log`, `r36/n_hi.log`)
-are on sides −1 and −1 by the first leaving peak (the high end ended "past u*"), so that bracket is void by either rule.
+24 bisections with two final ends, 18 void. The last row is the bisection of section 11 and is valid; `r35` was stopped
+by the clock and has no final ends, and its two ends run in full (`r36/m_lo.log`, `r36/n_hi.log`) are on sides −1 and −1
+by the first leaving peak (the high end ended "past u*"), so that bracket is void by either rule.
 
 Logs with no final pair of ends are not listed: `r5/s2_a_2_ray_try_*`, `void2`, `void_bracket` and `r14`, `r15_J100`
 (all "no change of side"), `r7_void_cap150k`, `r8_void_reopen` ("fix: no change of side") and the single runs of `r20`.
@@ -348,8 +349,8 @@ the table of peaks at p = 0 and ±2.5e-9 (`r34`), since none of them uses a brac
 
 ## 11. Round 4: solution 1's data on the edge aimed from the third crossing, tuned to width 8.2e-21
 
-Every run here has `--aim=1 --aimfrom=3` (u* aimed anew at each crossing from the third on), J 80, c .25, d .05, floor 1,
-double-double, the cone of `r3`, and the side of section 10. Step 1 is three single runs (`r41`):
+Every run here has `--aim=1 --aimfrom=3` (u* aimed anew at each crossing from the third on), J 80, c .25, d .05, floor
+1, double-double, the cone of `r3`, and the side of section 10. Step 1 is three single runs (`r41`):
 
 | p | end | held | first peak off .0545 | peaks 1 to 12 (x ≤ 1/m) |
 |---|---|---|---|---|
@@ -357,9 +358,9 @@ double-double, the cone of `r3`, and the side of section 10. Step 1 is three sin
 | 3.5e-11 | fade | 8 | the 9th, .05296 (−2.8 %) | .0545 ×7 .05438 .05296 .04421 .02707 .00189 |
 | 4.5e-11 | collapse | 8 | the 9th, .05886 (+8 %) | .0545 ×6 .05453 .05480 .05886 .40448 |
 
-The first leaving peak is the 9th at all three, below at 2.5e-11 and 3.5e-11 and above at 4.5e-11, so p* of the aimed edge
-lies in (3.5e-11, 4.5e-11), and the 9th peak interpolates it to 3.76e-11. The growing mode predicts this: the offset of
-p from p* sets the half echo at which the peaks leave, by 13.3 per half echo.
+The first leaving peak is the 9th at all three, below at 2.5e-11 and 3.5e-11 and above at 4.5e-11, so p* of the aimed
+edge lies in (3.5e-11, 4.5e-11), and the 9th peak interpolates it to 3.76e-11. The growing mode predicts this: the
+offset of p from p* sets the half echo at which the peaks leave, by 13.3 per half echo.
 
 Step 3 (`r42`, `one_strength.py fix ... --limit=5e-12 --tol=1e-20`, 4-section rounds) bisected from 3.5e-11 and 4.5e-11
 to width 8.2e-21 in 13 rounds (02:23 to 03:10 UTC, 2844 s with the two end runs). No run ended on side 0. The final ends
@@ -371,20 +372,148 @@ are run in full:
 | hi | 3.78867969024e-11 (lo + 8.192e-21) | +1 | 16 | .05450 .05452 .05466 .05661 .30021 .40121 | collapse |
 
 The echo stays at 2.3892 within 1 % for 17 half echoes at both ends (lo: 2.3892 for 14, then 2.3891 2.3875 2.3661). The
-bracket is the side test's, not an enclosure: it is where the first peak to leave .0545 changes from below to above, both
-ends run in full to their end. Against the untuned run of the same edge (`r34/j_p0.log`, 7 held) the tuned ends hold 9
-more half echoes. The bar of section 3, at least 5 more half echoes than untuned and one more for each factor 13.3 of
-the width, is **met**: the distance to p* fell from 2.9e-12 (3.5e-11, held 8) to at most 8.2e-21, a factor of at least 3.5e8
-= 13.3^7.6, and 8 half echoes were gained.
+bracket is the side test's, not an enclosure: it is where the first peak to leave .0545 changes from below to above,
+both ends run in full to their end. Against the untuned run of the same edge (`r34/j_p0.log`, 7 held) the tuned ends
+hold 9 more half echoes. The bar of section 3, at least 5 more half echoes than untuned and one more for each factor
+13.3 of the width, is **met**: the distance to p* fell from 2.9e-12 (3.5e-11, held 8) to at most 8.2e-21, a factor of at
+least 3.5e8 = 13.3^7.6, and 8 half echoes were gained.
 
 This is *numerical evidence* that, on solution 1's own data and an edge aimed from the third crossing, one strength
 keeps the solution for 16 half echoes, and that the drift of the peaks 5 to 7 in rounds 1 to 3 came from the edge's aim
 (and from the void brackets of sections 2 and 9), not from J, c or d. The runs are limited by the digits of p: one more
-factor 13.3 of width is one more half echo, to the end of the double-double grid. It says nothing about solution 2's data,
-which the next section treats.
+factor 13.3 of width is one more half echo, to the end of the double-double grid. It says nothing about solution 2's
+data, which the next section treats.
+
+## 12. Round 5: where does the critical point of solution 2's data end?
+
+Setting as section 11 (double-double, J 80, c .25, d .05, floor 1, `--aim=1 --aimfrom=3`, cone of each family), with
+`one_strength.py fix` bisecting the side of the first peak that leaves the reference (.0771 for solution 2's data). The
+bisections are valid: both ends of each are on sides −1 and +1 (section 10's rule). Raw folders `r47` to `r62`.
+
+### 12.1 How long the critical run stays on solution 1: zero half echoes
+
+The two ends of each pair run in full (`one_strength_jump.py run NAME P --trace=K`). Peaks are the peak of 1 − g per
+half echo, echoes are 2 ln of the ratio of the gaps between crossings. Solution 1's echo is 2.3892 (half period 1.1946,
+peak .0545), solution 2's 2.9026 (half period 1.4513, peak about .077).
+
+| pair | width | log | shared peaks | their echoes | the fifth peak, fade end | the fifth peak, collapse end |
+|---|---|---|---|---|---|---|
+| b | 8.5e-17 | `r52` | .07666 .07521 .06969 .06476 | 2.9026 2.9026 2.9049 | .03488 | .41481 |
+| c, old width | 9.4e-14 | `r55` | .07658 .07486 .06969 .06593 | 2.9026 2.9026 2.9043 | .03802 | .40012 |
+| c, narrowed | 4.6e-17 | `r62` | .07658 .07486 .06969 .06593 | 2.9026 2.9026 2.9043 | .03802 | .41148 |
+| a, old width | 1.1e-10 | `r55` | .07659 .07486 .06969 .06686 | 2.9026 2.9026 2.9039 | .04207 | .41277 |
+| a, narrowed | 5.4e-14 | `r62` | .07659 .07486 .06969 .06686 | 2.9026 2.9026 2.9039 | .04207 | .40989 |
+
+- **Half echoes on solution 1: none, in every pair.** No peak is at .0545 and no echo at 2.3892. The runs follow
+  solution 2's own echo for 3 half echoes (4 peaks), the peaks falling from .077 to .065 as the unstable modes of
+  solution 2 grow.
+- **Half echoes the two ends share before they part: 3** (4 peaks, half period 1.4513 each). They part at the 5th peak:
+  the fade end falls to .035 to .042 and then to 0 (echo 2.92 to 3.05, then 107 to 127 as the run stops), the collapse
+  end rises to .40 to .41 and ends (b, c: `collapse, 5 peaks`).
+- **Narrowing did not lengthen it.** c's four shared peaks and echoes are the same at width 9.4e-14 and at 4.6e-17 (to
+  all five printed digits). The shared part is fixed by the data and the edge, as the part of section 11 that held 16
+  half echoes on solution 1's data was not.
+- Solution 1's own data hold 16 half echoes at both ends (`r53`: the fade end 20 peaks, the collapse end 19) with the
+  peaks at .0545 and the echo 2.3892. That is the same program, the same tuning and the same side rule.
+
+### 12.2 What the critical run does instead: the uniform collapse
+
+After the shared peaks the narrowed critical run (c, `r62`) does not fade or collapse at once. It stays near a state
+whose numbers match the flat FRW collapse a = |T|^(1/(n+1)), φ = rc ln |T|, with rc = 1/√(2(n+1)) = .213201, edge speed
+b = .51316815 and peak of 1 − g at the edge .0100 (`one_strength_plateau.py uniform` and `profile`; the closed forms are
+derived in `one_strength_plateau.py uniform`'s docstring).
+`one_strength_plateau.py table r62/s2_c_lo.npz r62/s2_c_hi.npz` (`r62/table_c.txt`; the row 1e-6 covers s from 1e-7 to
+1e-6):
+
+| s row | rc | b | peak of 1 − g | growth of the difference of the two ends, b |
+|---|---|---|---|---|
+| 1e-5 | .21755 | .513490 | .008001 | .9028 |
+| 1e-6 | .21335 | .513179 | .007869 | .9089 |
+| 1e-7 | .21320 | .513168 | .007864 | .9091 |
+| 1e-8 | .21319 | .513166 | .007863 | .9092 |
+| 1e-9 | .21315 | .513155 | .007855 | .9099 |
+| 1e-10 | .21277 | .513058 | .007788 | .9157 |
+| 1e-11 | .20976 | .512326 | .007281 | .9741 |
+| 1e-12 | .18753 | .508374 | .004684 | 2.0098 |
+
+- c: the uniform state holds rc within 1.2 % of .213201 for the five rows 1e-6 to 1e-10, five decades of s (the row
+  1e-10 is at −.2 %). At the old width (`r55`) it holds for the rows 1e-6 and 1e-7 only (rc .21310, .21117), and the row
+  1e-8 is already at .19744.
+- a, narrowed to 5.4e-14 (`r62/table_a.txt`): rc .21519, .21326, .21317, .21291, .21084 for the rows 1e-6 to 1e-10, all
+  within 1.2 %, five decades again. At the old width (`r62/table_a_old.txt`) only the row 1e-6 is (rc .21302), and the
+  row 1e-7 is at .19645. The growth rate of the difference of a's two ends is .9065 to .9134 over the rows 1e-6 to
+  1e-10.
+- The growth rate of the difference of the two ends is .909 = n/(n+1) over the same rows. This is the rate of the single
+  unstable mode of the uniform collapse, as it must be for a bracket whose ends part along one direction (*numerical
+  evidence*; a mode analysis of the uniform collapse was not made here).
+- The peak of 1 − g in the plateau, .00787, is below the edge value .0100 of the closed form, so the match is in rc, b
+  and the growth rate, not in the whole profile at the peak. `one_strength_plateau.py profile` gives the whole-profile
+  differences.
+- This is not solution 1 and not solution 2, and it is not an echo: the peaks of 1 − g do not return to .0545 or .077.
+  The stationary solution of SUPERCRITICAL.md section 1 (constant (∇r)²) is a different solution: (∇r)² of the uniform
+  collapse varies, 1 − p²r²/T² (notes/LIT_REVIEW.md, addendum of 2026-12-31).
+
+### 12.3 How the critical run leaves: exponent, two points per side
+
+The leaving size is the s, after the run's closest approach to the uniform collapse, where max |F(x) − F(0) − F_unif(x)|
+passes 1 % of the uniform field step (`one_strength_exponent.py`, `--bar=.01`). `p*` of c is the midpoint of the
+narrowed bracket, 1.50939880148e-9 (`r62/pstar_c.txt`; half width 2.3e-17).
+
+| run | \|p − p*\| | s at leaving |
+|---|---|---|
+| `r55` c, fade end | 3.658e-14 | 4.679e-08 |
+| `r55` c, collapse end | 5.783e-14 | 7.663e-08 |
+| `r62` c, fade end | 2.305e-17 | 8.572e-12 |
+| `r62` c, collapse end | 2.395e-17 | 2.085e-11 |
+
+`one_strength_slope.py slope r62/exponent_c.txt r62/slopes_c.txt`: the slope of ln s_leave on ln \|p − p*\| is 1.168
+(fade end, 3.20 decades of \|p − p*\|) and 1.054 (collapse end, 3.38 decades). One growing mode of rate λ = .909 gives
+1/λ = 1.10, forecast 1.10 ± .03. The two sides straddle it (+.07 and −.05), with no error bar: a two-point slope is not
+a fit, and the near points are the bracket's own ends, so their distance from p* is known only to within itself. The fit
+of `one_strength_exponent.py fit` needs three runs per side and refused. The ladder of §12.4 adds runs. It was not run
+on b, which was not narrowed. @@LADDER@@
+
+### 12.4 What is not done
+
+- **Floor ×1.05 control.** The edge's floor (`--floor=1`, b = max(law, w(1))) scaled by 1.05 moves the critical strength
+  of b from −1.36e-9 to about −3.1347e-6 (float64 ray, width 4.2e-11, `r60/cone_s2_b_f105.txt`), so a control at the
+  same p is invalid: the same-p ends all fade after 4 peaks with b pinned at the floor (`r56`, `r59`). The
+  double-double bisection at floor ×1.05 stopped twice with `fix: no change of side` (rc 1, `r60`, 12:01 and 13:27
+  UTC, also with `--limit=1e-7`). Unresolved: whether the stay on the uniform collapse survives a change of floor.
+- **J 120.** Not started (2.25 times the cost of J 80).
+- **b narrowed beyond 8.5e-17 and the exponent on four decades.** Not done.
+- **The line of starts between solution 1 and b.** `scripts/mixbase.py` exists (selftest passes) and no run was made.
+  Which starts end on solution 1 and which on the uniform collapse is therefore known for the two kinds available: the
+  data of solution 1 (16 half echoes on solution 1, section 11) and the three families of solution 2 (uniform collapse).
+- **D 8.** No D 8 start exists in this folder, so the forecast for D 8 (r .92582, rate .85714) was not tested.
+
+### 12.5 Reversal look (answer: no)
+
+Whether the critical run shows the reversal family's signature (rest at |dφ/d ln r| = 1/√2 and one sign change): the
+edge slope dF/d ln x in the window s 5e-2 to 1e-4 has extremes ±.62 for b, c and a (±.53 for solution 1), all smooth
+half-echo extrema; the centre rate decays monotonically to .2132 after the last echo with no further sign change
+(`r61/rest_slope.txt`, `r61/rest_f0rate.txt`, scripts `rest_slope.py`, `rest_f0rate.py`). F(x) is the stored profile
+and no closed-form match was made.
+
+### 12.6 Controls
+
+- A control for 12.1: `one_strength.py sidecheck --mutate=zeroside` exits 1 and the audit of section 10 puts the
+  bisections of `r47` to `r49` on sides −1 and +1.
+- For 12.2: `one_strength_plateau.py selftest` returns the planted rc and growth rate (exit 0) and `--mutate=step` reads
+  the planted pair at equal step and exits 1.
+- For 12.3: `one_strength_exponent.py selftest` recovers the planted exponent (exit 0), `--mutate=enter` exits 1; the
+  same for `one_strength_slope.py selftest` and `--mutate=swap`.
+- For the jump test: `one_strength_jump.py selftest` exits 0, `--mutate=jump` exits 1.
+
+### 12.7 What would settle it
+
+The run of floor ×1.05 with its own bisection (the threshold moves, so every control needs one), J 120, three or more
+widths per side on b and c for the exponent, and a line of starts between solution 1's data and b.
 
 ## Files
 
 - `solver/matter/one_strength.py`, `one_strength_table.py`, `one_strength_audit.py`, `plain_pulse.py`.
+- `solver/matter/one_strength_jump.py`, `one_strength_plateau.py`, `one_strength_exponent.py`, `one_strength_slope.py`
+  (section 12).
 - `solver/matter/data/one_strength_peaks.csv` (the peak and the length of every half echo).
 - Raw: `I1331-cutpick-dh370` in the second raw-data repository (`choptuik-large-d-raw2`), with the forecasts.
