@@ -12,20 +12,20 @@ output, forecasts and logs are in the raw-data folder `I1335-raymax-dh370` of `c
 
 **Verdict (*numerical evidence*).**
 
-- **The rays followed in a collapse never reach the level of the echoing solution.** The most the echoing solution lets a ray turn (a ray that starts
-  at the light cone, aimed 1.1 to 1.6 × 10⁻³ rad off the inward direction, and is followed for 4 to 6 echoes) is 3.46π
-  at D 3.8, 4.08π at 3.7, 5.15π at 3.6, 6.12π at 3.55, 8.23π at 3.5 and 11.52π at 3.475 (section 3). In a collapse at
-  the same D, the rays that start in the echoing part turn at most 36 to 59 % of that (D 3.475 to 4, with 2.74π at D 4),
-  and any ray at most 37 to 69 % (bump) or 56 to 75 % (shell). None of the cases from D 3.475 to 4 (both families)
-  agrees within the 5 % bar (`turns_collapse_compare.csv`, column `agree_within_5pct`).
-- **The cause is the choice of rays, not a failure to approach the echoing solution.** The collapse program starts its rays at 0.1 to 3 feature scales,
-  in 120 directions, 12 radii, every quarter of the fall of the log of the scale. A ray of step 1 that turns 11.5π
-  needs a start 1.2 × 10⁻³ rad off the inward direction at the cone, and 17 to 28 decades of closeness to reach it
-  (section 5). The collapse's own start set, put into the stored solution at 96 phases of the echo (`matched`), gives
-  2.20 to 4.89π at D 3.475 and 1.38 to 2.23π at D 3.8 (range over the 0.25-in-τ group sets, upper end the largest
-  phase). The collapse's level for rays of the echoing part lies inside that range at all six D, within the 5 % bar of
-  its largest phase at D 3.55 only. The matched level is a maximum over phases and depends on how many are sampled
-  (section 5), so it is a lower bound.
+- **The rays followed in a collapse never reach the level of the echoing solution.** The most the echoing solution lets
+  a ray turn (a ray that starts at the light cone, aimed 1.1 to 1.6 × 10⁻³ rad off the inward direction, and is followed
+  for 4 to 6 echoes) is 3.46π at D 3.8, 4.08π at 3.7, 5.15π at 3.6, 6.12π at 3.55, 8.23π at 3.5 and 11.52π at 3.475
+  (section 3). In a collapse at the same D, the rays that start in the echoing part turn at most 36 to 59 % of that (D
+  3.475 to 4, with 2.74π at D 4), and any ray at most 37 to 69 % (bump) or 56 to 75 % (shell). None of the cases from D
+  3.475 to 4 (both families) agrees within the 5 % bar (`turns_collapse_compare.csv`, column `agree_within_5pct`).
+- **The cause is the choice of rays, not a failure to approach the echoing solution.** The collapse program starts its
+  rays at 0.1 to 3 feature scales, in 120 directions, 12 radii, every quarter of the fall of the log of the scale. A ray
+  of step 1 that turns 11.5π needs a start 1.2 × 10⁻³ rad off the inward direction at the cone, and 17 to 28 decades of
+  closeness to reach it (section 5). The collapse's own start set, put into the stored solution at 96 phases of the echo
+  (`matched`), gives 2.20 to 4.89π at D 3.475 and 1.38 to 2.23π at D 3.8 (range over the 0.25-in-τ group sets, upper end
+  the largest phase). The collapse's level for rays of the echoing part lies inside that range at all six D, within the
+  5 % bar of its largest phase at D 3.55 only. The matched level is a maximum over phases and depends on how many are
+  sampled (section 5), so it is a lower bound.
 - **Above the end the climb goes over into a level.** At D 3.55 to 3.8 the echoing-part level stops rising 5 to 7
   decades from p* (bump: 7, 7, 6, 7; shell 7, 7, 6, 5), where one echo takes 4.2 to 4.6 decades and the matched level
   needs 1 to 1.5 echoes plus the fall of the scale before the echoing part starts: predicted 4.2 to 4.5 decades
@@ -80,6 +80,12 @@ level (to 0.5 %). The decades are echoes × Δ / (γ ln 10), with Δ of the stor
 (the highest M of each D; linear in D at 3.475, 3.55 and 3.8, where there is none). D 3.4 and 3.425 are lower bounds:
 the ray is still inside the cone at the end, and 48 half echoes raise D 3.425 from 13.95 to 87.60, so there is no bound
 that the follow time shows. D 5 matches 2 × 0.7987 of `light_rays_turns.csv`.
+
+**A second program** (`turns_collapse_check.py`, `turns_collapse_check.csv`) shares only the stored fields. It
+integrates the radius, the angle and the radial cosine with an adaptive step up to exactly x = 1, and raises the turn
+over aim and phase from the first program's best ray. It gives 11.523π, 8.232π, 6.119π, 5.144π, 4.077π, 3.458π, 2.738π
+and 1.593π at D 3.475, 3.5, 3.55, 3.6, 3.7, 3.8, 4 and 5. That is 0.001 to 0.28 % below the first program, whose last
+step passes the cone. Without the time derivative of the metric it is up to 6.5 % lower and the check exits 1.
 
 ## 4. The collapses
 
@@ -180,9 +186,10 @@ final value, is:
 
 The observed k is in the range in 7 of 8 cases (the bump at 3.8 is above it by 0.3). The prediction is not sharp; it
 says the level is reached at 4 to 7 decades, which is what the runs show. At D 3.5 and 3.475 the predicted k is 6.9 to
-9.6; the runs reach 8 decades and still rise, which does not contradict it. They do not test it either. At D 3.475 the level lies beyond 8 decades, and the run that would show it needs p* known to better than the 5 × 10⁻¹⁰ (relative) of this bracket. Forecast only: the level that the collapse's
-start set can reach at D 3.475 is the matched 2.20 to 4.89π (the collapse's echoing part is at 4.26π at k 8), not the
-11.5π of step 1.
+9.6; the runs reach 8 decades and still rise, which does not contradict it. They do not test it either. At D 3.475 the
+level lies beyond 8 decades, and the run that would show it needs p* known to better than the 5 × 10⁻¹⁰ (relative) of
+this bracket. Forecast only: the level that the collapse's start set can reach at D 3.475 is the matched 2.20 to 4.89π
+(the collapse's echoing part is at 4.26π at k 8), not the 11.5π of step 1.
 
 ## 7. The first ring against D
 
@@ -281,6 +288,7 @@ python3 turns_collapse.py collapse S2DIR --bg="BGDIR/*.npz" --out=turns_collapse
 python3 turns_collapse.py compare --out=turns_collapse_compare.csv
 python3 turns_collapse.py replay RAYS --bg=NPZ --fixed=USTAR,OFFSET
 python3 turns_collapse.py replaysum turns_collapse_replay.csv --out=turns_collapse_replay_summary.csv
+python3 turns_collapse_check.py BGDIR ECHO_B.csv.. --out=turns_collapse_check.csv   # the second program
 python3 plot_turns_collapse.py [--check]                    # turns_collapse.svg
 ```
 
