@@ -1,15 +1,16 @@
 # The fourth echoing solution below D 5 (#1326)
 
-**Verdict.** Solution 4 is followed from D 6 down to D 3.9 in Reiterer and Trubowitz's coordinates. Δ is still
-rising there: Δ(4) = 15.0115190519 and Δ(3.9) = 15.5005447194. At both, two node settings on 128 points agree to
-4×10⁻¹¹, and 96 and 128 points to 8×10⁻⁷. D 3.8 is solved too, at 16.017825619, but is not counted: there 96 and
-128 points differ by 1.2×10⁻⁶. *Numerical evidence.*
+**Verdict.** Solution 4 is followed from D 6 down to D 3.2 in Reiterer and Trubowitz's coordinates. Every requested D
+from 3.8 to 3.2 is solved and passes the counting rules; Δ(3.2) = 19.906982977. From D 3.45 down each step is 0.05.
+The period falls behind even spacing from D 3.72 down, by 0.22 (1.1%) at D 3.2. It is still rising at D 3.2, so no
+largest value is reached, though the rise per step has almost stopped growing there. *Numerical evidence.*
 
 ## 0. Forecast for D 3.8 to 3.2, written before the walk below D 3.9
 
 At fixed D the period grows by nearly the same step from one solution to the next. "Even" is 2 Δ₃ − Δ₂ from the stored
 periods of solutions 2 and 3. "Shifted" adds the amount by which solution 4 misses it, carried on from D 4 and 3.9.
 The numbers are in `hp/data/spacing_s4_forecast.csv`, written by `solver/rt/rt_s4_spacing.py forecast`. *Conjecture.*
+Section 7 sets them against the solved periods. The hours were too low by more than a factor of two.
 
 | D | even | shifted | hours forecast, on 6 threads |
 |---|---|---|---|
@@ -89,11 +90,8 @@ equations are solved without the step's prior. *Numerical evidence.*
 | 4 | 15.011519051861 | 128 | +7.8×10⁻⁷ | −1.5×10⁻¹¹ | 3.3×10⁻¹⁰ | 2.0×10⁻⁸ |
 | 3.9 | 15.500544719397 | 128 | −3.4×10⁻⁷ | +3.1×10⁻¹¹ | 5.9×10⁻¹⁰ | 7.2×10⁻⁸ |
 
-D 3.8 is solved on 128 points, Δ = 16.017825619, but it is not counted. Its 96-point value differs by 1.2×10⁻⁶, above
-the 10⁻⁶ of the rules. Its two node settings on 128 points agree to 3×10⁻¹¹. The next number of harmonics the program
-has is 192, which would peak near 10 GB.
-
-Δ is still rising at D 3.8, by 0.52 from D 3.9. No largest value is seen.
+On 128 points D 3.8 was not counted: its 96-point value differs by 1.2×10⁻⁶, above the 10⁻⁶ of the rules. It counts on
+160 points (section 6).
 
 The harmonics set how far this goes. The size of the highest ones on 128 points roughly doubles at each step of 0.1,
 from 2.4×10⁻¹⁰ at D 4.6 to 6.7×10⁻⁸ at D 3.8. The constraint of the 96-point solves is 4×10⁻⁶ at D 4 and 3×10⁻⁵ at
@@ -170,6 +168,13 @@ there:
   stage wandered between 12.33733 and 12.33736 on 96 and on 128 points. No value at D 4.65 is quoted.
 - **End nodes.** On 128 points and below D 5 the usual first and last nodes, 0.06 and 0.9, are too far in for the end
   series. The nodes 0.048 to 0.91 are used instead.
+- **A start too far.** Below D 3.5 a solve diverges when its predicted start is too far off. D 3.4 on 160 from D 3.5 and
+  above, a step of 0.1, diverged; from D 3.45 and above it solved. D 3.25 on 192 from D 3.3 and above diverged too: the
+  first step in the weak directions was 2.4×10⁻², and the next step in the others was 9. With a first stage at noise
+  10⁻¹⁰, which damps the weak directions more (`--noise`), it solved on 160.
+- **D 3.2.** With a first stage of 10⁻¹¹ the first weak step is 4.6. With 10⁻¹⁰ the stage takes more than 20 Jacobians,
+  the step shrinking by about 0.9 each, and the 160 solve used all of its 30. Its state, close to solved, was the start
+  of the solves on 192.
 
 ## 6. Below D 3.9
 
@@ -183,7 +188,7 @@ node sets and orders for 160 and 192 harmonics. Each new harmonic count was comp
 | 3.7 | 16.567638548537 | 160 | −8.6×10⁻¹¹ (128) | 0 (160) | 9.6×10⁻¹¹ | 1.9×10⁻⁹ |
 | 3.6 | 17.154602918957 | 160 | −7.9×10⁻¹² (128) | −1.4×10⁻¹⁴ (160) | 8.7×10⁻¹¹ | 1.3×10⁻⁸ |
 | 3.5 | 17.782983624937 | 160 | +3.1×10⁻⁹ (128) | −2.2×10⁻¹² (160) | 8.5×10⁻¹¹ | 1.2×10⁻⁷ |
-| 3.45 | 18.113619062153 | 160 | | | 8×10⁻¹¹ | 2.1×10⁻⁷ |
+| 3.45 | 18.113619062153 | 160 | | +1.1×10⁻¹¹ (160) | 8×10⁻¹¹ | 2.1×10⁻⁷ |
 | 3.4 | 18.455268750360 | 192 | −8.5×10⁻¹¹ (160) | −8.6×10⁻¹³ (160) | 7×10⁻¹¹ | 5.2×10⁻⁹ |
 | 3.35 | 18.807442681075 | 160 | | −7.3×10⁻¹¹ (160) | 8×10⁻¹¹ | 4.1×10⁻⁷ |
 | 3.3 | 19.168891059937 | 192 | +2.7×10⁻¹⁰ (160) | +8.6×10⁻¹³ (192) | 7×10⁻¹¹ | 3.3×10⁻⁸ |
@@ -191,8 +196,49 @@ node sets and orders for 160 and 192 harmonics. Each new harmonic count was comp
 
 What it took:
 
-- **Each point on 128 first, then 160,** down to D 3.6. The 128 solve starts from the polynomial in 1/D through the
-  solved states, with order 6, or order 8 at D 3.5.
-- **A start of its own.** The 160 solves above start from the 128 solution, so their agreement could be the solver
-  keeping near its start. It is not: D 3.6 on 160 from a start predicted through D 3.7 and above gives
+- **More harmonics.** 160 and 224 were added to the sizes of the program. The constraint of the 160-point solves grows
+  as D falls and passes 10⁻⁶ at D 3.3. From D 3.3 down the point is solved on 192, which keeps it below 10⁻⁶ to D 3.2.
+
+| D | constraint on 160 | constraint on 192 |
+|---|---|---|
+| 3.5 | 1.2×10⁻⁷ | |
+| 3.4 | 1.6×10⁻⁷ | 5.2×10⁻⁹ |
+| 3.3 | 1.7×10⁻⁶ | 3.3×10⁻⁸ |
+| 3.25 | 3.1×10⁻⁶ | 7.3×10⁻⁸ |
+| 3.2 | | 2.9×10⁻⁷ |
+
+- **The start.** Down to D 3.5 each point has a solve on 128 and one on 160. From D 3.7 down the 128 solve starts on the
+  polynomial in 1/D through the solved states, of order 6, or 8 at D 3.5, and the 160 solve starts from it. At D 3.4 the solve on 128 shrank its step by only about 0.9 a
+  Jacobian and was stopped. From D 3.45 down the start is predicted on 160 with order 8.
+- **The predictor's variable.** Against the solved states at D 3.5 and 3.3, the start in 1/D is nearer than the start
+  in √(D − 3) at every order from 6 to 10 but one (order 6 at D 3.3). 1/D is used throughout.
+- **A start of its own.** Down to D 3.5 the 160 solves start from the 128 solution, so their agreement could be the
+  solver keeping near its start. It is not: D 3.6 on 160 from a start predicted through D 3.7 and above gives
   17.154602918960, 3×10⁻¹² from the value in the table.
+
+## 7. Against even spacing
+
+"Even" is 2 Δ₃ − Δ₂ at the same D. The numbers are in `hp/data/spacing_s4.csv`, written by
+`solver/rt/rt_s4_spacing.py score`. *Numerical evidence.*
+
+| D | even | Δ₄ | Δ₄ − even |
+|---|---|---|---|
+| 4 | 14.954 | 15.012 | +0.058 |
+| 3.9 | 15.454 | 15.501 | +0.047 |
+| 3.8 | 15.992 | 16.018 | +0.025 |
+| 3.7 | 16.573 | 16.568 | −0.006 |
+| 3.6 | 17.200 | 17.155 | −0.045 |
+| 3.5 | 17.871 | 17.783 | −0.088 |
+| 3.4 | 18.587 | 18.455 | −0.132 |
+| 3.3 | 19.343 | 19.169 | −0.174 |
+| 3.25 | 19.732 | 19.537 | −0.195 |
+| 3.2 | 20.123 | 19.907 | −0.216 |
+
+Solution 4 does not keep to even spacing. It crosses it between D 3.8 and 3.7 and then falls further below it, by about
+0.04 per 0.1 in D from D 3.6 down. The forecast "shifted", which carried the miss of D 4 and 3.9 on, was too high at
+every D.
+
+**The largest period.** Δ₄ rises at every step down to D 3.2. The rise per step of 0.05 is 0.352 from D 3.4, 0.361 from
+3.35, 0.368 from 3.3 and 0.370 from 3.25, so it has almost stopped growing. Solutions 2 and 3 have their largest
+periods at D 3.20 and 3.07 (`hp/data/solutions_all_D.csv`). Even spacing has its own at D 3.025. That of solution 4 is
+below D 3.2 and is not reached.
