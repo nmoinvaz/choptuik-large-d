@@ -17,7 +17,7 @@ Run from the repository's root:
 
 VARIANT is S:N:RTOL:START with S pieces of the half period, N points in each domain, the integrator's relative tolerance, and
 START one of kept (the state's h), up (h x 1.001), down (h x 0.999), bump (H plus 1% of its largest value in a Gaussian at
-X = 0.5 of width 0.15), times (H x (1 + 1% of that Gaussian)). --from=J starts from solution J's state at D, --doff=X solves at D + X.
+X = 0.5 of width 0.15), times (H x (1 + 1% of that Gaussian)), small (as bump with 0.1%). --from=J starts from solution J's state at D, --doff=X solves at D + X.
 
 flow_check.csv         one row per state: the three solves of the period and the verdict
 flow_check_starts.csv  one row per solve: moved starts and single changes of pieces, N and rtol
@@ -182,6 +182,8 @@ def newton(problem, imat, log):
             b[off[k]:off[k + 1]] = -miss[j]
         flow0 = problem.f[0].rhs(problem.H[0])
         A[T, :off[1]] = flow0 * np.gradient(np.log(problem.f[0].X + .02))
+        if not np.isfinite(A).all():
+            return "diverged", history
         lu = lu_factor(A, overwrite_a=True)  # LU with partial pivoting, as np.linalg.solve
         x = lu_solve(lu, b)
         last = np.zeros(T + 1)
@@ -251,6 +253,8 @@ def solve(flowdir, statesdir, out, k, D, variants):
                 shape = np.exp(-((X - .5) / .15)**2)
                 if kind == "bump":
                     return H + .01 * abs(H).max() * shape
+                if kind == "small":
+                    return H + .001 * abs(H).max() * shape
                 return H * (1 + .01 * shape) if kind == "times" else H
 
             entry = record["solves"][key] = {"pieces": s, "n": n, "rtol": rtol, "start": kind, "h_start": float(h), "status": "running"}
@@ -394,7 +398,7 @@ def jobs(flowdir, which):
             for D in Ds:
                 (s, n, rtol), _ = grids(stored[k, D][0] if (k, D) in stored else 4.5)
                 variants = [(s, n, rtol, kind) for kind in ("up", "down", "bump", "kept")]
-                variants += [(s, FINE[0], rtol, "up"), (s, 24, rtol, "up"), (s, n, FINE[1], "up"), (s, n, 1e-11, "up"), (s + 4, n, rtol, "up"), (s + 8, n, rtol, "up"), (s, n, rtol, "times")]
+                variants += [(s, FINE[0], rtol, "up"), (s, 24, rtol, "up"), (s, n, FINE[1], "up"), (s, n, 1e-11, "up"), (s + 4, n, rtol, "up"), (s + 8, n, rtol, "up"), (s, n, rtol, "times"), (s, n, rtol, "small")]
                 out += [(k, D, k, 0.0, [label(v)], f"_v{i}") for i, v in enumerate(variants)]
     else:
         stored = paper()
@@ -417,6 +421,11 @@ def run(flowdir, statesdir, out, which):
         while queue and len(running) < procs:
             k, D, source, doff, variants, tag = queue.pop(0)
             stem = name(k, D, source, doff, tag)[:-5]
+            old = os.path.join(out, stem + ".json")
+            if os.path.exists(old) and variants != ["default"]:
+                have = read(old)["solves"]
+                if all(v in have and have[v]["status"] not in ("running", "error") for v in variants):
+                    continue
             log = open(os.path.join(out, stem + ".log"), "a", encoding="utf-8")
             cmd = [sys.executable, "-B", os.path.abspath(__file__), "solve", flowdir, statesdir, out, str(k), repr(D), *variants,
                    f"--from={source}", f"--doff={doff!r}", f"--tag={tag}", f"--cap={KW.get('cap', CAP)}"]
