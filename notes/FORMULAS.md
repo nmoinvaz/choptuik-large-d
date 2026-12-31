@@ -295,13 +295,13 @@ The form of P9, refitted with rows below D = 4.
 
 - Letters: C ≈ 15.3 at D 7 to 9, not constant (it rises toward 16).
 - Range: solutions 2 and up at fixed D from 4 to 20. Solution 1 leaves the line below about D 6.
-- Accuracy: the steps are equal to 1.4 %: 3.629 at D 4, 1.848 at D 6, 0.685 at D 10. The 1.4 % is how closely the line
-  through solutions 2 and 3 meets Δ of solutions 4 and up ([PERIOD_ALL.md](PERIOD_ALL.md) section 8); solution 1 is off
-  by −15.3 % at D 4. The three values quoted are steps in Δ, not C.
+- Accuracy: the line through solutions 2 and 3 meets Δ of solutions 4 and up to 1.4 % ([PERIOD_ALL.md](PERIOD_ALL.md)
+  section 8). Its steps are 3.629 at D 4, 1.848 at D 6 and 0.685 at D 10. At D 4 the next step is 3.6865, 1.6 % above
+  the first (F1344). Solution 1 is off by −15.3 % at D 4. The values quoted are steps in Δ, not C.
 - Fitted numbers: 1 (C); the power 3/2 has a formal argument.
 - Status: numerical evidence; the power is formal.
 - Script: [plot_spacing.py](../hp/plot_spacing.py) draws the steps.
-- Note, finding: [EVEN_SPACING.md](EVEN_SPACING.md); F1211, F1243.
+- Note, finding: [EVEN_SPACING.md](EVEN_SPACING.md); F1211, F1243, F1344.
 - Prior work: as tabulated in that note (Franzin and Smolić, arXiv:2101.05816; Lechner and coauthors, gr-qc/0112008;
   Bizoń and coauthors, arXiv:0905.3834; Trinh and Chapman, arXiv:1403.7182).
 
