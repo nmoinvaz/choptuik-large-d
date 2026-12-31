@@ -8,7 +8,7 @@ $`q_u = -q_v = \pm1`$.
 
 **Verdict.**
 
-1. **The core is not steady** (*numerical evidence*). Over the middle half of a rest F varies by 18 % to 70 %, more for
+1. **The core is not steady** (*numerical evidence*). Over the middle half of a rest F varies by 18 % to 69 %, more for
    each higher solution at every D. Its least value falls with the solution number: 1.95, 1.65, 1.52, 1.42 for solutions
    1 to 4 at D = 4. The solutions at hand give no κ(D) for long rests.
 2. **It is close to steady at each moment** (*numerical evidence*). Near the center the fields follow the regular
@@ -55,7 +55,7 @@ allows every κ > 1.
 | 4 | 3 | 5.66 | 1.52 | 0.66 | 2.08 | 1.40 |
 | 4 | 4 | 7.51 | 1.42 | 0.70 | 2.05 | 1.56 |
 | 3.5 | 3 | 6.65 | 1.51 | 0.67 | 2.45 | 1.65 |
-| 3.5 | 4 | 8.89 | 1.41 | 0.72 | 2.39 | 1.70 |
+| 3.5 | 4 | 8.89 | 1.41 | 0.72 | 2.39 | 1.69 |
 | 5 | 3 | 4.27 | 1.46 | 0.58 | 1.72 | 1.22 |
 | 5 | 4 | 5.59 | 1.40 | 0.64 | 1.70 | 1.24 |
 | 6 | 3 | 3.35 | 1.42 | 0.55 | 1.55 | 1.18 |
