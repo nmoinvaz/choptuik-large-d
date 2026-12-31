@@ -1,7 +1,7 @@
 """Near-critical runs of out-of-round data with solver/matter/axi_collapse: threshold, accumulation time, echo and
 the distortion in similarity variables (#1335).
 
-    python3 axi_families.py BIN BISECT.csv WORK TABLE.csv ENVELOPE.csv [--eta 2 4 6] [--window 1.5 0.5] [--procs 2] [--min 4]
+    python3 axi_families.py BIN BISECT.csv WORK TABLE.csv ENVELOPE.csv [--eta 2 4 6] [--window 1.5 0.5] [--procs 2] [--min 4] [--own]
 
 BISECT.csv is what axi_bisect.py wrote for one family; its two closest runs are repeated, keeping every step and,
 for the one below the threshold, snapshots 0.02 apart in tau = -ln(u* - u). u* comes from the maxima and minima of
@@ -10,6 +10,9 @@ snapshots and profile.csv; TABLE.csv gets one row per family with p*, u*, the va
 each distorted field at tau = --eta (in half an echo around it) and kappa, omega of the recurrence fit of
 axi_shape.py over tau from --window[0] to the end of the run less --window[1]. ENVELOPE.csv gets the smallest and
 largest of each distorted field over 40 values of x = r / (u* - u) up to 1, every 0.04 in tau.
+
+With --own the extrema are those of the run below alone.  That is for a family whose run above ends, at its black
+hole, before the two have shared enough of them.
 """
 import csv
 import math
@@ -70,7 +73,8 @@ def main():
 
     with ThreadPoolExecutor(procs) as pool:
         found = dict(zip(("below", "above"), pool.map(end_run, ("below", "above"), (lo, hi))))
-    u = shared_extrema(found["below"], found["above"])
+    # --own: the run below alone, for a family whose run above ends before the critical solution does
+    u = [e[0] for e in found["below"]] if "--own" in argv else shared_extrema(found["below"], found["above"])
     if len(u) < int(values("--min", [4])[0]):
         print(f"FAIL only {len(u)} extrema shared by the two sides of the threshold")
         return 1
