@@ -56,8 +56,8 @@ are e times the size of chi. float64 factors the operator, and each order is ref
     l2_line.py overlap SHOOT.jsonl... [--cut=4]         each solved D joined to the next by the eigenvector (0.99), or else by the span of
                                                         the two partners; exit 1 names the steps not joined. --mutate=fields: a control
 
-    l2_line.py lock l2_line.csv                         the split inside the lock at D 6 from fits of the square outside it; exit 1
-                                                        if the six-point fit is off by 5 %. --mutate=multiple: the frequency taken from 0, must miss
+    l2_line.py lock l2_line.csv                         the split inside the locks at D 6, 33, 34 from fits of the square outside; exit 1
+                                                        if the six-point fit at D 6 is off by 5 %. --mutate=multiple: the frequency taken from 0, must miss
 
     l2_line.py plot l2_line.csv [--check]               l2_line.svg beside the table; --check exits 1 if the file differs
 
@@ -1280,7 +1280,10 @@ def overlap_run(shots, cut, mutate):
 
 
 def lock_run(table, mutate):
-    """inside the lock near D 6, half the split of the growth against polynomials in D of the square through solved points outside it"""
+    """inside the two locks, half the split of the growth against polynomials in D of the square through solved points outside them"""
+    sys.path.append(os.path.join(HERE, "..", "proof"))
+    import la
+
     with open(table) as h:
         rows = [r for r in csv.DictReader(h) if r["program"] in ("shoot", "grid")]
     by = {float(r["D"]): r for r in rows if r["program"] == "shoot"}
@@ -1290,7 +1293,7 @@ def lock_run(table, mutate):
     for stencil, gated in (((5.25, 5.5, 5.75, 6.25, 6.5, 6.75), True), ((5.5, 5.75, 6.25, 6.5), False)):
         # the control takes each swinging point's frequency from 0, not from the lock's own multiple
         sq = [-float(by[D]["im"]) ** 2 if mutate == "multiple" else float(by[D]["square"]) for D in stencil]
-        q = np.polyval(np.polyfit(np.array(stencil) - 6, sq, len(stencil) - 1), 0.0)
+        q = np.polyval(la.polyfit(np.array(stencil) - 6, sq, len(stencil) - 1), 0.0)
         pred = float(np.sqrt(max(q, 0.0)))
         for r in inside:
             half = abs(float(r["re"]) - float(r["re2"])) / 2
@@ -1299,6 +1302,15 @@ def lock_run(table, mutate):
             bad += off
             print(f"D 6, {r['program']}: half the split {half:.5f}; degree {len(stencil) - 1} through D {stencil[0]:g}..{stencil[-1]:g}"
                   f" gives {pred:.5f} ({miss:+.1%})" + ("  MISS" if off else "" if gated else "  (not gated)"))
+    # above D 32 the pair is locked to frequency 0: extrapolate from the swinging points below it, which hangs on the degree
+    near = sorted(D for D in by if 25 <= D < 32)
+    for D in sorted(D for D in by if D > 33 and by[D]["re2"]):
+        half = abs(float(by[D]["re"]) - float(by[D]["re2"])) / 2
+        for deg in (2, 3, 4):
+            c = la.polyfit(np.array(near) - 28, [float(by[x]["square"]) for x in near], deg)
+            pred = float(np.sqrt(max(np.polyval(c, D - 28), 0.0)))
+            print(f"D {D:.4f}, shoot: half the split {half:.5f}; degree {deg} through D {near[0]:.2f}..{near[-1]:.2f}"
+                  f" gives {pred:.5f} ({pred / half - 1:+.1%})  (not gated)")
     return bad
 
 
