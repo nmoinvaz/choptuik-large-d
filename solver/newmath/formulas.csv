@@ -1,0 +1,28 @@
+label,point,formula,stored,difference,allowed,kind,bar,ok
+P1,D 5,3.2217019467726868,3.2217019446266639,2.146e-09,4.350e-09,absolute,stated,yes
+P1,D 12,2.3891885550300271,2.3891885536406158,1.389e-09,4.350e-09,absolute,stated,yes
+P1,D 25.07972,2.0235111675048683,2.0235111666320905,8.728e-10,1.050e-08,absolute,stated,yes
+P1,D 44.090299,1.8669163523306858,1.8669164052231479,5.289e-08,5.850e-08,absolute,stated,yes
+P2,D 100,1.7450264844328231,1.7450264844328231,1.410e-25,1.550e-23,absolute,"stated, direct solves",yes
+P2,D 200,1.6950887524621957,1.6950887524621957,2.323e-24,1.550e-23,absolute,"stated, direct solves",yes
+P2,D 10000,1.6449309897503044,1.6449309897503044,6.723e-26,1.550e-23,absolute,"stated, direct solves",yes
+P2,"D 5.0, the row the fit used",3.2217019446260061,3.2217019446267159,7.098e-13,1.000e-11,absolute,stated: 1.15 errors of the fitted rows,yes
+P2,"D 12.0, the row the fit used",2.3891885536406157,2.3891885536406158,3.493e-17,1.150e-16,absolute,stated: 1.15 errors of the fitted rows,yes
+P3,"D 10.4874, fitted point",2.484695837060646,2.4846958372989527,2.383e-10,1.650e-08,absolute,stated,yes
+P3,"D 14.8174, fitted point",2.2599147033016576,2.2599147033246205,2.296e-11,1.650e-08,absolute,stated,yes
+P3,"D 19.9795, fitted point",2.1125228532237417,2.1125228532622984,3.856e-11,1.650e-08,absolute,stated,yes
+P3,"D 30.124, fitted point",1.963716842894469,1.9637168273277246,1.557e-08,1.650e-08,absolute,stated,yes
+C3,"D 10.4874, fitted point",0.45720746517941824,0.4572074651142299,6.519e-11,2.350e-09,absolute,stated,yes
+C3,"D 14.8174, fitted point",0.467065058889938,0.4670650588523579,3.758e-11,2.350e-09,absolute,stated,yes
+C3,"D 19.9795, fitted point",0.4736902161053538,0.47369021599799205,1.074e-10,2.350e-09,absolute,stated,yes
+C3,"D 30.124, fitted point",0.48085541391211134,0.48085541160087975,2.311e-09,2.350e-09,absolute,stated,yes
+P4,D 1000,1.6542404514786893,1.6542408541458917,4.027e-07,4.937e-05,absolute,no figure stated; the last term kept,yes
+P4,D 10000,1.6449309887653762,1.6449309897503044,9.849e-10,4.919e-07,absolute,no figure stated; the last term kept,yes
+P4,D 100000,1.6439974950580507,1.6439974951400694,8.202e-11,4.917e-09,absolute,no figure stated; the last term kept,yes
+P5,"solution 1, D 4",3.4454524150693787,3.4454524022278213,3.727e-09,4.500e-09,relative,stated,yes
+P5,"solution 1, D 5",3.2217019446349455,3.2217019446266639,2.571e-12,3.500e-12,relative,stated,yes
+P5,"solution 1, D 10",2.5210789195619445,2.5210789195619445,3.420e-22,3.500e-22,relative,stated,yes
+P6,"forecast, k 100",0.40760779889631338,0.407607,7.989e-07,1.500e-06,absolute,no figure stated; 6 stored decimals and 5 digits of the constants,yes
+P6,"forecast, k 110",0.39073828609254263,0.390738,2.861e-07,1.500e-06,absolute,no figure stated; 6 stored decimals and 5 digits of the constants,yes
+P6,"solved, k 80",0.44952491723100491,0.449534536989654,9.620e-06,2.000e-04,absolute,no figure stated; plot_ladder_inf.py's bar,yes
+P6,"solved, k 100",0.40760779889631338,0.40759398732546803,1.381e-05,2.000e-04,absolute,no figure stated; plot_ladder_inf.py's bar,yes
