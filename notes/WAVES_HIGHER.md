@@ -165,6 +165,7 @@ constraints of 1.4×10⁻⁹ or less and then pass. Δ agrees with `solutions_al
 |---:|---:|---|---|
 | 4 | 4.22 | +0.4505 + 0.3672i | yes |
 | 8 | 4.22 | +0.2364 + 0.5159i | yes |
+| 8 | 4.34 | +0.034 + 0.546i | no (+0.053 on the finer grid) |
 | 8 | 4.50 | +0.010 + 0.642i | no |
 | 16 | 4.00 | +0.4645 + 0.1305i | yes |
 | 16 | 4.10 | +0.1793 + 0.0473i | yes |
@@ -175,7 +176,8 @@ constraints of 1.4×10⁻⁹ or less and then pass. Δ agrees with `solutions_al
 beyond the ring table's last D, not scored). On solution 2 the same l ends 0.154 above its ring end, and on solution 1
 0.042.
 
-**l = 2 and 4** still grow at D 4.22. At higher D the grid fills with rough modes near the dominant one
+**l = 8** still grows at D 4.22, and its end lies beyond 4.34, where the runs do not converge. **l = 2 and 4** still
+grow at D 4.22. At higher D the grid fills with rough modes near the dominant one
 ([RING_WAVES.md](RING_WAVES.md) section 4), and their ends are not determined. At D 4.5 and l = 8 the second program
 finds no smooth mode at degrees 96 and 128.
 
@@ -201,7 +203,14 @@ polynomials in x (κ = 6 here), with a mode kept only when two degrees find it. 
 on a grid. They share the sample and the wave equation, not the discretization
 ([`waves_higher_second.csv`](../solver/newmath/waves_higher_second.csv); bar 5×10⁻³).
 
-SECOND_TABLE
+| solution | D | l | second program | `ring_waves.py` | difference |
+|---:|---:|---:|---|---|---:|
+| 2 | 3.53 | 2 | +0.648945 + 0.693647i | +0.648928 + 0.693611i | 4×10⁻⁵ |
+| 2 | 3.73 | 4 | +0.599640 + 0.199675i | +0.599639 + 0.199674i | 1×10⁻⁶ |
+| 2 | 3.93 | 8 | +0.174643 + 0.007133i | +0.174769 + 0.007394i | 3×10⁻⁴ |
+
+With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 gives +0.713532 and fails (difference
+0.16).
 
 ## 8. What is wrong elsewhere
 
