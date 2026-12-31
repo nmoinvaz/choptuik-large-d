@@ -1051,7 +1051,11 @@ macro_rules! sized {
             #[cfg(any(feature = "all-sizes", feature = "large-sizes"))]
             128 => $($f)::+::<16>($($a),*),
             #[cfg(any(feature = "all-sizes", feature = "large-sizes"))]
+            160 => $($f)::+::<20>($($a),*),
+            #[cfg(any(feature = "all-sizes", feature = "large-sizes"))]
             192 => $($f)::+::<24>($($a),*),
+            #[cfg(any(feature = "all-sizes", feature = "large-sizes"))]
+            224 => $($f)::+::<28>($($a),*),
             #[cfg(any(feature = "all-sizes", feature = "large-sizes"))]
             256 => $($f)::+::<32>($($a),*),
             m => Err(format!("M = {m} is not compiled (cargo features large-sizes and all-sizes)")),
