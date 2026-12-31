@@ -16,8 +16,24 @@ read at the point of each slice of constant tau_p where x has its node value.
         the state's rate at l through round_edges.solve_chain against the stored rate of the same state (`expect`): exit 1 when
         either part misses by the bar or the solve does not converge.  --mutate=shift scales a and c by 1.01 before the solve,
         --mutate=coupling drops the coupling to the metric (round_edges' own control); both must fail.
-    nonspherical_second.py compare NPZ STORED.npz [--mutate=p]
-        p, m, a, c of a sample against a stored polar state of the same solution at the stored state's nodes, the phase of tau fitted.
+
+The time-domain route, for solution 2, where c - x changes sign and round_edges / cone_match cannot be used:
+    nonspherical_second.py sample STATE.rts [STATE.rts ...] --out=DIR [--nt=192] [--Nq=400] [--NX=192] [--mutate=p|norm]
+        the background of scalar_waves.py (F of 5 x (Nq + 1) x 2 nt, written DIR/<name>[_<mutation>]_nq<Nq>.npz).  `scalar_waves.py bg` (or `sw bg`)
+        checks it to 1e-5 and exits 1 on a failure; --mutate=p swaps p and m, --mutate=norm scales them by 1.01, both must fail.
+    nonspherical_second.py shiftbg BG.npz --out=NPZ [--by=0.01]       a and c scaled by 1 + by: scalar_waves.py's rates must then miss the stored ones
+    nonspherical_second.py sw ARGS [--xcone=0] [--wrongl=N]
+        scalar_waves.py ARGS with its XCONE (the x up to which p_x comes from the field equation, which divides by x - c) set to --xcone; --wrongl=N
+        puts l + N in the constraint check of the modes only (control: the check must then keep none)
+    nonspherical_second.py score RATES.csv (--expect="RE,IM;RE,IM" | --table=scalar_waves_rates.csv --D=D --l=L [--set=lift1231]) [--bar=1e-3] [--extra=1]
+        every stored rate must be matched by a kept row (full_kept: scalar_waves.py's M_t and M_r bar, and E_tr and G_tt at most 1e-2); exit 1 on a miss
+    nonspherical_second.py collect OUT.csv TYPE:STATE:CSV ...         rates csvs (TYPE scalar, vector or test) into one table
+    nonspherical_second.py verdict COLLECT.csv --out=CSV              the growing rows of a collect table, per (type, D, l)
+
+The tables of notes/NONSPHERICAL_SECOND.md are written by (from solver/newmath, the csv arguments are the tables of the raw folder
+I1335-sph2-dh170 of choptuik-large-d-raw2):
+    nonspherical_second.py collect nonspherical_second_rows.csv scalar:D4.13125:RATES.csv ...
+    nonspherical_second.py verdict nonspherical_second_rows.csv --out=nonspherical_second_verdict.csv
 
 Needs numpy and scipy; float64 only, no 80-bit longdouble.
 """
