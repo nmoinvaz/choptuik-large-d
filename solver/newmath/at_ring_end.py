@@ -14,6 +14,7 @@ resonance of h (complex scaling).
         limit equal to the classical value plus the zero-point term.  --mutate=flip (sign of the zero-point term) must fail.
 """
 import csv
+import math
 import os
 import sys
 
@@ -338,7 +339,103 @@ def cmd_collapse():
     finish()
 
 
-cmds = {"forecast": cmd_forecast, "rate": cmd_rate, "table": cmd_table, "collapse": cmd_collapse}
+def leading_vector(g, block=4, most=60, tol=1e-8):
+    """wave_lobes.leading, returning the eigenvector of the leading eigenvalue (at the start of the half echo) with it: (re, vector (3, N), residual)"""
+    Q = np.linalg.qr(g.start(block))[0]
+    basis, H, last = Q, np.zeros((0, 0)), None
+    for m in range(1, most + 1):
+        Z = g.half_echo(basis[:, -block:])
+        C = np.zeros((basis.shape[1], block))
+        for _ in range(2):
+            co = basis.T @ Z
+            Z = Z - basis @ co
+            C += co
+        Q, R = np.linalg.qr(Z)
+        size = m * block
+        grown = np.zeros((size, size))
+        grown[:H.shape[0], :H.shape[1]] = H
+        grown[:, -block:] = C
+        if m > 1:
+            grown[-block:, -2 * block:-block] = last
+        H, last = grown, R
+        mu, V = np.linalg.eig(H)
+        i = next(i for i in np.argsort(-np.abs(mu)) if mu[i].imag >= -1e-9 * abs(mu[i]) and mu[i] != 0)
+        res = np.linalg.norm(R @ V[-block:, i]) / np.linalg.norm(V[:, i]) / abs(mu[i])
+        if m >= 6 and res <= tol:
+            vec = basis @ V[:, i]
+            return float((np.log(mu[i]) / g.T).real), vec.reshape(3, g.N), float(res)
+        basis = np.hstack([basis, Q])
+    raise RuntimeError("no convergence")
+
+
+def ring_track(path, phases):
+    """the closed rays of the sample at its own D (light_rays.py's search, one half echo): {kind: x at the phases of the half echo}; empty above the end"""
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import light_rays as LR
+    sys.argv = argv
+    b = LR.State(path)
+    z, Phi, ang, nr, _ = LR.closed_rays(b, np.geomspace(0.004, 0.9, 26), np.linspace(-0.96, 0.96, 21), 200, (b.XLO, 1.0))
+    out = {}
+    for j in np.flatnonzero(nr < 1e-9):
+        tr = Phi[0, 0, j] + Phi[1, 1, j]
+        _, _, _, _, (ts, rec), _ = LR.rk4(b, 0.0, b.Delta / 2, z[:, j:j + 1], 200, (b.XLO, 1.0), record=200)
+        x = rec[:, 0, 0]
+        out["stable" if abs(tr) < 2 else "unstable"] = np.interp(np.asarray(phases) * 200.0, np.arange(len(x)), x)
+    return out
+
+
+PHASES = (0.0, 0.25, 0.5, 0.75)
+
+
+def cmd_wave():
+    """at_ring_end.py wave SAMPLE.npz --l=L --N=N [--x_in=X] [--ring=SAMPLE.npz] [--out=at_ring_end_wave.csv]: where the leading wave sits in x.
+    Its density per ln x is x (|r|^2 + |s|^2) (r, s = Pi +- W_x) of the eigenvector followed over the half echo: the peak at a quarter of the echo steps,
+    and at the start the width of ln x and the interval where it exceeds 10 % of the peak.  The rings are the closed rays of --ring (default: the sample itself)
+    at the same phases"""
+    import wave_lobes as WL
+    l, N, X = int(KW["l"]), int(KW["N"]), float(KW.get("x_in", SETUP[int(KW["l"])][0]))
+    bg = sampled(ARGS[1])
+    g = WL.Grid(bg, l, bg.n, X, N)
+    re, vec, res = leading_vector(g)
+    x, lx = g.x, np.log(g.x)
+    dens = lambda Y: x * (np.abs(Y[1]) ** 2 + np.abs(Y[2]) ** 2)
+    rho = dens(vec)
+    w = rho * np.gradient(lx)
+    w /= w.sum()
+    mean = float((w * lx).sum())
+    sig = float(np.sqrt((w * (lx - mean) ** 2).sum()))
+    k = int(np.argmax(rho))
+    above = np.flatnonzero(rho >= 0.1 * rho[k])
+    Y = (vec / np.abs(vec).max())[:, None, :] * (1 + 0j)
+    P = np.empty((1, g.N + 6), dtype=complex)
+    dt = g.T / g.nt
+    marks = {int(round(p * g.nt)): p for p in PHASES}
+    peaks = {}
+    for step in range(max(marks) + 1):
+        if step in marks:
+            peaks[marks[step]] = float(x[np.argmax(dens(Y[:, 0]))])
+        t = step * dt
+        k1 = g.rhs(t, Y, P)
+        k2 = g.rhs(t + dt / 2, Y + dt / 2 * k1, P)
+        k3 = g.rhs(t + dt / 2, Y + dt / 2 * k2, P)
+        k4 = g.rhs(t + dt, Y + dt * k3, P)
+        Y = Y + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+    ring_path = KW.get("ring", ARGS[1])
+    rings = ring_track(ring_path, PHASES)
+    head = ["l", "D", "N", "re", "sigma_lnx", "x_lo", "x_hi"] + ["wave_%g" % p for p in PHASES] + ["ring_sample"] + ["%s_%g" % (kind, p) for kind in ("stable", "unstable") for p in PHASES]
+    row = [l, "%.8g" % bg.D, N, "%.6f" % re, "%.4f" % sig, "%.5f" % x[above[0]], "%.5f" % x[above[-1]]] + ["%.5f" % peaks[p] for p in PHASES] + [os.path.basename(ring_path)[:-4]]
+    row += ["%.5f" % rings[kind][i] if kind in rings else "" for kind in ("stable", "unstable") for i in range(len(PHASES))]
+    print(" ".join("%s=%s" % kv for kv in zip(head, row)), "residual %.1e" % res, flush=True)
+    if "out" in KW:
+        new = not os.path.exists(KW["out"])
+        with open(KW["out"], "a", newline="") as fh:
+            w_ = csv.writer(fh, lineterminator="\n")
+            if new:
+                w_.writerow(head)
+            w_.writerow(row)
+
+
+cmds = {"forecast": cmd_forecast, "rate": cmd_rate, "table": cmd_table, "collapse": cmd_collapse, "wave": cmd_wave}
 
 if __name__ == "__main__":
     if not ARGS or ARGS[0] not in cmds:
