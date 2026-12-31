@@ -4,6 +4,7 @@
     python3 make_values.py [--check]     write values.tex, or exit 1 when it is not what the files give"""
 import csv
 import math
+import re
 import sys
 from decimal import Decimal as D
 from pathlib import Path
@@ -117,9 +118,11 @@ for name, x in (("One", four[1]), ("Three", four[3]), ("PeakThree", peak[3][0]))
 B = [r for r in rows("solver/rt/data/rt_modes.csv") if r["kind"] == "physical"]
 listed = lambda v: "$" + "$, $".join(f"{x:.2f}" for x in v[:-1]) + f"$ and ${v[-1]:.2f}$"
 for name, s, d in (("TwoFour", "2", "4.13"), ("TwoEight", "2", "8")):
-    v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and r["D"].startswith(d) and (d != "8" or r["D"] == "8")}); assert len(v) == 3 and any(r["basis"] == "winding" for r in B if r["solution"] == s and r["D"].startswith(d)), v; mac("Rates" + name, listed(v))
-v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "3" and float(r["D"]) == 4}); assert len(v) == 5; mac("RatesThreeFour", listed(v))
-v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "4" and float(r["D"]) == 4}); assert len(v) == 7; mac("RatesFourFour", listed(v))
+    v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and r["D"].startswith(d) and (d != "8" or r["D"] == "8")}); assert len(v) == 3 and any(r["basis"] == "winding" for r in B if r["solution"] == s and r["D"].startswith(d)), v
+v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "3" and float(r["D"]) == 4}); assert len(v) == 5
+v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "4" and float(r["D"]) == 4}); assert len(v) == 7
+low_ = lambda s, d: sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and abs(float(r["D"]) - d) < 1e-6})
+mac("tabrates", "%\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("2", 8), ("2", 4.13125), ("3", 4), ("4", 4))))
 
 # light rings
 P = {}
@@ -127,6 +130,7 @@ for r in rows("solver/newmath/ring_map_pairs.csv"):
     if float(r["D"]) == 3.05: P[int(r["solution"])] = P.get(int(r["solution"]), 0) + 1
 assert P == {2: 4, 3: 6}, P
 E = {}
+main = (HERE / "main.tex").read_text(encoding="utf-8"); out = [o for o in out if not (g := re.match(r"\\newcommand\{(\\\w+)\}", o)) or re.search(re.escape(g[1]) + r"(?![A-Za-z])", main)]  # only what the text uses
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
 if "--check" in sys.argv: sys.exit(print("values.tex is current") if (sys.stdin.read() if "-" in sys.argv else f.read_text(encoding="utf-8")) == text else "values.tex is not what the files give")
 f.write_text(text, encoding="utf-8"); print(text)
