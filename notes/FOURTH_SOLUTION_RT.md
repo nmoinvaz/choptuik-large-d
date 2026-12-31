@@ -101,6 +101,8 @@ The step from the light cone to the last matching point is worse, and it depends
 The two states at D 4 have the same period to 1.5×10⁻¹¹. Solution 3 at D 4 on 96 points gives 2.0×10⁻⁸ in this step. Why
 the first setting is worse was not found.
 
+**Growing modes.** At D 4 seven real ones were found ([SECOND_SOLUTION.md](SECOND_SOLUTION.md) section 7).
+
 ## 4. Controls
 
 `solver/rt/rt_control.py` says what counts as a point. A state with a constraint above 10⁻⁶ is refused: the D 5

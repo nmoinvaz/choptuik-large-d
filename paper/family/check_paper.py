@@ -84,7 +84,7 @@ for r in rows("solver/inner_conv/data/large_d_period_test.csv"): P_.setdefault(i
 off_ = {(k, d): n for k in range(1, 8) for d in (4, 5, 6, 7, 8, 10, 12) for n in [min(P_[k], key=lambda t: abs(t - d))] if 1e-9 < abs(n - d) <= 0.13}
 F_ = {r["id"]: " ".join(r["finding"].split()) for r in rows("findings.csv")}
 has("the periods of the abstract", "with echoing periods from 3.45 to 15.01", ok=[f"{float(next(r['Delta'] for r in csv.DictReader(open(ROOT / 'hp/data/solutions_all_D.csv')) if (r['solution'], r['D'], r['best']) == (k, '4', '1'))):.2f}" for k in "14"] == ["3.45", "15.01"])
-has("growing modes at D = 4", "The modes found near $D=4$ for solutions 2 and 3 are consistent with it.", ok="Solution 2 has three growing spherical modes at D = 4.13125" in F_["F1158"] and "Solution 3 at D = 4 has at least five growing spherical modes" in F_["F1176"])
+has("growing modes at D = 4", "Near $D=4$ we found three growing modes of solution 2, five of solution 3 and seven of solution 4", ok="Solution 2 has three growing spherical modes at D = 4.13125" in F_["F1158"] and "at least seven growing spherical modes at D = 4" in F_["F1331"] and "Solution 3 at D = 4 has at least five growing spherical modes" in F_["F1176"])
 has("even steps", "for $D$ from 4 to 20", "is $\\LineFour\\%$ below", ok="go in even steps to 1.4%: 3.629 at D 4, 1.848 at 6, 0.685 at 10" in F_["F1243"] and "-15% at 4" in F_["F1243"])
 has("literature", "A search of 782 works", ok=F_["F1114"].startswith("Of 782 works citing 26 papers") and "none reports a second echoing solution" in F_["F1114"])
 low = [q for q in csv.DictReader((ROOT / "hp/data/solutions_all_D.csv").open(encoding="utf-8")) if q["solution"] in ("1", "2", "3", "4") and q["grade"] == "solved" and q["method"] != "fit"]

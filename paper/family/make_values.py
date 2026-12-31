@@ -119,6 +119,7 @@ listed = lambda v: "$" + "$, $".join(f"{x:.2f}" for x in v[:-1]) + f"$ and ${v[-
 for name, s, d in (("TwoFour", "2", "4.13"), ("TwoEight", "2", "8")):
     v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and r["D"].startswith(d) and (d != "8" or r["D"] == "8")}); assert len(v) == 3 and any(r["basis"] == "winding" for r in B if r["solution"] == s and r["D"].startswith(d)), v; mac("Rates" + name, listed(v))
 v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "3" and float(r["D"]) == 4}); assert len(v) == 5; mac("RatesThreeFour", listed(v))
+v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "4" and float(r["D"]) == 4}); assert len(v) == 7; mac("RatesFourFour", listed(v))
 
 # light rings
 P = {}

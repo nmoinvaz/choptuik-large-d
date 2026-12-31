@@ -365,9 +365,8 @@ The equations have more than one DSS solution. Solution 1 is Choptuik's. At D = 
 eleven are followed to finite D (numerical evidence). Solution 2 is also certified,
 for every real D ≥ 10,002 and at D = ∞.
 
-**Four solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250 and 15.0115. The count 2n − 1
-below gives them 1, 3, 5 and 7 growing modes. Near D = 4 three were counted for solution 2 and at least five found for
-solution 3. For solution 4 they are not computed.
+**Four solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250 and 15.0115. Near D = 4 they
+have 1, 3, at least 5 and at least 7 growing modes, as the count 2n − 1 below gives.
 
 [![Every DSS solution found so far: the echoing period by dimension](hp/data/solutions_all_D_small.svg)](hp/data/solutions_all_D.svg)
 

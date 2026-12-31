@@ -258,8 +258,19 @@ real rates 0.19 to 4.55.
 - At M 96 the zeros 1.0161 and 1.5134 keep their rates to 3×10⁻¹², and their constraint falls 700 and 1400 times. The
   other three have M 64 only.
 
+Solution 4 has seven real physical zeros at D 4, again the number of the rule. The state on 128 points was cut to 64.
+The sign of det M was taken at the real rates 0.25 to 4.55 in steps of 0.05. It changes seven times, and none of the
+changes is at a pole: the state's poles with a real rate above 0.05 are at 0.1525 and 0.3622, both double, where the
+sign does not change (`rt_shoot_poles.py`). Newton's method from random vectors then gives the zeros at the rates
+0.6306, 0.9890, 1.4380, 1.8613, 2.4056, 2.9173, 3.8378. For the first it had to start at the zero itself, found from
+nine determinants between 0.6302 and 0.6310: from 0.6255 it went to other zeros or did not converge. Each keeps the
+linearized constraint to 9.4×10⁻³, and none is a gauge vector (the sine of the angle to the nearest one is at least
+0.43). At M 96 the zeros 0.6306, 1.4380 and 3.8378 keep their rates to 5×10⁻⁹ and their constraint falls 100, 120 and
+150 times. Two zeros closer than one step, and complex ones, would not be seen, so seven is the least number.
+
 | solution | D | growing modes | rates λ | basis | M |
 |---|---|---|---|---|---|
 | 1 | 4 | 1 | 2.6740777 | counted | 16, 24 |
 | 2 | 4.13125 | 3 | 1.1091290851, 1.7532817046, 2.8512381166 | counted | 32, 48 (found) |
 | 3 | 4 | at least 5 (real) | 0.7126207, 1.1275299, 1.6793395, 2.1906314, 3.0925268 | found | 64 (96 for two) |
+| 4 | 4 | at least 7 (real) | 0.5278865, 0.8279359, 1.2037407, 1.5581637, 2.0137999, 2.4421256, 3.2126779 | found | 64 (96 for three) |
