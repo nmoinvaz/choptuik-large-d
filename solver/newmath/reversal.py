@@ -22,7 +22,8 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         sqrt(n + 2).  reverse: the curve against the time-reversed data.
     reversal.py planted [--mutate=s_n|offset]
         a curve made from the formula comes back through the code that reads the states (w and curve difference), and a
-        planted sequence w_k comes back through the limit.  s_n: plant the curve with s = sqrt n.  offset: plant a
+        planted sequence w_k comes back through the limit.  Fields made from the exact solution at a node also come back
+        through the code of "inside".  s_n: plant the curve and the fields with s = sqrt n.  offset: plant a
         sequence that ends 0.01 from the formula.  Either must exit 1.
     reversal.py exact [--mutate=s_n|law|coef]
         sympy and a shooting run.  (a) ds^2 = r^2 [(dtheta^2 - dchi^2)/(n - 1) + dOmega_n^2], r^n = cosh chi e^(s theta),
@@ -34,9 +35,19 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         s_n: s^2 = n in (a), (b).  law: s - g in the formula.  coef: 1 % errors in the q formula, the wave equation of (c)
         and the flow of (d).  Each must exit 1.
 
+    reversal.py inside DIR... [--mutate=s_n|s_n2|swap]
+        off the cone: at each node xi of an RT state, g = omega4^- / D^- ln r, q = omega4^+ / D^+ ln r and 2m/r^(n-1).  The
+        exact solution of "exact" requires at every point, with no free number, |g + q| = u (1 + g q), u = 2s/(s^2 + 1),
+        and 2m/r^(n-1) = 1/n - (n-1)/n (1 - g^2)/(s + sigma g)^2, sigma = -sign(g + q).  The largest misses over an echo go
+        to the CSV (kind inside).  s_n, s_n2: s = sqrt n, sqrt(n + 2).  swap: q from omega4^-.  A mutation writes nothing;
+        it exits 1 when, at the node nearest xi = 0.8 and D = 4 and 6, its miss of the highest solution is over 3 times the
+        unmutated one.
+
 The commands that write solver/newmath/reversal.csv (from the repository root; RAW and RAW2 = the raw-data
 repositories choptuik-large-d-raw and choptuik-large-d-raw2):
     python3 solver/newmath/reversal.py states RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
+        RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
+    python3 solver/newmath/reversal.py inside RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
         RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
     python3 solver/newmath/reversal.py limit
 Float64 only; no 80-bit longdouble.  Needs numpy, and sympy for exact.
@@ -56,7 +67,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 TABLE = os.path.join(HERE, "reversal.csv")
 NQ = 1024          # points of half an echo; the states hold at most 384 harmonics
 FIELDS = ("kind", "solution", "D", "M", "source", "Delta", "w", "w_formula", "miss", "curve", "curve_reversed", "curve_s_n",
-          "curve_s_n2", "wait", "used", "ratio", "limit", "spread", "interp_err", "curve_limit", "curve_spread", "pass")
+          "curve_s_n2", "wait", "used", "ratio", "limit", "spread", "interp_err", "curve_limit", "curve_spread", "pass", "xi", "law_miss",
+          "mass_miss")
 DS = (3.05, 3.1, 3.15, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.0, 4.2, 4.5, 4.8, 5.0, 5.3, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 9.0, 10.0,
       11.0, 12.0, 14.0, 16.0, 19.0, 23.0, 28.0, 34.0, 46.0, 55.0, 64.0, 74.0, 79.0, 96.0)
 BAR = (3.2, 8.0)
@@ -148,7 +160,8 @@ def accepted(dirs):
     return out
 
 
-def states(dirs):
+def best_states(dirs):
+    """{(solution, D): (state, path)}: the accepted RT states under DIR at the largest M, and the modules that read them"""
     sys.path[:0] = [HERE, os.path.join(ROOT, "solver", "rt"), os.path.join(ROOT, "solver", "rt", "shoot"), os.path.join(ROOT, "hp")]
     argv, sys.argv = sys.argv, sys.argv[:1]
     import cone_law
@@ -174,6 +187,11 @@ def states(dirs):
             if key not in best or st["M"] > best[key][0]["M"]:
                 best[key] = st, os.path.relpath(path, base)
         print(d, len(best), flush=True)
+    return best, cone_law, Q
+
+
+def states(dirs):
+    best, cone_law, Q = best_states(dirs)
     rows = []
     for (k, D), (st, src) in sorted(best.items()):
         rows.append(row("rt", k, st["D"], st["M"], src, st["Delta"], from_rt(Q, st)))
@@ -185,6 +203,47 @@ def states(dirs):
     write(rows, kw.get("out", TABLE))
     print(f"{len(rows)} states")
     return 0
+
+
+def interior(st, xi, shift=0, swap=False):
+    """(largest law miss, largest mass miss) over an echo at the node xi"""
+    import rt_shoot as rs
+    tg = 2 * np.pi * np.arange(4096) / 4096
+    n, mu, x = st["D"] - 2, st["mu"], xi
+    s = s_of(st["D"], shift)
+    at = lambda name, anti=False: rs.fourier(st["f"][name][x], tg, anti)
+    s2, d2, w = at("s2"), at("d2"), at("w")
+    s4, d4 = at("s4", True), at("d4", True)
+    plus, minus = mu - x * (s2 + d2) / 2, mu - x * (s2 - d2) / 2          # xi D^+ ln r, xi D^- ln r
+    g = x * (s4 - d4) / 2 / minus
+    q = g if swap else x * (s4 + d4) / 2 / plus
+    mass = 1 - plus * minus / (mu + x * (w - s2) / 2) ** 2
+    law = np.abs(g + q) - 2 * s / (s * s + 1) * (1 + g * q)
+    sg = -np.sign(g + q)
+    return float(np.abs(law).max()), float(np.abs(mass - (1 / n - (n - 1) / n * (1 - g * g) / (s + sg * g) ** 2)).max())
+
+
+def inside(dirs):
+    assert MUT in (None, "s_n", "s_n2", "swap"), MUT
+    best = best_states(dirs)[0]
+    shift = {"s_n": -1, "s_n2": 1}.get(MUT, 0)
+    rows, checked = [], []
+    for (k, D), (st, src) in sorted(best.items()):
+        for xi in st["nodes"]:
+            law, mass = interior(st, xi, shift, MUT == "swap")
+            rows.append(dict(kind="inside", solution=k, D=f"{st['D']:.10g}", M=st["M"], source=src, xi=f"{xi:g}",
+                             law_miss=f"{law:.3e}", mass_miss=f"{mass:.3e}"))
+    for D in (4.0, 6.0):
+        k, st = max(((k, st) for (k, d), (st, _) in best.items() if abs(d - D) < 1e-9), key=lambda a: a[0])
+        xi = min(st["nodes"], key=lambda x: abs(x - 0.8))
+        got, ref = interior(st, xi, shift, MUT == "swap"), interior(st, xi)
+        checked.append(MUT is not None and got[0] > 3 * ref[0])
+        print(f"D {D:g} solution {k} xi {xi:.3f}: law miss {got[0]:.3e}, mass miss {got[1]:.3e} (formula's own: {ref[0]:.3e}, {ref[1]:.3e})")
+    if not MUT:
+        old = [r for r in csv.DictReader(open(TABLE)) if r["kind"] != "inside"]
+        write(old + rows, TABLE)
+    print(f"{len(rows)} rows")
+    return 1 if MUT and all(checked) else 0
 
 
 def write(rows, path):
@@ -236,7 +295,8 @@ def verdict(miss, curve, err):
 
 
 def limit():
-    all_rows = [r for r in csv.DictReader(open(TABLE)) if r["kind"] in ("rt", "polar")]
+    everything = list(csv.DictReader(open(TABLE)))
+    all_rows = [r for r in everything if r["kind"] in ("rt", "polar")]
     shift = {"s_n": -1, "s_n2": 1}.get(MUT, 0)
     column = {"s_n": "curve_s_n", "s_n2": "curve_s_n2", "reverse": "curve_reversed"}.get(MUT, "curve")
     assert MUT in (None, "s_n", "s_n2", "reverse"), MUT
@@ -271,7 +331,7 @@ def limit():
                         ratio="" if ratio is None else f"{ratio:.3f}", limit=f"{lim:.3e}", spread=f"{spread:.2e}", interp_err=f"{err[0]:.1e}",
                         curve_limit=f"{clim:.3e}", curve_spread=f"{cspread:.2e}", **{"pass": "yes" if ok else "no"}))
     if not MUT:
-        write(all_rows + out, TABLE)
+        write([r for r in everything if r["kind"] != "limit"] + out, TABLE)
     tried = [r for r in out if BAR[0] <= float(r["D"]) <= BAR[1]]
     print(f"D {BAR[0]:g} to {BAR[1]:g}: {len(tried) - len(failed)} of {len(tried)} pass; fail at {failed}")
     return 1 if failed or not tried else 0
@@ -297,6 +357,19 @@ def planted():
         miss, curve, wrong, back = S.w() - w_formula(D), S.curve(D), min(S.curve(D, -1), S.curve(D, 1)), S.curve(D, reverse=True)
         bad += say(abs(miss) < 1e-5 and curve < 1e-5, f"D {D:g}: planted curve comes back, w - formula {miss:+.1e}, curve {curve:.1e} (bar 1e-5)")
         bad += say(wrong > 1e-2 and back > 1e-2, f"D {D:g}: s = sqrt(n), sqrt(n + 2) miss it by {wrong:.2e} or more, reversed by {back:.2e} (bar 1e-2)")
+    sys.path[:0] = [os.path.join(ROOT, "solver", "rt")]
+    t = 2 * np.pi * np.arange(256) / 256
+    T = np.tanh(-6 * np.cos(t / 2))                                   # chi from -6 to 6 in half an echo
+    x, mu, plus, minus = 0.7, 0.2, 0.3 + 0.1 * np.cos(t), 0.35 + 0.05 * np.sin(t)
+    for D in (4.0, 8.0):
+        n, s = D - 2, s_of(D, -1 if MUT == "s_n" else 0)
+        g, q = (1 - s * T) / (T - s), -(1 + s * T) / (s + T)
+        mass = 1 / n - (n - 1) / n * (1 - g * g) / (s - np.sign(g + q) * g) ** 2
+        s2 = (2 * mu - plus - minus) / x
+        f = dict(s2=s2, d2=(minus - plus) / x, w=s2 + 2 * (np.sqrt(plus * minus / (1 - mass)) - mu) / x,
+                 s4=(q * plus + g * minus) / x, d4=(q * plus - g * minus) / x)
+        law, m = interior(dict(D=D, mu=mu, f={k: {x: v} for k, v in f.items()}), x)
+        bad += say(law < 1e-3 and m < 1e-3, f"D {D:g}: planted fields come back off the cone, misses {law:.1e} and {m:.1e} (bar 1e-3)")
     off = 0.01 if MUT == "offset" else 0.0
     miss = [off + 0.02 * 0.15 ** k for k in (1, 2, 3)]
     lim, spread, ratio, clim, cspread, ok = verdict(miss, [0.05 * 0.2 ** k for k in (1, 2, 3)], (0.0, 0.0))
@@ -434,6 +507,8 @@ def exact():
 if __name__ == "__main__":
     if ARGS[:1] == ["states"] and len(ARGS) > 1:
         sys.exit(states(ARGS[1:]))
+    if ARGS[:1] == ["inside"] and len(ARGS) > 1:
+        sys.exit(inside(ARGS[1:]))
     if ARGS == ["limit"]:
         sys.exit(limit())
     if ARGS == ["planted"]:
