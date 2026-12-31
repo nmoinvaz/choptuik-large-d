@@ -4667,3 +4667,10 @@ their abstracts).
 | WebSearch, extended | heteroclinic chains and echoing solutions of a scalar field | none |
 | Text search, sections 2.2 and B read | arXiv:1503.00666 (Zhao) | the two static points of the homothetic system in D dimensions, and passages from them to black holes or naked singularities; no solution that joins the two is written down |
 | WebSearch, text read in part | the damped switching of a magnet with one easy axis | arXiv:1106.4002 (Bazaliy), Appendix D: dθ/dt = −α(ω₀ cos θ + h) sin θ for a field along the axis, the law of the reversal with cos θ = g; arXiv:1312.4904 (Coffey, Kalmykov, Titov) on the thermal case. Neither has gravity in it |
+| WebSearch, extended | k² = 1/3 in closed form, higher dimensions, orbit between critical points | R8, R9, R10; the three-dimensional case only |
+| WebSearch, extended | echoing solutions near continuously self-similar or static ones | arXiv:2412.09540 (Cicortas and Kehle), searched: periodic exterior solutions of small mass, smooth on the past cone; not these |
+| WebSearch, extended | homothetic Kantowski–Sachs with a massless scalar in D dimensions | none with this solution |
+| WebSearch, extended | the law of a Kasner inversion with the curvature of the sphere | hairy black holes, fitted or numerical; none with this law |
+| WebSearch, extended | singular points of Choptuik's solution at complex time | arXiv:1203.3766 (Reiterer and Trubowitz), p. 6: the complex extension "may have" singularities "(e.g. poles)"; no place is given |
+| WebSearch, extended | an echoing solution as pieces of static or self-similar ones | gr-qc/9908046 (Frolov), a perturbation of the Roberts solution; none with a reversal |
+| WebSearch, extended | 1/√(D − 1) and a pole at the center | none |
