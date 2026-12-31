@@ -1,0 +1,15 @@
+[package]
+name = "axi_collapse"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Twist-free axisymmetric collapse of a massless scalar field on outgoing null cones, for real D (#1335)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = true
+debug-assertions = false
+panic = "abort"
