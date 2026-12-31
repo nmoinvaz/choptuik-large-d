@@ -1093,6 +1093,15 @@ def sum_run(paths, terms, Ds):
             den = lp.fraction(c[:N], N - 1 - M, M)[1]
             roots = sorted(polyroots(den[::-1], maxsteps=400, extraprec=400), key=abs)[:4]
             print(f"  {q}: nearest poles in e of [{N - 1 - M}/{M}]:", "  ".join(mp.nstr(r, 4) for r in roots))
+    c = runs[-1]["square"][:n]
+    at = lambda D: summed(lp, mp, mpf, c, D, "z")
+    lo, hi = mpf(30), mpf(35)
+    assert at(lo)[0] < 0 < at(hi)[0], "the square does not change sign between D 30 and 35"
+    for _ in range(30):
+        m = (lo + hi) / 2
+        lo, hi = (m, hi) if at(m)[0] < 0 else (lo, m)
+    slope = (at(lo + mpf("0.5"))[0] - at(lo - mpf("0.5"))[0])
+    print(f"\nthe two meet (square 0) at D {float(lo):.5f}  +- {float(at(lo)[2] / slope):.1e} (middle half of the square over its slope)")
 
 
 def shot_rows(paths):
