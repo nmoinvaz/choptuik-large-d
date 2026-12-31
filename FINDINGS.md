@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-79 discovery · 871 result · 124 negative · 138 correction · 8 retraction · 76 superseded
+79 discovery · 872 result · 125 negative · 138 correction · 8 retraction · 76 superseded
 
 ## Discovery
 
@@ -92,6 +92,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1380"></a>F1380 | 2026-12-31 | In almost round collapse (distortion squared 0.01) at D 3.5 and 3.4 the l = 2 distortion grows at the size of linear theory, within 3.1 %, up to 0.16 and 0.15: it is neither slowed nor sped up. That holds at l up to 4, and at D 3.4 also up to 16. On both finer grids together it is shown only up to 0.013 and 0.06. The closest runs past 0.1 disperse, with one center. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1379"></a>F1379 | 2026-12-31 | Solution 4 has a further pair of light rings below D 3.2028, where light makes exactly three small oscillations about the ring in half a period. Two forecasts made before the search gave 3.21 and 3.22. A second program closes both rings on the solved state at D 3.2. A search of the light rays at D 3.225, 3.25 and 3.3 finds neither. So solution 4's further pairs end at D 3.650, 3.387 and 3.203. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1378"></a>F1378 | 2026-12-31 | The push behind the reversals, g'/(1 - g^2) - g, is a square wave of height sqrt(D - 1) without its fast parts: its first harmonic has that size within 5 % for solutions 1 to 4 at D 4. For solution 1 from D 4 to 60 the first harmonic alone gives the field's rate on the light cone within 5.2 % of its height. The harmonic is read off, not derived. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1377"></a>F1377 | 2026-12-31 | During a rest the last reversal still dies away while the next one grows. With nothing fitted, these two exact tails give the tilt 1 - \|g\| on the light cone within 21 % and 18 % on average for solutions 3 and 4 at D 3.2 to 8, over up to two decades. A small wave with one fitted strength per state brings it to 13 % and 11 %. The bar of 5 % set before is met by 10 of 85 states. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -968,6 +969,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1381"></a>F1381 | 2026-12-31 | The rule that calls a collapse a black hole when 2m/r passes a set value fails at large distortion. At D 3.4 runs whose 2m/r peaks at 0.95 to 0.99 still disperse, and the bisection finds the amplitude that touches the set value. So the threshold of distorted data below D 3.8 needs a slicing that can hold an apparent horizon. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1375"></a>F1375 | 2026-12-31 | The period of the higher echoing solutions is still not derived. The waves on the static regions give one relation, two are needed. Below D 10 the condition that gives the second one at large D is empty, and a slow change of the center's rate dies outward. What is left is the reversal of the core itself. A condition at the outer corner was tried and misses by 15 to 29 %. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1369"></a>F1369 | 2026-12-31 | The self-similar equations do not fix the period of the echoing solutions: every rate above 1 with a regular center runs out into the static solution. What is missing is a law for the center's rate within a rest. Before a reversal successive solutions have the same rate at the same ln T within 1.7 to 6.3 %, after it within 3.3 to 22 %. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1361"></a>F1361 | 2026-12-31 | Solution 1's l = 2 mode that grows below D 3.973 is followed from infinite D: rates 0 and -1, which meet at D 32.382 and become a conjugate pair, solved and joined from D 34 to 3.45. Its series in 1/(D - 2) holds to 3e-3 at D 12 and 1.5e-2 at D 8 but has no zero, so the onset is not derived. Its nearest singular points are at \|1/(D - 2)\| = 0.027. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
