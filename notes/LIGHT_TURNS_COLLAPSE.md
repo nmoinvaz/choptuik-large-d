@@ -290,5 +290,6 @@ The collapse runs themselves are `ring_threshold.py pstar`, `angles` and `pring`
 (sequential, one case) in the raw folder's `s2/`; `s2/par38.sh` ran the angle runs of the shell at D 3.8, N 320 in
 parallel, one work folder per k, and their `.rays` files were copied into the case's work folder before `collapse` read
 them. S2DIR holds `logs/` and `work_<tag>/`, BGDIR the stored solutions of step 1. The program that makes the collapse
-(the private null-cone code with the ray options) is not in the repository; the patch file is `nc/raymax_crate4.diff` of
-the raw folder.
+(the private null-cone code with the ray options) is not in the repository; the patches (`nc/raymax_crate2.diff`,
+`raymax_crate3.diff`, `raymax_crate4.diff`) are in the raw folder, each against the crate of another task; the cases ran
+with the build of crate2.
