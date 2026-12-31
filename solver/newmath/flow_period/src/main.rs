@@ -4,6 +4,7 @@
 //!   flow_period solve IN OUT [key=value ...]    keys: pieces n0 nn nf jn wn wf x1 xs k rtol it fine d h dh freeze tol
 //!   flow_period track IN                        the rate of the field at the center along half a period
 //!   flow_period grid key=value ...              the points of a grid (for starts written by other programs)
+//!   flow_period constraint IN                   the residual of the field equation that the flow does not use
 //!   flow_period lin IN                          the linearization against differences
 //!
 //! Controls, which must spoil a known period: mutate=edge (domain edges rounded to f64), mutate=field (the field's source
@@ -584,6 +585,23 @@ fn main() {
                     t += w * q;
                 }
             }
+        }
+        "constraint" => {
+            // the unused field equation: largest residual per domain (rows, from the cone inward) over all pieces, then at the seams
+            let s = Sol::load(&a[1]);
+            let r: Vec<Vec<(f64, f64)>> = s.g.par_iter().zip(&s.u).map(|(g, u)| flow::constraint(g, u)).collect();
+            let edge: Vec<f64> = (0..60).map(|i| s.sp.edge(i).hi).collect();
+            let mut top = vec![0.0f64; 62];
+            for (x, v) in r.iter().flatten() {
+                let i = if *x > edge[0] + 1e-12 { 0 } else { 1 + (0..59).find(|i| *x > edge[i + 1] - 1e-12).unwrap() };
+                top[i] = top[i].max(v.abs());
+            }
+            let j = s.g.iter().map(|g| g.j).max().unwrap();
+            println!("ln X  largest residual\nseries {:.1e}", top[0]);
+            for i in 0..=j {
+                println!("{:.1} to {:.1} {:.1e}", edge[i + 1], edge[i], top[i + 1]);
+            }
+            println!("largest over all {:.2e}, for ln X > -1.5 {:.2e}", top.iter().fold(0.0, |a: f64, v| a.max(*v)), (0..=j).filter(|i| *i == 0 || edge[*i] > -1.45).map(|i| top[i]).fold(0.0, f64::max));
         }
         "grid" => {
             let (sp, d) = (spec(base), DD::parse(kw["d"]).unwrap() - f(2.0));

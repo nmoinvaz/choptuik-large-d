@@ -8,6 +8,7 @@ pub struct Stage {
     pub out: Vec<DD>,
     pub p: Vec<DD>,
     g: Vec<DD>,
+    gb: Vec<DD>,
     /// ((n-1) G - n/2 gb)/n, the speed (gb - X g1)/2 times 1 (core) or 1/X, the derivative there, and its side
     b: Vec<DD>,
     adv: Vec<DD>,
@@ -18,6 +19,7 @@ pub struct Stage {
     ig: DD,
     w: Vec<DD>,
     gs: Vec<DD>,
+    gbs: Vec<DD>,
     c0: Vec<DD>,
     c1: Vec<DD>,
     c2: Vec<DD>,
@@ -141,7 +143,63 @@ pub fn stage(g: &Grid, u: &[DD]) -> Stage {
     for i in 0..m - 1 {
         out[i] = (p[i] * bb[i] + adv[i] * der[i]) * ig;
     }
-    Stage { out, p, g: gg, b: bb, adv, d: der, inner, g1, gs1: gs[0], ig, w, gs, c0, c1, c2, a, hx0 }
+    Stage { out, p, g: gg, gb, b: bb, adv, d: der, inner, g1, gs1: gs[0], ig, w, gs, gbs, c0, c1, c2, a, hx0 }
+}
+
+/// The equation that the flow does not use, the change of the mass along ingoing light rays: with f = gb/G = |grad r|^2 and
+/// D the derivative along such a ray, D ln f = D ln r ((n-1)(1/f - 1) - 2 (D phi/D ln r)^2). Its residual (ln X, value) at
+/// the points of each domain, seams twice, and at 9 points of the series.
+pub fn constraint(g: &Grid, u: &[DD]) -> Vec<(f64, f64)> {
+    let (m, k, dim) = (g.m, g.sp.k, g.dim);
+    let st = stage(g, u);
+    let e = f(1e-10);
+    let at = |c: DD| stage(g, &u.iter().zip(&st.out).map(|(a, b)| *a + *b * c).collect::<Vec<_>>());
+    let (hi, lo) = (at(e), at(-e));
+    let ds = |a: DD, b: DD| (a - b) / (e * f(2.0));
+    let two = f(2.0) / dim;
+    // x = ln X, the field's and ln f's derivatives by ln X and s, G/gb, and gb/(X g1)
+    let c = |fx: DD, fs: DD, px: DD, ps: DD, q: DD, v: DD| {
+        let (df, dp) = (fs + (DD::ONE - v) * fx, ps + (DD::ONE - v) * px);
+        (df + v * (dim - DD::ONE) * (q - DD::ONE) - f(2.0) * dp * dp / v).hi
+    };
+    let mut h = u[..m].to_vec();
+    h[m - 1] = dot(&u[m - 1..], &g.v);
+    let mut hs = st.out[..m].to_vec();
+    hs[m - 1] = dot(&st.out[m - 1..], &g.v);
+    let phi: Vec<DD> = (0..m).map(|i| h[i] - two * g.x[i] * st.p[i]).collect();
+    let phs: Vec<DD> = (0..m).map(|i| hs[i] - two * g.x[i] * ds(hi.p[i], lo.p[i])).collect();
+    let lf: Vec<DD> = (0..m).map(|i| (st.gb[i] / st.g[i]).ln()).collect();
+    let lfs: Vec<DD> = (0..m).map(|i| ds((hi.gb[i] / hi.g[i]).ln(), (lo.gb[i] / lo.g[i]).ln())).collect();
+    let mut o = Vec::new();
+    let mut dom = |lo: usize, n: usize, d: &[DD], core: bool| {
+        let (mut fx, mut px) = (vec![DD::ZERO; n], vec![DD::ZERO; n]);
+        mv(d, n, &lf[lo..lo + n], &mut fx);
+        mv(d, n, &phi[lo..lo + n], &mut px);
+        for i in core as usize..n {
+            let q = lo + i;
+            let x = if core { g.x[q] } else { DD::ONE };
+            o.push((g.x[q].ln().hi, c(fx[i] * x, lfs[q], px[i] * x, phs[q], st.g[q] / st.gb[q], st.gb[q] * g.xi[q] / st.g1)));
+        }
+    };
+    dom(0, g.core.n, &g.core.d, true);
+    for d in &g.doms {
+        dom(d.lo, d.log.n, &d.log.d, false);
+    }
+    let ev = |c: &dyn Fn(usize) -> DD, z: DD| (0..=k).rev().fold(DD::ZERO, |s, i| s * z + c(i));
+    for i in 0..9 {
+        let x = -f(g.sp.x1) * f(i as f64 / 8.0);
+        let z = x / f(g.sp.xs);
+        let b = &u[m - 1..];
+        let pc = |i: usize| b[i] - two * st.w[i];
+        let (px, ps) = (ev(&|i| st.w[i], z), ev(&|i| st.out[m - 1 + i] - two * ds(hi.w[i], lo.w[i]), z));
+        let slope = |c: &dyn Fn(usize) -> DD| ev(&|i| if i < k { c(i + 1) * f((i + 1) as f64) / f(g.sp.xs) } else { DD::ZERO }, z);
+        let (gv, bv) = (ev(&|i| st.gs[i], z), ev(&|i| st.gbs[i], z));
+        let fx = slope(&|i| st.gbs[i]) / bv - slope(&|i| st.gs[i]) / gv;
+        let fs = ev(&|i| ds(hi.gbs[i], lo.gbs[i]), z) / bv - ev(&|i| ds(hi.gs[i], lo.gs[i]), z) / gv;
+        let px = px + (slope(&pc) - px);
+        o.push((x.hi, c(fx, fs, px, ps, gv / bv, bv / st.g1 * (-x).exp())));
+    }
+    o
 }
 
 fn mb(a: &[DD], n: usize, z: &[DV], w: usize, o: &mut [DV]) {
