@@ -24,13 +24,22 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         a curve made from the formula comes back through the code that reads the states (w and curve difference), and a
         planted sequence w_k comes back through the limit.  s_n: plant the curve with s = sqrt n.  offset: plant a
         sequence that ends 0.01 from the formula.  Either must exit 1.
+    reversal.py exact [--mutate=s_n|law|coef]
+        sympy and a shooting run.  (a) ds^2 = r^2 [(dtheta^2 - dchi^2)/(n - 1) + dOmega_n^2], r^n = cosh chi e^(s theta),
+        phi = -(theta + s ln cosh chi)/(sqrt 2 n) solves Ric = 2 n dphi dphi (n = 2, 3, 4 from the Ricci tensor; any n from the
+        equations of the sphere reduction).  (b) On its ingoing null rays g obeys the formula, and y = (n - 1)(P - 1),
+        q = sqrt 2 r phi_v/r_v are algebraic in g.  (c) The ODEs of y and q on a null surface follow from the field
+        equations.  (d) Among solutions that keep the static solution's scaling with s free, the one leaving the static
+        solution returns to its time reverse only at s^2 = n + 1 (if it stays in |a| < 1, a = d ln r^n / d chi).
+        s_n: s^2 = n in (a), (b).  law: s - g in the formula.  coef: 1 % errors in the q formula, the wave equation of (c)
+        and the flow of (d).  Each must exit 1.
 
 The commands that write solver/newmath/reversal.csv (from the repository root; RAW and RAW2 = the raw-data
 repositories choptuik-large-d-raw and choptuik-large-d-raw2):
     python3 solver/newmath/reversal.py states RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
         RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
     python3 solver/newmath/reversal.py limit
-Float64 only; no 80-bit longdouble.  Needs numpy.
+Float64 only; no 80-bit longdouble.  Needs numpy, and sympy for exact.
 """
 import csv
 import glob
@@ -295,6 +304,133 @@ def planted():
     return 1 if bad else 0
 
 
+def ricci(g, X):
+    """Ricci components of the diagonal metric g in the coordinates X"""
+    from sympy import diff
+    N = len(X)
+    G = [[[((diff(g[a], X[c]) if a == b else 0) + (diff(g[a], X[b]) if a == c else 0) - (diff(g[b], X[a]) if b == c else 0)) / (2 * g[a])
+           for c in range(N)] for b in range(N)] for a in range(N)]
+    return lambda b, d: sum(diff(G[a][b][d], X[a]) - diff(G[a][b][a], X[d])
+                            + sum(G[a][a][e] * G[e][b][d] - G[a][d][e] * G[e][b][a] for e in range(N)) for a in range(N))
+
+
+def shoot(s, n, h=2e-3):
+    """the orbit of the self-similar system that leaves the static solution (a, p) = (-1, -s): p where a = 0, or None if a
+    drops below -1 first"""
+    def f(z):
+        a, p = z
+        M = ((n - 1) * s * s + 1 + p * p - 2 * p * a / s - (n - 1) * a * a) / n ** 2
+        return np.array([s * s - n * M - a * a, s - a * p])
+
+    k = 2 * (s * s - 1) / (n * s)
+    lam = (1 + math.sqrt(1 + 4 * k * s)) / 2                       # unstable eigenvalue, direction (k, lam)
+    z = np.array([-1.0, -s]) + 1e-7 * np.array([k, lam]) / math.hypot(k, lam)
+    for _ in range(200000):
+        k1 = f(z)
+        k2 = f(z + h / 2 * k1)
+        k3 = f(z + h / 2 * k2)
+        zn = z + h / 6 * (k1 + 2 * k2 + 2 * k3 + f(z + h * k3))
+        if zn[0] >= 0:
+            return float(z[1] - z[0] * (zn[1] - z[1]) / (zn[0] - z[0]))
+        if zn[0] < -1.0001:
+            return None
+        z = zn
+    return None
+
+
+def exact():
+    import sympy as sp
+    assert MUT in (None, "s_n", "law", "coef"), MUT
+    bad, off = [], sp.Rational(101 if MUT == "coef" else 100, 100)
+
+    def say(residuals, text):
+        ok = all(sp.simplify(e) == 0 for e in residuals)
+        print(("ok   " if ok else "FAIL ") + text, flush=True)
+        if not ok:
+            bad.append(text)
+
+    c, th, x1, x2, x3, x4 = sp.symbols("chi theta x1 x2 x3 x4", real=True)
+    n, s, T, g = sp.symbols("n s T g")
+    for d in (2, 3, 4):
+        sd = sp.sqrt(d + (0 if MUT == "s_n" else 1))
+        r2 = (sp.cosh(c) * sp.exp(sd * th)) ** sp.Rational(2, d)
+        sphere = [1, sp.sin(x1) ** 2, sp.sin(x1) ** 2 * sp.sin(x2) ** 2, sp.sin(x1) ** 2 * sp.sin(x2) ** 2 * sp.sin(x3) ** 2]
+        metric = [-r2 / (d - 1), r2 / (d - 1)] + [r2 * f for f in sphere[:d]]
+        X = [c, th, x1, x2, x3, x4][:d + 2]
+        phi = -(th + sd * sp.log(sp.cosh(c))) / (sp.sqrt(2) * d)
+        R = ricci(metric, X)
+        say([R(a, b) - 2 * d * sp.diff(phi, X[a]) * sp.diff(phi, X[b]) for a in range(d + 2) for b in range(a, d + 2)],
+            f"n = {d}: every component of Ric - 2 n dphi dphi vanishes")
+
+    # any n: null coordinates u = chi - theta, v = chi + theta, e^(2 sigma) = r^2/(n - 1)
+    S2 = n + (0 if MUT == "s_n" else 1)
+    ss = sp.sqrt(S2)
+    lr = (sp.log(sp.cosh(c)) + ss * th) / n
+    phi = -(th + ss * sp.log(sp.cosh(c))) / (sp.sqrt(2) * n)
+    du = lambda f: (sp.diff(f, c) - sp.diff(f, th)) / 2
+    dv = lambda f: (sp.diff(f, c) + sp.diff(f, th)) / 2
+    r = sp.exp(lr)
+    sig = lr - sp.log(n - 1) / 2
+    say([(du(du(r)) - 2 * du(sig) * du(r) + 2 * r * du(phi) ** 2) / r,
+         (dv(dv(r)) - 2 * dv(sig) * dv(r) + 2 * r * dv(phi) ** 2) / r,
+         (r * du(dv(r)) + (n - 1) * du(r) * dv(r) + (n - 1) * sp.exp(2 * sig) / 4) / r ** 2,
+         (2 * r * du(dv(phi)) + n * (du(r) * dv(phi) + dv(r) * du(phi))) / r], "any n: both constraints, the sphere equation and the wave equation")
+
+    # on a null ray theta = chi + const: T = tanh chi
+    ss = sp.sqrt(n + (0 if MUT == "s_n" else 1))
+    gT = -(1 + s * T) / (s + T)
+    dlnr = (T + s) / n                                               # d ln r / d chi along the ray
+    dg = sp.diff(gT, T) * (1 - T ** 2) / (-dlnr)                     # dg/dtau, tau = -ln r
+    law = (1 - gT ** 2) * (s + (-gT if MUT == "law" else gT))
+    say([(dg - law).subs(s, ss)], "any n: on the null ray, dg/dtau = (1 - g^2)(s + g)")
+    root = {s: ss}
+    q = -(2 * off * s + (s * s + 1) * g) / (s * s + 1 + 2 * s * g)
+    qT = (1 - s * T) / (T - s)                                       # sqrt 2 r phi_v / r_v on the same point
+    say([(q.subs(g, gT) - qT).subs(root)], "any n: q = -(2 s + (s^2 + 1) g)/(s^2 + 1 + 2 s g)")
+    grad2 = (n - 1) * (s * s - T * T) / n ** 2                        # |grad r|^2 = 1 - 2m/r^(n-1)
+    y = n * (s + g) ** 2 / (s * s + 1 + 2 * s * g) - (n - 1)
+    say([(y.subs(g, gT) - (n - 1) * (1 / grad2 - 1)).subs(root),
+         (1 - grad2 - (1 / n - (n - 1) / n * (1 - gT ** 2) / (s + gT) ** 2)).subs(root)],
+        "any n: y = n (s + g)^2/(s^2 + 1 + 2 s g) - (n - 1) and 2m/r^(n-1) = 1/n - (n-1)/n (1 - g^2)/(s + g)^2")
+
+    # the ODEs on a null surface u = var from the field equations
+    u, v = sp.symbols("u v")
+    R, Sg, F = sp.Function("r")(u, v), sp.Function("sigma")(u, v), sp.Function("phi")(u, v)
+    e2s = sp.exp(2 * Sg)
+    rules = {R.diff(u, 2): 2 * Sg.diff(u) * R.diff(u) - 2 * R * F.diff(u) ** 2,
+             R.diff(u, v): -(n - 1) * (e2s / 4 + R.diff(u) * R.diff(v)) / R,
+             F.diff(u, v): -off * n * (R.diff(u) * F.diff(v) + R.diff(v) * F.diff(u)) / (2 * R)}
+    P = -e2s / (4 * R.diff(u) * R.diff(v))
+    Y = (n - 1) * (P - 1)
+    G = sp.sqrt(2) * R * F.diff(u) / R.diff(u)
+    Q = sp.sqrt(2) * R * F.diff(v) / R.diff(v)
+    dtau = lambda f: -(R / R.diff(u)) * f.diff(u).subs(rules, simultaneous=True)     # tau = -ln r
+    say([dtau(Y) - (n - 1 + Y) * (Y - G ** 2), dtau(Q) - (Q * (Y + n / 2 - 1) + n / 2 * G)],
+        "field equations give dy/dtau = (n-1+y)(y - g^2) and dq/dtau = (n/2) g + q (y + n/2 - 1)")
+
+    # self-similar solutions with the static solution's scaling, s free: a = d ln r^n / d chi
+    a, p = sp.symbols("a p")
+    M = ((n - 1) * s * s + 1 + p * p - 2 * p * a / s - (n - 1) * a * a) / n ** 2
+    fa, fp = s * s - n * M - a * a, s - off * a * p
+    say([sp.diff(M, a) * fa + sp.diff(M, p) * fp - M * (2 * p - 2 * s * a) / (s * n)], "the constraint is carried by the flow")
+    say([x.subs({a: e, p: e * s}) for e in (1, -1) for x in (fa, fp)], "(a, p) = (-1, -s) and (1, s), the static solution and its reverse, rest for every s")
+    say([(fp - s * fa).subs(p, s * a) - s / n * (s * s - n - 1) * (a * a - 1)],
+        "on p = s a: (p - s a)' = (s/n)(s^2 - n - 1)(a^2 - 1), one sign inside |a| < 1")
+    J = sp.Matrix([fa, fp]).jacobian([a, p]).subs({a: -1, p: -s})
+    lam = sp.symbols("lam")
+    say([(J - lam * sp.eye(2)).det() - (lam ** 2 - lam - 2 * (s * s - 1) / n)],
+        "eigenvalues at the static solution: lam^2 - lam - 2 (s^2 - 1)/n = 0, one positive for s > 1")
+    for d in (1.2, 2, 3, 6, 20):
+        s0 = math.sqrt(d + 1)
+        got = [(f, shoot(f * s0 * float(off), d)) for f in (0.9, 0.99, 1.0, 1.01, 1.1, 2.0, 5.0, 20.0)]
+        ok = all(x is not None and abs(x) < 1e-5 if f == 1 else x is None or (x > 0) == (f < 1) for f, x in got)
+        print(("ok   " if ok else "FAIL ") + f"n {d:g}: p at a = 0 for s/sqrt(n+1) = " + " ".join(f"{f:g}: " + ("leaves |a| < 1" if x is None else f"{x:+.3g}") for f, x in got))
+        if not ok:
+            bad.append("shoot")
+    print(f"{len(bad)} failed")
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
     if ARGS[:1] == ["states"] and len(ARGS) > 1:
         sys.exit(states(ARGS[1:]))
@@ -302,4 +438,6 @@ if __name__ == "__main__":
         sys.exit(limit())
     if ARGS == ["planted"]:
         sys.exit(planted())
+    if ARGS == ["exact"]:
+        sys.exit(exact())
     sys.exit(__doc__)
