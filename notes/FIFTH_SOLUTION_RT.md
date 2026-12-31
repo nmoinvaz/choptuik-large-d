@@ -174,3 +174,31 @@ starts from the first solve's state. A point now also needs a top quarter below 
 
 With J factored in f64, the solves from these predictions diverged at noise 10⁻²²: the weak directions reach singular
 values of 10⁻²⁰.
+
+## 10. D 6 on 128 points
+
+The start is predicted by 1/D from the solved states at D 6.125 to 6.7947, moved to 128 points. Its Δ is 10.465993259,
+1.3×10⁻⁶ above the solution. J is factored in double-double.
+
+| run | noise levels | last step below | outcome | Δ | error by the equations' rows |
+|---|---|---|---|---|---|
+| 1 | 10⁻¹² to 10⁻¹⁹ | 3×10⁻⁵ | SOLVED | 10.465992043867 | 9.9×10⁻⁷ |
+| 2 | 10⁻¹⁹ to 10⁻²⁴ | 3×10⁻⁵ | diverged at 10⁻²⁴ | none | none |
+| 2 | 10⁻¹⁹, 10⁻²² | 3×10⁻⁵ | SOLVED, one step at 10⁻²² | 10.465992103347 | 9.7×10⁻⁷ |
+| 2 | 10⁻¹⁹, 10⁻²² | 5×10⁻⁶ | SOLVED | 10.465991947073 | 1.8×10⁻⁹ |
+
+The last row is the point, with a constraint of 9.2×10⁻¹⁰ and a top quarter of harmonics of 1.5×10⁻⁸. It took 33
+minutes on 3 threads after the 51 of run 1, with a peak of 4.2 GB.
+
+The third row passes on its first step and does not determine Δ. A step goal of 3×10⁻⁵ is too loose at this noise.
+
+## 11. Controls
+
+`rt_control.py state` refuses a state with a large constraint. The D 6.25 state counts (exit 0, constraint
+1.4×10⁻¹⁰). The same state scaled by 1.05 is refused (exit 1, constraint 4.7×10⁻²), and counts with `--mutate=nobar`
+(exit 0).
+
+`rt_control.py scaled` solves a scaled state again. With its default noise levels the start scaled by 1.05 ends without
+SOLVED (exit 1). The state unscaled does not pass those levels either: it diverges at 10⁻²⁴ on f64 factors. So that
+refusal shows nothing on its own, and both starts are run with a ladder ending at 10⁻¹⁹.
+
