@@ -1068,6 +1068,25 @@ F=\sqrt2\,\frac{d\phi}{d\ln T},\qquad y=F\,(q_u+q_v)-q_uq_v,\qquad
 - Note, finding: [REVERSAL_SWITCH.md](REVERSAL_SWITCH.md); F1370.
 - Prior work: for the magnet Ya. B. Bazaliy, arXiv:1106.4002, Appendix D.
 
+### U8. The size at the center from the period
+
+```math
+\arg H^{(1)}_\mu(mb)+\pi\mu=2\pi\,(k+c),\qquad\mu=\frac{n\Delta}{4w_0},\quad m^2=2-\frac n4,\quad w_0=2\,\mathrm{arcoth}\sqrt{D-1} .
+```
+
+- Letters: k is the solution's number; b is the core's distance from the fixed point of the boost U4, read from the
+  largest |√2 φ| at the center; c depends on D alone.
+- Meaning: one relation between the period and the center. A second one is needed for the period itself.
+- Range: solutions 2 to 5, D 3.3 to 5.4.
+- Accuracy: neighboring solutions differ by one turn to 0.022 of a turn; by 0.044 up to D 7.5, where a rule without
+  theory does better.
+- Fitted numbers: 1 per D (c = 0.31 at D 4, 0.43 at D 5). That a solution adds a full turn, not a half, was chosen after
+  the first count.
+- Status: numerical evidence; the formal argument has a gap (the wave seen at mid-rest has another phase).
+- Script: [period_closure.py](../solver/newmath/period_closure.py) `rule`.
+- Note, finding: [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md); F1374.
+- Prior work: none cited.
+
 ## X. Everything else
 
 ### X1. Exponent at the Cauchy horizon and at every light cone
