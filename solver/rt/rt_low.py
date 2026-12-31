@@ -45,8 +45,9 @@ one on 192 points by 2e-7, none leaves the latter out.  Each must fail.
 and NEW the folder s3 of I1326-third96-mm5 in the second raw-data repository, which has the points from D 9.1 to 4.34 on 96 points in time.
 From D 3.0017 down a second setting in it differs from the first in the nodes and the orders of the end series only, not in the weight of the constraint,
 because with the lighter weight the constraint is expected at 2e-6 to 7e-6 there, over the limit; the table prints "same weight".
-hp/data/points_rt_fourth.csv is `table OUT... --series=hp/data/points_log_s4.csv --skip=4.597826,4.249412,3.8 --write=hp/data/points_rt_fourth.csv`, OUT the folder s4walk of raw
-I1326-low4-mm5 (second repository) and, for D 5 on 128 points, the folder s4 of I1326-fourth-checks-mm5; its first states are log-grid states mapped by log_to_rt.py.
+hp/data/points_rt_fourth.csv is `table OUT... --series=hp/data/points_log_s4.csv --skip=4.597826,4.249412,3.225,3.175 --write=hp/data/points_rt_fourth.csv`, OUT in this
+order: the folder s4walk of raw I1326-low4-mm5 (second repository), the folder s4 of I1326-fourth-checks-mm5 for D 5 on 128 points, and the folder walk of
+I1326-s4low-win2 for D 3.8 and below (rt_s4_low.py).  Its first states are log-grid states mapped by log_to_rt.py.
 """
 import csv
 import json
