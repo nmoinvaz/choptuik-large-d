@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-80 discovery · 872 result · 127 negative · 139 correction · 8 retraction · 77 superseded
+80 discovery · 872 result · 127 negative · 140 correction · 8 retraction · 77 superseded
 
 ## Discovery
 
@@ -1102,6 +1102,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1387"></a>F1387 | 2026-12-31 | The exact reversal is known at D = 4: it is the straight line that joins two critical points in Christodoulou's paper of 1994 (Theorem 3.1, k^2 = 1/3). On it his equations give dg/dlnr = -(1 - g^2)(sqrt 3 + g), our formula at D = 4. He does not write this rate, treats D = 4 only and has no echoing solution. The formula for other D and the comparison with the echoing solutions remain. | checked symbolically | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1383"></a>F1383 | 2026-12-31 | At D 20 the table gave the wrong one of two solved periods of solution 4: 2.7020757885 for 2.7020787793. A fixed order of methods had chosen it. The best row is now the solved one with the smallest stated error, which changes 12 points, two of them by about 3e-6. The period derived from infinite D confirms the new value. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1353"></a>F1353 | 2026-12-31 | Correction to F1347: growth = 2 + r_m (r_j - r_m) for the solutions without an echo is a good approximation up to index 20 (largest miss 0.11) and not the leading order for large r. At a fixed place in the spectrum the miss grows with r. The argument takes the center as the line 1 + r^2 u; past r^2 u = -1 the center stays small and positive instead. | correction | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1344"></a>F1344 | 2026-12-31 | Correction to F1281: the step between echoing solutions at one D does not fall at every D below 19. It rises with k at D 7 (1.3616 to 1.3700) and D 8 (1.0416 to 1.0431), falls from D 10 to 19 and rises again from D 21. At D 4 the two steps are 3.6287 and 3.6865, so the steps are even to 1.6 %, not 1.4 % (F1243). | correction | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
