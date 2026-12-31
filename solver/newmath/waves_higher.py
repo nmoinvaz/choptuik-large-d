@@ -39,6 +39,8 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py join SAMPLE.npz L --dir=DIR --csv=OUT [--nochecks]      the rows of `ring_waves.py rates` from those parts
 
     waves_higher.py spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=]    all eigenvalues of the second program from the right, smooth or not
+    waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV    the second program's leading mode, converged in degree and step, against ring_waves.py's per grid
+    waves_higher.py gather OUT.csv IN.csv ...          the rows of several CSVs with one header in one table
     waves_higher.py resolve PART.npz --out=CSV [--kappa=6] [--degrees=]    where the mode of a `part` file sits, and how well the second program's basis holds it
     waves_higher.py residual SAMPLE.npz PART.npz --out=CSV [--mutate=l|speed]    that mode carried over half an echo by wave_second.py's operator
 
@@ -936,7 +938,7 @@ def cmd_spectrum():
     Wm = second_module(float(KW.get("kappa", 6)))
     nt, top = int(KW.get("nt", 1600)), int(KW.get("top", 8))
     for N in (int(v) for v in KW.get("degrees", "96,128").split(",")):
-        wave = Wm.make_wave(bg, l, N)
+        wave = Wm.make_wave(bg, l, N, speed=1.02 if MUT == "speed" else 1.0)
         mu, V = np.linalg.eig(Wm.evolve(wave, np.eye(wave.size), nt))
         m, q = wave.size // 2, 3 * (wave.size // 2 - 1) // 4
         out = []
@@ -945,11 +947,89 @@ def cmd_spectrum():
                 continue
             v, lam = V[:, i], np.log(mu[i]) / wave.T
             tf, tg = (float(np.linalg.norm(u[q:]) / np.linalg.norm(v)) for u in (v[:m], v[m:]))
-            out.append([bg.name, "%.8g" % round(bg.D, 8), l, "%g" % Wm.KAPPA, N, nt, len(out) + 1, "%.6f" % lam.real, "%.6f" % abs(lam.imag), "%.1e" % tf, "%.1e" % tg, "yes" if max(tf, tg) <= Wm.TAIL else "no"])
+            out.append([bg.name + ("+speed" if MUT == "speed" else ""), "%.8g" % round(bg.D, 8), l, "%g" % Wm.KAPPA, N, nt, len(out) + 1, "%.6f" % lam.real, "%.6f" % abs(lam.imag), "%.1e" % tf, "%.1e" % tg, "yes" if max(tf, tg) <= Wm.TAIL else "no"])
             say("N %3d %d: %+.6f %.6fi, last quarter f %.1e g %.1e%s" % (N, len(out), lam.real, abs(lam.imag), tf, tg, "" if max(tf, tg) <= Wm.TAIL else "  (rough)"))
             if len(out) == top:
                 break
         append(KW["out"], ["sample", "D", "l", "kappa", "N", "nt", "rank", "re", "im_folded", "tail_f", "tail_g", "smooth"], out)        # each degree as it ends
+    return 0
+
+
+SAME_STEP = 1e-3       # |Re| + |Im| between two time steps, as wave_second.SAME between two degrees; written before the first run that uses it
+
+
+def spectrum_rows(paths):
+    """the rows of `spectrum` files by (degree, time steps), the modes by rank"""
+    got = {}
+    for path in paths:
+        for r in csv.DictReader(open(path)):
+            got.setdefault((int(r["N"]), int(r["nt"])), []).append(r)
+    return got
+
+
+def cmd_agree():
+    """wave_second.py's leading mode from `spectrum` files against ring_waves.py's leading rate on one grid per row of RING.csv: agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV
+    The spectra are one sample and l at degrees N1 < N2 and nt steps, and at N1 and 2 nt steps.  Passes when the leading eigenvalue at (N1, nt), smooth or not, is found again at N2 and at 2 nt
+    within 1e-3, and lies within 5e-3 of ring_waves.py's"""
+    got = spectrum_rows(KW["spectra"].split(","))
+    N1, nt = min(got)
+    N2 = max(N for N, t in got if t == nt)
+    nt2 = max(t for N, t in got if N == N1)
+    assert N2 > N1 and nt2 == 2 * nt, ("the spectra are not (N1, nt), (N2, nt), (N1, 2 nt)", sorted(got))
+    base = got[N1, nt]
+    assert len({(r["sample"], r["l"]) for rows in got.values() for r in rows}) == 1, "the spectra are of more than one sample or l"
+    value = lambda r: complex(float(r["re"]), float(r["im_folded"]))
+    dist = lambda a, b: abs(a.real - b.real) + abs(a.imag - b.imag)
+    lead = base[0]                                                  # rank 1, rough or not
+    z = value(lead)
+    finer = min((value(r) for r in got[N2, nt]), key=lambda u: dist(u, z))
+    half = min((value(r) for r in got[N1, nt2]), key=lambda u: dist(u, z))
+    converged = lead["smooth"] == "yes" and dist(finer, z) <= 1e-3 and dist(half, z) <= SAME_STEP
+    sample, l = lead["sample"], int(lead["l"])
+    name = sample.split("+")[0]
+    bad = False
+    rows = []
+    for path in KW["rings"].split(","):
+        for r in csv.DictReader(open(path)):
+            if r["rank"] != "1" or int(r["l"]) != l or abs(float(r["D"]) - float(lead["D"])) > 6e-4:
+                continue
+            theirs = complex(float(r["re"]), float(r["im_folded"]))
+            diff = abs(z - theirs)
+            ok = converged and diff <= BAR_SECOND
+            bad |= not ok
+            rows.append([name[1], lead["D"], l, lead["kappa"], N1, nt, "%.6f" % z.real, "%.6f" % z.imag, lead["smooth"], N2, "%.6f" % finer.real, "%.6f" % finer.imag, nt2, "%.6f" % half.real,
+                         "%.6f" % half.imag, "%.6f" % theirs.real, "%.6f" % theirs.imag, r["dxi"], "%.2e" % diff, "yes" if ok else "no", "speed" if "+speed" in sample else ""])
+            say("%s %s l %d: second program %+.6f %.6fi (degree %d: %+.6f %.6fi, %d steps: %+.6f %.6fi, %s), ring_waves dxi %s %+.6f %.6fi, difference %.1e (bar %.0e)"
+                % ("ok  " if ok else "FAIL", sample, l, z.real, z.imag, N2, finer.real, finer.imag, nt2, half.real, half.imag, "smooth" if lead["smooth"] == "yes" else "rough",
+                   r["dxi"], theirs.real, theirs.imag, diff, BAR_SECOND))
+    if not rows:
+        say("FAIL no rate of ring_waves.py for this D and l")
+        return 1
+    append(KW["out"], ["solution", "D", "l", "kappa", "N", "nt", "re", "im_folded", "smooth", "N_finer", "re_finer", "im_finer", "nt_half_step", "re_half_step", "im_half_step",
+                       "re_ring_waves", "im_ring_waves", "dxi_ring_waves", "difference", "passes", "mutate"], rows)
+    return 1 if bad else 0
+
+
+def cmd_gather():
+    """the rows of several CSVs with one header in one file, sorted and each row once: gather OUT.csv IN.csv ..."""
+    head, rows = None, []
+    for path in ARGS[2:]:
+        got = list(csv.reader(open(path)))
+        assert head in (None, got[0]), ("another header in", path)
+        head = got[0]
+        rows += [r for r in got[1:] if r not in rows]
+
+    def key(r):
+        out = []
+        for v in r:
+            try:
+                out.append((0, float(v), ""))
+            except ValueError:
+                out.append((1, 0.0, v))
+        return out
+
+    write_table(ARGS[1], head, sorted(rows, key=key))
+    say("wrote %s: %d rows" % (ARGS[1], len(rows)))
     return 0
 
 
@@ -1017,4 +1097,4 @@ def cmd_residual():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "resolve": cmd_resolve, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
