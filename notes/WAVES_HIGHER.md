@@ -104,12 +104,16 @@ half the edge; bar 0.01) on top.
 **States.** Δ of the stored states at D 3.53, 3.73, 3.93, 4.13, 4.33, 4.53, 4.63, 4.73 and 5.03 is the best row's of
 `solutions_all_D.csv` to 2.3×10⁻¹⁶ ([`waves_higher_echo_s2.csv`](../solver/newmath/waves_higher_echo_s2.csv);
 `echo --mutate=delta` exits 1). The crossings need states between the stored ones. They were solved here with `rtshoot`
-([`solver/rt/shoot`](../solver/rt/shoot), build profile `quick`) from the four nearest states, at D 3.43125, 3.78125,
-3.85625, 3.88125, 3.98125, 4.03125 and 4.23125, with constraints of 7.6×10⁻⁷ or less. No background is interpolated.
+([`solver/rt/shoot`](../solver/rt/shoot), build profile `quick`) from nearby states, at D 3.43125, 3.78125,
+3.80625, 3.85625, 3.88125, 3.98125, 4.03125 and 4.23125, with constraints of 7.6×10⁻⁷ or less. No background is interpolated.
 
 **Where growth ends.** The D where the leading rate changes sign, linear between the two nearest runs
 ([`waves_higher_ends.csv`](../solver/newmath/waves_higher_ends.csv)). The ± is the distance to the zero of a parabola
 through a third run. It is not an error bar on the rate.
+
+At l = 64 (grid step 0.0059 in ln x, 12800 time steps per half echo) the runs are at D 3.78125, 3.80625 and 3.83125. At
+the first two the grid 0.75 as fine moves the real part by 0.002 or less and the imaginary part by 0.026, and halving
+the inner edge moves neither by 0.0001. D 3.83125, which only checks the straight line, is on the main grid alone.
 
 At l = 32 the run at D 3.88 changes by 0.015 on the finer grid, over the bar of 0.01. A run at D 3.856, stopped at the
 time limit, gave −0.177 on the main grid and −0.174 on the finer one, so the crossing lies below it.
@@ -121,32 +125,39 @@ time limit, gave −0.177 on the main grid and −0.174 on the finer one, so the
 | 8 | 3.9972 ± 0.0001 | +0.256 | 4.004 |
 | 16 | 3.8951 ± 0.0003 | +0.154 | 3.894 |
 | 32 | 3.8364 ± 0.0005, one side not converged | +0.095 | 3.830 |
+| 64 | 3.8013 | +0.060 | 3.795 |
 
-The distance to the ring end falls by a factor near 0.6 at each doubling of l. The last column is the D at which the
+The distance to the ring end falls by a factor near 0.6 at each doubling of l (0.63 from 32 to 64). The last column is the D at which the
 rate of RING_MAP.md section 4 crosses zero. It uses the stored rings and no wave, and was written down before the runs
-(section 6). Its values at l = 64, 128, 256 and 1024 are 3.795, 3.776, 3.763 and 3.750, and it reaches the ring end by
+(section 6). Its values at l = 128, 256 and 1024 are 3.776, 3.763 and 3.750, and it reaches the ring end by
 construction as l grows. On solution 1 the same formula misses the ends of the waves by 0.049, 0.018, 0.0066, 0.0025,
 0.0009, 0.00035 and 0.00014 at l = 2 to 128 ([`ring_map_growth.csv`](../solver/newmath/ring_map_growth.csv),
-[RING_MAP.md](RING_MAP.md)). On solution 2 the miss does not fall in the same way: −0.007, +0.001 and +0.006 at l = 8,
-16 and 32. The ring table's own interpolation moves those by 0.003 or less. The sign change at l = 32 is not explained.
+[RING_MAP.md](RING_MAP.md)). On solution 2 the miss does not fall in the same way: −0.007, +0.001, +0.006 and +0.006 at l = 8,
+16, 32 and 64. The ring table's own interpolation moves the first three by 0.003 or less. The change of sign is not
+explained.
 
-**The limit in l.** The rule, fixed before the runs: D_end = D∞ + A L^−p with L = l + (D − 3)/2, through l = 8, 16 and
-32; "tends to the ring end" if D∞ is within 0.02 of it, "does not" if more than 0.05. The other rows are the spread over
-fit choices. Solution 1's rows are the same rule on ends whose behavior is known to higher l
+**The limit in l.** The rule, fixed before the first runs: D_end = D∞ + A L^−p with L = l + (D − 3)/2, through l = 8, 16
+and 32; "tends to the ring end" if D∞ is within 0.02 of it, "does not" if more than 0.05. With l = 64 in hand it is
+read through l = 16, 32 and 64, and is otherwise unchanged. The other rows are the spread over fit choices. Solution
+1's rows are the same fits on ends whose behavior is known to higher l
 ([`waves_higher_limit.csv`](../solver/newmath/waves_higher_limit.csv)).
 
 | fit | l | solution 2: D∞ − 3.7412 | solution 1: D∞ − 3.4627 |
 |---|---|---:|---:|
-| power, p fitted (the rule) | 8, 16, 32 | +0.019 (p 0.84) | −0.012 (p 0.40) |
+| power, p fitted (the rule) | 16, 32, 64 | +0.010 (p 0.77) | −0.003 (p 0.49) |
+| power, p = 1 | 16, 32, 64 | +0.030 | +0.013 |
+| power, p = 0.5 | 16, 32, 64 | −0.037 | −0.003 |
+| 1/ln L | 16, 32, 64 | −0.133 | −0.025 |
+| power, p fitted | 8, 16, 32 | +0.019 (p 0.84) | −0.012 (p 0.40) |
 | power, p fitted | 4, 8, 16 | +0.049 (p 1.02) | −0.086 (p 0.18) |
 | power, p fitted | 32, 64, 128 | | −0.002 (p 0.52) |
 | power, p = 1 | 8, 16, 32 | +0.041 | +0.020 |
 | power, p = 0.5 | 8, 16, 32 | −0.076 | −0.001 |
 | 1/ln L | 8, 16, 32 | −0.159 | −0.016 |
 
-By the rule, the ends tend to the ring end, at +0.019 against a bar of 0.02. That margin means little by itself: the fit
-choice moves D∞ from 3.58 to 3.79, and l ≤ 32 does not fix the power. On solution 1 the fitted power settles only
-from l = 16 on, and near 0.5.
+By the rule, the ends tend to the ring end: D∞ = 3.751, 0.010 above it, against a bar of 0.02. The fit choice through
+the same three l still moves D∞ from 3.61 to 3.77, or from 3.70 to 3.77 with the power laws alone. On solution 1,
+through l = 16, 32 and 64, the fitted power is 0.49 and lands within 0.004 of the known end.
 
 ## 5. Solution 3
 
@@ -203,6 +214,9 @@ Written and pushed before any wave was run on solutions 2 or 3
   miss, by 0.14 to 0.15.
 - **Solution 3.** A said l = 16 and 32 end at 3.912 and 3.899 and missed (4.156, 4.045). B read 4.235 and 4.078, beyond
   its table's last D, so they are not scored; they are off by −0.079 and −0.033.
+- **l = 64 on solution 2** had its own forecast, written before its runs
+  ([`waves_higher_forecast64.csv`](../solver/newmath/waves_higher_forecast64.csv)): the rings alone give 3.795, the fits
+  through l ≤ 32 give 3.784 to 3.816, and the fit of the rule 3.803. The end is 3.8013.
 
 ## 7. A second program
 
@@ -223,14 +237,52 @@ The last two rows were run in the review, on another machine. They lie on the tw
 through them ends the growth at D = 3.9972, as in section 4. At l = 16 and D 3.88 the second program finds no smooth
 mode at degrees 96 and 128, so the ends at l = 16 and 32 rest on `ring_waves.py` alone.
 
-**On solution 3 it does not confirm the rates.** At D 4.1 and l = 16 its leading smooth wave has the rate
-−1.993 + 0.572i, the same at degrees 96 and 128, where `ring_waves.py` grows at +0.179 + 0.047i. It does not see the
-growing wave. `ring_waves.py`'s rate there holds under a finer grid, half the step, half the edge and no damping. Which
-program is short of resolution is not settled. A second try at D 4.22 and l = 4 was stopped at the time limit without a
-result.
-
 With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 gives +0.713532 and fails (difference
 0.16).
+
+**Solution 3 needed a higher degree and more time steps.** At D 4.1 and l = 16 runs at degrees 96 and 128 had given
+−1.993 + 0.572i as the leading smooth wave, where `ring_waves.py` grows at +0.179 + 0.047i. The second program was
+short of both ([`waves_higher_spectrum.csv`](../solver/newmath/waves_higher_spectrum.csv), leading rate of each run):
+
+| degree | time steps per half echo | rate |
+|---:|---:|---|
+| 96 | 1600 | −0.0563 + 0.1665i, rough |
+| 128 | 1600 | +0.1668 + 0.0541i |
+| 192 | 1600 | +0.1815 + 0.0546i |
+| 256 | 1600 | +0.1815 + 0.0546i |
+| 192 | 3200 | +0.1816 + 0.0501i |
+| 192 | 6400 | +0.1816 + 0.0500i |
+| 256 | 3200 | +0.1816 + 0.0501i |
+
+Degrees 96 and 128 do not agree on the growing wave, so the smooth test dropped it, and −1.993 was the first that
+passed. From degree 192 and 3200 steps the two programs agree
+([`waves_higher_agree.csv`](../solver/newmath/waves_higher_agree.csv), bar 5×10⁻³).
+
+**`ring_waves.py`'s mode in the second program's operator.** `residual` advances the mode half an echo in the second
+program's basis and reads how far it is from a multiple of itself
+([`waves_higher_residual.csv`](../solver/newmath/waves_higher_residual.csv), bar 3×10⁻²). On solution 2 at l = 8 it
+passes (5×10⁻⁵). With the operator at l = 9 (`--mutate=l`) or the x derivative scaled by 1.02 (`--mutate=speed`) it
+fails (1.6 and 1.1, exit 1). On solution 3 at l = 16 it fails at degree 96 (3.7×10⁻²) and passes at 128 and 192
+(8×10⁻³). Polynomials of degree 96 miss the mode by 10⁻⁶, and of degree 160 by 10⁻⁹
+([`waves_higher_resolve.csv`](../solver/newmath/waves_higher_resolve.csv)).
+
+**Near the crossing, `ring_waves.py` depends on its grid.** At D 4.16 and l = 16
+([`waves_higher_rates_grids.csv`](../solver/newmath/waves_higher_rates_grids.csv); the first two rows are the main run
+and its finer-grid check in `waves_higher_rates.csv`):
+
+| dxi | damping | rate |
+|---:|---:|---|
+| 0.02 | 5 | −0.0120 + 0.2380i |
+| 0.015 | 5 | real part −0.0041 |
+| 0.0075 | 5 | +0.0127 + 0.2329i |
+| 0.005 | 5 | +0.0226 + 0.2414i |
+| 0.0075 | 100 | −0.0109 + 0.2386i |
+| second program, degrees 160 to 224 | | −0.0119 to −0.0107, near 0.238i |
+
+With damping 5 the rate keeps rising as the grid gets finer. With damping 100 it agrees with the second program. At
+degree 256 the second program finds another eigenvalue nearby, +0.0009 + 0.2490i, which lower degrees lack, and the
+first moves to −0.0084 + 0.2406i. Likely these come from solutions that are not smooth at the light cone; this is not
+tested.
 
 ## 8. What is wrong elsewhere
 
@@ -245,7 +297,8 @@ With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 give
 
 - **Solution 3 has no limit in l.** Only l = 16 and 32 cross zero. The l = 32 crossing rests on the main grid at D 4.1.
   The end of l = 8 lies beyond D 4.34, and those of l = 2 and 4 are not determined.
-- **Solution 2 stops at l = 32.** A larger l would tell the fit choices apart. The ring formula puts l = 64 at 3.795.
+- **Solution 2 stops at l = 64.** The fits still differ by 0.16 in D∞ there; l = 128 would narrow them. The ring formula
+  puts it at 3.776.
 - **The damping term's effect on the rates** is measured at a few points only (section 2), not on every run.
 - **The constant on solution 3 at D 4.34** misses its bar (3.4×10⁻⁴ against 10⁻⁴).
 - **No second program confirms solution 3** (section 7).
