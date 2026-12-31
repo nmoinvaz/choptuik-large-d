@@ -35,7 +35,9 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
         window samples of light_rays_higher.py sample --Nq=200 and ring_map.py window --lo=0.06 --X=0.45
     waves_higher.py forecast4 RINGS4.csv --out=CSV     written before any wave on solution 4: where growth ends by the rings alone and by solution 3's distances from its ring end
 
-    waves_higher.py collect RUN.csv ... --out=CSV [--bygrid]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid, damping, inner edge and time step
+    waves_higher.py collect RUN.csv ... --out=CSV [--bygrid] [--ranks=N] [--off-cone]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid,
+        damping, inner edge, time step and --xs; --off-cone leaves out the modes whose |W| peaks at x > 0.5
+    waves_higher.py known RUN.csv --value=RE,IM [--tol=1e-3] [--case=NAME] [--out=CSV]    the leading rate of a run of ring_waves.py against a known one; exit 1 when it is farther
     waves_higher.py ends RATES.csv --out=CSV [--limit=CSV] [--swap=RATES.csv]    the D where the leading rate of each l changes sign, and the limit of those D in l;
         --swap takes solution 2's rates from a second table where it has them
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
@@ -45,7 +47,7 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py join SAMPLE.npz L --dir=DIR --csv=OUT [--nochecks] [--ranks=N]      the rows of `ring_waves.py rates` from those parts
 
     waves_higher.py spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=]    all eigenvalues of the second program from the right, smooth or not
-    waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV    the second program's leading mode, converged in degree and step, against ring_waves.py's per grid
+    waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV [--smooth]    the second program's leading mode, converged in degree and step, against ring_waves.py's per grid
     waves_higher.py onsets AGREE.csv RATES.csv ... --out=CSV [--solution=K]    where growth ends on each grid of both programs
     waves_higher.py gather OUT.csv IN.csv ...          the rows of several CSVs with one header in one table
     waves_higher.py resolve PART.npz --out=CSV [--kappa=6] [--degrees=]    where the mode of a `part` file sits, and how well the second program's basis holds it
@@ -760,11 +762,13 @@ X_CONE = 0.5      # a mode whose |W| is largest beyond this x sits at the light 
 
 def cmd_collect():
     """ranks 1 and 2 of ring_waves.py's runs, one row per (solution, D, l, rank); a later file replaces an earlier one.  D and the solution are read from the file's
-    name, sK_D<D>..._lL.csv, since ring_waves.py writes D to four digits.  --ranks=N keeps N ranks and adds where each mode sits.  --off-cone leaves out the modes
+    name, sK_D<D>..._lL.csv, since ring_waves.py writes D to four digits.  A run with --xs=X (W and Pi damped beyond x = X) is a grid of its own, in an `xs` column.  --ranks=N keeps N ranks and adds where each mode sits.  --off-cone leaves out the modes
     whose |W| peaks at x > 0.5 and numbers the rest again from 1 (rank_all keeps ring_waves.py's number)"""
     got = {}
     off, ranks = "off-cone" in KW, int(KW.get("ranks", 2))
     cols = RATE_COLS + (["diss"] if "bygrid" in KW else []) + (["x_peak_absW"] if off or "ranks" in KW else []) + (["rank_all"] if off else [])
+    if "bygrid" in KW and any(r.get("xs") for path in ARGS[1:] for r in csv.DictReader(open(path))):
+        cols.append("xs")
     for path in ARGS[1:]:
         name = os.path.basename(path)
         sol, D = int(name[1]), round(float(name.split("_D")[1].split("_")[0].removesuffix(".csv")), 8)
@@ -774,7 +778,7 @@ def cmd_collect():
         for r in rows:
             if int(r["rank"]) > ranks:
                 continue
-            grid = (float(r["dxi"]), float(r["diss"]), float(r["xmin"]), float(r["cfl"])) if "bygrid" in KW else ()
+            grid = (float(r["dxi"]), float(r["diss"]), float(r["xmin"]), float(r["cfl"]), float(r.get("xs") or 0)) if "bygrid" in KW else ()
             got[(sol, int(r["l"]), D, int(r["rank"])) + grid] = [r[k] for k in cols]
     write_table(KW["out"], ["solution", "l", "D", "rank"] + cols, [[k[0], k[1], "%.8g" % k[2], k[3]] + got[k] for k in sorted(got)])
     say("wrote %s: %d rows" % (KW["out"], len(got)))
@@ -1244,7 +1248,7 @@ def cmd_onsets():
                 continue
             D, l = round(float(r["D"]), 8), int(r["l"])
             diss = float(r.get("diss") or 5)
-            grid = "dxi %.4f" % float(r["dxi"]) + ("" if diss == 5 else ", damping %g" % diss)
+            grid = "dxi %.4f" % float(r["dxi"]) + ("" if diss == 5 else ", damping %g" % diss) + (", damped beyond x %s" % r["xs"] if r.get("xs") else "")
             values.setdefault((sol, l, "ring_waves", grid), {})[D] = float(r["re"])
             if r["dre_grid"]:
                 values.setdefault((sol, l, "ring_waves", "dxi %.4f" % (0.75 * float(r["dxi"]))), {})[D] = float(r["re"]) + float(r["dre_grid"])
