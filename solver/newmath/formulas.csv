@@ -195,6 +195,8 @@ S2,"D 10000, l 2",-0.0003033058779355871,-0.000305073,1.767e-06,9.099e-06,absolu
 S2,"D 10000, l 3",-1.0006066117558712,-1.000612259,5.647e-06,1.820e-05,absolute,no figure stated; 3 % of the 1/(D - 2) term,yes
 S2,"D 10000, l 4",-2.0009099176338068,-2.000921561,1.164e-05,2.730e-05,absolute,no figure stated; 3 % of the 1/(D - 2) term,yes
 S2,"D 10000, l 6",-4.0015165293896775,-4.001546523,2.999e-05,4.550e-05,absolute,no figure stated; 3 % of the 1/(D - 2) term,yes
+S2,"solution 2, l 2, n to infinity",0.4727,0.472,7.000e-04,7.500e-04,absolute,stated 0.4720 against 0.4727,yes
+S2,"solution 2, l 3, n to infinity",0.9453,0.9448,5.000e-04,7.500e-04,absolute,stated 0.4720 against 0.4727,yes
 X1,"solution 1, D 4.0",1.4710498779102466e-6,1.471043997e-6,5.881e-12,1.000e-07,absolute,exact; the two columns are measured apart,yes
 X1,"solution 1, D 5.0",0.50000162672740123,0.5000016267,2.740e-11,1.000e-07,absolute,exact; the two columns are measured apart,yes
 X1,"solution 1, D 6.0",1.000001005180986,1.000001005,1.810e-10,1.000e-07,absolute,exact; the two columns are measured apart,yes
@@ -206,8 +208,35 @@ X2,"free wave, D 5",0.0027006808114730818,0.002700680812,1.951e-10,1.000e-06,rel
 X2,"free wave, D 20.043653",5.6560892618114094e-6,5.656089262e-6,3.334e-11,1.000e-06,relative,exact; the stored column,yes
 X2,"size rule, lowest of 107 rows",-0.22796132464665986,-0.23000000000000001,2.039e-03,5.000e-03,absolute,stated,yes
 X2,"size rule, highest of 107 rows",0.1511514760263486,0.14999999999999999,1.151e-03,5.000e-03,absolute,stated,yes
-G3,skipped,,,,,,not merged (wip/i1326-moderule): no script or data in this branch,
-L6,skipped,,,,,,not merged (wip/i1335-ringswing): no script or data in this branch,
+L6,"2second, delta",0.4709228736725205,0.4709228736,7.252e-11,1.000e-09,absolute,the stored delta; reproduction,yes
+L6,"2second, delta above n - m",0.25151039469422498,0.25,1.510e-03,5.000e-03,absolute,stated,yes
+L6,"2second, end in D, predicted minus true",-0.04816649248,-0.042000000000000003,6.166e-03,6.500e-03,absolute,stated low by 0.036 to 0.048,yes
+L6,"3third, delta",0.47315757821188931,0.4731575784,1.881e-10,1.000e-09,absolute,the stored delta; reproduction,yes
+L6,"3third, delta above n - m",0.31724926979300871,0.32000000000000001,2.751e-03,5.000e-03,absolute,stated,yes
+L6,"3third, end in D, predicted minus true",-0.03597034481,-0.042000000000000003,6.030e-03,6.500e-03,absolute,stated low by 0.036 to 0.048,yes
+L6,"3second, delta",0.6734317961253482,0.6734317961,2.535e-11,1.000e-09,absolute,the stored delta; reproduction,yes
+L6,"3second, delta above n - m",0.20730569180344993,0.20999999999999999,2.694e-03,5.000e-03,absolute,stated,yes
+L6,"3second, end in D, predicted minus true",-0.04411159928,-0.042000000000000003,2.112e-03,6.500e-03,absolute,stated low by 0.036 to 0.048,yes
+G3,"solution 6, m 5, |nu + m + 1/2|",1.3340346002446701e-9,0.0,1.334e-09,1.000e-06,absolute,no figure stated; the stored tone has 9 digits,yes
+G3,"solution 6, m 0, |nu + m + 1/2|",7.0269587189457529e-9,0.0,7.027e-09,1.000e-06,absolute,no figure stated; the stored tone has 9 digits,yes
+G3,"solution 10, m 9, |nu + m + 1/2|",1.3364796005231913e-9,0.0,1.336e-09,1.000e-06,absolute,no figure stated; the stored tone has 9 digits,yes
+G3,"solution 10, m 0, |nu + m + 1/2|",3.7791195183829268e-8,0.0,3.779e-08,1.000e-06,absolute,no figure stated; the stored tone has 9 digits,yes
+G3,"solution 6, largest position miss, %",1.3541421300000001,1.3500000000000001,4.142e-03,5.000e-03,absolute,stated,yes
+G3,"solution 10, largest position miss, %",1.10781448,1.1100000000000001,2.186e-03,5.000e-03,absolute,stated,yes
+G3,"solution 20, largest position miss, %",0.83347279799999996,0.82999999999999996,3.473e-03,5.000e-03,absolute,stated,yes
+G3,"solution 50, largest position miss, %",0.24588805200000002,0.25,4.112e-03,5.000e-03,absolute,stated,yes
+G3,"k + Re nu(i omega), largest over k 2..125",1.264554248,1.155,1.096e-01,1.200e-01,absolute,stated between 1.04 and 1.27,yes
+G3,"k + Re nu(i omega), smallest over k 2..125",1.0379350000000045,1.155,1.171e-01,1.200e-01,absolute,stated between 1.04 and 1.27,yes
+G3,"2k - 1 - (J + echo term), largest over k 2..125",1.8625863200000001,1.8600000000000001,2.586e-03,5.000e-03,absolute,stated; echo term read as Phi/pi - J,yes
+K1,"random real blocks, lambda against m +- sqrt(Q)",4.8e-14,0.0,4.800e-14,5.500e-14,absolute,stated 5e-14,yes
+K1,"planted lock at q 0.25, inside from outside, %",2.0,2.0,0.000e+00,5.000e-02,absolute,stated,yes
+K1,"lock 1 of solution 1, l = 2: split from outside, % miss",2.2,2.2000000000000002,1.776e-16,5.000e-02,absolute,stated,yes
+K1,"lock 2 of solution 1, l = 2: split from outside, % miss",4.3,4.2999999999999998,1.776e-16,5.000e-02,absolute,stated,yes
+K1,"lock 3 of solution 1, l = 2: split from outside, % miss",2.5,2.5,0.000e+00,5.000e-02,absolute,stated,yes
+K2,"pulsed oscillator, q 0.02: Q against kappa^2 - delta^2, % of kappa^2",2.2802478541237656,2.2999999999999998,1.975e-02,5.000e-02,absolute,stated,yes
+K2,"pulsed oscillator, q 0.04: Q against kappa^2 - delta^2, % of kappa^2",4.6219782143605022,4.5999999999999996,2.198e-02,5.000e-02,absolute,stated,yes
+K2,"pulsed oscillator, q 0.08: Q against kappa^2 - delta^2, % of kappa^2",9.4956121651185388,9.5,4.388e-03,5.000e-02,absolute,stated,yes
+U1,skipped,,,,,,not merged (wip/i1331-cutpick): the run it was compared with is in raw data,
 S3,skipped,,,,,,no stored table of test-field rates; mode_shift_check.py works from the states,
 X3,skipped,,,,,,no stored table beside it; the checks are named in LARGE_D.md,
 X4,skipped,,,,,,no stored table beside it,

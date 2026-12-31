@@ -9,7 +9,8 @@
 
 A stated figure is met when the difference is at most the figure plus half a unit of its last printed digit. Where the
 page states no figure, the bar column says what the bar is. Exit 1 if any row misses its bar. A formula's own script is
-imported; nothing is fitted here.
+imported; nothing is fitted here. A label whose script is not merged is read from the commit named below, so its branch
+must have been fetched.
 """
 import contextlib
 import csv
@@ -18,9 +19,12 @@ import io
 import json
 import math
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import time
+import types
 from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +33,7 @@ for d in ("solver", "solver/newmath", "solver/inner_conv", "solver/proof", "solv
     sys.path.insert(0, os.path.join(ROOT, d))
 ARGS = sys.argv[1:]
 OUT = os.path.join(HERE, "formulas.csv")
+LOCKS, RINGS, MODERULE = "16ad8ab11", "73fc41383", "b8c1e0006"
 HEAD = ["label", "point", "formula", "stored", "difference", "allowed", "kind", "bar", "ok"]
 CHECKS, SKIPPED = {}, {}
 
@@ -45,6 +50,37 @@ def mod(name):
 def rows(path):
     with open(os.path.join(ROOT, path), newline="") as fh:
         return list(csv.DictReader(line for line in fh if not line.startswith("#")))
+
+
+def branch(commit, path):
+    """the text of a file that may not be in this checkout: the checkout's copy if it has one, else the named commit's"""
+    p = os.path.join(ROOT, path)
+    if os.path.exists(p):
+        with open(p) as fh:
+            return fh.read()
+    return subprocess.run(["git", "-C", ROOT, "show", f"{commit}:{path}"], capture_output=True, text=True, check=True).stdout
+
+
+def branch_rows(commit, path):
+    return list(csv.DictReader(io.StringIO(branch(commit, path))))
+
+
+def branch_mod(commit, path):
+    m = types.ModuleType(os.path.basename(path)[:-3])
+    m.__file__ = os.path.join(ROOT, path)
+    keep, sys.argv = sys.argv, [m.__name__]
+    try:
+        exec(compile(branch(commit, path), m.__file__, "exec"), m.__dict__)
+    finally:
+        sys.argv = keep
+    return m
+
+
+def said(f):
+    """what a script's function printed"""
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        f()
+    return out.getvalue()
 
 
 def check(label):
@@ -692,6 +728,11 @@ def s2(m):
             drop = a1 * (l - 1) / (10000 - 2)
             out.append(row(f"D 10000, l {l}", 2 * (1.01 if m else 1) - l - drop, r["lambda_re"], 0.03 * drop,
                            "no figure stated; 3 % of the 1/(D - 2) term"))
+    Z = mod("mode_scalar_zero")
+    if m:
+        Z.A1 = {**Z.A1, 2: Z.A1[2] * 1.01}
+    for l, line, want in re.findall(r"l = (\d): .*?, ([-\d.]+) at 1/n = 0 by a line; predicted ([-\d.]+)", said(Z.read)):
+        out.append(row(f"solution 2, l {l}, n to infinity", want, line, 0.00075, "stated 0.4720 against 0.4727"))
     return out
 
 
@@ -729,9 +770,88 @@ def x2(m):
     return out
 
 
+
+
+# ---- formulas not merged
+
+@check("L6")
+def l6(m):
+    out, stated = [], {"2second": 0.25, "3third": 0.32, "3second": 0.21}
+    for r in branch_rows(RINGS, "solver/newmath/ring_resonance_drive.csv"):
+        if r["family"] != "ham" or r["name"] not in stated:
+            continue
+        delta = 3 * (float(r["kappa"]) * float(r["F"]) ** 2 / 4) ** (1 / 3) * (1.01 if m else 1)
+        out.append(row(f"{r['name']}, delta", delta, r["delta"], 1e-9, "the stored delta; reproduction"))
+        out.append(row(f"{r['name']}, delta above n - m", delta / float(r["miss"]) - 1, stated[r["name"]], 0.005, "stated"))
+        out.append(row(f"{r['name']}, end in D, predicted minus true", r["D_predicted_minus_true"], -0.042, 0.0065,
+                       "stated low by 0.036 to 0.048"))
+    return out
+
+
+@check("G3")
+def g3(m):
+    M = branch_mod(MODERULE, "solver/newmath/mode_rule.py")
+    pred = branch_rows(MODERULE, "solver/newmath/mode_rule_predict.csv")
+    out = []
+    for k in (6, 10):
+        C = M.Closed(k)
+        chain = M.Chain(C, 1j * C.w)
+        for r in sorted((r for r in pred if r["solution"] == str(k)), key=lambda r: -int(r["m"])):
+            nu = chain.nu(complex(float(r["lam_re"]), float(r["lam_im"])))
+            if int(r["m"]) in (0, k - 1):
+                out.append(row(f"solution {k}, m {r['m']}, |nu + m + 1/2|", abs(nu + (int(r["m"]) + 0.5) * (1.01 if m else 1)), 0,
+                               1e-6, "no figure stated; the stored tone has 9 digits"))
+    score = branch_rows(MODERULE, "solver/newmath/mode_rule_score.csv")
+    for k, stated in ((6, 1.35), (10, 1.11), (20, 0.83), (50, 0.25)):
+        miss = max(float(r["miss_rel"]) for r in score if r["solution"] == str(k) and r["against"] == "closed-form list")
+        out.append(row(f"solution {k}, largest position miss, %", 100 * miss, stated, 0.005, "stated"))
+    const = branch_rows(MODERULE, "solver/newmath/mode_rule_constant.csv")
+    gap = [int(r["solution"]) + float(r["minus_re_nu"]) * -1 for r in const]
+    for end, v in (("largest", max(gap)), ("smallest", min(gap))):
+        out.append(row(f"k + Re nu(i omega), {end} over k 2..125", v, 1.155, 0.12, "stated between 1.04 and 1.27"))
+    out.append(row("2k - 1 - (J + echo term), largest over k 2..125", max(2 * float(r["r"]) - 1 for r in const), 1.86, 0.005,
+                   "stated; echo term read as Phi/pi - J"))
+    return out
+
+
+@check("K1")
+def k1(m):
+    P = branch_mod(LOCKS, "solver/newmath/locked_pairs.py")
+    if m:
+        keep = P.square
+        P.square = lambda t, d, T, eps: keep(t, d, T, eps) * 1.01
+    text = said(P.check)
+    worst = re.search(r"largest difference from the eigenvalues (\S+)", text).group(1)
+    out = [row("random real blocks, lambda against m +- sqrt(Q)", worst, 0, 5.5e-14, "stated 5e-14")]
+    planted = re.search(r"largest error ([\d.]+) % of the peak", text).group(1)
+    out.append(row("planted lock at q 0.25, inside from outside, %", planted, 2.0, 0.05, "stated"))
+    with tempfile.NamedTemporaryFile("w", suffix=".csv") as fh:
+        fh.write(branch(LOCKS, "solver/newmath/locked_pairs.csv"))
+        fh.flush()
+        P.CSV = fh.name
+        miss = re.findall(r"largest miss ([\d.]+) %", said(P.data))
+    for i, (got, stated) in enumerate(zip(miss, (2.2, 4.3, 2.5)), 1):
+        out.append(row(f"lock {i} of solution 1, l = 2: split from outside, % miss", got, stated, 0.05, "stated"))
+    return out
+
+
+@check("K2")
+def k2(m):
+    P = branch_mod(LOCKS, "solver/newmath/locked_pairs.py")
+    g, out = 0.05, []
+    for q, stated in ((0.02, 2.3), (0.04, 4.6), (0.08, 9.5)):
+        kappa, worst = q / 2 * (1.01 if m else 1), 0.0
+        for f in (-1.5, -0.6, 0.0, 0.6, 1.5):
+            w = 1 + f * q / 2                                   # w = sqrt(a - g^2), so delta = w - 1
+            M = P.monodromy(w * w + g * g, q, g)
+            Q = P.square(M.trace(), M[0, 0] * M[1, 1] - M[0, 1] * M[1, 0], math.pi, -1)
+            worst = max(worst, abs(Q - (kappa ** 2 - (w - 1) ** 2)) / (q / 2) ** 2)
+        out.append(row(f"pulsed oscillator, q {q}: Q against kappa^2 - delta^2, % of kappa^2", 100 * worst, stated, 0.05, "stated"))
+    return out
+
+
 SKIPPED.update({
-    "G3": "not merged (wip/i1326-moderule): no script or data in this branch",
-    "L6": "not merged (wip/i1335-ringswing): no script or data in this branch",
+    "U1": "not merged (wip/i1331-cutpick): the run it was compared with is in raw data",
     "S3": "no stored table of test-field rates; mode_shift_check.py works from the states",
     "X3": "no stored table beside it; the checks are named in LARGE_D.md",
     "X4": "no stored table beside it",
