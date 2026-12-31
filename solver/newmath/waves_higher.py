@@ -40,7 +40,7 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
 
 The CSV files and the commands that write them, from this folder (R = a folder of runs; the states of solutions 1 to 3 are raw inputs):
     waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
-    waves_higher.py forecast --out=waves_higher_forecast.csv
+    waves_higher.py forecast --out=waves_higher_forecast.csv     (as written before the runs: its rows at D 3.43125 came from a ring table since corrected)
     waves_higher.py collect R/s*/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones)
     waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv

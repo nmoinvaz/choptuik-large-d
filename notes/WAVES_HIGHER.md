@@ -198,7 +198,9 @@ Written and pushed before any wave was run on solutions 2 or 3
 - **B passed at l = 8, 16 and 32** of solution 2 (misses −0.007, +0.001, +0.006). Its extrapolated values at l = 2 and
   4, not scored, are off by +0.034 and −0.016.
 - **B's largest rates missed** (bar 0.02). At D 3.53 the waves of l = 2, 4 and 8 grow at 0.65 to 0.68, against 0.57 for
-  the ring. At D 3.43 the forecast read the rings of the false state (section 8), and missed by 0.17 to 0.18.
+  the ring. At D 3.43 the forecast read the rings of the false state (section 8), and missed by 0.17 to 0.18. The file
+  keeps these rows as they were written. With the corrected rings `forecast` gives 0.474 and 0.443 there, which still
+  miss, by 0.14 to 0.15.
 - **Solution 3.** A said l = 16 and 32 end at 3.912 and 3.899 and missed (4.156, 4.045). B read 4.235 and 4.078, beyond
   its table's last D, so they are not scored; they are off by −0.079 and −0.033.
 
@@ -229,9 +231,9 @@ With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 give
 - **`ring_waves.py`'s default inner edge and time step do not carry to solutions 2 and 3** (section 3). Its own checks
   report it: the rows are marked not converged.
 - **The stored state of solution 2 at D 3.43125 is not a solution.** [RT_SHOOT_REVIEW.md](RT_SHOOT_REVIEW.md) already
-  says so (`second_b`). The same state is among the inputs of the ring map and of the light paths of solution 2
-  (`ring_map.py`, `light_rays_higher_rings.csv`, `ring_map_pairs.csv` at D 3.43125). Here the point was solved again
-  from its neighbors: Δ = 8.853566, constraint 7.6×10⁻⁷, against the stored 8.933576.
+  says so (`second_b`). The same state was among the inputs of the ring map and of the light paths of solution 2. Here
+  the point was solved again from its neighbors: Δ = 8.853566, constraint 7.6×10⁻⁷, against the stored 8.933576. The
+  rows of those tables at D 3.43125 have been computed again with it ([RING_MAP.md](RING_MAP.md) section 5).
 
 ## 9. What is not done
 
