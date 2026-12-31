@@ -41,7 +41,7 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
 
     waves_higher.py spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=]    all eigenvalues of the second program from the right, smooth or not
     waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV    the second program's leading mode, converged in degree and step, against ring_waves.py's per grid
-    waves_higher.py onsets AGREE.csv RATES.csv ... --out=CSV    where growth ends on each grid of both programs
+    waves_higher.py onsets AGREE.csv RATES.csv ... --out=CSV [--solution=K]    where growth ends on each grid of both programs
     waves_higher.py gather OUT.csv IN.csv ...          the rows of several CSVs with one header in one table
     waves_higher.py resolve PART.npz --out=CSV [--kappa=6] [--degrees=]    where the mode of a `part` file sits, and how well the second program's basis holds it
     waves_higher.py residual SAMPLE.npz PART.npz --out=CSV [--mutate=l|speed]    that mode carried over half an echo by wave_second.py's operator
@@ -61,7 +61,7 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py gather waves_higher_resolve.csv R3/s1/resolve.csv
     waves_higher.py gather waves_higher_residual.csv R3/s1/residual*.csv
     waves_higher.py gather waves_higher_agree.csv R3/s1/agree_r2*.csv     (the `agree` runs, their spectra named in R3/README.md)
-    waves_higher.py onsets waves_higher_agree.csv waves_higher_rates.csv waves_higher_rates_grids.csv --out=waves_higher_onsets.csv
+    waves_higher.py onsets waves_higher_agree.csv waves_higher_rates.csv waves_higher_rates_grids.csv --solution=3 --out=waves_higher_onsets.csv
     waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
     waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
@@ -1068,7 +1068,7 @@ def cmd_onsets():
         D = sorted(values[key])
         v = [values[key][d] for d in D]
         down = [i for i in range(len(D) - 1) if v[i] > 0 >= v[i + 1]]
-        if not down:
+        if not down or key[0] != int(KW.get("solution", key[0])):
             continue
         end, spread = zero_between(D, v, down[-1])
         i = down[-1]
