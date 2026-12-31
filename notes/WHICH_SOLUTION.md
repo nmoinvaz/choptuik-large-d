@@ -60,9 +60,9 @@ Float64, six variants at the same cone (raw `I1331-cutpick-dh370/r1`), bisected 
 | d 0.025 | 7.4e-9 |
 | d 0.1 | −9.1e-8 |
 
-**Void** (section 10): five of the six bisections ended with both ends on the same side, so none of these p is a critical
-strength, and the spread of 1e-7 is not the spread of a tuned strength. The cause below rests on `w2/probe.py`, which
-measures the growth of noise and does not use a bisection.
+**Void** (section 10): five of the six bisections ended with both ends on the same side, so none of these p is a
+critical strength, and the spread of 1e-7 is not the spread of a tuned strength. The cause below rests on `w2/probe.py`,
+which measures the growth of noise and does not use a bisection.
 
 These spread by 1e-7, far above the bracket. **Cause (numerical evidence):** rounding noise of 1e-16 in F grows by 13.3
 per half echo to 1e-8 before the fourth swing (`w2/probe.py` in the raw folder), so the float64 side flag is noise below
@@ -87,10 +87,11 @@ strengths:
 | traced again from the tuned history | +5.130e-9 | 5.1e-14 | 5 | 6 |
 
 The aimed u* moved by 7e-6. The two p differ by 6.1e-9, but neither is a critical strength, so **the claims that the
-strength depends on the edge cone and that each cone iteration gains about one peak are withdrawn**. The common drift of both ends (peaks .05451 .05450 .05450 .05431 .05221 .04648
-.04237 for the first cone) is not from p. One end then fades and the other stops at the step cap near the aimed u*.
-The remaining error in u* is large compared with the time left at swing 8. J, c and d variants in double-double were
-**not run** (each takes 1 to 2 h on this loaded machine); only float64 shows their dependence.
+strength depends on the edge cone and that each cone iteration gains about one peak are withdrawn**. The common drift of
+both ends (peaks .05451 .05450 .05450 .05431 .05221 .04648 .04237 for the first cone) is not from p. One end then fades
+and the other stops at the step cap near the aimed u*. The remaining error in u* is large compared with the time left at
+swing 8. J, c and d variants in double-double were **not run** (each takes 1 to 2 h on this loaded machine); only
+float64 shows their dependence.
 
 ## 3. Step 2: solution 1's data as the planted case
 
@@ -101,7 +102,8 @@ echoes and peaks within 2 % of .0545 for 4 with either cone (tuned with the seco
 below instead of 2.04 %), so the gain in echoes is 0 and in peaks 0 or 1. The data are solution 1 itself, so p_c is only
 the 1e-9 discretization error, and an error that small times 13.3 per half echo is 5e-3 at the sixth peak: the drift
 seen from peak 5 (4 %) is not the unstable mode of p. The tuned runs are void (section 2), so the bar is **neither met
-nor missed** by them: the untuned counts above stand, the tuned counts do not. Section 11 repeats the tuning. The check is `one_strength.py check` (section 6).
+nor missed** by them: the untuned counts above stand, the tuned counts do not. Section 11 repeats the tuning. The check
+is `one_strength.py check` (section 6).
 
 ## 4. Step 3: solution 2's three families
 
@@ -138,22 +140,22 @@ Each run holds echo 2.9026 for 3 half echoes, then the echo lengthens (2.92 and 
 falls to .04 and .03 and then to 0, or the run collapses. **None is seen to end on solution 1**: no echo near 2.3892 and
 no peak near .0545 in any row. This is the result for these data on this edge law (*numerical evidence*): one tuned
 strength does not move solution 2's data onto solution 1 within 5 half echoes. The same ends untuned (p = 0, `r19`) show
-the same four peaks to 3 digits, so the p = 0 runs agree with the runs at the "tuned" p, which are not critical strengths (void), and nothing here
-compares a tuned run with an untuned one. The forecast of 6 to 8 peaks on 2.9026 failed
-(4); see `forecast.md` in the raw folder.
+the same four peaks to 3 digits, so the p = 0 runs agree with the runs at the "tuned" p, which are not critical
+strengths (void), and nothing here compares a tuned run with an untuned one. The forecast of 6 to 8 peaks on 2.9026
+failed (4); see `forecast.md` in the raw folder.
 
 ## 5. Step 5: a plain pulse
 
 `plain_pulse.py` writes a Gaussian shell (r0 .2, width .07, amplitude p = the strength), with no solution in it.
 Float64, light-ray edge, `ray`, J 80, tol 1e-10 (raw `r10` to `r15_c0125`). The side flag needed four tries: with peak
 thresholds .1, .3, .39 and .4 the bisection converged on a peak crossing the threshold (the peak of a swing grows
-continuously with p), and only a collapse at 1 − g > .7 gave a boundary. Of the seven bisections, `r10` to `r12` are void (both ends fade, section 10); `r13`, `r15`, `r15_J60` and
-`r15_c0.125` end with a fade and a collapse and stand, with the side taken as the ending word, since the plain pulse has
-no reference peak. At p = 0.0659578 the ends hover with peaks .35
-to .44 for about 12 swings with echoes near 0 (negative for some), then one fades and the other collapses. J 60 and c
-.125 show the same state; J 100 puts p_c below the bracket (p_c depends on J at 1e-6). Float64 cannot hold a bracket of
-2.8e-11, so this is the state of the family, not a tuning to that width. No echo of 2.39 or 2.90 appears; whether
-double-double or a finer edge would show one is **not known**.
+continuously with p), and only a collapse at 1 − g > .7 gave a boundary. Of the seven bisections, `r10` to `r12` are
+void (both ends fade, section 10); `r13`, `r15`, `r15_J60` and `r15_c0.125` end with a fade and a collapse and stand,
+with the side taken as the ending word, since the plain pulse has no reference peak. At p = 0.0659578 the ends hover
+with peaks .35 to .44 for about 12 swings with echoes near 0 (negative for some), then one fades and the other
+collapses. J 60 and c .125 show the same state; J 100 puts p_c below the bracket (p_c depends on J at 1e-6). Float64
+cannot hold a bracket of 2.8e-11, so this is the state of the family, not a tuning to that width. No echo of 2.39 or
+2.90 appears; whether double-double or a finer edge would show one is **not known**.
 
 ## 6. Controls
 
@@ -214,9 +216,9 @@ d = .05 and .1 are not compared) and the four items that follow it.
 The table of round 1 shows the peaks 5 to 7 of the run on solution 1's data falling to .0535, .0467 and .0446. Four
 settings were changed one at a time at p = +5.12987305574e-9 with all its digits, the value that r4 called tuned (it is
 not a critical strength, section 10). Cone2, double-double, J 80, c .25, d .05, floor 1; the logs are in `r32`,
-forecasts in `forecast.md`: (a) the reference, (b) J 120, (c) c halved, (d) d = .1, (e) `--aim=1`, (f) `--aim=1` with d = .1. `one_strength.py run --probe=1` also prints the
-peak over all x, since the stored peak is the maximum of 1 − g over x ≤ 1/m and the maximum lies near the light cone x =
-1/m. On x ≤ .5/m the peak is about .017, and at x = 0 it is 0.
+forecasts in `forecast.md`: (a) the reference, (b) J 120, (c) c halved, (d) d = .1, (e) `--aim=1`, (f) `--aim=1` with d
+= .1. `one_strength.py run --probe=1` also prints the peak over all x, since the stored peak is the maximum of 1 − g
+over x ≤ 1/m and the maximum lies near the light cone x = 1/m. On x ≤ .5/m the peak is about .017, and at x = 0 it is 0.
 
 `one_strength_causes.py DIR...` prints the table and, for each run, how many half echoes keep the peak within 2 % of
 .0545. Its self-check needs (a) to hold 5, as the stored r4 peaks do, and `--mutate=shift` (a peak list moved by one
@@ -263,18 +265,18 @@ collapse (peaks .0545 ×4, .0546, .0557, .0943), so p is now above its p*. Then 
 The critical strength of the edge aimed from the third crossing lies between 0 and 6.5e-12, so the aim moved p* by
 5.1e-9 = 13.3^(−7.3), which is why the tuned strength of (a) is now past it. This is a move of p*, not a cause.
 
-At p = 0 the aimed edge holds 7 half echoes against 5 for (a). Two bisections of it (`r35`, `r36`) ended with one end
-on side 0 ("steps" or "past u*"), so their brackets 6.4256e-12 to 6.4384e-12 are **void**: they are not a critical
-strength (section 10). The runs at p = 0 and at +2.5e-9 are valid runs. They give p* of the aimed edge between 0 and
-2.5e-9, and section 11 gives 3.5e-11 to 4.5e-11. The paragraph that stood here, which said that tuning gains nothing and
-that the aim moved p* by 13.3^(−7.3), rested on the void bracket and is withdrawn: with p* near 3.8e-11 the aim moved
-it from 5.13e-9 by a factor 135 = 13.3^(1.9). The peaks and holds of (a) to (f) above are of the runs at the stated p, which is not a critical
-strength.
+At p = 0 the aimed edge holds 7 half echoes against 5 for (a). Two bisections of it (`r35`, `r36`) ended with one end on
+side 0 ("steps" or "past u*"), so their brackets 6.4256e-12 to 6.4384e-12 are **void**: they are not a critical strength
+(section 10). The runs at p = 0 and at +2.5e-9 are valid runs. They give p* of the aimed edge between 0 and 2.5e-9, and
+section 11 gives 3.5e-11 to 4.5e-11. The paragraph that stood here, which said that tuning gains nothing and that the
+aim moved p* by 13.3^(−7.3), rested on the void bracket and is withdrawn: with p* near 3.8e-11 the aim moved it from
+5.13e-9 by a factor 135 = 13.3^(1.9). The peaks and holds of (a) to (f) above are of the runs at the stated p, which is
+not a critical strength.
 ## 10. Round 4: which stored bisections are void
 
 The bisection took any side that differed from the first end's side as the other side. A run that ends between the
-limits has side 0 ("steps" when the step cap ended it, "past u*" when the edge's cone ended it), so a bracket could close
-on a run that had neither faded nor collapsed. Such a bisection has not tuned: its p is not a critical strength.
+limits has side 0 ("steps" when the step cap ended it, "past u*" when the edge's cone ended it), so a bracket could
+close on a run that had neither faded nor collapsed. Such a bisection has not tuned: its p is not a critical strength.
 
 The side is now the sign of the first peak that leaves .0545 by more than 2 % (.0771 for solution 2's data), and 0 when
 no peak does; side 0 never closes a bracket (`ZeroSide`), and a bracket whose ends are not −1 and +1 stops with
@@ -321,8 +323,8 @@ Logs with no final pair of ends are not listed: `r5/s2_a_2_ray_try_*`, `void2`, 
   (`r3` and `r4`), "**tuning added nothing**" for solution 1's data (the tuned half of the comparison is void), and "one
   strength tuned" for solution 2's three families (`r9`, `r5`). The bars of section 2 and section 3 are neither met nor
   missed.
-- Section 2: the six float64 strengths and their spread of 1e-7 (`r1`, five of six void); the two double-double p and the
-  claim that each cone iteration gains a peak (`r3`, `r4`).
+- Section 2: the six float64 strengths and their spread of 1e-7 (`r1`, five of six void); the two double-double p and
+  the claim that each cone iteration gains a peak (`r3`, `r4`).
 - Section 3: the tuned counts and "the bar is missed". The untuned counts (`r18`) are runs at p = 0 and stand.
 - Section 4: the p of `r5` and `r9` and the long ends of `r20`, which are single runs at the void p. The p = 0 runs of
   `r19` stand.
