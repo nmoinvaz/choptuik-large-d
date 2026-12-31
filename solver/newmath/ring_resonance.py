@@ -26,6 +26,9 @@ The tables beside this file, from the repository root (BG: samples of solutions 
     ring_resonance.py low --bg=BGLOW --search=solver/newmath/ring_resonance_low_search.csv --out=ring_resonance_low.csv --ends_out=ring_resonance_low_ends.csv
     ring_resonance.py further --k=4 --m=1 --start=3.87 --D=3.6 --bg=BG4LOW --out=ring_resonance_further.csv
     ring_resonance.py further --k=4 --m=2 --start=3.56 --D=3.38 --bg=BG4LOW --out=ring_resonance_further_m2.csv
+    ring_resonance.py further --k=4 --m=3 --start=3.28 --D=3.2 --bg=BG4LOW --out=ring_resonance_further_m3.csv
+    ring_map.py pairs BG4LOW/s4_3.2_*.npz BG4LOW/s4_3.225_*.npz BG4LOW/s4_3.25_*.npz BG4LOW/s4_3.3_*.npz --solution=4 --xmin=0.005 --nx=56 --csv=ring_resonance_s4_search.csv
+    ring_resonance.py census --k=4 --m=3 --D=3.3,3.25,3.225,3.2 --end=solver/newmath/ring_resonance_further_m3.csv --search=solver/newmath/ring_resonance_s4_search.csv --bg=BG4LOW --out=ring_resonance_s4_pairs.csv
     ring_map.py pairs BGLOW/s1_*.npz --solution=1 --xmin=0.005 --nx=56 --csv=ring_resonance_low_search.csv
 
     ring_resonance.py sample STATES/*.rts --bg=DIR [--procs=6]          DIR/sK_D_nq128.npz by light_rays_higher.py sample
@@ -44,7 +47,8 @@ The tables beside this file, from the repository root (BG: samples of solutions 
     ring_resonance.py predict --k=4 --D=3.9,... --bg=DIR --out=CSV      step 6: pairs and last end from the averaged ring alone
     ring_resonance.py low --bg=DIR --out=CSV --ends_out=CSV [--search=CSV] [--mutate=whole]   the extra pair just above D = 3 (ring_resonance_low.csv and
                                                                           ring_resonance_low_ends.csv)
-    ring_resonance.py further --k=4 --m=1 --start=3.87 --D=3.6 --bg=DIR --out=CSV [--mutate=whole]   a further pair's end and its two rings below it
+    ring_resonance.py further --k=4 --m=1 --start=3.87 --D=3.6 --bg=DIR --out=CSV [--mutate=whole|partner]   a further pair's end and its two rings below it
+    ring_resonance.py census --k=4 --m=3 --D=3.3,... --end=CSV --search=CSV --bg=DIR --out=CSV [--mutate=end]   the further pairs at stored states
     ring_resonance.py blind --k=4 --bg=DIR --out=CSV [--mutate=period|guess|rings]  step 6: the last pair found on the full equations
     ring_resonance.py normal --bg=DIR --ends=CSV --out=CSV [--mutate=pump]    the next orders of the driven oscillator (resonant normal form)
 --pairs=1last,2second,... restricts count, ends, drive, average and second to those pairs.  --nsteps=800 RK4 steps per half echo.
@@ -1690,6 +1694,52 @@ def cmd_low():
     finish()
 
 
+def follow(sol, w, D0, target):
+    """a closed ray of the full metric carried down from D0 to target: the D reached and the ray there"""
+    D = D0; track = [(D, np.array([w["x"], w["y"]]))]; step = 0.003; last = w
+    while D > target + 1e-12 and step > 1e-5:
+        nxt = max(target, D - step)
+        guess = track[-1][1] if len(track) < 2 else track[-1][1] + (track[-1][1] - track[-2][1]) * (nxt - D) / (D - track[-2][0])
+        got = ring_rotation(sol, nxt, guess, 1.0)
+        if got and np.abs(np.array([got["x"], got["y"]]) - guess).max() < 0.02:
+            D = nxt; track.append((D, np.array([got["x"], got["y"]]))); last = got; step = min(0.02, step * 1.4)
+        else:
+            step /= 2
+    return D, last
+
+
+def cmd_census():
+    """the further pairs (m >= 1) of solution --k at stored states.  A pair is known by its unstable ray: rotation a whole number m, trace above 2 (the last
+    pair, m = 0, is too unstable to be followed from one state to the next and is not counted here).  At each D of --D (falling):
+    every ray of --search at that D (ring_map.py pairs) and every unstable ray of the D above followed down to it, with its rotation number; n is the count of
+    the averaged ring there.  --end = the CSV
+    of further for the pair --m: that pair must be there below its end and not above"""
+    k, m = int(KW["k"]), int(KW["m"]); sol = Solution(k, KW["bg"]); rows = []; carried = []
+    Dend = [float(r["D"]) for r in csv.DictReader(open(KW["end"])) if r["row"] == "end"][-1] + (0.03 if MUT == "end" else 0.0)    # the control: a shifted end
+    net = list(csv.DictReader(open(KW["search"])))
+    for D in sorted((float(v) for v in KW["D"].split(",")), reverse=True):
+        found = []; n = center(Ham(*sol.at(D), "ham"))["omega"]
+        def add(w, how):
+            if w and all(abs(w["x"] - o["x"]) > 1e-4 or abs(w["y"] - o["y"]) > 1e-3 for o, _ in found):
+                found.append((w, how))
+        here = [r for r in net if abs(float(r["D"]) - D) < 1e-6]
+        check(f"solution {k} D {D:g}: the search has rays here", bool(here), f"{len(here)}")
+        for r in here:
+            add(ring_rotation(sol, D, (float(r["x"]), float(r["y"])), 1.0), "net")
+        for D0, w in carried:
+            D1, got = follow(sol, w, D0, D)
+            if abs(D1 - D) < 1e-9:
+                add(got, "followed")
+        whole = {int(round(w["rot"])): w for w, _ in found if w["tr"] > 2 and round(w["rot"]) >= 1 and abs(w["rot"] - round(w["rot"])) < 1e-3}
+        want = set(range(1, m + 1 if D < Dend else m))
+        check(f"solution {k} D {D:g}: {len(want)} further pairs, whole numbers 1 to {max(want)}", set(whole) == want, f"found {sorted(whole)}, the pair {m} ends at {Dend:.6f}")
+        carried = [(D, w) for w in whole.values()]
+        rows += [[D, n, w["x"], w["y"], w["tr"], w["rot"], how] for w, how in sorted(found, key=lambda t: t[0]["rot"])]
+    if "out" in KW and MUT is None:
+        write_csv(KW["out"], ["D", "n", "x", "y", "trace", "rotation", "found_by"], rows)
+    finish()
+
+
 def cmd_further():
     """a further pair of a solution with no rings on record: its end on the full equations, walked up in s from the resonant start at weak pulsing, and both
     its rings followed down from there to --D.  --k solution, --m whole number, --start a D just above the end at s = 0.01"""
@@ -1734,23 +1784,26 @@ def cmd_further():
     target = float(KW["D"]); D0 = u[2] - 0.002
     v = np.linalg.svd(ring_rotation(sol, u[2], u[:2], 1.0)["M"] - np.eye(2))[2][-1]            # the direction in which the two rings part
     v = v / abs(v[0] if abs(v[0]) > 0.05 else v[1]); rings = []
-    for eps in (0.004, 0.008, 0.015, 0.025, -0.004, -0.008, -0.015, -0.025):
-        w = ring_rotation(sol, D0, u[:2] + eps * v, 1.0)
-        if w and all(abs(w["x"] - o["x"]) > 1e-4 or abs(w["y"] - o["y"]) > 1e-3 for o in rings):
-            rings.append(w)
-        if len(rings) == 2:
-            break
-    check(f"{name}: two rings just below the end", len(rings) == 2, f"{len(rings)} at D {D0:.5f}")
+    def side(w):
+        """which ring of the pair: the unstable one keeps rotation m, the stable one lies in (m, m + 1/2]; None = another pair's ring"""
+        if abs(w["rot"] - m) < 1e-3 and w["tr"] > 2:
+            return "unstable"
+        return "stable" if m + 1e-3 < w["rot"] < m + 0.501 else None
+
+    guesses = [u[:2] + eps * v for eps in (0.004, 0.008, 0.015, 0.025, -0.004, -0.008, -0.015, -0.025)]
+    while guesses and len(rings) < 2:
+        w = ring_rotation(sol, D0, guesses.pop(0), 1.0)
+        if not w or any(abs(w["x"] - o["x"]) <= 1e-4 and abs(w["y"] - o["y"]) <= 1e-3 for o in rings):
+            continue
+        if MUT != "partner" and (side(w) is None or side(w) in map(side, rings)):      # the control keeps any two distinct rings
+            continue
+        rings.append(w)
+        if len(rings) == 1 and MUT != "partner":
+            guesses.insert(0, 2 * u[:2] - np.array([w["x"], w["y"]]))                  # the partner lies across the merged ring
+    check(f"{name}: a stable and an unstable ring of the pair just below the end", sorted(str(side(w)) for w in rings) == ["stable", "unstable"],
+          f"D {D0:.5f}, rotation and trace " + ", ".join(f"{w['rot']:.4f} {w['tr']:+.3f}" for w in rings))
     for i, w in enumerate(rings):
-        D = D0; track = [(D, np.array([w["x"], w["y"]]))]; step = 0.003; last = w
-        while D > target + 1e-12 and step > 1e-5:
-            nxt = max(target, D - step)
-            guess = track[-1][1] if len(track) < 2 else track[-1][1] + (track[-1][1] - track[-2][1]) * (nxt - D) / (D - track[-2][0])
-            got = ring_rotation(sol, nxt, guess, 1.0)
-            if got and np.abs(np.array([got["x"], got["y"]]) - guess).max() < 0.02:
-                D = nxt; track.append((D, np.array([got["x"], got["y"]]))); last = got; step = min(0.02, step * 1.4)
-            else:
-                step /= 2
+        D, last = follow(sol, w, D0, target)
         check(f"{name}: ring {i + 1} followed down to D {target:g}", abs(D - target) < 1e-9, f"D {D:.5f}, trace {last['tr']:+.4f}, rotation {last['rot']:.4f}")
         rows.append([f"ring {i + 1}", 1.0, D, last["x"], last["y"], last["tr"], last["rot"]])
     if "out" in KW and MUT is None:
@@ -1932,7 +1985,7 @@ def cmd_planted():
 
 
 COMMANDS = dict(sample=cmd_sample, loo=cmd_loo, planted=cmd_planted, count=cmd_count, ends=cmd_ends, drive=cmd_drive, average=cmd_average,
-                second=cmd_second, means=cmd_means, periods=cmd_periods, curve=cmd_curve, resonant=cmd_resonant, derive=cmd_derive, predict=cmd_predict, blind=cmd_blind, normal=cmd_normal, low=cmd_low, further=cmd_further)
+                second=cmd_second, means=cmd_means, periods=cmd_periods, curve=cmd_curve, resonant=cmd_resonant, derive=cmd_derive, predict=cmd_predict, blind=cmd_blind, normal=cmd_normal, low=cmd_low, further=cmd_further, census=cmd_census)
 
 if __name__ == "__main__":
     if not ARGS or ARGS[0] not in COMMANDS:
