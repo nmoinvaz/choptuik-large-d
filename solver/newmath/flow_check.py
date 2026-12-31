@@ -16,7 +16,7 @@ Run from the repository's root:
 
 VARIANT is S:N:RTOL:START with S pieces of the half period, N points in each domain, the integrator's relative tolerance, and
 START one of kept (the state's h), up (h x 1.001), down (h x 0.999), bump (H plus 1% of its largest value in a Gaussian at
-X = 0.5 of width 0.15). --from=J starts from solution J's state at D, --doff=X solves at D + X.
+X = 0.5 of width 0.15), times (H x (1 + 1% of that Gaussian)). --from=J starts from solution J's state at D, --doff=X solves at D + X.
 
 flow_check.csv         one row per state: the three solves of the period and the verdict
 flow_check_starts.csv  one row per solve: moved starts and single changes of pieces, N and rtol
@@ -137,6 +137,7 @@ def peak_gb():
 def newton(problem, imat, log):
     """Full Newton steps on the closing conditions of the pieces. Returns the status and the history."""
     import numpy as np
+    from scipy.linalg import lu_factor, lu_solve
     pieces = problem.S
     ends = problem.ends()
     miss = problem.residual(ends)
@@ -155,7 +156,11 @@ def newton(problem, imat, log):
             b[off[k]:off[k + 1]] = -miss[j]
         flow0 = problem.f[0].rhs(problem.H[0])
         A[T, :off[1]] = flow0 * np.gradient(np.log(problem.f[0].X + .02))
-        x = np.linalg.solve(A, b)
+        lu = lu_factor(A, overwrite_a=True)  # LU with partial pivoting, as np.linalg.solve
+        x = lu_solve(lu, b)
+        last = np.zeros(T + 1)
+        last[T] = 1
+        gain = float(abs(lu_solve(lu, last, trans=1)).sum())  # largest move of h per unit of residual
         for j in range(pieces):
             problem.H[j] = problem.H[j] + x[off[j]:off[j + 1]]
         problem.h = problem.h + x[T]
@@ -166,7 +171,7 @@ def newton(problem, imat, log):
         except RuntimeError:
             residual = math.inf
         before = history[-1].get("dh", math.inf)
-        history.append({"residual": residual, "h": float(problem.h), "dh": float(x[T]), "dx": float(abs(x[:T]).max())})
+        history.append({"residual": residual, "h": float(problem.h), "dh": float(x[T]), "dx": float(abs(x[:T]).max()), "gain": gain})
         log(history)
         if not residual < 1e2 or not problem.h > 0:
             return "diverged", history
@@ -214,7 +219,10 @@ def solve(flowdir, statesdir, out, k, D, variants):
 
             def fun(when, X):
                 H = state(when, X)
-                return H + .01 * abs(H).max() * np.exp(-((X - .5) / .15)**2) if kind == "bump" else H
+                shape = np.exp(-((X - .5) / .15)**2)
+                if kind == "bump":
+                    return H + .01 * abs(H).max() * shape
+                return H * (1 + .01 * shape) if kind == "times" else H
 
             entry = record["solves"][key] = {"pieces": s, "n": n, "rtol": rtol, "start": kind, "h_start": float(h), "status": "running"}
 
@@ -357,7 +365,7 @@ def jobs(flowdir, which):
             for D in Ds:
                 (s, n, rtol), _ = grids(stored[k, D][0] if (k, D) in stored else 4.5)
                 variants = [(s, n, rtol, kind) for kind in ("up", "down", "bump", "kept")]
-                variants += [(s, FINE[0], rtol, "up"), (s, 24, rtol, "up"), (s, n, FINE[1], "up"), (s, n, 1e-11, "up"), (s + 4, n, rtol, "up"), (s + 8, n, rtol, "up")]
+                variants += [(s, FINE[0], rtol, "up"), (s, 24, rtol, "up"), (s, n, FINE[1], "up"), (s, n, 1e-11, "up"), (s + 4, n, rtol, "up"), (s + 8, n, rtol, "up"), (s, n, rtol, "times")]
                 out += [(k, D, k, 0.0, [label(v)], f"_v{i}") for i, v in enumerate(variants)]
     else:
         stored = paper()
