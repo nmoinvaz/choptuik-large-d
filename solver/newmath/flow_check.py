@@ -67,7 +67,11 @@ def paper():
     with open(PAPER, newline="") as fh:
         for r in csv.DictReader(fh):
             if r["best"] == "1" and r["grade"] == "solved" and r["method"] != "fit" and r["D"] != "inf":
-                out[int(r["solution"]), float(r["D"])] = (float(r["Delta"]) / 2, float(r["error"]) / 2 if r["error"] else math.nan)
+                try:
+                    err = float(r["error"]) / 2
+                except ValueError:  # empty or "open"
+                    err = math.nan
+                out[int(r["solution"]), float(r["D"])] = (float(r["Delta"]) / 2, err)
     return out
 
 
@@ -220,7 +224,8 @@ def solve(flowdir, statesdir, out, k, D, variants):
                 write(path, json.dumps(record, indent=1))
 
             try:
-                problem = dsf.Problem(D + doff - 2, fun, h, s, N=n, rtol=rtol)
+                problem = dsf.Problem(D + doff - 2, fun, state.d.h, s, N=n, rtol=rtol)
+                problem.h = h  # H keeps the state's clock times, so up and down move h alone
                 entry["points"] = [f.M for f in problem.f]
                 status, history = newton(problem, dsf.imat, log)
                 log(history)
@@ -258,8 +263,9 @@ def judge(row):
         h = float(row["h_b_up"])
         paper_h = row["h_paper"]
         ref = float(paper_h or row["h_state"])
-        err = float(row["h_paper_err"] or 0) if paper_h else 0.0
-        out.update(h_flow=repr(h), diff=f"{h - ref:.3e}", differs="yes" if abs(h - ref) > spread + err else "no")
+        err = row["h_paper_err"]
+        said = "no stored error" if not err else "yes" if abs(h - ref) > spread + float(err) else "no"
+        out.update(h_flow=repr(h), diff=f"{h - ref:.3e}", differs=said)
     return out
 
 
