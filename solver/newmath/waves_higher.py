@@ -632,8 +632,10 @@ def cmd_ends():
     write_table(KW["out"], ["solution", "l", "D_end", "spread", "D_lo", "D_hi", "re_lo", "re_hi", "minus_ring_end", "sign_changes", "bracket"], out)
     if "limit" in KW:
         lim = []
+        ends.update({(1, int(r["l"])): float(r["D"]) for r in table("wave_second_zeros.csv") if r["quantity"] == "growth ends"})       # the same rule on solution 1
+        ends.update({(1, int(r["l"])): float(r["D_end"]) for r in table("wave_lobes_zeros.csv")})
         for sol in sorted({k[0] for k in ends}):
-            for name, ls, kw in (("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p = 1", (8, 16, 32), dict(p=1.0)),
+            for name, ls, kw in (("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p fitted", (16, 32, 64), {}), ("power, p fitted", (32, 64, 128), {}), ("power, p = 1", (8, 16, 32), dict(p=1.0)),
                                  ("power, p = 0.5", (8, 16, 32), dict(p=0.5)), ("1 / ln L", (8, 16, 32), dict(log=True))):
                 if not all((sol, l) in ends for l in ls):
                     continue

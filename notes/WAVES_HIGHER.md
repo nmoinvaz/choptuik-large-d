@@ -80,7 +80,49 @@ half the edge; bar 0.01) on top.
 
 ## 4. Solution 2
 
-SOL2_PLACEHOLDER
+**States.** Δ of the stored states at D 3.53, 3.73, 3.93, 4.13, 4.53 and 5.03 is the best row's of
+`solutions_all_D.csv` to 2.3×10⁻¹⁶. The crossings need states between the stored ones. They were solved here with
+`rtshoot` ([`solver/rt/shoot`](../solver/rt/shoot), build profile `quick`) from the four nearest states, at D 3.43125,
+3.78125, 3.85625, 3.88125, 3.98125, 4.03125 and 4.23125, with constraints of 7.6×10⁻⁷ or less. No background is
+interpolated.
+
+**Where growth ends.** The D where the leading rate changes sign, linear between the two nearest runs
+([`waves_higher_ends.csv`](../solver/newmath/waves_higher_ends.csv)). The ± is the distance to the zero of a parabola
+through a third run. It is not an error bar on the rate.
+
+| l | growth ends at D | above the ring end 3.7412 | ring formula alone |
+|---:|---|---:|---:|
+| 2 | 4.607 ± 0.001, one side not converged | +0.865 | 4.572 |
+| 4 | 4.190 ± 0.001 | +0.449 | 4.206 |
+| 8 | 3.9972 ± 0.0001 | +0.256 | 4.004 |
+| 16 | 3.8951 ± 0.0003 | +0.154 | 3.894 |
+| 32 | 3.8364 ± 0.0005 | +0.095 | 3.830 |
+
+The distance to the ring end falls by a factor near 0.6 at each doubling of l. The last column is the D at which the
+rate of RING_MAP.md section 4 crosses zero. It uses the stored rings and no wave, and was written down before the runs
+(section 6). Its values at l = 64, 128, 256 and 1024 are 3.795, 3.776, 3.763 and 3.750, and it reaches the ring end by
+construction as l grows. On solution 1 the same formula misses the ends of the waves by 0.049, 0.018, 0.0066, 0.0025,
+0.0009, 0.00035 and 0.00014 at l = 2 to 128 ([`ring_map_growth.csv`](../solver/newmath/ring_map_growth.csv),
+[RING_MAP.md](RING_MAP.md)). On solution 2 the miss does not fall in the same way: −0.007, +0.001 and +0.006 at l = 8,
+16 and 32. The ring table's own interpolation moves those by 0.003 or less. The sign change at l = 32 is not explained.
+
+**The limit in l.** The rule, fixed before the runs: D_end = D∞ + A L^−p with L = l + (D − 3)/2, through l = 8, 16 and
+32; "tends to the ring end" if D∞ is within 0.02 of it, "does not" if more than 0.05. The other rows are the spread over
+fit choices. Solution 1's rows are the same rule on ends whose behavior is known to higher l
+([`waves_higher_limit.csv`](../solver/newmath/waves_higher_limit.csv)).
+
+| fit | l | solution 2: D∞ − 3.7412 | solution 1: D∞ − 3.4627 |
+|---|---|---:|---:|
+| power, p fitted (the rule) | 8, 16, 32 | +0.019 (p 0.84) | −0.012 (p 0.40) |
+| power, p fitted | 4, 8, 16 | +0.049 (p 1.02) | −0.086 (p 0.18) |
+| power, p fitted | 32, 64, 128 | | −0.002 (p 0.52) |
+| power, p = 1 | 8, 16, 32 | +0.041 | +0.020 |
+| power, p = 0.5 | 8, 16, 32 | −0.076 | −0.001 |
+| 1/ln L | 8, 16, 32 | −0.159 | −0.016 |
+
+By the rule, the ends tend to the ring end, at +0.019 against a bar of 0.02. That margin means little by itself: the fit
+choice moves D∞ from 3.58 to 3.79, and l ≤ 32 does not fix the power. On solution 1 the fitted power settles only
+from l = 16 on, and near 0.5.
 
 ## 5. Solution 3
 
@@ -92,7 +134,14 @@ Written and pushed before any wave was run on solutions 2 or 3
 ([`waves_higher_forecast.csv`](../solver/newmath/waves_higher_forecast.csv)): (A) each solution's ring end plus solution
 1's distance from its own at the same l; (B) the ring formula of RING_MAP.md section 4 alone, on the stored rings.
 
-SCORE_PLACEHOLDER
+**Score** ([`waves_higher_score.csv`](../solver/newmath/waves_higher_score.csv)). A passes within 0.02 in D, B within 0.05.
+
+- **A missed at every l.** On solution 2 the ends are 0.78, 0.37, 0.20, 0.11 and 0.066 above it at l = 2 to 32.
+  Solution 1's distances do not carry over.
+- **B passed at l = 8, 16 and 32** of solution 2 (misses −0.007, +0.001, +0.006). Its extrapolated values at l = 2 and 4,
+  not scored, are off by +0.034 and −0.016.
+- **B's largest rates missed** (bar 0.02). At D 3.53 the waves of l = 2, 4 and 8 grow at 0.65 to 0.68, against 0.57 for
+  the ring. At D 3.43 the forecast read the rings of the false state (section 8), and missed by 0.17 to 0.18.
 
 ## 7. A second program
 
@@ -100,6 +149,8 @@ SECOND_PLACEHOLDER
 
 ## 8. What is wrong elsewhere
 
+- **`ring_waves.py`'s default inner edge and time step do not carry to solutions 2 and 3** (section 3). Its own checks
+  report it: the rows are marked not converged.
 - **The stored state of solution 2 at D 3.43125 is not a solution.** [RT_SHOOT_REVIEW.md](RT_SHOOT_REVIEW.md) already
   says so (`second_b`). The same state is among the inputs of the ring map and of the light paths of solution 2
   (`ring_map.py`, `light_rays_higher_rings.csv`, `ring_map_pairs.csv` at D 3.43125). Here the point was solved again
