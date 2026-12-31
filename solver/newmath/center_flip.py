@@ -1,0 +1,467 @@
+#!/usr/bin/env python3
+"""The center's reversal as a problem of its own, and what fixes the period (notes/CENTER_FLIP.md, #1326).
+
+At the center T is the proper time left, F = sqrt2 dphi/dln T, omega = |sqrt2 dphi/dT|, r_c = 1/omega the core's size, beta = -dr_c/dT the rate at which
+it shrinks (1/beta is the momentary rate of the self-similar core), b = artanh beta, sigma = int omega dT. n = D - 2, s = sqrt(D-1), w0 = 2 arcoth s,
+h half the period. The equations are in center_flow.py.
+
+Run from the repository's root as `python3 solver/newmath/center_flip.py CMD`. A CMD exits 1 when a bar is missed, and each --mutate= must exit 1.
+
+  exact   [--mutate=rate]             the core's tail on the exact reversal at the core rate s: closed form, reflected whole, nothing transmitted
+  core    [--mutate=dimension]        the uniform collapse and self-similar cores keep F, and the error falls with the points
+  repeat  DIR [--mutate=sign|dimension]  a solved state's data on one ray, evolved in proper time: after half a period F repeats with the other sign
+  bounce  [--mutate=rate]             the isolated reversal: a self-similar core meets the exact reversal and leaves at the rate at which it came;
+                                      K s of the symmetric one (rate s) against the solved solutions'
+  speed   DIR [--mutate=boost]        b after and before a reversal for each solution, and T/r_c after it from an evenly growing b
+  rays    DIR [--mutate=slope]        three numbers per ray: rms against the solved field, and the place of the next reversal from straight lines
+  numbers DIR                         one solved ray kept by m numbers only and evolved through the reversal. Exits 0 when m = 4 bounces and m = 24 does not
+  flow    DIR [--mutate=dimension]    the flow of one function: mismatch of the stored states, period by Newton, growing rates against rt_modes.csv
+  push    DIR [--mutate=place]        the push mu that a half period h asks for, near the solved one; --walk=K,H,STEP follows it from solution K to h = H
+  plot    [--check]                   center_flip.svg from center_flip.csv
+
+DIR holds the raw folders that reversal_core.py lists. The rows go to center_flip.csv. Float64; numpy, scipy, sympy (exact) and the packages of
+the state readers. On one core `flow` takes some minutes, the others about a minute each."""
+import csv
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+CSV, SVG = (os.path.join(HERE, f) for f in ("center_flip.csv", "center_flip.svg"))
+KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
+MUT = KW.get("mutate")
+FIELDS = ["table", "D", "solution", "at", "name", "value"]
+TABLES = ("repeat", "curve", "bounce", "speed", "rays", "ray", "numbers", "flow", "push")
+QUIET, LOWD, S4LOW, LOW4, LOW5 = "I1326-quiet-mm5/", "I1326-lowd-mm5/rt/rtwalk/", "I1326-s4low-win2/walk/", "I1326-low4-mm5/s4walk/", "I1326-low5-mm5/"
+STATES = {(1, 4.0): QUIET + "s1_D4_M48.rts", (2, 4.0): QUIET + "s2_D4_M96.rts", (3, 4.0): QUIET + "s3_D4_M128.rts", (4, 4.0): QUIET + "s4_D4_M192.rts",
+          (3, 3.5): LOWD + "M192_oldnodes/3.5.rts", (4, 3.5): S4LOW + "nodes160/3.5.rts", (3, 5.0): LOWD + "s3/M96/5.rts", (4, 5.0): LOW4 + "M128/5.rts",
+          (3, 6.0): LOWD + "s3/M96/6.rts", (4, 6.0): LOW4 + "M128/6.rts", (5, 6.0): LOW5 + "two128/6.a.rts"}
+KNOWN = {4.0: 1.154, 5.0: 1.214, 6.2: 1.262, 7.9: 1.308}   # K sqrt(D-1) of solutions 2 to 5 (D 4.05, 5, 6.2, 7.9), read in ln T
+
+
+def verdict(ok, text):
+    print(("PASS " if ok else "FAIL ") + text)
+    return bool(ok)
+
+
+def rows_of(table):
+    return [r for r in csv.DictReader(open(CSV)) if r["table"] == table]
+
+
+def save(table, rows):
+    if MUT:
+        return
+    old = [r for r in csv.DictReader(open(CSV)) if r["table"] != table] if os.path.exists(CSV) else []
+    with open(CSV, "w", newline="") as f:
+        w = csv.DictWriter(f, FIELDS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(sorted(old + [dict(zip(FIELDS, (table,) + r)) for r in rows], key=lambda r: TABLES.index(r["table"])))
+
+
+def solution(directory, key, D=None, **kw):
+    from center_flow import Solution
+    path = os.path.join(directory, STATES[key])
+    if not os.path.exists(path):
+        sys.exit(f"{path} is missing: see the commands in reversal_core.py")
+    return Solution(os.path.abspath(path), D, **kw)
+
+
+# the pieces of the isolated reversal
+
+def core_table(n, rate, top):
+    """the self-similar core on a ray (REVERSAL_CORE.md section 1), scaled to omega = 1 at the center: spline of q_v against ln r"""
+    from scipy.integrate import solve_ivp
+    from scipy.interpolate import make_interp_spline
+
+    def f(_, Y):
+        q1, q2, _ = Y
+        y = rate * (q1 + q2) - q1 * q2
+        b, c = (rate - q1) / (q2 - q1), y + n / 2 - 1
+        return [b * (n / 2 * q2 + c * q1), -(1 - b) * (n / 2 * q1 + c * q2), -b]
+
+    x, shift = 1e-9, math.log(rate)
+    end = lambda _, Y: Y[2] - (top + 0.2 - shift)            # noqa: E731
+    end.terminal = True
+    sol = solve_ivp(f, (2 * x, 900.0 if rate > 1 else 8.0), [rate * x, -rate * x, math.log(x)], method="DOP853", rtol=1e-12, atol=1e-14, dense_output=True, events=end)
+    Y = sol.sol(np.r_[np.geomspace(sol.t[0], 0.05, 2500)[:-1], np.linspace(0.05, sol.t[-1], 6000)])
+    sp, last = make_interp_spline(Y[2] + shift, Y[1], k=5), Y[2][-1] + shift
+    return lambda v: np.where(v < -16, -np.exp(np.minimum(v, -16)), sp(np.clip(v, -17, last)))
+
+
+def reversal_q(n, x):
+    """q_v along an outgoing ray through the exact reversal, zero at x = ln r = 0"""
+    s = math.sqrt(n + 1)
+
+    def g(c):
+        return (np.logaddexp(c, -c) - math.log(2) + s * c) / n
+
+    y = np.asarray(x, float) + g(-math.atanh(1 / s))
+    c = np.where(y > 0, y * n / (s + 1), y * n / (s - 1))
+    for _ in range(80):
+        c = c - (g(c) - y) * n / (np.tanh(c) + s)
+    T = np.tanh(c)
+    return (1 + s * T) / (s + T)
+
+
+def from_q(n, q, top, center=0.0):
+    """H(r) of the field whose q_v is q(ln r), with q_v = -r at the center"""
+    from center_flow import bary, cheb, integral
+    z, w, D = cheb(24)
+    I, a = integral(D), math.log(1e-8)
+    e = np.r_[np.linspace(a, -3.0, 16), np.arange(-2.8, top, 0.2)[:-1], top]
+    P, phi = [], center - 1e-8 / math.sqrt(2)
+    for x0, x1 in zip(e[:-1], e[1:]):
+        v = q(x0 + (x1 - x0) * (z + 1) / 2)
+        p = phi + I @ v * (x1 - x0) / 2 / math.sqrt(2)
+        phi = p[-1]
+        P.append(p + 2 / n * v / math.sqrt(2))
+
+    def H(r):
+        out = np.empty(len(r))
+        for i, v in enumerate(r):
+            if v <= 1e-8:
+                out[i] = center - v * (1 + 2 / n) / math.sqrt(2)
+                continue
+            j = min(len(P) - 1, max(0, int(np.searchsorted(e, math.log(v))) - 1))
+            out[i] = bary(2 * (math.log(v) - e[j]) / (e[j + 1] - e[j]) - 1, z, w, P[j])
+        return out
+    return H, math.exp(top)
+
+
+def center_curve(rec):
+    """x = (u - u_f) omega_before, omega/omega_before and beta through the first reversal of a record"""
+    from scipy.interpolate import make_interp_spline
+    from scipy.optimize import brentq
+    a = np.array(rec)
+    u, i = np.unique(a[:, 0], return_index=True)
+    w = a[i, 1]
+    k = np.where((w[:-1] > 0) & (w[1:] <= 0))[0]
+    if not len(k):
+        return None
+    top = w[:k[0] + 1].max()
+    sp = make_interp_spline((u - u[k[0]]) * top, w / top, k=5)
+    x0 = brentq(sp, 0, (u[k[0] + 1] - u[k[0]]) * top)
+    d = sp.derivative()
+    return dict(w=lambda x: sp(np.asarray(x) + x0), beta=lambda x: d(np.asarray(x) + x0) / sp(np.asarray(x) + x0)**2 * np.sign(sp(np.asarray(x) + x0)),
+                first=(u[0] - u[k[0]]) * top - x0, last=(u[-1] - u[k[0]]) * top - x0, u=u[k[0]] + x0 / top, top=top)
+
+
+def nearest_pole(f, X=1.5, tol=1e-7):
+    """nearest pole of f(x) in the upper half plane and its residue, by the AAA algorithm (Nakatsukasa, Sete and Trefethen 2018) on |x| < X"""
+    import scipy.linalg as sl
+    z = (X * np.cos(np.pi * (np.arange(49)[::-1] + 0.5) / 49)).astype(complex)
+    v = f(z.real).astype(complex)
+    keep, zz, vv, r = np.arange(len(z)), [], [], np.full(len(z), v.mean())
+    while len(zz) < 24:
+        j = np.argmax(abs(v - r))
+        zz.append(z[j])
+        vv.append(v[j])
+        keep = keep[keep != j]
+        C = 1 / (z[keep, None] - np.array(zz))
+        w = np.linalg.svd((v[keep, None] - np.array(vv)) * C, full_matrices=False)[2][-1].conj()
+        r = v.copy()
+        r[keep] = (C @ (w * np.array(vv))) / (C @ w)
+        if abs(v - r).max() < tol * abs(v).max():
+            break
+    m, zz, vv = len(zz), np.array(zz), np.array(vv)
+    E, B = np.zeros((m + 1, m + 1), complex), np.eye(m + 1)
+    E[0, 1:], E[1:, 0], E[1:, 1:], B[0, 0] = w, 1, np.diag(zz), 0
+    p = sl.eigvals(E, B)
+    p = p[np.isfinite(p) & (abs(p) < 1e3)]
+    ring = 1e-6 * np.exp(0.5j * np.pi * np.arange(4))
+    best = [(q, np.mean([(w * vv / (q + a - zz)).sum() / (w / (q + a - zz)).sum() * a for a in ring])) for q in p if q.imag > 0.05]
+    return min((b for b in best if abs(b[1]) > 0.1), key=lambda b: abs(b[0]))
+
+
+def isolated(n, rate, L, more=8.0, N=20, rtol=1e-12):
+    """a self-similar core of the given rate (size 1) meets the exact reversal that starts at ln r = L"""
+    from center_flow import Evolution
+    q = core_table(n, rate, L + 2)
+    H, R = from_q(n, lambda x: q(x) + 1 + reversal_q(n, x - L), L + 2.0)
+    e = Evolution(n, H, R, N=N, rtol=rtol)
+    end = e.through(more)
+    return center_curve(e.rec), end
+
+
+# commands
+
+def exact():
+    import sympy as sp
+    x = sp.Symbol("x", real=True)
+    A = sp.atan(sp.sinh(x))
+    u = sp.sqrt(sp.cosh(x)) * (1 + sp.sinh(x) * A)
+    k = sp.Rational(3, 5) if MUT == "rate" else sp.Rational(1, 2)
+    V = 1 / (4 * sp.cosh(x)**2) - 2 * sp.diff(sp.log(u), x, 2)
+    f = sp.sqrt(sp.cosh(x)) * (sp.cosh(x) * A + sp.tanh(x)) / (1 + sp.sinh(x) * A)
+    rest = sp.lambdify(x, sp.diff(f, x, 2) - (k**2 + V) * f, "mpmath")
+    import mpmath as mp
+    mp.mp.dps = 30
+    miss = max(abs(rest(mp.mpf(v))) for v in ("0.1", "0.7", "1.9", "3.3"))
+    ok = verdict(miss < 1e-20, f"f = sqrt(cosh) (cosh A + tanh)/(1 + sinh A), A = arctan sinh, solves f'' = (1/4 + V) f: largest rest {mp.nstr(miss, 3)} at four points")
+    F = sp.lambdify(x, f / sp.sqrt(sp.cosh(x)), "mpmath")
+    ok &= verdict(abs(F(mp.mpf(1.3)) + F(mp.mpf(-1.3))) < 1e-25 and abs(F(mp.mpf(60)) - 1) < 1e-20, "f/sqrt(cosh) is odd and runs from -1 to 1: the tail leaves as it came")
+    T = lambda q: mp.gamma(1 + q) * mp.gamma(q) * mp.rgamma(q + 0.5)**2 * (1.5 - q) / (1.5 + q)   # noqa: E731
+    q = -mp.mpf(k.p) / k.q
+    ok &= verdict(abs(T(q)) < 1e-25 and abs(abs(1 / mp.sin(mp.pi * q)) - 1) < 1e-25, f"transmitted {mp.nstr(T(q), 3)}, reflected in time {mp.nstr(abs(1 / mp.sin(mp.pi * q)), 6)}")
+    n, g, v = sp.symbols("n g v")
+    s = sp.sqrt(n + 1)
+    # a core at rest in the reversal's frame: time exponent -1/2; its rate there is coth(w0/2) = s
+    ok &= verdict(sp.simplify(((s + 1) / (s - 1) + 1) / ((s + 1) / (s - 1) - 1) - s) == 0, "coth(w0/2) = sqrt(D - 1)")
+    return 0 if ok else 1
+
+
+def core():
+    from center_flow import Evolution
+    ok = True
+    for D, rate in ((4.0, None), (4.0, 1.5), (3.5, 1.3), (6.0, 1.3)):
+        n = D - 2
+        k = 1 / math.sqrt(n + 1) if rate is None else rate
+        top = -1.24 if rate is None else 1.5                       # the uniform collapse has no ray that reaches farther
+        q = core_table(n, k, top)
+        H, R = from_q(n, q, top)
+        miss = {}
+        for N in (12, 20):
+            e = Evolution(n + (0.05 if MUT == "dimension" else 0), H, R, N=N, rtol=1e-12)
+            e.run(k * (1 - math.exp(-2.0)))                   # the core has omega = 1 at T = k
+            a = np.array(e.rec)
+            miss[N] = abs(a[:, 1] * (k - a[:, 0]) - k).max()
+        ok &= verdict(miss[20] < 1e-6, f"D {D:g} rate {k:.4f}: F over two units of ln T within {miss[20]:.1e} with 20 points per domain, {miss[12]:.1e} with 12")
+    return 0 if ok else 1
+
+
+def repeat(directory):
+    from center_flow import Evolution
+    rows, ok = [], True
+    for key, bar in (((2, 4.0), 1e-4), ((3, 4.0), 2e-3)):
+        o = solution(directory, key, pieces=4)
+        t = 2 * np.pi * np.arange(-4096, 8192) / 4096
+        lT, F = np.log(o.T(t)), o.F(t)
+        i = np.where((F[:-1] * F[1:] < 0) & (t[:-1] >= 0))[0][0]
+        Tf = lT[i] + (lT[i + 1] - lT[i]) * F[i] / (F[i] - F[i + 1])
+        t0 = np.interp(-(Tf + o.h / 2), -lT, t)
+        H, lnR = o.ray(t0)
+        T0, sg = o.T(t0)[0], np.sign(o.F(t0)[0])
+        R = math.exp(lnR) / T0 * 0.97
+        flip = np.where if MUT == "sign" else None
+        data = (lambda r: sg * H(r * T0 / math.exp(lnR))) if flip is None else (lambda r: sg * H(r * T0 / math.exp(lnR)) + 0.002 * r)
+        e = Evolution(o.n + (0.01 if MUT == "dimension" else 0), data, R, N=24, rtol=1e-13)
+        e.run(1 - math.exp(-o.h))
+        a = np.array(e.rec)
+        lu = np.log(1 - a[:, 0])
+        Fe = a[:, 1] * (1 - a[:, 0])
+        Fs = sg * np.array([o.F(np.interp(-(v + math.log(T0)), -lT, t))[0] for v in lu])
+        to = lu + math.log(T0) - Tf
+        parts = [abs(Fe - Fs)[m].max() if m.any() else 9 for m in (to > 0.5, to > -0.5, to > -o.h / 2 + 0.05)]
+        ok &= verdict(parts[2] < bar and parts[0] < bar / 10, f"solution {key[0]} D {key[1]:g}: F of the evolved ray against the state's, largest miss {parts[0]:.1e} until 0.5 before the reversal, "
+                      f"{parts[1]:.1e} through it, {parts[2]:.1e} over half a period")
+        rows += [(key[1], key[0], "", nm, f"{v:.2e}") for nm, v in zip(("before", "through", "half_period"), parts)]
+    save("repeat", rows)
+    return 0 if ok else 1
+
+
+def bounce():
+    rows, ok = [], True
+    for D, rate, L in ((4.0, 1.2, 0.7), (4.0, 1.5, 1.4), (4.0, 0, 1.15), (5.0, 1.5, 1.1), (5.0, 0, 1.7), (5.0, 0, 2.2), (6.2, 0, 1.8), (6.2, 0, 2.3), (7.9, 0, 1.5), (7.9, 0, 2.0)):
+        n, s = D - 2, math.sqrt(D - 1)
+        k = rate or (1.35 if MUT == "rate" else s)
+        c, end = isolated(n, k, L)
+        p, res = nearest_pole(c["w"])
+        x = np.linspace(0.15, 1.6, 300)
+        after, before = -c["w"](x).min(), c["w"](-x).max()
+        K, late = abs(p.imag) * math.sqrt(after * before) * s, min(5.0, c["last"] * 0.97)
+        out = -float(c["beta"](late))
+        rows += [(D, "", f"{k:.4f}/{L:g}", nm, f"{v:.5f}") for nm, v in (("beta_in", 1 / k), ("beta_out", out), ("at_x", late), ("K_s", K), ("after_over_before", after / before), ("pole_im", p.imag), ("pole_re", p.real), ("strength_s", abs(res) * s))]
+        good = abs(abs(res) * s - 1) < 0.03
+        if rate:
+            good &= late < 3 or abs(out - 1 / k) < 0.08
+        elif L > 0.55:
+            good &= abs(K / KNOWN[D] - 1) < 0.05
+        ok &= verdict(good, f"D {D:g} core rate {k:.3f} L {L:g}: beta in {1 / k:.3f}, out {out:.3f} at x = {late:.1f}; K s {K:.4f}" + (f" (solved solutions {KNOWN[D]})" if not rate else "")
+                      + f", largest rate after/before {after / before:.4f}, pole {p.real:+.3f}{p.imag:+.4f}i, strength x s {abs(res) * s:.3f}")
+        if D == 4.0 and rate == 1.2:
+            v = np.linspace(-6, min(6, c["last"]), 121)
+            rows += [(D, "", f"{a:.3f}", "bounce", f"{b:.5f}") for a, b in zip(v, c["w"](v))]
+    save("bounce", rows)
+    return 0 if ok else 1
+
+
+def orbit_ratio(b0, b1, S):
+    """int exp(-int tanh b) dsigma over a rest of length S while b grows evenly from b0 to b1: T/r_c at its start"""
+    a, s = (b1 - b0) / S, np.linspace(0, S, 20001)
+    f = (math.cosh(b0) / np.cosh(b0 + a * s))**(1 / a)
+    return float(np.sum(f[1:] + f[:-1]) / 2 * s[1])
+
+
+def speed(directory):
+    import reversal_core as rc
+    rows, ok, seen = [], True, {}
+    for key in STATES:
+        rc.STATES[key] = STATES[key]
+        S = rc.State(directory, key)
+        L = np.linspace(0, S.h, 40001)
+        F = S.up * S.rate(S.flip - L)
+        beta = (1 + np.gradient(F, L) / F) / F
+        sigma = np.r_[0, np.cumsum((F[1:] + F[:-1]) / 2) * L[1]]
+        m = (L > 0.2) & (L < 1.0)
+        i = np.where(m)[0][np.argmin(beta[m])]
+        j = np.where((L > S.h / 2) & (L < S.h - 0.25))[0]
+        hi, b0 = math.atanh(beta[j].max()), math.atanh(beta[i])
+        w0 = 2 * math.atanh(1 / math.sqrt(S.n if MUT == "boost" else S.n + 1))
+        rest = sigma[-1] - sigma[i]
+        model = orbit_ratio(b0, b0 + w0, rest)
+        seen.setdefault(key[1], []).append((key[0], b0, hi, F[i], model))
+        rows += [(key[1], key[0], "", nm, f"{v:.4f}") for nm, v in (("h", S.h), ("b_after", b0), ("b_before", hi), ("w0", w0), ("sigma", rest), ("T_over_r", F[i]), ("T_over_r_even", model))]
+        print(f"solution {key[0]} D {key[1]:g}: b after a reversal {b0:+.3f}, before the next {hi:.3f}, w0 {w0:.3f}; T/r_c after {F[i]:.3f}, with b growing evenly by w0 {model:.3f}")
+        if key == (3, 4.0):
+            v = np.linspace(-1.2, S.h - 0.02, 260)
+            rows += [(4.0, 3, f"{a:.3f}", "F", f"{S.up * S.rate(S.flip - a):.4f}") for a in v]
+    for D, q in seen.items():
+        q = [v for v in q if v[0] > 1]
+        ok &= verdict(max(v[1] for v in q) - min(v[1] for v in q) < 0.05 and max(abs(v[4] / v[3] - 1) for v in q if v[0] > 2) < 0.12, f"D {D:g}: b after a reversal the same for solutions {[v[0] for v in q]} within 0.05, T/r_c within 12 % from solution 3 on")
+    save("speed", rows)
+    return 0 if ok else 1
+
+
+class Ray:
+    """q_v on a ray, x = ln X: core of rapidity b and size e^-lw, exact reversal at L; then shapes that vanish like r^2 at the center"""
+    RAPIDITY, X = np.r_[np.linspace(0.02, 0.5, 13), np.linspace(0.56, 2.2, 28)], np.linspace(-7, 9, 801)
+
+    def __init__(s, n):
+        from scipy.interpolate import RectBivariateSpline, make_interp_spline
+        s.n = n
+        s.core = RectBivariateSpline(s.RAPIDITY, s.X, [core_table(n, 1 / math.tanh(b), 9.0)(s.X) for b in s.RAPIDITY])
+        x = np.linspace(-9, 9, 3601)
+        s.turn = make_interp_spline(x, reversal_q(n, x), k=5)
+
+    def __call__(s, th, x):
+        lw, b, L = th[:3]
+        q = s.core.ev(np.clip(b, 0.02, 2.2), np.clip(x + lw, -7, 9)) + 1 + s.turn(np.clip(x - L, -9, 9))
+        if len(th) > 3:
+            z = np.clip(1 + 2 * x / (lw + 3.5), -1, 1)
+            q = q + np.polynomial.chebyshev.chebvander(z, len(th) - 4) @ th[3:] / (1 + np.exp(-2 * np.clip(x + lw, -50, 50)))
+        return q
+
+    def fit(s, o, clock, shapes=0):
+        """best numbers for the solved ray at this clock after the reversal, and the rms miss of q_v"""
+        from scipy.optimize import least_squares
+        f, H = o.at(o.reversal + clock)
+        H = -H * o.sign
+        lw = math.log(-(f.g.slope[0] @ H) * math.sqrt(2))
+        x = np.linspace(-lw - 3, 0, 110)
+        q = f.g.matrix(np.exp(x)) @ f.g.q_v(H)
+        best = None
+        for b in (0.2, 0.6, 1.1):
+            for L in (-3.0, -1.0, 0.0, 1.0):
+                r = least_squares(lambda v: s(v, x) - q, [lw, b, L], bounds=([-1, 0.02, -9], [9, 2.2, 5]))
+                best = r if best is None or r.cost < best.cost else best
+        if shapes:
+            best = least_squares(lambda v: s(v, x) - q, np.r_[best.x, np.zeros(shapes)], bounds=(np.r_[-1, 0.02, -9, np.full(shapes, -9)], np.r_[9, 2.2, 5, np.full(shapes, 9)]))
+        far = x > -lw - 2
+        return best.x, float(np.sqrt(np.mean((s(best.x, x) - q)[far]**2))), x, q
+
+
+def path(o, m=400):
+    """the center over one period against the clock: ln T, beta, sigma, ln r_c"""
+    from scipy.integrate import cumulative_simpson
+    s = np.linspace(0, 2 * o.h, 2 * m + 1)
+    w, rate = np.empty(len(s)), np.empty(len(s))
+    for i, v in enumerate(s):
+        f, H = o.at(v)
+        w[i], rate[i] = o.omega(v) * math.exp(v), 2 * math.exp(-v) / f.g.terms(H)[2][-1]
+    sg = np.r_[0, np.cumsum((abs(w * rate)[1:] + abs(w * rate)[:-1]) / 2 * np.diff(s))]
+    u = np.r_[0, cumulative_simpson(rate, x=s)]
+    return s, u, w, sg, -np.log(abs(w) + 1e-300)
+
+
+def rays(directory):
+    rows, ok, off = [], True, []
+    for key in ((2, 4.0), (3, 4.0), (4, 4.0)):
+        o = solution(directory, key, pieces=8 + 4 * (key[0] - 2))
+        R, sl = Ray(o.n), math.sqrt(o.n + 1)
+        if MUT == "slope":
+            sl = 1 / sl
+        s, _, _, sg, lr = path(o)
+        end = o.reversal + o.h
+        near = np.where((s > end - 0.8) & (s < end - 0.25))[0]
+        j = near[np.argmin(lr[near])]
+        for place in (0.2, 0.3, 0.4, 0.5, 0.6, 0.7):
+            th, rms, x, q = R.fit(o, place * o.h)
+            s0 = o.reversal + place * o.h
+            line = ((np.interp(end, s, sg) - np.interp(s0, s, sg)) - (np.interp(s0, s, lr) - lr[j]) / sl) / (1 + 1 / sl)
+            off.append(th[2] + th[0] - line)
+            ok &= rms < 0.02
+            rows += [(4.0, key[0], f"{place:g}", nm, f"{v:.4f}") for nm, v in (("rms", rms), ("b", th[1]), ("place", th[2] + th[0]), ("place_less_lines", off[-1]))]
+            print(f"solution {key[0]} D 4 at {place:g} of the rest: rms of q_v {rms:.4f}, b {th[1]:.3f}, reversal at ln(r/r_c) = {th[2] + th[0]:.3f}, less the straight-line place {off[-1]:+.3f}")
+            if key[0] == 3 and place == 0.5:
+                rows_ray = [(4.0, 3, f"{a:.3f}", nm, f"{v:.4f}") for nm, y in (("solved", q), ("three", R(th, x))) for a, v in zip(x, y)]
+    save("ray", rows_ray)
+    ok &= verdict(ok, "three numbers give q_v on every ray within an rms of 0.02")
+    ok &= verdict(max(off) - min(off) < 0.25, f"the place of the reversal follows from straight lines up to one constant: {min(off):.2f} to {max(off):.2f}")
+    save("rays", rows)
+    return 0 if ok else 1
+
+
+def numbers(directory):
+    from center_flow import Evolution
+    o, rows, out = solution(directory, (3, 4.0)), [], {}
+    R = Ray(o.n)
+    for m in (0, 4, 8, 13, 17, 21):
+        th, rms, _, _ = R.fit(o, 0.75 * o.h, m)
+        H, top = from_q(o.n, lambda x: R(th, x - th[0]), th[0])
+        e = Evolution(o.n, H, top, N=20)
+        e.through(3.0)
+        c = center_curve(e.rec)
+        x = np.linspace(0.2, min(3.0, c["last"]), 200)
+        out[m] = float(-c["beta"](1.0)), float(-c["w"](x).min()), float(c["beta"](-1.5))
+        rows += [(4.0, 3, m + 3, nm, f"{v:.4f}") for nm, v in zip(("rms", "beta_out", "after_over_before", "beta_in"), (rms,) + out[m])]
+        print(f"{m + 3} numbers, rms {rms:.4f}: the core goes in at {out[m][2]:.2f}, comes out at {out[m][0]:.2f} one core time later (> 0: outward), largest rate after/before {out[m][1]:.2f}")
+    save("numbers", rows)
+    return 0 if verdict(out[0][0] > 0.5 and out[21][0] < 0.25, "with three numbers the center bounces, with 24 it stands still as in the solution") else 1
+
+
+def flow(directory):
+    rows, ok = [], True
+    known = {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "solver/rt/data/rt_modes.csv"))):
+        if r["kind"] == "physical" and float(r["D"]) == 4 and float(r["lambda"]) > 0:
+            known.setdefault(int(r["solution"]), {})[round(float(r["lambda"]), 3)] = float(r["lambda"])
+    for k, S, N in ((2, 8, 18), (3, 12, 18), (4, 20, 18)):
+        o = solution(directory, (k, 4.0), D=4.02 if MUT == "dimension" else None, pieces=S, N=N)
+        rate, _, miss = o.rates()
+        want = sorted(known.get(k, {}).values(), reverse=True)
+        got = [float(v) for v in rate[:2 * k - 1]]
+        rows += [(4.0, k, i + 1, "rate", f"{v:.5f}") for i, v in enumerate(got)] + [(4.0, k, "", "mismatch", f"{miss:.1e}")]
+        text = f"solution {k}: largest mismatch of the stored state per piece {miss:.1e}; growing rates " + " ".join(f"{v:.4f}" for v in got)
+        good = miss < 1e-6
+        if want:
+            off = max(abs(a - b) for a, b in zip(got, want))
+            good &= off < 1e-3
+            text += f", from rt_modes.csv within {off:.1e}"
+        if k < 4:
+            h, moved = o.h, o.newton(3)
+            good &= abs(o.h - h) < 5e-6
+            rows += [(4.0, k, "", "h", f"{o.h:.9f}"), (4.0, k, "", "h_less_stored", f"{o.h - h:.1e}")]
+            text += f"; Newton h {o.h:.9f}, stored {h:.9f}, last step {moved[-1]:.0e}"
+        ok &= verdict(good, text)
+    save("flow", rows)
+    return 0 if ok else 1
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    dirs = [a for a in sys.argv[2:] if not a.startswith("--")]
+    alone = {"exact": exact, "core": core, "bounce": bounce}
+    with_states = {"repeat": repeat, "speed": speed, "rays": rays, "numbers": numbers, "flow": flow}
+    if cmd in alone:
+        return alone[cmd]()
+    if cmd in with_states and dirs:
+        return with_states[cmd](dirs[0])
+    sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    sys.path[:0] = [HERE]
+    sys.exit(main())
