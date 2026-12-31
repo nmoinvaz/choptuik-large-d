@@ -491,8 +491,8 @@ From `solver/proof`, the D 3.46 numbers of §6.5 (`--sb=1.05`; the folders are t
 
 ```
 python3 cone_cert_orbit.py run --state=S.pkl --jac=J.npz --n=352 --K=54 --prec=256 --iters=0 --procs=11 --final=WIN_C
-python3 cone_cert_orbit.py run --state=S.pkl --jac=J.npz --n=416 --K=64 --prec=256 --groups=10:16 --procs=6 --final=WIN_D --out=PART.pkl
-python3 cone_cert_close.py --R=S.pkl.R --win=WIN_C --R2=PART.pkl.R --win2=WIN_D --sb=1.05 --S=5.26e3 --K2=42.0   # exit 0
+python3 cone_cert_orbit.py run --state=S.pkl --jac=J.npz --n=416 --K=64 --prec=256 --groups=10:16 --procs=6 --final=WIN_D --out=PART1.pkl   # and 16:17, 17:20
+python3 cone_cert_close.py --R=S.pkl.R --win=WIN_C --R2=PART1.pkl.R,PART2.pkl.R,PART3.pkl.R --win2=WIN_D --sb=1.05 --S=5.26e3 --K2=42.0   # exit 0
 ```
 
-(`PART.pkl.R` of several `--groups` runs are merged by `dict.update` into one file.)
+(`--R2` takes the `.R` files of the `--groups` runs, comma separated; the three runs of §6.5 wrote to one `WIN_D`.)

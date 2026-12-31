@@ -8,7 +8,7 @@ input too (default 10), not enclosed. So the output is numerical evidence about 
 
 From solver/proof:
   python3 cone_cert_close.py --R=STATE.pkl.R --win=WINDIR [--eta=0.215 --growth=10 --sb=1.0 --out=CLOSE.json]   (--sb=1.05 at D = 3.46)
---S and --K2 replace the measured constants (D 3.46: 5.26e3 and 42.0). --R2=PART.R --win2=DIR replace the groups of a `run --groups` pass (their residual and windows, at their own n and K) in R and the windows. Exit 1 when a test fails for the measured constants. --mutate=eps1e-6 replaces eps by 1e-6 (the test must fail, exit 1).
+--S and --K2 replace the measured constants (D 3.46: 5.26e3 and 42.0). --R2=PART.R[,PART.R...] --win2=DIR[,DIR...] replace the groups of a `run --groups` pass (their residual and windows, at their own n and K) in R and the windows. Exit 1 when a test fails for the measured constants. --mutate=eps1e-6 replaces eps by 1e-6 (the test must fail, exit 1).
 """
 import glob
 import json
@@ -41,14 +41,16 @@ def main():
     G = len(R)
     part = arg("R2", None)
     if part:
-        with open(part, "rb") as f:
-            for i, rr in pickle.load(f).items():
-                R[i] = rr
-        for wf in sorted(glob.glob(os.path.join(arg("win2", ""), "win_*.pkl"))):
-            with open(wf, "rb") as f:
-                w = pickle.load(f)
-            reps[w["i"]] = w["rep"]
-            print(f"window {w['i']} from {arg('win2', '')} (n {w['n']}, K {w['K']})")
+        for pf in part.split(","):
+            with open(pf, "rb") as f:
+                for i, rr in pickle.load(f).items():
+                    R[i] = rr
+        for wd in arg("win2", "").split(","):
+            for wf in sorted(glob.glob(os.path.join(wd, "win_*.pkl"))):
+                with open(wf, "rb") as f:
+                    w = pickle.load(f)
+                reps[w["i"]] = w["rep"]
+                print(f"window {w['i']} from {wd} (n {w['n']}, K {w['K']})")
     if len(wins) != 2 * G:
         fail("close", f"{len(wins)} windows for {G} groups")
     wl = T / 70
