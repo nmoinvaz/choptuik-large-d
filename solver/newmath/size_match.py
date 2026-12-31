@@ -662,10 +662,12 @@ def sourced(o, p, l, ab, nu, fixed=None, mutate=None):
 
 
 DERIV_WIDTH = 9
+DERIV_EXACT = False
 
 
 def sourced_derivs(sol, i, width=None):
-    """y, y_x, y_xx at node i of a sourced solution"""
+    """y, y_x, y_xx at node i of a sourced solution: y_x = A y + b; y_xx by a stencil on y_x, or from A' y + A y_x + b' with A' by
+    stencils on the matrix and on b when DERIV_EXACT"""
     width = width or DERIV_WIDTH
     if hasattr(sol, "derivs"):
         return sol.derivs(i)
@@ -673,6 +675,12 @@ def sourced_derivs(sol, i, width=None):
     n = len(sol.xs)
     lo = min(max(i - width // 2, 0), n - width)
     idx = np.arange(lo, lo + width)
+    if DERIV_EXACT:
+        x = float(sol.xs[i])
+        w = fd_weights(sol.xs[idx], x, 1)
+        A = np.array([p.matrix(float(sol.xs[k]), sol.nu) for k in idx])
+        yx = A[i - lo] @ sol.y[i] + sol.bn[i]
+        return sol.y[i], yx, (np.tensordot(w, A, 1) @ sol.y[i]) + A[i - lo] @ yx + w @ sol.bn[idx]
     yx = np.array([p.matrix(float(sol.xs[k]), sol.nu) @ sol.y[k] + sol.bn[k] for k in idx])
     w = fd_weights(sol.xs[idx], sol.xs[i], 1)
     return sol.y[i], yx[i - lo], w @ yx
@@ -925,10 +933,12 @@ def lowmax(v, Jc):
     return float(np.abs(f[..., np.abs(k) <= Jc]).max())
 
 
-def check_order2(o, g, xs, N=4, rho=0.02, which=((2, 0), (1, 1))):
+def check_order2(o, g, xs, N=4, rho=0.02, which=((2, 0), (1, 1)), by_row=False, lin_only=False):
     """the orders e1^2, e1 e2 of the residual of e1 f1 + e2 conj(f1) + e1^2 g20 + e1 e2 g11 + e2^2 conj(g20) at the nodes
     nearest xs, g = {(a, b): {l: Solved}} ((0, 2) is the conjugate of (2, 0)).  Per angular number l and order the largest
-    harmonic |m| <= J of any row of the residual and of the source alone: {(x, (a, b), l): (residual, source)}"""
+    harmonic |m| <= J of any row of the residual and of the source alone: {(x, (a, b), l): (residual, source)}; by_row: the
+    residual of each row name alone, {(x, (a, b), l, name): residual}; lin_only: leave out
+    the first order mode, so the residual is that of the sourced solutions alone"""
     m = o.m
     p = m.p
     e1, e2 = ring2(N, rho)
@@ -939,6 +949,8 @@ def check_order2(o, g, xs, N=4, rho=0.02, which=((2, 0), (1, 1))):
         y, yx, yxx = m.derivs(i)
         F1 = mode_slots(p, m.lam, xx, y, yx, yxx)
         sets = [(e1, {f: {2: s} for f, s in F1.items()}), (e2, {f: {2: s} for f, s in conj_slots(F1).items()})]
+        if lin_only:
+            sets = []
         for (a, b), coef in (((2, 0), e1 * e1), ((1, 1), e1 * e2), ((0, 2), e2 * e2)):
             src_ab = (2, 0) if (a, b) == (0, 2) else (a, b)
             for l, sol in g.get(src_ab, {}).items():
@@ -950,6 +962,10 @@ def check_order2(o, g, xs, N=4, rho=0.02, which=((2, 0), (1, 1))):
         pr = residual_of(bgd, xx, sets, o.th, o.Ys, o.P, p.q, o.ls)
         for ab in which:
             for l in g.get(ab, {}):
+                if by_row:
+                    for nm, v in pr[l].items():
+                        out[(float(xx), ab, l, nm)] = lowmax(cauchy2(v, N, ab[0], ab[1], rho), p.J)
+                    continue
                 r = max(lowmax(cauchy2(v, N, ab[0], ab[1], rho), p.J) for v in pr[l].values())
                 s = max(lowmax(v[i], p.J) for v in o.stack_cache(ab, l).values())
                 out[(float(xx), ab, l)] = (r, s)
@@ -1481,6 +1497,7 @@ if __name__ == "__main__":
         sys.exit(0 if ok else 1)
     if args[0] in ("chain", "verify"):
         DERIV_WIDTH = int(kw.get("dwidth", DERIV_WIDTH))
+        DERIV_EXACT = kw.get("dexact", "0") == "1"
         run = dict(J=int(kw.get("J", 12)), ku=int(kw.get("ku", 36)), guess=complex(kw.get("guess", "-0.0174+0.5374j")),
                    work=kw.get("work", "."), procs=int(kw.get("procs", 6)), ncirc=int(kw.get("ncirc", 72)), tol=float(kw.get("tol", 1e-12)))
         if args[0] == "chain":
