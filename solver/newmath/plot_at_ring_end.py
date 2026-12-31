@@ -33,36 +33,34 @@ def collapse():
     cur = read("at_ring_end_curve.csv")
     svg = G.Svg(1000)
     y = G.caption(svg, 16, 26, "Do waves of every angular number fall on one curve at the end of the light rings?",
-                  "Loss of growth per half echo, (D − 2)/2 − Re λ, scaled by L^(1/6), against s = L^(2/3) (D − D_end), L = l + (D − 3)/2. Lines: the cubic-oscillator forecast at l = 16, 64, 256.")
+                  "Loss of growth per half echo, (D − 2)/2 − Re λ, with L = l + (D − 3)/2 and ε = D − D_end. Lines: the cubic-oscillator forecast, at l = 16, 64, 256 where it depends on l.")
     top, height, w = y + 20, 360, 380
     out = []
-    for k, (form, title) in enumerate((("A", "L^(1/6) × loss"), ("B", "L^(1/6) × (loss − P s^(3/2) / T_h)"))):
-        def val(r):
-            L = float(r["L"])
-            return L ** (1 / 6) * (float(r["loss"]) - (float(r["leading"]) if form == "B" else 0.0))
-        def cval(r):
-            L = float(r["L"])
-            return L ** (1 / 6) * (float(r["loss_uniform"]) - (float(r["leading"]) if form == "B" else 0.0))
-        ys = [val(r) for r in pts] + [cval(r) for r in cur]
+    forms = (("A", "task: L^(1/6) × loss", "s = L^(2/3) ε", 1 / 6, 2 / 3, (-0.25, 1.0)),
+             ("C", "oscillator: L^(1/5) × loss", "s = L^(4/5) ε", 1 / 5, 4 / 5, (-0.4, 2.0)))
+    for k, (form, ylabel, xlabel, pe, pl, xr) in enumerate(forms):
+        sv = lambda r: float(r["L"]) ** pl * float(r["eps"])
+        val = lambda r: float(r["L"]) ** pe * float(r["loss"])
+        cval = lambda r: float(r["L"]) ** pe * float(r["loss_uniform"])
+        shown = [r for r in pts if xr[0] <= sv(r) <= xr[1]]
+        cs = [r for r in cur if xr[0] <= sv(r) <= xr[1]]
+        ys = [val(r) for r in shown] + [cval(r) for r in cs]
         lo, hi = min(ys), max(ys)
         pad = 0.06 * (hi - lo)
         lo, hi = max(0.0, lo - pad), hi + pad
         px = 90 + k * (w + 110)
-        X, Y = G.axes(svg, px, top, w, height, (-0.6, 1.0), (lo, hi), "s = L^(2/3) (D − D_end)", title)
-        for l in (16, 64, 256):
-            line = [(X(float(r["s"])), Y(cval(r))) for r in cur if int(r["l"]) == l and -0.6 <= float(r["s"]) <= 1.0]
-            polyline(svg, line, COLOR[l], width=1.5)
-        for r in pts:
+        X, Y = G.axes(svg, px, top, w, height, xr, (lo, hi), xlabel + "  (ε = D − D_end)", ylabel)
+        for l in ((16, 64, 256) if form == "A" else (64,)):
+            polyline(svg, [(X(sv(r)), Y(cval(r))) for r in cs if int(r["l"]) == l], COLOR[l], width=1.5)
+        for r in shown:
             l = int(r["l"])
-            G.marker(svg, "circle" if l >= 16 else "square", X(float(r["s"])), Y(val(r)), COLOR[l], f"l {l}, D {r['D']}, s {float(r['s']):.4f}: {val(r):.4f}, curve {float(r['curve']):.4f}" if r["curve"] else f"l {l}, D {r['D']}, s {float(r['s']):.4f}: {val(r):.4f}")
-        X0 = X(0.0)
-        svg.line(X0, top, X0, top + height, G.INK_SOFT, 1)
+            G.marker(svg, "circle" if l >= 16 else "square", X(sv(r)), Y(val(r)), COLOR[l], f"l {l}, D {r['D']}, s {sv(r):.4f}: {val(r):.4f}")
+        svg.line(X(0.0), top, X(0.0), top + height, G.INK_SOFT, 1)
         svg.text(px + 8, top + 16, f"form {form}", size=12, fill=G.INK, weight="bold")
         for r in pts:
-            out.append((form, r["l"], r["D"], float(r["s"]), val(r)))
-    items = [(f"l {l}", COLOR[l]) for l in LS]
-    G.legend(svg, 1000 - 16, top + height + 54, items)
-    svg.text(16, top + height + 54, "circles: l ≥ 16, tested. squares: l = 4, 8, not tested.", size=11, fill=G.INK)
+            out.append((form, r["l"], r["D"], sv(r), val(r)))
+    G.legend(svg, 1000 - 16, top + height + 54, [(f"l {l}", COLOR[l]) for l in LS])
+    svg.text(16, top + height + 54, "circles: l ≥ 16, tested. squares: l = 4, 8, not tested. Vertical line: D = D_end.", size=11, fill=G.INK)
     print("form, l, D, s, value")
     for form, l, D, s, v in out:
         print(f"{form} {l} {D} {s:.4f} {v:.4f}")
@@ -114,7 +112,7 @@ def wave():
             if r is None:
                 continue
             px, py = 80 + j * (pw + 55), top + i * (ph + 90)
-            X, Y = G.axes(svg, px, py, pw, ph, (-0.03, 0.78), (0.02, 0.2, "log"), "phase of the half echo", "x (log scale)",
+            X, Y = G.axes(svg, px, py, pw, ph, (-0.03, 0.78), (0.02, 0.3, "log"), "phase of the half echo", "x (log scale)",
                           yfmt=lambda v: f"{v:g}" if v in (0.02, 0.05, 0.1, 0.2) else "")
             svg.text(px + 6, py + 16, f"l {l}, D {D:g}", size=12, fill=G.INK, weight="bold")
             for kind, col, dash in (("stable", G.SERIES[0], None), ("unstable", G.SERIES[1], "5 3")):

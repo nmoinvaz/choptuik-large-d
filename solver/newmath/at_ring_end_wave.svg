@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="706" viewBox="0 0 1000 706" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1000" height="706" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Where the growing wave sits against the light rings</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">x of the density peak of the leading wave over the first half echo (dots), and its extent at the start (bar, 10 % of the peak). Lines: closed rays, stable and unstable.</text>
+<line x1="89.3" y1="82.0" x2="89.3" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="89.3" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
+<line x1="151.0" y1="82.0" x2="151.0" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="151.0" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="212.7" y1="82.0" x2="212.7" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="212.7" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="274.4" y1="82.0" x2="274.4" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="274.4" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="80.0" y1="282.0" x2="330.0" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="286.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="80.0" y1="214.3" x2="330.0" y2="214.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="218.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="80.0" y1="163.1" x2="330.0" y2="163.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="167.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="80.0" y1="111.9" x2="330.0" y2="111.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="115.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="80.0" y1="282.0" x2="330.0" y2="282.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="82.0" x2="80.0" y2="282.0" stroke="#52514e" stroke-width="1"/>
+<text x="205.0" y="316.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">phase of the half echo</text>
+<text x="36.5" y="182.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36.5 182.0)">x (log scale)</text>
+<text x="86.0" y="98.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">l 32, D 3.45</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.5" points="89.3,216.0 166.4,192.6 243.6,175.8 320.7,176.9"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 3" points="89.3,195.7 166.4,178.7 243.6,163.2 320.7,164.6"/>
+<line x1="89.3" y1="238.3" x2="89.3" y2="170.4" stroke="#1baf7a" stroke-width="5"/>
+<g><circle cx="89.3" cy="213.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.45, phase 0: wave at x 0.0508</title></g>
+<g><circle cx="166.4" cy="188.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.45, phase 0.25: wave at x 0.0713</title></g>
+<g><circle cx="243.6" cy="172.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.45, phase 0.5: wave at x 0.0882</title></g>
+<g><circle cx="320.7" cy="175.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.45, phase 0.75: wave at x 0.0842</title></g>
+<text x="324.0" y="274.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">rings of D3.45</text>
+<line x1="394.3" y1="82.0" x2="394.3" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.3" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
+<line x1="456.0" y1="82.0" x2="456.0" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="456.0" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="517.7" y1="82.0" x2="517.7" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="517.7" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="579.4" y1="82.0" x2="579.4" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="579.4" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="385.0" y1="282.0" x2="635.0" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="379.0" y="286.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="385.0" y1="214.3" x2="635.0" y2="214.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="379.0" y="218.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="385.0" y1="163.1" x2="635.0" y2="163.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="379.0" y="167.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="385.0" y1="111.9" x2="635.0" y2="111.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="379.0" y="115.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="385.0" y1="282.0" x2="635.0" y2="282.0" stroke="#52514e" stroke-width="1"/>
+<line x1="385.0" y1="82.0" x2="385.0" y2="282.0" stroke="#52514e" stroke-width="1"/>
+<text x="510.0" y="316.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">phase of the half echo</text>
+<text x="341.5" y="182.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 341.5 182.0)">x (log scale)</text>
+<text x="391.0" y="98.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">l 32, D 3.46268</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.5" points="394.3,211.0 471.4,189.0 548.6,172.4 625.7,173.6"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 3" points="394.3,198.0 471.4,180.1 548.6,164.4 625.7,165.7"/>
+<line x1="394.3" y1="232.2" x2="394.3" y2="151.1" stroke="#1baf7a" stroke-width="5"/>
+<g><circle cx="394.3" cy="206.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.46268, phase 0: wave at x 0.0560</title></g>
+<g><circle cx="471.4" cy="181.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.46268, phase 0.25: wave at x 0.0784</title></g>
+<g><circle cx="548.6" cy="166.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.46268, phase 0.5: wave at x 0.0958</title></g>
+<g><circle cx="625.7" cy="170.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.46268, phase 0.75: wave at x 0.0903</title></g>
+<text x="629.0" y="274.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">rings of D3.4575</text>
+<line x1="699.3" y1="82.0" x2="699.3" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="699.3" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
+<line x1="761.0" y1="82.0" x2="761.0" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="761.0" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="822.7" y1="82.0" x2="822.7" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="822.7" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="884.4" y1="82.0" x2="884.4" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="884.4" y="297.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="690.0" y1="282.0" x2="940.0" y2="282.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="684.0" y="286.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="690.0" y1="214.3" x2="940.0" y2="214.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="684.0" y="218.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="690.0" y1="163.1" x2="940.0" y2="163.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="684.0" y="167.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="690.0" y1="111.9" x2="940.0" y2="111.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="684.0" y="115.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="690.0" y1="282.0" x2="940.0" y2="282.0" stroke="#52514e" stroke-width="1"/>
+<line x1="690.0" y1="82.0" x2="690.0" y2="282.0" stroke="#52514e" stroke-width="1"/>
+<text x="815.0" y="316.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">phase of the half echo</text>
+<text x="646.5" y="182.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 646.5 182.0)">x (log scale)</text>
+<text x="696.0" y="98.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">l 32, D 3.475</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.5" points="699.3,211.0 776.4,189.0 853.6,172.4 930.7,173.6"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 3" points="699.3,198.0 776.4,180.1 853.6,164.4 930.7,165.7"/>
+<line x1="699.3" y1="226.5" x2="699.3" y2="131.1" stroke="#1baf7a" stroke-width="5"/>
+<g><circle cx="699.3" cy="198.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.475, phase 0: wave at x 0.0623</title></g>
+<g><circle cx="776.4" cy="174.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.475, phase 0.25: wave at x 0.0860</title></g>
+<g><circle cx="853.6" cy="160.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.475, phase 0.5: wave at x 0.1039</title></g>
+<g><circle cx="930.7" cy="165.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32, D 3.475, phase 0.75: wave at x 0.0971</title></g>
+<text x="934.0" y="274.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">rings of D3.4575</text>
+<line x1="89.3" y1="372.0" x2="89.3" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="89.3" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
+<line x1="151.0" y1="372.0" x2="151.0" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="151.0" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="212.7" y1="372.0" x2="212.7" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="212.7" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="274.4" y1="372.0" x2="274.4" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="274.4" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="80.0" y1="572.0" x2="330.0" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="576.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="80.0" y1="504.3" x2="330.0" y2="504.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="508.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="80.0" y1="453.1" x2="330.0" y2="453.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="457.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="80.0" y1="401.9" x2="330.0" y2="401.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="405.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="80.0" y1="572.0" x2="330.0" y2="572.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="372.0" x2="80.0" y2="572.0" stroke="#52514e" stroke-width="1"/>
+<text x="205.0" y="606.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">phase of the half echo</text>
+<text x="36.5" y="472.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 36.5 472.0)">x (log scale)</text>
+<text x="86.0" y="388.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">l 128, D 3.45</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.5" points="89.3,506.0 166.4,482.6 243.6,465.8 320.7,466.9"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 3" points="89.3,485.7 166.4,468.7 243.6,453.2 320.7,454.6"/>
+<line x1="89.3" y1="517.7" x2="89.3" y2="487.6" stroke="#1baf7a" stroke-width="5"/>
+<g><circle cx="89.3" cy="505.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.45, phase 0: wave at x 0.0490</title></g>
+<g><circle cx="166.4" cy="481.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.45, phase 0.25: wave at x 0.0684</title></g>
+<g><circle cx="243.6" cy="464.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.45, phase 0.5: wave at x 0.0858</title></g>
+<g><circle cx="320.7" cy="466.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.45, phase 0.75: wave at x 0.0839</title></g>
+<text x="324.0" y="564.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">rings of D3.45</text>
+<line x1="394.3" y1="372.0" x2="394.3" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.3" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
+<line x1="456.0" y1="372.0" x2="456.0" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="456.0" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="517.7" y1="372.0" x2="517.7" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="517.7" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="579.4" y1="372.0" x2="579.4" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="579.4" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="385.0" y1="572.0" x2="635.0" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="379.0" y="576.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="385.0" y1="504.3" x2="635.0" y2="504.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="379.0" y="508.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="385.0" y1="453.1" x2="635.0" y2="453.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="379.0" y="457.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="385.0" y1="401.9" x2="635.0" y2="401.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="379.0" y="405.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="385.0" y1="572.0" x2="635.0" y2="572.0" stroke="#52514e" stroke-width="1"/>
+<line x1="385.0" y1="372.0" x2="385.0" y2="572.0" stroke="#52514e" stroke-width="1"/>
+<text x="510.0" y="606.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">phase of the half echo</text>
+<text x="341.5" y="472.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 341.5 472.0)">x (log scale)</text>
+<text x="391.0" y="388.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">l 128, D 3.46268</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.5" points="394.3,501.0 471.4,479.0 548.6,462.4 625.7,463.6"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 3" points="394.3,488.0 471.4,470.1 548.6,454.4 625.7,455.7"/>
+<line x1="394.3" y1="510.0" x2="394.3" y2="452.0" stroke="#1baf7a" stroke-width="5"/>
+<g><circle cx="394.3" cy="493.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.46268, phase 0: wave at x 0.0577</title></g>
+<g><circle cx="471.4" cy="472.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.46268, phase 0.25: wave at x 0.0767</title></g>
+<g><circle cx="548.6" cy="456.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.46268, phase 0.5: wave at x 0.0962</title></g>
+<g><circle cx="625.7" cy="457.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.46268, phase 0.75: wave at x 0.0938</title></g>
+<text x="629.0" y="564.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">rings of D3.4575</text>
+<line x1="699.3" y1="372.0" x2="699.3" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="699.3" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
+<line x1="761.0" y1="372.0" x2="761.0" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="761.0" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="822.7" y1="372.0" x2="822.7" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="822.7" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="884.4" y1="372.0" x2="884.4" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="884.4" y="587.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="690.0" y1="572.0" x2="940.0" y2="572.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="684.0" y="576.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="690.0" y1="504.3" x2="940.0" y2="504.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="684.0" y="508.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="690.0" y1="453.1" x2="940.0" y2="453.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="684.0" y="457.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="690.0" y1="401.9" x2="940.0" y2="401.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="684.0" y="405.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="690.0" y1="572.0" x2="940.0" y2="572.0" stroke="#52514e" stroke-width="1"/>
+<line x1="690.0" y1="372.0" x2="690.0" y2="572.0" stroke="#52514e" stroke-width="1"/>
+<text x="815.0" y="606.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">phase of the half echo</text>
+<text x="646.5" y="472.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 646.5 472.0)">x (log scale)</text>
+<text x="696.0" y="388.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">l 128, D 3.475</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.5" points="699.3,501.0 776.4,479.0 853.6,462.4 930.7,463.6"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 3" points="699.3,488.0 776.4,470.1 853.6,454.4 930.7,455.7"/>
+<line x1="699.3" y1="500.3" x2="699.3" y2="398.0" stroke="#1baf7a" stroke-width="5"/>
+<g><circle cx="699.3" cy="473.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.475, phase 0: wave at x 0.0756</title></g>
+<g><circle cx="776.4" cy="459.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.475, phase 0.25: wave at x 0.0917</title></g>
+<g><circle cx="853.6" cy="445.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.475, phase 0.5: wave at x 0.1117</title></g>
+<g><circle cx="930.7" cy="447.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128, D 3.475, phase 0.75: wave at x 0.1086</title></g>
+<text x="934.0" y="564.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">rings of D3.4575</text>
+<text x="984.0" y="642.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">unstable ring (dashed)</text>
+<circle cx="833.6" cy="638" r="4.5" fill="#eb6834"/>
+<text x="817.6" y="642.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">stable ring</text>
+<circle cx="737.5" cy="638" r="4.5" fill="#2a78d6"/>
+<text x="721.5" y="642.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">growing wave</text>
+<circle cx="634.9" cy="638" r="4.5" fill="#1baf7a"/>
+<text x="16.0" y="694.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/at_ring_end_wave.csv  ·  solver/newmath/at_ring_end.py wave</text>
+<text x="16.0" y="678.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="678.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence · rings at D 3.46268 and 3.475 are those of D 3.4575, where closed rays exist</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="694" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

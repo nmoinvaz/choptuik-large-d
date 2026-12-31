@@ -12,6 +12,20 @@ resonance of h (complex scaling).
         a, b, T_h, the lowest resonances of h, the loss at the points of the task, the collapse forms, and the ends of growth
         against the stored zeros (`wave_lobes_zeros.csv`).  Checks: resonances independent of basis and angle, large-alpha
         limit equal to the classical value plus the zero-point term.  --mutate=flip (sign of the zero-point term) must fail.
+
+    at_ring_end.py rate SAMPLE.npz --l=L [--N=N] [--x_in=X] [--mass=1] [--out=RATES/D{D}_l{l}_N{N}.csv]
+        the leading Floquet rate of the test field on a sample of a stored state (`waves_higher.py sample STATE.rts --Nq=320`), two resolutions per point
+    at_ring_end.py table RATES_DIR --stored=wave_lobes_rates.csv --out=at_ring_end_rates.csv
+        the two finest resolutions of every (l, D); resolved when they agree to 5e-3
+    at_ring_end.py collapse ring_end_rings.csv --dirs=. --walk=WALKS --rates=at_ring_end_rates.csv --form=C --smin=-0.1 --out=at_ring_end_collapse.csv --curve=at_ring_end_curve.csv
+        the points with l >= 16 on one curve of s = L^(2/3) eps within 5 %; form A is L^(1/6) loss, form B takes the classical term off first.
+        --mutate=exp3 (exponent 1/3) and --mutate=dend (D_end + 0.005) must fail
+    at_ring_end.py onsets ring_end_rings.csv --dirs=. --walk=WALKS --rates=at_ring_end_rates.csv --zeros=wave_lobes_zeros.csv --out=at_ring_end_onsets.csv
+        the largest growing l against eps; --mutate=dend must fail
+    at_ring_end.py wave SAMPLE.npz --l=L --N=N [--ring=SAMPLE.npz] --out=at_ring_end_wave.csv
+        appends one row per run: where the leading wave sits in x over the half echo, against the closed rays of the ring sample
+
+WALKS is walk_fine.csv,walk_up.csv,walk_fill.csv of the walk tables.  Needs scipy.
 """
 import csv
 import math
@@ -300,7 +314,7 @@ def point_set(C, rows, exponent, Dend, form):
         l, D = int(r["l"]), float(r["D"])
         L, eps = L_of(l, D), D - Dend
         loss = (D - 2) / 2 - float(r["re_fine"])
-        s = L ** (2 / 3) * eps
+        s = L ** (0.8 if form == "C" else 2 / 3) * eps
         v = L ** exponent * loss
         if form == "B":
             v = L ** exponent * (loss - (C["P0"] * s ** 1.5 / C["Th"] if s > 0 else 0.0))
@@ -309,18 +323,18 @@ def point_set(C, rows, exponent, Dend, form):
 
 
 def cmd_collapse():
-    """at_ring_end.py collapse RINGS.csv --dirs=. --walk=CSV,.. --rates=at_ring_end_rates.csv [--form=A|B] [--lmin=16] [--out=at_ring_end_collapse.csv]
-    [--mutate=exp3|dend]: the points with l >= lmin on one curve of s = L^(2/3) eps?  A is L^(1/6) loss, B is L^(1/6) (loss - the classical term)."""
+    """at_ring_end.py collapse RINGS.csv --dirs=. --walk=CSV,.. --rates=at_ring_end_rates.csv [--form=A|B|C] [--lmin=16] [--smin=S] [--out=at_ring_end_collapse.csv]
+    [--mutate=exp3|dend]: the points with l >= lmin on one curve of s = L^(2/3) eps?  A is L^(1/6) loss, B is L^(1/6) (loss - the classical term), C is L^(1/5) loss against L^(4/5) eps (the exponents of the oscillator).  --smin tests only points with s >= S."""
     mod, Delta_fn, Dend = stored(ARGS[1:], KW["dirs"].split(","), KW["walk"].split(","))
     C = constants(mod, Delta_fn, Dend)
     C["Dend"] = Dend
     rows = list(csv.DictReader(open(KW["rates"])))
     form, lmin = KW.get("form", "A"), int(KW.get("lmin", 16))
-    exponent = 1 / 3 if MUT == "exp3" else 1 / 6
+    exponent = 1 / 3 if MUT == "exp3" else (1 / 5 if form == "C" else 1 / 6)
     if MUT == "dend":
         Dend = Dend + 0.005
     pts = point_set(C, rows, exponent, Dend, form)
-    res = curve_spread(pts, form, exponent, Dend, lmin)
+    res = [q for q in curve_spread(pts, form, exponent, Dend, lmin) if q[0]["s"] >= float(KW.get("smin", -1e9))]
     print("form %s, exponent %.4f, D_end %.5f: %d points with l >= %d, %d tested" % (form, exponent, Dend, sum(p["l"] >= lmin for p in pts), lmin, len(res)))
     print("   l        D        s       loss   value   curve    deviation   forecast loss")
     worst = 0.0
@@ -333,19 +347,19 @@ def cmd_collapse():
         cur = {(id(p)): m for p, m, d in res}
         with open(KW["out"], "w", newline="") as fh:
             w = csv.writer(fh, lineterminator="\n")
-            w.writerow(["l", "D", "source", "L", "s", "loss", "leading", "value", "curve", "deviation", "loss_forecast", "form", "exponent"])
+            w.writerow(["l", "D", "source", "L", "eps", "s", "loss", "leading", "value", "curve", "deviation", "loss_forecast", "form", "exponent"])
             for p in sorted(pts, key=lambda p: (p["l"], p["D"])):
-                w.writerow([p["l"], "%.8g" % p["D"], p["src"], "%.6g" % L_of(p["l"], p["D"]), "%.6g" % p["s"], "%.6g" % p["loss"], "%.6g" % (C["P0"] * p["s"] ** 1.5 / C["Th"] if p["s"] > 0 else 0.0), "%.6g" % p["v"], "%.6g" % cur[id(p)] if id(p) in cur else "",
+                w.writerow([p["l"], "%.8g" % p["D"], p["src"], "%.6g" % L_of(p["l"], p["D"]), "%.6g" % (p["D"] - Dend), "%.6g" % p["s"], "%.6g" % p["loss"], "%.6g" % (C["P0"] * p["s"] ** 1.5 / C["Th"] if p["s"] > 0 else 0.0), "%.6g" % p["v"], "%.6g" % cur[id(p)] if id(p) in cur else "",
                             "%.4f" % dev[id(p)] if id(p) in dev else "", "%.6g" % loss_uniform(C, p["l"], p["D"]), form, "%.4f" % exponent])
     if "curve" in KW:
         with open(KW["curve"], "w", newline="") as fh:
             w = csv.writer(fh, lineterminator="\n")
-            w.writerow(["l", "s", "D", "L", "loss_uniform", "leading"])
+            w.writerow(["l", "s", "D", "L", "eps", "loss_uniform", "leading"])
             for l in (16, 64, 256):
                 for sv in np.linspace(-0.6, 1.2, 73):
                     L = L_of(l, Dend)
                     D = Dend + sv * L ** (-2 / 3)
-                    w.writerow([l, "%.4f" % sv, "%.8f" % D, "%.6g" % L, "%.6g" % loss_uniform(C, l, D), "%.6g" % (C["P0"] * sv ** 1.5 / C["Th"] if sv > 0 else 0.0)])
+                    w.writerow([l, "%.4f" % sv, "%.8f" % D, "%.6g" % L, "%.6g" % (D - Dend), "%.6g" % loss_uniform(C, l, D), "%.6g" % (C["P0"] * sv ** 1.5 / C["Th"] if sv > 0 else 0.0)])
     check("all tested points within 5 %% of one curve (worst %.1f %%)" % (100 * worst), bool(res) and worst <= 0.05, "form %s %s" % (form, MUT or ""))
     finish()
 

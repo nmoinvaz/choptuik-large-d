@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="572" viewBox="0 0 1000 572" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1000" height="572" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">How many angular numbers grow just above the end of the light rings?</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">The largest l with Re λ &gt; 0 against ε = D − D_end. Dots: the stored end of growth of each l. Squares: where the measured Re λ falls through 0 between two l (linear in ln l). The orange line lies under the blue one.</text>
+<line x1="90.0" y1="92.0" x2="90.0" y2="472.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="487.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.002</text>
+<line x1="306.5" y1="92.0" x2="306.5" y2="472.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="306.5" y="487.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.005</text>
+<line x1="470.3" y1="92.0" x2="470.3" y2="472.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="470.3" y="487.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="634.0" y1="92.0" x2="634.0" y2="472.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.0" y="487.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="850.5" y1="92.0" x2="850.5" y2="472.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="850.5" y="487.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="90.0" y1="472.0" x2="930.0" y2="472.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="476.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="430.8" x2="930.0" y2="430.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="434.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="90.0" y1="389.6" x2="930.0" y2="389.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="393.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="335.2" x2="930.0" y2="335.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="339.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="294.0" x2="930.0" y2="294.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="298.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="90.0" y1="252.9" x2="930.0" y2="252.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="256.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="198.4" x2="930.0" y2="198.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="202.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="157.3" x2="930.0" y2="157.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="161.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="90.0" y1="116.1" x2="930.0" y2="116.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="120.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="472.0" x2="930.0" y2="472.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="92.0" x2="90.0" y2="472.0" stroke="#52514e" stroke-width="1"/>
+<text x="510.0" y="506.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">ε = D − D_end (log scale)</text>
+<text x="46.5" y="282.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.5 282.0)">largest growing l (log scale)</text>
+<polyline fill="none" stroke="#7a7668" stroke-width="2" stroke-dasharray="5 3" points="90.0,75.2 930.0,392.0"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="90.0,95.1 121.7,107.8 153.3,120.6 185.1,133.4 216.8,146.3 248.4,159.2 280.1,172.2 311.8,185.2 343.5,198.2 375.2,211.4 406.9,224.5 438.6,237.8 470.3,251.1 501.9,264.4 533.6,277.9 565.3,291.4 597.0,305.0 628.7,318.8 660.4,332.5 692.1,346.6 723.8,360.6 755.4,374.8 787.1,389.1 818.8,403.7 850.5,418.5"/>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="90.0,95.1 121.7,107.9 153.3,120.7 185.1,133.5 216.8,146.4 248.4,159.3 280.1,172.3 311.8,185.3 343.5,198.4 375.2,211.5 406.9,224.7 438.6,238.0 470.3,251.4 501.9,264.8 533.6,278.3 565.3,291.9 597.0,305.6 628.7,319.4 660.4,333.3 692.1,347.4 723.8,361.5 755.4,375.9 787.1,390.5 818.8,405.6 850.5,420.5"/>
+<g><circle cx="887.3" cy="444.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 8: ends at D 3.52113, ε 0.05844, L ε^(3/2) 0.1167</title></g>
+<g><circle cx="807.4" cy="402.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 16: ends at D 3.50436, ε 0.04167, L ε^(3/2) 0.1382</title></g>
+<g><circle cx="719.9" cy="361.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 32: ends at D 3.49146, ε 0.02876, L ε^(3/2) 0.1573</title></g>
+<g><circle cx="628.2" cy="320.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 64: ends at D 3.48221, ε 0.01952, L ε^(3/2) 0.1751</title></g>
+<g><circle cx="533.2" cy="279.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>l 128: ends at D 3.47575, ε 0.01306, L ε^(3/2) 0.1913</title></g>
+<g><rect x="775.8" y="388.1" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.50000, between l 16-32: 18.7, forecast 20.6</title></g>
+<text x="984.0" y="526.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">classical term alone</text>
+<circle cx="846.4" cy="522" r="4.5" fill="#eb6834"/>
+<text x="830.4" y="526.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">cubic-oscillator forecast</text>
+<circle cx="660.9" cy="522" r="4.5" fill="#2a78d6"/>
+<text x="644.9" y="526.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">0.356 ε^(−3/2), dashed</text>
+<circle cx="494.5" cy="522" r="4.5" fill="#7a7668"/>
+<text x="16.0" y="560.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/at_ring_end_onsets.csv  ·  solver/newmath/wave_lobes_zeros.csv  ·  solver/newmath/at_ring_end.py onsets</text>
+<text x="16.0" y="544.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="544.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="560" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
