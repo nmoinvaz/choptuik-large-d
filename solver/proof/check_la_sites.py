@@ -546,6 +546,20 @@ _funcs("review_M2_indep.py", REVIEW.replace("no ENTRY or step 5 command runs it"
 EXEMPT[("review_p2/p2_lc_fix.py", None)] = ("a P2 REVIEW COPY of b8m_lc.py, NOT an independent implementation (its docstring): "
     "contraction_check keeps the numpy eigenvalue and solve that b8m_lc.py had before #1158 routed them through la.py; run by "
     "hand for proof/P2_review.md, no ENTRY or step 5 command runs it")
+CONE_BOUNDS = ("float64 sample tests of the bounds of proof/EXISTENCE_CONE.md (#1335): numpy samples on random analytic data, compared "
+               "with the bounds; numerical evidence, certifies nothing, and writes only a small JSON of its own numbers")
+EXEMPT[("cone_cert_bounds.py", None)] = CONE_BOUNDS
+CONE_ENCL = ("ball enclosures of the cone route (#1335): cosh, sinh, cos, sin, exp and non-integer powers of balls, valid on each platform "
+             "and not bit-identical (their last digits are not claimed, #1164); the float64 parts (numpy, @) only compare the enclosure "
+             "with the float64 flow and decide nothing; nothing here is in the claim of #1159")
+EXEMPT[("cone_cert_window.py", None)] = CONE_ENCL
+EXEMPT[("cone_cert_series.py", None)] = CONE_ENCL
+CONE_F64 = ("float64 numerics of the cone route's orbit, linear pass and closing test (#1335): numpy solves the chord step and forms the "
+            "monodromy products with an entrywise rounding bound (cone_cert_linear.py blas checks the bound against exact products), and the "
+            "closing test takes S and K2 as inputs; numerical evidence, not the claim of #1159, and the status of each number is in "
+            "proof/EXISTENCE_CONE.md section 6.4")
+for _f in ("cone_cert_orbit.py", "cone_cert_linear.py", "cone_cert_majorant.py", "cone_cert_close.py"):
+    EXEMPT[(_f, None)] = CONE_F64
 RINGPF = ("the closed-ray certificate of #1335 (proof/RING_END_PROOF.md): FLINT balls at 160 bits, whose cos, sin, acos and sqrt are rigorous "
           "enclosures on every platform but whose endpoints are NOT checked bit for bit across platforms (not in the claim of #1159); "
           "no ENTRY or step 5 command runs it")
