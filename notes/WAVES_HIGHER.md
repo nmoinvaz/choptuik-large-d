@@ -216,6 +216,12 @@ on a grid. They share the sample and the wave equation, not the discretization
 | 2 | 3.53 | 2 | +0.648945 + 0.693647i | +0.648928 + 0.693611i | 4×10⁻⁵ |
 | 2 | 3.73 | 4 | +0.599640 + 0.199675i | +0.599639 + 0.199674i | 1×10⁻⁶ |
 | 2 | 3.93 | 8 | +0.174643 + 0.007133i | +0.174769 + 0.007394i | 3×10⁻⁴ |
+| 2 | 3.98 | 8 | +0.042334 + 0.637067i | +0.042526 + 0.637109i | 2×10⁻⁴ |
+| 2 | 4.03 | 8 | −0.090040 + 0.393369i | −0.091142 + 0.395644i | 2.5×10⁻³ |
+
+The last two rows were run in the review, on another machine. They lie on the two sides of the end at l = 8. A line
+through them ends the growth at D = 3.9972, as in section 4. At l = 16 and D 3.88 the second program finds no smooth
+mode at degrees 96 and 128, so the ends at l = 16 and 32 rest on `ring_waves.py` alone.
 
 **On solution 3 it does not confirm the rates.** At D 4.1 and l = 16 its leading smooth wave has the rate
 −1.993 + 0.572i, the same at degrees 96 and 128, where `ring_waves.py` grows at +0.179 + 0.047i. It does not see the
