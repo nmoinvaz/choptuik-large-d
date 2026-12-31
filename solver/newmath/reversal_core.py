@@ -65,7 +65,8 @@ def save(table, rows):
     with open(CSV, "w", newline="") as f:
         w = csv.DictWriter(f, ["table", "D", "solution", "at", "name", "value"], lineterminator="\n")
         w.writeheader()
-        w.writerows(old + [dict(zip(w.fieldnames, (table,) + r)) for r in rows])
+        new = [dict(zip(w.fieldnames, (table,) + r)) for r in rows]
+        w.writerows(sorted(old + new, key=lambda r: ("ends", "rate", "core", "profile").index(r["table"])))
 
 
 def rows_of(table):
