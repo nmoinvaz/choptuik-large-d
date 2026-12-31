@@ -197,7 +197,48 @@ def cmd_forecast():
     finish()
 
 
-cmds = {"forecast": cmd_forecast}
+# ------------------------------------------------------------------------------------------------------------------------- the rates
+SETUP = {4: (0.002, 200, 400), 8: (0.004, 400, 800), 16: (0.012, 800, 1600), 32: (0.025, 1600, 3200), 64: (0.04, 3200, 6400),
+         128: (0.035, 6400, 9600), 256: (0.035, 12800, 19200)}
+RATE_HEAD = ["l", "D", "sample", "N", "x_in", "Nt", "re", "im_folded", "residual", "blocks", "seconds"]
+
+
+def sampled(path):
+    sys.argv, keep = [sys.argv[0]], sys.argv
+    import waves_higher as WH
+    sys.argv = keep
+    return WH.Sampled(path)
+
+
+def rate_of(path, l, N, x_in, mass=1.0):
+    """leading eigenvalue of wave_lobes.py's half-echo map on the sample at its own D"""
+    import time
+    import wave_lobes as WL
+    bg = sampled(path)
+    t0 = time.time()
+    g = WL.Grid(bg, l, bg.n, x_in, N, mass=mass)
+    rows, blocks = WL.leading(g)
+    return dict(l=l, D="%.8g" % bg.D, sample=os.path.basename(path), N=N, x_in="%g" % x_in, Nt=g.nt, re="%.6f" % rows[0][0],
+                im_folded="%.6f" % rows[0][1], residual="%.1e" % rows[0][2], blocks=blocks, seconds="%.0f" % (time.time() - t0))
+
+
+def cmd_rate():
+    """at_ring_end.py rate SAMPLE.npz --l=L [--N=N] [--x_in=X] [--mass=1] [--out=CSV]: one rate, appended to CSV"""
+    l = int(KW["l"])
+    x_in, N1, N2 = SETUP[l]
+    N = int(KW.get("N", N1))
+    row = rate_of(ARGS[1], l, N, float(KW.get("x_in", x_in)), float(KW.get("mass", 1.0)))
+    print(" ".join("%s=%s" % kv for kv in row.items()), flush=True)
+    if "out" in KW:
+        new = not os.path.exists(KW["out"])
+        with open(KW["out"], "a", newline="") as fh:
+            w = csv.DictWriter(fh, RATE_HEAD, lineterminator="\n")
+            if new:
+                w.writeheader()
+            w.writerow(row)
+
+
+cmds = {"forecast": cmd_forecast, "rate": cmd_rate}
 
 if __name__ == "__main__":
     if not ARGS or ARGS[0] not in cmds:
