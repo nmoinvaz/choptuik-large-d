@@ -1,0 +1,14 @@
+section,solution,D,name,value
+clock,1,4.0,Delta_rt,3.44545240223
+clock,1,4.0,Delta_polar,3.44545240223
+clock,1,4.0,max_F_rt,2.32925928906
+clock,1,4.0,max_F_polar,2.32925928906
+clock,1,4.0,max_diff_F,2.19346762975e-12
+clock,1,4.0,abs_F1_rt,1.18546686137
+clock,1,4.0,abs_F1_polar,1.18546686137
+clock,1,4.0,abs_F3_rt,0.48589737648
+clock,1,4.0,abs_F3_polar,0.48589737648
+clock,1,4.0,abs_F5_rt,0.213547892303
+clock,1,4.0,abs_F5_polar,0.213547892303
+clock,1,4.0,abs_F7_rt,0.0952504936817
+clock,1,4.0,abs_F7_polar,0.0952504936817
