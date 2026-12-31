@@ -7,7 +7,7 @@
                                                                     the rays and must exit 1
     ring_map_fourth.py follow --rt=DIR --out=DIR --csv=FILE [--through=N] [--drop=D1,D2,...]   solution 4's last real pair from D 3.8 and 3.9 up to
                                                                     its merger, and the complex ring above it to D 4.1, as ring_map.py above does;
-                                                                    the rows go to FILE (new).  --through is the number of nearest states of the
+                                                                    the rows go to FILE (new).  --add=D1,D2 takes the states s4_D1.rts, ... of --rt in as well, --through is the number of nearest states of the
                                                                     quadratic in D (3), --drop leaves states out
 
     ring_map_fourth.py table NAME=FILE ... --out=FILE                the tables of `follow` into one, with the name of each run in a column `set`
@@ -69,6 +69,9 @@ def cmd_follow():
     """the last pair of solution 4 and the ring above its merger, by ring_map.py above; the rows go to --csv"""
     rm.KW.update(out=KW["out"], rt=KW["rt"])
     H = dict(FOURTH, through=int(KW.get("through", 3)))
+    for d in KW.get("add", "").split(","):
+        if d:
+            H["states"] = {**H["states"], float(d): f"s4_{d}"}
     for d in KW.get("drop", "").split(","):
         if d:
             H["states"] = {k: v for k, v in H["states"].items() if abs(k - float(d)) > 1e-9}
