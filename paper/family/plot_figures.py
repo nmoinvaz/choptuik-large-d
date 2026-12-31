@@ -55,8 +55,8 @@ for k in sorted(sol, reverse=True):
     p = [(xm(d - 2), ym(v)) for d, v in sol[k] if d <= 1002]; line(svg, p, COL[k], 1.2); dots(svg, p, COL[k])
 for k in sol: dot(svg, X + W + 26, ym(inf[k][0]), COL[k], 3)
 svg.text(X + W + 26, Y + H + 16, "∞", 13, INK, anchor="middle")
-for i, k in enumerate(sol): y = Y + H - 6 - (10 - i) * 13; svg.line(X + W + 31, ym(inf[k][0]), X + W + 52, y, G.GRID, 0.8); svg.text(X + W + 56, y + 4, str(k), 11.5, COL[k])
-svg.text(X + W + 60, Y + H - 6 - 10 * 13 - 14, "solution", 11, INK, anchor="middle")
+for i, k in enumerate(sol): y = Y + H - 6 - (10 - i) * 13; svg.line(X + W + 31, ym(inf[k][0]), X + W + 52, y, G.GRID, 0.8); svg.text(X + W + 70, y + 4, str(k), 11.5, COL[k], anchor="end", tabular=True); svg.text(X + W + 82, y + 4, f"{inf[k][0]:.4f}", 11.5, COL[k], tabular=True)
+y = Y + H - 6 - 10 * 13 - 14; svg.text(X + W + 70, y, "k", 11.5, INK, anchor="end"); svg.text(X + W + 82, y, "Δ(∞)", 11.5, INK)
 for k in sol:
     d, v = sol[k][0]
     if 3 < k < 9: svg.text(xm(d - 2) + (-12 if k == 4 else 3), ym(v) - (-2 if k == 4 else 7), str(k), 11.5, COL[k])
