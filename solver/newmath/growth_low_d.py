@@ -36,6 +36,7 @@ MUT = KW.get("mutate")
 RATIO, FINE, OUTER = 1.5, 0.45, float(KW.get("outer", 0.4))  # domains grow by RATIO, the inner one ends at FINE x the core, the outer one is OUTER wide in ln X
 #        pieces, points per domain, points in the outer domain, highest coefficient kept there, rtol
 GRIDS = {"a": (20, 24, 24, 23, 1e-12), "b": (14, 20, 28, 20, 1e-12), "c": (12, 18, 24, 16, 1e-11)}
+STEP = float(KW.get("step", 1))  # longest time step
 GRID_BAR = 2e-3  # two grids give the same rate
 ODD, EVEN = 0.726, 0.639  # the two constants of the half-turn rule, read at D 4 on 31 December 2026, 20:41 UTC
 
@@ -225,7 +226,7 @@ def evolve(f, H, S, rtol):
     for _ in range(20000):
         if t >= S * (1 - 1e-13):
             return y, steps
-        dt = min(dt, S - t)
+        dt = min(dt, S - t, STEP)
         for i in range(1, 12):
             K[i] = f.rhs(y + dt * (A[i, :i] @ K[:i]))
         new = y + dt * (B @ K[:12])
@@ -354,6 +355,7 @@ class Rays:
                 f = phi + o.I @ (w * (o.Dz @ key))
             phi = f[-1]
             out.append((key, f + 2 / n * w))
+        o.end = cone, phi  # ln r and phi on the light cone
         return out
 
     def __call__(o, s, X):
@@ -580,6 +582,135 @@ def forecast(listing, directory):
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["solution", "D", "period", "size", "j", "rate"])
         w.writerows(rows)
+    return 0
+
+
+# the core: the self-similar solution of a constant rate with a regular center, and its perturbations
+
+
+def exponent(n, F, rate):
+    """gamma of the tail (r/T)^gamma of a perturbation e^(rate tau), None where it no longer oscillates"""
+    a, b, c = F * F - 1, n * F * F - 2 * rate, 2 * n * F * F - rate * rate
+    d = b * b - 4 * a * c
+    return complex(-b / 2 / a, math.sqrt(-d) / 2 / a) if d < 0 else None
+
+
+def core_tail(n, F, rate, x1=6.0):
+    """phases of the tails of y - 1 and of its perturbation against ln(r/T_c), T_c the time at which the center had the
+    field of the point. The perturbation is taken at fixed r and phi."""
+    from scipy.integrate import solve_ivp
+
+    def rhs(l, Y):
+        x = math.exp(l)
+        P, L, g, psi, chi, M, dg, _ = Y
+        G = math.exp(L)
+        c, v = (n - 1) * G - n / 2 * g, x - g / 2
+        hp = (F / math.sqrt(2) + P * c / n) / v
+        e = (-rate * (psi + 2 / n * x * chi) + 0.5 * dg * hp + chi * c / n + P * ((n - 1) * G * M - n / 2 * dg) / n) / v
+        return [n / 2 * (hp - (n + 2) / n * P), 2 * x * x * P * P, (n - 1) * (G - g), x * chi, n / 2 * (e - (n + 2) / n * chi),
+                4 * x * x * P * chi, (n - 1) * (G * M - dg), x * P]
+
+    x0 = math.log(1e-6)
+    s = solve_ivp(rhs, (x0, x1), [-F / math.sqrt(2), 0, 1, 1, rate, 0, 0, 0], method="DOP853", rtol=1e-12, atol=1e-15, dense_output=True)
+    l = np.linspace(x0, x1, 8000)
+    P, L, g, psi, chi, M, dg, f = s.sol(l)
+    G, T = np.exp(L), math.sqrt(2) * f / F
+    y, z = (n - 1) * (G / g - 1), l - T
+    dy = ((n - 1) * G / g * (M - dg / g) + np.gradient(y, z) * math.sqrt(2) * psi / F) * np.exp(rate * T)
+    hi = min(8.0, z[-1] - 0.5)
+    m = (z > hi - 4) & (z < hi)
+
+    def arg(q, e):
+        C = np.c_[np.cos(e.imag * z[m]), -np.sin(e.imag * z[m])]
+        c = np.linalg.solve(C.T @ C, C.T @ (q[m] * np.exp(-e.real * z[m])))
+        return math.atan2(c[1], c[0])
+
+    own, e = exponent(n, F, 0.0), exponent(n, F, rate)
+    return arg(y - 1, own), arg(dy, e) if e else math.nan
+
+
+SHIFTS = {}
+
+
+def shift(n, F):
+    """[arg B(rate) - arg A]/pi in half turns as a function of the rate, and arg A. At rate 1 B is 0 and changes sign: that is a
+    shift of the time of the singularity. Beyond the last rate the tail does not oscillate."""
+    if (n, F) not in SHIFTS:
+        from scipy.interpolate import CubicSpline
+        v, q = [], []
+        for rate in np.r_[0.05, np.arange(0.15, 6, 0.1)]:
+            A, B = core_tail(n, F, rate)
+            if math.isnan(B):
+                break
+            t = (B - A) / math.pi
+            v.append(rate)
+            q.append(t % 1 if not q else t + round(q[-1] - t))
+        SHIFTS[n, F] = CubicSpline(v, q), v[-1], A
+    return SHIFTS[n, F]
+
+
+class Wall:
+    """the wave at the center's own distance rho0 from the origin of the boost, where the solution's wave is steady"""
+
+    def __init__(o, D, period, rho0):
+        o.n, o.h, o.w0 = D - 2, period / 2, 2 * math.atanh(1 / math.sqrt(D - 1))
+        o.eta = math.asinh(math.sqrt(o.n) * o.h / (o.w0 * rho0))
+        o.F = 1 / math.tanh(o.eta)
+        o.mu, o.z = o.n * o.h / 2 / o.w0, math.sqrt(2.0 if MUT == "mass" else 2 - o.n / 4) * rho0
+        o.shift, o.top, o.A = shift(o.n, o.F)
+        o.at0 = phase(o.mu, o.z)
+        o.gap = ((o.at0 + o.A) / 2 / math.pi + 0.5) % 1 - 0.5  # turns
+
+    def turns(o, rate):
+        return (o.at0 - phase(o.mu - rate * o.h / o.w0, o.z)) / math.pi
+
+    def rates(o):
+        """every rate at which the wave's lag is the core's shift modulo half a turn"""
+        from scipy.optimize import brentq
+        v = np.linspace(0.05, o.top, 400)
+        q = np.array([o.turns(u) - o.shift(u) for u in v])
+        return [(j, brentq(lambda u: o.turns(u) - o.shift(u) - j, v[i], v[i + 1])) for i in range(len(v) - 1)
+                for j in range(1, 30) if (q[i] - j) * (q[i + 1] - j) < 0]
+
+
+def center_path(o):
+    """the center during one rest: its distance and boost angle from the origin that the light cone fixes, and its rate"""
+    n, s, Q = o.n, math.sqrt(o.n + 1), len(o.k)
+    d, t0 = n * o.h / 2, 2 * np.pi * np.arange(Q) / Q
+    T = np.fft.ifft(o.lapse / (o.a - 1j * o.k)).real * Q
+    ph = math.sqrt(2) * (np.fft.ifft(o.cphi) * Q * np.exp(0.5j * t0)).real
+    t = np.concatenate([t0 + 2 * np.pi * j for j in range(3)])
+    f = np.concatenate([ph * (-1) ** j for j in range(3)])
+    lT = np.concatenate([np.log(T) - o.a * t0 - o.h * j for j in range(3)])
+    F = np.gradient(f, t) / np.gradient(lT, t)
+    i = np.where(F[:-1] * F[1:] < 0)[0]
+    i = i[t[i] > 1]
+    a, b = i[0] + 1, i[1] + 1
+    up = np.sign(f[b] - f[a])
+    cone = []
+    for u in np.linspace(t[a] - 2 * np.pi, t[b], 50):
+        o.ray(u)
+        cone.append((u, o.end[0], up * math.sqrt(2) * o.end[1]))
+    u, lr, fc = np.array(cone).T
+    g = -np.gradient(fc, lr)
+    rest = (g > 0.97) & (u > t[a] - np.pi)
+    origin = np.median((lr + fc)[rest]) + d * s / n
+    X, Y = math.sqrt(n) * (lT[a:b] - origin), math.sqrt(n) * up * f[a:b] + d * s / math.sqrt(n)
+    return (lT[a] - lT[a:b]) / (lT[a] - lT[b - 1]), np.sqrt(np.maximum(X * X - Y * Y, 0)), np.arctanh(np.clip(-Y / X, -1 + 1e-9, 1 - 1e-9)), np.abs(F[a:b]), g.max()
+
+
+PATH_FIELDS = ["solution", "D", "period", "size", "rho0", "spread", "cone_rate_max", "eta", "F", "F_solved", "gap"]
+
+
+def path(state, k):
+    """one row of the center's path, printed as CSV"""
+    o = Rays(state)
+    at, rho, eta, F, g = center_path(o)
+    mid = (at > 0.25) & (at < 0.75)
+    r0 = float(np.median(rho[mid]))
+    w = Wall(o.D, 2 * o.h, r0)
+    i = int(np.argmin(np.where((at > 0.05) & (at < 0.95), np.abs(eta - w.eta), 9)))
+    print(",".join([k, f"{o.D:.10g}", f"{2 * o.h:.10g}", f"{o.size:.8g}", f"{r0:.6f}", f"{np.ptp(rho[mid]) / r0:.4f}", f"{g:.4f}", f"{w.eta:.5f}", f"{w.F:.5f}", f"{F[i]:.5f}", f"{w.gap:.4f}"]), flush=True)
     return 0
 
 
