@@ -149,16 +149,6 @@ class Slices7(WH.Slices):
         return np.sqrt(a2), np.exp(lnc), P, M
 
 
-def lagrange_d(xs, x):
-    """weights w with sum w_k f(xs_k) = f'(x) for the polynomial through the points xs"""
-    w = np.zeros(len(xs))
-    for k in range(len(xs)):
-        o = [j for j in range(len(xs)) if j != k]
-        den = np.prod([xs[k] - xs[j] for j in o])
-        w[k] = sum(np.prod([x - xs[j] for j in o if j != r]) for r in o) / den
-    return w
-
-
 def centre_data(sl, xs=(2.5e-4, 5e-4, 1e-3)):
     """p1 = lim p / x = lim -m / x, c at the centre, and the miss of p1 against a quadratic through three small x.
     On slice j, x = xi rho(1) e^Z(1) / mu near the centre and p = omega_4^+ xi / (sqrt 2 mu), so p1 = omega_4^+(t_j, 0) / (sqrt 2 rho(1) e^Z(1))"""
@@ -200,6 +190,32 @@ def build(path, nt, nodes, NX=192, kcut=None):
             z[i * nt:(i + 1) * nt] = lowpass(z[i * nt:(i + 1) * nt], kcut, o)
     info = dict(D=sl.f.D, c0_miss=sl.c0_miss, p1_miss=p1_miss, mu=sl.f.mu, join=sl.f.join)
     return z, info, sl
+
+
+def cmd_sample():
+    """F of scalar_waves.Bg: p, m, a, c on the nodes x = sqrt((1 - cos(pi i / nq)) / 2) at nt steps of tau_p over half an echo, then the same
+    with p and m changed in sign (they are odd under the half echo); the equations of that file are checked by `scalar_waves.py bg`"""
+    nq, nt = int(KW.get("Nq", 400)), int(KW.get("nt", 192))
+    os.makedirs(KW["out"], exist_ok=True)
+    xn = np.sqrt((1 - np.cos(np.pi * np.arange(nq + 1) / nq)) / 2)
+    for path in ARGS[1:]:
+        sl = Slices7(path, nt, int(KW.get("NX", 192)))
+        a, c = sl.at(xn)
+        _, _, P, M = sl.at4(xn[1:])
+        P, M = np.vstack([np.zeros((1, nt)), P]), np.vstack([np.zeros((1, nt)), M])
+        if MUT == "p":
+            P, M = M, P
+        elif MUT == "norm":
+            P, M = 1.01 * P, 1.01 * M
+        F = np.zeros((5, nq + 1, 2 * nt))
+        F[0], F[1] = np.hstack([P, -P]), np.hstack([M, -M])
+        F[2], F[3] = np.tile(a, 2), np.tile(c, 2)
+        om = np.pi / sl.D2
+        name = os.path.basename(path)[:-4]
+        out = os.path.join(KW["out"], "%s%s_nq%d.npz" % (name, "_" + MUT if MUT else "", nq))
+        np.savez(out, F=F, om=om, n=sl.f.n, gauge="polar", D=sl.f.D, c0_miss=sl.c0_miss, source=name)
+        say("wrote", out, "D %.6g Delta %.12f c0_miss %.1e" % (sl.f.D, 2 * sl.D2, sl.c0_miss))
+    return 0
 
 
 def shift_state(z, nt, K, f=1.01):
@@ -279,6 +295,8 @@ def check_eqs(npz):
             x += h
         ref = bg.states[i]
         worst.append((max(float(np.abs(y[f] - ref[f]).max() / max(np.abs(ref[f]).max(), 1e-30)) for f in range(4)), nodes[i]))
+    if "verbose" in KW:
+        say("   node errors", " ".join("%.4g:%.1e" % (x, e) for e, x in worst))
     e, x = max(worst)
     ok = e < BAR_EQ
     bad |= not ok
@@ -293,4 +311,4 @@ def check_eqs(npz):
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"state": cmd_state, "road": cmd_road}[ARGS[0]]())
+    sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample}[ARGS[0]]())
