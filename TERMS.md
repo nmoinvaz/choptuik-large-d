@@ -3,9 +3,9 @@
 The words the README, the papers and their graphs use. They are those of the published papers on critical collapse and
 light rings. Our own words for the same things, and words from popular science, stay out.
 
-`python3 check_terms.py` fails when a word of the middle column stands in the README, in a paper or in a graph that one
-of them shows. It runs before each push and in the Lint workflow. The notes are not checked: older ones still use the
-words of the middle column. To ban a word, add it there in backticks.
+`python3 check_terms.py` fails when a word of the middle column stands in the README, in AGENTS.md, in a paper or in a
+graph that one of them shows. It runs before each push and in the Lint workflow. The notes are not checked: older ones
+still use the words of the middle column. To ban a word, add it there in backticks.
 
 | Write | Not | What it is |
 |---|---|---|
@@ -29,6 +29,25 @@ words of the middle column. To ban a word, add it there in backticks.
 | scaling law, at leading or next-to-leading order | `the law`, `leading law`, `corrected law` | the periods as a function of k/(D − 2) for large k |
 | numerical solutions, known solutions | `the list` | |
 | spurious solution | `false root`, `false roots` | a converged result that solves nothing |
+
+## Words of the computations
+
+Older notes use short names of our own for steps of the work. New text uses the terms on the left. This table is not
+checked by the script.
+
+| Write | Older notes say | What it is |
+|---|---|---|
+| numerical continuation in D | walk | each D is solved from the solutions at its neighbors |
+| initial guess | start, seed | what Newton's method starts from |
+| residual | \|F\|, miss | how far the equations are from being satisfied |
+| rounding floor | floor, wall | the residual below which the arithmetic cannot go |
+| spurious solution | false root, false state | Newton converged, but the constraint or a finer grid fails |
+| synthetic data with a known answer | planted truth, plant | a test of an estimator |
+| negative control | mutation | the same check with a deliberate error, which must fail |
+| prediction | forecast | written down before the computation |
+| certified interval of D | box | proved with computer assistance |
+| expansion around D = ∞ | derived formula, exact function | the series in 1/(D − 2) |
+| convergence with resolution | the digits hold | the change on a finer grid or with more harmonics |
 
 ## Style
 

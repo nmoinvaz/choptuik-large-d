@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_terms.py: no word of the "Not" column of TERMS.md stands in the README, in the text of a paper, or in a graph that one of them shows.
+"""check_terms.py: no word of the "Not" column of TERMS.md stands in the README, in AGENTS.md, in the text of a paper, or in a graph that one of them shows.
 
     python3 check_terms.py [--mutate=readme|paper|graph]     exit 1 on a hit; a mutation puts one such word into a text of that kind and must exit 1
     python3 check_terms.py --selftest                        every word of the column, put into a text of each kind, is found
@@ -44,7 +44,7 @@ def graph(t): return "\n".join(html.unescape(v) for v in re.findall(r">([^<>]+)<
 
 def texts():
     """(kind, name, the text that is searched)"""
-    r = read("README.md"); out = [("readme", "README.md", readme(r))]; out += [("paper", p, paper(read(p))) for p in PAPERS]
+    r = read("README.md"); out = [("readme", "README.md", readme(r)), ("readme", "AGENTS.md", readme(read("AGENTS.md")))]; out += [("paper", p, paper(read(p))) for p in PAPERS]
     shown = set(re.findall(r"\(([\w/]+\.svg)\)", r)) | {os.path.join(os.path.dirname(p), f + ".svg") for p in PAPERS for f in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{(\w+)\.pdf\}", read(p))}
     return out + [("graph", s, graph(read(s))) for s in sorted(shown)]
 
