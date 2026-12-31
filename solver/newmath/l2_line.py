@@ -1003,7 +1003,7 @@ def translation(result):
     """at l = 1 the translation has rate 1 at every D: its series is 1 and then nothing"""
     worst = max(abs(x - (k == 0)) / 30.0 ** k for k, x in enumerate(result["1"]))
     print(f"translation (rate 1 at every D): largest error, order k over 30^k: {worst:.1e}")
-    if not worst < 1e-6:
+    if not worst < 1e-8:                        # at J 40; one coefficient moved by 1e-3 gives 1.6e-7
         sys.exit("the translation is missed")
 
 
