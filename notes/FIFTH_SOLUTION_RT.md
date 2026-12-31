@@ -19,7 +19,7 @@ the weak directions.
 
 At D 6.7947 and 6.4205, which are not rows of `points_log_s5.csv`, the stored Δ is the log grid's state's own.
 
-The noise levels must end at 10⁻²⁶. Stopped at 10⁻¹⁹, the equations do not determine Δ (error 10⁻⁶, the width of the
+The noise levels must end at 10⁻²⁴ or finer. Stopped at 10⁻¹⁹, the equations do not determine Δ (error 10⁻⁶, the width of the
 prior), and agreement with the stored value would only show that the start was kept.
 
 With the solver's default settings D 6.25, 6.4205 and 6.7947 did not solve: at noise 10⁻¹⁹ the steps stayed near
@@ -86,14 +86,22 @@ D 7.5 starts from its log grid's state (stored Δ 7.508786832074), in run 2's se
 
 Each point was solved again on 96 points with other nodes, other series orders and another weight of the constraint.
 
-| D | echo | second setting minus it | error by the rows |
+The error is the largest of three numbers from that solve: the error by the rows, and the shift and the error when the
+equations are fitted without the constraint.
+
+| D | echo | second setting minus it | error |
 |---|---|---|---|
-| 7 | 8.278286184 | +1.4×10⁻¹⁰ | 3.0×10⁻⁸ |
-| 6.7947 | 8.647489142 | +2.5×10⁻¹⁰ | 1.4×10⁻⁹ |
-| 6.6 | 9.031752039 | -7.0×10⁻¹¹ | 3.2×10⁻⁹ |
-| 6.5 | 9.243318020 | +5.1×10⁻⁸ | 5.8×10⁻⁸ |
-| 6.4205 | 9.418868089 | +1.8×10⁻⁹ | 3.0×10⁻⁹ |
-| 6.25 | 9.818630875 | +7.9×10⁻¹⁰ | 3.5×10⁻¹⁰ |
+| 7 | 8.278286184 | +1.4×10⁻¹⁰ | 5.3×10⁻⁸ |
+| 6.7947 | 8.647489142 | +2.5×10⁻¹⁰ | 1.1×10⁻⁸ |
+| 6.7 | 8.829995731 | +2.3×10⁻⁸ | 1.0×10⁻⁶ |
+| 6.6 | 9.031752039 | -7.0×10⁻¹¹ | 1.6×10⁻⁷ |
+| 6.5 | 9.243318020 | +5.1×10⁻⁸ | 5.9×10⁻⁷ |
+| 6.4205 | 9.418868089 | +1.8×10⁻⁹ | 1.6×10⁻⁹ |
+| 6.35 | 9.580229717 | +1.9×10⁻¹⁰ | 8.8×10⁻¹⁰ |
+| 6.25 | 9.818630875 | +7.9×10⁻¹⁰ | 2.5×10⁻⁹ |
+| 6.125 | 10.132946405 | -7.4×10⁻¹⁰ | 1.2×10⁻⁷ |
+
+At D 6.5 and 6.7 the second solve's own error is over the 3×10⁻⁷ bar, so those two are checks and not second values.
 
 The 64-point values at D 7, 6.7947 and 6.6 ended at 10⁻¹⁹ and are not second values (section 3).
 
