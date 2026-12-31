@@ -233,12 +233,17 @@ def cmd_shiftbg():
 
 
 def cmd_score():
-    """the kept rows of a `rates` csv against stored rates: every --expect=RE,IM[;RE,IM..] must be matched by a kept row (column physical = 1)
+    """the kept rows of a `rates` csv against stored rates (--expect=RE,IM[;RE,IM..] or the kept rows of --table=scalar_waves_rates.csv at --D= and --l=): every one must be matched by a kept row (column physical = 1)
     within --bar (1e-3) in the real part and in the folded imaginary part, and no kept row may be left over unless --extra=1.  Exit 1 on a miss"""
     bar = float(KW.get("bar", 1e-3))
     rows = list(csv.DictReader(open(ARGS[1])))
     kept = [(float(r["re"]), float(r["im_folded"])) for r in rows if r["physical"] == "1"]
-    want = [tuple(float(v) for v in e.split(",")) for e in KW["expect"].split(";")]
+    if "table" in KW:
+        want = [(float(r["re"]), float(r["im_folded"])) for r in csv.DictReader(open(KW["table"]))
+                if r["physical"] == "1" and abs(float(r["D"]) - float(KW["D"])) < 1e-9 and int(r["l"]) == int(KW["l"]) and r["state"].split("_")[0] == KW.get("set", "lift1231")]
+        assert want, "no kept row in the table"
+    else:
+        want = [tuple(float(v) for v in e.split(",")) for e in KW["expect"].split(";")]
     bad = 0
     for re_, im_ in want:
         best = min(kept, key=lambda k: abs(k[0] - re_) + abs(k[1] - im_), default=None)
