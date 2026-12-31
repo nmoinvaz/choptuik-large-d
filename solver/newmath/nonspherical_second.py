@@ -12,6 +12,10 @@ read at the point of each slice of constant tau_p where x has its node value.
         writes NPZ in the layout of hp/data/lowD_states.  Exit 1 when its p, m, a, c do not satisfy the four background equations
         (seven-point polynomial derivatives in x and Fourier derivatives in tau) to the bar.  --mutate=p swaps p and m, --mutate=norm scales
         p and m by 1.01; both must fail.
+    nonspherical_second.py road STATE.rts --l=L --guess=RE,IM --expect=RE,IM [--J=16,20] [--bar=1e-3] [--npz=NPZ] [--mutate=shift|coupling]
+        the state's rate at l through round_edges.solve_chain against the stored rate of the same state (`expect`): exit 1 when
+        either part misses by the bar or the solve does not converge.  --mutate=shift scales a and c by 1.01 before the solve,
+        --mutate=coupling drops the coupling to the metric (round_edges' own control); both must fail.
     nonspherical_second.py compare NPZ STORED.npz [--mutate=p]
         p, m, a, c of a sample against a stored polar state of the same solution at the stored state's nodes, the phase of tau fitted.
 
@@ -38,6 +42,8 @@ sys.argv = sys.argv[:1]
 import waves_higher as WH
 sys.argv = _argv
 from rt_shoot_check import Eqs, unpack
+import cone_match_bg
+cone_match_bg.Background.XC = 0.0      # the centre series is used only below the first node: its p1 is good to 1e-7, not to the digits the series needs further out
 
 BAR_EQ = 1e-3                  # the four background equations on the sample, relative to the size of their terms
 NODES = [0.0025, 0.005, 0.01, 0.02, 0.05, 0.1, 0.16, 0.23, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
@@ -196,6 +202,44 @@ def build(path, nt, nodes, NX=192, kcut=None):
     return z, info, sl
 
 
+def shift_state(z, nt, K, f=1.01):
+    z = z.copy()
+    z[nt:2 * nt] *= f
+    for i in range(K):
+        o = 2 * nt + 4 * nt * i
+        z[o + 2 * nt:o + 4 * nt] *= f
+    z[2 * nt + 4 * nt * K + nt:2 * nt + 4 * nt * K + 2 * nt] *= f
+    return z
+
+
+def cmd_road():
+    import round_edges as RE
+    nt = int(KW.get("nt", 160))
+    nodes = [float(v) for v in KW["nodes"].split(",")] if "nodes" in KW else NODES
+    npz = KW.get("npz", "/dev/null")
+    if "npz" not in KW or not os.path.exists(npz):
+        z, info, _ = build(ARGS[1], nt, nodes, int(KW.get("NX", 192)), int(KW["kcut"]) if "kcut" in KW else None)
+        npz = KW["npz"]
+        np.savez(npz, zh=z, zl=np.zeros(1), meta=json.dumps(dict(D=info["D"], M=nt, nodes=nodes, kt=36, kc=60, ks=100)))
+    if MUT == "shift":
+        d = np.load(npz)
+        z = shift_state(d["zh"], nt, len(nodes))
+        npz = npz.replace(".npz", "_shift.npz")
+        np.savez(npz, zh=z, zl=d["zl"], meta=str(d["meta"]))
+    bg = RE.Bg(npz)
+    guess = complex(*[float(v) for v in KW["guess"].split(",")])
+    want = complex(*[float(v) for v in KW["expect"].split(",")])
+    Js = [int(v) for v in KW.get("J", "16,20").split(",")]
+    rows = RE.solve_chain(bg, int(KW["l"]), guess, Js, mutate="coupling" if MUT == "coupling" else None, say=say, form=RE.Stepped)
+    r = rows[-1]
+    miss = max(abs(r["re"] - want.real), abs(r["folded"] - want.imag))
+    bar = float(KW.get("bar", 1e-3))
+    ok = bool(r["ok"]) and miss < bar
+    say("%s l %s: rate %+.6f %+.6fi against the stored %+.6f %+.6fi, largest miss %.1e (bar %.0e), converged %d" % (
+        "ok  " if ok else "FAIL", KW["l"], r["re"], r["folded"], want.real, want.imag, miss, bar, r["ok"]))
+    return 0 if ok else 1
+
+
 def cmd_state():
     path = ARGS[1]
     nt = int(KW.get("nt", 160))
@@ -249,4 +293,4 @@ def check_eqs(npz):
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"state": cmd_state}[ARGS[0]]())
+    sys.exit({"state": cmd_state, "road": cmd_road}[ARGS[0]]())
