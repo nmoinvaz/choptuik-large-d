@@ -153,6 +153,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
     cf = dict(CFG, **(cfg or {}))
     INDIR[0] = cf.get("in", INDIR[0])
     J, c, d, floor, end = cf["J"], cf["c"], cf["d"], cf["floor"], cf["end"]
+    ff = cf.get("floorf", 1.0)
     G = grid(J)
     B, R1 = base(name)
     m = 1 + d if cone is not None else 1.0
@@ -184,7 +185,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
         Fx, w, g, ph = G.eval(F, cf.get("drop", 0))
         b = m * (row @ w) + (np.log(s / m) - target(u) if cone is not None else 0.0)
         if floor:
-            b = max(b, w[-1])
+            b = max(b, w[-1] * ff)
         return ph + (w - b * G.x) * Fx, -b * s, w, g, b, Fx[0]
 
     with np.errstate(all="ignore"):
@@ -367,6 +368,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
     cf = dict(CFG, **(cfg or {}))
     INDIR[0] = cf.get("in", INDIR[0])
     J, c, d, floor, end = cf["J"], cf["c"], cf["d"], cf["floor"], cf["end"]
+    ff = cf.get("floorf", 1.0)
     g = ddgrid(J, cf.get("cache"))
     G = grid(J)
     B, R1 = base(name)
@@ -441,8 +443,8 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
             b = mm * (mpfr(dh) + mpfr(dl)) + gmpy2.log(s / mm) - target(u)
         else:
             b = mpfr(0)
-        if floor and b < w1:
-            b = w1
+        if floor and b < w1 * ff:
+            b = w1 * ff
         bh = float(b)
         bl = float(b - mpfr(bh))
         th, tl_ = md.mul(g["xh"], g["xl"], np.full(J + 1, bh), np.full(J + 1, bl))
@@ -651,7 +653,7 @@ def configure(kw):
     for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim", "aimfrom", "probe", "final", "trace"):
         if k in kw:
             cfg[k] = int(kw[k])
-    for k in ("c", "d", "low", "high", "q", "ocol", "per", "ushift", "ref", "band"):
+    for k in ("c", "d", "low", "high", "q", "ocol", "per", "ushift", "ref", "band", "floorf"):
         if k in kw and not (k == "q" and kw[k] == "auto"):
             cfg[k] = float(kw[k])
     if kw.get("q") == "auto":

@@ -3,9 +3,9 @@
 (#1331; notes/WHICH_SOLUTION.md).  Per decade of s: the center's drift dF0/dln s, the edge speed b, the peak of 1 - g, and for a
 pair the growth of the difference of the two runs at equal s (not at equal step: a shift of the end time u* moves a run along
 the solution at rate 1 and would hide the mode).
-one_strength_plateau.py profile A.npz [--n=10] [--rc=VALUE]: on the stored fields of the stay, 1 - g against the flat
-homogeneous collapse (phi = r ln(-T), a = (-T)^(1/(n+1))): 1 - g = (x/n)^2 exp(2 (F(1) - F(x))/rc), whose drift is rc = 1/sqrt(2(n+1)) in the
-code's normalization of F (sqrt(2n) rc = sqrt(n/(n+1)), the solution of notes/NEW_MATH.md with f = 0).  Prints the largest difference.
+one_strength_plateau.py profile A.npz [--n=10] [--lo=1e-9 --hi=1e-6] [--nu=VALUE] [--bar=2e-3]: on the stored fields of the stay, F(x) - F(0)
+and g(x) against the uniform collapse (a = |T|^(1/(n + 1)), phi = rc ln|T|, rc = sqrt(n/(n + 1))/nu) in the code's gauge, in closed form; exit 1
+when a difference passes the bar.  --nu=VALUE replaces nu = sqrt(2 n), the factor between the files' phi (Ric = d phi d phi) and the code's.
 one_strength_plateau.py selftest [--mutate=step]: a planted pair with drift rc and difference growing as s^-lam read at equal s
 returns rc and lam; the pair is shifted in step, so reading it at equal step (--mutate=step) must fail (exit 1)."""
 import sys
@@ -13,9 +13,6 @@ import sys
 import numpy as np
 
 import one_strength as OS
-
-NO_ECHO = {0: 0.953462589245592, 1: 1.44458016380746, 2: 1.75412081704782, 3: 1.96829398773975}
-
 
 def cols(t):
     return np.log(t[:, 3]), t[:, 9] + t[:, 10], t[:, 5] + t[:, 6], t[:, 11]
@@ -40,7 +37,6 @@ def table(kw, A):
     n = int(kw.get("n", 10))
     ta = np.load(A[1])["tr"]
     la, fa, ba, oa = cols(ta)
-    rc0 = 1 / np.sqrt(2 * (n + 1))
     pair = len(A) > 2
     if pair:
         tb = np.load(A[2])["tr"]
@@ -65,28 +61,49 @@ def table(kw, A):
     return out
 
 
+def uniform(n, x, nu=None):
+    """the uniform collapse in the code's gauge on the outgoing cone of center time T_c = -1: ds^2 = -dT^2 + a^2 dX^2 with
+    a = |T|^p, p = 1/(n+1), conformal time eta = -|T|^(1-p)/(1-p); the cone is eta = eta_c + X and the edge is the ingoing ray
+    through the center's singular point, X_a = -eta_c/2.  Returns F(x) - F(0) with phi = rc ln|T|, g = (grad r)^2 = 1 - p^2 r^2/T^2,
+    and the edge speed b = -ds/dT_c.  rc = 1/sqrt(2 (n + 1)) is the files' sqrt(n/(n + 1)) in the code's phi (phi_files = nu phi_code,
+    nu = sqrt(2 n))."""
+    p = 1 / (n + 1)
+    nu = np.sqrt(2 * n) if nu is None else nu
+    rc = np.sqrt(n / (n + 1)) / nu
+    eta_c = -1 / (1 - p)
+    X = np.linspace(0, -eta_c / 2, 200001)
+    T = ((1 - p) * (-eta_c - X)) ** (1 / (1 - p))
+    r = T ** p * X
+    xx = r / r[-1]
+    F = rc * np.log(T)
+    g = 1 - p * p * r * r / (T * T)
+    return np.interp(x, xx, F) - F[0], np.interp(x, xx, g), r[-1]
+
+
 def profile(kw, A):
     n = int(kw.get("n", 10))
+    nu = float(kw["nu"]) if "nu" in kw else None
     X = np.load(A[1])
-    G = OS.grid(80)
-    rc = float(kw.get("rc", 1 / np.sqrt(2 * (n + 1))))
     tr = X["tr"]
-    worst, rel = 0.0, 0.0
-    print(f"{'step':>7} {'s':>9} {'max|g - g_pred|':>16} {'max |.|/(1-g)':>14}")
+    G = OS.grid(int(kw.get("J", 80)))
+    lo, hi = float(kw.get("lo", 1e-9)), float(kw.get("hi", 1e-6))
+    print(f"{'step':>7} {'s':>9} {'max|dF|':>10} {'at x':>6} {'max|dg|':>10} {'at x':>6} {'1-g edge':>9} {'1-g peak':>9} {'b - b_unif':>11}")
+    worst = [0.0, 0.0]
     for i, k in enumerate(X["dn"]):
-        s = tr[k, 3]
-        if not (1e-10 < s < 1e-5):
+        j = int(np.searchsorted(tr[:, 0], k))
+        s = tr[j, 3]
+        if not lo < s < hi:
             continue
         F = X["dFh"][i] + X["dFl"][i]
         g = G.eval(F)[2]
-        pred = (G.x / n) ** 2 * np.exp(2 * (F[-1] - F) / rc)
-        d = np.abs((1 - g) - pred)
-        m = (G.x > .2)
-        worst = max(worst, d.max())
-        rel = max(rel, (d[m] / (1 - g)[m]).max())
-        print(f"{int(k):7d} {s:9.2e} {d.max():16.3e} {(d[m] / (1 - g)[m]).max():14.3e}")
-    print(f"largest |g - g_pred| {worst:.3e}; largest relative to 1 - g for x > .2: {rel:.3e}; rc {rc:.6f}")
-    return 0
+        Fp, gp, bu = uniform(n, G.x, nu)
+        dF, dg = np.abs((F - F[0]) - Fp), np.abs(g - gp)
+        worst = [max(worst[0], dF.max()), max(worst[1], dg.max())]
+        o = (1 - g)[G.x <= 1 / 1.05 + 1e-9]
+        print(f"{int(k):7d} {s:9.2e} {dF.max():10.2e} {G.x[dF.argmax()]:6.3f} {dg.max():10.2e} {G.x[dg.argmax()]:6.3f} "
+              f"{1 - g[-1]:9.5f} {o.max():9.5f} {tr[j, 5] + tr[j, 6] - bu:11.2e}")
+    print(f"largest over the window: |F - F(0) - F_unif| {worst[0]:.2e}, |g - g_unif| {worst[1]:.2e}; b_unif {uniform(n, G.x)[2]:.8f}")
+    return 0 if worst[0] < float(kw.get("bar", 2e-3)) and worst[1] < float(kw.get("bar", 2e-3)) else 1
 
 
 def selftest(kw):
