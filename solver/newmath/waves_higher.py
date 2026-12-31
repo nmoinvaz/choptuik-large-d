@@ -755,16 +755,24 @@ FITS = (("power, p = 1", (16, 32, 64), dict(p=1.0)), ("power, p = 0.5", (16, 32,
 RATE_COLS = ["re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "N", "dxi", "xmin", "steps_half_echo", "cfl"]
 
 
+X_CONE = 0.5      # a mode whose |W| is largest beyond this x sits at the light cone, where a grid also holds states that are not smooth (RING_WAVES.md section 4)
+
+
 def cmd_collect():
     """ranks 1 and 2 of ring_waves.py's runs, one row per (solution, D, l, rank); a later file replaces an earlier one.  D and the solution are read from the file's
-    name, sK_D<D>..._lL.csv, since ring_waves.py writes D to four digits"""
+    name, sK_D<D>..._lL.csv, since ring_waves.py writes D to four digits.  --ranks=N keeps N ranks and adds where each mode sits.  --off-cone leaves out the modes
+    whose |W| peaks at x > 0.5 and numbers the rest again from 1 (rank_all keeps ring_waves.py's number)"""
     got = {}
-    cols = RATE_COLS + (["diss"] if "bygrid" in KW else [])
+    off, ranks = "off-cone" in KW, int(KW.get("ranks", 2))
+    cols = RATE_COLS + (["diss"] if "bygrid" in KW else []) + (["x_peak_absW"] if off or "ranks" in KW else []) + (["rank_all"] if off else [])
     for path in ARGS[1:]:
         name = os.path.basename(path)
         sol, D = int(name[1]), round(float(name.split("_D")[1].split("_")[0].removesuffix(".csv")), 8)
-        for r in csv.DictReader(open(path)):
-            if r["mutate"] or r["rank"] not in ("1", "2"):
+        rows = [r for r in csv.DictReader(open(path)) if not r["mutate"]]
+        if off:
+            rows = [dict(r, rank=str(i + 1), rank_all=r["rank"]) for i, r in enumerate(r for r in rows if float(r["x_peak_absW"]) <= X_CONE)]
+        for r in rows:
+            if int(r["rank"]) > ranks:
                 continue
             grid = (float(r["dxi"]), float(r["diss"]), float(r["xmin"]), float(r["cfl"])) if "bygrid" in KW else ()
             got[(sol, int(r["l"]), D, int(r["rank"])) + grid] = [r[k] for k in cols]
@@ -1188,7 +1196,7 @@ def cmd_agree():
     assert len({(r["sample"], r["l"]) for rows in got.values() for r in rows}) == 1, "the spectra are of more than one sample or l"
     value = lambda r: complex(float(r["re"]), float(r["im_folded"]))
     dist = lambda a, b: abs(a.real - b.real) + abs(a.imag - b.imag)
-    lead = base[0]                                                  # rank 1, rough or not
+    lead = next(r for r in base if r["smooth"] == "yes") if "smooth" in KW else base[0]      # rank 1, rough or not; --smooth: the first smooth one
     z = value(lead)
     finer = min((value(r) for r in got[N2, nt]), key=lambda u: dist(u, z))
     half = min((value(r) for r in got[N1, nt2]), key=lambda u: dist(u, z))
