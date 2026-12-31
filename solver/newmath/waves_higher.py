@@ -32,7 +32,8 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
         end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
 
     waves_higher.py collect RUN.csv ... --out=CSV [--bygrid]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid, damping, inner edge and time step
-    waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
+    waves_higher.py ends RATES.csv --out=CSV [--limit=CSV] [--swap=RATES.csv]    the D where the leading rate of each l changes sign, and the limit of those D in l;
+        --swap takes solution 2's rates from a second table where it has them
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
 
     waves_higher.py part SAMPLE.npz L --part=main|grid|dt|xmin --dir=DIR [--ntop=3]    one of the four runs of `ring_waves.py rates` at these settings, saved with its modes
@@ -65,6 +66,8 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
     waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
+    waves_higher.py ends waves_higher_rates.csv --swap=waves_higher_rates_grids.csv --out=waves_higher_ends_diss100.csv --limit=waves_higher_limit_diss100.csv
+        (solution 2 with its damping 100 runs in place of the damping 5 ones)
     waves_higher.py echo R/s2/*.rts R3/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
     waves_higher.py echo R/s3/*.rts R3/s3/*.rts --solution=3 --out=waves_higher_echo_s3.csv
     waves_higher.py own R/SAMPLE.npz ... --diss=0 --out=waves_higher_own.csv     (again with --diss=5, and one line each with --mutate=a1)
@@ -674,6 +677,13 @@ def limit_fit(L, end, p=None, log=False):
 def cmd_ends():
     """where the leading wave of each (solution, l) stops growing, and the limit of those D in l"""
     rows = [r for r in csv.DictReader(open(ARGS[1])) if r["rank"] == "1"]
+    if "swap" in KW:                                    # solution 2's rates of another table in place of this one's at the same l and D
+        other = {(int(r["l"]), float(r["D"])): r["re"] for r in csv.DictReader(open(KW["swap"])) if r["solution"] == "2" and r["rank"] == "1"}
+        hits = [r for r in rows if r["solution"] == "2" and (int(r["l"]), float(r["D"])) in other]
+        assert hits, "no row of the second table is at an l and D of the first"
+        for r in hits:
+            say("solution 2 l %s D %s: %s in place of %s" % (r["l"], r["D"], other[int(r["l"]), float(r["D"])], r["re"]))
+            r["re"] = other[int(r["l"]), float(r["D"])]
     out, ends = [], {}
     for sol, l in sorted({(int(r["solution"]), int(r["l"])) for r in rows}):
         g = sorted((float(r["D"]), float(r["re"]), r["converged"]) for r in rows if int(r["solution"]) == sol and int(r["l"]) == l)
