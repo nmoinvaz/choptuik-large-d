@@ -8,7 +8,8 @@
 DIR is a walk folder that rt_low.py wrote (several with commas); its records and OUT/walk.jsonl say which states are solved.  A start is predicted by
 `rtshoot predict` through the --order nearest D solved on 128 harmonics or more, each taken on its most harmonics and regridded to M and M's nodes, in 1/D from D 3.5 up
 and in sqrt(D - 3) below.  --above=D leaves out the states below D, for the control that solves a known point again.  Each solve is rt_low.newton:
-the noise stages 1e-12, 1e-16, 1e-19, the last with exact factors.  One line of OUT/walk.jsonl a solve, in rt_low.py's form, so that
+the noise stages 1e-12, 1e-16, 1e-19, the last with exact factors, in up to --iter
+Jacobians (16; a predicted start on D 3.6 and down takes more, and 24 is used).  One line of OUT/walk.jsonl a solve, in rt_low.py's form, so that
 `rt_low.py table OLD... OUT` judges the points; a solve is taken when it ends SOLVED and Delta is within 1e-3 of the prediction, of itself.
 Exit 1 if a solve is not taken.
 """
