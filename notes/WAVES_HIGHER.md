@@ -7,7 +7,8 @@ does not pin the limit. A formula that uses the rings alone, written down first,
 0.007.
 
 Solution 3 has only two l with a crossing: l = 16 at 4.156 and l = 32 between 4.0 and 4.1, falling toward its ring end
-3.870. That is too few for a limit.
+3.870. That is too few for a limit. Solution 3's rates also lack a second program: the one tried does not find the wave
+(section 7).
 
 Nothing here puts growth far above a ring end. The reading "light that stays feeds the wave" passes on solution 2 and is
 not contradicted on solution 3.
@@ -76,6 +77,9 @@ Controls, each of which fails the check (exit 1):
 - the angular term dropped (+0.001006 at l = 4);
 - the rays' frame, without the radius factor (+0.994 and +0.863).
 
+On solution 2 itself, dropping the angular term (`--mutate=noang`) gives +0.233 at D 3.53 and l = 4, where the run gives
++0.682.
+
 **The solution's own field** must come back as its own l = 0 wave: it changes sign in half an echo, and a constant stays.
 `waves_higher.py own` builds the half-echo map of `ring_waves.py` as a full matrix and reads all its eigenvalues
 ([`waves_higher_own.csv`](../solver/newmath/waves_higher_own.csv); bars 3×10⁻³ for the field, 10⁻⁴ for the constant).
@@ -90,8 +94,14 @@ Bold entries miss their bar. With a² set to 1 in the equation (`--mutate=a1`) t
 
 So the samples of solution 3 carry their field, but `ring_waves.py`'s damping term (a fourth difference squared, added to
 keep grid noise down) moves this one wave by 0.076 there. Halving the grid step only brings it to 0.059. `ring_waves.py
-own` also fails on solution 3 at D 4 (0.10), for this reason. What the damping does to the rates of section 5 is
-measured there.
+own` also fails on solution 3 at D 4 (0.10), for this reason.
+
+**The damping hardly moves the rates.** Runs again without it, on the main grid only
+([`waves_higher_rates_diss0.csv`](../solver/newmath/waves_higher_rates_diss0.csv)):
+
+| solution | l | D | damping 5 | damping 0 |
+|---:|---:|---:|---:|---:|
+DISS_ROWS
 
 ## 3. What solutions 2 and 3 need that solution 1 did not
 
@@ -195,6 +205,8 @@ Written and pushed before any wave was run on solutions 2 or 3
   not scored, are off by +0.034 and −0.016.
 - **B's largest rates missed** (bar 0.02). At D 3.53 the waves of l = 2, 4 and 8 grow at 0.65 to 0.68, against 0.57 for
   the ring. At D 3.43 the forecast read the rings of the false state (section 8), and missed by 0.17 to 0.18.
+- **Solution 3.** A said l = 16 ends at 3.912 and missed (4.156). B read 4.235 beyond its table's last D, not scored. B's
+  value at l = 32, 4.078, is near the crossing found between 4.0 and 4.1.
 
 ## 7. A second program
 
@@ -208,6 +220,11 @@ on a grid. They share the sample and the wave equation, not the discretization
 | 2 | 3.53 | 2 | +0.648945 + 0.693647i | +0.648928 + 0.693611i | 4×10⁻⁵ |
 | 2 | 3.73 | 4 | +0.599640 + 0.199675i | +0.599639 + 0.199674i | 1×10⁻⁶ |
 | 2 | 3.93 | 8 | +0.174643 + 0.007133i | +0.174769 + 0.007394i | 3×10⁻⁴ |
+
+**On solution 3 it does not confirm the rates.** At D 4.1 and l = 16 its leading smooth wave has the rate
+−1.993 + 0.572i, the same at degrees 96 and 128, where `ring_waves.py` grows at +0.179 + 0.047i. It does not see the
+growing wave. `ring_waves.py`'s rate there holds under a finer grid, half the step, half the edge and no damping. Which
+program is short of resolution is not settled.
 
 With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 gives +0.713532 and fails (difference
 0.16).
@@ -226,8 +243,9 @@ With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 give
 - **Solution 3 has no limit in l.** Only l = 16 and 32 cross zero where the runs converge. The end of l = 8 lies beyond
   D 4.34, and those of l = 2 and 4 are not determined.
 - **Solution 2 stops at l = 32.** A larger l would tell the fit choices apart. The ring formula puts l = 64 at 3.795.
-- **The damping term's effect on the rates** is measured at a few points only (section 5), not on every run.
+- **The damping term's effect on the rates** is measured at a few points only (section 2), not on every run.
 - **The constant on solution 3 at D 4.34** misses its bar (3.4×10⁻⁴ against 10⁻⁴).
+- **No second program confirms solution 3** (section 7).
 - **No background between the states** was interpolated: each D used here is a stored or a newly solved state.
 
 ## Files

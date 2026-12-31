@@ -42,6 +42,7 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
     waves_higher.py forecast --out=waves_higher_forecast.csv
     waves_higher.py collect R/s*/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones)
+    waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
     waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
     waves_higher.py echo R/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
