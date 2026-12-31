@@ -50,7 +50,8 @@ At D = ∞ the second rate is −1 with first slope 0:
 | second rate | −1 | 0 | +368.6 |
 
 The first slope is −a1 of [FIRST_ORDER.md](FIRST_ORDER.md) section 6, as [L2_MODE.md](L2_MODE.md) section 9 found. The
-table's two largest D give −3.03250 against −3.03240. With solution 2's a1 = −0.47 in its place the check fails.
+table's two largest D give −3.03250 against −3.03240. With solution 2's a1 = −0.47 ([FRONT_SLOPE.md](FRONT_SLOPE.md)) in
+its place the check fails.
 
 **Programs.** The series gives D 10,000 to 40. Shooting gives D 34 to 3.45. It is `cone_match.py`'s program with a
 stiffer centre leg and a series-only cone leg, and it finds a zero of det M. Above D 35 float64 leaves it no signal.
