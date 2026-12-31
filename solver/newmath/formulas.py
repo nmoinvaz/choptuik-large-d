@@ -833,15 +833,18 @@ def g7(m):
 @check("K1")
 def k1(m):
     P = branch_mod("HEAD", "solver/newmath/locked_pairs.py")
+    keep = P.square
     if m:
-        keep = P.square
         P.square = lambda t, d, T, eps: keep(t, d, T, eps) * 1.01
-    text = said(P.check)
+    try:
+        text, data = said(P.check), said(P.data)
+    finally:
+        P.square = keep
     worst = re.search(r"largest difference from the eigenvalues (\S+)", text).group(1)
     out = [row("random real blocks, lambda against m +- sqrt(Q)", worst, 0, 5.5e-14, "stated 5e-14")]
     planted = re.search(r"largest error ([\d.]+) % of the peak", text).group(1)
     out.append(row("planted lock at q 0.25, inside from outside, %", planted, 2.0, 0.05, "stated"))
-    miss = re.findall(r"largest miss ([\d.]+) %", said(P.data))
+    miss = re.findall(r"largest miss ([\d.]+) %", data)
     for i, (got, stated) in enumerate(zip(miss, (2.2, 4.3, 2.5)), 1):
         out.append(row(f"lock {i} of solution 1, l = 2: split from outside, % miss", got, stated, 0.05, "stated"))
     return out
