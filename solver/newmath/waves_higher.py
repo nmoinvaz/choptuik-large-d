@@ -31,7 +31,7 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
         end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
 
-    waves_higher.py collect RUN.csv ... --out=CSV [--bygrid]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid and damping
+    waves_higher.py collect RUN.csv ... --out=CSV [--bygrid]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid, damping, inner edge and time step
     waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
 
@@ -606,7 +606,7 @@ def cmd_collect():
         for r in csv.DictReader(open(path)):
             if r["mutate"] or r["rank"] not in ("1", "2"):
                 continue
-            grid = (float(r["dxi"]), float(r["diss"])) if "bygrid" in KW else ()
+            grid = (float(r["dxi"]), float(r["diss"]), float(r["xmin"]), float(r["cfl"])) if "bygrid" in KW else ()
             got[(sol, int(r["l"]), D, int(r["rank"])) + grid] = [r[k] for k in cols]
     write_table(KW["out"], ["solution", "l", "D", "rank"] + cols, [[k[0], k[1], "%.8g" % k[2], k[3]] + got[k] for k in sorted(got)])
     say("wrote %s: %d rows" % (KW["out"], len(got)))
@@ -1041,7 +1041,7 @@ def cmd_onsets():
     values = {}                                                             # (solution, l, program, grid) -> {D: re}
     for path in ARGS[2:]:
         for r in csv.DictReader(open(path)):
-            if r["rank"] != "1" or r.get("mutate"):
+            if r["rank"] != "1" or r.get("mutate") or float(r.get("cfl") or 0.2) != 0.2 or float(r.get("xmin") or 0.001) != 0.001:    # half step or half edge: a check, not a grid
                 continue
             sol = int(r.get("solution") or os.path.basename(path)[1])
             D, l = round(float(r["D"]), 8), int(r["l"])
