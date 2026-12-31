@@ -82,10 +82,11 @@ def selftest(zero_is_other):
 
 
 def qrange(text):
-    """smallest and largest q measured from the last three crossings at each crossing from the third on (None if fewer than three)"""
+    """smallest and largest q measured from the last three crossings at each crossing from the third on (None if fewer than
+    three; the crossings are printed to 9 digits, so gaps of 1e-6 and less are left out)"""
     m = re.search(r"^  crossings (.*)$", text, re.M)
     z = [float(x) for x in m.group(1).split()] if m else []
-    q = [(z[i] - z[i - 1]) / (z[i - 1] - z[i - 2]) for i in range(2, len(z))]
+    q = [(z[i] - z[i - 1]) / (z[i - 1] - z[i - 2]) for i in range(2, len(z)) if z[i - 1] - z[i - 2] > 1e-6]
     return (min(q), max(q)) if q else None
 
 
