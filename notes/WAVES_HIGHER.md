@@ -390,7 +390,7 @@ solutions that are not smooth at the light cone; this is not tested.
 | [`waves_higher.py`](../solver/newmath/waves_higher.py) | samples from .rts states, the checks, the tables; commands in its docstring |
 | [`plot_waves_higher.py`](../solver/newmath/plot_waves_higher.py) | the picture; `--check` compares its dots with the tables |
 | [`waves_higher_rates.csv`](../solver/newmath/waves_higher_rates.csv) | every main-grid `ring_waves.py` run, ranks 1 and 2, with its checks |
-| [`waves_higher_rates_grids.csv`](../solver/newmath/waves_higher_rates_grids.csv) | solution 3 on other grids and with damping 100 |
+| [`waves_higher_rates_grids.csv`](../solver/newmath/waves_higher_rates_grids.csv) | runs on other grids and with damping 100 |
 | [`waves_higher_ends.csv`](../solver/newmath/waves_higher_ends.csv), [`waves_higher_limit.csv`](../solver/newmath/waves_higher_limit.csv) | where growth ends, and the fits in l |
 | [`waves_higher_onsets.csv`](../solver/newmath/waves_higher_onsets.csv) | the ends of each program on each grid |
 | [`waves_higher_ends_diss100.csv`](../solver/newmath/waves_higher_ends_diss100.csv), [`waves_higher_limit_diss100.csv`](../solver/newmath/waves_higher_limit_diss100.csv) | solution 2 with its damping 100 rates in place |
