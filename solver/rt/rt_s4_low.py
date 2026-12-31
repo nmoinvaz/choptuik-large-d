@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """rt_s4_low.py: solution 4 below D 3.9 with rtshoot, on 128 to 224 harmonics, over states that rt_low.py and itself have solved (#1326).
 
-    rt_s4_low.py predict OUT D... --M=128 --old=DIR --exe=PATH [--threads=6] [--above=D] [--order=6]   solve D from a start predicted through solved states
+    rt_s4_low.py predict OUT D... --M=128 --old=DIR --exe=PATH [--threads=6] [--above=D] [--order=6] [--by=1/D|eps]   solve D from a start predicted through solved states
     rt_s4_low.py raise   OUT D... --M=160 --old=DIR --exe=PATH [--threads=6] [--from=STATE]            solve D again on M, from its solved state on most harmonics
     rt_s4_low.py nodes   OUT D... --M=160 --old=DIR --exe=PATH [--threads=6]                           the second setting: other nodes, orders and weight
 
 DIR is a walk folder that rt_low.py wrote (several with commas); its records and OUT/walk.jsonl say which states are solved.  A start is predicted by
 `rtshoot predict` through the --order nearest D solved on 128 harmonics or more, each taken on its most harmonics and regridded to M and M's nodes, in 1/D from D 3.5 up
-and in sqrt(D - 3) below.  --above=D leaves out the states below D, for the control that solves a known point again.  Each solve is rt_low.newton:
+and in sqrt(D - 3) below, or in --by.  --above=D leaves out the states below D, for the control that solves a known point again.  Each solve is rt_low.newton:
 the noise stages 1e-12, 1e-16, 1e-19, the last with exact factors, in up to --iter
 Jacobians (16; a predicted start on D 3.6 and down takes more, and 24 is used).  One line of OUT/walk.jsonl a solve, in rt_low.py's form, so that
 `rt_low.py table OLD... OUT` judges the points; a solve is taken when it ends SOLVED and Delta is within 1e-3 of the prediction, of itself.
@@ -42,7 +42,7 @@ def solved(dirs, least=128):
 
 
 def predicted(kw, out, D, M, known):
-    by = "eps" if float(D) < 3.5 else "1/D"
+    by = kw.get("by") or ("eps" if float(D) < 3.5 else "1/D")
     var = rt_low.VAR[by]
     near = sorted((d for d in known if float(d) != float(D) and float(d) >= float(kw.get("above", 3))), key=lambda d: abs(var(float(d)) - var(float(D))))[:int(kw.get("order", 6))]
     if len(near) < 3: raise SystemExit(f"{len(near)} solved states: too few to start from")
