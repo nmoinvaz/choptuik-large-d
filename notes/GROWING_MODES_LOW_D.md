@@ -1,8 +1,7 @@
 # GROWING_MODES_LOW_D: the growing modes of solutions 1, 2 and 3 between D 4 and D 3
 
-**Verdict.** Not settled over the whole range. Solution 1 has one growing mode at D 4, 3.5 and 3.003, counted by winding
-number of det M. At D 3.8 one was found, but an ellipse about the real axis and a box at Im 0.3 to 0.7 leave a part of
-the strip between them uncovered, so it is not a count there. Below that the stored rows give one growing zero at each
+**Verdict.** Not settled over the whole range. Solution 1 has one growing mode at D 4, 3.8, 3.5 and 3.003, counted by
+winding number of det M. Below that the stored rows give one growing zero at each
 of 29 D from 3.05 down to 3.0000097 (two more D in that range have no physical row). Solution 2 has three growing modes
 at D 3.73125: a Beyn ellipse about 1.1 holds three real growing zeros and the gauge zero, at M 32 only. Solution 3 has
 five at D 4 from stored rows (M 64). Every count below D 4.13125 for solution 2 and below D 4 for solution 3 is a search
@@ -34,7 +33,7 @@ the logs of the raw folder I1274-countlow-dh610.
 | D | Solution | M | Growing | σ of the growing modes | How |
 |---|---|---|---|---|---|
 | 4 | 1 | 16, 24, 48 | 1 | 0.733180 | winding, boxes 0.05..1.1 and 1.1..2.5 at Im −0.05..0.55 (counts 2 with the gauge zero, and 0) |
-| 3.8 | 1 | 24 | 1 found | 0.769363 | not the whole strip: ring about 1.275 (2 with the gauge zero); box 0.05..2.5 at Im 0.3..0.7 counts 0 less 1 pole: one violating zero 0.127023 + 0.489141i |
+| 3.8 | 1 | 24 | 1 | 0.769363 (λ 2.789494) | winding, boxes 0.05..1.1 (3 less 1 pole: gauge, growing, one violating at 0.127023 + 0.489141i; the pole at 0.078212 + 0.5i is computed apart) and 1.1..2.5 (0); a ring about 1.275 and a box at Im 0.3..0.7 agree |
 | 3.5 | 1 | 24 | 1 | 0.844880 (λ 3.101876) | winding, boxes 0.05..1.1 (3: gauge, growing, one violating at 0.250452 + 0.514883i) and 1.1..2.5 (0) |
 | 3.003 | 1 | 32, 48 | 1 | 1.652920 | winding, box 0.05..2.5 (5 zeros: gauge, growing and three violating) |
 | 3.05 .. 3.0000097 | 1 | 64, 96 | 1 at each of 29 D | 1.211217 .. 2.551430 | found |

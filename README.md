@@ -268,8 +268,8 @@ Why 1/2: at D = ∞ a shift of r² is an exact mode with λ = 2
 ([Proposition 5](LARGE_D.md#proposition-5-the-unstable-mode-at-infinite-d-is-exact), proved). No other spherical mode
 grows there, apart from the shift of time (certified). [GAMMA.md](GAMMA.md) has the data, the fits and the argument.
 
-The single mode is certified for D ≥ 772. Below that it was counted at D = 3.003, 3.5 and at six dimensions from 4 to
-61, at D = 61 at one resolution only (numerical evidence, [notes/MODE_COUNT.md](notes/MODE_COUNT.md),
+The single mode is certified for D ≥ 772. Below that it was counted at D = 3.003, 3.5, 3.8 and at six dimensions from 4
+to 61, at D = 61 at one resolution only (numerical evidence, [notes/MODE_COUNT.md](notes/MODE_COUNT.md),
 [notes/GROWING_MODES_LOW_D.md](notes/GROWING_MODES_LOW_D.md)). At other D it is assumed.
 
 ### Below D = 4 and the limit D → 3
