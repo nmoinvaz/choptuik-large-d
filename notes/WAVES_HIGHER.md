@@ -342,6 +342,7 @@ fails (1.6 and 1.1, exit 1). On solution 3 at l = 16 it fails at degree 96 (3.7�
 | | 0.006 | 5 | −0.0643 + 0.1058i |
 | | 0.0089 | 100 | −0.0270 + 0.1342i |
 | | 0.0089, half the time step | 100 | −0.0269 + 0.1338i |
+| | 0.0089, half the inner edge | 100 | −0.0270 + 0.1342i |
 | | 0.006 | 100 | −0.0254 + 0.1363i |
 | | second program | | −0.0259 + 0.1351i |
 | 32, 4.10 | 0.0119 | 5 | −0.2902 + 0.1943i |
@@ -378,7 +379,7 @@ solutions that are not smooth at the light cone; this is not tested.
   puts it at 3.776.
 - **Solution 2 has no second program above l = 8.** Its ends at l = 16 to 64 rest on `ring_waves.py`.
 - **The damping term's effect on the rates** is measured at a few points only (sections 2, 4 and 7), not on every run.
-- **On solution 3 at l = 32 the inner edge was not halved**, and the time step was halved at one point only.
+- **On solution 3 at l = 32 the time step and the inner edge were halved at one point only**, D 4.05 with damping 100.
 - **The constant on solution 3 at D 4.34** misses its bar (3.4×10⁻⁴ against 10⁻⁴).
 - **The extra eigenvalues of the second program** at high degree are not explained.
 - **No background between the states** was interpolated: each D used here is a stored or a newly solved state.
