@@ -6,9 +6,12 @@ Status words as in [AGENTS.md](../AGENTS.md). Code `solver/newmath/size_match.py
 `I1335-sizeterm2-dh170/` of choptuik-large-d-raw2. Not reviewed. Context:
 [OUT_OF_ROUND_PUZZLE.md](OUT_OF_ROUND_PUZZLE.md).
 
-**The sign of c is NOT settled.** The value at D = 4 changes sign with the number of harmonics J (J = 18 gives +1.46,
-J = 20 and 22 give −8.3 and −7.7, J = 24 fails the second-order check), and no second way to a value (collocation) has
-been run. Read the verdict below as a result of one method at J = 20 and 22, not as a measurement.
+**The sign of c is NOT settled.** The value at D = 4 changes sign with the number of harmonics J: Re c is −16.6, +1.46,
+−8.26, −7.69 at J = 16, 18, 20, 22 (section 3), and J = 24 fails the second-order check. The sign rests on J = 20 and 22.
+The l = 0 pieces of c carry the whole swing, and the second-order residual of the l = 0 (1, 1) solution halves with each
+step of 2 in J (0.15, 0.073, 0.033, 0.015 at x = 0.55), which is *numerical evidence* that J = 20 and 22 are the better
+ones, not a proof. The collocation cross-check was attempted and fails the second-order check (section 6), so there is
+still no second way to a value. Read the verdict below as a result of one method at J = 20 and 22, not as a measurement.
 
 **Verdict.** The cubic coefficient of the l = 2 distortion of solution 1 comes out with a negative real part at every D
 where the second-order check passes (*numerical evidence*; not certified, not reviewed). At D = 4 it is
@@ -123,21 +126,40 @@ $`c_A`$ (solver's units), and `--mutate=scale2` exits 1: FAIL threshold size 2.6
 
 ## 3. How much the value moves
 
-| change | Re c_ell at D = 4 |
-|---|---|
-| J = 20, M96 state (`r1`) | −8.26 |
-| J = 20, M128 state | −8.27 |
-| J = 22, M96 state | −7.69 |
-| J = 18, M96 state | **+1.46** |
-| J = 24 | fails the order-2 check |
+D = 4, M96 state, ku 36 (`r3/js/`, `python3 drivers/jtable.py`). Re c and the pieces it is the sum of: the cubic source, and
+the l = 0, 2, 4 solutions of the (1, 1) and (2, 0) second-order systems. The ratio is the l = 0 (1, 1) second-order residual
+over its source at x = 0.55, the check of section 2.
 
-The M96 and M128 states agree to 0.1% at J = 20, so the background resolution is not the limit. The J spread is the
-limit: J = 20 and 22 agree to 7%, J = 18 differs in sign. So the negative sign at D = 4 rests on J = 20 and 22 and on
-the trend with D (−7.7 or −8.3, −9.8, −18.9 at D = 4, 3.99, 3.95), and J = 18 is an outlier I cannot explain. The spread
-is over truncation choices, not an estimate of an error and not an enclosure. J = 24 fails the order-2 check (ratios
-0.04 to 0.09 for l = 2, 4 and 4 to 20 for l = 0) at ku 36 and 44, M96 and M128, ncirc 72 and 144 alike; the linear
-solves are accurate to 8e-10, and the cause is not found (`r2/J24_unresolved/`). Apart from that test, the order of the
-end series (ku = 36) and the matching point were not varied on their own.
+| J | Re λ | l = 0 (1, 1) ratio | Re c | cubic | g11 l=0 | g11 l=2 | g11 l=4 | g20 l=0 | g20 l=2 | g20 l=4 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 16 | −0.017367 | 1.5e-1 | −16.64 | −0.014 | −13.71 | 0.587 | −0.170 | −4.00 | 0.497 | 0.170 |
+| 18 | −0.017382 | 7.3e-2 | **+1.46** | −0.014 | −5.16 | 0.245 | −0.064 | **6.57** | −0.164 | 0.048 |
+| 20 | −0.017386 | 3.3e-2 | −8.26 | −0.014 | −8.30 | 0.172 | −0.064 | −0.03 | −0.023 | −0.002 |
+| 22 | −0.017387 | 1.5e-2 | −7.69 | −0.014 | −8.05 | 0.172 | −0.065 | 0.30 | −0.026 | −0.003 |
+| 24 | | 51 to 658 | void | | | | | | | |
+
+The cubic, l = 2 and l = 4 pieces settle from J = 18 on. **The whole J dependence is in the two l = 0 pieces**, g11 and g20
+at l = 0, and the sign at J = 18 comes from g20 at l = 0 (+6.57, against −0.03 and +0.30). The l = 0 (1, 1) residual ratio
+halves with each step of 2 in J from 16 to 22, so J = 18 is less converged in the l = 0 sector than J = 20 and 22; that is
+*numerical evidence* for trusting 20 and 22, not a bound. The (2, 0) l = 0 ratio is 3.9e-3 at J = 18, 20 and 22 alike, so
+the residual does not see the change of 6.6 in g20 at l = 0: the check cannot tell those solutions apart.
+
+The M96 and M128 states agree to 0.1% at J = 20 (−8.26 and −8.27), so the background resolution is not the limit. The J
+spread is: J = 20 and 22 agree to 7%. The spread is over truncation choices, not an error estimate and not an enclosure.
+
+**Cause of the J = 24 failure (tested, localized).** The l = 0 (1, 1) solve is accurate (linear residual 8e-10), but the
+right side it is given is not the same size. Its end value is the sum of a cone-leg part and a centre-leg part
+(`l0n/l0src_*.log`): the cone-leg part is 0.2391 at both J = 20 and 24, the centre-leg part is 1.013 at J = 20 and **1657
+at J = 24**. At J = 24 all of it is in the z block at the top odd harmonics, |m| = 35 to 49 (`l0n/l0blk_*.log`); at J = 20
+only the lowest harmonics are filled. At J = 20 the centre-leg end value is the same to five digits for source
+interpolation widths 6 to 16 and for cuts of the sources below x = 0.01; at J = 24 it is 1.5e3, 1.7e3, 9.4e2 and 5.9e3 at
+widths 6, 8, 12 and 16, so it depends erratically on how the sources are interpolated (`l0n/l0cut_*.log`). With all
+sources set to 0 it is 0, so it is the sources that excite it. A noise in the right side of relative size 1e-8 changes
+the solution by 1.2e-4 at J = 20 and 1.5e-2 at J = 24 (`l0n/l0noise_*.log`), the smallest singular values of the matching
+matrix over its largest being 3.05e-8, 1.54e-8, 7.85e-9 and 5.3e-9 at J = 18, 20, 22 and 24. *Conjecture*, not tested: the
+particular solution of the centre leg is not renormalised during its integration and grows at the truncation edge, as a
+fast-growing mode of the top harmonics. The order of the end series (ku = 36) and the matching point were varied for J = 24
+only (ku 44), where nothing changed; they were not varied on their own at J = 20 or 22.
 
 ## 4. Where the second-order check fails
 
