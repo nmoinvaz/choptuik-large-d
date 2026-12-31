@@ -105,11 +105,11 @@ $\ell$ & scalar type & vector type & test field \\ \hline
 
 \emph{Four dimensions.} The scalar-type perturbation with $\ell=2$ has $\lambda=\RateFour$. Mart\'in-Garc\'ia and Gundlach give $-0.02$ and $0.55$ for the two parts~\cite{MartinGarciaGundlach1999}. The perturbation oscillates and decays slowly.
 
-\emph{Below four dimensions.} For $\ell=2$ the real part of $\lambda$ rises steadily and passes zero at $D=\RoundTwo$ (Fig.~\ref{fig:rates}). At $D=3.5$ it is $\RateHalf$. The growing spherical mode is faster there, with the rate $3.10$. For larger $\ell$ the growth sets in at lower $D$ (Table~\ref{tab:ends}). These values come from a program that matches regular solutions from the center and from the light cone. A program that evolves the perturbation gives the same three decimals at $\ell=2$, 3, 4, 6 and 8, and up to $D=4$ the rates of the two differ by at most $6.4\times10^{-5}$. The values at $\ell=5$ and 10 were predicted before they were computed, to within $0.0004$.
+\emph{Below four dimensions.} For $\ell=2$ the real part of $\lambda$ rises steadily and passes zero at $D=\RoundTwo$ (Fig.~\ref{fig:rates}). At $D=3.5$ it is $\RateHalf$, still well below the rate of the growing spherical mode, $3.10$. For larger $\ell$ the growth sets in at lower $D$ (Table~\ref{tab:ends}). Two programs with different methods give the same values (Sec.~\ref{sec:checks}).
 
 \emph{Consequence.} Below $D=\RoundTwo$ tuning one parameter of the initial data is not enough to approach Choptuik's solution. The growing modes form a complex pair, so an amplitude and a phase must be tuned as well: at least three parameters, and more without axisymmetry. Close to $D=\RoundTwo$ the growth is very slow. We have not computed the end state of such a collapse.
 
-\emph{Above four dimensions.} No perturbation of any type with $\ell=2$ or 3 grows at $D=5$, 6, 8 and 10 or at the $D$ computed from 70 to 150. From 45 to 70 none of the vector type and none of a test field grows. For the scalar type with $\ell=2$ we have only $D=55$ and $67.7$ there, and it decays. From $D=4$ to 6, in steps of $0.25$, the rates of the scalar type with $\ell=3$ and 4 are negative. For $\ell=2$ nothing is computed between 4 and 5, and for no type between 10 and 45. In four dimensions, for $\ell\ge5$, we rely on Ref.~\cite{MartinGarciaGundlach1999}.
+\emph{Above four dimensions.} No perturbation that we computed above four dimensions grows. For $\ell=2$ and 3 this includes all three types at $D=5$, 6, 8 and 10 and at several $D$ from 70 to 150. Nothing is computed between $D=10$ and 45, nor for $\ell=2$ between 4 and 5. In four dimensions, for $\ell\ge5$, we rely on Ref.~\cite{MartinGarciaGundlach1999}.
 
 \section{Light rings}
 \label{sec:rings}
@@ -134,13 +134,13 @@ solution & pair & ends at $D$ & turns there \\ \hline
 \emph{Pairs of rings.} Below $D=\RingEnd$ Choptuik's solution has two light rings (Fig.~\ref{fig:rings}), at every $D$ examined down to $\RingLow$. One has fewer turns in half a period and is stable. The other is unstable. As $D$ rises they approach each other and merge at $D=\RingEnd$, with $\RingEndTurns$ turns in half a period.
 Both traces go to 2 there, and no ring exists above. This is the generic saddle-center bifurcation of an area-preserving map~\cite{Meyer1970}. In stationary spacetimes light rings are also created and annihilated in pairs~\cite{CunhaBertiHerdeiro2017}. A black hole whose mass changes in proportion to time has a ring that moves with the same scaling~\cite{SolankiPerlick2022}.
 
-\emph{Trapping by the stable ring.} Of 4000 rays started inside the light cone, \CaughtLow{} are still there after 60 half periods at $D=3.4$, \CaughtMid{} at $3.3$ and \CaughtHigh{} at $3.2$. At $D=3.5$ and above none remains.
+\emph{Trapping by the stable ring.} Of 4000 rays started inside the light cone, a few are still there after 60 half periods at each $D$ examined below the end: \CaughtLow{} at $D=3.4$ and \CaughtHigh{} at $3.2$. At $D=3.5$ and above none remains.
 
-\emph{Solutions 2 and 3} also have light rings. At $D=3.05$ and above solution 2 has two pairs and solution 3 has three. All six pairs of Table~\ref{tab:rings} end in the same way. Closer to three dimensions solutions 2 and 3 each have one more. None of these pairs reaches four dimensions. For higher solutions this is open.
+\emph{Solutions 2 and 3} also have light rings, in several pairs that all end in the same way (Table~\ref{tab:rings}). Closer to three dimensions, below $D=3.05$, each of the two has one more pair. None of these pairs reaches four dimensions. For higher solutions this is open.
 
 For the numerical solutions, taken as exact finite sums and interpolated by a cubic in $D$, arithmetic with proved error bounds shows that the two rings merge at $D=3.462656$~\cite{repo}. This does not carry over to the exact solution, because no rigorous bound on the distance between the two is known at these $D$.
 
-\emph{Above the end} a ray that starts at the position of the last ring remains near it for several half periods. This number falls like a power of $D-\RingEnd$, with an exponent between $-0.21$ and $-0.32$, depending on the points used. For a map of this kind the exponent is $-\frac14$ close to the end. At nine values of $D$ from 4 to $67.7$ we followed 20\,000 random rays each. Of the few that stayed four half periods or longer, none circled during half of that time.
+\emph{Above the end} a ray that starts at the position of the last ring remains near it for several half periods. This number falls like a power of $D-\RingEnd$, with an exponent between $-0.21$ and $-0.32$, depending on the points used. For a map of this kind the exponent is $-\frac14$ close to the end. At $D=4$ and above we followed many random rays and found none that circles for long.
 
 \section{Large \texorpdfstring{$\ell$}{l} and the end of the rings}
 \label{sec:waves}
@@ -157,17 +157,16 @@ amplitude, so $A^2r^{D-2}$ is fixed. On a stable ring the width of the wave in u
  \mathrm{Re}\,\lambda\to\frac D2-1 .
 \label{eq:short}
 \end{equation}
-At $D=3.2$, $3.3$ and $3.4$ a test field grows for every $\ell$ computed, from 2 to 64. For $\ell=64$ it is localized on the stable ring, and its rate agrees with Eq.~\eqref{eq:short} within $\ShortMiss$. Vector-type perturbations with $\ell=64$ agree with it within $\RotationShort$ at $D=3.4$. If this holds for the perturbations of the metric at every larger $\ell$ and every $D$ below $\RingEnd$, no finite number of tuned parameters leads to Choptuik's solution there.
+Below the end of the rings a test field grows for every $\ell$ computed. For the largest, $\ell=64$, it is localized on the stable ring, and its rate agrees with Eq.~\eqref{eq:short} within $\ShortMiss$. The vector type agrees equally well at $D=3.4$. If this holds for the perturbations of the metric at every larger $\ell$ and every $D$ below $\RingEnd$, no finite number of tuned parameters leads to Choptuik's solution there.
 
-\emph{Onset of growth.} A test field with $\ell=2$ grows below $D=\TestTwo$, with $\ell=8$ below $3.521$ and with $\ell=128$ below $\TestMost$. Each doubling of $\ell$ brings the onset closer to the end of the rings. For $\ell=128$ it lies $\MostAbove$ above that end. A geometric extrapolation from the last three gives the limit $\LimitThree$, against $\RingEnd$ for the
-end. We conjecture that the two agree. The vector type starts to grow between $\VectorLow$ and $\VectorHigh$, and agrees with the test field from about $\ell=8$ on. The scalar type starts to grow at much higher $D$ for small $\ell$, but at $\ell=8$ it is close to the others (Fig.~\ref{fig:ends}).
+\emph{Onset of growth.} Each doubling of $\ell$ brings the onset of growth of a test field closer to the end of the rings (Fig.~\ref{fig:ends}, Table~\ref{tab:ends}). A geometric extrapolation from the three largest $\ell$ gives the limit $\LimitThree$, against $\RingEnd$ for the end. We conjecture that the two agree. The vector type follows the test field from about $\ell=8$ on. The scalar type starts to grow at much higher $D$ for small $\ell$, but at $\ell=8$ it is close to the others.
 
 \emph{Small $\ell$.} Perturbations with small $\ell$ grow above $D=\RingEnd$, where no light ring exists. The fixed points of the return map continue there to complex $x$. Let $\chi$ be the angle that the complex ray turns in half a period and $2\cos\beta$ the trace of the map's derivative. A formal expansion for large $\ell$~\cite{repo} gives
 \begin{equation}
  \mathrm{Re}\,\lambda=\frac{D-2}2-\frac2\Delta\Bigl[\Bigl(\ell+\frac{D-3}2\Bigr)|\mathrm{Im}\,\chi|+\tfrac12|\mathrm{Im}\,\beta|\Bigr] .
 \label{eq:complex}
 \end{equation}
-On a stable ring $\chi$ and $\beta$ are real, and this becomes Eq.~\eqref{eq:short}. With the complex fixed point it reproduces the $D$ at which growth sets in with an error of $\ComplexTwo$ for $\ell=2$, $\ComplexEight$ for $\ell=8$ and $\ComplexMost$ for $\ell=128$. This error falls by a factor of $\DropLow$ to $\DropHigh$ each time $\ell$ doubles.
+On a stable ring $\chi$ and $\beta$ are real, and this becomes Eq.~\eqref{eq:short}. With the complex fixed point it reproduces the $D$ at which growth sets in with an error of $\ComplexTwo$ for $\ell=2$, which falls by a factor of $\DropLow$ to $\DropHigh$ each time $\ell$ doubles.
 
 \section{Light rays in near-critical collapse}
 \label{sec:threshold}
@@ -180,14 +179,11 @@ On a stable ring $\chi$ and $\beta$ are real, and this becomes Eq.~\eqref{eq:sho
 
 For a radiation fluid it has been proposed that the threshold of black-hole formation corresponds to the first appearance of a light ring~\cite{IanniccariEtAl2024}. For a scalar field in four dimensions Hod compared the two, with the metric taken as static at one moment~\cite{Hod2024}. We follow light rays through numerical evolutions.
 
-\emph{Instantaneous light rings.} The light rings of the metric frozen at one moment differ from those above. In Choptuik's solution at $D=4$ such a ring exists during $\HeldFour\%$ of each half period, and it is found up to $D$ about $4.6$, where no null geodesic of the dynamical spacetime circles. In a collapse its first appearance is close to the threshold but does not coincide with it. In four
-dimensions it first appears when the amplitude $p$ of the initial field is $7.3\%$ below the threshold for a Gaussian and $0.5\%$ for a shell. At $D=5$ it appears only in collapses that form a black hole. At $D=3.4$ it appears $20\%$ below the threshold. These numbers refer to outgoing null slices and depend on the slicing.
+\emph{Instantaneous light rings.} The light rings of the metric frozen at one moment differ from those above. In Choptuik's solution at $D=4$ such a ring exists during about half of the time, although no null geodesic of the dynamical spacetime circles there. In a collapse its first appearance does not mark the threshold. In four dimensions it first appears when the amplitude $p$ of the initial field is $7.3\%$ below the threshold for a Gaussian and $0.5\%$ for a shell. At $D=5$ it appears only in collapses that form a black hole. These numbers refer to outgoing null slices and depend on the slicing.
 
-\emph{Turns of a null geodesic.} Their number does not depend on the slicing. We started rays from 12 radii in 120 directions, repeatedly during collapses up to one part in $10^9$ below the threshold, and counted the turns of each from its start. At $D=4$ and 5 the largest count levels off, at $\TurnsFour$ for the Gaussian and $\TurnsShell$ for the shell at $D=4$, and at $\TurnsFive$ for the Gaussian at
-$D=5$. These numbers are maxima over the rays followed. On Choptuik's solution itself a ray that comes in along the light cone makes up to $1.37$ turns at $D=4$ and $0.80$ at $D=5$. In collapses close to the threshold we therefore find no null geodesic that circles repeatedly at $D=4$ and 5.
+\emph{Turns of a null geodesic.} Their number does not depend on the slicing. We started rays from 12 radii in 120 directions, repeatedly during collapses up to one part in $10^9$ below the threshold, and counted the turns of each from its start. At $D=4$ and 5 the largest count levels off, at about one turn or less. It is a maximum over the rays followed. On Choptuik's solution itself a ray that comes in along the light cone makes up to $1.37$ turns at $D=4$ and $0.80$ at $D=5$. In collapses close to the threshold we therefore find no null geodesic that circles repeatedly at $D=4$ and 5.
 
-At $D=3.4$, below the end of the rings, the number of turns keeps rising, by $\TurnStepLow$ to $\TurnStepHigh$ for every factor of ten closer to the threshold (Fig.~\ref{fig:turns}). A light ring of Choptuik's solution predicts about $\TurnStepRing$, from its turns in half a period and the number of half periods gained. The rise is $5$ to $15\%$ faster. Two grids agree to $0.2\%$ up to
-$\TurnsLast$ turns, each measured from its own threshold. Beyond that the resolution of the evolution, which follows two to three periods at this $D$, sets the limit.
+At $D=3.4$, below the end of the rings, the number of turns keeps rising, by about half a turn for every factor of ten closer to the threshold (Fig.~\ref{fig:turns}). A light ring of Choptuik's solution predicts nearly this rise, from its turns in half a period and the number of half periods gained. Beyond $\TurnsLast$ turns the resolution of the evolution, which follows two to three periods at this $D$, sets the limit.
 
 \section{Open questions}
 \label{sec:open}
@@ -206,11 +202,11 @@ $\TurnsLast$ turns, each measured from its own threshold. Beyond that the resolu
 The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
 checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
-\item \emph{Growth rates.} The linear equations were derived with computer algebra and checked in flat space, on exact solutions and on published rates in four dimensions. Fifteen sets of rates were computed again with the same program. The matching program was run around every onset of the scalar type in Table~\ref{tab:ends}. It shares the equations and the background with the first, but not the method.
+\item \emph{Growth rates.} The linear equations were derived with computer algebra and checked in flat space, on exact solutions and on published rates in four dimensions. Fifteen sets of rates were computed again with the same program. The scalar type in Table~\ref{tab:ends} comes from a second program, which matches regular solutions from the center and from the light cone. It shares the equations and the background with the first, but not the method. The first gives the same three decimals at $\ell=2$, 3, 4, 6 and 8, and up to $D=4$ the rates of the two differ by at most $6.4\times10^{-5}$. The onsets at $\ell=5$ and 10 were predicted before they were computed, to within $0.0004$.
 \item \emph{Test field and vector type.} Rates were kept only where a finer grid, half the time step and half the inner edge moved them by $0.01$ at most.
 \item \emph{Light rings.} A second program with its own equations and coordinates follows each ring for half a period and returns to its start within $1.6\times10^{-7}$ at $D=3.4$ and $3.3$.
 \item \emph{The merger of the rings.} The computation with proved error bounds was run twice, with the same bounds, and its steps were derived a second time.
-\item \emph{Collapses.} The threshold in four dimensions is the same on three grids to $7\times10^{-8}$. At $D=3.4$ it moves by $0.1\%$ with the grid.
+\item \emph{Collapses.} The threshold in four dimensions is the same on three grids to $7\times10^{-8}$. At $D=3.4$ it moves by $0.1\%$ with the grid. There the turns rise by $\TurnStepLow$ to $\TurnStepHigh$ for every factor of ten, and the ring predicts $\TurnStepRing$. Two grids agree to $0.2\%$ up to $\TurnsLast$ turns, each measured from its own threshold. The largest counts are $\TurnsFour$ for the Gaussian and $\TurnsShell$ for the shell at $D=4$, and $\TurnsFive$ for the Gaussian at $D=5$.
 \item \emph{Tables, figures and text.} Equation~\eqref{eq:short} and the properties of a ring were derived a second time. Scripts make the tables and figures from files in the repository~\cite{repo} and compare the decimal
 numbers of the text with them (\file{paper/light}).
 \end{itemize}

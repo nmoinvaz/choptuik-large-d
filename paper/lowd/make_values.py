@@ -4,6 +4,7 @@
     python3 make_values.py [--check]     write values.tex, or exit 1 when it is not what the files give"""
 import csv
 import math
+import re
 import sys
 from decimal import Decimal as D
 from pathlib import Path
@@ -90,6 +91,7 @@ L = [t for t in R if t[2] == 192 and t[0] < 7.3e-6]; mac("RiseFrom", f"{L[-1][1]
 M2 = sorted({round(float(r["lambda"]), 3) for r in rows("solver/rt/data/rt_modes.csv") if r["solution"] == "2" and r["kind"] == "physical" and r["D"].startswith("4.13")}); assert len(M2) == 3, M2
 M3 = sorted({round(float(r["lambda"]), 3) for r in rows("solver/rt/data/rt_modes.csv") if r["solution"] == "3" and r["kind"] == "physical" and float(r["D"]) == 4}); assert len(M3) == 5, M3
 listed = lambda V: "$" + "$, $".join(f"{x:.3f}" for x in V[:-1]) + f"$ and ${V[-1]:.3f}$"; mac("RatesTwo", listed(M2)); mac("RatesThree", listed(M3))
+main = (HERE / "main.tex").read_text(encoding="utf-8"); out = [o for o in out if not (g := re.match(r"\\newcommand\{(\\\w+)\}", o)) or re.search(re.escape(g[1]) + r"(?![A-Za-z])", main)]  # only what the text uses
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
 if "--check" in sys.argv: sys.exit(print("values.tex is current") if (sys.stdin.read() if "-" in sys.argv else f.read_text(encoding="utf-8")) == text else "values.tex is not what the files give")
 f.write_text(text, encoding="utf-8"); print(text)

@@ -4,6 +4,7 @@
     python3 make_values.py [--check [-]]     write values.tex, or exit 1 when it (or the text on standard input, with -) is not what the files give"""
 import csv
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -60,6 +61,7 @@ mac("TurnStepRing", f"{gam * math.log(10) * turn / half:.2f}")
 H = {(float(r["D"]), r["s"]): float(r["share_open"]) for r in rows(NEW + "ring_threshold_held.csv")}; mac("HeldFour", f"{100 * H[4.0, '0']:.0f}")
 C = {float(r["D"]): r["after_60"] for r in rows(NEW + "light_rays_caught.csv") if r["state"] != "flat"}; mac("CaughtLow", C[3.4]); mac("CaughtMid", C[3.3]); mac("CaughtHigh", C[3.2]); assert C[3.5] == "0"
 L = max(float(r["re"]) for r in rows(NEW + "vector_waves_l64.csv") if r["D"] in ("3.4", "3.400000") and r["rank"] == "1"); mac("RotationShort", f"{abs(L - 0.7):.3f}")
+main = (HERE / "main.tex").read_text(encoding="utf-8"); out = [o for o in out if not (g := re.match(r"\\newcommand\{(\\\w+)\}", o)) or re.search(re.escape(g[1]) + r"(?![A-Za-z])", main)]  # only what the text uses
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
 if "--check" in sys.argv: sys.exit(print("values.tex is current") if (sys.stdin.read() if "-" in sys.argv else f.read_text(encoding="utf-8")) == text else "values.tex is not what the files give")
 f.write_text(text, encoding="utf-8"); print(text)
