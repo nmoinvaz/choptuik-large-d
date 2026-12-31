@@ -30,6 +30,18 @@ nu(lam') = -(m + 1/2), m = 0, 1, 2, ..., m = 0 the top one.
                                                 bar (positions 5 %, spacing 3 % at solution 20) is missed
     mode_rule.py check [--mutate=const|branch|sheet]
                                                 planted checks; exit 1 when one fails
+    mode_rule.py split --out=CSV [--mutate=match]
+                                                mean distance of the rule's tones to the solved pairs, to the averaged equation on the stored center, and
+                                                of that to the solved pairs; exit 1 when the split is not the one of the note
+    mode_rule.py constant --out=CSV [--high=STATE --solution=125 --mutate=near]
+                                                -Re nu(i omega) against its closed form plus the two turning points' integrals; exit 1 when the remainder
+                                                is above 0.01 below solution 8 or above 1e-3 from there on
+    mode_rule.py next --states=DIR --out=CSV [--mutate=parity]
+                                                the 1/omega^2 term of c0, stored state against the closed form's own data
+    mode_rule.py path --states=DIR --out=CSV [--mutate=flip]
+                                                what that term does to the count along the real axis, and what the turning point beside the branch
+                                                point adds with the stored c0; exit 1 when, at the first three dots, stored and hierarchy (0.03) or the two
+                                                Pade orders (0.001) disagree
 
 S(lam') is the Stokes multiplier of the formal series of the mode at u = 0: a mode is a zero of S (formal).  Numerical evidence.  One BLAS thread per
 process.  Needs python-flint, numpy, mpmath.
@@ -41,6 +53,11 @@ The tables of this folder and the commands that write them, from the repository 
     mode_rule_count.csv    count --solutions=2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 --wind=10 --out=solver/newmath/mode_rule_count.csv
     mode_rule_two.csv      two --solutions=3,10,20 --out=solver/newmath/mode_rule_two.csv
     mode_rule_top.csv      top --solutions=2,3,4,6,8,10,15,20,30,50,100 --out=solver/newmath/mode_rule_top.csv
+    mode_rule_split.csv    split --out=solver/newmath/mode_rule_split.csv
+    mode_rule_constant.csv constant --high=STATE_125 --solution=125 --out=solver/newmath/mode_rule_constant.csv, STATE_125 the unpacked
+                           I1326-k500-mm5/s125/n125_M105.txt.gz of the second raw-data repository
+    mode_rule_next.csv     next --states=STATES --out=solver/newmath/mode_rule_next.csv, STATES the states of I1326-tones-dh170 (raw data)
+    mode_rule_path.csv     path --states=STATES --out=solver/newmath/mode_rule_path.csv
     mode_rule_family.csv   modes FAMILY_2.csv ... FAMILY_6.csv --out=solver/newmath/mode_rule_family.csv, the files of the command family on the states of
                            I1326-tones-dh170 (raw data), in I1326-moderule-win2 of the second raw-data repository
 """
@@ -242,8 +259,22 @@ def modes():
 
 # ---------------------------------------------------------------- the closed form
 
+HIGH = {}      # rows for solutions above the table of LAW, read from a state
+
+
 def law_row(k):
-    return next(r for r in csv.DictReader(open(LAW)) if int(r["solution"]) == k)
+    return HIGH.get(k) or next(r for r in csv.DictReader(open(LAW)) if int(r["solution"]) == k)
+
+
+def high_row(path):
+    """omega, <F^2>/2 and the shape number of a state file, as ladder_climb.py reads them"""
+    import ladder_law as law
+    t = open(path).read().split()
+    M, w = int(t[0]), float(t[3])
+    y = np.array(t[4:4 + 2 * ((M + 1) // 2)], float)
+    half = float((y ** 2).sum() / 2)
+    k = law.brentq(lambda k: law.power(k) - half / w ** 2, 1e-4, 0.8)
+    return dict(omega=repr(w), k=repr(float(k)), half_mean_F2=repr(half))
 
 
 def solutions_known():
@@ -883,10 +914,375 @@ def winding(E, box):
                 stack.append((p, fp, mid, fm))
     return int(round(total / (2 * np.pi)))
 
+# ---------------------------------------------------------------- where the rule misses the solved pairs
+
+TABLE = os.path.join(HERE, "mode_tones_table.csv")
+
+
+def table_rows(k):
+    return [r for r in csv.DictReader(open(TABLE)) if int(r["solution"]) == k]
+
+
+def rates(r, kind):
+    """lam' of one dot of TABLE"""
+    return complex(float(r[f"growth_{kind}"]) - 2, float(r[f"freq_{kind}"]))
+
+
+def split():
+    """dot j of TABLE is the tone m = k - 1 - j: rule to solved, rule to the averaged equation on the stored center, and that to solved"""
+    rows, ok = [], True
+    for k in [int(x) for x in KW.get("solutions", "2,3,4,5,6,7,8,9,10,11,12,15").split(",")]:
+        _, _, out = predict_solution(k)
+        d = []
+        for r in table_rows(k):
+            lam = out[k - 1 - int(r["dot"]) + (1 if MUT == "match" else 0)][0]
+            d.append((abs(lam - rates(r, "solved")), abs(lam - rates(r, "averaged")), abs(rates(r, "averaged") - rates(r, "solved"))))
+        a = np.mean(d, axis=0)
+        rows.append(dict(solution=k, dots=len(d), rule_to_solved=a[0], rule_to_averaged=a[1], averaged_to_solved=a[2]))
+        say(f"solution {k}: {len(d)} dots, mean distance rule to solved {a[0]:.4f}, rule to averaged {a[1]:.4f}, averaged to solved {a[2]:.4f}")
+        ok &= a[2] < 0.2 and 0.5 < a[1] < 1.1
+    write_csv(KW["out"], rows)
+    say(("PASS" if ok else "FAIL") + " split" + (f" (mutation {MUT})" if MUT else ""))
+    return 0 if ok else 1
+
+
+# ---------------------------------------------------------------- -nu(i omega) by hand, and its two integrals
+
+def _cont(v, prev):
+    """the square roots v continued from the value prev next to their last point"""
+    return track(v[::-1], prev)[::-1]
+
+
+def near_far(C, ch):
+    """-nu(i omega) = L2/2 - omega/2pi (1 + ln(omega/2 theta0)) + near + far.  y = beta u.  near: what the turning point beside the branch point adds,
+    integrated from it past the real axis; far: what the turning point near y = -i omega/8 adds because G is not 1 there"""
+    w, G0, th0 = C.w, 1 / C.cinf.real ** 2, C.th0
+    y1, y2 = ch.t1 * C.beta, ch.t2 * C.beta
+
+    def G(y):
+        return C.C(y / C.beta) * G0
+
+    x, wt = np.polynomial.legendre.leggauss(600)
+    s, ds = (x + 1) / 2, wt / 2
+    pts = [y2, y2 - 0.5j * th0, -1j * th0, th0 - 0.5j * th0, 2 * th0, 0.3, 1.0, 3.0, 8.0, 20.0]
+    y = np.concatenate([p + (q - p) * (s * s if i == 0 else s) for i, (p, q) in enumerate(zip(pts, pts[1:]))])
+    dy = np.concatenate([(q - p) * (2 * s if i == 0 else 1) * ds for i, (p, q) in enumerate(zip(pts, pts[1:]))])
+    g, a = G(y), 8j * y / w
+    r = _cont(np.sqrt(g * (g - a)), np.sqrt(g[-1] * (g[-1] - a[-1])))
+    r1 = _cont(np.sqrt(1 - a), np.sqrt(1 - a[-1]))
+    z2 = y2 + th0
+    zs = s * z2
+    low = np.sum(G(zs - th0) / (zs - th0) ** 2 * ds) * z2
+    near = (np.sum(w * w / (4 * y * y) * (r - r1 - (g - 1)) * dy) - w * w / 4 * low + 1j * w * np.log(1 - z2 / th0) - 2 * y2).imag / (2 * np.pi)
+
+    S = np.sqrt(14.0)
+    t, dt = s * S, ds * S
+    y = y1 + t * t
+    dy = 2 * t * dt
+    r1 = _cont(np.sqrt(1 - 8j * y / w), np.sqrt(1 - 8j * y[-1] / w))
+    g = G(y)
+    r = _cont(np.sqrt(g * (g - 8j * y / w)), np.sqrt(g[-1] * (g[-1] - 8j * y[-1] / w)))
+    I1 = -np.sum(w * w / (4 * y * y) * (r - r1) * dy)
+    y0 = -1j * w / 8
+    y = y0 + (y1 - y0) * s * s
+    rv = _cont(np.sqrt(1 - 8j * y / w), r1[0])
+    I2 = np.sum(w * w / (4 * y * y) * rv * (y1 - y0) * 2 * s * ds)
+    return float(near), float((I1 + I2).imag / (2 * np.pi))
+
+
+def constant():
+    from mpmath import mp, loggamma
+    rows, ok = [], True
+    ks = [int(x) for x in KW.get("solutions", "2,3,5,8,12,16,20,50,100").split(",")]
+    if "high" in KW:
+        ks.append(int(KW["solution"]))
+        HIGH[ks[-1]] = high_row(KW["high"])
+    for k in ks:
+        C = Closed(k)
+        ch = Chain(C, 1j * C.w)
+        minus_nu = -ch.nu(1j * C.w).real
+        w, th0 = C.w, C.th0
+        h = 1e-6 * th0
+        L2 = w * w * (Closed.G(th0 + h).real - Closed.G(th0 - h).real) / (2 * h) / 4
+        Phi = np.pi * L2 + w * np.log(2 * th0 / w ** 2) + float(loggamma(mp.mpc(1, w)).imag)
+        stirling = L2 / 2 - w / (2 * np.pi) * (1 + np.log(w / (2 * th0)))
+        phase = Phi / (2 * np.pi) - 0.125 + 1 / (24 * np.pi * w)
+        L = 5.0
+        for _ in range(60):
+            L = np.log(8 / (np.pi ** 2 * 8 * th0 / w / (2 * L * L)))
+        near, far = near_far(C, ch)
+        first = np.pi ** 2 / (4 * L * L)
+        res = minus_nu - (stirling + (first if MUT == "near" else near) + far)
+        rows.append(dict(solution=k, omega=w, theta0=th0, minus_re_nu=minus_nu, c=k - minus_nu, r=k - Phi / (2 * np.pi), phase_lead=phase,
+                         stirling_lead=stirling, near=near, near_leading=first, far=far, residual=res))
+        say(f"solution {k}: -Re nu(i omega) = {minus_nu:.4f}, k - that = {k - minus_nu:.4f}; k - Phi/2pi {k - Phi / (2 * np.pi):.4f}, near {near:+.4f} "
+            f"(leading {first:+.4f}), far {far:+.4f}, residual {res:+.1e}")
+        ok &= abs(res) < (0.01 if k < 8 else 1e-3) and abs(phase - stirling) < 1e-4
+    write_csv(KW["out"], rows)
+    say(("PASS" if ok else "FAIL") + " constant" + (f" (mutation {MUT})" if MUT else ""))
+    return 0 if ok else 1
+
+
+# ---------------------------------------------------------------- the next order of the closed profile
+
+def state_file(k):
+    return os.path.join(KW["states"], "n20_m81.txt" if k == 20 else f"n{k}.txt")
+
+
+def evolve(T, Y0, om, a, J, L):
+    """c0 to v^J from y(0, theta) alone, at D = infinity: (1 + 2 delta + omega d/dtheta) Y = c Z, (2 + 2 delta + omega d/dtheta) Z =
+    c (2 (1 - v)^2 Y_v / a + Y^3 / 2), 2 (1 - v)^2 c_v = a c Y^2 / 2, delta = v (1 - v) d/dv: one power of v at a time (conv_v.py's equations)"""
+    from flint import acb, acb_poly, arb
+
+    def coeffs(p):
+        c = p.coeffs()
+        return c + [acb(0)] * (2 * L + 1 - len(c))
+
+    def mul(p, q):
+        return T.mul_slice(p * q, L)
+
+    def times(p, add):
+        c = coeffs(p)
+        return acb_poly([c[i] * acb(add, (i - L) * om) for i in range(2 * L + 1)])
+
+    zero = acb_poly([0])
+    Y, Z, R, E, c = [Y0], [], [], [], [acb_poly([acb(0)] * L + [acb(1)])]
+    for j in range(J + 1):
+        acc = zero
+        for i in range(j + 1):
+            acc += mul(Y[i], Y[j - i])
+        E.append(acc * (arb(1) / 2))
+        z = times(Y[j], 1 + 2 * j)
+        if j:
+            z -= Y[j - 1] * (2 * (j - 1))
+            for i in range(1, j + 1):
+                z -= mul(c[i], Z[j - i])
+        Z.append(z)
+        r = times(z, 2 + 2 * j)
+        if j:
+            r -= Z[j - 1] * (2 * (j - 1))
+            for i in range(1, j + 1):
+                r -= mul(c[i], R[j - i])
+        R.append(r)
+        EY, g = zero, zero
+        for i in range(j + 1):
+            EY += mul(E[i], Y[j - i])
+            g += mul(c[i], E[j - i])
+        y = (r - EY) * (a / 2) + Y[j] * (2 * j)
+        if j:
+            y -= Y[j - 1] * (j - 1)
+        Y.append(y * (arb(1) / (j + 1)))
+        g = g * (a / 2) + c[j] * (2 * j)
+        if j > 1:
+            g -= c[j - 1] * (j - 1)
+        c.append(g * (arb(1) / (j + 1)))
+    return [coeffs(p)[L].real for p in c[:J + 1]]
+
+
+def closed_data(om, th0, M, L):
+    """om times the closed form's y(0, theta) = sqrt(2) phi': cos m theta with 4 sqrt(2) (-1)^((m - 1)/2) q^(m/2)/(1 - q^m), m odd, q the nome of
+    the parameter e^(-2 theta0)"""
+    from flint import acb, acb_poly, arb
+    par = acb(-2 * th0).exp()
+    q = (-arb.pi() * (1 - par).elliptic_k() / par.elliptic_k()).exp().real
+    co = [acb(0)] * (2 * L + 1)
+    for m in range(1, M + 1, 2):
+        sign = 1 if MUT == "parity" else (-1) ** ((m - 1) // 2)
+        v = acb(om) * acb(sign * 2 * arb(2).sqrt() * q.sqrt() ** m / (1 - q ** m))
+        co[L + m] = co[L - m] = v
+    return acb_poly(co)
+
+
+def closed_series(T, k, a, w, J, N=512):
+    """the closed form's c0 to v^J at omega = w, u = a v/(1 - v), by Cauchy's formula on |v| = 0.9"""
+    from flint import acb, arb
+    row = law_row(k)
+    th0 = arb(row["k"]).atanh()
+
+    def G(t):
+        m = acb(-2 * t).exp()
+        kk = m.elliptic_k()
+        return 4 / (arb.pi() ** 2) * (1 - m) * kk * kk
+
+    g0 = G(th0).real
+    beta = w * w * g0 / 2
+    r = arb("0.9")
+    v = [r * acb(0, 2 * arb.pi() * j / N).exp() for j in range(N)]
+    f = [(G(th0 + beta * a * x / (1 - x)) / g0).sqrt() for x in v]
+    roots = [acb(0, -2 * arb.pi() * j / N).exp() for j in range(N)]
+    return [(sum((f[i] * roots[(j * i) % N] for i in range(N)), acb(0)) / (N * r ** j)).real for j in range(J + 1)]
+
+
+def next_order():
+    """(c0 - closed form) omega^2 on the stored state, next to the same term read from the closed form's own data at echo frequency 1000 and 2000"""
+    import flint
+    from flint import arb
+    import mode_tones as T
+    J, M, rows, ok = int(KW.get("J", 40)), int(KW.get("M", 61)), [], True
+    L = M + 1
+    for k in [int(x) for x in KW.get("solutions", "6,10").split(",")]:
+        flint.ctx.prec = 240
+        st = T.State(state_file(k))
+        stored, _ = T.background(st, J)
+        flint.ctx.prec = 1000
+        a, w, th0 = st.a, st.w, arb(law_row(k)["k"]).atanh()
+        C = closed_series(T, k, a, w, J)
+        data = {}
+        for om in (1000, 2000):
+            c = evolve(T, closed_data(arb(om), th0, M, L), arb(om), a * w * w / (om * om), J, L)
+            data[om] = [float(((c[j] - C[j]) * om * om).mid()) for j in range(J + 1)]
+        own = [float(((stored[j] - C[j]) * w * w).mid()) for j in range(J + 1)]
+        for j in range(1, J + 1):
+            rows.append(dict(solution=k, power=j, stored=own[j], from_closed_data=data[1000][j], from_closed_data_2000=data[2000][j]))
+        near = max(abs(data[1000][j] - own[j]) for j in (2, 3))
+        same = max(abs(data[2000][j] - data[1000][j]) for j in (2, 3, 10))
+        say(f"solution {k}: v^2 stored {own[2]:+.4f} from closed data {data[1000][2]:+.4f}; v^3 {own[3]:+.4f} {data[1000][3]:+.4f}; v^10 {own[10]:+.4f} "
+            f"{data[1000][10]:+.4f}; v^30 {own[30]:+.4f} {data[1000][30]:+.2e}; largest gap at v^2, v^3 {near:.4f}, change from 1000 to 2000 {same:.1e}")
+        ok &= near < 0.03 and same < 1e-3 and abs(data[1000][30]) > 1e6
+    write_csv(KW["out"], rows)
+    say(("PASS" if ok else "FAIL") + " next" + (f" (mutation {MUT})" if MUT else ""))
+    return 0 if ok else 1
+
+
+def hierarchy_c2(C, smax):
+    """the mean of c at order 1/omega^2 on real S = omega^2 u/2 from limit_center.py's hierarchy, run along the real axis with complex jets"""
+    from scipy.integrate import solve_ivp
+    import limit_center as LC
+
+    class Hier(LC.Hier):
+        def D(s, F, n):
+            return np.fft.ifft(((1j * s.k) ** n * s.mask) * np.fft.fft(F, axis=-1), axis=-1).real
+
+    N = 96 if C.th0 >= 0.02 else 128
+    H = Hier(N)
+    H.nu = 0.0
+    U0 = np.zeros((2, LC.ORD, N))
+    U0[0, 0], U0[1, 0] = LC.pendulum(C.th0, N)[2], 1.0
+    sol = solve_ivp(H.rhs, [0, smax], U0.ravel(), method="DOP853", dense_output=True, rtol=1e-9, atol=1e-12)
+    assert sol.status == 0, sol.message
+    sign = -1 if MUT == "flip" else 1
+    return lambda S: sign * sol.sol(np.asarray(S)).reshape(2, LC.ORD, N, -1)[1, 2].mean(0)
+
+
+def path():
+    """the next order in the count, delta N = (1/2 pi i) int c2 (2 c^2 - 4 lam' u)/(4 S^2 sqrt(c^2 - 4 lam' u)) dS with a minus sign, along real S to S = 3
+    and then to the far turning point with c2 held; and the part of nu(stored) - nu(closed) from the turning point beside the branch point,
+    with the stored c0 continued by Pade approximants of orders 30 and 40"""
+    import flint
+    from flint import arb, arb_mat
+    import mode_tones as T
+    SM, rows, ok = 3.0, [], True
+    x, wt = np.polynomial.legendre.leggauss(200)
+    x, wt = (x + 1) / 2, wt / 2
+    for k in [int(v) for v in KW.get("solutions", "6,10,15").split(",")]:
+        flint.ctx.prec = 240
+        st = T.State(state_file(k))
+        arbs, _ = T.background(st, st.J)
+        c0 = np.array([float(v.mid()) for v in arbs])
+        C, _, out = predict_solution(k)
+        w, ap = C.w, st.wf ** 2 * st.af / 2
+
+        def closed_c(S):
+            return C.c(2 * np.asarray(S, complex) / w ** 2)
+
+        slope = c0[1] - ((closed_c(1e-6) - closed_c(-1e-6)) / 2e-6).real * ap
+
+        def stored_c2(S):
+            v = S / (S + ap)
+            return (np.polynomial.polynomial.polyval(v, c0) - closed_c(S).real - slope * v) * w * w
+
+        hier_c2 = hierarchy_c2(C, SM)
+
+        def pade(n):
+            A = arb_mat([[arbs[n + i - j] for j in range(1, n + 1)] for i in range(1, n + 1)])
+            q = [arb(1)] + A.solve(arb_mat([[-arbs[n + i]] for i in range(1, n + 1)]), algorithm="approx").entries()
+            p = np.array([float(sum((q[j] * arbs[i - j] for j in range(i + 1)), arb(0)).mid()) for i in range(n + 1)])
+            q = np.array([float(v.mid()) for v in q])
+
+            def c(S):
+                v = np.asarray(S, complex) / (np.asarray(S, complex) + ap)
+                return np.polynomial.polynomial.polyval(v, p) / np.polynomial.polynomial.polyval(v, q)
+
+            return c
+
+        conts = {n: pade(n) for n in (30, 40)}
+
+        def delta(c2, lam, t1):
+            S1 = w * w * t1 / 2
+            S, dS = SM * x ** 2, 2 * SM * x * wt
+            c = closed_c(S)
+            r = track(np.sqrt(c ** 2 - 8 * lam * S / w ** 2), 1.0)
+            total = np.sum(c2(S) * (2 * c ** 2 - 8 * lam * S / w ** 2) / (4 * S ** 2 * r) * dS)
+            tau, dt = np.sin(np.pi * x / 2), np.pi / 2 * np.cos(np.pi * x / 2) * wt
+            S = SM + (S1 - SM) * tau
+            c = closed_c(S)
+            r = track(np.sqrt(c ** 2 - 8 * lam * S / w ** 2), r[-1])
+            total += c2(np.array([SM]))[0] * np.sum((2 * c ** 2 - 8 * lam * S / w ** 2) / (4 * S ** 2 * r) * (S1 - SM) * dt)
+            return -total / (2j * np.pi)
+
+        def segment(c, lam, via, end):
+            t = np.linspace(0, 1, 400) * via
+            r0 = track(np.sqrt(c(t) ** 2 - 8 * lam * t / w ** 2), 1.0)[-1]
+            tau, dt = np.sin(np.pi * x / 2), np.pi / 2 * np.cos(np.pi * x / 2) * wt
+            S = via + (end - via) * tau
+            cc = c(S)
+            r = track(np.sqrt(cc ** 2 - 8 * lam * S / w ** 2), r0)
+            return np.sum(cc * r * w ** 2 / (4 * S ** 2) * (end - via) * dt) / (2j * np.pi)
+
+        def turning(c, lam, S):
+            for _ in range(60):
+                f = c(S) ** 2 - 8 * lam * S / w ** 2
+                d = (c(S + 1e-6) ** 2 - c(S - 1e-6) ** 2) / 2e-6 - 8 * lam / w ** 2
+                step = -f / d
+                if abs(step) > 0.04:
+                    step *= 0.04 / abs(step)
+                S = S + step
+                if abs(step) < 1e-11:
+                    return complex(S)
+            return None
+
+        ch = Chain(C, 1j * C.w)
+        for r in table_rows(k):
+            m = k - 1 - int(r["dot"])
+            lam, avg = out[m][0], rates(r, "averaged")
+            ch.to(avg)
+            miss = -(ch.nu(avg) + m + 0.5)
+            row = dict(solution=k, dot=int(r["dot"]), m=m, miss=abs(lam - avg), n_miss_re=miss.real, n_miss_im=miss.imag)
+            dn = {}
+            for name, c2 in (("stored", stored_c2), ("hierarchy", hier_c2)):
+                dn[name] = delta(c2, avg, ch.t1)
+                z0, z1 = lam, lam + 1e-3
+                f0 = ch.nu(z0) + delta(c2, z0, ch.t1) + m + 0.5
+                for _ in range(30):
+                    f1 = ch.nu(z1) + delta(c2, z1, ch.t1) + m + 0.5
+                    z0, z1, f0 = z1, z1 - f1 * (z1 - z0) / (f1 - f0), f1
+                    if abs(z1 - z0) < 1e-6:
+                        break
+                row.update({f"{name}_dn_re": dn[name].real, f"{name}_dn_im": dn[name].imag, f"miss_{name}": abs(z1 - avg)})
+            ch.to(avg)
+            Sn = w * w * ch.t2 / 2
+            near = {}
+            for n, c in conts.items():
+                sn = turning(c, avg, Sn)
+                if sn is not None:
+                    near[n] = -(segment(c, avg, -0.12j, sn) - segment(closed_c, avg, -0.12j, Sn))
+                row.update({f"near{n}_re": near[n].real if n in near else "", f"near{n}_im": near[n].imag if n in near else ""})
+            if row["dot"] <= 3:      # further up the two turning points come together at the averaged rate and the Pade approximants run out
+                ok &= abs(dn["stored"] - dn["hierarchy"]) < 0.03 and len(near) == 2 and abs(near[30] - near[40]) < 1e-3
+            rows.append(row)
+            say(f"solution {k} dot {r['dot']}: miss {row['miss']:.3f}, in N {miss.real:+.3f}{miss.imag:+.3f}i; along the real axis stored "
+                f"{dn['stored'].real:+.3f}{dn['stored'].imag:+.3f}i hierarchy {dn['hierarchy'].real:+.3f}{dn['hierarchy'].imag:+.3f}i, miss after "
+                f"{row['miss_stored']:.3f} and {row['miss_hierarchy']:.3f}; beside the branch point "
+                + (" ".join(f"[{n}] {v.real:+.3f}{v.imag:+.3f}i" for n, v in near.items()) or "no turning point"))
+    write_csv(KW["out"], rows)
+    say(("PASS" if ok else "FAIL") + " path" + (f" (mutation {MUT})" if MUT else ""))
+    return 0 if ok else 1
+
 
 def main():
     cmd = ARGS[0] if ARGS else ""
-    run = dict(modes=modes, predict=predict, exact=exact, count=count, two=two, top=top, score=score, check=check)
+    run = dict(modes=modes, predict=predict, exact=exact, count=count, two=two, top=top, score=score, check=check, split=split,
+               constant=constant, next=next_order, path=path)
     if cmd == "family":
         sys.exit(family(ARGS[1]))
     if cmd in run:
