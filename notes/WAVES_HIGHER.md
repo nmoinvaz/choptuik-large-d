@@ -1,10 +1,10 @@
 # WAVES_HIGHER: where do waves with many lobes stop growing on solutions 2 and 3? (#1335)
 
 **Verdict** (*numerical evidence*). On solution 2 the D where a wave of l lobes stops growing comes down toward that
-solution's own ring end, 3.7412: 4.61, 4.19, 4.00, 3.90 and 3.84 for l = 2, 4, 8, 16 and 32. By the rule fixed before the
-runs the limit in l is 3.760, 0.019 above the ring end against a bar of 0.02. Other fits give 3.58 to 3.79, so l ≤ 32
-does not pin the limit. A formula that uses the rings alone, written down first, gives the ends at l = 8, 16 and 32 to
-0.007.
+solution's own ring end, 3.7412: 4.61, 4.19, 4.00, 3.90 and 3.84 for l = 2, 4, 8, 16 and 32. By the rule fixed before
+the runs the limit in l is 3.760, 0.019 above the ring end against a bar of 0.02. Other fits give 3.58 to 3.79, so l ≤
+32 does not pin the limit. A formula that uses the rings alone, written down first, gives the ends at l = 8, 16 and 32
+to 0.007.
 
 Solution 3 has two l with a crossing: l = 16 at 4.156 and l = 32 near 4.045, or 0.286 and 0.175 above its ring end
 3.870. The distance falls by about the same factor as on solution 2. Two points are too few for a limit. Solution 3's
@@ -57,8 +57,8 @@ Controls, each of which fails the check (exit 1):
 On solution 2 itself, dropping the angular term (`--mutate=noang`) gives +0.233 at D 3.53 and l = 4, where the run gives
 +0.682.
 
-**The solution's own field** must come back as its own l = 0 wave: it changes sign in half an echo, and a constant stays.
-`waves_higher.py own` builds the half-echo map of `ring_waves.py` as a full matrix and reads all its eigenvalues
+**The solution's own field** must come back as its own l = 0 wave: it changes sign in half an echo, and a constant
+stays. `waves_higher.py own` builds the half-echo map of `ring_waves.py` as a full matrix and reads all its eigenvalues
 ([`waves_higher_own.csv`](../solver/newmath/waves_higher_own.csv); bars 3×10⁻³ for the field, 10⁻⁴ for the constant).
 
 | sample | damping 5 (the runs' value) | damping 0 |
@@ -69,9 +69,9 @@ On solution 2 itself, dropping the angular term (`--mutate=noang`) gives +0.233 
 
 Bold entries miss their bar. With a² set to 1 in the equation (`--mutate=a1`) the check fails (3.4×10⁻² and 1.2×10⁻²).
 
-So the samples of solution 3 carry their field, but `ring_waves.py`'s damping term (a fourth difference squared, added to
-keep grid noise down) moves this one wave by 0.076 there. Halving the grid step only brings it to 0.059. `ring_waves.py
-own` also fails on solution 3 at D 4 (0.10), for this reason.
+So the samples of solution 3 carry their field, but `ring_waves.py`'s damping term (a fourth difference squared, added
+to keep grid noise down) moves this one wave by 0.076 there. Halving the grid step only brings it to 0.059.
+`ring_waves.py own` also fails on solution 3 at D 4 (0.10), for this reason.
 
 **The damping hardly moves the rates.** Runs again without it, on the main grid only
 ([`waves_higher_rates_diss0.csv`](../solver/newmath/waves_higher_rates_diss0.csv)):
@@ -85,28 +85,27 @@ own` also fails on solution 3 at D 4 (0.10), for this reason.
 | 3 | 16 | 4.1 | +0.1793 | +0.1795 |
 | 3 | 16 | 4.16 | −0.0120 | −0.0123 |
 
-The largest change is 0.0006. The rows of solution 2 are read from the logs of runs stopped once the leading rate had stood
-still; they are not in the table file.
+The largest change is 0.0006. The rows of solution 2 are read from the logs of runs stopped once the leading rate had
+stood still; they are not in the table file.
 
 ## 3. What solutions 2 and 3 need that solution 1 did not
 
 - **An inner edge of 0.001 in x, not 0.01.** A ring of solution 2 at D 3.53 sits between x = 0.005 and 0.033 as the echo
   goes round; solution 1's at D 3.5 between 0.024 and 0.056. With the edge at 0.01 the l = 32 rate at D 3.53 is 0.136;
   with 0.005 it is 0.634.
-- **Time steps four times finer.** At D 3.53, l = 8 gives 0.582 at `ring_waves.py`'s default step and 0.64675 and 0.64688
-  at `--cfl=0.2` and `0.1`.
+- **Time steps four times finer.** At D 3.53, l = 8 gives 0.582 at `ring_waves.py`'s default step and 0.64675 and
+  0.64688 at `--cfl=0.2` and `0.1`.
 
 So every run here uses `--xmin=0.001 --cfl=0.2`, with the three checks of `ring_waves.py` (grid × 0.75, half the step,
 half the edge; bar 0.01) on top.
 
 ## 4. Solution 2
 
-**States.** Δ of the stored states at D 3.53, 3.73, 3.93, 4.13, 4.33, 4.53, 4.63, 4.73 and 5.03 is the
-best row's of `solutions_all_D.csv` to 2.3×10⁻¹⁶
-([`waves_higher_echo_s2.csv`](../solver/newmath/waves_higher_echo_s2.csv); `echo --mutate=delta` exits 1). The crossings need states between the stored ones. They were solved here with
-`rtshoot` ([`solver/rt/shoot`](../solver/rt/shoot), build profile `quick`) from the four nearest states, at D 3.43125,
-3.78125, 3.85625, 3.88125, 3.98125, 4.03125 and 4.23125, with constraints of 7.6×10⁻⁷ or less. No background is
-interpolated.
+**States.** Δ of the stored states at D 3.53, 3.73, 3.93, 4.13, 4.33, 4.53, 4.63, 4.73 and 5.03 is the best row's of
+`solutions_all_D.csv` to 2.3×10⁻¹⁶ ([`waves_higher_echo_s2.csv`](../solver/newmath/waves_higher_echo_s2.csv);
+`echo --mutate=delta` exits 1). The crossings need states between the stored ones. They were solved here with `rtshoot`
+([`solver/rt/shoot`](../solver/rt/shoot), build profile `quick`) from the four nearest states, at D 3.43125, 3.78125,
+3.85625, 3.88125, 3.98125, 4.03125 and 4.23125, with constraints of 7.6×10⁻⁷ or less. No background is interpolated.
 
 **Where growth ends.** The D where the leading rate changes sign, linear between the two nearest runs
 ([`waves_higher_ends.csv`](../solver/newmath/waves_higher_ends.csv)). The ± is the distance to the zero of a parabola
@@ -191,12 +190,13 @@ Written and pushed before any wave was run on solutions 2 or 3
 ([`waves_higher_forecast.csv`](../solver/newmath/waves_higher_forecast.csv)): (A) each solution's ring end plus solution
 1's distance from its own at the same l; (B) the ring formula of RING_MAP.md section 4 alone, on the stored rings.
 
-**Score** ([`waves_higher_score.csv`](../solver/newmath/waves_higher_score.csv)). A passes within 0.02 in D, B within 0.05.
+**Score** ([`waves_higher_score.csv`](../solver/newmath/waves_higher_score.csv)). A passes within 0.02 in D, B within
+0.05.
 
 - **A missed at every l.** On solution 2 the ends are 0.78, 0.37, 0.20, 0.11 and 0.066 above it at l = 2 to 32.
   Solution 1's distances do not carry over.
-- **B passed at l = 8, 16 and 32** of solution 2 (misses −0.007, +0.001, +0.006). Its extrapolated values at l = 2 and 4,
-  not scored, are off by +0.034 and −0.016.
+- **B passed at l = 8, 16 and 32** of solution 2 (misses −0.007, +0.001, +0.006). Its extrapolated values at l = 2 and
+  4, not scored, are off by +0.034 and −0.016.
 - **B's largest rates missed** (bar 0.02). At D 3.53 the waves of l = 2, 4 and 8 grow at 0.65 to 0.68, against 0.57 for
   the ring. At D 3.43 the forecast read the rings of the false state (section 8), and missed by 0.17 to 0.18.
 - **Solution 3.** A said l = 16 and 32 end at 3.912 and 3.899 and missed (4.156, 4.045). B read 4.235 and 4.078, beyond
