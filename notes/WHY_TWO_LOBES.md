@@ -8,9 +8,9 @@ graphs `plot_why_two.py`, tables `why_two_*.csv` beside them; logs and forecasts
 **Verdict** (*numerical evidence*). No reason was found that gives the number 3.973. The one candidate tested misses.
 What the runs do show:
 
-- **Two lobes are not a special case.** With the number of lobes l taken real, the rate runs smoothly from 6 lobes
-  (4 at D = 5) to 2 and down to l = 1. There it ends in gauge rates. At D = 5 one of them is the shift of the center, as the gauge
-  condition of the l > 1 system holds it. At D = 4 the shift goes elsewhere.
+- **Two lobes are not a special case.** With the number of lobes l taken real, the rate runs without a break from
+  6 lobes (4 at D = 5) to 2 and down to l = 1. There it ends in gauge rates. At D = 5 one of them is the shift of the
+  center, as the gauge condition of the l > 1 system holds it. At D = 4 the shift goes elsewhere.
 - **Gravity's answer moves the start from 3.551 to 3.973.** The terms with derivatives of the perturbed metric carry
   all of the rise in the rate.
 - **Near D = 3.97 the change of the background with D carries more than all of the slope** of the rate.
