@@ -55,11 +55,12 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py forecast --out=waves_higher_forecast.csv     (as written before the runs: its rows at D 3.43125 came from a ring table since corrected)
     waves_higher.py collect R/s*/*.csv R3/join/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones; R is
         the raw folder I1335-waves2-surface, its list R/runs.txt, and R3 the folder I1335-waves3-surface, whose join/ holds the rows of the runs made in parts)
-    waves_higher.py collect R3/rw/*.csv --bygrid --out=waves_higher_rates_grids.csv     (`ring_waves.py rates --xmin=0.001 --cfl=0.2 --dxi=... --nochecks` on solution 3 at l = 16, some with --diss=100)
-    waves_higher.py gather waves_higher_spectrum.csv R3/s1/spectrum*.csv R3/s1/[123]*.csv     (each file one `spectrum` run, its command in R3/logs)
+    waves_higher.py collect R3/rw/*.csv --bygrid --out=waves_higher_rates_grids.csv     (`ring_waves.py rates --xmin=0.001 --cfl=0.2 --dxi=... --nochecks` on solution 3 at l = 16 and 32 and
+        one point of solution 2 at l = 64, some with --diss=100, two with half the time step or half the inner edge)
+    waves_higher.py gather waves_higher_spectrum.csv R3/s1/spectrum*.csv R3/s1/[0-2]*.csv     (each file one `spectrum` run, its command in R3/logs)
     waves_higher.py gather waves_higher_resolve.csv R3/s1/resolve.csv
     waves_higher.py gather waves_higher_residual.csv R3/s1/residual*.csv
-    waves_higher.py gather waves_higher_agree.csv R3/s1/agree*.csv     (the `agree` runs, their spectra named in R3/README.md)
+    waves_higher.py gather waves_higher_agree.csv R3/s1/agree_r2*.csv     (the `agree` runs, their spectra named in R3/README.md)
     waves_higher.py onsets waves_higher_agree.csv waves_higher_rates.csv waves_higher_rates_grids.csv --out=waves_higher_onsets.csv
     waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
