@@ -31,7 +31,7 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
         end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
 
-    waves_higher.py collect RUN.csv ... --out=CSV      ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>
+    waves_higher.py collect RUN.csv ... --out=CSV [--bygrid]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid
     waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
 
@@ -53,7 +53,14 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
     waves_higher.py forecast64 --out=waves_higher_forecast64.csv
     waves_higher.py forecast --out=waves_higher_forecast.csv     (as written before the runs: its rows at D 3.43125 came from a ring table since corrected)
-    waves_higher.py collect R/s*/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones)
+    waves_higher.py collect R/s*/*.csv R3/join/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones; R is
+        the raw folder I1335-waves2-surface, its list R/runs.txt, and R3 the folder I1335-waves3-surface, whose join/ holds the rows of the runs made in parts)
+    waves_higher.py collect R3/rw/*.csv --bygrid --out=waves_higher_rates_grids.csv     (`ring_waves.py rates --xmin=0.001 --cfl=0.2 --dxi=... --nochecks` on solution 3 at l = 16)
+    waves_higher.py gather waves_higher_spectrum.csv R3/s1/spectrum*.csv R3/s1/[123]*.csv     (each file one `spectrum` run, its command in R3/logs)
+    waves_higher.py gather waves_higher_resolve.csv R3/s1/resolve.csv
+    waves_higher.py gather waves_higher_residual.csv R3/s1/residual*.csv
+    waves_higher.py gather waves_higher_agree.csv R3/s1/agree*.csv     (the `agree` runs, their spectra named in R3/README.md)
+    waves_higher.py onsets waves_higher_agree.csv waves_higher_rates.csv waves_higher_rates_grids.csv --out=waves_higher_onsets.csv
     waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
     waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
@@ -598,7 +605,7 @@ def cmd_collect():
         for r in csv.DictReader(open(path)):
             if r["mutate"] or r["rank"] not in ("1", "2"):
                 continue
-            got[sol, int(r["l"]), D, int(r["rank"])] = [r[k] for k in RATE_COLS]
+            got[sol, int(r["l"]), D, int(r["rank"]), float(r["dxi"]) if "bygrid" in KW else 0] = [r[k] for k in RATE_COLS]
     write_table(KW["out"], ["solution", "l", "D", "rank"] + RATE_COLS, [[k[0], k[1], "%.8g" % k[2], k[3]] + got[k] for k in sorted(got)])
     say("wrote %s: %d rows" % (KW["out"], len(got)))
     return 0
@@ -1006,7 +1013,7 @@ def cmd_agree():
     rows = []
     for path in KW["rings"].split(","):
         for r in csv.DictReader(open(path)):
-            if r["rank"] != "1" or int(r["l"]) != l or abs(float(r["D"]) - float(lead["D"])) > 6e-4:
+            if r["rank"] != "1" or int(r["l"]) != l or abs(float(r["D"]) - float(lead["D"])) > 6e-4 or r.get("solution", name[1]) != name[1]:
                 continue
             theirs = complex(float(r["re"]), float(r["im_folded"]))
             diff = abs(z - theirs)
