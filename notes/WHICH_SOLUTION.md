@@ -9,22 +9,37 @@ This note records what the tuning in `solver/matter/one_strength.py` shows. Stat
 
 ## Summary
 
-**The method does not decide the question.** In its planted case, a collapse that starts on solution 1, tuning the
-strength does not keep the echo longer than no tuning at all. The end of every run is then set by the grid's outer edge
-and not by the growing mode. That solution 2's data did not end on solution 1 is therefore no evidence that they would
-not, and the count of growing modes is neither supported nor contradicted. An earlier program reached solution 1's echo
-for five periods from data near it (F1174).
+**The tuning recorded below did not reach the critical strength, so the question is open.** The bisection took any run
+that ended between its two limits for the other side. In both stages on solution 1's data the lower end fades and the
+upper end stops at the step cap with the same falling peaks. It does not collapse. So −1.0102e-9 and 5.130e-9 are not
+critical strengths, and the comparison "tuned against untuned" of sections 2 and 3 compares two untuned runs.
+
+With the edge aimed anew at every crossing from the third on (`--aim=1 --aimfrom=3`), the peaks of the same data depend
+on p as the growing mode says, by a factor 14 per half echo:
+
+| p | ends in | peaks 7, 8, 9 | half echoes with the peak within 2 % of 0.0545 |
+|---|---|---|---|
+| 0 | fade | .0544 .0530 .0442 | 7 |
+| 2.5e-11 | fade | .0545 .0540 .0483 | 8 |
+| 3.5e-11 | fade | .0545 .0544 .0530 | 8 |
+| 4.5e-11 | collapse | .0545 .0548 .0589 | 8 |
+
+The critical strength lies between the last two. The value 3.3e-11 to 3.8e-11 was predicted from the runs at p = 0 and
+±2.5e-9 before the last three were made. The bisection between them and the runs on solution 2's data have not been
+made. An earlier program reached solution 1's echo for five periods from data near it (F1174).
+
+What the first two rounds recorded, to be read with this in mind:
 
 - **The tuned strength is not a property of the data alone.** Rounding noise grows to about 1e-8 in p by the fourth
   swing, so float64 cannot tell strengths closer than 1e-8 apart (six variants of J, c and d spread by 1e-7). In
   double-double the tuned strength of solution 1's data moves by 6.1e-9 when the edge law's cone is traced again,
   against a bracket width of 5e-14. The bar "the same strength from two J and two d within the bracket's own width" is
   **not met**.
-- **Solution 1's data as the planted case: the bar is not met.** Tuned to width 6.6e-17 the echo 2.3892 holds for 6 half
-  echoes within 1 % and the peaks stay within 2 % of 0.0545 for 4 (5 with the cone traced again). The bar was at least 5
-  more half echoes than untuned. Untuned (p = 0, same double-double run, same cone) the echo holds for the same 6 half
-  echoes and the peaks are the same to 3 digits (.05451 .05450 .05450 .05431 .05223 .04651 .04268): **tuning added
-  nothing**. The ends are set by the edge and the time left, not by the strength.
+- **Solution 1's data as the planted case: the bar is not met, with ends that both fade.** Bisected to width 6.6e-17 the
+  echo 2.3892 holds for 6 half echoes within 1 % and the peaks stay within 2 % of 0.0545 for 4 (5 with the cone traced
+  again). The bar was at least 5 more half echoes than untuned. Untuned (p = 0, same double-double run, same cone) the
+  echo holds for the same 6 half echoes and the peaks are the same to 3 digits (.05451 .05450 .05450 .05431 .05223
+  .04651 .04268).
 - **Solution 2's three families (s2_a, s2_b, s2_c), one strength tuned, end on neither solution 1 nor anything new.**
   All three hold echo 2.9026 for 3 half echoes (peaks 0.077 falling to 0.065), then collapse or stall. None shows an
   echo of 2.3892 or a peak of 0.0545. With a larger step cap two fade (echo 2.92 and 3.03 at the fifth swing, then peak
@@ -87,6 +102,8 @@ The remaining error in u* is large compared with the time left at swing 8. J, c 
 **not run** (each takes 1 to 2 h on this loaded machine); only float64 shows their dependence.
 
 ## 3. Step 2: solution 1's data as the planted case
+
+Both ends of these brackets fade, so this section does not test the tuning (see the summary).
 
 The bar: with p tuned, echo 2.3892 holds at least 5 half echoes longer than untuned, and one more per factor 13.3 of the
 bracket. A width of 6.6e-17 against |p_c| = 1e-9 is a factor 1.5e7, which is 6.4 factors of 13.3, so about 6 more half
