@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-75 discovery · 860 result · 121 negative · 138 correction · 8 retraction · 75 superseded
+75 discovery · 861 result · 122 negative · 138 correction · 8 retraction · 75 superseded
 
 ## Discovery
 
@@ -88,6 +88,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1362"></a>F1362 | 2026-12-31 | The l = 2 mode of solution 1 that starts to grow at D 3.973 is not the slowest l = 2 mode all the way from infinite D: at D 19 to 60 a second pair, at the multiple i omega, is less damped (-0.096 against -0.222 at D 40). It also starts at the rates 0 and -1 at D = infinity. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1360"></a>F1360 | 2026-12-31 | Neither exact solution has a light ring. In the static scale-invariant solution light circles neutrally at every radius. In the exact reversal light runs on the straight lines of a flat plane, and no ray returns to itself. So the light rings of the echoing solutions come from where they depart from both. | checked symbolically | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1359"></a>F1359 | 2026-12-31 | On the stable light ring of the echoing solutions the turns of light in half a period grow linearly with the wait L on the past light cone: 0.558 L + 1.017 at D 3.4, within 0.046 turns for solutions 1 to 4. The rates are 0.869, 0.656, 0.558 and 0.448 at D 3.2, 3.3, 3.4 and 3.6. They are fitted, not derived. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1357"></a>F1357 | 2026-12-31 | An exact solution of the Einstein-scalar equations in every D > 3 goes from the static scale-invariant solution to its time reverse: r^n = cosh(chi) exp(s theta), s^2 = D - 1, n = D - 2. It belongs to a family with one constant that also holds the uniform collapse, all with 2 kappa^2 = 1/(D - 1). In D = 4 the family's equations are Brady's (1995) at 4 pi kappa^2 = 1/3. | proved | other matter models | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -953,6 +954,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1361"></a>F1361 | 2026-12-31 | Solution 1's l = 2 mode that grows below D 3.973 is followed from infinite D: rates 0 and -1, which meet at D 32.382 and become a conjugate pair, solved and joined from D 34 to 3.45. Its series in 1/(D - 2) holds to 3e-3 at D 12 and 1.5e-2 at D 8 but has no zero, so the onset is not derived. Its nearest singular points are at \|1/(D - 2)\| = 0.027. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1329"></a>F1329 | 2026-12-31 | No reason was found for D = 3.973, below which the l = 2 perturbation of solution 1 grows. With l taken as a real number the rate runs without a break from l = 6 down to l = 1, so l = 2 is not special. The coupling to the metric moves the start of growth from 3.551 to 3.973. A lift that falls as 1/[l(l + D - 3)] puts it at 3.627, 3.573, 3.539, 3.526 for l = 3, 4, 6, 8, too low by 0.009 to 0.046. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1315"></a>F1315 | 2026-12-30 | The one fitted formula for all periods (E010) misses five points that were solved after the fit, at the lowest D of solutions 6, 8 and 11, by 0.011 to 0.064%. The points it was fitted to are met to 0.009%. So it does not carry on below the solved range at that accuracy. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1307"></a>F1307 | 2026-12-30 | At infinite D the echo's average does not give the pull between echo and growth: with only the average of the background kept, R is 0.24 to 0.32 for solutions 2 to 10, where the solved value is 0.94 to 0.97. Twelve harmonics are needed to come within 0.01. This cut is not the averaged equation of MODE_TONES.md. | negative result | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
