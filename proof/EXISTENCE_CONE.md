@@ -439,6 +439,8 @@ degree), and an npz of another D (FAIL state_of_another_D). Window series, `cone
 | Phase row left out | `cone_cert_linear.py closing --mutate=nophase` | 1 | FAIL singular |
 | Integral of W left out of Δ | `cone_cert_orbit.py delta --mutate=nointegral` | 1 | FAIL delta |
 | ε set to 1e-6 | `cone_cert_close.py --mutate=eps1e-6` | 1 | FAIL close |
+| Closing test on the unmerged D 3.46 windows | `cone_cert_close.py --R=state_D346_L6.pkl.R --win=win_D346c --S=5.26e3 --K2=42.0` | 1 | FAIL close, 4 S² K₂ ε = 8.2e2 |
+| ε set to 1e-6, D 3.46 merge | `cone_cert_close.py ... --R2 --win2 --mutate=eps1e-6` | 1 | FAIL close |
 
 ## 8. Assumptions (named)
 
@@ -453,6 +455,8 @@ degree), and an npz of another D (FAIL state_of_another_D). Window series, `cone
    *certified* needs the argument that the inflation exceeds the accumulated rounding; it is to be written beside the
    program. A program that uses arb throughout needs none.
 5. The Schwarz-lemma form of K₂ requires the flow to be analytic in the complex ball of radius ρ about x̄_i (B9).
+6. S and K₂ in the closing tests of §6.4 and §6.5 are the measured values of notes/EXISTENCE_LOW_D.md §3, float64
+   numbers and not bounds; the merge of §6.5 mixes two degrees across groups of the same weighted space.
 
 ## 9. Reproduce
 
@@ -482,3 +486,13 @@ python3 cone_cert_linear.py orbit --ops=ops.npz --dir=WIN --out=LIN --procs=7
 python3 cone_cert_linear.py closing --ops=ops.npz --out=LIN --nwin=70
 python3 cone_cert_close.py --R=S.pkl.R --win=WIN --out=close.json
 ```
+
+From `solver/proof`, the D 3.46 numbers of §6.5 (`--sb=1.05`; the folders are those of `r2/d346/` of the output folder):
+
+```
+python3 cone_cert_orbit.py run --state=S.pkl --jac=J.npz --n=352 --K=54 --prec=256 --iters=0 --procs=11 --final=WIN_C
+python3 cone_cert_orbit.py run --state=S.pkl --jac=J.npz --n=416 --K=64 --prec=256 --groups=10:16 --procs=6 --final=WIN_D --out=PART.pkl
+python3 cone_cert_close.py --R=S.pkl.R --win=WIN_C --R2=PART.pkl.R --win2=WIN_D --sb=1.05 --S=5.26e3 --K2=42.0   # exit 0
+```
+
+(`PART.pkl.R` of several `--groups` runs are merged by `dict.update` into one file.)
