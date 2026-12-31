@@ -30,11 +30,12 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         reversal.csv.  Exits 0 only if at D 4, 5 and 6 it is within 0.05 of 1 for more than half of the echo, more in
         each higher solution (it does not: exit 1).  planted: a uniform collapse in place of the data, must exit 0;
         planted_off: the same 1.2 times too fast, must exit 1.
-    reversal.py family [--mutate=s_n|const|frw]
+    reversal.py family [--mutate=s_n|const|frw|brady]
         every self-similar solution with the static solution's scaling of the field (s^2 = n + 1): one ODE with one
         constant c, checked against the field equations; which c gives the reversal, the static solution and the flat
         uniform collapse; which has a regular center.  Exits 1 on any failure.  s_n: s^2 = n in the solution.  const:
-        1/(n - 1) scaled in f.  frw: the uniform collapse's metric doubled.
+        1/(n - 1) scaled in f.  frw: the uniform collapse's metric doubled.  brady: 4 pi kappa^2
+        = 1/2 in Brady's equations.
     reversal.py exact [--mutate=s_n|law|coef]
         sympy and a shooting run.  (a) ds^2 = r^2 [(dtheta^2 - dchi^2)/(n - 1) + dOmega_n^2], r^n = cosh chi e^(s theta),
         phi = -(theta + s ln cosh chi)/(sqrt 2 n) solves Ric = 2 n dphi dphi (n = 2, 3, 4 from the Ricci tensor; any n from the
@@ -837,7 +838,7 @@ def center(dirs):
 def family():
     """every self-similar solution with the static solution's scaling of the field, s^2 = n + 1"""
     import sympy as sp
-    assert MUT in (None, "s_n", "const", "frw"), MUT
+    assert MUT in (None, "s_n", "const", "frw", "brady"), MUT
     bad = []
 
     def say(residuals, text):
@@ -927,6 +928,25 @@ def family():
     say([sp.together(fa.subs(orbit) - (1 - T ** 2) / S * sp.diff(orbit[a], T)),
          sp.factor((dg.subs(orbit) + (g * (S + g) * (S * g + 1) / S).subs(orbit)).subs(N, sp.Symbol("t", positive=True) ** 2 - 1))],
         "c = 0, the uniform collapse: dg/dtau = -g (s + g)(s g + 1)/s, a different law")
+    # c below -2/((n-1)(n+1)) is above that f everywhere, which has its one minimum, zero, at y = 1: y falls from the
+    # horizon through 1, where it lingers near the static solution, reverses and goes on to y = 0
+    say([2 * half.subs(W, y ** (1 - n)).subs(c, cs) - 2 * (y - y ** (-n)) / (n + 1)],
+        "f' = 2 (y - y^(-n))/(n + 1) at c = -2/((n-1)(n+1)), so f >= 0 there and f > 0 for every smaller c")
+
+    # Brady, Phys. Rev. D 51, 4168 (1995), eqs. (2.18)-(2.20) at n = 2: y = |grad r|^2, z = r/(|u| gbar),
+    # gamma = r d psi/dr at fixed u, psi = h(r/|u|) - kappa ln|u|, dot = d/d ln(r/|u|)
+    T = sp.symbols("T")
+    S = sp.sqrt(3)
+    kap = 1 / (2 * sp.sqrt(sp.pi) * (sp.sqrt(2) if MUT == "brady" else S))
+    zb, yb = S / (S - T), (3 - T ** 2) / 4
+    gam = -(1 + S * T) / (2 * sp.sqrt(sp.pi) * (S + T))
+    dot = lambda e: sp.diff(e, T) * (1 - T ** 2) / ((T + S) / 2)       # T = tanh chi, d ln x/d chi = (s + T)/2
+    say([dot(zb) - zb * (2 - 1 / yb), dot(yb) - (1 - (4 * sp.pi * gam ** 2 + 1) * yb),
+         (1 - 2 * zb) * dot(gam) - (2 * kap * zb - gam * (1 / yb - 2 * zb))],
+        "Brady's eqs. (2.18)-(2.20) at 4 pi kappa^2 = 1/3: z = s/(s - T), y = (3 - T^2)/4 is an orbit")
+    say([(1 / (1 + sp.sqrt(4 * sp.pi) * e * kap) - zb.subs(T, -e)) for e in (1, -1)]
+        + [gam.subs(T, -e) - e / sp.sqrt(4 * sp.pi) for e in (1, -1)] + [yb.subs(T, 1) - sp.Rational(1, 2)],
+        "its ends T = -1, 1 are Brady's two stationary points (2.24)")
     print(f"{len(bad)} failed")
     return 1 if bad else 0
 
