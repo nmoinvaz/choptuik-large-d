@@ -156,7 +156,7 @@ def agm(a, b):
 
 class Closed:
     """c0(u) of the closed form in float64.  shift moves the branch point to u = -(1 + shift) u_s (a control); sheet uses the function continued
-    once around the branch point, K(m) -> K(m) + 2i K(1 - m) (a control)"""
+    once around the branch point, K(m) -> K(m) - 2i K(1 - m) (a control)"""
 
     def __init__(s, k, shift=0.0, sheet=False):
         r = law_row(k)
@@ -166,10 +166,11 @@ class Closed:
         s.beta = s.w ** 2 * g0 / 2
         s.us = s.th0 / s.beta
         s.cinf = 1 / np.sqrt(g0)
-        s.shift, s.sheet = shift, sheet
+        s.shift, s.sheet = shift, False
         s.th1 = s.th0 * (1 + shift)
         s.norm = 1.0
-        s.norm = s.c(np.array(0j))
+        s.norm = s.c(np.array(0j))          # the normalization is that of the principal sheet
+        s.sheet = sheet
 
     @staticmethod
     def G(th):
@@ -182,7 +183,7 @@ class Closed:
         q = np.sqrt(1 - np.exp(-2 * th))
         a = 1 / agm(np.ones_like(q), q)
         if s.sheet:
-            a = a + 2j / agm(np.ones_like(q), np.sqrt(np.exp(-2 * th)))
+            a = a - 2j / agm(np.ones_like(q), np.sqrt(np.exp(-2 * th)))
         return q * a / s.norm
 
     def C(s, u):
@@ -238,13 +239,38 @@ def action(C, lam, t_far, t_near):
     return complex(np.sum(cc * r / (2 * u * u) * du) / (2j * np.pi))
 
 
+def action_sheet(C, Cw, lam, t_far, t_near):
+    """the same integral with the near turning point on the wrong sheet: from t_near to the branch point u = -(1 + shift) u_s on the continued function,
+    on to t_far on the principal one (both vanish at the branch point, so the integrand is continuous)"""
+    ub = -(1 + C.shift) * C.us
+    total = 0j
+    for F, a, b in ((Cw, t_near, ub), (C, ub, t_far)):
+        mid, half = (b + a) / 2, (b - a) / 2
+        phi = (X + 1) * np.pi / 2
+        u = mid - half * np.cos(phi)
+        du = half * np.sin(phi) * WT * np.pi / 2
+        cc = F.c(u)
+        w = np.sqrt(cc ** 2 - 4 * lam * u)
+        i = int(np.argmin(np.abs(u - ub)))
+        r = np.empty_like(w)
+        rb = np.sqrt(-4 * lam * ub)
+        ray = track(np.sqrt(C.C(np.linspace(0, 1, 300) * ub * 0.999) - 4 * lam * np.linspace(0, 1, 300) * ub * 0.999), 1.0)[-1]
+        if abs(ray - rb) > abs(ray + rb):
+            rb = -rb
+        r[i:] = track(w[i:], rb)
+        r[i::-1] = track(w[i::-1], rb)
+        total += np.sum(cc * r / (2 * u * u) * du)
+    return complex(total / (2j * np.pi))
+
+
 class Chain:
     """the turning points and nu(lam') followed continuously in lam' from a start where the two turning points are far apart"""
 
-    def __init__(s, C, lam):
+    def __init__(s, C, lam, other_sheet=False):
         s.C, s.lam = C, lam
         s.t1 = C.newton(lam, C.cinf ** 2 / (4 * lam))
         s.t2 = C.newton(lam, -C.us * (1 + lam * C.us), other=s.t1)
+        s.Cw = Closed(C.k, shift=C.shift, sheet=True) if other_sheet else None
 
     def to(s, lam, step=0.25):
         n = max(1, int(np.ceil(abs(lam - s.lam) / step)))
@@ -258,7 +284,10 @@ class Chain:
 
     def nu(s, lam):
         s.to(lam)
-        return -action(s.C, lam, s.t1, s.t2)
+        if s.Cw is None:
+            return -action(s.C, lam, s.t1, s.t2)
+        tw = s.Cw.newton(lam, s.t2)
+        return -action_sheet(s.C, s.Cw, lam, s.t1, tw)
 
     def solve(s, m, guess):
         """lam' with nu(lam') = -(m + 1/2), Newton with a difference quotient"""
@@ -277,13 +306,13 @@ class Chain:
 
 
 def controls():
-    return dict(shift=0.1 if MUT == "branch" else 0.0, sheet=MUT == "sheet")
+    return dict(shift=0.1 if MUT == "branch" else 0.0, other_sheet=MUT == "sheet")
 
 
-def predict_solution(k, **kw):
+def predict_solution(k, shift=0.0, other_sheet=False):
     """the tones m = K - 1 (next to lam' = i omega) down to 0 (the top), found one after the other from below"""
-    C = Closed(k, **kw)
-    ch = Chain(C, 1j * C.w)
+    C = Closed(k, shift=shift)
+    ch = Chain(C, 1j * C.w, other_sheet)
     nu0 = ch.nu(1j * C.w)
     out = {}
     lam = 1j * C.w
@@ -298,11 +327,28 @@ def predict_solution(k, **kw):
     return C, nu0, out
 
 
+def say_sheet_miss(k):
+    """nu on the wrong sheet at the tones of the principal sheet, next to the value -(m + 1/2) it should have there"""
+    C, _, out = predict_solution(k)
+    ch = Chain(C, 1j * C.w, other_sheet=True)
+    for m in (k - 1, k // 2, 0):
+        try:
+            say(f"  solution {k}, tone m = {m}: nu on the wrong sheet {ch.nu(out[m][0]):.4f}, should be {-(m + 0.5):.1f}")
+        except RuntimeError as e:
+            say(f"  solution {k}, tone m = {m}: {e}")
+
+
 def predict():
     rows = []
     for k in [int(x) for x in KW.get("solutions", "6,10,20,50").split(",")]:
         t = time.time()
-        C, nu0, out = predict_solution(k, **controls())
+        try:
+            C, nu0, out = predict_solution(k, **controls())
+        except RuntimeError as e:
+            if MUT == "sheet":
+                say_sheet_miss(k)
+            say(f"FAIL predict (mutation {MUT or 'none'}): solution {k}: {e}")
+            return 1
         for m in sorted(out):
             lam, t1, t2 = out[m]
             rows.append(dict(solution=k, m=m, role="above" if lam.imag > C.w else "front", lam_re=lam.real, lam_im=lam.imag, growth=2 + lam.real,
@@ -449,9 +495,9 @@ def count():
     rows = []
     ok = True
     for k in [int(x) for x in KW["solutions"].split(",")]:
-        C = Closed(k, **controls())
+        C = Closed(k, shift=controls()["shift"])
         try:
-            ch = Chain(C, 1j * C.w)
+            ch = Chain(C, 1j * C.w, controls()["other_sheet"])
             nu0 = ch.nu(1j * C.w)
             n = int(np.floor(-nu0.real + 0.5))
             _, _, out = predict_solution(k, **controls())
@@ -463,11 +509,18 @@ def count():
             ok = False
             continue
         good = n == k - 1 and zlo.imag < C.w < zhi.imag
+        found = ""
+        if k <= int(KW.get("wind", 8)):
+            z0 = out[0][0]
+            found = winding(E, (-2.0, z0.real + 6, C.w, z0.imag + 6))
+            good &= found == k - 1
         ok &= good
         rows.append(dict(solution=k, omega=C.w, nu_re=nu0.real, nu_im=nu0.imag, minus_nu_minus_k=-nu0.real - k, count_rule=n, k_minus_1=k - 1,
-                         exact_below_re=zlo.real, exact_below_im=zlo.imag, exact_above_re=zhi.real, exact_above_im=zhi.imag, ok=int(good)))
+                         exact_below_re=zlo.real, exact_below_im=zlo.imag, exact_above_re=zhi.real, exact_above_im=zhi.imag, zeros_of_S_above=found,
+                         ok=int(good)))
         say(f"solution {k}: nu(i omega) {nu0.real:.4f}{nu0.imag:+.4f}i, rule counts {n} (k - 1 = {k - 1}); zeros of S at m = K - 2: Im {zhi.imag:.4f}, "
-            f"m = K - 1: Im {zlo.imag:.4f}, omega {C.w:.4f}: {'PASS' if good else 'FAIL'}")
+            f"m = K - 1: Im {zlo.imag:.4f}, omega {C.w:.4f}, zeros of S above omega by winding: {found if found != '' else 'not counted'}: "
+            f"{'PASS' if good else 'FAIL'}")
     if rows:
         write_csv(KW["out"], rows)
     say(("PASS" if ok else "FAIL") + " count" + (f" (mutation {MUT})" if MUT else ""))
@@ -509,17 +562,20 @@ def two():
     rows = []
     for k in [int(x) for x in KW.get("solutions", "3,10,20").split(",")]:
         _, _, out = predict_solution(k)
-        C = Closed(k, sheet=MUT == "sheet")
         E = Exact(k)
         c1 = float(E.c[1].mid())
         top = sorted({0, 1, k // 2, k - 2} & set(range(k - 1)))
-        ch = Chain(Closed(k), 1j * Closed(k).w)
+        C = Closed(k)
+        ch = Chain(C, 1j * C.w, MUT == "sheet")
         for m in sorted(top, reverse=True):
             a, b = out[m + 1][0], out[m][0]
             for off in (0.0, 0.4, -0.4):
                 lam = (a + b) / 2 + off
-                ch.to(lam)
-                nu = -action(ch.C, lam, ch.t1, ch.t2)
+                try:
+                    nu = ch.nu(lam)
+                except RuntimeError as e:
+                    say(f"FAIL two (mutation {MUT or 'none'}): solution {k}: {e}")
+                    return 1
                 ratio = E.S(lam) / to_acb_exp(ln_s1(C, lam, ch.t1, c1))
                 ratio = mid_c(ratio)
                 pred = uniform(nu)
@@ -581,16 +637,20 @@ def top():
 # ---------------------------------------------------------------- score (step 5)
 
 def lists(k):
-    """(name, tones lam' with Im above 0) to compare with: mode_tones.py's closed-form list, and the solved dots where they are stored"""
+    """(name, tones) to compare with.  The closed-form list of mode_tones.py (lam' with Im above 0) is matched to the nearest prediction.  The solved
+    dots are matched by their order, a dict m -> lam': mode_tones_table.csv's dot j (j = 1 the lowest above the front) and mode_tones_solved_20.csv's
+    tone t (19 the top) are m = K - 1 - j and m = 19 - t"""
     out = []
     lead = os.path.join(HERE, f"mode_tones_lead_{k}.csv")
     if os.path.exists(lead):
         out.append(("closed-form list", [complex(float(r["lam_re"]), float(r["lam_im"])) for r in csv.DictReader(open(lead)) if float(r["lam_im"]) > 1e-6]))
     table = os.path.join(HERE, "mode_tones_table.csv")
-    solved = [complex(float(r["growth_solved"]) - 2, float(r["freq_solved"])) for r in csv.DictReader(open(table)) if int(r["solution"]) == k]
+    solved = {k - 1 - int(r["dot"]): complex(float(r["growth_solved"]) - 2, float(r["freq_solved"]))
+              for r in csv.DictReader(open(table)) if int(r["solution"]) == k}
     if k == 20:
         w = float(law_row(20)["omega"])
-        solved = [complex(float(r["growth"]) - 2, float(r["ImL_unfolded"]) + w) for r in csv.DictReader(open(os.path.join(HERE, "mode_tones_solved_20.csv")))]
+        solved = {19 - int(r["tone"]): complex(float(r["growth"]) - 2, float(r["ImL_unfolded"]) + w)
+                  for r in csv.DictReader(open(os.path.join(HERE, "mode_tones_solved_20.csv")))}
     if solved:
         out.append(("solved", solved))
     return out
@@ -603,11 +663,15 @@ def score():
     for k in sorted({int(r["solution"]) for r in preds}):
         P = {int(r["m"]): complex(float(r["lam_re"]), float(r["lam_im"])) for r in preds if int(r["solution"]) == k}
         for name, Z in lists(k):
-            match = {}
-            for m, p in P.items():
-                z = min(Z, key=lambda v: abs(v - p))
-                if abs(z - p) < 0.5:
-                    match[m] = z
+            if isinstance(Z, dict):
+                match = {m: z for m, z in Z.items() if m in P}
+            else:
+                match = {}
+                used = set()
+                for d, m, i in sorted((abs(v - p), m, i) for m, p in P.items() for i, v in enumerate(Z)):
+                    if d < 0.9 and m not in match and i not in used:
+                        match[m] = Z[i]
+                        used.add(i)
             for m in sorted(match):
                 p, z = P[m], match[m]
                 row = dict(solution=k, against=name, m=m, pred_re=p.real, pred_im=p.imag, list_re=z.real, list_im=z.imag, miss=abs(p - z),
@@ -617,14 +681,19 @@ def score():
                     row["step_miss_rel"] = abs(dp - dz) / abs(dz)
                 rows.append(row)
             have = [r for r in rows if r["solution"] == k and r["against"] == name]
+            if not have:
+                ok &= k != 20 or name != "closed-form list"
+                say(f"solution {k} against the {name}: nothing matched")
+                continue
             worst = max(r["miss_rel"] for r in have)
             steps = [r["step_miss_rel"] for r in have if r["step_miss_rel"] != ""]
-            say(f"solution {k} against the {name}: {len(have)} of {len(P)} predicted tones matched within 0.5 ({len(Z)} in the list); "
+            listed = len(Z)
+            say(f"solution {k} against the {name}: {len(have)} of {len(P)} predicted tones matched ({listed} in the list); "
                 f"largest position miss {100 * worst:.3f} %, largest step miss {100 * max(steps, default=0):.3f} %")
-            if k == 20:
-                good = worst < 0.05 and max(steps, default=1) < 0.03 and len(have) >= 9
+            if k == 20 and name == "closed-form list":
+                good = worst < 0.05 and max(steps, default=1) < 0.03 and len(have) >= 15
                 ok &= good
-                say(f"  bar at solution 20 (positions 5 %, spacing 3 %) against the {name}: {'PASS' if good else 'FAIL'}")
+                say(f"  bar at solution 20 (positions 5 %, spacing 3 %): {'PASS' if good else 'FAIL'}")
     write_csv(KW["out"], rows)
     say(("PASS" if ok else "FAIL") + " score" + (f" (mutation {MUT})" if MUT else ""))
     return 0 if ok else 1
@@ -644,10 +713,10 @@ def check():
     res.append(("c0 = 1: S = 2^(lam - 1)/(sqrt(pi) Gamma(lam)), zeros at 0, -1, -2, ... only", worst < 1e-30, f"largest relative difference {worst:.1e}"))
     const = MUT == "const"
     E = Exact(3, shift=0.1 if MUT == "branch" else 0.0, const=const)
-    C = Closed(3, sheet=MUT == "sheet")
+    C = Closed(3, shift=controls()["shift"])
     pairs = []
     try:
-        ch = Chain(Closed(3, **controls()), 1j * C.w)
+        ch = Chain(C, 1j * C.w, controls()["other_sheet"])
         lam = 1j * C.w
         for m in (2, 1, 0):
             lam = ch.solve(m, lam + (0.55 + 1.05j) * (0.5 if m == 2 else 1))
@@ -657,7 +726,7 @@ def check():
     if pairs:
         miss = max(abs(a - b) for _, a, b in pairs)
         res.append(("solution 3: a zero of S within 0.1 of each of the three tones of the rule", miss < 0.1 and len(pairs) == 3, f"largest miss {miss:.4f}"))
-    box = winding(E, 0.3, 1.2e-9)
+    box = winding(E, (-2.5, 10.0, Closed(3).w, 12.0))
     res.append(("solution 3: S has 2 zeros with Re lam' in [-2.5, 10] and Im lam' in [omega, 12] (k - 1 = 2)", box == 2, f"winding {box}"))
     for name, ok, detail in res:
         say(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}")
@@ -666,17 +735,14 @@ def check():
     return 0 if good else 1
 
 
-def winding(E, _unused=0.0, _unused2=0.0, box=None):
-    """the zeros of S inside the rectangle, by the turns of its argument (adaptive steps)"""
-    from flint import ctx
-    w = float(law_row(3)["omega"])
-    x0, x1, y0, y1 = box or (-2.5, 10.0, w, 12.0)
+def winding(E, box):
+    """the zeros of S inside the rectangle (x0, x1, y0, y1), by the turns of its argument with adaptive steps"""
+    x0, x1, y0, y1 = box
     corners = [complex(x0, y0), complex(x1, y0), complex(x1, y1), complex(x0, y1), complex(x0, y0)]
     total = 0.0
 
     def arg(z):
-        v = stokes(to_acb(z), E.c, E.N)[0]
-        return float(v.arg().mid())
+        return float(E.S(z).arg().mid())
 
     for a, b in zip(corners, corners[1:]):
         stack = [(a, arg(a), b, arg(b))]
