@@ -2,7 +2,9 @@
 
 Status words as in [AGENTS.md](../AGENTS.md). Code `solver/newmath/round_edges.py` (its docstring has the commands) on
 `cone_match.py` and `cone_match_bg.py`, and `plot_round_edges.py`; tables `round_edges*.csv` beside them; logs and
-forecasts in the raw folder `I1335-edges-win2/` of choptuik-large-d-raw2. Not reviewed.
+forecasts in the raw folder `I1335-edges-win2/` of choptuik-large-d-raw2. Reviewed: the check and its four mutations,
+the table of D_l from the stored rates and the l = 3 rate at D 3.7 were run again on another machine, with the same
+results.
 
 Give solution 1 a small distortion with l lobes. Below a dimension D_l it grows, above it dies. The first program,
 `scalar_waves.py` ([SCALAR_WAVES.md](SCALAR_WAVES.md)), evolves the distortion in time and

@@ -140,6 +140,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [OLD_ISSUES.md](OLD_ISSUES.md) | which of the six oldest open issues still matter (#363, #364, #366, #1076, #89, #1128) |
 | [ONE_LAW.md](ONE_LAW.md) | Do the echoing law and the echo-free law come from one equation? (#1326) |
 | [OTHER_ZEROS.md](OTHER_ZEROS.md) | Is there a zero of the selection rule off the ladder? (#1326) |
+| [OUT_OF_ROUND_EDGES.md](OUT_OF_ROUND_EDGES.md) | The dimension where each nonspherical perturbation of solution 1 starts to grow (#1335) |
 | [OUT_OF_ROUND_PUZZLE.md](OUT_OF_ROUND_PUZZLE.md) | Why does the two-lobed shape fade so slowly at four dimensions? (#1335) |
 | [P2_remaining.md](P2_remaining.md) | P2's remaining items: a review plan, and Lemma J's θ₀ checked independently |
 | [P6_REVIEW_93.md](P6_REVIEW_93.md) | Review of the draft reduction in P6_scope.md §9.3 (#365) |
