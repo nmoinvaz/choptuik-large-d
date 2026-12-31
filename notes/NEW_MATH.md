@@ -1,6 +1,6 @@
 # Mathematics from our own equations and data: a running notebook (#1326, #361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 Scripts: `solver/newmath/`. No sentence here claims that a result is new; the closest known results are named for a
 later check.
 

@@ -1,6 +1,6 @@
 # A_all_modes_shifts: the blow-up time and the phase of the echo in the data (#361, S2)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-27. Reviewed once
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-27. Reviewed once
 ([A_all_modes_shifts_review.md](A_all_modes_shifts_review.md)): the formulas stand, eight repairs are made here, and two
 gaps stay open (sections 4 and 5). Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/inner_conv/shift_action.py`. Notation of [A_all_modes_box.md](A_all_modes_box.md) 1,

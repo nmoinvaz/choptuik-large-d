@@ -1,6 +1,6 @@
 # A_all_modes_box: how many growing modes the solution has at every large D (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 
 **For every real D ≥ 10026/13 = 771.23…, and at D = ∞, the solution has exactly one growing physical mode**
 (*certified*, spherical perturbations): three modes have Re λ > −0.1, of which λ = 0 and λ = 1 are the shifts of the

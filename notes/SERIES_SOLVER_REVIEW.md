@@ -1,6 +1,6 @@
 # A second reading of the series solver at D = ∞ (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction.
+Written by Claude under Nathan Moinvaziri's direction.
 
 ## Verdict
 

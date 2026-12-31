@@ -1,6 +1,6 @@
 # A_all_modes_shift_review2: a second review of the shift theorem's proof and of the counts 11 and 13 (#1330)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/inner_conv/mode_shift_review2.py`, written without `mode_shift_check.py`, `mode_shift_review.py`,
 `mode_zeros.py` or `mode_field.py`. It shares with the work reviewed the stored ladder states (raw folder I1326-law-mm5)
 and the convention σ = 1/2, s = u t²/2; the state obeys κ_s = D²κ − σκ³ in it to 3×10⁻¹⁶ of the scale on its converged

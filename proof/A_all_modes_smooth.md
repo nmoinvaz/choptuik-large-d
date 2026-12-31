@@ -1,6 +1,6 @@
 # A_all_modes_smooth: is a smooth growing mode analytic? (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Sections 1 and 2 are reviewed in
+Written by Claude under Nathan Moinvaziri's direction. Sections 1 and 2 are reviewed in
 [A_all_modes_energy_review.md](A_all_modes_energy_review.md); the rest is not reviewed. Works through a five-step
 argument (a monodromy on a smooth space F and on an analytic space E, then Theorem 2 of
 [A_all_modes_disc.md](A_all_modes_disc.md)). Status words as in [AGENTS.md](../AGENTS.md). Code

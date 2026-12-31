@@ -1,6 +1,6 @@
 # Where do the light rings of solutions 2, 3 and 4 end? (#1335)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
 2, k the number of the solution, Δ the echo period. Rings, rays and their return map are those of
 [LIGHT_RAYS.md](LIGHT_RAYS.md). Code [light_rays_higher.py](../solver/newmath/light_rays_higher.py), tables
 `solver/newmath/light_rays_higher*.csv`.

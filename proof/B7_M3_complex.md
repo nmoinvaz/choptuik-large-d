@@ -1,6 +1,6 @@
 # B7(3): the label side over complex p (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/proof/b7_M3_complex.py` (+ `.sh`, `_b8.sh`, `_controls.sh`), records `b7_M3_complex_*.json`, raw
 `I364-b7m3-cx-sprite/`, `I364-b7m3-cr-sprite/` (`b7cx`). python-flint 0.9.0, FLINT 3.6.0. Second reader:
 [B7_M3_complex_review.md](B7_M3_complex_review.md). A ratio below is a ratio of two arb upper

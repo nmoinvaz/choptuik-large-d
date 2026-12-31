@@ -1,6 +1,6 @@
 # One exponent at every light cone, and what it ties together (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
 2, φ is scaled so that R_ab = 2n ∂_aφ ∂_bφ, x is the mean over an echo of 2(dφ/d ln r)² along a light cone, N = n/(2(1 −
 x)) and J = N − n/2 = (n/2)x/(1 − x). For an echo-free solution x is Q = r²/n.
 

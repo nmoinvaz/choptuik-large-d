@@ -1,6 +1,6 @@
 # The echoing solutions from their past light cone to their future one (the Cauchy horizon)
 
-Issue #1332. Written by Claude (Anthropic) under Nathan Moinvaziri's direction.
+Issue #1332. Written by Claude under Nathan Moinvaziri's direction.
 
 Our solvers stop at the past light cone of the singular point. This note carries solutions 1 to 11 on from there to the
 future light cone, the Cauchy horizon, for 3.075 ≤ D ≤ 150. Status of every number below: *numerical evidence*. A second

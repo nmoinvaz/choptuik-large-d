@@ -1,6 +1,6 @@
 # A_all_modes_s2_review: an independent check of the second solution's growing modes (#361, #1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. It reviews "The second solution" of
+Written by Claude under Nathan Moinvaziri's direction. It reviews "The second solution" of
 [A_all_modes_second.md](A_all_modes_second.md). Code: `solver/inner_conv/mode_s2_check.py`. It shares with
 `mode_second.py` only the stored center (`centre_36_big.json`, and `inf130.json` for the first solution); the equations
 were re-derived (§2) and the code is new.

@@ -5,7 +5,7 @@ light-cone-gauge solution on the Stokes segment (1, x*], x* = (n u*)^{1/2}, u* =
 the full-mode record of Lemma LC at ln n₀ = 73.89. Below that, Lemma LC runs in arc mode, which stops at |x| = n^0.3
 ([B8_arc_review.md](B8_arc_review.md) §10). This note says what Lemma J reads on the segment, lists the routes to (H-J)
 for ln n₀ from 45 to 73.89, and gives the numbers of a probe. It is a scoping note, not a proof. Written by Claude
-(Anthropic) under Nathan Moinvaziri's direction and not checked by a mathematician. Status words as in
+under Nathan Moinvaziri's direction and not checked by a mathematician. Status words as in
 [AGENTS.md](../AGENTS.md). Scripts: `solver/proof/hj_probe.py` and `b8m_lc.py`, `b8m_lcj.py`, `b8m_lc_numcheck.py`,
 which since #366 take the outer radius as an option (`--kappa1=`, `--zb=`; §3.6, §3.7).
 

@@ -1,6 +1,6 @@
 # Review of A_all_truncation2.md: Theorem T′ from 135 harmonics (#361, problem P6)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, an independent reading of
+Written by Claude under Nathan Moinvaziri's direction, an independent reading of
 [A_all_truncation2.md](A_all_truncation2.md) (the note T′) and of [A_all_truncation.md](A_all_truncation.md) (T).
 Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/inner_conv/trunc_review2_check.py`, which imports nothing
 from `conv.py`, `nk_*.py` or `trunc_*.py`. Inputs: the log and the center of the raw-data repository (sha256 checked

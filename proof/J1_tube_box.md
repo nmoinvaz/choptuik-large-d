@@ -1,6 +1,6 @@
 # Lemma S's tube over a box of parameters at M = 3, and the label flow with it (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 Code `lemma6_tube_box.py` and `j1_labelflow_M3_rev.py` in solver/proof, raw `I364-tubebox-sprite/`;
 python-flint 0.9.0, FLINT 3.6.0.
 

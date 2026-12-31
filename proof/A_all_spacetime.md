@@ -1,6 +1,6 @@
 # What a fixed point of the center series says about spacetimes (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed once, with its own checks, in
+Written by Claude under Nathan Moinvaziri's direction. Reviewed once, with its own checks, in
 [A_all_spacetime_review.md](A_all_spacetime_review.md): no wrong statement found, one proof repaired, the review's own
 checks run without `spacetime_check.py`. No second implementation of `spacetime_check.py`. The review's own note is not
 reviewed. Status words as in [AGENTS.md](../AGENTS.md). Nothing here says a result is new. Code:

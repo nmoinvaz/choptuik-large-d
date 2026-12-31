@@ -1,6 +1,6 @@
 # Independent check of the label flow at M = 3, J1_flow_M3.md section 6 (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/j1_labelflow_M3_rev.py`
+Written by Claude under Nathan Moinvaziri's direction. Code `solver/proof/j1_labelflow_M3_rev.py`
 (python-flint 0.9.0, FLINT 3.6.0, arb at 192 bits), raw `I364-labrev-sprite/` (commands, and my derivation written
 before I read the script, in its README). Status words as in [AGENTS.md](../AGENTS.md).
 

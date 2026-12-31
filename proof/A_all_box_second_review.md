@@ -1,6 +1,6 @@
 # Review of the second certificate for every real e in [0, 1/2000] (#361, #89)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-24. Under review:
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-24. Under review:
 [A_all_box_second.md](A_all_box_second.md) and `solver/inner_conv/nk_box_second.py` at 83eee7bdd, with the records of
 I361-box-second-macm3 (raw-data commit 843bd052c). Point 8 was written after reading `nk_box.py` and `nk_point.py`.
 

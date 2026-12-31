@@ -1,6 +1,6 @@
 # Do circling light rays set the ringing of waves on the echoing solutions? (#1326, #1335)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
 2, τ = −ln(−t), x = r/(−t), Δ the echo period. Code [light_rays.py](../solver/newmath/light_rays.py), tables
 `solver/newmath/light_rays_*.csv`, graph [light_rays.svg](../solver/newmath/light_rays.svg).
 

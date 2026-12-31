@@ -1,6 +1,6 @@
 # OLD_ISSUES: which of the six oldest open issues still matter (#363, #364, #366, #1076, #89, #1128)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Not reviewed. A reading task: nothing was run and
+Written by Claude under Nathan Moinvaziri's direction. Not reviewed. A reading task: nothing was run and
 nothing is closed. The issues are read to their last comment (2026-12-24). Every
 number is quoted from the file or finding named beside it, except those marked (arith). Status words as in
 [AGENTS.md](../AGENTS.md).

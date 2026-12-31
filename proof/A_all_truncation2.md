@@ -1,6 +1,6 @@
 # Theorem T′: the M-harmonic zeros from M = 135 on (#361, problem P6)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 Reviewed in [A_all_truncation2_review.md](A_all_truncation2_review.md): the theorem stands from 135 on, and the review's
 corrections are in the text. It changes four lemmas of [A_all_truncation.md](A_all_truncation.md) (the note T below) and
 cites it for all else: the system F_M (section 2), the norms and (ψ1) to (ψ3) (section 3), Lemmas 0, C and the proof of

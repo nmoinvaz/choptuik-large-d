@@ -1,6 +1,6 @@
 # A_all_modes_cut_review3: the last review of solution 2's count of growing modes (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. It reviews sections 9 (Lemma Crop), 10.4, 10.5 and 12
+Written by Claude under Nathan Moinvaziri's direction. It reviews sections 9 (Lemma Crop), 10.4, 10.5 and 12
 to 15 of [A_all_modes_cut.md](A_all_modes_cut.md) at commit 7e7214203. Code: `solver/inner_conv/ball_final_review.py`
 (own float64 code; no import from `mode_cut*.py`, `mode_second.py`, `mode_tail.py` or `ball_ident_check.py`, except that
 `plant` loads `mode_cut_ball.py`'s `BallResolvent` to test it); data `solver/inner_conv/data/ball_final_review.csv`. I

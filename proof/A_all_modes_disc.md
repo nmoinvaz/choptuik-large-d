@@ -1,6 +1,6 @@
 # A_all_modes_disc: a growing mode with a small radius of convergence has the full radius (#361, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Two readers: Theorem 1's argument was
+Written by Claude under Nathan Moinvaziri's direction. Two readers: Theorem 1's argument was
 written before this note and is checked here; Theorems 1 and 2 with Lemma 3 were then derived again by hand by the
 author of that argument, who found no error. Nobody outside the project has read it. Code
 `solver/inner_conv/mode_disc_check.py`, tables `data/mode_disc_constants.csv`, `data/mode_disc_test.csv`,

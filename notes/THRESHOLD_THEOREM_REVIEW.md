@@ -1,6 +1,6 @@
 # Review of THRESHOLD_THEOREM.md against the three papers (#1334)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, as a reader who did not write
+Written by Claude under Nathan Moinvaziri's direction, as a reader who did not write
 [THRESHOLD_THEOREM.md](THRESHOLD_THEOREM.md); not itself reviewed. It reads the note's first version (c9658270c); the
 note now includes the findings. Read: GHW (2512.16623) Sections 1 to 4 with the proofs of Lemmas 4.1 to 4.3 and Theorem
 4.4; MRRS (1912.11009) Sections 1 to 4 and 11, and the Brouwer lemma of 1912.11005 ([33]); CR (2612.15843) Sections 1.1

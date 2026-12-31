@@ -5,7 +5,7 @@ validated integration plus one Krawczyk test, giving "exactly one simple zero of
 box". The analytic lemmas that turn the point certificate into the statement about the selection condition (the
 analogues of lemmas S, 6a and 6b of A_certify.md §11–12) are not part of this note; the M-harmonic start-value fixed
 point is being written separately (`solver/proof/fixed_point_M.py`, notes in `proof/A_lemmas_M.md`). Written by Claude
-(Anthropic) under Nathan Moinvaziri's direction; its M = 3 certificate is reviewed independently in
+under Nathan Moinvaziri's direction; its M = 3 certificate is reviewed independently in
 [A_M_review.md](A_M_review.md).
 
 **Status.** M = 1: this code path reproduces Theorem A(M = 1)'s box (§6.1). M = 3: **certified**, assuming Braaksma's

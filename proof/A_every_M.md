@@ -1,6 +1,6 @@
 # A_every_M: Theorem A(M) at M = 9 and at every M that a program closes (#360)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code:
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code:
 `solver/inner_conv/every_m_compare.py`, `every_m_fine.py`; CSVs `solver/inner_conv/data/every_m_compare*.csv` and
 `nk_cut_second_fine.csv`; raw output in `I360-everyM-dh610/` of the raw-data repository.
 

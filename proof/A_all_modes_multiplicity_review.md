@@ -4,7 +4,7 @@ Reviewed: [A_all_modes_multiplicity.md](A_all_modes_multiplicity.md) (commit 0bf
 sections 1 and 2 of [A_all_modes_smooth.md](A_all_modes_smooth.md), section 1 and Theorem 2 of
 [A_all_modes_disc.md](A_all_modes_disc.md), sections 5 and 7 of [A_all_modes_energy.md](A_all_modes_energy.md), sections
 1 and 2 of [A_all_modes_box.md](A_all_modes_box.md). Program of this review: `solver/inner_conv/review_multiplicity.py`
-(numpy and scipy, shares no code with `mode_multiplicity.py`). Written by Claude (Anthropic) under Nathan Moinvaziri's
+(numpy and scipy, shares no code with `mode_multiplicity.py`). Written by Claude under Nathan Moinvaziri's
 direction, 2026-12-27. The reviewer had not seen the note before step 1 below. Status words as in
 [AGENTS.md](../AGENTS.md).
 

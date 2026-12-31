@@ -1,6 +1,6 @@
 # A formula for the drift rates of the solutions without an echo
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md);
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md);
 notation of [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md), whose Theorem A is used. Script:
 `solver/newmath/no_echo_phase.py`. Everything is at D = ∞ up to the section [Every D](#every-d).
 

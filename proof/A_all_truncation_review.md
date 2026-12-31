@@ -1,6 +1,6 @@
 # Review of A_all_truncation.md: the M-harmonic zeros against the full solution (#361, P6)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, an independent reading of
+Written by Claude under Nathan Moinvaziri's direction, an independent reading of
 [A_all_truncation.md](A_all_truncation.md). Status words as in [AGENTS.md](../AGENTS.md). Code:
 `solver/inner_conv/trunc_review_*.py`.
 

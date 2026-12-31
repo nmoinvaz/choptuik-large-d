@@ -1,6 +1,6 @@
 # Lemma J1: the jump on the real segment by the inner flow, M = 1 (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The weights of §2 and all of §§5 and 6 were rederived
+Written by Claude under Nathan Moinvaziri's direction. The weights of §2 and all of §§5 and 6 were rederived
 by a second reader, §§3(b) and 4 by a third ([J1_review.md](J1_review.md)); there is no second implementation. Status
 words as in [AGENTS.md](../AGENTS.md). Code `solver/proof/j1_close.py`, `j1_h2.py`, `j1_planted.py`, `j1_m3.py`, records
 `j1_close_M1.json`, `j1_h2_M1.json`, raw `I364-j1-sprite/`. python-flint 0.9.0, arb with outward rounding.

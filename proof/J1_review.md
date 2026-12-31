@@ -1,6 +1,6 @@
 # Review of J1_lemma.md sections 3 and 4 at M = 1 (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Code `solver/proof/j1_review_M1.py` (double
+Written by Claude under Nathan Moinvaziri's direction. Code `solver/proof/j1_review_M1.py` (double
 precision, *numerical evidence*, not a certificate). Status words as in [AGENTS.md](../AGENTS.md).
 
 ## Verdict

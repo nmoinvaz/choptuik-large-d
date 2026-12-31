@@ -1,6 +1,6 @@
 # A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md
 
-Issue #1332. Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status of every number below:
+Issue #1332. Written by Claude under Nathan Moinvaziri's direction. Status of every number below:
 *numerical evidence*.
 
 ## 1. Verdict

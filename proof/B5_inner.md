@@ -2,7 +2,7 @@
 
 This note proves part (1) of Lemma B5(M) of [C_selection.md](C_selection.md#103-statement-and-proof), the sectorial
 identification of the continued outer solution with the inner lateral sum on the matching domains $`\mathcal M^\pm`$,
-for every fixed M, and evaluates every constant for M = 1 in ball arithmetic. It was written by Claude (Anthropic) under
+for every fixed M, and evaluates every constant for M = 1 in ball arithmetic. It was written by Claude under
 Nathan Moinvaziri's direction and has not been checked by a mathematician. Status words as in [AGENTS.md](../AGENTS.md):
 *proved* (by hand), *checked symbolically*, *certified* (computer-assisted, trusted code named), *conditional*
 (hypothesis named), *numerical evidence*. The scripts are `solver/proof/b5_*.py`.

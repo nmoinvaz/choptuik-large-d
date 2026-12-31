@@ -1,6 +1,6 @@
 # A rule for the wave left at the inner horizon
 
-Issue #1332 (task echoleft). Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words are
+Issue #1332 (task echoleft). Written by Claude under Nathan Moinvaziri's direction. Status words are
 AGENTS.md's. Code: [`horizon_rule.py`](../solver/cauchy/horizon_rule.py) and
 [`plot_horizon_rule.py`](../solver/cauchy/plot_horizon_rule.py); tables `solver/cauchy/data/horizon_rule*.csv`. The wave
 and its split into A and B are those of [HORIZON_WAVE.md](HORIZON_WAVE.md); the data are those of

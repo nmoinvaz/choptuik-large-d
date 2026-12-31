@@ -1,6 +1,6 @@
 # FRONT_SLOPE: the first slope of the front growth rate, from the solution at D = ∞ (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Review:
+Written by Claude under Nathan Moinvaziri's direction. Review:
 [FRONT_SLOPE_review.md](FRONT_SLOPE_review.md), whose changes are in this text. Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/newmath/front_slope.py`, table `solver/newmath/front_slope.csv`. Notation of
 `solver/inner_conv/mode_finite.py` and [A_all.md](A_all.md): n = D − 2, e = 1/n, e₁ = e/(1 − e), u = ξ², T = u∂_u, Y, Z,

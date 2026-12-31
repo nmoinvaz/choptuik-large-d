@@ -1,6 +1,6 @@
 # Review: the rates of the solutions without an echo at D = ∞ (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-26. Reviewed:
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-26. Reviewed:
 [NO_ECHO_FORMULA.md](NO_ECHO_FORMULA.md) and `solver/newmath/no_echo_phase.py` at commit 185e664b0, by a reader who
 wrote none of it. Theorem A of [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md) is taken as given. Script:
 `solver/newmath/no_echo_formula_review.py`, which shares no code with the author's; its numbers are in

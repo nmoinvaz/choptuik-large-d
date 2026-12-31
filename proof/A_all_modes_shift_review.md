@@ -1,6 +1,6 @@
 # A_all_modes_shift_review: an independent review of the shift by two and of the tensor rule at D = ∞ (#1330, P13)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/inner_conv/mode_shift_review.py`, written without `mode_shift_check.py` or `mode_tensor.py`. It shares with them
 only the Einstein-scalar equations and the layout of the background's series (read from `conv.py`'s `.npz`).
 

@@ -1,6 +1,6 @@
 # Review of A_every_M.md: the zero at M = 9, and what still separates it from closing #360
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, an independent reading of
+Written by Claude under Nathan Moinvaziri's direction, an independent reading of
 [A_every_M.md](A_every_M.md) at 3fa9736fb by an agent that did not write it. Status words as in
 [AGENTS.md](../AGENTS.md). Code: `solver/inner_conv/every_m_second_look.py` (python-flint and mpmath; imports none of
 the programs) and `every_m_review_faults.py` (planted faults). Data: `solver/inner_conv/data/every_m_review_*.csv`; raw

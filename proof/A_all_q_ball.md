@@ -1,6 +1,6 @@
 # A_all_q_ball: the 2% on E's contraction constant, q(r) < 0.95, and "7e-17 apart" (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. The lemma of section 2 was derived again by hand in a
+Written by Claude under Nathan Moinvaziri's direction. The lemma of section 2 was derived again by hand in a
 second reading on 2026-12-27, which found it right; no expert has read it. Code
 `solver/inner_conv/q_ball.py`; tables `data/q_ball_rows.csv`, `q_ball_arb_*.csv`, `q_ball_stored.csv`,
 `q_ball_centers.csv`. Notation of [A_all.md](A_all.md) 1 and 7.

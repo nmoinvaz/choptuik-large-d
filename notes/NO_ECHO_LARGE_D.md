@@ -1,6 +1,6 @@
 # Smooth solutions without an echo at every large D
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md);
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md);
 notation of [NEW_MATH.md](NEW_MATH.md): n = D − 2, r the rate of the scalar, Q = r²/n, N = n/(2(1 − Q)). Proofs of
 2026-12-25. Scripts: `no_echo_large_D.py`, `no_echo_late.py` in `solver/newmath/`.
 

@@ -1,6 +1,6 @@
 # Review of A_cut_second.md and nk_cut_second.py: the M-harmonic system at D = ∞, M = 9 (#360, P2 and P3)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, an independent reading of
+Written by Claude under Nathan Moinvaziri's direction, an independent reading of
 [A_cut_second.md](A_cut_second.md) and `solver/inner_conv/nk_cut_second.py` by an agent that did not write them. Status
 words as in [AGENTS.md](../AGENTS.md). Code: `solver/inner_conv/cut_second_review_check.py` (own checks and controls),
 `cut_second_review_faults.py` (faulty copies). Commit 2e8b3c26f was reviewed; the program was not changed.

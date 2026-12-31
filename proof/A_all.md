@@ -1,6 +1,6 @@
 # The echoing solution with every harmonic, at D = ∞ and at finite D (#361)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md).
 
 | what | status | trusted code | reviews |
 |---|---|---|---|

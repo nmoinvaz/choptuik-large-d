@@ -1,6 +1,6 @@
 # A_all_modes_shift: at D = ∞ a mode of the solution is a mode of a test field, two units up (#361, #1330)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Code
 `solver/inner_conv/mode_shift_check.py`. The proposition is reviewed
 ([A_all_modes_shift_review.md](A_all_modes_shift_review.md)). The theorem's proof was written after that review, to
 close its findings F1 and F2. A second review ([A_all_modes_shift_review2.md](A_all_modes_shift_review2.md)) found that

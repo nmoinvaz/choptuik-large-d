@@ -1,6 +1,6 @@
 # Theorem B(3) as one chain: one command, one page (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not checked by a mathematician.
+Written by Claude under Nathan Moinvaziri's direction; not checked by a mathematician.
 Status words as in [AGENTS.md](../AGENTS.md). Code in `solver/proof/`: `b3_chain.sh`, `b3_chain_map.py` (writes
 `b3_chain_map.csv`), `b3_chain_check.py`, `b3_chain_room.py`; python-flint 0.9.0. No chain for B(3) existed (notes and
 scripts searched); M = 1's is `b1_ustar_chain.sh`, [B1_ustar.md](B1_ustar.md).

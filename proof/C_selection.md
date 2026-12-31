@@ -5,7 +5,7 @@ for the **M-harmonic model**: the large-D self-similar equations with the θ-dep
 |μ| ≤ M of p and m and the even harmonics |ν| ≤ M + 1 of b and c (Section 1). Gap (b) of the README (uniformity in M) and layer A
 (the computer-assisted zero) are treated elsewhere; here M is fixed and every constant may depend on it.
 
-It was written by Claude (Anthropic) under Nathan Moinvaziri's direction and has not been checked by a mathematician.
+It was written by Claude under Nathan Moinvaziri's direction and has not been checked by a mathematician.
 Statements marked **proved** are proved here or in the README; **cited** means reduced to a published theorem whose
 hypotheses are checked below; **open** means new work is needed. Citations marked *(unverified)* were not checked
 against the published record.

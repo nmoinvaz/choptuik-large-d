@@ -1,6 +1,6 @@
 # Review: smooth solutions without an echo at every large D (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Reviewed:
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-25. Reviewed:
 [NO_ECHO_LARGE_D.md](NO_ECHO_LARGE_D.md) and Theorems 1 and 2 of [NEW_MATH.md](NEW_MATH.md) at commit 4be8fe228, by a
 reader who wrote none of it. Script: `solver/newmath/no_echo_large_D_review.py`; its numbers are in
 `solver/newmath/no_echo_large_D_review.csv`. The whole-D theorem, added later, is reviewed in the last section.

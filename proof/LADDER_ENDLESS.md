@@ -1,6 +1,6 @@
 # Does the list of echoing solutions end? (#1326)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction; not checked by a mathematician.
+Written by Claude under Nathan Moinvaziri's direction; not checked by a mathematician.
 
 **Verdict.** For the complex scalar field at D = ∞ the list does not end. There are infinitely many smooth solutions
 with one rotating phase, with frequencies above any bound (Theorem 1). *Smooth* is proved from the center out to S = 28

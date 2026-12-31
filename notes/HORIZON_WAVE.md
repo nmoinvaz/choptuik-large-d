@@ -1,6 +1,6 @@
 # What sets the size of the wave on the Cauchy horizon
 
-Issue #1332 (task horizwave). Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words are
+Issue #1332 (task horizwave). Written by Claude under Nathan Moinvaziri's direction. Status words are
 AGENTS.md's. Code: [`horizon_wave.py`](../solver/cauchy/horizon_wave.py), tables `solver/cauchy/data/horizon_wave*.csv`.
 n = D − 2, ω = 2π/Δ, p1 the first harmonic of p on the horizon (the wave P), m₁ that of m on the past cone.
 

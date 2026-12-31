@@ -4,7 +4,7 @@ Completion of queue item P2 ([notes/PROOF_QUEUE.md](../notes/PROOF_QUEUE.md)) af
 ([P2_review.md](P2_review.md)), which left two items only partly re-implemented (its §§3.2, 3.3). The reviewer is a
 fresh agent that had not seen how P1 reached its results and did not read P1's transcripts. It worked from the
 statements and derivations ([B_chain.md](B_chain.md) §§12–15, [B8_constants.md](B8_constants.md) §§1–6, P2_review.md
-§§2–3) and wrote its own code before opening the certificate code or its logs. Written by Claude (Anthropic) under
+§§2–3) and wrote its own code before opening the certificate code or its logs. Written by Claude under
 Nathan Moinvaziri's direction; not checked by a mathematician. Status words as in [AGENTS.md](../AGENTS.md). Code and
 logs are in `solver/proof/review_p2b/`; `run_p2b.sh` there runs everything.
 

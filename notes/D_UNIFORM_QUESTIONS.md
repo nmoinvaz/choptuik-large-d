@@ -1,6 +1,6 @@
 # D_UNIFORM_QUESTIONS: questions 3 and 4 of #1128 (what RT's quadratic form gives, and a reduction near the horizon)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction, 2026-12-25. Not reviewed. Status words are
+Written by Claude under Nathan Moinvaziri's direction, 2026-12-25. Not reviewed. Status words are
 AGENTS.md's. Code: `solver/lit_gaps_dss/uniform_d_questions.py` (`q3` sympy, `q4` stored tables; commands in section 6).
 
 ## Verdict

@@ -7,7 +7,7 @@ This note does two things for layer B of [PROOF.md](../PROOF.md) and its working
 2. It records the literature behind the two citation checks of C_selection.md §7: the mixed slow–fast version of B3,
    and the parameter-analyticity of the inner lateral sums (Braaksma 1992 and successors) (section 7).
 
-It was written by Claude (Anthropic) under Nathan Moinvaziri's direction and has not been checked by a mathematician.
+It was written by Claude under Nathan Moinvaziri's direction and has not been checked by a mathematician.
 Status words are those of [AGENTS.md](../AGENTS.md): *proved* (by hand), *certified* (computer-assisted, trusted code
 named), *conditional*, *conjecture*, *numerical evidence*. Every number quoted comes from a log in `solver/proof/`
 written by the `b3_*.py` script named next to it. All runs and their mutation controls are repeated by

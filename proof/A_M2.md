@@ -3,7 +3,7 @@
 This note is the second-order version of [A_M.md](A_M.md): the same function g (the D-jumps at ξ₁ = 0.3 on the M + 1
 real conditions, A_M.md §1), the same path and start-value lemma, and the same Krawczyk theorem, with a second-order
 chart and second-order (C²) enclosures of the flow, so that the Jacobian over the box is enclosed in mean value form.
-It is the design change A_M.md §2 and §7 name after the first-order M = 5 runs failed. Written by Claude (Anthropic)
+It is the design change A_M.md §2 and §7 name after the first-order M = 5 runs failed. Written by Claude
 under Nathan Moinvaziri's direction; reviewed independently in A_M2_review.md.
 
 **Status.** M = 5: **certified**, given the M-harmonic start-value lemma `fixed_point_M.start_data_M` and Braaksma's

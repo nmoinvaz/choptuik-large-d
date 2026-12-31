@@ -1,6 +1,6 @@
 # Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). n = D −
 2, Δ the echo period, a half echo is Δ/2 in τ. Rings, rays and their return map are those of
 [LIGHT_RAYS.md](LIGHT_RAYS.md) and [LIGHT_RAYS_HIGHER.md](LIGHT_RAYS_HIGHER.md): a closed ray is a fixed point of the
 return map P over a half echo, det P = 1, and it is stable when |tr P| < 2. Code

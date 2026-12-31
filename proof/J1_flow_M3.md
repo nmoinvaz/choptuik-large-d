@@ -1,6 +1,6 @@
 # Lemma J1 with the exact flow of the label: H5 at odd M, numbers at M = 3 (#364)
 
-Written by Claude (Anthropic) under Nathan Moinvaziri's direction. Status words as in AGENTS.md. Code
+Written by Claude under Nathan Moinvaziri's direction. Status words as in AGENTS.md. Code
 `solver/proof/j1_flow_M3.py` (double precision, sampled sups, finite-difference generator; the ball part of §4 is arb),
 raw data `I364-j1flow-sprite/`. §1 is *proved* given the hypotheses it names; every number is *numerical evidence*.
 Notation and H1 to H5 as in [J1_lemma.md](J1_lemma.md), M = 3 inputs from [J1_M3.md](J1_M3.md).
