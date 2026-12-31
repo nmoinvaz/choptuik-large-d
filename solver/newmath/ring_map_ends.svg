@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="390" viewBox="0 0 900 390" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="900" height="390" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Where each pair of light rings ends</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">One mark per pair, at the D where its two rings meet. Solution 4's second to fourth pairs are the resonances m = 1, 2, 3.</text>
+<line x1="174.4" y1="82.0" x2="174.4" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="174.4" y="327.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="343.3" y1="82.0" x2="343.3" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="343.3" y="327.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="512.2" y1="82.0" x2="512.2" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="512.2" y="327.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="681.1" y1="82.0" x2="681.1" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="681.1" y="327.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="850.0" y1="82.0" x2="850.0" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="850.0" y="327.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="90.0" y1="283.2" x2="850.0" y2="283.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="287.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="90.0" y1="225.8" x2="850.0" y2="225.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="229.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="90.0" y1="168.2" x2="850.0" y2="168.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="172.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="90.0" y1="110.8" x2="850.0" y2="110.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="114.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="90.0" y1="312.0" x2="850.0" y2="312.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="82.0" x2="90.0" y2="312.0" stroke="#52514e" stroke-width="1"/>
+<text x="470.0" y="346.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D of the end of the pair</text>
+<text x="65.6" y="197.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 65.6 197.0)">solution</text>
+<polyline fill="none" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3" points="396.3,283.2 630.8,225.8 740.6,168.2 788.5,110.8"/>
+<g><circle cx="396.3" cy="283.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>solution 1, last pair: D 3.46268</title></g>
+<g><circle cx="630.8" cy="225.8" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>solution 2, last pair: D 3.74047</title></g>
+<g><circle cx="291.2" cy="225.8" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>solution 2, second pair: D 3.33829</title></g>
+<g><circle cx="740.6" cy="168.2" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>solution 3, last pair: D 3.87042</title></g>
+<g><circle cx="432.2" cy="168.2" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>solution 3, second pair: D 3.50520</title></g>
+<g><circle cx="219.8" cy="168.2" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>solution 3, third pair: D 3.25372</title></g>
+<g><circle cx="788.5" cy="110.8" r="5.5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"/><title>solution 4, last pair: D 3.92716</title></g>
+<g><circle cx="554.1" cy="110.8" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>solution 4, second pair: D 3.64964</title></g>
+<g><circle cx="332.3" cy="110.8" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>solution 4, third pair: D 3.38693</title></g>
+<g><circle cx="176.8" cy="110.8" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>solution 4, fourth pair: D 3.20281</title></g>
+<text x="850.0" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">fourth pair</text>
+<circle cx="769.8" cy="60" r="4.5" fill="#eda100"/>
+<text x="753.8" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">third pair</text>
+<circle cx="680.0" cy="60" r="4.5" fill="#1baf7a"/>
+<text x="664.0" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">second pair</text>
+<circle cx="583.8" cy="60" r="4.5" fill="#eb6834"/>
+<text x="567.8" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">last pair</text>
+<circle cx="500.4" cy="60" r="4.5" fill="#2a78d6"/>
+<text x="640.8" y="216.8" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">step 0.2778</text>
+<text x="750.6" y="159.2" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">step 0.1300</text>
+<text x="798.5" y="101.8" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">step 0.0567</text>
+<circle cx="788.5" cy="110.8" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="780.9" y1="104.2" x2="758.5" y2="84.8" stroke="#0b0b0b" stroke-width="1"/>
+<text x="754.5" y="88.8" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D 3.9272</text>
+<text x="16.0" y="378.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">ring_map_merger.csv  ·  ring_map_fourth_ends.csv  ·  ring_resonance_further*.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="378" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

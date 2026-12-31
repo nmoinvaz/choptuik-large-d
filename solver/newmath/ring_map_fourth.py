@@ -12,6 +12,9 @@
 
     ring_map_fourth.py table NAME=FILE ... --out=FILE                the tables of `follow` into one, with the name of each run in a column `set`
     ring_map_fourth.py ends FILE [--out=FILE]                        the D of merger of each set of rows, three ways (below); with --out, a row for each set
+    The files of this folder: `ring_map_fourth.csv` is `table stored=FOLLOW.csv --out=ring_map_fourth.csv` over the output of `follow`, and
+    `ring_map_fourth_ends.csv` is `ends ring_map_fourth.csv --out=ring_map_fourth_ends.csv`; `ring_map_ends_plot.py` draws `ring_map_ends.svg` from the second.
+
     ring_map_fourth.py selftest [--mutate=truth]                     the fits of `ends` on rows of a planted pair with a known D of merger; --mutate=truth compares with a D 2e-3 off and must exit 1
 
 `ends` takes the real pair at the D below the merger and the complex ring above it:  `real2`: ((x2 - x1)/2)^2 linear in D through the last two real D (the fit of
