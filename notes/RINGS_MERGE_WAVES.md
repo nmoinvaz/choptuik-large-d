@@ -123,15 +123,15 @@ leaves the pair when the rings are gone.
   RK4 background step 5e-4 is unstable (stable at 1e-4 and below, and the same to three digits down to 1e-5), the
   centre series diverges above x ≈ 0.005, and the cone series above u ≈ 0.2 (D ≥ 3.85 is where the solver was run).
   With the series cut (x ≤ 0.003, u ≤ 0.15), us = rho = 0.1 and h = 5e-5, l = 6 builds but does not converge from
-  seven guesses (Re 0.3, Im 0.4 to 3.2; σ_min/σ_max stays at 6e-5 and λ stays within 0.01 of the guess). No rate is
+  eight guesses (Re 0.3, Im 0.4 to 3.2; σ_min/σ_max stays at 6e-5 and λ stays within 0.01 of the guess). No rate is
   quoted. A solver that works at D 3.45 needs a rewrite of the series ranges in `cone_match_bg.py`; that is not
   attempted here.
 - D 3.49 and 3.50: no rows (no stored state or rate).
 - The stored `ring_end_rings.csv` gives x = 0.3418 (stable) and 0.3963 (unstable) at D 3.45. The closed rays of the new
   samples (`light_rays.py`) give 0.049 and 0.064 at phase 0. The two disagree by a factor of about 6. The time origin
   is probably different. The new values are the ones used in section 5. The stored x are not used.
-- The raw folders `I1335-ringend` and `I1335-ringsup` hold walk tables, not states; the `.rts` states were in
-  `ringstay`.
+- The raw folders `I1335-ringend-dh170` and `I1335-ringsup-dh610` hold walk tables, not states; the `.rts` states were
+  in `ringstay`.
 
 ## 7 Forecast (written and pushed before any run; commit 4358599b0)
 
