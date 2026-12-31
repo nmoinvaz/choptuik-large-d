@@ -43,6 +43,15 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         it exits 1 when, at the node nearest xi = 0.8 and D = 4 and 6, its miss of the highest solution is over 3 times the
         unmutated one.
 
+    reversal.py rates
+        the guess that the curve difference of solution k falls like exp(-2(s - 1) L), L its wait: the rate
+        ln(curve_k / curve_{k+1}) / (L_{k+1} - L_k) of each pair of the CSV (kind rate).  Exits 1 when fewer than half of the
+        rates are within a tenth of 2(s - 1).  "planted" puts waits and curves of that law through the same code.
+
+    reversal.py plot [--check] [--mutate=move]
+        solver/newmath/reversal.svg from the CSV.  --check writes nothing and exits 1 when the file differs from the CSV's
+        picture; move shifts one plotted value, so --check must then fail.
+
 The commands that write solver/newmath/reversal.csv (from the repository root; RAW and RAW2 = the raw-data
 repositories choptuik-large-d-raw and choptuik-large-d-raw2):
     python3 solver/newmath/reversal.py states RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
@@ -50,6 +59,7 @@ repositories choptuik-large-d-raw and choptuik-large-d-raw2):
     python3 solver/newmath/reversal.py inside RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
         RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
     python3 solver/newmath/reversal.py limit
+    python3 solver/newmath/reversal.py rates
 Float64 only; no 80-bit longdouble.  Needs numpy, and sympy for exact.
 """
 import csv
@@ -68,7 +78,7 @@ TABLE = os.path.join(HERE, "reversal.csv")
 NQ = 1024          # points of half an echo; the states hold at most 384 harmonics
 FIELDS = ("kind", "solution", "D", "M", "source", "Delta", "w", "w_formula", "miss", "curve", "curve_reversed", "curve_s_n",
           "curve_s_n2", "wait", "used", "ratio", "limit", "spread", "interp_err", "curve_limit", "curve_spread", "pass", "xi", "law_miss",
-          "mass_miss")
+          "mass_miss", "rate", "rate_guess", "tau", "g")
 DS = (3.05, 3.1, 3.15, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.0, 4.2, 4.5, 4.8, 5.0, 5.3, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 9.0, 10.0,
       11.0, 12.0, 14.0, 16.0, 19.0, 23.0, 28.0, 34.0, 46.0, 55.0, 64.0, 74.0, 79.0, 96.0)
 BAR = (3.2, 8.0)
@@ -197,11 +207,15 @@ def states(dirs):
         rows.append(row("rt", k, st["D"], st["M"], src, st["Delta"], from_rt(Q, st)))
         mu = 2 * math.pi * st["mu"]
         assert abs(float(rows[-1]["w"]) - mu) < 1e-6, (src, rows[-1]["w"], mu)    # w = 2 pi mu of RT's equations
+        if abs(D - 4) < 1e-9 and k <= 4:
+            S = from_rt(Q, st)
+            rows += [dict(kind="curve", solution=k, D="4", M=st["M"], source=src, tau=f"{a:.4f}", g=f"{b:.5f}")
+                     for a, b in zip(S.off[::10], S.v[::10]) if abs(a) <= 4]
     for (k, D), found in sorted(cone_law.cone_rows().items(), key=lambda a: (a[0][0], float(a[0][1]))):
         M, Delta, m = found[0]
         rows.append(row("polar", k, float(D), M, "solver/cauchy/data/cone_data.csv", Delta, from_samples(Q, m, Delta)))
     write(rows, kw.get("out", TABLE))
-    print(f"{len(rows)} states")
+    print(f"{sum(r['kind'] != 'curve' for r in rows)} states")
     return 0
 
 
@@ -244,6 +258,126 @@ def inside(dirs):
         write(old + rows, TABLE)
     print(f"{len(rows)} rows")
     return 1 if MUT and all(checked) else 0
+
+
+def decay(rows):
+    """[(solution k + 1, D, wait gained, curve ratio, rate, 2(s - 1))] of the pairs of solutions k, k + 1 at one D"""
+    by = {}
+    for r in rows:
+        by.setdefault(float(r["D"]), {}).setdefault(int(r["solution"]), r)      # RT rows come before the polar ones
+    out = []
+    for D, have in sorted(by.items()):
+        for k in sorted(have):
+            if k + 1 not in have:
+                continue
+            a, b = have[k], have[k + 1]
+            La, Lb = float(a["wait"]), float(b["wait"])
+            if La > 0 and Lb - La > 0.05:
+                c = float(b["curve"]) / float(a["curve"])
+                out.append((k + 1, D, Lb - La, c, -math.log(c) / (Lb - La), 2 * (s_of(D) - 1)))
+    return out
+
+
+def rates():
+    everything = list(csv.DictReader(open(TABLE)))
+    got = decay([r for r in everything if r["kind"] in ("rt", "polar")])
+    out = [dict(kind="rate", solution=k, D=f"{D:.10g}", wait=f"{dL:.4f}", ratio=f"{c:.4f}", rate=f"{rate:.4f}",
+                rate_guess=f"{guess:.4f}") for k, D, dL, c, rate, guess in got]
+    write([r for r in everything if r["kind"] != "rate"] + out, TABLE)
+    near = sum(abs(rate / guess - 1) < 0.1 for *_, rate, guess in got)
+    for low, high in ((3.5, 5), (5.3, 8), (8.5, 14)):
+        v = [rate for _, D, _, _, rate, _ in got if low <= D <= high]
+        q = [c for _, D, _, c, _, _ in got if low <= D <= high]
+        print(f"D {low:g} to {high:g}: rate {min(v):.2f} to {max(v):.2f}, curve ratio per solution {min(q):.2f} to {max(q):.2f}")
+    print(f"{near} of {len(got)} rates within a tenth of 2(s - 1)")
+    return 0 if 2 * near >= len(got) else 1
+
+
+def picture(rows):
+    """the four panels of reversal.svg"""
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, caption, footnote, legend, marker
+
+    def path(svg, X, Y, pts, color, width=2, dash=None):
+        d = f' stroke-dasharray="{dash}"' if dash else ""
+        svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="{width}"{d} points="'
+                + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in pts) + '"/>')
+
+    states = [r for r in rows if r["kind"] in ("rt", "polar")]
+    svg = Svg(1060)
+    svg.text(16, 24, "The reversal of the echoing solutions on the past light cone, against g' = (1 - g²)(s + g), s = √(D - 1)",
+             size=15, fill=INK)
+    svg.text(16, 42, "g = √2 dφ/dln r, τ = -ln r.  k counts the solutions (echoes on the way to the center).  "
+             "Dashed black is the formula; it has no fitted number.", size=11)
+    left, right, top, low, w, h = 80, 600, 116, 496, 420, 270
+
+    caption(svg, 24, 70, "D = 4: one reversal, shifted so that g = 0 at τ = 0", "the higher the solution, the closer to the formula")
+    X, Y = axes(svg, left, top, w, h, (-4, 4), (-1.2, 1.2), "τ - τ0", "g", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    for k in (1, 2, 3, 4):
+        path(svg, X, Y, [(float(r["tau"]), float(r["g"])) for r in rows if r["kind"] == "curve" and int(r["solution"]) == k],
+             SERIES[k - 1])
+    tau = np.linspace(-4, 4, 161)
+    path(svg, X, Y, list(zip(tau, rising(s_of(4), tau))), INK, 2, "6 4")
+    legend(svg, left + w - 8, top + h - 12, [(f"k = {k}", SERIES[k - 1]) for k in (1, 2, 3, 4)])
+
+    caption(svg, 544, 70, "Its area w = ∫(1 - g²)dτ over one reversal, every state",
+            "formula: ln[(s + 1)/(s - 1)].  At large D the computed k are still far from it")
+    X, Y = axes(svg, right, top, w, h, (1, 100, "log"), (0.15, 4, "log"), "D - 2", "w", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    groups = (("1", (1,)), ("2", (2,)), ("3", (3,)), ("4 to 5", (4, 5)), ("6 to 11", range(6, 12)))
+    for i, (name, ks) in enumerate(groups):
+        for r in states:
+            if int(r["solution"]) in ks:
+                marker(svg, "circle", X(float(r["D"]) - 2), Y(float(r["w"])), SERIES[i],
+                       f"k = {r['solution']}, D = {r['D']}: w = {float(r['w']):.5f}")
+    n = np.geomspace(1.0, 98, 200)
+    path(svg, X, Y, [(v, w_formula(v + 2)) for v in n], INK, 2, "6 4")
+    legend(svg, right + w - 4, top + 14, [(f"k = {name}", SERIES[i]) for i, (name, _) in enumerate(groups)])
+
+    Ds = ("3.5", "4", "6", "8", "14")
+    top2 = low + 46
+    caption(svg, 24, low, "Largest difference from the formula's curve, on the cone", "falls by a nearly constant factor per solution")
+    X, Y = axes(svg, left, top2, w, h, (1, 11), (1e-3, 0.5, "log"), "solution k", "max |g - formula|  (lower is better)",
+                lambda v: f"{v:g}", lambda v: f"{v:g}")
+    for i, D in enumerate(Ds):
+        pts = {}
+        for r in states:
+            if r["D"] == D:
+                pts.setdefault(int(r["solution"]), float(r["curve"]))
+        path(svg, X, Y, [(k, pts[k]) for k in sorted(pts)], SERIES[i])
+        for k in sorted(pts):
+            marker(svg, "circle", X(k), Y(pts[k]), SERIES[i], f"D = {D}, k = {k}: {pts[k]:.2e}")
+    legend(svg, left + w - 4, top2 + 14, [(f"D = {D}", SERIES[i]) for i, D in enumerate(Ds)])
+
+    caption(svg, 544, low, "D = 4, inside the cone: the exact solution's relation between g and q",
+            "largest of ||g + q| - u(1 + gq)| over an echo, u = 2s/(s² + 1), q the outgoing g")
+    X, Y = axes(svg, right, top2, w, h, (0, 1), (5e-4, 1, "log"), "ξ (0 the center, 1 the light cone)",
+                "largest miss  (lower is better)", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    for k in (2, 3, 4):
+        pts = sorted((float(r["xi"]), float(r["law_miss"])) for r in rows
+                     if r["kind"] == "inside" and r["D"] == "4" and int(r["solution"]) == k)
+        path(svg, X, Y, pts, SERIES[k - 1])
+        for a, b in pts:
+            marker(svg, "circle", X(a), Y(b), SERIES[k - 1], f"k = {k}, ξ = {a:.3f}: {b:.2e}")
+    legend(svg, right + w - 4, top2 + 14, [(f"k = {k}", SERIES[k - 1]) for k in (2, 3, 4)])
+
+    body = top2 + h + 40
+    return svg.finish(footnote(svg, ["solver/newmath/reversal.csv, drawn by solver/newmath/reversal.py plot"], "", [], body))
+
+
+def plot():
+    rows = list(csv.DictReader(open(TABLE)))
+    if MUT == "move":
+        r = next(r for r in rows if r["kind"] == "rt" and r["D"] == "4")
+        r["w"] = f"{float(r['w']) * 1.05:.10f}"
+    out, path = picture(rows), os.path.join(HERE, "reversal.svg")
+    if "check" in kw:
+        same = os.path.exists(path) and open(path).read() == out
+        print("reversal.svg matches the CSV" if same else "FAIL reversal.svg differs from the CSV's picture")
+        return 0 if same else 1
+    with open(path, "w", newline="\n") as f:
+        f.write(out)
+    print(path)
+    return 0
 
 
 def write(rows, path):
@@ -370,6 +504,13 @@ def planted():
                  s4=(q * plus + g * minus) / x, d4=(q * plus - g * minus) / x)
         law, m = interior(dict(D=D, mu=mu, f={k: {x: v} for k, v in f.items()}), x)
         bad += say(law < 1e-3 and m < 1e-3, f"D {D:g}: planted fields come back off the cone, misses {law:.1e} and {m:.1e} (bar 1e-3)")
+    made = []
+    for D in (4.0, 8.0):
+        true = 2 * (s_of(D, -1 if MUT == "s_n" else 0) - 1)
+        made += [dict(D=D, solution=k, wait=L, curve=0.3 * math.exp(-true * L)) for k, L in ((3, 1.0), (4, 1.7), (5, 2.5))]
+    got = decay(made)
+    far = max(abs(rate / guess - 1) for *_, rate, guess in got)
+    bad += say(len(got) == 4 and far < 1e-9, f"planted waits and curves give the rate 2(s - 1) back, off by {far:.1e} (bar 1e-9)")
     off = 0.01 if MUT == "offset" else 0.0
     miss = [off + 0.02 * 0.15 ** k for k in (1, 2, 3)]
     lim, spread, ratio, clim, cspread, ok = verdict(miss, [0.05 * 0.2 ** k for k in (1, 2, 3)], (0.0, 0.0))
@@ -509,6 +650,10 @@ if __name__ == "__main__":
         sys.exit(states(ARGS[1:]))
     if ARGS[:1] == ["inside"] and len(ARGS) > 1:
         sys.exit(inside(ARGS[1:]))
+    if ARGS == ["rates"]:
+        sys.exit(rates())
+    if ARGS == ["plot"]:
+        sys.exit(plot())
     if ARGS == ["limit"]:
         sys.exit(limit())
     if ARGS == ["planted"]:
