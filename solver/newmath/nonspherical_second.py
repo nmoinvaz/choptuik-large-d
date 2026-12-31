@@ -254,6 +254,49 @@ def cmd_score():
     return int(bad > 0)
 
 
+ROW_HEAD = ["type", "D", "l", "rank", "re", "im_folded", "residual", "kept", "converged", "M_t", "M_r", "state", "file"]
+
+
+def cmd_collect():
+    """the rows of `rates` csvs into one table: collect OUT.csv TYPE:STATE:CSV ..., TYPE scalar (scalar_waves.py), vector or test (vector_waves.py).  A scalar row is kept when it
+    breaks neither constraint by more than the bar of scalar_waves.py (its `physical` column); a vector or test row has no constraints and is kept when it converged"""
+    rows = []
+    for spec in ARGS[2:]:
+        typ, state, path = spec.split(":", 2)
+        assert typ in ("scalar", "vector", "test"), typ
+        D = float(state.split("D")[-1].split("_")[0].split(".rts")[0])
+        for r in csv.DictReader(open(path)):
+            sc = typ == "scalar"
+            rows.append([typ, "%.5f" % D, r["l"], r["rank"], r["re"], r["im_folded"], r["residual"], r["physical"] if sc else r["converged"],
+                         r["converged"] if not sc else "", r.get("M_t", ""), r.get("M_r", ""), state, os.path.basename(path)])
+    with open(ARGS[1], "w", newline="") as h:
+        w = csv.writer(h, lineterminator="\n")
+        w.writerow(ROW_HEAD)
+        w.writerows(rows)
+    say("wrote", ARGS[1], len(rows), "rows")
+    return 0
+
+
+def cmd_verdict():
+    """one row per (type, D, l) of a collect table: the kept rows with Re > 0 (found), their rates, and how many rows with Re > 0 were dropped by the constraint filter"""
+    groups = {}
+    for r in csv.DictReader(open(ARGS[1])):
+        groups.setdefault((r["type"], float(r["D"]), int(r["l"])), []).append(r)
+    out = [["type", "D", "l", "growing_kept", "rates_kept", "growing_dropped", "rates_dropped", "leading_kept"]]
+    for (typ, D, l), rs in sorted(groups.items(), key=lambda kv: (kv[0][1], kv[0][0], kv[0][2])):
+        g = [r for r in rs if float(r["re"]) > 0 and float(r["residual"]) < 1e-4]
+        kept = [r for r in g if r["kept"] == "1"]
+        drop = [r for r in g if r["kept"] != "1"]
+        fmt = lambda v: ";".join("%+.5f%+.4fi" % (float(r["re"]), float(r["im_folded"])) for r in v)
+        top = max((r for r in rs if r["kept"] == "1"), key=lambda r: float(r["re"]), default=None)
+        out.append([typ, "%.5f" % D, l, len(kept), fmt(kept), len(drop), fmt(drop), "%+.5f" % float(top["re"]) if top else ""])
+    with open(KW["out"], "w", newline="") as h:
+        csv.writer(h, lineterminator="\n").writerows(out)
+    for row in out:
+        say(*row)
+    return 0
+
+
 def shift_state(z, nt, K, f=1.01):
     z = z.copy()
     z[nt:2 * nt] *= f
@@ -360,4 +403,4 @@ if __name__ == "__main__":
     if ARGS[0] == "sw":
         run_scalar_waves([v for v in sys.argv[1:] if v != "sw" and not v.startswith("--xcone")])
         sys.exit(0)
-    sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample, "shiftbg": cmd_shiftbg, "score": cmd_score}[ARGS[0]]())
+    sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample, "shiftbg": cmd_shiftbg, "score": cmd_score, "collect": cmd_collect, "verdict": cmd_verdict}[ARGS[0]]())
