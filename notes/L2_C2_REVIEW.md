@@ -2,7 +2,7 @@
 
 A review of [L2_MODE.md](L2_MODE.md) §9, which claims that the ℓ = 2 mode's growth rate at large D is
 λ₂ = c₂/n + O(1/n²) with c₂ = −λ₁, λ₁ the ℓ = 0 first-order coefficient of [FIRST_ORDER.md](FIRST_ORDER.md). Written
-2026-11-20 by Claude (Anthropic) under Nathan Moinvaziri's direction, as a separate agent that had not seen the work.
+2026-11-20 by Claude under Nathan Moinvaziri's direction, as a separate agent that had not seen the work.
 Status words as in AGENTS.md.
 
 The order of work is part of the record. §1 was derived, checked with `solver/inner_pert/l2_c2_review_sym.py` and

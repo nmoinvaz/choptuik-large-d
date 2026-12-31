@@ -4,7 +4,7 @@ Queue item P3 of [notes/PROOF_QUEUE.md](../notes/PROOF_QUEUE.md): the point cert
 zero, the first truncation close to the real answer (ω/ω∞ = 0.999228). [A_M.md](A_M.md) §6.3 and §7 record that the
 four box runs on the local machine failed and that the next step is a design change, not more runs. This note says
 what the logs show, what the candidate designs are, and the one measurement that chooses between them. Written
-2026-10-28 by Claude (Anthropic) under Nathan Moinvaziri's direction; not reviewed.
+2026-10-28 by Claude under Nathan Moinvaziri's direction; not reviewed.
 
 ## 1. The statement needed
 

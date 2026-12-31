@@ -1,6 +1,6 @@
 # Review of P5 step 1: the S₁ zero across ω (`entire_cert_omega.py`, [P5_cert.md](P5_cert.md))
 
-Independent review for issue #353, of branch `wip/i353-homega` at ebad9121. Written 2026-11-28 by Claude (Anthropic),
+Independent review for issue #353, of branch `wip/i353-homega` at ebad9121. Written 2026-11-28 by Claude,
 an independent reviewer subagent of t5, under Nathan Moinvaziri's direction. The reviewer had not seen the first agent's
 reasoning, only its code, note, logs and issue comments. Python 3.14.7, python-flint 0.9.0, FLINT 3.6.0, mpmath 1.3.0.
 

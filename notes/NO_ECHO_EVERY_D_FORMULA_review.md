@@ -1,6 +1,6 @@
 # Review of the echo-free formula at every D (#1326)
 
-Written by Claude (Anthropic) as the independent reader. Status words as in [AGENTS.md](../AGENTS.md). Read: the section
+Written by Claude as the independent reader. Status words as in [AGENTS.md](../AGENTS.md). Read: the section
 "Every D" of [NO_ECHO_FORMULA.md](NO_ECHO_FORMULA.md) and, since it replaces the note's steps 1 to 6, the proof in the
 paper (Section V and Appendix E of `paper/echofree/main.tex`, branch `wip/paper-echofree-formula`). Theorem A and the
 case q = 1 are taken as given. Script: `solver/newmath/no_echo_formula_D_review.py` (own code, sharing nothing with

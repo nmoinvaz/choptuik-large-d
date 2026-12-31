@@ -3,7 +3,7 @@
 Issue #988, queue item P2 of [PROOF_QUEUE.md](PROOF_QUEUE.md). P2 ([proof/P2_review.md](../proof/P2_review.md)) and
 P2b ([proof/P2b_review.md](../proof/P2b_review.md)) left six certificate items without an independent check
 (P2_review.md §5, P2b_review.md §8). This note plans a check of each (§1) and does the smallest (§2). Written
-2026-11-19 by Claude (Anthropic) under Nathan Moinvaziri's direction. The reviewer, a helper session, had not worked
+2026-11-19 by Claude under Nathan Moinvaziri's direction. The reviewer, a helper session, had not worked
 on Theorem B's certificates or read P1's transcripts. It read P2_review.md and P2b_review.md first. Not reviewed.
 Status words as in [AGENTS.md](../AGENTS.md).
 
@@ -726,7 +726,7 @@ python3 p2c_b5_compare.py $RAW > $RAW/logs/compare.log                  # (P3)
 
 Issue #1061. **Claim under review** (C_selection.md §13.1, B8_constants.md §§0, 7, 8.4): with K = 4, κ = 0.3, κ₁ = 0.6,
 δ = 0.05, the bootstrap P(h) < h of Lemma B8.a closes for ln n₀ ≥ 62 in the gauge c(0) = c^K(0), and for ln n₀ ≥ 73.89
-with the normalization offset |c(0) − c^K(0)|₁ ≤ d₀n^{−K−1}, d₀ = 10⁷. Written 2026-11-21 by Claude (Anthropic) under
+with the normalization offset |c(0) − c^K(0)|₁ ≤ d₀n^{−K−1}, d₀ = 10⁷. Written 2026-11-21 by Claude under
 Nathan Moinvaziri's direction, by a fresh agent that had not worked on B8 or read its derivation sessions. Not reviewed.
 
 ### 7.1 Protocol, fixed before the run
@@ -972,7 +972,7 @@ Issue #354, part 1. **Claim under review** ([proof/B3_borel.md](../proof/B3_bore
 F = 2.72 sin θ and ω = 2π/1.64389375, the vector V of `b3_gevrey_certificate.py` satisfies Φ(t₁, V) ≤ V at
 t₁ = 0.015363 (centre gauge, ρ = 0.75), 0.008119 (centre, ρ = 1.05) and 0.006066 (light cone, ρ = 1.05). Φ majorizes
 the normalized norms of the outer recursion, so ‖D_k‖ ≤ V_m k! t₁⁻ᵏ and ‖S_k‖ ≤ V_s k! t₁⁻ᵏ for every k. Written
-2026-12-17 by Claude (Anthropic) under Nathan Moinvaziri's direction, by a fresh agent that had not worked on B3 or
+2026-12-17 by Claude under Nathan Moinvaziri's direction, by a fresh agent that had not worked on B3 or
 read its derivation sessions. Not reviewed.
 
 ### 8.1 Protocol, fixed before the run
@@ -1253,7 +1253,7 @@ solution Y_N + η on D = {z : 1/z ∈ U₀ + K}, R₊ = 0.1² = 0.01, U₀ = √
 with plain splitting, kernel rate a_eff = √2/4 − kR₊/2 on the fast rows, k = 20 and N = 53 (stored: contraction
 ≤ 0.8252); (O) the old sector lemma holds on the rays |arg ξ − 3π/8| ≤ 0.2, |ξ| ≤ 0.1, with the diag splitting
 (stored: 0.5408); and so (6b₀) y⁺ is analytic for 0 < |ξ| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8 (|u| ≥ 1/(R₊ sin 0.4) = 256.8,
-g₀ = 257), and on the real segment 0 < ξ ≤ (R₊/√2)^{1/2}. Written 2026-12-17 by Claude (Anthropic) under Nathan
+g₀ = 257), and on the real segment 0 < ξ ≤ (R₊/√2)^{1/2}. Written 2026-12-17 by Claude under Nathan
 Moinvaziri's direction, by the agent of §8, which had not worked on lemma S or read its code. Not reviewed.
 
 ### 9.1 Protocol, fixed before the run
@@ -1536,7 +1536,7 @@ Issue #354, part 2b; item 6 of §1, second half. **Claim under review** ([proof/
 §5): for every x in X = p̂ ± 1.1×10⁻⁹ (p̂ the point certificate's centre, `ray.json`'s `x`), y⁺ extends analytically to
 an open set containing A₁ = {25 ≤ |u| ≤ 260, −3π/4 ≤ arg u ≤ 0}, by 183 discs of lemma D (A_certify.md §12.2) in 12
 rows, glued by lemma G with C1–C8 (§12.3) and C8's outer radius u₁ = max(260, g₀) = 260. This is §3 and §4 done again
-at M = 3. Written 2026-12-17 by Claude (Anthropic) under Nathan Moinvaziri's direction, by the agent of §8 and §9,
+at M = 3. Written 2026-12-17 by Claude under Nathan Moinvaziri's direction, by the agent of §8 and §9,
 which had not worked on lemma 6b₁ or read its code. Not reviewed.
 
 ### 10.1 Protocol, fixed before the run

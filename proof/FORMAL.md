@@ -8,7 +8,7 @@ repository of machine-checked Lean 4 formalizations. It asks three questions:
   assistant;
 - what we can adopt from how that repository presents AI-written mathematics.
 
-It was written by Claude (Anthropic) on 21 October 2026, from formal-math at commit
+It was written by Claude on 21 October 2026, from formal-math at commit
 [`e1a4e65`](https://github.com/anthropics/formal-math/tree/e1a4e6508154ea59f030480661590a9fe3018011) (5 October 2026) and
 from Mathlib at tag `v4.33.1`, the pin of formal-math's newer project. **Nothing on this page was compiled.** The Lean
 blocks are sketches, and the effort estimates are judgements, not measurements.

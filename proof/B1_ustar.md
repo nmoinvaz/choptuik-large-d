@@ -1,6 +1,6 @@
 # B1_ustar: Theorem B(1) at one harmonic with a larger u* (#366)
 
-Written by Claude (Anthropic, Sonnet 5.5) for t5, under Nathan Moinvaziri's direction; not checked by a mathematician.
+Written by Claude (Sonnet 5.5) for t5, under Nathan Moinvaziri's direction; not checked by a mathematician.
 Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/proof/b1_ustar_table.py`, `b1_ustar_chain.sh` (new) and
 `b5_path_review.py` (options added, defaults unchanged); records `b1_ustar_*.json`; raw files in `I366-ustar-sprite/`
 (t5 copies them: no credentials here). python-flint 0.9.0.

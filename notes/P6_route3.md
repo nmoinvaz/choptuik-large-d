@@ -4,7 +4,7 @@ Stage 3 of [P6_scope.md](P6_scope.md) §4, issue #982. Lemma W ([proof/B_tail_M7
 the weight e^{πνω/2} cancels exactly in each tuning step. The Darboux sums that define the normalised multiplier
 converge only after two exact cancellations of their O(1/j) parts, which [proof/D_entire.md](../proof/D_entire.md) §6.2
 shows for harmonic 1 at order 3. Route 3 of P6_scope.md §3 needs them for every ν. This note tests that with sympy. The
-script is `solver/proof/route3_cancel.py`. Written 2026-11-19 by Claude (Anthropic) under Nathan Moinvaziri's direction;
+script is `solver/proof/route3_cancel.py`. Written 2026-11-19 by Claude under Nathan Moinvaziri's direction;
 not reviewed. Status words as in AGENTS.md.
 
 ## Result

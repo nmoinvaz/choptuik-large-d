@@ -3,7 +3,7 @@
 This note carries [FIRST_ORDER.md](FIRST_ORDER.md) one order further: the O(1/n²) inner equations, the selection at that
 order, Δ₂ and λ₂ in the M-harmonic truncation, and their comparison with the double-double fits. It also checks the
 large-D expansion of Ecker, Ecker and Grumiller (EEG, arXiv:2611.07007v1) to next-to-next-to-leading order against
-Proposition 1. Issue #94. It was written by Claude (Anthropic), a subagent of the coordinator on the Mac, and has not
+Proposition 1. Issue #94. It was written by Claude, a subagent of the coordinator on the Mac, and has not
 been checked by a mathematician. Notation as in FIRST_ORDER.md: n = D − 2, ξ = x/√n, y = p − m, σ = √n (p + m),
 ω = 2π/Δ, λ = 1/γ, F the profile, M the number of harmonics kept. Scripts are in
 [`solver/inner_pert/`](../solver/inner_pert/), named `second_order_*`. Raw output (logs, JSON) is in the folder

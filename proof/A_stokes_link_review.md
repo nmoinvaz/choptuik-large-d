@@ -1,7 +1,7 @@
 # Review of "the convergent series and the selection rule at fixed M" (A_stokes_link.md, #364)
 
 An independent, adversarial review of [A_stokes_link.md](A_stokes_link.md), `solver/inner_conv/stokes_link.py` and
-`solver/inner_conv/data/stokes_link.csv`, at commit 8abe8d769. Written by Claude (Anthropic) at Nathan Moinvaziri's
+`solver/inner_conv/data/stokes_link.csv`, at commit 8abe8d769. Written by Claude at Nathan Moinvaziri's
 request. The reviewer had not seen the work before and assumed it was wrong. Nothing here says a result is new.
 
 **Verdict.** The claim stands: for the M-harmonic system at D = ∞ the center series converges exactly when y⁺ ≡ y⁻,

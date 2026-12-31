@@ -1,7 +1,7 @@
 # Review of the M = 5 second-order certificate (A_M2.md)
 
 An independent, adversarial review of [A_M2.md](A_M2.md) and its new code at commit b0ed77e of
-`wip/m5-second-order`. Written by Claude (Anthropic) at Nathan Moinvaziri's request. The reviewer did not write the code
+`wip/m5-second-order`. Written by Claude at Nathan Moinvaziri's request. The reviewer did not write the code
 under review and had not seen it before. The review followed AGENTS.md, "How results are checked" and
 "Computer-assisted proofs".
 

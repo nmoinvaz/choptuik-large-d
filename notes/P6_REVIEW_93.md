@@ -1,7 +1,7 @@
 # Review of the draft reduction in P6_scope.md §9.3 (#365)
 
 An independent review of [P6_scope.md](P6_scope.md) §9.3, "Draft reduction of Theorem B in the strip-analytic setting".
-Written 2026-12-22 by Claude (Anthropic) for t5, as a reviewer who did not write §9.3. It has not been read by a
+Written 2026-12-22 by Claude for t5, as a reviewer who did not write §9.3. It has not been read by a
 mathematician. Status words as in AGENTS.md. Line numbers are those of the checkout at 26792a40, before the
 corrections were made in P6_scope.md.
 

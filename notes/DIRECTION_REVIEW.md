@@ -2,7 +2,7 @@
 
 An independent review of the project's direction, asked for by Nathan Moinvaziri ("check to see we are headed in the
 right direction, we want: discoveries. Also look for anything that hasn't been thought of before"). Written 2026-11-19
-by Claude (Anthropic), from the repository, the issues and the last week's commits, without the coordinator's
+by Claude, from the repository, the issues and the last week's commits, without the coordinator's
 reasoning. Not reviewed. Status words as in [AGENTS.md](../AGENTS.md). Every number is quoted from the file or issue
 named beside it, or marked as this review's own arithmetic or probe. Nothing heavy was run. Two probes ran on the Mac
 (the one-harmonic multiplier on a grid, about 10 minutes of CPU, and finite differences of stored Δ values), and their

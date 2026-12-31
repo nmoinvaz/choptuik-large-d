@@ -1,6 +1,6 @@
 # B1_ustar_M: item (M) of B1_ustar by continuity in n and the maximum principle (#366)
 
-Written by Claude (Anthropic, Sonnet 5.5) for t5, under Nathan Moinvaziri's direction; not checked by a mathematician,
+Written by Claude (Sonnet 5.5) for t5, under Nathan Moinvaziri's direction; not checked by a mathematician,
 and not by the author of [B1_ustar.md](B1_ustar.md) or [B1_ustar_review.md](B1_ustar_review.md). Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/proof/b1_ustar_M.py` (record `b1_ustar_M.json`), `b1_ustar_M_routes.py` (§6);
 raw files in `I366-ustar-M-sprite/` (t5 copies them). python-flint 0.9.0, mpmath 1.3.0.

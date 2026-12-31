@@ -3,7 +3,7 @@
 Queue item P5 of [notes/PROOF_QUEUE.md](../notes/PROOF_QUEUE.md): turn the amplitude series of the harmonic-1
 multiplier into a certified zero, with the exponential type of S₁ as the named hypothesis. This note fixes the
 statement, the tools, what is computable now and the cost, before any long computation. Written 2026-10-28 by Claude
-(Anthropic) under Nathan Moinvaziri's direction; not reviewed. Everything numerical here is *numerical evidence*
+under Nathan Moinvaziri's direction; not reviewed. Everything numerical here is *numerical evidence*
 from `solver/proof/entire_cert.py` on the seventeen-order scans (`solver/inner_amp/scan35J1000`, σ₀…σ₁₇ at
 ω/ω∞ = 0.99, 1.00, 1.01); nothing in it is a bound. [D_entire.md](D_entire.md) is the background (written at twelve
 orders; its sections 4, 5 and 7 are the starting point).
@@ -523,7 +523,7 @@ Two in this section itself:
 
 ## 7. Does S₁ exist on a circle of complex amplitude? (#363, option 1 of D_entire.md §4 item 2)
 
-Written 2026-12-22 by Claude (Anthropic) under Nathan Moinvaziri's direction; reviewed once, by a second reading with
+Written 2026-12-22 by Claude under Nathan Moinvaziri's direction; reviewed once, by a second reading with
 the tables rebuilt on another machine. *Numerical evidence* only: no certificate, no proof. M = 3 and 5 are Galerkin
 truncations of the inner problem; the stored σ_k are for all harmonics.
 

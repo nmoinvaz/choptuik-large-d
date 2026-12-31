@@ -2,7 +2,7 @@
 
 A review of the claim of issue #1079: two zeros of the three-harmonic inner selection problem, besides the fundamental
 one, meet every hypothesis (H0)–(H3) of Theorem A(M) ([proof/A_lemmas_M.md](../proof/A_lemmas_M.md) §6), so each is a
-certified, simple zero of the M = 3 truncation, assuming Braaksma's theorem. Written 2026-11-23 by Claude (Anthropic)
+certified, simple zero of the M = 3 truncation, assuming Braaksma's theorem. Written 2026-11-23 by Claude
 under Nathan Moinvaziri's direction, as a separate agent. Status words as in AGENTS.md.
 
 What was reviewed:

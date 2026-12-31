@@ -2,7 +2,7 @@
 
 Step 1 of [P5_scope.md](P5_scope.md) (issue #353). [P5_scope.md](P5_scope.md) §2 certified the zero at fixed ω, one
 node at a time (`entire_cert_rig.py`). This note carries the certificate across ω: a Krawczyk test in (A, ω/ω∞) for the
-real zero of S₁. Written 2026-11-28 by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed independently in
+real zero of S₁. Written 2026-11-28 by Claude under Nathan Moinvaziri's direction. Reviewed independently in
 [P5_cert_review.md](P5_cert_review.md), with a second implementation (`solver/proof/entire_cert_omega_check.py`, mpmath
 intervals, no code shared) that certifies the same box at h = 10⁻⁴ and 10⁻⁵.
 
