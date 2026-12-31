@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""nonspherical_second.py: which nonspherical perturbations grow on the second solution near four dimensions (#1335; notes/NONSPHERICAL_SECOND.md).
+r"""nonspherical_second.py: which nonspherical perturbations grow on the second solution near four dimensions (#1335; notes/NONSPHERICAL_SECOND.md).
 
 `state` takes an .rts state (waves_higher.py's reading of it) to the polar state npz that cone_match_bg.Background reads: the
 fields p, m, a, c at the nodes x on nt equal steps of tau_p over half an echo, the centre data p1 and c(0), the light-cone data m
@@ -30,10 +30,32 @@ The time-domain route, for solution 2, where c - x changes sign and round_edges 
     nonspherical_second.py collect OUT.csv TYPE:STATE:CSV ...         rates csvs (TYPE scalar, vector or test) into one table
     nonspherical_second.py verdict COLLECT.csv --out=CSV              the growing rows of a collect table, per (type, D, l)
 
-The tables of notes/NONSPHERICAL_SECOND.md are written by (from solver/newmath, the csv arguments are the tables of the raw folder
-I1335-sph2-dh170 of choptuik-large-d-raw2):
-    nonspherical_second.py collect nonspherical_second_rows.csv scalar:D4.13125:RATES.csv ...
-    nonspherical_second.py verdict nonspherical_second_rows.csv --out=nonspherical_second_verdict.csv
+The tables of notes/NONSPHERICAL_SECOND.md are written by these three commands from solver/newmath, with R the folder r2 of the raw folder
+I1335-sph2-dh170 of choptuik-large-d-raw2 (nonspherical_second_rows.csv, nonspherical_second_verdict.csv, nonspherical_second_ladder.csv):
+
+    nonspherical_second.py collect nonspherical_second_rows.csv \
+      scalar:D4.13125:$R/s2h/sc_l2_x0016_checks.csv scalar:D4.13125:$R/s2g/sc_l3_x0016_d020.csv scalar:D4.13125:$R/s2g/sc_l4_x0016_d020.csv \
+      scalar:D4.53125:$R/s5/sc_D4.53_l2.csv scalar:D4.53125:$R/s5c/sc_D4.53_l3.csv scalar:D4.53125:$R/s5/sc_D4.53_l4.csv \
+      scalar:D4.73125:$R/s5c/sc_D4.73_l2.csv scalar:D4.73125:$R/s5/sc_D4.73_l3.csv scalar:D4.73125:$R/s5/sc_D4.73_l4.csv \
+      scalar:D4.93125:$R/s5/sc_D4.93_l2.csv scalar:D4.93125:$R/s5/sc_D4.93_l3.csv scalar:D4.93125:$R/s5/sc_D4.93_l4.csv \
+      scalar:D5.03125:$R/s5c/sc_D5.03_l2.csv scalar:D5.03125:$R/s5/sc_D5.03_l3.csv scalar:D5.03125:$R/s5/sc_D5.03_l4.csv \
+      scalar:D5.43125:$R/s5/sc_D5.43_l2.csv scalar:D5.73125:$R/s5/sc_D5.73_l2.csv \
+      scalar:D5.93125:$R/s5/sc_D5.93_l2.csv scalar:D5.93125:$R/s5/sc_D5.93_l3.csv scalar:D5.93125:$R/s5/sc_D5.93_l4.csv \
+      vector:D4.13125:$R/s2/vec_D4.13_l2.csv vector:D4.13125:$R/s2/vec_D4.13_l3.csv vector:D4.13125:$R/s2/vec_D4.13_l4.csv \
+      test:D4.13125:$R/s2/tes_D4.13_l2.csv test:D4.13125:$R/s2/tes_D4.13_l3.csv test:D4.13125:$R/s2/tes_D4.13_l4.csv \
+      vector:D4.53125:$R/s_D4.531250000000008/vec_D4.53_l2.csv vector:D4.53125:$R/s_D4.531250000000008/vec_D4.53_l3.csv vector:D4.53125:$R/s_D4.531250000000008/vec_D4.53_l4.csv \
+      test:D4.53125:$R/s_D4.531250000000008/tes_D4.53_l2.csv test:D4.53125:$R/s_D4.531250000000008/tes_D4.53_l3.csv test:D4.53125:$R/s_D4.531250000000008/tes_D4.53_l4.csv \
+      vector:D4.73125:$R/s_D4.731250000000007/vec_D4.73_l2.csv vector:D4.73125:$R/s_D4.731250000000007/vec_D4.73_l3.csv \
+      test:D4.73125:$R/s_D4.731250000000007/tes_D4.73_l2.csv test:D4.73125:$R/s_D4.731250000000007/tes_D4.73_l3.csv \
+      vector:D5.03125:$R/s_D5.031250000000006/vec_D5.03_l2.csv vector:D5.03125:$R/s_D5.031250000000006/vec_D5.03_l3.csv vector:D5.03125:$R/s_D5.031250000000006/vec_D5.03_l4.csv \
+      test:D5.03125:$R/s_D5.031250000000006/tes_D5.03_l2.csv test:D5.03125:$R/s_D5.031250000000006/tes_D5.03_l3.csv test:D5.03125:$R/s_D5.031250000000006/tes_D5.03_l4.csv \
+      vector:D5.93125:$R/s_D5.931250000000003/vec_D5.93_l2.csv vector:D5.93125:$R/s_D5.931250000000003/vec_D5.93_l3.csv vector:D5.93125:$R/s_D5.931250000000003/vec_D5.93_l4.csv \
+      test:D5.93125:$R/s_D5.931250000000003/tes_D5.93_l2.csv test:D5.93125:$R/s_D5.931250000000003/tes_D5.93_l3.csv test:D5.93125:$R/s_D5.931250000000003/tes_D5.93_l4.csv \
+    nonspherical_second.py verdict nonspherical_second_rows.csv --out=nonspherical_second_verdict.csv \
+    nonspherical_second.py collect nonspherical_second_ladder.csv \
+      scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l2.csv scalar:D4.13125_x0.004:$R/s2g/sc_l2_x004_d020.csv scalar:D4.13125_x0.0016:$R/s2h/sc_l2_x0016_checks.csv \
+      scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l3.csv scalar:D4.13125_x0.0016:$R/s2g/sc_l3_x0016_d020.csv \
+      scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l4.csv scalar:D4.13125_x0.0016:$R/s2g/sc_l4_x0016_d020.csv
 
 Needs numpy and scipy; float64 only, no 80-bit longdouble.
 """
