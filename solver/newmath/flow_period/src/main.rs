@@ -1,0 +1,610 @@
+//! flow_period: a discretely self-similar solution is a function H(X) that the flow of `flow.rs` turns into -H after half
+//! a period h. Newton's method on S pieces of the half period at once, in double-double.
+//!
+//!   flow_period solve IN OUT [key=value ...]    keys: pieces n0 nn nf jn wn wf x1 xs k rtol it fine d h dh freeze tol
+//!   flow_period track IN                        the rate of the field at the center along half a period
+//!   flow_period grid key=value ...              the points of a grid (for starts written by other programs)
+//!   flow_period lin IN                          the linearization against differences
+mod flow;
+mod grid;
+mod tableau;
+use flow::{stage, tangent, Stage};
+use grid::{f, Cache, Grid, Spec};
+use multidouble::dd::DD;
+use multidouble::dot::{dd_matmul, dd_matvec};
+use multidouble::linalg::DDLu;
+use multidouble::native::{DDotAcc, DV};
+use rayon::prelude::*;
+use std::collections::HashMap;
+use std::fmt::Write as _;
+use std::sync::Arc;
+use std::time::Instant;
+use tableau::{A, B, E3, E5};
+
+const LANES: usize = 6; // lanes of 8 tangents carried together
+
+struct Sol {
+    dim: DD,
+    h: DD,
+    sp: Spec,
+    cache: Cache,
+    g: Vec<Arc<Grid>>,
+    u: Vec<Vec<DD>>,
+}
+fn add(u: &[DD], ks: &[&Vec<DD>], c: &[f64], dt: f64) -> Vec<DD> {
+    let c: Vec<DD> = c.iter().map(|c| f(c * dt)).collect();
+    (0..u.len())
+        .map(|i| {
+            let mut s = multidouble::dd::DdAcc::zero().add(u[i]);
+            for (k, c) in ks.iter().zip(&c) {
+                if c.hi != 0.0 {
+                    s = s.add_prod(k[i], *c);
+                }
+            }
+            s.finish()
+        })
+        .collect()
+}
+fn big(u: &[DD]) -> f64 {
+    u.iter().fold(0.0, |a, v| if v.hi.is_finite() { a.max(v.hi.abs()) } else { f64::INFINITY })
+}
+/// one step: the new value, the error estimate per unit of tolerance, and the stages if asked for
+fn step(g: &Grid, u: &[DD], first: Option<Vec<DD>>, dt: f64, keep: bool) -> (Vec<DD>, Vec<Vec<DD>>, Vec<Stage>) {
+    let mut ks: Vec<Vec<DD>> = Vec::with_capacity(12);
+    let mut st = Vec::new();
+    for i in 0..12 {
+        if i == 0 && !keep && first.is_some() {
+            ks.push(first.clone().unwrap());
+            continue;
+        }
+        let y = if i == 0 { u.to_vec() } else { add(u, &ks.iter().collect::<Vec<_>>(), &A[i][..i], dt) };
+        let mut s = stage(g, &y);
+        ks.push(std::mem::take(&mut s.out));
+        if keep {
+            s.out = ks[i].clone();
+            st.push(s);
+        }
+    }
+    (add(u, &ks.iter().collect::<Vec<_>>(), &B, dt), ks, st)
+}
+/// the spectral radius of the linearization, by power iteration from z
+fn radius(g: &Grid, u: &[DD], z: &mut Vec<DV>, it: usize) -> f64 {
+    let st = stage(g, u);
+    let mut r = 0.0;
+    for q in 0..it {
+        let mut o = vec![DV::zero(); g.mm];
+        tangent(g, &st, z, 1, &mut o);
+        let n = |v: &[DV]| (0..8).map(|l| v.iter().map(|v| v.lane(l).hi.powi(2)).sum::<f64>().sqrt()).collect::<Vec<_>>();
+        let (a, b) = (n(z), n(&o));
+        if q >= it / 2 {
+            r = (0..8).map(|l| b[l] / a[l]).fold(r, f64::max);
+        }
+        let c = DV { hi: multidouble::native::V8::load(&b.iter().map(|v| 1.0 / v).collect::<Vec<_>>()), lo: multidouble::native::V8::zero() };
+        *z = o.iter().map(|v| *v * c).collect();
+    }
+    r
+}
+/// largest step x spectral radius: the explicit method's stability
+static CFL: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+
+/// adaptive steps over a time t: the end and the steps as fractions of t
+fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> {
+    let atol = rtol / 100.0;
+    let (mut y, mut s, mut dt, mut st) = (u.to_vec(), 0.0, t.min(0.01), Vec::new());
+    let mut k0 = stage(g, &y).out;
+    let mut z: Vec<DV> = (0..g.mm).map(|i| DV::load(&std::array::from_fn::<f64, 8, _>(|l| (((i * 31 + l * 17) * 7919 + 13) % 101) as f64 / 101.0 - 0.5), &[0.0; 8])).collect();
+    let cfl = *CFL.get().unwrap();
+    let mut cap = cfl / radius(g, &y, &mut z, 40);
+    let mut last = 0;
+    for _ in 0..20000 {
+        if s >= t * (1.0 - 1e-13) {
+            return Some((y, st.iter().map(|v| v / t).collect()));
+        }
+        if st.len() >= last + 3 {
+            last = st.len();
+            cap = cfl / radius(g, &y, &mut z, 10);
+        }
+        dt = dt.min(cap);
+        if s + dt > t * (1.0 - 1e-13) {
+            dt = t - s;
+        } else if s + 2.0 * dt > t {
+            dt = (t - s) / 2.0;
+        }
+        let (yn, mut ks, _) = step(g, &y, Some(k0.clone()), dt, false);
+        if !big(&yn).is_finite() || big(&yn) > 1e3 {
+            dt *= 0.2;
+            if dt < 1e-9 {
+                return None;
+            }
+            continue;
+        }
+        ks.push(stage(g, &yn).out);
+        let (mut a, mut b) = (0.0, 0.0);
+        for i in 0..y.len() {
+            let sc = atol + rtol * y[i].hi.abs().max(yn[i].hi.abs());
+            let e = |c: &[f64; 13]| (0..13).map(|q| c[q] * ks[q][i].hi).sum::<f64>() / sc;
+            a += e(&E5).powi(2);
+            b += e(&E3).powi(2);
+        }
+        let er = if a + b > 0.0 { dt * a / ((a + 0.01 * b) * y.len() as f64).sqrt() } else { 0.0 };
+        if !er.is_finite() {
+            dt *= 0.2;
+            continue;
+        }
+        if er < 1.0 {
+            s += dt;
+            st.push(dt);
+            y = yn;
+            k0 = ks.pop().unwrap();
+            dt *= if er > 0.0 { (0.9 * er.powf(-0.125)).min(4.0) } else { 4.0 };
+        } else {
+            dt *= (0.9 * er.powf(-0.125)).max(0.2);
+        }
+    }
+    None
+}
+fn fixed(g: &Grid, u: &[DD], t: f64, fr: &[f64]) -> Option<Vec<DD>> {
+    let mut y = u.to_vec();
+    for q in fr {
+        y = step(g, &y, None, q * t, false).0;
+        if !(big(&y) < 1e3) {
+            return None;
+        }
+    }
+    Some(y)
+}
+/// the matrix of the linearized flow over the steps, row-major mm x mm
+fn jacobian(g: &Grid, u: &[DD], t: f64, fr: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let mm = g.mm;
+    let chunks: Vec<usize> = (0..mm).step_by(8 * LANES).collect();
+    let mut z: Vec<Vec<DV>> = chunks
+        .iter()
+        .map(|c| {
+            (0..mm * LANES)
+                .map(|q| {
+                    let (i, l) = (q / LANES, q % LANES);
+                    let mut a = [0.0; 8];
+                    if i >= c + 8 * l && i < c + 8 * l + 8 {
+                        a[i - c - 8 * l] = 1.0;
+                    }
+                    DV::load(&a, &[0.0; 8])
+                })
+                .collect()
+        })
+        .collect();
+    let mut y = u.to_vec();
+    for q in fr {
+        let dt = q * t;
+        let (yn, _, st) = step(g, &y, None, dt, true);
+        z.par_iter_mut().for_each(|z| {
+            let mut ks: Vec<Vec<DV>> = Vec::with_capacity(12);
+            let comb = |c: &[f64], ks: &[Vec<DV>]| -> Vec<DV> {
+                (0..z.len())
+                    .map(|i| {
+                        let mut s = DDotAcc::zero().add(z[i]);
+                        for (k, c) in ks.iter().zip(c) {
+                            if *c != 0.0 {
+                                s = s.add_prod(k[i], DV::splat_f(c * dt));
+                            }
+                        }
+                        s.finish()
+                    })
+                    .collect()
+            };
+            for i in 0..12 {
+                let y = comb(&A[i][..i], &ks);
+                let mut o = vec![DV::zero(); mm * LANES];
+                tangent(g, &st[i], &y, LANES, &mut o);
+                ks.push(o);
+            }
+            let n = comb(&B, &ks);
+            *z = n;
+        });
+        y = yn;
+    }
+    let (mut hi, mut lo) = (vec![0.0; mm * mm], vec![0.0; mm * mm]);
+    for (c, z) in chunks.iter().zip(&z) {
+        for i in 0..mm {
+            for l in 0..LANES {
+                let (mut a, mut b) = ([0.0; 8], [0.0; 8]);
+                z[i * LANES + l].store(&mut a, &mut b);
+                for q in 0..8 {
+                    let j = c + 8 * l + q;
+                    if j < mm {
+                        hi[i * mm + j] = a[q];
+                        lo[i * mm + j] = b[q];
+                    }
+                }
+            }
+        }
+    }
+    (hi, lo)
+}
+fn split(v: &[DD]) -> (Vec<f64>, Vec<f64>) {
+    (v.iter().map(|x| x.hi).collect(), v.iter().map(|x| x.lo).collect())
+}
+fn mvd(n: usize, m: usize, a: &(Vec<f64>, Vec<f64>), v: &[DD]) -> Vec<DD> {
+    let v = split(v);
+    let r = dd_matvec(n, m, (&a.0, &a.1), (&v.0, &v.1), false);
+    r.0.iter().zip(&r.1).map(|(a, b)| DD { hi: *a, lo: *b }).collect()
+}
+type Rows = Vec<Vec<(usize, DD)>>;
+fn carry(r: &Rows, u: &[DD], m1: usize) -> Vec<DD> {
+    let mut o: Vec<DD> = r.iter().map(|w| w.iter().fold(multidouble::dd::DdAcc::zero(), |s, (i, c)| s.add_prod(u[*i], *c)).finish()).collect();
+    o.extend_from_slice(&u[m1..]);
+    o
+}
+/// one piece of the linear system: its matrix, its right side and its dependence on h
+struct Lin {
+    j: Vec<(Vec<f64>, Vec<f64>)>,
+    gh: Vec<Vec<DD>>,
+    lu: DDLu,
+    ps: usize,
+}
+impl Sol {
+    fn s(&self) -> usize {
+        self.g.len()
+    }
+    fn maps(&self) -> Vec<Rows> {
+        (0..self.s()).map(|j| self.g[j].to(&self.g[(j + 1) % self.s()])).collect()
+    }
+    fn residual(&self, maps: &[Rows], e: &[Vec<DD>]) -> Vec<Vec<DD>> {
+        let s = self.s();
+        (0..s)
+            .map(|j| {
+                let k = (j + 1) % s;
+                let v = carry(&maps[j], &e[j], self.g[j].m - 1);
+                v.iter().zip(&self.u[k]).map(|(a, b)| if k > 0 { *a - *b } else { *a + *b }).collect()
+            })
+            .collect()
+    }
+    fn ends(&self, fr: &mut Vec<Vec<f64>>, frozen: bool, rtol: f64) -> Option<Vec<Vec<DD>>> {
+        let t = self.h.to_f64() / self.s() as f64;
+        if frozen {
+            return (0..self.s()).into_par_iter().map(|j| fixed(&self.g[j], &self.u[j], t, &fr[j])).collect();
+        }
+        let r: Option<Vec<_>> = (0..self.s()).into_par_iter().map(|j| evolve(&self.g[j], &self.u[j], t, rtol)).collect();
+        r.map(|r| {
+            *fr = r.iter().map(|x| x.1.clone()).collect();
+            r.into_iter().map(|x| x.0).collect()
+        })
+    }
+    fn phase(&self) -> Vec<DD> {
+        let g = &self.g[0];
+        let l: Vec<f64> = g.x.iter().map(|x| (x.hi + 0.02).ln()).collect();
+        let r = stage(g, &self.u[0]).out;
+        (0..g.mm)
+            .map(|i| {
+                if i >= g.m - 1 {
+                    return DD::ZERO;
+                }
+                let (a, b) = (i.saturating_sub(1), i + 1);
+                r[i] * f(l[b] - l[a])
+            })
+            .collect()
+    }
+    fn linear(&self, maps: &[Rows], e: &[Vec<DD>], fr: &[Vec<f64>]) -> Lin {
+        let s = self.s();
+        let t = self.h.to_f64() / s as f64;
+        let r: Vec<_> = (0..s)
+            .into_par_iter()
+            .map(|j| {
+                let (g, k) = (&self.g[j], (j + 1) % s);
+                let (a, b) = jacobian(g, &self.u[j], t, &fr[j]);
+                let (mm, m2) = (g.mm, self.g[k].mm);
+                let (mut hi, mut lo) = (vec![0.0; m2 * mm], vec![0.0; m2 * mm]);
+                for c in 0..mm {
+                    let v: Vec<DD> = (0..mm).map(|i| DD { hi: a[i * mm + c], lo: b[i * mm + c] }).collect();
+                    for (i, x) in carry(&maps[j], &v, g.m - 1).iter().enumerate() {
+                        hi[i * mm + c] = x.hi;
+                        lo[i * mm + c] = x.lo;
+                    }
+                }
+                let d: Vec<DD> = stage(g, &e[j]).out.iter().map(|v| *v / f(s as f64)).collect();
+                ((hi, lo), carry(&maps[j], &d, g.m - 1))
+            })
+            .collect();
+        let (j, gh): (Vec<_>, Vec<_>) = r.into_iter().unzip();
+        // the product of all pieces
+        let m0 = self.g[0].mm;
+        let mut p: Option<(Vec<f64>, Vec<f64>)> = None;
+        let mut q = vec![DD::ZERO; m0];
+        for k in 0..s {
+            let (mm, m2) = (self.g[k].mm, self.g[(k + 1) % s].mm);
+            p = Some(match p {
+                None => j[0].clone(),
+                Some(p) => dd_matmul(m2, mm, m0, (&j[k].0, &j[k].1), (&p.0, &p.1), false),
+            });
+            q = if k == 0 { gh[0].clone() } else { mvd(m2, mm, &j[k], &q).iter().zip(&gh[k]).map(|(a, b)| *a + *b).collect() };
+        }
+        let p = p.unwrap();
+        let (n, c) = (m0 + 1, self.phase());
+        let ld = n.next_multiple_of(8);
+        let (mut hi, mut lo) = (vec![0.0; ld * n], vec![0.0; ld * n]);
+        for a in 0..n {
+            for b in 0..n {
+                let v = match (a < m0, b < m0) {
+                    (true, true) => DD { hi: p.0[a * m0 + b], lo: p.1[a * m0 + b] } + if a == b { DD::ONE } else { DD::ZERO },
+                    (true, false) => q[a],
+                    (false, true) => c[b],
+                    _ => DD::ZERO,
+                };
+                hi[b * ld + a] = v.hi;
+                lo[b * ld + a] = v.lo;
+            }
+        }
+        let ps = m0;
+        Lin { j, gh, lu: DDLu::factor(n, ld, hi, lo, true).expect("lu"), ps }
+    }
+    /// Newton's correction (per piece, and of h) for residuals r
+    fn correct(&self, l: &Lin, r: &[Vec<DD>]) -> (Vec<Vec<DD>>, DD) {
+        let s = self.s();
+        let push = |v: &[DD], dh: DD, with: bool| -> Vec<Vec<DD>> {
+            let mut out = vec![v.to_vec()];
+            for k in 0..s {
+                let (mm, m2) = (self.g[k].mm, self.g[(k + 1) % s].mm);
+                let a = mvd(m2, mm, &l.j[k], &out[k]);
+                out.push((0..m2).map(|i| a[i] + if with { l.gh[k][i] * dh } else { DD::ZERO } + r[k][i]).collect());
+            }
+            out
+        };
+        let t = push(&vec![DD::ZERO; l.ps], DD::ZERO, false);
+        let mut b: Vec<DD> = t[s].iter().map(|v| -*v).collect();
+        b.push(DD::ZERO);
+        l.lu.solve(&mut b);
+        let dh = b[l.ps];
+        let mut d = push(&b[..l.ps], dh, true);
+        d.truncate(s);
+        (d, dh)
+    }
+    fn fit(&mut self, j: usize, fine: f64) -> usize {
+        // the core's edge: the first point with |X dphi/dX| > 1/4; the first domain ends at `fine` times it
+        let st = stage(&self.g[j], &self.u[j]);
+        let g = &self.g[j];
+        let c = (0..g.m).find(|i| (st.p[*i] * g.x[*i]).hi.abs() > 0.25).map_or(1.0, |i| g.x[i].hi);
+        let lim = (c * fine).min(0.5).ln();
+        (2..60).find(|i| self.sp.edge(*i).hi <= lim).unwrap()
+    }
+    fn regrid(&mut self, fine: f64) -> bool {
+        let mut ch = false;
+        for j in 0..self.s() {
+            let n = self.fit(j, fine);
+            if n > self.g[j].j || n + 1 < self.g[j].j {
+                let g = self.cache.get(&self.sp, self.dim, n);
+                self.u[j] = g.take(&self.g[j], &self.u[j]);
+                self.g[j] = g;
+                ch = true;
+            }
+        }
+        ch
+    }
+    fn save(&self, path: &str) {
+        let mut o = String::new();
+        let sp = &self.sp;
+        let _ = writeln!(o, "flow 1\n{:e} {:e}\n{:e} {:e} {}", self.dim.hi, self.dim.lo, self.h.hi, self.h.lo, self.s());
+        let _ = writeln!(o, "{} {} {} {} {:e} {:e} {:e} {:e} {}", sp.n0, sp.nn, sp.nf, sp.jn, sp.wn, sp.wf, sp.x1, sp.xs, sp.k);
+        for (g, u) in self.g.iter().zip(&self.u) {
+            let _ = writeln!(o, "{} {}", g.j, g.mm);
+            for v in u {
+                let _ = writeln!(o, "{:e} {:e}", v.hi, v.lo);
+            }
+        }
+        std::fs::write(path, o).unwrap();
+    }
+    fn load(path: &str) -> Sol {
+        let s = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        let mut t = s.split_whitespace().skip(2).map(|v| v.parse::<f64>().unwrap());
+        let mut x = || t.next().unwrap();
+        let (dim, h, n) = (DD { hi: x(), lo: x() }, DD { hi: x(), lo: x() }, x() as usize);
+        let sp = Spec { n0: x() as usize, nn: x() as usize, nf: x() as usize, jn: x() as usize, wn: x(), wf: x(), x1: x(), xs: x(), k: x() as usize };
+        let mut c = Cache::default();
+        let (mut g, mut u) = (Vec::new(), Vec::new());
+        for _ in 0..n {
+            let (j, mm) = (x() as usize, x() as usize);
+            let q = c.get(&sp, dim, j);
+            assert_eq!(q.mm, mm, "grid of the file");
+            u.push((0..mm).map(|_| DD { hi: x(), lo: x() }).collect());
+            g.push(q);
+        }
+        Sol { dim, h, sp, cache: c, g, u }
+    }
+    /// the same function on another grid and another number of pieces
+    fn turn(&self, sp: Spec, dim: DD, h: DD, s: usize, fine: f64, rtol: f64) -> Sol {
+        let (s0, t0) = (self.s(), self.h.to_f64());
+        let at: Vec<(Arc<Grid>, Vec<DD>)> = (0..s)
+            .into_par_iter()
+            .map(|j| {
+                let c = j as f64 / s as f64 * s0 as f64;
+                let q = (c + 1e-9).floor() as usize;
+                let g = self.g[q].clone();
+                let u = if c - q as f64 > 1e-9 { evolve(&g, &self.u[q], (c - q as f64) * t0 / s0 as f64, rtol).expect("evolve").0 } else { self.u[q].clone() };
+                (g, u)
+            })
+            .collect();
+        let mut o = Sol { dim, h, sp, cache: Cache::default(), g: Vec::new(), u: Vec::new() };
+        for (g, u) in &at {
+            let c = o.cache.get(&sp, dim, 14);
+            o.u.push(c.take(g, u));
+            o.g.push(c);
+        }
+        for j in 0..s {
+            let n = o.fit(j, fine);
+            let g = o.cache.get(&sp, dim, n);
+            o.u[j] = g.take(&at[j].0, &at[j].1);
+            o.g[j] = g;
+        }
+        o
+    }
+    fn newton(&mut self, it: usize, rtol: f64, fine: f64, freeze: f64, tol: f64, max: f64, keep: Option<&str>) -> bool {
+        let mut fr = Vec::new();
+        let mut maps = self.maps();
+        let mut e = self.ends(&mut fr, false, rtol).expect("the start cannot be evolved");
+        let mut r = self.residual(&maps, &e);
+        let nrm = |r: &[Vec<DD>]| r.iter().map(|v| big(v)).fold(0.0, f64::max);
+        let mut frozen = false;
+        for i in 0..it {
+            let t0 = Instant::now();
+            let parts = |r: &[Vec<DD>]| {
+                let s = self.s();
+                let m = |k: usize| self.g[(k + 1) % s].m - 1;
+                ((0..s).map(|k| big(&r[k][..m(k)])).fold(0.0, f64::max), (0..s).map(|k| big(&r[k][m(k)..])).fold(0.0, f64::max))
+            };
+            let (n0, np) = (nrm(&r), parts(&r));
+            let l = self.linear(&maps, &e, &fr);
+            let (d, dh) = self.correct(&l, &r);
+            let size = nrm(&d).max(dh.hi.abs());
+            if std::env::var("FLOW_WHERE").is_ok() {
+                let top = |v: &[DD], g: &Grid| {
+                    let i = (0..v.len()).max_by(|a, b| v[*a].hi.abs().total_cmp(&v[*b].hi.abs())).unwrap();
+                    if i < g.m - 1 { format!("{:.0e}@{:.2}", v[i].hi.abs(), g.x[i].hi.max(1e-9).ln()) } else { format!("{:.0e}@b{}", v[i].hi.abs(), i + 1 - g.m) }
+                };
+                let s = self.s();
+                println!("    residual {}", (0..s).map(|k| top(&r[k], &self.g[(k + 1) % s])).collect::<Vec<_>>().join(" "));
+                println!("    step     {}", (0..s).map(|k| top(&d[k], &self.g[k])).collect::<Vec<_>>().join(" "));
+                let jm = |k: usize| l.j[k].0.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+                println!("    largest entry of each piece {}", (0..s).map(|k| format!("{:.0e}", jm(k))).collect::<Vec<_>>().join(" "));
+            }
+            let mut lam = (max / size).min(1.0);
+            let (u0, h0) = (self.u.clone(), self.h);
+            let (mut n2, mut x2, mut dh2) = (f64::INFINITY, f64::INFINITY, 0.0);
+            for _ in 0..9 {
+                for j in 0..self.s() {
+                    self.u[j] = u0[j].iter().zip(&d[j]).map(|(a, b)| *a + *b * f(lam)).collect();
+                }
+                self.h = h0 + dh * f(lam);
+                if let Some(q) = self.ends(&mut fr, frozen, rtol) {
+                    e = q;
+                    r = self.residual(&maps, &e);
+                    n2 = nrm(&r);
+                    let (d2, h2) = self.correct(&l, &r);
+                    x2 = nrm(&d2).max(h2.hi.abs()) / size;
+                    dh2 = h2.hi;
+                }
+                if x2 < 1.0 - 0.5 * lam {
+                    break;
+                }
+                lam /= 2.0;
+            }
+            println!(
+                "  it {i} residual {n0:.2e} (points {:.1e} series {:.1e}) -> {n2:.2e} step {lam:.3} of {size:.2e} dh {:+.3e} period {} next {:.1e} dh {dh2:+.1e}  steps {} {:.0} s{}",
+                np.0, np.1, dh.hi, (self.h * f(2.0)).to_sci(20), x2 * size, fr.iter().map(|v| v.len()).sum::<usize>(), t0.elapsed().as_secs_f64(),
+                if frozen { " frozen" } else { "" }
+            );
+            if let Some(p) = keep {
+                self.save(p);
+            }
+            if x2 * size < tol && lam == 1.0 {
+                return true;
+            }
+            if x2 >= 1.0 {
+                return false;
+            }
+            if x2 * size < freeze {
+                frozen = true;
+            } else if self.regrid(fine) {
+                maps = self.maps();
+                frozen = false;
+                e = self.ends(&mut fr, false, rtol).expect("evolve");
+                r = self.residual(&maps, &e);
+            }
+        }
+        false
+    }
+}
+fn main() {
+    let a: Vec<String> = std::env::args().skip(1).collect();
+    let kw: HashMap<&str, &str> = a.iter().filter_map(|s| s.split_once('=')).collect();
+    let num = |k: &str, d: f64| kw.get(k).map_or(d, |v| v.parse().unwrap());
+    let int = |k: &str, d: usize| kw.get(k).map_or(d, |v| v.parse().unwrap());
+    CFL.set(num("cfl", 5.0)).unwrap();
+    let spec = |s: Spec| Spec {
+        n0: int("n0", s.n0),
+        nn: int("nn", s.nn),
+        nf: int("nf", s.nf),
+        jn: int("jn", s.jn),
+        wn: num("wn", s.wn),
+        wf: num("wf", s.wf),
+        x1: num("x1", s.x1),
+        xs: num("xs", s.xs),
+        k: int("k", s.k),
+    };
+    let base = Spec { n0: 20, nn: 24, nf: 18, jn: 4, wn: 0.3, wf: 0.4, x1: 0.2, xs: 0.4, k: 50 };
+    match a[0].as_str() {
+        "solve" => {
+            let s = Sol::load(&a[1]);
+            let dim = kw.get("d").map_or(s.dim, |d| DD::parse(d).unwrap() - f(2.0));
+            let h = kw.get("h").map_or(s.h, |v| DD::parse(v).unwrap()) + f(num("dh", 0.0));
+            let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-12));
+            let t = Instant::now();
+            let mut p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
+            println!("{} D {} start period {} pieces {} {:?} rtol {rtol:e} fine {fine} unknowns {:?}", a[1], (dim + f(2.0)).hi, (h * f(2.0)).to_sci(20), p.s(), sp, p.g.iter().map(|g| g.mm).collect::<Vec<_>>());
+            let ok = p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-13), num("max", 0.3), Some(&a[2]));
+            println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
+            std::process::exit(!ok as i32);
+        }
+        "predict" => {
+            // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
+            let s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
+            let (x, at): (Vec<DD>, DD) = match (kw.get("d"), kw.get("p")) {
+                (Some(d), None) => (s.iter().map(|s| s.dim).collect(), DD::parse(d).unwrap() - f(2.0)),
+                (None, Some(p)) => (s.iter().map(|s| s.h).collect(), DD::parse(p).unwrap() / f(2.0)),
+                _ => panic!("predict OUT FILES d=D or p=PERIOD"),
+            };
+            let w: Vec<DD> = (0..x.len()).map(|i| (0..x.len()).filter(|j| *j != i).fold(DD::ONE, |c, j| c * (at - x[j]) / (x[i] - x[j]))).collect();
+            let mut o = Sol::load(a[2..].iter().find(|v| !v.contains('=')).unwrap());
+            let mix = |v: Vec<DD>| v.iter().zip(&w).fold(DD::ZERO, |s, (a, b)| s + *a * *b);
+            for j in 0..o.s() {
+                let us: Vec<Vec<DD>> = s.iter().map(|s| o.g[j].take(&s.g[j], &s.u[j])).collect();
+                o.u[j] = (0..o.g[j].mm).map(|i| mix(us.iter().map(|u| u[i]).collect())).collect();
+            }
+            o.h = mix(s.iter().map(|s| s.h).collect());
+            o.dim = mix(s.iter().map(|s| s.dim).collect());
+            println!("start at D {} period {}", (o.dim + f(2.0)).hi, (o.h * f(2.0)).to_sci(16));
+            o.save(&a[1]);
+        }
+        "track" => {
+            // clock s, R = exp(-s), dphi/dX at the center, du/ds R^-1 = 2/g1, q^2 on the cone, for each step
+            let s = Sol::load(&a[1]);
+            let q = s.h.to_f64() / s.s() as f64;
+            for j in 0..s.s() {
+                let (mut y, mut t) = (s.u[j].clone(), j as f64 * q);
+                let (_, fr) = evolve(&s.g[j], &y, q, num("rtol", 1e-12)).unwrap();
+                for w in fr {
+                    let st = stage(&s.g[j], &y);
+                    let q2 = (s.dim - DD::ONE) * (st.gs1 / st.g1 - DD::ONE);
+                    println!("{t:e} {:e} {:e} {:e}", st.p[0].hi, st.g1.hi, q2.hi);
+                    y = step(&s.g[j], &y, None, w * q, false).0;
+                    t += w * q;
+                }
+            }
+        }
+        "grid" => {
+            let (sp, d) = (spec(base), DD::parse(kw["d"]).unwrap() - f(2.0));
+            let g = Cache::default().get(&sp, d, int("j", 14));
+            println!("{} {} {} {} {:e} {:e} {:e} {:e} {}\n{} {}", sp.n0, sp.nn, sp.nf, sp.jn, sp.wn, sp.wf, sp.x1, sp.xs, sp.k, g.j, g.mm);
+            for x in &g.x[..g.m - 1] {
+                println!("{:e}", x.hi);
+            }
+        }
+        "lin" => {
+            let s = Sol::load(&a[1]);
+            let (mut w1, mut w2) = (0.0f64, 0.0f64);
+            for (g, u) in s.g.iter().zip(&s.u) {
+                let v: Vec<DD> = (0..g.mm).map(|i| f(((i * 7919 + 13) % 101) as f64 / 101.0 - 0.5) * if i >= g.m - 1 { f(0.5f64.powi((i + 1 - g.m) as i32)) } else { DD::ONE }).collect();
+                let at = |e: f64| stage(g, &u.iter().zip(&v).map(|(a, b)| *a + *b * f(e)).collect::<Vec<_>>()).out;
+                let e = 1e-10;
+                let (p, q, st) = (at(e), at(-e), stage(g, u));
+                let z: Vec<DV> = v.iter().map(|v| DV::splat(*v)).collect();
+                let mut o = vec![DV::zero(); g.mm];
+                tangent(g, &st, &z, 1, &mut o);
+                for i in 0..g.mm {
+                    w1 = w1.max(((p[i] - q[i]) / f(2.0 * e) - o[i].lane(3)).hi.abs());
+                    w2 = w2.max(o[i].lane(3).hi.abs());
+                }
+            }
+            println!("largest difference {w1:.2e} of {w2:.2e}");
+            std::process::exit((w1 > 1e-12 * w2) as i32);
+        }
+        c => panic!("unknown command {c}"),
+    }
+}

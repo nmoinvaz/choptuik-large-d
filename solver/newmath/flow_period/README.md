@@ -1,0 +1,51 @@
+# flow_period: periods of discretely self-similar solutions, in double-double
+
+H(X) = φ + (2/n) r φ_r on a light ray u = const, X = r/R, R the radius of the past light cone, n = D − 2. In the clock
+s = −ln R the field equations are a flow of this one function. A discretely self-similar solution returns as −H after
+half a period h. The program solves for H on S pieces of the half period and for h at once, by Newton's method with the
+exact linearization of its time steps.
+
+- Inside ln X = −x1: Chebyshev domains. On the cone: the Taylor coefficients of H in ln X, so that only functions that
+  are smooth on the cone exist.
+- All arithmetic is double-double. An error near the cone that is not a smooth function grows by 10¹⁰ to 10¹³ before it
+  leaves the domain. In double precision that alone moves the period by 10⁻³.
+
+## Build
+
+```
+cd solver/newmath/flow_period && cargo build --release
+```
+
+On x86 `.cargo/config.toml` compiles for the machine's own CPU, since the lanes need fused multiply-add.
+
+## Commands
+
+`P` is `target/release/flow_period`. `RAYON_NUM_THREADS` sets the threads. A solution with 20 pieces takes about 60 CPU
+seconds per Newton step and 1 GB.
+
+| command | what it does |
+|---|---|
+| `python3 ../flow_period.py start IN OUT [--pieces=20]` | makes a start from a state `.rts` or a saved `.npz` (h, n, N, X, H) |
+| `P solve IN OUT [key=value ...]` | Newton's method; exits 1 unless it converges |
+| `P predict OUT FILES... d=D` | the polynomial in D through solutions, as a start at D |
+| `P predict OUT A B p=PERIOD` | the point with that period on the line through two solutions: a start pushed on purpose |
+| `P track IN` | clock, φ_X at the center, g(cone) and q² on the cone along the half period |
+| `P lin IN` | the linearization against differences; exits 1 when they disagree |
+
+| key of `solve` | default | meaning |
+|---|---|---|
+| `d`, `h`, `dh` | the file's | dimension, half period, a shift of it |
+| `pieces` | the file's | S |
+| `n0`, `nn`, `nf` | 20, 24, 18 | points of the innermost domain, of each domain next to the cone, of the others |
+| `jn`, `wn`, `wf` | 4, 0.3, 0.4 | number and width in ln X of the domains next to the cone, width of the others |
+| `x1`, `xs`, `k` | 0.2, 0.4, 50 | the series: half width, length scale, order |
+| `rtol`, `cfl` | 1e-12, 5 | tolerance of the steps; largest step × spectral radius |
+| `it`, `tol`, `max`, `freeze` | 10, 1e-13, 0.3, 1e-4 | Newton: steps, goal, largest change per step, size below which the time steps stay fixed |
+
+## Three things that went wrong in earlier versions
+
+- Adaptive steps settle at the edge of the explicit method's stability. The solution shows nothing, but the matrix of a
+  piece then has entries of 10⁷ instead of 10. The cure is the bound step × spectral radius ≤ 5, by power iteration.
+- Domain edges rounded to double precision leave kinks of 10⁻¹⁷, which move the period by 10⁻⁶.
+- A solve that keeps its start is no solve: a period counts only when starts pushed to both sides return to it, and when
+  it stays with other grids, other numbers of pieces and other time steps.

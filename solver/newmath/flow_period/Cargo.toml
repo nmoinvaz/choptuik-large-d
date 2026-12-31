@@ -1,0 +1,18 @@
+[package]
+name = "flow_period"
+version = "0.1.0"
+edition = "2021"
+description = "Discretely self-similar solutions as repeating points of a flow of one function, in double-double"
+
+[workspace]
+
+[dependencies]
+multidouble = "=10.9.0"
+rayon = "1.10"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+# a stripped Mach-O fails to load on macOS 27 (as hp/Cargo.toml)
+strip = false
