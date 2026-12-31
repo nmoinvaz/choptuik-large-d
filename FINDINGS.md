@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 846 result · 121 negative · 133 correction · 8 retraction · 71 superseded
+71 discovery · 847 result · 121 negative · 134 correction · 8 retraction · 71 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1334"></a>F1334 | 2026-12-31 | On solution 2 the D below which a test field grows falls toward the end of its light rings, 3.7412: 4.61, 4.19, 4.00, 3.90 and 3.84 for l = 2, 4, 8, 16 and 32. The formula from the light rings alone, written down before, gives the last three within 0.008. A second program confirms l = 8 only. On solution 3 (l = 16 at 4.156, l = 32 near 4.05, rings to 3.870) the second program disagrees. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1333"></a>F1333 | 2026-12-31 | On solution 1 the most turns a light ray makes inside the light cone grow from 1.37 at D 4 to 1.73, 2.04, 2.57, 3.06, 4.12 and 5.76 at D 3.8, 3.7, 3.6, 3.55, 3.5 and 3.475, just above the end of the light rings at 3.4627. A second program agrees to 0.3 %. The rays followed in collapses near the threshold reach 36 to 59 % of this, as the same choice of rays does in the stored solution. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1331"></a>F1331 | 2026-12-31 | Solution 4 has at least seven growing spherical modes at D = 4, as many as 2k - 1. All are real, with lambda 0.528, 0.828, 1.204, 1.558, 2.014, 2.442 and 3.213. They are the seven changes of sign of the determinant at rates 0.25 to 4.55, none at a pole. The linearized constraint holds to 9.4e-3 on 64 points and, for the three solved again, to 9.1e-5 on 96. Complex modes were not searched for. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1330"></a>F1330 | 2026-12-31 | Solution 4 is solved in RT coordinates from D 6 down to 3.9, where its period still rises: 15.011519 at D 4 and 15.500545 at D 3.9. Two settings on 128 points agree to 4e-11, 96 and 128 points to 8e-7. A program that shares no code confirms both D 4 states. Four solutions are now computed at D 4, with the periods 3.4455, 7.6963, 11.3250 and 15.0115. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -1061,6 +1062,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1335"></a>F1335 | 2026-12-31 | Two light rings of solution 2 at D = 3.43 were wrong: the stored state there is a spurious solution (period 8.9336, constraint 0.1). From the state solved again (period 8.853566) they turn 2.0870 and 2.3093 times in half a period, not 2.1395 and 2.3426. The ends of the ring pairs do not use that state and are unchanged. Fig. 2 of the paper on light rings is redrawn. | correction | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1332"></a>F1332 | 2026-12-31 | The strengths tuned in F1326 were not critical: the bisection counted a run that stopped at its step cap as the collapsing side. With the grid's edge aimed anew at every crossing, the same data on solution 1 at D = 12 fade at p = 2.5e-11 and collapse at 4.5e-11, as predicted from p = 0 and 2.5e-9. Both keep the peak within 2% for eight half echoes, untuned for seven. The question of F1326 is open. | correction | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1317"></a>F1317 | 2026-12-30 | On the light cone of the first solution sqrt(D - 3) times the metric function omega_1 is not steady toward D = 3, as the low-D paper had said. During an echo it stays above 0.17 at 30 dimensions from D - 3 = 3.5e-3 to 6.9e-6, but its largest value rises from 0.30 to 0.62. So omega_1 grows at least like (D - 3)^(-1/2), and that is enough for the paper's argument. | correction | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1314"></a>F1314 | 2026-12-30 | At one D the periods lie below the limit curve of the period law by 21 to 44% for solutions 3 to 11 at k/(D - 2) from 0.05 to 0.2. The notes had said that the curve lies 20 to 45% above the periods. The ten solved crossings of neighbors lie at D 44.4 to 92.6, far from k/(D - 2) = 0.24, where the limit curve puts them. | correction | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
