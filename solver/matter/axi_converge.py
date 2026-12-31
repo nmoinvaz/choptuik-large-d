@@ -4,13 +4,13 @@
 
 One run of the pulse with eps = 0.75 at D = 3.8 and p = 0.2894, close above the threshold, repeated with the nodes per
 e-folding, the outer radius and the number of angular degrees changed one at a time from the base (60 nodes, radius 32,
-degrees to 8, compactness 0.99 taken as a black hole).  Then three runs at radius 64 on the compactness that means
+l to 16, compactness 0.99 taken as a black hole).  Then three runs at radius 64 on the compactness that means
 collapse: just above the amplitude where the largest compactness crosses 0.99, with the bound at 0.99 and at 0.999,
 and 2e-5 further up with the bound at 0.99999.  The table gets the verdict, u, the mass at which the black hole is found
 and the largest compactness.  At the end of the run it also gets the radius
 where the angle average of the compactness is largest, and the largest compactness over angle with its y = -cos theta
 and radius.  It exits 1 with a FAIL line unless 80 nodes agree with the base to 0.01 in u and 3 % in
-the mass, radius 48 and degrees to 10 and 12 agree with it to 0.001 in u and 2 % in the mass, the run under the 0.999
+the mass, radius 48 and l to 20 and 24 agree with it to 0.001 in u and 2 % in the mass, the run under the 0.999
 bound disperses after a compactness above 0.99 and the run further up collapses past 0.99999.  --mutate=coarse takes the
 40-node run in place of the 80-node one and --mutate=cut the 0.99 run in place of the 0.999 one; both must fail.
 --check compares with the stored table and does not write.  --stored judges the stored table without running anything.

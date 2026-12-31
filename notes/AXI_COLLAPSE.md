@@ -7,7 +7,9 @@ needs a program without spherical symmetry. This note records that program and i
 **State:** the equations are derived and checked, the program passes its tests at D = 4 and D = 3.8, and round data
 at D = 4 give the published echo period and mass exponent. Out of round at D = 4, the thresholds, accumulation times,
 ψ₂ and the decay rate and frequency of the l = 2 part agree with paper II and with linear theory. The one comparison
-that fails is against paper II's f₂ extrema figure, which also disagrees with that paper's own surface plot.
+that fails is against paper II's f₂ extrema figure, which also disagrees with that paper's own surface plot. At
+D = 3.9 and 3.8 small distortions grow at the linear rate. Large ones were followed only while they stay below a fifth
+of the round part; the verdict is at the end.
 
 The method follows Gundlach, Hilditch and Baumgarte (paper I[^p1]) and Gundlach, Baumgarte and Hilditch (paper II[^p2]):
 twist-free axisymmetry on outgoing null cones, a hierarchy of equations integrated along each ray, an angular basis of
@@ -161,7 +163,8 @@ The same pulses with ε > 0, which paper II calls ε₂ = ε². Tables:
 | 0.5 | 1.0195 | 1.0208 | +0.047 | +0.048 |
 | 0.75 | 1.053 | 1.055 to 1.064 | +0.040 | +0.033 to +0.043 |
 
-At ε² = 0.75 the outer radius is 8. At 5.5, p* comes out 0.34 % higher, at 1.057 times the round value; the cause is
+At ε² = 0.75 the outer radius is 8. At 60 nodes, l to 16 and radius 64 (section 7) p* comes out 0.09 % lower. At 5.5,
+p* comes out 0.34 % higher, at 1.057 times the round value; the cause is
 not found. At that ε² and near the threshold the outer edge of the grid, falling inward at up to 3 per unit of u,
 reaches the center before u*, so that bisection stops at a width of 9×10⁻⁸.
 
@@ -226,20 +229,80 @@ The pulses with ε² = 0.75 need a much finer grid than those of section 6. One 
 (p = 0.2894), from [axi_converge.py](../solver/matter/axi_converge.py)
 ([table](../solver/matter/data/axi_converge.csv); `--mutate=coarse` exits 1):
 
-| nodes per e-folding | outer radius | degrees to | u at the black hole | mass |
+| nodes per e-folding | outer radius | highest l | u at the black hole | mass |
 | --- | --- | --- | --- | --- |
-| 40 | 32 | 8 | 5.520 | 0.028 |
-| 60 | 16 | 8 | 5.427 | 0.051 |
-| 60 | 32 | 8 | 5.397 | 0.110 |
-| 60 | 48 | 8 | 5.397 | 0.110 |
-| 60 | 32 | 10 | 5.397 | 0.109 |
-| 60 | 32 | 12 | 5.397 | 0.110 |
-| 80 | 32 | 8 | 5.393 | 0.112 |
+| 40 | 32 | 16 | 5.520 | 0.028 |
+| 60 | 16 | 16 | 5.427 | 0.051 |
+| 60 | 32 | 16 | 5.397 | 0.110 |
+| 60 | 48 | 16 | 5.397 | 0.110 |
+| 60 | 32 | 20 | 5.397 | 0.109 |
+| 60 | 32 | 24 | 5.397 | 0.110 |
+| 80 | 32 | 16 | 5.393 | 0.112 |
 
 - At 40 nodes a feature at r ≈ 0.16 is smeared out and the black hole comes late, with a quarter of the mass.
 - With too small an outer radius the edge, falling inward, cuts into the collapsing region. Closer to the threshold
   radius 32 is also too small: the run ends undecided where radius 48 finds a black hole. The bisections below use 64.
-- Compactness 0.85 does not mean collapse here: runs that disperse reach 0.95. The bound is 0.99.
+- At D = 3.8 with prolate data a compactness near 1 does not by itself mean collapse. At p = 0.289138079 the run stops
+  as a black hole under the bound 0.99, and under the bound 0.999 it goes on, reaches 0.990 and disperses. At 2×10⁻⁵
+  above that amplitude it passes 1. Those three prolate bisections use 0.999, all others 0.99.
+
+**Bisections** ([axi_bisect.py](../solver/matter/axi_bisect.py), [axi_families.py](../solver/matter/axi_families.py)),
+for the pulse with ε² = 0.75, prolate (ε = 0.75 in y²) and oblate (ε = −0.75). Every run is in
+[axi_growth_bisect.csv](../solver/matter/data/axi_growth_bisect.csv), one row per family in
+[axi_growth_runs.csv](../solver/matter/data/axi_growth_runs.csv). "Radius at formation" is that of the black hole in
+the closest run above the threshold, and τ = −ln(u* − u) is reached by the closest run below it.
+
+| D | data | nodes, highest l | p* | bracket | radius at formation | τ reached |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | prolate | 60, 16 | 0.252816 | 2×10⁻⁹ | 1.4×10⁻³ | 5.1 |
+| 4 | oblate | 60, 16 | 0.240685 | 8×10⁻⁹ | 5.5×10⁻⁴ | 5.2 |
+| 3.9 | prolate | 60, 16 | 0.269742 | 4×10⁻⁹ | 2.3×10⁻³ | 5.2 |
+| 3.9 | prolate | 60, 20 | 0.269742 | 2×10⁻⁸ | 6.1×10⁻³ | 3.5 |
+| 3.9 | prolate | 80, 16 | 0.269712 | 1×10⁻⁷ | 9.1×10⁻³ | 3.5 |
+| 3.9 | oblate | 60, 16 | 0.258960 | 8×10⁻⁹ | 1.4×10⁻³ | 5.3 |
+| 3.9 | oblate | 60, 20 | 0.258961 | 3×10⁻⁶ | 1.5×10⁻² | 3.7 |
+| 3.9 | oblate | 80, 16 | 0.258816 | 1×10⁻⁵ | 2.2×10⁻² | 2.3 |
+| 3.8 | prolate | 60, 16 | 0.289138 | 3×10⁻¹⁰ | 3.4×10⁻² | 3.6 |
+| 3.8 | prolate | 60, 20 | 0.289137 | 2×10⁻¹⁰ | 3.4×10⁻² | 3.6 |
+| 3.8 | prolate | 80, 16 | 0.289106 | 1×10⁻⁷ | 3.6×10⁻² | 3.6 |
+| 3.8 | oblate | 60, 16 | 0.279991 | 2×10⁻⁹ | 1.4×10⁻³ | 5.4 |
+| 3.8 | oblate | 60, 20 | 0.279991 | 2×10⁻⁷ | 5.3×10⁻³ | 3.8 |
+| 3.8 | oblate | 80, 16 | 0.279836 | 4×10⁻⁷ | 1.3×10⁻² | 3.8 |
+
+In every family but one the radius at formation shrinks as the bracket closes, as critical collapse should. The
+echo periods measured from the central field rise from about 1.4 to 3.3, toward the round 3.45 to 3.47, so the runs
+are still settling into the echo when they end.
+
+**Size of the l = 2 part**, the largest over r/(u* − u) ≤ 1 and over half an echo, at 60 nodes and l to 16
+([axi_growth.py](../solver/matter/axi_growth.py), [table](../solver/matter/data/axi_growth.csv),
+[picture](../solver/matter/data/axi_growth.svg); ψ₄ and f₄ are in the table):
+
+| D | data | ψ₂/ψ₀ at τ = 1.5 | 2.75 | 4.25 | f₂ at τ = 1.5 | 2.75 | 4.25 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 | prolate | 0.092 | 0.096 | 0.110 | 0.104 | 0.099 | 0.107 |
+| 4 | oblate | 0.070 | 0.048 | 0.050 | 0.062 | 0.056 | 0.058 |
+| 3.9 | prolate | 0.106 | 0.146 | 0.144 | 0.116 | 0.158 | 0.157 |
+| 3.9 | oblate | 0.065 | 0.068 | 0.069 | 0.076 | 0.094 | 0.094 |
+| 3.8 | prolate | 0.135 | 0.176 | – | 0.161 | 0.197 | – |
+| 3.8 | oblate | 0.074 | 0.090 | 0.088 | 0.108 | 0.144 | 0.144 |
+
+- It stays between 5 and 19 % of the round part. For the same data it is larger at τ = 2.75 the lower D is, and it
+  grows with τ at D = 3.9 and 3.8 more than at D = 4. That is the sense of the linear rates of section 6. The runs are
+  too short to fit a rate, and
+  none shows the distortion settling to a size.
+- No run shows two centers of collapse. The program has no apparent horizon finder, and its coordinates are centered on
+  one point, so this does not rule them out.
+- **Prolate data at D = 3.8** differ. The radius at formation stays at 0.033 as the bracket closes to 2×10⁻¹⁰, and
+  the runs below reach a compactness (averaged over angle) of 0.996 to 0.999. Near the black hole it is largest at
+  y = ±0.81, about 35° from the axis ([axi_converge.csv](../solver/matter/data/axi_converge.csv)). Both resolutions of
+  the ray and of the angle agree. Whether this is a black hole of finite size at the threshold, one that forms away from
+  the center, or a failure of the compactness test is not resolved.
+
+**Resolutions.** `axi_growth.py check` asks that p* agree to 10⁻³ and the two distorted fields to a tenth of their
+largest value. All 8 comparisons at D = 3.9 and 3.8 agree in p*, the largest gap being 1.5×10⁻⁴. The four prolate ones
+pass. Three of the four oblate ones **fail** the fields: both at D = 3.8, by up to 0.12, and 80 nodes at D = 3.9, by up
+to 0.24. The bisections they come from are the shallower ones, and the gaps sit at the end of what those reach: up to
+τ = 2.25 the three D = 3.8 oblate runs give f₂ = 0.107 to 0.108. D = 4 has one resolution only.
 
 ## Limits
 
@@ -247,6 +310,20 @@ The pulses with ε² = 0.75 need a much finer grid than those of section 6. One 
 - Linear stability is tested up to l = 8.
 - The outer edge of the grid is the fastest ingoing ray. For strongly prolate data it can reach the center before u*.
 - The radius is r itself, so a run cannot pass an apparent horizon.
+- A black hole is read from the compactness averaged over angle. There is no apparent horizon finder.
+- At ε² = 0.75 below D = 4 the grid needs 60 nodes per e-folding and outer radius 64. Such a run takes 2 to 10 minutes.
+
+## Verdict
+
+1. Below D ≈ 3.97 a small l = 2 distortion grows in near-critical collapse at the linear rate: κ = 0.049 to 0.053 at
+   D = 3.9 and 0.126 to 0.131 at D = 3.8, against 0.0503 and 0.1289.
+2. At ε² = 0.75 the threshold was followed to τ = 3.6 to 5.4, and there the distortion stays below a fifth of the round
+   part, larger by τ = 2.75 the lower D is. Within reach it neither settles to a size, splits into two centers nor
+   runs away.
+3. Prolate data at D = 3.8 are the exception: the black hole at the threshold does not shrink below radius 0.033, and
+   what that is has not been settled.
+4. What happens once the distortion is large is not resolved; a second resolution confirms the oblate numbers only up
+   to τ ≈ 2 at D = 3.8, and not along the ray at D = 3.9.
 
 [^p1]: C. Gundlach, D. Hilditch and T. W. Baumgarte, "Simulations of gravitational collapse in null coordinates: I.
     Formulation and weak-field tests in generalised Bondi gauges", arXiv:2404.15105.

@@ -103,8 +103,8 @@ def picture(source):
              f' font-family="sans-serif" font-size="12">', '<rect width="100%" height="100%" fill="white"/>',
              f'<text x="{left}" y="20" font-size="14">Size of the l = 2 distortion near the threshold, against '
              'tau.  Grey D = 4, blue 3.9, red 3.8</text>',
-             f'<text x="{left}" y="36">Solid: 60 nodes per e-folding, degrees to 8.  Dashed: 80 nodes.  '
-             'Dotted: degrees to 10.</text>']
+             f'<text x="{left}" y="36">Solid: 60 nodes per e-folding, l to 16.  Dashed: 80 nodes.  '
+             'Dotted: l to 20.</text>']
     for k, fam, field in panels:
         x0 = left + (0 if fam == "prolate" else wide + left)
         y0 = top + k * (high + 50)
@@ -162,7 +162,6 @@ def check(source, runs_source, mutate):
             print(f"{'ok  ' if ok else 'FAIL'} {family} D = {big_d}, {base['run'].split('_', 2)[2]} against "
                   f"{other['run'].split('_', 2)[2]}: p* differ by {gap_p:.1e}; to tau {common[-1]:.2f} psi2/psi0 "
                   f"by {worst[0]:.3f} and f2 by {worst[1]:.3f} of the largest")
-        mutate = ""
     if not compared:
         print("FAIL no family has two resolutions")
         return 1
