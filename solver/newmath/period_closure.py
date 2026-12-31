@@ -11,6 +11,7 @@ Run from the repository's root as `python3 solver/newmath/period_closure.py CMD`
   slow    [--mutate=static]          sympy: a slow change of the core's rate dies outward
   states  DIR...                     period and center size of each accepted state of solutions 2 to 5, D 3.25 to 7.6, into period_closure.csv
   rule    [--mutate=mass|cone|boost|place]  the rule on those states, and the step it gives from the center's rate
+  forecast                           solution 5 at D 5 and 4, not solved yet: its size at the center from its period
   limit                              large D: the known law's rate at the center tends to f = coth f; what one solution adds above D 8
   spacing DIR [--mutate=mass]        the perturbation in the static region: are its zeros half a turn apart? Exits 1: at D 3.5 they miss the bar
   offset  DIR                        its phase against the wave that is regular at the light cone. Exits 1: that wave is not what is seen
@@ -207,7 +208,7 @@ def rule():
     S, rows, steps, ok = solved(), [], [], {True: [], False: []}
     count = {key: turns(key[0], *v) for key, v in S.items()}
     rows = [(f"{D:g}", k, "", "turns_minus_k", f"{t - k:.5f}") for (D, k), t in count.items()]
-    print("D       solution  one solution adds   step of h: solved, from the rate   size at the center: solved, from the period   rate f")
+    print("D       solution  one solution adds   step of h: solved, from the rate, from the size   size at the center: solved, from the period, from the mean rate of solution k   rate f")
     for (D, k), (h, size) in S.items():
         if (D, k + 1) not in S:
             continue
@@ -219,14 +220,29 @@ def rule():
             from_period = brentq(lambda a: turns(D, h2, a) - count[D, k] - 1, h2 / 2 * 1.0001, 40)
         except ValueError:
             from_period = math.nan
+        try:
+            from_size = brentq(lambda x: turns(D, x, size2) - count[D, k] - 1, 1.02 * h, 1.999 * size2) - h
+        except ValueError:
+            from_size = math.nan
         steps += [(f"{D:g}", k + 1, "", nm, f"{v:.6g}") for nm, v in
-                  (("one_solution_adds", one), ("step_of_h", h2 - h), ("step_from_rate", given), ("size", size2), ("size_from_period", from_period), ("rate_added", f))]
-        print(f"{D:<7g} {k} to {k + 1}    {one:.4f}              {h2 - h:.4f}  {given:.4f} ({100 * (given / (h2 - h) - 1):+.1f} %)         {size2:.4f}  {from_period:.4f} ({100 * (from_period / size2 - 1):+.2f} %)              {f:.4f}")
+                  (("one_solution_adds", one), ("step_of_h", h2 - h), ("step_from_rate", given), ("size", size2), ("size_from_period", from_period), ("rate_added", f), ("step_from_size", from_size), ("size_from_mean_rate", size * h2 / h))]
+        print(f"{D:<7g} {k} to {k + 1}    {one:.4f}              {h2 - h:.4f}  {given:.4f} ({100 * (given / (h2 - h) - 1):+.1f} %)  {from_size:.4f} ({100 * (from_size / (h2 - h) - 1):+.1f} %)         {size2:.4f}  {from_period:.4f} ({100 * (from_period / size2 - 1):+.2f} %)  ({100 * (size * h2 / h / size2 - 1):+.2f} %)              {f:.4f}")
     if MUT is None:
         save("rule", rows)
         save("step", steps)
     good = max(ok[True]) < LOW_BAR and max(ok[False]) < HIGH_BAR
     return 0 if verdict(good, f"each further solution adds one turn: largest miss {max(ok[True]):.3f} below D {SPLIT} (bar {LOW_BAR}), {max(ok[False]):.3f} from there to 7.6 (bar {HIGH_BAR})") else 1
+
+
+def forecast():
+    """Solution 5 below D 6, before it is solved: the size at the center from the period P. The constants continue those of solutions 2 to 4 by eye."""
+    from scipy.optimize import brentq
+    S = solved()
+    for D, c, dc, P in ((5.0, 0.426, 0.004, 13.80), (4.0, 0.310, 0.002, 18.81)):
+        at = lambda p, c5: brentq(lambda a: turns(D, p / 2, a) - 5 - c5, p / 4 * 1.0001, 40)
+        a, h4, a4 = at(P, c), *S[D, 4]
+        print(f"D {D:g}: size {a:.4f} {at(P + 0.05, c) / 0.1 - at(P - 0.05, c) / 0.1:+.3f} (P - {P}), +- {at(P, c + dc) - a:.4f}; at that P solution 5 adds the rate {2 * (a - a4) / (P / 2 - h4):.4f}")
+    return 0
 
 
 def limit():
@@ -383,5 +399,5 @@ def plot():
 if __name__ == "__main__":
     assert MUT in (None, "zero", "static", "mass", "cone", "boost", "place"), MUT
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    cmd = {"passage": passage, "slow": slow, "states": lambda *d: states(d), "rule": rule, "limit": limit, "spacing": spacing, "offset": offset, "corner": corner, "plot": plot}
+    cmd = {"passage": passage, "slow": slow, "states": lambda *d: states(d), "rule": rule, "forecast": forecast, "limit": limit, "spacing": spacing, "offset": offset, "corner": corner, "plot": plot}
     sys.exit(cmd[args[0]](*args[1:]))
