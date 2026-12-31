@@ -329,12 +329,23 @@ def cmd_collapse():
         worst = max(worst, dev)
         print("%4d %9.5f %8.4f %9.5f %7.4f %7.4f %8.1f %%   %9.5f (%+.1f %%)" % (p["l"], p["D"], p["s"], p["loss"], p["v"], m, 100 * dev, fc, 100 * (p["loss"] / fc - 1)))
     if "out" in KW:
+        dev = {(id(p)): d for p, m, d in res}
+        cur = {(id(p)): m for p, m, d in res}
         with open(KW["out"], "w", newline="") as fh:
             w = csv.writer(fh, lineterminator="\n")
             w.writerow(["l", "D", "source", "s", "loss", "value", "curve", "deviation", "loss_forecast", "form", "exponent"])
-            for p, m, dev in sorted(res, key=lambda t: (t[0]["l"], t[0]["D"])):
-                w.writerow([p["l"], "%.8g" % p["D"], p["src"], "%.6g" % p["s"], "%.6g" % p["loss"], "%.6g" % p["v"], "%.6g" % m, "%.4f" % dev,
-                            "%.6g" % loss_uniform(C, p["l"], p["D"]), form, "%.4f" % exponent])
+            for p in sorted(pts, key=lambda p: (p["l"], p["D"])):
+                w.writerow([p["l"], "%.8g" % p["D"], p["src"], "%.6g" % p["s"], "%.6g" % p["loss"], "%.6g" % p["v"], "%.6g" % cur[id(p)] if id(p) in cur else "",
+                            "%.4f" % dev[id(p)] if id(p) in dev else "", "%.6g" % loss_uniform(C, p["l"], p["D"]), form, "%.4f" % exponent])
+    if "curve" in KW:
+        with open(KW["curve"], "w", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(["l", "s", "D", "loss_uniform", "loss_classical"])
+            for l in (16, 64, 256):
+                for sv in np.linspace(-0.6, 1.2, 73):
+                    L = L_of(l, Dend)
+                    D = Dend + sv * L ** (-2 / 3)
+                    w.writerow([l, "%.4f" % sv, "%.8f" % D, "%.6g" % loss_uniform(C, l, D), "%.6g" % (loss_classical(C, l, D) if sv > 0 else 0.0)])
     check("all tested points within 5 %% of one curve (worst %.1f %%)" % (100 * worst), bool(res) and worst <= 0.05, "form %s %s" % (form, MUT or ""))
     finish()
 
