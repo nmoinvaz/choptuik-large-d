@@ -5,11 +5,16 @@ The shooting program is cone_match.py on cone_match_bg.py's background, with two
 chosen for the stiffness at large D. The light-cone side is Frobenius' series alone, out to x = 1 - us, with no Runge-Kutta
 leg, so both legs meet at xm = 1 - us. us is taken inside the radius to which the background's own cone series holds.
 
+The rate is found as a zero of det M, M the matching matrix, by the secant method. From D about 16 up, M has two more small
+singular values at every rate (the top time harmonics, nearly regular at both ends), and cone_match.py's own step, the
+smallest of eig(M, -M'), then returns the guess. The column `dip` is sigma_min(M) at rate + 0.01 over sigma_min at the rate:
+near 1 there is no signal (in float64 from D about 32 up) and the row is no result.
+
     l2_line.py shoot --raw=DIR --guess=RE,IM STATE...   the rate on each state in turn, at two settings; the next state's guess
                                                         is extrapolated from the last two. One line per state in DIR/shoot.jsonl
-                                                        and the eigenvector in DIR/<D>_<name>.npz
+                                                        and the eigenvector in DIR/<D>_<name>.npz. Exit 1 if a row is no result
       --name=NAME       which line is followed (default pair)
-      --J=J             harmonics of the mode at the first setting (default 10)
+      --J=J             harmonics of the mode at the first setting (default 10, and 8 above D 16)
       --mutate=coupling  drop kappa d(delta phi) d phi0 from the equations other than the field.s (a control: the rate must move)
 
 A STATE is an npz with zh and meta (M, nodes, D), as hp/data/states and the lift1231 states. Float64 only; no 80-bit longdouble."""
@@ -29,11 +34,14 @@ XS = (0.1, 0.2, 0.3, 0.4, 0.5)                    # where the eigenvector is sto
 FIELDS = ("H1", "H2", "K", "chi")
 
 
-def settings(radius, J):
+def settings(radius, J, D):
     """two settings of the shooting program, inside the radius to which the background's cone series holds"""
     U = min(0.3, radius / 1.27)
     a = dict(J=J, us=U, rho=1.27 * U, ku=100, ncirc=200, hlog=0.03, hlin=1e-3)
-    b = dict(J=J + 2 + J // 8, us=0.85 * U, rho=1.19 * U, ku=110, ncirc=200, hlog=0.025, hlin=8e-4)
+    if D > 16:                  # a smaller us drops the signal below rounding, so only the harmonics and the steps change
+        b = dict(a, J=J + 2, ku=120, ncirc=240, hlog=0.025, hlin=8e-4)
+    else:
+        b = dict(J=J + 2 + J // 8, us=0.85 * U, rho=1.19 * U, ku=110, ncirc=200, hlog=0.025, hlin=8e-4)
     return a, b
 
 
@@ -85,10 +93,33 @@ def background(path):
     raise SystemExit(f"{path}: the cone series and the march agree nowhere")
 
 
+def secant(p, guess, d=1e-3, tol=2e-7, maxit=14):
+    """a zero of det M from guess; the last step is returned with it"""
+    fixed = {}
+
+    def det(lam):
+        return np.linalg.slogdet(p.matching(lam, fixed))
+
+    a, b = complex(guess), complex(guess) + d
+    fa, fb = det(a), det(b)
+    for _ in range(maxit):
+        ratio = fa[0] / fb[0] * np.exp(fa[1] - fb[1])
+        step = (b - a) / (ratio - 1)
+        step *= min(1.0, 0.1 / abs(step))
+        a, fa, b = b, fb, b + step
+        if abs(step) < tol:
+            break
+        fb = det(b)
+    return b, abs(step)
+
+
 def solve(bg, setting, guess, mutate=None):
     p = Shoot(bg, 2, mutate=mutate, **setting)
     p.build()
-    lam, _, fixed = p.solve(guess, tol=2e-6, maxit=12)
+    lam, step = secant(p, guess)
+    fixed = {}
+    low = [np.linalg.svd(p.matching(x, fixed), compute_uv=False) for x in (lam, lam + 0.01)]
+    dip = (low[1][-1] / low[1][0]) / (low[0][-1] / low[0][0])
     cen, con, sigma = p.mode(lam, fixed)
     res = cm.residual(p, lam, cen, con)
     keys = np.array(sorted(cen))
@@ -98,33 +129,42 @@ def solve(bg, setting, guess, mutate=None):
         Y = np.array([cen[k][p.off[i]:p.off[i + 1]] for k in keys])
         V = np.array([[np.interp(x, keys, c.real) + 1j * np.interp(x, keys, c.imag) for c in Y.T] for x in XS])
         vec[f] = (np.asarray(p.harm[f]), V)
-    return lam, max(res.values()), fixed.get("second"), sigma, vec
+    return lam, step, float(dip), max(res.values()), sigma, vec
 
 
 def shoot(states, raw, guess, name, mutate, J):
     os.makedirs(raw, exist_ok=True)
-    history = []                                   # (D, lam)
+    history, bad = [], 0                           # (D, lam); rows that are no result
     for path in states:
         t0 = time.time()
         bg, radius, nodes = background(path)
-        A, B = settings(radius, J)
+        A, B = settings(radius, J if J else 8 if bg.D > 16 else 10, bg.D)
         if len(history) >= 2:
             (d0, l0), (d1, l1) = history[-2:]
             guess = l1 + (l1 - l0) * (bg.D - d1) / (d1 - d0)
         elif history:
             guess = history[-1][1]
-        la, resa, seca, siga, vec = solve(bg, A, guess, mutate)
-        lb, resb, secb, sigb, _ = solve(bg, B, la, mutate)
+        else:                                      # six harmonics find the root from farther off than ten do
+            p = Shoot(bg, 2, mutate=mutate, **dict(A, J=6))
+            p.build()
+            guess = secant(p, guess, tol=1e-5)[0]
+        la, stepa, dipa, resa, siga, vec = solve(bg, A, guess, mutate)
+        lb, stepb, dipb, resb, sigb, _ = solve(bg, B, la, mutate)
         row = dict(D=bg.D, omega=bg.om, state=os.path.basename(path), line=name, re=la.real, im=la.imag, re_b=lb.real, im_b=lb.imag,
-                   change=abs(la - lb), res=resa, res_b=resb, second=seca, J=A["J"], J_b=B["J"], mutate=mutate, radius=radius, us=A["us"], bg_nodes=nodes, seconds=time.time() - t0)
+                   change=abs(la - lb), step=stepa, step_b=stepb, dip=dipa, dip_b=dipb, res=resa, res_b=resb, sigma=float(siga), J=A["J"], J_b=B["J"], mutate=mutate, radius=radius, us=A["us"], bg_nodes=nodes, seconds=time.time() - t0)
+        row["void"] = bool(min(dipa, dipb) < 3 or abs(la - lb) > 1e-3)
+        bad += row["void"]
         tag = f"{bg.D:.6f}_{name}" + (f"_{mutate}" if mutate else "")
         np.savez(os.path.join(raw, tag + ".npz"), x=XS, lam=la, omega=bg.om,
                  **{f"m_{f}": vec[f][0] for f in FIELDS}, **{f: vec[f][1] for f in FIELDS})
         with open(os.path.join(raw, "shoot.jsonl"), "a") as out:
             out.write(json.dumps(row) + "\n")
-        print(f"D {bg.D:.6f} om {bg.om:.6f} {name}: {la.real:+.9f} {la.imag:+.9f}i change {abs(la - lb):.1e} res {resa:.1e} "
-              f"{row['seconds']:.0f} s", flush=True)
-        history.append((bg.D, la))
+        print(f"D {bg.D:.6f} om {bg.om:.6f} {name}: {la.real:+.9f} {la.imag:+.9f}i change {abs(la - lb):.1e} "
+              f"step {max(stepa, stepb):.0e} dip {min(dipa, dipb):.1e} res {resa:.1e} "
+              f"{row['seconds']:.0f} s{' VOID' if row['void'] else ''}", flush=True)
+        if not row["void"]:
+            history.append((bg.D, la))
+    return bad
 
 
 def main(argv):
@@ -133,7 +173,8 @@ def main(argv):
     assert args and args[0] == "shoot", __doc__
     guess = complex(*map(float, kw["guess"].split(",")))
     assert kw.get("mutate") in (None, "coupling"), kw["mutate"]
-    shoot(args[1:], kw["raw"], guess, kw.get("name", "pair"), kw.get("mutate"), int(kw.get("J", 10)))
+    bad = shoot(args[1:], kw["raw"], guess, kw.get("name", "pair"), kw.get("mutate"), int(kw.get("J", 0)))
+    sys.exit(f"{bad} row(s) are no result (dip under 3 or change over 1e-3)" if bad else 0)
 
 
 if __name__ == "__main__":
