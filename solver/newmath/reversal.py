@@ -30,6 +30,13 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         reversal.csv.  Exits 0 only if at D 4, 5 and 6 it is within 0.05 of 1 for more than half of the echo, more in
         each higher solution (it does not: exit 1).  planted: a uniform collapse in place of the data, must exit 0;
         planted_off: the same 1.2 times too fast, must exit 1.
+    reversal.py midwait DIR... [--mutate=planted|shift|sign]
+        s sqrt2 dphi/dln T at the center when solutions 2 to 5 are at the middle of their wait on the cone (D = 3.5, 4, 5,
+        6), at the same similarity time and at t - ln 2/mu, from where an outgoing ray reaches the cone there; checked
+        against quiet_interval.center_rt.  Adds rows to reversal.csv.  Exits 1 when it falls with the wait faster than
+        e^(-0.3 L) (a static core would make it fall like an exponential), when abs(g) there is 0.1 or more from 1, or
+        when the two readings of the center differ.  planted: e^(-L) in place of the data.  shift: a quarter echo off
+        the middle.  sign: center_rt with its time function inverted.  Each must exit 1.
     reversal.py family [--mutate=s_n|const|frw|brady]
         every self-similar solution with the static solution's scaling of the field (s^2 = n + 1): one ODE with one
         constant c, checked against the field equations; which c gives the reversal, the static solution and the flat
@@ -87,16 +94,18 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         solver/newmath/reversal.svg from the CSV.  --check writes nothing and exits 1 when the file differs from the CSV's
         picture; move shifts one plotted value, so --check must then fail.
 
-The commands that write solver/newmath/reversal.csv (from the repository root; RAW and RAW2 = the raw-data
-repositories choptuik-large-d-raw and choptuik-large-d-raw2):
-    python3 solver/newmath/reversal.py states RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
-        RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
-    python3 solver/newmath/reversal.py inside RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
-        RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
-    python3 solver/newmath/reversal.py cone RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
-        RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
-    python3 solver/newmath/reversal.py limit
-    python3 solver/newmath/reversal.py rates
+The commands that write solver/newmath/reversal.csv, in order, from the repository root.  R = the six state folders
+    RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5
+    RAW/I1326-lowd-mm5 RAW2/I1326-whole-d-dh170
+with RAW and RAW2 clones of the raw-data repositories choptuik-large-d-raw and choptuik-large-d-raw2:
+    python3 solver/newmath/reversal.py states R
+    python3 solver/newmath/reversal.py inside R
+    python3 solver/newmath/reversal.py cone R
+    python3 solver/newmath/reversal.py center R          (exits 1: not a uniform collapse)
+    python3 solver/newmath/reversal.py midwait R
+    python3 solver/newmath/reversal.py limit             (exits 1: the bar is not met)
+    python3 solver/newmath/reversal.py rates             (exits 1: the guess fails)
+    python3 solver/newmath/reversal.py counts
 Float64 only; no 80-bit longdouble.  Needs numpy, and sympy for exact.
 """
 import csv
@@ -118,7 +127,8 @@ FIELDS = ("kind", "solution", "D", "M", "source", "Delta", "w", "w_formula", "mi
           "curve_s_n2", "wait", "used", "ratio", "limit", "spread", "interp_err", "curve_limit", "curve_spread", "pass", "xi", "law_miss",
           "mass_miss", "rate", "rate_guess", "tau", "g",
           "ode_res", "y_miss", "q_miss",
-          "J", "J_step", "wait_miss", "center_max", "center_mean", "center_share")
+          "J", "J_step", "wait_miss", "center_max", "center_mean", "center_share",
+          "mid_g", "center_mid", "center_ray")
 DS = (3.05, 3.1, 3.15, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.0, 4.2, 4.5, 4.8, 5.0, 5.3, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 9.0, 10.0,
       11.0, 12.0, 14.0, 16.0, 19.0, 23.0, 28.0, 34.0, 46.0, 55.0, 64.0, 74.0, 79.0, 96.0)
 BAR = (3.2, 8.0)
@@ -425,6 +435,75 @@ def reversal_time(s):
     """the formula's time from g = -0.9 to g = 0.9, the part of a half period that is not wait"""
     t = lambda g: -math.log(1 - g) / (2 * (s + 1)) + math.log(1 + g) / (2 * (s - 1)) - math.log(1 + g / s) / (s * s - 1)
     return t(0.9) - t(-0.9)
+
+
+def mid_wait(c):
+    """(t at the middle, in tau, of the longest wait abs(abs(g) - 1) < 0.1 on the cone, that wait's length in tau)"""
+    g = math.sqrt(2) * c.V
+    N, h = len(g), c.Delta / 2
+    near = np.abs(np.abs(g) - 1) < 0.1                      # abs(g) repeats each half echo
+    assert near.any() and not near.all()
+    first = int(np.argmin(near))
+    best = (0, 0, 0)
+    i = first
+    while i < first + N:
+        j = i
+        while near[j % N]:
+            j += 1
+        best = max(best, (j - i, i, j - 1))
+        i = j + 1
+    _, a, b = best
+    u = lambda i: c.u[i % N] - h * (i // N)
+    mid = (u(a) + u(b)) / 2
+    i = a
+    while u(i + 1) > mid:
+        i += 1
+    frac = (u(i) - mid) / (u(i) - u(i + 1))
+    return c.L * (i + frac) / N, u(a) - u(b)
+
+
+def midwait(dirs):
+    """s sqrt2 dphi/dln T at the center when the cone is at the middle of its wait, at the same similarity time t and at
+    t - ln 2/mu, where the outgoing ray leaves that reaches the cone there"""
+    assert MUT in (None, "planted", "shift", "sign"), MUT
+    best, _, Q = best_states(dirs)
+    out, apart, off = [], 0.0, 0.0
+    for (k, D), (st, src) in sorted(best.items()):
+        if D not in (3.5, 4.0, 5.0, 6.0) or k < 2:
+            continue
+        cone_, mid_ = Q.cone_rt(st), Q.center_rt(st, "sign" if MUT == "sign" else None)
+        t, L = mid_wait(cone_)
+        if MUT == "shift":
+            t += cone_.L / 4
+        s, s_w = s_of(D), math.sqrt(2) * s_of(D)
+        q = center_rate(st)[0]
+        apart = max(apart, float(np.abs(s_w * mid_.V[::1] - q[::len(q) // NQ]).max() / np.abs(q).max()))
+        # V(t + 2 pi) = -V(t)
+        value = lambda c, t: float(Q.trig(c.V, np.array([t % c.L]), c.L, anti=True)[0]) * (-1) ** int(t // c.L)
+        g = abs(math.sqrt(2) * value(cone_, t))
+        off = max(off, abs(g - 1))
+        same, ray = (abs(s_w * value(mid_, x)) for x in (t, t - math.log(2) / st["mu"]))
+        if MUT == "planted":
+            same = ray = 3 * math.exp(-L)
+        out.append(dict(kind="midwait", solution=k, D=f"{D:.10g}", M=st["M"], source=src, wait=f"{L:.4f}", mid_g=f"{g:.4f}",
+                        center_mid=f"{same:.4f}", center_ray=f"{ray:.4f}"))
+    falls = []
+    for D in ("3.5", "4", "5", "6"):
+        rows = sorted((r for r in out if r["D"] == D), key=lambda r: r["solution"])
+        print(f"D {D}: " + "; ".join(f"solution {r['solution']}: wait {r['wait']}, abs(g) {r['mid_g']}, center {r['center_mid']}"
+                                      f" (ray {r['center_ray']})" for r in rows))
+        a, b = rows[0], rows[-1]
+        for name in ("center_mid", "center_ray"):
+            slope = math.log(float(b[name]) / float(a[name])) / (float(b["wait"]) - float(a["wait"]))
+            falls.append(slope)
+    print("d ln(center)/d wait, lowest to highest solution, same t and ray, D 3.5 4 5 6: " + " ".join(f"{v:+.3f}" for v in falls))
+    print(f"cone abs(g) at mid-wait within {off:.3f} of 1; center against quiet_interval.center_rt: {apart:.1e}")
+    # a static core would make the center's value fall like the exponential of the wait
+    level = min(falls) > -0.3
+    print("no exponential fall" if level else "falls with the wait")
+    if not MUT:
+        write([r for r in csv.DictReader(open(TABLE)) if r["kind"] != "midwait"] + out, TABLE)
+    return 0 if level and off < 0.1 and apart < 1e-6 else 1
 
 
 def counts():
@@ -1076,6 +1155,8 @@ if __name__ == "__main__":
         sys.exit(planted())
     if ARGS[:1] == ["center"] and len(ARGS) > 1:
         sys.exit(center(ARGS[1:]))
+    if ARGS[:1] == ["midwait"] and len(ARGS) > 1:
+        sys.exit(midwait(ARGS[1:]))
     if ARGS == ["family"]:
         sys.exit(family())
     if ARGS == ["exact"]:
