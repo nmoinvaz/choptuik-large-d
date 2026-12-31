@@ -85,7 +85,7 @@ from D 3.043 to 3.01090625. Three M 320/M 384 pairs come from the raw-data repos
 and 0.033 and an inverse square root at β 0.02, with relative noise 10⁻⁶ and a flat floor of 10⁻⁴ above k 241. They read
 β to 0.1%, γ to 0.001 and θ_r to 10⁻⁴. `--mutate=gamma` plants γ −1/2 where 0 is expected, and the check fails (exit 1).
 With a (1 ± 3/k) correction on the pole the fit is biased by γ ±0.07 and β ∓3% (information). That bias is the size of
-the spread between this fit and F578's.
+the spread between this fit and F662's.
 
 ### 2.1 The centre pulse
 

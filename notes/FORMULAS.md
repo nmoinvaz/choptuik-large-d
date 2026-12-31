@@ -513,7 +513,7 @@ with the plus sign for r_m above r/2.
 - Fitted numbers: 0.
 - Status: numerical evidence. The argument behind it takes the center as a straight line, which fails past r²u = −1.
 - Script: [no_echo_lower.py](../solver/newmath/no_echo_lower.py) `check`.
-- Note, finding: [NO_ECHO_LOWER.md](NO_ECHO_LOWER.md); F1347, F1348.
+- Note, finding: [NO_ECHO_LOWER.md](NO_ECHO_LOWER.md); F1347, F1348, F1353.
 - Prior work: Clark and Pimentel, as cited there.
 
 ## G. Growing modes
@@ -531,7 +531,7 @@ with the plus sign for r_m above r/2.
 - Status: numerical evidence.
 - Script: [modes_all_csv.py](../solver/inner_conv/modes_all_csv.py);
   [modes_by_solution.csv](../solver/inner_conv/data/modes_by_solution.csv).
-- Note, finding: [MODES_6_7.md](MODES_6_7.md), [MODES_FINITE_D.md](MODES_FINITE_D.md); F1140, F1217, F1244, F1331, F1346
+- Note, finding: [MODES_6_7.md](MODES_6_7.md), [MODES_FINITE_D.md](MODES_FINITE_D.md); F1167, F1217, F1244, F1331, F1346
   (solution 1 at D = 3.8).
 - Prior work: as cited there.
 
@@ -840,7 +840,7 @@ l = 2, 3, 4, 6, 8 (F1310, F1328), vector waves below D ≈ 3.52 ([SCALAR_WAVES.m
 - Script: [mode_tensor.py](../solver/inner_conv/mode_tensor.py);
   [mode_tensor.csv](../solver/inner_conv/data/mode_tensor.csv).
 - Note, finding: [A_all_modes_tensor.md](../proof/A_all_modes_tensor.md),
-  [A_all_modes_shift.md](../proof/A_all_modes_shift.md); F1096.
+  [A_all_modes_shift.md](../proof/A_all_modes_shift.md); F1108.
 - Prior work: Kodama and Ishibashi, hep-th/0305147; Porto Veronese and Gundlach, arXiv:2209.08404.
 
 ### S2. Scalar type of solutions 1 and 2 near D = ∞

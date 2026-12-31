@@ -121,7 +121,8 @@ stands as t5 leaves it. Only the form changes, to two columns.
 
 ## 4. The echo-free paper (`paper/echofree/main.tex`)
 
-Its referee found no false theorem, and the corrections are in. Theorems 1 to 3 agree with F1038, F1041 and F1042.
+Its referee found no false theorem, and the corrections are in. Theorems 1 to 3 agree with F1038, F1041 and F1068, which
+removes the exceptions that F1042 left.
 
 | part | holds? | known in the field | verdict |
 |---|---|---|---|
