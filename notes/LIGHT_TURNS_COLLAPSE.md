@@ -202,6 +202,9 @@ p* below 10⁻⁹, so the fractions are good to about 10⁻⁶ in absolute value
 | 3.8 | 10.72 % | 3.75 % | 2.793 | 1.347 | 0.50 | 0.14 |
 | 4 | 7.30 % | 0.488 % | 5.122 | 0.440 | 2.24 | 0.65 |
 
+At N 320 (D 3.5, 3.6, 3.8) the fractions are 17.45, 14.94 and 10.72 % for the bump and 11.30, 8.41 and 3.75 % for the
+shell, each within 0.2 % of its N 160 value (relative; the `u` and `r` of the ring move by 0.4 % at most).
+
 The anchors are D 4 (7.3 % and 0.49 %, as in RING_THRESHOLD.md) and the bump at D 3.4 (20.27 %, N 320, section 7 of that
 note); the curve of the bump at N 160 runs from 19.06 % at 3.44 to 7.30 % at 4, through 20.27 % at 3.4. The bump's ring
 is in the initial data at u = 0 at every D (r = 1.07 to 1.09, the field's own M ≥ 1), so it comes from the shape of the
@@ -265,8 +268,7 @@ about 6 minutes before that file was pushed). Scored there, against the tables:
 - The ± of a level is the spread over the sampling, not a bound: step 1 is a search (0.1 % in the search grid), the
   collapse numbers are one run at each closeness, and the matched maximum is a sampling-limited lower bound.
 - The replay is a check of the start of the rays, not an equality (correlation 0.72).
-- The ring fractions are at N 160; at N 320 the notes' anchor of the bump at D 3.4 is 20.27 %, and the N 320 values of
-  the fractions were not rerun.
+- The ring fractions of the other D are at N 160 only (N 320 at D 3.5, 3.6 and 3.8: section 7).
 
 ## 11. Files and commands
 
@@ -277,9 +279,16 @@ python3 turns_collapse.py echo BG.npz.. --out=CSV          # step 1
 python3 turns_collapse.py echotable DIR                     # turns_collapse_echo.csv
 python3 turns_collapse.py halves ECHO_B.csv.. --bgdir=DIR   # turns_collapse_halves.csv
 python3 turns_collapse.py matched BG.npz.. --out=CSV --nph=96
-python3 turns_collapse.py collapse DIR --bg="DIR/bg/*.npz"  # turns_collapse_angles.csv, turns_collapse_cases.csv
-python3 turns_collapse.py compare                           # turns_collapse_compare.csv
+python3 turns_collapse.py collapse S2DIR --bg="BGDIR/*.npz" --out=turns_collapse_angles.csv --cases=turns_collapse_cases.csv
+python3 turns_collapse.py compare --out=turns_collapse_compare.csv
 python3 turns_collapse.py replay RAYS --bg=NPZ --fixed=USTAR,OFFSET
-python3 turns_collapse.py replaysum turns_collapse_replay.csv
+python3 turns_collapse.py replaysum turns_collapse_replay.csv --out=turns_collapse_replay_summary.csv
 python3 plot_turns_collapse.py [--check]                    # turns_collapse.svg
 ```
+
+The collapse runs themselves are `ring_threshold.py pstar`, `angles` and `pring` (RING_THRESHOLD.md) driven by `case.sh`
+(sequential, one case) in the raw folder's `s2/`; `s2/par38.sh` ran the angle runs of the shell at D 3.8, N 320 in
+parallel, one work folder per k, and their `.rays` files were copied into the case's work folder before `collapse` read
+them. S2DIR holds `logs/` and `work_<tag>/`, BGDIR the stored solutions of step 1. The program that makes the collapse
+(the private null-cone code with the ray options) is not in the repository; the patch file is `nc/raymax_crate4.diff` of
+the raw folder.
