@@ -120,6 +120,17 @@ center to the first matching point and from each to the next it meets the stored
 constraints hold to 2.1×10⁻¹⁰ at every matching point. With `--mutate=mu` (μ off by 10⁻⁶) they miss by up to 4.8×10⁻⁶
 and 3.7×10⁻⁶. The step from the light cone to the last matching point is off by up to 1.0×10⁻⁶.
 
+The same check on states of 192 harmonics, with `--kt=192`:
+
+| D | center and between matching points | constraints | light cone to the last matching point |
+|---|---|---|---|
+| 3.4 | 2.0×10⁻¹⁰ | 8.5×10⁻¹⁰ | 2.4×10⁻⁷ |
+| 3.25 | 1.5×10⁻⁸ | 5.2×10⁻⁸ | 8.5×10⁻⁷ |
+| 3.2 | 1.2×10⁻⁷ | 4.1×10⁻⁷ | 1.8×10⁻⁷ |
+
+The first two columns grow as D falls with the constraint of the solve itself, which is 2.9×10⁻⁷ at D 3.2. The period
+from the light cone's data agrees with the solver's to 3×10⁻¹⁵ at D 3.2.
+
 **Growing modes.** At D 4 seven real ones were found ([SECOND_SOLUTION.md](SECOND_SOLUTION.md) section 7).
 
 ## 4. Controls
@@ -208,8 +219,9 @@ What it took:
 | 3.2 | | 2.9×10⁻⁷ |
 
 - **The start.** Down to D 3.5 each point has a solve on 128 and one on 160. From D 3.7 down the 128 solve starts on the
-  polynomial in 1/D through the solved states, of order 6, or 8 at D 3.5, and the 160 solve starts from it. At D 3.4 the solve on 128 shrank its step by only about 0.9 a
-  Jacobian and was stopped. From D 3.45 down the start is predicted on 160 with order 8.
+  polynomial in 1/D through the solved states, of order 6, or 8 at D 3.5, and the 160 solve starts from it. At D 3.4 the
+  solve on 128 shrank its step by only about 0.9 a Jacobian and was stopped. From D 3.45 down the start is predicted on
+  160 with order 8.
 - **The predictor's variable.** Against the solved states at D 3.5 and 3.3, the start in 1/D is nearer than the start
   in √(D − 3) at every order from 6 to 10 but one (order 6 at D 3.3). 1/D is used throughout.
 - **A start of its own.** Down to D 3.5 the 160 solves start from the 128 solution, so their agreement could be the
