@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 845 result · 121 negative · 133 correction · 8 retraction · 71 superseded
+71 discovery · 846 result · 121 negative · 133 correction · 8 retraction · 71 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1333"></a>F1333 | 2026-12-31 | On solution 1 the most turns a light ray makes inside the light cone grow from 1.37 at D 4 to 1.73, 2.04, 2.57, 3.06, 4.12 and 5.76 at D 3.8, 3.7, 3.6, 3.55, 3.5 and 3.475, just above the end of the light rings at 3.4627. A second program agrees to 0.3 %. The rays followed in collapses near the threshold reach 36 to 59 % of this, as the same choice of rays does in the stored solution. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1331"></a>F1331 | 2026-12-31 | Solution 4 has at least seven growing spherical modes at D = 4, as many as 2k - 1. All are real, with lambda 0.528, 0.828, 1.204, 1.558, 2.014, 2.442 and 3.213. They are the seven changes of sign of the determinant at rates 0.25 to 4.55, none at a pole. The linearized constraint holds to 9.4e-3 on 64 points and, for the three solved again, to 9.1e-5 on 96. Complex modes were not searched for. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1330"></a>F1330 | 2026-12-31 | Solution 4 is solved in RT coordinates from D 6 down to 3.9, where its period still rises: 15.011519 at D 4 and 15.500545 at D 3.9. Two settings on 128 points agree to 4e-11, 96 and 128 points to 8e-7. A program that shares no code confirms both D 4 states. Four solutions are now computed at D 4, with the periods 3.4455, 7.6963, 11.3250 and 15.0115. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1328"></a>F1328 | 2026-12-31 | A second program puts the D below which nonspherical perturbations of solution 1 grow at 3.9729, 3.6734, 3.6037, 3.5727, 3.5550, 3.5352 and 3.5241 (scalar type, l = 2, 3, 4, 5, 6, 8, 10). It matches from the center and the light cone and agrees with the evolution program at all three decimals for l = 2, 3, 4, 6, 8. l = 5 and 10 came within 0.0004 of values written down before. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
