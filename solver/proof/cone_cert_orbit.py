@@ -10,6 +10,7 @@ degree nJ, by delta_{i+1} = R_i. Every state is saved as exact (mantissa, expone
 From solver/proof:
   python3 cone_cert_orbit.py jac --npz=ORB.npz --out=JAC.npz [--nJ=80 --h=0.0005]
   python3 cone_cert_orbit.py jacst --state=STATE.pkl --out=JAC.npz [--nJ=140 --h=0.0005]   (monodromies at a state's nodes)
+  python3 cone_cert_orbit.py delta --dir=WINDIR [--out=DELTA.json]   (T and Delta from the window series, against the published intervals)
   python3 cone_cert_orbit.py start --npz=ORB.npz --n=96 --K=14 --out=STATE.pkl
   python3 cone_cert_orbit.py run --state=STATE.pkl --jac=JAC.npz --n=160 --K=24 --prec=192 --iters=3 --procs=12 --out=NEW.pkl
   python3 cone_cert_orbit.py run ... --final=DIR   (also encloses every window and saves its series in DIR)
@@ -269,8 +270,59 @@ def cmd_jac_state(state, out, nJ, h):
     print(f"jac {out}: nJ {nJ} h {h} from {state} {time.time() - t0:.0f} s")
 
 
+def cmd_delta(windir, out):
+    """T and the echoing period Delta = 2T - 2 int_0^T W(sigma, 0) d sigma from the 70 window series (midpoints, 256 bits),
+    against the published intervals of T and Delta at D = 4. --mutate=nointegral drops the integral term (exit 1)."""
+    import glob
+    import json
+    ctx.prec = 256
+    wins = sorted(glob.glob(os.path.join(windir, "win_*.pkl")))
+    ints = arb(0)
+    T = None
+    for wf in wins:
+        with open(wf, "rb") as f:
+            win = pickle.load(f)
+        T = arb(win["T"])
+        w = T / 70
+        x = arb(0) - arb(3) / 8
+        x = x / (arb(5) / 8)
+        Tm = [arb(1), x]
+        n1 = len(unpack(win["sw"]["W"][0]))
+        for m in range(2, n1):
+            Tm.append(2 * x * Tm[-1] - Tm[-2])
+        wk = arb(1)
+        for j, vec in enumerate(win["sw"]["W"]):
+            wk = wk * w
+            v0 = sum((c * t for c, t in zip(unpack(vec), Tm)), arb(0))
+            ints += v0 * wk / (j + 1)
+    mut = arg("mutate", None)
+    Delta = 2 * T - (arb(0) if mut == "nointegral" else 2 * ints)
+    Tlo, Thi = arb("1.05750456563746331"), arb("1.05750456563746332")
+    Dlo, Dhi = arb("3.445452402227821"), arb("3.445452402227822")
+    inT = T > Tlo and T < Thi
+    inD = Delta > Dlo and Delta < Dhi
+    import csv
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp", "data", "delta_all.csv")) as f:
+        rows = [r for r in csv.reader(f) if r and r[0] == "4.0"]
+    stored, serr = arb(rows[0][1]), float(rows[0][5])
+    dif = abs(float(Delta - stored))
+    inS = dif <= 3 * serr
+    res = dict(T=T.mid().str(40, radius=False), Delta=Delta.mid().str(40, radius=False), n_windows=len(wins),
+               T_in_published_interval=bool(inT), Delta_in_published_interval=bool(inD),
+               Delta_minus_stored_hp_data=dif, stored_err_hp_data=serr, T_within_1e16_of_task_value=bool(abs(float(T - arb("1.0575045656374633"))) < 1e-16))
+    print(json.dumps(res, indent=1))
+    if out:
+        with open(out, "w") as f:
+            json.dump(res, f, indent=1)
+    if not (inT and inD and inS and res["T_within_1e16_of_task_value"]):
+        fail("delta", "T or Delta outside the published interval or the stored value")
+
+
 def main():
     cmd = sys.argv[1]
+    if cmd == "delta":
+        cmd_delta(arg("dir", ""), arg("out", ""))
+        return
     if cmd == "jacst":
         cmd_jac_state(arg("state", ""), arg("out", ""), int(arg("nJ", "140")), float(arg("h", "0.0005")))
         return
