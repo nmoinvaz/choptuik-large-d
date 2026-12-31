@@ -17,13 +17,30 @@ near 1 there is no signal (in float64 from D about 32 up) and the row is no resu
       --J=J             harmonics of the mode at the first setting (default 10, and 8 above D 16)
       --mutate=coupling  drop kappa d(delta phi) d phi0 from the equations other than the field.s (a control: the rate must move)
 
-A STATE is an npz with zh and meta (M, nodes, D), as hp/data/states and the lift1231 states. Float64 only; no 80-bit longdouble."""
+A STATE is an npz with zh and meta (M, nodes, D), as hp/data/states and the lift1231 states. Shooting is float64 only; no 80-bit
+longdouble.
+
+The second method takes no state at a finite D. large_d_series.py gives the background as a series in e = 1/(D - 2). The
+linear equations of mode_scalar.py are evaluated on it and a rate is found order by order: one operator, the one at D =
+infinity, for every order. The unknowns are series in v = u / (u + a), u = x^2 e, and harmonics of omega tau; H1, H2 and K
+are e times the size of chi. float64 factors the operator, and each order is refined with residuals in --prec bits.
+
+    l2_line.py series NK.txt OUT.json [--targets=0,-1 --J=40 --M=15 --K=14 --prec=400 --l=2]
+                                                        the rates that start at the targets at D = infinity, to order K. NK.txt is
+                                                        the state of large_d_series.py at D = infinity
+      --mutate=coupling  as above (a control: the rates must change)
+      --l=1              the planted pair: the translation (rate 1) and the boost (rate 0) are exact at every D, so the sum must be
+                         1 and the product 0 at every order. Exit 1 if not
+      --mutate=order2    one coefficient of one equation at order 2 moved by 1e-3 (a control: the planted pair must be missed)"""
 import json
 import os
 import sys
 import time
 
 import numpy as np
+import scipy.linalg as sl
+import scipy.sparse.linalg as sla
+from flint import arb, arb_series, ctx, fmpq
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -165,10 +182,680 @@ def shoot(states, raw, guess, name, mutate, J):
     return bad
 
 
+# ---------------------------------------------------------------------- the series in e = 1 / (D - 2)
+
+def inner_conv():
+    """large_d_series and mode_scalar, which read sys.argv when imported"""
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "inner_conv"))
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import large_d_series
+    import mode_scalar
+    sys.argv = argv
+    return large_d_series, mode_scalar
+
+
+class C:
+    """the series' truncations and the grids, set by setup"""
+
+
+def setup(K, N, G, a):
+    C.K, C.N, C.G, C.a = K, N, G, arb(a)
+    ctx.cap = N
+    C.zero = arb_series([0], N)
+    C.U = arb_series([arb(0)] + [C.a] * (N - 1), N)                      # u = a v / (1 - v)
+    C.iU = arb_series([1 / C.a, -1 / C.a], N)                            # (1 - v) / a, after dividing by v
+    # d/dtheta on a full period of G points
+    half = G // 2
+    row = []
+    for s in range(G):
+        t = arb(0)
+        for m in range(1, half):
+            t -= 2 * m * arb(fmpq(2 * m * s, G)).sin_pi()
+        row.append(t / G)
+    C.Dth = row                                                          # out_g = sum_h row[(g - h) % G] f_h
+    C.tol = arb(2) ** (-ctx.prec // 2)
+
+
+def cf(f):
+    c = f.coeffs()
+    return c + [arb(0)] * (C.N - len(c))
+
+
+def S(c):
+    return arb_series(c, C.N)
+
+
+def mid(f):
+    return S([x.mid() for x in f.coeffs()]) if f.length() else f
+
+
+def dl(f):
+    c = cf(f)
+    return S([k * c[k] - (k - 1) * c[k - 1] if k else arb(0) for k in range(C.N)])
+
+
+def divu(f):
+    c = f.coeffs()
+    return S(c[1:]) * C.iU if len(c) > 1 else C.zero
+
+
+def upow(f, h):
+    """u^h f; for h < 0 the value at u = 0 is dropped at each division"""
+    for _ in range(h):
+        f = f * C.U
+    for _ in range(-h):
+        f = divu(f)
+    return f
+
+
+def dth(g):
+    out = []
+    for i in range(C.G):
+        t = C.zero
+        for h in range(C.G):
+            w = C.Dth[(i - h) % C.G]
+            if not w.is_zero():
+                t += g[h] * w
+        out.append(t)
+    return out
+
+
+def small(g):
+    for f in g:
+        for x in f.coeffs():
+            if not (abs(x.mid()) < C.tol):
+                return False
+    return True
+
+
+def zg():
+    return [C.zero] * C.G
+
+
+class Jet:
+    def __init__(s, p, val, d):
+        s.p, s.val, s.d = p, val, d
+
+    @staticmethod
+    def const(v):
+        v = arb(v)
+        d = [[arb_series([v], C.N)] * C.G] + [zg() for _ in range(C.K - 1)]
+        return Jet(0, 0, d).strip() if v != 0 else Jet(0, 0, [zg() for _ in range(C.K)])
+
+    def iszero(s):
+        return all(f.length() == 0 for g in s.d for f in g)
+
+    def strip(s):
+        d, val = s.d, s.val
+        n = 0
+        while n < C.K and small(d[n]):
+            n += 1
+        if n == C.K:
+            return Jet(s.p, 10 ** 6, [zg() for _ in range(C.K)])
+        if n:
+            d = d[n:] + [zg() for _ in range(n)]
+            val += n
+        return Jet(s.p, val, d)
+
+    def __add__(s, o):
+        if not isinstance(o, Jet):
+            o = Jet.const(o)
+        if o.val >= 10 ** 6:
+            return s
+        if s.val >= 10 ** 6:
+            return o
+        if o.p < s.p:
+            s, o = o, s
+        k = o.p - s.p
+        assert k % 2 == 0, (s.p, o.p)
+        h = k // 2
+        od = [[upow(f, h) for f in g] for g in o.d] if h else o.d
+        ov = o.val - h
+        v = min(s.val, ov)
+        d = []
+        for j in range(C.K):
+            a = s.d[j - (s.val - v)] if j - (s.val - v) >= 0 else None
+            b = od[j - (ov - v)] if j - (ov - v) >= 0 else None
+            if a is None and b is None:
+                d.append(zg())
+            elif a is None:
+                d.append(b)
+            elif b is None:
+                d.append(a)
+            else:
+                d.append([x + y for x, y in zip(a, b)])
+        return Jet(s.p, v, d).strip()
+
+    __radd__ = __add__
+
+    def __neg__(s):
+        return Jet(s.p, s.val, [[-f for f in g] for g in s.d])
+
+    def __sub__(s, o):
+        return s + (-o if isinstance(o, Jet) else -arb(o))
+
+    def __rsub__(s, o):
+        return (-s) + o
+
+    def __mul__(s, o):
+        if not isinstance(o, Jet):
+            v = arb(o)
+            return Jet(s.p, s.val, [[f * v for f in g] for g in s.d])
+        if s.val >= 10 ** 6:
+            return s
+        if o.val >= 10 ** 6:
+            return o
+        d = []
+        for j in range(C.K):
+            row = []
+            for g in range(C.G):
+                t = C.zero
+                for i in range(j + 1):
+                    x, y = s.d[i][g], o.d[j - i][g]
+                    if x.length() and y.length():
+                        t += x * y
+                row.append(t)
+            d.append(row)
+        return Jet(s.p + o.p, s.val + o.val, d)
+
+    __rmul__ = __mul__
+
+    def inv(s):
+        assert s.val < 10 ** 6
+        b0 = [1 / f for f in s.d[0]]
+        b = [b0]
+        for j in range(1, C.K):
+            row = []
+            for g in range(C.G):
+                t = C.zero
+                for i in range(1, j + 1):
+                    t += s.d[i][g] * b[j - i][g]
+                row.append(-(t * b0[g]))
+            b.append(row)
+        return Jet(-s.p, -s.val, b)
+
+    def __truediv__(s, o):
+        return s * (o.inv() if isinstance(o, Jet) else 1 / arb(o))
+
+    def __rtruediv__(s, o):
+        return s.inv() * o
+
+    def __pow__(s, k):
+        k = int(k)
+        if k < 0:
+            return s.inv() ** (-k)
+        if k == 0:
+            return Jet.const(1)
+        r = s
+        for _ in range(k - 1):
+            r = r * s
+        return r
+
+    # self-similar derivatives
+    def dx(s):
+        d = [[s.p * f + 2 * dl(f) for f in g] for g in s.d]
+        return Jet(s.p - 1, s.val, d).strip()
+
+    def dt(s, w, om):
+        """d_tau + x d_x + w on a periodic function; om = the e-series of the frequency"""
+        th = [dth(g) for g in s.d]
+        d = []
+        for j in range(C.K):
+            row = []
+            for g in range(C.G):
+                t = (s.p + w) * s.d[j][g] + 2 * dl(s.d[j][g])
+                for i in range(j + 1):
+                    t += th[j - i][g] * om[i]
+                row.append(t)
+            d.append(row)
+        return Jet(s.p, s.val, d).strip()
+
+
+def background(sol, K):
+    """the Jets of the background symbols from the orders of large_d_series"""
+    G, H = C.G, C.G // 2
+
+    def full(grid, odd):
+        return [mid(grid[g % H]) if (g < H or not odd) else -mid(grid[g % H]) for g in range(G)]
+    Y = [full(sol.Y[j], True) for j in range(K)]
+    Z = [full(sol.Z[j], True) for j in range(K)]
+    E = [full(sol.E[j], False) for j in range(K)]
+    c = [full(sol.c[j], False) for j in range(K)]
+    om = [sol.w[j].mid() for j in range(K)]
+    cJ = Jet(0, 0, c)
+    uE = Jet(0, 0, [[C.U * f for f in g] for g in E])
+    e1 = Jet(0, 1, [[arb_series([1], C.N)] * G for _ in range(K)])       # e / (1 - e)
+    a2m1 = e1 * uE
+    a2 = Jet.const(1) + a2m1
+    # sqrt(a2)
+    g_ = [[arb_series([1], C.N)] * G]
+    assert a2.val == 0
+    for j in range(1, K):
+        row = []
+        for g in range(G):
+            t = a2.d[j][g]
+            for i in range(1, j):
+                t -= g_[i][g] * g_[j - i][g]
+            row.append(t / 2)
+        g_.append(row)
+    a = Jet(0, 0, g_)
+    al = cJ * a
+    k2 = 1 / arb(2).sqrt()
+    pt = cJ * Jet(0, 0, Y) * k2
+    pr = Jet(1, 1, Z) * k2                                               # phi_r = e x Z / k
+    v = {}
+    for nm, f in (("al", al), ("a", a)):
+        for a_, b_ in ((0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2)):
+            h = f
+            for _ in range(b_):
+                h = h.dx()
+            w = b_
+            for _ in range(a_):
+                h = h.dt(w, om)
+                w += 1
+            v[f"{nm}_{a_}{b_}"] = h
+    v["ph_10"], v["ph_01"] = pt, pr
+    v["ph_20"] = pt.dt(1, om)
+    v["ph_11"] = pr.dt(1, om)
+    v["ph_11b"] = pt.dx()
+    v["ph_02"] = pr.dx()
+    return v, om
+
+
+T_F = {"H1": 1, "H2": 1, "K": 1, "chi": 0}       # the order in e at which each field starts
+EQS = ("rth", "tth", "tr", "W")                  # the equations solved
+UNUSED = ("Gtt", "rr", "thth")                   # the equations left to check a mode
+
+
+class Model:
+    def __init__(s, state, J, M, K, l, mutate=""):
+        C.lds, C.ms = inner_conv()
+        C.lds.KW.update(J=str(J), M=str(M), K=str(K + 2), prec=str(ctx.prec))
+        sol = C.lds.run(state)
+        q = sol.q
+        setup(K + 3, q.N, 2 * q.G, float(q.a))
+        C.a = q.a.mid()
+        C.U = arb_series([arb(0)] + [C.a] * (C.N - 1), C.N)
+        C.iU = arb_series([1 / C.a, -1 / C.a], C.N)
+        s.K, s.M, s.N, s.H, s.l, s.mutate = K, M, q.N, q.G, l, mutate
+        bs, om = background(sol, K + 3)
+        s.om = om
+        even, odd = list(range(0, M, 2)), list(range(1, M + 1, 2))
+        s.harm = {"H1": even, "H2": even, "K": even, "chi": odd}
+        s.row = {"rth": even, "tth": even, "tr": even, "W": odd, "Gtt": even, "rr": even, "thth": even}
+        s.pF = {"H1": l + 1, "H2": l, "K": l, "chi": l}
+        P0 = {"rth": l + 1, "tth": l, "tr": l - 1, "W": l}
+        s.co = [[(arb(fmpq(m * g % (2 * s.H), s.H)).cos_pi().mid(), arb(fmpq(m * g % (2 * s.H), s.H)).sin_pi().mid()) for g in range(s.H)] for m in range(M + 1)]
+        s.terms, s.V = {}, {}
+        for name in EQS + UNUSED:
+            raw = []
+            for fld, a_, b_, ex in C.ms.equation_terms(name, 1.0 if l == 1 else 0.0):
+                if mutate == "coupling" and fld == "chi" and name != "W":
+                    continue
+                Cj = s.coef(ex, bs, l)
+                if Cj.val >= 10 ** 6:
+                    continue
+                raw.append((fld, a_, b_, Cj))
+            p0 = P0.get(name)
+            if p0 is None:
+                p0 = min(c.p + s.pF[f] - b for f, a, b, c in raw)
+            ent = []
+            for fld, a_, b_, c in raw:
+                h = c.p + s.pF[fld] - b_ - p0
+                assert h % 2 == 0
+                h //= 2
+                ent.append((fld, a_, b_, h, c.val - h + T_F[fld], c))
+            if mutate == "order2" and name == "tth":                     # one coefficient of the second order moved by 1e-3
+                f_, a1, b1, h_, v_, c = ent[0]
+                d = [[x * (1 + arb("0.001")) for x in g] if i == 2 else g for i, g in enumerate(c.d)]
+                ent[0] = (f_, a1, b1, h_, v_, Jet(c.p, c.val, d))
+            V = min(e[4] for e in ent)
+            s.V[name] = V
+            s.terms[name] = [(f, a, b, h, v - V, [[c.d[i][g] for g in range(s.H)] for i in range(K + 1)]) for f, a, b, h, v, c in ent]
+
+    def coef(s, ex, bs, l):
+        sp = C.ms.load_eqs()["sp"]
+        syms = sorted(ex.free_symbols, key=str)
+        names = [str(x) for x in syms]
+        f = sp.lambdify(syms, ex, modules=[{}, "math"], cse=True)
+        one = arb_series([1], C.N)
+        vals = []
+        Lc = [2, 2] if l == 2 else [1, 0]                                # l (l + q) = 2 (1 + e) / e at l = 2, 1 / e at l = 1
+        for n in names:
+            if n == "r":
+                vals.append(Jet(1, 0, [[one] * C.G] + [zg() for _ in range(C.K - 1)]))
+            elif n == "q":
+                vals.append(Jet(0, -1, [[one] * C.G, [-one] * C.G] + [zg() for _ in range(C.K - 2)]))
+            elif n == "L":
+                vals.append(Jet(0, -1, [[arb_series([v], C.N)] * C.G for v in Lc] + [zg() for _ in range(C.K - 2)]))
+            elif n == "kappa":
+                vals.append(Jet.const(1))
+            else:
+                vals.append(bs[n])
+        r = f(*vals)
+        return r if isinstance(r, Jet) else Jet.const(r)
+
+    # ------------------------------------------------------------------ the unknown vector: field, harmonic m, re / im, power of v
+    def layout(s, names, harm):
+        out, n = {}, 0
+        for f in names:
+            for m in harm[f]:
+                for c in ((0,) if m == 0 else (0, 1)):
+                    out[f, m, c] = slice(n, n + s.N)
+                    n += s.N
+        return out, n
+
+    # ------------------------------------------------------------------ exact action, order by order
+    def deriv(s, kind, f, lam, k, cache):
+        """order k of d_t^a d_x^b of the field, as {(m, c): series}; f[j] = the unknowns of order j"""
+        fld, a_, b_ = kind
+        key = (kind, k)
+        if key in cache:
+            return cache[key]
+        p = s.pF[fld]
+        stage = [{(m, c): f[j].get((fld, m, c), C.zero) for m in s.harm[fld] for c in (0, 1)} for j in range(k + 1)]
+        for _ in range(b_):
+            stage = [{key_: p * x + 2 * dl(x) for key_, x in g.items()} for g in stage]
+            p -= 1
+        w = b_
+        for _ in range(a_):
+            new = []
+            for j in range(k + 1):
+                g = {}
+                for m in s.harm[fld]:
+                    re = (p + w) * stage[j][m, 0] + 2 * dl(stage[j][m, 0])
+                    im = (p + w) * stage[j][m, 1] + 2 * dl(stage[j][m, 1])
+                    for i in range(j + 1):
+                        om, lm = s.om[i] * m, lam[i]
+                        x, y = stage[j - i][m, 0], stage[j - i][m, 1]
+                        re += lm * x - om * y
+                        im += lm * y + om * x
+                    g[m, 0], g[m, 1] = re, im
+                new.append(g)
+            stage = new
+            w += 1
+        for j in range(k + 1):
+            cache[kind, j] = stage[j]
+        return cache[key]
+
+    def synth(s, g, fld, cache, key):
+        if key not in cache:
+            out = []
+            for gg in range(s.H):
+                t = C.zero
+                for m in s.harm[fld]:
+                    co, si = s.co[m][gg]
+                    if m == 0:
+                        t += g[m, 0]
+                    else:
+                        t += g[m, 0] * (2 * co) - g[m, 1] * (2 * si)
+                out.append(t)
+            cache[key] = out
+        return cache[key]
+
+    def residual(s, name, k, f, lam, cache):
+        """e-order k (above the row's own) of the equation `name`, as {(m, c): series}"""
+        acc = {}
+        for fld, a_, b_, h, shift, Cd in s.terms[name]:
+            for i in range(0, k - shift + 1):
+                j = k - shift - i
+                if all(x.length() == 0 for x in Cd[i]):
+                    continue
+                g = s.deriv((fld, a_, b_), f, lam, j, cache)
+                gg = s.synth(g, fld, cache, ("s", fld, a_, b_, j))
+                t = acc.setdefault(h, [C.zero] * s.H)
+                for p in range(s.H):
+                    if Cd[i][p].length() and gg[p].length():
+                        t[p] += Cd[i][p] * gg[p]
+        out = {}
+        for h, t in acc.items():
+            for m in s.row[name]:
+                for c in ((0,) if m == 0 else (0, 1)):
+                    r = C.zero
+                    for p in range(s.H):
+                        co, si = s.co[m][p]
+                        r += t[p] * (co if c == 0 else -si)
+                    r = r / s.H
+                    r = upow(r, h) if h else r
+                    out[m, c] = out.get((m, c), C.zero) + r
+        return out
+
+    def allres(s, k, f, lam, rows=EQS):
+        cache = {}
+        lay, n = s.layout(rows, s.row)
+        v = [arb(0)] * n
+        for name in rows:
+            r = s.residual(name, k, f, lam, cache)
+            for (m, c), x in r.items():
+                v[lay[name, m, c]] = [y.mid() for y in cf(x)]
+        return v
+
+    def unvec(s, v):
+        lay, n = s.layout(FIELDS, s.harm)
+        return {key: arb_series([arb(x) for x in v[sl_]], C.N) for key, sl_ in lay.items()}
+
+    # ------------------------------------------------------------------ the leading operator in float64
+    def fmat(s, rows, lam):
+        N = s.N
+        a = float(C.a)
+        k = np.arange(N)
+        idx = k[:, None] - k[None, :]
+        low = idx >= 0
+        dlm = np.diag(k * 1.0)
+        dlm[k[1:], k[:-1]] -= k[:-1]
+        U = np.where((idx > 0), a, 0.0)
+        Sh = np.zeros((N, N))
+        Sh[k[:-1], k[1:]] = 1
+        iU = np.where((idx == 0), 1.0 / a, 0) + np.where(idx == 1, -1.0 / a, 0)
+        Ui = iU @ Sh
+        col, nc = s.layout(FIELDS, s.harm)
+        row, nr = s.layout(rows, s.row)
+        A = np.zeros((nr, nc))
+        th = np.pi * np.arange(s.H) / s.H
+        om0 = float(s.om[0])
+        cols = {f: [(m, c) for m in s.harm[f] for c in ((0,) if m == 0 else (0, 1))] for f in FIELDS}
+        for name in rows:
+            rr = [(m, c) for m in s.row[name] for c in ((0,) if m == 0 else (0, 1))]
+            pro = np.array([(np.cos(m * th) if c == 0 else -np.sin(m * th)) / s.H for m, c in rr])
+            for fld, a_, b_, h, shift, Cd in s.terms[name]:
+                if shift:
+                    continue
+                Cg = np.array([[float(x) for x in cf(Cd[0][p])] for p in range(s.H)])
+                if not np.any(Cg):
+                    continue
+                al, be = [], []
+                for m, c in cols[fld]:
+                    if m == 0:
+                        al.append(np.ones(s.H))
+                        be.append(np.zeros(s.H))
+                    elif c == 0:
+                        al.append(2 * np.cos(m * th))
+                        be.append(-2 * np.sin(m * th))
+                    else:
+                        al.append(-2 * np.sin(m * th))
+                        be.append(-2 * np.cos(m * th))
+                wa = np.einsum("rg,cg,gn->rcn", pro, np.array(al), Cg, optimize=True)
+                wb = np.einsum("rg,cg,gn->rcn", pro, np.array(be), Cg, optimize=True)
+                Uh = np.eye(N)
+                for _ in range(abs(h)):
+                    Uh = (U if h > 0 else Ui) @ Uh
+                Ta = np.where(low[None, None], wa[:, :, np.abs(idx)], 0.0)
+                Tb = np.where(low[None, None], wb[:, :, np.abs(idx)], 0.0)
+                Ta = np.einsum("ij,rcjk->rcik", Uh, Ta, optimize=True)
+                Tb = np.einsum("ij,rcjk->rcik", Uh, Tb, optimize=True)
+                for ci, (m, c) in enumerate(cols[fld]):
+                    p = s.pF[fld]
+                    Op = np.eye(N, dtype=complex)
+                    for _ in range(b_):
+                        Op = (p * np.eye(N) + 2 * dlm) @ Op
+                        p -= 1
+                    w = b_
+                    for _ in range(a_):
+                        Op = ((p + w + lam + 1j * om0 * m) * np.eye(N) + 2 * dlm) @ Op
+                        w += 1
+                    blk = Ta[:, ci] @ Op.real + Tb[:, ci] @ Op.imag
+                    for ri, (mr, cr) in enumerate(rr):
+                        A[row[name, mr, cr], col[fld, m, c]] += blk[ri]
+        return A
+
+
+def eigen(A0, A1, A2, chi, target, nev=6):
+    """rates near target of (A0 + lam A1 + lam^2 A2) v = 0 by the companion form with zeta = lam chi"""
+    N = len(A0)
+    nz = chi.stop - chi.start
+    assert np.abs(np.delete(A2, np.s_[chi], axis=1)).max() < 1e-9 * np.abs(A2).max()
+    G = np.zeros((N + nz, N + nz))
+    B = np.zeros_like(G)
+    G[:N, :N], G[N:, N:] = A0, np.eye(nz)
+    B[:N, :N], B[:N, N:], B[N:, chi] = -A1, -A2[:, chi], np.eye(nz)
+    rs = np.maximum(np.abs(G).max(1), np.abs(B).max(1))
+    rs[rs == 0] = 1
+    G /= rs[:, None]
+    B /= rs[:, None]
+    cs = np.maximum(np.abs(G).max(0), np.abs(B).max(0))
+    cs[cs == 0] = 1
+    G /= cs
+    B /= cs
+    sg = target + 0.0123
+    lu = sl.lu_factor(G - sg * B)
+    op = sla.LinearOperator(G.shape, matvec=lambda x: sl.lu_solve(lu, B @ x), dtype=float)
+    mu, V = sla.eigs(op, k=nev, which="LM", tol=1e-12, ncv=40, v0=np.random.default_rng(1).normal(size=len(G)))
+    w = sg + 1 / mu
+    o = np.argsort(abs(w - target))
+    return w[o], (V[:, o] / cs[:, None])[:N]
+
+
+def series(mod, lam0, v0, K, tag):
+    A = [mod.fmat(EQS, x) for x in (0.0, 1.0, -1.0)]
+    A0, A1, A2 = A[0], (A[1] - A[2]) / 2, (A[1] + A[2]) / 2 - A[0]
+    Al = A0 + lam0 * A1 + lam0 ** 2 * A2
+    dAl = A1 + 2 * lam0 * A2
+    idx = int(np.argmax(np.abs(v0)))
+    v0 = v0 / v0[idx]
+    n = len(v0)
+    B = np.zeros((n + 1, n + 1))
+    B[:n, :n] = Al
+    B[:n, n] = dAl @ v0
+    B[n, idx] = 1
+    rs = np.abs(B).max(1)
+    B /= rs[:, None]
+    lu = sl.lu_factor(B)
+    lay = mod.layout(FIELDS, mod.harm)[0]
+    f = [mod.unvec([arb(float(x)) for x in v0])]
+    lam = [arb(float(lam0))]
+    out = []
+    for k in range(0, K + 1):
+        if k:
+            f.append(mod.unvec([arb(0)] * n))
+            lam.append(arb(0))
+        cur = [arb(float(x)) for x in v0] if k == 0 else [arb(0)] * n
+        last = None
+        t0 = time.time()
+        # residual with the order's own unknowns at their present values, then updates through the leading operator alone
+        res = mod.allres(k, f, lam)
+        dcur, dlam = list(cur), lam[k]
+        for it in range(60):
+            big = max(abs(float(x)) for x in res) or 1e-300
+            b = np.array([float(x / arb(big)) for x in res] + [0.0]) / rs
+            d = sl.lu_solve(lu, b)
+            step = np.abs(d).max() * big
+            upd = [-(arb(float(x)) * arb(big)) for x in d[:n]]
+            dlm = -(arb(float(d[n])) * arb(big))
+            dcur = [(x + y).mid() for x, y in zip(dcur, upd)]
+            dlam = (dlam + dlm).mid()
+            # the leading operator's exact action on the update
+            top = mod.allres(0, [mod.unvec(upd)], [lam[0]])
+            if dlm != 0:
+                g = [f[0]]
+                eps = arb(2) ** -100
+                r1 = mod.allres(0, g, [lam[0] + eps])
+                r2 = mod.allres(0, g, [lam[0] - eps])
+                top = [(t + (x - y) / (2 * eps) * dlm).mid() for t, x, y in zip(top, r1, r2)]
+            res = [(x + y).mid() for x, y in zip(res, top)]
+            scale = max(abs(float(x)) for x in dcur) + abs(float(dlam))
+            if step < 1e-30 * scale or (k == 0 and step < 1e-30):
+                break
+            if last is not None and step > 0.5 * last and it > 4:
+                break
+            last = step
+        f[k] = mod.unvec(dcur)
+        lam[k] = dlam
+        out.append(float(dlam))
+        print(f"{tag} order {k:2d}: rate_k {float(dlam):+.12e} ratio {float(dlam) / out[-2] if k and out[-2] else 0:+.4f} passes {it + 1} step {step:.1e} of {scale:.1e} [{time.time() - t0:.0f} s]", flush=True)
+    return out
+
+
+def series_run(state, out, targets, J, M, K, prec, l, mutate):
+    ctx.prec = prec
+    t0 = time.time()
+    mod = Model(state, J, M, K, l, mutate)
+    print(f"model built [{time.time() - t0:.0f} s], row orders {mod.V}", flush=True)
+    A = [mod.fmat(EQS, x) for x in (0.0, 1.0, -1.0)]
+    A0, A1, A2 = A[0], (A[1] - A[2]) / 2, (A[1] + A[2]) / 2 - A[0]
+    lay, n = mod.layout(FIELDS, mod.harm)
+    chi = slice(min(s_.start for (f, m, c), s_ in lay.items() if f == "chi"), n)
+    U = {nm: [mod.fmat((nm,), x) for x in (0.0, 1.0, -1.0)] for nm in UNUSED}
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=n) * np.tile(0.3 ** np.arange(mod.N), n // mod.N)
+    e1 = np.array([float(y) for y in mod.allres(0, [mod.unvec([arb(float(t)) for t in x])], [arb("0.37")])])
+    e2 = (A0 + 0.37 * A1 + 0.37 ** 2 * A2) @ x
+    rel = float(np.abs(e1 - e2).max() / np.abs(e1).max())
+    print(f"{n} unknowns; float64 operator against the exact action: rel {rel:.1e} [{time.time() - t0:.0f} s]", flush=True)
+    assert rel < 1e-9, "the float64 operator is not the exact action's"
+    result, unused = {}, {}
+    for tg in targets:
+        w, V = eigen(A0, A1, A2, chi, tg)
+        best = None
+        for i in range(len(w)):
+            v = V[:, i]
+            res = {}
+            for nm, (u0, u1, u2) in U.items():
+                a, b, c = u0, (u1 - u2) / 2, (u1 + u2) / 2 - u0
+                r = a @ v + w[i] * (b @ v) + w[i] ** 2 * (c @ v)
+                size = (np.abs(a) + abs(w[i]) * np.abs(b) + abs(w[i]) ** 2 * np.abs(c)) @ np.abs(v)
+                low = np.concatenate([np.arange(sl_.start, sl_.start + mod.N // 3)
+                                      for (f, m, cc), sl_ in mod.layout((nm,), mod.row)[0].items() if m <= 4])
+                res[nm] = float(np.abs(r[low]).max() / np.abs(size[low]).max())
+            print(f"  near {tg:+g}: {w[i].real:+.10f} {w[i].imag:+.10f}i unused equations "
+                  + " ".join(f"{k_} {x_:.1e}" for k_, x_ in res.items()), flush=True)
+            # at l = 1 the traceless angular equation does not exist
+            if best is None and abs(w[i].imag) < 1e-8 and max(v_ for n_, v_ in res.items() if l != 1 or n_ != "thth") < 3e-3:
+                best = (float(w[i].real), np.real(v / v[np.argmax(np.abs(v))]), res)
+        if best is None:
+            sys.exit(f"no physical real rate near {tg}")
+        unused[f"{tg:g}"] = best[2]
+        result[f"{tg:g}"] = series(mod, best[0], best[1], K, f"l={l} {tg:+g}")
+    row = dict(state=os.path.basename(state), J=J, M=M, K=K, prec=prec, l=l, mutate=mutate, operator_rel=rel, unused=unused,
+               rates=result, omega=[float(x) for x in mod.om], seconds=time.time() - t0)
+    with open(out, "w") as h:
+        json.dump(row, h, indent=1)
+        h.write("\n")
+    if l == 1:
+        planted(result)
+
+
+def planted(result):
+    """at l = 1 the translation has rate 1 and the boost rate 0 at every D: the sum of the pair is 1 and the product 0"""
+    a, b = result["1"], result["0"]
+    total = [x + y for x, y in zip(a, b)]
+    prod = [sum(a[i] * b[k - i] for i in range(k + 1)) for k in range(len(total))]
+    worst = max(max(abs(total[k] - (k == 0)), abs(prod[k])) / 30.0 ** k for k in range(len(total)))
+    print(f"planted pair (rates 1 and 0 at every D): largest error of sum and product, order k over 30^k: {worst:.1e}")
+    if not worst < 1e-6:
+        sys.exit("the planted pair is missed")
+
+
 def main(argv):
     args = [v for v in argv if not v.startswith("--")]
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
-    assert args and args[0] == "shoot", __doc__
+    assert args and args[0] in ("shoot", "series"), __doc__
+    if args[0] == "series":
+        l = int(kw.get("l", 2))
+        targets = [float(x) for x in kw.get("targets", "1,0" if l == 1 else "0,-1").split(",")]
+        assert kw.get("mutate", "") in ("", "coupling", "order2"), kw["mutate"]
+        series_run(args[1], args[2], targets, int(kw.get("J", 40)), int(kw.get("M", 15)), int(kw.get("K", 14)),
+                   int(kw.get("prec", 400)), l, kw.get("mutate", ""))
+        return
     guess = complex(*map(float, kw["guess"].split(",")))
     assert kw.get("mutate") in (None, "coupling"), kw["mutate"]
     bad = shoot(args[1:], kw["raw"], guess, kw.get("name", "pair"), kw.get("mutate"), int(kw.get("J", 0)))
