@@ -43,6 +43,8 @@ one on 192 points by 2e-7, none leaves the latter out.  Each must fail.
 `table OUT --series=hp/data/points_series_s3low.csv --skip=3.0019 --write=hp/data/points_rt_third.csv`, OUT the folder rt/rtwalk/s3 of raw I1326-lowd-mm5.
 From D 3.0017 down a second setting in it differs from the first in the nodes and the orders of the end series only, not in the weight of the constraint,
 because with the lighter weight the constraint is expected at 2e-6 to 7e-6 there, over the limit; the table prints "same weight".
+hp/data/points_rt_fifth.csv is `table OUT --series=hp/data/points_log_s5.csv --write=hp/data/points_rt_fifth.csv`, OUT the folder walk of raw
+I1326-low5-mm5 in choptuik-large-d-raw2; it exits 1 when a point fails, and the file holds the others.
 """
 import csv
 import json
