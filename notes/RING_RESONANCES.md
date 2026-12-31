@@ -32,6 +32,9 @@ ring. The last pair (m = 0) is not a resonance: the pulsing moves its end at sec
   0.006 and 0.022 in D for two of the three ends and helps the third not at all.
 * Averaging the pulsing away at higher order, which was the first candidate, does not give the whole numbers: no order
   up to four brings the three ends within 0.33 of them.
+* The extra pairs just above D = 3 are resonances too, with the whole numbers 2 (solution 2) and 3 (solution 3).
+  Solution 1, Choptuik's, has one as well, with the whole number 1, below D = 3.0296. There the count n of the averaged
+  ring is not enough; the rotation number of that ring under the full pulsing decides.
 
 ## 1. The count is a resonance
 
@@ -53,7 +56,8 @@ stored D and for a square-root approach. Both **fail** as written. The approach 
 return map leaves 2 like √(D_end − D), and the rotation number leaves the whole number like the square root of that. The
 last stored D are too far from the ends for a fourth root to be small.
 
-The three solutions have six pairs in all: three with the whole number 0, two with 1 and one with 2.
+From D = 3.05 up the three solutions have six pairs in all (section 9 has those below): three with the whole number 0,
+two with 1 and one with 2.
 
 ## 2. The ends move from the averaged background as the resonance predicts
 
@@ -192,6 +196,19 @@ below 1), and its last pair ends at D 4.04 (second order; 4.02 from the averaged
   the end is **0.11 below the prediction**. For solution 4 second order is far from enough even at small s: the s² term
   of this end is −0.11 s², second order gives +0.019 s², and orders 5 and 6 give −0.109 s².
 
+**Further pairs of solution 4, predicted below D = 3.9.** States at D 3.4 to 3.7 came later. Before any search below
+D = 3.8 the prediction was pushed to the raw folder: the pairs m = 1 and 2 end at D 3.64 and 3.41 (the leading formula,
+3.597 and 3.37, plus the 0.043 by which it came out low on solutions 2 and 3), and m = 3 at 3.22. On the full equations
+(`further`):
+
+| pair | predicted | found | rotation number there | miss |
+|---|---|---|---|---|
+| m = 1 | 3.64 | 3.6496 | 1.00000 | +0.010 |
+| m = 2 | 3.41 | 3.3869 | 2.00000 | −0.023 |
+
+The end of m = 2 is 0.013 below the lowest state, so its background there is the polynomial through the states carried
+past them. The count forecast at D 3.4 was three pairs, by a margin of 0.01; there are two. m = 3 has no states yet.
+
 ## 7. More pairs come from the faster oscillation
 
 In the averaged background (mean of the Hamiltonian; `ring_resonance.py periods`), with T the half period, ω the ring's
@@ -218,21 +235,77 @@ From solution 1 to 2 the half period and the frequency grow about equally (+56 %
 time-periodic spacetimes, has the resonance of a driven orbit. No counting of light rings by resonances was found in
 that search.
 
-## 9. What is not settled
+## 9. The extra pairs just above D = 3
+
+[RING_MAP.md](RING_MAP.md) section 6 has one more pair near the center for solutions 2 and 3, and for solution 1 finds
+only two rings at D 3.0475. `ring_resonance.py low` takes the ring of the averaged background at each stored state,
+follows it to full pulsing, and finds the ends.
+
+The counts on the stored states (all of them in `ring_resonance_low.csv`):
+
+| solution | D | n | n with the mean of ρ⁻² | rotation number, full pulsing |
+|---|---|---|---|---|
+| 1 | 3.00085 | 2.021 | 1.583 | 1.769 |
+| 1 | 3.01 | 1.559 | 1.357 | 1.404 |
+| 1 | 3.028 | 1.358 | 1.229 | 1.136 |
+| 1 | 3.0475 | 1.244 | 1.148 | ring lost at s = 0.68 |
+| 2 | 3.01 | 2.937 | 2.116 | 2.500 |
+| 2 | 3.02 | 2.743 | 2.108 | 2.440 |
+| 2 | 3.05 | 2.444 | 2.013 | ring lost at s = 0.98 |
+| 3 | 3.0026 | 4.321 | 2.627 | ring lost at s = 0.10 |
+| 3 | 3.0065 | 4.044 | 3.006 | 3.193 |
+| 3 | 3.01 | 3.922 | 3.086 | 3.264 |
+| 3 | 3.0145 | 3.813 | 3.102 | 3.230 |
+| 3 | 3.05 | 3.394 | 2.975 | ring lost at s = 0.73 |
+
+Near D = 3 solution 2 has states here only at D 3.01, 3.02 and 3.05, and solution 1 none at D 3.04375.
+
+| pair | whole number | ends at D | rotation number there | n − m there | δ there | end by the leading formula |
+|---|---|---|---|---|---|---|
+| solution 1 | 1 | 3.029643 | 1.00000 | 0.346 | 0.368 | 3.0248 (−0.0049) |
+| solution 2 | 2 | 3.048226 | 2.00000 | 0.457 | 0.397 | 3.0594 (+0.0111) |
+| solution 3, upper | 3 | 3.018843 | 3.00000 | 0.734 | 0.490 | 3.0489 (+0.0301) |
+| solution 3, lower | 3 | 3.005974 | 3.00000 | 1.068 | 0.536 | none |
+
+* The stable ray of each extra pair **is** the ring of the averaged background, followed to full pulsing. The pulsing
+  lowers its rotation number well below n: at D 3.01 from 1.56 to 1.40, from 2.94 to 2.50 and from 3.92 to 3.26 for
+  solutions 1 to 3. The pair exists while the full number is above m.
+* Outside that window the ring is lost before the pulsing is full, with its rotation number near a whole one.
+* Solution 3's full number falls back to 3 at D 3.0060, where its pair ends downward. n does not: it rises to 4.32 at D
+  3.0026. The count with the mean of ρ⁻² does pass 3 there (3.006 at D 3.0065, 2.89 at D 3.005), but it passes 3 again
+  only between D 3.043 and 3.05, not at 3.0188.
+* **Solution 1's second pair.** The prediction, pushed before any search: whole number 1, an upper end between D 3.015
+  and 3.030, present at D 3.005 and 3.01. The net of `ring_map.py pairs`, down to x = 0.005, finds both rays at every
+  state from D 3.00175 to 3.028 and neither at D 3.0475 (`ring_resonance_low_search.csv`). The unstable one has rotation
+  number 1 from D 3.007 up; below that it passes inside x = 0.02, where the rotation numbers' integrator has no
+  background. At D 3.00085 and below the net finds the stable ray only, so the lower end of this pair is not known.
+* A second integrator (`ring_closed_check.py`: scipy's DOP853 on a spline of ρ; it shares the state reader and the
+  Hamiltonian) closes both rays at D 3.01 and 3.028 with the same x, y and trace to 7, 5 and 4 digits. At D 3.0475 a
+  start near the lost pair does not close.
+* n is above 1 for solution 1 at D 3.0475 (1.24) without a second pair there. "n above the whole number" is not the
+  rule; n − m above δ comes within 0.012 in D of the ends for solutions 1 and 2, and only 0.030 for solution 3.
+* The drive is large here: δ is 0.37, 0.40 and 0.49 at the upper ends, which is 0.053, 0.053 and 0.030 in D at the local
+  slope of n.
+
+## 10. What is not settled
 
 * The size of δ at full strength: the series of section 3 does not converge there.
 * Why the last end of solution 3, and more so of solution 4, is so far from second-order averaging at full strength.
-* Further pairs of solution 4 below D 3.8, for which no states existed.
+* The further pair m = 3 of solution 4, for which no states existed below D 3.4.
+* The lower end of solution 1's second pair, and whether a pair of whole number 2 exists for it near D = 3.
 * The rotation numbers and ends rest on one interpolation of the stored states in D (the largest miss with a state left
   out is 2.5×10⁻⁴ in ρ/μ for ξ < 0.6; `loo`). No second program computes the rotation numbers.
 
-## 10. Commands
+## 11. Commands
 
 From the repository root, with `S` = `solver/newmath/ring_resonance.py`, `STATES` the states of solutions 1 to 3
 (raw-data folder `I1335-lightpage/states`), `STATES4` those of solution 4 (`I1326-low4-mm5` and `I1326-s4modes-mm5`),
-and `BG`, `BG4` two empty directories. The tables named are those in `solver/newmath/`. Every command exits 0, or prints
-a FAIL line and exits 1. `drive`, `resonant`, `predict`, `periods` and `curve` only write their tables and have no test
-of their own. Float64 only; the fits are in double-double (`requirements-dd.txt`).
+and `BG`, `BG4` two empty directories. `STATESLOW` are the states near D = 3: solution 1 from `I1328-rt-low-grids` and
+`I1335-hidring-macm3`, solution 2 from `I1335-hidring-macm3` and `I1335-lightpage`, solution 3 from
+`I1326-lowd-mm5/rt/rtwalk` of the first raw-data repository, named `sK_D.rts`; `STATES4LOW` adds `I1326-s4low-win2` to
+`STATES4`. The tables named are those in `solver/newmath/`. Every command exits 0, or prints a FAIL line and exits 1.
+`drive`, `resonant`, `predict`, `periods` and `curve` only write their tables and have no test of their own. Float64
+only; the fits are in double-double (`requirements-dd.txt`).
 
 | Command | Table | Exit and decisive line |
 |---|---|---|
@@ -253,4 +326,10 @@ of their own. Float64 only; the fits are in double-double (`requirements-dd.txt`
 | `python3 $S sample STATES4/*.rts --bg=BG4` | | 0 |
 | `python3 $S predict --k=4 --D=3.9,3.8,4.1,4.3,4.5 --bg=BG4 --out=ring_resonance_predict.csv` | ring_resonance_predict.csv | 0 |
 | `python3 $S blind --k=4 --bg=BG4 --out=ring_resonance_blind.csv` | ring_resonance_blind.csv | 0; `--mutate=period`, `guess`, `rings` each 1 |
+| `python3 $S sample STATESLOW/*.rts --bg=BGLOW` | | 0 |
+| `python3 solver/newmath/ring_map.py pairs BGLOW/s1_*.npz --solution=1 --xmin=0.005 --nx=56 --csv=ring_resonance_low_search.csv` | ring_resonance_low_search.csv | 0 |
+| `python3 $S low --bg=BGLOW --search=solver/newmath/ring_resonance_low_search.csv --out=ring_resonance_low.csv --ends_out=ring_resonance_low_ends.csv` | ring_resonance_low.csv, ring_resonance_low_ends.csv | 0; `--mutate=whole` 1 |
+| `python3 $S sample STATES4LOW/*.rts --bg=BG4LOW` | | 0 |
+| `python3 $S further --k=4 --m=1 --start=3.87 --D=3.6 --bg=BG4LOW --out=ring_resonance_further.csv` | ring_resonance_further.csv | 0; `--mutate=whole` 1 |
+| `python3 $S further --k=4 --m=2 --start=3.56 --D=3.38 --bg=BG4LOW --out=ring_resonance_further_m2.csv` | ring_resonance_further_m2.csv | 0 |
 | `python3 solver/newmath/plot_ring_resonance.py --check` | the two figures | 0; `--mutate=drop` 1 |

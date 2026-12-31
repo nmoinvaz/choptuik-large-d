@@ -302,7 +302,9 @@ The maximum agrees with the published one within its error:
 
 Below D = 3.4627 the solution has two light rings: null geodesics that circle the center, never leave, and shrink with
 the solution. As D rises the two rings approach each other and merge at D = 3.4627. Above that D, so at D = 4 too, there
-is none (numerical evidence, [notes/RING_END.md](notes/RING_END.md)).
+is none (numerical evidence, [notes/RING_END.md](notes/RING_END.md)). Below D = 3.0296 a second pair of rings exists. It
+ends where light oscillates about its ring exactly once in half a period
+([notes/RING_RESONANCES.md](notes/RING_RESONANCES.md)).
 
 [![Animation: a null geodesic on each of the two light rings at D = 3.30 and 3.46, two that leave at D = 3.50, and the distance of the rings from the center against D](solver/newmath/light_movie_pair_one_narrow.svg)](solver/newmath/light_movie_pair_one.svg)
 

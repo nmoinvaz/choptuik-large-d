@@ -23,6 +23,10 @@ The tables beside this file, from the repository root (BG: samples of solutions 
     ring_resonance.py predict --k=4 --D=3.9,3.8,4.1,4.3,4.5 --bg=BG4 --out=ring_resonance_predict.csv
     ring_resonance.py blind --k=4 --bg=BG4 --out=ring_resonance_blind.csv
     ring_resonance.py normal --bg=BG --ends=solver/newmath/ring_resonance_ends.csv --out=ring_resonance_normal.csv
+    ring_resonance.py low --bg=BGLOW --search=solver/newmath/ring_resonance_low_search.csv --out=ring_resonance_low.csv --ends_out=ring_resonance_low_ends.csv
+    ring_resonance.py further --k=4 --m=1 --start=3.87 --D=3.6 --bg=BG4LOW --out=ring_resonance_further.csv
+    ring_resonance.py further --k=4 --m=2 --start=3.56 --D=3.38 --bg=BG4LOW --out=ring_resonance_further_m2.csv
+    ring_map.py pairs BGLOW/s1_*.npz --solution=1 --xmin=0.005 --nx=56 --csv=ring_resonance_low_search.csv
 
     ring_resonance.py sample STATES/*.rts --bg=DIR [--procs=6]          DIR/sK_D_nq128.npz by light_rays_higher.py sample
     ring_resonance.py loo --bg=DIR [--out=CSV] [--mutate=period]        the interpolation in D against each stored state left out
@@ -38,6 +42,9 @@ The tables beside this file, from the repository root (BG: samples of solutions 
     ring_resonance.py derive [--mutate=generator|bracket|fold]          sympy: the second-order averaging term and the fold of the driven oscillator
     ring_resonance.py resonant --bg=DIR --ends=CSV --out=CSV            each pair's end against the pulsing's strength, averaged in the turning frame
     ring_resonance.py predict --k=4 --D=3.9,... --bg=DIR --out=CSV      step 6: pairs and last end from the averaged ring alone
+    ring_resonance.py low --bg=DIR --out=CSV --ends_out=CSV [--search=CSV] [--mutate=whole]   the extra pair just above D = 3 (ring_resonance_low.csv and
+                                                                          ring_resonance_low_ends.csv)
+    ring_resonance.py further --k=4 --m=1 --start=3.87 --D=3.6 --bg=DIR --out=CSV [--mutate=whole]   a further pair's end and its two rings below it
     ring_resonance.py blind --k=4 --bg=DIR --out=CSV [--mutate=period|guess|rings]  step 6: the last pair found on the full equations
     ring_resonance.py normal --bg=DIR --ends=CSV --out=CSV [--mutate=pump]    the next orders of the driven oscillator (resonant normal form)
 --pairs=1last,2second,... restricts count, ends, drive, average and second to those pairs.  --nsteps=800 RK4 steps per half echo.
@@ -296,6 +303,8 @@ def closed_ray(fd, z0, tol=1e-11, itmax=30):
 class End:
     """the point (x, y, D) where the return map with the pulsing times s has a closed ray of trace 2"""
 
+    lowest = 3.02
+
     def __init__(s, sol, fam, stencil=None, keep=None, period=2 * np.pi):
         s.sol, s.fam, s.stencil, s.keep, s.period, s.cache = sol, fam, stencil, keep, period, {}
 
@@ -351,7 +360,7 @@ class End:
                 return None
             lim = min(1.0, 0.02 / max(abs(du[0]), 1e-30), 0.15 / max(abs(du[1]), 1e-30), 0.02 / max(abs(du[2]), 1e-30))
             u = u - lim * du
-            if not (3.02 < u[2] < 4.3):
+            if not (s.lowest < u[2] < 4.3):
                 return None
         return None
 
@@ -1598,6 +1607,157 @@ def cmd_normal():
     finish()
 
 
+# ------------------------------------------------------------------------------------------------ the extra pairs just above D = 3
+# (solution, the D of the state from which the end is sought, the first guess of the end, which end)
+LOW_ENDS = ((1, 3.028, 3.032, "upper"), (2, 3.02, 3.042, "upper"), (3, 3.0145, 3.0185, "upper"), (3, 3.0065, 3.006, "lower"))
+
+
+def follow_ring(sol, D):
+    """the ring of the averaged background at D, followed to full pulsing: (state at the last s reached, that s).  s < 1: the ring is gone there"""
+    mu, G = sol.at(D)
+    st = center(Ham(mu, G, "mean"))
+    z = np.array([st["x"], st["x"] * st["p"]]); s = 0.0; step = 0.05
+    last = ring_rotation(sol, D, z, 0.0); path = [(0.0, z, last["rot"])]
+    while s < 1 - 1e-12 and step > 1e-4:
+        t = min(1.0, s + step)
+        guess = z if len(path) < 2 else z + (z - path[-2][1]) * (t - s) / (s - path[-2][0])
+        q = ring_rotation(sol, D, guess, t)
+        if q and np.hypot(q["x"] - guess[0], q["y"] - guess[1]) < 0.03 and abs(q["rot"] - path[-1][2]) < 0.15:
+            s = t; z = np.array([q["x"], q["y"]]); path.append((s, z, q["rot"])); step = min(0.1, step * 1.5); last = q
+        else:
+            step /= 2
+    return last, s
+
+
+def cmd_low():
+    """the extra pair of each of solutions 1 to 3 just above D = 3 (its whole number is the solution's number).  At every state: n of the averaged ring and
+    delta of the drive, and the rotation number of that ring followed to full pulsing.  The ends on the full equations (trace 2), and where the leading
+    formula puts them"""
+    bg = KW["bg"]; rows = []; ends = []
+    sols = {k: Solution(k, bg) for k in (1, 2, 3)}
+
+    def averaged(k, D):
+        mu, G = sols[k].at(D); h = Ham(mu, G, "ham"); r = center(h)
+        nf = normal_form(r["A"], r["K"], h.harmonics(r["x"], r["p"], 2 * k + 2), k)
+        return nf["omega"], shift(nf["kappa"], nf["F"]), nf, center(Ham(mu, G, "inv2"))["omega"]
+
+    for k, sol in sols.items():
+        for D in (float(v) for v in sol.D if v < 3.05 + 1e-9):
+            n, d, nf, n2 = averaged(k, D)
+            q, s = follow_ring(sol, D)
+            rows.append([k, D, n, n2, nf["kappa"], nf["F"], d, n - k - d, s, q["rot"], q["tr"] if s == 1 else ""])
+            print(f"  solution {k} D {D:.9g}: n {n:.4f} (rho^-2 {n2:.4f}), delta {d:.4f}; full rotation " +
+                  (f"{q['rot']:.4f}" if s == 1 else f"-: the ring is gone at s = {s:.3f}, rotation {q['rot']:.3f}"), flush=True)
+    for k, D0, guess, which in LOW_ENDS:
+        sol = sols[k]
+        q, s = follow_ring(sol, D0)
+        assert s == 1, (k, D0)
+        E = End(sol, "ham"); E.lowest = 3.001                           # the ends here are below the usual floor
+        r = E.solve((q["x"], q["y"], guess), 1.0)
+        check(f"solution {k} the {which} end of the extra pair is found", r is not None, f"from the state at D {D0}")
+        if r is None:
+            continue
+        u, M, rot, _ = r; turns = rotation(M, rot); D = float(u[2])
+        want = k + 1 if MUT == "whole" else k                            # the control: the next whole number
+        check(f"solution {k} {which} end: the rotation number is {want}", abs(turns - want) < 1e-3, f"D {D:.6f}, rotation {turns:.5f}")
+        n, d, _, n2 = averaged(k, D)
+        lead = None
+        if which == "upper":                                             # n - k = delta, by secant in D
+            g = lambda Dv: averaged(k, Dv)[0] - k - averaged(k, Dv)[1]
+            a, b = D, D + 0.01; ga, gb = g(a), g(b)
+            for _ in range(20):
+                a, b, ga = b, b - gb * (b - a) / (gb - ga), gb; gb = g(b)
+                if abs(b - a) < 1e-7:
+                    break
+            lead = b
+        slope = (averaged(k, D + 0.001)[0] - averaged(k, D - 0.001)[0]) / 0.002
+        ends.append([k, which, D, turns, n, n2, d, n - k, "" if lead is None else lead, "" if lead is None else lead - D, d / abs(slope)])
+        print(f"  solution {k} {which} end: D {D:.6f}; n {n:.4f}, delta {d:.4f}; leading formula " + (f"{lead:.4f} ({lead - D:+.4f})" if lead else "-"), flush=True)
+    if "search" in KW:                                                   # the unstable ray the grid search found for solution 1's extra pair
+        for r in read_csv(KW["search"]):
+            D, x = float(r["D"]), float(r["x"])
+            if x < 0.15 and float(r["trace"]) > 2 and D > 3.001:
+                z = (x, float(r["y"])); q = ring_rotation(sols[1], D, z, 1.0)
+                if q is None and not integrate(Field(*sols[1].at(D), "mean", 1.0), np.array(z).reshape(2, 1))[4][0]:
+                    print(f"  solution 1 D {D:g}: not checked, the unstable ray passes inside x = {XLO}, where this integrator has no background", flush=True)
+                    continue
+                want = 2 if MUT == "whole" else 1
+                check(f"solution 1 D {D:g}: the unstable ray of the extra pair has rotation number {want}", q is not None and abs(q["rot"] - want) < 1e-3,
+                      "not closed" if q is None else f"x {x:.5f}, trace {q['tr']:+.4f}, rotation {q['rot']:.5f}")
+    if "out" in KW and MUT is None:
+        write_csv(KW["out"], ["solution", "D", "n", "n_rho_minus_2", "kappa", "F", "delta", "n_minus_whole_minus_delta", "s_reached", "rotation_at_s", "trace"], rows)
+        write_csv(KW["ends_out"], ["solution", "end", "D_end", "rotation", "n", "n_rho_minus_2", "delta", "n_minus_whole", "D_end_leading", "D_end_leading_minus_exact", "drive_in_D"], ends)
+    finish()
+
+
+def cmd_further():
+    """a further pair of a solution with no rings on record: its end on the full equations, walked up in s from the resonant start at weak pulsing, and both
+    its rings followed down from there to --D.  --k solution, --m whole number, --start a D just above the end at s = 0.01"""
+    k, m = int(KW["k"]), int(KW["m"]); sol = Solution(k, KW["bg"]); s0 = 0.01; rows = []; name = f"solution {k} m {m}"
+
+    def at(D):
+        mu, G = sol.at(D, sol.stencil(float(KW["D"]) + 0.05)); h = Ham(mu, G, "ham"); r = center(h)
+        return r, normal_form(r["A"], r["K"], h.harmonics(r["x"], r["p"], 2 * m + 2), m), h
+
+    def g(D):
+        nf = at(D)[1]
+        return nf["omega"] - m - shift(nf["kappa"], nf["F"], s0)
+
+    a, b = float(KW["start"]), float(KW["start"]) - 0.02; ga, gb = g(a), g(b)
+    for _ in range(20):
+        a, b, ga = b, b - gb * (b - a) / (gb - ga), gb; gb = g(b)
+        if abs(b - a) < 1e-7:
+            break
+    r, nf, h = at(b)
+    c = substitute(substitute(h.harmonics(r["x"], r["p"], 2 * m + 2)[m], nf["T"]), ZQ)[1, 0]
+    w0 = -np.cbrt(s0 * nf["F"] / (2 * nf["kappa"])) * np.conj(c) / abs(c)                    # the merged ring of the driven oscillator
+    dq = nf["T"] @ (math.sqrt(2) * np.array([w0.real, w0.imag]))
+    x = r["x"] + dq[0]
+    E = End(sol, "ham"); sigma = s0 ** (1 / 3); step = 0.07
+    q = E.solve(np.array([x, x * (r["p"] + dq[1]), b]), s0)
+    assert q is not None, "no end at the start"
+    path = [(sigma, q[0])]; rows.append(["end", s0, q[0][2], q[0][0], q[0][1], 2.0, rotation(q[1], q[2])])
+    while sigma < 1 - 1e-12 and step > 2e-3:
+        nxt = min(1.0, sigma + step)
+        guess = path[-1][1] if len(path) < 2 else path[-1][1] + (path[-1][1] - path[-2][1]) * (nxt - sigma) / (sigma - path[-2][0])
+        got = E.solve(guess, nxt ** 3)
+        if got is None or np.abs(got[0] - guess).max() > 0.08:
+            step /= 2
+            continue
+        q = got; sigma = nxt; path.append((sigma, q[0])); step = min(0.07, step * 1.4)
+        rows.append(["end", sigma ** 3, q[0][2], q[0][0], q[0][1], 2.0, rotation(q[1], q[2])])
+    u, M, rot, _ = q; turns = rotation(M, rot)
+    check(f"{name}: the end reaches full pulsing", sigma > 1 - 1e-12, f"s {sigma ** 3:.4f}, D {u[2]:.6f}")
+    want = m + 1 if MUT == "whole" else m                                                    # the control: the next whole number
+    check(f"{name}: the rotation number at the end is {want}", abs(turns - want) < 1e-3, f"D {u[2]:.6f}, rotation {turns:.5f}")
+    print(f"  {name}: the pair ends at D {u[2]:.6f}", flush=True)
+    target = float(KW["D"]); D0 = u[2] - 0.002
+    v = np.linalg.svd(ring_rotation(sol, u[2], u[:2], 1.0)["M"] - np.eye(2))[2][-1]            # the direction in which the two rings part
+    v = v / abs(v[0] if abs(v[0]) > 0.05 else v[1]); rings = []
+    for eps in (0.004, 0.008, 0.015, 0.025, -0.004, -0.008, -0.015, -0.025):
+        w = ring_rotation(sol, D0, u[:2] + eps * v, 1.0)
+        if w and all(abs(w["x"] - o["x"]) > 1e-4 or abs(w["y"] - o["y"]) > 1e-3 for o in rings):
+            rings.append(w)
+        if len(rings) == 2:
+            break
+    check(f"{name}: two rings just below the end", len(rings) == 2, f"{len(rings)} at D {D0:.5f}")
+    for i, w in enumerate(rings):
+        D = D0; track = [(D, np.array([w["x"], w["y"]]))]; step = 0.003; last = w
+        while D > target + 1e-12 and step > 1e-5:
+            nxt = max(target, D - step)
+            guess = track[-1][1] if len(track) < 2 else track[-1][1] + (track[-1][1] - track[-2][1]) * (nxt - D) / (D - track[-2][0])
+            got = ring_rotation(sol, nxt, guess, 1.0)
+            if got and np.abs(np.array([got["x"], got["y"]]) - guess).max() < 0.02:
+                D = nxt; track.append((D, np.array([got["x"], got["y"]]))); last = got; step = min(0.02, step * 1.4)
+            else:
+                step /= 2
+        check(f"{name}: ring {i + 1} followed down to D {target:g}", abs(D - target) < 1e-9, f"D {D:.5f}, trace {last['tr']:+.4f}, rotation {last['rot']:.4f}")
+        rows.append([f"ring {i + 1}", 1.0, D, last["x"], last["y"], last["tr"], last["rot"]])
+    if "out" in KW and MUT is None:
+        write_csv(KW["out"], ["row", "s", "D", "x", "y", "trace", "rotation"], rows)
+    finish()
+
+
 # ------------------------------------------------------------------------------------------------ steps 5 and 7
 FAMS = ("ham", "mean", "inv1", "ln", "inv2")
 
@@ -1772,7 +1932,7 @@ def cmd_planted():
 
 
 COMMANDS = dict(sample=cmd_sample, loo=cmd_loo, planted=cmd_planted, count=cmd_count, ends=cmd_ends, drive=cmd_drive, average=cmd_average,
-                second=cmd_second, means=cmd_means, periods=cmd_periods, curve=cmd_curve, resonant=cmd_resonant, derive=cmd_derive, predict=cmd_predict, blind=cmd_blind, normal=cmd_normal)
+                second=cmd_second, means=cmd_means, periods=cmd_periods, curve=cmd_curve, resonant=cmd_resonant, derive=cmd_derive, predict=cmd_predict, blind=cmd_blind, normal=cmd_normal, low=cmd_low, further=cmd_further)
 
 if __name__ == "__main__":
     if not ARGS or ARGS[0] not in COMMANDS:

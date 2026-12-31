@@ -37,6 +37,8 @@ far = [d for l, d in R if l == 2 and d < 4]; mac("LowRound", f"{min(far):g}")
 M = rows(NEW + "ring_map_merger.csv"); end = {(r["solution"], r["pair"]): r for r in M}; NAME = {"last": "highest", "second": "second", "third": "third"}
 mac("RingEnd", f"{float(end['1', 'last']['D_meet']):.4f}"); mac("RingEndTurns", f"{float(end['1', 'last']['turns']):.2f}")
 mac("tabrings", "%\n" + "\n".join(f"{r['solution']} & {NAME[r['pair']]} & ${float(r['D_meet']):.{4 if r['solution'] == '1' else 2}f}$ & ${float(r['turns']):.2f}$ \\\\" for r in M))
+two = next(r for r in rows(NEW + "ring_resonance_low_ends.csv") if r["solution"] == "1"); mac("SecondEnd", f"{float(two['D_end']):.4f}")
+net = {float(r["D"]) for r in rows(NEW + "ring_resonance_low_search.csv") if r["solution"] == "1" and r["kind"] == "unstable" and 0.12 < float(r["x"]) < 0.131}; mac("SecondLow", f"{min(net):.5f}")
 P = rows(NEW + "ring_map_branches.csv"); one = sorted((float(r["D"]), r["ray"], float(r["turns"]), float(r["trace"])) for r in P if r["solution"] == "1"); mac("RingLow", f"{one[0][0]:.2f}")
 
 # rates at 64 lobes on the ring, against D/2 - 1
