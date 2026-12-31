@@ -164,9 +164,10 @@ and 0.66 at indexes 8, 9, 10, 15 and 20, against 0.024, 0.029, 0.039, 0.074 and 
 ## 7. All modes at indexes 11 to 20
 
 *Numerical evidence.* The winding number on the box from growth 2.5 to r²/4 + 2.6, |Im λ| < 1, which leaves out the own
-field and the two shifts, finds j − 1 modes at each index. All are listed in `no_echo_lower_pairs.csv`, and at 14, 17, 18 and 20 they do not move when the series is made 1.25 times
-longer. The largest miss of the formula of verdict 1 rises unevenly from 0.048 at index 11 to 0.112 at 18, and is
-0.098 at 20. The two forecast rates 8.914 and 9.075 of section 2, index 15, are real modes at 8.981 and 9.031.
+field and the two shifts, finds j − 1 modes at each index. All are listed in `no_echo_lower_pairs.csv`, and at 14, 17,
+18 and 20 they do not move when the series is made 1.25 times longer. The largest miss of the formula of verdict 1 rises
+unevenly from 0.048 at index 11 to 0.112 at 18, and is 0.098 at 20. The two forecast rates 8.914 and 9.075 of section 2,
+index 15, are real modes at 8.981 and 9.031.
 
 There are 13 complex pairs at indexes 11 to 20. Eleven were forecast before the runs from the rule "two formula values
 closer than 0.05". Eight of those are pairs, three are not, and five pairs were not forecast. The pairs, with those at
