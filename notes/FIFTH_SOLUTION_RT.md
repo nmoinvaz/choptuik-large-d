@@ -152,3 +152,22 @@ So D 6 has no 96-point value, and the walk below it is on 128 points.
 A start on 128 points is extrapolated in 1/D from the states above. Its largest residual was 3×10⁻⁵ at a step of 0.125
 that solved, and 8×10⁻⁵ to 1×10⁻⁴ at the step from 6 to 5.875, which diverged. So each step is the largest whose start
 has a residual under 3×10⁻⁵.
+
+## 9. A point that passed the bar and was wrong
+
+The 96-point value at D 6.9, Δ = 8.453778213618, met the bar: error by the rows 1.6×10⁻⁷, constraint 2.5×10⁻⁸. It is
+refused. Its start was predicted through states that were themselves predicted.
+
+| sign | D 6.9 | the other 96-point values |
+|---|---|---|
+| top quarter of harmonics | 3.2×10⁻⁷ | 2×10⁻¹⁰ to 1.3×10⁻⁸ |
+| constraint | 2.5×10⁻⁸ | 2×10⁻¹¹ to 5×10⁻⁹ |
+
+A prediction of D 6.9 from the six states converted from the log grid gives 8.453776111573, 2.1×10⁻⁶ lower. Rational
+and polynomial fits of the echoes without D 6.9 and 6.5 give 8.4537760 to 8.4537765.
+
+So the bar on the error by the rows does not bound the error of Δ. The top quarter of the harmonics is part of the bar
+from here on.
+
+The prediction is not a solve. With J factored in f64, the solve from it diverged at noise 10⁻²², as did D 6 on 128
+points: the weak directions there reach singular values of 10⁻²⁰.
