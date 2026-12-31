@@ -38,6 +38,10 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py part SAMPLE.npz L --part=main|grid|dt|xmin --dir=DIR    one of the four runs of `ring_waves.py rates` at these settings, saved with its modes
     waves_higher.py join SAMPLE.npz L --dir=DIR --csv=OUT [--nochecks]      the rows of `ring_waves.py rates` from those parts
 
+    waves_higher.py spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=]    all eigenvalues of the second program from the right, smooth or not
+    waves_higher.py resolve PART.npz --out=CSV [--kappa=6] [--degrees=]    where the mode of a `part` file sits, and how well the second program's basis holds it
+    waves_higher.py residual SAMPLE.npz PART.npz --out=CSV [--mutate=l|speed]    that mode carried over half an echo by wave_second.py's operator
+
     waves_higher.py second SAMPLE.npz L --rates=RATES.csv [--out=CSV] [--kappa=6] [--degrees=96,128] [--nt=1600] [--mutate=speed]
         wave_second.py's leading smooth mode on the same sample against ring_waves.py's, to 5e-3.  --mutate=speed (its x derivative times 1.02) must fail
 
@@ -871,7 +875,146 @@ def cmd_join():
     return 0
 
 
+# ---------------------------------------------------------------- ring_waves.py's mode in the second program's basis and operator
+BAR_RESIDUAL = 3e-2    # ||Y(T) - mu Y(0)|| / ||mu Y(0)|| of ring_waves.py's mode in wave_second.py's operator; written before the first run on solution 3
+
+
+def second_module(kappa):
+    import wave_second as W
+    W.KAPPA = kappa
+    return W
+
+
+class Mode:
+    """rank 1 of a `part` file: W = phi and Pi at tau = 0 on ring_waves.py's grid in ln x, taken to any x by quintic splines; below the grid's edge the regular solution x^l"""
+
+    def __init__(self, path, rank=1):
+        from scipy.interpolate import make_interp_spline
+        z = np.load(path)
+        self.name = str(z["source"])
+        self.l, self.n, self.D, self.T, self.x, self.lam = int(z["l"]), float(z["n"]), float(z["D"]), float(z["T"]), z["x"], complex(z["lam"][rank - 1])
+        v = z["vec"][rank - 1]
+        self.xi = np.log(self.x)
+        self.spl = [make_interp_spline(self.xi, F, k=5) for F in (v[:len(self.x)], v[len(self.x):])]
+
+    def at(self, xs):
+        """W, dW/dxi and Pi at the points xs"""
+        xi = np.log(xs)
+        inside = np.maximum(xi, self.xi[0])
+        fall = np.exp(self.l * np.minimum(xi - self.xi[0], 0.0))
+        W, P = (sp(inside) * fall for sp in self.spl)
+        dW = np.where(xi < self.xi[0], self.l * W, self.spl[0](inside, 1) * fall)
+        return W, dW, P
+
+
+def project(Wm, basis, mode, l):
+    """the coefficients of f = W / x^l (energy projection) and g = Pi / x^l (weighted L2), and their relative errors in those norms"""
+    W, dW, P = mode.at(basis.x)
+    xl = basis.x ** l
+    f, fx, g = W / xl, (dW - l * W) / (basis.x * xl), P / xl
+    w, xy = basis.w, basis.xy
+    Fx = basis.Fy / xy[:, None]
+    cf = basis.Fv.T @ (w * f) + Fx.T @ (w * fx)
+    cg = basis.Gv.T @ (w * g)
+    norm = lambda u: float(np.sqrt(np.sum(w * np.abs(u) ** 2)))
+    ef = np.hypot(norm(f - basis.Fv @ cf), norm(fx - Fx @ cf)) / np.hypot(norm(f), norm(fx))
+    eg = norm(g - basis.Gv @ cg) / norm(g)
+    return np.concatenate([cf, cg]), float(ef), float(eg)
+
+
+def smallest_zero(Wm, basis):
+    """the smallest x where the last polynomial of g's basis changes sign, and how many of its changes lie below x = 0.1: what the basis can resolve near the center"""
+    v = basis.Gv[:, -1]
+    at = np.nonzero(np.signbit(v[1:]) != np.signbit(v[:-1]))[0]
+    return float(basis.x[at[0]]), int(np.sum(basis.x[at] < 0.1))
+
+
+def cmd_spectrum():
+    """every eigenvalue of wave_second.py's half-echo matrix from the right, with the size of the last quarter of its coefficients (its smooth-mode test asks 1e-3):
+    spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=96,128] [--nt=1600] [--top=8]"""
+    bg, l = Sampled(ARGS[1]), int(ARGS[2])
+    Wm = second_module(float(KW.get("kappa", 6)))
+    nt, top = int(KW.get("nt", 1600)), int(KW.get("top", 8))
+    for N in (int(v) for v in KW.get("degrees", "96,128").split(",")):
+        wave = Wm.make_wave(bg, l, N)
+        mu, V = np.linalg.eig(Wm.evolve(wave, np.eye(wave.size), nt))
+        m, q = wave.size // 2, 3 * (wave.size // 2 - 1) // 4
+        out = []
+        for i in np.argsort(-np.abs(mu)):
+            if mu[i].imag < -1e-9 * abs(mu[i]) or mu[i] == 0:
+                continue
+            v, lam = V[:, i], np.log(mu[i]) / wave.T
+            tf, tg = (float(np.linalg.norm(u[q:]) / np.linalg.norm(v)) for u in (v[:m], v[m:]))
+            out.append([bg.name, "%.8g" % round(bg.D, 8), l, "%g" % Wm.KAPPA, N, nt, len(out) + 1, "%.6f" % lam.real, "%.6f" % abs(lam.imag), "%.1e" % tf, "%.1e" % tg, "yes" if max(tf, tg) <= Wm.TAIL else "no"])
+            say("N %3d %d: %+.6f %.6fi, last quarter f %.1e g %.1e%s" % (N, len(out), lam.real, abs(lam.imag), tf, tg, "" if max(tf, tg) <= Wm.TAIL else "  (rough)"))
+            if len(out) == top:
+                break
+        append(KW["out"], ["sample", "D", "l", "kappa", "N", "nt", "rank", "re", "im_folded", "tail_f", "tail_g", "smooth"], out)        # each degree as it ends
+    return 0
+
+
+def cmd_resolve():
+    """where ring_waves.py's mode sits, and how well x^l times polynomials of degree N in y^2 (x = sinh(kappa y) / sinh kappa) holds it: resolve PART.npz --out=CSV [--kappa=6] [--degrees=...]"""
+    mode = Mode(ARGS[1])
+    l = mode.l
+    Wm = second_module(float(KW.get("kappa", 6)))
+    xs = np.array([0.005, 0.01, 0.015, 0.02, 0.025, 0.03, 0.04, 0.06, 0.1, 0.2, 0.4, 0.7, 1.0])
+    W, _, P = mode.at(xs)
+    top = np.abs(mode.at(mode.x)[0]).max()
+    say("mode of l = %d at D %.8g, rate %+.6f %.6fi; |W| is largest at x = %.4f" % (l, mode.D, mode.lam.real, abs(mode.lam.imag), mode.x[np.argmax(np.abs(mode.at(mode.x)[0]))]))
+    say("x      " + " ".join("%8.3f" % x for x in xs))
+    say("|W|    " + " ".join("%8.1e" % v for v in np.abs(W) / top))
+    out = []
+    for N in (int(v) for v in KW.get("degrees", "64,96,128,192,256").split(",")):
+        basis = Wm.Basis(l, mode.n, N)
+        _, ef, eg = project(Wm, basis, mode, l)
+        x0, low = smallest_zero(Wm, basis)
+        out.append([mode.name, "%.8g" % mode.D, l, "%g" % Wm.KAPPA, N, "%.4f" % x0, low, "%.2e" % ef, "%.2e" % eg])
+        say("kappa %g N %3d: smallest zero of the last polynomial at x = %.4f (%d below 0.1); the mode's best fit misses by %.1e (f) and %.1e (g)" % (Wm.KAPPA, N, x0, low, ef, eg))
+    append(KW["out"], ["sample", "D", "l", "kappa", "N", "smallest_zero_x", "zeros_below_0.1", "miss_f", "miss_g"], out)
+    return 0
+
+
+def append(path, head, rows):
+    new = not os.path.exists(path)
+    with open(path, "a", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        if new:
+            w.writerow(head)
+        w.writerows(rows)
+
+
+def cmd_residual():
+    """ring_waves.py's mode, projected, carried over half an echo by wave_second.py's own operator: residual SAMPLE.npz PART.npz --out=CSV [--kappa=6] [--degrees=] [--nt=1600] [--mutate=l|speed]
+    Passes when the state returns as exp(lambda T) times itself to BAR_RESIDUAL and the fitted rate is within 5e-3 of lambda.  --mutate=l takes the operator of angular number l + 1,
+    --mutate=speed scales the x derivative by 1.02; both must fail"""
+    bg, mode = Sampled(ARGS[1]), Mode(ARGS[2])
+    Wm = second_module(float(KW.get("kappa", 6)))
+    l = mode.l + 1 if MUT == "l" else mode.l
+    nt = int(KW.get("nt", 1600))
+    bad = False
+    for N in (int(v) for v in KW.get("degrees", "96,128,192").split(",")):
+        wave = Wm.make_wave(bg, l, N, speed=1.02 if MUT == "speed" else 1.0)
+        c, ef, eg = project(Wm, wave.basis, mode, l)
+        Y0 = np.stack([c.real, c.imag], 1)
+        Y1 = Wm.evolve(wave, Y0, nt)
+        Y1 = Y1[:, 0] + 1j * Y1[:, 1]
+        fit = np.log(np.vdot(c, Y1) / np.vdot(c, c)) / wave.T
+        lam = mode.lam if abs((fit - mode.lam).imag) <= abs((fit - mode.lam.conjugate()).imag) else mode.lam.conjugate()
+        mu = np.exp(lam * wave.T)
+        res = float(np.linalg.norm(Y1 - mu * c) / np.linalg.norm(mu * c))
+        diff = abs(complex(fit.real - lam.real, abs(fit.imag) - abs(lam.imag)))
+        ok = res <= BAR_RESIDUAL and diff <= BAR_SECOND
+        bad |= not ok
+        row = ([mode.name, "%.8g" % mode.D, mode.l, l, "%g" % Wm.KAPPA, N, nt, "%.2e" % ef, "%.2e" % eg, "%.6f" % lam.real, "%.6f" % abs(lam.imag), "%.6f" % fit.real, "%.6f" % abs(fit.imag),
+                    "%.2e" % res, "yes" if ok else "no", MUT or ""])
+        append(KW["out"], ["sample", "D", "l", "l_operator", "kappa", "N", "nt", "miss_f", "miss_g", "re_ring_waves", "im_ring_waves", "re_fitted", "im_fitted", "residual", "passes", "mutate"], [row])
+        say("%s %s l %d%s N %d: projection misses %.1e %.1e; after half an echo residual %.2e (bar %.0e), fitted rate %+.6f %.6fi against %+.6f %.6fi (bar %.0e)"
+            % ("ok  " if ok else "FAIL", mode.name, mode.l, " in the operator of l = %d" % l if l != mode.l else "", N, ef, eg, res, BAR_RESIDUAL, fit.real, abs(fit.imag), lam.real, abs(lam.imag), BAR_SECOND))
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "resolve": cmd_resolve, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
