@@ -80,8 +80,9 @@ half the edge; bar 0.01) on top.
 
 ## 4. Solution 2
 
-**States.** Δ of the stored states at D 3.53, 3.73, 3.93, 4.13, 4.53 and 5.03 is the best row's of
-`solutions_all_D.csv` to 2.3×10⁻¹⁶. The crossings need states between the stored ones. They were solved here with
+**States.** Δ of the stored states at D 3.53, 3.73, 3.93, 4.13, 4.33, 4.53, 4.63, 4.73 and 5.03 is the
+best row's of `solutions_all_D.csv` to 2.3×10⁻¹⁶
+([`waves_higher_echo_s2.csv`](../solver/newmath/waves_higher_echo_s2.csv); `echo --mutate=delta` exits 1). The crossings need states between the stored ones. They were solved here with
 `rtshoot` ([`solver/rt/shoot`](../solver/rt/shoot), build profile `quick`) from the four nearest states, at D 3.43125,
 3.78125, 3.85625, 3.88125, 3.98125, 4.03125 and 4.23125, with constraints of 7.6×10⁻⁷ or less. No background is
 interpolated.
@@ -126,7 +127,31 @@ from l = 16 on, and near 0.5.
 
 ## 5. Solution 3
 
-SOL3_PLACEHOLDER
+**States.** The stored states between D 4.1 and 4.45 are accurate to about 10⁻⁶, and fail the sample's check of c at
+the center (1.1 to 2.1×10⁻⁴, bar 10⁻⁴). Those at D 4.1, 4.16, 4.22 and 4.34 were polished with `rtshoot newton` to
+constraints of 1.4×10⁻⁹ or less and then pass. Δ agrees with `solutions_all_D.csv`
+([`waves_higher_echo_s3.csv`](../solver/newmath/waves_higher_echo_s3.csv)). The samples need a finer grid than solution
+2's (`--Nq=2400 --Nt=1024`).
+
+**Runs** ([`waves_higher_rates.csv`](../solver/newmath/waves_higher_rates.csv)):
+
+| l | D | leading rate | converged |
+|---:|---:|---|---|
+| 4 | 4.22 | +0.4505 + 0.3672i | yes |
+| 8 | 4.22 | +0.2364 + 0.5159i | yes |
+| 8 | 4.50 | +0.010 + 0.642i | no |
+| 16 | 4.00 | +0.4645 + 0.1305i | yes |
+| 16 | 4.10 | +0.1793 + 0.0473i | yes |
+| 16 | 4.16 | −0.0120 + 0.2380i | yes |
+| 16 | 4.22 | −0.1903 + 0.3122i | yes |
+
+**l = 16 stops growing at D 4.156**, 0.286 above the ring end 3.87042. The forecasts said 3.912 (A) and 4.235 (B, read
+beyond the ring table's last D, not scored). On solution 2 the same l ends 0.154 above its ring end, and on solution 1
+0.042.
+
+**l = 2 and 4** still grow at D 4.22. At higher D the grid fills with rough modes near the dominant one
+([RING_WAVES.md](RING_WAVES.md) section 4), and their ends are not determined. At D 4.5 and l = 8 the second program
+finds no smooth mode at degrees 96 and 128.
 
 ## 6. The forecast and its score
 
@@ -145,7 +170,12 @@ Written and pushed before any wave was run on solutions 2 or 3
 
 ## 7. A second program
 
-SECOND_PLACEHOLDER
+[`wave_second.py`](../solver/newmath/wave_second.py) takes the same sample and looks for smooth modes by expanding in
+polynomials in x (κ = 6 here), with a mode kept only when two degrees find it. `ring_waves.py` evolves the field in time
+on a grid. They share the sample and the wave equation, not the discretization
+([`waves_higher_second.csv`](../solver/newmath/waves_higher_second.csv); bar 5×10⁻³).
+
+SECOND_TABLE
 
 ## 8. What is wrong elsewhere
 

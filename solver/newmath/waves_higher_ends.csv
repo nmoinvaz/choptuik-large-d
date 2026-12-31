@@ -6,4 +6,4 @@ solution,l,D_end,spread,D_lo,D_hi,re_lo,re_hi,minus_ring_end,sign_changes,bracke
 2,32,3.8364,0.0005,3.83125,3.88125,+0.04841,-0.42339,+0.0952,1,not converged: 1 0
 3,4,,,,,,,,0,grows at every D run
 3,8,,,,,,,,0,grows at every D run
-3,16,4.1582,0.0012,4.1,4.22,+0.17928,-0.19033,+0.2878,1,both converged
+3,16,4.1562,0.0001,4.1,4.16,+0.17928,-0.01202,+0.2858,1,both converged

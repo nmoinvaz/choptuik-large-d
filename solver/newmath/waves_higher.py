@@ -22,7 +22,8 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
         (solution 1; the phase of tau is fitted), to 1e-6, and the half echo to 1e-5 (relative)
     waves_higher.py road RATES.csv ... [--out=CSV]     the leading rate of each file (of ring_waves.py on a sample of solution 1) against ring_waves_rates.csv, |difference|
         of the complex rates to 0.005.  Exit 1 when one is over it, as the runs on a `shift` sample, on a --mutate=flat sample and with ring_waves --mutate=noang are
-    waves_higher.py echo STATE.rts ... --solution=K [--out=CSV] [--mutate=delta]    Delta of each state against the best row of hp/data/solutions_all_D.csv at its D, to 1e-5
+    waves_higher.py echo STATE.rts ... --solution=K [--out=CSV] [--mutate=delta]    Delta of each state against the best row of hp/data/solutions_all_D.csv at its D, to 1e-5;
+        a state at a D with no row is listed and not compared
 
     waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
         end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
@@ -39,6 +40,10 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py forecast --out=waves_higher_forecast.csv
     waves_higher.py collect R/s*/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
+    waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
+    waves_higher.py echo R/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
+    waves_higher.py echo R/s3/*.rts --solution=3 --out=waves_higher_echo_s3.csv
+    waves_higher.py second R/SAMPLE.npz L --rates=waves_higher_rates.csv --out=waves_higher_second.csv     (one line per point; --mutate=speed appends the control's)
 
 Needs numpy and scipy; float64 only, no 80-bit longdouble.
 """
@@ -546,9 +551,9 @@ def cmd_echo():
         m = [r for r in rows if r["solution"] == str(sol) and abs(float(r["D"]) - D) < 1e-9 and r["best"] == "1"]
         rel = abs(Delta - float(m[0]["Delta"])) / Delta if m else float("nan")
         ok = bool(m) and rel < BAR_DELTA
-        bad |= not ok
-        say("%s solution %d D %.10g %s: Delta %.12f, stored %s, relative %.1e" % ("ok  " if ok else "FAIL", sol, D, os.path.basename(path), Delta, m[0]["Delta"][:16] if m else "none", rel))
-        out.append([sol, "%.10g" % D, os.path.basename(path), M, "%.12f" % Delta, m[0]["Delta"][:18] if m else "", "%.1e" % rel if m else "", "yes" if ok else "no"])
+        bad |= bool(m) and not ok
+        say("%s solution %d D %.10g %s: Delta %.12f, stored %s, relative %.1e" % ("ok  " if ok else "FAIL" if m else "none", sol, D, os.path.basename(path), Delta, m[0]["Delta"][:16] if m else "no row", rel))
+        out.append([sol, "%.10g" % D, os.path.basename(path), M, "%.12f" % Delta, m[0]["Delta"][:18] if m else "", "%.1e" % rel if m else "", "yes" if ok else "no" if m else "no stored row"])
     if "out" in KW:
         new = not os.path.exists(KW["out"])
         with open(KW["out"], "a", newline="") as fh:
@@ -556,7 +561,9 @@ def cmd_echo():
             if new:
                 w.writerow(["solution", "D", "state", "M", "Delta_state", "Delta_stored", "relative", "agrees"])
             w.writerows(out)
-    return 1 if bad else 0
+    if not any(r[5] for r in out):
+        say("FAIL no state has a stored row")
+    return 1 if bad or not any(r[5] for r in out) else 0
 
 
 RATE_COLS = ["re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "N", "dxi", "xmin", "steps_half_echo", "cfl"]
