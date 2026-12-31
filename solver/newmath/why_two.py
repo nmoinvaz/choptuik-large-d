@@ -11,6 +11,8 @@ condition: g = 0 continues the l > 1 system, g = 1 holds the shift of the center
     python3 why_two.py branches --in=DIR --d5=DIR            # why_two_branches.csv, why_two_at_one.csv: real on the axis
     python3 why_two.py window --in=DIR                       # why_two_window.csv: two real rates near l = 1.7, Im = 0
     python3 why_two.py step --in=DIR                         # why_two_step.csv: cone_match's fixed step against this one
+    python3 why_two.py shift --in=DIR                        # why_two_shift.csv: the shift of the center, g from 1 to 0
+    python3 why_two.py shifterror --in=DIR --d5=DIR          # why_two_shift_error.csv: how far the shift's rate is from 1
     python3 why_two.py five --d5=DIR                         # why_two_five.csv: D 5, from the stored l = 1 rates up in l
     python3 why_two.py ends --in=DIR --d5=DIR [--procs=4]    # why_two_ends.csv: the l = 1 limit in the gauge g
     python3 why_two.py accuracy --in=DIR --d5=DIR            # why_two_accuracy.csv: more harmonics, residuals
@@ -87,7 +89,7 @@ class Why(Problem):
     "E2", "C" (chi in that metric equation).  ends: another Why whose equations set the two starting subspaces.
 
     The step is at most h and at most cfl (c - x) / (omega m), m the highest harmonic, so the phase per step stays near
-    cfl.  cone_match's fixed step is unstable for those harmonics where c - x is small."""
+    cfl.  cone_match's fixed step fails from l = 6 on (why_two_step.csv)."""
 
     def __init__(p, bg, l, J=16, gauge=0, n_ang=None, n_fib=None, couple=None, ends=None, mutate=None, cfl=1.0,
                  **change):
@@ -525,6 +527,35 @@ def ends(dirs, procs, J):
         out += r
         print(f"D {D} {branch}: {why}")
     write("why_two_ends.csv", "D,branch,g,re,im,im_folded,root_ratio,miss,J,M,state", out)
+
+
+# ---------------------------------------------------------------- the shift of the center, followed from g = 1 to 0
+# Below D 4 it needs 24 harmonics, and a start off exactly 1, where the exponents at the center cannot be counted.
+def shift_job(job):
+    D, dirs = job
+    bg = Bg(state_path(D, dirs))
+    pts, why = follow(bg, "g", GAUGES[::-1], 1.002 + 0.001j, lambda g: dict(l=1, J=24, gauge=g), note=f"D {D} shift J 24")
+    say(f"D {D} shift: {why}")
+    return [[D, f"{g:.6f}", f"{v.real:.8f}", f"{v.imag:.8f}", f"{r:.1e}", 24, bg.M] for g, v, r, _ in pts]
+
+
+def shift_error_job(job):
+    """the shift's rate at g = 1, which is 1, with J harmonics"""
+    D, J, dirs = job
+    bg = Bg(state_path(D, dirs))
+    v, ok, _, _, ratio = solve(bg, 1, 1.002 + 0.001j, J=J, gauge=1.0, tol=1e-9)
+    say(f"D {D} J {J}: the shift's rate {v.real:.7f} {v.imag:+.7f}i, converged {ok}")
+    return [D, J, f"{v.real:.8f}", f"{v.imag:.8f}", f"{abs(v - 1):.1e}", f"{ratio:.1e}", bg.M]
+
+
+def shift_error(dirs, procs):
+    out = pool(procs, shift_error_job, [(D, J, dirs) for D in (5.0, 4.0, 3.96, 3.85) for J in (12, 16, 24)])
+    write("why_two_shift_error.csv", "D,J,re,im,off_one,root_ratio,M", out)
+
+
+def shift(dirs, procs):
+    out = pool(procs, shift_job, [(4.0, dirs)])      # at D 3.96 the path strays to another root near 0.992
+    write("why_two_shift.csv", "D,g,re,im,root_ratio,J,M", [r for rows in out for r in rows])
 
 
 # ---------------------------------------------------------------- D 5: from the stored l = 1 rates, and the zero in l
@@ -1027,6 +1058,10 @@ if __name__ == "__main__":
         window(dirs, procs, J)
     elif cmd == "step":
         step(dirs, procs)
+    elif cmd == "shift":
+        shift(dirs, procs)
+    elif cmd == "shifterror":
+        shift_error(dirs, procs)
     elif cmd == "five":
         five(dirs, procs, J)
     elif cmd == "ends":
