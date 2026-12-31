@@ -116,7 +116,7 @@ $\ell$ & scalar type & vector type & test field \\ \hline
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{rings.pdf}
-\caption{Light rings of Choptuik's solution and of solutions 2 and 3 of Ref.~\cite{family}: turns around the center in half a period. Full dots: the ring of a pair with fewer turns. Open dots: the one with more turns. Each pair ends at the $D$ where the two meet. Rings with more than $6.2$ turns are left out.}
+\caption{Light rings of Choptuik's solution. Top: light rays from their start (dots), with the coordinate $\xi$ of Refs.~\cite{ReitererTrubowitz2019,lowd} as the radius and the light cone at $\xi=1$ (dashed). At $D=3.3$ the stable (blue) and the unstable ring (orange) are back at their $\xi$ after half a period. At $D=3.5$ rays from the place of the last rings leave. Bottom: $\xi$ of the two rings.}
 \label{fig:rings}
 \end{figure}
 
@@ -147,7 +147,7 @@ Both traces go to 2 there, and no ring exists above. This is the generic saddle-
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{ends.pdf}
-\caption{The $D$ below which a perturbation of Choptuik's solution grows, less the end of its light rings, $D=\RingEnd$, against $\ell$, for the three types. They approach one curve as $\ell$ grows.}
+\caption{The $D$ below which a perturbation of Choptuik's solution grows, less the end of its light rings, $D=\RingEnd$, against $\ell$, for the three types. They approach one curve as $\ell$ grows. Dashed: Eq.~\eqref{eq:complex}, from the light rings alone, for the test field.}
 \label{fig:ends}
 \end{figure}
 
@@ -165,7 +165,7 @@ Below the end of the rings a test field grows for every $\ell$ computed there, u
  \mathrm{Re}\,\lambda=\frac{D-2}2-\frac2\Delta\Bigl[\Bigl(\ell+\frac{D-3}2\Bigr)|\mathrm{Im}\,\chi|+\tfrac12|\mathrm{Im}\,\beta|\Bigr] .
 \label{eq:complex}
 \end{equation}
-The first term is the growth of Eq.~\eqref{eq:short}, and the bracket is a loss. On a stable ring $\chi$ and $\beta$ are real, and the loss vanishes. Above the end of the rings no real ray circles forever, and $|\mathrm{Im}\,\chi|$ grows with $D$. Since it is multiplied by $\ell$, a larger $\ell$ has the larger loss, and the onset of its growth lies closer to the end of the rings (Fig.~\ref{fig:ends}). The formula reproduces the $D$ at which growth sets in with an error of $\ComplexTwo$ for $\ell=2$, which falls by a factor of $\DropLow$ to $\DropHigh$ each time $\ell$ doubles.
+The first term is the growth of Eq.~\eqref{eq:short}, and the bracket is a loss. On a stable ring $\chi$ and $\beta$ are real, and the loss vanishes. Above the end of the rings no real ray circles forever, and $|\mathrm{Im}\,\chi|$ grows with $D$. Since it is multiplied by $\ell$, a larger $\ell$ has the larger loss, and the onset of its growth lies closer to the end of the rings. The formula agrees with the computed onsets better and better as $\ell$ grows (Fig.~\ref{fig:ends}).
 
 \emph{Solution 2} behaves in the same way. Its rings end at $D=3.74$, and the onset of growth of a test field falls toward that value, to $3.84$ for $\ell=32$. From $\ell=8$ on Eq.~\eqref{eq:complex} gives the onset within $0.01$.
 
@@ -174,7 +174,7 @@ The first term is the growth of Eq.~\eqref{eq:short}, and the bracket is a loss.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{turns.pdf}
-\caption{Largest number of turns among the light rays followed, counted from their start, in collapses just below the threshold. The initial field is $p\,e^{-r^2}$, and $p^*$ is the threshold. Open dots: limited by the resolution of the grid.}
+\caption{Largest number of turns among the light rays followed, counted from their start, in collapses just below the threshold. The initial field is $p\,e^{-r^2}$, and $p^*$ is the threshold. Open dots: limited by the resolution of the grid. Dashed: the rise that the light ring at $D=3.4$ predicts.}
 \label{fig:turns}
 \end{figure}
 
@@ -190,7 +190,7 @@ At $D=3.4$, below the end of the rings, the number of turns keeps rising, by abo
 \label{sec:open}
 
 \begin{itemize}
-\item \emph{The value $D=\RoundTwo$.} We have no explanation for it.
+\item \emph{The value $D=\RoundTwo$} has no explanation yet.
 \item \emph{Large deformations.} In four dimensions small deformations decay, but large ones were seen to grow~\cite{Baumgarte2018}. The cause is not known.
 \item \emph{End state.} It is not known where a nonspherical collapse below $D=\RoundTwo$ ends.
 \item \emph{Existence.} In four dimensions the solution is proved to exist~\cite{ReitererTrubowitz2019}. Below four there is no proof.
@@ -206,8 +206,8 @@ checked by separate programs and separate agents, as follows. No expert has revi
 \item \emph{Growth rates.} The linear equations were derived with computer algebra and checked in flat space, on exact solutions and on published rates in four dimensions. The scalar type in Table~\ref{tab:ends} comes from a second program, which matches regular solutions from the center and from the light cone. It shares the equations and the background with the first, but not the method. The first gives the same three decimals at $\ell=2$, 3, 4, 6 and 8, and up to $D=4$ the rates of the two differ by at most $6.4\times10^{-5}$. The onsets at $\ell=5$ and 10 were predicted before they were computed, to within $0.0004$.
 \item \emph{Test field and vector type.} Rates were kept only where a finer grid, half the time step and half the inner edge moved them by $0.01$ at most. On solution 2 a second program confirms the onset at $\ell=8$. Those at larger $\ell$ rest on one program.
 \item \emph{Light rings.} A second program with its own equations and coordinates follows each ring for half a period and returns to its start within $1.6\times10^{-7}$ at $D=3.4$ and $3.3$.
-\item \emph{The merger of the rings.} For the numerical solutions, interpolated by a cubic in $D$, arithmetic with proved error bounds gives $D=3.462656$~\cite{repo}. This does not carry over to the exact solution, whose distance from them is not bounded. The computation was run twice, and its steps were derived a second time.
-\item \emph{Collapses.} The threshold in four dimensions is the same on three grids to $7\times10^{-8}$. At $D=3.4$ it moves by $0.1\%$ with the grid. There the turns rise by $\TurnStepLow$ to $\TurnStepHigh$ for every factor of ten, and the ring predicts $\TurnStepRing$. Two grids agree to $0.2\%$ up to $\TurnsLast$ turns, each measured from its own threshold. The largest counts are $\TurnsFour$ for the Gaussian and $\TurnsShell$ for the shell at $D=4$, and $\TurnsFive$ for the Gaussian at $D=5$.
+\item \emph{The merger of the rings.} For the numerical solutions, interpolated by a cubic in $D$, arithmetic with proved error bounds gives $D=3.462656$~\cite{repo}. This does not carry over to the exact solution, whose distance from them is not bounded.
+\item \emph{Collapses.} The threshold in four dimensions is the same on three grids to $7\times10^{-8}$. At $D=3.4$ it moves by $0.1\%$ with the grid. There the turns rise by $\TurnStepLow$ to $\TurnStepHigh$ for every factor of ten, and the ring predicts $\TurnStepRing$. Two grids agree to $0.2\%$ up to $\TurnsLast$ turns, each measured from its own threshold. For the shell at $D=4$ the largest count is $\TurnsShell$.
 \item \emph{Tables, figures and text.} Equation~\eqref{eq:short} and the properties of a ring were derived a second time. Scripts make the tables and figures from files in the repository~\cite{repo} and compare the decimal
 numbers of the text with them (\file{paper/light}).
 \end{itemize}
@@ -227,6 +227,7 @@ numbers of the text with them (\file{paper/light}).
 \bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
 \bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
 \bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
+\bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
 \bibitem{family} N. Moinvaziri, A family of discretely self-similar solutions of the collapsing scalar field (in preparation).
 \bibitem{Meyer1970} K. R. Meyer, Generic bifurcation of periodic points, Trans.\ Am.\ Math.\ Soc.\ \textbf{149}, 95 (1970).
 \bibitem{CunhaBertiHerdeiro2017} P. V. P. Cunha, E. Berti and C. A. R. Herdeiro, Light ring stability in ultra-compact objects, Phys.\ Rev.\ Lett.\ \textbf{119}, 251102 (2017), arXiv:1708.04211.
@@ -235,6 +236,5 @@ numbers of the text with them (\file{paper/light}).
 \bibitem{Keir2016} J. Keir, Slowly decaying waves on spherically symmetric spacetimes and an instability of ultracompact neutron stars, Class.\ Quantum Grav.\ \textbf{33}, 135009 (2016), arXiv:1404.7036.
 \bibitem{IanniccariEtAl2024} A. Ianniccari, A. J. Iovino, A. Kehagias, D. Perrone and A. Riotto, The black hole formation---null geodesic correspondence, Phys.\ Rev.\ Lett.\ \textbf{133}, 081401 (2024), arXiv:2404.02801.
 \bibitem{Hod2024} S. Hod, A test of the conjectured critical black-hole formation---null geodesic correspondence: The case of self-gravitating scalar fields, Phys.\ Rev.\ D \textbf{110}, 064036 (2024), arXiv:2409.07517.
-\bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
 \end{thebibliography}
 \end{document}
