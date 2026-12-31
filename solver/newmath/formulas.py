@@ -396,6 +396,350 @@ def l5(m):
     return out
 
 
+# ---- stored values only: the states these need are in the raw-data repository
+
+@check("C4")
+def c4(m):
+    table = {r["item"]: r for r in rows("hp/data/gamma_cut_refit.csv") if r["part"] in ("score", "frontier-score")}
+    out = []
+    for item, a in (("gamma(3.1)", 1.25e-5), ("gamma(3.00646875)", 1.85e-9)):
+        v = float(table[item]["value"]) * (1.01 if m else 1)
+        out.append(row(f"{item}, stored prediction", v, table[item]["reference"], a, "stated: largest miss; not refitted here"))
+    return out
+
+
+@check("G2")
+def g2(m):
+    table = rows("solver/newmath/mode_tones_table.csv")
+    z = lambda r, kind, f=1: complex(f * float(r[f"growth_{kind}"]), float(r[f"freq_{kind}"]))
+    out = []
+    for kind, stated, a in (("averaged", 0.15, 0.005), ("corrected", 0.064, 0.0005)):
+        worst = max(table, key=lambda r: float(r[f"miss_{kind}"]))
+        miss = abs(z(worst, kind, 1.01 if m else 1) - z(worst, "solved"))
+        point = f"solution {worst['solution']}, dot {worst['dot']}, {kind}"
+        out.append(row(f"{point}: miss from the stored rates", miss, worst[f"miss_{kind}"], 2e-6, "the stored column, 6 decimals"))
+        out.append(row(f"{point}: largest miss of {len(table)}", max(miss, float(worst[f"miss_{kind}"])), 0, stated + a,
+                       "stated: the upper end"))
+    return out
+
+
+@check("G4")
+def g4(m):
+    table = [r for r in rows("solver/newmath/dot_slope_compare.csv") if int(r["solution"]) <= 6]
+    within, off = 0, []
+    for r in table:
+        a1, fit = float(r["a1"]) * (1.01 if m else 1), float(r["fit"])
+        if abs(a1 - fit) <= max(1e-3 * abs(a1), float(r["fit_spread"])):
+            within += 1
+        else:
+            off.append((r, a1))
+    out = [row(f"slopes within dot_slope.py's bar, of {len(table)}", within, 38, 0, "stated: 38 of 40; stored slopes")]
+    out += [row(f"solution {r['solution']}, rate {r['m']}, {r['part']}", a1, r["fit"], 1.5e-2, "stated: about 1 %", rel=True)
+            for r, a1 in off[:2]]
+    return out
+
+
+# ---- growing modes
+
+@check("G5")
+def g5(m):
+    L = mod("large_d_rates")
+    L.resum()
+    w = [r for r in rows("solver/inner_conv/data/large_d_rates.csv") if r["solution"] == "1"]
+    from mpmath import mp, mpf
+    with mp.workdps(60):
+        c = list(L.coefficients(w, "front")[:60])
+        if m:
+            c[1] *= mpf("1.01")
+        rate = L.Rate(c, -1 / mpf(w[0]["sing"]))
+        return [row(f"gamma, D {D}", 1 / rate(mpf(D))[0].real, gamma_stored(D), a, "stated", rel=True)
+                for D, a in (("5", 3.5e-10), ("10", 1.55e-13), ("12", 1.55e-13))]
+
+
+@check("G6")
+def g6(m):
+    from mpmath import mp, mpf, pi
+    table = {float(r["D"]): r for r in rows("hp/data/lam_gauge.csv") if r["role"] == "backbone"}
+    out = []
+    with mp.workdps(50):
+        for D in (4, 101):
+            r = table[D]
+            out.append(row(f"D {r['D']}, 4 pi mu / Delta", 4 * pi * mpf(r["mu"]) / mpf(r["Delta"]), r["lam_g"], 1e-15,
+                           "identity; no figure stated"))
+        for D in (202, 209):
+            n = mpf(D) - 2
+            v = 1 - mpf("7.4165644") * (mpf("1.01") if m else 1) / n + mpf("107.5086") / n**2 - 1530 / n**3
+            out.append(row(f"D {D}, series in 1/n", v, table[D]["lam_g"], 1530 / n**3, "no figure stated; the last term kept"))
+    return out
+
+
+# ---- light rings
+
+@check("L1")
+def l1(m):
+    R = mod("ring_end")
+    table = rows("solver/newmath/ring_end_pairs.csv")
+    D, xs, xu, ts, tu = (mod("numpy").array([float(r[k]) for r in table])
+                         for k in ("D", "x_stable", "x_unstable", "trace_stable", "trace_unstable"))
+    ends = R.analytic_ends(D, xs, xu * (1.01 if m else 1), ts, tu)
+    return [row(f"D_end from {name}", float(v), 3.46265, 2e-4, "stated range 3.46246 to 3.46284")
+            for name, v in ends.items() if math.isfinite(v)]
+
+
+@check("L2")
+def l2(m):
+    R = mod("ring_map")
+    beyond = {r["D"]: r for r in rows("solver/newmath/ring_map_beyond.csv")}
+    out = []
+    for r in rows("solver/newmath/ring_map_rates.csv"):
+        D, l = r["D"], int(r["l"])
+        key = next((k for k in beyond if float(k) == float(D)), None)
+        if float(D) != 3.475 or l not in (2, 3):
+            continue
+        b = beyond[key]
+        turns, trace = (complex(float(b[f"{n}_re"]), float(b[f"{n}_im"])) for n in ("turns", "trace"))
+        v = R.ring_rate(float(D), l, float(solved(1, "3.475")[0]), turns * (1.01 if m else 1), trace)
+        out.append(row(f"rate, D {D}, l {l}", complex(v).real, r["ring"], 2e-6, "the stored column, 6 decimals"))
+    for r in rows("solver/newmath/ring_map_growth.csv"):
+        a = {8: 0.00665, 128: 0.00015}.get(int(r["l"]))
+        if a:
+            out.append(row(f"end of growth, l {r['l']}, stored", r["D_end_ring"], r["D_end_solved"], a, "stated"))
+    return out
+
+
+@check("L3")
+def l3(m):
+    W = mod("ring_end_waves")
+    np = mod("numpy")
+    from scipy.interpolate import CubicSpline
+    here = os.path.join(ROOT, "solver", "newmath")
+    got = [x for x in W.read_rings([os.path.join(here, "ring_end_rings.csv")], [here]) if 3.39 <= x[0] <= 9]
+    D, Ss, Su, ts, tu = (np.array([x[i] for x in got]) for i in range(5))
+    merger = W.merger_from(D, Ss, Su, ts, tu, 2)
+    end = (merger["tr_diff"] + merger["tr_sum"]) / 2
+    keep = D < end - 1e-4
+    model = W.Model(D[keep], Ss[keep], Su[keep], ts[keep], tu[keep], end, deg=(2, 2, 2))
+    if m:
+        model.Q = model.Q.copy()
+        model.Q[-1] *= 1.01
+    near_end = sorted((float(x[0]), float(solved(1, x[0])[0])) for x in
+                      [(r["D"],) for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "1" and r["best"] == "1"]
+                      if 3.39 <= float(x[0]) <= 3.66)
+    curve = CubicSpline(*zip(*near_end))
+    out = []
+    stored = rows("solver/newmath/ring_end_waves.csv")
+    for l in (8, 64):
+        for Dw in (3.475, 3.5):
+            r = next((r for r in stored if int(r["l"]) == l and float(r["D"]) == Dw), None)
+            if r:
+                out.append(row(f"rate, D {Dw}, l {l}", float(np.real(W.predict_curve(model, curve, Dw, l))), r["formula_re"], 3e-4,
+                               "no figure stated; the table's period fit is not stored, the solved period stands in"))
+    for r in rows("solver/newmath/ring_end_waves_ends.csv"):
+        l = int(r["l"])
+        if l not in (8, 128):
+            continue
+        z = float(W.zero_of(model, curve, l, "half"))
+        out.append(row(f"D where l {l} stops growing", z, r["D_zero_formula"], 1e-4, "no figure stated; the stored column"))
+        width = float(r["D_zero_table"]) - float(r["D_end_merger"])
+        out.append(row(f"stored miss over the distance from the end, l {l}",
+                       abs(float(r["D_zero_formula"]) - float(r["D_zero_table"])) / width, 0, {8: 0.13450, 128: 0.0215}[l], "stated"))
+    return out
+
+
+@check("L4")
+def l4(m):
+    out = []
+    for r in rows("solver/newmath/ring_waves_rates.csv"):
+        if int(r["l"]) == 64 and int(r["rank"]) == 1 and r["converged"] == "1":
+            D = float(r["D"])
+            out.append(row(f"D {r['D']}, l 64", D / 2 * (1.01 if m else 1) - 1, r["re"], 3.5e-3, "stated: 0.003"))
+    return out
+
+
+# ---- solutions without an echo
+
+@check("N2")
+def n2(m):
+    N = mod("no_echo_phase_D")
+    import shutil
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in ("no_echo_gamma_poly.csv", "no_echo_list_by_D.csv", "no_echo_rule.csv"):
+            shutil.copy(os.path.join(N.base.HERE, name), tmp)
+        if m:
+            path = os.path.join(tmp, "no_echo_gamma_poly.csv")
+            with open(path) as fh:
+                table = list(csv.reader(fh))
+            table[1][2] = repr(float(table[1][2]) * 1.01)
+            with open(path, "w", newline="") as fh:
+                csv.writer(fh).writerows(table)
+        keep, N.base.HERE = N.base.HERE, tmp
+        N.kw["csv"] = os.path.join(tmp, "out.csv")
+        try:
+            status = N.list_D()
+            if status:
+                return [row("no_echo_phase_D.py list", status, 0, 0, "the script's own limit")]
+            with open(N.kw["csv"]) as fh:
+                got = {(float(r["D"]), int(r["number"])): r for r in csv.DictReader(fh)}
+        finally:
+            N.base.HERE = keep
+            del N.kw["csv"]
+    stated = {3: (3.5e-3, 9.5e-3, 1.5e-2), 4: (4.5e-4, 1.5e-3, 2.5e-3), 6: (2.5e-5, 9.5e-5, 2.5e-4), 8: (3.5e-6, 1.5e-5, 3.5e-5)}
+    return [row(f"D {D}, number {j}: |r formula / r solved - 1|", got[D, j]["error_to_g7"], 0, a, "stated, terms to g_7")
+            for j, figures in stated.items() for D, a in zip((4.0, 12.0, 102.0), figures)]
+
+
+@check("N4")
+def n4(m):
+    C = mod("cone_law_rates")
+    stored = {(float(r["re_lambda_over_1_minus_Q"]), float(r["im"])): r for r in rows("solver/newmath/cone_law_converge.csv")
+              if r["Q"] == "0.3" and float(r["r"]) > 21}
+    keep = C.B0
+    C.B0 = keep * (1.01 if m else 1)
+    try:
+        out = []
+        for l, figure, a in ((1.3, 0.0023, 5e-5), (-1.6, 0.030, 5e-4)):
+            r = stored[l, 0.0]
+            miss = C.compare(0.3, float(r["J"]), l, 12.0)[2]
+            out.append(row(f"Q 0.3, r 21.2, rate {l}: miss against the table", miss, r["miss_over_size"], 1e-4,
+                           "the stored digits", rel=True))
+            out.append(row(f"Q 0.3, r 21.2, rate {l}: miss", miss, figure, a, "stated: 0.0023 to 0.030"))
+        return out
+    finally:
+        C.B0 = keep
+
+
+# ---- echo period, more
+
+@check("P7")
+def p7(m):
+    from mpmath import coth, exp, findroot, log, mpf
+    V = findroot(lambda v: v - coth(v), mpf("1.2")) * (mpf("1.01") if m else 1)
+    c = -log(V * V - 1) / V**2
+    out = []
+    for r in rows("solver/newmath/turnover_tail.csv"):
+        F = float(r["F"])
+        if F in (150, 200):
+            v = F * F / 4 * exp(-(V - 1) * F / 2 - c)
+            out.append(row(f"F {F:g}, derived size", v, r["derived_size"], 1e-4, "the stored digits", rel=True))
+            out.append(row(f"F {F:g}, F - 16x - 4", v, r["F_minus_16x_minus_4"], 0.2, "turnover.py's bar, 20 %", rel=True))
+    return out
+
+
+@check("P14")
+def p14(m):
+    pair = mod("pair_pull")
+    keep = pair.P6
+    pair.P6 = [x * (1.01 if m else 1) for x in keep]
+    try:
+        out = []
+        for r in rows("solver/newmath/pair_pull.csv"):
+            if r["on_test_list"] == "1" and r["counts"] == "1":
+                v, meas = pair.pull(int(r["solution"]), float(r["h"])), float(r["pull"])
+                point = f"solution {r['solution']}, D {r['D']}"
+                out.append(row(f"{point}: rule - measured", v - meas, r["rule_minus_pull"], 2e-4, "the stored digits"))
+                out.append(row(f"{point}: rule", v, meas, 5.35e-3, "stated"))
+        return out
+    finally:
+        pair.P6 = keep
+
+
+# ---- nonspherical modes
+
+def spherical(k):
+    """the spherical rates of solution k at D = infinity, from the best stored run"""
+    mine = [r for r in rows("solver/inner_conv/data/modes_by_solution.csv") if r["solution"] == str(k)]
+    top = max((r["precision"] == "dd", int(r["n"])) for r in mine)
+    return [complex(float(r["re"]), float(r["im"])) for r in mine if (r["precision"] == "dd", int(r["n"])) == top]
+
+
+def tied(name, shift, m):
+    """the table's rate against a spherical rate minus shift - l, taken modulo i omega and conjugation"""
+    omega = {r["solution"]: float(r["omega"]) for r in rows("solver/inner_conv/data/ladder_law_states.csv")}
+    out = []
+    for r in rows(f"solver/inner_conv/data/{name}"):
+        if r["D"] != "inf" or r["sign"] != "any" or r["l"] not in ("2", "3"):
+            continue
+        k = {"first": 1, "second": 2}[r["solution"]]
+        stored = complex(float(r["lambda_re"]), float(r["lambda_im"]))
+        drop = shift * (1.01 if m else 1) + int(r["l"])
+        same = (complex(z.real, z.imag + omega[str(k)] * round((stored.imag - z.imag) / omega[str(k)]))
+                for s in spherical(k) for z in (s - drop, s.conjugate() - drop))
+        v = min(same, key=lambda z: abs(z - stored))
+        allowed = max(1e-7, float(r["change_J"]), float(r["change_M"]))
+        for part, a, b in (("Re", v.real, stored.real), ("Im", v.imag, stored.imag)):
+            out.append(row(f"solution {k}, l {r['l']}, {r['class']}, {part}", a, b, allowed,
+                           "no figure stated; 1e-7 or the row's change with J or M"))
+    return out
+
+
+@check("S1")
+def s1(m):
+    return tied("mode_tensor.csv", 2, m)
+
+
+@check("S4")
+def s4(m):
+    return tied("mode_vector.csv", 1, m)
+
+
+@check("S2")
+def s2(m):
+    a1, out = 3.0324521676, []
+    for r in rows("solver/inner_conv/data/mode_scalar.csv"):
+        if r["solution"] == "first" and r["D"] == "10000" and r["class"] == "even" and r["rank"] == "1":
+            l = int(r["l"])
+            drop = a1 * (l - 1) / (10000 - 2)
+            out.append(row(f"D 10000, l {l}", 2 * (1.01 if m else 1) - l - drop, r["lambda_re"], 0.03 * drop,
+                           "no figure stated; 3 % of the 1/(D - 2) term"))
+    return out
+
+
+# ---- other
+
+@check("X1")
+def x1(m):
+    out = []
+    for r in rows("solver/cauchy/data/horizon_check.csv"):
+        if r["eps_ref"] and r["x_B"]:
+            eps = (float(r["D"]) - 2) * (1.01 if m else 1) / (2 * (1 - float(r["x_B"]))) - 1
+            out.append(row(f"solution {r['solution']}, D {r['D']}", eps, r["eps_ref"], 1e-7,
+                           "exact; the two columns are measured apart"))
+    return out
+
+
+@check("X2")
+def x2(m):
+    H = mod("horizon_wave")
+    out = []
+    for D in ("5", "20.043653"):
+        r = next(r for r in rows("solver/cauchy/data/horizon_wave.csv") if r["solution"] == "1" and r["D"] == D)
+        v = H.closed(float(D) - 2, r["omega"]) * float(r["m1"])
+        out.append(row(f"free wave, D {D}", v, r["free"], 1e-6, "exact; the stored column", rel=True))
+    best = {}
+    for r in rows("solver/cauchy/data/cauchy_horizon.csv"):
+        key = (r["solution"], float(r["D"]))
+        if r["p1"] and (key not in best or int(r["M"]) > int(best[key]["M"])):
+            best[key] = r
+    power = 2 * math.pi**2 * (1.01 if m else 1)
+    off = [float(r["p1"]) / (0.437 * math.exp(-power / float(r["Delta"]))) - 1 for (k, D), r in best.items()
+           if float(r["Delta"]) > 2.5 and not (k == "1" and D < 4)]
+    out.append(row(f"size rule, lowest of {len(off)} rows", min(off), -0.23, 5e-3, "stated"))
+    out.append(row(f"size rule, highest of {len(off)} rows", max(off), 0.15, 5e-3, "stated"))
+    return out
+
+
+SKIPPED.update({
+    "G3": "not merged (wip/i1326-moderule): no script or data in this branch",
+    "L6": "not merged (wip/i1335-ringswing): no script or data in this branch",
+    "S3": "no stored table of test-field rates; mode_shift_check.py works from the states",
+    "X3": "no stored table beside it; the checks are named in LARGE_D.md",
+    "X4": "no stored table beside it",
+    "X5": "a one-pole model; its misses are not stored as a table",
+    "X6": "an exact quadratic; no stored solves beside it",
+})
+
+
 # ---- run
 
 def run(labels, mutated):
