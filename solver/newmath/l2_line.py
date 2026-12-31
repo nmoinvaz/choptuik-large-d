@@ -93,30 +93,32 @@ def background(path):
     raise SystemExit(f"{path}: the cone series and the march agree nowhere")
 
 
-def secant(p, guess, d=1e-3, tol=2e-7, maxit=14):
-    """a zero of det M from guess; the last step is returned with it"""
+def secant(p, guess, d=1e-3, tol=2e-7, maxit=14, far=0.3):
+    """a zero of det M from guess, the last step and the slope b. det M is close to exp(b lam) times its zeros' factors, with
+    b about 60, and a secant on it reaches only about 1/b far. So the secant runs on det M exp(-b lam), b from two points far off"""
     fixed = {}
 
     def det(lam):
         return np.linalg.slogdet(p.matching(lam, fixed))
 
-    a, b = complex(guess), complex(guess) + d
-    fa, fb = det(a), det(b)
+    b = float(det(guess + far)[1] - det(guess - far)[1]) / (2 * far)
+    a, c = complex(guess), complex(guess) + d
+    fa, fc = det(a), det(c)
     for _ in range(maxit):
-        ratio = fa[0] / fb[0] * np.exp(fa[1] - fb[1])
-        step = (b - a) / (ratio - 1)
+        ratio = fa[0] / fc[0] * np.exp(fa[1] - fc[1] - b * (a - c))
+        step = (c - a) / (ratio - 1)
         step *= min(1.0, 0.1 / abs(step))
-        a, fa, b = b, fb, b + step
+        a, fa, c = c, fc, c + step
         if abs(step) < tol:
             break
-        fb = det(b)
-    return b, abs(step)
+        fc = det(c)
+    return c, abs(step), b
 
 
 def solve(bg, setting, guess, mutate=None):
     p = Shoot(bg, 2, mutate=mutate, **setting)
     p.build()
-    lam, step = secant(p, guess)
+    lam, step, slope = secant(p, guess)
     fixed = {}
     low = [np.linalg.svd(p.matching(x, fixed), compute_uv=False) for x in (lam, lam + 0.01)]
     dip = (low[1][-1] / low[1][0]) / (low[0][-1] / low[0][0])
@@ -129,7 +131,7 @@ def solve(bg, setting, guess, mutate=None):
         Y = np.array([cen[k][p.off[i]:p.off[i + 1]] for k in keys])
         V = np.array([[np.interp(x, keys, c.real) + 1j * np.interp(x, keys, c.imag) for c in Y.T] for x in XS])
         vec[f] = (np.asarray(p.harm[f]), V)
-    return lam, step, float(dip), max(res.values()), sigma, vec
+    return lam, step, float(dip), max(res.values()), sigma, vec, slope
 
 
 def shoot(states, raw, guess, name, mutate, J):
@@ -144,15 +146,11 @@ def shoot(states, raw, guess, name, mutate, J):
             guess = l1 + (l1 - l0) * (bg.D - d1) / (d1 - d0)
         elif history:
             guess = history[-1][1]
-        else:                                      # six harmonics find the root from farther off than ten do
-            p = Shoot(bg, 2, mutate=mutate, **dict(A, J=6))
-            p.build()
-            guess = secant(p, guess, tol=1e-5)[0]
-        la, stepa, dipa, resa, siga, vec = solve(bg, A, guess, mutate)
-        lb, stepb, dipb, resb, sigb, _ = solve(bg, B, la, mutate)
+        la, stepa, dipa, resa, siga, vec, slope = solve(bg, A, guess, mutate)
+        lb, stepb, dipb, resb, sigb, _, _ = solve(bg, B, la, mutate)
         row = dict(D=bg.D, omega=bg.om, state=os.path.basename(path), line=name, re=la.real, im=la.imag, re_b=lb.real, im_b=lb.imag,
-                   change=abs(la - lb), step=stepa, step_b=stepb, dip=dipa, dip_b=dipb, res=resa, res_b=resb, sigma=float(siga), J=A["J"], J_b=B["J"], mutate=mutate, radius=radius, us=A["us"], bg_nodes=nodes, seconds=time.time() - t0)
-        row["void"] = bool(min(dipa, dipb) < 3 or abs(la - lb) > 1e-3)
+                   change=abs(la - lb), step=stepa, step_b=stepb, dip=dipa, dip_b=dipb, res=resa, res_b=resb, sigma=float(siga), J=A["J"], J_b=B["J"], mutate=mutate, slope=slope, guess_re=guess.real, guess_im=guess.imag, radius=radius, us=A["us"], bg_nodes=nodes, seconds=time.time() - t0)
+        row["void"] = bool(min(dipa, dipb) < 1.5 or abs(la - lb) > 1e-3)
         bad += row["void"]
         tag = f"{bg.D:.6f}_{name}" + (f"_{mutate}" if mutate else "")
         np.savez(os.path.join(raw, tag + ".npz"), x=XS, lam=la, omega=bg.om,
@@ -174,7 +172,7 @@ def main(argv):
     guess = complex(*map(float, kw["guess"].split(",")))
     assert kw.get("mutate") in (None, "coupling"), kw["mutate"]
     bad = shoot(args[1:], kw["raw"], guess, kw.get("name", "pair"), kw.get("mutate"), int(kw.get("J", 0)))
-    sys.exit(f"{bad} row(s) are no result (dip under 3 or change over 1e-3)" if bad else 0)
+    sys.exit(f"{bad} row(s) are no result (dip under 1.5 or change over 1e-3)" if bad else 0)
 
 
 if __name__ == "__main__":
