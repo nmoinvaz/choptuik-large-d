@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""reversal.py: the reversal of the scalar on the past light cone of the higher echoing solutions, against one closed
+formula (#1326; notes/REVERSAL_FORMULA.md).
+
+On the cone g = sqrt 2 dphi/dln r (phi with Ric = 2 n dphi dphi, n = D - 2), tau = -ln r inward, s = sqrt(n + 1).  The
+formula tested is, for the rising reversal,
+
+    dg/dtau = (1 - g^2)(s + g),    so  w = int (1 - g^2) dtau = ln[(s + 1)/(s - 1)],
+
+and its mirror image for the falling one (g(tau + Delta/2) = -g(tau)).  For a state, w = (1 - x) Delta/2 with x the mean
+of g^2 over half an echo, and the curve difference is the largest |g - formula| within a quarter echo of the rising zero.
+The states are the RT states of the raw-data repositories and solver/cauchy/data/cone_data.csv (hp's polar gauge).
+
+    reversal.py states DIR... [--out=CSV]
+        one row a state: every .rts under DIR that is an accepted point (hp/data/points_rt_*.csv, a "taken" line of a
+        walk.jsonl under DIR, or a file named s<k>_D<D>_*.rts), and every solution of cone_data.csv.
+    reversal.py limit [--mutate=s_n|s_n2|reverse]
+        at each D of a fixed list, the three highest consecutive solutions with data there (each interpolated in D inside
+        its own range), Aitken's limit and the spread |limit - value of the highest|.  A D passes if the limits of
+        w - formula and of the curve difference are zero within spread + interpolation error.  Exit 1 if a D from 3.2 to 8
+        fails.  Without --mutate the rows are written to the CSV.  s_n, s_n2: the formula with s = sqrt n or
+        sqrt(n + 2).  reverse: the curve against the time-reversed data.
+    reversal.py planted [--mutate=s_n|offset]
+        a curve made from the formula comes back through the code that reads the states (w and curve difference), and a
+        planted sequence w_k comes back through the limit.  s_n: plant the curve with s = sqrt n.  offset: plant a
+        sequence that ends 0.01 from the formula.  Either must exit 1.
+
+The commands that write solver/newmath/reversal.csv (from the repository root; RAW and RAW2 = the raw-data
+repositories choptuik-large-d-raw and choptuik-large-d-raw2):
+    python3 solver/newmath/reversal.py states RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
+        RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
+    python3 solver/newmath/reversal.py limit
+Float64 only; no 80-bit longdouble.  Needs numpy.
+"""
+import csv
+import glob
+import json
+import math
+import os
+import re
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+TABLE = os.path.join(HERE, "reversal.csv")
+NQ = 1024          # points of half an echo; the states hold at most 384 harmonics
+FIELDS = ("kind", "solution", "D", "M", "source", "Delta", "w", "w_formula", "miss", "curve", "curve_reversed", "curve_s_n",
+          "curve_s_n2", "wait", "used", "ratio", "limit", "spread", "interp_err", "curve_limit", "curve_spread", "pass")
+DS = (3.05, 3.1, 3.15, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.0, 4.2, 4.5, 4.8, 5.0, 5.3, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 9.0, 10.0,
+      11.0, 12.0, 14.0, 16.0, 19.0, 23.0, 28.0, 34.0, 46.0, 55.0, 64.0, 74.0, 79.0, 96.0)
+BAR = (3.2, 8.0)
+
+kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
+MUT = kw.get("mutate")
+ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
+
+
+def s_of(D, shift=0):
+    """sqrt(n + 1), or sqrt(n + 1 + shift) for the controls"""
+    return math.sqrt(D - 1 + shift)
+
+
+def w_formula(D, shift=0):
+    s = s_of(D, shift)
+    return math.log((s + 1) / (s - 1))
+
+
+def rising(s, tau):
+    """the solution of g' = (1 - g^2)(s + g), g(0) = 0: its inverse is
+    tau = -ln(1 - g)/(2 (s + 1)) + ln(1 + g)/(2 (s - 1)) - ln(1 + g/s)/(s^2 - 1); bisection in y = atanh g"""
+    lo, hi = np.full(tau.shape, -60.0), np.full(tau.shape, 60.0)
+    for _ in range(60):
+        y = (lo + hi) / 2
+        down, up = math.log(2) - np.logaddexp(0, 2 * y), math.log(2) - np.logaddexp(0, -2 * y)    # ln(1 - g), ln(1 + g)
+        t = -down / (2 * (s + 1)) + up / (2 * (s - 1)) - np.log1p(np.tanh(y) / s) / (s * s - 1)
+        lo, hi = np.where(t < tau, y, lo), np.where(t < tau, hi, y)
+    return np.tanh((lo + hi) / 2)
+
+
+class State:
+    """g on the cone as a function of tau, antiperiodic with half period H; x = mean g^2"""
+
+    def __init__(c, g, H, x):
+        c.g, c.H, c.x = g, H, x
+        t = 2 * H * np.arange(2 * NQ) / (2 * NQ)
+        v = g(t)
+        i = np.where((v < 0) & (np.roll(v, -1) >= 0))[0]
+        assert len(i) == 1, f"{len(i)} rising zeros in an echo"
+        lo, hi = t[i[0]], t[i[0]] + H / NQ
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if g(np.array([mid]))[0] < 0 else (lo, mid)
+        c.tau0 = lo
+        c.off = np.linspace(-c.H / 2, c.H / 2, 2001)
+        c.v = g(c.tau0 + c.off)
+        c.wait = H * np.mean(np.abs(np.abs(g(t[:NQ])) - 1) < 0.1)
+
+    def w(c):
+        return (1 - c.x) * c.H
+
+    def curve(c, D, shift=0, reverse=False):
+        v = -c.g(c.tau0 - c.off) if reverse else c.v
+        return float(np.abs(v - rising(s_of(D, shift), c.off)).max())
+
+
+def from_samples(Q, m, Delta):
+    """g = sqrt 2 m from m = dphi/dln r at tau = k Delta/(2 M), k < M"""
+    g = lambda t: math.sqrt(2) * Q.trig(m, np.asarray(t, float), Delta / 2, anti=True)
+    fine = g(Delta / 2 * np.arange(NQ) / NQ)
+    return State(g, Delta / 2, float(np.mean(fine * fine)))
+
+
+def from_rt(Q, st):
+    c = Q.cone_rt(st)
+    g = lambda t: math.sqrt(2) * c.at(-np.asarray(t, float))       # tau = -u = -ln r
+    return State(g, st["Delta"] / 2, float(np.mean(2 * c.V ** 2 * c.w) / np.mean(c.w)))
+
+
+def row(kind, solution, D, M, source, Delta, S):
+    w, wf = S.w(), w_formula(D)
+    return dict(kind=kind, solution=solution, D=f"{D:.10g}", M=M, source=source, Delta=f"{Delta:.12f}", w=f"{w:.10f}",
+                w_formula=f"{wf:.10f}", miss=f"{w - wf:.3e}", curve=f"{S.curve(D):.3e}", curve_reversed=f"{S.curve(D, reverse=True):.3e}",
+                curve_s_n=f"{S.curve(D, -1):.3e}", curve_s_n2=f"{S.curve(D, 1):.3e}", wait=f"{S.wait:.4f}")
+
+
+def accepted(dirs):
+    """[(solution, D, Delta)] of the accepted points"""
+    out = []
+    for f in glob.glob(os.path.join(ROOT, "hp", "data", "points_rt_*.csv")):
+        out += [(int(r["solution"]), float(r["D"]), float(r["Delta"])) for r in csv.DictReader(open(f))]
+    for d in dirs:
+        for f in glob.glob(os.path.join(d, "**", "walk.jsonl"), recursive=True):
+            for line in open(f):
+                r = json.loads(line)
+                if r.get("taken") and r.get("Delta"):
+                    out.append((int(r["solution"]), float(r["D"]), float(r["Delta"])))
+    return out
+
+
+def states(dirs):
+    sys.path[:0] = [HERE, os.path.join(ROOT, "solver", "rt"), os.path.join(ROOT, "solver", "rt", "shoot"), os.path.join(ROOT, "hp")]
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import cone_law
+    import quiet_interval as Q
+    import rt_limit
+    sys.argv = argv
+    Q.NQ = NQ
+    acc, best = accepted(dirs), {}
+    for d in dirs:
+        base = os.path.dirname(os.path.abspath(d))
+        for path in sorted(glob.glob(os.path.join(d, "**", "*.rts"), recursive=True)):
+            if os.path.basename(path).startswith("start"):
+                continue
+            try:
+                st = rt_limit.load_state(path)
+            except (AssertionError, ValueError, IndexError, KeyError):
+                continue
+            named = re.match(r"s(\d+)_D[\d.]+_", os.path.basename(path))
+            ks = [int(named[1])] if named else [k for k, D, De in acc if abs(D - st["D"]) < 1e-9 and abs(De - st["Delta"]) < 1e-5]
+            if not ks:
+                continue
+            key = ks[0], round(st["D"], 9)
+            if key not in best or st["M"] > best[key][0]["M"]:
+                best[key] = st, os.path.relpath(path, base)
+        print(d, len(best), flush=True)
+    rows = []
+    for (k, D), (st, src) in sorted(best.items()):
+        rows.append(row("rt", k, st["D"], st["M"], src, st["Delta"], from_rt(Q, st)))
+        mu = 2 * math.pi * st["mu"]
+        assert abs(float(rows[-1]["w"]) - mu) < 1e-6, (src, rows[-1]["w"], mu)    # w = 2 pi mu of RT's equations
+    for (k, D), found in sorted(cone_law.cone_rows().items(), key=lambda a: (a[0][0], float(a[0][1]))):
+        M, Delta, m = found[0]
+        rows.append(row("polar", k, float(D), M, "solver/cauchy/data/cone_data.csv", Delta, from_samples(Q, m, Delta)))
+    write(rows, kw.get("out", TABLE))
+    print(f"{len(rows)} states")
+    return 0
+
+
+def write(rows, path):
+    with open(path, "w", newline="") as f:
+        o = csv.DictWriter(f, FIELDS, lineterminator="\n")
+        o.writeheader()
+        o.writerows(rows)
+
+
+def interpolate(pts, D):
+    """(value, error) at D of [(D_i, v_i)]: the cubic through the four nearest, error its distance from the quadratic;
+    None outside the data or in a gap wider than a quarter of n"""
+    xs = np.array([p[0] for p in pts])
+    hit = np.where(np.abs(xs - D) < 1e-9)[0]
+    if len(hit):
+        return pts[hit[0]][1], 0.0
+    if not len(pts) >= 4 or not xs[0] < D < xs[-1]:
+        return None
+    i = np.searchsorted(xs, D)
+    if xs[i] - xs[i - 1] > 0.25 * (D - 2):
+        return None
+
+    def lagrange(q):
+        near = sorted(sorted(range(len(xs)), key=lambda j: abs(xs[j] - D))[:q])
+        return sum(pts[j][1] * np.prod([(D - xs[l]) / (xs[j] - xs[l]) for l in near if l != j]) for j in near)
+
+    return float(lagrange(4)), float(abs(lagrange(4) - lagrange(3)))
+
+
+def aitken(v):
+    """(limit, spread, ratio of the last two steps) of the last two or three terms"""
+    d2 = v[-1] - v[-2]
+    if len(v) < 3:
+        return v[-1], abs(d2), None
+    d1 = v[-2] - v[-3]
+    r = d2 / d1 if d1 else None
+    if r is None or not 0 < r < 1:
+        return v[-1], abs(d2), r
+    lim = v[-1] + d2 * r / (1 - r)
+    return lim, abs(lim - v[-1]), r
+
+
+def verdict(miss, curve, err):
+    """miss, curve: the terms of w - formula and of the curve difference, lowest solution first"""
+    lim, spread, ratio = aitken(miss)
+    clim, cspread, _ = aitken(curve)
+    ok = abs(lim) <= spread + err[0] + 1e-6 and abs(clim) <= cspread + err[1] + 1e-6
+    return lim, spread, ratio, clim, cspread, ok
+
+
+def limit():
+    all_rows = [r for r in csv.DictReader(open(TABLE)) if r["kind"] in ("rt", "polar")]
+    shift = {"s_n": -1, "s_n2": 1}.get(MUT, 0)
+    column = {"s_n": "curve_s_n", "s_n2": "curve_s_n2", "reverse": "curve_reversed"}.get(MUT, "curve")
+    assert MUT in (None, "s_n", "s_n2", "reverse"), MUT
+    data = {}
+    for r in sorted(all_rows, key=lambda r: r["kind"] != "rt"):          # RT first where both programs have a D
+        d = data.setdefault(int(r["solution"]), {})
+        d.setdefault(round(float(r["D"]), 9), (float(r["w"]), float(r[column])))
+    out, failed = [], []
+    for D in DS:
+        at = {}
+        for k, d in data.items():
+            if k < 2:
+                continue
+            w = interpolate([(x, d[x][0] - w_formula(x, shift)) for x in sorted(d)], D)
+            c = interpolate([(x, d[x][1]) for x in sorted(d)], D)
+            if w and c:
+                at[k] = w, c
+        runs = [[j for j in (k - 2, k - 1, k) if j in at] for k in sorted(at, reverse=True) if k - 1 in at]
+        if not runs:
+            print(f"D {D:g}: fewer than two consecutive solutions (have {sorted(at)})")
+            continue
+        use = next((u for u in runs if len(u) == 3), runs[0])
+        err = at[use[-1]][0][1], at[use[-1]][1][1]
+        lim, spread, ratio, clim, cspread, ok = verdict([at[k][0][0] for k in use], [at[k][1][0] for k in use], err)
+        miss, curve = at[use[-1]][0][0], at[use[-1]][1][0]
+        in_bar = BAR[0] <= D <= BAR[1]
+        if not ok and in_bar:
+            failed.append(D)
+        print(f"D {D:g}: solutions {use}  miss " + " ".join(f"{at[k][0][0]:+.2e}" for k in use) + f"  limit {lim:+.2e} +- {spread:.1e}"
+              + "  curve " + " ".join(f"{at[k][1][0]:.2e}" for k in use) + f"  limit {clim:+.2e} +- {cspread:.1e}  {'pass' if ok else 'FAIL'}")
+        out.append(dict(kind="limit", solution=use[-1], D=f"{D:.10g}", miss=f"{miss:.3e}", curve=f"{curve:.3e}", used=" ".join(map(str, use)),
+                        ratio="" if ratio is None else f"{ratio:.3f}", limit=f"{lim:.3e}", spread=f"{spread:.2e}", interp_err=f"{err[0]:.1e}",
+                        curve_limit=f"{clim:.3e}", curve_spread=f"{cspread:.2e}", **{"pass": "yes" if ok else "no"}))
+    if not MUT:
+        write(all_rows + out, TABLE)
+    tried = [r for r in out if BAR[0] <= float(r["D"]) <= BAR[1]]
+    print(f"D {BAR[0]:g} to {BAR[1]:g}: {len(tried) - len(failed)} of {len(tried)} pass; fail at {failed}")
+    return 1 if failed or not tried else 0
+
+
+def planted():
+    sys.path[:0] = [HERE]
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import quiet_interval as Q
+    sys.argv = argv
+    bad = 0
+
+    def say(ok, text):
+        print(("ok   " if ok else "FAIL ") + text)
+        return not ok
+
+    M, H, tau0 = 512, 40.0, 13.3
+    for D in (3.2, 4.0, 8.0):
+        t = H * np.arange(M) / M
+        j = np.round((t - tau0) / H)
+        g = (-1.0) ** j * rising(s_of(D, -1 if MUT == "s_n" else 0), t - tau0 - j * H)
+        S = from_samples(Q, g / math.sqrt(2), 2 * H)
+        miss, curve, wrong, back = S.w() - w_formula(D), S.curve(D), min(S.curve(D, -1), S.curve(D, 1)), S.curve(D, reverse=True)
+        bad += say(abs(miss) < 1e-5 and curve < 1e-5, f"D {D:g}: planted curve comes back, w - formula {miss:+.1e}, curve {curve:.1e} (bar 1e-5)")
+        bad += say(wrong > 1e-2 and back > 1e-2, f"D {D:g}: s = sqrt(n), sqrt(n + 2) miss it by {wrong:.2e} or more, reversed by {back:.2e} (bar 1e-2)")
+    off = 0.01 if MUT == "offset" else 0.0
+    miss = [off + 0.02 * 0.15 ** k for k in (1, 2, 3)]
+    lim, spread, ratio, clim, cspread, ok = verdict(miss, [0.05 * 0.2 ** k for k in (1, 2, 3)], (0.0, 0.0))
+    bad += say(ok and abs(lim) < 1e-12, f"planted geometric sequence: limit {lim:+.1e} +- {spread:.1e}, ratio {ratio:.3f}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    if ARGS[:1] == ["states"] and len(ARGS) > 1:
+        sys.exit(states(ARGS[1:]))
+    if ARGS == ["limit"]:
+        sys.exit(limit())
+    if ARGS == ["planted"]:
+        sys.exit(planted())
+    sys.exit(__doc__)
