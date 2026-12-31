@@ -12,7 +12,7 @@ const USAGE: &str = "usage: axi_collapse COMMAND [--key value ...]
   mms   manufactured solution: --n --nl --m --nr --umax --eps --amp
   flat  standing wave of flat space: --n --nl --m --nr --l --umax
   wave  a small shell of one degree followed to u = 6: --n --nl --m --nr --field psi|f --l --umax
-  run   evolve data: --n --nl --m --data pulse|shell --p --eps [--r0 --w] [--per --cfl --rmax --umax --bh --disp]
+  run   evolve data: --n --nl --m --data pulse|shell --p --eps [--r0 --w] [--per --cfl --rmax --umax --bh --gbh --disp]
         [--history FILE] [--snap FILE --ustar U --dtau D] [--local 1]
   sources  read jets from stdin (n r y f f_r f_y f_ry f_yy psi_r psi_y psi_ry psi_yy gam gam_y gam_yy b b_r b_y
         b_ry B), print the five sources
@@ -336,6 +336,7 @@ fn run(a: &Args) {
         rmax: a.num("rmax", d.rmax),
         umax: a.num("umax", d.umax),
         bh: a.num("bh", d.bh),
+        gbh: a.num("gbh", d.gbh),
         disp: a.num("disp", d.disp),
         rmin: a.num("rmin", d.rmin),
         maxsteps: a.int("maxsteps", d.maxsteps),
@@ -376,6 +377,10 @@ fn run(a: &Args) {
     println!("mass {:.10e}", out.mass);
     println!("steps {} regrids {}", out.steps, out.regrids);
     println!("comp {:.6e}", out.comp_top);
+    let (gam, y, at) = out.gam_top;
+    println!("gam {gam:.6e} {y:.6} {at:.15e}");
+    let (grow, r, y) = out.grow;
+    println!("grow {grow:.6e} {r:.9e} {y:.6}");
     println!("tmax {:.15e} at {:.15e}", out.tmax, out.utmax);
     println!("aspherical {:.6e}", out.aspherical);
     let z: Vec<String> = out.zeros.iter().map(|z| format!("{z:.15e}")).collect();

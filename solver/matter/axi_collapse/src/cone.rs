@@ -49,6 +49,10 @@ pub struct Aux {
     pub comp_y: Vec<f64>,
     /// speed of each node, dr/du
     pub speed: Vec<f64>,
+    /// largest gam over r and y and its y
+    pub gam_top: (f64, f64),
+    /// largest r d gam / dr over r and y, with its r and y
+    pub grow: (f64, f64, f64),
 }
 
 pub struct Rates {
@@ -738,8 +742,34 @@ impl Cone {
         out.r.clear();
         out.r.extend_from_slice(&aux.speed);
 
+        // where gam rises fastest in ln r; ynode[0] holds psi_r and ynode[2] f_r at the nodes
+        aux.grow = (0.0, 0.0, 0.0);
+        for i in 1..m {
+            for j in 0..ny {
+                let jet = Jet {
+                    r: st.r[i],
+                    y: basis.y[j],
+                    psi_r: ynode[0][i * ny + j],
+                    f_r: ynode[2][i * ny + j],
+                    ..Jet::default()
+                };
+                let v = st.r[i] * eqs::gam_r(n, &jet);
+                if v > aux.grow.0 {
+                    aux.grow = (v, st.r[i], basis.y[j]);
+                }
+            }
+        }
+
         // Hawking compactness, 1 - e^{-gam} (2 B + (2 r / n) div_y (S b))
         synth(&aux.gam, &basis.s, 0, ny, &mut ynode[2]);
+        // gam_r >= 0, so the largest gam on each ray is at the edge
+        aux.gam_top = (f64::NEG_INFINITY, 0.0);
+        for j in 0..ny {
+            let v = ynode[2][(m - 1) * ny + j];
+            if v > aux.gam_top.0 {
+                aux.gam_top = (v, basis.y[j]);
+            }
+        }
         aux.comp.clear();
         aux.comp.resize(m, 0.0);
         aux.comp_max.clear();

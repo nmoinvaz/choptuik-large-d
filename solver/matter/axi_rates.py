@@ -3,6 +3,16 @@
     python3 axi_rates.py thin PROFILE.csv solver/matter/data/axi_eps0.01_profile.csv
     python3 axi_rates.py fit solver/matter/data/axi_eps0.01_profile.csv solver/matter/data/axi_eps0.01_rates.csv
                              [--D 4|3.9|3.8] [--check] [--mutate=sign|delta]
+    python3 axi_rates.py below WORK PROFILE.csv RATES.csv [--D ...] [--check] [--mutate=sign|delta]
+
+`below` takes u* from the maxima and minima of the run below the threshold alone (WORK/below.csv), so that nothing of
+the run on the other side enters, cuts that run's snapshots (WORK/snap.bin) again with it, keeps PROFILE.csv and fits
+into RATES.csv.  WORK is the folder axi_families.py left.  RATES.csv is written also when a mark is missed, as one is
+at D = 4; the exit code says so.  Its three pairs are
+
+    solver/matter/data/axi_eps0.01_below_profile.csv       solver/matter/data/axi_eps0.01_below_rates.csv
+    solver/matter/data/axi_eps0.01_D3.9_below_profile.csv  solver/matter/data/axi_eps0.01_D3.9_below_rates.csv
+    solver/matter/data/axi_eps0.01_D3.8_below_profile.csv  solver/matter/data/axi_eps0.01_D3.8_below_rates.csv
 
 The run is that of
 
@@ -35,11 +45,14 @@ solver/matter/data/axi_eps0.01_D3.8_profile.csv, and `fit` into solver/matter/da
 solver/matter/data/axi_eps0.01_D3.8_rates.csv.
 """
 import csv
+import math
+import os
 import sys
 
 import numpy as np
 
-from axi_shape import DELTA, recurrence
+from axi_critical import extrema
+from axi_shape import DELTA, profile, recurrence
 
 # D: echo period, linear kappa and omega, and how close a fit must come to each
 LINEAR = {"4": (DELTA, -0.0174, 0.537, 0.005, 0.01), "3.9": (3.45848799765963, 0.0503, 0.8076, 0.01, 0.02),
@@ -64,7 +77,7 @@ def thin(source, out):
     return 0
 
 
-def fit(source, out, check, mutate, dim):
+def fit(source, out, check, mutate, dim, keep=False):
     period, kappa, omega, near_kappa, near_omega = LINEAR[dim]
     rows = rows_of(source)
     xs = sorted({r["x"] for r in rows}, key=float)
@@ -94,12 +107,34 @@ def fit(source, out, check, mutate, dim):
             for a, b in zip(stored, table))
         failed += not same
         print(f"{'ok  ' if same else 'FAIL'} stored table")
-    elif not mutate and not failed:
+    elif not mutate and (keep or not failed):
         with open(out, "w", encoding="utf-8", newline="") as fh:
             w = csv.writer(fh, lineterminator="\n")
             w.writerow(["field", "tau_lo", "tau_hi", "kappa", "omega", "residual"])
             w.writerows(table)
     return 1 if failed else 0
+
+
+def below(work, kept, out, check, mutate, dim):
+    u = [e[0] for e in extrema(os.path.join(work, "below.csv"))]
+    # the last extrema of a dispersing run belong to its dispersal: drop them until two periods agree to 2 %
+    while True:
+        d = np.diff(u)
+        deltas = 2 * np.log(d[:-1] / d[1:])
+        if abs(deltas[-1] - deltas[-2]) < 0.02 * DELTA:
+            break
+        u.pop()
+    last = deltas[-2:]
+    delta = float(np.mean(last)) if np.ptp(last) < 0.02 * DELTA else DELTA
+    q = math.exp(-delta / 2)
+    ustar = float(u[-1] + d[-1] * q / (1 - q))
+    print(f"run below alone: {len(u)} extrema, u* {ustar:.9f}, follows to tau {-math.log(ustar - u[-1]):.3f}, "
+          f"last periods {' '.join(f'{v:.4f}' for v in deltas[-3:])}")
+    full = os.path.join(work, "profile_below.csv")
+    thinned = os.path.join(work, "profile_below_thin.csv") if check or mutate else kept
+    profile([os.path.join(work, "snap.bin"), repr(ustar), full, "--x", ",".join(f"{0.1 * i:g}" for i in range(1, 11))])
+    thin(full, thinned)
+    return fit(thinned, out, check, mutate, dim, keep=True)
 
 
 def main():
@@ -111,6 +146,8 @@ def main():
         dim = argv.pop(i + 1)
         argv.pop(i)
     argv = [a for a in argv if not a.startswith("--")]
+    if len(argv) == 4 and argv[0] == "below":
+        return below(argv[1], argv[2], argv[3], "--check" in sys.argv, mutate, dim)
     if len(argv) == 3 and argv[0] == "thin":
         return thin(argv[1], argv[2])
     if len(argv) == 3 and argv[0] == "fit":
