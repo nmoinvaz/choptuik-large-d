@@ -29,9 +29,11 @@ are e times the size of chi. float64 factors the operator, and each order is ref
                                                         the rates that start at the targets at D = infinity, to order K. NK.txt is
                                                         the state of large_d_series.py at D = infinity
       --mutate=coupling  as above (a control: the rates must change)
-      --l=1              the planted pair: the translation (rate 1) and the boost (rate 0) are exact at every D, so the sum must be
-                         1 and the product 0 at every order. Exit 1 if not
-      --mutate=order2    one coefficient of one equation at order 2 moved by 1e-3 (a control: the planted pair must be missed)
+      --l=1              the translation, whose rate is 1 at every D: a planted truth for the equations. Exit 1 if missed
+      --mutate=order2    one coefficient of one equation at order 2 moved by 1e-3 (a control: the translation must be missed)
+
+    l2_line.py planted [--K=30 --prec=400]              a pair with known rates that meet, through the same series and sum code.
+                                                        Exit 1 if missed. --mutate=order2: one coefficient moved, a control
 
     l2_line.py sum A.json [B.json] [--terms=N --D=200,...]
                                                         the mean of the pair (0 and -1) and the square of half its difference
@@ -68,7 +70,7 @@ import time
 import numpy as np
 import scipy.linalg as sl
 import scipy.sparse.linalg as sla
-from flint import arb, arb_series, ctx, fmpq
+from flint import arb, arb_mat, arb_series, ctx, fmpq
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -814,6 +816,115 @@ def series(mod, lam0, v0, K, tag):
     return out
 
 
+def binomial(power, a, K):
+    """the coefficients of (1 + a e)^power to order K"""
+    out = [arb(1)]
+    for k in range(1, K + 1):
+        out.append((out[-1] * (power - (k - 1)) * a / k).mid())
+    return out
+
+
+class Planted:
+    """a pencil with a known pair, rates mean -+ sqrt(square), among six other modes, between two matrices that depend on e.
+    The pair starts at 0 and -1 and meets near e = 1/12; mean and square have the background's branch point, -1/A_BG"""
+
+    def __init__(s, K, mutate=""):
+        A, r = arb(A_BG), binomial(arb(1) / 2, arb(A_BG), K)
+        s.mean = [arb(-1) / 2] + [(3 * r[k - 1] / 10).mid() for k in range(1, K + 1)]
+        i = binomial(-arb(1) / 2, A, K)
+        s.square = [(i[k] / 4 - (3 * i[k - 1] if k else 0)).mid() for k in range(K + 1)]
+        n, rng = 8, np.random.default_rng(7)
+        mat = lambda x: arb_mat([[arb(float(y)) for y in row] for row in x])
+        L = [mat(rng.normal(size=(n, n)) + 4 * np.eye(n)), mat(rng.normal(size=(n, n)))]
+        R = [mat(rng.normal(size=(n, n)) + 4 * np.eye(n)), mat(rng.normal(size=(n, n)))]
+        zero = arb_mat(n, n)
+        others = [-2.0, -3.0, -4.5, -6.0, -7.0, -8.0]
+        second = [-2.5, -3.5, -5.0, -5.5, -6.5, -9.0]
+        Q = [np.diag([1.0, 1.0] + [-x for x in second]), np.diag([0.0, 0.0] + [1.0] * 6)]
+        inner = []                                  # the coefficients of e^m and lam^d of (lam - M(e)) Q(lam)
+        for m in range(K + 1):
+            M = arb_mat(n, n)
+            M[0, 0] = M[1, 1] = s.mean[m]
+            M[1, 0] = s.square[m]
+            if m == 0:
+                M[0, 1] = 1
+                for j, x in enumerate(others):
+                    M[2 + j, 2 + j] = x
+            one = arb_mat(n, n)
+            if m == 0:
+                for j in range(n):
+                    one[j, j] = 1
+            inner.append([zero - M * mat(Q[0]), one * mat(Q[0]) - M * mat(Q[1]), one * mat(Q[1])])
+        s.op = []
+        for m in range(K + 1):
+            row = []
+            for d in range(3):
+                total = arb_mat(n, n)
+                for a in range(2):
+                    for b in range(2):
+                        if m - a - b >= 0:
+                            total = total + L[a] * inner[m - a - b][d] * R[b]
+                row.append((total.mid()))
+            s.op.append(row)
+        if mutate == "order2":
+            s.op[2][0][0, 0] += arb(1) / 1000
+        s.n, s.harm = n, None
+
+    def layout(s, rows, harm):
+        return {}, s.n
+
+    def unvec(s, v):
+        return list(v)
+
+    def fmat(s, rows, x):
+        return sum(x ** d * np.array([[float(s.op[0][d][i, j]) for j in range(s.n)] for i in range(s.n)]) for d in range(3))
+
+    def allres(s, k, f, lam):
+        power = [[arb(1)] + [arb(0)] * k]           # lam(e)^0, ^1, ^2
+        for d in range(1, 3):
+            power.append([sum((power[-1][i] * lam[j - i] for i in range(j + 1) if j - i < len(lam)), arb(0)) for j in range(k + 1)])
+        total = arb_mat(s.n, 1)
+        for i in range(min(k, len(f) - 1) + 1):
+            v = arb_mat([[x] for x in f[i]])
+            for d in range(3):
+                for j in range(k - i + 1):
+                    if power[d][j] != 0:
+                        total += (s.op[k - i - j][d] * power[d][j]) * v
+        return [total[i, 0].mid() for i in range(s.n)]
+
+
+def planted_pair(K, prec, mutate):
+    """the known pair through series() and summed(): its coefficients and its sums against the closed form"""
+    ctx.prec = prec
+    mod = Planted(K, mutate)
+    lp, mp, mpf, _ = series_tools()
+    rates = []
+    for start in (0.0, -1.0):
+        v0 = np.linalg.svd(mod.fmat(EQS, start))[2][-1]
+        rates.append(series(mod, start, v0, K, f"planted {start:+g}"))
+    a, b = ([mpf(x) for x in r] for r in rates)
+    d = [(x - y) / 2 for x, y in zip(a, b)]
+    got = dict(mean=[(x + y) / 2 for x, y in zip(a, b)], square=[sum(d[i] * d[k - i] for i in range(k + 1)) for k in range(K + 1)])
+    worst = 0.0
+    for q, known in (("mean", mod.mean), ("square", mod.square)):
+        err = max(abs(float(got[q][k]) - float(known[k])) / abs(float(known[k])) for k in range(K + 1))
+        print(f"{q}: largest relative error of the coefficients to order {K}: {err:.1e}")
+        worst = max(worst, err)
+    A = mpf(A_BG)
+    sums = 0.0
+    for D in (20, 8, 5):
+        e = 1 / mpf(D - 2)
+        exact = dict(mean=-mpf(1) / 2 + 3 * e * mp.sqrt(1 + A * e) / 10, square=(mpf(1) / 4 - 3 * e) / mp.sqrt(1 + A * e))
+        for q in ("mean", "square"):
+            med, half, _ = summed(lp, mp, mpf, got[q], D, "z")
+            miss = float(abs(med - exact[q]))
+            print(f"D {D} {q}: summed {float(med):+.9f}, known {float(exact[q]):+.9f}, miss {miss:.1e}, half range {float(half):.1e}")
+            sums = max(sums, miss)
+    print(f"planted pair: coefficients {worst:.1e} (bar 1e-10), sums {sums:.1e} (bar 1e-3)")
+    if not (worst < 1e-10 and sums < 1e-3):
+        sys.exit("the planted pair is missed")
+
+
 def unused_size(mod, U, w, v):
     """the residual of each equation the solve leaves out, against the size of its terms, at low orders and harmonics"""
     res = {}
@@ -885,18 +996,15 @@ def series_run(state, out, targets, J, M, K, prec, l, mutate):
         json.dump(row, h, indent=1)
         h.write("\n")
     if l == 1:
-        planted(result)
+        translation(result)
 
 
-def planted(result):
-    """at l = 1 the translation has rate 1 and the boost rate 0 at every D: the sum of the pair is 1 and the product 0"""
-    a, b = result["1"], result["0"]
-    total = [x + y for x, y in zip(a, b)]
-    prod = [sum(a[i] * b[k - i] for i in range(k + 1)) for k in range(len(total))]
-    worst = max(max(abs(total[k] - (k == 0)), abs(prod[k])) / 30.0 ** k for k in range(len(total)))
-    print(f"planted pair (rates 1 and 0 at every D): largest error of sum and product, order k over 30^k: {worst:.1e}")
+def translation(result):
+    """at l = 1 the translation has rate 1 at every D: its series is 1 and then nothing"""
+    worst = max(abs(x - (k == 0)) / 30.0 ** k for k, x in enumerate(result["1"]))
+    print(f"translation (rate 1 at every D): largest error, order k over 30^k: {worst:.1e}")
     if not worst < 1e-6:
-        sys.exit("the planted pair is missed")
+        sys.exit("the translation is missed")
 
 
 A_BG = "18.2932"   # the background's nearest singular point is at e = -1 / A_BG (large_d_series.csv, column sing)
@@ -1293,7 +1401,7 @@ def plot_run(table, check):
 def main(argv):
     args = [v for v in argv if not v.startswith("--")]
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
-    assert args and args[0] in ("shoot", "series", "spectrum", "sum", "table", "plot", "lock", "overlap"), __doc__
+    assert args and args[0] in ("shoot", "series", "spectrum", "sum", "table", "plot", "lock", "overlap", "planted"), __doc__
     if args[0] == "sum":
         Ds = [v for v in kw.get("D", "200,100,40,32,20,12,10,8,6,5,4,3.9733").split(",")]
         sum_run(args[1:], int(kw.get("terms", 0)), Ds)
@@ -1304,6 +1412,9 @@ def main(argv):
                              float(kw.get("gate", 1e-6)))
         why = ([f"{bad} grid point(s) miss"] if bad else []) + (["the line's slope misses a1"] if off else [])
         sys.exit("; ".join(why) if why else 0)
+    if args[0] == "planted":
+        planted_pair(int(kw.get("K", 30)), int(kw.get("prec", 400)), kw.get("mutate", ""))
+        return
     if args[0] == "overlap":
         bad = overlap_run(args[1:], int(kw.get("cut", 4)), kw.get("mutate", ""))
         sys.exit(f"{bad} step(s) not joined" if bad else 0)
@@ -1317,7 +1428,7 @@ def main(argv):
         return
     if args[0] == "series":
         l = int(kw.get("l", 2))
-        targets = [float(x) for x in kw.get("targets", "1,0" if l == 1 else "0,-1").split(",")]
+        targets = [float(x) for x in kw.get("targets", "1" if l == 1 else "0,-1").split(",")]
         assert kw.get("mutate", "") in ("", "coupling", "order2"), kw["mutate"]
         series_run(args[1], args[2], targets, int(kw.get("J", 40)), int(kw.get("M", 15)), int(kw.get("K", 14)),
                    int(kw.get("prec", 400)), l, kw.get("mutate", ""))
