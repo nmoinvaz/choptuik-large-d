@@ -300,6 +300,9 @@ twice the steps. `ring_waves.py` is run with damping 100 (below).
 | 32 | 4.05 | −0.0259 + 0.1351i (320, 6400) | −0.0254 + 0.1363i (0.006) | 1.3×10⁻³ | **no** |
 | 32 | 4.05 | −0.0259 + 0.1351i (320, 6400) | −0.0270 + 0.1342i (0.0089) | 1.5×10⁻³ | **no** |
 
+With the second program's x derivative scaled by 1.02 (`--mutate=speed`, degrees 160 and 192) the agreement at D 4.10
+and l = 16 fails: it gives +0.5451 + 0.4516i, 0.54 from `ring_waves.py` (exit 1).
+
 **The one that does not pass.** At D 4.05 and l = 32 the second program's real part is −0.025906 at degree 320,
 −0.025911 at degree 384 and −0.025788 at 12800 steps. Its imaginary part is 0.135129, 0.136716 and 0.134767: the change
 with degree, 1.6×10⁻³, is over the 10⁻³ asked. The distance to `ring_waves.py` is inside its bar. «N256»
@@ -368,6 +371,7 @@ solutions that are not smooth at the light cone; this is not tested.
   puts it at 3.776.
 - **Solution 2 has no second program above l = 8.** Its ends at l = 16 to 64 rest on `ring_waves.py`.
 - **The damping term's effect on the rates** is measured at a few points only (sections 2, 4 and 7), not on every run.
+- **On solution 3 at l = 32 the inner edge was not halved**, and the time step was halved at one point only.
 - **The constant on solution 3 at D 4.34** misses its bar (3.4×10⁻⁴ against 10⁻⁴).
 - **The extra eigenvalues of the second program** at high degree are not explained.
 - **No background between the states** was interpolated: each D used here is a stored or a newly solved state.
