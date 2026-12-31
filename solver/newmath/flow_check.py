@@ -1,0 +1,445 @@
+#!/usr/bin/env python3
+"""Periods of solutions 1 to 5 at low D from a second program, against the stored ones (notes/FLOW_CHECK.md, #1326).
+
+The second program treats a solution as a flow of one function H(X) inside the past light cone, with H -> -H after half a
+period h. It is not in this repository: FLOWDIR is its folder and STATES the folder of the solved states that its states.csv
+lists. This script uses its equations, grids, start from a state and closing matrix, and solves with plain full Newton steps
+(np.linalg.solve, no ridge, no damping, the grid fixed at the start's).
+
+Run from the repository's root:
+  python3 solver/newmath/flow_check.py solve FLOWDIR STATES OUT K D [VARIANT ...]   the solves of one state, into OUT/*.json
+  python3 solver/newmath/flow_check.py run FLOWDIR STATES OUT TABLE [--procs=7]     the queue; TABLE is starts, all or controls
+  python3 solver/newmath/flow_check.py table FLOWDIR OUT                            the CSVs from the JSONs, without solving
+  python3 solver/newmath/flow_check.py check [--mutate=shift|drop|stored|keep|same] the stored tables; a mutation must exit 1
+  python3 solver/newmath/flow_check.py plot [--check]                               flow_check.svg from flow_check.csv
+
+VARIANT is S:N:RTOL:START with S pieces of the half period, N points in each domain, the integrator's relative tolerance, and
+START one of kept (the state's h), up (h x 1.001), down (h x 0.999), bump (H plus 1% of its largest value in a Gaussian at
+X = 0.5 of width 0.15). --from=J starts from solution J's state at D, --doff=X solves at D + X.
+
+flow_check.csv         one row per state: the three solves of the period and the verdict
+flow_check_starts.csv  one row per solve: moved starts and single changes of pieces, N and rtol
+flow_check_controls.csv  the wrong solution's start and a D off by 0.001, which must be reported as different
+Float64; no np.longdouble. Needs numpy, scipy, python-flint, mpmath, gmpy2, multidouble and sympy.
+"""
+import csv
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+MAIN = os.path.join(HERE, "flow_check.csv")
+STARTS = os.path.join(HERE, "flow_check_starts.csv")
+CONTROLS = os.path.join(HERE, "flow_check_controls.csv")
+SVG = os.path.join(HERE, "flow_check.svg")
+PAPER = os.path.join(ROOT, "hp", "data", "solutions_all_D.csv")
+KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
+MUT = KW.get("mutate")
+
+PIECE = 0.33  # largest length of a piece in ln T on the first grid
+LEAST = 12  # fewest pieces
+BASE = (20, 1e-12)  # points per domain and rtol on the first grid
+FINE = (22, 3e-13, 4)  # points, rtol and extra pieces on the second
+STEPS = 14  # most Newton steps
+COUNTS = {1: 1, 2: 28, 3: 44, 4: 34, 5: 12}  # states from D 3.2 to 8 in the folder's states.csv
+AGREE = 1e-6  # largest spread of h over the three solves of a state, relative to h
+RESBAR = 1e-9  # largest final residual of a solve that counts
+MOVE = 1e-3  # relative move of h in the up and down starts
+MAINCOLS = ["solution", "D", "M", "h_state", "h_paper", "h_paper_err", "pieces_a", "n_a", "h_a_up", "h_a_down", "res_a_up", "res_a_down",
+            "pieces_b", "n_b", "h_b_up", "res_b_up", "seconds", "spread", "counted", "why_not", "h_flow", "diff", "differs"]
+STARTCOLS = ["solution", "D", "pieces", "n", "rtol", "start", "h_state", "h_start", "h", "residual", "steps", "status", "seconds"]
+CONTROLCOLS = ["control", "solution", "D", "from_solution", "D_solved", "pieces", "n", "h_row", "h", "residual", "status", "diff", "reported"]
+
+
+def states(flowdir):
+    with open(os.path.join(flowdir, "states.csv"), newline="") as fh:
+        return [(int(k), float(D), int(M), f) for k, D, M, f in csv.reader(fh)]
+
+
+def paper():
+    """(solution, D) -> (half period, its error) from the best solved row of the table of all solutions."""
+    out = {}
+    with open(PAPER, newline="") as fh:
+        for r in csv.DictReader(fh):
+            if r["best"] == "1" and r["grade"] == "solved" and r["method"] != "fit" and r["D"] != "inf":
+                out[int(r["solution"]), float(r["D"])] = (float(r["Delta"]) / 2, float(r["error"]) / 2 if r["error"] else math.nan)
+    return out
+
+
+def grids(h):
+    s = max(LEAST, math.ceil(h / PIECE))
+    return (s, *BASE), (s + FINE[2], FINE[0], FINE[1])
+
+
+def label(v):
+    return f"{v[0]}:{v[1]}:{v[2]:g}:{v[3]}"
+
+
+def name(k, D, source, doff):
+    return f"s{k}_D{D:g}" + (f"_from{source}" if source != k else "") + (f"_off{doff:g}" if doff else "") + ".json"
+
+
+def read(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def write(path, text):
+    with open(path + ".tmp", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    os.replace(path + ".tmp", path)
+
+
+def peak_gb():
+    if sys.platform != "win32":
+        import resource
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2**30 if sys.platform == "darwin" else 2**20)
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in
+                    ("peak_ws", "ws", "a", "b", "c", "d", "pagefile", "peak_pagefile")]
+
+    c = Counters()
+    c.cb = ctypes.sizeof(c)
+    handle = ctypes.windll.kernel32.GetCurrentProcess
+    handle.restype = wintypes.HANDLE
+    get = ctypes.windll.psapi.GetProcessMemoryInfo
+    get.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+    get(handle(), ctypes.byref(c), c.cb)
+    return max(c.peak_ws, c.peak_pagefile) / 2**30
+
+
+# the solve
+
+def newton(problem, imat, log):
+    """Full Newton steps on the closing conditions of the pieces. Returns the status and the history."""
+    import numpy as np
+    pieces = problem.S
+    ends = problem.ends()
+    miss = problem.residual(ends)
+    history = [{"residual": max(float(abs(v).max()) for v in miss), "h": float(problem.h)}]
+    for step in range(STEPS):
+        off = np.cumsum([0] + [f.M for f in problem.f])
+        T = off[-1]
+        A, b = np.zeros((T + 1, T + 1)), np.zeros(T + 1)
+        for j in range(pieces):
+            f, k = problem.f[j], (j + 1) % pieces
+            Z = f.evolve(problem.H[j], 0, steps=ends[j][1], tangent=True)
+            through = imat(f, problem.f[k])
+            A[off[k]:off[k + 1], off[j]:off[j + 1]] += through @ Z[:, 1:]
+            A[off[k]:off[k + 1], off[k]:off[k + 1]] -= (1 if k else -1) * np.eye(problem.f[k].M)
+            A[off[k]:off[k + 1], T] = through @ f.rhs(Z[:, 0]) / pieces
+            b[off[k]:off[k + 1]] = -miss[j]
+        flow0 = problem.f[0].rhs(problem.H[0])
+        A[T, :off[1]] = flow0 * np.gradient(np.log(problem.f[0].X + .02))
+        x = np.linalg.solve(A, b)
+        for j in range(pieces):
+            problem.H[j] = problem.H[j] + x[off[j]:off[j + 1]]
+        problem.h = problem.h + x[T]
+        try:
+            ends = problem.ends()
+            miss = problem.residual(ends)
+            residual = max(float(abs(v).max()) for v in miss)
+        except RuntimeError:
+            residual = math.inf
+        before = history[-1]["residual"]
+        history.append({"residual": residual, "h": float(problem.h), "dh": float(x[T]), "dx": float(abs(x[:T]).max())})
+        log(history)
+        if not residual < 1e2 or not problem.h > 0:
+            return "diverged", history
+        if residual < RESBAR and abs(x[T]) < 1e-9 * problem.h:
+            return "converged", history
+        # at the floor: a small step that no longer cuts the residual by 10
+        if residual < RESBAR and residual > before / 10 and before < RESBAR:
+            return "floor", history
+        if step >= 5 and residual > history[-6]["residual"] / 2:
+            return "stalled", history
+    return "steps", history
+
+
+def solve(flowdir, statesdir, out, k, D, variants):
+    k, D, source, doff = int(k), float(D), int(KW.get("from", k)), float(KW.get("doff", 0))
+    os.environ["FLOW_REPO"], os.environ["FLOW_STATES"] = ROOT, statesdir
+    sys.path.insert(0, flowdir)
+    sys.argv = sys.argv[:1]
+    import numpy as np
+    import dsf
+    import dss
+    import st2
+    for key in states(flowdir):
+        dss.rc.STATES[key[0], key[1]] = key[3]  # read the file that states.csv lists
+    dsf.KN = 20
+    path = os.path.join(out, name(k, D, source, doff))
+    record = read(path) if os.path.exists(path) else {"solution": k, "D": D, "from": source, "doff": doff, "solves": {}}
+    start = time.time()
+    state = st2.FromState((source, D))
+    record.update(h_state=float(state.d.h), load_seconds=round(time.time() - start, 1))
+    for text in variants:
+        if text == "default":
+            a, b = grids(record["h_state"])
+            todo = [(*a, "up"), (*a, "down"), (*b, "up")]
+        else:
+            s, n, rtol, kind = text.split(":")
+            todo = [(int(s), int(n), float(rtol), kind)]
+        for v in todo:
+            key = label(v)
+            if key in record["solves"] and record["solves"][key]["status"] not in ("running", "error"):
+                continue
+            s, n, rtol, kind = v
+            t0 = time.time()
+            h = state.d.h * {"up": 1 + MOVE, "down": 1 - MOVE}.get(kind, 1)
+
+            def fun(when, X):
+                H = state(when, X)
+                return H + .01 * abs(H).max() * np.exp(-((X - .5) / .15)**2) if kind == "bump" else H
+
+            entry = record["solves"][key] = {"pieces": s, "n": n, "rtol": rtol, "start": kind, "h_start": float(h), "status": "running"}
+
+            def log(history):
+                entry.update(history=history, steps=len(history) - 1, h=history[-1]["h"], residual=history[-1]["residual"],
+                             seconds=round(time.time() - t0, 1), peak_gb=round(peak_gb(), 2))
+                write(path, json.dumps(record, indent=1))
+
+            try:
+                problem = dsf.Problem(D + doff - 2, fun, h, s, N=n, rtol=rtol)
+                entry["points"] = [f.M for f in problem.f]
+                status, history = newton(problem, dsf.imat, log)
+                log(history)
+                entry["status"] = status
+            except (RuntimeError, np.linalg.LinAlgError, ValueError, MemoryError) as e:
+                entry.update(status="error", error=f"{type(e).__name__}: {e}", seconds=round(time.time() - t0, 1))
+            write(path, json.dumps(record, indent=1))
+            print(f"s {k} D {D:g} {key}: {entry['status']} h {entry.get('h', math.nan):.12g} residual {entry.get('residual', math.nan):.1e}"
+                  f" steps {entry.get('steps')} {entry['seconds']} s peak {entry.get('peak_gb')} GB", flush=True)
+    return 0
+
+
+# the tables
+
+def good(e):
+    return e is not None and e["status"] in ("converged", "floor") and e["residual"] <= RESBAR
+
+
+def judge(row):
+    """counted, why_not, h_flow, diff and differs from a row's solves; strings as in the CSV."""
+    triple = [(row[f"h_{t}"], row[f"res_{t}"]) for t in ("a_up", "a_down", "b_up")]
+    failed = [t for t, (h, r) in zip(("first grid, start up", "first grid, start down", "second grid"), triple) if not h or float(r) > RESBAR]
+    hs = [float(h) for h, _ in triple if h]
+    spread = (max(hs) - min(hs)) if len(hs) > 1 else math.nan
+    if not any(h or r for h, r in triple):
+        why = "not run"
+    elif failed:
+        why = "no solve: " + ", ".join(failed)
+    elif not spread <= AGREE * max(hs):
+        why = "the three solves disagree"
+    else:
+        why = ""
+    out = {"spread": "" if math.isnan(spread) else f"{spread:.2e}", "counted": "no" if why else "yes", "why_not": why, "h_flow": "", "diff": "", "differs": ""}
+    if not why:
+        h = float(row["h_b_up"])
+        paper_h = row["h_paper"]
+        ref = float(paper_h or row["h_state"])
+        err = float(row["h_paper_err"] or 0) if paper_h else 0.0
+        out.update(h_flow=repr(h), diff=f"{h - ref:.3e}", differs="yes" if abs(h - ref) > spread + err else "no")
+    return out
+
+
+def main_row(k, D, M, record, stored):
+    a, b = grids(record["h_state"])
+    solves = record["solves"]
+    row = {"solution": k, "D": f"{D:g}", "M": M, "h_state": repr(record["h_state"]), "h_paper": "", "h_paper_err": "",
+           "pieces_a": a[0], "n_a": a[1], "pieces_b": b[0], "n_b": b[1]}
+    if (k, D) in stored:
+        row["h_paper"], err = repr(stored[k, D][0]), stored[k, D][1]
+        row["h_paper_err"] = "" if math.isnan(err) else f"{err:.2e}"
+    seconds = 0.0
+    for tag, v in (("a_up", (*a, "up")), ("a_down", (*a, "down")), ("b_up", (*b, "up"))):
+        e = solves.get(label(v))
+        row[f"h_{tag}"] = repr(e["h"]) if good(e) else ""
+        row[f"res_{tag}"] = f"{e['residual']:.2e}" if e and "residual" in e else ""
+        seconds += e.get("seconds", 0.0) if e else 0.0
+    row["seconds"] = round(seconds)
+    return {**row, **judge(row)}
+
+
+def done(record):
+    a, b = grids(record["h_state"])
+    wanted = [label((*a, "up")), label((*a, "down")), label((*b, "up"))]
+    return all(w in record["solves"] and record["solves"][w]["status"] != "running" for w in wanted)
+
+
+def save_csv(path, cols, rows):
+    import io
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, cols, lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    write(path, buf.getvalue())
+
+
+def table(flowdir, out):
+    stored = paper()
+    listed = states(flowdir)
+    records = {f: read(os.path.join(out, f)) for f in sorted(os.listdir(out)) if f.endswith(".json")}
+    main, starts, controls = [], [], []
+    for k, D, M, _ in listed:
+        rec = records.get(name(k, D, k, 0))
+        if rec and "h_state" in rec and 3.2 <= D <= 8 and done(rec):
+            main.append(main_row(k, D, M, rec, stored))
+    for rec in records.values():
+        if rec["from"] == rec["solution"] and not rec["doff"] and rec["D"] in STARTS_D.get(rec["solution"], ()):
+            for e in rec["solves"].values():
+                if e["status"] != "running":
+                    starts.append({"solution": rec["solution"], "D": f"{rec['D']:g}", "pieces": e["pieces"], "n": e["n"], "rtol": f"{e['rtol']:g}",
+                                   "start": e["start"], "h_state": repr(rec["h_state"]), "h_start": repr(e["h_start"]),
+                                   "h": repr(e["h"]) if "h" in e else "", "residual": f"{e['residual']:.2e}" if "residual" in e else "",
+                                   "steps": e.get("steps", ""), "status": e["status"], "seconds": round(e.get("seconds", 0))})
+    for tag, k, D, source, doff in CONTROL:
+        rec = records.get(name(k, D, source, doff))
+        if not rec:
+            continue
+        for e in rec["solves"].values():
+            if e["status"] == "running":
+                continue
+            ref = stored[k, D][0]
+            diff = e["h"] - ref if "h" in e else math.nan
+            said = "no solve" if not good(e) else "different" if abs(diff) > AGREE * ref else "same"
+            controls.append({"control": tag, "solution": k, "D": f"{D:g}", "from_solution": source, "D_solved": f"{D + doff:g}", "pieces": e["pieces"],
+                             "n": e["n"], "h_row": repr(ref), "h": repr(e.get("h", "")) if "h" in e else "",
+                             "residual": f"{e['residual']:.2e}" if "residual" in e else "", "status": e["status"],
+                             "diff": "" if math.isnan(diff) else f"{diff:.3e}", "reported": said})
+    for path, cols, rows, keys in ((MAIN, MAINCOLS, main, ("solution", "D")), (STARTS, STARTCOLS, starts, ("solution", "D", "pieces", "n", "rtol", "start")),
+                                   (CONTROLS, CONTROLCOLS, controls, ("control", "pieces", "n"))):
+        if rows:
+            save_csv(path, cols, sorted(rows, key=lambda r: tuple(float(r[c]) if c in ("solution", "D", "pieces", "n", "rtol") else r[c] for c in keys)))
+    return 0
+
+
+# the queue
+
+STARTS_D = {2: (4.0, 5.03125), 3: (4.0, 5.0), 4: (4.0, 5.0)}  # solution 2 has no state at D 5
+CONTROL = [("wrong solution", 4, 4.0, 3, 0.0), ("D off by 0.001", 2, 4.0, 2, 1e-3), ("D off by 0.001", 3, 4.0, 3, 1e-3)]
+
+
+def jobs(flowdir, which):
+    """(k, D, source, doff, variants) of a table."""
+    if which == "all":
+        return [(k, D, k, 0.0, ["default"]) for k, D, _, _ in states(flowdir) if 3.2 <= D <= 8]
+    out = []
+    if which == "starts":
+        stored = paper()
+        for k, Ds in STARTS_D.items():
+            for D in Ds:
+                (s, n, rtol), _ = grids(stored[k, D][0] if (k, D) in stored else 4.5)
+                variants = [(s, n, rtol, kind) for kind in ("up", "down", "bump", "kept")]
+                variants += [(s, FINE[0], rtol, "up"), (s, 24, rtol, "up"), (s, n, FINE[1], "up"), (s, n, 1e-11, "up"), (s + 4, n, rtol, "up"), (s + 8, n, rtol, "up")]
+                out.append((k, D, k, 0.0, [label(v) for v in variants]))
+    else:
+        stored = paper()
+        for _, k, D, source, doff in CONTROL:
+            (s, n, rtol), _ = grids(stored[source, D][0])
+            out.append((k, D, source, doff, [label((s, n, rtol, "up"))]))
+    return out
+
+
+def run(flowdir, statesdir, out, which):
+    os.makedirs(out, exist_ok=True)
+    procs = int(KW.get("procs", 7))
+    queue, running = jobs(flowdir, which), {}
+    if "only" in KW:
+        queue = [j for j in queue if j[0] in [int(x) for x in KW["only"].split(",")]]
+    if which == "all":
+        # hardest first: the higher solutions, then the lower D
+        queue.sort(key=lambda j: (-j[0], j[1]))
+    env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    while queue or running:
+        while queue and len(running) < procs:
+            k, D, source, doff, variants = queue.pop(0)
+            stem = name(k, D, source, doff)[:-5]
+            log = open(os.path.join(out, stem + ".log"), "a", encoding="utf-8")
+            cmd = [sys.executable, "-B", os.path.abspath(__file__), "solve", flowdir, statesdir, out, str(k), repr(D), *variants,
+                   f"--from={source}", f"--doff={doff!r}"]
+            low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
+            p = subprocess.Popen(cmd if low else ["nice", "-n", "10", *cmd], stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=low)
+            running[stem] = (p, log, time.time())
+        time.sleep(2)
+        for stem, (p, log, t0) in list(running.items()):
+            late = time.time() - t0 > float(KW.get("timeout", 3600))
+            if late and p.poll() is None:
+                p.kill()
+                p.wait()
+            if p.poll() is not None:
+                log.close()
+                del running[stem]
+                print(f"{time.strftime('%H:%M:%S', time.gmtime())} {stem}: {'timed out' if late else 'exit ' + str(p.returncode)}, {len(queue)} waiting", flush=True)
+                table(flowdir, out)
+    return 0
+
+
+# the check
+
+def verdict(ok, text):
+    print(("PASS " if ok else "FAIL ") + text)
+    return ok
+
+
+def rows_of(path):
+    with open(path, newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def check():
+    stored = paper()
+    main, controls = rows_of(MAIN), rows_of(CONTROLS)
+    if MUT == "drop":
+        main = main[1:]
+    counted = [r for r in main if r["counted"] == "yes"]
+    if MUT == "shift":
+        counted[0]["h_a_down"] = repr(float(counted[0]["h_a_down"]) * (1 + 1e-5))
+    if MUT == "stored":
+        r = next(r for r in main if r["h_paper"])
+        r["h_paper"] = repr(float(r["h_paper"]) * (1 + 1e-9))
+    if MUT == "same":
+        controls[0]["h"] = controls[0]["h_row"]
+    ok = True
+    bad = [r for r in main if any(str(judge(r)[c]) != r[c] for c in ("spread", "counted", "why_not", "h_flow", "diff", "differs"))]
+    ok &= verdict(not bad, f"{len(main)} rows, {len(counted)} counted: counted, spread, diff and differs follow from the solves in the row"
+                  + (f"; wrong for {[(r['solution'], r['D']) for r in bad][:5]}" if bad else ""))
+    off = [r for r in main if (int(r["solution"]), float(r["D"])) in stored and r["h_paper"] != repr(stored[int(r["solution"]), float(r["D"])][0])]
+    ok &= verdict(not off, f"the stored periods are those of hp/data/solutions_all_D.csv ({sum(bool(r['h_paper']) for r in main)} rows have one)")
+    have = {(int(r["solution"]), r["D"]) for r in main}
+    found = {k: sum(x[0] == k for x in have) for k in COUNTS}
+    ok &= verdict(found == COUNTS, f"rows per solution {found}, listed states from D 3.2 to 8 {COUNTS}")
+    said = []
+    for r in controls:
+        diff = float(r["h"]) - float(r["h_row"]) if r["h"] else math.nan
+        said.append(float(r["residual"] or "inf") <= RESBAR and abs(diff) > AGREE * float(r["h_row"]))
+    ok &= verdict(bool(said) and all(said) and {r["control"] for r in controls} == {c[0] for c in CONTROL},
+                  f"controls: {sum(said)} of {len(said)} wrong starts solve and are reported as different")
+    # each counted period left the start it was given
+    moved = [abs(float(r["h_a_up"]) / float(r["h_state"]) - 1) < MOVE / 2 and abs(float(r["h_a_down"]) / float(r["h_state"]) - 1) < MOVE / 2 for r in counted]
+    if MUT == "keep":
+        r = counted[0]
+        moved[0] = abs(float(r["h_state"]) * (1 + MOVE) / float(r["h_state"]) - 1) < MOVE / 2
+    ok &= verdict(bool(moved) and all(moved), f"{sum(moved)} of {len(moved)} counted periods came back from both moved starts")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    cmd = args.pop(0)
+    if cmd == "solve":
+        sys.exit(solve(*args[:5], args[5:]))
+    if cmd == "run":
+        sys.exit(run(*args))
+    if cmd == "table":
+        sys.exit(table(*args))
+    if cmd == "check":
+        sys.exit(check())
+    sys.exit(f"unknown command {cmd}")
