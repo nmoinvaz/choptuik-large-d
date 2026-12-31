@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-79 discovery · 870 result · 124 negative · 138 correction · 8 retraction · 76 superseded
+79 discovery · 871 result · 124 negative · 138 correction · 8 retraction · 76 superseded
 
 ## Discovery
 
@@ -92,6 +92,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1379"></a>F1379 | 2026-12-31 | Solution 4 has a further pair of light rings below D 3.2028, where light makes exactly three small oscillations about the ring in half a period. Two forecasts made before the search gave 3.21 and 3.22. A second program closes both rings on the solved state at D 3.2. A search of the light rays at D 3.225, 3.25 and 3.3 finds neither. So solution 4's further pairs end at D 3.650, 3.387 and 3.203. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1378"></a>F1378 | 2026-12-31 | The push behind the reversals, g'/(1 - g^2) - g, is a square wave of height sqrt(D - 1) without its fast parts: its first harmonic has that size within 5 % for solutions 1 to 4 at D 4. For solution 1 from D 4 to 60 the first harmonic alone gives the field's rate on the light cone within 5.2 % of its height. The harmonic is read off, not derived. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1377"></a>F1377 | 2026-12-31 | During a rest the last reversal still dies away while the next one grows. With nothing fitted, these two exact tails give the tilt 1 - \|g\| on the light cone within 21 % and 18 % on average for solutions 3 and 4 at D 3.2 to 8, over up to two decades. A small wave with one fitted strength per state brings it to 13 % and 11 %. The bar of 5 % set before is met by 10 of 85 states. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1376"></a>F1376 | 2026-12-31 | Solution 4 has exactly seven growing spherical modes at D = 4 with lambda from 0.21 to 5.0, all real: the zeros of the matching determinant are counted by its winding on 64 points. None of the five complex zeros found keeps the constraint. Below 0.21 the count is not settled, since for two of them no 96-point run converges. It makes F1331's 'at least seven' exact above 0.21. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
