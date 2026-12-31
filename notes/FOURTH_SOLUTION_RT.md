@@ -137,6 +137,18 @@ The other control multiplies every field of the solved D 5.5 state by a factor a
 So the solver returns only from very near a solution. The weak directions are held near the start, and a start that is
 off by 10⁻⁶ of itself stays off.
 
+Before the walk below D 3.9, the controls were run again on an x86-64 Windows machine with the same program, built
+there:
+
+| control | result | exit |
+|---|---|---|
+| D 4 predicted from the 128 states at D 4.1 to 4.6 and solved on 128 | 15.0115190524, 6×10⁻¹⁰ from the table | 0 |
+| D 5.5 state scaled by 1.05 | not counted: the solve diverges | 1 |
+| D 5.5 state scaled by 1.00000001 | counted, +5.1×10⁻⁸ | 0 |
+| the same, `--mutate=ref` | not counted | 1 |
+| the 96-point D 3.8 state, constraint 1.8×10⁻⁶ | refused | 1 |
+| the same, `--mutate=nobar` | counted | 0 |
+
 ## 5. What fails
 
 - **Long steps.** From D 4.7 to 4.5 in one step the start has max |F| = 8×10⁻³ and the solve is refused. The order 6
