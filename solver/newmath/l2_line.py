@@ -31,7 +31,20 @@ are e times the size of chi. float64 factors the operator, and each order is ref
       --mutate=coupling  as above (a control: the rates must change)
       --l=1              the planted pair: the translation (rate 1) and the boost (rate 0) are exact at every D, so the sum must be
                          1 and the product 0 at every order. Exit 1 if not
-      --mutate=order2    one coefficient of one equation at order 2 moved by 1e-3 (a control: the planted pair must be missed)"""
+      --mutate=order2    one coefficient of one equation at order 2 moved by 1e-3 (a control: the planted pair must be missed)
+
+    l2_line.py sum A.json [B.json] [--terms=N --D=200,...]
+                                                        the mean of the pair (0 and -1) and the square of half its difference
+                                                        as series in e, their agreement between two runs, fractions of
+                                                        polynomials at each D, and the fractions' poles nearest e = 0
+
+    l2_line.py table l2_line.csv SHOOT.jsonl... --series=A.json,B.json --D=10000,... [--grid=A.csv,B.csv,... --gate=1e-6]
+                                                        the line's table: series rows at --D, the shooting rows that are results
+                                                        (dip 1.5, change 1e-3), and the grid program's rows, two resolutions per D.
+                                                        change: series, between the two runs or the fractions' middle half,
+                                                        whichever is more; shoot and grid, between two settings. Exit 1 if the grid
+                                                        misses the shooting row by more than --gate"""
+import csv
 import json
 import os
 import sys
@@ -411,7 +424,7 @@ class Jet:
         return Jet(s.p, s.val, d).strip()
 
 
-def background(sol, K):
+def series_background(sol, K):
     """the Jets of the background symbols from the orders of large_d_series"""
     G, H = C.G, C.G // 2
 
@@ -478,7 +491,7 @@ class Model:
         C.U = arb_series([arb(0)] + [C.a] * (C.N - 1), C.N)
         C.iU = arb_series([1 / C.a, -1 / C.a], C.N)
         s.K, s.M, s.N, s.H, s.l, s.mutate = K, M, q.N, q.G, l, mutate
-        bs, om = background(sol, K + 3)
+        bs, om = series_background(sol, K + 3)
         s.om = om
         even, odd = list(range(0, M, 2)), list(range(1, M + 1, 2))
         s.harm = {"H1": even, "H2": even, "K": even, "chi": odd}
@@ -845,10 +858,201 @@ def planted(result):
         sys.exit("the planted pair is missed")
 
 
+A_BG = "18.2932"   # the background's nearest singular point is at e = -1 / A_BG (large_d_series.csv, column sing)
+
+
+def fractions(lp, mpf, mp, c, N):
+    """several fractions of polynomials of near-equal degrees through the first N coefficients of c, and their poles"""
+    out = []
+    for m in range(4):
+        L = N // 2
+        M = N - 1 - L - m
+        if M < 1:
+            continue
+        try:
+            out.append(lp.fraction(c[:N], L, M))
+        except ZeroDivisionError:
+            pass
+    return out
+
+
+def series_tools():
+    """large_d_period.py's fractions and recast, the two runs' means and squares, and the sums at one D"""
+    inner_conv()
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import large_d_period as lp
+    sys.argv = argv
+    from mpmath import mp, mpf, polyroots
+    mp.dps = 60
+    return lp, mp, mpf, polyroots
+
+
+def pair_runs(paths, mpf):
+    runs = []
+    for path in paths:
+        with open(path) as h:
+            row = json.load(h)
+        a, b = ([mpf(x) for x in row["rates"][k]] for k in ("0", "-1"))
+        n = len(a)
+        d = [(x - y) / 2 for x, y in zip(a, b)]
+        runs.append(dict(mean=[(x + y) / 2 for x, y in zip(a, b)], square=[sum(d[i] * d[k - i] for i in range(k + 1)) for k in range(n)],
+                         name=f"J{row['J']} M{row['M']}"))
+    return runs
+
+
+def summed(lp, mp, mpf, c, D, form):
+    """c, a series in e, at D: the median over the fractions and 3 truncations, the half range and the middle half range"""
+    A = 1 / mpf(A_BG)
+    e = x = 1 / (mpf(D) - 2)
+    if form == "z":
+        t = mp.sqrt((e + A) / ((1 - e) * A))
+        x, c = (t - 1) / (t + 1), lp.recast(c, A)
+    v = []
+    for N in (len(c) - 4, len(c) - 2, len(c)):
+        for p, den in fractions(lp, mpf, mp, c, N):
+            v.append(sum(y * x ** i for i, y in enumerate(p)) / sum(y * x ** i for i, y in enumerate(den)))
+    v.sort()
+    return ((v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2, (v[-1] - v[0]) / 2, (v[3 * len(v) // 4] - v[len(v) // 4]) / 2)
+
+
+def sum_run(paths, terms, Ds):
+    """the mean of the pair and the square of half its difference, as series in e, summed at each D"""
+    lp, mp, mpf, polyroots = series_tools()
+    runs = pair_runs(paths, mpf)
+    n = min(len(r["mean"]) for r in runs)
+    print(f"coefficients of e^k; agreement is |difference| / |value| between {' and '.join(r['name'] for r in runs)}")
+    print("k   mean                 agreement  square               agreement")
+    for k in range(n):
+        line = f"{k:2d}"
+        for q in ("mean", "square"):
+            v = runs[-1][q][k]
+            ag = abs(v - runs[0][q][k]) / abs(v) if len(runs) > 1 and v else 0
+            line += f"  {mp.nstr(v, 12):20s} {float(ag):.1e}  "
+        print(line)
+    n = min(n, terms) if terms else n
+    for q in ("mean", "square"):
+        c = runs[-1][q][:n]
+        for form in ("z", "e"):
+            print(f"\n{q}, fractions in {form}" + (f", z from A = {A_BG}" if form == "z" else "") + "; +- is the half range over "
+                  "the fractions and over 3 truncations, not a bound")
+            for D in Ds:
+                med, half, mid = summed(lp, mp, mpf, c, D, form)
+                print(f"  D {float(D):7g}  {float(med):+.6g}  +- {float(half):.1e}  middle half +- {float(mid):.1e}")
+        for N in (n - 4, n - 2, n):
+            M = (N - 1) // 2
+            den = lp.fraction(c[:N], N - 1 - M, M)[1]
+            roots = sorted(polyroots(den[::-1], maxsteps=400, extraprec=400), key=abs)[:4]
+            print(f"  {q}: nearest poles in e of [{N - 1 - M}/{M}]:", "  ".join(mp.nstr(r, 4) for r in roots))
+
+
+def shot_rows(paths):
+    """the shooting rows that are results, the one of least change for each D and line"""
+    best = {}
+    for path in paths:
+        with open(path) as h:
+            for line in h:
+                r = json.loads(line)
+                if r.get("dip", 0) < 1.5 or r["change"] > 1e-3 or r["mutate"]:
+                    continue
+                key = (round(r["D"], 4), r["line"] if r["line"] in ("hi", "lo") else "pair")
+                if key not in best or r["change"] < best[key]["change"]:
+                    best[key] = r
+    return best
+
+
+def grid_rows(paths):
+    """the grid program's eigenvalues by D, one list per file"""
+    out = {}
+    for path in paths:
+        with open(path) as h:
+            vals = {}
+            for row in csv.reader(h):
+                if row and row[0] != "D":
+                    vals.setdefault(round(float(row[0]), 4), dict(M=row[5], Nx=row[4], ev=[]))["ev"].append(complex(float(row[8]), float(row[9])))
+        for D, v in vals.items():
+            out.setdefault(D, []).append(v)
+    return out
+
+
+def line_row(D, om, a, b, program, resolution, change):
+    """a, b: the two rates when both are real, else the rate and None. square is (half the split)^2, or minus the square of the
+    frequency's distance from the nearer of 0 and omega (column lock: which of the two)"""
+    im = abs(a.imag)
+    if b is None:
+        lock = int(abs(om - im) < im)
+        mean, square = a.real, -(abs(om - im) if lock else im) ** 2
+        return [D, a.real, im, "", mean, square, lock, program, resolution, change]
+    mean, square = (a.real + b.real) / 2, ((a.real - b.real) / 2) ** 2
+    return [D, a.real, im, b.real, mean, square, int(abs(om - im) < im), program, resolution, change]
+
+
+def table_run(out, shots, series, grids, Ds, gate):
+    lp, mp, mpf, _ = series_tools()
+    runs = pair_runs(series, mpf)
+    rows, bad, om_of = [], 0, {}
+    for D in Ds:
+        got = {}
+        for q in ("mean", "square"):
+            v = [summed(lp, mp, mpf, r[q], D, "z") for r in runs]
+            got[q] = v[-1][0], float(max(abs(v[-1][0] - v[0][0]), v[-1][2]))
+        (mean, dm), (square, dq) = got["mean"], got["square"]
+        assert square > 0, f"D {D}: the series pair is not real"
+        h = mp.sqrt(square)
+        change = dm + dq / (2 * float(h))
+        assert change < gate, f"D {D}: the series is good to {change:.1e} only"
+        rows.append(line_row(float(D), 1.0, complex(float(mean + h)), complex(float(mean - h)), "series",
+                             " ".join(f"K{len(r['mean']) - 1} {r['name']}" for r in runs[-1:]), float(change)))
+    best = shot_rows(shots)
+    for D in sorted({k[0] for k in best}):
+        got = {n: best[(D, n)] for n in ("hi", "lo", "pair") if (D, n) in best}
+        r = min(got.values(), key=lambda v: v["change"])
+        om_of[D] = r["omega"]
+        z = lambda v: complex(v["re"], v["im"])
+        res = f"J{r['J']} J{r['J_b']}"
+        if "hi" in got and "lo" in got and abs(z(got["hi"]) - z(got["lo"])) > 1e-2:
+            rows.append(line_row(r["D"], r["omega"], z(got["hi"]), z(got["lo"]), "shoot", res,
+                                 max(got["hi"]["change"], got["lo"]["change"])))
+        else:
+            rows.append(line_row(r["D"], r["omega"], z(r), None, "shoot", res, r["change"]))
+    for D, files in sorted(grid_rows(grids).items()):
+        ref = [v for v in rows if v[7] == "shoot" and abs(v[0] - D) < 1e-3]
+        assert ref and len(files) == 2, f"D {D}: needs a shooting row and two grid resolutions"
+        ref, om = ref[0], om_of[round(ref[0][0], 4)]
+        targets = [complex(ref[1], ref[2])] + ([complex(ref[3], ref[2])] if ref[3] != "" else [])
+        picks, miss = [], 0.0
+        for t in targets:
+            # a rate is known up to 2 i omega and conjugation
+            fold = lambda z: complex(z.real, abs((z.imag + om) % (2 * om) - om))
+            two = [min((fold(z) for z in f["ev"]), key=lambda z: abs(z - fold(t))) for f in files]
+            picks.append(two)
+            miss = max(miss, abs(two[-1] - fold(t)))
+        change = max(abs(p[1] - p[0]) for p in picks)
+        res = " ".join(f"Nx{f['Nx']} M{f['M']}" for f in files)
+        rows.append(line_row(ref[0], om, picks[0][-1], picks[1][-1] if len(picks) > 1 else None, "grid", res, change))
+        print(f"D {D}: grid against shooting {miss:.1e}, grid's two resolutions {change:.1e}" + ("" if miss <= gate else "  MISS"))
+        bad += miss > gate
+    rows.sort(key=lambda v: (-v[0], v[7]))
+    with open(out, "w") as h:
+        w = csv.writer(h, lineterminator="\n")
+        w.writerow(["D", "re", "im", "re2", "mean", "square", "lock", "program", "resolution", "change"])
+        for v in rows:
+            w.writerow([f"{v[0]:.6f}"] + [f"{x:.9f}" if isinstance(x, float) else x for x in v[1:6]] + v[6:9] + [f"{v[9]:.1e}"])
+    print(f"{out}: {len(rows)} rows, {bad} grid point(s) over {gate:g}")
+    return bad
+
+
 def main(argv):
     args = [v for v in argv if not v.startswith("--")]
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
-    assert args and args[0] in ("shoot", "series"), __doc__
+    assert args and args[0] in ("shoot", "series", "sum", "table"), __doc__
+    if args[0] == "sum":
+        Ds = [v for v in kw.get("D", "200,100,40,32,20,12,10,8,6,5,4,3.9733").split(",")]
+        sum_run(args[1:], int(kw.get("terms", 0)), Ds)
+        return
+    if args[0] == "table":
+        files = lambda k: [v for v in kw.get(k, "").split(",") if v]
+        bad = table_run(args[1], args[2:], files("series"), files("grid"), files("D"), float(kw.get("gate", 1e-6)))
+        sys.exit(f"{bad} grid point(s) miss the shooting row" if bad else 0)
     if args[0] == "series":
         l = int(kw.get("l", 2))
         targets = [float(x) for x in kw.get("targets", "1,0" if l == 1 else "0,-1").split(",")]
