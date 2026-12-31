@@ -1035,6 +1035,39 @@ F=\sqrt2\,\frac{d\phi}{d\ln T},\qquad y=F\,(q_u+q_v)-q_uq_v,\qquad
 - Note, finding: [REVERSAL_CORE.md](REVERSAL_CORE.md); F1368.
 - Prior work: Brady, Phys. Rev. D 51, 4168 (1995), at D = 4; Zhao, arXiv:1503.00666, in D dimensions.
 
+### U6. Gravity at rest
+
+```math
+\frac{2m}{r^{n-1}}=\frac1{D-2}\ \text{at rest},\qquad\frac2{(D-2)(D-1)}\ \text{in the middle of a reversal},\qquad
+\frac{dC}{d\tau}=C\,(n-1+g^2)-g^2 .
+```
+
+- Letters: C = 2m/r^(n−1) on the past light cone, 1 at a horizon; g and τ as in U2.
+- Range: exact for the static solution, the reversal U3 and any solution's light cone, in this order.
+- Accuracy: solutions 3 and up rest within 2 % of it at 80 of 81 states up to D 6, solution 3 at D 6 within 2.1 %.
+- Fitted numbers: 0.
+- Status: checked symbolically; numerical evidence for the echoing solutions.
+- Script: [reversal_switch.py](../solver/newmath/reversal_switch.py) `exact`, `rest`.
+- Note, finding: [REVERSAL_SWITCH.md](REVERSAL_SWITCH.md); F1371.
+- Prior work: the static solution as in U3.
+
+### U7. The largest rate of the field from D and the period
+
+```math
+\int_{-g_1}^{g_1}\frac{dg}{(1-g^2)(s+g)}=\frac\Delta2 .
+```
+
+- Letters: g₁ is the largest |g| on the past light cone; s = √(D − 1). The law U2 is that of a magnet with one easy axis
+  in a field s times its anisotropy field; here the field switches sides every half period.
+- Range: solution 1 at D 3.2 to 4; solutions 3 and up at D 3.2 to 6. It fails for solution 1 above: 0.14 too high at
+  D 8, 0.57 at D 60.
+- Accuracy: 0.06 for solution 1, 0.005 for solutions 3 and up.
+- Fitted numbers: 0.
+- Status: numerical evidence; the magnet's law is checked symbolically.
+- Script: [reversal_switch.py](../solver/newmath/reversal_switch.py) `swing`, `high`.
+- Note, finding: [REVERSAL_SWITCH.md](REVERSAL_SWITCH.md); F1370.
+- Prior work: for the magnet Ya. B. Bazaliy, arXiv:1106.4002, Appendix D.
+
 ## X. Everything else
 
 ### X1. Exponent at the Cauchy horizon and at every light cone

@@ -4666,3 +4666,4 @@ their abstracts).
 | WebSearch, extended | echoing as a sequence of static solutions and their time reverses, boosts, long periods (the chain of [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) section 8) | none with this picture |
 | WebSearch, extended | heteroclinic chains and echoing solutions of a scalar field | none |
 | Text search, sections 2.2 and B read | arXiv:1503.00666 (Zhao) | the two static points of the homothetic system in D dimensions, and passages from them to black holes or naked singularities; no solution that joins the two is written down |
+| WebSearch, text read in part | the damped switching of a magnet with one easy axis | arXiv:1106.4002 (Bazaliy), Appendix D: dθ/dt = −α(ω₀ cos θ + h) sin θ for a field along the axis, the law of the reversal with cos θ = g; arXiv:1312.4904 (Coffey, Kalmykov, Titov) on the thermal case. Neither has gravity in it |
