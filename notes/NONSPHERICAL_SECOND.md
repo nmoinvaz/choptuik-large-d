@@ -1,21 +1,24 @@
 # NONSPHERICAL_SECOND: which nonspherical perturbations grow on the second solution near four dimensions? (#1335)
 
-**Verdict** (*numerical evidence*). On solution 2 at D = 4.13125, which lies above 4, nonspherical modes grow in every
-type and every l tried (l = 2, 3, 4): two scalar-type modes at each l, one test-field mode and one vector-type mode at
-each l. They are found, not counted: no winding count was made. The scalar-type modes stop growing one l after another
-as D rises. At l = 4 none is left at D = 4.53, at l = 3 none at D = 4.73, and the second l = 2 mode is at +0.008 at
-D = 4.73 and gone at D = 4.93. One scalar-type l = 2 mode is still growing at D = 5.93125, the highest state of the
-set, with Re λ falling from +0.55 at D = 4.13 to +0.125. A straight line through its last three rates reaches zero
-near D = 7; that is a line through three points and no result.
+**Verdict** (*numerical evidence*). Nonspherical modes grow on solution 2 on both sides of D = 4. At D = 4.13125 every
+type and every l tried (l = 2, 3, 4) has growing modes: two scalar-type modes at each l, one test-field mode and one
+vector-type mode at each l. At D = 3.93125 the scalar type has two growing modes at l = 4 and one at l = 3 that pass the
+constraint bar, and three more growing modes at l = 2 and 3 that miss it by a factor of 1 to 3 (section 4). They are
+found, not counted: no winding count was made. The scalar-type modes stop growing one l after another as D rises. At l =
+4 none is left at D = 4.53, at l = 3 none at D = 4.73, and the second l = 2 mode is at +0.008 at D = 4.73 and gone at D
+= 4.93. One scalar-type l = 2 mode is still growing at D = 5.93125, the highest state of the set, with Re λ falling from
++0.55 at D = 4.13 to +0.125. A straight line through its last three rates reaches zero near D = 7; that is a line
+through three points and no result.
 
 The test field and the vector type stop earlier: the test field ends at D = 4.607 (l = 2) and 4.190 (l = 4), as stored
 ([WAVES_HIGHER.md](WAVES_HIGHER.md)); the vector type has +0.096 at D = 4.53 (l = 2) and no converged mode above.
 Rows of these two types at D ≥ 4.73 do not converge on this grid (section 5), so "none found" there is not a proof that
 nothing grows.
 
-Not done: D = 3.73 and 3.93. Both states, sampled on 512 and 1024 steps of τ and on 400 and 800 nodes, miss the
-bar of 10⁻⁵ on the background equations (8×10⁻⁵ at best), and the filter below needs the background to solve them to
-that bar. Nothing is said below D = 4.13.
+Not done: D = 3.73125. Its sampled background misses the bar of 10⁻⁵ on the background equations (8×10⁻⁵ at best, on 512
+and 1024 steps of τ and on 400 and 800 nodes), and the filter below needs the background to solve them to that bar. The
+state at D = 3.93125 passes only with 800 nodes (tt 1.9×10⁻⁷). The vector type and the test field were not run at
+D = 3.93125. Nothing is said below D = 3.93.
 
 All numbers are *numerical evidence* from float64 runs. Rates are eigenvalues λ of the half-echo map of the linearized
 equations, with Im λ folded into [0, π/T]; "Re λ > 0" means growth.
@@ -72,8 +75,9 @@ confirms it for solution 2.
 
 The refinement of `scalar_waves.py rates` (x_min × 0.6 twice, only for modes that nearly pass) would stop at about
 0.0036, which keeps nothing here. All runs here use `--refine=0` and set x_min by hand: 0.0016 at D = 4.13125, 0.004 at
-4.53125, 0.005 at 4.73125 and 4.93125, 0.01 from 5.03125 on. At D ≥ 4.53125 the kept modes have M_t of 10⁻⁵ to 2×10⁻⁴
-and the dropped ones 0.55 to 0.8, so the two groups are far apart there.
+4.53125, 0.005 at 4.73125 and 4.93125, 0.01 from 5.03125 on. At D = 3.93125 the runs are at 0.0016, 0.0008 and 0.0004.
+At D ≥ 4.53125 the kept modes have M_t of 10⁻⁵ to 2×10⁻⁴ and the dropped ones 0.55 to 0.8, so the two groups are far
+apart there.
 
 The cost is the stiffness: the time step follows (1 + max c/x) at x_min, so x_min = 0.0016 takes 33 600 steps per half
 echo at D = 4.13125 and about 150 s per iteration.
@@ -85,6 +89,9 @@ Rates with Re λ > 0 that pass the filter, per D and l (`nonspherical_second_ver
 
 | D | l | found | Re λ + Im λ i |
 |---|---|---|---|
+| 3.93125 | 2 | 0 | · |
+| 3.93125 | 3 | 1 | +0.33368+0.4740i |
+| 3.93125 | 4 | 2 | +0.46106+0.3308i; +0.31351+0.5693i |
 | 4.13125 | 2 | 2 | +0.55222+0.2914i; +0.19720+0.8278i |
 | 4.13125 | 3 | 2 | +0.37538+0.6080i; +0.14416+0.4395i |
 | 4.13125 | 4 | 2 | +0.22934+0.8388i; +0.05522+0.1432i |
@@ -108,10 +115,30 @@ Rates with Re λ > 0 that pass the filter, per D and l (`nonspherical_second_ver
 
 Checks on each growing row: the rate moves by at most 3×10⁻⁴ when the spacing is × 0.75, the time step × 0.5 or x_min ×
 0.5 (`dre_max` in `nonspherical_second_rows.csv`, the largest of `dre_grid`, `dre_dt` and `dre_xmin`; bar 10⁻²). The
-largest is 2.5×10⁻⁴ at D = 5.93125; all but one of the others are below 4×10⁻⁵. Every growing row has these checks
-(`converged` = 1) except D = 4.93125, l = 2, whose checks were run separately (`s5c/sc_D4.93_l2.csv`). Rows with no kept
-mode were run with `--checks=0`. At D = 4.13125, l = 2 the rate of the +0.5522 mode moves by 2.8×10⁻⁴ from x_min = 0.01
-to 0.0016 and by 5×10⁻⁶ from 0.004 to 0.0016.
+largest is 2.5×10⁻⁴ at D = 5.93125; the others are below 4×10⁻⁵. Every growing row has these checks (`converged` = 1).
+Rows with no kept mode were run with `--checks=0`. At D = 4.13125, l = 2 the rate of the +0.5522 mode moves by 2.8×10⁻⁴
+from x_min = 0.01 to 0.0016 and by 5×10⁻⁶ from 0.004 to 0.0016.
+
+**D = 3.93125.** Four growing rates per l are found at l = 2, 3 and 4, but the constraint bar (10⁻³ on M_t and M_r, 10⁻²
+on E_tr and G_tt) separates them differently from D = 4.13125.
+
+| l | rate | M_t at x_min 0.0016 / 0.0008 / 0.0004 | reading |
+|---|---|---|---|
+| 2 | +0.63479+0.7957i | 4.9×10⁻³ / 3.1×10⁻³ / 3.1×10⁻³ | marginal |
+| 2 | +0.31453+0.1971i | 5.0×10⁻³ / 2.0×10⁻³ / 2.0×10⁻³ | marginal |
+| 3 | +0.53472+0.1952i | 1.1×10⁻³ at all three | marginal |
+| 3 | +0.33368+0.4740i | 5.2×10⁻⁴ / 5.0×10⁻⁴ / 5.0×10⁻⁴ | kept |
+| 4 | +0.46106+0.3308i | 6.0×10⁻⁴ at 0.0016 | kept |
+| 4 | +0.31351+0.5693i | 2.2×10⁻⁴ at 0.0016 | kept |
+
+The other growing rows (+1.60267, +0.54326 at l = 2; +1.55682, +0.56852 at l = 3; +1.50991, +0.56369 at l = 4) have M_t
+between 0.6 and 0.9 at every x_min, as at D = 4.13125, and are dropped. The marginal modes miss the bar by a factor of 1
+to 5, but unlike the ones at D = 4.13125 their M_t stops falling at x_min = 0.0008, and it is the same at spacing 0.014
+and 0.02 (l = 2 and 3, x_min 0.0016). Their rates move by less than 10⁻⁶ across all those runs. The cause of the floor
+is not found: the sampled background solves the equations to 7×10⁻⁷, which is inside the bar of 10⁻⁵ but is not shown to
+be small enough for a constraint of 10⁻³. They are therefore counted as not kept, in the table, and listed here as
+probably growing. The kept l = 3 and l = 4 modes have checks (`dre_max` 1×10⁻⁶ at most, with x_min and spacing). The l =
+2 rows were run with `--checks=0`; their rates agree across the three x_min to 10⁻⁶.
 
 The growing l = 2 mode that survives to the end, by D (the Im part is folded, so the line from one D to the next is a
 reading, not a tracked branch):
@@ -166,12 +193,15 @@ Written before the first run on solution 2 (`forecast.md` in the raw folder). Co
 | vector | 4 | 0 / 1 | 0 / not converged | 0 / not converged |
 
 Each cell is forecast / found. Of the 15 cells with a converged answer, 12 match. The misses are the second scalar mode
-at l = 4 (D 4.13), the l = 2 scalar mode at D 5.93, and the vector type at l = 4. The forecast said the scalar l = 2 end
-would be near D = 5; it is above 5.93.
+at l = 4 (D 4.13), the l = 2 scalar mode at D 5.93, and the vector type at l = 4. The runs at D = 3.93125 came after the
+forecast and were forecast separately (`forecast.md`): l = 4 two kept, hit; l = 2 and l = 3 were forecast to have 3 or
+more and 2 to 3 kept, and have none and one, with three marginal modes. The forecast said the scalar l = 2 end would be
+near D = 5; it is above 5.93.
 
 ## 7. What is not done, and what to read with care
 
-- D = 3.73125 and 3.93125 (and anything below): the backgrounds fail `bg`, see the verdict.
+- D = 3.73125 and anything below: the background fails `bg`, see the verdict. D = 3.93125 has the scalar type only.
+- The floor of M_t at D = 3.93125 (three marginal modes) is not explained.
 - Winding counts: none. "Found" means the subspace iteration returned the mode with a residual below 10⁻⁴ and it passed
   the filter and the checks of section 4; a growing mode that the iteration misses would not be in the table.
 - l ≥ 5, and l = 3 and 4 at D = 5.43125 and 5.73125, are not run.

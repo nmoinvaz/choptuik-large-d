@@ -34,10 +34,11 @@ The tables of notes/NONSPHERICAL_SECOND.md are written by these three commands f
 I1335-sph2-dh170 of choptuik-large-d-raw2 (nonspherical_second_rows.csv, nonspherical_second_verdict.csv, nonspherical_second_ladder.csv):
 
     nonspherical_second.py collect nonspherical_second_rows.csv \
+      scalar:D3.93125:$R/s39/sc_l2_x0004.csv scalar:D3.93125:$R/s39/sc_l3_x0016_checks.csv scalar:D3.93125:$R/s39/sc_l4_x0016_checks.csv \
       scalar:D4.13125:$R/s2h/sc_l2_x0016_checks.csv scalar:D4.13125:$R/s2g/sc_l3_x0016_d020.csv scalar:D4.13125:$R/s2g/sc_l4_x0016_d020.csv \
       scalar:D4.53125:$R/s5/sc_D4.53_l2.csv scalar:D4.53125:$R/s5c/sc_D4.53_l3.csv scalar:D4.53125:$R/s5/sc_D4.53_l4.csv \
       scalar:D4.73125:$R/s5c/sc_D4.73_l2.csv scalar:D4.73125:$R/s5/sc_D4.73_l3.csv scalar:D4.73125:$R/s5/sc_D4.73_l4.csv \
-      scalar:D4.93125:$R/s5/sc_D4.93_l2.csv scalar:D4.93125:$R/s5/sc_D4.93_l3.csv scalar:D4.93125:$R/s5/sc_D4.93_l4.csv \
+      scalar:D4.93125:$R/s5c/sc_D4.93_l2.csv scalar:D4.93125:$R/s5/sc_D4.93_l3.csv scalar:D4.93125:$R/s5/sc_D4.93_l4.csv \
       scalar:D5.03125:$R/s5c/sc_D5.03_l2.csv scalar:D5.03125:$R/s5/sc_D5.03_l3.csv scalar:D5.03125:$R/s5/sc_D5.03_l4.csv \
       scalar:D5.43125:$R/s5/sc_D5.43_l2.csv scalar:D5.73125:$R/s5/sc_D5.73_l2.csv \
       scalar:D5.93125:$R/s5/sc_D5.93_l2.csv scalar:D5.93125:$R/s5/sc_D5.93_l3.csv scalar:D5.93125:$R/s5/sc_D5.93_l4.csv \
@@ -55,7 +56,9 @@ I1335-sph2-dh170 of choptuik-large-d-raw2 (nonspherical_second_rows.csv, nonsphe
     nonspherical_second.py collect nonspherical_second_ladder.csv \
       scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l2.csv scalar:D4.13125_x0.004:$R/s2g/sc_l2_x004_d020.csv scalar:D4.13125_x0.0016:$R/s2h/sc_l2_x0016_checks.csv \
       scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l3.csv scalar:D4.13125_x0.0016:$R/s2g/sc_l3_x0016_d020.csv \
-      scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l4.csv scalar:D4.13125_x0.0016:$R/s2g/sc_l4_x0016_d020.csv
+      scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l4.csv scalar:D4.13125_x0.0016:$R/s2g/sc_l4_x0016_d020.csv \
+      scalar:D3.93125_x0.0016:$R/s39/sc_l2_x0016.csv scalar:D3.93125_x0.0008:$R/s39/sc_l2_x0008.csv scalar:D3.93125_x0.0004:$R/s39/sc_l2_x0004.csv \
+      scalar:D3.93125_x0.0016:$R/s39/sc_l3_x0016.csv scalar:D3.93125_x0.0008:$R/s39/sc_l3_x0008.csv scalar:D3.93125_x0.0004:$R/s39/sc_l3_x0004.csv
 
 Needs numpy and scipy; float64 only, no 80-bit longdouble.
 """
