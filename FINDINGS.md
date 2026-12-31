@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-79 discovery · 867 result · 124 negative · 138 correction · 8 retraction · 76 superseded
+79 discovery · 868 result · 124 negative · 138 correction · 8 retraction · 76 superseded
 
 ## Discovery
 
@@ -92,6 +92,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1376"></a>F1376 | 2026-12-31 | Solution 4 has exactly seven growing spherical modes at D = 4 with lambda from 0.21 to 5.0, all real: the zeros of the matching determinant are counted by its winding on 64 points. None of the five complex zeros found keeps the constraint. Below 0.21 the count is not settled, since for two of them no 96-point run converges. It makes F1331's 'at least seven' exact above 0.21. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1373"></a>F1373 | 2026-12-31 | On solution 2 the D where test waves with l lobes stop growing comes down to its own light ring end, 3.7412: 3.895, 3.836 and 3.801 for l = 16, 32 and 64. By the rule set before, the limit is 3.751 (3.61 to 3.77 over other fits). The light rings alone forecast l = 8 to 64 within 0.007. On solution 3 two programs give the ends 4.157 (l = 16) and 4.045 (l = 32), above its ring end 3.870. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1372"></a>F1372 | 2026-12-31 | Toward D = 3 each swing of solution 1's field on the light cone splits in two. The second hump is born at D 3.1997, between solved states at 3.18 and 3.2. The rate between the humps falls smoothly, 0.50 at D 3.0475, 0.34 at 3.01 and 0.002 at 3.00001, where two bursts are left. A forecast of 3.127 for the split missed. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1371"></a>F1371 | 2026-12-31 | While its field rests, an echoing solution has 2m/r^(D-3) = 1/(D - 2) on its light cone, 1 being a horizon. It is exact for the static solution, and solutions 3 and up meet it within 2 % at 80 of 81 states up to D 6. So near D = 3 a rest sits at the edge of a horizon (0.998 at D 3.0017), and at D = 3 there is no rest. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
