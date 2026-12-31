@@ -1,6 +1,7 @@
 """Near-critical collapse of almost round data at D = 3.6, 3.5 and 3.4 with solver/matter/axi_collapse (#1335).
 
     python3 axi_lowD.py bisect BIN TABLE.csv WORK LO HI [--runs N] [--procs P] [--width W] [--mutate=swap] -- options
+    python3 axi_lowD.py aim BIN LOW.csv TABLE.csv WORK DEPTH [--procs P] -- options
     python3 axi_lowD.py echo TABLE.csv D=EXTREMA.csv ... [--check] [--mutate=drop]
     python3 axi_lowD.py growth BIN TABLE.csv WORK GROWTH.csv --D 3.6|3.5|3.4 [--check] [--mutate=rate]
     python3 axi_lowD.py picture SNAP USTAR OUT.svg OUT.csv --D D --taus T,T,T,T,T [--check] [--mutate=angle]
@@ -12,15 +13,21 @@ side of the bracket, whatever its compactness reached.  Each row also holds f2, 
 up to its stop: the stop at 2 m / r >= 0.85 is trusted for the side of a run only while f2 is at most 0.02.  A table
 that exists is continued: its rows give the bracket, and LO and HI are not run again.  WORK keeps one history per run.
 
+`aim` finds the runs close to the threshold at another angular resolution without bisecting from the start.  LOW.csv
+is a bisection at few degrees on the same radial grid.  Its dispersed runs give -ln tmax = c + gamma ln(gap) + a sine
+of period Delta / (2 gamma) in ln(gap), gap = p* - p, tmax the largest central d psi / dr.  Each dispersed run of the new
+resolution reads its own gap from that law, and the next two go 3 and 20 times closer, until the gap read is below DEPTH
+(relative to p).
+
 `echo` reads the echo period of round data from the maxima and minima that the two closest runs share
 (axi_critical.py ends) and compares its last two values with solution 1 of hp/data/solutions_all_D.csv, to 0.01.
 
 `growth` repeats the closest run below the threshold of TABLE.csv, takes u* from its own maxima and minima, and reads
-f2 at x = r / (u* - u) = 0.1, ..., 1 from snapshots.  For each unit of tau it lists the largest |f2|, and compares
-f2 half an echo later with the linear mode's prediction from the two values before:
-f2(tau + h) = 2 e^(kappa h) cos(omega h) f2(tau) - e^(2 kappa h) f2(tau - h), h = Delta / 2, with kappa and omega of
-scalar_waves_rates.csv.  `ratio` is the size of what happened over the size of what was predicted, `off` the size of
-their difference over the size of what happened.
+f2 at x = r / (u* - u) = 0.1, ..., 1 from snapshots.  For each unit of tau it lists E, the largest |f2|, and
+E e^(-kappa tau) with kappa of scalar_waves_rates.csv: a constant while the distortion grows as the linear mode does.
+Then the recurrence fit of axi_shape.py from tau = 3, 4 and 5 to the last extremum, where that is longer than a
+period: kappa, omega and the relative residual.  kappa must be within 0.02 of the linear value wherever the residual is
+at most 0.03.
 
 `picture` draws psi in the meridional plane out to x = r / (u* - u) = 1.5 from the snapshots nearest the five tau, and
 below each disc psi along the axis and along the equator.  OUT.csv lists those two curves and where |psi| is largest on
@@ -142,6 +149,80 @@ def bisect(args, opts):
     return 0
 
 
+def law(rows, period):
+    """-ln tmax of the dispersed runs against ln(p* - p) with the echo's sine; returns the function and its rms."""
+    lo, hi = bracket(rows)
+    pstar = 0.5 * (lo + hi)
+    data = [(math.log((pstar - float(r["p"])) / pstar), -math.log(float(r["tmax"]))) for r in rows
+            if r["verdict"] == "dispersed" and 1e-13 < (pstar - float(r["p"])) / pstar < 3e-3]
+    x, y = np.array(data).T
+
+    def solve(gamma):
+        w = 2 * math.pi * 2 * gamma / period
+        a = np.stack([np.ones_like(x), x, np.sin(w * x), np.cos(w * x)], 1)
+        c = np.linalg.lstsq(a, y, rcond=None)[0]
+        return float(np.sqrt(np.mean((a @ c - y) ** 2))), c, w
+
+    rms, c, w = min((solve(g) for g in np.linspace(0.2, 0.55, 351)), key=lambda t: t[0])
+
+    def model(g):
+        return c[0] + c[1] * g + c[2] * math.sin(w * g) + c[3] * math.cos(w * g)
+
+    return model, rms, float(c[1]), pstar
+
+
+def read_gap(model, gamma, tmax):
+    """ln of the relative gap at which the law gives this tmax: the straight line first, then the sine by halving."""
+    y = -math.log(tmax)
+    mid = (y - model(0.0)) / gamma
+    grid = np.linspace(mid - 4.0, mid + 4.0, 1601)
+    values = np.array([model(g) - y for g in grid])
+    cross = [0.5 * (a + b) for a, b, u, v in zip(grid, grid[1:], values, values[1:]) if (u < 0) != (v < 0)]
+    return min(cross, key=lambda g: abs(g - mid)) if cross else mid
+
+
+def aim(args, opts):
+    binary, low, table, work, depth = args[0], args[1], args[2], args[3], float(args[4])
+    procs = int(args[args.index("--procs") + 1]) if "--procs" in args else 2
+    dim = next(d for d in LINEAR if abs(float(opts[opts.index("--n") + 1]) + 2 - float(d)) < 1e-9)
+    model, rms, gamma, pstar = law(rows_of(low), LINEAR[dim][0])
+    print(f"law from {os.path.basename(low)}: gamma {gamma:.4f}, rms {rms:.3f}, p* {pstar!r}", flush=True)
+    os.makedirs(work, exist_ok=True)
+    rows = rows_of(table) if os.path.exists(table) else []
+    with open(table, "a", encoding="utf-8", newline="") as fh, ThreadPoolExecutor(procs) as pool:
+        w = csv.DictWriter(fh, HEAD + ["f2"], lineterminator="\n")
+        if not rows:
+            w.writeheader()
+
+        def batch(ps):
+            done = {float(r["p"]) for r in rows}
+            for row in pool.map(lambda p: one(binary, work, p, opts), [p for p in ps if p not in done]):
+                rows.append(row)
+                w.writerow(row)
+                fh.flush()
+
+        if not rows:
+            batch([pstar * (1 - 3e-5), pstar * (1 - 3e-6)])
+        for _ in range(14):
+            lo, hi = bracket(rows)
+            if lo is None:
+                batch([min(float(r["p"]) for r in rows) * (1 - 1e-4)])
+                continue
+            best = next(r for r in rows if float(r["p"]) == lo)
+            gap = math.exp(read_gap(model, gamma, float(best["tmax"])))
+            guess = lo * (1 + gap)
+            print(f"closest dispersing {lo!r}: gap read {gap:.2e}, p* {guess!r}, f2 {float(best['f2']):.2e}, "
+                  f"black hole above at {hi!r}", flush=True)
+            if gap < depth:
+                return 0
+            ps = [lo + (guess - lo) * f for f in (2 / 3, 0.95)]
+            if hi is not None:
+                ps = [p if p < hi else lo + (hi - lo) * f for p, f in zip(ps, (1 / 3, 2 / 3))]
+            batch(ps)
+    print("FAIL: the depth was not reached in 14 rounds")
+    return 1
+
+
 def shared_period(path, drop=False):
     """u of the extrema the two sides share, and Delta = 2 ln(d_k / d_k+1) from their spacings d."""
     side = {name: [float(r["u"]) for r in rows_of(path) if r["side"] == name] for name in ("below", "above")}
@@ -192,23 +273,15 @@ def finish(out, head, table, check, mutate, failed):
     return 1 if failed else 0
 
 
-def departure(series, lo, hi, period, kappa, omega):
-    """series: (tau, v) per x.  Over tau + h in [lo, hi), the size of v(tau + h) over that of the linear prediction
-    and the size of their difference over that of v."""
-    h = period / 2
-    a, b = 2 * math.exp(kappa * h) * math.cos(omega * h), -math.exp(2 * kappa * h)
-    got, said = [], []
-    for tau, v in series:
-        for t in np.arange(lo, hi, 0.05):
-            if t - 2 * h < tau[0] or t > tau[-1]:
-                continue
-            old, mid, new = (float(np.interp(s, tau, v)) for s in (t - 2 * h, t - h, t))
-            got.append(new)
-            said.append(a * mid + b * old)
-    if not got:
-        return None
-    got, said = np.array(got), np.array(said)
-    return float(np.linalg.norm(got) / np.linalg.norm(said)), float(np.linalg.norm(got - said) / np.linalg.norm(got))
+def envelope(series, end, kappa):
+    """(tau, largest |v| over x within half a unit of tau, that times e^(-kappa tau)) up to end + 1."""
+    out = []
+    for k in range(1, int(end + 1.5)):
+        sizes = [np.abs(v[(t >= k - 0.5) & (t < min(k + 0.5, end + 1.0))]) for t, v in series]
+        top = max((float(a.max()) for a in sizes if len(a)), default=None)
+        if top is not None:
+            out.append((k, top, top * math.exp(-kappa * k)))
+    return out
 
 
 def trimmed_ustar(u, period):
@@ -248,29 +321,24 @@ def growth(args, check, mutate):
     for x in sorted({r["x"] for r in data}, key=float):
         pick = [r for r in data if r["x"] == x]
         series.append((np.array([float(r["tau"]) for r in pick]), np.array([float(r["f2"]) for r in pick])))
-    rows = []
-    for k in range(1, int(end + 1.5)):
-        lo, hi = k - 0.5, min(k + 0.5, end + 1.0)
-        sizes = [np.abs(v[(t >= lo) & (t < hi)]).max() for t, v in series if ((t >= lo) & (t < hi)).any()]
-        if not sizes or hi <= lo:
-            continue
-        seen = departure(series, lo, hi, period, kappa, omega)
-        rows.append([dim, repr(p), str(k), f"{max(sizes):.4e}"] + (["", ""] if seen is None
-                    else [f"{seen[0]:.4f}", f"{seen[1]:.4f}"]))
     print(f"p = {p!r}, u* {ustar:.9f}, {len(used)} extrema, follows to tau {end:.2f}")
-    for r in rows:
-        print(f"  tau {r[2]:>2}: largest |f2| {r[3]}  ratio {r[4]}  off {r[5]}")
-    linear = [float(r[5]) for r in rows if r[5] and 4 <= int(r[2]) <= end - 1 and float(r[3]) < 0.05]
-    ok = bool(linear) and max(linear) < 0.1
-    print(f"{'ok  ' if ok else 'FAIL'} linear while |f2| < 0.05, tau 4 to {end - 1:.1f}: largest off "
-          f"{max(linear) if linear else float('nan'):.3f} (bar 0.1)")
-    for lo, hi in ((3.0, end - 1), (4.0, end - 1), (5.0, end - 1)):
-        if hi - lo > period:
-            k_, w_, residual, _ = recurrence(series, lo, hi, period / 2, 1.0)
-            rows.append([dim, repr(p), f"fit {lo:g} {hi:.1f}", f"{residual:.4f}", f"{k_:+.4f}", f"{w_:.4f}"])
-            print(f"  fit tau {lo:g} to {hi:.1f}: kappa {k_:+.4f} (linear {LINEAR[dim][1]:.4f}) omega {w_:.4f} "
+    out_rows = []
+    for k, top, level in envelope(series, end, kappa):
+        out_rows.append([dim, repr(p), f"{k}", f"{top:.4e}", f"{level:.4e}", ""])
+        print(f"  tau {k:>2}: largest |f2| {top:.3e}  times e^(-kappa tau) {level:.3e}")
+    judged = []
+    for lo in (3.0, 4.0, 5.0):
+        if end - lo > period:
+            k_, w_, residual, _ = recurrence(series, lo, end, period / 2, 1.0)
+            out_rows.append([dim, repr(p), f"fit {lo:g} {end:.2f}", f"{k_:+.4f}", f"{w_:.4f}", f"{residual:.4f}"])
+            print(f"  fit tau {lo:g} to {end:.2f}: kappa {k_:+.4f} (linear {LINEAR[dim][1]:.4f}) omega {w_:.4f} "
                   f"(linear {omega:.4f}) residual {residual:.3f}")
-    return finish(out, ["D", "p", "tau", "largest_f2", "ratio", "off"], rows, check, mutate, not ok)
+            if residual <= 0.03:
+                judged.append(k_)
+    ok = bool(judged) and all(abs(v - kappa) < 0.02 for v in judged)
+    print(f"{'ok  ' if ok else 'FAIL'} kappa within 0.02 of the linear value: {len(judged)} fits with residual <= 0.03")
+    return finish(out, ["D", "p", "tau", "largest_f2_or_kappa", "scaled_or_omega", "residual"], out_rows, check,
+                  mutate, not ok)
 
 
 def gegenbauer(k, a, y):
@@ -363,16 +431,15 @@ def planted(mutate):
     tau = np.arange(0.0, 10.0, 0.02)
     part = 1 + 0.3 * np.cos(4 * math.pi * tau / period)
     failed = 0
-    for name, size, want in (("linear mode", np.exp(kappa * tau), 1.0),
-                             ("growth stops at tau 6", np.exp(kappa * np.minimum(tau, 6.0)), None)):
-        sign = -1.0 if mutate == "sign" else 1.0
-        v = 1e-3 * size * np.cos(sign * omega * tau + 0.4) * part
-        if mutate == "sign":
-            v = v * np.cos(2 * math.pi * tau / period)
-        ratio, off = departure([(tau, v)], 8.0, 9.5, period, kappa, omega)
-        ok = abs(ratio - 1) < 0.02 and off < 0.02 if want else ratio < 0.7
+    for name, size, grows in (("linear mode", np.exp(kappa * tau), True),
+                              ("growth stops at tau 6", np.exp(kappa * np.minimum(tau, 6.0)), False)):
+        v = 1e-3 * size * np.cos(omega * tau + 0.4) * part
+        level = [e[2] for e in envelope([(tau, v)], 8.5, kappa + (0.2 if mutate == "sign" else 0.0))]
+        late = np.mean(level[-3:]) / np.mean(level[1:5])
+        k_, w_, residual, _ = recurrence([(tau, v)], 3.0, 9.5, period / 2, 1.0)
+        ok = (0.6 < late < 1.6 and abs(k_ - kappa) < 0.02) if grows else late < 0.45
         failed += not ok
-        print(f"{'ok  ' if ok else 'FAIL'} planted {name}: ratio {ratio:.3f}, off {off:.3f}")
+        print(f"{'ok  ' if ok else 'FAIL'} planted {name}: late over early {late:.3f}, fitted kappa {k_:+.4f}")
     return failed
 
 
@@ -406,6 +473,8 @@ def main():
         argv, opts = argv[:cut], argv[cut + 1:]
     if argv and argv[0] == "bisect":
         return bisect(argv[1:], opts)
+    if argv and argv[0] == "aim":
+        return aim(argv[1:], opts)
     mutate = next((a.split("=", 1)[1] for a in argv if a.startswith("--mutate=")), "")
     assert mutate in ("", "nan", "order", "sign", "drop", "rate", "angle"), mutate
     check = "--check" in argv
