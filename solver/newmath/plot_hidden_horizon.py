@@ -19,7 +19,8 @@ KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:
 OUT = KW.get("out", os.path.join(HERE, "hidden_horizon.svg"))
 C = solution_colors.ramp([1, 2, 3, 4, 5])
 END = {1: 3.46268, 2: 3.7412, 3: 3.87042, 4: 3.92747}      # RING_MAP.md, RING_END.md, RING_MAP.md, `hidden_horizon.py rings --solution=4`
-LOW, HIGH, LEFT, RIGHT = -2.0, 1.0, 3.2, 4.25
+LOW, HIGH, LEFT, RIGHT = -1.0, 0.9, 3.28, 4.25
+TRUST = 1.0                                                # dots only where the second-order term is smaller than this
 
 
 def rows(name):
@@ -28,7 +29,7 @@ def rows(name):
 
 
 def points():
-    a = [(int(r["solution"]), float(r["D"]), float(r["estimate"])) for r in rows("omega")]
+    a = [(int(r["solution"]), float(r["D"]), float(r["estimate"])) for r in rows("omega") if r["estimate"] != "nan" and float(r["second"]) < TRUST]
     b = [(int(r["solution"]), float(r["share"]), float(r["r_over_T"]), float(r["derived_r_over_T"])) for r in rows("pole") if float(r["D"]) == 4]
     return [q for q in a if LOW <= q[2] <= HIGH and LEFT <= q[1] <= RIGHT], b
 
@@ -36,8 +37,9 @@ def points():
 def draw(drop=False):
     a, b = points()
     svg = G.Svg(1000, surface="#ffffff")
-    y = G.caption(svg, 16, 26, "Where the light rings end, and where the hidden horizon ends",
-                  "Four discretely self-similar solutions, one color each. Dots: computed from solved states.")
+    svg.text(16, 32, "Where the light rings end, and where the horizon at complex distance ends", size=20, fill=G.INK, weight=700)
+    svg.text(16, 54, "Four discretely self-similar solutions, one color each. Every dot is computed from a solved state.", size=13.5, fill=G.INK)
+    y = 62
     x = 22
     for k in (1, 2, 3, 4):
         svg.add(f'<circle cx="{x + 6}" cy="{y + 18}" r="7" fill="{C[k]}"/>')
@@ -45,8 +47,8 @@ def draw(drop=False):
         x += 180 if k == 1 else 116
 
     top = y + 72
-    svg.text(76, top - 14, "1. A solution has light rings only while its dots lie below the white line", size=16, fill=G.INK, weight=700)
-    X, Y = G.axes(svg, 76, top, 880, 380, (LEFT, RIGHT), (LOW, HIGH), "spacetime dimension D", "least boost around the center, from the curvature alone",
+    svg.text(76, top - 14, "1. A solution has light rings only while its dots lie below zero", size=16, fill=G.INK, weight=700)
+    X, Y = G.axes(svg, 76, top, 880, 380, (LEFT, RIGHT), (LOW, HIGH), "spacetime dimension D", "boost omega with its second-order term",
                   xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     svg.line(X(LEFT), Y(0), X(RIGHT), Y(0), G.INK, 2.6)
     for k in (1, 2, 3, 4):
@@ -56,12 +58,12 @@ def draw(drop=False):
             svg.add(f'<circle class="p1" cx="{X(D):.1f}" cy="{Y(v):.1f}" r="5" fill="{C[k]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {D:g}: {v:.4f}</title></circle>')
         u, w, r = X(END[k]), Y(0), 9
         svg.add(f'<polygon points="{u:.1f},{w - r:.1f} {u + r:.1f},{w:.1f} {u:.1f},{w + r:.1f} {u - r:.1f},{w:.1f}" fill="{C[k]}" stroke="{G.INK}" stroke-width="2.2"><title>the rings of solution {k} end at D {END[k]}</title></polygon>')
-    svg.text(X(3.22), Y(0.62), "above the line: no light ring at a real distance", size=14, fill=G.INK)
-    svg.text(X(3.72), Y(-1.72), "below the line: a pair of light rings", size=14, fill=G.INK)
-    svg.text(X(3.22), Y(0.16), "diamonds: where the rings really end, found by following light", size=14, fill=G.INK)
+    svg.text(X(3.3), Y(0.72), "above zero: no light ring at a real distance", size=14.5, fill=G.INK)
+    svg.text(X(3.86), Y(-0.8), "below zero: a pair of light rings", size=14.5, fill=G.INK)
+    svg.text(X(3.86), Y(-0.92), "diamonds: where following light finds their end", size=14.5, fill=G.INK)
 
     top += 380 + 118
-    svg.text(76, top - 14, "2. Going from real time to complex time, the hidden horizon shrinks onto the center (D = 4)", size=16, fill=G.INK, weight=700)
+    svg.text(76, top - 14, "2. Followed to complex time, the horizon runs into the center where the center is singular (D = 4)", size=16, fill=G.INK, weight=700)
     high = 1.05 * max(max(q[2], 0) for q in b)
     X, Y = G.axes(svg, 76, top, 880, 300, (0, 1), (0, high), "share of the way from the reversal (real time, 0) to the singular complex time of the center (1)",
                   "distance of the horizon from the center", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.2g}")
@@ -72,10 +74,10 @@ def draw(drop=False):
         svg.add(f'<polyline fill="none" stroke="{G.INK}" stroke-width="2" stroke-dasharray="6 5" points="{" ".join(f"{X(s):.1f},{Y(d):.1f}" for s, d in near + [(1, 0)])}"/>')
         for s, r, _ in q:
             svg.add(f'<circle class="p2" cx="{X(s):.1f}" cy="{Y(r):.1f}" r="5.5" fill="{C[k]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}: {r:.4f} at {s:g} of the way</title></circle>')
-    svg.text(X(0.62), Y(0.9 * high), "dashed: derived, (D - 1) times the time to the singularity", size=14, fill=G.INK)
-    svg.text(X(0.03), Y(0.1 * high), "distance in shares of the time left at the reversal; light covers 1", size=14, fill=G.INK)
-    h = G.footnote(svg, ["solver/newmath/hidden_horizon_omega.csv, hidden_horizon_pole.csv; raw I1335-lightpage, I1335-hidring-macm3, I1335-waves2-surface, I1326-quiet-mm5, #1335"], None,
-                   ["numerical evidence; the dashed lines are derived for a homogeneous singularity"], top + 300 + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+    svg.text(X(0.5), Y(0.86 * high), "dashed: derived, D − 1 times the time to the singularity", size=14.5, fill=G.INK)
+    svg.text(X(0.03), Y(0.12 * high), "unit: the time left at the center at the reversal, times c", size=14.5, fill=G.INK)
+    h = G.footnote(svg, ["solver/newmath/hidden_horizon_omega.csv and hidden_horizon_pole.csv, #1335"], None,
+                   ["numerical evidence; dots of panel 1 only where the second-order term is below 1; dashed lines derived for a homogeneous singularity"], top + 300 + 60, "https://github.com/nmoinvaz/choptuik-large-d")
     return svg.finish(h)
 
 

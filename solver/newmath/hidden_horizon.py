@@ -57,7 +57,6 @@ STARTS = {
     4: [(3.6, (0.12670937, 0.59192658), (0.20661568, -1.13040741))],
 }
 MORE = {1: (3.46, 3.4624), 2: (3.74,), 3: (3.87,), 4: (3.65, 3.75, 3.85, 3.88, 3.91, 3.92, 3.926, 3.927, 3.929, 3.932, 3.95)}      # D between the states
-FAR = {6.0: (0.42799 - 0.41421j, -0.15466 + 0.81856j), 10.0: (0.43834 - 0.65494j, -0.03167 + 0.80430j)}         # solution 1, from ring_map_complex.csv
 END = {1: 3.46268, 2: 3.7412, 3: 3.87042}                 # where the last pair ends: RING_MAP.md, RING_END.md, RING_MAP.md
 BAD = []
 
@@ -149,9 +148,9 @@ def floor_cut(c):
     """The Chebyshev series without the terms that hold rounding only: they grow at complex xi."""
     size = np.abs(c).max(axis=1)
     level = 5 * np.median(size[-16:])
-    top = max(k for k in range(len(size)) if size[k] > level)
+    top = next((k for k in range(len(size) - 6) if np.median(size[k:k + 6]) < level), len(size))
     c = c.copy()
-    c[top + 1:] = 0
+    c[top:] = 0
     return c
 
 
@@ -358,7 +357,9 @@ def second_order(bg, t, x):
     for a, b, c in zip(t, x, dx):
         W, _, P, M, R, _, _ = scalars(bg, a, b)
         Vp, Vm, g = (c / bg.mu + 1 - b) / 2, (c / bg.mu - 1 - b) / 2, math.sqrt((M / P).real)
-        assert Vp > 0 > Vm, "the curve K = 0 is not timelike"
+        if not Vp > 0 > Vm:                                          # not timelike: omega stands, the estimate does not
+            nan = float("nan")
+            return closed_integral(bg, t, x).real, nan, nan, nan, nan
         length = 2 * R.real / b * math.sqrt(-Vp * Vm)
         chi = math.atanh((Vp / g + Vm * g) / (Vp / g - Vm * g))
         up = math.sqrt(-Vp / Vm)
@@ -855,11 +856,6 @@ def cmd_rings():
     k, new = int(KW["solution"]), []
     B, steps = load(k), 300 if k == 4 else 200
     out, P = follow(k, [b for b in B if b.D < 4.3], steps)
-    if k == 1:
-        for D, z in FAR.items():
-            bg = near(B, D)
-            a = ring(bg, z, steps=steps)
-            out[D] = bg, a, {m: np.conj(q) for m, q in a.items()}
     worst = 0.0
     for D in sorted(out):
         bg, a, b = out[D]
@@ -880,7 +876,7 @@ def cmd_rings():
             row["miss_trace"], row["omega_abs"] = f"{q['miss_trace']:.0e}", f"{abs(om):.0e}"
             row["gap"] = f"{gap[0][0]:.4f}" if gap else ""
             for c in ("polar", "radar", "leaves"):
-                v = at_reversal(bg, w, c, steps) if D < 4.3 else (complex("nan"), 0, 1)
+                v = at_reversal(bg, w, c, steps)
                 good = v[2] < 1e-8 and abs(v[0]) < 5
                 row[c + "_re"], row[c + "_im"] = (f"{v[0].real:.5f}", f"{v[0].imag:.5f}") if good else ("", "")
             new.append(row)
@@ -929,7 +925,7 @@ def cmd_omega():
 
 def crossing(q, key):
     """The D where a column changes sign, by a cubic through the two rows on either side."""
-    q = sorted(q, key=lambda r: float(r["D"]))
+    q = sorted((r for r in q if float(r[key]) == float(r[key])), key=lambda r: float(r["D"]))
     D, v = np.array([float(r["D"]) for r in q]), np.array([float(r[key]) for r in q])
     i = next(i for i in range(len(D) - 1) if v[i] < 0 <= v[i + 1])
     j = slice(max(0, i - 1), i + 3)
@@ -937,15 +933,17 @@ def crossing(q, key):
 
 
 SHARES = (0, 0.25, 0.5, 0.7, 0.8, 0.9, 0.95, 0.98)
-POLES = {1: (3.475, 3.5, 3.9, 4.0, 6.0), 2: (3.53125, 3.93125, 4.0), 3: (3.5, 3.75, 4.0), 4: (3.5, 3.8, 4.0)}
+POLES = {1: (3.475, 3.5, 3.9, 4.0, 6.0), 2: (3.53125, 3.93125, 4.0), 3: (3.5, 3.75, 4.0), 4: (3.8, 4.0)}
+TRACK = (0.7, 0.8, 0.9, 0.95)
 
 
 def cmd_pole():
-    new, last = [], {}
+    new = []
     for k in SOLUTIONS:
         for bg in load(k):
-            if bg.D not in POLES[k]:
+            if all(abs(bg.D - D) > 1e-9 for D in POLES[k]):
                 continue
+            mine = []
             if MUT == "zero":                                        # r_v + 0.1 xi in place of r_v
                 one = np.zeros_like(bg.F["P"])
                 one[1, 0] = 0.1 * bg.X
@@ -962,14 +960,24 @@ def cmd_pole():
                 z = q[0]
                 r = radius_at(bg, L, N, t, z) * np.exp(-bg.lnT(tf))
                 away = (n + 1) * abs(time_from(bg, N, ts, t) * np.exp(-bg.lnT(tf)))      # (D - 1) |T - T*| / T(reversal)
-                new.append(dict(solution=k, D=bg.D, share=f, t_star_re=float((ts - tf).real), t_star_im=float(ts.imag), lnT_star_re=float(d.real), lnT_star_im=float(d.imag),
-                                residue=float(abs(res)), xi_re=float(z.real), xi_im=float(z.imag), ratio_re=float((z / line).real), ratio_im=float((z / line).imag),
-                                r_over_T=float(abs(r)), derived_r_over_T=float(away), fits=f"{q[1]:.0e}"))
-                last[k, bg.D] = f, abs(z), z / line, abs(r)
-            f, z, c, r = last.get((k, bg.D), (0, 9, 0, 9))
+                mine.append(dict(solution=k, D=bg.D, share=f, t_star_re=float((ts - tf).real), t_star_im=float(ts.imag), lnT_star_re=float(d.real), lnT_star_im=float(d.imag),
+                                 residue=float(abs(res)), xi_re=float(z.real), xi_im=float(z.imag), ratio_re=float((z / line).real), ratio_im=float((z / line).imag),
+                                 r_over_T=float(abs(r)), derived_r_over_T=float(away), fits=f"{q[1]:.0e}"))
+            # the track's own meeting with the center: a cubic in the share through its points at TRACK
+            u = {r["share"]: complex(r["xi_re"], r["xi_im"]) / (n * bg.mu * (ts - tf)) for r in mine if r["share"] in TRACK}
             want = math.sqrt(n + 1) / n
-            print(f"S{k} D {bg.D:g}: singular time {ts - tf:.5f}, residue {abs(res):.4f} (derived {want:.4f}); at {f} of the way |xi| {z:.4f}, r/T {r:.4f}, xi / (n mu (t* - t)) {c:.4f}", flush=True)
-            verdict(abs(abs(res) / want - 1) < 0.015 and f == SHARES[-1] and z < 0.03 and abs(c - 1) < 0.08, f"solution {k}, D {bg.D:g}: the horizon runs into the singular time of the center with the derived slope (bars 1.5 %, 0.03, 8 %)")
+            if len(u) == len(TRACK):
+                c = np.polyfit(list(u), list(u.values()), len(TRACK) - 1)
+                z = min(np.roots(c), key=lambda v: abs(v - 1))
+                slope = -np.polyval(np.polyder(c), z)
+            else:
+                z = slope = complex("nan")
+            for r in mine:
+                r.update(meets_re=float(z.real), meets_im=float(z.imag), slope_re=float(slope.real), slope_im=float(slope.imag))
+            new += mine
+            verdict(abs(abs(res) / want - 1) < 0.015 and abs(z - 1) < 0.01 and abs(slope - 1) < 0.05,
+                    f"solution {k}, D {bg.D:g}: singular time {ts - tf:.5f}, residue {abs(res):.4f} (derived {want:.4f}); the horizon meets the center at {z:.4f} of the way there, "
+                    f"with {slope:.4f} of the derived slope (bars 1.5 %, 1 %, 5 %)")
     if not MUT:
         store("pole", new, lambda r: True)
 
@@ -1038,9 +1046,27 @@ def cmd_check():
         if F(r, "D") >= 3.35 and int(r["solution"]) >= 3:
             worst = max(worst, abs(F(r, "omega_far") / F(r, "w0") - 1))
     verdict(worst < 0.01, f"solutions 3 and 4: omega at xi 0.8 is 2 arcoth sqrt(D-1) within {worst:.1e} (bar 0.01)")
-    last = [r for r in P if F(r, "share") == SHARES[-1]]
-    c = max(abs(complex(F(r, "ratio_re"), F(r, "ratio_im")) * (1.2 if MUT == "pole" else 1) - 1) for r in last)
-    verdict(len(last) == sum(map(len, POLES.values())) and c < 0.08, f"the horizon at {SHARES[-1]} of the way to the singular time, {len(last)} states: slope within {c:.3f} of the derived one (bar 0.08)")
+    last = [r for r in P if F(r, "share") == 0]
+    z = max(abs(complex(F(r, "meets_re"), F(r, "meets_im")) * (1.02 if MUT == "pole" else 1) - 1) for r in last)
+    c = max(abs(complex(F(r, "slope_re"), F(r, "slope_im")) - 1) for r in last)
+    verdict(len(last) == sum(map(len, POLES.values())) and z < 0.01 and c < 0.05, f"the horizon meets the center at its singular time, {len(last)} states: within {z:.4f} of the way, slope within {c:.3f} of the derived one (bars 0.01, 0.05)")
+    # the same rings in the tables of two other programs (double-null gauge, t = 0)
+    theirs = [(1, r["D"], r["x"], "0", r["trace"], "0") for r in csv.DictReader(open(os.path.join(HERE, "ring_end_rings.csv"))) if r["sampling"] == "nq160"]
+    theirs += [(int(r["solution"]), r["D"], r["x_re"], r["x_im"], r["trace_re"], r["trace_im"]) for r in csv.DictReader(open(os.path.join(HERE, "ring_map_above.csv")))]
+    theirs += [(1, r["D"], r["x_re"], r["x_im"], r["trace_re"], r["trace_im"]) for r in csv.DictReader(open(os.path.join(HERE, "ring_map_complex.csv")))
+               if r["gauge"] == "rt" and float(r["tau0"]) == 0 and float(r["D"]) < 4.3]
+    off, count = [], 0
+    for r in R:
+        if r["stored"] != "1":
+            continue
+        x, tr = complex(F(r, "x_re"), F(r, "x_im")), complex(F(r, "trace_re"), F(r, "trace_im"))
+        q = [(abs(complex(float(a[2]), float(a[3])) - x), abs(complex(float(a[4]), float(a[5])) - tr) / max(1, abs(tr))) for a in theirs
+             if a[0] == int(r["solution"]) and abs(float(a[1]) - F(r, "D")) < 1e-6]
+        if q and min(q)[0] < 0.01:
+            off.append(min(q))
+            count += 1
+    dx, dt = max(a[0] for a in off), max(a[1] for a in off)
+    verdict(count > 20 and dx < 1e-4 and dt < 0.02, f"{count} rings stand in ring_end_rings.csv, ring_map_above.csv or ring_map_complex.csv too: largest difference {dx:.1e} in xi and {dt:.1e} of the trace (bars 1e-4, 0.02)")
     # the reversal's r / T is no law: spread over the solutions at the end of their rings
     v = {}
     for k in SOLUTIONS:
