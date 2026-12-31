@@ -1,0 +1,4 @@
+replay_kind,groups,correlation,median_ratio,within_5pct,within_20pct,max_over_pi,collapse_max_over_pi
+replay_exact_over_pi,57,0.720,1.063,1,30,4.125,3.175
+replay_best_nearby_over_pi,57,0.738,1.347,10,20,5.632,3.175
+replay_best_phase_over_pi,57,0.778,1.120,11,38,4.628,3.175
