@@ -13,21 +13,33 @@ made with the compactness stop off and stopped at gam = 16.
 
     python3 axi_horizon.py check [--mutate=area|slow|first]                identity and planted histories
     python3 axi_horizon.py known BIN STORED.csv WORK OUT.csv [--procs P] [--mutate=gam3|low|first]
-    python3 axi_horizon.py ends BISECT.csv BIN WORK OUT.csv [--procs P] [--only NAME...]
+    python3 axi_horizon.py ends BISECT.csv BIN WORK OUT.csv [--procs P] [--only NAME...] [-- run options]
     python3 axi_horizon.py table OUT.csv [--mutate=low]                    decisions again from a stored table
     python3 axi_horizon.py run BIN WORK OUT.csv P... [--procs P] -- run options of axi_collapse
     python3 axi_horizon.py bisect BIN WORK OUT.csv LO HI [--rounds N] [--points K] [--procs P] -- run options
 
-ends takes, from each bisection in BISECT.csv (column run), the run called a black hole that is closest to the
-threshold, and runs it again.  A climb can be given up: gam has risen to 15 and fallen back to 6 before the run went on.  The decades are therefore
+ends takes, from each bisection in BISECT.csv (column run; or several files of axi_bisect.py joined by commas, each
+one bisection), the run called a black hole that is closest to the threshold, and runs it again.
+
+A climb can be given up: gam has risen to 15 and fallen back to 6 before the run went on.  The decades are therefore
 read between the last upward crossings of the levels.  The first crossings, which the rule first used, leave 7 of the
 93 round runs undecided (--mutate=first).
 
-known runs every amplitude of a stored bisection of axi_bisect.py and asks for the same
-side.  WORK keeps one history
-per run and is reused.  --mutate=gam3 reads gam divided by 3, --mutate=first reads first crossings, --mutate=low reads gam = 1 as collapse, --mutate=area
-gives the angles a factor that changes the area element, --mutate=slow accepts decades that do not shrink.  Exits 1
-with a FAIL line.
+known runs every amplitude of a stored bisection of axi_bisect.py, or those after --only, and asks for the same side.
+WORK keeps one history per run and is reused.  --mutate=gam3 reads gam divided by 3, --mutate=first reads first
+crossings, --mutate=low reads gam = 1 as collapse, --mutate=area gives the angles a factor that changes the area
+element, --mutate=slow accepts decades that do not shrink.  Exits 1 with a FAIL line.
+
+The stored tables, from solver/matter:
+
+    known BIN data/axi_round_bisect.csv WORK data/axi_horizon_round.csv
+    ends data/axi_growth_bisect.csv BIN WORK data/axi_horizon_ends.csv -- --maxsteps 150000
+        (the limit binds only for oblate_n2.0_per60_nl9, which stalls)
+    ends data/axi_bisect_eps0.1_per40.csv,data/axi_bisect_eps0.5_per40.csv,data/axi_bisect_eps0.75_per40.csv BIN WORK
+         data/axi_horizon_ends_D4.csv -- --maxsteps 400000
+    known BIN data/axi_bisect_eps0.01_D3.9_per60.csv WORK data/axi_horizon_eps0.01_D3.9.csv --only P...
+
+The last is the test of the frozen rule, stopped after 12 of the 56 amplitudes; P... is the column p of the table.
 """
 import csv
 import math
@@ -242,8 +254,11 @@ def main():
         print(f"{len(rows)} decisions agree with the table")
         return compare(rows) if rows and rows[0]["stored"] and not rows[0]["run"] else 0
     if command == "ends":
-        with open(argv[1], encoding="utf-8") as fh:
-            table = [r for r in csv.DictReader(fh) if r["verdict"].startswith("black")]
+        table = []
+        for path in argv[1].split(","):
+            with open(path, encoding="utf-8") as fh:
+                name = os.path.splitext(os.path.basename(path))[0].removeprefix("axi_bisect_")
+                table += [{"run": name, **r} for r in csv.DictReader(fh) if r["verdict"].startswith("black")]
         binary, work, out = argv[2], argv[3], argv[4]
         only = argv[argv.index("--only") + 1:] if "--only" in argv else None
         closest = {}
@@ -255,7 +270,7 @@ def main():
         def job(s):
             folder = os.path.join(work, s["run"])
             os.makedirs(folder, exist_ok=True)
-            row = one(binary, folder, s["p"], s["options"].split(), mutate)
+            row = one(binary, folder, s["p"], s["options"].split() + opts, mutate)
             row.update(run=s["run"], stored=s["verdict"])
             print(f"{s['run']}: p = {s['p']} was {s['verdict']}, gam says {row['decision']} (program "
                   f"{row['program']}, largest gam {row['gam']} at r {row['grow_r']}, y {row['grow_y']})", flush=True)
@@ -270,6 +285,8 @@ def main():
         stored, work, out = argv[2], argv[3], argv[4]
         with open(stored, encoding="utf-8") as fh:
             table = list(csv.DictReader(fh))
+        if "--only" in argv:
+            table = [s for s in table if s["p"] in argv[argv.index("--only") + 1:]]
         os.makedirs(work, exist_ok=True)
         # a bisection can hold an amplitude twice; one history per amplitude
         unique = {s["p"]: s for s in table}

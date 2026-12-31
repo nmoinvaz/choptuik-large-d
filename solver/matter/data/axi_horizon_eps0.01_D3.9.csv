@@ -1,0 +1,13 @@
+run,p,stored,two_m_r,program,decision,gam,gam_y,u,t3,t2,t1,t0,u_h,grow_r,grow_y,steps,options
+,0.24,dispersed,dispersed,dispersed,dispersed,7.845889e-01,0.962357,5.851838192631384e0,,,,,nan,3.720524959e-1,0.962357,26896,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.26,black_hole,black_hole,undecided_limit,undecided,9.720257e+00,0.184507,5.244179643500097e0,5.244138443895300e+00,,,,nan,1.462200031e-1,0.184507,2000000,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.24666666666666667,dispersed,dispersed,dispersed,dispersed,9.137675e-01,0.962357,5.765355247023365e0,,,,,nan,3.484292666e-1,0.962357,28140,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.25333333333333335,dispersed,dispersed,dispersed,dispersed,1.093313e+00,0.962357,5.635655272533425e0,,,,,nan,3.152997253e-1,0.962357,30035,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.2555555555555556,dispersed,dispersed,dispersed,dispersed,1.173024e+00,0.962357,5.657669561360353e0,,,,,nan,3.082901023e-1,0.962357,37547,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.2562962962962963,dispersed,dispersed,dispersed,dispersed,1.458106e+00,0.962357,5.667838619499403e0,,,,,nan,8.739053050e-2,0.962357,39482,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.2565432098765432,dispersed,dispersed,dispersed,dispersed,1.638234e+00,0.962357,5.633484491019796e0,,,,,nan,8.317461377e-2,0.962357,41499,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.2566255144032922,dispersed,dispersed,dispersed,dispersed,1.718331e+00,0.962357,5.608561683571525e0,,,,,nan,8.132252372e-2,0.962357,42316,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.25665294924554183,dispersed,dispersed,dispersed,dispersed,1.748593e+00,0.962357,5.597786712564116e0,,,,,nan,7.968467257e-2,0.962357,42565,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.25668038408779154,dispersed,dispersed,dispersed,dispersed,1.781224e+00,0.962357,5.586324239619161e0,,,,,nan,7.862819588e-2,0.962357,43088,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.2566895290352081,dispersed,dispersed,dispersed,dispersed,1.792686e+00,0.962357,5.602014614840865e0,,,,,nan,7.903338924e-2,0.962357,50928,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1
+,0.2566925773510136,dispersed,dispersed,dispersed,dispersed,1.870144e+00,0.962357,5.594522085875073e0,,,,,nan,1.552392831e-2,0.962357,53730,--n 1.9 --nl 2 --m 4 --eps 0.01 --per 60 --local 1

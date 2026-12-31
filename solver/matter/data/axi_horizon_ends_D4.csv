@@ -1,0 +1,4 @@
+run,p,stored,two_m_r,program,decision,gam,gam_y,u,t3,t2,t1,t0,u_h,grow_r,grow_y,steps,options
+eps0.1_per40,0.24059287786483763,black_hole,dispersed,undecided_limit,undecided,2.892281e+00,0.148874,5.625915869460311e0,,,,,nan,5.674649873e-4,0.148874,400000,--nl 3 --m 5 --eps 0.1 --per 40 --maxsteps 400000
+eps0.5_per40,0.24495726108551022,black_hole,black_hole,undecided_edge,undecided,3.785092e+00,0.904117,5.654859925018854e0,,,,,nan,7.541134005e-7,0.125233,62706,--nl 4 --m 6 --eps 0.5 --per 40 --maxsteps 400000
+eps0.75_per40,0.2530345153808594,black_hole,black_hole,undecided_edge,undecided,3.052452e+00,0.989401,5.629418117957912e0,,,,,nan,1.006566467e-7,0.095013,66244,--nl 5 --m 8 --eps 0.75 --per 40 --rmax 8 --maxsteps 400000

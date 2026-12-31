@@ -5,11 +5,9 @@ The round echoing solution is linearly unstable against an l = 2 distortion belo
 needs a program without spherical symmetry. This note records that program and its tests.
 
 **State:** the equations are derived and checked, the program passes its tests at D = 4 and D = 3.8, and round data
-at D = 4 give the published echo period and mass exponent. Out of round at D = 4, the thresholds, accumulation times,
-ψ₂ and the decay rate and frequency of the l = 2 part agree with paper II and with linear theory. The one comparison
-that fails is against paper II's f₂ extrema figure, which also disagrees with that paper's own surface plot. At
-D = 3.9 and 3.8 small distortions grow at the linear rate. Large ones were followed only while they stay below a fifth
-of the round part; the verdict is at the end.
+at D = 4 give the published echo period and mass exponent. At D = 4, 3.9 and 3.8 small l = 2 distortions decay or grow
+at the linear rate. **The results for large distortions are withdrawn** (section 8): the program cannot yet decide
+whether a strongly distorted run forms a black hole.
 
 The method follows Gundlach, Hilditch and Baumgarte (paper I[^p1]) and Gundlach, Baumgarte and Hilditch (paper II[^p2]):
 twist-free axisymmetry on outgoing null cones, a hierarchy of equations integrated along each ray, an angular basis of
@@ -132,7 +130,7 @@ here with ε = 0; 60 nodes per e-folding of the radius.
 | Δ from the period of the fine structure, 2γ × 4.626 | 3.461 | 3.4454 |
 
 The ± on γ is how far it moves when the nearest or the farthest quarter of the range is left out. The exponent is read
-from the largest central curvature, not from a mass: a run cannot pass the apparent horizon.
+from the largest central curvature, not from a mass: a run does not get past the horizon.
 
 The zeros of the central field give 3.48, 3.40, 3.49 instead: the field carries a constant of 0.006 that the data fix
 (a massless field may), which moves successive zeros alternately one way and the other. Maxima and minima are not
@@ -154,7 +152,8 @@ The same pulses with ε > 0, which paper II calls ε₂ = ε². Tables:
 [thresholds](../solver/matter/data/axi_families_thresholds.csv),
 [extrema](../solver/matter/data/axi_families_extrema.csv), and the bisections `axi_bisect_eps*_per40.csv` beside them.
 
-**Thresholds and accumulation times**, at 40 nodes per e-folding, each relative to the round data on the same grid
+**Thresholds and accumulation times** rest on the stop at 2m/r ≥ 0.85, which section 8 shows is not safe out of round.
+They are at 40 nodes per e-folding, each relative to the round data on the same grid
 ([axi_thresholds.py](../solver/matter/axi_thresholds.py); `--mutate=swap` and `--mutate=round` exit 1):
 
 | ε² | p*(ε)/p*(0), here | paper II | u*(ε) − u*(0), here | paper II |
@@ -163,10 +162,10 @@ The same pulses with ε > 0, which paper II calls ε₂ = ε². Tables:
 | 0.5 | 1.0195 | 1.0208 | +0.047 | +0.048 |
 | 0.75 | 1.053 | 1.055 to 1.064 | +0.040 | +0.033 to +0.043 |
 
-At ε² = 0.75 the outer radius is 8. At 60 nodes, l to 16 and radius 64 (section 7) p* comes out 0.09 % lower. At 5.5,
-p* comes out 0.34 % higher, at 1.057 times the round value; the cause is
-not found. At that ε² and near the threshold the outer edge of the grid, falling inward at up to 3 per unit of u,
-reaches the center before u*, so that bisection stops at a width of 9×10⁻⁸.
+At ε² = 0.75 the outer radius is 8. At 60 nodes, l to 16 and radius 64 (a void run of section 7) p* comes out 0.09 %
+lower. At 5.5, p* comes out 0.34 % higher, at 1.057 times the round value; the cause is not found. At that ε² and near
+the threshold the outer edge of the grid, falling inward at up to 3 per unit of u, reaches the center before u*, so that
+bisection stops at a width of 9×10⁻⁸.
 
 **Decay and swing of the l = 2 part.** One family, ε² = 10⁻², bisected at 60 nodes per e-folding to a bracket of
 1.1×10⁻¹⁴, follows the critical solution to τ = 10.25. Its last three echo periods are 3.4511, 3.4446 and 3.4457.
@@ -228,11 +227,18 @@ were set before the runs ([axi_rates.py](../solver/matter/axi_rates.py) `--D`; t
 [D = 3.9](../solver/matter/data/axi_eps0.01_D3.9_rates.csv),
 [D = 3.8](../solver/matter/data/axi_eps0.01_D3.8_rates.csv)). `--mutate=sign` and `--mutate=delta` fail both.
 
-## 7. Large distortions below D = 4
+## 7. Large distortions below D = 4 (void)
+
+**Everything in this section is withdrawn**, the tables included: every p\*, radius at formation and τ of its 14
+bisections, and the statements drawn from them. The stop at 2m/r called runs black holes that disperse when they are
+run on (5 of the 14 closest; the other 9 fail numerically), and the rule written to replace it failed on runs it had not
+been fitted to (section 8).
 
 The pulses with ε² = 0.75 need a much finer grid than those of section 6. One run at D = 3.8 just above the threshold
 (p = 0.2894), from [axi_converge.py](../solver/matter/axi_converge.py)
 ([table](../solver/matter/data/axi_converge.csv); `--mutate=coarse` exits 1):
+
+*Void:*
 
 | nodes per e-folding | outer radius | highest l | u at the black hole | mass |
 | --- | --- | --- | --- | --- |
@@ -256,6 +262,8 @@ for the pulse with ε² = 0.75, prolate (ε = 0.75 in y²) and oblate (ε = −0
 [axi_growth_bisect.csv](../solver/matter/data/axi_growth_bisect.csv), one row per family in
 [axi_growth_runs.csv](../solver/matter/data/axi_growth_runs.csv). "Radius at formation" is that of the black hole in
 the closest run above the threshold, and τ = −ln(u* − u) is reached by the closest run below it.
+
+*Void:*
 
 | D | data | nodes, highest l | p* | bracket | radius at formation | τ reached |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -282,6 +290,8 @@ are still settling into the echo when they end.
 ([axi_growth.py](../solver/matter/axi_growth.py), [table](../solver/matter/data/axi_growth.csv),
 [picture](../solver/matter/data/axi_growth.svg); ψ₄ and f₄ are in the table):
 
+*Void:*
+
 | D | data | ψ₂/ψ₀ at τ = 1.5 | 2.75 | 4.25 | f₂ at τ = 1.5 | 2.75 | 4.25 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 4 | prolate | 0.092 | 0.096 | 0.110 | 0.104 | 0.099 | 0.107 |
@@ -295,8 +305,7 @@ are still settling into the echo when they end.
   grows with τ at D = 3.9 and 3.8 more than at D = 4. That is the sense of the linear rates of section 6. The runs are
   too short to fit a rate, and
   none shows the distortion settling to a size.
-- No run shows two centers of collapse. The program has no apparent horizon finder, and its coordinates are centered on
-  one point, so this does not rule them out.
+- No run shows two centers of collapse. The coordinates are centered on one point, so this does not rule them out.
 - **Prolate data at D = 3.8** differ. The radius at formation stays at 0.033 as the bracket closes to 2×10⁻¹⁰, and
   the runs below reach a compactness (averaged over angle) of 0.996 to 0.999. Near the black hole it is largest at
   y = ±0.81, about 35° from the axis ([axi_converge.csv](../solver/matter/data/axi_converge.csv)). Both resolutions of
@@ -309,26 +318,127 @@ pass. Three of the four oblate ones **fail** the fields: both at D = 3.8, by up 
 to 0.24. The bisections they come from are the shallower ones, and the gaps sit at the end of what those reach: up to
 τ = 2.25 the three D = 3.8 oblate runs give f₂ = 0.107 to 0.108. D = 4 has one resolution only.
 
+## 8. A black hole cannot be read from 2m/r out of round
+
+### No apparent horizon lies on a cone
+
+A surface r = R(y) on a cone u = const has the cone's generator ∂_r as one of its two null normals. Its induced metric
+holds no R′ (the metric has no dr dr and no dr dy term), and its area element R^n S^((n−2)/2) holds neither f nor b.
+With k = −∇u = e^(−γ) ∂_r the outgoing expansion of every such surface is
+
+```math
+\theta_{\mathrm{out}} = n \, e^{-\gamma} / R > 0 .
+```
+
+A horizon is only approached, as γ → ∞ at a finite u. `python3 solver/matter/axi_horizon.py check` derives this from
+the metric and passes; `--mutate=area` exits 1. Paper I has the same statement at n = 2 (ρ₊ = 1/g on every surface in
+a cone).
+
+### What the stop measured
+
+The compactness is 1 − e^(−γ) (2B + (2r/n) div_y(S b)). It reaches 1 where the ingoing normal of a surface r = const
+turns outward, which is not trapping. In round data B > 0 and the compactness stays below 1; out of round B can take
+either sign. Paper II stops at the same indicator, the Hawking compactness at 0.99, and says that beyond spherical
+symmetry C ≥ 1 "is clearly only necessary, not sufficient".[^p2]
+
+### The rule written to replace it, and its failure
+
+[axi_horizon.py](../solver/matter/axi_horizon.py) makes a run with the compactness stop off, up to γ = 16. It is a
+collapse if each of the last three decades of e^(−γ) takes at most half the u of the one before, dispersed if the
+program's dispersal test fires and γ never reached 16, and undecided otherwise.
+
+| form of the rule | tested on | result |
+| --- | --- | --- |
+| decades read at the first crossings | the 93 round D = 4 runs of section 4 | fails: 7 undecided that 2m/r calls black holes |
+| read at the last crossings | the same 93 runs, which shaped it | 93 of 93 on the side of 2m/r; not a test |
+| the same, frozen | ε² = 0.01 at D = 3.9, unused until then | **fails**: 1 of 12 finished runs is undecided |
+
+- A climb of γ can be given up: it has reached 15, fallen back to 6 and climbed again. So e^(−γ) heading for zero is not
+  yet collapse.
+- On the round runs, γ divided by 3 changes the side of 42 of the 93, and reading γ = 1 as collapse changes 51
+  ([table](../solver/matter/data/axi_horizon_round.csv)).
+- The bar of the last test, set before it: every run on the side that 2m/r of the same run gives. At p = 0.26 the run
+  is undecided after 2×10⁶ steps with γ = 9.7, where 2m/r says black hole. The 11 dispersing runs agree, with γ at most
+  1.87 ([table](../solver/matter/data/axi_horizon_eps0.01_D3.9.csv)). The other 44 runs at D = 3.9 and the 54 at
+  D = 3.8 were not finished.
+- A round run at the same D and p reaches γ = 16 in 11,632 steps. The program does not follow a collapse that far out
+  of round, here with l = 2 data of ε² = 0.01.
+
+### The closest black holes of section 7, run on
+
+`axi_horizon.py ends` runs again, with the stop off, the closest run called a black hole in each of the 14 bisections
+([table](../solver/matter/data/axi_horizon_ends.csv)). The old values are void; they say which run is meant.
+
+| D | data | nodes, highest l | old p\* (void) | old radius (void) | old τ (void) | largest γ, stop off | outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3.8 | prolate | 60, 16 | 0.289138130 | 3.4e-02 | 3.6 | 3.1 | **disperses** |
+| 3.8 | prolate | 60, 20 | 0.289137154 | 3.4e-02 | 3.6 | 3.1 | **disperses** |
+| 3.8 | prolate | 80, 16 | 0.289105557 | 3.6e-02 | 3.6 | 3.1 | **disperses** |
+| 3.8 | oblate | 60, 16 | 0.279990817 | 1.4e-03 | 5.4 | 4.8 | **disperses** |
+| 3.8 | oblate | 60, 20 | 0.279990915 | 5.3e-03 | 3.8 | 7.3 | not decided: edge at center |
+| 3.8 | oblate | 80, 16 | 0.279836289 | 1.3e-02 | 3.8 | 4.3 | not decided: overflow |
+| 3.9 | prolate | 60, 16 | 0.269742471 | 2.3e-03 | 5.2 | over 100 | not decided: blow-up |
+| 3.9 | prolate | 60, 20 | 0.269742483 | 6.1e-03 | 3.5 | 5.6 | not decided: edge at center |
+| 3.9 | prolate | 80, 16 | 0.269711856 | 9.1e-03 | 3.5 | 4.2 | **disperses** |
+| 3.9 | oblate | 60, 16 | 0.258959727 | 1.4e-03 | 5.3 | over 100 | not decided: blow-up |
+| 3.9 | oblate | 60, 20 | 0.258961290 | 1.5e-02 | 3.7 | 10.5 | not decided: edge at center |
+| 3.9 | oblate | 80, 16 | 0.258815977 | 2.2e-02 | 2.3 | 6.3 | not decided: edge at center |
+| 4 | prolate | 60, 16 | 0.252816345 | 1.4e-03 | 5.1 | 5.4 | not decided: overflow |
+| 4 | oblate | 60, 16 | 0.240685133 | 5.5e-04 | 5.2 | 13.7 | not decided: step limit |
+
+For the five that disperse, the threshold lies above the amplitude that was run. For the other nine it is unknown.
+No new p\*, radius or τ can be given. The prolate black hole of radius 0.034 at D = 3.8 was such a run: both closest
+runs at 60 nodes disperse, also at half the time step. At 80 nodes the same two amplitudes fail numerically, so they
+are undecided there.
+
+### What still stands
+
+- **Round data (section 4).** The 93 runs above are the stored bisection, and each keeps its side.
+- **The rates (section 6).** They are read from the closest dispersing run. The other side of the bracket entered only
+  through u\*. `axi_rates.py below` takes u\* from the dispersing run alone, after dropping the extrema of its
+  dispersal, and fits again. At D = 3.9 and 3.8 it passes the same marks. These rates do not use the black-hole
+  criterion.
+
+| D | κ, dispersing run alone, ψ₂ | f₂ | ω, ψ₂ | f₂ | linear κ, ω |
+| --- | --- | --- | --- | --- | --- |
+| 3.9 | 0.049 to 0.052 | 0.049 to 0.053 | 0.806 to 0.808 | 0.805 to 0.807 | 0.0503, 0.808 |
+| 3.8 | 0.127 to 0.129 | 0.126 to 0.129 | 1.119 | 1.117 to 1.118 | 0.1289, 1.119 |
+| 4 | −0.019 to −0.013 | −0.015 to −0.012 | 0.535 to 0.540 | 0.534 to 0.538 | −0.0174, 0.537 |
+
+At D = 4 the f₂ fit from the dispersing run alone **misses** its κ mark of ±0.005 by 0.001, and ψ₂ passes. The profiles
+are data/axi_eps0.01_below_profile.csv and its D3.9 and D3.8 fellows; `axi_rates.py fit` on them gives these numbers.
+
+- **Out of round at D = 4 (section 5).** The thresholds and accumulation times at ε² = 0.1, 0.5 and 0.75, and so their
+  comparison with paper II, rest on the 2m/r stop at 0.85 with a distortion that is not small. Run on with the stop off,
+  none of the three closest black holes is decided ([table](../solver/matter/data/axi_horizon_ends_D4.csv)): their edge
+  reaches the center or they hit the step limit. The comparison of the fields with paper II's figures, and the decay at
+  ε² = 0.01, are read from runs below the threshold.
+
+## 9. What is missing
+
+- A time step that allows for every ray. The step here follows the fastest ingoing one. Allowing for the others was
+  tried on one stalled run (D = 3.9, p = 0.25679) and changed nothing: the same largest γ, 9.6, and f₂, 1.6. It is not
+  what stops these runs.
+- Resolution in angle near a forming horizon, where e^γ differs from angle to angle by large factors.
+- A radial coordinate that stays regular where the rays stop expanding, such as their affine parameter, with the areal
+  radius a field. Here the radius is the coordinate, as in the gauges papers I and II run.
+
 ## Limits
 
 - The center filter drops high degrees at the innermost nodes, where a regular field has them of order r^l.
 - Linear stability is tested up to l = 8.
 - The outer edge of the grid is the fastest ingoing ray. For strongly prolate data it can reach the center before u*.
-- The radius is r itself, so a run cannot pass an apparent horizon.
-- A black hole is read from the compactness averaged over angle. There is no apparent horizon finder.
+- The radius is r itself, so a run approaches a horizon only as γ → ∞ (section 8).
+- A black hole is read from the compactness averaged over angle. That is safe for round data only (section 8).
 - At ε² = 0.75 below D = 4 the grid needs 60 nodes per e-folding and outer radius 64. Such a run takes 2 to 10 minutes.
 
 ## Verdict
 
 1. Below D ≈ 3.97 a small l = 2 distortion grows in near-critical collapse at the linear rate: κ = 0.049 to 0.053 at
-   D = 3.9 and 0.126 to 0.131 at D = 3.8, against 0.0503 and 0.1289.
-2. At ε² = 0.75 the threshold was followed to τ = 3.6 to 5.4, and there the distortion stays below a fifth of the round
-   part, larger by τ = 2.75 the lower D is. Within reach it neither settles to a size, splits into two centers nor
-   runs away.
-3. Prolate data at D = 3.8 are the exception: the black hole at the threshold does not shrink below radius 0.033, and
-   what that is has not been settled.
-4. What happens once the distortion is large is not resolved; a second resolution confirms the oblate numbers only up
-   to τ ≈ 2 at D = 3.8, and not along the ray at D = 3.9.
+   D = 3.9 and 0.126 to 0.131 at D = 3.8, against 0.0503 and 0.1289. These are read below the threshold and do not use
+   the black-hole criterion.
+2. Nothing is claimed about large distortions. Section 7 is void: the program cannot yet decide whether a strongly
+   distorted run forms a black hole (section 8).
 
 [^p1]: C. Gundlach, D. Hilditch and T. W. Baumgarte, "Simulations of gravitational collapse in null coordinates: I.
     Formulation and weak-field tests in generalised Bondi gauges", arXiv:2404.15105.
