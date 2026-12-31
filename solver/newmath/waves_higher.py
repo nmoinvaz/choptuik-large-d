@@ -1,0 +1,780 @@
+#!/usr/bin/env python3
+"""waves_higher.py: test waves of angular number l on the echoing solutions 1, 2 and 3 from their .rts states (#1335; notes/WAVES_HIGHER.md).
+
+An .rts state holds the metric (e^(-zeta) = rho r / xi, rho = mu + xi (omega_1 - omega_2^+ - omega_2^-) / 2)
+    g = e^(-2 zeta) [d xi^2 / mu^2 - (2 xi / mu) d xi dt - (1 - xi^2) dt^2] + r^2 dOmega_n.
+The rays need only rho (light_rays_higher.py sample: a = alpha = rho / mu in x = xi), since they do not see the factor r^2.  Waves do.  So `sample` takes a state to the
+polar gauge of light_rays.py and ring_waves.py, ds^2 = -alpha^2 dt_p^2 + a^2 dr^2 + r^2 dOmega_n with x = r / (-t_p) and the light cone xi = 1 at x = 1:
+    r = xi e^(-zeta) / rho,     a^-2 = (nabla r)^2 = [mu^2 Qx^2 - xi^2 (Qt + mu Qx)^2] / rho^2,     Qx = xi d ln r / d xi,  Qt = d ln r / d t,
+and a slice t = T(xi) of constant t_p is a curve of nabla r, d T / d xi = -xi (Qt + mu Qx) / (mu [mu Qx - xi^2 (Qt + mu Qx)]), with
+d zeta / d xi = (omega_3^+ + omega_3^-) / (2 mu),  d zeta / d t = mu + [(omega_3^+ - omega_3^-) - xi (omega_3^+ + omega_3^-)] / 2.
+At xi = 1, x = 1 fixes -t_p = r, and along the slice x = r(xi) / r(1); c = alpha / a comes from x c_x = (n - 1) c (a^2 - 1) with c(1) = 1.
+The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 and 3 are a and c), so ring_waves.py and light_rays.py read it unchanged.
+
+    waves_higher.py sample STATE.rts ... --out=DIR [--Nq=1600] [--Nt=512] [--NX=192] [--mutate=a|flat]
+        writes DIR/NAME_nqNN.npz.  c is the integral of (n - 1) (a^2 - 1) d ln x along each slice.  Each sample is checked three times.  (i) The state: c at the center from
+        that slicing equation against c at the center from the lapse of the time map, rho(1) e^Z(1) / (d tau_p / d t), to 1e-4; the two share the slices and not the
+        Einstein equation, and a state that breaks the constraints fails it.  (ii) The sample: the Chebyshev series through its a and c, between the x nodes, against
+        the slices themselves, to 1e-4.  (iii) The top eighth of the harmonics of a and c in tau below 1e-4 of the largest.  Exit 1 when one fails.  --mutate=flat drops r's factor (a = rho / mu, c = 1, x = xi: the rays' frame), --mutate=a scales
+        a^2 - 1 by 1.01; both must fail.
+    waves_higher.py shift SAMPLE.npz --out=DIR [--by=0.01]    the control background: a - 1 and c scaled by 1 + by
+    waves_higher.py compare SAMPLE.npz STATE_NAME [--mutate=a]   a and c against wave_second.py's reading of the stored polar state STATE_NAME of hp/data/lowD_states
+        (solution 1; the phase of tau is fitted), to 1e-6, and the half echo to 1e-5 (relative)
+    waves_higher.py road RATES.csv ... [--out=CSV]     the leading rate of each file (of ring_waves.py on a sample of solution 1) against ring_waves_rates.csv, |difference|
+        of the complex rates to 0.005.  Exit 1 when one is over it, as the runs on a `shift` sample, on a --mutate=flat sample and with ring_waves --mutate=noang are
+    waves_higher.py echo STATE.rts ... --solution=K [--out=CSV] [--mutate=delta]    Delta of each state against the best row of hp/data/solutions_all_D.csv at its D, to 1e-5;
+        a state at a D with no row is listed and not compared
+
+    waves_higher.py own SAMPLE.npz ... [--diss=5] [--cfl=0.8] [--out=CSV] [--mutate=a1]    the field of the solution as its own l = 0 wave, and the constant, from all the
+        eigenvalues of the half-echo map (cmd_own).  --mutate=a1 (a^2 = 1 in the equation's terms) must fail
+
+    waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
+        end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
+
+    waves_higher.py collect RUN.csv ... --out=CSV      ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>
+    waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
+    waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
+
+    waves_higher.py second SAMPLE.npz L --rates=RATES.csv [--out=CSV] [--kappa=6] [--degrees=96,128] [--nt=1600] [--mutate=speed]
+        wave_second.py's leading smooth mode on the same sample against ring_waves.py's, to 5e-3.  --mutate=speed (its x derivative times 1.02) must fail
+
+The CSV files and the commands that write them, from this folder (R = a folder of runs; the states of solutions 1 to 3 are raw inputs):
+    waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
+    waves_higher.py forecast --out=waves_higher_forecast.csv
+    waves_higher.py collect R/s*/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones)
+    waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
+    waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
+    waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
+    waves_higher.py echo R/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
+    waves_higher.py echo R/s3/*.rts --solution=3 --out=waves_higher_echo_s3.csv
+    waves_higher.py own R/SAMPLE.npz ... --diss=0 --out=waves_higher_own.csv     (again with --diss=5, and one line each with --mutate=a1)
+    waves_higher.py second R/SAMPLE.npz L --rates=waves_higher_rates.csv --out=waves_higher_second.csv     (one line per point; --mutate=speed appends the control's)
+
+Needs numpy and scipy; float64 only, no 80-bit longdouble.
+"""
+import csv
+import os
+import sys
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+import numpy as np
+from numpy.polynomial import chebyshev as C
+from scipy.integrate import solve_ivp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.append(os.path.join(HERE, "..", "rt"))
+KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
+ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
+MUT = KW.get("mutate")
+BAR_C0 = 1e-4          # c at the center, the two ways: first 1e-6, which solution 2's states of M 64 miss by their own truncation (to 6e-5 at D 3.38)
+BAR_X = 1e-4           # a and c of the sample between its x nodes
+BAR_TAU = 1e-4         # the top eighth of the Fourier harmonics of a and c in tau, against the largest
+BAR_DELTA = 1e-5       # the echo of a state of M 96 against a stored one, as light_rays_higher.py inputs takes it
+BAR_ROAD = 0.005       # |lambda - lambda of ring_waves_rates.csv|, lambda complex
+
+
+def say(*v):
+    print(*v, flush=True)
+
+
+# ---------------------------------------------------------------- the fields of a state at any (t, xi)
+class Fields:
+    """rho, omega_3^+ - omega_3^- and (omega_3^+ + omega_3^-) / xi of a state, even in xi, as Chebyshev series in u = 1 - 2 xi^2 and Fourier series in t"""
+
+    def __init__(self, path, NX=192):
+        from rt_shoot_check import Eqs, unpack
+        D, mu, M, nodes, cen, st, cone = unpack(path)
+        self.D, self.mu, self.M, self.n = float(D), float(mu), M, float(D) - 2.0
+        q = Eqs(D, mu, M)
+        xc = max(nodes[-1], 0.95)
+        yc, fc = q.centre(cen, nodes[0])
+        ye, fe = q.cone(cone, xc)
+        nodes, st = list(nodes), list(st)
+        if xc > nodes[-1]:
+            nodes.append(xc)
+            st.append(None)
+        sol, start = [], st[0]
+        for k in range(len(nodes) - 1):
+            s = solve_ivp(q.rhs, (nodes[k], nodes[k + 1]), (st[k] if st[k] is not None else start).ravel(), method="DOP853", rtol=1e-13, atol=1e-13, dense_output=True)
+            sol.append(s)
+            start = s.y[:, -1].reshape(7, M)
+        self.join = float(np.abs(start - ye).max())
+        xi = np.sqrt((1 - np.cos(np.pi * np.arange(NX + 1) / NX)) / 2)
+        pv = np.polynomial.polynomial.polyval
+        Y = np.zeros((NX + 1, 7, M))
+        for i, x in enumerate(xi):
+            if x <= nodes[0]:
+                Y[i] = np.array([pv(x, fc[j, :, 0]) for j in range(7)])
+            elif x >= xc:
+                Y[i] = np.array([pv(1 - x, fe[j, :-1, 0]) for j in range(7)])
+            else:
+                k = max(j for j in range(len(nodes) - 1) if nodes[j] <= x)
+                Y[i] = sol[k].sol(x).reshape(7, M)
+        w1, p2, m2, p3, m3 = (Y[:, j] for j in range(5))
+        rho = self.mu + xi[:, None] * (w1 - p2 - m2) / 2
+        d3 = p3 - m3
+        with np.errstate(divide="ignore", invalid="ignore"):
+            s3x = (p3 + m3) / xi[:, None]
+        s3x[0] = fc[3, 1, 0] + fc[4, 1, 0]                      # the limit at the center: the first Taylor coefficient
+        V = C.chebvander(np.cos(np.pi * np.arange(NX + 1) / NX), NX)
+        fields = np.stack([rho, d3, s3x])                          # (3, NX + 1, M)
+        coef = np.linalg.solve(V, fields.transpose(1, 0, 2).reshape(NX + 1, -1)).reshape(NX + 1, 3, M).transpose(1, 0, 2)
+        fk = np.fft.rfft(coef, axis=2) / M                          # (3, NX + 1, M / 2 + 1)
+        w = np.full(M // 2 + 1, 2.0)
+        w[0] = 1.0
+        w[-1] = 1.0
+        fk = fk * w
+        fk[:, :, -1] = fk[:, :, -1].real
+        ncoef = int(np.max(np.nonzero(np.abs(fk).max((0, 2)) > 1e-15)[0])) + 1
+        nk = int(np.max(np.nonzero(np.abs(fk).max((0, 1)) > 1e-16)[0])) + 1
+        self.fk = fk[:, :ncoef, :nk]
+        self.dfk = [C.chebder(self.fk[i], axis=0) for i in range(3)]
+        self.k = np.arange(nk)
+        self.tail = float(np.abs(fk[:, -8:]).max() / np.abs(fk).max())
+
+    def at(self, t, xi):
+        """rho, rho_t, rho_xi, d3, s3 / xi at the points (t[i], xi): arrays of the shape of t (one xi for all of them)"""
+        u = 1 - 2 * xi * xi
+        E = np.exp(1j * np.outer(t, self.k))                       # (nt, nk)
+        T = C.chebvander(u, self.fk.shape[1] - 1).reshape(-1)
+        v = np.einsum("j,fjk->fk", T, self.fk)
+        dv = C.chebval(u, self.dfk[0]) * (-4 * xi)
+        rho, d3, s3x = [(E @ v[i]).real for i in range(3)]
+        rho_t = (E @ (v[0] * 1j * self.k)).real
+        rho_x = (E @ dv).real
+        return rho, rho_t, rho_x, d3, s3x
+
+
+class Polar:
+    """the slices of constant polar time through the points (t0[i], xi = 0), integrated to the light cone xi = 1"""
+
+    def __init__(self, f):
+        self.f = f
+        self.mu = f.mu
+
+    def terms(self, t, xi):
+        """Qx, Qt, rho, d zeta / d xi, d zeta / d t at (t, xi)"""
+        mu = self.mu
+        rho, rho_t, rho_x, d3, s3x = self.f.at(t, xi)
+        s3 = s3x * xi
+        zx = s3 / (2 * mu)
+        zt = mu + (d3 - xi * s3) / 2
+        Qx = 1 - xi * zx - xi * rho_x / rho
+        Qt = -zt - rho_t / rho
+        return Qx, Qt, rho, zx, zt
+
+    def slices(self, t0, rtol=1e-12):
+        """dense solution in xi of (T, Z = zeta(T(xi), xi) - zeta(t0, 0), I = int_0 (a^2 - 1) d ln x) for all t0 at once"""
+        m = len(t0)
+        mu = self.mu
+
+        def rhs(xi, y):
+            T = y[:m]
+            rho, rho_t, rho_x, d3, s3x = self.f.at(T, xi)
+            s3 = s3x * xi
+            zx = s3 / (2 * mu)
+            zt = mu + (d3 - xi * s3) / 2
+            Qx = 1 - xi * zx - xi * rho_x / rho
+            Qt = -zt - rho_t / rho
+            den = mu * (mu * Qx - xi * xi * (Qt + mu * Qx))
+            if not np.all(den > 0):
+                raise RuntimeError("a slice of constant polar time turns over at xi = %g" % xi)
+            dT = -xi * (Qt + mu * Qx) / den
+            dI = 0 * T
+            if xi > 0:
+                a2 = rho ** 2 / (mu ** 2 * Qx ** 2 - xi ** 2 * (Qt + mu * Qx) ** 2)
+                dI = (a2 - 1) * (1 / xi - (rho_x + rho_t * dT) / rho - (zx + zt * dT))
+            return np.concatenate([dT, zx + zt * dT, dI])
+
+        s = solve_ivp(rhs, (0.0, 1.0), np.concatenate([t0, np.zeros(2 * m)]), method="DOP853", rtol=rtol, atol=rtol, dense_output=True)
+        assert s.status == 0, s.message
+        return s
+
+
+def fourier_fit(v):
+    """rfft coefficients of periodic samples on [0, 2 pi), for `fourier_at`"""
+    n = v.shape[-1]
+    F = np.fft.rfft(v, axis=-1) / n
+    w = np.full(F.shape[-1], 2.0)
+    w[0] = 1.0
+    if n % 2 == 0:
+        w[-1] = 1.0
+    return F * w
+
+
+def fourier_at(F, t, deriv=0):
+    k = np.arange(F.shape[-1])
+    E = np.exp(1j * np.outer(t, k)) * (1j * k) ** deriv
+    return (E @ F).real
+
+
+def tau_of_t(P, n):
+    """tau_p(t0) = zeta(t0, 0) + Z(1) + ln rho at (T(1), 1) on n points of t0, and its mean rate (zeta(t0, 0) = int of mu + d3(t, 0) / 2)"""
+    mu = P.mu
+    t0 = 2 * np.pi * np.arange(n) / n
+    s = P.slices(t0)
+    T1, Z1 = s.y[:n, -1], s.y[n:2 * n, -1]
+    rho1 = P.f.at(T1, 1.0)[0]
+    F = fourier_fit(P.f.at(t0, 0.0)[3] / 2)
+    rate = mu + F[0].real
+    G = np.zeros_like(F)
+    G[1:] = F[1:] / (1j * np.arange(1, F.shape[0]))
+    z0 = rate * t0 + fourier_at(G, t0) - fourier_at(G, np.array([0.0]))[0]
+    return t0, Z1 + np.log(rho1) + z0, rate
+
+
+def dense_at(s, xi, m):
+    """(T_j, Z_j, I_j) of the dense solution at its own xi_j, one per slice"""
+    ts = s.t
+    idx = np.clip(np.searchsorted(ts, xi, side="right") - 1, 0, len(ts) - 2)
+    y = np.zeros(3 * m)
+    for i in np.unique(idx):
+        sel = np.nonzero(idx == i)[0]
+        v = s.sol.interpolants[i](xi[sel])          # (3 m, len(sel))
+        for q in range(3):
+            y[q * m + sel] = v[q * m + sel, np.arange(len(sel))]
+    return y
+
+
+def point(f, y, xi, rho1, Z1, mu):
+    """x, a^2 and d ln x / d xi on slice j at its own xi_j"""
+    m = len(xi)
+    T, Z = y[:m], y[m:2 * m]
+    V = C.chebvander(1 - 2 * xi * xi, f.fk.shape[1] - 1)          # (m, nx)
+    E = np.exp(1j * np.outer(T, f.k))                             # (m, nk)
+    rho, d3, s3x = [np.einsum("mj,jk,mk->m", V, f.fk[i], E, optimize=True).real for i in range(3)]
+    rho_t = np.einsum("mj,jk,mk->m", V, f.fk[0] * 1j * f.k, E, optimize=True).real
+    rho_x = np.einsum("mj,jk,mk->m", V[:, :f.dfk[0].shape[0]], f.dfk[0], E, optimize=True).real * (-4 * xi)
+    s3 = s3x * xi
+    zx = s3 / (2 * mu)
+    zt = mu + (d3 - xi * s3) / 2
+    Qx = 1 - xi * zx - xi * rho_x / rho
+    Qt = -zt - rho_t / rho
+    x = xi * rho1 / rho * np.exp(Z1 - Z)
+    a2 = rho ** 2 / (mu ** 2 * Qx ** 2 - xi ** 2 * (Qt + mu * Qx) ** 2)
+    dT = -xi * (Qt + mu * Qx) / (mu * (mu * Qx - xi * xi * (Qt + mu * Qx)))
+    dlnx = 1 / xi - (rho_x + rho_t * dT) / rho - (zx + zt * dT)
+    return x, a2, dlnx
+
+
+class Slices:
+    """the slices at the nt equal steps of tau_p over half an echo, and a and c on them at any x"""
+
+    def __init__(self, path, nt, NX=192):
+        f = self.f = Fields(path, NX)
+        P = self.P = Polar(f)
+        mu = f.mu
+        self.nt = nt
+        nfine = max(2 * nt, 384)
+        t0, tau, rate = tau_of_t(P, nfine)
+        self.D2 = 2 * np.pi * rate                                # the period of a and c in tau_p: half an echo
+        G = fourier_fit(tau - rate * t0)                          # periodic
+        taus = tau[0] + self.D2 * np.arange(nt) / nt
+        tf = 2 * np.pi * np.arange(-64, 20064) / 20000             # tau_p(t) can be far from linear: Newton starts from a fine table
+        tj = np.interp(taus, rate * tf + fourier_at(G, tf), tf)
+        for _ in range(20):
+            miss = rate * tj + fourier_at(G, tj) - taus
+            tj = tj - miss / (rate + fourier_at(G, tj, 1))
+            if np.abs(miss).max() < 1e-13:
+                break
+        assert np.abs(miss).max() < 1e-11, "the time map is not inverted"
+        dtau = rate + fourier_at(G, tj, 1)
+        assert dtau.min() > 0, "tau_p is not monotone in t"
+        s = self.s = P.slices(tj)
+        self.Z1, self.I1 = s.y[nt:2 * nt, -1], s.y[2 * nt:, -1]
+        self.rho1 = f.at(s.y[:nt, -1], 1.0)[0]
+        self.c0_time = self.rho1 * np.exp(self.Z1) / dtau
+        self.c0_miss = float(np.abs(np.exp(-(f.n - 1) * self.I1) / self.c0_time - 1).max())
+        # x(xi) on a grid of xi: the start of the Newton for the xi of a given x
+        self.xig = np.sqrt((1 - np.cos(np.pi * np.arange(801) / 800)) / 2)
+        xg = np.array([self.direct(xi)[0] for xi in self.xig])
+        xg[0] = 0.0
+        assert np.all(np.diff(xg, axis=0) > 0), "x is not monotone along a slice"
+        self.xg = xg
+
+    def direct(self, xi):
+        """x and a^2 on every slice at one xi"""
+        nt, mu = self.nt, self.f.mu
+        y = self.s.sol(xi)
+        T, Z = y[:nt], y[nt:2 * nt]
+        Qx, Qt, rho, zx, zt = self.P.terms(T, xi)
+        return xi * self.rho1 / rho * np.exp(self.Z1 - Z), rho ** 2 / (mu ** 2 * Qx ** 2 - xi ** 2 * (Qt + mu * Qx) ** 2)
+
+    def at(self, xs):
+        """a and c at the points xs of [0, 1] on every slice: (len(xs), nt) each"""
+        f, s, nt = self.f, self.s, self.nt
+        a2, lnc = np.zeros((len(xs), nt)), np.zeros((len(xs), nt))
+        start = np.array([np.interp(xs, self.xg[:, j], self.xig) for j in range(nt)]).T
+        for i, xn in enumerate(xs):
+            if xn == 0.0 or xn == 1.0:
+                a2[i] = self.direct(float(xn))[1]
+                lnc[i] = -(f.n - 1) * (self.I1 - (self.I1 if xn == 1.0 else 0 * self.I1))
+                continue
+            xi = start[i].copy()
+            for _ in range(20):
+                y = dense_at(s, xi, nt)
+                x, a2v, dlnx = point(f, y, xi, self.rho1, self.Z1, f.mu)
+                res = np.log(x / xn)
+                if np.abs(res).max() < 1e-12:
+                    break
+                xi = np.clip(xi - res / dlnx, 1e-12, 1.0)
+            assert np.abs(res).max() < 1e-10, "x(xi) is not inverted at x = %g: %.1e" % (xn, np.abs(res).max())
+            # the last Newton residual, taken out to first order
+            a2[i] = a2v
+            lnc[i] = -(f.n - 1) * (self.I1 - y[2 * nt:] + (a2v - 1) * res)
+        return np.sqrt(a2), np.exp(lnc)
+
+
+OFF = 37                  # points between the nodes where the sample's interpolant is compared with the slices themselves
+
+
+def interpolant_miss(sl, a, c, nq, scale_a):
+    """the largest difference, between the nodes, of the Chebyshev series in u = 1 - 2 x^2 through the sample's a and c (as ring_waves.py reads it) from the slices"""
+    u = np.cos(np.pi * np.arange(nq + 1) / nq)
+    xs = np.sin(np.pi * (np.arange(OFF) + 0.5) / (2 * OFF)) ** 2 * 0.98 + 0.001          # crowded toward the center
+    xs[:8] = np.linspace(0.0015, 0.02, 8)
+    a_d, c_d = sl.at(xs)
+    V = C.chebvander(u, nq)
+    W = C.chebvander(1 - 2 * xs ** 2, nq)
+    return float(max(np.abs(W @ np.linalg.solve(V, a) - np.sqrt(1 + scale_a * (a_d ** 2 - 1))).max(), np.abs(W @ np.linalg.solve(V, c) - c_d).max()))
+
+
+def make_sample(path, nq, nt, NX=192, flat=False, scale_a=1.0):
+    """a and c on the nodes x = sqrt((1 - cos(pi i / nq)) / 2) and nt equal steps of tau_p over half an echo; the two misses"""
+    xnodes = np.sqrt((1 - np.cos(np.pi * np.arange(nq + 1) / nq)) / 2)
+    if flat:
+        f = Fields(path, NX)
+        t = 2 * np.pi * np.arange(nt) / nt
+        a = np.array([f.at(t, xi)[0] for xi in xnodes]) / f.mu
+        return f, a, np.ones_like(a), 2 * np.pi * f.mu, np.inf, np.inf
+    sl = Slices(path, nt, NX)
+    f = sl.f
+    a, c = sl.at(xnodes)
+    a = np.sqrt(1 + scale_a * (a ** 2 - 1))
+    miss = sl.c0_miss
+    if scale_a != 1.0:          # c again by the slicing equation from the scaled a: ln c is linear in a^2 - 1
+        c = c ** scale_a
+        miss = float(np.abs(c[0] / sl.c0_time - 1).max())
+    return f, a, c, sl.D2, miss, interpolant_miss(sl, a, c, nq, scale_a) if scale_a == 1.0 else np.inf
+
+
+def tau_tail(v):
+    """the largest amplitude of the top eighth of the Fourier harmonics in tau, over the largest of all but the mean"""
+    F = np.abs(np.fft.rfft(v, axis=1))[:, 1:]
+    return float(F[:, -F.shape[1] // 8:].max() / F.max())
+
+
+def cmd_sample():
+    nq, nt = int(KW.get("Nq", 1600)), int(KW.get("Nt", 512))
+    os.makedirs(KW["out"], exist_ok=True)
+    bad = False
+    for path in ARGS[1:]:
+        f, a, c, D2, miss, imiss = make_sample(path, nq, nt, int(KW.get("NX", 192)), flat=MUT == "flat", scale_a=1.01 if MUT == "a" else 1.0)
+        F = np.zeros((5, nq + 1, 2 * nt))
+        F[2] = np.tile(a, 2)
+        F[3] = np.tile(c, 2)
+        om = np.pi / D2                                           # Delta = 2 D2 = 2 pi / om
+        name = os.path.basename(path)[:-4]
+        out = os.path.join(KW["out"], "%s%s_nq%d.npz" % (name, "_" + MUT if MUT else "", nq))
+        np.savez(out, F=F, om=om, n=f.n, gauge="polar", D=f.D, c0_miss=miss, x_miss=imiss, source=name)
+        tail = max(tau_tail(a[1:]), tau_tail(c))
+        ok = miss < BAR_C0 and imiss < BAR_X and tail < BAR_TAU
+        bad |= not ok
+        say("%s %s D %.6g M %d: Delta %.12f, a in %.6f..%.6f, c(0) %.6f..%.6f, c(0) slicing against time map %.1e (bar %.0e), between the x nodes %.1e (bar %.0e), tau-series tail %.1e (bar %.0e), series join %.1e"
+            % ("ok  " if ok else "FAIL", out, f.D, f.M, 2 * D2, a.min(), a.max(), c[0].min(), c[0].max(), miss, BAR_C0, imiss, BAR_X, tail, BAR_TAU, f.join))
+    return 1 if bad else 0
+
+
+def cmd_shift():
+    os.makedirs(KW["out"], exist_ok=True)
+    by = float(KW.get("by", 0.01))
+    for path in ARGS[1:]:
+        z = dict(np.load(path))
+        F = z["F"].copy()
+        F[2] = 1 + (1 + by) * (F[2] - 1)
+        F[3] = (1 + by) * F[3]
+        z["F"] = F
+        out = os.path.join(KW["out"], os.path.basename(path)[:-4] + "_shift.npz")
+        np.savez(out, **z)
+        say("wrote", out)
+    return 0
+
+
+def cmd_compare():
+    """a and c against wave_second.py's own reading of a stored polar state (another gauge map, another program)"""
+    keep = sys.argv
+    sys.argv = sys.argv[:1]
+    sys.path.insert(0, HERE)
+    import wave_second as W
+    sys.argv = keep
+    from scipy.optimize import minimize_scalar
+    z = np.load(ARGS[1])
+    F, om = z["F"], float(z["om"])
+    bg = W.Background(ARGS[2])
+    nq = F.shape[1] - 1
+    xs = np.sqrt((1 - np.cos(np.pi * np.arange(nq + 1) / nq)) / 2)
+    sel = np.arange(4, nq + 1, max(1, nq // 24))
+    tab = bg.table(xs[sel])                                       # (len, 4, M) on the half grid theta_j = pi j / M of one echo
+    M = tab.shape[2]
+    T = np.pi / om                                                # half an echo of the sample
+    say("half echo: sample %.12f, stored state %.12f, relative %.1e" % (T, bg.T, abs(T - bg.T) / bg.T))
+    Fa = np.fft.rfft(F[2][sel], axis=1) / F.shape[2]
+    Fc = np.fft.rfft(F[3][sel], axis=1) / F.shape[2]
+    w = np.full(Fa.shape[1], 2.0)
+    w[0] = w[-1] = 1.0
+    k = np.arange(Fa.shape[1])
+    a_st, c_st = tab[:, 2], tab[:, 3]
+    scale = 1.01 if MUT == "a" else 1.0
+
+    def miss(shift):
+        th = 2 * np.pi * np.arange(M) / M
+        E = np.exp(1j * np.outer(th / 2 + shift, k))
+        a, c = ((Fa * w) @ E.T).real, ((Fc * w) @ E.T).real
+        return float(max(np.abs(1 + scale * (a - 1) - a_st).max(), np.abs(c - c_st).max()))
+
+    s0 = min(np.linspace(0, 2 * np.pi, 721), key=miss)
+    r = minimize_scalar(miss, bounds=(s0 - 0.02, s0 + 0.02), method="bounded", options=dict(xatol=1e-12))
+    err = miss(r.x)
+    ok = err < 1e-6 and abs(T - bg.T) / bg.T < BAR_DELTA
+    say("%s a and c at %d x against %s: largest difference %.1e (bar 1e-6) at phase shift %.6f" % ("ok  " if ok else "FAIL", len(sel), ARGS[2], err, r.x))
+    return 0 if ok else 1
+
+
+def cmd_road():
+    """rates of ring_waves.py on a background made from an .rts state against the stored rates of ring_waves_rates.csv at the same D and l"""
+    stored = {(r["D"], r["l"]): r for r in csv.DictReader(open(os.path.join(HERE, "ring_waves_rates.csv"))) if r["rank"] == "1" and not r["mutate"]}
+    bad, out = False, []
+    for path in ARGS[1:]:
+        name = os.path.basename(path)[:-4]
+        first = [r for r in csv.DictReader(open(path)) if r["rank"] == "1"]
+        if not first:
+            bad = True
+            say("FAIL %s: no row of rank 1" % name)
+        for r in first:
+            s = stored[r["D"], r["l"]]
+            dre, dim = float(r["re"]) - float(s["re"]), float(r["im_folded"]) - float(s["im_folded"])
+            ok = abs(complex(dre, dim)) <= BAR_ROAD
+            bad |= not ok
+            say("%s %s D %s l %s: %+.6f %.6fi, stored %+.6f %.6fi, difference %+.1e %+.1ei"
+                % ("ok  " if ok else "FAIL", name, r["D"], r["l"], float(r["re"]), float(r["im_folded"]), float(s["re"]), float(s["im_folded"]), dre, dim))
+            out.append([name, r["D"], r["l"], r["re"], r["im_folded"], s["re"], s["im_folded"], "%.2e" % dre, "%.2e" % dim, "yes" if ok else "no"])
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(["run", "D", "l", "re", "im_folded", "re_stored", "im_stored", "d_re", "d_im", "within_0.005"])
+            w.writerows(out)
+    return 1 if bad else 0
+
+
+LS = (2, 4, 8, 16, 32)
+RING_END = {1: 3.4627, 2: 3.7412, 3: 3.87042}     # where the last pair of rings meets: RING_END.md (1, 2), RING_MAP.md section 5 (3)
+
+
+def table(name):
+    return list(csv.DictReader(open(os.path.join(HERE, name))))
+
+
+def half_echo_of(sol, D):
+    """T = Delta / 2, linear in D between the stored best rows"""
+    r = sorted((float(a["D"]), float(a["Delta"])) for a in table(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv")) if a["solution"] == str(sol) and a["best"] == "1" and a["Delta"])
+    return float(np.interp(D, [d for d, _ in r], [v for _, v in r])) / 2
+
+
+def ring_rate(D, l, T, turns_im, trace):
+    """the rate a closed ray gives a wave with l lobes (RING_MAP.md section 4): (D - 2) / 2 - (L |Im angle| + |Im w| / 2) / T, L = l + (D - 3) / 2, 2 cos w = trace"""
+    w = np.arccos(complex(trace) / 2)
+    return (D - 2) / 2 - ((l + (D - 3) / 2) * 2 * np.pi * abs(turns_im) + abs(w.imag) / 2) / T
+
+
+def ring_rows(sol):
+    """(D, pair, turns_im, trace) of every stored ray of this solution, real and complex"""
+    out = []
+    for name in ("ring_map_above.csv", "ring_map_above_lower.csv"):
+        for r in table(name):
+            if r["solution"] == str(sol) and r["radial_terms"] == "45":
+                pair = r.get("pair") or "last"
+                out.append((float(r["D"]), pair, float(r["turns_im"]), complex(float(r["trace_re"]), float(r["trace_im"]))))
+    return out
+
+
+def cmd_forecast():
+    """written before any wave on solution 2 or 3: (A) where growth ends from the ring's end and solution 1's approach to its own, (B) from the rings alone, and the
+    largest rate the rings give at D 3.43 and 3.53"""
+    end1 = {int(r["l"]): float(r["D"]) for r in table("wave_second_zeros.csv") if r["quantity"] == "growth ends"}
+    end1.update({int(r["l"]): float(r["D_end"]) for r in table("wave_lobes_zeros.csv") if int(r["l"]) == 32})
+    out = []
+    for sol in (2, 3):
+        for l in LS:
+            out.append([sol, "shift of solution 1", "growth ends at D", l, "", "%.4f" % (RING_END[sol] + end1[l] - RING_END[1])])
+        rows = sorted([v for v in ring_rows(sol) if v[1] == "last" and v[0] >= RING_END[sol] - 0.001], key=lambda v: v[0])
+        for l in LS:
+            f = {D: ring_rate(D, l, half_echo_of(sol, D), ti, tr) for D, _, ti, tr in rows}
+            Ds = sorted(f)
+            k = next((i for i in range(1, len(Ds)) if f[Ds[i - 1]] > 0 >= f[Ds[i]]), None)
+            how = "between two rings of the table"
+            if k is None:
+                k, how = len(Ds) - 1, "linear beyond the table's last D"
+            a, b = Ds[k - 1], Ds[k]
+            zero = a + f[a] * (b - a) / (f[a] - f[b])
+            out.append([sol, "rings alone, " + how, "growth ends at D", l, "", "%.4f" % zero])
+    for D in (3.43125, 3.53125):
+        rays = [v for v in ring_rows(2) if abs(v[0] - D) < 1e-6]
+        real = list(csv.DictReader(open(os.path.join(HERE, "ring_map_branches.csv"))))
+        rays += [(float(r["D"]), "real " + r["ray"], 0.0, complex(float(r["trace"]), 0)) for r in real if r["solution"] == "2" and abs(float(r["D"]) - D) < 1e-3 and r["pair"] == "last"]
+        for l in LS:
+            out.append([2, "rings alone", "largest rate", l, "%.5f" % D, "%.4f" % max(ring_rate(D, l, half_echo_of(2, D), v[2], v[3]) for v in rays)])
+    write_table(KW["out"], ["solution", "forecast", "quantity", "l", "D", "value"], out)
+    for r in out:
+        say(*r)
+    return 0
+
+
+def write_table(path, head, rows):
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(head)
+        w.writerows(rows)
+
+
+def cmd_echo():
+    from rt_shoot import read
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv"))))
+    bad = False
+    out = []
+    sol = int(KW["solution"])
+    for path in ARGS[1:]:
+        h, z = read(path)
+        s = z.sum(axis=0)
+        M = h["M"]
+        mu = float(s[-1])
+        Delta = 4 * np.pi * mu + 2 * np.pi * s[M:2 * M].mean()
+        if MUT == "delta":
+            Delta *= 1 + 1e-4
+        D = float(h["D"]) + float(h.get("D_lo", 0.0))
+        m = [r for r in rows if r["solution"] == str(sol) and abs(float(r["D"]) - D) < 1e-9 and r["best"] == "1"]
+        rel = abs(Delta - float(m[0]["Delta"])) / Delta if m else float("nan")
+        ok = bool(m) and rel < BAR_DELTA
+        bad |= bool(m) and not ok
+        say("%s solution %d D %.10g %s: Delta %.12f, stored %s, relative %.1e" % ("ok  " if ok else "FAIL" if m else "none", sol, D, os.path.basename(path), Delta, m[0]["Delta"][:16] if m else "no row", rel))
+        out.append([sol, "%.10g" % D, os.path.basename(path), M, "%.12f" % Delta, m[0]["Delta"][:18] if m else "", "%.1e" % rel if m else "", "yes" if ok else "no" if m else "no stored row"])
+    if "out" in KW:
+        new = not os.path.exists(KW["out"])
+        with open(KW["out"], "a", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            if new:
+                w.writerow(["solution", "D", "state", "M", "Delta_state", "Delta_stored", "relative", "agrees"])
+            w.writerows(out)
+    if not any(r[5] for r in out):
+        say("FAIL no state has a stored row")
+    return 1 if bad or not any(r[5] for r in out) else 0
+
+
+RATE_COLS = ["re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "N", "dxi", "xmin", "steps_half_echo", "cfl"]
+
+
+def cmd_collect():
+    """ranks 1 and 2 of ring_waves.py's runs, one row per (solution, D, l, rank); a later file replaces an earlier one.  D and the solution are read from the file's
+    name, sK_D<D>..._lL.csv, since ring_waves.py writes D to four digits"""
+    got = {}
+    for path in ARGS[1:]:
+        name = os.path.basename(path)
+        sol, D = int(name[1]), round(float(name.split("_D")[1].split("_")[0].removesuffix(".csv")), 8)
+        for r in csv.DictReader(open(path)):
+            if r["mutate"] or r["rank"] not in ("1", "2"):
+                continue
+            got[sol, int(r["l"]), D, int(r["rank"])] = [r[k] for k in RATE_COLS]
+    write_table(KW["out"], ["solution", "l", "D", "rank"] + RATE_COLS, [[k[0], k[1], "%.8g" % k[2], k[3]] + got[k] for k in sorted(got)])
+    say("wrote %s: %d rows" % (KW["out"], len(got)))
+    return 0
+
+
+def zero_between(D, v, i):
+    """the zero of v between D[i] and D[i + 1], linear; and its distance from the zero of the parabola through a third point"""
+    lin = D[i] - v[i] * (D[i + 1] - D[i]) / (v[i + 1] - v[i])
+    spread = []
+    for k in (i - 1, i + 2):
+        if 0 <= k < len(D):
+            z = np.roots(np.polyfit([D[i], D[i + 1], D[k]], [v[i], v[i + 1], v[k]], 2))
+            z = [u.real for u in z if abs(u.imag) < 1e-12 and D[i] <= u.real <= D[i + 1]]
+            spread += [abs(u - lin) for u in z]
+    return lin, max(spread) if spread else D[i + 1] - D[i]
+
+
+def limit_fit(L, end, p=None, log=False):
+    """D_end = Dinf + A L^-p (p fitted through three points when None), or Dinf + A / ln L; least squares.  Returns (Dinf, p)"""
+    L, end = np.asarray(L, float), np.asarray(end, float)
+
+    def two(basis):
+        M = np.array([np.ones_like(basis), basis]).T
+        c = np.linalg.lstsq(M, end, rcond=None)[0]
+        return c[0], float(np.abs(M @ c - end).max())
+
+    if log:
+        return two(1 / np.log(L))[0], None
+    if p is None:
+        ps = np.linspace(0.02, 6, 29901)
+        miss = [two(L ** -q)[1] for q in ps]
+        k = int(np.argmin(miss))
+        if miss[k] > 1e-5:
+            return float("nan"), float("nan")          # no power law goes through the three points
+        p = ps[k]
+    return two(L ** -p)[0], p
+
+
+def cmd_ends():
+    """where the leading wave of each (solution, l) stops growing, and the limit of those D in l"""
+    rows = [r for r in csv.DictReader(open(ARGS[1])) if r["rank"] == "1"]
+    out, ends = [], {}
+    for sol, l in sorted({(int(r["solution"]), int(r["l"])) for r in rows}):
+        g = sorted((float(r["D"]), float(r["re"]), r["converged"]) for r in rows if int(r["solution"]) == sol and int(r["l"]) == l)
+        D, v = [x[0] for x in g], [x[1] for x in g]
+        down = [i for i in range(len(g) - 1) if v[i] > 0 >= v[i + 1]]
+        changes = sum((v[i] > 0) != (v[i + 1] > 0) for i in range(len(g) - 1))
+        if not down:
+            out.append([sol, l, "", "", "", "", "", "", "", changes, "grows at every D run" if v[-1] > 0 else "grows at no D run"])
+            continue
+        i = down[-1]
+        end, spread = zero_between(D, v, i)
+        ends[sol, l] = end
+        out.append([sol, l, "%.4f" % end, "%.4f" % spread, "%.8g" % D[i], "%.8g" % D[i + 1], "%+.5f" % v[i], "%+.5f" % v[i + 1], "%+.4f" % (end - RING_END[sol]), changes,
+                    "both converged" if g[i][2] == g[i + 1][2] == "1" else "not converged: %s %s" % (g[i][2], g[i + 1][2])])
+        say("solution %d l %2d: growth ends at D %.4f +- %.4f (spread of the interpolation), %+.4f from the ring end" % (sol, l, end, spread, end - RING_END[sol]))
+    write_table(KW["out"], ["solution", "l", "D_end", "spread", "D_lo", "D_hi", "re_lo", "re_hi", "minus_ring_end", "sign_changes", "bracket"], out)
+    if "limit" in KW:
+        lim = []
+        ends.update({(1, int(r["l"])): float(r["D"]) for r in table("wave_second_zeros.csv") if r["quantity"] == "growth ends"})       # the same rule on solution 1
+        ends.update({(1, int(r["l"])): float(r["D_end"]) for r in table("wave_lobes_zeros.csv")})
+        for sol in sorted({k[0] for k in ends}):
+            for name, ls, kw in (("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p fitted", (16, 32, 64), {}), ("power, p fitted", (32, 64, 128), {}), ("power, p = 1", (8, 16, 32), dict(p=1.0)),
+                                 ("power, p = 0.5", (8, 16, 32), dict(p=0.5)), ("1 / ln L", (8, 16, 32), dict(log=True))):
+                if not all((sol, l) in ends for l in ls):
+                    continue
+                Dinf, p = limit_fit([l + (RING_END[sol] - 3) / 2 for l in ls], [ends[sol, l] for l in ls], **kw)
+                lim.append([sol, name, " ".join(map(str, ls)), "%.4f" % Dinf, "" if p is None else "%.3f" % p, "%.4f" % RING_END[sol], "%+.4f" % (Dinf - RING_END[sol])])
+                say("solution %d %s through l = %s: D_inf %.4f (%+.4f from the ring end)%s" % (sol, name, ls, Dinf, Dinf - RING_END[sol], "" if p is None else ", p %.3f" % p))
+        write_table(KW["limit"], ["solution", "fit", "ls", "D_inf", "p", "ring_end", "minus_ring_end"], lim)
+    return 0
+
+
+def cmd_score():
+    """the forecast of waves_higher_forecast.csv against the ends and the rates.  A passes within 0.02 in D, B within 0.05 (its extrapolated rows are not scored),
+    a rate within 0.02"""
+    end = {(int(r["solution"]), int(r["l"])): float(r["D_end"]) for r in csv.DictReader(open(ARGS[1])) if r["D_end"]}
+    rate = {(int(r["solution"]), int(r["l"]), round(float(r["D"]), 5)): float(r["re"]) for r in csv.DictReader(open(ARGS[2])) if r["rank"] == "1"}
+    out = []
+    for r in table("waves_higher_forecast.csv"):
+        sol, l = int(r["solution"]), int(r["l"])
+        if r["quantity"] == "largest rate":
+            got, bar = rate.get((sol, l, round(float(r["D"]), 5))), 0.02
+        else:
+            got, bar = end.get((sol, l)), None if "beyond" in r["forecast"] else 0.02 if "solution 1" in r["forecast"] else 0.05
+        if got is None:
+            continue
+        miss = got - float(r["value"])
+        out.append([sol, r["forecast"], r["quantity"], l, r["D"], r["value"], "%.4f" % got, "%+.4f" % miss, "not scored" if bar is None else "yes" if abs(miss) <= bar else "no"])
+    write_table(KW["out"], ["solution", "forecast", "quantity", "l", "D", "value", "got", "miss", "passes"], out)
+    for r in out:
+        say(*r)
+    return 0
+
+
+BAR_SECOND = 5e-3      # |rate of wave_second.py - rate of ring_waves.py|, the bar wave_second.py's own comparison has
+
+
+class Sampled:
+    """a sample's a and c in the form wave_second.make_wave reads: table(x) (len(x), 4, nt) with rows 2 and 3 a and c, on nt equal steps of tau over half an echo"""
+
+    def __init__(self, path):
+        z = np.load(path)
+        F, om = z["F"], float(z["om"])
+        self.nq, self.nt = F.shape[1] - 1, F.shape[2] // 2
+        u = np.cos(np.pi * np.arange(self.nq + 1) / self.nq)
+        V = C.chebvander(u, self.nq)
+        self.coef = [np.linalg.solve(V, F[i][:, :self.nt]) for i in (2, 3)]
+        self.n, self.D, self.omega, self.T = float(z["n"]), float(z["D"]), om, np.pi / om
+        self.name = os.path.basename(path)[:-4]
+
+    def table(self, xs):
+        W = C.chebvander(1 - 2 * np.asarray(xs, float) ** 2, self.nq)
+        out = np.zeros((len(xs), 4, self.nt))
+        out[:, 2], out[:, 3] = W @ self.coef[0], W @ self.coef[1]
+        return out
+
+
+def cmd_second():
+    """the leading smooth mode of wave_second.py (Galerkin in x, its own projection and norms) on the same sample, against ring_waves.py's rank 1 of RATES.csv.
+    Its points are x = sinh(kappa y) / sinh kappa: kappa = 6 here (3.5 for solution 1), since the rings of solutions 2 and 3 sit at x of 0.005"""
+    import wave_second as W
+    W.KAPPA = float(KW.get("kappa", 6))
+    N1, N2 = (int(v) for v in KW.get("degrees", "96,128").split(","))
+    nt = int(KW.get("nt", 1600))
+    W.degrees = lambda l: (N1, N2)
+    bg, l = Sampled(ARGS[1]), int(ARGS[2])
+    D = round(float(os.path.basename(ARGS[1]).split("_D")[1].split("_")[0].removesuffix(".npz")), 8)
+    other = [r for r in csv.DictReader(open(KW["rates"])) if r["rank"] == "1" and int(r["solution"]) == int(bg.name[1]) and int(r["l"]) == l and abs(float(r["D"]) - D) < 1e-6]
+    speed = 1.02 if MUT == "speed" else 1.0
+    got = W.modes_of(lambda N: W.make_wave(bg, l, N, speed=speed), l, nt, 2)
+    if not got or not other:
+        say("FAIL %s l %d: %s" % (bg.name, l, "no smooth mode found at both degrees" if other else "no rate of ring_waves.py at this D and l"))
+        return 1
+    re, im, _, tail, above, finer = got[0]
+    half = W.partner((re, im), W.smooth_modes(W.make_wave(bg, l, N1, speed=speed), 2 * nt))[0][0]
+    theirs = complex(float(other[0]["re"]), float(other[0]["im_folded"]))
+    diff = abs(complex(re, im) - theirs)
+    ok = diff <= BAR_SECOND
+    say("%s %s l %d: %+.6f %.6fi (degree %d: %+.6f, half step: %+.6f), ring_waves %+.6f %.6fi, difference %.1e (bar %.0e)"
+        % ("ok  " if ok else "FAIL", bg.name, l, re, im, N2, finer, half, theirs.real, theirs.imag, diff, BAR_SECOND))
+    if "out" in KW:
+        new = not os.path.exists(KW["out"])
+        with open(KW["out"], "a", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            if new:
+                w.writerow(["solution", "D", "l", "re", "im_folded", "re_finer", "re_half_step", "re_ring_waves", "im_ring_waves", "difference", "within_0.005", "kappa", "N", "N_finer", "nt", "tail", "mutate"])
+            w.writerow([bg.name[1], "%.8g" % D, l, "%.6f" % re, "%.6f" % im, "%.6f" % finer, "%.6f" % half, "%.6f" % theirs.real, "%.6f" % theirs.imag,
+                        "%.2e" % diff, "yes" if ok else "no", "%g" % W.KAPPA, N1, N2, nt, "%.1e" % tail, MUT or ""])
+    return 0 if ok else 1
+
+
+BAR_FIELD, BAR_CONST = 3e-3, 1e-4      # ring_waves.py own's bars
+
+
+def cmd_own():
+    """The l = 0 wave of the field itself has multiplier -1 over half an echo and the constant +1.  ring_waves.py's half-echo map is built as a dense matrix (l = 0, x_min =
+    0.004, d ln x = 0.02) and all its eigenvalues are read, so that faster-growing waves cannot hide the two."""
+    argv, sys.argv = sys.argv, ["ring_waves"]
+    sys.path.insert(0, HERE)
+    import ring_waves as R
+    sys.argv = argv
+    R.mutate = MUT
+    diss, cfl = float(KW.get("diss", 5.0)), float(KW.get("cfl", 0.8))
+    bad = False
+    out = []
+    for path in ARGS[1:]:
+        bg = R.Bg(path)
+        g = R.Grid(bg, 0, 0.004, 0.02, 6, cfl, diss)
+        I = np.eye(2 * g.N)
+        W, P = g.echo(I[:g.N].copy(), I[g.N:].copy())
+        mu = np.linalg.eigvals(np.vstack([W, P])).astype(complex)
+        field = float(abs(np.log(-mu[np.argmin(np.abs(mu + 1))])) / g.T)
+        const = float(abs(np.log(mu[np.argmin(np.abs(mu - 1))])) / g.T)
+        ok = field <= BAR_FIELD and const <= BAR_CONST
+        bad |= not ok
+        name = os.path.basename(path)[:-4]
+        say("%s %s diss %g: the field itself off by %.1e (bar %.0e), the constant by %.1e (bar %.0e)" % ("ok  " if ok else "FAIL", name, diss, field, BAR_FIELD, const, BAR_CONST))
+        out.append([name, "%g" % diss, "%g" % cfl, g.N, "%.2e" % field, "%.2e" % const, "yes" if ok else "no", MUT or ""])
+    if "out" in KW:
+        new = not os.path.exists(KW["out"])
+        with open(KW["out"], "a", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            if new:
+                w.writerow(["sample", "diss", "cfl", "N", "field_off", "constant_off", "pass", "mutate"])
+            w.writerows(out)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    if not ARGS:
+        sys.exit(__doc__)
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
