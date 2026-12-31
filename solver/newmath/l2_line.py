@@ -38,12 +38,21 @@ are e times the size of chi. float64 factors the operator, and each order is ref
                                                         as series in e, their agreement between two runs, fractions of
                                                         polynomials at each D, and the fractions' poles nearest e = 0
 
-    l2_line.py table l2_line.csv SHOOT.jsonl... --series=A.json,B.json --D=10000,... [--grid=A.csv,B.csv,... --gate=1e-6]
-                                                        the line's table: series rows at --D, the shooting rows that are results
-                                                        (dip 1.5, change 1e-3), and the grid program's rows, two resolutions per D.
-                                                        change: series, between the two runs or the fractions' middle half,
-                                                        whichever is more; shoot and grid, between two settings. Exit 1 if the grid
-                                                        misses the shooting row by more than --gate"""
+    l2_line.py table l2_line.csv SHOOT.jsonl... --series=A.json,B.json --D=10000,... [--wide=35,...] [--a1=3.0324]
+                     [--grid=A.csv,B.csv,... --gate=1e-6]
+                                                        the line's table: series rows at --D, series-sum rows at --wide (the mean of
+                                                        the pair and the square of half its difference, where the sum is too wide to
+                                                        give rates), the shooting rows that are results (dip 1.5, change 1e-3), and
+                                                        the grid program's rows, its two finest resolutions per D. change: series,
+                                                        between the two runs or the fractions' middle half, whichever is more;
+                                                        series-sum, the runs or the half range, for the mean; shoot and grid, between
+                                                        two settings. Exit 1 if the grid misses the shooting (else series) row by
+                                                        more than --gate, or if the slope of the two largest D misses -a1 by 1e-3
+    l2_line.py table ... --a1=-0.47                     control: solution 2's a1 must miss
+
+    l2_line.py plot l2_line.csv [--check]               l2_line.svg beside the table; --check exits 1 if the file differs
+
+    l2_line.py spectrum NK.txt [--J=30 --M=11]          the rates at D = infinity next to 0 and to i omega"""
 import csv
 import json
 import os
@@ -717,7 +726,8 @@ def eigen(A0, A1, A2, chi, target, nev=6):
     N = len(A0)
     nz = chi.stop - chi.start
     assert np.abs(np.delete(A2, np.s_[chi], axis=1)).max() < 1e-9 * np.abs(A2).max()
-    G = np.zeros((N + nz, N + nz))
+    kind = complex if isinstance(target, complex) else float
+    G = np.zeros((N + nz, N + nz), kind)
     B = np.zeros_like(G)
     G[:N, :N], G[N:, N:] = A0, np.eye(nz)
     B[:N, :N], B[:N, N:], B[N:, chi] = -A1, -A2[:, chi], np.eye(nz)
@@ -731,7 +741,7 @@ def eigen(A0, A1, A2, chi, target, nev=6):
     B /= cs
     sg = target + 0.0123
     lu = sl.lu_factor(G - sg * B)
-    op = sla.LinearOperator(G.shape, matvec=lambda x: sl.lu_solve(lu, B @ x), dtype=float)
+    op = sla.LinearOperator(G.shape, matvec=lambda x: sl.lu_solve(lu, B @ x), dtype=kind)
     mu, V = sla.eigs(op, k=nev, which="LM", tol=1e-12, ncv=40, v0=np.random.default_rng(1).normal(size=len(G)))
     w = sg + 1 / mu
     o = np.argsort(abs(w - target))
@@ -798,6 +808,38 @@ def series(mod, lam0, v0, K, tag):
     return out
 
 
+def unused_size(mod, U, w, v):
+    """the residual of each equation the solve leaves out, against the size of its terms, at low orders and harmonics"""
+    res = {}
+    for nm, (u0, u1, u2) in U.items():
+        a, b, c = u0, (u1 - u2) / 2, (u1 + u2) / 2 - u0
+        r = a @ v + w * (b @ v) + w ** 2 * (c @ v)
+        size = (np.abs(a) + abs(w) * np.abs(b) + abs(w) ** 2 * np.abs(c)) @ np.abs(v)
+        low = np.concatenate([np.arange(sl_.start, sl_.start + mod.N // 3)
+                              for (f, m, cc), sl_ in mod.layout((nm,), mod.row)[0].items() if m <= 4])
+        res[nm] = float(np.abs(r[low]).max() / np.abs(size[low]).max())
+    return res
+
+
+def spectrum_run(state, J, M, prec):
+    """the l = 2 rates at D = infinity next to 0 and to i omega"""
+    ctx.prec = prec
+    mod = Model(state, J, M, 2, 2, "")
+    A = [mod.fmat(EQS, x) for x in (0.0, 1.0, -1.0)]
+    A0, A1, A2 = A[0], (A[1] - A[2]) / 2, (A[1] + A[2]) / 2 - A[0]
+    lay, n = mod.layout(FIELDS, mod.harm)
+    chi = slice(min(s_.start for (f, m, c), s_ in lay.items() if f == "chi"), n)
+    U = {nm: [mod.fmat((nm,), x) for x in (0.0, 1.0, -1.0)] for nm in UNUSED}
+    om = float(mod.om[0])
+    print(f"omega at D = infinity {om:.10f}, J {J} M {M}; a mode solves the equations left out to under 3e-3")
+    for name, target in (("0", 0.0), ("i omega", complex(1e-3, om))):
+        w, V = eigen(A0, A1, A2, chi, target, nev=4)
+        for i in range(len(w)):
+            res = unused_size(mod, U, w[i], V[:, i])
+            print(f"  near {name}: {w[i].real:+.6f} {w[i].imag:+.6f}i  unused " + " ".join(f"{k_} {x_:.1e}" for k_, x_ in res.items())
+                  + ("" if max(res.values()) < 3e-3 else "  not a mode"))
+
+
 def series_run(state, out, targets, J, M, K, prec, l, mutate):
     ctx.prec = prec
     t0 = time.time()
@@ -821,14 +863,7 @@ def series_run(state, out, targets, J, M, K, prec, l, mutate):
         best = None
         for i in range(len(w)):
             v = V[:, i]
-            res = {}
-            for nm, (u0, u1, u2) in U.items():
-                a, b, c = u0, (u1 - u2) / 2, (u1 + u2) / 2 - u0
-                r = a @ v + w[i] * (b @ v) + w[i] ** 2 * (c @ v)
-                size = (np.abs(a) + abs(w[i]) * np.abs(b) + abs(w[i]) ** 2 * np.abs(c)) @ np.abs(v)
-                low = np.concatenate([np.arange(sl_.start, sl_.start + mod.N // 3)
-                                      for (f, m, cc), sl_ in mod.layout((nm,), mod.row)[0].items() if m <= 4])
-                res[nm] = float(np.abs(r[low]).max() / np.abs(size[low]).max())
+            res = unused_size(mod, U, w[i], v)
             print(f"  near {tg:+g}: {w[i].real:+.10f} {w[i].imag:+.10f}i unused equations "
                   + " ".join(f"{k_} {x_:.1e}" for k_, x_ in res.items()), flush=True)
             # at l = 1 the traceless angular equation does not exist
@@ -968,7 +1003,7 @@ def grid_rows(paths):
             vals = {}
             for row in csv.reader(h):
                 if row and row[0] != "D":
-                    vals.setdefault(round(float(row[0]), 4), dict(M=row[5], Nx=row[4], ev=[]))["ev"].append(complex(float(row[8]), float(row[9])))
+                    vals.setdefault(round(float(row[0]), 4), dict(om=float(row[1]), M=row[5], Nx=row[4], ev=[]))["ev"].append(complex(float(row[8]), float(row[9])))
         for D, v in vals.items():
             out.setdefault(D, []).append(v)
     return out
@@ -986,7 +1021,10 @@ def line_row(D, om, a, b, program, resolution, change):
     return [D, a.real, im, b.real, mean, square, int(abs(om - im) < im), program, resolution, change]
 
 
-def table_run(out, shots, series, grids, Ds, gate):
+A1 = 3.0324  # solution 1's first step of 1/gamma, notes/FIRST_ORDER.md section 6
+
+
+def table_run(out, shots, series, grids, Ds, wide, a1, gate):
     lp, mp, mpf, _ = series_tools()
     runs = pair_runs(series, mpf)
     rows, bad, om_of = [], 0, {}
@@ -1002,6 +1040,16 @@ def table_run(out, shots, series, grids, Ds, gate):
         assert change < gate, f"D {D}: the series is good to {change:.1e} only"
         rows.append(line_row(float(D), 1.0, complex(float(mean + h)), complex(float(mean - h)), "series",
                              " ".join(f"K{len(r['mean']) - 1} {r['name']}" for r in runs[-1:]), float(change)))
+    # the first slope of the line, from the two largest D, against the critical exponent's a1
+    (D1, f1), (D2, f2) = [(float(r[0]) - 2, r[1]) for r in sorted(rows, key=lambda r: -r[0])[:2]]
+    slope = (f1 * D1 ** 2 - f2 * D2 ** 2) / (D1 - D2)
+    off = abs(slope + a1) > 1e-3
+    print(f"the line's first slope in 1/(D - 2) is {slope:.5f}; -a1 = {-a1:.5f}" + ("  MISS" if off else ""))
+    for D in wide:
+        v = {q: [summed(lp, mp, mpf, r[q], D, "z") for r in runs] for q in ("mean", "square")}
+        mean, square = v["mean"][-1][0], v["square"][-1][0]
+        change = max(abs(mean - v["mean"][0][0]), v["mean"][-1][2])
+        rows.append([float(D), "", "", "", float(mean), float(square), 0, "series-sum", runs[-1]["name"], float(change)])
     best = shot_rows(shots)
     for D in sorted({k[0] for k in best}):
         got = {n: best[(D, n)] for n in ("hi", "lo", "pair") if (D, n) in best}
@@ -1015,9 +1063,10 @@ def table_run(out, shots, series, grids, Ds, gate):
         else:
             rows.append(line_row(r["D"], r["omega"], z(r), None, "shoot", res, r["change"]))
     for D, files in sorted(grid_rows(grids).items()):
-        ref = [v for v in rows if v[7] == "shoot" and abs(v[0] - D) < 1e-3]
-        assert ref and len(files) == 2, f"D {D}: needs a shooting row and two grid resolutions"
-        ref, om = ref[0], om_of[round(ref[0][0], 4)]
+        ref = sorted((v for v in rows if v[7] in ("shoot", "series") and abs(v[0] - D) < 1e-3), key=lambda v: v[7] != "shoot")
+        files = sorted(files, key=lambda f: int(f["Nx"]))[-2:]
+        assert ref and len(files) == 2, f"D {D}: needs a shooting or series row and two grid resolutions"
+        ref, om = ref[0], files[-1]["om"]
         targets = [complex(ref[1], ref[2])] + ([complex(ref[3], ref[2])] if ref[3] != "" else [])
         picks, miss = [], 0.0
         for t in targets:
@@ -1029,7 +1078,8 @@ def table_run(out, shots, series, grids, Ds, gate):
         change = max(abs(p[1] - p[0]) for p in picks)
         res = " ".join(f"Nx{f['Nx']} M{f['M']}" for f in files)
         rows.append(line_row(ref[0], om, picks[0][-1], picks[1][-1] if len(picks) > 1 else None, "grid", res, change))
-        print(f"D {D}: grid against shooting {miss:.1e}, grid's two resolutions {change:.1e}" + ("" if miss <= gate else "  MISS"))
+        print(f"D {D}: grid Nx{files[-1]['Nx']} against {ref[7]} {miss:.1e}, grid's two resolutions {change:.1e}"
+              + ("" if miss <= gate else "  MISS"))
         bad += miss > gate
     rows.sort(key=lambda v: (-v[0], v[7]))
     with open(out, "w") as h:
@@ -1038,21 +1088,138 @@ def table_run(out, shots, series, grids, Ds, gate):
         for v in rows:
             w.writerow([f"{v[0]:.6f}"] + [f"{x:.9f}" if isinstance(x, float) else x for x in v[1:6]] + v[6:9] + [f"{v[9]:.1e}"])
     print(f"{out}: {len(rows)} rows, {bad} grid point(s) over {gate:g}")
-    return bad
+    return bad, off
+
+
+def plot_run(table, check):
+    """l2_line.svg beside the table: the rates, their frequency, and the series' mean of the pair against the solved one"""
+    sys.path.append(os.path.join(HERE, "..", "..", "hp"))
+    import data_graphs as G
+
+    with open(table) as h:
+        rows = list(csv.DictReader(h))
+    num = lambda v: float(v) if v != "" else None
+    by = {}
+    for r in rows:
+        by.setdefault(r["program"], []).append({k: (v if k in ("program", "resolution") else num(v)) for k, v in r.items()})
+    for v in by.values():
+        v.sort(key=lambda r: -r["D"])
+    series, wide, shoot, grid = (by.get(k, []) for k in ("series", "series-sum", "shoot", "grid"))
+    BLUE, ORANGE, GREEN, PURPLE = G.SERIES[0], G.SERIES[1], G.SERIES[2], G.SERIES[6]
+    svg = G.Svg(1000, surface="#ffffff")
+
+    def poly(X, Y, pts, color, dash="", width=2):
+        extra = f' stroke-dasharray="{dash}"' if dash else ""
+        svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="{width}"{extra} points="'
+                + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in pts) + '"/>')
+
+    def dot(x, y, color, tip, r=4.5):
+        svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{color}" stroke="{G.SURFACE}" stroke-width="1"><title>{G.esc(tip)}</title></circle>')
+
+    def ring(x, y, tip):
+        svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8" fill="none" stroke="{G.INK}" stroke-width="1.6"><title>{G.esc(tip)}</title></circle>')
+
+    def key(x, y, items):
+        for i, (kind, color, label) in enumerate(items):
+            yy = y + 18 * i
+            if kind == "line":
+                svg.line(x, yy, x + 22, yy, color, 2)
+            elif kind == "band":
+                svg.add(f'<rect x="{x:.1f}" y="{yy - 6:.1f}" width="22" height="12" fill="{color}" fill-opacity="0.22"/>')
+            elif kind == "ring":
+                ring(x + 11, yy, label)
+            else:
+                dot(x + 11, yy, color, label)
+            svg.text(x + 30, yy + 4, label, size=12, fill=G.INK)
+
+    y = G.caption(svg, 16, 26, "Solution 1's l = 2 mode, followed from infinite D (rate 0) down to where it grows, D 3.973",
+                  "Growth rate (above 0 the mode grows) of the scalar l = 2 pair on this line, against the dimension D on a log scale.")
+    top, H = y + 10, 340
+    X, Y = G.axes(svg, 90, top, 870, H, (3.3, 12000, "log"), (-1.05, 0.55), "dimension D", "growth rate",
+                  xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    svg.line(X(3.3), Y(0), X(12000), Y(0), G.INK_SOFT, 1.2)
+    poly(X, Y, [(r["D"], r["re"]) for r in series], BLUE)
+    poly(X, Y, [(r["D"], r["re2"]) for r in series], ORANGE)
+    # joined through the mean of the pair, which stays smooth where the two rates lock or part
+    mid = lambda r: r["mean"]
+    poly(X, Y, [(r["D"], mid(r)) for r in series if r["D"] <= 50] + [(r["D"], mid(r)) for r in shoot], PURPLE, "5 4", 1.5)
+    for r in shoot:
+        if r["re2"] is None:
+            dot(X(r["D"]), Y(r["re"]), PURPLE, f"D {r['D']:g}: {r['re']:.6f} +- {r['im']:.6f} i")
+        else:
+            dot(X(r["D"]), Y(r["re"]), BLUE, f"D {r['D']:g}: {r['re']:.6f}")
+            dot(X(r["D"]), Y(r["re2"]), ORANGE, f"D {r['D']:g}: {r['re2']:.6f}")
+    for r in grid:
+        ring(X(r["D"]), Y(r["re"]), f"D {r['D']:g}, grid: {r['re']:.6f}")
+        if r["re2"] is not None:
+            ring(X(r["D"]), Y(r["re2"]), f"D {r['D']:g}, grid: {r['re2']:.6f}")
+    G.callout(svg, X(3.9733), Y(0), "grows below D 3.973", dx=60, dy=-44)
+    G.callout(svg, X(32), Y(-0.475), "the two real rates meet near D 32", dx=50, dy=58)
+    key(X(230), Y(0.50), [("line", BLUE, "first real rate (series in 1/(D - 2))"), ("line", ORANGE, "second real rate"),
+                          ("dot", PURPLE, "a complex pair: its growth"), ("line", PURPLE, "mean of the pair (dashed)"),
+                          ("ring", "", "checked by a second program")])
+    top2 = top + H + 92
+    svg.text(16, top2 - 20, "Its frequency: 0 for real rates, up to the echo frequency near D 6, back to 0 near D 4.25, then up again", size=12, fill=G.INK)
+    X2, Y2 = G.axes(svg, 90, top2, 870, 190, (3.3, 45, "log"), (0, 4), "dimension D", "frequency |Im rate|",
+                    xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    pts = [(r["D"], r["im"]) for r in shoot if r["D"] <= 45]
+    poly(X2, Y2, pts, PURPLE)
+    for a, b in pts:
+        dot(X2(a), Y2(b), PURPLE, f"D {a:g}: {b:.6f}")
+    top3 = top2 + 190 + 92
+    svg.text(16, top3 - 36, "What the series can say: the mean of the pair, which would be 0 at the onset", size=12, fill=G.INK)
+    svg.text(16, top3 - 20, "Its spread grows from nothing to 0.08 by D 4, and it levels off far below 0. The solved values climb to 0.",
+             size=10)
+    X3, Y3 = G.axes(svg, 90, top3, 870, 260, (3.6, 45, "log"), (-0.62, 0.05), "dimension D", "mean of the two rates",
+                    xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    svg.line(X3(3.6), Y3(0), X3(45), Y3(0), G.INK_SOFT, 1.2)
+    band = sorted([(r["D"], r["mean"], r["change"]) for r in wide + series if r["D"] <= 45])
+    svg.add(f'<polygon fill="{GREEN}" fill-opacity="0.22" points="'
+            + " ".join(f"{X3(d):.1f},{Y3(m + c):.1f}" for d, m, c in band) + " "
+            + " ".join(f"{X3(d):.1f},{Y3(m - c):.1f}" for d, m, c in reversed(band)) + '"/>')
+    poly(X3, Y3, [(d, m) for d, m, c in band], GREEN)
+    for r in shoot:
+        if 3.6 <= r["D"] <= 45 and -0.62 <= r["mean"] <= 0.05:
+            dot(X3(r["D"]), Y3(r["mean"]), PURPLE, f"D {r['D']:g}: {r['mean']:.6f}")
+    G.callout(svg, X3(3.9733), Y3(0), "solved: onset", dx=50, dy=28)
+    key(X3(14), Y3(-0.04), [("line", GREEN, "series, summed without a fit"), ("band", GREEN, "its spread over ways of summing (not a bound)"),
+                            ("dot", PURPLE, "solved at that D")])
+    foot = G.footnote(svg, ["solver/newmath/l2_line.csv, written by l2_line.py table; l2_line.py plot"], None,
+                      ["numerical evidence; float64 shooting, the series in 500 bits; a second pair, nearer 0 at D 19 to 60, is not drawn"], top3 + 260 + 52,
+                      "https://github.com/nmoinvaz/choptuik-large-d")
+    text, out = svg.finish(foot + 10), os.path.join(os.path.dirname(os.path.abspath(table)), "l2_line.svg")
+    print("| D | program | rate | frequency | second rate | mean |\n|---|---|---|---|---|---|")
+    for r in rows:
+        print(f"| {float(r['D']):g} | {r['program']} | {r['re']} | {r['im']} | {r['re2']} | {r['mean']} |")
+    if check:
+        with open(out) as f:
+            same = f.read() == text
+        print("l2_line.svg", "is current" if same else "DIFFERS")
+        return 0 if same else 1
+    with open(out, "w") as f:
+        f.write(text)
+    return 0
 
 
 def main(argv):
     args = [v for v in argv if not v.startswith("--")]
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
-    assert args and args[0] in ("shoot", "series", "sum", "table"), __doc__
+    assert args and args[0] in ("shoot", "series", "spectrum", "sum", "table", "plot"), __doc__
     if args[0] == "sum":
         Ds = [v for v in kw.get("D", "200,100,40,32,20,12,10,8,6,5,4,3.9733").split(",")]
         sum_run(args[1:], int(kw.get("terms", 0)), Ds)
         return
     if args[0] == "table":
         files = lambda k: [v for v in kw.get(k, "").split(",") if v]
-        bad = table_run(args[1], args[2:], files("series"), files("grid"), files("D"), float(kw.get("gate", 1e-6)))
-        sys.exit(f"{bad} grid point(s) miss the shooting row" if bad else 0)
+        bad, off = table_run(args[1], args[2:], files("series"), files("grid"), files("D"), files("wide"), float(kw.get("a1", A1)),
+                             float(kw.get("gate", 1e-6)))
+        why = ([f"{bad} grid point(s) miss"] if bad else []) + (["the line's slope misses a1"] if off else [])
+        sys.exit("; ".join(why) if why else 0)
+    if args[0] == "plot":
+        sys.exit(plot_run(args[1], "check" in kw))
+    if args[0] == "spectrum":
+        spectrum_run(args[1], int(kw.get("J", 30)), int(kw.get("M", 11)), int(kw.get("prec", 300)))
+        return
     if args[0] == "series":
         l = int(kw.get("l", 2))
         targets = [float(x) for x in kw.get("targets", "1,0" if l == 1 else "0,-1").split(",")]
