@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="940" height="518" viewBox="0 0 940 518" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="532" viewBox="0 0 940 532" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
-<rect width="940" height="518" fill="#fcfcfb"/>
+<rect width="940" height="532" fill="#fcfcfb"/>
 <text x="16.0" y="24.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The dimension where a test field stops growing, against its angular number, and where the light rings end</text>
 <text x="16.0" y="40.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Dots: the D at which the largest growth rate crosses zero. Dashed: the D at which the last pair of light rings merges. Hollow: one side of the crossing not converged.</text>
 <text x="924.0" y="62.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 3</text>
@@ -54,6 +54,7 @@
 <line x1="138.4" y1="208.0" x2="193.8" y2="262.1" stroke="#84a83d" stroke-width="1.5"/>
 <line x1="193.8" y1="262.1" x2="249.2" y2="290.7" stroke="#84a83d" stroke-width="1.5"/>
 <line x1="249.2" y1="290.7" x2="304.6" y2="307.2" stroke="#84a83d" stroke-width="1.5"/>
+<line x1="304.6" y1="307.2" x2="360.0" y2="317.0" stroke="#84a83d" stroke-width="1.5"/>
 <g><rect x="77.5" y="85.7" width="11.0" height="11.0" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 2: growth ends at D 4.6066 (not converged)</title></g>
 <circle cx="83.0" cy="91.2" r="4.5" fill="none" stroke="#84a83d" stroke-width="2"/>
 <g><rect x="132.9" y="202.5" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 4: growth ends at D 4.1901</title></g>
@@ -61,12 +62,13 @@
 <g><rect x="243.7" y="285.2" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 16: growth ends at D 3.8951</title></g>
 <g><rect x="299.1" y="301.7" width="11.0" height="11.0" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 32: growth ends at D 3.8364 (not converged)</title></g>
 <circle cx="304.6" cy="307.2" r="4.5" fill="none" stroke="#84a83d" stroke-width="2"/>
+<g><rect x="354.5" y="311.5" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 64: growth ends at D 3.8013</title></g>
 <line x1="70.0" y1="297.6" x2="430.0" y2="297.6" stroke="#e34948" stroke-width="1.5" stroke-dasharray="6 4"><title>solution 3 rings end at D 3.8704</title></line>
 <text x="76.0" y="310.6" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">light rings of solution 3 end at D = 3.8704</text>
-<line x1="249.2" y1="217.5" x2="304.6" y2="248.6" stroke="#e34948" stroke-width="1.5"/>
+<line x1="249.2" y1="217.5" x2="304.6" y2="248.8" stroke="#e34948" stroke-width="1.5"/>
 <g><polygon points="249.2,211.0 255.7,217.5 249.2,224.0 242.7,217.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, l = 16: growth ends at D 4.1562</title></g>
-<g><polygon points="304.6,242.1 311.1,248.6 304.6,255.1 298.1,248.6" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, l = 32: growth ends at D 4.0453 (not converged)</title></g>
-<circle cx="304.6" cy="248.6" r="4.5" fill="none" stroke="#e34948" stroke-width="2"/>
+<g><polygon points="304.6,242.3 311.1,248.8 304.6,255.3 298.1,248.8" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, l = 32: growth ends at D 4.0446 (not converged)</title></g>
+<circle cx="304.6" cy="248.8" r="4.5" fill="none" stroke="#e34948" stroke-width="2"/>
 <line x1="573.0" y1="80.0" x2="573.0" y2="440.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="573.0" y="455.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
 <line x1="628.4" y1="80.0" x2="628.4" y2="440.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -116,6 +118,7 @@
 <line x1="628.4" y1="156.4" x2="683.8" y2="196.8" stroke="#84a83d" stroke-width="1.5"/>
 <line x1="683.8" y1="196.8" x2="739.2" y2="233.4" stroke="#84a83d" stroke-width="1.5"/>
 <line x1="739.2" y1="233.4" x2="794.6" y2="267.9" stroke="#84a83d" stroke-width="1.5"/>
+<line x1="794.6" y1="267.9" x2="850.0" y2="301.0" stroke="#84a83d" stroke-width="1.5"/>
 <g><rect x="567.5" y="103.7" width="11.0" height="11.0" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 2: 0.8654 above the ring end</title></g>
 <circle cx="573.0" cy="109.2" r="4.5" fill="none" stroke="#84a83d" stroke-width="2"/>
 <g><rect x="622.9" y="150.9" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 4: 0.4489 above the ring end</title></g>
@@ -123,10 +126,12 @@
 <g><rect x="733.7" y="227.9" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 16: 0.1539 above the ring end</title></g>
 <g><rect x="789.1" y="262.4" width="11.0" height="11.0" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 32: 0.0952 above the ring end</title></g>
 <circle cx="794.6" cy="267.9" r="4.5" fill="none" stroke="#84a83d" stroke-width="2"/>
-<line x1="739.2" y1="188.9" x2="794.6" y2="224.2" stroke="#e34948" stroke-width="1.5"/>
+<g><rect x="844.5" y="295.5" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, l = 64: 0.0601 above the ring end</title></g>
+<line x1="739.2" y1="188.9" x2="794.6" y2="224.5" stroke="#e34948" stroke-width="1.5"/>
 <g><polygon points="739.2,182.4 745.7,188.9 739.2,195.4 732.7,188.9" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, l = 16: 0.2858 above the ring end</title></g>
-<g><polygon points="794.6,217.7 801.1,224.2 794.6,230.7 788.1,224.2" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, l = 32: 0.1749 above the ring end</title></g>
-<circle cx="794.6" cy="224.2" r="4.5" fill="none" stroke="#e34948" stroke-width="2"/>
-<text x="16.0" y="506.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solution 1: wave_second.py and wave_lobes.py  ·  solutions 2, 3: ring_waves.py on backgrounds of waves_higher.py  ·  Apple M5, 32 GB, macOS 27.0.1</text>
-<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="924" y="506" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+<g><polygon points="794.6,218.0 801.1,224.5 794.6,231.0 788.1,224.5" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, l = 32: 0.1742 above the ring end</title></g>
+<circle cx="794.6" cy="224.5" r="4.5" fill="none" stroke="#e34948" stroke-width="2"/>
+<text x="16.0" y="520.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz, 32 GB, Windows 11 10.0.26200</text>
+<text x="16.0" y="506.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solution 1: wave_second.py and wave_lobes.py  ·  solutions 2, 3: ring_waves.py on backgrounds of waves_higher.py</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="924" y="520" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>

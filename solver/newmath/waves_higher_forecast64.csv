@@ -1,0 +1,7 @@
+forecast,fit_ls,D_end_l64
+rings alone,64,3.7952
+"power, p fitted",8 16 32,3.8032
+"power, p fitted",4 8 16,3.8164
+"power, p = 1",8 16 32,3.8103
+"power, p = 0.5",8 16 32,3.7843
+1 / ln L,8 16 32,3.7934

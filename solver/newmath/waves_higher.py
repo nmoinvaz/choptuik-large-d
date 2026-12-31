@@ -31,22 +31,45 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
         end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
 
-    waves_higher.py collect RUN.csv ... --out=CSV      ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>
-    waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
+    waves_higher.py collect RUN.csv ... --out=CSV [--bygrid]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid, damping, inner edge and time step
+    waves_higher.py ends RATES.csv --out=CSV [--limit=CSV] [--swap=RATES.csv]    the D where the leading rate of each l changes sign, and the limit of those D in l;
+        --swap takes solution 2's rates from a second table where it has them
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
+
+    waves_higher.py part SAMPLE.npz L --part=main|grid|dt|xmin --dir=DIR [--ntop=3]    one of the four runs of `ring_waves.py rates` at these settings, saved with its modes
+        (--ntop=1 stops when the leading rate stands still, as every run at l = 64 does; --iters=N caps them; a part started again goes on from its saved block)
+    waves_higher.py join SAMPLE.npz L --dir=DIR --csv=OUT [--nochecks] [--ranks=N]      the rows of `ring_waves.py rates` from those parts
+
+    waves_higher.py spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=]    all eigenvalues of the second program from the right, smooth or not
+    waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV    the second program's leading mode, converged in degree and step, against ring_waves.py's per grid
+    waves_higher.py onsets AGREE.csv RATES.csv ... --out=CSV [--solution=K]    where growth ends on each grid of both programs
+    waves_higher.py gather OUT.csv IN.csv ...          the rows of several CSVs with one header in one table
+    waves_higher.py resolve PART.npz --out=CSV [--kappa=6] [--degrees=]    where the mode of a `part` file sits, and how well the second program's basis holds it
+    waves_higher.py residual SAMPLE.npz PART.npz --out=CSV [--mutate=l|speed]    that mode carried over half an echo by wave_second.py's operator
 
     waves_higher.py second SAMPLE.npz L --rates=RATES.csv [--out=CSV] [--kappa=6] [--degrees=96,128] [--nt=1600] [--mutate=speed]
         wave_second.py's leading smooth mode on the same sample against ring_waves.py's, to 5e-3.  --mutate=speed (its x derivative times 1.02) must fail
 
 The CSV files and the commands that write them, from this folder (R = a folder of runs; the states of solutions 1 to 3 are raw inputs):
     waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
+    waves_higher.py forecast64 --out=waves_higher_forecast64.csv
     waves_higher.py forecast --out=waves_higher_forecast.csv     (as written before the runs: its rows at D 3.43125 came from a ring table since corrected)
-    waves_higher.py collect R/s*/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones)
+    waves_higher.py collect R/s*/*.csv R3/join/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones; R is
+        the raw folder I1335-waves2-surface, its list R/runs.txt, and R3 the folder I1335-waves3-surface, whose join/ holds the rows of the runs made in parts)
+    waves_higher.py collect R3/rw/*.csv --bygrid --out=waves_higher_rates_grids.csv     (`ring_waves.py rates --xmin=0.001 --cfl=0.2 --dxi=... --nochecks` on solution 3 at l = 16 and 32 and
+        one point of solution 2 at l = 64, some with --diss=100, two with half the time step or half the inner edge)
+    waves_higher.py gather waves_higher_spectrum.csv R3/s1/spectrum*.csv R3/s1/[0-2]*.csv     (each file one `spectrum` run, its command in R3/logs)
+    waves_higher.py gather waves_higher_resolve.csv R3/s1/resolve.csv
+    waves_higher.py gather waves_higher_residual.csv R3/s1/residual*.csv
+    waves_higher.py gather waves_higher_agree.csv R3/s1/agree_r2*.csv     (the `agree` runs, their spectra named in R3/README.md)
+    waves_higher.py onsets waves_higher_agree.csv waves_higher_rates.csv waves_higher_rates_grids.csv --solution=3 --out=waves_higher_onsets.csv
     waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
     waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
-    waves_higher.py echo R/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
-    waves_higher.py echo R/s3/*.rts --solution=3 --out=waves_higher_echo_s3.csv
+    waves_higher.py ends waves_higher_rates.csv --swap=waves_higher_rates_grids.csv --out=waves_higher_ends_diss100.csv --limit=waves_higher_limit_diss100.csv
+        (solution 2 with its damping 100 runs in place of the damping 5 ones)
+    waves_higher.py echo R/s2/*.rts R3/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
+    waves_higher.py echo R/s3/*.rts R3/s3/*.rts --solution=3 --out=waves_higher_echo_s3.csv
     waves_higher.py own R/SAMPLE.npz ... --diss=0 --out=waves_higher_own.csv     (again with --diss=5, and one line each with --mutate=a1)
     waves_higher.py second R/SAMPLE.npz L --rates=waves_higher_rates.csv --out=waves_higher_second.csv     (one line per point; --mutate=speed appends the control's)
 
@@ -571,6 +594,8 @@ def cmd_echo():
     return 1 if bad or not any(r[5] for r in out) else 0
 
 
+FITS = (("power, p = 1", (16, 32, 64), dict(p=1.0)), ("power, p = 0.5", (16, 32, 64), dict(p=0.5)), ("1 / ln L", (16, 32, 64), dict(log=True)), ("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p fitted", (16, 32, 64), {}), ("power, p fitted", (32, 64, 128), {}),
+        ("power, p = 1", (8, 16, 32), dict(p=1.0)), ("power, p = 0.5", (8, 16, 32), dict(p=0.5)), ("1 / ln L", (8, 16, 32), dict(log=True)))
 RATE_COLS = ["re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "N", "dxi", "xmin", "steps_half_echo", "cfl"]
 
 
@@ -578,14 +603,16 @@ def cmd_collect():
     """ranks 1 and 2 of ring_waves.py's runs, one row per (solution, D, l, rank); a later file replaces an earlier one.  D and the solution are read from the file's
     name, sK_D<D>..._lL.csv, since ring_waves.py writes D to four digits"""
     got = {}
+    cols = RATE_COLS + (["diss"] if "bygrid" in KW else [])
     for path in ARGS[1:]:
         name = os.path.basename(path)
         sol, D = int(name[1]), round(float(name.split("_D")[1].split("_")[0].removesuffix(".csv")), 8)
         for r in csv.DictReader(open(path)):
             if r["mutate"] or r["rank"] not in ("1", "2"):
                 continue
-            got[sol, int(r["l"]), D, int(r["rank"])] = [r[k] for k in RATE_COLS]
-    write_table(KW["out"], ["solution", "l", "D", "rank"] + RATE_COLS, [[k[0], k[1], "%.8g" % k[2], k[3]] + got[k] for k in sorted(got)])
+            grid = (float(r["dxi"]), float(r["diss"]), float(r["xmin"]), float(r["cfl"])) if "bygrid" in KW else ()
+            got[(sol, int(r["l"]), D, int(r["rank"])) + grid] = [r[k] for k in cols]
+    write_table(KW["out"], ["solution", "l", "D", "rank"] + cols, [[k[0], k[1], "%.8g" % k[2], k[3]] + got[k] for k in sorted(got)])
     say("wrote %s: %d rows" % (KW["out"], len(got)))
     return 0
 
@@ -600,6 +627,30 @@ def zero_between(D, v, i):
             z = [u.real for u in z if abs(u.imag) < 1e-12 and D[i] <= u.real <= D[i + 1]]
             spread += [abs(u - lin) for u in z]
     return lin, max(spread) if spread else D[i + 1] - D[i]
+
+
+def cmd_forecast64():
+    """written before any wave at l = 64: where growth ends on solution 2 by the rings alone and by each fit of the note through its stored ends"""
+    ends = {int(r["l"]): float(r["D_end"]) for r in table("waves_higher_ends.csv") if r["solution"] == "2" and r["D_end"]}
+    rows = sorted([v for v in ring_rows(2) if v[1] == "last" and v[0] >= RING_END[2] - 0.001], key=lambda v: v[0])
+    f = {D: ring_rate(D, 64, half_echo_of(2, D), ti, tr) for D, _, ti, tr in rows}
+    Ds = sorted(f)
+    k = next(i for i in range(1, len(Ds)) if f[Ds[i - 1]] > 0 >= f[Ds[i]])
+    out = [["rings alone", "64", "%.4f" % (Ds[k - 1] + f[Ds[k - 1]] * (Ds[k] - Ds[k - 1]) / (f[Ds[k - 1]] - f[Ds[k]]))]]
+    shift = (RING_END[2] - 3) / 2
+    for name, ls, kw in FITS:
+        if max(ls) > 32 or not all(l in ends for l in ls):           # written before l = 64 had an end
+            continue
+        L, end = np.array([l + shift for l in ls]), np.array([ends[l] for l in ls])
+        Dinf, p = limit_fit(L, end, **kw)
+        g = 1 / np.log(L) if kw.get("log") else L ** -p
+        A = np.linalg.lstsq(np.array([np.ones_like(g), g]).T, end, rcond=None)[0][1]
+        at = 64 + shift
+        out.append([name, " ".join(map(str, ls)), "%.4f" % (Dinf + A * (1 / np.log(at) if kw.get("log") else at ** -p))])
+    write_table(KW["out"], ["forecast", "fit_ls", "D_end_l64"], out)
+    for r in out:
+        say(*r)
+    return 0
 
 
 def limit_fit(L, end, p=None, log=False):
@@ -626,6 +677,13 @@ def limit_fit(L, end, p=None, log=False):
 def cmd_ends():
     """where the leading wave of each (solution, l) stops growing, and the limit of those D in l"""
     rows = [r for r in csv.DictReader(open(ARGS[1])) if r["rank"] == "1"]
+    if "swap" in KW:                                    # solution 2's rates of another table in place of this one's at the same l and D
+        other = {(int(r["l"]), float(r["D"])): r["re"] for r in csv.DictReader(open(KW["swap"])) if r["solution"] == "2" and r["rank"] == "1"}
+        hits = [r for r in rows if r["solution"] == "2" and (int(r["l"]), float(r["D"])) in other]
+        assert hits, "no row of the second table is at an l and D of the first"
+        for r in hits:
+            say("solution 2 l %s D %s: %s in place of %s" % (r["l"], r["D"], other[int(r["l"]), float(r["D"])], r["re"]))
+            r["re"] = other[int(r["l"]), float(r["D"])]
     out, ends = [], {}
     for sol, l in sorted({(int(r["solution"]), int(r["l"])) for r in rows}):
         g = sorted((float(r["D"]), float(r["re"]), r["converged"]) for r in rows if int(r["solution"]) == sol and int(r["l"]) == l)
@@ -647,8 +705,7 @@ def cmd_ends():
         ends.update({(1, int(r["l"])): float(r["D"]) for r in table("wave_second_zeros.csv") if r["quantity"] == "growth ends"})       # the same rule on solution 1
         ends.update({(1, int(r["l"])): float(r["D_end"]) for r in table("wave_lobes_zeros.csv")})
         for sol in sorted({k[0] for k in ends}):
-            for name, ls, kw in (("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p fitted", (16, 32, 64), {}), ("power, p fitted", (32, 64, 128), {}), ("power, p = 1", (8, 16, 32), dict(p=1.0)),
-                                 ("power, p = 0.5", (8, 16, 32), dict(p=0.5)), ("1 / ln L", (8, 16, 32), dict(log=True))):
+            for name, ls, kw in FITS:
                 if not all((sol, l) in ends for l in ls):
                     continue
                 Dinf, p = limit_fit([l + (RING_END[sol] - 3) / 2 for l in ls], [ends[sol, l] for l in ls], **kw)
@@ -774,7 +831,348 @@ def cmd_own():
     return 1 if bad else 0
 
 
+# ---------------------------------------------------------------- ring_waves.py's run in four parts, each saved as it ends
+PARTS = ("main", "grid", "dt", "xmin")
+
+
+def ring_module():
+    argv, sys.argv = sys.argv, ["ring_waves"]
+    sys.path.insert(0, HERE)
+    import ring_waves as R
+    sys.argv = argv
+    return R
+
+
+def split_grid(R, bg, l, part):
+    """ring_waves.run_rates' grid of this part, at the settings of every run here (x_min 0.001, cfl 0.2, damping 5)"""
+    xmin, dxi, cfl = 0.001, min(0.02, 0.38 / l), 0.2
+    xmin, dxi, cfl = {"main": (xmin, dxi, cfl), "grid": (xmin, 0.75 * dxi, cfl), "dt": (xmin, dxi, 0.5 * cfl), "xmin": (0.5 * xmin, dxi, cfl)}[part]
+    return R.Grid(bg, l, xmin, dxi, 6, cfl, 5.0, None, 50.0), cfl
+
+
+def split_tag(path, l):
+    return "%s_l%d" % (os.path.basename(path)[:-4], l)
+
+
+def cmd_part():
+    """one of the four runs of `ring_waves.py rates` on SAMPLE at l: main, or a check started from main's saved subspace"""
+    R = ring_module()
+    path, l, part = ARGS[1], int(ARGS[2]), KW["part"]
+    assert part in PARTS
+    bg = R.Bg(path)
+    g, cfl = split_grid(R, bg, l, part)
+    opt = dict(order=6, B=16, iters=60, tol=1e-5, seed=1, diss=5.0, sig0=50.0, ntop=int(KW.get("ntop", 3)))     # ntop: how many leading rates must stand still
+    base = os.path.join(KW["dir"], split_tag(path, l))
+    os.makedirs(KW["dir"], exist_ok=True)
+    opt["iters"] = int(KW.get("iters", 60))
+    echo, saved = g.echo, base + "_%s_block.npz" % part
+
+    def kept(W, P):                                # the block after each half echo, so that a stopped run goes on from there
+        W, P = echo(W, P)
+        np.savez(saved + ".tmp.npz", Z=np.vstack([W, P]))
+        os.replace(saved + ".tmp.npz", saved)
+        return W, P
+
+    g.echo = kept
+    more = dict(nkeep=4) if part == "main" else dict(minit=4, nkeep=16)
+    if os.path.exists(saved):
+        say("going on from", saved)
+        more.update(start=np.load(saved)["Z"], minit=2)
+    elif part != "main":
+        z = np.load(base + "_main.npz")
+        g0, _ = split_grid(R, bg, l, "main")
+        more.update(start=R.regrid(z["Q"], g0, g))
+    out, g, Q = R.rates(bg, l, g=g, **more, **opt)
+    np.savez(base + "_%s.npz" % part, Q=Q, x=g.x, h=g.h, N=g.N, n=g.n, D=bg.D, T=g.T, l=l, cfl=cfl, steps=g.nmap if g.implicit else g.nsteps,
+             lam=np.array([complex(r["re"], r["im"]) for r in out]), res=np.array([r["res"] for r in out]), vec=np.array([r["vec"] for r in out]),
+             iters=out[0]["iters"], source=os.path.basename(path)[:-4])
+    say("%s %s: leading %+.5f %.5fi" % (split_tag(path, l), part, out[0]["re"], out[0]["im"]))
+    return 0
+
+
+def cmd_join():
+    """the rows of `ring_waves.py rates` from the parts of one (sample, l) in --dir: join SAMPLE L --dir=DIR --csv=OUT [--nochecks]"""
+    R = ring_module()
+    path, l = ARGS[1], int(ARGS[2])
+    base = os.path.join(KW["dir"], split_tag(path, l))
+    m = np.load(base + "_main.npz")
+    checks = [np.load(base + "_%s.npz" % p)["lam"] if "nochecks" not in KW and os.path.exists(base + "_%s.npz" % p) else None for p in PARTS[1:]]      # a check not run leaves its column empty
+    bg = R.Bg(path)
+    g, _ = split_grid(R, bg, l, "main")
+    rows = []
+    for j, z in enumerate(m["lam"][:int(KW.get("ranks", 4))]):
+        near = [None if c is None else c[np.argmin(np.abs(c - z))] for c in checks]
+        dre = ["" if u is None else "%.2e" % (u.real - z.real) for u in near]
+        ok = "" if any(u is None for u in near) else int(all(abs(u.real - z.real) <= R.BAR for u in near) and (j > 0 or all(c[0].real - z.real <= R.BAR for c in checks)))
+        xp, xw = R.profile(g, m["vec"][j])
+        rows.append(["%.4g" % bg.D, l, j + 1, "%.6f" % z.real, "%.6f" % z.imag, "%.1e" % m["res"][j], *dre, ok, "%.4f" % xp, "%.4f" % xw, int(m["iters"]), g.N, "%.5f" % g.h, "%.4f" % g.x[0],
+                     int(m["steps"]), 5.0, "", 50.0, 6, 16, 1, 0.2, ""])
+    R.write_rows(rows, KW["csv"], R.RATE_HEAD)
+    say("wrote %s: %d rows, rank 1 %s%+.6fi, converged %s" % (KW["csv"], len(rows), rows[0][3], float(rows[0][4]), rows[0][9]))
+    return 0
+
+
+# ---------------------------------------------------------------- ring_waves.py's mode in the second program's basis and operator
+BAR_RESIDUAL = 3e-2    # ||Y(T) - mu Y(0)|| / ||mu Y(0)|| of ring_waves.py's mode in wave_second.py's operator; written before the first run on solution 3
+
+
+def second_module(kappa):
+    import wave_second as W
+    W.KAPPA = kappa
+    return W
+
+
+class Mode:
+    """rank 1 of a `part` file: W = phi and Pi at tau = 0 on ring_waves.py's grid in ln x, taken to any x by quintic splines; below the grid's edge the regular solution x^l"""
+
+    def __init__(self, path, rank=1):
+        from scipy.interpolate import make_interp_spline
+        z = np.load(path)
+        self.name = str(z["source"])
+        self.l, self.n, self.D, self.T, self.x, self.lam = int(z["l"]), float(z["n"]), float(z["D"]), float(z["T"]), z["x"], complex(z["lam"][rank - 1])
+        v = z["vec"][rank - 1]
+        self.xi = np.log(self.x)
+        self.spl = [make_interp_spline(self.xi, F, k=5) for F in (v[:len(self.x)], v[len(self.x):])]
+
+    def at(self, xs):
+        """W, dW/dxi and Pi at the points xs"""
+        xi = np.log(xs)
+        inside = np.maximum(xi, self.xi[0])
+        fall = np.exp(self.l * np.minimum(xi - self.xi[0], 0.0))
+        W, P = (sp(inside) * fall for sp in self.spl)
+        dW = np.where(xi < self.xi[0], self.l * W, self.spl[0](inside, 1) * fall)
+        return W, dW, P
+
+
+def project(Wm, basis, mode, l):
+    """the coefficients of f = W / x^l (energy projection) and g = Pi / x^l (weighted L2), and their relative errors in those norms"""
+    W, dW, P = mode.at(basis.x)
+    xl = basis.x ** l
+    f, fx, g = W / xl, (dW - l * W) / (basis.x * xl), P / xl
+    w, xy = basis.w, basis.xy
+    Fx = basis.Fy / xy[:, None]
+    cf = basis.Fv.T @ (w * f) + Fx.T @ (w * fx)
+    cg = basis.Gv.T @ (w * g)
+    norm = lambda u: float(np.sqrt(np.sum(w * np.abs(u) ** 2)))
+    ef = np.hypot(norm(f - basis.Fv @ cf), norm(fx - Fx @ cf)) / np.hypot(norm(f), norm(fx))
+    eg = norm(g - basis.Gv @ cg) / norm(g)
+    return np.concatenate([cf, cg]), float(ef), float(eg)
+
+
+def smallest_zero(Wm, basis):
+    """the smallest x where the last polynomial of g's basis changes sign, and how many of its changes lie below x = 0.1: what the basis can resolve near the center"""
+    v = basis.Gv[:, -1]
+    at = np.nonzero(np.signbit(v[1:]) != np.signbit(v[:-1]))[0]
+    return float(basis.x[at[0]]), int(np.sum(basis.x[at] < 0.1))
+
+
+def cmd_spectrum():
+    """every eigenvalue of wave_second.py's half-echo matrix from the right, with the size of the last quarter of its coefficients (its smooth-mode test asks 1e-3):
+    spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=96,128] [--nt=1600] [--top=8]"""
+    bg, l = Sampled(ARGS[1]), int(ARGS[2])
+    Wm = second_module(float(KW.get("kappa", 6)))
+    nt, top = int(KW.get("nt", 1600)), int(KW.get("top", 8))
+    for N in (int(v) for v in KW.get("degrees", "96,128").split(",")):
+        wave = Wm.make_wave(bg, l, N, speed=1.02 if MUT == "speed" else 1.0)
+        mu, V = np.linalg.eig(Wm.evolve(wave, np.eye(wave.size), nt))
+        m, q = wave.size // 2, 3 * (wave.size // 2 - 1) // 4
+        out = []
+        for i in np.argsort(-np.abs(mu)):
+            if mu[i].imag < -1e-9 * abs(mu[i]) or mu[i] == 0:
+                continue
+            v, lam = V[:, i], np.log(mu[i]) / wave.T
+            tf, tg = (float(np.linalg.norm(u[q:]) / np.linalg.norm(v)) for u in (v[:m], v[m:]))
+            out.append([bg.name + ("+speed" if MUT == "speed" else ""), "%.8g" % round(bg.D, 8), l, "%g" % Wm.KAPPA, N, nt, len(out) + 1, "%.6f" % lam.real, "%.6f" % abs(lam.imag), "%.1e" % tf, "%.1e" % tg, "yes" if max(tf, tg) <= Wm.TAIL else "no"])
+            say("N %3d %d: %+.6f %.6fi, last quarter f %.1e g %.1e%s" % (N, len(out), lam.real, abs(lam.imag), tf, tg, "" if max(tf, tg) <= Wm.TAIL else "  (rough)"))
+            if len(out) == top:
+                break
+        append(KW["out"], ["sample", "D", "l", "kappa", "N", "nt", "rank", "re", "im_folded", "tail_f", "tail_g", "smooth"], out)        # each degree as it ends
+    return 0
+
+
+SAME_STEP = 1e-3       # |Re| + |Im| between two time steps, as wave_second.SAME between two degrees; written before the first run that uses it
+
+
+def spectrum_rows(paths):
+    """the rows of `spectrum` files by (degree, time steps), the modes by rank"""
+    got = {}
+    for path in paths:
+        for r in csv.DictReader(open(path)):
+            got.setdefault((int(r["N"]), int(r["nt"])), []).append(r)
+    return got
+
+
+def cmd_agree():
+    """wave_second.py's leading mode from `spectrum` files against ring_waves.py's leading rate on one grid per row of RING.csv: agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV
+    The spectra are one sample and l at degrees N1 < N2 and nt steps, and at N1 and 2 nt steps.  Passes when the leading eigenvalue at (N1, nt), smooth or not, is found again at N2 and at 2 nt
+    within 1e-3, and lies within 5e-3 of ring_waves.py's"""
+    got = spectrum_rows(KW["spectra"].split(","))
+    N1, nt = min(got)
+    N2 = max(N for N, t in got if t == nt)
+    nt2 = max(t for N, t in got if N == N1)
+    assert N2 > N1 and nt2 == 2 * nt, ("the spectra are not (N1, nt), (N2, nt), (N1, 2 nt)", sorted(got))
+    base = got[N1, nt]
+    assert len({(r["sample"], r["l"]) for rows in got.values() for r in rows}) == 1, "the spectra are of more than one sample or l"
+    value = lambda r: complex(float(r["re"]), float(r["im_folded"]))
+    dist = lambda a, b: abs(a.real - b.real) + abs(a.imag - b.imag)
+    lead = base[0]                                                  # rank 1, rough or not
+    z = value(lead)
+    finer = min((value(r) for r in got[N2, nt]), key=lambda u: dist(u, z))
+    half = min((value(r) for r in got[N1, nt2]), key=lambda u: dist(u, z))
+    converged = lead["smooth"] == "yes" and dist(finer, z) <= 1e-3 and dist(half, z) <= SAME_STEP
+    sample, l = lead["sample"], int(lead["l"])
+    name = sample.split("+")[0]
+    bad = False
+    rows = []
+    for path in KW["rings"].split(","):
+        for r in csv.DictReader(open(path)):
+            if r["rank"] != "1" or int(r["l"]) != l or abs(float(r["D"]) - float(lead["D"])) > 6e-4 or r.get("solution", name[1]) != name[1]:
+                continue
+            theirs = complex(float(r["re"]), float(r["im_folded"]))
+            diff = abs(z - theirs)
+            ok = converged and diff <= BAR_SECOND
+            bad |= not ok
+            rows.append([name[1], lead["D"], l, lead["kappa"], N1, nt, "%.6f" % z.real, "%.6f" % z.imag, lead["smooth"], N2, "%.6f" % finer.real, "%.6f" % finer.imag, nt2, "%.6f" % half.real,
+                         "%.6f" % half.imag, "%.6f" % theirs.real, "%.6f" % theirs.imag, r["dxi"], "%.2e" % diff, "yes" if ok else "no", "speed" if "+speed" in sample else "", r.get("diss") or "5.0"])
+            say("%s %s l %d: second program %+.6f %.6fi (degree %d: %+.6f %.6fi, %d steps: %+.6f %.6fi, %s), ring_waves dxi %s %+.6f %.6fi, difference %.1e (bar %.0e)"
+                % ("ok  " if ok else "FAIL", sample, l, z.real, z.imag, N2, finer.real, finer.imag, nt2, half.real, half.imag, "smooth" if lead["smooth"] == "yes" else "rough",
+                   r["dxi"], theirs.real, theirs.imag, diff, BAR_SECOND))
+    if not rows:
+        say("FAIL no rate of ring_waves.py for this D and l")
+        return 1
+    append(KW["out"], ["solution", "D", "l", "kappa", "N", "nt", "re", "im_folded", "smooth", "N_finer", "re_finer", "im_finer", "nt_half_step", "re_half_step", "im_half_step",
+                       "re_ring_waves", "im_ring_waves", "dxi_ring_waves", "difference", "passes", "mutate", "diss_ring_waves"], rows)
+    return 1 if bad else 0
+
+
+def cmd_onsets():
+    """where the leading rate changes sign on each grid of ring_waves.py and, from `agree` rows, for the second program: onsets AGREE.csv RINGS.csv ... --out=CSV
+    RINGS are rate tables (waves_higher_rates.csv's columns, or ring_waves.py's); a row's grid is its dxi (and its damping where that is not 5), and its `dre_grid` adds the grid 0.75 as fine.  The zero is linear between the two
+    D that bracket it, and the spread is the distance to the zero of a parabola through a third D, as in `ends`.  An `agree` row that failed still counts when its real part,
+    which alone sets the zero, is the same to 1e-3 at both degrees and both steps; the `passes` column then says so"""
+    short = set()                                                           # keys of the second program that hold a row `agree` failed
+    values = {}                                                             # (solution, l, program, grid) -> {D: re}
+    for path in ARGS[2:]:
+        for r in csv.DictReader(open(path)):
+            if r["rank"] != "1" or r.get("mutate") or float(r.get("cfl") or 0.2) != 0.2 or float(r.get("xmin") or 0.001) != 0.001:    # half step or half edge: a check, not a grid
+                continue
+            sol = int(r.get("solution") or os.path.basename(path)[1])
+            D, l = round(float(r["D"]), 8), int(r["l"])
+            diss = float(r.get("diss") or 5)
+            grid = "dxi %.4f" % float(r["dxi"]) + ("" if diss == 5 else ", damping %g" % diss)
+            values.setdefault((sol, l, "ring_waves", grid), {})[D] = float(r["re"])
+            if r["dre_grid"]:
+                values.setdefault((sol, l, "ring_waves", "dxi %.4f" % (0.75 * float(r["dxi"]))), {})[D] = float(r["re"]) + float(r["dre_grid"])
+    for r in csv.DictReader(open(ARGS[1])):
+        if r["mutate"] or r["passes"] != "yes" and max(abs(float(r[k]) - float(r["re"])) for k in ("re_finer", "re_half_step")) > 1e-3:
+            continue
+        key = (int(r["solution"]), int(r["l"]), "wave_second")
+        D = round(float(r["D"]), 8)
+        values.setdefault(key + ("degree %s, %s steps" % (r["N"], r["nt"]),), {})[D] = float(r["re"])
+        values.setdefault(key + ("degree %s, %s steps" % (r["N_finer"], r["nt"]),), {})[D] = float(r["re_finer"])
+        values.setdefault(key + ("degree %s, %s steps" % (r["N"], r["nt_half_step"]),), {})[D] = float(r["re_half_step"])
+        if r["passes"] != "yes":
+            short.update(key + ("degree %s, %s steps" % (r[n], r[t]),) for n, t in (("N", "nt"), ("N_finer", "nt"), ("N", "nt_half_step")))
+    out = []
+    for key in sorted(values):
+        D = sorted(values[key])
+        v = [values[key][d] for d in D]
+        down = [i for i in range(len(D) - 1) if v[i] > 0 >= v[i + 1]]
+        if not down or key[0] != int(KW.get("solution", key[0])):
+            continue
+        end, spread = zero_between(D, v, down[-1])
+        i = down[-1]
+        out.append(list(key) + ["%.4f" % end, "%.4f" % spread, "%.8g" % D[i], "%.8g" % D[i + 1], "%+.5f" % v[i], "%+.5f" % v[i + 1], "%+.4f" % (end - RING_END[key[0]]), "" if key[2] != "wave_second" else "real part only" if key in short else "yes"])
+        say("solution %d l %d %s, %s: growth ends at D %.4f +- %.4f (spread of the interpolation), between %.4g and %.4g" % (key + (end, spread, D[i], D[i + 1])))
+    write_table(KW["out"], ["solution", "l", "program", "grid", "D_end", "spread", "D_lo", "D_hi", "re_lo", "re_hi", "minus_ring_end", "passes"], out)
+    return 0 if out else 1
+
+
+def cmd_gather():
+    """the rows of several CSVs with one header in one file, sorted and each row once: gather OUT.csv IN.csv ..."""
+    head, rows = None, []
+    for path in ARGS[2:]:
+        got = list(csv.reader(open(path)))
+        assert head in (None, got[0]), ("another header in", path)
+        head = got[0]
+        rows += [r for r in got[1:] if r not in rows]
+
+    def key(r):
+        out = []
+        for v in r:
+            try:
+                out.append((0, float(v), ""))
+            except ValueError:
+                out.append((1, 0.0, v))
+        return out
+
+    write_table(ARGS[1], head, sorted(rows, key=key))
+    say("wrote %s: %d rows" % (ARGS[1], len(rows)))
+    return 0
+
+
+def cmd_resolve():
+    """where ring_waves.py's mode sits, and how well x^l times polynomials of degree N in y^2 (x = sinh(kappa y) / sinh kappa) holds it: resolve PART.npz --out=CSV [--kappa=6] [--degrees=...]"""
+    mode = Mode(ARGS[1])
+    l = mode.l
+    Wm = second_module(float(KW.get("kappa", 6)))
+    xs = np.array([0.005, 0.01, 0.015, 0.02, 0.025, 0.03, 0.04, 0.06, 0.1, 0.2, 0.4, 0.7, 1.0])
+    W, _, P = mode.at(xs)
+    top = np.abs(mode.at(mode.x)[0]).max()
+    say("mode of l = %d at D %.8g, rate %+.6f %.6fi; |W| is largest at x = %.4f" % (l, mode.D, mode.lam.real, abs(mode.lam.imag), mode.x[np.argmax(np.abs(mode.at(mode.x)[0]))]))
+    say("x      " + " ".join("%8.3f" % x for x in xs))
+    say("|W|    " + " ".join("%8.1e" % v for v in np.abs(W) / top))
+    out = []
+    for N in (int(v) for v in KW.get("degrees", "64,96,128,192,256").split(",")):
+        basis = Wm.Basis(l, mode.n, N)
+        _, ef, eg = project(Wm, basis, mode, l)
+        x0, low = smallest_zero(Wm, basis)
+        out.append([mode.name, "%.8g" % mode.D, l, "%g" % Wm.KAPPA, N, "%.4f" % x0, low, "%.2e" % ef, "%.2e" % eg])
+        say("kappa %g N %3d: smallest zero of the last polynomial at x = %.4f (%d below 0.1); the mode's best fit misses by %.1e (f) and %.1e (g)" % (Wm.KAPPA, N, x0, low, ef, eg))
+    append(KW["out"], ["sample", "D", "l", "kappa", "N", "smallest_zero_x", "zeros_below_0.1", "miss_f", "miss_g"], out)
+    return 0
+
+
+def append(path, head, rows):
+    new = not os.path.exists(path)
+    with open(path, "a", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        if new:
+            w.writerow(head)
+        w.writerows(rows)
+
+
+def cmd_residual():
+    """ring_waves.py's mode, projected, carried over half an echo by wave_second.py's own operator: residual SAMPLE.npz PART.npz --out=CSV [--kappa=6] [--degrees=] [--nt=1600] [--mutate=l|speed]
+    Passes when the state returns as exp(lambda T) times itself to BAR_RESIDUAL and the fitted rate is within 5e-3 of lambda.  --mutate=l takes the operator of angular number l + 1,
+    --mutate=speed scales the x derivative by 1.02; both must fail"""
+    bg, mode = Sampled(ARGS[1]), Mode(ARGS[2])
+    Wm = second_module(float(KW.get("kappa", 6)))
+    l = mode.l + 1 if MUT == "l" else mode.l
+    nt = int(KW.get("nt", 1600))
+    bad = False
+    for N in (int(v) for v in KW.get("degrees", "96,128,192").split(",")):
+        wave = Wm.make_wave(bg, l, N, speed=1.02 if MUT == "speed" else 1.0)
+        c, ef, eg = project(Wm, wave.basis, mode, l)
+        Y0 = np.stack([c.real, c.imag], 1)
+        Y1 = Wm.evolve(wave, Y0, nt)
+        Y1 = Y1[:, 0] + 1j * Y1[:, 1]
+        fit = np.log(np.vdot(c, Y1) / np.vdot(c, c)) / wave.T
+        lam = mode.lam if abs((fit - mode.lam).imag) <= abs((fit - mode.lam.conjugate()).imag) else mode.lam.conjugate()
+        mu = np.exp(lam * wave.T)
+        res = float(np.linalg.norm(Y1 - mu * c) / np.linalg.norm(mu * c))
+        diff = abs(complex(fit.real - lam.real, abs(fit.imag) - abs(lam.imag)))
+        ok = res <= BAR_RESIDUAL and diff <= BAR_SECOND
+        bad |= not ok
+        row = ([mode.name, "%.8g" % mode.D, mode.l, l, "%g" % Wm.KAPPA, N, nt, "%.2e" % ef, "%.2e" % eg, "%.6f" % lam.real, "%.6f" % abs(lam.imag), "%.6f" % fit.real, "%.6f" % abs(fit.imag),
+                    "%.2e" % res, "yes" if ok else "no", MUT or ""])
+        append(KW["out"], ["sample", "D", "l", "l_operator", "kappa", "N", "nt", "miss_f", "miss_g", "re_ring_waves", "im_ring_waves", "re_fitted", "im_fitted", "residual", "passes", "mutate"], [row])
+        say("%s %s l %d%s N %d: projection misses %.1e %.1e; after half an echo residual %.2e (bar %.0e), fitted rate %+.6f %.6fi against %+.6f %.6fi (bar %.0e)"
+            % ("ok  " if ok else "FAIL", mode.name, mode.l, " in the operator of l = %d" % l if l != mode.l else "", N, ef, eg, res, BAR_RESIDUAL, fit.real, abs(fit.imag), lam.real, abs(lam.imag), BAR_SECOND))
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
