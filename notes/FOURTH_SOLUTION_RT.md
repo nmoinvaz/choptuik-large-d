@@ -5,6 +5,22 @@ rising there: Δ(4) = 15.0115190519 and Δ(3.9) = 15.5005447194. At both, two no
 4×10⁻¹¹, and 96 and 128 points to 8×10⁻⁷. D 3.8 is solved too, at 16.017825619, but is not counted: there 96 and
 128 points differ by 1.2×10⁻⁶. *Numerical evidence.*
 
+## 0. Forecast for D 3.8 to 3.2, written before the walk below D 3.9
+
+At fixed D the period grows by nearly the same step from one solution to the next. "Even" is 2 Δ₃ − Δ₂ from the stored
+periods of solutions 2 and 3. "Shifted" adds the amount by which solution 4 misses it, carried on from D 4 and 3.9.
+The numbers are in `hp/data/spacing_s4_forecast.csv`, written by `solver/rt/rt_s4_spacing.py forecast`. *Conjecture.*
+
+| D | even | shifted | hours forecast, on 6 threads |
+|---|---|---|---|
+| 3.8 | 15.992 | 16.028 | 0.5 |
+| 3.7 | 16.573 | 16.598 | 1.2 |
+| 3.6 | 17.200 | 17.213 | 1.2 |
+| 3.5 | 17.871 | 17.873 | 2.0 |
+| 3.4 | 18.587 | 18.578 | 2.2 |
+| 3.3 | 19.343 | 19.323 | 3.0 |
+| 3.2 | 20.123 | 20.092 | 3.5 |
+
 ## 1. The starts
 
 The log-grid states of solution 4 (D 5 to 6, 117 to 189 harmonics) are mapped to the shooting solver's state by
