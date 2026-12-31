@@ -67,14 +67,14 @@ by 4×10⁻⁵ between its two settings, and at D 40 the grid's second rate stil
 run there is not resolved.
 
 **Joins.** `l2_line.py overlap` joins each solved D to the next by the eigenvector (overlap above 0.99) or, where two
-partners trade places, by the span of the two. Where the line could have jumped to another mode:
+partners trade places, by the span of the two. All 55 steps from D 34 to 3.45 are joined. Above D 34 the line is the
+series'. The steps where the overlap alone does not join, so the line could have jumped to another mode:
 
 | between D | overlap | overlap with the partners' span |
 |---|---|---|
 | 33.03 and 32.02 | 0.983 | 0.9999 |
 | 6.25 and 6.00, 6.00 and 5.75 | 0.76, 0.71 | 0.999 |
 | 4.50 and 4.25, 4.25 and 4.125 | 0.94, 0.94 | 0.995, 0.998 |
-| 3.65 and 3.55 | 0.981 | 0.983 (not joined) |
 
 **Another pair is less damped.** At D 19 to 60 a pair at the multiple iω has real parts nearer zero than the line
 followed here. It also starts at 0 and −1 at D = ∞. So the line that crosses at 3.973 is not the slowest l = 2 mode
@@ -129,7 +129,6 @@ points are far outside the series' present radius, so they are not what stops it
 
 - D 8 and D 40 miss the 10⁻⁶ bar between the two programs; D 6 has no second program.
 - D 3.4 is not a result: its two shooting settings differ by 0.3.
-- The eigenvectors at D 3.65 and 3.55 are not joined.
 - The test of the lock's square uses shooting points only.
 
 ## 5. Commands
@@ -146,7 +145,7 @@ python3 l2_line.py series NK A.json --J=40 --M=15 --K=30 --prec=500            #
 python3 l2_line.py series NK B.json --J=56 --M=21 --K=30 --prec=500            # 21 min
 python3 l2_line.py sum A.json B.json                           # the sums, their singular points, the meeting D
 python3 l2_line.py shoot --raw=OUT --guess=-0.4340,0.9078 STATES/up_D12.0000.npz
-python3 l2_line.py overlap RAW/shoot3/shoot.jsonl RAW/shoot4/shoot.jsonl RAW/shoot5/shoot.jsonl   # exit 1
+python3 l2_line.py overlap RAW/shoot3/shoot.jsonl RAW/shoot4/shoot.jsonl RAW/shoot5/shoot.jsonl   # exit 0; --mutate=fields exits 1
 python3 l2_line.py lock l2_line.csv                            # exit 0; --mutate=multiple exits 1
 python3 l2_line.py plot l2_line.csv --check                    # exit 0
 ```
