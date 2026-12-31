@@ -1,6 +1,18 @@
 # WAVES_HIGHER: where do waves with many lobes stop growing on solutions 2 and 3? (#1335)
 
-VERDICT_PLACEHOLDER
+**Verdict** (*numerical evidence*). On solution 2 the D where a wave of l lobes stops growing comes down toward that
+solution's own ring end, 3.7412: 4.61, 4.19, 4.00, 3.90 and 3.84 for l = 2, 4, 8, 16 and 32. By the rule fixed before the
+runs the limit in l is 3.760, 0.019 above the ring end against a bar of 0.02. Other fits give 3.58 to 3.79, so l ≤ 32
+does not pin the limit. A formula that uses the rings alone, written down first, gives the ends at l = 8, 16 and 32 to
+0.007.
+
+Solution 3 has only two l with a crossing: l = 16 at 4.156 and l = 32 between 4.0 and 4.1, falling toward its ring end
+3.870. That is too few for a limit.
+
+Nothing here puts growth far above a ring end. The reading "light that stays feeds the wave" passes on solution 2 and is
+not contradicted on solution 3.
+
+![Where growth ends against the number of lobes](../solver/newmath/waves_higher.svg)
 
 All numbers here are *numerical evidence* from float64 runs.
 
@@ -64,8 +76,22 @@ Controls, each of which fails the check (exit 1):
 - the angular term dropped (+0.001006 at l = 4);
 - the rays' frame, without the radius factor (+0.994 and +0.863).
 
-The solution's own field comes back as its own l = 0 wave on the mapped background, off by 5.9×10⁻⁴ (bar 3×10⁻³), and
-fails with a² set to 1 in the equation (0.83).
+**The solution's own field** must come back as its own l = 0 wave: it changes sign in half an echo, and a constant stays.
+`waves_higher.py own` builds the half-echo map of `ring_waves.py` as a full matrix and reads all its eigenvalues
+([`waves_higher_own.csv`](../solver/newmath/waves_higher_own.csv); bars 3×10⁻³ for the field, 10⁻⁴ for the constant).
+
+| sample | damping 5 (the runs' value) | damping 0 |
+|---|---|---|
+| solution 2, D 3.53 | field 2.5×10⁻⁴, constant 2×10⁻⁹ | field 1.2×10⁻⁴, constant 1×10⁻⁹ |
+| solution 3, D 4 | field **7.6×10⁻²**, constant 9×10⁻⁵ | field 2.4×10⁻⁴, constant 5×10⁻⁵ |
+| solution 3, D 4.34 | field **5.4×10⁻²**, constant 4×10⁻⁵ | field 6.0×10⁻⁴, constant **3.4×10⁻⁴** |
+
+Bold entries miss their bar. With a² set to 1 in the equation (`--mutate=a1`) the check fails (3.4×10⁻² and 1.2×10⁻²).
+
+So the samples of solution 3 carry their field, but `ring_waves.py`'s damping term (a fourth difference squared, added to
+keep grid noise down) moves this one wave by 0.076 there. Halving the grid step only brings it to 0.059. `ring_waves.py
+own` also fails on solution 3 at D 4 (0.10), for this reason. What the damping does to the rates of section 5 is
+measured there.
 
 ## 3. What solutions 2 and 3 need that solution 1 did not
 
