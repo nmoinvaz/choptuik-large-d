@@ -1,6 +1,8 @@
 # The fourth echoing solution below D 5 (#1326)
 
-**Verdict.** VERDICT
+**Verdict.** Solution 4 is followed from D 6 down to D 4 in Reiterer and Trubowitz's coordinates, and Δ is still
+rising there: Δ(4) = 15.0115190519. At D 4 two node settings agree to 1.5×10⁻¹¹, and 96 and 128 points to 7.8×10⁻⁷.
+*Numerical evidence.*
 
 ## 1. The starts
 
@@ -47,7 +49,8 @@ Each start solved on 96 points, against `hp/data/points_log_s4.csv`. *Numerical 
    on 96 points. Down to D 4.5 this solve used f64 factors only. Below, it goes through the noise levels 10⁻¹²,
    10⁻¹⁶ and 10⁻¹⁹, the last with exact factors.
 2. That state is solved again on 128 points with exact factors. It is then handed to the predictor.
-3. The second values come from 96 points, and from 96 points on the other nodes 0.05, 0.14, …, 0.92.
+3. The second values come from 96 points, and from 96 points on the other nodes 0.05, 0.14, …, 0.92. At D 4 the
+   other nodes are on 128 points, since a state on 96 no longer holds the constraint (4×10⁻⁶).
 4. A table rebuilds the points from the records and refuses the ones that fail a rule.
 
 The points are in `hp/data/points_rt_fourth.csv`. "Rows" is the largest of the solve's error and the change when the
@@ -64,6 +67,15 @@ equations are solved without the step's prior. *Numerical evidence.*
 | 4.4 | 13.277126554206 | 128 | −3.8×10⁻⁸ | −1.1×10⁻⁹ | 4.6×10⁻⁸ | 8.4×10⁻¹¹ |
 | 4.3 | 13.681786260352 | 128 | +9.9×10⁻⁸ | | 5.5×10⁻⁹ | 2.8×10⁻¹⁰ |
 | 4.2 | 14.104606566946 | 128 | +2.4×10⁻⁷ | +3.0×10⁻⁹ | 2.6×10⁻⁹ | 9.1×10⁻¹⁰ |
+| 4.1 | 14.547147685966 | 128 | −3.2×10⁻⁷ | | 1.2×10⁻¹⁰ | 3.8×10⁻⁹ |
+| 4 | 15.011519051861 | 128 | +7.8×10⁻⁷ | −1.5×10⁻¹¹ | 3.3×10⁻¹⁰ | 2.0×10⁻⁸ |
+
+Δ is still rising at D 4, by 0.46 from D 4.1. No largest value is seen.
+
+The harmonics set how far this goes. The size of the highest ones on 128 points roughly doubles at each step of 0.1,
+from 2.4×10⁻¹⁰ at D 4.6 to 1.7×10⁻⁸ at D 4. The 96-point solve at D 4 is within 7.8×10⁻⁷ of the 128-point one,
+close to the 10⁻⁶ of the rules. A walk below D 4 therefore needs its second number of harmonics above 96. A solve on
+128 points peaks at 4.4 GB.
 
 ## 4. Controls
 
