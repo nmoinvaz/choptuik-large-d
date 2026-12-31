@@ -117,11 +117,34 @@ L2_MODE.md. B(D − 2) hardly moves (−3.52 to −3.57); A(D − 2) has c₃ �
 
 All with constraints below 10⁻⁷ (ranks quoted at 10⁻¹⁰). The pattern −2, −1, 0 of the first solution at large D becomes
 −1.793, −0.793, +0.207 (tensor, vector, scalar), and l = 3, 4 give −0.793 and −1.793 as forecast: only l = 2 grows.
-Controls, l = 1 (`translation`), D = 10000: λ − 1 = −3.5×10⁻⁸ (M 19), −2.9×10⁻⁹ (21), +7.5×10⁻¹⁰ (23), −2.5×10⁻⁷ (25);
-eigenvector against the closed form 6.2×10⁻⁶, 1.5×10⁻⁵, 1.6×10⁻⁵, 8.8×10⁻⁵. The script's own limit of 10⁻⁵ is met only
-at M = 19, and there its J − 8 neighbour fails (2×10⁻³); M = 29 does not fit in 5 GB (6909 × 6909 complex matrices). The
-state's harmonic tail (8×10⁻⁴ at M 25, 4×10⁻⁴ at M 29) falls slowly, so the eigenvector does not improve with M. At D =
-2002: λ − 1 = −4.4×10⁻⁸, eigenvector 1.1×10⁻⁵ (M 21), 1.3×10⁻⁵ (M 19): above 10⁻⁵. `resid` (D 10000): 5×10⁻⁸.
+Beside this pair one real l = 2 mode grows, slowly. The table lists the three rightmost rates of a case and does not
+show it: section 5a. Controls, l = 1 (`translation`), D = 10000: λ − 1 = −3.5×10⁻⁸ (M 19), −2.9×10⁻⁹ (21), +7.5×10⁻¹⁰
+(23), −2.5×10⁻⁷ (25); eigenvector against the closed form 6.2×10⁻⁶, 1.5×10⁻⁵, 1.6×10⁻⁵, 8.8×10⁻⁵. The script's own limit
+of 10⁻⁵ is met only at M = 19, and there its J − 8 neighbour fails (2×10⁻³); M = 29 does not fit in 5 GB (6909 × 6909
+complex matrices). The state's harmonic tail (8×10⁻⁴ at M 25, 4×10⁻⁴ at M 29) falls slowly, so the eigenvector does not
+improve with M. At D = 2002: λ − 1 = −4.4×10⁻⁸, eigenvector 1.1×10⁻⁵ (M 21), 1.3×10⁻⁵ (M 19): above 10⁻⁵. `resid` (D
+10000): 5×10⁻⁸.
+
+## 5a. Second solution: the real l = 2 mode with a rate near 0
+
+*Numerical evidence.* At large D the rate of angular number l is 2 − l − a₁(l − 1)/n + O(1/n²), n = D − 2, with a₁ the
+slope of the growing spherical mode of rate 2 ([L2_MODE.md](../notes/L2_MODE.md) section 9, there for solution 1). For
+solution 2 a₁ = −0.47266 (F1264), so its real l = 2 mode must grow. This was written down before the runs.
+
+| D | 10,000 | 2002 | 1002 | 702 | 502 | n → ∞ by a line | predicted |
+|---|---|---|---|---|---|---|---|
+| l = 2: rate × n | +0.4432 | +0.3279 | +0.1862 | +0.0669 | −0.0895 | 0.4720 | 0.4727 |
+| l = 3: (rate + 1) × n | +0.8464 | +0.4529 | | | | 0.9448 | 0.9453 |
+
+- The mode grows above D ≈ 600 and decays below. Its rate is small: 4.4×10⁻⁵ at D = 10,000.
+- So solution 2 has three growing scalar-type l = 2 modes at large D, the pair above and this one. The pair still grows
+  at D = 142, at 0.187 ± 1.188i.
+- J = 46 and 54 agree to 6×10⁻⁷, at 17 harmonics. Two other shifts of the eigenvalue search give the same rates to
+  3×10⁻⁷. All rest on one program, in float64.
+- Solution 3 was tried at D = 10,000 and is not resolved in float64.
+
+`mode_scalar_zero.py read` prints the limits from `data/mode_scalar_zero.csv` and exits 0. With solution 1's a₁
+(`--mutate=a1`) it exits 1.
 
 ## 6. Not done, not proved
 (a) D = ∞. D < 70 and Martín-García and Gundlach's table are in
