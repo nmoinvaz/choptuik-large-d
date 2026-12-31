@@ -63,6 +63,10 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         means two solutions agree in sign and within a factor 2 at 90 % of their common points.  Also each solution's
         sign changes, and the values at equal waits.  Exit 1 unless both collapse.  planted: put one curve in place of
         the data (must exit 0).  planted_k: a curve whose size grows with k (must exit 1).
+    reversal.py agree DIR... [--mutate=M]
+        w = 2 pi mu of the same point at two or more harmonic numbers, and against hp's polar-gauge values.  Exits 1 when
+        solution 4 at D 3.5 to 5.5 differs by 2e-5 between harmonic numbers (its misses there are 1e-4 to 7e-4).  M: shift
+        the lowest harmonic number's w by 1e-4.
     reversal.py counts [--mutate=s_n]
         J = (n/2)(Delta/(2 w) - 1) of each state of the CSV, its step from the solution below, and half period - wait -
         reversal, where the wait is the part of a half period with |g| > 0.9 and "reversal" is the formula's time from
@@ -195,6 +199,44 @@ def accepted(dirs):
     return out
 
 
+def accepted_states(d, acc, rt_limit):
+    """((solution, D), state, path) of every accepted RT state under d"""
+    base = os.path.dirname(os.path.abspath(d))
+    for path in sorted(glob.glob(os.path.join(d, "**", "*.rts"), recursive=True)):
+        if os.path.basename(path).startswith("start"):
+            continue
+        try:
+            st = rt_limit.load_state(path)
+        except (AssertionError, ValueError, IndexError, KeyError):
+            continue
+        named = re.match(r"s(\d+)_D[\d.]+_", os.path.basename(path))
+        ks = [int(named[1])] if named else [k for k, D, De in acc if abs(D - st["D"]) < 1e-9 and abs(De - st["Delta"]) < 1e-5]
+        if ks:
+            yield (ks[0], round(st["D"], 9)), st, os.path.relpath(path, base)
+
+
+def agree(dirs):
+    """the numbers that say the sign changes are the solutions' own: w = 2 pi mu across harmonics, and against hp"""
+    assert MUT in (None, "M"), MUT
+    _, _, _ = best_states([])
+    import rt_limit
+    by = {}
+    for d in dirs:
+        for key, st, _ in accepted_states(d, accepted(dirs), rt_limit):
+            by.setdefault(key, {})[st["M"]] = 2 * math.pi * st["mu"]
+    if MUT:
+        for v in by.values():
+            v[min(v)] += 1e-4
+    spread = {key: max(v.values()) - min(v.values()) for key, v in by.items() if len(v) > 1}
+    s4 = {key: x for key, x in spread.items() if key[0] == 4 and 3.5 <= key[1] <= 5.5}
+    print(f"{len(spread)} points at two or more harmonic numbers: w differs by at most {max(spread.values()):.1e}; "
+          f"solution 4 at D 3.5 to 5.5: {len(s4)} points, at most {max(s4.values()):.1e}")
+    polar = {(int(r["solution"]), round(float(r["D"]), 9)): float(r["w"]) for r in csv.DictReader(open(TABLE)) if r["kind"] == "polar"}
+    both = [abs(max(v.items())[1] - polar[key]) for key, v in by.items() if key in polar]
+    print(f"{len(both)} points also in solver/cauchy/data/cone_data.csv (hp's polar gauge): w differs by at most {max(both):.1e}")
+    return 0 if max(s4.values()) < 2e-5 else 1
+
+
 def best_states(dirs):
     """{(solution, D): (state, path)}: the accepted RT states under DIR at the largest M, and the modules that read them"""
     sys.path[:0] = [HERE, os.path.join(ROOT, "solver", "rt"), os.path.join(ROOT, "solver", "rt", "shoot"), os.path.join(ROOT, "hp")]
@@ -204,23 +246,11 @@ def best_states(dirs):
     import rt_limit
     sys.argv = argv
     Q.NQ = NQ
-    acc, best = accepted(dirs), {}
+    best = {}
     for d in dirs:
-        base = os.path.dirname(os.path.abspath(d))
-        for path in sorted(glob.glob(os.path.join(d, "**", "*.rts"), recursive=True)):
-            if os.path.basename(path).startswith("start"):
-                continue
-            try:
-                st = rt_limit.load_state(path)
-            except (AssertionError, ValueError, IndexError, KeyError):
-                continue
-            named = re.match(r"s(\d+)_D[\d.]+_", os.path.basename(path))
-            ks = [int(named[1])] if named else [k for k, D, De in acc if abs(D - st["D"]) < 1e-9 and abs(De - st["Delta"]) < 1e-5]
-            if not ks:
-                continue
-            key = ks[0], round(st["D"], 9)
+        for key, st, src in accepted_states(d, accepted(dirs), rt_limit):
             if key not in best or st["M"] > best[key][0]["M"]:
-                best[key] = st, os.path.relpath(path, base)
+                best[key] = st, src
         print(d, len(best), flush=True)
     return best, cone_law, Q
 
@@ -843,6 +873,8 @@ if __name__ == "__main__":
         sys.exit(inside(ARGS[1:]))
     if ARGS[:1] == ["cone"] and len(ARGS) > 1:
         sys.exit(cone(ARGS[1:]))
+    if ARGS[:1] == ["agree"] and len(ARGS) > 1:
+        sys.exit(agree(ARGS[1:]))
     if ARGS == ["collapse"]:
         sys.exit(collapse())
     if ARGS == ["counts"]:
