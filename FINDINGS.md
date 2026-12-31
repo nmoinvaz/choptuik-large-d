@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-78 discovery · 864 result · 123 negative · 138 correction · 8 retraction · 75 superseded
+78 discovery · 867 result · 123 negative · 138 correction · 8 retraction · 75 superseded
 
 ## Discovery
 
@@ -91,6 +91,9 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1372"></a>F1372 | 2026-12-31 | Toward D = 3 each swing of solution 1's field on the light cone splits in two. The second hump is born at D 3.1997, between solved states at 3.18 and 3.2. The rate between the humps falls smoothly, 0.50 at D 3.0475, 0.34 at 3.01 and 0.002 at 3.00001, where two bursts are left. A forecast of 3.127 for the split missed. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1371"></a>F1371 | 2026-12-31 | While its field rests, an echoing solution has 2m/r^(D-3) = 1/(D - 2) on its light cone, 1 being a horizon. It is exact for the static solution, and solutions 3 and up meet it within 2 % at 80 of 81 states up to D 6. So near D = 3 a rest sits at the edge of a horizon (0.998 at D 3.0017), and at D = 3 there is no rest. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1370"></a>F1370 | 2026-12-31 | The law of one reversal is that of a small magnet with one easy axis, switched by a field sqrt(D - 1) times its anisotropy field. If the field switches sides every half period, D and the period give the largest rate on the light cone: 0.865 for solution 1 at D 4, solved 0.817, and within 0.005 for solutions 3 and up to D 6. For solution 1 it fails higher: 0.14 off at D 8, 0.57 at D 60. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1367"></a>F1367 | 2026-12-31 | Solution 2 has growing nonspherical modes on both sides of D = 4. At D 4.13 there are two scalar-type modes at each of l = 2, 3 and 4, one vector-type mode and one test-field mode at each. At D 3.93 two at l = 4 and one at l = 3 pass the constraint test. One scalar l = 2 mode still grows at D 5.93, at 0.125. The modes are found, not counted. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1366"></a>F1366 | 2026-12-31 | As D passes the end of solution 1's light rings, the growing wave leaves them. At D 3.45 it sits on the stable ring, at the end between the two rings, and at D 3.475 outside both. The largest lobe number that still grows follows the oscillator's forecast within 5 % of D - D_end from l = 8 to 128, not yet the power -3/2. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1364"></a>F1364 | 2026-12-31 | At every depth xi from 0.24 to 0.92 the reversal of solution 4 at D 4 lies on one straight line of slope 1/sqrt(D - 1) in the plane of ln r and sqrt 2 phi, within 0.014. There light turns as often as in the flat geometry of the chain, within 4 % from xi 0.34 out. The core, with the light rings, departs from the chain, and what fixes it is open. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
