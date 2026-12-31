@@ -38,6 +38,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [D_UNIFORM_QUESTIONS.md](D_UNIFORM_QUESTIONS.md) | questions 3 and 4 of #1128 (what RT's quadratic form gives, and a reduction near the horizon) |
 | [ECHO_ANALOGUES.md](ECHO_ANALOGUES.md) | Echo analogues in other fields: discrete self-similarity, log-periodicity and the Hopf route |
 | [ECHO_LADDER.md](ECHO_LADDER.md) | The ladder of echoing solutions near D 46 (#1326) |
+| [ECHO_LOWER.md](ECHO_LOWER.md) | The pairs of an echoing solution against its lower solutions (#1326) |
 | [EEG_PROFILE.md](EEG_PROFILE.md) | the large-D echo-profile model of arXiv:2611.07007, Eq. (16) |
 | [ERR_SCATTER.md](ERR_SCATTER.md) | The err of the qd rows and of dd run up6 (#1106) |
 | [EVEN_SPACING.md](EVEN_SPACING.md) | Why the periods of the echoing solutions are evenly spaced (#1326) |

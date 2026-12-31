@@ -146,13 +146,25 @@ It holds where j − m is small (E = r²(1 − x²)/2 − (j − m), x from the 
 | 43 | +0.0021 | +0.0096 | +0.0207 | +0.0344 |
 | 73 | +0.0018 | +0.0074 | +0.0160 | +0.0269 |
 
+**It is not the leading order in the bulk either** (numerical evidence). At x = 0.9 the residual E over r² does not go
+to 0 as r grows:
+
+| index | r² | (1 − x²)/2 − (j − m)/r² at x = 0.9 |
+|---|---|---|
+| 29 | 57.77 | 0.00103 |
+| 43 | 85.72 | 0.00119 |
+| 73 | 145.66 | 0.00127 |
+
+It is still rising at index 73. At indexes 29 and 43 the computed rates do not move with a series 1.25 times longer.
+At index 73 the walk down from the top ends at j − m = 17, and its last step is irregular.
+
 Over a whole spectrum it is much worse than the formula of verdict 1, with largest misses of 0.10, 0.24, 0.32, 0.32
 and 0.66 at indexes 8, 9, 10, 15 and 20, against 0.024, 0.029, 0.039, 0.074 and 0.098 (`compare`).
 
 ## 7. All modes at indexes 11 to 20
 
-*Numerical evidence.* The winding number finds j − 1 modes besides the two shifts and the own field at each index. All
-are listed in `no_echo_lower_pairs.csv`, and at 14, 17, 18 and 20 they do not move when the series is made 1.25 times
+*Numerical evidence.* The winding number on the box from growth 2.5 to r²/4 + 2.6, |Im λ| < 1, which leaves out the own
+field and the two shifts, finds j − 1 modes at each index. All are listed in `no_echo_lower_pairs.csv`, and at 14, 17, 18 and 20 they do not move when the series is made 1.25 times
 longer. The largest miss of the formula of verdict 1 rises unevenly from 0.048 at index 11 to 0.112 at 18, and is
 0.098 at 20. The two forecast rates 8.914 and 9.075 of section 2, index 15, are real modes at 8.981 and 9.031.
 

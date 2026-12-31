@@ -5,7 +5,7 @@
     no_echo_lower_next.py exponent [--mutate=term]    the next order of the two exponents, symbolically, and the turning-point integral of the g term, J = 2 pi |2x-1|
     no_echo_lower_next.py straight [--mutate=level]   center c^2 = 1 + r^2 u exactly: which quantity its zeros step by 1 in, at r = 16, 32, 64 (about 2 minutes)
     no_echo_lower_next.py planted  [--mutate=sign]    center 1 + y + y^2/r^2: does the zero move by the integral G of the next order?  It does not (about 1 minute)
-    no_echo_lower_next.py modes j:K:k1,k2,... [--procs=N]   top modes of solution j (k = j - m), added to no_echo_lower_top.csv
+    no_echo_lower_next.py modes j:K:k1,k2,... [--procs=N] [--cut=1.25 [--mutate=table]]   top modes of solution j (k = j - m), added to no_echo_lower_top.csv
     no_echo_lower_next.py pairs j ... [--procs=N] [--cut=1.25] [--mutate=drop]   all modes of solution j by sign changes, winding number and Newton, added to no_echo_lower_pairs.csv
     no_echo_lower_next.py finite [--mutate=inf]    the simplest carry-over to finite D against the stored modes at D = 12 and 22
     no_echo_lower_next.py compare [--mutate=lower|branch]   the formulas on the stored and the new modes, written to no_echo_lower_next.csv
@@ -203,8 +203,11 @@ def top_one(job):
 
 
 def modes():
-    jobs = [(int(a), int(b), [int(v) for v in c.split(",")]) for a, b, c in (w.split(":") for w in WORDS[1:])]
+    jobs = [(int(a), int(int(b) * CUT), [int(v) for v in c.split(",")]) for a, b, c in (w.split(":") for w in WORDS[1:])]
     with ProcessPoolExecutor(PROCS) as pool: new = [q for part in pool.map(top_one, jobs) for q in part]
+    if CUT != 1:                                                                  # another length of the series: compare with the table, write nothing
+        table = {(int(q["index"]), int(q["k"])): float(q["nu"]) + (1e-3 if MUT == "table" else 0) for q in rows("no_echo_lower_top.csv")}; move = max(abs(float(q[4]) - table[q[0], q[1]]) for q in new)
+        print(f"{len(new)} modes, largest move from the table {move:.1e}"); return int(move > 1e-6)
     name = "no_echo_lower_top.csv"; old = [tuple(q.values()) for q in rows(name)] if os.path.exists(path(name)) else []
     keep = {(str(q[0]), str(q[1])): tuple(map(str, q)) for q in old + new}
     with open(path(name), "w", newline="") as h: csv.writer(h, lineterminator="\n").writerows([("index", "k", "K", "r", "nu", "E")] + sorted(keep.values(), key=lambda q: (int(q[0]), int(q[1]))))
@@ -312,9 +315,12 @@ def compare():
     for q in top:
         j, k, nu = int(q["index"]), int(q["k"]), float(q["nu"]); m = j - k; r = float(q["r"])
         for kind in ("lower", "top"):
-            if kind == "lower" and m not in R: continue
+            if kind == "lower" and m + (MUT == "lower") not in R: continue
             p = predict(j, m, kind) if kind == "lower" else 2 + r * r * (lambda x: x * (1 - x) * (1 if MUT != "branch" else (1 + x) / (1 - x)))(math.sqrt(1 - 2 * k / r**2))
             out.append((j, kind + "_high", m, k, f"{ex(nu, r):.6f}", f"{p:.6f}", f"{2 + nu:.6f}", "0.000000", f"{p - 2 - nu:+.6f}"))
+    one_down = [abs(float(o[8])) for o in out if o[1] == "top_high" and o[3] == 1]
+    print(f"top formula one level below the own field, indexes 10 to 73: largest miss {max(one_down):.4f}")
+    if max(one_down) > 0.01: bad.append("top formula at k = 1")
     for j in sorted({j for j, _ in worst}): print(f"index {j:2d}: largest miss, lower formula {worst[j, 'lower']:.4f}, top formula {worst[j, 'top']:.4f}")
     # which two lower solutions make each complex pair, and how close their formula values are
     near_real, pairs_at = [], []

@@ -23,9 +23,9 @@ and W its frequency minus ω_k. Code `solver/newmath/echo_lower.py` (stored data
 | 4 | 3.779 | 3.684 | 3.611 |
 | 5 | 4.332 | 4.223 | 4.138 |
 
-At dots 1 to 7, L at a fixed dot falls slowly as k rises, through every solution in `mode_tones_table.csv`. So the pair that solution
-d + 1 adds stays, nearly, in every solution above it. That is the sense in which each lower solution has its pair. It is
-not yet a formula: the values at dot d still have to be computed.
+At dots 1 to 7, L at a fixed dot falls slowly as k rises, through every solution in `mode_tones_table.csv`. So the pair
+that solution d + 1 adds stays, nearly, in every solution above it. That is the sense in which each lower solution has
+its pair. It is not yet a formula: the values at dot d still have to be computed.
 
 `python3 solver/newmath/echo_lower.py` exits 0; `--mutate=shuffle` (the odd solutions numbered one off) exits 1.
 
@@ -46,13 +46,14 @@ numbers makes it worse. With m = k − d every combination has a spread larger t
 | the top pair of solution d + 1 | 0.105 | 0.149 | 0.203 | 0.182 |
 
 Here r² = 2 L2. The last row is not a formula: it takes a solved pair of another solution. Its largest misses of W are
-0.11, 0.20, 0.29 and 0.37. At solution 20 the stored dots are 10, 11 and 13 to 19, and the rule can be read at 3 of them.
+0.11, 0.20, 0.29 and 0.37. At solution 20 the stored dots are 10, 11 and 13 to 19, and the rule can be read at 3 of
+them.
 
-**The same levels** (N_k(λ) = N_m(iω_m), with each profile from its stored state) was not computed. N needs c0 next to its
-branch point, and [MODE_COUNT_RULE.md](MODE_COUNT_RULE.md) section 6 reaches that only by Padé approximants that agree
-at the first three dots. With the closed form of c0, the levels of that note's rule are real, at m′ + ½. Its own-field
-values −ν(iω) lie 0.74 to 0.80 above a whole number with an imaginary part of 0.14 to 0.63 (its section 4). So the
-lower solution's own-field level is not one of the rule's levels, as far as the closed form goes.
+**The same levels** (N_k(λ) = N_m(iω_m), with each profile from its stored state) was not computed. N needs c0 next to
+its branch point, and [MODE_COUNT_RULE.md](MODE_COUNT_RULE.md) section 6 reaches that only by Padé approximants that
+agree at the first three dots. With the closed form of c0, the levels of that note's rule are real, at m′ + ½. Its
+own-field values −ν(iω) lie 0.74 to 0.80 above a whole number with an imaginary part of 0.14 to 0.63 (its section 4). So
+the lower solution's own-field level is not one of the rule's levels, as far as the closed form goes.
 
 ## 3. Not done
 
