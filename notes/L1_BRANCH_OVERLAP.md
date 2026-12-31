@@ -8,7 +8,7 @@ The hypothesis H is that this mode is the λ₁ eigenmode. Then J would become s
 point of the ℓ = 1 family.
 
 This note tests H on stored states with `solver/matter/ell_overlap.py` (branch `wip/l1-branch-overlap`). Raw output is
-in `I1085-mac/` of the raw-data repository. Written 2026-11-24 by Claude (Anthropic) under Nathan Moinvaziri's
+in `I1085-mac/` of the raw-data repository. Written 2026-11-24 by Claude under Nathan Moinvaziri's
 direction; not reviewed. Status words as in AGENTS.md.
 
 ## Result

@@ -4,7 +4,7 @@ Discovery candidate 1 of [DIRECTION_REVIEW.md](DIRECTION_REVIEW.md) §2.1, issue
 = r²/(2n) by a harmonic polynomial h of degree ℓ gives an exact mode of the D = ∞ inner problem with λ = 2 − ℓ, so that
 polar ℓ = 2 would be exactly marginal, and it names the gravitational step as the one that may fail. This note is
 experiment (a) of §2.1, a sympy check at leading order in 1/n. The script is `solver/inner_pert/l2_mode.py`. Written
-2026-11-19 by Claude (Anthropic) under Nathan Moinvaziri's direction; not reviewed. Status words as in AGENTS.md.
+2026-11-19 by Claude under Nathan Moinvaziri's direction; not reviewed. Status words as in AGENTS.md.
 
 ## Result
 

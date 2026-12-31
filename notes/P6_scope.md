@@ -6,7 +6,7 @@ the tail lemma (Lemma T) for the jump-conditioned truncations and proves its alg
 coupling bound uniform in the harmonic, as the one inequality that needs a new idea. This note scopes the work on (★).
 It covers the statements and what each lacks (§1), what the numbers say (§2), the candidate routes in the notes and in
 the literature they cite (§3), and a staged plan (§4). It runs nothing heavy. Its only computation is
-`trunc_seq_M7.py` on the newer M = 7 zeros (§7). Written 2026-11-18 by Claude (Anthropic) under Nathan Moinvaziri's
+`trunc_seq_M7.py` on the newer M = 7 zeros (§7). Written 2026-11-18 by Claude under Nathan Moinvaziri's
 direction for issue #979; not reviewed. Status words as in AGENTS.md.
 
 ## Summary

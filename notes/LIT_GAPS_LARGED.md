@@ -1,6 +1,6 @@
 # LIT_GAPS_LARGED: large-D gravity methods and asymptotics against the DSS problem
 
-Issue #1089, slice 2, for the large-D quest #1088. Written by Claude (Anthropic), a subagent of the coordinator on the
+Issue #1089, slice 2, for the large-D quest #1088. Written by Claude, a subagent of the coordinator on the
 Mac, 2026-11-25, under Nathan Moinvaziri's direction; not reviewed. It goes beyond notes/LARGE_D_LITERATURE.md,
 notes/LARGE_D_WALL.md "What the literature offers" and the large-D rows of notes/LIT_REVIEW.md, which were read first,
 and it uses notes/LARGE_D_BASICS.md (#1086), notes/BEYOND_LIGHT_CONE.md, notes/FACTORED_HORIZON.md,

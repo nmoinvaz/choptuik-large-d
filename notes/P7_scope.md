@@ -1,6 +1,6 @@
 # P7 scoping note: what Corollary C needs, and the RT system at D 40.02
 
-Queue item P7 of [PROOF_QUEUE.md](PROOF_QUEUE.md), issue #978. Written 2026-11-18 by Claude (Anthropic) under Nathan
+Queue item P7 of [PROOF_QUEUE.md](PROOF_QUEUE.md), issue #978. Written 2026-11-18 by Claude under Nathan
 Moinvaziri's direction. Not reviewed. It is a reading task. Nothing was run for it, and every number is quoted from the
 file or issue named beside it. Status words are those of [AGENTS.md](../AGENTS.md).
 

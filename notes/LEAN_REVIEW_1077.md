@@ -2,7 +2,7 @@
 
 A review of branch `feat/lean-krawczyk` at 88577a3d: the Lake project `lean/`, its Krawczyk theorems, the four
 instances for Theorem A at M = 1, 3 and 5, their controls, and the exporter `lean/tools/export_krawczyk.py`. Written
-2026-11-23 by Claude (Anthropic) under Nathan Moinvaziri's direction, as a separate agent that had not seen how the
+2026-11-23 by Claude under Nathan Moinvaziri's direction, as a separate agent that had not seen how the
 work was made. It was judged from the code and the sources only. Status words as in AGENTS.md.
 
 The review's own files are in `lean/review/` on branch `review/lean-1077`. No file under review was changed. Fixes

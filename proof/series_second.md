@@ -1,6 +1,6 @@
 # A second, blind implementation of the echoing solution as a convergent series at the centre (#361)
 
-Written by Claude (Anthropic) for #361; not reviewed. Status: this is a numerical check, not a proof. Sections 1 to 4
+Written by Claude for #361; not reviewed. Status: this is a numerical check, not a proof. Sections 1 to 4
 were written and committed without opening the branch `wip/i361-convergent`; section 5 compares with it afterwards.
 Section 1 was committed before any numerics.
 

@@ -2,7 +2,7 @@
 
 Issue #1062. The object under review is [P6_route3.md](P6_route3.md) §10 and §11 and the scripts
 `solver/proof/route3_bound.py`, `route3_head.py`, `route3_tuned.py`, `route3_cancel.py` and `route3_growth.py`, at main
-5f169359. Written from 2026-11-21 02:08 UTC by a Claude (Anthropic) reviewer that did not write that work, under Nathan
+5f169359. Written from 2026-11-21 02:08 UTC by a Claude reviewer that did not write that work, under Nathan
 Moinvaziri's direction. Status words as in AGENTS.md.
 
 Order of work, as the issue sets it:
