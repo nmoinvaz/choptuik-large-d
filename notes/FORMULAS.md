@@ -983,6 +983,21 @@ The reversal is the limit c → −2/((n − 1)(n + 1)): rⁿ = cosh χ e^(sθ),
 - Prior work: Brady, Phys. Rev. D 51, 4168 (1995), has the system at D = 4, 4πκ² = 1/3; Hayward and Zhao for the static
   solution, as cited in the note.
 
+### U4. The field on the light cone from the period
+
+```math
+2A=\frac\Delta2-\frac1{s-1}\ln\frac{2s}{s+1}-\frac1{s+1}\ln\frac{2s}{s-1},\qquad s=\sqrt{D-1} .
+```
+
+- Letters: A is the largest |√2 φ| on the past light cone, φ as in U2; Δ the period.
+- Range: solutions 3 and 4, D 4 to 5.3.
+- Accuracy: within 6×10⁻⁴ at 20 states; −3.2×10⁻³ for solution 3 at D 6.
+- Fitted numbers: 0.
+- Status: formal (a chain of the reversals U3); numerical evidence.
+- Script: [reversal_chain.py](../solver/newmath/reversal_chain.py) `cone`.
+- Note, finding: [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) section 8; F1363.
+- Prior work: as U3.
+
 ## X. Everything else
 
 ### X1. Exponent at the Cauchy horizon and at every light cone
@@ -1093,6 +1108,7 @@ other. A pair of labels that is not listed has no relation recorded here.
 | from | to | relation | where shown |
 |---|---|---|---|
 | U3 | U2 | derived by hand (proved): U2 is what the null rays of the limit member meet | REVERSAL_FORMULA.md section 3 |
+| U3 | U4 | formal: half an echo as a boost by w | REVERSAL_FORMULA.md section 8 |
 | U3 | U1 | derived by hand (proved): U1 is the member c = 0 | REVERSAL_FORMULA.md section 2 |
 | U2 | P7 | same leading terms: w → 2/√n for large n | REVERSAL_FORMULA.md section 3 |
 | P1 | P4 | same leading terms: Δ∞ to 4×10⁻⁶ | FORMULA_FORMS.md |

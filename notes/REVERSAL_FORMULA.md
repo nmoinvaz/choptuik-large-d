@@ -80,7 +80,7 @@ On the rays $`\theta = \chi + \text{const}`$ of section 1, $`g = -(1 + sT)/(s + 
 
 ## 4. The echoing solutions against it
 
-The states are those of the raw-data repositories (section 8). Area w of one reversal:
+The states are those of the raw-data repositories (section 9). Area w of one reversal:
 
 | D | formula | solution 2 | solution 3 | solution 4 | solution 5 |
 |---|---|---|---|---|---|
@@ -188,7 +188,51 @@ From D 6 up the step is near 2 and at large D falls slowly toward it (*conjectur
 period less the formula's time from g = −0.9 to 0.9 to within 0.004 for the highest solution at D 3.5 to 6, and 0.028
 at D 8.
 
-## 8. Reproducing
+## 8. The inside of the cone as a chain of reversals
+
+![The field against ln r at ten depths inside the light cone of solution 4, with the line of the reversal](../solver/newmath/reversal_chain.svg)
+
+**One reversal is a boost.** In section 1 the metric is r² (h + dΩ²) with h flat. At rest, before and after the
+reversal, n ln r and √2 n φ are linear in θ and χ. The direction in which r stays constant has the velocity 1/s before
+and −1/s after (*exact*). So one reversal boosts the static frame by the rapidity 2 artanh(1/s) = w: the area w of
+section 3 is that boost. The reversal happens on the straight line χ = 0, along which √2 φ changes by 1/s per unit of
+ln r.
+
+**A chain of them** (*formal*: h flat across all of them, corrections that fall with the length of the wait dropped).
+Half an echo is then a boost by w about a point O of the plane, with r → r e^{−Δ/2} and φ → −φ. Each reversal's line
+lies at the distance $`d = n\Delta/4`$ from O, and the past light cone is a null line through O. On the orbit at the
+distance b from O the largest $`A = |\sqrt2\phi|`$ is
+
+```math
+nA = \sqrt{b^2+d^2} - s\ln 2 + v\,\mathrm{artanh}\frac vs + \frac s2\ln\Big(1-\frac{v^2}{s^2}\Big),\qquad
+v = \frac{d}{\sqrt{b^2+d^2}} .
+```
+
+On the light cone b = 0 and nothing is left free:
+
+```math
+2A = \frac\Delta2 - \frac{1}{s-1}\ln\frac{2s}{s+1} - \frac{1}{s+1}\ln\frac{2s}{s-1} .
+```
+
+Light that stays on the orbit b turns $`b\,w/(2\pi\sqrt{n-1})`$ times in half an echo.
+
+**Against the states** (*numerical evidence*, `reversal_chain.py`):
+
+- **Size on the light cone from the period alone.** Solutions 3 and 4 meet it within 6×10⁻⁴ at the 20 states from D 4 to
+  D 5.3. Above, the miss grows: at D 6 it is −3.2×10⁻³, −1.2×10⁻³ and −4.7×10⁻⁴ for solutions 3, 4 and 5. A
+  forecast of 5×10⁻⁴ for solutions 3 and 4 at every D to 6 missed.
+- **The reversal at each depth.** For solution 4 at D 4 its place in the plane of ln r and √2 φ is within 0.014 of the
+  line of slope 1/s through the reversal on the light cone, from ξ 0.24 to 0.92. The line is not fitted. The two null
+  rates meet there at 1/s within 3 %.
+- **Turns of light.** Along a line of fixed ξ from 0.34 out, light would turn as often as the chain says within 4 %,
+  with b taken from the size of the field there. Farther in the turns first fall below the chain. The light rings of
+  [RING_STATIC.md](RING_STATIC.md) lie there.
+- **The core.** At ξ 0.14 the reversal is off the line by 0.04, at 0.05 by 0.13, and light turns 10 % less and 50 % more
+  than in the chain. What fixes b at the center is open. In units of d it is 2.05 and 1.96 for solutions 3 and 4 at D 4.
+- **Controls.** With $`s = \sqrt n`$, or with a period 1 % too long, every one of the 20 states misses its bar and
+  `depth` fails.
+
+## 9. Reproducing
 
 From the repository root, with the raw-data repositories at choptuik-large-d-raw c88f06e8e and
 choptuik-large-d-raw2 beb7ba3e. Float64 only; numpy, and sympy for `exact` and `family`.
@@ -203,6 +247,10 @@ for c in limit rates counts collapse plot; do python3 solver/newmath/reversal.py
 python3 solver/newmath/reversal.py agree "${R[@]}"
 for c in planted exact family; do python3 solver/newmath/reversal.py $c; done
 ```
+
+`reversal_chain.py cone "${R[@]}"`,
+`reversal_chain.py depth ../choptuik-large-d-raw2/I1326-low4-mm5/s4walk/nodes128/4.rts` and `reversal_chain.py plot`
+write section 8's tables and figure. They exit 0, and 1 with `--mutate=sqrt_n` or `--mutate=period`.
 
 `center`, `limit`, `rates` and `collapse` exit 1: each tests a bar or a guess that the data do not meet. The others
 exit 0. Each check has a planted fault, `--mutate=`, listed in the script.
