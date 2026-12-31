@@ -1,16 +1,17 @@
 # The fourth echoing solution below D 5 (#1326)
 
-**Verdict.** Solution 4 is followed from D 6 down to D 3.2 in Reiterer and Trubowitz's coordinates. Every requested D
-from 3.8 to 3.2 is solved and passes the counting rules; Δ(3.2) = 19.906982977. From D 3.45 down each step is 0.05.
-The period falls behind even spacing from D 3.72 down, by 0.22 (1.1%) at D 3.2. It is still rising at D 3.2, so no
-largest value is reached, though the rise per step has almost stopped growing there. *Numerical evidence.*
+**Verdict.** Solution 4 is followed from D 6 down to D 3.15 in Reiterer and Trubowitz's coordinates. Every requested D
+from 3.8 to 3.2 is solved and passes the counting rules, and so does D 3.15. Δ(3.2) = 19.906982977 and
+Δ(3.15) = 20.268843785. The period falls behind even spacing from D 3.72 down, by 0.24 (1.2%) at D 3.15. It is still
+rising at D 3.15, so no largest value is reached. It rises fastest between D 3.25 and 3.2. *Numerical evidence.*
 
 ## 0. Forecast for D 3.8 to 3.2, written before the walk below D 3.9
 
 At fixed D the period grows by nearly the same step from one solution to the next. "Even" is 2 Δ₃ − Δ₂ from the stored
 periods of solutions 2 and 3. "Shifted" adds the amount by which solution 4 misses it, carried on from D 4 and 3.9.
 The numbers are in `hp/data/spacing_s4_forecast.csv`, written by `solver/rt/rt_s4_spacing.py forecast`. *Conjecture.*
-Section 7 sets them against the solved periods. The hours were too low by more than a factor of two.
+Section 7 sets them against the solved periods. Summed over the solves of each point, on 2 to 4 threads each, the time
+was 0.3 to 3.7 h.
 
 | D | even | shifted | hours forecast, on 6 threads |
 |---|---|---|---|
@@ -186,6 +187,8 @@ there:
 - **D 3.2.** With a first stage of 10⁻¹¹ the first weak step is 4.6. With 10⁻¹⁰ the stage takes more than 20 Jacobians,
   the step shrinking by about 0.9 each, and the 160 solve used all of its 30. Its state, close to solved, was the start
   of the solves on 192.
+- **D 3.15.** On 160 the first stage stalls: the step shrinks by about 0.97 a Jacobian. With the stages before the last
+  ending at a step of 10⁻³ (`--pass=1e-3`) the solve goes through.
 
 ## 6. Below D 3.9
 
@@ -204,19 +207,23 @@ node sets and orders for 160 and 192 harmonics. Each new harmonic count was comp
 | 3.35 | 18.807442681075 | 160 | | −7.3×10⁻¹¹ (160) | 8×10⁻¹¹ | 4.1×10⁻⁷ |
 | 3.3 | 19.168891059937 | 192 | +2.7×10⁻¹⁰ (160) | +8.6×10⁻¹³ (192) | 7×10⁻¹¹ | 3.3×10⁻⁸ |
 | 3.25 | 19.537056305914 | 192 | −7.2×10⁻⁹ (160) | −6×10⁻¹³ (192) | 7×10⁻¹¹ | 7.3×10⁻⁸ |
+| 3.2 | 19.906982977102 | 192 | | −1.5×10⁻¹¹ (192) | 7×10⁻¹¹ | 2.9×10⁻⁷ |
+| 3.15 | 20.268843784699 | 224 | +9.3×10⁻⁸ (160) | −8×10⁻¹⁴ (224) | 6×10⁻¹¹ | 1.6×10⁻⁸ |
 
 What it took:
 
 - **More harmonics.** 160 and 224 were added to the sizes of the program. The constraint of the 160-point solves grows
   as D falls and passes 10⁻⁶ at D 3.3. From D 3.3 down the point is solved on 192, which keeps it below 10⁻⁶ to D 3.2.
+  D 3.15 is solved on 224.
 
-| D | constraint on 160 | constraint on 192 |
-|---|---|---|
-| 3.5 | 1.2×10⁻⁷ | |
-| 3.4 | 1.6×10⁻⁷ | 5.2×10⁻⁹ |
-| 3.3 | 1.7×10⁻⁶ | 3.3×10⁻⁸ |
-| 3.25 | 3.1×10⁻⁶ | 7.3×10⁻⁸ |
-| 3.2 | | 2.9×10⁻⁷ |
+| D | constraint on 160 | constraint on 192 | constraint on 224 |
+|---|---|---|---|
+| 3.5 | 1.2×10⁻⁷ | | |
+| 3.4 | 1.6×10⁻⁷ | 5.2×10⁻⁹ | |
+| 3.3 | 1.7×10⁻⁶ | 3.3×10⁻⁸ | |
+| 3.25 | 3.1×10⁻⁶ | 7.3×10⁻⁸ | |
+| 3.2 | | 2.9×10⁻⁷ | |
+| 3.15 | 1.7×10⁻⁵ | | 1.6×10⁻⁸ |
 
 - **The start.** Down to D 3.5 each point has a solve on 128 and one on 160. From D 3.7 down the 128 solve starts on the
   polynomial in 1/D through the solved states, of order 6, or 8 at D 3.5, and the 160 solve starts from it. At D 3.4 the
@@ -245,12 +252,13 @@ What it took:
 | 3.3 | 19.343 | 19.169 | −0.174 |
 | 3.25 | 19.732 | 19.537 | −0.195 |
 | 3.2 | 20.123 | 19.907 | −0.216 |
+| 3.15 | 20.508 | 20.269 | −0.239 |
 
 Solution 4 does not keep to even spacing. It crosses it between D 3.8 and 3.7 and then falls further below it, by about
 0.04 per 0.1 in D from D 3.6 down. The forecast "shifted", which carried the miss of D 4 and 3.9 on, was too high at
 every D.
 
-**The largest period.** Δ₄ rises at every step down to D 3.2. The rise per step of 0.05 is 0.352 from D 3.4, 0.361 from
-3.35, 0.368 from 3.3 and 0.370 from 3.25, so it has almost stopped growing. Solutions 2 and 3 have their largest
-periods at D 3.20 and 3.07 (`hp/data/solutions_all_D.csv`). Even spacing has its own at D 3.025. That of solution 4 is
-below D 3.2 and is not reached.
+**The largest period.** Δ₄ rises at every step down to D 3.15. The rise per step of 0.05 from D 3.4 down is 0.352,
+0.361, 0.368, 0.370 and 0.362, so it is largest between D 3.25 and 3.2 and is falling below. Solutions 2 and 3 have
+their largest periods at D 3.20 and 3.07 (`hp/data/solutions_all_D.csv`). Even spacing has its own at D 3.025. That of
+solution 4 is below D 3.15 and is not reached. D 3.1 was not tried.
