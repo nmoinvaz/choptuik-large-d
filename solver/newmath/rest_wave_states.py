@@ -101,7 +101,7 @@ def check(csv_path, raw, mutate):
     own = {s: [(float(r["D"]), float(r["period"])) for r in rows if int(r["solution"]) == s] for s in (3, 4, 5)}
     for r in rows:
         s, D, per = int(r["solution"]), float(r["D"]), float(r["period"])
-        pool = by[s] + own[s]
+        pool = own[s] + [q for q in by[s] if all(abs(q[0] - o[0]) > 1e-9 for o in own[s])]
         if mutate == "sparse" and r is rows[0]:
             pool = [p for p in pool if abs(p[0] - D) > 1e-9][:3]
         if float(r["constraint"]) >= CONSTRAINT:
