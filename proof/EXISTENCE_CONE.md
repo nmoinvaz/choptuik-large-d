@@ -1,7 +1,7 @@
 # EXISTENCE_CONE: a computer-assisted existence proof of solution 1 by the cone route, D = 4 and D = 3.46 (#1335)
 
 Issue [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335). This note is stage 1: the theorem on paper,
-with every bound the code must supply, at real k = D − 2 in (1, 2]. Nothing in it is certified yet. The status of each
+with every bound the code must supply, at real k = D − 2 in (1, 2]. Nothing in it is certified: §6.4 gives what the code ran and what each number is. The status of each
 line is one of AGENTS.md's words (*proved* by hand, *checked symbolically*, *certified*, *conditional*, *numerical
 evidence*), or **to supply**: a bound that a program has to enclose, with its code named in the last column of §5.
 
@@ -265,7 +265,7 @@ exact B at an extra time), not bounded, so the linear pass is *numerical evidenc
 |---|---|---|
 | One substep, 802 × 802, order 36, one BLAS thread, load average 14–24 | 100 s | 50–70 s |
 | One window at n 96 on one process | 1.1 h | 592 s |
-| 70 windows at n_c 400 | 15.5 CPU-h | see §6.4 |
+| 70 windows at n_c 400, 9 processes | 15.5 CPU-h | 5016 s on 9 processes (436–722 s per window), 3587 s on 7 (350–365 s) |
 
 **Majorant.** `solver/proof/cone_cert_majorant.py` forms B7 (profiles of the coefficient functions on shells of 6000
 gauges, factor 1 + 1e-9, the profile of s·f as the smaller of two bounds) and B8 (the step Q ≥ 𝖳P + h𝖳[B̄Q + R̄] on the
@@ -281,6 +281,79 @@ majorant is 40 to 1000 times looser than his, which must use the structure of th
 `a^{−2} A₀[a² …]`, signs kept inside A₀) that §5.1 replaces by the equations' Volterra form. The product of 35 groups' growth
 would ask ε below 1e-37 where the window residuals are about 1e-26. K₂, the tubes (B9) and the closing test of §4 are
 therefore **not** certified here. They are reported as measured constants only (§6.4).
+
+### 6.4 The candidate, the linear pass and the closing numbers at D 4
+
+**Candidate orbit.** `solver/proof/cone_cert_orbit.py` (`jac`, `jacst`, `start`, `run`). A group is two windows; the 35
+groups' nodes X_i carry the cone data in the Chebyshev basis. Each pass encloses Φ_i(X_i) in arb (series of §6.2) and forms
+the node residuals R_i = Φ_i(X_i) − X_{i+1} and R_34 = Φ_34(X_34) − J X_0. The step is a chord step of the bordered block
+system (a phase row; the monodromies of the groups in float64, `jacst`, taken at the state being corrected, not at an earlier
+one). The levels raised the degree and the time order from (96, 14) at 192 bits to (352, 54) at 256 bits. 
+
+| Log | Level (n, K, bits) | Passes (time each) | max\|R\| from → to |
+|---|---|---|---|
+| L1 | (96, 14, 192) | 5 (156–166 s) | 3.3e-9 → 1.4e-16 |
+| L2 | (160, 24, 192) | 3 (577–707 s) | 2.3e-16 → 1.8e-18 |
+| L3 | (224, 34, 192) | 2 (2341, 2476 s) | 1.8e-18 → 5.8e-19 |
+| L4 | (288, 44, 256) | 2 (7109, 6867 s) | 5.8e-19 → 2.4e-19 |
+| L5 | (288, 44, 256) | 1 step and pass (6556 s) | 2.4e-19 → 5.7e-20 |
+| L6 | (288, 44, 256) | 1 step and pass (7138 s), step at the state's own monodromies | 5.7e-20 → 6.9e-28 |
+| L7 | (352, 54, 256) | 1 pass, no step (20726 s on 7 processes, 4500–4900 s a group) | 6.9e-28 |
+
+L1 to L5 ended when a step cut max|R| by less than 10 (the chord's Jacobian was then the one of an earlier orbit; `jacst` takes
+it at the state, and L6's step cut by 8.2e7). L6 did not reach a floor, and no further step was made (the closing test below is *numerical evidence* only,
+so a further pass at (352, 54) was not spent on it). T and Δ
+from the 70 windows of the last pass, `cone_cert_orbit.py delta` (256 bits; Δ = 2T − 2∫W(σ, 0)dσ):
+
+| Quantity | Value | Compared with |
+|---|---|---|
+| T | 1.05750456563746331380831011360608324270 | Hernanz's [1.05750456563746331, …32] inside; 1.0575045656374633 to 1e-16 |
+| Δ | 3.445452402227821349971511945556315283290 | his [3.445452402227821, …822] inside; `hp/data/delta_all.csv` D 4 row: difference 3.07e-26, the row's err 1.1e-22 |
+
+The agreement of T and Δ with the published values is a check of the candidate, not a bound on its distance to an orbit.
+With the integral of W left out (`--mutate=nointegral`) the command exits 1 (FAIL delta).
+
+**Linear pass.** `cone_cert_linear.py orbit` on the 70 windows at n_c 400, then `closing` (matrix M = [[JU − I, v₀], [ψ, 0]]
+on the phase-fixed monodromy U). The two runs on the windows of the pass at (288, 44) and at (352, 54) agree to the digits
+printed:
+
+| Quantity | (288, 44) windows | (352, 54) windows |
+|---|---|---|
+| Largest eigenvalue μ₁ of J U | 100.15346556 (inside [100.1487, 100.1582]) | 100.15346556 |
+| Next eigenvalues | 2.87917722, 1.0, 0.34732145, −0.21410093 | the same |
+| cond M | 1.702e4 | 1.702e4 |
+| max\|I − A M\| (A = float64 inverse of M) | 3.174e-13 | 1.724e-13 |
+| Z₁ linear part | 2.0821e-6 | 2.0821e-6 |
+| max D (the interpolation estimate of B in time) | 3.731e-8 | 3.731e-8 |
+
+Z₁ here is the linear part only, from the float64 matrix with the rounding bound of §6.3, and the interpolation of B in time
+is estimated: *numerical evidence*. The BLAS check (`cone_cert_linear.py blas`: float64 products against exact ones, worst
+9.39 u\|A\|\|B\| against an allowed 200) exits 0, and `--mutate=nogamma` exits 1.
+
+**Closing test.** `cone_cert_close.py` forms ε = 10 × max over groups (weighted ℓ¹ node residual, with weight cosh(η* m),
+plus w times the enclosed window residuals r_q + r_W of the group's two windows). S and K₂ are inputs. The majorant of §6.3
+cannot supply them, so the test is run twice, with the measured constants (S = 3.2e3, K₂ = 7.5, notes/EXISTENCE_LOW_D.md)
+and with Hernanz's (S = 7.84e5, K₂ = 2.5e9):
+
+| | Measured | Hernanz's |
+|---|---|---|
+| ε (node 1.735e-14, window part 5.2e-18) | 1.735e-13 | 1.735e-13 |
+| 4 S² K₂ ε | 5.3e-5 (passes) | 1.07e9 (fails) |
+| r = 2 S ε | 1.1e-9 | 2.7e-7 |
+| ε allowed | 3.3e-9 | 1.6e-22 |
+
+The node residual is dominated by coefficients 50 to 288 (about 1e-28 each, weighted by cosh(0.215 m) up to 1e13), which the
+chord step has not removed. Hernanz's ε at (352, 54) is 1.9e-28 in his norm. The residual here would need to be 1e-9 times
+smaller. A further step at (352, 54) would cut it, as the step at (288, 44) did, but the closing test with his constants also
+needs S and K₂ certified, which this code does not do, so the step was not made. With the measured constants the test would
+close the proof only if the measured S and K₂ were bounds; they are float64 measurements. **What this is: *numerical evidence*
+that a closing test at (352, 54) passes with the measured constants. It is not a proof.** `--mutate=eps1e-6` (ε set to 1e-6)
+exits 1 (FAIL close).
+
+By Cauchy's estimate on the ellipse (η* = 0.215, distance d = 1.45e-2 from [−0.25, 1] to its boundary) the j-th s-derivative of
+the correction to the cone data is bounded by j! r / d^j, with the measured constants 1.1e-9, 7.7e-8, 1.1e-5, 2.2e-3 for
+j = 0 to 3. These bound the cone data (q, W), not the field a(x). The map from cone data to a(x) on 0.30 ≤ x ≤ 0.46 and the
+distance to the stored solution (stage 6) are **not done**.
 
 ## 7. Controls (each exits 1 with a FAIL line for its own reason)
 
