@@ -4,7 +4,8 @@
 The second program treats a solution as a flow of one function H(X) inside the past light cone, with H -> -H after half a
 period h. It is not in this repository: FLOWDIR is its folder and STATES the folder of the solved states that its states.csv
 lists. This script uses its equations, grids, start from a state and closing matrix, and solves with plain full Newton steps
-(np.linalg.solve, no ridge, no damping, the grid fixed at the start's).
+(an LU solve with partial pivoting; no ridge, no damping; the grid fixed at the start's). One more change to the program's
+integrator, made from here: the step times the spectral radius of the flow's Jacobian is kept at or below 5 (cap_steps).
 
 Run from the repository's root:
   python3 solver/newmath/flow_check.py solve FLOWDIR STATES OUT K D [VARIANT ...]   the solves of one state, into OUT/*.json
@@ -46,6 +47,7 @@ LEAST = 12  # fewest pieces
 BASE = (20, 1e-12)  # points per domain and rtol on the first grid
 FINE = (22, 3e-13, 4)  # points, rtol and extra pieces on the second
 STEPS = 14  # most Newton steps
+CAP = 5.0  # largest step x spectral radius; --cap=0 leaves the program's adaptive steps alone
 COUNTS = {1: 1, 2: 28, 3: 44, 4: 34, 5: 12}  # states from D 3.2 to 8 in the folder's states.csv
 AGREE = 1e-6  # largest spread of h over the three solves of a state, relative to h
 RESBAR = 5e-9  # largest final residual of a solve that counts: 5 times the floor of the two known cases
@@ -134,6 +136,30 @@ def peak_gb():
 
 # the solve
 
+def cap_steps(flow_class, cap):
+    """Keep the integrator's step times the spectral radius of the flow's Jacobian at or below cap. Past that DOP853 runs at the
+    edge of its stability region and the tangent matrix over the same steps grows without bound. The program's own integrator is
+    called over intervals of length cap / radius, so it cannot take a longer step."""
+    import numpy as np
+    own = flow_class.evolve
+
+    def evolve(f, h, S, rtol=1e-9, atol=None, steps=None, tangent=False, h0=None):
+        if steps is not None:
+            return own(f, h, S, rtol, atol, steps, tangent, h0)
+        t, y, taken, count = 0.0, h.copy(), [], 0
+        while t < S * (1 - 1e-13):
+            if count % 20 == 0:
+                radius = abs(np.linalg.eigvals(f.rhs(np.c_[y, np.eye(f.M)])[:, 1:])).max()
+            length = min(cap / radius, S - t)
+            y, part = own(f, y, length, rtol, atol, h0=length)
+            taken += part
+            t += length
+            count += 1
+        return y, taken
+
+    flow_class.evolve = evolve
+
+
 def newton(problem, imat, log):
     """Full Newton steps on the closing conditions of the pieces. Returns the status and the history."""
     import numpy as np
@@ -197,8 +223,11 @@ def solve(flowdir, statesdir, out, k, D, variants):
     for key in states(flowdir):
         dss.rc.STATES[key[0], key[1]] = key[3]  # read the file that states.csv lists
     dsf.KN = 20
+    cap = float(KW.get("cap", CAP))
+    if cap:
+        cap_steps(dsf.Flow, cap)
     path = os.path.join(out, name(k, D, source, doff, KW.get("tag", "")))
-    record = read(path) if os.path.exists(path) else {"solution": k, "D": D, "from": source, "doff": doff, "solves": {}}
+    record = read(path) if os.path.exists(path) else {"solution": k, "D": D, "from": source, "doff": doff, "cap": cap, "solves": {}}
     start = time.time()
     state = st2.FromState((source, D))
     record.update(h_state=float(state.d.h), load_seconds=round(time.time() - start, 1))
@@ -390,7 +419,7 @@ def run(flowdir, statesdir, out, which):
             stem = name(k, D, source, doff, tag)[:-5]
             log = open(os.path.join(out, stem + ".log"), "a", encoding="utf-8")
             cmd = [sys.executable, "-B", os.path.abspath(__file__), "solve", flowdir, statesdir, out, str(k), repr(D), *variants,
-                   f"--from={source}", f"--doff={doff!r}", f"--tag={tag}"]
+                   f"--from={source}", f"--doff={doff!r}", f"--tag={tag}", f"--cap={KW.get('cap', CAP)}"]
             low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
             p = subprocess.Popen(cmd if low else ["nice", "-n", "10", *cmd], stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=low)
             running[stem] = (p, log, time.time())
