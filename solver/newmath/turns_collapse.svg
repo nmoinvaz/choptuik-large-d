@@ -2,18 +2,22 @@
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
 <rect width="980" height="502" fill="#fcfcfb"/>
 <text x="16.0" y="24.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="bold">How far light turns in collapses near the threshold</text>
-<text x="964.0" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.8</text>
-<circle cx="922.1" cy="42" r="4.5" fill="#008300"/>
-<text x="906.1" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.7</text>
-<circle cx="864.2" cy="42" r="4.5" fill="#e87ba4"/>
-<text x="848.2" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.6</text>
-<circle cx="806.3" cy="42" r="4.5" fill="#eda100"/>
-<text x="790.3" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.55</text>
-<circle cx="742.0" cy="42" r="4.5" fill="#1baf7a"/>
-<text x="726.0" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.5</text>
-<circle cx="684.1" cy="42" r="4.5" fill="#eb6834"/>
-<text x="668.1" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.475</text>
-<circle cx="613.5" cy="42" r="4.5" fill="#2a78d6"/>
+<text x="964.0" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 4</text>
+<circle cx="934.9" cy="42" r="4.5" fill="#e34948"/>
+<text x="918.9" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.8</text>
+<circle cx="877.0" cy="42" r="4.5" fill="#4a3aa7"/>
+<text x="861.0" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.7</text>
+<circle cx="819.1" cy="42" r="4.5" fill="#008300"/>
+<text x="803.1" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.6</text>
+<circle cx="761.2" cy="42" r="4.5" fill="#e87ba4"/>
+<text x="745.2" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.55</text>
+<circle cx="696.9" cy="42" r="4.5" fill="#eda100"/>
+<text x="680.9" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.5</text>
+<circle cx="639.0" cy="42" r="4.5" fill="#1baf7a"/>
+<text x="623.0" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.475</text>
+<circle cx="568.3" cy="42" r="4.5" fill="#eb6834"/>
+<text x="552.3" y="46.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.44</text>
+<circle cx="504.0" cy="42" r="4.5" fill="#2a78d6"/>
 <text x="16.0" y="66.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Most turning of any ray against closeness to the threshold</text>
 <text x="16.0" y="82.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">color is D; solid is any ray, dotted is rays started in the echoing part; open circles are the finer grid N 320; the strip at the right edge is the level the echoing solution allows</text>
 <line x1="76.0" y1="112.0" x2="76.0" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -39,72 +43,117 @@
 <line x1="416.0" y1="112.0" x2="416.0" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="440.0" y="416.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">echoing</text>
 <text x="440.0" y="428.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">solution</text>
-<path d="M112.7,370.1 L149.3,348.4 L186.0,328.2 L222.7,317.1 L259.3,314.8 L296.0,314.6 L332.7,306.2 L369.3,299.0" fill="none" stroke="#2a78d6" stroke-width="1.6"/>
-<path d="M149.3,377.4 L186.0,370.2 L222.7,356.8 L259.3,343.9 L296.0,323.5 L332.7,306.2 L369.3,299.0" fill="none" stroke="#2a78d6" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="112.7" cy="370.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 1: 1.318 π (echoing part nan)</title></g>
-<g><circle cx="149.3" cy="348.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 2: 2.217 π (echoing part 1.0193)</title></g>
-<g><circle cx="186.0" cy="328.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 3: 3.055 π (echoing part 1.3145)</title></g>
-<g><circle cx="222.7" cy="317.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 4: 3.511 π (echoing part 1.8719)</title></g>
-<g><circle cx="259.3" cy="314.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 5: 3.607 π (echoing part 2.4060)</title></g>
-<g><circle cx="296.0" cy="314.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 6: 3.618 π (echoing part 3.2482)</title></g>
-<g><circle cx="332.7" cy="306.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 7: 3.963 π (echoing part 3.9632)</title></g>
-<g><circle cx="369.3" cy="299.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 8: 4.262 π (echoing part 4.2618)</title></g>
-<g><polygon points="440.0,117.0 446.5,123.5 440.0,130.0 433.5,123.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.475: most turning 11.524 π</title></g>
-<path d="M112.7,370.6 L149.3,349.7 L186.0,331.2 L222.7,322.9 L259.3,321.5 L296.0,321.3 L332.7,314.2 L369.3,311.8" fill="none" stroke="#eb6834" stroke-width="1.6"/>
-<path d="M149.3,377.5 L186.0,370.8 L222.7,358.9 L259.3,343.1 L296.0,325.4 L332.7,314.2 L369.3,311.8" fill="none" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="112.7" cy="370.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 1: 1.301 π (echoing part nan)</title></g>
-<g><circle cx="149.3" cy="349.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 2: 2.166 π (echoing part 1.0154)</title></g>
-<g><circle cx="186.0" cy="331.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 3: 2.930 π (echoing part 1.2902)</title></g>
-<g><circle cx="222.7" cy="322.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 4: 3.274 π (echoing part 1.7830)</title></g>
-<g><circle cx="259.3" cy="321.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 5: 3.333 π (echoing part 2.4376)</title></g>
-<g><circle cx="296.0" cy="321.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 6: 3.339 π (echoing part 3.1677)</title></g>
-<g><circle cx="332.7" cy="314.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 7: 3.632 π (echoing part 3.6323)</title></g>
-<g><circle cx="369.3" cy="311.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 8: 3.733 π (echoing part 3.7332)</title></g>
-<g><polygon points="440.0,196.6 446.5,203.1 440.0,209.6 433.5,203.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.5: most turning 8.232 π</title></g>
-<path d="M112.7,371.3 L149.3,351.9 L186.0,336.6 L222.7,331.5 L259.3,330.8 L296.0,330.7 L332.7,328.3 L369.3,327.8" fill="none" stroke="#1baf7a" stroke-width="1.6"/>
-<path d="M149.3,377.6 L186.0,371.9 L222.7,363.3 L259.3,346.3 L296.0,332.4 L332.7,328.3 L369.3,327.8" fill="none" stroke="#1baf7a" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="112.7" cy="371.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 1: 1.270 π (echoing part nan)</title></g>
-<g><circle cx="149.3" cy="351.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 2: 2.072 π (echoing part 1.0092)</title></g>
-<g><circle cx="186.0" cy="336.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 3: 2.705 π (echoing part 1.2457)</title></g>
-<g><circle cx="222.7" cy="331.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 4: 2.918 π (echoing part 1.6006)</title></g>
-<g><circle cx="259.3" cy="330.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 5: 2.947 π (echoing part 2.3056)</title></g>
-<g><circle cx="296.0" cy="330.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 6: 2.950 π (echoing part 2.8804)</title></g>
-<g><circle cx="332.7" cy="328.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 7: 3.048 π (echoing part 3.0476)</title></g>
-<g><circle cx="369.3" cy="327.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 8: 3.069 π (echoing part 3.0691)</title></g>
-<g><polygon points="440.0,247.5 446.5,254.0 440.0,260.5 433.5,254.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.55: most turning 6.123 π</title></g>
-<path d="M112.7,371.9 L149.3,353.9 L186.0,341.1 L222.7,337.5 L259.3,337.1 L296.0,337.0 L332.7,337.1 L369.3,337.1" fill="none" stroke="#eda100" stroke-width="1.6"/>
-<path d="M112.7,377.8 L149.3,377.7 L186.0,372.8 L222.7,364.2 L259.3,349.0 L296.0,340.0 L332.7,338.3 L369.3,338.1" fill="none" stroke="#eda100" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="112.7" cy="371.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 1: 1.244 π (echoing part 1.0030)</title></g>
-<g><circle cx="149.3" cy="353.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 2: 1.990 π (echoing part 1.0051)</title></g>
-<g><circle cx="186.0" cy="341.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 3: 2.522 π (echoing part 1.2080)</title></g>
-<g><circle cx="222.7" cy="337.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 4: 2.667 π (echoing part 1.5628)</title></g>
-<g><circle cx="259.3" cy="337.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 5: 2.686 π (echoing part 2.1931)</title></g>
-<g><circle cx="296.0" cy="337.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 6: 2.688 π (echoing part 2.5647)</title></g>
-<g><circle cx="332.7" cy="337.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 7: 2.688 π (echoing part 2.6347)</title></g>
-<g><circle cx="369.3" cy="337.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 8: 2.688 π (echoing part 2.6425)</title></g>
-<g><polygon points="440.0,271.1 446.5,277.6 440.0,284.1 433.5,277.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.6: most turning 5.146 π</title></g>
-<path d="M112.7,373.0 L149.3,357.2 L186.0,347.6 L222.7,345.5 L259.3,345.3 L296.0,345.3 L332.7,345.3 L369.3,345.3" fill="none" stroke="#e87ba4" stroke-width="1.6"/>
-<path d="M112.7,377.8 L149.3,377.8 L186.0,374.1 L222.7,366.3 L259.3,355.0 L296.0,351.1 L332.7,350.6 L369.3,350.6" fill="none" stroke="#e87ba4" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="112.7" cy="373.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 1: 1.202 π (echoing part 0.9995)</title></g>
-<g><circle cx="149.3" cy="357.2" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 2: 1.856 π (echoing part 1.0005)</title></g>
-<g><circle cx="186.0" cy="347.6" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 3: 2.251 π (echoing part 1.1530)</title></g>
-<g><circle cx="222.7" cy="345.5" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 4: 2.337 π (echoing part 1.4768)</title></g>
-<g><circle cx="259.3" cy="345.3" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 5: 2.347 π (echoing part 1.9458)</title></g>
-<g><circle cx="296.0" cy="345.3" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 6: 2.348 π (echoing part 2.1054)</title></g>
-<g><circle cx="332.7" cy="345.3" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 7: 2.348 π (echoing part 2.1264)</title></g>
-<g><circle cx="369.3" cy="345.3" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 8: 2.348 π (echoing part 2.1286)</title></g>
-<g><polygon points="440.0,296.9 446.5,303.4 440.0,309.9 433.5,303.4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.7: most turning 4.081 π</title></g>
-<path d="M112.7,373.8 L149.3,359.7 L186.0,352.0 L222.7,350.6 L259.3,350.4 L296.0,350.4 L332.7,350.4 L369.3,350.4" fill="none" stroke="#008300" stroke-width="1.6"/>
-<path d="M112.7,377.9 L149.3,377.9 L186.0,375.0 L222.7,368.3 L259.3,359.9 L296.0,357.9 L332.7,355.8 L369.3,355.5" fill="none" stroke="#008300" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="112.7" cy="373.8" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 1: 1.169 π (echoing part 0.9968)</title></g>
-<g><circle cx="149.3" cy="359.7" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 2: 1.752 π (echoing part 0.9986)</title></g>
-<g><circle cx="186.0" cy="352.0" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 3: 2.067 π (echoing part 1.1161)</title></g>
-<g><circle cx="222.7" cy="350.6" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 4: 2.127 π (echoing part 1.3943)</title></g>
-<g><circle cx="259.3" cy="350.4" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 5: 2.134 π (echoing part 1.7427)</title></g>
-<g><circle cx="296.0" cy="350.4" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 6: 2.135 π (echoing part 1.8250)</title></g>
-<g><circle cx="332.7" cy="350.4" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 7: 2.135 π (echoing part 1.9110)</title></g>
-<g><circle cx="369.3" cy="350.4" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 8: 2.135 π (echoing part 1.9250)</title></g>
-<g><polygon points="440.0,311.8 446.5,318.3 440.0,324.8 433.5,318.3" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.8: most turning 3.463 π</title></g>
+<path d="M112.7,369.5 L149.3,346.6 L186.0,324.0 L222.7,307.2 L259.3,301.3 L296.0,300.4 L332.7,300.4 L369.3,279.5" fill="none" stroke="#2a78d6" stroke-width="1.6"/>
+<path d="M149.3,377.2 L186.0,369.3 L222.7,353.6 L259.3,343.4 L296.0,322.2 L332.7,300.7 L369.3,279.5" fill="none" stroke="#2a78d6" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="112.7" cy="369.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.44, N 160, closeness 1: 1.345 π (echoing part nan)</title></g>
+<g><circle cx="149.3" cy="346.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.44, N 160, closeness 2: 2.293 π (echoing part 1.0258)</title></g>
+<g><circle cx="186.0" cy="324.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.44, N 160, closeness 3: 3.228 π (echoing part 1.3539)</title></g>
+<g><circle cx="222.7" cy="307.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.44, N 160, closeness 4: 3.925 π (echoing part 2.0019)</title></g>
+<g><circle cx="259.3" cy="301.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.44, N 160, closeness 5: 4.168 π (echoing part 2.4254)</title></g>
+<g><circle cx="296.0" cy="300.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.44, N 160, closeness 6: 4.202 π (echoing part 3.3039)</title></g>
+<g><circle cx="332.7" cy="300.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.44, N 160, closeness 7: 4.205 π (echoing part 4.1930)</title></g>
+<g><circle cx="369.3" cy="279.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.44, N 160, closeness 8: 5.069 π (echoing part 5.0685)</title></g>
+<path d="M112.7,370.1 L149.3,348.4 L186.0,328.2 L222.7,317.1 L259.3,314.8 L296.0,314.6 L332.7,306.2 L369.3,299.0" fill="none" stroke="#eb6834" stroke-width="1.6"/>
+<path d="M149.3,377.4 L186.0,370.2 L222.7,356.8 L259.3,343.9 L296.0,323.5 L332.7,306.2 L369.3,299.0" fill="none" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="112.7" cy="370.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 1: 1.318 π (echoing part nan)</title></g>
+<g><circle cx="149.3" cy="348.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 2: 2.217 π (echoing part 1.0193)</title></g>
+<g><circle cx="186.0" cy="328.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 3: 3.055 π (echoing part 1.3145)</title></g>
+<g><circle cx="222.7" cy="317.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 4: 3.511 π (echoing part 1.8719)</title></g>
+<g><circle cx="259.3" cy="314.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 5: 3.607 π (echoing part 2.4060)</title></g>
+<g><circle cx="296.0" cy="314.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 6: 3.618 π (echoing part 3.2482)</title></g>
+<g><circle cx="332.7" cy="306.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 7: 3.963 π (echoing part 3.9632)</title></g>
+<g><circle cx="369.3" cy="299.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.475, N 160, closeness 8: 4.262 π (echoing part 4.2618)</title></g>
+<g><polygon points="440.0,117.0 446.5,123.5 440.0,130.0 433.5,123.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.475: most turning 11.524 π</title></g>
+<path d="M112.7,370.6 L149.3,349.7 L186.0,331.2 L222.7,322.9 L259.3,321.5 L296.0,321.3 L332.7,314.2 L369.3,311.8" fill="none" stroke="#1baf7a" stroke-width="1.6"/>
+<path d="M149.3,377.5 L186.0,370.8 L222.7,358.9 L259.3,343.1 L296.0,325.4 L332.7,314.2 L369.3,311.8" fill="none" stroke="#1baf7a" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="112.7" cy="370.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 1: 1.301 π (echoing part nan)</title></g>
+<g><circle cx="149.3" cy="349.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 2: 2.166 π (echoing part 1.0154)</title></g>
+<g><circle cx="186.0" cy="331.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 3: 2.930 π (echoing part 1.2902)</title></g>
+<g><circle cx="222.7" cy="322.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 4: 3.274 π (echoing part 1.7830)</title></g>
+<g><circle cx="259.3" cy="321.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 5: 3.333 π (echoing part 2.4376)</title></g>
+<g><circle cx="296.0" cy="321.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 6: 3.339 π (echoing part 3.1677)</title></g>
+<g><circle cx="332.7" cy="314.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 7: 3.632 π (echoing part 3.6323)</title></g>
+<g><circle cx="369.3" cy="311.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.5, N 160, closeness 8: 3.733 π (echoing part 3.7332)</title></g>
+<circle cx="112.7" cy="370.6" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 1: 1.300 π</title></circle>
+<circle cx="149.3" cy="349.7" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 2: 2.166 π</title></circle>
+<circle cx="186.0" cy="331.1" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 3: 2.932 π</title></circle>
+<circle cx="222.7" cy="322.8" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 4: 3.279 π</title></circle>
+<circle cx="259.3" cy="321.3" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 5: 3.338 π</title></circle>
+<circle cx="296.0" cy="321.2" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 6: 3.344 π</title></circle>
+<circle cx="332.7" cy="314.0" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 7: 3.642 π</title></circle>
+<circle cx="369.3" cy="311.4" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 8: 3.747 π</title></circle>
+<g><polygon points="440.0,196.6 446.5,203.1 440.0,209.6 433.5,203.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.5: most turning 8.232 π</title></g>
+<path d="M112.7,371.3 L149.3,351.9 L186.0,336.6 L222.7,331.5 L259.3,330.8 L296.0,330.7 L332.7,328.3 L369.3,327.8" fill="none" stroke="#eda100" stroke-width="1.6"/>
+<path d="M149.3,377.6 L186.0,371.9 L222.7,363.3 L259.3,346.3 L296.0,332.4 L332.7,328.3 L369.3,327.8" fill="none" stroke="#eda100" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="112.7" cy="371.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 1: 1.270 π (echoing part nan)</title></g>
+<g><circle cx="149.3" cy="351.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 2: 2.072 π (echoing part 1.0092)</title></g>
+<g><circle cx="186.0" cy="336.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 3: 2.705 π (echoing part 1.2457)</title></g>
+<g><circle cx="222.7" cy="331.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 4: 2.918 π (echoing part 1.6006)</title></g>
+<g><circle cx="259.3" cy="330.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 5: 2.947 π (echoing part 2.3056)</title></g>
+<g><circle cx="296.0" cy="330.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 6: 2.950 π (echoing part 2.8804)</title></g>
+<g><circle cx="332.7" cy="328.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 7: 3.048 π (echoing part 3.0476)</title></g>
+<g><circle cx="369.3" cy="327.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.55, N 160, closeness 8: 3.069 π (echoing part 3.0691)</title></g>
+<g><polygon points="440.0,247.5 446.5,254.0 440.0,260.5 433.5,254.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.55: most turning 6.123 π</title></g>
+<path d="M112.7,371.9 L149.3,353.9 L186.0,341.1 L222.7,337.5 L259.3,337.1 L296.0,337.0 L332.7,337.1 L369.3,337.1" fill="none" stroke="#e87ba4" stroke-width="1.6"/>
+<path d="M112.7,377.8 L149.3,377.7 L186.0,372.8 L222.7,364.2 L259.3,349.0 L296.0,340.0 L332.7,338.3 L369.3,338.1" fill="none" stroke="#e87ba4" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="112.7" cy="371.9" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 1: 1.244 π (echoing part 1.0030)</title></g>
+<g><circle cx="149.3" cy="353.9" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 2: 1.990 π (echoing part 1.0051)</title></g>
+<g><circle cx="186.0" cy="341.1" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 3: 2.522 π (echoing part 1.2080)</title></g>
+<g><circle cx="222.7" cy="337.5" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 4: 2.667 π (echoing part 1.5628)</title></g>
+<g><circle cx="259.3" cy="337.1" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 5: 2.686 π (echoing part 2.1931)</title></g>
+<g><circle cx="296.0" cy="337.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 6: 2.688 π (echoing part 2.5647)</title></g>
+<g><circle cx="332.7" cy="337.1" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 7: 2.688 π (echoing part 2.6347)</title></g>
+<g><circle cx="369.3" cy="337.1" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.6, N 160, closeness 8: 2.688 π (echoing part 2.6425)</title></g>
+<circle cx="112.7" cy="371.9" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 1: 1.244 π</title></circle>
+<circle cx="149.3" cy="353.9" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 2: 1.990 π</title></circle>
+<circle cx="186.0" cy="341.1" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 3: 2.522 π</title></circle>
+<circle cx="222.7" cy="337.5" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 4: 2.668 π</title></circle>
+<circle cx="259.3" cy="337.1" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 5: 2.686 π</title></circle>
+<circle cx="296.0" cy="337.0" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 6: 2.688 π</title></circle>
+<circle cx="332.7" cy="337.0" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 7: 2.688 π</title></circle>
+<circle cx="369.3" cy="337.0" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 8: 2.688 π</title></circle>
+<g><polygon points="440.0,271.1 446.5,277.6 440.0,284.1 433.5,277.6" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.6: most turning 5.146 π</title></g>
+<path d="M112.7,373.0 L149.3,357.2 L186.0,347.6 L222.7,345.5 L259.3,345.3 L296.0,345.3 L332.7,345.3 L369.3,345.3" fill="none" stroke="#008300" stroke-width="1.6"/>
+<path d="M112.7,377.8 L149.3,377.8 L186.0,374.1 L222.7,366.3 L259.3,355.0 L296.0,351.1 L332.7,350.6 L369.3,350.6" fill="none" stroke="#008300" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="112.7" cy="373.0" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 1: 1.202 π (echoing part 0.9995)</title></g>
+<g><circle cx="149.3" cy="357.2" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 2: 1.856 π (echoing part 1.0005)</title></g>
+<g><circle cx="186.0" cy="347.6" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 3: 2.251 π (echoing part 1.1530)</title></g>
+<g><circle cx="222.7" cy="345.5" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 4: 2.337 π (echoing part 1.4768)</title></g>
+<g><circle cx="259.3" cy="345.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 5: 2.347 π (echoing part 1.9458)</title></g>
+<g><circle cx="296.0" cy="345.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 6: 2.348 π (echoing part 2.1054)</title></g>
+<g><circle cx="332.7" cy="345.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 7: 2.348 π (echoing part 2.1264)</title></g>
+<g><circle cx="369.3" cy="345.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.7, N 160, closeness 8: 2.348 π (echoing part 2.1286)</title></g>
+<g><polygon points="440.0,296.9 446.5,303.4 440.0,309.9 433.5,303.4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.7: most turning 4.081 π</title></g>
+<path d="M112.7,373.8 L149.3,359.7 L186.0,352.0 L222.7,350.6 L259.3,350.4 L296.0,350.4 L332.7,350.4 L369.3,350.4" fill="none" stroke="#4a3aa7" stroke-width="1.6"/>
+<path d="M112.7,377.9 L149.3,377.9 L186.0,375.0 L222.7,368.3 L259.3,359.9 L296.0,357.9 L332.7,355.8 L369.3,355.5" fill="none" stroke="#4a3aa7" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="112.7" cy="373.8" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 1: 1.169 π (echoing part 0.9968)</title></g>
+<g><circle cx="149.3" cy="359.7" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 2: 1.752 π (echoing part 0.9986)</title></g>
+<g><circle cx="186.0" cy="352.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 3: 2.067 π (echoing part 1.1161)</title></g>
+<g><circle cx="222.7" cy="350.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 4: 2.127 π (echoing part 1.3943)</title></g>
+<g><circle cx="259.3" cy="350.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 5: 2.134 π (echoing part 1.7427)</title></g>
+<g><circle cx="296.0" cy="350.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 6: 2.135 π (echoing part 1.8250)</title></g>
+<g><circle cx="332.7" cy="350.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 7: 2.135 π (echoing part 1.9110)</title></g>
+<g><circle cx="369.3" cy="350.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 3.8, N 160, closeness 8: 2.135 π (echoing part 1.9250)</title></g>
+<circle cx="112.7" cy="373.8" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 1: 1.169 π</title></circle>
+<circle cx="149.3" cy="359.7" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 2: 1.752 π</title></circle>
+<circle cx="186.0" cy="352.0" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 3: 2.068 π</title></circle>
+<circle cx="222.7" cy="350.6" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 4: 2.127 π</title></circle>
+<circle cx="259.3" cy="350.4" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 5: 2.134 π</title></circle>
+<circle cx="296.0" cy="350.4" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 6: 2.135 π</title></circle>
+<circle cx="332.7" cy="350.4" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 7: 2.135 π</title></circle>
+<circle cx="369.3" cy="350.4" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 8: 2.135 π</title></circle>
+<g><polygon points="440.0,311.8 446.5,318.3 440.0,324.8 433.5,318.3" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.8: most turning 3.463 π</title></g>
+<path d="M112.7,374.9 L149.3,363.2 L186.0,357.6 L222.7,356.7 L259.3,356.6 L296.0,356.6 L332.7,356.6 L369.3,356.6" fill="none" stroke="#e34948" stroke-width="1.6"/>
+<path d="M112.7,377.9 L149.3,377.9 L186.0,376.0 L222.7,370.9 L259.3,366.2 L296.0,364.4 L332.7,363.2 L369.3,363.0" fill="none" stroke="#e34948" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="112.7" cy="374.9" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 4, N 160, closeness 1: 1.121 π (echoing part 0.9957)</title></g>
+<g><circle cx="149.3" cy="363.2" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 4, N 160, closeness 2: 1.605 π (echoing part 0.9978)</title></g>
+<g><circle cx="186.0" cy="357.6" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 4, N 160, closeness 3: 1.836 π (echoing part 1.0741)</title></g>
+<g><circle cx="222.7" cy="356.7" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 4, N 160, closeness 4: 1.875 π (echoing part 1.2863)</title></g>
+<g><circle cx="259.3" cy="356.6" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 4, N 160, closeness 5: 1.879 π (echoing part 1.4819)</title></g>
+<g><circle cx="296.0" cy="356.6" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 4, N 160, closeness 6: 1.880 π (echoing part 1.5554)</title></g>
+<g><circle cx="332.7" cy="356.6" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 4, N 160, closeness 7: 1.880 π (echoing part 1.6069)</title></g>
+<g><circle cx="369.3" cy="356.6" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>bump p exp(-r²), D 4, N 160, closeness 8: 1.880 π (echoing part 1.6127)</title></g>
+<g><polygon points="440.0,329.3 446.5,335.8 440.0,342.3 433.5,335.8" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 4: most turning 2.740 π</title></g>
 <line x1="556.0" y1="112.0" x2="556.0" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="556.0" y="417.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
 <line x1="629.3" y1="112.0" x2="629.3" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -128,74 +177,118 @@
 <line x1="896.0" y1="112.0" x2="896.0" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="920.0" y="416.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">echoing</text>
 <text x="920.0" y="428.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">solution</text>
-<path d="M592.7,368.9 L629.3,350.3 L666.0,336.7 L702.7,317.2 L739.3,296.3 L776.0,276.4 L812.7,257.0 L849.3,245.4" fill="none" stroke="#2a78d6" stroke-width="1.6"/>
-<path d="M592.7,377.4 L629.3,369.7 L666.0,353.2 L702.7,338.8 L739.3,333.1 L776.0,323.4 L812.7,307.8 L849.3,302.7" fill="none" stroke="#2a78d6" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="592.7" cy="368.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 1: 1.371 π (echoing part 1.0174)</title></g>
-<g><circle cx="629.3" cy="350.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 2: 2.138 π (echoing part 1.3378)</title></g>
-<g><circle cx="666.0" cy="336.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 3: 2.702 π (echoing part 2.0189)</title></g>
-<g><circle cx="702.7" cy="317.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 4: 3.510 π (echoing part 2.6141)</title></g>
-<g><circle cx="739.3" cy="296.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 5: 4.373 π (echoing part 2.8490)</title></g>
-<g><circle cx="776.0" cy="276.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 6: 5.196 π (echoing part 3.2518)</title></g>
-<g><circle cx="812.7" cy="257.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 7: 5.998 π (echoing part 3.8962)</title></g>
-<g><circle cx="849.3" cy="245.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 8: 6.481 π (echoing part 4.1104)</title></g>
-<g><polygon points="920.0,117.0 926.5,123.5 920.0,130.0 913.5,123.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.475: most turning 11.524 π</title></g>
-<path d="M592.7,369.3 L629.3,351.6 L666.0,337.9 L702.7,318.8 L739.3,299.2 L776.0,284.8 L812.7,280.4 L849.3,279.8" fill="none" stroke="#eb6834" stroke-width="1.6"/>
-<path d="M592.7,377.5 L629.3,370.1 L666.0,355.4 L702.7,341.3 L739.3,336.7 L776.0,325.4 L812.7,315.8 L849.3,314.0" fill="none" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="592.7" cy="369.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 1: 1.354 π (echoing part 1.0142)</title></g>
-<g><circle cx="629.3" cy="351.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 2: 2.084 π (echoing part 1.3181)</title></g>
-<g><circle cx="666.0" cy="337.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 3: 2.651 π (echoing part 1.9288)</title></g>
-<g><circle cx="702.7" cy="318.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 4: 3.442 π (echoing part 2.5102)</title></g>
-<g><circle cx="739.3" cy="299.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 5: 4.255 π (echoing part 2.7022)</title></g>
-<g><circle cx="776.0" cy="284.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 6: 4.849 π (echoing part 3.1678)</title></g>
-<g><circle cx="812.7" cy="280.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 7: 5.031 π (echoing part 3.5650)</title></g>
-<g><circle cx="849.3" cy="279.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 8: 5.055 π (echoing part 3.6410)</title></g>
-<g><polygon points="920.0,196.6 926.5,203.1 920.0,209.6 913.5,203.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.5: most turning 8.232 π</title></g>
-<path d="M592.7,370.0 L629.3,353.9 L666.0,340.3 L702.7,322.6 L739.3,310.3 L776.0,307.1 L812.7,306.7 L849.3,306.7" fill="none" stroke="#1baf7a" stroke-width="1.6"/>
-<path d="M592.7,377.6 L629.3,371.0 L666.0,357.7 L702.7,348.4 L739.3,340.7 L776.0,332.4 L812.7,329.0 L849.3,328.5" fill="none" stroke="#1baf7a" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="592.7" cy="370.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 1: 1.322 π (echoing part 1.0087)</title></g>
-<g><circle cx="629.3" cy="353.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 2: 1.988 π (echoing part 1.2821)</title></g>
-<g><circle cx="666.0" cy="340.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 3: 2.554 π (echoing part 1.8345)</title></g>
-<g><circle cx="702.7" cy="322.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 4: 3.284 π (echoing part 2.2185)</title></g>
-<g><circle cx="739.3" cy="310.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 5: 3.794 π (echoing part 2.5356)</title></g>
-<g><circle cx="776.0" cy="307.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 6: 3.926 π (echoing part 2.8812)</title></g>
-<g><circle cx="812.7" cy="306.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 7: 3.942 π (echoing part 3.0225)</title></g>
-<g><circle cx="849.3" cy="306.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 8: 3.944 π (echoing part 3.0402)</title></g>
-<g><polygon points="920.0,247.5 926.5,254.0 920.0,260.5 913.5,254.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.55: most turning 6.123 π</title></g>
-<path d="M592.7,370.7 L629.3,355.9 L666.0,342.2 L702.7,327.3 L739.3,320.9 L776.0,319.8 L812.7,319.7 L849.3,319.7" fill="none" stroke="#eda100" stroke-width="1.6"/>
-<path d="M592.7,377.7 L629.3,371.8 L666.0,359.2 L702.7,351.9 L739.3,347.2 L776.0,339.6 L812.7,338.1 L849.3,338.0" fill="none" stroke="#eda100" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="592.7" cy="370.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 1: 1.295 π (echoing part 1.0046)</title></g>
-<g><circle cx="629.3" cy="355.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 2: 1.907 π (echoing part 1.2490)</title></g>
-<g><circle cx="666.0" cy="342.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 3: 2.473 π (echoing part 1.7698)</title></g>
-<g><circle cx="702.7" cy="327.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 4: 3.091 π (echoing part 2.0713)</title></g>
-<g><circle cx="739.3" cy="320.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 5: 3.358 π (echoing part 2.2696)</title></g>
-<g><circle cx="776.0" cy="319.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 6: 3.400 π (echoing part 2.5831)</title></g>
-<g><circle cx="812.7" cy="319.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 7: 3.405 π (echoing part 2.6428)</title></g>
-<g><circle cx="849.3" cy="319.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 8: 3.405 π (echoing part 2.6488)</title></g>
-<g><polygon points="920.0,271.1 926.5,277.6 920.0,284.1 913.5,277.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.6: most turning 5.146 π</title></g>
-<path d="M592.7,371.8 L629.3,359.1 L666.0,346.1 L702.7,336.6 L739.3,334.3 L776.0,334.0 L812.7,334.0 L849.3,334.0" fill="none" stroke="#e87ba4" stroke-width="1.6"/>
-<path d="M592.7,377.8 L629.3,373.2 L666.0,361.8 L702.7,357.8 L739.3,353.6 L776.0,350.3 L812.7,349.9 L849.3,349.8" fill="none" stroke="#e87ba4" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="592.7" cy="371.8" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 1: 1.251 π (echoing part 1.0004)</title></g>
-<g><circle cx="629.3" cy="359.1" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 2: 1.774 π (echoing part 1.1920)</title></g>
-<g><circle cx="666.0" cy="346.1" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 3: 2.313 π (echoing part 1.6615)</title></g>
-<g><circle cx="702.7" cy="336.6" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 4: 2.707 π (echoing part 1.8297)</title></g>
-<g><circle cx="739.3" cy="334.3" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 5: 2.802 π (echoing part 2.0046)</title></g>
-<g><circle cx="776.0" cy="334.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 6: 2.813 π (echoing part 2.1401)</title></g>
-<g><circle cx="812.7" cy="334.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 7: 2.813 π (echoing part 2.1572)</title></g>
-<g><circle cx="849.3" cy="334.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 8: 2.814 π (echoing part 2.1590)</title></g>
-<g><polygon points="920.0,296.9 926.5,303.4 920.0,309.9 913.5,303.4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.7: most turning 4.081 π</title></g>
-<path d="M592.7,372.6 L629.3,361.5 L666.0,349.7 L702.7,343.5 L739.3,342.4 L776.0,342.3 L812.7,342.3 L849.3,342.3" fill="none" stroke="#008300" stroke-width="1.6"/>
-<path d="M592.7,377.9 L629.3,374.3 L666.0,366.4 L702.7,357.3 L739.3,355.0 L776.0,354.8 L812.7,354.7 L849.3,354.7" fill="none" stroke="#008300" stroke-width="1.6" stroke-dasharray="2 3"/>
-<g><circle cx="592.7" cy="372.6" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 1: 1.217 π (echoing part 0.9986)</title></g>
-<g><circle cx="629.3" cy="361.5" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 2: 1.674 π (echoing part 1.1453)</title></g>
-<g><circle cx="666.0" cy="349.7" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 3: 2.164 π (echoing part 1.4733)</title></g>
-<g><circle cx="702.7" cy="343.5" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 4: 2.419 π (echoing part 1.8504)</title></g>
-<g><circle cx="739.3" cy="342.4" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 5: 2.464 π (echoing part 1.9428)</title></g>
-<g><circle cx="776.0" cy="342.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 6: 2.469 π (echoing part 1.9538)</title></g>
-<g><circle cx="812.7" cy="342.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 7: 2.470 π (echoing part 1.9553)</title></g>
-<g><circle cx="849.3" cy="342.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 8: 2.470 π (echoing part 1.9554)</title></g>
-<g><polygon points="920.0,311.8 926.5,318.3 920.0,324.8 913.5,318.3" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.8: most turning 3.463 π</title></g>
+<path d="M592.7,368.2 L629.3,348.4 L666.0,332.9 L702.7,314.5 L739.3,292.8 L776.0,272.3 L812.7,251.3 L849.3,231.8" fill="none" stroke="#2a78d6" stroke-width="1.6"/>
+<path d="M592.7,377.3 L629.3,369.0 L666.0,349.9 L702.7,334.8 L739.3,326.1 L776.0,322.7 L812.7,301.3 L849.3,280.9" fill="none" stroke="#2a78d6" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="592.7" cy="368.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.44, N 160, closeness 1: 1.399 π (echoing part 1.0239)</title></g>
+<g><circle cx="629.3" cy="348.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.44, N 160, closeness 2: 2.220 π (echoing part 1.3662)</title></g>
+<g><circle cx="666.0" cy="332.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.44, N 160, closeness 3: 2.859 π (echoing part 2.1539)</title></g>
+<g><circle cx="702.7" cy="314.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.44, N 160, closeness 4: 3.621 π (echoing part 2.7820)</title></g>
+<g><circle cx="739.3" cy="292.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.44, N 160, closeness 5: 4.520 π (echoing part 3.1397)</title></g>
+<g><circle cx="776.0" cy="272.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.44, N 160, closeness 6: 5.367 π (echoing part 3.2826)</title></g>
+<g><circle cx="812.7" cy="251.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.44, N 160, closeness 7: 6.235 π (echoing part 4.1681)</title></g>
+<g><circle cx="849.3" cy="231.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.44, N 160, closeness 8: 7.045 π (echoing part 5.0120)</title></g>
+<path d="M592.7,368.9 L629.3,350.3 L666.0,336.7 L702.7,317.2 L739.3,296.3 L776.0,276.4 L812.7,257.0 L849.3,245.4" fill="none" stroke="#eb6834" stroke-width="1.6"/>
+<path d="M592.7,377.4 L629.3,369.7 L666.0,353.2 L702.7,338.8 L739.3,333.1 L776.0,323.4 L812.7,307.8 L849.3,302.7" fill="none" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="592.7" cy="368.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 1: 1.371 π (echoing part 1.0174)</title></g>
+<g><circle cx="629.3" cy="350.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 2: 2.138 π (echoing part 1.3378)</title></g>
+<g><circle cx="666.0" cy="336.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 3: 2.702 π (echoing part 2.0189)</title></g>
+<g><circle cx="702.7" cy="317.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 4: 3.510 π (echoing part 2.6141)</title></g>
+<g><circle cx="739.3" cy="296.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 5: 4.373 π (echoing part 2.8490)</title></g>
+<g><circle cx="776.0" cy="276.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 6: 5.196 π (echoing part 3.2518)</title></g>
+<g><circle cx="812.7" cy="257.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 7: 5.998 π (echoing part 3.8962)</title></g>
+<g><circle cx="849.3" cy="245.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.475, N 160, closeness 8: 6.481 π (echoing part 4.1104)</title></g>
+<g><polygon points="920.0,117.0 926.5,123.5 920.0,130.0 913.5,123.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.475: most turning 11.524 π</title></g>
+<path d="M592.7,369.3 L629.3,351.6 L666.0,337.9 L702.7,318.8 L739.3,299.2 L776.0,284.8 L812.7,280.4 L849.3,279.8" fill="none" stroke="#1baf7a" stroke-width="1.6"/>
+<path d="M592.7,377.5 L629.3,370.1 L666.0,355.4 L702.7,341.3 L739.3,336.7 L776.0,325.4 L812.7,315.8 L849.3,314.0" fill="none" stroke="#1baf7a" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="592.7" cy="369.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 1: 1.354 π (echoing part 1.0142)</title></g>
+<g><circle cx="629.3" cy="351.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 2: 2.084 π (echoing part 1.3181)</title></g>
+<g><circle cx="666.0" cy="337.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 3: 2.651 π (echoing part 1.9288)</title></g>
+<g><circle cx="702.7" cy="318.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 4: 3.442 π (echoing part 2.5102)</title></g>
+<g><circle cx="739.3" cy="299.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 5: 4.255 π (echoing part 2.7022)</title></g>
+<g><circle cx="776.0" cy="284.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 6: 4.849 π (echoing part 3.1678)</title></g>
+<g><circle cx="812.7" cy="280.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 7: 5.031 π (echoing part 3.5650)</title></g>
+<g><circle cx="849.3" cy="279.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.5, N 160, closeness 8: 5.055 π (echoing part 3.6410)</title></g>
+<circle cx="592.7" cy="369.3" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 1: 1.353 π</title></circle>
+<circle cx="629.3" cy="351.6" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 2: 2.084 π</title></circle>
+<circle cx="666.0" cy="337.9" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 3: 2.651 π</title></circle>
+<circle cx="702.7" cy="318.8" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 4: 3.441 π</title></circle>
+<circle cx="739.3" cy="299.2" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 5: 4.256 π</title></circle>
+<circle cx="776.0" cy="284.6" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 6: 4.858 π</title></circle>
+<circle cx="812.7" cy="280.0" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 7: 5.048 π</title></circle>
+<circle cx="849.3" cy="279.4" r="6.5" fill="none" stroke="#1baf7a" stroke-width="1.6"><title>N 320, D 3.5, closeness 8: 5.073 π</title></circle>
+<g><polygon points="920.0,196.6 926.5,203.1 920.0,209.6 913.5,203.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.5: most turning 8.232 π</title></g>
+<path d="M592.7,370.0 L629.3,353.9 L666.0,340.3 L702.7,322.6 L739.3,310.3 L776.0,307.1 L812.7,306.7 L849.3,306.7" fill="none" stroke="#eda100" stroke-width="1.6"/>
+<path d="M592.7,377.6 L629.3,371.0 L666.0,357.7 L702.7,348.4 L739.3,340.7 L776.0,332.4 L812.7,329.0 L849.3,328.5" fill="none" stroke="#eda100" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="592.7" cy="370.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 1: 1.322 π (echoing part 1.0087)</title></g>
+<g><circle cx="629.3" cy="353.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 2: 1.988 π (echoing part 1.2821)</title></g>
+<g><circle cx="666.0" cy="340.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 3: 2.554 π (echoing part 1.8345)</title></g>
+<g><circle cx="702.7" cy="322.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 4: 3.284 π (echoing part 2.2185)</title></g>
+<g><circle cx="739.3" cy="310.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 5: 3.794 π (echoing part 2.5356)</title></g>
+<g><circle cx="776.0" cy="307.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 6: 3.926 π (echoing part 2.8812)</title></g>
+<g><circle cx="812.7" cy="306.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 7: 3.942 π (echoing part 3.0225)</title></g>
+<g><circle cx="849.3" cy="306.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.55, N 160, closeness 8: 3.944 π (echoing part 3.0402)</title></g>
+<g><polygon points="920.0,247.5 926.5,254.0 920.0,260.5 913.5,254.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.55: most turning 6.123 π</title></g>
+<path d="M592.7,370.7 L629.3,355.9 L666.0,342.2 L702.7,327.3 L739.3,320.9 L776.0,319.8 L812.7,319.7 L849.3,319.7" fill="none" stroke="#e87ba4" stroke-width="1.6"/>
+<path d="M592.7,377.7 L629.3,371.8 L666.0,359.2 L702.7,351.9 L739.3,347.2 L776.0,339.6 L812.7,338.1 L849.3,338.0" fill="none" stroke="#e87ba4" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="592.7" cy="370.7" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 1: 1.295 π (echoing part 1.0046)</title></g>
+<g><circle cx="629.3" cy="355.9" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 2: 1.907 π (echoing part 1.2490)</title></g>
+<g><circle cx="666.0" cy="342.2" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 3: 2.473 π (echoing part 1.7698)</title></g>
+<g><circle cx="702.7" cy="327.3" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 4: 3.091 π (echoing part 2.0713)</title></g>
+<g><circle cx="739.3" cy="320.9" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 5: 3.358 π (echoing part 2.2696)</title></g>
+<g><circle cx="776.0" cy="319.8" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 6: 3.400 π (echoing part 2.5831)</title></g>
+<g><circle cx="812.7" cy="319.7" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 7: 3.405 π (echoing part 2.6428)</title></g>
+<g><circle cx="849.3" cy="319.7" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.6, N 160, closeness 8: 3.405 π (echoing part 2.6488)</title></g>
+<circle cx="592.7" cy="370.7" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 1: 1.295 π</title></circle>
+<circle cx="629.3" cy="355.9" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 2: 1.906 π</title></circle>
+<circle cx="666.0" cy="342.2" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 3: 2.473 π</title></circle>
+<circle cx="702.7" cy="327.3" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 4: 3.091 π</title></circle>
+<circle cx="739.3" cy="320.8" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 5: 3.360 π</title></circle>
+<circle cx="776.0" cy="319.8" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 6: 3.403 π</title></circle>
+<circle cx="812.7" cy="319.7" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 7: 3.407 π</title></circle>
+<circle cx="849.3" cy="319.6" r="6.5" fill="none" stroke="#e87ba4" stroke-width="1.6"><title>N 320, D 3.6, closeness 8: 3.408 π</title></circle>
+<g><polygon points="920.0,271.1 926.5,277.6 920.0,284.1 913.5,277.6" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.6: most turning 5.146 π</title></g>
+<path d="M592.7,371.8 L629.3,359.1 L666.0,346.1 L702.7,336.6 L739.3,334.3 L776.0,334.0 L812.7,334.0 L849.3,334.0" fill="none" stroke="#008300" stroke-width="1.6"/>
+<path d="M592.7,377.8 L629.3,373.2 L666.0,361.8 L702.7,357.8 L739.3,353.6 L776.0,350.3 L812.7,349.9 L849.3,349.8" fill="none" stroke="#008300" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="592.7" cy="371.8" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 1: 1.251 π (echoing part 1.0004)</title></g>
+<g><circle cx="629.3" cy="359.1" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 2: 1.774 π (echoing part 1.1920)</title></g>
+<g><circle cx="666.0" cy="346.1" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 3: 2.313 π (echoing part 1.6615)</title></g>
+<g><circle cx="702.7" cy="336.6" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 4: 2.707 π (echoing part 1.8297)</title></g>
+<g><circle cx="739.3" cy="334.3" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 5: 2.802 π (echoing part 2.0046)</title></g>
+<g><circle cx="776.0" cy="334.0" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 6: 2.813 π (echoing part 2.1401)</title></g>
+<g><circle cx="812.7" cy="334.0" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 7: 2.813 π (echoing part 2.1572)</title></g>
+<g><circle cx="849.3" cy="334.0" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.7, N 160, closeness 8: 2.814 π (echoing part 2.1590)</title></g>
+<g><polygon points="920.0,296.9 926.5,303.4 920.0,309.9 913.5,303.4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.7: most turning 4.081 π</title></g>
+<path d="M592.7,372.6 L629.3,361.5 L666.0,349.7 L702.7,343.5 L739.3,342.4 L776.0,342.3 L812.7,342.3 L849.3,342.3" fill="none" stroke="#4a3aa7" stroke-width="1.6"/>
+<path d="M592.7,377.9 L629.3,374.3 L666.0,366.4 L702.7,357.3 L739.3,355.0 L776.0,354.8 L812.7,354.7 L849.3,354.7" fill="none" stroke="#4a3aa7" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="592.7" cy="372.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 1: 1.217 π (echoing part 0.9986)</title></g>
+<g><circle cx="629.3" cy="361.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 2: 1.674 π (echoing part 1.1453)</title></g>
+<g><circle cx="666.0" cy="349.7" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 3: 2.164 π (echoing part 1.4733)</title></g>
+<g><circle cx="702.7" cy="343.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 4: 2.419 π (echoing part 1.8504)</title></g>
+<g><circle cx="739.3" cy="342.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 5: 2.464 π (echoing part 1.9428)</title></g>
+<g><circle cx="776.0" cy="342.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 6: 2.469 π (echoing part 1.9538)</title></g>
+<g><circle cx="812.7" cy="342.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 7: 2.470 π (echoing part 1.9553)</title></g>
+<g><circle cx="849.3" cy="342.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 3.8, N 160, closeness 8: 2.470 π (echoing part 1.9554)</title></g>
+<circle cx="592.7" cy="372.6" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 1: 1.217 π</title></circle>
+<circle cx="629.3" cy="361.5" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 2: 1.675 π</title></circle>
+<circle cx="666.0" cy="349.7" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 3: 2.164 π</title></circle>
+<circle cx="702.7" cy="343.5" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 4: 2.419 π</title></circle>
+<circle cx="739.3" cy="342.4" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 5: 2.464 π</title></circle>
+<circle cx="776.0" cy="342.3" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 6: 2.469 π</title></circle>
+<circle cx="812.7" cy="342.3" r="6.5" fill="none" stroke="#4a3aa7" stroke-width="1.6"><title>N 320, D 3.8, closeness 7: 2.470 π</title></circle>
+<g><polygon points="920.0,311.8 926.5,318.3 920.0,324.8 913.5,318.3" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 3.8: most turning 3.463 π</title></g>
+<path d="M592.7,373.8 L629.3,364.9 L666.0,355.6 L702.7,352.5 L739.3,352.1 L776.0,352.1 L812.7,352.1 L849.3,352.1" fill="none" stroke="#e34948" stroke-width="1.6"/>
+<path d="M592.7,377.9 L629.3,374.8 L666.0,369.4 L702.7,364.1 L739.3,363.2 L776.0,363.1 L812.7,363.1 L849.3,363.1" fill="none" stroke="#e34948" stroke-width="1.6" stroke-dasharray="2 3"/>
+<g><circle cx="592.7" cy="373.8" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 4, N 160, closeness 1: 1.167 π (echoing part 0.9973)</title></g>
+<g><circle cx="629.3" cy="364.9" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 4, N 160, closeness 2: 1.536 π (echoing part 1.1275)</title></g>
+<g><circle cx="666.0" cy="355.6" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 4, N 160, closeness 3: 1.920 π (echoing part 1.3504)</title></g>
+<g><circle cx="702.7" cy="352.5" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 4, N 160, closeness 4: 2.048 π (echoing part 1.5673)</title></g>
+<g><circle cx="739.3" cy="352.1" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 4, N 160, closeness 5: 2.065 π (echoing part 1.6053)</title></g>
+<g><circle cx="776.0" cy="352.1" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 4, N 160, closeness 6: 2.066 π (echoing part 1.6096)</title></g>
+<g><circle cx="812.7" cy="352.1" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 4, N 160, closeness 7: 2.067 π (echoing part 1.6101)</title></g>
+<g><circle cx="849.3" cy="352.1" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>shell, D 4, N 160, closeness 8: 2.067 π (echoing part 1.6101)</title></g>
+<g><polygon points="920.0,329.3 926.5,335.8 920.0,342.3 913.5,335.8" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>echoing solution at D 4: most turning 2.740 π</title></g>
 <text x="16.0" y="490.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">turns_collapse_angles.csv (null-cone collapse program, ray groups every e-fold quarter), turns_collapse_echo.csv (stored solution 1)</text>
 <text x="16.0" y="474.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
-<text x="30.0" y="474.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence · D 3.475 and 3.5 have not reached a level in double precision</text>
+<text x="30.0" y="474.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence · D 3.475 and 3.5 have not reached a level in double precision · D 3.44 has rings: no level for the echoing solution</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="964" y="490" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>

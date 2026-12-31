@@ -116,8 +116,23 @@ D 4 is the planted check of this setting: the run at N 160 gives 1.880π (bump, 
 
 ### 4.2 The finer grid
 
-N 320 at D 3.5, 3.6 and 3.8 for both families. (To be filled when the runs finish; N 320 takes 4 to 6 min per run
-against 1 min at N 160.)
+N 320 (twice the nodes) at D 3.5, 3.6 and 3.8 for both families. Largest turn of the deepest run, π, any ray and rays of
+the echoing part.
+
+| family | D | k | N 160 any / echoing | N 320 any / echoing | difference any / echoing |
+|---|---|---|---|---|---|
+| bump | 3.5 | 8 | 3.733 / 3.733 | 3.747 / 3.747 | +0.38 % / +0.38 % |
+| bump | 3.6 | 8 | 2.688 / 2.643 | 2.688 / 2.646 | +0.04 % / +0.12 % |
+| bump | 3.8 | 8 | 2.135 / 1.925 | 2.135 / 1.927 | +0.01 % / +0.11 % |
+| shell | 3.5 | 8 | 5.055 / 3.641 | 5.073 / 3.653 | +0.37 % / +0.32 % |
+| shell | 3.6 | 8 | 3.405 / 2.649 | 3.408 / 2.652 | +0.09 % / +0.13 % |
+| shell | 3.8 | 7 | 2.470 / 1.955 | 2.470 / 1.956 | 0.00 % / +0.04 % |
+
+Over all 94 pairs of runs (k = 1 .. 8, both columns, runs within the bracket of p*) the largest difference is 0.38 %
+(`turns_collapse_angles.csv`), below the 5 % bar. The shell at D 3.8 at k = 8 is left out of the table: its p* bracket
+at N 320 is 3.4 × 10⁻⁹ wide (relative), 34 % of 10⁻⁸, so the run is outside the bracket and flagged `k_within_p_star` =
+0. The bisection was stopped by hand after 31 runs to stay inside the time cap. *Numerical evidence*: the grid is not
+the cause of the gap between the collapse and step 1. The ring fractions at N 320 are in section 7.
 
 ## 5. Why the two numbers differ
 
