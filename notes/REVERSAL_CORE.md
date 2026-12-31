@@ -170,6 +170,8 @@ python3 solver/newmath/reversal_core.py sides
 python3 solver/newmath/reversal_core.py plot --check
 ```
 
+Their logs are in folder `I1326-core-mm5` of choptuik-large-d-raw2, at da9b261e.
+
 Each exits 0. These planted faults exit 1: `exact --mutate=sqrtn` and `sign`, `ends --mutate=sign`,
 `planted --mutate=frozen`, `rate --mutate=sqrtn`, `period` and `level`, `core --mutate=rate` (F taken 10 % too large),
 `turns --mutate=period` (the clock 1 % off) and `angle`, `sides --mutate=swap`.
