@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""nonspherical_second.py: which nonspherical perturbations grow on the second solution near four dimensions (#1335; notes/NONSPHERICAL_SECOND.md).
+
+`state` takes an .rts state (waves_higher.py's reading of it) to the polar state npz that cone_match_bg.Background reads: the
+fields p, m, a, c at the nodes x on nt equal steps of tau_p over half an echo, the centre data p1 and c(0), the light-cone data m
+and a at x = 1, and Delta.  The scalar's null derivatives come from the frame quantities of RT's gauge (notes/RT_FORMULATION.md 2):
+with A^± c / x = ±(mu / xi - omega_2^±),  omega_4^+ = sqrt 2 A^+ c p / x,  omega_4^- = - sqrt 2 A^- c m / x,
+    p = omega_4^+ / (sqrt 2 (mu / xi - omega_2^+)),   m = omega_4^- / (sqrt 2 (mu / xi - omega_2^-)),
+read at the point of each slice of constant tau_p where x has its node value.
+
+    nonspherical_second.py state STATE.rts --out=NPZ [--nt=160] [--nodes=x1,x2,...] [--NX=192] [--mutate=p|norm]
+        writes NPZ in the layout of hp/data/lowD_states.  Exit 1 when its p, m, a, c do not satisfy the four background equations
+        (seven-point polynomial derivatives in x and Fourier derivatives in tau) to the bar.  --mutate=p swaps p and m, --mutate=norm scales
+        p and m by 1.01; both must fail.
+    nonspherical_second.py compare NPZ STORED.npz [--mutate=p]
+        p, m, a, c of a sample against a stored polar state of the same solution at the stored state's nodes, the phase of tau fitted.
+
+Needs numpy and scipy; float64 only, no 80-bit longdouble.
+"""
+import csv
+import json
+import os
+import sys
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+import numpy as np
+from scipy.integrate import solve_ivp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.append(os.path.join(HERE, "..", "rt"))
+KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
+ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
+MUT = KW.get("mutate")
+_argv = sys.argv
+sys.argv = sys.argv[:1]
+import waves_higher as WH
+sys.argv = _argv
+from rt_shoot_check import Eqs, unpack
+
+BAR_EQ = 1e-3                  # the four background equations on the sample, relative to the size of their terms
+NODES = [0.0025, 0.005, 0.01, 0.02, 0.05, 0.1, 0.16, 0.23, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+SQ2 = np.sqrt(2.0)
+MSIGN = -1.0 if KW.get('msign') == '-1' else 1.0
+
+
+def say(*v):
+    print(*v, flush=True)
+
+
+class Fields7(WH.Fields):
+    """the seven rows of a state at any xi: Y(xi) of shape (7, M), from the centre series, the dense solution, or the cone series"""
+
+    def __init__(self, path, NX=192):
+        super().__init__(path, NX)
+        D, mu, M, nodes, cen, st, cone = unpack(path)
+        q = Eqs(D, mu, M)
+        xc = max(nodes[-1], 0.95)
+        yc, fc = q.centre(cen, nodes[0])
+        ye, fe = q.cone(cone, xc)
+        nodes, st = list(nodes), list(st)
+        if xc > nodes[-1]:
+            nodes.append(xc)
+            st.append(None)
+        sol, start = [], st[0]
+        for k in range(len(nodes) - 1):
+            s = solve_ivp(q.rhs, (nodes[k], nodes[k + 1]), (st[k] if st[k] is not None else start).ravel(), method="DOP853",
+                          rtol=1e-13, atol=1e-13, dense_output=True)
+            sol.append(s)
+            start = s.y[:, -1].reshape(7, M)
+        self.nodes, self.sol, self.fc, self.fe, self.xc = nodes, sol, fc, fe, xc
+        self.freq = np.fft.fftfreq(M, 1.0 / M)
+        self.freq[M // 2] = 0.0
+
+    def Y(self, xi):
+        pv = np.polynomial.polynomial.polyval
+        if xi <= self.nodes[0]:
+            return np.array([pv(xi, self.fc[j, :, 0]) for j in range(7)])
+        if xi >= self.xc:
+            return np.array([pv(1 - xi, self.fe[j, :-1, 0]) for j in range(7)])
+        k = max(j for j in range(len(self.nodes) - 1) if self.nodes[j] <= xi)
+        return self.sol[k].sol(xi).reshape(7, self.M)
+
+    def at_t(self, Y, T):
+        """the rows of Y (7, M samples of [0, 2 pi)) at the time T: periodic rows 0 to 4, antiperiodic rows 5 and 6 (half-integer frequencies)"""
+        M = self.M
+        t = 2 * np.pi * np.arange(M) / M
+        out = np.zeros(7)
+        for j in range(7):
+            shift = 0.5 if j >= 5 else 0.0
+            F = np.fft.fft(Y[j] * np.exp(-1j * shift * t)) / M
+            F[M // 2] = 0.0
+            out[j] = (F @ np.exp(1j * (self.freq + shift) * T)).real
+        return out
+
+
+class Slices7(WH.Slices):
+    """waves_higher.Slices with the scalar's p and m at the same points"""
+
+    def __init__(self, path, nt, NX=192):
+        self.f = None
+        super().__init__(path, nt, NX)
+        f7 = self.f7 = Fields7(path, NX)
+        self.mu = f7.mu
+
+    def pm_at(self, xi, T):
+        """p, m at the points (T[j], xi[j]) of each slice: from omega_4^± and omega_2^±"""
+        f, mu = self.f7, self.f7.mu
+        p, m = np.zeros(len(xi)), np.zeros(len(xi))
+        for j in range(len(xi)):
+            y = f.at_t(f.Y(float(xi[j])), float(T[j]))
+            p[j] = y[5] / (SQ2 * (mu / xi[j] - y[1]))
+            m[j] = MSIGN * y[6] / (SQ2 * (mu / xi[j] - y[2]))
+        return p, m
+
+    def at4(self, xs):
+        """a, c, p, m at the points xs of (0, 1] on every slice: (len(xs), nt) each.  The xi of a point is the one WH.Slices.at converged to"""
+        f, s, nt = self.f, self.s, self.nt
+        a2, lnc = np.zeros((len(xs), nt)), np.zeros((len(xs), nt))
+        P, M = np.zeros((len(xs), nt)), np.zeros((len(xs), nt))
+        start = np.array([np.interp(xs, self.xg[:, j], self.xig) for j in range(nt)]).T
+        for i, xn in enumerate(xs):
+            if xn == 1.0:
+                xi = np.ones(nt)
+                y = s.sol(1.0)
+                a2[i] = self.direct(1.0)[1]
+                lnc[i] = 0.0
+                P[i], M[i] = self.pm_at(xi, y[:nt])
+                continue
+            xi = start[i].copy()
+            for _ in range(20):
+                y = WH.dense_at(s, xi, nt)
+                x, a2v, dlnx = WH.point(f, y, xi, self.rho1, self.Z1, f.mu)
+                res = np.log(x / xn)
+                if np.abs(res).max() < 1e-12:
+                    break
+                xi = np.clip(xi - res / dlnx, 1e-12, 1.0)
+            assert np.abs(res).max() < 1e-10, "x(xi) is not inverted at x = %g: %.1e" % (xn, np.abs(res).max())
+            a2[i] = a2v
+            lnc[i] = -(f.n - 1) * (self.I1 - y[2 * nt:] + (a2v - 1) * res)
+            P[i], M[i] = self.pm_at(xi, y[:nt])
+        return np.sqrt(a2), np.exp(lnc), P, M
+
+
+def lagrange_d(xs, x):
+    """weights w with sum w_k f(xs_k) = f'(x) for the polynomial through the points xs"""
+    w = np.zeros(len(xs))
+    for k in range(len(xs)):
+        o = [j for j in range(len(xs)) if j != k]
+        den = np.prod([xs[k] - xs[j] for j in o])
+        w[k] = sum(np.prod([x - xs[j] for j in o if j != r]) for r in o) / den
+    return w
+
+
+def centre_data(sl, xs=(2.5e-4, 5e-4, 1e-3)):
+    """p1 = lim p / x = lim -m / x, c at the centre, and the miss of p1 against a quadratic through three small x.
+    On slice j, x = xi rho(1) e^Z(1) / mu near the centre and p = omega_4^+ xi / (sqrt 2 mu), so p1 = omega_4^+(t_j, 0) / (sqrt 2 rho(1) e^Z(1))"""
+    a, c, p, m = sl.at4(np.array(xs))
+    V = np.vander(np.array(xs), 3, increasing=True)
+    fit = lambda v: np.linalg.solve(V, v / np.array(xs)[:, None])[0]
+    fitted = 0.5 * (fit(p) + fit(-m))
+    f7, nt = sl.f7, sl.nt
+    t = sl.s.sol(0.0)[:nt]
+    Y0 = f7.Y(0.0)
+    p1 = np.array([f7.at_t(Y0, t[j])[5] for j in range(nt)]) / (SQ2 * sl.rho1 * np.exp(sl.Z1))
+    c0 = np.exp(-(sl.f.n - 1) * sl.I1)
+    return p1, float(np.abs(p1 - fitted).max() / np.abs(p1).max()), c0
+
+
+def lowpass(v, kcut, odd):
+    """the half-echo samples v with the harmonics of the full echo above kcut removed (odd: antiperiodic over the half echo)"""
+    nt = len(v)
+    F = np.fft.rfft(np.concatenate([v, -v if odd else v]))
+    F[kcut + 1:] = 0
+    return np.fft.irfft(F, 2 * nt)[:nt]
+
+
+def build(path, nt, nodes, NX=192, kcut=None):
+    """the arrays of a polar state: z = [p1, c0, nodes x (p, m, a, c), mS, aS, Delta]"""
+    sl = Slices7(path, nt, NX)
+    a, c, p, m = sl.at4(np.array(nodes + [1.0]))
+    p1, p1_miss, c0 = centre_data(sl)
+    K = len(nodes)
+    z = [p1, c0]
+    for i in range(K):
+        z += [p[i], m[i], a[i], c[i]]
+    z += [m[K], a[K], np.array([2 * sl.D2])]
+    z = np.concatenate(z)
+    if kcut:
+        K = len(nodes)
+        odd = [True] + [False] + [True, True, False, False] * K + [True, False]
+        for i, o in enumerate(odd):
+            z[i * nt:(i + 1) * nt] = lowpass(z[i * nt:(i + 1) * nt], kcut, o)
+    info = dict(D=sl.f.D, c0_miss=sl.c0_miss, p1_miss=p1_miss, mu=sl.f.mu, join=sl.f.join)
+    return z, info, sl
+
+
+def cmd_state():
+    path = ARGS[1]
+    nt = int(KW.get("nt", 160))
+    nodes = [float(v) for v in KW["nodes"].split(",")] if "nodes" in KW else NODES
+    z, info, sl = build(path, nt, nodes, int(KW.get("NX", 192)), int(KW["kcut"]) if "kcut" in KW else None)
+    K = len(nodes)
+    if MUT == "p":
+        for i in range(K):
+            o = 2 * nt + 4 * nt * i
+            z[o:o + nt], z[o + nt:o + 2 * nt] = z[o + nt:o + 2 * nt].copy(), z[o:o + nt].copy()
+    elif MUT == "norm":
+        for i in range(K):
+            o = 2 * nt + 4 * nt * i
+            z[o:o + 2 * nt] *= 1.01
+    meta = dict(D=info["D"], M=nt, nodes=nodes, kt=36, kc=60, ks=100)
+    np.savez(KW["out"], zh=z, zl=np.zeros(1), meta=json.dumps(meta))
+    say("wrote", KW["out"], "D %.6f nt %d nodes %d Delta %.12f" % (info["D"], nt, K, z[-1]), {k: "%.2e" % v for k, v in info.items() if k != "D"})
+    return check_eqs(KW["out"])
+
+
+def check_eqs(npz):
+    """each node's fields against the four background equations integrated (RK4, step bg.h) from the node below, and Background.check"""
+    from round_edges import Bg
+    bg = Bg(npz)
+    nodes, bad = bg.nodes, False
+    worst = []
+    for i in range(1, len(nodes)):
+        x, y = nodes[i - 1], bg.states[i - 1].copy()
+        steps = int(np.ceil((nodes[i] - x) / bg.h))
+        h = (nodes[i] - x) / steps
+        for _ in range(steps):
+            k1 = bg.rhs(x, y)
+            k2 = bg.rhs(x + h / 2, y + h / 2 * k1)
+            k3 = bg.rhs(x + h / 2, y + h / 2 * k2)
+            k4 = bg.rhs(x + h, y + h * k3)
+            y = y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+            x += h
+        ref = bg.states[i]
+        worst.append((max(float(np.abs(y[f] - ref[f]).max() / max(np.abs(ref[f]).max(), 1e-30)) for f in range(4)), nodes[i]))
+    e, x = max(worst)
+    ok = e < BAR_EQ
+    bad |= not ok
+    say("%s the nodes against the equations integrated from the node below: largest relative difference %.1e at x %.4g (bar %.0e)" % ("ok  " if ok else "FAIL", e, x, BAR_EQ))
+    w = bg.check((0.03, 0.2, 0.45, 0.65, 0.72, 0.85, 0.89, 0.99))
+    ok = max(w) < BAR_EQ
+    bad |= not ok
+    say("%s Background.check: momentum constraint %.1e, phi_tr %.1e (bar %.0e)" % ("ok  " if ok else "FAIL", w[0], w[1], BAR_EQ))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    if not ARGS:
+        sys.exit(__doc__)
+    sys.exit({"state": cmd_state}[ARGS[0]]())
