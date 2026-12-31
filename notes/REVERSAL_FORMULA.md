@@ -1,0 +1,215 @@
+# The reversal of the higher echoing solutions against a closed formula (#1326)
+
+On the past light cone let $`g = \sqrt2\,d\phi/d\ln r`$, $`\tau = -\ln r`$, $`n = D - 2`$ and
+$`s = \sqrt{n+1} = \sqrt{D-1}`$. The scalar has $`R_{ab} = 2n\,\partial_a\phi\,\partial_b\phi`$. An echoing solution
+rests near $`g = \pm1`$ and now and then reverses.
+
+**Verdict.**
+
+1. **An exact solution goes from the static scale-invariant solution to its time reverse** (*proved*, any n). It is one
+   member of a family with one constant c, which also holds the static solution and the flat uniform collapse. At
+   D = 4 the family is in Brady's self-similar system[^brady].
+2. **On its ingoing null rays the reversal is in closed form** (exact consequence):
+   $`dg/d\tau = (1-g^2)(s+g)`$, with area $`w = 2\,\mathrm{arcoth}\sqrt{D-1}`$. No number is fitted.
+3. **The echoing solutions come close to it** (*numerical evidence*). Solution 3 has w within 2.6×10⁻³ of the formula
+   from D 3.2 to 5.5, and solution 4 within 1.5×10⁻³ from D 3.35 to 5.5. They are not shown to tend to it: from D 3.4
+   to 5 the extrapolation in the solution number misses by 1×10⁻⁴ to 6.4×10⁻⁴, more than its spread. A forecast that
+   allowed 5×10⁻⁴ for solution 4 at D 3.4 missed (−6.2×10⁻⁴). The miss is no single function of the length of the wait.
+4. **Open:** why they come close, and what the center does. The center is not the uniform collapse.
+
+![Six panels on the reversal of the echoing solutions against the formula](../solver/newmath/reversal.svg)
+
+## 1. The exact solution
+
+```math
+ds^2 = r^2\Big[\frac{d\theta^2 - d\chi^2}{n-1} + d\Omega_n^2\Big],\qquad r^n = \cosh\chi\; e^{s\theta},\qquad
+\phi = -\frac{\theta + s\ln\cosh\chi}{\sqrt2\,n},\qquad s^2 = n+1 .
+```
+
+As $`\chi \to \pm\infty`$ it tends to the static scale-invariant solution (Hayward[^hayward] at D = 4, Zhao's fixed
+points[^zhao] above) and to that solution's time reverse. It has no horizon, since
+$`|\nabla r|^2 = (n-1)(s^2 - \tanh^2\chi)/n^2 \gt 0`$, and no regular center.
+
+It is *proved* by substitution into the field equations: by sympy from the Ricci tensor at n = 2, 3, 4 and from the
+reduced equations at any n (`reversal.py exact`). A separate check by hand and with a program that shares no code with
+it (not in this repository) agrees. With s left free the equations fail.
+
+## 2. The family
+
+```math
+ds^2 = r^2\Big[\frac{d\theta^2 - d\chi^2}{(n-1)\,y^2} + d\Omega_n^2\Big],\quad r^n = y^n y'\, e^{s\theta},\quad
+\phi = -\frac{\theta + s\ln y'}{\sqrt2\,n},\quad y'^2 = f(y) = \frac{y^2}{n+1} - \frac{1}{n-1} - \frac{c}{y^{n-1}} .
+```
+
+These are the self-similar solutions whose field shifts under scaling as the static solution's does,
+$`d\phi/d\ln(\text{scale}) = 1/\sqrt{2(n+1)}`$. The equations hold for any n and c (*checked symbolically*:
+`reversal.py family`). The second check of section 1 covered the reversal only.
+
+| c | Member |
+|---|---|
+| $`c^* = -2/((n-1)(n+1))`$ | f has a double zero at y = 1: the static solution, its reverse, and in the limit $`c \to c^*`$ from below the reversal of section 1 |
+| 0 | the flat uniform collapse, outside its similarity cone |
+| $`c \lt c^*`$ | f > 0: y falls from the cone through 1 to an apparent horizon |
+
+At D = 4 this constant of scaling is $`4\pi\kappa^2 = 1/3`$, Christodoulou's $`k^2 = 1/3`$[^christodoulou]. In Brady's
+equations (2.18) to (2.20) the reversal is the orbit $`z = s/(s - T)`$, $`y = (3 - T^2)/4`$ that joins his two
+stationary points (*checked symbolically*). Brady writes closed forms for the stationary solution and κ = 0, in the
+parts read. In D dimensions Frolov[^frolov] has the first integral of the same form at κ = 0. What was searched and
+read is in [LIT_REVIEW.md](LIT_REVIEW.md), in the addendum on this formula.
+
+**Regular center.** Only the inner form with c = 0, the uniform collapse, has $`|\nabla r|^2 \to 1`$ at r = 0
+(*checked symbolically* at n = 2, 3, 4, 7). A member can be joined to it across the similarity cone with finite
+differentiability, about $`C^{(n+1)/2}`$, from the two rates $`-2/s`$ and $`-s`$ there. With c just below $`c^*`$
+that gives a regular center, one reversal and an apparent horizon outside, but no analytic solution (*conjecture*: a
+hand argument, not checked).
+
+## 3. The formula
+
+On the rays $`\theta = \chi + \text{const}`$ of section 1, $`g = -(1 + sT)/(s + T)`$ with $`T = \tanh\chi`$, so that
+
+```math
+\frac{dg}{d\tau} = (1-g^2)(s+g),\qquad w = \int(1-g^2)\,d\tau = \ln\frac{s+1}{s-1} = 2\,\mathrm{arcoth}\,s .
+```
+
+- g leaves $`-1`$ at the rate $`2(s-1)`$ and reaches $`+1`$ at the rate $`2(s+1)`$. The falling reversal is the mirror
+  image.
+- For a state, $`w = (1-x)\Delta/2`$ with x the mean of g² over half an echo.
+- As n grows, $`w \to 2/\sqrt n`$.
+
+## 4. The echoing solutions against it
+
+The states are those of the raw-data repositories (section 8). Area w of one reversal:
+
+| D | formula | solution 2 | solution 3 | solution 4 | solution 5 |
+|---|---|---|---|---|---|
+| 3.35 | 1.55868 |  | 1.55804 | 1.55798 |  |
+| 3.4 | 1.53508 |  | 1.53450 | 1.53446 |  |
+| 3.5 | 1.49100 |  | 1.49032 | 1.49061 |  |
+| 4 | 1.31696 | 1.30447 | 1.31550 | 1.31722 |  |
+| 5 | 1.09861 | 1.09094 | 1.09778 | 1.09799 |  |
+| 6 | 0.96242 | 0.97906 | 0.97394 | 0.96871 | 0.96564 |
+
+Solution 4 at D 3.35 was solved after a first table. It misses by −7.0×10⁻⁴; the forecast for it was
+−7.4×10⁻⁴ with a margin of 1.5×10⁻⁴.
+
+Largest $`|g - \text{formula}|`$ within a quarter echo of the zero of g:
+
+| D | solution 2 | solution 3 | solution 4 | solution 5 |
+|---|---|---|---|---|
+| 4 | 4.5×10⁻² | 1.0×10⁻² | 2.3×10⁻³ |  |
+| 6 | 4.3×10⁻² | 1.3×10⁻² | 5.9×10⁻³ | 2.6×10⁻³ |
+
+- **Extrapolation** (`limit`, exit 1). Aitken's limit of the three highest solutions at each D, with the spread
+  |limit − highest| as its error. From D 3.2 to 8, 9 of 19 pass and all from 3.4 to 5 fail. D 3.2 and 3.3 pass with
+  spreads of 0.07 and 0.05. Where the miss changes sign along the solutions the spread is not a reliable error.
+- **Below D 3.2** solution 3 is the only one high enough, and its miss grows to 1.8×10⁻² at D 3.0017.
+- **Large D.** At a fixed solution number the miss grows with D: 0.07 at D 12 for solution 6. The higher D, the higher
+  the solution needed. The test fails at D 19, 28, 64, 74, 79 and 96.
+- **No collapse in the wait** (`collapse`, exit 1). The wait L is the part of a half period with |g| > 0.9. Against L
+  the misses of solutions 2 to 6 are not one curve, with or without the factor $`e^{nL/2}`$ of the static solution's
+  decay. Solution 4 changes sign at D 3.67, 4.24 and 5.23.
+- **Rate** (`rates`, exit 1). The guess that the curve difference falls like $`e^{-2(s-1)L}`$ fails: none of 57 pairs
+  is within a tenth of it.
+- **Controls.** With $`s = \sqrt n`$, with $`s = \sqrt{n+2}`$, or with the data reversed in time, 0 of 19 D pass.
+  Planted curves and sequences come back (`planted`).
+- **Numerics.** States at two or more harmonic numbers give w within 1.4×10⁻⁶ of each other, and at D 3.5 to 5.5
+  solution 4's agree within 2.6×10⁻⁹ (`agree`).
+
+## 5. The rest of the cone, and inward
+
+Along a null surface the field equations give two first-order equations (*checked symbolically*: `exact`), with
+$`y = (n-1)(P-1)`$, $`P = 1/(1 - 2m/r^{n-1})`$ and $`q = \sqrt2\,r\phi_v/r_v`$:
+
+```math
+\frac{dy}{d\tau} = (n-1+y)(y-g^2),\qquad \frac{dq}{d\tau} = \frac n2\,g + q\,\Big(y + \frac n2 - 1\Big).
+```
+
+On the exact solution both y and q are algebraic in g, with $`\sigma`$ the sign of $`dg/d\tau`$:
+
+```math
+y = \frac{n\,(s+\sigma g)^2}{s^2+1+2s\sigma g} - (n-1),\qquad q = -\frac{2s\sigma + (s^2+1)\,g}{s^2+1+2s\sigma g} .
+```
+
+The states satisfy the equation of y to 10⁻⁴, their own error (`cone`). The largest misses of the closed forms are
+1.9×10⁻³ in y and 4.4×10⁻³ in q for solution 4 at D 4, and 2.0×10⁻³ and 1.8×10⁻³ for solution 5 at D 6.
+
+Inside the cone, with no free number, the exact solution requires
+$`|g+q| = u\,(1+gq)`$, $`u = 2s/(s^2+1)`$, and fixes $`2m/r^{n-1}`$ from g (`inside`):
+
+| State | ξ | miss of the relation | miss of 2m/r^(n−1) |
+|---|---|---|---|
+| D 4, solution 4 | 0.85 | 1.3×10⁻³ | 1.1×10⁻³ |
+| D 4, solution 4 | 0.44 | 2.3×10⁻² | 2.0×10⁻² |
+| D 4, solution 4 | 0.03 | 7.4×10⁻¹ | 3.6×10⁻¹ |
+| D 6, solution 5 | 0.81 | 1.9×10⁻³ | 1.1×10⁻³ |
+
+So the outer part of the higher solutions is near this solution, more of it for each higher one. Near the center it
+is not.
+
+## 6. The center
+
+The exact solution has no regular center, and the one member that has is the uniform collapse, where
+$`s\sqrt2\,d\phi/d\ln T = \pm1`$ (T the proper time left at the center). The solutions do not do that (`center`,
+exit 1): over half an echo the mean of its size is 3.4 to 5.9, and it is within 0.05 of 1 for at most 0.5% of the time.
+
+Its value when the cone is at the middle of its wait (`midwait`), read at the same similarity time, and in brackets at
+$`t - \ln2/\mu`$, from where an outgoing ray reaches the cone then:
+
+| D | solution 2 | solution 3 | solution 4 | solution 5 |
+|---|---|---|---|---|
+| 3.5, wait |  | 4.40 | 6.65 |  |
+| 3.5, value |  | 2.70 (8.02) | 2.69 (7.21) |  |
+| 4, wait | 1.89 | 3.68 | 5.52 |  |
+| 4, value | 2.87 (5.89) | 2.64 (6.09) | 2.53 (5.30) |  |
+| 5, wait | 1.32 | 2.63 | 3.94 |  |
+| 5, value | 3.33 (2.65) | 3.19 (4.99) | 3.07 (4.55) |  |
+| 6, wait | 0.94 | 1.89 | 2.84 | 3.79 |
+| 6, value | 3.71 (0.03) | 3.76 (3.92) | 3.88 (4.60) | 4.00 (4.30) |
+
+The value is level. A static core, with a field linear in T, would make it fall like an exponential in the wait, and
+$`d\ln/dL`$ is nowhere below −0.05. The two time correspondences do not agree with each other, so neither is the
+center's "wait". *Numerical evidence*, waits up to 6.6.
+
+## 7. The period
+
+With $`J = (n/2)(\Delta/2w - 1)`$, a definition, the period is $`\Delta = 2w\,(1 + 2J/n)`$. A closed w leaves J. No law
+of J is found (`counts`).
+
+| D | step of J from each solution to the next |
+|---|---|
+| 4 | 1.32, 1.35, 1.39 |
+| 6 | 1.76, 1.92, 1.97, 1.99 |
+| 16 | 2.15, 2.11, 2.08 |
+| 96.54, solutions 8 to 11 | 2.28, 2.25, 2.22, 2.20 |
+
+From D 6 up the step is near 2 and at large D falls slowly toward it (*conjecture*). The measured wait equals the half
+period less the formula's time from g = −0.9 to 0.9 to within 0.004 for the highest solution at D 3.5 to 6, and 0.028
+at D 8.
+
+## 8. Reproducing
+
+From the repository root, with the raw-data repositories at choptuik-large-d-raw c88f06e8e and
+choptuik-large-d-raw2 beb7ba3e. Float64 only; numpy, and sympy for `exact` and `family`.
+
+```sh
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
+R=(../choptuik-large-d-raw2/I1326-{quiet-mm5,low4-mm5,s4low-win2,low5-mm5,third96-mm5}
+   ../choptuik-large-d-raw/I1326-lowd-mm5 ../choptuik-large-d-raw2/I1326-whole-d-dh170)
+for c in states inside cone center midwait; do python3 solver/newmath/reversal.py $c "${R[@]}"; done
+for c in limit rates counts collapse plot; do python3 solver/newmath/reversal.py $c; done
+python3 solver/newmath/reversal.py agree "${R[@]}"
+for c in planted exact family; do python3 solver/newmath/reversal.py $c; done
+```
+
+`center`, `limit`, `rates` and `collapse` exit 1: each tests a bar or a guess that the data do not meet. The others
+exit 0. Each check has a planted fault, `--mutate=`, listed in the script.
+
+[^brady]: P. R. Brady, *Scalar field collapse: self-similarity and criticality*, Phys. Rev. D 51, 4168 (1995),
+    gr-qc/9409035.
+[^hayward]: S. A. Hayward, *An extreme critical space-time: echoing and black-hole perturbations*, Class. Quantum Grav.
+    17, 4021 (2000), gr-qc/0004038.
+[^zhao]: W. Zhao, arXiv:1503.00666.
+[^frolov]: A. V. Frolov, gr-qc/9806112, Eq. (12).
+[^christodoulou]: D. Christodoulou, Ann. of Math. 140, 607 (1994); not read, its k² = 1/3 and range as quoted by Singh,
+    arXiv:2210.11325, and Zheng, arXiv:2605.16235.

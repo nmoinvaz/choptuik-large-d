@@ -4644,8 +4644,9 @@ center is the flat uniform collapse, and its 2m/r on the past cone is 1/4 = k²/
 | R9 | **W. Zheng**, arXiv:2605.16235 | Abstract and the introduction's part on k | "Christodoulou's original construction of k-self-similar naked singularities [15] applies for all 0 < k² < 1/3" | the same |
 
 **Not read:** D. Christodoulou, Ann. of Math. 140, 607 (1994), the source of k² = 1/3 (no free copy). Its range and
-formulas here are as Singh and Zheng quote them. Also Brady, CQG 11, 1255 (1994); Oliveira-Neto and Takakura; Clément and Fabbri's 3+1 and 2+1 papers beyond
-their records (gr-qc/0101073, 0109002, 0109009, 0112023 are 2 + 1 dimensional by their abstracts).
+formulas here are as Singh and Zheng quote them. Also Brady, CQG 11, 1255 (1994); Oliveira-Neto and Takakura; Clément
+and Fabbri's 3+1 and 2+1 papers beyond their records (gr-qc/0101073, 0109002, 0109009, 0112023 are 2 + 1 dimensional by
+their abstracts).
 
 | Channel | Query | Result |
 |---|---|---|
