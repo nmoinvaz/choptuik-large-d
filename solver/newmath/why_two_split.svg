@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="452" viewBox="0 0 1100 452" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1100" height="452" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">What about D moves the growth rate at D = 3.97: d(Re λ)/dD by part (n = D − 2)</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Blue: one of the four places where D enters. Orange: the sum of the four. Gray: the slope of rates solved on neighboring D, which the sum must match.</text>
+<text x="270.0" y="98.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">2 lobes</text>
+<line x1="323.3" y1="112.0" x2="323.3" y2="352.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="323.3" y="367.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-2</text>
+<line x1="430.0" y1="112.0" x2="430.0" y2="352.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="430.0" y="367.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="536.7" y1="112.0" x2="536.7" y2="352.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="536.7" y="367.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="270.0" y1="352.0" x2="590.0" y2="352.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="264.0" y="356.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="270.0" y1="272.0" x2="590.0" y2="272.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="264.0" y="276.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="270.0" y1="192.0" x2="590.0" y2="192.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="264.0" y="196.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="270.0" y1="112.0" x2="590.0" y2="112.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="264.0" y="116.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="270.0" y1="352.0" x2="590.0" y2="352.0" stroke="#52514e" stroke-width="1"/>
+<line x1="270.0" y1="112.0" x2="270.0" y2="352.0" stroke="#52514e" stroke-width="1"/>
+<text x="430.0" y="386.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">d(Re λ)/dD at l = 2 (per unit of D)</text>
+<text x="252.0" y="232.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 252.0 232.0)">part</text>
+<line x1="430.0" y1="112.0" x2="430.0" y2="352.0" stroke="#52514e" stroke-width="1.2"/>
+<text x="230.0" y="136.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">angular term l(l+n−1)</text>
+<rect x="419.0" y="121.0" width="11.0" height="22" fill="#2a78d6"><title>angular term l(l+n−1), l = 2: -0.20534</title></rect>
+<text x="414.0" y="136.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.205</text>
+<text x="230.0" y="176.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">damping and other explicit n</text>
+<rect x="430.0" y="161.0" width="24.7" height="22" fill="#2a78d6"><title>damping and other explicit n, l = 2: +0.46303</title></rect>
+<text x="459.7" y="176.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">+0.463</text>
+<text x="230.0" y="216.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">coupling field–metric, √(2n)</text>
+<rect x="430.0" y="201.0" width="17.9" height="22" fill="#2a78d6"><title>coupling field–metric, √(2n), l = 2: +0.33497</title></rect>
+<text x="452.9" y="216.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">+0.335</text>
+<text x="230.0" y="256.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">the background itself</text>
+<rect x="363.4" y="241.0" width="66.6" height="22" fill="#2a78d6"><title>the background itself, l = 2: -1.24911</title></rect>
+<text x="358.4" y="256.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1.249</text>
+<text x="230.0" y="296.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">sum of the four parts</text>
+<rect x="395.0" y="281.0" width="35.0" height="22" fill="#eb6834"><title>sum of the four parts, l = 2: -0.65645</title></rect>
+<text x="390.0" y="296.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.656</text>
+<text x="230.0" y="336.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">slope of the solved rates</text>
+<rect x="395.0" y="321.0" width="35.0" height="22" fill="#7a7668"><title>slope of the solved rates, l = 2: -0.65645</title></rect>
+<text x="390.0" y="336.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.656</text>
+<text x="700.0" y="98.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">4 lobes</text>
+<line x1="753.3" y1="112.0" x2="753.3" y2="352.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="753.3" y="367.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-2</text>
+<line x1="860.0" y1="112.0" x2="860.0" y2="352.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="860.0" y="367.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="966.7" y1="112.0" x2="966.7" y2="352.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="966.7" y="367.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="700.0" y1="352.0" x2="1020.0" y2="352.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="356.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="700.0" y1="272.0" x2="1020.0" y2="272.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="276.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="700.0" y1="192.0" x2="1020.0" y2="192.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="196.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="700.0" y1="112.0" x2="1020.0" y2="112.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="116.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="700.0" y1="352.0" x2="1020.0" y2="352.0" stroke="#52514e" stroke-width="1"/>
+<line x1="700.0" y1="112.0" x2="700.0" y2="352.0" stroke="#52514e" stroke-width="1"/>
+<text x="860.0" y="386.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">d(Re λ)/dD at l = 4 (per unit of D)</text>
+<text x="682.0" y="232.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 682.0 232.0)">part</text>
+<line x1="860.0" y1="112.0" x2="860.0" y2="352.0" stroke="#52514e" stroke-width="1.2"/>
+<rect x="851.4" y="121.0" width="8.6" height="22" fill="#2a78d6"><title>angular term l(l+n−1), l = 4: -0.16051</title></rect>
+<text x="846.4" y="136.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.161</text>
+<rect x="860.0" y="161.0" width="25.6" height="22" fill="#2a78d6"><title>damping and other explicit n, l = 4: +0.48031</title></rect>
+<text x="890.6" y="176.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">+0.480</text>
+<rect x="860.0" y="201.0" width="9.7" height="22" fill="#2a78d6"><title>coupling field–metric, √(2n), l = 4: +0.18218</title></rect>
+<text x="874.7" y="216.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">+0.182</text>
+<rect x="740.9" y="241.0" width="119.1" height="22" fill="#2a78d6"><title>the background itself, l = 4: -2.23245</title></rect>
+<text x="735.9" y="256.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-2.232</text>
+<rect x="767.7" y="281.0" width="92.3" height="22" fill="#eb6834"><title>sum of the four parts, l = 4: -1.73047</title></rect>
+<text x="762.7" y="296.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1.730</text>
+<rect x="767.7" y="321.0" width="92.3" height="22" fill="#7a7668"><title>slope of the solved rates, l = 4: -1.73048</title></rect>
+<text x="762.7" y="336.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1.730</text>
+<text x="16.0" y="440.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/why_two_split.csv (why_two.py split, J = 16, 64 harmonics of the background)</text>
+<text x="16.0" y="424.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="424.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1084" y="440" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

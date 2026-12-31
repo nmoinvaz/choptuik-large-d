@@ -59,7 +59,8 @@ _CACHE = {}
 
 
 def coefficients(translation_gauge, mutate=None):
-    """{equation: {(field, (tau order, x order)): function of (x, q, L, background)}}"""
+    """{equation: {(field, (tau order, x order)): function of (x, q, L, background)}}, with H0 = H2 + (q - 1 + g) K
+    for g = translation_gauge: False or 0, True or 1, or a number between"""
     key = (translation_gauge, mutate == "coupling")
     if key in _CACHE:
         return _CACHE[key]
@@ -69,7 +70,7 @@ def coefficients(translation_gauge, mutate=None):
     raw = sm.coeffs()
     sm.mutate = None
     t, r, q, L, kap = sm.t, sm.r, sm.q, sm.L, sm.kap
-    sub = {sm.H0: sm.H2 + (q if translation_gauge else q - 1) * sm.K, kap: 1}
+    sub = {sm.H0: sm.H2 + (q - 1 + sp.nsimplify(float(translation_gauge))) * sm.K, kap: 1}
     funcs = {"H1": sm.H1, "H2": sm.H2, "K": sm.K, "chi": sm.chi, "al": sm.al, "a": sm.a, "ph": sm.ph0}
     x, s = sp.Symbol("x", positive=True), sp.Symbol("s", positive=True)          # s = e^{-tau}: r = x s
     fs = {(f, d): sp.Symbol(f"f_{f}_{d[0]}{d[1]}") for f in FIELDS for d in ND}
@@ -118,6 +119,8 @@ def coefficients(translation_gauge, mutate=None):
 
 
 class Problem:
+    cut = -1.0                     # the exponents at the centre above this are the regular ones, near zero
+
     def __init__(p, bg, l, J=12, mutate=None, xm=0.55, us=0.15, rho=0.24, ku=28, ncirc=72, h=4e-3, x0=2e-4, every=5):
         p.bg, p.l, p.J, p.mutate = bg, l, J, mutate
         n = bg.n
@@ -347,7 +350,7 @@ class Problem:
         coupling among them, so this is not the plain kernel; the count of exponents stays exact"""
         from scipy.linalg import schur
         B = p.centre_matrix(p.x0, lam)
-        T, Q, count = schur(B, output="complex", sort=lambda v: v.real > -1.0)
+        T, Q, count = schur(B, output="complex", sort=lambda v: v.real > p.cut)
         assert count == p.nE + p.nO, ("regular exponents at the centre", count, p.nE + p.nO)
         Q = Q[:, :count]
         if "W" not in fixed:                                     # fixed once, so the basis is analytic in lambda

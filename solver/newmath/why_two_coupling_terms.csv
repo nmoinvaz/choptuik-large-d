@@ -1,0 +1,10 @@
+term,dre_ds,dim_ds,dD2_ds
+all of the field equation's,0.661349,-0.454013,1.019322
+H1 in the field equation,0.857394,0.756036,1.321481
+H2 in the field equation,-0.411049,-0.714970,-0.633540
+K in the field equation,0.215003,-0.495079,0.331379
+undifferentiated metric in the field equation,-0.028200,0.023956,-0.043464
+derivatives of the metric in the field equation,0.689549,-0.477969,1.062786
+chi in E_t-theta,0.602291,-0.543518,0.928297
+chi in E_r-theta,-0.122748,0.142293,-0.189189
+chi in the constraint C,0.181806,-0.052787,0.280213
