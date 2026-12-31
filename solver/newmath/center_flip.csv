@@ -1,4 +1,10 @@
 table,D,solution,at,name,value
+repeat,4.0,2,,before,1.82e-07
+repeat,4.0,2,,through,1.07e-06
+repeat,4.0,2,,half_period,1.07e-06
+repeat,4.0,3,,before,4.55e-07
+repeat,4.0,3,,through,2.90e-06
+repeat,4.0,3,,half_period,1.56e-05
 bounce,4.0,,1.2000/0.7,beta_in,0.83333
 bounce,4.0,,1.2000/0.7,beta_out,0.84595
 bounce,4.0,,1.2000/0.7,at_x,5.00000
