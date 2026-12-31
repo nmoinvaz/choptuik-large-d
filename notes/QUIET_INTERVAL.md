@@ -63,6 +63,10 @@ differences, so it fails whenever the plain run passes.
 
 No forecast was written before these numbers were first looked at, so this is not a blind test.
 
+**Finer grids.** Solutions 3 and 4 were solved again with M 128 and 192, up from 96 and 128. The six largest
+differences move by less than 10⁻⁸, and the values of section 3 by less than 10⁻⁵. At M 192 Newton stops at
+max|F| = 2.1×10⁻²⁰, above rtshoot's own bar of 10⁻²⁴, so its log says NOT SOLVED.
+
 ## 3. The quiet interval
 
 **On the cone** the solution nearby is the static scale-invariant one of
@@ -127,9 +131,10 @@ python3 solver/newmath/quiet_interval.py clock $R/I1328-modes-dh170/got/d4_M48.r
 python3 solver/newmath/quiet_interval.py overlay $Q/s1_D4_M48.rts $Q/s2_D4_M96.rts $Q/s3_D4_M96.rts $Q/s4_D4_M128.rts --out=$T
 python3 solver/newmath/quiet_interval.py quiet $Q/s2_D4_M96.rts $Q/s3_D4_M96.rts $Q/s4_D4_M128.rts --out=$T
 python3 solver/newmath/quiet_interval.py plot
+python3 solver/newmath/quiet_interval.py overlay $Q/s1_D4_M48.rts $Q/s2_D4_M96.rts $Q/s3_D4_M128.rts $Q/s4_D4_M192.rts
 ```
 
-`overlay` exits 1, since the center misses its bar. The others exit 0.
+`overlay` exits 1, since the center misses its bar. The others exit 0. The last line is the run on the finer grids.
 
 Planted errors, each exits 1: `clock --mutate=sign|norm|rho`, `overlay --mutate=max|swap`,
 `quiet --mutate=value|gamma`, `plot --check --mutate=move`.
