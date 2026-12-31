@@ -44,19 +44,23 @@ to x = 0.9, which divides by x − c.
 
 | check | result | exit |
 |---|---|---|
-| solution 1, D = 3.5, l = 2, stored rates +0.442718+1.177796i and −0.008571+0.358018i | kept, both within 10⁻⁶ | 0 |
-| solution 1, D = 3.5, l = 3, stored rates +0.350406+1.299820i and +0.071315+0.333829i | kept, within 10⁻⁶ | 0 |
-| the same, background scaled by 1.01 (`shiftbg`) | +0.4437+1.042i and −0.0063+0.487i, none kept | 1 |
-| the same, coupling to the metric dropped (`--mutate=coupling`) | +0.629 and +0.105, none kept | 1 |
-| the same, l + 1 in the constraint check (`--wrongl=1`) | E_tr and G_tt about 0.3, none kept | 1 |
+| solution 1, D = 3.5, l = 2, stored rates +0.442718+1.177796i and −0.008571+0.358018i, time domain | both kept, miss 0 | 0 |
+| solution 1, D = 3.5, l = 3, stored rates +0.350406+1.299820i and +0.071315+0.333829i, time domain | both kept, miss at most 10⁻⁶ | 0 |
+| the l = 2 row with the background scaled by 1.01 (`shiftbg`) | no row kept | 1 |
+| the same, coupling to the metric dropped (`--mutate=coupling`) | no row kept | 1 |
+| the same, l + 1 in the constraint check (`--wrongl=1`) | E_tr and G_tt about 0.3, no row kept | 1 |
+| frequency domain (`road`) on the .rts state, l = 2 | +0.442720+1.178028i, miss 2.3×10⁻⁴ (bar 10⁻³) | 0 |
+| the same with `--mutate=shift` | +0.447820+0.975730i, miss 0.20 | 1 |
+| the same with `--mutate=coupling` | −0.787108+1.073944i, miss 1.2 | 1 |
 | sampler with p and m swapped (`--mutate=p`) | `bg` tt 8.9×10⁻² | 1 |
 | sampler with p and m scaled by 1.01 (`--mutate=norm`) | `bg` tt 5.2×10⁻⁵ | 1 |
-| planted modes on solution 2, D = 5.03125, l = 2 (`scalar_waves.py plant`) | PASS: the leading kept mode is kept, 10⁻² added to K is dropped | 0 |
-| the same with `--eps=0` | FAIL: nothing planted, the mode stays kept | 1 |
+| planted modes on solution 2, D = 5.03125, l = 2 (`sw plant`) | PASS: the leading mode is kept (M_t 7.0×10⁻⁶), the same with 10⁻² added to K is dropped (M_t 2.1×10⁻³) | 0 |
+| the same with `--eps=0` | FAIL: the same with 0 added to K is kept | 1 |
 
 The two sets of stored rates are from `scalar_waves_rates.csv`. The frequency-domain road on the same state gives
-+0.44272+1.17803i (l = 2) and +0.35047+1.30019i (l = 3); the time domain agrees to 7×10⁻⁵. The commands and logs are in
-the raw folder I1335-sph2-dh170 of choptuik-large-d-raw2 (`r2/road_*`, `r2/ctl_*`, `r2/pl/`).
++0.44272+1.17803i (l = 2) and +0.35047+1.30019i (l = 3); the two routes differ by 2.3×10⁻⁴ at l = 2. The commands and
+logs are in the raw folder I1335-sph2-dh170 of choptuik-large-d-raw2 (`r2/road_*`, `r2/ctl_*`, `r2/final/`; `r2/pl/` is
+an earlier run of the planted check with M_t 2.4×10⁻⁴ for the same mode and the same verdicts).
 
 ## 3. The filter, and what x_min does to it
 
