@@ -446,7 +446,67 @@ def cmd_wave():
             w_.writerow(row)
 
 
-cmds = {"forecast": cmd_forecast, "rate": cmd_rate, "table": cmd_table, "collapse": cmd_collapse, "wave": cmd_wave}
+def cmd_onsets():
+    """at_ring_end.py onsets RINGS.csv --dirs=. --walk=CSV,.. --rates=at_ring_end_rates.csv --zeros=wave_lobes_zeros.csv [--out=at_ring_end_onsets.csv] [--mutate=dend]:
+    the largest growing l against eps = D - D_end.  Rows `onset`: the stored end of growth of each l (zeros), L eps^(3/2) against n T_h / (2 P) and the forecast ends.
+    Rows `crossing`: where the measured Re lambda of the resolved rates falls through 0 (linear in ln l between the neighbors), against the forecast root in l.
+    Rows `curve`: the forecast l_max(eps) from the cubic oscillator and from the classical term alone"""
+    from scipy.optimize import brentq
+    mod, Delta_fn, Dend = stored(ARGS[1:], KW["dirs"].split(","), KW["walk"].split(","))
+    C = constants(mod, Delta_fn, Dend)
+    C["Dend"] = Dend
+    p = 1.5
+    Dend0 = Dend
+    if MUT == "dend":
+        C["Dend"] = Dend + 0.005
+    lead = C["n"] * C["Th"] / (2 * C["P0"])
+    head = ["kind", "l", "D", "eps", "l_star", "L_eps_p", "forecast_l_star", "classical_l_star", "forecast_D", "classical_D"]
+    out = []
+    g = lambda fn, D: (lambda x: (D - 2) / 2 - fn(C, math.exp(x), D))
+    root = lambda fn, D: math.exp(brentq(g(fn, D), math.log(1.0), math.log(1e6), xtol=1e-9)) if g(fn, D)(0.0) * g(fn, D)(math.log(1e6)) < 0 else float("nan")
+    for r in csv.DictReader(open(KW["zeros"])):
+        l, D = int(r["l"]), float(r["D_end"])
+        eps = D - Dend0
+        out.append(["onset", l, "%.5f" % D, "%.6f" % eps, "%d" % l, "%.4f" % (L_of(l, D) * eps ** p), "", "", "%.5f" % end_of(C, l, loss_uniform), "%.5f" % end_of(C, l, loss_classical)])
+    rows = [r for r in csv.DictReader(open(KW["rates"])) if r["resolved"] == "yes"]
+    for D in sorted({float(r["D"]) for r in rows}):
+        pts = sorted((int(r["l"]), float(r["re_fine"])) for r in rows if float(r["D"]) == D)
+        eps = D - Dend0
+        pos = [q for q in pts if q[1] > 0]
+        neg = [q for q in pts if q[1] <= 0 and q[0] > (pos[-1][0] if pos else 0)]
+        if not pos or not neg:
+            continue
+        (l1, r1), (l2, r2) = pos[-1], neg[0]
+        lstar = math.exp(math.log(l1) + (math.log(l2) - math.log(l1)) * r1 / (r1 - r2))
+        lf, lc = root(loss_uniform, D), root(loss_classical, D)
+        out.append(["crossing", "%d-%d" % (l1, l2), "%.5f" % D, "%.6f" % eps, "%.1f" % lstar, "%.4f" % ((lstar + (D - 3) / 2) * eps ** p), "%.1f" % lf, "%.1f" % lc, "", ""])
+    for eps in np.geomspace(0.002, 0.05, 25):
+        D = Dend0 + eps
+        lf, lc = root(loss_uniform, D), root(loss_classical, D)
+        out.append(["curve", "", "%.5f" % D, "%.6f" % eps, "", "", "%.1f" % lf, "%.1f" % lc, "", ""])
+    print("leading constant n T_h / (2 P) = %.4f" % lead)
+    for row in out:
+        if row[0] != "curve":
+            print(" ".join(str(v) for v in row))
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(head)
+            w.writerows(out)
+    on = [r for r in out if r[0] == "onset"]
+    err = {int(r[1]): float(r[8]) - float(r[2]) for r in on}
+    epsl = {int(r[1]): float(r[3]) for r in on}
+    rel = {l: err[l] / epsl[l] for l in err}
+    check("forecast end of growth within 10 % of eps at every stored onset with l >= 16", all(abs(rel[l]) < 0.1 for l in rel if l >= 16),
+          "relative error of eps " + " ".join("%d:%+.1f%%" % (l, 100 * rel[l]) for l in sorted(rel)))
+    ls = np.log([int(r[1]) for r in on])
+    slope = lambda col: float(np.polyfit(ls, np.log([float(r[col]) - Dend0 for r in on]), 1)[0])
+    sm, sf = slope(2), slope(8)
+    check("local exponent d ln eps / d ln l of the forecast ends within 0.03 of the stored ones", abs(sm - sf) < 0.03, "stored %.3f, forecast %.3f; -2/3 would hold L eps^(3/2) constant" % (sm, sf))
+    finish()
+
+
+cmds = {"onsets": cmd_onsets, "forecast": cmd_forecast, "rate": cmd_rate, "table": cmd_table, "collapse": cmd_collapse, "wave": cmd_wave}
 
 if __name__ == "__main__":
     if not ARGS or ARGS[0] not in cmds:
