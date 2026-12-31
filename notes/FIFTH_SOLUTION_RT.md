@@ -94,7 +94,7 @@ equations are fitted without the constraint.
 | 7.5 | 7.508786834 | +6.2×10⁻¹⁰ | 1.0×10⁻⁷ |
 | 7 | 8.278286184 | +1.4×10⁻¹⁰ | 5.3×10⁻⁸ |
 | 6.7947 | 8.647489142 | +2.5×10⁻¹⁰ | 1.1×10⁻⁸ |
-| 6.7 | 8.829995731 | +2.3×10⁻⁸ | 1.0×10⁻⁶ |
+| 6.7 | 8.829995731 | -5.0×10⁻¹⁰ | 3.4×10⁻⁸ |
 | 6.6 | 9.031752039 | -7.0×10⁻¹¹ | 1.6×10⁻⁷ |
 | 6.5 | 9.243318020 | +5.1×10⁻⁸ | 5.9×10⁻⁷ |
 | 6.4205 | 9.418868089 | +1.8×10⁻⁹ | 1.6×10⁻⁹ |
@@ -102,7 +102,10 @@ equations are fitted without the constraint.
 | 6.25 | 9.818630875 | +7.9×10⁻¹⁰ | 2.5×10⁻⁹ |
 | 6.125 | 10.132946405 | -7.4×10⁻¹⁰ | 1.2×10⁻⁷ |
 
-At D 6.5 and 6.7 the second solve's own error is over the 3×10⁻⁷ bar, so those two are checks and not second values.
+At D 6.5 the second solve's own error is over the 3×10⁻⁷ bar, so that one is a check and not a second value.
+
+At D 6.7 the first two solves ended with an error of 10⁻⁶. The third, one stage at 10⁻²⁴ from the converged state, gives
+the row above.
 
 The 64-point values at D 7, 6.7947 and 6.6 ended at 10⁻¹⁹ and are not second values (section 3).
 
@@ -110,3 +113,27 @@ At D 6.25 a solve on 128 points at 10⁻²⁶ differs from the 96-point value by
 constraint leave Δ to 3.2×10⁻⁷, over the 3×10⁻⁷ bar, so it is a check and not the point's value. A restart at 10⁻³⁰,
 below what double-double resolves, ended 6.5×10⁻⁷ away with "SOLVED". The error of the equations alone, 7.0×10⁻⁷, shows
 that one to be unsolved.
+
+## 6. Where the last stage stops
+
+Below noise 10⁻²² the weak steps have a floor, seen between 5×10⁻⁶ and 3×10⁻⁴ at D 6 and 7.5. A goal of 10⁻⁶ on the
+last step is then often not reached, and a run that passes it does so by chance. The later runs stop at 3×10⁻⁵, about
+the width of the prior (`--pass=3e-5 --tol=3e-5`). Such a run counts only if its last step also moved Δ by less than
+3×10⁻⁷.
+
+## 7. Below D 6.25, 96 points are too few
+
+The top quarter of the harmonics of t measures the truncation.
+
+| D | points | top quarter of harmonics |
+|---|---|---|
+| 6.25 | 96 | 2.4×10⁻⁹ |
+| 6.125 | 96 | 1.3×10⁻⁸ |
+| 6 | 96 | 2.6×10⁻⁷ |
+| 6 | 128 | 1.5×10⁻⁹ |
+
+So D 6 has no 96-point value, and the walk below it is on 128 points.
+
+A start on 128 points is extrapolated in 1/D from the states above. Its largest residual was 3×10⁻⁵ at a step of 0.125
+that solved, and 8×10⁻⁵ to 1×10⁻⁴ at the step from 6 to 5.875, which diverged. So each step is the largest whose start
+has a residual under 3×10⁻⁵.
