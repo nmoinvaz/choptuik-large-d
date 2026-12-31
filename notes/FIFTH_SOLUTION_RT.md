@@ -1,6 +1,8 @@
 # The fifth echoing solution below D 6.25, in Reiterer and Trubowitz's form (#1326)
 
-**Verdict.** Work in progress. *Numerical evidence.*
+**Verdict.** Solution 5 has shooting-form values at eleven points from D 7.5 down to D 6, on 96 points down to D 6.125
+and on 128 at D 6, where the echo is 10.465991947. D 5.75 to 4 are not reached. D 6's second setting is a weak check
+(section 10). *Numerical evidence.*
 
 ## 1. From the log grid to the shooting form
 
@@ -223,13 +225,14 @@ The table's controls, with `--low=6.1`: without a mutation it exits 0; `jump`, `
 python3 solver/rt/rt_low.py table OUT --series=hp/data/points_log_s5.csv --write=hp/data/points_rt_fifth.csv
 ```
 
-writes `hp/data/points_rt_fifth.csv`. OUT is the folder `I1326-low5-mm5/walk` of the raw-data repository
-`choptuik-large-d-raw2`. The points agree with the polynomial in 1/(D−2) through their neighbors to 1.3×10⁻⁶ or better
-inside the range.
+writes `hp/data/points_rt_fifth.csv` and exits 0 with eleven points counted. OUT is the folder `I1326-low5-mm5/walk` of
+the raw-data repository `choptuik-large-d-raw2`. The points agree with the polynomial in 1/(D−2) through their neighbors
+to 1.3×10⁻⁶ or better inside the range.
 
 ## 13. What is not reached
 
-D 5.75, 5.5, 5.25, 5 and 4 have no value.
+D 5.75, 5.5, 5.25, 5 and 4 have no value. The echo at D 5 was forecast before any solve there, by two rules from
+solutions 3 and 4, as 13.80 and 13.82. Neither is scored.
 
 - A point on 128 points takes about 85 minutes on 3 threads for its two runs, and its second setting as long again.
 - A walk through predicted states keeps the predicted Δ (section 5), so each point has to be solved in turn.
