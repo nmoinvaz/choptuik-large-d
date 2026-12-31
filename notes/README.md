@@ -196,6 +196,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REPORT_1326n.md](REPORT_1326n.md) | #1326 third and fourth solutions, growing modes (dh610, 2026-12-24, stopped at the 13:00 UTC cap) |
 | [REPRODUCTION.md](REPRODUCTION.md) | Reproduction test of the README's commands |
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
+| [REVERSAL_CORE.md](REVERSAL_CORE.md) | The core of the higher echoing solutions (#1326) |
 | [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) | The reversal of the higher echoing solutions against a closed formula (#1326) |
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
 | [RING_END.md](RING_END.md) | Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335) |
