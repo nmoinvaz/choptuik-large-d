@@ -1016,6 +1016,25 @@ The reversal is the limit c → −2/((n − 1)(n + 1)): rⁿ = cosh χ e^(sθ),
 - Note, finding: [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) section 8; F1363.
 - Prior work: as U3.
 
+### U5. The core at one moment
+
+```math
+F=\sqrt2\,\frac{d\phi}{d\ln T},\qquad y=F\,(q_u+q_v)-q_uq_v,\qquad
+\frac{dq_u}{d\ln r}=-\frac n2q_v-\Bigl(y+\frac n2-1\Bigr)q_u .
+```
+
+- Letters: T is the proper time left at the center; q_u and q_v are √2 r ∂φ/∂r along the two light rays through a point;
+  y = (n − 1)(1/|∇r|² − 1). The equation of q_v is in the note.
+- Meaning: near the center a higher echoing solution is, at each moment, the regular self-similar solution of the rate F
+  of that moment. F is not constant within a rest.
+- Range: solutions 2 to 5, D 3.5 to 6, from the center to half the depth of the light cone, the middle of a rest.
+- Accuracy: 0.014 to 0.060 (rms in q, which is of order 1), falling about like one over the period.
+- Fitted numbers: 0, but F(T) is read from the solution: no law for it is known, so the period does not follow.
+- Status: the self-similar solution is checked symbolically; numerical evidence for the echoing solutions.
+- Script: [reversal_core.py](../solver/newmath/reversal_core.py) `core`.
+- Note, finding: [REVERSAL_CORE.md](REVERSAL_CORE.md); F1368.
+- Prior work: Brady, Phys. Rev. D 51, 4168 (1995), at D = 4; Zhao, arXiv:1503.00666, in D dimensions.
+
 ## X. Everything else
 
 ### X1. Exponent at the Cauchy horizon and at every light cone

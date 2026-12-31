@@ -168,9 +168,10 @@ $`t - \ln2/\mu`$, from where an outgoing ray reaches the cone then:
 | 6, wait | 0.94 | 1.89 | 2.84 | 3.79 |
 | 6, value | 3.71 (0.03) | 3.76 (3.92) | 3.88 (4.60) | 4.00 (4.30) |
 
-The value is level. A static core, with a field linear in T, would make it fall like an exponential in the wait, and
-$`d\ln/dL`$ is nowhere below −0.05. The two time correspondences do not agree with each other, so neither is the
-center's "wait". *Numerical evidence*, waits up to 6.6.
+The value at mid-wait is level against the length of the wait. Within a wait it is not
+([REVERSAL_CORE.md](REVERSAL_CORE.md)). A static core, with a field linear in T, would make it fall like an exponential
+in the wait, and $`d\ln/dL`$ is nowhere below −0.05. The two time correspondences do not agree with each other, so
+neither is the center's "wait". *Numerical evidence*, waits up to 6.6.
 
 ## 7. The period
 
@@ -228,7 +229,8 @@ Light that stays on the orbit b turns $`b\,w/(2\pi\sqrt{n-1})`$ times in half an
   with b taken from the size of the field there. Farther in the turns first fall below the chain. The light rings of
   [RING_STATIC.md](RING_STATIC.md) lie there.
 - **The core.** At ξ 0.14 the reversal is off the line by 0.04, at 0.05 by 0.13, and light turns 10 % less and 50 % more
-  than in the chain. What fixes b at the center is open. In units of d it is 2.05 and 1.96 for solutions 3 and 4 at D 4.
+  than in the chain. What fixes b at the center is open
+  ([REVERSAL_CORE.md](REVERSAL_CORE.md)). In units of d it is 2.05 and 1.96 for solutions 3 and 4 at D 4.
 - **Controls.** With $`s = \sqrt n`$, or with a period 1 % too long, every one of the 20 states misses its bar and
   `depth` fails.
 

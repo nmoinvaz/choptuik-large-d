@@ -4663,3 +4663,6 @@ their abstracts).
 | WebSearch, extended | Oliveira-Neto and Takakura; Clément and Fabbri, extreme static scalar solution | gr-qc/0307053; nothing further by Clément and Fabbri |
 | Text read | gr-qc/0307053 (Oliveira-Neto and Takakura) | r and the field depend on v/u alone, so the field does not shift under scaling: another solution |
 | Text search | gr-qc/9802065 (several scalar fields) | sigma models with two fields; not found there |
+| WebSearch, extended | echoing as a sequence of static solutions and their time reverses, boosts, long periods (the chain of [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) section 8) | none with this picture |
+| WebSearch, extended | heteroclinic chains and echoing solutions of a scalar field | none |
+| Text search, sections 2.2 and B read | arXiv:1503.00666 (Zhao) | the two static points of the homothetic system in D dimensions, and passages from them to black holes or naked singularities; no solution that joins the two is written down |
