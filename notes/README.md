@@ -187,6 +187,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REPRODUCTION.md](REPRODUCTION.md) | Reproduction test of the README's commands |
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
+| [RINGS_MERGE_WAVES.md](RINGS_MERGE_WAVES.md) | Waves where the light rings end (#1335) |
 | [RING_END.md](RING_END.md) | Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335) |
 | [RING_MAP.md](RING_MAP.md) | Where do the light rings of low dimensions go? (#1335) |
 | [RING_STAY.md](RING_STAY.md) | How long light stays just above the end of the light rings (#1335) |
