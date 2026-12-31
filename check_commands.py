@@ -679,6 +679,7 @@ def main():
     if opt.mode == "run":
         if not opt.trees or not opt.logs:
             p.error("run needs --trees and --logs")
+        os.environ["PATH"] = os.path.dirname(os.path.abspath(opt.python)) + os.pathsep + os.environ.get("PATH", "")
         bad = do_run(rows, opt)
     write_table(opt.out, rows)
     summary(rows)
