@@ -538,7 +538,7 @@ def bisect(ex, name, lo, hi, sl, cfg, cone, tol, W):
         k = next((i for i, x in enumerate(ss) if x != sl), W)
         old = hi - lo
         lo, hi = (ps[k - 1] if k else lo), (ps[k] if k < W else hi)
-        print(f"  round: width {float(hi - lo):.2e} [{time.strftime('%H:%M:%S', time.gmtime())} UTC]", flush=True)
+        print(f"  round: width {float(hi - lo):.2e} lo {lo} [{time.strftime('%H:%M:%S', time.gmtime())} UTC]", flush=True)
         if hi - lo >= old:
             break
     return lo, hi
