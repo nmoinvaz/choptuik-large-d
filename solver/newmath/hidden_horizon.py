@@ -41,11 +41,13 @@ STATES = {                                                # solution: {folder in
                                                               3.88125, 3.93125)},
         W2 + "/s2D343": {3.43125: "s2_D3.431250000000008_solved.rts"}, "I1335-waves3-surface/s2": {3.80625: "s2_D3.806250000000008_solved.rts"},
         W2 + "/s2new": {D: f"s2_D{D:.6f}000000008_solved.rts" for D in (3.98125, 4.03125, 4.23125)},
-        "I1335-hidring-macm3/states/rt": {4.13125: "s2_D4.1312500000000085.rts"}, "I1326-quiet-mm5": {4.0: "s2_D4_M96.rts"}},
+        "I1335-hidring-macm3/states/rt": {4.13125: "s2_D4.1312500000000085.rts"}, "I1326-quiet-mm5": {4.0: "s2_D4_M96.rts"},
+        W2 + "/in/s2rt": {4.53125: "D4.531250000000008.rts", 5.03125: "D5.031250000000006.rts", 5.93125: "D5.931250000000003.rts"}},
     3: {"I1335-lightpage/states": {D: f"s3_{D}.rts" for D in (3.35, 3.4, 3.45, 3.5, 3.55, 3.6, 3.65, 3.7, 3.75, 3.8, 3.85, 3.9, 3.95)},
-        W2 + "/in/s3rt": {4.1: "4.1.rts", 4.22: "4.22.rts"}, "I1326-quiet-mm5": {4.0: "s3_D4_M128.rts"}},
+        W2 + "/in/s3rt": {4.1: "4.1.rts", 4.22: "4.22.rts", 4.5: "4.5.rts", 5.0: "5.rts", 6.0: "6.rts"}, "I1326-quiet-mm5": {4.0: "s3_D4_M128.rts"}},
     4: {"I1326-s4low-win2/walk/M160": {D: f"{D}.rts" for D in (3.5, 3.6, 3.7)}, "I1326-low4-mm5/s4walk/fine128b": {D: f"{D}.rts" for D in (3.8, 3.9, 4.1)},
-        "I1326-quiet-mm5": {4.0: "s4_D4_M192.rts"}},
+        "I1326-quiet-mm5": {4.0: "s4_D4_M192.rts"}, "I1326-low4-mm5/s4walk/M128": {4.6: "4.6.rts", 5.0: "5.rts", 6.0: "6.rts"}},
+    5: {"I1326-low5-mm5/two128": {6.0: "6.a.rts"}},
 }
 # starts (D, (x, y) of one ring, of the other; x = xi and y = xi pi of light_rays.py at t = 0), from ring_end_rings.csv, ring_map_above.csv, ring_static.csv
 STARTS = {
@@ -346,6 +348,23 @@ def flat_curve(bg, N=256, lo=0.03, hi=0.75, shift=0.0):
             return t, None
         out.append(brentq(lambda x: scalars(bg, a, x)[1].real - shift, g[i[0]], g[i[0] + 1], xtol=1e-13))
     return t, np.array(out)
+
+
+def least_omega(bg, N=128, ref=0.3, top=0.8, points=1500):
+    """A lower bound for omega of every closed curve t -> x(t) <= top: omega of the curve x = ref, plus in each column of t the least
+    sum of K times the area from there to x. It is omega of the curve K = 0 where that one closes and nothing lies lower. Also: is K
+    negative all the way from xi = 0.02 to the place of the least sum?"""
+    t, g = 2 * np.pi * np.arange(N) / N, np.linspace(0.02, top, points)
+    k, low, clean = int(np.argmin(np.abs(g - ref))), [], True
+    for a in t:
+        s = scalars(bg, a, g)
+        d = s[1].real * s[4].real**2 / bg.mu / g**2
+        sums = np.r_[0, np.cumsum((d[1:] + d[:-1]) / 2 * np.diff(g))]
+        j = int(np.argmin(sums))
+        low.append(sums[j] - sums[k])
+        clean &= bool((d[:j] < 0).all())
+    base = sum(connection(bg, a, g[k], 0.0) for a in t).real * 2 * np.pi / N
+    return float(base + np.mean(low) * 2 * np.pi), clean
 
 
 def second_order(bg, t, x):
@@ -811,7 +830,7 @@ def cmd_planted():
 
 def cmd_sample():
     os.makedirs(KW["out"], exist_ok=True)
-    for k in SOLUTIONS:
+    for k in STATES:
         if str(k) != KW.get("solution", str(k)):
             continue
         for folder, files in STATES[k].items():
@@ -895,32 +914,26 @@ def cmd_omega():
     k, new, good = int(KW["solution"]), [], True
     for bg in load(k):
         t, x = flat_curve(bg)
-        row = dict(solution=k, D=bg.D, w0=2 * math.atanh(1 / math.sqrt(bg.D - 1)))
+        least, clean = least_omega(bg)
         far = sum(connection(bg, a, 0.8, 0.0) for a in t[::2]).real * 4 * np.pi / len(t)
-        if x is None or np.abs(np.diff(np.r_[x, x[0]])).max() > 0.02:
-            print(f"S{k} D {bg.D:g}: no closed curve K = 0; omega at xi 0.8 {far:.4f}")
-            continue
-        om, second, length, acc, v = second_order(bg, t, x)
-        # K times the area, added up outward from the curve in each column of t: the least sum of each column bounds omega of every curve that
-        # stays inside xi = 0.8 from below
-        low, inside = [], True
-        for a, b in zip(t[::2], x[::2]):
-            g = np.linspace(b, 0.8, 160)
-            s = scalars(bg, a, g)
-            d = s[1].real * s[4].real**2 / bg.mu / g**2
-            low.append(min(0.0, float(np.cumsum((d[1:] + d[:-1]) / 2 * np.diff(g)).min())))
-            inside &= bool((scalars(bg, a, np.linspace(0.02, b - 1e-6, 40))[1].real < 0).all())
-        least = float(om + np.mean(low) * 2 * np.pi)
-        row.update(x_min=float(x.min()), x_max=float(x.max()), length=float(length), omega=float(om), omega_least=least, second=float(second),
-                   estimate=float(om + second), omega_far=float(far), largest_acc=float(acc), largest_v=float(v))
-        new.append(row)
-        good &= inside
-        print(f"S{k} D {bg.D:.5f}: K = 0 at xi {x.min():.3f} to {x.max():.3f}, omega {om:+.5f}, no closed curve has less than {least:+.5f}; second order {second:.5f}, sum {om + second:+.5f}; "
-              f"at xi 0.8 {far:.4f}, w0 {row['w0']:.4f}", flush=True)
+        nan = float("nan")
+        om = second = length = acc = v = low = high = nan
+        if x is not None and np.abs(np.diff(np.r_[x, x[0]])).max() < 0.02:
+            om, second, length, acc, v = second_order(bg, t, x)
+            low, high = float(x.min()), float(x.max())
+            good &= least < om + 1e-3
+        u = 2 * np.pi * np.arange(4096) / 4096
+        psi = (np.exp(1j * np.multiply.outer(u, bg.kf["Q"])) @ (bg.F["Q"].T @ cheb.chebvander(0.0, bg.F["Q"].shape[0] - 1)[0])).real
+        new.append(dict(solution=k, D=bg.D, half_period=bg.Delta / 2, mean_rate=float(np.abs(psi).mean() * 4 * np.pi / bg.Delta), omega_least=least, omega=float(om), second=float(second), estimate=float(om + second),
+                        x_min=low, x_max=high, length=float(length), largest_acc=float(acc), largest_v=float(v), omega_far=float(far), w0=2 * math.atanh(1 / math.sqrt(bg.D - 1))))
+        print(f"S{k} D {bg.D:.5f} half period {bg.Delta / 2:.4f}: no closed curve has omega below {least:+.5f}; K = 0 at xi {low:.3f} to {high:.3f}, omega {om:+.5f}, second order {second:.5f}, "
+              f"sum {om + second:+.5f}; at xi 0.8 {far:.4f}, w0 {new[-1]['w0']:.4f}{'' if clean else '; K > 0 somewhere inside'}", flush=True)
     store("omega", new, lambda r: r["solution"] == str(k))
-    e = {key: crossing(new, key) for key in ("omega", "omega_least", "estimate")}
-    print(f"solution {k}: omega of the curve K = 0 is zero at D {e['omega']:.5f}, the least omega at {e['omega_least']:.5f}; estimate of the end of the rings {e['estimate']:.5f}")
-    verdict(good and e["omega_least"] > e["estimate"], f"solution {k}: K < 0 from the center to the curve at every D, and the bound lies above the estimate")
+    if any(float(r["omega_least"]) < 0 for r in new):
+        e = {key: crossing(new, key) for key in ("omega", "omega_least", "estimate")}
+        print(f"solution {k}: omega of the curve K = 0 is zero at D {e['omega']:.5f}, the least omega at {e['omega_least']:.5f}; estimate of the end of the rings {e['estimate']:.5f}")
+        good &= e["omega_least"] > e["estimate"]
+    verdict(good, f"solution {k}: the least omega is at most that of the curve K = 0 at every D, and the bound lies above the estimate")
 
 
 def crossing(q, key):

@@ -1,0 +1,606 @@
+ray,turns,x
+dip,0,0.41764609
+dip,0.1,0.4176461
+dip,0.2,0.41764614
+dip,0.3,0.41764619
+dip,0.4,0.41764624
+dip,0.5,0.41764629
+dip,0.6,0.41764631
+dip,0.7,0.41764631
+dip,0.8,0.41764628
+dip,0.9,0.41764623
+dip,1,0.41764618
+dip,1.1,0.41764613
+dip,1.2,0.4176461
+dip,1.3,0.41764609
+dip,1.4,0.4176461
+dip,1.5,0.41764615
+dip,1.6,0.4176462
+dip,1.7,0.41764625
+dip,1.8,0.4176463
+dip,1.9,0.41764632
+dip,2,0.41764631
+dip,2.1,0.41764627
+dip,2.2,0.41764622
+dip,2.3,0.41764617
+dip,2.4,0.41764612
+dip,2.5,0.41764609
+dip,2.6,0.41764609
+dip,2.7,0.41764611
+dip,2.8,0.41764616
+dip,2.9,0.41764621
+dip,3,0.41764626
+dip,3.1,0.4176463
+dip,3.2,0.41764632
+dip,3.3,0.4176463
+dip,3.4,0.41764627
+dip,3.5,0.41764621
+dip,3.6,0.41764616
+dip,3.7,0.41764611
+dip,3.8,0.41764609
+dip,3.9,0.41764609
+dip,4,0.41764612
+dip,4.1,0.41764616
+dip,4.2,0.41764622
+dip,4.3,0.41764627
+dip,4.4,0.41764631
+dip,4.5,0.41764632
+dip,4.6,0.4176463
+dip,4.7,0.41764626
+dip,4.8,0.4176462
+dip,4.9,0.41764615
+dip,5,0.41764611
+dip,5.1,0.41764609
+dip,5.2,0.41764609
+dip,5.3,0.41764613
+dip,5.4,0.41764617
+dip,5.5,0.41764623
+dip,5.6,0.41764628
+dip,5.7,0.41764631
+dip,5.8,0.41764631
+dip,5.9,0.41764629
+dip,6,0.41764625
+dip,6.1,0.41764619
+dip,6.2,0.41764614
+dip,6.3,0.4176461
+dip,6.4,0.41764609
+dip,6.5,0.4176461
+dip,6.6,0.41764613
+dip,6.7,0.41764618
+dip,6.8,0.41764624
+dip,6.9,0.41764629
+dip,7,0.41764631
+dip,7.1,0.41764631
+dip,7.2,0.41764629
+dip,7.3,0.41764624
+dip,7.4,0.41764618
+dip,7.5,0.41764613
+dip,7.6,0.4176461
+dip,7.7,0.41764609
+dip,7.8,0.4176461
+dip,7.9,0.41764614
+dip,8,0.4176462
+dip,8.1,0.41764625
+dip,8.2,0.41764629
+dip,8.3,0.41764631
+dip,8.4,0.41764631
+dip,8.5,0.41764628
+dip,8.6,0.41764623
+dip,8.7,0.41764617
+dip,8.8,0.41764612
+dip,8.9,0.41764609
+dip,9,0.41764609
+dip,9.1,0.41764611
+dip,9.2,0.41764615
+dip,9.3,0.41764621
+dip,9.4,0.41764626
+dip,9.5,0.4176463
+dip,9.6,0.41764632
+dip,9.7,0.41764631
+dip,9.8,0.41764627
+dip,9.9,0.41764622
+dip,10,0.41764616
+dip,10.1,0.41764612
+dip,10.2,0.41764609
+dip,10.3,0.41764609
+dip,10.4,0.41764611
+dip,10.5,0.41764616
+dip,10.6,0.41764622
+dip,10.7,0.41764627
+dip,10.8,0.4176463
+dip,10.9,0.41764632
+dip,11,0.4176463
+dip,11.1,0.41764626
+dip,11.2,0.41764621
+dip,11.3,0.41764615
+dip,11.4,0.41764611
+dip,11.5,0.41764609
+dip,11.6,0.41764609
+dip,11.7,0.41764612
+dip,11.8,0.41764617
+dip,11.9,0.41764623
+dip,12,0.41764628
+"hump, 1 % inside",0,1.1081853
+"hump, 1 % inside",0.1,1.1080812
+"hump, 1 % inside",0.2,1.107767
+"hump, 1 % inside",0.3,1.107237
+"hump, 1 % inside",0.4,1.1064817
+"hump, 1 % inside",0.5,1.1054872
+"hump, 1 % inside",0.6,1.1042355
+"hump, 1 % inside",0.7,1.1027041
+"hump, 1 % inside",0.8,1.1008653
+"hump, 1 % inside",0.9,1.098686
+"hump, 1 % inside",1,1.0961271
+"hump, 1 % inside",1.1,1.0931429
+"hump, 1 % inside",1.2,1.0896805
+"hump, 1 % inside",1.3,1.0856785
+"hump, 1 % inside",1.4,1.0810668
+"hump, 1 % inside",1.5,1.075765
+"hump, 1 % inside",1.6,1.0696815
+"hump, 1 % inside",1.7,1.0627124
+"hump, 1 % inside",1.8,1.0547402
+"hump, 1 % inside",1.9,1.0456323
+"hump, 1 % inside",2,1.03524
+"hump, 1 % inside",2.1,1.0233971
+"hump, 1 % inside",2.2,1.0099186
+"hump, 1 % inside",2.3,0.99460021
+"hump, 1 % inside",2.4,0.97721782
+"hump, 1 % inside",2.5,0.95752759
+"hump, 1 % inside",2.6,0.93526705
+"hump, 1 % inside",2.7,0.9101572
+"hump, 1 % inside",2.8,0.88190566
+"hump, 1 % inside",2.9,0.85021072
+"hump, 1 % inside",3,0.81476465
+"hump, 1 % inside",3.1,0.77525177
+"hump, 1 % inside",3.2,0.73132744
+"hump, 1 % inside",3.3,0.68253393
+"hump, 1 % inside",3.4,0.62798661
+"hump, 1 % inside",3.5,0.56499306
+"hump, 1 % inside",3.6,0.48035951
+"hump, 1 % inside",3.7,0.32604611
+"hump, 1 % inside",3.8,0.20829528
+"hump, 1 % inside",3.9,0.1753561
+"hump, 1 % inside",4,0.19459291
+"hump, 1 % inside",4.1,0.2871264
+"hump, 1 % inside",4.2,0.45102051
+"hump, 1 % inside",4.3,0.54753841
+"hump, 1 % inside",4.4,0.61366801
+"hump, 1 % inside",4.5,0.66987959
+"hump, 1 % inside",4.6,0.71995769
+"hump, 1 % inside",4.7,0.7650135
+"hump, 1 % inside",4.8,0.80556303
+"hump, 1 % inside",4.9,0.84196638
+"hump, 1 % inside",5,0.87454304
+"hump, 1 % inside",5.1,0.90360212
+"hump, 1 % inside",5.2,0.92944699
+"hump, 1 % inside",5.3,0.9523727
+"hump, 1 % inside",5.4,0.97266181
+"hump, 1 % inside",5.5,0.99058105
+"hump, 1 % inside",5.6,1.0063789
+"hump, 1 % inside",5.7,1.0202843
+"hump, 1 % inside",5.8,1.0325064
+"hump, 1 % inside",5.9,1.0432347
+"hump, 1 % inside",6,1.0526399
+"hump, 1 % inside",6.1,1.0608749
+"hump, 1 % inside",6.2,1.0680761
+"hump, 1 % inside",6.3,1.0743644
+"hump, 1 % inside",6.4,1.079847
+"hump, 1 % inside",6.5,1.0846184
+"hump, 1 % inside",6.6,1.0887615
+"hump, 1 % inside",6.7,1.0923489
+"hump, 1 % inside",6.8,1.0954439
+"hump, 1 % inside",6.9,1.0981016
+"hump, 1 % inside",7,1.1003691
+"hump, 1 % inside",7.1,1.1022873
+"hump, 1 % inside",7.2,1.1038906
+"hump, 1 % inside",7.3,1.1052079
+"hump, 1 % inside",7.4,1.1062629
+"hump, 1 % inside",7.5,1.1070749
+"hump, 1 % inside",7.6,1.1076585
+"hump, 1 % inside",7.7,1.1080244
+"hump, 1 % inside",7.8,1.1081792
+"hump, 1 % inside",7.9,1.1081256
+"hump, 1 % inside",8,1.1078628
+"hump, 1 % inside",8.1,1.1073859
+"hump, 1 % inside",8.2,1.1066863
+"hump, 1 % inside",8.3,1.1057513
+"hump, 1 % inside",8.4,1.104564
+"hump, 1 % inside",8.5,1.1031028
+"hump, 1 % inside",8.6,1.1013414
+"hump, 1 % inside",8.7,1.0992481
+"hump, 1 % inside",8.8,1.0967852
+"hump, 1 % inside",8.9,1.0939088
+"hump, 1 % inside",9,1.0905678
+"hump, 1 % inside",9.1,1.0867028
+"hump, 1 % inside",9.2,1.082246
+"hump, 1 % inside",9.3,1.0771196
+"hump, 1 % inside",9.4,1.0712349
+"hump, 1 % inside",9.5,1.0644909
+"hump, 1 % inside",9.6,1.0567737
+"hump, 1 % inside",9.7,1.0479545
+"hump, 1 % inside",9.8,1.0378884
+"hump, 1 % inside",9.9,1.0264138
+"hump, 1 % inside",10,1.0133501
+"hump, 1 % inside",10.1,0.99849807
+"hump, 1 % inside",10.2,0.98163819
+"hump, 1 % inside",10.3,0.9625314
+"hump, 1 % inside",10.4,0.94091962
+"hump, 1 % inside",10.5,0.91652759
+"hump, 1 % inside",10.6,0.88906583
+"hump, 1 % inside",10.7,0.85823453
+"hump, 1 % inside",10.8,0.82372726
+"hump, 1 % inside",10.9,0.78523109
+"hump, 1 % inside",11,0.74241247
+"hump, 1 % inside",11.1,0.69485602
+"hump, 1 % inside",11.2,0.64183819
+"hump, 1 % inside",11.3,0.58138881
+"hump, 1 % inside",11.4,0.5049161
+"hump, 1 % inside",11.5,0.36894387
+"hump, 1 % inside",11.6,0.22690386
+"hump, 1 % inside",11.7,0.17818334
+"hump, 1 % inside",11.8,0.18494145
+"hump, 1 % inside",11.9,0.25487495
+"hump, 1 % inside",12,0.41546071
+"hump, 1 % outside",0,1.1305729
+"hump, 1 % outside",0.1,1.130676
+"hump, 1 % outside",0.2,1.1309874
+"hump, 1 % outside",0.3,1.1315128
+"hump, 1 % outside",0.4,1.1322623
+"hump, 1 % outside",0.5,1.1332498
+"hump, 1 % outside",0.6,1.1344942
+"hump, 1 % outside",0.7,1.1360189
+"hump, 1 % outside",0.8,1.1378528
+"hump, 1 % outside",0.9,1.1400307
+"hump, 1 % outside",1,1.1425943
+"hump, 1 % outside",1.1,1.1455924
+"hump, 1 % outside",1.2,1.1490827
+"hump, 1 % outside",1.3,1.1531325
+"hump, 1 % outside",1.4,1.1578201
+"hump, 1 % outside",1.5,1.1632371
+"hump, 1 % outside",1.6,1.1694897
+"hump, 1 % outside",1.7,1.1767014
+"hump, 1 % outside",1.8,1.1850162
+"hump, 1 % outside",1.9,1.1946013
+"hump, 1 % outside",2,1.2056515
+"hump, 1 % outside",2.1,1.2183939
+"hump, 1 % outside",2.2,1.233094
+"hump, 1 % outside",2.3,1.2500617
+"hump, 1 % outside",2.4,1.2696602
+"hump, 1 % outside",2.5,1.2923152
+"hump, 1 % outside",2.6,1.3185267
+"hump, 1 % outside",2.7,1.3488823
+"hump, 1 % outside",2.8,1.3840729
+"hump, 1 % outside",2.9,1.4249114
+"hump, 1 % outside",3,1.4723524
+"hump, 1 % outside",3.1,1.5275149
+"hump, 1 % outside",3.2,1.5917047
+"hump, 1 % outside",3.3,1.6664357
+"hump, 1 % outside",3.4,1.7534465
+"hump, 1 % outside",3.5,1.8547061
+"hump, 1 % outside",3.6,1.9724041
+"hump, 1 % outside",3.7,2.1089163
+"hump, 1 % outside",3.8,2.2667396
+"hump, 1 % outside",3.9,2.4483954
+"hump, 1 % outside",4,2.6563076
+"hump, 1 % outside",4.1,2.8926728
+"hump, 1 % outside",4.2,3.1593522
+"hump, 1 % outside",4.3,3.4578141
+"hump, 1 % outside",4.4,3.7891485
+"hump, 1 % outside",4.5,4.1541529
+"hump, 1 % outside",4.6,4.5534702
+"hump, 1 % outside",4.7,4.9877498
+"hump, 1 % outside",4.8,5.4578011
+"hump, 1 % outside",4.9,5.9647242
+"hump, 1 % outside",5,6.5100105
+"hump, 1 % outside",5.1,7.0956179
+"hump, 1 % outside",5.2,7.7240248
+"hump, 1 % outside",5.3,8.398272
+"hump, 1 % outside",5.4,9.1219958
+"hump, 1 % outside",5.5,9.8994575
+"hump, 1 % outside",5.6,10.73557
+"hump, 1 % outside",5.7,11.635922
+"hump, 1 % outside",5.8,12.606805
+"hump, 1 % outside",5.9,13.655236
+"hump, 1 % outside",6,14.788979
+"hump, 1 % outside",6.1,16.01657
+"hump, 1 % outside",6.2,17.347339
+"hump, 1 % outside",6.3,18.791429
+"hump, 1 % outside",6.4,20.359824
+"hump, 1 % outside",6.5,22.064373
+"hump, 1 % outside",6.6,23.917818
+"hump, 1 % outside",6.7,25.933836
+"hump, 1 % outside",6.8,28.127077
+"hump, 1 % outside",6.9,30.513229
+"hump, 1 % outside",7,33.10908
+"hump, 1 % outside",7.1,35.932609
+"hump, 1 % outside",7.2,39.003087
+"hump, 1 % outside",7.3,42.341198
+"hump, 1 % outside",7.4,45.969182
+"hump, 1 % outside",7.5,49.911
+"hump, 1 % outside",7.6,54.192509
+"hump, 1 % outside",7.7,58.841672
+"hump, 1 % outside",7.8,63.888778
+"hump, 1 % outside",7.9,69.366685
+"hump, 1 % outside",8,75.31108
+"hump, 1 % outside",8.1,81.760766
+"hump, 1 % outside",8.2,88.75796
+"hump, 1 % outside",8.3,96.348613
+"hump, 1 % outside",8.4,104.58276
+"hump, 1 % outside",8.5,113.51487
+"hump, 1 % outside",8.6,123.20426
+"hump, 1 % outside",8.7,133.71549
+"hump, 1 % outside",8.8,145.11879
+"hump, 1 % outside",8.9,157.4906
+"hump, 1 % outside",9,170.91398
+"hump, 1 % outside",9.1,185.47926
+"hump, 1 % outside",9.2,201.28455
+"hump, 1 % outside",9.3,218.4364
+"hump, 1 % outside",9.4,237.05052
+"hump, 1 % outside",9.5,257.25248
+"hump, 1 % outside",9.6,279.17856
+"hump, 1 % outside",9.7,302.97661
+"hump, 1 % outside",9.8,328.80699
+"hump, 1 % outside",9.9,356.84368
+"hump, 1 % outside",10,387.27536
+"hump, 1 % outside",10.1,420.30666
+"hump, 1 % outside",10.2,456.15956
+"hump, 1 % outside",10.3,495.0748
+"hump, 1 % outside",10.4,537.31353
+"hump, 1 % outside",10.5,583.15904
+"hump, 1 % outside",10.6,632.91869
+"hump, 1 % outside",10.7,686.92593
+"hump, 1 % outside",10.8,745.54258
+"hump, 1 % outside",10.9,809.16129
+"hump, 1 % outside",11,878.20816
+"hump, 1 % outside",11.1,953.14563
+"hump, 1 % outside",11.2,1034.4756
+"hump, 1 % outside",11.3,1122.7429
+"hump, 1 % outside",11.4,1218.5387
+"hump, 1 % outside",11.5,1322.5049
+"hump, 1 % outside",11.6,1435.3383
+"hump, 1 % outside",11.7,1557.7949
+"hump, 1 % outside",11.8,1690.6957
+"hump, 1 % outside",11.9,1834.9317
+"hump, 1 % outside",12,1991.4698
+between,0,0.80585009
+between,0.1,0.80270681
+between,0.2,0.7932707
+between,0.3,0.77752336
+between,0.4,0.75543395
+between,0.5,0.72695203
+between,0.6,0.69197496
+between,0.7,0.65022978
+between,0.8,0.60083333
+between,0.9,0.54027883
+between,1,0.45013688
+between,1.1,0.29891208
+between,1.2,0.20661516
+between,1.3,0.18584125
+between,1.4,0.21748682
+between,1.5,0.32780485
+between,1.6,0.47218344
+between,1.7,0.55324239
+between,1.8,0.61104578
+between,1.9,0.65883208
+between,2,0.69923371
+between,2.1,0.73294529
+between,2.2,0.760189
+between,2.3,0.78105235
+between,2.4,0.79558071
+between,2.5,0.80380229
+between,2.6,0.80573323
+between,2.7,0.80137737
+between,2.8,0.79072606
+between,2.9,0.77375861
+between,3,0.75044135
+between,3.1,0.72071768
+between,3.2,0.68446599
+between,3.3,0.64134856
+between,3.4,0.59023448
+between,3.5,0.52639501
+between,3.6,0.42469188
+between,3.7,0.27349318
+between,3.8,0.19829119
+between,3.9,0.18764643
+between,4,0.23127181
+between,4.1,0.35892159
+between,4.2,0.49137462
+between,4.3,0.5654725
+between,4.4,0.62090598
+between,4.5,0.66716403
+between,4.6,0.70624482
+between,4.7,0.73869837
+between,4.8,0.7647069
+between,4.9,0.78434583
+between,5,0.79765624
+between,5.1,0.80466391
+between,5.2,0.80538265
+between,5.3,0.79981389
+between,5.4,0.78794661
+between,5.5,0.7697578
+between,5.6,0.7452107
+between,5.7,0.71424113
+between,5.8,0.67670357
+between,5.9,0.63217746
+between,6,0.57920317
+between,6.1,0.51132286
+between,6.2,0.39588032
+between,6.3,0.25196007
+between,6.4,0.19222061
+between,6.5,0.19132175
+between,6.6,0.24838077
+between,6.7,0.39022197
+between,6.8,0.50836159
+between,6.9,0.57710011
+between,7,0.63043957
+between,7.1,0.67523233
+between,7.2,0.71301037
+between,7.3,0.74421206
+between,7.4,0.76898803
+between,7.5,0.78740402
+between,7.6,0.79949743
+between,7.7,0.80529171
+between,7.8,0.8047983
+between,7.9,0.79801623
+between,8,0.78493213
+between,8.1,0.76552064
+between,8.2,0.73974143
+between,8.3,0.70752102
+between,8.4,0.66868366
+between,8.5,0.62270229
+between,8.6,0.5676764
+between,8.7,0.49468086
+between,8.8,0.36479484
+between,8.9,0.23418829
+between,9,0.18818512
+between,9.1,0.19699974
+between,9.2,0.26919476
+between,9.3,0.41957423
+between,9.4,0.52369276
+between,9.5,0.58821816
+between,9.6,0.63966601
+between,9.7,0.68304228
+between,9.8,0.71953209
+between,9.9,0.74948702
+between,10,0.77303275
+between,10.1,0.79022715
+between,10.2,0.80110444
+between,10.3,0.80568575
+between,10.4,0.80398016
+between,10.5,0.79598428
+between,10.6,0.78168241
+between,10.7,0.76104679
+between,10.8,0.73403291
+between,10.9,0.70055571
+between,11,0.66040119
+between,11.1,0.61290454
+between,11.2,0.55556687
+between,11.3,0.47594711
+between,11.4,0.33347361
+between,11.5,0.219817
+between,11.6,0.18603917
+between,11.7,0.20488483
+between,11.8,0.29390167
+between,11.9,0.44567426
+between,12,0.53777427
+"dip, 2 % outside",0,0.42599901
+"dip, 2 % outside",0.1,0.42506131
+"dip, 2 % outside",0.2,0.42243536
+"dip, 2 % outside",0.3,0.41866753
+"dip, 2 % outside",0.4,0.41459774
+"dip, 2 % outside",0.5,0.41120402
+"dip, 2 % outside",0.6,0.40935479
+"dip, 2 % outside",0.7,0.40954224
+"dip, 2 % outside",0.8,0.41171591
+"dip, 2 % outside",0.9,0.41530013
+"dip, 2 % outside",1,0.41938657
+"dip, 2 % outside",1.1,0.42300578
+"dip, 2 % outside",1.2,0.42536166
+"dip, 2 % outside",1.3,0.42596889
+"dip, 2 % outside",1.4,0.42470666
+"dip, 2 % outside",1.5,0.42182806
+"dip, 2 % outside",1.6,0.41793856
+"dip, 2 % outside",1.7,0.41391699
+"dip, 2 % outside",1.8,0.41074195
+"dip, 2 % outside",1.9,0.40923316
+"dip, 2 % outside",2,0.40979389
+"dip, 2 % outside",2.1,0.41227326
+"dip, 2 % outside",2.2,0.41601854
+"dip, 2 % outside",2.3,0.42009036
+"dip, 2 % outside",2.4,0.42353545
+"dip, 2 % outside",2.5,0.4256058
+"dip, 2 % outside",2.6,0.42587871
+"dip, 2 % outside",2.7,0.4243
+"dip, 2 % outside",2.8,0.42118807
+"dip, 2 % outside",2.9,0.41720512
+"dip, 2 % outside",3,0.4132634
+"dip, 2 % outside",3.1,0.41033365
+"dip, 2 % outside",3.2,0.40917844
+"dip, 2 % outside",3.3,0.41010752
+"dip, 2 % outside",3.4,0.41287138
+"dip, 2 % outside",3.5,0.41674728
+"dip, 2 % outside",3.6,0.42077378
+"dip, 2 % outside",3.7,0.4240208
+"dip, 2 % outside",3.8,0.42579216
+"dip, 2 % outside",3.9,0.42572904
+"dip, 2 % outside",4,0.42384397
+"dip, 2 % outside",4.1,0.42051988
+"dip, 2 % outside",4.2,0.41647281
+"dip, 2 % outside",4.3,0.41264234
+"dip, 2 % outside",4.4,0.40998266
+"dip, 2 % outside",4.5,0.4091911
+"dip, 2 % outside",4.6,0.41048042
+"dip, 2 % outside",4.7,0.41350527
+"dip, 2 % outside",4.8,0.41748067
+"dip, 2 % outside",4.9,0.42143192
+"dip, 2 % outside",5,0.42445863
+"dip, 2 % outside",5.1,0.42591958
+"dip, 2 % outside",5.2,0.42552083
+"dip, 2 % outside",5.3,0.42334159
+"dip, 2 % outside",5.4,0.41982823
+"dip, 2 % outside",5.5,0.41574728
+"dip, 2 % outside",5.6,0.41205896
+"dip, 2 % outside",5.7,0.40969201
+"dip, 2 % outside",5.8,0.40927103
+"dip, 2 % outside",5.9,0.41090934
+"dip, 2 % outside",6,0.4141697
+"dip, 2 % outside",6.1,0.41821308
+"dip, 2 % outside",6.2,0.42206015
+"dip, 2 % outside",6.3,0.42484605
+"dip, 2 % outside",6.4,0.42598726
+"dip, 2 % outside",6.5,0.42525539
+"dip, 2 % outside",6.6,0.42279618
+"dip, 2 % outside",6.7,0.4191181
+"dip, 2 % outside",6.8,0.41503422
+"dip, 2 % outside",6.9,0.41151814
+"dip, 2 % outside",7,0.40946423
+"dip, 2 % outside",7.1,0.40941753
+"dip, 2 % outside",7.2,0.4113906
+"dip, 2 % outside",7.3,0.41485923
+"dip, 2 % outside",7.4,0.41893896
+"dip, 2 % outside",7.5,0.42265407
+"dip, 2 % outside",7.6,0.42518056
+"dip, 2 % outside",7.7,0.42599476
+"dip, 2 % outside",7.8,0.4249344
+"dip, 2 % outside",7.9,0.42221144
+"dip, 2 % outside",8,0.4183947
+"dip, 2 % outside",8.1,0.4143393
+"dip, 2 % outside",8.2,0.41102447
+"dip, 2 % outside",8.3,0.40930133
+"dip, 2 % outside",8.4,0.40962931
+"dip, 2 % outside",8.5,0.41192009
+"dip, 2 % outside",8.6,0.4155683
+"dip, 2 % outside",8.7,0.41965289
+"dip, 2 % outside",8.8,0.42320963
+"dip, 2 % outside",8.9,0.42546001
+"dip, 2 % outside",9,0.42594205
+"dip, 2 % outside",9.1,0.42455994
+"dip, 2 % outside",9.2,0.42159136
+"dip, 2 % outside",9.3,0.4176634
+"dip, 2 % outside",9.4,0.41366811
+"dip, 2 % outside",9.5,0.41058214
+"dip, 2 % outside",9.6,0.40920473
+"dip, 2 % outside",9.7,0.40990452
+"dip, 2 % outside",9.8,0.41249332
+"dip, 2 % outside",9.9,0.41629125
+"dip, 2 % outside",10,0.42034962
+"dip, 2 % outside",10.1,0.42372306
+"dip, 2 % outside",10.2,0.42568261
+"dip, 2 % outside",10.3,0.42582945
+"dip, 2 % outside",10.4,0.42413441
+"dip, 2 % outside",10.5,0.42094025
+"dip, 2 % outside",10.6,0.41692973
+"dip, 2 % outside",10.7,0.41302612
+"dip, 2 % outside",10.8,0.41019497
+"dip, 2 % outside",10.9,0.40917528
+"dip, 2 % outside",11,0.41024075
+"dip, 2 % outside",11.1,0.41310547
+"dip, 2 % outside",11.2,0.4170224
+"dip, 2 % outside",11.3,0.42102411
+"dip, 2 % outside",11.4,0.42419093
+"dip, 2 % outside",11.5,0.42584697
+"dip, 2 % outside",11.6,0.42565767
+"dip, 2 % outside",11.7,0.42366061
+"dip, 2 % outside",11.8,0.42026267
+"dip, 2 % outside",11.9,0.41619929
+"dip, 2 % outside",12,0.41241861
