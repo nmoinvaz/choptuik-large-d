@@ -19,8 +19,8 @@ the weak directions.
 
 At D 6.7947 and 6.4205, which are not rows of `points_log_s5.csv`, the stored Δ is the log grid's state's own.
 
-The noise levels must end at 10⁻²⁴ or finer. Stopped at 10⁻¹⁹, the equations do not determine Δ (error 10⁻⁶, the width
-of the prior), and agreement with the stored value would only show that the start was kept.
+On 96 points the noise levels must end at 10⁻²⁴ or finer. Stopped at 10⁻¹⁹, the equations do not determine Δ (error
+10⁻⁶, the width of the prior), and agreement with the stored value would only show that the start was kept.
 
 With the solver's default settings D 6.25, 6.4205 and 6.7947 did not solve: at noise 10⁻¹⁹ the steps stayed near
 10⁻⁷, above that stage's goal of 10⁻⁹. They solve with `--curve=1e-14 --tol=1e-4`, which lets steps of 10⁻⁷ pass that
@@ -53,7 +53,8 @@ solve then returns its start's Δ, whatever it is. A second number of points che
 | 64 (D 7, 6.7947, 6.6) | 10⁻¹⁹ | 1.3×10⁻⁶ to 1.4×10⁻⁶ |
 | 128 (D 6.25) | 10⁻²² | 9.9×10⁻⁷ |
 
-Runs that count end at 10⁻²⁴ or 10⁻²⁶. At D 7.5 the error by the rows is 1.4×10⁻¹⁰ at both, and the step at 10⁻²⁶
+On 96 points the runs that count end at 10⁻²⁴ or 10⁻²⁶. D 6 on 128 points reaches its error at 10⁻²²
+(section 10). At D 7.5 the error by the rows is 1.4×10⁻¹⁰ at both, and the step at 10⁻²⁶
 on the factors in hand diverges.
 
 ## 4. A kick test of what the data determine
@@ -117,7 +118,8 @@ equations are fitted without the constraint.
 | 6.25 | 9.818630875 | +7.9×10⁻¹⁰ | 2.5×10⁻⁹ |
 | 6.125 | 10.132946405 | -7.4×10⁻¹⁰ | 1.2×10⁻⁷ |
 
-At D 6.5 the second solve's own error is over the 3×10⁻⁷ bar, so that one is a check and not a second value.
+At D 6.5 the second solve's own error is over the 3×10⁻⁷ bar. The table asks only that the two agree to 10⁻⁶, so that
+point's second setting is a weaker check than the others.
 
 At D 6.7 the first two solves ended with an error of 10⁻⁶. The third, one stage at 10⁻²⁴ from the converged state, gives
 the row above.
@@ -135,6 +137,8 @@ Below noise 10⁻²² the weak steps have a floor, seen between 5×10⁻⁶ and 
 last step is then often not reached, and a run that passes it does so by chance. The later runs stop at 3×10⁻⁵, about
 the width of the prior (`--pass=3e-5 --tol=3e-5`). Such a run counts only if its last step also moved Δ by less than
 3×10⁻⁷.
+
+At D 6 on 128 points a last stage at 10⁻²⁴ diverged in both settings, so those runs end at 10⁻²².
 
 ## 8. Below D 6.25, 96 points are too few
 
@@ -201,4 +205,34 @@ The third row passes on its first step and does not determine Δ. A step goal of
 `rt_control.py scaled` solves a scaled state again. With its default noise levels the start scaled by 1.05 ends without
 SOLVED (exit 1). The state unscaled does not pass those levels either: it diverges at 10⁻²⁴ on f64 factors. So that
 refusal shows nothing on its own, and both starts are run with a ladder ending at 10⁻¹⁹.
+
+With the ladder `--noise=1e-12,1e-19 --tol=3e-5` on the D 6.25 state:
+
+| start | `--mutate` | exit | what it prints |
+|---|---|---|---|
+| unscaled, `--scale=1.0` | none | 0 | counts, 7×10⁻¹¹ from the state's Δ |
+| unscaled, `--scale=1.0` | `ref` | 1 | not counted, 10⁻⁵ from the moved reference |
+| scaled by 1.05 | none | 1 | not counted, the solve ends without SOLVED |
+
+The table's controls, with `--low=6.1`: without a mutation it exits 0; `jump`, `check`, `end`, `constraint`,
+`second`, `nodes` and `orders` each exit 1. `own` needs points on 192 points, which this set does not have.
+
+## 12. The points
+
+```
+python3 solver/rt/rt_low.py table OUT --series=hp/data/points_log_s5.csv --write=hp/data/points_rt_fifth.csv
+```
+
+writes `hp/data/points_rt_fifth.csv`. OUT is the folder `I1326-low5-mm5/walk` of the raw-data repository
+`choptuik-large-d-raw2`. The points agree with the polynomial in 1/(D−2) through their neighbors to 1.3×10⁻⁶ or better
+inside the range.
+
+## 13. What is not reached
+
+D 5.75, 5.5, 5.25, 5 and 4 have no value.
+
+- A point on 128 points takes about 85 minutes on 3 threads for its two runs, and its second setting as long again.
+- A walk through predicted states keeps the predicted Δ (section 5), so each point has to be solved in turn.
+- The steps have to be small: the step from 6 to 5.875 diverged.
+- D 5 was expected to need 192 harmonics, which were not tried.
 
