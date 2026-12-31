@@ -117,6 +117,11 @@ The step from the light cone to the last matching point is worse, and it depends
 The two states at D 4 have the same period to 1.5×10⁻¹¹. Solution 3 at D 4 on 96 points gives 2.0×10⁻⁸ in this step. Why
 the first setting is worse was not found.
 
+**The same check below D 3.9.** On the D 3.8 state of 160 harmonics (`--dps=45 --kc=300 --ks=300 --kt=160`), from the
+center to the first matching point and from each to the next it meets the stored fields to 6.6×10⁻¹¹, and the
+constraints hold to 2.1×10⁻¹⁰ at every matching point. With `--mutate=mu` (μ off by 10⁻⁶) they miss by up to 4.8×10⁻⁶
+and 3.7×10⁻⁶. The step from the light cone to the last matching point is off by up to 1.0×10⁻⁶.
+
 **Growing modes.** At D 4 seven real ones were found ([SECOND_SOLUTION.md](SECOND_SOLUTION.md) section 7).
 
 ## 4. Controls
