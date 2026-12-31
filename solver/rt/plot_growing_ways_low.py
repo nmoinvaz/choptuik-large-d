@@ -2,7 +2,7 @@
 """The growing rates of solutions 1 to 3 against D - 3 (notes/GROWING_WAYS_LOW_D.md).
 
 One panel per solution, drawn from solver/rt/data/rt_growing_ways_low.csv (rt_count_low.py plot): each marker is one zero
-of det M that is no gauge vector and keeps its constraint as M grows, at the largest M of its D, as lambda = 4 pi rate / Delta
+of det M that is no gauge vector and keeps its constraint as M grows, at the largest M that has it, as lambda = 4 pi rate / Delta
 per unit of our tau. A panel's rows are counted by winding where rt_boxes.csv has a box, and found where it has none.
 
     python3 solver/rt/plot_growing_ways_low.py [-o solver/rt/growing_ways_low.svg] [--check] [--mutate=drop]
@@ -89,7 +89,7 @@ def main(argv):
     svg = Svg(W)
     svg.text(16, 24, "Growing rates of solutions 1 to 3 near three dimensions", size=14, fill=INK, weight="bold")
     svg.text(16, 42, "Each marker is a zero of det M that no gauge vector explains and whose constraint falls with M, at the "
-             "largest M solved at its D.", size=11)
+             "largest M that has it.", size=11)
     y = 76
     for sol, color in zip("123", SERIES[:3]):
         xm, ym, mine = panel(svg, pts, sol, x, y, w, h, color)

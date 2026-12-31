@@ -13,7 +13,7 @@ table prints, per solution and D, the physical rows of the modes table at the la
 box of that D and M when there is one, and exits 1 for a D whose physical rates differ by more than their constraint
 allows between the largest two M.
 
-plot writes the CSV of the picture, one row per growing rate at the largest M of its solution and D (solution, D, M, rate in
+plot writes the CSV of the picture, one row per growing rate at the largest M that has it at its solution and D (solution, D, M, rate in
 RT's t, lambda per our tau, basis) from the modes table, which plot_growing_ways_low.py draws.
 """
 import csv
@@ -91,14 +91,14 @@ def table(modes, boxes):
 
 
 def growing(modes):
-    """the growing rates at the largest M of each solution and D: (solution, D, M, rate, lambda, basis), sorted"""
+    """the growing rates of each solution and D, each at the largest M that has it: (solution, D, M, rate, lambda, basis), sorted"""
     rows = [r for r in csv.DictReader(open(modes)) if r["kind"] == "physical" and float(r["rate"]) > 0]
-    top = {}
-    for r in rows:
-        k = (r["solution"], float(r["D"]))
-        top[k] = max(top.get(k, 0), int(r["M"]))
-    return sorted((r["solution"], float(r["D"]), int(r["M"]), float(r["rate"]), float(r["lambda"]), r["basis"])
-                  for r in rows if int(r["M"]) == top[(r["solution"], float(r["D"]))])
+    kept = []
+    for r in sorted(rows, key=lambda r: -int(r["M"])):
+        if not any(k["solution"] == r["solution"] and float(k["D"]) == float(r["D"]) and abs(float(k["rate"]) - float(r["rate"])) < 1e-3
+                   for k in kept):
+            kept.append(r)
+    return sorted((r["solution"], float(r["D"]), int(r["M"]), float(r["rate"]), float(r["lambda"]), r["basis"]) for r in kept)
 
 
 def write_plot_csv(modes, out):
