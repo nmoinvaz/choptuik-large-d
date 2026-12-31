@@ -531,7 +531,7 @@ def ends(dirs, procs, J):
 
 
 # ---------------------------------------------------------------- the shift of the center, followed from g = 1 to 0
-# Below D 4 it needs 24 harmonics, and a start off exactly 1, where the exponents at the center cannot be counted.
+# It needs 24 harmonics at D 4, and a start off exactly 1, where the exponents at the center cannot be counted.
 def shift_job(job):
     D, dirs = job
     bg = Bg(state_path(D, dirs))
