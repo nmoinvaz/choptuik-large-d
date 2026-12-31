@@ -35,7 +35,8 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
 
-    waves_higher.py part SAMPLE.npz L --part=main|grid|dt|xmin --dir=DIR    one of the four runs of `ring_waves.py rates` at these settings, saved with its modes
+    waves_higher.py part SAMPLE.npz L --part=main|grid|dt|xmin --dir=DIR [--ntop=3]    one of the four runs of `ring_waves.py rates` at these settings, saved with its modes
+        (--ntop=1 stops when the leading rate stands still; the l = 64 checks use it)
     waves_higher.py join SAMPLE.npz L --dir=DIR --csv=OUT [--nochecks]      the rows of `ring_waves.py rates` from those parts
 
     waves_higher.py spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=]    all eigenvalues of the second program from the right, smooth or not
@@ -839,7 +840,7 @@ def cmd_part():
     assert part in PARTS
     bg = R.Bg(path)
     g, cfl = split_grid(R, bg, l, part)
-    opt = dict(order=6, B=16, iters=60, tol=1e-5, seed=1, diss=5.0, sig0=50.0)
+    opt = dict(order=6, B=16, iters=60, tol=1e-5, seed=1, diss=5.0, sig0=50.0, ntop=int(KW.get("ntop", 3)))     # ntop: how many leading rates must stand still
     base = os.path.join(KW["dir"], split_tag(path, l))
     os.makedirs(KW["dir"], exist_ok=True)
     if part == "main":
