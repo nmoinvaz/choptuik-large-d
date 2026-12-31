@@ -65,6 +65,8 @@ pub struct Params {
     pub umax: f64,
     /// black hole when the sphere average of the compactness reaches this
     pub bh: f64,
+    /// black hole when the largest gam reaches this
+    pub gbh: f64,
     /// dispersed when the compactness is below this and r psi_r has fallen to a fifth of its largest
     pub disp: f64,
     /// undecided when the domain edge falls below this
@@ -88,6 +90,7 @@ impl Default for Params {
             rmax: 5.5,
             umax: 30.0,
             bh: 0.85,
+            gbh: f64::INFINITY,
             disp: 0.01,
             rmin: 1e-7,
             maxsteps: 2_000_000,
@@ -105,6 +108,10 @@ pub struct Outcome {
     pub steps: usize,
     pub regrids: usize,
     pub comp_top: f64,
+    /// largest gam met, its y and the time
+    pub gam_top: (f64, f64, f64),
+    /// r d gam / dr where it was largest on the cone of largest gam, with its r and y
+    pub grow: (f64, f64, f64),
     /// largest |psi_0,r| at the center and when it was there
     pub tmax: f64,
     pub utmax: f64,
@@ -209,6 +216,8 @@ pub fn evolve(
         steps: 0,
         regrids: 0,
         comp_top: 0.0,
+        gam_top: (0.0, 0.0, 0.0),
+        grow: (0.0, 0.0, 0.0),
         tmax: 0.0,
         utmax: 0.0,
         zeros: Vec::new(),
@@ -221,7 +230,7 @@ pub fn evolve(
     if let Some(h) = history.as_deref_mut() {
         writeln!(
             h,
-            "u,dt,nodes,edge,psi0,psi0_r,comp,comp_y,rpsi,psi2,f2,r_comp,r_compy,y_compy"
+            "u,dt,nodes,edge,psi0,psi0_r,comp,comp_y,rpsi,psi2,f2,r_comp,r_compy,y_compy,gam,gam_y,grow,grow_r,grow_y"
         )
         .unwrap();
     }
@@ -316,6 +325,11 @@ pub fn evolve(
         if comp.is_finite() {
             out.comp_top = out.comp_top.max(comp);
         }
+        let (gam, gam_y) = aux.gam_top;
+        if gam.is_finite() && gam > out.gam_top.0 {
+            out.gam_top = (gam, gam_y, u0);
+            out.grow = aux.grow;
+        }
         if psir0.abs() > out.tmax {
             out.tmax = psir0.abs();
             out.utmax = u0;
@@ -330,9 +344,15 @@ pub fn evolve(
         if k > 8 {
             hist.drain(..k - 8);
         }
-        if out.steps % p.every == 0 {
+        if out.steps % p.every == 0 || gam >= p.gbh {
             if let Some(h) = history.as_deref_mut() {
-                writeln!(h, "{u0:.15e},{dt:.3e},{nodes},{edge:.6e},{psi00:.12e},{psir0:.12e},{comp:.6e},{comp_y:.6e},{rpsi:.6e},{psi2:.9e},{f2:.9e},{:.6e},{:.6e},{:.6}", r_old[at(&aux.comp)], r_old[at(&aux.comp_max)], aux.comp_y[at(&aux.comp_max)]).unwrap();
+                write!(h, "{u0:.15e},{dt:.3e},{nodes},{edge:.6e},{psi00:.12e},{psir0:.12e},{comp:.6e},{comp_y:.6e},{rpsi:.6e},{psi2:.9e},{f2:.9e},{:.6e},{:.6e},{:.6}", r_old[at(&aux.comp)], r_old[at(&aux.comp_max)], aux.comp_y[at(&aux.comp_max)]).unwrap();
+                writeln!(
+                    h,
+                    ",{gam:.9e},{gam_y:.6},{:.6e},{:.9e},{:.6}",
+                    aux.grow.0, aux.grow.1, aux.grow.2
+                )
+                .unwrap();
             }
         }
         out.u = st.u;
@@ -346,8 +366,13 @@ pub fn evolve(
             }
             break;
         }
+        if gam >= p.gbh {
+            out.verdict = "black_hole_gam";
+            out.mass = aux.grow.1.powf(n - 1.0) / 2.0;
+            break;
+        }
         if !finite {
-            out.verdict = if out.comp_top > 0.7 {
+            out.verdict = if out.comp_top > 0.7 && p.gbh == f64::INFINITY {
                 "black_hole_nan"
             } else {
                 "undecided_nan"
