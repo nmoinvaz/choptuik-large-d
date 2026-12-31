@@ -9,8 +9,7 @@
 
 A stated figure is met when the difference is at most the figure plus half a unit of its last printed digit. Where the
 page states no figure, the bar column says what the bar is. Exit 1 if any row misses its bar. A formula's own script is
-imported; nothing is fitted here. A label whose script is not merged is read from the commit named below, so its branch
-must have been fetched.
+imported; nothing is fitted here.
 """
 import contextlib
 import csv
@@ -33,7 +32,6 @@ for d in ("solver", "solver/newmath", "solver/inner_conv", "solver/proof", "solv
     sys.path.insert(0, os.path.join(ROOT, d))
 ARGS = sys.argv[1:]
 OUT = os.path.join(HERE, "formulas.csv")
-RINGS, MODERULE = "73fc41383", "b8c1e0006"
 HEAD = ["label", "point", "formula", "stored", "difference", "allowed", "kind", "bar", "ok"]
 CHECKS, SKIPPED = {}, {}
 
@@ -50,30 +48,6 @@ def mod(name):
 def rows(path):
     with open(os.path.join(ROOT, path), newline="") as fh:
         return list(csv.DictReader(line for line in fh if not line.startswith("#")))
-
-
-def branch(commit, path):
-    """the text of a file that may not be in this checkout: the checkout's copy if it has one, else the named commit's"""
-    p = os.path.join(ROOT, path)
-    if os.path.exists(p):
-        with open(p) as fh:
-            return fh.read()
-    return subprocess.run(["git", "-C", ROOT, "show", f"{commit}:{path}"], capture_output=True, text=True, check=True).stdout
-
-
-def branch_rows(commit, path):
-    return list(csv.DictReader(io.StringIO(branch(commit, path))))
-
-
-def branch_mod(commit, path):
-    m = types.ModuleType(os.path.basename(path)[:-3])
-    m.__file__ = os.path.join(ROOT, path)
-    keep, sys.argv = sys.argv, [m.__name__]
-    try:
-        exec(compile(branch(commit, path), m.__file__, "exec"), m.__dict__)
-    finally:
-        sys.argv = keep
-    return m
 
 
 def said(f):
@@ -449,7 +423,7 @@ def g2(m):
     table = rows("solver/newmath/mode_tones_table.csv")
     z = lambda r, kind, f=1: complex(f * float(r[f"growth_{kind}"]), float(r[f"freq_{kind}"]))
     out = []
-    for kind, stated, a in (("averaged", 0.15, 0.005), ("corrected", 0.064, 0.0005)):
+    for kind, stated, a in (("averaged", 0.154, 0.0005), ("corrected", 0.064, 0.0005)):
         worst = max(table, key=lambda r: float(r[f"miss_{kind}"]))
         miss = abs(z(worst, kind, 1.01 if m else 1) - z(worst, "solved"))
         point = f"solution {worst['solution']}, dot {worst['dot']}, {kind}"
@@ -772,12 +746,12 @@ def x2(m):
 
 
 
-# ---- formulas not merged
+# ---- resonances, counts and locks
 
 @check("L6")
 def l6(m):
     out, stated = [], {"2second": 0.25, "3third": 0.32, "3second": 0.21}
-    for r in branch_rows(RINGS, "solver/newmath/ring_resonance_drive.csv"):
+    for r in rows("solver/newmath/ring_resonance_drive.csv"):
         if r["family"] != "ham" or r["name"] not in stated:
             continue
         delta = 3 * (float(r["kappa"]) * float(r["F"]) ** 2 / 4) ** (1 / 3) * (1.01 if m else 1)
@@ -790,8 +764,8 @@ def l6(m):
 
 @check("G3")
 def g3(m):
-    M = branch_mod(MODERULE, "solver/newmath/mode_rule.py")
-    pred = branch_rows(MODERULE, "solver/newmath/mode_rule_predict.csv")
+    M = mod("mode_rule")
+    pred = rows("solver/newmath/mode_rule_predict.csv")
     out = []
     for k in (6, 10):
         C = M.Closed(k)
@@ -801,15 +775,15 @@ def g3(m):
             if int(r["m"]) in (0, k - 1):
                 out.append(row(f"solution {k}, m {r['m']}, |nu + m + 1/2|", abs(nu + (int(r["m"]) + 0.5) * (1.01 if m else 1)), 0,
                                1e-6, "no figure stated; the stored tone has 9 digits"))
-    score = branch_rows(MODERULE, "solver/newmath/mode_rule_score.csv")
+    score = rows("solver/newmath/mode_rule_score.csv")
     for k, stated in ((6, 1.35), (10, 1.11), (20, 0.83), (50, 0.25)):
         miss = max(float(r["miss_rel"]) for r in score if r["solution"] == str(k) and r["against"] == "closed-form list")
         out.append(row(f"solution {k}, largest position miss, %", 100 * miss, stated, 0.005, "stated"))
-    const = branch_rows(MODERULE, "solver/newmath/mode_rule_constant.csv")
+    const = rows("solver/newmath/mode_rule_constant.csv")
     gap = [int(r["solution"]) + float(r["minus_re_nu"]) * -1 for r in const]
     for end, v in (("largest", max(gap)), ("smallest", min(gap))):
         out.append(row(f"k + Re nu(i omega), {end} over k 2..125", v, 1.155, 0.12, "stated between 1.04 and 1.27"))
-    exact = branch_rows(MODERULE, "solver/newmath/mode_rule_exact.csv")
+    exact = rows("solver/newmath/mode_rule_exact.csv")
     for k, stated in ((6, 0.067), (10, 0.066), (20, 0.064)):
         miss = max(float(r["miss"]) for r in exact if r["solution"] == str(k))
         out.append(row(f"solution {k}, largest distance of the rule from the zeros of S", miss, stated, 0.0005, "stated"))
@@ -823,16 +797,35 @@ def g7(m):
     w, th, J = float(r["omega"]), math.atanh(float(r["k"])), float(r["half_mean_F2"])
     E = (w * math.log(2 * th / w ** 2) + float(mp.im(mp.loggamma(mp.mpc(1, w))))) / math.pi * (1.01 if m else 1)
     out = [row("k 1: 2k - 1 - (J + E)", 1 - (J + E), 0.70, 0.005, "stated as the lower end")]
-    const = branch_rows(MODERULE, "solver/newmath/mode_rule_constant.csv")
+    const = rows("solver/newmath/mode_rule_constant.csv")
     diff = [2 * float(x["r"]) * (1.01 if m else 1) - 1 for x in const]          # r = k - Phi/2 pi
     out.append(row("k 2..125: largest 2k - 1 - (J + E)", max(diff), 1.86, 0.005, "stated as the upper end"))
     out.append(row("k 2..125: smallest, above the value at k 1 by at least", min(min(diff) - (1 - (J + E)), 0), 0, 0, "stated"))
+    L = mod("no_echo_lower")
+    got = L.modes()
+    diff = [len(got.get(j, [])) - L.R[j] ** 2 / 2 * (1.01 if m else 1) for j in range(10)]
+    out.append(row("without an echo, numbers 1 to 9: smallest count - r^2/2", min(diff[:9]), -0.50, 0.005, "stated"))
+    out.append(row("without an echo, numbers 1 to 9: largest", max(diff[:9]), -0.01, 0.005, "stated"))
+    out.append(row("without an echo, number 10", diff[9], 0.005, 0.0005, "stated"))
+    return out
+
+
+@check("N5")
+def n5(m):
+    L = mod("no_echo_lower")
+    got, out = L.modes(), []
+    stated = (0.0011, 0.0027, 0.0060, 0.0096, 0.0138, 0.0187, 0.0236, 0.0292, 0.0351)
+    for j, figure in zip(range(2, 11), stated):
+        pairs = [(v + (0.02 if m else 0), z) for (v, _), z in zip(L.formula(j), sorted(got[j], key=lambda z: (z.real, z.imag)))]
+        v, z = max(pairs, key=lambda p: abs(p[0] - p[1].real))
+        out.append(row(f"index {j}, {j} modes: the worst one, real part", v, z.real, figure + 5e-5, "stated in the note's table"))
+    out.append(row("index 10: largest complex distance", max(abs(v - z) for v, z in pairs), 0, 0.0395, "stated"))
     return out
 
 
 @check("K1")
 def k1(m):
-    P = branch_mod("HEAD", "solver/newmath/locked_pairs.py")
+    P = mod("locked_pairs")
     keep = P.square
     if m:
         P.square = lambda t, d, T, eps: keep(t, d, T, eps) * 1.01
@@ -852,7 +845,7 @@ def k1(m):
 
 @check("K2")
 def k2(m):
-    P = branch_mod("HEAD", "solver/newmath/locked_pairs.py")
+    P = mod("locked_pairs")
     g, out = 0.05, []
     for q, stated in ((0.02, 2.3), (0.04, 4.6), (0.08, 9.5)):
         kappa, worst = q / 2 * (1.01 if m else 1), 0.0

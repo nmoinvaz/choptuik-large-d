@@ -6,17 +6,17 @@ argument, every control a `--mutate=`); its docstring gives each command and the
 one of those CSVs.
 
 **Verdict.** (1) *Numerical evidence.* The averaged equation (the echo mean c0 of c, one harmonic of the tone) has the
-dots as its tones. It gives every dot of solutions 2 to 12 and 15 to 0.07 to 0.15 in lam', and with the echoing part of
-c added at second order to 0.005 to 0.064. The solution 20 forecast, committed before it was scored, missed the float64
-solves of nine tones by 0.0047 to 0.0147 (corrected) and 0.080 to 0.144 (averaged). (2) *Numerical evidence.* The step
-of the ladder and its bend come out without a fit. The rising step in Im L is already in the averaged equation, and the
-falling growth step needs the second-order term. With c0 taken from the exact curve alone (the elliptic-integral G of
-the period law, no stored state) the frequency steps match the solved ones to 3.3% at solutions 6 and 10 and to 0.4% at
-solution 20, and the growth steps are 5 to 14% too large. (3) *Numerical evidence.* The list ends at k − 1 dots because
-the averaged spectrum has nothing above the top tone, whose |lam'| u_s is 0.17 to 0.20 for every solution; *conjecture*
-that this is a turning point of c0 leaving the disc of convergence. It is not derived. (4) Not done: the WKB
-quantization condition (no turning point inside the series disc, section 4), the first order of dot 1's growing miss,
-and the front dot, where the 2 × 2 block with its twin helps at solutions 6 and 10 and fails at solution 3.
+dots as its tones. It gives every dot of solutions 2 to 12 and 15 to 0.064 to 0.154 in lam', and with the echoing part
+of c added at second order to 0.005 to 0.064. The solution 20 forecast, committed before it was scored, missed the
+float64 solves of nine tones by 0.0047 to 0.0147 (corrected) and 0.080 to 0.144 (averaged). (2) *Numerical evidence.*
+The step of the ladder and its bend come out without a fit. The rising step in Im L is already in the averaged equation,
+and the falling growth step needs the second-order term. With c0 taken from the exact curve alone (the elliptic-integral
+G of the period law, no stored state) the frequency steps match the solved ones to 3.3% at solutions 6 and 10 and to
+0.4% at solution 20, and the growth steps are 5 to 14% too large. (3) *Numerical evidence.* The list ends at k − 1 dots
+because the averaged spectrum has nothing above the top tone, whose |lam'| u_s is 0.17 to 0.20 for every solution;
+*conjecture* that this is a turning point of c0 leaving the disc of convergence. It is not derived. (4) Not done: the
+WKB quantization condition (no turning point inside the series disc, section 4), the first order of dot 1's growing
+miss, and the front dot, where the 2 × 2 block with its twin helps at solutions 6 and 10 and fails at solution 3.
 
 ## 1. Method
 
