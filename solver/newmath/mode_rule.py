@@ -580,15 +580,32 @@ def two():
                 ratio = mid_c(ratio)
                 pred = uniform(nu)
                 miss = abs(ratio - pred) / (1 + abs(pred))
+                nu_exact = nu_of(ratio, nu)
                 rows.append(dict(solution=k, between=f"{m + 1}-{m}", offset=off, lam_re=lam.real, lam_im=lam.imag, nu_re=nu.real, nu_im=nu.imag,
-                                 ratio_re=ratio.real, ratio_im=ratio.imag, uniform_re=pred.real, uniform_im=pred.imag, miss=miss))
-                say(f"solution {k} between m {m + 1} and {m}, offset {off:+.1f}: nu {nu:.3f}  S/S1 {ratio:.4f}  uniform {pred:.4f}  miss {miss:.4f}")
+                                 ratio_re=ratio.real, ratio_im=ratio.imag, uniform_re=pred.real, uniform_im=pred.imag, miss=miss,
+                                 nu_error=abs(nu_exact - nu)))
+                say(f"solution {k} between m {m + 1} and {m}, offset {off:+.1f}: nu {nu:.3f}  S/S1 {ratio:.4f}  uniform {pred:.4f}  miss {miss:.4f}  nu error {abs(nu_exact - nu):.4f}")
     write_csv(KW["out"], rows)
-    worst = {k: max(r["miss"] for r in rows if r["solution"] == k) for k in {r["solution"] for r in rows}}
-    say("largest miss by solution: " + ", ".join(f"{k}: {v:.4f}" for k, v in sorted(worst.items())))
-    ok = max(worst.values()) < 0.2
+    for col, text in (("miss", "|S/S1 - uniform|/(1 + |uniform|)"), ("nu_error", "error of nu")):
+        worst = {k: max(r[col] for r in rows if r["solution"] == k) for k in {r["solution"] for r in rows}}
+        say(f"largest {text} by solution: " + ", ".join(f"{k}: {v:.4f}" for k, v in sorted(worst.items())))
+    ok = max(worst.values()) < 0.2          # the count has a margin of 0.24 in nu
     say(("PASS" if ok else "FAIL") + " two" + (f" (mutation {MUT})" if MUT else ""))
     return 0 if ok else 1
+
+
+def nu_of(ratio, start):
+    """the nu next to `start` whose uniform factor is `ratio`"""
+    nu = start
+    for _ in range(40):
+        f = uniform(nu) - ratio
+        step = -f / ((uniform(nu + 1e-6) - uniform(nu)) / 1e-6)
+        if abs(step) > 0.2:
+            step *= 0.2 / abs(step)
+        nu += step
+        if abs(step) < 1e-10:
+            return nu
+    return complex(np.inf)
 
 
 def to_acb_exp(z):
