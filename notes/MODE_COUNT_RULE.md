@@ -18,13 +18,14 @@ the tables are `solver/newmath/mode_rule_*.csv` and the pictures come from `solv
    multiplier of its divergent series at u = 0. With c0 constant S has only real zeros. With the closed-form c0 it has a
    chain of complex zeros.
 3. *Formal*. The chain has a rule that can be solved by hand: nu(lam') = −(m + 1/2), m = 0, 1, 2, …, where nu is one
-   integral of c0 between two turning points. From omega and the shape number alone it predicts the tones of solutions
-   6, 10, 20 and 50 to 1.4% in position and 1.7% in spacing.
+   integral of c0 between two turning points. From omega and the shape number alone it predicts the averaged equation's
+   tones for solutions 6, 10, 20 and 50 to 1.4% in position and 1.7% in spacing. The solved pairs sit 0.59 to 0.68
+   further on, about half a step, which is the error of the closed form of c0.
 4. *Numerical evidence*. Exactly k − 1 tones lie above Im lam' = ω for every k from 2 to 20, because −Re nu(iω) is
    between k − 1.27 and k − 1.20. **That last fact is not derived.** It is what still separates this from a proof of the
    count, even a formal one.
 5. *Formal*. |lam'| u_s of the top mode is not a constant. It is set by a double turning point and falls slowly, from
-   0.187 at k = 2 to 0.170 at k = 100.
+   0.187 at k = 2 to 0.1695 at k = 100.
 
 ## 1. The averaged equation and its Stokes multiplier
 
@@ -43,7 +44,7 @@ of parameter m, θ0 = atanh(shape number), β = ω² G(θ0)/2 and u_s = θ0/β. 
 `solver/inner_conv/data/ladder_law_states.csv`; nothing else enters.
 
 C has logarithmic branch points at u = −u_s + iπj/β for every whole j, since G has period iπ. The one at j = 0 is the
-nearest. The others are at least 20 u_s away, and nothing below uses them.
+nearest. The others are at least 19 u_s away, and nothing below uses them.
 
 u = 0 is an irregular singular point. The series χ = Σ a_n uⁿ exists for every lam' and diverges. A mode is a lam' at
 which the divergence cancels:
@@ -53,7 +54,7 @@ S(\lambda') = \lim_{n\to\infty} \frac{a_n}{2^n\,\Gamma(n + \lambda' - \tfrac12 -
 ```
 
 `stokes()` computes S from a few hundred a_n, matched to the series of the second solution,
-e^(−1/(2u)) u^(1/2 + c1 − lam') Σ d_m u^m. S needs 0.1 to 1 s per lam'.
+e^(−1/(2u)) u^(1/2 + c1 − lam') Σ d_m u^m. 
 
 **The case C = 1, by hand.** With t = 1/(2u) and χ = t^(lam'/2) w the equation is Kummer's. The series is
 
@@ -93,9 +94,9 @@ The second factor is used here, not derived with an error bound. It is tested ag
 0.082 and 0.098. S is computed from the late terms and the factor from contour integrals, so this is also what decides
 the sheet: with t2 on the sheet reached by going once round the branch point the check fails (`two --mutate=sheet`).
 
-The first limit set for this check, 0.2 on |S/S1 − factor|/(1 + |factor|), fails at one of its 42 points (0.204, at the
+The first limit set for this check, 0.2 on |S/S1 − factor|/(1 + |factor|), fails at one of its 30 points (0.204, at the
 bottom of solution 20's chain). There the factor is about 7, which turns an error of 0.04 in ν into that difference.
-The limit now applies to the error in ν.
+The limit in the code is now 0.2 on the error in ν; the largest found is 0.098.
 
 The first-order correction N/D of the two WKB exponents, integrated between t1 and t2, vanishes numerically, so ν needs
 no added term.
@@ -115,9 +116,17 @@ The miss is |predicted − listed|/|listed lam'|, the spacing miss the same for 
 | 20 | 19 | 0.83% | 0.96% | 3.14% | 2.19% (nine tones) |
 | 50 | 49 | 0.25% | 0.36% | none stored | |
 
-The bar, 5% in position and 3% in spacing at solution 20, is met against both. Against the solved tones it is not met at
-solutions 6 and 10: the averaged equation itself misses them by 0.07 to 0.15 in lam' (MODE_TONES.md). The list of 50
-holds 45 tones; the rule gives five more, between Im lam' = ω and the list's lowest.
+The bar, 5% in position and 3% in spacing at solution 20, is met against both. Against the solved tones it is not met in
+position at solutions 6 and 10.
+
+**The closed form is half a step off the solved pairs.** Paired in order from the lowest, the k − 1 solved tones lie
+0.67 to 0.68 from the predictions at solution 6, 0.63 to 0.65 at 10 and 0.59 to 0.60 at 20, mostly upward in Im L, where
+the step is about 1.1. So the 3.14% at solution 20 is small because |lam'| is large, and it does not by itself say which
+prediction belongs to which solved tone: the pairing rests on the count. The offset is the closed form's, not the
+rule's. With c0 taken as the echo mean of the solved state the averaged tones are within 0.07 to 0.15 of the solved ones
+(MODE_TONES.md), and with the closed form its list, paired by nearness, leaves the top tone over (its section 4).
+
+The list of 50 holds 45 tones; the rule gives five more, between Im lam' = ω and the list's lowest.
 
 Negative controls: with the branch point moved by 10% the positions miss by 7.1% at solution 20 (`--mutate=branch`,
 exit 1); on the wrong sheet of the logarithm there is no root at m = 5 (`--mutate=sheet`, exit 1).
@@ -135,8 +144,8 @@ The tones climb as m falls. So the number above Im lam' = ω is set by ν at lam
 | Re ν(iω) | −0.735 | −1.739 | −3.747 | −6.759 | −10.773 | −14.785 | −18.796 |
 | Im ν(iω) | −0.143 | −0.250 | −0.369 | −0.466 | −0.542 | −0.592 | −0.629 |
 
-−Re ν(iω) = k − 1.26 at k = 2 and k − 1.20 at k = 20. So m + 1/2 < −Re ν(iω) holds for m = 0, …, k − 2: **k − 1
-tones**. The margin is 0.24, against errors in ν of at most 0.10. The level m = k − 1 lies just below the line: it is
+−Re ν(iω) = k − 1.26 at k = 2 and k − 1.20 at k = 20. So m + 1/2 < −Re ν(iω) holds for m = 0, …, k − 2: **k − 1 tones**.
+The margin is at least 0.23, against errors in ν of at most 0.10. The level m = k − 1 lies just below the line: it is
 the front pair.
 
 `mode_rule_count.csv` checks this without the rule: for every k from 2 to 20 the zero of S at m = k − 2 is above
@@ -151,12 +160,11 @@ It is not a universal number.
 
 | k | 2 | 6 | 10 | 20 | 50 | 100 |
 |---|---|---|---|---|---|---|
-| \|Λ\*\| (merger) | 0.187 | 0.177 | 0.174 | 0.172 | 0.170 | 0.170 |
+| \|Λ\*\| (merger) | 0.187 | 0.177 | 0.174 | 0.172 | 0.170 | 0.1695 |
 | \|lam'\| u_s of the m = 0 tone | 0.166 | 0.167 | 0.168 | 0.169 | 0.169 | 0.169 |
 
-The m = 0 tone stays 0.57 to 0.68 in lam' from the merger, so the two rows meet as u_s falls
-(`mode_rule_top.csv`). The solved top tones, 0.196 falling to 0.172 (MODE_TONES.md section 5), sit above by the
-averaged equation's own error.
+The m = 0 tone stays 0.57 to 0.68 in lam' from the merger, so the two rows meet as u_s falls (`mode_rule_top.csv`). The
+solved top tones, 0.196 falling to 0.172 (MODE_TONES.md section 5), sit above by the half step of section 3.
 
 ## 6. The link to the period condition
 

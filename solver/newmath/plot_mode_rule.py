@@ -73,7 +73,7 @@ def pairs_picture():
     ks = sorted({int(r["solution"]) for r in pred})
     colors = solution_colors.ramp(ks)
     svg = G.Svg(1080, surface="#ffffff")
-    y0 = G.caption(svg, 16, 26, "The rule, from the closed form of c0 alone, lands on the pairs",
+    y0 = G.caption(svg, 16, 26, "The rule lands on the averaged tones of the closed form of c0; the solved pairs sit half a step further on",
                    "Ring: predicted, nu = -(m + 1/2).  Dot: the averaged equation solved numerically.  Cross: the full equation.  Upper member of each pair.")
     W, H, gapx, gapy = 440, 300, 100, 72
     top = y0 + 30
