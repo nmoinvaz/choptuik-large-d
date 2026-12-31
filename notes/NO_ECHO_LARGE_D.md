@@ -29,7 +29,7 @@ Theorem C, in the same note: computer-assisted, by another route.
 ([review](NO_ECHO_LARGE_D_review.md)). They found no gap, and their repairs are in the text. The members the first found
 by a method of its own agree with ours to 5e-10. *Gaps, the most serious first.* (1) Nobody outside the project has read
 this. (2) No value of r₀ is given, so A says nothing about any one D. (3) In A,
-members with r < r₀ are not counted. (4) Christodoulou's two papers were not read in the original.
+members with r < r₀ are not counted. (4) Christodoulou's paper of 1993 was not read in the original.
 
 ## Proof of Theorem A
 
@@ -181,7 +181,7 @@ By web search. It adds to the table in NEW_MATH.md; the citation lists are in LI
 | Guo, Hadžić, Jang, Ann. PDE 9, 4 (2023), arXiv:2112.10826 | introduction, Theorems 1.1, 1.2 | D 4, p = ερ: "For any sufficiently small 0 < ε ≪ 1 there exists a radially symmetric real-analytic self-similar solution", by shooting | more than one solution for each ε, the scalar field, other D |
 | Clark, Pimentel, arXiv:2612.11914 | abstract, introduction, App. C; rest searched | D = ∞, fluid p = wρ: "Requiring the associated Stokes jump to vanish selects a discrete family of solutions". The spacing of the large roots tends to 2/(w(1 + w)) in their numbers: "We do not have an analytic understanding of this spacing" | a proof, w = 1, finite D. At w = 1 the formula gives 1, the step of r²/2 in Theorem A at D = ∞ |
 | Clark, Pimentel, arXiv:2612.11918, 2504.10590 | abstracts, rest searched | growing modes at D = ∞ by the same condition; the scalar field at large D with k = 0, our r = 0 | members with r ≠ 0 |
-| Christodoulou, Annals 140, 607 (1994) | **not read** (no open copy found). As restated in arXiv:2609.33168, Sec. 1.1, and arXiv:2605.16095, Sec. 1 | D 4: the family for 0 < k² < 1/3 (our Q) has a naked singularity and data "not smooth", C^(1, k²/(1 − k²)) at the cone, our (distance)^N | (in those) smooth members; our first at D 4 is N = 3/2, k² = 1/3 |
+| Christodoulou, Annals 140, 607 (1994) | in full; its regularity as restated in arXiv:2609.33168, Sec. 1.1, and arXiv:2605.16095, Sec. 1 | D 4: the family for 0 < k² < 1/3 (our Q) has a naked singularity and data "not smooth", C^(1, k²/(1 − k²)) at the cone, our (distance)^N | (in those) smooth members; our first at D 4 is N = 3/2, k² = 1/3 |
 | Christodoulou, CPAM 46, 1131 (1993) | **not read.** As cited in Singh, arXiv:2210.11325, Sec. 1 | D 4, bounded variation; self-similar solutions with k = 0 | (there) k ≠ 0 |
 | Christodoulou, Annals 149, 183 (1999), arXiv:math/9901147 | introduction; rest searched | the author's own summary of the two papers above. 1994: "we constructed examples of solutions corresponding to regular asymptotically flat initial data which develop singularities which are not preceeded by a trapped region". 1993: bounded variation, "at each point in the center of symmetry the solutions are locally scale invariant" | the words smooth, analytic, self-similar |
 | Brady, Choptuik, Gundlach, Neilsen, gr-qc/0207096 | Sec. II | D 4: analytic at center and cone "is impossible for general values of κ, but we expect to find analytic solutions for isolated values of κ". 4πκ² is our Q: 1/3 in closed form (Christodoulou's; r² = 2/3, N = 3/2) and 0.577 by shooting (r² = 1.15, N = 2.36) | a proof, a third member, other D |

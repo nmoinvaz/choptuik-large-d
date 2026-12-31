@@ -7,8 +7,9 @@ rests near $`g = \pm1`$ and now and then reverses.
 **Verdict.**
 
 1. **An exact solution goes from the static scale-invariant solution to its time reverse** (*proved*, any n). It is one
-   member of a family with one constant c, which also holds the static solution and the flat uniform collapse. At
-   D = 4 the family is in Brady's self-similar system[^brady].
+   member of a family with one constant c, which also holds the static solution and the flat uniform collapse. At D = 4
+   the reversal is an orbit in Christodoulou's paper of 1994[^christodoulou] (section 2) and the family is in Brady's
+   self-similar system[^brady].
 2. **On its ingoing null rays the reversal is in closed form** (exact consequence):
    $`dg/d\tau = (1-g^2)(s+g)`$, with area $`w = 2\,\mathrm{arcoth}\sqrt{D-1}`$. No number is fitted.
 3. **The echoing solutions come close to it** (*numerical evidence*). Solution 3 has w within 2.6×10⁻³ of the formula
@@ -53,11 +54,19 @@ rounding, and with y' off by 1 % they miss by 0.05.
 | 0 | the flat uniform collapse, outside its similarity cone |
 | $`c \lt c^*`$ | f > 0: y falls from the cone through 1 to an apparent horizon |
 
-At D = 4 this constant of scaling is $`4\pi\kappa^2 = 1/3`$, Christodoulou's $`k^2 = 1/3`$[^christodoulou]. In Brady's
-equations (2.18) to (2.20) the reversal is the orbit $`z = s/(s - T)`$, $`y = (3 - T^2)/4`$ that joins his two
-stationary points (*checked symbolically*). Brady writes closed forms for the stationary solution and κ = 0, in the
-parts read. In D dimensions Frolov[^frolov] has the first integral of the same form at κ = 0. What was searched and
-read is in [LIT_REVIEW.md](LIT_REVIEW.md), in the addendum on this formula.
+**At D = 4 the reversal is an orbit of Christodoulou's paper of 1994**[^christodoulou]. The constant of scaling is his
+$`k^2 = 1/3`$. His Theorem 3.1 says that there the stable manifold of one critical point and the unstable manifold of
+the other "coincide with the straight line joining" them. The two points are the static solution and its reverse. On
+that line his equations (1.1) give, with $`\theta = r\,\partial_r\phi`$ at constant u and $`s = \ln(r/|u|)`$,
+$`d\theta/ds = -(1-\theta^2)(\sqrt3+\theta)`$, which is the formula of section 3 (*checked symbolically*,
+`reversal.py line`). He does not write this rate, the metric or φ along the line. He does write the uniform collapse in
+closed form (his p. 624 to 625). He does not treat D ≠ 4 or echoing solutions. His rays run outward and ours inward. The
+rate is the same on both, since the solution of section 1 is even in χ.
+
+In Brady's equations (2.18) to (2.20) the reversal is the orbit $`z = s/(s - T)`$, $`y = (3 - T^2)/4`$ that joins his
+two stationary points (*checked symbolically*). Brady writes closed forms for the stationary solution and κ = 0, in the
+parts read. In D dimensions Frolov[^frolov] has the first integral of the same form at κ = 0. What was searched and read
+is in [LIT_REVIEW.md](LIT_REVIEW.md), in the addendum on this formula.
 
 **Regular center.** Only the inner form with c = 0, the uniform collapse, has $`|\nabla r|^2 \to 1`$ at r = 0
 (*checked symbolically* at n = 2, 3, 4, 7). A member can be joined to it across the similarity cone with finite
@@ -263,5 +272,4 @@ exit 0. Each check has a planted fault, `--mutate=`, listed in the script.
     17, 4021 (2000), gr-qc/0004038.
 [^zhao]: W. Zhao, arXiv:1503.00666.
 [^frolov]: A. V. Frolov, gr-qc/9806112, Eq. (12).
-[^christodoulou]: D. Christodoulou, Ann. of Math. 140, 607 (1994); not read, its k² = 1/3 and range as quoted by Singh,
-    arXiv:2210.11325, and Zheng, arXiv:2605.16235.
+[^christodoulou]: D. Christodoulou, Ann. of Math. 140, 607 (1994), Theorem 3.1 and p. 624 to 625.

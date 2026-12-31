@@ -4642,9 +4642,9 @@ center is the flat uniform collapse, and its 2m/r on the past cone is 1/4 = k²/
 | R7 | **A. V. Frolov**, gr-qc/9704040, gr-qc/9806112 | rows K3 and K9 of issue #359; not reread | the perturbations of the critical Roberts solution, and the κ = 0 family above D = 4, with the first integral ẏ² = y² − 2 + c₁y^{−2(n−3)} (its Eq. (12), its n = D), the same form as ours at κ = 0 | κ ≠ 0; this solution |
 | R8 | **J. Singh**, arXiv:2210.11325 | Abstract, Sec. 1.1, Theorem 3, the field equations (R_μν = 2∂_μφ∂_νφ) | Christodoulou's solutions, k² ∈ (0, 1/3): φ ∈ C^{1,k²/(1−k²)}, sharp on the past cone, where 2m/r = k²/(1 + k²). "The case with k ≠ 0 does not lend itself to analytical expressions" | the value k² = 1/3 itself |
 | R9 | **W. Zheng**, arXiv:2605.16235 | Abstract and the introduction's part on k | "Christodoulou's original construction of k-self-similar naked singularities [15] applies for all 0 < k² < 1/3" | the same |
+| R10 | **D. Christodoulou**, *Examples of naked singularity formation in the gravitational collapse of a scalar field*, Ann. of Math. 140, 607 (1994) | in full (2026-12-31; the entries above that say "not read" are older) | D = 4. (1.1): an autonomous system for α and θ = r ∂_rφ. Critical points P₁, P₋₁ (the static solution and its reverse, θ = ±1) and P₀. Theorem 3.1: "in the case k² = 1/3, S₋₁⁺ and U₁⁻ coincide with the straight line joining P₋₁ and P₁". **That line is the reversal at D = 4**: on it dθ/ds = −(1 − θ²)(√3 + θ) (`reversal.py line`). P. 624 to 625: at k² = 1/3 the interior solution is analytic and is −dτ² + τ^(2/3) dx², φ = −ln τ/√3. The examples of naked singularities have 0 < k² < 1/3 | the rate, the metric or φ along the line; D ≠ 4; an echoing solution |
 
-**Not read:** D. Christodoulou, Ann. of Math. 140, 607 (1994), the source of k² = 1/3 (no free copy). Its range and
-formulas here are as Singh and Zheng quote them. Also Brady, CQG 11, 1255 (1994); Oliveira-Neto and Takakura; Clément
+**Not read:** Brady, CQG 11, 1255 (1994); Oliveira-Neto and Takakura; Clément
 and Fabbri's 3+1 and 2+1 papers beyond their records (gr-qc/0101073, 0109002, 0109009, 0112023 are 2 + 1 dimensional by
 their abstracts).
 

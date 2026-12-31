@@ -53,6 +53,12 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         s_n: s^2 = n in (a), (b).  law: s - g in the formula.  coef: 1 % errors in the q formula, the wave equation of (c)
         and the flow of (d).  Each must exit 1.
 
+    reversal.py line [--mutate=k|flow]
+        sympy, D = 4.  Christodoulou's system (1.1) of Ann. Math. 140, 607 (1994), in alpha and theta = r dphi/dr at constant u:
+        the straight line through his critical points P_-1 and P_1 is an orbit only at k^2 = 1/3 (his Theorem 3.1), and
+        there dtheta/ds = -(1 - theta^2)(sqrt 3 + theta), the formula above with tau = -s.  His closed interior solution
+        at k^2 = 1/3, the uniform collapse, solves the system.  k: k^2 = 1/4.  flow: 1 % error in (1.1b).  Each must exit 1.
+
     reversal.py inside DIR... [--mutate=s_n|s_n2|swap]
         off the cone: at each node xi of an RT state, g = omega4^- / D^- ln r, q = omega4^+ / D^+ ln r and 2m/r^(n-1).  The
         exact solution of "exact" requires at every point, with no free number, |g + q| = u (1 + g q), u = 2s/(s^2 + 1),
@@ -1141,6 +1147,29 @@ def exact():
     return 1 if bad else 0
 
 
+def line():
+    import sympy as sp
+    assert MUT in (None, "k", "flow"), MUT
+    k, th, y = sp.symbols("k theta y", positive=True); al = sp.Symbol("alpha")
+    wrong = sp.Rational(101, 100) if MUT == "flow" else 1
+    f_al = al * ((th + k) ** 2 + (1 - k ** 2) * (1 - al))
+    f_th = wrong * (k * al * (k * th - 1) + th * ((th + k) ** 2 - (1 + k ** 2)))
+    k0 = sp.Rational(1, 2) if MUT == "k" else 1 / sp.sqrt(3)
+    L = 2 * (1 + k * th) / (1 - k ** 2)          # through (2/(1 - k), 1) and (2/(1 + k), -1)
+    off = sp.factor(sp.simplify((f_al - sp.diff(L, th) * f_th).subs(al, L)))
+    law = sp.simplify((f_th.subs(al, L) + (1 - th ** 2) * (sp.sqrt(3) + th)).subs(k, k0))
+    inner = {th: sp.sqrt(3) * (1 - y ** 2) / (3 * y ** 2 - 1), al: 1 / (1 - (1 + y ** 2) / (6 * y ** 2 * (1 - y ** 2)))}
+    dy = 1 / sp.diff(sp.log(y * (1 - y ** 2)), y)          # 3 y (1 - y^2)/2 = e^s
+    miss = [sp.simplify(sp.diff(inner[v], y) * dy - f.subs(k, k0).subs(inner)) for v, f in ((th, f_th), (al, f_al))]
+    ends = [sp.simplify(L.subs(th, v) - w) for v, w in ((1, 2 / (1 - k)), (-1, 2 / (1 + k)))]
+    checks = [("the line passes through P_1 and P_-1", ends == [0, 0]), ("it is an orbit at this k", sp.simplify(off.subs(k, k0)) == 0),
+              ("k^2 = 1/3 is the only root", sp.solve(sp.numer(off) / ((th - 1) * (th + 1)), k) == [sp.sqrt(3) / 3]),
+              ("on it the formula at D = 4 holds", law == 0), ("his interior solution solves the system", miss == [0, 0])]
+    for name, ok in checks:
+        print("PASS" if ok else "FAIL", name)
+    return 0 if all(ok for _, ok in checks) else 1
+
+
 if __name__ == "__main__":
     if ARGS[:1] == ["states"] and len(ARGS) > 1:
         sys.exit(states(ARGS[1:]))
@@ -1170,4 +1199,6 @@ if __name__ == "__main__":
         sys.exit(family())
     if ARGS == ["exact"]:
         sys.exit(exact())
+    if ARGS == ["line"]:
+        sys.exit(line())
     sys.exit(__doc__)

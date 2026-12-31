@@ -178,6 +178,5 @@ Each exits 0. These planted faults exit 1: `exact --mutate=sqrtn` and `sign`, `e
 
 [^brady]: P. R. Brady, *Scalar field collapse: self-similarity and criticality*, Phys. Rev. D 51, 4168 (1995),
     gr-qc/9409035.
-[^christodoulou]: D. Christodoulou, Ann. of Math. 140, 607 (1994); not read, its family as quoted in
-    [LIT_REVIEW.md](LIT_REVIEW.md).
+[^christodoulou]: D. Christodoulou, Ann. of Math. 140, 607 (1994).
 [^zhao]: W. Zhao, arXiv:1503.00666.
