@@ -15,8 +15,9 @@ rate r ([NO_ECHO_FORMULA.md](NO_ECHO_FORMULA.md)). Indexes run from 0 with r₀ 
 
    The mode m = j is the solution's own field, with rate 2. Every other one belongs to one lower solution. Index 0 gives
    none. So solution j has j growing modes, besides the shifts of t and φ with the rates 1 and 0.
-2. *Numerical evidence*. All 45 modes of indexes 2 to 10 other than the own fields are met to 0.036, with nothing
-   fitted. That is at most 0.7 % of the range r²/4 of the rates. Indexes 9 and 10 were computed after the forecast.
+2. *Numerical evidence*. All 45 modes of indexes 2 to 10 other than the own fields are met to 0.036, with nothing fitted
+   (real parts; 0.039 as a complex distance for the pair at index 10). That is at most 0.7 % of the range r²/4 of the
+   rates. Indexes 9 and 10 were computed after the forecast.
 3. *Numerical evidence*. The modes are not all real. Two lower solutions with r_m + r_m′ close to r_j give nearly equal
    rates, and there the two modes can form a complex pair: 5.456480 ± 0.007087i at index 7 and 6.611806 ± 0.033424i at
    index 10.
