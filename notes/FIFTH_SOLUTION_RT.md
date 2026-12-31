@@ -2,7 +2,9 @@
 
 **Verdict.** Solution 5 has shooting-form values at eleven points from D 7.5 down to D 6, on 96 points down to D 6.125
 and on 128 at D 6, where the echo is 10.465991947. Each has a second setting that starts from the point's own state, so
-it does not catch what section 9 describes. D 5.75 to 4 are not reached. *Numerical evidence.*
+it does not catch what section 9 describes. D 5.75 to 4 are not reached. At D 6 two starts 2.4×10⁻⁵ apart each end
+SOLVED with an error by the rows of 10⁻⁹ to 10⁻⁸ and keep their own Δ (section 15), so that number is no error of the
+period here, and the stored value of D 6 is not settled by this solver. *Numerical evidence.*
 
 ## 1. From the log grid to the shooting form
 
@@ -244,3 +246,71 @@ solutions 3 and 4, as 13.80 and 13.82. Neither is scored.
 - The steps have to be small: the step from 6 to 5.875 diverged.
 - D 5 was expected to need 192 harmonics, which were not tried.
 
+## 14. Forecasts before D 5.75 to 4
+
+Written 2026-12-31 12:55 UTC, before any solve below D 6. The scripts and the full text are in the folder
+`I1326-s5rt-dh610` of the raw-data repository `choptuik-large-d-raw2` (`forecast.md`, `fc/forecast.py`).
+
+J = (n/2)(Δ/(2w) − 1), with n = D − 2 and w = 2 arcoth √(D − 1). Rule A: the J of the solutions rises by a constant step
+at each D, J₅ = 2J₄ − J₃. Rule B adds 0.75 times the second difference of J that solution 4 has there; 0.75 is the ratio
+that the stored solution 5 has at D 6 to 7. A's miss on solution 4 is that second difference: −0.028 at D 6, −0.005 at 5
+and −0.058 at 4. The size is the largest |√2 φ| on the light cone by `reversal_chain.py`'s formula at the forecast
+period.
+
+| D | Δ, rule A | Δ, rule B | size on the cone, A | size on the cone, B |
+|---|---|---|---|---|
+| 5.75 | 11.1678 | 11.1902 | 2.4526 | 2.4582 |
+| 5.5 | 11.9691 | 11.9895 | 2.6423 | 2.6474 |
+| 5.25 | 12.8459 | 12.8590 | 2.8497 | 2.8529 |
+| 5 | 13.7976 | 13.8012 | 3.0745 | 3.0754 |
+| 4.75 | 14.8371 | 14.8385 | 3.3198 | 3.3201 |
+| 4.5 | 15.9875 | 16.0022 | 3.5908 | 3.5945 |
+| 4.25 | 17.2683 | 17.3055 | 3.8922 | 3.9015 |
+| 4 | 18.6981 | 18.7415 | 4.2279 | 4.2388 |
+
+A forecast made outside this run is Δ(4) = 18.81 ± 0.03, above both rules. The area of the reversal at D 4 is
+w = 2 arcoth √3 = 1.31696.
+
+Two more forecasts were received before any state below D 6. The miss of w = (1 − x)Δ/2 against 2 arcoth √(D − 1)
+changes sign at D 5.22 ± 0.1 and is below 3×10⁻⁴ at D 5. The largest |√2 φ| at the center is 5.816 − 0.285 (P − 13.80) ±
+0.007 at D 5 and 9.482 − 0.155 (P − 18.81) ± 0.005 at D 4, P the solved period. None is scored, since no state below D 6
+was solved here.
+
+## 15. D 6 from two starts
+
+The start of section 10 is predicted from the states 6.125, 6.25, 6.35, 6.5, 6.6 and 6.7. Its residual is 2.8×10⁻⁵ and
+its Δ 10.465969491, 2.3×10⁻⁵ below the stored point. The solver was built from this branch (`rtshoot`, multishoot
+14.0.0, multidouble 10.5.1) and run on 3 to 5 threads. Every run below ends with a small error by the rows and a small
+constraint, and each keeps Δ within 2×10⁻⁶ of its start's. *Numerical evidence.*
+
+| run | start Δ | end | Δ | error by the rows | Jacobians |
+|---|---|---|---|---|---|
+| exact, two runs | 10.46596949097403926036586357 | SOLVED | 10.46596793779881941445593308 | 1.7e-8 | 7 |
+| fast, f64 factors | 10.46596949097403926036586357 | NOT SOLVED | 10.46596789732338856436613468 | - | 15 |
+| second start, stopped | 10.46602958469635424111533284 | not ended | 10.4660292021 (range 10.4660291361 to 10.4660318038 over the last 30 steps) | 1.5e-8 | 7 |
+| stored state, continued to 1e-26, stopped | 10.46599194707330118043714057 | not ended | 10.4659919311 (range 10.4659918799 to 10.4659920658 over the last 30 steps) | 9.1e-9 | 9 |
+| first end state, continued to 1e-26, stopped | 10.46596793779881941445593308 | not ended | 10.4659680839 (range 10.4659678009 to 10.4659680839 over the last 30 steps) | 3.0e-9 | 10 |
+
+The first row is run 1 (10⁻¹² to 10⁻¹⁹, steps below 3×10⁻⁵) and run 2 (10⁻¹⁹ and 10⁻²², steps below 5×10⁻⁶) of section
+10 on the new start: 3835 s and 3479 s on 3 threads, a peak of 2.9 GB each. The fast row uses f64 factors, noise 10⁻¹²,
+10⁻¹⁶ and 10⁻¹⁹ with the last stage exact, and tolerance 10⁻⁸. It ends 4×10⁻⁸ from the first row, but its last weak
+steps stay at 7×10⁻⁸ and above, so it ends NOT SOLVED after 16 Jacobians and 8943 s. It is not faster than the exact
+runs here. The second start (6.4205 in place of 6.7, Δ 10.46602958, residual 2.0×10⁻⁵) was stopped at its 7th Jacobian
+at 10.46602920. The last two rows continue the stored D 6 state (10.465991947) and the end state of the first row with
+exact factors, noise 10⁻²², 10⁻²⁴ and 10⁻²⁶ and tolerance 10⁻⁹. Both were stopped inside the 10⁻²² stage, after 9 and 10
+Jacobians, with weak steps of 10⁻⁵ and the smallest singular value near 10⁻¹⁹.
+
+| two states | Δ | difference |
+|---|---|---|
+| stored, continued | 10.4659919311 | |
+| first row, continued | 10.4659680839 | −2.4×10⁻⁵ from the stored |
+| second start | 10.4660292021 | +3.7×10⁻⁵ from the stored |
+
+What this shows. At D 6 the sixteen smallest singular values lie between 10⁻¹⁹ and 10⁻¹³, and the period moves along
+these directions. A period error of 2.4×10⁻⁵ then changes the equations by 5×10⁻¹⁹ or less. Stages that end at 10⁻¹⁹ do
+not see it, those at 10⁻²² did not settle, and none of the runs reaches 10⁻²⁶. The three starts end SOLVED or near it
+with an error by the rows of 10⁻⁹ to 10⁻⁸, each at its own period. So for solution 5 that number is no error of the
+period above about D 5, and agreement of a second setting that starts from the point's own state (section 12) checks
+little. This solver cannot choose between 10.46597 and 10.46599 at D 6. The log grid decides it.
+
+The stored points above D 6 started from the log grid's states, so their agreement with it is not an independent check.
