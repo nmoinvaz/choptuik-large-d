@@ -116,7 +116,13 @@ through a third run. It is not an error bar on the rate.
 At l = 64 (grid step 0.0059 in ln x, 12800 time steps per half echo) the runs are at D 3.78125, 3.80625 and 3.83125. At
 the first two the grid 0.75 as fine moves the real part by 0.002 or less and the imaginary part by 0.026, and halving
 the inner edge moves neither by 0.0001. D 3.83125, which only checks the straight line, is on the main grid alone.
-«S64DISS»
+
+At D 3.80625 damping 100 on the main grid gives −0.0787 + 0.3093i, against −0.0703 + 0.3099i with damping 5 and
+−0.0688 on the finer grid ([`waves_higher_rates_grids.csv`](../solver/newmath/waves_higher_rates_grids.csv)). This does
+not settle which is right: damping 100 has a grid error of its own, 2×10⁻³ on solution 3 at a grid 0.75 as fine as the
+main one and not measured on the main grid (section 7). Were −0.0787 right, the end at l = 64 would be 3.8009 and the
+limit by the rule 3.748 ([`waves_higher_limit_diss100.csv`](../solver/newmath/waves_higher_limit_diss100.csv), from
+`ends --swap`). «S2L32»
 
 At l = 32 the run at D 3.88 changes by 0.015 on the finer grid, over the bar of 0.01. A run at D 3.856, stopped at the
 time limit, gave −0.177 on the main grid and −0.174 on the finer one, so the crossing lies below it.
@@ -196,8 +202,8 @@ The ± is as in section 4, and is given where a third run exists.
 | 16 | `ring_waves.py`, damping 100 | grid step 0.005 | 4.1568 |
 | 16 | `wave_second.py` | degree 160 | 4.1567 |
 | 16 | `wave_second.py` | degree 192 | 4.1566 |
-| 32 | `ring_waves.py`, damping 100 | grid step 0.006 | «O6» |
-| 32 | `ring_waves.py`, damping 100 | grid step 0.0089 | «O9» |
+| 32 | `ring_waves.py`, damping 100 | grid step 0.006 | 4.0453 ± 0.0002 |
+| 32 | `ring_waves.py`, damping 100 | grid step 0.0089 | 4.0450 ± 0.0002 |
 | 32 | `wave_second.py` | degree 320 | 4.0453, see below |
 | 32 | `wave_second.py` | degree 384 | 4.0452, see below |
 
@@ -261,7 +267,9 @@ mode at degrees 96 and 128, so the ends at l = 16 and 32 rest on `ring_waves.py`
 With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 gives +0.713532 and fails (difference
 0.16).
 
-**Solution 3 needs a higher degree and more time steps.** At D 4.1 and l = 16 runs at degrees 96 and 128 had given
+**Solution 3 needs a higher degree and more time steps.** The higher degree was first tried where the programs already
+agreed: on solution 2 at D 3.93 and l = 8, degree 192 with 3200 steps gives +0.1748 + 0.0073i, within 1.1×10⁻⁴ of
+`ring_waves.py`. At D 4.1 and l = 16 runs at degrees 96 and 128 had given
 −1.993 + 0.572i as the leading smooth mode, where `ring_waves.py` grows at +0.179 + 0.047i. The second program was
 short of both ([`waves_higher_spectrum.csv`](../solver/newmath/waves_higher_spectrum.csv), leading rate of each run):
 
@@ -326,12 +334,17 @@ fails (1.6 and 1.1, exit 1). On solution 3 at l = 16 it fails at degree 96 (3.7�
 | | 0.0089 | 100 | −0.0270 + 0.1342i |
 | | 0.006 | 100 | −0.0254 + 0.1363i |
 | | second program | | −0.0259 + 0.1351i |
+| 32, 4.10 | 0.0119 | 5 | −0.2902 + 0.1943i |
+| | 0.0089 | 100 | −0.3271 + 0.2392i |
+| | 0.006 | 100 | −0.3257 + 0.2414i |
 | 16, 4.22 | 0.02 | 5 | −0.1903 + 0.3122i |
 | | 0.0075 | 100 | −0.2149 + 0.3258i |
 
 With damping 5 the rate moves further the finer the grid. The check that `ring_waves.py` does itself, a grid 0.75 as
 fine, passes where a grid half as fine moves the l = 32 rate by 0.035. With damping 100 the grids agree and match the
-second program. On solution 2 the check is at one point (section 4).
+second program. Away from the ends the main grid with damping 5 is off by more: by 0.037 at D 4.10 and l = 32, and by
+0.025 at D 4.22 and l = 16, if damping 100 is right there; no second program was run at those two. Both keep their sign,
+and only the sign enters the ends. On solution 2 the check is at two points (section 4).
 
 At degree 256 the second program finds another eigenvalue at D 4.16, +0.0009 + 0.2490i, which lower degrees lack, and
 the first moves to −0.0084 + 0.2406i. At l = 32 and degree 384 two such eigenvalues lead. Likely these come from
@@ -369,6 +382,7 @@ solutions that are not smooth at the light cone; this is not tested.
 | [`waves_higher_rates_grids.csv`](../solver/newmath/waves_higher_rates_grids.csv) | solution 3 on other grids and with damping 100 |
 | [`waves_higher_ends.csv`](../solver/newmath/waves_higher_ends.csv), [`waves_higher_limit.csv`](../solver/newmath/waves_higher_limit.csv) | where growth ends, and the fits in l |
 | [`waves_higher_onsets.csv`](../solver/newmath/waves_higher_onsets.csv) | the ends of each program on each grid |
+| [`waves_higher_ends_diss100.csv`](../solver/newmath/waves_higher_ends_diss100.csv), [`waves_higher_limit_diss100.csv`](../solver/newmath/waves_higher_limit_diss100.csv) | solution 2 with its damping 100 rates in place |
 | [`waves_higher_forecast.csv`](../solver/newmath/waves_higher_forecast.csv), [`waves_higher_score.csv`](../solver/newmath/waves_higher_score.csv) | the forecast and its score |
 | [`waves_higher_forecast64.csv`](../solver/newmath/waves_higher_forecast64.csv) | the forecast for l = 64 |
 | [`waves_higher_second.csv`](../solver/newmath/waves_higher_second.csv) | the second program on solution 2 |
