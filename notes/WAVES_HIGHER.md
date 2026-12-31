@@ -223,8 +223,25 @@ With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 give
 
 ## 9. What is not done
 
-NOTDONE_PLACEHOLDER
+- **Solution 3 has no limit in l.** Only l = 16 and 32 cross zero where the runs converge. The end of l = 8 lies beyond
+  D 4.34, and those of l = 2 and 4 are not determined.
+- **Solution 2 stops at l = 32.** A larger l would tell the fit choices apart. The ring formula puts l = 64 at 3.795.
+- **The damping term's effect on the rates** is measured at a few points only (section 5), not on every run.
+- **The constant on solution 3 at D 4.34** misses its bar (3.4×10⁻⁴ against 10⁻⁴).
+- **No background between the states** was interpolated: each D used here is a stored or a newly solved state.
 
 ## Files
 
-FILES_PLACEHOLDER
+| file | what |
+|---|---|
+| [`waves_higher.py`](../solver/newmath/waves_higher.py) | samples from .rts states, the checks, the tables; commands in its docstring |
+| [`plot_waves_higher.py`](../solver/newmath/plot_waves_higher.py) | the picture; `--check` compares its dots with the tables |
+| [`waves_higher_rates.csv`](../solver/newmath/waves_higher_rates.csv) | every `ring_waves.py` run, ranks 1 and 2, with its three changes |
+| [`waves_higher_ends.csv`](../solver/newmath/waves_higher_ends.csv), [`waves_higher_limit.csv`](../solver/newmath/waves_higher_limit.csv) | where growth ends, and the fits in l |
+| [`waves_higher_forecast.csv`](../solver/newmath/waves_higher_forecast.csv), [`waves_higher_score.csv`](../solver/newmath/waves_higher_score.csv) | the forecast and its score |
+| [`waves_higher_second.csv`](../solver/newmath/waves_higher_second.csv) | the second program |
+| [`waves_higher_own.csv`](../solver/newmath/waves_higher_own.csv), [`waves_higher_road.csv`](../solver/newmath/waves_higher_road.csv) | the two controls on the samples |
+| [`waves_higher_echo_s2.csv`](../solver/newmath/waves_higher_echo_s2.csv), [`waves_higher_echo_s3.csv`](../solver/newmath/waves_higher_echo_s3.csv) | each state's Δ |
+
+Raw output (samples, newly solved and polished states, logs) is in the folder `I1335-waves2-surface/` of
+choptuik-large-d-raw2.
