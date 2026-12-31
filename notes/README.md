@@ -56,6 +56,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [GOOD_LINES.md](GOOD_LINES.md) | Lines on which form A can be integrated inside the light cone (#1326) |
 | [GOOD_LINES_REVIEW.md](GOOD_LINES_REVIEW.md) | a review of GOOD_LINES.md, and where an ingoing ray would close (#1326) |
 | [GPU_FEASIBILITY.md](GPU_FEASIBILITY.md) | GPUs for multidouble's arithmetic: a feasibility study for the solver (2026-11-05) |
+| [GROWING_WAYS_LOW_D.md](GROWING_WAYS_LOW_D.md) | how many ways solutions 1, 2 and 3 grow between D 4 and D 3 |
 | [HARMONY.md](HARMONY.md) | what neighbouring fields and this project can do for each other (2026-11-07) |
 | [HELD_HARMONICS.md](HELD_HARMONICS.md) | Held harmonics: what holding them costs Δ at large D, and a better way to hold them (2026-11-06) |
 | [HIGH_FREQUENCY.md](HIGH_FREQUENCY.md) | Echoing solutions at much higher frequency? (#1326) |
