@@ -101,6 +101,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LIT_GAPS_LARGED.md](LIT_GAPS_LARGED.md) | large-D gravity methods and asymptotics against the DSS problem |
 | [LIT_REVIEW.md](LIT_REVIEW.md) | Literature review of the novelty and priority claims |
 | [LOADER_FIX.md](LOADER_FIX.md) | Loader fix: `dd_fits_mp.load_points` reads the doubles, not their decimal strings |
+| [LOCKED_PAIRS.md](LOCKED_PAIRS.md) | When two modes lock to the echoing period (#1335) |
 | [LOWD_FIGURES.md](LOWD_FIGURES.md) | The low-D figures after the tilted march (#1234) |
 | [LOW_D.md](LOW_D.md) | Low D: how close to D = 3 the solvers get |
 | [LOW_D_ANM.md](LOW_D_ANM.md) | Low D by the Taylor continuation in D: a design and a pilot (#927) |
