@@ -10,7 +10,7 @@ equation (finite e, [MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) section 1).
 eR₁ and the metric equation ρ₂ = −κDτ/(2(1 − e)) + eR₂. R₁ and R₂ are explicit and linear in u (54 and 62 terms; the
 coefficients of e¹ have 32 and 34, in `mode_reaction_R.txt`). *Checked symbolically.* (2) The eigenproblem on u is the
 test field's plus 2 plus the reaction. Its roots are the solved rates: solution 2 at D 18.058 to 2×10⁻⁶, solution 3 at D
-24.481 to 9×10⁻⁴, solution 4 at D 30.537 to 3×10⁻⁴ for M ≥ 25 (the M series stops moving at 4×10⁻⁵ between M 25 and 29).
+24.481 to 9×10⁻⁴, solution 4 at D 30.537 to 3×10⁻⁴ for M ≥ 25 (the M series stops moving at 5×10⁻⁵ between M 25 and 29).
 The first pair of solution 2 at D 20.474, 23.800 and 28.507 equals the solved pair to 2×10⁻⁵ (Re), 5×10⁻⁵ (Im); its sq
 crosses 0 at D 19.22 to 19.23 against the solved 19.23 (*numerical evidence*). (3) The O(e) change of the steady rate
 gives a₁ = −0.4732, FRONT_SLOPE.md's −0.472663 within 5×10⁻⁴. (4) The echo mean of the background (H = 0) does not make
