@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 843 result · 121 negative · 132 correction · 8 retraction · 70 superseded
+71 discovery · 843 result · 122 negative · 132 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -932,6 +932,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1329"></a>F1329 | 2026-12-31 | No reason was found for D = 3.973, below which the l = 2 perturbation of solution 1 grows. With l taken as a real number the rate runs without a break from l = 6 down to l = 1, so l = 2 is not special. The coupling to the metric moves the start of growth from 3.551 to 3.973. A lift that falls as 1/[l(l + D - 3)] puts it at 3.627, 3.573, 3.539, 3.526 for l = 3, 4, 6, 8, too low by 0.009 to 0.046. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1326"></a>F1326 | 2026-12-30 | A collapse at D = 12 tuned in one strength on a grid whose edge follows the light cone does not show which echoing solution it ends on. In the planted case, data on solution 1, tuning to 5e-14 keeps the echo 2.3892 for the same six half echoes as no tuning. A wrong aim of the edge as the cause was tested at p = 0 only and is open. | negative result | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1315"></a>F1315 | 2026-12-30 | The one fitted formula for all periods (E010) misses five points that were solved after the fit, at the lowest D of solutions 6, 8 and 11, by 0.011 to 0.064%. The points it was fitted to are met to 0.009%. So it does not carry on below the solved range at that accuracy. | numerical evidence | Delta(D) large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1307"></a>F1307 | 2026-12-30 | At infinite D the echo's average does not give the pull between echo and growth: with only the average of the background kept, R is 0.24 to 0.32 for solutions 2 to 10, where the solved value is 0.94 to 0.97. Twelve harmonics are needed to come within 0.01. This cut is not the averaged equation of MODE_TONES.md. | negative result | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
