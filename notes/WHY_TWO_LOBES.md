@@ -193,6 +193,9 @@ So the tracks are sound up to l = 6, at D = 5 up to l = 4. Past that they are no
 
 Every check was also run broken on purpose.
 
+The checks were repeated on a second machine (Linux) with the same exits, and so was the run of `predict`: the same four
+D, exit 1, since the candidate misses three of the four bars.
+
 | run | exit | what it shows |
 |---|---|---|
 | `why_two.py check` | 0 | the shift's rate 1.0000002 and the stored l = 1 rates at D = 5, the l = 2 rate at D = 4 |
