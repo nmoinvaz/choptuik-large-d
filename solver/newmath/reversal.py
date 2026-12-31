@@ -917,6 +917,15 @@ def family():
             if not ok:
                 bad.append("center")
 
+    # c = 0 at its similarity horizon.  At n = 2, Christodoulou's solutions of parameter k have 2m/r = k^2/(1 + k^2)
+    # there (quoted by Singh, arXiv:2210.11325, Theorem 3), and k = sqrt 2 kappa = 1/sqrt 3 here
+    for d in (2, 3, 4, 7):
+        f0 = f.subs(c, 0).subs(n, d)
+        grad2 = (d - 1) * ((d + 1) * y ** 2 - (2 * d * f0 + y * sp.diff(f0, y)) ** 2 / (4 * f0)) / d ** 2
+        say([sp.limit(sp.together(grad2), y, sp.oo) - 1 + sp.Rational(1, d ** 2)]
+            + ([sp.Rational(1, d ** 2) - sp.Rational(1, 3) / (1 + sp.Rational(1, 3))] if d == 2 else []),
+            f"n {d}, c = 0: |grad r|^2 -> 1 - 1/n^2 at the similarity horizon")
+
     # along a null ray theta = chi + const: g = -(1 + s a + w)/(s + a), tau = -ln r
     S = sp.sqrt(N + 1)
     g = -(1 + S * a + w) / (S + a)

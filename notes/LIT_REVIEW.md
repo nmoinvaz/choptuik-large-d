@@ -4621,21 +4621,30 @@ Read for [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md). The question: is the exact 
 ds² = r²\[(dθ² − dχ²)/(n − 1) + dΩ_n²\] with rⁿ = cosh χ e^{sθ}, φ = −(θ + s ln cosh χ)/(√2 n), s² = n + 1, n = D − 2.
 It goes from the static scale-invariant solution to that solution's time reverse.
 
-**Answer.** Not found in the texts read. The static end is in print at D = 4 (Hayward), as a member of Brady's κ = 0
-family. The solution itself is homothetic with a shifting field, so at D = 4 it lies in Brady's κ ≠ 0 family at
-4πκ² = 1/3 (*inferred* from its symmetry). Brady's paper gives no closed form there. The search was not exhaustive.
+**Answer.** Not found in the texts read. The static end is in print: at D = 4 (Hayward, and Brady's stationary
+solution) and in D dimensions (Zhao's fixed points). The solution is homothetic with a shifting field, so it lies in a
+known class. At D = 4 it is the orbit of Brady's system at 4πκ² = 1/3 that joins his two stationary points (*checked
+symbolically*: `reversal.py family`). Brady writes closed forms only for the stationary solution and κ = 0, in the parts
+read. The search was not exhaustive.
+
+**The value 4πκ² = 1/3.** It is Christodoulou's k² = 1/3, with k² = 1/(n + 1) in D dimensions. His solutions have
+0 \< k² \< 1/3 (as Singh and Zheng quote him), so this is the end of that range. There the solution with a regular
+center is the flat uniform collapse, and its 2m/r on the past cone is 1/4 = k²/(1 + k²) (*checked symbolically*).
 
 | Row | Work | Read | What it has | What it lacks |
 |---|---|---|---|---|
 | R1 | **S. A. Hayward**, *An extreme critical space-time: echoing and black-hole perturbations*, CQG 17, 4021 (2000), gr-qc/0004038 | Abstract, Sec. II, start of Sec. III | The static homothetic solution at D = 4, r = e^ρ, φ = τ, ds² = e^{2ρ}(dΩ² + 2dρ² − 2dτ²). With the Roberts class and its time inverse it forms a two-parameter family "actually given by Brady". Linear perturbations only | a time-dependent exact solution that joins the static one to its time reverse; higher D |
-| R2 | **P. R. Brady**, PRD 51, 4168 (1995), gr-qc/9409035 | the text by search; the classification, the stationary solution and Sec. IV | ψ = h(r/abs(u)) − κ ln abs(u). Classes split at 4πκ² = 1. In closed form: the stationary solution (3.1) and κ = 0. For 0 < 4πκ² < 1 the solutions are discussed numerically and qualitatively | a closed form at 4πκ² = 1/3 |
-| R3 | **W. Zhao**, arXiv:1503.00666 | row K1 of issue #359 above; not reread | the D-dimensional κ ≠ 0 autonomous system and its fixed points; in its normalization this solution has k² = (D − 2)/(D − 1) (*inferred*) | an explicit orbit of that class |
+| R2 | **P. R. Brady**, PRD 51, 4168 (1995), gr-qc/9409035 | the text by search; the classification, the stationary solution and Sec. IV | ψ = h(r/abs(u)) − κ ln abs(u). Classes split at 4πκ² = 1. In closed form: the stationary solution (3.1) and κ = 0. For 0 < 4πκ² < 1 the solutions are discussed numerically and qualitatively. Regular ones reach a surface Γ, at abs(∇r)² = 1/(1 + 4πκ²) on 2r = abs(u) ∂_u r, where uniqueness fails and a one-parameter family of continuations starts | a closed form at 4πκ² = 1/3 |
+| R3 | **W. Zhao**, arXiv:1503.00666 | row K1 of issue #359 above; not reread | the D-dimensional κ ≠ 0 autonomous system and its fixed points, which hold the static solution and its reverse; in its normalization this solution has k² = (D − 2)/(D − 1) (*inferred*) | an explicit orbit of that class |
 | R4 | **V. Husain, E. A. Martinez, D. Núñez**, *Exact solution for scalar field collapse*, PRD 50, 3783 (1994), gr-qc/9402021 | full text | D = 4: ds² = (at + b)(−f²dt² + f⁻²dr²) + R²dΩ², f² = (1 − 2c/r)^α, α = ±√3/2. A conformal Killing vector ∂_t; the Janis–Newman–Winicour solution with a fixed exponent, times a factor in time. The same kind of construction as here (a time factor on a static seed) | a different seed; no passage from a static solution to its reverse |
 | R5 | **C. Gundlach, D. Hilditch, J. M. Martín-García**, arXiv:2507.07636 | Sec. III.E and a text search for static, homothetic, time reversal | Sec. III.E "Toy models": the Roberts family, a transition within Wyman's solution (Oliveira-Neto and Takakura), Husain et al., Hayward, Clément and Fabbri | a transition from the static scalar solution to its reverse |
 | R6 | **B. Kol**, hep-th/0502033, as recorded in this file and [KOL_MERGER.md](KOL_MERGER.md) | the rows; not reread | the double cone, pure gravity, and its complex perturbation exponents below D = 10 | a scalar field; this solution |
-| R7 | **A. V. Frolov**, gr-qc/9704040, gr-qc/9806112 | rows K3 and K9 of issue #359; not reread | the perturbations of the critical Roberts solution, and the κ = 0 family above D = 4 | κ ≠ 0; this solution |
+| R7 | **A. V. Frolov**, gr-qc/9704040, gr-qc/9806112 | rows K3 and K9 of issue #359; not reread | the perturbations of the critical Roberts solution, and the κ = 0 family above D = 4, with the first integral ẏ² = y² − 2 + c₁y^{−2(n−3)} (its Eq. (12), its n = D), the same form as ours at κ = 0 | κ ≠ 0; this solution |
+| R8 | **J. Singh**, arXiv:2210.11325 | Abstract, Sec. 1.1, Theorem 3, the field equations (R_μν = 2∂_μφ∂_νφ) | Christodoulou's solutions, k² ∈ (0, 1/3): φ ∈ C^{1,k²/(1−k²)}, sharp on the past cone, where 2m/r = k²/(1 + k²). "The case with k ≠ 0 does not lend itself to analytical expressions" | the value k² = 1/3 itself |
+| R9 | **W. Zheng**, arXiv:2605.16235 | Abstract and the introduction's part on k | "Christodoulou's original construction of k-self-similar naked singularities [15] applies for all 0 < k² < 1/3" | the same |
 
-**Not read:** Brady, CQG 11, 1255 (1994); Oliveira-Neto and Takakura; Clément and Fabbri's 3+1 and 2+1 papers beyond
+**Not read:** D. Christodoulou, Ann. of Math. 140, 607 (1994), the source of k² = 1/3 (no free copy). Its range and
+formulas here are as Singh and Zheng quote them. Also Brady, CQG 11, 1255 (1994); Oliveira-Neto and Takakura; Clément and Fabbri's 3+1 and 2+1 papers beyond
 their records (gr-qc/0101073, 0109002, 0109009, 0112023 are 2 + 1 dimensional by their abstracts).
 
 | Channel | Query | Result |
@@ -4648,3 +4657,4 @@ their records (gr-qc/0101073, 0109002, 0109009, 0112023 are 2 + 1 dimensional by
 | WebSearch | Abdolrahimi and others, exact scalar collapse | general hits; none with this solution |
 | WebSearch | κ² = 1/3 exact self-similar scalar | none; arXiv:2601.14358 is on large-D DSS, another subject |
 | WebFetch | gr-qc/0004038, 9409035, 9402021; arXiv:2507.07636 | R1, R2, R4, R5 |
+| WebSearch, WebFetch | Christodoulou k² = 1/3, k-self-similar | R8, R9 |
