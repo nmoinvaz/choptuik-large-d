@@ -35,11 +35,15 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
 
+    waves_higher.py part SAMPLE.npz L --part=main|grid|dt|xmin --dir=DIR    one of the four runs of `ring_waves.py rates` at these settings, saved with its modes
+    waves_higher.py join SAMPLE.npz L --dir=DIR --csv=OUT [--nochecks]      the rows of `ring_waves.py rates` from those parts
+
     waves_higher.py second SAMPLE.npz L --rates=RATES.csv [--out=CSV] [--kappa=6] [--degrees=96,128] [--nt=1600] [--mutate=speed]
         wave_second.py's leading smooth mode on the same sample against ring_waves.py's, to 5e-3.  --mutate=speed (its x derivative times 1.02) must fail
 
 The CSV files and the commands that write them, from this folder (R = a folder of runs; the states of solutions 1 to 3 are raw inputs):
     waves_higher.py road R/road_l4.csv R/road_l8.csv --out=waves_higher_road.csv
+    waves_higher.py forecast64 --out=waves_higher_forecast64.csv
     waves_higher.py forecast --out=waves_higher_forecast.csv     (as written before the runs: its rows at D 3.43125 came from a ring table since corrected)
     waves_higher.py collect R/s*/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones)
     waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
@@ -571,6 +575,8 @@ def cmd_echo():
     return 1 if bad or not any(r[5] for r in out) else 0
 
 
+FITS = (("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p fitted", (16, 32, 64), {}), ("power, p fitted", (32, 64, 128), {}),
+        ("power, p = 1", (8, 16, 32), dict(p=1.0)), ("power, p = 0.5", (8, 16, 32), dict(p=0.5)), ("1 / ln L", (8, 16, 32), dict(log=True)))
 RATE_COLS = ["re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "N", "dxi", "xmin", "steps_half_echo", "cfl"]
 
 
@@ -600,6 +606,30 @@ def zero_between(D, v, i):
             z = [u.real for u in z if abs(u.imag) < 1e-12 and D[i] <= u.real <= D[i + 1]]
             spread += [abs(u - lin) for u in z]
     return lin, max(spread) if spread else D[i + 1] - D[i]
+
+
+def cmd_forecast64():
+    """written before any wave at l = 64: where growth ends on solution 2 by the rings alone and by each fit of the note through its stored ends"""
+    ends = {int(r["l"]): float(r["D_end"]) for r in table("waves_higher_ends.csv") if r["solution"] == "2" and r["D_end"]}
+    rows = sorted([v for v in ring_rows(2) if v[1] == "last" and v[0] >= RING_END[2] - 0.001], key=lambda v: v[0])
+    f = {D: ring_rate(D, 64, half_echo_of(2, D), ti, tr) for D, _, ti, tr in rows}
+    Ds = sorted(f)
+    k = next(i for i in range(1, len(Ds)) if f[Ds[i - 1]] > 0 >= f[Ds[i]])
+    out = [["rings alone", "64", "%.4f" % (Ds[k - 1] + f[Ds[k - 1]] * (Ds[k] - Ds[k - 1]) / (f[Ds[k - 1]] - f[Ds[k]]))]]
+    shift = (RING_END[2] - 3) / 2
+    for name, ls, kw in FITS:
+        if not all(l in ends for l in ls):
+            continue
+        L, end = np.array([l + shift for l in ls]), np.array([ends[l] for l in ls])
+        Dinf, p = limit_fit(L, end, **kw)
+        g = 1 / np.log(L) if kw.get("log") else L ** -p
+        A = np.linalg.lstsq(np.array([np.ones_like(g), g]).T, end, rcond=None)[0][1]
+        at = 64 + shift
+        out.append([name, " ".join(map(str, ls)), "%.4f" % (Dinf + A * (1 / np.log(at) if kw.get("log") else at ** -p))])
+    write_table(KW["out"], ["forecast", "fit_ls", "D_end_l64"], out)
+    for r in out:
+        say(*r)
+    return 0
 
 
 def limit_fit(L, end, p=None, log=False):
@@ -647,8 +677,7 @@ def cmd_ends():
         ends.update({(1, int(r["l"])): float(r["D"]) for r in table("wave_second_zeros.csv") if r["quantity"] == "growth ends"})       # the same rule on solution 1
         ends.update({(1, int(r["l"])): float(r["D_end"]) for r in table("wave_lobes_zeros.csv")})
         for sol in sorted({k[0] for k in ends}):
-            for name, ls, kw in (("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p fitted", (16, 32, 64), {}), ("power, p fitted", (32, 64, 128), {}), ("power, p = 1", (8, 16, 32), dict(p=1.0)),
-                                 ("power, p = 0.5", (8, 16, 32), dict(p=0.5)), ("1 / ln L", (8, 16, 32), dict(log=True))):
+            for name, ls, kw in FITS:
                 if not all((sol, l) in ends for l in ls):
                     continue
                 Dinf, p = limit_fit([l + (RING_END[sol] - 3) / 2 for l in ls], [ends[sol, l] for l in ls], **kw)
@@ -774,7 +803,75 @@ def cmd_own():
     return 1 if bad else 0
 
 
+# ---------------------------------------------------------------- ring_waves.py's run in four parts, each saved as it ends
+PARTS = ("main", "grid", "dt", "xmin")
+
+
+def ring_module():
+    argv, sys.argv = sys.argv, ["ring_waves"]
+    sys.path.insert(0, HERE)
+    import ring_waves as R
+    sys.argv = argv
+    return R
+
+
+def split_grid(R, bg, l, part):
+    """ring_waves.run_rates' grid of this part, at the settings of every run here (x_min 0.001, cfl 0.2, damping 5)"""
+    xmin, dxi, cfl = 0.001, min(0.02, 0.38 / l), 0.2
+    xmin, dxi, cfl = {"main": (xmin, dxi, cfl), "grid": (xmin, 0.75 * dxi, cfl), "dt": (xmin, dxi, 0.5 * cfl), "xmin": (0.5 * xmin, dxi, cfl)}[part]
+    return R.Grid(bg, l, xmin, dxi, 6, cfl, 5.0, None, 50.0), cfl
+
+
+def split_tag(path, l):
+    return "%s_l%d" % (os.path.basename(path)[:-4], l)
+
+
+def cmd_part():
+    """one of the four runs of `ring_waves.py rates` on SAMPLE at l: main, or a check started from main's saved subspace"""
+    R = ring_module()
+    path, l, part = ARGS[1], int(ARGS[2]), KW["part"]
+    assert part in PARTS
+    bg = R.Bg(path)
+    g, cfl = split_grid(R, bg, l, part)
+    opt = dict(order=6, B=16, iters=60, tol=1e-5, seed=1, diss=5.0, sig0=50.0)
+    base = os.path.join(KW["dir"], split_tag(path, l))
+    os.makedirs(KW["dir"], exist_ok=True)
+    if part == "main":
+        out, g, Q = R.rates(bg, l, g=g, nkeep=4, **opt)
+    else:
+        z = np.load(base + "_main.npz")
+        g0, _ = split_grid(R, bg, l, "main")
+        out, g, Q = R.rates(bg, l, g=g, start=R.regrid(z["Q"], g0, g), minit=4, nkeep=16, **opt)
+    np.savez(base + "_%s.npz" % part, Q=Q, x=g.x, h=g.h, N=g.N, n=g.n, D=bg.D, T=g.T, l=l, cfl=cfl, steps=g.nmap if g.implicit else g.nsteps,
+             lam=np.array([complex(r["re"], r["im"]) for r in out]), res=np.array([r["res"] for r in out]), vec=np.array([r["vec"] for r in out]),
+             iters=out[0]["iters"], source=os.path.basename(path)[:-4])
+    say("%s %s: leading %+.5f %.5fi" % (split_tag(path, l), part, out[0]["re"], out[0]["im"]))
+    return 0
+
+
+def cmd_join():
+    """the rows of `ring_waves.py rates` from the parts of one (sample, l) in --dir: join SAMPLE L --dir=DIR --csv=OUT [--nochecks]"""
+    R = ring_module()
+    path, l = ARGS[1], int(ARGS[2])
+    base = os.path.join(KW["dir"], split_tag(path, l))
+    m = np.load(base + "_main.npz")
+    checks = [None if "nochecks" in KW else np.load(base + "_%s.npz" % p)["lam"] for p in PARTS[1:]]
+    bg = R.Bg(path)
+    g, _ = split_grid(R, bg, l, "main")
+    rows = []
+    for j, z in enumerate(m["lam"]):
+        near = [None if c is None else c[np.argmin(np.abs(c - z))] for c in checks]
+        dre = ["" if u is None else "%.2e" % (u.real - z.real) for u in near]
+        ok = "" if any(u is None for u in near) else int(all(abs(u.real - z.real) <= R.BAR for u in near) and (j > 0 or all(c[0].real - z.real <= R.BAR for c in checks)))
+        xp, xw = R.profile(g, m["vec"][j])
+        rows.append(["%.4g" % bg.D, l, j + 1, "%.6f" % z.real, "%.6f" % z.imag, "%.1e" % m["res"][j], *dre, ok, "%.4f" % xp, "%.4f" % xw, int(m["iters"]), g.N, "%.5f" % g.h, "%.4f" % g.x[0],
+                     int(m["steps"]), 5.0, "", 50.0, 6, 16, 1, 0.2, ""])
+    R.write_rows(rows, KW["csv"], R.RATE_HEAD)
+    say("wrote %s: %d rows, rank 1 %s%+.6fi, converged %s" % (KW["csv"], len(rows), rows[0][3], float(rows[0][4]), rows[0][9]))
+    return 0
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
