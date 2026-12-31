@@ -178,8 +178,7 @@ Controls of round 4 (`solver/matter/one_strength.py sidecheck`, run with the f64
 | none | planted bisections: no run between the limits passes, runs between the limits stop with ZeroSide; side by ending word; measured q clamp | 0 |
 | `--mutate=zeroside` (a side 0 closes a bracket, as before round 4) | the planted bisection with a run between the limits no longer stops | 1 |
 
-`one_strength_audit.py RAWFOLDER --mutate=zeroside` likewise fails, and `one_strength_ends.py --selftest --mutate=drop`
-reads one echo fewer than the planted log holds and fails.
+`one_strength_audit.py RAWFOLDER --mutate=zeroside` likewise fails.
 
 ## 7. Not done
 
@@ -386,7 +385,6 @@ which the next section treats.
 
 ## Files
 
-- `solver/matter/one_strength.py`, `one_strength_table.py`, `one_strength_audit.py`, `one_strength_ends.py`, `plain_pulse.py`,
-  `plot_tuned_echoes.py`.
+- `solver/matter/one_strength.py`, `one_strength_table.py`, `one_strength_audit.py`, `plain_pulse.py`.
 - `solver/matter/data/one_strength_peaks.csv` (the peak and the length of every half echo).
 - Raw: `I1331-cutpick-dh370` in the second raw-data repository (`choptuik-large-d-raw2`), with the forecasts.
