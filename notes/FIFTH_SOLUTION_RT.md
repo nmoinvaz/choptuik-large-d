@@ -166,8 +166,8 @@ refused. Its start was predicted through states that were themselves predicted.
 A prediction of D 6.9 from the six states converted from the log grid gives 8.453776111573, 2.1×10⁻⁶ lower. Rational
 and polynomial fits of the echoes without D 6.9 and 6.5 give 8.4537760 to 8.4537765.
 
-So the bar on the error by the rows does not bound the error of Δ. The top quarter of the harmonics is part of the bar
-from here on.
+So the bar on the error by the rows does not bound the error of Δ. A point now also needs a top quarter below
+10⁻⁷.
 
 The prediction is not a solve. With J factored in f64, the solve from it diverged at noise 10⁻²², as did D 6 on 128
 points: the weak directions there reach singular values of 10⁻²⁰.
