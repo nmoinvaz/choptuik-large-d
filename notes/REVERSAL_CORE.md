@@ -142,8 +142,11 @@ echo. For the core it is the formula above with κ = F at the moment; only T and
   solution outside its core. Neither it nor the static solution sets a length for the rest. The radius of its
   similarity cone is infinite, so it cannot be the whole solution out to the past light cone.
 - **The law for F within a rest.** From solution 2 on, F is high just after and just before a reversal and least past
-  the middle. No
-  equation for it is derived here.
+  the middle. No equation for it is derived here.
+- **What such a law would have to give** (*numerical evidence*, `sides`). Take the same ln T from a reversal, from 0.3
+  to 1.5. Before it, successive solutions' F differ by at most 1.7 % to 6.3 %, less for each higher solution at D = 4
+  and 6. After it they differ by 3.3 % to 22 %. So the end of a rest nearly repeats from one solution to the next, and
+  its start does not.
 - **The period and the forecast at D = 4** wait on that law. They were not done.
 - **The D at which the rings end** needs the depth where the core stops, which waits on where a rest ends.
 
@@ -163,12 +166,13 @@ python3 solver/newmath/reversal_core.py planted
 python3 solver/newmath/reversal_core.py rate ../core-states
 python3 solver/newmath/reversal_core.py core ../core-states
 python3 solver/newmath/reversal_core.py turns ../core-states
+python3 solver/newmath/reversal_core.py sides
 python3 solver/newmath/reversal_core.py plot --check
 ```
 
 Each exits 0. These planted faults exit 1: `exact --mutate=sqrtn` and `sign`, `ends --mutate=sign`,
 `planted --mutate=frozen`, `rate --mutate=sqrtn`, `period` and `level`, `core --mutate=rate` (F taken 10 % too large),
-`turns --mutate=period` (the clock 1 % off) and `angle`.
+`turns --mutate=period` (the clock 1 % off) and `angle`, `sides --mutate=swap`.
 
 [^brady]: P. R. Brady, *Scalar field collapse: self-similarity and criticality*, Phys. Rev. D 51, 4168 (1995),
     gr-qc/9409035.

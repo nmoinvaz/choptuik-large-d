@@ -4066,3 +4066,15 @@ turns,5.0,4,0.5,core,1.47898
 turns,5.0,4,0.28,core_min,1.47340
 turns,5.0,4,0.46,core_out_min,1.47415
 turns,5.0,4,,center_miss,4.89e-04
+sides,3.5,4,,before,0.0395
+sides,3.5,4,,after,0.2253
+sides,4.0,3,,before,0.0632
+sides,4.0,3,,after,0.1735
+sides,4.0,4,,before,0.0353
+sides,4.0,4,,after,0.1645
+sides,5.0,4,,before,0.0251
+sides,5.0,4,,after,0.0693
+sides,6.0,4,,before,0.0311
+sides,6.0,4,,after,0.0496
+sides,6.0,5,,before,0.0170
+sides,6.0,5,,after,0.0334

@@ -14,9 +14,10 @@ Run from the repository's root as `python3 solver/newmath/reversal_core.py CMD`.
   rate    DIR [--mutate=sqrtn|period|level]  F over one half echo of each state
   core    DIR [--mutate=rate]            the states' fields near the center against the self-similar solution with rate F(T)
   turns   DIR [--mutate=period|angle]    light's turns per half echo along fixed xi: solved states against the self-similar core
+  sides   [--mutate=swap]                F of successive solutions before and after a reversal, from the rows of `rate`
   plot    [--check]                      reversal_core.svg from reversal_core.csv
 
-`ends`, `rate`, `core` and `turns` write their own rows of reversal_core.csv and keep the others. DIR holds the raw folders:
+`ends`, `rate`, `core`, `turns` and `sides` write their own rows of reversal_core.csv and keep the others. DIR holds the raw folders:
   git -C ../choptuik-large-d-raw2 archive 704dd028 I1326-quiet-mm5 I1326-low4-mm5 I1326-s4low-win2 I1326-low5-mm5 | tar -x -C DIR
   git -C ../choptuik-large-d-raw archive c88f06e8e I1326-lowd-mm5 | tar -x -C DIR
 Float64; no np.longdouble. Needs numpy, scipy, mpmath, gmpy2 and
@@ -73,7 +74,7 @@ def save(table, rows):
         w = csv.DictWriter(f, ["table", "D", "solution", "at", "name", "value"], lineterminator="\n")
         w.writeheader()
         new = [dict(zip(w.fieldnames, (table,) + r)) for r in rows]
-        w.writerows(sorted(old + new, key=lambda r: ("ends", "rate", "core", "profile", "turns").index(r["table"])))
+        w.writerows(sorted(old + new, key=lambda r: ("ends", "rate", "core", "profile", "turns", "sides").index(r["table"])))
 
 
 def rows_of(table):
@@ -560,6 +561,38 @@ def turns(directory):
     return 0 if verdict(ok, "the static limit of the turns holds, and the core's turns meet the solved ones at the center") else 1
 
 
+def sides():
+    """Largest relative difference in F between successive solutions at the same ln T from a reversal."""
+    of = {}
+    for r in rows_of("rate"):
+        if r["name"] in ("half", "F"):
+            of.setdefault((float(r["D"]), int(r["solution"])), []).append((r["name"], r["at"], float(r["value"])))
+
+    def curve(key):
+        h = next(v for nm, _, v in of[key] if nm == "half")
+        L, F = np.array([(float(at), v) for nm, at, v in of[key] if nm == "F"]).T
+        return h, L, F
+
+    tau = np.linspace(0.3, 1.5, 121)
+    rows, befores, ok = [], {}, True
+    for D, k in sorted(of):
+        if k < 2 or (D, k + 1) not in of:
+            continue
+        (ha, La, Fa), (hb, Lb, Fb) = curve((D, k)), curve((D, k + 1))
+        before = np.abs(np.interp(hb - tau, Lb, Fb) / np.interp(ha - tau, La, Fa) - 1).max()
+        after = np.abs(np.interp(tau, Lb, Fb) / np.interp(tau, La, Fa) - 1).max()
+        if MUT == "swap":
+            before, after = after, before
+        print(f"D {D:g}: solutions {k} and {k + 1} differ by at most {100 * before:.1f} % before a reversal, {100 * after:.1f} % after it")
+        ok &= before < after
+        befores.setdefault(D, []).append(before)
+        rows += [(D, k + 1, "", nm, f"{val:.4f}") for nm, val in (("before", before), ("after", after))]
+    ok &= all(a > b for v in befores.values() for a, b in zip(v, v[1:]))
+    if MUT is None:
+        save("sides", rows)
+    return 0 if verdict(ok, "successive solutions agree better before a reversal than after it, and better with each solution") else 1
+
+
 def plot():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, caption, footnote
@@ -664,5 +697,5 @@ def plot():
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    cmd = {"exact": exact, "ends": ends, "planted": planted, "rate": rate, "core": core, "turns": turns, "plot": plot}
+    cmd = {"exact": exact, "ends": ends, "planted": planted, "rate": rate, "core": core, "turns": turns, "sides": sides, "plot": plot}
     sys.exit(cmd[args[0]](*args[1:]))
