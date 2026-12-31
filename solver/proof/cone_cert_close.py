@@ -8,7 +8,7 @@ input too (default 10), not enclosed. So the output is numerical evidence about 
 
 From solver/proof:
   python3 cone_cert_close.py --R=STATE.pkl.R --win=WINDIR [--eta=0.215 --growth=10 --sb=1.0 --out=CLOSE.json]   (--sb=1.05 at D = 3.46)
-Exit 1 when a test fails for the measured constants. --mutate=eps1e-6 replaces eps by 1e-6 (the test must fail, exit 1).
+--S and --K2 replace the measured constants (D 3.46: 5.26e3 and 42.0). Exit 1 when a test fails for the measured constants. --mutate=eps1e-6 replaces eps by 1e-6 (the test must fail, exit 1).
 """
 import glob
 import json
@@ -59,7 +59,8 @@ def main():
     out = dict(degree=n, K=K, eta_star=eta, growth=growth, node_residual_weighted_max=max(nod), window_residual_times_w_max=max(win),
                eps=eps, cauchy_distance_d=d, tests={})
     ok = True
-    for name, (S, K2) in CONSTANTS.items():
+    constants = dict(CONSTANTS, measured=(float(arg("S", "3.2e3")), float(arg("K2", "7.5"))))
+    for name, (S, K2) in constants.items():
         q = 4 * S * S * K2 * eps
         r = 2 * S * eps
         out["tests"][name] = dict(S=S, K2=K2, test_4S2K2eps=q, passes=q <= 1, r=r, r_max=1 / (2 * S * K2),
