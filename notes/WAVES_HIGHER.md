@@ -128,7 +128,7 @@ time limit, gave −0.177 on the main grid and −0.174 on the finer one, so the
 | 8 | 3.9972 ± 0.0001 | +0.256 | 4.004 |
 | 16 | 3.8951 ± 0.0003 | +0.154 | 3.894 |
 | 32 | 3.8364 ± 0.0005, one side not converged | +0.095 | 3.830 |
-| 64 | «E64» | +0.060 | 3.795 |
+| 64 | 3.8013 ± 0.0000 | +0.060 | 3.795 |
 
 The distance to the ring end falls by a factor near 0.6 at each doubling of l (0.63 from 32 to 64). The last column is
 the D at which the rate of RING_MAP.md section 4 crosses zero. It uses the stored light rings and no test field, and was
@@ -190,7 +190,19 @@ finer grid than solution 2's (`--Nq=2400 --Nt=1024`).
 ([`waves_higher_onsets.csv`](../solver/newmath/waves_higher_onsets.csv); `ring_waves.py` with damping 100, section 7).
 The ± is as in section 4, and is given where a third run exists.
 
-«ONSETS»
+| l | program | grid | growth ends at D |
+|---:|---|---|---|
+| 16 | `ring_waves.py`, damping 100 | grid step 0.0075 | 4.1566 ± 0.0001 |
+| 16 | `ring_waves.py`, damping 100 | grid step 0.005 | 4.1568 |
+| 16 | `wave_second.py` | degree 160 | 4.1567 |
+| 16 | `wave_second.py` | degree 192 | 4.1566 |
+| 32 | `ring_waves.py`, damping 100 | grid step 0.006 | «O6» |
+| 32 | `ring_waves.py`, damping 100 | grid step 0.0089 | «O9» |
+| 32 | `wave_second.py` | degree 320 | 4.0453, see below |
+| 32 | `wave_second.py` | degree 384 | 4.0452, see below |
+
+The two l = 32 rows of the second program rest on its real part alone, which alone sets the end: at D 4.05 its
+imaginary part did not pass the agreement rule (section 7).
 
 **l = 16 stops growing at D 4.157**, 0.286 above the ring end 3.87042. The forecasts said 3.912 (A) and 4.235 (B, read
 beyond the ring table's last D, not scored). On solution 2 the same l ends 0.154 above its ring end, and on solution 1
@@ -265,12 +277,27 @@ short of both ([`waves_higher_spectrum.csv`](../solver/newmath/waves_higher_spec
 | 256 | 3200 | +0.1816 + 0.0501i |
 
 Degrees 96 and 128 do not agree on the growing mode, so the smooth test dropped it, and −1.993 was the first that
-passed. From degree 160 and 3200 steps the two programs agree
-([`waves_higher_agree.csv`](../solver/newmath/waves_higher_agree.csv), bar 5×10⁻³):
+passed. **The two programs next to the ends** ([`waves_higher_agree.csv`](../solver/newmath/waves_higher_agree.csv), bar
+5×10⁻³). An agreement also asks the second program to find its own rate again within 10⁻³ at a higher degree and at
+twice the steps. `ring_waves.py` is run with damping 100 (below).
 
-«AGREE»
+| l | D | second program (degree, steps) | `ring_waves.py` (grid step) | difference | passes |
+|---:|---:|---|---|---:|---|
+| 16 | 4.10 | +0.1816 + 0.0501i (192, 3200) | +0.1816 + 0.0501i (0.0075) | 2×10⁻⁵ | yes |
+| 16 | 4.10 | +0.1821 + 0.0503i (160, 3200) | +0.1816 + 0.0501i (0.005) | 5×10⁻⁴ | yes |
+| 16 | 4.16 | −0.0107 + 0.2380i (160, 3200) | −0.0109 + 0.2386i (0.0075) | 7×10⁻⁴ | yes |
+| 16 | 4.16 | −0.0107 + 0.2380i (160, 3200) | −0.0101 + 0.2350i (0.005) | 3×10⁻³ | yes |
+| 32 | 4.00 | +0.2459 + 0.1395i (320, 6400) | +0.2458 + 0.1398i (0.006) | 2×10⁻⁴ | yes |
+| 32 | 4.00 | +0.2459 + 0.1395i (320, 6400) | +0.2440 + 0.1420i (0.0089) | 3×10⁻³ | yes |
+| 32 | 4.05 | −0.0259 + 0.1351i (320, 6400) | −0.0254 + 0.1363i (0.006) | 1.3×10⁻³ | **no** |
+| 32 | 4.05 | −0.0259 + 0.1351i (320, 6400) | −0.0270 + 0.1342i (0.0089) | 1.5×10⁻³ | **no** |
 
-«L32STEPS»
+**The one that does not pass.** At D 4.05 and l = 32 the second program's real part is −0.025906 at degree 320,
+−0.025911 at degree 384 and −0.025788 at 12800 steps. Its imaginary part is 0.135129, 0.136716 and 0.134767: the change
+with degree, 1.6×10⁻³, is over the 10⁻³ asked. The distance to `ring_waves.py` is inside its bar. «N256»
+
+At l = 32 the second program also needs more steps than at l = 16. At D 4.05 and degree 320 its rate is −0.0284 +
+0.1459i at 3200 steps per half echo, −0.0259 + 0.1351i at 6400 and −0.0258 + 0.1348i at 12800.
 
 **`ring_waves.py`'s mode in the second program's operator.** `residual` advances the mode half an echo in the second
 program's basis and reads how far it is from a multiple of itself
@@ -284,7 +311,23 @@ fails (1.6 and 1.1, exit 1). On solution 3 at l = 16 it fails at degree 96 (3.7�
 ([`waves_higher_rates_grids.csv`](../solver/newmath/waves_higher_rates_grids.csv); the rows with grid steps 0.02 and
 0.015, and 0.0119 and 0.0089 with damping 5, are the runs of section 5 and their checks):
 
-«GRIDS»
+| l, D | grid step in ln x | damping | rate |
+|---|---:|---:|---|
+| 16, 4.16 | 0.02 | 5 | −0.0120 + 0.2380i |
+| | 0.015 | 5 | real part −0.0041 |
+| | 0.0075 | 5 | +0.0127 + 0.2329i |
+| | 0.005 | 5 | +0.0226 + 0.2414i |
+| | 0.0075 | 100 | −0.0109 + 0.2386i |
+| | 0.005 | 100 | −0.0101 + 0.2350i |
+| | second program | | −0.0107 + 0.2380i |
+| 32, 4.05 | 0.0119 | 5 | −0.0293 + 0.1237i |
+| | 0.0089 | 5 | real part −0.0259 |
+| | 0.006 | 5 | −0.0643 + 0.1058i |
+| | 0.0089 | 100 | −0.0270 + 0.1342i |
+| | 0.006 | 100 | −0.0254 + 0.1363i |
+| | second program | | −0.0259 + 0.1351i |
+| 16, 4.22 | 0.02 | 5 | −0.1903 + 0.3122i |
+| | 0.0075 | 100 | −0.2149 + 0.3258i |
 
 With damping 5 the rate moves further the finer the grid. The check that `ring_waves.py` does itself, a grid 0.75 as
 fine, passes where a grid half as fine moves the l = 32 rate by 0.035. With damping 100 the grids agree and match the
