@@ -14,8 +14,10 @@ Run from the repository's root as `python3 solver/newmath/center_pole.py CMD`. E
   strength [--mutate=sqrtn|raw|weak]               the strength of all states against 1, and the two methods against each other
   exponent [--mutate=flat|third]                   the exponent of the cut against 2(D-2)/(D-1)
   peaks   [--mutate=one]                           delta x sqrt(rate after x rate before): one curve of D for solutions 2 to 5?
+  limit   [DIR] [--mutate=shape|sum|field]         K at D = infinity: closed form for high solution numbers against the solved ones; DIR rewrites
+                                                   center_pole_infinity.csv
   shape   DIR                                      F through the reversal for ten states, for the figures; writes center_pole_shape.csv
-  plot    [--check]                                center_pole_poles.svg and center_pole_peaks.svg, from the CSV files
+  plot    [--check]                                center_pole_poles.svg, _peaks.svg and _limit.svg, from the CSV files
 
 `harmonics` reads the pole from the fall of F's Fourier coefficients in ln T, `fraction` from a rational fit of F on the real axis.
 They share only F(ln T) from the state. The first uses the derived form of the cut, the second nothing of the derivation. Float64. Needs numpy, scipy, sympy, and for `read`,
@@ -237,7 +239,7 @@ def fit(K, c, rel, h, p, d0, order=2, low=4.0, strength=None, only_power=False):
             "delta_error": d0 * err[-2], "size_error": err[0]}
 
 
-def by_harmonics(D, h, F, u, p=None):
+def by_harmonics(D, h, F, u, p=None, least=12):
     """The pole; the noise of the state is raised from the last harmonics' size until the fit's misfit is 0.03 of a weight"""
     p, s = p or power(D), math.sqrt(D - 1)
     uf = zero_of(F, u, h)
@@ -256,7 +258,7 @@ def by_harmonics(D, h, F, u, p=None):
     floor = np.median(np.abs(c[-8:]))
     for step in range(20):
         noise = np.hypot(rel, floor * 3.0**step / np.abs(c))
-        if ((noise < 0.03) & (x > 4)).sum() < 12:
+        if ((noise < 0.03) & (x > 4)).sum() < least:
             return None
         try:
             w = fit(K, c, noise, h, p, d)
@@ -538,6 +540,88 @@ def product():
     return 0 if ok else 1
 
 
+# D = infinity
+
+INFINITY = os.path.join(HERE, "center_pole_infinity.csv")
+LADDER = {1: "I1326-dseries-dh610/states/n1.txt", **{k: f"I1326-tones-dh170/states/n{k}.txt" for k in (*range(2, 13), 15)}, 20: "I1326-tones-dh170/states/n20_m81.txt", 50: "I1326-k500-mm5/floor/s50_4.txt.gz",
+          75: "I1326-k500-mm5/floor/s75_8.txt.gz", 100: "I1326-k500-mm5/floor/s100_8.txt.gz", 110: "I1326-k500-mm5/s110/n110_Jup.txt.gz", 125: "I1326-k500-mm5/s125/n125_Jup.txt.gz"}
+
+
+def closed_form():
+    """a of the curve sin y = a sin x at the center for high solution numbers, from the first matching condition of paper/family (app:law)
+    at k/n -> 0: the finite part of the integral of C^2/S^2 from the curve's start to infinity is zero, C^2 ~ (1 - m) K(m)^2, m = exp(-q)"""
+    from scipy.integrate import quad
+    from scipy.special import ellipkm1
+    size = lambda q: -math.expm1(-q) * ellipkm1(-math.expm1(-q))**2
+
+    def finite_part(q0):
+        g0, e = size(q0), q0 / 2
+        g1 = (size(q0 + 1e-4) - size(q0 - 1e-4)) / 2e-4
+        near = lambda q: (size(q0 + q) + size(q0 - q) - 2 * g0) / q**2
+        inner = quad(near, 1e-3 * e, e, limit=200)[0] + 1e-3 * e * near(1e-3 * e) - (0 if MUT == "sum" else 2 * g0 / e)
+        return inner + quad(lambda q: size(q0 + q) / q**2, -q0, -e, limit=200)[0] + quad(lambda q: size(q0 + q) / q**2, e, np.inf, limit=400)[0], g1
+
+    try:
+        q0 = brentq(lambda q: finite_part(q)[0], 0.02, 0.3)
+    except ValueError:
+        return None
+    m = math.exp(-q0)
+    k, k_other = ellipkm1(1 - m), ellipkm1(m)
+    return math.sqrt(m), (1.0 if MUT == "shape" else math.sqrt(m)) * k_other, k_other / 2 / k, math.pi**2 / finite_part(q0)[1]
+
+
+def ladder_state(path):
+    """omega and the odd harmonics of Y at the center (layout of solver/inner_conv/ladder_climb.py)"""
+    import gzip
+    words = (gzip.open if path.endswith(".gz") else open)(path, "rt").read().split()
+    M, omega = int(words[0]), float(words[3])
+    x = np.array(words[4:4 + 2 * ((M + 1) // 2)], float).reshape(-1, 2)
+    return M, omega, x[:, 0] + 1j * x[:, 1]
+
+
+def limit(dirs):
+    names = ("solution", "M", "omega", "delta", "delta_error", "strength", "strength_error", "reach", "rate_after", "rate_before", "K_s", "delta_over_h")
+    if dirs:
+        out = []
+        for k, name in LADDER.items():
+            M, omega, y = ladder_state(os.path.join(dirs[0], name))
+            h, th = math.pi / omega, np.pi * np.arange(8192) / 8192
+            sF = math.sqrt(2) * (np.exp(1j * np.outer(th, 2 * np.arange(len(y)) + 1)) @ y).real  # s F = Y/sqrt2, ln T = -theta/omega
+            w, r = by_harmonics(2.0, h, sF, -th / omega, p=2.0, least=6), by_fraction(2.0, h, sF, -th / omega)
+            after, before = peaks(sF, -th / omega, h)
+            w = w or {"delta": r["delta"], "delta_error": float("nan"), "strength": r["strength"], "strength_error": float("nan"), "reach": 0.0}
+            out.append((k, M, omega, w["delta"], w["delta_error"], w["strength"], w["strength_error"], w["reach"], after, before, w["delta"] * math.sqrt(after * before), w["delta"] / h))
+        with open(INFINITY, "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(names)
+            w.writerows([f"{v:.9g}" if isinstance(v, float) else v for v in q] for q in out)
+    rows = [{c: float(v) for c, v in r.items()} for r in csv.DictReader(open(INFINITY))]
+    form = closed_form()
+    if form is None:
+        return 0 if verdict(False, "the matching condition has no solution") else 1
+    a, K, ratio, step = form
+    ok = verdict(abs(step - 1.89506) < 1e-5, f"a = {a:.6f}; the same condition gives the step of omega^2 per solution {step:.5f}, 1.89506 in paper/family")
+    from scipy.special import ellipj
+    v = np.linspace(0.1, 5.0, 60)
+    turn = lambda v: np.arctanh(a * np.cos(ellipj(v, a * a)[3]) / np.sqrt(1 - a * a * np.sin(ellipj(v, a * a)[3])**2))  # direction at the length sqrt(1-a^2) v
+    rate = (turn(v + 1e-4) - turn(v - 1e-4)) / 2e-4 / math.sqrt(1 - a * a)
+    miss = np.abs(rate + a / math.sqrt(1 - a * a) * ellipj(v, a * a)[0]).max()
+    ok &= verdict(miss < 1e-5, f"along sin y = a sin x the direction turns at the rate -(a/a') sn(length/a', a): largest difference {miss:.0e}")
+    for r in rows:
+        print(f"     solution {r['solution']:.0f}: strength {r['strength']:.5f}, peaks after/before {r['rate_after'] / r['rate_before']:.4f}, K s {r['K_s']:.5f} ({100 * (r['K_s'] / K - 1):+.2f} %), delta/h {r['delta_over_h']:.5f}")
+    read_ = [r for r in rows if r["reach"] > 0]
+    ok &= verdict(max(abs(r["strength"] - (1.01 if MUT == "field" else 1)) for r in read_) < 3e-4, f"strength 1/s for the {len(read_)} solutions from {read_[0]['solution']:.0f} up")
+    high = [r for r in rows if r["solution"] >= 20]
+    k, w = np.array([r["solution"] for r in high]), np.array([r["omega"] for r in high])
+    for name, want in (("K_s", K), ("delta_over_h", ratio)):
+        y = np.array([r[name] for r in high])
+        ends = []
+        for B in ((1 / w, 1 / w**2), (1 / w, np.log(w) / w), (1 / w, np.log(w) / w, 1 / w**2), (1 / w, 1 / w**2, 1 / w**3), (k**-0.5, 1 / k), (k**-0.5, k**-0.5 * np.log(k))):
+            ends.append(np.linalg.lstsq(np.array([np.ones_like(w), *B]).T, y, rcond=None)[0][0])
+        ok &= verdict(min(ends) < want < max(ends) and max(ends) - min(ends) < 0.08 * want, f"{name}: closed form {want:.6f}; six fits to solutions 20 to {k[-1]:.0f} give {min(ends):.4f} to {max(ends):.4f} for infinite k")
+    return 0 if ok else 1
+
+
 # figures
 
 STATES = {(1, 4.0): "I1326-quiet-mm5/s1_D4_M48.rts", (2, 4.0): "I1326-quiet-mm5/s2_D4_M96.rts", (3, 4.0): "I1326-quiet-mm5/s3_D4_M128.rts", (4, 4.0): "I1326-quiet-mm5/s4_D4_M192.rts",
@@ -669,6 +753,19 @@ def plot():
             dot(s, xm(r["D"]), ym(r["K_s"]), col[k], 2.8)
     key(s, top + 170 + 52, [1, 2, 3, 4, 5])
     out["center_pole_peaks.svg"] = s.finish(top + 170 + 62)
+
+    # D = infinity
+    K = closed_form()[1]
+    s = G.Svg(360, surface="#ffffff")
+    s.text(X, 13, "D = \u221e: the same product, solutions 1 to 125", 11, G.INK)
+    xm, ym = G.axes(s, X, 22, W, 170, (0.8, 160, "log"), (1.34, 1.58), "solution number", "\u03b4 \u221a(D \u2212 1) \u221a(F\u208a F\u208b)", xfmt=tick, yfmt=tick)
+    line(s, [(X, ym(K)), (X + W, ym(K))], G.INK, 1.2, ' stroke-dasharray="4 3"')
+    s.text(X + 6, ym(K) - 6, f"derived limit {K:.4f}", 11, G.INK)
+    for r in csv.DictReader(open(INFINITY)):
+        dot(s, xm(float(r["solution"])), ym(float(r["K_s"])), col.get(int(r["solution"]), G.INK_SOFT), 3.2)
+    key(s, 22 + 170 + 52, [1, 2, 3, 4, 5])
+    s.text(X + 72 + 4 * 26 + 6, 22 + 170 + 52, "gray: higher ones", 11, G.INK_SOFT)
+    out["center_pole_limit.svg"] = s.finish(22 + 170 + 62)
     ok = True
     for name, text in out.items():
         path = os.path.join(HERE, name)
@@ -684,5 +781,5 @@ if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
     cmd, rest = ARGS[0], ARGS[1:]
-    run = {"exact": exact, "planted": planted, "read": lambda: read(rest), "program": lambda: program(rest[0]), "strength": strength, "exponent": exponent, "peaks": product, "shape": lambda: shape(rest[0]), "plot": plot}
+    run = {"exact": exact, "planted": planted, "read": lambda: read(rest), "program": lambda: program(rest[0]), "strength": strength, "exponent": exponent, "peaks": product, "limit": lambda: limit(rest), "shape": lambda: shape(rest[0]), "plot": plot}
     sys.exit(run[cmd]())

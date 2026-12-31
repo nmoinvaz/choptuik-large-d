@@ -16,8 +16,13 @@ each reversal of the field it has a pole at $`\ln T = u_0 \pm i\delta`$. The *st
 3. **A cut starts at the pole.** Next to 1/x stands $`x^{(D-3)/(D-1)}(A + B\ln x)`$, x the distance from the pole in
    ln T. The power is derived. A reading that leaves the cut out finds the strength up to 2 % too high.
 4. **The two largest rates beside a reversal give δ to better than 1 %** (*numerical evidence*):
-   $`K = \delta\sqrt{F_+F_-}`$ is nearly the same for solutions 2 to 5 at one D. It is not exactly the same.
-5. **K(D) is not derived.** Near D = 3 the equations at the center leave it open. A pole pair alone gives K s = 1.
+   $`K = \delta\sqrt{F_+F_-}`$ is nearly the same for solutions 2 to 5 at one D up to 10. It is not exactly the same.
+5. **K is derived in one limit, D = ∞ and a high solution number** (by hand, *formal*):
+   $`K s = a\,\mathbf K(\sqrt{1-a^2}) = 1.5493`$, with a = 0.97285 from the matching condition of the scaling law of the
+   periods and no fitted number. The computed solutions at D = ∞ rise toward it, from 1.363 for Choptuik's to 1.537 for
+   solution 125.
+6. **At finite D, K is not derived.** Near D = 3 the equations at the center leave it open. A pole pair alone gives
+   K s = 1.
 
 ![Top: the field's rate at the center over one echo and its poles at complex time. Bottom: the strength of the pole against the dimension](../solver/newmath/center_pole_poles.svg)
 
@@ -143,10 +148,10 @@ is left is $`K s \approx 1 + b_1 - b_0^2/2`$, with $`b_0 = b(0)`$ and $`b_1 = b'
 between the solutions enters K only at second order. The ratio $`F_+/F_-`$ shows that part: 1.08 to 1.15 near D = 5 and
 1.18 to 1.30 at D = 4 for solutions 2 to 4.
 
-**Why K(D) is not derived.** At D = 3 the radius can be taken as a coordinate, and the field solves the flat wave
-equation in 2 + 1 dimensions (*checked symbolically*). Any regular function of time is then allowed at the center beside
-the pole pair, so b is not fixed there. The solutions show it: for D − 3 below 0.01, K s runs from 0.989 to 1.003. At
-D > 3 it would take A, B and all later terms, which hold the field's derivatives in space at the pole.
+**Why K is not derived at finite D.** At D = 3 the radius can be taken as a coordinate, and the field solves the flat
+wave equation in 2 + 1 dimensions (*checked symbolically*). Any regular function of time is then allowed at the center
+beside the pole pair, so b is not fixed there. The solutions show it: for D − 3 below 0.01, K s runs from 0.989 to
+1.003. At D > 3 it would take A, B and all later terms, which hold the field's derivatives in space at the pole.
 
 - *What is known in closed form* is one case at D = 3: $`\phi = \mathrm{Re}\ln(w + \sqrt{w^2-r^2})`$, $`w = t + id`$,
   gives $`\sqrt2\,\dot\phi = \sqrt2\,t/(t^2+d^2)`$ at the center: a pole pair of strength 1/√2 and nothing else, so
@@ -156,7 +161,40 @@ D > 3 it would take A, B and all later terms, which hold the field's derivatives
   gives 2/s of that s. The cuts hold the rest, $`(D-3)/\sqrt{D-1}`$. They vanish at D = 3. If they have one sign, they
   raise K s above 1 for D > 3.
 
-## 5. Checks
+## 5. The limit of high dimension
+
+At D = ∞ and for a high solution number, the center follows an exact solution of mean curvature flow in the Minkowski
+plane, the curve $`\sin y = a\sin x`$ of Halldorsson[^hall]. The field is the direction of the curve and the proper time
+its length. That is the argument behind the scaling law of the periods (*formal*: orders of magnitude, no error bounds;
+the family paper, appendix on the law). With the length $`\ell = a'v`$, $`a' = \sqrt{1-a^2}`$, one finds
+$`x = \mathrm{am}(v,a)`$ and
+
+```math
+\frac{d(\text{direction})}{d\ell} = -\frac{a}{a'}\,\mathrm{sn}(v, a) .
+```
+
+- **The pole.** sn has its poles at $`v = i\,\mathbf K(a')`$, with the residue 1/a. So the direction's rate has the
+  residue 1: the strength 1/s of section 1, from another exact solution. There is no cut at this order.
+- **K.** The largest value is a/a′ and the distance $`a'\,\mathbf K(a')`$, so $`K s = a\,\mathbf K(a')`$, **K** the
+  complete elliptic integral of the first kind. It would be 0 at a = 0 and π/2 at a = 1.
+- **a** follows from the law's first matching condition, which at D = ∞ says that the finite part of
+  $`\int C^2\,dS/S^2`$ vanishes. It gives a = 0.972852. The same solution gives 1.89506 for the step of ω² per solution,
+  the family paper's number.
+
+![K s of the solutions at D = infinity against the solution number, with the derived limit](../solver/newmath/center_pole_limit.svg)
+
+| solution | 1 | 2 | 4 | 10 | 20 | 50 | 100 | 125 | limit |
+|---|---|---|---|---|---|---|---|---|---|
+| K s | 1.3631 | 1.4315 | 1.4710 | 1.5006 | 1.5149 | 1.5282 | 1.5351 | 1.5368 | 1.5493 |
+| δ/h | 0.4548 | 0.3971 | 0.3557 | 0.3207 | 0.3045 | 0.2917 | 0.2860 | 0.2847 | 0.2769 |
+
+- **The strength** differs from 1/s by at most 1.3×10⁻⁵ for solutions 4 to 125, and the two peaks are equal to 4 digits
+  (*numerical evidence*).
+- **The limit.** Six fits in the solution number to solutions 20 to 125 put K s at 1.546 to 1.553 and δ/h at 0.273 to
+  0.288 for infinite number. The closed values lie inside. The fits say no more than that.
+- So K depends on the solution at large D. Only at low D is it nearly one curve.
+
+## 6. Checks
 
 | Check | Result |
 |---|---|
@@ -164,16 +202,18 @@ D > 3 it would take A, B and all later terms, which hold the field's derivatives
 | `planted` | six functions with a known pole and cut, on an uneven clock: strength to 5×10⁻⁵, δ to 10⁻⁶; with noise of 10⁻⁹, 6×10⁻³ and 2×10⁻⁵ |
 | `program` | δ and the strength at D = 4 from the polar-slice program |
 | `strength`, `exponent`, `peaks` | the statements of sections 3 and 4 from `center_pole.csv` |
+| `limit` | the closed form of section 5 against `center_pole_infinity.csv` |
 
 These negative controls exit 1: `exact --mutate=sqrtn` (strength 1/√(D − 2)), `source` and `gamma`;
 `planted --mutate=strength` (1 % too strong), `noise` (10⁻³) and `cut` (left out of the fit); `program --mutate=clock`
 (the slices' time in place of T); `strength --mutate=sqrtn`, `weak` (1 %) and `raw` (the fraction's strength taken as
-exact); `exponent --mutate=flat` (1.5 at every D) and `third`; `peaks --mutate=one` (the larger peak alone).
+exact); `exponent --mutate=flat` (1.5 at every D) and `third`; `peaks --mutate=one` (the larger peak alone);
+`limit --mutate=shape` (the factor a left out), `sum` (the finite part taken wrongly) and `field` (1 % off).
 
-## 6. Reproduce
+## 7. Reproduce
 
-`exact`, `planted`, `strength`, `exponent`, `peaks` and `plot --check` need only this repository. `read`, `program` and
-`shape` need the states. From this repository's root:
+`exact`, `planted`, `strength`, `exponent`, `peaks`, `limit` and `plot --check` need only this repository. `read`,
+`program` and `shape` need the states. From this repository's root:
 
 ```bash
 git clone git@github.com:nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
@@ -187,6 +227,8 @@ python3 solver/newmath/center_pole.py read ../core-states
 git -C ../choptuik-large-d-raw archive c88f06e8e T45-win/hp/data/lowD_states/d4hm15_D4.0000_M192.npz | tar -x -C ../core-states
 python3 solver/newmath/center_pole.py program ../core-states/T45-win/hp/data/lowD_states/d4hm15_D4.0000_M192.npz
 python3 solver/newmath/center_pole.py shape ../core-states
+git -C ../choptuik-large-d-raw2 archive 272feae3 I1326-tones-dh170/states I1326-dseries-dh610/states/n1.txt I1326-k500-mm5/floor I1326-k500-mm5/s110 I1326-k500-mm5/s125 | tar -x -C ../core-states
+python3 solver/newmath/center_pole.py limit ../core-states
 python3 solver/newmath/center_pole.py plot
 ```
 
@@ -199,5 +241,7 @@ python3 solver/newmath/center_pole.py plot
     equations near cosmological singularity*, Class. Quantum Grav. 19, 3845 (2002), gr-qc/0204045, Eqs. (5), (35), (41).
 [^aaa]: Y. Nakatsukasa, O. Sète and L. N. Trefethen, *The AAA algorithm for rational approximation*, SIAM J. Sci. Comput.
     40, A1494 (2018), arXiv:1612.00337.
+[^hall]: H. P. Halldorsson, *Self-similar solutions to the mean curvature flow in the Minkowski plane* R^{1,1}, J. reine
+    angew. Math. 704, 209 (2015), arXiv:1212.0276.
 [^rt]: M. Reiterer and E. Trubowitz, *Choptuik's critical spacetime exists*, Commun. Math. Phys. 368, 143 (2019),
     arXiv:1203.3766.
