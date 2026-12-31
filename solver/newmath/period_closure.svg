@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="632" viewBox="0 0 1000 632" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1000" height="632" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">One relation between the period and the field at the center: every solved solution lies on its curve, but nothing yet says where on it</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Each curve: the pairs allowed by the phase of the waves in the static regions, one more turn per solution. The constant is read from solution 3.</text>
+<line x1="22" y1="88" x2="44" y2="88" stroke="#2686bf" stroke-width="3"/>
+<circle cx="33" cy="88" r="6" fill="#2686bf" stroke="#fcfcfb"/>
+<text x="52.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 2</text>
+<line x1="172" y1="88" x2="194" y2="88" stroke="#84a83d" stroke-width="3"/>
+<circle cx="183" cy="88" r="6" fill="#84a83d" stroke="#fcfcfb"/>
+<text x="202.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3</text>
+<line x1="322" y1="88" x2="344" y2="88" stroke="#ec7627" stroke-width="3"/>
+<circle cx="333" cy="88" r="6" fill="#ec7627" stroke="#fcfcfb"/>
+<text x="352.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
+<line x1="472" y1="88" x2="494" y2="88" stroke="#e34948" stroke-width="3"/>
+<circle cx="483" cy="88" r="6" fill="#e34948" stroke="#fcfcfb"/>
+<text x="502.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<text x="622.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">line: the rule      dot: solved</text>
+<line x1="99.8" y1="134.0" x2="99.8" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="99.8" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="167.4" y1="134.0" x2="167.4" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="167.4" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="234.9" y1="134.0" x2="234.9" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="234.9" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="302.5" y1="134.0" x2="302.5" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="302.5" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="66.0" y1="466.5" x2="316.0" y2="466.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="470.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="66.0" y1="371.5" x2="316.0" y2="371.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="375.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="66.0" y1="276.5" x2="316.0" y2="276.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="280.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="66.0" y1="181.5" x2="316.0" y2="181.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="185.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="66.0" y1="514.0" x2="316.0" y2="514.0" stroke="#52514e" stroke-width="1"/>
+<line x1="66.0" y1="134.0" x2="66.0" y2="514.0" stroke="#52514e" stroke-width="1"/>
+<text x="191.0" y="548.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">half a period, ln T</text>
+<text x="35.2" y="324.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 35.2 324.0)">size at the center, √2 φ</text>
+<text x="66.0" y="124.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 4</text>
+<path d="M66.0 449.2L70.2 451.4L74.5 453.6L78.7 455.7L82.9 457.8L87.2 459.8L91.4 461.7L95.7 463.7L99.9 465.6L104.1 467.4L108.4 469.2L112.6 470.9L116.8 472.6L121.1 474.2L125.3 475.8L129.6 477.4L133.8 478.9L138.0 480.4L142.3 481.8L146.5 483.1L150.7 484.5L155.0 485.8L159.2 487.1L163.5 488.4L167.7 489.8L171.9 491.1L176.2 492.6L180.4 494.3L184.6 496.4" fill="none" stroke="#2686bf" stroke-width="2.4"/>
+<circle cx="94.7" cy="461.6" r="7" fill="#2686bf" stroke="#fcfcfb" stroke-width="1.4"><title>D 4, solution 2: half a period 3.8482, size 4.1034</title></circle>
+<path d="M66.0 330.1L70.2 332.6L74.5 335.0L78.7 337.4L82.9 339.8L87.2 342.2L91.4 344.6L95.7 346.9L99.9 349.2L104.1 351.4L108.4 353.7L112.6 355.9L116.8 358.1L121.1 360.2L125.3 362.3L129.6 364.4L133.8 366.5L138.0 368.5L142.3 370.5L146.5 372.5L150.7 374.4L155.0 376.3L159.2 378.2L163.5 380.0L167.7 381.8L171.9 383.6L176.2 385.4L180.4 387.1L184.6 388.8L188.9 390.4L193.1 392.0L197.4 393.6L201.6 395.2L205.8 396.7L210.1 398.2L214.3 399.7L218.5 401.2L222.8 402.6L227.0 404.0L231.3 405.4L235.5 406.8L239.7 408.2L244.0 409.7L248.2 411.1L252.4 412.6L256.7 414.2L260.9 415.8L265.2 417.7L269.4 419.9L273.6 422.6L277.9 426.7" fill="none" stroke="#84a83d" stroke-width="2.4"/>
+<circle cx="155.9" cy="376.8" r="7" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.4"><title>D 4, solution 3: half a period 5.6625, size 5.8895</title></circle>
+<path d="M66.0 209.5L70.2 212.1L74.5 214.7L78.7 217.3L82.9 219.8L87.2 222.4L91.4 224.9L95.7 227.4L99.9 229.8L104.1 232.3L108.4 234.7L112.6 237.1L116.8 239.5L121.1 241.9L125.3 244.3L129.6 246.6L133.8 248.9L138.0 251.2L142.3 253.5L146.5 255.8L150.7 258.0L155.0 260.2L159.2 262.4L163.5 264.6L167.7 266.7L171.9 268.9L176.2 271.0L180.4 273.1L184.6 275.1L188.9 277.2L193.1 279.2L197.4 281.2L201.6 283.2L205.8 285.1L210.1 287.0L214.3 288.9L218.5 290.8L222.8 292.6L227.0 294.5L231.3 296.3L235.5 298.0L239.7 299.8L244.0 301.5L248.2 303.2L252.4 304.9L256.7 306.6L260.9 308.2L265.2 309.8L269.4 311.4L273.6 313.0L277.9 314.5L282.1 316.1L286.3 317.6L290.6 319.1L294.8 320.6L299.1 322.0L303.3 323.5L307.5 325.0L311.8 326.4L316.0 327.9" fill="none" stroke="#ec7627" stroke-width="2.4"/>
+<circle cx="218.2" cy="291.2" r="7" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.4"><title>D 4, solution 4: half a period 7.5058, size 7.6902</title></circle>
+<path d="M142.3 134.4L146.5 136.8L150.7 139.2L155.0 141.6L159.2 143.9L163.5 146.3L167.7 148.6L171.9 151.0L176.2 153.3L180.4 155.6L184.6 157.8L188.9 160.1L193.1 162.3L197.4 164.5L201.6 166.8L205.8 168.9L210.1 171.1L214.3 173.3L218.5 175.4L222.8 177.5L227.0 179.6L231.3 181.7L235.5 183.8L239.7 185.8L244.0 187.8L248.2 189.9L252.4 191.8L256.7 193.8L260.9 195.8L265.2 197.7L269.4 199.6L273.6 201.5L277.9 203.4L282.1 205.2L286.3 207.1L290.6 208.9L294.8 210.7L299.1 212.5L303.3 214.2L307.5 216.0L311.8 217.7L316.0 219.4" fill="none" stroke="#e34948" stroke-width="2.4"/>
+<line x1="476.9" y1="134.0" x2="476.9" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="476.9" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="573.1" y1="134.0" x2="573.1" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="573.1" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="400.0" y1="514.0" x2="650.0" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="518.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="400.0" y1="438.0" x2="650.0" y2="438.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="442.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="400.0" y1="362.0" x2="650.0" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="366.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="400.0" y1="286.0" x2="650.0" y2="286.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="290.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="400.0" y1="210.0" x2="650.0" y2="210.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="214.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="400.0" y1="134.0" x2="650.0" y2="134.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="138.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">7</text>
+<line x1="400.0" y1="514.0" x2="650.0" y2="514.0" stroke="#52514e" stroke-width="1"/>
+<line x1="400.0" y1="134.0" x2="400.0" y2="514.0" stroke="#52514e" stroke-width="1"/>
+<text x="525.0" y="548.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">half a period, ln T</text>
+<text x="375.6" y="324.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 375.6 324.0)">size at the center, √2 φ</text>
+<text x="400.0" y="124.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 5</text>
+<path d="M400.0 446.5L404.2 450.2L408.5 454.0L412.7 457.7L416.9 461.3L421.2 465.0L425.4 468.7L429.7 472.3L433.9 475.9L438.1 479.6L442.4 483.3L446.6 487.0L450.8 490.9L455.1 494.9L459.3 499.2L463.6 504.0L467.8 509.8" fill="none" stroke="#2686bf" stroke-width="2.4"/>
+<circle cx="426.9" cy="470.1" r="7" fill="#2686bf" stroke="#fcfcfb" stroke-width="1.4"><title>D 5, solution 2: half a period 2.9591, size 2.5776</title></circle>
+<path d="M400.0 306.5L404.2 310.4L408.5 314.4L412.7 318.3L416.9 322.2L421.2 326.1L425.4 330.0L429.7 333.8L433.9 337.7L438.1 341.5L442.4 345.3L446.6 349.1L450.8 352.9L455.1 356.7L459.3 360.4L463.6 364.1L467.8 367.9L472.0 371.6L476.3 375.3L480.5 379.0L484.7 382.7L489.0 386.4L493.2 390.1L497.5 393.8L501.7 397.6L505.9 401.4L510.2 405.3L514.4 409.3L518.6 413.4L522.9 417.7L527.1 422.3L531.4 427.4L535.6 433.4L539.8 441.4" fill="none" stroke="#84a83d" stroke-width="2.4"/>
+<circle cx="489.9" cy="387.2" r="7" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.4"><title>D 5, solution 3: half a period 4.2707, size 3.6680</title></circle>
+<path d="M400.0 165.2L404.2 169.3L408.5 173.3L412.7 177.4L416.9 181.4L421.2 185.4L425.4 189.4L429.7 193.4L433.9 197.3L438.1 201.3L442.4 205.3L446.6 209.2L450.8 213.1L455.1 217.0L459.3 220.9L463.6 224.8L467.8 228.7L472.0 232.6L476.3 236.4L480.5 240.3L484.7 244.1L489.0 247.9L493.2 251.7L497.5 255.5L501.7 259.3L505.9 263.0L510.2 266.8L514.4 270.6L518.6 274.3L522.9 278.0L527.1 281.8L531.4 285.5L535.6 289.2L539.8 293.0L544.1 296.7L548.3 300.5L552.5 304.2L556.8 308.0L561.0 311.8L565.3 315.7L569.5 319.6L573.7 323.5L578.0 327.6L582.2 331.7L586.4 336.0L590.7 340.6L594.9 345.4L599.2 350.6L603.4 356.6L607.6 364.0L611.9 375.0" fill="none" stroke="#ec7627" stroke-width="2.4"/>
+<circle cx="553.1" cy="305.8" r="7" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.4"><title>D 5, solution 4: half a period 5.5848, size 4.7398</title></circle>
+<path d="M518.6 135.1L522.9 139.0L527.1 142.8L531.4 146.6L535.6 150.5L539.8 154.3L544.1 158.1L548.3 161.9L552.5 165.7L556.8 169.4L561.0 173.2L565.3 177.0L569.5 180.7L573.7 184.5L578.0 188.2L582.2 192.0L586.4 195.7L590.7 199.5L594.9 203.2L599.2 207.0L603.4 210.8L607.6 214.5L611.9 218.3L616.1 222.1L620.3 226.0L624.6 229.8L628.8 233.7L633.1 237.7L637.3 241.7L641.5 245.8L645.8 249.9L650.0 254.3" fill="none" stroke="#e34948" stroke-width="2.4"/>
+<line x1="734.0" y1="134.0" x2="734.0" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="734.0" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="799.8" y1="134.0" x2="799.8" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="799.8" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="865.6" y1="134.0" x2="865.6" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="865.6" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="931.4" y1="134.0" x2="931.4" y2="514.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="931.4" y="529.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="734.0" y1="450.7" x2="984.0" y2="450.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="728.0" y="454.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="734.0" y1="345.1" x2="984.0" y2="345.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="728.0" y="349.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="734.0" y1="239.6" x2="984.0" y2="239.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="728.0" y="243.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="734.0" y1="134.0" x2="984.0" y2="134.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="728.0" y="138.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="734.0" y1="514.0" x2="984.0" y2="514.0" stroke="#52514e" stroke-width="1"/>
+<line x1="734.0" y1="134.0" x2="734.0" y2="514.0" stroke="#52514e" stroke-width="1"/>
+<text x="859.0" y="548.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">half a period, ln T</text>
+<text x="709.6" y="324.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 709.6 324.0)">size at the center, √2 φ</text>
+<text x="734.0" y="124.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 6</text>
+<path d="M734.0 428.3L738.2 434.2L742.5 440.2L746.7 446.2L750.9 452.4L755.2 458.8L759.4 465.4L763.7 472.4L767.9 479.9L772.1 488.4L776.4 499.0" fill="none" stroke="#2686bf" stroke-width="2.4"/>
+<circle cx="761.9" cy="463.5" r="7" fill="#2686bf" stroke="#fcfcfb" stroke-width="1.4"><title>D 6, solution 2: half a period 2.4236, size 1.8782</title></circle>
+<path d="M734.0 261.6L738.2 267.2L742.5 272.9L746.7 278.6L750.9 284.2L755.2 289.9L759.4 295.7L763.7 301.4L767.9 307.2L772.1 312.9L776.4 318.8L780.6 324.6L784.8 330.5L789.1 336.5L793.3 342.5L797.6 348.6L801.8 354.8L806.0 361.1L810.3 367.6L814.5 374.2L818.7 381.1L823.0 388.4L827.2 396.1L831.5 404.5L835.7 414.2L839.9 426.7L844.2 451.4" fill="none" stroke="#84a83d" stroke-width="2.4"/>
+<circle cx="822.6" cy="387.8" r="7" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.4"><title>D 6, solution 3: half a period 3.3474, size 2.5959</title></circle>
+<path d="M763.7 134.9L767.9 140.5L772.1 146.2L776.4 151.8L780.6 157.5L784.8 163.2L789.1 168.9L793.3 174.6L797.6 180.3L801.8 186.0L806.0 191.8L810.3 197.6L814.5 203.3L818.7 209.2L823.0 215.0L827.2 220.9L831.5 226.8L835.7 232.7L839.9 238.7L844.2 244.8L848.4 250.9L852.6 257.1L856.9 263.4L861.1 269.7L865.4 276.2L869.6 282.9L873.8 289.7L878.1 296.8L882.3 304.2L886.5 312.0L890.8 320.4L895.0 329.6L899.3 340.4L903.5 354.5L907.7 386.0" fill="none" stroke="#ec7627" stroke-width="2.4"/>
+<circle cx="884.3" cy="313.6" r="7" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.4"><title>D 6, solution 4: half a period 4.2851, size 3.2989</title></circle>
+<path d="M886.5 134.9L890.8 141.0L895.0 147.0L899.3 153.2L903.5 159.3L907.7 165.6L912.0 171.9L916.2 178.3L920.4 184.9L924.7 191.5L928.9 198.3L933.2 205.3L937.4 212.5L941.6 220.0L945.9 227.8L950.1 236.1L954.3 245.1L958.6 255.1L962.8 266.9L967.1 282.6L971.3 324.2" fill="none" stroke="#e34948" stroke-width="2.4"/>
+<circle cx="946.7" cy="240.4" r="7" fill="#e34948" stroke="#fcfcfb" stroke-width="1.4"><title>D 6, solution 5: half a period 5.2330, size 3.9922</title></circle>
+<text x="66.0" y="572.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">A second relation would cross the curves at the dots. It is not found: it has to come from the reversal inside the core.</text>
+<text x="16.0" y="620.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/period_closure.csv, #1326</text>
+<text x="16.0" y="604.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="604.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence; the formal argument for the rule has a gap</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="620" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
