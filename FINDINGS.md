@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-75 discovery · 858 result · 121 negative · 138 correction · 8 retraction · 75 superseded
+75 discovery · 860 result · 121 negative · 138 correction · 8 retraction · 75 superseded
 
 ## Discovery
 
@@ -88,6 +88,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1360"></a>F1360 | 2026-12-31 | Neither exact solution has a light ring. In the static scale-invariant solution light circles neutrally at every radius. In the exact reversal light runs on the straight lines of a flat plane, and no ray returns to itself. So the light rings of the echoing solutions come from where they depart from both. | checked symbolically | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
+| <a id="f1359"></a>F1359 | 2026-12-31 | On the stable light ring of the echoing solutions the turns of light in half a period grow linearly with the wait L on the past light cone: 0.558 L + 1.017 at D 3.4, within 0.046 turns for solutions 1 to 4. The rates are 0.869, 0.656, 0.558 and 0.448 at D 3.2, 3.3, 3.4 and 3.6. They are fitted, not derived. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1357"></a>F1357 | 2026-12-31 | An exact solution of the Einstein-scalar equations in every D > 3 goes from the static scale-invariant solution to its time reverse: r^n = cosh(chi) exp(s theta), s^2 = D - 1, n = D - 2. It belongs to a family with one constant that also holds the uniform collapse, all with 2 kappa^2 = 1/(D - 1). In D = 4 the family's equations are Brady's (1995) at 4 pi kappa^2 = 1/3. | proved | other matter models | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1356"></a>F1356 | 2026-12-31 | Every further pair of light rings found ends at a whole rotation number m of the ring in half a period: the extra pairs near D = 3 of solutions 2 and 3 at m = 2 and 3 (D 3.0482, 3.0188 and downward 3.0060), solution 4's at m = 1, D 3.6496, and m = 2, D 3.3869. The count must be taken in the full, pulsing metric: averaged over the period it fails for solution 1 at D 3.0475. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1354"></a>F1354 | 2026-12-31 | At D = infinity all growing modes of the solutions without an echo at indexes 11 to 20 are computed: j at index j, by the winding number, with 13 complex pairs. With an echo a pair is set almost by its number d from the lowest frequency: over solutions 6, 10 and 15 its growth differs by at most 0.19, against at least 0.51 from one d to the next. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
