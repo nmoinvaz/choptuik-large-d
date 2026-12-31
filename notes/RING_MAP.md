@@ -159,10 +159,14 @@ The real rings come in pairs. Each pair ends where its two rings meet at trace 2
 The merger D is a fit of the mean x and of the squared half distance, both linear in D. A second fit, from the states
 below the merger alone, differs by 3×10⁻³ for the first pair of solution 2 and by at most 9×10⁻⁵ for the others.
 
-Near the mergers there are few stored states. The samples there are interpolated in D, quadratically through the three
-nearest states of solutions 2 and 3 and by a cubic through four of solution 1. The D of a merger rests on that. For
-the last pair of solution 3 the stored states alone show two real rings at D = 3.85 and a complex one at 3.9. That the
-two meet in between is seen on the interpolated samples, at 3.86 to 3.87.
+The state of solution 2 at D = 3.43125 that these tables first used is not a solution
+([RT_SHOOT_REVIEW.md](RT_SHOOT_REVIEW.md), `second_b`). It was solved again from its neighbors (Δ = 8.853566, raw folder
+`I1335-waves2-surface`, `s2D343/`), and the rows at that D were computed again. The two rings turn 2.0870 and 2.3093
+times there, not 2.1395 and 2.3426. No merger used that state, and all of them came back unchanged. Near the mergers
+there are few stored states. The samples there are interpolated in D, quadratically through the three nearest states of
+solutions 2 and 3 and by a cubic through four of solution 1. The D of a merger rests on that. For the last pair of
+solution 3 the stored states alone show two real rings at D = 3.85 and a complex one at 3.9. That the two meet in
+between is seen on the interpolated samples, at 3.86 to 3.87.
 
 Just below the last merger of solution 3 the real traces are −8.6 and 18.7 at D = 3.85, then 0.22 and 3.9 at 3.87.
 The lower ring is unstable lower down, passes −2 and is stable in a short range before it meets the other. So this end

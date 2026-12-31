@@ -10,10 +10,13 @@
                                                                  color, and the dots of the ring panel are the ring rows of the CSVs; exit 1 when not
                                                                  (--mutate=small draws 3 px dots; a dot's r is half of that, and the check must exit 1)
 """
+import contextlib
 import csv
+import io
 import os
 import re
 import sys
+import tempfile
 
 import numpy as np
 
@@ -126,6 +129,11 @@ def cmd_check():
     rings = len(re.findall(r'class="ring"', s)); want = sum(len(v) for v in R.values())
     if rings != want:
         bad.append(f"{rings} ring dots, {want} ring rows")
+    got = sorted(re.findall(r'class="ring"[^>]*><title>([^<]*)</title>', s))
+    with contextlib.redirect_stdout(io.StringIO()):
+        old = globals()["OUT"]; globals()["OUT"] = os.path.join(tempfile.mkdtemp(), "x.svg"); cmd_plot(); fresh = open(OUT).read(); globals()["OUT"] = old
+    if got != sorted(re.findall(r'class="ring"[^>]*><title>([^<]*)</title>', fresh)):
+        bad.append("the ring dots are not at the values of the rows")
     turns = len(re.findall(r'class="turn"', s)); want = 2 * sum(len(v) for v in T.values())
     if turns != want:
         bad.append(f"{turns} turn dots, {want} turn rows")

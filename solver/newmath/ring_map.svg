@@ -28,12 +28,12 @@
 <polyline points="111.1,371.7 111.9,372.9 113.5,375.2 147.8,403.8 156.0,408.0 164.1,411.6 180.5,417.8 196.8,423.0 213.1,427.6 278.4,442.5 343.7,455.4 376.3,461.7 379.6,462.4 382.9,463.1 384.2,463.3 384.5,463.4 384.6,463.4" fill="none" stroke="#2a78d6" stroke-width="1.8"/>
 <polyline points="111.1,274.1 111.9,276.3 113.5,280.6 147.8,340.8 156.0,350.4 164.1,359.1 180.5,374.1 196.8,386.8 213.1,397.7 278.4,430.7 343.7,453.0 376.3,461.5 379.6,462.3 382.9,463.0 384.2,463.3 384.5,463.4 384.6,463.4" fill="none" stroke="#2a78d6" stroke-width="1.8"/>
 <polyline points="384.6,463.4 384.8,463.4 384.9,463.5 385.1,463.5 385.5,463.6 386.8,463.9 389.4,464.4 392.7,465.1 395.9,465.8 402.4,467.1 409.0,468.4 415.5,469.7 422.0,470.9 425.3,471.5 428.6,472.1 435.1,473.4 441.6,474.6 474.3,480.3 506.9,485.6 533.0,489.7 572.2,495.4 604.8,499.9 735.4,515.9" fill="none" stroke="#2a78d6" stroke-width="1.8" stroke-dasharray="6 4"/>
-<polyline points="115.2,215.5 146.2,262.9 211.5,314.0 276.8,344.1 300.9,352.7 302.9,353.4 307.0,354.7 315.2,357.3 331.5,362.2 364.1,368.1 429.3,386.0 560.0,409.6 564.4,410.4 566.0,410.7" fill="none" stroke="#eb6834" stroke-width="1.8"/>
-<polyline points="115.2,172.7 146.2,226.6 211.5,286.8 276.8,323.8 300.9,334.6 302.9,335.5 307.0,337.2 315.2,340.6 331.5,347.0 364.1,357.0 429.3,378.9 560.0,409.5 564.4,410.4 566.0,410.7" fill="none" stroke="#eb6834" stroke-width="1.8"/>
+<polyline points="115.2,215.5 146.2,262.9 211.5,314.0 276.8,344.1 300.9,352.7 302.9,353.4 307.0,354.7 315.2,357.3 331.5,362.2 364.1,371.1 429.3,386.0 560.0,409.6 564.4,410.4 566.0,410.7" fill="none" stroke="#eb6834" stroke-width="1.8"/>
+<polyline points="115.2,172.7 146.2,226.6 211.5,286.8 276.8,323.8 300.9,334.6 302.9,335.5 307.0,337.2 315.2,340.6 331.5,347.0 364.1,358.7 429.3,378.9 560.0,409.5 564.4,410.4 566.0,410.7" fill="none" stroke="#eb6834" stroke-width="1.8"/>
 <polyline points="566.0,410.7 567.0,410.9 569.6,411.4 572.2,411.8 578.7,413.1 591.8,415.4 625.2,421.3 690.5,431.2 821.1,449.8" fill="none" stroke="#eb6834" stroke-width="1.8" stroke-dasharray="6 4"/>
 <polyline points="115.2,317.8 146.2,333.2 211.5,350.7 276.8,364.0 300.9,368.7 302.9,369.1 303.2,369.1 303.3,369.2 303.4,369.2" fill="none" stroke="#eb6834" stroke-width="1.8"/>
 <polyline points="115.2,266.3 146.2,303.3 211.5,341.8 276.8,363.0 300.9,368.6 302.9,369.1 303.2,369.1 303.3,369.2 303.4,369.2" fill="none" stroke="#eb6834" stroke-width="1.8"/>
-<polyline points="303.4,369.2 304.5,369.4 307.8,370.1 311.0,370.8 317.6,372.1 331.4,374.6 364.1,378.5" fill="none" stroke="#eb6834" stroke-width="1.8" stroke-dasharray="6 4"/>
+<polyline points="303.4,369.2 304.5,369.4 307.8,370.1 311.0,370.8 317.6,372.1 331.4,374.6 364.1,380.4" fill="none" stroke="#eb6834" stroke-width="1.8" stroke-dasharray="6 4"/>
 <polyline points="115.2,146.0 147.8,197.3 213.1,250.8 226.2,258.4 252.3,271.8 278.4,283.4 311.0,296.1 343.7,307.2 376.3,317.1 409.0,326.0 441.6,334.1 474.3,341.6 506.9,348.5 539.6,355.0 572.2,361.1 604.8,366.9 637.5,372.5 644.0,373.6 647.9,374.3 650.5,374.7 650.8,374.8" fill="none" stroke="#1baf7a" stroke-width="1.8"/>
 <polyline points="115.2,120.4 147.8,175.3 213.1,233.8 226.2,242.2 252.3,257.2 278.4,270.2 311.0,284.6 343.7,297.3 376.3,308.7 409.0,319.0 441.6,328.4 474.3,337.1 506.9,345.2 539.6,352.7 572.2,359.7 604.8,366.3 637.5,372.4 644.0,373.6 647.9,374.3 650.5,374.7 650.8,374.8" fill="none" stroke="#1baf7a" stroke-width="1.8"/>
 <polyline points="650.8,374.8 652.5,375.0 654.5,375.4 657.1,375.8 663.6,376.9 670.1,378.0 702.8,383.3" fill="none" stroke="#1baf7a" stroke-width="1.8" stroke-dasharray="6 4"/>
@@ -112,7 +112,7 @@
 <circle cx="307.0" cy="354.7" r="2.2" fill="#eb6834"><title>solution 2, D = 3.3438: turns per half echo = 2.38641</title></circle>
 <circle cx="315.2" cy="357.3" r="2.2" fill="#eb6834"><title>solution 2, D = 3.3563: turns per half echo = 2.33623</title></circle>
 <circle cx="331.5" cy="362.2" r="2.2" fill="#eb6834"><title>solution 2, D = 3.3813: turns per half echo = 2.24410</title></circle>
-<circle cx="364.1" cy="368.1" r="2.2" fill="#eb6834"><title>solution 2, D = 3.4312: turns per half echo = 2.13954</title></circle>
+<circle cx="364.1" cy="371.1" r="2.2" fill="#eb6834"><title>solution 2, D = 3.4312: turns per half echo = 2.08696</title></circle>
 <circle cx="429.3" cy="386.0" r="2.2" fill="#eb6834"><title>solution 2, D = 3.5312: turns per half echo = 1.84885</title></circle>
 <circle cx="560.0" cy="409.6" r="2.2" fill="#eb6834"><title>solution 2, D = 3.7313: turns per half echo = 1.52549</title></circle>
 <circle cx="564.4" cy="410.4" r="2.2" fill="#eb6834"><title>solution 2, D = 3.738: turns per half echo = 1.51552</title></circle>
@@ -126,7 +126,7 @@
 <circle cx="307.0" cy="337.2" r="2.2" fill="#eb6834"><title>solution 2, D = 3.3438: turns per half echo = 2.75181</title></circle>
 <circle cx="315.2" cy="340.6" r="2.2" fill="#eb6834"><title>solution 2, D = 3.3563: turns per half echo = 2.67757</title></circle>
 <circle cx="331.5" cy="347.0" r="2.2" fill="#eb6834"><title>solution 2, D = 3.3813: turns per half echo = 2.54135</title></circle>
-<circle cx="364.1" cy="357.0" r="2.2" fill="#eb6834"><title>solution 2, D = 3.4312: turns per half echo = 2.34263</title></circle>
+<circle cx="364.1" cy="358.7" r="2.2" fill="#eb6834"><title>solution 2, D = 3.4312: turns per half echo = 2.30929</title></circle>
 <circle cx="429.3" cy="378.9" r="2.2" fill="#eb6834"><title>solution 2, D = 3.5312: turns per half echo = 1.95969</title></circle>
 <circle cx="560.0" cy="409.5" r="2.2" fill="#eb6834"><title>solution 2, D = 3.7313: turns per half echo = 1.52639</title></circle>
 <circle cx="564.4" cy="410.4" r="2.2" fill="#eb6834"><title>solution 2, D = 3.738: turns per half echo = 1.51564</title></circle>
@@ -162,7 +162,7 @@
 <circle cx="311.0" cy="370.8" r="2.2" fill="#eb6834"><title>solution 2 complex, D = 3.35: turns per half echo = 2.09334</title></circle>
 <circle cx="317.6" cy="372.1" r="2.2" fill="#eb6834"><title>solution 2 complex, D = 3.36: turns per half echo = 2.07122</title></circle>
 <circle cx="331.4" cy="374.6" r="2.2" fill="#eb6834"><title>solution 2 complex, D = 3.38125: turns per half echo = 2.02880</title></circle>
-<circle cx="364.1" cy="378.5" r="2.2" fill="#eb6834"><title>solution 2 complex, D = 3.43125: turns per half echo = 1.96550</title></circle>
+<circle cx="364.1" cy="380.4" r="2.2" fill="#eb6834"><title>solution 2 complex, D = 3.43125: turns per half echo = 1.93579</title></circle>
 <circle cx="115.2" cy="146.0" r="2.2" fill="#1baf7a"><title>solution 3, D = 3.05: turns per half echo = 13.08580</title></circle>
 <circle cx="147.8" cy="197.3" r="2.2" fill="#1baf7a"><title>solution 3, D = 3.1: turns per half echo = 8.61454</title></circle>
 <circle cx="213.1" cy="250.8" r="2.2" fill="#1baf7a"><title>solution 3, D = 3.2: turns per half echo = 5.56629</title></circle>
