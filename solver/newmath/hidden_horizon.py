@@ -486,6 +486,32 @@ def horizon_at(lines, t, near=None, tol=1e-6):
     return min(good, key=lambda q: abs(q[0] - near)) if good else None
 
 
+def lapse(bg, tol=1e-8):
+    """N at the center at complex times up to the singular one. There N goes like (t - t*)^(1/n), so N^n e^(n a t) is fitted, by a
+    rational function of e^(i t)."""
+    t = 2 * np.pi * np.arange(256) / 256
+    p = np.exp(1j * np.multiply.outer(t, bg.kp)) @ bg.ph
+    fit = rational(np.exp(1j * t), p.real**bg.n, tol)[3]
+    return lambda t: np.exp(-bg.a * t) * fit(np.exp(1j * t))**(1 / bg.n)
+
+
+def radius_at(bg, lines, N, t, xi, tol=1e-6):
+    """r at complex (t, xi) near the center: r = (xi N / mu) exp(int_0^xi (r_v and r_u parts / mu - 1) dxi / xi)."""
+    x, F = lines
+    P = rational(x, np.array([v(np.exp(1j * t)) for v in F]), tol)[3]
+    g, w = np.polynomial.legendre.leggauss(16)
+    u = xi * (g + 1) / 2
+    part = sum(c * ((P(a) + P(-a)) / 2 / bg.mu - 1) / a for a, c in zip(u, w)) * xi / 2
+    return xi / bg.mu * N(t) * np.exp(part)
+
+
+def time_from(bg, N, ts, t):
+    """Proper time at the center from the singular time t* to t: the integral of N with t' = t* + (t - t*) u^n."""
+    g, w = np.polynomial.legendre.leggauss(24)
+    u = (g + 1) / 2
+    return sum(c * N(ts + (t - ts) * v**bg.n) * bg.n * v**(bg.n - 1) for v, c in zip(u, w)) / 2 * (t - ts)
+
+
 def own_gap(bg, w, t0=0.0, steps=256, tol=1e-7):
     """Where |grad r|^2 vanishes on the ring's own line continued to complex angles: the angle there in units of the ring's whole
     angle, s, for the zero nearest to the ring, and |Im s| |angle|, a distance in radians that needs no coordinates."""
@@ -870,7 +896,7 @@ def cmd_rings():
 
 
 def cmd_omega():
-    k, new = int(KW["solution"]), []
+    k, new, good = int(KW["solution"]), [], True
     for bg in load(k):
         t, x = flat_curve(bg)
         row = dict(solution=k, D=bg.D, w0=2 * math.atanh(1 / math.sqrt(bg.D - 1)))
@@ -879,21 +905,26 @@ def cmd_omega():
             print(f"S{k} D {bg.D:g}: no closed curve K = 0; omega at xi 0.8 {far:.4f}")
             continue
         om, second, length, acc, v = second_order(bg, t, x)
-        # K times the area, added up outward from the curve in each column: must stay above 0 for the bound
-        low = 0.0
-        for a, b in zip(t[::4], x[::4]):
-            g = np.linspace(b, 0.8, 200)
+        # K times the area, added up outward from the curve in each column of t: the least sum of each column bounds omega of every curve that
+        # stays inside xi = 0.8 from below
+        low, inside = [], True
+        for a, b in zip(t[::2], x[::2]):
+            g = np.linspace(b, 0.8, 160)
             s = scalars(bg, a, g)
             d = s[1].real * s[4].real**2 / bg.mu / g**2
-            low = min(low, float(np.r_[0, np.cumsum((d[1:] + d[:-1]) / 2 * np.diff(g))].min()))
-        row.update(x_min=float(x.min()), x_max=float(x.max()), length=float(length), omega=float(om), second=float(second), estimate=float(om + second),
-                   omega_far=float(far), column_low=f"{low:.1e}", largest_acc=float(acc), largest_v=float(v))
+            low.append(min(0.0, float(np.cumsum((d[1:] + d[:-1]) / 2 * np.diff(g)).min())))
+            inside &= bool((scalars(bg, a, np.linspace(0.02, b - 1e-6, 40))[1].real < 0).all())
+        least = float(om + np.mean(low) * 2 * np.pi)
+        row.update(x_min=float(x.min()), x_max=float(x.max()), length=float(length), omega=float(om), omega_least=least, second=float(second),
+                   estimate=float(om + second), omega_far=float(far), largest_acc=float(acc), largest_v=float(v))
         new.append(row)
-        print(f"S{k} D {bg.D:.5f}: K = 0 at xi {x.min():.3f} to {x.max():.3f}, omega {om:+.5f}, second order {second:.5f}, sum {om + second:+.5f}; at xi 0.8 {far:.4f}, w0 {row['w0']:.4f}; least column sum {low:.1e}", flush=True)
+        good &= inside
+        print(f"S{k} D {bg.D:.5f}: K = 0 at xi {x.min():.3f} to {x.max():.3f}, omega {om:+.5f}, no closed curve has less than {least:+.5f}; second order {second:.5f}, sum {om + second:+.5f}; "
+              f"at xi 0.8 {far:.4f}, w0 {row['w0']:.4f}", flush=True)
     store("omega", new, lambda r: r["solution"] == str(k))
-    for key, text in (("omega", "bound"), ("estimate", "estimate")):
-        print(f"solution {k}: {text} for the end of the rings, D = {crossing(new, key):.5f}")
-    verdict(all(float(r["column_low"]) > -1e-6 for r in new), f"solution {k}: every column of K outside the curve adds up to more than 0")
+    e = {key: crossing(new, key) for key in ("omega", "omega_least", "estimate")}
+    print(f"solution {k}: omega of the curve K = 0 is zero at D {e['omega']:.5f}, the least omega at {e['omega_least']:.5f}; estimate of the end of the rings {e['estimate']:.5f}")
+    verdict(good and e["omega_least"] > e["estimate"], f"solution {k}: K < 0 from the center to the curve at every D, and the bound lies above the estimate")
 
 
 def crossing(q, key):
@@ -920,7 +951,7 @@ def cmd_pole():
                 one[1, 0] = 0.1 * bg.X
                 bg.F["P"] = bg.F["P"] + one
             n, tf, (ts, res), L = bg.n, bg.flip()[0], center_pole(bg), times(bg)
-            z, d = None, bg.lnT(ts) - bg.lnT(tf)
+            z, d, N = None, bg.lnT(ts) - bg.lnT(tf), lapse(bg)
             for f in SHARES:
                 t = tf + (ts - tf) * f
                 line = -n * bg.mu * (t - ts)
@@ -929,8 +960,8 @@ def cmd_pole():
                     print(f"S{k} D {bg.D:g} at {f}: no zero that both fits have")
                     continue
                 z = q[0]
-                r = np.exp(bg.lnr(t, z) - bg.lnT(tf))
-                away = (n + 1) * abs(np.exp(bg.lnT(t) - bg.lnT(tf)) - np.exp(d))      # (D - 1) |T - T*| / T(reversal)
+                r = radius_at(bg, L, N, t, z) * np.exp(-bg.lnT(tf))
+                away = (n + 1) * abs(time_from(bg, N, ts, t) * np.exp(-bg.lnT(tf)))      # (D - 1) |T - T*| / T(reversal)
                 new.append(dict(solution=k, D=bg.D, share=f, t_star_re=float((ts - tf).real), t_star_im=float(ts.imag), lnT_star_re=float(d.real), lnT_star_im=float(d.imag),
                                 residue=float(abs(res)), xi_re=float(z.real), xi_im=float(z.imag), ratio_re=float((z / line).real), ratio_im=float((z / line).imag),
                                 r_over_T=float(abs(r)), derived_r_over_T=float(away), fits=f"{q[1]:.0e}"))
@@ -999,8 +1030,8 @@ def cmd_check():
     for k in SOLUTIONS:
         mine = [r for r in O if int(r["solution"]) == k]
         if MUT == "bound":
-            mine = [{**r, "omega": str(F(r, "omega") + 0.4)} for r in mine]
-        b, e, known = crossing(mine, "omega"), crossing(mine, "estimate"), END.get(k, ends[k])
+            mine = [{**r, "omega_least": str(F(r, "omega_least") + 0.6)} for r in mine]
+        b, e, known = crossing(mine, "omega_least"), crossing(mine, "estimate"), END.get(k, ends[k])
         verdict(abs(ends[k] - known) < 2e-3 and b > known and abs(e - known) < 0.012,
                 f"solution {k}: rings end at {ends[k]:.5f} (stored {END.get(k, 'none')}), bound {b:.5f}, estimate {e:.5f} ({e - known:+.5f}, bar 0.012)")
     for r in O:
