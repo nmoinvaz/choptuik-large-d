@@ -1,0 +1,12 @@
+solution,forecast,quantity,l,D,value
+4,"rings alone, linear beyond the table's last D",growth ends at D,4,,5.4447
+4,"rings alone, linear beyond the table's last D",growth ends at D,8,,4.6761
+4,"rings alone, between two rings of the table",growth ends at D,16,,4.3532
+4,"rings alone, between two rings of the table",growth ends at D,32,,4.1848
+4,"rings alone, between two rings of the table",growth ends at D,64,,4.0860
+4,"rings alone, between two rings of the table",growth ends at D,128,,4.0258
+4,"shift of solution 3, extrapolated",growth ends at D,4,,4.6968
+4,"shift of solution 3, extrapolated",growth ends at D,8,,4.3963
+4,shift of solution 3,growth ends at D,16,,4.2132
+4,shift of solution 3,growth ends at D,32,,4.1016
+4,"shift of solution 3, extrapolated",growth ends at D,64,,4.0336

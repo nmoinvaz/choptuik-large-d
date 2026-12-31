@@ -31,6 +31,10 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
         end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
 
+    waves_higher.py rings4 DIR --out=CSV --work=DIR2 [--mutate=state]    the last pair of rings of solution 4 and the complex ring above it (cmd_rings4); DIR holds the
+        window samples of light_rays_higher.py sample --Nq=200 and ring_map.py window --lo=0.06 --X=0.45
+    waves_higher.py forecast4 RINGS4.csv --out=CSV     written before any wave on solution 4: where growth ends by the rings alone and by solution 3's distances from its ring end
+
     waves_higher.py collect RUN.csv ... --out=CSV [--bygrid]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid, damping, inner edge and time step
     waves_higher.py ends RATES.csv --out=CSV [--limit=CSV] [--swap=RATES.csv]    the D where the leading rate of each l changes sign, and the limit of those D in l;
         --swap takes solution 2's rates from a second table where it has them
@@ -66,6 +70,9 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py collect R/d*/*.csv --out=waves_higher_rates_diss0.csv     (runs with ring_waves.py's damping off: --diss=0 --nochecks)
     waves_higher.py ends waves_higher_rates.csv --out=waves_higher_ends.csv --limit=waves_higher_limit.csv
     waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
+    waves_higher.py rings4 R4/ring/w --work=R4/ring/interp --out=waves_higher_rings4.csv     (R4 = the raw folder I1335-waves4-surface; the states of solution 4 at D 3.8 to 4.6
+        are the files fine128b/D.rts of I1326-low4-mm5/s4walk, copied as st/s4_D<D>.rts)
+    waves_higher.py forecast4 waves_higher_rings4.csv --out=waves_higher_forecast4.csv
     waves_higher.py ends waves_higher_rates.csv --swap=waves_higher_rates_grids.csv --out=waves_higher_ends_diss100.csv --limit=waves_higher_limit_diss100.csv
         (solution 2 with its damping 100 runs in place of the damping 5 ones)
     waves_higher.py echo R/s2/*.rts R3/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
@@ -492,7 +499,7 @@ def cmd_road():
 
 
 LS = (2, 4, 8, 16, 32)
-RING_END = {1: 3.4627, 2: 3.7412, 3: 3.87042}     # where the last pair of rings meets: RING_END.md (1, 2), RING_MAP.md section 5 (3)
+RING_END = {1: 3.4627, 2: 3.7412, 3: 3.87042, 4: 3.92746}     # where the last pair of rings meets: RING_END.md (1, 2), RING_MAP.md section 5 (3), ring_resonance_blind.csv (4)
 
 
 def table(name):
@@ -548,6 +555,155 @@ def cmd_forecast():
         rays += [(float(r["D"]), "real " + r["ray"], 0.0, complex(float(r["trace"]), 0)) for r in real if r["solution"] == "2" and abs(float(r["D"]) - D) < 1e-3 and r["pair"] == "last"]
         for l in LS:
             out.append([2, "rings alone", "largest rate", l, "%.5f" % D, "%.4f" % max(ring_rate(D, l, half_echo_of(2, D), v[2], v[3]) for v in rays)])
+    write_table(KW["out"], ["solution", "forecast", "quantity", "l", "D", "value"], out)
+    for r in out:
+        say(*r)
+    return 0
+
+
+# ---------------------------------------------------------------- solution 4: the forecast from the light rings alone
+LS4 = (4, 8, 16, 32, 64)
+ABOVE4 = (3.93, 3.932, 3.935, 3.94, 3.945, 3.95, 3.96, 3.97, 3.98, 4.0, 4.025, 4.05, 4.075, 4.1, 4.15, 4.2, 4.25, 4.3, 4.35, 4.4, 4.45, 4.5, 4.55, 4.6)
+RING_HEAD = ["solution", "D", "kind", "sample", "radial_terms", "x_re", "x_im", "y_re", "y_im", "turns_re", "turns_im", "trace_re", "trace_im", "det_minus_1", "x_path_min", "x_path_max"]
+
+
+def cmd_rings4():
+    """the last pair of rings of solution 4 from D 3.8 up to its merger and the complex ring above it, on window samples (ring_map.py's Bg and newton):
+    rings4 DIR --out=CSV --work=DIR2 [--mutate=state].  Checks, exit 1 when one fails: the traces at D 3.9 are those of ring_resonance_blind.csv to 1e-3 (relative),
+    |det - 1| below 1e-5, the two cuts of the radial series (45 and 30 terms) agree in the trace to 0.01 (of its size, or absolutely below 1), and a real ray stays
+    inside the window.  --mutate=state takes the sample of D 4.1 as that of D 3.9 and must fail"""
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    sys.path.insert(0, HERE)
+    import ring_map as M
+    sys.argv = argv
+    files = {}
+    for name in os.listdir(ARGS[1]):
+        if name.startswith("s4_D") and name.endswith("_nq200_lo0.06_X0.45.npz"):
+            files[float(name[4:].split("_nq")[0])] = os.path.join(ARGS[1], name)
+    if MUT == "state":
+        files[3.9] = files[4.1]
+    os.makedirs(KW["work"], exist_ok=True)
+    rows, bad = [], []
+
+    def sample(D):
+        if D in files:
+            return files[D], "state"
+        near = sorted(files, key=lambda d: abs(d - D))[:3]
+        path = os.path.join(KW["work"], "interp_s4_D%.5f.npz" % D)
+        np.savez(path, **M.interpolate([files[d] for d in near], D))
+        return path, "quadratic in D through " + " ".join("%g" % d for d in sorted(near))
+
+    def solve(D, z, kind):
+        path, how = sample(D)
+        traces, out = [], None
+        for terms in (45, 30):
+            bg = M.Bg(path, terms=terms)
+            r = M.newton(bg, z if out is None else out, 0.0, 200)
+            if r is None:
+                bad.append("D %g %s terms %d: no ring" % (D, kind, terms))
+                return out
+            if np.isrealobj(z) and not (bg.lo <= r["xmin"] and r["xmax"] <= bg.X):
+                bad.append("D %g %s: the ray leaves the window" % (D, kind))
+            if abs(r["det"] - 1) > 1e-5:
+                bad.append("D %g %s: det - 1 = %.1e" % (D, kind, abs(r["det"] - 1)))
+            traces.append(complex(r["trace"]))
+            x, y, turns, tr = complex(r["x"]), complex(r["y"]), complex(r["turns"]), complex(r["trace"])
+            rows.append([4, "%.8g" % D, kind, how, terms] + ["%.10g" % v for v in (x.real, x.imag, y.real, y.imag, abs(turns.real), turns.imag, tr.real, tr.imag)]
+                        + ["%.1e" % abs(r["det"] - 1), "%.5f" % r["xmin"], "%.5f" % r["xmax"]])
+            if out is None:
+                out = np.array([r["x"], r["y"]])
+        cut = abs(traces[0] - traces[1]) / max(1.0, abs(traces[0]))
+        if cut > 0.01:
+            bad.append("D %g %s: the two cuts differ by %.1e in the trace" % (D, kind, cut))
+        say("D %-6g %-8s x %s trace %s, cuts differ %.1e" % (D, kind, np.round(out[0], 6), np.round(traces[0], 4), cut))
+        return out
+
+    stored = {r["side"]: r for r in table("ring_resonance_blind.csv") if r["kind"] == "ring" and abs(float(r["D"]) - 3.9) < 1e-9}
+    pair = []
+    for side, kind in (("period doubled", "lower"), ("unstable", "outer")):
+        z = solve(3.9, np.array([float(stored[side]["x"]), float(stored[side]["y"])]), kind)
+        if z is None:
+            continue
+        tr = float([r for r in rows if r[2] == kind][0][11])
+        if abs(tr / float(stored[side]["trace"]) - 1) > 1e-3:
+            bad.append("D 3.9 %s: trace %.4f against %s of ring_resonance_blind.csv" % (kind, tr, stored[side]["trace"]))
+        pair.append(z)
+    if bad:
+        for b in bad:
+            say("FAIL", b)
+        return 1
+
+    def real_side(Ds, start):
+        done = [(3.9, start)]
+        for D in Ds:
+            if len(done) > 1:
+                (Da, a), (Db, b) = done[-2:]
+                guess = b + (b - a) * (D - Db) / (Db - Da)
+            else:                                    # the first step: half the distance of the two rays falls as the root of the distance to the merger
+                Db, b = done[-1]
+                mid = b.mean(axis=0)
+                guess = mid + (b - mid) * np.sqrt((RING_END[4] - D) / (RING_END[4] - Db))
+            got = [solve(D, guess[i], ("lower", "outer")[i]) for i in (0, 1)]
+            if any(g is None for g in got):
+                break
+            done.append((D, np.array([g.real for g in got])))
+        return done
+
+    start = np.array([p.real for p in pair])
+    real_side((3.875, 3.85, 3.825, 3.8), start)
+    up = real_side((3.91, 3.92), start)
+    (Da, a), (Db, b) = up[-2:]
+    qa, qb = ((a[1, 0] - a[0, 0]) / 2) ** 2, ((b[1, 0] - b[0, 0]) / 2) ** 2
+    Dm = Db + qb * (Db - Da) / (qa - qb)
+    say("the real pair ends at D %.5f (ring_resonance.py: %.5f)" % (Dm, RING_END[4]))
+    if abs(Dm - RING_END[4]) > 2e-3:
+        bad.append("the merger is at D %.5f" % Dm)
+    sign = np.sign(b[1] - b[0])
+    base, slope = b.mean(axis=0), (b.mean(axis=0) - a.mean(axis=0)) / (Db - Da)
+    rate = (((a[1] - a[0]) / 2) ** 2 - ((b[1] - b[0]) / 2) ** 2) / (Db - Da)
+    done = []
+    for D in ABOVE4:
+        sq = np.sqrt(D - Dm)
+        if len(done) > 1:
+            (s1, z1), (s2, z2) = done[-2:]
+            z = z2 + (z2 - z1) * (sq - s2) / (s2 - s1)
+        else:
+            z = base + slope * (D - Db) - 1j * sign * np.sqrt(np.abs(rate)) * sq
+        got = solve(D, z, "complex")
+        if got is None:
+            break
+        done.append((sq, got))
+    write_table(KW["out"], RING_HEAD, rows)
+    for b_ in bad:
+        say("FAIL", b_)
+    say("wrote %s: %d rows, %d checks failed" % (KW["out"], len(rows), len(bad)))
+    return 1 if bad else 0
+
+
+def cmd_forecast4():
+    """written before any wave on solution 4: where growth ends (A) by the ring formula of RING_MAP.md section 4 on waves_higher_rings4.csv alone, and (B) by solution 3's
+    distances from its own ring end (waves_higher_ends.csv), moved to solution 4's: forecast4 RINGS4.csv --out=CSV.  Solution 3 has ends at l = 16 and 32 only; (B)
+    at l = 4, 8 and 64 takes their ratio per doubling of l and is not scored.  Bars, those of the forecast of solutions 2 and 3: 0.05 in D for (A), 0.02 for (B)"""
+    rings = {}
+    for r in csv.DictReader(open(ARGS[1])):
+        if r["radial_terms"] == "45" and r["kind"] == "complex":
+            rings[float(r["D"])] = (float(r["turns_im"]), complex(float(r["trace_re"]), float(r["trace_im"])))
+    Ds = sorted(rings)
+    out = []
+    for l in LS4 + (128,):
+        f = [ring_rate(D, l, half_echo_of(4, D), *rings[D]) for D in Ds]
+        k = next((i for i in range(1, len(Ds)) if f[i - 1] > 0 >= f[i]), None)
+        how = "between two rings of the table"
+        if k is None:
+            assert f[-1] > 0 and f[-1] < f[-2], "l %d: the ring's rate neither crosses zero nor falls at the table's end" % l
+            k, how = len(Ds) - 1, "linear beyond the table's last D"
+        zero = Ds[k - 1] + f[k - 1] * (Ds[k] - Ds[k - 1]) / (f[k - 1] - f[k])
+        out.append([4, "rings alone, " + how, "growth ends at D", l, "", "%.4f" % zero])
+    end3 = {int(r["l"]): float(r["D_end"]) - RING_END[3] for r in table("waves_higher_ends.csv") if r["solution"] == "3" and r["D_end"]}
+    ratio = end3[32] / end3[16]
+    for l in LS4:
+        dist = end3[l] if l in end3 else end3[16] * ratio ** (np.log2(l) - 4)
+        out.append([4, "shift of solution 3" + ("" if l in end3 else ", extrapolated"), "growth ends at D", l, "", "%.4f" % (RING_END[4] + dist)])
     write_table(KW["out"], ["solution", "forecast", "quantity", "l", "D", "value"], out)
     for r in out:
         say(*r)
@@ -721,12 +877,12 @@ def cmd_score():
     end = {(int(r["solution"]), int(r["l"])): float(r["D_end"]) for r in csv.DictReader(open(ARGS[1])) if r["D_end"]}
     rate = {(int(r["solution"]), int(r["l"]), round(float(r["D"]), 5)): float(r["re"]) for r in csv.DictReader(open(ARGS[2])) if r["rank"] == "1"}
     out = []
-    for r in table("waves_higher_forecast.csv"):
+    for r in table(KW.get("forecast", "waves_higher_forecast.csv")):
         sol, l = int(r["solution"]), int(r["l"])
         if r["quantity"] == "largest rate":
             got, bar = rate.get((sol, l, round(float(r["D"]), 5))), 0.02
         else:
-            got, bar = end.get((sol, l)), None if "beyond" in r["forecast"] else 0.02 if "solution 1" in r["forecast"] else 0.05
+            got, bar = end.get((sol, l)), None if "beyond" in r["forecast"] or "extrapolated" in r["forecast"] else 0.02 if r["forecast"].startswith("shift") else 0.05
         if got is None:
             continue
         miss = got - float(r["value"])
@@ -1175,4 +1331,4 @@ def cmd_residual():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
