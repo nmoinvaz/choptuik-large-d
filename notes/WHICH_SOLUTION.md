@@ -195,6 +195,77 @@ the template is an interpolation of the first period of one cone.
 Not done after this: the in-flight aim (`--aim=1`, coded and not run; its first four crossings with
 d = .05 and .1 are not compared) and the four items that follow it.
 
+## 9. Round 3: what removes the drift of the peaks 5 to 7?
+
+The table of round 1 shows the peaks 5 to 7 of the tuned run on solution 1's data falling to .0535, .0467 and .0446.
+Four settings were changed one at a time at the tuned strength (cone2, p = +5.12987305574e-9 with all its digits,
+double-double, J 80, c .25, d .05, floor 1; the logs are in `r32`, forecasts in `forecast.md`): (a) the reference, (b) J
+120, (c) c halved, (d) d = .1, (e) `--aim=1`, (f) `--aim=1` with d = .1. `one_strength.py run --probe=1` also prints the
+peak over all x, since the stored peak is the maximum of 1 − g over x ≤ 1/m and the maximum lies near the light cone x =
+1/m. On x ≤ .5/m the peak is about .017, and at x = 0 it is 0.
+
+`one_strength_causes.py DIR...` prints the table and, for each run, how many half echoes keep the peak within 2 % of
+.0545. Its self-check needs (a) to hold 5, as the stored r4 peaks do, and `--mutate=shift` (a peak list moved by one
+place) fails it with exit 1.
+
+| run | end | held | peaks 1 to 8 (x ≤ 1/m) | echoes 1 to 7 |
+|---|---|---|---|---|
+| a, reference | fade | 5 | .0545 .0545 .0545 .0545 .0535 .0466 .0446 .0148 | 2.3892 ×4, 2.3900, 2.4002, 2.9547 |
+| b, J 120 | fade | 5 | .0545 .0545 .0545 .0545 .0536 .0466 .0440 .0107 | 2.3892 ×3, 2.3890, 2.3869, 2.3941, 3.0322 |
+| c, c halved | fade | 5 | the same as (a) to four digits | the same as (a) |
+| d, d = .1 | collapse | 3 | .0545 .0545 .0545 .0511 .0485 (.4139) | 2.3892, 2.3871, 2.3988, 2.0966 |
+| e, `--aim=1` | fade | 2 | .0545 .0537 .0483 .0458 .0267 .0000 | 2.3892 ×4, 6.2466 |
+| f, `--aim=1`, d = .1 | collapse | 2 | .0545 .0538 .0517 .0457 .0394 (.4105) | the same as (d) |
+
+(The complete table with both radii and ten half echoes is `causes_table.md` in the raw folder, from
+`one_strength_causes.py on every log of r32 to r36`.) None of the six holds the peaks within 2 % for two half echoes longer than (a).
+(b) and (c) change nothing that matters: J 120 moves the peaks 5 to 7 by about 1 %, and c halved reproduces (a) to four
+digits. A larger d makes the drift earlier, (d) by two half echoes, and the interior crossings of (d) and (f) agree to
+nine digits, so the aim changes the measured peak and the edge, not the timing of the center. The first aim of (e) comes
+from the first two crossings, and the first crossing is the start-up swing: it gave u* = .737581 against .746193, a
+shift of 8.6e-3. That is the weak point of (e) and (f), not a finding about aiming.
+
+With a characteristic edge the end of a run is set by the sign of p − p*: (d) and (f) end by collapse, p above their p*,
+and (a), (b), (c) and (e) by fade, p below it. A run that leaves k half echoes earlier than (a) has p* moved by about
+13.3^k times the offset of (a), which is at most the bracket width 5e-14: (d) k = 2, up to 9e-12, (e) k = 3, up to
+1.2e-10. That is an estimate from the growing mode, not a measurement, and it names no cause.
+
+### Extras
+
+These were not asked for. The peak over all x (second row of each run in the complete table) differs from the stored one
+at the peaks 5 to 7: for (a) it is .0546 .0500 .0474, so the drop the table showed at the peak 5 is partly the cut at
+1/m, and the peaks 6 and 7 still fall. Smaller d: d = .025 and .0125 hold 5 as well, with peaks 6 and 7 at .0465 .0425
+and .0465 .0424. `--aim=1 --aimfrom=3`, which aims anew at each crossing from the third on, keeps the aim within 1e-7 of
+the true u* = .746193 through the fourth crossing and 5e-6 at the sixth: at the tuned strength it holds 5 and ends by
+collapse (peaks .0545 ×4, .0546, .0557, .0943), so p is now above its p*. Then the same edge at three strengths (`r34`):
+
+| p | end | held | peaks 1 to 9 (x ≤ 1/m) |
+|---|---|---|---|
+| −2.5e-9 | fade | 6 | .0545 .0545 .0545 .0545 .0545 .0539 .0477 .0369 .0089 |
+| 0 | fade | 7 | .0545 .0545 .0545 .0545 .0545 .0545 .0544 .0530 .0442 |
+| +2.5e-9 | collapse | 6 | .0545 .0545 .0545 .0545 .0546 .0551 .0641 (.4042) |
+| +5.13e-9 (the tuned strength of the unaimed edge) | collapse | 5 | .0545 .0545 .0545 .0545 .0546 .0557 .0943 (.4342) |
+
+The critical strength of the edge aimed from the third crossing lies between 0 and 6.5e-12, so the aim moved p* by
+5.1e-9 = 13.3^(−7.3), which is why the tuned strength of (a) is now past it. This is a move of p*, not a cause.
+
+At p = 0 the aimed edge holds 7 half echoes against 5 for (a), which opened item 2, so it was tuned (`r35`, 4-section
+bisection, stopped by the clock at width 1.28e-14 after 5 rounds: p* between 6.4256e-12 and 6.4384e-12, a bracket of the
+runs' side test, not an enclosure). Both ends run in full (`r36`) give the same peaks to four digits as p = 0:
+
+| p | held | peaks 1 to 10 (x ≤ 1/m) |
+|---|---|---|
+| 0, aimed edge (`r34/j_p0.log`) | 7 | .0545 .0545 .0545 .0545 .0545 .0545 .0544 .0530 .0442 .0273 |
+| 6.4256e-12, aimed edge (`r36/m_lo.log`) | 7 | .0545 .0545 .0545 .0545 .0545 .0545 .0544 .0532 .0446 .0294 |
+| 6.4384e-12, aimed edge (`r36/n_hi.log`) | 7 | the same as the row above to four digits, 9 peaks |
+| 0, unaimed edge (`r22/shift0_dd.log`) | 7 | .0545 ×6 .0544 .0530 .0442 |
+
+So tuning the aimed edge gains nothing over p = 0, and p = 0 of the unaimed edge holds the same 7: the tuned unaimed run
+(a), which holds 5, is the worse of the two. None of the four settings (J, c, d, aim) removes the drift: J and c leave
+it, d makes it earlier, and `--aim=1` moves p* by 13.3^(−7.3) and leaves the peaks 8 to 10 where p = 0 puts them. The
+bar of 5 more half echoes than untuned is **not met** (0 more), and the cause of the drift is not found. The note ends
+here.
+
 ## Files
 
 - `solver/matter/one_strength.py`, `one_strength_table.py`, `plot_one_strength.py`, `plain_pulse.py`.
