@@ -10,9 +10,13 @@ This note records what the tuning in `solver/matter/one_strength.py` shows. Stat
 ## Summary
 
 **Verdict.** In the tests of this note, a collapse tuned in one number did not end on solution 1 when its data started
-near solution 2. It ended on the uniform collapse of the field (the flat FRW solution of section 12), and the narrowed
-critical point stayed on solution 1 for **zero** half echoes. Status: *numerical evidence*, on one edge law (section 2)
-at D = 12 (n = 10), double-double, J 80.
+near solution 2. Its critical point stayed on solution 1 for **zero** half echoes, shared 3 half echoes of solution 2's
+own echo, and then stayed on the uniform collapse of the field (the flat FRW solution of section 12). Whether that stay
+is a critical solution is open. The time on it grows like ln(1/\|p − p*\|) on both sides of p* with slope 1.16 ± 0.07
+below and 1.06 ± 0.04 above on c (closed form 1/λ = 1.10), which a homogeneous collapse that ends in a horizon would not
+show, but the growing modes of the uniform collapse were not counted, so two critical solutions at D = 12 are not
+claimed (section 12.8). Status: *numerical evidence*, on one edge law (section 2) at D = 12 (n = 10), double-double, J
+80.
 
 - **Solution 2's data (families a, b, c), tuned to widths 8.5e-17 (b), 4.6e-17 (c) and 5.4e-14 (a):**
   - The two ends of every pair share 4 peaks, which is 3 half echoes of solution 2's own echo: half period 1.4513 (echo
@@ -28,9 +32,9 @@ at D = 12 (n = 10), double-double, J 80.
   (section 11), and the counting argument (one growing mode) is not contradicted. What is shown is that data started
   near solution 2 are in the basin of the uniform collapse in this program, for the critical point of these three
   directions.
-- **Still open** (section 12.4): the floor ×1.05 and J 120 controls (not done), the leaving exponent on more than two
-  points per side (c: slope 1.05 and 1.17 between 3.2 and 3.4 decades, against 1.10 ± .03 forecast), the line of starts
-  between solution 1 and b (not run), and any other D.
+- **Still open** (sections 12.4 and 12.8): the number of growing modes of the uniform collapse, a finer-grid test of the
+  stay with its own bisection, the floor ×1.05 and J 120 controls (not done), the exponent on b and on four decades, the
+  line of starts between solution 1 and b (not run), and any other D.
 - **Earlier sections.** Sections 2 to 6 and 8 to 10 are earlier rounds. Section 10 lists the bisections that were void
   and the statements they carried (withdrawn). Section 11 is the valid tuned run on solution 1's data.
 - **Controls.** `one_strength.py check` and the selftests of `one_strength_jump.py`, `one_strength_plateau.py` and
@@ -453,25 +457,34 @@ derived in `one_strength_plateau.py uniform`'s docstring).
   The stationary solution of SUPERCRITICAL.md section 1 (constant (∇r)²) is a different solution: (∇r)² of the uniform
   collapse varies, 1 − p²r²/T² (notes/LIT_REVIEW.md, addendum of 2026-12-31).
 
-### 12.3 How the critical run leaves: exponent, two points per side
+### 12.3 How the critical run leaves: exponent on c
 
 The leaving size is the s, after the run's closest approach to the uniform collapse, where max |F(x) − F(0) − F_unif(x)|
 passes 1 % of the uniform field step (`one_strength_exponent.py`, `--bar=.01`). `p*` of c is the midpoint of the
-narrowed bracket, 1.50939880148e-9 (`r62/pstar_c.txt`; half width 2.3e-17).
+narrowed bracket, 1.50939880148e-9 (`r62/pstar_c.txt`; half width 2.3e-17). The ladder runs sit at 1e-15 and 3e-16 on
+each side of it (`r62/jobs_c_ladder.txt`, `r62/jobs_c_ladder3.txt`).
 
 | run | \|p − p*\| | s at leaving |
 |---|---|---|
-| `r55` c, fade end | 3.658e-14 | 4.679e-08 |
 | `r55` c, collapse end | 5.783e-14 | 7.663e-08 |
-| `r62` c, fade end | 2.305e-17 | 8.572e-12 |
-| `r62` c, collapse end | 2.395e-17 | 2.085e-11 |
+| `r55` c, fade end | 3.658e-14 | 4.679e-08 |
+| `r62` c, fade end, d1e-15 | 1.000e-15 | 8.953e-10 |
+| `r62` c, collapse end, d1e-15 | 1.000e-15 | 8.941e-10 |
+| `r62` c, fade end, d3e-16 | 3.000e-16 | 2.242e-10 |
+| `r62` c, collapse end, x3e-16 | 3.000e-16 | 2.472e-10 |
+| `r62` c, collapse end, narrowed | 2.395e-17 | 2.085e-11 |
+| `r62` c, fade end, narrowed | 2.305e-17 | 8.572e-12 |
 
-`one_strength_slope.py slope r62/exponent_c.txt r62/slopes_c.txt`: the slope of ln s_leave on ln \|p − p*\| is 1.168
-(fade end, 3.20 decades of \|p − p*\|) and 1.054 (collapse end, 3.38 decades). One growing mode of rate λ = .909 gives
-1/λ = 1.10, forecast 1.10 ± .03. The two sides straddle it (+.07 and −.05), with no error bar: a two-point slope is not
-a fit, and the near points are the bracket's own ends, so their distance from p* is known only to within itself. The fit
-of `one_strength_exponent.py fit` needs three runs per side and refused. The ladder of §12.4 adds runs. It was not run
-on b, which was not narrowed. @@LADDER@@
+`one_strength_exponent.py fit r62/pstar_c.txt` on these runs (`r62/exponent_c4.txt`): the slope of ln s_leave on ln \|p
+− p*\| is 1.1625 below p* (4 runs, 3.20 decades of \|p − p*\|) and 1.0587 above (4 runs, 3.38 decades). Below, ± 0.0651
+is the leave-one-out half range of the slope: a spread over runs, not an enclosure. Above, ± 0.0446 is the leave-one-out
+half range. The two near points of each side are bracket ends, so their distance from p* is known only to within their
+own half width 2.3e-17; the ladder points at 1e-15 and 3e-16 are not. One growing mode of rate λ = .909 gives 1/λ =
+1.10, forecast 1.10 ± .03. The slopes are +0.062 (below) and -0.041 (above) from it. The slope of the early two-point
+version (`r62/slopes_c.txt`, `one_strength_slope.py slope`) was 1.168 and 1.054. b was not narrowed, so there is no fit
+on b. a, from two points per side (`r62/leave_a.txt`, p* the midpoint of its narrowed bracket 9.5231517869e-7), has 1.04
+(fade end, 3.59 decades) and 1.09 (collapse end, 2.17 decades), with no error bar: the narrowed point's distance is a
+bracket half width, 2.7e-14, and is known only to a factor of 2.
 
 ### 12.4 What is not done
 
@@ -480,11 +493,15 @@ on b, which was not narrowed. @@LADDER@@
   same p is invalid: the same-p ends all fade after 4 peaks with b pinned at the floor (`r56`, `r59`). The
   double-double bisection at floor ×1.05 stopped twice with `fix: no change of side` (rc 1, `r60`, 12:01 and 13:27
   UTC, also with `--limit=1e-7`). Unresolved: whether the stay on the uniform collapse survives a change of floor.
-- **J 120.** Not started (2.25 times the cost of J 80).
+- **J 120.** Not done. The two c runs at J 120 were stopped after six minutes with empty logs (`r51_stopped_J120`),
+  since a J 120 run costs 2.25 times a J 80 run and no bisection at J 120 existed.
 - **b narrowed beyond 8.5e-17 and the exponent on four decades.** Not done.
 - **The line of starts between solution 1 and b.** `scripts/mixbase.py` exists (selftest passes) and no run was made.
   Which starts end on solution 1 and which on the uniform collapse is therefore known for the two kinds available: the
   data of solution 1 (16 half echoes on solution 1, section 11) and the three families of solution 2 (uniform collapse).
+- **A finer or coarser grid with its own bisection.** Not done (section 12.8): at the same p, J 60 fades after the four
+  shared peaks.
+- **The mode count of the uniform collapse.** Not done (section 12.8).
 - **D 8.** No D 8 start exists in this folder, so the forecast for D 8 (r .92582, rate .85714) was not tested.
 
 ### 12.5 Reversal look (answer: no)
@@ -503,12 +520,82 @@ and no closed-form match was made.
   the planted pair at equal step and exits 1.
 - For 12.3: `one_strength_exponent.py selftest` recovers the planted exponent (exit 0), `--mutate=enter` exits 1; the
   same for `one_strength_slope.py selftest` and `--mutate=swap`.
+- For 12.8: `one_strength_plateau.py profile` exits 1 when a window's difference passes its bar (2e-3), as it does in
+  the windows that hold the leaving (`r62/profile_resolution.txt`).
 - For the jump test: `one_strength_jump.py selftest` exits 0, `--mutate=jump` exits 1.
 
 ### 12.7 What would settle it
 
 The run of floor ×1.05 with its own bisection (the threshold moves, so every control needs one), J 120, three or more
 widths per side on b and c for the exponent, and a line of starts between solution 1's data and b.
+
+### 12.8 Three questions on the stay
+
+Is the stay on the uniform collapse a critical solution, or only how the center of a collapsing run looks? Three
+points decide it. (1) is open, (2) and (3) are answered for c and a at J 80.
+
+**(1) Growing modes of the uniform collapse at D = 12.** Not counted. No linearization about the uniform collapse was
+made in this task, and no literature on the mode count of the flat homogeneous collapse of a scalar field was read, so
+no mode count is quoted. What the runs show is one growth rate: the difference of a pair's two ends grows as s^−λ with λ
+= .909 (section 12.2), which is n/(n + 1) = .90909. Whether other growing modes exist and have an amplitude too small,
+or a rate too small, to show in 5 decades is not known. What would show a second mode in the runs: a cap of s_leave that
+does not follow \|p − p*\| when the bracket is narrowed. None is seen (the table of 12.3, c: runs at five distances over
+3.2 to 3.4 decades; a: slopes 1.04 and 1.09 over 2.2 to 3.6 decades, `r62/leave_a.txt`), in two families whose data
+differ. That is the signature of one tuned direction, not a count: a mode of rate λ₂ at amplitude A₂ would cap the stay
+at s ~ s₀ A₂^(1/λ₂), which a small A₂ or λ₂ pushes below the smallest s_leave reached here, 8.6e-12.
+
+**(2) Does the time on it grow like ln(1/\|p − p*\|)?** Yes, on both sides, for c and for a. The time spent is
+ln(s at the start of the stay / s_leave), and s_leave falls as a power of \|p − p*\|, so the time grows linearly with
+ln(1/\|p − p*\|) with slope 1/λ in ln s per unit of ln(1/\|p − p*\|):
+
+| family | side | runs | decades of \|p − p*\| | slope | error bar |
+|---|---|---|---|---|---|
+| c | fade end (below p*) | 4 | 3.20 | 1.1625 ± 0.0651 | leave-one-out half range (a spread over runs, not an enclosure) |
+| c | collapse end (above p*) | 4 | 3.38 | 1.0587 | ± 0.0446 leave-one-out half range |
+| a | fade end | 2 | 3.59 | 1.04 | none (two points, the near one is a bracket end of half width 2.7e-14) |
+| a | collapse end | 2 | 2.17 | 1.09 | none (two points, the near one is a bracket end of half width 2.7e-14) |
+
+The closed-form value is 1/λ = 1.10, forecast 1.10 ± .03. The fade end does not form a horizon, and stays on the uniform
+collapse for the same decades. A homogeneous collapse that ends in a horizon does not do that, and its stay would not
+depend on \|p − p*\|. So the stay is what the critical point of this tuning looks like, with the slope 1/λ measured. The
+error bars are small enough to say the slope is within about .1 of 1.10, and not small enough to separate it from 1.
+
+**What the two answers give.** (2) is yes. (1) is open, so the claim that at D = 12 there are two critical solutions
+for spherical data (solution 1 and the uniform collapse) is not made. It would follow if the uniform collapse has
+exactly one growing mode, which this note does not show.
+
+**(3) Does the grid resolve those decades?** The scheme solves the constraints by quadrature (δ, w and s φ̇ are
+integrals of the fields over x), so a constraint residual is not a separate quantity here. The check is against the
+exact solution. The uniform collapse is an exact solution of the full equations, in closed form in the code's gauge
+(`one_strength_plateau.py profile`), and the table below gives the largest difference of F(x) − F(0) and of g from it
+over each window of s (`r62/profile_resolution.txt`; in the rows printed at the end of each window the largest
+difference is at the edge x = 1):
+
+| run | s from 1e-7 to 1e-6 | 1e-9 to 1e-7 | 1e-11 to 1e-9 |
+|---|---|---|---|
+| c, fade end (4.6e-17) | 2.5e-4 | 2.1e-5 | 1.4e-3 |
+| c, collapse end | 2.5e-4 | 4.7e-5 | 3.3e-3 |
+| a, fade end (5.4e-14) | 3.1e-3 | 1.2e-4 | 7.4e-3 |
+
+The bar of the leaving size is 1 % of the field step, 1.6e-3. The window 1e-9 to 1e-7 sits 1.3 to 2.9 orders below it,
+the window 1e-7 to 1e-6 is the settling after the last echo (above the bar for a), and the window 1e-11 to 1e-9 holds
+the leaving. The difference is not a floor: it falls to a minimum (`min dev` of `one_strength_exponent.py`: 2.1e-7 for
+c's fade end at s = 2.9e-8, 3.3e-6 for its collapse end, 1.7e-6 for a's fade end) and then grows as the one mode, so
+the grid's own error on the stay is no larger than those minima: 1.3e-6, 2.0e-5 and 1.0e-5 of the field step. A
+leaving set by the grid would be a floor that does not move with \|p − p*\|. It moves: s_leave falls with
+\|p − p*\| over 3.2 decades and 3.7 decades of s without saturating (12.3). The bracket's width at the end, 4.6e-17, is
+3e-8 of p* and the arithmetic is double-double (1e-31), and each end's side is its own ending (`--final=1`: collapse or
+fade), so the bisection is not ended by the grid or by the arithmetic. The growth rate read from
+the pair, .9091 to .9092 at rows 1e-7 to 1e-8, is n/(n + 1) = .90909 to 4 digits.
+
+A finer grid at the same p does not test this: p* moves with J. The same end (c, fade end of 4.6e-17) at J 60
+(`r64/s2_c_lo_J60.log`, `r64/table_J60.txt`, cut after 70000 steps at s = 2.8e-12) shares the first four peaks with J 80
+(.07658 .07486 .06967 .06600 at J 60, .07658 .07486 .06969 .06593 at J 80) and then fades at once, with no stay ( rc
+.0006 at s 1e-6, b = .5000). So at J 60 the same p is far from p*, and the shared part agrees to 1.1e-3 in the fourth
+peak (the third echo differs: 2.9088 at J 60, 2.9043 at J 80). A J 100 run of the same end was started and not finished
+in time. A test of the stay on a finer or coarser grid needs its own bisection at that J from a bracket of unknown
+width, about 13 halvings to reach relative width 1e-6; a J 60 run to s = 3e-12 took 6 min. That bisection was not made.
+**Open.**
 
 ## Files
 
