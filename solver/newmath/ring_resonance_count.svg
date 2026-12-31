@@ -1,0 +1,383 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1136" viewBox="0 0 1000 1136" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="1136" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">A pair of light rings ends where the light makes a whole number of small oscillations</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Left: the ring of the averaged background. Right: rotation number of the rings of the pulsing background (filled: stable ring; hollow: its partner). Vertical lines: where each pair ends.</text>
+<text x="90.0" y="102.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">solution 1, averaged background</text>
+<line x1="90.0" y1="112.0" x2="90.0" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="377.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="188.7" y1="112.0" x2="188.7" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="188.7" y="377.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="287.3" y1="112.0" x2="287.3" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="287.3" y="377.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="386.0" y1="112.0" x2="386.0" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="386.0" y="377.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="90.0" y1="362.0" x2="460.0" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="366.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="90.0" y1="312.0" x2="460.0" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="316.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="90.0" y1="262.0" x2="460.0" y2="262.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="266.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="90.0" y1="212.0" x2="460.0" y2="212.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="216.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="90.0" y1="162.0" x2="460.0" y2="162.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="166.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="90.0" y1="112.0" x2="460.0" y2="112.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="116.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="90.0" y1="362.0" x2="460.0" y2="362.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="112.0" x2="90.0" y2="362.0" stroke="#52514e" stroke-width="1"/>
+<text x="275.0" y="396.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="52.9" y="237.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 52.9 237.0)">oscillations n per half period</text>
+<line x1="90.0" y1="362.0" x2="460.0" y2="362.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="90.0" y1="112.0" x2="460.0" y2="112.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="219.6" y1="112.0" x2="219.6" y2="362.0" stroke="#2a78d6" stroke-width="1.2"/>
+<text x="215.6" y="124.0" font-size="10" fill="#2a78d6" text-anchor="end" font-weight="normal">3.463</text>
+<polyline fill="none" stroke="#0b0b0b" stroke-width="1.8" points="90.0,155.6 96.2,161.8 102.3,167.8 108.5,173.8 114.7,179.6 120.8,185.5 127.0,191.2 133.2,197.0 139.3,202.8 145.5,208.6 151.7,214.5 157.8,220.5 164.0,226.6 170.2,232.9 176.3,239.4 182.5,246.3 188.7,253.8 194.8,261.9 201.0,271.2 207.2,282.5 213.3,298.6"/>
+<polyline fill="none" stroke="#0b0b0b" stroke-width="1.8" stroke-dasharray="5 3" points="90.0,162.4 96.2,168.0 102.3,173.5 108.5,179.0 114.7,184.4 120.8,189.8 127.0,195.2 133.2,200.6 139.3,206.0 145.5,211.5 151.7,217.1 157.8,222.8 164.0,228.6 170.2,234.6 176.3,240.9 182.5,247.6 188.7,254.7 194.8,262.6 201.0,271.6 207.2,282.5 213.3,297.9"/>
+<text x="454.0" y="338.0" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">solid: mean Hamiltonian</text>
+<text x="454.0" y="352.0" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">dashed: mean of rho^-2</text>
+<text x="590.0" y="102.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">solution 1, full background</text>
+<line x1="590.0" y1="112.0" x2="590.0" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="590.0" y="377.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="688.7" y1="112.0" x2="688.7" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="688.7" y="377.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="787.3" y1="112.0" x2="787.3" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="787.3" y="377.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="886.0" y1="112.0" x2="886.0" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="886.0" y="377.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="590.0" y1="362.0" x2="960.0" y2="362.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="366.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="590.0" y1="312.0" x2="960.0" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="316.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="590.0" y1="262.0" x2="960.0" y2="262.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="266.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="590.0" y1="212.0" x2="960.0" y2="212.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="216.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="590.0" y1="162.0" x2="960.0" y2="162.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="166.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="590.0" y1="112.0" x2="960.0" y2="112.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="116.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="590.0" y1="362.0" x2="960.0" y2="362.0" stroke="#52514e" stroke-width="1"/>
+<line x1="590.0" y1="112.0" x2="590.0" y2="362.0" stroke="#52514e" stroke-width="1"/>
+<text x="775.0" y="396.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="552.9" y="237.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 552.9 237.0)">rotation number (turns per half period)</text>
+<line x1="590.0" y1="362.0" x2="960.0" y2="362.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="590.0" y1="112.0" x2="960.0" y2="112.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="719.6" y1="112.0" x2="719.6" y2="362.0" stroke="#2a78d6" stroke-width="1.2"/>
+<text x="715.6" y="124.0" font-size="10" fill="#2a78d6" text-anchor="end" font-weight="normal">3.463</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.6" points="639.3,213.8 688.5,245.4 700.9,267.5 713.2,294.0 714.6,298.8 717.0,309.4 718.1,316.4 718.2,317.3 718.2,317.4 719.1,327.8 719.4,336.8 719.5,342.9 719.6,347.9 719.6,351.3 719.6,354.1"/>
+<circle cx="590.0" cy="178.9" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.200000: rotation number 0.73223</title></circle>
+<circle cx="639.3" cy="213.8" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.300000: rotation number 0.59296</title></circle>
+<circle cx="688.5" cy="245.4" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.399707: rotation number 0.46646</title></circle>
+<circle cx="700.9" cy="267.5" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.424707: rotation number 0.37820</title></circle>
+<circle cx="713.2" cy="294.0" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.449707: rotation number 0.27186</title></circle>
+<circle cx="714.6" cy="298.8" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.452656: rotation number 0.25268</title></circle>
+<circle cx="717.0" cy="309.4" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.457520: rotation number 0.21043</title></circle>
+<circle cx="718.1" cy="316.4" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.459656: rotation number 0.18230</title></circle>
+<circle cx="718.2" cy="317.3" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.459863: rotation number 0.17888</title></circle>
+<circle cx="718.2" cy="317.4" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.459900: rotation number 0.17825</title></circle>
+<circle cx="719.1" cy="327.8" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.461656: rotation number 0.13691</title></circle>
+<circle cx="719.4" cy="336.8" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462356: rotation number 0.10064</title></circle>
+<circle cx="719.5" cy="342.9" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462556: rotation number 0.07621</title></circle>
+<circle cx="719.6" cy="347.9" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462626: rotation number 0.05629</title></circle>
+<circle cx="719.6" cy="351.3" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462646: rotation number 0.04273</title></circle>
+<circle cx="719.6" cy="354.1" r="3.0" fill="#2a78d6" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462653: rotation number 0.03160</title></circle>
+<polyline fill="none" stroke="#2a78d6" stroke-width="1.6" points="639.3,362.0 688.5,362.0 700.9,362.0 713.2,362.0 714.6,362.0 717.0,362.0 718.1,362.0 718.2,362.0 718.2,362.0 719.1,362.0 719.4,362.0 719.5,362.0 719.6,362.0 719.6,362.0 719.6,362.0"/>
+<circle cx="590.0" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.200000: rotation number 0.00000</title></circle>
+<circle cx="639.3" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.300000: rotation number 0.00000</title></circle>
+<circle cx="688.5" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.399707: rotation number 0.00000</title></circle>
+<circle cx="700.9" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.424707: rotation number 0.00000</title></circle>
+<circle cx="713.2" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.449707: rotation number 0.00000</title></circle>
+<circle cx="714.6" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.452656: rotation number 0.00000</title></circle>
+<circle cx="717.0" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.457520: rotation number 0.00000</title></circle>
+<circle cx="718.1" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.459656: rotation number 0.00000</title></circle>
+<circle cx="718.2" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.459863: rotation number 0.00000</title></circle>
+<circle cx="718.2" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.459900: rotation number 0.00000</title></circle>
+<circle cx="719.1" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.461656: rotation number 0.00000</title></circle>
+<circle cx="719.4" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462356: rotation number 0.00000</title></circle>
+<circle cx="719.5" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462556: rotation number 0.00000</title></circle>
+<circle cx="719.6" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462626: rotation number 0.00000</title></circle>
+<circle cx="719.6" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462646: rotation number 0.00000</title></circle>
+<circle cx="719.6" cy="362.0" r="3.0" fill="#ffffff" stroke="#2a78d6" stroke-width="1.4"><title>solution 1, last pair, D 3.462653: rotation number 0.00000</title></circle>
+<line x1="90.0" y1="410.0" x2="110.0" y2="410.0" stroke="#2a78d6" stroke-width="3"/>
+<text x="116.0" y="414.0" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">last pair: ends at whole number 0</text>
+<text x="90.0" y="432.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">solution 2, averaged background</text>
+<line x1="90.0" y1="442.0" x2="90.0" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="707.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="188.7" y1="442.0" x2="188.7" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="188.7" y="707.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="287.3" y1="442.0" x2="287.3" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="287.3" y="707.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="386.0" y1="442.0" x2="386.0" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="386.0" y="707.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="90.0" y1="692.0" x2="460.0" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="696.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="90.0" y1="629.5" x2="460.0" y2="629.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="633.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="90.0" y1="567.0" x2="460.0" y2="567.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="571.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="90.0" y1="504.5" x2="460.0" y2="504.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="508.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
+<line x1="90.0" y1="442.0" x2="460.0" y2="442.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="446.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="90.0" y1="692.0" x2="460.0" y2="692.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="442.0" x2="90.0" y2="692.0" stroke="#52514e" stroke-width="1"/>
+<text x="275.0" y="726.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="52.9" y="567.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 52.9 567.0)">oscillations n per half period</text>
+<line x1="90.0" y1="692.0" x2="460.0" y2="692.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="90.0" y1="567.0" x2="460.0" y2="567.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="90.0" y1="442.0" x2="460.0" y2="442.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="158.2" y1="442.0" x2="158.2" y2="692.0" stroke="#eb6834" stroke-width="1.2"/>
+<text x="154.2" y="468.0" font-size="10" fill="#eb6834" text-anchor="end" font-weight="normal">3.338</text>
+<line x1="357.0" y1="442.0" x2="357.0" y2="692.0" stroke="#1baf7a" stroke-width="1.2"/>
+<text x="353.0" y="454.0" font-size="10" fill="#1baf7a" text-anchor="end" font-weight="normal">3.741</text>
+<polyline fill="none" stroke="#0b0b0b" stroke-width="1.8" points="90.0,470.9 96.2,475.9 102.3,480.8 108.5,485.6 114.7,490.2 120.8,494.7 127.0,499.1 133.2,503.4 139.3,507.6 145.5,511.7 151.7,515.7 157.8,519.7 164.0,523.6 170.2,527.5 176.3,531.3 182.5,535.0 188.7,538.7 194.8,542.3 201.0,546.0 207.2,549.5 213.3,553.1 219.5,556.6 225.7,560.1 231.8,563.6 238.0,567.1 244.2,570.6 250.3,574.1 256.5,577.6 262.7,581.1 268.8,584.6 275.0,588.2 281.2,591.8 287.3,595.5 293.5,599.3 299.7,603.2 305.8,607.2 312.0,611.4 318.2,615.9 324.3,620.6 330.5,625.8 336.7,631.7 342.8,638.8 349.0,648.5"/>
+<polyline fill="none" stroke="#0b0b0b" stroke-width="1.8" stroke-dasharray="5 3" points="90.0,491.9 96.2,495.6 102.3,499.3 108.5,502.8 114.7,506.4 120.8,509.9 127.0,513.3 133.2,516.7 139.3,520.1 145.5,523.4 151.7,526.7 157.8,530.0 164.0,533.3 170.2,536.5 176.3,539.7 182.5,542.9 188.7,546.0 194.8,549.2 201.0,552.4 207.2,555.5 213.3,558.6 219.5,561.8 225.7,564.9 231.8,568.1 238.0,571.3 244.2,574.4 250.3,577.6 256.5,580.9 262.7,584.1 268.8,587.4 275.0,590.8 281.2,594.2 287.3,597.7 293.5,601.3 299.7,605.0 305.8,608.9 312.0,613.0 318.2,617.3 324.3,621.9 330.5,627.0 336.7,632.8 342.8,639.9 349.0,649.9"/>
+<text x="454.0" y="668.0" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">solid: mean Hamiltonian</text>
+<text x="454.0" y="682.0" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">dashed: mean of rho^-2</text>
+<text x="590.0" y="432.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">solution 2, full background</text>
+<line x1="590.0" y1="442.0" x2="590.0" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="590.0" y="707.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="688.7" y1="442.0" x2="688.7" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="688.7" y="707.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="787.3" y1="442.0" x2="787.3" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="787.3" y="707.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="886.0" y1="442.0" x2="886.0" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="886.0" y="707.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="590.0" y1="692.0" x2="960.0" y2="692.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="696.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="590.0" y1="629.5" x2="960.0" y2="629.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="633.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="590.0" y1="567.0" x2="960.0" y2="567.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="571.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="590.0" y1="504.5" x2="960.0" y2="504.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="508.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
+<line x1="590.0" y1="442.0" x2="960.0" y2="442.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="446.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="590.0" y1="692.0" x2="960.0" y2="692.0" stroke="#52514e" stroke-width="1"/>
+<line x1="590.0" y1="442.0" x2="590.0" y2="692.0" stroke="#52514e" stroke-width="1"/>
+<text x="775.0" y="726.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="552.9" y="567.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 552.9 567.0)">rotation number (turns per half period)</text>
+<line x1="590.0" y1="692.0" x2="960.0" y2="692.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="590.0" y1="567.0" x2="960.0" y2="567.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="590.0" y1="442.0" x2="960.0" y2="442.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="658.2" y1="442.0" x2="658.2" y2="692.0" stroke="#eb6834" stroke-width="1.2"/>
+<text x="654.2" y="468.0" font-size="10" fill="#eb6834" text-anchor="end" font-weight="normal">3.338</text>
+<line x1="857.0" y1="442.0" x2="857.0" y2="692.0" stroke="#1baf7a" stroke-width="1.2"/>
+<text x="853.0" y="454.0" font-size="10" fill="#1baf7a" text-anchor="end" font-weight="normal">3.741</text>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.6" points="638.1,521.2 653.3,539.4 656.3,546.1 656.3,546.2 656.7,547.6 657.7,552.7 658.1,556.5 658.2,559.1 658.2,561.2 658.2,562.6 658.2,563.7"/>
+<circle cx="638.1" cy="521.2" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.297500: rotation number 1.36632</title></circle>
+<circle cx="653.3" cy="539.4" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.328275: rotation number 1.22119</title></circle>
+<circle cx="656.3" cy="546.1" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.334375: rotation number 1.16690</title></circle>
+<circle cx="656.3" cy="546.2" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.334400: rotation number 1.16659</title></circle>
+<circle cx="656.7" cy="547.6" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.335275: rotation number 1.15493</title></circle>
+<circle cx="657.7" cy="552.7" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.337275: rotation number 1.11479</title></circle>
+<circle cx="658.1" cy="556.5" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.337975: rotation number 1.08373</title></circle>
+<circle cx="658.2" cy="559.1" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.338175: rotation number 1.06317</title></circle>
+<circle cx="658.2" cy="561.2" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.338245: rotation number 1.04655</title></circle>
+<circle cx="658.2" cy="562.6" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.338265: rotation number 1.03529</title></circle>
+<circle cx="658.2" cy="563.7" r="3.0" fill="#eb6834" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.338272: rotation number 1.02609</title></circle>
+<polyline fill="none" stroke="#eb6834" stroke-width="1.6" points="638.1,567.0 653.3,567.0 656.3,567.0 656.3,567.0 656.7,567.0 657.7,567.0 658.1,567.0 658.2,567.0 658.2,567.0 658.2,567.0 658.2,567.0"/>
+<circle cx="638.1" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.297500: rotation number 1.00000</title></circle>
+<circle cx="653.3" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.328275: rotation number 1.00000</title></circle>
+<circle cx="656.3" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.334375: rotation number 1.00000</title></circle>
+<circle cx="656.3" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.334400: rotation number 1.00000</title></circle>
+<circle cx="656.7" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.335275: rotation number 1.00000</title></circle>
+<circle cx="657.7" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.337275: rotation number 1.00000</title></circle>
+<circle cx="658.1" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.337975: rotation number 1.00000</title></circle>
+<circle cx="658.2" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.338175: rotation number 1.00000</title></circle>
+<circle cx="658.2" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.338245: rotation number 1.00000</title></circle>
+<circle cx="658.2" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.338265: rotation number 1.00000</title></circle>
+<circle cx="658.2" cy="567.0" r="3.0" fill="#ffffff" stroke="#eb6834" stroke-width="1.4"><title>solution 2, second pair, D 3.338272: rotation number 1.00000</title></circle>
+<polyline fill="none" stroke="#1baf7a" stroke-width="1.6" points="852.1,645.7 852.1,645.7 854.1,653.2 854.1,653.2 855.5,660.3 856.5,668.5 856.9,674.8 857.0,679.0 857.0,682.4 857.0,684.7 857.0,686.6"/>
+<circle cx="852.1" cy="645.7" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.731222: rotation number 0.37064</title></circle>
+<circle cx="852.1" cy="645.7" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.731250: rotation number 0.37026</title></circle>
+<circle cx="854.1" cy="653.2" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.735300: rotation number 0.31043</title></circle>
+<circle cx="854.1" cy="653.2" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.735300: rotation number 0.31043</title></circle>
+<circle cx="855.5" cy="660.3" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.738222: rotation number 0.25400</title></circle>
+<circle cx="856.5" cy="668.5" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.740222: rotation number 0.18830</title></circle>
+<circle cx="856.9" cy="674.8" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.740922: rotation number 0.13758</title></circle>
+<circle cx="857.0" cy="679.0" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.741122: rotation number 0.10391</title></circle>
+<circle cx="857.0" cy="682.4" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.741192: rotation number 0.07663</title></circle>
+<circle cx="857.0" cy="684.7" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.741212: rotation number 0.05812</title></circle>
+<circle cx="857.0" cy="686.6" r="3.0" fill="#1baf7a" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.741219: rotation number 0.04297</title></circle>
+<polyline fill="none" stroke="#1baf7a" stroke-width="1.6" points="852.1,692.0 852.1,692.0 855.5,692.0 856.5,692.0 856.9,692.0 857.0,692.0 857.0,692.0 857.0,692.0 857.0,692.0"/>
+<circle cx="638.1" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.297500: rotation number 0.00000</title></circle>
+<circle cx="656.3" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.334375: rotation number 0.00000</title></circle>
+<circle cx="657.8" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.337500: rotation number 0.00000</title></circle>
+<circle cx="660.9" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.343750: rotation number 0.00000</title></circle>
+<circle cx="667.1" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.356250: rotation number 0.00000</title></circle>
+<circle cx="679.4" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.381250: rotation number 0.00000</title></circle>
+<circle cx="704.1" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.431250: rotation number 0.00000</title></circle>
+<circle cx="753.4" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.531250: rotation number 0.00000</title></circle>
+<circle cx="852.1" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.731222: rotation number 0.00000</title></circle>
+<circle cx="852.1" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.731250: rotation number 0.00000</title></circle>
+<circle cx="855.5" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.738222: rotation number 0.00000</title></circle>
+<circle cx="856.5" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.740222: rotation number 0.00000</title></circle>
+<circle cx="856.9" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.740922: rotation number 0.00000</title></circle>
+<circle cx="857.0" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.741122: rotation number 0.00000</title></circle>
+<circle cx="857.0" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.741192: rotation number 0.00000</title></circle>
+<circle cx="857.0" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.741212: rotation number 0.00000</title></circle>
+<circle cx="857.0" cy="692.0" r="3.0" fill="#ffffff" stroke="#1baf7a" stroke-width="1.4"><title>solution 2, last pair, D 3.741219: rotation number 0.00000</title></circle>
+<line x1="90.0" y1="740.0" x2="110.0" y2="740.0" stroke="#eb6834" stroke-width="3"/>
+<text x="116.0" y="744.0" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">second pair: ends at whole number 1</text>
+<line x1="280.0" y1="740.0" x2="300.0" y2="740.0" stroke="#1baf7a" stroke-width="3"/>
+<text x="306.0" y="744.0" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">last pair: ends at whole number 0</text>
+<text x="90.0" y="762.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">solution 3, averaged background</text>
+<line x1="90.0" y1="772.0" x2="90.0" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="1037.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="188.7" y1="772.0" x2="188.7" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="188.7" y="1037.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="287.3" y1="772.0" x2="287.3" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="287.3" y="1037.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="386.0" y1="772.0" x2="386.0" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="386.0" y="1037.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="90.0" y1="1022.0" x2="460.0" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="1026.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="90.0" y1="938.7" x2="460.0" y2="938.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="942.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="90.0" y1="855.3" x2="460.0" y2="855.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="859.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="90.0" y1="772.0" x2="460.0" y2="772.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="776.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="90.0" y1="1022.0" x2="460.0" y2="1022.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="772.0" x2="90.0" y2="1022.0" stroke="#52514e" stroke-width="1"/>
+<text x="275.0" y="1056.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="65.6" y="897.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 65.6 897.0)">oscillations n per half period</text>
+<line x1="90.0" y1="1022.0" x2="460.0" y2="1022.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="90.0" y1="938.7" x2="460.0" y2="938.7" stroke="#52514e" stroke-width="0.8"/>
+<line x1="90.0" y1="855.3" x2="460.0" y2="855.3" stroke="#52514e" stroke-width="0.8"/>
+<line x1="90.0" y1="772.0" x2="460.0" y2="772.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="116.5" y1="772.0" x2="116.5" y2="1022.0" stroke="#eda100" stroke-width="1.2"/>
+<text x="120.5" y="812.0" font-size="10" fill="#eda100" text-anchor="start" font-weight="normal">3.254</text>
+<line x1="240.6" y1="772.0" x2="240.6" y2="1022.0" stroke="#e87ba4" stroke-width="1.2"/>
+<text x="236.6" y="798.0" font-size="10" fill="#e87ba4" text-anchor="end" font-weight="normal">3.505</text>
+<line x1="420.7" y1="772.0" x2="420.7" y2="1022.0" stroke="#008300" stroke-width="1.2"/>
+<text x="416.7" y="784.0" font-size="10" fill="#008300" text-anchor="end" font-weight="normal">3.870</text>
+<polyline fill="none" stroke="#0b0b0b" stroke-width="1.8" points="90.0,807.5 96.2,811.8 102.3,816.1 108.5,820.2 114.7,824.2 120.8,828.2 127.0,832.0 133.2,835.8 139.3,839.5 145.5,843.1 151.7,846.7 157.8,850.2 164.0,853.6 170.2,857.0 176.3,860.3 182.5,863.6 188.7,866.8 194.8,870.0 201.0,873.1 207.2,876.2 213.3,879.2 219.5,882.2 225.7,885.2 231.8,888.1 238.0,891.0 244.2,893.8 250.3,896.7 256.5,899.5 262.7,902.2 268.8,905.0 275.0,907.7 281.2,910.4 287.3,913.1 293.5,915.8 299.7,918.5 305.8,921.1 312.0,923.8 318.2,926.4 324.3,929.1 330.5,931.8 336.7,934.4 342.8,937.1 349.0,939.8 355.2,942.6 361.3,945.4 367.5,948.2 373.7,951.1 379.8,954.1 386.0,957.2 392.2,960.5 398.3,963.9 404.5,967.6 410.7,971.7 416.8,976.3 423.0,981.9 429.2,989.9"/>
+<polyline fill="none" stroke="#0b0b0b" stroke-width="1.8" stroke-dasharray="5 3" points="90.0,825.8 96.2,829.5 102.3,833.1 108.5,836.7 114.7,840.2 120.8,843.6 127.0,847.0 133.2,850.3 139.3,853.6 145.5,856.8 151.7,860.0 157.8,863.1 164.0,866.2 170.2,869.2 176.3,872.2 182.5,875.1 188.7,878.0 194.8,880.9 201.0,883.7 207.2,886.5 213.3,889.3 219.5,892.0 225.7,894.7 231.8,897.4 238.0,900.0 244.2,902.7 250.3,905.3 256.5,907.8 262.7,910.4 268.8,913.0 275.0,915.5 281.2,918.0 287.3,920.6 293.5,923.1 299.7,925.6 305.8,928.1 312.0,930.7 318.2,933.2 324.3,935.8 330.5,938.3 336.7,940.9 342.8,943.6 349.0,946.2 355.2,949.0 361.3,951.8 367.5,954.6 373.7,957.6 379.8,960.8 386.0,964.1 392.2,967.6 398.3,971.6 404.5,976.0 410.7,981.4 416.8,988.9"/>
+<text x="454.0" y="998.0" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">solid: mean Hamiltonian</text>
+<text x="454.0" y="1012.0" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">dashed: mean of rho^-2</text>
+<text x="590.0" y="762.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="bold">solution 3, full background</text>
+<line x1="590.0" y1="772.0" x2="590.0" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="590.0" y="1037.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="688.7" y1="772.0" x2="688.7" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="688.7" y="1037.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="787.3" y1="772.0" x2="787.3" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="787.3" y="1037.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="886.0" y1="772.0" x2="886.0" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="886.0" y="1037.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="590.0" y1="1022.0" x2="960.0" y2="1022.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="1026.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="590.0" y1="938.7" x2="960.0" y2="938.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="942.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="590.0" y1="855.3" x2="960.0" y2="855.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="859.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="590.0" y1="772.0" x2="960.0" y2="772.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="584.0" y="776.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="590.0" y1="1022.0" x2="960.0" y2="1022.0" stroke="#52514e" stroke-width="1"/>
+<line x1="590.0" y1="772.0" x2="590.0" y2="1022.0" stroke="#52514e" stroke-width="1"/>
+<text x="775.0" y="1056.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="565.6" y="897.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 565.6 897.0)">rotation number (turns per half period)</text>
+<line x1="590.0" y1="1022.0" x2="960.0" y2="1022.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="590.0" y1="938.7" x2="960.0" y2="938.7" stroke="#52514e" stroke-width="0.8"/>
+<line x1="590.0" y1="855.3" x2="960.0" y2="855.3" stroke="#52514e" stroke-width="0.8"/>
+<line x1="590.0" y1="772.0" x2="960.0" y2="772.0" stroke="#52514e" stroke-width="0.8"/>
+<line x1="616.5" y1="772.0" x2="616.5" y2="1022.0" stroke="#eda100" stroke-width="1.2"/>
+<text x="620.5" y="812.0" font-size="10" fill="#eda100" text-anchor="start" font-weight="normal">3.254</text>
+<line x1="740.6" y1="772.0" x2="740.6" y2="1022.0" stroke="#e87ba4" stroke-width="1.2"/>
+<text x="736.6" y="798.0" font-size="10" fill="#e87ba4" text-anchor="end" font-weight="normal">3.505</text>
+<line x1="920.7" y1="772.0" x2="920.7" y2="1022.0" stroke="#008300" stroke-width="1.2"/>
+<text x="916.7" y="784.0" font-size="10" fill="#008300" text-anchor="end" font-weight="normal">3.870</text>
+<polyline fill="none" stroke="#eda100" stroke-width="1.6" points="590.0,818.1 599.9,826.5 611.6,837.8 615.0,843.5 616.0,846.7 616.4,849.1 616.5,850.6 616.5,851.9 616.5,852.7 616.5,853.4"/>
+<circle cx="590.0" cy="818.1" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.200000: rotation number 2.44686</title></circle>
+<circle cx="599.9" cy="826.5" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.220000: rotation number 2.34608</title></circle>
+<circle cx="611.6" cy="837.8" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.243769: rotation number 2.21057</title></circle>
+<circle cx="615.0" cy="843.5" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.250769: rotation number 2.14259</title></circle>
+<circle cx="616.0" cy="846.7" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.252769: rotation number 2.10401</title></circle>
+<circle cx="616.4" cy="849.1" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253469: rotation number 2.07519</title></circle>
+<circle cx="616.5" cy="850.6" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253669: rotation number 2.05647</title></circle>
+<circle cx="616.5" cy="851.9" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253739: rotation number 2.04151</title></circle>
+<circle cx="616.5" cy="852.7" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253759: rotation number 2.03143</title></circle>
+<circle cx="616.5" cy="853.4" r="3.0" fill="#eda100" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253766: rotation number 2.02321</title></circle>
+<polyline fill="none" stroke="#eda100" stroke-width="1.6" points="590.0,855.3 599.9,855.3 611.6,855.3 615.0,855.3 616.0,855.3 616.4,855.3 616.5,855.3 616.5,855.3 616.5,855.3 616.5,855.3"/>
+<circle cx="590.0" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.200000: rotation number 2.00000</title></circle>
+<circle cx="599.9" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.220000: rotation number 2.00000</title></circle>
+<circle cx="611.6" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.243769: rotation number 2.00000</title></circle>
+<circle cx="615.0" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.250769: rotation number 2.00000</title></circle>
+<circle cx="616.0" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.252769: rotation number 2.00000</title></circle>
+<circle cx="616.4" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253469: rotation number 2.00000</title></circle>
+<circle cx="616.5" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253669: rotation number 2.00000</title></circle>
+<circle cx="616.5" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253739: rotation number 2.00000</title></circle>
+<circle cx="616.5" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253759: rotation number 2.00000</title></circle>
+<circle cx="616.5" cy="855.3" r="3.0" fill="#ffffff" stroke="#eda100" stroke-width="1.4"><title>solution 3, third pair, D 3.253766: rotation number 2.00000</title></circle>
+<polyline fill="none" stroke="#e87ba4" stroke-width="1.6" points="688.7,890.2 735.6,910.7 738.0,915.8 739.1,919.1 740.1,924.2 740.4,928.1 740.5,930.7 740.6,932.8 740.6,934.2 740.6,935.4"/>
+<circle cx="688.7" cy="890.2" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.400000: rotation number 1.58157</title></circle>
+<circle cx="735.6" cy="910.7" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.495212: rotation number 1.33511</title></circle>
+<circle cx="738.0" cy="915.8" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.500000: rotation number 1.27426</title></circle>
+<circle cx="739.1" cy="919.1" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.502212: rotation number 1.23424</title></circle>
+<circle cx="740.1" cy="924.2" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.504212: rotation number 1.17393</title></circle>
+<circle cx="740.4" cy="928.1" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.504912: rotation number 1.12708</title></circle>
+<circle cx="740.5" cy="930.7" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.505112: rotation number 1.09596</title></circle>
+<circle cx="740.6" cy="932.8" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.505182: rotation number 1.07076</title></circle>
+<circle cx="740.6" cy="934.2" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.505202: rotation number 1.05366</title></circle>
+<circle cx="740.6" cy="935.4" r="3.0" fill="#e87ba4" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.505209: rotation number 1.03967</title></circle>
+<polyline fill="none" stroke="#e87ba4" stroke-width="1.6" points="664.0,938.7 688.7,938.7 713.3,938.7 735.6,938.7 738.0,938.7 739.1,938.7 740.1,938.7 740.4,938.7 740.5,938.7 740.6,938.7 740.6,938.7 740.6,938.7"/>
+<circle cx="590.0" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.200000: rotation number 1.00000</title></circle>
+<circle cx="599.9" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.220000: rotation number 1.00000</title></circle>
+<circle cx="619.6" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.260000: rotation number 1.00000</title></circle>
+<circle cx="639.3" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.300000: rotation number 1.00000</title></circle>
+<circle cx="664.0" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.350000: rotation number 1.00000</title></circle>
+<circle cx="688.7" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.400000: rotation number 1.00000</title></circle>
+<circle cx="713.3" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.450000: rotation number 1.00000</title></circle>
+<circle cx="735.6" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.495212: rotation number 1.00000</title></circle>
+<circle cx="738.0" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.500000: rotation number 1.00000</title></circle>
+<circle cx="739.1" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.502212: rotation number 1.00000</title></circle>
+<circle cx="740.1" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.504212: rotation number 1.00000</title></circle>
+<circle cx="740.4" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.504912: rotation number 1.00000</title></circle>
+<circle cx="740.5" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.505112: rotation number 1.00000</title></circle>
+<circle cx="740.6" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.505182: rotation number 1.00000</title></circle>
+<circle cx="740.6" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.505202: rotation number 1.00000</title></circle>
+<circle cx="740.6" cy="938.7" r="3.0" fill="#ffffff" stroke="#e87ba4" stroke-width="1.4"><title>solution 3, second pair, D 3.505209: rotation number 1.00000</title></circle>
+<polyline fill="none" stroke="#008300" stroke-width="1.6" points="920.3,996.5 920.6,1004.5 920.7,1009.0 920.8,1012.6 920.8,1014.9 920.8,1016.8"/>
+<circle cx="920.3" cy="996.5" r="3.0" fill="#008300" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.869494: rotation number 0.30629</title></circle>
+<circle cx="920.6" cy="1004.5" r="3.0" fill="#008300" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870194: rotation number 0.21036</title></circle>
+<circle cx="920.7" cy="1009.0" r="3.0" fill="#008300" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870394: rotation number 0.15540</title></circle>
+<circle cx="920.8" cy="1012.6" r="3.0" fill="#008300" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870464: rotation number 0.11326</title></circle>
+<circle cx="920.8" cy="1014.9" r="3.0" fill="#008300" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870484: rotation number 0.08543</title></circle>
+<circle cx="920.8" cy="1016.8" r="3.0" fill="#008300" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870491: rotation number 0.06295</title></circle>
+<polyline fill="none" stroke="#008300" stroke-width="1.6" points="836.7,1022.0 861.3,1022.0 886.0,1022.0 910.7,1022.0 915.8,1022.0 919.3,1022.0 920.3,1022.0 920.6,1022.0 920.7,1022.0 920.8,1022.0 920.8,1022.0 920.8,1022.0"/>
+<circle cx="590.0" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.200000: rotation number 0.00000</title></circle>
+<circle cx="599.9" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.220000: rotation number 0.00000</title></circle>
+<circle cx="619.6" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.260000: rotation number 0.00000</title></circle>
+<circle cx="639.3" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.300000: rotation number 0.00000</title></circle>
+<circle cx="664.0" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.350000: rotation number 0.00000</title></circle>
+<circle cx="688.7" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.400000: rotation number 0.00000</title></circle>
+<circle cx="713.3" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.450000: rotation number 0.00000</title></circle>
+<circle cx="738.0" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.500000: rotation number 0.00000</title></circle>
+<circle cx="762.7" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.550000: rotation number 0.00000</title></circle>
+<circle cx="787.3" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.600000: rotation number 0.00000</title></circle>
+<circle cx="812.0" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.650000: rotation number 0.00000</title></circle>
+<circle cx="836.7" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.700000: rotation number 0.00000</title></circle>
+<circle cx="861.3" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.750000: rotation number 0.00000</title></circle>
+<circle cx="886.0" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.800000: rotation number 0.00000</title></circle>
+<circle cx="910.7" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.850000: rotation number 0.00000</title></circle>
+<circle cx="915.8" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.860494: rotation number 0.00000</title></circle>
+<circle cx="919.3" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.867494: rotation number 0.00000</title></circle>
+<circle cx="920.3" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.869494: rotation number 0.00000</title></circle>
+<circle cx="920.6" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870194: rotation number 0.00000</title></circle>
+<circle cx="920.7" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870394: rotation number 0.00000</title></circle>
+<circle cx="920.8" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870464: rotation number 0.00000</title></circle>
+<circle cx="920.8" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870484: rotation number 0.00000</title></circle>
+<circle cx="920.8" cy="1022.0" r="3.0" fill="#ffffff" stroke="#008300" stroke-width="1.4"><title>solution 3, last pair, D 3.870491: rotation number 0.00000</title></circle>
+<line x1="90.0" y1="1070.0" x2="110.0" y2="1070.0" stroke="#eda100" stroke-width="3"/>
+<text x="116.0" y="1074.0" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">third pair: ends at whole number 2</text>
+<line x1="280.0" y1="1070.0" x2="300.0" y2="1070.0" stroke="#e87ba4" stroke-width="3"/>
+<text x="306.0" y="1074.0" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">second pair: ends at whole number 1</text>
+<line x1="470.0" y1="1070.0" x2="490.0" y2="1070.0" stroke="#008300" stroke-width="3"/>
+<text x="496.0" y="1074.0" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">last pair: ends at whole number 0</text>
+<text x="16.0" y="1124.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/ring_resonance_curve.csv  ·  solver/newmath/ring_resonance_count.csv</text>
+<text x="16.0" y="1108.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="1108.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="1124" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

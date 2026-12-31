@@ -4565,3 +4565,23 @@ Read for [paper/light](../paper/light/main.tex). "Page" means the arXiv page wit
 | J. Keir, arXiv:1404.7036; V. Cardoso et al., arXiv:0812.1806 | pages | slow decay of waves where a stable ring holds light; light rings and short waves | a shrinking ring |
 
 None of them has a light ring in an echoing solution, or a disturbance of Choptuik's solution at real D below 4.
+
+## Addendum (2026-12-30, issue #1335): resonances of rays and orbits in time-periodic spacetimes
+
+Read for [RING_RESONANCES.md](RING_RESONANCES.md). "Page" means the arXiv page with its abstract. The closest of these
+is Bošković and others: it has the resonance of a driven orbit in a periodic spacetime, for massive particles.
+
+| Source | Read | Has | Does not have |
+|---|---|---|---|
+| M. Bošković, F. Duque, M. C. Ferreira, F. S. Miguel, V. Cardoso, arXiv:1806.07331 | introduction, Sec. IV | orbits of massive particles in spherical, time-periodic metrics (a toy star, oscillatons): the metric forces the small radial or vertical oscillation of a circular orbit; resonance where the forcing frequency meets the orbit's own, and the instabilities of the Mathieu equation; no resonance excited in oscillatons; light appears for the redshift only | rings of light, a count of them, two periodic orbits meeting as the amplitude changes the frequency |
+| L. Bernard, V. Cardoso, T. Ikeda, M. Zilhão, arXiv:1905.05204 | abstract, the passages on closed null geodesics | nearly closed light paths of a period of about 2π around a black hole binary, found numerically | a resonance condition, the number of such paths as a parameter changes |
+| N. Aimar, C. F. B. Macedo, J. L. Rosa, D. Rubiera-Garcia, arXiv:2512.23800 | page | light deflection and oscillating circular orbits of oscillatons; deflection nearly blind to the time dependence | resonances of light (not in the abstract) |
+
+The methods are textbook ones and are not new here: the averaging of a periodically forced Hamiltonian by Lie transforms
+(A. Deprit, Celest. Mech. 1, 12 (1969), *(unverified beyond the publisher's record)*) and by the Magnus expansion
+(S. Blanes, F. Casas, J. A. Oteo, J. Ros, arXiv:0810.5488, page), and the fold of an anharmonic oscillator under a
+periodic force.
+
+Searched (2026-12-30): light rings with time-periodic spacetime, resonance, Poincaré-Birkhoff and stroboscopic map;
+photon orbits of oscillating boson stars; light rings of a black hole binary. No paper found that counts light rings by
+resonances. A search, not a survey.
