@@ -22,7 +22,7 @@ branch.
 | P13 | even spacing Δ(k + 1) − Δ(k) ∝ (D − 2)^(−3/2) | [EVEN_SPACING.md](EVEN_SPACING.md) |
 | P14 | the pull between solutions, from solutions 5 and 6 | [PAIR_PULL.md](PAIR_PULL.md) |
 | C1 | exponent γ(D) of solution 1, ratio of polynomials | [README](../README.md) |
-| C2 | γ = 1/λ, λ as a series in 1/(D − 2) | [GAMMA.md](GAMMA.md), [FIRST_ORDER.md](FIRST_ORDER.md) |
+| C2 | γ = 1/λ, λ as a series in 1/(D − 2) | [GAMMA.md](../GAMMA.md), [FIRST_ORDER.md](FIRST_ORDER.md) |
 | C3 | γ(D), power series in 1/D | [FORMULA_FORMS.md](FORMULA_FORMS.md) |
 | N1 | solutions without an echo at D = ∞, series in t | [NO_ECHO_FORMULA.md](NO_ECHO_FORMULA.md) |
 | N2 | solutions without an echo at every D | [NO_ECHO_FORMULA.md](NO_ECHO_FORMULA.md) |
