@@ -4614,3 +4614,37 @@ constant comes from an inner problem that it does not solve.
 
 Not found: a WKB or Stokes-multiplier count of the unstable modes of an echoing (discretely self-similar) solution.
 The searches were by web search on 2026-12-30 and were not exhaustive.
+
+## Addendum (2026-12-31, issue #1326): the reversal formula and its exact solution
+
+Read for [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md). The question: is the exact solution of that note in print? It is
+ds² = r²\[(dθ² − dχ²)/(n − 1) + dΩ_n²\] with rⁿ = cosh χ e^{sθ}, φ = −(θ + s ln cosh χ)/(√2 n), s² = n + 1, n = D − 2.
+It goes from the static scale-invariant solution to that solution's time reverse.
+
+**Answer.** Not found in the texts read. The static end is in print at D = 4 (Hayward), as a member of Brady's κ = 0
+family. The solution itself is homothetic with a shifting field, so at D = 4 it lies in Brady's κ ≠ 0 family at
+4πκ² = 1/3 (*inferred* from its symmetry). Brady's paper gives no closed form there. The search was not exhaustive.
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| R1 | **S. A. Hayward**, *An extreme critical space-time: echoing and black-hole perturbations*, CQG 17, 4021 (2000), gr-qc/0004038 | Abstract, Sec. II, start of Sec. III | The static homothetic solution at D = 4, r = e^ρ, φ = τ, ds² = e^{2ρ}(dΩ² + 2dρ² − 2dτ²). With the Roberts class and its time inverse it forms a two-parameter family "actually given by Brady". Linear perturbations only | a time-dependent exact solution that joins the static one to its time reverse; higher D |
+| R2 | **P. R. Brady**, PRD 51, 4168 (1995), gr-qc/9409035 | the text by search; the classification, the stationary solution and Sec. IV | ψ = h(r/abs(u)) − κ ln abs(u). Classes split at 4πκ² = 1. In closed form: the stationary solution (3.1) and κ = 0. For 0 < 4πκ² < 1 the solutions are discussed numerically and qualitatively | a closed form at 4πκ² = 1/3 |
+| R3 | **W. Zhao**, arXiv:1503.00666 | row K1 of issue #359 above; not reread | the D-dimensional κ ≠ 0 autonomous system and its fixed points; in its normalization this solution has k² = (D − 2)/(D − 1) (*inferred*) | an explicit orbit of that class |
+| R4 | **V. Husain, E. A. Martinez, D. Núñez**, *Exact solution for scalar field collapse*, PRD 50, 3783 (1994), gr-qc/9402021 | full text | D = 4: ds² = (at + b)(−f²dt² + f⁻²dr²) + R²dΩ², f² = (1 − 2c/r)^α, α = ±√3/2. A conformal Killing vector ∂_t; the Janis–Newman–Winicour solution with a fixed exponent, times a factor in time. The same kind of construction as here (a time factor on a static seed) | a different seed; no passage from a static solution to its reverse |
+| R5 | **C. Gundlach, D. Hilditch, J. M. Martín-García**, arXiv:2507.07636 | Sec. III.E and a text search for static, homothetic, time reversal | Sec. III.E "Toy models": the Roberts family, a transition within Wyman's solution (Oliveira-Neto and Takakura), Husain et al., Hayward, Clément and Fabbri | a transition from the static scalar solution to its reverse |
+| R6 | **B. Kol**, hep-th/0502033, as recorded in this file and [KOL_MERGER.md](KOL_MERGER.md) | the rows; not reread | the double cone, pure gravity, and its complex perturbation exponents below D = 10 | a scalar field; this solution |
+| R7 | **A. V. Frolov**, gr-qc/9704040, gr-qc/9806112 | rows K3 and K9 of issue #359; not reread | the perturbations of the critical Roberts solution, and the κ = 0 family above D = 4 | κ ≠ 0; this solution |
+
+**Not read:** Brady, CQG 11, 1255 (1994); Oliveira-Neto and Takakura; Clément and Fabbri's 3+1 and 2+1 papers beyond
+their records (gr-qc/0101073, 0109002, 0109009, 0112023 are 2 + 1 dimensional by their abstracts).
+
+| Channel | Query | Result |
+|---|---|---|
+| WebSearch | exact solution, cosh, √3, massless scalar collapse, Hayward, Clément, Fabbri | R1; 2 + 1 dimensional papers |
+| WebSearch | Husain, Martinez, Núñez | R4 |
+| WebSearch | Clément, Fabbri, higher dimensions, self-similar scalar | 2 + 1 dimensional papers |
+| WebSearch | conformally static scalar field solution, cosh t | R4 and its relatives |
+| WebSearch | Brady exact solution, self-similar scalar | R2 |
+| WebSearch | Abdolrahimi and others, exact scalar collapse | general hits; none with this solution |
+| WebSearch | κ² = 1/3 exact self-similar scalar | none; arXiv:2601.14358 is on large-D DSS, another subject |
+| WebFetch | gr-qc/0004038, 9409035, 9402021; arXiv:2507.07636 | R1, R2, R4, R5 |
