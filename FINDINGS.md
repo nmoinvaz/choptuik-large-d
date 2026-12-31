@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 842 result · 121 negative · 132 correction · 8 retraction · 70 superseded
+71 discovery · 843 result · 121 negative · 132 correction · 8 retraction · 70 superseded
 
 ## Discovery
 
@@ -84,6 +84,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1328"></a>F1328 | 2026-12-31 | A second program puts the D below which nonspherical perturbations of solution 1 grow at 3.9729, 3.6734, 3.6037, 3.5727, 3.5550, 3.5352 and 3.5241 (scalar type, l = 2, 3, 4, 5, 6, 8, 10). It matches from the center and the light cone and agrees with the evolution program at all three decimals for l = 2, 3, 4, 6, 8. l = 5 and 10 came within 0.0004 of values written down before. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1327"></a>F1327 | 2026-12-30 | Two stored periods of solution 3 were off by more than their errors: 6.3e-8 at D 4.5 (error 2.6e-9) and 9.6e-10 at D 5 (2.9e-10), both on 64 points in time. A second program, collocation in ln r, found it, and solves on 96 points agree with it to 1e-13 at D 5 and 5.4 and 2.6e-10 at 4.5. All 23 periods from D 9.1 to 4.34 are now on 96. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1325"></a>F1325 | 2026-12-30 | Growth rates follow from infinite D too, with no fit. The critical exponent of solution 1 meets the solved points within 1.5e-13 from D 10 up, 1.2e-7 at D 4 to 5 and 7.7e-6 at 3.5 to 4; it fails below D 3.3. The two lowest rates of solutions 2 to 6 meet at D 19.229, 25.697, 32.262, 38.994 and 45.9. Solves at D 19.226, 19.232 and 25.702 confirm it; the fitted 19.235 and 25.707 were too high. | numerical evidence | gamma | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1324"></a>F1324 | 2026-12-30 | An existence proof of solution 1 below D 4 looks within reach. With measured constants the closing test of Hernanz's cone route is met at degree 87 (D 4), 95 (D 3.8), 122 (D 3.5) and 124 (D 3.46); with his rigorous bounds he needs 352 at D 4. The equations keep bounded operators for D from 3 to 4 (norm 1/(D - 3)). A route by Fourier and Chebyshev series does not in 24 GB. Nothing is proved yet. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
