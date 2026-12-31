@@ -948,6 +948,9 @@ def split():
 
 # ---------------------------------------------------------------- -nu(i omega) by hand, and its two integrals
 
+PARTS = os.path.join(HERE, "..", "inner_conv", "data", "ladder_law_parts_at_solutions.csv")
+
+
 def _cont(v, prev):
     """the square roots v continued from the value prev next to their last point"""
     return track(v[::-1], prev)[::-1]
@@ -1012,9 +1015,11 @@ def constant():
             L = np.log(8 / (np.pi ** 2 * 8 * th0 / w / (2 * L * L)))
         near, far = near_far(C, ch)
         first = np.pi ** 2 / (4 * L * L)
+        turns = next((float(q["turns_of_factor"]) for q in csv.DictReader(open(PARTS)) if int(q["solution"]) == k), None)
         res = minus_nu - (stirling + (first if MUT == "near" else near) + far)
         rows.append(dict(solution=k, omega=w, theta0=th0, minus_re_nu=minus_nu, c=k - minus_nu, r=k - Phi / (2 * np.pi), phase_lead=phase,
-                         stirling_lead=stirling, near=near, near_leading=first, far=far, residual=res))
+                         stirling_lead=stirling, near=near, near_leading=first, far=far, residual=res,
+                         k_from_tail_factor="" if turns is None else k - 1.25 + turns))
         say(f"solution {k}: -Re nu(i omega) = {minus_nu:.4f}, k - that = {k - minus_nu:.4f}; k - Phi/2pi {k - Phi / (2 * np.pi):.4f}, near {near:+.4f} "
             f"(leading {first:+.4f}), far {far:+.4f}, residual {res:+.1e}")
         ok &= abs(res) < (0.01 if k < 8 else 1e-3) and abs(phase - stirling) < 1e-4

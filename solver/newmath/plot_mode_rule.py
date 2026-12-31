@@ -30,7 +30,7 @@ def family_picture():
     colors = solution_colors.ramp(ks)
     svg = G.Svg(1080, surface="#ffffff")
     y0 = G.caption(svg, 16, 26, "The pairs stay as the echo of c is put back; only the rates near and below growth 2 rearrange",
-                   "Each rate L of a test field with c0 + s (c - c0).  Open circle: s = 0, the echo mean.  Filled: s = 1.  A line with no filled end leaves below growth -1.5.")
+                   "Each rate L of a test field with c0 + s (c - c0).  Open circle: s = 0, the echo mean.  Filled: s = 1.  A line with no filled end is lost before s = 1: the two truncations no longer agree.")
     W, H, gapx, gapy = 440, 300, 100, 72
     top = y0 + 30
     print("| solution | rates with growth above 0 at s = 0 | at s = 1 | fewest | most |\n|---|---|---|---|---|")
@@ -73,7 +73,7 @@ def pairs_picture():
     ks = sorted({int(r["solution"]) for r in pred})
     colors = solution_colors.ramp(ks)
     svg = G.Svg(1080, surface="#ffffff")
-    y0 = G.caption(svg, 16, 26, "The rule lands on the averaged tones of the closed form of c0; the solved pairs sit half a step further on",
+    y0 = G.caption(svg, 16, 26, "The rule lands on the averaged tones of the closed form of c0; the solved pairs sit further on",
                    "Ring: predicted, nu = -(m + 1/2).  Dot: the averaged equation solved numerically.  Cross: the full equation.  Upper member of each pair.")
     W, H, gapx, gapy = 440, 300, 100, 72
     top = y0 + 30
