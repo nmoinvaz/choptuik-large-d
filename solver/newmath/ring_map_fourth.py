@@ -178,6 +178,36 @@ def score(E, forms, bar=DEFAULT_BAR):
     return rows
 
 
+SOLUTIONS = os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")
+
+
+def delta_at(k, E, skip=0):
+    """Delta of solution k at D = E: the quadratic through the three nearest stored D (at least 0.02 apart), after leaving out the `skip` nearest"""
+    pts = {}
+    with open(SOLUTIONS) as h:
+        for r in csv.DictReader(h):
+            try:
+                if int(r["solution"]) == k:
+                    pts[float(r["D"])] = float(r["Delta"])
+            except ValueError:
+                pass
+    sel = []
+    for D in sorted(pts, key=lambda D: abs(D - E)):
+        if all(abs(D - x) > 0.02 for x in sel):
+            sel.append(D)
+    sel = sel[skip:skip + 3]
+    return float(np.polyval(np.polyfit(sel, [pts[D] for D in sel], 2), E)), sel
+
+
+def quantities(E):
+    """rows k, E, k/n, Delta, Delta sqrt(n) (the F of EVEN_SPACING.md section 7 at nu = omega^2 / n), and the spread of Delta between two choices of three stored D"""
+    rows = []
+    for k, e in enumerate(E, 1):
+        d, sel = delta_at(k, e); d2, _ = delta_at(k, e, 1); n = e - 2
+        rows.append(dict(k=k, D_end=f"{e:.5f}", k_over_n=f"{k / n:.5f}", Delta=f"{d:.4f}", Delta_spread=f"{abs(d - d2):.1e}", F_Delta_sqrt_n=f"{d * n ** 0.5:.3f}", stored_D=" ".join(f"{x:g}" for x in sel)))
+    return rows
+
+
 def cmd_rules():
     if KW.get("selftest"):
         mut = KW.get("mutate"); assert mut in (None, "power"), mut
@@ -196,9 +226,15 @@ def cmd_rules():
     for name, m3, m4, lim in score(E, forms):
         out.append(dict(rule=name, constants=forms[name][0], miss_E3_from_1_2=f"{m3:+.5f}", miss_E4_from_1_3=f"{m4:+.5f}", limit_all_four=f"{lim:.4f}", kept="yes" if max(abs(m3), abs(m4)) < DEFAULT_BAR else "no"))
         print(f"{name:22s} constants {forms[name][0]}  miss on E3 from 1,2 {m3:+.5f}  on E4 from 1-3 {m4:+.5f}  limit of the fit to all four {lim:.4f}  {out[-1]['kept']}")
+    q = quantities(E)
+    print("k  D_end     k/n       Delta     (spread)  Delta sqrt(n)   steps of k/n and of Delta sqrt(n):", " ".join(f"{float(b['k_over_n']) - float(a['k_over_n']):.4f}" for a, b in zip(q, q[1:])), "|", " ".join(f"{float(b['F_Delta_sqrt_n']) - float(a['F_Delta_sqrt_n']):.3f}" for a, b in zip(q, q[1:])))
+    for r in q:
+        print(f"{r['k']}  {r['D_end']}  {r['k_over_n']}  {r['Delta']:>8}  {r['Delta_spread']}  {r['F_Delta_sqrt_n']}   stored D {r['stored_D']}")
     if KW.get("out"):
         with open(KW["out"], "w", newline="") as h:
             w = csv.DictWriter(h, list(out[0]), lineterminator="\n"); w.writeheader(); w.writerows(out)
+        with open(KW["out"].replace(".csv", "_quantities.csv"), "w", newline="") as h:
+            w = csv.DictWriter(h, list(q[0]), lineterminator="\n"); w.writeheader(); w.writerows(q)
 
 
 def cmd_known():
