@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-79 discovery · 872 result · 125 negative · 138 correction · 8 retraction · 76 superseded
+79 discovery · 873 result · 125 negative · 139 correction · 8 retraction · 76 superseded
 
 ## Discovery
 
@@ -92,6 +92,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1382"></a>F1382 | 2026-12-31 | Solution 4 is solved at eleven more dimensions, from D 3.8 down to 3.15, on 160 to 224 harmonics: the period is 19.906982977 at D 3.2 and 20.268843785 at 3.15. It crosses even spacing (twice solution 3 less solution 2) near D 3.72 and is 1.2 % below it at 3.15. It still rises there, fastest between D 3.25 and 3.2, so its largest value lies lower. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1380"></a>F1380 | 2026-12-31 | In almost round collapse (distortion squared 0.01) at D 3.5 and 3.4 the l = 2 distortion grows at the size of linear theory, within 3.1 %, up to 0.16 and 0.15: it is neither slowed nor sped up. That holds at l up to 4, and at D 3.4 also up to 16. On both finer grids together it is shown only up to 0.013 and 0.06. The closest runs past 0.1 disperse, with one center. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1379"></a>F1379 | 2026-12-31 | Solution 4 has a further pair of light rings below D 3.2028, where light makes exactly three small oscillations about the ring in half a period. Two forecasts made before the search gave 3.21 and 3.22. A second program closes both rings on the solved state at D 3.2. A search of the light rays at D 3.225, 3.25 and 3.3 finds neither. So solution 4's further pairs end at D 3.650, 3.387 and 3.203. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1378"></a>F1378 | 2026-12-31 | The push behind the reversals, g'/(1 - g^2) - g, is a square wave of height sqrt(D - 1) without its fast parts: its first harmonic has that size within 5 % for solutions 1 to 4 at D 4. For solution 1 from D 4 to 60 the first harmonic alone gives the field's rate on the light cone within 5.2 % of its height. The harmonic is read off, not derived. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -1099,6 +1100,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1383"></a>F1383 | 2026-12-31 | At D 20 the table gave the wrong one of two solved periods of solution 4: 2.7020757885 for 2.7020787793. A fixed order of methods had chosen it. The best row is now the solved one with the smallest stated error, which changes 12 points, two of them by about 3e-6. The period derived from infinite D confirms the new value. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1353"></a>F1353 | 2026-12-31 | Correction to F1347: growth = 2 + r_m (r_j - r_m) for the solutions without an echo is a good approximation up to index 20 (largest miss 0.11) and not the leading order for large r. At a fixed place in the spectrum the miss grows with r. The argument takes the center as the line 1 + r^2 u; past r^2 u = -1 the center stays small and positive instead. | correction | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1344"></a>F1344 | 2026-12-31 | Correction to F1281: the step between echoing solutions at one D does not fall at every D below 19. It rises with k at D 7 (1.3616 to 1.3700) and D 8 (1.0416 to 1.0431), falls from D 10 to 19 and rises again from D 21. At D 4 the two steps are 3.6287 and 3.6865, so the steps are even to 1.6 %, not 1.4 % (F1243). | correction | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1343"></a>F1343 | 2026-12-31 | Correction to F1158: the rates 0.655, 1.036 and 1.685 of solution 2 at D = 4.13 are per unit of the solver's own time. Per unit of log scale they are 1.109, 1.753 and 2.851 (rt_modes.csv, column lambda), the unit of F1176 and F1331. | correction | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
