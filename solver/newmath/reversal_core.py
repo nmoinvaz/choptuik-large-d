@@ -506,7 +506,94 @@ def profile(S, times, k1):
     return [(S.D, S.k, where, name, f"{val:.5f}") for where, name, val in rows]
 
 
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, caption, footnote
+    rate_rows, core_rows, prof = (rows_of(t) for t in ("rate", "core", "profile"))
+    svg = Svg(1000)
+
+    def path(X, Y, pts, color, width, dash=""):
+        d = "".join(("L" if i else "M") + f"{X(a):.1f} {Y(b):.1f}" for i, (a, b) in enumerate(pts))
+        extra = f' stroke-dasharray="{dash}"' if dash else ""
+        svg.add(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="round"{extra}/>')
+
+    def dot(x, y, color, r, title):
+        svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{color}" stroke="{SURFACE}" stroke-width="1"><title>{title}</title></circle>')
+
+    def key(x, y, items):
+        for label, color, kind in items:
+            if kind == "dot":
+                svg.add(f'<circle cx="{x + 9}" cy="{y - 4}" r="4.5" fill="{color}"/>')
+            else:
+                dash = ' stroke-dasharray="6 4"' if kind == "dash" else ""
+                svg.add(f'<line x1="{x}" y1="{y - 4}" x2="{x + 18}" y2="{y - 4}" stroke="{color}" stroke-width="2.4"{dash}/>')
+            svg.text(x + 24, y, label, size=12, fill=INK)
+            x += 40 + 6.6 * len(label)
+
+    # the rate is not level
+    top = caption(svg, 16, 26, "The center's rate is not level during a rest, so the core is not steady",
+                  "D = 4. The rate √2 dφ/d ln T at the center over one half echo, between two reversals. A steady core would draw a flat line.")
+    key(20, top + 22, [(f"solution {k}", SERIES[k - 1], "line") for k in (1, 2, 3, 4)])
+    t = top + 38
+    X, Y = axes(svg, 70, t, 440, 300, (0.0, 1.0), (0.0, 4.6), "since the reversal, in half echoes of ln T", "center rate", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    svg.add(f'<rect x="{X(WINDOW[0]):.1f}" y="{t}" width="{X(WINDOW[1]) - X(WINDOW[0]):.1f}" height="300" fill="{INK_SOFT}" opacity="0.09"/>')
+    svg.text(X(sum(WINDOW) / 2), t + 16, "mid-rest", size=11, fill=INK_SOFT, anchor="middle")
+    for k in (1, 2, 3, 4):
+        h = float(next(r["value"] for r in rate_rows if r["D"] == "4.0" and r["solution"] == str(k) and r["name"] == "half"))
+        pts = [(float(r["at"]) / h, float(r["value"])) for r in rate_rows if r["D"] == "4.0" and r["solution"] == str(k) and r["name"] == "F"]
+        path(X, Y, pts, SERIES[k - 1], 2.2)
+
+    # the miss falls with the rest length
+    Ds = sorted({float(r["D"]) for r in core_rows})
+    of = {(float(r["D"]), int(r["solution"]), r["name"]): float(r["value"]) for r in core_rows}
+    X2, Y2 = axes(svg, 600, t, 370, 300, (0.0, 0.32), (0.0, 0.065), "1 / half echo (longer rests to the left)", "miss in q (rms)",
+                  xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    svg.text(600, t - 22, "Miss from self-similar collapse at that rate", size=12, fill=INK)
+    svg.text(600, t - 8, "dotted, per D: miss proportional to 1 / half echo", size=10)
+    colors = dict(zip(Ds, SERIES))
+    for i, D in enumerate(Ds):
+        sols = sorted(k for d, k, nm in of if d == D and nm == "at_F" and k > 1)
+        pts = [(1 / of[D, k, "half"], of[D, k, "at_F"]) for k in sols]
+        slope = sum(y / x for x, y in pts) / len(pts)
+        path(X2, Y2, [(0, 0), (min(0.32, 0.065 / slope), slope * min(0.32, 0.065 / slope))], colors[D], 1.2, "3 4")
+        for k, (x, y) in zip(sols, pts):
+            dot(X2(x), Y2(y), colors[D], 5.5, f"D {D:g}, solution {k}: miss {y:.4f}")
+        svg.add(f'<circle cx="{616}" cy="{t + 18 + 17 * i}" r="4.5" fill="{colors[D]}"/>')
+        svg.text(626, t + 22 + 17 * i, f"D = {D:g}", size=12, fill=INK)
+
+    # the fields near the center
+    val = {(r["at"], r["name"]): float(r["value"]) for r in prof}
+    low = t + 300 + 66
+    top = caption(svg, 16, low, "Near the center the fields follow self-similar collapse at the center's rate, with nothing fitted",
+                  "Solution 4 at D = 4 at two moments of one rest. q = √2 r ∂φ/∂r along the two light rays through a point: one above zero, one below.")
+    moments = [("early", SERIES[0]), ("late", SERIES[1])]
+    key(20, top + 22, [(f"solver, rate {abs(val['', m + '_F']):.2f}", c, "dot") for m, c in moments]
+        + [(f"self-similar, rate {abs(val['', m + '_F']):.2f}", c, "line") for m, c in moments] + [(f"a steady core, one rate {abs(val['', 'F_one']):.2f}", INK_SOFT, "dash")])
+    t = top + 38
+    xmax = max(float(r["at"]) for r in prof if r["at"])
+    X3, Y3 = axes(svg, 70, t, 900, 320, (0.0, 1.0), (-1.5, 1.5), "depth ξ: 0 is the center, 1 the light cone", "q", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    for m, color in moments:
+        for q in ("q_u", "q_v"):
+            curve = lambda tag: sorted((float(r["at"]), float(r["value"])) for r in prof if r["name"] == f"{m}_{tag}_{q}")
+            path(X3, Y3, curve("one"), INK_SOFT, 1.3, "6 4")
+            path(X3, Y3, curve("now"), color, 2.2)
+            for x, y in curve("data"):
+                if x <= xmax:
+                    dot(X3(x), Y3(y), color, 5, f"{m}, depth {x:g}: {q} = {y:.3f}")
+    svg.text(X3(0.97), Y3(1.0) - 8, "static patch: q = ±1", size=11, fill=INK_SOFT, anchor="end")
+    svg.text(X3(0.7), Y3(0.05), "beyond depth 0.5 is outside the comparison (a reversal can sit there)", size=11, fill=INK_SOFT, anchor="middle")
+    end = footnote(svg, ["solver/newmath/reversal_core.csv, #1326"], None, ["numerical evidence; the self-similar curves are solved from the field equations, not fitted"],
+                   t + 320 + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+    text = svg.finish(end)
+    if "check" in KW:
+        same = open(SVG).read() == text
+        print("reversal_core.svg matches the CSV" if same else "reversal_core.svg is out of date")
+        return 0 if same else 1
+    open(SVG, "w").write(text)
+    return 0
+
+
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    cmd = {"exact": exact, "ends": ends, "planted": planted, "rate": rate, "core": core}
+    cmd = {"exact": exact, "ends": ends, "planted": planted, "rate": rate, "core": core, "plot": plot}
     sys.exit(cmd[args[0]](*args[1:]))
