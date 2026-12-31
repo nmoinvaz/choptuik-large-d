@@ -370,14 +370,17 @@ degree), and an npz of another D (FAIL state_of_another_D). Window series, `cone
 | 3. Residual enclosure with its tail dropped | `--mutate=tail` | 1 | higher_degree, distance 5.7e-10 against 3.8e-19 |
 | 4. A majorant divided by 10 | `cone_cert_bounds.py --mutate=div10` | 1 | §6.1 |
 | 5. The state of another D | `--D=3.46` with the D 4 file | 1 | state_of_another_D |
-
-Control 2 (the jump without the change of sign) needs the closing test and is not run; the tests above do not use the
-jump J.
+| 2. The jump without the change of sign | `cone_cert_orbit.py run --mutate=nojump` at (96, 14, 192) | 1 | max\|R\| 8.555 → 3.629e3, did not fall by 10 (`r2/ctl/nojump.log`) |
+| Chord step left out | `--mutate=nochord` | 1 | max\|R\| 3.301e-9 → 3.804e-9, did not fall by 10 |
+| Rounding bound left out | `cone_cert_linear.py blas --mutate=nogamma` | 1 | FAIL against an exact product |
+| Phase row left out | `cone_cert_linear.py closing --mutate=nophase` | 1 | FAIL singular |
+| Integral of W left out of Δ | `cone_cert_orbit.py delta --mutate=nointegral` | 1 | FAIL delta |
+| ε set to 1e-6 | `cone_cert_close.py --mutate=eps1e-6` | 1 | FAIL close |
 
 ## 8. Assumptions (named)
 
 1. Hernanz's Lemmas 8, 19, 20, 21 and Prop. 17 hold as he proves them, with the k-dependent changes B4–B7, B9 above. His
-   proofs were read, not re-run; for B9 the insertion of the division of B6 is **not yet written out**, so every number
+   proofs were read, not re-run; for B9 the insertion of the division of B6 is **not written out**, so every number
    that passes through B9 at k < 2 is *conditional* on it.
 2. The cone equations at real k are the field equations in D = k + 2 continued in D (the statement of the whole is about
    them, §1).
@@ -402,4 +405,17 @@ logs and the orbit files' names):
 python3 cone_cert_window.py --D=4 --n=100 --n2=130 --cut=12 --npz=orb4_n80.npz            # slice, PASS
 python3 cone_cert_series.py --D=4 --n=350 --K=54 --cut=12 --npz=orb4_n80.npz              # window, PASS, 15 min
 python3 cone_cert_series.py --D=4 --n=60 --n2=90 --K=24 --cut=12 --mutate=coef --npz=...  # exit 1
+```
+
+From `solver/proof`, the D 4 candidate and the numbers of §6.4 (orbit and window files are in `r2/` of the task's output
+folder; the raw-data repository folder has the logs and small results, and states what it omits):
+
+```
+python3 cone_cert_orbit.py jacst --state=S.pkl --out=J.npz   # monodromies at the state's nodes
+python3 cone_cert_orbit.py run --state=S.pkl --jac=J.npz --n=352 --K=54 --prec=256 --iters=0 --procs=7 --final=WIN
+python3 cone_cert_orbit.py delta --dir=WIN                 # T and Delta against the published values, exit 0
+python3 cone_cert_linear.py ops --D=4 --nc=400 --out=ops.npz
+python3 cone_cert_linear.py orbit --ops=ops.npz --dir=WIN --out=LIN --procs=7
+python3 cone_cert_linear.py closing --ops=ops.npz --out=LIN --nwin=70
+python3 cone_cert_close.py --R=S.pkl.R --win=WIN --out=close.json
 ```
