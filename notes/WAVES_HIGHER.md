@@ -10,8 +10,8 @@ l ≤ 64 does not pin the limit. A formula that uses the light rings alone, writ
 On solution 3 two programs give the same ends: 4.157 at l = 16 and 4.045 at l = 32, 0.286 and 0.175 above its ring end
 3.870. The distance falls by about the same factor as on solution 2. Two points are too few for a limit.
 
-Nothing here puts growth far above a ring end. The reading "light that stays feeds the field" passes on solution 2 and is
-not contradicted on solution 3.
+Nothing here puts growth far above a ring end. The reading "light that stays feeds the field" passes on solution 2 and
+is not contradicted on solution 3.
 
 ![Where growth ends against the angular number](../solver/newmath/waves_higher.svg)
 
