@@ -1,10 +1,12 @@
 """Near-critical collapse of almost round data at D = 3.6, 3.5 and 3.4 with solver/matter/axi_collapse (#1335).
 
     python3 axi_lowD.py bisect BIN TABLE.csv WORK LO HI [--runs N] [--procs P] [--width W] [--mutate=swap] -- options
-    python3 axi_lowD.py aim BIN LOW.csv TABLE.csv WORK DEPTH [--procs P] -- options
+    python3 axi_lowD.py aim BIN LOW.csv TABLE.csv WORK DEPTH [--procs P] [--first G1,G2] -- options
     python3 axi_lowD.py echo TABLE.csv D=EXTREMA.csv ... [--check] [--mutate=drop]
-    python3 axi_lowD.py growth BIN TABLE.csv WORK GROWTH.csv --D 3.6|3.5|3.4 [--check] [--mutate=rate]
-    python3 axi_lowD.py picture SNAP USTAR OUT.svg OUT.csv --D D --taus T,T,T,T,T [--check] [--mutate=angle]
+    python3 axi_lowD.py growth BIN TABLE.csv WORK PROFILE.csv GROWTH.csv --D 3.6|3.5|3.4 [--check] [--mutate=rate]
+    python3 axi_lowD.py compare PROFILE.csv SMALL_PROFILE.csv OUT.csv --factor 10 [--check] [--mutate=factor]
+    python3 axi_lowD.py known PROFILE.csv [--mutate=rate]
+    python3 axi_lowD.py picture SNAP USTAR OUT.svg OUT.csv --D D --taus T,T,T,T,T [--check] [--mutate=degree]
     python3 axi_lowD.py selftest [--mutate=nan|order|sign]
 
 `bisect` is axi_bisect.py with two differences, and it starts a new run as soon as one ends, in the widest gap of the
@@ -23,14 +25,21 @@ resolution reads its own gap from that law, and the next two go 3 and 20 times c
 (axi_critical.py ends) and compares its last two values with solution 1 of hp/data/solutions_all_D.csv, to 0.01.
 
 `growth` repeats the closest run below the threshold of TABLE.csv, takes u* from its own maxima and minima, and reads
-f2 at x = r / (u* - u) = 0.1, ..., 1 from snapshots.  For each unit of tau it lists E, the largest |f2|, and
-E e^(-kappa tau) with kappa of scalar_waves_rates.csv: a constant while the distortion grows as the linear mode does.
-Then the recurrence fit of axi_shape.py from tau = 3, 4 and 5 to the last extremum, where that is longer than a
-period: kappa, omega and the relative residual.  kappa must be within 0.02 of the linear value wherever the residual is
-at most 0.03.
+f2 at x = r / (u* - u) = 0.1, ..., 1 from snapshots into PROFILE.csv.  For each unit of tau it lists E, the largest
+|f2|, and E e^(-kappa tau) with kappa of the leading l = 2 mode.  The rates are read with a recurrence of fourth order,
+v(tau + h) = sum of c_j v(tau - j h), j = 0 to 3, h = Delta / 2, which two modes with any parts of period h obey: the
+leading root of the c_j gives kappa and omega.  Its windows start at tau = 1, 2 and 3 and end at the last extremum,
+where that leaves room for the five terms.
+kappa must be within 0.02 of the linear value wherever the residual is at most 0.03.
 
-`picture` draws psi in the meridional plane out to x = r / (u* - u) = 1.5 from the snapshots nearest the five tau, and
-below each disc psi along the axis and along the equator.  OUT.csv lists those two curves and where |psi| is largest on
+`compare` sets two such profiles side by side: a run, and one with `factor` times less distortion, linear throughout.
+For each unit of tau, `ratio` is the size of f2 of the first over `factor` times that of the second, and `off` the size
+of the difference over the size of f2.
+
+`known` reads the rate of a stored profile with the same recurrence.
+
+`picture` draws psi and psi less its round part in the meridional plane out to x = r / (u* - u) = 1.5 from the snapshots
+nearest the five tau, and below them psi along the axis and along the equator.  OUT.csv lists those two curves and where |psi| is largest on
 the disc.  psi = sum over even l of psi_l C_l^a(y) / C_l^a(1) with a = (D - 3) / 2 and y = -cos theta.
 
 The tables, in solver/matter/data:
@@ -202,7 +211,8 @@ def aim(args, opts):
                 fh.flush()
 
         if not rows:
-            batch([pstar * (1 - 3e-5), pstar * (1 - 3e-6)])
+            first = args[args.index("--first") + 1] if "--first" in args else "3e-5,3e-6"
+            batch([pstar * (1 - float(g)) for g in first.split(",")])
         for _ in range(14):
             lo, hi = bracket(rows)
             if lo is None:
@@ -258,7 +268,7 @@ def finish(out, head, table, check, mutate, failed):
 
         def near(a, b):
             try:
-                return abs(float(a) - float(b)) <= 1e-3 * max(1.0, abs(float(b)))
+                return abs(float(a) - float(b)) <= 1e-3 * abs(float(b)) + 1e-12
             except ValueError:
                 return a == b
 
@@ -273,15 +283,78 @@ def finish(out, head, table, check, mutate, failed):
     return 1 if failed else 0
 
 
-def envelope(series, end, kappa):
-    """(tau, largest |v| over x within half a unit of tau, that times e^(-kappa tau)) up to end + 1."""
+def two_modes(series, lo, hi, period, order=4):
+    """The relative residual of the recurrence over lo <= tau <= hi and its roots as (kappa, omega), leading first;
+    None where the window holds too few times."""
+    h = period / 2
+    rows, rhs = [], []
+    for tau, v in series:
+        for t in np.arange(lo + (order - 1) * h, hi - h, 0.05):
+            w = [float(np.interp(t - j * h, tau, v)) for j in range(order)]
+            size = max(abs(x) for x in w) or 1.0
+            rows.append([x / size for x in w])
+            rhs.append(float(np.interp(t + h, tau, v)) / size)
+    if len(rows) < 4 * order:
+        return None
+    rows, rhs = np.array(rows), np.array(rhs)
+    c = np.linalg.lstsq(rows, rhs, rcond=None)[0]
+    residual = float(np.linalg.norm(rows @ c - rhs) / np.linalg.norm(rhs))
+    roots = np.roots([1.0, *(-c)])
+    return residual, sorted({(math.log(abs(z)) / h, abs(np.angle(z)) / h) for z in roots}, reverse=True)
+
+
+def series_of(data, field="f2"):
     out = []
-    for k in range(1, int(end + 1.5)):
-        sizes = [np.abs(v[(t >= k - 0.5) & (t < min(k + 0.5, end + 1.0))]) for t, v in series]
-        top = max((float(a.max()) for a in sizes if len(a)), default=None)
-        if top is not None:
-            out.append((k, top, top * math.exp(-kappa * k)))
+    for x in sorted({r["x"] for r in data}, key=float):
+        pick = [r for r in data if r["x"] == x]
+        out.append((np.array([float(r["tau"]) for r in pick]), np.array([float(r[field]) for r in pick])))
     return out
+
+
+def leading(found, omega):
+    """The fastest growing root that oscillates near the linear omega."""
+    return max((m for m in found if abs(m[1] - omega) < 0.3), default=(float("nan"), float("nan")))
+
+
+def known(args, mutate):
+    """The recurrence on the stored profile of D = 3.8, whose rate axi_rates.py gives."""
+    period, kappa, omega = 3.46589606 * (1.1 if mutate == "rate" else 1.0), 0.1289, 1.1187
+    failed = 0
+    for lo in (1.0, 2.0):
+        residual, found = two_modes(series_of(rows_of(args[0])), lo, 9.75, period)
+        k, w = leading(found, omega)
+        ok = abs(k - kappa) < 0.02 and residual < 0.03
+        failed += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} tau {lo:g} to 9.75: kappa {k:+.4f} (linear {kappa}) omega {w:.4f} "
+              f"(linear {omega}), residual {residual:.3f}")
+    return 1 if failed else 0
+
+
+def compare(args, check, mutate):
+    big, small, out = args[0], args[1], args[2]
+    factor = float(args[args.index("--factor") + 1]) * (3 if mutate == "factor" else 1)
+    first, second = series_of(rows_of(big)), series_of(rows_of(small))
+    end = min(first[0][0].max(), second[0][0].max())
+    rows = []
+    for k in range(1, int(end + 0.5) + 1):
+        got, said = [], []
+        for (tau, v), (other, w) in zip(first, second):
+            take = (tau >= k - 0.5) & (tau < k + 0.5) & (tau <= other.max())
+            got.append(v[take])
+            said.append(factor * np.interp(tau[take], other, w))
+        got, said = np.concatenate(got), np.concatenate(said)
+        if not len(got):
+            continue
+        ratio = float(np.linalg.norm(got) / np.linalg.norm(said))
+        off = float(np.linalg.norm(got - said) / np.linalg.norm(got))
+        rows.append([f"{k}", f"{np.abs(got).max():.4e}", f"{ratio:.4f}", f"{off:.4f}"])
+        print(f"  tau {k:>2}: largest |f2| {np.abs(got).max():.3e}  over {factor:g} times the small run {ratio:.3f}  "
+              f"off by {off:.3f}")
+    early = [float(r[3]) for r in rows if 2 <= int(r[0]) <= 6]
+    ok = bool(early) and max(early) < 0.1
+    print(f"{'ok  ' if ok else 'FAIL'} the two agree to 0.1 from tau 2 to 6: largest off "
+          f"{max(early) if early else float('nan'):.3f}")
+    return finish(out, ["tau", "largest_f2", "ratio", "off"], rows, check, mutate, not ok)
 
 
 def trimmed_ustar(u, period):
@@ -299,42 +372,53 @@ def trimmed_ustar(u, period):
 
 
 def growth(args, check, mutate):
-    binary, table, work, out = args[:4]
+    binary, table, work, prof, out = args[:5]
     dim = args[args.index("--D") + 1]
     period, kappa, omega = LINEAR[dim]
     if mutate == "rate":
-        kappa -= 0.2
+        period *= 1.1
     best = max((r for r in rows_of(table) if r["verdict"] == "dispersed"), key=lambda r: float(r["p"]))
     opts, p = best["options"].split(), float(best["p"])
     os.makedirs(work, exist_ok=True)
     history, snap = os.path.join(work, "below.csv"), os.path.join(work, "snap.bin")
-    prof = os.path.join(work, "profile.csv")
+    full = os.path.join(work, "profile.csv")
     if not os.path.exists(history):
         run(binary, p, [*opts, "--every", "1", "--history", history])
-    ustar, used = trimmed_ustar([e[0] for e in extrema(history)], period)
+    ustar, used = trimmed_ustar([e[0] for e in extrema(history)], LINEAR[dim][0])
     end = -math.log(ustar - used[-1])
     if not os.path.exists(snap):
         run(binary, p, [*opts, "--snap", snap, "--ustar", repr(ustar), "--dtau", "0.02"])
-    profile([snap, repr(ustar), prof, "--x", ",".join(f"{x:g}" for x in XS)])
-    data = rows_of(prof)
-    series = []
-    for x in sorted({r["x"] for r in data}, key=float):
-        pick = [r for r in data if r["x"] == x]
-        series.append((np.array([float(r["tau"]) for r in pick]), np.array([float(r["f2"]) for r in pick])))
-    print(f"p = {p!r}, u* {ustar:.9f}, {len(used)} extrema, follows to tau {end:.2f}")
+    profile([snap, repr(ustar), full, "--x", ",".join(f"{x:g}" for x in XS)])
+    data = rows_of(full)
+    if not check and not mutate:
+        keep = set(sorted({r["tau"] for r in data}, key=float)[::2])
+        with open(prof, "w", encoding="utf-8", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            w.writerow(["tau", "x", "psi2", "f2"])
+            w.writerows([r["tau"], r["x"], r["psi2"], r["f2"]] for r in data if r["tau"] in keep)
+    series = series_of(rows_of(prof))
+    print(f"p = {p!r}, u* {ustar:.9f}, {len(used)} extrema, the last at tau {end:.2f}")
     out_rows = []
-    for k, top, level in envelope(series, end, kappa):
+    for k in range(1, int(end + 1.5)):
+        sizes = [np.abs(v[(t >= k - 0.5) & (t < min(k + 0.5, end + 1.0))]) for t, v in series]
+        top = max((float(a.max()) for a in sizes if len(a)), default=None)
+        if top is None:
+            continue
+        level = top * math.exp(-kappa * k)
         out_rows.append([dim, repr(p), f"{k}", f"{top:.4e}", f"{level:.4e}", ""])
         print(f"  tau {k:>2}: largest |f2| {top:.3e}  times e^(-kappa tau) {level:.3e}")
     judged = []
-    for lo in (3.0, 4.0, 5.0):
-        if end - lo > period:
-            k_, w_, residual, _ = recurrence(series, lo, end, period / 2, 1.0)
-            out_rows.append([dim, repr(p), f"fit {lo:g} {end:.2f}", f"{k_:+.4f}", f"{w_:.4f}", f"{residual:.4f}"])
-            print(f"  fit tau {lo:g} to {end:.2f}: kappa {k_:+.4f} (linear {LINEAR[dim][1]:.4f}) omega {w_:.4f} "
-                  f"(linear {omega:.4f}) residual {residual:.3f}")
-            if residual <= 0.03:
-                judged.append(k_)
+    for lo in (1.0, 2.0, 3.0):
+        seen = two_modes(series, lo, end, period)
+        if seen is None:
+            continue
+        residual, found = seen
+        k_, w_ = leading(found, omega)
+        out_rows.append([dim, repr(p), f"fit {lo:g} {end:.2f}", f"{k_:+.4f}", f"{w_:.4f}", f"{residual:.4f}"])
+        print(f"  fit tau {lo:g} to {end:.2f}: kappa {k_:+.4f} (linear {kappa:.4f}) omega {w_:.4f} "
+              f"(linear {omega:.4f}) residual {residual:.3f}")
+        if residual <= 0.03:
+            judged.append(k_)
     ok = bool(judged) and all(abs(v - kappa) < 0.02 for v in judged)
     print(f"{'ok  ' if ok else 'FAIL'} kappa within 0.02 of the linear value: {len(judged)} fits with residual <= 0.03")
     return finish(out, ["D", "p", "tau", "largest_f2_or_kappa", "scaled_or_omega", "residual"], out_rows, check,
@@ -350,10 +434,10 @@ def gegenbauer(k, a, y):
     return p1
 
 
-def field(coef, a, y):
-    """psi at the angles y from the coefficients of degrees 0, 2, 4, ..."""
+def field(coef, a, y, shift=0):
+    """psi at the angles y from the coefficients of degrees 0, 2, 4, ...; shift is for the control alone."""
     one = np.ones(1)
-    return sum(c * gegenbauer(2 * k, a, y) / gegenbauer(2 * k, a, one)[0] for k, c in enumerate(coef))
+    return sum(c * gegenbauer(2 * k + shift, a, y) / gegenbauer(2 * k + shift, a, one)[0] for k, c in enumerate(coef))
 
 
 def color(v):
@@ -382,22 +466,10 @@ def picture(args, check, mutate):
     theta = np.linspace(0.0, math.pi, NT + 1)
     mid_x, mid_t = 0.5 * (edges[1:] + edges[:-1]), 0.5 * (theta[1:] + theta[:-1])
     y = -np.cos(mid_t)
-    if mutate == "angle":
-        y = -np.sin(mid_t)
+    shift = 1 if mutate == "degree" else 0
     width, size = 250, 110.0
-    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width * len(taus)}" height="430" '
-             f'viewBox="0 0 {width * len(taus)} 430" font-family="sans-serif" font-size="12">',
-             f'<rect width="{width * len(taus)}" height="430" fill="white"/>']
-    rows = []
-    for panel, t in enumerate(taus):
-        tau, u, r, psi = found[t]
-        coef = np.array([at(r, psi, x * (ustar - u)) if x * (ustar - u) <= r[-1] else np.zeros(psi.shape[1])
-                         for x in mid_x])
-        values = np.array([field(c, a, y) for c in coef])
-        top = float(np.abs(values).max()) or 1.0
-        i, j = np.unravel_index(int(np.abs(values).argmax()), values.shape)
-        cx, cy = width * panel + width / 2, 140.0
-        parts.append(f'<text x="{cx}" y="18" text-anchor="middle">tau = {tau:.2f}, largest |psi| {top:.3f}</text>')
+
+    def disc(cx, cy, values, top):
         for k in range(NR):
             for m in range(NT):
                 for side in (1, -1):
@@ -406,19 +478,39 @@ def picture(args, check, mutate):
                     path = " ".join(f"{cx + size * px / XMAX:.1f},{cy - size * pz / XMAX:.1f}" for px, pz in corner)
                     c = color(values[k, m] / top)
                     parts.append(f'<polygon points="{path}" fill="{c}" stroke="{c}" stroke-width="0.3"/>')
-        axis = [float(field(c, a, np.ones(1))[0]) for c in coef]
-        equator = [float(field(c, a, np.zeros(1))[0]) for c in coef]
-        x0, y0, w, h = cx - size, 345.0, 2 * size, 70.0
+
+    total, height = width * len(taus), 720
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{total}" height="{height}" '
+             f'viewBox="0 0 {total} {height}" font-family="sans-serif" font-size="12">',
+             f'<rect width="{total}" height="{height}" fill="white"/>']
+    rows = []
+    for panel, t in enumerate(taus):
+        tau, u, r, psi = found[t]
+        coef = np.array([at(r, psi, x * (ustar - u)) if x * (ustar - u) <= r[-1] else np.zeros(psi.shape[1])
+                         for x in mid_x])
+        values = np.array([field(c, a, y, shift) for c in coef])
+        rest = values - coef[:, :1]
+        top = float(np.abs(values).max()) or 1.0
+        top_rest = float(np.abs(rest).max()) or 1.0
+        i, j = np.unravel_index(int(np.abs(values).argmax()), values.shape)
+        cx = width * panel + width / 2
+        parts.append(f'<text x="{cx}" y="18" text-anchor="middle">tau = {tau:.2f}, largest |psi| {top:.3f}</text>')
+        disc(cx, 140.0, values, top)
+        parts.append(f'<text x="{cx}" y="290" text-anchor="middle">not round: up to {top_rest:.2e}</text>')
+        disc(cx, 412.0, rest, top_rest)
+        axis = [float(field(c, a, np.ones(1), shift)[0]) for c in coef]
+        equator = [float(field(c, a, np.zeros(1), shift)[0]) for c in coef]
+        x0, y0, w, h = cx - size, 610.0, 2 * size, 68.0
         parts.append(f'<line x1="{x0}" y1="{y0}" x2="{x0 + w}" y2="{y0}" stroke="#999"/>')
         for curve, stroke in ((axis, "#b2182b"), (equator, "#2166ac")):
             path = " ".join(f"{x0 + w * x / XMAX:.1f},{y0 - h * v / top:.1f}" for x, v in zip(mid_x, curve))
             parts.append(f'<polyline points="{path}" fill="none" stroke="{stroke}" stroke-width="1.5"/>')
         for x, u_, v_ in zip(mid_x, axis, equator):
             rows.append([f"{tau:.4f}", f"{x:.4f}", f"{u_:.6e}", f"{v_:.6e}", f"{mid_x[i]:.4f}", f"{y[j]:.4f}"])
-    parts.append('<text x="8" y="270">top: psi in the plane through the axis (axis upward), out to r = '
-                 f'{XMAX} (u* - u); red positive, blue negative, each disc on its own scale</text>')
-    parts.append('<text x="8" y="425">bottom: psi against r / (u* - u) along the axis (red) and along the equator '
-                 '(blue)</text></svg>')
+    parts.append('<text x="8" y="702">Discs: psi, and below it psi less its round part, in the plane through the axis '
+                 f'(axis upward), out to r = {XMAX} (u* - u); red positive, blue negative, each on its own scale.</text>')
+    parts.append('<text x="8" y="716">Curves: psi against r / (u* - u) along the axis (red) and along the equator '
+                 '(blue).</text></svg>')
     if not check and not mutate:
         with open(svg, "w", encoding="utf-8", newline="\n") as fh:
             fh.write("\n".join(parts) + "\n")
@@ -426,21 +518,21 @@ def picture(args, check, mutate):
 
 
 def planted(mutate):
-    """A linear mode, and the same mode whose growth stops at tau = 6."""
+    """Two modes with periodic parts under noise: their leading rate and frequency must come back."""
     period, kappa, omega = LINEAR["3.5"]
-    tau = np.arange(0.0, 10.0, 0.02)
-    part = 1 + 0.3 * np.cos(4 * math.pi * tau / period)
-    failed = 0
-    for name, size, grows in (("linear mode", np.exp(kappa * tau), True),
-                              ("growth stops at tau 6", np.exp(kappa * np.minimum(tau, 6.0)), False)):
-        v = 1e-3 * size * np.cos(omega * tau + 0.4) * part
-        level = [e[2] for e in envelope([(tau, v)], 8.5, kappa + (0.2 if mutate == "sign" else 0.0))]
-        late = np.mean(level[-3:]) / np.mean(level[1:5])
-        k_, w_, residual, _ = recurrence([(tau, v)], 3.0, 9.5, period / 2, 1.0)
-        ok = (0.6 < late < 1.6 and abs(k_ - kappa) < 0.02) if grows else late < 0.45
-        failed += not ok
-        print(f"{'ok  ' if ok else 'FAIL'} planted {name}: late over early {late:.3f}, fitted kappa {k_:+.4f}")
-    return failed
+    tau = np.arange(0.5, 11.0, 0.02)
+    half = period / 2
+    rng = np.random.default_rng(1)
+    series = []
+    for x in (0.3, 0.6, 1.0):
+        lead = x * (1 + 0.8 * np.cos(4 * math.pi * tau / half + x)) * np.exp(kappa * tau) * np.cos(omega * tau + 0.4)
+        other = x * (1 + 0.5 * np.cos(2 * math.pi * tau / half)) * np.exp(-0.0086 * tau) * np.sin(0.358 * tau + x)
+        series.append((tau, 1e-3 * (lead + other) * (1 + 0.01 * rng.standard_normal(len(tau)))))
+    residual, found = two_modes(series, 1.0, 10.5, period * (1.1 if mutate == "sign" else 1.0))
+    k, w = leading(found, omega)
+    ok = abs(k - kappa) < 0.005 and abs(w - omega) < 0.005 and residual < 0.02
+    print(f"{'ok  ' if ok else 'FAIL'} planted two modes: kappa {k:+.4f} omega {w:.4f}, residual {residual:.1e}")
+    return int(not ok)
 
 
 def selftest(mutate):
@@ -476,11 +568,15 @@ def main():
     if argv and argv[0] == "aim":
         return aim(argv[1:], opts)
     mutate = next((a.split("=", 1)[1] for a in argv if a.startswith("--mutate=")), "")
-    assert mutate in ("", "nan", "order", "sign", "drop", "rate", "angle"), mutate
+    assert mutate in ("", "nan", "order", "sign", "drop", "rate", "degree", "factor"), mutate
     check = "--check" in argv
     argv = [a for a in argv if a != "--check" and not a.startswith("--mutate=")]
     if argv and argv[0] == "selftest":
         return selftest(mutate)
+    if argv and argv[0] == "known":
+        return known(argv[1:], mutate)
+    if argv and argv[0] == "compare":
+        return compare(argv[1:], check, mutate)
     if argv and argv[0] == "echo":
         return echo(argv[1:], check, mutate)
     if argv and argv[0] == "growth":
