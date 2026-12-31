@@ -85,11 +85,11 @@ solution k. The last one is a rival without theory: the mean rate of solution k 
 
 ## 3. The gap in the argument
 
-- **The wave that is seen has another phase.** At mid-rest y oscillates in the static region between core and light cone
-  as the equation says, with two zeros half a turn apart to 0.04 at D 4 (`spacing`). At D 3.5 they are 0.43 to 0.45
-  apart, outside the bar of 0.06. But against $`J_{-\mu}`$ its phase moves by −0.28 of a turn per solution at D 4 and by
-  −0.26 at D 3.5 (`offset`). The relation asks for 0. So the relation is a fact about the place of the core at the
-  reversal, and one wave with one μ does not carry it there.
+- **The wave that is seen has the phase the relation asks for, nearly.** At mid-rest y oscillates in the static region
+  between core and light cone. Against $`J_{-\mu}`$ its phase moves by at most 0.013 of a turn per solution at D 4 and
+  by 0.04 from solution 3 to 4 at D 3.5 (`offset`, bar 0.03). Its two zeros nearest the core are 0.41 to 0.44 of a turn
+  apart on lines of fixed rapidity, not half a turn (`spacing`, bar 0.06). [REST_WAVE.md](REST_WAVE.md) follows this
+  wave: it is the outer tail of the core's own field, and it does not know the period.
 - **Passing a reversal changes the wave.** A wave of frequency Ω across the reversal's line leaves with the factor
 
 ```math

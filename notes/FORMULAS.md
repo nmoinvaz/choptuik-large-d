@@ -1082,7 +1082,7 @@ F=\sqrt2\,\frac{d\phi}{d\ln T},\qquad y=F\,(q_u+q_v)-q_uq_v,\qquad
   theory does better.
 - Fitted numbers: 1 per D (c = 0.31 at D 4, 0.43 at D 5). That a solution adds a full turn, not a half, was chosen after
   the first count.
-- Status: numerical evidence; the formal argument has a gap (the wave seen at mid-rest has another phase).
+- Status: numerical evidence; the formal argument has a gap (what passing a reversal does to the wave).
 - Script: [period_closure.py](../solver/newmath/period_closure.py) `rule`.
 - Note, finding: [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md); F1374.
 - Prior work: none cited.

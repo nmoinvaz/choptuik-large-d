@@ -299,7 +299,7 @@ def seen_zeros(directory, key):
     phi, lnr, g = chain.on_cone(Q, S.st)
     i = int(np.argmax(np.abs(g)))
     up = np.sign(g[i])
-    fixed = lnr[i] + S.level(1.0) - up * phi[i] + d * s / n  # ln r of the boost's fixed point
+    fixed = lnr[i] + S.level(1.0) - S.h / 2 - up * phi[i] + d * s / n  # ln r of the boost's fixed point; ln r falls by h over the grid, on_cone's has mean 0
     t = np.linspace(-2 * np.pi, 4 * np.pi, 1201)
     grid, lines = 2 * np.pi * np.arange(chain.NQ) / chain.NQ, []
     turn = np.floor(t / (2 * np.pi))
