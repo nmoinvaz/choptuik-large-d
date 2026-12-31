@@ -221,8 +221,8 @@ Written and pushed before any test field was run on solutions 2 or 3
   the light ring. At D 3.43 the forecast read the light rings of the false state (section 8), and missed by 0.17 to
   0.18. The file keeps these rows as they were written. With the corrected rings `forecast` gives 0.474 and 0.443 there,
   which still miss, by 0.14 to 0.15.
-- **Solution 3.** A said l = 16 and 32 end at 3.912 and 3.899 and missed (4.157, 4.045). B read 4.235 and 4.078, beyond
-  its table's last D, so they are not scored; they are off by −0.079 and −0.033.
+- **Solution 3.** A said l = 16 and 32 end at 3.912 and 3.899 and missed (4.156, 4.045). B read 4.235 and 4.078, beyond
+  its table's last D, so they are not scored; they are off by −0.079 and −0.034.
 - **l = 64 on solution 2** had its own forecast, written before its runs
   ([`waves_higher_forecast64.csv`](../solver/newmath/waves_higher_forecast64.csv)): the light rings alone give 3.795,
   the fits through l ≤ 32 give 3.784 to 3.816, and the fit of the rule 3.803. The end is 3.8013.
