@@ -14,6 +14,8 @@ From solver/proof:
   python3 cone_cert_orbit.py start --npz=ORB.npz --n=96 --K=14 --out=STATE.pkl
   python3 cone_cert_orbit.py run --state=STATE.pkl --jac=JAC.npz --n=160 --K=24 --prec=192 --iters=3 --procs=12 --out=NEW.pkl
   python3 cone_cert_orbit.py run ... --final=DIR   (also encloses every window and saves its series in DIR)
+  python3 cone_cert_orbit.py run ... --groups=LO:HI   (a pass over those groups only, at this run's n and K: no step, no state; writes
+                                    OUT.R as {group: (rq, rW)} and, with --final, their windows)
   python3 cone_cert_orbit.py run ... --r0=R.pkl    (the first step uses the stored residuals of this state, no first pass)
 Stops when a step cuts max|R| by less than 10 (the floor of the level) or max|R| is below --tol.
 Controls: --mutate=nojump closes the orbit with the identity instead of J (the residual stays near 2 and the run exits 1);
@@ -104,12 +106,12 @@ def jmat_apply(n1, v):
     return [-x for x in v[0]], list(v[1])
 
 
-def residuals(st, res, mutate=None):
-    """R_i as float64 arrays of coefficients [q | W] (length 2 n1) and their max."""
+def residuals(st, res, mutate=None, only=None):
+    """R_i as float64 arrays of coefficients [q | W] (length 2 n1) and their max; a dict by group when only is given."""
     n1 = st["n"] + 1
     ends = {r["i"]: (unpack(r["q"]), unpack(r["W"])) for r in res}
     R = []
-    for i in range(G):
+    for i in range(G) if only is None else sorted(only):
         eq, eW = ends[i]
         if i < G - 1:
             nq, nW = pad(unpack(st["X"][i + 1][0]), n1), pad(unpack(st["X"][i + 1][1]), n1)
@@ -117,7 +119,7 @@ def residuals(st, res, mutate=None):
             q0, W0 = pad(unpack(st["X"][0][0]), n1), pad(unpack(st["X"][0][1]), n1)
             nq, nW = (q0, W0) if mutate == "nojump" else jmat_apply(n1, (q0, W0))
         R.append(([a - b for a, b in zip(eq, nq)], [a - b for a, b in zip(eW, nW)]))
-    return R
+    return R if only is None else dict(zip(sorted(only), R))
 
 
 def fl(v):
@@ -190,15 +192,15 @@ def apply_step(st, steps, dT):
     return dict(st, X=X, T=tdec(T))
 
 
-def do_pass(st, procs, n, K, prec, final=None):
+def do_pass(st, procs, n, K, prec, final=None, groups=range(G)):
     jobs = [dict(i=i, D=st["D"], n=n, K=K, prec=prec, sa=st["sa"], sb=st["sb"], T=st["T"], q=st["X"][i][0], W=st["X"][i][1],
-                 chat=st["chat"][i], dir=final) for i in range(G)]
+                 chat=st["chat"][i], dir=final) for i in groups]
     t0 = time.time()
     res = []
     with mp.get_context("spawn").Pool(procs) as pool:
         for r in pool.imap_unordered(run_group, jobs):
             res.append(r)
-            print(f"    group {r['i']:2d} done {r['time']:7.1f} s ({len(res)}/{G}, {time.time() - t0:.0f} s)", flush=True)
+            print(f"    group {r['i']:2d} done {r['time']:7.1f} s ({len(res)}/{len(jobs)}, {time.time() - t0:.0f} s)", flush=True)
     return sorted(res, key=lambda r: r["i"]), time.time() - t0
 
 
@@ -348,6 +350,16 @@ def main():
     final = arg("final", None)
     if final:
         os.makedirs(final, exist_ok=True)
+    if arg("groups", None):
+        lo, hi = (int(x) for x in arg("groups", "").split(":"))
+        res, dt = do_pass(st, procs, n, K, prec, final, range(lo, hi))
+        R = residuals(st, res, mutate, {r["i"] for r in res})
+        with open(arg("out", "") + ".R", "wb") as f:
+            pickle.dump({i: (pack(rq), pack(rW)) for i, (rq, rW) in R.items()}, f)
+        rmax = max(max(abs(float(x)) for x in rq + rW) for rq, rW in R.values())
+        print(f"  groups {lo}:{hi}: pass {dt:.0f} s, max|R| {rmax:.3e}", flush=True)
+        print("DONE", f"max|R| {rmax:.3e}")
+        return
     prev = None
     last = None
     for it in range(iters + 1):
