@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-71 discovery · 849 result · 121 negative · 134 correction · 8 retraction · 71 superseded
+71 discovery · 851 result · 121 negative · 134 correction · 8 retraction · 71 superseded
 
 ## Discovery
 
@@ -84,6 +84,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1339"></a>F1339 | 2026-12-31 | At D = infinity the center series of solution 1 falls to the 40th power for the solved period. With a period longer by one part in 10^3 or 10^6 its terms grow from power 8 or 11 on, and with the solved one rounded to 16 digits from power 22: the smaller the error, the later the growth. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1338"></a>F1338 | 2026-12-31 | At D = infinity solutions 1 to 5 are isolated zeros of the smoothness condition. Over frequency and amplitude the first coefficient beyond the computed powers, a complex number, vanishes at five points of the mapped strip and nowhere else in it (4949 computations with 13 harmonics). They are the five solutions. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1337"></a>F1337 | 2026-12-31 | An axisymmetric collapse program for real D: at the threshold a small l = 2 distortion decays at D = 4 and grows at 3.9 and 3.8 at the linear rate, 0.049 to 0.053 against 0.0503 and 0.126 to 0.131 against 0.1289. One program, one resolution. Large distortions were followed only while below a fifth of the round part. Prolate data at D = 3.8 leave a black hole of radius 0.033; why is open. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1336"></a>F1336 | 2026-12-31 | Solution 1 has exactly one growing spherical mode at D = 3.5 too, as at 4 and 3.003. The winding number of the determinant counts it over the whole strip of rates; the other zeros in the boxes are the gauge mode and one that violates the constraint. The count is at one resolution (24 points). At D = 3.8 one was found, but part of the strip is not covered. | numerical evidence | stability mode count | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f1334"></a>F1334 | 2026-12-31 | On solution 2 the D below which a test field grows falls toward the end of its light rings, 3.7412: 4.61, 4.19, 4.00, 3.90 and 3.84 for l = 2, 4, 8, 16 and 32. The formula from the light rings alone, written down before, gives the last three within 0.008. A second program confirms l = 8 only. On solution 3 (l = 16 at 4.156, l = 32 near 4.05, rings to 3.870) the second program disagrees. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
