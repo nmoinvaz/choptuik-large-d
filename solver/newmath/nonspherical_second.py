@@ -219,6 +219,41 @@ def cmd_sample():
     return 0
 
 
+def cmd_shiftbg():
+    """a sample with a - 1 and c scaled by 1 + --by (0.01), p and m unchanged"""
+    by = float(KW.get("by", 0.01))
+    z = dict(np.load(ARGS[1], allow_pickle=True))
+    F = z["F"].copy()
+    F[2] = 1 + (F[2] - 1) * (1 + by)
+    F[3] = F[3] * (1 + by)
+    z["F"] = F
+    np.savez(KW["out"], **z)
+    say("wrote", KW["out"], "a - 1 and c scaled by", 1 + by)
+    return 0
+
+
+def cmd_score():
+    """the kept rows of a `rates` csv against stored rates: every --expect=RE,IM[;RE,IM..] must be matched by a kept row (column physical = 1)
+    within --bar (1e-3) in the real part and in the folded imaginary part, and no kept row may be left over unless --extra=1.  Exit 1 on a miss"""
+    bar = float(KW.get("bar", 1e-3))
+    rows = list(csv.DictReader(open(ARGS[1])))
+    kept = [(float(r["re"]), float(r["im_folded"])) for r in rows if r["physical"] == "1"]
+    want = [tuple(float(v) for v in e.split(",")) for e in KW["expect"].split(";")]
+    bad = 0
+    for re_, im_ in want:
+        best = min(kept, key=lambda k: abs(k[0] - re_) + abs(k[1] - im_), default=None)
+        miss = max(abs(best[0] - re_), abs(best[1] - im_)) if best else np.inf
+        ok = miss <= bar
+        bad += not ok
+        say("%s  expected %+.6f %+.6fi  nearest kept %s  miss %.1e" % ("ok  " if ok else "FAIL", re_, im_, "%+.6f %+.6fi" % best if best else "none", miss))
+    if KW.get("extra") != "1":
+        extra = [k for k in kept if min(abs(k[0] - w[0]) + abs(k[1] - w[1]) for w in want) > 2 * bar]
+        for k in extra:
+            say("FAIL  kept row not expected: %+.6f %+.6fi" % k)
+        bad += len(extra)
+    return int(bad > 0)
+
+
 def shift_state(z, nt, K, f=1.01):
     z = z.copy()
     z[nt:2 * nt] *= f
@@ -325,4 +360,4 @@ if __name__ == "__main__":
     if ARGS[0] == "sw":
         run_scalar_waves([v for v in sys.argv[1:] if v != "sw" and not v.startswith("--xcone")])
         sys.exit(0)
-    sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample}[ARGS[0]]())
+    sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample, "shiftbg": cmd_shiftbg, "score": cmd_score}[ARGS[0]]())
