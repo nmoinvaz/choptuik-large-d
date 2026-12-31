@@ -153,21 +153,21 @@ A start on 128 points is extrapolated in 1/D from the states above. Its largest 
 that solved, and 8×10⁻⁵ to 1×10⁻⁴ at the step from 6 to 5.875, which diverged. So each step is the largest whose start
 has a residual under 3×10⁻⁵.
 
-## 9. A point that passed the bar and was wrong
+## 9. Two points that passed the bar and were wrong
 
-The 96-point value at D 6.9, Δ = 8.453778213618, met the bar: error by the rows 1.6×10⁻⁷, constraint 2.5×10⁻⁸. It is
-refused. Its start was predicted through states that were themselves predicted.
+The 96-point values at D 6.9 and 6.5 met the bar and are refused. Their starts were predicted through states that were
+themselves predicted.
 
-| sign | D 6.9 | the other 96-point values |
-|---|---|---|
-| top quarter of harmonics | 3.2×10⁻⁷ | 2×10⁻¹⁰ to 1.3×10⁻⁸ |
-| constraint | 2.5×10⁻⁸ | 2×10⁻¹¹ to 5×10⁻⁹ |
+| D | accepted Δ | error by the rows | constraint | top quarter of harmonics | fits of the other points |
+|---|---|---|---|---|---|
+| 6.9 | 8.453778213618 | 1.6×10⁻⁷ | 2.5×10⁻⁸ | 3.2×10⁻⁷ | 8.4537760 to 8.4537765 |
+| 6.5 | 9.243318020105 | 5.8×10⁻⁸ | 5.1×10⁻⁹ | 5.9×10⁻⁹ | 9.2433171 to 9.2433173 |
 
-A prediction of D 6.9 from the six states converted from the log grid gives 8.453776111573, 2.1×10⁻⁶ lower. Rational
-and polynomial fits of the echoes without D 6.9 and 6.5 give 8.4537760 to 8.4537765.
+Both were solved again from a prediction by the six states converted from the log grid. D 6.5 gives 9.243317104554,
+9.2×10⁻⁷ below the accepted value, with an error by the rows of 3.3×10⁻¹⁰ and a constraint of 4.1×10⁻¹¹.
 
-So the bar on the error by the rows does not bound the error of Δ. A point now also needs a top quarter below
-10⁻⁷.
+So the bar does not bound the error of Δ. A second setting does not either: at D 6.5 it agreed to 5.1×10⁻⁸, because it
+starts from the first solve's state. A point now also needs a top quarter below 10⁻⁷, which refuses D 6.9.
 
-The prediction is not a solve. With J factored in f64, the solve from it diverged at noise 10⁻²², as did D 6 on 128
-points: the weak directions there reach singular values of 10⁻²⁰.
+With J factored in f64, the solves from these predictions diverged at noise 10⁻²²: the weak directions reach singular
+values of 10⁻²⁰.
