@@ -25,6 +25,9 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py echo STATE.rts ... --solution=K [--out=CSV] [--mutate=delta]    Delta of each state against the best row of hp/data/solutions_all_D.csv at its D, to 1e-5;
         a state at a D with no row is listed and not compared
 
+    waves_higher.py own SAMPLE.npz ... [--diss=5] [--cfl=0.8] [--out=CSV] [--mutate=a1]    the field of the solution as its own l = 0 wave, and the constant, from all the
+        eigenvalues of the half-echo map (cmd_own).  --mutate=a1 (a^2 = 1 in the equation's terms) must fail
+
     waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
         end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
 
@@ -43,6 +46,7 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py score waves_higher_ends.csv waves_higher_rates.csv --out=waves_higher_score.csv
     waves_higher.py echo R/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
     waves_higher.py echo R/s3/*.rts --solution=3 --out=waves_higher_echo_s3.csv
+    waves_higher.py own R/SAMPLE.npz ... --diss=0 --out=waves_higher_own.csv     (again with --diss=5, and one line each with --mutate=a1)
     waves_higher.py second R/SAMPLE.npz L --rates=waves_higher_rates.csv --out=waves_higher_second.csv     (one line per point; --mutate=speed appends the control's)
 
 Needs numpy and scipy; float64 only, no 80-bit longdouble.
@@ -732,7 +736,44 @@ def cmd_second():
     return 0 if ok else 1
 
 
+BAR_FIELD, BAR_CONST = 3e-3, 1e-4      # ring_waves.py own's bars
+
+
+def cmd_own():
+    """The l = 0 wave of the field itself has multiplier -1 over half an echo and the constant +1.  ring_waves.py's half-echo map is built as a dense matrix (l = 0, x_min =
+    0.004, d ln x = 0.02) and all its eigenvalues are read, so that faster-growing waves cannot hide the two."""
+    argv, sys.argv = sys.argv, ["ring_waves"]
+    sys.path.insert(0, HERE)
+    import ring_waves as R
+    sys.argv = argv
+    R.mutate = MUT
+    diss, cfl = float(KW.get("diss", 5.0)), float(KW.get("cfl", 0.8))
+    bad = False
+    out = []
+    for path in ARGS[1:]:
+        bg = R.Bg(path)
+        g = R.Grid(bg, 0, 0.004, 0.02, 6, cfl, diss)
+        I = np.eye(2 * g.N)
+        W, P = g.echo(I[:g.N].copy(), I[g.N:].copy())
+        mu = np.linalg.eigvals(np.vstack([W, P])).astype(complex)
+        field = float(abs(np.log(-mu[np.argmin(np.abs(mu + 1))])) / g.T)
+        const = float(abs(np.log(mu[np.argmin(np.abs(mu - 1))])) / g.T)
+        ok = field <= BAR_FIELD and const <= BAR_CONST
+        bad |= not ok
+        name = os.path.basename(path)[:-4]
+        say("%s %s diss %g: the field itself off by %.1e (bar %.0e), the constant by %.1e (bar %.0e)" % ("ok  " if ok else "FAIL", name, diss, field, BAR_FIELD, const, BAR_CONST))
+        out.append([name, "%g" % diss, "%g" % cfl, g.N, "%.2e" % field, "%.2e" % const, "yes" if ok else "no", MUT or ""])
+    if "out" in KW:
+        new = not os.path.exists(KW["out"])
+        with open(KW["out"], "a", newline="") as fh:
+            w = csv.writer(fh, lineterminator="\n")
+            if new:
+                w.writerow(["sample", "diss", "cfl", "N", "field_off", "constant_off", "pass", "mutate"])
+            w.writerows(out)
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
