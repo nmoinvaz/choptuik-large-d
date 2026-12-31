@@ -101,7 +101,15 @@ own` also fails on solution 3 at D 4 (0.10), for this reason.
 
 | solution | l | D | damping 5 | damping 0 |
 |---:|---:|---:|---:|---:|
-DISS_ROWS
+| 2 | 16 | 3.93 | −0.1826 | −0.1819 |
+| 2 | 32 | 3.83 | +0.0484 | +0.0489 |
+| 3 | 4 | 4.22 | +0.4505 | +0.4505 |
+| 3 | 8 | 4.22 | +0.2364 | +0.2359 |
+| 3 | 16 | 4.1 | +0.1793 | +0.1795 |
+| 3 | 16 | 4.16 | −0.0120 | −0.0123 |
+
+The largest change is 0.0006. The rows of solution 2 are read from the logs of runs stopped once the leading rate had stood
+still; they are not in the table file.
 
 ## 3. What solutions 2 and 3 need that solution 1 did not
 
