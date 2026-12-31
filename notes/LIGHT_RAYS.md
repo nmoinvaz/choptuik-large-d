@@ -195,9 +195,9 @@ nothing (vector l = 2, Nx 28, M 24; the pair −0.683 ± 1.668i of the note need
 run there.
 
 The real family: tensor l = 4 gives −3.977 and −4.942, l = 8 gives −8.027 and −8.883; vector l = 2 gives −1.987 and
-−2.882, l = 8 gives −8.0000 and −8.918. Steps 0.965 and 0.856 (tensor l = 4, 8) and 0.895, 0.917, 0.919 (vector l = 2,
+−2.882, l = 8 gives −8.0000 and −8.918. Steps 0.965 and 0.856 (tensor l = 4, 8) and 0.895, 0.917, 0.918 (vector l = 2,
 4, 8), against the flat 1 and the cone's 1 − x = 0.680. So the cone's exponent does not set the spacing. The first rate
-is −l to within 0.03 where reproduced; for the first solution at D = ∞ and D ≥ 200 it is −l to 5×10⁻⁴ for l up to 100
+is −l to within 0.043 where reproduced; for the first solution at D = ∞ and D ≥ 200 it is −l to 5×10⁻⁴ for l up to 100
 ([A_all_modes_tensor.md](../proof/A_all_modes_tensor.md), *proved* at D = ∞: the equation depends on λ and l only
 through λ + l). The **law** the table shows is the flat one, λ ≈ −l − k with shifts of 0 to 0.12 for k ≤ 1, and its
 source is the regular solution r^l at the center and the radial series that makes the steps, which the echo bends only
