@@ -189,4 +189,5 @@ What it took:
 - **Each point on 128 first, then 160,** down to D 3.6. The 128 solve starts from the polynomial in 1/D through the
   solved states, with order 6, or order 8 at D 3.5.
 - **A start of its own.** The 160 solves above start from the 128 solution, so their agreement could be the solver
-  keeping near its start.
+  keeping near its start. It is not: D 3.6 on 160 from a start predicted through D 3.7 and above gives
+  17.154602918960, 3×10⁻¹² from the value in the table.
