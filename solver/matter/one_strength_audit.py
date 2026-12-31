@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """one_strength_audit.py RAWFOLDER [--mutate=zeroside]: the side of the two final ends of every stored bisection of
-one_strength.py in a raw folder (#1331, notes/WHICH_SOLUTION.md section 10).
+one_strength.py in a raw folder (#1331, notes/WHICH_SOLUTION.md section 10).  one_strength_audit.py RUNFOLDER --ref=.0771
+prints a table of the single runs of a folder: ending, peaks, side and held half echoes.
 
 A log is a bisection when it holds a `ray:` or `fix J` line with the two ends `  lo` and `  hi` after it.  The side of an
 end is the sign of its first peak that leaves the reference by more than 2 % (.0545 for solution 1's data, .0771 for
@@ -80,10 +81,27 @@ def selftest(zero_is_other):
     return ok and h == 3
 
 
+def runs(folder, ref):
+    print("| run | ending | peaks | side | held |")
+    print("|---|---|---|---|---|")
+    for f in sorted(Path(folder).glob("*.log")):
+        for line in f.read_text().splitlines():
+            m = re.match(r"([\w ]+\*?), (\d+) peaks, .*\| echo ([^|]*)\| peaks (.*)", line)
+            if m:
+                pk = [float(x) for x in m.group(4).split()]
+                print(f"| {f.stem} | {m.group(1)} | {' '.join(m.group(4).split())} | {side(m.group(1), pk, ref):+d} | "
+                      f"{held(pk, ref)} |")
+                break
+
+
 def main(argv):
     zi = "--mutate=zeroside" in argv
     folders = [a for a in argv if not a.startswith("--")]
     ok = selftest(zi)
+    ref = next((float(a[6:]) for a in argv if a.startswith("--ref=")), None)
+    if ref and folders:
+        runs(folders[0], ref)
+        return 0 if ok else 1
     if not folders:
         return 0 if ok else 1
     print("| log | p | lo | hi | side lo | side hi | limits lo | limits hi | held lo | held hi | |")
