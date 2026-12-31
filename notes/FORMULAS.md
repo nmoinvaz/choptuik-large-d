@@ -17,7 +17,7 @@ fitted: every formula is taken from the note named with it.
 | its growth rates at D = ∞ | N5 |
 | where light rings end, and how many pairs | L1; L6 |
 | turns of light on the stable ring | L7 |
-| waves on a light ring | L2 (rate); L3 (where they stop growing) |
+| waves on a light ring | L2 (rate); L3 (where they stop growing); L8 (where the rings end) |
 | nonspherical modes | S1 to S4 |
 
 ## Letters
@@ -799,6 +799,24 @@ N=\alpha(D)\,L+\beta(D) .
 - Status: numerical evidence.
 - Script: [ring_static.py](../solver/newmath/ring_static.py) `turns`.
 - Note, finding: [RING_STATIC.md](RING_STATIC.md); F1359, F1360.
+- Prior work: none cited.
+
+### L8. Waves at the end of the light rings
+
+```math
+\frac n2-\mathrm{Re}\,\lambda=\frac{b^{2/5}}{T_h}\,L^{-1/5}\,|\mathrm{Im}\,e_0(\alpha)|,\qquad\alpha=a\,b^{-3/5}L^{4/5}\varepsilon,\qquad
+h=\frac{P^2}2+\frac{X^3}3+\alpha X .
+```
+
+- Letters: e_0 is the lowest resonance of the quantum cubic oscillator h, |Im e_0(0)| = 0.28894; a = 7.70 and b = 16.58
+  come from P and Q of L3; L = l + (D − 3)/2; ε = D − D_end; T_h the half echo.
+- Range: solution 1, l = 16 to 256, D 3.4575 to 3.5. At the end itself Re λ = n/2 − 0.522 L^(−1/5): every l grows there.
+- Accuracy: the solved rates lie on one curve in these variables within 3.9 % for L^(4/5) ε ≥ −0.1. The loss at the end
+  is 11 to 5 % above the formula, l = 16 to 256, and falls toward it. At D 3.45 the points leave the curve by 38 %.
+- Fitted numbers: 0 beyond the rings' data.
+- Status: formal; numerical evidence.
+- Script: [at_ring_end.py](../solver/newmath/at_ring_end.py) `forecast`, `collapse`.
+- Note, finding: [RINGS_MERGE_WAVES.md](RINGS_MERGE_WAVES.md); F1365, F1366.
 - Prior work: none cited.
 
 ## S. Nonspherical modes
