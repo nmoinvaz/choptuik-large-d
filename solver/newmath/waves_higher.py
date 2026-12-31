@@ -37,10 +37,11 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
 
     waves_higher.py part SAMPLE.npz L --part=main|grid|dt|xmin --dir=DIR [--ntop=3]    one of the four runs of `ring_waves.py rates` at these settings, saved with its modes
         (--ntop=1 stops when the leading rate stands still, as every run at l = 64 does; --iters=N caps them; a part started again goes on from its saved block)
-    waves_higher.py join SAMPLE.npz L --dir=DIR --csv=OUT [--nochecks]      the rows of `ring_waves.py rates` from those parts
+    waves_higher.py join SAMPLE.npz L --dir=DIR --csv=OUT [--nochecks] [--ranks=N]      the rows of `ring_waves.py rates` from those parts
 
     waves_higher.py spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=]    all eigenvalues of the second program from the right, smooth or not
     waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV    the second program's leading mode, converged in degree and step, against ring_waves.py's per grid
+    waves_higher.py onsets AGREE.csv RATES.csv ... --out=CSV    where growth ends on each grid of both programs
     waves_higher.py gather OUT.csv IN.csv ...          the rows of several CSVs with one header in one table
     waves_higher.py resolve PART.npz --out=CSV [--kappa=6] [--degrees=]    where the mode of a `part` file sits, and how well the second program's basis holds it
     waves_higher.py residual SAMPLE.npz PART.npz --out=CSV [--mutate=l|speed]    that mode carried over half an echo by wave_second.py's operator
@@ -875,11 +876,11 @@ def cmd_join():
     path, l = ARGS[1], int(ARGS[2])
     base = os.path.join(KW["dir"], split_tag(path, l))
     m = np.load(base + "_main.npz")
-    checks = [None if "nochecks" in KW else np.load(base + "_%s.npz" % p)["lam"] for p in PARTS[1:]]
+    checks = [np.load(base + "_%s.npz" % p)["lam"] if "nochecks" not in KW and os.path.exists(base + "_%s.npz" % p) else None for p in PARTS[1:]]      # a check not run leaves its column empty
     bg = R.Bg(path)
     g, _ = split_grid(R, bg, l, "main")
     rows = []
-    for j, z in enumerate(m["lam"]):
+    for j, z in enumerate(m["lam"][:int(KW.get("ranks", 4))]):
         near = [None if c is None else c[np.argmin(np.abs(c - z))] for c in checks]
         dre = ["" if u is None else "%.2e" % (u.real - z.real) for u in near]
         ok = "" if any(u is None for u in near) else int(all(abs(u.real - z.real) <= R.BAR for u in near) and (j > 0 or all(c[0].real - z.real <= R.BAR for c in checks)))
@@ -1024,6 +1025,42 @@ def cmd_agree():
     return 1 if bad else 0
 
 
+def cmd_onsets():
+    """where the leading rate changes sign on each grid of ring_waves.py and, from `agree` rows, for the second program: onsets AGREE.csv RINGS.csv ... --out=CSV
+    RINGS are rate tables (waves_higher_rates.csv's columns, or ring_waves.py's); a row's grid is its dxi, and its `dre_grid` adds the grid 0.75 as fine.  The zero is linear between the two
+    D that bracket it, and the spread is the distance to the zero of a parabola through a third D, as in `ends`"""
+    values = {}                                                             # (solution, l, program, grid) -> {D: re}
+    for path in ARGS[2:]:
+        for r in csv.DictReader(open(path)):
+            if r["rank"] != "1" or r.get("mutate"):
+                continue
+            sol = int(r.get("solution") or os.path.basename(path)[1])
+            D, l = round(float(r["D"]), 8), int(r["l"])
+            values.setdefault((sol, l, "ring_waves", "dxi %.4f" % float(r["dxi"])), {})[D] = float(r["re"])
+            if r["dre_grid"]:
+                values.setdefault((sol, l, "ring_waves", "dxi %.4f" % (0.75 * float(r["dxi"]))), {})[D] = float(r["re"]) + float(r["dre_grid"])
+    for r in csv.DictReader(open(ARGS[1])):
+        if r["mutate"] or r["passes"] != "yes":
+            continue
+        key = (int(r["solution"]), int(r["l"]), "wave_second")
+        D = round(float(r["D"]), 8)
+        values.setdefault(key + ("degree %s, %s steps" % (r["N"], r["nt"]),), {})[D] = float(r["re"])
+        values.setdefault(key + ("degree %s, %s steps" % (r["N_finer"], r["nt"]),), {})[D] = float(r["re_finer"])
+    out = []
+    for key in sorted(values):
+        D = sorted(values[key])
+        v = [values[key][d] for d in D]
+        down = [i for i in range(len(D) - 1) if v[i] > 0 >= v[i + 1]]
+        if not down:
+            continue
+        end, spread = zero_between(D, v, down[-1])
+        i = down[-1]
+        out.append(list(key) + ["%.4f" % end, "%.4f" % spread, "%.8g" % D[i], "%.8g" % D[i + 1], "%+.5f" % v[i], "%+.5f" % v[i + 1], "%+.4f" % (end - RING_END[key[0]])])
+        say("solution %d l %d %s, %s: growth ends at D %.4f +- %.4f (spread of the interpolation), between %.4g and %.4g" % (key + (end, spread, D[i], D[i + 1])))
+    write_table(KW["out"], ["solution", "l", "program", "grid", "D_end", "spread", "D_lo", "D_hi", "re_lo", "re_hi", "minus_ring_end"], out)
+    return 0 if out else 1
+
+
 def cmd_gather():
     """the rows of several CSVs with one header in one file, sorted and each row once: gather OUT.csv IN.csv ..."""
     head, rows = None, []
@@ -1111,4 +1148,4 @@ def cmd_residual():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
