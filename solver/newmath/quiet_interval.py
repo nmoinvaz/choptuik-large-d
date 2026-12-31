@@ -27,6 +27,14 @@ F and G have period Delta in u and change sign after Delta/2.  The overall sign 
         cone: the largest difference of neighbors over -1.5 <= u - u0 <= 1.5 must fall from (2, 3) to (3, 4) by a factor 2
         or more; exit 1 if it does not at either place.
         max: align at the largest value instead of the zero.  swap: exchange solutions 2 and 4.
+    quiet_interval.py quiet S2.rts S3.rts S4.rts [--out=CSV] [--mutate=value|gamma]
+        the interval between two reversals, over one half period.  On the cone, delta = |G| - 1/sqrt 2.
+        Checks (exit 1 if one fails): the least |delta| falls from solution 2 to 3 to 4 and is below 1e-3 at 4; Delta/2
+        minus the length with |delta| < 0.05 is the same for the three to 0.05; a planted
+        static mode r^gamma, gamma^2 + n gamma + 2 n = 0, satisfies delta'' + n delta' + 2 n delta = 0 to 1e-3 of the sum
+        of the three sizes, through the same differences as the data.  Reported, not checked: that ratio for the data, the
+        local rates d ln|delta|/dtau (tau = -ln r) after one reversal and before the next, and F at the center.
+        value: compare |G| with 1/2 instead.  gamma: the operator with n + 1 (the planted mode must then fail).
     quiet_interval.py plot [--check] [--mutate=move]
         quiet_interval.svg from quiet_interval.csv.  --check compares with the file on disk; move changes one value first.
 
@@ -36,6 +44,7 @@ repositories choptuik-large-d-raw and choptuik-large-d-raw2, Q = RAW2/I1326-quie
         RAW/T45-win/hp/data/lowD_states/d4hm15_D4.0000_M192.npz --out=solver/newmath/quiet_interval.csv
     quiet_interval.py overlay Q/s1_D4_M48.rts Q/s2_D4_M96.rts Q/s3_D4_M96.rts Q/s4_D4_M128.rts \\
         --out=solver/newmath/quiet_interval.csv
+    quiet_interval.py quiet Q/s2_D4_M96.rts Q/s3_D4_M96.rts Q/s4_D4_M128.rts --out=solver/newmath/quiet_interval.csv
     quiet_interval.py plot
 Float64 only; no 80-bit longdouble.  Needs numpy.
 """
@@ -276,6 +285,67 @@ def overlay(paths, out=None, mutate=None):
     return 0 if ok else 1
 
 
+def static_ratio(f, u, n, mutate=None, e=0.02):
+    """|f'' + n f' + 2 n f| / (|f''| + n |f'| + 2 n |f|) at u, by central differences"""
+    lo, mid, hi = f(np.array([u - e, u, u + e]))
+    d1, d2 = (hi - lo) / (2 * e), (hi - 2 * mid + lo) / e**2
+    m = n + 1 if mutate == "gamma" else n
+    return abs(d2 + m * d1 + 2 * m * mid) / (abs(d2) + m * abs(d1) + 2 * m * abs(mid))
+
+
+def quiet(paths, out=None, mutate=None):
+    from rt_limit import load_state
+    st = [load_state(p) for p in paths]
+    D = st[0]["D"]
+    assert all(s["D"] == D for s in st), [s["D"] for s in st]
+    n = D - 2
+    value = 0.5 if mutate == "value" else STATIC
+    rows, least, rest = [], [], []
+    tag = f"  [mutate={mutate}]" if mutate else ""
+    gam = -n / 2 + 1j * np.sqrt(complex(2 * n - n**2 / 4))
+    planted = max(static_ratio(lambda x: np.exp(gam * x).real, u, n, mutate) for u in (-1.3, -0.4, 0.7, 1.9))
+    ok = planted < 1e-3
+    print(f"{'PASS' if ok else 'FAIL'} quiet planted: static mode gamma = {gam:.4f}, ratio {planted:.2e} (bar 1e-3){tag}")
+    rows.append(("quiet", 0, D, "planted_static_ratio", planted))
+    for k, s in enumerate(st, 2):
+        G, F = cone_rt(s), center_rt(s)
+        h = s["Delta"] / 2
+        x = np.linspace(-h, 0, 8001)                        # from the next reversal (-h) to this one (0), in ln r
+        u0 = G.zero_up()
+        delta = lambda y: np.abs(G.at(y + u0)) - value
+        d = np.abs(delta(x))
+        least.append(d.min())
+        r = [("half_period", h), ("cone_least_dev", d.min()), ("cone_least_dev_at", -x[d.argmin()]),
+             ("cone_length_dev_0.05", (d < 0.05).sum() * (x[1] - x[0])),
+             ("cone_length_dev_0.01", (d < 0.01).sum() * (x[1] - x[0]))]
+        rest.append(h - (d < 0.05).sum() * (x[1] - x[0]))
+        r.append(("half_period_minus_length_0.05", rest[-1]))
+        rate = lambda y, e=0.02: -np.diff(np.log(np.abs(delta(np.array([y - e, y + e])))))[0] / (2 * e)
+        for t in (1.0, 1.2):                                # after the reversal at 0
+            r += [(f"arrive_rate_{t}", rate(-t)), (f"arrive_static_ratio_{t}", static_ratio(delta, -t, n, mutate)),
+                  (f"arrive_dev_{t}", delta(np.array([-t]))[0])]
+        for t in (2.0, 3.0):                                # before the reversal at -h
+            if t < h - 1:
+                r += [(f"leave_rate_{t}", rate(-h + t)), (f"leave_static_ratio_{t}", static_ratio(delta, -h + t, n, mutate)),
+                      (f"leave_dev_{t}", delta(np.array([-h + t]))[0])]
+        mid = np.abs(F.at(np.linspace(-2 * h / 3, -h / 3, 2001) + F.zero_up()))
+        whole = np.abs(F.at(np.linspace(-0.85 * h, -0.15 * h, 4001) + F.zero_up()))
+        r += [("center_least_absF", whole.min()), ("center_middle_third_min", mid.min()), ("center_middle_third_max", mid.max())]
+        rows += [("quiet", k, D, name, v) for name, v in r]
+        print(f"  solution {k}: " + ", ".join(f"{name} {v:.4g}" for name, v in r))
+    good = least[0] > least[1] > least[2] and least[2] < 1e-3
+    ok &= good
+    print(f"{'PASS' if good else 'FAIL'} quiet cone: least ||G| - {value:.6f}| = " + ", ".join(f"{v:.2e}" for v in least)
+          + f" for solutions 2, 3, 4 (bar: falling, below 1e-3){tag}")
+    good = np.ptp(rest) <= 0.05
+    ok &= good
+    print(f"{'PASS' if good else 'FAIL'} quiet length: Delta/2 minus the length with ||G| - {value:.6f}| < 0.05 = "
+          + ", ".join(f"{v:.3f}" for v in rest) + f", spread {np.ptp(rest):.3f} (bar 0.05){tag}")
+    if out and not mutate:
+        write(out, rows)
+    return 0 if ok else 1
+
+
 def write(out, rows):
     """replace the rows of the sections in `rows`, keep the others"""
     head = "section,solution,D,name,value\n"
@@ -348,6 +418,9 @@ if __name__ == "__main__":
     if ARGS[:1] == ["overlay"] and len(ARGS) == 5:
         assert MUT in (None, "max", "swap"), MUT
         sys.exit(overlay(ARGS[1:], kw.get("out"), MUT))
+    if ARGS[:1] == ["quiet"] and len(ARGS) == 4:
+        assert MUT in (None, "value", "gamma"), MUT
+        sys.exit(quiet(ARGS[1:], kw.get("out"), MUT))
     if ARGS == ["plot"]:
         assert MUT in (None, "move"), MUT
         sys.exit(plot())
