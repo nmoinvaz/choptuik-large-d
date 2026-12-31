@@ -214,7 +214,8 @@ def cmd_sample():
         name = os.path.basename(path)[:-4]
         out = os.path.join(KW["out"], "%s%s_nq%d.npz" % (name, "_" + MUT if MUT else "", nq))
         np.savez(out, F=F, om=om, n=sl.f.n, gauge="polar", D=sl.f.D, c0_miss=sl.c0_miss, source=name)
-        say("wrote", out, "D %.6g Delta %.12f c0_miss %.1e" % (sl.f.D, 2 * sl.D2, sl.c0_miss))
+        say("wrote", out, "D %.6g Delta %.12f c0_miss %.1e, a and c between the nodes %.1e" % (
+            sl.f.D, 2 * sl.D2, sl.c0_miss, WH.interpolant_miss(sl, a, c, nq, 1.0)))
     return 0
 
 
@@ -308,7 +309,20 @@ def check_eqs(npz):
     return 1 if bad else 0
 
 
+def run_scalar_waves(args):
+    """scalar_waves.py with p_x read from the interpolant at every x (its XCONE): the field equation for p_x divides by x - c, which changes sign on solution 2"""
+    path = os.path.join(HERE, "scalar_waves.py")
+    src = open(path).read()
+    new = src.replace("XCONE = 0.9 ", "XCONE = %r " % float(KW.get("xcone", 0.0)), 1)
+    assert new != src or float(KW.get("xcone", 0.0)) == 0.9, "XCONE is not where it was"
+    sys.argv = [path] + args
+    exec(compile(new, path, "exec"), {"__name__": "__main__", "__file__": path})
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
+    if ARGS[0] == "sw":
+        run_scalar_waves([v for v in sys.argv[1:] if v != "sw" and not v.startswith("--xcone")])
+        sys.exit(0)
     sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample}[ARGS[0]]())
