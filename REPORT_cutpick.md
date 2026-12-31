@@ -51,8 +51,9 @@ The three points asked after the first verdict (notes/WHICH_SOLUTION.md, 12.8):
 4dc6a6d00, dbcc5d118, a406b865b (final-outcome side, q auto, run tables), 08302c098, cdfd3b43c, 4a4d2e3e3 (tuned table,
 dropped again), 888291414 (jump test), 66dffaea9 (plateau at equal s), 8dbd0428b (uniform collapse in closed form),
 0bf5c12f2 (leaving size), 289abbda4 (LIT_REVIEW addendum), 52776c788 (notes section 12 and the verdict), c48374d23 (the
-three questions and the four-run fit) (slope script and the ladder), 7d2b672f0 (J 100 run), and this report on top. Raw:
-`I1331-cutpick-dh370` in the second raw repository, commit 74364ef7 (the report copy there is the draft of this one).
+three questions and the four-run fit) (slope script and the ladder), 7d2b672f0 (J 100 run), d692b7bd0 (SOFTWARE.md
+count), and this report on top. Raw: `I1331-cutpick-dh370` in the second raw repository, commit 74364ef7 (the report
+copy there is the draft of this one).
 
 ## Commands and exit codes
 
@@ -106,4 +107,4 @@ uniform collapse for five decades of s. It stays on solution 1 for zero half ech
 echoes. The time on the uniform collapse grows with ln(1/|p − p*|) on both sides (slope 1.16 and 1.06, closed form
 1.10). Open: the number of growing modes of the uniform collapse (so two critical solutions at D = 12 are not claimed),
 a bisection on another grid, floor ×1.05 and J 120 controls, b narrowed, the line of starts. Branch wip/i1331-cutpick
-7d2b672f0 (this report one commit above it), notes/WHICH_SOLUTION.md section 12.
+d692b7bd0 (this report on top), notes/WHICH_SOLUTION.md section 12.
