@@ -1,0 +1,2 @@
+case,run,l,re,im_folded,re_known,im_known,difference,passes,mutate
+"solution 3, D 4.1, l 16",s3_D4.1_l16_dxi0.0075,16,0.181559,0.050120,0.1816,0.0501,4.56e-05,yes,
