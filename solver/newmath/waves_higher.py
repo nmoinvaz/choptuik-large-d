@@ -36,7 +36,7 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
 
     waves_higher.py part SAMPLE.npz L --part=main|grid|dt|xmin --dir=DIR [--ntop=3]    one of the four runs of `ring_waves.py rates` at these settings, saved with its modes
-        (--ntop=1 stops when the leading rate stands still; the l = 64 checks use it)
+        (--ntop=1 stops when the leading rate stands still, as every run at l = 64 does; --iters=N caps them; a part started again goes on from its saved block)
     waves_higher.py join SAMPLE.npz L --dir=DIR --csv=OUT [--nochecks]      the rows of `ring_waves.py rates` from those parts
 
     waves_higher.py spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=]    all eigenvalues of the second program from the right, smooth or not
@@ -582,7 +582,7 @@ def cmd_echo():
     return 1 if bad or not any(r[5] for r in out) else 0
 
 
-FITS = (("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p fitted", (16, 32, 64), {}), ("power, p fitted", (32, 64, 128), {}),
+FITS = (("power, p = 1", (16, 32, 64), dict(p=1.0)), ("power, p = 0.5", (16, 32, 64), dict(p=0.5)), ("1 / ln L", (16, 32, 64), dict(log=True)), ("power, p fitted", (8, 16, 32), {}), ("power, p fitted", (4, 8, 16), {}), ("power, p fitted", (16, 32, 64), {}), ("power, p fitted", (32, 64, 128), {}),
         ("power, p = 1", (8, 16, 32), dict(p=1.0)), ("power, p = 0.5", (8, 16, 32), dict(p=0.5)), ("1 / ln L", (8, 16, 32), dict(log=True)))
 RATE_COLS = ["re", "im_folded", "residual", "dre_grid", "dre_dt", "dre_xmin", "converged", "N", "dxi", "xmin", "steps_half_echo", "cfl"]
 
@@ -625,7 +625,7 @@ def cmd_forecast64():
     out = [["rings alone", "64", "%.4f" % (Ds[k - 1] + f[Ds[k - 1]] * (Ds[k] - Ds[k - 1]) / (f[Ds[k - 1]] - f[Ds[k]]))]]
     shift = (RING_END[2] - 3) / 2
     for name, ls, kw in FITS:
-        if not all(l in ends for l in ls):
+        if max(ls) > 32 or not all(l in ends for l in ls):           # written before l = 64 had an end
             continue
         L, end = np.array([l + shift for l in ls]), np.array([ends[l] for l in ls])
         Dinf, p = limit_fit(L, end, **kw)
@@ -843,12 +843,25 @@ def cmd_part():
     opt = dict(order=6, B=16, iters=60, tol=1e-5, seed=1, diss=5.0, sig0=50.0, ntop=int(KW.get("ntop", 3)))     # ntop: how many leading rates must stand still
     base = os.path.join(KW["dir"], split_tag(path, l))
     os.makedirs(KW["dir"], exist_ok=True)
-    if part == "main":
-        out, g, Q = R.rates(bg, l, g=g, nkeep=4, **opt)
-    else:
+    opt["iters"] = int(KW.get("iters", 60))
+    echo, saved = g.echo, base + "_%s_block.npz" % part
+
+    def kept(W, P):                                # the block after each half echo, so that a stopped run goes on from there
+        W, P = echo(W, P)
+        np.savez(saved + ".tmp.npz", Z=np.vstack([W, P]))
+        os.replace(saved + ".tmp.npz", saved)
+        return W, P
+
+    g.echo = kept
+    more = dict(nkeep=4) if part == "main" else dict(minit=4, nkeep=16)
+    if os.path.exists(saved):
+        say("going on from", saved)
+        more.update(start=np.load(saved)["Z"], minit=2)
+    elif part != "main":
         z = np.load(base + "_main.npz")
         g0, _ = split_grid(R, bg, l, "main")
-        out, g, Q = R.rates(bg, l, g=g, start=R.regrid(z["Q"], g0, g), minit=4, nkeep=16, **opt)
+        more.update(start=R.regrid(z["Q"], g0, g))
+    out, g, Q = R.rates(bg, l, g=g, **more, **opt)
     np.savez(base + "_%s.npz" % part, Q=Q, x=g.x, h=g.h, N=g.N, n=g.n, D=bg.D, T=g.T, l=l, cfl=cfl, steps=g.nmap if g.implicit else g.nsteps,
              lam=np.array([complex(r["re"], r["im"]) for r in out]), res=np.array([r["res"] for r in out]), vec=np.array([r["vec"] for r in out]),
              iters=out[0]["iters"], source=os.path.basename(path)[:-4])
