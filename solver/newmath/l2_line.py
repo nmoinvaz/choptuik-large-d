@@ -50,6 +50,9 @@ are e times the size of chi. float64 factors the operator, and each order is ref
                                                         more than --gate, or if the slope of the two largest D misses -a1 by 1e-3
     l2_line.py table ... --a1=-0.47                     control: solution 2's a1 must miss
 
+    l2_line.py overlap SHOOT.jsonl... [--cut=4]         each solved D joined to the next by the eigenvector (0.99), or else by the span of
+                                                        the two partners; exit 1 names the steps not joined. --mutate=fields: a control
+
     l2_line.py lock l2_line.csv                         the split inside the lock at D 6 from fits of the square outside it; exit 1
                                                         if the six-point fit is off by 5 %. --mutate=multiple: the frequency taken from 0, must miss
 
@@ -1094,6 +1097,65 @@ def table_run(out, shots, series, grids, Ds, wide, a1, gate):
     return bad, off
 
 
+def mode_vector(mode, cut, shift=0, conj=False):
+    """the four fields' harmonics up to cut, after an even shift and conjugation (the rate is defined up to both)"""
+    out = []
+    for m, u in mode:
+        if conj:
+            m, u = -m[::-1], u[:, ::-1].conj()
+        a = np.zeros((u.shape[0], 2 * cut + 1), complex)
+        for i, k in enumerate(m):
+            if abs(int(k) + shift) <= cut:
+                a[:, int(k) + shift + cut] = u[:, i]
+        out.append(a.ravel())
+    v = np.concatenate(out)
+    n = np.linalg.norm(v)
+    return v / n if n else v
+
+
+def in_span(mode, partners, cut):
+    """the share of the mode's norm that lies in the span of the partners' vectors"""
+    Q = np.linalg.qr(np.array(partners).T)[0]
+    return max(float(np.linalg.norm(Q.conj().T @ mode_vector(mode, cut, s, c))) for s in range(-6, 7, 2) for c in (False, True))
+
+
+def overlap_run(shots, cut, mutate):
+    """each solved D joined to the next by its eigenvector; shots: the SHOOT.jsonl files, each with its modes beside it"""
+    at = {}
+    for path in shots:
+        with open(path) as h:
+            for line in h:
+                r = json.loads(line)
+                f = os.path.join(os.path.dirname(path), "%f_%s.npz" % (r["D"], r["line"]))
+                if r["dip"] >= 1.5 and r["change"] <= 1e-3 and r["mutate"] is None and os.path.exists(f):
+                    at.setdefault(round(r["D"], 4), {})[r["line"]] = f
+    modes = {}
+    for D, files in at.items():
+        for name, f in files.items():
+            z = np.load(f)
+            modes.setdefault(D, {})["lo" if name == "lo" else "front"] = [(z["m_" + k], z[k]) for k in ("H1", "H2", "K", "chi")]
+    Ds = sorted((D for D in modes if "front" in modes[D]), reverse=True)
+    bad = []
+    for a, b in zip(Ds, Ds[1:]):
+        x, y = modes[a]["front"], modes[b]["front"]
+        if mutate == "fields":                      # the control: two of the fields trade places on one side
+            y = [y[2], y[1], y[0], y[3]]
+        alone = in_span(y, [mode_vector(x, cut)], cut)
+        span = 0.0
+        if alone < 0.99:                            # near a meeting or a lock the two partners turn into each other
+            for side, other in ((modes[a], y), (modes[b], x)):
+                partners = [mode_vector(side[k], cut, 0, c) for k in side for c in (False, True)]
+                span = max(span, in_span(other, partners, cut))
+        ok = max(alone, span) >= 0.99
+        if not ok:
+            bad.append((a, b))
+        print(f"{a:9.4f} -> {b:9.4f}  overlap {alone:.5f}" + (f"  in the partners' span {span:.5f}" if alone < 0.99 else "")
+              + ("" if ok else "  NOT JOINED"))
+    print(f"{len(Ds) - 1} steps from D {Ds[0]:g} to {Ds[-1]:g}, harmonics to {cut}; not joined: "
+          + (", ".join(f"{a:g}-{b:g}" for a, b in bad) if bad else "none"))
+    return len(bad)
+
+
 def lock_run(table, mutate):
     """inside the lock near D 6, half the split of the growth against polynomials in D of the square through solved points outside it"""
     with open(table) as h:
@@ -1230,7 +1292,7 @@ def plot_run(table, check):
 def main(argv):
     args = [v for v in argv if not v.startswith("--")]
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
-    assert args and args[0] in ("shoot", "series", "spectrum", "sum", "table", "plot", "lock"), __doc__
+    assert args and args[0] in ("shoot", "series", "spectrum", "sum", "table", "plot", "lock", "overlap"), __doc__
     if args[0] == "sum":
         Ds = [v for v in kw.get("D", "200,100,40,32,20,12,10,8,6,5,4,3.9733").split(",")]
         sum_run(args[1:], int(kw.get("terms", 0)), Ds)
@@ -1241,6 +1303,9 @@ def main(argv):
                              float(kw.get("gate", 1e-6)))
         why = ([f"{bad} grid point(s) miss"] if bad else []) + (["the line's slope misses a1"] if off else [])
         sys.exit("; ".join(why) if why else 0)
+    if args[0] == "overlap":
+        bad = overlap_run(args[1:], int(kw.get("cut", 4)), kw.get("mutate", ""))
+        sys.exit(f"{bad} step(s) not joined" if bad else 0)
     if args[0] == "lock":
         bad = lock_run(args[1], kw.get("mutate", ""))
         sys.exit("the fit misses the split inside the lock" if bad else 0)
