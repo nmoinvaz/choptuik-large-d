@@ -117,12 +117,15 @@ At l = 64 (grid step 0.0059 in ln x, 12800 time steps per half echo) the runs ar
 the first two the grid 0.75 as fine moves the real part by 0.002 or less and the imaginary part by 0.026, and halving
 the inner edge moves neither by 0.0001. D 3.83125, which only checks the straight line, is on the main grid alone.
 
-At D 3.80625 damping 100 on the main grid gives −0.0787 + 0.3093i, against −0.0703 + 0.3099i with damping 5 and
-−0.0688 on the finer grid ([`waves_higher_rates_grids.csv`](../solver/newmath/waves_higher_rates_grids.csv)). This does
-not settle which is right: damping 100 has a grid error of its own, 2×10⁻³ on solution 3 at a grid 0.75 as fine as the
-main one and not measured on the main grid (section 7). Were −0.0787 right, the end at l = 64 would be 3.8009 and the
-limit by the rule 3.748 ([`waves_higher_limit_diss100.csv`](../solver/newmath/waves_higher_limit_diss100.csv), from
-`ends --swap`). «S2L32»
+**Damping 100 on solution 2** ([`waves_higher_rates_grids.csv`](../solver/newmath/waves_higher_rates_grids.csv)). At
+D 3.80625 and l = 64, on the main grid, it gives −0.0787 + 0.3093i, against −0.0703 + 0.3099i with damping 5 and −0.0688
+on the finer grid. At D 3.83125 and l = 32, on a grid half as fine as the main one, it gives +0.0522 + 0.4125i, against
++0.0484 + 0.4289i with damping 5 and +0.0516 on the 0.75 grid. The first does not settle which is right: damping 100 has
+a grid error of its own, 2×10⁻³ on solution 3 at a grid 0.75 as fine as the main one and not measured on the main grid
+(section 7). With both damping 100 rates in place (`ends --swap`,
+[`waves_higher_ends_diss100.csv`](../solver/newmath/waves_higher_ends_diss100.csv),
+[`waves_higher_limit_diss100.csv`](../solver/newmath/waves_higher_limit_diss100.csv)) the ends at l = 32 and 64 are
+3.8367 and 3.8009 and the limit by the rule is 3.745, 0.004 above the ring end.
 
 At l = 32 the run at D 3.88 changes by 0.015 on the finer grid, over the bar of 0.01. A run at D 3.856, stopped at the
 time limit, gave −0.177 on the main grid and −0.174 on the finer one, so the crossing lies below it.
