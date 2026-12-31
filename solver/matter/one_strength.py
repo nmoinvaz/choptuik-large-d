@@ -194,7 +194,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
                 if aim == 1 and len(zs) >= cf.get("aimfrom", 2):
                     us = reaim(zs, q0)
                     aims.append(us)
-                if cf.get("early") and len(pk) > 1 and not cf["low"] <= pk[-1] <= cf["high"]:
+                if cf.get("early") and len(pk) > 1 and leaves(pk[-1], cf):
                     why = "side"
                     break
             peak = max(peak, o)
@@ -450,7 +450,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
                 if aim == 1 and len(zs) >= cf.get("aimfrom", 2):
                     us = reaim(zs, q0)
                     aims.append(float(us))
-                if cf.get("early") and len(pk) > 1 and not cf["low"] <= pk[-1] <= cf["high"]:
+                if cf.get("early") and len(pk) > 1 and leaves(pk[-1], cf):
                     why = "side"
                     break
             peak = max(peak, o)
@@ -512,11 +512,19 @@ def trace(h, ulast, us, J):
     return U, np.log(rc), us
 
 
+def leaves(x, cf):
+    """a peak that is off the strength's band: beyond ref by band, or outside low and high without a ref"""
+    if cf.get("ref"):
+        return abs(x / cf["ref"] - 1) > cf.get("band", .02)
+    return not cf["low"] <= x <= cf["high"]
+
+
 def side(r, cf=None):
+    """sign of the first peak that leaves the band (-1 below, +1 above), 0 for a run with no such peak"""
     cf = dict(CFG, **(cf or {}))
     for x in r["pk"]:
-        if not cf["low"] <= x <= cf["high"]:
-            return 1 if x > cf["high"] else -1
+        if leaves(x, cf):
+            return 1 if x > (cf["ref"] if cf.get("ref") else cf["high"]) else -1
     return 0
 
 
@@ -530,17 +538,44 @@ def job(v):
     return p, (run_dd if (cfg or {}).get("dd") else run)(name, p, cfg, cone, keep)
 
 
-def bisect(ex, name, lo, hi, sl, cfg, cone, tol, W):
-    """4-section by W runs at a time until the bracket is tol wide or stops shrinking"""
+class ZeroSide(Exception):
+    """a probe ended between the limits (steps, past u*) where the bracket would close"""
+
+
+class BadEnds(Exception):
+    """the two ends of a bracket are not on sides -1 and +1"""
+
+
+def pick(sl, ss, zeroside=False):
+    """index of the first probe whose side differs from sl; a side 0 there closes nothing (zeroside is the old rule)"""
+    for k, x in enumerate(ss):
+        if x != sl:
+            if x == 0 and not zeroside:
+                raise ZeroSide(k)
+            return k
+    return len(ss)
+
+
+def bisect(ex, name, lo, hi, sl, cfg, cone, tol, W, evaluate=None, zeroside=False):
+    """4-section by W runs at a time until the bracket is tol wide or stops shrinking; sl is the side of lo, hi has -sl"""
+    ev = evaluate or (lambda ps: [r for _, r in ex.map(job, [(name, p, dict(cfg, early=1), cone, False) for p in ps])])
+    sh = -sl
     while hi - lo > tol:
         ps = [lo + (hi - lo) * (i + 1) / (W + 1) for i in range(W)]
-        ss = [side(r, cfg) for _, r in ex.map(job, [(name, p, dict(cfg, early=1), cone, False) for p in ps])]
-        k = next((i for i, x in enumerate(ss) if x != sl), W)
+        rs = ev(ps)
+        ss = [side(r, cfg) for r in rs]
+        try:
+            k = pick(sl, ss, zeroside)
+        except ZeroSide as e:
+            raise ZeroSide(f"side 0 at p {ps[e.args[0]]}: {say(rs[e.args[0]])}") from None
         old = hi - lo
         lo, hi = (ps[k - 1] if k else lo), (ps[k] if k < W else hi)
+        sh = ss[k] if k < W else sh
         print(f"  round: width {float(hi - lo):.2e} lo {lo} [{time.strftime('%H:%M:%S', time.gmtime())} UTC]", flush=True)
         if hi - lo >= old:
             break
+    if (sl, sh) not in ((-1, 1), (1, -1)):
+        raise BadEnds(f"the ends have sides {sl} and {sh}")
     return lo, hi
 
 
@@ -558,7 +593,7 @@ def reopen(ex, name, mid, w, cfg, cone, limit=1e-2):
     """widen the bracket about mid by tens until its ends lie on different sides"""
     while True:
         L, H = pair(ex, name, mid - w, mid + w, cfg, cone)
-        if side(L, cfg) != side(H, cfg):
+        if side(L, cfg) * side(H, cfg) == -1:
             return mid - w, mid + w, L, H
         w *= 10
         if w > limit:
@@ -584,7 +619,7 @@ def configure(kw):
     for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim", "aimfrom", "probe"):
         if k in kw:
             cfg[k] = int(kw[k])
-    for k in ("c", "d", "low", "high", "q", "ocol", "per", "ushift"):
+    for k in ("c", "d", "low", "high", "q", "ocol", "per", "ushift", "ref", "band"):
         if k in kw:
             cfg[k] = float(kw[k])
     if "in" in kw:
@@ -638,6 +673,43 @@ def check(kw):
 P1 = 0.0545
 
 
+def sidecheck(kw):
+    """planted peak lists through bisect: a run without a leaving peak never closes a bracket; --mutate=zeroside is the old rule"""
+    cf = dict(CFG, ref=.0545, band=.02)
+    zs = kw.get("mutate") == "zeroside"
+
+    def planted(lo0, hi0):
+        def peaks(p):
+            if p < lo0:
+                return dict(why="side", slack=0., per=[], pk=[.0545, .0545, .0545, .0500, .0400])
+            if p > hi0:
+                return dict(why="side", slack=0., per=[], pk=[.0545, .0545, .0545, .0580, .2000])
+            return dict(why="steps", slack=0., per=[], pk=[.0545, .0545, .0545, .0545, .0546])
+        return lambda ps: [peaks(p) for p in ps]
+
+    ok = True
+    ev = planted(.3, .3)
+    lo, hi = bisect(None, "planted", 0.0, 1.0, -1, cf, None, 1e-9, 4, evaluate=ev, zeroside=zs)
+    good = lo <= .3 <= hi and hi - lo <= 1e-9
+    print(f"planted p* = .3, no run between the limits: bracket {lo:.10f} {hi:.10f} {'PASS' if good else 'FAIL'}")
+    ok &= good
+    ev = planted(.3, .7)
+    try:
+        lo, hi = bisect(None, "planted", 0.0, 1.0, -1, cf, None, 1e-9, 4, evaluate=ev, zeroside=zs)
+        print(f"planted runs between the limits on .3 to .7: closed a bracket {lo:.10f} {hi:.10f} FAIL")
+        ok = False
+    except ZeroSide as e:
+        print(f"planted runs between the limits on .3 to .7: stopped, {e} PASS")
+    except BadEnds as e:
+        print(f"planted runs between the limits on .3 to .7: {e} FAIL")
+        ok = False
+    for pk, want in (([.0545, .0540, .0445], -1), ([.0545, .0550, .0554], 0), ([.0545, .0560, .0600, .0800], 1), ([.0545], 0)):
+        got = side(dict(pk=pk), cf)
+        print(f"side of {pk}: {got}, want {want} {'PASS' if got == want else 'FAIL'}")
+        ok &= got == want
+    return 0 if ok else 1
+
+
 def crossing(pk, tol=.04):
     """the half echo (from 1, interpolated in ln of the distance) at which |peak/P1 - 1| first reaches tol"""
     dev = [abs(x / P1 - 1) for x in pk]
@@ -688,6 +760,8 @@ def main(argv):
         return check(kw)
     if A[0] == "drift":
         return drift(kw)
+    if A[0] == "sidecheck":
+        return sidecheck(kw)
     cmd, W = A[0], int(kw.get("procs", 3))
     cf = dict(CFG, **cfg)
     num = float
@@ -734,15 +808,23 @@ def main(argv):
     if cmd == "fix":
         cone = load_cone(kw["cone"])
         with ProcessPoolExecutor(W) as ex:
-            got = reopen(ex, name, (lo + hi) / 2, (hi - lo) / 2, cfg, cone)
+            got = reopen(ex, name, (lo + hi) / 2, (hi - lo) / 2, cfg, cone, float(kw.get("limit", "1e-2")))
             if got is None:
-                print("fix: no change of side")
+                print("fix: no change of side between two ends of sides -1 and +1")
                 return 1
             lo, hi, L, H = got
-            lo, hi = bisect(ex, name, lo, hi, side(L, cfg), cfg, cone, num(kw.get("tol", "1e-18")), W)
+            try:
+                lo, hi = bisect(ex, name, lo, hi, side(L, cfg), cfg, cone, num(kw.get("tol", "1e-18")), W,
+                                zeroside=kw.get("mutate") == "zeroside")
+            except (ZeroSide, BadEnds) as e:
+                print(f"fix: stopped, {e.__class__.__name__}: {e}")
+                return 1
             L, H = pair(ex, name, lo, hi, cfg, cone)
             print(f"fix J {cf['J']} c {cf['c']} d {cf['d']} floor {cf['floor']}: p {lo} width {float(hi - lo):.1e} [{time.time() - t0:.0f} s]\n"
-                  f"  lo {say(L)}\n  hi {say(H)}", flush=True)
+                  f"  lo (side {side(L, cfg)}) {say(L)}\n  hi (side {side(H, cfg)}) {say(H)}", flush=True)
+            if side(L, cfg) * side(H, cfg) != -1:
+                print("fix: the ends in full are not on sides -1 and +1")
+                return 1
         return 0
     print(__doc__)
     return 2
