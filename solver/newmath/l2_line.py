@@ -50,6 +50,9 @@ are e times the size of chi. float64 factors the operator, and each order is ref
                                                         more than --gate, or if the slope of the two largest D misses -a1 by 1e-3
     l2_line.py table ... --a1=-0.47                     control: solution 2's a1 must miss
 
+    l2_line.py lock l2_line.csv                         the split inside the lock at D 6 from fits of the square outside it; exit 1
+                                                        if the six-point fit is off by 5 %. --mutate=multiple: the frequency taken from 0, must miss
+
     l2_line.py plot l2_line.csv [--check]               l2_line.svg beside the table; --check exits 1 if the file differs
 
     l2_line.py spectrum NK.txt [--J=30 --M=11]          the rates at D = infinity next to 0 and to i omega"""
@@ -1091,6 +1094,29 @@ def table_run(out, shots, series, grids, Ds, wide, a1, gate):
     return bad, off
 
 
+def lock_run(table, mutate):
+    """inside the lock near D 6, half the split of the growth against polynomials in D of the square through solved points outside it"""
+    with open(table) as h:
+        rows = [r for r in csv.DictReader(h) if r["program"] in ("shoot", "grid")]
+    by = {float(r["D"]): r for r in rows if r["program"] == "shoot"}
+    inside = [r for r in rows if float(r["D"]) == 6.0]
+    assert inside, "no solved row at D 6"
+    bad = 0
+    for stencil, gated in (((5.25, 5.5, 5.75, 6.25, 6.5, 6.75), True), ((5.5, 5.75, 6.25, 6.5), False)):
+        # the control takes each swinging point's frequency from 0, not from the lock's own multiple
+        sq = [-float(by[D]["im"]) ** 2 if mutate == "multiple" else float(by[D]["square"]) for D in stencil]
+        q = np.polyval(np.polyfit(np.array(stencil) - 6, sq, len(stencil) - 1), 0.0)
+        pred = float(np.sqrt(max(q, 0.0)))
+        for r in inside:
+            half = abs(float(r["re"]) - float(r["re2"])) / 2
+            miss = pred / half - 1
+            off = gated and abs(miss) > 0.05
+            bad += off
+            print(f"D 6, {r['program']}: half the split {half:.5f}; degree {len(stencil) - 1} through D {stencil[0]:g}..{stencil[-1]:g}"
+                  f" gives {pred:.5f} ({miss:+.1%})" + ("  MISS" if off else "" if gated else "  (not gated)"))
+    return bad
+
+
 def plot_run(table, check):
     """l2_line.svg beside the table: the rates, their frequency, and the series' mean of the pair against the solved one"""
     sys.path.append(os.path.join(HERE, "..", "..", "hp"))
@@ -1204,7 +1230,7 @@ def plot_run(table, check):
 def main(argv):
     args = [v for v in argv if not v.startswith("--")]
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in argv if v.startswith("--"))
-    assert args and args[0] in ("shoot", "series", "spectrum", "sum", "table", "plot"), __doc__
+    assert args and args[0] in ("shoot", "series", "spectrum", "sum", "table", "plot", "lock"), __doc__
     if args[0] == "sum":
         Ds = [v for v in kw.get("D", "200,100,40,32,20,12,10,8,6,5,4,3.9733").split(",")]
         sum_run(args[1:], int(kw.get("terms", 0)), Ds)
@@ -1215,6 +1241,9 @@ def main(argv):
                              float(kw.get("gate", 1e-6)))
         why = ([f"{bad} grid point(s) miss"] if bad else []) + (["the line's slope misses a1"] if off else [])
         sys.exit("; ".join(why) if why else 0)
+    if args[0] == "lock":
+        bad = lock_run(args[1], kw.get("mutate", ""))
+        sys.exit("the fit misses the split inside the lock" if bad else 0)
     if args[0] == "plot":
         sys.exit(plot_run(args[1], "check" in kw))
     if args[0] == "spectrum":
