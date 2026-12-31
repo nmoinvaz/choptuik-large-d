@@ -11,7 +11,8 @@ Run from the repository's root:
   python3 solver/newmath/flow_check.py run FLOWDIR STATES OUT TABLE [--procs=7]     the queue; TABLE is starts, all or controls
   python3 solver/newmath/flow_check.py table FLOWDIR OUT                            the CSVs from the JSONs, without solving
   python3 solver/newmath/flow_check.py check [--mutate=shift|drop|stored|keep|same] the stored tables; a mutation must exit 1
-  python3 solver/newmath/flow_check.py plot [--check]                               flow_check.svg from flow_check.csv
+  python3 solver/newmath/flow_check.py summary                                      median and largest difference per solution
+  python3 solver/newmath/flow_check.py plot [--check [--mutate=svg]]                flow_check.svg from flow_check.csv
 
 VARIANT is S:N:RTOL:START with S pieces of the half period, N points in each domain, the integrator's relative tolerance, and
 START one of kept (the state's h), up (h x 1.001), down (h x 0.999), bump (H plus 1% of its largest value in a Gaussian at
@@ -47,7 +48,7 @@ FINE = (22, 3e-13, 4)  # points, rtol and extra pieces on the second
 STEPS = 14  # most Newton steps
 COUNTS = {1: 1, 2: 28, 3: 44, 4: 34, 5: 12}  # states from D 3.2 to 8 in the folder's states.csv
 AGREE = 1e-6  # largest spread of h over the three solves of a state, relative to h
-RESBAR = 1e-9  # largest final residual of a solve that counts
+RESBAR = 5e-9  # largest final residual of a solve that counts: 5 times the floor of the two known cases
 MOVE = 1e-3  # relative move of h in the up and down starts
 MAINCOLS = ["solution", "D", "M", "h_state", "h_paper", "h_paper_err", "pieces_a", "n_a", "h_a_up", "h_a_down", "res_a_up", "res_a_down",
             "pieces_b", "n_b", "h_b_up", "res_b_up", "seconds", "spread", "counted", "why_not", "h_flow", "diff", "differs"]
@@ -79,8 +80,20 @@ def label(v):
     return f"{v[0]}:{v[1]}:{v[2]:g}:{v[3]}"
 
 
-def name(k, D, source, doff):
-    return f"s{k}_D{D:g}" + (f"_from{source}" if source != k else "") + (f"_off{doff:g}" if doff else "") + ".json"
+def name(k, D, source, doff, tag=""):
+    return f"s{k}_D{D:g}" + (f"_from{source}" if source != k else "") + (f"_off{doff:g}" if doff else "") + tag + ".json"
+
+
+def records_of(out):
+    """(solution, D, from, doff) -> the record, its solves merged over the files of OUT."""
+    merged = {}
+    for f in sorted(os.listdir(out)):
+        if f.endswith(".json"):
+            r = read(os.path.join(out, f))
+            if "h_state" in r:
+                key = r["solution"], r["D"], r["from"], r["doff"]
+                merged.setdefault(key, {**r, "solves": {}})["solves"].update(r["solves"])
+    return merged
 
 
 def read(path):
@@ -148,15 +161,15 @@ def newton(problem, imat, log):
             residual = max(float(abs(v).max()) for v in miss)
         except RuntimeError:
             residual = math.inf
-        before = history[-1]["residual"]
+        before = history[-1].get("dh", math.inf)
         history.append({"residual": residual, "h": float(problem.h), "dh": float(x[T]), "dx": float(abs(x[:T]).max())})
         log(history)
         if not residual < 1e2 or not problem.h > 0:
             return "diverged", history
         if residual < RESBAR and abs(x[T]) < 1e-9 * problem.h:
             return "converged", history
-        # at the floor: a small step that no longer cuts the residual by 10
-        if residual < RESBAR and residual > before / 10 and before < RESBAR:
+        # at the floor: the step in h is small and no longer halves
+        if residual < RESBAR and abs(before) / 2 < abs(x[T]) < 1e-5 * problem.h:
             return "floor", history
         if step >= 5 and residual > history[-6]["residual"] / 2:
             return "stalled", history
@@ -175,7 +188,7 @@ def solve(flowdir, statesdir, out, k, D, variants):
     for key in states(flowdir):
         dss.rc.STATES[key[0], key[1]] = key[3]  # read the file that states.csv lists
     dsf.KN = 20
-    path = os.path.join(out, name(k, D, source, doff))
+    path = os.path.join(out, name(k, D, source, doff, KW.get("tag", "")))
     record = read(path) if os.path.exists(path) else {"solution": k, "D": D, "from": source, "doff": doff, "solves": {}}
     start = time.time()
     state = st2.FromState((source, D))
@@ -286,11 +299,11 @@ def save_csv(path, cols, rows):
 def table(flowdir, out):
     stored = paper()
     listed = states(flowdir)
-    records = {f: read(os.path.join(out, f)) for f in sorted(os.listdir(out)) if f.endswith(".json")}
+    records = records_of(out)
     main, starts, controls = [], [], []
     for k, D, M, _ in listed:
-        rec = records.get(name(k, D, k, 0))
-        if rec and "h_state" in rec and 3.2 <= D <= 8 and done(rec):
+        rec = records.get((k, D, k, 0))
+        if rec and 3.2 <= D <= 8 and done(rec):
             main.append(main_row(k, D, M, rec, stored))
     for rec in records.values():
         if rec["from"] == rec["solution"] and not rec["doff"] and rec["D"] in STARTS_D.get(rec["solution"], ()):
@@ -301,7 +314,7 @@ def table(flowdir, out):
                                    "h": repr(e["h"]) if "h" in e else "", "residual": f"{e['residual']:.2e}" if "residual" in e else "",
                                    "steps": e.get("steps", ""), "status": e["status"], "seconds": round(e.get("seconds", 0))})
     for tag, k, D, source, doff in CONTROL:
-        rec = records.get(name(k, D, source, doff))
+        rec = records.get((k, D, source, doff))
         if not rec:
             continue
         for e in rec["solves"].values():
@@ -328,9 +341,9 @@ CONTROL = [("wrong solution", 4, 4.0, 3, 0.0), ("D off by 0.001", 2, 4.0, 2, 1e-
 
 
 def jobs(flowdir, which):
-    """(k, D, source, doff, variants) of a table."""
+    """(k, D, source, doff, variants, tag) of a table."""
     if which == "all":
-        return [(k, D, k, 0.0, ["default"]) for k, D, _, _ in states(flowdir) if 3.2 <= D <= 8]
+        return [(k, D, k, 0.0, ["default"], "") for k, D, _, _ in states(flowdir) if 3.2 <= D <= 8]
     out = []
     if which == "starts":
         stored = paper()
@@ -339,32 +352,31 @@ def jobs(flowdir, which):
                 (s, n, rtol), _ = grids(stored[k, D][0] if (k, D) in stored else 4.5)
                 variants = [(s, n, rtol, kind) for kind in ("up", "down", "bump", "kept")]
                 variants += [(s, FINE[0], rtol, "up"), (s, 24, rtol, "up"), (s, n, FINE[1], "up"), (s, n, 1e-11, "up"), (s + 4, n, rtol, "up"), (s + 8, n, rtol, "up")]
-                out.append((k, D, k, 0.0, [label(v) for v in variants]))
+                out += [(k, D, k, 0.0, [label(v)], f"_v{i}") for i, v in enumerate(variants)]
     else:
         stored = paper()
         for _, k, D, source, doff in CONTROL:
             (s, n, rtol), _ = grids(stored[source, D][0])
-            out.append((k, D, source, doff, [label((s, n, rtol, "up"))]))
+            out.append((k, D, source, doff, [label((s, n, rtol, "up"))], ""))
     return out
 
 
 def run(flowdir, statesdir, out, which):
     os.makedirs(out, exist_ok=True)
-    procs = int(KW.get("procs", 7))
+    procs = int(KW.get("procs", 7))  # a process peaks at 1.2 GB while it reads its state
     queue, running = jobs(flowdir, which), {}
     if "only" in KW:
         queue = [j for j in queue if j[0] in [int(x) for x in KW["only"].split(",")]]
-    if which == "all":
-        # hardest first: the higher solutions, then the lower D
-        queue.sort(key=lambda j: (-j[0], j[1]))
+    # hardest first: the higher solutions, then the lower D
+    queue.sort(key=lambda j: (-j[0], j[1]))
     env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
     while queue or running:
         while queue and len(running) < procs:
-            k, D, source, doff, variants = queue.pop(0)
-            stem = name(k, D, source, doff)[:-5]
+            k, D, source, doff, variants, tag = queue.pop(0)
+            stem = name(k, D, source, doff, tag)[:-5]
             log = open(os.path.join(out, stem + ".log"), "a", encoding="utf-8")
             cmd = [sys.executable, "-B", os.path.abspath(__file__), "solve", flowdir, statesdir, out, str(k), repr(D), *variants,
-                   f"--from={source}", f"--doff={doff!r}"]
+                   f"--from={source}", f"--doff={doff!r}", f"--tag={tag}"]
             low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
             p = subprocess.Popen(cmd if low else ["nice", "-n", "10", *cmd], stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=low)
             running[stem] = (p, log, time.time())
@@ -431,6 +443,70 @@ def check():
     return 0 if ok else 1
 
 
+def summary(main):
+    """(solution) -> rows, counted, median and largest |diff|, rows that differ."""
+    out = {}
+    for k in sorted({int(r["solution"]) for r in main}):
+        mine = [r for r in main if int(r["solution"]) == k]
+        diffs = sorted((abs(float(r["diff"])), float(r["D"])) for r in mine if r["counted"] == "yes")
+        sizes = [d for d, _ in diffs]
+        median = (sizes[(len(sizes) - 1) // 2] + sizes[len(sizes) // 2]) / 2 if sizes else math.nan
+        out[k] = {"rows": len(mine), "counted": len(diffs), "median": median, "largest": sizes[-1] if sizes else math.nan,
+                  "at_D": diffs[-1][1] if diffs else math.nan, "differ": sum(r["differs"] == "yes" for r in mine)}
+    return out
+
+
+def report():
+    for k, v in summary(rows_of(MAIN)).items():
+        print(f"solution {k}: {v['counted']} of {v['rows']} rows counted; |h flow - h stored| median {v['median']:.2e}, largest {v['largest']:.2e}"
+              f" at D {v['at_D']:g}; {v['differ']} differ by more than the two errors")
+    return 0
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    from data_graphs import INK, INK_SOFT, SURFACE, Svg, axes, caption, footnote, marker
+    from solution_colors import ramp
+    main = rows_of(MAIN)
+    ks = sorted({int(r["solution"]) for r in main if r["counted"] == "yes"})
+    color = ramp(ks if len(ks) > 1 else ks + [ks[0] + 1])
+    svg = Svg(960)
+    top = caption(svg, 16, 26, "The second program's periods against the stored ones",
+                  "Half periods h. A dot: |h flow - h stored| at a state whose three solves agree. A line: the stored error of h.")
+    x = 20
+    for k in ks:
+        svg.add(f'<circle cx="{x + 6}" cy="{top - 8}" r="5" fill="{color[k]}"/>')
+        svg.text(x + 16, top - 4, f"solution {k}", size=12, fill=INK)
+        x += 105
+    values = [abs(float(r["diff"])) for r in main if r["counted"] == "yes" and float(r["diff"])]
+    errors = [float(r["h_paper_err"]) for r in main if r["h_paper_err"] and int(r["solution"]) in ks]
+    lo, hi = 10.0 ** math.floor(math.log10(min(values + errors))), 10.0 ** math.ceil(math.log10(max(values + errors)))
+    X, Y = axes(svg, 90, top + 14, 840, 420, (3.0, 8.2), (lo, hi, "log"), "space-time dimension D", "difference of h",
+                xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}")
+    for k in ks:
+        line = sorted((float(r["D"]), float(r["h_paper_err"])) for r in main if int(r["solution"]) == k and r["h_paper_err"])
+        d = "".join(("L" if i else "M") + f"{X(a):.1f} {Y(b):.1f}" for i, (a, b) in enumerate(line))
+        svg.add(f'<path d="{d}" fill="none" stroke="{color[k]}" stroke-width="1.6"/>')
+    for r in main:
+        if r["counted"] == "yes" and float(r["diff"]):
+            k = int(r["solution"])
+            marker(svg, "circle", X(float(r["D"])), Y(abs(float(r["diff"]))), color[k],
+                   f"solution {k}, D {r['D']}: difference {float(r['diff']):.2e}, spread of the three solves {r['spread']}")
+    left = [r for r in main if r["counted"] == "no"]
+    height = top + 14 + 420 + 50
+    end = footnote(svg, ["solver/newmath/flow_check.csv, #1326"], None,
+                   [f"{len(left)} of {len(main)} states have no dot: no three solves that agree", "numerical evidence"],
+                   height, "https://github.com/nmoinvaz/choptuik-large-d")
+    text = svg.finish(end)
+    if "check" in KW:
+        with open(SVG, encoding="utf-8") as fh:
+            same = fh.read() == (text if MUT is None else text.replace("<circle", "<ellipse", 1))
+        print("flow_check.svg matches the CSV" if same else "flow_check.svg is out of date")
+        return 0 if same else 1
+    write(SVG, text)
+    return 0
+
+
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cmd = args.pop(0)
@@ -442,4 +518,8 @@ if __name__ == "__main__":
         sys.exit(table(*args))
     if cmd == "check":
         sys.exit(check())
+    if cmd == "summary":
+        sys.exit(report())
+    if cmd == "plot":
+        sys.exit(plot())
     sys.exit(f"unknown command {cmd}")
