@@ -244,3 +244,27 @@ solutions 3 and 4, as 13.80 and 13.82. Neither is scored.
 - The steps have to be small: the step from 6 to 5.875 diverged.
 - D 5 was expected to need 192 harmonics, which were not tried.
 
+## 14. Forecasts before D 5.75 to 4
+
+Written 2026-12-31 12:55 UTC, before any solve below D 6. The scripts and the full text are in the folder
+`I1326-s5low-rt-dh610` of the raw-data repository `choptuik-large-d-raw2` (`forecast.md`, `fc/forecast.py`).
+
+J = (n/2)(Δ/(2w) − 1), with n = D − 2 and w = 2 arcoth √(D − 1). Rule A: the J of the solutions rises by a constant step at
+each D, J₅ = 2J₄ − J₃. Rule B adds 0.75 times the second difference of J that solution 4 has there; 0.75 is the ratio that
+the stored solution 5 has at D 6 to 7. A's miss on solution 4 is that second difference: −0.028 at D 6, −0.005 at 5 and
+−0.058 at 4. The size is the largest |√2 φ| on the light cone by `reversal_chain.py`'s formula at the forecast period.
+
+| D | Δ, rule A | Δ, rule B | size on the cone, A | size on the cone, B |
+|---|---|---|---|---|
+| 5.75 | 11.1678 | 11.1902 | 2.4526 | 2.4582 |
+| 5.5 | 11.9691 | 11.9895 | 2.6423 | 2.6474 |
+| 5.25 | 12.8459 | 12.8590 | 2.8497 | 2.8529 |
+| 5 | 13.7976 | 13.8012 | 3.0745 | 3.0754 |
+| 4.75 | 14.8371 | 14.8385 | 3.3198 | 3.3201 |
+| 4.5 | 15.9875 | 16.0022 | 3.5908 | 3.5945 |
+| 4.25 | 17.2683 | 17.3055 | 3.8922 | 3.9015 |
+| 4 | 18.6981 | 18.7415 | 4.2279 | 4.2388 |
+
+The forecast of the coordinator is Δ(4) = 18.81 ± 0.03, above both rules. The area of the reversal at D 4 is
+w = 2 arcoth √3 = 1.31696.
+
