@@ -6,6 +6,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub const PI: DD = DD { hi: std::f64::consts::PI, lo: 1.2246467991473532e-16 };
+pub static MUTATE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+pub fn mutate(name: &str) -> bool {
+    MUTATE.get().is_some_and(|m| m == name)
+}
 pub fn f(x: f64) -> DD {
     DD::from_f64(x)
 }
@@ -35,7 +39,8 @@ impl Spec {
     /// ln X at the inner edge of the i-th domain, counted from the cone. In double-double: domains that meet at a point
     /// rounded to f64 give a kink of 1e-17, and the flow multiplies kinks near the cone by 1e10 to 1e13.
     pub fn edge(&self, i: usize) -> DD {
-        (0..i).fold(-f(self.x1), |s, q| s - f(self.width(q)))
+        let e = (0..i).fold(-f(self.x1), |s, q| s - f(self.width(q)));
+        if mutate("edge") { f(e.hi) } else { e }
     }
 }
 

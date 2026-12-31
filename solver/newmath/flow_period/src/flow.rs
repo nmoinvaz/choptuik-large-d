@@ -1,5 +1,5 @@
 //! dH/ds of the flow and its linearization.
-use crate::grid::{dot, f, Grid};
+use crate::grid::{dot, f, mutate, Grid};
 use multidouble::dd::{DdAcc, DD};
 use multidouble::native::{DDotAcc, DV};
 
@@ -7,8 +7,7 @@ use multidouble::native::{DDotAcc, DV};
 pub struct Stage {
     pub out: Vec<DD>,
     pub p: Vec<DD>,
-    pub g: Vec<DD>,
-    pub gb: Vec<DD>,
+    g: Vec<DD>,
     /// ((n-1) G - n/2 gb)/n, the speed (gb - X g1)/2 times 1 (core) or 1/X, the derivative there, and its side
     b: Vec<DD>,
     adv: Vec<DD>,
@@ -111,7 +110,8 @@ pub fn stage(g: &Grid, u: &[DD]) -> Stage {
     let half = f(0.5);
     let mut a: Vec<DD> = conv(&g.em, &gbs).iter().map(|v| *v * half).collect();
     a[0] = DD::ZERO;
-    let bs: Vec<DD> = (0..=k).map(|i| (n1 * gs[i] - n2 * gbs[i]) / dim).collect();
+    let wrong = if mutate("field") { f(1.0 + 1e-6) } else { DD::ONE };
+    let bs: Vec<DD> = (0..=k).map(|i| (n1 * gs[i] - n2 * gbs[i]) * wrong / dim).collect();
     let ew = conv(&g.em, &w);
     let hx0: Vec<DD> = (0..=k).map(|i| if i < k { b[i + 1] * f((i + 1) as f64) / f(g.sp.xs) } else { DD::ZERO }).collect();
     let (x, y) = (conv(&bs, &ew), conv(&a, &hx0));
@@ -124,7 +124,7 @@ pub fn stage(g: &Grid, u: &[DD]) -> Stage {
     let hem = conv(&hx0, &g.em);
     let c2: Vec<DD> = (0..=k).map(|i| hem[i] * half - ew[i] * half).collect();
     // the points
-    let bb: Vec<DD> = (0..m).map(|i| (n1 * gg[i] - n2 * gb[i]) / dim).collect();
+    let bb: Vec<DD> = (0..m).map(|i| (n1 * gg[i] - n2 * gb[i]) * wrong / dim).collect();
     let speed: Vec<DD> = (0..m).map(|i| (gb[i] - g.x[i] * g1) * half).collect();
     let (mut adv, mut der, mut inner) = (speed.clone(), vec![DD::ZERO; m], vec![false; m]);
     mv(&g.core.d, n0, &h[..n0], &mut der[..n0]);
@@ -141,7 +141,7 @@ pub fn stage(g: &Grid, u: &[DD]) -> Stage {
     for i in 0..m - 1 {
         out[i] = (p[i] * bb[i] + adv[i] * der[i]) * ig;
     }
-    Stage { out, p, g: gg, gb, b: bb, adv, d: der, inner, g1, gs1: gs[0], ig, w, gs, c0, c1, c2, a, hx0 }
+    Stage { out, p, g: gg, b: bb, adv, d: der, inner, g1, gs1: gs[0], ig, w, gs, c0, c1, c2, a, hx0 }
 }
 
 fn mb(a: &[DD], n: usize, z: &[DV], w: usize, o: &mut [DV]) {
@@ -308,6 +308,7 @@ pub fn tangent(g: &Grid, st: &Stage, z: &[DV], w: usize, out: &mut [DV]) {
         let sc = if on_log { g.xi[i] } else { DD::ONE };
         let (ba, pa) = (sp(st.b[i]), sp(st.p[i] / dim));
         let (c1, c2) = (sp(st.p[i] * n1 / dim), sp(st.d[i] * sc * f(0.5)));
+        let c1 = if mutate("tangent") { c1 * DV::splat_f(1.0 + 1e-6) } else { c1 };
         let (cx, adv, o0) = (sp(st.d[i] * sc * f(0.5) * g.x[i]), sp(st.adv[i]), sp(st.out[i] * ig1));
         let pn = pa * sp(n2);
         for l in 0..w {

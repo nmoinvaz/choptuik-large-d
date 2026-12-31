@@ -5,6 +5,9 @@
 //!   flow_period track IN                        the rate of the field at the center along half a period
 //!   flow_period grid key=value ...              the points of a grid (for starts written by other programs)
 //!   flow_period lin IN                          the linearization against differences
+//!
+//! Controls, which must spoil a known period: mutate=edge (domain edges rounded to f64), mutate=field (the field's source
+//! too large by 1e-6), and for lin mutate=tangent.
 mod flow;
 mod grid;
 mod tableau;
@@ -520,6 +523,7 @@ fn main() {
     let num = |k: &str, d: f64| kw.get(k).map_or(d, |v| v.parse().unwrap());
     let int = |k: &str, d: usize| kw.get(k).map_or(d, |v| v.parse().unwrap());
     CFL.set(num("cfl", 5.0)).unwrap();
+    grid::MUTATE.set(kw.get("mutate").unwrap_or(&"").to_string()).unwrap();
     let spec = |s: Spec| Spec {
         n0: int("n0", s.n0),
         nn: int("nn", s.nn),

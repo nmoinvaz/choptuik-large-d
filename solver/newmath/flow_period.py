@@ -6,6 +6,8 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
 
   start IN OUT [--pieces=20] [--bin=PROGRAM]   a start from a stored state (.rts) or from a saved solution of the Python flow programs
                                                (.npz with h, n, N, X, H)
+  center FILES... [--mutate=flip|clock]        the pole beside the center's reversal: its distance, its strength against 1/sqrt(D-1),
+                                               and K sqrt(D-1); exits 1 when a strength is off by more than 3 %
 """
 import math
 import os
@@ -223,5 +225,58 @@ def start(src, out):
     print(f"{out}: D {s.D:g}, period {2 * s.h:.12f}, {S} pieces")
 
 
+def center(path):
+    """ln T (T the proper time left) and F = sqrt2 dphi/dln T at the center on a uniform grid over a whole period, and half of it"""
+    from scipy.interpolate import make_interp_spline
+    head = open(path).read(400).split("\n")
+    D, h, S = float(head[1].split()[0]) + 2, float(head[2].split()[0]), int(head[2].split()[2])
+    t = np.array([[float(v) for v in r.split()] for r in subprocess.run([BIN, "track", path], capture_output=True, text=True, check=True).stdout.split("\n") if r])
+    s, p, g1 = t[:, 0], t[:, 1], t[:, 2]
+    if KW.get("mutate") == "clock":
+        g1 = np.full_like(g1, g1.mean())
+    # du/ds = 2 R/g1 with R = exp(-s): e^s du/ds repeats after h, so T e^s = int_0^inf 2 exp(-x)/g1(s + x) dx does too
+    n = 8192
+    x = np.arange(n) * h / n
+    per = lambda f, sg: make_interp_spline(np.r_[s - h, s, s + h, 2 * h], np.r_[sg * f, f, sg * f, f[0]], k=5)
+    a = per(2 / g1, 1)(x)
+    k = np.fft.fftfreq(n, 1 / n) * 2 * math.pi / h
+    Te = np.fft.ifft(np.fft.fft(a) / (1 - 1j * k)).real
+    F = -math.sqrt(2) * per(p, -1)(x) * Te
+    lnT = np.log(Te) - x
+    o = np.argsort(np.r_[lnT, lnT - h])
+    v = np.r_[F, -F][o]
+    w = np.r_[lnT, lnT - h][o]
+    sp = make_interp_spline(np.r_[w - 2 * h, w, w + 2 * h], np.r_[v, v, v], k=5)
+    u = lnT.max() - np.arange(n) * 2 * h / n
+    return D, h, u, sp(u), t
+
+
+def pole(D, h, u, F):
+    """distance and strength of the pole nearest the real axis with |residue| near 1/sqrt(D-1), and K sqrt(D-1)"""
+    from scipy.interpolate import AAA
+    r = AAA(np.exp(1j * np.pi * u[::4] / h), F[::4].astype(complex), rtol=1e-6, max_terms=80)
+    z, c = r.poles(), r.residues()
+    m = np.abs(z) > 1e-8
+    L, c = np.log(z[m]) * h / (1j * np.pi), c[m] / z[m] * h / (1j * np.pi)
+    q = sorted((v.imag, abs(e) * math.sqrt(D - 1)) for v, e in zip(L, c) if 1e-6 < v.imag < .6 and abs(abs(e) * math.sqrt(D - 1) - 1) < .15)
+    if not q:
+        return float("nan"), float("nan"), float("nan")
+    y = np.r_[F, F[:2]]
+    top = [y[i] for i in range(1, len(F) + 1) if y[i] > y[i - 1] and y[i] >= y[i + 1] and y[i] > .4 * F.max()]
+    return q[0][0], q[0][1], q[0][0] * math.sqrt(max(top) * min(top) * (D - 1))
+
+
+def centers(paths):
+    ok = True
+    for p in paths:
+        D, h, u, F, t = center(p)
+        if KW.get("mutate") == "flip":
+            F = np.abs(F)
+        d, st, K = pole(D, h, u, F)
+        ok &= abs(st - 1) < .03
+        print(f"{os.path.basename(p)}: D {D:g} period {2 * h:.10f} pole at {d:.5f} strength x sqrt(D-1) {st:.4f} K sqrt(D-1) {K:.4f} largest q^2 on the cone {t[:, 3].max():.8f}")
+    return ok
+
+
 if __name__ == "__main__":
-    {"start": lambda: start(*ARGS[1:3])}[ARGS[0]]()
+    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:])}[ARGS[0]]())
