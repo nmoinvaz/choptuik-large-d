@@ -8,12 +8,16 @@ solver/inner_conv/data/ladder_law_states.csv.  The formal rule: the turning poin
 branch point u = -u_s, u_s = theta0/beta, t2, give nu(lam') = 1/(2 pi i) int_t2^t1 c0 sqrt(c0^2 - 4 lam' u)/(2 u^2) du, and the tones are
 nu(lam') = -(m + 1/2), m = 0, 1, 2, ..., m = 0 the top one.
 
-    mode_rule.py family STATE --solution=K [--J=80 --M=19 --s=0,0.1,...,1 --floor=-0.5 --tol=5e-3 --out=CSV --mutate=drop|const]
+    mode_rule.py family STATE --solution=K [--J=80 --M=19 --s=0,0.1,...,1 --floor=-0.5 --tol=5e-3 --out=CSV --mutate=const]
                                                 every rate L with growth above --floor of the test field on the state with c_s = c0 + s (c - c0),
                                                 c0 the echo mean of c (solver/inner_conv/mode_field.py, dense eigenvalues)
+    mode_rule.py modes CSV ... --out=CSV [--mutate=drop]
+                                                join the family files, follow each rate from s = 0 to 1 and count those with growth above 0;
+                                                exit 1 when a rate with growth above 0 starts or ends between s = 0 and s = 1, or when the complex
+                                                rates above growth 2.05 are not k - 1 pairs
     mode_rule.py predict --solutions=6,10,20,50 --out=CSV [--mutate=branch|sheet]
                                                 nu(lam') = -(m + 1/2) for m = 0 .. K - 1
-    mode_rule.py exact --pred=CSV --out=CSV [--mutate=const]
+    mode_rule.py exact --pred=CSV --out=CSV [--solutions=6,10,20 --mutate=const]
                                                 the zeros of S(lam') (below) next to each predicted tone
     mode_rule.py count --solutions=2,...,20 --out=CSV [--mutate=branch|sheet]
                                                 nu(i omega), the count #{m : m + 1/2 < -Re nu(i omega)} and the exact zeros of S at m = K - 2 and K - 1
@@ -29,6 +33,16 @@ nu(lam') = -(m + 1/2), m = 0, 1, 2, ..., m = 0 the top one.
 
 S(lam') is the Stokes multiplier of the formal series of the mode at u = 0: a mode is a zero of S (formal).  Numerical evidence.  One BLAS thread per
 process.  Needs python-flint, numpy, mpmath.
+
+The tables of this folder and the commands that write them, from the repository root:
+    mode_rule_predict.csv  predict --solutions=6,10,20,50 --out=solver/newmath/mode_rule_predict.csv
+    mode_rule_score.csv    score --pred=solver/newmath/mode_rule_predict.csv --out=solver/newmath/mode_rule_score.csv
+    mode_rule_exact.csv    exact --pred=solver/newmath/mode_rule_predict.csv --solutions=6,10,20 --out=solver/newmath/mode_rule_exact.csv
+    mode_rule_count.csv    count --solutions=2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 --wind=10 --out=solver/newmath/mode_rule_count.csv
+    mode_rule_two.csv      two --solutions=3,10,20 --out=solver/newmath/mode_rule_two.csv
+    mode_rule_top.csv      top --solutions=2,3,4,6,8,10,15,20,30,50,100 --out=solver/newmath/mode_rule_top.csv
+    mode_rule_family.csv   modes FAMILY_2.csv ... FAMILY_6.csv --out=solver/newmath/mode_rule_family.csv, the files of the command family on the states of
+                           I1326-tones-dh170 (raw data), in I1326-moderule-win2 of the second raw-data repository
 """
 import csv
 import os
@@ -122,9 +136,6 @@ def family(path):
     for s in svals:
         t = time.time()
         out, w, sha = converged(path, J, M, s, floor - 2, MUT == "const", tol)
-        if MUT == "drop" and abs(s - 0.5) < 1e-9:
-            growing = [i for i, (z, _) in enumerate(out) if z.real > 0 and z.imag > 1e-3]
-            del out[growing[len(growing) // 2]]
         for z, move in out:
             rows.append(dict(solution=k, s=s, growth=z.real + 2, im=z.imag, change=move, omega=w, J=J, M=M, sha=sha[:16]))
         up = [z for z, _ in out if z.real > -2 + 1e-3]
@@ -132,6 +143,101 @@ def family(path):
         if KW.get("out"):
             write_csv(KW["out"], rows)
     return 0
+
+
+def distance(a, b, w):
+    """|a - b| of two rates L, their frequencies taken mod 2 omega"""
+    d = a - b
+    return abs(complex(d.real, (d.imag + w) % (2 * w) - w))
+
+
+def track_rates(levels, w, reach=0.7):
+    """levels: the rates at each s.  Branches as lists of (index of s, rate); nearest pairs first, no step longer than `reach`"""
+    branches = [[(0, z)] for z in levels[0]]
+    open_ = list(range(len(branches)))
+    for i in range(1, len(levels)):
+        guess = []
+        for b in open_:
+            z = branches[b][-1][1]
+            if len(branches[b]) > 1:
+                step = z - branches[b][-2][1]
+                if abs(step) < reach:
+                    z = z + step
+            guess.append(z)
+        taken, used = {}, set()
+        for d, a, j in sorted((distance(g, v, w), a, j) for a, g in enumerate(guess) for j, v in enumerate(levels[i])):
+            if a not in taken and j not in used and distance(branches[open_[a]][-1][1], levels[i][j], w) < reach:
+                taken[a] = j
+                used.add(j)
+        for a, j in taken.items():
+            branches[open_[a]].append((i, levels[i][j]))
+        open_ = [open_[a] for a in sorted(taken)]
+        for j, v in enumerate(levels[i]):
+            if j not in used:
+                open_.append(len(branches))
+                branches.append([(i, v)])
+    return branches
+
+
+def one_of_each(level, w):
+    """a rate at Im L = omega is found twice, as its copies at +omega and -omega, which differ by the truncation error (up to 4e-4): keep one"""
+    out = []
+    for z in level:
+        edge = abs(abs(z.imag) - w) < 2e-3
+        if not (edge and any(abs(abs(v.imag) - w) < 2e-3 and abs(z.real - v.real) < 2e-3 for v in out)):
+            out.append(z)
+    return out
+
+
+def modes():
+    rows = [r for path in ARGS[1:] for r in csv.DictReader(open(path))]
+    out = []
+    ok = True
+    for k in sorted({int(r["solution"]) for r in rows}):
+        mine = [r for r in rows if int(r["solution"]) == k]
+        w = float(mine[0]["omega"])
+        svals = sorted({float(r["s"]) for r in mine})
+        levels = [one_of_each([complex(float(r["growth"]), float(r["im"])) for r in mine if float(r["s"]) == s], w) for s in svals]
+        if MUT == "drop":
+            i = svals.index(0.5)
+            pairs = [j for j, z in enumerate(levels[i]) if z.real > 0 and abs(z.imag) > 1e-3]
+            del levels[i][pairs[len(pairs) // 2]]
+        branches = track_rates(levels, w)
+        counts = [sum(z.real > 1e-3 for z in level) for level in levels]
+        broken = []
+        crossing = []
+        for n, b in enumerate(branches):
+            first, last = b[0][0], b[-1][0]
+            if first > 0 and b[0][1].real > 0.1:
+                broken.append(f"branch {n} starts at s = {svals[first]:g} with growth {b[0][1].real:.3f}{b[0][1].imag:+.3f}i")
+            if last < len(svals) - 1 and b[-1][1].real > 0.1:
+                broken.append(f"branch {n} ends at s = {svals[last]:g} with growth {b[-1][1].real:.3f}{b[-1][1].imag:+.3f}i")
+            signs = [z.real > 1e-3 for _, z in b]
+            if len(set(signs)) > 1:
+                i = next(i for i in range(1, len(signs)) if signs[i] != signs[i - 1])
+                crossing.append((n, svals[b[i][0]], b[0][1], b[-1][1]))
+            for i, z in b:
+                out.append(dict(solution=k, branch=n, s=svals[i], growth=z.real, im=z.imag, omega=w))
+        tones = [b for b in branches if b[0][0] == 0 and b[-1][0] == len(svals) - 1 and b[0][1].real > 2.05 and abs(b[0][1].imag) > 1e-3]
+        low = min((z.real for b in tones for _, z in b), default=np.nan)
+        moved = max((abs(b[-1][1] - b[0][1]) for b in tones), default=np.nan)
+        say(f"solution {k}: {len(svals)} values of s from {svals[0]:g} to {svals[-1]:g}; growth above 0: {counts[0]} rates at s = 0, {counts[-1]} at s = 1, "
+            f"{min(counts)} to {max(counts)} between; {len(tones)} complex rates start above growth 2.05, their lowest growth on the way {low:.3f}, "
+            f"largest move {moved:.3f}")
+        for n, s0, a, z in crossing:
+            say(f"  branch {n} crosses growth 0 near s = {s0:g}: from {a.real:.3f}{a.imag:+.3f}i to {z.real:.3f}{z.imag:+.3f}i")
+        say("  rates at s = 1 with growth above 0: " + " ".join(f"{z.real:.4f}{z.imag:+.4f}i" for z in sorted(levels[-1], key=lambda z: -z.real) if z.real > 1e-3))
+        say("  rates at s = 0 with growth above 0: " + " ".join(f"{z.real:.4f}{z.imag:+.4f}i" for z in sorted(levels[0], key=lambda z: -z.real) if z.real > 1e-3))
+        if len(tones) != 2 * (k - 1):
+            broken.append(f"{len(tones)} complex rates above growth 2.05 are followed from s = 0 to 1, not 2 (k - 1) = {2 * (k - 1)}")
+        if counts[0] != counts[-1]:
+            say(f"  the number of rates with growth above 0 changes with s: {counts[0]} at s = 0, {counts[-1]} at s = 1")
+        for t in broken:
+            say("  FAIL " + t)
+        ok &= not broken
+    write_csv(KW["out"], out)
+    say(("PASS" if ok else "FAIL") + " modes" + (f" (mutation {MUT})" if MUT else ""))
+    return 0 if ok else 1
 
 
 # ---------------------------------------------------------------- the closed form
@@ -476,7 +582,8 @@ class Exact:
 def exact():
     rows = []
     preds = list(csv.DictReader(open(KW["pred"])))
-    for k in sorted({int(r["solution"]) for r in preds}):
+    wanted = [int(x) for x in KW["solutions"].split(",")] if KW.get("solutions") else None
+    for k in sorted({int(r["solution"]) for r in preds if wanted is None or int(r["solution"]) in wanted}):
         t = time.time()
         E = Exact(k, const=MUT == "const")
         for r in (r for r in preds if int(r["solution"]) == k):
@@ -779,7 +886,7 @@ def winding(E, box):
 
 def main():
     cmd = ARGS[0] if ARGS else ""
-    run = dict(predict=predict, exact=exact, count=count, two=two, top=top, score=score, check=check)
+    run = dict(modes=modes, predict=predict, exact=exact, count=count, two=two, top=top, score=score, check=check)
     if cmd == "family":
         sys.exit(family(ARGS[1]))
     if cmd in run:

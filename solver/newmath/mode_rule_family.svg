@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="874" viewBox="0 0 1080 874" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#209d99"]{fill:#209d99}[stroke="#209d99"]{stroke:#209d99}[fill="#ec8e11"]{fill:#ca790d}[stroke="#ec8e11"]{stroke:#ca790d}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1080" height="874" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The pairs stay as the echo of c is put back; only the rates near and below growth 2 rearrange</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Each rate L of a test field on the background with c0 + s (c - c0).  Open circle: s = 0, the echo mean.  Filled: s = 1, the true field.</text>
+<line x1="153.2" y1="102.0" x2="153.2" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="153.2" y="417.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="299.5" y1="102.0" x2="299.5" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="299.5" y="417.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="445.8" y1="102.0" x2="445.8" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="445.8" y="417.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="80.0" y1="384.0" x2="520.0" y2="384.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="388.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="80.0" y1="324.0" x2="520.0" y2="324.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="328.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="80.0" y1="264.0" x2="520.0" y2="264.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="268.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="80.0" y1="204.0" x2="520.0" y2="204.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="208.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="80.0" y1="144.0" x2="520.0" y2="144.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="148.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="80.0" y1="402.0" x2="520.0" y2="402.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="102.0" x2="80.0" y2="402.0" stroke="#52514e" stroke-width="1"/>
+<text x="300.0" y="436.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth Re L</text>
+<text x="55.6" y="252.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 55.6 252.0)">frequency Im L (above 0; the rest mirrors it)</text>
+<text x="80.0" y="92.0" font-size="14" fill="#4a3aa7" text-anchor="start" font-weight="600">solution 2</text>
+<line x1="153.2" y1="102" x2="153.2" y2="402" stroke="#52514e" stroke-dasharray="4 3"/>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1.8" points="466.0,307.1 466.0,307.1 466.1,307.2 466.2,307.3 466.4,307.4 466.6,307.5 466.9,307.7 467.2,307.9 467.5,308.1 468.0,308.3 468.4,308.6 468.9,308.9 469.5,309.2 470.1,309.6 470.8,310.0 471.6,310.4 472.3,310.8 473.2,311.3 474.1,311.7 475.1,312.2 476.1,312.8"/>
+<circle cx="466.0" cy="307.1" r="4.5" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 0: L = 2.1378 + 1.2814 i</title></circle>
+<circle cx="476.1" cy="312.8" r="4.5" fill="#4a3aa7" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 1: L = 2.2070 + 1.1874 i</title></circle>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1.8" points="445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0 445.8,132.0"/>
+<circle cx="445.8" cy="132.0" r="4.5" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 0: L = 2.0000 + 4.1999 i</title></circle>
+<circle cx="445.8" cy="132.0" r="4.5" fill="#4a3aa7" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 1: L = 2.0000 + 4.1999 i</title></circle>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1.8" points="402.9,380.8 402.9,380.9 402.8,381.5 402.6,383.3 395.7,384.0 391.8,384.0 388.2,384.0 384.7,384.0 381.1,384.0 377.4,384.0 373.5,384.0 369.5,384.0 365.2,384.0 360.5,384.0 355.5,384.0 349.8,384.0 343.5,384.0 336.2,384.0 327.4,384.0 316.1,384.0 299.5,384.0"/>
+<circle cx="402.9" cy="380.8" r="4.5" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 0: L = 1.7069 + 0.0538 i</title></circle>
+<circle cx="299.5" cy="384.0" r="4.5" fill="#4a3aa7" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 1: L = 1.0000 + -0.0000 i</title></circle>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1.8" points="402.8,384.0 402.6,384.0 408.9,384.0 412.2,384.0 415.0,384.0 417.6,384.0 420.0,384.0 422.3,384.0 424.6,384.0 426.8,384.0 429.0,384.0 431.2,384.0 433.4,384.0 435.5,384.0 437.6,384.0 439.7,384.0 441.7,384.0 443.8,384.0 445.8,384.0"/>
+<circle cx="445.8" cy="384.0" r="4.5" fill="#4a3aa7" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 1: L = 2.0000 + 0.0000 i</title></circle>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1.8" points="304.6,132.0 304.6,132.0 304.6,132.0 304.5,132.0 304.4,132.0 304.3,132.0 304.2,132.0 304.0,132.0 303.8,132.0 303.6,132.0 303.4,132.0 303.1,132.0 302.8,132.0 302.5,132.0 302.1,132.0 301.7,132.0 301.3,132.0 300.9,132.0 300.5,132.0 300.0,132.0 299.5,132.0"/>
+<circle cx="304.6" cy="132.0" r="4.5" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 0: L = 1.0350 + 4.1999 i</title></circle>
+<circle cx="299.5" cy="132.0" r="4.5" fill="#4a3aa7" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 1: L = 1.0000 + 4.1999 i</title></circle>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1.8" points="206.0,266.8 205.8,266.8 205.1,266.9 204.0,267.1 202.5,267.3 200.6,267.6 198.3,268.1 195.5,268.6 192.1,269.2 188.2,269.9 183.6,270.9 178.1,272.0 171.6,273.3 163.8,274.9 154.1,276.9 141.8,279.5 125.4,283.0 101.5,288.2"/>
+<circle cx="206.0" cy="266.8" r="4.5" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 0: L = 0.3610 + 1.9535 i</title></circle>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="1.8" points="186.5,132.0 186.5,132.0 186.4,132.0 186.2,132.0 185.9,132.0 185.5,132.0 185.1,132.0 184.6,132.0 184.1,132.0 183.4,132.0 182.6,132.0 181.7,132.0 180.6,132.0 179.4,132.0 177.8,132.0 175.9,132.0 173.5,132.0 170.5,132.0 166.5,132.0 161.1,132.0 153.2,132.0"/>
+<circle cx="186.5" cy="132.0" r="4.5" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 0: L = 0.2281 + 4.1999 i</title></circle>
+<circle cx="153.2" cy="132.0" r="4.5" fill="#4a3aa7" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 1: L = 0.0000 + 4.1999 i</title></circle>
+<circle cx="153.2" cy="384.0" r="4.5" fill="#4a3aa7" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 1: L = 0.0000 + 0.0000 i</title></circle>
+<circle cx="153.2" cy="384.0" r="4.5" fill="#4a3aa7" stroke="#4a3aa7" stroke-width="1.8"><title>solution 2, s = 1: L = 0.0000 + 0.0000 i</title></circle>
+<line x1="681.8" y1="102.0" x2="681.8" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="681.8" y="417.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="805.5" y1="102.0" x2="805.5" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="805.5" y="417.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="929.2" y1="102.0" x2="929.2" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="929.2" y="417.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="1052.9" y1="102.0" x2="1052.9" y2="402.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1052.9" y="417.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="620.0" y1="385.1" x2="1060.0" y2="385.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="614.0" y="389.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="620.0" y1="272.7" x2="1060.0" y2="272.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="614.0" y="276.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="620.0" y1="160.2" x2="1060.0" y2="160.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="614.0" y="164.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="620.0" y1="402.0" x2="1060.0" y2="402.0" stroke="#52514e" stroke-width="1"/>
+<line x1="620.0" y1="102.0" x2="620.0" y2="402.0" stroke="#52514e" stroke-width="1"/>
+<text x="840.0" y="436.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth Re L</text>
+<text x="595.6" y="252.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 595.6 252.0)">frequency Im L (above 0; the rest mirrors it)</text>
+<text x="620.0" y="92.0" font-size="14" fill="#209d99" text-anchor="start" font-weight="600">solution 3</text>
+<line x1="681.8" y1="102" x2="681.8" y2="402" stroke="#52514e" stroke-dasharray="4 3"/>
+<polyline fill="none" stroke="#209d99" stroke-width="1.8" points="1012.8,251.0 1012.8,251.0 1012.9,251.1 1013.0,251.2 1013.2,251.3 1013.4,251.4 1013.7,251.6 1014.0,251.8 1014.4,252.0 1014.8,252.3 1015.3,252.6 1015.8,252.9 1016.4,253.3 1017.0,253.6 1017.7,254.0 1018.4,254.5 1019.2,254.9 1020.1,255.4 1020.9,255.9 1021.9,256.4 1022.9,256.9"/>
+<circle cx="1012.8" cy="251.0" r="4.5" fill="#ffffff" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 0: L = 2.6763 + 2.3854 i</title></circle>
+<circle cx="1022.9" cy="256.9" r="4.5" fill="#209d99" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 1: L = 2.7578 + 2.2804 i</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="1.8" points="945.9,315.7 945.9,315.7 946.0,315.8 946.0,315.8 946.0,315.9 946.1,316.0 946.2,316.1 946.3,316.3 946.4,316.5 946.5,316.7 946.7,316.9 946.9,317.2 947.1,317.4 947.3,317.7 947.6,318.1 947.8,318.4 948.2,318.8 948.5,319.2 948.9,319.6 949.4,320.0 949.8,320.5"/>
+<circle cx="945.9" cy="315.7" r="4.5" fill="#ffffff" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 0: L = 2.1355 + 1.2347 i</title></circle>
+<circle cx="949.8" cy="320.5" r="4.5" fill="#209d99" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 1: L = 2.1670 + 1.1495 i</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="1.8" points="929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1 929.2,130.1"/>
+<circle cx="929.2" cy="130.1" r="4.5" fill="#ffffff" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 0: L = 2.0000 + 4.5356 i</title></circle>
+<circle cx="929.2" cy="130.1" r="4.5" fill="#209d99" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 1: L = 2.0000 + 4.5356 i</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="1.8" points="897.3,382.6 897.2,382.8 897.1,383.4 898.9,385.1 902.2,385.1 904.5,385.1 906.5,385.1 908.3,385.1 910.1,385.1 911.8,385.1 913.5,385.1 915.1,385.1 916.7,385.1 918.3,385.1 919.9,385.1 921.5,385.1 923.0,385.1 924.6,385.1 926.1,385.1 927.7,385.1 929.2,385.1"/>
+<circle cx="897.3" cy="382.6" r="4.5" fill="#ffffff" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 0: L = 1.7421 + 0.0442 i</title></circle>
+<circle cx="929.2" cy="385.1" r="4.5" fill="#209d99" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 1: L = 2.0000 + 0.0000 i</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="1.8" points="897.3,385.1 897.2,385.1 897.1,385.1 895.1,385.1 891.3,385.1 888.4,385.1 885.7,385.1 882.9,385.1 880.1,385.1 877.2,385.1 874.1,385.1 870.7,385.1 867.2,385.1 863.3,385.1 859.0,385.1 854.1,385.1 848.6,385.1 842.0,385.1 833.9,385.1 823.0,385.1 805.5,385.1"/>
+<circle cx="897.3" cy="385.1" r="4.5" fill="#ffffff" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 0: L = 1.7421 + -0.0442 i</title></circle>
+<circle cx="805.5" cy="385.1" r="4.5" fill="#209d99" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 1: L = 1.0000 + 0.0000 i</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="1.8" points="807.5,130.1 807.5,130.1 807.5,130.1 807.5,130.1 807.5,130.1 807.4,130.1 807.3,130.1 807.3,130.1 807.2,130.1 807.1,130.1 806.9,130.1 806.8,130.1 806.6,130.1 806.5,130.1 806.3,130.1 806.1,130.1 806.0,130.1 805.8,130.1 805.7,130.1 805.6,130.1 805.5,130.1"/>
+<circle cx="807.5" cy="130.1" r="4.5" fill="#ffffff" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 0: L = 1.0164 + 4.5356 i</title></circle>
+<circle cx="805.5" cy="130.1" r="4.5" fill="#209d99" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 1: L = 1.0000 + 4.5356 i</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="1.8" points="745.6,277.9 745.4,277.9 744.9,278.0 744.1,278.2 743.1,278.4 741.7,278.7 740.1,279.1 738.1,279.7 735.8,280.3 733.1,281.0 730.0,281.8 726.4,282.9 722.1,284.0 717.0,285.5 710.7,287.2 702.9,289.4 692.6,292.3 678.3,296.2 655.8,302.5"/>
+<circle cx="745.6" cy="277.9" r="4.5" fill="#ffffff" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 0: L = 0.5155 + 1.9078 i</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="1.8" points="724.4,130.1 724.4,130.1 724.2,130.1 723.9,130.1 723.5,130.1 723.0,130.1 722.4,130.1 721.7,130.1 720.8,130.1 719.7,130.1 718.5,130.1 717.0,130.1 715.3,130.1 713.3,130.1 711.0,130.1 708.2,130.1 704.9,130.1 700.8,130.1 695.9,130.1 689.7,130.1 681.8,130.1"/>
+<circle cx="724.4" cy="130.1" r="4.5" fill="#ffffff" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 0: L = 0.3444 + 4.5356 i</title></circle>
+<circle cx="681.8" cy="130.1" r="4.5" fill="#209d99" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 1: L = 0.0000 + 4.5356 i</title></circle>
+<circle cx="681.8" cy="385.1" r="4.5" fill="#209d99" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 1: L = 0.0000 + -0.0000 i</title></circle>
+<circle cx="681.8" cy="385.1" r="4.5" fill="#209d99" stroke="#209d99" stroke-width="1.8"><title>solution 3, s = 1: L = 0.0000 + -0.0000 i</title></circle>
+<line x1="133.8" y1="474.0" x2="133.8" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="133.8" y="789.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="241.4" y1="474.0" x2="241.4" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="241.4" y="789.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="348.9" y1="474.0" x2="348.9" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="348.9" y="789.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="456.5" y1="474.0" x2="456.5" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="456.5" y="789.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="80.0" y1="758.0" x2="520.0" y2="758.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="762.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="80.0" y1="651.6" x2="520.0" y2="651.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="655.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="80.0" y1="545.2" x2="520.0" y2="545.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="549.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="80.0" y1="774.0" x2="520.0" y2="774.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="474.0" x2="80.0" y2="774.0" stroke="#52514e" stroke-width="1"/>
+<text x="300.0" y="808.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth Re L</text>
+<text x="55.6" y="624.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 55.6 624.0)">frequency Im L (above 0; the rest mirrors it)</text>
+<text x="80.0" y="464.0" font-size="14" fill="#ec8e11" text-anchor="start" font-weight="600">solution 4</text>
+<line x1="133.8" y1="474" x2="133.8" y2="774" stroke="#52514e" stroke-dasharray="4 3"/>
+<polyline fill="none" stroke="#ec8e11" stroke-width="1.8" points="478.9,574.3 478.9,574.3 479.0,574.3 479.1,574.4 479.2,574.5 479.4,574.7 479.7,574.8 479.9,575.0 480.3,575.3 480.6,575.5 481.1,575.8 481.5,576.1 482.0,576.5 482.6,576.8 483.2,577.2 483.8,577.6 484.5,578.1 485.2,578.5 486.0,579.0 486.9,579.5 487.7,580.1"/>
+<circle cx="478.9" cy="574.3" r="4.5" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 0: L = 3.2082 + 3.4541 i</title></circle>
+<circle cx="487.7" cy="580.1" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = 3.2904 + 3.3451 i</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="1.8" points="420.3,634.4 420.3,634.4 420.4,634.4 420.4,634.5 420.5,634.6 420.6,634.7 420.8,634.9 421.0,635.0 421.2,635.3 421.4,635.5 421.7,635.7 422.0,636.0 422.3,636.3 422.7,636.6 423.1,637.0 423.6,637.3 424.0,637.7 424.6,638.1 425.1,638.6 425.8,639.0 426.4,639.5"/>
+<circle cx="420.3" cy="634.4" r="4.5" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 0: L = 2.6636 + 2.3241 i</title></circle>
+<circle cx="426.4" cy="639.5" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = 2.7204 + 2.2276 i</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="1.8" points="363.6,693.9 363.6,693.9 363.6,694.0 363.6,694.0 363.6,694.1 363.6,694.2 363.5,694.3 363.5,694.4 363.5,694.5 363.5,694.7 363.5,694.9 363.5,695.1 363.4,695.4 363.4,695.6 363.5,695.9 363.5,696.2 363.5,696.5 363.6,696.9 363.7,697.3 363.8,697.7 363.9,698.1"/>
+<circle cx="363.6" cy="693.9" r="4.5" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 0: L = 2.1368 + 1.2047 i</title></circle>
+<circle cx="363.9" cy="698.1" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = 2.1393 + 1.1261 i</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="1.8" points="348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6 348.9,500.6"/>
+<circle cx="348.9" cy="500.6" r="4.5" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 0: L = 2.0000 + 4.8384 i</title></circle>
+<circle cx="348.9" cy="500.6" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = 2.0000 + 4.8384 i</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="1.8" points="324.3,756.0 324.3,756.1 324.2,756.6 322.2,758.0 319.4,758.0 317.1,758.0 314.9,758.0 312.7,758.0 310.4,758.0 307.9,758.0 305.3,758.0 302.6,758.0 299.5,758.0 296.2,758.0 292.4,758.0 288.2,758.0 283.3,758.0 277.3,758.0 269.9,758.0 259.5,758.0 241.4,758.0"/>
+<circle cx="324.3" cy="756.0" r="4.5" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 0: L = 1.7713 + 0.0389 i</title></circle>
+<circle cx="241.4" cy="758.0" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = 1.0000 + 0.0000 i</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="1.8" points="324.3,758.0 324.3,758.0 324.2,758.0 325.9,758.0 328.3,758.0 330.0,758.0 331.5,758.0 333.0,758.0 334.3,758.0 335.6,758.0 336.9,758.0 338.2,758.0 339.4,758.0 340.6,758.0 341.8,758.0 343.0,758.0 344.2,758.0 345.4,758.0 346.6,758.0 347.8,758.0 348.9,758.0"/>
+<circle cx="324.3" cy="758.0" r="4.5" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 0: L = 1.7713 + -0.0389 i</title></circle>
+<circle cx="348.9" cy="758.0" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = 2.0000 + 0.0000 i</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="1.8" points="239.4,500.6 239.4,500.6 239.4,500.6 239.4,500.6 239.5,500.6 239.5,500.6 239.6,500.6 239.7,500.6 239.7,500.6 239.8,500.6 239.9,500.6 240.0,500.6 240.1,500.6 240.2,500.6 240.3,500.6 240.4,500.6 240.6,500.6 240.7,500.6 240.9,500.6 241.1,500.6 241.4,500.6"/>
+<circle cx="239.4" cy="500.6" r="4.5" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 0: L = 0.9816 + 4.8384 i</title></circle>
+<circle cx="241.4" cy="500.6" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = 1.0000 + 4.8384 i</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="1.8" points="202.0,657.6 201.9,657.6 201.5,657.7 200.9,657.9 200.1,658.1 199.0,658.4 197.8,658.7 196.3,659.2 194.6,659.7 192.6,660.4 190.2,661.1 187.5,662.0 184.3,663.0 180.4,664.2 175.7,665.7 169.8,667.5 162.1,669.8 151.3,673.0 134.7,677.9 100.7,687.5"/>
+<circle cx="202.0" cy="657.6" r="4.5" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 0: L = 0.6346 + 1.8882 i</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="1.8" points="181.2,500.6 181.2,500.6 181.0,500.6 180.6,500.6 180.1,500.6 179.5,500.6 178.6,500.6 177.6,500.6 176.4,500.6 175.0,500.6 173.3,500.6 171.4,500.6 169.2,500.6 166.7,500.6 163.7,500.6 160.4,500.6 156.5,500.6 152.1,500.6 147.0,500.6 141.0,500.6 133.8,500.6"/>
+<circle cx="181.2" cy="500.6" r="4.5" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 0: L = 0.4411 + 4.8384 i</title></circle>
+<circle cx="133.8" cy="500.6" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = 0.0000 + 4.8383 i</title></circle>
+<circle cx="133.8" cy="758.0" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = -0.0001 + -0.0000 i</title></circle>
+<circle cx="133.8" cy="758.0" r="4.5" fill="#ec8e11" stroke="#ec8e11" stroke-width="1.8"><title>solution 4, s = 1: L = -0.0001 + -0.0000 i</title></circle>
+<line x1="667.7" y1="474.0" x2="667.7" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="667.7" y="789.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="763.0" y1="474.0" x2="763.0" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="763.0" y="789.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="858.4" y1="474.0" x2="858.4" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="858.4" y="789.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="953.7" y1="474.0" x2="953.7" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="953.7" y="789.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="1049.1" y1="474.0" x2="1049.1" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1049.1" y="789.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="620.0" y1="758.8" x2="1060.0" y2="758.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="614.0" y="762.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="620.0" y1="657.4" x2="1060.0" y2="657.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="614.0" y="661.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="620.0" y1="555.9" x2="1060.0" y2="555.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="614.0" y="559.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="620.0" y1="774.0" x2="1060.0" y2="774.0" stroke="#52514e" stroke-width="1"/>
+<line x1="620.0" y1="474.0" x2="620.0" y2="774.0" stroke="#52514e" stroke-width="1"/>
+<text x="840.0" y="808.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth Re L</text>
+<text x="595.6" y="624.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 595.6 624.0)">frequency Im L (above 0; the rest mirrors it)</text>
+<text x="620.0" y="464.0" font-size="14" fill="#e34948" text-anchor="start" font-weight="600">solution 5</text>
+<line x1="667.7" y1="474" x2="667.7" y2="774" stroke="#52514e" stroke-dasharray="4 3"/>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="1023.6,530.5 1023.6,530.5 1023.7,530.5 1023.7,530.6 1023.9,530.7 1024.1,530.9 1024.3,531.0 1024.5,531.2 1024.8,531.4 1025.1,531.7 1025.5,532.0 1025.9,532.3 1026.4,532.6 1026.9,533.0 1027.4,533.4 1028.0,533.8 1028.6,534.2 1029.2,534.6 1029.9,535.1 1030.6,535.6 1031.4,536.1"/>
+<circle cx="1023.6" cy="530.5" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 3.7325 + 4.5021 i</title></circle>
+<circle cx="1031.4" cy="536.1" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = 3.8145 + 4.3907 i</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="971.9,587.0 972.0,587.1 972.0,587.1 972.1,587.2 972.2,587.3 972.3,587.4 972.4,587.5 972.6,587.7 972.8,587.9 973.0,588.1 973.3,588.4 973.6,588.7 973.9,589.0 974.3,589.3 974.7,589.6 975.1,590.0 975.6,590.4 976.1,590.8 976.7,591.3 977.2,591.7 977.9,592.2"/>
+<circle cx="971.9" cy="587.0" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 3.1911 + 3.3865 i</title></circle>
+<circle cx="977.9" cy="592.2" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = 3.2531 + 3.2854 i</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="921.0,643.1 921.0,643.1 921.0,643.1 921.0,643.2 921.1,643.3 921.1,643.4 921.2,643.5 921.3,643.7 921.4,643.8 921.5,644.0 921.7,644.2 921.8,644.5 922.0,644.7 922.2,645.0 922.4,645.3 922.7,645.6 923.0,646.0 923.3,646.4 923.6,646.8 924.0,647.2 924.4,647.6"/>
+<circle cx="921.0" cy="643.1" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 2.6566 + 2.2812 i</title></circle>
+<circle cx="924.4" cy="647.6" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = 2.6928 + 2.1924 i</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="871.7,698.8 871.7,698.8 871.6,698.8 871.6,698.8 871.5,698.9 871.5,698.9 871.4,699.0 871.3,699.1 871.2,699.3 871.1,699.4 871.0,699.6 870.9,699.7 870.7,699.9 870.6,700.2 870.5,700.4 870.3,700.7 870.2,701.0 870.0,701.3 869.9,701.7 869.8,702.1 869.7,702.5"/>
+<circle cx="871.7" cy="698.8" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 2.1395 + 1.1836 i</title></circle>
+<circle cx="869.7" cy="702.5" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = 2.1184 + 1.1100 i</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4 858.4,499.4"/>
+<circle cx="858.4" cy="499.4" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 2.0000 + 5.1157 i</title></circle>
+<circle cx="858.4" cy="499.4" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = 2.0000 + 5.1157 i</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="839.0,758.8 839.0,758.8 838.9,758.8 840.2,758.8 842.2,758.8 843.6,758.8 844.8,758.8 845.9,758.8 847.0,758.8 848.0,758.8 849.0,758.8 850.0,758.8 851.0,758.8 851.9,758.8 852.9,758.8 853.8,758.8 854.7,758.8 855.7,758.8 856.6,758.8 857.5,758.8 858.4,758.8"/>
+<circle cx="839.0" cy="758.8" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 1.7967 + -0.0358 i</title></circle>
+<circle cx="858.4" cy="758.8" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = 2.0000 + 0.0000 i</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="839.0,757.0 839.0,757.1 838.9,757.5 837.3,758.8 834.9,758.8 833.0,758.8 831.2,758.8 829.3,758.8 827.4,758.8 825.3,758.8 823.1,758.8 820.7,758.8 818.1,758.8 815.2,758.8 811.9,758.8 808.2,758.8 803.8,758.8 798.4,758.8 791.5,758.8 781.6,758.8 763.1,758.8"/>
+<circle cx="839.0" cy="757.0" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 1.7967 + 0.0358 i</title></circle>
+<circle cx="763.1" cy="758.8" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = 1.0004 + -0.0000 i</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="756.9,499.4 756.9,499.4 757.0,499.4 757.1,499.4 757.2,499.4 757.5,499.4 757.7,499.4 758.0,499.4 758.3,499.4 758.6,499.4 759.0,499.4 759.4,499.4 759.7,499.4 760.1,499.4 760.6,499.4 761.0,499.4 761.4,499.4 761.8,499.4 762.2,499.4 762.6,499.4 763.0,499.4"/>
+<circle cx="756.9" cy="499.4" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 0.9354 + 5.1157 i</title></circle>
+<circle cx="763.0" cy="499.4" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = 1.0000 + 5.1157 i</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="737.6,663.5 737.5,663.5 737.2,663.6 736.7,663.7 736.0,663.9 735.2,664.2 734.2,664.5 733.0,664.9 731.6,665.4 730.0,666.0 728.2,666.6 726.0,667.3 723.4,668.2 720.3,669.2 716.5,670.4 711.7,672.0 705.4,673.9 696.7,676.6 683.3,680.7 656.8,688.4"/>
+<circle cx="737.6" cy="663.5" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 0.7333 + 1.8792 i</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="1.8" points="716.4,499.4 716.3,499.4 716.0,499.4 715.6,499.4 715.0,499.4 714.2,499.4 713.3,499.4 712.0,499.4 710.6,499.4 709.0,499.4 707.1,499.4 705.0,499.4 702.5,499.4 699.8,499.4 696.8,499.4 693.5,499.4 689.7,499.4 685.5,499.4 680.7,499.4 675.0,499.4 667.7,499.4"/>
+<circle cx="716.4" cy="499.4" r="4.5" fill="#ffffff" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 0: L = 0.5106 + 5.1157 i</title></circle>
+<circle cx="667.7" cy="499.4" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = -0.0000 + 5.1158 i</title></circle>
+<circle cx="667.5" cy="758.8" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = -0.0020 + -0.0000 i</title></circle>
+<circle cx="667.5" cy="758.8" r="4.5" fill="#e34948" stroke="#e34948" stroke-width="1.8"><title>solution 5, s = 1: L = -0.0020 + -0.0000 i</title></circle>
+<text x="16.0" y="862.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">mode_rule_family.csv in solver/newmath, written by mode_rule.py modes</text>
+<text x="16.0" y="846.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="846.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence, solutions 2 to 6 at D = infinity</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1064" y="862" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

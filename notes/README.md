@@ -121,6 +121,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODES_FINITE_D.md](MODES_FINITE_D.md) | Growing modes of echoing solutions 2 to 5 at finite D (#1326) |
 | [MODES_FINITE_D_DD.md](MODES_FINITE_D_DD.md) | Solution 5's growing rates at D 35.5 to 49.8 in double-double, and where its first pair meets (#1326) |
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
+| [MODE_COUNT_RULE.md](MODE_COUNT_RULE.md) | A counting rule for the pairs of growing modes at D = ∞ (#1326) |
 | [MODE_FIELD_DD.md](MODE_FIELD_DD.md) | The test field's growing rates in double-double (#1326) |
 | [MODE_HORIZON.md](MODE_HORIZON.md) | The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083) |
 | [MODE_REACTION.md](MODE_REACTION.md) | The metric's reaction on the shift map at finite D (#1326) |
