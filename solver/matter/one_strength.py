@@ -15,7 +15,9 @@ w = (n - 1)/2 int_0^1 t^(n - 2) e(x t) dt with e = exp(-delta), g = 2 w/e, s phi
 The edge x = 1 is a characteristic when b >= w(1): nothing enters there and no condition is set (Hernanz 2026, sect. 2.2
 for D = 4: the anchor is an ingoing null ray).  With --floor=1 the edge speed is b = max(law, w(1)), so that holds at every step.
 BASE is a file of rows `r phi S h` with a first line `# R1 value`; the data are phi + p S h on r <= s.
-A run's side is the first peak of 1 - g outside [low, high] after the swings the data's own solution fills: above +1, below -1;
+With --final=1 a run's side is its ending alone: collapse +1, fade -1, steps and past u* 0.  --q=auto takes q of the
+aim from the last three crossings, kept between .15 and .40.
+Without it a run's side is the first peak of 1 - g outside [low, high] after the swings the data's own solution fills: above +1, below -1;
 a run that ends in between has side 0.  The cone is (u, ln r_c, u*): the past light cone of the end point, traced backward
 along the history of a run, and the edge follows (1 + d) times it."""
 import json
@@ -126,10 +128,21 @@ class Template:
         return mpfr(float(s.L[i])) + (Tp - a) / (b - a) * (mpfr(float(s.L[i + 1])) - mpfr(float(s.L[i]))) - m * per
 
 
-def reaim(zs, q):
-    """the end time aimed at from the last crossings: q is measured from the last three once there are three"""
+QLO, QHI = .15, .40
+
+
+def measured_q(zs, q, auto=False):
+    """q from the last three crossings once there are three (kept between QLO and QHI with auto), else the given q"""
     if len(zs) >= 3:
         q = (zs[-1] - zs[-2]) / (zs[-2] - zs[-3])
+        if auto:
+            q = min(max(float(q), QLO), QHI)
+    return q
+
+
+def reaim(zs, q, auto=False):
+    """the end time aimed at from the last crossings: q is measured from the last three once there are three"""
+    q = measured_q(zs, q, auto)
     return zs[-1] + (zs[-1] - zs[-2]) * q / (1 - q)
 
 
@@ -192,7 +205,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
                     pp[j].append(x)
                 ppeak = [0.0] * len(pmask)
                 if aim == 1 and len(zs) >= cf.get("aimfrom", 2):
-                    us = reaim(zs, q0)
+                    us = reaim(zs, q0, cf.get("qauto"))
                     aims.append(us)
                 if cf.get("early") and len(pk) > 1 and leaves(pk[-1], cf):
                     why = "side"
@@ -448,7 +461,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
                     pp[j].append(x)
                 ppeak = [0.0] * len(pmask)
                 if aim == 1 and len(zs) >= cf.get("aimfrom", 2):
-                    us = reaim(zs, q0)
+                    us = reaim(zs, q0, cf.get("qauto"))
                     aims.append(float(us))
                 if cf.get("early") and len(pk) > 1 and leaves(pk[-1], cf):
                     why = "side"
@@ -520,8 +533,11 @@ def leaves(x, cf):
 
 
 def side(r, cf=None):
-    """sign of the first peak that leaves the band (-1 below, +1 above), 0 for a run with no such peak"""
+    """sign of the first peak that leaves the band (-1 below, +1 above), 0 for a run with no such peak; with final the
+    side is the ending alone: +1 for a collapse, -1 for a fade, 0 for steps, past u* and the rest"""
     cf = dict(CFG, **(cf or {}))
+    if cf.get("final"):
+        return {"collapse": 1, "fade": -1}.get(r["why"], 0)
     for x in r["pk"]:
         if leaves(x, cf):
             return 1 if x > (cf["ref"] if cf.get("ref") else cf["high"]) else -1
@@ -558,7 +574,7 @@ def pick(sl, ss, zeroside=False):
 
 def bisect(ex, name, lo, hi, sl, cfg, cone, tol, W, evaluate=None, zeroside=False):
     """4-section by W runs at a time until the bracket is tol wide or stops shrinking; sl is the side of lo, hi has -sl"""
-    ev = evaluate or (lambda ps: [r for _, r in ex.map(job, [(name, p, dict(cfg, early=1), cone, False) for p in ps])])
+    ev = evaluate or (lambda ps: [r for _, r in ex.map(job, [(name, p, dict(cfg, early=0 if cfg.get("final") else 1), cone, False) for p in ps])])
     sh = -sl
     while hi - lo > tol:
         ps = [lo + (hi - lo) * (i + 1) / (W + 1) for i in range(W)]
@@ -583,9 +599,10 @@ def pair(ex, name, a, b, cfg, cone):
     return [r for _, r in ex.map(job, [(name, a, cfg, cone, True), (name, b, cfg, cone, True)])]
 
 
-def common(L, H, q):
-    """crossings both ends share, and the end time aimed at from the last two"""
+def common(L, H, q, auto=False):
+    """crossings both ends share, and the end time aimed at from the last two (q from the last three with auto)"""
     z = [x for x, y in zip(L["zs"], H["zs"]) if abs(x - y) < 1e-3 * abs(x - L["zs"][0] + 1e-9)]
+    q = measured_q(z, q, auto)
     return z, z[-1] + (z[-1] - z[-2]) * q / (1 - q)
 
 
@@ -616,12 +633,14 @@ def args(argv):
 
 def configure(kw):
     cfg = {}
-    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim", "aimfrom", "probe"):
+    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim", "aimfrom", "probe", "final"):
         if k in kw:
             cfg[k] = int(kw[k])
     for k in ("c", "d", "low", "high", "q", "ocol", "per", "ushift", "ref", "band"):
-        if k in kw:
+        if k in kw and not (k == "q" and kw[k] == "auto"):
             cfg[k] = float(kw[k])
+    if kw.get("q") == "auto":
+        cfg["qauto"] = 1
     if "in" in kw:
         INDIR[0] = cfg["in"] = kw["in"]
     if "cache" in kw:
@@ -674,39 +693,58 @@ P1 = 0.0545
 
 
 def sidecheck(kw):
-    """planted peak lists through bisect: a run without a leaving peak never closes a bracket; --mutate=zeroside is the old rule"""
-    cf = dict(CFG, ref=.0545, band=.02)
+    """planted runs through bisect: a run without a leaving peak (or, with final, one that ends in steps or past u*) never
+    closes a bracket; --mutate=zeroside is the old rule"""
     zs = kw.get("mutate") == "zeroside"
-
-    def planted(lo0, hi0):
-        def peaks(p):
-            if p < lo0:
-                return dict(why="side", slack=0., per=[], pk=[.0545, .0545, .0545, .0500, .0400])
-            if p > hi0:
-                return dict(why="side", slack=0., per=[], pk=[.0545, .0545, .0545, .0580, .2000])
-            return dict(why="steps", slack=0., per=[], pk=[.0545, .0545, .0545, .0545, .0546])
-        return lambda ps: [peaks(p) for p in ps]
-
     ok = True
-    ev = planted(.3, .3)
-    lo, hi = bisect(None, "planted", 0.0, 1.0, -1, cf, None, 1e-9, 4, evaluate=ev, zeroside=zs)
-    good = lo <= .3 <= hi and hi - lo <= 1e-9
-    print(f"planted p* = .3, no run between the limits: bracket {lo:.10f} {hi:.10f} {'PASS' if good else 'FAIL'}")
-    ok &= good
-    ev = planted(.3, .7)
-    try:
+    for final in (0, 1):
+        cf = dict(CFG, ref=.0545, band=.02, final=final)
+        tag = "final" if final else "first peak"
+
+        def planted(lo0, hi0):
+            def run(p):
+                if final:
+                    if p < lo0:
+                        return dict(why="fade", slack=0., per=[], pk=[.0545, .0545, .0100])
+                    if p > hi0:
+                        return dict(why="collapse", slack=0., per=[], pk=[.0545, .0545, .4100])
+                    return dict(why="past u*", slack=0., per=[], pk=[.0545, .0545, .0546])
+                if p < lo0:
+                    return dict(why="side", slack=0., per=[], pk=[.0545, .0545, .0545, .0500, .0400])
+                if p > hi0:
+                    return dict(why="side", slack=0., per=[], pk=[.0545, .0545, .0545, .0580, .2000])
+                return dict(why="steps", slack=0., per=[], pk=[.0545, .0545, .0545, .0545, .0546])
+            return lambda ps: [run(p) for p in ps]
+
+        ev = planted(.3, .3)
         lo, hi = bisect(None, "planted", 0.0, 1.0, -1, cf, None, 1e-9, 4, evaluate=ev, zeroside=zs)
-        print(f"planted runs between the limits on .3 to .7: closed a bracket {lo:.10f} {hi:.10f} FAIL")
-        ok = False
-    except ZeroSide as e:
-        print(f"planted runs between the limits on .3 to .7: stopped, {e} PASS")
-    except BadEnds as e:
-        print(f"planted runs between the limits on .3 to .7: {e} FAIL")
-        ok = False
+        good = lo <= .3 <= hi and hi - lo <= 1e-9
+        print(f"[{tag}] planted p* = .3, no run between the limits: bracket {lo:.10f} {hi:.10f} {'PASS' if good else 'FAIL'}")
+        ok &= good
+        ev = planted(.3, .7)
+        try:
+            lo, hi = bisect(None, "planted", 0.0, 1.0, -1, cf, None, 1e-9, 4, evaluate=ev, zeroside=zs)
+            print(f"[{tag}] planted runs between the limits on .3 to .7: closed a bracket {lo:.10f} {hi:.10f} FAIL")
+            ok = False
+        except ZeroSide as e:
+            print(f"[{tag}] planted runs between the limits on .3 to .7: stopped, {e} PASS")
+        except BadEnds as e:
+            print(f"[{tag}] planted runs between the limits on .3 to .7: {e} FAIL")
+            ok = False
+    cf = dict(CFG, ref=.0545, band=.02)
     for pk, want in (([.0545, .0540, .0445], -1), ([.0545, .0550, .0554], 0), ([.0545, .0560, .0600, .0800], 1), ([.0545], 0)):
         got = side(dict(pk=pk), cf)
         print(f"side of {pk}: {got}, want {want} {'PASS' if got == want else 'FAIL'}")
         ok &= got == want
+    cf = dict(cf, final=1)
+    for why, want in (("collapse", 1), ("fade", -1), ("steps", 0), ("past u*", 0), ("end", 0), ("nan", 0)):
+        got = side(dict(why=why, pk=[.0545, .0540, .0445]), cf)
+        print(f"final side of a run that ends in {why}: {got}, want {want} {'PASS' if got == want else 'FAIL'}")
+        ok &= got == want
+    for qs, want in (([0., 1., 1.3], .30), ([0., 1., 1.1], .15), ([0., 1., 1.9], .40), ([0., 1.], .2343)):
+        got = measured_q(qs, .2343, True)
+        print(f"q kept between .15 and .40 from {qs}: {got:.4f}, want {want} {'PASS' if abs(got - want) < 1e-9 else 'FAIL'}")
+        ok &= abs(got - want) < 1e-9
     return 0 if ok else 1
 
 
@@ -789,7 +827,7 @@ def main(argv):
                 return 1
             lo, hi = bisect(ex, name, lo, hi, side(L, cfg), cfg, None, num(kw.get("tol", "1e-9")), W)
             L, H = pair(ex, name, lo, hi, cfg, None)
-            z, us = common(L, H, cf["q"])
+            z, us = common(L, H, cf["q"], cf.get("qauto"))
             cone = trace(H["hist"], z[-1], us, cf["J"])
             print(f"ray: p {lo} width {float(hi - lo):.1e} [{time.time() - t0:.0f} s]\n  lo {say(L)}\n  hi {say(H)}\n  cone aimed at u* {us:.9f}, "
                   f"r_c(0)/R1 {np.exp(cone[1][0]) / base(name)[1]:.6f}, {len(z)} common crossings", flush=True)
@@ -800,7 +838,7 @@ def main(argv):
         cone = load_cone(kw["cone"])
         with ProcessPoolExecutor(W) as ex:
             L, H = pair(ex, name, lo, hi, cfg, cone)
-            z, us = common(L, H, cf["q"])
+            z, us = common(L, H, cf["q"], cf.get("qauto"))
             new = trace(H["hist"], z[-1], us, cf["J"])
             save_cone(kw["save"], new)
             print(f"recone: aimed u* {us:.9f} (was {cone[2]:.9f}), {len(z)} common crossings, [{time.time() - t0:.0f} s]\n  lo {say(L)}\n  hi {say(H)}", flush=True)
