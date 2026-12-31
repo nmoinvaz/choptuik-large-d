@@ -3,8 +3,8 @@
     python3 axi_lowD.py bisect BIN TABLE.csv WORK LO HI [--runs N] [--procs P] [--width W] [--mutate=swap] -- options
     python3 axi_lowD.py aim BIN LOW.csv TABLE.csv WORK DEPTH [--procs P] [--first G1,G2] -- options
     python3 axi_lowD.py echo TABLE.csv D=EXTREMA.csv ... [--check] [--mutate=drop]
-    python3 axi_lowD.py growth BIN TABLE.csv WORK PROFILE.csv GROWTH.csv --D 3.6|3.5|3.4 [--check] [--mutate=rate]
-    python3 axi_lowD.py compare PROFILE.csv SMALL_PROFILE.csv OUT.csv --factor 10 [--check] [--mutate=factor]
+    python3 axi_lowD.py growth BIN TABLE.csv WORK PROFILE.csv GROWTH.csv --D 3.6|3.5|3.4 [--p P] [--check] [--mutate=rate]
+    python3 axi_lowD.py compare PROFILE.csv SMALL_PROFILE.csv OUT.csv --factor 10 [--to T] [--align] [--check] [--mutate=factor]
     python3 axi_lowD.py known PROFILE.csv [--mutate=rate]
     python3 axi_lowD.py picture SNAP USTAR OUT.svg OUT.csv --D D --taus T,T,T,T,T [--check] [--mutate=degree]
     python3 axi_lowD.py selftest [--mutate=nan|order|sign]
@@ -13,7 +13,7 @@
 bracket, so that the short runs above the threshold do not wait for the long ones below it.  A run that ends on a NaN, at the edge or at its step limit is no
 side of the bracket, whatever its compactness reached.  Each row also holds f2, the largest |f2| anywhere in that run
 up to its stop: the stop at 2 m / r >= 0.85 is trusted for the side of a run only while f2 is at most 0.02.  A table
-that exists is continued: its rows give the bracket, and LO and HI are not run again.  WORK keeps one history per run.
+that exists is continued: its rows give the bracket, and LO and HI are not run again, except HI when no row is above.  WORK keeps one history per run.
 
 `aim` finds the runs close to the threshold at another angular resolution without bisecting from the start.  LOW.csv
 is a bisection at few degrees on the same radial grid.  Its dispersed runs give -ln tmax = c + gamma ln(gap) + a sine
@@ -24,7 +24,7 @@ resolution reads its own gap from that law, and the next two go 3 and 20 times c
 `echo` reads the echo period of round data from the maxima and minima that the two closest runs share
 (axi_critical.py ends) and compares its last two values with solution 1 of hp/data/solutions_all_D.csv, to 0.01.
 
-`growth` repeats the closest run below the threshold of TABLE.csv, takes u* from its own maxima and minima, and reads
+`growth` repeats the closest run below the threshold of TABLE.csv (or the dispersed run at P), takes u* from its own maxima and minima, and reads
 f2 at x = r / (u* - u) = 0.1, ..., 1 from snapshots into PROFILE.csv.  For each unit of tau it lists E, the largest
 |f2|, and E e^(-kappa tau) with kappa of the leading l = 2 mode.  The rates are read with a recurrence of fourth order,
 v(tau + h) = sum of c_j v(tau - j h), j = 0 to 3, h = Delta / 2, which two modes with any parts of period h obey: the
@@ -34,7 +34,9 @@ kappa must be within 0.02 of the linear value wherever the residual is at most 0
 
 `compare` sets two such profiles side by side: a run, and one with `factor` times less distortion, linear throughout.
 For each unit of tau, `ratio` is the size of f2 of the first over `factor` times that of the second, and `off` the size
-of the difference over the size of f2.
+of the difference over the size of f2.  Each run has its own u*, read from its own extrema, so runs on different radial
+grids are compared with --align: u* of the first is moved by the one number that makes the two closest over tau 2 to 6,
+and the number is listed.
 
 `known` reads the rate of a stored profile with the same recurrence.
 
@@ -42,7 +44,70 @@ of the difference over the size of f2.
 nearest the five tau, and below them psi along the axis and along the equator.  OUT.csv lists those two curves and where |psi| is largest on
 the disc.  psi = sum over even l of psi_l C_l^a(y) / C_l^a(1) with a = (D - 3) / 2 and y = -cos theta.
 
-The tables, in solver/matter/data:
+`shares` lists the largest size of the l = 2, 4 and 6 parts of psi and of f over x <= 1.5 at the given tau.
+
+The tables, in solver/matter/data, and the commands that write them.  BIN is axi_collapse, WORK a folder for the run
+histories.  Every bisection and aim continues the table it finds, so a command run again adds to it.
+
+axi_round_D3.5_bisect.csv, axi_round_D3.4_bisect.csv: round data on 60 nodes (D = 3.4 takes --n 1.4).
+    python3 axi_bisect.py BIN data/axi_round_D3.5_bisect.csv 0.3 0.5 --rounds 24 --points 3 -- --n 1.5 --nl 1 --per 60 --local 1
+axi_round_D3.5_per80_bisect.csv, axi_round_D3.4_per80_bisect.csv: on 80 nodes (D = 3.4: 0.3936 0.3956, --n 1.4).
+    python3 axi_bisect.py BIN data/axi_round_D3.5_per80_bisect.csv 0.355 0.3568 --rounds 50 --points 1 -- --n 1.5 --nl 1 --per 80 --local 1
+axi_round_D3.5_extrema.csv, axi_round_D3.4_extrema.csv, axi_round_D3.5_per80_extrema.csv,
+axi_round_D3.4_per80_extrema.csv: the maxima and minima of the two closest runs, each from its bisection table.
+    python3 axi_critical.py ends BIN data/axi_round_D3.5_bisect.csv data/axi_round_D3.5_extrema.csv -- --n 1.5 --nl 1 --per 60 --local 1
+axi_lowD_echo.csv, axi_lowD_echo_per80.csv: the echo periods (per80 with the per80 extrema).
+    python3 axi_lowD.py echo data/axi_lowD_echo.csv 3.5=data/axi_round_D3.5_extrema.csv 3.4=data/axi_round_D3.4_extrema.csv
+
+The collapse bisections, all with --eps 0.01 unless the name says otherwise, --local 1 and these options:
+--nl 3 --m 5, --nl 9 --m 14 or --nl 13 --m 20; --per 60 or 80; --maxsteps 700000 to 1500000; --n D - 2.
+    python3 axi_lowD.py bisect BIN data/axi_lowD_D3.6_nl3_per60.csv WORK 0.3 0.34 -- --n 1.6 ...
+    python3 axi_lowD.py bisect BIN data/axi_lowD_D3.5_nl3_per60.csv WORK 0.34 0.4 -- --n 1.5 ...
+    python3 axi_lowD.py bisect BIN data/axi_lowD_D3.4_nl3_per60.csv WORK 0.392 0.397 -- --n 1.4 ...
+    python3 axi_lowD.py bisect BIN data/axi_lowD_D3.5_nl3_per80.csv WORK 0.354 0.358 -- --n 1.5 ...
+    python3 axi_lowD.py bisect BIN data/axi_lowD_D3.4_nl3_per80.csv WORK 0.394 0.3948 -- --n 1.4 ...
+    python3 axi_lowD.py bisect BIN data/axi_lowD_D3.4_nl3_per60_bh99.csv WORK 0.3944429197440088 0.39444291975584 -- --n 1.4 ... --bh 0.99
+The two bisections on 80 nodes and l <= 4 were stopped once they could aim the runs below.
+    python3 axi_lowD.py aim BIN data/axi_lowD_D3.5_nl3_per60.csv data/axi_lowD_D3.5_nl9_per60.csv WORK 1e-13 -- --n 1.5 ...
+    python3 axi_lowD.py aim BIN data/axi_lowD_D3.5_nl3_per80.csv data/axi_lowD_D3.5_nl13_per80.csv WORK 1e-13 --first 1e-6,1e-7 -- --n 1.5 ...
+    python3 axi_lowD.py aim BIN data/axi_lowD_D3.4_nl3_per60.csv data/axi_lowD_D3.4_nl9_per60.csv WORK 1e-13 --first 1e-6,1e-7 -- --n 1.4 ...
+    python3 axi_lowD.py aim BIN data/axi_lowD_D3.4_nl3_per80.csv data/axi_lowD_D3.4_nl13_per80.csv WORK 1e-13 --first 1e-6,2e-7 -- --n 1.4 ...
+    python3 axi_lowD.py aim BIN data/axi_round_D3.5_bisect.csv data/axi_lowD_D3.5_nl3_per60_eps0.001.csv WORK 1e-14 -- --n 1.5 ... --eps 0.001
+    python3 axi_lowD.py aim BIN data/axi_round_D3.4_bisect.csv data/axi_lowD_D3.4_nl3_per60_eps0.001.csv WORK 1e-13 -- --n 1.4 ... --eps 0.001
+The D = 3.4 aims at l <= 16 and l <= 24 were continued with --bh 0.99, and the one at l <= 16 then by
+    python3 axi_lowD.py bisect BIN data/axi_lowD_D3.4_nl9_per60.csv WORK 0.3944429311400779 0.394442931535 --procs 4 -- --n 1.4 ... --bh 0.99
+
+The closest dispersing run of each table, its distortion per unit of tau and its profile:
+axi_lowD_D3.6_nl3_per60_growth.csv and axi_lowD_D3.6_nl3_per60_profile.csv,
+axi_lowD_D3.5_nl3_per60_growth.csv and axi_lowD_D3.5_nl3_per60_profile.csv,
+axi_lowD_D3.5_nl3_per60_eps0.001_growth.csv and axi_lowD_D3.5_nl3_per60_eps0.001_profile.csv,
+axi_lowD_D3.5_nl9_per60_growth.csv and axi_lowD_D3.5_nl9_per60_profile.csv,
+axi_lowD_D3.5_nl13_per80_growth.csv and axi_lowD_D3.5_nl13_per80_profile.csv,
+axi_lowD_D3.4_nl3_per60_bh99_growth.csv and axi_lowD_D3.4_nl3_per60_bh99_profile.csv,
+axi_lowD_D3.4_nl3_per60_eps0.001_growth.csv and axi_lowD_D3.4_nl3_per60_eps0.001_profile.csv,
+axi_lowD_D3.4_nl9_per60_growth.csv and axi_lowD_D3.4_nl9_per60_profile.csv,
+axi_lowD_D3.4_nl13_per80_growth.csv and axi_lowD_D3.4_nl13_per80_profile.csv (this one at --p 0.3943646017644957, the
+table holds a deeper run).
+    python3 axi_lowD.py growth BIN data/axi_lowD_D3.5_nl3_per60.csv WORK data/axi_lowD_D3.5_nl3_per60_profile.csv data/axi_lowD_D3.5_nl3_per60_growth.csv --D 3.5
+
+The comparisons:
+    python3 axi_lowD.py compare data/axi_lowD_D3.5_nl3_per60_profile.csv data/axi_lowD_D3.5_nl3_per60_eps0.001_profile.csv data/axi_lowD_D3.5_compare.csv --factor 10 --to 10.84
+    python3 axi_lowD.py compare data/axi_lowD_D3.5_nl9_per60_profile.csv data/axi_lowD_D3.5_nl3_per60_profile.csv data/axi_lowD_D3.5_nl9_compare.csv --factor 1 --to 9.13 --align
+    python3 axi_lowD.py compare data/axi_lowD_D3.5_nl13_per80_profile.csv data/axi_lowD_D3.5_nl3_per60_profile.csv data/axi_lowD_D3.5_nl13_compare.csv --factor 1 --to 7.39 --align
+    python3 axi_lowD.py compare data/axi_lowD_D3.4_nl3_per60_bh99_profile.csv data/axi_lowD_D3.4_nl3_per60_eps0.001_profile.csv data/axi_lowD_D3.4_compare.csv --factor 10 --to 9.16 --align
+    python3 axi_lowD.py compare data/axi_lowD_D3.4_nl9_per60_profile.csv data/axi_lowD_D3.4_nl3_per60_bh99_profile.csv data/axi_lowD_D3.4_nl9_nl3.csv --factor 1 --to 9.14 --align
+    python3 axi_lowD.py compare data/axi_lowD_D3.4_nl13_per80_profile.csv data/axi_lowD_D3.4_nl3_per60_bh99_profile.csv data/axi_lowD_D3.4_nl13_nl3.csv --factor 1 --to 7.48 --align
+    python3 axi_lowD.py compare data/axi_lowD_D3.4_nl13_per80_profile.csv data/axi_lowD_D3.4_nl3_per60_eps0.001_profile.csv data/axi_lowD_D3.4_nl13_compare.csv --factor 10 --to 7.48 --align
+    python3 axi_lowD.py compare data/axi_lowD_D3.4_nl9_per60_profile.csv data/axi_lowD_D3.4_nl3_per60_eps0.001_profile.csv data/axi_lowD_D3.4_nl9_compare.csv --factor 10 --to 9.14 --align
+
+axi_lowD_D3.4_shares_nl9.csv and axi_lowD_D3.5_shares_nl9.csv: the angular parts of the closest runs at l <= 16.
+    python3 axi_lowD.py shares SNAP 5.4604532937 data/axi_lowD_D3.4_shares_nl9.csv --taus 5,6,7,8,8.8
+
+The field of the same D = 3.4 data on 16 degrees: axi_lowD_D3.4_picture_nl9.csv.
+    python3 axi_lowD.py picture SNAP 5.4604532937 WORK/nl9.svg data/axi_lowD_D3.4_picture_nl9.csv --D 3.4 --taus 6,7,8,8.8
+
+The field of the closest D = 3.4 run: axi_lowD_D3.4_picture.csv and axi_lowD_D3.4_picture.svg.
+    python3 axi_lowD.py picture SNAP 5.4604439553966095 data/axi_lowD_D3.4_picture.svg data/axi_lowD_D3.4_picture.csv --D 3.4 --taus 6,7,8,8.8,10
 """
 import csv
 import math
@@ -128,6 +193,14 @@ def bisect(args, opts):
                 fh.flush()
             if side(rows[0], swap) is not True or side(rows[1], swap) is not False:
                 print(f"FAIL ends: p = {lo} gave {rows[0]['verdict']}, p = {hi} gave {rows[1]['verdict']}")
+                return 1
+        if bracket(rows)[1] is None:
+            row = one(binary, work, hi, opts)
+            rows.append(row)
+            w.writerow(row)
+            fh.flush()
+            if side(row, swap) is not False:
+                print(f"FAIL upper end: p = {hi} gave {row['verdict']}")
                 return 1
         running, finished = {}, 0
         while True:
@@ -330,16 +403,46 @@ def known(args, mutate):
     return 1 if failed else 0
 
 
+def shifted(series, d):
+    """The series with u* moved by d: tau becomes -ln(e^-tau + d)."""
+    out = []
+    for tau, v in series:
+        keep = np.exp(-tau) + d > 0
+        out.append((-np.log(np.exp(-tau[keep]) + d), v[keep]))
+    return out
+
+
+def ustar_shift(big, small, factor, lo=2.0, hi=6.0):
+    """The shift of u* of the first series that makes it closest to factor times the second over lo <= tau <= hi."""
+    def off(d):
+        got, said = [], []
+        for (tau, v), (other, w) in zip(shifted(big, d), small):
+            take = (tau >= lo) & (tau <= min(hi, other.max()))
+            got.append(v[take])
+            said.append(factor * np.interp(tau[take], other, w))
+        got, said = np.concatenate(got), np.concatenate(said)
+        return float(np.linalg.norm(got - said) / np.linalg.norm(got))
+
+    return float(min(np.linspace(-6e-4, 6e-4, 2401), key=off))
+
+
 def compare(args, check, mutate):
     big, small, out = args[0], args[1], args[2]
     factor = float(args[args.index("--factor") + 1]) * (3 if mutate == "factor" else 1)
     first, second = series_of(rows_of(big)), series_of(rows_of(small))
+    shift = None
+    if "--align" in args:
+        shift = ustar_shift(first, second, factor)
+        first = shifted(first, shift)
+        print(f"  u* of {os.path.basename(big)} moved by {shift:.1e}, fitted over tau 2 to 6")
     end = min(first[0][0].max(), second[0][0].max())
+    if "--to" in args:
+        end = min(end, float(args[args.index("--to") + 1]))
     rows = []
     for k in range(1, int(end + 0.5) + 1):
         got, said = [], []
         for (tau, v), (other, w) in zip(first, second):
-            take = (tau >= k - 0.5) & (tau < k + 0.5) & (tau <= other.max())
+            take = (tau >= k - 0.5) & (tau < k + 0.5) & (tau <= min(end, other.max()))
             got.append(v[take])
             said.append(factor * np.interp(tau[take], other, w))
         got, said = np.concatenate(got), np.concatenate(said)
@@ -354,6 +457,8 @@ def compare(args, check, mutate):
     ok = bool(early) and max(early) < 0.1
     print(f"{'ok  ' if ok else 'FAIL'} the two agree to 0.1 from tau 2 to 6: largest off "
           f"{max(early) if early else float('nan'):.3f}")
+    if shift is not None:
+        rows.append(["u_shift", f"{shift:.4e}", "", ""])
     return finish(out, ["tau", "largest_f2", "ratio", "off"], rows, check, mutate, not ok)
 
 
@@ -377,7 +482,10 @@ def growth(args, check, mutate):
     period, kappa, omega = LINEAR[dim]
     if mutate == "rate":
         period *= 1.1
-    best = max((r for r in rows_of(table) if r["verdict"] == "dispersed"), key=lambda r: float(r["p"]))
+    dispersed = [r for r in rows_of(table) if r["verdict"] == "dispersed"]
+    best = max(dispersed, key=lambda r: float(r["p"]))
+    if "--p" in args:
+        best = next(r for r in dispersed if r["p"] == args[args.index("--p") + 1])
     opts, p = best["options"].split(), float(best["p"])
     os.makedirs(work, exist_ok=True)
     history, snap = os.path.join(work, "below.csv"), os.path.join(work, "snap.bin")
@@ -447,7 +555,46 @@ def color(v):
     return "#" + "".join(f"{round(255 + (c - 255) * abs(v)):02x}" for c in end)
 
 
-XMAX, NR, NT = 1.5, 30, 24
+XMAX, NR, NT = 1.5, 22, 18
+
+
+def shares(args, check, mutate):
+    snap, ustar, out = args[0], float(args[1]), args[2]
+    wanted = [float(v) for v in args[args.index("--taus") + 1].split(",")]
+    found = {}
+    for u, r, psi, f in snapshots(snap):
+        if u >= ustar:
+            break
+        tau = -math.log(ustar - u)
+        for t in wanted:
+            if t not in found or abs(tau - t) < abs(found[t][0] - t):
+                found[t] = (tau, u, r.copy(), psi.copy(), f.copy())
+    rows = []
+    for t in wanted:
+        tau, u, r, psi, f = found[t]
+        inside = r <= XMAX * (ustar - u)
+        row = [f"{tau:.4f}"]
+        for name, v in (("psi", psi), ("f", f)):
+            first = 1 if name == "psi" else 0  # the columns of f start at degree 2, those of psi at 0
+            top = [float(np.abs(v[inside, first + k]).max()) if first + k < v.shape[1] else 0.0 for k in range(3)]
+            if mutate == "swap":
+                top = top[::-1]
+            row += [f"{x:.3e}" for x in top]
+        rows.append(row)
+    head = ["tau", "psi_2", "psi_4", "psi_6", "f_2", "f_4", "f_6"]
+    if check:
+        with open(out, encoding="utf-8") as g:
+            stored = list(csv.reader(g))
+        ok = stored == [head] + rows
+        print(("ok  " if ok else "FAIL") + " stored table")
+        return 0 if ok else 1
+    with open(out, "w", encoding="utf-8", newline="") as g:
+        w = csv.writer(g, lineterminator="\n")
+        w.writerow(head)
+        w.writerows(rows)
+    for row in rows:
+        print("  " + "  ".join(row))
+    return 0
 
 
 def picture(args, check, mutate):
@@ -568,7 +715,7 @@ def main():
     if argv and argv[0] == "aim":
         return aim(argv[1:], opts)
     mutate = next((a.split("=", 1)[1] for a in argv if a.startswith("--mutate=")), "")
-    assert mutate in ("", "nan", "order", "sign", "drop", "rate", "degree", "factor"), mutate
+    assert mutate in ("", "nan", "order", "sign", "drop", "rate", "degree", "factor", "swap"), mutate
     check = "--check" in argv
     argv = [a for a in argv if a != "--check" and not a.startswith("--mutate=")]
     if argv and argv[0] == "selftest":
@@ -581,6 +728,8 @@ def main():
         return echo(argv[1:], check, mutate)
     if argv and argv[0] == "growth":
         return growth(argv[1:], check, mutate)
+    if argv and argv[0] == "shares":
+        return shares(argv[1:], check, mutate)
     if argv and argv[0] == "picture":
         return picture(argv[1:], check, mutate)
     sys.exit(__doc__)

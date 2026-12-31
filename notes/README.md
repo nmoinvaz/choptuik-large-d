@@ -7,6 +7,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 |---|---|
 | [ALL_HARMONICS_MAP.md](ALL_HARMONICS_MAP.md) | What the all-harmonics certificate settles in the old proof plan (#89, #361) |
 | [AXI_COLLAPSE.md](AXI_COLLAPSE.md) | Collapse without spherical symmetry: an axisymmetric program on null cones (#1335) |
+| [AXI_LOWD.md](AXI_LOWD.md) | Almost round collapse below D = 3.8: D = 3.6, 3.5 and 3.4 (#1335) |
 | [A_FINITE_D_LOW.md](A_FINITE_D_LOW.md) | Which form of the all-harmonics certificate reaches D 40 to 60 (#89, #361) |
 | [BAND1_CONNECTION.md](BAND1_CONNECTION.md) | Band 1's amplitude and Prop. 4's light-cone coefficient (#1131) |
 | [BEYOND_LIGHT_CONE.md](BEYOND_LIGHT_CONE.md) | A solver beyond the light cone: feasibility study |
