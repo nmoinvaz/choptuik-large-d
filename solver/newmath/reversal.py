@@ -43,6 +43,15 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         it exits 1 when, at the node nearest xi = 0.8 and D = 4 and 6, its miss of the highest solution is over 3 times the
         unmutated one.
 
+    reversal.py cone DIR... [--mutate=eq|s_n]
+        on the cone, from each RT state: the residual of dy/dtau = (n - 1 + y)(y - g^2), y = (n - 1)(P - 1), relative to the
+        largest dy/dtau, and the largest misses of y = n (s + sigma g)^2/(s^2 + 1 + 2 s sigma g) - (n - 1) and of
+        q = -(2 s sigma + (s^2 + 1) g)/(s^2 + 1 + 2 s sigma g), sigma = sign dg/dtau.  The states hold no outgoing field at
+        xi = 1, so q there is the periodic solution of dq/dtau = (n/2) g + q (y + n/2 - 1).  Kind cone; exits 1 when a
+        residual passes 1e-3.  The residual is the state's own error: up to 1e-4 in superseded states, 2e-9 or less in the
+        highest solutions at D = 4 and 6.  eq: n + y in place of n - 1 + y.  s_n: s = sqrt n.  A mutation writes nothing and exits 1
+        when it is seen.
+
     reversal.py rates
         the guess that the curve difference of solution k falls like exp(-2(s - 1) L), L its wait: the rate
         ln(curve_k / curve_{k+1}) / (L_{k+1} - L_k) of each pair of the CSV (kind rate).  Exits 1 when fewer than half of the
@@ -57,6 +66,8 @@ repositories choptuik-large-d-raw and choptuik-large-d-raw2):
     python3 solver/newmath/reversal.py states RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
         RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
     python3 solver/newmath/reversal.py inside RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
+        RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
+    python3 solver/newmath/reversal.py cone RAW2/I1326-quiet-mm5 RAW2/I1326-low4-mm5 RAW2/I1326-s4low-win2 \\
         RAW2/I1326-low5-mm5 RAW2/I1326-third96-mm5 RAW/I1326-lowd-mm5
     python3 solver/newmath/reversal.py limit
     python3 solver/newmath/reversal.py rates
@@ -78,7 +89,8 @@ TABLE = os.path.join(HERE, "reversal.csv")
 NQ = 1024          # points of half an echo; the states hold at most 384 harmonics
 FIELDS = ("kind", "solution", "D", "M", "source", "Delta", "w", "w_formula", "miss", "curve", "curve_reversed", "curve_s_n",
           "curve_s_n2", "wait", "used", "ratio", "limit", "spread", "interp_err", "curve_limit", "curve_spread", "pass", "xi", "law_miss",
-          "mass_miss", "rate", "rate_guess", "tau", "g")
+          "mass_miss", "rate", "rate_guess", "tau", "g",
+          "ode_res", "y_miss", "q_miss")
 DS = (3.05, 3.1, 3.15, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.0, 4.2, 4.5, 4.8, 5.0, 5.3, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 9.0, 10.0,
       11.0, 12.0, 14.0, 16.0, 19.0, 23.0, 28.0, 34.0, 46.0, 55.0, 64.0, 74.0, 79.0, 96.0)
 BAR = (3.2, 8.0)
@@ -380,6 +392,52 @@ def plot():
     return 0
 
 
+def on_cone(st, shift=0, extra=0):
+    """(relative residual of the mass equation, largest miss of y, of q) on xi = 1"""
+    import rt_shoot as rs
+    n, s, N = st["D"] - 2, s_of(st["D"], shift), 1024
+    t = 2 * np.pi * np.arange(N) / N                        # half an echo: g and q change sign, the rest repeats
+    per = lambda f, anti=False: rs.fourier(f, t, anti)
+    k = np.fft.fftfreq(N, 1.0 / N)
+    ddt = lambda f: np.fft.ifft(1j * k * np.fft.fft(f)).real
+    turn = np.exp(0.5j * t)
+    danti = lambda f: turn * np.fft.ifft(1j * (k + 0.5) * np.fft.fft(f / turn))     # along the last axis
+    mu, p, m, w1 = st["mu"], per(st["p"]), per(st["m"]), per(st["w1"])
+    rho = mu + (w1 - p - m) / 2
+    w = mu - per(st["o3m"]) + ddt(np.log(rho))                                  # dtau/dt
+    g = per(st["o4m"], True) / w
+    y = (n - 1) * (rho * rho / ((mu - p) * (mu - m)) - 1)
+    dy = ddt(y) / w
+    res = np.abs(dy - (n - 1 + extra + y) * (y - g * g)).max() / np.abs(dy).max()
+    sg = np.sign(danti(g.astype(complex)).real * w)
+    den = s * s + 1 + 2 * s * sg * g
+    Dt = danti(np.eye(N)).T.real
+    assert np.abs(Dt @ g - danti(g).real).max() < 1e-8
+    q = np.linalg.solve(Dt - np.diag(w * (y + n / 2 - 1)), w * n / 2 * g)
+    return (float(res), float(np.abs(y - (n * (s + sg * g) ** 2 / den - (n - 1))).max()),
+            float(np.abs(q + (2 * s * sg + (s * s + 1) * g) / den).max()))
+
+
+def cone(dirs):
+    assert MUT in (None, "eq", "s_n"), MUT
+    best = best_states(dirs)[0]
+    rows, seen, worst = [], [], 0.0
+    for (k, D), (st, src) in sorted(best.items()):
+        res, ym, qm = on_cone(st, -1 if MUT == "s_n" else 0, 1 if MUT == "eq" else 0)
+        worst = max(worst, res)
+        rows.append(dict(kind="cone", solution=k, D=f"{st['D']:.10g}", M=st["M"], source=src, ode_res=f"{res:.3e}",
+                         y_miss=f"{ym:.3e}", q_miss=f"{qm:.3e}"))
+        if D in (4.0, 6.0) and k >= 4:
+            ref = on_cone(st)
+            seen.append(MUT is not None and (res > 1e-3 if MUT == "eq" else ym > 3 * ref[1] and qm > 3 * ref[2]))
+            print(f"D {D:g} solution {k}: residual {res:.1e}, y miss {ym:.3e}, q miss {qm:.3e}")
+    print(f"{len(rows)} states, largest residual {worst:.1e}")
+    if MUT:
+        return 1 if seen and all(seen) else 0
+    write([r for r in csv.DictReader(open(TABLE)) if r["kind"] != "cone"] + rows, TABLE)
+    return 0 if worst < 1e-3 else 1
+
+
 def write(rows, path):
     with open(path, "w", newline="") as f:
         o = csv.DictWriter(f, FIELDS, lineterminator="\n")
@@ -650,6 +708,8 @@ if __name__ == "__main__":
         sys.exit(states(ARGS[1:]))
     if ARGS[:1] == ["inside"] and len(ARGS) > 1:
         sys.exit(inside(ARGS[1:]))
+    if ARGS[:1] == ["cone"] and len(ARGS) > 1:
+        sys.exit(cone(ARGS[1:]))
     if ARGS == ["rates"]:
         sys.exit(rates())
     if ARGS == ["plot"]:
