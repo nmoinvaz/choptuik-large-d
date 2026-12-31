@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="880" viewBox="0 0 1060 880" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="1258" viewBox="0 0 1060 1258" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
-<rect width="1060" height="880" fill="#fcfcfb"/>
+<rect width="1060" height="1258" fill="#fcfcfb"/>
 <text x="16.0" y="24.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="normal">The reversal of the echoing solutions on the past light cone, against g' = (1 - g²)(s + g), s = √(D - 1)</text>
 <text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">g = √2 dφ/dln r, τ = -ln r.  k counts the solutions (echoes on the way to the center).  Dashed black is the formula; it has no fitted number.</text>
 <text x="24.0" y="70.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">D = 4: one reversal, shifted so that g = 0 at τ = 0</text>
@@ -100,6 +100,9 @@
 <g><circle cx="1055.8" cy="246.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>k = 1, D = 150: w = 0.81687</title></g>
 <g><circle cx="1082.3" cy="246.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>k = 1, D = 200: w = 0.81797</title></g>
 <g><circle cx="663.2" cy="208.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>k = 2, D = 4: w = 1.30447</title></g>
+<g><circle cx="700.2" cy="222.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>k = 2, D = 5: w = 1.09094</title></g>
+<g><circle cx="726.4" cy="231.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>k = 2, D = 6: w = 0.97906</title></g>
+<g><circle cx="746.8" cy="237.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>k = 2, D = 7: w = 0.91316</title></g>
 <g><circle cx="616.4" cy="193.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>k = 2, D = 3.1975: w = 1.56893</title></g>
 <g><circle cx="623.8" cy="194.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>k = 2, D = 3.2975: w = 1.53607</title></g>
 <g><circle cx="629.5" cy="196.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>k = 2, D = 3.38125: w = 1.50704</title></g>
@@ -216,6 +219,8 @@
 <g><circle cx="911.8" cy="261.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, D = 32.5204: w = 0.67920</title></g>
 <g><circle cx="929.6" cy="262.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, D = 39.11: w = 0.67651</title></g>
 <g><circle cx="976.1" cy="262.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, D = 63.8031: w = 0.67563</title></g>
+<g><circle cx="630.7" cy="194.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, D = 3.4: w = 1.53446</title></g>
+<g><circle cx="633.9" cy="196.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, D = 3.45: w = 1.51204</title></g>
 <g><circle cx="637.0" cy="197.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, D = 3.5: w = 1.49061</title></g>
 <g><circle cx="642.9" cy="199.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, D = 3.6: w = 1.45043</title></g>
 <g><circle cx="648.4" cy="201.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, D = 3.7: w = 1.41340</title></g>
@@ -457,8 +462,9 @@
 <g><circle cx="122.0" cy="646.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 4, k = 2: 4.47e-02</title></g>
 <g><circle cx="164.0" cy="712.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 4, k = 3: 1.00e-02</title></g>
 <g><circle cx="206.0" cy="774.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 4, k = 4: 2.35e-03</title></g>
-<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="80.0,592.7 164.0,700.2 206.0,735.0 248.0,770.1"/>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="80.0,592.7 122.0,648.5 164.0,700.2 206.0,735.0 248.0,770.1"/>
 <g><circle cx="80.0" cy="592.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 6, k = 1: 1.56e-01</title></g>
+<g><circle cx="122.0" cy="648.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 6, k = 2: 4.31e-02</title></g>
 <g><circle cx="164.0" cy="700.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 6, k = 3: 1.31e-02</title></g>
 <g><circle cx="206.0" cy="735.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 6, k = 4: 5.89e-03</title></g>
 <g><circle cx="248.0" cy="770.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 6, k = 5: 2.62e-03</title></g>
@@ -557,5 +563,187 @@
 <circle cx="916.2" cy="552" r="4.5" fill="#1baf7a"/>
 <text x="900.2" y="556.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">k = 2</text>
 <circle cx="858.3" cy="552" r="4.5" fill="#eb6834"/>
-<text x="16.0" y="868.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/reversal.csv, drawn by solver/newmath/reversal.py plot</text>
+<text x="24.0" y="874.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">w - formula against the length of the wait L</text>
+<text x="24.0" y="890.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">one decaying wave would put every k on one curve; it does not</text>
+<line x1="176.9" y1="920.0" x2="176.9" y2="1190.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="176.9" y="1205.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="306.2" y1="920.0" x2="306.2" y2="1190.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="306.2" y="1205.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="435.4" y1="920.0" x2="435.4" y2="1190.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="435.4" y="1205.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="80.0" y1="1163.0" x2="500.0" y2="1163.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="1167.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-2</text>
+<line x1="80.0" y1="1109.0" x2="500.0" y2="1109.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="1113.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="80.0" y1="1055.0" x2="500.0" y2="1055.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="1059.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="80.0" y1="1001.0" x2="500.0" y2="1001.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="1005.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="80.0" y1="947.0" x2="500.0" y2="947.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="951.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="80.0" y1="1190.0" x2="500.0" y2="1190.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="920.0" x2="80.0" y2="1190.0" stroke="#52514e" stroke-width="1"/>
+<text x="290.0" y="1224.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">wait L (part of a half echo with |g| &gt; 0.9, in τ)</text>
+<text x="49.2" y="1055.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 49.2 1055.0)">(w - formula) × 1000, only |.| &lt; 2.5 shown</text>
+<line x1="80.0" y1="1055.0" x2="500.0" y2="1055.0" stroke="#0b0b0b" stroke-width="1"/>
+<g><circle cx="363.2" cy="1157.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.884: -1.906e-3</title></g>
+<g><circle cx="361.0" cy="1140.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.849: -1.588e-3</title></g>
+<g><circle cx="357.4" cy="1115.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.793: -1.123e-3</title></g>
+<g><circle cx="353.2" cy="1100.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.728: -0.834e-3</title></g>
+<g><circle cx="350.8" cy="1094.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.691: -0.722e-3</title></g>
+<g><circle cx="347.9" cy="1089.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.646: -0.645e-3</title></g>
+<g><circle cx="342.6" cy="1086.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.564: -0.585e-3</title></g>
+<g><circle cx="337.4" cy="1087.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.483: -0.606e-3</title></g>
+<g><circle cx="331.8" cy="1091.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.396: -0.675e-3</title></g>
+<g><circle cx="326.7" cy="1096.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.318: -0.769e-3</title></g>
+<g><circle cx="321.7" cy="1102.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.240: -0.872e-3</title></g>
+<g><circle cx="316.8" cy="1107.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.165: -0.975e-3</title></g>
+<g><circle cx="312.1" cy="1112.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.091: -1.072e-3</title></g>
+<g><circle cx="307.0" cy="1117.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.014: -1.158e-3</title></g>
+<g><circle cx="302.5" cy="1121.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.944: -1.235e-3</title></g>
+<g><circle cx="298.1" cy="1125.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.876: -1.302e-3</title></g>
+<g><circle cx="293.9" cy="1128.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.810: -1.361e-3</title></g>
+<g><circle cx="289.7" cy="1131.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.745: -1.413e-3</title></g>
+<g><circle cx="285.7" cy="1133.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.683: -1.461e-3</title></g>
+<g><circle cx="281.7" cy="1136.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.622: -1.507e-3</title></g>
+<g><circle cx="277.5" cy="1138.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.557: -1.551e-3</title></g>
+<g><circle cx="273.1" cy="1141.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.489: -1.604e-3</title></g>
+<g><circle cx="268.9" cy="1144.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.423: -1.657e-3</title></g>
+<g><circle cx="264.4" cy="1147.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.354: -1.710e-3</title></g>
+<g><circle cx="260.4" cy="1150.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.291: -1.760e-3</title></g>
+<g><circle cx="255.8" cy="1152.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.221: -1.805e-3</title></g>
+<g><circle cx="252.6" cy="1154.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.171: -1.835e-3</title></g>
+<g><circle cx="249.4" cy="1155.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.122: -1.855e-3</title></g>
+<g><circle cx="246.0" cy="1155.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.069: -1.862e-3</title></g>
+<g><circle cx="236.2" cy="1150.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 2.917: -1.775e-3</title></g>
+<g><circle cx="227.0" cy="1133.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 2.775: -1.456e-3</title></g>
+<g><circle cx="218.0" cy="1100.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 2.636: -0.835e-3</title></g>
+<g><circle cx="207.0" cy="1026.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 2.465: +0.530e-3</title></g>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="363.2,1157.9 361.0,1140.8 357.4,1115.6 353.2,1100.0 350.8,1094.0 347.9,1089.8 342.6,1086.6 337.4,1087.7 331.8,1091.4 326.7,1096.5 321.7,1102.1 316.8,1107.7 312.1,1112.9 307.0,1117.5 302.5,1121.7 298.1,1125.3 293.9,1128.5 289.7,1131.3 285.7,1133.9 281.7,1136.4 277.5,1138.8 273.1,1141.6 268.9,1144.5 264.4,1147.3 260.4,1150.0 255.8,1152.5 252.6,1154.1 249.4,1155.2 246.0,1155.5 236.2,1150.8 227.0,1133.6 218.0,1100.1 207.0,1026.4"/>
+<g><circle cx="494.9" cy="1088.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 6.921: -0.618e-3</title></g>
+<g><circle cx="486.6" cy="1082.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 6.793: -0.510e-3</title></g>
+<g><circle cx="477.5" cy="1076.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 6.651: -0.388e-3</title></g>
+<g><circle cx="461.2" cy="1062.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 6.399: -0.141e-3</title></g>
+<g><circle cx="446.0" cy="1051.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 6.164: +0.068e-3</title></g>
+<g><circle cx="431.3" cy="1043.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.936: +0.209e-3</title></g>
+<g><circle cx="417.9" cy="1040.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.729: +0.273e-3</title></g>
+<g><circle cx="405.3" cy="1041.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.534: +0.260e-3</title></g>
+<g><circle cx="392.8" cy="1045.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.341: +0.182e-3</title></g>
+<g><circle cx="381.0" cy="1052.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.158: +0.056e-3</title></g>
+<g><circle cx="375.6" cy="1056.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.074: -0.019e-3</title></g>
+<g><circle cx="369.7" cy="1060.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.984: -0.102e-3</title></g>
+<g><circle cx="359.4" cy="1069.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.823: -0.271e-3</title></g>
+<g><circle cx="349.0" cy="1078.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.664: -0.434e-3</title></g>
+<g><circle cx="339.3" cy="1085.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.514: -0.573e-3</title></g>
+<g><circle cx="338.8" cy="1086.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.505: -0.576e-3</title></g>
+<g><circle cx="329.7" cy="1091.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.364: -0.680e-3</title></g>
+<g><circle cx="320.2" cy="1094.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.218: -0.732e-3</title></g>
+<g><circle cx="311.2" cy="1093.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.078: -0.716e-3</title></g>
+<g><circle cx="302.8" cy="1088.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.949: -0.620e-3</title></g>
+<g><circle cx="296.2" cy="1080.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.846: -0.475e-3</title></g>
+<g><circle cx="288.0" cy="1065.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.720: -0.200e-3</title></g>
+<g><circle cx="280.2" cy="1044.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.599: +0.187e-3</title></g>
+<g><circle cx="278.6" cy="1040.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.574: +0.278e-3</title></g>
+<g><circle cx="271.8" cy="1014.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.468: +0.748e-3</title></g>
+<g><circle cx="263.7" cy="976.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.344: +1.453e-3</title></g>
+<polyline fill="none" stroke="#eda100" stroke-width="2" points="494.9,1088.4 486.6,1082.5 477.5,1076.0 461.2,1062.6 446.0,1051.3 431.3,1043.7 417.9,1040.3 405.3,1041.0 392.8,1045.2 381.0,1052.0 375.6,1056.0 369.7,1060.5 359.4,1069.6 349.0,1078.4 339.3,1085.9 338.8,1086.1 329.7,1091.7 320.2,1094.5 311.2,1093.7 302.8,1088.5 296.2,1080.6 288.0,1065.8 280.2,1044.9 278.6,1040.0 271.8,1014.6 263.7,976.5"/>
+<text x="496.0" y="934.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">k = 4</text>
+<circle cx="454.1" cy="930" r="4.5" fill="#eda100"/>
+<text x="438.1" y="934.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">k = 3</text>
+<circle cx="396.2" cy="930" r="4.5" fill="#1baf7a"/>
+<text x="380.2" y="934.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">k = 2</text>
+<circle cx="338.3" cy="930" r="4.5" fill="#eb6834"/>
+<text x="544.0" y="874.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The same against D: solution 4 changes sign three times</text>
+<text x="544.0" y="890.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solutions 2 and 3 once each, near D = 5.1 to 5.4</text>
+<line x1="600.0" y1="920.0" x2="600.0" y2="1190.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="600.0" y="1205.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="740.0" y1="920.0" x2="740.0" y2="1190.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="740.0" y="1205.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="880.0" y1="920.0" x2="880.0" y2="1190.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="880.0" y="1205.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="1020.0" y1="920.0" x2="1020.0" y2="1190.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1020.0" y="1205.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="600.0" y1="1163.0" x2="1020.0" y2="1163.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.0" y="1167.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-2</text>
+<line x1="600.0" y1="1109.0" x2="1020.0" y2="1109.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.0" y="1113.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="600.0" y1="1055.0" x2="1020.0" y2="1055.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.0" y="1059.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="600.0" y1="1001.0" x2="1020.0" y2="1001.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.0" y="1005.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="600.0" y1="947.0" x2="1020.0" y2="947.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.0" y="951.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="600.0" y1="1190.0" x2="1020.0" y2="1190.0" stroke="#52514e" stroke-width="1"/>
+<line x1="600.0" y1="920.0" x2="600.0" y2="1190.0" stroke="#52514e" stroke-width="1"/>
+<text x="810.0" y="1224.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="569.2" y="1055.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 569.2 1055.0)">(w - formula) × 1000, only |.| &lt; 2.5 shown</text>
+<line x1="600.0" y1="1055.0" x2="1020.0" y2="1055.0" stroke="#0b0b0b" stroke-width="1"/>
+<g><circle cx="628.0" cy="1157.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.200: -1.906e-3</title></g>
+<g><circle cx="630.8" cy="1140.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.220: -1.588e-3</title></g>
+<g><circle cx="636.4" cy="1115.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.260: -1.123e-3</title></g>
+<g><circle cx="642.0" cy="1100.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.300: -0.834e-3</title></g>
+<g><circle cx="645.4" cy="1094.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.325: -0.722e-3</title></g>
+<g><circle cx="649.0" cy="1089.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.350: -0.645e-3</title></g>
+<g><circle cx="656.0" cy="1086.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.400: -0.585e-3</title></g>
+<g><circle cx="663.0" cy="1087.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.450: -0.606e-3</title></g>
+<g><circle cx="670.0" cy="1091.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.500: -0.675e-3</title></g>
+<g><circle cx="677.0" cy="1096.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.550: -0.769e-3</title></g>
+<g><circle cx="684.0" cy="1102.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.600: -0.872e-3</title></g>
+<g><circle cx="691.0" cy="1107.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.650: -0.975e-3</title></g>
+<g><circle cx="698.0" cy="1112.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.700: -1.072e-3</title></g>
+<g><circle cx="705.0" cy="1117.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.750: -1.158e-3</title></g>
+<g><circle cx="712.0" cy="1121.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.800: -1.235e-3</title></g>
+<g><circle cx="719.0" cy="1125.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.850: -1.302e-3</title></g>
+<g><circle cx="726.0" cy="1128.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.900: -1.361e-3</title></g>
+<g><circle cx="733.0" cy="1131.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 3.950: -1.413e-3</title></g>
+<g><circle cx="740.0" cy="1133.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.000: -1.461e-3</title></g>
+<g><circle cx="747.0" cy="1136.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.050: -1.507e-3</title></g>
+<g><circle cx="754.0" cy="1138.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.100: -1.551e-3</title></g>
+<g><circle cx="762.4" cy="1141.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.160: -1.604e-3</title></g>
+<g><circle cx="770.8" cy="1144.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.220: -1.657e-3</title></g>
+<g><circle cx="779.2" cy="1147.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.280: -1.710e-3</title></g>
+<g><circle cx="787.6" cy="1150.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.340: -1.760e-3</title></g>
+<g><circle cx="796.0" cy="1152.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.400: -1.805e-3</title></g>
+<g><circle cx="803.0" cy="1154.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.450: -1.835e-3</title></g>
+<g><circle cx="810.0" cy="1155.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.500: -1.855e-3</title></g>
+<g><circle cx="817.0" cy="1155.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.550: -1.862e-3</title></g>
+<g><circle cx="838.0" cy="1150.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.700: -1.775e-3</title></g>
+<g><circle cx="859.0" cy="1133.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 4.850: -1.456e-3</title></g>
+<g><circle cx="880.0" cy="1100.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 5.000: -0.835e-3</title></g>
+<g><circle cx="908.0" cy="1026.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>k = 3, 5.200: +0.530e-3</title></g>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="628.0,1157.9 630.8,1140.8 636.4,1115.6 642.0,1100.0 645.4,1094.0 649.0,1089.8 656.0,1086.6 663.0,1087.7 670.0,1091.4 677.0,1096.5 684.0,1102.1 691.0,1107.7 698.0,1112.9 705.0,1117.5 712.0,1121.7 719.0,1125.3 726.0,1128.5 733.0,1131.3 740.0,1133.9 747.0,1136.4 754.0,1138.8 762.4,1141.6 770.8,1144.5 779.2,1147.3 787.6,1150.0 796.0,1152.5 803.0,1154.1 810.0,1155.2 817.0,1155.5 838.0,1150.8 859.0,1133.6 880.0,1100.1 908.0,1026.4"/>
+<g><circle cx="656.0" cy="1088.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.400: -0.618e-3</title></g>
+<g><circle cx="663.0" cy="1082.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.450: -0.510e-3</title></g>
+<g><circle cx="670.0" cy="1076.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.500: -0.388e-3</title></g>
+<g><circle cx="684.0" cy="1062.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.600: -0.141e-3</title></g>
+<g><circle cx="698.0" cy="1051.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.700: +0.068e-3</title></g>
+<g><circle cx="712.0" cy="1043.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.800: +0.209e-3</title></g>
+<g><circle cx="726.0" cy="1040.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 3.900: +0.273e-3</title></g>
+<g><circle cx="740.0" cy="1041.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.000: +0.260e-3</title></g>
+<g><circle cx="754.0" cy="1045.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.100: +0.182e-3</title></g>
+<g><circle cx="768.0" cy="1052.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.200: +0.056e-3</title></g>
+<g><circle cx="774.9" cy="1056.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.249: -0.019e-3</title></g>
+<g><circle cx="782.0" cy="1060.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.300: -0.102e-3</title></g>
+<g><circle cx="796.0" cy="1069.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.400: -0.271e-3</title></g>
+<g><circle cx="810.0" cy="1078.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.500: -0.434e-3</title></g>
+<g><circle cx="823.7" cy="1085.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.598: -0.573e-3</title></g>
+<g><circle cx="824.0" cy="1086.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.600: -0.576e-3</title></g>
+<g><circle cx="838.0" cy="1091.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.700: -0.680e-3</title></g>
+<g><circle cx="852.0" cy="1094.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.800: -0.732e-3</title></g>
+<g><circle cx="866.0" cy="1093.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 4.900: -0.716e-3</title></g>
+<g><circle cx="880.0" cy="1088.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.000: -0.620e-3</title></g>
+<g><circle cx="891.2" cy="1080.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.080: -0.475e-3</title></g>
+<g><circle cx="905.2" cy="1065.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.180: -0.200e-3</title></g>
+<g><circle cx="919.2" cy="1044.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.280: +0.187e-3</title></g>
+<g><circle cx="922.0" cy="1040.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.300: +0.278e-3</title></g>
+<g><circle cx="934.6" cy="1014.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.390: +0.748e-3</title></g>
+<g><circle cx="950.0" cy="976.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>k = 4, 5.500: +1.453e-3</title></g>
+<polyline fill="none" stroke="#eda100" stroke-width="2" points="656.0,1088.4 663.0,1082.5 670.0,1076.0 684.0,1062.6 698.0,1051.3 712.0,1043.7 726.0,1040.3 740.0,1041.0 754.0,1045.2 768.0,1052.0 774.9,1056.0 782.0,1060.5 796.0,1069.6 810.0,1078.4 823.7,1085.9 824.0,1086.1 838.0,1091.7 852.0,1094.5 866.0,1093.7 880.0,1088.5 891.2,1080.6 905.2,1065.8 919.2,1044.9 922.0,1040.0 934.6,1014.6 950.0,976.5"/>
+<text x="1016.0" y="934.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">k = 4</text>
+<circle cx="974.1" cy="930" r="4.5" fill="#eda100"/>
+<text x="958.1" y="934.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">k = 3</text>
+<circle cx="916.2" cy="930" r="4.5" fill="#1baf7a"/>
+<text x="900.2" y="934.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">k = 2</text>
+<circle cx="858.3" cy="930" r="4.5" fill="#eb6834"/>
+<text x="16.0" y="1246.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/reversal.csv, drawn by solver/newmath/reversal.py plot</text>
 </svg>

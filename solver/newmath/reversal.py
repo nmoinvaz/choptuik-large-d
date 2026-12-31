@@ -57,6 +57,12 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         ln(curve_k / curve_{k+1}) / (L_{k+1} - L_k) of each pair of the CSV (kind rate).  Exits 1 when fewer than half of the
         rates are within a tenth of 2(s - 1).  "planted" puts waits and curves of that law through the same code.
 
+    reversal.py collapse [--mutate=planted|planted_k]
+        whether w - formula of solutions 2 to 6 (3.2 <= D <= 9.5) is one curve in the wait L, or, scaled by the static
+        solution's perturbation pair -n/2 +- i sqrt(2n - n^2/4), one curve in the phase.  Nothing is fitted.  One curve
+        means two solutions agree in sign and within a factor 2 at 90 % of their common points.  Also each solution's
+        sign changes, and the values at equal waits.  Exit 1 unless both collapse.  planted: put one curve in place of
+        the data (must exit 0).  planted_k: a curve whose size grows with k (must exit 1).
     reversal.py counts [--mutate=s_n]
         J = (n/2)(Delta/(2 w) - 1) of each state of the CSV, its step from the solution below, and half period - wait -
         reversal, where the wait is the part of a half period with |g| > 0.9 and "reversal" is the formula's time from
@@ -80,6 +86,7 @@ Float64 only; no 80-bit longdouble.  Needs numpy, and sympy for exact.
 """
 import csv
 import glob
+import itertools
 import json
 import math
 import os
@@ -311,6 +318,68 @@ def rates():
     return 0 if 2 * near >= len(got) else 1
 
 
+def by_wait(rows):
+    """{solution k: (D, wait, w - formula) sorted by D} of the states at 3.2 <= D <= 9.5, one a (k, D), RT first"""
+    have = {}
+    for r in sorted(rows, key=lambda r: r["kind"] != "rt"):
+        k, D = int(r["solution"]), round(float(r["D"]), 9)
+        if r["kind"] in ("rt", "polar") and 2 <= k <= 6 and 3.2 <= D <= 9.5:
+            have.setdefault((k, D), (float(r["wait"]), float(r["miss"])))
+    return {k: np.array([(D, *have[j, D]) for j, D in sorted(have) if j == k]).T for k in sorted({j for j, _ in have})}
+
+
+def one_curve(curves):
+    """the share of points, over every pair of solutions on their common range of x, where the two y agree in sign and
+    within a factor 2; curves: {k: (x, y)}"""
+    good = total = 0
+    for a, b in itertools.combinations(sorted(curves), 2):
+        (xa, ya), (xb, yb) = (curves[k][:, np.argsort(curves[k][0])] for k in (a, b))
+        lo, hi = max(xa[0], xb[0]), min(xa[-1], xb[-1])
+        if hi <= lo:
+            continue
+        x = np.linspace(lo, hi, 101)
+        u, v = np.interp(x, xa, ya), np.interp(x, xb, yb)
+        good += int(np.sum((u * v > 0) & (np.abs(u) < 2 * np.abs(v)) & (np.abs(v) < 2 * np.abs(u))))
+        total += len(x)
+    return good / total, total
+
+
+def collapse():
+    assert MUT in (None, "planted", "planted_k"), MUT
+    data = by_wait(list(csv.DictReader(open(TABLE))))
+    pair = {k: np.sqrt(np.maximum(2 * (D - 2) - (D - 2) ** 2 / 4, 0)) for k, (D, _, _) in data.items()}
+    shares = []
+    for name, coordinate in (("w - formula against the wait L", lambda k, D, L, m: (L, m)),
+                             ("(w - formula) e^(n L/2) against L sqrt(2n - n^2/4)",
+                              lambda k, D, L, m: (pair[k] * L, m * np.exp((D - 2) * L / 2)))):
+        curves = {k: np.array(coordinate(k, *v)) for k, v in data.items()}
+        if MUT:
+            for k, c in curves.items():
+                c[1] = np.exp(-c[0] / 3) * np.cos(c[0]) * (k / 3 if MUT == "planted_k" else 1)
+        share, total = one_curve(curves)
+        shares.append(share)
+        print(f"{name}: two solutions agree at {100 * share:.1f}% of {total} common points")
+    if not MUT:
+        for k, (D, L, m) in data.items():
+            zeros = [(D[i] + (D[i + 1] - D[i]) * m[i] / (m[i] - m[i + 1]), L[i] + (L[i + 1] - L[i]) * m[i] / (m[i] - m[i + 1]))
+                     for i in range(len(D) - 1) if m[i] * m[i + 1] < 0]
+            low = (D >= 3.4) & (D <= 5.2)
+            print(f"solution {k}: w - formula changes sign at " + (", ".join(f"D {a:.2f} (L {b:.2f})" for a, b in zeros) or "no D")
+                  + (f"; largest |w - formula| at D 3.4 to 5.2: {np.abs(m[low]).max():.2e}" if low.sum() > 2 else ""))
+        for at in (2.0, 2.8, 3.8):
+            got = [(k, np.interp(at, L[::-1], m[::-1]), np.interp(at, L[::-1], D[::-1])) for k, (D, L, m) in data.items()
+                   if L.min() <= at <= L.max()]
+            print(f"wait {at:g}: " + ", ".join(f"solution {k} {m:+.2e} (D {D:.2f})" for k, m, D in got))
+        at4 = [(k, float(L[np.abs(D - 4) < 1e-9][0]), float(m[np.abs(D - 4) < 1e-9][0])) for k, (D, L, m) in data.items()
+               if np.any(np.abs(D - 4) < 1e-9)]
+        steps = [math.sqrt(3) * (b[1] - a[1]) / math.pi for a, b in zip(at4, at4[1:])]
+        print("D 4: w - formula " + " ".join(f"{k}:{m:+.2e}" for k, _, m in at4)
+              + "; phase gained per solution / pi " + " ".join(f"{v:.3f}" for v in steps))
+    ok = min(shares) >= 0.9
+    print("one curve" if ok else "not one curve")
+    return 0 if ok else 1
+
+
 def reversal_time(s):
     """the formula's time from g = -0.9 to g = 0.9, the part of a half period that is not wait"""
     t = lambda g: -math.log(1 - g) / (2 * (s + 1)) + math.log(1 + g) / (2 * (s - 1)) - math.log(1 + g / s) / (s * s - 1)
@@ -346,7 +415,7 @@ def counts():
 
 
 def picture(rows):
-    """the four panels of reversal.svg"""
+    """the six panels of reversal.svg"""
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, caption, footnote, legend, marker
 
@@ -412,7 +481,31 @@ def picture(rows):
             marker(svg, "circle", X(a), Y(b), SERIES[k - 1], f"k = {k}, ξ = {a:.3f}: {b:.2e}")
     legend(svg, right + w - 4, top2 + 14, [(f"k = {k}", SERIES[k - 1]) for k in (2, 3, 4)])
 
-    body = top2 + h + 40
+    low3 = top2 + h + 62
+    top3 = low3 + 46
+    data = by_wait(rows)
+    for x0, left3, title, sub, column, xaxis, xlabel in (
+            (24, left, "w - formula against the length of the wait L", "one decaying wave would put every k on one curve; it does not",
+             1, (0.5, 7), "wait L (part of a half echo with |g| > 0.9, in τ)"),
+            (544, right, "The same against D: solution 4 changes sign three times", "solutions 2 and 3 once each, near D = 5.1 to 5.4",
+             0, (3, 6), "D")):
+        caption(svg, x0, low3, title, sub)
+        X, Y = axes(svg, left3, top3, w, h, xaxis, (-2.5, 2.5), xlabel, "(w - formula) × 1000, only |.| < 2.5 shown",
+                    lambda v: f"{v:g}", lambda v: f"{v:g}")
+        svg.line(left3, Y(0), left3 + w, Y(0), INK, 1)
+        for k in (2, 3, 4):
+            run = []
+            for a, b in list(zip(data[k][column], 1000 * data[k][2])) + [(math.inf, 0)]:
+                if xaxis[0] <= a <= xaxis[1] and abs(b) <= 2.5:
+                    run.append((a, b))
+                    marker(svg, "circle", X(a), Y(b), SERIES[k - 1], f"k = {k}, {a:.3f}: {b:+.3f}e-3")
+                    continue
+                if len(run) > 1:
+                    path(svg, X, Y, run, SERIES[k - 1])
+                run = []
+        legend(svg, left3 + w - 4, top3 + 14, [(f"k = {k}", SERIES[k - 1]) for k in (2, 3, 4)])
+
+    body = top3 + h + 40
     return svg.finish(footnote(svg, ["solver/newmath/reversal.csv, drawn by solver/newmath/reversal.py plot"], "", [], body))
 
 
@@ -750,6 +843,8 @@ if __name__ == "__main__":
         sys.exit(inside(ARGS[1:]))
     if ARGS[:1] == ["cone"] and len(ARGS) > 1:
         sys.exit(cone(ARGS[1:]))
+    if ARGS == ["collapse"]:
+        sys.exit(collapse())
     if ARGS == ["counts"]:
         sys.exit(counts())
     if ARGS == ["rates"]:
