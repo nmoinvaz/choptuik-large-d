@@ -1,4 +1,4 @@
-# Why does the two-lobed distortion of solution 1 start to grow at D = 3.973? (#1335)
+# Why does the l = 2 perturbation of solution 1 start to grow at D = 3.973? (#1335)
 
 Status words as in [AGENTS.md](../AGENTS.md). Code `solver/newmath/why_two.py` (its docstring has the commands),
 graphs `plot_why_two.py`, tables `why_two_*.csv` beside them; logs and forecasts in the raw folder
@@ -32,7 +32,7 @@ is a gauge condition with a free number g. With g = 0 the l > 1 system continues
 a solution, with rate +1 at every D. So the limit is taken in two steps: follow the rate in l down to 1 with g = 0, then
 vary g at l = 1.
 
-[SCALAR_WAVES.md](SCALAR_WAVES.md) says that the shift has H0 = H2 + n K. Here it has H0 = H2 + (n − 1) K, which is
+The shift has H0 = H2 + (n − 1) K, which is
 g = 1. At D = 5 the rate is 1.0000000 with g = 1 and 1.018 with g = 2, which is nK (`why_two_shift_error.csv`).
 
 The step of the integration follows c − x here (c is the speed of light in x = r/(−t)). `cone_match.py`'s step is

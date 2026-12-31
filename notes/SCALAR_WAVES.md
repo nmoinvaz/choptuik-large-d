@@ -122,8 +122,8 @@ Bars set before each run. Every control exits 1.
 - The grid solver is [mode_scalar_grid.py](../solver/inner_conv/mode_scalar_grid.py), in another gauge and with no code
   in common.
 - The l = 1 translation has rate 1, but it is not in this system's gauge: at l = 1 the traceless equation is absent, and
-  the translation has H₀ = H₂ + nK where this system sets H₀ − H₂ = (n − 2)K. The three rightmost kept rates of the
-  full l = 1 system (+0.7216, +0.4132 ± 1.3101i, −0.3265) are instead those of the gauge changes that keep the
+  the translation has H₀ = H₂ + (n − 1)K where this system sets H₀ − H₂ = (n − 2)K. The three rightmost kept rates of
+  the full l = 1 system (+0.7216, +0.4132 ± 1.3101i, −0.3265) are instead those of the gauge changes that keep the
   condition, computed from their own equation, which uses no field equation. This replaces the planned check.
 - The published values are Table I of Martín-García and Gundlach, κΔ and ωΔ/2π, turned into λ with the period. The
   table's own l = 2 entries over its five grids run from κΔ = −0.08 to −0.06, that is Re λ from −0.023 to −0.017.
