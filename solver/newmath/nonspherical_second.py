@@ -398,6 +398,11 @@ def run_scalar_waves(args):
     src = open(path).read()
     new = src.replace("XCONE = 0.9 ", "XCONE = %r " % float(KW.get("xcone", 0.0)), 1)
     assert new != src or float(KW.get("xcone", 0.0)) == 0.9, "XCONE is not where it was"
+    wrong = int(KW.get("wrongl", 0))
+    if wrong:
+        old = "g.co.ev(eq, x, g.n - 1, g.L,"
+        assert new.count(old) == 1, "the constraint check is not where it was"
+        new = new.replace(old, "g.co.ev(eq, x, g.n - 1, (g.l + %d) * (g.l + %d + g.n - 1),  " % (wrong, wrong))
     sys.argv = [path] + args
     exec(compile(new, path, "exec"), {"__name__": "__main__", "__file__": path})
 
@@ -406,6 +411,6 @@ if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
     if ARGS[0] == "sw":
-        run_scalar_waves([v for v in sys.argv[1:] if v != "sw" and not v.startswith("--xcone")])
+        run_scalar_waves([v for v in sys.argv[1:] if v != "sw" and not v.startswith(("--xcone", "--wrongl"))])
         sys.exit(0)
     sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample, "shiftbg": cmd_shiftbg, "score": cmd_score, "collect": cmd_collect, "verdict": cmd_verdict}[ARGS[0]]())
