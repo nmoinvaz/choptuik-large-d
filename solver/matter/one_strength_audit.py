@@ -81,16 +81,29 @@ def selftest(zero_is_other):
     return ok and h == 3
 
 
+def qrange(text):
+    """smallest and largest q measured from the last three crossings at each crossing from the third on (None if fewer than three)"""
+    m = re.search(r"^  crossings (.*)$", text, re.M)
+    z = [float(x) for x in m.group(1).split()] if m else []
+    q = [(z[i] - z[i - 1]) / (z[i - 1] - z[i - 2]) for i in range(2, len(z))]
+    return (min(q), max(q)) if q else None
+
+
 def runs(folder, ref):
-    print("| run | ending | peaks | side | held |")
-    print("|---|---|---|---|---|")
+    """one row per single-run log: ending, peaks, side by the first leaving peak, side by the ending, held half echoes, and
+    the range of the measured q (flagged when it leaves .15 to .40 and --q=auto would have clamped it)"""
+    print("| run | ending | peaks | side first | side final | held | q measured |")
+    print("|---|---|---|---|---|---|---|")
     for f in sorted(Path(folder).glob("*.log")):
-        for line in f.read_text().splitlines():
+        text = f.read_text()
+        for line in text.splitlines():
             m = re.match(r"([\w ]+\*?), (\d+) peaks, .*\| echo ([^|]*)\| peaks (.*)", line)
             if m:
                 pk = [float(x) for x in m.group(4).split()]
+                qr = qrange(text)
+                qs = "" if qr is None else f"{qr[0]:.3f} to {qr[1]:.3f}" + (" clamped" if qr[0] < .15 or qr[1] > .40 else "")
                 print(f"| {f.stem} | {m.group(1)} | {' '.join(m.group(4).split())} | {side(m.group(1), pk, ref):+d} | "
-                      f"{held(pk, ref)} |")
+                      f"{ {'collapse': 1, 'fade': -1}.get(m.group(1).strip(), 0):+d} | {held(pk, ref)} | {qs} |")
                 break
 
 
