@@ -1137,13 +1137,14 @@ def overlap_run(shots, cut, mutate):
     Ds = sorted((D for D in modes if "front" in modes[D]), reverse=True)
     bad = []
     for a, b in zip(Ds, Ds[1:]):
-        x, y = modes[a]["front"], modes[b]["front"]
+        below = modes[b]
         if mutate == "fields":                      # the control: chi and K trade places on one side
-            y = [y[0], y[1], y[3], y[2]]
+            below = {k: [v[0], v[1], v[3], v[2]] for k, v in below.items()}
+        x, y = modes[a]["front"], below["front"]
         alone = in_span(y, [mode_vector(x, cut)], cut)
         span = 0.0
         if alone < 0.99:                            # near a meeting or a lock the two partners turn into each other
-            for side, other in ((modes[a], y), (modes[b], x)):
+            for side, other in ((modes[a], y), (below, x)):
                 partners = [mode_vector(side[k], cut, 0, c) for k in side for c in (False, True)]
                 span = max(span, in_span(other, partners, cut))
         ok = max(alone, span) >= 0.99
