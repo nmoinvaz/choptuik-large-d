@@ -950,6 +950,23 @@ def cmd_second():
     return 0 if ok else 1
 
 
+def cmd_known():
+    """rank 1 of a ring_waves.py run against a rate already known: known RUN.csv --value=RE,IM [--tol=1e-3] [--case=NAME] [--out=CSV].  Exit 1 with a FAIL line when the
+    complex rates differ by more than tol.  The controls are this command on a run with ring_waves.py --mutate=noang (the angular term dropped) and on a run on the sample of
+    another D"""
+    r = [r for r in csv.DictReader(open(ARGS[1])) if r["rank"] == "1"][0]
+    got, want = complex(float(r["re"]), float(r["im_folded"])), complex(*(float(v) for v in KW["value"].split(",")))
+    tol = float(KW.get("tol", 1e-3))
+    diff = abs(got - want)
+    ok = diff <= tol
+    case = KW.get("case", "")
+    say("%s %s %s: l %s %+.6f %.6fi against %+.4f %.4fi, difference %.1e (bar %.0e)" % ("ok  " if ok else "FAIL", case, os.path.basename(ARGS[1]), r["l"], got.real, got.imag, want.real, want.imag, diff, tol))
+    if "out" in KW:
+        append(KW["out"], ["case", "run", "l", "re", "im_folded", "re_known", "im_known", "difference", "passes", "mutate"],
+               [[case, os.path.basename(ARGS[1])[:-4], r["l"], r["re"], r["im_folded"], "%g" % want.real, "%g" % want.imag, "%.2e" % diff, "yes" if ok else "no", r["mutate"]]])
+    return 0 if ok else 1
+
+
 BAR_FIELD, BAR_CONST = 3e-3, 1e-4      # ring_waves.py own's bars
 
 
@@ -1201,6 +1218,9 @@ def cmd_agree():
     return 1 if bad else 0
 
 
+XMIN_MAIN = {4: 0.0002}      # the inner edge of the runs, 0.001 where not named: solution 4's rays reach x = 0.001 at D 4 (waves_higher_rings4.csv)
+
+
 def cmd_onsets():
     """where the leading rate changes sign on each grid of ring_waves.py and, from `agree` rows, for the second program: onsets AGREE.csv RINGS.csv ... --out=CSV
     RINGS are rate tables (waves_higher_rates.csv's columns, or ring_waves.py's); a row's grid is its dxi (and its damping where that is not 5), and its `dre_grid` adds the grid 0.75 as fine.  The zero is linear between the two
@@ -1210,9 +1230,10 @@ def cmd_onsets():
     values = {}                                                             # (solution, l, program, grid) -> {D: re}
     for path in ARGS[2:]:
         for r in csv.DictReader(open(path)):
-            if r["rank"] != "1" or r.get("mutate") or float(r.get("cfl") or 0.2) != 0.2 or float(r.get("xmin") or 0.001) != 0.001:    # half step or half edge: a check, not a grid
-                continue
             sol = int(r.get("solution") or os.path.basename(path)[1])
+            xmin = XMIN_MAIN.get(sol, 0.001)
+            if r["rank"] != "1" or r.get("mutate") or float(r.get("cfl") or 0.2) != 0.2 or float(r.get("xmin") or xmin) != xmin:    # half step or half edge: a check, not a grid
+                continue
             D, l = round(float(r["D"]), 8), int(r["l"])
             diss = float(r.get("diss") or 5)
             grid = "dxi %.4f" % float(r["dxi"]) + ("" if diss == 5 else ", damping %g" % diss)
@@ -1331,4 +1352,4 @@ def cmd_residual():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "known": cmd_known, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
