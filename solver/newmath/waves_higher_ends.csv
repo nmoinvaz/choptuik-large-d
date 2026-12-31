@@ -7,4 +7,4 @@ solution,l,D_end,spread,D_lo,D_hi,re_lo,re_hi,minus_ring_end,sign_changes,bracke
 3,4,,,,,,,,0,grows at every D run
 3,8,,,,,,,,0,grows at every D run
 3,16,4.1562,0.0001,4.1,4.16,+0.17928,-0.01202,+0.2858,1,both converged
-3,32,,,,,,,,0,grows at no D run
+3,32,4.0453,0.1000,4,4.1,+0.24025,-0.29025,+0.1749,1,not converged:  

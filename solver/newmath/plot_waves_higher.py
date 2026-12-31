@@ -75,7 +75,7 @@ def build(pts):
                 y = ymap(RING_END[s])
                 svg.add('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="1.5" stroke-dasharray="6 4"><title>solution %d rings end at D %.4f</title></line>'
                         % (x0, y, x0 + w, y, COLOR[s], s, RING_END[s]))
-                svg.text(x0 + w - 2, y + 13, "solution %d rings end, D %.4f" % (s, RING_END[s]), size=10, fill=G.INK, anchor="end")
+                svg.text(x0 + 6, y + 13, "solution %d rings end, D %.4f" % (s, RING_END[s]), size=10, fill=G.INK, anchor="start")
             for (l, v, ok, D), (l2, v2, _, _) in zip(mine, mine[1:]):
                 svg.line(xmap(l), ymap(v), xmap(l2), ymap(v2), COLOR[s], 1.5)
             for l, v, ok, D in mine:

@@ -6,9 +6,9 @@ runs the limit in l is 3.760, 0.019 above the ring end against a bar of 0.02. Ot
 does not pin the limit. A formula that uses the rings alone, written down first, gives the ends at l = 8, 16 and 32 to
 0.007.
 
-Solution 3 has only two l with a crossing: l = 16 at 4.156 and l = 32 between 4.0 and 4.1, falling toward its ring end
-3.870. That is too few for a limit. Solution 3's rates also lack a second program: the one tried does not find the wave
-(section 7).
+Solution 3 has two l with a crossing: l = 16 at 4.156 and l = 32 near 4.045, or 0.286 and 0.175 above its ring end
+3.870. The distance falls by about the same factor as on solution 2. Two points are too few for a limit. Solution 3's
+rates also lack a second program: the one tried does not find the wave (section 7).
 
 Nothing here puts growth far above a ring end. The reading "light that stays feeds the wave" passes on solution 2 and is
 not contradicted on solution 3.
@@ -17,32 +17,6 @@ not contradicted on solution 3.
 
 All numbers here are *numerical evidence* from float64 runs.
 
-## 0. State of the work (to be removed when the note is finished)
-
-As of 2026-12-31 00:45 UTC. The work stops at 04:07 UTC. The laptop was in standby from 20:44 to 00:35.
-
-**Done.** The road to .rts states and its controls (section 2). The forecast, pushed before the runs. Solution 2: growth
-ends at D 4.6066 (l = 2, not converged), 4.1901, 3.9972, 3.8951, 3.8364 (l = 32), in
-[`waves_higher_ends.csv`](../solver/newmath/waves_higher_ends.csv); the limit from l = 8, 16, 32 is 3.7604, ring end
-3.7412, and other fits give 3.58 to 3.79 ([`waves_higher_limit.csv`](../solver/newmath/waves_higher_limit.csv)).
-Solution 3: l = 16 ends at 4.1582. The second program agrees with `ring_waves.py` at D 3.53, l = 2 (difference
-4×10⁻⁵).
-
-**Running** (folder `out-waves2` on the laptop): solution 3 l = 8 at D 4.34 (`s3r9`), l = 32 at D 4.0 (`s3r8`) and 4.1
-(`s3r12`); the second program at D 3.73, l = 4 and D 3.93, l = 8, then its control `--mutate=speed`.
-
-**Next.** (1) `collect`, `ends`, `score`, `plot_waves_higher.py` and `--check` as the runs end. (2) The same limit fits
-on solution 1's ends, whose limit is known, to say how far the rule can be trusted. (3) Fill sections 4 to 9 and the
-verdict; remove this section. (4) `wrap_prose.py --since origin/main`, `proof_status_lint.py`, `check_links.py`,
-`make_doc_index.py write` and `check`, `solver/proof/check_la_sites.py`, `check_csv_makers.py`. (5) `REPORT.md` in the
-run folder, its copy `REPORT_waves2.md` in a last commit, the raw folder's `README.md`.
-
-**Settings.** `ring_waves.py rates SAMPLE L --xmin=0.001 --cfl=0.2`; samples by `waves_higher.py sample`
-(`--Nq=1600 --Nt=512` for solution 2, `--Nq=2400 --Nt=1024` for solution 3, whose states need `rtshoot newton` first).
-
-**Elsewhere.** Solution 1's scalar-type onsets are now confirmed by a second program (finding F1328 and
-`notes/OUT_OF_ROUND_EDGES.md` on main). Those are gravity's own distortions, not the test waves here.
-
 ## 1. The question
 
 On solution 1 the D where a test wave of angular number l stops growing comes down, as l rises, to the D where the
@@ -50,6 +24,9 @@ solution's rings of light end ([RING_WAVES.md](RING_WAVES.md), [RING_WAVES_SECON
 one solution. Solutions 2 and 3 have rings that end elsewhere ([RING_MAP.md](RING_MAP.md), [RING_END.md](RING_END.md)):
 3.7412 and 3.87042, against 3.4627. If light that stays is what feeds the wave, the ends of growth on each solution
 should come down to its own ring end.
+
+Solution 1's scalar-type onsets, which are gravity's own distortions and not the test waves here, have since been
+confirmed by a second program (finding F1328).
 
 ## 2. From an .rts state to a background for waves
 
@@ -135,13 +112,16 @@ interpolated.
 ([`waves_higher_ends.csv`](../solver/newmath/waves_higher_ends.csv)). The ± is the distance to the zero of a parabola
 through a third run. It is not an error bar on the rate.
 
+At l = 32 the run at D 3.88 changes by 0.015 on the finer grid, over the bar of 0.01. A run at D 3.856, stopped at the
+time limit, gave −0.177 on the main grid and −0.174 on the finer one, so the crossing lies below it.
+
 | l | growth ends at D | above the ring end 3.7412 | ring formula alone |
 |---:|---|---:|---:|
 | 2 | 4.607 ± 0.001, one side not converged | +0.865 | 4.572 |
 | 4 | 4.190 ± 0.001 | +0.449 | 4.206 |
 | 8 | 3.9972 ± 0.0001 | +0.256 | 4.004 |
 | 16 | 3.8951 ± 0.0003 | +0.154 | 3.894 |
-| 32 | 3.8364 ± 0.0005 | +0.095 | 3.830 |
+| 32 | 3.8364 ± 0.0005, one side not converged | +0.095 | 3.830 |
 
 The distance to the ring end falls by a factor near 0.6 at each doubling of l. The last column is the D at which the
 rate of RING_MAP.md section 4 crosses zero. It uses the stored rings and no wave, and was written down before the runs
@@ -189,10 +169,16 @@ constraints of 1.4×10⁻⁹ or less and then pass. Δ agrees with `solutions_al
 | 16 | 4.10 | +0.1793 + 0.0473i | yes |
 | 16 | 4.16 | −0.0120 + 0.2380i | yes |
 | 16 | 4.22 | −0.1903 + 0.3122i | yes |
+| 32 | 4.00 | +0.2403 + 0.1540i | main grid; +0.245 on the finer grid |
+| 32 | 4.10 | −0.2903 + 0.1943i | main grid only |
 
 **l = 16 stops growing at D 4.156**, 0.286 above the ring end 3.87042. The forecasts said 3.912 (A) and 4.235 (B, read
 beyond the ring table's last D, not scored). On solution 2 the same l ends 0.154 above its ring end, and on solution 1
 0.042.
+
+**l = 32 stops growing near D 4.045**, between 4.0 and 4.1 by a straight line, 0.175 above the ring end. No third run
+brackets it, so the table file gives the width of the bracket, 0.1, as its ±. The run at D 4.1 is on the main grid only.
+The distance to the ring end falls by a factor of 0.61 from l = 16 to 32; on solution 2 it is 0.62.
 
 **l = 8** still grows at D 4.22, and its end lies beyond 4.34, where the runs do not converge. **l = 2 and 4** still
 grow at D 4.22. At higher D the grid fills with rough modes near the dominant one
@@ -213,8 +199,8 @@ Written and pushed before any wave was run on solutions 2 or 3
   not scored, are off by +0.034 and −0.016.
 - **B's largest rates missed** (bar 0.02). At D 3.53 the waves of l = 2, 4 and 8 grow at 0.65 to 0.68, against 0.57 for
   the ring. At D 3.43 the forecast read the rings of the false state (section 8), and missed by 0.17 to 0.18.
-- **Solution 3.** A said l = 16 ends at 3.912 and missed (4.156). B read 4.235 beyond its table's last D, not scored. B's
-  value at l = 32, 4.078, is near the crossing found between 4.0 and 4.1.
+- **Solution 3.** A said l = 16 and 32 end at 3.912 and 3.899 and missed (4.156, 4.045). B read 4.235 and 4.078, beyond
+  its table's last D, so they are not scored; they are off by −0.079 and −0.033.
 
 ## 7. A second program
 
@@ -232,7 +218,8 @@ on a grid. They share the sample and the wave equation, not the discretization
 **On solution 3 it does not confirm the rates.** At D 4.1 and l = 16 its leading smooth wave has the rate
 −1.993 + 0.572i, the same at degrees 96 and 128, where `ring_waves.py` grows at +0.179 + 0.047i. It does not see the
 growing wave. `ring_waves.py`'s rate there holds under a finer grid, half the step, half the edge and no damping. Which
-program is short of resolution is not settled.
+program is short of resolution is not settled. A second try at D 4.22 and l = 4 was stopped at the time limit without a
+result.
 
 With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 gives +0.713532 and fails (difference
 0.16).
@@ -248,8 +235,8 @@ With its x derivative scaled by 1.02 (`--mutate=speed`) the point at D 3.73 give
 
 ## 9. What is not done
 
-- **Solution 3 has no limit in l.** Only l = 16 and 32 cross zero where the runs converge. The end of l = 8 lies beyond
-  D 4.34, and those of l = 2 and 4 are not determined.
+- **Solution 3 has no limit in l.** Only l = 16 and 32 cross zero. The l = 32 crossing rests on the main grid at D 4.1.
+  The end of l = 8 lies beyond D 4.34, and those of l = 2 and 4 are not determined.
 - **Solution 2 stops at l = 32.** A larger l would tell the fit choices apart. The ring formula puts l = 64 at 3.795.
 - **The damping term's effect on the rates** is measured at a few points only (section 2), not on every run.
 - **The constant on solution 3 at D 4.34** misses its bar (3.4×10⁻⁴ against 10⁻⁴).
