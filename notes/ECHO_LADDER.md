@@ -3,16 +3,18 @@
 **Verdict.** Eleven echoing solutions are solved from D 56 to infinity. The first is Choptuik's critical solution and is
 solved from D 3 to 10⁵. The periods of solutions 2 to 11 are known at every D up to infinity, from D 12, 16 and 22 for 2
 to 4, from 46 for 5 and 6 and from 56 for 7 to 11, each as one polynomial (section 1.1). Downward, the second is solved
-to D 3.00009, with preliminary points to D 3.00005, the third to D 3.0017, the fourth to D 3.9, the fifth to D 6,
-the sixth to D 7.4, the seventh to D 9.3, the eighth to D 11.6, the ninth to D 17.7, the tenth to D 18 and the eleventh
-to D 19.5 ([LOW_D_MATH.md](LOW_D_MATH.md), [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
-[FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md), [LOW_D.md](../solver/rt/shoot/LOW_D.md)). The fifth's 32-point solves
-down to D 33.25 stay preliminary ([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ in echo period Δ, in
-strength A at the center and in the size of the third harmonic. Their periods cross each other between D 44 and 93.
-Solutions 3 to 5 have |F| near the arithmetic's floor on 32 points, and solution 6 needs 48. Solutions 7 to 11 are
-solved by another method only, the series around the center ([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) section 6),
-with every harmonic free. At the lowest D of solutions 4 to 10 a grid on a logarithmic radius replaces it
-([LOW_D_MATH.md](LOW_D_MATH.md)). Nobody has shown whether the list ends. *Numerical evidence*, no bound.
+to D 3.00009, with preliminary points to D 3.00005, the third to D 3.0017, the fourth to D 3.15, the fifth to D 6, the
+sixth to D 7.4, the seventh to D 9.3, the eighth to D 11.6, the ninth to D 17.7, the tenth to D 18 and the eleventh to D
+19.5 ([LOW_D_MATH.md](LOW_D_MATH.md), [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md),
+[FOURTH_SOLUTION_LOW.md](FOURTH_SOLUTION_LOW.md), [FOURTH_SOLUTION_RT.md](FOURTH_SOLUTION_RT.md),
+[LOW_D.md](../solver/rt/shoot/LOW_D.md)). The fifth's 32-point solves down to D 33.25 stay preliminary
+([FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md)). They differ in echo period Δ, in strength A at the center and in the
+size of the third harmonic. Their periods cross each other between D 44 and 93. Solutions 3 to 5 have |F| near the
+arithmetic's floor on 32 points, and solution 6 needs 48. Solutions 7 to 11 are solved by another method only, the
+series around the center ([CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) section 6), with every harmonic free. At
+the lowest D of solutions 5 to 10 a grid on a logarithmic radius replaces it ([LOW_D_MATH.md](LOW_D_MATH.md)), and
+solution 4 goes on down in Reiterer and Trubowitz's coordinates ([FOURTH_SOLUTION_RT.md](FOURTH_SOLUTION_RT.md)). Nobody
+has shown whether the list ends. *Numerical evidence*, no bound.
 
 ![Echo period and strength of the solutions against D](../hp/data/ladder_solutions.svg)
 
@@ -360,7 +362,7 @@ known one, and neither reports a search for another. These quotations are from
   where both solve for 4 and 6 only (F1179).
 - **Whether the list ends** is not known, nor whether solutions exist off the ladder (section 10), nor the modes of
   solutions 11 and up (section 8).
-- **Below D 46** the third is solved to D 3.0017, the fourth to D 3.9, the fifth to D 6, the sixth to D 7.4, the
+- **Below D 46** the third is solved to D 3.0017, the fourth to D 3.15, the fifth to D 6, the sixth to D 7.4, the
   seventh to D 9.3, the eighth to D 11.6, the ninth to D 17.7, the tenth to D 18 and the eleventh to D 19.5. So whether
   solutions 4 to 11 reach D = 3 as the first and second do is not known.
 
