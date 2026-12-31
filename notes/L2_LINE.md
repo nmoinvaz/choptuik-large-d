@@ -106,9 +106,9 @@ The two meet (square 0) at D 32.38207 ± 0.000004, where ± is the sum's spread 
 
 ## 3. The locks
 
-A pair locks when both rates sit on one multiple of iω. This line locks twice: from D 32.38 up (multiple 0) and from
-D 5.90 to 6.07 (multiple iω). The square, taken about the lock's own multiple, runs smoothly through zero at a lock edge. So the points outside
-a lock predict the split inside (`l2_line.py lock`):
+A pair locks when both rates sit on one multiple of iω. This line locks twice: from D 32.38 up (multiple 0) and from D
+5.90 to 6.07 (multiple iω). The square, taken about the lock's own multiple, runs smoothly through zero at a lock edge.
+So the points outside a lock predict the split inside (`l2_line.py lock`):
 
 | D | half the split, solved | from | fit |
 |---|---|---|---|
