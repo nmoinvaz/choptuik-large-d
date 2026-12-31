@@ -25,6 +25,11 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         planted sequence w_k comes back through the limit.  Fields made from the exact solution at a node also come back
         through the code of "inside".  s_n: plant the curve and the fields with s = sqrt n.  offset: plant a
         sequence that ends 0.01 from the formula.  Either must exit 1.
+    reversal.py center DIR... [--mutate=planted|planted_off]
+        whether the center of the solutions runs as a flat uniform collapse: s sqrt2 dphi/dln T there.  Adds rows to
+        reversal.csv.  Exits 0 only if at D 4, 5 and 6 it is within 0.05 of 1 for more than half of the echo, more in
+        each higher solution (it does not: exit 1).  planted: a uniform collapse in place of the data, must exit 0;
+        planted_off: the same 1.2 times too fast, must exit 1.
     reversal.py family [--mutate=s_n|const|frw]
         every self-similar solution with the static solution's scaling of the field (s^2 = n + 1): one ODE with one
         constant c, checked against the field equations; which c gives the reversal, the static solution and the flat
@@ -112,7 +117,7 @@ FIELDS = ("kind", "solution", "D", "M", "source", "Delta", "w", "w_formula", "mi
           "curve_s_n2", "wait", "used", "ratio", "limit", "spread", "interp_err", "curve_limit", "curve_spread", "pass", "xi", "law_miss",
           "mass_miss", "rate", "rate_guess", "tau", "g",
           "ode_res", "y_miss", "q_miss",
-          "J", "J_step", "wait_miss")
+          "J", "J_step", "wait_miss", "center_max", "center_mean", "center_share")
 DS = (3.05, 3.1, 3.15, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.0, 4.2, 4.5, 4.8, 5.0, 5.3, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 9.0, 10.0,
       11.0, 12.0, 14.0, 16.0, 19.0, 23.0, 28.0, 34.0, 46.0, 55.0, 64.0, 74.0, 79.0, 96.0)
 BAR = (3.2, 8.0)
@@ -778,6 +783,57 @@ def shoot(s, n, h=2e-3):
     return None
 
 
+def center_rate(st, planted=None):
+    """q = s sqrt2 dphi/dln T at the center over half an echo, and each sample's share of ln T.  A flat uniform
+    collapse, phi = ln T/sqrt(2 (n + 1)), has q = 1 or -1.  T: the center's proper time left to the singular point."""
+    import rt_shoot as rs
+    tg = 2 * np.pi * np.arange(4096) / 4096
+    zt = st["mu"] + rs.fourier(st["f"]["d3"][0.0], tg, False) / 2              # d zeta/dt, dT = -e^(-zeta) dt
+    lam = zt.mean()
+    assert abs(lam - st["Delta"] / 4 / math.pi) < 1e-9 * lam
+    k = np.fft.fftfreq(len(tg), 1.0 / len(tg))
+    F = np.fft.fft(zt - lam)
+    F[1:] /= 1j * k[1:]
+    F[0] = 0
+    per = np.fft.ifft(F).real                                                  # zeta = lam t + per
+    h = np.exp(per) * np.fft.ifft(np.fft.fft(np.exp(-per)) / (lam - 1j * k)).real       # h = T e^zeta
+    s = s_of(st["D"])
+    if planted is None:
+        q = -s * rs.fourier(st["f"]["d4"][0.0], tg, True) / 2 * h
+    else:
+        q = planted(tg)
+    share = 1 / h
+    return q, share / share.sum()
+
+
+def center(dirs):
+    assert MUT in (None, "planted", "planted_off"), MUT
+    best, _, _ = best_states(dirs)
+    out = []
+    for (k, D), (st, src) in sorted(best.items()):
+        plant = None
+        if MUT:
+            size = 1.2 if MUT == "planted_off" else 1.0
+            plant = lambda t, k=k: size * np.tanh(8 * k * np.cos(t / 2))
+        q, w = center_rate(st, plant)
+        a = np.abs(q)
+        out.append(dict(kind="center", solution=k, D=f"{D:.10g}", M=st["M"], source=src, center_max=f"{a.max():.4f}",
+                        center_mean=f"{(w * a).sum():.4f}", center_share=f"{w[np.abs(a - 1) < 0.05].sum():.4f}"))
+    ok = True
+    for D in ("4", "5", "6"):
+        rows = sorted((r for r in out if r["D"] == D), key=lambda r: r["solution"])
+        share = [float(r["center_share"]) for r in rows]
+        print(f"D {D}: " + "; ".join(f"solution {r['solution']}: |q| mean {r['center_mean']}, largest {r['center_max']}, "
+                                      f"share within 0.05 of 1 {r['center_share']}" for r in rows))
+        ok = ok and share[-1] > 0.5 and all(b > a for a, b in zip(share, share[1:]))
+    mean, share = [float(r["center_mean"]) for r in out], [float(r["center_share"]) for r in out]
+    print(f"{len(out)} states: mean |q| {min(mean):.2f} to {max(mean):.2f}, share within 0.05 of 1 at most {max(share):.3f}")
+    print("the center is a uniform collapse for most of the echo" if ok else "the center is not a uniform collapse")
+    if not MUT:
+        write([r for r in csv.DictReader(open(TABLE)) if r["kind"] != "center"] + out, TABLE)
+    return 0 if ok else 1
+
+
 def family():
     """every self-similar solution with the static solution's scaling of the field, s^2 = n + 1"""
     import sympy as sp
@@ -989,6 +1045,8 @@ if __name__ == "__main__":
         sys.exit(limit())
     if ARGS == ["planted"]:
         sys.exit(planted())
+    if ARGS[:1] == ["center"] and len(ARGS) > 1:
+        sys.exit(center(ARGS[1:]))
     if ARGS == ["family"]:
         sys.exit(family())
     if ARGS == ["exact"]:
