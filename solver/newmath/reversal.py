@@ -57,6 +57,11 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         ln(curve_k / curve_{k+1}) / (L_{k+1} - L_k) of each pair of the CSV (kind rate).  Exits 1 when fewer than half of the
         rates are within a tenth of 2(s - 1).  "planted" puts waits and curves of that law through the same code.
 
+    reversal.py counts [--mutate=s_n]
+        J = (n/2)(Delta/(2 w) - 1) of each state of the CSV, its step from the solution below, and half period - wait -
+        reversal, where the wait is the part of a half period with |g| > 0.9 and "reversal" is the formula's time from
+        g = -0.9 to 0.9 (kind count).  Exits 1 when that miss of the highest solution passes 0.015 at D = 3.5, 4, 5 or 6.
+
     reversal.py plot [--check] [--mutate=move]
         solver/newmath/reversal.svg from the CSV.  --check writes nothing and exits 1 when the file differs from the CSV's
         picture; move shifts one plotted value, so --check must then fail.
@@ -90,7 +95,8 @@ NQ = 1024          # points of half an echo; the states hold at most 384 harmoni
 FIELDS = ("kind", "solution", "D", "M", "source", "Delta", "w", "w_formula", "miss", "curve", "curve_reversed", "curve_s_n",
           "curve_s_n2", "wait", "used", "ratio", "limit", "spread", "interp_err", "curve_limit", "curve_spread", "pass", "xi", "law_miss",
           "mass_miss", "rate", "rate_guess", "tau", "g",
-          "ode_res", "y_miss", "q_miss")
+          "ode_res", "y_miss", "q_miss",
+          "J", "J_step", "wait_miss")
 DS = (3.05, 3.1, 3.15, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.0, 4.2, 4.5, 4.8, 5.0, 5.3, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 9.0, 10.0,
       11.0, 12.0, 14.0, 16.0, 19.0, 23.0, 28.0, 34.0, 46.0, 55.0, 64.0, 74.0, 79.0, 96.0)
 BAR = (3.2, 8.0)
@@ -303,6 +309,40 @@ def rates():
         print(f"D {low:g} to {high:g}: rate {min(v):.2f} to {max(v):.2f}, curve ratio per solution {min(q):.2f} to {max(q):.2f}")
     print(f"{near} of {len(got)} rates within a tenth of 2(s - 1)")
     return 0 if 2 * near >= len(got) else 1
+
+
+def reversal_time(s):
+    """the formula's time from g = -0.9 to g = 0.9, the part of a half period that is not wait"""
+    t = lambda g: -math.log(1 - g) / (2 * (s + 1)) + math.log(1 + g) / (2 * (s - 1)) - math.log(1 + g / s) / (s * s - 1)
+    return t(0.9) - t(-0.9)
+
+
+def counts():
+    assert MUT in (None, "s_n"), MUT
+    everything = list(csv.DictReader(open(TABLE)))
+    have = {}
+    for r in everything:
+        if r["kind"] in ("rt", "polar"):
+            have.setdefault((float(r["D"]), int(r["solution"])), r)         # RT rows come before the polar ones
+    out, J = [], {}
+    for (D, k), r in sorted(have.items()):
+        H = float(r["Delta"]) / 2
+        J[D, k] = (D - 2) / 2 * (H / float(r["w"]) - 1)
+        miss = H - float(r["wait"]) - reversal_time(s_of(D, -1 if MUT else 0))
+        out.append(dict(kind="count", solution=k, D=f"{D:.10g}", J=f"{J[D, k]:.4f}", wait=r["wait"],
+                        J_step=f"{J[D, k] - J[D, k - 1]:.4f}" if (D, k - 1) in J else "",
+                        wait_miss=f"{miss:.4f}" if float(r["wait"]) > 0 else ""))
+    last = []
+    for D in (3.5, 4.0, 5.0, 6.0, 8.0):
+        rows = [r for r in out if float(r["D"]) == D]
+        print(f"D {D:g}: J " + " ".join(f"{r['solution']}:{r['J']}" for r in rows)
+              + " | wait miss " + " ".join(r["wait_miss"] or "-" for r in rows))
+        last.append(abs(float(rows[-1]["wait_miss"])))
+    ok = max(last[:4]) < 0.015
+    print(f"highest solution, D 3.5 to 6: |half period - wait - reversal| at most {max(last[:4]):.4f}; D 8: {last[4]:.4f}")
+    if not MUT:
+        write([r for r in everything if r["kind"] != "count"] + out, TABLE)
+    return 0 if ok else 1
 
 
 def picture(rows):
@@ -710,6 +750,8 @@ if __name__ == "__main__":
         sys.exit(inside(ARGS[1:]))
     if ARGS[:1] == ["cone"] and len(ARGS) > 1:
         sys.exit(cone(ARGS[1:]))
+    if ARGS == ["counts"]:
+        sys.exit(counts())
     if ARGS == ["rates"]:
         sys.exit(rates())
     if ARGS == ["plot"]:
