@@ -357,6 +357,67 @@ s-derivative of the correction to the cone data is bounded by j! r / d^j, with t
 1.1e-5, 2.2e-3 for j = 0 to 3. These bound the cone data (q, W), not the field a(x). The map from cone data to a(x) on
 0.30 ≤ x ≤ 0.46 and the distance to the stored solution (stage 6) are **not done**.
 
+### 6.5 The same at D 3.46
+
+The cone data are on [−0.25, 1.05] (s_b = 1.05); the division by s of B6 enters. Every number below that passes through
+it is *conditional* on the insertion of §8, 1, which is not written out. The starting state is the stored solution of D
+3.46 (notes/EXISTENCE_LOW_D.md); the chord steps are the ones of §6.4, taken at the state's own monodromies.
+
+| Log | Level (n, K, bits) | Passes (time each) | max\|R\| from → to |
+|---|---|---|---|
+| L1 | (96, 14, 192) | 4 (364–477 s) | 2.1e-9 → 9.8e-14 |
+| L2 | (160, 24, 192) | 3 (2065–2260 s) | 1.6e-13 → 1.4e-16 |
+| L3, L3b | (224, 34, 192) | 2 and 2 (5885–8307 s) | 1.4e-16 → 1.6e-25 |
+| L4f | (224, 34, 192) | 1 pass, no step | 1.6e-25 |
+| L5f | (288, 44, 192) | 1 pass with windows (4274 s) | 3.9e-27 |
+| L6 | (352, 54, 256) | 1 pass with windows (17398 s on 11 processes, 4100–4800 s a group) | 3.9e-27 |
+
+T = 1.06732218107779263468945642662544804056 (L5f and L6 agree to all 38 digits). The linear pass
+(`cone_cert_linear.py`, n_c 400, 8 substeps, order 44 recurrence, windows of L5f) gives the largest eigenvalue μ₁ of J U
+= 219.68008547 (notes: 219.7), then 2.90758308, 1, 0.34392826, −0.23624754; cond M 8.689e4, max\|I − A M\| 2.648e-12, Z₁
+linear part 3.793e-5, max D 3.028e-7 (interpolation estimate). Same status as §6.4: float64 matrices with the rounding
+bound, interpolation estimated.
+
+**The windows.** The enclosed window residual r_q + r_W depends on the window much more than at D 4. At (288, 44) it is
+1e-10 in windows 0 to 11, rises to 1e-1 at window 32 and falls to 1e-14 at window 69: the closing test fails by 7e7 (ε
+1.5e-2 against 2.1e-10 allowed). At (352, 54) windows 24 to 33 are still 4e-8 to 1e-6 (even windows; the odd window of a
+group is 20 to 100 times smaller), and the test fails by 8.2e2 (`r2/lin/close_D346c.json`). So the groups of windows 20
+to 39 (groups 10 to 19) were passed again at (416, 64, 256), `cone_cert_orbit.py run --groups=LO:HI`, from the L5f state
+(an input at the state's own coefficients, at higher degree; the other groups keep (352, 54)):
+
+| Window | 24 | 28 | 30 | 32 | 36 |
+|---|---|---|---|---|---|
+| r_q + r_W at (352, 54) | 3.7e-8 | 2.0e-7 | 5.7e-7 | 1.1e-6 | 6.2e-8 |
+| r_q + r_W at (416, 64) | 4.8e-13 | 9.3e-12 | 2.1e-11 | 2.4e-12 | 4.9e-13 |
+
+The passes took 8548 s (group 16, one process), 7295 s (groups 10 to 15, six processes) and 7283 s (groups 17 to
+19, three processes). Their residuals max\|R\| are 2.6e-27, 2.1e-27 and 3.9e-27. The groups are merged with
+`cone_cert_close.py --R2 --win2`: the node residual and the two windows of each group are replaced by the ones at (416,
+64). A mixed degree is allowed because the nodes are the same Chebyshev coefficients, padded with zeros, in the same
+weighted space; the claim made for the merge is the one made for the rest, *numerical evidence*.
+
+**Closing test** (`r2/lin/closing_D346d.log`, `close_D346d.json`), with the measured constants S = 5.26e3, K₂ = 42.0
+(notes/EXISTENCE_LOW_D.md §3), and Hernanz's:
+
+| | Measured | Hernanz's |
+|---|---|---|
+| ε (node 1.054e-14, window part 3.06e-12) | 3.06e-11 | 3.06e-11 |
+| 4 S² K₂ ε | 0.142 (passes) | 1.9e11 (fails) |
+| r = 2 S ε | 3.2e-7 | 4.8e-5 |
+| ε allowed | 2.1e-10 | 1.6e-22 |
+
+The ε of the merge is 6.9 times below the allowed one. **What this is: *numerical evidence* that the closing test passes
+at D 3.46 with the measured S and K₂, which are float64 measurements, not bounds; with the constants of Hernanz's
+majorants it fails by 1e11.** The test is as in §6.4 not a proof, and the statement is about the equations continued in
+D. `--mutate=eps1e-6` exits 1 (FAIL close, `r2/ctl/close_D346_eps1e-6.log`). The first run of the same command on the
+unmerged (352, 54) windows exits 1 (FAIL close, 4 S² K₂ ε = 8.2e2): the test can fail on this data.
+
+By Cauchy's estimate (d = 1.508e-2) the j-th s-derivative of the correction to the cone data is bounded by j! r / d^j,
+with the measured constants 3.2e-7, 2.1e-5, 2.8e-3, 0.56 for j = 0 to 3. These bound the cone data. Stage 6, the
+distance to the stored solution in a norm of a and three x-derivatives on 0.30 ≤ x ≤ 0.46, is **not done**: the map from
+the cone data to a(x) is not written, and the 4e-11 the ring proof needs is not met by these cone-data numbers (the
+bound r is 3.2e-7, so the exact orbit is not shown to lie within 4e-11 of the candidate in any norm here).
+
 ## 7. Controls (each exits 1 with a FAIL line for its own reason)
 
 Slice, `cone_cert_window.py --D=4 --n=100 --n2=130 --cut=12 --npz=...`: `--mutate=coef` (a coefficient of N_q off by
