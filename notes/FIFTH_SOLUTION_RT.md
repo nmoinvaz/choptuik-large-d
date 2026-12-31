@@ -85,7 +85,7 @@ Points from a predicted start are solved in two runs, both with J factored in do
 
 | run | noise levels | `--curve` | why |
 |---|---|---|---|
-| 1 | 10⁻¹², 10⁻¹⁵, 10⁻¹⁷, 10⁻¹⁹ | 10⁻⁸ | a new J before a finer stage; the step on the old one can diverge |
+| 1 | 10⁻¹², 10⁻¹⁵, 10⁻¹⁷, 10⁻¹⁹ | 10⁻⁷ or 10⁻⁸ | a new J before a finer stage; the step on the old one can diverge |
 | 2 | 10⁻¹⁹, 10⁻²², 10⁻²⁴ | 10⁻¹⁴ | the goal of the steps stays at 10⁻⁶, which they reach |
 
 | D | Δ, 96 points | error by the equations' rows | constraint |
@@ -111,7 +111,7 @@ equations are fitted without the constraint.
 | 6.7947 | 8.647489142 | +2.5×10⁻¹⁰ | 1.1×10⁻⁸ |
 | 6.7 | 8.829995731 | -5.0×10⁻¹⁰ | 3.4×10⁻⁸ |
 | 6.6 | 9.031752039 | -7.0×10⁻¹¹ | 1.6×10⁻⁷ |
-| 6.5 | 9.243318020 | +5.1×10⁻⁸ | 5.9×10⁻⁷ |
+| 6.5 | 9.243317105 | +1.3×10⁻⁹ | 8.3×10⁻⁷ |
 | 6.4205 | 9.418868089 | +1.8×10⁻⁹ | 1.6×10⁻⁹ |
 | 6.35 | 9.580229717 | +1.9×10⁻¹⁰ | 8.8×10⁻¹⁰ |
 | 6.25 | 9.818630875 | +7.9×10⁻¹⁰ | 2.5×10⁻⁹ |
