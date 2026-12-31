@@ -93,6 +93,8 @@ def main():
     if len(args) < 3 or args[0] not in ("predict", "raise", "nodes") or not {"M", "old", "exe"} <= set(kw): sys.exit(__doc__)
     out = os.path.abspath(args[1]).replace("\\", "/")
     kw.update(out=out, exe=os.path.abspath(kw["exe"]), threads=int(kw.get("threads", 6)), old=",".join(os.path.abspath(d).replace("\\", "/") for d in kw["old"].split(",")))
+    for d in kw["old"].split(","):
+        if not os.path.exists(f"{d}/walk.jsonl"): raise SystemExit(f"--old: {d} has no walk.jsonl")
     os.makedirs(out, exist_ok=True)
     for D in args[2:]:
         if one(args[0], kw, out, D): return 1
