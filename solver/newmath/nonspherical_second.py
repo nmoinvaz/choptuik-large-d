@@ -232,12 +232,20 @@ def cmd_shiftbg():
     return 0
 
 
+BAR_ALSO = 1e-2            # E_tr and G_tt of a kept mode, the two constraints that carry l(l + n - 1): the check of a mode of the wrong l fires here, since M_t and M_r do not have it
+
+
+def full_kept(r):
+    """a scalar row that scalar_waves.py kept (M_t, M_r) and whose E_tr and G_tt are at most BAR_ALSO"""
+    return r["physical"] == "1" and max(float(r["E_tr"]), float(r["G_tt"])) <= BAR_ALSO
+
+
 def cmd_score():
-    """the kept rows of a `rates` csv against stored rates (--expect=RE,IM[;RE,IM..] or the kept rows of --table=scalar_waves_rates.csv at --D= and --l=): every one must be matched by a kept row (column physical = 1)
+    """the kept rows of a `rates` csv against stored rates (--expect=RE,IM[;RE,IM..] or the kept rows of --table=scalar_waves_rates.csv at --D= and --l=): every one must be matched by a kept row (full_kept)
     within --bar (1e-3) in the real part and in the folded imaginary part, and no kept row may be left over unless --extra=1.  Exit 1 on a miss"""
     bar = float(KW.get("bar", 1e-3))
     rows = list(csv.DictReader(open(ARGS[1])))
-    kept = [(float(r["re"]), float(r["im_folded"])) for r in rows if r["physical"] == "1"]
+    kept = [(float(r["re"]), float(r["im_folded"])) for r in rows if full_kept(r)]
     if "table" in KW:
         want = [(float(r["re"]), float(r["im_folded"])) for r in csv.DictReader(open(KW["table"]))
                 if r["physical"] == "1" and abs(float(r["D"]) - float(KW["D"])) < 1e-9 and int(r["l"]) == int(KW["l"]) and r["state"].split("_")[0] == KW.get("set", "lift1231")]
@@ -259,12 +267,12 @@ def cmd_score():
     return int(bad > 0)
 
 
-ROW_HEAD = ["type", "D", "l", "rank", "re", "im_folded", "residual", "kept", "converged", "M_t", "M_r", "state", "file"]
+ROW_HEAD = ["type", "D", "l", "rank", "re", "im_folded", "residual", "kept", "converged", "M_t", "M_r", "E_tr", "G_tt", "state", "file"]
 
 
 def cmd_collect():
     """the rows of `rates` csvs into one table: collect OUT.csv TYPE:STATE:CSV ..., TYPE scalar (scalar_waves.py), vector or test (vector_waves.py).  A scalar row is kept when it
-    breaks neither constraint by more than the bar of scalar_waves.py (its `physical` column); a vector or test row has no constraints and is kept when it converged"""
+    breaks neither M_t nor M_r by more than the bar of scalar_waves.py (its `physical` column) and neither E_tr nor G_tt by more than BAR_ALSO; a vector or test row has no constraints and is kept when it converged"""
     rows = []
     for spec in ARGS[2:]:
         typ, state, path = spec.split(":", 2)
@@ -272,8 +280,8 @@ def cmd_collect():
         D = float(state.split("D")[-1].split("_")[0].split(".rts")[0])
         for r in csv.DictReader(open(path)):
             sc = typ == "scalar"
-            rows.append([typ, "%.5f" % D, r["l"], r["rank"], r["re"], r["im_folded"], r["residual"], r["physical"] if sc else r["converged"],
-                         r["converged"] if not sc else "", r.get("M_t", ""), r.get("M_r", ""), state, os.path.basename(path)])
+            rows.append([typ, "%.5f" % D, r["l"], r["rank"], r["re"], r["im_folded"], r["residual"], int(full_kept(r)) if sc else r["converged"],
+                         r["converged"] if not sc else "", r.get("M_t", ""), r.get("M_r", ""), r.get("E_tr", ""), r.get("G_tt", ""), state, os.path.basename(path)])
     with open(ARGS[1], "w", newline="") as h:
         w = csv.writer(h, lineterminator="\n")
         w.writerow(ROW_HEAD)
