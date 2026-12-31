@@ -31,7 +31,7 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py forecast --out=CSV                 written before any wave on solutions 2 and 3: where growth ends for l = 2 to 32 (from solution 1's approach to its ring
         end, and from the stored rings alone), and the largest rate the rings of solution 2 give at D 3.43 and 3.53
 
-    waves_higher.py collect RUN.csv ... --out=CSV [--bygrid]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid
+    waves_higher.py collect RUN.csv ... --out=CSV [--bygrid]    ranks 1 and 2 of ring_waves.py's runs on samples named sK_D<D>; --bygrid keeps one row for each grid and damping
     waves_higher.py ends RATES.csv --out=CSV [--limit=CSV]    the D where the leading rate of each l changes sign, and the limit of those D in l
     waves_higher.py score ENDS.csv RATES.csv --out=CSV  the forecast against the ends and the rates
 
@@ -55,7 +55,7 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py forecast --out=waves_higher_forecast.csv     (as written before the runs: its rows at D 3.43125 came from a ring table since corrected)
     waves_higher.py collect R/s*/*.csv R3/join/*.csv --out=waves_higher_rates.csv     (the runs of `ring_waves.py rates`, one csv each, later runs after earlier ones; R is
         the raw folder I1335-waves2-surface, its list R/runs.txt, and R3 the folder I1335-waves3-surface, whose join/ holds the rows of the runs made in parts)
-    waves_higher.py collect R3/rw/*.csv --bygrid --out=waves_higher_rates_grids.csv     (`ring_waves.py rates --xmin=0.001 --cfl=0.2 --dxi=... --nochecks` on solution 3 at l = 16)
+    waves_higher.py collect R3/rw/*.csv --bygrid --out=waves_higher_rates_grids.csv     (`ring_waves.py rates --xmin=0.001 --cfl=0.2 --dxi=... --nochecks` on solution 3 at l = 16, some with --diss=100)
     waves_higher.py gather waves_higher_spectrum.csv R3/s1/spectrum*.csv R3/s1/[123]*.csv     (each file one `spectrum` run, its command in R3/logs)
     waves_higher.py gather waves_higher_resolve.csv R3/s1/resolve.csv
     waves_higher.py gather waves_higher_residual.csv R3/s1/residual*.csv
@@ -599,14 +599,16 @@ def cmd_collect():
     """ranks 1 and 2 of ring_waves.py's runs, one row per (solution, D, l, rank); a later file replaces an earlier one.  D and the solution are read from the file's
     name, sK_D<D>..._lL.csv, since ring_waves.py writes D to four digits"""
     got = {}
+    cols = RATE_COLS + (["diss"] if "bygrid" in KW else [])
     for path in ARGS[1:]:
         name = os.path.basename(path)
         sol, D = int(name[1]), round(float(name.split("_D")[1].split("_")[0].removesuffix(".csv")), 8)
         for r in csv.DictReader(open(path)):
             if r["mutate"] or r["rank"] not in ("1", "2"):
                 continue
-            got[sol, int(r["l"]), D, int(r["rank"]), float(r["dxi"]) if "bygrid" in KW else 0] = [r[k] for k in RATE_COLS]
-    write_table(KW["out"], ["solution", "l", "D", "rank"] + RATE_COLS, [[k[0], k[1], "%.8g" % k[2], k[3]] + got[k] for k in sorted(got)])
+            grid = (float(r["dxi"]), float(r["diss"])) if "bygrid" in KW else ()
+            got[(sol, int(r["l"]), D, int(r["rank"])) + grid] = [r[k] for k in cols]
+    write_table(KW["out"], ["solution", "l", "D", "rank"] + cols, [[k[0], k[1], "%.8g" % k[2], k[3]] + got[k] for k in sorted(got)])
     say("wrote %s: %d rows" % (KW["out"], len(got)))
     return 0
 
@@ -1034,7 +1036,7 @@ def cmd_agree():
 
 def cmd_onsets():
     """where the leading rate changes sign on each grid of ring_waves.py and, from `agree` rows, for the second program: onsets AGREE.csv RINGS.csv ... --out=CSV
-    RINGS are rate tables (waves_higher_rates.csv's columns, or ring_waves.py's); a row's grid is its dxi, and its `dre_grid` adds the grid 0.75 as fine.  The zero is linear between the two
+    RINGS are rate tables (waves_higher_rates.csv's columns, or ring_waves.py's); a row's grid is its dxi (and its damping where that is not 5), and its `dre_grid` adds the grid 0.75 as fine.  The zero is linear between the two
     D that bracket it, and the spread is the distance to the zero of a parabola through a third D, as in `ends`"""
     values = {}                                                             # (solution, l, program, grid) -> {D: re}
     for path in ARGS[2:]:
@@ -1043,7 +1045,9 @@ def cmd_onsets():
                 continue
             sol = int(r.get("solution") or os.path.basename(path)[1])
             D, l = round(float(r["D"]), 8), int(r["l"])
-            values.setdefault((sol, l, "ring_waves", "dxi %.4f" % float(r["dxi"])), {})[D] = float(r["re"])
+            diss = float(r.get("diss") or 5)
+            grid = "dxi %.4f" % float(r["dxi"]) + ("" if diss == 5 else ", damping %g" % diss)
+            values.setdefault((sol, l, "ring_waves", grid), {})[D] = float(r["re"])
             if r["dre_grid"]:
                 values.setdefault((sol, l, "ring_waves", "dxi %.4f" % (0.75 * float(r["dxi"]))), {})[D] = float(r["re"]) + float(r["dre_grid"])
     for r in csv.DictReader(open(ARGS[1])):
