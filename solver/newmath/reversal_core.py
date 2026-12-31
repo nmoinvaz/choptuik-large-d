@@ -13,12 +13,14 @@ Run from the repository's root as `python3 solver/newmath/reversal_core.py CMD`.
   planted [--mutate=frozen]              planted static, steady and drifting cores through the classifier that `core` uses
   rate    DIR [--mutate=sqrtn|period|level]  F over one half echo of each state
   core    DIR [--mutate=rate]            the states' fields near the center against the self-similar solution with rate F(T)
+  turns   DIR [--mutate=period|angle]    light's turns per half echo along fixed xi: solved states against the self-similar core
   plot    [--check]                      reversal_core.svg from reversal_core.csv
 
-`ends`, `rate` and `core` write their own rows of reversal_core.csv and keep the others. DIR holds the raw folders:
+`ends`, `rate`, `core` and `turns` write their own rows of reversal_core.csv and keep the others. DIR holds the raw folders:
   git -C ../choptuik-large-d-raw2 archive 704dd028 I1326-quiet-mm5 I1326-low4-mm5 I1326-s4low-win2 I1326-low5-mm5 | tar -x -C DIR
   git -C ../choptuik-large-d-raw archive c88f06e8e I1326-lowd-mm5 | tar -x -C DIR
-Float64; no np.longdouble. Needs numpy, scipy, mpmath, gmpy2 (the state readers) and sympy.
+Float64; no np.longdouble. Needs numpy, scipy, mpmath, gmpy2 and
+multidouble (the state readers) and sympy.
 """
 import csv
 import math
@@ -49,6 +51,11 @@ STATES = {
     (4, 6.0): "I1326-low4-mm5/s4walk/M128/6.rts",
     (5, 6.0): "I1326-low5-mm5/two128/6.a.rts",
 }
+TURN_STATES = {
+    (4, 3.4): "I1326-s4low-win2/walk/nodes160/3.4.rts",
+    (4, 3.6): "I1326-s4low-win2/walk/nodes160/3.6.rts",
+    (4, 4.6): "I1326-low4-mm5/s4walk/M128/4.6.rts",
+}
 DEPTHS = np.arange(0.04, 0.501, 0.02)  # xi of the points near the center
 WINDOW = (0.3, 0.8)  # part of a half echo, counted in ln T from the flip, that is called mid-rest
 STILL = 8e-3  # rms in q below which the planted cores count as unchanged
@@ -66,7 +73,7 @@ def save(table, rows):
         w = csv.DictWriter(f, ["table", "D", "solution", "at", "name", "value"], lineterminator="\n")
         w.writeheader()
         new = [dict(zip(w.fieldnames, (table,) + r)) for r in rows]
-        w.writerows(sorted(old + new, key=lambda r: ("ends", "rate", "core", "profile").index(r["table"])))
+        w.writerows(sorted(old + new, key=lambda r: ("ends", "rate", "core", "profile", "turns").index(r["table"])))
 
 
 def rows_of(table):
@@ -238,7 +245,7 @@ def readers():
 class State:
     def __init__(s, directory, key):
         Q, rt_limit, rs, s.la = readers()
-        path = os.path.join(directory, STATES[key])
+        path = os.path.join(directory, STATES[key] if key in STATES else TURN_STATES[key])
         if not os.path.exists(path):
             sys.exit(f"{path} is missing: see the commands at the top of this script")
         s.rs, s.k, s.D, s.path = rs, key[0], key[1], path
@@ -507,6 +514,52 @@ def profile(S, times, k1):
     return [(S.D, S.k, where, name, f"{val:.5f}") for where, name, val in rows]
 
 
+# light along fixed xi
+
+def theta(n, k, z):
+    """dtheta / dln|u| of light that stays at one r/T in the self-similar solution with rate k"""
+    q1, q2, _ = at(n, k, z)
+    y = k * (q1 + q2) - q1 * q2
+    return 2 * np.sqrt(np.maximum((k * k - y) * (1 + y / (n if MUT == "angle" else n - 1)), 0)) / np.abs(q1 - q2)
+
+
+def extrema(xs, W):
+    d = np.sign(np.diff(W))
+    return [("min" if d[i - 1] < 0 else "max", xs[i], W[i]) for i in np.where(d[1:] * d[:-1] < 0)[0] + 1]
+
+
+def turns(directory):
+    rows, ok = [], True
+    for n, k in ((1.5, 2.5), (2.0, 2.0), (3.0, 1.5)):
+        far, exact_static = float(theta(n, k, math.exp(-40))[0]), math.sqrt(n * (k * k - 1) / (n - 1))
+        ok &= verdict(abs(far / exact_static - 1) < 1e-3, f"n = {n}, rate {k}: far out {far:.6f}, static solution's closed formula {exact_static:.6f}")
+    xs = [round(float(x), 3) for x in np.arange(0.02, 0.501, 0.02)]
+    t = 2 * np.pi * np.arange(1024) / 1024
+    for key in [(4, D) for D in (3.4, 3.5, 3.6, 4.0, 4.6, 5.0)]:
+        S = State(directory, key)
+        join = S.deepen(xs)
+        W = {nm: [] for nm in ("solved", "core", "core_out", "core_back")}
+        for x in xs:
+            s2, w = (S.rs.fourier(S.st["f"][nm][x], 4 * t, False) for nm in ("s2", "w"))
+            W["solved"].append(math.sqrt(1 - x * x) / x * float((S.mu + x * (w - s2) / 2).mean()))
+            (Tu, Tv), (Tu1, Tv1) = ((S.T(t + d - math.log1p(x) / S.mu), S.T(t + d - math.log1p(-x) / S.mu)) for d in (0.0, t[1]))
+            dl = (Tu + Tv - Tu1 - Tv1) / 2 * (1.01 if MUT == "period" else 1.0)
+            for nm, when in (("core", (Tu + Tv) / 2), ("core_out", Tu), ("core_back", Tv)):
+                th = theta(S.n, np.maximum(np.abs(S.rate(when)), 0.002), np.exp(Tv - Tu))
+                W[nm].append(float(np.sum(th * dl)) / (2 * np.pi))
+        center = max(abs(W[nm][0] / W["solved"][0] - 1) for nm in ("core", "core_out", "core_back"))
+        ok &= join < 1e-6 and center < 5e-3
+        found = {nm: extrema(xs, v) for nm, v in W.items()}
+        print(f"s {key[0]} D {key[1]}: at xi {xs[0]} core and solved differ by {center:.1e}; " + "; ".join(
+            f"{nm}: " + (", ".join(f"{kind} {v:.3f} at {x:g}" for kind, x, v in e) or "monotone") for nm, e in found.items()))
+        rows += [(key[1], key[0], f"{x:g}", nm, f"{v:.5f}") for nm in ("solved", "core") for x, v in zip(xs, W[nm])]
+        rows += [(key[1], key[0], f"{x:g}", f"{nm}_{kind}", f"{v:.5f}") for nm, e in found.items() for kind, x, v in e]
+        rows.append((key[1], key[0], "", "center_miss", f"{center:.2e}"))
+    if MUT is None:
+        save("turns", rows)
+    return 0 if verdict(ok, "the static limit of the turns holds, and the core's turns meet the solved ones at the center") else 1
+
+
 def plot():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, caption, footnote
@@ -583,8 +636,23 @@ def plot():
                     dot(X3(x), Y3(y), color, 5, f"{m}, depth {x:g}: {q} = {y:.3f}")
     svg.text(X3(0.97), Y3(1.0) - 8, "static patch: q = ±1", size=11, fill=INK_SOFT, anchor="end")
     svg.text(X3(0.7), Y3(0.05), "beyond depth 0.5 is outside the comparison (a reversal can sit there)", size=11, fill=INK_SOFT, anchor="middle")
+    # light's turns
+    turn = rows_of("turns")
+    low = t + 320 + 66
+    top = caption(svg, 16, low, "The core alone makes a least and a most in light's turns, but does not end them where the solver does",
+                  "Solution 4. Turns of light per half echo along a fixed depth. A least and a most inside is where the pair of light rings sits.")
+    key(20, top + 22, [("solver", SERIES[0], "dot"), ("self-similar core at the rate of the moment", SERIES[1], "line")])
+    t = top + 52
+    for left, D, note in ((70, "3.5", "D = 3.5: both have the least and the most"), (570, "4.6", "D = 4.6: only the core still has them")):
+        X4, Y4 = axes(svg, left, t, 400, 280, (0.0, 0.5), (1.0, 6.0), "depth ξ", "turns per half echo", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        svg.text(left, t - 8, note, size=12, fill=INK)
+        of_D = {nm: [(float(r["at"]), float(r["value"])) for r in turn if r["D"] == D and r["name"] == nm] for nm in ("solved", "core")}
+        path(X4, Y4, [(x, y) for x, y in of_D["core"] if y <= 6], SERIES[1], 2.2)
+        for x, y in of_D["solved"]:
+            if y <= 6:
+                dot(X4(x), Y4(y), SERIES[0], 4, f"D {D}, depth {x:g}: {y:.3f} turns")
     end = footnote(svg, ["solver/newmath/reversal_core.csv, #1326"], None, ["numerical evidence; the self-similar curves are solved from the field equations, not fitted"],
-                   t + 320 + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+                   t + 280 + 60, "https://github.com/nmoinvaz/choptuik-large-d")
     text = svg.finish(end)
     if "check" in KW:
         same = open(SVG).read() == text
@@ -596,5 +664,5 @@ def plot():
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    cmd = {"exact": exact, "ends": ends, "planted": planted, "rate": rate, "core": core, "plot": plot}
+    cmd = {"exact": exact, "ends": ends, "planted": planted, "rate": rate, "core": core, "turns": turns, "plot": plot}
     sys.exit(cmd[args[0]](*args[1:]))

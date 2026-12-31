@@ -18,8 +18,11 @@ $`q_u = -q_v = \pm1`$.
    runs into the static solution.
 4. **So the period is not fixed here.** No map from one rest to the next is closed, and there is no formula for Δ and no
    forecast for solution 5 at D = 4. What is missing is a law for F within a rest.
+5. **The core does not end the light rings** (*numerical evidence*). It gives solution 4 a least and a most in light's
+   turns near where its pair of rings sits. It keeps them at D = 4.6, where the states
+   have neither up to ξ = 0.5.
 
-![The center's rate over a rest, the miss from self-similar collapse, and the fields near the center](../solver/newmath/reversal_core.svg)
+![The center's rate over a rest, the miss from self-similar collapse, the fields near the center, and light's turns](../solver/newmath/reversal_core.svg)
 
 ## 1. The self-similar family
 
@@ -99,7 +102,41 @@ the point's z. The miss is the rms difference in q_u and q_v, which are of order
   (0.0603).
 - The largest single-point miss is 0.04 to 0.27.
 
-## 4. What is not found
+## 4. Light's turns
+
+Light that stays at one r/T in a self-similar solution turns, per unit of ln T, by
+
+```math
+\frac{d\theta}{d\ln T} = \frac{2}{q_u - q_v}\sqrt{(\kappa^2 - y)\Big(1 + \frac{y}{n-1}\Big)}
+```
+
+(*by hand*). On the static solution this is $`\sqrt{n(\kappa^2-1)/(n-1)}`$, the closed formula of
+[RING_STATIC.md](RING_STATIC.md). A member with
+$`\kappa^2 > 8/(10-D)`$, which needs D below 10, spirals into the static point. Its turns then swing about that value,
+so they have a least and a most (*by hand*, from the determinant and trace there).
+
+The table gives turns per half echo along a fixed depth ξ, for solution 4. To first order the pair of light rings sits
+at the least and the most. The closed rays themselves are not computed here. For the states it is the mean over a half
+echo. For the core it is the formula above with κ = F at the moment; only T and z are taken from the state.
+
+| D | states: least (ξ) | states: most (ξ) | core: least (ξ) | core: most (ξ) |
+|---|---|---|---|---|
+| 3.4 | 3.84 (0.12) | 5.02 (0.26) | 4.11 (0.10) | 6.19 (0.34) |
+| 3.5 | 3.52 (0.12) | 4.23 (0.26) | 3.80 (0.10) | 5.25 (0.36) |
+| 3.6 | 3.25 (0.14) | 3.66 (0.26) | 3.49 (0.12) | 4.56 (0.36) |
+| 4 | 2.392 (0.20) | 2.393 (0.22) | 2.63 (0.14) | 2.97 (0.44) |
+| 4.6 | none | none | 1.83 (0.20) | 1.88 (0.48) |
+| 5 | none | none | 1.47 (0.28) | none up to 0.5 |
+
+- **The inner one is the core's.** The core's least is 7 % to 10 % high and lies 0.02 to 0.06 closer in.
+- **The outer one is not.** The core's most is 23 % to 24 % high. Beyond it the core stays near the static value, while
+  the states' turns fall as in the chain of reversals ([REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) section 8).
+- **The end.** The states' least and most are almost merged at D = 4 and gone at D = 4.6. The closed rays of solution 4
+  end at D = 3.928 ([RING_RESONANCES.md](RING_RESONANCES.md) section 6). The core has both at D = 4.6 whether F is read
+  at $`\sqrt{T_u T_v}`$, at $`T_u`$ or at $`T_v`$. So what ends
+  them lies outside the core.
+
+## 5. What is not found
 
 - **Where a rest ends.** The self-similar solution with κ > 1 exists from the center out to any radius, with the static
   solution outside its core. Neither it nor the static solution sets a length for the rest. The radius of its
@@ -107,9 +144,10 @@ the point's z. The miss is the rms difference in q_u and q_v, which are of order
 - **The law for F within a rest.** From solution 2 on, F is high just after and just before a reversal and least past
   the middle. No
   equation for it is derived here.
-- **The period, the forecast at D = 4 and the light rings in the core** all wait on that law. They were not done.
+- **The period and the forecast at D = 4** wait on that law. They were not done.
+- **The D at which the rings end** needs the depth where the core stops, which waits on where a rest ends.
 
-## 5. Reproduce
+## 6. Reproduce
 
 The states are in the raw-data repositories. From this repository's root:
 
@@ -124,11 +162,13 @@ python3 solver/newmath/reversal_core.py ends
 python3 solver/newmath/reversal_core.py planted
 python3 solver/newmath/reversal_core.py rate ../core-states
 python3 solver/newmath/reversal_core.py core ../core-states
+python3 solver/newmath/reversal_core.py turns ../core-states
 python3 solver/newmath/reversal_core.py plot --check
 ```
 
 Each exits 0. These planted faults exit 1: `exact --mutate=sqrtn` and `sign`, `ends --mutate=sign`,
-`planted --mutate=frozen`, `rate --mutate=sqrtn`, `period` and `level`, `core --mutate=rate` (F taken 10 % too large).
+`planted --mutate=frozen`, `rate --mutate=sqrtn`, `period` and `level`, `core --mutate=rate` (F taken 10 % too large),
+`turns --mutate=period` (the clock 1 % off) and `angle`.
 
 [^brady]: P. R. Brady, *Scalar field collapse: self-similarity and criticality*, Phys. Rev. D 51, 4168 (1995),
     gr-qc/9409035.
