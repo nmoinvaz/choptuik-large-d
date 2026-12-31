@@ -286,33 +286,36 @@ rule to the two final ends of every stored bisection (log with a `ray:` or `fix 
 `in/` are not bisections). The plain pulse has no reference peak, so its side is the ending word. The column "limits"
 is the old rule's first peak outside .02 to .1. Its own check exits 1 under `--mutate=zeroside`.
 
-| log | p | lo | hi | side lo | side hi | limits lo | limits hi | |
-|---|---|---|---|---|---|---|---|---|
-| r1/s1_c_2_J60c25d05.log | 2.35e-08 (width 5.2e-19) | collapse, 7 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | **void** |
-| r1/s1_c_2_J80c25d1.log | -9.051e-08 (width 5.2e-19) | collapse, 7 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | **void** |
-| r1/s1_c_2_J80c25d05.log | 2.721e-08 (width 5.2e-19) | collapse, 8 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | **void** |
-| r1/s1_c_2_J80c25d025.log | 7.361e-09 (width 5.2e-19) | fade, 8 peaks | collapse, 7 peaks | -1 | -1 | -1 | +1 | **void** |
-| r1/s1_c_2_J80c125d05.log | 5.6e-08 (width 5.2e-19) | collapse, 8 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | **void** |
-| r1/s1_c_2_J100c25d05.log | 4.261e-08 (width 5.2e-19) | collapse, 8 peaks | collapse, 7 peaks | -1 | +1 | +1 | +1 | ok |
-| r2/s1_c_2_base.log | 2.6e-08 (width 6.6e-17) | collapse, 7 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | **void** |
-| r3/recone.log | | fade, 8 peaks | steps, 7 peaks | -1 | +0 | -1 | +0 | **void** |
-| r3/s1_c_2_base.log | -1.01e-09 (width 6.6e-17) | fade, 8 peaks | steps, 7 peaks | -1 | -1 | -1 | +0 | **void** |
-| r4/s1_c_2_cone2.log | 5.13e-09 (width 5.1e-14) | fade, 8 peaks | steps, 7 peaks | -1 | -1 | -1 | +0 | **void** |
-| r5/s2_a_2_ray_try_-1e-3_-5e-5.log | -0.0004294 (width 9.7e-11) | fade, 5 peaks | collapse, 7 peaks | -1 | -1 | -1 | +1 | **void** |
-| r5/s2_b_2_ray.log | 8.064e-08 (width 6.4e-11) | collapse, 6 peaks | fade, 5 peaks | -1 | -1 | +1 | -1 | **void** |
-| r5/s2_c_2_ray.log | -3.93e-07 (width 6.4e-11) | fade, 5 peaks | collapse, 7 peaks | -1 | -1 | -1 | +1 | **void** |
-| r9/s2_a_2_tuned.log | 7.507e-06 (width 4.1e-12) | steps, 4 peaks | collapse, 5 peaks | -1 | -1 | +0 | +1 | **void** |
-| r9/s2_b_2_tuned.log | -7.13e-10 (width 2.6e-12) | collapse, 5 peaks | steps, 4 peaks | -1 | -1 | +1 | +0 | **void** |
-| r9/s2_c_2_tuned.log | 3.281e-09 (width 2.6e-12) | steps, 4 peaks | collapse, 5 peaks | -1 | -1 | +0 | +1 | **void** |
-| r10/plain_pulse_ray.log | 0.06596 (width 5.7e-11) | fade, 8 peaks | fade, 8 peaks | -1 | -1 | -1 | +1 | **void** |
-| r11/plain_pulse_ray.log | 0.06596 (width 5.7e-11) | fade, 11 peaks | fade, 11 peaks | -1 | -1 | +1 | +1 | **void** |
-| r12/plain_pulse_ray.log | 0.06596 (width 5.7e-11) | fade, 14 peaks | fade, 14 peaks | -1 | -1 | +1 | +1 | **void** |
-| r13/plain_pulse_ray.log | 0.06596 (width 5.7e-11) | fade, 15 peaks | collapse, 8 peaks | -1 | +1 | +1 | +1 | ok |
-| r15/plain_pulse_ray.log | 0.06596 (width 2.8e-11) | fade, 23 peaks | collapse, 17 peaks | -1 | +1 | +1 | +1 | ok |
-| r15_J60/plain_pulse_ray.log | 0.06596 (width 2.8e-11) | fade, 22 peaks | collapse, 18 peaks | -1 | +1 | +1 | +1 | ok |
-| r15_c0.125/plain_pulse_ray.log | 0.06596 (width 2.8e-11) | fade, 21 peaks | collapse, 18 peaks | -1 | +1 | +1 | +1 | ok |
+| log | p | lo | hi | side lo | side hi | limits lo | limits hi | held lo | held hi | |
+|---|---|---|---|---|---|---|---|---|---|---|
+| r1/s1_c_2_J60c25d05.log | 2.35e-08 (width 5.2e-19) | collapse, 7 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | 4 | 4 | **void** |
+| r1/s1_c_2_J80c25d1.log | -9.051e-08 (width 5.2e-19) | collapse, 7 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | 4 | 4 | **void** |
+| r1/s1_c_2_J80c25d05.log | 2.721e-08 (width 5.2e-19) | collapse, 8 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | 4 | 4 | **void** |
+| r1/s1_c_2_J80c25d025.log | 7.361e-09 (width 5.2e-19) | fade, 8 peaks | collapse, 7 peaks | -1 | -1 | -1 | +1 | 4 | 4 | **void** |
+| r1/s1_c_2_J80c125d05.log | 5.6e-08 (width 5.2e-19) | collapse, 8 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | 4 | 4 | **void** |
+| r1/s1_c_2_J100c25d05.log | 4.261e-08 (width 5.2e-19) | collapse, 8 peaks | collapse, 7 peaks | -1 | +1 | +1 | +1 | 4 | 5 | ok |
+| r2/s1_c_2_base.log | 2.6e-08 (width 6.6e-17) | collapse, 7 peaks | collapse, 7 peaks | -1 | -1 | +1 | +1 | 4 | 4 | **void** |
+| r3/recone.log |  | fade, 8 peaks | steps, 7 peaks | -1 | +0 | -1 | +0 |  |  | **void** |
+| r3/s1_c_2_base.log | -1.01e-09 (width 6.6e-17) | fade, 8 peaks | steps, 7 peaks | -1 | -1 | -1 | +0 | 4 | 4 | **void** |
+| r4/s1_c_2_cone2.log | 5.13e-09 (width 5.1e-14) | fade, 8 peaks | steps, 7 peaks | -1 | -1 | -1 | +0 | 5 | 5 | **void** |
+| r5/s2_a_2_ray_try_-1e-3_-5e-5.log | -0.0004294 (width 9.7e-11) | fade, 5 peaks | collapse, 7 peaks | -1 | -1 | -1 | +1 | 2 | 2 | **void** |
+| r5/s2_b_2_ray.log | 8.064e-08 (width 6.4e-11) | collapse, 6 peaks | fade, 5 peaks | -1 | -1 | +1 | -1 | 2 | 2 | **void** |
+| r5/s2_c_2_ray.log | -3.93e-07 (width 6.4e-11) | fade, 5 peaks | collapse, 7 peaks | -1 | -1 | -1 | +1 | 2 | 2 | **void** |
+| r9/s2_a_2_tuned.log | 7.507e-06 (width 4.1e-12) | steps, 4 peaks | collapse, 5 peaks | -1 | -1 | +0 | +1 | 1 | 1 | **void** |
+| r9/s2_b_2_tuned.log | -7.13e-10 (width 2.6e-12) | collapse, 5 peaks | steps, 4 peaks | -1 | -1 | +1 | +0 | 1 | 1 | **void** |
+| r9/s2_c_2_tuned.log | 3.281e-09 (width 2.6e-12) | steps, 4 peaks | collapse, 5 peaks | -1 | -1 | +0 | +1 | 1 | 1 | **void** |
+| r10/plain_pulse_ray.log | 0.06596 (width 5.7e-11) | fade, 8 peaks | fade, 8 peaks | -1 | -1 | -1 | +1 |  |  | **void** |
+| r11/plain_pulse_ray.log | 0.06596 (width 5.7e-11) | fade, 11 peaks | fade, 11 peaks | -1 | -1 | +1 | +1 |  |  | **void** |
+| r12/plain_pulse_ray.log | 0.06596 (width 5.7e-11) | fade, 14 peaks | fade, 14 peaks | -1 | -1 | +1 | +1 |  |  | **void** |
+| r13/plain_pulse_ray.log | 0.06596 (width 5.7e-11) | fade, 15 peaks | collapse, 8 peaks | -1 | +1 | +1 | +1 |  |  | ok |
+| r15/plain_pulse_ray.log | 0.06596 (width 2.8e-11) | fade, 23 peaks | collapse, 17 peaks | -1 | +1 | +1 | +1 |  |  | ok |
+| r15_J60/plain_pulse_ray.log | 0.06596 (width 2.8e-11) | fade, 22 peaks | collapse, 18 peaks | -1 | +1 | +1 | +1 |  |  | ok |
+| r15_c0.125/plain_pulse_ray.log | 0.06596 (width 2.8e-11) | fade, 21 peaks | collapse, 18 peaks | -1 | +1 | +1 | +1 |  |  | ok |
+| r42/s1_c_2_aim3.log | 3.789e-11 (width 8.2e-21) | fade, 20 peaks | collapse, 19 peaks | -1 | +1 | -1 | +1 | 16 | 16 | ok |
 
-23 bisections with two final ends, 18 void.
+24 bisections with two final ends, 18 void. The last row is the bisection of section 11 and is
+valid; `r35` was stopped by the clock and has no final ends, and its two ends run in full (`r36/m_lo.log`, `r36/n_hi.log`)
+are on sides −1 and −1 by the first leaving peak (the high end ended "past u*"), so that bracket is void by either rule.
 
 Logs with no final pair of ends are not listed: `r5/s2_a_2_ray_try_*`, `void2`, `void_bracket` and `r14`, `r15_J100`
 (all "no change of side"), `r7_void_cap150k`, `r8_void_reopen` ("fix: no change of side") and the single runs of `r20`.
@@ -333,6 +336,43 @@ Logs with no final pair of ends are not listed: `r5/s2_a_2_ray_try_*`, `void2`, 
 
 Not affected: the runs at fixed p (sections 8 and 9 apart from the paragraph above), the noise growth of section 2, and
 the table of peaks at p = 0 and ±2.5e-9 (`r34`), since none of them uses a bracket.
+
+## 11. Round 4: solution 1's data on the edge aimed from the third crossing, tuned to width 8.2e-21
+
+Every run here has `--aim=1 --aimfrom=3` (u* aimed anew at each crossing from the third on), J 80, c .25, d .05, floor 1,
+double-double, the cone of `r3`, and the side of section 10. Step 1 is three single runs (`r41`):
+
+| p | end | held | first peak off .0545 | peaks 1 to 12 (x ≤ 1/m) |
+|---|---|---|---|---|
+| 2.5e-11 | fade | 8 | the 9th, .04827 (−11 %) | .0545 ×6 .05446 .05397 .04827 .03767 .00982 |
+| 3.5e-11 | fade | 8 | the 9th, .05296 (−2.8 %) | .0545 ×7 .05438 .05296 .04421 .02707 .00189 |
+| 4.5e-11 | collapse | 8 | the 9th, .05886 (+8 %) | .0545 ×6 .05453 .05480 .05886 .40448 |
+
+The first leaving peak is the 9th at all three, below at 2.5e-11 and 3.5e-11 and above at 4.5e-11, so p* of the aimed edge
+lies in (3.5e-11, 4.5e-11), and the 9th peak interpolates it to 3.76e-11. The growing mode predicts this: the offset of
+p from p* sets the half echo at which the peaks leave, by 13.3 per half echo.
+
+Step 3 (`r42`, `one_strength.py fix ... --limit=5e-12 --tol=1e-20`, 4-section rounds) bisected from 3.5e-11 and 4.5e-11
+to width 8.2e-21 in 13 rounds (02:23 to 03:10 UTC, 2844 s with the two end runs). No run ended on side 0. The final ends
+are run in full:
+
+| end | p | side | held | peaks 14 to 20 | ending |
+|---|---|---|---|---|---|
+| lo | 3.7886796894208e-11 | −1 | 16 | .05450 .05449 .05432 .05215 .04300 .02170 .00054 | fade |
+| hi | 3.78867969024e-11 (lo + 8.192e-21) | +1 | 16 | .05450 .05452 .05466 .05661 .30021 .40121 | collapse |
+
+The echo stays at 2.3892 within 1 % for 17 half echoes at both ends (lo: 2.3892 for 14, then 2.3891 2.3875 2.3661). The
+bracket is the side test's, not an enclosure: it is where the first peak to leave .0545 changes from below to above, both
+ends run in full to their end. Against the untuned run of the same edge (`r34/j_p0.log`, 7 held) the tuned ends hold 9
+more half echoes. The bar of section 3, at least 5 more half echoes than untuned and one more for each factor 13.3 of
+the width, is **met**: the distance to p* fell from 2.9e-12 (3.5e-11, held 8) to at most 8.2e-21, a factor of at least 3.5e8
+= 13.3^7.6, and 8 half echoes were gained.
+
+This is *numerical evidence* that, on solution 1's own data and an edge aimed from the third crossing, one strength
+keeps the solution for 16 half echoes, and that the drift of the peaks 5 to 7 in rounds 1 to 3 came from the edge's aim
+(and from the void brackets of sections 2 and 9), not from J, c or d. The runs are limited by the digits of p: one more
+factor 13.3 of width is one more half echo, to the end of the double-double grid. It says nothing about solution 2's data,
+which the next section treats.
 
 ## Files
 
