@@ -166,6 +166,9 @@ themselves predicted.
 Both were solved again from a prediction by the six states converted from the log grid. D 6.5 gives 9.243317104554,
 9.2×10⁻⁷ below the accepted value, with an error by the rows of 3.3×10⁻¹⁰ and a constraint of 4.1×10⁻¹¹.
 
+D 6.9 gives 8.453776027659, 2.19×10⁻⁶ below the accepted value and 5×10⁻⁸ from the fits. The equations without the
+constraint leave that solve's Δ to 9.3×10⁻⁷, over the 3×10⁻⁷ bar, so D 6.9 has no value here.
+
 So the bar does not bound the error of Δ. A second setting does not either: at D 6.5 it agreed to 5.1×10⁻⁸, because it
 starts from the first solve's state. A point now also needs a top quarter below 10⁻⁷, which refuses D 6.9.
 
