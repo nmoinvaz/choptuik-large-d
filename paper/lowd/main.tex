@@ -53,7 +53,7 @@ Jechtl constructed the DSS solution directly for $D\ge\EEGJlow$~\cite{EckerEtAl2
  \Delta\approx3.88\,(D-3)^{0.15}
 \label{eq:law}
 \end{equation}
-to their lowest points, took $0.15$ as a lower bound of the power, and conjectured that $\Delta$ and $\gamma$ go to zero toward $D=3$. They add that ``the strict limit D$\to$3 does not exist''. Bland's best fit gave a finite $\Delta(3)=1.5\pm0.6$, and
+to their lowest points, took $0.15$ as a lower bound of the power, and conjectured that $\Delta$ and $\gamma$ go to zero toward $D=3$. With $\Delta\to0$ the solution would repeat itself at closer and closer scales and approach continuous self-similarity. They add that ``the strict limit D$\to$3 does not exist''. Bland's best fit gave a finite $\Delta(3)=1.5\pm0.6$, and
 another of the fits given there diverges~\cite{Bland2007}. Ecker, Ecker and Grumiller later called this conjecture an open question that needs
 ``substantially higher spectral resolution''~\cite{EckerEckerGrumiller2026b}.
 
@@ -62,7 +62,7 @@ We solve the same problem down to $D-3=5.6\times10^{-6}$. This is possible in th
 \item \emph{Minimum of the period.} The period has a minimum of $\MinDelta$ at $D=\MinD$ and rises below it, first slowly, then steeply.
 \item \emph{Minimum of the exponent.} The lowest value of the critical exponent is $\GammaMin$, with one computed value beyond it.
 \item \emph{Other DSS solutions.} The periods of the next two solutions of the same equations~\cite{family} also have a maximum, and below it they decrease as far as we followed them.
-\item \emph{Toward three dimensions.} The largest value of one metric function on the light cone grows faster than $(D-3)^{-1/2}$. If this continues, the solutions do not tend to a regular one.
+\item \emph{Toward three dimensions.} One metric function, which vanishes in flat space, has a largest value on the light cone that grows faster than $(D-3)^{-1/2}$. If this continues, the solutions do not tend to a regular one.
 \end{itemize}
 All results are numerical unless we say otherwise. Companion papers treat Choptuik's solution in higher dimensions~\cite{physics} and its nonspherical perturbations~\cite{light}. An error of a computed value is its change with a finer grid. It is an estimate, not a bound.
 
@@ -76,7 +76,7 @@ power law of Eq.~\eqref{eq:law}, continued below the range where it was fitted.}
 \section{Coordinates}
 \label{sec:coordinates}
 
-Most computations use Choptuik's coordinates~\cite{Choptuik1993}, with the ratio $x=r/|T|$ of the radius to the time $T$ left before the singularity, and integrate along $x$. The past light cone of the singularity is placed at $x=1$. An ingoing light ray moves at $dx/d\tau=x-c$, with $\tau=-\ln|T|$ and $c$ the speed of light in these coordinates, which is 1 on the cone. At $D=4$ it stays above $x$ everywhere inside the cone, so every ingoing ray moves toward smaller $x$. As $D$ falls the oscillation of the field at the center becomes sharper, and near $D=3.0431$ the difference $c-x$ reaches zero at one place inside the cone. Below that there is a small region with $c<x$. There even ingoing rays move toward
+Our first program uses Choptuik's coordinates~\cite{Choptuik1993}, with the ratio $x=r/|T|$ of the radius to the time $T$ left before the singularity, and integrates along $x$. The past light cone of the singularity is placed at $x=1$. An ingoing light ray moves at $dx/d\tau=x-c$, with $\tau=-\ln|T|$ and $c$ the speed of light in these coordinates. At $D=4$ it moves toward smaller $x$ everywhere inside the cone. As $D$ falls the oscillation of the field at the center becomes sharper, and below about $D=3.0431$ there is a small region inside the cone with $c<x$. There even ingoing rays move toward
 larger $x$, a line of constant $x$ is no longer timelike, and the integration along $x$ fails. The solution itself stays smooth there.
 
 There are two ways to continue. One is to tilt the lines of constant $x$ in that region. We used it down to $D=\LowTwoPrograms$. The other is a choice of coordinates by
@@ -86,11 +86,10 @@ Reiterer and Trubowitz~\cite{ReitererTrubowitz2019}, taken to general $D$ by Eck
 \label{eq:metric}
 \end{equation}
 Here $e^{-2\zeta}$ is the conformal factor and $Q$ fixes the area radius. The center is $\xi=0$ and the light cone is $\xi=1$, at every $D$. The rays in both directions are fixed by the coordinates, so the breakdown above cannot occur. The unknowns are
-$\mu$ and seven functions: six derivatives of $\zeta$, of the radius and of the field $\phi$ along the two families of rays, and $\omega_1$, which is $2\xi Q$ plus the two derivatives of the radius. The equations are first order and
-quadratic. Appendix~\ref{app:eq} lists them with the conditions at both ends. We checked them against the Einstein equations symbolically. The period follows as $\Delta=4\pi\mu-2\int_0^{2\pi}\omega_3(t,0)\,dt$, with $\omega_3$ the derivative of $\zeta$ along a ray at the
-center~\cite{ReitererTrubowitz2019}.
+$\mu$ and seven functions: six derivatives of $\zeta$, of the radius and of the field $\phi$ along the two families of rays, and $\omega_1$. By its definition in Appendix~\ref{app:eq} it equals $2e^{-\zeta}(1-dR/dl)/R$, with $R$ the area radius and $l$ the proper distance along a line of constant $t$. In flat space $dR/dl=1$ and $\omega_1$ vanishes, so it measures how far the geometry departs from flat space. The equations are first order and
+quadratic. Appendix~\ref{app:eq} lists them with the conditions at both ends. We checked them against the Einstein equations symbolically. The period follows as $\Delta=4\pi\mu-2\int_0^{2\pi}\omega_3^-(t,0)\,dt$~\cite{ReitererTrubowitz2019}, with $\omega_3^-$ from Appendix~\ref{app:eq}.
 
-References~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b} expand the unknowns in Fourier modes and Chebyshev polynomials. We solve by multiple shooting in $\xi$ instead, with 64 to 256 points over one period in $t$, in 32-digit arithmetic. One of the field equations is a constraint, Eq.~\eqref{eq:constraint}. We do not impose it, and use it as a check.
+References~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b} expand the unknowns in Fourier modes and Chebyshev polynomials. We solve by multiple shooting in $\xi$ instead, with 64 to 256 points over half an echoing period, in 32-digit arithmetic. One of the field equations is a constraint, Eq.~\eqref{eq:constraint}: it holds everywhere if it holds at one $\xi$. We do not impose it, and use it as a check.
 
 \section{The period}
 \label{sec:period}
@@ -112,11 +111,11 @@ $D$ & $\Delta$ & $\gamma$ \\ \hline
 \label{fig:turn}
 \end{figure}
 
-We computed Choptuik's solution at \Nbelow{} dimensions below four, most of them below $3.02$, the lowest published value that we know of. Table~\ref{tab:values} gives a selection, and all values are in the repository~\cite{repo}. Below $D=\LowTwoPrograms$ all values come from one program. There we rely on two grids at every $D$ and on the constraint, Eq.~\eqref{eq:constraint}, which is not imposed (Sec.~\ref{sec:checks}).
+We computed Choptuik's solution at \Nbelow{} dimensions below four, most of them below $3.02$, the lowest published value that we know of. Table~\ref{tab:values} gives a selection, and all values are in the repository~\cite{repo}. Below $D=\LowTwoPrograms$ all values come from one program. There we rely on two grids at every $D$ and on the constraint (Sec.~\ref{sec:checks}).
 
 \emph{From four dimensions to the minimum.} As $D$ decreases from four the period first rises, to $3.46677169$ at $D=3.755725$. Then it falls to its minimum, $\MinDelta$ at $D=\MinD$. There Eq.~\eqref{eq:law} would give $\LawAtTurn$.
 
-\emph{Published values.} Our periods agree with those of Ref.~\cite{EckerEtAl2026}, which go down to about $D=3.05$. Table~\ref{tab:published} compares them with other published values. Bland's periods~\cite{Bland2007} agree with ours within two error bars, except at $D=3.02$, where ours is five error bars higher. These bars are errors of a fit only. An evolution of our own in 16-digit arithmetic was not accurate enough to settle the difference.
+\emph{Published values.} Our periods agree with those of Ref.~\cite{EckerEtAl2026}. Table~\ref{tab:published} compares our values with others. Bland's~\cite{Bland2007} agree with ours within about two error bars, except for the period at $D=3.02$, where ours is five error bars higher. An evolution of our own in 16-digit arithmetic was not accurate enough to settle the difference. The exponent of Ref.~\cite{BlandEtAl2005} at $D=3.5$ disagrees strongly with ours.
 
 \begin{table}[t]
 \caption{Published values below $D=4$ and ours, for the echoing period $\Delta$ and the critical exponent $\gamma$. Errors as given there; those of Ref.~\cite{Bland2007} are errors of a fit. A dash: none given.}
@@ -141,11 +140,11 @@ $\GammaMin$ near $D=\GammaMinD$ (Fig.~\ref{fig:whole}, bottom).
 
 \emph{The minimum.} At the lowest dimension where we have it the exponent is slightly larger again. Only this point lies beyond the minimum, and the rise is small, $7\times10^{-5}$. But it is more than a thousand times the numerical error, and the slope of $\gamma$ against $\ln(D-3)$ falls steadily through zero there. We see no sign that the exponent goes to zero.
 
-\emph{Published values.} Table~\ref{tab:published} compares them with ours. At $D=3.02$ our exponent is two error bars below Bland's~\cite{Bland2007}. The one value that disagrees strongly is that of Ref.~\cite{BlandEtAl2005} at $D=3.5$.
+
 
 \emph{An independent calculation.} Gon\c{c}alves solved the equations of Appendix~\ref{app:eq} with another program~\cite{Goncalves2026b}, at \NgonD{} dimensions below $D=4$. The periods and the exponents agree with ours to $\WorstGonG$ or better.
 
-Each further period requires the initial data to be tuned closer to the threshold by the factor $e^{\Delta/\gamma}$. That is $10^4$ at $D=4$ and $10^{14}$ at the lowest $D$ where we have both $\Delta$ and $\gamma$. An evolution in ordinary 16-digit arithmetic cannot follow two periods there.
+\emph{Limits of evolutions.} The distance from the critical solution grows like $e^{\tau/\gamma}$. Each further period therefore requires the initial data to be tuned closer to the threshold by the factor $e^{\Delta/\gamma}$. That is $10^4$ at $D=4$ and $10^{14}$ at the lowest $D$ where we have both $\Delta$ and $\gamma$. An evolution in ordinary 16-digit arithmetic cannot follow two periods there, so close to $D=3$ the solution has to be constructed directly.
 
 \section{The second and third solutions}
 \label{sec:more}
@@ -163,16 +162,16 @@ These solutions are not critical solutions of one-parameter families of initial 
 \section{Toward three dimensions}
 \label{sec:three}
 
-We use the variables of Eq.~\eqref{eq:metric} and put $\varepsilon=\sqrt{D-3}$.
+This section asks whether the solutions tend to a smooth one as $D\to3$. We use the variables of Eq.~\eqref{eq:metric} and put $\varepsilon=\sqrt{D-3}$ and $W=\varepsilon\omega_1$. The equations of the other functions (Appendix~\ref{app:eq}) contain $\omega_1$ only as $\varepsilon W$ and $W^2$. If $\omega_1$ stays bounded, both vanish in the limit. If it grows at least like $1/\varepsilon$, the term $W^2$ stays.
 
-\emph{Growth on the light cone.} Figure~\ref{fig:toward} (top) shows the product $W=\varepsilon\omega_1$ on the light cone. Its largest value during a period rises throughout, from $\WconeFirst$ to $\WconeLast$, so the largest value of $\omega_1$ grows faster than $1/\varepsilon$. The lowest value of $W$ rises too, but falls again at the lowest of these dimensions. At the few still lower ones, where the period rises steeply, we have no value on the cone. Inside the cone the maximum of $W$ grows as well.
+\emph{Growth on the light cone.} Figure~\ref{fig:toward} (top) shows $W$ on the light cone. Its largest value during a period rises throughout, from $\WconeFirst$ to $\WconeLast$, so the largest value of $\omega_1$ grows faster than $1/\varepsilon$. The lowest value of $W$ rises too, but falls again at the lowest of these dimensions. At the few still lower ones, where the period rises steeply, we have no value on the cone. Inside the cone the maximum of $W$ grows as well.
 
 \emph{Growth at the center.} The difference $\omega_3^+-\omega_3^-$ of the two functions of Appendix~\ref{app:eq} has a sharp maximum at the center at one moment of the period. This maximum grows toward $D=3$ (Fig.~\ref{fig:toward}, bottom), and the region around it narrows in time and in radius. The derivatives of the scalar field grow in the same region.
 
 \emph{No limit with bounded derivatives.} Suppose that all derivatives stay bounded as $\varepsilon\to0$. Put $H=\mu+Q\xi^2$, which equals $\mu$ at the center. The definitions give $\xi\omega_1=2(H-\mu)+\xi s$ exactly, with $s=\omega_2^++\omega_2^-$ the sum of the two derivatives of the radius. The right side then stays bounded, and $W=\varepsilon\omega_1$ goes to zero. This contradicts a largest value of $W$ on the light cone above $\WconeFirst$, provided that it stays above this value below the lowest dimension computed as well. The equations at $\varepsilon=0$, written with $W$, lead to the same conclusion: with a regular center their only solution has
 $W=0$. A boundary layer at the center is not excluded.
 
-\emph{The steep rise of the period.} In the part of the rise that we examined the fields hardly change in size, and at no time in the period does the solution come close to a stationary state. There the growth of the period is not caused by a slow passage near a fixed point.
+\emph{The steep rise of the period.} In the $\sigma$-model of Ref.~\cite{LechnerEtAl2002} the period grows because the DSS solution comes close to a CSS solution, which does not depend on $\tau$, and passes it slowly. We do not see this here. In the part of the rise that we examined the fields hardly change in size, and at no time in the period does the solution come close to a state that is independent of $\tau$.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{toward.pdf}
@@ -180,7 +179,7 @@ $W=0$. A boundary layer at the center is not excluded.
 \label{fig:toward}
 \end{figure}
 
-\emph{The equations at $D=3$.} There the area radius obeys a free wave equation that does not contain the matter, and the scalar field obeys the wave equation of flat three-dimensional spacetime. That equation has no DSS solution that is smooth both at the center and across the light cone. For the time dependence $|T|^{-s}$ the solution regular at the center is $|T|^{-s}\,{}_2F_1(\frac s2,\frac{1+s}2;1;x^2)$. At the light cone it contains a term proportional to $(1-x^2)^{1/2-s}$ with the coefficient $\Gamma(s-\frac12)/[\Gamma(\frac s2)\Gamma(\frac{1+s}2)]$, which has no zero for imaginary $s\ne0$.
+\emph{The equations at $D=3$.} There the area radius obeys a free wave equation that does not contain the matter, and the scalar field obeys the wave equation of flat three-dimensional spacetime. A DSS field is a sum of terms with the time dependence $|T|^{-s}$ and imaginary $s$. For each the solution regular at the center is $|T|^{-s}\,{}_2F_1(\frac s2,\frac{1+s}2;1;x^2)$. At the light cone it contains a term proportional to $(1-x^2)^{1/2-s}$, which is not smooth, with the coefficient $\Gamma(s-\frac12)/[\Gamma(\frac s2)\Gamma(\frac{1+s}2)]$, which has no zero for imaginary $s\ne0$. So at $D=3$ there is no DSS solution that is smooth both at the center and across the light cone.
 
 The CSS solutions, in contrast, have a limit at $D=3$: those of $D>3$~\cite{echofree} approach the exact solutions that Garfinkle found there~\cite{Garfinkle2001,GarfinkleGundlach2002}. For the DSS solution we find no such limit.
 
@@ -188,8 +187,8 @@ The CSS solutions, in contrast, have a limit at $D=3$: those of $D>3$~\cite{echo
 \label{sec:open}
 
 \begin{itemize}
-\item It is open whether the period of Choptuik's solution has a limit at $D=3$, grows without bound, or turns back at some $D>3$.
-\item It is open whether the periods of the second and third solutions also have a minimum.
+\item It is open how the period of Choptuik's solution continues below the lowest $D$ (Sec.~\ref{sec:period}), and whether the periods of the second and third solutions also have a minimum.
+
 \item It is not known how the exponent continues below $D=\GammaLowest$. The computation of the growing mode did not converge at $D=3.0000072$.
 \item It is not shown that Choptuik's solution is the critical solution of spherical collapse at every $D$ of this paper. We counted one growing spherical mode at $D=4$ and $3.003$ only. From there down to $D=3.00003$ we found no single real mode that starts to grow.
 \end{itemize}
@@ -202,7 +201,7 @@ For nonspherical data Choptuik's solution is not the critical solution below $D=
 The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
 checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
-\item \emph{Two programs.} Of the \Nbelow{} periods below four dimensions \NbyRT{} come from the program in the coordinates of Reiterer and Trubowitz and \Nother{} from the one in Choptuik's. At \Ntwo{} dimensions between $\LowTwoPrograms$ and $4$ the period was also computed in Choptuik's coordinates, at the \NtwoTilted{} below $D=3.0431$ on tilted lines. The two periods differ by at most $\WorstTwo$, relative to their size. The programs share the shooting engine and the arithmetic. Below $D=\LowTwoPrograms$ there is one program only.
+\item \emph{Two programs.} Of the \Nbelow{} periods below four dimensions \NbyRT{} come from the program in the coordinates of Reiterer and Trubowitz and \Nother{} from the one in Choptuik's. At \Ntwo{} dimensions between $\LowTwoPrograms$ and $4$ the period was also computed in Choptuik's coordinates, at the \NtwoTilted{} below $D=3.0431$ on tilted lines. The two periods differ by at most $\WorstTwo$, relative to their size. The programs share the shooting engine and the arithmetic.
 \item \emph{Grids.} At every $D$ below $3.0101$ the solution was solved on two grids. The two periods differ by at most $1.3\times10^{-12}$. The second solution has two grids at \TwoGridTwo{} of its dimensions, none of them below $D=3.0004$, and the third at \TwoGridThree{} of its own.
 \item \emph{The constraint.} From 192 to 256 points it falls by factors of 160 to 6500 at the lowest dimensions, except at two points, where it passes near zero. There the factors are 42 and 25. One of them is the last point. Newton's method can converge to a spurious solution, where the constraint does not fall. This occurred once for the second solution, and the point was discarded.
 \item \emph{The minimum of the period.} It was found by two continuations, one in $D$ and one in $W$ and $\varepsilon$ with the light cone's equation solved in another way. They share most of the code.
@@ -218,7 +217,7 @@ in the repository~\cite{repo} and compare the decimal numbers of the text with t
 \section{The equations}
 \label{app:eq}
 
-These are the equations of Ref.~\cite{EckerEckerGrumiller2026b}, ordered as we integrate them. The field is normalized so that $R_{ab}=(D-2)\,\partial_a\phi\,\partial_b\phi$. Let $\partial_\pm=\pm\partial_t+\mu(1\pm\xi)\partial_\xi$ be the derivatives along the two families of rays. The unknown functions are
+These are the equations of Ref.~\cite{EckerEckerGrumiller2026b}, ordered as we integrate them. The field is normalized so that $R_{ab}=(D-2)\,\partial_a\phi\,\partial_b\phi$. This $\phi$ is $\sqrt2$ times that of Ref.~\cite{family}. Let $\partial_\pm=\pm\partial_t+\mu(1\pm\xi)\partial_\xi$ be the derivatives along the two families of rays. The unknown functions are
 \begin{align*}
 \omega_2^\pm&=\partial_\pm\bigl(\zeta+\ln(\mu+Q\xi^2)\bigr)\mp\mu, & \omega_3^\pm&=\partial_\pm\zeta\mp\mu,\\
 \omega_1&=2\xi Q+\omega_2^++\omega_2^-, & \omega_4^\pm&=\partial_\pm\phi.
