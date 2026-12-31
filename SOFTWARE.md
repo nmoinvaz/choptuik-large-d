@@ -453,7 +453,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/matter/` | 166 | Bisects the amplitude of the data between dispersal and black hole with solver/matter/axi_collapse (#1335). |
 | `solver/matter/axi_collapse/src/` | 9 | Twist-free axisymmetric collapse of a massless scalar field on outgoing null cones, for real D = n + 2. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 183 | at_ring_end.py: test waves of angular number l where the light rings of solution 1 end (#1335; notes/RINGS_MERGE_WAVES.md) |
+| `solver/newmath/` | 184 | at_ring_end.py: test waves of angular number l where the light rings of solution 1 end (#1335; notes/RINGS_MERGE_WAVES.md) |
 | `solver/newmath/review/front_slope/` | 7 | cert_scaled.py: front_slope_cert.py with the r1 term of its right side multiplied by a factor, to see whether the enclosure moves as the center does (#1326 … |
 | `solver/proof/` | 258 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
 | `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |

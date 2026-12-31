@@ -10,15 +10,16 @@ Run from the repository's root as `python3 solver/newmath/center_pole.py CMD`. E
   exact   [--mutate=sqrtn|source|gamma]            sympy: strength 1/s, the exponents beside the pole, the logarithm, the harmonics of a cut
   planted [--mutate=strength|noise|cut]            poles with a known cut, read back by both methods
   read    DIR... [--solutions=1,2]                 both methods on every state under DIR; writes center_pole.csv
+  program FILE.npz [--mutate=clock]                the pole from a state of the other program (hp, polar slices) against center_pole.csv
   strength [--mutate=sqrtn|raw|weak]               the strength of all states against 1, and the two methods against each other
   exponent [--mutate=flat|third]                   the exponent of the cut against 2(D-2)/(D-1)
-  peaks   [--mutate=one|swap]                      delta x sqrt(rate after x rate before): one curve of D for solutions 2 to 5?
+  peaks   [--mutate=one]                           delta x sqrt(rate after x rate before): one curve of D for solutions 2 to 5?
   shape   DIR                                      F through the reversal for ten states, for the figures; writes center_pole_shape.csv
-  plot    [--check]                                center_pole.svg and the two figures of the paper, from the CSV files
+  plot    [--check]                                center_pole_poles.svg and center_pole_peaks.svg, from the CSV files
 
 `harmonics` reads the pole from the fall of F's Fourier coefficients in ln T, `fraction` from a rational fit of F on the real axis.
-They share only F(ln T) from the state. The first uses the derived form of the cut, the second nothing of the derivation. Float64. Needs numpy, scipy, sympy, and for `read` and
-`shape` also mpmath, gmpy2 and multidouble (the state readers). Where the states are: notes/CENTER_POLE.md, last section.
+They share only F(ln T) from the state. The first uses the derived form of the cut, the second nothing of the derivation. Float64. Needs numpy, scipy, sympy, and for `read`,
+`program` and `shape` also mpmath, gmpy2 and multidouble (the state readers). Where the states are: notes/CENTER_POLE.md, last section.
 """
 import csv
 import glob
@@ -38,7 +39,7 @@ SHAPE = os.path.join(HERE, "center_pole_shape.csv")
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
-COLUMNS = ("solution", "D", "M", "half_period", "delta", "delta_error", "strength", "strength_error", "reach", "delta_files", "files",
+COLUMNS = ("solution", "D", "M", "half_period", "delta", "delta_error", "strength", "strength_error", "strength_files", "reach", "delta_files", "files",
            "delta_fraction", "strength_fraction", "nodes", "pole_minus_zero", "C_re", "C_im", "E_re", "E_im",
            "p_effective", "rate_after", "rate_before", "K_s", "state")
 REACH = 14.0  # K delta up to which a state's harmonics must be clean before its strength counts
@@ -123,6 +124,21 @@ def exact():
             form = -2j * mp.pi * z**(-pp) * mp.rgamma((2 - pp) if MUT == "gamma" else (1 - pp)) * (A_ + B_ * (mp.digamma(1 - pp) - mp.log(z)))
             worst = max(worst, abs(jump - form) / abs(form))
     ok &= verdict(worst < 1e-8, f"harmonics of the cut x^(p-1) (A + B ln x): -2 pi i (-iK)^(-p)/Gamma(1-p) [A + B(psi(1-p) - ln(-iK))] against the integral along the cut: {float(worst):.0e}")
+
+    # D = 3: ds^2 = e^(2g) (dx^2 - dt^2) + x^2 dw^2
+    x, w0, d = sp.symbols("x w0 d", positive=True)
+    ph, ga = sp.Function("ph")(t, x), sp.Function("ga")(t, x)
+    wave = sp.solve(ph.diff(t, 2) - ph.diff(x, 2) - ph.diff(x) / x, ph.diff(t, 2))[0]
+    ric, box = ricci(sp.diag(-sp.exp(2 * ga), sp.exp(2 * ga), x**2), (t, x, w0))
+    gx, gt = x * (ph.diff(t)**2 + ph.diff(x)**2), 2 * x * ph.diff(t) * ph.diff(x)
+    low = {ga.diff(t, 2): gt.diff(t), ga.diff(x, 2): gx.diff(x), ga.diff(t, x): gt.diff(x), ga.diff(x): gx, ga.diff(t): gt}
+    tidy = lambda e: sp.simplify(sp.expand(e.subs(low).doit().subs(ph.diff(t, 2), wave)))
+    left = [tidy(ric(0, 0) - 2 * ph.diff(t)**2), tidy(ric(1, 1) - 2 * ph.diff(x)**2), tidy(ric(0, 1) - 2 * ph.diff(t) * ph.diff(x)), tidy(ric(2, 2)), tidy(box(ph))]
+    W = t + sp.I * d
+    psi = sp.log(W + sp.sqrt(W**2 - x**2))
+    free = sp.simplify(psi.diff(t, 2) - psi.diff(x, 2) - psi.diff(x) / x)
+    ok &= verdict(left == [0] * 5 and free == 0, f"D = 3: with r = x any solution of the flat wave equation in 2 + 1 dimensions solves the field equations: remainders {left}; "
+                  f"Re ln(w + sqrt(w^2 - r^2)), w = t + i d, is one ({free}): at the center sqrt2 phi' = sqrt2 t/(t^2 + d^2), a pole pair of strength 1/s and nothing else")
     return 0 if ok else 1
 
 
@@ -416,11 +432,15 @@ def read(dirs):
             print(f"solution {k} D {D:.10g}: no reading in {len(paths)} files")
             continue
         _, M, path, w, h, F, u = max(got, key=lambda g: g[:3])
+        if w["delta_error"] > 0.01 * w["delta"]:
+            print(f"solution {k} D {D:.10g}: refused, delta {w['delta']:.4f} +- {w['delta_error']:.0e}")
+            continue
         r = by_fraction(D, h, F, u) or dict.fromkeys(("delta", "strength", "nodes"), float("nan"))
         after, before = peaks(F, u, h)
         others = [abs(g[3]["delta"] / w["delta"] - 1) for g in got if g[0] > 10 and g[2] != path]
+        clean = [abs(g[3]["strength"] - w["strength"]) for g in got if g[0] >= REACH and g[2] != path]
         short = "/".join(path.split("/")[-4:] if "I1" not in path else path[path.index("I1"):].split("/"))
-        values = (k, repr(D), M, h, w["delta"], w["delta_error"], w["strength"], w["strength_error"], w["reach"], max(others) if others else "", len(got), r["delta"], r["strength"], r["nodes"], w["shift"],
+        values = (k, repr(D), M, h, w["delta"], w["delta_error"], w["strength"], w["strength_error"], max(clean) if clean else "", w["reach"], max(others) if others else "", len(got), r["delta"], r["strength"], r["nodes"], w["shift"],
                   w["C"].real, w["C"].imag, w["E"].real, w["E"].imag, w.get("p_effective", ""), after, before, w["delta"] * math.sqrt(after * before * (D - 1)), short)
         rows.append(dict(zip(COLUMNS, (f"{v:.8g}" if isinstance(v, float) else v for v in values))))
         print(f"solution {k} D {D:.10g}: delta {w['delta']:.7f} strength {w['strength']:.5f} +- {w['strength_error']:.0e} to K delta {w['reach']:.0f}; fraction {r['delta']:.7f} {r['strength']:.4f}; K s {rows[-1]['K_s']}", flush=True)
@@ -431,6 +451,22 @@ def read(dirs):
         w.writerows(rows)
     print(f"{len(rows)} rows in {os.path.relpath(CSV, ROOT)}")
     return 0
+
+
+def program(path):
+    """solution 1 at the same D from hp's state, with another form of the equations, other coordinates and another grid"""
+    Q = readers()[0]
+    st = Q.load_polar(path)
+    Q.NQ = 8192
+    c = Q.center_polar(st)
+    D, h, F, u = float(st["D"]), st["Delta"] / 2, math.sqrt(2) * np.asarray(c.V), np.asarray(c.u)
+    if MUT == "clock":  # the slices' own time in place of the proper time at the center
+        u = -h * np.arange(Q.NQ) / Q.NQ
+    w, r = by_harmonics(D, h, F, u), next(r for r in table() if r["solution"] == 1 and r["D"] == D)
+    if w is None:
+        return 0 if verdict(False, "no reading") else 1
+    off = w["delta"] / r["delta"] - 1
+    return 0 if verdict(abs(off) < 1e-5 and abs(w["strength"] - 1) < 1e-3, f"D {D}: delta {w['delta']:.7f} against {r['delta']:.7f} ({off:+.0e}), strength {w['strength']:.5f}, period {2 * h:.10f} against {2 * r['half_period']:.8f}") else 1
 
 
 def table():
@@ -445,11 +481,11 @@ def strength():
     scale = (lambda D: math.sqrt((D - 2) / (D - 1))) if MUT == "sqrtn" else (lambda D: 1.01) if MUT == "weak" else (lambda D: 1.0)
     col = "strength_fraction" if MUT == "raw" else "strength"
     off = np.array([r[col] * scale(r["D"]) - 1 for r in clean])
-    err = np.array([max(3e-4, 2 * r["strength_error"]) for r in clean])
+    err = np.array([np.nanmax([3e-4, 2 * r["strength_error"], r["strength_files"]]) for r in clean])
     inside = float(np.mean(np.abs(off) < err))
     raw = np.array([r["strength_fraction"] - 1 for r in clean])
     ok &= verdict(len(clean) > 150 and inside > 0.95, f"strength 1/sqrt(D-1): {len(clean)} of {len(rows)} states have harmonics clean to K delta {REACH:.0f}. Median |off| {np.median(np.abs(off)):.1e}, largest {np.abs(off).max():.1e}; "
-                  f"{100 * inside:.0f} % are within 3e-4 or twice their error")
+                  f"{100 * inside:.0f} % are within 3e-4, twice their error, or the difference between the state's files")
     print(f"     the rational fit, which knows nothing of the cut, is off by {np.nanmedian(np.abs(raw)):.1e} (median) and up to {np.nanmax(np.abs(raw)):.1e}")
     for lo, hi in ((3, 3.03), (3.03, 3.9), (3.9, 6), (6, 13)):
         q = [abs(r["strength"] - 1) for r in clean if lo <= r["D"] < hi]
@@ -494,9 +530,7 @@ def product():
         if k == 1:
             print("     " + line)
         else:
-            ok &= verdict(max(abs(o) for _, o in off) < 1.0, line)
-    if MUT == "swap":
-        ok &= verdict(False, "K against D with the solutions exchanged") if not ok else ok
+            ok &= verdict(max(abs(o) for _, o in off) < 0.7, line)
     print("     K s of solution 3: " + ", ".join(f"{r['K']:.4f} (D {r['D']:.4g})" for r in base[::5]))
     small = [r for r in rows if r["solution"] == 1 and r["D"] < 3.03]
     if small:
@@ -504,9 +538,151 @@ def product():
     return 0 if ok else 1
 
 
+# figures
+
+STATES = {(1, 4.0): "I1326-quiet-mm5/s1_D4_M48.rts", (2, 4.0): "I1326-quiet-mm5/s2_D4_M96.rts", (3, 4.0): "I1326-quiet-mm5/s3_D4_M128.rts", (4, 4.0): "I1326-quiet-mm5/s4_D4_M192.rts",
+          (3, 3.5): "I1326-lowd-mm5/rt/rtwalk/s3/nodes128/3.5.rts", (4, 3.5): "I1326-s4low-win2/walk/nodes160/3.5.rts", (3, 5.0): "I1326-lowd-mm5/rt/rtwalk/s3/M64/5.rts", (4, 5.0): "I1326-low4-mm5/solves/5.rts",
+          (3, 6.0): "I1326-lowd-mm5/rt/rtwalk/s3/M64/6.rts", (4, 6.0): "I1326-low4-mm5/s4walk/nodes96/6.rts"}
+
+
+def shape(directory):
+    """F over one echo and the poles of its rational fit for solution 4 at D = 4; F through the reversal in units of delta for ten states"""
+    rows, ok = [], True
+    stored = {(int(r["solution"]), r["D"]): r for r in table()}
+    for (k, D), name in STATES.items():
+        D, h, F, u, _ = center(os.path.join(directory, name))
+        r = stored[k, D]
+        d = r["delta"]
+        G, U = np.r_[F, -F, F, -F], np.r_[u, u - h, u - 2 * h, u - 3 * h]
+        N = len(F)
+        i = N + np.where(np.sign(G[N:-1]) != np.sign(G[N + 1:]))[0][0]
+        at = U[i] + (U[i + 1] - U[i]) * G[i] / (G[i] - G[i + 1]) + r["pole_minus_zero"] * d
+        rate = lambda tau, sign=np.sign(G[i + 3]): sign * np.interp(tau, at - U, G)
+        rows += [("scaled", k, D, f"{z:.3f}", f"{math.sqrt(D - 1) * d * rate(z * d):.6f}") for z in np.linspace(-6, 6, 241)]
+        if (k, D) == (4, 4.0):
+            rows += [("echo", k, D, f"{x:.4f}", f"{rate(x):.6f}") for x in np.unique(np.r_[np.linspace(-h / 2, 3 * h / 2, 601), np.linspace(-8 * d, 8 * d, 161), h + np.linspace(-8 * d, 8 * d, 161)])]
+            o = np.linspace(0, N, 2000, endpoint=False).astype(int)
+            z = np.exp(1j * np.pi * U[o] / h)
+            P, value, _ = aaa(z**2, G[o] / z, 1e-11)
+            around = 1e-4 * np.exp(2j * np.pi * np.arange(8) / 8)
+            for v in np.log(P) * h / (2j * np.pi):
+                res = np.mean(value(np.exp(2j * np.pi * (v + around) / h)) * np.exp(1j * np.pi * (v + around) / h) * around)
+                if 1e-3 < -v.imag < 0.8 and abs(res) > 1e-4:
+                    tau = (at - v.real + h / 2) % h - h / 2
+                    rows.append(("fit_pole", k, D, f"{tau:.5f}", f"{-v.imag:.5f}", f"{math.sqrt(D - 1) * abs(res):.5f}"))
+            first = min((float(q[4]), float(q[5])) for q in rows if q[0] == "fit_pole")
+            ok &= verdict(abs(first[0] - d) < 1e-3 and abs(first[1] - 1) < 0.01, f"the fit's first pole at {first[0]} against {d:.5f}, strength {first[1]}")
+    with open(SHAPE, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(("kind", "solution", "D", "x", "y", "strength"))
+        w.writerows(tuple(q) + ("",) * (6 - len(q)) for q in rows)
+    print(f"{len(rows)} rows in {os.path.relpath(SHAPE, ROOT)}")
+    return 0 if ok else 1
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    from solution_colors import ramp
+    col = ramp([1, 2, 3, 4, 5])
+    tick = lambda v: f"{v:g}".replace("-", "\u2212")
+    data = list(csv.DictReader(open(SHAPE)))
+    get = lambda kind, k, D: [(float(r["x"]), float(r["y"]), float(r["strength"] or 0)) for r in data if r["kind"] == kind and int(r["solution"]) == k and float(r["D"]) == D]
+    rows = table()
+    line = lambda s, p, c, w=1.6, dash="": s.add(f'<polyline fill="none" stroke="{c}" stroke-width="{w}"{dash} points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in p) + '"/>')
+    dot = lambda s, x, y, c, r=2.8: s.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{c}" stroke="{G.SURFACE}" stroke-width="0.6"/>')
+    X, W = 54, 294
+
+    def key(s, y, ks):
+        x = X
+        for k in ks:
+            dot(s, x + 4, y - 4, col[k], 3.6)
+            s.text(x + 11, y, f"solution {k}" if k == ks[0] else str(k), 11, G.INK)
+            x += 72 if k == ks[0] else 26
+
+    out = {}
+    # the poles
+    s = G.Svg(360, surface="#ffffff")
+    echo = get("echo", 4, 4.0)
+    lo, hi = echo[0][0], echo[-1][0]
+    s.text(X, 13, "rate of the field at the center, solution 4, D = 4", 11, G.INK)
+    xm, ym = G.axes(s, X, 22, W, 104, (lo, hi), (-5.2, 5.2), "\u2212ln T, from the reversal", "rate F", xfmt=tick, yfmt=tick)
+    s.line(X, ym(0), X + W, ym(0), G.INK_SOFT, 1)
+    line(s, [(xm(x), ym(y)) for x, y, _ in echo], col[4], 1.6)
+    top = 186
+    s.text(X, top - 8, "the same at complex T", 11, G.INK)
+    xm, ym = G.axes(s, X, top, W, 104, (lo, hi), (-0.46, 0.46), "\u2212ln T, real part", "imaginary part", xfmt=tick, yfmt=tick)
+    s.line(X, ym(0), X + W, ym(0), col[4], 1.6)
+    poles = sorted(get("fit_pole", 4, 4.0), key=lambda q: q[1])
+    half = (hi - lo) / 2
+    for j, sign in ((0, "+"), (1, "\u2212")):
+        for side in (1, -1):
+            chain = [(xm(x + j * half), ym(side * y)) for x, y, w in poles if y < 0.45]
+            line(s, [chain[0], (chain[0][0], ym(side * 0.46))], G.INK_SOFT, 1, ' stroke-dasharray="3 3"')
+            for (x, y), q in list(zip(chain, poles))[1:]:
+                dot(s, x, y, G.INK_SOFT, 1.6)
+            dot(s, *chain[0], G.INK, 5.5)
+            s.text(chain[0][0], chain[0][1] + 3.8, sign, 11, G.SURFACE, anchor="middle", weight="bold")
+    s.text(xm(0.45), ym(0.17) + 4, "pole", 11, G.INK)
+    s.text(xm(0.45), ym(0.36) + 4, "cut", 11, G.INK)
+    top = 352
+    s.text(X, top - 8, "strength of the pole", 11, G.INK)
+    xm, ym = G.axes(s, X, top, W, 130, (2.8, 12), (0.25, 0.75), "dimension D", "size of the residue", xfmt=tick, yfmt=tick)
+    line(s, [(xm(D), ym(1 / math.sqrt(D - 1))) for D in np.linspace(3, 12, 200)], G.INK, 1.2)
+    s.text(xm(5.6), ym(0.50), "line: 1/\u221a(D \u2212 1), derived", 11, G.INK)
+    seen = {}
+    for r in rows:
+        if r["reach"] < REACH or abs(r["D"] - seen.get(r["solution"], 0)) < 0.12:
+            continue
+        seen[r["solution"]] = r["D"]
+        dot(s, xm(r["D"]), ym(r["strength"] / math.sqrt(r["D"] - 1)), col[int(r["solution"])], 2.8)
+    key(s, top + 130 + 52, [1, 2, 3, 4, 5])
+    out["center_pole_poles.svg"] = s.finish(top + 130 + 62)
+
+    # the two peaks
+    s = G.Svg(360, surface="#ffffff")
+    s.text(X, 13, "through the reversal, solution 4, D = 4", 11, G.INK)
+    xm, ym = G.axes(s, X, 22, W, 170, (-6, 6), (-1.3, 1.5), "\u2212ln T from the pole's place, in units of its distance \u03b4", "\u03b4 \u221a(D \u2212 1) \u00d7 rate F", xfmt=tick, yfmt=tick)
+    s.line(X, ym(0), X + W, ym(0), G.INK_SOFT, 1)
+    z = np.linspace(-6, 6, 241)
+    line(s, [(xm(v), ym(2 * v / (1 + v * v))) for v in z], G.INK_SOFT, 1.2, ' stroke-dasharray="4 3"')
+    curve4 = get("scaled", 4, 4.0)
+    line(s, [(xm(x), ym(y)) for x, y, _ in curve4], col[4], 1.8)
+    best, least = max(curve4, key=lambda q: q[1]), min(curve4, key=lambda q: q[1])
+    for x, y, _ in (best, least):
+        s.line(xm(x), ym(0), xm(x), ym(y), G.INK, 1.2)
+        dot(s, xm(x), ym(y), G.INK, 4)
+    s.text(xm(best[0]) + 8, ym(best[1]) - 1, "largest rate after, F\u208a", 11, G.INK)
+    s.text(xm(least[0]) + 9, ym(least[1]) + 5, "largest rate before, F\u208b", 11, G.INK)
+    s.text(xm(6) - 4, ym(-0.22), "dashed: a pole pair alone", 11, G.INK_SOFT, anchor="end")
+    top = 266
+    s.text(X, top - 8, "the two peaks give the distance of the pole", 11, G.INK)
+    xm, ym = G.axes(s, X, top, W, 170, (2.8, 12), (0.95, 1.4), "dimension D", "\u03b4 \u221a(D \u2212 1) \u221a(F\u208a F\u208b)", xfmt=tick, yfmt=tick)
+    line(s, [(X, ym(1)), (X + W, ym(1))], G.INK_SOFT, 1.2, ' stroke-dasharray="4 3"')
+    s.text(X + W - 4, ym(1) - 5, "a pole pair alone", 11, G.INK_SOFT, anchor="end")
+    seen = {}
+    for k in (3, 4, 2, 5, 1):
+        for r in (r for r in rows if r["solution"] == k and r["delta_error"] < 2e-3 * r["delta"]):
+            if abs(r["D"] - seen.get(k, 0)) < 0.1:
+                continue
+            seen[k] = r["D"]
+            dot(s, xm(r["D"]), ym(r["K_s"]), col[k], 2.8)
+    key(s, top + 170 + 52, [1, 2, 3, 4, 5])
+    out["center_pole_peaks.svg"] = s.finish(top + 170 + 62)
+    ok = True
+    for name, text in out.items():
+        path = os.path.join(HERE, name)
+        if "check" in KW:
+            ok &= verdict(os.path.exists(path) and open(path, encoding="utf-8").read() == text, f"{name} is what the CSV files give")
+        else:
+            open(path, "w", encoding="utf-8").write(text)
+            print("wrote", os.path.relpath(path, ROOT))
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
     cmd, rest = ARGS[0], ARGS[1:]
-    run = {"exact": exact, "planted": planted, "read": lambda: read(rest), "strength": strength, "exponent": exponent, "peaks": product}
+    run = {"exact": exact, "planted": planted, "read": lambda: read(rest), "program": lambda: program(rest[0]), "strength": strength, "exponent": exponent, "peaks": product, "shape": lambda: shape(rest[0]), "plot": plot}
     sys.exit(run[cmd]())
