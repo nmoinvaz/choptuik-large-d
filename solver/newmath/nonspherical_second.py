@@ -61,7 +61,7 @@ nonspherical_second_verdict.csv, nonspherical_second_ladder.csv, and nonspherica
       vector:D5.93125:$R/s_D5.931250000000003/vec_D5.93_l2.csv vector:D5.93125:$R/s_D5.931250000000003/vec_D5.93_l3.csv vector:D5.93125:$R/s_D5.931250000000003/vec_D5.93_l4.csv \
       test:D5.93125:$R/s_D5.931250000000003/tes_D5.93_l2.csv test:D5.93125:$R/s_D5.931250000000003/tes_D5.93_l3.csv test:D5.93125:$R/s_D5.931250000000003/tes_D5.93_l4.csv \
       scalar:D4.00000:$R4/s2_l2_B28_x12.csv scalar:D4.00000:$R4/s2_l{3,4}_B28.csv scalar:D4.00000:$R4/s2_l6_d014.csv \
-      scalar:D4.00000:$R4/s2_l8_B28.csv scalar:D4.00000:$R4/s2_l10_B14.csv \
+      scalar:D4.00000:$R4/s2_l{8,9,10}_B28.csv \
       vector:D4.00000:$R4/vector_l{2,3,4,5,6,7,8,10,12}_B28.csv test:D4.00000:$R4/test_l{2,3,4,5,6,7,8,10,12}_B28.csv
     nonspherical_second.py verdict nonspherical_second_rows.csv --out=nonspherical_second_verdict.csv
     nonspherical_second.py collect nonspherical_second_ladder.csv \
@@ -72,9 +72,9 @@ nonspherical_second_verdict.csv, nonspherical_second_ladder.csv, and nonspherica
       scalar:D3.93125_x0.0016:$R/s39/sc_l3_x0016.csv scalar:D3.93125_x0.0008:$R/s39/sc_l3_x0008.csv scalar:D3.93125_x0.0004:$R/s39/sc_l3_x0004.csv \
       scalar:D4.00000_x0.0016:$R4/s2_l2_B14.csv scalar:D4.00000_B14_x0.0012:$R4/s2_l2_B14_x12.csv scalar:D4.00000_B28_x0.0012:$R4/s2_l2_B28_x12.csv \
       scalar:D4.00000_B14_x0.0016:$R4/s2_l{3,4}_B14.csv scalar:D4.00000_B28_x0.0016:$R4/s2_l{3,4}_B28.csv \
-      scalar:D4.00000_B14_x0.004:$R4/s2_l6_B14.csv scalar:D4.00000_B28_x0.0016:$R4/s2_l6_B28_x16.csv \
+      scalar:D4.00000_B14_x0.004:$R4/s2_l6_B14.csv scalar:D4.00000_B28_x0.0016:$R4/s2_l6_B28_x16_it14.csv \
       scalar:D4.00000_x0.004_dxi0.014:$R4/s2_l6_dxi014.csv scalar:D4.00000_x0.004_dxi0.01:$R4/s2_l6_dxi010.csv \
-      scalar:D4.00000_B14_x0.004:$R4/s2_l8_B14.csv scalar:D4.00000_B28_x0.004:$R4/s2_l8_B28.csv \
+      scalar:D4.00000_B14_x0.004:$R4/s2_l{8,9,10}_B14.csv scalar:D4.00000_B28_x0.004:$R4/s2_l{8,9,10}_B28.csv \
       vector:D4.00000_B14_x0.0025:$R4/vector_l{2,3,4,5,6,7,8,10,12}_B14.csv vector:D4.00000_B28_x0.0025:$R4/vector_l{2,3,4,5,6,7,8,10,12}_B28.csv \
       test:D4.00000_B14_x0.0025:$R4/test_l{2,3,4,5,6,7,8,10,12}_B14.csv test:D4.00000_B28_x0.0025:$R4/test_l{2,3,4,5,6,7,8,10,12}_B28.csv \
       test:D4.00000_waves_higher:$R4/wh_l{2,4,8}.csv

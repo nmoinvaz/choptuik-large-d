@@ -9,12 +9,12 @@ set at D = 4 rests on an assumption: it is what the time map's leading eigenvalu
 no winding count was made.
 
 At D = 4.13125 every type and every l tried (l = 2, 3, 4) has growing modes: two scalar-type modes at each l, one
-test-field mode and one vector-type mode at each l. At D = 3.93125 the scalar type has two growing modes at l = 4 and one
-at l = 3 that pass the constraint bar, and three more growing modes at l = 2 and 3 that miss it by a factor of 1 to 3
-(section 4). The scalar-type modes stop growing one l after another as D rises. At l = 4 none is left at D = 4.53, at l =
-3 none at D = 4.73, and the second l = 2 mode is at +0.008 at D = 4.73 and gone at D = 4.93. One scalar-type l = 2 mode is
-still growing at D = 5.93125, the highest state of the set, with Re λ falling from +0.55 at D = 4.13 to +0.125. A
-straight line through its last three rates reaches zero near D = 7; that is a line through three points and no result.
+test-field mode and one vector-type mode at each l. At D = 3.93125 the scalar type has two growing modes at l = 4 and
+one at l = 3 that pass the constraint bar, and three more growing modes at l = 2 and 3 that miss it by a factor of 1 to
+3 (section 4). The scalar-type modes stop growing one l after another as D rises. At l = 4 none is left at D = 4.53, at
+l = 3 none at D = 4.73, and the second l = 2 mode is at +0.008 at D = 4.73 and gone at D = 4.93. One scalar-type l = 2
+mode is still growing at D = 5.93125, the highest state of the set, with Re λ falling from +0.55 at D = 4.13 to +0.125.
+A straight line through its last three rates reaches zero near D = 7; that is a line through three points and no result.
 
 The test field and the vector type stop earlier: the test field ends at D = 4.607 (l = 2) and 4.190 (l = 4), as stored
 ([WAVES_HIGHER.md](WAVES_HIGHER.md)); the vector type has +0.096 at D = 4.53 (l = 2) and no converged mode above.
@@ -215,8 +215,8 @@ near D = 5; it is above 5.93.
 - Winding counts: none, at any D. "Found" means the subspace iteration returned the mode with a residual below 10⁻⁴ and
   it passed the filter and the checks of section 4; a growing mode that the iteration misses would not be in the table.
   Section 8 adds the comparison of 14 and 28 vectors at D = 4.
-- At D other than 4, l ≥ 5, and l = 3 and 4 at D = 5.43125 and 5.73125, are not run. At D = 4 the scalar type at l = 5, 7
-  and above 10 is not run, so "nothing grows at high l" is read from the fall of the rates with l and is not shown.
+- At D other than 4, l ≥ 5, and l = 3 and 4 at D = 5.43125 and 5.73125, are not run. At D = 4 the scalar type at l = 5,
+  7 and above 10 is not run, so "nothing grows at high l" is read from the fall of the rates with l and is not shown.
 - The vector type and test field above D = 4.7 need a finer grid at the outer edge or another outer condition.
 - The extrapolation of the l = 2 mode to D ≈ 7 is a line through three rates.
 - The error bars here are checks, not enclosures: each "±" is the change of a rate under a refinement.
@@ -267,8 +267,8 @@ it does not, and drops it from 3×10⁻². So at D = 4 a kept mode is not shown 
 | 10 | @S10@ | none (−0.148) | none (−0.139) |
 | 12 | not run | none (−0.271) | none (−0.267) |
 
-The rates are rounded from `nonspherical_second_rows.csv`. A value in parentheses is the leading rate, below zero. A pair
-±i is one row.
+The rates are rounded from `nonspherical_second_rows.csv`. A value in parentheses is the leading rate, below zero. A
+pair ±i is one row.
 
 @COUNT@
 
@@ -291,8 +291,8 @@ constraint-breaking stay at M_t between 0.6 and 0.9 on every grid.
 gives +0.35782+0.3995i (l = 2), +0.24678+0.5873i (l = 4) and −0.00662+0.7619i (l = 8), within 3×10⁻⁴ of the rows above.
 It shares the sampler's code for the metric and the evolution code, so it checks resolution, not the method.
 
-**A second discretization** (`nonspherical_second.py spectrum`: Chebyshev nodes in x and all eigenvalues of the half-echo
-map) confirms only part of the vector and test rows. It was chosen to give a count and does not give one.
+**A second discretization** (`nonspherical_second.py spectrum`: Chebyshev nodes in x and all eigenvalues of the
+half-echo map) confirms only part of the vector and test rows. It was chosen to give a count and does not give one.
 
 | grids (points, δ = 0.04 and 0.04 or 0.1) | cases with modes above 0 where it finds the same ones within 0.01 | cases with none |
 |---|---|---|
